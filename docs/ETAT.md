@@ -4,7 +4,7 @@ Mis à jour le 2026-12-23.
 
 ## Où on en est
 
-Cadrage terminé, relu, commité et envoyé sur GitHub. Aucun code. E1 (stand de tir) peut commencer dès l'accord du porteur sur le cahier v0.4.
+Cahier v0.4 accepté par le porteur le 2026-12-23 (son titre dit encore « proposé » : à corriger à la prochaine modification du cahier). Aucun code. E1 (stand de tir) démarre : l'agent va seul jusqu'à la première livraison à valider (`DECISIONS.md`).
 
 ## Fait
 
@@ -15,12 +15,12 @@ Cadrage terminé, relu, commité et envoyé sur GitHub. Aucun code. E1 (stand de
 
 ## Prochaine action
 
-1. Accord du porteur sur le cahier v0.4 (§ 8, premier point), puis mettre à jour la ligne de `DECISIONS.md`.
-2. E1, étape 1 du cycle : recherche « Technologies à jour » sur le moteur de rendu, la physique et la navigation. Y comparer `recast-navigation` et `navcat`, du même auteur, et vérifier le coût de zone pour l'eau.
+1. E1, étape 1 du cycle : recherche « Technologies à jour » sur le moteur de rendu, la physique et la navigation. Y comparer `recast-navigation` et `navcat`, du même auteur, et vérifier le coût de zone pour l'eau.
+2. Suite du cycle de `WORKFLOW.md` jusqu'à la livraison de E1 au porteur.
 
 ## En attente du porteur
 
-- L'accord ci-dessus. La décision du 2026-12-23 « l'agent enchaîne seul » s'arrête à l'ouverture de E1 : lui demander s'il la prolonge.
+- Ce qu'il veut tester à la première livraison, dans ses mots : le déplacement et le moteur physique, avec des murs et un niveau ultra simplifié, pour voir comment le jeu réagit avant tout travail de graphisme ou de carte.
 - La planche `Canton-Xiguan.png` citée par le guide des niveaux est absente du dossier (à fournir avant E2).
 - Les autres points ouverts du cahier § 8.
 
