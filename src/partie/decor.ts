@@ -1,11 +1,13 @@
 // Le décor du stand de tir : une liste de pavés, lue par la physique, la navigation et l'affichage.
 // Repère : x vers l'est, y vers le haut, z vers le sud ; 1 unité = 1 m ; sol à y = 0.
 
+import arcade from './module-arcade.json'
+
 export const GRILLE = 4
 export const DEMI_SALLE = 12 // la salle fait 24 m × 24 m
 export const HAUTEUR_MUR = 4
 
-export type TypePave = 'sol' | 'mur' | 'pilier' | 'estrade' | 'rampe' | 'dalle'
+export type TypePave = 'sol' | 'mur' | 'pilier' | 'estrade' | 'rampe' | 'dalle' | 'travee'
 
 export interface Pave {
   type: TypePave
@@ -26,6 +28,22 @@ function sol(): Pave[] {
     for (let z = -DEMI_SALLE + GRILLE / 2; z < DEMI_SALLE; z += GRILLE)
       dalles.push({ type: 'sol', centre: [x, -0.5, z], taille: [GRILLE, 1, GRILLE] })
   return dalles
+}
+
+/** Centres au sol des trois travées d'arcade, adossées au mur nord : [x, z]. */
+export const TRAVEES: [number, number][] = [
+  [-10, -10],
+  [-6, -10],
+  [-2, -10],
+]
+
+/** Les pavés de collision d'une travée : les blocs du module d'arcade, que le script Blender lit aussi. */
+function travee([x, z]: [number, number]): Pave[] {
+  return arcade.blocs.map(({ centre, taille }) => ({
+    type: 'travee',
+    centre: [centre[0]! + x, centre[1]!, centre[2]! + z],
+    taille: [taille[0]!, taille[1]!, taille[2]!],
+  }))
 }
 
 export const STAND_DE_TIR: Pave[] = [
@@ -51,6 +69,7 @@ export const STAND_DE_TIR: Pave[] = [
   },
   // dalle basse de 25 cm dans l'angle sud-est
   { type: 'dalle', centre: [10, 0.125, 10], taille: [GRILLE, 0.25, GRILLE] },
+  ...TRAVEES.flatMap(travee),
 ]
 
 /** Entrées des ennemis, marquées au sol : une par côté, [x, z]. */

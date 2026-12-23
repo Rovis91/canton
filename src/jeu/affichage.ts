@@ -1,9 +1,11 @@
 // L'affichage : lit le décor et l'état de la partie, ne décide de rien.
 // three 0.188, WebGLRenderer, réglages de couleur par défaut : docs/recherche/three.md.
 import * as THREE from 'three'
-import { ENTREES, STAND_DE_TIR, type Pave, type TypePave } from '../partie/decor.ts'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { ENTREES, STAND_DE_TIR, TRAVEES, type Pave, type TypePave } from '../partie/decor.ts'
 import { HAUTEUR_JOUEUR, RAYON_JOUEUR } from '../partie/partie.ts'
 import type { Vue } from './touches.ts'
+import fichierArcade from './arcade.glb?url'
 
 export const HAUTEUR_YEUX = 1.65
 
@@ -15,6 +17,7 @@ const TEINTES: Record<TypePave, number> = {
   estrade: 0xb9a57a,
   rampe: 0xcbb98c,
   dalle: 0xa5b58c,
+  travee: 0xb7a9c4,
 }
 const TEINTE_ENTREE = 0xe8833a
 
@@ -51,7 +54,7 @@ function maillePave({ centre, taille, pente = 0 }: Pave, materiau: THREE.Materia
   return maille
 }
 
-export function creerAffichage(canvas: HTMLCanvasElement) {
+export async function creerAffichage(canvas: HTMLCanvasElement) {
   const moteur = new THREE.WebGLRenderer({ canvas, antialias: true })
   const scene = new THREE.Scene()
   scene.background = new THREE.Color(0xcdd3cf)
@@ -67,6 +70,7 @@ export function creerAffichage(canvas: HTMLCanvasElement) {
   const carte = quadrillage()
   const materiaux = new Map<TypePave, THREE.Material>()
   for (const pave of STAND_DE_TIR) {
+    if (pave.type === 'travee') continue // dessinée par le module d'arcade chargé, plus bas
     if (!materiaux.has(pave.type))
       materiaux.set(pave.type, new THREE.MeshLambertMaterial({ color: TEINTES[pave.type], map: carte }))
     scene.add(maillePave(pave, materiaux.get(pave.type)!))
@@ -77,6 +81,20 @@ export function creerAffichage(canvas: HTMLCanvasElement) {
     entree.rotation.x = -Math.PI / 2
     entree.position.set(x, 0.01, z)
     scene.add(entree)
+  }
+
+  // Le module d'arcade, produit par le script Blender (outils/module_arcade.py) : chargé une fois, posé sur chaque travée.
+  // https://threejs.org/docs/pages/GLTFLoader.html
+  const arcade = (await new GLTFLoader().loadAsync(fichierArcade)).scene
+  const teinteTravee = new THREE.MeshLambertMaterial({ color: TEINTES.travee })
+  arcade.traverse((objet) => {
+    if (objet instanceof THREE.Mesh) objet.material = teinteTravee
+  })
+  const module = new THREE.Box3().setFromObject(arcade).getSize(new THREE.Vector3())
+  for (const [x, z] of TRAVEES) {
+    const travee = arcade.clone()
+    travee.position.set(x, 0, z)
+    scene.add(travee)
   }
 
   // Le joueur vu de l'extérieur : seulement en vue fixe (robot, mesure).
@@ -97,6 +115,8 @@ export function creerAffichage(canvas: HTMLCanvasElement) {
 
   return {
     moteur,
+    /** Dimensions mesurées du module d'arcade une fois chargé, en mètres : largeur, hauteur, profondeur. */
+    module: module.toArray(),
     /**
      * Dessine une image : le joueur est placé entre ses deux derniers pas (part de 0 à 1) pour un mouvement fluide.
      * Sans vue, la caméra est fixe, en hauteur, et couvre la salle.

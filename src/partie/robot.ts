@@ -16,8 +16,14 @@ export interface Point {
 export const PAS_AVANT_BLOCAGE = 600
 const DISTANCE_ATTEINT = 0.4
 
-/** Le circuit du stand de tir : chaque mur extérieur, la dalle, la rampe, l'estrade par un saut pris collé. */
+/** Le circuit du stand de tir : sous les trois travées, chaque mur extérieur, la dalle, la rampe, l'estrade par un saut pris collé. */
 export const CIRCUIT: Point[] = [
+  { x: -2, z: -6 },
+  { x: -2, z: -10 }, // sous les trois travées, d'est en ouest
+  { x: -6, z: -10 },
+  { x: -10, z: -10 },
+  { x: -10, z: -6 },
+  { x: -2, z: -6 },
   { x: 0, z: -2 },
   { x: 8, z: -2 },
   { x: 8, z: -10 },

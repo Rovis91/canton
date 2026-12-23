@@ -1,0 +1,11 @@
+{
+  "nom": "arcade",
+  "cote": 4,
+  "blocs": [
+    { "nom": "pilier_ouest", "centre": [-1.75, 1.875, 1.75], "taille": [0.5, 3.75, 0.5] },
+    { "nom": "pilier_est", "centre": [1.75, 1.875, 1.75], "taille": [0.5, 3.75, 0.5] },
+    { "nom": "poutre", "centre": [0, 3.5, 1.75], "taille": [3, 0.5, 0.5] },
+    { "nom": "dalle", "centre": [0, 3.875, 0], "taille": [4, 0.25, 4] },
+    { "nom": "mur_fond", "centre": [0, 1.875, -1.875], "taille": [4, 3.75, 0.25] }
+  ]
+}

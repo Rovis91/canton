@@ -1,5 +1,6 @@
 // Critères C4, C5 et C6 de la spec E1 : le robot sur circuit, sans affichage.
 import { expect, test } from 'vitest'
+import { TRAVEES } from './decor.ts'
 import { DEPLACEMENTS } from './deplacement.ts'
 import { creerPartie } from './partie.ts'
 import { CIRCUIT, PAS_AVANT_BLOCAGE, creerRobot, type Point } from './robot.ts'
@@ -24,6 +25,11 @@ test('le circuit monte sur l’estrade par la rampe et par un saut, et sur la da
   expect(CIRCUIT.filter((p) => p.pieds === 1).map((p) => p.saut ?? false)).toEqual([false, true])
   expect(CIRCUIT.some((p) => p.pieds === 0.25 && !p.saut)).toBe(true)
   expect(CIRCUIT.filter((p) => p.pousser && p.sprint)).toHaveLength(4)
+})
+
+test('le circuit passe sous les trois travées', () => {
+  expect(TRAVEES).toHaveLength(3)
+  for (const [x, z] of TRAVEES) expect(CIRCUIT.some((p) => p.x === x && p.z === z)).toBe(true)
 })
 
 test('le même circuit joué deux fois donne le même état final', async () => {

@@ -19,10 +19,10 @@ const vitesse = parametreRobot === null ? 1 : Math.max(1, Number(parametreRobot)
 const robot = parametreRobot === null ? null : creerRobot()
 
 const partie = await creerPartie()
-const affichage = creerAffichage(canvas)
+const affichage = await creerAffichage(canvas)
 
 // Diagnostic en lecture, pour les vérifications de l'agent dans la console (spec E1, « Diagnostic »).
-const diagnostic = { get etat() { return partie.etat }, robot }
+const diagnostic = { get etat() { return partie.etat }, robot, module: affichage.module }
 Object.assign(globalThis, { canton: diagnostic })
 
 // Réglages retenus d'une fois sur l'autre dans le navigateur.
@@ -130,7 +130,7 @@ affichage.moteur.setAnimationLoop((instant) => {
   if (robot) {
     const { mursTraverses, sorties } = partie.etat.compteurs
     element('bandeau').textContent =
-      `Robot, déplacement ${DEPLACEMENTS[reglages.deplacement]!.nom} — Tours : ${robot.tours} — Blocages : ${robot.blocages} — Murs traversés : ${mursTraverses} — Sorties de salle : ${sorties}`
+      `Robot, déplacement ${DEPLACEMENTS[reglages.deplacement]!.nom} — Tours : ${robot.tours} — Blocages : ${robot.blocages} — Murs traversés : ${mursTraverses} — Sorties de salle : ${sorties} — Module d’arcade : ${affichage.module.map((m) => `${m.toFixed(2).replace('.', ',')} m`).join(' × ')}`
   }
   affichage.dessiner(avant, partie.etat.joueur, reste / PAS, robot ? null : vue)
 })

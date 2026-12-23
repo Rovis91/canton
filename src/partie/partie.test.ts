@@ -30,12 +30,14 @@ test('le joueur avance dans la direction de sa vue', async () => {
 const OBSTACLES: [string, { x: number; z: number }, number, (j: { x: number; z: number }) => boolean][] = [
   ['mur nord', { x: 8, z: -8 }, 0, (j) => j.z > -DEMI_SALLE + RAYON_JOUEUR],
   ['mur sud', { x: 0, z: 8 }, Math.PI, (j) => j.z < DEMI_SALLE - RAYON_JOUEUR],
-  ['mur ouest', { x: -8, z: -8 }, Math.PI / 2, (j) => j.x > -DEMI_SALLE + RAYON_JOUEUR],
+  ['mur ouest', { x: -8, z: -6 }, Math.PI / 2, (j) => j.x > -DEMI_SALLE + RAYON_JOUEUR],
   ['mur est', { x: 8, z: 0 }, -Math.PI / 2, (j) => j.x < DEMI_SALLE - RAYON_JOUEUR],
   ['mur intérieur est-ouest', { x: -6, z: 6 }, 0, (j) => j.z > 2.25 + RAYON_JOUEUR],
   ['mur intérieur nord-sud', { x: 0, z: 4 }, -Math.PI / 2, (j) => j.x < 3.75 - RAYON_JOUEUR],
   ['pilier ouest', { x: -4, z: 0 }, 0, (j) => j.z > -3.5 + RAYON_JOUEUR],
   ['pilier est', { x: 4, z: -8 }, Math.PI, (j) => j.z < -4.5 - RAYON_JOUEUR],
+  ['mur de fond d’une travée', { x: -6, z: -9 }, 0, (j) => j.z > -11.75 + RAYON_JOUEUR],
+  ['pilier d’une travée', { x: -8, z: -6 }, 0, (j) => j.z > -8 + RAYON_JOUEUR],
   ['coin nord-est, en diagonale', { x: 8, z: -8 }, -Math.PI / 4, (j) => j.x < DEMI_SALLE - RAYON_JOUEUR && j.z > -DEMI_SALLE + RAYON_JOUEUR],
 ]
 
