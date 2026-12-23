@@ -59,7 +59,7 @@ Il compare l'état du ticket au dernier commit d'avant ce ticket, avec `mattpoco
 5. Trier ses retours : un « Bloquant » devient un ticket de l'étape en cours et repasse par les étapes 4 et 5 ; « Gênant » et « Idée » vont dans `IDEES.md`.
 6. Après son accord : étiquette git `E<n>-validée`.
 
-À E7, `mattpocock-skills:wizard` guide le porteur pour les réglages d'hébergement que lui seul peut faire.
+Pour la version de test de E2 et la publication de E7, `mattpocock-skills:wizard` guide le porteur pour les réglages d'hébergement que lui seul peut faire.
 
 ## Agent sceptique
 

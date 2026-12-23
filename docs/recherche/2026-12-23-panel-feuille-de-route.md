@@ -22,3 +22,5 @@ Quatre agents indépendants, chacun dans un rôle (programmeur gameplay, game de
 ## À vérifier avant usage
 
 Bibliothèques (Rapier, `recast-navigation`) et sources d'assets libres citées de mémoire par les agents : versions, API et licences à confirmer selon `WORKFLOW.md`, « Technologies à jour ».
+
+Revue note de recherche : PASS le 2026-12-23
