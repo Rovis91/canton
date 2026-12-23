@@ -20,6 +20,7 @@ Cahier v0.4 accepté par le porteur le 2026-12-23 (son titre dit encore « propo
 
 ## En attente du porteur
 
+- Activer la vérification automatique avant chaque commit : lancer une fois, dans le dossier du projet, `git config core.hooksPath .githooks`. La session de l'agent n'a pas le droit de le faire (son garde-fou de permissions l'a refusé) ; en attendant, l'agent lance types et tests à la main avant chaque commit.
 - Ce qu'il veut tester à la première livraison, dans ses mots : le déplacement et le moteur physique, avec des murs et un niveau ultra simplifié, pour voir comment le jeu réagit avant tout travail de graphisme ou de carte.
 - La planche `Canton-Xiguan.png` citée par le guide des niveaux est absente du dossier (à fournir avant E2).
 - Les autres points ouverts du cahier § 8.

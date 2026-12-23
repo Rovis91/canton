@@ -1,10 +1,10 @@
 // Seul module qui appelle Rapier (ADR 0001). API vérifiée sur les types 0.21.0 : docs/recherche/rapier.md.
 import RAPIER from '@dimforge/rapier3d-compat'
 import type { Pave } from './decor.ts'
+import { PAS } from './pas.ts'
 
 export const RAYON_JOUEUR = 0.35
 export const HAUTEUR_JOUEUR = 1.8
-export const PAS = 1 / 60
 
 const DEMI_HAUTEUR = HAUTEUR_JOUEUR / 2
 // Écart que le contrôleur garde avec le décor : 0,05 et pas moins, voir l'issue 1066 de dimforge/rapier.
@@ -12,6 +12,8 @@ const ECART = 0.05
 const SANS_ROTATION = { x: 0, y: 0, z: 0, w: 1 }
 
 let rapierPret: Promise<void> | undefined
+
+export type Triplet = [number, number, number]
 
 export interface Physique {
   /** Déplace le joueur d'au plus ce vecteur, en butant sur le décor, puis avance la physique d'un pas. */
@@ -21,6 +23,8 @@ export interface Physique {
   placerJoueur(x: number, z: number): void
   /** Vrai si la capsule du joueur recoupe un pavé du décor. */
   joueurDansLeDecor(): boolean
+  /** Distance du premier pavé du décor sur ce rayon (direction unitaire), ou null s'il n'y en a pas avant la portée. */
+  lancerRayon(origine: Triplet, direction: Triplet, portee: number): number | null
   liberer(): void
 }
 
@@ -52,19 +56,34 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
   // Capsule témoin, 1 cm plus fine que celle du joueur : elle ne recoupe le décor que si le joueur y est entré.
   const temoin = new RAPIER.Capsule(DEMI_HAUTEUR - RAYON_JOUEUR, RAYON_JOUEUR - 0.01)
   let auSol = false
+  const recoupe = (position: { x: number; y: number; z: number }) =>
+    monde.intersectionWithShape(position, SANS_ROTATION, temoin, undefined, undefined, capsule) !== null
 
   return {
     deplacerJoueur(dx, dy, dz) {
-      controleur.computeColliderMovement(capsule, { x: dx, y: dy, z: dz })
-      auSol = controleur.computedGrounded()
-      const mouvement = controleur.computedMovement()
       const p = corps.translation()
-      corps.setNextKinematicTranslation({ x: p.x + mouvement.x, y: p.y + mouvement.y, z: p.z + mouvement.z })
+      // Position visée par le contrôleur pour ce déplacement, et si elle recoupe le décor.
+      const viser = (x: number, z: number) => {
+        controleur.computeColliderMovement(capsule, { x, y: dy, z })
+        const m = controleur.computedMovement()
+        const cible = { x: p.x + m.x, y: p.y + m.y, z: p.z + m.z }
+        return { cible, auSol: controleur.computedGrounded(), avance: Math.hypot(m.x, m.z), dedans: recoupe(cible) }
+      }
+      let choix = viser(dx, dz)
+      // En biais contre un mur, le contrôleur laisse parfois passer le déplacement entier dans le mur (revue du ticket #2,
+      // cause non établie). On réessaie alors un seul axe horizontal à la fois, et on garde celui qui avance le plus.
+      if (choix.dedans && !recoupe(p)) {
+        const replis = [viser(dx, 0), viser(0, dz), viser(0, 0)].filter((r) => !r.dedans)
+        choix = replis.sort((a, b) => b.avance - a.avance)[0] ?? { ...choix, cible: p }
+      }
+      auSol = choix.auSol
+      corps.setNextKinematicTranslation(choix.cible)
       monde.step()
     },
     joueur() {
       const p = corps.translation()
-      return { x: p.x, y: p.y - DEMI_HAUTEUR, z: p.z, auSol }
+      // Le contrôleur tient la capsule à l'écart du sol : les pieds du joueur, eux, touchent le sol.
+      return { x: p.x, y: p.y - DEMI_HAUTEUR - ECART, z: p.z, auSol }
     },
     placerJoueur(x, z) {
       corps.setTranslation({ x, y: DEMI_HAUTEUR + ECART, z }, true)
@@ -72,7 +91,12 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
       monde.step()
     },
     joueurDansLeDecor() {
-      return monde.intersectionWithShape(corps.translation(), SANS_ROTATION, temoin, undefined, undefined, capsule) !== null
+      return recoupe(corps.translation())
+    },
+    lancerRayon([ox, oy, oz], [dx, dy, dz], portee) {
+      const rayon = new RAPIER.Ray({ x: ox, y: oy, z: oz }, { x: dx, y: dy, z: dz })
+      // Le joueur lui-même n'arrête pas le rayon.
+      return monde.castRay(rayon, portee, true, undefined, undefined, capsule)?.timeOfImpact ?? null
     },
     liberer() {
       monde.free()

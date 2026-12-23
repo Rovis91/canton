@@ -144,3 +144,16 @@ small {
 #sensibilite {
   vertical-align: middle;
 }
+
+#chargeur {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 1rem;
+  margin: 0;
+  padding: 0.2rem 0.8rem;
+  border-radius: 4px;
+  background: rgb(20 24 23 / 75%);
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}

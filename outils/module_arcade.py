@@ -1,7 +1,7 @@
 # Module d'arcade : produit src/jeu/arcade.glb depuis la description src/partie/module-arcade.json,
 # la même que lit la partie pour ses pavés de collision. Origine au sol, au centre ; façade ouverte vers +z.
 # Relancer, sans interface :
-#   blender --background --factory-startup --python outils/module_arcade.py
+#   blender --background --factory-startup --python-exit-code 1 --python outils/module_arcade.py
 # Export glTF : https://docs.blender.org/manual/en/5.3/addons/import_export/scene_gltf2.html
 import json
 import pathlib

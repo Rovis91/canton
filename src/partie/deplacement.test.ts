@@ -1,9 +1,19 @@
-// Critère C7 de la spec E1 : chaque préréglage de déplacement, mesuré par l'interface de la partie.
+// Critères C6 (sortie de salle) et C7 de la spec E1 : chaque préréglage de déplacement, mesuré par l'interface de la partie.
 import { expect, test } from 'vitest'
 import { DEPLACEMENTS } from './deplacement.ts'
 import { COMMANDES_NEUTRES, PAS, creerPartie, type Commandes, type Partie } from './partie.ts'
 
-const CAS = DEPLACEMENTS.map((p, i) => [p.nom, i, p] as const)
+// Le tableau de la spec E1, recopié à la main : un préréglage changé dans le code doit faire rougir ces tests.
+const TABLEAU = [
+  { nom: 'A « posé »', marche: 5, sprint: 7.5, tempsAccel: 0.15, controleAir: 0.3, saut: 1.25, gravite: 22 },
+  { nom: 'B « vif »', marche: 6, sprint: 8.5, tempsAccel: 0, controleAir: 1, saut: 1.4, gravite: 25 },
+  { nom: 'C « lourd »', marche: 4.2, sprint: 6.3, tempsAccel: 0.4, controleAir: 0.1, saut: 1.1, gravite: 20 },
+]
+const CAS = TABLEAU.map((p, i) => [p.nom, i, p] as const)
+
+test('les préréglages portent les noms du tableau, dans l’ordre', () => {
+  expect(DEPLACEMENTS.map((p) => p.nom)).toEqual(TABLEAU.map((p) => p.nom))
+})
 
 /** Avance d'un pas et rend la vitesse horizontale du joueur, en m/s. */
 function vitesse(partie: Partie, commandes: Partial<Commandes>) {
@@ -100,6 +110,52 @@ test.for(CAS)('%s : contrôle en l’air à 5 %% près', async ([, i, p]) => {
     expect(Math.abs(accelEnAir / accelAuSol - p.controleAir) / p.controleAir).toBeLessThan(0.05)
   }
   partie.liberer()
+})
+
+/** Une partie où le joueur est arrêté contre la face nord de l'estrade, tourné vers elle. */
+async function colleALEstrade(deplacement: number) {
+  const partie = await creerPartie({ depart: { x: -10, z: 6.5 } })
+  for (let n = 0; n < 120; n++) partie.avancer({ ...COMMANDES_NEUTRES, avant: 1, lacet: Math.PI, deplacement })
+  expect(vitesse(partie, { avant: 1, lacet: Math.PI })).toBeLessThan(0.05)
+  expect(partie.etat.joueur.z).toBeCloseTo(7.6, 2)
+  expect(partie.etat.joueur.pieds).toBeLessThan(0.01)
+  return partie
+}
+
+test.for(CAS)('%s : Espace tenu contre l’estrade ne donne qu’un saut', async ([, i, p]) => {
+  for (const tenue of [1, 6, 10]) {
+    const partie = await colleALEstrade(i)
+    let sommet = 0
+    for (let n = 0; n < 30; n++) {
+      partie.avancer({ ...COMMANDES_NEUTRES, avant: 1, lacet: Math.PI, saut: n < tenue })
+      sommet = Math.max(sommet, partie.etat.joueur.pieds)
+    }
+    // Le bas arrondi du joueur glisse sur l'arête : une dizaine de centimètres de plus que le saut en terrain libre.
+    expect(sommet).toBeLessThan(p.saut + 0.15)
+    partie.liberer()
+  }
+})
+
+test.for(CAS)('%s : un saut pris collé à l’estrade y monte', async ([, i]) => {
+  const partie = await colleALEstrade(i)
+  for (let n = 0; n < 90; n++) partie.avancer({ ...COMMANDES_NEUTRES, avant: 1, lacet: Math.PI, saut: n === 0 })
+  expect(partie.etat.joueur.pieds).toBeCloseTo(1, 2)
+  expect(partie.etat.joueur.z).toBeGreaterThan(8)
+  partie.liberer()
+})
+
+test.for(CAS)('%s : après 1,5 s contre un mur, le joueur repart en arrière sans délai', async ([, i, p]) => {
+  for (const sprint of [false, true]) {
+    const partie = await creerPartie({ depart: { x: 6, z: -10 } })
+    for (let n = 0; n < 120; n++) partie.avancer({ ...COMMANDES_NEUTRES, avant: 1, sprint, deplacement: i })
+    expect(vitesse(partie, { avant: 1, sprint })).toBeLessThan(0.05)
+    expect(partie.etat.joueur.z).toBeCloseTo(-11.6, 2)
+    expect(vitesse(partie, { avant: -1 })).toBeGreaterThan(0)
+    let pas = 1
+    while (vitesse(partie, { avant: -1 }) < p.marche * 0.99) if (++pas > 200) break
+    expect(Math.abs(pas + 1 - Math.max(1, Math.ceil(p.tempsAccel * 60)))).toBeLessThanOrEqual(2)
+    partie.liberer()
+  }
 })
 
 test('changer de préréglage par les commandes agit au pas suivant', async () => {

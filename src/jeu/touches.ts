@@ -2,7 +2,7 @@
 // WASD sur un clavier américain. Jamais KeyboardEvent.key.
 // https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/code
 
-export type Action = 'avancer' | 'reculer' | 'gauche' | 'droite' | 'sprint' | 'saut'
+export type Action = 'avancer' | 'reculer' | 'gauche' | 'droite' | 'sprint' | 'saut' | 'recharger'
 
 /** Touches tenues. */
 export const TOUCHES: Record<string, Action> = {
@@ -12,16 +12,20 @@ export const TOUCHES: Record<string, Action> = {
   KeyD: 'droite',
   ShiftLeft: 'sprint',
   Space: 'saut',
+  KeyR: 'recharger',
 }
 
 /** Touches qui choisissent un préréglage : lequel, et son indice. */
-export const TOUCHES_PREREGLAGE: Record<string, ['deplacement', number]> = {
+export const TOUCHES_PREREGLAGE: Record<string, ['deplacement' | 'tir', number]> = {
   Digit1: ['deplacement', 0],
   Digit2: ['deplacement', 1],
   Digit3: ['deplacement', 2],
+  Digit4: ['tir', 0],
+  Digit5: ['tir', 1],
+  Digit6: ['tir', 2],
 }
 
-/** Commandes de déplacement d'après les codes des touches tenues. */
+/** Commandes du clavier d'après les codes des touches tenues. */
 export function commandesClavier(tenues: ReadonlySet<string>) {
   const tenue = (action: Action) => [...tenues].some((code) => TOUCHES[code] === action)
   return {
@@ -29,6 +33,7 @@ export function commandesClavier(tenues: ReadonlySet<string>) {
     droite: Number(tenue('droite')) - Number(tenue('gauche')),
     sprint: tenue('sprint'),
     saut: tenue('saut'),
+    recharger: tenue('recharger'),
   }
 }
 

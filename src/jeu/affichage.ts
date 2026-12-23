@@ -3,11 +3,12 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { ENTREES, STAND_DE_TIR, TRAVEES, type Pave, type TypePave } from '../partie/decor.ts'
-import { HAUTEUR_JOUEUR, RAYON_JOUEUR } from '../partie/partie.ts'
+import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR, type Etat } from '../partie/partie.ts'
 import type { Vue } from './touches.ts'
 import fichierArcade from './arcade.glb?url'
 
-export const HAUTEUR_YEUX = 1.65
+const CHAMP = 75 // champ de vision vertical, en degrés
+const CHAMP_VISEE = 55
 
 // Une teinte par type d'élément : de la lisibilité, pas du style (spec E1).
 const TEINTES: Record<TypePave, number> = {
@@ -58,8 +59,9 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
   const moteur = new THREE.WebGLRenderer({ canvas, antialias: true })
   const scene = new THREE.Scene()
   scene.background = new THREE.Color(0xcdd3cf)
-  const camera = new THREE.PerspectiveCamera(75, 1, 0.05, 100)
+  const camera = new THREE.PerspectiveCamera(CHAMP, 1, 0.05, 100)
   camera.rotation.order = 'YXZ'
+  scene.add(camera)
 
   // Une lumière d'ambiance et une lumière dirigée, pour distinguer les faces. Pas d'ombres portées.
   scene.add(new THREE.HemisphereLight(0xffffff, 0x555555, 1.5))
@@ -104,6 +106,19 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
   )
   scene.add(joueur)
 
+  // L'arme : un bloc en bas à droite de la vue, qui sort du cadre pendant le rechargement.
+  const arme = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.13, 0.4), new THREE.MeshLambertMaterial({ color: 0x33383c }))
+  arme.position.set(0.2, -0.2, -0.45)
+  camera.add(arme)
+
+  // Les marques d'impact : un petit nombre de points sombres, réemployés tour à tour.
+  const marques = Array.from({ length: 40 }, () => new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), new THREE.MeshBasicMaterial({ color: 0x1a1a1a })))
+  let marquesPosees = 0
+  for (const m of marques) {
+    m.visible = false
+    scene.add(m)
+  }
+
   function ajuster() {
     moteur.setPixelRatio(devicePixelRatio)
     moteur.setSize(innerWidth, innerHeight, false)
@@ -117,23 +132,36 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
     moteur,
     /** Dimensions mesurées du module d'arcade une fois chargé, en mètres : largeur, hauteur, profondeur. */
     module: module.toArray(),
+    /** Pose une marque là où une balle a touché le décor. */
+    marquer(point: [number, number, number]) {
+      const marque = marques[marquesPosees++ % marques.length]!
+      marque.position.set(...point)
+      marque.visible = true
+    },
     /**
      * Dessine une image : le joueur est placé entre ses deux derniers pas (part de 0 à 1) pour un mouvement fluide.
      * Sans vue, la caméra est fixe, en hauteur, et couvre la salle.
      */
-    dessiner(avant: Position, apres: Position, part: number, vue: Vue | null) {
+    dessiner(avant: Position, etat: Etat, part: number, vue: Vue | null) {
+      const apres = etat.joueur
       const x = avant.x + (apres.x - avant.x) * part
       const pieds = avant.pieds + (apres.pieds - avant.pieds) * part
       const z = avant.z + (apres.z - avant.z) * part
       joueur.visible = vue === null
+      arme.visible = vue !== null
       joueur.position.set(x, pieds + HAUTEUR_JOUEUR / 2, z)
       if (vue) {
         camera.position.set(x, pieds + HAUTEUR_YEUX, z)
-        camera.rotation.set(vue.tangage, vue.lacet, 0)
+        // Le recul relève la vue ; viser resserre le champ ; recharger fait sortir l'arme du cadre.
+        camera.rotation.set(vue.tangage + (etat.arme.recul * Math.PI) / 180, vue.lacet, 0)
+        camera.fov += ((etat.arme.vise ? CHAMP_VISEE : CHAMP) - camera.fov) * 0.3
+        arme.position.y += ((etat.arme.recharge > 0 ? -0.7 : -0.2) - arme.position.y) * 0.3
       } else {
         camera.position.set(0, 26, 17)
         camera.lookAt(0, 0, 1.5)
+        camera.fov = CHAMP
       }
+      camera.updateProjectionMatrix()
       moteur.render(scene, camera)
     },
   }

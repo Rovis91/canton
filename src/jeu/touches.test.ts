@@ -2,17 +2,18 @@ import { expect, test } from 'vitest'
 import { TOUCHES, TOUCHES_PREREGLAGE, commandesClavier, tourner } from './touches.ts'
 
 test('les touches sont lues par position (codes physiques)', () => {
-  expect(TOUCHES).toMatchObject({ KeyW: 'avancer', KeyS: 'reculer', KeyA: 'gauche', KeyD: 'droite', ShiftLeft: 'sprint', Space: 'saut' })
-  expect(TOUCHES_PREREGLAGE).toMatchObject({ Digit1: ['deplacement', 0], Digit2: ['deplacement', 1], Digit3: ['deplacement', 2] })
+  expect(TOUCHES).toMatchObject({ KeyW: 'avancer', KeyS: 'reculer', KeyA: 'gauche', KeyD: 'droite', ShiftLeft: 'sprint', Space: 'saut', KeyR: 'recharger' })
+  expect(TOUCHES_PREREGLAGE).toMatchObject({ Digit1: ['deplacement', 0], Digit2: ['deplacement', 1], Digit3: ['deplacement', 2], Digit4: ['tir', 0], Digit5: ['tir', 1], Digit6: ['tir', 2] })
 })
 
-test('les touches tenues donnent les commandes de déplacement', () => {
-  const repos = { sprint: false, saut: false }
+test('les touches tenues donnent les commandes du clavier', () => {
+  const repos = { sprint: false, saut: false, recharger: false }
   expect(commandesClavier(new Set(['KeyW']))).toEqual({ avant: 1, droite: 0, ...repos })
   expect(commandesClavier(new Set(['KeyS', 'KeyD']))).toEqual({ avant: -1, droite: 1, ...repos })
   expect(commandesClavier(new Set(['KeyW', 'KeyS', 'KeyA']))).toEqual({ avant: 0, droite: -1, ...repos })
   expect(commandesClavier(new Set(['KeyZ']))).toEqual({ avant: 0, droite: 0, ...repos })
-  expect(commandesClavier(new Set(['KeyW', 'ShiftLeft', 'Space']))).toEqual({ avant: 1, droite: 0, sprint: true, saut: true })
+  expect(commandesClavier(new Set(['KeyW', 'ShiftLeft', 'Space']))).toEqual({ avant: 1, droite: 0, sprint: true, saut: true, recharger: false })
+  expect(commandesClavier(new Set(['KeyR'])).recharger).toBe(true)
 })
 
 test('la vue tourne à gauche quand la souris va à gauche, et le regard s’arrête à la verticale', () => {

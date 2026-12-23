@@ -74,7 +74,7 @@ export const STAND_DE_TIR: Pave[] = [
 
 /** Entrées des ennemis, marquées au sol : une par côté, [x, z]. */
 export const ENTREES: [number, number][] = [
-  [0, -11],
+  [6, -11], // décalée vers l'est : les travées occupent la moitié ouest du mur nord
   [11, 0],
   [0, 11],
   [-11, 0],

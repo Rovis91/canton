@@ -1,10 +1,12 @@
 // Le jeu dans le navigateur : donne les commandes du clavier et de la souris à la partie, et l'affiche.
 import { Timer } from 'three'
+import { TIRS } from '../partie/arme.ts'
 import { DEPLACEMENTS } from '../partie/deplacement.ts'
 import { PAS, creerPartie } from '../partie/partie.ts'
 import { creerRobot } from '../partie/robot.ts'
 import { creerAffichage } from './affichage.ts'
-import { TOUCHES_PREREGLAGE, commandesClavier, tourner, type Vue } from './touches.ts'
+import { creerSon } from './son.ts'
+import { TOUCHES, TOUCHES_PREREGLAGE, commandesClavier, tourner, type Vue } from './touches.ts'
 
 const element = <T extends HTMLElement>(id: string) => document.querySelector<T>(`#${id}`)!
 const canvas = element<HTMLCanvasElement>('scene')
@@ -20,64 +22,91 @@ const robot = parametreRobot === null ? null : creerRobot()
 
 const partie = await creerPartie()
 const affichage = await creerAffichage(canvas)
+const son = creerSon()
 
 // Diagnostic en lecture, pour les vérifications de l'agent dans la console (spec E1, « Diagnostic »).
-const diagnostic = { get etat() { return partie.etat }, robot, module: affichage.module }
+const diagnostic = {
+  get etat() { return partie.etat },
+  get son() { return son.etat },
+  get vue() { return vue },
+  robot,
+  module: affichage.module,
+}
 Object.assign(globalThis, { canton: diagnostic })
 
 // Réglages retenus d'une fois sur l'autre dans le navigateur.
-const reglages = { sensibilite: 1, deplacement: 0 }
+const reglages = { sensibilite: 1, deplacement: 0, tir: 0 }
 try {
-  Object.assign(reglages, JSON.parse(localStorage.getItem('canton') ?? '{}'))
+  // Seuls les nombres sont repris : une valeur abîmée dans le navigateur ne doit pas bloquer le jeu.
+  const retenus = JSON.parse(localStorage.getItem('canton') ?? '{}') ?? {}
+  for (const nom of Object.keys(reglages) as (keyof typeof reglages)[])
+    if (Number.isFinite(retenus[nom])) reglages[nom] = retenus[nom]
 } catch {
   // Réglages illisibles : on repart de ceux du premier lancement.
 }
-const retenir = () => localStorage.setItem('canton', JSON.stringify(reglages))
+function retenir() {
+  try {
+    localStorage.setItem('canton', JSON.stringify(reglages))
+  } catch {
+    // Stockage refusé par le navigateur : le jeu marche, les réglages ne sont pas retenus.
+  }
+}
 
 const tenues = new Set<string>()
+const souris = { tir: false, viser: false }
 let vue: Vue = { lacet: 0, tangage: 0 }
 let enJeu = false
 let avant = partie.etat.joueur
 let reste = 0
 
-// Sensibilité de la souris.
+// Sensibilité de la souris, de 0,2 à 3.
 function afficherSensibilite() {
+  reglages.sensibilite = Math.min(3, Math.max(0.2, Number(reglages.sensibilite) || 1))
   curseur.value = String(reglages.sensibilite)
   element('sensibilite-valeur').textContent = reglages.sensibilite.toFixed(1).replace('.', ',')
 }
 curseur.addEventListener('input', () => {
   reglages.sensibilite = Number(curseur.value)
-  retenir()
   afficherSensibilite()
+  retenir()
 })
 afficherSensibilite()
 
-// Préréglages : un bouton par choix dans le panneau, et les touches 1, 2, 3.
+// Préréglages : un bouton par choix dans le panneau, et les touches 1 à 6.
+const PREREGLAGES = {
+  deplacement: { titre: 'Déplacement', liste: DEPLACEMENTS },
+  tir: { titre: 'Tir', liste: TIRS },
+}
+type Reglage = keyof typeof PREREGLAGES
 let finAnnonce = 0
-function choisir(indice: number, annoncer = true) {
-  reglages.deplacement = indice
+
+function choisir(reglage: Reglage, indice: number, annoncer = true) {
+  const { titre, liste } = PREREGLAGES[reglage]
+  const choix = liste[indice] ? indice : 0
+  reglages[reglage] = choix
   retenir()
-  const p = DEPLACEMENTS[indice]!
-  for (const b of element('choix-deplacement').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.value === String(indice)))
-  if (!robot) element('bandeau').textContent = `Déplacement ${p.nom}`
+  for (const b of element(`choix-${reglage}`).querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.value === String(choix)))
   if (!annoncer) return
-  element('annonce').textContent = `Déplacement ${p.nom} : ${p.resume}`
+  element('annonce').textContent = `${titre} ${liste[choix]!.nom} : ${liste[choix]!.resume}`
   clearTimeout(finAnnonce)
   finAnnonce = setTimeout(() => (element('annonce').textContent = ''), 2000)
 }
-DEPLACEMENTS.forEach((p, indice) => {
-  const b = document.createElement('button')
-  b.type = 'button'
-  b.value = String(indice)
-  b.textContent = p.nom
-  b.addEventListener('click', () => choisir(indice))
-  element('choix-deplacement').append(b)
-})
-choisir(DEPLACEMENTS[reglages.deplacement] ? reglages.deplacement : 0, false)
+for (const reglage of Object.keys(PREREGLAGES) as Reglage[]) {
+  PREREGLAGES[reglage].liste.forEach((p, indice) => {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.value = String(indice)
+    b.textContent = p.nom
+    b.addEventListener('click', () => choisir(reglage, indice))
+    element(`choix-${reglage}`).append(b)
+  })
+  choisir(reglage, reglages[reglage], false)
+}
 
 // Souris : verrou du pointeur géré ici plutôt que par PointerLockControls (docs/recherche/three.md § 5).
 // https://developer.mozilla.org/en-US/docs/Web/API/Pointer_Lock_API
 async function capturerSouris() {
+  void son.demarrer() // dans le clic : le navigateur n'autorise le son qu'après un geste
   try {
     await canvas.requestPointerLock({ unadjustedMovement: true })
   } catch (erreur) {
@@ -94,6 +123,7 @@ document.addEventListener('pointerlockchange', () => {
   if (enJeu) return
   // Pause : le jeu a perdu la souris.
   tenues.clear()
+  souris.tir = souris.viser = false
   element('sous-titre').textContent = 'Pause'
   bouton.textContent = 'Reprendre'
   const { pas, compteurs } = partie.etat
@@ -102,17 +132,43 @@ document.addEventListener('pointerlockchange', () => {
 
 addEventListener('keydown', (e) => {
   const prereglage = TOUCHES_PREREGLAGE[e.code]
-  if (prereglage && !e.repeat && (enJeu || robot)) choisir(prereglage[1])
+  if (prereglage && !e.repeat && (enJeu || robot)) choisir(...prereglage)
   if (!enJeu) return
   tenues.add(e.code)
-  e.preventDefault() // Espace ne doit pas faire défiler la page ni recliquer un bouton
+  // Les touches du jeu ne doivent pas agir sur la page (Espace la fait défiler ou reclique un bouton) ; les autres, comme F5, restent au navigateur.
+  if (TOUCHES[e.code] || prereglage) e.preventDefault()
 })
 addEventListener('keyup', (e) => tenues.delete(e.code))
 document.addEventListener('mousemove', (e) => {
   if (enJeu) vue = tourner(vue, e.movementX, e.movementY, reglages.sensibilite)
 })
+// Clic gauche : tirer. Clic droit tenu : viser. En jeu, ni menu du clic droit ni boutons latéraux (page précédente).
+for (const type of ['mousedown', 'mouseup'] as const)
+  document.addEventListener(type, (e) => {
+    if (!enJeu) return
+    if (e.button === 0) souris.tir = type === 'mousedown'
+    if (e.button === 2) souris.viser = type === 'mousedown'
+    e.preventDefault()
+  })
+for (const type of ['contextmenu', 'auxclick'] as const)
+  document.addEventListener(type, (e) => {
+    if (enJeu) e.preventDefault()
+  })
 
 if (robot) panneau.hidden = element('viseur').hidden = true
+
+function afficherEtat() {
+  const { arme, compteurs } = partie.etat
+  const noms = `Déplacement ${DEPLACEMENTS[reglages.deplacement]!.nom}`
+  if (robot) {
+    const module = affichage.module.map((m) => `${m.toFixed(2).replace('.', ',')} m`).join(' × ')
+    element('bandeau').textContent =
+      `Robot, ${noms} — Tours : ${robot.tours} — Blocages : ${robot.blocages} — Murs traversés : ${compteurs.mursTraverses} — Sorties de salle : ${compteurs.sorties} — Module d’arcade : ${module}`
+    return
+  }
+  element('bandeau').textContent = `${noms} — Tir ${TIRS[reglages.tir]!.nom}`
+  element('chargeur').textContent = arme.recharge > 0 ? 'Rechargement…' : `${arme.balles} / ∞`
+}
 
 const horloge = new Timer()
 horloge.connect(document)
@@ -123,14 +179,14 @@ affichage.moteur.setAnimationLoop((instant) => {
     reste = Math.min(reste + horloge.getDelta() * vitesse, 0.1 * vitesse)
     for (; reste >= PAS; reste -= PAS) {
       avant = partie.etat.joueur
-      const commandes = robot ? robot.commandes(partie.etat) : { ...commandesClavier(tenues), lacet: vue.lacet }
-      partie.avancer({ ...commandes, deplacement: reglages.deplacement })
+      const commandes = robot ? robot.commandes(partie.etat) : { ...commandesClavier(tenues), ...souris, ...vue }
+      partie.avancer({ ...commandes, deplacement: reglages.deplacement, prereglageTir: reglages.tir })
+      for (const evenement of partie.etat.evenements) {
+        if (evenement.type === 'tir') son.tir()
+        if (evenement.type === 'impact') affichage.marquer(evenement.point)
+      }
     }
   }
-  if (robot) {
-    const { mursTraverses, sorties } = partie.etat.compteurs
-    element('bandeau').textContent =
-      `Robot, déplacement ${DEPLACEMENTS[reglages.deplacement]!.nom} — Tours : ${robot.tours} — Blocages : ${robot.blocages} — Murs traversés : ${mursTraverses} — Sorties de salle : ${sorties} — Module d’arcade : ${affichage.module.map((m) => `${m.toFixed(2).replace('.', ',')} m`).join(' × ')}`
-  }
-  affichage.dessiner(avant, partie.etat.joueur, reste / PAS, robot ? null : vue)
+  afficherEtat()
+  affichage.dessiner(avant, partie.etat, reste / PAS, robot ? null : vue)
 })

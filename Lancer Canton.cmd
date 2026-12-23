@@ -14,11 +14,18 @@ if errorlevel 1 (
 
 rem Deja lance : on rouvre seulement le navigateur, a la meme adresse.
 netstat -ano | findstr /R /C:":4173 .*LISTENING" >nul
-if not errorlevel 1 (
-  echo Canton tourne deja : j'ouvre le navigateur.
-  start "" "%ADRESSE%"
-  exit /b 0
+if errorlevel 1 goto :lancer
+curl.exe -s "%ADRESSE%" | findstr /C:"Canton" >nul
+if errorlevel 1 (
+  echo Un autre programme occupe deja l'adresse du jeu : ferme-le, puis relance.
+  echo A rapporter tel quel : "port 4173 pris".
+  goto :attendre
 )
+echo Canton tourne deja : j'ouvre le navigateur.
+start "" "%ADRESSE%"
+exit /b 0
+
+:lancer
 
 if not exist "node_modules\vite\" (
   echo Les bibliotheques du projet manquent : je les remets en place.

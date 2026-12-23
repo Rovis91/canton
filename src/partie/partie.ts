@@ -1,9 +1,16 @@
 // La partie : toute la logique du jeu, avancée pas à pas, sans affichage (ADR 0001).
 import { DEMI_SALLE, STAND_DE_TIR } from './decor.ts'
+import { TIRS, creerArme, type EtatArme } from './arme.ts'
 import { DEPLACEMENTS, acceleration, versVitesse, vitesseDeSaut } from './deplacement.ts'
-import { PAS, creerPhysique } from './physique.ts'
+import { PAS, creerHasard } from './pas.ts'
+import { creerPhysique, type Triplet } from './physique.ts'
 
-export { HAUTEUR_JOUEUR, PAS, RAYON_JOUEUR } from './physique.ts'
+export { PAS } from './pas.ts'
+export { HAUTEUR_JOUEUR, RAYON_JOUEUR } from './physique.ts'
+
+/** Hauteur des yeux du joueur au-dessus de ses pieds : c'est de là que part la balle. */
+export const HAUTEUR_YEUX = 1.65
+const PORTEE = 100
 
 /** Ce que le joueur ou un robot demande pendant un pas. */
 export interface Commandes {
@@ -13,19 +20,42 @@ export interface Commandes {
   droite: number
   /** Orientation de la vue autour de la verticale, en radians ; 0 = vers le nord (-z), positif = vers la gauche. */
   lacet: number
+  /** Orientation de la vue vers le haut, en radians ; 0 = à l'horizontale. */
+  tangage: number
   sprint: boolean
   saut: boolean
+  /** Clic de tir tenu. */
+  tir: boolean
+  viser: boolean
+  recharger: boolean
   /** Préréglage de déplacement à prendre (indice dans DEPLACEMENTS) ; absent = inchangé. */
   deplacement?: number
+  /** Préréglage de tir à prendre (indice dans TIRS) ; absent = inchangé. */
+  prereglageTir?: number
 }
 
-export const COMMANDES_NEUTRES: Commandes = { avant: 0, droite: 0, lacet: 0, sprint: false, saut: false }
+export const COMMANDES_NEUTRES: Commandes = {
+  avant: 0,
+  droite: 0,
+  lacet: 0,
+  tangage: 0,
+  sprint: false,
+  saut: false,
+  tir: false,
+  viser: false,
+  recharger: false,
+}
+
+/** Ce qui s'est passé pendant le dernier pas, pour l'affichage et le son. */
+export type Evenement = { type: 'tir' } | { type: 'impact'; point: Triplet }
 
 export interface Etat {
   /** Nombre de pas joués. */
   pas: number
   joueur: { x: number; z: number; /** Hauteur des pieds. */ pieds: number; auSol: boolean }
-  prereglages: { deplacement: number }
+  arme: EtatArme
+  prereglages: { deplacement: number; tir: number }
+  evenements: Evenement[]
   compteurs: { mursTraverses: number; /** Retours au centre après une sortie de la salle. */ sorties: number }
 }
 
@@ -35,15 +65,28 @@ export interface Partie {
   liberer(): void
 }
 
-export async function creerPartie(options: { depart?: { x: number; z: number } } = {}): Promise<Partie> {
+export interface Options {
+  depart?: { x: number; z: number }
+  /** Graine des tirages au sort (dispersion des tirs). */
+  graine?: number
+  /** Remplace le générateur à graine, pour les tests. */
+  hasard?: () => number
+}
+
+export async function creerPartie(options: Options = {}): Promise<Partie> {
   const physique = await creerPhysique(STAND_DE_TIR, options.depart ?? { x: 0, z: 0 })
+  const arme = creerArme(options.hasard ?? creerHasard(options.graine ?? 1))
   let vx = 0
   let vy = 0
   let vz = 0
+  /** Axes sur lesquels le dernier pas a été arrêté par le décor. */
+  let bloque = { x: false, z: false }
   const etat: Etat = {
     pas: 0,
     joueur: { x: 0, z: 0, pieds: 0, auSol: false },
-    prereglages: { deplacement: 0 },
+    arme: arme.etat,
+    prereglages: { deplacement: 0, tir: 0 },
+    evenements: [],
     compteurs: { mursTraverses: 0, sorties: 0 },
   }
 
@@ -55,26 +98,52 @@ export async function creerPartie(options: { depart?: { x: number; z: number } }
 
   return {
     etat,
-    avancer({ avant, droite, lacet, sprint, saut, deplacement }) {
+    avancer({ avant, droite, lacet, tangage, sprint, saut, tir, viser, recharger, deplacement, prereglageTir }) {
+      etat.evenements = []
       if (deplacement !== undefined && DEPLACEMENTS[deplacement]) etat.prereglages.deplacement = deplacement
+      if (prereglageTir !== undefined && TIRS[prereglageTir]) {
+        etat.prereglages.tir = prereglageTir
+        arme.choisir(TIRS[prereglageTir])
+      }
       const p = DEPLACEMENTS[etat.prereglages.deplacement]!
       const { auSol } = etat.joueur
 
-      // Le sprint n'agit qu'en avançant.
-      const allure = sprint && avant > 0 ? p.sprint : p.marche
+      // Le tir part des yeux, avant le déplacement du pas.
+      const balle = arme.avancer({ tir, viser, recharger, lacet, tangage })
+      if (balle) {
+        const yeux: Triplet = [etat.joueur.x, etat.joueur.pieds + HAUTEUR_YEUX, etat.joueur.z]
+        const distance = physique.lancerRayon(yeux, balle, PORTEE)
+        etat.evenements.push({ type: 'tir' })
+        if (distance !== null)
+          etat.evenements.push({ type: 'impact', point: [yeux[0] + balle[0] * distance, yeux[1] + balle[1] * distance, yeux[2] + balle[2] * distance] })
+      }
+
+      // Le sprint n'agit qu'en avançant ; tirer, viser ou recharger le coupe.
+      const occupe = tir || viser || arme.etat.recharge > 0
+      const allure = sprint && avant > 0 && !occupe ? p.sprint : p.marche
       const norme = Math.max(1, Math.hypot(avant, droite))
       const sin = Math.sin(lacet)
       const cos = Math.cos(lacet)
       const voulueX = ((-sin * avant + cos * droite) / norme) * allure
       const voulueZ = ((-cos * avant - sin * droite) / norme) * allure
+      // Contre un obstacle, la vitesse demandée est gardée tant qu'on pousse (un saut pris collé passe dès l'obstacle franchi)
+      // et oubliée dès qu'on cesse de pousser : sinon il faudrait la freiner, sans bouger, avant de repartir.
+      if (bloque.x && voulueX * vx <= 0) vx = 0
+      if (bloque.z && voulueZ * vz <= 0) vz = 0
       ;[vx, vz] = versVitesse(vx, vz, voulueX, voulueZ, acceleration(p, auSol), PAS)
 
       // La vitesse verticale n'est remise à zéro au sol que si elle descend : sinon un saut pris collé à l'estrade est annulé.
       if (auSol && vy <= 0) vy = 0
-      if (auSol && saut) vy = vitesseDeSaut(p, PAS)
+      // Pas de nouveau saut tant que le joueur monte : le long d'une arête, la physique le dit encore « au sol ».
+      if (auSol && saut && vy <= 0) vy = vitesseDeSaut(p, PAS)
       vy -= p.gravite * PAS
+      const { x: x0, z: z0 } = etat.joueur
       physique.deplacerJoueur(vx * PAS, vy * PAS, vz * PAS)
       lireJoueur()
+      bloque = {
+        x: Math.abs(etat.joueur.x - x0) < Math.abs(vx * PAS) / 2,
+        z: Math.abs(etat.joueur.z - z0) < Math.abs(vz * PAS) / 2,
+      }
 
       const { x, z, pieds } = etat.joueur
       const horsSalle = Math.abs(x) > DEMI_SALLE || Math.abs(z) > DEMI_SALLE || pieds < -0.5
@@ -83,6 +152,7 @@ export async function creerPartie(options: { depart?: { x: number; z: number } }
         etat.compteurs.sorties++
         physique.placerJoueur(0, 0)
         vx = vy = vz = 0
+        bloque = { x: false, z: false }
         lireJoueur()
       }
       etat.pas++
