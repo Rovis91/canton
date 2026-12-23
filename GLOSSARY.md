@@ -53,7 +53,7 @@ L'attaque d'un ennemi rapide au contact, toujours précédée de son signal.
 Ce que le joueur voit ou entend avant un coup, où que l'ennemi se trouve. À E1 : l'ennemi change de teinte et le bord de l'écran s'allume.
 
 **À portée de coup** :
-Assez près du joueur pour le frapper : 1,6 m au plus au sol et 1,5 m au plus en hauteur.
+Assez près du joueur pour donner le signal : 1,6 m au plus au sol, 1,5 m au plus en hauteur, et aucun pavé du décor entre eux. Le coup, lui, porte jusqu'à 2 m au sol à la fin du signal.
 
 **Replacement** :
 Le retour à une entrée d'un ennemi qui s'est déplacé de moins de 0,5 m en 5 s sans être à portée de coup.

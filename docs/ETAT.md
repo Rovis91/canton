@@ -4,7 +4,7 @@ Mis à jour le 2026-12-23.
 
 ## Où on en est
 
-Cahier v0.4 accepté par le porteur le 2026-12-23 (son titre dit encore « proposé » : à corriger à la prochaine modification du cahier). Aucun code. E1 (stand de tir) démarre : l'agent va seul jusqu'à la première livraison à valider (`DECISIONS.md`).
+Cahier v0.4 accepté par le porteur le 2026-12-23 (son titre dit encore « proposé » : à corriger à la prochaine modification du cahier). E1 (stand de tir) est en cours : l'agent va seul jusqu'à la première livraison à valider (`DECISIONS.md`). Spec de E1 : issue #1 de `Rovis91/canton`. Recherche et installation faites (`docs/recherche/`, `DECISIONS.md`).
 
 ## Fait
 
@@ -15,7 +15,7 @@ Cahier v0.4 accepté par le porteur le 2026-12-23 (son titre dit encore « propo
 
 ## Prochaine action
 
-1. E1, étape 1 du cycle : recherche « Technologies à jour » sur le moteur de rendu, la physique et la navigation. Y comparer `recast-navigation` et `navcat`, du même auteur, et vérifier le coût de zone pour l'eau.
+1. E1 : faire passer la spec (issue #1) devant le sceptique, publier les tickets, les implémenter un par un.
 2. Suite du cycle de `WORKFLOW.md` jusqu'à la livraison de E1 au porteur.
 
 ## En attente du porteur

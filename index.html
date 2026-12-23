@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Canton — stand de tir</title>
+    <link rel="stylesheet" href="/src/jeu/style.css" />
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+    <div id="viseur" aria-hidden="true"></div>
+    <main id="panneau">
+      <h1>Canton</h1>
+      <p id="sous-titre">Stand de tir</p>
+      <button id="jouer" type="button">Cliquer pour jouer</button>
+      <ul id="touches">
+        <li><kbd>Z</kbd> <kbd>Q</kbd> <kbd>S</kbd> <kbd>D</kbd> se déplacer <small>(W A S D sur un clavier américain : mêmes touches)</small></li>
+        <li><kbd>Souris</kbd> regarder</li>
+        <li><kbd>Échap</kbd> pause</li>
+      </ul>
+      <p id="temps"></p>
+    </main>
+    <script type="module" src="/src/jeu/main.ts"></script>
+  </body>
+</html>

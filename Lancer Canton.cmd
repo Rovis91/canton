@@ -1,0 +1,49 @@
+@echo off
+rem Lanceur de Canton : sert le jeu construit sur cette machine et l'ouvre dans le navigateur.
+chcp 65001 >nul
+title Canton
+cd /d "%~dp0"
+set "ADRESSE=http://localhost:4173/"
+
+where node >nul 2>nul
+if errorlevel 1 (
+  echo Node.js est introuvable sur cette machine : le jeu ne peut pas se lancer.
+  echo A rapporter tel quel : "Node.js introuvable".
+  goto :attendre
+)
+
+rem Deja lance : on rouvre seulement le navigateur, a la meme adresse.
+netstat -ano | findstr /R /C:":4173 .*LISTENING" >nul
+if not errorlevel 1 (
+  echo Canton tourne deja : j'ouvre le navigateur.
+  start "" "%ADRESSE%"
+  exit /b 0
+)
+
+if not exist "node_modules\vite\" (
+  echo Les bibliotheques du projet manquent : je les remets en place.
+  echo Une seule fois, quelques minutes, connexion a internet necessaire.
+  call npm ci
+  if errorlevel 1 goto :echec
+)
+
+if not exist "dist\index.html" (
+  echo Le jeu n'est pas encore construit : je le construis, un instant.
+  call npm run build
+  if errorlevel 1 goto :echec
+)
+
+echo.
+echo Canton s'ouvre dans ton navigateur : %ADRESSE%
+echo Laisse cette fenetre ouverte pendant que tu joues. Ferme-la pour arreter.
+echo.
+call npx vite preview --port 4173 --strictPort --open
+if errorlevel 1 goto :echec
+exit /b 0
+
+:echec
+echo.
+echo Le jeu n'a pas pu se lancer. Copie les lignes ci-dessus et rapporte-les telles quelles.
+:attendre
+pause
+exit /b 1

@@ -1,0 +1,62 @@
+// Le décor du stand de tir : une liste de pavés, lue par la physique, la navigation et l'affichage.
+// Repère : x vers l'est, y vers le haut, z vers le sud ; 1 unité = 1 m ; sol à y = 0.
+
+export const GRILLE = 4
+export const DEMI_SALLE = 12 // la salle fait 24 m × 24 m
+export const HAUTEUR_MUR = 4
+
+export type TypePave = 'sol' | 'mur' | 'pilier' | 'estrade' | 'rampe' | 'dalle'
+
+export interface Pave {
+  type: TypePave
+  centre: [number, number, number]
+  taille: [number, number, number]
+  /** Rotation autour de l'axe z, en radians (la rampe). */
+  pente?: number
+}
+
+const EPAISSEUR_RAMPE = 0.2
+const LONGUEUR_RAMPE = Math.hypot(GRILLE, 1)
+const ANGLE_RAMPE = Math.atan2(1, GRILLE)
+
+function sol(): Pave[] {
+  // Dalles de 4 m, jamais une dalle unique : le contrôleur de Rapier s'enfonce au centre d'un grand pavé (docs/recherche/rapier.md).
+  const dalles: Pave[] = []
+  for (let x = -DEMI_SALLE + GRILLE / 2; x < DEMI_SALLE; x += GRILLE)
+    for (let z = -DEMI_SALLE + GRILLE / 2; z < DEMI_SALLE; z += GRILLE)
+      dalles.push({ type: 'sol', centre: [x, -0.5, z], taille: [GRILLE, 1, GRILLE] })
+  return dalles
+}
+
+export const STAND_DE_TIR: Pave[] = [
+  ...sol(),
+  // murs extérieurs
+  { type: 'mur', centre: [0, 2, -12.5], taille: [26, HAUTEUR_MUR, 1] },
+  { type: 'mur', centre: [0, 2, 12.5], taille: [26, HAUTEUR_MUR, 1] },
+  { type: 'mur', centre: [-12.5, 2, 0], taille: [1, HAUTEUR_MUR, 24] },
+  { type: 'mur', centre: [12.5, 2, 0], taille: [1, HAUTEUR_MUR, 24] },
+  // murs intérieurs
+  { type: 'mur', centre: [-6, 2, 2], taille: [4, HAUTEUR_MUR, 0.5] },
+  { type: 'mur', centre: [4, 2, 4], taille: [0.5, HAUTEUR_MUR, 8] },
+  // piliers
+  { type: 'pilier', centre: [-4, 2, -4], taille: [1, HAUTEUR_MUR, 1] },
+  { type: 'pilier', centre: [4, 2, -4], taille: [1, HAUTEUR_MUR, 1] },
+  // estrade de 1 m dans l'angle sud-ouest, et sa rampe qui monte de x = -4 à x = -8
+  { type: 'estrade', centre: [-10, 0.5, 10], taille: [GRILLE, 1, GRILLE] },
+  {
+    type: 'rampe',
+    centre: [-6 - (EPAISSEUR_RAMPE / 2) * Math.sin(ANGLE_RAMPE), 0.5 - (EPAISSEUR_RAMPE / 2) * Math.cos(ANGLE_RAMPE), 10],
+    taille: [LONGUEUR_RAMPE, EPAISSEUR_RAMPE, 2],
+    pente: -ANGLE_RAMPE,
+  },
+  // dalle basse de 25 cm dans l'angle sud-est
+  { type: 'dalle', centre: [10, 0.125, 10], taille: [GRILLE, 0.25, GRILLE] },
+]
+
+/** Entrées des ennemis, marquées au sol : une par côté, [x, z]. */
+export const ENTREES: [number, number][] = [
+  [0, -11],
+  [11, 0],
+  [0, 11],
+  [-11, 0],
+]

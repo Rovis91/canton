@@ -1,0 +1,3 @@
+#!/bin/sh
+# Refuse le commit si les types ou les tests echouent (docs/WORKFLOW.md, cycle 4).
+npm run typecheck && npm test

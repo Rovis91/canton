@@ -1,0 +1,91 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #1c1f1e;
+  color: #f1efe6;
+  font: 16px/1.5 system-ui, sans-serif;
+}
+
+#scene {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+}
+
+#viseur {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: #fff;
+  outline: 1px solid #000;
+}
+
+#panneau {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  background: rgb(20 24 23 / 82%);
+  text-align: center;
+}
+
+#panneau[hidden] {
+  display: none;
+}
+
+#panneau h1 {
+  margin: 0;
+  font-size: 2.5rem;
+  letter-spacing: 0.2em;
+}
+
+#panneau p {
+  margin: 0;
+}
+
+#panneau button {
+  padding: 0.75rem 2rem;
+  border: 0;
+  border-radius: 4px;
+  background: #e8833a;
+  color: #1c1f1e;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#panneau button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+#touches {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 0 0.35em;
+  border: 1px solid #8a8f8c;
+  border-radius: 3px;
+  background: #2b302e;
+  font: inherit;
+  text-align: center;
+}
+
+small {
+  color: #b9bdb8;
+}
