@@ -34,11 +34,10 @@ if not exist "node_modules\vite\" (
   if errorlevel 1 goto :echec
 )
 
-if not exist "dist\index.html" (
-  echo Le jeu n'est pas encore construit : je le construis, un instant.
-  call npm run build
-  if errorlevel 1 goto :echec
-)
+rem Toujours reconstruit : le jeu servi est celui du dossier, jamais une version precedente.
+echo Je prepare le jeu, un instant.
+call npm run build
+if errorlevel 1 goto :echec
 
 echo.
 echo Canton s'ouvre dans ton navigateur : %ADRESSE%

@@ -2,9 +2,12 @@
 import { Timer } from 'three'
 import { TIRS } from '../partie/arme.ts'
 import { DEPLACEMENTS } from '../partie/deplacement.ts'
-import { PAS, creerPartie } from '../partie/partie.ts'
-import { creerRobot } from '../partie/robot.ts'
+import { departsAuxEntrees } from '../partie/ennemis.ts'
+import { PAS, creerPartie, type Etat, type Partie } from '../partie/partie.ts'
+import { creerRobot, type Robot } from '../partie/robot.ts'
 import { creerAffichage } from './affichage.ts'
+import { pasAJouer } from './horloge.ts'
+import { compterImages, texteMesure } from './mesure.ts'
 import { creerSon } from './son.ts'
 import { TOUCHES, TOUCHES_PREREGLAGE, commandesClavier, tourner, type Vue } from './touches.ts'
 
@@ -29,6 +32,7 @@ const diagnostic = {
   get etat() { return partie.etat },
   get son() { return son.etat },
   get vue() { return vue },
+  get mesure() { return mesure && { images: mesure.images.length, etat: mesure.partie.etat } },
   robot,
   module: affichage.module,
 }
@@ -170,6 +174,62 @@ for (const type of ['contextmenu', 'auxclick'] as const)
 
 if (robot) panneau.hidden = element('viseur').hidden = true
 
+// Mesure des images en retard : 30 s d'horloge où un robot joue le circuit, poursuivi par trente ennemis, en vue fixe
+// et en 1920 × 1080 quelle que soit la fenêtre. Elle joue sa propre partie : celle du joueur attend, intacte.
+const DUREE_MESURE = 30_000
+const RENDU_MESURE: [number, number] = [1920, 1080]
+let mesure: { partie: Partie; robot: Robot; avant: Etat['joueur']; reste: number; images: number[]; jeu: [number, number] } | null = null
+const resultat = element('resultat')
+try {
+  resultat.textContent = localStorage.getItem('canton-mesure') ?? ''
+} catch {
+  // Stockage refusé : pas de dernier résultat à montrer.
+}
+element('copier').hidden = !resultat.textContent
+
+async function mesurer() {
+  if (mesure) return
+  const jeu: [number, number] = [canvas.width, canvas.height]
+  const partieMesure = await creerPartie({ ennemis: departsAuxEntrees(30) })
+  affichage.imposerTaille(RENDU_MESURE)
+  panneau.hidden = element('viseur').hidden = element('chargeur').hidden = true
+  element('copie').textContent = ''
+  mesure = { partie: partieMesure, robot: creerRobot(), avant: partieMesure.etat.joueur, reste: 0, images: [], jeu }
+}
+
+/** Fin de la mesure : avec son résultat, ou sans (annulée). */
+function finirMesure(texte: string | null) {
+  if (!mesure) return
+  mesure.partie.liberer()
+  mesure = null
+  affichage.imposerTaille(null)
+  panneau.hidden = element('viseur').hidden = element('chargeur').hidden = false
+  if (texte === null) {
+    element('copie').textContent = 'Mesure annulée : l’onglet a été caché. Relance-la sans changer d’onglet.'
+    return
+  }
+  resultat.textContent = texte
+  element('copier').hidden = false
+  try {
+    localStorage.setItem('canton-mesure', texte)
+  } catch {
+    // Stockage refusé : le résultat reste à l'écran jusqu'au rechargement de la page.
+  }
+}
+element('mesurer').addEventListener('click', mesurer)
+// Un onglet caché ne reçoit plus d'images : la mesure serait faussée, elle est annulée.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) finirMesure(null)
+})
+element('copier').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(resultat.textContent ?? '')
+    element('copie').textContent = 'Résultat copié.'
+  } catch {
+    element('copie').textContent = 'Copie refusée : sélectionne le texte à la souris'
+  }
+})
+
 function afficherEtat() {
   const { arme, compteurs, ennemis } = partie.etat
   element('signal').hidden = !ennemis.some((e) => e.signal)
@@ -188,10 +248,27 @@ const horloge = new Timer()
 horloge.connect(document)
 affichage.moteur.setAnimationLoop((instant) => {
   horloge.update(instant)
+  if (mesure) {
+    mesure.images.push(instant)
+    const { pas, reste: suite } = pasAJouer(mesure.reste, horloge.getDelta())
+    mesure.reste = suite
+    for (let n = 0; n < pas; n++) {
+      mesure.avant = mesure.partie.etat.joueur
+      mesure.partie.avancer({ ...mesure.robot.commandes(mesure.partie.etat), deplacement: 0 })
+    }
+    const ecoule = instant - mesure.images[0]!
+    element('bandeau').textContent = `Mesure en cours : ${Math.floor(ecoule / 1000)} s sur 30 — ne change pas d’onglet`
+    element('signal').hidden = true
+    affichage.dessiner(mesure.avant, mesure.partie.etat, mesure.reste / PAS, null)
+    if (ecoule >= DUREE_MESURE)
+      finirMesure(texteMesure(compterImages(mesure.images), affichage.carte, RENDU_MESURE, mesure.jeu, partie.etat.pas * PAS, new Date()))
+    return
+  }
   if (enJeu || robot) {
     // Pas fixe : la partie avance par pas entiers, quel que soit le rythme des images.
-    reste = Math.min(reste + horloge.getDelta() * vitesse, 0.1 * vitesse)
-    for (; reste >= PAS; reste -= PAS) {
+    const { pas, reste: suite } = pasAJouer(reste, horloge.getDelta(), vitesse)
+    reste = suite
+    for (let n = 0; n < pas; n++) {
       avant = partie.etat.joueur
       const commandes = robot ? robot.commandes(partie.etat) : { ...commandesClavier(tenues), ...souris, ...vue }
       // Le robot joue sans ennemi : c'est le déplacement qu'il montre.

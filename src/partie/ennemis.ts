@@ -52,6 +52,15 @@ export function entreeLaPlusEloignee(joueur: { x: number; z: number }): [number,
   return ENTREES.reduce((loin, entree) => (distance(entree) > distance(loin) + 1e-9 ? entree : loin))
 }
 
+/** Positions de départ d'un groupe d'ennemis, répartis autour des quatre entrées (la mesure en fait apparaître trente). */
+export function departsAuxEntrees(nombre: number): { x: number; z: number }[] {
+  return Array.from({ length: nombre }, (_, i) => {
+    const [x, z] = ENTREES[i % ENTREES.length]!
+    const rang = Math.floor(i / ENTREES.length)
+    return { x: x + ((rang % 3) - 1) * 0.8, z: z + (Math.floor(rang / 3) - 1) * 0.8 }
+  })
+}
+
 /** Distance à laquelle le rayon entre dans la boîte de l'ennemi, ou null s'il la manque. */
 function distanceBoite(origine: Triplet, direction: Triplet, { x, z, pieds }: Corps): number | null {
   const min = [x - COTE_ENNEMI / 2, pieds, z - COTE_ENNEMI / 2]

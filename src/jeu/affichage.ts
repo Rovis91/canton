@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { ENTREES, STAND_DE_TIR, TRAVEES, type Pave, type TypePave } from '../partie/decor.ts'
 import { COTE_ENNEMI, HAUTEUR_ENNEMI } from '../partie/navigation.ts'
 import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR, type Etat } from '../partie/partie.ts'
+import { nomCarte } from './mesure.ts'
 import type { Vue } from './touches.ts'
 import fichierArcade from './arcade.glb?url'
 
@@ -128,10 +129,13 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
     scene.add(m)
   }
 
+  // Taille de rendu imposée (la mesure : 1920 × 1080 quelle que soit la fenêtre) ; sinon celle de la fenêtre.
+  let imposee: [number, number] | null = null
   function ajuster() {
-    moteur.setPixelRatio(devicePixelRatio)
-    moteur.setSize(innerWidth, innerHeight, false)
-    camera.aspect = innerWidth / innerHeight
+    const [largeur, hauteur] = imposee ?? [innerWidth, innerHeight]
+    moteur.setPixelRatio(imposee ? 1 : devicePixelRatio)
+    moteur.setSize(largeur, hauteur, false)
+    camera.aspect = largeur / hauteur
     camera.updateProjectionMatrix()
   }
   ajuster()
@@ -141,6 +145,16 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
     moteur,
     /** Dimensions mesurées du module d'arcade une fois chargé, en mètres : largeur, hauteur, profondeur. */
     module: module.toArray(),
+    carte: (() => {
+      const gl = moteur.getContext()
+      const extension = gl.getExtension('WEBGL_debug_renderer_info')
+      return nomCarte(gl.getParameter(gl.RENDERER), extension && gl.getParameter(extension.UNMASKED_RENDERER_WEBGL))
+    })(),
+    /** Impose la taille du rendu, ou la rend à la fenêtre (null). */
+    imposerTaille(taille: [number, number] | null) {
+      imposee = taille
+      ajuster()
+    },
     /** Pose une marque là où une balle a touché le décor. */
     marquer(point: [number, number, number]) {
       const marque = marques[marquesPosees++ % marques.length]!

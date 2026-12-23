@@ -1,7 +1,7 @@
 // Critères C5 et C12 à C17 de la spec E1 : l'ennemi rapide, par l'interface de la partie.
 import { expect, test } from 'vitest'
 import { ENTREES, STAND_DE_TIR, type Pave } from './decor.ts'
-import { aPortee, entreeLaPlusEloignee } from './ennemis.ts'
+import { aPortee, departsAuxEntrees, entreeLaPlusEloignee } from './ennemis.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_YEUX, creerPartie, type Commandes, type Partie } from './partie.ts'
 import { creerRobot } from './robot.ts'
 
@@ -219,6 +219,25 @@ test('le bouton « Ennemi » retire l’ennemi, puis le remet à l’entrée la 
   avancer(partie, 1, { ennemi: true })
   expect(partie.etat.ennemis).toHaveLength(1)
   expect(auSol(partie.etat.ennemis[0]!, { x: 6, z: -11 })).toBeLessThan(0.3)
+  partie.liberer()
+})
+
+test('trente ennemis poursuivent le robot pendant 30 s : 0 replacement, 0 blocage, 0 mur traversé', async () => {
+  const departs = departsAuxEntrees(30)
+  expect(departs).toHaveLength(30)
+  const partie = await creerPartie({ ennemis: departs })
+  const robot = creerRobot()
+  let signaux = 0
+  for (let n = 0; n < 30 * 60; n++) {
+    partie.avancer({ ...robot.commandes(partie.etat), deplacement: 0 })
+    signaux += partie.etat.ennemis.filter((e) => e.signal).length
+  }
+  expect(partie.etat.ennemis).toHaveLength(30)
+  expect(robot.blocages).toBe(0)
+  expect(partie.etat.compteurs).toMatchObject({ replacements: 0, mursTraverses: 0, sorties: 0 })
+  // Ils le rejoignent vraiment : des signaux et des coups pendant toute la mesure.
+  expect(signaux).toBeGreaterThan(1000)
+  expect(partie.etat.compteurs.coupsRecus).toBeGreaterThan(30)
   partie.liberer()
 })
 
