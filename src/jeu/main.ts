@@ -23,8 +23,12 @@ const parametreRobot = new URLSearchParams(location.search).get('robot')
 const vitesse = parametreRobot === null ? 1 : Math.max(1, Number(parametreRobot) || 1)
 const robot = parametreRobot === null ? null : creerRobot()
 
-const partie = await creerPartie()
-const affichage = await creerAffichage(canvas)
+// Si le jeu ne peut pas démarrer (pas de WebGL, fichier manquant), l'écran le dit au lieu de rester muet.
+const [partie, affichage] = await Promise.all([creerPartie(), creerAffichage(canvas)]).catch((erreur: unknown) => {
+  element('sous-titre').textContent = `Le jeu n’a pas pu démarrer. À rapporter tel quel : ${erreur instanceof Error ? erreur.message : String(erreur)}`
+  bouton.textContent = 'Indisponible'
+  throw erreur
+})
 const son = creerSon()
 
 // Diagnostic en lecture, pour les vérifications de l'agent dans la console (spec E1, « Diagnostic »).
@@ -58,9 +62,11 @@ function retenir() {
 
 const tenues = new Set<string>()
 const souris = { tir: false, viser: false }
+/** Un clic de tir attend son pas : relâché avant le pas suivant, il compte quand même. */
+let clicEnAttente = false
 let vue: Vue = { lacet: 0, tangage: 0 }
 let enJeu = false
-let avant = partie.etat.joueur
+let avant = { joueur: partie.etat.joueur, ennemis: partie.etat.ennemis }
 let reste = 0
 
 // Sensibilité de la souris, de 0,2 à 3.
@@ -164,6 +170,7 @@ for (const type of ['mousedown', 'mouseup'] as const)
   document.addEventListener(type, (e) => {
     if (!enJeu) return
     if (e.button === 0) souris.tir = type === 'mousedown'
+    if (e.button === 0 && type === 'mousedown') clicEnAttente = true
     if (e.button === 2) souris.viser = type === 'mousedown'
     e.preventDefault()
   })
@@ -178,7 +185,7 @@ if (robot) panneau.hidden = element('viseur').hidden = true
 // et en 1920 × 1080 quelle que soit la fenêtre. Elle joue sa propre partie : celle du joueur attend, intacte.
 const DUREE_MESURE = 30_000
 const RENDU_MESURE: [number, number] = [1920, 1080]
-let mesure: { partie: Partie; robot: Robot; avant: Etat['joueur']; reste: number; images: number[]; jeu: [number, number] } | null = null
+let mesure: { partie: Partie; robot: Robot; avant: Pick<Etat, 'joueur' | 'ennemis'>; reste: number; images: number[]; jeu: [number, number] } | null = null
 const resultat = element('resultat')
 try {
   resultat.textContent = localStorage.getItem('canton-mesure') ?? ''
@@ -188,13 +195,14 @@ try {
 element('copier').hidden = !resultat.textContent
 
 async function mesurer() {
-  if (mesure) return
+  // Désactivé jusqu'à la fin : un second clic pendant la préparation lancerait une seconde mesure.
+  element<HTMLButtonElement>('mesurer').disabled = true
   const jeu: [number, number] = [canvas.width, canvas.height]
   const partieMesure = await creerPartie({ ennemis: departsAuxEntrees(30) })
   affichage.imposerTaille(RENDU_MESURE)
   panneau.hidden = element('viseur').hidden = element('chargeur').hidden = true
   element('copie').textContent = ''
-  mesure = { partie: partieMesure, robot: creerRobot(), avant: partieMesure.etat.joueur, reste: 0, images: [], jeu }
+  mesure = { partie: partieMesure, robot: creerRobot(), avant: partieMesure.etat, reste: 0, images: [], jeu }
 }
 
 /** Fin de la mesure : avec son résultat, ou sans (annulée). */
@@ -202,6 +210,7 @@ function finirMesure(texte: string | null) {
   if (!mesure) return
   mesure.partie.liberer()
   mesure = null
+  element<HTMLButtonElement>('mesurer').disabled = false
   affichage.imposerTaille(null)
   panneau.hidden = element('viseur').hidden = element('chargeur').hidden = false
   if (texte === null) {
@@ -253,7 +262,7 @@ affichage.moteur.setAnimationLoop((instant) => {
     const { pas, reste: suite } = pasAJouer(mesure.reste, horloge.getDelta())
     mesure.reste = suite
     for (let n = 0; n < pas; n++) {
-      mesure.avant = mesure.partie.etat.joueur
+      mesure.avant = { joueur: mesure.partie.etat.joueur, ennemis: mesure.partie.etat.ennemis }
       mesure.partie.avancer({ ...mesure.robot.commandes(mesure.partie.etat), deplacement: 0 })
     }
     const ecoule = instant - mesure.images[0]!
@@ -269,8 +278,9 @@ affichage.moteur.setAnimationLoop((instant) => {
     const { pas, reste: suite } = pasAJouer(reste, horloge.getDelta(), vitesse)
     reste = suite
     for (let n = 0; n < pas; n++) {
-      avant = partie.etat.joueur
-      const commandes = robot ? robot.commandes(partie.etat) : { ...commandesClavier(tenues), ...souris, ...vue }
+      avant = { joueur: partie.etat.joueur, ennemis: partie.etat.ennemis }
+      const commandes = robot ? robot.commandes(partie.etat) : { ...commandesClavier(tenues), ...souris, ...vue, tir: souris.tir || clicEnAttente }
+      clicEnAttente = false
       // Le robot joue sans ennemi : c'est le déplacement qu'il montre.
       partie.avancer({ ...commandes, deplacement: reglages.deplacement, prereglageTir: reglages.tir, ennemi: !robot && reglages.ennemi === 1 })
       for (const evenement of partie.etat.evenements) {
@@ -288,3 +298,6 @@ affichage.moteur.setAnimationLoop((instant) => {
   afficherEtat()
   affichage.dessiner(avant, partie.etat, reste / PAS, robot ? null : vue)
 })
+
+bouton.disabled = false
+bouton.textContent = 'Cliquer pour jouer'

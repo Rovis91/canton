@@ -114,6 +114,11 @@ body {
   cursor: pointer;
 }
 
+#panneau button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 #panneau button:focus-visible {
   outline: 3px solid #fff;
   outline-offset: 3px;

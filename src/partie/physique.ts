@@ -70,6 +70,7 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
         return { cible, auSol: controleur.computedGrounded(), avance: Math.hypot(m.x, m.z), dedans: recoupe(cible) }
       }
       let choix = viser(dx, dz)
+      // shortcut: contournement d'un défaut du contrôleur de Rapier 0.21.0, à réexaminer à sa prochaine mise à jour.
       // En biais contre un mur, le contrôleur laisse parfois passer le déplacement entier dans le mur (revue du ticket #2,
       // cause non établie). On réessaie alors un seul axe horizontal à la fois, et on garde celui qui avance le plus.
       if (choix.dedans && !recoupe(p)) {

@@ -131,6 +131,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
 
   // Taille de rendu imposée (la mesure : 1920 × 1080 quelle que soit la fenêtre) ; sinon celle de la fenêtre.
   let imposee: [number, number] | null = null
+  let derniereImage = performance.now()
   function ajuster() {
     const [largeur, hauteur] = imposee ?? [innerWidth, innerHeight]
     moteur.setPixelRatio(imposee ? 1 : devicePixelRatio)
@@ -147,8 +148,11 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
     module: module.toArray(),
     carte: (() => {
       const gl = moteur.getContext()
+      const nom = nomCarte(gl.getParameter(gl.RENDERER), null)
+      if (nom !== 'inconnue') return nom
+      // L'extension n'est demandée que si RENDERER ne nomme pas de carte : Firefox avertit en console quand on la lit.
       const extension = gl.getExtension('WEBGL_debug_renderer_info')
-      return nomCarte(gl.getParameter(gl.RENDERER), extension && gl.getParameter(extension.UNMASKED_RENDERER_WEBGL))
+      return nomCarte(null, extension && gl.getParameter(extension.UNMASKED_RENDERER_WEBGL))
     })(),
     /** Impose la taille du rendu, ou la rend à la fenêtre (null). */
     imposerTaille(taille: [number, number] | null) {
@@ -165,11 +169,13 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
      * Dessine une image : le joueur est placé entre ses deux derniers pas (part de 0 à 1) pour un mouvement fluide.
      * Sans vue, la caméra est fixe, en hauteur, et couvre la salle.
      */
-    dessiner(avant: Position, etat: Etat, part: number, vue: Vue | null) {
-      const apres = etat.joueur
-      const x = avant.x + (apres.x - avant.x) * part
-      const pieds = avant.pieds + (apres.pieds - avant.pieds) * part
-      const z = avant.z + (apres.z - avant.z) * part
+    dessiner(avant: Pick<Etat, 'joueur' | 'ennemis'>, etat: Etat, part: number, vue: Vue | null) {
+      const entre = (a: Position, b: Position) => ({ x: a.x + (b.x - a.x) * part, pieds: a.pieds + (b.pieds - a.pieds) * part, z: a.z + (b.z - a.z) * part })
+      const { x, pieds, z } = entre(avant.joueur, etat.joueur)
+      // Viser et recharger s'animent au même rythme quel que soit celui des images (30 % du chemin par soixantième de seconde).
+      const maintenant = performance.now()
+      const lissage = 1 - 0.7 ** Math.min(6, (maintenant - derniereImage) * 0.06)
+      derniereImage = maintenant
       joueur.visible = vue === null
       arme.visible = vue !== null
       joueur.position.set(x, pieds + HAUTEUR_JOUEUR / 2, z)
@@ -182,15 +188,17 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
         const ennemi = etat.ennemis[i]
         bloc.visible = ennemi !== undefined
         if (!ennemi) continue
-        bloc.position.set(ennemi.x, ennemi.pieds + HAUTEUR_ENNEMI / 2, ennemi.z)
+        // Placé entre ses deux derniers pas, comme le joueur ; à l'image où un ennemi apparaît ou disparaît, à sa position du pas.
+        const place = avant.ennemis.length === etat.ennemis.length ? entre(avant.ennemis[i]!, ennemi) : ennemi
+        bloc.position.set(place.x, place.pieds + HAUTEUR_ENNEMI / 2, place.z)
         bloc.material.color.set(ennemi.touche ? TEINTE_TOUCHE : ennemi.signal ? TEINTE_SIGNAL : TEINTE_ENNEMI)
       }
       if (vue) {
         camera.position.set(x, pieds + HAUTEUR_YEUX, z)
         // Le recul relève la vue ; viser resserre le champ ; recharger fait sortir l'arme du cadre.
         camera.rotation.set(vue.tangage + (etat.arme.recul * Math.PI) / 180, vue.lacet, 0)
-        camera.fov += ((etat.arme.vise ? CHAMP_VISEE : CHAMP) - camera.fov) * 0.3
-        arme.position.y += ((etat.arme.recharge > 0 ? -0.7 : -0.2) - arme.position.y) * 0.3
+        camera.fov += ((etat.arme.vise ? CHAMP_VISEE : CHAMP) - camera.fov) * lissage
+        arme.position.y += ((etat.arme.recharge > 0 ? -0.7 : -0.2) - arme.position.y) * lissage
       } else {
         camera.position.set(0, 26, 17)
         camera.lookAt(0, 0, 1.5)

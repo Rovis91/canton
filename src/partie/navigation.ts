@@ -11,6 +11,7 @@ export const HAUTEUR_ENNEMI = 1.6
 
 const CELLULE = 0.15
 const HAUTEUR_CELLULE = 0.1
+// shortcut: 32 agents au plus (la mesure en pose 30) ; au-delà, recast rend un agent vide sans erreur. À relever avant de poser plus de 32 ennemis (E2).
 const MAX_AGENTS = 32
 
 export interface Agent {
@@ -72,12 +73,15 @@ export async function creerNavigation(paves: Pave[]): Promise<Navigation> {
   }
   const { maillage, requete } = maillages.get(paves)!
   const foule = new Crowd(maillage, { maxAgents: MAX_AGENTS, maxAgentRadius: COTE_ENNEMI / 2 })
-  const surLeMaillage = (x: number, y: number, z: number) =>
-    requete.findClosestPoint({ x, y, z }, { halfExtents: { x: 2, y: 1.5, z: 2 } }).point
+  // Le point praticable le plus proche, ou null s'il n'y en a pas à 2 m (1,5 m en hauteur) : joueur en plein saut depuis l'estrade.
+  const surLeMaillage = (x: number, y: number, z: number) => {
+    const { success, point } = requete.findClosestPoint({ x, y, z }, { halfExtents: { x: 2, y: 1.5, z: 2 } })
+    return success ? point : null
+  }
 
   return {
     ajouter(x, z, vitesse) {
-      const agent = foule.addAgent(surLeMaillage(x, 0, z), {
+      const agent = foule.addAgent(surLeMaillage(x, 0, z) ?? { x, y: 0, z }, {
         radius: COTE_ENNEMI / 2,
         height: HAUTEUR_ENNEMI,
         maxSpeed: vitesse,
@@ -90,8 +94,10 @@ export async function creerNavigation(paves: Pave[]): Promise<Navigation> {
         viser(cx, cy, cz) {
           // Un nouveau trajet n'est demandé que si la cible a bougé de 20 cm : le demander à chaque pas le recalcule pour rien.
           if (Math.hypot(cx - cible.x, cy - cible.y, cz - cible.z) < 0.2) return
+          const point = surLeMaillage(cx, cy, cz)
+          if (!point) return // il garde sa cible précédente
           cible = { x: cx, y: cy, z: cz }
-          agent.requestMoveTarget(surLeMaillage(cx, cy, cz))
+          agent.requestMoveTarget(point)
         },
         arreter() {
           cible = { x: NaN, y: NaN, z: NaN }
@@ -99,7 +105,7 @@ export async function creerNavigation(paves: Pave[]): Promise<Navigation> {
         },
         placer(px, pz) {
           cible = { x: NaN, y: NaN, z: NaN }
-          agent.teleport(surLeMaillage(px, 0, pz))
+          agent.teleport(surLeMaillage(px, 0, pz) ?? { x: px, y: 0, z: pz })
         },
         retirer: () => foule.removeAgent(agent),
       }
