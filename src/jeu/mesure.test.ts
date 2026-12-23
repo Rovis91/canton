@@ -27,6 +27,7 @@ test('la fréquence de l’écran vient de la médiane des intervalles', () => {
   // Écran à 144 Hz avec quelques images lentes : la médiane les ignore.
   expect(compterImages(images([...Array(50).fill(1000 / 144), 40, 40, 40])).frequence).toBe(144)
   expect(compterImages(images(Array(30).fill(1000 / 60))).frequence).toBe(60)
+  expect(compterImages(images([10, 10, 20, 30, 30])).frequence).toBe(50)
 })
 
 test('sans image, la mesure ne divise pas par zéro', () => {
@@ -36,6 +37,7 @@ test('sans image, la mesure ne divise pas par zéro', () => {
 test('une fréquence estimée sous 55 Hz est signalée comme peu fiable', () => {
   expect(compterImages(images(Array(30).fill(1000 / 50))).peuFiable).toBe(true)
   expect(compterImages(images(Array(30).fill(1000 / 54))).peuFiable).toBe(true)
+  expect(compterImages(images(Array(30).fill(1000 / 54.6))).peuFiable).toBe(true) // affichée « 55 Hz », mais sous le seuil
   expect(compterImages(images(Array(30).fill(1000 / 55))).peuFiable).toBe(false)
   expect(compterImages(images(Array(30).fill(1000 / 60))).peuFiable).toBe(false)
 })

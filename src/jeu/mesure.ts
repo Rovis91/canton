@@ -23,7 +23,7 @@ export function compterImages(horodatagesMs: number[]): Compte {
   const mediane = intervalles.toSorted((a, b) => a - b)[Math.floor(images / 2)]!
   // Comparaison en entiers : 5 % pile tient le seuil, sans erreur d'arrondi.
   const frequence = Math.round(1000 / mediane)
-  return { images, enRetard, part: enRetard / images, seuilTenu: enRetard * 20 <= images, frequence, peuFiable: frequence < 55 }
+  return { images, enRetard, part: enRetard / images, seuilTenu: enRetard * 20 <= images, frequence, peuFiable: Math.round(10_000 / mediane) < 550 } // au dixième de hertz : 54,6 Hz s'affiche « 55 » mais reste sous le seuil
 }
 
 /**

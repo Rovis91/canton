@@ -17,16 +17,16 @@ Double-clique sur `Lancer Canton.cmd`, dans le dossier du projet. Une fenêtre n
 | R | recharger |
 | Maj | sprinter, en avançant (pas en tirant, en visant ni en rechargeant) |
 | Espace | sauter |
-| 1 2 3 | déplacement A « posé », B « vif », C « lourd » |
-| 4 5 6 | tir A « sec », B « nerveux », C « lourd » |
+| 1 2 3 | déplacement A « posé », B « vif », C « lourd » (rangée du haut du clavier, sans Maj ; pas le pavé numérique) |
+| 4 5 6 | tir A « sec », B « nerveux », C « lourd » (même rangée) |
 | Échap | pause : sensibilité de la souris, préréglages, bouton « Ennemi », mesure |
 
 Windows ouvre une fenêtre « touches rémanentes » après cinq appuis rapides sur Maj : réponds Non, ou décoche le raccourci dans cette fenêtre.
 
 ## La séance, dans l'ordre (environ 20 minutes)
 
-1. **Le déplacement seul.** Échap, mets le bouton sur « Ennemi : absent », règle la sensibilité, puis Reprendre. Marche, sprinte, saute, longe les murs, frotte-toi aux piliers, monte la rampe, saute sur l'estrade (le bloc beige), passe sous les arcades violettes. Essaie 1, 2 et 3.
-2. **Le tir.** Tire sur les murs : un point noir marque l'impact. Essaie 4, 5 et 6, à la hanche puis en visant.
+1. **Le déplacement seul.** Sur l'écran de départ, mets le bouton sur « Ennemi : absent », puis « Cliquer pour jouer ». Si la vue tourne trop vite ou trop lentement : Échap, règle la sensibilité, puis Reprendre. Marche, sprinte, saute, longe les murs, frotte-toi aux piliers, monte la rampe, saute sur l'estrade (le bloc beige), passe sous les arcades violettes. Essaie 1, 2 et 3.
+2. **Le tir.** Tire sur les murs : un point noir marque l'impact. Essaie 4, 5 et 6, sans viser puis en visant.
 3. **L'ennemi.** Échap, « Ennemi : présent ». Un bloc violet te court après, plus vite que toi. Quand il devient jaune et que le bord de l'écran s'allume, son coup arrive : l'écran rougit. Tue-le, il revient par une des quatre marques orange.
 4. **Joue.** Sans consigne, aussi longtemps que tu en as envie.
 5. **La mesure.** Échap, « Mesurer les images en retard (30 s) ». Ne change pas d'onglet pendant ces 30 secondes. Puis « Copier le résultat », et colle-le dans ta réponse.
@@ -51,7 +51,7 @@ Ce sont les défauts qui, à eux seuls, rendent une remarque Bloquant. Quatre pe
 - **Chutes d'images sous pression** : le jeu saccade quand ça s'agite (la mesure donne le chiffre).
 - **Recoin imprenable** : un endroit où l'ennemi ne peut pas t'atteindre et où tu peux rester sans risque.
 - **Promenade infinie devant l'ennemi** : tu peux tourner en rond sans jamais être touché.
-- **Assets dont on devine la provenance** : un son ou une forme qui rappelle un jeu existant. Ici, un seul son : le tir.
+- **Éléments dont on devine la provenance** : un son ou une forme qui rappelle un jeu existant. Ici, un seul son : le tir.
 
 Les autres (ennemis « sacs à points de vie », morts injustes, économie cassée, armes interchangeables) n'ont pas encore de sens : il n'y a ni vie, ni argent, ni seconde arme.
 

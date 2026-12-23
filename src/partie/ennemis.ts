@@ -14,8 +14,8 @@ const ECART_HAUTEUR = 1.5
 /** L'ennemi s'arrête à cette distance du joueur, au sol : le joueur ne se retrouve pas dans le bloc. */
 const DISTANCE_ARRET = 1
 export const PAS_SIGNAL = enPas(0.4)
-/** Après la fin d'un signal, pas de nouveau signal avant : un coup par seconde au plus. */
-export const PAS_REPOS = 36
+/** Pas sans signal après la fin d'un signal : avec le pas où le signal reprend et ses 24 pas, deux coups sont séparés de 60 pas au moins. */
+export const PAS_REPOS = 35
 export const PAS_RETOUR = enPas(1.5)
 const PAS_REPLACEMENT = enPas(5)
 const DEPLACEMENT_MINIMAL = 0.5
