@@ -61,6 +61,25 @@ test.for(CAS)('%s : temps pour atteindre la vitesse de marche et pour s’arrêt
   partie.liberer()
 })
 
+test.for(CAS)('%s : en terrain libre, aucun pas sans déplacement, et l’arrêt tient le tableau quel que soit le pas où la touche est lâchée', async ([, i, p]) => {
+  // Des allers et retours de 30 à 70 pas dans le couloir dégagé de l'est (x = 8, z de -4 à 3).
+  const partie = await creerPartie({ depart: { x: 8, z: 3 } })
+  for (let n = 0; n < 30; n++) partie.avancer({ ...COMMANDES_NEUTRES, deplacement: i })
+  const attendu = Math.max(1, Math.ceil(p.tempsAccel / PAS))
+  for (let tenue = 30; tenue <= 70; tenue++) {
+    const avant = tenue % 2 ? -1 : 1
+    for (let n = 0; n < tenue; n++) {
+      const v = vitesse(partie, { avant })
+      if (n >= attendu + 2) expect(Math.abs(v - p.marche) / p.marche).toBeLessThan(0.02)
+    }
+    let pas = 0
+    while (vitesse(partie, {}) > p.marche * 0.01) if (++pas > 200) break
+    expect(Math.abs(pas + 1 - attendu)).toBeLessThanOrEqual(2)
+  }
+  expect(Math.abs(partie.etat.joueur.x - 8)).toBeLessThan(0.01)
+  partie.liberer()
+})
+
 test.for(CAS)('%s : hauteur de saut à 2 cm près, durée du saut à 2 pas près', async ([, i, p]) => {
   const partie = await partieAuSol(i)
   const sol = partie.etat.joueur.pieds
@@ -145,17 +164,19 @@ test.for(CAS)('%s : un saut pris collé à l’estrade y monte', async ([, i]) =
 })
 
 test.for(CAS)('%s : après 1,5 s contre un mur, le joueur repart en arrière sans délai', async ([, i, p]) => {
-  for (const sprint of [false, true]) {
-    const partie = await creerPartie({ depart: { x: 6, z: -10 } })
-    for (let n = 0; n < 120; n++) partie.avancer({ ...COMMANDES_NEUTRES, avant: 1, sprint, deplacement: i })
-    expect(vitesse(partie, { avant: 1, sprint })).toBeLessThan(0.05)
-    expect(partie.etat.joueur.z).toBeCloseTo(-11.6, 2)
-    expect(vitesse(partie, { avant: -1 })).toBeGreaterThan(0)
-    let pas = 1
-    while (vitesse(partie, { avant: -1 }) < p.marche * 0.99) if (++pas > 200) break
-    expect(Math.abs(pas + 1 - Math.max(1, Math.ceil(p.tempsAccel * 60)))).toBeLessThanOrEqual(2)
-    partie.liberer()
-  }
+  // Contre le mur nord (la vitesse retenue est sur l'axe z), puis contre le mur est (sur l'axe x).
+  for (const [depart, lacet] of [[{ x: 6, z: -10 }, 0], [{ x: 10, z: 0 }, -Math.PI / 2]] as const)
+    for (const sprint of [false, true]) {
+      const partie = await creerPartie({ depart })
+      for (let n = 0; n < 120; n++) partie.avancer({ ...COMMANDES_NEUTRES, avant: 1, lacet, sprint, deplacement: i })
+      expect(vitesse(partie, { avant: 1, lacet, sprint })).toBeLessThan(0.05)
+      expect(lacet ? partie.etat.joueur.x : -partie.etat.joueur.z).toBeCloseTo(11.6, 2)
+      expect(vitesse(partie, { avant: -1, lacet })).toBeGreaterThan(0)
+      let pas = 1
+      while (vitesse(partie, { avant: -1, lacet }) < p.marche * 0.99) if (++pas > 200) break
+      expect(Math.abs(pas + 1 - Math.max(1, Math.ceil(p.tempsAccel * 60)))).toBeLessThanOrEqual(2)
+      partie.liberer()
+    }
 })
 
 test('changer de préréglage par les commandes agit au pas suivant', async () => {

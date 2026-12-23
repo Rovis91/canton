@@ -15,7 +15,7 @@ if errorlevel 1 (
 rem Deja lance : on rouvre seulement le navigateur, a la meme adresse.
 netstat -ano | findstr /R /C:":4173 .*LISTENING" >nul
 if errorlevel 1 goto :lancer
-curl.exe -s "%ADRESSE%" | findstr /C:"Canton" >nul
+curl.exe -s --max-time 3 "%ADRESSE%" | findstr /C:"Canton" >nul
 if errorlevel 1 (
   echo Un autre programme occupe deja l'adresse du jeu : ferme-le, puis relance.
   echo A rapporter tel quel : "port 4173 pris".

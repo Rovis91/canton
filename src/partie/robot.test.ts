@@ -65,11 +65,11 @@ test('le même circuit joué deux fois donne le même état final', async () => 
 })
 
 test('un point de circuit inatteignable donne un blocage au bout de 10 s (600 pas)', async () => {
-  // Le second point est dans le mur intérieur.
-  const circuit = [{ x: 0, z: 6 }, { x: -6, z: 2 }]
-  const avant = await parcourir(0, 1, circuit, 540)
+  // Le seul point du circuit est dans le mur intérieur : le délai court dès le premier pas.
+  const circuit = [{ x: -6, z: 2 }]
+  const avant = await parcourir(0, 1, circuit, 600)
   expect(avant.blocages).toBe(0)
-  const apres = await parcourir(0, 1, circuit, 900)
+  const apres = await parcourir(0, 1, circuit, 601)
   expect(apres.blocages).toBe(1)
   expect(apres.etat.compteurs.mursTraverses).toBe(0)
 })

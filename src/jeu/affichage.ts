@@ -196,7 +196,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
       if (vue) {
         camera.position.set(x, pieds + HAUTEUR_YEUX, z)
         // Le recul relève la vue ; viser resserre le champ ; recharger fait sortir l'arme du cadre.
-        camera.rotation.set(vue.tangage + (etat.arme.recul * Math.PI) / 180, vue.lacet, 0)
+        camera.rotation.set(Math.min(Math.PI / 2, vue.tangage + (etat.arme.recul * Math.PI) / 180), vue.lacet, 0)
         camera.fov += ((etat.arme.vise ? CHAMP_VISEE : CHAMP) - camera.fov) * lissage
         arme.position.y += ((etat.arme.recharge > 0 ? -0.7 : -0.2) - arme.position.y) * lissage
       } else {

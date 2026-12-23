@@ -64,6 +64,8 @@ export function creerArme(hasard: () => number) {
       prereglage = nouveau
       etat.balles = nouveau.chargeur
       etat.recharge = 0
+      // Le délai en cours ne dépasse pas celui du nouveau préréglage.
+      attente = Math.min(attente, enPas(nouveau.delai))
     },
     /** Avance d'un pas ; si une balle part, rend sa direction (vecteur unitaire). */
     avancer({ tir, viser, recharger, lacet, tangage }: CommandesArme): [number, number, number] | null {
@@ -88,7 +90,7 @@ export function creerArme(hasard: () => number) {
       etat.balles--
       attente = enPas(p.delai)
       // La balle part dans l'axe du viseur au clic : la vue relevée de ce qu'il reste du recul. Ce tir la relève ensuite.
-      const hauteur = tangage + etat.recul * RADIANS
+      const hauteur = Math.min(Math.PI / 2, tangage + etat.recul * RADIANS) // jamais au-delà de la verticale
       etat.recul = Math.min(RECUL_MAX, etat.recul + p.recul)
       // Dispersion : un écart tiré dans un disque autour de l'axe, d'au plus l'angle du préréglage.
       const ecart = Math.tan((viser ? p.dispersionVisee : p.dispersion) * RADIANS * Math.sqrt(hasard()))

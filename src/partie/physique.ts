@@ -61,6 +61,9 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
 
   return {
     deplacerJoueur(dx, dy, dz) {
+      // Au sol, on ne pousse pas le joueur vers le bas : sinon le contrôleur perd un pas entier de déplacement une fois sur soixante
+      // environ (revue du ticket #3). L'accroche au sol du contrôleur suffit à descendre la rampe.
+      if (auSol && dy < 0) dy = 0
       const p = corps.translation()
       // Position visée par le contrôleur pour ce déplacement, et si elle recoupe le décor.
       const viser = (x: number, z: number) => {
