@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "IFS= read -r -d '' d; case \"$d\" in *npm*|*pnpm*|*yarn*|*bun*|*npx*|*ncu*) printf %s \"$d\" | node \"$CLAUDE_PROJECT_DIR/.claude/hooks/rappel-versions.mjs\";; esac",
+            "shell": "bash",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}
