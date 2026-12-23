@@ -50,10 +50,13 @@ _Éviter_ : zombie, monstre, mob
 L'attaque d'un ennemi rapide au contact, toujours précédée de son signal.
 
 **Signal** :
-Ce que le joueur voit ou entend avant un coup.
+Ce que le joueur voit ou entend avant un coup, où que l'ennemi se trouve. À E1 : l'ennemi change de teinte et le bord de l'écran s'allume.
+
+**À portée de coup** :
+Assez près du joueur pour le frapper : 1,6 m au plus au sol et 1,5 m au plus en hauteur.
 
 **Replacement** :
-Le retour à une entrée d'un ennemi resté immobile plus de 5 s hors combat.
+Le retour à une entrée d'un ennemi qui s'est déplacé de moins de 0,5 m en 5 s sans être à portée de coup.
 
 **Préréglage** :
 Un des trois jeux de valeurs A, B ou C d'un sujet (déplacement, tir, plus tard difficulté), que le porteur compare en jeu.
@@ -63,7 +66,7 @@ _Éviter_ : profil, configuration, réglage, mode
 Le seul réglage du joueur : la vitesse de la vue pour un même geste de souris.
 
 **Pause** :
-L'état du jeu quand il n'a plus la souris : le temps du jeu s'arrête et le panneau de pause s'affiche.
+L'état du jeu quand le joueur joue et que le jeu n'a plus la souris : le temps de la partie s'arrête et le panneau de pause s'affiche. La mesure et le robot visible, où personne ne joue, tournent sans la souris.
 
 ### Vérification
 
@@ -76,7 +79,7 @@ L'unité de temps de la partie : un soixantième de seconde.
 _Éviter_ : tick, frame, image
 
 **Commandes** :
-Ce que le joueur ou un robot demande à la partie pendant un pas : direction, sprint, saut, tir, visée, rechargement, orientation de la vue.
+Ce que le joueur ou un robot demande à la partie pendant un pas : direction, sprint, saut, tir, visée, rechargement, orientation de la vue, changement de préréglage.
 _Éviter_ : inputs, entrées (réservé au décor)
 
 **Robot** :
@@ -87,7 +90,7 @@ _Éviter_ : bot, IA
 Le parcours imposé au robot dans le stand de tir : murs, rampe, estrade, dalle, travées.
 
 **Blocage** :
-Un point du circuit que le robot n'atteint pas dans le temps imparti.
+Un point du circuit que le robot n'atteint pas en 10 s.
 
 **Mur traversé** :
 Un pas où le corps du joueur recoupe un élément du décor ou sort de la salle.
