@@ -3,6 +3,7 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { ENTREES, STAND_DE_TIR, TRAVEES, type Pave, type TypePave } from '../partie/decor.ts'
+import { COTE_ENNEMI, HAUTEUR_ENNEMI } from '../partie/navigation.ts'
 import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR, type Etat } from '../partie/partie.ts'
 import type { Vue } from './touches.ts'
 import fichierArcade from './arcade.glb?url'
@@ -21,6 +22,10 @@ const TEINTES: Record<TypePave, number> = {
   travee: 0xb7a9c4,
 }
 const TEINTE_ENTREE = 0xe8833a
+// L'ennemi : une teinte à part, une autre pendant son signal, une troisième quand une balle le touche.
+const TEINTE_ENNEMI = 0x7a2e8c
+const TEINTE_SIGNAL = 0xffc83a
+const TEINTE_TOUCHE = 0xffffff
 
 /** Un carreau clair bordé de sombre, répété tous les mètres. */
 function quadrillage(): THREE.Texture {
@@ -106,6 +111,10 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
   )
   scene.add(joueur)
 
+  // Les ennemis : des blocs créés à la demande, un par ennemi en jeu.
+  const ennemis: THREE.Mesh<THREE.BoxGeometry, THREE.MeshLambertMaterial>[] = []
+  const formeEnnemi = new THREE.BoxGeometry(COTE_ENNEMI, HAUTEUR_ENNEMI, COTE_ENNEMI)
+
   // L'arme : un bloc en bas à droite de la vue, qui sort du cadre pendant le rechargement.
   const arme = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.13, 0.4), new THREE.MeshLambertMaterial({ color: 0x33383c }))
   arme.position.set(0.2, -0.2, -0.45)
@@ -150,6 +159,18 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
       joueur.visible = vue === null
       arme.visible = vue !== null
       joueur.position.set(x, pieds + HAUTEUR_JOUEUR / 2, z)
+      for (let i = 0; i < Math.max(ennemis.length, etat.ennemis.length); i++) {
+        let bloc = ennemis[i]
+        if (!bloc) {
+          bloc = ennemis[i] = new THREE.Mesh(formeEnnemi, new THREE.MeshLambertMaterial())
+          scene.add(bloc)
+        }
+        const ennemi = etat.ennemis[i]
+        bloc.visible = ennemi !== undefined
+        if (!ennemi) continue
+        bloc.position.set(ennemi.x, ennemi.pieds + HAUTEUR_ENNEMI / 2, ennemi.z)
+        bloc.material.color.set(ennemi.touche ? TEINTE_TOUCHE : ennemi.signal ? TEINTE_SIGNAL : TEINTE_ENNEMI)
+      }
       if (vue) {
         camera.position.set(x, pieds + HAUTEUR_YEUX, z)
         // Le recul relève la vue ; viser resserre le champ ; recharger fait sortir l'arme du cadre.

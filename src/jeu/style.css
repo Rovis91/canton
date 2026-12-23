@@ -14,6 +14,40 @@ body {
   height: 100vh;
 }
 
+/* Le signal de l'ennemi : le bord de l'écran s'allume, même s'il est dans le dos du joueur. */
+#signal,
+#coup {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+#signal {
+  box-shadow:
+    inset 0 0 0 10px #ffc83a,
+    inset 0 0 90px 30px rgb(255 200 58 / 55%);
+}
+
+#signal[hidden] {
+  display: none;
+}
+
+/* Le coup reçu : l'écran rougit un instant. */
+#coup {
+  background: #d8261c;
+  opacity: 0;
+}
+
+#coup.recu {
+  animation: coup 0.35s ease-out;
+}
+
+@keyframes coup {
+  from {
+    opacity: 0.55;
+  }
+}
+
 #viseur {
   position: fixed;
   left: 50%;
@@ -127,7 +161,8 @@ small {
   align-items: center;
 }
 
-#panneau .choix button {
+#panneau .choix button,
+#panneau .bascule {
   padding: 0.4rem 0.9rem;
   background: #2b302e;
   color: inherit;

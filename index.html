@@ -8,6 +8,8 @@
   </head>
   <body>
     <canvas id="scene"></canvas>
+    <div id="signal" aria-hidden="true" hidden></div>
+    <div id="coup" aria-hidden="true"></div>
     <div id="viseur" aria-hidden="true"></div>
     <p id="annonce" role="status"></p>
     <p id="bandeau"></p>
@@ -33,6 +35,7 @@
       </label>
       <div id="choix-deplacement" class="choix" role="group" aria-label="Préréglage de déplacement">Déplacement</div>
       <div id="choix-tir" class="choix" role="group" aria-label="Préréglage de tir">Tir</div>
+      <button id="ennemi" class="bascule" type="button"></button>
       <p id="temps"></p>
     </main>
     <script type="module" src="/src/jeu/main.ts"></script>

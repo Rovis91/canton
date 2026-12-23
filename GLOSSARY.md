@@ -63,7 +63,7 @@ Un des trois jeux de valeurs A, B ou C d'un sujet (déplacement, tir, plus tard 
 _Éviter_ : profil, configuration, réglage, mode
 
 **Sensibilité** :
-Le seul réglage du joueur : la vitesse de la vue pour un même geste de souris.
+Un réglage du joueur, avec le bouton « Ennemi » : la vitesse de la vue pour un même geste de souris.
 
 **Pause** :
 L'état du jeu quand le joueur joue et que le jeu n'a plus la souris : le temps de la partie s'arrête et le panneau de pause s'affiche. La mesure et le robot visible, où personne ne joue, tournent sans la souris.

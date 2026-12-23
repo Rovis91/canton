@@ -28,7 +28,7 @@ export interface Physique {
   liberer(): void
 }
 
-export async function creerPhysique(paves: Pave[], depart: { x: number; z: number }): Promise<Physique> {
+export async function creerPhysique(paves: Pave[], depart: { x: number; z: number; pieds?: number }): Promise<Physique> {
   await (rapierPret ??= RAPIER.init())
   const monde = new RAPIER.World({ x: 0, y: 0, z: 0 }) // la gravité du joueur est tenue par la partie
   monde.timestep = PAS
@@ -42,7 +42,7 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
   }
 
   const corps = monde.createRigidBody(
-    RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(depart.x, DEMI_HAUTEUR + ECART, depart.z),
+    RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(depart.x, (depart.pieds ?? 0) + DEMI_HAUTEUR + ECART, depart.z),
   )
   const capsule = monde.createCollider(RAPIER.ColliderDesc.capsule(DEMI_HAUTEUR - RAYON_JOUEUR, RAYON_JOUEUR), corps)
   const controleur = monde.createCharacterController(ECART)

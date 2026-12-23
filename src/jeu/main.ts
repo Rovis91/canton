@@ -35,7 +35,7 @@ const diagnostic = {
 Object.assign(globalThis, { canton: diagnostic })
 
 // Réglages retenus d'une fois sur l'autre dans le navigateur.
-const reglages = { sensibilite: 1, deplacement: 0, tir: 0 }
+const reglages = { sensibilite: 1, deplacement: 0, tir: 0, ennemi: 1 }
 try {
   // Seuls les nombres sont repris : une valeur abîmée dans le navigateur ne doit pas bloquer le jeu.
   const retenus = JSON.parse(localStorage.getItem('canton') ?? '{}') ?? {}
@@ -103,6 +103,19 @@ for (const reglage of Object.keys(PREREGLAGES) as Reglage[]) {
   choisir(reglage, reglages[reglage], false)
 }
 
+// Bouton « Ennemi » : le retire pour qui veut juger le déplacement seul (1 = présent, 0 = absent).
+const boutonEnnemi = element('ennemi')
+function afficherEnnemi() {
+  boutonEnnemi.textContent = reglages.ennemi ? 'Ennemi : présent' : 'Ennemi : absent'
+  boutonEnnemi.setAttribute('aria-pressed', String(Boolean(reglages.ennemi)))
+}
+boutonEnnemi.addEventListener('click', () => {
+  reglages.ennemi = reglages.ennemi ? 0 : 1
+  afficherEnnemi()
+  retenir()
+})
+afficherEnnemi()
+
 // Souris : verrou du pointeur géré ici plutôt que par PointerLockControls (docs/recherche/three.md § 5).
 // https://developer.mozilla.org/en-US/docs/Web/API/Pointer_Lock_API
 async function capturerSouris() {
@@ -127,7 +140,7 @@ document.addEventListener('pointerlockchange', () => {
   element('sous-titre').textContent = 'Pause'
   bouton.textContent = 'Reprendre'
   const { pas, compteurs } = partie.etat
-  element('temps').textContent = `Temps joué : ${Math.floor(pas * PAS)} s — Sorties de salle : ${compteurs.sorties}`
+  element('temps').textContent = `Temps joué : ${Math.floor(pas * PAS)} s — Replacements : ${compteurs.replacements} — Sorties de salle : ${compteurs.sorties}`
 })
 
 addEventListener('keydown', (e) => {
@@ -158,7 +171,8 @@ for (const type of ['contextmenu', 'auxclick'] as const)
 if (robot) panneau.hidden = element('viseur').hidden = true
 
 function afficherEtat() {
-  const { arme, compteurs } = partie.etat
+  const { arme, compteurs, ennemis } = partie.etat
+  element('signal').hidden = !ennemis.some((e) => e.signal)
   const noms = `Déplacement ${DEPLACEMENTS[reglages.deplacement]!.nom}`
   if (robot) {
     const module = affichage.module.map((m) => `${m.toFixed(2).replace('.', ',')} m`).join(' × ')
@@ -166,7 +180,7 @@ function afficherEtat() {
       `Robot, ${noms} — Tours : ${robot.tours} — Blocages : ${robot.blocages} — Murs traversés : ${compteurs.mursTraverses} — Sorties de salle : ${compteurs.sorties} — Module d’arcade : ${module}`
     return
   }
-  element('bandeau').textContent = `${noms} — Tir ${TIRS[reglages.tir]!.nom}`
+  element('bandeau').textContent = `${noms} — Tir ${TIRS[reglages.tir]!.nom} — Tués : ${compteurs.tues} — Coups reçus : ${compteurs.coupsRecus}`
   element('chargeur').textContent = arme.recharge > 0 ? 'Rechargement…' : `${arme.balles} / ∞`
 }
 
@@ -180,10 +194,17 @@ affichage.moteur.setAnimationLoop((instant) => {
     for (; reste >= PAS; reste -= PAS) {
       avant = partie.etat.joueur
       const commandes = robot ? robot.commandes(partie.etat) : { ...commandesClavier(tenues), ...souris, ...vue }
-      partie.avancer({ ...commandes, deplacement: reglages.deplacement, prereglageTir: reglages.tir })
+      // Le robot joue sans ennemi : c'est le déplacement qu'il montre.
+      partie.avancer({ ...commandes, deplacement: reglages.deplacement, prereglageTir: reglages.tir, ennemi: !robot && reglages.ennemi === 1 })
       for (const evenement of partie.etat.evenements) {
         if (evenement.type === 'tir') son.tir()
         if (evenement.type === 'impact') affichage.marquer(evenement.point)
+        if (evenement.type === 'coup') {
+          // Relance l'animation même si la précédente n'est pas finie.
+          element('coup').classList.remove('recu')
+          void element('coup').offsetWidth
+          element('coup').classList.add('recu')
+        }
       }
     }
   }
