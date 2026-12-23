@@ -17,6 +17,8 @@ export interface Physique {
   /** Déplace le joueur d'au plus ce vecteur, en butant sur le décor, puis avance la physique d'un pas. */
   deplacerJoueur(dx: number, dy: number, dz: number): void
   joueur(): { x: number; y: number; z: number; auSol: boolean }
+  /** Pose le joueur au sol à cet endroit, sans buter sur rien. */
+  placerJoueur(x: number, z: number): void
   /** Vrai si la capsule du joueur recoupe un pavé du décor. */
   joueurDansLeDecor(): boolean
   liberer(): void
@@ -63,6 +65,11 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
     joueur() {
       const p = corps.translation()
       return { x: p.x, y: p.y - DEMI_HAUTEUR, z: p.z, auSol }
+    },
+    placerJoueur(x, z) {
+      corps.setTranslation({ x, y: DEMI_HAUTEUR + ECART, z }, true)
+      auSol = false
+      monde.step()
     },
     joueurDansLeDecor() {
       return monde.intersectionWithShape(corps.translation(), SANS_ROTATION, temoin, undefined, undefined, capsule) !== null

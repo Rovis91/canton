@@ -2,6 +2,7 @@
 // three 0.188, WebGLRenderer, réglages de couleur par défaut : docs/recherche/three.md.
 import * as THREE from 'three'
 import { ENTREES, STAND_DE_TIR, type Pave, type TypePave } from '../partie/decor.ts'
+import { HAUTEUR_JOUEUR, RAYON_JOUEUR } from '../partie/partie.ts'
 import type { Vue } from './touches.ts'
 
 export const HAUTEUR_YEUX = 1.65
@@ -78,6 +79,13 @@ export function creerAffichage(canvas: HTMLCanvasElement) {
     scene.add(entree)
   }
 
+  // Le joueur vu de l'extérieur : seulement en vue fixe (robot, mesure).
+  const joueur = new THREE.Mesh(
+    new THREE.CapsuleGeometry(RAYON_JOUEUR, HAUTEUR_JOUEUR - 2 * RAYON_JOUEUR),
+    new THREE.MeshLambertMaterial({ color: 0x2f6fde }),
+  )
+  scene.add(joueur)
+
   function ajuster() {
     moteur.setPixelRatio(devicePixelRatio)
     moteur.setSize(innerWidth, innerHeight, false)
@@ -89,14 +97,23 @@ export function creerAffichage(canvas: HTMLCanvasElement) {
 
   return {
     moteur,
-    /** Dessine une image : le joueur est placé entre ses deux derniers pas (part de 0 à 1) pour un mouvement fluide. */
-    dessiner(avant: Position, apres: Position, part: number, vue: Vue) {
-      camera.position.set(
-        avant.x + (apres.x - avant.x) * part,
-        avant.pieds + (apres.pieds - avant.pieds) * part + HAUTEUR_YEUX,
-        avant.z + (apres.z - avant.z) * part,
-      )
-      camera.rotation.set(vue.tangage, vue.lacet, 0)
+    /**
+     * Dessine une image : le joueur est placé entre ses deux derniers pas (part de 0 à 1) pour un mouvement fluide.
+     * Sans vue, la caméra est fixe, en hauteur, et couvre la salle.
+     */
+    dessiner(avant: Position, apres: Position, part: number, vue: Vue | null) {
+      const x = avant.x + (apres.x - avant.x) * part
+      const pieds = avant.pieds + (apres.pieds - avant.pieds) * part
+      const z = avant.z + (apres.z - avant.z) * part
+      joueur.visible = vue === null
+      joueur.position.set(x, pieds + HAUTEUR_JOUEUR / 2, z)
+      if (vue) {
+        camera.position.set(x, pieds + HAUTEUR_YEUX, z)
+        camera.rotation.set(vue.tangage, vue.lacet, 0)
+      } else {
+        camera.position.set(0, 26, 17)
+        camera.lookAt(0, 0, 1.5)
+      }
       moteur.render(scene, camera)
     },
   }

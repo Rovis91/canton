@@ -1,0 +1,124 @@
+// Critère C7 de la spec E1 : chaque préréglage de déplacement, mesuré par l'interface de la partie.
+import { expect, test } from 'vitest'
+import { DEPLACEMENTS } from './deplacement.ts'
+import { COMMANDES_NEUTRES, PAS, creerPartie, type Commandes, type Partie } from './partie.ts'
+
+const CAS = DEPLACEMENTS.map((p, i) => [p.nom, i, p] as const)
+
+/** Avance d'un pas et rend la vitesse horizontale du joueur, en m/s. */
+function vitesse(partie: Partie, commandes: Partial<Commandes>) {
+  const { x, z } = partie.etat.joueur
+  partie.avancer({ ...COMMANDES_NEUTRES, ...commandes })
+  return Math.hypot(partie.etat.joueur.x - x, partie.etat.joueur.z - z) / PAS
+}
+
+async function partieAuSol(deplacement: number) {
+  const partie = await creerPartie({ depart: { x: 0, z: 10 } })
+  for (let i = 0; i < 30; i++) partie.avancer({ ...COMMANDES_NEUTRES, deplacement })
+  expect(partie.etat.joueur.auSol).toBe(true)
+  return partie
+}
+
+test.for(CAS)('%s : vitesses de marche et de sprint à 2 %% près', async ([, i, p]) => {
+  const partie = await partieAuSol(i)
+  let v = 0
+  for (let n = 0; n < 60; n++) v = vitesse(partie, { avant: 1 })
+  expect(Math.abs(v - p.marche) / p.marche).toBeLessThan(0.02)
+  for (let n = 0; n < 60; n++) v = vitesse(partie, { avant: 1, sprint: true })
+  expect(Math.abs(v - p.sprint) / p.sprint).toBeLessThan(0.02)
+  partie.liberer()
+})
+
+test.for(CAS)('%s : le sprint n’agit qu’en avançant', async ([, i, p]) => {
+  for (const commandes of [{ avant: -1 }, { droite: 1 }, { avant: 0 }]) {
+    const partie = await partieAuSol(i)
+    let v = 0
+    for (let n = 0; n < 60; n++) v = vitesse(partie, { ...commandes, sprint: true })
+    expect(v).toBeLessThan(p.marche * 1.02)
+    partie.liberer()
+  }
+})
+
+test.for(CAS)('%s : temps pour atteindre la vitesse de marche et pour s’arrêter, à 2 pas près', async ([, i, p]) => {
+  const partie = await partieAuSol(i)
+  const attendu = Math.ceil(p.tempsAccel / PAS)
+  let pas = 0
+  while (vitesse(partie, { avant: 1 }) < p.marche * 0.99) if (++pas > 200) break
+  expect(Math.abs(pas + 1 - Math.max(1, attendu))).toBeLessThanOrEqual(2)
+  pas = 0
+  while (vitesse(partie, {}) > p.marche * 0.01) if (++pas > 200) break
+  expect(Math.abs(pas + 1 - Math.max(1, attendu))).toBeLessThanOrEqual(2)
+  partie.liberer()
+})
+
+test.for(CAS)('%s : hauteur de saut à 2 cm près, durée du saut à 2 pas près', async ([, i, p]) => {
+  const partie = await partieAuSol(i)
+  const sol = partie.etat.joueur.pieds
+  partie.avancer({ ...COMMANDES_NEUTRES, saut: true })
+  let sommet = 0
+  let pas = 1
+  while (!partie.etat.joueur.auSol && pas < 300) {
+    sommet = Math.max(sommet, partie.etat.joueur.pieds - sol)
+    partie.avancer(COMMANDES_NEUTRES)
+    pas++
+  }
+  expect(Math.abs(sommet - p.saut)).toBeLessThan(0.02)
+  // Durée d'un saut de hauteur h sous la gravité g : 2 √(2h / g).
+  expect(Math.abs(pas - (2 * Math.sqrt((2 * p.saut) / p.gravite)) / PAS)).toBeLessThanOrEqual(2)
+  partie.liberer()
+})
+
+test.for(CAS)('%s : en l’air, la vitesse verticale baisse de la gravité à chaque pas, à 2 %% près', async ([, i, p]) => {
+  const partie = await partieAuSol(i)
+  partie.avancer({ ...COMMANDES_NEUTRES, saut: true })
+  const hauteurs: number[] = []
+  for (let n = 0; n < 12; n++) {
+    partie.avancer(COMMANDES_NEUTRES)
+    hauteurs.push(partie.etat.joueur.pieds)
+  }
+  expect(partie.etat.joueur.auSol).toBe(false)
+  const vitesseVerticale = (n: number) => (hauteurs[n]! - hauteurs[n - 1]!) / PAS
+  const baisseParPas = (vitesseVerticale(1) - vitesseVerticale(11)) / 10
+  expect(Math.abs(baisseParPas - p.gravite * PAS) / (p.gravite * PAS)).toBeLessThan(0.02)
+  partie.liberer()
+})
+
+test.for(CAS)('%s : contrôle en l’air à 5 %% près', async ([, i, p]) => {
+  const partie = await partieAuSol(i)
+  partie.avancer({ ...COMMANDES_NEUTRES, saut: true })
+  for (let n = 0; n < 3; n++) partie.avancer(COMMANDES_NEUTRES)
+  expect(partie.etat.joueur.auSol).toBe(false)
+  if (p.tempsAccel === 0) {
+    // Immédiat au sol, et la part vaut 1 : immédiat en l'air aussi.
+    expect(vitesse(partie, { avant: 1 })).toBeGreaterThan(p.marche * 0.98)
+  } else {
+    let v = 0
+    for (let n = 0; n < 10; n++) v = vitesse(partie, { avant: 1 })
+    expect(partie.etat.joueur.auSol).toBe(false)
+    const accelEnAir = v / (10 * PAS)
+    const accelAuSol = p.marche / p.tempsAccel
+    expect(Math.abs(accelEnAir / accelAuSol - p.controleAir) / p.controleAir).toBeLessThan(0.05)
+  }
+  partie.liberer()
+})
+
+test('changer de préréglage par les commandes agit au pas suivant', async () => {
+  const partie = await partieAuSol(1) // B : immédiat
+  expect(partie.etat.prereglages.deplacement).toBe(1)
+  expect(vitesse(partie, { avant: 1 })).toBeCloseTo(DEPLACEMENTS[1]!.marche, 1)
+  expect(vitesse(partie, { avant: 1, deplacement: 2 })).toBeLessThan(DEPLACEMENTS[1]!.marche)
+  expect(partie.etat.prereglages.deplacement).toBe(2)
+  partie.liberer()
+})
+
+test('sorti de la salle, le joueur est remis au centre et c’est compté', async () => {
+  const partie = await creerPartie({ depart: { x: 20, z: 0 } })
+  partie.avancer(COMMANDES_NEUTRES)
+  expect(partie.etat.compteurs.sorties).toBe(1)
+  expect(partie.etat.compteurs.mursTraverses).toBe(1)
+  expect(partie.etat.joueur).toMatchObject({ x: 0, z: 0 })
+  for (let n = 0; n < 60; n++) partie.avancer(COMMANDES_NEUTRES)
+  expect(partie.etat.compteurs.sorties).toBe(1)
+  expect(partie.etat.joueur.auSol).toBe(true)
+  partie.liberer()
+})

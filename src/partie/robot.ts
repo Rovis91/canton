@@ -1,0 +1,82 @@
+// Le robot : il parcourt un circuit en donnant à la partie les mêmes commandes qu'un clavier (ADR 0001).
+import type { Commandes, Etat } from './partie.ts'
+
+export interface Point {
+  x: number
+  z: number
+  /** Hauteur minimale des pieds pour que le point compte comme atteint (estrade, dalle). */
+  pieds?: number
+  sprint?: boolean
+  saut?: boolean
+  /** Pousser vers le point pendant ce nombre de pas, puis passer au suivant : sert à buter contre un mur. */
+  pousser?: number
+}
+
+/** Un point non atteint au bout de 10 s est un blocage. */
+export const PAS_AVANT_BLOCAGE = 600
+const DISTANCE_ATTEINT = 0.4
+
+/** Le circuit du stand de tir : chaque mur extérieur, la dalle, la rampe, l'estrade par un saut pris collé. */
+export const CIRCUIT: Point[] = [
+  { x: 0, z: -2 },
+  { x: 8, z: -2 },
+  { x: 8, z: -10 },
+  { x: 8, z: -13, pousser: 90, sprint: true }, // 1 s de sprint contre le mur nord
+  { x: 8, z: -6 },
+  { x: 10, z: -6 },
+  { x: 13, z: -6, pousser: 90, sprint: true }, // mur est
+  { x: 10, z: 6 },
+  { x: 10, z: 10, pieds: 0.25 }, // la dalle, sans sauter
+  { x: 6, z: 10 },
+  { x: 6, z: 13, pousser: 90, sprint: true }, // mur sud
+  { x: 0, z: 10 },
+  { x: -3, z: 10 },
+  { x: -10, z: 10, pieds: 1 }, // l'estrade, par la rampe
+  { x: -13, z: 10, pousser: 90, sprint: true }, // mur ouest
+  { x: -10, z: 6 }, // redescend en marchant dans le vide
+  { x: -10, z: 9, pousser: 20 }, // se colle à l'estrade
+  { x: -10, z: 10, pieds: 1, saut: true }, // et y monte par un saut
+  { x: -3, z: 10 }, // redescend par la rampe
+  { x: 0, z: 0 },
+]
+
+export interface Robot {
+  /** Tours complets du circuit. */
+  tours: number
+  blocages: number
+  /** Les commandes du pas, d'après l'état de la partie. */
+  commandes(etat: Etat): Commandes
+}
+
+export function creerRobot(circuit: Point[] = CIRCUIT): Robot {
+  let indice = 0
+  let pasSurLePoint = 0
+  const suivant = () => {
+    pasSurLePoint = 0
+    indice = (indice + 1) % circuit.length
+    if (indice === 0) robot.tours++
+  }
+  const robot: Robot = {
+    tours: 0,
+    blocages: 0,
+    commandes({ joueur }) {
+      let point = circuit[indice]!
+      const atteint = Math.hypot(point.x - joueur.x, point.z - joueur.z) < DISTANCE_ATTEINT && joueur.pieds >= (point.pieds ?? -Infinity)
+      if (point.pousser ? pasSurLePoint >= point.pousser : atteint) suivant()
+      else if (!point.pousser && pasSurLePoint >= PAS_AVANT_BLOCAGE) {
+        robot.blocages++
+        suivant()
+      }
+      point = circuit[indice]!
+      pasSurLePoint++
+      return {
+        avant: 1,
+        droite: 0,
+        lacet: Math.atan2(joueur.x - point.x, joueur.z - point.z),
+        sprint: point.sprint ?? false,
+        saut: point.saut ?? false,
+      }
+    },
+  }
+  return robot
+}

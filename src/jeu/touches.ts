@@ -2,21 +2,33 @@
 // WASD sur un clavier américain. Jamais KeyboardEvent.key.
 // https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/code
 
-export type Action = 'avancer' | 'reculer' | 'gauche' | 'droite'
+export type Action = 'avancer' | 'reculer' | 'gauche' | 'droite' | 'sprint' | 'saut'
 
+/** Touches tenues. */
 export const TOUCHES: Record<string, Action> = {
   KeyW: 'avancer',
   KeyS: 'reculer',
   KeyA: 'gauche',
   KeyD: 'droite',
+  ShiftLeft: 'sprint',
+  Space: 'saut',
 }
 
-/** Axes de déplacement d'après les codes des touches tenues. */
-export function axes(tenues: ReadonlySet<string>): { avant: number; droite: number } {
+/** Touches qui choisissent un préréglage : lequel, et son indice. */
+export const TOUCHES_PREREGLAGE: Record<string, ['deplacement', number]> = {
+  Digit1: ['deplacement', 0],
+  Digit2: ['deplacement', 1],
+  Digit3: ['deplacement', 2],
+}
+
+/** Commandes de déplacement d'après les codes des touches tenues. */
+export function commandesClavier(tenues: ReadonlySet<string>) {
   const tenue = (action: Action) => [...tenues].some((code) => TOUCHES[code] === action)
   return {
     avant: Number(tenue('avancer')) - Number(tenue('reculer')),
     droite: Number(tenue('droite')) - Number(tenue('gauche')),
+    sprint: tenue('sprint'),
+    saut: tenue('saut'),
   }
 }
 
@@ -25,7 +37,7 @@ export interface Vue {
   tangage: number
 }
 
-// Radians par pixel de souris à la sensibilité 1 : la valeur de PointerLockControls de three.
+// Radians par pixel de souris à la sensibilité 1 (spec E1).
 const RADIANS_PAR_PIXEL = 0.002
 const TANGAGE_MAX = Math.PI / 2 - 0.01
 
