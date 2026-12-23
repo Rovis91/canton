@@ -133,13 +133,13 @@ test.for([1.5, 1.7])('joueur à %s m de l’ennemi retenu par un muret : le sign
   partie.liberer()
 })
 
-test.for([[12, 2.13, false], [16, 1.8, true]] as const)('le joueur recule pendant le signal (immobile %i pas) : à %s m à la fin du signal, coup reçu : %s', async ([immobile, distance, coup]) => {
+test.for([[13, 2.05, false], [14, 1.97, true]] as const)('le joueur recule pendant le signal (immobile %i pas) : à %s m à la fin du signal, coup reçu : %s', async ([immobile, distance, coup]) => {
   const partie = await creerPartie({ decor: AVEC_ENCLOS, depart: { x: DANS_L_ENCLOS.x - 1.5, z: DANS_L_ENCLOS.z }, ennemis: [DANS_L_ENCLOS] })
   avancer(partie, 1)
   expect(partie.etat.ennemis[0]!.signal).toBe(true)
   for (let pas = 1; pas <= 24; pas++) avancer(partie, 1, { avant: pas > immobile ? 1 : 0, lacet: Math.PI / 2 })
   expect(partie.etat.ennemis[0]!.signal).toBe(false)
-  expect(auSol(partie.etat.ennemis[0]!, partie.etat.joueur)).toBeCloseTo(distance, 1)
+  expect(auSol(partie.etat.ennemis[0]!, partie.etat.joueur)).toBeCloseTo(distance, 1.5)
   expect(partie.etat.compteurs.coupsRecus).toBe(coup ? 1 : 0)
   partie.liberer()
 })

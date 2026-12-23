@@ -80,6 +80,17 @@ test.for(CAS)('%s : en terrain libre, aucun pas sans déplacement, et l’arrêt
   partie.liberer()
 })
 
+test.for(CAS)('%s : posé au-delà du bord de l’estrade, le joueur tombe au sol au lieu de rester accroché à l’arête', async ([, i]) => {
+  // La face nord de l'estrade est à z = 7,6 : de 1 à 30 cm au-delà, le centre du joueur n'a que le sol, 1 m plus bas, sous lui.
+  for (const z of [7.59, 7.5, 7.4, 7.3]) {
+    const partie = await creerPartie({ depart: { x: -10, z, pieds: 1 } })
+    for (let n = 0; n < 120; n++) partie.avancer({ ...COMMANDES_NEUTRES, deplacement: i })
+    expect(partie.etat.joueur.pieds).toBeCloseTo(0, 2)
+    expect(partie.etat.joueur.auSol).toBe(true)
+    partie.liberer()
+  }
+})
+
 test.for(CAS)('%s : hauteur de saut à 2 cm près, durée du saut à 2 pas près', async ([, i, p]) => {
   const partie = await partieAuSol(i)
   const sol = partie.etat.joueur.pieds
