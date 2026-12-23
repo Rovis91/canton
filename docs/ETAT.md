@@ -4,21 +4,20 @@ Mis à jour le 2026-12-23.
 
 ## Où on en est
 
-Cadrage terminé et commité (commit initial, non envoyé sur GitHub). Aucun code. Étape E1 (stand de tir) non démarrée.
+Cadrage terminé, commité et envoyé sur GitHub (`2acc7e8`). Aucun code. Étape E1 (stand de tir) non démarrée.
 
 ## Fait
 
 - Cahier des charges v0.3 (synthèse du panel : `recherche/2026-12-23-panel-feuille-de-route.md`). Ni l'un ni l'autre n'a été relu par un sceptique.
 - Blender 5.3.1 vérifié : export GLB sans interface.
 - Méthode de travail, `CLAUDE.md`, hook de rappel des versions. Le hook est vérifié dans une session ouverte sur ce dossier : rappel sur `npm install three`, silence sur une commande neutre.
-- `/setup-matt-pocock-skills` fait : specs et tickets en issues GitHub sur `Rovis91/canton` (public, vide), choix du porteur à la place du suivi local. Dossier relié au dépôt (`origin`), rien n'est envoyé. Les cinq étiquettes de tri existent sur GitHub.
+- `/setup-matt-pocock-skills` fait : specs et tickets en issues GitHub sur `Rovis91/canton` (public), choix du porteur à la place du suivi local. Dossier relié au dépôt (`origin`). Les cinq étiquettes de tri existent sur GitHub.
 
 ## Prochaine action
 
 1. Feuille de route v0.3 : le porteur a dit vouloir lancer l'implémentation sans répondre sur les coupes du cahier § 4. Lui faire confirmer ces coupes en ouvrant E1, puis mettre à jour la ligne de `DECISIONS.md`.
-2. Envoi sur GitHub (`git push`), sur accord du porteur.
-3. Faire relire le cahier par un sceptique.
-4. E1, étape 1 du cycle : recherche « Technologies à jour » sur le moteur de rendu, la physique et la navigation.
+2. Faire relire le cahier par un sceptique.
+3. E1, étape 1 du cycle : recherche « Technologies à jour » sur le moteur de rendu, la physique et la navigation.
 
 ## En attente du porteur
 
