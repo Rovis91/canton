@@ -131,11 +131,9 @@ function rampe(x: Bornes, z: Bornes, bord: Bornes): Pave[] {
   })
   // La rampe fait 0,5 m d'épaisseur à la verticale : son bout haut reste dans l'épaisseur de la dalle du palier.
   const epaisseur = 0.5 * cos
-  // Ce qui recoupe un autre pavé est en retrait d'un centimètre sur les côtés : deux faces dans le même plan se brouillent à l'écran.
-  const retrait = ([a, b]: Bornes): Bornes => [a + 0.01, b - 0.01]
-  const paves = [incline('rampe', z, epaisseur, -epaisseur / 2), incline('garde-corps', retrait(bord), HAUTEUR_GARDE_CORPS, HAUTEUR_GARDE_CORPS / 2)]
+  const paves = [incline('rampe', z, epaisseur, -epaisseur / 2), incline('garde-corps', bord, HAUTEUR_GARDE_CORPS, HAUTEUR_GARDE_CORPS / 2)]
   // Plein dessous : des tranches d'un mètre, arrêtées 5 cm sous le dessus de la rampe pour qu'aucune arête n'affleure sous les pieds.
-  for (let a = x[0] + 1; a < x[1]; a++) paves.push(bloc('rampe', [a, a + 1], [0, (a - x[0]) * Math.tan(PENTE) - 0.05], retrait(z)))
+  for (let a = x[0] + 1; a < x[1]; a++) paves.push(bloc('rampe', [a, a + 1], [0, (a - x[0]) * Math.tan(PENTE) - 0.05], z))
   return paves
 }
 

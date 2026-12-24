@@ -88,7 +88,7 @@ test('un point en hauteur n’est pas atteint depuis le sol', async () => {
 })
 
 // Où est le joueur dans l'arène : sur une liaison, sinon dans une zone, sinon nulle part (en l'air au-dessus d'un autre niveau).
-function lieu({ x, z, pieds }: Etat['joueur']): string | null {
+function zoneOuLiaison({ x, z, pieds }: Etat['joueur']): string | null {
   const enHaut = pieds > ETAGE - 0.1
   // Une porte est un segment : on y est à moins de 0,2 m de son mur, l'épaisseur de celui-ci.
   const sur = (s: Pick<Surface, 'x' | 'z'>) => x >= s.x[0] - 0.2 && x <= s.x[1] + 0.2 && z >= s.z[0] - 0.2 && z <= s.z[1] + 0.2
@@ -111,7 +111,7 @@ test('arène, trois tours de circuit : 0 blocage, 0 mur traversé, les cinq zone
   const trajets: string[][] = [[], [], []]
   while (robot.tours < 3 && partie.etat.pas < 30_000) {
     const trajet = trajets[robot.tours]!
-    const ou = lieu(partie.etat.joueur)
+    const ou = zoneOuLiaison(partie.etat.joueur)
     if (ou && ou !== trajet.at(-1)) trajet.push(ou)
     partie.avancer(robot.commandes(partie.etat))
   }

@@ -140,7 +140,7 @@ if (robot) panneau.hidden = element('viseur').hidden = true
 
 // Mesure des images en retard : 30 s d'horloge où un robot joue le circuit, poursuivi par trente ennemis, en vue fixe
 // et en 1920 × 1080 quelle que soit la fenêtre. Elle joue sa propre partie : celle du joueur attend, intacte.
-// Elle tourne encore dans le stand de tir de E1, avec ses ennemis : elle passe dans l'arène avec le journal (ticket #17).
+// shortcut: elle tourne encore dans le stand de tir de E1, avec ses ennemis, et ne dit rien de l'arène ; elle y passe avec le journal (ticket #17).
 const DUREE_MESURE = 30_000
 const RENDU_MESURE: [number, number] = [1920, 1080]
 let mesure: { partie: Partie; robot: Robot; avant: Pick<Etat, 'joueur' | 'ennemis'>; reste: number; images: number[]; jeu: [number, number] } | null = null

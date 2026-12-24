@@ -1,10 +1,10 @@
 // Ticket #12 : les cotes de l'arène (spec E2, « Arène »), le critère C7, les sauts sous le pont et sous le palier de l'escalier A.
 // Les cotes ne sont pas des valeurs de sensation : elles sont recopiées de la spec. Le saut se lit dans le code.
 import { expect, test } from 'vitest'
-import { ARENE, EMPLACEMENTS, ENTREES_ARENE, ETAGE, HAUTEUR_MUR, LIAISONS, POINTS_D_ACHAT, ZONES, type Surface } from './arene.ts'
+import { ARENE, EMPLACEMENTS, ENTREES_ARENE, ETAGE, HAUTEUR_GARDE_CORPS, HAUTEUR_MUR, LIAISONS, POINTS_D_ACHAT, ZONES, type Surface } from './arene.ts'
 import type { Decor, Pave } from './decor.ts'
 import { DEPLACEMENT } from './deplacement.ts'
-import { COMMANDES_NEUTRES, RAYON_JOUEUR, creerPartie, type Commandes, type Partie } from './partie.ts'
+import { COMMANDES_NEUTRES, PAS, RAYON_JOUEUR, creerPartie, type Commandes, type Partie } from './partie.ts'
 import { circuitArene } from './robot.ts'
 
 /** Vrai si ce point est à l'intérieur d'un pavé de l'arène, à plus d'un millimètre de ses faces. */
@@ -205,8 +205,8 @@ const POURTOUR: [string, { x: number; z: number; pieds?: number }, number][] = [
   ['terrasse, mur nord', { x: 38, z: 11, pieds: ETAGE }, NORD],
   ['terrasse, mur est', { x: 41, z: 14, pieds: ETAGE }, EST],
   ['palier de l’escalier B, mur est', { x: 42, z: 18, pieds: ETAGE }, EST],
-  ['du dessus du garde-corps ouest de la terrasse, mur nord', { x: 32.1, z: 9, pieds: ETAGE + 1 }, NORD],
-  ['du dessus du garde-corps du palier de l’escalier B, mur est', { x: 43, z: 19.9, pieds: ETAGE + 1 }, EST],
+  ['du dessus du garde-corps ouest de la terrasse, mur nord', { x: 32.1, z: 9, pieds: ETAGE + HAUTEUR_GARDE_CORPS }, NORD],
+  ['du dessus du garde-corps du palier de l’escalier B, mur est', { x: 43, z: 19.9, pieds: ETAGE + HAUTEUR_GARDE_CORPS }, EST],
 ]
 
 /** Dans l'arène : en deçà des murs du pourtour, de tout le rayon du joueur. */
@@ -217,25 +217,75 @@ function dedans({ x, z }: { x: number; z: number }): boolean {
 
 test.for(POURTOUR)('%s : 10 s de poussée puis des sauts répétés, 0 mur traversé, jamais les pieds au-dessus de 8 m', async ([, depart, lacet]) => {
   const partie = await enArene(depart)
-  for (const saut of [false, true])
+  for (const saut of [false, true]) {
     for (let n = 0; n < 600; n++) {
       avancer(partie, 1, { avant: 1, lacet, saut })
       expect(dedans(partie.etat.joueur)).toBe(true)
       expect(partie.etat.joueur.pieds).toBeLessThanOrEqual(HAUTEUR_MUR)
     }
+    // Les sauts partent de là où la poussée a commencé : du sol, de l'étage ou du dessus du garde-corps.
+    if (!saut) {
+      expect(partie.etat.joueur.auSol).toBe(true)
+      expect(partie.etat.joueur.pieds).toBeCloseTo(depart.pieds ?? 0, 2)
+    }
+  }
   expect(partie.etat.compteurs).toMatchObject({ mursTraverses: 0, sorties: 0 })
+  partie.liberer()
+})
+
+/** Marche jusqu'à ce point, par les commandes, tout droit. */
+function marcherVers(partie: Partie, x: number, z: number) {
+  for (let n = 0; n < 1200; n++) {
+    const j = partie.etat.joueur
+    const reste = Math.hypot(x - j.x, z - j.z)
+    if (reste < 1e-3) return
+    avancer(partie, 1, { lacet: Math.atan2(j.x - x, j.z - z), avant: Math.min(1, reste / (DEPLACEMENT.marche * PAS)) })
+  }
+  throw new Error(`Point (${x} ; ${z}) non atteint.`)
+}
+
+// Revue du ticket #12 : contre le flanc d'une rampe, la physique disait le joueur « au sol » en l'air, il ressautait et passait le
+// garde-corps incliné. Depuis le départ normal : le trajet à pied jusqu'au pied du flanc, puis le cap vers lui.
+const FLANCS: [string, [number, number][], number][] = [
+  ['sud de la rampe B, là où elle fait 2 m', [[30, 21.6], [36, 21.6]], NORD],
+  ['sud de la rampe B, là où elle fait 1,25 m', [[30, 21.6], [34.5, 21.6]], NORD],
+  ['nord de la rampe A, là où elle fait 2 m', [[18, 20], [18, 6], [12, 6]], SUD],
+  ['nord de la rampe A, là où elle fait 1 m', [[18, 20], [18, 6], [10, 6]], SUD],
+]
+
+test.for(FLANCS)('4 s de sauts répétés contre le flanc %s : le joueur ne monte pas plus haut que son saut', async ([, trajet, lacet]) => {
+  const partie = await creerPartie({ decor: ARENE, ennemis: [] })
+  for (const [x, z] of trajet) marcherVers(partie, x, z)
+  for (let n = 0; n < 240; n++) {
+    avancer(partie, 1, { avant: 1, lacet, saut: true })
+    // 5 cm de marge : un saut se reprend dès que le sol est à 5 cm sous les pieds.
+    expect(partie.etat.joueur.pieds).toBeLessThan(DEPLACEMENT.saut + 0.1)
+  }
+  expect(partie.etat.compteurs).toMatchObject({ mursTraverses: 0, sorties: 0 })
+  partie.liberer()
+})
+
+test('retenu par le bord du corps sur l’arête d’un garde-corps, le joueur tombe au lieu d’y glisser au ralenti', async () => {
+  // Lâché au-dessus du garde-corps nord du vide de la halle, il marche vers l'ouest, un peu vers le vide (revue du ticket #12).
+  const partie = await enArene({ x: 15, z: 3.7, pieds: ETAGE + HAUTEUR_GARDE_CORPS + 1 })
+  avancer(partie, 120, { avant: 1, lacet: OUEST + 0.075 })
+  expect(partie.etat.joueur).toMatchObject({ auSol: true })
+  expect(partie.etat.joueur.pieds).toBeCloseTo(0, 2)
   partie.liberer()
 })
 
 // Chutes : départ à l'étage, cap vers le garde-corps, quand il est franchi de tout le corps, puis ce qu'il y a dessous (la hauteur
 // du sol où le joueur se pose).
 type Joueur = { x: number; z: number }
+// Franchi : le corps entier a passé le bord de la dalle, que longe le garde-corps.
+const { mezzanine, terrasse } = ZONES
+const { pont } = LIAISONS
 const CHUTES: [string, Joueur, number, (j: Joueur) => boolean, (x: number) => number][] = [
-  ['de la mezzanine dans la halle', { x: 12, z: 2 }, SUD, (j) => j.z > 4.4, () => 0],
-  ['de la mezzanine sur la rampe de l’escalier A', { x: 10, z: 14 }, NORD, (j) => j.z < 11.6, (x) => (x - 8) / 2],
-  ['du pont dans la rue du canal', { x: 28, z: 14 }, NORD, (j) => j.z < 11.6, () => 0],
-  ['de la terrasse dans la rue du canal', { x: 34, z: 10 }, OUEST, (j) => j.x < 31.6, () => 0],
-  ['de la terrasse sur la rampe de l’escalier B', { x: 36, z: 14 }, SUD, (j) => j.z > 16.4, (x) => (x - 32) / 2],
+  ['de la mezzanine dans la halle', { x: 12, z: 2 }, SUD, (j) => j.z > mezzanine.vide.z[0] + RAYON_JOUEUR, () => 0],
+  ['de la mezzanine sur la rampe de l’escalier A', { x: 10, z: 14 }, NORD, (j) => j.z < mezzanine.vide.z[1] - RAYON_JOUEUR, (x) => (x - 8) / 2],
+  ['du pont dans la rue du canal', { x: 28, z: 14 }, NORD, (j) => j.z < pont.z[0] - RAYON_JOUEUR, () => 0],
+  ['de la terrasse dans la rue du canal', { x: 34, z: 10 }, OUEST, (j) => j.x < terrasse.x[0] - RAYON_JOUEUR, () => 0],
+  ['de la terrasse sur la rampe de l’escalier B', { x: 36, z: 14 }, SUD, (j) => j.z > terrasse.z[1] + RAYON_JOUEUR, (x) => (x - 32) / 2],
 ]
 
 test.for(CHUTES)('chute %s : le joueur saute le garde-corps et se pose dessous, sans rien traverser et sans dégât', async ([, depart, lacet, franchi, dessous]) => {

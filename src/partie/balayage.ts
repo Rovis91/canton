@@ -34,9 +34,13 @@ const PART_IMMOBILE = 0.1
 /**
  * Terrain libre : aucun pavé à moins de 0,4 m du corps, du côté où il va. Les rayons partent de l'axe du corps, tous les 15°,
  * du dessus de la plus haute marche franchie sans sauter (0,36 m, docs/recherche/rapier-constructions.md § 4) au-dessus de la tête.
+ * En l'air, rien n'est franchi sans sauter : le bas du corps bute aussi, et se sonde.
+ * shortcut: quatre hauteurs sondées (six en l'air) ; un obstacle plus fin que leur écart passe pour un pas perdu en terrain
+ * libre. À resserrer si un décor porte des barres ou des rebords de moins de 0,5 m d'épaisseur.
  */
 const MARGE_LIBRE = 0.4
 const HAUTEURS_LIBRE = [0.37, 0.9, 1.4, HAUTEUR_JOUEUR + 0.06]
+const HAUTEURS_EN_L_AIR = [0.02, 0.2, ...HAUTEURS_LIBRE]
 
 /**
  * Joue `departs` départs sur ce décor et rend les défauts trouvés, un par départ au plus. Trois invariants : aucun mur traversé
@@ -54,8 +58,8 @@ export async function balayer(decor: Decor, departs: number, graine = 1): Promis
   const haut = bornes(1)[1]
   const entre = (min: number, max: number) => min + hasard() * (max - min)
 
-  function libre({ x, pieds, z }: { x: number; pieds: number; z: number }, lacet: number): boolean {
-    for (const hauteur of HAUTEURS_LIBRE)
+  function libre({ x, pieds, z, auSol }: { x: number; pieds: number; z: number; auSol: boolean }, lacet: number): boolean {
+    for (const hauteur of auSol ? HAUTEURS_LIBRE : HAUTEURS_EN_L_AIR)
       for (let angle = -90; angle <= 90; angle += 15) {
         const cap = lacet + (angle * Math.PI) / 180
         if (sonde.lancerRayon([x, pieds + hauteur, z], [-Math.sin(cap), 0, -Math.cos(cap)], RAYON_JOUEUR + MARGE_LIBRE) !== null) return false

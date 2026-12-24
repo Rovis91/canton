@@ -10,6 +10,13 @@ const DEMI_HAUTEUR = HAUTEUR_JOUEUR / 2
 // Écart que le contrôleur garde avec le décor : 0,05 et pas moins, voir l'issue 1066 de dimforge/rapier.
 const ECART = 0.05
 const SANS_ROTATION = { x: 0, y: 0, z: 0, w: 1 }
+/** Pente à partir de laquelle le joueur glisse : le contrôleur ne le retient plus. */
+const PENTE_DE_GLISSADE = Math.PI / 6
+// La même limite, lue au contact du corps. Sur l'arête d'un pavé, le contrôleur mesure la pente à 5 cm de l'arête (son écart) :
+// l'arête qu'il tient à 30° se lit à 34,8° une fois le corps posé dessus.
+// shortcut: une pente pleine de 30° à 34,8° est dite « au sol » alors que le joueur y glisse (au ralenti, comme avant la revue du
+// ticket #12) ; aucun décor n'en a (rampes à 26,6°). À revoir si une telle pente entre dans le jeu.
+const COS_APPUI = Math.sqrt(1 - ((Math.sin(PENTE_DE_GLISSADE) * (RAYON_JOUEUR + ECART)) / RAYON_JOUEUR) ** 2)
 
 let rapierPret: Promise<void> | undefined
 
@@ -48,7 +55,7 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
   const capsule = monde.createCollider(RAPIER.ColliderDesc.capsule(DEMI_HAUTEUR - RAYON_JOUEUR, RAYON_JOUEUR), corps)
   const controleur = monde.createCharacterController(ECART)
   controleur.setMaxSlopeClimbAngle(Math.PI / 4)
-  controleur.setMinSlopeSlideAngle(Math.PI / 6)
+  controleur.setMinSlopeSlideAngle(PENTE_DE_GLISSADE)
   controleur.enableAutostep(0.3, 0.2, false)
   controleur.enableSnapToGround(0.3)
   // Un pas à vide : avant lui, ni le contrôleur ni les rayons ne voient le décor.
@@ -59,6 +66,18 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
   let auSol = false
   const recoupe = (position: { x: number; y: number; z: number }) =>
     monde.intersectionWithShape(position, SANS_ROTATION, temoin, undefined, undefined, capsule) !== null
+  // « Au sol » : le corps, descendu tout droit, se pose à moins de 5 cm sur une surface où le contrôleur le retient.
+  // Le `computedGrounded` du contrôleur ne convient pas : il dit oui dès qu'un pavé est à moins de 10 cm du corps avec une normale
+  // tant soit peu vers le haut (89,94° de la verticale), fût-ce une arête touchée par le côté ou un pavé caché derrière un autre
+  // (source du moteur 0.36.0, `character_controller.rs`, `is_grounded_at_contact_manifold`). Le joueur ressautait alors en l'air
+  // contre le flanc d'une rampe, et glissait d'une arête au ralenti, sa chute remise à zéro à chaque pas (revue du ticket #12).
+  const corpsEntier = new RAPIER.Capsule(DEMI_HAUTEUR - RAYON_JOUEUR, RAYON_JOUEUR)
+  const porte = (position: { x: number; y: number; z: number }) => {
+    // Lancer sans écart : avec l'écart du contrôleur, la normale rendue est fausse au centre d'une dalle (0,57 au lieu de 1 ;
+    // même famille que l'issue 1066). `normal2` : la normale du corps là où il touche, vers le bas quand l'appui est à plat.
+    const appui = monde.castShape(position, SANS_ROTATION, { x: 0, y: -1, z: 0 }, corpsEntier, 0, ECART + 0.05, false, undefined, undefined, capsule)
+    return appui !== null && -appui.normal2.y >= COS_APPUI
+  }
 
   return {
     deplacerJoueur(dx, dy, dz) {
@@ -74,7 +93,7 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
         controleur.computeColliderMovement(capsule, { x, y: dy, z })
         const m = controleur.computedMovement()
         const cible = { x: p.x + m.x, y: p.y + m.y, z: p.z + m.z }
-        return { cible, auSol: controleur.computedGrounded(), avance: Math.hypot(m.x, m.z), dedans: recoupe(cible) }
+        return { cible, avance: Math.hypot(m.x, m.z), dedans: recoupe(cible) }
       }
       let choix = viser(dx, dz)
       // shortcut: contournement d'un défaut du contrôleur de Rapier 0.21.0, à réexaminer à sa prochaine mise à jour.
@@ -84,7 +103,7 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
         const replis = [viser(dx, 0), viser(0, dz), viser(0, 0)].filter((r) => !r.dedans)
         choix = replis.sort((a, b) => b.avance - a.avance)[0] ?? { ...choix, cible: p }
       }
-      auSol = choix.auSol
+      auSol = porte(choix.cible)
       corps.setNextKinematicTranslation(choix.cible)
       monde.step()
     },

@@ -2,6 +2,7 @@
 import { expect, test } from 'vitest'
 import { balayer } from './balayage.ts'
 import type { Decor, Pave } from './decor.ts'
+import { DEPLACEMENT } from './deplacement.ts'
 
 /** Une salle de 8 m de côté, pavée de dalles de 4 m, fermée par quatre murs de cette hauteur et de cette épaisseur. */
 function salle(hauteur: number, epaisseur: number, ...pieges: Pave[]): Decor {
@@ -25,7 +26,8 @@ test('une salle saine : aucun défaut', async () => {
 })
 
 test('décor piégé, un mur fin que le joueur franchit en sautant : « mur traversé »', async () => {
-  expect(await invariants(salle(1, 0.1))).toEqual(new Set(['mur traversé']))
+  // Un mur de 0,4 m plus bas que le saut, épais de 0,1 m.
+  expect(await invariants(salle(DEPLACEMENT.saut - 0.4, 0.1))).toEqual(new Set(['mur traversé']))
 })
 
 test('décor piégé, deux pavés en V où le joueur reste coincé au-dessus du sol : « suspension »', async () => {

@@ -50,8 +50,11 @@ function quadrillage(): THREE.Texture {
   return texture
 }
 
-function maillePave({ centre, taille, pente = 0, penteNord = 0 }: Pave, materiau: THREE.Material): THREE.Mesh {
-  const [x, y, z] = taille
+function maillePave({ type, centre, taille, pente = 0, penteNord = 0 }: Pave, materiau: THREE.Material): THREE.Mesh {
+  // Les tranches pleines sous une rampe et son garde-corps incliné ont des flancs dans le plan de ceux d'un autre pavé : dessinés
+  // tels quels, les deux se brouillent à l'écran. On les dessine un centimètre en retrait de chaque côté ; leur collision garde ses cotes.
+  const enRetrait = (type === 'rampe' && !pente && !penteNord) || (type === 'garde-corps' && pente !== 0)
+  const [x, y, z] = [taille[0], taille[1], taille[2] - (enRetrait ? 0.02 : 0)]
   const geometrie = new THREE.BoxGeometry(x, y, z)
   // Les faces d'une boîte sont rangées +x, -x, +y, -y, +z, -z, quatre sommets chacune :
   // on étire leurs coordonnées de texture pour qu'un carreau fasse un mètre.

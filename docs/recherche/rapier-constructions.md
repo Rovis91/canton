@@ -467,8 +467,19 @@ console.log('Rapier', RAPIER.version(), '| Node', process.version, '| les 8 vér
 monde.free()
 ```
 
+## Faits établis à la correction du ticket 12 (2026-12-24)
+
+Source du moteur 0.36.0 lue ce jour : `src/control/character_controller.rs` du dépôt `dimforge/rapier`, étiquette `v0.36.0`. Essais sous Node 24.19 contre le paquet installé.
+
+- **`computedGrounded()` n'est pas « posé sur le sol »** : il rend vrai dès qu'un pavé est à moins de 10 cm de la capsule (écart du contrôleur + 5 cm) avec une normale de contact à moins de 89,94° de la verticale [`is_grounded_at_contact_manifold`, `predict_ground`]. Chaque pavé est jugé seul : un pavé caché derrière un autre compte. Vérifié : en l'air contre le flanc d'une rampe, pieds à 1,23 m, il rend vrai. `physique.ts` ne s'en sert plus (fonction `porte`).
+- **Le contrôleur retient la capsule sur une arête** tant que l'axe du corps dépasse l'arête de moins de 0,19 à 0,20 m (pente de glissade de 30° mesurée à l'écart de 5 cm) ; au-delà elle glisse et tombe [exéc, pavé seul, chute libre].
+- **`castShape` avec `targetDistance` = l'écart du contrôleur rend une normale fausse au centre d'une dalle de 4 m** : 0,57 au lieu de 1 en (9,9989 ; -1,9985) du stand de tir. Avec `targetDistance` = 0 la normale est juste. Même famille que [issue 1066] ; le contrôleur, lui, lance toujours avec son écart.
+- **La marche automatique joue aussi en l'air** : `handle_stairs` ne regarde pas si le personnage touche le sol, contrairement à ce que dit le guide (cité dans `rapier.md` § 3). Mesuré avant et après la correction : avec un saut de 1,40 m, le joueur qui saute contre un bloc monte dessus jusqu'à 1,80 m de haut, et bute à 1,90 m. Non changé : c'est le déplacement validé à E1.
+- **Tête contre un plafond**, la vitesse verticale n'est pas remise à zéro (déjà noté au § 4) : le joueur reste sous le linteau du bout du pont jusqu'à 20 pas par saut.
+
 ## API à ne pas utiliser
 
+- **`computedGrounded()` pour décider d'un saut ou remettre la chute à zéro** : voir ci-dessus.
 - **`RigidBodyDesc.kinematicPositionBased()` + `setNextKinematicTranslation` pour un ennemi que le contrôleur du joueur voit** : joueur collé, poussé, piégé [§ 3 ; issue 1072]. Ceci remplace le § 10 et la recommandation 6 de `rapier.md` pour ce cas.
 - **Toute méthode d'un collider retiré** autre que `isValid()` et `handle` : `translation()`, `isEnabled()`, `setEnabled()`, `setCollisionGroups()` lèvent « unreachable » et le monde entier est perdu, `free()` compris [§ 2].
 - **`world.getCollider(handle)` avec le `handle` d'un collider retiré** : rend `null`, puis un autre collider dès qu'une création réutilise la place ; les types annoncent `Collider`, jamais `null` [§ 2 ; types `pipeline/world.d.ts`].

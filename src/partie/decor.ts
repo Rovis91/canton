@@ -7,7 +7,8 @@ import arcade from './module-arcade.json' with { type: 'json' }
 
 export const GRILLE = 4
 export const DEMI_SALLE = 12 // la salle fait 24 m × 24 m
-export const HAUTEUR_MUR = 4
+/** Les murs du stand de tir ; ceux de l'arène ont leur hauteur dans arene.ts. */
+const HAUTEUR_MUR_DU_STAND = 4
 
 export type TypePave = 'sol' | 'mur' | 'pilier' | 'estrade' | 'rampe' | 'dalle' | 'travee' | 'garde-corps' | 'etal' | 'borne'
 
@@ -95,16 +96,16 @@ export const STAND_DE_TIR: Decor = {
   paves: [
   ...sol(),
   // murs extérieurs
-  { type: 'mur', centre: [0, 2, -12.5], taille: [26, HAUTEUR_MUR, 1] },
-  { type: 'mur', centre: [0, 2, 12.5], taille: [26, HAUTEUR_MUR, 1] },
-  { type: 'mur', centre: [-12.5, 2, 0], taille: [1, HAUTEUR_MUR, 24] },
-  { type: 'mur', centre: [12.5, 2, 0], taille: [1, HAUTEUR_MUR, 24] },
+  { type: 'mur', centre: [0, 2, -12.5], taille: [26, HAUTEUR_MUR_DU_STAND, 1] },
+  { type: 'mur', centre: [0, 2, 12.5], taille: [26, HAUTEUR_MUR_DU_STAND, 1] },
+  { type: 'mur', centre: [-12.5, 2, 0], taille: [1, HAUTEUR_MUR_DU_STAND, 24] },
+  { type: 'mur', centre: [12.5, 2, 0], taille: [1, HAUTEUR_MUR_DU_STAND, 24] },
   // murs intérieurs
-  { type: 'mur', centre: [-6, 2, 2], taille: [4, HAUTEUR_MUR, 0.5] },
-  { type: 'mur', centre: [4, 2, 4], taille: [0.5, HAUTEUR_MUR, 8] },
+  { type: 'mur', centre: [-6, 2, 2], taille: [4, HAUTEUR_MUR_DU_STAND, 0.5] },
+  { type: 'mur', centre: [4, 2, 4], taille: [0.5, HAUTEUR_MUR_DU_STAND, 8] },
   // piliers
-  { type: 'pilier', centre: [-4, 2, -4], taille: [1, HAUTEUR_MUR, 1] },
-  { type: 'pilier', centre: [4, 2, -4], taille: [1, HAUTEUR_MUR, 1] },
+  { type: 'pilier', centre: [-4, 2, -4], taille: [1, HAUTEUR_MUR_DU_STAND, 1] },
+  { type: 'pilier', centre: [4, 2, -4], taille: [1, HAUTEUR_MUR_DU_STAND, 1] },
   // estrade de 1 m dans l'angle sud-ouest, et sa rampe qui monte de x = -4 à x = -8
   { type: 'estrade', centre: [-10, 0.5, 10], taille: [GRILLE, 1, GRILLE] },
   {
