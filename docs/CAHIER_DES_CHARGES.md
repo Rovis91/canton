@@ -1,15 +1,15 @@
-# Canton — cahier des charges (v0.5)
+# Canton — cahier des charges (v0.6)
 
 FPS de survie par vagues, sur navigateur, solo, gratuit. Univers, lieux, créatures et visuels originaux.
-**Ce document fait foi pour le quoi** : périmètre, critères, feuille de route. Accepté par le porteur le 2026-12-23 (v0.4) ; la v0.5 ajoute construction et destruction à sa demande (`DECISIONS.md`). `WORKFLOW.md` fait foi pour le comment. `GUIDE_NIVEAUX.md` est une annexe pour la carte et le style ; en cas d'écart, le cahier l'emporte.
+**Ce document fait foi pour le quoi** : périmètre, critères, feuille de route. Accepté par le porteur le 2026-12-23 (v0.4) ; la v0.5 ajoute construction et destruction à sa demande ; la v0.6 reporte ses décisions du 2026-12-24 et s'aligne sur son plan de carte (`DECISIONS.md`). `WORKFLOW.md` fait foi pour le comment. Le plan V3 du porteur, `carte/Xiguan.md`, fait foi pour la forme de la carte : lieux, niveaux, liaisons ; ses dimensions, ses positions de défense et ses réglages de rendu restent à valider dans le prototype, comme il le dit lui-même. `GUIDE_NIVEAUX.md` est une annexe pour la carte et le style. En cas d'écart, le cahier l'emporte sur le guide, et sur le plan pour tout ce qui n'est pas la forme de la carte ; un écart de forme avec le plan se corrige dans le cahier.
 
 ## 1. Vision
 
-Plusieurs décennies après la guerre nucléaire, dans le quartier de Xiguan du vieux Canton, l'eau contaminée décide des trajets. Tu défends seul le quartier contre des vagues de plus en plus dures. Entre deux vagues, un court répit pour rejoindre un point d'achat ou relever ses défenses, avec un argent qui ne suffit jamais à tout prendre. La partie se termine à ta mort ; le score est la vague atteinte.
+Plusieurs décennies après la guerre nucléaire, dans le quartier de Xiguan du vieux Canton : un marché couvert à mezzanine, relié par trois passerelles aux bâtiments voisins, entre un quai et une place. Au sol on passe sous les ponts, à l'étage on franchit les rues. Le canal borde le quartier ; la pluie et les flaques font l'ambiance, l'eau ne décide pas des trajets. Tu défends seul le quartier contre des vagues de plus en plus dures : des ennemis lents, dangereux par leur nombre. Entre deux vagues, un court répit pour rejoindre un point d'achat ou relever ses défenses, avec un argent qui ne suffit jamais à tout prendre. La partie se termine à ta mort ; le score est la vague atteinte.
 
-**Style visé : réalisme rétro** (guide, § 2). Vert jade désaturé, gris béton, noir charbon, lumière ivoire, orange réservé aux interactions et aux dangers. Brume verte, chaleur humide. Pas de contours ni de tramage.
+**Style visé : réalisme rétro** (guide, § 2). Vert jade désaturé, gris béton, noir charbon, lumière ivoire, orange réservé aux interactions et aux dangers. Brume verte, chaleur humide, pluie. Pas de contours ni de tramage.
 
-**Style atteignable.** Avis du panel : les images de concept sont des peintures, le jeu en aura une petite fraction de la densité. Proposition de l'auteur : modules low-poly sur grille, textures répétées, trois banians au plus, brume épaisse qui masque le lointain mais laisse la silhouette de la tour. Le rendu réel se choisit sur captures à l'étape E3, pas sur les concepts.
+**Style atteignable.** Avis du panel : les images de concept sont des peintures, le jeu en aura une petite fraction de la densité. Proposition de l'auteur : modules low-poly sur grille, textures répétées, trois banians au plus, brume épaisse qui masque le lointain mais laisse la silhouette du repère de chaque lieu. Le rendu réel se choisit sur captures à l'étape E3, pas sur les concepts.
 
 ## 2. Piliers
 
@@ -25,19 +25,19 @@ Plusieurs décennies après la guerre nucléaire, dans le quartier de Xiguan du 
 
 ## 4. Périmètre v1
 
-On construit d'abord un **noyau**. L'**extension** n'entre que si le porteur le décide à la fin de E4, au vu des critères « Bon jeu » mesurés à E2 et E4. Exception : murs et tourelles, décidés le 2026-12-23, entrent à E5 dans tous les cas.
+On construit d'abord un **noyau**. L'**extension** n'entre que si le porteur le décide à la fin de E4, au vu des critères « Bon jeu » mesurés à E2 et E4. Exception : murs et tourelles, décidés le 2026-12-23, et le démolisseur, placé à E5 par le porteur le 2026-12-24 (« dans tous les cas » est la lecture de l'auteur, § 8), entrent à E5 dans tous les cas.
 
 | | Noyau (E1–E4) | Extension (E5) |
 |---|---|---|
 | Joueur | marche, sprint, saut, viser, recharger, 2 armes, vie + armure | — |
 | Armes | pistolet, fusil à pompe, fusil d'assaut | PM, fusil de précision, arme lourde |
-| Ennemis | rapide au corps à corps, blindé lent | explosif ; cracheur à projectile lent et visible ; élite = blindé agrandi |
+| Ennemis | boule lente, qui arrive en nombre ; boule blindée, plus grosse, plus lente, qui encaisse. Les deux frappent au corps à corps et cassent les constructions | démolisseur, à E5 avec murs et tourelles ; explosif ; cracheur à projectile lent et visible ; élite = blindée agrandie |
 | Points d'achat | armurerie ; infirmerie (soins, armure, 3 atouts) | atelier (3 atouts de plus) |
-| Carte | Xiguan : arcades, marché noyé, balcons, station de pompage, tour | vanne qui vide la halle |
+| Carte | Xiguan, « le marché des passerelles » (plan V3) : quai et halle aux poissons, entrepôt, ateliers, logis, cour au banian, restaurant, place du marché, marché à mezzanine (« la halle », à ne pas confondre avec la halle aux poissons), auberge ; trois passerelles, escaliers A à D ; un repère par lieu (§ 6) | — |
 | Construction | barricades sur les fenêtres et passages prévus par la carte ; objets que le joueur casse : caisses, palissades, bidons qui explosent, cloisons fines qui ouvrent un raccourci | murs sur emplacements prévus ; tourelles sur socles, 2 au plus à la fois |
 | Divers | munitions de base lâchées par les ennemis ; intermède de 45 s, écourtable ; sensibilité de la souris réglable ; touches lues par position (ZQSD comme WASD) ; pause quand le jeu perd la souris | — |
 
-**Construction et destruction.** On construit et on répare seulement pendant l'intermède, sur des emplacements prévus par la carte, avec le même argent que les achats. Une barricade laisse passer les balles, pas les corps : ni les ennemis ni toi. Un mur arrête les balles, les corps et la vue. Les ennemis cassent les constructions et s'en prennent aussi aux tourelles ; les bâtiments, eux, restent debout. On paie sur l'emplacement, sans passer par un point d'achat. Réparer une construction encore debout coûte une fraction de son prix ; détruite, elle se rachète plein prix. Une tourelle tire seule jusqu'à sa destruction.
+**Construction et destruction.** On construit et on répare seulement pendant l'intermède, sur des emplacements prévus par la carte, avec le même argent que les achats. Une barricade laisse passer les balles, pas les corps : ni les ennemis ni toi. Un ennemi ne frappe pas à travers une barricade debout : il doit la casser ; toi, tu tires à travers. Un mur arrête les balles, les corps et la vue. Devant une barricade ou un mur, l'ennemi compare le temps du détour au temps de destruction : il casse si c'est plus rapide, sinon il contourne. Les ennemis s'en prennent aussi aux tourelles ; les bâtiments, eux, restent debout. On paie sur l'emplacement, sans passer par un point d'achat. Réparer une construction encore debout coûte une fraction de son prix ; détruite, elle se rachète plein prix. Une tourelle tire seule jusqu'à sa destruction.
 
 **Retiré de la v1.** Demandé par le panel : accroupi, musique, tireur à tir instantané. Proposé par l'auteur : mains visibles et rechargements animés (l'arme sort du cadre), mines et frappe d'artillerie.
 
@@ -46,15 +46,15 @@ On construit d'abord un **noyau**. L'**extension** n'entre que si le porteur le 
 ## 5. Technique
 
 - **Moteur** : Three.js + TypeScript + Vite. Site statique. Git dès le premier jour, une étiquette git par étape validée.
-- **Collisions et personnage** : bibliothèque de physique Rapier, pas de collisions maison. **Navigation des ennemis** : `recast-navigation` ; l'eau est une zone à coût. Choix et versions confirmés par la recherche de E1. Les constructions changent les chemins en cours de partie : le moyen se choisit dans la recherche de E2, qui couvre les constructions et les cloisons cassées de E4. La règle de jeu, elle, est au § 8.
+- **Collisions et personnage** : bibliothèque de physique Rapier, pas de collisions maison. **Navigation des ennemis** : `recast-navigation`. Choix et versions confirmés par la recherche de E1. Les constructions changent les chemins en cours de partie : le moyen se choisit dans la recherche de E2, qui couvre les constructions et les cloisons cassées de E4. La règle de jeu, elle, est au § 4.
 - **Destruction** : un élément cassable change d'état (intact, abîmé, détruit). Pas de débris simulés.
 - **Ennemi bloqué** : immobile plus de 5 s sans attaquer le joueur ni une construction, et sans attendre dans la file derrière un ennemi qui attaque, il est replacé et le replacement est compté dans le journal.
 - **Simulation déterministe** : la logique tourne sans affichage, ce qui permet de jouer 1 000 parties automatiques avec des robots (campeur, coureur, économe). Le campeur achète armes et soins comme l'économe et met le reste dans les constructions de son recoin : barricades à E2, murs et tourelles à E5. Leur adresse (précision, temps de réaction) est fixée dans la spec de E2. La durée d'une série se mesure au début de E2 ; au-delà d'une heure, le nombre de parties baisse et les seuils « sur 1 000 » suivent.
 - **Trois préréglages A/B/C** par sujet (déplacement, tir, difficulté), à comparer en jeu. Pas de panneau de curseurs.
 - **Journal de partie** exportable en un clic. Par vague : durée, temps entre les deux derniers ennemis tués, achats, constructions et réparations avec leur prix, constructions détruites, objets cassés, ennemis tués par tourelle, dégâts reçus avec le signal qui les précédait, ennemis replacés, images en retard. Pour la partie : vague de mort, durée totale, relance ou non.
-- **Bouton de mesure** : fait apparaître 30 ennemis pendant 30 s (et, à partir de E5, deux tourelles qui tirent), fenêtre en 1920×1080, et compte les images en retard, c'est-à-dire arrivées plus de 20 ms après la précédente. Le chiffre qui compte est celui de ta machine, dans ton navigateur habituel.
+- **Bouton de mesure** : fait apparaître 30 ennemis pendant 30 s (et, à partir de E5, deux tourelles qui tirent), fenêtre en 1920×1080, et compte les images en retard, c'est-à-dire arrivées plus de 20 ms après la précédente. Le chiffre qui compte est celui de ta machine, dans ton navigateur habituel ; il se lit à l'écran, sans bouton de copie.
 - **Assets** : Blender par scripts pour les modules de décor ; bibliothèques libres (CC0) pour matières, sons, bases d'armes et de créatures, ces bases étant retravaillées jusqu'à ne plus être reconnaissables. Licences à relire avant toute intégration.
-- **Lumière** : ambiance + brume + ombres rondes sous les personnages. Cuisson dans les couleurs de sommets évaluée à E3.
+- **Lumière** : ambiance + brume + ombres rondes sous les personnages. À E3 se comparent la cuisson dans les couleurs de sommets et les moyens de rendu proposés par le plan V3 (pluie en particules, sol mouillé, ombres précalculées, étalonnage).
 - **Sons** : fichiers de bibliothèques libres dès E1, pas de synthèse.
 
 ## 6. Critères de succès
@@ -79,21 +79,24 @@ On construit d'abord un **noyau**. L'**extension** n'entre que si le porteur le 
 
 ### Bonne carte (testée en combat, sans mini-carte)
 
-Un carrefour est un croisement de deux rues de la grille. Sauf mention contraire, ces critères se mesurent sur la carte nue : rien de posé, rien de cassé.
+Un carrefour est un croisement de deux rues de la grille. Les lieux sont les quatre du tableau du plan V3 : quai et halle aux poissons, place du marché, cour au banian, marché et mezzanine ; chacun comprend les bâtiments qui le bordent, et le partage des bâtiments et des rues entre les lieux se fixe à E4, avec la liste des repères. Un repère est la silhouette propre à un lieu ; le plan en donne quatre exemples (grue du quai, banian de la cour, bannière du marché, linge des logis), et la liste, un par lieu, visible des carrefours, se fixe à E4. Sauf mention contraire, ces critères se mesurent sur la carte nue : rien de posé, rien de cassé.
 
 | Critère | Seuil | Mesuré par | Étape |
 |---|---|---|---|
-| Tour visible depuis chaque carrefour : vue dégagée, silhouette que tu reconnais dans la brume | 100 % | lancer de rayons ; toi, sur une capture par carrefour | E4, E6 |
+| Un repère au moins visible depuis chaque carrefour : vue dégagée, silhouette que tu reconnais dans la brume | 100 % | lancer de rayons ; toi, sur une capture par carrefour | E4, E6 |
+| Tu dis dans quel lieu tu es, à son repère | chaque lieu | toi, sur une capture par lieu | E4, E6 |
 | Trajet entre deux points d'achat voisins | ≤ 12 s | robot | E4, E5 |
 | Chaque point d'achat joignable par deux chemins | tous | graphe de navigation | E4, E5 |
 | Part des achats (hors constructions) faits au même point d'achat | ≤ 70 % | simulation, puis journaux des joueurs extérieurs | E4, E5 |
 | Tu retrouves chaque point d'achat sans aide | oui | toi | E4, E5 |
 | Chaque point d'achat joignable depuis tout endroit où le joueur peut se tenir, toutes constructions posées | tous | graphe de navigation | E2, E4, E5 |
 | Tu reconnais chaque emplacement de construction sans aide | oui | toi | E2, E4, E5 |
+| Culs-de-sac ; couloirs forcés de plus de 10 m sans autre issue | 0 ; 0 | graphe de navigation | E2 (arène), E4 |
+| Constructions posées : une même vague rejouée selon trois stratégies à budget égal (courir autour du marché, tenir la terrasse B, défendre la baie D) ; une stratégie qui l'emporte sur les trois mesures, vie perdue, dépenses et replis forcés | aucune | simulation | E5 |
 
 ### Signaux d'arrêt
 
-Tu les juges à chaque livraison ; un seul suffit à classer une remarque Bloquant. Ennemis « sacs à points de vie » ; morts injustes ; économie cassée ; armes interchangeables ; recoin imprenable ; promenade infinie devant les ennemis ; construction inutile ou obligatoire ; assets dont on devine la provenance ; chutes d'images sous pression.
+Tu les juges à chaque livraison ; un seul suffit à classer une remarque Bloquant. Ennemis « sacs à points de vie » ; morts injustes ; économie cassée ; armes interchangeables ; recoin imprenable ; promenade infinie : tourner en rond devant la horde suffit à survivre (un ennemi lent seul se distance en marchant, c'est le nombre et les arrivées de plusieurs côtés qui doivent fermer la promenade) ; construction inutile ou obligatoire ; assets dont on devine la provenance ; chutes d'images sous pression.
 
 ## 7. Feuille de route
 
@@ -101,13 +104,15 @@ Principe : prouver d'abord ce qui peut tuer le projet — le plaisir du tir, pui
 
 | Étape | Livrable | Ce que tu valides | Ce que je vérifie seul avant | Retours |
 |---|---|---|---|---|
-| **E1 — Stand de tir** | Salle en blocs, déplacement (touches par position, sensibilité réglable, pause), 1 arme avec son réel, 1 ennemi rapide en continu, préréglages, mesure. Un module d'arcade passé par Blender, qui fixe la grille | Tes préréglages de déplacement et de tir ; tu rejoues 10 min sans y être obligé ; chiffre de ta machine | Robot sur circuit : ni blocage ni mur traversé ; 0 erreur ; module chargé à l'échelle | courts |
-| **E2 — Boucle en arène** | Arcades + marché en blocs : 10 vagues écrites, puis la dixième se répète en plus dur ; argent, 2 points d'achat, 3 armes, 2 ennemis, barricades que les ennemis cassent et que tu répares, affichage (vie, armure, munitions, argent, vague), mort, relance en un clic. Version de test en ligne | 5 parties sur plusieurs tours, journal exporté ; ton préréglage de difficulté ; les barricades te servent sans être obligatoires ; tu relances seul ; 1 joueur extérieur ouvre le lien et t'envoie son journal | 1 000 parties × 3 robots : économie, vagues jamais bloquées, campeur barricadé | courts |
+| **E1 — Stand de tir** | Salle en blocs, déplacement (touches par position, sensibilité réglable, pause), 1 arme avec son réel, 1 ennemi en continu, préréglages, mesure. Un module d'arcade passé par Blender, qui fixe la grille | Tes préréglages de déplacement et de tir ; tu rejoues 10 min sans y être obligé ; chiffre de ta machine | Robot sur circuit : ni blocage ni mur traversé ; 0 erreur ; module chargé à l'échelle | courts |
+| **E2 — Boucle en arène** | Place du marché, marché avec l'escalier A et sa mezzanine, pont de l'auberge, terrasse et escalier B, rue du canal sous le pont, en blocs : 10 vagues écrites, puis la dixième se répète en plus dur ; argent, 2 points d'achat, 3 armes, 2 ennemis, barricades que les ennemis cassent et que tu répares, affichage (vie, armure, munitions, argent, vague), mort, relance en un clic. Version de test en ligne | 5 parties sur plusieurs tours, journal exporté ; ton préréglage de difficulté ; tu reconnais chaque emplacement de barricade sans aide ; les barricades te servent sans être obligatoires ; tu relances seul ; 1 joueur extérieur ouvre le lien et t'envoie son journal | 1 000 parties × 3 robots : économie, vagues jamais bloquées, campeur barricadé | courts |
 | **E3 — Échantillon de style** | Un coin de rue en 3 traitements ; une barricade dans ses trois états ; un ennemi final × 30 ; sons définitifs de 2 armes | Tu choisis un traitement et acceptes par écrit que le jeu fini ressemblera à ça | Poids de l'échantillon rapporté au budget de 15 Mo ; images en retard | courts |
-| **E4 — Xiguan en blocs, jeu dedans** | Le quartier entier sur la grille des modules, boucle incluse, emplacements de construction et objets cassables en place | Tu retrouves chaque point d'achat et chaque emplacement sans aide ; captures de la tour ; tu décides de l'extension et de la vanne | Trajets, vue dégagée vers la tour, robot campeur partout ; chaque objet cassable se casse et les chemins des ennemis suivent | groupés |
-| **E5 — Extension et équilibrage** | Murs et tourelles ; ce que tu retiens du reste de la colonne Extension | Journaux de 3 joueurs extérieurs face aux seuils | Simulation des stratégies d'achat ; campeur avec murs et tourelles ; critères « bonne carte » rejoués | groupés |
-| **E6 — Habillage et ambiance sonore** | Un lieu à la fois (cinq livraisons), puis armes, ennemis, points d'achat, constructions et objets cassables dans leurs trois états, affichage et sons restants, dans le traitement choisi à E3 | Capture à côté de E3 : « même jeu ? » ; captures de la tour | Poids et images en retard | groupés |
+| **E4 — Xiguan en blocs, jeu dedans** | Le quartier entier sur la grille des modules, boucle incluse, emplacements de construction et objets cassables en place | Tu retrouves chaque point d'achat et chaque emplacement sans aide ; captures des repères ; tu décides de l'extension | Trajets, vue dégagée vers les repères, culs-de-sac et couloirs forcés, robot campeur partout ; chaque objet cassable se casse et les chemins des ennemis suivent | groupés |
+| **E5 — Extension et équilibrage** | Murs, tourelles et démolisseur ; ce que tu retiens du reste de la colonne Extension | Journaux de 3 joueurs extérieurs face aux seuils | Simulation des stratégies d'achat ; campeur avec murs et tourelles ; une même vague selon trois stratégies ; critères « bonne carte » rejoués | groupés |
+| **E6 — Habillage et ambiance sonore** | Un lieu à la fois (quatre livraisons, une par lieu du § 6), puis armes, ennemis, points d'achat, constructions et objets cassables dans leurs trois états, affichage et sons restants, dans le traitement choisi à E3 | Capture à côté de E3 : « même jeu ? » ; captures des repères | Poids et images en retard | groupés |
 | **E7 — Publication** | 5 joueurs extérieurs, corrections, mise en ligne | Lignes « joueurs extérieurs » et dernière ligne du tableau « Bon jeu » | Journaux relevés face aux seuils | groupés |
+
+À chaque livraison, tu relèves aussi le chiffre de ta machine au bouton de mesure (§ 6).
 
 ### Règles de travail
 
@@ -122,12 +127,14 @@ Principe : prouver d'abord ce qui peut tuer le projet — le plaisir du tir, pui
 
 ## 8. Points ouverts
 
-- **Ennemi devant une barricade ou un mur** quand un détour existe : il prend le chemin le plus court et casse ce qu'il y trouve (proposition de l'auteur : sinon, sur une carte où chaque point d'achat a deux chemins, rien n'est jamais cassé), ou il contourne. Décision du porteur à l'ouverture de E2 ; elle commande la carte de E4.
-- **Construction, réglages** : prix, solidité, durée de pose, part du prix pour réparer et puissance des tourelles se fixent dans les specs de E2 et E5 et font partie du préréglage de difficulté. À trancher aussi dans la spec de E2 : coup au corps à corps à travers la barricade, joueur debout dans l'emplacement à la pose, pose en cours quand l'intermède finit, munitions tombées de l'autre côté, effet d'une explosion sur une construction.
-- **Construction, choix de l'auteur hors des réponses du porteur** : barricades à E2 mais murs et tourelles à E5 ; seuil « 10 à 50 % de l'argent », à confirmer sur les journaux de E2 ; signal d'arrêt « construction inutile ou obligatoire » ; comportement du robot campeur ; retrait du poste radio, dont la tourelle se pose désormais sur un socle ; un mur arrête balles, corps et vue. À confirmer par le porteur à l'ouverture de E2.
-- **Construction, prix** (estimations de l'auteur, montrées au porteur avant sa décision de ne rien retirer, par exception à la règle 5) : E1, rien de jeté dans la livraison, mais navigation, collisions et lancer de rayon se rouvrent à E2 ; E2, environ un tiers de plus ; E3, une barricade à habiller ; E4, emplacements et objets cassables à placer ; E5, murs et tourelles ; E6, trois états par objet. Au total, environ une étape de travail de plus. `GUIDE_NIVEAUX.md` ne parle pas des emplacements : à compléter avant E2, avec le plan de la carte.
-- **Eau** : son effet sur le joueur n'est pas décidé. Proposition de l'auteur : elle ralentit, sans blesser. Décision du porteur à l'ouverture de E2, qui livre le marché noyé.
-- **Plan de la carte** : la planche `Canton-Xiguan.png` citée par le guide manque. À fournir avant E2 ; sinon l'agent propose un plan d'après le guide, à valider par le porteur.
-- **Nature des ennemis** : machines rigides animées par code (le plus sûr sans animateur) ou créatures à squelette partagé et trois animations. Décision à l'ouverture de E3.
-- **Vanne** : le panel est partagé ; décision à la fin de E4, avec l'extension.
+- **Construction, réglages** : prix, solidité, durée de pose, part du prix pour réparer et puissance des tourelles se fixent dans les specs de E2 et E5 et font partie du préréglage de difficulté. À trancher aussi dans la spec de E2 : joueur debout dans l'emplacement à la pose, pose en cours quand l'intermède finit, munitions tombées de l'autre côté. Le réglage de la règle « détour ou destruction » (§ 4) se fait à E2 sur l'arène, puis à E4 sur le quartier. Pour E4 : effet d'une explosion sur une construction.
+- **Construction, choix de l'auteur à montrer au porteur dans la spec de E2** : le signal d'arrêt « construction inutile ou obligatoire » et le comportement du robot campeur (§ 5). Les autres choix de la v0.5 sont confirmés (`DECISIONS.md`, 2026-12-24).
+- **Emplacements** : ceux de l'arène de E2 se fixent dans sa spec. Le plan V3 en propose trois pour le quartier (tourelle sur la terrasse B, fenêtre barricadable des logis C, mur à la baie de livraison D), à valider dans le prototype de E4 et de E5. `GUIDE_NIVEAUX.md` dit comment on les reconnaît.
+- **Construction, prix** (estimations de l'auteur, montrées au porteur avant sa décision de ne rien retirer, par exception à la règle 5) : E1, rien de jeté dans la livraison, mais navigation, collisions et lancer de rayon se rouvrent à E2 ; E2, environ un tiers de plus ; E3, une barricade à habiller ; E4, emplacements et objets cassables à placer ; E5, murs et tourelles ; E6, trois états par objet. Au total, environ une étape de travail de plus.
+- **Alignement sur le plan V3, prix** (estimation de l'auteur). Jeté dans le code : le bouton « Copier le résultat » de la mesure et son repli. E2 gagne un étage, deux escaliers et un pont, que le stand de tir n'avait pas : la physique et la navigation se rouvrent de toute façon pour les barricades. E5 gagne le démolisseur, un ennemi de plus hors de la décision d'extension, et la simulation des trois stratégies. E6 passe de cinq livraisons de lieux à quatre. E2 et E4 gagnent deux mesures sur le graphe (culs-de-sac, couloirs forcés). Sortent du projet : la tour, la station de pompage, la halle noyée, l'eau qui ralentit, et la vanne, qui n'a plus de halle à vider.
+- **Repris du plan ou tirés par l'auteur, à montrer au porteur avec la spec de E2**, qui peut contester chacun : l'arène de E2, un repère par lieu à la place de la tour, l'eau hors des trajets et le bouton de copie retiré (repris de son plan et de sa demande, `DECISIONS.md`) ; le démolisseur à E5 « dans tous les cas », lecture de l'auteur de sa réponse « à E5, avec murs et tourelles » ; la vanne retirée ; le signal d'arrêt « promenade infinie » reformulé (§ 6) ; les quatre lieux, tirés du tableau du plan ; le critère « tu dis dans quel lieu tu es », de l'auteur ; « culs-de-sac et couloirs forcés » et « trois stratégies », tirés du « premier test jouable » du plan ; E6 en quatre livraisons ; le cadre orange d'un emplacement vide (`GUIDE_NIVEAUX.md` § 4).
+- **Trois stratégies** (§ 6) : la définition d'un repli forcé, sa ligne dans le journal, les robots des trois stratégies et ce que chacune pose avec son budget se fixent dans la spec de E5 ; à E4 la tourelle de B et le mur de D n'existent pas encore.
+- **Dimensions du quartier** : l'emprise de 120 × 120 m du plan est une cible de prototype, à confirmer à E4 par le critère « trajet entre deux points d'achat voisins ≤ 12 s ».
+- **Démolisseur** : le plan le nomme, le porteur le place à E5 ; ce qu'il fait de plus qu'une boule se fixe à l'ouverture de E5. Le plan cite aussi des « sprinteurs », alors que le porteur veut des ennemis lents : à lui poser à l'ouverture de E5.
+- **Nature des ennemis** : des boules, ou ce qui y ressemble (porteur, 2026-12-24). Machines rigides animées par code (le plus sûr sans animateur) ou créatures : décision à l'ouverture de E3.
 - **Hébergement** : celui de la version de test se choisit dans la recherche de E2, le définitif avant E7.

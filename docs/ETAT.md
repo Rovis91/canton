@@ -21,9 +21,12 @@ Ce que contient la livraison : salle en blocs avec murs, piliers, estrade, rampe
 
 E2 est ouverte le 2026-12-24. Réponses du porteur à l'ouverture (`DECISIONS.md`, cinq dernières lignes) : il valide la spec avant tout code, puis l'agent enchaîne seul jusqu'à la livraison ; ennemis de E2 = boule lente en nombre + boule blindée, démolisseur à E5 ; pas de coup à travers une barricade debout ; choix de l'auteur du cahier v0.5 confirmés ; arène, repères, eau et bouton « Copier » repris de son plan V3 et de sa demande.
 
-1. Cahier v0.6 : une seule modification relue, avec ces réponses, la règle « l'ennemi compare détour et destruction » et les points de « Spec de E2 » plus bas.
-2. Recherche de E2, puis spec de E2 : la faire valider par le porteur avant tickets et code.
-3. Ensuite tickets, code, revues et livraison sans le consulter (`WORKFLOW.md`).
+En cours le 2026-12-24 (session E2), rien de commité encore :
+
+1. Cahier v0.6 : fait et relu (verdict en bas), glossaire mis à jour.
+2. Recherche de E2 en cours dans `docs/recherche/` : `navigation-constructions.md`, `rapier-constructions.md`, `hebergement.md` (agents), `simulation.md` (écrite : une partie à 30 ennemis tourne 40 fois plus vite que le temps réel, la série devra se répartir sur plusieurs processus). Chaque note passe ensuite devant un sceptique.
+3. Brouillon de la spec de E2 hors dépôt ; à publier en issue une fois la recherche relue, puis sceptique, puis présentation au porteur. Aucun ticket ni code avant son accord.
+4. Ensuite tickets, code, revues et livraison sans le consulter (`WORKFLOW.md`).
 
 ## En attente du porteur
 
@@ -101,6 +104,8 @@ Revue réglage des skills (`CLAUDE.md`, `WORKFLOW.md`, `docs/agents/`) : PASS le
 Revue cahier v0.4 (et phrase de `WORKFLOW.md` sur l'hébergement) : PASS le 2026-12-23, à la troisième passe.
 
 Revue cahier v0.5 (construction et destruction) : FAIL puis PASS le 2026-12-23, à la deuxième passe.
+
+Revue cahier v0.6 (décisions du 2026-12-24, plan V3 ; cahier, `GUIDE_NIVEAUX.md`, `DECISIONS.md`, `IDEES.md`) : FAIL puis PASS le 2026-12-24 (revue complète, un bloquant : prix du changement faux sur le bouton de copie et muet sur E5 et E6 ; vérification limitée n° 1, PASS). Les mineurs des deux passes sont corrigés, documents seulement, sauf : le plan demande un « bruit distinct » à la rupture d'une barricade, à trancher avec le porteur dans la spec de E2.
 
 Revue méthode après la rétrospective de E1 (`WORKFLOW.md`, `docs/agents/sceptique.md`, lignes du 2026-12-24 de `DECISIONS.md`) : FAIL, FAIL puis PASS le 2026-12-24 (revue complète, six bloquants ; vérification limitée n° 1, un bloquant ; vérification limitée n° 2, PASS). Les cinq mineurs du PASS sont corrigés, documents seulement. Le porteur a accepté le 2026-12-24 les deux règles proposées par l'auteur (`DECISIONS.md`) : une valeur de sensation changée à sa demande sans ticket ni sceptique, et un ticket arrêté à la troisième vérification limitée, livré avec son défaut annoncé et une question fermée.
 
