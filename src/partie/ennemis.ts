@@ -1,11 +1,11 @@
-// Les ennemis rapides : poursuite, signal, coup, mort et retour, replacement (spec E1, « Ennemi rapide »).
+// Les ennemis (le nom « rapide » date d'avant leur ralentissement) : poursuite, signal, coup, mort et retour, replacement (spec E1, « Ennemi rapide »).
 import { ENTREES } from './decor.ts'
 import { COTE_ENNEMI, HAUTEUR_ENNEMI, type Agent, type Navigation } from './navigation.ts'
 import { enPas } from './pas.ts'
 import { HAUTEUR_JOUEUR, type Physique, type Triplet } from './physique.ts'
 
-/** En m/s : plus rapide que le sprint le plus rapide (11), on ne sème pas l'ennemi en courant. */
-export const VITESSE_ENNEMI = 12
+/** En m/s : plus lent que la marche la plus lente (4,2), on distance l'ennemi en marchant (choix du porteur, DECISIONS.md du 2026-12-24). */
+export const VITESSE_ENNEMI = 4
 /** Distance au sol à laquelle l'ennemi donne le signal, puis celle à laquelle son coup porte, en mètres. */
 export const PORTEE_SIGNAL = 1.6
 export const PORTEE_COUP = 2

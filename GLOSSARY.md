@@ -43,7 +43,7 @@ La plate-forme d'un mètre de haut du stand de tir, que l'on rejoint par la ramp
 La personne qui joue, et son corps dans le jeu.
 
 **Ennemi rapide** :
-L'ennemi au corps à corps du noyau, plus rapide que le sprint du joueur.
+L'ennemi au corps à corps du noyau. Depuis le 2026-12-24 il est plus lent que la marche du joueur (choix du porteur) : le nom est à revoir à l'ouverture de E2.
 _Éviter_ : zombie, monstre, mob
 
 **Coup** :

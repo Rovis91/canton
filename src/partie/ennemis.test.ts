@@ -98,7 +98,7 @@ test('tout coup est précédé de 24 pas de signal ; deux coups sont séparés d
 
 test('un signal dont la fin trouve le joueur hors de portée ne donne pas de coup', async () => {
   // Joueur au bord de l'estrade, ennemi en bas : à portée. L'ennemi part vers la rampe et s'éloigne pendant son signal.
-  const partie = await creerPartie({ depart: { x: -10, z: 8.45, pieds: 1 }, ennemis: [{ x: -10, z: 7.2 }] })
+  const partie = await creerPartie({ depart: { x: -10, z: 8.45, pieds: 1 }, ennemis: [{ x: -9.4, z: 7 }] })
   avancer(partie, 1)
   expect(partie.etat.ennemis[0]!.signal).toBe(true)
   avancer(partie, 24)
@@ -133,7 +133,7 @@ test.for([1.5, 1.7])('joueur à %s m de l’ennemi retenu par un muret : le sign
   partie.liberer()
 })
 
-test.for([[12, 2.02, false], [13, 1.93, true]] as const)('le joueur recule pendant le signal (immobile %i pas) : à %s m à la fin du signal, coup reçu : %s', async ([immobile, distance, coup]) => {
+test.for([[12, 2.05, false], [13, 1.97, true]] as const)('le joueur recule pendant le signal (immobile %i pas) : à %s m à la fin du signal, coup reçu : %s', async ([immobile, distance, coup]) => {
   const partie = await creerPartie({ decor: AVEC_ENCLOS, depart: { x: DANS_L_ENCLOS.x - 1.5, z: DANS_L_ENCLOS.z }, ennemis: [DANS_L_ENCLOS] })
   avancer(partie, 1)
   expect(partie.etat.ennemis[0]!.signal).toBe(true)
@@ -193,11 +193,12 @@ test('derrière un mur, à moins de 1,6 m : ni signal, ni balle reçue ; l’enn
   partie.liberer()
 })
 
-test('un joueur qui sprinte en ligne droite devant l’ennemi reçoit le coup', async () => {
+test('un joueur qui marche en ligne droite devant l’ennemi le distance sans recevoir de coup', async () => {
   const partie = await creerPartie({ depart: { x: -10, z: -2 }, ennemis: [{ x: -11.3, z: -2 }] })
-  avancer(partie, 120, { avant: 1, sprint: true, lacet: -Math.PI / 2, deplacement: 1 })
-  expect(partie.etat.joueur.x).toBeGreaterThan(5)
-  expect(partie.etat.compteurs.coupsRecus).toBeGreaterThanOrEqual(1)
+  avancer(partie, 120, { avant: 1, lacet: -Math.PI / 2, deplacement: 1 })
+  expect(partie.etat.joueur.x).toBeCloseTo(2, 1)
+  expect(auSol(partie.etat.ennemis[0]!, partie.etat.joueur)).toBeGreaterThan(5)
+  expect(partie.etat.compteurs.coupsRecus).toBe(0)
   partie.liberer()
 })
 
@@ -265,7 +266,7 @@ test('un ennemi enfermé, hors de portée de coup, est replacé au bout de 5 s �
   partie.liberer()
 })
 
-test('l’ennemi court à 12 m/s, plus vite que le sprint des trois préréglages, quel que soit le préréglage', async () => {
+test('l’ennemi avance à 4 m/s, moins vite que la marche des trois préréglages, quel que soit le préréglage', async () => {
   const parcourus: number[] = []
   for (const deplacement of [0, 1, 2]) {
     const partie = await creerPartie({ depart: { x: 10, z: -2 }, ennemis: [{ x: -11, z: -2 }] })
@@ -275,9 +276,9 @@ test('l’ennemi court à 12 m/s, plus vite que le sprint des trois préréglage
     parcourus.push(auSol(depart, partie.etat.ennemis[0]!))
     partie.liberer()
   }
-  // Sprints du tableau de déplacement : 7,5, 11 et 6,3 m/s.
-  expect(parcourus[0]).toBeGreaterThan(11 * 1.05)
-  expect(parcourus[0]).toBeCloseTo(12, 2)
+  // Marches du tableau de déplacement : 5, 6 et 4,2 m/s.
+  expect(parcourus[0]).toBeLessThan(4.2)
+  expect(parcourus[0]).toBeCloseTo(4, 2)
   expect(parcourus).toEqual([parcourus[0], parcourus[0], parcourus[0]])
 })
 
