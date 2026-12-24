@@ -47,7 +47,21 @@ Mineurs ouverts des revues du ticket #12 (FAIL, puis PASS sur la correction `3c7
 - Tests qui prouvent moins que leur titre : la condition de pente et la marge de 10 cm de `porte()` (`physique.ts`) et les sondes basses du détecteur de balayage ne sont tenues que par `npm run balayage`, pas par `npm test`.
 - Cadre orange du pont : montant sud sans doute caché dans le mur sud de la halle (P5 le couvre). `?robot` est vu par les yeux du robot (murs de 8 m). Surplomb au pied des garde-corps inclinés : le joueur qui marche droit dessus s'arrête. Entrées nommées `E1` à `E5` comme les étapes ; « palier », « galerie », « pavé » absents du glossaire ; `penteNord` ne sert qu'à un test ; `horsDuDecor` ne reconnaît que les pavés `sol`.
 
-À dire au porteur à la livraison de E2 : la simulation sur le seul préréglage B prend encore jusqu'à une heure de calcul (son « non » visait peut-être aussi la durée) ; les préréglages A et C ne sont joués par aucun robot ; `docs/MODE_D_EMPLOI_E1.md` parle encore des préréglages A, B, C de E1, remplacé par le mode d'emploi de E2 (#20).
+Mineurs ouverts des revues du ticket #13 (FAIL, FAIL sur la correction `ce88de0`, PASS sur la deuxième correction `65f3a0b`) :
+
+- Le joueur s'arrête encore une demi-seconde à une seconde, en poussant, dans trois situations où la règle de la spec ne laisse aucun glissement : coincé entre un mur et la marge de 5 cm d'un ennemi, entre deux ennemis, retombé d'un saut presque sur l'axe d'une boule. Il ne recule plus tout seul hors d'un coin entre deux ennemis. Sensation à juger en jouant.
+- Entouré de huit ennemis, le joueur ne sort qu'en tuant ou en sautant par-dessus une boule.
+- La demande nulle rapproche encore le joueur d'un ennemi de 0,1 à 0,3 mm par pas contre un mur de rampe (3 mm vus une fois en l'air, cause non établie) ; sans cumul, l'écart ne descend pas sous −0,1 mm au sol.
+- `barrer` (`ennemis.ts`) consulte la physique jusqu'à 26 fois par pas quand le joueur est coincé : 0,5 à 0,9 ms en moyenne avec 30 ennemis, des pas isolés de 20 à 107 ms vus sur une machine chargée, sur l'ancien code comme sur le nouveau. Six de ses branches ne sont tenues que par un test contre une physique fabriquée.
+- Laissés de la première revue : l'ennemi sans chemin garde sa cible sans test ; pas de test « groupe détruit » ; replacement de E1 encore en place (ticket #16).
+
+Mineurs ouverts de la revue du ticket #14 (FAIL, PASS sur la correction `3c7ecea`) :
+
+- La vie bornée à zéro n'a pas de test qui rougit (confié au ticket #15) ; `delai` est décrémenté hors vague, sans effet.
+- Ajouts hors spec : une place d'entrée occupée par le joueur n'est pas libre ; à une entrée encombrée l'ennemi attend, et toute la file derrière lui.
+- La limite de 30 ennemis en jeu n'est prouvée que par un test à vague fabriquée (16 au plus dans les parties jouées par script). En B, six boules tuent un joueur immobile en trois secondes environ : réglage au ticket #18.
+
+À dire au porteur à la livraison de E2 : les ennemis ont des règles de groupe ajoutées hors spec (`DECISIONS.md`) ; la simulation sur le seul préréglage B prend encore jusqu'à une heure de calcul (son « non » visait peut-être aussi la durée) ; les préréglages A et C ne sont joués par aucun robot ; `docs/MODE_D_EMPLOI_E1.md` parle encore des préréglages A, B, C de E1, remplacé par le mode d'emploi de E2 (#20).
 
 ## En attente du porteur
 
