@@ -15,16 +15,6 @@ export const TOUCHES: Record<string, Action> = {
   KeyR: 'recharger',
 }
 
-/** Touches qui choisissent un préréglage : lequel, et son indice. */
-export const TOUCHES_PREREGLAGE: Record<string, ['deplacement' | 'tir', number]> = {
-  Digit1: ['deplacement', 0],
-  Digit2: ['deplacement', 1],
-  Digit3: ['deplacement', 2],
-  Digit4: ['tir', 0],
-  Digit5: ['tir', 1],
-  Digit6: ['tir', 2],
-}
-
 /** Commandes du clavier d'après les codes des touches tenues. */
 export function commandesClavier(tenues: ReadonlySet<string>) {
   const tenue = (action: Action) => [...tenues].some((code) => TOUCHES[code] === action)

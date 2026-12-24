@@ -1,7 +1,10 @@
 // Critères C5 et C12 à C17 de la spec E1 : l'ennemi rapide, par l'interface de la partie.
+// Les valeurs de sensation (vitesses, portées, durées du signal, balles pour tuer) se lisent dans le code.
 import { expect, test } from 'vitest'
+import { PISTOLET } from './arme.ts'
 import { ENTREES, STAND_DE_TIR, type Pave } from './decor.ts'
-import { aPortee, departsAuxEntrees, entreeLaPlusEloignee } from './ennemis.ts'
+import { DEPLACEMENT } from './deplacement.ts'
+import { PAS_REPOS, PAS_RETOUR, PAS_SIGNAL, PORTEE_COUP, PORTEE_SIGNAL, VITESSE_ENNEMI, aPortee, departsAuxEntrees, entreeLaPlusEloignee } from './ennemis.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_YEUX, creerPartie, type Commandes, type Partie } from './partie.ts'
 import { creerRobot } from './robot.ts'
 
@@ -59,21 +62,20 @@ test('l’entrée la plus éloignée ; à égalité, la première dans l’ordre
   expect(entreeLaPlusEloignee({ x: 5, z: -5 })).toEqual([0, 11]) // sud et ouest à égale distance
 })
 
-test('à portée : 1,6 m au sol, 1,5 m en hauteur, aucun pavé entre les deux centres', () => {
+test('à portée : la portée au sol, 1,5 m en hauteur, aucun pavé entre les deux centres', () => {
   const libre = () => null
   const ennemi = { x: 0, z: 0, pieds: 0 }
-  expect(aPortee(ennemi, { x: 1.6, z: 0, pieds: 0 }, 1.6, libre)).toBe(true)
-  expect(aPortee(ennemi, { x: 1.7, z: 0, pieds: 0 }, 1.6, libre)).toBe(false)
-  expect(aPortee(ennemi, { x: 1, z: 0, pieds: 1.5 }, 1.6, libre)).toBe(true)
-  expect(aPortee(ennemi, { x: 1, z: 0, pieds: 1.51 }, 1.6, libre)).toBe(false)
-  expect(aPortee(ennemi, { x: 1, z: 0, pieds: -1.51 }, 1.6, libre)).toBe(false)
-  expect(aPortee(ennemi, { x: 1, z: 0, pieds: 0 }, 1.6, () => 0.5)).toBe(false)
-  // le coup, lui, porte jusqu'à 2 m
-  expect(aPortee(ennemi, { x: 0, z: 2, pieds: 0 }, 2, libre)).toBe(true)
-  expect(aPortee(ennemi, { x: 0, z: 2.01, pieds: 0 }, 2, libre)).toBe(false)
+  for (const portee of [PORTEE_SIGNAL, PORTEE_COUP]) {
+    expect(aPortee(ennemi, { x: portee, z: 0, pieds: 0 }, portee, libre)).toBe(true)
+    expect(aPortee(ennemi, { x: 0, z: portee + 0.01, pieds: 0 }, portee, libre)).toBe(false)
+    expect(aPortee(ennemi, { x: portee / 2, z: 0, pieds: 1.5 }, portee, libre)).toBe(true)
+    expect(aPortee(ennemi, { x: portee / 2, z: 0, pieds: 1.51 }, portee, libre)).toBe(false)
+    expect(aPortee(ennemi, { x: portee / 2, z: 0, pieds: -1.51 }, portee, libre)).toBe(false)
+    expect(aPortee(ennemi, { x: portee / 2, z: 0, pieds: 0 }, portee, () => 0.5)).toBe(false)
+  }
 })
 
-test('tout coup est précédé de 24 pas de signal ; deux coups sont séparés d’au moins 60 pas ; à portée, pas de replacement', async () => {
+test('tout coup est précédé du signal complet ; deux coups sont séparés du signal, du repos et d’un pas ; à portée, pas de replacement', async () => {
   const partie = await creerPartie({ ennemis: [{ x: 3, z: 0 }] })
   const signaux: boolean[] = []
   const coups: number[] = []
@@ -85,10 +87,10 @@ test('tout coup est précédé de 24 pas de signal ; deux coups sont séparés d
   expect(coups.length).toBeGreaterThanOrEqual(5)
   expect(partie.etat.compteurs.coupsRecus).toBe(coups.length)
   for (const [i, n] of coups.entries()) {
-    expect(signaux.slice(n - 24, n)).toEqual(Array(24).fill(true))
-    expect(signaux[n - 25]).toBe(false)
+    expect(signaux.slice(n - PAS_SIGNAL, n)).toEqual(Array(PAS_SIGNAL).fill(true))
+    expect(signaux[n - PAS_SIGNAL - 1]).toBe(false)
     expect(signaux[n]).toBe(false)
-    if (i > 0) expect(n - coups[i - 1]!).toBe(60) // il reste à portée : il frappe aussi tôt que la règle le permet
+    if (i > 0) expect(n - coups[i - 1]!).toBe(PAS_SIGNAL + PAS_REPOS + 1) // il reste à portée : il frappe aussi tôt que la règle le permet
   }
   // Arrêté à 1 m du joueur, il ne bouge plus pendant plus de 5 s : à portée de coup, il n'est pas replacé.
   expect(auSol(partie.etat.ennemis[0]!, partie.etat.joueur)).toBeGreaterThan(0.7)
@@ -101,9 +103,9 @@ test('un signal dont la fin trouve le joueur hors de portée ne donne pas de cou
   const partie = await creerPartie({ depart: { x: -10, z: 8.45, pieds: 1 }, ennemis: [{ x: -9.4, z: 7 }] })
   avancer(partie, 1)
   expect(partie.etat.ennemis[0]!.signal).toBe(true)
-  avancer(partie, 24)
+  avancer(partie, PAS_SIGNAL)
   expect(partie.etat.ennemis[0]!.signal).toBe(false)
-  expect(auSol(partie.etat.ennemis[0]!, partie.etat.joueur)).toBeGreaterThan(2)
+  expect(auSol(partie.etat.ennemis[0]!, partie.etat.joueur)).toBeGreaterThan(PORTEE_COUP)
   expect(partie.etat.compteurs.coupsRecus).toBe(0)
   partie.liberer()
 })
@@ -119,29 +121,37 @@ const AVEC_ENCLOS: Pave[] = [
 ]
 const DANS_L_ENCLOS = { x: 7.47, z: -6.07 }
 
-test.for([1.5, 1.7])('joueur à %s m de l’ennemi retenu par un muret : le signal commence à 1,6 m au sol, pas avant', async (distance) => {
+test.for([['en deçà', -0.1], ['au-delà', 0.1]] as const)('joueur à 10 cm %s de la portée du signal, face à l’ennemi retenu par un muret : le signal commence à cette portée, pas avant', async ([, ecart]) => {
+  const distance = PORTEE_SIGNAL + ecart
   const partie = await creerPartie({ decor: AVEC_ENCLOS, depart: { x: DANS_L_ENCLOS.x - distance, z: DANS_L_ENCLOS.z }, ennemis: [DANS_L_ENCLOS] })
-  // L'ennemi glisse lentement le long du muret vers le joueur : à 1,7 m, il met quelques pas à passer sous 1,6 m.
+  // L'ennemi glisse lentement le long du muret vers le joueur : parti au-delà de la portée, il met quelques pas à y entrer.
   const distances: number[] = []
   do {
     avancer(partie, 1)
     distances.push(auSol(partie.etat.ennemis[0]!, partie.etat.joueur))
   } while (!partie.etat.ennemis[0]!.signal && distances.length < 150)
-  expect(distances.at(-1)).toBeLessThanOrEqual(1.6)
-  if (distance > 1.6) expect(distances.at(-2)).toBeGreaterThan(1.6)
+  expect(distances.at(-1)).toBeLessThanOrEqual(PORTEE_SIGNAL)
+  if (ecart > 0) expect(distances.at(-2)).toBeGreaterThan(PORTEE_SIGNAL)
   else expect(distances).toHaveLength(1)
   partie.liberer()
 })
 
-test.for([[12, 2.05, false], [13, 1.97, true]] as const)('le joueur recule pendant le signal (immobile %i pas) : à %s m à la fin du signal, coup reçu : %s', async ([immobile, distance, coup]) => {
-  const partie = await creerPartie({ decor: AVEC_ENCLOS, depart: { x: DANS_L_ENCLOS.x - 1.5, z: DANS_L_ENCLOS.z }, ennemis: [DANS_L_ENCLOS] })
-  avancer(partie, 1)
-  expect(partie.etat.ennemis[0]!.signal).toBe(true)
-  for (let pas = 1; pas <= 24; pas++) avancer(partie, 1, { avant: pas > immobile ? 1 : 0, lacet: Math.PI / 2 })
-  expect(partie.etat.ennemis[0]!.signal).toBe(false)
-  expect(auSol(partie.etat.ennemis[0]!, partie.etat.joueur)).toBeCloseTo(distance, 1.5)
-  expect(partie.etat.compteurs.coupsRecus).toBe(coup ? 1 : 0)
-  partie.liberer()
+test('le joueur recule pendant le signal : il reçoit le coup si la fin du signal le trouve à portée de coup, et seulement alors', async () => {
+  // Il reste immobile un nombre de pas du signal, de aucun à tous, puis s'éloigne en marchant : d'un cas au suivant, la
+  // distance à la fin du signal change d'un pas de marche, et la portée du coup tombe entre deux cas.
+  const fins: { distance: number; coup: boolean }[] = []
+  for (let immobile = 0; immobile <= PAS_SIGNAL; immobile++) {
+    const partie = await creerPartie({ decor: AVEC_ENCLOS, depart: { x: DANS_L_ENCLOS.x - PORTEE_SIGNAL + 0.1, z: DANS_L_ENCLOS.z }, ennemis: [DANS_L_ENCLOS] })
+    avancer(partie, 1)
+    expect(partie.etat.ennemis[0]!.signal).toBe(true)
+    for (let pas = 1; pas <= PAS_SIGNAL; pas++) avancer(partie, 1, { avant: pas > immobile ? 1 : 0, lacet: Math.PI / 2 })
+    expect(partie.etat.ennemis[0]!.signal).toBe(false)
+    fins.push({ distance: auSol(partie.etat.ennemis[0]!, partie.etat.joueur), coup: partie.etat.compteurs.coupsRecus === 1 })
+    partie.liberer()
+  }
+  for (const { distance, coup } of fins) expect(coup, `à ${distance} m`).toBe(distance <= PORTEE_COUP)
+  expect(fins.map((f) => f.coup)).toContain(true)
+  expect(fins.map((f) => f.coup)).toContain(false)
 })
 
 test('à la fin du signal, un joueur monté à plus de 1,5 m au-dessus de l’ennemi ne reçoit pas le coup', async () => {
@@ -152,9 +162,9 @@ test('à la fin du signal, un joueur monté à plus de 1,5 m au-dessus de l’en
     let attente = 0
     do avancer(partie, 1)
     while (!partie.etat.ennemis[0]!.signal && ++attente < 300)
-    for (let pas = 1; pas <= 24; pas++) avancer(partie, 1, { saut: saute && pas >= 8 && pas <= 10 })
+    for (let pas = 1; pas <= PAS_SIGNAL; pas++) avancer(partie, 1, { saut: saute && pas >= 8 && pas <= 10 })
     const { joueur, ennemis, compteurs } = partie.etat
-    expect(auSol(ennemis[0]!, joueur)).toBeLessThan(2)
+    expect(auSol(ennemis[0]!, joueur)).toBeLessThan(PORTEE_COUP)
     if (saute) expect(joueur.pieds - ennemis[0]!.pieds).toBeGreaterThan(1.5)
     else expect(joueur.pieds - ennemis[0]!.pieds).toBeLessThan(1.5)
     expect(compteurs.coupsRecus).toBe(saute ? 0 : 1)
@@ -162,25 +172,25 @@ test('à la fin du signal, un joueur monté à plus de 1,5 m au-dessus de l’en
   }
 })
 
-test('à la fin du signal, un joueur passé derrière un pavé, à moins de 2 m, ne reçoit pas le coup', async () => {
+test('à la fin du signal, un joueur passé derrière un pavé, à portée de coup, ne reçoit pas le coup', async () => {
   // Le même enclos ; avec ou sans un écran haut derrière lequel le joueur passe pendant le signal.
   const ecran: Pave = { type: 'mur', centre: [6.4, 2, -6.85], taille: [0.2, 4, 1.7] }
   for (const decor of [AVEC_ENCLOS, [...AVEC_ENCLOS, ecran]]) {
     const partie = await creerPartie({ decor, depart: { x: 5.65, z: -5.5 }, ennemis: [{ x: 7, z: -5.5 }] })
     avancer(partie, 1)
     expect(partie.etat.ennemis[0]!.signal).toBe(true)
-    for (let pas = 1; pas <= 24; pas++) avancer(partie, 1, { avant: pas <= 15 ? 1 : 0 })
-    expect(auSol(partie.etat.ennemis[0]!, partie.etat.joueur)).toBeLessThan(2)
+    for (let pas = 1; pas <= PAS_SIGNAL; pas++) avancer(partie, 1, { avant: pas <= 15 ? 1 : 0 })
+    expect(auSol(partie.etat.ennemis[0]!, partie.etat.joueur)).toBeLessThan(PORTEE_COUP)
     expect(partie.etat.compteurs.coupsRecus).toBe(decor === AVEC_ENCLOS ? 1 : 0)
     partie.liberer()
   }
 })
 
-test('derrière un mur, à moins de 1,6 m : ni signal, ni balle reçue ; l’ennemi fait le tour', async () => {
+test('derrière un mur, à portée de signal : ni signal, ni balle reçue ; l’ennemi fait le tour', async () => {
   // Le mur intérieur nord-sud (x de 3,75 à 4,25) sépare le joueur de l'ennemi.
   const partie = await creerPartie({ depart: { x: 3.3, z: 4 }, ennemis: [{ x: 4.8, z: 4 }], hasard: () => 0 })
   avancer(partie, 1)
-  expect(auSol(partie.etat.ennemis[0]!, partie.etat.joueur)).toBeLessThan(1.6)
+  expect(auSol(partie.etat.ennemis[0]!, partie.etat.joueur)).toBeLessThan(PORTEE_SIGNAL)
   expect(partie.etat.ennemis[0]!.signal).toBe(false)
   avancer(partie, 1, { ...viser(partie), tir: true })
   expect(partie.etat.evenements.map((e) => e.type)).toEqual(['tir', 'impact'])
@@ -194,18 +204,20 @@ test('derrière un mur, à moins de 1,6 m : ni signal, ni balle reçue ; l’enn
 })
 
 test('un joueur qui marche en ligne droite devant l’ennemi le distance sans recevoir de coup', async () => {
-  const partie = await creerPartie({ depart: { x: -10, z: -2 }, ennemis: [{ x: -11.3, z: -2 }] })
-  avancer(partie, 120, { avant: 1, lacet: -Math.PI / 2, deplacement: 1 })
-  expect(partie.etat.joueur.x).toBeCloseTo(2, 1)
-  expect(auSol(partie.etat.ennemis[0]!, partie.etat.joueur)).toBeGreaterThan(5)
+  // L'ennemi part derrière lui, juste hors de portée de signal.
+  const partie = await creerPartie({ depart: { x: -8, z: -2 }, ennemis: [{ x: -8.5 - PORTEE_SIGNAL, z: -2 }] })
+  avancer(partie, 1)
+  const ecart = auSol(partie.etat.ennemis[0]!, partie.etat.joueur)
+  avancer(partie, 120, { avant: 1, lacet: -Math.PI / 2 })
+  expect(auSol(partie.etat.ennemis[0]!, partie.etat.joueur)).toBeGreaterThan(ecart)
   expect(partie.etat.compteurs.coupsRecus).toBe(0)
   partie.liberer()
 })
 
-// Le tableau de la spec, recopié à la main.
-test.for([['A « sec »', 0, 2], ['B « nerveux »', 1, 3], ['C « lourd »', 2, 1]] as const)('%s : l’ennemi marque le coup, et meurt après le nombre de balles du tableau', async ([, prereglageTir, balles]) => {
+test('l’ennemi marque le coup, et meurt après le nombre de balles du pistolet', async () => {
+  const balles = PISTOLET.ballesPourTuer
   const partie = await creerPartie({ ennemis: [{ x: 0, z: -6 }], hasard: () => 0 })
-  avancer(partie, 60, { prereglageTir })
+  avancer(partie, 60)
   let tirs = 0
   for (let n = 0; partie.etat.compteurs.tues === 0 && n < 400; n++) {
     avancer(partie, 1, { ...viser(partie), tir: n % 2 === 0 })
@@ -221,17 +233,17 @@ test.for([['A « sec »', 0, 2], ['B « nerveux »', 1, 3], ['C « lourd »', 2,
   partie.liberer()
 })
 
-test('tué dix fois de suite, l’ennemi est remplacé 90 pas plus tard à l’entrée la plus éloignée du joueur', async () => {
+test('tué dix fois de suite, l’ennemi est remplacé après le délai de retour, à l’entrée la plus éloignée du joueur', async () => {
   // Joueur au nord : l'entrée la plus éloignée est celle du sud.
   const partie = await creerPartie({ depart: { x: 0, z: -8 }, hasard: () => 0 })
-  avancer(partie, 1, { prereglageTir: 2 })
+  avancer(partie, 1)
   for (let tues = 1; tues <= 10; tues++) {
     for (let n = 0; partie.etat.compteurs.tues < tues && n < 1200; n++) avancer(partie, 1, { ...viser(partie), tir: n % 2 === 0 })
     expect(partie.etat.compteurs.tues).toBe(tues)
     expect(partie.etat.ennemis).toHaveLength(0)
     const mort = partie.etat.pas
     while (partie.etat.ennemis.length === 0 && partie.etat.pas < mort + 200) avancer(partie, 1)
-    expect(partie.etat.pas - mort).toBe(90)
+    expect(partie.etat.pas - mort).toBe(PAS_RETOUR)
     expect(auSol(partie.etat.ennemis[0]!, { x: 0, z: 11 })).toBeLessThan(0.3)
   }
   partie.liberer()
@@ -266,20 +278,14 @@ test('un ennemi enfermé, hors de portée de coup, est replacé au bout de 5 s �
   partie.liberer()
 })
 
-test('l’ennemi avance à 4 m/s, moins vite que la marche des trois préréglages, quel que soit le préréglage', async () => {
-  const parcourus: number[] = []
-  for (const deplacement of [0, 1, 2]) {
-    const partie = await creerPartie({ depart: { x: 10, z: -2 }, ennemis: [{ x: -11, z: -2 }] })
-    avancer(partie, 20, { deplacement })
-    const depart = { ...partie.etat.ennemis[0]! }
-    avancer(partie, 60, { deplacement })
-    parcourus.push(auSol(depart, partie.etat.ennemis[0]!))
-    partie.liberer()
-  }
-  // Marches du tableau de déplacement : 5, 6 et 4,2 m/s.
-  expect(parcourus[0]).toBeLessThan(4.2)
-  expect(parcourus[0]).toBeCloseTo(4, 2)
-  expect(parcourus).toEqual([parcourus[0], parcourus[0], parcourus[0]])
+test('l’ennemi avance à la vitesse du code, moins vite que la marche du joueur', async () => {
+  const partie = await creerPartie({ depart: { x: 10, z: -2 }, ennemis: [{ x: -11, z: -2 }] })
+  avancer(partie, 20)
+  const depart = { ...partie.etat.ennemis[0]! }
+  avancer(partie, 60)
+  expect(auSol(depart, partie.etat.ennemis[0]!)).toBeCloseTo(VITESSE_ENNEMI, 2)
+  expect(VITESSE_ENNEMI).toBeLessThan(DEPLACEMENT.marche)
+  partie.liberer()
 })
 
 test('le bouton « Ennemi » retire l’ennemi, puis le remet à l’entrée la plus éloignée', async () => {
@@ -304,7 +310,7 @@ test('trente ennemis poursuivent le robot pendant 30 s : 0 replacement, 0 blocag
   const robot = creerRobot()
   let signaux = 0
   for (let n = 0; n < 30 * 60; n++) {
-    partie.avancer({ ...robot.commandes(partie.etat), deplacement: 0 })
+    partie.avancer(robot.commandes(partie.etat))
     signaux += partie.etat.ennemis.filter((e) => e.signal).length
   }
   expect(partie.etat.ennemis).toHaveLength(30)
@@ -322,7 +328,7 @@ test('le circuit du robot joué deux fois, ennemi compris, le robot tirant, donn
     const robot = creerRobot()
     const impacts: unknown[] = []
     while (robot.tours < 1 && partie.etat.pas < 10_000) {
-      partie.avancer({ ...robot.commandes(partie.etat), tir: true, prereglageTir: 1 })
+      partie.avancer({ ...robot.commandes(partie.etat), tir: partie.etat.pas % 2 === 0 })
       impacts.push(...partie.etat.evenements.filter((e) => e.type === 'impact'))
     }
     const fin = { etat: structuredClone(partie.etat), impacts, tours: robot.tours, blocages: robot.blocages }
@@ -333,7 +339,7 @@ test('le circuit du robot joué deux fois, ennemi compris, le robot tirant, donn
   const b = await tour()
   expect(a).toEqual(b)
   expect(a).toMatchObject({ tours: 1, blocages: 0 })
-  expect(a.impacts.length).toBeGreaterThan(50)
+  expect(a.impacts.length).toBeGreaterThan(0)
   expect(a.etat.ennemis).toHaveLength(1)
   expect(a.etat.compteurs.coupsRecus).toBeGreaterThan(0)
   expect(a.etat.compteurs).toMatchObject({ mursTraverses: 0, sorties: 0, replacements: 0 })

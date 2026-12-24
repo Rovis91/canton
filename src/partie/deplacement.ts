@@ -1,37 +1,29 @@
-// Préréglages de déplacement (spec E1) et calcul de la vitesse horizontale. Logique pure.
+// Le réglage du déplacement, retenu par le porteur à E1 (« vif »), et le calcul de la vitesse horizontale. Logique pure.
 
-export interface PrereglageDeplacement {
-  nom: string
-  /** Ce que le préréglage change, en une ligne, pour l'écran. */
-  resume: string
+export const DEPLACEMENT = {
   /** Vitesses, en m/s. */
-  marche: number
-  sprint: number
+  marche: 6,
+  sprint: 11,
   /** Temps pour atteindre la vitesse de marche ou s'arrêter, en secondes ; 0 = immédiat. */
-  tempsAccel: number
+  tempsAccel: 0,
   /** Part de l'accélération au sol qui reste en l'air, de 0 à 1. */
-  controleAir: number
+  controleAir: 1,
   /** Hauteur de saut, en mètres. */
-  saut: number
+  saut: 1.4,
   /** En m/s². */
-  gravite: number
+  gravite: 25,
 }
 
-export const DEPLACEMENTS: PrereglageDeplacement[] = [
-  { nom: 'A « posé »', resume: 'vitesse moyenne, élan court', marche: 5, sprint: 7.5, tempsAccel: 0.15, controleAir: 0.3, saut: 1.25, gravite: 22 },
-  { nom: 'B « vif »', resume: 'rapide, départ et arrêt immédiats', marche: 6, sprint: 11, tempsAccel: 0, controleAir: 1, saut: 1.4, gravite: 25 },
-  { nom: 'C « lourd »', resume: 'lent, long à lancer et à arrêter', marche: 4.2, sprint: 6.3, tempsAccel: 0.4, controleAir: 0.1, saut: 1.1, gravite: 20 },
-]
-
-/** Accélération horizontale, en m/s² ; infinie si le préréglage est immédiat. */
-export function acceleration(p: PrereglageDeplacement, auSol: boolean): number {
-  if (p.tempsAccel === 0) return Infinity
-  return (p.marche / p.tempsAccel) * (auSol ? 1 : p.controleAir)
+/** Accélération horizontale, en m/s² ; infinie si le départ est immédiat. */
+export function acceleration(auSol: boolean): number {
+  const { marche, tempsAccel, controleAir } = DEPLACEMENT
+  if (tempsAccel === 0) return Infinity
+  return (marche / tempsAccel) * (auSol ? 1 : controleAir)
 }
 
 /** Vitesse verticale au décollage pour atteindre la hauteur de saut ; le second terme compense le pas fixe. */
-export function vitesseDeSaut(p: PrereglageDeplacement, dt: number): number {
-  return Math.sqrt(2 * p.gravite * p.saut) + (p.gravite * dt) / 2
+export function vitesseDeSaut(dt: number): number {
+  return Math.sqrt(2 * DEPLACEMENT.gravite * DEPLACEMENT.saut) + (DEPLACEMENT.gravite * dt) / 2
 }
 
 /** Rapproche la vitesse (vx, vz) de la vitesse voulue, d'au plus ce que l'accélération permet en un pas. */

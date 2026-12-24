@@ -4,7 +4,7 @@ import { COTE_ENNEMI, HAUTEUR_ENNEMI, type Agent, type Navigation } from './navi
 import { enPas } from './pas.ts'
 import { HAUTEUR_JOUEUR, type Physique, type Triplet } from './physique.ts'
 
-/** En m/s : plus lent que la marche la plus lente (4,2), on distance l'ennemi en marchant (choix du porteur, DECISIONS.md du 2026-12-24). */
+/** En m/s : plus lent que la marche du joueur, qui le distance en marchant (choix du porteur, DECISIONS.md du 2026-12-24). */
 export const VITESSE_ENNEMI = 4
 /** Distance au sol à laquelle l'ennemi donne le signal, puis celle à laquelle son coup porte, en mètres. */
 export const PORTEE_SIGNAL = 1.6

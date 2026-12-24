@@ -1,9 +1,8 @@
 import { expect, test } from 'vitest'
-import { TOUCHES, TOUCHES_PREREGLAGE, commandesClavier, tourner } from './touches.ts'
+import { TOUCHES, commandesClavier, tourner } from './touches.ts'
 
 test('les touches sont lues par position (codes physiques)', () => {
   expect(TOUCHES).toMatchObject({ KeyW: 'avancer', KeyS: 'reculer', KeyA: 'gauche', KeyD: 'droite', ShiftLeft: 'sprint', Space: 'saut', KeyR: 'recharger' })
-  expect(TOUCHES_PREREGLAGE).toMatchObject({ Digit1: ['deplacement', 0], Digit2: ['deplacement', 1], Digit3: ['deplacement', 2], Digit4: ['tir', 0], Digit5: ['tir', 1], Digit6: ['tir', 2] })
 })
 
 test('les touches tenues donnent les commandes du clavier', () => {

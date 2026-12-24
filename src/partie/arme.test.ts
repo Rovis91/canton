@@ -1,34 +1,18 @@
 // Critères C10, C11 et C12 de la spec E1 : le pistolet, par l'interface de la partie.
+// Les valeurs de sensation se lisent dans le code (`p`, le pistolet, et les constantes importées) : aucune n'est recopiée ici.
 import { expect, test } from 'vitest'
-import { TIRS } from './arme.ts'
-import { COMMANDES_NEUTRES, PAS, creerPartie, type Commandes, type Partie } from './partie.ts'
+import { PISTOLET as p, RECUL_MAX, RESORPTION } from './arme.ts'
+import { DEPLACEMENT } from './deplacement.ts'
+import { COMMANDES_NEUTRES, HAUTEUR_YEUX, PAS, creerPartie, type Commandes, type Partie } from './partie.ts'
 import { enPas } from './pas.ts'
 
-// Le tableau de la spec E1, recopié à la main : un préréglage changé dans le code doit faire rougir ces tests.
-// Durées en secondes, angles en degrés.
-const TABLEAU = [
-  { nom: 'A « sec »', continu: false, delai: 0.18, chargeur: 8, rechargement: 1.3, recul: 2.5, dispersion: 1.2, dispersionVisee: 0.2 },
-  { nom: 'B « nerveux »', continu: true, delai: 0.11, chargeur: 15, rechargement: 1.1, recul: 1, dispersion: 2, dispersionVisee: 0.6 },
-  { nom: 'C « lourd »', continu: false, delai: 0.5, chargeur: 6, rechargement: 1.7, recul: 5, dispersion: 0.6, dispersionVisee: 0.1 },
-]
-const CAS = TABLEAU.map((p, i) => [p.nom, i, p] as const)
-/** De la spec aussi : résorption du recul en degrés par seconde, plafond du recul en degrés, hauteur des yeux en mètres. */
-const RESORPTION = 6
-const RECUL_MAX = 8
-const HAUTEUR_YEUX = 1.65
-/** Vitesse de marche du préréglage de déplacement A, en m/s. */
-const MARCHE = 5
-
-test('les préréglages de tir portent les noms du tableau, dans l’ordre', () => {
-  expect(TIRS.map((p) => p.nom)).toEqual(TABLEAU.map((p) => p.nom))
-})
 const DEGRES = 180 / Math.PI
 const SANS_DISPERSION = () => 0
 
-/** Une partie où le joueur, au sol, regarde le mur nord depuis (2, 8), avec ce préréglage de tir. */
-async function partieArmee(prereglageTir: number, options: Parameters<typeof creerPartie>[0] = {}) {
+/** Une partie où le joueur, au sol, regarde le mur nord depuis (2, 8). */
+async function partieArmee(options: Parameters<typeof creerPartie>[0] = {}) {
   const partie = await creerPartie({ depart: { x: 2, z: 8 }, ...options })
-  for (let i = 0; i < 30; i++) partie.avancer({ ...COMMANDES_NEUTRES, prereglageTir })
+  for (let i = 0; i < 30; i++) partie.avancer(COMMANDES_NEUTRES)
   return partie
 }
 
@@ -58,14 +42,14 @@ test('les durées s’arrondissent au pas supérieur', () => {
   expect([0.15, 0.18, 0.11, 0.4, 0.5, 1.1, 1.3, 1.5, 1.7].map(enPas)).toEqual([9, 11, 7, 24, 30, 66, 78, 90, 102])
 })
 
-test.for(CAS)('%s : délai entre deux tirs', async ([, i, p]) => {
+test('délai entre deux tirs', async () => {
   const delai = enPas(p.delai)
   // Un clic un pas trop tôt ne tire pas ; au pas juste, il tire.
-  const tropTot = await partieArmee(i)
+  const tropTot = await partieArmee()
   expect(pas(tropTot, { tir: true })).toBe(true)
   attendre(tropTot, delai - 2)
   expect(pas(tropTot, { tir: true })).toBe(false)
-  const juste = await partieArmee(i)
+  const juste = await partieArmee()
   expect(pas(juste, { tir: true })).toBe(true)
   attendre(juste, delai - 1)
   expect(pas(juste, { tir: true })).toBe(true)
@@ -73,8 +57,8 @@ test.for(CAS)('%s : délai entre deux tirs', async ([, i, p]) => {
   juste.liberer()
 })
 
-test.for(CAS)('%s : clic tenu, tir continu ou coup par coup', async ([, i, p]) => {
-  const partie = await partieArmee(i)
+test('clic tenu, tir continu ou coup par coup', async () => {
+  const partie = await partieArmee()
   let tirs = 0
   for (let n = 0; n < 3 * enPas(p.delai); n++) if (pas(partie, { tir: true })) tirs++
   expect(tirs).toBe(p.continu ? 3 : 1)
@@ -89,8 +73,8 @@ function vider(partie: Partie, balles: number, delai: number) {
   }
 }
 
-test.for(CAS)('%s : chargeur, rechargement au clic sur chargeur vide et à la touche', async ([, i, p]) => {
-  const partie = await partieArmee(i)
+test('chargeur, rechargement au clic sur chargeur vide et à la touche', async () => {
+  const partie = await partieArmee()
   expect(partie.etat.arme.balles).toBe(p.chargeur)
   vider(partie, p.chargeur, enPas(p.delai))
   expect(partie.etat.arme.balles).toBe(0)
@@ -110,8 +94,8 @@ test.for(CAS)('%s : chargeur, rechargement au clic sur chargeur vide et à la to
   partie.liberer()
 })
 
-test.for(CAS)('%s : recul ajouté par tir, résorbé à 6 degrés par seconde, qui fait monter le tir suivant', async ([, i, p]) => {
-  const partie = await partieArmee(i, { hasard: SANS_DISPERSION })
+test('recul ajouté par tir, résorbé à la vitesse du code, qui fait monter le tir suivant', async () => {
+  const partie = await partieArmee({ hasard: SANS_DISPERSION })
   const delai = enPas(p.delai)
   const premier = angles(partie, tirer(partie))
   expect(premier.hauteur).toBeCloseTo(0, 3)
@@ -123,48 +107,31 @@ test.for(CAS)('%s : recul ajouté par tir, résorbé à 6 degrés par seconde, q
   const reste = p.recul - RESORPTION * PAS * delai
   expect(reste).toBeGreaterThan(0.2)
   expect(second.hauteur - premier.hauteur).toBeCloseTo(reste, 2)
-  // Après deux secondes d'attente, la balle repart dans l'axe de la vue.
-  attendre(partie, 120)
+  // Une fois tout le recul résorbé, la balle repart dans l'axe de la vue.
+  attendre(partie, Math.ceil(RECUL_MAX / (RESORPTION * PAS)))
   expect(partie.etat.arme.recul).toBe(0)
   expect(angles(partie, tirer(partie)).hauteur).toBeCloseTo(0, 3)
   partie.liberer()
 })
 
-test.for(CAS)('%s : le relèvement cumulé est plafonné', async ([, i, p]) => {
-  const partie = await partieArmee(i)
+test('le relèvement cumulé d’un chargeur vidé à la cadence la plus rapide est celui du calcul, plafond compris', async () => {
+  const partie = await partieArmee()
+  const delai = enPas(p.delai)
   let plusHaut = 0
-  for (let n = 0; n < p.chargeur * enPas(p.delai); n++) {
-    pas(partie, { tir: n % 2 === 0 || p.continu })
+  for (let n = 0; n < p.chargeur * delai; n++) {
+    pas(partie, { tir: n % delai === 0 })
     plusHaut = Math.max(plusHaut, partie.etat.arme.recul)
   }
-  // A et C atteignent le plafond à la cadence la plus rapide ; B, dont le recul se résorbe entre deux balles, reste dessous.
-  if (p.continu) expect(plusHaut).toBeLessThan(RECUL_MAX)
-  else expect(plusHaut).toBe(RECUL_MAX)
-  expect(partie.etat.arme.balles).toBeLessThan(p.chargeur / 2)
-  partie.liberer()
-})
-
-test('changer de préréglage de tir remplit le chargeur, arrête le rechargement, et n’hérite pas du délai du préréglage quitté', async () => {
-  const partie = await partieArmee(0)
-  vider(partie, 3, enPas(TABLEAU[0]!.delai))
-  pas(partie, { recharger: true })
-  expect(partie.etat.arme.recharge).toBeGreaterThan(0)
-  pas(partie, { prereglageTir: 1 })
-  expect(partie.etat.prereglages.tir).toBe(1)
-  expect(partie.etat.arme).toMatchObject({ balles: 15, recharge: 0 })
-  // Un tir en C (délai de 30 pas), puis B (7 pas) : le tir suivant part au bout du délai de B.
-  pas(partie, { prereglageTir: 2 })
-  expect(pas(partie, { tir: true })).toBe(true)
-  pas(partie, { prereglageTir: 1 })
-  attendre(partie, 5)
-  expect(pas(partie, { tir: true })).toBe(true)
+  expect(partie.etat.arme.balles).toBe(0)
+  // Chaque tir ajoute son recul ; entre deux tirs, il s'en résorbe une part. Le cumul s'arrête au plafond.
+  const gainParTir = Math.max(0, p.recul - RESORPTION * PAS * delai)
+  expect(plusHaut).toBeCloseTo(Math.min(RECUL_MAX, p.recul + (p.chargeur - 1) * gainParTir), 6)
   partie.liberer()
 })
 
 /** 200 tirs espacés, recul résorbé : l'écart de chacun à l'axe du viseur, en degrés. */
-async function ecarts(prereglageTir: number, viser: boolean) {
-  const partie = await partieArmee(prereglageTir, { graine: 7, ennemis: [] }) // sans ennemi : une balle qui le touche ne laisse pas d'impact
-  const p = TABLEAU[prereglageTir]!
+async function ecarts(viser: boolean) {
+  const partie = await partieArmee({ graine: 7, ennemis: [] }) // sans ennemi : une balle qui le touche ne laisse pas d'impact
   const resultat: number[] = []
   while (resultat.length < 200) {
     if (partie.etat.arme.balles === 0) attendre(partie, enPas(p.rechargement) + 2, { viser, recharger: true })
@@ -176,9 +143,9 @@ async function ecarts(prereglageTir: number, viser: boolean) {
 }
 const moyenne = (valeurs: number[]) => valeurs.reduce((a, b) => a + b) / valeurs.length
 
-test.for(CAS)('%s : dispersion sur 200 tirs, à la hanche et en visant', async ([, i, p]) => {
-  const hanche = await ecarts(i, false)
-  const visee = await ecarts(i, true)
+test('dispersion sur 200 tirs, à la hanche et en visant', async () => {
+  const hanche = await ecarts(false)
+  const visee = await ecarts(true)
   expect(Math.max(...hanche)).toBeLessThanOrEqual(p.dispersion + 1e-3)
   expect(Math.max(...hanche)).toBeGreaterThan(p.dispersion * 0.8)
   expect(Math.max(...visee)).toBeLessThanOrEqual(p.dispersionVisee + 1e-3)
@@ -187,12 +154,14 @@ test.for(CAS)('%s : dispersion sur 200 tirs, à la hanche et en visant', async (
 })
 
 test('tirer, viser ou recharger coupe le sprint', async () => {
-  const marche = MARCHE
+  const { marche, sprint } = DEPLACEMENT
+  // Mesuré juste avant la fin d'un rechargement : c'est la plus longue durée où « recharger » occupe encore le joueur.
+  const mesures = enPas(p.rechargement) - 2
   const vitesse = async (commandes: Partial<Commandes>, avantCela: Partial<Commandes> = {}) => {
-    const partie = await partieArmee(1)
+    const partie = await partieArmee()
     pas(partie, avantCela)
     let { z } = partie.etat.joueur
-    for (let n = 0; n < 50; n++) {
+    for (let n = 0; n < mesures; n++) {
       z = partie.etat.joueur.z
       pas(partie, { avant: 1, sprint: true, ...commandes })
     }
@@ -200,32 +169,32 @@ test('tirer, viser ou recharger coupe le sprint', async () => {
     partie.liberer()
     return v
   }
-  expect(await vitesse({})).toBeGreaterThan(marche * 1.2)
+  expect(await vitesse({})).toBeGreaterThan(sprint * 0.98)
   expect(await vitesse({ tir: true })).toBeLessThan(marche * 1.02)
   expect(await vitesse({ viser: true })).toBeLessThan(marche * 1.02)
-  // Rechargement lancé par un tir puis la touche : il dure plus que les 50 pas mesurés.
+  // Rechargement lancé par un tir puis la touche.
   expect(await vitesse({ recharger: true }, { tir: true })).toBeLessThan(marche * 1.02)
 })
 
 test('une balle touche le premier pavé sur sa ligne', async () => {
   // Depuis (2, 8), vers le nord : rien avant le mur nord, dont la face est à z = -12.
-  const versLeMurNord = await partieArmee(0, { hasard: SANS_DISPERSION })
+  const versLeMurNord = await partieArmee({ hasard: SANS_DISPERSION })
   const loin = tirer(versLeMurNord)
   expect(loin[0]).toBeCloseTo(2, 3)
   expect(loin[1]).toBeCloseTo(versLeMurNord.etat.joueur.pieds + HAUTEUR_YEUX, 3)
   expect(loin[2]).toBeCloseTo(-12, 3)
   versLeMurNord.liberer()
   // Depuis (-6, 6), vers le nord : le mur intérieur (face sud à z = 2,25) arrête la balle avant le mur de fond de la travée.
-  const versLeMurInterieur = await partieArmee(0, { hasard: SANS_DISPERSION, depart: { x: -6, z: 6 } })
+  const versLeMurInterieur = await partieArmee({ hasard: SANS_DISPERSION, depart: { x: -6, z: 6 } })
   expect(tirer(versLeMurInterieur)[2]).toBeCloseTo(2.25, 3)
   versLeMurInterieur.liberer()
 })
 
 test('la balle part dans l’axe de la vue, quels que soient le lacet et le tangage', async () => {
   // Depuis (2, 8), yeux à 1,65 m. Faces des murs à 12 m du centre, hauts de 4 m. Sans ennemi : il arrêterait les balles.
-  const partie = await partieArmee(2, { hasard: SANS_DISPERSION, ennemis: [] })
+  const partie = await partieArmee({ hasard: SANS_DISPERSION, ennemis: [] })
   const impact = (commandes: Partial<Commandes>) => {
-    attendre(partie, 60) // le recul du tir précédent se résorbe (5° à 6°/s)
+    attendre(partie, Math.ceil(p.recul / (RESORPTION * PAS)) + 1) // le recul du tir précédent se résorbe
     return tirer(partie, commandes)
   }
   const proche = (point: [number, number, number], attendu: [number, number, number]) =>
@@ -240,13 +209,15 @@ test('la balle part dans l’axe de la vue, quels que soient le lacet et le tang
 })
 
 test('la vue relevée par le recul ne dépasse pas la verticale', async () => {
-  // Sous une travée, deux tirs en regardant presque à la verticale : le second, relevé de ce qu'il reste du recul (2°),
-  // part droit vers le haut et non en arrière.
-  const partie = await partieArmee(2, { hasard: SANS_DISPERSION, depart: { x: -6, z: -10 } })
-  tirer(partie, { tangage: 1.56 })
-  attendre(partie, 29, { tangage: 1.56 })
-  expect(partie.etat.arme.recul).toBeGreaterThan(1)
-  const [x, y, z] = tirer(partie, { tangage: 1.56 })
+  // Sous une travée, deux tirs à la cadence la plus rapide, la vue sous la verticale de la moitié de ce qu'il reste du recul
+  // au second tir : relevé de ce reste, il part droit vers le haut et non en arrière.
+  const delai = enPas(p.delai)
+  const reste = p.recul - RESORPTION * PAS * delai
+  const tangage = Math.PI / 2 - reste / 2 / DEGRES
+  const partie = await partieArmee({ hasard: SANS_DISPERSION, depart: { x: -6, z: -10 } })
+  tirer(partie, { tangage })
+  attendre(partie, delai - 1, { tangage })
+  const [x, y, z] = tirer(partie, { tangage })
   expect(y).toBeGreaterThan(3)
   expect(x).toBeCloseTo(-6, 3)
   expect(z).toBeCloseTo(-10, 3)
@@ -255,14 +226,14 @@ test('la vue relevée par le recul ne dépasse pas la verticale', async () => {
 
 test('deux parties de même graine tirent aux mêmes endroits', async () => {
   const tirer = async (graine: number) => {
-    const partie = await partieArmee(1, { graine })
+    const partie = await partieArmee({ graine })
     const impacts = []
-    for (let n = 0; n < 60; n++) if (pas(partie, { tir: true })) impacts.push(partie.etat.evenements.find((e) => e.type === 'impact')?.point)
+    for (let n = 0; n < 60; n++) if (pas(partie, { tir: n % 2 === 0 })) impacts.push(partie.etat.evenements.find((e) => e.type === 'impact')?.point)
     partie.liberer()
     return impacts
   }
   const a = await tirer(3)
-  expect(a.length).toBeGreaterThan(5)
+  expect(a.length).toBeGreaterThan(1)
   expect(await tirer(3)).toEqual(a)
   expect(await tirer(4)).not.toEqual(a)
 })

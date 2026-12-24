@@ -146,17 +146,16 @@ small {
   color: #b9bdb8;
 }
 
-#annonce,
 #bandeau {
   position: fixed;
   left: 0;
   right: 0;
+  bottom: 1rem;
   margin: 0;
   text-align: center;
   pointer-events: none;
 }
 
-#annonce:not(:empty),
 #bandeau:not(:empty) {
   width: fit-content;
   margin: 0 auto;
@@ -165,37 +164,12 @@ small {
   background: rgb(20 24 23 / 75%);
 }
 
-#annonce {
-  /* Au-dessus du panneau de pause : un choix fait par ses boutons s'annonce aussi. */
-  z-index: 2;
-  top: 6%;
-  font-size: 1.4rem;
-  font-weight: 600;
-}
-
-#bandeau {
-  bottom: 1rem;
-}
-
-.choix {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-}
-
-#panneau .choix button,
 #panneau .bascule {
   padding: 0.4rem 0.9rem;
   background: #2b302e;
   color: inherit;
   font-weight: 400;
   outline: 1px solid #8a8f8c;
-}
-
-#panneau .choix button[aria-pressed='true'] {
-  background: #f1efe6;
-  color: #1c1f1e;
-  font-weight: 600;
 }
 
 #sensibilite {

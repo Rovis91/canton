@@ -32,7 +32,7 @@ Où en est E2 le 2026-12-24 :
 ## En attente du porteur
 
 - Retours du porteur le 2026-12-24, après avoir joué : déplacement B retenu, tir B retenu (`DECISIONS.md`) ; 0 % d'images en retard sur sa machine ; son du tir entendu (casque) ; capture de la souris et pause : oui ; bouton « Copier le résultat » : pas besoin (`IDEES.md`) ; il a joué quelques minutes, pas dix ; aucun signal d'arrêt rapporté (la liste lui a été expliquée). Seule remarque : sprint « beaucoup trop lent », corrigé par le ticket #8 (relu PASS et fermé le 2026-12-24, verdict en commentaire de l'issue), à rejouer par lui.
-- Deuxième retour le 2026-12-24 : sprint à 11 m/s « déjà mieux » ; ennemi trop rapide, il veut des ennemis assez lents, sans doute en forme de boules (`IDEES.md`, `DECISIONS.md`). Ennemi passé à 4 m/s par le ticket #9 (relu FAIL puis PASS et fermé le 2026-12-24, verdicts en commentaire de l'issue ; à chaque changement de vitesse de l'ennemi, recaler les deux cas du test « le joueur recule pendant le signal »).
+- Deuxième retour le 2026-12-24 : sprint à 11 m/s « déjà mieux » ; ennemi trop rapide, il veut des ennemis assez lents, sans doute en forme de boules (`IDEES.md`, `DECISIONS.md`). Ennemi passé à 4 m/s par le ticket #9 (relu FAIL puis PASS et fermé le 2026-12-24, verdicts en commentaire de l'issue).
 - Ce qu'il veut tester à la première livraison, dans ses mots : le déplacement et le moteur physique, avec des murs et un niveau ultra simplifié, pour voir comment le jeu réagit avant tout travail de graphisme ou de carte.
 - Plan de la carte fourni le 2026-12-24 : `docs/carte/Xiguan.md`, images dans `docs/carte/images/` (sur la machine seulement, `plan.png` est le plan). Il remplace la planche manquante.
 - Les autres points ouverts du cahier § 8.
@@ -46,10 +46,9 @@ Relevés par les revues, sans effet sur les critères ; à reprendre si le porte
 - Aux joints des dalles du sol, de rares pas raccourcis de moins de 3 cm.
 - En saut de biais, le joueur entre de moins de 1 cm dans les murs extérieurs, sans être compté.
 - L'ennemi s'immobilise vers 0,9 m du joueur (la spec dit qu'il cesse d'avancer à moins de 1 m).
-- Avec un seul ennemi à 4 m/s, le joueur le distance en marchant : le stand de tir n'a plus de danger tant qu'on bouge. En préréglage C (marche 4,2 m/s, élan long) l'ennemi suit de près et frappe au départ.
-- Écran de départ : le chargeur affiche « 8 » avant le premier pas quand le préréglage de tir B est retenu.
+- Avec un seul ennemi à 4 m/s, le joueur le distance en marchant : le stand de tir n'a plus de danger tant qu'on bouge.
 - Mesure : si l'onglet est caché pendant la seconde de préparation, l'annulation est manquée.
-- Tests : « en longeant un pavé » ne prouve la correction de `physique.ts` qu'en C (départ `x: -8.5`, `lacet: Math.PI / 2` le prouverait en A, B, C) ; la marge de 5 cm et la condition `auSol` de la même ligne ne sont fixées par aucun test ; la cible gardée par l'ennemi quand la navigation ne trouve pas de point n'a pas de test ; `RETARD_MS` n'est encadré qu'entre 20 et 20,1 ms ; tolérance des pieds du robot non fixée.
+- Tests : la marge de 5 cm et la condition `auSol` de la ligne de `physique.ts` qui retire la poussée vers le bas ne sont fixées par aucun test ; la cible gardée par l'ennemi quand la navigation ne trouve pas de point n'a pas de test ; `RETARD_MS` n'est encadré qu'entre 20 et 20,1 ms ; tolérance des pieds du robot non fixée.
 - Registre des raccourcis (`shortcut:`) : contournement du contrôleur de Rapier (`physique.ts`), 32 agents au plus (`navigation.ts`), transformations des nœuds ignorées (`glb.ts`), cas non vus par le hook de rappel des versions.
 - Entorses au cycle, notées dans `DECISIONS.md` : tickets 2 à 4 codés pendant la revue de la spec ; `99efb46` mêle le ticket 5 et des corrections.
 

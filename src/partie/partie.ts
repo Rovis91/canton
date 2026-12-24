@@ -1,7 +1,7 @@
 // La partie : toute la logique du jeu, avancée pas à pas, sans affichage (ADR 0001).
 import { DEMI_SALLE, STAND_DE_TIR, type Pave } from './decor.ts'
-import { TIRS, creerArme, type EtatArme } from './arme.ts'
-import { DEPLACEMENTS, acceleration, versVitesse, vitesseDeSaut } from './deplacement.ts'
+import { PISTOLET, creerArme, type EtatArme } from './arme.ts'
+import { DEPLACEMENT, acceleration, versVitesse, vitesseDeSaut } from './deplacement.ts'
 import { creerEnnemis, type EtatEnnemi } from './ennemis.ts'
 import { creerNavigation } from './navigation.ts'
 import { PAS, creerHasard } from './pas.ts'
@@ -30,10 +30,6 @@ export interface Commandes {
   tir: boolean
   viser: boolean
   recharger: boolean
-  /** Préréglage de déplacement à prendre (indice dans DEPLACEMENTS) ; absent = inchangé. */
-  deplacement?: number
-  /** Préréglage de tir à prendre (indice dans TIRS) ; absent = inchangé. */
-  prereglageTir?: number
   /** Bouton « Ennemi » : faux retire les ennemis, vrai les remet ; absent = inchangé. */
   ennemi?: boolean
 }
@@ -59,7 +55,6 @@ export interface Etat {
   joueur: { x: number; z: number; /** Hauteur des pieds. */ pieds: number; auSol: boolean }
   arme: EtatArme
   ennemis: EtatEnnemi[]
-  prereglages: { deplacement: number; tir: number }
   evenements: Evenement[]
   compteurs: {
     mursTraverses: number
@@ -108,7 +103,6 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     joueur: { x: 0, z: 0, pieds: 0, auSol: false },
     arme: arme.etat,
     ennemis: [],
-    prereglages: { deplacement: 0, tir: 0 },
     evenements: [],
     compteurs: { mursTraverses: 0, sorties: 0, tues: 0, coupsRecus: 0, replacements: 0 },
   }
@@ -121,15 +115,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
 
   return {
     etat,
-    avancer({ avant, droite, lacet, tangage, sprint, saut, tir, viser, recharger, deplacement, prereglageTir, ennemi }) {
+    avancer({ avant, droite, lacet, tangage, sprint, saut, tir, viser, recharger, ennemi }) {
       etat.evenements = []
       if (ennemi !== undefined) ennemisActifs = ennemi
-      if (deplacement !== undefined && DEPLACEMENTS[deplacement]) etat.prereglages.deplacement = deplacement
-      if (prereglageTir !== undefined && TIRS[prereglageTir]) {
-        etat.prereglages.tir = prereglageTir
-        arme.choisir(TIRS[prereglageTir])
-      }
-      const p = DEPLACEMENTS[etat.prereglages.deplacement]!
+      const p = DEPLACEMENT
       const { auSol } = etat.joueur
 
       // Le tir part des yeux, avant le déplacement du pas.
@@ -139,7 +128,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         const distance = physique.lancerRayon(yeux, balle, PORTEE)
         etat.evenements.push({ type: 'tir' })
         // La balle s'arrête au premier obstacle : un ennemi devant le décor la reçoit, un ennemi derrière un mur non.
-        const touche = ennemis.tirer(yeux, balle, distance ?? PORTEE, TIRS[etat.prereglages.tir]!.ballesPourTuer)
+        const touche = ennemis.tirer(yeux, balle, distance ?? PORTEE, PISTOLET.ballesPourTuer)
         if (touche?.mort) etat.compteurs.tues++
         if (!touche && distance !== null)
           etat.evenements.push({ type: 'impact', point: [yeux[0] + balle[0] * distance, yeux[1] + balle[1] * distance, yeux[2] + balle[2] * distance] })
@@ -157,12 +146,12 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       // et oubliée dès qu'on cesse de pousser : sinon il faudrait la freiner, sans bouger, avant de repartir.
       if (bloque.x && voulueX * vx <= 0) vx = 0
       if (bloque.z && voulueZ * vz <= 0) vz = 0
-      ;[vx, vz] = versVitesse(vx, vz, voulueX, voulueZ, acceleration(p, auSol), PAS)
+      ;[vx, vz] = versVitesse(vx, vz, voulueX, voulueZ, acceleration(auSol), PAS)
 
       // La vitesse verticale n'est remise à zéro au sol que si elle descend : sinon un saut pris collé à l'estrade est annulé.
       if (auSol && vy <= 0) vy = 0
       // Pas de nouveau saut tant que le joueur monte : le long d'une arête, la physique le dit encore « au sol ».
-      if (auSol && saut && vy <= 0) vy = vitesseDeSaut(p, PAS)
+      if (auSol && saut && vy <= 0) vy = vitesseDeSaut(PAS)
       vy -= p.gravite * PAS
       const { x: x0, z: z0 } = etat.joueur
       physique.deplacerJoueur(vx * PAS, vy * PAS, vz * PAS)

@@ -1,7 +1,8 @@
 // Le décor du stand de tir : une liste de pavés, lue par la physique, la navigation et l'affichage.
 // Repère : x vers l'est, y vers le haut, z vers le sud ; 1 unité = 1 m ; sol à y = 0.
 
-import arcade from './module-arcade.json'
+// L'attribut de type : sans lui, Node ne charge pas la partie hors de Vite (docs/recherche/simulation.md).
+import arcade from './module-arcade.json' with { type: 'json' }
 
 export const GRILLE = 4
 export const DEMI_SALLE = 12 // la salle fait 24 m × 24 m

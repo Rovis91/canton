@@ -144,7 +144,7 @@ Assez près pour donner le signal. Du joueur : la distance au sol entre le bord 
 Le retour à une entrée d'un ennemi bloqué : il s'est déplacé de moins de 0,5 m en 5 s sans attaquer (le joueur ou une construction) et sans attendre son tour, c'est-à-dire sans avoir un chemin complet vers une cible qu'un autre ennemi attaque déjà (ou, si le joueur est hors du maillage, vers le dernier point où il le visait).
 
 **Préréglage** :
-Un des trois jeux de valeurs A, B ou C d'un sujet (déplacement, tir, difficulté), que le porteur compare en jeu. Le préréglage de difficulté porte les vagues, les prix, la solidité des constructions et la résistance des ennemis.
+Un des trois jeux de valeurs A, B ou C de la difficulté, que le porteur compare en jeu : il porte les vagues, les prix, la solidité des constructions et la résistance des ennemis. Le déplacement et le tir n'ont plus de préréglage depuis E2 : le jeu garde les réglages que le porteur a retenus à E1 (déplacement « vif », tir « nerveux »).
 _Éviter_ : profil, configuration, réglage, mode
 
 **Sensibilité** :
@@ -178,7 +178,7 @@ L'unité de temps de la partie : un soixantième de seconde.
 _Éviter_ : tick, frame, image
 
 **Commandes** :
-Ce que le joueur ou un robot demande à la partie pendant un pas : direction, sprint, saut, tir, visée, rechargement, orientation de la vue, changement de préréglage.
+Ce que le joueur ou un robot demande à la partie pendant un pas : direction, sprint, saut, tir, visée, rechargement, orientation de la vue.
 _Éviter_ : inputs, entrées (réservé au décor)
 
 **Robot** :

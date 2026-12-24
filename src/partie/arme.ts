@@ -1,30 +1,21 @@
-// Le pistolet et ses préréglages de tir (spec E1). Logique pure : ni physique, ni affichage.
+// Le pistolet, au réglage de tir retenu par le porteur à E1 (« nerveux »). Logique pure : ni physique, ni affichage.
 import { PAS, enPas } from './pas.ts'
 
-export interface PrereglageTir {
-  nom: string
-  /** Ce que le préréglage change, en une ligne, pour l'écran. */
-  resume: string
+export const PISTOLET = {
   /** Tir continu au clic tenu ; sinon un tir par clic. */
-  continu: boolean
+  continu: true,
   /** Délai entre deux tirs, en secondes. */
-  delai: number
-  ballesPourTuer: number
-  chargeur: number
+  delai: 0.11,
+  ballesPourTuer: 3,
+  chargeur: 15,
   /** Durée du rechargement, en secondes. */
-  rechargement: number
+  rechargement: 1.1,
   /** Relèvement de la vue à chaque tir, en degrés. */
-  recul: number
+  recul: 1,
   /** Écart maximal de la balle à l'axe du viseur, en degrés : à la hanche, puis en visant. */
-  dispersion: number
-  dispersionVisee: number
+  dispersion: 2,
+  dispersionVisee: 0.6,
 }
-
-export const TIRS: PrereglageTir[] = [
-  { nom: 'A « sec »', resume: 'coup par coup, 2 balles pour tuer, 8 balles', continu: false, delai: 0.18, ballesPourTuer: 2, chargeur: 8, rechargement: 1.3, recul: 2.5, dispersion: 1.2, dispersionVisee: 0.2 },
-  { nom: 'B « nerveux »', resume: 'tir continu, 3 balles pour tuer, 15 balles', continu: true, delai: 0.11, ballesPourTuer: 3, chargeur: 15, rechargement: 1.1, recul: 1, dispersion: 2, dispersionVisee: 0.6 },
-  { nom: 'C « lourd »', resume: 'coup par coup lent, 1 balle pour tuer, 6 balles', continu: false, delai: 0.5, ballesPourTuer: 1, chargeur: 6, rechargement: 1.7, recul: 5, dispersion: 0.6, dispersionVisee: 0.1 },
-]
 
 /** Le relèvement de la vue se résorbe à cette vitesse, en degrés par seconde. */
 export const RESORPTION = 6
@@ -51,25 +42,15 @@ export interface CommandesArme {
 }
 
 export function creerArme(hasard: () => number) {
-  let prereglage = TIRS[0]!
+  const p = PISTOLET
   let attente = 0 // pas avant le prochain tir permis
   let tirTenu = false
-  const etat: EtatArme = { balles: prereglage.chargeur, recul: 0, recharge: 0, vise: false }
+  const etat: EtatArme = { balles: p.chargeur, recul: 0, recharge: 0, vise: false }
 
   return {
     etat,
-    /** Change de préréglage de tir, ce qui remplit le chargeur. */
-    choisir(nouveau: PrereglageTir) {
-      if (nouveau === prereglage) return
-      prereglage = nouveau
-      etat.balles = nouveau.chargeur
-      etat.recharge = 0
-      // Le délai en cours ne dépasse pas celui du nouveau préréglage.
-      attente = Math.min(attente, enPas(nouveau.delai))
-    },
     /** Avance d'un pas ; si une balle part, rend sa direction (vecteur unitaire). */
     avancer({ tir, viser, recharger, lacet, tangage }: CommandesArme): [number, number, number] | null {
-      const p = prereglage
       attente--
       etat.recul = Math.max(0, etat.recul - RESORPTION * PAS)
       etat.vise = viser
@@ -92,7 +73,7 @@ export function creerArme(hasard: () => number) {
       // La balle part dans l'axe du viseur au clic : la vue relevée de ce qu'il reste du recul. Ce tir la relève ensuite.
       const hauteur = Math.min(Math.PI / 2, tangage + etat.recul * RADIANS) // jamais au-delà de la verticale
       etat.recul = Math.min(RECUL_MAX, etat.recul + p.recul)
-      // Dispersion : un écart tiré dans un disque autour de l'axe, d'au plus l'angle du préréglage.
+      // Dispersion : un écart tiré dans un disque autour de l'axe, d'au plus l'angle du pistolet.
       const ecart = Math.tan((viser ? p.dispersionVisee : p.dispersion) * RADIANS * Math.sqrt(hasard()))
       const tour = 2 * Math.PI * hasard()
       const aDroite = ecart * Math.cos(tour)
