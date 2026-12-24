@@ -39,6 +39,14 @@ Mineurs ouverts de la revue du ticket #11 (PASS) :
 - Le chargement de la partie par Node sans Vite n'est gardé par aucune commande : la simulation (#18) le gardera.
 - `docs/recherche/vite.md` ne cite pas `@oxc-project/types` 0.163.0 → 0.164.0.
 
+Mineurs ouverts des revues du ticket #12 (FAIL, puis PASS sur la correction `3c791aa`) :
+
+- Saut de 1,40 m plus marche automatique de Rapier, qui joue aussi en l'air : le joueur monte sur un bloc jusqu'à 1,80 m. Défaut de E1, non corrigé (`rapier-constructions.md`, « Faits établis à la correction du ticket 12 »). Dans l'arène, le bas des garde-corps inclinés se franchit donc là où leur dessus est à 1,72 m ou moins.
+- Tête contre un plafond, la vitesse verticale n'est pas remise à zéro : jusqu'à 20 pas collé sous le linteau du bout du pont.
+- À l'arrêt au bord d'un pavé, l'axe dépassant de 0,10 à 0,19 m, le joueur dérive de 2 à 3 cm en 10 s puis tombe.
+- Tests qui prouvent moins que leur titre : la condition de pente et la marge de 10 cm de `porte()` (`physique.ts`) et les sondes basses du détecteur de balayage ne sont tenues que par `npm run balayage`, pas par `npm test`.
+- Cadre orange du pont : montant sud sans doute caché dans le mur sud de la halle (P5 le couvre). `?robot` est vu par les yeux du robot (murs de 8 m). Surplomb au pied des garde-corps inclinés : le joueur qui marche droit dessus s'arrête. Entrées nommées `E1` à `E5` comme les étapes ; « palier », « galerie », « pavé » absents du glossaire ; `penteNord` ne sert qu'à un test ; `horsDuDecor` ne reconnaît que les pavés `sol`.
+
 À dire au porteur à la livraison de E2 : la simulation sur le seul préréglage B prend encore jusqu'à une heure de calcul (son « non » visait peut-être aussi la durée) ; les préréglages A et C ne sont joués par aucun robot ; `docs/MODE_D_EMPLOI_E1.md` parle encore des préréglages A, B, C de E1, remplacé par le mode d'emploi de E2 (#20).
 
 ## En attente du porteur
