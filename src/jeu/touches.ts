@@ -2,7 +2,7 @@
 // WASD sur un clavier américain. Jamais KeyboardEvent.key.
 // https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/code
 
-export type Action = 'avancer' | 'reculer' | 'gauche' | 'droite' | 'sprint' | 'saut' | 'recharger' | 'ecourter'
+export type Action = 'avancer' | 'reculer' | 'gauche' | 'droite' | 'sprint' | 'saut' | 'recharger' | 'ecourter' | 'interagir'
 
 /** Touches tenues. */
 export const TOUCHES: Record<string, Action> = {
@@ -14,6 +14,7 @@ export const TOUCHES: Record<string, Action> = {
   Space: 'saut',
   KeyR: 'recharger',
   KeyF: 'ecourter',
+  KeyE: 'interagir',
 }
 
 /** Les chiffres du haut du clavier, par position : la touche « 1 » a le rang 0. */
@@ -37,6 +38,7 @@ export function commandesClavier(tenues: ReadonlySet<string>) {
     saut: tenue('saut'),
     recharger: tenue('recharger'),
     ecourter: tenue('ecourter'),
+    interagir: tenue('interagir'),
   }
 }
 

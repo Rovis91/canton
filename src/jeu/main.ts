@@ -112,6 +112,10 @@ const EFFETS: Partial<Record<Article, string>> = {
   bricoleur: 'barricades moins chères',
 }
 const POINTS: Record<PointDAchat, string> = { armurerie: 'Armurerie', infirmerie: 'Infirmerie' }
+// Les emplacements de barricade, et ce que l'invite dit quand le geste est refusé.
+const EMPLACEMENTS_A_L_ECRAN: Record<string, string> = { pont: 'pont de la mezzanine', porteSudOuest: 'porte sud-ouest de la halle', porteEst: 'porte est de la halle' }
+const REFUS_DE_POSE = { vague: 'entre les vagues seulement', dedans: 'Recule pour poser', tropCher: 'pas assez d’argent' }
+const emplacementALEcran = (nom: string) => EMPLACEMENTS_A_L_ECRAN[nom] ?? nom
 const ETATS: Record<EtatArticle, string> = { disponible: '', possede: ' — possédé', plein: ' — déjà au maximum', tropCher: ' — trop cher' }
 /** Ce que l'écran dit de l'état d'un article ; les munitions sans seconde arme ont leur phrase. */
 const etatALEcran = (article: Article, etat: EtatArticle) => (article === 'munitions' && etat === 'plein' && !partie.etat.arme.portees[1] ? ' — pas de seconde arme' : ETATS[etat])
@@ -286,7 +290,7 @@ element('copier').addEventListener('click', async () => {
 })
 
 function afficherEtat() {
-  const { arme, compteurs, vie, vieMax, armure, argent, vague, moment, compteARebours, restants, signal, finie, pas, liste } = partie.etat
+  const { arme, compteurs, vie, vieMax, armure, argent, vague, moment, compteARebours, restants, signal, finie, pas, liste, invite } = partie.etat
   const { nom, balles, reserve } = arme.portees[arme.enMain]!
   element('signal').hidden = !signal || finie
   if (robot) {
@@ -301,6 +305,17 @@ function afficherEtat() {
   element('achats').textContent = liste
     ? [`${POINTS[liste.point]} — une touche pour acheter`, ...liste.articles.map((a, rang) => `${rang + 1}  ${NOMS[a.nom]}${EFFETS[a.nom] ? ` (${EFFETS[a.nom]})` : ''} — ${a.prix}${etatALEcran(a.nom, a.etat)}`)].join('\n')
     : ''
+  // Devant un emplacement : ce qu'on peut y faire, le prix, et ce qui l'empêche ; pendant le geste, sa part faite.
+  const geste = invite ? `${invite.action === 'poser' ? 'Poser' : 'Réparer'} la barricade — ${invite.prix}` : ''
+  element('invite').textContent = !invite
+    ? ''
+    : invite.refus === 'dedans'
+      ? REFUS_DE_POSE.dedans
+      : invite.refus
+        ? `${geste} — ${REFUS_DE_POSE[invite.refus]}`
+        : invite.geste > 0
+          ? `${geste} — ${Math.round(invite.geste * 100)} %`
+          : `E tenue : ${geste[0]!.toLowerCase()}${geste.slice(1)}`
   element('vague').textContent =
     moment === 'vague' ? `Vague ${vague} — Ennemis restants : ${restants}` : `Intermède : ${Math.ceil(compteARebours * PAS)} s — F tenue : lancer la vague ${vague + 1}`
   element('message').textContent = pas < message.fin ? message.texte : ''
@@ -354,6 +369,11 @@ affichage.moteur.setAnimationLoop((instant) => {
         if (evenement.type === 'vague') message = { texte: `Vague ${evenement.numero}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'prime') message = { texte: `Vague finie — prime : +${evenement.montant}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'achat') message = { texte: `Acheté : ${NOMS[evenement.article]} (−${evenement.prix})`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'pose' || evenement.type === 'reparation')
+          message = { texte: `Barricade ${evenement.type === 'pose' ? 'posée' : 'réparée'} : ${emplacementALEcran(evenement.emplacement)} (−${evenement.prix})`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        // La chute suit la dernière frappe dans le même pas : son message remplace « attaquée ».
+        if (evenement.type === 'frappe') message = { texte: `Barricade attaquée : ${emplacementALEcran(evenement.emplacement)}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'chute') message = { texte: `Barricade détruite : ${emplacementALEcran(evenement.emplacement)}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'refus') message = { texte: `Refusé : ${NOMS[evenement.article]}${etatALEcran(evenement.article, evenement.raison)}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
       }
     }

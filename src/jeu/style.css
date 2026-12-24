@@ -195,6 +195,7 @@ small {
 #vague,
 #message,
 #achats,
+#invite,
 #joueur,
 #chargeur {
   position: fixed;
@@ -219,7 +220,15 @@ small {
   top: 4.5rem;
 }
 
+#invite {
+  left: 50%;
+  top: 60%;
+  transform: translateX(-50%);
+  border-left: 4px solid #e8833a;
+}
+
 #message:empty,
+#invite:empty,
 #achats:empty {
   display: none;
 }

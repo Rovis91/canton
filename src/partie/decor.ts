@@ -29,6 +29,14 @@ export interface Boite {
   max: [number, number, number]
 }
 
+/** Le volume d'une barricade debout, posé sur le sol de son emplacement : un pavé droit. */
+export type Volume = Pick<Pave, 'centre' | 'taille'>
+
+/** Distance au sol d'un point au volume d'une barricade : 0 à sa verticale. */
+export function distanceAuVolume({ x, z }: { x: number; z: number }, { centre, taille }: Volume): number {
+  return Math.hypot(Math.max(0, Math.abs(x - centre[0]) - taille[0] / 2), Math.max(0, Math.abs(z - centre[2]) - taille[2] / 2))
+}
+
 /** Un rectangle au sol : ses bornes en x et en z, et la hauteur de son sol. */
 export interface Surface {
   x: [number, number]
@@ -53,6 +61,8 @@ export interface Decor {
    * sans rien régénérer (les emplacements des barricades, les liaisons de l'arène).
    */
   surfaces?: Record<string, Boite>
+  /** Les emplacements des barricades, par leur nom : le volume de chacune. Chacun a sa surface marquée, du même nom. */
+  emplacements?: Record<string, Volume>
   /** Les carrés des points d'achat : le joueur y achète quand ses pieds sont dedans, au niveau du carré. */
   pointsDAchat?: Partial<Record<PointDAchat, Surface>>
 }

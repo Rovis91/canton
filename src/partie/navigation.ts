@@ -36,8 +36,8 @@ export interface Point {
 
 export interface Agent {
   position(): Point
-  /** Va vers ce point, par le plus court chemin praticable. */
-  viser(x: number, y: number, z: number): void
+  /** Va vers ce point, par le plus court chemin praticable. Faux si le point est hors du maillage : il garde sa cible précédente. */
+  viser(x: number, y: number, z: number): boolean
   arreter(): void
   /** Pose l'agent au point du maillage le plus proche de cet endroit, sans trajet. Sans sol praticable autour, c'est une erreur. */
   placer(x: number, y: number, z: number): void
@@ -49,13 +49,18 @@ export interface Navigation {
   ajouter(x: number, y: number, z: number, rayon: number, vitesse: number): Agent
   /** Avance tous les agents d'un pas. */
   avancer(): void
-  /** Ferme aux ennemis une surface marquée du décor, ou la rouvre, sans régénérer le maillage. */
+  /** Ferme aux ennemis une surface marquée du décor, ou la rouvre, sans régénérer le maillage. Tous les agents redemandent leur chemin. */
   fermer(surface: string, fermee: boolean): void
   /**
    * Longueur du plus court chemin entre deux points, ou null s'il n'y en a pas de complet.
    * Le détour évite les surfaces fermées ; à travers, elles comptent comme ouvertes.
    */
   chemin(de: Point, vers: Point, aTravers?: boolean): number | null
+  /**
+   * La percée : le plus court chemin à travers les surfaces fermées. Sa longueur, les surfaces fermées qu'il traverse, dans
+   * l'ordre, et le point où il entre dans la première, reculé de 0,3 m ; null s'il n'y a pas de chemin complet.
+   */
+  percee(de: Point, vers: Point): { longueur: number; fermees: string[]; attaque: Point | null } | null
   /** Le centre de chaque polygone du maillage hors des surfaces fermées, pour vérifier le graphe d'un décor. */
   polygones(): Point[]
   liberer(): void
@@ -223,15 +228,46 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
   await (recastPret ??= init())
   if (!maillages.has(decor)) maillages.set(decor, mailler(decor))
   const { maillage, requete, detour, polygones } = maillages.get(decor)!
+  const surfaceDe = new Map(polygones.map((p) => [p.ref, p.surface]))
   // Les drapeaux vivent dans le maillage, gardé d'une partie à l'autre : chaque partie repart de surfaces ouvertes, sinon elle
   // ne se rejoue pas à l'identique (note de recherche, § 7).
   // shortcut: deux parties en cours sur le même décor partagent ces drapeaux ; à séparer avant qu'une seconde partie tourne
   // sur l'arène pendant que celle du joueur attend avec ses barricades (la mesure, ticket 17).
   for (const { ref } of polygones) maillage.setPolyFlags(ref, PRATICABLE)
   const fermees = new Set<string>()
+  /** Monte à chaque surface fermée ou rouverte : un agent dont la cible date d'avant la redemande. */
+  let changements = 0
   // Un groupe de navigation neuf par partie, prévu pour le nombre réel d'ennemis ; son filtre 0 est celui de tous les agents.
   const groupe = new Crowd(maillage, { maxAgents: MAX_ENNEMIS, maxAgentRadius: RAYON_BLINDEE })
   groupe.getFilter(0).excludeFlags = FERME
+  /**
+   * Le plus court chemin entre deux points : sa longueur et ses points, un à chaque changement de surface, chacun avec la
+   * surface marquée où l'on entre à ce point. null s'il n'y en a pas de complet.
+   */
+  const trajet = (de: Point, vers: Point, aTravers: boolean) => {
+    const filter = aTravers ? requete.defaultFilter : detour
+    const depart = requete.findNearestPoly(de, { filter, halfExtents: BOITE })
+    const arrivee = requete.findNearestPoly(vers, { filter, halfExtents: BOITE })
+    if (!depart.nearestRef || !arrivee.nearestRef) return null
+    const trouve = requete.findPath(depart.nearestRef, arrivee.nearestRef, depart.nearestPoint, arrivee.nearestPoint, { filter })
+    const droit = requete.findStraightPath(depart.nearestPoint, arrivee.nearestPoint, trouve.polys, { straightPathOptions: Detour.DT_STRAIGHTPATH_AREA_CROSSINGS })
+    // Sans passage, la recherche réussit quand même et s'arrête au plus près : « pas de chemin » se lit dans son statut,
+    // résultat partiel ou tampon trop court (note de recherche, § 2).
+    const complet = trouve.success && droit.success && !statusDetail(trouve.status, Detour.DT_PARTIAL_RESULT) && !statusDetail(trouve.status, Detour.DT_BUFFER_TOO_SMALL)
+    const points: (Point & { surface?: string })[] = []
+    for (let i = 0; i < droit.straightPathCount; i++) {
+      const ref = droit.straightPathRefs.get(i)
+      points.push({ x: droit.straightPath.get(i * 3), y: droit.straightPath.get(i * 3 + 1), z: droit.straightPath.get(i * 3 + 2), surface: surfaceDe.get(ref) })
+    }
+    let longueur = 0
+    for (const [i, p] of points.entries()) if (i > 0) longueur += Math.hypot(p.x - points[i - 1]!.x, p.y - points[i - 1]!.y, p.z - points[i - 1]!.z)
+    // Les quatre tableaux rendus par les deux recherches sont à libérer.
+    trouve.polys.destroy()
+    droit.straightPath.destroy()
+    droit.straightPathFlags.destroy()
+    droit.straightPathRefs.destroy()
+    return complet ? { longueur, points } : null
+  }
   // Le point du maillage le plus proche, hors des surfaces fermées, ou null s'il n'y en a pas dans la boîte : joueur en pleine chute.
   const surLeMaillage = (x: number, y: number, z: number) => {
     const { success, point } = requete.findClosestPoint({ x, y, z }, { filter: detour, halfExtents: BOITE })
@@ -252,15 +288,19 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
       })
       if (agent.agentIndex < 0) throw new Error(`Apparition refusée : il y a déjà ${MAX_ENNEMIS} ennemis en jeu`)
       let cible = { x: NaN, y: NaN, z: NaN }
+      let vu = changements
       return {
         position: () => agent.position(),
         viser(cx, cy, cz) {
           // Un nouveau trajet n'est demandé que si la cible a bougé de 20 cm : le demander à chaque pas le recalcule pour rien.
-          if (Math.hypot(cx - cible.x, cy - cible.y, cz - cible.z) < 0.2) return
+          // Sauf après une surface fermée ou rouverte : un agent ne revient pas seul vers un passage rouvert (note de recherche, § 2).
+          if (vu === changements && Math.hypot(cx - cible.x, cy - cible.y, cz - cible.z) < 0.2) return true
           const but = surLeMaillage(cx, cy, cz)
-          if (!but) return // il garde sa cible précédente
+          if (!but) return false // il garde sa cible précédente
           cible = { x: cx, y: cy, z: cz }
+          vu = changements
           agent.requestMoveTarget(but)
+          return true
         },
         arreter() {
           cible = { x: NaN, y: NaN, z: NaN }
@@ -285,26 +325,21 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
       for (const { ref } of refs) maillage.setPolyFlags(ref, fermee ? PRATICABLE | FERME : PRATICABLE)
       if (fermee) fermees.add(surface)
       else fermees.delete(surface)
+      changements++
     },
-    chemin(de, vers, aTravers = false) {
-      const filter = aTravers ? requete.defaultFilter : detour
-      const depart = requete.findNearestPoly(de, { filter, halfExtents: BOITE })
-      const arrivee = requete.findNearestPoly(vers, { filter, halfExtents: BOITE })
-      if (!depart.nearestRef || !arrivee.nearestRef) return null
-      const trouve = requete.findPath(depart.nearestRef, arrivee.nearestRef, depart.nearestPoint, arrivee.nearestPoint, { filter })
-      const droit = requete.findStraightPath(depart.nearestPoint, arrivee.nearestPoint, trouve.polys)
-      // Sans passage, la recherche réussit quand même et s'arrête au plus près : « pas de chemin » se lit dans son statut,
-      // résultat partiel ou tampon trop court (note de recherche, § 2).
-      const complet = trouve.success && droit.success && !statusDetail(trouve.status, Detour.DT_PARTIAL_RESULT) && !statusDetail(trouve.status, Detour.DT_BUFFER_TOO_SMALL)
-      let longueur = 0
-      for (let i = 3; i < droit.straightPathCount * 3; i += 3)
-        longueur += Math.hypot(droit.straightPath.get(i) - droit.straightPath.get(i - 3), droit.straightPath.get(i + 1) - droit.straightPath.get(i - 2), droit.straightPath.get(i + 2) - droit.straightPath.get(i - 1))
-      // Les quatre tableaux rendus par les deux recherches sont à libérer.
-      trouve.polys.destroy()
-      droit.straightPath.destroy()
-      droit.straightPathFlags.destroy()
-      droit.straightPathRefs.destroy()
-      return complet ? longueur : null
+    chemin: (de, vers, aTravers = false) => trajet(de, vers, aTravers)?.longueur ?? null,
+    percee(de, vers) {
+      const direct = trajet(de, vers, true)
+      if (!direct) return null
+      const { longueur, points } = direct
+      const traversees = [...new Set(points.flatMap((p) => (p.surface && fermees.has(p.surface) ? [p.surface] : [])))]
+      // Le point où le chemin entre dans la première surface fermée, reculé de 0,3 m vers celui d'avant : hors de la surface.
+      const i = points.findIndex((p) => p.surface === traversees[0])
+      const entree = points[i]
+      const avant = points[i - 1] ?? entree
+      const recul = entree && avant ? 0.3 / (Math.hypot(avant.x - entree.x, avant.z - entree.z) || 1) : 0
+      const attaque = traversees.length > 0 && entree && avant ? { x: entree.x + (avant.x - entree.x) * recul, y: entree.y, z: entree.z + (avant.z - entree.z) * recul } : null
+      return { longueur, fermees: traversees, attaque }
     },
     polygones: () => polygones.filter((p) => !p.surface || !fermees.has(p.surface)).map((p) => p.centre),
     liberer() {

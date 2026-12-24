@@ -5,7 +5,7 @@
 // zones et le mur est de la halle sont à cheval sur leur ligne, épais de 0,4 m comme une barricade ; un garde-corps fait
 // 0,2 m d'épaisseur et se pose au bord de sa dalle ; les étals et les bornes.
 import type { PointDAchat } from './achats.ts'
-import { GRILLE, type Boite, type Decor, type Pave, type Surface, type TypePave } from './decor.ts'
+import { GRILLE, type Boite, type Decor, type Pave, type Surface, type TypePave, type Volume } from './decor.ts'
 import { RAYON_BLINDEE } from './navigation.ts'
 
 export type { Surface } from './decor.ts'
@@ -50,7 +50,7 @@ export const EMPLACEMENTS = {
   pont: { centre: [24, ETAGE + HAUTEUR_PORTE / 2, 14], taille: [EPAISSEUR, HAUTEUR_PORTE, GRILLE] },
   porteSudOuest: { centre: [6, HAUTEUR_PORTE / 2, 16], taille: [GRILLE, HAUTEUR_PORTE, EPAISSEUR] },
   porteEst: { centre: [24, HAUTEUR_PORTE / 2, 10], taille: [EPAISSEUR, HAUTEUR_PORTE, GRILLE] },
-} satisfies Record<string, Pick<Pave, 'centre' | 'taille'>>
+} satisfies Record<string, Volume>
 
 /** Les entrées des ennemis : un carré de 4 m contre une porte condamnée. */
 export const ENTREES_ARENE = {
@@ -143,6 +143,7 @@ export const ARENE: Decor = {
   depart: { x: (place.x[0] + place.x[1]) / 2, z: (place.z[0] + place.z[1]) / 2 },
   entrees: Object.values(ENTREES_ARENE).map(({ x, z, niveau }) => ({ x: (x[0] + x[1]) / 2, z: (z[0] + z[1]) / 2, pieds: niveau })),
   surfaces: SURFACES,
+  emplacements: EMPLACEMENTS,
   pointsDAchat: POINTS_D_ACHAT,
   paves: [
     // Le sol passe aussi sous l'auberge ; au nord de la rue et de la terrasse, on est hors de l'arène.

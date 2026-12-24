@@ -2,7 +2,7 @@
 // Le maillage est celui des ennemis (rayon de la boule), plus étroit que le joueur : limite notée dans la spec.
 import { expect, test } from 'vitest'
 import { ARENE, EMPLACEMENTS, EPAISSEUR, ETAGE, HAUTEUR_MUR, HAUTEUR_PORTE, LIAISONS, POINTS_D_ACHAT, type Surface } from './arene.ts'
-import type { Decor, Pave } from './decor.ts'
+import { STAND_DE_TIR, type Decor, type Pave } from './decor.ts'
 import { TYPES } from './ennemis.ts'
 import { creerNavigation, type Point } from './navigation.ts'
 
@@ -189,4 +189,14 @@ test('chaque partie repart de surfaces ouvertes : une surface fermée par la par
   const apres = await creerNavigation(ARENE)
   expect(apres.chemin(place!, rue!)).toBeCloseTo(direct, 5)
   apres.liberer()
+})
+
+test('à la fin, le groupe de navigation est détruit : 2000 navigations créées et libérées ne font pas grossir la mémoire', async () => {
+  // La mémoire de la bibliothèque (WebAssembly) se lit dans celle du processus des tests ; le projet n'a pas les types de Node.
+  const memoire = () => (globalThis as unknown as { process: { memoryUsage(): { external: number } } }).process.memoryUsage().external
+  for (let n = 0; n < 20; n++) (await creerNavigation(STAND_DE_TIR)).liberer()
+  const avant = memoire()
+  for (let n = 0; n < 2000; n++) (await creerNavigation(STAND_DE_TIR)).liberer()
+  // Mesuré au ticket #16 : sans la destruction du groupe, la mémoire de la bibliothèque grossit ici de 411 Mo ; avec, de 0.
+  expect((memoire() - avant) / 2 ** 20).toBeLessThan(50)
 })

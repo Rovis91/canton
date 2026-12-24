@@ -1,10 +1,9 @@
-// Les ennemis de E2 : la boule et la boule blindée (spec E2, « Ennemis » et « Joueur »). Poursuite, signal, coup, points de
-// vie et mort, et la règle qui leur fait barrer le passage du joueur. Qui apparaît, quand et où : c'est la partie qui le décide.
-// shortcut: le replacement est encore celui de E1, il replace aussi un ennemi qui attend son tour derrière les autres ; la règle
-// de la spec E2 (« Replacement ») vient au ticket #16.
-import type { Entree } from './decor.ts'
-import { RAYON_BLINDEE, RAYON_BOULE, type Agent, type Navigation } from './navigation.ts'
-import { enPas } from './pas.ts'
+// Les ennemis de E2 : la boule et la boule blindée (spec E2, « Ennemis » et « Joueur »). Poursuite, détour ou destruction,
+// signal, coup sur le joueur ou sur une barricade, points de vie et mort, replacement, et la règle qui leur fait barrer le
+// passage du joueur. Qui apparaît, quand et où, et ce qu'un coup retire : c'est la partie qui le décide.
+import { distanceAuVolume, type Entree, type Volume } from './decor.ts'
+import { RAYON_BLINDEE, RAYON_BOULE, type Agent, type Navigation, type Point } from './navigation.ts'
+import { PAS, enPas } from './pas.ts'
 import { HAUTEUR_JOUEUR, RAYON_JOUEUR, type Physique, type Triplet } from './physique.ts'
 
 /**
@@ -47,10 +46,17 @@ const RECOUPEMENT = 0.95
 export const PAS_SIGNAL = enPas(0.4)
 /** Pas sans signal après la fin d'un signal : avec le pas où le signal reprend et ses 24 pas, deux coups sont séparés de 60 pas au moins. */
 export const PAS_REPOS = 35
+/**
+ * Pas qu'un ennemi met, seul, à détruire une barricade de cette solidité quand chacun de ses coups lui en retire tant : le
+ * signal de chaque coup, et entre deux coups le repos et le pas où le signal reprend.
+ */
+export const pasPourDetruire = (solidite: number, degats: number) => PAS_SIGNAL + (Math.ceil(solidite / degats) - 1) * (PAS_SIGNAL + PAS_REPOS + 1)
+/** Fixé par la spec : hors apparition et changement d'état d'une construction, un ennemi compare détour et percée une fois par seconde. */
+const PAS_DECISION = enPas(1)
 const PAS_REPLACEMENT = enPas(5)
 const DEPLACEMENT_MINIMAL = 0.5
-/** Durée pendant laquelle un ennemi touché marque le coup. */
-const PAS_MARQUE = 6
+/** Durée pendant laquelle un ennemi touché par une balle, ou une barricade frappée, marque le coup. */
+export const PAS_MARQUE = 6
 
 interface Corps {
   x: number
@@ -74,11 +80,25 @@ export interface EtatEnnemi extends Corps {
   vie: number
   /** Il donne le signal : son coup tombe à la fin. */
   signal: boolean
+  /** La barricade que vise son signal en cours, ou sinon celle qu'il a choisi de casser ; null : le joueur. */
+  vise: string | null
   /** Il vient d'être touché par une balle. */
   touche: boolean
 }
 
-/** À portée : du bord de l'ennemi au centre du joueur, au sol ; 1,5 m au plus entre leurs pieds ; aucun pavé du décor entre les deux centres. */
+/** Une barricade telle que la partie la donne aux ennemis à chaque pas : son emplacement, sa solidité (0 : l'emplacement est vide) et son état. */
+export interface Barricade {
+  nom: string
+  solidite: number
+  etat: 'vide' | 'intacte' | 'abimee'
+}
+
+/** À portée de coup d'une barricade : du bord de l'ennemi à son volume, au sol, et au même niveau qu'elle. */
+function aPorteeDuVolume(ennemi: Corps, rayon: number, volume: Volume, portee: number): boolean {
+  return distanceAuVolume(ennemi, volume) <= rayon + portee && Math.abs(ennemi.pieds - (volume.centre[1] - volume.taille[1] / 2)) <= ECART_HAUTEUR
+}
+
+/** À portée : du bord de l'ennemi au centre du joueur, au sol ; 1,5 m au plus entre leurs pieds ; rien sur le rayon lancé entre les deux centres. */
 export function aPortee(ennemi: Corps, rayon: number, joueur: Corps, portee: number, lancerRayon: Physique['lancerRayon']): boolean {
   const sol = Math.hypot(joueur.x - ennemi.x, joueur.z - ennemi.z)
   if (sol > rayon + portee || Math.abs(joueur.pieds - ennemi.pieds) > ECART_HAUTEUR) return false
@@ -89,7 +109,7 @@ export function aPortee(ennemi: Corps, rayon: number, joueur: Corps, portee: num
 }
 
 /** Chaque ennemi que le joueur recoupe en hauteur : la direction au sol vers son axe, sa distance, et ce que la règle en dit. */
-function* barrages(joueur: Corps, ennemis: EtatEnnemi[]) {
+function* barrages(joueur: Corps, ennemis: (Corps & { type: TypeEnnemi })[]) {
   for (const e of ennemis) {
     const { rayon } = TYPES[e.type]
     if (joueur.pieds >= e.pieds + 2 * rayon || joueur.pieds + HAUTEUR_JOUEUR <= e.pieds) continue
@@ -116,7 +136,7 @@ function* barrages(joueur: Corps, ennemis: EtatEnnemi[]) {
  * sur le déplacement réel : le décor dévie le joueur le long d'un mur, et raccourcit son pas en montant une pente.
  * Il glisse le long d'un ennemi, passe par-dessus quand ses pieds sont plus haut que lui, en sort en s'éloignant s'il est dedans.
  */
-export function barrer(dx: number, dz: number, joueur: Corps, ennemis: EtatEnnemi[], prevoir: (dx: number, dz: number) => { x: number; z: number }): [number, number] {
+export function barrer(dx: number, dz: number, joueur: Corps, ennemis: (Corps & { type: TypeEnnemi })[], prevoir: (dx: number, dz: number) => { x: number; z: number }): [number, number] {
   const obstacles = [...barrages(joueur, ennemis)]
   /** À partir de cette demande, une demande dont le déplacement réel tient la règle ; aucune : undefined. */
   const chercher = (dx: number, dz: number): [number, number] | undefined => {
@@ -197,18 +217,60 @@ interface Ennemi {
   corps: Corps
   vie: number
   signal: number
+  /** Ce que vise le signal en cours : une barricade, ou le joueur (null). */
+  signalSur: string | null
   repos: number
   marque: number
   /** Dernier endroit d'où il a bougé de 0,5 m, et depuis combien de pas. */
   repere: { x: number; z: number }
   pasSurPlace: number
+  /** Détour ou destruction : la barricade qu'il a choisi de casser et le point d'où il la frappe ; null, il va au joueur. */
+  cible: { barricade: string; attaque: Point } | null
+  /** Pas avant sa prochaine comparaison du détour et de la percée. */
+  decision: number
+  /** Ce qu'il attaque à ce pas : une barricade par son nom, le joueur (null), ou rien (undefined). */
+  attaque?: string | null
+  /** Le dernier point que la navigation a accepté comme but. */
+  but: Point | null
 }
 
-/** @param entrees Où va un ennemi replacé : la plus éloignée du joueur. Sans entrée, pas de replacement. */
-export function creerEnnemis(navigation: Navigation, lancerRayon: Physique['lancerRayon'], entrees: Entree[]) {
+/**
+ * @param entrees Où va un ennemi replacé : la plus éloignée du joueur. Sans entrée, pas de replacement.
+ * @param emplacements Le volume de chaque barricade du décor, par son nom.
+ * @param degats Ce qu'un coup de chaque type retire à une barricade : sert à estimer le temps d'une percée.
+ */
+export function creerEnnemis(
+  navigation: Navigation,
+  lancerRayon: Physique['lancerRayon'],
+  entrees: Entree[],
+  emplacements: Record<string, Volume> = {},
+  degats: Record<TypeEnnemi, number> = { boule: 0, blindee: 0 },
+) {
   /** Les ennemis en jeu, dans l'ordre de leur apparition. */
   const horde: Ennemi[] = []
   let apparus = 0
+  /** Les états des barricades au pas précédent : quand l'un change, chaque ennemi compare de nouveau détour et percée. */
+  let etats = ''
+  let dressees = ''
+  /** La ligne de vue d'un coup : un pavé du décor l'arrête, une barricade debout aussi. */
+  const vue: Physique['lancerRayon'] = (origine, direction, portee) => lancerRayon(origine, direction, portee, true)
+  const point = (c: Corps): Point => ({ x: c.x, y: c.pieds, z: c.z })
+
+  /**
+   * Détour ou destruction (spec E2) : le détour, où toute barricade debout est infranchissable, contre la percée, le plus court
+   * chemin à travers elles, alourdie du temps qu'il mettrait seul à casser chacune. Le plus court des deux ; à égalité, le
+   * détour ; sans détour, il casse. Sans chemin du tout (joueur en l'air, hors du maillage), il garde sa dernière cible.
+   */
+  function decider(p: Ennemi, joueur: Corps, debout: Map<string, Barricade>) {
+    const percee = navigation.percee(point(p.corps), point(joueur))
+    if (!percee) return
+    const [premiere] = percee.fermees
+    if (!premiere || !percee.attaque) return void (p.cible = null)
+    const { vitesse } = TYPES[p.type]
+    const detour = navigation.chemin(point(p.corps), point(joueur))
+    const casser = percee.fermees.reduce((temps, nom) => temps + pasPourDetruire(debout.get(nom)?.solidite ?? 0, degats[p.type]) * PAS, percee.longueur / vitesse)
+    p.cible = detour !== null && detour / vitesse <= casser ? null : { barricade: premiere, attaque: percee.attaque }
+  }
 
   function lire(p: Ennemi) {
     const { x, y, z } = p.agent.position()
@@ -236,14 +298,14 @@ export function creerEnnemis(navigation: Navigation, lancerRayon: Physique['lanc
     ajouter(type: TypeEnnemi, ou: Omit<Depart, 'type'>, vie: number) {
       const { rayon, vitesse } = TYPES[type]
       const agent = navigation.ajouter(ou.x, ou.pieds ?? 0, ou.z, rayon, vitesse)
-      const p: Ennemi = { id: apparus++, type, agent, corps: { x: 0, z: 0, pieds: 0 }, vie, signal: 0, repos: 0, marque: 0, repere: { x: 0, z: 0 }, pasSurPlace: 0 }
+      const p: Ennemi = { id: apparus++, type, agent, corps: { x: 0, z: 0, pieds: 0 }, vie, signal: 0, signalSur: null, repos: 0, marque: 0, repere: { x: 0, z: 0 }, pasSurPlace: 0, cible: null, decision: 0, but: null }
       lire(p)
       p.repere = { x: p.corps.x, z: p.corps.z }
       horde.push(p)
     },
     /** Les ennemis en jeu, pour l'état de la partie. */
     etat(): EtatEnnemi[] {
-      return horde.map((p) => ({ ...p.corps, id: p.id, type: p.type, vie: p.vie, signal: p.signal > 0, touche: p.marque > 0 }))
+      return horde.map((p) => ({ ...p.corps, id: p.id, type: p.type, vie: p.vie, signal: p.signal > 0, vise: p.signal > 0 ? p.signalSur : (p.cible?.barricade ?? null), touche: p.marque > 0 }))
     },
     /**
      * Une balle tirée : le premier ennemi sur son trajet, avant la distance donnée (celle du décor), la reçoit et perd ces
@@ -268,10 +330,17 @@ export function creerEnnemis(navigation: Navigation, lancerRayon: Physique['lanc
       }
       return { distance, mort, type: touche.type, corps: touche.corps }
     },
-    /** Un pas : poursuite, signaux, coups, replacements. Rend les coups portés au joueur, chacun avec son auteur, et le nombre de replacements du pas. */
-    avancer(joueur: Corps) {
+    /**
+     * Un pas : poursuite, détour ou destruction, signaux, coups, replacements. Rend les coups portés au joueur et ceux portés à
+     * une barricade, chacun avec son auteur, et le nombre de replacements du pas.
+     */
+    avancer(joueur: Corps, barricades: Barricade[] = []) {
       const coups: { ennemi: number; type: TypeEnnemi }[] = []
+      const frappes: { ennemi: number; type: TypeEnnemi; barricade: string }[] = []
       let replacements = 0
+      const debout = new Map(barricades.filter((b) => b.solidite > 0).map((b) => [b.nom, b]))
+      const change = etats !== (etats = barricades.map((b) => b.etat).join())
+      const passage = dressees !== (dressees = [...debout.keys()].join())
       navigation.avancer()
       for (const p of horde) {
         const { rayon, portee, frappe } = TYPES[p.type]
@@ -296,40 +365,63 @@ export function creerEnnemis(navigation: Navigation, lancerRayon: Physique['lanc
           }
         }
         if (p.marque > 0) p.marque--
-        const proche = aPortee(p.corps, rayon, joueur, portee, lancerRayon)
+        if (change || --p.decision <= 0) {
+          decider(p, joueur, debout)
+          p.decision = PAS_DECISION
+        }
+        // La barricade qu'il a choisi de casser, tant qu'elle est debout, et s'il est à portée de coup d'elle.
+        const mur = p.cible && debout.has(p.cible.barricade) ? p.cible : null
+        const auMur = mur !== null && aPorteeDuVolume(p.corps, rayon, emplacements[mur.barricade]!, portee)
+        // Il attaque : le joueur s'il est à portée de coup, sans pavé ni barricade debout entre eux ; sinon la barricade qu'il casse.
+        p.attaque = aPortee(p.corps, rayon, joueur, portee, vue) ? null : auMur ? mur.barricade : undefined
         if (p.signal > 0) {
           if (--p.signal === 0) {
-            if (aPortee(p.corps, rayon, joueur, frappe, lancerRayon)) coups.push({ ennemi: p.id, type: p.type })
+            const volume = p.signalSur !== null && debout.has(p.signalSur) ? emplacements[p.signalSur] : undefined
+            if (p.signalSur === null && aPortee(p.corps, rayon, joueur, frappe, vue)) coups.push({ ennemi: p.id, type: p.type })
+            if (p.signalSur !== null && volume && aPorteeDuVolume(p.corps, rayon, volume, frappe)) frappes.push({ ennemi: p.id, type: p.type, barricade: p.signalSur })
             p.repos = PAS_REPOS
           }
         } else if (p.repos > 0) p.repos--
-        else if (proche) p.signal = PAS_SIGNAL
+        else if (p.attaque !== undefined) [p.signal, p.signalSur] = [PAS_SIGNAL, p.attaque]
 
-        // Replacement : resté sur place 5 s sans être à portée de coup, il repart de l'entrée la plus éloignée, à une place libre
-        // ou, si elle est encombrée, en son centre.
-        if (proche || Math.hypot(p.corps.x - p.repere.x, p.corps.z - p.repere.z) >= DEPLACEMENT_MINIMAL) {
-          p.repere = { x: p.corps.x, z: p.corps.z }
-          p.pasSurPlace = 0
-        } else if (++p.pasSurPlace >= PAS_REPLACEMENT) {
-          const entree = entreeLaPlusEloignee(entrees, joueur)
-          if (entree) {
-            const ou = placeLibre(p.type, entree, joueur, p) ?? entree
-            p.agent.placer(ou.x, ou.pieds, ou.z)
-            lire(p)
-            p.repere = { x: p.corps.x, z: p.corps.z }
-            replacements++
-          }
-          p.pasSurPlace = 0
-        }
-
+        // Il va au joueur, ou au point d'où il frappe sa barricade ; celui qui la frappe s'arrête, les autres attendent derrière.
+        const vers = (c: Corps) => (mur ? Math.hypot(mur.attaque.x - c.x, mur.attaque.z - c.z) : duJoueur(c))
         // Au même niveau seulement : sous un pont ou une galerie où se tient le joueur, il continue vers l'escalier.
         const auNiveau = Math.abs(joueur.pieds - p.corps.pieds) <= ECART_HAUTEUR
-        // Il ne pousse pas : tant qu'il recoupe un ennemi plus proche du joueur que lui, il cesse d'avancer.
-        const pousse = horde.some((q) => duJoueur(q.corps) < duJoueur(p.corps) && entreCentres(p, q) < (rayon + TYPES[q.type].rayon) * RECOUPEMENT)
-        if ((auNiveau && duJoueur(p.corps) < rayon + DISTANCE_ARRET) || pousse) p.agent.arreter()
-        else p.agent.viser(joueur.x, joueur.pieds, joueur.z)
+        // Il ne pousse pas : tant qu'il recoupe un ennemi plus proche que lui de là où il va, il cesse d'avancer.
+        const pousse = horde.some((q) => vers(q.corps) < vers(p.corps) && entreCentres(p, q) < (rayon + TYPES[q.type].rayon) * RECOUPEMENT)
+        const but = mur ? mur.attaque : point(joueur)
+        if (pousse || (mur ? auMur : auNiveau && duJoueur(p.corps) < rayon + DISTANCE_ARRET)) p.agent.arreter()
+        else if (p.agent.viser(but.x, but.y, but.z)) p.but = but
       }
-      return { coups, replacements }
+
+      // Replacement (spec E2) : moins de 0,5 m en 5 s, sauf s'il attaque ou s'il attend son tour. La condition se lit au pas où
+      // les 5 s sont écoulées ; épargné, il est jugé de nouveau 5 s plus tard.
+      for (const p of horde) {
+        // Une barricade vient d'être posée ou de tomber : les chemins ont changé, la mesure des 5 s repart pour tous. Sans cela,
+        // celui qui attendait derrière elle serait replacé juste après sa chute, avant d'avoir pu avancer.
+        if (passage) [p.repere, p.pasSurPlace] = [{ x: p.corps.x, z: p.corps.z }, 0]
+        if (Math.hypot(p.corps.x - p.repere.x, p.corps.z - p.repere.z) < DEPLACEMENT_MINIMAL && ++p.pasSurPlace < PAS_REPLACEMENT) continue
+        const surPlace = p.pasSurPlace >= PAS_REPLACEMENT
+        p.repere = { x: p.corps.x, z: p.corps.z }
+        p.pasSurPlace = 0
+        if (!surPlace || p.attaque !== undefined) continue
+        // Il attend son tour : un autre attaque la même cible que lui (le joueur, ou la barricade qu'il veut casser), et la
+        // navigation lui donne un chemin complet vers elle ou, le joueur hors du maillage, vers le dernier point où il le visait.
+        const mur = p.cible && debout.has(p.cible.barricade) ? p.cible : null
+        const cibles = mur ? [mur.attaque] : [point(joueur), p.but]
+        if (horde.some((q) => q !== p && q.attaque === (mur ? mur.barricade : null)) && cibles.some((c) => c && navigation.chemin(point(p.corps), c) !== null)) continue
+        // Il repart de l'entrée la plus éloignée du joueur, à une place libre ou, si elle est encombrée, en son centre.
+        const entree = entreeLaPlusEloignee(entrees, joueur)
+        if (!entree) continue
+        const ou = placeLibre(p.type, entree, joueur, p) ?? entree
+        p.agent.placer(ou.x, ou.pieds, ou.z)
+        lire(p)
+        p.repere = { x: p.corps.x, z: p.corps.z }
+        p.decision = 0
+        replacements++
+      }
+      return { coups, frappes, replacements }
     },
   }
 }

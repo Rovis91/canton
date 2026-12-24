@@ -34,6 +34,7 @@ const TEINTE_ENTREE = 0xb23a3a
 const TEINTES_ENNEMIS: Record<TypeEnnemi, number> = { boule: 0x7a2e8c, blindee: 0x2e4a6b }
 const TEINTE_SIGNAL = 0xffc83a
 const TEINTE_TOUCHE = 0xffffff
+const TEINTE_BARRICADE = 0x8a6a3f
 
 /** Un carreau clair bordé de sombre, répété tous les mètres. */
 function quadrillage(): THREE.Texture {
@@ -98,6 +99,19 @@ function cadre({ centre, taille }: (typeof EMPLACEMENTS)[keyof typeof EMPLACEMEN
   return groupe
 }
 
+/** Une barricade : six planches en travers du passage, de bas en haut, avec du jour entre elles. Elles partagent leur matière. */
+function planches({ centre, taille }: (typeof EMPLACEMENTS)[keyof typeof EMPLACEMENTS], materiau: THREE.Material): THREE.Mesh[] {
+  const enX = taille[0] > taille[2]
+  const largeur = Math.max(taille[0], taille[2]) - 0.3
+  return Array.from({ length: 6 }, (_, rang) => {
+    const planche = new THREE.Mesh(enX ? new THREE.BoxGeometry(largeur, 0.38, 0.12) : new THREE.BoxGeometry(0.12, 0.38, largeur), materiau)
+    planche.position.set(centre[0], centre[1] - taille[1] / 2 + 0.25 + rang * 0.5, centre[2])
+    // Clouées un peu de travers, une fois d'un côté, une fois de l'autre.
+    planche.rotation[enX ? 'z' : 'x'] = rang % 2 ? 0.03 : -0.03
+    return planche
+  })
+}
+
 export async function creerAffichage(canvas: HTMLCanvasElement) {
   const moteur = new THREE.WebGLRenderer({ canvas, antialias: true })
   const scene = new THREE.Scene()
@@ -134,7 +148,13 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
   const marqueAchat = new THREE.MeshBasicMaterial({ color: TEINTE_INTERACTION, transparent: true, opacity: 0.45, polygonOffset: true, polygonOffsetFactor: -1 })
   for (const entree of Object.values(ENTREES_ARENE)) arene.add(carre(entree, marqueEntree))
   for (const point of Object.values(POINTS_D_ACHAT)) arene.add(carre(point, marqueAchat))
-  for (const emplacement of Object.values(EMPLACEMENTS)) arene.add(cadre(emplacement, interaction))
+  // Un emplacement vide montre son cadre orange ; une barricade debout, ses planches.
+  const barricades = Object.entries(EMPLACEMENTS).map(([nom, emplacement]) => {
+    const materiau = new THREE.MeshLambertMaterial({ color: TEINTE_BARRICADE })
+    const barricade = { nom, cadre: cadre(emplacement, interaction), planches: planches(emplacement, materiau), materiau }
+    arene.add(barricade.cadre, ...barricade.planches)
+    return barricade
+  })
   for (const [x, z] of ENTREES) stand.add(carre({ x: [x - 1, x + 1], z: [z - 1, z + 1], niveau: 0 }, marqueEntree))
 
   // Le module d'arcade, produit par le script Blender (outils/module_arcade.py) : chargé une fois, posé sur chaque travée.
@@ -249,6 +269,14 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
         bloc.geometry = formes[ennemi.type]
         bloc.position.set(place.x, place.pieds + TYPES[ennemi.type].rayon, place.z)
         bloc.material.color.set(ennemi.touche ? TEINTE_TOUCHE : ennemi.signal ? TEINTE_SIGNAL : TEINTES_ENNEMIS[ennemi.type])
+      }
+      // Abîmée, la barricade perd une planche sur deux ; frappée, elle blanchit un instant comme un ennemi touché.
+      for (const { nom, cadre, planches, materiau } of barricades) {
+        const emplacement = etat.emplacements.find((e) => e.nom === nom)
+        const debout = emplacement !== undefined && emplacement.etat !== 'vide'
+        cadre.visible = !debout
+        for (const [rang, planche] of planches.entries()) planche.visible = debout && (emplacement.etat === 'intacte' || rang % 2 === 0)
+        materiau.color.set(emplacement?.touche ? TEINTE_TOUCHE : TEINTE_BARRICADE)
       }
       for (let i = 0; i < Math.max(boites.length, etat.boites.length); i++) {
         let bloc = boites[i]

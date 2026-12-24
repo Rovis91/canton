@@ -1,6 +1,6 @@
 // Seul module qui appelle Rapier (ADR 0001). API vérifiée sur les types 0.21.0 : docs/recherche/rapier.md.
 import RAPIER from '@dimforge/rapier3d-compat'
-import type { Pave } from './decor.ts'
+import type { Pave, Volume } from './decor.ts'
 import { PAS } from './pas.ts'
 
 export const RAYON_JOUEUR = 0.35
@@ -18,6 +18,15 @@ const PENTE_DE_GLISSADE = Math.PI / 6
 // ticket #12) ; aucun décor n'en a (rampes à 26,6°). À revoir si une telle pente entre dans le jeu.
 const COS_APPUI = Math.sqrt(1 - ((Math.sin(PENTE_DE_GLISSADE) * (RAYON_JOUEUR + ECART)) / RAYON_JOUEUR) ** 2)
 
+// Groupes de collision (docs/recherche/rapier-constructions.md § 1) : qui est le volume dans les 16 bits hauts, ce qu'il accepte
+// dans les 16 bits bas. Une requête voit un volume si chacun accepte l'autre.
+const DECOR = 0x0001_ffff
+const BARRICADE = 0x0002_ffff
+/** Les balles, les plombs et la lecture des pieds d'un ennemi ne voient que le décor. */
+const VOIT_DECOR = 0xffff_0001
+/** Le corps du joueur, son test de sol et la ligne de vue d'un coup d'ennemi voient le décor et les barricades debout. */
+const VOIT_OBSTACLES = 0xffff_0003
+
 let rapierPret: Promise<void> | undefined
 
 export type Triplet = [number, number, number]
@@ -32,12 +41,18 @@ export interface Physique {
   placerJoueur(x: number, z: number): void
   /** Vrai si la capsule du joueur recoupe un pavé du décor. */
   joueurDansLeDecor(): boolean
-  /** Distance du premier pavé du décor sur ce rayon (direction unitaire), ou null s'il n'y en a pas avant la portée. */
-  lancerRayon(origine: Triplet, direction: Triplet, portee: number): number | null
+  /**
+   * Distance du premier pavé du décor sur ce rayon (direction unitaire), ou null s'il n'y en a pas avant la portée. Une balle
+   * traverse les barricades ; avec `barricades`, le rayon s'arrête aussi à une barricade debout (ligne de vue d'un coup).
+   */
+  lancerRayon(origine: Triplet, direction: Triplet, portee: number, barricades?: boolean): number | null
+  /** Dresse la barricade de ce rang parmi les volumes donnés à la création, ou la couche : vu dès le pas suivant de la partie. */
+  barricade(rang: number, debout: boolean): void
   liberer(): void
 }
 
-export async function creerPhysique(paves: Pave[], depart: { x: number; z: number; pieds?: number }): Promise<Physique> {
+/** @param volumes Les volumes des barricades, un par emplacement : créés ici, éteints, et jamais retirés (l'ordre de création reste fixe). */
+export async function creerPhysique(paves: Pave[], depart: { x: number; z: number; pieds?: number }, volumes: Volume[] = []): Promise<Physique> {
   await (rapierPret ??= RAPIER.init())
   const monde = new RAPIER.World({ x: 0, y: 0, z: 0 }) // la gravité du joueur est tenue par la partie
   monde.timestep = PAS
@@ -46,10 +61,15 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
     monde.createCollider(
       RAPIER.ColliderDesc.cuboid(taille[0] / 2, taille[1] / 2, taille[2] / 2)
         .setTranslation(...centre)
+        .setCollisionGroups(DECOR)
         // Un pavé n'a qu'une pente : autour de z, ou autour de x (docs/recherche/rapier-constructions.md § 4, « Rotation autour de x »).
         .setRotation(penteNord ? { x: Math.sin(penteNord / 2), y: 0, z: 0, w: Math.cos(penteNord / 2) } : { x: 0, y: 0, z: Math.sin(pente / 2), w: Math.cos(pente / 2) }),
     )
   }
+
+  const barricades = volumes.map(({ centre, taille }) =>
+    monde.createCollider(RAPIER.ColliderDesc.cuboid(taille[0] / 2, taille[1] / 2, taille[2] / 2).setTranslation(...centre).setCollisionGroups(BARRICADE).setEnabled(false)),
+  )
 
   const corps = monde.createRigidBody(
     RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(depart.x, (depart.pieds ?? 0) + DEMI_HAUTEUR + ECART, depart.z),
@@ -67,7 +87,7 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
   const temoin = new RAPIER.Capsule(DEMI_HAUTEUR - RAYON_JOUEUR, RAYON_JOUEUR - 0.01)
   let auSol = false
   const recoupe = (position: { x: number; y: number; z: number }) =>
-    monde.intersectionWithShape(position, SANS_ROTATION, temoin, undefined, undefined, capsule) !== null
+    monde.intersectionWithShape(position, SANS_ROTATION, temoin, undefined, VOIT_OBSTACLES, capsule) !== null
   // « Au sol » : le corps, descendu tout droit, se pose à moins de 5 cm sur une surface où le contrôleur le retient.
   // Le `computedGrounded` du contrôleur ne convient pas : il dit oui dès qu'un pavé est à moins de 10 cm du corps avec une normale
   // tant soit peu vers le haut (89,94° de la verticale), fût-ce une arête touchée par le côté ou un pavé caché derrière un autre
@@ -77,7 +97,7 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
   const porte = (position: { x: number; y: number; z: number }) => {
     // Lancer sans écart : avec l'écart du contrôleur, la normale rendue est fausse au centre d'une dalle (0,57 au lieu de 1 ;
     // même famille que l'issue 1066). `normal2` : la normale du corps là où il touche, vers le bas quand l'appui est à plat.
-    const appui = monde.castShape(position, SANS_ROTATION, { x: 0, y: -1, z: 0 }, corpsEntier, 0, ECART + 0.05, false, undefined, undefined, capsule)
+    const appui = monde.castShape(position, SANS_ROTATION, { x: 0, y: -1, z: 0 }, corpsEntier, 0, ECART + 0.05, false, undefined, VOIT_OBSTACLES, capsule)
     return appui !== null && -appui.normal2.y >= COS_APPUI
   }
 
@@ -88,11 +108,11 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
     // fois sur soixante environ (revue du ticket #3) ; l'accroche au sol du contrôleur suffit à descendre la rampe.
     // La poussée reste dans deux cas, où c'est elle qui fait glisser de l'arête d'un pavé un joueur que seul le bord de sa
     // capsule retient : à l'arrêt, et quand il n'y a pas de sol à moins de 5 cm sous son centre.
-    const solDessous = () => monde.castRay(new RAPIER.Ray(p, { x: 0, y: -1, z: 0 }), DEMI_HAUTEUR + ECART + 0.05, true, undefined, undefined, capsule)
+    const solDessous = () => monde.castRay(new RAPIER.Ray(p, { x: 0, y: -1, z: 0 }), DEMI_HAUTEUR + ECART + 0.05, true, undefined, VOIT_OBSTACLES, capsule)
     if (auSol && dy < 0 && (dx !== 0 || dz !== 0) && solDessous()) dy = 0
     // Position visée par le contrôleur pour ce déplacement, et si elle recoupe le décor.
     const viser = (x: number, z: number) => {
-      controleur.computeColliderMovement(capsule, { x, y: dy, z })
+      controleur.computeColliderMovement(capsule, { x, y: dy, z }, undefined, VOIT_OBSTACLES)
       const m = controleur.computedMovement()
       const cible = { x: p.x + m.x, y: p.y + m.y, z: p.z + m.z }
       return { cible, avance: Math.hypot(m.x, m.z), dedans: recoupe(cible) }
@@ -132,10 +152,16 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
     joueurDansLeDecor() {
       return recoupe(corps.translation())
     },
-    lancerRayon([ox, oy, oz], [dx, dy, dz], portee) {
+    lancerRayon([ox, oy, oz], [dx, dy, dz], portee, barricades = false) {
       const rayon = new RAPIER.Ray({ x: ox, y: oy, z: oz }, { x: dx, y: dy, z: dz })
       // Le joueur lui-même n'arrête pas le rayon.
-      return monde.castRay(rayon, portee, true, undefined, undefined, capsule)?.timeOfImpact ?? null
+      return monde.castRay(rayon, portee, true, undefined, barricades ? VOIT_OBSTACLES : VOIT_DECOR, capsule)?.timeOfImpact ?? null
+    },
+    barricade(rang, debout) {
+      barricades[rang]!.setEnabled(debout)
+      // Un collider allumé ou éteint n'est vu qu'après un pas du monde : sans ce pas, le joueur avancerait encore d'un pas
+      // dans une barricade qui vient d'être posée.
+      monde.step()
     },
     liberer() {
       monde.free()

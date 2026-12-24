@@ -28,6 +28,11 @@ export interface Difficulte {
   prix: Record<Article, number>
   /** Chance, de 0 à 1, qu'un ennemi tué laisse une boîte de munitions pour la seconde arme. */
   chanceMunitions: number
+  /**
+   * La barricade : son prix, sa solidité quand elle est intacte (chaque coup d'un ennemi lui retire les dégâts de son type),
+   * les secondes de touche tenue pour la poser ou la réparer, et la part du prix que coûte une réparation.
+   */
+  barricade: { prix: number; solidite: number; pose: number; partReparation: number }
 }
 
 const vague = (boules: number, blindees: number, entrees: number[], cadence: number): Vague => ({ boules, blindees, entrees, cadence })
@@ -55,6 +60,7 @@ export const DIFFICULTES = {
     argentDeDepart: 150,
     prix: { pompe: 150, assaut: 280, munitions: 40, soins: 60, armure: 80, mainsSures: 200, cuirEpais: 250, bricoleur: 150 },
     chanceMunitions: 0.2,
+    barricade: { prix: 60, solidite: 80, pose: 1.5, partReparation: 0.5 },
   },
   B: {
     nom: 'tendu',
@@ -76,6 +82,7 @@ export const DIFFICULTES = {
     argentDeDepart: 100,
     prix: { pompe: 200, assaut: 350, munitions: 50, soins: 80, armure: 100, mainsSures: 250, cuirEpais: 300, bricoleur: 200 },
     chanceMunitions: 0.15,
+    barricade: { prix: 80, solidite: 60, pose: 1.5, partReparation: 0.5 },
   },
   C: {
     nom: 'rude',
@@ -97,6 +104,7 @@ export const DIFFICULTES = {
     argentDeDepart: 50,
     prix: { pompe: 250, assaut: 420, munitions: 60, soins: 100, armure: 120, mainsSures: 300, cuirEpais: 350, bricoleur: 250 },
     chanceMunitions: 0.1,
+    barricade: { prix: 100, solidite: 60, pose: 1.5, partReparation: 0.5 },
   },
 } satisfies Record<string, Difficulte>
 
