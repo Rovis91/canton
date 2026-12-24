@@ -4,8 +4,8 @@ import { COTE_ENNEMI, HAUTEUR_ENNEMI, type Agent, type Navigation } from './navi
 import { enPas } from './pas.ts'
 import { HAUTEUR_JOUEUR, type Physique, type Triplet } from './physique.ts'
 
-/** En m/s : plus rapide que le sprint le plus rapide (8,5), on ne sème pas l'ennemi en courant. */
-export const VITESSE_ENNEMI = 9.5
+/** En m/s : plus rapide que le sprint le plus rapide (11), on ne sème pas l'ennemi en courant. */
+export const VITESSE_ENNEMI = 12
 /** Distance au sol à laquelle l'ennemi donne le signal, puis celle à laquelle son coup porte, en mètres. */
 export const PORTEE_SIGNAL = 1.6
 export const PORTEE_COUP = 2

@@ -19,7 +19,7 @@ export interface PrereglageDeplacement {
 
 export const DEPLACEMENTS: PrereglageDeplacement[] = [
   { nom: 'A « posé »', resume: 'vitesse moyenne, élan court', marche: 5, sprint: 7.5, tempsAccel: 0.15, controleAir: 0.3, saut: 1.25, gravite: 22 },
-  { nom: 'B « vif »', resume: 'rapide, départ et arrêt immédiats', marche: 6, sprint: 8.5, tempsAccel: 0, controleAir: 1, saut: 1.4, gravite: 25 },
+  { nom: 'B « vif »', resume: 'rapide, départ et arrêt immédiats', marche: 6, sprint: 11, tempsAccel: 0, controleAir: 1, saut: 1.4, gravite: 25 },
   { nom: 'C « lourd »', resume: 'lent, long à lancer et à arrêter', marche: 4.2, sprint: 6.3, tempsAccel: 0.4, controleAir: 0.1, saut: 1.1, gravite: 20 },
 ]
 

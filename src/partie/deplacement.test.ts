@@ -6,7 +6,7 @@ import { COMMANDES_NEUTRES, PAS, creerPartie, type Commandes, type Partie } from
 // Le tableau de la spec E1, recopié à la main : un préréglage changé dans le code doit faire rougir ces tests.
 const TABLEAU = [
   { nom: 'A « posé »', marche: 5, sprint: 7.5, tempsAccel: 0.15, controleAir: 0.3, saut: 1.25, gravite: 22 },
-  { nom: 'B « vif »', marche: 6, sprint: 8.5, tempsAccel: 0, controleAir: 1, saut: 1.4, gravite: 25 },
+  { nom: 'B « vif »', marche: 6, sprint: 11, tempsAccel: 0, controleAir: 1, saut: 1.4, gravite: 25 },
   { nom: 'C « lourd »', marche: 4.2, sprint: 6.3, tempsAccel: 0.4, controleAir: 0.1, saut: 1.1, gravite: 20 },
 ]
 const CAS = TABLEAU.map((p, i) => [p.nom, i, p] as const)
