@@ -62,11 +62,10 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
   return {
     deplacerJoueur(dx, dy, dz) {
       const p = corps.translation()
-      // Au sol, on ne pousse pas le joueur vers le bas : sinon le contrôleur perd un pas entier de déplacement une fois sur soixante
-      // environ (revue du ticket #3). L'accroche au sol du contrôleur suffit à descendre la rampe. Seulement s'il y a du sol sous
-      // le centre du joueur : sinon il resterait accroché par le bord de la capsule à l'arête de l'estrade.
-      const solDessous = monde.castRay(new RAPIER.Ray(p, { x: 0, y: -1, z: 0 }), DEMI_HAUTEUR + ECART + 0.3, true, undefined, undefined, capsule)
-      if (auSol && dy < 0 && solDessous) dy = 0
+      // Un joueur qui se déplace au sol n'est pas poussé vers le bas : sinon le contrôleur perd un pas entier de déplacement une
+      // fois sur soixante environ (revue du ticket #3) ; l'accroche au sol du contrôleur suffit à descendre la rampe. À l'arrêt
+      // la poussée reste : c'est elle qui fait glisser de l'arête d'un pavé un joueur que seul le bord de sa capsule retient.
+      if (auSol && dy < 0 && (dx !== 0 || dz !== 0)) dy = 0
       // Position visée par le contrôleur pour ce déplacement, et si elle recoupe le décor.
       const viser = (x: number, z: number) => {
         controleur.computeColliderMovement(capsule, { x, y: dy, z })

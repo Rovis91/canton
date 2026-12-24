@@ -80,15 +80,47 @@ test.for(CAS)('%s : en terrain libre, aucun pas sans déplacement, et l’arrêt
   partie.liberer()
 })
 
-test.for(CAS)('%s : posé au-delà du bord de l’estrade, le joueur tombe au sol au lieu de rester accroché à l’arête', async ([, i]) => {
-  // La face nord de l'estrade est à z = 7,6 : de 1 à 30 cm au-delà, le centre du joueur n'a que le sol, 1 m plus bas, sous lui.
-  for (const z of [7.59, 7.5, 7.4, 7.3]) {
-    const partie = await creerPartie({ depart: { x: -10, z, pieds: 1 } })
-    for (let n = 0; n < 120; n++) partie.avancer({ ...COMMANDES_NEUTRES, deplacement: i })
-    expect(partie.etat.joueur.pieds).toBeCloseTo(0, 2)
-    expect(partie.etat.joueur.auSol).toBe(true)
-    partie.liberer()
-  }
+// Faces au bord desquelles on pose le joueur : un point de la face, la direction qui s'en éloigne, la hauteur du pavé.
+const BORDS = [
+  ['la face nord de l’estrade', { x: -10, z: 8 }, { x: 0, z: -1 }, 1],
+  ['la face nord de la dalle', { x: 10, z: 8 }, { x: 0, z: -1 }, 0.25],
+  ['la face ouest de la dalle', { x: 8, z: 10 }, { x: -1, z: 0 }, 0.25],
+  ['le flanc nord de la rampe, là où elle fait 0,5 m', { x: -6, z: 9 }, { x: 0, z: -1 }, 0.5],
+] as const
+
+test.for(BORDS)('posé au-delà de %s, le joueur immobile descend au sol au lieu de rester tenu par l’arête', async ([, face, vers, hauteur]) => {
+  // De 20 à 60 cm au-delà du bord, le centre du joueur n'a plus le pavé sous lui (son rayon est de 35 cm).
+  for (const deplacement of [0, 1, 2])
+    for (const ecart of [0.2, 0.25, 0.3, 0.35, 0.45, 0.6]) {
+      const partie = await creerPartie({ depart: { x: face.x + vers.x * ecart, z: face.z + vers.z * ecart, pieds: hauteur } })
+      for (let n = 0; n < 300; n++) partie.avancer({ ...COMMANDES_NEUTRES, deplacement })
+      expect(partie.etat.joueur.pieds).toBeCloseTo(0, 2)
+      expect(partie.etat.joueur.auSol).toBe(true)
+      partie.liberer()
+    }
+})
+
+test.for(CAS)('%s : en marchant le long de l’estrade, 30 cm au-delà de son bord, le joueur descend au sol', async ([, i]) => {
+  const partie = await creerPartie({ depart: { x: -11.5, z: 7.7, pieds: 1 } })
+  for (let n = 0; n < 150; n++) partie.avancer({ ...COMMANDES_NEUTRES, avant: n < 30 ? 1 : 0, lacet: -Math.PI / 2, deplacement: i })
+  expect(partie.etat.joueur.x).toBeGreaterThan(-10.5)
+  expect(partie.etat.joueur.pieds).toBeCloseTo(0, 2)
+  partie.liberer()
+})
+
+test.for(BORDS)('en quittant %s et en lâchant la touche, le joueur ne finit jamais entre le pavé et le sol', async ([, face, vers, hauteur]) => {
+  const lacet = Math.atan2(-vers.x, -vers.z)
+  for (const deplacement of [0, 1, 2])
+    for (let tenue = 4; tenue <= 40; tenue += 2) {
+      // Parti du pavé, à 40 cm en retrait du bord.
+      const partie = await creerPartie({ depart: { x: face.x - vers.x * 0.4, z: face.z - vers.z * 0.4, pieds: hauteur } })
+      for (let n = 0; n < 20; n++) partie.avancer({ ...COMMANDES_NEUTRES, deplacement })
+      for (let n = 0; n < 360; n++) partie.avancer({ ...COMMANDES_NEUTRES, avant: n < tenue ? 1 : 0, lacet })
+      // Resté sur le pavé (jusqu'à 5 cm sous son dessus, posé sur l'arête), ou descendu au sol.
+      const { pieds } = partie.etat.joueur
+      expect(pieds > hauteur - 0.05 || pieds < 0.01).toBe(true)
+      partie.liberer()
+    }
 })
 
 test.for(CAS)('%s : hauteur de saut à 2 cm près, durée du saut à 2 pas près', async ([, i, p]) => {
