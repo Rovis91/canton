@@ -1,10 +1,12 @@
 # État du projet
 
-Mis à jour le 2026-12-23.
+Mis à jour le 2026-12-24.
 
 ## Où on en est
 
-Cahier v0.4 accepté par le porteur le 2026-12-23 (son titre dit encore « proposé » : à corriger à la prochaine modification du cahier). E1 (stand de tir) est en cours : l'agent va seul jusqu'à la première livraison à valider (`DECISIONS.md`). Spec de E1 : issue #1 de `Rovis91/canton`. Recherche et installation faites (`docs/recherche/`, `DECISIONS.md`).
+Cahier v0.5 le 2026-12-23 : construction et destruction entrent dans la v1 à la demande du porteur (`DECISIONS.md`, dernière ligne) ; la livraison de E1 n'est pas touchée ; barricades à E2, quartier et objets cassables à E4, murs et tourelles à E5. Tranché le 2026-12-24 : l'ennemi compare le temps du détour au temps de destruction (`DECISIONS.md`, dernière ligne, qui remplace « il casse toujours ») ; le § 8 du cahier le dit encore ouvert, à reporter à l'ouverture de E2. **E1 (stand de tir) est livrée au porteur le 2026-12-24 (commit `f00e1d5`) et attend sa validation.** Spec : issue #1 de `Rovis91/canton` ; tickets #2 à #7.
+
+Ce que contient la livraison : salle en blocs avec murs, piliers, estrade, rampe, dalle et trois travées d'arcade (module produit par script Blender) ; marche, sprint, saut ; touches lues par position ; sensibilité réglable ; pause quand le jeu perd la souris ; un pistolet avec son réel du tir ; un ennemi rapide qui revient sans fin (bouton pour le retirer) ; trois préréglages de déplacement et trois de tir, comparables en jeu ; mesure des images en retard ; robot sur circuit (`?robot` dans l'adresse). Lancement : double-clic sur `Lancer Canton.cmd`. Mode d'emploi de la séance : `docs/MODE_D_EMPLOI_E1.md`.
 
 ## Fait
 
@@ -12,22 +14,40 @@ Cahier v0.4 accepté par le porteur le 2026-12-23 (son titre dit encore « propo
 - Blender 5.3.1 vérifié : export GLB sans interface.
 - Méthode de travail, `CLAUDE.md`, hook de rappel des versions. Le hook est vérifié dans une session ouverte sur ce dossier : rappel sur `npm install three`, silence sur une commande neutre.
 - `/setup-matt-pocock-skills` fait : specs et tickets en issues GitHub sur `Rovis91/canton` (public), choix du porteur à la place du suivi local. Dossier relié au dépôt (`origin`). Les cinq étiquettes de tri existent sur GitHub.
+- E1 : recherche (`docs/recherche/`), installation, spec, six tickets implémentés, relus et fermés (issues #2 à #7, verdicts en commentaire), audit de fin d'étape (`ponytail-audit`, `ponytail-debt`) traité dans `6e7177a`, jeu construit vérifié dans un navigateur, livraison relue (verdict en bas). L'issue #1 (spec) reste ouverte jusqu'à la validation du porteur.
 
 ## Prochaine action
 
-1. E1 : faire passer la spec (issue #1) devant le sceptique, publier les tickets, les implémenter un par un.
-2. Suite du cycle de `WORKFLOW.md` jusqu'à la livraison de E1 au porteur.
+1. Recueillir la réponse du porteur aux questions P1 à P8 (`docs/MODE_D_EMPLOI_E1.md`) et ses remarques classées Bloquant, Gênant ou Idée.
+2. Un Bloquant devient un ticket de E1 (`WORKFLOW.md` § 6) ; Gênant et Idée vont dans `IDEES.md`. Inscrire dans `DECISIONS.md` les préréglages qu'il retient.
+3. Relire `IDEES.md` avec lui, puis après son accord : étiquette git `E1-validée`, `/retro`, et seulement alors E2.
 
 ## En attente du porteur
 
+- Valider E1 : jouer la séance du mode d'emploi et répondre à P1 à P8. Ce que l'agent n'a pas pu vérifier lui-même, son navigateur d'essai ne le permettant pas : la capture réelle de la souris (P7), le son réellement entendu (P5), la copie réelle du résultat (P8), le rythme réel des images sur sa machine (P4).
 - Activer la vérification automatique avant chaque commit : lancer une fois, dans le dossier du projet, `git config core.hooksPath .githooks`. La session de l'agent n'a pas le droit de le faire (son garde-fou de permissions l'a refusé) ; en attendant, l'agent lance types et tests à la main avant chaque commit.
 - Ce qu'il veut tester à la première livraison, dans ses mots : le déplacement et le moteur physique, avec des murs et un niveau ultra simplifié, pour voir comment le jeu réagit avant tout travail de graphisme ou de carte.
-- La planche `Canton-Xiguan.png` citée par le guide des niveaux est absente du dossier (à fournir avant E2).
+- Plan de la carte fourni le 2026-12-24 : `docs/carte/Xiguan.md`, images dans `docs/carte/images/` (sur la machine seulement, `plan.png` est le plan). Il remplace la planche manquante.
 - Les autres points ouverts du cahier § 8.
+
+## Mineurs de E1 laissés ouverts
+
+Relevés par les revues, sans effet sur les critères ; à reprendre si le porteur les remarque, ou à E2 :
+
+- Espace tenu plusieurs secondes, collé à l'estrade sans avancer : le joueur rebondit sur l'arête et monte jusqu'à 2 m.
+- Le long d'un pavé bas (dalle, bas des flancs de la rampe), touche tenue, le joueur reste jusqu'à 5 cm au-dessus du sol ; dans un coin dalle/mur il monte lentement sur la dalle (`DECISIONS.md`, 2026-12-24). Au bord de l'estrade, la descente le long de l'arête est lente (jusqu'à quelques secondes), comme avant toute correction.
+- Aux joints des dalles du sol, de rares pas raccourcis de moins de 3 cm.
+- En saut de biais, le joueur entre de moins de 1 cm dans les murs extérieurs, sans être compté.
+- L'ennemi s'immobilise vers 0,8 m du joueur (la spec dit qu'il cesse d'avancer à moins de 1 m).
+- Écran de départ : le chargeur affiche « 8 » avant le premier pas quand le préréglage de tir B est retenu.
+- Mesure : si l'onglet est caché pendant la seconde de préparation, l'annulation est manquée.
+- Tests : « en longeant un pavé » ne prouve la correction de `physique.ts` qu'en C (départ `x: -8.5`, `lacet: Math.PI / 2` le prouverait en A, B, C) ; la marge de 5 cm et la condition `auSol` de la même ligne ne sont fixées par aucun test ; la cible gardée par l'ennemi quand la navigation ne trouve pas de point n'a pas de test ; `RETARD_MS` n'est encadré qu'entre 20 et 20,1 ms ; tolérance des pieds du robot non fixée.
+- Registre des raccourcis (`shortcut:`) : contournement du contrôleur de Rapier (`physique.ts`), 32 agents au plus (`navigation.ts`), transformations des nœuds ignorées (`glb.ts`), cas non vus par le hook de rappel des versions.
+- Entorses au cycle, notées dans `DECISIONS.md` : tickets 2 à 4 codés pendant la revue de la spec ; `99efb46` mêle le ticket 5 et des corrections.
 
 ## À reprendre dans les specs (mineurs de la revue du cahier)
 
-Spec de E1 :
+Spec de E1 (les trois points sont repris dans la spec, issue #1) :
 
 - Le site construit par Vite ne s'ouvre pas par double-clic : prévoir un lanceur pour le porteur, ou mettre en ligne dès E1.
 - Mesure : rendu en 1920×1080 plutôt que fenêtre (une page ne peut pas se redimensionner) ; consigner la carte graphique et la fréquence de l'écran avec le chiffre.
@@ -35,6 +55,22 @@ Spec de E1 :
 
 Spec de E2 :
 
+- Écarts entre le plan V3 (`docs/carte/Xiguan.md`) et le cahier, à régler avec le porteur à l'ouverture de E2, en une seule modification du cahier :
+  - Lieux : le plan a quai, halle aux poissons, entrepôt, ateliers, logis, cour au banian, restaurant, place, marché à mezzanine, auberge, trois passerelles, escaliers A à D. Le cahier § 4 cite arcades, marché noyé, balcons, station de pompage, tour, et la vanne en extension : plus de tour, de station ni de halle noyée.
+  - Critère « tour visible depuis chaque carrefour » (§ 6) : sans tour, à remplacer par un repère par lieu (grue du quai, banian, bannière, linge).
+  - Eau : le canal borde la carte, la pluie et les flaques font l'ambiance ; l'eau ne décide plus des trajets. Vision § 1, zone à coût § 5, points ouverts « Eau » et « Vanne » à revoir.
+  - Ennemi devant une construction : le plan dit « comparer le temps du détour au temps de destruction », le porteur a confirmé cette règle le 2026-12-24.
+  - Un « démolisseur » apparaît dans le plan ; le cahier n'a que le rapide et le blindé lent.
+  - Arène de E2 : le plan propose place, escalier A, pont de l'auberge et escalier B ; le cahier dit « arcades + marché ».
+  - Emplacements proposés par le plan : tourelle sur la terrasse B, fenêtre des logis C, mur à la baie de livraison D.
+  - Critères candidats : aucun cul-de-sac, pas de couloir forcé de plus de 10 m sans alternative, rejouer la même vague selon trois stratégies à budget égal.
+  - Rendu (pluie, sol mouillé, ombres précalculées, étalonnage) : propositions pour E3 ; le cahier § 5 dit « couleurs de sommets évaluées à E3 ».
+  - `GUIDE_NIVEAUX.md` parle encore de la tour, de l'eau du marché et de la halle à vider : à aligner sur le plan.
+
+- Construction : trois modules de E1 se rouvrent. `src/partie/navigation.ts` (maillage en une tuile, fait une fois), `src/partie/physique.ts` (blocs de collision créés une fois ; un seul lancer de rayon sans filtre pour les balles, le coup de l'ennemi et ses pieds, à dédoubler pour « balles oui, corps non »).
+- À l'ouverture de E2 : reporter dans le cahier la règle « l'ennemi compare détour et destruction » (décidée le 2026-12-24) ; faire confirmer au porteur les choix de l'auteur listés au même endroit, et trancher le coup au corps à corps à travers la barricade.
+- Mineurs de la revue du cahier v0.5 : définir le robot économe et l'ordre de dépense du campeur ; hors de la fourchette 10 à 50 %, on corrige les prix, pas le seuil, mesuré sur le préréglage retenu ; journal avec le prix de tous les achats ; « Ce que tu valides » de E2 reprend les emplacements reconnus ; une barricade cassée pendant la mesure ; glossaire à mettre à jour (replacement, mur, emplacement, barricade, tourelle, socle, objet cassable).
+- Pour E4 : effet d'une explosion sur une construction ; faire reconnaître aussi chaque objet cassable. Pour E5 : cible de l'ennemi entre joueur et tourelle, socles atteignables, projectile du cracheur et barricade, tour visible murs posés.
 - Robot coureur : ajouter une durée plafond, il ne « termine » jamais une vague s'il ne tue pas.
 - Simulation : 1 000 parties par robot ou au total, préréglage de difficulté utilisé, sens de « tout est acheté » pour les achats répétables, délai minimal entre signal et dégât.
 - Journal : rang de la partie, point d'achat de chaque achat, relance suivie sur la séance.
@@ -57,3 +93,7 @@ Revue réglage des skills (`CLAUDE.md`, `WORKFLOW.md`, `docs/agents/`) : PASS le
 - `docs/agents/issue-tracker.md:22` : le champ `authorAssociation` de `gh pr list` est refusé par `gh` ; sans effet tant que le drapeau PR reste à `no`.
 
 Revue cahier v0.4 (et phrase de `WORKFLOW.md` sur l'hébergement) : PASS le 2026-12-23, à la troisième passe.
+
+Revue cahier v0.5 (construction et destruction) : FAIL puis PASS le 2026-12-23, à la deuxième passe.
+
+Revue livraison E1 : PASS le 2026-12-24, sur `f00e1d5`. Critères C1 à C30 rejoués sur `fd8b68b` (PASS, après un FAIL sur `ff0c639` dû au seul ticket #3) ; physique (C4 à C7, C13, C19) et jeu construit rejoués sur `e41921b` puis `f00e1d5` (PASS). C2 non prouvé : hook pre-commit non activé (voir « En attente du porteur »). Non vérifiable par l'agent : capture réelle de la souris, son entendu, copie réelle, rythme réel des images (questions P4, P5, P7, P8 au porteur).
