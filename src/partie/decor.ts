@@ -4,6 +4,7 @@
 
 // L'attribut de type : sans lui, Node ne charge pas la partie hors de Vite (docs/recherche/simulation.md).
 import arcade from './module-arcade.json' with { type: 'json' }
+import type { PointDAchat } from './achats.ts'
 
 export const GRILLE = 4
 export const DEMI_SALLE = 12 // la salle fait 24 m × 24 m
@@ -28,6 +29,13 @@ export interface Boite {
   max: [number, number, number]
 }
 
+/** Un rectangle au sol : ses bornes en x et en z, et la hauteur de son sol. */
+export interface Surface {
+  x: [number, number]
+  z: [number, number]
+  niveau: number
+}
+
 /** Le centre d'une entrée des ennemis, à la hauteur de son sol. */
 export interface Entree {
   x: number
@@ -45,6 +53,8 @@ export interface Decor {
    * sans rien régénérer (les emplacements des barricades, les liaisons de l'arène).
    */
   surfaces?: Record<string, Boite>
+  /** Les carrés des points d'achat : le joueur y achète quand ses pieds sont dedans, au niveau du carré. */
+  pointsDAchat?: Partial<Record<PointDAchat, Surface>>
 }
 
 /** Hors du décor : sous le sol, ou à la verticale d'aucun pavé de sol (au-delà des murs du pourtour). */

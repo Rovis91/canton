@@ -1,20 +1,30 @@
-// Critères C10, C11 et C12 de la spec E1 : le pistolet, par l'interface de la partie.
-// Les valeurs de sensation se lisent dans le code (`p`, le pistolet, et les constantes importées) : aucune n'est recopiée ici.
+// Les armes, par l'interface de la partie : critères C10, C11 et C12 de la spec E1 (le pistolet), C21 de la spec E2 (les trois
+// armes, la réserve, le changement d'arme, les plombs). Les achats et les munitions lâchées : achats.test.ts.
+// Les valeurs de sensation se lisent dans le code (`ARMES`, `p` pour le pistolet, les constantes importées) : aucune n'est recopiée ici.
 import { expect, test } from 'vitest'
-import { PISTOLET as p, RECUL_MAX, RESORPTION } from './arme.ts'
+import { ARMES, PISTOLET as p, RECUL_MAX, RESORPTION, type NomArme } from './arme.ts'
 import { DEPLACEMENT } from './deplacement.ts'
+import { DIFFICULTES, sansDegat } from './difficulte.ts'
+import { TYPES } from './ennemis.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_YEUX, PAS, creerPartie, type Commandes, type Partie } from './partie.ts'
 import { enPas } from './pas.ts'
 
 const DEGRES = 180 / Math.PI
 const SANS_DISPERSION = () => 0
+const NOMS = Object.keys(ARMES) as NomArme[]
+const SECONDES = NOMS.filter((nom) => nom !== 'pistolet')
 
-/** Une partie où le joueur, au sol, regarde le mur nord depuis (2, 8). */
-async function partieArmee(options: Parameters<typeof creerPartie>[0] = {}) {
-  const partie = await creerPartie({ depart: { x: 2, z: 8 }, ...options })
+/**
+ * Une partie où le joueur, au sol, regarde le mur nord depuis (2, 8), cette arme en main : le pistolet, ou une seconde arme
+ * donnée à la création. Les essais longs passent `ennemis: []`, qui retient les vagues.
+ */
+async function partieArmee(options: Parameters<typeof creerPartie>[0] = {}, nom: NomArme = 'pistolet') {
+  const partie = await creerPartie({ depart: { x: 2, z: 8 }, ...(nom === 'pistolet' ? {} : { seconde: nom }), ...options })
   for (let i = 0; i < 30; i++) partie.avancer(COMMANDES_NEUTRES)
   return partie
 }
+/** L'arme en main : son nom, son chargeur, sa réserve. */
+const enMain = (partie: Partie) => partie.etat.arme.portees[partie.etat.arme.enMain]!
 
 /** Avance d'un pas ; dit si un tir est parti. */
 function pas(partie: Partie, commandes: Partial<Commandes> = {}) {
@@ -42,14 +52,21 @@ test('les durées s’arrondissent au pas supérieur', () => {
   expect([0.15, 0.18, 0.11, 0.4, 0.5, 1.1, 1.3, 1.5, 1.7].map(enPas)).toEqual([9, 11, 7, 24, 30, 66, 78, 90, 102])
 })
 
-test('délai entre deux tirs', async () => {
-  const delai = enPas(p.delai)
+test('avant le premier pas, le joueur porte le pistolet seul, chargeur plein', async () => {
+  const partie = await creerPartie()
+  expect(partie.etat.pas).toBe(0)
+  expect(partie.etat.arme).toEqual({ portees: [{ nom: 'pistolet', balles: p.chargeur, reserve: p.reserve }], enMain: 0, recul: 0, recharge: 0, vise: false })
+  partie.liberer()
+})
+
+test.for(NOMS)('%s : délai entre deux tirs', async (nom) => {
+  const delai = enPas(ARMES[nom].delai)
   // Un clic un pas trop tôt ne tire pas ; au pas juste, il tire.
-  const tropTot = await partieArmee()
+  const tropTot = await partieArmee({}, nom)
   expect(pas(tropTot, { tir: true })).toBe(true)
   attendre(tropTot, delai - 2)
   expect(pas(tropTot, { tir: true })).toBe(false)
-  const juste = await partieArmee()
+  const juste = await partieArmee({}, nom)
   expect(pas(juste, { tir: true })).toBe(true)
   attendre(juste, delai - 1)
   expect(pas(juste, { tir: true })).toBe(true)
@@ -57,12 +74,16 @@ test('délai entre deux tirs', async () => {
   juste.liberer()
 })
 
-test('clic tenu, tir continu ou coup par coup', async () => {
-  const partie = await partieArmee()
+test.for(NOMS)('%s : clic tenu, tir continu ou coup par coup', async (nom) => {
+  const partie = await partieArmee({}, nom)
   let tirs = 0
-  for (let n = 0; n < 3 * enPas(p.delai); n++) if (pas(partie, { tir: true })) tirs++
-  expect(tirs).toBe(p.continu ? 3 : 1)
+  for (let n = 0; n < 3 * enPas(ARMES[nom].delai); n++) if (pas(partie, { tir: true })) tirs++
+  expect(tirs).toBe(ARMES[nom].continu ? 3 : 1)
   partie.liberer()
+})
+
+test('les armes couvrent les deux façons de tirer : sans cela, l’une des deux n’aurait pas de preuve', () => {
+  expect(new Set(NOMS.map((nom) => ARMES[nom].continu))).toEqual(new Set([true, false]))
 })
 
 /** Vide le chargeur, un clic à la fois. */
@@ -73,24 +94,150 @@ function vider(partie: Partie, balles: number, delai: number) {
   }
 }
 
-test('chargeur, rechargement au clic sur chargeur vide et à la touche', async () => {
-  const partie = await partieArmee()
-  expect(partie.etat.arme.balles).toBe(p.chargeur)
-  vider(partie, p.chargeur, enPas(p.delai))
-  expect(partie.etat.arme.balles).toBe(0)
+test.for(NOMS)('%s : chargeur, rechargement au clic sur chargeur vide et à la touche, pris sur la réserve à la fin du rechargement', async (nom) => {
+  const a = ARMES[nom]
+  const partie = await partieArmee({ ennemis: [] }, nom)
+  expect(enMain(partie)).toEqual({ nom, balles: a.chargeur, reserve: a.reserve })
+  vider(partie, a.chargeur, enPas(a.delai))
+  expect(enMain(partie).balles).toBe(0)
   // Chargeur vide : le clic ne tire pas, il recharge.
   expect(pas(partie, { tir: true })).toBe(false)
-  attendre(partie, enPas(p.rechargement) - 1)
-  expect(partie.etat.arme.balles).toBe(0)
+  attendre(partie, enPas(a.rechargement) - 1)
+  expect(enMain(partie)).toEqual({ nom, balles: 0, reserve: a.reserve })
   attendre(partie, 1)
-  expect(partie.etat.arme.balles).toBe(p.chargeur)
-  // La touche de rechargement fait de même, et on ne tire pas pendant le rechargement.
+  expect(enMain(partie)).toEqual({ nom, balles: a.chargeur, reserve: a.reserve - a.chargeur })
+  // La touche de rechargement fait de même, pour la balle qui manque, et on ne tire pas pendant le rechargement : le délai
+  // entre deux tirs est passé, lui seul ne retient donc pas ce clic.
   expect(pas(partie, { tir: true })).toBe(true)
-  attendre(partie, enPas(p.delai), { recharger: true })
+  attendre(partie, enPas(a.delai))
+  attendre(partie, 1, { recharger: true })
   expect(pas(partie, { tir: true })).toBe(false)
-  expect(partie.etat.arme.balles).toBe(p.chargeur - 1)
-  attendre(partie, enPas(p.rechargement))
-  expect(partie.etat.arme.balles).toBe(p.chargeur)
+  attendre(partie, enPas(a.rechargement) - 2)
+  expect(enMain(partie).balles).toBe(a.chargeur - 1)
+  attendre(partie, 1)
+  expect(enMain(partie)).toEqual({ nom, balles: a.chargeur, reserve: a.reserve - a.chargeur - 1 })
+  // Chargeur plein, la touche ne lance rien.
+  attendre(partie, 1, { recharger: true })
+  expect(partie.etat.arme.recharge).toBe(0)
+  partie.liberer()
+})
+
+test('C21 : le pistolet ne manque jamais de munitions, sa réserve est sans fin', async () => {
+  expect(p.reserve).toBe(Infinity)
+  const partie = await partieArmee({ ennemis: [] })
+  for (let chargeur = 0; chargeur < 3; chargeur++) {
+    vider(partie, p.chargeur, enPas(p.delai))
+    expect(pas(partie, { tir: true })).toBe(false)
+    attendre(partie, enPas(p.rechargement))
+    expect(enMain(partie)).toEqual({ nom: 'pistolet', balles: p.chargeur, reserve: Infinity })
+  }
+  partie.liberer()
+})
+
+test.for(SECONDES)('C21, %s : sa réserve est finie ; elle vidée, le dernier chargeur n’est rempli que de ce qu’il en reste, puis le clic ne tire plus et rien ne se recharge', async (nom) => {
+  const a = ARMES[nom]
+  expect(Number.isFinite(a.reserve)).toBe(true)
+  expect(a.reserve).toBeGreaterThan(0)
+  const partie = await partieArmee({ ennemis: [] }, nom)
+  // Un tir puis la touche : la réserve n'est plus un nombre entier de chargeurs.
+  let tirs = 1
+  expect(pas(partie, { tir: true })).toBe(true)
+  attendre(partie, enPas(a.rechargement) + 1, { recharger: true })
+  expect(enMain(partie)).toEqual({ nom, balles: a.chargeur, reserve: a.reserve - 1 })
+  for (let n = 0; n < 20_000 && (enMain(partie).balles > 0 || enMain(partie).reserve > 0 || partie.etat.arme.recharge > 0); n++) {
+    if (pas(partie, { tir: n % 2 === 0 })) tirs++
+    expect(enMain(partie).reserve).toBeGreaterThanOrEqual(0)
+    expect(enMain(partie).balles).toBeLessThanOrEqual(a.chargeur)
+  }
+  expect(tirs).toBe(a.chargeur + a.reserve)
+  expect(enMain(partie)).toEqual({ nom, balles: 0, reserve: 0 })
+  for (let n = 0; n < 2 * enPas(a.rechargement); n++) {
+    expect(pas(partie, { tir: n % 2 === 0, recharger: true })).toBe(false)
+    expect(partie.etat.arme.recharge).toBe(0)
+  }
+  expect(enMain(partie)).toEqual({ nom, balles: 0, reserve: 0 })
+  partie.liberer()
+})
+
+test('C21 : changer d’arme est immédiat, annule le rechargement en cours et garde le chargeur de chacune', async () => {
+  const pompe = ARMES.pompe
+  const partie = await partieArmee({ ennemis: [] }, 'pompe')
+  const { arme } = partie.etat
+  expect(arme).toMatchObject({ enMain: 1, portees: [{ nom: 'pistolet' }, { nom: 'pompe' }] })
+  expect(pas(partie, { tir: true })).toBe(true)
+  attendre(partie, 1)
+  // Le pistolet pris en main tire au même pas.
+  expect(pas(partie, { prendre: 0, tir: true })).toBe(true)
+  expect(arme.enMain).toBe(0)
+  expect(arme.portees).toEqual([{ nom: 'pistolet', balles: p.chargeur - 1, reserve: p.reserve }, { nom: 'pompe', balles: pompe.chargeur - 1, reserve: pompe.reserve }])
+  // Son rechargement est lancé, puis annulé par le changement d'arme : il n'aura pas lieu, même le temps passé.
+  attendre(partie, 1, { recharger: true })
+  expect(arme.recharge).toBeGreaterThan(0)
+  attendre(partie, 1, { prendre: 1 })
+  expect(arme).toMatchObject({ enMain: 1, recharge: 0 })
+  attendre(partie, enPas(p.rechargement) + 1)
+  attendre(partie, 1, { prendre: 0 })
+  expect(arme).toMatchObject({ enMain: 0, recharge: 0 })
+  expect(arme.portees).toEqual([{ nom: 'pistolet', balles: p.chargeur - 1, reserve: p.reserve }, { nom: 'pompe', balles: pompe.chargeur - 1, reserve: pompe.reserve }])
+  // Prendre l'arme déjà en main, ou une arme qu'on ne porte pas, ne change rien.
+  for (const prendre of [0, 2, -1, 0.5]) {
+    attendre(partie, 1, { prendre })
+    expect(arme.enMain).toBe(0)
+  }
+  partie.liberer()
+  // Sans seconde arme, il n'y a rien à prendre.
+  const seul = await partieArmee({ ennemis: [] })
+  attendre(seul, 1, { prendre: 1 })
+  expect(seul.etat.arme).toMatchObject({ enMain: 0, portees: [{ nom: 'pistolet' }] })
+  seul.liberer()
+})
+
+test.for(SECONDES)('%s : un aller-retour par le pistolet ne raccourcit pas son délai entre deux tirs', async (nom) => {
+  const delai = enPas(ARMES[nom].delai)
+  expect(delai).toBeGreaterThan(3)
+  const partie = await partieArmee({ ennemis: [] }, nom)
+  expect(pas(partie, { tir: true })).toBe(true)
+  attendre(partie, 1, { prendre: 0 })
+  expect(pas(partie, { prendre: 1, tir: true })).toBe(false)
+  attendre(partie, delai - 3)
+  expect(pas(partie, { tir: true })).toBe(true)
+  partie.liberer()
+})
+
+test('C21 : le fusil à pompe tire en un tir le nombre de plombs du code, chacun avec sa dispersion, pour une seule balle du chargeur et un seul recul', async () => {
+  const { plombs, dispersion, chargeur, recul } = ARMES.pompe
+  expect(plombs).toBeGreaterThan(1)
+  const partie = await partieArmee({ ennemis: [], graine: 5 }, 'pompe')
+  expect(pas(partie, { tir: true })).toBe(true)
+  expect(partie.etat.evenements.filter((e) => e.type === 'tir')).toHaveLength(1)
+  const impacts = partie.etat.evenements.filter((e) => e.type === 'impact').map((e) => e.point)
+  expect(impacts).toHaveLength(plombs)
+  expect(new Set(impacts.map(String)).size).toBe(plombs)
+  for (const impact of impacts) expect(angles(partie, impact).ecart).toBeLessThanOrEqual(dispersion + 1e-3)
+  expect(enMain(partie).balles).toBe(chargeur - 1)
+  expect(partie.etat.arme.recul).toBeCloseTo(Math.min(RECUL_MAX, recul), 6)
+  // Les autres armes : une balle par tir.
+  for (const nom of NOMS.filter((n) => ARMES[n].plombs === 1)) {
+    const autre = await partieArmee({ ennemis: [] }, nom)
+    pas(autre, { tir: true })
+    expect(autre.etat.evenements.filter((e) => e.type === 'impact')).toHaveLength(1)
+    autre.liberer()
+  }
+  partie.liberer()
+})
+
+test.for(NOMS)('%s : chaque balle ou plomb retire à l’ennemi les dégâts de cette arme', async (nom) => {
+  const { plombs, degats } = ARMES[nom]
+  // Une boule blindée à qui il reste un point de vie après un tir dont tout porte : à 3 m, sans dispersion.
+  const { B } = DIFFICULTES
+  const difficulte = { ...sansDegat(B), ennemis: { ...sansDegat(B).ennemis, blindee: { ...sansDegat(B).ennemis.blindee, vie: plombs * degats + 1 } } }
+  const partie = await creerPartie({ depart: { x: 2, z: 8 }, ...(nom === 'pistolet' ? {} : { seconde: nom }), hasard: SANS_DISPERSION, difficulte, ennemis: [{ type: 'blindee', x: 2, z: 5 }] })
+  pas(partie)
+  const { joueur, ennemis } = partie.etat
+  const tangage = Math.atan2(ennemis[0]!.pieds + TYPES.blindee.rayon - (joueur.pieds + HAUTEUR_YEUX), joueur.z - ennemis[0]!.z)
+  expect(pas(partie, { tir: true, tangage })).toBe(true)
+  expect(partie.etat.ennemis).toMatchObject([{ vie: 1, touche: true }])
+  expect(partie.etat.evenements.filter((e) => e.type === 'impact')).toEqual([])
   partie.liberer()
 })
 
@@ -114,19 +261,29 @@ test('recul ajouté par tir, résorbé à la vitesse du code, qui fait monter le
   partie.liberer()
 })
 
-test('le relèvement cumulé d’un chargeur vidé à la cadence la plus rapide est celui du calcul, plafond compris', async () => {
-  const partie = await partieArmee()
-  const delai = enPas(p.delai)
+/** Relèvement qu'atteindrait cette arme en vidant son chargeur à sa cadence la plus rapide, s'il n'était pas plafonné. */
+function releveSansPlafond(nom: NomArme) {
+  const a = ARMES[nom]
+  // Chaque tir ajoute son recul ; entre deux tirs, il s'en résorbe une part.
+  return a.recul + (a.chargeur - 1) * Math.max(0, a.recul - RESORPTION * PAS * enPas(a.delai))
+}
+
+test.for(NOMS)('%s : le relèvement cumulé d’un chargeur vidé à la cadence la plus rapide est celui du calcul, plafond compris', async (nom) => {
+  const a = ARMES[nom]
+  const partie = await partieArmee({}, nom)
+  const delai = enPas(a.delai)
   let plusHaut = 0
-  for (let n = 0; n < p.chargeur * delai; n++) {
+  for (let n = 0; n < a.chargeur * delai; n++) {
     pas(partie, { tir: n % delai === 0 })
     plusHaut = Math.max(plusHaut, partie.etat.arme.recul)
   }
-  expect(partie.etat.arme.balles).toBe(0)
-  // Chaque tir ajoute son recul ; entre deux tirs, il s'en résorbe une part. Le cumul s'arrête au plafond.
-  const gainParTir = Math.max(0, p.recul - RESORPTION * PAS * delai)
-  expect(plusHaut).toBeCloseTo(Math.min(RECUL_MAX, p.recul + (p.chargeur - 1) * gainParTir), 6)
+  expect(enMain(partie).balles).toBe(0)
+  expect(plusHaut).toBeCloseTo(Math.min(RECUL_MAX, releveSansPlafond(nom)), 6)
   partie.liberer()
+})
+
+test('une arme au moins atteint le plafond du relèvement en vidant son chargeur : sans elle, le plafond n’aurait pas de preuve', () => {
+  expect(Math.max(...NOMS.map(releveSansPlafond))).toBeGreaterThan(RECUL_MAX)
 })
 
 /** 200 tirs espacés, recul résorbé : l'écart de chacun à l'axe du viseur, en degrés. */
@@ -134,7 +291,7 @@ async function ecarts(viser: boolean) {
   const partie = await partieArmee({ graine: 7, ennemis: [] }) // sans ennemi : une balle qui le touche ne laisse pas d'impact
   const resultat: number[] = []
   while (resultat.length < 200) {
-    if (partie.etat.arme.balles === 0) attendre(partie, enPas(p.rechargement) + 2, { viser, recharger: true })
+    if (enMain(partie).balles === 0) attendre(partie, enPas(p.rechargement) + 2, { viser, recharger: true })
     resultat.push(angles(partie, tirer(partie, { viser })).ecart)
     attendre(partie, Math.ceil(p.recul / (RESORPTION * PAS)) + 1, { viser }) // le temps que le recul se résorbe
   }

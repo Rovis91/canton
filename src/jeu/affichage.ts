@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { ARENE, EMPLACEMENTS, ENTREES_ARENE, POINTS_D_ACHAT, type Surface } from '../partie/arene.ts'
 import { ENTREES, STAND_DE_TIR, TRAVEES, type Decor, type Pave, type TypePave } from '../partie/decor.ts'
 import { TYPES, type TypeEnnemi } from '../partie/ennemis.ts'
+import type { NomArme } from '../partie/arme.ts'
 import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR, type Etat } from '../partie/partie.ts'
 import { nomCarte } from './mesure.ts'
 import type { Vue } from './touches.ts'
@@ -164,10 +165,16 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
     blindee: new THREE.SphereGeometry(TYPES.blindee.rayon, 24, 16),
   }
 
-  // L'arme : un bloc en bas à droite de la vue, qui sort du cadre pendant le rechargement.
+  // L'arme : un bloc en bas à droite de la vue, qui sort du cadre pendant le rechargement. Chaque arme a ses proportions
+  // (largeur, hauteur, longueur du bloc du pistolet), pour voir laquelle on a en main ; plus long, le bloc s'allonge vers l'avant.
   const arme = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.13, 0.4), new THREE.MeshLambertMaterial({ color: 0x33383c }))
   arme.position.set(0.2, -0.2, -0.45)
   camera.add(arme)
+  const PROPORTIONS: Record<NomArme, [number, number, number]> = { pistolet: [1, 1, 1], pompe: [1.5, 1, 1.5], assaut: [1, 1.3, 1.8] }
+
+  // Les boîtes de munitions lâchées : des blocs créés à la demande, dans l'orange des interactions.
+  const boites: THREE.Mesh[] = []
+  const formeBoite = new THREE.BoxGeometry(0.45, 0.3, 0.3)
 
   // Les marques d'impact : un petit nombre de points sombres, réemployés tour à tour.
   const marques = Array.from({ length: 40 }, () => new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), new THREE.MeshBasicMaterial({ color: 0x1a1a1a })))
@@ -243,6 +250,19 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
         bloc.position.set(place.x, place.pieds + TYPES[ennemi.type].rayon, place.z)
         bloc.material.color.set(ennemi.touche ? TEINTE_TOUCHE : ennemi.signal ? TEINTE_SIGNAL : TEINTES_ENNEMIS[ennemi.type])
       }
+      for (let i = 0; i < Math.max(boites.length, etat.boites.length); i++) {
+        let bloc = boites[i]
+        if (!bloc) {
+          bloc = boites[i] = new THREE.Mesh(formeBoite, interaction)
+          scene.add(bloc)
+        }
+        const boite = etat.boites[i]
+        bloc.visible = boite !== undefined
+        if (boite) bloc.position.set(boite.x, boite.pieds + 0.15, boite.z)
+      }
+      const proportions = PROPORTIONS[etat.arme.portees[etat.arme.enMain]!.nom]
+      arme.scale.set(...proportions)
+      arme.position.z = -0.45 - (proportions[2] - 1) * 0.2
       if (vue) {
         camera.position.set(x, pieds + HAUTEUR_YEUX, z)
         // Le recul relève la vue ; viser resserre le champ ; recharger fait sortir l'arme du cadre.

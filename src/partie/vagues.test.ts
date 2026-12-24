@@ -261,6 +261,17 @@ test('C20 : tant qu’il en reste, l’armure prend sa part de chaque coup, dans
   partie.liberer()
 })
 
+test('C20 : un coup plus fort que ce qu’il reste de vie la laisse à zéro, jamais dessous', async () => {
+  // Des dégâts qui ne tombent pas pile : les deux tiers de la vie à chaque coup.
+  const degats = (2 * JOUEUR.vie) / 3
+  const difficulte = { ...B, ennemis: { ...B.ennemis, boule: { ...B.ennemis.boule, degats } } }
+  const partie = await creerPartie({ difficulte, ennemis: [{ type: 'boule', x: 2, z: 0 }] })
+  while (!partie.etat.finie && partie.etat.pas < 3000) avancer(partie, 1)
+  expect(partie.etat.compteurs.coupsRecus).toBe(2)
+  expect(partie.etat).toMatchObject({ finie: true, vie: 0 })
+  partie.liberer()
+})
+
 // --- Rejeu ---
 
 test('deux parties de même graine et de même préréglage, le robot du circuit tirant sur les vagues : le même état, pas après pas, jusqu’à la mort', async () => {

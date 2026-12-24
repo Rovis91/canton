@@ -79,11 +79,14 @@ _Éviter_ : barrière, planche, mur (un mur arrête aussi les balles et la vue)
 Remettre intacte une construction encore debout, pour une part de son prix ; détruite, elle se rachète plein prix.
 
 **Point d'achat** :
-Un endroit de la carte où le joueur dépense son argent en armes, munitions, soins, armure et atouts : l'armurerie et l'infirmerie. Une construction, elle, se paie sur son emplacement.
+Un endroit de la carte où le joueur dépense son argent en armes, munitions, soins, armure et atouts : l'armurerie et l'infirmerie. On y achète pendant l'intermède, debout dans son carré. Une construction, elle, se paie sur son emplacement.
 _Éviter_ : boutique, magasin, shop, marchand
 
+**Carré** :
+Le marquage au sol d'un point d'achat, 4 m de côté autour de sa borne. « Dans le carré » : les pieds du joueur dedans, à son niveau.
+
 **Article** :
-Ce qui s'achète à un point d'achat.
+Ce qui s'achète à un point d'achat. Sa liste s'affiche dans le carré, chaque article avec sa touche, son prix et son état : possédé, rien à remplir, trop cher.
 
 **Décor** :
 Une liste de pavés et le point où le joueur commence, et recommence s'il en sort : l'arène, le stand de tir, ou un décor de test. Il porte aussi ses entrées et ses surfaces marquées.
@@ -149,12 +152,16 @@ _Éviter_ : bonus, récompense
 Le répit avant la première vague puis entre deux vagues, 45 s au plus, que le joueur écourte en tenant une touche une demi-seconde : le seul moment où l'on achète, construit et répare.
 _Éviter_ : pause (c'est autre chose), entracte, phase d'achat
 
+**Seconde arme** :
+L'arme payante que le joueur porte en plus du pistolet : le fusil à pompe ou le fusil d'assaut. Sa réserve de munitions est finie, celle du pistolet ne l'est pas ; acheter l'autre la remplace.
+_Éviter_ : arme principale, arme secondaire
+
 **Atout** :
-Un avantage acheté à l'infirmerie, gardé jusqu'à la fin de la partie.
+Un avantage acheté à l'infirmerie, une seule fois, gardé jusqu'à la fin de la partie : « Mains sûres » (rechargement plus court), « Cuir épais » (vie maximale plus haute), « Bricoleur » (poser et réparer coûte moins cher).
 _Éviter_ : perk, bonus, amélioration
 
 **Munitions lâchées** :
-Les munitions de base qu'un ennemi tué laisse parfois au sol, à ramasser en passant dessus.
+La boîte de munitions pour la seconde arme qu'un ennemi tué laisse parfois au sol, par tirage à graine, et seulement si le joueur porte une seconde arme. Elle se ramasse en passant à moins d'un mètre, au même niveau, rend une part de la réserve, et disparaît à la fin de l'intermède suivant.
 _Éviter_ : loot, drop, butin
 
 **À portée de coup** :
@@ -164,7 +171,7 @@ Assez près pour donner le signal. Du joueur : la distance au sol entre le bord 
 Le retour à une entrée d'un ennemi bloqué : il s'est déplacé de moins de 0,5 m en 5 s sans attaquer (le joueur ou une construction) et sans attendre son tour, c'est-à-dire sans avoir un chemin complet vers une cible qu'un autre ennemi attaque déjà (ou, si le joueur est hors du maillage, vers le dernier point où il le visait).
 
 **Préréglage** :
-Un des trois jeux de valeurs de la difficulté, A « clément », B « tendu » ou C « rude », que le porteur compare en jeu : il porte les vagues, les gains et la prime, l'argent de départ, les prix, la solidité des constructions, la résistance et les dégâts des ennemis. Il se choisit sur l'écran de départ et dans le panneau de pause ; en changer commence une nouvelle partie. Le déplacement et le tir n'ont plus de préréglage depuis E2 : le jeu garde les réglages que le porteur a retenus à E1 (déplacement « vif », tir « nerveux »).
+Un des trois jeux de valeurs de la difficulté, A « clément », B « tendu » ou C « rude », que le porteur compare en jeu : il porte les vagues, les gains et la prime, l'argent de départ, les prix, la chance de munitions lâchées, la solidité des constructions, la résistance et les dégâts des ennemis. Il se choisit sur l'écran de départ et dans le panneau de pause ; en changer commence une nouvelle partie. Le déplacement et le tir n'ont plus de préréglage depuis E2 : le jeu garde les réglages que le porteur a retenus à E1 (déplacement « vif », tir « nerveux »).
 _Éviter_ : profil, configuration, réglage, mode
 
 **Armure** :
@@ -204,7 +211,7 @@ L'unité de temps de la partie : un soixantième de seconde.
 _Éviter_ : tick, frame, image
 
 **Commandes** :
-Ce que le joueur ou un robot demande à la partie pendant un pas : direction, sprint, saut, tir, visée, rechargement, orientation de la vue, écourter l'intermède.
+Ce que le joueur ou un robot demande à la partie pendant un pas : direction, sprint, saut, tir, visée, rechargement, orientation de la vue, écourter l'intermède, prendre en main une arme portée, acheter un article de la liste affichée.
 _Éviter_ : inputs, entrées (réservé au décor)
 
 **Robot** :

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { TOUCHES, commandesClavier, tourner } from './touches.ts'
+import { CHIFFRES, TOUCHES, commandeChiffre, commandesClavier, tourner } from './touches.ts'
 
 test('les touches sont lues par position (codes physiques)', () => {
   expect(TOUCHES).toMatchObject({ KeyW: 'avancer', KeyS: 'reculer', KeyA: 'gauche', KeyD: 'droite', ShiftLeft: 'sprint', Space: 'saut', KeyR: 'recharger', KeyF: 'ecourter' })
@@ -14,6 +14,17 @@ test('les touches tenues donnent les commandes du clavier', () => {
   expect(commandesClavier(new Set(['KeyW', 'ShiftLeft', 'Space']))).toEqual({ avant: 1, droite: 0, sprint: true, saut: true, recharger: false, ecourter: false })
   expect(commandesClavier(new Set(['KeyR'])).recharger).toBe(true)
   expect(commandesClavier(new Set(['KeyF']))).toEqual({ avant: 0, droite: 0, ...repos, ecourter: true })
+})
+
+test('les chiffres du haut du clavier sont lus par position : la touche « 1 » a le rang 0, jusqu’à « 5 »', () => {
+  expect(CHIFFRES).toEqual({ Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4 })
+})
+
+test('une touche chiffre achète tant que la liste d’un point d’achat est affichée, et sinon change d’arme', () => {
+  expect(commandeChiffre(1, true)).toEqual({ acheter: 1, prendre: null })
+  expect(commandeChiffre(1, false)).toEqual({ acheter: null, prendre: 1 })
+  expect(commandeChiffre(null, true)).toEqual({ acheter: null, prendre: null })
+  expect(commandeChiffre(null, false)).toEqual({ acheter: null, prendre: null })
 })
 
 test('la vue tourne à gauche quand la souris va à gauche, et le regard s’arrête à la verticale', () => {

@@ -4,17 +4,12 @@
 // Ce que la spec ne cote pas, choisi ici : les murs du pourtour sont posés hors des cotes, épais de 1 m ; les murs entre deux
 // zones et le mur est de la halle sont à cheval sur leur ligne, épais de 0,4 m comme une barricade ; un garde-corps fait
 // 0,2 m d'épaisseur et se pose au bord de sa dalle ; les étals et les bornes.
-import { GRILLE, type Boite, type Decor, type Pave, type TypePave } from './decor.ts'
+import type { PointDAchat } from './achats.ts'
+import { GRILLE, type Boite, type Decor, type Pave, type Surface, type TypePave } from './decor.ts'
 import { RAYON_BLINDEE } from './navigation.ts'
 
+export type { Surface } from './decor.ts'
 type Bornes = [number, number]
-
-/** Un rectangle au sol : ses bornes en x et en z, et la hauteur de son sol. */
-export interface Surface {
-  x: Bornes
-  z: Bornes
-  niveau: number
-}
 
 /** Hauteur de l'étage. */
 export const ETAGE = 4
@@ -70,7 +65,7 @@ export const ENTREES_ARENE = {
 export const POINTS_D_ACHAT = {
   armurerie: { x: [0, 4], z: [36, 40], niveau: 0 },
   infirmerie: { x: [40, 44], z: [8, 12], niveau: ETAGE },
-} satisfies Record<string, Surface>
+} satisfies Record<PointDAchat, Surface>
 
 /** Une surface marquée déborde de part et d'autre de son passage : la demi-épaisseur d'une barricade, plus le rayon de la boule blindée. */
 const DEBORD = EPAISSEUR / 2 + RAYON_BLINDEE
@@ -148,6 +143,7 @@ export const ARENE: Decor = {
   depart: { x: (place.x[0] + place.x[1]) / 2, z: (place.z[0] + place.z[1]) / 2 },
   entrees: Object.values(ENTREES_ARENE).map(({ x, z, niveau }) => ({ x: (x[0] + x[1]) / 2, z: (z[0] + z[1]) / 2, pieds: niveau })),
   surfaces: SURFACES,
+  pointsDAchat: POINTS_D_ACHAT,
   paves: [
     // Le sol passe aussi sous l'auberge ; au nord de la rue et de la terrasse, on est hors de l'arène.
     ...pavage('sol', [0, 44], [-1, 0], [0, 40], (x, z) => x >= 24 && z < 8),

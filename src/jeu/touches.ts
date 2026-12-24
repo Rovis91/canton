@@ -16,6 +16,17 @@ export const TOUCHES: Record<string, Action> = {
   KeyF: 'ecourter',
 }
 
+/** Les chiffres du haut du clavier, par position : la touche « 1 » a le rang 0. */
+export const CHIFFRES: Record<string, number> = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4 }
+
+/**
+ * Ce que demande une touche chiffre, d'après son rang : tant que la liste d'un point d'achat est affichée, acheter l'article
+ * de ce rang ; sinon, prendre en main l'arme de ce rang. Sans touche (null), rien.
+ */
+export function commandeChiffre(rang: number | null, listeAffichee: boolean) {
+  return { acheter: listeAffichee ? rang : null, prendre: listeAffichee ? null : rang }
+}
+
 /** Commandes du clavier d'après les codes des touches tenues. */
 export function commandesClavier(tenues: ReadonlySet<string>) {
   const tenue = (action: Action) => [...tenues].some((code) => TOUCHES[code] === action)

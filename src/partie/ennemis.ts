@@ -248,7 +248,7 @@ export function creerEnnemis(navigation: Navigation, lancerRayon: Physique['lanc
     /**
      * Une balle tirée : le premier ennemi sur son trajet, avant la distance donnée (celle du décor), la reçoit et perd ces
      * points de vie ; elle ne va pas plus loin. À zéro il meurt et sort du jeu. Rend la distance du point touché, le type de
-     * l'ennemi et s'il en meurt, ou null si elle n'en touche aucun.
+     * l'ennemi, où il se tient et s'il en meurt, ou null si elle n'en touche aucun.
      */
     tirer(origine: Triplet, direction: Triplet, portee: number, degats: number) {
       let touche: Ennemi | undefined
@@ -266,7 +266,7 @@ export function creerEnnemis(navigation: Navigation, lancerRayon: Physique['lanc
         touche.agent.retirer()
         horde.splice(horde.indexOf(touche), 1)
       }
-      return { distance, mort, type: touche.type }
+      return { distance, mort, type: touche.type, corps: touche.corps }
     },
     /** Un pas : poursuite, signaux, coups, replacements. Rend les coups portés au joueur, chacun avec son auteur, et le nombre de replacements du pas. */
     avancer(joueur: Corps) {

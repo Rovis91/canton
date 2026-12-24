@@ -191,9 +191,10 @@ small {
   font-size: 1.4rem;
 }
 
-/* Ce que le joueur lit en jouant : la vague en haut, sa vie et son argent en bas à gauche, son chargeur en bas à droite. */
+/* Ce que le joueur lit en jouant : la vague en haut, sa vie et son argent en bas à gauche, son arme et ses munitions en bas à droite, la liste d'un point d'achat à gauche. */
 #vague,
 #message,
+#achats,
 #joueur,
 #chargeur {
   position: fixed;
@@ -218,8 +219,17 @@ small {
   top: 4.5rem;
 }
 
-#message:empty {
+#message:empty,
+#achats:empty {
   display: none;
+}
+
+#achats {
+  left: 1.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  border-left: 4px solid #e8833a;
+  white-space: pre;
 }
 
 #joueur {

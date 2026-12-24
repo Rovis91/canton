@@ -1,5 +1,6 @@
 // Les trois préréglages de difficulté (spec E2, « Préréglages de difficulté » et « Vagues ») : des tables, que le porteur compare
 // en jeu. Tout ce qui s'y trouve est valeur de sensation : les tests le lisent ici, jamais dans une copie.
+import type { Article } from './achats.ts'
 import type { TypeEnnemi } from './ennemis.ts'
 
 /** Une vague écrite. Ses boules apparaissent d'abord, puis ses boules blindées, une à une, tour à tour à chacune de ses entrées. */
@@ -23,6 +24,10 @@ export interface Difficulte {
   /** Argent versé à la fin de chaque vague. */
   prime: number
   argentDeDepart: number
+  /** Le prix de chaque article des points d'achat. */
+  prix: Record<Article, number>
+  /** Chance, de 0 à 1, qu'un ennemi tué laisse une boîte de munitions pour la seconde arme. */
+  chanceMunitions: number
 }
 
 const vague = (boules: number, blindees: number, entrees: number[], cadence: number): Vague => ({ boules, blindees, entrees, cadence })
@@ -48,6 +53,8 @@ export const DIFFICULTES = {
     facteur: 1.1,
     prime: 60,
     argentDeDepart: 150,
+    prix: { pompe: 150, assaut: 280, munitions: 40, soins: 60, armure: 80, mainsSures: 200, cuirEpais: 250, bricoleur: 150 },
+    chanceMunitions: 0.2,
   },
   B: {
     nom: 'tendu',
@@ -67,6 +74,8 @@ export const DIFFICULTES = {
     facteur: 1.15,
     prime: 50,
     argentDeDepart: 100,
+    prix: { pompe: 200, assaut: 350, munitions: 50, soins: 80, armure: 100, mainsSures: 250, cuirEpais: 300, bricoleur: 200 },
+    chanceMunitions: 0.15,
   },
   C: {
     nom: 'rude',
@@ -86,6 +95,8 @@ export const DIFFICULTES = {
     facteur: 1.2,
     prime: 40,
     argentDeDepart: 50,
+    prix: { pompe: 250, assaut: 420, munitions: 60, soins: 100, armure: 120, mainsSures: 300, cuirEpais: 350, bricoleur: 250 },
+    chanceMunitions: 0.1,
   },
 } satisfies Record<string, Difficulte>
 

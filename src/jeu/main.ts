@@ -1,16 +1,18 @@
 // Le jeu dans le navigateur : donne les commandes du clavier et de la souris à la partie, et l'affiche.
 import { Timer } from 'three'
+import type { Article, PointDAchat } from '../partie/achats.ts'
 import { ARENE } from '../partie/arene.ts'
+import type { NomArme } from '../partie/arme.ts'
 import { STAND_DE_TIR } from '../partie/decor.ts'
 import { DIFFICULTES, sansDegat, type NomDifficulte } from '../partie/difficulte.ts'
 import { departsAuxEntrees, type TypeEnnemi } from '../partie/ennemis.ts'
-import { PAS, creerPartie, type Etat, type Partie } from '../partie/partie.ts'
+import { PAS, creerPartie, type Etat, type EtatArticle, type Partie } from '../partie/partie.ts'
 import { circuitArene, creerRobot, type Robot } from '../partie/robot.ts'
 import { creerAffichage } from './affichage.ts'
 import { pasAJouer } from './horloge.ts'
 import { compterImages, texteMesure } from './mesure.ts'
 import { creerSon } from './son.ts'
-import { TOUCHES, commandesClavier, tourner, type Vue } from './touches.ts'
+import { CHIFFRES, TOUCHES, commandeChiffre, commandesClavier, tourner, type Vue } from './touches.ts'
 
 const element = <T extends HTMLElement>(id: string) => document.querySelector<T>(`#${id}`)!
 const canvas = element<HTMLCanvasElement>('scene')
@@ -77,15 +79,42 @@ Object.assign(globalThis, { canton: diagnostic })
 
 const tenues = new Set<string>()
 const souris = { tir: false, viser: false }
-/** Un clic de tir attend son pas : relâché avant le pas suivant, il compte quand même. */
+/** Un clic de tir attend son pas : relâché avant le pas suivant, il compte quand même. De même une touche chiffre (son rang) et un cran de molette. */
 let clicEnAttente = false
+let chiffre: number | null = null
+let molette = false
 let vue: Vue = { lacet: 0, tangage: 0 }
 let enJeu = false
 let avant = { joueur: partie.etat.joueur, ennemis: partie.etat.ennemis }
 let reste = 0
-/** Le dernier message (vague qui commence, prime reçue), montré jusqu'à ce pas de la partie. */
+/** Le dernier message (vague qui commence, prime reçue, achat fait ou refusé), montré jusqu'à ce pas de la partie. */
 let message = { texte: '', fin: 0 }
 const PAS_DE_MESSAGE = 3 * 60
+
+// Ce que l'écran écrit pour les armes, les articles et leur état dans la liste d'un point d'achat.
+const NOMS: Record<NomArme | Article, string> = {
+  pistolet: 'Pistolet',
+  pompe: 'Fusil à pompe',
+  assaut: 'Fusil d’assaut',
+  munitions: 'Munitions',
+  soins: 'Soins',
+  armure: 'Armure',
+  mainsSures: 'Mains sûres',
+  cuirEpais: 'Cuir épais',
+  bricoleur: 'Bricoleur',
+}
+const EFFETS: Partial<Record<Article, string>> = {
+  munitions: 'remplit la réserve',
+  soins: 'rend toute la vie',
+  armure: 'armure complète',
+  mainsSures: 'recharger plus vite',
+  cuirEpais: 'vie maximale plus haute',
+  bricoleur: 'barricades moins chères',
+}
+const POINTS: Record<PointDAchat, string> = { armurerie: 'Armurerie', infirmerie: 'Infirmerie' }
+const ETATS: Record<EtatArticle, string> = { disponible: '', possede: ' — possédé', plein: ' — déjà au maximum', tropCher: ' — trop cher' }
+/** Ce que l'écran dit de l'état d'un article ; les munitions sans seconde arme ont leur phrase. */
+const etatALEcran = (article: Article, etat: EtatArticle) => (article === 'munitions' && etat === 'plein' && !partie.etat.arme.portees[1] ? ' — pas de seconde arme' : ETATS[etat])
 
 // Le panneau : écran de départ avant le premier pas, écran de fin quand la partie est finie, panneau de pause entre les deux.
 function afficherPanneau() {
@@ -161,16 +190,21 @@ document.addEventListener('pointerlockchange', () => {
   if (enJeu) return
   // Le jeu n'a plus la souris : pause, ou fin de la partie.
   tenues.clear()
-  souris.tir = souris.viser = false
+  souris.tir = souris.viser = clicEnAttente = molette = false
+  chiffre = null
   afficherPanneau()
 })
 
 addEventListener('keydown', (e) => {
   if (!enJeu) return
   tenues.add(e.code)
+  // Une touche chiffre compte une fois par appui : elle achète ou change d'arme au pas suivant.
+  if (!e.repeat) chiffre = CHIFFRES[e.code] ?? chiffre
   // Les touches du jeu ne doivent pas agir sur la page (Espace la fait défiler ou reclique un bouton) ; les autres, comme F5, restent au navigateur.
-  if (TOUCHES[e.code]) e.preventDefault()
+  if (TOUCHES[e.code] || e.code in CHIFFRES) e.preventDefault()
 })
+// La molette passe d'une arme à l'autre.
+document.addEventListener('wheel', () => { if (enJeu) molette = true }, { passive: true })
 addEventListener('keyup', (e) => tenues.delete(e.code))
 document.addEventListener('mousemove', (e) => {
   if (enJeu) vue = tourner(vue, e.movementX, e.movementY, reglages.sensibilite)
@@ -252,7 +286,8 @@ element('copier').addEventListener('click', async () => {
 })
 
 function afficherEtat() {
-  const { arme, compteurs, vie, armure, argent, vague, moment, compteARebours, restants, signal, finie, pas } = partie.etat
+  const { arme, compteurs, vie, vieMax, armure, argent, vague, moment, compteARebours, restants, signal, finie, pas, liste } = partie.etat
+  const { nom, balles, reserve } = arme.portees[arme.enMain]!
   element('signal').hidden = !signal || finie
   if (robot) {
     element('bandeau').textContent =
@@ -260,8 +295,12 @@ function afficherEtat() {
     return
   }
   element('bandeau').textContent = ''
-  element('chargeur').textContent = arme.recharge > 0 ? 'Rechargement…' : `${arme.balles} / ∞`
-  element('joueur').textContent = `Vie ${Math.ceil(vie)} — Armure ${Math.ceil(armure)} — Argent ${argent}`
+  element('chargeur').textContent = `${NOMS[nom]} — ${arme.recharge > 0 ? 'rechargement…' : `${balles} / ${reserve === Infinity ? '∞' : reserve}`}`
+  element('joueur').textContent = `Vie ${Math.ceil(vie)} / ${vieMax} — Armure ${Math.ceil(armure)} — Argent ${argent}`
+  // La liste du point d'achat où se tient le joueur : chaque article avec sa touche, son prix et son état.
+  element('achats').textContent = liste
+    ? [`${POINTS[liste.point]} — une touche pour acheter`, ...liste.articles.map((a, rang) => `${rang + 1}  ${NOMS[a.nom]}${EFFETS[a.nom] ? ` (${EFFETS[a.nom]})` : ''} — ${a.prix}${etatALEcran(a.nom, a.etat)}`)].join('\n')
+    : ''
   element('vague').textContent =
     moment === 'vague' ? `Vague ${vague} — Ennemis restants : ${restants}` : `Intermède : ${Math.ceil(compteARebours * PAS)} s — F tenue : lancer la vague ${vague + 1}`
   element('message').textContent = pas < message.fin ? message.texte : ''
@@ -293,8 +332,13 @@ affichage.moteur.setAnimationLoop((instant) => {
     reste = suite
     for (let n = 0; n < pas && !partie.etat.finie; n++) {
       avant = { joueur: partie.etat.joueur, ennemis: partie.etat.ennemis }
-      const commandes = robot ? robot.commandes(partie.etat) : { ...commandesClavier(tenues), ...souris, ...vue, tir: souris.tir || clicEnAttente }
-      clicEnAttente = false
+      // Une touche chiffre achète tant que la liste d'un point d'achat est affichée, et sinon change d'arme, comme la molette.
+      const { acheter, prendre } = commandeChiffre(chiffre, partie.etat.liste !== null)
+      const commandes = robot
+        ? robot.commandes(partie.etat)
+        : { ...commandesClavier(tenues), ...souris, ...vue, tir: souris.tir || clicEnAttente, acheter, prendre: prendre ?? (molette ? 1 - partie.etat.arme.enMain : null) }
+      clicEnAttente = molette = false
+      chiffre = null
       // Le robot se regarde de ses yeux : aucune caméra fixe ne voit toute l'arène par-dessus ses murs de 8 m.
       if (robot) vue = { lacet: commandes.lacet, tangage: 0 }
       partie.avancer(commandes)
@@ -309,6 +353,8 @@ affichage.moteur.setAnimationLoop((instant) => {
         }
         if (evenement.type === 'vague') message = { texte: `Vague ${evenement.numero}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'prime') message = { texte: `Vague finie — prime : +${evenement.montant}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'achat') message = { texte: `Acheté : ${NOMS[evenement.article]} (−${evenement.prix})`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'refus') message = { texte: `Refusé : ${NOMS[evenement.article]}${etatALEcran(evenement.article, evenement.raison)}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
       }
     }
     // Mort : la partie est finie, la souris est rendue et le panneau montre l'écran de fin.
@@ -318,5 +364,7 @@ affichage.moteur.setAnimationLoop((instant) => {
   affichage.dessiner(avant, partie.etat, reste / PAS, vue)
 })
 
+// L'arme, le chargeur, la vie et l'argent se lisent derrière l'écran de départ : ils sont écrits avant qu'on puisse jouer, sans attendre la première image.
+afficherEtat()
 bouton.disabled = false
 afficherPanneau()

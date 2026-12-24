@@ -1,6 +1,7 @@
 // La partie : toute la logique du jeu, avancée pas à pas, sans affichage (ADR 0001).
+import { ARTICLES, ATOUTS, type Article, type Atout, type PointDAchat } from './achats.ts'
 import { STAND_DE_TIR, horsDuDecor, type Decor } from './decor.ts'
-import { PISTOLET, creerArme, type EtatArme } from './arme.ts'
+import { ARMES, PART_BOITE, creerArme, type EtatArme, type NomArme } from './arme.ts'
 import { DEPLACEMENT, acceleration, versVitesse, vitesseDeSaut } from './deplacement.ts'
 import { DIFFICULTES, composerVague, type Difficulte } from './difficulte.ts'
 import { barrer, creerEnnemis, type Depart, type EtatEnnemi } from './ennemis.ts'
@@ -14,11 +15,15 @@ export { HAUTEUR_JOUEUR, RAYON_JOUEUR } from './physique.ts'
 /** Hauteur des yeux du joueur au-dessus de ses pieds : c'est de là que part la balle. */
 export const HAUTEUR_YEUX = 1.65
 const PORTEE = 100
-/** Le joueur : sa vie au début de la partie, et la part de chaque coup que prend son armure tant qu'il lui en reste. */
-export const JOUEUR = { vie: 100, partArmure: 0.5 }
+/** Le joueur : sa vie au début de la partie, son armure quand elle est pleine, et la part de chaque coup qu'elle prend tant qu'il lui en reste. */
+export const JOUEUR = { vie: 100, armure: 100, partArmure: 0.5 }
 // Fixées par la spec, pas des valeurs de sensation : la durée de l'intermède, et le temps de touche tenue qui l'écourte.
 const PAS_INTERMEDE = enPas(45)
 const PAS_POUR_ECOURTER = enPas(0.5)
+// Fixés par la spec aussi : « au même niveau » (1,5 m au plus entre les pieds du joueur et le sol d'un carré ou d'une boîte),
+// et la distance au sol sous laquelle une boîte de munitions est ramassée.
+const MEME_NIVEAU = 1.5
+const RAYON_RAMASSAGE = 1
 
 /** Ce que le joueur ou un robot demande pendant un pas. */
 export interface Commandes {
@@ -38,6 +43,10 @@ export interface Commandes {
   recharger: boolean
   /** Touche tenue : au bout d'une demi-seconde, l'intermède finit et la vague commence. */
   ecourter: boolean
+  /** Prendre en main l'arme portée de ce rang : 0 le pistolet, 1 la seconde arme. Sans effet si elle n'est pas portée. */
+  prendre: number | null
+  /** Acheter l'article de ce rang dans la liste affichée (`Etat.liste`). Sans effet sans liste. */
+  acheter: number | null
 }
 
 export const COMMANDES_NEUTRES: Commandes = {
@@ -51,7 +60,12 @@ export const COMMANDES_NEUTRES: Commandes = {
   viser: false,
   recharger: false,
   ecourter: false,
+  prendre: null,
+  acheter: null,
 }
+
+/** Où en est un article de la liste : à acheter, déjà possédé (l'arme portée, un atout), sans rien à remplir (soins, armure, munitions), ou trop cher. */
+export type EtatArticle = 'disponible' | 'possede' | 'plein' | 'tropCher'
 
 /** Ce qui s'est passé pendant le dernier pas, pour l'affichage et le son. */
 export type Evenement =
@@ -60,6 +74,8 @@ export type Evenement =
   | { /** Le joueur reçoit un coup de cet ennemi (son `id`) : ces points sont retirés à son armure et à sa vie. */ type: 'coup'; ennemi: number; degats: number }
   | { /** Une vague commence. */ type: 'vague'; numero: number }
   | { /** Une vague est finie : sa prime est versée. */ type: 'prime'; montant: number }
+  | { /** Un article est acheté : son prix est retiré. */ type: 'achat'; article: Article; point: PointDAchat; prix: number }
+  | { /** Un achat est refusé : rien n'est retiré. */ type: 'refus'; article: Article; raison: Exclude<EtatArticle, 'disponible'> }
 
 export interface Etat {
   /** Nombre de pas joués. */
@@ -67,9 +83,20 @@ export interface Etat {
   joueur: { x: number; z: number; /** Hauteur des pieds. */ pieds: number; auSol: boolean }
   /** À zéro, la partie est finie. */
   vie: number
+  /** La vie que rendent les soins : celle du début, plus celle de « Cuir épais ». */
+  vieMax: number
   armure: number
   argent: number
+  /** Les armes portées, leurs munitions, celle qui est en main. */
   arme: EtatArme
+  /** Les atouts possédés, dans l'ordre de leur achat. */
+  atouts: Atout[]
+  /** Part du prix retirée à la pose et à la réparation d'une barricade : 0 sans « Bricoleur ». */
+  rabais: number
+  /** Les boîtes de munitions au sol, chacune là où son ennemi est mort. */
+  boites: { x: number; z: number; /** Hauteur du sol sous la boîte. */ pieds: number }[]
+  /** La liste affichée : pendant l'intermède, celle du point d'achat dans le carré duquel se tient le joueur ; sinon null. */
+  liste: { point: PointDAchat; articles: { nom: Article; prix: number; etat: EtatArticle }[] } | null
   /** Numéro de la vague en cours, ou de la dernière finie pendant l'intermède qui la suit ; 0 avant la première. */
   vague: number
   /** La partie commence par un intermède, puis alterne vague et intermède. */
@@ -115,6 +142,8 @@ export interface Options {
   difficulte?: Difficulte
   /** Armure au début de la partie, pour les essais : dans le jeu, le joueur commence sans armure. */
   armure?: number
+  /** Une seconde arme portée et en main dès le début, pour les essais : dans le jeu, elle s'achète à l'armurerie. */
+  seconde?: NomArme
   /** Le jeu donne l'arène ; sans décor, c'est le stand de tir, où restent les tests de E1. */
   decor?: Decor
   /** Graine des tirages au sort (dispersion des tirs) : elle vient de qui crée la partie, jamais de la partie. */
@@ -136,7 +165,9 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   let delai = 0
   /** Pas depuis lesquels la touche qui écourte l'intermède est tenue. */
   let tenue = 0
-  const arme = creerArme(options.hasard ?? creerHasard(options.graine ?? 1))
+  const hasard = options.hasard ?? creerHasard(options.graine ?? 1)
+  const arme = creerArme(hasard)
+  if (options.seconde) arme.porter(options.seconde)
   let vx = 0
   let vy = 0
   let vz = 0
@@ -146,9 +177,14 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     pas: 0,
     joueur: { x: 0, z: 0, pieds: 0, auSol: false },
     vie: JOUEUR.vie,
+    vieMax: JOUEUR.vie,
     armure: options.armure ?? 0,
     argent: difficulte.argentDeDepart,
     arme: arme.etat,
+    atouts: [],
+    rabais: 0,
+    boites: [],
+    liste: null,
     vague: 0,
     moment: 'intermede',
     compteARebours: PAS_INTERMEDE,
@@ -166,28 +202,79 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   }
   lireJoueur()
 
+  /** La liste à afficher : pendant l'intermède, les articles du point d'achat dont le carré porte les pieds du joueur, à son niveau. */
+  function lister(): Etat['liste'] {
+    if (etat.moment !== 'intermede') return null
+    const { x, z, pieds } = etat.joueur
+    const point = (Object.keys(ARTICLES) as PointDAchat[]).find((nom) => {
+      const carre = decor.pointsDAchat?.[nom]
+      return carre && x >= carre.x[0] && x <= carre.x[1] && z >= carre.z[0] && z <= carre.z[1] && Math.abs(pieds - carre.niveau) <= MEME_NIVEAU
+    })
+    if (!point) return null
+    const seconde = arme.etat.portees[1]
+    const possede = (article: Article) => article === seconde?.nom || etat.atouts.some((atout) => atout === article)
+    const plein = (article: Article) =>
+      (article === 'munitions' && (!seconde || seconde.reserve >= ARMES[seconde.nom].reserve)) ||
+      (article === 'soins' && etat.vie >= etat.vieMax) ||
+      (article === 'armure' && etat.armure >= JOUEUR.armure)
+    return {
+      point,
+      articles: ARTICLES[point].map((nom) => {
+        const prix = difficulte.prix[nom]
+        return { nom, prix, etat: possede(nom) ? 'possede' : plein(nom) ? 'plein' : prix > etat.argent ? 'tropCher' : 'disponible' }
+      }),
+    }
+  }
+  etat.liste = lister()
+
+  /** L'achat de l'article de ce rang dans la liste affichée : fait, son prix est retiré ; refusé, rien n'est retiré. Les deux se disent. */
+  function acheter(rang: number) {
+    const article = etat.liste?.articles[rang]
+    if (!etat.liste || !article) return
+    const { nom, prix } = article
+    if (article.etat !== 'disponible') return void etat.evenements.push({ type: 'refus', article: nom, raison: article.etat })
+    etat.argent -= prix
+    if (nom === 'pompe' || nom === 'assaut') arme.porter(nom)
+    else if (nom === 'munitions') arme.remplir(1)
+    else if (nom === 'soins') etat.vie = etat.vieMax
+    else if (nom === 'armure') etat.armure = JOUEUR.armure
+    else {
+      etat.atouts.push(nom)
+      if (nom === 'cuirEpais') etat.vieMax += ATOUTS.cuirEpais.vie
+      if (nom === 'bricoleur') etat.rabais = ATOUTS.bricoleur.rabais
+    }
+    etat.evenements.push({ type: 'achat', article: nom, point: etat.liste.point, prix })
+  }
+
   return {
     etat,
-    avancer({ avant, droite, lacet, tangage, sprint, saut, tir, viser, recharger, ecourter }) {
+    avancer({ avant, droite, lacet, tangage, sprint, saut, tir, viser, recharger, ecourter, prendre, acheter: rang }) {
       if (etat.finie) return
       etat.evenements = []
       const p = DEPLACEMENT
       const { auSol } = etat.joueur
+      // L'achat d'abord, dans la liste que le joueur avait sous les yeux : une arme achetée peut tirer à ce pas.
+      if (rang !== null) acheter(rang)
 
       // Le tir part des yeux, avant le déplacement du pas.
-      const balle = arme.avancer({ tir, viser, recharger, lacet, tangage })
-      if (balle) {
+      const balles = arme.avancer({ tir, viser, recharger, prendre, lacet, tangage, rechargement: etat.atouts.includes('mainsSures') ? ATOUTS.mainsSures.rechargement : 1 })
+      if (balles) {
         const yeux: Triplet = [etat.joueur.x, etat.joueur.pieds + HAUTEUR_YEUX, etat.joueur.z]
-        const distance = physique.lancerRayon(yeux, balle, PORTEE)
+        const { degats } = ARMES[arme.etat.portees[arme.etat.enMain]!.nom]
         etat.evenements.push({ type: 'tir' })
-        // La balle s'arrête au premier obstacle : un ennemi devant le décor la reçoit, un ennemi derrière un mur non.
-        const touche = ennemis.tirer(yeux, balle, distance ?? PORTEE, PISTOLET.degats)
-        if (touche?.mort) {
-          etat.compteurs.tues++
-          etat.argent += difficulte.ennemis[touche.type].gain
+        for (const balle of balles) {
+          const distance = physique.lancerRayon(yeux, balle, PORTEE)
+          // La balle s'arrête au premier obstacle : un ennemi devant le décor la reçoit, un ennemi derrière un mur non.
+          const touche = ennemis.tirer(yeux, balle, distance ?? PORTEE, degats)
+          if (touche?.mort) {
+            etat.compteurs.tues++
+            etat.argent += difficulte.ennemis[touche.type].gain
+            // Munitions lâchées : par tirage à graine, et seulement si le joueur porte une seconde arme. La boîte reste où l'ennemi est mort.
+            if (arme.etat.portees[1] && hasard() < difficulte.chanceMunitions) etat.boites.push({ x: touche.corps.x, z: touche.corps.z, pieds: touche.corps.pieds })
+          }
+          if (!touche && distance !== null)
+            etat.evenements.push({ type: 'impact', point: [yeux[0] + balle[0] * distance, yeux[1] + balle[1] * distance, yeux[2] + balle[2] * distance] })
         }
-        if (!touche && distance !== null)
-          etat.evenements.push({ type: 'impact', point: [yeux[0] + balle[0] * distance, yeux[1] + balle[1] * distance, yeux[2] + balle[2] * distance] })
       }
 
       // Le sprint n'agit qu'en avançant ; tirer, viser ou recharger le coupe.
@@ -230,6 +317,12 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         bloque = { x: false, z: false }
         lireJoueur()
       }
+      // Une boîte de munitions est ramassée en passant à moins d'un mètre d'elle, au même niveau : elle rend sa part à la réserve.
+      etat.boites = etat.boites.filter((boite) => {
+        const loin = Math.hypot(boite.x - etat.joueur.x, boite.z - etat.joueur.z) >= RAYON_RAMASSAGE || Math.abs(etat.joueur.pieds - boite.pieds) > MEME_NIVEAU
+        if (!loin) arme.remplir(PART_BOITE)
+        return loin
+      })
 
       // Le déroulement. Des ennemis posés à la création en tiennent lieu : ils apparaissent au premier pas, et rien d'autre.
       if (options.ennemis) {
@@ -240,6 +333,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
           etat.moment = 'vague'
           etat.vague++
           etat.compteARebours = tenue = delai = 0
+          // Les munitions lâchées pendant la vague précédente disparaissent à la fin de l'intermède qui l'a suivie.
+          etat.boites = []
           ;({ ennemis: attente, cadence } = composerVague(difficulte, etat.vague))
           etat.evenements.push({ type: 'vague', numero: etat.vague })
         }
@@ -280,6 +375,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         etat.evenements.push({ type: 'prime', montant: difficulte.prime })
       }
       etat.restants = attente.length + etat.ennemis.length
+      etat.liste = lister()
       etat.pas++
     },
     liberer() {
