@@ -4,7 +4,7 @@ Mis à jour le 2026-12-24.
 
 ## Où on en est
 
-Cahier v0.5 le 2026-12-23 : construction et destruction entrent dans la v1 à la demande du porteur (`DECISIONS.md`, dernière ligne) ; la livraison de E1 n'est pas touchée ; barricades à E2, quartier et objets cassables à E4, murs et tourelles à E5. Tranché le 2026-12-24 : l'ennemi compare le temps du détour au temps de destruction (`DECISIONS.md`, dernière ligne, qui remplace « il casse toujours ») ; le § 8 du cahier le dit encore ouvert, à reporter à l'ouverture de E2. **E1 (stand de tir) est livrée au porteur le 2026-12-24 ; il l'a jouée, retient les préréglages B et B, et a demandé un sprint plus rapide (ticket #8, commit `f20a5fa`) : il doit rejouer pour valider.** Spec : issue #1 de `Rovis91/canton` ; tickets #2 à #8.
+Cahier v0.5 le 2026-12-23 : construction et destruction entrent dans la v1 à la demande du porteur (`DECISIONS.md`, dernière ligne) ; la livraison de E1 n'est pas touchée ; barricades à E2, quartier et objets cassables à E4, murs et tourelles à E5. Tranché le 2026-12-24 : l'ennemi compare le temps du détour au temps de destruction (`DECISIONS.md`, dernière ligne, qui remplace « il casse toujours ») ; le § 8 du cahier le dit encore ouvert, à reporter à l'ouverture de E2. **E1 (stand de tir) est livrée au porteur le 2026-12-24 ; il l'a jouée deux fois, retient les préréglages B et B, a obtenu un sprint plus rapide (ticket #8, « déjà mieux ») puis demandé un ennemi lent (ticket #9) : il doit rejouer pour valider.** Spec : issue #1 de `Rovis91/canton` ; tickets #2 à #9.
 
 Ce que contient la livraison : salle en blocs avec murs, piliers, estrade, rampe, dalle et trois travées d'arcade (module produit par script Blender) ; marche, sprint, saut ; touches lues par position ; sensibilité réglable ; pause quand le jeu perd la souris ; un pistolet avec son réel du tir ; un ennemi rapide qui revient sans fin (bouton pour le retirer) ; trois préréglages de déplacement et trois de tir, comparables en jeu ; mesure des images en retard ; robot sur circuit (`?robot` dans l'adresse). Lancement : double-clic sur `Lancer Canton.cmd`. Mode d'emploi de la séance : `docs/MODE_D_EMPLOI_E1.md`.
 
@@ -18,13 +18,14 @@ Ce que contient la livraison : salle en blocs avec murs, piliers, estrade, rampe
 
 ## Prochaine action
 
-1. Attendre que le porteur rejoue avec le sprint de B à 11 m/s (ticket #8, commit `f20a5fa`) et dise si la vitesse lui convient ; sinon régler de nouveau.
-2. Relire `IDEES.md` avec lui (deux lignes du 2026-12-24), puis après son accord : fermer l'issue #1, étiquette git `E1-validée`, `/retro`, et seulement alors E2.
+1. Attendre que le porteur rejoue avec l'ennemi à 4 m/s (ticket #9) et dise si sa vitesse et le sprint de B à 11 m/s lui conviennent ; sinon régler de nouveau.
+2. Relire `IDEES.md` avec lui (trois lignes du 2026-12-24), puis après son accord : fermer l'issue #1, étiquette git `E1-validée`, `/retro`, et seulement alors E2.
 
 ## En attente du porteur
 
 - Retours du porteur le 2026-12-24, après avoir joué : déplacement B retenu, tir B retenu (`DECISIONS.md`) ; 0 % d'images en retard sur sa machine ; son du tir entendu (casque) ; capture de la souris et pause : oui ; bouton « Copier le résultat » : pas besoin (`IDEES.md`) ; il a joué quelques minutes, pas dix ; aucun signal d'arrêt rapporté (la liste lui a été expliquée). Seule remarque : sprint « beaucoup trop lent », corrigé par le ticket #8 (relu PASS et fermé le 2026-12-24, verdict en commentaire de l'issue), à rejouer par lui.
-- Dire si le sprint à 11 m/s convient, et donner son accord pour valider E1.
+- Deuxième retour le 2026-12-24 : sprint à 11 m/s « déjà mieux » ; ennemi trop rapide, il veut des ennemis assez lents, sans doute en forme de boules (`IDEES.md`, `DECISIONS.md`). Ennemi passé à 4 m/s par le ticket #9.
+- Dire si l'ennemi à 4 m/s et le sprint conviennent, et donner son accord pour valider E1.
 - Ce qu'il veut tester à la première livraison, dans ses mots : le déplacement et le moteur physique, avec des murs et un niveau ultra simplifié, pour voir comment le jeu réagit avant tout travail de graphisme ou de carte.
 - Plan de la carte fourni le 2026-12-24 : `docs/carte/Xiguan.md`, images dans `docs/carte/images/` (sur la machine seulement, `plan.png` est le plan). Il remplace la planche manquante.
 - Les autres points ouverts du cahier § 8.
@@ -37,7 +38,8 @@ Relevés par les revues, sans effet sur les critères ; à reprendre si le porte
 - Le long d'un pavé bas (dalle, bas des flancs de la rampe), touche tenue, le joueur reste jusqu'à 5 cm au-dessus du sol ; dans un coin dalle/mur il monte lentement sur la dalle (`DECISIONS.md`, 2026-12-24). Au bord de l'estrade, la descente le long de l'arête est lente (jusqu'à quelques secondes), comme avant toute correction.
 - Aux joints des dalles du sol, de rares pas raccourcis de moins de 3 cm.
 - En saut de biais, le joueur entre de moins de 1 cm dans les murs extérieurs, sans être compté.
-- L'ennemi s'immobilise vers 0,8 m du joueur (la spec dit qu'il cesse d'avancer à moins de 1 m).
+- L'ennemi s'immobilise vers 0,9 m du joueur (la spec dit qu'il cesse d'avancer à moins de 1 m).
+- Avec un seul ennemi à 4 m/s, le joueur le distance en marchant : le stand de tir n'a plus de danger tant qu'on bouge. En préréglage C (marche 4,2 m/s, élan long) l'ennemi suit de près et frappe au départ.
 - Écran de départ : le chargeur affiche « 8 » avant le premier pas quand le préréglage de tir B est retenu.
 - Mesure : si l'onglet est caché pendant la seconde de préparation, l'annulation est manquée.
 - Tests : « en longeant un pavé » ne prouve la correction de `physique.ts` qu'en C (départ `x: -8.5`, `lacet: Math.PI / 2` le prouverait en A, B, C) ; la marge de 5 cm et la condition `auSol` de la même ligne ne sont fixées par aucun test ; la cible gardée par l'ennemi quand la navigation ne trouve pas de point n'a pas de test ; `RETARD_MS` n'est encadré qu'entre 20 et 20,1 ms ; tolérance des pieds du robot non fixée.
@@ -66,6 +68,7 @@ Spec de E2 :
   - Rendu (pluie, sol mouillé, ombres précalculées, étalonnage) : propositions pour E3 ; le cahier § 5 dit « couleurs de sommets évaluées à E3 ».
   - `GUIDE_NIVEAUX.md` parle encore de la tour, de l'eau du marché et de la halle à vider : à aligner sur le plan.
 
+- Ennemis lents et en forme de boules (porteur, 2026-12-24, `IDEES.md`) : revoir avec lui la liste des ennemis du cahier, le nom « ennemi rapide » (glossaire, code) et le signal d'arrêt « promenade infinie ».
 - Construction : trois modules de E1 se rouvrent. `src/partie/navigation.ts` (maillage en une tuile, fait une fois), `src/partie/physique.ts` (blocs de collision créés une fois ; un seul lancer de rayon sans filtre pour les balles, le coup de l'ennemi et ses pieds, à dédoubler pour « balles oui, corps non »).
 - À l'ouverture de E2 : reporter dans le cahier la règle « l'ennemi compare détour et destruction » (décidée le 2026-12-24) ; faire confirmer au porteur les choix de l'auteur listés au même endroit, et trancher le coup au corps à corps à travers la barricade.
 - Mineurs de la revue du cahier v0.5 : définir le robot économe et l'ordre de dépense du campeur ; hors de la fourchette 10 à 50 %, on corrige les prix, pas le seuil, mesuré sur le préréglage retenu ; journal avec le prix de tous les achats ; « Ce que tu valides » de E2 reprend les emplacements reconnus ; une barricade cassée pendant la mesure ; glossaire à mettre à jour (replacement, mur, emplacement, barricade, tourelle, socle, objet cassable).
