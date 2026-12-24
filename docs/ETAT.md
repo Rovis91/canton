@@ -19,8 +19,11 @@ Ce que contient la livraison : salle en blocs avec murs, piliers, estrade, rampe
 
 ## Prochaine action
 
-1. Demander au porteur si l'agent enchaîne seul le cycle de E2 comme à E1 (`DECISIONS.md`, ligne du 2026-12-23 : l'autonomie s'arrêtait à la première livraison de E1).
-2. Ouvrir E2 : une seule modification relue du cahier avec les points de « Spec de E2 » plus bas, et le sort des trois idées du 2026-12-24 (`IDEES.md`), qui lui ont été rappelées à la clôture.
+E2 est ouverte le 2026-12-24. Réponses du porteur à l'ouverture (`DECISIONS.md`, cinq dernières lignes) : il valide la spec avant tout code, puis l'agent enchaîne seul jusqu'à la livraison ; ennemis de E2 = boule lente en nombre + boule blindée, démolisseur à E5 ; pas de coup à travers une barricade debout ; choix de l'auteur du cahier v0.5 confirmés ; arène, repères, eau et bouton « Copier » repris de son plan V3 et de sa demande.
+
+1. Cahier v0.6 : une seule modification relue, avec ces réponses, la règle « l'ennemi compare détour et destruction » et les points de « Spec de E2 » plus bas.
+2. Recherche de E2, puis spec de E2 : la faire valider par le porteur avant tickets et code.
+3. Ensuite tickets, code, revues et livraison sans le consulter (`WORKFLOW.md`).
 
 ## En attente du porteur
 
