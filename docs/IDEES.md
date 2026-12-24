@@ -7,3 +7,5 @@ Relue avec le porteur à chaque fin d'étape. Procédure d'intégration : `WORKF
 | 2026-12-23 | Sons de la balle qui touche, de la mort de l'ennemi, du rechargement, du chargeur vide et du coup reçu, dès le stand de tir | Plan de E1 éprouvé par un agent dans le rôle du porteur |
 | 2026-12-23 | Deux ou trois ennemis à la fois dans le stand de tir, si un seul paraît « trop vide » | Plan de E1 éprouvé par un agent dans le rôle du porteur |
 | 2026-12-23 | Éléments destructibles, et construction par le joueur : poser des murs, des tourelles, barricader les fenêtres. Demande d'adapter la feuille de route, le moteur physique et la carte ; détails des mécaniques à définir avec lui | Porteur, pendant E1. **Intégrée** : cahier v0.5 |
+| 2026-12-24 | Retirer le bouton « Copier le résultat » de la mesure : « on n'a pas besoin de cette fonctionnalité ». Jette le bouton, son test et le critère de la spec de E1 qui le cite | Porteur, retour de livraison de E1 |
+| 2026-12-24 | Élargir un peu le champ de vision pendant le sprint, pour donner l'impression de vitesse, si 11 m/s paraît encore lent | Agent, après le retour du porteur sur le sprint |

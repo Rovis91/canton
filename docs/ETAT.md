@@ -4,7 +4,7 @@ Mis à jour le 2026-12-24.
 
 ## Où on en est
 
-Cahier v0.5 le 2026-12-23 : construction et destruction entrent dans la v1 à la demande du porteur (`DECISIONS.md`, dernière ligne) ; la livraison de E1 n'est pas touchée ; barricades à E2, quartier et objets cassables à E4, murs et tourelles à E5. Tranché le 2026-12-24 : l'ennemi compare le temps du détour au temps de destruction (`DECISIONS.md`, dernière ligne, qui remplace « il casse toujours ») ; le § 8 du cahier le dit encore ouvert, à reporter à l'ouverture de E2. **E1 (stand de tir) est livrée au porteur le 2026-12-24 (commit `f00e1d5`) et attend sa validation.** Spec : issue #1 de `Rovis91/canton` ; tickets #2 à #7.
+Cahier v0.5 le 2026-12-23 : construction et destruction entrent dans la v1 à la demande du porteur (`DECISIONS.md`, dernière ligne) ; la livraison de E1 n'est pas touchée ; barricades à E2, quartier et objets cassables à E4, murs et tourelles à E5. Tranché le 2026-12-24 : l'ennemi compare le temps du détour au temps de destruction (`DECISIONS.md`, dernière ligne, qui remplace « il casse toujours ») ; le § 8 du cahier le dit encore ouvert, à reporter à l'ouverture de E2. **E1 (stand de tir) est livrée au porteur le 2026-12-24 ; il l'a jouée, retient les préréglages B et B, et a demandé un sprint plus rapide (ticket #8, commit `f20a5fa`) : il doit rejouer pour valider.** Spec : issue #1 de `Rovis91/canton` ; tickets #2 à #8.
 
 Ce que contient la livraison : salle en blocs avec murs, piliers, estrade, rampe, dalle et trois travées d'arcade (module produit par script Blender) ; marche, sprint, saut ; touches lues par position ; sensibilité réglable ; pause quand le jeu perd la souris ; un pistolet avec son réel du tir ; un ennemi rapide qui revient sans fin (bouton pour le retirer) ; trois préréglages de déplacement et trois de tir, comparables en jeu ; mesure des images en retard ; robot sur circuit (`?robot` dans l'adresse). Lancement : double-clic sur `Lancer Canton.cmd`. Mode d'emploi de la séance : `docs/MODE_D_EMPLOI_E1.md`.
 
@@ -18,14 +18,13 @@ Ce que contient la livraison : salle en blocs avec murs, piliers, estrade, rampe
 
 ## Prochaine action
 
-1. Recueillir la réponse du porteur aux questions P1 à P8 (`docs/MODE_D_EMPLOI_E1.md`) et ses remarques classées Bloquant, Gênant ou Idée.
-2. Un Bloquant devient un ticket de E1 (`WORKFLOW.md` § 6) ; Gênant et Idée vont dans `IDEES.md`. Inscrire dans `DECISIONS.md` les préréglages qu'il retient.
-3. Relire `IDEES.md` avec lui, puis après son accord : étiquette git `E1-validée`, `/retro`, et seulement alors E2.
+1. Attendre que le porteur rejoue avec le sprint de B à 11 m/s (ticket #8, commit `f20a5fa`) et dise si la vitesse lui convient ; sinon régler de nouveau.
+2. Relire `IDEES.md` avec lui (deux lignes du 2026-12-24), puis après son accord : fermer l'issue #1, étiquette git `E1-validée`, `/retro`, et seulement alors E2.
 
 ## En attente du porteur
 
-- Valider E1 : jouer la séance du mode d'emploi et répondre à P1 à P8. Ce que l'agent n'a pas pu vérifier lui-même, son navigateur d'essai ne le permettant pas : la capture réelle de la souris (P7), le son réellement entendu (P5), la copie réelle du résultat (P8), le rythme réel des images sur sa machine (P4).
-- Activer la vérification automatique avant chaque commit : lancer une fois, dans le dossier du projet, `git config core.hooksPath .githooks`. La session de l'agent n'a pas le droit de le faire (son garde-fou de permissions l'a refusé) ; en attendant, l'agent lance types et tests à la main avant chaque commit.
+- Retours du porteur le 2026-12-24, après avoir joué : déplacement B retenu, tir B retenu (`DECISIONS.md`) ; 0 % d'images en retard sur sa machine ; son du tir entendu (casque) ; capture de la souris et pause : oui ; bouton « Copier le résultat » : pas besoin (`IDEES.md`) ; il a joué quelques minutes, pas dix ; aucun signal d'arrêt rapporté (la liste lui a été expliquée). Seule remarque : sprint « beaucoup trop lent », corrigé par le ticket #8, à rejouer par lui.
+- Dire si le sprint à 11 m/s convient, et donner son accord pour valider E1.
 - Ce qu'il veut tester à la première livraison, dans ses mots : le déplacement et le moteur physique, avec des murs et un niveau ultra simplifié, pour voir comment le jeu réagit avant tout travail de graphisme ou de carte.
 - Plan de la carte fourni le 2026-12-24 : `docs/carte/Xiguan.md`, images dans `docs/carte/images/` (sur la machine seulement, `plan.png` est le plan). Il remplace la planche manquante.
 - Les autres points ouverts du cahier § 8.
@@ -79,7 +78,6 @@ Spec de E2 :
 
 - Les remarques « Gênant » n'ont pas de voie de correction hors de la procédure « Changements ».
 - À E7, il regarde jouer les cinq joueurs extérieurs (cahier § 6), ce que la règle 8 ne dit pas.
-- Le vocabulaire des signaux d'arrêt (cahier § 6) est à lui expliquer à la première livraison.
 
 Autres : `WORKFLOW.md` § 6 ne décrit pas les tours courts de E1 à E3 ; « Ce que tu valides » ne cite la mesure qu'à E1 alors qu'elle vaut à chaque étape.
 
@@ -96,4 +94,4 @@ Revue cahier v0.4 (et phrase de `WORKFLOW.md` sur l'hébergement) : PASS le 2026
 
 Revue cahier v0.5 (construction et destruction) : FAIL puis PASS le 2026-12-23, à la deuxième passe.
 
-Revue livraison E1 : PASS le 2026-12-24, sur `f00e1d5`. Critères C1 à C30 rejoués sur `fd8b68b` (PASS, après un FAIL sur `ff0c639` dû au seul ticket #3) ; physique (C4 à C7, C13, C19) et jeu construit rejoués sur `e41921b` puis `f00e1d5` (PASS). C2 non prouvé : hook pre-commit non activé (voir « En attente du porteur »). Non vérifiable par l'agent : capture réelle de la souris, son entendu, copie réelle, rythme réel des images (questions P4, P5, P7, P8 au porteur).
+Revue livraison E1 : PASS le 2026-12-24, sur `f00e1d5`. Critères C1 à C30 rejoués sur `fd8b68b` (PASS, après un FAIL sur `ff0c639` dû au seul ticket #3) ; physique (C4 à C7, C13, C19) et jeu construit rejoués sur `e41921b` puis `f00e1d5` (PASS). Le hook pre-commit est actif depuis (types et tests lancés au commit `f20a5fa`). Capture de la souris, son entendu et rythme des images : confirmés par le porteur le 2026-12-24 ; copie réelle du résultat : non essayée, le porteur n'en veut pas.
