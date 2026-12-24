@@ -104,14 +104,15 @@ test('C10, C23 : chaque ennemi tué verse le gain de son type ; la vague finit a
       if (restants > 0) {
         expect(partie.etat).toMatchObject({ moment: 'vague', argent, restants })
         expect(evenements(partie, 'prime')).toEqual([])
-      }
+      } else expect(partie.etat.moment, 'au pas où le dernier meurt').toBe('intermede')
     }
     // Le pas où le dernier meurt : prime versée, intermède commencé pour ses 45 s, numéro inchangé.
     expect(restants).toBe(0)
     argent += difficulte.prime
     expect(partie.etat).toMatchObject({ moment: 'intermede', vague: numero, argent, restants: 0, compteARebours: INTERMEDE, ennemis: [] })
     expect(evenements(partie, 'prime')).toEqual([{ type: 'prime', montant: difficulte.prime }])
-    avancer(partie, 1)
+    // Un appui d'un seul pas, au premier pas de cet intermède, ne l'écourte pas : la touche tenue avant la vague ne compte plus.
+    avancer(partie, 1, { ecourter: true })
     expect(partie.etat).toMatchObject({ moment: 'intermede', vague: numero, argent, compteARebours: INTERMEDE - 1 })
   }
   // Les deux types ont été tués : leurs gains diffèrent, la somme les distingue.
