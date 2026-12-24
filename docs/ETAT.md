@@ -61,7 +61,15 @@ Mineurs ouverts de la revue du ticket #14 (FAIL, PASS sur la correction `3c7ecea
 - Ajouts hors spec : une place d'entrée occupée par le joueur n'est pas libre ; à une entrée encombrée l'ennemi attend, et toute la file derrière lui.
 - La limite de 30 ennemis en jeu n'est prouvée que par un test à vague fabriquée (16 au plus dans les parties jouées par script). En B, six boules tuent un joueur immobile en trois secondes environ : réglage au ticket #18.
 
-À dire au porteur à la livraison de E2 : les ennemis ont des règles de groupe ajoutées hors spec (`DECISIONS.md`) ; la simulation sur le seul préréglage B prend encore jusqu'à une heure de calcul (son « non » visait peut-être aussi la durée) ; les préréglages A et C ne sont joués par aucun robot ; `docs/MODE_D_EMPLOI_E1.md` parle encore des préréglages A, B, C de E1, remplacé par le mode d'emploi de E2 (#20).
+Mineurs ouverts de la revue du ticket #15 (PASS sur `4958fae`, le 2026-12-25) :
+
+- Gardes d'ordre qui lient des valeurs de sensation entre elles et peuvent rougir à un réglage (ticket #18) : `arme.test.ts` (une arme au moins atteint `RECUL_MAX`, tenu par le seul fusil d'assaut ; `delai > 3` ; `plombs > 1`), `achats.test.ts` (`don < reserve`, `tirees < don`, marges).
+- Le 1,5 m du « même niveau » (`partie.ts`, `MEME_NIVEAU`) est un choix d'auteur, pas une valeur de la spec, et double `ECART_HAUTEUR` de `ennemis.ts`.
+- Choix hors spec : un achat qui ne remplirait rien est refusé ; l'arme achetée vient en main ; une boîte ramassée réserve pleine disparaît sans rien rendre ; textes d'effet par article dans la liste.
+- « Trop cher » prouvé sur 6 articles sur 8 (pas munitions ni soins, même chemin de code) ; la molette et l'affichage d'avant la première image n'ont pas de test automatique (vus au navigateur) ; noms `Portee` / `PORTEE` proches ; la branche « inertie » de `arme.ts` reste sans test.
+- Le voile rouge du coup reçu traîne dans le volet de test caché (aucune image peinte) : artefact, 0,35 s dans un navigateur visible.
+
+À dire au porteur à la livraison de E2 : dans le carré de l'armurerie, la touche 1 achète le fusil à pompe au lieu de reprendre le pistolet (c'est la lettre de la spec ; la molette change d'arme) : le garder ou changer les touches d'achat ? ; les ennemis ont des règles de groupe ajoutées hors spec (`DECISIONS.md`) ; la simulation sur le seul préréglage B prend encore jusqu'à une heure de calcul (son « non » visait peut-être aussi la durée) ; les préréglages A et C ne sont joués par aucun robot ; `docs/MODE_D_EMPLOI_E1.md` parle encore des préréglages A, B, C de E1, remplacé par le mode d'emploi de E2 (#20).
 
 ## En attente du porteur
 
