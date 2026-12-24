@@ -171,7 +171,7 @@ _Éviter_ : log, statistiques, replay
 Une série de parties automatiques jouées par des robots, sans affichage, pour mesurer les seuils du cahier.
 
 **Série** :
-Les parties d'une simulation : un nombre égal de parties par robot et par préréglage de difficulté, chacune avec sa graine.
+Les parties d'une simulation : un nombre égal de parties par robot, sur un seul préréglage de difficulté, chacune avec sa graine.
 
 **Pas** :
 L'unité de temps de la partie : un soixantième de seconde.
