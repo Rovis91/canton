@@ -4,7 +4,7 @@ Mis à jour le 2026-12-24.
 
 ## Où on en est
 
-Cahier v0.5 le 2026-12-23 : construction et destruction entrent dans la v1 à la demande du porteur (`DECISIONS.md`, dernière ligne) ; la livraison de E1 n'est pas touchée ; barricades à E2, quartier et objets cassables à E4, murs et tourelles à E5. Tranché le 2026-12-24 : l'ennemi compare le temps du détour au temps de destruction (`DECISIONS.md`, dernière ligne, qui remplace « il casse toujours ») ; le § 8 du cahier le dit encore ouvert, à reporter à l'ouverture de E2. **E1 (stand de tir) est livrée au porteur le 2026-12-24 ; il l'a jouée deux fois, retient les préréglages B et B, a obtenu un sprint plus rapide (ticket #8, « déjà mieux ») puis demandé un ennemi lent (ticket #9) : il doit rejouer pour valider.** Spec : issue #1 de `Rovis91/canton` ; tickets #2 à #9.
+Cahier v0.5 le 2026-12-23 : construction et destruction entrent dans la v1 à la demande du porteur (`DECISIONS.md`, dernière ligne) ; la livraison de E1 n'est pas touchée ; barricades à E2, quartier et objets cassables à E4, murs et tourelles à E5. Tranché le 2026-12-24 : l'ennemi compare le temps du détour au temps de destruction (`DECISIONS.md`, dernière ligne, qui remplace « il casse toujours ») ; le § 8 du cahier le dit encore ouvert, à reporter à l'ouverture de E2. **E1 (stand de tir) est validée par le porteur le 2026-12-24 (« Tout me va, on peut clore la phase 1 ») : étiquette git `E1-validée`, issue #1 fermée. Il retient les préréglages B et B, le sprint de B à 11 m/s (ticket #8) et l'ennemi à 4 m/s (ticket #9).** Spec : issue #1 de `Rovis91/canton` ; tickets #2 à #9, tous fermés.
 
 Ce que contient la livraison : salle en blocs avec murs, piliers, estrade, rampe, dalle et trois travées d'arcade (module produit par script Blender) ; marche, sprint, saut ; touches lues par position ; sensibilité réglable ; pause quand le jeu perd la souris ; un pistolet avec son réel du tir ; un ennemi rapide qui revient sans fin (bouton pour le retirer) ; trois préréglages de déplacement et trois de tir, comparables en jeu ; mesure des images en retard ; robot sur circuit (`?robot` dans l'adresse). Lancement : double-clic sur `Lancer Canton.cmd`. Mode d'emploi de la séance : `docs/MODE_D_EMPLOI_E1.md`.
 
@@ -18,14 +18,14 @@ Ce que contient la livraison : salle en blocs avec murs, piliers, estrade, rampe
 
 ## Prochaine action
 
-1. Attendre que le porteur rejoue avec l'ennemi à 4 m/s (ticket #9) et dise si sa vitesse et le sprint de B à 11 m/s lui conviennent ; sinon régler de nouveau.
-2. Relire `IDEES.md` avec lui (trois lignes du 2026-12-24), puis après son accord : fermer l'issue #1, étiquette git `E1-validée`, `/retro`, et seulement alors E2.
+1. Le porteur tape `/retro` (commande réservée, `WORKFLOW.md`) : rétrospective de E1.
+2. Lui demander si l'agent enchaîne seul le cycle de E2 comme à E1 (`DECISIONS.md`, ligne du 2026-12-23 : l'autonomie s'arrêtait à la première livraison de E1).
+3. Ouvrir E2 : une seule modification relue du cahier avec les points de « Spec de E2 » plus bas, et le sort des trois idées du 2026-12-24 (`IDEES.md`), qui lui ont été rappelées à la clôture.
 
 ## En attente du porteur
 
 - Retours du porteur le 2026-12-24, après avoir joué : déplacement B retenu, tir B retenu (`DECISIONS.md`) ; 0 % d'images en retard sur sa machine ; son du tir entendu (casque) ; capture de la souris et pause : oui ; bouton « Copier le résultat » : pas besoin (`IDEES.md`) ; il a joué quelques minutes, pas dix ; aucun signal d'arrêt rapporté (la liste lui a été expliquée). Seule remarque : sprint « beaucoup trop lent », corrigé par le ticket #8 (relu PASS et fermé le 2026-12-24, verdict en commentaire de l'issue), à rejouer par lui.
 - Deuxième retour le 2026-12-24 : sprint à 11 m/s « déjà mieux » ; ennemi trop rapide, il veut des ennemis assez lents, sans doute en forme de boules (`IDEES.md`, `DECISIONS.md`). Ennemi passé à 4 m/s par le ticket #9 (relu FAIL puis PASS et fermé le 2026-12-24, verdicts en commentaire de l'issue ; à chaque changement de vitesse de l'ennemi, recaler les deux cas du test « le joueur recule pendant le signal »).
-- Dire si l'ennemi à 4 m/s et le sprint conviennent, et donner son accord pour valider E1.
 - Ce qu'il veut tester à la première livraison, dans ses mots : le déplacement et le moteur physique, avec des murs et un niveau ultra simplifié, pour voir comment le jeu réagit avant tout travail de graphisme ou de carte.
 - Plan de la carte fourni le 2026-12-24 : `docs/carte/Xiguan.md`, images dans `docs/carte/images/` (sur la machine seulement, `plan.png` est le plan). Il remplace la planche manquante.
 - Les autres points ouverts du cahier § 8.
