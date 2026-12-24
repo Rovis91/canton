@@ -77,6 +77,17 @@ test.for(CAS)('%s : en terrain libre, aucun pas sans déplacement, et l’arrêt
     expect(Math.abs(pas + 1 - attendu)).toBeLessThanOrEqual(2)
   }
   expect(Math.abs(partie.etat.joueur.x - 8)).toBeLessThan(0.01)
+  // De même en pas de côté, le long de l'axe est-ouest (aucun déplacement nord-sud) : tant que la touche est tenue, la vitesse
+  // ne baisse jamais d'un pas au suivant.
+  for (let tenue = 20; tenue <= 30; tenue++) {
+    let precedente = 0
+    for (let n = 0; n < tenue; n++) {
+      const v = vitesse(partie, { droite: tenue % 2 ? -1 : 1 })
+      expect(v).toBeGreaterThan(precedente - 0.01)
+      precedente = v
+    }
+    for (let n = 0; n < 30; n++) vitesse(partie, {})
+  }
   partie.liberer()
 })
 
@@ -100,12 +111,26 @@ test.for(BORDS)('posé au-delà de %s, le joueur immobile descend au sol au lieu
     }
 })
 
-test.for(CAS)('%s : en marchant le long de l’estrade, 30 cm au-delà de son bord, le joueur descend au sol', async ([, i]) => {
-  const partie = await creerPartie({ depart: { x: -11.5, z: 7.7, pieds: 1 } })
-  for (let n = 0; n < 150; n++) partie.avancer({ ...COMMANDES_NEUTRES, avant: n < 30 ? 1 : 0, lacet: -Math.PI / 2, deplacement: i })
-  expect(partie.etat.joueur.x).toBeGreaterThan(-10.5)
-  expect(partie.etat.joueur.pieds).toBeCloseTo(0, 2)
-  partie.liberer()
+test.for(CAS)('%s : en longeant un pavé touche tenue, le centre au-delà de son bord, le joueur descend au sol', async ([, i]) => {
+  // Le long de la face nord de l'estrade, vers l'est, de 20 à 34 cm au-delà du bord : au sol en moins de 2 s.
+  for (const ecart of [0.2, 0.25, 0.3, 0.34]) {
+    const partie = await creerPartie({ depart: { x: -11.5, z: 8 - ecart, pieds: 1 } })
+    for (let n = 0; n < 120; n++) partie.avancer({ ...COMMANDES_NEUTRES, avant: 1, lacet: -Math.PI / 2, deplacement: i })
+    expect(partie.etat.joueur.pieds).toBeCloseTo(0, 2)
+    partie.liberer()
+  }
+  // Le long de la face nord de la dalle (0,25 m) : à 5 cm du sol au plus tant que la touche est tenue (limite notée dans
+  // DECISIONS.md), au sol dès qu'elle est lâchée.
+  for (const ecart of [0.2, 0.25, 0.3, 0.34]) {
+    const partie = await creerPartie({ depart: { x: 8.5, z: 8 - ecart, pieds: 0.25 } })
+    for (let n = 0; n < 120; n++) partie.avancer({ ...COMMANDES_NEUTRES, avant: n < 60 ? 1 : 0, lacet: -Math.PI / 2, deplacement: i })
+    expect(partie.etat.joueur.pieds).toBeCloseTo(0, 2)
+    for (let n = 0; n < 120; n++) {
+      partie.avancer({ ...COMMANDES_NEUTRES, avant: n < 60 ? -1 : 0, lacet: -Math.PI / 2 })
+      if (n >= 45) expect(partie.etat.joueur.pieds).toBeLessThan(0.06)
+    }
+    partie.liberer()
+  }
 })
 
 test.for(BORDS)('en quittant %s et en lâchant la touche, le joueur ne finit jamais entre le pavé et le sol', async ([, face, vers, hauteur]) => {
