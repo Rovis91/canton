@@ -27,7 +27,19 @@ Où en est E2 le 2026-12-24 :
 2. Recherche de E2 : quatre notes dans `docs/recherche/`, chacune relue (verdict en fin de fichier), commitées (`6d2dd6d`) : `navigation-constructions.md`, `rapier-constructions.md`, `hebergement.md`, `simulation.md`.
 3. Spec de E2 : issue #10 de `Rovis91/canton`, sans l'étiquette `ready-for-agent` tant que le porteur ne l'a pas acceptée. Verdicts du sceptique en commentaires de l'issue : revue complète FAIL, vérification limitée n° 1 FAIL (arène), n° 2 PASS le 2026-12-24 ; les mineurs du PASS sont intégrés. Rien n'a été joué ni maillé : les constats d'arène sont du calcul sur les cotes.
 4. Le porteur a accepté la spec le 2026-12-24, avec trois réponses (`DECISIONS.md`, trois dernières lignes) : les ennemis barrent, sans monter dessus ; aucun travail de son à E2 ; simulation sur un seul préréglage (B). Elles sont dans la spec ; l'étiquette `ready-for-agent` est posée.
-5. En cours, sans consulter le porteur : tickets (`/to-tickets`), code (`/implement`), revues, fin d'étape et livraison (`WORKFLOW.md`). Les réglages de mise en ligne que lui seul peut faire lui sont demandés en une fois à la livraison, pas avant (`hebergement.md`, « Recommandation »).
+5. Tickets de E2 : issues #11 à #20, lot relu (FAIL puis PASS le 2026-12-24, en commentaires de #10). Ordre : #11 réglages uniques et socle ; #12 arène, circuit, balayage ; #13 navigation, boules et boules blindées ; #14 vagues, intermède, vie et mort ; #15 armes, points d'achat, munitions ; #16 barricades ; #17 journal, export, mesure ; #18 robots et simulation ; #19 version de test en ligne ; #20 preuve dans le navigateur et mode d'emploi. Un ticket = un agent qui code (consignes communes reprises dans chaque consigne), puis un sceptique neuf ; le verdict va en commentaire de l'issue du ticket, qui se ferme au PASS.
+6. Avancement : voir l'état des issues #11 à #20 (ouverte = pas encore de PASS). Après #20 : fin d'étape (`WORKFLOW.md` § 6), puis livraison ; les réglages de mise en ligne que seul le porteur peut faire lui sont demandés en une fois à ce moment-là (`hebergement.md`, « Recommandation »).
+
+Mineurs ouverts de la revue du ticket #11 (PASS) :
+
+- Des tests restent calés sur une plage de valeurs de sensation sans recopier de nombre : `deplacement.test.ts` (« en terrain libre », rouge si la gravité passe à 22 ; « contrôle en l'air à 5 % », rouge si `tempsAccel` seul passe à 0,15), `arme.test.ts` (rouge si `delai` passe à 0,18), et six tests de `ennemis.test.ts` rouges si l'ennemi passe à 2 m/s. À recaler si le porteur change ces valeurs ; les tests d'ennemis sont réécrits au ticket #13.
+- Plus de test qui échoue quand on les casse : le plafond du recul (`RECUL_MAX`, jamais atteint avec le pistolet), le tir coup par coup (`tirTenu`), l'inertie (`tempsAccel: 0`). À revoir au ticket #15 (fusil d'assaut, fusil à pompe), sinon retirer ces branches.
+- Trois seuils de tests desserrés au ticket #11 : `arme.test.ts` « deux parties de même graine » (`> 1`), `ennemis.test.ts` impacts du circuit (`> 0`), `partie.test.ts` (`z < 7`).
+- `GLOSSARY.md`, « Préréglage » : l'entrée emploie « réglage retenu » alors que « réglage » est dans ses mots à éviter.
+- Le chargement de la partie par Node sans Vite n'est gardé par aucune commande : la simulation (#18) le gardera.
+- `docs/recherche/vite.md` ne cite pas `@oxc-project/types` 0.163.0 → 0.164.0.
+
+À dire au porteur à la livraison de E2 : la simulation sur le seul préréglage B prend encore jusqu'à une heure de calcul (son « non » visait peut-être aussi la durée) ; les préréglages A et C ne sont joués par aucun robot ; `docs/MODE_D_EMPLOI_E1.md` parle encore des préréglages A, B, C de E1, remplacé par le mode d'emploi de E2 (#20).
 
 ## En attente du porteur
 
