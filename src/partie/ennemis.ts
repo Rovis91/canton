@@ -1,18 +1,36 @@
-// Les ennemis (le nom « rapide » date d'avant leur ralentissement) : poursuite, signal, coup, mort et retour, replacement (spec E1, « Ennemi rapide »).
-import { ENTREES } from './decor.ts'
-import { COTE_ENNEMI, HAUTEUR_ENNEMI, type Agent, type Navigation } from './navigation.ts'
+// Les ennemis de E2 : la boule et la boule blindée (spec E2, « Ennemis » et « Joueur »). Poursuite, signal, coup, points de
+// vie, mort et retour, et la règle qui leur fait barrer le passage du joueur. Le replacement est encore celui de E1.
+import type { Entree } from './decor.ts'
+import { RAYON_BLINDEE, RAYON_BOULE, type Agent, type Navigation } from './navigation.ts'
 import { enPas } from './pas.ts'
-import { HAUTEUR_JOUEUR, type Physique, type Triplet } from './physique.ts'
+import { HAUTEUR_JOUEUR, RAYON_JOUEUR, type Physique, type Triplet } from './physique.ts'
 
-/** En m/s : plus lent que la marche du joueur, qui le distance en marchant (choix du porteur, DECISIONS.md du 2026-12-24). */
-export const VITESSE_ENNEMI = 4
-/** Distance au sol à laquelle l'ennemi donne le signal, puis celle à laquelle son coup porte, en mètres. */
-export const PORTEE_SIGNAL = 1.6
-export const PORTEE_COUP = 2
+/**
+ * Les deux types d'ennemis, des sphères. Le rayon est fixé par la spec ; le reste est valeur de sensation :
+ * vitesse en m/s (la boule à 4 m/s est le choix du porteur, DECISIONS.md du 2026-12-24), points de vie, puis les deux portées,
+ * mesurées au sol du bord de l'ennemi au centre du joueur : celle où il donne le signal, celle où son coup porte.
+ */
+export const TYPES = {
+  boule: { rayon: RAYON_BOULE, vitesse: 4, vie: 30, portee: 1.2, frappe: 1.6 },
+  blindee: { rayon: RAYON_BLINDEE, vitesse: 2.5, vie: 150, portee: 1.2, frappe: 1.6 },
+}
+export type TypeEnnemi = keyof typeof TYPES
+
+/** En attendant les vagues (ticket #14) : les ennemis que le jeu fait tourner sans fin dans l'arène. */
+export const HORDE: TypeEnnemi[] = ['boule', 'boule', 'boule', 'blindee', 'boule', 'boule', 'boule', 'blindee']
+
 /** Écart de hauteur maximal entre les pieds du joueur et ceux de l'ennemi pour un signal ou un coup. */
 const ECART_HAUTEUR = 1.5
-/** L'ennemi s'arrête à cette distance du joueur, au sol : le joueur ne se retrouve pas dans le bloc. */
-const DISTANCE_ARRET = 1
+/** L'ennemi s'arrête quand son bord est à cette distance du centre du joueur, au sol : il reste hors du corps du joueur. */
+export const DISTANCE_ARRET = 0.6
+/** Les ennemis barrent : le joueur ne s'approche pas de l'axe d'un ennemi à moins de la somme de leurs rayons plus cette marge. */
+const MARGE_BARRAGE = 0.05
+/**
+ * Deux ennemis se recoupent quand leurs centres sont plus proches que cette part de la somme de leurs rayons. Celui des deux
+ * qui est le plus loin du joueur s'arrête alors : sans cela, autour d'un joueur dans un coin, la horde presse ses premiers rangs
+ * les uns dans les autres (essais du ticket #13, trente ennemis : centres à 0,4 fois la somme des rayons sans cette règle, 0,8 avec).
+ */
+const RECOUPEMENT = 0.95
 export const PAS_SIGNAL = enPas(0.4)
 /** Pas sans signal après la fin d'un signal : avec le pas où le signal reprend et ses 24 pas, deux coups sont séparés de 60 pas au moins. */
 export const PAS_REPOS = 35
@@ -29,88 +47,132 @@ interface Corps {
   pieds: number
 }
 
+/** Où et sous quel type un ennemi apparaît pour la première fois. */
+export interface Depart extends Omit<Corps, 'pieds'> {
+  type: TypeEnnemi
+  /** Sans elle, le sol : 0. */
+  pieds?: number
+}
+
 export interface EtatEnnemi extends Corps {
+  type: TypeEnnemi
+  /** Points de vie restants. */
+  vie: number
   /** Il donne le signal : son coup tombe à la fin. */
   signal: boolean
   /** Il vient d'être touché par une balle. */
   touche: boolean
 }
 
-/** À portée : distance au sol, écart de hauteur des pieds, et aucun pavé du décor entre les deux centres. */
-export function aPortee(ennemi: Corps, joueur: Corps, portee: number, lancerRayon: Physique['lancerRayon']): boolean {
+/** À portée : du bord de l'ennemi au centre du joueur, au sol ; 1,5 m au plus entre leurs pieds ; aucun pavé du décor entre les deux centres. */
+export function aPortee(ennemi: Corps, rayon: number, joueur: Corps, portee: number, lancerRayon: Physique['lancerRayon']): boolean {
   const sol = Math.hypot(joueur.x - ennemi.x, joueur.z - ennemi.z)
-  if (sol > portee || Math.abs(joueur.pieds - ennemi.pieds) > ECART_HAUTEUR) return false
-  const de: Triplet = [ennemi.x, ennemi.pieds + HAUTEUR_ENNEMI / 2, ennemi.z]
+  if (sol > rayon + portee || Math.abs(joueur.pieds - ennemi.pieds) > ECART_HAUTEUR) return false
+  const de: Triplet = [ennemi.x, ennemi.pieds + rayon, ennemi.z]
   const vers: Triplet = [joueur.x - de[0], joueur.pieds + HAUTEUR_JOUEUR / 2 - de[1], joueur.z - de[2]]
   const longueur = Math.hypot(...vers)
   return longueur === 0 || lancerRayon(de, [vers[0] / longueur, vers[1] / longueur, vers[2] / longueur], longueur) === null
 }
 
-/** L'entrée la plus éloignée du joueur en ligne droite au sol ; à égalité, la première dans l'ordre nord, est, sud, ouest. */
-export function entreeLaPlusEloignee(joueur: { x: number; z: number }): [number, number] {
-  const distance = ([x, z]: [number, number]) => Math.hypot(x - joueur.x, z - joueur.z)
-  return ENTREES.reduce((loin, entree) => (distance(entree) > distance(loin) + 1e-9 ? entree : loin))
+/**
+ * Les ennemis barrent (spec E2, « Joueur ») : rend le déplacement au sol du joueur, privé de ce qui l'amènerait à moins de
+ * la somme des rayons plus 5 cm de l'axe d'un ennemi qu'il recoupe en hauteur. Il glisse le long d'un ennemi, passe par-dessus
+ * quand ses pieds sont plus haut que lui, en sort en s'éloignant s'il est dedans ; pris entre deux, il ne bouge pas.
+ */
+export function barrer(dx: number, dz: number, joueur: Corps, ennemis: EtatEnnemi[]): [number, number] {
+  const retenir = (x: number, z: number): [number, number] => {
+    for (const e of ennemis) {
+      const { rayon } = TYPES[e.type]
+      if (joueur.pieds >= e.pieds + 2 * rayon || joueur.pieds + HAUTEUR_JOUEUR <= e.pieds) continue
+      const versX = e.x - joueur.x
+      const versZ = e.z - joueur.z
+      const distance = Math.hypot(versX, versZ)
+      if (distance === 0) continue // exactement dans l'axe : toute direction l'en éloigne
+      const approche = (x * versX + z * versZ) / distance
+      const permis = Math.max(0, distance - (RAYON_JOUEUR + rayon + MARGE_BARRAGE))
+      if (approche <= permis) continue
+      x -= ((approche - permis) * versX) / distance
+      z -= ((approche - permis) * versZ) / distance
+    }
+    return [x, z]
+  }
+  const [x, z] = retenir(dx, dz)
+  // Ce qu'un ennemi a retiré peut rapprocher d'un autre : si une seconde passe retire encore, le joueur est pris entre deux.
+  const [x2, z2] = retenir(x, z)
+  return Math.hypot(x2 - x, z2 - z) < 1e-9 ? [x, z] : [0, 0]
 }
 
-/** Positions de départ d'un groupe d'ennemis, répartis autour des quatre entrées (la mesure en fait apparaître trente). */
-export function departsAuxEntrees(nombre: number): { x: number; z: number }[] {
-  return Array.from({ length: nombre }, (_, i) => {
-    const [x, z] = ENTREES[i % ENTREES.length]!
-    const rang = Math.floor(i / ENTREES.length)
-    return { x: x + ((rang % 3) - 1) * 0.8, z: z + (Math.floor(rang / 3) - 1) * 0.8 }
+/** L'entrée la plus éloignée du joueur en ligne droite au sol ; à égalité, la première de la liste. */
+export function entreeLaPlusEloignee(entrees: Entree[], joueur: { x: number; z: number }): Entree | undefined {
+  const distance = ({ x, z }: Entree) => Math.hypot(x - joueur.x, z - joueur.z)
+  return entrees.reduce<Entree | undefined>((loin, entree) => (!loin || distance(entree) > distance(loin) + 1e-9 ? entree : loin), undefined)
+}
+
+/** Les neuf places du carré d'une entrée, à 1,5 m l'une de l'autre : son centre d'abord, puis autour. */
+const PLACES = [4, 0, 1, 2, 3, 5, 6, 7, 8].map((rang) => ({ x: ((rang % 3) - 1) * 1.5, z: (Math.floor(rang / 3) - 1) * 1.5 }))
+
+/** Positions de départ d'un groupe d'ennemis, répartis tour à tour entre les entrées, chacun à une place de la sienne. */
+export function departsAuxEntrees(entrees: Entree[], types: TypeEnnemi[]): Depart[] {
+  return types.map((type, i) => {
+    const { x, z, pieds } = entrees[i % entrees.length]!
+    const place = PLACES[Math.floor(i / entrees.length) % PLACES.length]!
+    return { type, x: x + place.x, z: z + place.z, pieds }
   })
 }
 
-/** Distance à laquelle le rayon entre dans la boîte de l'ennemi, ou null s'il la manque. */
-function distanceBoite(origine: Triplet, direction: Triplet, { x, z, pieds }: Corps): number | null {
-  const min = [x - COTE_ENNEMI / 2, pieds, z - COTE_ENNEMI / 2]
-  const max = [x + COTE_ENNEMI / 2, pieds + HAUTEUR_ENNEMI, z + COTE_ENNEMI / 2]
-  let entree = 0
-  let sortie = Infinity
-  for (const axe of [0, 1, 2]) {
-    // Une direction nulle sur un axe donne ±Infinity : le rayon reste alors entre les deux faces, ou les manque toutes deux.
-    const a = (min[axe]! - origine[axe]!) / direction[axe]!
-    const b = (max[axe]! - origine[axe]!) / direction[axe]!
-    entree = Math.max(entree, Math.min(a, b))
-    sortie = Math.min(sortie, Math.max(a, b))
-  }
-  return entree <= sortie ? entree : null
+/** Distance à laquelle le rayon (direction unitaire) entre dans la sphère, ou null s'il la manque. */
+function distanceSphere(origine: Triplet, direction: Triplet, centre: Triplet, rayon: number): number | null {
+  const vers = [centre[0] - origine[0], centre[1] - origine[1], centre[2] - origine[2]] as const
+  const auPlusPres = vers[0] * direction[0] + vers[1] * direction[1] + vers[2] * direction[2]
+  const ecart2 = vers[0] ** 2 + vers[1] ** 2 + vers[2] ** 2 - auPlusPres ** 2
+  if (ecart2 > rayon ** 2) return null
+  const demiCorde = Math.sqrt(rayon ** 2 - ecart2)
+  // Derrière le tireur : manquée. Le tireur dedans : touchée à bout portant.
+  return auPlusPres + demiCorde < 0 ? null : Math.max(0, auPlusPres - demiCorde)
+}
+
+/** Distance entre les centres de deux ennemis, hauteur comprise : l'un peut passer sous le pont où marche l'autre. */
+export function entreCentres(a: { type: TypeEnnemi; corps: Corps }, b: { type: TypeEnnemi; corps: Corps }): number {
+  return Math.hypot(a.corps.x - b.corps.x, a.corps.pieds + TYPES[a.type].rayon - b.corps.pieds - TYPES[b.type].rayon, a.corps.z - b.corps.z)
 }
 
 interface Place {
+  type: TypeEnnemi
   agent: Agent | null
   /** Pas restants avant l'apparition. */
   retour: number
-  /** Où apparaître la première fois, si la partie l'a fixé à sa création. */
-  depart?: { x: number; z: number }
+  /** Où apparaître la première fois ; ensuite, à l'entrée la plus éloignée du joueur. */
+  depart?: Depart
   corps: Corps
+  vie: number
   signal: number
   repos: number
   marque: number
-  /** Balles reçues. */
-  touches: number
   /** Dernier endroit d'où il a bougé de 0,5 m, et depuis combien de pas. */
   repere: { x: number; z: number }
   pasSurPlace: number
 }
 
 /**
- * @param departs Positions de départ des ennemis ; sans elles, un seul ennemi, apparu à l'entrée la plus éloignée du joueur.
+ * @param entrees Où un ennemi tué revient, et où va un ennemi replacé : la plus éloignée du joueur. Sans entrée, ni retour ni replacement.
+ * @param departs Les ennemis de la partie, qui apparaissent au premier pas.
  */
-export function creerEnnemis(navigation: Navigation, lancerRayon: Physique['lancerRayon'], departs?: { x: number; z: number }[]) {
-  const place = (depart?: { x: number; z: number }): Place => ({
-    agent: null,
-    retour: 1, // au premier pas de la partie
-    depart,
-    corps: { x: 0, z: 0, pieds: 0 },
-    signal: 0,
-    repos: 0,
-    marque: 0,
-    touches: 0,
-    repere: { x: 0, z: 0 },
-    pasSurPlace: 0,
-  })
-  const places = departs ? departs.map(place) : [place()]
+export function creerEnnemis(navigation: Navigation, lancerRayon: Physique['lancerRayon'], entrees: Entree[], departs: Depart[]) {
+  const places = departs.map(
+    (depart): Place => ({
+      type: depart.type,
+      agent: null,
+      retour: 1, // au premier pas de la partie
+      depart,
+      corps: { x: 0, z: 0, pieds: 0 },
+      vie: 0,
+      signal: 0,
+      repos: 0,
+      marque: 0,
+      repere: { x: 0, z: 0 },
+      pasSurPlace: 0,
+    }),
+  )
 
   function lire(p: Place) {
     const { x, y, z } = p.agent!.position()
@@ -119,42 +181,54 @@ export function creerEnnemis(navigation: Navigation, lancerRayon: Physique['lanc
     p.corps = { x, z, pieds: sol === null ? y : y + 1 - sol }
   }
 
-  function apparaitre(p: Place, joueur: Corps) {
-    const [x, z] = p.depart ? [p.depart.x, p.depart.z] : entreeLaPlusEloignee(joueur)
-    p.depart = undefined
-    p.agent = navigation.ajouter(x, z, VITESSE_ENNEMI)
-    p.signal = p.repos = p.marque = p.touches = p.pasSurPlace = 0
-    lire(p)
-    p.repere = { x: p.corps.x, z: p.corps.z }
+  /** La première place de l'entrée la plus éloignée du joueur où cet ennemi ne recoupe aucun ennemi en jeu ; à défaut, son centre. */
+  function arrivee(p: Place, joueur: Corps): Entree | undefined {
+    const entree = entreeLaPlusEloignee(entrees, joueur)
+    if (!entree) return undefined
+    const ici = ({ x, z }: { x: number; z: number }) => ({ type: p.type, corps: { x: entree.x + x, z: entree.z + z, pieds: entree.pieds } })
+    const libre = PLACES.find((place) => places.every((q) => q === p || !q.agent || entreCentres(ici(place), q) >= TYPES[p.type].rayon + TYPES[q.type].rayon))
+    return { x: entree.x + (libre?.x ?? 0), z: entree.z + (libre?.z ?? 0), pieds: entree.pieds }
   }
 
-  function retirer(p: Place, retour: number) {
-    p.agent?.retirer()
-    p.agent = null
-    p.retour = retour
+  function apparaitre(p: Place, joueur: Corps) {
+    const ou = p.depart ?? arrivee(p, joueur)
+    if (!ou) return
+    p.depart = undefined
+    const { rayon, vitesse, vie } = TYPES[p.type]
+    p.agent = navigation.ajouter(ou.x, ou.pieds ?? 0, ou.z, rayon, vitesse)
+    p.vie = vie
+    p.signal = p.repos = p.marque = p.pasSurPlace = 0
+    lire(p)
+    p.repere = { x: p.corps.x, z: p.corps.z }
   }
 
   return {
     /** Les ennemis en jeu, pour l'état de la partie. */
     etat(): EtatEnnemi[] {
-      return places.filter((p) => p.agent).map((p) => ({ ...p.corps, signal: p.signal > 0, touche: p.marque > 0 }))
+      return places.filter((p) => p.agent).map((p) => ({ ...p.corps, type: p.type, vie: p.vie, signal: p.signal > 0, touche: p.marque > 0 }))
     },
     /**
-     * Une balle tirée : le premier ennemi sur son trajet, avant la distance donnée (celle du décor), la reçoit.
-     * Rend la distance du point touché et si l'ennemi en meurt, ou null si la balle n'en touche aucun.
+     * Une balle tirée : le premier ennemi sur son trajet, avant la distance donnée (celle du décor), la reçoit et perd ces
+     * points de vie ; elle ne va pas plus loin. Rend la distance du point touché et si l'ennemi en meurt, ou null si elle n'en touche aucun.
      */
-    tirer(origine: Triplet, direction: Triplet, portee: number, ballesPourTuer: number) {
+    tirer(origine: Triplet, direction: Triplet, portee: number, degats: number) {
       let touche: Place | undefined
       let distance = portee
       for (const p of places) {
-        const d = p.agent && distanceBoite(origine, direction, p.corps)
+        const { rayon } = TYPES[p.type]
+        const d = p.agent && distanceSphere(origine, direction, [p.corps.x, p.corps.pieds + rayon, p.corps.z], rayon)
         if (d != null && d < distance) [touche, distance] = [p, d]
       }
       if (!touche) return null
       touche.marque = PAS_MARQUE
-      const mort = ++touche.touches >= ballesPourTuer
-      // Le pas de la mort ne compte pas : le remplaçant apparaît PAS_RETOUR pas après.
-      if (mort) retirer(touche, PAS_RETOUR + 1)
+      touche.vie -= degats
+      const mort = touche.vie <= 0
+      if (mort) {
+        touche.agent!.retirer()
+        touche.agent = null
+        // Le pas de la mort ne compte pas : le remplaçant apparaît PAS_RETOUR pas après.
+        touche.retour = PAS_RETOUR + 1
+      }
       return { distance, mort }
     },
     /** Un pas : apparitions, poursuite, signaux, coups, replacements. Rend les coups portés et les replacements du pas. */
@@ -165,12 +239,24 @@ export function creerEnnemis(navigation: Navigation, lancerRayon: Physique['lanc
       navigation.avancer()
       for (const p of places) {
         if (!p.agent) continue
+        const { rayon, portee, frappe } = TYPES[p.type]
+        const duJoueur = (c: Corps) => Math.hypot(joueur.x - c.x, joueur.z - c.z)
+        const avant = p.corps
         lire(p)
+        // La foule ne connaît pas le joueur : pressé par les autres, un ennemi glisserait dans son corps. Comme le joueur est
+        // barré par lui, ce qui rapproche l'ennemi de l'axe du joueur en deçà de la somme de leurs rayons est retiré.
+        const permis = Math.min(duJoueur(avant), rayon + RAYON_JOUEUR)
+        const distance = duJoueur(p.corps)
+        if (distance < permis - 1e-4 && distance > 1e-6 && joueur.pieds < p.corps.pieds + 2 * rayon && joueur.pieds + HAUTEUR_JOUEUR > p.corps.pieds) {
+          const recul = permis / distance
+          p.agent.placer(joueur.x + (p.corps.x - joueur.x) * recul, p.corps.pieds, joueur.z + (p.corps.z - joueur.z) * recul)
+          lire(p)
+        }
         if (p.marque > 0) p.marque--
-        const proche = aPortee(p.corps, joueur, PORTEE_SIGNAL, lancerRayon)
+        const proche = aPortee(p.corps, rayon, joueur, portee, lancerRayon)
         if (p.signal > 0) {
           if (--p.signal === 0) {
-            if (aPortee(p.corps, joueur, PORTEE_COUP, lancerRayon)) coups++
+            if (aPortee(p.corps, rayon, joueur, frappe, lancerRayon)) coups++
             p.repos = PAS_REPOS
           }
         } else if (p.repos > 0) p.repos--
@@ -181,14 +267,21 @@ export function creerEnnemis(navigation: Navigation, lancerRayon: Physique['lanc
           p.repere = { x: p.corps.x, z: p.corps.z }
           p.pasSurPlace = 0
         } else if (++p.pasSurPlace >= PAS_REPLACEMENT) {
-          p.agent.placer(...entreeLaPlusEloignee(joueur))
-          lire(p)
-          p.repere = { x: p.corps.x, z: p.corps.z }
+          const entree = arrivee(p, joueur)
+          if (entree) {
+            p.agent.placer(entree.x, entree.pieds, entree.z)
+            lire(p)
+            p.repere = { x: p.corps.x, z: p.corps.z }
+            replacements++
+          }
           p.pasSurPlace = 0
-          replacements++
         }
 
-        if (Math.hypot(joueur.x - p.corps.x, joueur.z - p.corps.z) < DISTANCE_ARRET) p.agent.arreter()
+        // Au même niveau seulement : sous un pont ou une galerie où se tient le joueur, il continue vers l'escalier.
+        const auNiveau = Math.abs(joueur.pieds - p.corps.pieds) <= ECART_HAUTEUR
+        // Il ne pousse pas : tant qu'il recoupe un ennemi plus proche du joueur que lui, il cesse d'avancer.
+        const pousse = places.some((q) => q.agent && duJoueur(q.corps) < duJoueur(p.corps) && entreCentres(p, q) < (rayon + TYPES[q.type].rayon) * RECOUPEMENT)
+        if ((auNiveau && duJoueur(p.corps) < rayon + DISTANCE_ARRET) || pousse) p.agent.arreter()
         else p.agent.viser(joueur.x, joueur.pieds, joueur.z)
       }
       return { coups, replacements }

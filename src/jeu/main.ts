@@ -1,7 +1,8 @@
 // Le jeu dans le navigateur : donne les commandes du clavier et de la souris à la partie, et l'affiche.
 import { Timer } from 'three'
 import { ARENE } from '../partie/arene.ts'
-import { departsAuxEntrees } from '../partie/ennemis.ts'
+import { STAND_DE_TIR } from '../partie/decor.ts'
+import { HORDE, departsAuxEntrees, type TypeEnnemi } from '../partie/ennemis.ts'
 import { PAS, creerPartie, type Etat, type Partie } from '../partie/partie.ts'
 import { circuitArene, creerRobot, type Robot } from '../partie/robot.ts'
 import { creerAffichage } from './affichage.ts'
@@ -23,8 +24,10 @@ const vitesse = parametreRobot === null ? 1 : Math.max(1, Number(parametreRobot)
 const robot = parametreRobot === null ? null : creerRobot(circuitArene)
 
 // Si le jeu ne peut pas démarrer (pas de WebGL, fichier manquant), l'écran le dit au lieu de rester muet.
-// L'arène est sans ennemi : ils viennent avec sa navigation (ticket suivant).
-const [partie, affichage] = await Promise.all([creerPartie({ decor: ARENE, ennemis: [] }), creerAffichage(canvas)]).catch((erreur: unknown) => {
+// En attendant les vagues (ticket #14), quelques ennemis des deux types tournent sans fin dans l'arène ; le robot du circuit,
+// qu'ils barreraient, la parcourt sans eux.
+const ennemis = robot ? [] : departsAuxEntrees(ARENE.entrees!, HORDE)
+const [partie, affichage] = await Promise.all([creerPartie({ decor: ARENE, ennemis }), creerAffichage(canvas)]).catch((erreur: unknown) => {
   element('sous-titre').textContent = `Le jeu n’a pas pu démarrer. À rapporter tel quel : ${erreur instanceof Error ? erreur.message : String(erreur)}`
   bouton.textContent = 'Indisponible'
   throw erreur
@@ -153,7 +156,7 @@ async function mesurer() {
   // Désactivé jusqu'à la fin : un second clic pendant la préparation lancerait une seconde mesure.
   element<HTMLButtonElement>('mesurer').disabled = true
   const jeu: [number, number] = [canvas.width, canvas.height]
-  const partieMesure = await creerPartie({ ennemis: departsAuxEntrees(30) })
+  const partieMesure = await creerPartie({ ennemis: departsAuxEntrees(STAND_DE_TIR.entrees!, Array<TypeEnnemi>(30).fill('boule')) })
   affichage.imposerTaille(RENDU_MESURE)
   panneau.hidden = element('viseur').hidden = element('chargeur').hidden = true
   element('copie').textContent = ''

@@ -2,7 +2,7 @@
 import { STAND_DE_TIR, horsDuDecor, type Decor } from './decor.ts'
 import { PISTOLET, creerArme, type EtatArme } from './arme.ts'
 import { DEPLACEMENT, acceleration, versVitesse, vitesseDeSaut } from './deplacement.ts'
-import { creerEnnemis, type EtatEnnemi } from './ennemis.ts'
+import { barrer, creerEnnemis, type Depart, type EtatEnnemi } from './ennemis.ts'
 import { creerNavigation } from './navigation.ts'
 import { PAS, creerHasard } from './pas.ts'
 import { creerPhysique, type Triplet } from './physique.ts'
@@ -75,8 +75,8 @@ export interface Partie {
 export interface Options {
   /** Sans lui, le départ du décor. */
   depart?: { x: number; z: number; /** Hauteur des pieds au départ (sur l'estrade : 1). */ pieds?: number }
-  /** Positions de départ des ennemis de E1 ; sans elles, un seul ennemi, apparu à l'entrée du stand de tir la plus éloignée du joueur. */
-  ennemis?: { x: number; z: number }[]
+  /** Les ennemis de la partie, en attendant les vagues : chacun apparaît au premier pas, et revient à une entrée quand il est tué. Sans eux, aucun. */
+  ennemis?: Depart[]
   /** Le jeu donne l'arène ; sans décor, c'est le stand de tir, où restent les tests de E1. */
   decor?: Decor
   /** Graine des tirages au sort (dispersion des tirs). */
@@ -88,8 +88,8 @@ export interface Options {
 export async function creerPartie(options: Options = {}): Promise<Partie> {
   const decor = options.decor ?? STAND_DE_TIR
   const physique = await creerPhysique(decor.paves, options.depart ?? decor.depart)
-  const navigation = await creerNavigation(decor.paves)
-  const ennemis = creerEnnemis(navigation, physique.lancerRayon, options.ennemis)
+  const navigation = await creerNavigation(decor)
+  const ennemis = creerEnnemis(navigation, physique.lancerRayon, decor.entrees ?? [], options.ennemis ?? [])
   const arme = creerArme(options.hasard ?? creerHasard(options.graine ?? 1))
   let vx = 0
   let vy = 0
@@ -125,7 +125,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         const distance = physique.lancerRayon(yeux, balle, PORTEE)
         etat.evenements.push({ type: 'tir' })
         // La balle s'arrête au premier obstacle : un ennemi devant le décor la reçoit, un ennemi derrière un mur non.
-        const touche = ennemis.tirer(yeux, balle, distance ?? PORTEE, PISTOLET.ballesPourTuer)
+        const touche = ennemis.tirer(yeux, balle, distance ?? PORTEE, PISTOLET.degats)
         if (touche?.mort) etat.compteurs.tues++
         if (!touche && distance !== null)
           etat.evenements.push({ type: 'impact', point: [yeux[0] + balle[0] * distance, yeux[1] + balle[1] * distance, yeux[2] + balle[2] * distance] })
@@ -151,7 +151,9 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       if (auSol && saut && vy <= 0) vy = vitesseDeSaut(PAS)
       vy -= p.gravite * PAS
       const { x: x0, z: z0 } = etat.joueur
-      physique.deplacerJoueur(vx * PAS, vy * PAS, vz * PAS)
+      // Les ennemis barrent le passage, par cette règle et sans corps physique : là où ils étaient à la fin du pas précédent.
+      const [dx, dz] = barrer(vx * PAS, vz * PAS, etat.joueur, etat.ennemis)
+      physique.deplacerJoueur(dx, vy * PAS, dz)
       lireJoueur()
       bloque = {
         x: Math.abs(etat.joueur.x - x0) < Math.abs(vx * PAS) / 2,

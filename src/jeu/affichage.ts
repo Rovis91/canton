@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { ARENE, EMPLACEMENTS, ENTREES_ARENE, POINTS_D_ACHAT, type Surface } from '../partie/arene.ts'
 import { ENTREES, STAND_DE_TIR, TRAVEES, type Decor, type Pave, type TypePave } from '../partie/decor.ts'
-import { COTE_ENNEMI, HAUTEUR_ENNEMI } from '../partie/navigation.ts'
+import { TYPES, type TypeEnnemi } from '../partie/ennemis.ts'
 import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR, type Etat } from '../partie/partie.ts'
 import { nomCarte } from './mesure.ts'
 import type { Vue } from './touches.ts'
@@ -29,8 +29,8 @@ const TEINTES: Record<TypePave, number> = {
 // L'orange est réservé aux interactions (docs/GUIDE_NIVEAUX.md) : bornes et carrés des points d'achat, cadres des emplacements.
 const TEINTE_INTERACTION = 0xe8833a
 const TEINTE_ENTREE = 0xb23a3a
-// L'ennemi : une teinte à part, une autre pendant son signal, une troisième quand une balle le touche.
-const TEINTE_ENNEMI = 0x7a2e8c
+// Les ennemis : une teinte par type, une autre pendant le signal, une troisième quand une balle les touche.
+const TEINTES_ENNEMIS: Record<TypeEnnemi, number> = { boule: 0x7a2e8c, blindee: 0x2e4a6b }
 const TEINTE_SIGNAL = 0xffc83a
 const TEINTE_TOUCHE = 0xffffff
 
@@ -154,9 +154,12 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
   )
   scene.add(joueur)
 
-  // Les ennemis : des blocs créés à la demande, un par ennemi en jeu.
-  const ennemis: THREE.Mesh<THREE.BoxGeometry, THREE.MeshLambertMaterial>[] = []
-  const formeEnnemi = new THREE.BoxGeometry(COTE_ENNEMI, HAUTEUR_ENNEMI, COTE_ENNEMI)
+  // Les ennemis : des sphères créées à la demande, une par ennemi en jeu, à la taille de son type.
+  const ennemis: THREE.Mesh<THREE.SphereGeometry, THREE.MeshLambertMaterial>[] = []
+  const formes: Record<TypeEnnemi, THREE.SphereGeometry> = {
+    boule: new THREE.SphereGeometry(TYPES.boule.rayon, 24, 16),
+    blindee: new THREE.SphereGeometry(TYPES.blindee.rayon, 24, 16),
+  }
 
   // L'arme : un bloc en bas à droite de la vue, qui sort du cadre pendant le rechargement.
   const arme = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.13, 0.4), new THREE.MeshLambertMaterial({ color: 0x33383c }))
@@ -225,7 +228,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
       for (let i = 0; i < Math.max(ennemis.length, etat.ennemis.length); i++) {
         let bloc = ennemis[i]
         if (!bloc) {
-          bloc = ennemis[i] = new THREE.Mesh(formeEnnemi, new THREE.MeshLambertMaterial())
+          bloc = ennemis[i] = new THREE.Mesh(formes.boule, new THREE.MeshLambertMaterial())
           scene.add(bloc)
         }
         const ennemi = etat.ennemis[i]
@@ -233,8 +236,9 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
         if (!ennemi) continue
         // Placé entre ses deux derniers pas, comme le joueur ; à l'image où un ennemi apparaît ou disparaît, à sa position du pas.
         const place = avant.ennemis.length === etat.ennemis.length ? entre(avant.ennemis[i]!, ennemi) : ennemi
-        bloc.position.set(place.x, place.pieds + HAUTEUR_ENNEMI / 2, place.z)
-        bloc.material.color.set(ennemi.touche ? TEINTE_TOUCHE : ennemi.signal ? TEINTE_SIGNAL : TEINTE_ENNEMI)
+        bloc.geometry = formes[ennemi.type]
+        bloc.position.set(place.x, place.pieds + TYPES[ennemi.type].rayon, place.z)
+        bloc.material.color.set(ennemi.touche ? TEINTE_TOUCHE : ennemi.signal ? TEINTE_SIGNAL : TEINTES_ENNEMIS[ennemi.type])
       }
       if (vue) {
         camera.position.set(x, pieds + HAUTEUR_YEUX, z)

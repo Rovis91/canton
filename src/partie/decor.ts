@@ -21,10 +21,29 @@ export interface Pave {
   penteNord?: number
 }
 
+/** Une boîte alignée sur les axes : ses deux coins opposés, [x, y, z]. */
+export interface Boite {
+  min: [number, number, number]
+  max: [number, number, number]
+}
+
+/** Le centre d'une entrée des ennemis, à la hauteur de son sol. */
+export interface Entree {
+  x: number
+  z: number
+  pieds: number
+}
+
 export interface Decor {
   paves: Pave[]
   /** Où le joueur commence, et où il recommence s'il sort du décor. */
   depart: { x: number; z: number }
+  entrees?: Entree[]
+  /**
+   * Les surfaces marquées du maillage de navigation, par leur nom : ce qui s'y trouve se ferme et se rouvre aux ennemis
+   * sans rien régénérer (les emplacements des barricades, les liaisons de l'arène).
+   */
+  surfaces?: Record<string, Boite>
 }
 
 /** Hors du décor : sous le sol, ou à la verticale d'aucun pavé de sol (au-delà des murs du pourtour). */
@@ -62,8 +81,17 @@ function travee([x, z]: [number, number]): Pave[] {
   }))
 }
 
+/** Entrées des ennemis du stand de tir, marquées au sol : une par côté, [x, z]. */
+export const ENTREES: [number, number][] = [
+  [6, -11], // décalée vers l'est : les travées occupent la moitié ouest du mur nord
+  [11, 0],
+  [0, 11],
+  [-11, 0],
+]
+
 export const STAND_DE_TIR: Decor = {
   depart: { x: 0, z: 0 },
+  entrees: ENTREES.map(([x, z]) => ({ x, z, pieds: 0 })),
   paves: [
   ...sol(),
   // murs extérieurs
@@ -90,11 +118,3 @@ export const STAND_DE_TIR: Decor = {
   ...TRAVEES.flatMap(travee),
   ],
 }
-
-/** Entrées des ennemis du stand de tir, marquées au sol : une par côté, [x, z]. */
-export const ENTREES: [number, number][] = [
-  [6, -11], // décalée vers l'est : les travées occupent la moitié ouest du mur nord
-  [11, 0],
-  [0, 11],
-  [-11, 0],
-]

@@ -4,7 +4,8 @@
 // Ce que la spec ne cote pas, choisi ici : les murs du pourtour sont posés hors des cotes, épais de 1 m ; les murs entre deux
 // zones et le mur est de la halle sont à cheval sur leur ligne, épais de 0,4 m comme une barricade ; un garde-corps fait
 // 0,2 m d'épaisseur et se pose au bord de sa dalle ; les étals et les bornes.
-import { GRILLE, type Decor, type Pave, type TypePave } from './decor.ts'
+import { GRILLE, type Boite, type Decor, type Pave, type TypePave } from './decor.ts'
+import { RAYON_BLINDEE } from './navigation.ts'
 
 type Bornes = [number, number]
 
@@ -71,6 +72,31 @@ export const POINTS_D_ACHAT = {
   infirmerie: { x: [40, 44], z: [8, 12], niveau: ETAGE },
 } satisfies Record<string, Surface>
 
+/** Une surface marquée déborde de part et d'autre de son passage : la demi-épaisseur d'une barricade, plus le rayon de la boule blindée. */
+const DEBORD = EPAISSEUR / 2 + RAYON_BLINDEE
+/** Une porte, le débouché, le bout d'un pont : le segment du passage, grossi du débord dans son épaisseur, sur 2 m au-dessus de son sol. */
+const passage = ({ x, z, niveau }: Surface): Boite => {
+  const large = ([a, b]: Bornes): Bornes => (a === b ? [a - DEBORD, b + DEBORD] : [a, b])
+  return { min: [large(x)[0], niveau - 0.5, large(z)[0]], max: [large(x)[1], niveau + 2, large(z)[1]] }
+}
+/** Un escalier : le bas de sa rampe, de 0,5 à 2 m de haut. */
+const bas = ({ x, z, niveau }: Surface): Boite => ({ min: [x[0], niveau + 0.5, z[0]], max: [x[1], niveau + 2, z[1]] })
+
+/**
+ * Les surfaces marquées du maillage de navigation, une par liaison : la navigation les ferme et les rouvre aux ennemis. Trois
+ * d'entre elles sont les emplacements des barricades ; celle du pont est son bout côté halle, là où se pose la barricade.
+ * Chacune est bornée en hauteur à son niveau : la porte est et le bout du pont sont voisins en plan.
+ */
+export const SURFACES = {
+  porteSudOuest: passage(LIAISONS.porteSudOuest),
+  porteSudEst: passage(LIAISONS.porteSudEst),
+  porteEst: passage(LIAISONS.porteEst),
+  escalierA: bas(LIAISONS.escalierA),
+  pont: passage({ ...LIAISONS.pont, x: [LIAISONS.pont.x[0], LIAISONS.pont.x[0]] }),
+  escalierB: bas(LIAISONS.escalierB),
+  debouche: passage(LIAISONS.debouche),
+} satisfies Record<keyof typeof LIAISONS, Boite>
+
 const bloc = (type: TypePave, x: Bornes, y: Bornes, z: Bornes): Pave => ({
   type,
   centre: [(x[0] + x[1]) / 2, (y[0] + y[1]) / 2, (z[0] + z[1]) / 2],
@@ -122,6 +148,8 @@ const M = EPAISSEUR / 2
 export const ARENE: Decor = {
   // Le milieu de la place du marché.
   depart: { x: (place.x[0] + place.x[1]) / 2, z: (place.z[0] + place.z[1]) / 2 },
+  entrees: Object.values(ENTREES_ARENE).map(({ x, z, niveau }) => ({ x: (x[0] + x[1]) / 2, z: (z[0] + z[1]) / 2, pieds: niveau })),
+  surfaces: SURFACES,
   paves: [
     // Le sol passe aussi sous l'auberge ; au nord de la rue et de la terrasse, on est hors de l'arène.
     ...pavage('sol', [0, 44], [-1, 0], [0, 40], (x, z) => x >= 24 && z < 8),

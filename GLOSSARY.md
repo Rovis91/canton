@@ -86,7 +86,10 @@ _Éviter_ : boutique, magasin, shop, marchand
 Ce qui s'achète à un point d'achat.
 
 **Décor** :
-Une liste de pavés et le point où le joueur commence, et recommence s'il en sort : l'arène, le stand de tir, ou un décor de test.
+Une liste de pavés et le point où le joueur commence, et recommence s'il en sort : l'arène, le stand de tir, ou un décor de test. Il porte aussi ses entrées et ses surfaces marquées.
+
+**Surface marquée** :
+Un morceau du maillage de navigation, nommé, qui se ferme et se rouvre aux ennemis sans rien recalculer. L'arène en a une par liaison ; trois d'entre elles sont les emplacements.
 
 **Garde-corps** :
 Le muret d'un mètre au bord d'un vide de l'étage, que le joueur saute.
@@ -107,7 +110,7 @@ La plate-forme d'un mètre de haut du stand de tir, que l'on rejoint par la ramp
 La personne qui joue, et son corps dans le jeu.
 
 **Boule** :
-L'ennemi de base depuis E2 : lent, moins rapide que la marche du joueur, dangereux par le nombre. Elle frappe au corps à corps et casse les constructions. Le code et les documents de E1 l'appellent encore « ennemi rapide ».
+L'ennemi de base depuis E2 : lent, moins rapide que la marche du joueur, dangereux par le nombre. Elle frappe au corps à corps et casse les constructions. Les documents de E1 l'appellent encore « ennemi rapide ».
 _Éviter_ : ennemi rapide, zombie, monstre, mob
 
 **Boule blindée** :

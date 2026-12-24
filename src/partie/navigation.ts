@@ -1,33 +1,63 @@
-// La navigation des ennemis : le seul module qui appelle recast-navigation (docs/recherche/navigation.md).
+// La navigation des ennemis : le seul module qui appelle recast-navigation (ADR 0001).
+// API vérifiée sur les types 0.44.0 et par exécution : docs/recherche/navigation-constructions.md.
 // https://github.com/isaac-mason/recast-navigation-js
-import { Crowd, NavMeshQuery, init, type NavMesh } from 'recast-navigation'
-import { generateSoloNavMesh } from 'recast-navigation/generators'
-import type { Pave } from './decor.ts'
+import {
+  Crowd, Detour, NavMesh, NavMeshCreateParams, NavMeshQuery, QueryFilter, Raw, Recast, RecastBuildContext, TriangleAreasArray, TrianglesArray, VerticesArray,
+  allocCompactHeightfield, allocContourSet, allocHeightfield, allocPolyMesh, allocPolyMeshDetail,
+  buildCompactHeightfield, buildContours, buildDistanceField, buildPolyMesh, buildPolyMeshDetail, buildRegions,
+  calcGridSize, createHeightfield, createNavMeshData, createRcConfig, erodeWalkableArea,
+  filterLedgeSpans, filterLowHangingWalkableObstacles, filterWalkableLowHeightSpans,
+  freeCompactHeightfield, freeContourSet, freeHeightfield, freePolyMesh, freePolyMeshDetail,
+  init, markBoxArea, markWalkableTriangles, rasterizeTriangles, statusDetail,
+  type Vector3Tuple,
+} from 'recast-navigation'
+import type { Boite, Decor, Pave } from './decor.ts'
 import { PAS } from './pas.ts'
 
-/** Gabarit de l'ennemi, en mètres : le maillage de navigation est calculé pour lui. */
-export const COTE_ENNEMI = 0.6
-export const HAUTEUR_ENNEMI = 1.6
+/** Rayons des deux ennemis, fixés par la spec E2 : le maillage est calculé pour la boule, et la boule blindée s'en sert aussi. */
+export const RAYON_BOULE = 0.4
+export const RAYON_BLINDEE = 0.7
+/** Jamais plus d'ennemis en jeu (spec E2) : au-delà, des ennemis se fondent les uns dans les autres (note de recherche, § 5). */
+export const MAX_ENNEMIS = 30
 
 const CELLULE = 0.15
 const HAUTEUR_CELLULE = 0.1
-// shortcut: 32 agents au plus (la mesure en pose 30) ; au-delà, recast rend un agent vide sans erreur. À relever avant de poser plus de 32 ennemis (E2).
-const MAX_AGENTS = 32
+// Drapeaux des polygones. Un filtre refuse tout polygone sans drapeau : tous portent PRATICABLE. FERME s'ajoute à ceux d'une surface fermée.
+const PRATICABLE = 1
+const FERME = 2
+/** Demi-boîte où l'on cherche le maillage autour d'un point : 2 m au sol, 1,5 m en hauteur (un saut ne change pas de niveau). */
+const BOITE = { x: 2, y: 1.5, z: 2 }
+
+export interface Point {
+  x: number
+  y: number
+  z: number
+}
 
 export interface Agent {
-  position(): { x: number; y: number; z: number }
+  position(): Point
   /** Va vers ce point, par le plus court chemin praticable. */
   viser(x: number, y: number, z: number): void
   arreter(): void
-  /** Pose l'agent à cet endroit du sol, sans trajet. */
-  placer(x: number, z: number): void
+  /** Pose l'agent à cet endroit du maillage, sans trajet. */
+  placer(x: number, y: number, z: number): void
   retirer(): void
 }
 
 export interface Navigation {
-  ajouter(x: number, z: number, vitesse: number): Agent
+  /** Un ennemi de plus, posé sur le maillage à cette hauteur. Une apparition refusée est une erreur, jamais un ennemi fantôme. */
+  ajouter(x: number, y: number, z: number, rayon: number, vitesse: number): Agent
   /** Avance tous les agents d'un pas. */
   avancer(): void
+  /** Ferme aux ennemis une surface marquée du décor, ou la rouvre, sans régénérer le maillage. */
+  fermer(surface: string, fermee: boolean): void
+  /**
+   * Longueur du plus court chemin entre deux points, ou null s'il n'y en a pas de complet.
+   * Le détour évite les surfaces fermées ; à travers, elles comptent comme ouvertes.
+   */
+  chemin(de: Point, vers: Point, aTravers?: boolean): number | null
+  /** Le centre de chaque polygone du maillage hors des surfaces fermées, pour vérifier le graphe d'une carte. */
+  polygones(): Point[]
   liberer(): void
 }
 
@@ -52,61 +82,190 @@ function triangles(paves: Pave[]) {
   return { positions, indices }
 }
 
-let recastPret: Promise<void> | undefined
-// Un maillage par décor, calculé une fois et gardé pour toute la durée du programme : les parties n'en créent que la foule.
-const maillages = new WeakMap<Pave[], { maillage: NavMesh; requete: NavMeshQuery }>()
-
-export async function creerNavigation(paves: Pave[]): Promise<Navigation> {
-  await (recastPret ??= init())
-  if (!maillages.has(paves)) {
-    const { positions, indices } = triangles(paves)
-    const resultat = generateSoloNavMesh(positions, indices, {
-      cs: CELLULE,
-      ch: HAUTEUR_CELLULE,
-      // en cellules : l'ennemi garde 15 cm de marge aux murs, et monte la dalle de 25 cm mais pas l'estrade de 1 m
-      walkableRadius: Math.ceil((COTE_ENNEMI / 2 + 0.15) / CELLULE),
-      walkableHeight: Math.ceil(HAUTEUR_ENNEMI / HAUTEUR_CELLULE),
-      walkableClimb: Math.ceil(0.3 / HAUTEUR_CELLULE),
-      walkableSlopeAngle: 45,
-    })
-    if (!resultat.success) throw new Error(`Maillage de navigation : ${resultat.error}`)
-    maillages.set(paves, { maillage: resultat.navMesh, requete: new NavMeshQuery(resultat.navMesh) })
+/**
+ * Le préréglage generateSoloNavMesh du paquet (generators 0.44.0, dist/index.mjs), qui n'a pas d'option de zone, avec deux
+ * ajouts : chaque surface marquée devient une zone (markBoxArea, après l'érosion), et tout polygone reçoit un drapeau.
+ * `surfaces[i]` est la zone i + 1 ; il y en a 62 au plus (la zone tient sur 6 bits, 0 et 63 sont prises).
+ */
+function generer(paves: Pave[], surfaces: Boite[]): NavMesh {
+  const { positions, indices } = triangles(paves)
+  const ctx = new RecastBuildContext()
+  const rc = createRcConfig({
+    cs: CELLULE,
+    ch: HAUTEUR_CELLULE,
+    // En cellules. Le centre d'une boule garde 20 cm de marge aux murs (4 cellules), celui d'une boule blindée entre donc d'une
+    // vingtaine de centimètres au plus dans un montant de porte ; elle passe sous tout ce qui est plus haut qu'elle ; un ennemi
+    // monte une marche de 30 cm, pas un étal ni un garde-corps de 1 m.
+    walkableRadius: Math.ceil((RAYON_BOULE + 0.15) / CELLULE),
+    walkableHeight: Math.ceil((2 * RAYON_BLINDEE) / HAUTEUR_CELLULE),
+    walkableClimb: Math.ceil(0.3 / HAUTEUR_CELLULE),
+    walkableSlopeAngle: 45,
+  })
+  rc.minRegionArea = rc.minRegionArea * rc.minRegionArea
+  rc.mergeRegionArea = rc.mergeRegionArea * rc.mergeRegionArea
+  rc.detailSampleDist = rc.detailSampleDist < 0.9 ? 0 : rc.cs * rc.detailSampleDist
+  rc.detailSampleMaxError = rc.ch * rc.detailSampleMaxError
+  const bmin: Vector3Tuple = [Infinity, Infinity, Infinity]
+  const bmax: Vector3Tuple = [-Infinity, -Infinity, -Infinity]
+  for (const [i, p] of positions.entries()) {
+    bmin[i % 3] = Math.min(bmin[i % 3]!, p)
+    bmax[i % 3] = Math.max(bmax[i % 3]!, p)
   }
-  const { maillage, requete } = maillages.get(paves)!
-  const foule = new Crowd(maillage, { maxAgents: MAX_AGENTS, maxAgentRadius: COTE_ENNEMI / 2 })
-  // Le point praticable le plus proche, ou null s'il n'y en a pas à 2 m (1,5 m en hauteur) : joueur en plein saut depuis l'estrade.
+  const grille = calcGridSize(bmin, bmax, rc.cs)
+
+  // Tout ce qui est alloué côté WebAssembly se libère ici, que la génération réussisse ou non.
+  const aLiberer: (() => void)[] = [() => ctx.destroy(), () => Raw.destroy(rc)]
+  const exiger = (ok: boolean, etape: string) => {
+    if (ok) return
+    for (const liberer of aLiberer) liberer()
+    throw new Error(`Maillage de navigation : ${etape}`)
+  }
+
+  const sommets = new VerticesArray()
+  sommets.copy(positions)
+  const faces = new TrianglesArray()
+  faces.copy(indices)
+  const aires = new TriangleAreasArray()
+  aires.resize(indices.length / 3)
+  aLiberer.push(() => sommets.destroy(), () => faces.destroy(), () => aires.destroy())
+  const champ = allocHeightfield()
+  aLiberer.push(() => freeHeightfield(champ))
+  exiger(createHeightfield(ctx, champ, grille.width, grille.height, bmin, bmax, rc.cs, rc.ch), 'champ de hauteur')
+  markWalkableTriangles(ctx, rc.walkableSlopeAngle, sommets, indices.length, faces, indices.length / 3, aires)
+  exiger(rasterizeTriangles(ctx, sommets, indices.length, faces, aires, indices.length / 3, champ, rc.walkableClimb), 'triangles')
+  filterLowHangingWalkableObstacles(ctx, rc.walkableClimb, champ)
+  filterLedgeSpans(ctx, rc.walkableHeight, rc.walkableClimb, champ)
+  filterWalkableLowHeightSpans(ctx, rc.walkableHeight, champ)
+
+  const compact = allocCompactHeightfield()
+  aLiberer.push(() => freeCompactHeightfield(compact))
+  exiger(buildCompactHeightfield(ctx, rc.walkableHeight, rc.walkableClimb, champ, compact), 'champ compact')
+  exiger(erodeWalkableArea(ctx, rc.walkableRadius, compact), 'érosion')
+  for (const [i, { min, max }] of surfaces.entries()) markBoxArea(ctx, min, max, i + 1, compact)
+  exiger(buildDistanceField(ctx, compact), 'distances')
+  exiger(buildRegions(ctx, compact, rc.borderSize, rc.minRegionArea, rc.mergeRegionArea), 'régions')
+
+  const contours = allocContourSet()
+  aLiberer.push(() => freeContourSet(contours))
+  exiger(buildContours(ctx, compact, rc.maxSimplificationError, rc.maxEdgeLen, contours, Recast.RC_CONTOUR_TESS_WALL_EDGES), 'contours')
+  const polys = allocPolyMesh()
+  aLiberer.push(() => freePolyMesh(polys))
+  exiger(buildPolyMesh(ctx, contours, rc.maxVertsPerPoly, polys), 'polygones')
+  const detail = allocPolyMeshDetail()
+  aLiberer.push(() => freePolyMeshDetail(detail))
+  exiger(buildPolyMeshDetail(ctx, polys, compact, rc.detailSampleDist, rc.detailSampleMaxError, detail), 'détail')
+
+  for (let i = 0; i < polys.npolys(); i++) {
+    if (polys.areas(i) === Recast.RC_WALKABLE_AREA) polys.setAreas(i, 0)
+    polys.setFlags(i, PRATICABLE)
+  }
+  const params = new NavMeshCreateParams()
+  aLiberer.push(() => params.destroy())
+  params.setPolyMeshCreateParams(polys)
+  params.setPolyMeshDetailCreateParams(detail)
+  params.setWalkableHeight(rc.walkableHeight * rc.ch)
+  params.setWalkableRadius(rc.walkableRadius * rc.cs)
+  params.setWalkableClimb(rc.walkableClimb * rc.ch)
+  params.setCellSize(rc.cs)
+  params.setCellHeight(rc.ch)
+  params.setBuildBvTree(true)
+  const donnees = createNavMeshData(params)
+  exiger(donnees.success, 'données Detour')
+  const maillage = new NavMesh()
+  if (!maillage.initSolo(donnees.navMeshData)) {
+    donnees.navMeshData.destroy()
+    maillage.destroy()
+    exiger(false, 'initSolo')
+  }
+  for (const liberer of aLiberer) liberer()
+  return maillage
+}
+
+interface Carte {
+  maillage: NavMesh
+  requete: NavMeshQuery
+  /** Le filtre des ennemis et des détours : il refuse les surfaces fermées. Le filtre par défaut de la requête les traverse. */
+  detour: QueryFilter
+  /** Chaque polygone : sa référence, son centre et, s'il est dans une surface marquée, le nom de celle-ci. */
+  polygones: { ref: number; centre: Point; surface?: string }[]
+}
+
+function creerCarte({ paves, surfaces = {} }: Decor): Carte {
+  const noms = Object.keys(surfaces)
+  const maillage = generer(paves, Object.values(surfaces))
+  const detour = new QueryFilter()
+  detour.excludeFlags = FERME
+  const polygones: Carte['polygones'] = []
+  const tuile = maillage.getTile(0) // le maillage tient en une seule tuile
+  const base = maillage.getPolyRefBase(tuile)
+  for (let i = 0; i < (tuile.header()?.polyCount() ?? 0); i++) {
+    const poly = tuile.polys(i)
+    const centre = { x: 0, y: 0, z: 0 }
+    for (let s = 0; s < poly.vertCount(); s++) {
+      centre.x += tuile.verts(poly.verts(s) * 3) / poly.vertCount()
+      centre.y += tuile.verts(poly.verts(s) * 3 + 1) / poly.vertCount()
+      centre.z += tuile.verts(poly.verts(s) * 3 + 2) / poly.vertCount()
+    }
+    polygones.push({ ref: base + i, centre, surface: noms[maillage.getPolyArea(base + i).area - 1] })
+  }
+  for (const nom of noms) if (!polygones.some((p) => p.surface === nom)) throw new Error(`Maillage de navigation : la surface « ${nom} » ne recouvre aucun polygone`)
+  return { maillage, requete: new NavMeshQuery(maillage), detour, polygones }
+}
+
+let recastPret: Promise<void> | undefined
+// Une carte par décor, calculée une fois et gardée pour toute la durée du programme : les parties n'en créent que la foule.
+const cartes = new WeakMap<Decor, Carte>()
+
+export async function creerNavigation(decor: Decor): Promise<Navigation> {
+  await (recastPret ??= init())
+  if (!cartes.has(decor)) cartes.set(decor, creerCarte(decor))
+  const { maillage, requete, detour, polygones } = cartes.get(decor)!
+  // Les drapeaux vivent dans le maillage, gardé d'une partie à l'autre : chaque partie repart de surfaces ouvertes, sinon elle
+  // ne se rejoue pas à l'identique (note de recherche, § 7).
+  // shortcut: deux parties en cours sur le même décor partagent ces drapeaux ; à séparer avant qu'une seconde partie tourne
+  // sur l'arène pendant que celle du joueur attend avec ses barricades (la mesure, ticket 17).
+  for (const { ref } of polygones) maillage.setPolyFlags(ref, PRATICABLE)
+  const fermees = new Set<string>()
+  // Une foule neuve par partie, prévue pour le nombre réel d'ennemis ; son filtre 0 est celui de tous les agents.
+  const foule = new Crowd(maillage, { maxAgents: MAX_ENNEMIS, maxAgentRadius: RAYON_BLINDEE })
+  foule.getFilter(0).excludeFlags = FERME
+  // Le point du maillage le plus proche, hors des surfaces fermées, ou null s'il n'y en a pas dans la boîte : joueur en pleine chute.
   const surLeMaillage = (x: number, y: number, z: number) => {
-    const { success, point } = requete.findClosestPoint({ x, y, z }, { halfExtents: { x: 2, y: 1.5, z: 2 } })
+    const { success, point } = requete.findClosestPoint({ x, y, z }, { filter: detour, halfExtents: BOITE })
     return success ? point : null
   }
 
   return {
-    ajouter(x, z, vitesse) {
-      const agent = foule.addAgent(surLeMaillage(x, 0, z) ?? { x, y: 0, z }, {
-        radius: COTE_ENNEMI / 2,
-        height: HAUTEUR_ENNEMI,
+    ajouter(x, y, z, rayon, vitesse) {
+      const point = surLeMaillage(x, y, z)
+      // Hors du maillage, ou foule pleine, recast rend sans erreur un agent qui ne bouge pas ou qui n'existe pas (note de recherche, § 3 et § 5).
+      if (!point) throw new Error(`Apparition refusée : aucun sol praticable en (${x} ; ${y} ; ${z})`)
+      const agent = foule.addAgent(point, {
+        radius: rayon,
+        height: 2 * rayon,
         maxSpeed: vitesse,
         // Départs et arrêts francs : l'ennemi est à sa vitesse en trois pas.
         maxAcceleration: vitesse * 20,
       })
+      if (agent.agentIndex < 0) throw new Error(`Apparition refusée : il y a déjà ${MAX_ENNEMIS} ennemis en jeu`)
       let cible = { x: NaN, y: NaN, z: NaN }
       return {
         position: () => agent.position(),
         viser(cx, cy, cz) {
           // Un nouveau trajet n'est demandé que si la cible a bougé de 20 cm : le demander à chaque pas le recalcule pour rien.
           if (Math.hypot(cx - cible.x, cy - cible.y, cz - cible.z) < 0.2) return
-          const point = surLeMaillage(cx, cy, cz)
-          if (!point) return // il garde sa cible précédente
+          const but = surLeMaillage(cx, cy, cz)
+          if (!but) return // il garde sa cible précédente
           cible = { x: cx, y: cy, z: cz }
-          agent.requestMoveTarget(point)
+          agent.requestMoveTarget(but)
         },
         arreter() {
           cible = { x: NaN, y: NaN, z: NaN }
           agent.resetMoveTarget()
         },
-        placer(px, pz) {
+        placer(px, py, pz) {
           cible = { x: NaN, y: NaN, z: NaN }
-          agent.teleport(surLeMaillage(px, 0, pz) ?? { x: px, y: 0, z: pz })
+          agent.teleport(surLeMaillage(px, py, pz) ?? { x: px, y: py, z: pz })
         },
         retirer: () => foule.removeAgent(agent),
       }
@@ -115,6 +274,34 @@ export async function creerNavigation(paves: Pave[]): Promise<Navigation> {
       // Toujours le pas fixe : avec le temps écoulé depuis la dernière image, la foule n'est plus rejouable à l'identique.
       foule.update(PAS)
     },
+    fermer(surface, fermee) {
+      const refs = polygones.filter((p) => p.surface === surface)
+      if (refs.length === 0) throw new Error(`Surface de navigation inconnue : ${surface}`)
+      for (const { ref } of refs) maillage.setPolyFlags(ref, fermee ? PRATICABLE | FERME : PRATICABLE)
+      if (fermee) fermees.add(surface)
+      else fermees.delete(surface)
+    },
+    chemin(de, vers, aTravers = false) {
+      const filter = aTravers ? requete.defaultFilter : detour
+      const depart = requete.findNearestPoly(de, { filter, halfExtents: BOITE })
+      const arrivee = requete.findNearestPoly(vers, { filter, halfExtents: BOITE })
+      if (!depart.nearestRef || !arrivee.nearestRef) return null
+      const trouve = requete.findPath(depart.nearestRef, arrivee.nearestRef, depart.nearestPoint, arrivee.nearestPoint, { filter })
+      const droit = requete.findStraightPath(depart.nearestPoint, arrivee.nearestPoint, trouve.polys)
+      // Sans passage, la recherche réussit quand même et s'arrête au plus près : « pas de chemin » se lit dans son statut,
+      // résultat partiel ou tampon trop court (note de recherche, § 2).
+      const complet = trouve.success && droit.success && !statusDetail(trouve.status, Detour.DT_PARTIAL_RESULT) && !statusDetail(trouve.status, Detour.DT_BUFFER_TOO_SMALL)
+      let longueur = 0
+      for (let i = 3; i < droit.straightPathCount * 3; i += 3)
+        longueur += Math.hypot(droit.straightPath.get(i) - droit.straightPath.get(i - 3), droit.straightPath.get(i + 1) - droit.straightPath.get(i - 2), droit.straightPath.get(i + 2) - droit.straightPath.get(i - 1))
+      // Les quatre tableaux rendus par les deux recherches sont à libérer.
+      trouve.polys.destroy()
+      droit.straightPath.destroy()
+      droit.straightPathFlags.destroy()
+      droit.straightPathRefs.destroy()
+      return complet ? longueur : null
+    },
+    polygones: () => polygones.filter((p) => !p.surface || !fermees.has(p.surface)).map((p) => p.centre),
     liberer() {
       foule.destroy()
     },

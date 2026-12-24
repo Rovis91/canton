@@ -6,7 +6,8 @@ export const PISTOLET = {
   continu: true,
   /** Délai entre deux tirs, en secondes. */
   delai: 0.11,
-  ballesPourTuer: 3,
+  /** Points de vie retirés à l'ennemi par chaque balle. */
+  degats: 10,
   chargeur: 15,
   /** Durée du rechargement, en secondes. */
   rechargement: 1.1,
