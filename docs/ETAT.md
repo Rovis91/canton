@@ -26,14 +26,8 @@ Où en est E2 le 2026-12-24 :
 1. Cahier v0.6 : fait, relu, commité (`5ac3102`), glossaire mis à jour.
 2. Recherche de E2 : quatre notes dans `docs/recherche/`, chacune relue (verdict en fin de fichier), commitées (`6d2dd6d`) : `navigation-constructions.md`, `rapier-constructions.md`, `hebergement.md`, `simulation.md`.
 3. Spec de E2 : issue #10 de `Rovis91/canton`, sans l'étiquette `ready-for-agent` tant que le porteur ne l'a pas acceptée. Verdicts du sceptique en commentaires de l'issue : revue complète FAIL, vérification limitée n° 1 FAIL (arène), n° 2 PASS le 2026-12-24 ; les mineurs du PASS sont intégrés. Rien n'a été joué ni maillé : les constats d'arène sont du calcul sur les cotes.
-4. **Arrêt obligatoire** : la spec est présentée au porteur avec ses questions fermées. Aucun ticket ni code avant son accord.
-5. Après son accord : poser `ready-for-agent`, reporter ses réponses dans `DECISIONS.md` et dans la spec, puis tickets (`/to-tickets`), code (`/implement`), revues, fin d'étape et livraison sans le consulter (`WORKFLOW.md`). Les réglages de mise en ligne que lui seul peut faire lui sont demandés en une fois à la livraison, pas avant (`hebergement.md`, « Recommandation »).
-
-Questions posées au porteur avec la spec (réponses à reporter ici) :
-
-- Les ennemis te barrent-ils le passage ? Recommandé : oui, par une règle de jeu, sans monter dessus. Autres choix : oui et on monte dessus ; non, on les traverse comme à E1.
-- Sons de barricade et de coup reçu dès E2 ? Recommandé : non, à E3 et E6 ; trois fichiers CC0 sont repérés sur freesound.org, mais le site demande un compte, donc c'est lui qui les téléchargerait.
-- La simulation sur les trois préréglages de difficulté, au moins 100 parties par robot et par préréglage ? Recommandé : oui.
+4. Le porteur a accepté la spec le 2026-12-24, avec trois réponses (`DECISIONS.md`, trois dernières lignes) : les ennemis barrent, sans monter dessus ; aucun travail de son à E2 ; simulation sur un seul préréglage (B). Elles sont dans la spec ; l'étiquette `ready-for-agent` est posée.
+5. En cours, sans consulter le porteur : tickets (`/to-tickets`), code (`/implement`), revues, fin d'étape et livraison (`WORKFLOW.md`). Les réglages de mise en ligne que lui seul peut faire lui sont demandés en une fois à la livraison, pas avant (`hebergement.md`, « Recommandation »).
 
 ## En attente du porteur
 
