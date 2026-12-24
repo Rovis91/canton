@@ -14,13 +14,13 @@ Ce que contient la livraison : salle en blocs avec murs, piliers, estrade, rampe
 - Blender 5.3.1 vérifié : export GLB sans interface.
 - Méthode de travail, `CLAUDE.md`, hook de rappel des versions. Le hook est vérifié dans une session ouverte sur ce dossier : rappel sur `npm install three`, silence sur une commande neutre.
 - `/setup-matt-pocock-skills` fait : specs et tickets en issues GitHub sur `Rovis91/canton` (public), choix du porteur à la place du suivi local. Dossier relié au dépôt (`origin`). Les cinq étiquettes de tri existent sur GitHub.
-- E1 : recherche (`docs/recherche/`), installation, spec, six tickets implémentés, relus et fermés (issues #2 à #7, verdicts en commentaire), audit de fin d'étape (`ponytail-audit`, `ponytail-debt`) traité dans `6e7177a`, jeu construit vérifié dans un navigateur, livraison relue (verdict en bas). L'issue #1 (spec) reste ouverte jusqu'à la validation du porteur.
+- E1 : recherche (`docs/recherche/`), installation, spec, six tickets implémentés, relus et fermés (issues #2 à #7, verdicts en commentaire), audit de fin d'étape (`ponytail-audit`, `ponytail-debt`) traité dans `6e7177a`, jeu construit vérifié dans un navigateur, livraison relue (verdict en bas). L'issue #1 (spec) est fermée depuis la validation du porteur.
+- Rétrospective de E1 faite le 2026-12-24 à la demande du porteur. Méthode modifiée (`DECISIONS.md`, quatre lignes du 2026-12-24) : `WORKFLOW.md` et `docs/agents/sceptique.md`. Mesures : la nuit de E1 a duré 5 h 31, dont 2 h 56 de revues et de corrections après la fin du code.
 
 ## Prochaine action
 
-1. Le porteur tape `/retro` (commande réservée, `WORKFLOW.md`) : rétrospective de E1.
-2. Lui demander si l'agent enchaîne seul le cycle de E2 comme à E1 (`DECISIONS.md`, ligne du 2026-12-23 : l'autonomie s'arrêtait à la première livraison de E1).
-3. Ouvrir E2 : une seule modification relue du cahier avec les points de « Spec de E2 » plus bas, et le sort des trois idées du 2026-12-24 (`IDEES.md`), qui lui ont été rappelées à la clôture.
+1. Demander au porteur si l'agent enchaîne seul le cycle de E2 comme à E1 (`DECISIONS.md`, ligne du 2026-12-23 : l'autonomie s'arrêtait à la première livraison de E1).
+2. Ouvrir E2 : une seule modification relue du cahier avec les points de « Spec de E2 » plus bas, et le sort des trois idées du 2026-12-24 (`IDEES.md`), qui lui ont été rappelées à la clôture.
 
 ## En attente du porteur
 
@@ -68,6 +68,8 @@ Spec de E2 :
   - Rendu (pluie, sol mouillé, ombres précalculées, étalonnage) : propositions pour E3 ; le cahier § 5 dit « couleurs de sommets évaluées à E3 ».
   - `GUIDE_NIVEAUX.md` parle encore de la tour, de l'eau du marché et de la halle à vider : à aligner sur le plan.
 
+- Balayage du déplacement : à écrire dans le premier ticket de E2 qui touche `src/partie/physique.ts` ou l'arène. Un fichier de test, trois invariants sur une liste de pavés quelconque (aucun mur traversé, pas de suspension durable sans sol, aucun pas sans déplacement en terrain libre), commande `npm run balayage`, hors du hook pre-commit.
+- Tests qui recopient les valeurs de sensation (`deplacement.test.ts`, `arme.test.ts`, `ennemis.test.ts`, tableaux « recopié à la main ») : les faire lire dans les préréglages du code au premier ticket qui y touche (`WORKFLOW.md` § 4).
 - Ennemis lents et en forme de boules (porteur, 2026-12-24, `IDEES.md`) : revoir avec lui la liste des ennemis du cahier, le nom « ennemi rapide » (glossaire, code) et le signal d'arrêt « promenade infinie ».
 - Construction : trois modules de E1 se rouvrent. `src/partie/navigation.ts` (maillage en une tuile, fait une fois), `src/partie/physique.ts` (blocs de collision créés une fois ; un seul lancer de rayon sans filtre pour les balles, le coup de l'ennemi et ses pieds, à dédoubler pour « balles oui, corps non »).
 - À l'ouverture de E2 : reporter dans le cahier la règle « l'ennemi compare détour et destruction » (décidée le 2026-12-24) ; faire confirmer au porteur les choix de l'auteur listés au même endroit, et trancher le coup au corps à corps à travers la barricade.
@@ -90,11 +92,13 @@ Revue socle (`CLAUDE.md`, `WORKFLOW.md`, hook) : PASS le 2026-12-23, à la quatr
 
 Revue réglage des skills (`CLAUDE.md`, `WORKFLOW.md`, `docs/agents/`) : PASS le 2026-12-23, à la deuxième passe. Mineurs laissés ouverts :
 
-- `WORKFLOW.md` ne dit pas quand l'issue d'une spec se ferme, ni que `docs/agents/` passe devant le sceptique.
+- `WORKFLOW.md` ne dit pas quand l'issue d'une spec se ferme.
 - `docs/agents/issue-tracker.md:22` : le champ `authorAssociation` de `gh pr list` est refusé par `gh` ; sans effet tant que le drapeau PR reste à `no`.
 
 Revue cahier v0.4 (et phrase de `WORKFLOW.md` sur l'hébergement) : PASS le 2026-12-23, à la troisième passe.
 
 Revue cahier v0.5 (construction et destruction) : FAIL puis PASS le 2026-12-23, à la deuxième passe.
+
+Revue méthode après la rétrospective de E1 (`WORKFLOW.md`, `docs/agents/sceptique.md`, lignes du 2026-12-24 de `DECISIONS.md`) : FAIL, FAIL puis PASS le 2026-12-24 (revue complète, six bloquants ; vérification limitée n° 1, un bloquant ; vérification limitée n° 2, PASS). Les cinq mineurs du PASS sont corrigés, documents seulement. Le porteur a accepté le 2026-12-24 les deux règles proposées par l'auteur (`DECISIONS.md`) : une valeur de sensation changée à sa demande sans ticket ni sceptique, et un ticket arrêté à la troisième vérification limitée, livré avec son défaut annoncé et une question fermée.
 
 Revue livraison E1 : PASS le 2026-12-24, sur `f00e1d5`. Critères C1 à C30 rejoués sur `fd8b68b` (PASS, après un FAIL sur `ff0c639` dû au seul ticket #3) ; physique (C4 à C7, C13, C19) et jeu construit rejoués sur `e41921b` puis `f00e1d5` (PASS). Le hook pre-commit est actif depuis (types et tests lancés au commit `f20a5fa`). Capture de la souris, son entendu et rythme des images : confirmés par le porteur le 2026-12-24 ; copie réelle du résultat : non essayée, le porteur n'en veut pas.
