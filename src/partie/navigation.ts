@@ -39,7 +39,7 @@ export interface Agent {
   /** Va vers ce point, par le plus court chemin praticable. */
   viser(x: number, y: number, z: number): void
   arreter(): void
-  /** Pose l'agent à cet endroit du maillage, sans trajet. */
+  /** Pose l'agent au point du maillage le plus proche de cet endroit, sans trajet. Sans sol praticable autour, c'est une erreur. */
   placer(x: number, y: number, z: number): void
   retirer(): void
 }
@@ -56,7 +56,7 @@ export interface Navigation {
    * Le détour évite les surfaces fermées ; à travers, elles comptent comme ouvertes.
    */
   chemin(de: Point, vers: Point, aTravers?: boolean): number | null
-  /** Le centre de chaque polygone du maillage hors des surfaces fermées, pour vérifier le graphe d'une carte. */
+  /** Le centre de chaque polygone du maillage hors des surfaces fermées, pour vérifier le graphe d'un décor. */
   polygones(): Point[]
   liberer(): void
 }
@@ -83,9 +83,11 @@ function triangles(paves: Pave[]) {
 }
 
 /**
- * Le préréglage generateSoloNavMesh du paquet (generators 0.44.0, dist/index.mjs), qui n'a pas d'option de zone, avec deux
- * ajouts : chaque surface marquée devient une zone (markBoxArea, après l'érosion), et tout polygone reçoit un drapeau.
- * `surfaces[i]` est la zone i + 1 ; il y en a 62 au plus (la zone tient sur 6 bits, 0 et 63 sont prises).
+ * Le préréglage generateSoloNavMesh du paquet (generators 0.44.0, dist/index.mjs), qui ne marque aucune surface, avec deux
+ * ajouts : chaque surface marquée reçoit son numéro d'aire (markBoxArea, après l'érosion), et tout polygone reçoit un drapeau.
+ * `surfaces[i]` porte l'aire i + 1.
+ * shortcut: 62 surfaces au plus, sans garde (l'aire tient sur 6 bits, 0 et 63 sont prises) ; l'arène en a 7. À garder par une
+ * erreur avant qu'un décor n'en approche.
  */
 function generer(paves: Pave[], surfaces: Boite[]): NavMesh {
   const { positions, indices } = triangles(paves)
@@ -181,7 +183,8 @@ function generer(paves: Pave[], surfaces: Boite[]): NavMesh {
   return maillage
 }
 
-interface Carte {
+/** Le maillage de navigation d'un décor, et ce qui sert à l'interroger. */
+interface Maillage {
   maillage: NavMesh
   requete: NavMeshQuery
   /** Le filtre des ennemis et des détours : il refuse les surfaces fermées. Le filtre par défaut de la requête les traverse. */
@@ -190,12 +193,12 @@ interface Carte {
   polygones: { ref: number; centre: Point; surface?: string }[]
 }
 
-function creerCarte({ paves, surfaces = {} }: Decor): Carte {
+function mailler({ paves, surfaces = {} }: Decor): Maillage {
   const noms = Object.keys(surfaces)
   const maillage = generer(paves, Object.values(surfaces))
   const detour = new QueryFilter()
   detour.excludeFlags = FERME
-  const polygones: Carte['polygones'] = []
+  const polygones: Maillage['polygones'] = []
   const tuile = maillage.getTile(0) // le maillage tient en une seule tuile
   const base = maillage.getPolyRefBase(tuile)
   for (let i = 0; i < (tuile.header()?.polyCount() ?? 0); i++) {
@@ -213,22 +216,22 @@ function creerCarte({ paves, surfaces = {} }: Decor): Carte {
 }
 
 let recastPret: Promise<void> | undefined
-// Une carte par décor, calculée une fois et gardée pour toute la durée du programme : les parties n'en créent que la foule.
-const cartes = new WeakMap<Decor, Carte>()
+// Un maillage par décor, calculé une fois et gardé pour toute la durée du programme : les parties n'en créent que le groupe de navigation.
+const maillages = new WeakMap<Decor, Maillage>()
 
 export async function creerNavigation(decor: Decor): Promise<Navigation> {
   await (recastPret ??= init())
-  if (!cartes.has(decor)) cartes.set(decor, creerCarte(decor))
-  const { maillage, requete, detour, polygones } = cartes.get(decor)!
+  if (!maillages.has(decor)) maillages.set(decor, mailler(decor))
+  const { maillage, requete, detour, polygones } = maillages.get(decor)!
   // Les drapeaux vivent dans le maillage, gardé d'une partie à l'autre : chaque partie repart de surfaces ouvertes, sinon elle
   // ne se rejoue pas à l'identique (note de recherche, § 7).
   // shortcut: deux parties en cours sur le même décor partagent ces drapeaux ; à séparer avant qu'une seconde partie tourne
   // sur l'arène pendant que celle du joueur attend avec ses barricades (la mesure, ticket 17).
   for (const { ref } of polygones) maillage.setPolyFlags(ref, PRATICABLE)
   const fermees = new Set<string>()
-  // Une foule neuve par partie, prévue pour le nombre réel d'ennemis ; son filtre 0 est celui de tous les agents.
-  const foule = new Crowd(maillage, { maxAgents: MAX_ENNEMIS, maxAgentRadius: RAYON_BLINDEE })
-  foule.getFilter(0).excludeFlags = FERME
+  // Un groupe de navigation neuf par partie, prévu pour le nombre réel d'ennemis ; son filtre 0 est celui de tous les agents.
+  const groupe = new Crowd(maillage, { maxAgents: MAX_ENNEMIS, maxAgentRadius: RAYON_BLINDEE })
+  groupe.getFilter(0).excludeFlags = FERME
   // Le point du maillage le plus proche, hors des surfaces fermées, ou null s'il n'y en a pas dans la boîte : joueur en pleine chute.
   const surLeMaillage = (x: number, y: number, z: number) => {
     const { success, point } = requete.findClosestPoint({ x, y, z }, { filter: detour, halfExtents: BOITE })
@@ -238,9 +241,9 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
   return {
     ajouter(x, y, z, rayon, vitesse) {
       const point = surLeMaillage(x, y, z)
-      // Hors du maillage, ou foule pleine, recast rend sans erreur un agent qui ne bouge pas ou qui n'existe pas (note de recherche, § 3 et § 5).
+      // Hors du maillage, ou groupe plein, recast rend sans erreur un agent qui ne bouge pas ou qui n'existe pas (note de recherche, § 3 et § 5).
       if (!point) throw new Error(`Apparition refusée : aucun sol praticable en (${x} ; ${y} ; ${z})`)
-      const agent = foule.addAgent(point, {
+      const agent = groupe.addAgent(point, {
         radius: rayon,
         height: 2 * rayon,
         maxSpeed: vitesse,
@@ -264,15 +267,17 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
           agent.resetMoveTarget()
         },
         placer(px, py, pz) {
+          const point = surLeMaillage(px, py, pz)
+          if (!point) throw new Error(`Placement refusé : aucun sol praticable en (${px} ; ${py} ; ${pz})`)
           cible = { x: NaN, y: NaN, z: NaN }
-          agent.teleport(surLeMaillage(px, py, pz) ?? { x: px, y: py, z: pz })
+          agent.teleport(point)
         },
-        retirer: () => foule.removeAgent(agent),
+        retirer: () => groupe.removeAgent(agent),
       }
     },
     avancer() {
-      // Toujours le pas fixe : avec le temps écoulé depuis la dernière image, la foule n'est plus rejouable à l'identique.
-      foule.update(PAS)
+      // Toujours le pas fixe : avec le temps écoulé depuis la dernière image, le groupe n'est plus rejouable à l'identique.
+      groupe.update(PAS)
     },
     fermer(surface, fermee) {
       const refs = polygones.filter((p) => p.surface === surface)
@@ -303,7 +308,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
     },
     polygones: () => polygones.filter((p) => !p.surface || !fermees.has(p.surface)).map((p) => p.centre),
     liberer() {
-      foule.destroy()
+      groupe.destroy()
     },
   }
 }

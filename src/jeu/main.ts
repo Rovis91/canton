@@ -24,7 +24,7 @@ const vitesse = parametreRobot === null ? 1 : Math.max(1, Number(parametreRobot)
 const robot = parametreRobot === null ? null : creerRobot(circuitArene)
 
 // Si le jeu ne peut pas démarrer (pas de WebGL, fichier manquant), l'écran le dit au lieu de rester muet.
-// En attendant les vagues (ticket #14), quelques ennemis des deux types tournent sans fin dans l'arène ; le robot du circuit,
+// shortcut: en attendant les vagues (à retirer au ticket #14), quelques ennemis des deux types tournent sans fin dans l'arène ; le robot du circuit,
 // qu'ils barreraient, la parcourt sans eux.
 const ennemis = robot ? [] : departsAuxEntrees(ARENE.entrees!, HORDE)
 const [partie, affichage] = await Promise.all([creerPartie({ decor: ARENE, ennemis }), creerAffichage(canvas)]).catch((erreur: unknown) => {

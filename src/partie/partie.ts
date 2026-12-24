@@ -2,7 +2,7 @@
 import { STAND_DE_TIR, horsDuDecor, type Decor } from './decor.ts'
 import { PISTOLET, creerArme, type EtatArme } from './arme.ts'
 import { DEPLACEMENT, acceleration, versVitesse, vitesseDeSaut } from './deplacement.ts'
-import { barrer, creerEnnemis, type Depart, type EtatEnnemi } from './ennemis.ts'
+import { barrer, creerEnnemis, partLibre, type Depart, type EtatEnnemi } from './ennemis.ts'
 import { creerNavigation } from './navigation.ts'
 import { PAS, creerHasard } from './pas.ts'
 import { creerPhysique, type Triplet } from './physique.ts'
@@ -152,7 +152,16 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       vy -= p.gravite * PAS
       const { x: x0, z: z0 } = etat.joueur
       // Les ennemis barrent le passage, par cette règle et sans corps physique : là où ils étaient à la fin du pas précédent.
-      const [dx, dz] = barrer(vx * PAS, vz * PAS, etat.joueur, etat.ennemis)
+      let [dx, dz] = barrer(vx * PAS, vz * PAS, etat.joueur, etat.ennemis)
+      // La règle vaut pour le déplacement réel : le long d'un mur, le décor renvoie le joueur vers un ennemi. Ce déplacement-là est
+      // raccourci ; si le décor le dévie encore, pris entre un mur et un ennemi, le joueur ne bouge pas au sol ce pas-là.
+      const prevu = physique.prevoirJoueur(dx, vy * PAS, dz)
+      const part = partLibre(prevu.x, prevu.z, etat.joueur, etat.ennemis)
+      if (part < 1) {
+        ;[dx, dz] = [prevu.x * part, prevu.z * part]
+        const raccourci = physique.prevoirJoueur(dx, vy * PAS, dz)
+        if (partLibre(raccourci.x, raccourci.z, etat.joueur, etat.ennemis) < 1) dx = dz = 0
+      }
       physique.deplacerJoueur(dx, vy * PAS, dz)
       lireJoueur()
       bloque = {

@@ -8,7 +8,7 @@ import { STAND_DE_TIR, type Decor, type Pave } from './decor.ts'
 import { DEPLACEMENT } from './deplacement.ts'
 import { DISTANCE_ARRET, HORDE, PAS_REPOS, PAS_RETOUR, PAS_SIGNAL, TYPES, aPortee, barrer, departsAuxEntrees, entreCentres, entreeLaPlusEloignee, type TypeEnnemi } from './ennemis.ts'
 import { MAX_ENNEMIS } from './navigation.ts'
-import { COMMANDES_NEUTRES, HAUTEUR_YEUX, RAYON_JOUEUR, creerPartie, type Commandes, type Partie } from './partie.ts'
+import { COMMANDES_NEUTRES, HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR, creerPartie, type Commandes, type Partie } from './partie.ts'
 import { CIRCUIT, circuitArene, creerRobot } from './robot.ts'
 
 const LES_TYPES = Object.keys(TYPES) as TypeEnnemi[]
@@ -182,7 +182,9 @@ test.for(LES_TYPES)('%s : tout coup est précédé du signal complet ; deux coup
     signaux.push(partie.etat.ennemis[0]!.signal)
     if (partie.etat.evenements.some((e) => e.type === 'coup')) coups.push(n)
   }
-  expect(coups.length).toBeGreaterThanOrEqual(5)
+  // Parti à 3 m, il arrive à sa vitesse, puis frappe à chaque tour de signal et de repos : au moins ces coups-là, moins un.
+  const arrivee = (3 / TYPES[type].vitesse) * 60
+  expect(coups.length).toBeGreaterThanOrEqual(Math.floor((500 - arrivee) / (PAS_SIGNAL + PAS_REPOS + 1)) - 1)
   expect(partie.etat.compteurs.coupsRecus).toBe(coups.length)
   for (const [i, n] of coups.entries()) {
     expect(signaux.slice(n - PAS_SIGNAL, n)).toEqual(Array(PAS_SIGNAL).fill(true))
@@ -423,7 +425,8 @@ async function devant(type: TypeEnnemi, ecart: number, decalage = 0, pieds = 0) 
 }
 
 const ALLURES = [['en marche', false], ['au sprint', true]] as const
-const DROIT_SUR = LES_TYPES.flatMap((type) => ALLURES.map(([allure, sprint]) => [`${allure}, droit sur une ${type}`, type, sprint] as const))
+const aChaqueAllure = (comment: string) => LES_TYPES.flatMap((type) => ALLURES.map(([allure, sprint]) => [`${allure}, ${comment} ${type}`, type, sprint] as const))
+const DROIT_SUR = aChaqueAllure('droit sur une')
 
 test.for(DROIT_SUR)('C19, %s immobile, 3 s : l’écart entre les axes ne passe jamais sous la somme des rayons', async ([, type, sprint]) => {
   // Plusieurs distances de départ : un pas de sprint (18 cm) ne doit pas faire sauter la marge de 5 cm.
@@ -442,12 +445,12 @@ test.for(DROIT_SUR)('C19, %s immobile, 3 s : l’écart entre les axes ne passe 
   }
 })
 
-test.for(LES_TYPES)('C19, en biais sur une %s : le joueur glisse le long et passe à côté', async (type) => {
+test.for(aChaqueAllure('en biais sur une'))('C19, %s : le joueur glisse le long et passe à côté', async ([, type, sprint]) => {
   const partie = await devant(type, 0.8, 0.3)
   const ennemi = { ...partie.etat.ennemis[0]! }
   let auPlusPres = Infinity
   for (let n = 0; n < 120 && partie.etat.joueur.z > ennemi.z - 1; n++) {
-    avancer(partie, 1, { avant: 1, lacet: NORD })
+    avancer(partie, 1, { avant: 1, lacet: NORD, sprint })
     auPlusPres = Math.min(auPlusPres, auSol(ennemi, partie.etat.joueur))
   }
   expect(partie.etat.joueur.z).toBeLessThan(ennemi.z - 1) // il est passé, de plus d'un mètre
@@ -505,6 +508,57 @@ test('C19 : au sol sous le pont, le joueur n’est pas barré par une boule qui 
   expect(auPlusPres).toBeLessThan(contact('boule')) // il est passé sous elle
   expect(auSol(partie.etat.ennemis[0]!, depart)).toBeGreaterThan(0.5) // et elle marchait
   expect(partie.etat.ennemis[0]!.pieds).toBeCloseTo(ETAGE, 1)
+  partie.liberer()
+})
+
+// Revue du ticket #13 (B1) : la règle vaut pour le déplacement réel, celui que la physique rend quand un mur dévie le joueur.
+
+test.for(aChaqueAllure('en biais contre un mur qui le renvoie vers une'))('C19, %s immobile, 3 s : le joueur glisse le long du mur jusqu’à elle et n’y entre pas', async ([, type, sprint]) => {
+  // Le mur intérieur nord-sud du stand de tir (face est en x = 4,25). L'ennemi à l'est du mur, le joueur au sud de lui, contre
+  // le mur, plus près que sa distance d'arrêt : il pousse vers le nord-ouest, le mur le renvoie plein nord, vers l'ennemi.
+  const CONTRE_LE_MUR = 4.65
+  const distance = contact(type) + 0.5 * JEU
+  const partie = await creerPartie({ depart: { x: CONTRE_LE_MUR, z: 4 + Math.sqrt(distance ** 2 - (5 - CONTRE_LE_MUR) ** 2) }, ennemis: [{ type, x: 5, z: 4 }] })
+  avancer(partie, 1)
+  const ennemi = { ...partie.etat.ennemis[0]! }
+  expect(auSol(ennemi, { x: 5, z: 4 })).toBeLessThan(0.01)
+  for (let n = 0; n < 180; n++) {
+    avancer(partie, 1, { avant: 1, lacet: Math.PI / 6, sprint })
+    expect(auSol(ennemi, partie.etat.joueur), `pas ${n}`).toBeGreaterThanOrEqual(contact(type) - 1e-9)
+  }
+  // Il est resté contre le mur, et l'a longé jusqu'à la marge de 5 cm ; l'ennemi n'a pas bougé.
+  expect(partie.etat.joueur.x).toBeLessThan(CONTRE_LE_MUR + 0.02)
+  expect(auSol(ennemi, partie.etat.joueur)).toBeLessThan(contact(type) + 0.05 + 1e-3)
+  expect(auSol(partie.etat.ennemis[0]!, ennemi)).toBeLessThan(0.001)
+  expect(partie.etat.compteurs.mursTraverses).toBe(0)
+  partie.liberer()
+})
+
+test.for([
+  ['au sprint', 0.013, true],
+  ['en marche', 0.02, false],
+  ['en marche', 0.01, false],
+  // Les deux suivants : c'est l'ennemi qui ne doit pas entrer dans le joueur resté contre un mur. Il s'en approche d'un centième
+  // de millimètre par pas ; puis, au bord du maillage, les autres le pressent vers lui.
+  ['au sprint', 0.01, true],
+  ['au sprint', 0.02, true],
+] as const)('C19 dans l’arène, %s en tournant de %s rad par pas au milieu de la horde, 40 s sans sauter : le joueur n’entre dans aucun ennemi et ne traverse aucun mur', async ([, tour, sprint]) => {
+  // La sonde de la revue : par les seules commandes, depuis le départ, deux secondes d'avance puis une d'arrêt, en spirale
+  // contre les murs, les étals et les rampes.
+  const partie = await creerPartie({ decor: ARENE, ennemis: departsAuxEntrees(ARENE.entrees!, HORDE) })
+  let dedans = Infinity
+  let quand = -1
+  for (let n = 0; n < 40 * 60; n++) {
+    avancer(partie, 1, { avant: n % 300 > 200 ? 0 : 1, lacet: n * tour, sprint })
+    const { ennemis, joueur } = partie.etat
+    for (const e of ennemis) {
+      const ecart = auSol(e, joueur) - contact(e.type)
+      if (joueur.pieds < e.pieds + 2 * TYPES[e.type].rayon && joueur.pieds + HAUTEUR_JOUEUR > e.pieds && ecart < dedans) [dedans, quand] = [ecart, n]
+    }
+  }
+  expect(dedans, `au pas ${quand}`).toBeLessThan(0.1) // il est allé au contact
+  expect(dedans, `au pas ${quand}`).toBeGreaterThan(-0.0005)
+  expect(partie.etat.compteurs.mursTraverses).toBe(0)
   partie.liberer()
 })
 
@@ -570,7 +624,8 @@ test('la mesure, trente boules et le robot sur le circuit du stand de tir pendan
   }
   expect(partie.etat.ennemis).toHaveLength(30)
   expect(partie.etat.compteurs).toMatchObject({ mursTraverses: 0, sorties: 0 })
-  expect(signaux).toBeGreaterThan(1000)
+  // Plus d'un signal complet et plus d'un coup par ennemi.
+  expect(signaux).toBeGreaterThan(30 * PAS_SIGNAL)
   expect(partie.etat.compteurs.coupsRecus).toBeGreaterThan(30)
   partie.liberer()
 })

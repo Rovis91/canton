@@ -25,6 +25,8 @@ export type Triplet = [number, number, number]
 export interface Physique {
   /** Déplace le joueur d'au plus ce vecteur, en butant sur le décor, puis avance la physique d'un pas. */
   deplacerJoueur(dx: number, dy: number, dz: number): void
+  /** Le déplacement au sol que `deplacerJoueur` donnerait au joueur pour cette demande, sans le déplacer : le décor l'arrête ou le dévie. */
+  prevoirJoueur(dx: number, dy: number, dz: number): { x: number; z: number }
   joueur(): { x: number; y: number; z: number; auSol: boolean }
   /** Pose le joueur au sol à cet endroit, sans buter sur rien. */
   placerJoueur(x: number, z: number): void
@@ -79,33 +81,43 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
     return appui !== null && -appui.normal2.y >= COS_APPUI
   }
 
+  /** Où le contrôleur mène le joueur pour ce déplacement demandé. */
+  const viserJoueur = (dx: number, dy: number, dz: number) => {
+    const p = corps.translation()
+    // Un joueur qui se déplace au sol n'est pas poussé vers le bas : sinon le contrôleur perd un pas entier de déplacement une
+    // fois sur soixante environ (revue du ticket #3) ; l'accroche au sol du contrôleur suffit à descendre la rampe.
+    // La poussée reste dans deux cas, où c'est elle qui fait glisser de l'arête d'un pavé un joueur que seul le bord de sa
+    // capsule retient : à l'arrêt, et quand il n'y a pas de sol à moins de 5 cm sous son centre.
+    const solDessous = () => monde.castRay(new RAPIER.Ray(p, { x: 0, y: -1, z: 0 }), DEMI_HAUTEUR + ECART + 0.05, true, undefined, undefined, capsule)
+    if (auSol && dy < 0 && (dx !== 0 || dz !== 0) && solDessous()) dy = 0
+    // Position visée par le contrôleur pour ce déplacement, et si elle recoupe le décor.
+    const viser = (x: number, z: number) => {
+      controleur.computeColliderMovement(capsule, { x, y: dy, z })
+      const m = controleur.computedMovement()
+      const cible = { x: p.x + m.x, y: p.y + m.y, z: p.z + m.z }
+      return { cible, avance: Math.hypot(m.x, m.z), dedans: recoupe(cible) }
+    }
+    let choix = viser(dx, dz)
+    // shortcut: contournement d'un défaut du contrôleur de Rapier 0.21.0, à réexaminer à sa prochaine mise à jour.
+    // En biais contre un mur, le contrôleur laisse parfois passer le déplacement entier dans le mur (revue du ticket #2,
+    // cause non établie). On réessaie alors un seul axe horizontal à la fois, et on garde celui qui avance le plus.
+    if (choix.dedans && !recoupe(p)) {
+      const replis = [viser(dx, 0), viser(0, dz), viser(0, 0)].filter((r) => !r.dedans)
+      choix = replis.sort((a, b) => b.avance - a.avance)[0] ?? { ...choix, cible: p }
+    }
+    return { depuis: p, cible: choix.cible }
+  }
+
   return {
     deplacerJoueur(dx, dy, dz) {
-      const p = corps.translation()
-      // Un joueur qui se déplace au sol n'est pas poussé vers le bas : sinon le contrôleur perd un pas entier de déplacement une
-      // fois sur soixante environ (revue du ticket #3) ; l'accroche au sol du contrôleur suffit à descendre la rampe.
-      // La poussée reste dans deux cas, où c'est elle qui fait glisser de l'arête d'un pavé un joueur que seul le bord de sa
-      // capsule retient : à l'arrêt, et quand il n'y a pas de sol à moins de 5 cm sous son centre.
-      const solDessous = () => monde.castRay(new RAPIER.Ray(p, { x: 0, y: -1, z: 0 }), DEMI_HAUTEUR + ECART + 0.05, true, undefined, undefined, capsule)
-      if (auSol && dy < 0 && (dx !== 0 || dz !== 0) && solDessous()) dy = 0
-      // Position visée par le contrôleur pour ce déplacement, et si elle recoupe le décor.
-      const viser = (x: number, z: number) => {
-        controleur.computeColliderMovement(capsule, { x, y: dy, z })
-        const m = controleur.computedMovement()
-        const cible = { x: p.x + m.x, y: p.y + m.y, z: p.z + m.z }
-        return { cible, avance: Math.hypot(m.x, m.z), dedans: recoupe(cible) }
-      }
-      let choix = viser(dx, dz)
-      // shortcut: contournement d'un défaut du contrôleur de Rapier 0.21.0, à réexaminer à sa prochaine mise à jour.
-      // En biais contre un mur, le contrôleur laisse parfois passer le déplacement entier dans le mur (revue du ticket #2,
-      // cause non établie). On réessaie alors un seul axe horizontal à la fois, et on garde celui qui avance le plus.
-      if (choix.dedans && !recoupe(p)) {
-        const replis = [viser(dx, 0), viser(0, dz), viser(0, 0)].filter((r) => !r.dedans)
-        choix = replis.sort((a, b) => b.avance - a.avance)[0] ?? { ...choix, cible: p }
-      }
-      auSol = porte(choix.cible)
-      corps.setNextKinematicTranslation(choix.cible)
+      const { cible } = viserJoueur(dx, dy, dz)
+      auSol = porte(cible)
+      corps.setNextKinematicTranslation(cible)
       monde.step()
+    },
+    prevoirJoueur(dx, dy, dz) {
+      const { depuis, cible } = viserJoueur(dx, dy, dz)
+      return { x: cible.x - depuis.x, z: cible.z - depuis.z }
     },
     joueur() {
       const p = corps.translation()

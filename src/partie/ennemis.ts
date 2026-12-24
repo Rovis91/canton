@@ -1,5 +1,7 @@
 // Les ennemis de E2 : la boule et la boule blindée (spec E2, « Ennemis » et « Joueur »). Poursuite, signal, coup, points de
-// vie, mort et retour, et la règle qui leur fait barrer le passage du joueur. Le replacement est encore celui de E1.
+// vie, mort et retour, et la règle qui leur fait barrer le passage du joueur.
+// shortcut: le replacement est encore celui de E1, il replace aussi un ennemi qui attend son tour derrière les autres ; la règle
+// de la spec E2 (« Replacement ») vient au ticket #16.
 import type { Entree } from './decor.ts'
 import { RAYON_BLINDEE, RAYON_BOULE, type Agent, type Navigation } from './navigation.ts'
 import { enPas } from './pas.ts'
@@ -16,7 +18,7 @@ export const TYPES = {
 }
 export type TypeEnnemi = keyof typeof TYPES
 
-/** En attendant les vagues (ticket #14) : les ennemis que le jeu fait tourner sans fin dans l'arène. */
+/** shortcut: en attendant les vagues, les ennemis que le jeu fait tourner sans fin dans l'arène ; à retirer au ticket #14. */
 export const HORDE: TypeEnnemi[] = ['boule', 'boule', 'boule', 'blindee', 'boule', 'boule', 'boule', 'blindee']
 
 /** Écart de hauteur maximal entre les pieds du joueur et ceux de l'ennemi pour un signal ou un coup. */
@@ -74,6 +76,17 @@ export function aPortee(ennemi: Corps, rayon: number, joueur: Corps, portee: num
   return longueur === 0 || lancerRayon(de, [vers[0] / longueur, vers[1] / longueur, vers[2] / longueur], longueur) === null
 }
 
+/** Chaque ennemi que le joueur recoupe en hauteur : la direction au sol vers son axe, et ce dont le joueur peut encore s'en approcher. */
+function* barrages(joueur: Corps, ennemis: EtatEnnemi[]) {
+  for (const e of ennemis) {
+    const { rayon } = TYPES[e.type]
+    if (joueur.pieds >= e.pieds + 2 * rayon || joueur.pieds + HAUTEUR_JOUEUR <= e.pieds) continue
+    const distance = Math.hypot(e.x - joueur.x, e.z - joueur.z)
+    if (distance === 0) continue // exactement dans l'axe : toute direction l'en éloigne
+    yield { versX: (e.x - joueur.x) / distance, versZ: (e.z - joueur.z) / distance, permis: Math.max(0, distance - (RAYON_JOUEUR + rayon + MARGE_BARRAGE)) }
+  }
+}
+
 /**
  * Les ennemis barrent (spec E2, « Joueur ») : rend le déplacement au sol du joueur, privé de ce qui l'amènerait à moins de
  * la somme des rayons plus 5 cm de l'axe d'un ennemi qu'il recoupe en hauteur. Il glisse le long d'un ennemi, passe par-dessus
@@ -81,18 +94,11 @@ export function aPortee(ennemi: Corps, rayon: number, joueur: Corps, portee: num
  */
 export function barrer(dx: number, dz: number, joueur: Corps, ennemis: EtatEnnemi[]): [number, number] {
   const retenir = (x: number, z: number): [number, number] => {
-    for (const e of ennemis) {
-      const { rayon } = TYPES[e.type]
-      if (joueur.pieds >= e.pieds + 2 * rayon || joueur.pieds + HAUTEUR_JOUEUR <= e.pieds) continue
-      const versX = e.x - joueur.x
-      const versZ = e.z - joueur.z
-      const distance = Math.hypot(versX, versZ)
-      if (distance === 0) continue // exactement dans l'axe : toute direction l'en éloigne
-      const approche = (x * versX + z * versZ) / distance
-      const permis = Math.max(0, distance - (RAYON_JOUEUR + rayon + MARGE_BARRAGE))
+    for (const { versX, versZ, permis } of barrages(joueur, ennemis)) {
+      const approche = x * versX + z * versZ
       if (approche <= permis) continue
-      x -= ((approche - permis) * versX) / distance
-      z -= ((approche - permis) * versZ) / distance
+      x -= (approche - permis) * versX
+      z -= (approche - permis) * versZ
     }
     return [x, z]
   }
@@ -100,6 +106,21 @@ export function barrer(dx: number, dz: number, joueur: Corps, ennemis: EtatEnnem
   // Ce qu'un ennemi a retiré peut rapprocher d'un autre : si une seconde passe retire encore, le joueur est pris entre deux.
   const [x2, z2] = retenir(x, z)
   return Math.hypot(x2 - x, z2 - z) < 1e-9 ? [x, z] : [0, 0]
+}
+
+/**
+ * La même règle pour le déplacement que la physique rend : le décor a pu renvoyer le joueur vers un ennemi (il glisse le long
+ * d'un mur). Rend la part de ce déplacement, de 0 à 1, qui ne l'amène pas plus près d'un ennemi que la règle ne le permet :
+ * dévié une seconde fois, il retournerait dans le mur ; raccourci, il suit le même trajet.
+ */
+export function partLibre(dx: number, dz: number, joueur: Corps, ennemis: EtatEnnemi[]): number {
+  let part = 1
+  for (const { versX, versZ, permis } of barrages(joueur, ennemis)) {
+    const approche = dx * versX + dz * versZ
+    // Au micron près : la physique arrondit ce qu'elle rend.
+    if (approche > permis + 1e-6) part = Math.min(part, permis / approche)
+  }
+  return part
 }
 
 /** L'entrée la plus éloignée du joueur en ligne droite au sol ; à égalité, la première de la liste. */
@@ -243,14 +264,22 @@ export function creerEnnemis(navigation: Navigation, lancerRayon: Physique['lanc
         const duJoueur = (c: Corps) => Math.hypot(joueur.x - c.x, joueur.z - c.z)
         const avant = p.corps
         lire(p)
-        // La foule ne connaît pas le joueur : pressé par les autres, un ennemi glisserait dans son corps. Comme le joueur est
+        // Le groupe de navigation ne connaît pas le joueur : pressé par les autres, un ennemi glisserait dans son corps. Comme le joueur est
         // barré par lui, ce qui rapproche l'ennemi de l'axe du joueur en deçà de la somme de leurs rayons est retiré.
-        const permis = Math.min(duJoueur(avant), rayon + RAYON_JOUEUR)
+        // Déjà dans le joueur (il est retombé dans l'ennemi), il ne s'en rapproche pas davantage. À moins d'un millimètre, l'écart
+        // compte pour entier : sinon l'ennemi gagnerait à chaque pas le dixième de millimètre toléré plus bas.
+        const contact = rayon + RAYON_JOUEUR
+        const permis = duJoueur(avant) < contact - 0.001 ? duJoueur(avant) : contact
         const distance = duJoueur(p.corps)
         if (distance < permis - 1e-4 && distance > 1e-6 && joueur.pieds < p.corps.pieds + 2 * rayon && joueur.pieds + HAUTEUR_JOUEUR > p.corps.pieds) {
           const recul = permis / distance
           p.agent.placer(joueur.x + (p.corps.x - joueur.x) * recul, p.corps.pieds, joueur.z + (p.corps.z - joueur.z) * recul)
           lire(p)
+          // Au bord du maillage, le recul tombe dehors et la navigation le ramène dans le joueur : l'ennemi reste alors où il était.
+          if (duJoueur(p.corps) < permis - 1e-4) {
+            p.agent.placer(avant.x, avant.pieds, avant.z)
+            lire(p)
+          }
         }
         if (p.marque > 0) p.marque--
         const proche = aPortee(p.corps, rayon, joueur, portee, lancerRayon)

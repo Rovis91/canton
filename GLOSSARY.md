@@ -91,6 +91,10 @@ Une liste de pavés et le point où le joueur commence, et recommence s'il en so
 **Surface marquée** :
 Un morceau du maillage de navigation, nommé, qui se ferme et se rouvre aux ennemis sans rien recalculer. L'arène en a une par liaison ; trois d'entre elles sont les emplacements.
 
+**Groupe de navigation** :
+Les ennemis en jeu tels que la navigation les fait avancer et s'éviter entre eux sur le maillage : prévu pour 30, neuf à chaque partie, détruit à la fin. Dans le code : `groupe`.
+_Éviter_ : foule
+
 **Garde-corps** :
 Le muret d'un mètre au bord d'un vide de l'étage, que le joueur saute.
 _Éviter_ : rambarde, balustrade, barrière

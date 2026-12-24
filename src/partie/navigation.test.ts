@@ -3,6 +3,7 @@
 import { expect, test } from 'vitest'
 import { ARENE, EMPLACEMENTS, EPAISSEUR, ETAGE, HAUTEUR_MUR, HAUTEUR_PORTE, LIAISONS, POINTS_D_ACHAT, type Surface } from './arene.ts'
 import type { Decor, Pave } from './decor.ts'
+import { TYPES } from './ennemis.ts'
 import { creerNavigation, type Point } from './navigation.ts'
 
 const milieu = ({ x, z, niveau }: Surface): Point => ({ x: (x[0] + x[1]) / 2, y: niveau, z: (z[0] + z[1]) / 2 })
@@ -126,21 +127,55 @@ test('un ennemi fait le détour d’une surface fermée, et repasse par elle une
   const navigation = await creerNavigation(ARENE)
   navigation.fermer('porteSudEst', true)
   // De la place, devant la porte sud-est, vers la halle juste derrière elle.
-  const agent = navigation.ajouter(18, 0, 19, 0.4, 4)
+  const { rayon, vitesse } = TYPES.boule
+  const agent = navigation.ajouter(18, 0, 19, rayon, vitesse)
   agent.viser(18, 0, 13)
+  // Le temps de faire, à sa vitesse, les 6 m du trajet par la porte : l'autre porte la plus proche est à plus de 7 m.
+  const pas = (6 / vitesse) * 60
   let auPlusPres = Infinity
-  for (let n = 0; n < 120; n++) {
+  for (let n = 0; n < pas; n++) {
     navigation.avancer()
     auPlusPres = Math.min(auPlusPres, Math.hypot(agent.position().x - 18, agent.position().z - 16))
   }
-  // Deux secondes plus tard, il n'a pas pris la porte fermée : il est parti vers une autre.
+  // Il n'a pas pris la porte fermée : il est parti vers une autre.
   expect(auPlusPres).toBeGreaterThan(1)
   expect(agent.position().z).toBeGreaterThan(16)
   navigation.fermer('porteSudEst', false)
   agent.placer(18, 0, 19)
   agent.viser(18, 0, 13)
-  for (let n = 0; n < 120; n++) navigation.avancer()
+  for (let n = 0; n < pas + 30; n++) navigation.avancer() // une demi-seconde de marge
   expect(Math.hypot(agent.position().x - 18, agent.position().z - 13)).toBeLessThan(0.5)
+  navigation.liberer()
+})
+
+test('un ennemi placé hors du maillage va au point du maillage le plus proche ; sans sol praticable autour, c’est une erreur', async () => {
+  const navigation = await creerNavigation(ARENE)
+  const agent = navigation.ajouter(22, 0, 28, TYPES.boule.rayon, TYPES.boule.vitesse)
+  // Dans le mur sud de la place (sa face est en z = 40) : il se retrouve devant le mur, à la même abscisse, sur le maillage.
+  agent.placer(30, 0, 40.5)
+  const { x, y, z } = agent.position()
+  expect(x).toBeCloseTo(30, 1)
+  expect(y).toBeLessThan(0.5) // au sol ; le maillage arrondit les hauteurs
+  expect(z).toBeLessThan(40 - TYPES.boule.rayon)
+  expect(z).toBeGreaterThan(38.5)
+  // À 8 m au-dessus de la place : rien à moins de 1,5 m en hauteur. Il reste où il était.
+  expect(() => agent.placer(22, 8, 28)).toThrow('Placement refusé')
+  expect(agent.position()).toEqual({ x, y, z })
+  navigation.liberer()
+})
+
+test('chaque surface marquée est bornée en hauteur à son niveau : la fermer ne retire aucun polygone de l’autre niveau', async () => {
+  const navigation = await creerNavigation(ARENE)
+  const tous = navigation.polygones()
+  for (const [nom, { niveau }] of Object.entries(LIAISONS)) {
+    navigation.fermer(nom, true)
+    const ouverts = new Set(navigation.polygones())
+    const fermes = tous.filter((p) => !ouverts.has(p))
+    expect(fermes.length, nom).toBeGreaterThan(0)
+    // À son niveau, ou au bas de la rampe qui en part : à plus d'un mètre de l'autre niveau.
+    for (const p of fermes) expect(Math.abs(p.y - niveau), `${nom}, polygone en (${p.x.toFixed(1)} ; ${p.y.toFixed(1)} ; ${p.z.toFixed(1)})`).toBeLessThan(ETAGE - 1)
+    navigation.fermer(nom, false)
+  }
   navigation.liberer()
 })
 
