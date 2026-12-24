@@ -237,8 +237,8 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
         const ennemi = etat.ennemis[i]
         bloc.visible = ennemi !== undefined
         if (!ennemi) continue
-        // Placé entre ses deux derniers pas, comme le joueur ; à l'image où un ennemi apparaît ou disparaît, à sa position du pas.
-        const place = avant.ennemis.length === etat.ennemis.length ? entre(avant.ennemis[i]!, ennemi) : ennemi
+        // Placé entre ses deux derniers pas, comme le joueur ; à l'image où il apparaît, à sa position du pas.
+        const place = entre(avant.ennemis.find((a) => a.id === ennemi.id) ?? ennemi, ennemi)
         bloc.geometry = formes[ennemi.type]
         bloc.position.set(place.x, place.pieds + TYPES[ennemi.type].rayon, place.z)
         bloc.material.color.set(ennemi.touche ? TEINTE_TOUCHE : ennemi.signal ? TEINTE_SIGNAL : TEINTES_ENNEMIS[ennemi.type])

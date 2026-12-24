@@ -138,7 +138,7 @@ La règle d'un ennemi devant une construction debout : il compare le temps du d�
 Le plus court trajet d'un ennemi vers le joueur à travers les constructions debout, qu'il doit casser pour passer : l'autre branche de « détour ou destruction ».
 
 **Vague** :
-Un groupe d'ennemis annoncé par son numéro ; elle finit quand le dernier est tué. Les dix premières sont écrites, les suivantes répètent la dixième en plus dur.
+Un groupe d'ennemis annoncé par son numéro ; elle finit quand le dernier est tué. Ses ennemis apparaissent un à un à ses entrées, à sa cadence, les boules avant les boules blindées ; au-delà de 30 en jeu, les suivants attendent leur tour. Les dix premières sont écrites, les suivantes répètent la dixième en plus dur. Son numéro monte quand elle commence.
 _Éviter_ : round, manche, niveau
 
 **Prime** :
@@ -146,7 +146,7 @@ L'argent reçu à la fin d'une vague.
 _Éviter_ : bonus, récompense
 
 **Intermède** :
-Le répit entre deux vagues, 45 s au plus, que le joueur peut écourter : le seul moment où l'on achète, construit et répare.
+Le répit avant la première vague puis entre deux vagues, 45 s au plus, que le joueur écourte en tenant une touche une demi-seconde : le seul moment où l'on achète, construit et répare.
 _Éviter_ : pause (c'est autre chose), entracte, phase d'achat
 
 **Atout** :
@@ -164,14 +164,20 @@ Assez près pour donner le signal. Du joueur : la distance au sol entre le bord 
 Le retour à une entrée d'un ennemi bloqué : il s'est déplacé de moins de 0,5 m en 5 s sans attaquer (le joueur ou une construction) et sans attendre son tour, c'est-à-dire sans avoir un chemin complet vers une cible qu'un autre ennemi attaque déjà (ou, si le joueur est hors du maillage, vers le dernier point où il le visait).
 
 **Préréglage** :
-Un des trois jeux de valeurs A, B ou C de la difficulté, que le porteur compare en jeu : il porte les vagues, les prix, la solidité des constructions et la résistance des ennemis. Le déplacement et le tir n'ont plus de préréglage depuis E2 : le jeu garde les réglages que le porteur a retenus à E1 (déplacement « vif », tir « nerveux »).
+Un des trois jeux de valeurs de la difficulté, A « clément », B « tendu » ou C « rude », que le porteur compare en jeu : il porte les vagues, les gains et la prime, l'argent de départ, les prix, la solidité des constructions, la résistance et les dégâts des ennemis. Il se choisit sur l'écran de départ et dans le panneau de pause ; en changer commence une nouvelle partie. Le déplacement et le tir n'ont plus de préréglage depuis E2 : le jeu garde les réglages que le porteur a retenus à E1 (déplacement « vif », tir « nerveux »).
 _Éviter_ : profil, configuration, réglage, mode
+
+**Armure** :
+Ce qui prend une part fixe de chaque coup à la place de la vie du joueur, tant qu'il en reste.
+
+**Graine** :
+Le nombre d'où sortent tous les tirages au sort d'une partie : même graine, même préréglage et mêmes commandes donnent la même partie. Le jeu en tire une nouvelle à chaque partie.
 
 **Sensibilité** :
 Un réglage du joueur : la vitesse de la vue pour un même geste de souris.
 
 **Pause** :
-L'état du jeu quand le joueur joue et que le jeu n'a plus la souris : le temps de la partie s'arrête et le panneau de pause s'affiche. La mesure et le robot visible, où personne ne joue, tournent sans la souris.
+L'état du jeu quand le joueur joue et que le jeu n'a plus la souris : le temps de la partie s'arrête et le panneau de pause s'affiche. À la mort du joueur, la souris est rendue aussi, mais c'est l'écran de fin qui s'affiche. La mesure et le robot visible, où personne ne joue, tournent sans la souris.
 
 ### Vérification
 
@@ -180,7 +186,7 @@ Le jeu en cours, avancé pas à pas, qui tourne à l'identique avec ou sans affi
 _Éviter_ : session, monde, simulation (réservé aux séries de parties automatiques)
 
 **Relance** :
-Une nouvelle partie commencée depuis l'écran de fin, en un clic.
+Une nouvelle partie commencée depuis l'écran de fin, en un clic : même difficulté, nouvelle graine.
 _Éviter_ : restart, retry
 
 **Journal** :
@@ -198,7 +204,7 @@ L'unité de temps de la partie : un soixantième de seconde.
 _Éviter_ : tick, frame, image
 
 **Commandes** :
-Ce que le joueur ou un robot demande à la partie pendant un pas : direction, sprint, saut, tir, visée, rechargement, orientation de la vue.
+Ce que le joueur ou un robot demande à la partie pendant un pas : direction, sprint, saut, tir, visée, rechargement, orientation de la vue, écourter l'intermède.
 _Éviter_ : inputs, entrées (réservé au décor)
 
 **Robot** :

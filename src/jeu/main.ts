@@ -2,7 +2,8 @@
 import { Timer } from 'three'
 import { ARENE } from '../partie/arene.ts'
 import { STAND_DE_TIR } from '../partie/decor.ts'
-import { HORDE, departsAuxEntrees, type TypeEnnemi } from '../partie/ennemis.ts'
+import { DIFFICULTES, sansDegat, type NomDifficulte } from '../partie/difficulte.ts'
+import { departsAuxEntrees, type TypeEnnemi } from '../partie/ennemis.ts'
 import { PAS, creerPartie, type Etat, type Partie } from '../partie/partie.ts'
 import { circuitArene, creerRobot, type Robot } from '../partie/robot.ts'
 import { creerAffichage } from './affichage.ts'
@@ -16,6 +17,7 @@ const canvas = element<HTMLCanvasElement>('scene')
 const panneau = element('panneau')
 const bouton = element<HTMLButtonElement>('jouer')
 const curseur = element<HTMLInputElement>('sensibilite')
+const choix = element<HTMLFieldSetElement>('difficulte')
 
 // `?robot` dans l'adresse : le robot joue le circuit de l'arène, vu par ses yeux, sans la souris. `?robot=8` le fait jouer
 // huit fois plus vite, pour les vérifications de l'agent.
@@ -23,35 +25,13 @@ const parametreRobot = new URLSearchParams(location.search).get('robot')
 const vitesse = parametreRobot === null ? 1 : Math.max(1, Number(parametreRobot) || 1)
 const robot = parametreRobot === null ? null : creerRobot(circuitArene)
 
-// Si le jeu ne peut pas démarrer (pas de WebGL, fichier manquant), l'écran le dit au lieu de rester muet.
-// shortcut: en attendant les vagues (à retirer au ticket #14), quelques ennemis des deux types tournent sans fin dans l'arène ; le robot du circuit,
-// qu'ils barreraient, la parcourt sans eux.
-const ennemis = robot ? [] : departsAuxEntrees(ARENE.entrees!, HORDE)
-const [partie, affichage] = await Promise.all([creerPartie({ decor: ARENE, ennemis }), creerAffichage(canvas)]).catch((erreur: unknown) => {
-  element('sous-titre').textContent = `Le jeu n’a pas pu démarrer. À rapporter tel quel : ${erreur instanceof Error ? erreur.message : String(erreur)}`
-  bouton.textContent = 'Indisponible'
-  throw erreur
-})
-const son = creerSon()
-
-// Diagnostic en lecture, pour les vérifications de l'agent dans la console (spec E1, « Diagnostic »).
-const diagnostic = {
-  get etat() { return partie.etat },
-  get son() { return son.etat },
-  get vue() { return vue },
-  get mesure() { return mesure && { images: mesure.images.length, etat: mesure.partie.etat } },
-  robot,
-  module: affichage.module,
-}
-Object.assign(globalThis, { canton: diagnostic })
-
-// Réglages retenus d'une fois sur l'autre dans le navigateur.
-const reglages = { sensibilite: 1 }
+// Réglages retenus d'une fois sur l'autre dans le navigateur ; au premier lancement, la difficulté B.
+const reglages: { sensibilite: number; difficulte: NomDifficulte } = { sensibilite: 1, difficulte: 'B' }
 try {
-  // Seuls les nombres sont repris : une valeur abîmée dans le navigateur ne doit pas bloquer le jeu.
+  // Seules les valeurs attendues sont reprises : une valeur abîmée dans le navigateur ne doit pas bloquer le jeu.
   const retenus = JSON.parse(localStorage.getItem('canton') ?? '{}') ?? {}
-  for (const nom of Object.keys(reglages) as (keyof typeof reglages)[])
-    if (Number.isFinite(retenus[nom])) reglages[nom] = retenus[nom]
+  if (Number.isFinite(retenus.sensibilite)) reglages.sensibilite = retenus.sensibilite
+  if (Object.hasOwn(DIFFICULTES, String(retenus.difficulte))) reglages.difficulte = retenus.difficulte
 } catch {
   // Réglages illisibles : on repart de ceux du premier lancement.
 }
@@ -63,6 +43,38 @@ function retenir() {
   }
 }
 
+/** La graine de la partie en cours : tirée ici à chaque partie, jamais par la partie. */
+let graine = 0
+/** Une partie à la difficulté retenue. Le robot du circuit, que des ennemis barreraient, parcourt l'arène sans vagues. */
+function creerLaPartie() {
+  graine = Math.floor(Math.random() * 2 ** 32)
+  return creerPartie(robot ? { decor: ARENE, ennemis: [] } : { decor: ARENE, graine, difficulte: DIFFICULTES[reglages.difficulte] })
+}
+
+// Si le jeu ne peut pas démarrer (pas de WebGL, fichier manquant), l'écran le dit au lieu de rester muet.
+const [premiere, affichage] = await Promise.all([creerLaPartie(), creerAffichage(canvas)]).catch((erreur: unknown) => {
+  element('sous-titre').textContent = `Le jeu n’a pas pu démarrer. À rapporter tel quel : ${erreur instanceof Error ? erreur.message : String(erreur)}`
+  bouton.textContent = 'Indisponible'
+  throw erreur
+})
+let partie = premiere
+/** Faux le temps de préparer une nouvelle partie : l'ancienne est déjà libérée et ne s'avance plus. */
+let prete = true
+const son = creerSon()
+
+// Diagnostic en lecture, pour les vérifications de l'agent dans la console (spec E1, « Diagnostic »).
+const diagnostic = {
+  get etat() { return partie.etat },
+  get graine() { return graine },
+  get reglages() { return reglages },
+  get son() { return son.etat },
+  get vue() { return vue },
+  get mesure() { return mesure && { images: mesure.images.length, etat: mesure.partie.etat } },
+  robot,
+  module: affichage.module,
+}
+Object.assign(globalThis, { canton: diagnostic })
+
 const tenues = new Set<string>()
 const souris = { tir: false, viser: false }
 /** Un clic de tir attend son pas : relâché avant le pas suivant, il compte quand même. */
@@ -71,6 +83,46 @@ let vue: Vue = { lacet: 0, tangage: 0 }
 let enJeu = false
 let avant = { joueur: partie.etat.joueur, ennemis: partie.etat.ennemis }
 let reste = 0
+/** Le dernier message (vague qui commence, prime reçue), montré jusqu'à ce pas de la partie. */
+let message = { texte: '', fin: 0 }
+const PAS_DE_MESSAGE = 3 * 60
+
+// Le panneau : écran de départ avant le premier pas, écran de fin quand la partie est finie, panneau de pause entre les deux.
+function afficherPanneau() {
+  const { pas, finie, vague, compteurs } = partie.etat
+  const secondes = Math.floor(pas * PAS)
+  element('sous-titre').textContent = finie ? 'Partie finie' : pas === 0 ? 'L’arène' : 'Pause'
+  bouton.textContent = finie ? 'Rejouer' : pas === 0 ? 'Cliquer pour jouer' : 'Reprendre'
+  element('bilan').textContent = finie ? `Vague atteinte : ${vague} — Durée : ${Math.floor(secondes / 60)} min ${secondes % 60} s` : ''
+  element('temps').textContent = pas === 0 ? '' : `Temps joué : ${secondes} s — Replacements : ${compteurs.replacements} — Sorties de l’arène : ${compteurs.sorties}`
+}
+
+/** Une nouvelle partie, à la difficulté retenue, avec une nouvelle graine. L'ancienne est libérée d'abord : le groupe de navigation de l'arène ne sert qu'une partie à la fois. */
+async function recommencer() {
+  prete = false
+  choix.disabled = bouton.disabled = true
+  partie.liberer()
+  partie = await creerLaPartie()
+  avant = { joueur: partie.etat.joueur, ennemis: partie.etat.ennemis }
+  reste = 0
+  message = { texte: '', fin: 0 }
+  choix.disabled = bouton.disabled = false
+  prete = true
+  afficherPanneau()
+}
+
+// Difficulté : en changer commence une nouvelle partie.
+for (const [lettre, { nom }] of Object.entries(DIFFICULTES) as [NomDifficulte, { nom: string }][]) {
+  const bascule = Object.assign(document.createElement('input'), { type: 'radio', name: 'difficulte', value: lettre, checked: lettre === reglages.difficulte })
+  bascule.addEventListener('change', () => {
+    reglages.difficulte = lettre
+    retenir()
+    void recommencer()
+  })
+  const etiquette = document.createElement('label')
+  etiquette.append(bascule, ` ${lettre} — ${nom}`)
+  choix.append(etiquette)
+}
 
 // Sensibilité de la souris, de 0,2 à 3.
 function afficherSensibilite() {
@@ -97,19 +149,20 @@ async function capturerSouris() {
       await canvas.requestPointerLock().catch(() => {})
   }
 }
-bouton.addEventListener('click', capturerSouris)
+bouton.addEventListener('click', () => {
+  // La souris d'abord, dans le clic ; « Rejouer » prépare ensuite la nouvelle partie, même difficulté, nouvelle graine.
+  void capturerSouris()
+  if (partie.etat.finie) void recommencer()
+})
 
 document.addEventListener('pointerlockchange', () => {
   enJeu = document.pointerLockElement === canvas
   panneau.hidden = enJeu
   if (enJeu) return
-  // Pause : le jeu a perdu la souris.
+  // Le jeu n'a plus la souris : pause, ou fin de la partie.
   tenues.clear()
   souris.tir = souris.viser = false
-  element('sous-titre').textContent = 'Pause'
-  bouton.textContent = 'Reprendre'
-  const { pas, compteurs } = partie.etat
-  element('temps').textContent = `Temps joué : ${Math.floor(pas * PAS)} s — Replacements : ${compteurs.replacements} — Sorties de l’arène : ${compteurs.sorties}`
+  afficherPanneau()
 })
 
 addEventListener('keydown', (e) => {
@@ -136,7 +189,7 @@ for (const type of ['contextmenu', 'auxclick'] as const)
     if (enJeu) e.preventDefault()
   })
 
-if (robot) panneau.hidden = element('viseur').hidden = true
+if (robot) panneau.hidden = element('jeu').hidden = true
 
 // Mesure des images en retard : 30 s d'horloge où un robot joue le circuit, poursuivi par trente ennemis, en vue fixe
 // et en 1920 × 1080 quelle que soit la fenêtre. Elle joue sa propre partie : celle du joueur attend, intacte.
@@ -156,9 +209,10 @@ async function mesurer() {
   // Désactivé jusqu'à la fin : un second clic pendant la préparation lancerait une seconde mesure.
   element<HTMLButtonElement>('mesurer').disabled = true
   const jeu: [number, number] = [canvas.width, canvas.height]
-  const partieMesure = await creerPartie({ ennemis: departsAuxEntrees(STAND_DE_TIR.entrees!, Array<TypeEnnemi>(30).fill('boule')) })
+  // Ses ennemis ne retirent rien au robot : mort, il ne ferait plus rien bouger.
+  const partieMesure = await creerPartie({ difficulte: sansDegat(DIFFICULTES.B), ennemis: departsAuxEntrees(STAND_DE_TIR.entrees!, Array<TypeEnnemi>(30).fill('boule')) })
   affichage.imposerTaille(RENDU_MESURE)
-  panneau.hidden = element('viseur').hidden = element('chargeur').hidden = true
+  panneau.hidden = element('jeu').hidden = true
   element('copie').textContent = ''
   mesure = { partie: partieMesure, robot: creerRobot(), avant: partieMesure.etat, reste: 0, images: [], jeu }
 }
@@ -170,7 +224,7 @@ function finirMesure(texte: string | null) {
   mesure = null
   element<HTMLButtonElement>('mesurer').disabled = false
   affichage.imposerTaille(null)
-  panneau.hidden = element('viseur').hidden = element('chargeur').hidden = false
+  panneau.hidden = element('jeu').hidden = false
   if (texte === null) {
     element('copie').textContent = 'Mesure annulée : l’onglet a été caché. Relance-la sans changer d’onglet.'
     return
@@ -198,15 +252,19 @@ element('copier').addEventListener('click', async () => {
 })
 
 function afficherEtat() {
-  const { arme, compteurs, ennemis } = partie.etat
-  element('signal').hidden = !ennemis.some((e) => e.signal)
+  const { arme, compteurs, vie, armure, argent, vague, moment, compteARebours, restants, signal, finie, pas } = partie.etat
+  element('signal').hidden = !signal || finie
   if (robot) {
     element('bandeau').textContent =
       `Robot — Tours : ${robot.tours} — Blocages : ${robot.blocages} — Murs traversés : ${compteurs.mursTraverses} — Sorties de l’arène : ${compteurs.sorties}`
     return
   }
-  element('bandeau').textContent = `Tués : ${compteurs.tues} — Coups reçus : ${compteurs.coupsRecus}`
+  element('bandeau').textContent = ''
   element('chargeur').textContent = arme.recharge > 0 ? 'Rechargement…' : `${arme.balles} / ∞`
+  element('joueur').textContent = `Vie ${Math.ceil(vie)} — Armure ${Math.ceil(armure)} — Argent ${argent}`
+  element('vague').textContent =
+    moment === 'vague' ? `Vague ${vague} — Ennemis restants : ${restants}` : `Intermède : ${Math.ceil(compteARebours * PAS)} s — F tenue : lancer la vague ${vague + 1}`
+  element('message').textContent = pas < message.fin ? message.texte : ''
 }
 
 const horloge = new Timer()
@@ -229,11 +287,11 @@ affichage.moteur.setAnimationLoop((instant) => {
       finirMesure(texteMesure(compterImages(mesure.images), affichage.carte, RENDU_MESURE, mesure.jeu, partie.etat.pas * PAS, new Date()))
     return
   }
-  if (enJeu || robot) {
+  if ((enJeu || robot) && prete) {
     // Pas fixe : la partie avance par pas entiers, quel que soit le rythme des images.
     const { pas, reste: suite } = pasAJouer(reste, horloge.getDelta(), vitesse)
     reste = suite
-    for (let n = 0; n < pas; n++) {
+    for (let n = 0; n < pas && !partie.etat.finie; n++) {
       avant = { joueur: partie.etat.joueur, ennemis: partie.etat.ennemis }
       const commandes = robot ? robot.commandes(partie.etat) : { ...commandesClavier(tenues), ...souris, ...vue, tir: souris.tir || clicEnAttente }
       clicEnAttente = false
@@ -249,12 +307,16 @@ affichage.moteur.setAnimationLoop((instant) => {
           void element('coup').offsetWidth
           element('coup').classList.add('recu')
         }
+        if (evenement.type === 'vague') message = { texte: `Vague ${evenement.numero}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'prime') message = { texte: `Vague finie — prime : +${evenement.montant}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
       }
     }
+    // Mort : la partie est finie, la souris est rendue et le panneau montre l'écran de fin.
+    if (partie.etat.finie && enJeu) document.exitPointerLock()
   }
   afficherEtat()
   affichage.dessiner(avant, partie.etat, reste / PAS, vue)
 })
 
 bouton.disabled = false
-bouton.textContent = 'Cliquer pour jouer'
+afficherPanneau()

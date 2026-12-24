@@ -6,7 +6,7 @@ import { creerPartie, type Commandes, type Etat } from './partie.ts'
 import { CIRCUIT, circuitArene, creerRobot, type Point } from './robot.ts'
 
 async function parcourir(tours: number, circuit?: Point[], pasMax = 20_000, observer?: (commandes: Commandes, etat: Etat) => void) {
-  const partie = await creerPartie()
+  const partie = await creerPartie({ ennemis: [] })
   const robot = creerRobot(circuit)
   while (robot.tours < tours && partie.etat.pas < pasMax) {
     const commandes = robot.commandes(partie.etat)

@@ -176,15 +176,58 @@ small {
   vertical-align: middle;
 }
 
+#difficulte {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+#difficulte label {
+  margin: 0 0.6rem;
+  cursor: pointer;
+}
+
+#bilan {
+  font-size: 1.4rem;
+}
+
+/* Ce que le joueur lit en jouant : la vague en haut, sa vie et son argent en bas à gauche, son chargeur en bas à droite. */
+#vague,
+#message,
+#joueur,
 #chargeur {
   position: fixed;
-  right: 1.5rem;
-  bottom: 1rem;
   margin: 0;
   padding: 0.2rem 0.8rem;
   border-radius: 4px;
   background: rgb(20 24 23 / 75%);
   font-size: 1.4rem;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   pointer-events: none;
+}
+
+#vague,
+#message {
+  left: 50%;
+  top: 1rem;
+  transform: translateX(-50%);
+}
+
+#message {
+  top: 4.5rem;
+}
+
+#message:empty {
+  display: none;
+}
+
+#joueur {
+  left: 1.5rem;
+  bottom: 1rem;
+}
+
+#chargeur {
+  right: 1.5rem;
+  bottom: 1rem;
 }

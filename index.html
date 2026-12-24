@@ -10,19 +10,29 @@
     <canvas id="scene"></canvas>
     <div id="signal" aria-hidden="true" hidden></div>
     <div id="coup" aria-hidden="true"></div>
-    <div id="viseur" aria-hidden="true"></div>
+    <div id="jeu">
+      <div id="viseur" aria-hidden="true"></div>
+      <p id="vague"></p>
+      <p id="message" role="status"></p>
+      <p id="joueur"></p>
+      <p id="chargeur"></p>
+    </div>
     <p id="bandeau"></p>
-    <p id="chargeur"></p>
     <main id="panneau">
       <h1>Canton</h1>
       <p id="sous-titre">L’arène</p>
+      <p id="bilan"></p>
       <button id="jouer" type="button" disabled>Chargement…</button>
+      <fieldset id="difficulte">
+        <legend>Difficulté <small>(en changer commence une nouvelle partie)</small></legend>
+      </fieldset>
       <ul id="touches">
         <li><kbd>Z</kbd> <kbd>Q</kbd> <kbd>S</kbd> <kbd>D</kbd> se déplacer <small>(W A S D sur un clavier américain : mêmes touches)</small></li>
         <li><kbd>Souris</kbd> regarder — <kbd>clic gauche</kbd> tirer — <kbd>clic droit</kbd> tenu : viser</li>
         <li><kbd>R</kbd> recharger</li>
         <li><kbd>Maj</kbd> sprinter, en avançant</li>
         <li><kbd>Espace</kbd> sauter</li>
+        <li><kbd>F</kbd> tenue une demi-seconde : lancer la vague sans attendre la fin de l’intermède</li>
         <li><kbd>Échap</kbd> pause</li>
       </ul>
       <label id="reglage-sensibilite">

@@ -1,0 +1,79 @@
+// Ticket #14 : les tables des trois préréglages de difficulté. Critères de la spec E2 : C9 et C33 (seconde partie).
+// Aucune valeur n'est recopiée : les tests ne portent que sur l'ordre entre les valeurs des tables.
+import { expect, test } from 'vitest'
+import { ARENE } from './arene.ts'
+import { DIFFICULTES, composerVague, sansDegat, type Difficulte } from './difficulte.ts'
+
+const PREREGLAGES = Object.entries(DIFFICULTES) as [string, Difficulte][]
+const ECRITES = Array.from({ length: 10 }, (_, i) => i + 1)
+const pointsDeVie = (d: Difficulte, numero: number) => composerVague(d, numero).ennemis.reduce((somme, e) => somme + e.vie, 0)
+const compte = (d: Difficulte, numero: number, type: string) => composerVague(d, numero).ennemis.filter((e) => e.type === type).length
+
+test('trois préréglages : A « clément », B « tendu », C « rude »', () => {
+  expect(PREREGLAGES.map(([lettre, d]) => [lettre, d.nom])).toEqual([['A', 'clément'], ['B', 'tendu'], ['C', 'rude']])
+})
+
+test.for(PREREGLAGES)('C9, préréglage %s : dix vagues écrites, toutes différentes, et le total des points de vie ne baisse jamais de l’une à la suivante', ([, d]) => {
+  expect(d.vagues).toHaveLength(10)
+  expect(new Set(d.vagues.map((v) => `${v.boules} + ${v.blindees}`)).size).toBe(10)
+  for (const numero of ECRITES.slice(1)) expect(pointsDeVie(d, numero), `vague ${numero}`).toBeGreaterThanOrEqual(pointsDeVie(d, numero - 1))
+})
+
+test.for(PREREGLAGES)('préréglage %s : une vague écrite se compose de ses boules puis de ses boules blindées, aux points de vie de leur type, tour à tour à ses entrées, qui sont des entrées de l’arène', ([, d]) => {
+  for (const numero of ECRITES) {
+    const ecrite = d.vagues[numero - 1]!
+    const { cadence, ennemis } = composerVague(d, numero)
+    expect(cadence).toBe(ecrite.cadence)
+    expect(ennemis.map((e) => e.type)).toEqual([...Array(ecrite.boules).fill('boule'), ...Array(ecrite.blindees).fill('blindee')])
+    for (const [i, e] of ennemis.entries()) {
+      expect(e.vie).toBe(d.ennemis[e.type].vie)
+      expect(e.entree).toBe(ecrite.entrees[i % ecrite.entrees.length])
+      expect(ARENE.entrees![e.entree]).toBeDefined()
+    }
+    expect(ecrite.entrees.length).toBeGreaterThan(0)
+    expect(new Set(ecrite.entrees).size).toBe(ecrite.entrees.length)
+  }
+})
+
+test.for(PREREGLAGES)('C9, préréglage %s : la première boule blindée de la partie arrive seule, après les boules de sa vague', ([, d]) => {
+  const premiere = ECRITES.find((numero) => compte(d, numero, 'blindee') > 0)!
+  const types = composerVague(d, premiere).ennemis.map((e) => e.type)
+  expect(types.filter((type) => type === 'blindee')).toHaveLength(1)
+  expect(types.at(-1)).toBe('blindee')
+  expect(types.length).toBeGreaterThan(1)
+})
+
+test.for(PREREGLAGES)('C9, préréglage %s : la vague 11 et les suivantes reprennent la dixième, ennemis et points de vie multipliés par le facteur à chaque vague de plus', ([, d]) => {
+  expect(d.facteur).toBeGreaterThan(1)
+  const dixieme = d.vagues[9]!
+  for (const numero of [11, 12, 13, 20]) {
+    const plus = d.facteur ** (numero - 10)
+    const { cadence, ennemis } = composerVague(d, numero)
+    expect(cadence).toBe(dixieme.cadence)
+    expect(compte(d, numero, 'boule')).toBe(Math.round(dixieme.boules * plus))
+    expect(compte(d, numero, 'blindee')).toBe(Math.round(dixieme.blindees * plus))
+    for (const e of ennemis) expect(e.vie).toBe(Math.round(d.ennemis[e.type].vie * plus))
+    expect(new Set(ennemis.map((e) => e.entree))).toEqual(new Set(dixieme.entrees))
+    // Toujours plus dure que la précédente : plus d'ennemis, et plus résistants.
+    expect(ennemis.length).toBeGreaterThan(composerVague(d, numero - 1).ennemis.length)
+    expect(pointsDeVie(d, numero)).toBeGreaterThan(pointsDeVie(d, numero - 1))
+  }
+})
+
+test('C33 : de A à C, pour chaque vague écrite, le total des points de vie des ennemis ne baisse pas, et l’argent de départ ne monte pas', () => {
+  const { A, B, C } = DIFFICULTES
+  for (const numero of ECRITES) {
+    expect(pointsDeVie(B, numero), `vague ${numero}, de A à B`).toBeGreaterThanOrEqual(pointsDeVie(A, numero))
+    expect(pointsDeVie(C, numero), `vague ${numero}, de B à C`).toBeGreaterThanOrEqual(pointsDeVie(B, numero))
+  }
+  expect(B.argentDeDepart).toBeLessThanOrEqual(A.argentDeDepart)
+  expect(C.argentDeDepart).toBeLessThanOrEqual(B.argentDeDepart)
+})
+
+test('le préréglage sans dégât ne change que les dégâts des ennemis', () => {
+  const { B } = DIFFICULTES
+  const inoffensif = sansDegat(B)
+  expect(inoffensif.ennemis.boule).toEqual({ ...B.ennemis.boule, degats: 0 })
+  expect(inoffensif.ennemis.blindee).toEqual({ ...B.ennemis.blindee, degats: 0 })
+  expect({ ...inoffensif, ennemis: B.ennemis }).toEqual(B)
+})
