@@ -15,8 +15,18 @@ La salle fermée de l'étape E1, faite pour juger le déplacement et le tir. Dep
 _Éviter_ : niveau de test, bac à sable, arène
 
 **Arène** :
-Le morceau de Xiguan où se joue l'étape E2 : la place du marché, la halle avec l'escalier A et sa mezzanine, le pont de l'auberge, la terrasse et l'escalier B, la rue du canal qui passe sous le pont.
+Le morceau de Xiguan où se joue l'étape E2 : cinq zones (la halle, sa mezzanine, la rue du canal, la terrasse de l'auberge, la place du marché) reliées par sept liaisons, dont l'escalier A, le pont de l'auberge et l'escalier B.
 _Éviter_ : niveau, map, carte (réservé au quartier entier)
+
+**Zone** :
+Une des cinq parties de l'arène.
+_Éviter_ : pour le marquage au sol d'un point d'achat (dire « carré »), pour un morceau du maillage de navigation (dire « surface marquée »)
+
+**Liaison** :
+Un passage entre deux zones : une porte, un escalier, le pont, le débouché de la rue.
+
+**Couloir forcé** :
+Un passage entre deux murs, ou entre deux bords que le joueur ne peut pas sauter, où le plus court trajet à pied du milieu d'une issue au milieu de la suivante dépasse 10 m. Le flanc plein d'une rampe compte comme un mur.
 
 **Version de test** :
 Le jeu mis en ligne à partir de E2, que le porteur et un joueur extérieur ouvrent par un lien.
@@ -72,6 +82,9 @@ Remettre intacte une construction encore debout, pour une part de son prix ; dé
 Un endroit de la carte où le joueur dépense son argent en armes, munitions, soins, armure et atouts : l'armurerie et l'infirmerie. Une construction, elle, se paie sur son emplacement.
 _Éviter_ : boutique, magasin, shop, marchand
 
+**Article** :
+Ce qui s'achète à un point d'achat.
+
 **Estrade** :
 La plate-forme d'un mètre de haut du stand de tir, que l'on rejoint par la rampe ou en sautant.
 
@@ -90,15 +103,19 @@ _Éviter_ : tank, boss, élite (réservé à l'extension)
 
 **Horde** :
 Les ennemis en jeu au même moment.
+_Éviter_ : foule
 
 **Coup** :
 L'attaque d'un ennemi au contact, sur le joueur ou sur une construction, toujours précédée de son signal.
 
 **Signal** :
-Ce que le joueur voit ou entend avant un coup, où que l'ennemi se trouve. L'ennemi change de teinte et le bord de l'écran s'allume.
+Ce que le joueur voit ou entend avant un coup, où que l'ennemi se trouve. L'ennemi change de teinte et le bord de l'écran s'allume ; pour un coup sur une construction, la teinte seule.
 
 **Détour ou destruction** :
 La règle d'un ennemi devant une construction debout : il compare le temps du détour au temps qu'il mettrait à la casser, et prend le plus court.
+
+**Percée** :
+Le plus court trajet d'un ennemi vers le joueur à travers les constructions debout, qu'il doit casser pour passer : l'autre branche de « détour ou destruction ».
 
 **Vague** :
 Un groupe d'ennemis annoncé par son numéro ; elle finit quand le dernier est tué. Les dix premières sont écrites, les suivantes répètent la dixième en plus dur.
@@ -121,10 +138,10 @@ Les munitions de base qu'un ennemi tué laisse parfois au sol, à ramasser en pa
 _Éviter_ : loot, drop, butin
 
 **À portée de coup** :
-Assez près du joueur pour donner le signal : 1,6 m au plus au sol, 1,5 m au plus en hauteur, et aucun pavé du décor entre eux. Le coup, lui, porte jusqu'à 2 m au sol à la fin du signal.
+Assez près pour donner le signal. Du joueur : la distance au sol entre le bord de l'ennemi et le centre du joueur est sous la portée de son type, lue dans le code, 1,5 m au plus en hauteur, et ni pavé du décor ni construction debout entre eux. D'une barricade : la même distance, du bord de l'ennemi au volume de la barricade, au même niveau.
 
 **Replacement** :
-Le retour à une entrée d'un ennemi bloqué : il s'est déplacé de moins de 0,5 m en 5 s sans être à portée de coup du joueur, sans attaquer une construction et sans attendre derrière un ennemi qui en attaque une.
+Le retour à une entrée d'un ennemi bloqué : il s'est déplacé de moins de 0,5 m en 5 s sans attaquer (le joueur ou une construction) et sans attendre son tour, c'est-à-dire sans avoir un chemin complet vers une cible qu'un autre ennemi attaque déjà (ou, si le joueur est hors du maillage, vers le dernier point où il le visait).
 
 **Préréglage** :
 Un des trois jeux de valeurs A, B ou C d'un sujet (déplacement, tir, difficulté), que le porteur compare en jeu. Le préréglage de difficulté porte les vagues, les prix, la solidité des constructions et la résistance des ennemis.
@@ -169,7 +186,7 @@ Un programme qui joue à la place du joueur en donnant des commandes. Trois robo
 _Éviter_ : bot, IA
 
 **Circuit** :
-Le parcours imposé au robot : dans le stand de tir, murs, rampe, estrade, dalle, travées ; dans l'arène, la boucle place, escalier A, pont, escalier B, rue sous le pont.
+Le parcours imposé au robot : dans le stand de tir, murs, rampe, estrade, dalle, travées ; dans l'arène, la boucle place, halle, escalier A, mezzanine, pont, terrasse, escalier B, rue du canal sous le pont, halle, place.
 
 **Blocage** :
 Un point du circuit que le robot n'atteint pas en 10 s.

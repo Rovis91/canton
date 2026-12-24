@@ -21,12 +21,19 @@ Ce que contient la livraison : salle en blocs avec murs, piliers, estrade, rampe
 
 E2 est ouverte le 2026-12-24. Réponses du porteur à l'ouverture (`DECISIONS.md`, cinq dernières lignes) : il valide la spec avant tout code, puis l'agent enchaîne seul jusqu'à la livraison ; ennemis de E2 = boule lente en nombre + boule blindée, démolisseur à E5 ; pas de coup à travers une barricade debout ; choix de l'auteur du cahier v0.5 confirmés ; arène, repères, eau et bouton « Copier » repris de son plan V3 et de sa demande.
 
-En cours le 2026-12-24 (session E2), rien de commité encore :
+Où en est E2 le 2026-12-24 :
 
-1. Cahier v0.6 : fait et relu (verdict en bas), glossaire mis à jour.
-2. Recherche de E2 en cours dans `docs/recherche/` : `navigation-constructions.md`, `rapier-constructions.md`, `hebergement.md` (agents), `simulation.md` (écrite : une partie à 30 ennemis tourne 40 fois plus vite que le temps réel, la série devra se répartir sur plusieurs processus). Chaque note passe ensuite devant un sceptique.
-3. Brouillon de la spec de E2 hors dépôt ; à publier en issue une fois la recherche relue, puis sceptique, puis présentation au porteur. Aucun ticket ni code avant son accord.
-4. Ensuite tickets, code, revues et livraison sans le consulter (`WORKFLOW.md`).
+1. Cahier v0.6 : fait, relu, commité (`5ac3102`), glossaire mis à jour.
+2. Recherche de E2 : quatre notes dans `docs/recherche/`, chacune relue (verdict en fin de fichier), commitées (`6d2dd6d`) : `navigation-constructions.md`, `rapier-constructions.md`, `hebergement.md`, `simulation.md`.
+3. Spec de E2 : issue #10 de `Rovis91/canton`, sans l'étiquette `ready-for-agent` tant que le porteur ne l'a pas acceptée. Verdicts du sceptique en commentaires de l'issue : revue complète FAIL, vérification limitée n° 1 FAIL (arène), n° 2 PASS le 2026-12-24 ; les mineurs du PASS sont intégrés. Rien n'a été joué ni maillé : les constats d'arène sont du calcul sur les cotes.
+4. **Arrêt obligatoire** : la spec est présentée au porteur avec ses questions fermées. Aucun ticket ni code avant son accord.
+5. Après son accord : poser `ready-for-agent`, reporter ses réponses dans `DECISIONS.md` et dans la spec, puis tickets (`/to-tickets`), code (`/implement`), revues, fin d'étape et livraison sans le consulter (`WORKFLOW.md`). Les réglages de mise en ligne que lui seul peut faire lui sont demandés en une fois à la livraison, pas avant (`hebergement.md`, « Recommandation »).
+
+Questions posées au porteur avec la spec (réponses à reporter ici) :
+
+- Les ennemis te barrent-ils le passage ? Recommandé : oui, par une règle de jeu, sans monter dessus. Autres choix : oui et on monte dessus ; non, on les traverse comme à E1.
+- Sons de barricade et de coup reçu dès E2 ? Recommandé : non, à E3 et E6 ; trois fichiers CC0 sont repérés sur freesound.org, mais le site demande un compte, donc c'est lui qui les téléchargerait.
+- La simulation sur les trois préréglages de difficulté, au moins 100 parties par robot et par préréglage ? Recommandé : oui.
 
 ## En attente du porteur
 
@@ -60,30 +67,9 @@ Spec de E1 (les trois points sont repris dans la spec, issue #1) :
 - Mesure : rendu en 1920×1080 plutôt que fenêtre (une page ne peut pas se redimensionner) ; consigner la carte graphique et la fréquence de l'écran avec le chiffre.
 - Sprint, saut, viser et recharger entrent à E1, sinon les préréglages validés se rouvrent à E2.
 
-Spec de E2 :
+Spec de E2 : tous les points de cette liste sont repris dans le cahier v0.6 ou dans la spec (issue #10, « Notes »). Restent pour les étapes suivantes :
 
-- Écarts entre le plan V3 (`docs/carte/Xiguan.md`) et le cahier, à régler avec le porteur à l'ouverture de E2, en une seule modification du cahier :
-  - Lieux : le plan a quai, halle aux poissons, entrepôt, ateliers, logis, cour au banian, restaurant, place, marché à mezzanine, auberge, trois passerelles, escaliers A à D. Le cahier § 4 cite arcades, marché noyé, balcons, station de pompage, tour, et la vanne en extension : plus de tour, de station ni de halle noyée.
-  - Critère « tour visible depuis chaque carrefour » (§ 6) : sans tour, à remplacer par un repère par lieu (grue du quai, banian, bannière, linge).
-  - Eau : le canal borde la carte, la pluie et les flaques font l'ambiance ; l'eau ne décide plus des trajets. Vision § 1, zone à coût § 5, points ouverts « Eau » et « Vanne » à revoir.
-  - Ennemi devant une construction : le plan dit « comparer le temps du détour au temps de destruction », le porteur a confirmé cette règle le 2026-12-24.
-  - Un « démolisseur » apparaît dans le plan ; le cahier n'a que le rapide et le blindé lent.
-  - Arène de E2 : le plan propose place, escalier A, pont de l'auberge et escalier B ; le cahier dit « arcades + marché ».
-  - Emplacements proposés par le plan : tourelle sur la terrasse B, fenêtre des logis C, mur à la baie de livraison D.
-  - Critères candidats : aucun cul-de-sac, pas de couloir forcé de plus de 10 m sans alternative, rejouer la même vague selon trois stratégies à budget égal.
-  - Rendu (pluie, sol mouillé, ombres précalculées, étalonnage) : propositions pour E3 ; le cahier § 5 dit « couleurs de sommets évaluées à E3 ».
-  - `GUIDE_NIVEAUX.md` parle encore de la tour, de l'eau du marché et de la halle à vider : à aligner sur le plan.
-
-- Balayage du déplacement : à écrire dans le premier ticket de E2 qui touche `src/partie/physique.ts` ou l'arène. Un fichier de test, trois invariants sur une liste de pavés quelconque (aucun mur traversé, pas de suspension durable sans sol, aucun pas sans déplacement en terrain libre), commande `npm run balayage`, hors du hook pre-commit.
-- Tests qui recopient les valeurs de sensation (`deplacement.test.ts`, `arme.test.ts`, `ennemis.test.ts`, tableaux « recopié à la main ») : les faire lire dans les préréglages du code au premier ticket qui y touche (`WORKFLOW.md` § 4).
-- Ennemis lents et en forme de boules (porteur, 2026-12-24, `IDEES.md`) : revoir avec lui la liste des ennemis du cahier, le nom « ennemi rapide » (glossaire, code) et le signal d'arrêt « promenade infinie ».
-- Construction : trois modules de E1 se rouvrent. `src/partie/navigation.ts` (maillage en une tuile, fait une fois), `src/partie/physique.ts` (blocs de collision créés une fois ; un seul lancer de rayon sans filtre pour les balles, le coup de l'ennemi et ses pieds, à dédoubler pour « balles oui, corps non »).
-- À l'ouverture de E2 : reporter dans le cahier la règle « l'ennemi compare détour et destruction » (décidée le 2026-12-24) ; faire confirmer au porteur les choix de l'auteur listés au même endroit, et trancher le coup au corps à corps à travers la barricade.
-- Mineurs de la revue du cahier v0.5 : définir le robot économe et l'ordre de dépense du campeur ; hors de la fourchette 10 à 50 %, on corrige les prix, pas le seuil, mesuré sur le préréglage retenu ; journal avec le prix de tous les achats ; « Ce que tu valides » de E2 reprend les emplacements reconnus ; une barricade cassée pendant la mesure ; glossaire à mettre à jour (replacement, mur, emplacement, barricade, tourelle, socle, objet cassable).
 - Pour E4 : effet d'une explosion sur une construction ; faire reconnaître aussi chaque objet cassable. Pour E5 : cible de l'ennemi entre joueur et tourelle, socles atteignables, projectile du cracheur et barricade, tour visible murs posés.
-- Robot coureur : ajouter une durée plafond, il ne « termine » jamais une vague s'il ne tue pas.
-- Simulation : 1 000 parties par robot ou au total, préréglage de difficulté utilisé, sens de « tout est acheté » pour les achats répétables, délai minimal entre signal et dégât.
-- Journal : rang de la partie, point d'achat de chaque achat, relance suivie sur la séance.
 
 À dire au porteur le moment venu :
 
