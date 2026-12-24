@@ -27,7 +27,7 @@ Windows ouvre une fenêtre « touches rémanentes » après cinq appuis rapides 
 
 1. **Le déplacement seul.** Sur l'écran de départ, mets le bouton sur « Ennemi : absent », puis « Cliquer pour jouer ». Si la vue tourne trop vite ou trop lentement : Échap, règle la sensibilité, puis Reprendre. Marche, sprinte, saute, longe les murs, frotte-toi aux piliers, monte la rampe, saute sur l'estrade (le bloc beige), passe sous les arcades violettes. Essaie 1, 2 et 3.
 2. **Le tir.** Tire sur les murs : un point noir marque l'impact. Essaie 4, 5 et 6, sans viser puis en visant.
-3. **L'ennemi.** Échap, « Ennemi : présent ». Un bloc violet te court après, plus vite que toi. Quand il devient jaune et que le bord de l'écran s'allume, son coup arrive : l'écran rougit. Tue-le, il revient par une des quatre marques orange.
+3. **L'ennemi.** Échap, « Ennemi : présent ». Un bloc violet te suit, moins vite que toi. Quand il devient jaune et que le bord de l'écran s'allume, son coup arrive : l'écran rougit. Tue-le, il revient par une des quatre marques orange.
 4. **Joue.** Sans consigne, aussi longtemps que tu en as envie.
 5. **La mesure.** Échap, « Mesurer les images en retard (30 s) ». Ne change pas d'onglet pendant ces 30 secondes. Puis « Copier le résultat », et colle-le dans ta réponse.
 

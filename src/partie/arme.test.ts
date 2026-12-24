@@ -163,7 +163,7 @@ test('changer de préréglage de tir remplit le chargeur, arrête le rechargemen
 
 /** 200 tirs espacés, recul résorbé : l'écart de chacun à l'axe du viseur, en degrés. */
 async function ecarts(prereglageTir: number, viser: boolean) {
-  const partie = await partieArmee(prereglageTir, { graine: 7 })
+  const partie = await partieArmee(prereglageTir, { graine: 7, ennemis: [] }) // sans ennemi : une balle qui le touche ne laisse pas d'impact
   const p = TABLEAU[prereglageTir]!
   const resultat: number[] = []
   while (resultat.length < 200) {
