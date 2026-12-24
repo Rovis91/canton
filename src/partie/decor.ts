@@ -1,4 +1,5 @@
-// Le décor du stand de tir : une liste de pavés, lue par la physique, la navigation et l'affichage.
+// Un décor : une liste de pavés, lue par la physique, la navigation et l'affichage. Ici, le stand de tir de E1, gardé pour les tests ;
+// l'arène de E2 est dans arene.ts.
 // Repère : x vers l'est, y vers le haut, z vers le sud ; 1 unité = 1 m ; sol à y = 0.
 
 // L'attribut de type : sans lui, Node ne charge pas la partie hors de Vite (docs/recherche/simulation.md).
@@ -8,14 +9,28 @@ export const GRILLE = 4
 export const DEMI_SALLE = 12 // la salle fait 24 m × 24 m
 export const HAUTEUR_MUR = 4
 
-export type TypePave = 'sol' | 'mur' | 'pilier' | 'estrade' | 'rampe' | 'dalle' | 'travee'
+export type TypePave = 'sol' | 'mur' | 'pilier' | 'estrade' | 'rampe' | 'dalle' | 'travee' | 'garde-corps' | 'etal' | 'borne'
 
 export interface Pave {
   type: TypePave
   centre: [number, number, number]
   taille: [number, number, number]
-  /** Rotation autour de l'axe z, en radians (la rampe). */
+  /** Rotation autour de l'axe z, en radians : positive, le pavé monte vers l'est (une rampe est-ouest). */
   pente?: number
+  /** Rotation autour de l'axe x, en radians : positive, le pavé monte vers le nord (une rampe nord-sud). Jamais avec `pente`. */
+  penteNord?: number
+}
+
+export interface Decor {
+  paves: Pave[]
+  /** Où le joueur commence, et où il recommence s'il sort du décor. */
+  depart: { x: number; z: number }
+}
+
+/** Hors du décor : sous le sol, ou à la verticale d'aucun pavé de sol (au-delà des murs du pourtour). */
+export function horsDuDecor({ paves }: Decor, x: number, pieds: number, z: number): boolean {
+  if (pieds < -0.5) return true
+  return !paves.some((p) => p.type === 'sol' && Math.abs(x - p.centre[0]) <= p.taille[0] / 2 && Math.abs(z - p.centre[2]) <= p.taille[2] / 2)
 }
 
 const EPAISSEUR_RAMPE = 0.2
@@ -47,7 +62,9 @@ function travee([x, z]: [number, number]): Pave[] {
   }))
 }
 
-export const STAND_DE_TIR: Pave[] = [
+export const STAND_DE_TIR: Decor = {
+  depart: { x: 0, z: 0 },
+  paves: [
   ...sol(),
   // murs extérieurs
   { type: 'mur', centre: [0, 2, -12.5], taille: [26, HAUTEUR_MUR, 1] },
@@ -71,9 +88,10 @@ export const STAND_DE_TIR: Pave[] = [
   // dalle basse de 25 cm dans l'angle sud-est
   { type: 'dalle', centre: [10, 0.125, 10], taille: [GRILLE, 0.25, GRILLE] },
   ...TRAVEES.flatMap(travee),
-]
+  ],
+}
 
-/** Entrées des ennemis, marquées au sol : une par côté, [x, z]. */
+/** Entrées des ennemis du stand de tir, marquées au sol : une par côté, [x, z]. */
 export const ENTREES: [number, number][] = [
   [6, -11], // décalée vers l'est : les travées occupent la moitié ouest du mur nord
   [11, 0],

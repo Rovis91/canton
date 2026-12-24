@@ -1,8 +1,9 @@
-// Critères C4, C5 et C6 de la spec E1 : le robot sur circuit, sans affichage.
+// Critères C4, C5 et C6 de la spec E1 : le robot sur circuit, sans affichage, dans le stand de tir. Critère C4 de la spec E2 : dans l'arène.
 import { expect, test } from 'vitest'
+import { ARENE, ETAGE, LIAISONS, ZONES, type Surface } from './arene.ts'
 import { TRAVEES } from './decor.ts'
 import { creerPartie, type Commandes, type Etat } from './partie.ts'
-import { CIRCUIT, creerRobot, type Point } from './robot.ts'
+import { CIRCUIT, circuitArene, creerRobot, type Point } from './robot.ts'
 
 async function parcourir(tours: number, circuit?: Point[], pasMax = 20_000, observer?: (commandes: Commandes, etat: Etat) => void) {
   const partie = await creerPartie()
@@ -84,4 +85,43 @@ test('un point est atteint à moins de 0,4 m, pas à 0,5 m', async () => {
 test('un point en hauteur n’est pas atteint depuis le sol', async () => {
   const { blocages } = await parcourir(1, [{ x: 0, z: 3 }, { x: 0, z: 6, pieds: 1 }], 900)
   expect(blocages).toBe(1)
+})
+
+// Où est le joueur dans l'arène : sur une liaison, sinon dans une zone, sinon nulle part (en l'air au-dessus d'un autre niveau).
+function lieu({ x, z, pieds }: Etat['joueur']): string | null {
+  const enHaut = pieds > ETAGE - 0.1
+  // Une porte est un segment : on y est à moins de 0,2 m de son mur, l'épaisseur de celui-ci.
+  const sur = (s: Pick<Surface, 'x' | 'z'>) => x >= s.x[0] - 0.2 && x <= s.x[1] + 0.2 && z >= s.z[0] - 0.2 && z <= s.z[1] + 0.2
+  for (const [nom, liaison] of Object.entries(LIAISONS)) {
+    // Un escalier est plein dessous : sur sa rampe à toute hauteur, sur son palier à l'étage seulement (on passe sous celui de l'escalier A).
+    if ('palier' in liaison) {
+      if (sur(liaison) || (sur(liaison.palier) && enHaut)) return nom
+    } else if (sur(liaison) && enHaut === (liaison.niveau === ETAGE)) return nom
+  }
+  const { vide } = ZONES.mezzanine
+  for (const [nom, zone] of Object.entries(ZONES))
+    if (sur(zone) && enHaut === (zone.niveau === ETAGE) && !(nom === 'mezzanine' && x > vide.x[0] && x < vide.x[1] && z > vide.z[0] && z < vide.z[1])) return nom
+  return null
+}
+
+test('arène, trois tours de circuit : 0 blocage, 0 mur traversé, les cinq zones et les sept liaisons dans l’ordre, le garde-corps de la terrasse sauté au deuxième tour', async () => {
+  const partie = await creerPartie({ decor: ARENE, ennemis: [] })
+  const robot = creerRobot(circuitArene)
+  expect(partie.etat.joueur).toMatchObject(ARENE.depart)
+  const trajets: string[][] = [[], [], []]
+  while (robot.tours < 3 && partie.etat.pas < 30_000) {
+    const trajet = trajets[robot.tours]!
+    const ou = lieu(partie.etat.joueur)
+    if (ou && ou !== trajet.at(-1)) trajet.push(ou)
+    partie.avancer(robot.commandes(partie.etat))
+  }
+  expect(robot).toMatchObject({ tours: 3, blocages: 0 })
+  expect(partie.etat.compteurs).toMatchObject({ mursTraverses: 0, sorties: 0 })
+  const debut = ['place', 'porteSudOuest', 'halle', 'escalierA', 'mezzanine', 'pont', 'terrasse']
+  const fin = ['rue', 'porteEst', 'halle', 'porteSudEst', 'place']
+  expect(trajets[0]).toEqual([...debut, 'escalierB', 'place', 'debouche', ...fin])
+  expect(trajets[1]).toEqual([...debut, ...fin])
+  expect(trajets[2]).toEqual(trajets[0])
+  expect(new Set(trajets[0])).toEqual(new Set([...Object.keys(ZONES), ...Object.keys(LIAISONS)]))
+  partie.liberer()
 })

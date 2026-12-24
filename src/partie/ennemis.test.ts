@@ -2,7 +2,7 @@
 // Les valeurs de sensation (vitesses, portées, durées du signal, balles pour tuer) se lisent dans le code.
 import { expect, test } from 'vitest'
 import { PISTOLET } from './arme.ts'
-import { ENTREES, STAND_DE_TIR, type Pave } from './decor.ts'
+import { ENTREES, STAND_DE_TIR, type Decor, type Pave } from './decor.ts'
 import { DEPLACEMENT } from './deplacement.ts'
 import { PAS_REPOS, PAS_RETOUR, PAS_SIGNAL, PORTEE_COUP, PORTEE_SIGNAL, VITESSE_ENNEMI, aPortee, departsAuxEntrees, entreeLaPlusEloignee } from './ennemis.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_YEUX, creerPartie, type Commandes, type Partie } from './partie.ts'
@@ -112,13 +112,14 @@ test('un signal dont la fin trouve le joueur hors de portée ne donne pas de cou
 
 // Le stand de tir, plus un enclos de quatre murets de 0,5 m autour de (8, -6) : l'ennemi n'en sort pas, mais la ligne entre
 // les deux centres passe au-dessus. Les distances se règlent alors au centimètre, par la place du joueur.
-const AVEC_ENCLOS: Pave[] = [
-  ...STAND_DE_TIR,
+const avec = (...paves: Pave[]): Decor => ({ ...STAND_DE_TIR, paves: [...STAND_DE_TIR.paves, ...paves] })
+const ENCLOS: Pave[] = [
   { type: 'mur', centre: [8, 0.25, -7.6], taille: [3.4, 0.5, 0.2] },
   { type: 'mur', centre: [8, 0.25, -4.4], taille: [3.4, 0.5, 0.2] },
   { type: 'mur', centre: [6.4, 0.25, -6], taille: [0.2, 0.5, 3.4] },
   { type: 'mur', centre: [9.6, 0.25, -6], taille: [0.2, 0.5, 3.4] },
 ]
+const AVEC_ENCLOS = avec(...ENCLOS)
 const DANS_L_ENCLOS = { x: 7.47, z: -6.07 }
 
 test.for([['en deçà', -0.1], ['au-delà', 0.1]] as const)('joueur à 10 cm %s de la portée du signal, face à l’ennemi retenu par un muret : le signal commence à cette portée, pas avant', async ([, ecart]) => {
@@ -156,7 +157,7 @@ test('le joueur recule pendant le signal : il reçoit le coup si la fin du signa
 
 test('à la fin du signal, un joueur monté à plus de 1,5 m au-dessus de l’ennemi ne reçoit pas le coup', async () => {
   // Un socle de 1,3 m sans rampe : l'ennemi reste en bas, à portée du joueur posé au bord. Le joueur saute pendant le signal.
-  const decor: Pave[] = [...STAND_DE_TIR, { type: 'estrade', centre: [6, 0.65, -6], taille: [3, 1.3, 3] }]
+  const decor = avec({ type: 'estrade', centre: [6, 0.65, -6], taille: [3, 1.3, 3] })
   for (const saute of [false, true]) {
     const partie = await creerPartie({ decor, depart: { x: 6, z: -7.1, pieds: 1.3 }, ennemis: [{ x: 6, z: -9 }] })
     let attente = 0
@@ -175,7 +176,7 @@ test('à la fin du signal, un joueur monté à plus de 1,5 m au-dessus de l’en
 test('à la fin du signal, un joueur passé derrière un pavé, à portée de coup, ne reçoit pas le coup', async () => {
   // Le même enclos ; avec ou sans un écran haut derrière lequel le joueur passe pendant le signal.
   const ecran: Pave = { type: 'mur', centre: [6.4, 2, -6.85], taille: [0.2, 4, 1.7] }
-  for (const decor of [AVEC_ENCLOS, [...AVEC_ENCLOS, ecran]]) {
+  for (const decor of [AVEC_ENCLOS, avec(...ENCLOS, ecran)]) {
     const partie = await creerPartie({ decor, depart: { x: 5.65, z: -5.5 }, ennemis: [{ x: 7, z: -5.5 }] })
     avancer(partie, 1)
     expect(partie.etat.ennemis[0]!.signal).toBe(true)
@@ -250,13 +251,12 @@ test('tué dix fois de suite, l’ennemi est remplacé après le délai de retou
 })
 
 // Le stand de tir, plus une cage de quatre murs (4 m × 4 m) autour du point (8, -8) : l'ennemi qui y apparaît ne peut pas en sortir.
-const AVEC_CAGE: Pave[] = [
-  ...STAND_DE_TIR,
+const AVEC_CAGE = avec(
   { type: 'mur', centre: [8, 2, -10.125], taille: [4.5, 4, 0.25] },
   { type: 'mur', centre: [8, 2, -5.875], taille: [4.5, 4, 0.25] },
   { type: 'mur', centre: [5.875, 2, -8], taille: [0.25, 4, 4.5] },
   { type: 'mur', centre: [10.125, 2, -8], taille: [0.25, 4, 4.5] },
-]
+)
 
 test('un ennemi enfermé, hors de portée de coup, est replacé au bout de 5 s à l’entrée la plus éloignée', async () => {
   const partie = await creerPartie({ decor: AVEC_CAGE, depart: { x: 0, z: -8 }, ennemis: [{ x: 8, z: -8 }] })
@@ -285,21 +285,6 @@ test('l’ennemi avance à la vitesse du code, moins vite que la marche du joueu
   avancer(partie, 60)
   expect(auSol(depart, partie.etat.ennemis[0]!)).toBeCloseTo(VITESSE_ENNEMI, 2)
   expect(VITESSE_ENNEMI).toBeLessThan(DEPLACEMENT.marche)
-  partie.liberer()
-})
-
-test('le bouton « Ennemi » retire l’ennemi, puis le remet à l’entrée la plus éloignée', async () => {
-  const partie = await creerPartie()
-  avancer(partie, 30)
-  expect(partie.etat.ennemis).toHaveLength(1)
-  avancer(partie, 1, { ennemi: false })
-  expect(partie.etat.ennemis).toHaveLength(0)
-  avancer(partie, 300)
-  expect(partie.etat.ennemis).toHaveLength(0)
-  expect(partie.etat.compteurs).toMatchObject({ coupsRecus: 0, replacements: 0 })
-  avancer(partie, 1, { ennemi: true })
-  expect(partie.etat.ennemis).toHaveLength(1)
-  expect(auSol(partie.etat.ennemis[0]!, { x: 6, z: -11 })).toBeLessThan(0.3)
   partie.liberer()
 })
 

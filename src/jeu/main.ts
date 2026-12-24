@@ -1,8 +1,9 @@
 // Le jeu dans le navigateur : donne les commandes du clavier et de la souris à la partie, et l'affiche.
 import { Timer } from 'three'
+import { ARENE } from '../partie/arene.ts'
 import { departsAuxEntrees } from '../partie/ennemis.ts'
 import { PAS, creerPartie, type Etat, type Partie } from '../partie/partie.ts'
-import { creerRobot, type Robot } from '../partie/robot.ts'
+import { circuitArene, creerRobot, type Robot } from '../partie/robot.ts'
 import { creerAffichage } from './affichage.ts'
 import { pasAJouer } from './horloge.ts'
 import { compterImages, texteMesure } from './mesure.ts'
@@ -15,14 +16,15 @@ const panneau = element('panneau')
 const bouton = element<HTMLButtonElement>('jouer')
 const curseur = element<HTMLInputElement>('sensibilite')
 
-// `?robot` dans l'adresse : le robot joue le circuit, en vue fixe, sans la souris. `?robot=8` le fait jouer huit fois
-// plus vite, pour les vérifications de l'agent.
+// `?robot` dans l'adresse : le robot joue le circuit de l'arène, vu par ses yeux, sans la souris. `?robot=8` le fait jouer
+// huit fois plus vite, pour les vérifications de l'agent.
 const parametreRobot = new URLSearchParams(location.search).get('robot')
 const vitesse = parametreRobot === null ? 1 : Math.max(1, Number(parametreRobot) || 1)
-const robot = parametreRobot === null ? null : creerRobot()
+const robot = parametreRobot === null ? null : creerRobot(circuitArene)
 
 // Si le jeu ne peut pas démarrer (pas de WebGL, fichier manquant), l'écran le dit au lieu de rester muet.
-const [partie, affichage] = await Promise.all([creerPartie(), creerAffichage(canvas)]).catch((erreur: unknown) => {
+// L'arène est sans ennemi : ils viennent avec sa navigation (ticket suivant).
+const [partie, affichage] = await Promise.all([creerPartie({ decor: ARENE, ennemis: [] }), creerAffichage(canvas)]).catch((erreur: unknown) => {
   element('sous-titre').textContent = `Le jeu n’a pas pu démarrer. À rapporter tel quel : ${erreur instanceof Error ? erreur.message : String(erreur)}`
   bouton.textContent = 'Indisponible'
   throw erreur
@@ -41,7 +43,7 @@ const diagnostic = {
 Object.assign(globalThis, { canton: diagnostic })
 
 // Réglages retenus d'une fois sur l'autre dans le navigateur.
-const reglages = { sensibilite: 1, ennemi: 1 }
+const reglages = { sensibilite: 1 }
 try {
   // Seuls les nombres sont repris : une valeur abîmée dans le navigateur ne doit pas bloquer le jeu.
   const retenus = JSON.parse(localStorage.getItem('canton') ?? '{}') ?? {}
@@ -80,19 +82,6 @@ curseur.addEventListener('input', () => {
 })
 afficherSensibilite()
 
-// Bouton « Ennemi » : le retire pour qui veut juger le déplacement seul (1 = présent, 0 = absent).
-const boutonEnnemi = element('ennemi')
-function afficherEnnemi() {
-  boutonEnnemi.textContent = reglages.ennemi ? 'Ennemi : présent' : 'Ennemi : absent'
-  boutonEnnemi.setAttribute('aria-pressed', String(Boolean(reglages.ennemi)))
-}
-boutonEnnemi.addEventListener('click', () => {
-  reglages.ennemi = reglages.ennemi ? 0 : 1
-  afficherEnnemi()
-  retenir()
-})
-afficherEnnemi()
-
 // Souris : verrou du pointeur géré ici plutôt que par PointerLockControls (docs/recherche/three.md § 5).
 // https://developer.mozilla.org/en-US/docs/Web/API/Pointer_Lock_API
 async function capturerSouris() {
@@ -117,7 +106,7 @@ document.addEventListener('pointerlockchange', () => {
   element('sous-titre').textContent = 'Pause'
   bouton.textContent = 'Reprendre'
   const { pas, compteurs } = partie.etat
-  element('temps').textContent = `Temps joué : ${Math.floor(pas * PAS)} s — Replacements : ${compteurs.replacements} — Sorties de salle : ${compteurs.sorties}`
+  element('temps').textContent = `Temps joué : ${Math.floor(pas * PAS)} s — Replacements : ${compteurs.replacements} — Sorties de l’arène : ${compteurs.sorties}`
 })
 
 addEventListener('keydown', (e) => {
@@ -148,6 +137,7 @@ if (robot) panneau.hidden = element('viseur').hidden = true
 
 // Mesure des images en retard : 30 s d'horloge où un robot joue le circuit, poursuivi par trente ennemis, en vue fixe
 // et en 1920 × 1080 quelle que soit la fenêtre. Elle joue sa propre partie : celle du joueur attend, intacte.
+// Elle tourne encore dans le stand de tir de E1, avec ses ennemis : elle passe dans l'arène avec le journal (ticket #17).
 const DUREE_MESURE = 30_000
 const RENDU_MESURE: [number, number] = [1920, 1080]
 let mesure: { partie: Partie; robot: Robot; avant: Pick<Etat, 'joueur' | 'ennemis'>; reste: number; images: number[]; jeu: [number, number] } | null = null
@@ -208,9 +198,8 @@ function afficherEtat() {
   const { arme, compteurs, ennemis } = partie.etat
   element('signal').hidden = !ennemis.some((e) => e.signal)
   if (robot) {
-    const module = affichage.module.map((m) => `${m.toFixed(2).replace('.', ',')} m`).join(' × ')
     element('bandeau').textContent =
-      `Robot — Tours : ${robot.tours} — Blocages : ${robot.blocages} — Murs traversés : ${compteurs.mursTraverses} — Sorties de salle : ${compteurs.sorties} — Module d’arcade : ${module}`
+      `Robot — Tours : ${robot.tours} — Blocages : ${robot.blocages} — Murs traversés : ${compteurs.mursTraverses} — Sorties de l’arène : ${compteurs.sorties}`
     return
   }
   element('bandeau').textContent = `Tués : ${compteurs.tues} — Coups reçus : ${compteurs.coupsRecus}`
@@ -245,8 +234,9 @@ affichage.moteur.setAnimationLoop((instant) => {
       avant = { joueur: partie.etat.joueur, ennemis: partie.etat.ennemis }
       const commandes = robot ? robot.commandes(partie.etat) : { ...commandesClavier(tenues), ...souris, ...vue, tir: souris.tir || clicEnAttente }
       clicEnAttente = false
-      // Le robot joue sans ennemi : c'est le déplacement qu'il montre.
-      partie.avancer({ ...commandes, ennemi: !robot && reglages.ennemi === 1 })
+      // Le robot se regarde de ses yeux : aucune caméra fixe ne voit toute l'arène par-dessus ses murs de 8 m.
+      if (robot) vue = { lacet: commandes.lacet, tangage: 0 }
+      partie.avancer(commandes)
       for (const evenement of partie.etat.evenements) {
         if (evenement.type === 'tir') son.tir()
         if (evenement.type === 'impact') affichage.marquer(evenement.point)
@@ -260,7 +250,7 @@ affichage.moteur.setAnimationLoop((instant) => {
     }
   }
   afficherEtat()
-  affichage.dessiner(avant, partie.etat, reste / PAS, robot ? null : vue)
+  affichage.dessiner(avant, partie.etat, reste / PAS, vue)
 })
 
 bouton.disabled = false

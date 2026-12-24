@@ -33,11 +33,12 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
   const monde = new RAPIER.World({ x: 0, y: 0, z: 0 }) // la gravité du joueur est tenue par la partie
   monde.timestep = PAS
 
-  for (const { centre, taille, pente = 0 } of paves) {
+  for (const { centre, taille, pente = 0, penteNord = 0 } of paves) {
     monde.createCollider(
       RAPIER.ColliderDesc.cuboid(taille[0] / 2, taille[1] / 2, taille[2] / 2)
         .setTranslation(...centre)
-        .setRotation({ x: 0, y: 0, z: Math.sin(pente / 2), w: Math.cos(pente / 2) }),
+        // Un pavé n'a qu'une pente : autour de z, ou autour de x (docs/recherche/rapier-constructions.md § 4, « Rotation autour de x »).
+        .setRotation(penteNord ? { x: Math.sin(penteNord / 2), y: 0, z: 0, w: Math.cos(penteNord / 2) } : { x: 0, y: 0, z: Math.sin(pente / 2), w: Math.cos(pente / 2) }),
     )
   }
 

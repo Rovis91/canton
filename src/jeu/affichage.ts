@@ -2,7 +2,8 @@
 // three 0.188, WebGLRenderer, réglages de couleur par défaut : docs/recherche/three.md.
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { ENTREES, STAND_DE_TIR, TRAVEES, type Pave, type TypePave } from '../partie/decor.ts'
+import { ARENE, EMPLACEMENTS, ENTREES_ARENE, POINTS_D_ACHAT, type Surface } from '../partie/arene.ts'
+import { ENTREES, STAND_DE_TIR, TRAVEES, type Decor, type Pave, type TypePave } from '../partie/decor.ts'
 import { COTE_ENNEMI, HAUTEUR_ENNEMI } from '../partie/navigation.ts'
 import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR, type Etat } from '../partie/partie.ts'
 import { nomCarte } from './mesure.ts'
@@ -21,8 +22,13 @@ const TEINTES: Record<TypePave, number> = {
   rampe: 0xcbb98c,
   dalle: 0xa5b58c,
   travee: 0xb7a9c4,
+  'garde-corps': 0x4f7a78,
+  etal: 0x8f7a5c,
+  borne: 0xe8833a,
 }
-const TEINTE_ENTREE = 0xe8833a
+// L'orange est réservé aux interactions (docs/GUIDE_NIVEAUX.md) : bornes et carrés des points d'achat, cadres des emplacements.
+const TEINTE_INTERACTION = 0xe8833a
+const TEINTE_ENTREE = 0xb23a3a
 // L'ennemi : une teinte à part, une autre pendant son signal, une troisième quand une balle le touche.
 const TEINTE_ENNEMI = 0x7a2e8c
 const TEINTE_SIGNAL = 0xffc83a
@@ -44,7 +50,7 @@ function quadrillage(): THREE.Texture {
   return texture
 }
 
-function maillePave({ centre, taille, pente = 0 }: Pave, materiau: THREE.Material): THREE.Mesh {
+function maillePave({ centre, taille, pente = 0, penteNord = 0 }: Pave, materiau: THREE.Material): THREE.Mesh {
   const [x, y, z] = taille
   const geometrie = new THREE.BoxGeometry(x, y, z)
   // Les faces d'une boîte sont rangées +x, -x, +y, -y, +z, -z, quatre sommets chacune :
@@ -57,8 +63,35 @@ function maillePave({ centre, taille, pente = 0 }: Pave, materiau: THREE.Materia
   }
   const maille = new THREE.Mesh(geometrie, materiau)
   maille.position.set(...centre)
-  maille.rotation.z = pente
+  maille.rotation.set(penteNord, 0, pente)
   return maille
+}
+
+/** Un carré marqué au sol. */
+function carre({ x, z, niveau }: Surface, materiau: THREE.Material): THREE.Mesh {
+  const marque = new THREE.Mesh(new THREE.PlaneGeometry(x[1] - x[0], z[1] - z[0]), materiau)
+  marque.rotation.x = -Math.PI / 2
+  marque.position.set((x[0] + x[1]) / 2, niveau + 0.01, (z[0] + z[1]) / 2)
+  return marque
+}
+
+/** Le cadre d'un emplacement de barricade : seuil, montants et linteau autour du passage, un peu plus épais que le mur. */
+function cadre({ centre, taille }: (typeof EMPLACEMENTS)[keyof typeof EMPLACEMENTS], materiau: THREE.Material): THREE.Group {
+  const groupe = new THREE.Group()
+  const [largeur, axe] = taille[0] > taille[2] ? ([taille[0], 'x'] as const) : ([taille[2], 'z'] as const)
+  const barre = 0.15
+  // Chaque barre : sa longueur le long du passage, sa hauteur, puis sa place le long du passage et en hauteur, depuis le centre.
+  for (const [long, haut, le, y] of [
+    [largeur, barre, 0, -taille[1] / 2 + barre / 2],
+    [largeur, barre, 0, taille[1] / 2 - barre / 2],
+    [barre, taille[1], -largeur / 2 + barre / 2, 0],
+    [barre, taille[1], largeur / 2 - barre / 2, 0],
+  ] as const) {
+    const maille = new THREE.Mesh(axe === 'x' ? new THREE.BoxGeometry(long, haut, taille[2] + 0.1) : new THREE.BoxGeometry(taille[0] + 0.1, haut, long), materiau)
+    maille.position.set(centre[0] + (axe === 'x' ? le : 0), centre[1] + y, centre[2] + (axe === 'z' ? le : 0))
+    groupe.add(maille)
+  }
+  return groupe
 }
 
 export async function creerAffichage(canvas: HTMLCanvasElement) {
@@ -77,19 +110,28 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
 
   const carte = quadrillage()
   const materiaux = new Map<TypePave, THREE.Material>()
-  for (const pave of STAND_DE_TIR) {
-    if (pave.type === 'travee') continue // dessinée par le module d'arcade chargé, plus bas
-    if (!materiaux.has(pave.type))
-      materiaux.set(pave.type, new THREE.MeshLambertMaterial({ color: TEINTES[pave.type], map: carte }))
-    scene.add(maillePave(pave, materiaux.get(pave.type)!))
+  // Deux décors, un seul montré à la fois : l'arène, où l'on joue, et le stand de tir, où tourne encore la mesure de E1.
+  function construire({ paves }: Decor): THREE.Group {
+    const groupe = new THREE.Group()
+    for (const pave of paves) {
+      if (pave.type === 'travee') continue // dessinée par le module d'arcade chargé, plus bas
+      if (!materiaux.has(pave.type))
+        materiaux.set(pave.type, new THREE.MeshLambertMaterial({ color: TEINTES[pave.type], map: carte }))
+      groupe.add(maillePave(pave, materiaux.get(pave.type)!))
+    }
+    scene.add(groupe)
+    return groupe
   }
-  const marque = new THREE.MeshBasicMaterial({ color: TEINTE_ENTREE })
-  for (const [x, z] of ENTREES) {
-    const entree = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), marque)
-    entree.rotation.x = -Math.PI / 2
-    entree.position.set(x, 0.01, z)
-    scene.add(entree)
-  }
+  const arene = construire(ARENE)
+  const stand = construire(STAND_DE_TIR)
+  const marqueEntree = new THREE.MeshBasicMaterial({ color: TEINTE_ENTREE })
+  const interaction = new THREE.MeshBasicMaterial({ color: TEINTE_INTERACTION })
+  // Les marques sont dessinées par-dessus le sol qu'elles touchent presque : sans décalage, les deux se mêlent de loin.
+  const marqueAchat = new THREE.MeshBasicMaterial({ color: TEINTE_INTERACTION, transparent: true, opacity: 0.45, polygonOffset: true, polygonOffsetFactor: -1 })
+  for (const entree of Object.values(ENTREES_ARENE)) arene.add(carre(entree, marqueEntree))
+  for (const point of Object.values(POINTS_D_ACHAT)) arene.add(carre(point, marqueAchat))
+  for (const emplacement of Object.values(EMPLACEMENTS)) arene.add(cadre(emplacement, interaction))
+  for (const [x, z] of ENTREES) stand.add(carre({ x: [x - 1, x + 1], z: [z - 1, z + 1], niveau: 0 }, marqueEntree))
 
   // Le module d'arcade, produit par le script Blender (outils/module_arcade.py) : chargé une fois, posé sur chaque travée.
   // https://threejs.org/docs/pages/GLTFLoader.html
@@ -102,7 +144,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
   for (const [x, z] of TRAVEES) {
     const travee = arcade.clone()
     travee.position.set(x, 0, z)
-    scene.add(travee)
+    stand.add(travee)
   }
 
   // Le joueur vu de l'extérieur : seulement en vue fixe (robot, mesure).
@@ -167,7 +209,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
     },
     /**
      * Dessine une image : le joueur est placé entre ses deux derniers pas (part de 0 à 1) pour un mouvement fluide.
-     * Sans vue, la caméra est fixe, en hauteur, et couvre la salle.
+     * Sans vue, c'est la mesure : le stand de tir, vu d'une caméra fixe, en hauteur, qui couvre la salle. Avec une vue, l'arène.
      */
     dessiner(avant: Pick<Etat, 'joueur' | 'ennemis'>, etat: Etat, part: number, vue: Vue | null) {
       const entre = (a: Position, b: Position) => ({ x: a.x + (b.x - a.x) * part, pieds: a.pieds + (b.pieds - a.pieds) * part, z: a.z + (b.z - a.z) * part })
@@ -176,7 +218,8 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
       const maintenant = performance.now()
       const lissage = 1 - 0.7 ** Math.min(6, (maintenant - derniereImage) * 0.06)
       derniereImage = maintenant
-      joueur.visible = vue === null
+      joueur.visible = stand.visible = vue === null
+      arene.visible = vue !== null
       arme.visible = vue !== null
       joueur.position.set(x, pieds + HAUTEUR_JOUEUR / 2, z)
       for (let i = 0; i < Math.max(ennemis.length, etat.ennemis.length); i++) {

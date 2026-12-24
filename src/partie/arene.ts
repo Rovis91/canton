@@ -1,0 +1,186 @@
+// L'arène de E2 : cinq zones, sept liaisons, deux niveaux. Les cotes sont celles de la spec E2, section « Arène », qui fait foi.
+// Repère de decor.ts : x vers l'est, z vers le sud, en mètres. Ce fichier ne porte que des données, lues par leur nom.
+//
+// Ce que la spec ne cote pas, choisi ici : les murs du pourtour sont posés hors des cotes, épais de 1 m ; les murs entre deux
+// zones et le mur est de la halle sont à cheval sur leur ligne, épais de 0,4 m comme une barricade ; un garde-corps fait
+// 0,2 m d'épaisseur et se pose au bord de sa dalle ; les étals et les bornes.
+import { GRILLE, type Decor, type Pave, type TypePave } from './decor.ts'
+
+type Bornes = [number, number]
+
+/** Un rectangle au sol : ses bornes en x et en z, et la hauteur de son sol. */
+export interface Surface {
+  x: Bornes
+  z: Bornes
+  niveau: number
+}
+
+/** Hauteur de l'étage. */
+export const ETAGE = 4
+export const HAUTEUR_MUR = 8
+export const HAUTEUR_PORTE = 3
+export const HAUTEUR_GARDE_CORPS = 1
+/** Épaisseur d'une dalle de l'étage, d'un mur entre deux zones et du volume d'une barricade. */
+export const EPAISSEUR = 0.4
+const EPAISSEUR_GARDE_CORPS = 0.2
+
+export const ZONES = {
+  halle: { x: [0, 24], z: [0, 16], niveau: 0 },
+  /** Une galerie de 4 m le long des quatre murs de la halle, autour d'un vide. */
+  mezzanine: { x: [0, 24], z: [0, 16], niveau: ETAGE, vide: { x: [4, 20], z: [4, 12] } },
+  rue: { x: [24, 32], z: [8, 16], niveau: 0 },
+  terrasse: { x: [32, 44], z: [8, 16], niveau: ETAGE },
+  place: { x: [0, 44], z: [16, 40], niveau: 0 },
+} satisfies Record<string, Surface & { vide?: { x: Bornes; z: Bornes } }>
+
+export type Zone = keyof typeof ZONES
+
+/**
+ * Une porte ou le débouché est le segment de son mur (une borne répétée). Un escalier est sa rampe, qui monte vers l'est du sol
+ * (`niveau`) à l'étage, et son palier.
+ */
+export const LIAISONS = {
+  porteSudOuest: { entre: ['halle', 'place'], x: [4, 8], z: [16, 16], niveau: 0 },
+  porteSudEst: { entre: ['halle', 'place'], x: [16, 20], z: [16, 16], niveau: 0 },
+  porteEst: { entre: ['halle', 'rue'], x: [24, 24], z: [8, 12], niveau: 0 },
+  escalierA: { entre: ['halle', 'mezzanine'], x: [8, 16], z: [8, 12], niveau: 0, palier: { x: [16, 20], z: [8, 12], niveau: ETAGE } },
+  pont: { entre: ['mezzanine', 'terrasse'], x: [24, 32], z: [12, 16], niveau: ETAGE },
+  escalierB: { entre: ['terrasse', 'place'], x: [32, 40], z: [16, 20], niveau: 0, palier: { x: [40, 44], z: [16, 20], niveau: ETAGE } },
+  debouche: { entre: ['rue', 'place'], x: [24, 32], z: [16, 16], niveau: 0 },
+} satisfies Record<string, Surface & { entre: [Zone, Zone]; palier?: Surface }>
+
+/** Le volume d'une barricade debout : la largeur du passage, 3 m de haut, 0,4 m d'épaisseur. */
+export const EMPLACEMENTS = {
+  pont: { centre: [24, ETAGE + HAUTEUR_PORTE / 2, 14], taille: [EPAISSEUR, HAUTEUR_PORTE, GRILLE] },
+  porteSudOuest: { centre: [6, HAUTEUR_PORTE / 2, 16], taille: [GRILLE, HAUTEUR_PORTE, EPAISSEUR] },
+  porteEst: { centre: [24, HAUTEUR_PORTE / 2, 10], taille: [EPAISSEUR, HAUTEUR_PORTE, GRILLE] },
+} satisfies Record<string, Pick<Pave, 'centre' | 'taille'>>
+
+/** Les entrées des ennemis : un carré de 4 m contre une porte condamnée. */
+export const ENTREES_ARENE = {
+  E1: { x: [26, 30], z: [8, 12], niveau: 0 }, // mur nord de la rue du canal, vers le quai
+  E2: { x: [0, 4], z: [26, 30], niveau: 0 }, // mur ouest de la place, vers la cour au banian
+  E3: { x: [20, 24], z: [36, 40], niveau: 0 }, // mur sud de la place
+  E4: { x: [4, 8], z: [0, 4], niveau: 0 }, // mur nord de la halle, vers la rue des porteurs
+  E5: { x: [0, 4], z: [6, 10], niveau: ETAGE }, // mur ouest de la mezzanine, vers la passerelle des logis
+} satisfies Record<string, Surface>
+
+/** Les points d'achat : un carré de 4 m, une borne en son milieu. */
+export const POINTS_D_ACHAT = {
+  armurerie: { x: [0, 4], z: [36, 40], niveau: 0 },
+  infirmerie: { x: [40, 44], z: [8, 12], niveau: ETAGE },
+} satisfies Record<string, Surface>
+
+const bloc = (type: TypePave, x: Bornes, y: Bornes, z: Bornes): Pave => ({
+  type,
+  centre: [(x[0] + x[1]) / 2, (y[0] + y[1]) / 2, (z[0] + z[1]) / 2],
+  taille: [x[1] - x[0], y[1] - y[0], z[1] - z[0]],
+})
+
+/** Des pavés de 4 m de côté, jamais un grand pavé d'un seul tenant sous les pieds du joueur (docs/recherche/rapier.md). */
+function pavage(type: TypePave, x: Bornes, y: Bornes, z: Bornes, sauf: (x: number, z: number) => boolean = () => false): Pave[] {
+  const paves: Pave[] = []
+  for (let a = x[0]; a < x[1]; a += GRILLE)
+    for (let c = z[0]; c < z[1]; c += GRILLE) if (!sauf(a, c)) paves.push(bloc(type, [a, a + GRILLE], y, [c, c + GRILLE]))
+  return paves
+}
+
+const DALLE: Bornes = [ETAGE - EPAISSEUR, ETAGE]
+const mur = (x: Bornes, z: Bornes, y: Bornes = [0, HAUTEUR_MUR]) => bloc('mur', x, y, z)
+const gardeCorps = (x: Bornes, z: Bornes) => bloc('garde-corps', x, [ETAGE, ETAGE + HAUTEUR_GARDE_CORPS], z)
+
+/** 26,6° : 4 m de montée sur 8 m de long (docs/recherche/rapier-constructions.md § 4). */
+const PENTE = Math.atan2(ETAGE, 2 * GRILLE)
+
+/** Un escalier en rampe, qui monte vers l'est du sol à l'étage, plein dessous, avec son garde-corps incliné le long du bord `bord`. */
+function rampe(x: Bornes, z: Bornes, bord: Bornes): Pave[] {
+  const cos = Math.cos(PENTE)
+  const sin = Math.sin(PENTE)
+  // Un pavé incliné posé sur la ligne du dessus de la rampe, ou sous elle : `ecart` est la place de son centre, à la perpendiculaire.
+  const incline = (type: TypePave, z: Bornes, hauteur: number, ecart: number): Pave => ({
+    type,
+    centre: [(x[0] + x[1]) / 2 - ecart * sin, ETAGE / 2 + ecart * cos, (z[0] + z[1]) / 2],
+    taille: [(x[1] - x[0]) / cos, hauteur, z[1] - z[0]],
+    pente: PENTE,
+  })
+  // La rampe fait 0,5 m d'épaisseur à la verticale : son bout haut reste dans l'épaisseur de la dalle du palier.
+  const epaisseur = 0.5 * cos
+  // Ce qui recoupe un autre pavé est en retrait d'un centimètre sur les côtés : deux faces dans le même plan se brouillent à l'écran.
+  const retrait = ([a, b]: Bornes): Bornes => [a + 0.01, b - 0.01]
+  const paves = [incline('rampe', z, epaisseur, -epaisseur / 2), incline('garde-corps', retrait(bord), HAUTEUR_GARDE_CORPS, HAUTEUR_GARDE_CORPS / 2)]
+  // Plein dessous : des tranches d'un mètre, arrêtées 5 cm sous le dessus de la rampe pour qu'aucune arête n'affleure sous les pieds.
+  for (let a = x[0] + 1; a < x[1]; a++) paves.push(bloc('rampe', [a, a + 1], [0, (a - x[0]) * Math.tan(PENTE) - 0.05], retrait(z)))
+  return paves
+}
+
+const { place } = ZONES
+const A = LIAISONS.escalierA
+const B = LIAISONS.escalierB
+const G = EPAISSEUR_GARDE_CORPS
+const M = EPAISSEUR / 2
+
+export const ARENE: Decor = {
+  // Le milieu de la place du marché.
+  depart: { x: (place.x[0] + place.x[1]) / 2, z: (place.z[0] + place.z[1]) / 2 },
+  paves: [
+    // Le sol passe aussi sous l'auberge ; au nord de la rue et de la terrasse, on est hors de l'arène.
+    ...pavage('sol', [0, 44], [-1, 0], [0, 40], (x, z) => x >= 24 && z < 8),
+
+    // Murs du pourtour, hors des cotes.
+    mur([-1, 0], [-1, 41]), // ouest
+    mur([0, 24 + M], [-1, 0]), // nord de la halle
+    mur([24 + M, 45], [7, 8]), // nord de la rue et de la terrasse
+    mur([44, 45], [8, 40]), // est
+    mur([0, 45], [40, 41]), // sud
+
+    // Mur est de la halle : la porte est au sol (z de 8 à 12), le bout du pont à l'étage (z de 12 à 16).
+    mur([24 - M, 24 + M], [0, 8]),
+    mur([24 - M, 24 + M], [8, 12], [HAUTEUR_PORTE, HAUTEUR_MUR]),
+    mur([24 - M, 24 + M], [12, 16 - M], [0, ETAGE - EPAISSEUR]),
+    mur([24 - M, 24 + M], [12, 16 - M], [ETAGE + HAUTEUR_PORTE, HAUTEUR_MUR]),
+    // Mur sud de la halle et ses deux portes.
+    mur([0, 4], [16 - M, 16 + M]),
+    mur([4, 8], [16 - M, 16 + M], [HAUTEUR_PORTE, HAUTEUR_MUR]),
+    mur([8, 16], [16 - M, 16 + M]),
+    mur([16, 20], [16 - M, 16 + M], [HAUTEUR_PORTE, HAUTEUR_MUR]),
+    mur([20, 24 + M], [16 - M, 16 + M]),
+
+    // L'étage : mezzanine autour de son vide, palier de l'escalier A, pont, terrasse sur le bloc plein de l'auberge.
+    ...pavage('dalle', [0, 24], DALLE, [0, 16], (x, z) => x >= 4 && x < 20 && z >= 4 && z < 12),
+    bloc('dalle', A.palier.x, DALLE, A.palier.z),
+    ...pavage('dalle', LIAISONS.pont.x, DALLE, LIAISONS.pont.z),
+    mur([32, 44], [8, 16], [0, ETAGE - EPAISSEUR]),
+    ...pavage('dalle', [32, 44], DALLE, [8, 16]),
+
+    // Escalier A : garde-corps au nord, et au sud un mur qui monte jusqu'à la galerie, sous son bord.
+    ...rampe(A.x, A.z, [8, 8 + G]),
+    mur([8, 16], [12, 12 + G], [0, ETAGE - EPAISSEUR]),
+    // Escalier B : palier plein jusqu'au sol, garde-corps au sud.
+    ...rampe(B.x, B.z, [20 - G, 20]),
+    bloc('dalle', B.palier.x, [0, ETAGE], B.palier.z),
+
+    // Garde-corps : le tour du vide de la halle, ouvert là où le palier de l'escalier A touche les galeries est et sud.
+    gardeCorps([4 - G, 20 + G], [4 - G, 4]),
+    gardeCorps([4 - G, 4], [4, 12]),
+    gardeCorps([20, 20 + G], [4, 8]),
+    gardeCorps([4 - G, 16], [12, 12 + G]),
+    gardeCorps([15.5, 20 + G], [8, 8 + G]), // nord du palier A ; il recouvre le haut du garde-corps incliné
+    // les deux côtés du pont
+    gardeCorps([24 + M, 32], [12, 12 + G]),
+    gardeCorps([24 + M, 32], [16 - G, 16]),
+    // la terrasse : à l'ouest jusqu'au pont, au sud jusqu'au palier de l'escalier B
+    gardeCorps([32, 32 + G], [8, 12 + G]),
+    gardeCorps([32, 40], [16 - G, 16]),
+    gardeCorps([39.5, 44], [20 - G, 20]), // sud du palier B
+
+    // Les bornes des deux points d'achat.
+    bloc('borne', [1.75, 2.25], [0, 1.2], [37.75, 38.25]),
+    bloc('borne', [41.75, 42.25], [ETAGE, ETAGE + 1.2], [9.75, 10.25]),
+
+    // Les étals de la place : loin du milieu, des entrées, de l'armurerie et du circuit, à 1,5 m au moins de tout.
+    bloc('etal', [8, 9], [0, 1], [22, 26]),
+    bloc('etal', [35, 36], [0, 1], [22, 26]),
+    bloc('etal', [12, 16], [0, 1], [32, 33]),
+    bloc('etal', [28, 32], [0, 1], [32, 33]),
+  ],
+}

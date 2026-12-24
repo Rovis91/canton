@@ -35,15 +35,16 @@ export interface Navigation {
 function triangles(paves: Pave[]) {
   const positions: number[] = []
   const indices: number[] = []
-  for (const { centre, taille, pente = 0 } of paves) {
+  for (const { centre, taille, pente = 0, penteNord = 0 } of paves) {
     const base = positions.length / 3
-    const cos = Math.cos(pente)
-    const sin = Math.sin(pente)
+    const cos = Math.cos(pente || penteNord)
+    const sin = Math.sin(pente || penteNord)
     for (let coin = 0; coin < 8; coin++) {
       const x = ((coin & 1) - 0.5) * taille[0]
       const y = (((coin >> 1) & 1) - 0.5) * taille[1]
       const z = (((coin >> 2) & 1) - 0.5) * taille[2]
-      positions.push(centre[0] + x * cos - y * sin, centre[1] + x * sin + y * cos, centre[2] + z)
+      if (penteNord) positions.push(centre[0] + x, centre[1] + y * cos - z * sin, centre[2] + y * sin + z * cos)
+      else positions.push(centre[0] + x * cos - y * sin, centre[1] + x * sin + y * cos, centre[2] + z)
     }
     // dessus, dessous, puis les quatre côtés
     for (const i of [2, 6, 7, 2, 7, 3, 0, 1, 5, 0, 5, 4, 0, 4, 6, 0, 6, 2, 1, 3, 7, 1, 7, 5, 0, 2, 3, 0, 3, 1, 4, 5, 7, 4, 7, 6]) indices.push(base + i)

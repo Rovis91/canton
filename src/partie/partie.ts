@@ -1,5 +1,5 @@
 // La partie : toute la logique du jeu, avancée pas à pas, sans affichage (ADR 0001).
-import { DEMI_SALLE, STAND_DE_TIR, type Pave } from './decor.ts'
+import { STAND_DE_TIR, horsDuDecor, type Decor } from './decor.ts'
 import { PISTOLET, creerArme, type EtatArme } from './arme.ts'
 import { DEPLACEMENT, acceleration, versVitesse, vitesseDeSaut } from './deplacement.ts'
 import { creerEnnemis, type EtatEnnemi } from './ennemis.ts'
@@ -30,8 +30,6 @@ export interface Commandes {
   tir: boolean
   viser: boolean
   recharger: boolean
-  /** Bouton « Ennemi » : faux retire les ennemis, vrai les remet ; absent = inchangé. */
-  ennemi?: boolean
 }
 
 export const COMMANDES_NEUTRES: Commandes = {
@@ -58,7 +56,7 @@ export interface Etat {
   evenements: Evenement[]
   compteurs: {
     mursTraverses: number
-    /** Retours au centre après une sortie de la salle. */
+    /** Retours au départ du décor après une sortie de la salle ou de l'arène. */
     sorties: number
     /** Ennemis tués. */
     tues: number
@@ -75,11 +73,12 @@ export interface Partie {
 }
 
 export interface Options {
+  /** Sans lui, le départ du décor. */
   depart?: { x: number; z: number; /** Hauteur des pieds au départ (sur l'estrade : 1). */ pieds?: number }
-  /** Positions de départ des ennemis ; sans elles, un seul ennemi, apparu à l'entrée la plus éloignée du joueur. */
+  /** Positions de départ des ennemis de E1 ; sans elles, un seul ennemi, apparu à l'entrée du stand de tir la plus éloignée du joueur. */
   ennemis?: { x: number; z: number }[]
-  /** Remplace le stand de tir, pour les tests. */
-  decor?: Pave[]
+  /** Le jeu donne l'arène ; sans décor, c'est le stand de tir, où restent les tests de E1. */
+  decor?: Decor
   /** Graine des tirages au sort (dispersion des tirs). */
   graine?: number
   /** Remplace le générateur à graine, pour les tests. */
@@ -88,10 +87,9 @@ export interface Options {
 
 export async function creerPartie(options: Options = {}): Promise<Partie> {
   const decor = options.decor ?? STAND_DE_TIR
-  const physique = await creerPhysique(decor, options.depart ?? { x: 0, z: 0 })
-  const navigation = await creerNavigation(decor)
+  const physique = await creerPhysique(decor.paves, options.depart ?? decor.depart)
+  const navigation = await creerNavigation(decor.paves)
   const ennemis = creerEnnemis(navigation, physique.lancerRayon, options.ennemis)
-  let ennemisActifs = true
   const arme = creerArme(options.hasard ?? creerHasard(options.graine ?? 1))
   let vx = 0
   let vy = 0
@@ -115,9 +113,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
 
   return {
     etat,
-    avancer({ avant, droite, lacet, tangage, sprint, saut, tir, viser, recharger, ennemi }) {
+    avancer({ avant, droite, lacet, tangage, sprint, saut, tir, viser, recharger }) {
       etat.evenements = []
-      if (ennemi !== undefined) ennemisActifs = ennemi
       const p = DEPLACEMENT
       const { auSol } = etat.joueur
 
@@ -162,17 +159,17 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       }
 
       const { x, z, pieds } = etat.joueur
-      const horsSalle = Math.abs(x) > DEMI_SALLE || Math.abs(z) > DEMI_SALLE || pieds < -0.5
-      if (horsSalle || physique.joueurDansLeDecor()) etat.compteurs.mursTraverses++
-      if (horsSalle) {
+      const sorti = horsDuDecor(decor, x, pieds, z)
+      if (sorti || physique.joueurDansLeDecor()) etat.compteurs.mursTraverses++
+      if (sorti) {
         etat.compteurs.sorties++
-        physique.placerJoueur(0, 0)
+        physique.placerJoueur(decor.depart.x, decor.depart.z)
         vx = vy = vz = 0
         bloque = { x: false, z: false }
         lireJoueur()
       }
 
-      const { coups, replacements } = ennemis.avancer(etat.joueur, ennemisActifs)
+      const { coups, replacements } = ennemis.avancer(etat.joueur)
       etat.ennemis = ennemis.etat()
       etat.compteurs.coupsRecus += coups
       etat.compteurs.replacements += replacements

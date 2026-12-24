@@ -158,14 +158,9 @@ export function creerEnnemis(navigation: Navigation, lancerRayon: Physique['lanc
       return { distance, mort }
     },
     /** Un pas : apparitions, poursuite, signaux, coups, replacements. Rend les coups portés et les replacements du pas. */
-    avancer(joueur: Corps, actif: boolean) {
+    avancer(joueur: Corps) {
       let coups = 0
       let replacements = 0
-      if (!actif) {
-        // Retirés par le bouton « Ennemi » : ils reviendront au premier pas où il sera remis.
-        for (const p of places) retirer(p, 1)
-        return { coups, replacements }
-      }
       for (const p of places) if (!p.agent && --p.retour <= 0) apparaitre(p, joueur)
       navigation.avancer()
       for (const p of places) {

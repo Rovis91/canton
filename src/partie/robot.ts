@@ -1,4 +1,5 @@
 // Le robot : il parcourt un circuit en donnant à la partie les mêmes commandes qu'un clavier (ADR 0001).
+import { ETAGE } from './arene.ts'
 import type { Commandes, Etat } from './partie.ts'
 
 export interface Point {
@@ -50,6 +51,35 @@ export const CIRCUIT: Point[] = [
   { x: 0, z: 0 },
 ]
 
+const ARENE_DEBUT: Point[] = [
+  { x: 22, z: 28 }, // milieu de la place
+  { x: 6, z: 18 },
+  { x: 6, z: 14 }, // porte sud-ouest
+  { x: 6, z: 10 }, // halle, au pied de l'escalier A
+  { x: 18, z: 10, pieds: ETAGE }, // son palier
+  { x: 22, z: 10 },
+  { x: 22, z: 14 }, // galerie est de la mezzanine
+  { x: 28, z: 14, pieds: ETAGE }, // pont
+  { x: 36, z: 10, pieds: ETAGE }, // terrasse
+]
+const ARENE_PAR_B: Point[] = [
+  { x: 42, z: 14 },
+  { x: 42, z: 18, pieds: ETAGE }, // palier de l'escalier B
+  { x: 30, z: 18 }, // son pied, sur la place
+  { x: 28, z: 18 },
+  { x: 28, z: 10 }, // débouché de la rue du canal, sous le pont
+]
+// Le garde-corps ouest de la terrasse, sauté vers la rue du canal.
+const ARENE_PAR_LE_GARDE_CORPS: Point[] = [{ x: 28, z: 10, saut: true }]
+const ARENE_FIN: Point[] = [
+  { x: 22, z: 10 }, // porte est, halle
+  { x: 18, z: 14 },
+  { x: 18, z: 18 }, // porte sud-est, place
+]
+
+/** Le circuit de l'arène, dans l'ordre de la spec E2 (« Robots », « Circuit ») ; au deuxième tour, il quitte la terrasse par-dessus son garde-corps ouest. */
+export const circuitArene = (tour: number): Point[] => [...ARENE_DEBUT, ...(tour === 1 ? ARENE_PAR_LE_GARDE_CORPS : ARENE_PAR_B), ...ARENE_FIN]
+
 export interface Robot {
   /** Tours complets du circuit. */
   tours: number
@@ -58,7 +88,10 @@ export interface Robot {
   commandes(etat: Etat): Commandes
 }
 
-export function creerRobot(circuit: Point[] = CIRCUIT): Robot {
+/** @param parcours Le circuit, ou celui de chaque tour (le premier porte le numéro 0). */
+export function creerRobot(parcours: Point[] | ((tour: number) => Point[]) = CIRCUIT): Robot {
+  const duTour = (tour: number) => (typeof parcours === 'function' ? parcours(tour) : parcours)
+  let circuit = duTour(0)
   let indice = 0
   let pasSurLePoint = 0
   let pasImmobile = 0
@@ -66,7 +99,7 @@ export function creerRobot(circuit: Point[] = CIRCUIT): Robot {
   const suivant = () => {
     pasSurLePoint = pasImmobile = 0
     indice = (indice + 1) % circuit.length
-    if (indice === 0) robot.tours++
+    if (indice === 0) circuit = duTour(++robot.tours)
   }
   const robot: Robot = {
     tours: 0,

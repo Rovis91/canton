@@ -85,6 +85,19 @@ _Éviter_ : boutique, magasin, shop, marchand
 **Article** :
 Ce qui s'achète à un point d'achat.
 
+**Décor** :
+Une liste de pavés et le point où le joueur commence, et recommence s'il en sort : l'arène, le stand de tir, ou un décor de test.
+
+**Garde-corps** :
+Le muret d'un mètre au bord d'un vide de l'étage, que le joueur saute.
+_Éviter_ : rambarde, balustrade, barrière
+
+**Étal** :
+Un bloc bas d'un mètre posé sur la place du marché, qui coupe les lignes de tir.
+
+**Borne** :
+Le bloc orange au milieu du carré d'un point d'achat.
+
 **Estrade** :
 La plate-forme d'un mètre de haut du stand de tir, que l'on rejoint par la rampe ou en sautant.
 
@@ -148,7 +161,7 @@ Un des trois jeux de valeurs A, B ou C de la difficulté, que le porteur compare
 _Éviter_ : profil, configuration, réglage, mode
 
 **Sensibilité** :
-Un réglage du joueur, avec le bouton « Ennemi » : la vitesse de la vue pour un même geste de souris.
+Un réglage du joueur : la vitesse de la vue pour un même geste de souris.
 
 **Pause** :
 L'état du jeu quand le joueur joue et que le jeu n'a plus la souris : le temps de la partie s'arrête et le panneau de pause s'affiche. La mesure et le robot visible, où personne ne joue, tournent sans la souris.
@@ -191,11 +204,14 @@ Le parcours imposé au robot : dans le stand de tir, murs, rampe, estrade, dalle
 **Blocage** :
 Un point du circuit que le robot n'atteint pas en 10 s.
 
+**Balayage** :
+Des centaines de départs et de directions tirés à graine sur un décor, sans affichage, pour trouver les défauts de physique : mur traversé, suspension (plus d'une seconde sans sol sous les pieds hors d'un saut ou d'une chute), pas sans déplacement en terrain libre.
+
 **Mur traversé** :
 Un pas où le corps du joueur recoupe un élément du décor ou une construction debout, ou sort de la salle ou de l'arène.
 
 **Mesure** :
-Trente secondes avec 30 ennemis, en rendu 1920×1080, pendant lesquelles on compte les images en retard.
+Trente secondes avec 30 ennemis, en rendu 1920×1080, pendant lesquelles on compte les images en retard. Elle tourne dans le stand de tir tant qu'elle n'est pas passée dans l'arène.
 _Éviter_ : benchmark, test de performance
 
 **Image en retard** :
