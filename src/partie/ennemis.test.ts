@@ -2,8 +2,10 @@
 // C13, C15, C19, C22 (sans barricade), et le signal avant le coup (C14, sans barricade).
 // Les valeurs de sensation (vitesses, points de vie, portées, durées du signal, dégâts) se lisent dans le code.
 // Vagues, vie, armure et mort : vagues.test.ts.
+// La règle « les ennemis barrent » est aussi essayée seule (`barrer`), contre des physiques fabriquées : les cas que le décor ne
+// provoque pas à coup sûr.
 import { expect, test } from 'vitest'
-import { ARENE, ETAGE } from './arene.ts'
+import { ARENE, ETAGE, LIAISONS } from './arene.ts'
 import { PISTOLET } from './arme.ts'
 import { STAND_DE_TIR, type Decor, type Pave } from './decor.ts'
 import { DEPLACEMENT } from './deplacement.ts'
@@ -11,6 +13,7 @@ import { DIFFICULTES, sansDegat } from './difficulte.ts'
 import { DISTANCE_ARRET, PAS_REPOS, PAS_SIGNAL, TYPES, aPortee, barrer, departsAuxEntrees, entreCentres, entreeLaPlusEloignee, type TypeEnnemi } from './ennemis.ts'
 import { MAX_ENNEMIS } from './navigation.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_JOUEUR, HAUTEUR_YEUX, JOUEUR, RAYON_JOUEUR, creerPartie as creerPartieDuJeu, type Commandes, type Options, type Partie } from './partie.ts'
+import { creerHasard } from './pas.ts'
 import { CIRCUIT, creerRobot } from './robot.ts'
 
 const { B } = DIFFICULTES
@@ -568,19 +571,294 @@ test.for([
   partie.liberer()
 })
 
+// Seconde revue du ticket #13 (B2) : la règle se juge sur la position où le déplacement réel mène le joueur. Sur une rampe, la
+// physique raccourcit le pas dans le sens de la montée : la demande est déviée jusqu'à ce que le déplacement réel tienne la règle.
+
+/** Les deux rampes de l'arène montent vers l'est, du sol à l'étage. */
+const RAMPES = [['A', LIAISONS.escalierA], ['B', LIAISONS.escalierB]] as const
+/**
+ * Au milieu d'une rampe, une boule. Le joueur part plus près d'elle que sa distance d'arrêt (elle ne bouge donc pas tant qu'il
+ * est là), décalé de 35 cm sur le côté, et avance en biais vers elle : en contrebas, il monte ; au-dessus, il descend.
+ */
+const EN_BIAIS = [
+  ['monte', -1, EST - 0.3, -0.35],
+  ['descend', 1, OUEST - 0.5, 0.35],
+] as const
+const SUR_UNE_RAMPE = RAMPES.flatMap(([nom, rampe]) => EN_BIAIS.flatMap(([sens, cote, cap, decalage]) => ALLURES.map(([allure, sprint]) => [`${nom}, le joueur ${sens} ${allure}`, rampe, cote, cap, decalage, sprint] as const)))
+
+test.for(SUR_UNE_RAMPE)('C19 sur la rampe %s, en biais le long d’une boule immobile : il glisse et passe, sans une demi-seconde de plus que sans elle', async ([, rampe, cote, cap, decalage, sprint]) => {
+  const hauteur = (x: number) => ((x - rampe.x[0]) * ETAGE) / (rampe.x[1] - rampe.x[0])
+  const boule = { x: (rampe.x[0] + rampe.x[1]) / 2, z: (rampe.z[0] + rampe.z[1]) / 2 }
+  const recul = Math.sqrt((TYPES.boule.rayon + DISTANCE_ARRET - 0.04) ** 2 - decalage ** 2)
+  const depart = { x: boule.x + cote * recul, z: boule.z + decalage }
+  /** Nombre de pas que le joueur met à dépasser le milieu de la rampe d'un mètre, et son plus petit écart à la boule. */
+  async function passer(ennemis: Options['ennemis']) {
+    const partie = await creerPartie({ decor: ARENE, depart: { ...depart, pieds: hauteur(depart.x) + 0.05 }, ennemis })
+    avancer(partie, 15) // il se pose sur la rampe, la boule apparaît
+    expect(partie.etat.joueur).toMatchObject({ auSol: true })
+    let auPlusPres = Infinity
+    let pas = 0
+    for (; pas < 120 && cote * (partie.etat.joueur.x - boule.x) > -1; pas++) {
+      avancer(partie, 1, { avant: 1, lacet: cap, sprint })
+      for (const e of partie.etat.ennemis) auPlusPres = Math.min(auPlusPres, auSol(e, partie.etat.joueur))
+    }
+    expect(partie.etat.compteurs.mursTraverses).toBe(0)
+    partie.liberer()
+    return { pas, auPlusPres }
+  }
+  const sansElle = await passer([])
+  const avecElle = await passer([{ type: 'boule', ...boule, pieds: hauteur(boule.x) }])
+  expect(sansElle.pas).toBeLessThan(60)
+  expect(avecElle.pas).toBeLessThan(sansElle.pas + 30)
+  // Il l'a longée, à la marge de 5 cm de la spec, sans y entrer.
+  expect(avecElle.auPlusPres).toBeGreaterThanOrEqual(contact('boule'))
+  expect(avecElle.auPlusPres).toBeLessThan(contact('boule') + 0.06)
+})
+
+test('C19 sur la rampe B, là où la sonde de la seconde revue trouvait le joueur gelé : il continue de monter', async () => {
+  // La sonde menait le joueur par des points de passage au milieu de la horde ; son trajet change avec le moindre chiffre de la
+  // règle, sa situation au pas 410 est donc reprise telle quelle. Le joueur monte la rampe B en marche, contre son garde-corps
+  // nord, une boule à 5 mm de la marge sur son côté sud, deux autres qui arrivent : il montait de 3 m en 40 pas avant la première
+  // correction, et restait sur place après elle.
+  const hauteur = (x: number) => ((x - LIAISONS.escalierB.x[0]) * ETAGE) / (LIAISONS.escalierB.x[1] - LIAISONS.escalierB.x[0])
+  const depart = { x: 33.1402, z: 16.6464 }
+  const boules = [{ x: 33.1263, z: 17.4515 }, { x: 33.9437, z: 17.3297 }, { x: 32.1686, z: 17.5219 }]
+  const partie = await creerPartie({ decor: ARENE, depart: { ...depart, pieds: hauteur(depart.x) + 0.05 }, ennemis: boules.map((b) => ({ type: 'boule', ...b, pieds: hauteur(b.x) })) })
+  avancer(partie, 5) // il se pose sur la rampe, les boules apparaissent
+  expect(auSol(partie.etat.ennemis[0]!, partie.etat.joueur)).toBeLessThan(contact('boule') + 0.06)
+  const { x } = partie.etat.joueur
+  for (let n = 0; n < 40; n++) avancer(partie, 1, { avant: 1, lacet: Math.atan2(partie.etat.joueur.x - 41, partie.etat.joueur.z - 18) })
+  expect(partie.etat.joueur.x - x).toBeGreaterThan(2)
+  expect(Math.min(...partie.etat.ennemis.map((e) => auSol(e, partie.etat.joueur)))).toBeGreaterThanOrEqual(contact('boule'))
+  partie.liberer()
+})
+
+test('C19 sur une rampe, 5 s immobile puis 5 s à pousser droit sur une boule en contrebas : le joueur ne s’en rapproche pas', async () => {
+  // Immobile sur une pente, le joueur glisse de quelques centièmes de millimètre par pas vers le bas : la règle le retient aussi.
+  const rampe = LIAISONS.escalierA
+  const boule = { x: 12, z: 10 }
+  const hauteur = (x: number) => ((x - rampe.x[0]) * ETAGE) / (rampe.x[1] - rampe.x[0])
+  const depart = { x: boule.x + contact('boule') + 0.02, z: boule.z }
+  const partie = await creerPartie({ decor: ARENE, depart: { ...depart, pieds: hauteur(depart.x) }, ennemis: [{ type: 'boule', ...boule, pieds: hauteur(boule.x) }] })
+  avancer(partie, 1)
+  const ecart = () => auSol(partie.etat.ennemis[0]!, partie.etat.joueur)
+  const auDepart = ecart()
+  expect(auDepart).toBeLessThan(contact('boule') + 0.05)
+  for (let n = 0; n < 600; n++) {
+    avancer(partie, 1, n < 300 ? {} : { avant: 1, lacet: OUEST })
+    expect(ecart(), `pas ${n}`).toBeGreaterThan(auDepart - 1e-4)
+  }
+  partie.liberer()
+})
+
+test('C19 sur le plat, loin de tout mur : le joueur qui tourne autour d’une boule immobile en la longeant avance à chaque pas', async () => {
+  // Revue du ticket #13 (m1) : la physique rend le déplacement demandé à quelques centièmes de millimètre près ; jugé au micron,
+  // un pas le long de la boule était refusé de temps à autre, et le joueur restait sur place ce pas-là.
+  const boule = { x: 5.2, z: 22.3 }
+  for (const [, sprint] of ALLURES)
+    for (let k = 0; k < 16; k++) {
+      const angle = (k * Math.PI) / 8
+      const partie = await creerPartie({ decor: ARENE, depart: { x: boule.x + (contact('boule') + 0.08) * Math.sin(angle), z: boule.z + (contact('boule') + 0.08) * Math.cos(angle) }, ennemis: [{ type: 'boule', ...boule }] })
+      avancer(partie, 1)
+      for (let n = 0; n < 40; n++) {
+        const avant = { ...partie.etat.joueur }
+        const e = partie.etat.ennemis[0]!
+        // Il vise à 60° de la boule, toujours du même côté.
+        avancer(partie, 1, { avant: 1, lacet: Math.atan2(avant.x - e.x, avant.z - e.z) + Math.PI / 3, sprint })
+        const allure = sprint ? DEPLACEMENT.sprint : DEPLACEMENT.marche
+        expect(auSol(avant, partie.etat.joueur), `${sprint ? 'au sprint' : 'en marche'}, départ ${k}, pas ${n}`).toBeGreaterThan((allure / 60) * 0.8)
+        expect(auSol(e, partie.etat.joueur)).toBeGreaterThanOrEqual(contact('boule'))
+      }
+      partie.liberer()
+    }
+})
+
+// Le mur intérieur nord-sud du stand de tir : sa face est en x = 4,25, le joueur le touche en x = 4,65.
+const CONTRE_LE_MUR = 4.65
+/** Le joueur en (x, 5), un ennemi à cette distance de lui dans la direction donnée (angle depuis le nord, vers l'est). */
+async function presDuMur(type: TypeEnnemi, x: number, distance: number, angle: number) {
+  const partie = await creerPartie({ depart: { x, z: 5 }, ennemis: [{ type, x: x + distance * Math.sin(angle), z: 5 - distance * Math.cos(angle) }] })
+  avancer(partie, 1)
+  expect(auSol(partie.etat.ennemis[0]!, partie.etat.joueur)).toBeCloseTo(distance, 2)
+  return partie
+}
+
+test.for(aChaqueAllure('pris entre un mur et une'))('C19, %s immobile, 3 s : le joueur que le mur renvoie vers elle ne bouge pas, et repart en s’éloignant', async ([, type, sprint]) => {
+  // Contre le mur, l'ennemi au nord-est dans la marge de 5 cm : il pousse vers le nord-ouest, le mur ne lui laisse que le nord,
+  // qui le rapproche de l'ennemi. Dévier et raccourcir n'y changent rien : dernier recours, il ne bouge pas au sol.
+  const partie = await presDuMur(type, CONTRE_LE_MUR, contact(type) + 0.03, Math.PI / 4)
+  const depart = { ...partie.etat.joueur }
+  const ennemi = { ...partie.etat.ennemis[0]! }
+  const auDepart = auSol(ennemi, depart)
+  for (let n = 0; n < 180; n++) {
+    avancer(partie, 1, { avant: 1, lacet: Math.PI / 4, sprint })
+    // Au cinquième de millimètre : au sprint, dans les quatre premiers pas, la physique écarte deux fois le joueur du mur sans
+    // qu'il l'ait demandé, vers l'ennemi (0,14 mm en tout, mesuré) ; ensuite plus rien.
+    expect(auSol(ennemi, partie.etat.joueur), `pas ${n}`).toBeGreaterThanOrEqual(auDepart - 2e-4)
+  }
+  expect(auSol(depart, partie.etat.joueur)).toBeLessThan(0.001)
+  expect(auSol(partie.etat.ennemis[0]!, ennemi)).toBeLessThan(0.001)
+  expect(partie.etat.compteurs.mursTraverses).toBe(0)
+  avancer(partie, 10, { avant: 1, lacet: Math.PI }) // vers le sud, le long du mur : à la vitesse de marche
+  expect(partie.etat.joueur.z).toBeCloseTo(depart.z + (10 * DEPLACEMENT.marche) / 60, 2)
+  partie.liberer()
+})
+
+test.for(aChaqueAllure('le long d’un mur vers une'))('C19, %s immobile sur le côté, 3 s : le joueur avance jusqu’à la marge de 5 cm et s’y tient', async ([, type, sprint]) => {
+  // L'ennemi à l'est-nord-est, hors de la marge : le joueur glisse vers le nord le long du mur. Dévier ne suffit pas (le mur ne rend
+  // presque rien de ce qu'on retire vers l'est) : le pas qui franchirait la marge est raccourci à ce qu'elle permet.
+  const partie = await presDuMur(type, CONTRE_LE_MUR, contact(type) + 0.2, 0.3 * Math.PI)
+  const ennemi = { ...partie.etat.ennemis[0]! }
+  for (let n = 0; n < 180; n++) {
+    avancer(partie, 1, { avant: 1, lacet: Math.PI / 6, sprint })
+    expect(auSol(ennemi, partie.etat.joueur), `pas ${n}`).toBeGreaterThanOrEqual(contact(type) + 0.05 - 2e-4)
+  }
+  expect(auSol(ennemi, partie.etat.joueur)).toBeLessThan(contact(type) + 0.05 + 2e-4)
+  expect(partie.etat.joueur.x).toBeLessThan(CONTRE_LE_MUR + 0.02)
+  expect(auSol(partie.etat.ennemis[0]!, ennemi)).toBeLessThan(0.001)
+  expect(partie.etat.compteurs.mursTraverses).toBe(0)
+  partie.liberer()
+})
+
+test.for(aChaqueAllure('à 2 cm d’un mur, le long d’une'))('C19, %s immobile, 1 s : le joueur glisse le long d’elle jusqu’au mur, sans s’en rapprocher', async ([, type, sprint]) => {
+  // L'ennemi à l'est-nord-est, dans la marge : le joueur pousse vers le nord, glisse le long de lui vers le nord-ouest, et le mur
+  // le renvoie vers lui au bout de 2 cm. Seul le début de ce trajet tient la règle : le pas est raccourci, de moitié en moitié.
+  const partie = await presDuMur(type, CONTRE_LE_MUR + 0.02, contact(type) + 0.03, Math.PI / 3)
+  const depart = { ...partie.etat.joueur }
+  const ennemi = { ...partie.etat.ennemis[0]! }
+  const auDepart = auSol(ennemi, depart)
+  for (let n = 0; n < 60; n++) {
+    avancer(partie, 1, { avant: 1, lacet: NORD, sprint })
+    expect(auSol(ennemi, partie.etat.joueur), `pas ${n}`).toBeGreaterThanOrEqual(auDepart - 1e-9)
+  }
+  expect(partie.etat.joueur.x).toBeLessThan(CONTRE_LE_MUR + 0.002)
+  expect(partie.etat.joueur.z).toBeLessThan(depart.z - 0.005)
+  expect(partie.etat.compteurs.mursTraverses).toBe(0)
+  partie.liberer()
+})
+
+// La règle seule, face à des physiques factices : `barrer` reçoit de la partie de quoi demander à la physique le déplacement
+// réel d'une demande.
+
+/** Une physique sans décor : elle rend le déplacement demandé. */
+const SANS_DECOR = (x: number, z: number) => ({ x, z })
+const UNE_BOULE = (x: number, z: number, id = 0) => ({ id, x, z, pieds: 0, type: 'boule', vie: 1, signal: false, touche: false }) as const
+const AU_CENTRE = { x: 0, z: 0, pieds: 0 }
+/** Ce dont ce déplacement réel manque à la règle : positif, il amène le joueur trop près d'un ennemi. */
+const manque = (reel: { x: number; z: number }, ennemis: { x: number; z: number; type: TypeEnnemi }[]) =>
+  Math.max(...ennemis.map((e) => Math.min(Math.hypot(e.x, e.z), contact(e.type) + 0.05 - 1e-4) - Math.hypot(e.x - reel.x, e.z - reel.z)))
+
 test('contre deux boules qui se touchent, le joueur n’avance pas entre elles, et repart librement en arrière', () => {
   // Deux boules côte à côte au nord, le joueur contre les deux, dans la marge de 5 cm.
   const z = -Math.sqrt((contact('boule') + 0.04) ** 2 - 0.5 ** 2)
   const boules = [-0.5, 0.5].map((x, id) => ({ id, x, z, pieds: 0, type: 'boule', vie: 1, signal: false, touche: false }) as const)
   const joueur = { x: 0, z: 0, pieds: 0 }
   // Du pas de 10 cm vers le nord il ne reste presque rien, et ce reste ne le rapproche d'aucune des deux.
-  const [dx, dz] = barrer(0, -0.1, joueur, boules)
+  const [dx, dz] = barrer(0, -0.1, joueur, boules, SANS_DECOR)
   expect(Math.hypot(dx, dz)).toBeLessThan(0.02)
   for (const b of boules) expect(dx * b.x + dz * b.z).toBeLessThan(1e-9)
-  expect(barrer(0, 0.1, joueur, boules)).toEqual([0, 0.1])
+  expect(barrer(0, 0.1, joueur, boules, SANS_DECOR)).toEqual([0, 0.1])
   // Les pieds plus haut que leur sommet, il passe.
-  expect(barrer(0, -0.1, { ...joueur, pieds: 2 * TYPES.boule.rayon }, boules)).toEqual([0, -0.1])
+  expect(barrer(0, -0.1, { ...joueur, pieds: 2 * TYPES.boule.rayon }, boules, SANS_DECOR)).toEqual([0, -0.1])
 })
+
+test('entre deux boules, la demande rendue longe l’une jusqu’à la marge de l’autre, dans quelque ordre qu’elles viennent', () => {
+  // Une boule à l'ouest-sud-ouest, le joueur dans sa marge ; une autre au sud, à 2 cm de sa marge ; le joueur pousse au sud-ouest.
+  // Retirer d'abord pour celle du sud, la moins gênante, puis pour l'autre, ne laisserait rien.
+  const ouest = UNE_BOULE(-0.95 * (contact('boule') + 0.049), 0.312 * (contact('boule') + 0.049), 0)
+  const sud = UNE_BOULE(-0.07, contact('boule') + 0.07, 1)
+  for (const boules of [[ouest, sud], [sud, ouest]]) {
+    const [x, z] = barrer(-0.06, 0.08, AU_CENTRE, boules, SANS_DECOR)
+    expect(manque({ x, z }, boules)).toBeLessThanOrEqual(0)
+    expect(z).toBeGreaterThan(0.015)
+  }
+})
+
+test('le long d’un mur, une boule sur le côté : quand dévier ne suffit pas, la demande rendue est la moitié du dernier essai, pas rien', () => {
+  // Un mur au sud arrête le joueur 2 cm plus loin ; une boule au nord-ouest, le joueur à un centième de millimètre de sa marge ;
+  // il pousse à l'ouest-sud-ouest. Le mur avale ce qui, de chaque correction, y entre : les tours de déviation ne suffisent pas,
+  // et la part qui mènerait à la marge en ligne droite est presque nulle.
+  const mur = (x: number, z: number) => ({ x, z: Math.min(z, 0.02) })
+  const distance = contact('boule') + 0.05 + 1e-5
+  const boule = UNE_BOULE(-0.477 * distance, -0.879 * distance)
+  const reel = mur(...barrer(-0.09, 0.043, AU_CENTRE, [boule], mur))
+  expect(manque(reel, [boule])).toBeLessThanOrEqual(0)
+  expect(reel.x).toBeLessThan(-0.015)
+})
+
+test('une physique bruitée comme celle du plat ne coûte pas de tour : face à une boule, la demande qui mène à la marge est trouvée à la première déviation', () => {
+  const boule = UNE_BOULE(0, -(contact('boule') + 0.05 + 0.03))
+  for (let k = 0; k < 20; k++) {
+    let consultations = 0
+    // Un vingtième de millimètre, qui change avec la demande : le bruit mesuré sur le plat (TOLERANCE_BARRAGE, dans ennemis.ts).
+    const bruitee = (x: number, z: number) => (consultations++, { x: x + 5e-5 * Math.sin(1e6 * (x - z) + k), z: z + 5e-5 * Math.sin(1e6 * (x + z) + k) })
+    const [x, z] = barrer(0.002 * (k - 10), -0.1, AU_CENTRE, [boule], bruitee)
+    expect(consultations, `essai ${k}`).toBe(2)
+    expect(manque(bruitee(x, z), [boule])).toBeLessThanOrEqual(0)
+    expect(z).toBeLessThan(-0.029)
+  }
+})
+
+test('contre une boule, sans décor : la demande rendue garde tout ce qui longe la boule, en montant une rampe aussi', () => {
+  // En montant une rampe de l'arène vers l'est, la physique ne rend que les quatre cinquièmes de ce qu'on lui demande vers l'est.
+  const rampe = (x: number, z: number) => ({ x: x > 0 ? 0.8 * x : x, z })
+  for (const prevoir of [SANS_DECOR, rampe])
+    for (let k = 0; k < 16; k++) {
+      // La boule au contact, dans chaque direction ; le joueur pousse vers l'est et un peu vers le sud.
+      const angle = (k * Math.PI) / 8
+      const boule = UNE_BOULE(contact('boule') * Math.sin(angle), contact('boule') * Math.cos(angle))
+      const voulu = prevoir(0.1, 0.02)
+      const reel = prevoir(...barrer(0.1, 0.02, AU_CENTRE, [boule], prevoir))
+      expect(manque(reel, [boule]), `boule ${k}`).toBeLessThanOrEqual(0)
+      // Ce qui, du déplacement voulu, longe la boule sans s'en approcher.
+      const lelong = Math.abs(voulu.x * Math.cos(angle) - voulu.z * Math.sin(angle))
+      const approche = voulu.x * Math.sin(angle) + voulu.z * Math.cos(angle)
+      expect(Math.hypot(reel.x, reel.z), `boule ${k}`).toBeGreaterThan((approche > 0 ? lelong : Math.hypot(voulu.x, voulu.z)) * 0.8)
+    }
+})
+
+test('une physique qui ramène tout déplacement vers l’ennemi : aucune demande ne tient la règle, le joueur ne bouge pas', () => {
+  // Rien n'est rendu dont le déplacement réel n'a pas été jugé : ni le dernier essai, ni une part de lui.
+  const boule = UNE_BOULE(0, -(contact('boule') + 0.03))
+  const entonnoir = (x: number, z: number) => ({ x: 0, z: -Math.hypot(x, z) })
+  for (const [dx, dz] of [[0.1, 0], [0, -0.1], [-0.05, 0.05]] as const) expect(Math.hypot(...barrer(dx, dz, AU_CENTRE, [boule], entonnoir))).toBeLessThan(1e-9)
+})
+
+test('une physique qui fait glisser le joueur immobile vers l’ennemi : faute de mieux, la demande rendue retient cette glissade', () => {
+  // Tout déplacement de plus d'un millimètre va vers l'ennemi ; sans demande, le joueur glisse vers lui de 3 centièmes de millimètre.
+  const boule = UNE_BOULE(0, -(contact('boule') + 0.03))
+  const pente = (x: number, z: number) => (Math.hypot(x, z) > 0.001 ? { x: 0, z: -Math.hypot(x, z) } : { x, z: z - 3e-5 })
+  expect(manque(pente(0, 0), [boule])).toBeGreaterThan(0)
+  for (const [dx, dz] of [[0, 0], [0.1, 0], [0, -0.1]] as const) expect(manque(pente(...barrer(dx, dz, AU_CENTRE, [boule], pente)), [boule])).toBeLessThanOrEqual(0)
+})
+
+test('quels que soient le décor et les ennemis, le déplacement réel de la demande rendue tient la règle, ou la demande est nulle', () => {
+  const hasard = creerHasard(13)
+  const entre = (a: number, b: number) => a + (b - a) * hasard()
+  let rendues = 0
+  for (let n = 0; n < 2000; n++) {
+    const ennemis = Array.from({ length: 1 + Math.floor(hasard() * 3) }, (_, id) => {
+      const [angle, distance] = [entre(0, 2 * Math.PI), contact('boule') + entre(-0.3, 0.3)]
+      return UNE_BOULE(distance * Math.sin(angle), distance * Math.cos(angle), id)
+    })
+    // Une rampe qui monte dans une direction, un mur à quelques centimètres dans une autre, une glissade dans une troisième.
+    const [mx, mz, jeu] = [Math.sin(entre(0, 2 * Math.PI)), Math.cos(entre(0, 2 * Math.PI)), entre(0, 0.05)]
+    const [px, pz] = [Math.sin(entre(0, 2 * Math.PI)), Math.cos(entre(0, 2 * Math.PI))]
+    const rampe = (x: number, z: number) => ({ x: x - 0.2 * Math.max(0, x * px + z * pz) * px, z: z - 0.2 * Math.max(0, x * px + z * pz) * pz })
+    const mur = (x: number, z: number) => ({ x: x - Math.max(0, x * mx + z * mz - jeu) * mx, z: z - Math.max(0, x * mx + z * mz - jeu) * mz })
+    const glissade = (x: number, z: number) => ({ x: x + 3e-5 * px, z: z + 3e-5 * pz })
+    const rampeEtMur = (x: number, z: number) => mur(rampe(x, z).x, rampe(x, z).z)
+    const [angle, longueur] = [entre(0, 2 * Math.PI), entre(0, 0.2)]
+    for (const prevoir of [SANS_DECOR, rampe, mur, glissade, rampeEtMur]) {
+      const [dx, dz] = barrer(longueur * Math.sin(angle), longueur * Math.cos(angle), AU_CENTRE, ennemis, prevoir)
+      if (dx === 0 && dz === 0) continue
+      rendues++
+      expect(manque(prevoir(dx, dz), ennemis), `tirage ${n}`).toBeLessThanOrEqual(1e-12)
+    }
+  }
+  expect(rendues).toBeGreaterThan(5000)
+})
+
 
 // --- C11, seconde partie : trente ennemis sans se fondre les uns dans les autres ---
 

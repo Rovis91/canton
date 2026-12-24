@@ -26,6 +26,19 @@ export const DISTANCE_ARRET = 0.6
 /** Les ennemis barrent : le joueur ne s'approche pas de l'axe d'un ennemi à moins de la somme de leurs rayons plus cette marge. */
 const MARGE_BARRAGE = 0.05
 /**
+ * Ce que la règle tolère sous cette marge. La déviation vise la marge et la physique rend le déplacement à quelques centièmes
+ * de millimètre près : sur le plat, son écart avec la demande est sous 0,01 mm 24 fois sur 25 et de 0,3 mm au pire (7 680
+ * demandes mesurées). Un dixième de millimètre, cinq cents fois moins que la marge : ce bruit ne coûte pas un tour de plus.
+ */
+const TOLERANCE_BARRAGE = 1e-4
+/**
+ * Tours de déviation avant de raccourcir, et passages sur les ennemis à chaque tour. En montant une rampe, la physique ne rend
+ * que les quatre cinquièmes d'une correction : chaque tour divise l'excès par cinq. Mesuré sur les rampes au milieu de la horde
+ * (40 000 pas déviés) : quatre tours suffisent à un pas dévié sur trois, six à deux sur trois, huit à 96 sur 100 ; pour les
+ * autres, le long d'un mur en biais surtout, raccourcir prend le relais.
+ */
+const TOURS_BARRAGE = 8
+/**
  * Deux ennemis se recoupent quand leurs centres sont plus proches que cette part de la somme de leurs rayons. Celui des deux
  * qui est le plus loin du joueur s'arrête alors : sans cela, autour d'un joueur dans un coin, la horde presse ses premiers rangs
  * les uns dans les autres (essais du ticket #13, trente ennemis : centres à 0,4 fois la somme des rayons sans cette règle, 0,8 avec).
@@ -75,51 +88,72 @@ export function aPortee(ennemi: Corps, rayon: number, joueur: Corps, portee: num
   return longueur === 0 || lancerRayon(de, [vers[0] / longueur, vers[1] / longueur, vers[2] / longueur], longueur) === null
 }
 
-/** Chaque ennemi que le joueur recoupe en hauteur : la direction au sol vers son axe, et ce dont le joueur peut encore s'en approcher. */
+/** Chaque ennemi que le joueur recoupe en hauteur : la direction au sol vers son axe, sa distance, et ce que la règle en dit. */
 function* barrages(joueur: Corps, ennemis: EtatEnnemi[]) {
   for (const e of ennemis) {
     const { rayon } = TYPES[e.type]
     if (joueur.pieds >= e.pieds + 2 * rayon || joueur.pieds + HAUTEUR_JOUEUR <= e.pieds) continue
     const distance = Math.hypot(e.x - joueur.x, e.z - joueur.z)
     if (distance === 0) continue // exactement dans l'axe : toute direction l'en éloigne
-    yield { versX: (e.x - joueur.x) / distance, versZ: (e.z - joueur.z) / distance, permis: Math.max(0, distance - (RAYON_JOUEUR + rayon + MARGE_BARRAGE)) }
-  }
-}
-
-/**
- * Les ennemis barrent (spec E2, « Joueur ») : rend le déplacement au sol du joueur, privé de ce qui l'amènerait à moins de
- * la somme des rayons plus 5 cm de l'axe d'un ennemi qu'il recoupe en hauteur. Il glisse le long d'un ennemi, passe par-dessus
- * quand ses pieds sont plus haut que lui, en sort en s'éloignant s'il est dedans ; pris entre deux, il ne bouge pas.
- */
-export function barrer(dx: number, dz: number, joueur: Corps, ennemis: EtatEnnemi[]): [number, number] {
-  const retenir = (x: number, z: number): [number, number] => {
-    for (const { versX, versZ, permis } of barrages(joueur, ennemis)) {
-      const approche = x * versX + z * versZ
-      if (approche <= permis) continue
-      x -= (approche - permis) * versX
-      z -= (approche - permis) * versZ
+    const libre = RAYON_JOUEUR + rayon + MARGE_BARRAGE
+    yield {
+      versX: (e.x - joueur.x) / distance,
+      versZ: (e.z - joueur.z) / distance,
+      distance,
+      /** Ce dont le joueur peut encore s'approcher de l'axe. */
+      permis: Math.max(0, distance - libre),
+      // La distance à l'axe sous laquelle un déplacement ne doit pas l'amener : celle de la règle, tolérance prise sur la marge ;
+      // déjà plus près, sa distance d'avant, sans tolérance : sinon il gagnerait la tolérance à chaque pas.
+      plancher: Math.min(distance, libre - TOLERANCE_BARRAGE),
     }
-    return [x, z]
   }
-  const [x, z] = retenir(dx, dz)
-  // Ce qu'un ennemi a retiré peut rapprocher d'un autre : si une seconde passe retire encore, le joueur est pris entre deux.
-  const [x2, z2] = retenir(x, z)
-  return Math.hypot(x2 - x, z2 - z) < 1e-9 ? [x, z] : [0, 0]
 }
 
 /**
- * La même règle pour le déplacement que la physique rend : le décor a pu renvoyer le joueur vers un ennemi (il glisse le long
- * d'un mur). Rend la part de ce déplacement, de 0 à 1, qui ne l'amène pas plus près d'un ennemi que la règle ne le permet :
- * dévié une seconde fois, il retournerait dans le mur ; raccourci, il suit le même trajet.
+ * Les ennemis barrent (spec E2, « Joueur ») : rend le déplacement au sol à demander à la physique pour que le déplacement
+ * réel du joueur, celui que `prevoir` rend pour une demande, ne l'amène pas à moins de la somme des rayons plus 5 cm de l'axe
+ * d'un ennemi qu'il recoupe en hauteur, ni plus près de cet axe s'il y est déjà. La règle se juge sur la position d'arrivée, et
+ * sur le déplacement réel : le décor dévie le joueur le long d'un mur, et raccourcit son pas en montant une pente.
+ * Il glisse le long d'un ennemi, passe par-dessus quand ses pieds sont plus haut que lui, en sort en s'éloignant s'il est dedans.
  */
-export function partLibre(dx: number, dz: number, joueur: Corps, ennemis: EtatEnnemi[]): number {
-  let part = 1
-  for (const { versX, versZ, permis } of barrages(joueur, ennemis)) {
-    const approche = dx * versX + dz * versZ
-    // Au micron près : la physique arrondit ce qu'elle rend.
-    if (approche > permis + 1e-6) part = Math.min(part, permis / approche)
+export function barrer(dx: number, dz: number, joueur: Corps, ennemis: EtatEnnemi[], prevoir: (dx: number, dz: number) => { x: number; z: number }): [number, number] {
+  const obstacles = [...barrages(joueur, ennemis)]
+  /** À partir de cette demande, une demande dont le déplacement réel tient la règle ; aucune : undefined. */
+  const chercher = (dx: number, dz: number): [number, number] | undefined => {
+    let reel = prevoir(dx, dz)
+    // Barré, le joueur ne va pas plus loin que sa demande ne le menait : une demande déviée contre un mur peut grossir.
+    const longueur = Math.max(Math.hypot(dx, dz), Math.hypot(reel.x, reel.z)) + TOLERANCE_BARRAGE
+    const tient = (m: { x: number; z: number }) => Math.hypot(m.x, m.z) <= longueur && obstacles.every((o) => Math.hypot(o.distance * o.versX - m.x, o.distance * o.versZ - m.z) >= o.plancher)
+    // Dévier : retirer du déplacement réel la part qui rapproche trop de chaque ennemi, corriger la demande d'autant, et consulter
+    // de nouveau la physique, qui ne rend pas tout ce qu'on lui demande (en montant une rampe, les quatre cinquièmes ; contre
+    // un mur, ce qui le longe).
+    for (let tour = 0; tour < TOURS_BARRAGE && !tient(reel); tour++) {
+      let { x, z } = reel
+      // À chaque passage, chaque ennemi rend ce qu'il avait retiré puis retire ce qu'il faut : retirer pour l'un puis pour
+      // l'autre sans rien rendre ne laisserait rien d'un déplacement qui longe l'un jusqu'à la marge de l'autre.
+      const retire = obstacles.map(() => 0)
+      for (let passage = 0; passage < TOURS_BARRAGE; passage++)
+        for (const [i, o] of obstacles.entries()) {
+          x += retire[i]! * o.versX
+          z += retire[i]! * o.versZ
+          retire[i] = Math.max(0, x * o.versX + z * o.versZ - o.permis)
+          x -= retire[i]! * o.versX
+          z -= retire[i]! * o.versZ
+        }
+      dx += x - reel.x
+      dz += z - reel.z
+      reel = prevoir(dx, dz)
+    }
+    if (tient(reel)) return [dx, dz]
+    // Dévier n'a pas suffi : un mur ou un autre ennemi ramène le joueur vers celui-ci. Raccourcir le dernier essai, à la plus
+    // grande de ces parts qui tienne : celle qui l'amène à la distance permise si son trajet est droit, ou son début, moitié,
+    // quart ou huitième (il glisse le long de l'ennemi jusqu'au mur).
+    const part = Math.min(...obstacles.map((o) => o.permis / Math.max(o.permis, reel.x * o.versX + reel.z * o.versZ, 1e-9)))
+    for (const p of [part, 1 / 2, 1 / 4, 1 / 8].sort((a, b) => b - a)) if (p > 0 && tient(prevoir(dx * p, dz * p))) return [dx * p, dz * p]
   }
-  return part
+  // Dernier recours : ne pas bouger au sol ce pas-là. Cette demande nulle est déviée elle aussi : sur une pente, la physique fait
+  // glisser le joueur immobile de quelques centièmes de millimètre par pas, vers l'ennemi s'il est en contrebas.
+  return chercher(dx, dz) ?? chercher(0, 0) ?? [0, 0]
 }
 
 /** L'entrée la plus éloignée du joueur en ligne droite au sol ; à égalité, la première de la liste. */

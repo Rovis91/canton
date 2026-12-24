@@ -477,6 +477,15 @@ Source du moteur 0.36.0 lue ce jour : `src/control/character_controller.rs` du d
 - **La marche automatique joue aussi en l'air** : `handle_stairs` ne regarde pas si le personnage touche le sol, contrairement à ce que dit le guide (cité dans `rapier.md` § 3). Mesuré avant et après la correction : avec un saut de 1,40 m, le joueur qui saute contre un bloc monte dessus jusqu'à 1,80 m de haut, et bute à 1,90 m. Non changé : c'est le déplacement validé à E1.
 - **Tête contre un plafond**, la vitesse verticale n'est pas remise à zéro (déjà noté au § 4) : le joueur reste sous le linteau du bout du pont jusqu'à 20 pas par saut.
 
+## Faits établis à la seconde correction du ticket 13 (2026-12-24)
+
+Essais sous Node 24.19 contre le paquet installé, dans l'arène, par `prevoirJoueur` et par la partie. Ils comptent pour toute règle de la partie qui juge un déplacement avant de le demander (les ennemis barrent, `ennemis.ts`).
+
+- **Le déplacement rendu n'est pas la demande, même sans mur** : en montant une rampe, les quatre cinquièmes dans le sens de la montée (le cos² du § 4) et tout en descendant. Une demande corrigée d'après le déplacement rendu est donc raccourcie à son tour : il faut redemander, et l'écart se divise par cinq à chaque tour. Contre un mur en biais, la part de la correction qui entre dans le mur est perdue : la convergence est plus lente [exéc, rampes A et B, garde-corps].
+- **Sur le plat, loin de tout**, le déplacement rendu s'écarte de la demande de moins de 0,01 mm 24 fois sur 25, de 0,3 mm au pire (7 680 demandes, marche, sprint et entre les deux, 64 directions) : une règle qui compare un déplacement rendu à une borne au micron près gèle le joueur un pas de temps en temps.
+- **Immobile sur une rampe, le joueur glisse vers le bas** de 0,045 mm par pas (2,7 mm par seconde) : une demande nulle ne rend pas un déplacement nul. C'est la glissade « de moins de 1 cm » du § 4 ; elle ne s'était pas arrêtée après 10 s et 2 cm [exéc, rampe A].
+- **Poussé au sprint contre un mur, le joueur en est écarté d'un dixième de millimètre** au pas suivant, sans l'avoir demandé [exéc, mur intérieur du stand de tir].
+
 ## API à ne pas utiliser
 
 - **`computedGrounded()` pour décider d'un saut ou remettre la chute à zéro** : voir ci-dessus.
