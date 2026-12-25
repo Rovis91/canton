@@ -22,15 +22,15 @@ Si quelque chose ne marche pas, copie-moi le texte affiché tel quel.
 
 ## 2. Choisir les sons
 
-Pour chaque bruit, écoute avec ▶ puis coche A, B ou C. Tu hésites : garde A. Rien ne va : « aucun ne va ». Un son coché sert aussitôt dans les cinq situations : réécoute-les à la fin.
+Pour chaque bruit, écoute avec ▶ puis coche A, B ou C. Tu hésites : coche A. Rien ne va : « aucun ne va ». Un son coché sert aussitôt dans les cinq situations : réécoute-les à la fin.
 
 Trois bruits méritent plus d'attention : **la goule qui va frapper** (tu dois le reconnaître entre mille), **le pistolet** (tu l'entendras des milliers de fois), **la goule au repos**.
 
 ## 3. Trois dernières questions
 
-- Après un tir, les bruits rares se taisent jusqu'au prochain long silence : oui, non ?
-- Des animaux au loin dans ce quartier mort : oui, non ?
-- Je remplace le tir actuel du jeu par le pistolet que tu as coché : oui, non ?
+- Veux-tu qu'après un tir, les bruits rares (choc, grille, animal, tonnerre) se taisent jusqu'au prochain long silence : oui, non ?
+- Veux-tu des animaux au loin dans ce quartier mort : oui, non ?
+- Veux-tu que je remplace le tir actuel du jeu par le pistolet que tu as coché : oui, non ?
 
 Puis **Copier mes réponses**, et colle-les dans notre conversation. La page retient tes choix si tu la fermes.
 

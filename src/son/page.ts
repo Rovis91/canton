@@ -48,19 +48,21 @@ $('version').textContent = VERSION_DU_JEU
 
 function monter(moteur: Moteur, contexte: AudioContext) {
   const dire = (texte: string) => void ($('direct').textContent = texte)
-  const jeu = creerSituations(moteur, dire)
+  const entendu = bouton('Je l’entends', () => {
+    const la = jeu.entendue()
+    if (la) dire(`Elle était à ${la}.`)
+  })
+  entendu.disabled = true
+  const jeu = creerSituations(moteur, dire, (vient) => {
+    entendu.disabled = !vient
+    if (vient) entendu.focus()
+  })
   const armes = [['pistolet', 'pistolet'], ['pompe', 'fusil à pompe'], ['assaut', 'fusil d’assaut']] as const
 
   let arme: Arme = 'pistolet'
   let derriere: Arme | 'goule-alerte' = 'pistolet'
   let souffle: 'continu' | 'par moments' = 'par moments'
   const lieux = Object.keys(LIEUX) as Lieu[]
-  const entendu = bouton('Je l’entends', () => {
-    const la = jeu.entendue()
-    if (la) dire(`Elle était à ${la}.`)
-    entendu.disabled = true
-  })
-  entendu.disabled = true
 
   $('situations').append(
     situation(
@@ -85,11 +87,7 @@ function monter(moteur: Moteur, contexte: AudioContext) {
       'Ferme les yeux. Elle part de 28 m, derrière un mur, d’un côté tiré au hasard, puis elle vient te frapper.',
       reglage('Son souffle :', ...radios('souffle', [['par moments', 'de temps en temps'], ['continu', 'sans arrêt']], souffle, (valeur) => (souffle = valeur))),
       rangee(
-        bouton('Lancer', () => {
-          entendu.disabled = false
-          entendu.focus()
-          void jeu.goule(souffle, () => (entendu.disabled = true))
-        }),
+        bouton('Lancer', () => jeu.goule(souffle)),
         entendu,
       ),
     ),
@@ -124,12 +122,7 @@ function monter(moteur: Moteur, contexte: AudioContext) {
           ...options.map(([c], i) => {
             const bloc = creer('span', { className: 'candidat' }, boutons[i]!)
             if (c !== 'aucun') {
-              const ecouter = bouton('▶', async () => {
-                jeu.arreter()
-                moteur.choisir({ [nom]: c })
-                await jeu.essayer(nom)
-                moteur.choisir({ [nom]: retenu(nom) })
-              })
+              const ecouter = bouton('▶', () => jeu.essayer(nom, { candidat: c, titre: `${TITRES[nom]}, ${c.toUpperCase()}`, retenu: () => retenu(nom) }))
               ecouter.setAttribute('aria-label', `Écouter ${TITRES[nom]}, ${c.toUpperCase()}`)
               bloc.prepend(ecouter)
             }
@@ -161,10 +154,7 @@ function monter(moteur: Moteur, contexte: AudioContext) {
   }
   garder()
 
-  $('stop').onclick = () => {
-    jeu.arreter()
-    entendu.disabled = true
-  }
+  $('stop').onclick = jeu.arreter
   $<HTMLInputElement>('volume').oninput = (evenement) => moteur.volumeGeneral((evenement.target as HTMLInputElement).valueAsNumber)
   $('copier').onclick = async () => {
     const texte = $<HTMLTextAreaElement>('reponses')

@@ -253,7 +253,7 @@ Mis à jour le 2026-12-25. Branche `claude/son-design-sonore-291c5c`, pas fusion
 
 **Fait**
 
-- Banque : 71 candidats pour 29 bruits, 163 fichiers, 2,48 Mo (0,7 à 1,3 Mo une fois un candidat choisi par bruit), tous en CC0 et inscrits dans `SONS.md`. `outils/blender/banque-son.py` les refait depuis les originaux, qui ne sont pas dans le dépôt.
+- Banque : 71 candidats pour 29 bruits, 163 fichiers, 2,48 Mo (0,8 à 1,3 Mo une fois un candidat choisi par bruit), tous en CC0 et inscrits dans `SONS.md`. `outils/blender/banque-son.py` les refait depuis les originaux, qui ne sont pas dans le dépôt.
 - Moteur : `src/son/moteur.ts` (mode d'emploi en tête du fichier), règles dans `acoustique.ts`. Il prend l'endroit au format de la carte de E4. Rien n'est branché dans `src/jeu/` ni `src/echantillon/`.
 - Page d'écoute : `Lancer Son.cmd`, port 4185, mode d'emploi `MODE_D_EMPLOI_SON.md`. Ce qu'on entendra : `SON_PROPOSITION.md`.
 
@@ -262,17 +262,19 @@ Mis à jour le 2026-12-25. Branche `claude/son-design-sonore-291c5c`, pas fusion
 - Temps pour perdre 40 dB : petite pièce 0,12 s, cour 0,34 s, rue 0,58 s, halle 0,72 s ; retour de façade dans la rue seulement (+18 dB à 0,19 s).
 - Un mur retire 8,5 à 9,3 dB en tout, 21 à 23 dB dans les aigus.
 - Goule derrière un mur à 3 m, avant de frapper : au moins 18 dB au-dessus du fond ; au repos à 6 m : au moins 5 dB. Dans les cinq natures de lieu, pour chaque goule et chaque vent.
-- Les cinq situations et les 71 candidats jouent, aucune erreur dans la console.
+- Les cinq situations et les 71 candidats jouent, chacun son propre fichier même quand on les enchaîne, aucune erreur dans la console.
 
 **Pas vérifié**
 
-- **Personne n'a rien écouté.** L'agent n'a pas d'oreilles : beauté des sons, naturel des échos, reconnaissance du sol, goule entendue sous une rafale, boucle du vent (petit saut au raccord du candidat B), tout cela est au porteur.
+- **Personne n'a rien écouté.** L'agent n'a pas d'oreilles : beauté des sons, naturel des échos, reconnaissance du sol, goule entendue sous une rafale, tout cela est au porteur.
 - Safari et Firefox ; le coût du moteur sur une machine faible ; le bouton « Copier » a été refusé par le navigateur d'essai (le texte se sélectionne alors, Ctrl + C) ; le lanceur a été essayé en ligne de commande, pas par double-clic.
 
 **À savoir au moment de brancher (E6)**
 
 - Donner `degage` au moteur entre deux salles du même lieu : la carte de E4 nomme pareil deux bâtiments couverts d'un même lieu, le moteur les prendrait pour une seule salle. Prévoir aussi `endroit()` qui rend `null`.
 - L'écho est celui du lieu du joueur, même pour un bruit né ailleurs (raccourci noté dans `moteur.ts`).
+- En pause, appeler `contexte.suspend()` : sinon le silence qui amène un bruit rare continue de compter.
+- Douze voix au plus : sous une rafale continue face à une petite horde, les tirs passent tous, mais le bruit d'une balle qui touche n'est joué que 6 fois sur 20, le souffle d'une goule 2 sur 8 (mesuré par le sceptique). À faire juger au porteur en jeu.
 - Manquent : mitrailleuse lourde, tourelles, bidons, interface.
 
 **En attente du porteur**

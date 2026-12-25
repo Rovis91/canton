@@ -8,19 +8,23 @@ afterEach(() => void vi.useRealTimers())
 /** Un moteur muet qui note ce qu'on lui demande. */
 function carnet() {
   const notes: string[] = []
+  const choix: Record<string, string> = {}
+  let vient = false
   const moteur = {
-    jouer: (nom: string) => (notes.push(nom), { placer() {}, arreter() {} }),
+    choisir: (nouveau: Record<string, string>) => void Object.assign(choix, nouveau),
+    jouer: (nom: string) => (notes.push(choix[nom] ? `${nom}-${choix[nom]}` : nom), { placer() {}, arreter() {} }),
     ecouter() {},
     fond: (actif: boolean) => void notes.push(actif ? 'fond' : 'fin du fond'),
     taire: () => void notes.push('taire'),
     creerMarcheur: () => () => void notes.push('pas'),
   }
-  return { notes, jeu: creerSituations(moteur as unknown as Moteur, () => {}) }
+  const jeu = creerSituations(moteur as unknown as Moteur, () => {}, (oui) => void (vient = oui))
+  return { notes, choix, jeu, vient: () => vient }
 }
 
 test('lancer une situation fait taire la précédente, l’approche de la goule comprise', async () => {
   const { notes, jeu } = carnet()
-  void jeu.goule('par moments', () => {})
+  void jeu.goule('par moments')
   await vi.advanceTimersByTimeAsync(3000)
   expect(notes).toContain('goule-repos')
   notes.length = 0
@@ -35,13 +39,47 @@ test('lancer une situation fait taire la précédente, l’approche de la goule 
 })
 
 test('« Je l’entends » dit où était la goule, et seulement pendant qu’elle approche', async () => {
-  const { notes, jeu } = carnet()
+  const { notes, jeu, vient } = carnet()
   expect(jeu.entendue()).toBeUndefined()
-  void jeu.goule('continu', () => {})
+  void jeu.goule('continu')
+  // Trop tôt : rien à répondre, mais elle vient toujours.
+  expect(jeu.entendue()).toBeUndefined()
   await vi.advanceTimersByTimeAsync(5000)
+  expect(vient()).toBe(true)
   expect(jeu.entendue()).toMatch(/^\d+ m, (devant|derrière) toi$|^\d+ m, à ta (gauche|droite)$/)
+  expect(vient()).toBe(false)
   await vi.advanceTimersByTimeAsync(30_000)
   expect(notes).not.toContain('goule-attaque')
   expect(direction({ x: -5, z: 1 })).toBe('5 m, à ta gauche')
   expect(direction({ x: 0, z: 3 })).toBe('3 m, derrière toi')
+})
+
+test('la goule va jusqu’au coup, puis tout se tait', async () => {
+  const { notes, jeu, vient } = carnet()
+  void jeu.goule('par moments')
+  await vi.advanceTimersByTimeAsync(30_000)
+  expect(notes.slice(-3)).toEqual(['goule-attaque', 'joueur-touche', 'taire'])
+  expect(vient()).toBe(false)
+})
+
+test.each([300, 1500, 9000])('A, B puis C écoutés à %i ms d’écart jouent bien A, B et C, et le son retenu revient', async (ecart) => {
+  const { notes, choix, jeu } = carnet()
+  let retenu = 'a'
+  for (const candidat of ['a', 'b', 'c']) {
+    void jeu.essayer('tir-pistolet', { candidat, titre: '', retenu: () => retenu })
+    // Coché pendant l'écoute de C.
+    if (candidat === 'c') retenu = 'b'
+    await vi.advanceTimersByTimeAsync(ecart)
+  }
+  await vi.advanceTimersByTimeAsync(9000)
+  const joues = notes.filter((n) => n.startsWith('tir-'))
+  // À 300 ms, les deux premiers sont interrompus avant d'être partis.
+  expect(joues).toEqual(ecart === 300 ? ['tir-pistolet-c'] : ['tir-pistolet-a', 'tir-pistolet-b', 'tir-pistolet-c'])
+  expect(choix['tir-pistolet']).toBe('b')
+  // Une situation lancée pendant une écoute reprend le son retenu.
+  void jeu.essayer('tir-pistolet', { candidat: 'c', titre: '', retenu: () => retenu })
+  await vi.advanceTimersByTimeAsync(100)
+  void jeu.tir('pistolet', ['rue'])
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(notes.at(-1)).toBe('tir-pistolet-b')
 })

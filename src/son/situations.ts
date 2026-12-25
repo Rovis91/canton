@@ -32,11 +32,24 @@ export function direction({ x, z }: Pick<Position, 'x' | 'z'>): string {
   return `${Math.round(Math.hypot(x, z))} m, ${cote}`
 }
 
-/** `dire` écrit en direct ce qui se passe. Lancer une situation arrête la précédente. */
-export function creerSituations(moteur: Moteur, dire: (texte: string) => void) {
+export interface Essai {
+  candidat: string
+  /** Ce qui s'affiche pendant l'écoute. */
+  titre: string
+  /** Le candidat à remettre dans les situations quand l'écoute s'arrête ; il a pu changer entre-temps. */
+  retenu(): string
+}
+
+/**
+ * Lancer une situation arrête la précédente. `dire` écrit en direct ce qui se passe ; `approche` dit si une goule vient, donc si
+ * « Je l'entends » a un sens.
+ */
+export function creerSituations(moteur: Moteur, dire: (texte: string) => void, approche: (vient: boolean) => void = () => {}) {
   let arret = new AbortController()
   /** La situation « Le fond du monde » est en cours : on y change de lieu sans tout relancer. */
   let auFond = false
+  /** Remet le son retenu après l'écoute d'un candidat. Toujours avant qu'un autre bruit parte : sinon B et C rejoueraient A. */
+  let rendre: (() => void) | undefined
   let goule: Position | undefined
 
   const attendre = (secondes: number, signal: AbortSignal) =>
@@ -50,6 +63,9 @@ export function creerSituations(moteur: Moteur, dire: (texte: string) => void) {
     goule = undefined
     auFond = false
     moteur.taire()
+    rendre?.()
+    rendre = undefined
+    approche(false)
     dire('')
   }
 
@@ -58,7 +74,7 @@ export function creerSituations(moteur: Moteur, dire: (texte: string) => void) {
     const { signal } = (arret = new AbortController())
     try {
       await suite(signal)
-      if (!signal.aborted) dire('')
+      if (!signal.aborted) arreter()
     } catch (erreur) {
       if (!signal.aborted) throw erreur
     }
@@ -120,8 +136,9 @@ export function creerSituations(moteur: Moteur, dire: (texte: string) => void) {
       }),
 
     /** Elle part de la halle, derrière le mur, entre dans la rue à mi-chemin et vient frapper. */
-    goule: (souffle: 'continu' | 'par moments', finie: () => void) =>
+    goule: (souffle: 'continu' | 'par moments') =>
       lancer(async (signal) => {
+        approche(true)
         await aller('rue', signal)
         moteur.fond(true)
         dire('Elle est quelque part. Appuie sur « Je l’entends » dès que tu l’entends.')
@@ -145,7 +162,7 @@ export function creerSituations(moteur: Moteur, dire: (texte: string) => void) {
         await attendre(0.9, signal)
         jouer('joueur-touche')
         goule = undefined
-        finie()
+        approche(false)
         await attendre(1.2, signal)
       }),
     /** Où elle était quand il l'a entendue ; arrête la situation. */
@@ -170,8 +187,11 @@ export function creerSituations(moteur: Moteur, dire: (texte: string) => void) {
     },
 
     /** Un candidat seul, dans la rue ; un pas s'entend par quatre. */
-    essayer: (nom: NomSon) =>
+    essayer: (nom: NomSon, { candidat, titre, retenu }: Essai) =>
       lancer(async (signal) => {
+        moteur.choisir({ [nom]: candidat })
+        rendre = () => moteur.choisir({ [nom]: retenu() })
+        dire(titre)
         await aller('rue', signal)
         if (nom === 'fond-vent') moteur.fond(true)
         else if (nom === 'fond-eau') eau()
@@ -181,7 +201,6 @@ export function creerSituations(moteur: Moteur, dire: (texte: string) => void) {
             await attendre(nom.startsWith('goule-pas') ? 0.95 : 0.5, signal)
           }
         await attendre(nom.startsWith('fond-') ? 8 : 5, signal)
-        if (nom.startsWith('fond-')) arreter()
       }),
   }
 }

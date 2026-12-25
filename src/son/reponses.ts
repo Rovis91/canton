@@ -39,9 +39,9 @@ export const QUESTIONS: { cle: string; question: string; reponses: string[] }[] 
   { cle: 'approche', question: 'As-tu entendu la goule assez tôt pour réagir ?', reponses: ['oui', 'non'] },
   { cle: 'souffle', question: 'La goule au repos souffle :', reponses: ['sans arrêt', 'de temps en temps'] },
   { cle: 'fond', question: 'Le fond du monde est :', reponses: ['trop faible', 'juste', 'trop fort'] },
-  { cle: 'rares', question: 'Après un tir, les bruits rares se taisent jusqu’au prochain long silence ?', reponses: ['oui', 'non'] },
-  { cle: 'animaux', question: 'Des animaux au loin dans ce quartier mort ?', reponses: ['oui', 'non'] },
-  { cle: 'tir-du-jeu', question: 'Je remplace le tir actuel du jeu par le pistolet que tu as coché ?', reponses: ['oui', 'non'] },
+  { cle: 'rares', question: 'Veux-tu qu’après un tir, les bruits rares se taisent jusqu’au prochain long silence ?', reponses: ['oui', 'non'] },
+  { cle: 'animaux', question: 'Veux-tu des animaux au loin dans ce quartier mort ?', reponses: ['oui', 'non'] },
+  { cle: 'tir-du-jeu', question: 'Veux-tu que je remplace le tir actuel du jeu par le pistolet que tu as coché ?', reponses: ['oui', 'non'] },
 ]
 
 export interface Reponses {
