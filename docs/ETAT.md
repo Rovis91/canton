@@ -274,6 +274,7 @@ Mis à jour le 2026-12-25, après la première écoute du porteur. Branche `clau
 - Rechargement du pistolet et pas dans le sable gardés : rien de mieux en CC0 sans compte. Ce sont aussi ses choix.
 - Défaut de test du moteur (#43) corrigé, sur décision de la session principale.
 - Musique : proposée, pas mise dans le jeu.
+- Fusil à pompe gardé malgré l'époque : `EPOQUE.md` (branche `claude/histoire-du-quartier-36c2fe`, `b938a85`, pas encore relu) n'en trouve aucun en mains chinoises ; l'arme juste serait un fusil de chasse à deux canons. Le reste de la banque s'accorde avec ce document : ni moteur, ni plastique.
 - Rechargement du fusil d'assaut : celui du pistolet ralenti, en attendant mieux.
 
 **Mesuré dans le navigateur, sur la page construite**
@@ -289,12 +290,12 @@ Mis à jour le 2026-12-25, après la première écoute du porteur. Branche `clau
 
 **À savoir au moment de brancher (E6)**
 
-- Donner `degage` au moteur entre deux salles du même lieu : la carte de E4 nomme pareil deux bâtiments couverts d'un même lieu, le moteur les prendrait pour une seule salle. Prévoir aussi `endroit()` qui rend `null`.
+- Donner `degage` au moteur entre deux salles du même lieu : la carte de E4 nomme pareil deux bâtiments couverts d'un même lieu, le moteur les prendrait pour une seule salle. Le reste des pièges est dans `BRANCHER_LE_SON.md`.
 - L'écho est celui du lieu du joueur, même pour un bruit né ailleurs (raccourci noté dans `moteur.ts`).
 - En pause, appeler `contexte.suspend()` : sinon le silence qui amène un bruit rare continue de compter.
 - Douze voix au plus : sous une rafale continue face à une petite horde, les tirs passent tous, mais le bruit d'une balle qui touche n'est joué que 6 fois sur 20, le souffle d'une goule 2 sur 8 (mesuré par le sceptique). À faire juger au porteur en jeu.
 - Écart avec l'histoire, à trancher par le porteur : le pistolet du jeu a 15 balles et tire en continu (`src/partie/arme.ts`), le Type 54 en a 8 et tire coup par coup.
-- Manquent : rechargement du fusil d'assaut, coup de pompe, mitrailleuse lourde, tourelles, bidons, interface.
+- Manquent : rechargement du fusil d'assaut, coup de pompe, mitrailleuse lourde, tourelles, bidons, interface ; la poulie et le câble du panier, les socques sur le granit et la pompe à bras, qui sont d'époque.
 
 **En attente du porteur**
 
@@ -306,7 +307,7 @@ Mis à jour le 2026-12-25, après la première écoute du porteur. Branche `clau
 - Note de recherche, spec #41, banque #42, page #44 : PASS. Détail en commentaire de chaque issue.
 - Moteur #43 : arrêté sur un constat, le test « bruits rares » qui relisait sa constante ; corrigé avec le ticket #49, qui rouvrait le moteur.
 - Ticket #49 et #43 : FAIL le 2026-12-25 sur `c40b24a`, pour un seul constat, l'écho sans test qui rougisse ; test ajouté. Vérification limitée sur `5091714` : PASS.
-- Ticket #51 : en relecture.
+- Ticket #51 : FAIL le 2026-12-25 sur `a23afc8`, pour un constat, la notice : pas des goules sans position, fond perdu en rejouant, rechargement trop long. Corrigé ; vérification limitée en cours.
 - Mineurs laissés : trois pannes du vent et du fond sans test (deux côtés au centre, décalage supprimé, `avancer` sans fond) ; réglages de la page sans test (`page.ts`, `mesures.ts`, `situations.ts`) ; sonie mesurée avant l'encodage (0,9 dB d'écart au plus).
 
 ## Mineurs de E1 laissés ouverts

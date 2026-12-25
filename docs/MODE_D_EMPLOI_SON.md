@@ -14,8 +14,8 @@ Si quelque chose ne marche pas, copie-moi le texte affiché tel quel.
 
 1. **L'écho.** En haut, il est sur « très léger » : cent fois moins qu'avant. Lance « Les six à la suite » avec chaque arme, essaie aussi « aucun » et « léger », et laisse coché celui que tu gardes.
 2. **Quatre bruits à choisir** : le pistolet, le fusil à pompe, tes pas sur le verre cassé, la mort d'une goule. Tes autres choix sont en place. Les trois tirs que tu avais retenus sont là aussi, sans l'écho de leur enregistrement.
-3. **Deux questions** en bas de page : l'écho entre dedans et dehors, et les tirs (trop secs, justes, encore trop longs).
-4. **La musique.** Quatre morceaux libres, à accepter ou refuser, et une question : jamais, seulement entre les vagues, ou aussi pendant. Aucun n'est dans le jeu.
+3. **Deux questions**, partie 3 de la page : l'écho entre dedans et dehors, et les tirs (trop secs, justes, encore trop longs).
+4. **La musique.** Quatre morceaux libres, à accepter ou refuser, et une question : jamais, seulement entre les vagues, ou aussi pendant. Aucun n'est dans le jeu. Leur volume se règle sur chaque morceau.
 
 Puis **Copier mes réponses**, et colle-les dans notre conversation.
 

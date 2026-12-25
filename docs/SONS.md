@@ -87,7 +87,7 @@ Réserves :
 |---|---|---|
 | Pistolet | Type 54, copie du Tokarev TT-33 soviétique (Type 51 dès 1951) | Colt 1911, dont le mécanisme du Tokarev s'inspire ; ou PPSh au coup par coup, même cartouche 7,62 × 25 |
 | Fusil d'assaut | Type 56, adopté en 1956, copie de l'AK-47 | AK-47 |
-| Fusil à pompe | aucun modèle réglementaire trouvé ; à défaut, le Winchester Model 12, que les Américains avaient dans le Pacifique et en Corée | Winchester Model 12 |
+| Fusil à pompe | aucun modèle réglementaire trouvé ; à défaut, le Winchester Model 12, que les Américains avaient dans le Pacifique et en Corée ; **douteux** pour l'époque : aucune trace d'un fusil à pompe en mains chinoises (`EPOQUE.md`, branche de l'histoire) | Winchester Model 12 |
 
 Sources, lues le 2026-12-25 : [Type 54](https://en.wikipedia.org/wiki/Type_54_pistol), [TT-33](https://en.wikipedia.org/wiki/TT_pistol), [Type 56](https://en.wikipedia.org/wiki/Type_56_assault_rifle), [PPSh-41](https://en.wikipedia.org/wiki/PPSh-41), [Winchester Model 12](https://en.wikipedia.org/wiki/Winchester_Model_1912).
 
@@ -108,6 +108,6 @@ Sources, lues le 2026-12-25 : [Type 54](https://en.wikipedia.org/wiki/Type_54_pi
 | `musique-guqin` | cithare guqin, trois phrases : gammes qiliang et wumei, harmoniques | Charlie Huang, <https://commons.wikimedia.org/wiki/File:Qiliang_diao.ogg>, <https://commons.wikimedia.org/wiki/File:Fanyin.ogg>, <https://commons.wikimedia.org/wiki/File:Wumei_diao.ogg> (« Own work, all rights released ») | domaine public |
 | `musique-pipa-erhu` | pipa et erhu, la première minute | « night falls early », dan guillano, <https://archive.org/details/NightFallsEarly> | CC0 |
 | `musique-gongs` | coups de gong graves et lents | « Gong_Hits_slow.wav », jcdecha, <https://freesound.org/people/jcdecha/sounds/235459/>, pris dans FSD50K | CC0 |
-| `musique-nappe` | clavier d'ambiance, les 45 premières secondes | « Ambient music test, Yamaha CK61 », Wilfredo Rodríguez, <https://commons.wikimedia.org/wiki/File:Ambient_music_test,_Yamaha_CK61.flac> | CC0 |
+| `musique-nappe` | clavier d'ambiance moderne, hors d'époque, les 45 premières secondes | « Ambient music test, Yamaha CK61 », Wilfredo Rodríguez, <https://commons.wikimedia.org/wiki/File:Ambient_music_test,_Yamaha_CK61.flac> | CC0 |
 
 Écarté : « Gong Mongolian temple » (Freesound 365035), CC0 dans FSD50K mais CC BY 4.0 sur sa page.

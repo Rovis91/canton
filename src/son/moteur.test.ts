@@ -159,6 +159,23 @@ test('écho : un dixième de la force d’origine ; la voix n’y va que par le 
   expect(reverberations.every((r) => r.vers[0] === crees(Cote)[0]!.vers[0])).toBe(true)
   expect(direct!.vers).toEqual(crees(Cote))
   expect(crees(Cote)[0]!.vers).not.toContain(envoi)
+  // De loin, l'écho baisse moins que le son direct.
+  noeuds = []
+  moteur.jouer('goule-attaque', { position: { x: 9, y: 0, z: 0 } })
+  const [directLoin, echoLoin] = crees(Gain)
+  expect(echoLoin!.gain.value).toBeGreaterThan(directLoin!.gain.value * 1.1)
+})
+
+test('la brute marche comme la goule, plus lentement et plus fort', () => {
+  const pas = (lecture = {}) => {
+    noeuds = []
+    creer(() => 0.5).creerMarcheur('goule')(1, 'pierre', { position, ...lecture })
+    return [crees(Source)[0]!.playbackRate, crees(Gain).at(-2)!.gain.value] as const
+  }
+  const [vitesse, volume] = pas()
+  const [vitesseBrute, volumeBrute] = pas({ vitesse: 0.75, plus: 3 })
+  expect(vitesseBrute / vitesse).toBeCloseTo(0.75)
+  expect(volumeBrute / volume).toBeCloseTo(10 ** (3 / 20))
 })
 
 test('le candidat choisi est celui qui joue', () => {

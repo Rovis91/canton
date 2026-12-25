@@ -7,37 +7,42 @@ Pour qui tient `src/jeu/`. Le moteur est `src/son/moteur.ts` : Web Audio seul, s
 ```ts
 const contexte = new AudioContext()            // dans le clic qui lance la partie
 const moteur = creerMoteur(contexte)
-await moteur.charger()                         // 1,1 Mo ; rend les fichiers qui ont échoué, le reste joue
-moteur.fond(true)                              // vent, bois, tôle, bruits rares
+await moteur.charger()                         // 1 Mo ; rend les fichiers qui ont échoué, le reste joue
+let dernierEndroit: Endroit = DEHORS           // exporté par moteur.ts
+
+// à chaque nouvelle partie, « Rejouer » compris
+moteur.fond(true)                              // vent, bois, tôle, bruits rares ; puis relancer l'eau du canal
 
 // à chaque image
-const ici = endroit(decor, joueur.x, joueur.pieds, joueur.z) ?? dernierEndroit   // null hors de tout sol
-moteur.ecouter({ x: joueur.x, y: joueur.pieds + 1.6, z: joueur.z, lacet: vue.lacet }, ici)
+dernierEndroit = endroit(decor, joueur.x, joueur.pieds, joueur.z) ?? dernierEndroit   // null hors de tout sol
+moteur.ecouter({ x: joueur.x, y: joueur.pieds + 1.6, z: joueur.z, lacet: vue.lacet }, dernierEndroit)
 moteur.avancer()
 ```
 
-- Pause et menu : `contexte.suspend()`, puis `resume()`. Fin de partie : `moteur.taire()`.
+- Pause et menu : `contexte.suspend()`, puis `resume()`. Fin de partie : `moteur.taire()`, qui coupe aussi le fond et l'eau ; oublier alors les voix et les marcheurs des ennemis, dont les `id` repartent de 0.
 - L'endroit de `src/partie/decor.ts` convient tel quel : `lieu` et `nature`. Pour une petite pièce, ajouter `acoustique: 'petite pièce'` ; sinon `couvert` sonne comme la halle.
-- Deux bâtiments couverts d'un même lieu passent pour une seule salle : donner alors `degage: false` quand un mur coupe la ligne entre le joueur et la source.
+- Le moteur devine les murs d'après les endroits, et se trompe dans deux cas. Deux bâtiments couverts d'un même lieu passent pour une seule salle : donner `degage: false` si un mur coupe la ligne entre le joueur et la source. Une barricade à une porte passe pour être dedans, donc étouffée depuis la rue : donner `degage: true` si la ligne est libre.
 
 ## Quoi jouer, et quand
 
-Un son du joueur : `moteur.jouer(nom)`. Un son placé : `moteur.jouer(nom, { position: { x, y, z }, endroit })`, l'endroit étant celui de la source.
+Un son du joueur : `moteur.jouer(nom)`. Un son placé : `moteur.jouer(nom, { position: { x, y, z }, endroit })`, l'endroit étant celui de la source : `endroit(decor, x, pieds, z) ?? undefined`. **Tout ce qui vient d'un ennemi ou d'une barricade a une position** : sans elle, le bruit sort de la tête du joueur.
 
 | Dans la partie | Son |
 |---|---|
 | événement `tir` | `tir-pistolet`, `tir-pompe`, `tir-assaut` |
-| `arme.recharge` quitte 0 | `recharge-pistolet`, `recharge-pompe` ; fusil d'assaut : `recharge-pistolet` avec `vitesse: 0.85`, faute de mieux |
+| `arme.recharge` quitte 0 | `recharge-pistolet`, `recharge-pompe` ; fusil d'assaut : `recharge-pistolet` avec `vitesse: 0.85`, faute de mieux. Garder la voix et l'arrêter (`voix.arreter()`) quand `arme.recharge` revient à 0 : le bruit de la pompe dure 5 s, le rechargement 2 s |
 | événement `coup` | `joueur-touche` |
 | événement `frappe` | `barricade-coup`, placé sur l'emplacement |
 | événement `chute` | `barricade-casse`, placé sur l'emplacement |
 | un ennemi apparaît dans `ennemis` | `goule-alerte` |
-| son `signal` passe à vrai | `goule-attaque` : **le bruit qui prévient, à ne jamais omettre** |
+| son `signal` passe à vrai | `goule-attaque` : **le bruit qui prévient, à ne jamais omettre**, même quand elle vise une barricade |
 | son `touche` passe à vrai | `goule-touchee` |
 | il disparaît, tué | `goule-mort`, puis `chute-corps` avec `dans: 0.5` |
 | il vit, loin de tout cri | `goule-repos` toutes les 4 à 7 s, tirées au hasard pour chaque ennemi |
 
-La brute : les mêmes sons avec `vitesse: 0.75, plus: 3`.
+La brute : les mêmes sons, pas compris, avec `vitesse: 0.75, plus: 3`.
+
+Tant que l'ancien `tir.wav` sert au pistolet : appeler `moteur.danger()` à chaque tir, sinon un bruit rare peut tomber en pleine fusillade. Son volume se règle à part.
 
 Garder la voix rendue par `goule-repos`, `goule-alerte` et `goule-attaque`, et appeler `voix.placer(position, endroit)` tant que l'ennemi bouge.
 
@@ -46,8 +51,11 @@ L'eau du canal : une voix `fond-eau` par canal, `boucle: true`, placée sur le b
 ## Les pas
 
 ```ts
-const mesPas = moteur.creerMarcheur('joueur')          // et un 'goule' par ennemi
+const mesPas = moteur.creerMarcheur('joueur')
 mesPas(metresParcourusAuSol, sol)                      // à chaque image ; 0 en l'air
+
+const sesPas = moteur.creerMarcheur('goule')           // un par ennemi, brute comprise
+sesPas(metresParcourusAuSol, sol, { position, endroit })   // toujours avec sa position
 ```
 
 Cinq sols : `pierre`, `bois`, `eau`, `sable`, `verre`. La carte ne dit pas encore la matière ; en attendant :

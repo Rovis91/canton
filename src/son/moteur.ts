@@ -256,7 +256,7 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
     jouer,
     jouerRare,
 
-    /** Un marcheur : à chaque image, les mètres parcourus et la matière sous ses pieds. */
+    /** Un marcheur : à chaque image, les mètres parcourus et la matière sous ses pieds ; pour un ennemi, toujours sa position. */
     creerMarcheur(qui: Marcheur) {
       const foulee = creerFoulee(qui)
       return (metres: number, sol: Sol, lecture?: Lecture) => {
@@ -264,7 +264,7 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
         // Dans l'eau, le sable et le verre, ses pas portent le nom de ceux du joueur : `jouer` ne la reconnaîtrait pas.
         if (qui === 'goule') rares.danger(contexte.currentTime)
         const { nom, vitesse, plus } = bruitDePas(qui, sol)
-        jouer(nom, { ...lecture, plus, vitesse: vitesse * (0.95 + 0.1 * hasard()) })
+        jouer(nom, { ...lecture, plus: plus + (lecture?.plus ?? 0), vitesse: vitesse * (lecture?.vitesse ?? 1) * (0.95 + 0.1 * hasard()) })
       }
     },
 
@@ -311,6 +311,9 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
       }
       if (rares.tour(temps)) jouerRare()
     },
+
+    /** Un danger que le moteur ne joue pas lui-même : le silence qui amène un bruit rare repart de zéro. */
+    danger: () => rares.danger(contexte.currentTime),
 
     /** Tout se tait : le fond, et chaque bruit en cours. */
     taire() {
