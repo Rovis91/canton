@@ -27,6 +27,18 @@ const PRATICABLE = 1
 const FERME = 2
 /** Demi-boîte où l'on cherche le maillage autour d'un point : 2 m au sol, 1,5 m en hauteur (un saut ne change pas de niveau). */
 const BOITE = { x: 2, y: 1.5, z: 2 }
+/**
+ * Loin de sa cible, un ennemi y va par étapes : sa route entière est calculée ici, d'un coup, deux fois par seconde, et le
+ * groupe de navigation ne reçoit que le point de cette route qui est à une étape devant lui. Le groupe, lui, ne cherche que
+ * cent polygones par pas pour tous ses agents (MAX_ITERS_PER_UPDATE, DetourCrowd.cpp) : sur un grand décor, trente longs
+ * trajets redemandés à chaque déplacement du joueur n'étaient jamais trouvés, et chaque ennemi restait au point le plus proche
+ * à vol d'oiseau, de l'autre côté du mur (revue de code de E2 : détour de 90 m, 4 ennemis sur 30 arrivés en 90 s).
+ * Une route plus courte que `LOIN` se demande au groupe comme avant : de près, l'ennemi suit le joueur au plus juste.
+ */
+const ETAPE = 20
+const LOIN = 30
+const PAS_DE_ROUTE = 30
+const MAX_SURFACES = 62
 
 export interface Point {
   x: number
@@ -93,10 +105,10 @@ function triangles(paves: Pave[]) {
  * Le préréglage generateSoloNavMesh du paquet (generators 0.44.0, dist/index.mjs), qui ne marque aucune surface, avec deux
  * ajouts : chaque surface marquée reçoit son numéro d'aire (markBoxArea, après l'érosion), et tout polygone reçoit un drapeau.
  * `surfaces[i]` porte l'aire i + 1.
- * shortcut: 62 surfaces au plus, sans garde (l'aire tient sur 6 bits, 0 et 63 sont prises) ; l'arène en a 7. À garder par une
- * erreur avant qu'un décor n'en approche.
+ * 62 surfaces au plus : l'aire tient sur 6 bits, 0 et 63 sont prises.
  */
 function generer(paves: Pave[], surfaces: Boite[]): NavMesh {
+  if (surfaces.length > MAX_SURFACES) throw new Error(`Maillage de navigation : ${surfaces.length} surfaces marquées, ${MAX_SURFACES} au plus`)
   const { positions, indices } = triangles(paves)
   const ctx = new RecastBuildContext()
   const rc = createRcConfig({
@@ -221,7 +233,21 @@ function mailler({ paves, surfaces = {} }: Decor): Maillage {
     polygones.push({ ref: base + i, centre, surface: noms[maillage.getPolyArea(base + i).area - 1] })
   }
   for (const nom of noms) if (!polygones.some((p) => p.surface === nom)) throw new Error(`Maillage de navigation : la surface « ${nom} » ne recouvre aucun polygone`)
-  return { maillage, requete: new NavMeshQuery(maillage), detour, polygones }
+  // Les plafonds par défaut du paquet (2 048 nœuds de recherche, 256 polygones par chemin) rendaient « pas de chemin » au-delà
+  // de 300 m environ sur un grand décor. Un chemin ne passe qu'une fois par polygone : leur nombre est le plafond exact.
+  return { maillage, requete: new NavMeshQuery(maillage, { maxNodes: Math.max(2048, polygones.length) }), detour, polygones }
+}
+
+/** Le point d'une route qui est à cette distance de son départ, ou son bout si elle est plus courte. */
+function aLaDistance(points: Point[], distance: number): [number, number, number] {
+  for (const [i, p] of points.entries()) {
+    const q = points[i + 1]
+    if (!q) return [p.x, p.y, p.z]
+    const pas = Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z)
+    if (pas >= distance) return [p.x + ((q.x - p.x) * distance) / pas, p.y + ((q.y - p.y) * distance) / pas, p.z + ((q.z - p.z) * distance) / pas]
+    distance -= pas
+  }
+  throw new Error('Route vide')
 }
 
 let recastPret: Promise<void> | undefined
@@ -261,8 +287,10 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
     const depart = requete.findNearestPoly(de, { filter, halfExtents: BOITE })
     const arrivee = requete.findNearestPoly(vers, { filter, halfExtents: BOITE })
     if (!depart.nearestRef || !arrivee.nearestRef) return null
-    const trouve = requete.findPath(depart.nearestRef, arrivee.nearestRef, depart.nearestPoint, arrivee.nearestPoint, { filter })
-    const droit = requete.findStraightPath(depart.nearestPoint, arrivee.nearestPoint, trouve.polys, { straightPathOptions: Detour.DT_STRAIGHTPATH_AREA_CROSSINGS })
+    const plafond = polygones.length
+    const trouve = requete.findPath(depart.nearestRef, arrivee.nearestRef, depart.nearestPoint, arrivee.nearestPoint, { filter, maxPathPolys: plafond })
+    // Au plus deux points par polygone traversé : son entrée et, s'il change de surface, ce changement.
+    const droit = requete.findStraightPath(depart.nearestPoint, arrivee.nearestPoint, trouve.polys, { straightPathOptions: Detour.DT_STRAIGHTPATH_AREA_CROSSINGS, maxStraightPathPoints: 2 * plafond + 2 })
     // Sans passage, la recherche réussit quand même et s'arrête au plus près : « pas de chemin » se lit dans son statut,
     // résultat partiel ou tampon trop court (note de recherche, § 2).
     const complet = trouve.success && droit.success && !statusDetail(trouve.status, Detour.DT_PARTIAL_RESULT) && !statusDetail(trouve.status, Detour.DT_BUFFER_TOO_SMALL)
@@ -313,6 +341,17 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
       let long = false
       /** Le pas où ce trajet long a été vu trouvé. */
       let trouve = NaN
+      /** Le pas du dernier calcul de sa route, et s'il va par étapes depuis. */
+      let route = -Infinity
+      let parEtapes = false
+      /** Il vient de quitter les étapes : sa prochaine demande part de son trajet en cours. */
+      let suite = false
+      const oublier = () => {
+        cible = { x: NaN, y: NaN, z: NaN }
+        demande = route = -Infinity
+        long = parEtapes = suite = false
+        trouve = NaN
+      }
       return {
         position: () => agent.position(),
         viser(cx, cy, cz) {
@@ -323,6 +362,25 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
           // pas, il restait sous un joueur qui marche à l'étage, sans jamais monter. Un trajet long n'est donc pas redemandé tant
           // qu'il n'est pas trouvé (4 pas avec 8 ennemis, plus de 15 avec 25 : deux secondes au plus), puis il est gardé un quart
           // de seconde ; de près, l'ennemi suit toujours le joueur au plus juste.
+          if (vu !== changements || tour - route >= PAS_DE_ROUTE) {
+            route = tour
+            const entier = trajet(agent.position(), { x: cx, y: cy, z: cz }, false)
+            const etape = entier && entier.longueur > LOIN ? surLeMaillage(...aLaDistance(entier.points, ETAPE)) : null
+            if (etape) {
+              oublier()
+              route = tour
+              parEtapes = true
+              vu = changements
+              agent.requestMoveTarget(etape)
+              // Demandé comme Detour redemande lui-même ses trajets : il part du trajet en cours, sans repartir à vol d'oiseau.
+              agent.raw.targetReplan = true
+            } else if (parEtapes) {
+              oublier()
+              route = tour
+              suite = true
+            }
+          }
+          if (parEtapes) return true
           const valide = agent.raw.targetState === Detour.DT_CROWDAGENT_TARGET_VALID
           if (tour > demande && !valide) long = true
           else if (long && Number.isNaN(trouve)) trouve = tour
@@ -342,19 +400,20 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
           // replacement : simulation du ticket #23, économe, graine 119). Demandé comme Detour redemande lui-même ses trajets,
           // il part du trajet en cours, ou de l'agent s'il n'en a pas (`targetReplan`, DetourCrowd.cpp, updateMoveRequest).
           // Au même niveau rien ne change : de près, la recherche courte atteint le joueur, que l'ennemi suit au plus juste.
-          if (Math.abs(but.y - agent.position().y) > BOITE.y) agent.raw.targetReplan = true
+          // De même au sortir des étapes : il continue sur sa lancée (sans cela, au milieu de l'escalier A, il remontait vers un
+          // joueur debout dans la rue du canal, puis redescendait à l'étape suivante, sans fin).
+          if (suite || Math.abs(but.y - agent.position().y) > BOITE.y) agent.raw.targetReplan = true
+          suite = false
           return true
         },
         arreter() {
-          cible = { x: NaN, y: NaN, z: NaN }
-          demande = -Infinity
+          oublier()
           agent.resetMoveTarget()
         },
         placer(px, py, pz) {
           const point = surLeMaillage(px, py, pz)
           if (!point) throw new Error(`Placement refusé : aucun sol praticable en (${px} ; ${py} ; ${pz})`)
-          cible = { x: NaN, y: NaN, z: NaN }
-          demande = -Infinity
+          oublier()
           agent.teleport(point)
         },
         retirer: () => groupe.removeAgent(agent),
