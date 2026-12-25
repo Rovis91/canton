@@ -30,8 +30,9 @@ Ton quartier entier, en blocs de couleur unie, avec le jeu complet dedans. Les d
 
 ## Vérifié, et pas vérifié
 
-- **Vérifié** : 481 tests ; 300 parties jouées par trois robots (un qui recule, un qui se retranche à huit endroits, un qui court) sans ennemi bloqué ni coup reçu sans avertissement ; une partie entière d'un robot dans la vraie page, de la grue à l'écran de fin, sans erreur ; le panier joignable de partout par deux chemins, à 11,5 s en courant du point le plus loin.
+- **Vérifié** : 493 tests ; 300 parties jouées par trois robots (un qui recule, un qui se retranche à huit endroits, un qui court) sans ennemi bloqué ni coup reçu sans avertissement ; une partie entière d'un robot dans la vraie page, de la grue à l'écran de fin, sans erreur ; le panier joignable de partout par deux chemins, à 11,5 s en courant du point le plus loin ; 2 400 courses avec sauts : on ne sort jamais de la carte.
 - **À savoir** : retranché sur la mezzanine derrière le pont de l'auberge, sur la terrasse de l'auberge ou dans le restaurant, un robot tient presque toujours jusqu'à la vague 10.
+- **Deux endroits où l'on se cogne**, venus du plan : la tête touche le plancher quand on monte tout contre le côté ouvert des deux grands escaliers droits (logements de l'ouest, toit-terrasse de la halle) ; et une fente trop étroite derrière une grande caisse, à l'ouest. On en repart sans mal.
 - **Pas vérifié** : une partie à la main, clavier et souris (mon navigateur ne prend pas la souris du jeu) ; la fluidité sur ta machine ; le plaisir de jeu.
 - **Pas fait** : le portique de la place ; décor, goules animées et sons attendent ton accord pour être réunis ici.
 
