@@ -270,6 +270,9 @@ export function creerEnnemis(
   /** Les états des barricades au pas précédent : quand l'un change, chaque ennemi compare de nouveau détour et percée. */
   let etats = ''
   let dressees = ''
+  /** Le numéro du pas en cours, et pour chaque cible (une barricade par son nom, le joueur : null) le dernier pas où un ennemi l'attaquait. */
+  let pas = 0
+  const attaquee = new Map<string | null, number>()
   /** La ligne de vue d'un coup : un pavé du décor l'arrête, une barricade debout aussi. */
   const vue: Physique['lancerRayon'] = (origine, direction, portee) => lancerRayon(origine, direction, portee, true)
   const point = (c: Corps): Point => ({ x: c.x, y: c.pieds, z: c.z })
@@ -401,6 +404,7 @@ export function creerEnnemis(
       const change = etats !== (etats = barricades.map((b) => b.etat).join())
       const passage = dressees !== (dressees = [...debout.keys()].join())
       navigation.avancer()
+      pas++
       for (const p of horde) {
         const { rayon, portee, frappe } = TYPES[p.type]
         const duJoueur = (c: Corps) => Math.hypot(joueur.x - c.x, joueur.z - c.z)
@@ -433,6 +437,7 @@ export function creerEnnemis(
         const auMur = mur !== null && aPorteeDuVolume(p.corps, rayon, emplacements[mur.barricade]!, portee)
         // Il attaque : le joueur s'il est à portée de coup, sans pavé ni barricade debout entre eux ; sinon la barricade qu'il casse.
         p.attaque = aPortee(p.corps, rayon, joueur, portee, vue) ? null : auMur ? mur.barricade : undefined
+        if (p.attaque !== undefined) attaquee.set(p.attaque, pas)
         if (p.signal > 0) {
           if (--p.signal === 0) {
             const volume = p.signalSur !== null && debout.has(p.signalSur) ? emplacements[p.signalSur] : undefined
@@ -454,8 +459,8 @@ export function creerEnnemis(
         else if (p.agent.viser(but.x, but.y, but.z)) p.but = but
       }
 
-      // Replacement (spec E2) : moins de 0,5 m en 5 s, sauf s'il attaque ou s'il attend son tour. La condition se lit au pas où
-      // les 5 s sont écoulées ; épargné, il est jugé de nouveau 5 s plus tard.
+      // Replacement (spec E2) : moins de 0,5 m en 5 s, sauf s'il attaque ou s'il attend son tour. Il est jugé au pas où les 5 s
+      // sont écoulées ; épargné, il est jugé de nouveau 5 s plus tard.
       for (const p of horde) {
         // Une barricade vient d'être posée ou de tomber : les chemins ont changé, la mesure des 5 s repart pour tous. Sans cela,
         // celui qui attendait derrière elle serait replacé juste après sa chute, avant d'avoir pu avancer.
@@ -465,11 +470,13 @@ export function creerEnnemis(
         p.repere = { x: p.corps.x, z: p.corps.z }
         p.pasSurPlace = 0
         if (!surPlace || p.attaque !== undefined) continue
-        // Il attend son tour : un autre attaque la même cible que lui (le joueur, ou la barricade qu'il veut casser), et la
-        // navigation lui donne un chemin complet vers elle ou, le joueur hors du maillage, vers le dernier point où il le visait.
+        // Il attend son tour (amendement 1 de la spec E2) : un ennemi a attaqué la même cible que lui (le joueur, ou la barricade
+        // qu'il veut casser) à un pas au moins de ces 5 s, et la navigation lui donne un chemin complet vers elle ou, le joueur
+        // hors du maillage, vers le dernier point où il le visait. Lue au seul pas du jugement, la règle replaçait un ennemi de
+        // la file entre la mort de celui qui frappait et l'arrivée du suivant (simulation du ticket #23, campeur, graine 586).
         const mur = p.cible && debout.has(p.cible.barricade) ? p.cible : null
         const cibles = mur ? [mur.attaque] : [point(joueur), p.but]
-        if (horde.some((q) => q !== p && q.attaque === (mur ? mur.barricade : null)) && cibles.some((c) => c && navigation.chemin(point(p.corps), c) !== null)) continue
+        if (pas - (attaquee.get(mur ? mur.barricade : null) ?? -Infinity) < PAS_REPLACEMENT && cibles.some((c) => c && navigation.chemin(point(p.corps), c) !== null)) continue
         // Il repart de l'entrée la plus éloignée du joueur parmi celles qu'il ne voit pas, à une place libre ou, si elle est
         // encombrée, en son centre.
         const entree = horsDeVue(joueur)

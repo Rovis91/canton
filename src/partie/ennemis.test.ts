@@ -10,10 +10,11 @@ import { PISTOLET } from './arme.ts'
 import { STAND_DE_TIR, type Decor, type Pave } from './decor.ts'
 import { DEPLACEMENT } from './deplacement.ts'
 import { DIFFICULTES, sansDegat } from './difficulte.ts'
-import { DISTANCE_ARRET, PAS_REPOS, PAS_SIGNAL, TYPES, aPortee, barrer, departsAuxEntrees, entreCentres, entreeLaPlusEloignee, type TypeEnnemi } from './ennemis.ts'
-import { MAX_ENNEMIS } from './navigation.ts'
+import { DISTANCE_ARRET, PAS_REPOS, PAS_SIGNAL, TYPES, aPortee, barrer, creerEnnemis, departsAuxEntrees, entreCentres, entreeLaPlusEloignee, type TypeEnnemi } from './ennemis.ts'
+import { MAX_ENNEMIS, creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_JOUEUR, HAUTEUR_YEUX, JOUEUR, RAYON_JOUEUR, creerPartie as creerPartieDuJeu, type Commandes, type Options, type Partie } from './partie.ts'
 import { creerHasard } from './pas.ts'
+import { creerPhysique } from './physique.ts'
 
 const { B } = DIFFICULTES
 /** Sauf demande, les coups de ces essais ne retirent rien : le joueur y tient aussi longtemps qu'il le faut. */
@@ -415,6 +416,75 @@ test('une boule enfermée, hors de portée de coup, est replacée au bout de 5 s
   expect(partie.etat.journal.vagues.map((vague) => vague.replacements)).toEqual([1])
   expect(partie.etat.compteurs.coupsRecus).toBeGreaterThan(0)
   partie.liberer()
+})
+
+// Le stand de tir, plus un cul-de-sac de 1,6 m de large, fermé à l'est : on n'y tient qu'en file.
+const CUL_DE_SAC = avec(
+  { type: 'mur', centre: [8, 2, -8.925], taille: [4, 4, 0.25] },
+  { type: 'mur', centre: [8, 2, -7.075], taille: [4, 4, 0.25] },
+  { type: 'mur', centre: [10.125, 2, -8], taille: [0.25, 4, 2.1] },
+)
+
+/**
+ * Amendement 1 de la spec E2, « attente de son tour » (ticket #23), par les ennemis seuls : le joueur au fond du cul-de-sac, une
+ * boule blindée qui le frappe, une boule dans la file derrière elle, trop loin pour frapper. La boule blindée est tuée juste
+ * avant le pas où la boule, immobile depuis 5 s, est jugée. Rend les replacements comptés jusqu'à ce jugement, puis jusqu'au suivant.
+ */
+async function fileDerriereUnEnnemiTue(joueurEnleve: boolean) {
+  const navigation = await creerNavigation(CUL_DE_SAC)
+  const physique = await creerPhysique(CUL_DE_SAC.paves, CUL_DE_SAC.depart)
+  const ennemis = creerEnnemis(navigation, physique.lancerRayon, CUL_DE_SAC.entrees!)
+  const joueur = { x: 9.2, z: -8, pieds: 0, lacet: 0 }
+  ennemis.ajouter('blindee', { x: 7, z: -8 }, 1)
+  ennemis.ajouter('boule', { x: 5, z: -8 }, 1)
+  const boule = () => ennemis.etat().find((e) => e.type === 'boule')!
+  // La mesure des 5 s, refaite ici : les pas depuis le dernier endroit d'où la boule a bougé de 0,5 m.
+  let repere = { x: boule().x, z: boule().z }
+  let surPlace = 0
+  let replacements = 0
+  /** Avance jusqu'au pas où la boule est jugée ; `avant` est appelé juste avant ce pas. */
+  const jusquAuJugement = (avant = () => {}) => {
+    for (let n = 0; n < 1200; n++) {
+      if (surPlace === 299) avant()
+      const replacee = ennemis.avancer(joueur).replacements > 0
+      if (replacee) replacements++
+      // Replacée, elle a été jugée à ce pas, là où elle était.
+      if (!replacee && auSol(boule(), repere) < 0.5 && ++surPlace < 300) continue
+      const juge = replacee || surPlace >= 300
+      repere = { x: boule().x, z: boule().z }
+      surPlace = 0
+      if (juge) return
+    }
+    throw new Error('la boule n’est jamais restée 5 s sur place')
+  }
+  jusquAuJugement(() => {
+    // Jusque-là, la boule blindée est à portée de coup du joueur : elle l'attaque.
+    expect(auSol(ennemis.etat().find((e) => e.type === 'blindee')!, joueur)).toBeLessThanOrEqual(signalA('blindee'))
+    expect(ennemis.tirer([joueur.x, TYPES.blindee.rayon, joueur.z], [-1, 0, 0], 10, 1)).toMatchObject({ type: 'blindee', mort: true })
+    // Enlevé du sol : plus personne ne peut le frapper, et la boule ira l'attendre là où elle le visait.
+    if (joueurEnleve) joueur.pieds = 2
+  })
+  const premier = { replacements, distance: auSol(boule(), joueur), signal: boule().signal }
+  jusquAuJugement()
+  navigation.liberer()
+  physique.liberer()
+  return { premier, replacements }
+}
+
+test('attente de son tour : celui qui frappait vient d’être tué, le suivant n’est pas encore à portée au pas du jugement ; l’ennemi de la file n’est pas replacé', async () => {
+  const { premier, replacements } = await fileDerriereUnEnnemiTue(false)
+  // Au pas du jugement, plus personne n'attaque : la boule n'est pas encore à portée de coup.
+  expect(premier.distance).toBeGreaterThan(signalA('boule'))
+  expect(premier.signal).toBe(false)
+  expect(premier.replacements).toBe(0)
+  // Elle prend la place et frappe à son tour : jugée de nouveau 5 s plus tard, elle n'est pas replacée.
+  expect(replacements).toBe(0)
+})
+
+test('attente de son tour : quand personne n’a attaqué sa cible dans les 5 s, l’ennemi immobile est replacé, même avec un chemin complet', async () => {
+  const { premier, replacements } = await fileDerriereUnEnnemiTue(true)
+  expect(premier.replacements).toBe(0)
+  expect(replacements).toBe(1)
 })
 
 test('C11 bis : replacée, la boule ne reparaît pas à une entrée que le joueur voit ; s’il regarde la plus éloignée, elle prend la plus éloignée de celles qu’il ne voit pas', async () => {
