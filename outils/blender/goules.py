@@ -6,8 +6,13 @@
 # Écrit src/goules/modeles/goule-<nom>.glb, puis relit chaque fichier et s'arrête s'il sort des cotes.
 # Options, après « -- » :  --planches <dossier> (images de contrôle)   --seule <nom> (une seule goule)
 #
+# Le fichier : y en haut, avant vers +z, pieds à y = 0 ; un maillage, une matière, une image. 20 os : bassin, ventre, poitrine, cou, tete,
+# machoire, puis epaule, bras, avantbras, main, cuisse, jambe, pied en _g et _d. Mouvements : attente, marche, course (en boucle), alerte,
+# signal, frappe, touche ; casse (en boucle) pour la brute. Le nœud « squelette » porte vitesse_marche et vitesse_course (m/s : la vitesse
+# à laquelle les pieds ne patinent pas) et rayons (le rayon de chaque os, en mètres, pour la chute).
+#
 # Repères. Dans Blender : z en haut, l'avant de la goule vers -y, sa gauche vers +x. Dans le fichier : y en haut, avant vers +z.
-# Rotations des poses, en degrés, dans les axes de la goule, portées par l'os parent :
+# Les mêmes axes pour les poses. Rotations des poses, en degrés, dans les axes de la goule, portées par l'os parent :
 #   rx > 0 : ce qui monte (dos, tête) penche en avant, ce qui pend (bras, jambe) part en arrière ;
 #   ry > 0 : ce qui monte verse à gauche, ce qui pend part à droite ;  rz > 0 : tourne vers la gauche.
 import bpy, json, math, os, struct, sys
@@ -26,14 +31,16 @@ TAU = 2 * math.pi
 # plaques : part de la peau prise par les plaques (le signe de la mutation). chiffon : le chiffon orange noué par les siens.
 # Défauts d'une goule ; chaque goule ne dit que ce qui la distingue.
 #   manches : "roulees" ou "sans".  court : pantalon noué sous le genou.  bandes : chevilles bandées.  bottes : bottes de caoutchouc.
-#   chiffon : "hanche", "cou" ou None.  cheveux : "meches" (crâne dégarni) ou "queue".  motif : "carreaux" ou "matelasse".
+#   chiffon : "hanche", "cou" ou None.  cheveux : "meches" (crâne dégarni) ou "queue".  motif : "carreaux", "matelasse" ou "uni".
+#   tablier, chapeau (de bambou), casse (elle sait casser une barricade) : oui ou non.  ceinture : "lin" ou "corde".  graine : le tirage des taches.
 #   bras, bras_d : épaisseur des bras.  peaux : matière de chaque bras.  tete, pied, hanches, bouffant : proportions.
-#   tenue : ce qui change dans sa façon de se tenir.  allure : (images, pas, genou, penche, bras, boite) pour marche et course.
+#   tenue : ce qui change dans sa façon de se tenir.  allure : (images, pas en degrés, genou, penche, bras, boite, rebond) pour marche et course.
+#   Bornes des contrôles : tris (triangles), octets (poids du fichier), marche et course (m/s).
 DEFAUT = dict(taille=1.66, maigre=1.0, carrure=1.0, voute=10, plaques=0.45, tablier=True, chiffon="hanche", graine=7,
               manches="roulees", court=False, bandes=False, bottes=False, cheveux="meches", motif="carreaux", ceinture="lin",
-              bras=1.0, peaux={"_g": "plaques", "_d": "peau"}, tete=1.0, pied=1.0, hanches=1.0, bouffant=1.0, casse=False,
+              bras=1.0, peaux={"_g": "plaques", "_d": "peau"}, chapeau=False, tete=1.0, pied=1.0, hanches=1.0, bouffant=1.0, casse=False,
               chemise="#4F5A49", pantalon="#3B3936", peau="#8E8973", tris=(1500, 4500), octets=450_000, tenue={},
-              allure=dict(marche=(36, 30, 42, 8, 14, 1.0), course=(16, 46, 78, 30, 30, .45)), marche=(0.7, 1.3), course=(2.3, 4.0))
+              allure=dict(marche=(36, 21, 42, 8, 14, 1.0, .5), course=(16, 32, 78, 30, 30, .45, .2)), marche=(0.7, 1.3), course=(2.3, 4.0))
 GOULES = {
     # un homme du marché : chemise à brandebourgs, tablier, chaussons de toile. Voûté, il traîne la jambe droite.
     "base": dict(),
@@ -43,17 +50,17 @@ GOULES = {
                    chemise="#A39A82", pantalon="#403E3B", peau="#93896F",
                    tenue=dict(bassin=(14, 0, 0), cuisse=(-38, -4, 0), jambe=(54, 0, 0), pied=(-28, 0, 0), bras=(-6, 20, 0), avantbras=(-34, 0, 0), main=(-14, 0, 0),
                               tete=(-22, 5, -4), machoire=(12, 0, 0)),
-                   allure=dict(marche=(26, 30, 50, 6, 18, 0.0), course=(12, 50, 92, 26, 46, 0.0)), marche=(1.0, 2.0), course=(3.4, 6.0)),
-    # une vieille goule prise dans ses plaques : épaisse, lente, la peau devenue carapace. Veste de coton bleu, sans tablier.
+                   allure=dict(marche=(26, 20, 50, 6, 18, 0.0, .5), course=(12, 33, 76, 26, 46, 0.0, .5)), marche=(1.0, 2.0), course=(3.4, 6.0)),
+    # une vieille du marché prise dans ses plaques : épaisse, lente, la peau devenue carapace. Coton noir, chapeau de bambou à large bord.
     "resistante": dict(taille=1.7, maigre=1.2, carrure=1.12, voute=14, plaques=.95, tablier=False, graine=23, bras=1.25, peaux={"_g": "ecailles", "_d": "ecailles"},
-                       motif="uni", chemise="#3F4B5C", pantalon="#34363A", peau="#857F6C", pied=1.1, tris=(1500, 4500),
-                       allure=dict(marche=(42, 24, 34, 6, 8, .5), course=(22, 38, 60, 20, 16, .3)), marche=(0.5, 1.0), course=(1.6, 2.8)),
+                       motif="uni", chapeau=True, chemise="#34373C", pantalon="#2F3033", peau="#857F6C", pied=1.1,
+                       allure=dict(marche=(42, 17, 34, 6, 8, .5, .5), course=(22, 27, 60, 20, 16, .3, .2)), marche=(0.5, 1.0), course=(1.6, 2.8)),
     # un débardeur du quai devenu énorme : gilet matelassé, ceinture de corde, bottes ; son bras droit, tout en écailles, casse les barricades.
     "brute": dict(taille=1.98, maigre=1.5, carrure=1.18, voute=18, plaques=.6, tablier=False, graine=31, manches="sans", bottes=True, motif="matelasse",
                   ceinture="corde", bras=1.7, bras_d=2.3, peaux={"_g": "peau", "_d": "ecailles"}, tete=.92, pied=1.35, bouffant=1.12, casse=True,
                   chemise="#3E4A45", pantalon="#3A3733", peau="#8B8A76", octets=520_000,
                   tenue=dict(cou=(26, 0, 0), tete=(-16, 6, -4), bras=(-8, 16, 0), avantbras=(-22, 0, 0), epaule_d=(0, 6, 0), epaule_g=(0, -4, 0)),
-                  allure=dict(marche=(44, 24, 30, 6, 10, .2), course=(24, 36, 54, 22, 18, .15)), marche=(0.6, 1.3), course=(1.8, 3.2)),
+                  allure=dict(marche=(44, 17, 30, 6, 10, .2, .5), course=(24, 26, 54, 22, 18, .15, .2)), marche=(0.6, 1.3), course=(1.8, 3.2)),
 }
 TEINTES = dict(lin="#9C947D", chaussure="#22221F", semelle="#8A8474", orange="#E8833A", plaque="#CFC4A6", cheveux="#1B1A18",
                oeil="#D9D8CC", boue="#5A4B38", tache="#33382B", bouton="#2E2620")
@@ -108,7 +115,7 @@ def mel(a, b, k):  # mélange de deux couleurs, k par pixel
     return a * (1 - k) + b * k
 
 
-def tissu(U, V, teinte, c, fils=60, carreaux=0):  # toile : trame, usure, taches ; carreaux : nombre de carreaux en U
+def tissu(U, V, teinte, c, fils=60, carreaux=0, trous=False):  # toile : trame, usure, taches ; carreaux : nombre de carreaux en U
     g = c["graine"]
     img = np.broadcast_to(hexa(teinte), U.shape + (3,)).copy()
     img *= (0.9 + 0.2 * nuage(U, V, 5, g + 10))[..., None]
@@ -119,6 +126,10 @@ def tissu(U, V, teinte, c, fils=60, carreaux=0):  # toile : trame, usure, taches
         img *= (1 - 0.16 * (ligne < 0.06))[..., None]
     taches = nuage(U, V, 4, g + 20)
     img = mel(img, hexa(TEINTES["tache"]), marche_douce(.56, .7, taches) * .55)
+    img = mel(img, img.mean(axis=-1, keepdims=True) * 1.25, .45 * nuage(U, V, 2, g + 40))  # quarante ans : déteinte par plaques
+    if trous:  # et cédée par endroits : un bord effiloché, plus clair, autour du trou
+        t = nuage(U, V, 7, g + 33)
+        img = mel(mel(img, img * 1.4, marche_douce(.72, .755, t) * .6), hexa(c["peau"]) * .4, marche_douce(.755, .77, t))
     return img
 
 
@@ -138,7 +149,7 @@ def peau(U, V, c, masque=None):  # peau grise, marbrée ; plaques claires fendue
 
 
 def p_chemise(U, V, c):
-    img = tissu(U, V, c["chemise"], c, carreaux=9 if c["motif"] == "carreaux" else 0)
+    img = tissu(U, V, c["chemise"], c, carreaux=9 if c["motif"] == "carreaux" else 0, trous=True)
     f = np.abs((U % 1) - .5)  # 0 au milieu du devant
     if c["motif"] == "matelasse":  # piqûres en carrés, le coton bourre entre elles
         q = np.minimum(np.abs((U * 14) % 1 - .5), np.abs((V * 9) % 1 - .5))
@@ -154,12 +165,12 @@ def p_chemise(U, V, c):
 
 
 def p_manche(U, V, c):
-    img = tissu(U, V, c["chemise"], c, carreaux=5)
+    img = tissu(U, V, c["chemise"], c, carreaux=5 if c["motif"] == "carreaux" else 0, trous=True)
     return mel(img, img * .6, marche_douce(.78, .8, V) * marche_douce(.84, .82, V) + marche_douce(.9, .92, V) * .6)  # les plis du revers
 
 
 def p_pantalon(U, V, c):
-    img = tissu(U, V, c["pantalon"], c, fils=90)
+    img = tissu(U, V, c["pantalon"], c, fils=90, trous=True)
     f = np.abs((U % 1) - .5)
     img = mel(img, img * 1.35, marche_douce(.12, .0, np.hypot(f, (V - .55) * .6)) * .5)  # le genou, râpé
     img = mel(img, hexa(TEINTES["boue"]), marche_douce(.3, .0, V + .12 * nuage(U, V, 6, 5)) * .7)  # la boue monte du bas
@@ -167,7 +178,7 @@ def p_pantalon(U, V, c):
 
 
 def p_tablier(U, V, c):
-    img = tissu(U, V, TEINTES["lin"], c, fils=45)
+    img = tissu(U, V, TEINTES["lin"], c, fils=45, trous=True)
     img = mel(img, hexa(TEINTES["boue"]), marche_douce(.45, .75, nuage(U, V, 3, c["graine"] + 70)) * .7)
     return mel(img, img * .7, marche_douce(.2, .0, V) * .6)
 
@@ -223,6 +234,7 @@ PEINTRES = dict(
     orange=lambda U, V, c: mel(tissu(U, V, TEINTES["orange"], c, fils=25), hexa(TEINTES["boue"]), marche_douce(.35, .0, V) * .6),
     oeil=lambda U, V, c: np.broadcast_to(hexa(TEINTES["oeil"]), U.shape + (3,)) * (0.85 + 0.15 * nuage(U, V, 4, 2))[..., None],
     cheveux=lambda U, V, c: np.broadcast_to(hexa(TEINTES["cheveux"]), U.shape + (3,)) * (0.7 + 0.6 * bruit(U, V, 40, 2, 8))[..., None],
+    bambou=lambda U, V, c: tissu(U, V, "#A99466", c, fils=12) * (.72 + .4 * ((np.floor(U * 40) + np.floor(V * 12)) % 2))[..., None],
     dessous=lambda U, V, c: np.broadcast_to(np.array([.07, .07, .065]), U.shape + (3,)),
 )
 
@@ -468,12 +480,15 @@ def modeler(c):
                 rx, ry = (.166 + .034 * k) * M, (.11 + .032 * k) * M
                 x = rx * math.sin(a)
                 cuisse = "cuisse_g" if x > 0 else "cuisse_d"
-                kc = .8 * marche_douce(.92, .62, z) * marche_douce(.0, .05, abs(x))  # le bas de la toile suit la cuisse
+                kc = marche_douce(.97, .72, z) * marche_douce(.0, .05, abs(x))  # la toile suit la cuisse, dès sous la ceinture
                 rang.append((V3(x, ry * math.cos(a), z), {"bassin": 1 - kc, cuisse: kc}, 1 - .25 * t))
             grille.append(rang)
         K.nappe(grille[::-1], "tablier", (230, 250))
     K.tube([h(.982, .168, .114, {"bassin": .7, "ventre": .3}), h(.996, .172, .118, {"bassin": .6, "ventre": .4}), h(1.01, .168, .114, {"bassin": .5, "ventre": .5})],
            c["ceinture"], (200, 20), n=14)
+    if c["chapeau"]:  # le chapeau de bambou tressé à large bord des gens du marché, pris dans ses plaques
+        K.tube([dict(c=V3(0, -.03, z), u=Y * r * H, v=X * r * H, w={"tete": 1}) for z, r in ((1.612, .07), (1.596, .25), (1.648, .1), (1.674, .012))],
+               "bambou", (240, 110), n=12, bouts=(False, True))
     if c["cheveux"] == "queue":  # la queue, nouée bas sur la nuque
         q0 = crane(0, 1.585, 1.0)
         K.tube([dict(c=q0 + (Y * .6 - Z * .8) * t * .075 * H, u=X * r * H, v=(Y * .8 + Z * .6) * r * H, w={"tete": 1}) for t, r in ((0, .018), (.5, .02), (1, .009))],
@@ -485,14 +500,17 @@ def modeler(c):
             a = V3(ecart, .068 * M, 1.42)
             K.nappe([[(a + X * q * (.018 + .012 * t) * H + (Y * .75 - Z * .66) * t * long * H, {"poitrine": 1}, 1.0) for q in (-1, 1)] for t in (0, .5, 1)],
                     "orange", (40, 90), piece=None if j == 0 else len(K.pieces) - 1)
-    if c["chiffon"] == "hanche":
-        noeud = V3(.166 * M, -.035, .995)
-        for j, (ecart, long) in enumerate(((-.014, .21), (.018, .15))):
-            a = noeud + Y * ecart * H
-            K.nappe([[(a + Y * q * (.016 + .008 * t) * H - Z * t * long * H + X * (.008 + .02 * t) * H, {"bassin": 1 - .3 * t, "cuisse_g": .3 * t}, 1.0) for q in (-1, 1)] for t in (0, .5, 1)][::-1],
-                    "orange", (40, 90), piece=None if j == 0 else len(K.pieces) - 1)
-        K.tube([dict(c=noeud - Z * .012 * H, u=Y * .014 * H, v=X * .012 * H, w={"bassin": 1}), dict(c=noeud + Z * .012 * H, u=Y * .012 * H, v=X * .01 * H, w={"bassin": 1})],
-               "orange", (40, 20), n=6, bouts=(True, True), piece=len(K.pieces) - 1)
+    if c["chiffon"] == "hanche":  # noué à la ceinture, sur le devant gauche, où le bras ne le cache pas
+        ang = math.radians(60)
+        noeud = V3(.172 * M * math.sin(ang), -.118 * M * math.cos(ang), .995)
+        dehors = Vector((math.sin(ang) / .172, -math.cos(ang) / .118, 0)).normalized()
+        long_ = Vector((-dehors.y, dehors.x, 0))
+        for j, (ecart, long) in enumerate(((-.02, .32), (.026, .24))):
+            a = noeud + long_ * ecart * H
+            K.nappe([[(a + long_ * q * (.024 + .012 * t) * H - Z * t * long * H + dehors * (.012 + .045 * t) * H, {"bassin": 1 - .5 * t, "cuisse_g": .5 * t}, 1.0) for q in (-1, 1)] for t in (0, .5, 1)][::-1],
+                    "orange", (60, 130), piece=None if j == 0 else len(K.pieces) - 1)
+        K.tube([dict(c=noeud + dehors * .01 * H - Z * .018 * H, u=long_ * .02 * H, v=dehors * .016 * H, w={"bassin": 1}), dict(c=noeud + dehors * .01 * H + Z * .018 * H, u=long_ * .017 * H, v=dehors * .014 * H, w={"bassin": 1})],
+               "orange", (50, 26), n=6, bouts=(True, True), piece=len(K.pieces) - 1)
 
     # --- les os : nom, tête, queue, parent
     OS = [("bassin", V3(0, 0, .9), V3(0, 0, 1.02), None), ("ventre", V3(0, 0, 1.02), V3(0, .004, 1.18), "bassin"),
@@ -568,7 +586,6 @@ def fabriquer(nom, c):
     for p in mesh.polygons:
         p.use_smooth = True
     mat = bpy.data.materials.new("goule")
-    mat.use_nodes = True
     mat.use_backface_culling = False
     bsdf = mat.node_tree.nodes["Principled BSDF"]
     tex = mat.node_tree.nodes.new("ShaderNodeTexImage")
@@ -641,13 +658,13 @@ def fabriquer(nom, c):
         return {n_: tuple(a.get(n_, (0, 0, 0))[i] + b.get(n_, (0, 0, 0))[i] for i in range(3)) for n_ in set(a) | set(b)}
 
     pieds = {g: [i for i, w in enumerate(K.poids) if w.get("pied" + g, 0) > .9] for g in ("_g", "_d")}
-    plus_bas, appuis = {}, {}
+    appuis = {}
 
-    def clip(n_, images, f_pose, boucle_=False):  # une clé par image et par os ; le pied le plus bas est posé au sol à chaque image
+    def clip(n_, images, f_pose, boucle_=False):  # une clé par image et par os ; le point le plus bas du corps est posé au sol à chaque image
         act = bpy.data.actions.new(n_)
         act.use_fake_user = True
         ad.action = act
-        avant, bas, trace = {}, 9.0, []
+        avant, trace = {}, []
         for f in range(images + 1):
             pose = developper(f_pose((f % images) if boucle_ else f))
             poser(pose)
@@ -657,7 +674,6 @@ def fabriquer(nom, c):
             pose["deplace"] = (dep[0], dep[1], dep[2] - z)
             poser(pose)
             pts = sommets_poses()
-            bas = min(bas, float(pts[:, 2].min()))
             trace.append({g: (float(pts[pieds[g], 2].min()), float(pts[pieds[g], 1].mean())) for g in pieds})
             for pb in PB:
                 q = pb.rotation_quaternion.copy()
@@ -666,15 +682,18 @@ def fabriquer(nom, c):
                 avant[pb.name] = q
                 pb.keyframe_insert("rotation_quaternion", frame=f)
             PB["bassin"].keyframe_insert("location", frame=f)
-        plus_bas[n_], appuis[n_] = round(bas, 3), trace
+        appuis[n_] = trace
         return act
 
-    def vitesse(n_):  # chemin que le pied d'appui fait vers l'arrière pendant un cycle, rapporté à sa durée
-        trace, total = appuis[n_], 0.0
-        for a, b in zip(trace, trace[1:]):
-            g = min(a, key=lambda k: a[k][0] + b[k][0])
-            total += max(0.0, b[g][1] - a[g][1])
-        return total / ((len(trace) - 1) / IPS)
+    def patine(n_):  # le plus grand écart, sur une image, entre le recul du pied qui porte et celui du sol ; en part du recul du sol
+        _, _, part, v = foulee(n_)
+        trace, pire = appuis[n_], 0.0
+        n = len(trace) - 1
+        for f in range(n):
+            g = "_g" if (f + 1) / n <= part else "_d" if f / n >= part else None
+            if g:
+                pire = max(pire, abs(trace[f + 1][g][1] - trace[f][g][1] - v / IPS) / (v / IPS))
+        return pire
 
     # ------------------------------------------------------------------ les mouvements
     v = c["voute"]
@@ -684,7 +703,6 @@ def fabriquer(nom, c):
                  cuisse=(-9, 0, 0), jambe=(16, 0, 0), pied=(-7, 0, 0))
 
     TENUE = {**TENUE, **c["tenue"]}
-    accroupie = TENUE["jambe"][0] - 16  # ce que ses genoux plient de plus que ceux de la goule de base
     DUR = {k: n for k, n in {**DUREES, "marche": c["allure"]["marche"][0], "course": c["allure"]["course"][0]}.items() if k != "casse" or c["casse"]}
 
     def attente(f):  # 3 s : elle respire, oscille d'un pied sur l'autre, et sa tête a un sursaut
@@ -697,28 +715,62 @@ def fabriquer(nom, c):
                                   bras_g=(2 * s, 0, 0), bras_d=(-2 * s, 0, 0), avantbras_g=(-3 * s2, 0, 0), avantbras_d=(-2 - 3 * math.sin(2 * a + 1), 0, 0),
                                   cuisse_g=(0, -1.5 * s, 0), cuisse_d=(0, -1.5 * s, 0), deplace=(.012 * s * c["taille"] / 1.66, 0, 0)))
 
-    def jambe(ph, pas_, genou, raide=1.0):  # une jambe sur un cycle : (cuisse, jambe, pied). ph = 0 : le talon se pose devant
-        ph %= 1
-        cuisse = -pas_ * math.cos(TAU * ph)
-        vol = math.sin(math.pi * (ph - .5) / .5) ** 2 if ph > .5 else 0.0  # elle plie pendant qu'elle revient
-        appui = math.sin(math.pi * ph / .5) if ph < .5 else 0.0
-        g = (6 + genou * vol + 6 * appui) * raide + accroupie * .7
-        pointe = 16 * marche_douce(.38, .5, ph) * (ph < .5) - 12 * marche_douce(.9, 1.0, ph)  # elle pousse sur la pointe, puis tend le talon
-        return (cuisse - g * .35, 0, 0), (g, 0, 0), (-(cuisse - g * .35) - g + pointe, 0, 0)
+    L1, L2 = arm.bones["cuisse_g"].length, arm.bones["jambe_g"].length
+    PIED = c["taille"] / 1.66 * c["pied"]
+    # ce que ses jambes pliées lui ôtent de hauteur, quand elle se tient
+    tasse = L1 + L2 - L1 * math.cos(math.radians(TENUE["cuisse"][0])) - L2 * math.cos(math.radians(TENUE["cuisse"][0] + TENUE["jambe"][0]))
 
-    def pas_de(f, images, pas_, genou, penche, bras_, boite):
-        ph = f / images
-        s, co = math.sin(TAU * ph), math.cos(TAU * ph)
-        cg, jg, pg = jambe(ph, pas_, genou)
-        cd, jd, pd = jambe(ph + .5, pas_ * (1 - .25 * boite), genou * (1 - .5 * boite), 1 - .3 * boite)  # la droite traîne
-        plonge = boite * 5 * max(0.0, math.sin(TAU * (ph - .5)))  # le buste tombe quand la mauvaise jambe porte
+    def foulee(n_):  # demi-pas de chaque jambe (m), part du cycle où la gauche porte, vitesse (m/s)
+        images, pas_, boite = c["allure"][n_][0], c["allure"][n_][1], c["allure"][n_][5]
+        xg = (L1 + L2) * math.sin(math.radians(pas_))
+        xd = xg * (1 - .25 * boite)  # la jambe qui traîne fait un pas plus court, et porte moins longtemps : sinon un pied patinerait
+        return xg, xd, xg / (xg + xd), 2 * (xg + xd) / (images / IPS)
+
+    def plie(x, z):  # l'angle du genou qui met la cheville à x devant et z sous la hanche
+        d = min(math.hypot(x, z), (L1 + L2) * .999)
+        return math.acos(max(-1, min(1, (d * d - L1 * L1 - L2 * L2) / (2 * L1 * L2))))
+
+    def leve(pointe):  # ce qu'un pied penché soulève la cheville : sur la pointe, ou sur le talon
+        return PIED * (.16 * math.sin(math.radians(max(0, pointe))) + .05 * math.sin(math.radians(max(0, -pointe))))
+
+    def jambe(porte, t, demi, elan, haut, genou):  # une jambe à la fraction t de son appui ou de son retour : (cuisse, genou, pied), la cuisse dans les axes de la goule
+        if porte:  # le pied recule à la vitesse du sol, la hanche suit la hauteur voulue : le genou s'en déduit
+            pointe = -12 * (1 - marche_douce(0, .15, t)) + 16 * marche_douce(.7, 1, t)  # elle pose le talon, puis pousse sur la pointe
+            x, z = demi * (1 - 2 * t), haut - leve(pointe)
+            g, versant = plie(x, z), math.atan2(x, z)
+        else:  # il revient par l'avant, parti et arrivé à la vitesse du sol ; le genou plie pendant le retour. « haut » : la hauteur des hanches au posé
+            pointe = 16 * (1 - marche_douce(0, .2, t)) - 12 * marche_douce(.75, 1, t)
+            x = demi * (-4 * t ** 3 + 6 * t * t - 1) + elan * (2 * t ** 3 - 3 * t * t + t)
+            g0, g1 = plie(demi, haut - leve(16)), plie(demi, haut - leve(-12))
+            g = g0 + (g1 - g0) * t + math.radians(genou) * math.sin(math.pi * t) ** 2
+            versant = math.asin(max(-.98, min(.98, x / math.sqrt(L1 * L1 + L2 * L2 + 2 * L1 * L2 * math.cos(g)))))
+        a = -math.degrees(versant + math.atan2(L2 * math.sin(g), L1 + L2 * math.cos(g)))
+        return a, math.degrees(g), -a - math.degrees(g) + pointe
+
+    def pas_de(n_, f):
+        images, _, genou, penche, bras_, boite, rebond = c["allure"][n_]
+        xg, xd, part, _ = foulee(n_)
+        ph = (f % images) / images
+        gauche = ph < part  # la gauche porte, la droite revient
+        t1 = ph / part if gauche else (ph - part) / (1 - part)  # où en est l'appui ; l'autre jambe revient pendant le même temps
+        th = (t1 if gauche else 1 + t1) / 2  # le tour du haut du corps : 0 quand le talon gauche se pose, 0,5 pour le droit
+        sn, co = math.sin(TAU * th), math.cos(TAU * th)
+        dessus = (L1 + L2) * .995 - .6 * tasse
+        pose_ = math.sqrt(dessus ** 2 - xg ** 2)  # la hauteur des hanches quand un talon se pose
+        haut = pose_ + rebond * (dessus - pose_) * math.sin(math.pi * t1)
+        dp, dr = (xg, xd) if gauche else (xd, xg)
+        porte = jambe(True, t1, dp, 0, haut, 0)
+        revient = jambe(False, t1, dr, -2 * dp, pose_, genou * (1 - .5 * boite if gauche else 1))  # parti à la vitesse du sol : deux demi-pas de l'autre par retour
+        (cg, jg, pg), (cd, jd, pd) = (porte, revient) if gauche else (revient, porte)
+        plonge = boite * 5 * max(0.0, math.sin(TAU * (th - .5)))  # le buste tombe quand la mauvaise jambe porte
+        bassin = TENUE["bassin"][0] + penche * .3
         return ajoute(TENUE, dict(
-            bassin=(penche * .3, 2.5 * s, 5 * co), ventre=(penche * .3 + plonge * .4, -2 * s - plonge * .5, -3 * co), poitrine=(penche * .4 + plonge * .6, -2 * s, -6 * co),
-            cou=(-penche * .35, 0, 3 * co), tete=(-penche * .45 + 2 * math.cos(2 * TAU * ph), 3 * s, 3 * co), machoire=(4 + 3 * math.cos(2 * TAU * ph + 1), 0, 0),
+            bassin=(penche * .3, 2.5 * sn, 5 * co), ventre=(penche * .3 + plonge * .4, -2 * sn - plonge * .5, -3 * co), poitrine=(penche * .4 + plonge * .6, -2 * sn, -6 * co),
+            cou=(-penche * .35, 0, 3 * co), tete=(-penche * .45 + 2 * math.cos(2 * TAU * th), 3 * sn, 3 * co), machoire=(4 + 3 * math.cos(2 * TAU * th + 1), 0, 0),
             bras_g=(bras_ * co - penche * .4, 0, 0), bras_d=(-bras_ * .6 * co - penche * .8, 0, 0),
             avantbras_g=(-6 - bras_ * .4 * (1 - co), 0, 0), avantbras_d=(-14 - bras_ * .3 * (1 + co), 0, 0), main=(-6 * co, 0, 0),
-            cuisse_g=tuple(a - b for a, b in zip(cg, TENUE["cuisse"])), jambe_g=tuple(a - b for a, b in zip(jg, TENUE["jambe"])), pied_g=tuple(a - b for a, b in zip(pg, TENUE["pied"])),
-            cuisse_d=tuple(a - b for a, b in zip(cd, TENUE["cuisse"])), jambe_d=tuple(a - b for a, b in zip(jd, TENUE["jambe"])), pied_d=tuple(a - b for a, b in zip(pd, TENUE["pied"]))))
+            cuisse_g=(cg - bassin - TENUE["cuisse"][0], 0, 0), jambe_g=(jg - TENUE["jambe"][0], 0, 0), pied_g=(pg - TENUE["pied"][0], 0, 0),
+            cuisse_d=(cd - bassin - TENUE["cuisse"][0], 0, 0), jambe_d=(jd - TENUE["jambe"][0], 0, 0), pied_d=(pd - TENUE["pied"][0], 0, 0)))
 
     # dressée : elle a vu. Le dos se redresse, la tête se lève d'un coup, les bras s'ouvrent, la mâchoire tombe
     DRESSEE = ajoute(TENUE, dict(bassin=(-4, 0, 0), ventre=(-v * .6, -2, 0), poitrine=(-v * 1.2, -2, 0), cou=(-v * 1.6, 0, 0), tete=(-6, -9, 6), machoire=(30, 0, 0),
@@ -750,7 +802,7 @@ def fabriquer(nom, c):
     def casse(f):  # 1 s, en boucle : elle arme lentement, abat son bras sur la barricade à l'image 16, se redresse
         return melange(TENUE, ARMEE, doux(f / 12)) if f <= 12 else melange(ARMEE, ABATTUE, doux((f - 12) / 4)) if f <= 16 else melange(ABATTUE, TENUE, doux((f - 16) / 14))
 
-    poses = dict(attente=attente, marche=lambda f: pas_de(f, *c["allure"]["marche"]), course=lambda f: pas_de(f, *c["allure"]["course"]),
+    poses = dict(attente=attente, marche=lambda f: pas_de("marche", f), course=lambda f: pas_de("course", f),
                  alerte=alerte, signal=signal, frappe=frappe, touche=touche, casse=casse)
     actions = {n_: clip(n_, DUR[n_], poses[n_], n_ in ("attente", "marche", "course", "casse")) for n_ in DUR}
 
@@ -762,7 +814,8 @@ def fabriquer(nom, c):
             poser({})
 
     for n_ in ("marche", "course"):
-        ao["vitesse_" + n_] = round(vitesse(n_), 3)
+        ao["vitesse_" + n_] = round(foulee(n_)[3], 3)
+    glisse = {n_: round(patine(n_), 2) for n_ in ("marche", "course")}
     # ce qu'il faut à la page pour faire tomber le corps : le rayon de chaque os, en mètres
     rayons = {}
     for n_, tete, queue, _ in OS:
@@ -830,6 +883,8 @@ def fabriquer(nom, c):
         planche(f"{nom}-alerte.png", [(A["alerte"], f, v_) for v_ in ("profil", "face") for f in (0, 4, 8, 24)], 4, (300, 500))
         planche(f"{nom}-coup.png", [(A["signal"], f, v_) for v_ in ("profil", "face") for f in (4, 12)] + [(A["frappe"], f, v_) for v_ in ("profil", "face") for f in (2, 3, 6)]
                 + [(A["touche"], 2, "profil"), (A["touche"], 2, "face")], 6, (270, 450), 2.3, 1.0)
+        if c["casse"]:
+            planche(f"{nom}-casse.png", [(A["casse"], f, v_) for v_ in ("profil", "face") for f in (0, 12, 16, 22)], 4, (300, 500), 2.3, 1.0)
         atl = bpy.data.images.new("atlas", ATLAS, ATLAS)
         atl.pixels.foreach_set(atlas.ravel())
         atl.filepath_raw, atl.file_format = os.path.join(PLANCHES, f"{nom}-atlas.png"), "PNG"
@@ -854,22 +909,23 @@ def fabriquer(nom, c):
     image_octets = sum(g["bufferViews"][im["bufferView"]]["byteLength"] for im in g.get("images", []))
     print(f"RESULTAT {nom} : {tris} triangles, {len(OS)} os, {len(data)} octets (image {image_octets}), {len(prims)} primitive(s), "
           f"hauteur {round(bb[2][1], 3)} m, largeur {round(bb[0][1] - bb[0][0], 3)} m, marche {ao['vitesse_marche']} m/s, course {ao['vitesse_course']} m/s, "
-          f"clips {({k: round(v_, 3) for k, v_ in clips.items()})}, point le plus bas par clip {plus_bas}")
-    assert len(g["skins"]) == 1 and len(g["skins"][0]["joints"]) == len(OS), "squelette"
+          f"clips {({k: round(v_, 3) for k, v_ in clips.items()})}, patinage {glisse}")
+    assert len(g["skins"]) == 1 and sorted(g["nodes"][j]["name"] for j in g["skins"][0]["joints"]) == sorted(o[0] for o in OS), "squelette"
     assert len(prims) == 1 and len(g.get("images", [])) == 1, "une seule matière et une seule image"
     assert all(k in prims[0]["attributes"] for k in ("COLOR_0", "TEXCOORD_0", "JOINTS_0", "WEIGHTS_0")), prims[0]["attributes"]
     for n_, images in DUR.items():
-        assert n_ in clips and abs(clips[n_] - images / IPS) <= 0.04, ("clip", n_, clips.get(n_))
+        assert n_ in clips and abs(clips[n_] - images / IPS) <= .5 / IPS, ("clip", n_, clips.get(n_))
     assert len(clips) == len(DUR), clips
     assert any("rayons" in n.get("extras", {}) and "vitesse_marche" in n.get("extras", {}) for n in g["nodes"]), "extras"
     assert c["tris"][0] <= tris <= c["tris"][1], ("triangles", tris)
     assert len(data) <= c["octets"], ("poids", len(data))
     assert abs(bb[2][1] - c["taille"]) <= 0.02 and bb[2][0] >= -0.002, ("taille", bb[2])
-    assert min(plus_bas.values()) >= -0.003, ("sous le sol", plus_bas)
+    assert max(glisse.values()) <= .25, ("un pied patine", glisse)
     assert c["marche"][0] <= ao["vitesse_marche"] <= c["marche"][1], ("vitesse de marche", ao["vitesse_marche"])
     assert c["course"][0] <= ao["vitesse_course"] <= c["course"][1], ("vitesse de course", ao["vitesse_course"])
 
 
+assert SEULE is None or SEULE in GOULES, f"--seule : {SEULE} n'est pas une goule ({', '.join(GOULES)})"
 echecs = []
 for nom_goule, reglages in GOULES.items():
     if SEULE and nom_goule != SEULE:
