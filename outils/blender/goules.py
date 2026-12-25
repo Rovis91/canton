@@ -545,7 +545,7 @@ OS_MPFB = dict(pelvis="bassin", spine_01="ventre", spine_03="poitrine", neck_01=
                **{a + l: z + g for a, z in (("clavicle", "epaule"), ("upperarm", "bras"), ("lowerarm", "avantbras"), ("hand", "main"), ("thigh", "cuisse"),
                                            ("calf", "jambe"), ("foot", "pied")) for l, g in (("_l", "_g"), ("_r", "_d"))})
 DOIGTS = ("index", "middle", "ring", "pinky", "thumb")
-CASES = dict(peau="peau", chemise="chemise", pantalon="pantalon", tablier="lin", ceinture="lin", oeil="oeil")  # pièce : sa teinte
+CASES = dict(peau="peau", chemise="chemise", pantalon="pantalon", tablier="lin", ceinture="lin", oeil="oeil", chiffon="orange")  # pièce : sa teinte
 
 
 def generer(c):
@@ -871,6 +871,23 @@ def habiller(corps, arm, c, yeux):
                 suit(n, pres)
             tour.append(paire)
         teindre([bm.faces.new((tour[i][0], tour[i - 1][0], tour[i - 1][1], tour[i][1])) for i in range(40)], "ceinture")
+        if c["chiffon"] == "hanche":  # le chiffon orange noué par les siens : un nœud sur le lien, à la hanche gauche, et ses deux pans qui pendent
+            a = TAU * 5.5 / 40
+            sens_, long_ = Vector((math.sin(a), -math.cos(a), 0)), Vector((math.cos(a), math.sin(a), 0))
+            noeud = (tour[5][0].co + tour[6][1].co) / 2 + sens_ * .012 * H
+            pres = sorted(taille_, key=lambda vd: (vd[1] - noeud).length)[:3]
+            neufs = bmesh.ops.create_uvsphere(bm, u_segments=8, v_segments=5, radius=.027 * H, matrix=Matrix.Translation(noeud) @ Matrix.Diagonal((1, .75, .8, 1)))["verts"]
+            for pan, biais in ((.19, -.22), (.13, .3)):
+                rangs = []
+                for j in range(8):
+                    t = j / 7
+                    milieu = noeud + (long_ * biais * t * pan + sens_ * (.006 + .01 * math.sin(t * 4 + pan * 30)) - Vector((0, 0, t * pan))) * H
+                    rangs.append([bm.verts.new(milieu + long_ * k * (.034 - .008 * t + .005 * frange(milieu, 30)) * H) for k in (-1, 1)])
+                    neufs += rangs[-1]
+                teindre([bm.faces.new((rangs[j][0], rangs[j][1], rangs[j + 1][1], rangs[j + 1][0])) for j in range(7)], "chiffon")
+            for n in neufs:
+                suit(n, pres)
+            teindre({f for n in neufs for f in n.link_faces}, "chiffon")
 
     # --- les yeux : deux billes laiteuses, tenues par la tête
     for o in yeux.values():
