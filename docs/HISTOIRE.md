@@ -6,7 +6,7 @@ Proposition à valider par le porteur. Il a approuvé l'idée générale le 2026
 
 **L'histoire.** Il y a quarante ans, des bombes nucléaires tombent sur le port. Le souffle éventre le quartier et fait tomber le pont du canal, puis une crue laisse partout une vase grise, irradiée : un poison qui ne se voit pas. Ceux qui ont continué à boire l'eau du quartier ont changé : ce sont les goules, les habitants d'avant. Les autres sont passés en face, sur la rive haute, que la crue n'a pas couverte. Les goules vont au bruit et ne nagent pas : le canal les arrête, sauf les jours où l'eau est basse. Ces jours-là, l'un de vous descend par le câble dans le quartier mort et y fait du bruit, pour qu'elles viennent à lui plutôt qu'à vous : le sonneur. Aujourd'hui, c'est toi. Le câble ne fait que descendre, et repartir à pied les mènerait chez toi. Les sonneurs d'avant t'ont laissé des caches et des cadres de barricade.
 
-**L'introduction.** Écran noir, trois lignes, puis la descente au câble : huit secondes pour voir le quartier d'en haut.
+**L'introduction.** Écran noir, trois lignes, puis huit secondes de descente au câble.
 
 > « L'eau est basse. Aujourd'hui, les goules peuvent passer. »
 > « Va en face et fais du bruit. Tant qu'elles viennent à toi, elles ne viennent pas à nous. »
@@ -17,12 +17,11 @@ Proposition à valider par le porteur. Il a approuvé l'idée générale le 2026
 **Ce que ta variante change.**
 
 - Elle règle le point faible : ton bruit est la mission, et des goules qui viennent toujours à toi, c'est le leurre qui marche. Reste vrai : tirer plus n'en attire pas plus.
-- Le quartier est vraiment vide, comme le dit le cahier.
-- Perdus : le panier au bout d'une corde, le linge propre en haut. À la place : des caches marquées d'un chiffon orange, et l'autre rive qu'on devine, avec ses fumées.
-- Les vagues : ton bruit porte de plus en plus loin, chaque groupe vient de plus loin, plus nombreux.
+- Le quartier est vraiment vide, comme le dit le cahier. Plus de panier ni de linge propre en haut : des caches au chiffon orange, et l'autre rive qu'on devine, avec ses fumées.
+- Les vagues : ton bruit porte de plus en plus loin, chaque groupe vient de plus loin.
 - Inventé pour que cela tienne : la rive d'en face est plus haute ; les goules ne passent le canal qu'à l'eau basse.
 
-**Dans le jeu.** Sans raison : les ennemis « explosif », « cracheur » et « élite », les trois atouts de l'atelier, les munitions lâchées par les goules, leur apparition hors de ta vue, l'achat au calme seulement. Fragiles : le prix des caches, l'intermède qu'un coup de feu n'écourte pas, les tourelles, les vagues sans fin, et ton bruit, qui ne change rien aux règles. Demandé à la carte : l'arrivée du câble sur le quai, l'autre rive au loin, la brume sur l'eau seulement, le canal à l'eau basse.
+**Dans le jeu** (table C). Sans raison : les ennemis « explosif », « cracheur » et « élite », les atouts de l'atelier, les munitions lâchées, l'apparition hors de ta vue, l'achat au calme seulement. Fragiles : le prix des caches, l'intermède, les tourelles, les vagues sans fin, ton bruit qui ne change rien aux règles. À la carte : le câble sur le quai, l'autre rive au loin, la brume sur l'eau seulement, l'eau basse.
 
 **Cinq questions.**
 
