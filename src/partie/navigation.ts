@@ -336,6 +336,13 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
           long = false
           trouve = NaN
           agent.requestMoveTarget(but)
+          // Vers un autre niveau, Detour commence par une recherche courte (vingt tours) vers la cible à vol d'oiseau, et fait
+          // partir le trajet du bout de cette recherche : sous un joueur debout sur le pont, donc par l'autre escalier, à
+          // contresens de ceux qui ont le plus court chemin (deux boules blindées face à face dans la halle jusqu'au
+          // replacement : simulation du ticket #23, économe, graine 119). Demandé comme Detour redemande lui-même ses trajets,
+          // il part du trajet en cours, ou de l'agent s'il n'en a pas (`targetReplan`, DetourCrowd.cpp, updateMoveRequest).
+          // Au même niveau rien ne change : de près, la recherche courte atteint le joueur, que l'ennemi suit au plus juste.
+          if (Math.abs(but.y - agent.position().y) > BOITE.y) agent.raw.targetReplan = true
           return true
         },
         arreter() {

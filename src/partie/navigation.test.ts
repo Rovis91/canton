@@ -148,6 +148,30 @@ test('un ennemi fait le détour d’une surface fermée, et repasse par elle une
   navigation.liberer()
 })
 
+// Ticket #23 : au sol dans la halle, devant la porte sud-est, vers un joueur sur le pont, au-dessus de la rue. Le plus court
+// chemin part à l'ouest, par l'escalier A ; à vol d'oiseau, le joueur est à l'est.
+test.for([
+  ['immobile', 0],
+  ['qui a fait un pas sur le pont pendant qu’il venait', 16],
+] as const)('un ennemi rejoint par le plus court chemin un joueur d’un autre niveau, %s', async ([, pasAvant]) => {
+  const navigation = await creerNavigation(ARENE)
+  const { rayon, vitesse } = TYPES.blindee
+  const depart = { x: 16.6, y: 0, z: 15.3 }
+  const joueur = { x: 25.5, y: ETAGE, z: 14 }
+  const agent = navigation.ajouter(depart.x, depart.y, depart.z, rayon, vitesse)
+  // Le temps du plus court chemin à sa vitesse, plus un dixième : par l'autre escalier, il lui en faut un tiers de plus.
+  const pas = (navigation.chemin(depart, joueur)! / vitesse) * 60 * 1.1
+  let arrive = false
+  for (let n = 0; n < pas && !arrive; n++) {
+    navigation.avancer()
+    agent.viser(n < pasAvant ? joueur.x - 0.7 : joueur.x, joueur.y, joueur.z)
+    const { x, y, z } = agent.position()
+    arrive = Math.hypot(x - joueur.x, z - joueur.z) < 1 && y > ETAGE - 0.5
+  }
+  expect(arrive).toBe(true)
+  navigation.liberer()
+})
+
 test('un ennemi placé hors du maillage va au point du maillage le plus proche ; sans sol praticable autour, c’est une erreur', async () => {
   const navigation = await creerNavigation(ARENE)
   const agent = navigation.ajouter(22, 0, 28, TYPES.boule.rayon, TYPES.boule.vitesse)
