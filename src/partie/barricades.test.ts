@@ -113,9 +113,9 @@ test.for(LES_TYPES)('C16, %s : il contourne quand le temps du détour est infér
   const { vitesse } = TYPES[type]
   const casser = tempsDeDestruction(type, B.barricade.solidite)
   const { percee } = await trajets(SANS_DETOUR)
-  // Le détour qui prend autant de temps que la percée ; l'essai court est aux deux tiers, l'essai long à une fois et demie.
+  // Le détour qui prend autant de temps que la percée ; l'essai court est à neuf dixièmes, l'essai long à onze.
   const egal = percee + casser * vitesse
-  for (const [part, attendu] of [[0.67, 'contourne'], [1.5, 'casse']] as const) {
+  for (const [part, attendu] of [[0.9, 'contourne'], [1.1, 'casse']] as const) {
     const decor = salle({ detour: porteDuDetour(egal * part) })
     const longueurs = await trajets(decor)
     expect(longueurs.percee).toBeCloseTo(percee, 1)
@@ -397,6 +397,15 @@ test('C26 : relâcher la touche, s’éloigner ou la fin de l’intermède annul
   expect(partie.etat.joueur.z).toBeGreaterThan(EMPLACEMENTS.porteSudOuest.centre[2] + 3.2)
   expect(partie.etat.invite).toBeNull()
   expect(partie.etat).toMatchObject({ argent, moment: 'intermede' })
+  // Revenu la touche toujours tenue : le geste est reparti de zéro, il en est à son premier pas quand l'invite revient.
+  for (let n = 0; n < 600 && !partie.etat.invite; n++) avancer(partie, 1, { interagir: true, avant: 1, lacet: NORD })
+  expect(partie.etat).toMatchObject({ argent, invite: { refus: null, geste: 1 / PAS_DE_POSE } })
+  // Entré dans le volume, la touche toujours tenue : le refus annule le geste, qui repart de zéro à la sortie.
+  for (let n = 0; n < 600 && partie.etat.invite?.refus !== 'dedans'; n++) avancer(partie, 1, { interagir: true, avant: 1, lacet: NORD })
+  expect(partie.etat).toMatchObject({ argent, invite: { refus: 'dedans', geste: 0 } })
+  for (let n = 0; n < 600 && partie.etat.invite?.refus !== null; n++) avancer(partie, 1, { interagir: true, avant: 1, lacet: SUD })
+  expect(partie.etat).toMatchObject({ argent, invite: { refus: null, geste: 1 / PAS_DE_POSE } })
+  avancer(partie, 1)
   // Revenu devant l'emplacement : la fin de l'intermède, écourté pendant le geste, l'annule.
   while (partie.etat.joueur.z > DEVANT_LA_PORTE.z) avancer(partie, 1, { avant: 1, lacet: NORD })
   expect(partie.etat.invite).toMatchObject({ refus: null, geste: 0 })
@@ -506,7 +515,7 @@ test('C27 : entamée puis abîmée, le même geste la remet intacte pour la part
     expect(du(partie, 'reparation')).toEqual([{ type: 'reparation', emplacement: 'porte', prix: reparation }])
     expect(partie.etat.argent).toBe((argent -= reparation))
     // Intacte de nouveau, au coup près que la boule a pu lui porter au même pas.
-    expect(porte().solidite).toBeGreaterThanOrEqual(solidite - degats)
+    expect([solidite, solidite - degats]).toContain(porte().solidite)
     expect(porte().etat).toBe('intacte')
   }
   // Détruite : l'emplacement est vide, et la barricade se rachète plein prix.
