@@ -1,0 +1,317 @@
+// Le moteur de son par lieu, en Web Audio (docs/recherche/son-banque-et-moteur.md). Il ne connaît ni la partie ni three : le jeu lui
+// dit où sont les oreilles, dans quel endroit, et ce qui fait du bruit. Il marche aussi hors temps réel (mesures.ts).
+//
+//   const moteur = creerMoteur(new AudioContext())   // dans un clic : le navigateur l'exige
+//   await moteur.charger()
+//   moteur.ecouter({ x, y, z, lacet }, endroit)       // à chaque image
+//   moteur.jouer('tir-pistolet')                      // le joueur lui-même
+//   moteur.jouer('goule-attaque', { position, endroit: celuiDeLaGoule })
+//   moteur.fond(true) ; moteur.avancer()              // à chaque image : souffle du vent, bois, tôle, bruits rares
+//
+// voix ─ passe-bas (mur) ─┬─ volume ─ gauche-droite ───────────────────────────┐
+//                         └─ part d'écho ─┬─ réverbération du lieu du joueur ──┼─ volume général ─ limiteur ─ sortie
+//                                         └─ écho de façade ───────────────────┤
+// vent (boucle, deux côtés décalés) ─ passe-bas (dedans) ──────────────────────┘
+//
+// shortcut: l'écho est celui du lieu du joueur, même pour un bruit né ailleurs ; à revoir si le porteur l'entend faux.
+import {
+  ACOUSTIQUES, acoustique, bruitDePas, creerFoulee, creerRares, etouffement, NATURES, placer, quiCede, reponse, varier,
+  type Acoustique, type Ecouteur, type Endroit, type Marcheur, type Position, type Sol,
+} from './acoustique.ts'
+import { BANQUE, CHOIX_DE_DEPART, SONS, type Choix, type NomSon } from './banque.ts'
+
+/** Secondes pour faire les deux tiers du chemin vers un nouveau réglage : passage d'un lieu à l'autre, déplacement d'une source. */
+const FONDU_LIEU = 0.15
+const FONDU_SOURCE = 0.04
+
+export interface Lecture {
+  /** D'où vient le son ; sans position, du joueur. */
+  position?: Position
+  /** L'endroit de la source ; sans lui, celui du joueur. */
+  endroit?: Endroit
+  /** Le jeu sait s'il y a une ligne droite sans mur jusqu'au joueur. */
+  degage?: boolean
+  /** Tourne sans fin, hors de la limite des voix : l'eau du canal. */
+  boucle?: boolean
+  vitesse?: number
+  /** Décibels de plus. */
+  plus?: number
+  /** Secondes à attendre avant de jouer. */
+  dans?: number
+}
+
+export interface Voix {
+  /** La source a bougé, ou n'est plus dans le même endroit. */
+  placer(position: Position, endroit?: Endroit, degage?: boolean): void
+  arreter(): void
+}
+
+export const DEHORS: Endroit = { lieu: 'dehors', nature: 'rue' }
+
+const NOMS_ACOUSTIQUES = Object.keys(ACOUSTIQUES) as Acoustique[]
+const TRAVAIL = ['travail-bois', 'travail-tole'] as const
+const RARES = ['rare-choc', 'rare-grincement', 'rare-animal', 'rare-orage'] as const
+export type BruitRare = (typeof RARES)[number]
+
+export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<string, AudioBuffer>(), hasard = Math.random } = {}) {
+  const gain = (volume: number, ...vers: AudioNode[]) => {
+    const noeud = new GainNode(contexte, { gain: volume })
+    for (const cible of vers) noeud.connect(cible)
+    return noeud
+  }
+  const vers = (reglage: AudioParam, valeur: number, fondu: number) => void reglage.setTargetAtTime(valeur, contexte.currentTime, fondu)
+
+  const limiteur = new DynamicsCompressorNode(contexte, { threshold: -3, knee: 0, ratio: 20, attack: 0.001, release: 0.1 })
+  limiteur.connect(contexte.destination)
+  const sortie = gain(1, limiteur)
+  const envoi = gain(1)
+
+  const lieux = Object.fromEntries(
+    NOMS_ACOUSTIQUES.map((nom) => {
+      const echo = ACOUSTIQUES[nom]
+      const [gauche, droite] = reponse(echo, contexte.sampleRate, hasard)
+      const tampon = new AudioBuffer({ length: gauche.length, numberOfChannels: 2, sampleRate: contexte.sampleRate })
+      tampon.copyToChannel(gauche, 0)
+      tampon.copyToChannel(droite, 1)
+      const reverberation = new ConvolverNode(contexte, { buffer: tampon })
+      reverberation.connect(sortie)
+      const entree = gain(0, reverberation)
+      envoi.connect(entree)
+      if (echo.facade) {
+        const retard = new DelayNode(contexte, { delayTime: echo.facade.retard, maxDelayTime: 1 })
+        const mat = new BiquadFilterNode(contexte, { type: 'lowpass', frequency: 1800 })
+        // Un deuxième retour, bien plus faible : la façade d'en face.
+        retard.connect(mat).connect(gain(echo.facade.niveau / echo.niveau, sortie))
+        mat.connect(gain(0.3, retard))
+        entree.connect(retard)
+      }
+      return [nom, entree]
+    }),
+  ) as Record<Acoustique, GainNode>
+
+  const aigusDuVent = new BiquadFilterNode(contexte, { type: 'lowpass', frequency: 4000 })
+  const vent = gain(0, sortie)
+  aigusDuVent.connect(vent)
+
+  let ecouteur: Ecouteur = { x: 0, y: 0, z: 0, lacet: 0 }
+  let ici: Endroit = DEHORS
+  let choix: Choix = { ...CHOIX_DE_DEPART }
+  let ventEnCours: AudioBufferSourceNode[] = []
+  let fondActif = false
+  let prochainSouffle = 0
+  let prochainTravail = 0
+  const rares = creerRares(hasard)
+  const dernieres = new Map<NomSon, number>()
+
+  interface Active {
+    nom: NomSon
+    importance: number
+    volume: number
+    boucle: boolean
+    replacer(fondu?: number): void
+    couper(): void
+  }
+  let voix: Active[] = []
+
+  const priseDuVent = () => (BANQUE['fond-vent'][choix['fond-vent']] ?? BANQUE['fond-vent'].a)?.[0]
+
+  function reglerVent(fondu: number, souffle = 1) {
+    const { vent: force, aigusDuVent: aigus } = NATURES[ici.nature]
+    vers(vent.gain, fondActif ? 10 ** ((SONS['fond-vent'].niveau - (priseDuVent()?.sonie ?? 0)) / 20) * force * souffle : 0, fondu)
+    vers(aigusDuVent.frequency, aigus, FONDU_LIEU)
+  }
+
+  function reglerLieu(immediat = false) {
+    const la = acoustique(ici)
+    for (const nom of NOMS_ACOUSTIQUES) {
+      const niveau = nom === la ? ACOUSTIQUES[nom].niveau * NATURES[ici.nature].echo : 0
+      if (immediat) lieux[nom].gain.setValueAtTime(niveau, contexte.currentTime)
+      else vers(lieux[nom].gain, niveau, FONDU_LIEU)
+    }
+    reglerVent(FONDU_LIEU)
+  }
+  reglerLieu(true)
+
+  function jouer(nom: NomSon, { position, endroit, degage, boucle = false, vitesse = 1, plus = 0, dans = 0 }: Lecture = {}): Voix | undefined {
+    const variantes = BANQUE[nom][choix[nom]] ?? BANQUE[nom].a ?? []
+    const rang = varier(variantes.length, dernieres.get(nom), hasard)
+    const prise = variantes[rang]
+    const tampon = prise && tampons.get(prise.adresse)
+    if (!tampon) return undefined
+    if (nom.startsWith('tir-') || nom.startsWith('goule-')) rares.danger(contexte.currentTime + dans)
+
+    const son = SONS[nom]
+    const calculer = () => placer(son.niveau - prise.sonie + plus, son, ecouteur, position, position ? etouffement(ici, endroit ?? ici, degage) : 0)
+    let place = calculer()
+    if (!boucle) {
+      const comptees = voix.filter((v) => !v.boucle)
+      const cede = quiCede(comptees, { importance: son.importance, volume: place.volume })
+      if (cede === 'aucune') return undefined
+      if (cede !== undefined) comptees[cede]!.couper()
+    }
+    dernieres.set(nom, rang)
+
+    const source = new AudioBufferSourceNode(contexte, { buffer: tampon, loop: boucle, playbackRate: vitesse })
+    const mur = new BiquadFilterNode(contexte, { type: 'lowpass', frequency: place.coupure, Q: 0 })
+    const direct = gain(place.volume)
+    const echo = gain(place.echo, envoi)
+    const cote = new StereoPannerNode(contexte, { pan: place.cote })
+    source.connect(mur).connect(direct).connect(cote).connect(sortie)
+    mur.connect(echo)
+
+    const active: Active = {
+      nom,
+      importance: son.importance,
+      volume: place.volume,
+      boucle,
+      replacer(fondu = FONDU_SOURCE) {
+        if (!position) return
+        place = calculer()
+        active.volume = place.volume
+        vers(direct.gain, place.volume, fondu)
+        vers(echo.gain, place.echo, fondu)
+        vers(cote.pan, place.cote, fondu)
+        vers(mur.frequency, place.coupure, fondu)
+      },
+      couper() {
+        voix = voix.filter((v) => v !== active)
+        vers(direct.gain, 0, 0.01)
+        vers(echo.gain, 0, 0.01)
+        source.stop(contexte.currentTime + 0.06)
+      },
+    }
+    voix.push(active)
+    source.onended = () => {
+      voix = voix.filter((v) => v !== active)
+      cote.disconnect()
+      echo.disconnect()
+    }
+    source.start(contexte.currentTime + dans)
+    return {
+      placer(nouvelle, nouvelEndroit = endroit, nouveauDegage = degage) {
+        position = nouvelle
+        endroit = nouvelEndroit
+        degage = nouveauDegage
+        active.replacer()
+      },
+      arreter: () => {
+        if (voix.includes(active)) active.couper()
+      },
+    }
+  }
+
+  /** Un bruit venu de quelque part autour du joueur. */
+  const autour = (metres: number): Position => {
+    const angle = hasard() * 2 * Math.PI
+    return { x: ecouteur.x + metres * Math.cos(angle), y: ecouteur.y, z: ecouteur.z + metres * Math.sin(angle) }
+  }
+  const parmi = <T>(liste: readonly T[]) => liste[Math.floor(hasard() * liste.length)]!
+  /** Les bruits rares viennent du dehors : dedans, un mur les étouffe. */
+  const jouerRare = (nom: BruitRare = parmi(RARES)) => jouer(nom, { position: autour(15 + 15 * hasard()), endroit: { lieu: ici.lieu, nature: 'rue' } })
+
+  return {
+    tampons,
+
+    /** Télécharge et décode les sons, tous ou ceux du choix en cours. Rend les adresses qui ont échoué : le reste se joue. */
+    async charger(lesquels: 'tous' | 'choisis' = 'choisis'): Promise<string[]> {
+      const adresses = Object.entries(BANQUE)
+        .flatMap(([nom, candidats]) => (lesquels === 'tous' ? Object.values(candidats).flat() : (candidats[choix[nom as NomSon]] ?? candidats.a ?? [])))
+        .map((prise) => prise.adresse)
+      const echecs: string[] = []
+      await Promise.all(
+        adresses.filter((adresse) => !tampons.has(adresse)).map(async (adresse) => {
+          try {
+            const reponseHttp = await fetch(adresse)
+            if (!reponseHttp.ok) throw new Error(`${reponseHttp.status}`)
+            tampons.set(adresse, await contexte.decodeAudioData(await reponseHttp.arrayBuffer()))
+          } catch {
+            echecs.push(adresse)
+          }
+        }),
+      )
+      return echecs
+    },
+
+    /** Change les candidats retenus ; un candidat inconnu retombe sur A. */
+    choisir(nouveau: Partial<Choix>) {
+      choix = { ...choix, ...nouveau }
+      if (nouveau['fond-vent'] && fondActif) {
+        this.fond(false)
+        this.fond(true)
+      }
+    },
+
+    ecouter(nouveau: Ecouteur, endroit: Endroit) {
+      const change = endroit.lieu !== ici.lieu || endroit.nature !== ici.nature || endroit.acoustique !== ici.acoustique
+      ecouteur = nouveau
+      ici = endroit
+      if (change) reglerLieu()
+      for (const v of voix) v.replacer(change ? FONDU_LIEU : FONDU_SOURCE)
+    },
+
+    jouer,
+    jouerRare,
+
+    /** Un marcheur : à chaque image, les mètres parcourus et la matière sous ses pieds. */
+    creerMarcheur(qui: Marcheur) {
+      const foulee = creerFoulee(qui)
+      return (metres: number, sol: Sol, lecture?: Lecture) => {
+        if (!foulee(metres)) return
+        const { nom, vitesse, plus } = bruitDePas(qui, sol)
+        jouer(nom, { ...lecture, plus, vitesse: vitesse * (0.95 + 0.1 * hasard()) })
+      }
+    },
+
+    /** Le vent, et avec `avancer` le bois, la tôle et les bruits rares. */
+    fond(actif: boolean) {
+      if (actif === fondActif) return
+      fondActif = actif
+      if (actif) {
+        const tampon = tampons.get(priseDuVent()?.adresse ?? '')
+        // La même boucle de chaque côté, décalée de moitié : le vent entoure, sans fichier stéréo.
+        ventEnCours = tampon
+          ? [-0.8, 0.8].map((pan, i) => {
+              const source = new AudioBufferSourceNode(contexte, { buffer: tampon, loop: true })
+              source.connect(new StereoPannerNode(contexte, { pan })).connect(aigusDuVent)
+              source.start(contexte.currentTime, (i * tampon.duration) / 2)
+              return source
+            })
+          : []
+        prochainTravail = contexte.currentTime + 4 + 8 * hasard()
+        prochainSouffle = 0
+      } else {
+        for (const source of ventEnCours) source.stop(contexte.currentTime + 1)
+      }
+      reglerVent(0.3)
+    },
+
+    /** À chaque image de jeu, pas en pause. */
+    avancer() {
+      if (!fondActif) return
+      const temps = contexte.currentTime
+      if (temps >= prochainSouffle) {
+        reglerVent(1.5, 0.6 + 0.8 * hasard())
+        prochainSouffle = temps + 3 + 4 * hasard()
+      }
+      if (temps >= prochainTravail) {
+        if (ici.nature === 'couvert') jouer(parmi(TRAVAIL), { position: autour(6 + 6 * hasard()) })
+        prochainTravail = temps + 8 + 17 * hasard()
+      }
+      if (rares.tour(temps)) jouerRare()
+    },
+
+    /** Tout se tait : le fond, et chaque bruit en cours. */
+    taire() {
+      for (const v of voix) v.couper()
+      this.fond(false)
+    },
+
+    volumeGeneral: (volume: number) => vers(sortie.gain, volume, 0.05),
+
+    /** Pour le diagnostic. */
+    get etat() {
+      return { temps: contexte.currentTime, contexte: contexte.state, tampons: tampons.size, voix: voix.map((v) => v.nom), endroit: ici, fond: fondActif, choix }
+    },
+  }
+}
+export type Moteur = ReturnType<typeof creerMoteur>
