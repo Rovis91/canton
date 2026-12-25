@@ -335,7 +335,9 @@ export function creerEnnemis(
     return longueur < 1e-6 || vue(de, [dx / longueur, dy / longueur, dz / longueur], longueur) === null
   }
   /** Relié à une entrée, toutes surfaces marquées ouvertes : le dessus d'un toit ou d'une caisse n'est pas le sol des ennemis. */
-  const relie = (p: Point) => entrees.length === 0 || navigation.chemin(point(entrees[0]!), p, true) !== null
+  // Cherché depuis le point : sur l'îlot d'un toit ou d'une caisse la recherche s'épuise tout de suite, alors que depuis l'entrée
+  // elle parcourait tout le quartier avant d'échouer (20 ms par pas sur le toit de la halle, relecture du ticket #47).
+  const relie = (p: Point) => entrees.length === 0 || navigation.chemin(p, point(entrees[0]!), true) !== null
   /** Juge où est le joueur : sur le sol des ennemis, ou hors de ce sol, avec le point où ils iront. */
   function juger(joueur: Regard) {
     if (joueur.auSol !== false || !quitte) quitte = { x: joueur.x, z: joueur.z, pieds: joueur.pieds }

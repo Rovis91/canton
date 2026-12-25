@@ -327,7 +327,9 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
     sol(ou, demiBoite) {
       inscrire()
       const { success, point } = requete.findClosestPoint(ou, { filter: detour, halfExtents: demiBoite })
-      return success ? { x: point.x, y: point.y, z: point.z } : null
+      // La boîte ne choisit que les polygones qui la recoupent : le point rendu peut en sortir de plusieurs mètres, il est écarté.
+      const dedans = success && Math.abs(point.x - ou.x) <= demiBoite.x + 1e-3 && Math.abs(point.y - ou.y) <= demiBoite.y + 1e-3 && Math.abs(point.z - ou.z) <= demiBoite.z + 1e-3
+      return dedans ? { x: point.x, y: point.y, z: point.z } : null
     },
     ajouter(x, y, z, rayon, vitesse, hauteur) {
       const point = surLeMaillage(x, y, z)

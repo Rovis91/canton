@@ -46,6 +46,35 @@ test.for(IMMOBILE)('C26, immobile %s : les goules viennent au plus près et il r
   partie.liberer()
 })
 
+test('C26, immobile au milieu du rebord de la trémie de D, sur le toit-terrasse : un coup à l’allonge, précédé de son signal, en moins de 30 s', async () => {
+  const goules = Array.from({ length: 10 }, (_, i) => ({ type: 'goule' as const, x: 62.5 + (i % 5), z: 28 + Math.floor(i / 5), pieds: 4.5 }))
+  const partie = await creerPartie({ decor: XIGUAN, depart: { x: 69.5, z: 31.4, pieds: 4.5 }, ennemis: goules, difficulte: B })
+  let signal = false
+  const coup = premierCoup(partie, () => ((signal ||= partie.etat.ennemis.some((e) => e.signal)), {}))
+  expect(coup, 'aucun coup en 30 s').toMatchObject({ allonge: true })
+  expect(signal).toBe(true)
+  expect(partie.etat.joueur).toMatchObject({ auSol: true })
+  expect(partie.etat.joueur.z).toBeCloseTo(31.4, 1)
+  expect(partie.etat.compteurs.replacements).toBe(0)
+  partie.liberer()
+})
+
+test('marcher sur un étal ne coûte pas trois fois plus qu’au sol : le point au plus près se rejuge à chaque pas', async () => {
+  // Allers-retours d'une seconde dans chaque sens, sur l'étal puis au sol à côté ; le rapport des deux durées ne dépend pas de
+  // la charge de la machine. Mesuré à la relecture : 1,3 avec la recherche depuis le point, 8 à 15 depuis l'entrée.
+  const duree = async (z: number, pieds: number) => {
+    const partie = await creerPartie({ decor: XIGUAN, depart: { x: 46, z, pieds }, ennemis: [{ type: 'goule', x: 48, z: 58 }], difficulte: B })
+    for (let pas = 0; pas < 60; pas++) partie.avancer(COMMANDES_NEUTRES)
+    const debut = performance.now()
+    for (let pas = 0; pas < 600; pas++) partie.avancer({ ...COMMANDES_NEUTRES, avant: 0.4, lacet: Math.floor(pas / 60) % 2 ? Math.PI / 2 : -Math.PI / 2 })
+    expect(partie.etat.joueur.pieds).toBeCloseTo(pieds, 1)
+    partie.liberer()
+    return performance.now() - debut
+  }
+  const auSol = await duree(54, 0)
+  expect((await duree(49.5, 1.3)) / auSol).toBeLessThan(3)
+})
+
 test.for([
   ['au milieu d’une caisse', { x: 41, z: 14.5, pieds: 1.7 }, { x: 41, z: 18 }],
   ['au milieu d’un étal du marché couvert, sous la mezzanine', { x: 48, z: 63.5, pieds: 1.3 }, { x: 48, z: 68 }],
