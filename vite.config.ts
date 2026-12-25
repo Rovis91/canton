@@ -29,5 +29,6 @@ export default defineConfig({
     license: { fileName: 'licences.txt' },
   },
   // Délai large : la machine du projet est lente quand plusieurs choses tournent, et les tests rejouent de longues parties.
-  test: { environment: 'node', testTimeout: 120_000 },
+  // `.claude/` : les copies de travail d'autres sessions (une autre branche) ne sont pas les tests de celle-ci.
+  test: { environment: 'node', testTimeout: 120_000, exclude: ['**/node_modules/**', '**/dist/**', '.claude/**'] },
 })
