@@ -29,11 +29,11 @@ Réserves, à dire au porteur :
 
 ## Banque de sons (page d'écoute, E3)
 
-Les candidats entre lesquels le porteur choisit sur la page d'écoute (`son.html`). 156 fichiers Ogg Vorbis dans `src/son/sons/`, 2,54 Mo ; un seul candidat par son restera dans le jeu, 1,1 à 1,3 Mo selon les choix. `outils/blender/banque-son.py` les refait tous à partir des originaux et dit, pour chacun, quel passage est pris.
+Les candidats entre lesquels le porteur choisit sur la page d'écoute (`son.html`). 163 fichiers Ogg Vorbis dans `src/son/sons/`, 2,48 Mo ; un seul candidat par son restera dans le jeu, 0,7 à 1,3 Mo selon les choix. `outils/blender/banque-son.py` les refait tous à partir des originaux et dit, pour chacun, quel passage est pris.
 
 - **Licence.** Tout est CC0. Pour chaque son Freesound, la page donnée ci-dessous a été ouverte le 2026-12-25 : elle affiche « Creative Commons 0 » et rien d'autre. Un nom d'auteur `deleted_user_…` est celui d'un compte fermé depuis ; la page et la licence restent.
 - **D'où viennent les fichiers.** Les sons Freesound ont été pris sans compte dans FSD50K (<https://zenodo.org/records/4060432>), le jeu de données publié par Freesound, qui contient ces sons convertis en mono 44,1 kHz. Le jeu, en tant que compilation, est en CC BY 4.0 : Fonseca, Favory, Pons, Font, Serra, « FSD50K: an open dataset of human-labeled sound events », 2020. L'archive de The Free Firearm Sound Library est celle décrite plus haut. Le lot de zer0_sol (`shotgunsounds.zip`) vient de sa page OpenGameArt, qui dit : « Feel free to use these sounds without attribution » ; le zip ne contient aucun fichier de licence.
-- **Modifications, les mêmes pour tous** : découpe, canaux mélangés en mono, 48 kHz, fondus de début et de fin, niveau égalisé à −20 LUFS sans dépasser −1 dB de crête, Ogg Vorbis 80 kb/s. En plus : les boucles (`fond-*`) ont leur fin fondue dans leur début ; les rechargements de pistolet sont un montage de plusieurs bruits, dont un accéléré. Aucune synthèse.
+- **Modifications, les mêmes pour tous** : découpe, canaux mélangés en mono, 48 kHz, fondus de début et de fin, niveau amené à −20 LUFS sans dépasser −1 dB de crête (les sons brefs restent plus faibles : leur sonie est dans `src/son/sonies.json`, le moteur rattrape), Ogg Vorbis 80 kb/s. En plus : les boucles (`fond-*`) ont leur fin fondue dans leur début ; les rechargements de pistolet sont un montage de plusieurs bruits, dont un accéléré. Aucune synthèse.
 
 | Fichiers (`src/son/sons/`) | Ce que c'est | Variantes | Source, auteur, page | Licence |
 |---|---|---|---|---|
@@ -56,8 +56,10 @@ Les candidats entre lesquels le porteur choisit sur la page d'écoute (`son.html
 | `pas-bois-a*` | pas, bois, candidat A | 5 | « wood_17c_boots_run.wav », sturmankin, <https://freesound.org/people/sturmankin/sounds/273399/> | CC0 |
 | `pas-bois-b*` | pas, bois, candidat B | 5 | « WoodType_1_Footstep_LeatherBoot.wav », monte32, <https://freesound.org/people/monte32/sounds/405112/> | CC0 |
 | `pas-bois-c*` | pas, bois, candidat C | 5 | « wood_18c_trekkingboots_run.wav », sturmankin, <https://freesound.org/people/sturmankin/sounds/273409/> | CC0 |
-| `pas-eau-a*` | pas, flaque, candidat A | 4 | « running through a puddle », launemax, <https://freesound.org/people/launemax/sounds/249930/> | CC0 |
+| `pas-eau-a*` | pas, flaque, candidat A | 3 | « running through a puddle », launemax, <https://freesound.org/people/launemax/sounds/249930/> | CC0 |
 | `pas-eau-b*` | pas, flaque, candidat B | 5 | « walking on wet road.wav », Ethanred1, <https://freesound.org/people/Ethanred1/sounds/404472/> | CC0 |
+| `pas-sable-a*` | pas, sable (en fait de la poussière), candidat A | 5 | « Walking on dust.wav », JanIsAGuy, <https://freesound.org/people/JanIsAGuy/sounds/431893/> | CC0 |
+| `pas-sable-b*` | pas, sable (en fait de la terre et du gravier), candidat B | 5 | « Footsteps_6_Dirt_shoe.wav », monte32, <https://freesound.org/people/monte32/sounds/353799/> | CC0 |
 | `pas-verre-a*` | pas, verre cassé, candidat A | 4 | « Glass smash under boot (+ footsteps) », peridactyloptrix, <https://freesound.org/people/peridactyloptrix/sounds/208696/> | CC0 |
 | `pas-verre-b*` | pas, verre cassé, candidat B | 2 | « pied sur Neon Eclate.wav », cidchili, <https://freesound.org/people/cidchili/sounds/51734/> | CC0 |
 | `goule-pas-pierre-a*` | pas de goule, pierre, candidat A | 4 | « Footstep Drag Indoors .wav », abbahoot, <https://freesound.org/people/abbahoot/sounds/221650/> | CC0 |
@@ -75,7 +77,6 @@ Les candidats entre lesquels le porteur choisit sur la page d'écoute (`son.html
 | `goule-attaque-c*` | goule qui va frapper, candidat C | 1 | « not quite human grunts 1 », Halgrimm, <https://freesound.org/people/Halgrimm/sounds/218893/> | CC0 |
 | `goule-mort-a*` | mort d’une goule, candidat A | 1 | « Groan_male_normalised.wav », deleted_user_2104797, <https://freesound.org/people/deleted_user_2104797/sounds/171758/> | CC0 |
 | `goule-mort-b*` | mort d’une goule, candidat B | 1 | « Male_Death_03 », Artmasterrich, <https://freesound.org/people/Artmasterrich/sounds/345450/> | CC0 |
-| `goule-mort-c*` | mort d’une goule, candidat C | 1 | « Dragons Dying Breath », MickBoere, <https://freesound.org/people/MickBoere/sounds/276577/> | CC0 |
 | `goule-touchee-a*` | balle dans une goule, candidat A | 1 | « Squelch_4.wav », deleted_user_2104797, <https://freesound.org/people/deleted_user_2104797/sounds/148972/> | CC0 |
 | `goule-touchee-b*` | balle dans une goule, candidat B | 4 | « Hands.wav », sergiovasquez, <https://freesound.org/people/sergiovasquez/sounds/395375/> | CC0 |
 | `goule-touchee-c*` | balle dans une goule, candidat C | 4 | « Fist Hitting Hand », Timmeh515, <https://freesound.org/people/Timmeh515/sounds/413292/> | CC0 |
@@ -91,8 +92,7 @@ Les candidats entre lesquels le porteur choisit sur la page d'écoute (`son.html
 | `chute-corps-b*` | chute d’un corps, candidat B | 1 | « BodyFall.wav », 000600, <https://freesound.org/people/000600/sounds/187136/> | CC0 |
 | `chute-corps-c*` | chute d’un corps, candidat C | 1 | « Thump; close.wav », TylerAM, <https://freesound.org/people/TylerAM/sounds/389665/> | CC0 |
 | `fond-vent-a*` | vent (boucle), candidat A | 1 | « WindBlowing.wav », ciaranm758, <https://freesound.org/people/ciaranm758/sounds/422859/> | CC0 |
-| `fond-vent-b*` | vent (boucle), candidat B | 1 | « ruin wind.wav », Zixem, <https://freesound.org/people/Zixem/sounds/69509/> | CC0 |
-| `fond-vent-c*` | vent (boucle), candidat C | 1 | « Soft Wind Blowing.mp3 », Aeonemi, <https://freesound.org/people/Aeonemi/sounds/180328/> | CC0 |
+| `fond-vent-b*` | vent (boucle), candidat B | 1 | « Soft Wind Blowing.mp3 », Aeonemi, <https://freesound.org/people/Aeonemi/sounds/180328/> | CC0 |
 | `fond-eau-a*` | eau du canal (boucle), candidat A | 1 | « canalloop.wav », kim.headlee, <https://freesound.org/people/kim.headlee/sounds/184622/> | CC0 |
 | `fond-eau-b*` | eau du canal (boucle), candidat B | 1 | « boat_on_the_dock.wav », suonidigenova, <https://freesound.org/people/suonidigenova/sounds/55041/> | CC0 |
 | `fond-eau-c*` | eau du canal (boucle), candidat C | 1 | « floatingpier.wav », aerror, <https://freesound.org/people/aerror/sounds/350755/> | CC0 |
@@ -111,5 +111,8 @@ Les candidats entre lesquels le porteur choisit sur la page d'écoute (`son.html
 
 Réserves :
 
+- **Sable.** Les pas dans du vrai sable trouvés en CC0 ont la mer ou le vent derrière eux : les deux candidats sont de la poussière et de la terre.
 - **Rechargement de pistolet.** Aucun enregistrement libre d'un vrai rechargement n'a pu être pris sans compte : les deux candidats sont composés avec un couteau papillon, une agrafeuse et une culasse de fusil à pompe. De vrais existent en CC0, à télécharger à la main : adresses dans `docs/recherche/son-banque-et-moteur.md`.
-- **Voix de goule C, alerte** (`goule-alerte-c*`) **et attaque A** : l'auteur écrit en plaisantant « Recorded from a live zombie » ; il ne dit donc pas comment le son a été fait.
+- **Voix de goule C, alerte** (`goule-alerte-c*`) **et attaque A** : l'auteur écrit en plaisantant « Recorded from a live zombie » ; il ne dit donc pas comment le son a été fait. Gardés : rien n'y désigne une autre œuvre. Un doute de plus les écarterait.
+- **Saturation.** `goule-alerte-a` : 2,9 % des échantillons de la prise d'origine touchent le plafond (l'auteur dit que son micro est mauvais). À juger à l'oreille.
+- **Écartés après relecture.** « ruin wind.wav » (Freesound 69509), CC0 affiché mais origine douteuse : format d'ancien fichier de jeu, et le même compte publie d'autres « Ambient » aux noms de zones de jeu. « Dragons Dying Breath » (276577) : 18,7 % de la prise au plafond.

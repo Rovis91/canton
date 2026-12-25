@@ -2,13 +2,17 @@
 # vitesse, montage bout à bout, niveau, fondus. Sources, auteurs et licences : docs/SONS.md, « Banque de sons ».
 #
 #   "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup ^
-#       --python outils/blender/banque-son.py -- <dossier des sources>
+#       --python outils/blender/banque-son.py -- <dossier des sources> [<début de nom>…]
+#
+# Sans nom, tout est refait ; avec, seulement les sons qui commencent ainsi. L'encodeur tire un numéro au hasard dans chaque fichier :
+# le même son refait donne d'autres octets, pas un autre son.
 #
 # Le dossier des sources contient :
 #   fsd/<numéro>.wav            le clip de ce numéro Freesound dans FSD50K (https://zenodo.org/records/4060432)
 #   ffsl/<arme>/<prise>.wav     « Prepared SFX Library » de The Free Firearm Sound Library
 #   zer0sol/<nom>.mp3           « Shotgun reload sound effects » de zer0_sol
 # Blender sert de lecteur et d'encodeur de sons (module aud), comme dans sons.py.
+import json
 import os
 import sys
 
@@ -59,20 +63,22 @@ SONS = {
     'pas-bois-a': pas('fsd/273399', 'course', 0.26),
     'pas-bois-b': pas('fsd/405112', [0.14, 1.14, 3.16, 6.5, 7.33], 0.4),
     'pas-bois-c': pas('fsd/273409', 'course', 0.26),
-    'pas-eau-a': pas('fsd/249930', [0.69, 1.79, 2.21, 2.43], 0.4),
+    'pas-eau-a': [m('fsd/249930', 0.68, 1.05), m('fsd/249930', 1.78, 2.18), m('fsd/249930', 2.42, 2.67)],
     'pas-eau-b': pas('fsd/404472', [0.91, 1.97, 3.08, 5.25, 6.28], 0.4),
-    'pas-verre-a': pas('fsd/208696', [2.15, 2.55, 3.62, 4.23], 0.4),
+    'pas-sable-a': pas('fsd/431893', [0.18, 1.46, 2.61, 4.53, 7.0], 0.3),
+    'pas-sable-b': pas('fsd/353799', [0.33, 1.32, 2.28, 4.18, 5.15], 0.42),
+    'pas-verre-a': [*pas('fsd/208696', [2.15, 2.55, 3.62], 0.4), m('fsd/208696', 4.22, 4.51)],
     'pas-verre-b': pas('fsd/51734', [0.57, 1.75], 0.6),
     # Pas des goules
     'goule-pas-pierre-a': [m('fsd/221650', 0.6, 2.4), m('fsd/221650', 2.8, 4.7), m('fsd/221650', 5.05, 6.8), m('fsd/221650', 7.35, 9.2)],
     'goule-pas-pierre-b': pas('fsd/273102', 'course', 0.4),
-    'goule-pas-bois-a': pas('fsd/273384', [0.76, 3.93, 7.02, 8.58, 9.43, 12.79], 0.6),
+    'goule-pas-bois-a': [*pas('fsd/273384', [0.76, 3.93, 8.58, 12.79], 0.6), m('fsd/273384', 7.01, 7.4), m('fsd/273384', 9.42, 9.9)],
     'goule-pas-bois-b': [m('fsd/428981', 0.6, 1.3), m('fsd/428981', 1.35, 2.0), m('fsd/428981', 2.02, 2.55)],
     # Voix des goules
     'goule-repos-a': [m('fsd/426229', 1.45, 4.2), m('fsd/426229', 4.2, 6.95), m('fsd/426229', 6.95, 9.6)],
     'goule-repos-b': [m('fsd/205012', 0, 2.8), m('fsd/205012', 2.8, 5.3), m('fsd/205012', 5.3, 7.9)],
     'goule-repos-c': [m('fsd/202066', 1.3, 3.05), m('fsd/202066', 3.05, 4.4), m('fsd/202066', 5.2, 6.6)],
-    'goule-alerte-a': [m('fsd/340940', 0, 1.8)],
+    'goule-alerte-a': [m('fsd/340940', 0, 3.15)],
     'goule-alerte-b': [m('fsd/104029', 0.05, 2.6), m('fsd/104030', 0.9, 4.2), m('fsd/104032', 0.1, 3.4)],
     'goule-alerte-c': [m('fsd/196718', 0.1, 2.3), m('fsd/196721', 0.1, 3.8), m('fsd/196723', 0, 3.6)],
     'goule-attaque-a': [m('fsd/196720', 0.15, 1.15)],
@@ -80,7 +86,6 @@ SONS = {
     'goule-attaque-c': [m('fsd/218893', 1.84, 2.4)],
     'goule-mort-a': [m('fsd/171758', 0.25, 3.9)],
     'goule-mort-b': [m('fsd/345450', 0, 1.8)],
-    'goule-mort-c': [m('fsd/276577', 1.35, 5.8)],
     # Coups
     'goule-touchee-a': [m('fsd/148972', 0.1, 0.6)],
     'goule-touchee-b': pas('fsd/395375', [0.27, 1.79, 5.27, 16.62], 0.25),
@@ -95,13 +100,12 @@ SONS = {
     'barricade-casse-b': [m('fsd/109359', 0.98, 2.5)],
     'barricade-casse-c': [m('fsd/349267', 0.15, 1.4)],
     # Chute d'un corps
-    'chute-corps-a': [m('fsd/346692', 0.08, 1.2), m('fsd/346693', 0.3, 1.6), m('fsd/346694', 0.25, 1.3), m('fsd/346695', 0.2, 1.2)],
+    'chute-corps-a': [m('fsd/346692', 0.4, 1.2), m('fsd/346693', 0.7, 1.6), m('fsd/346694', 0.35, 1.3), m('fsd/346695', 0.55, 1.2)],
     'chute-corps-b': [m('fsd/187136', 0.28, 1.0)],
     'chute-corps-c': [m('fsd/389665', 0.4, 1.4)],
     # Fond du monde : boucles (fin fondue dans le début)
     'fond-vent-a': [m('fsd/422859', 1.0, 9.8)],
-    'fond-vent-b': [m('fsd/69509', 0.1, 9.8)],
-    'fond-vent-c': [m('fsd/180328', 0, 6.6)],
+    'fond-vent-b': [m('fsd/180328', 0, 6.6)],
     'fond-eau-a': [m('fsd/184622', 0, 16.3)],
     'fond-eau-b': [m('fsd/55041', 0, 19.8)],
     'fond-eau-c': [m('fsd/350755', 0, 7.2)],
@@ -121,8 +125,8 @@ SONS = {
     'rare-orage-a': [m('fsd/414064', 0.2, 13.0)],
 }
 
-# Niveau visé de chaque son (moyenne des 400 ms les plus fortes, pondérée comme l'oreille) : tous pareils ici ; ce qui doit être
-# fort ou discret dans le jeu se règle dans src/son/banque.ts. La crête ne dépasse jamais -1 dB : un tir n'atteint donc pas ce niveau.
+# Sonie visée (les 400 ms les plus fortes, pondérées comme l'oreille). La crête ne dépasse jamais -1 dB : un son bref reste donc plus
+# faible. La sonie obtenue par chaque fichier est écrite dans src/son/sonies.json, et le moteur rattrape la différence.
 CIBLE = -20
 
 _lus = {}
@@ -178,9 +182,11 @@ def ponderer(x):
     return np.fft.irfft(np.fft.rfft(x, n) * h1 * h2, n)[: len(x)]
 
 
-def niveau(x):
-    """Sonie des 400 ms les plus fortes, en LUFS."""
+def niveau(x, boucle=False):
+    """Sonie en LUFS : des 400 ms les plus fortes, ou de toute la durée pour une boucle (une rafale n'y compte pas plus que le reste)."""
     p = ponderer(x) ** 2
+    if boucle:
+        return -0.691 + 10 * np.log10(p.mean() + 1e-12)
     c = np.concatenate([[0], np.cumsum(p)])
     w = min(len(p), int(0.4 * F))
     return -0.691 + 10 * np.log10((c[w:] - c[:-w]).max() / (0.4 * F) + 1e-12)
@@ -196,11 +202,15 @@ def boucler(x, fondu=1.5):
 
 
 if __name__ == '__main__':
-    origine = sys.argv[sys.argv.index('--') + 1]
+    origine, *seulement = sys.argv[sys.argv.index('--') + 1 :]
     sortie = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'son', 'sons')
     os.makedirs(sortie, exist_ok=True)
     total = 0
+    registre = os.path.join(sortie, '..', 'sonies.json')
+    sonies = json.load(open(registre, encoding='utf-8')) if seulement and os.path.exists(registre) else {}
     for nom, variantes in SONS.items():
+        if seulement and not nom.startswith(tuple(seulement)):
+            continue
         for rang, variante in enumerate(variantes() if callable(variantes) else variantes, 1):
             parties = [np.zeros(int(p[1] * F)) if p[0] is None else morceau(*p) for p in variante]
             x = np.concatenate(parties)
@@ -212,7 +222,11 @@ if __name__ == '__main__':
             x *= gain
             chemin = os.path.join(sortie, f'{nom}{rang}.ogg')
             aud.Sound.buffer(x.astype(np.float32).reshape(-1, 1), F).write(chemin, F, 1, aud.FORMAT_FLOAT32, aud.CONTAINER_OGG, aud.CODEC_VORBIS, DEBIT)
+            sonies[f'{nom}{rang}'] = round(float(niveau(x, nom.startswith('fond-'))), 1)
             poids = os.path.getsize(chemin)
             total += poids
             print(f'{nom}{rang} | {len(x) / F:.2f} s | gain {20 * np.log10(gain):+.1f} dB | {niveau(x):.1f} LUFS | crête {20 * np.log10(np.abs(x).max()):.1f} | {poids} o')
+    with open(registre, 'w', encoding='utf-8', newline='\n') as fichier:
+        json.dump(dict(sorted(sonies.items())), fichier, indent=2)
+        fichier.write('\n')
     print(f'TOTAL {total} octets')

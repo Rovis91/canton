@@ -27,6 +27,16 @@ test('chaque fichier de la banque a sa ligne CC0 dans docs/SONS.md, avec sa sour
   }
 })
 
+test('le registre donne pour chaque candidat les pages Freesound que le script de découpe emploie', () => {
+  const script = readFileSync(new URL('./blender/banque-son.py', import.meta.url), 'utf8')
+  const numeros = (texte: string, motif: RegExp) => [...new Set([...texte.matchAll(motif)].map((t) => t[1]))].sort()
+  for (const { candidat, source } of registre) {
+    const recette = script.split(/\r?\n/).find((ligne) => ligne.trim().startsWith(`'${candidat}':`))
+    expect(recette, candidat).toBeDefined()
+    expect(numeros(source, /\/sounds\/(\d+)\//g), candidat).toEqual(numeros(recette!, /fsd\/(\d+)/g))
+  }
+})
+
 test('des Ogg Vorbis mono à 48 kHz', () => {
   for (const [nom, contenu] of octets) {
     expect(contenu.toString('latin1', 0, 4), nom).toBe('OggS')

@@ -9,20 +9,20 @@
 1. **Banque : FSD50K**, le jeu de données publié par Freesound. 51 197 sons, dont environ 19 900 en CC0, téléchargeables sans compte. Chaque son retenu est relu sur sa page Freesound.
 2. **Tirs : The Free Firearm Sound Library**, déjà dans le projet.
 3. **Moteur : Web Audio du navigateur, sans bibliothèque**, avec un calcul du placement écrit à la main (gauche-droite, distance, étouffement) pour qu'il se teste sans navigateur.
-4. **Poids** : 2,54 Mo pour tous les candidats, 1,1 à 1,3 Mo une fois les choix faits, soit moins d'un dixième des 15 Mo.
+4. **Poids** : 2,48 Mo pour tous les candidats, 0,7 à 1,3 Mo une fois les choix faits, soit moins d'un dixième des 15 Mo.
 
 ## Les banques
 
 | Banque | Licence | Accès | Verdict |
 |---|---|---|---|
-| FSD50K, <https://zenodo.org/records/4060432>, copie son par son <https://huggingface.co/datasets/Fhrozen/FSD50k> | chaque son garde la sienne (CC0, CC BY, CC BY-NC, Sampling+) ; la compilation est CC BY 4.0 | libre, sans compte | **retenue**, sons CC0 seulement |
+| FSD50K, <https://zenodo.org/records/4060432>, copie son par son <https://huggingface.co/datasets/Fhrozen/FSD50k> | chaque son garde la sienne (CC0, CC BY, CC BY-NC, Sampling+) ; la compilation est CC BY 4.0. Sa page demande d'écrire aux auteurs pour un usage commercial de FSD50K : nous n'utilisons pas le jeu de données, seulement des sons CC0 qu'il contient, dont la licence autorise tout usage ; à relire si le jeu devient commercial | libre, sans compte | **retenue**, sons CC0 seulement |
 | Freesound, <https://freesound.org> | CC0, CC BY, CC BY-NC selon le son | fichiers d'origine : compte nécessaire ; pages lisibles, sauf recherche et API | pages lues pour relire les licences ; aucun fichier pris |
 | LaSonothèque / BigSoundBank, <https://lasonotheque.org> (Joseph Sardin, enregistre lui-même) | CC0 affiché son par son | son fichier `ai.txt` demande que l'utilisateur télécharge lui-même | **pour le porteur**, liste ci-dessous |
 | OpenGameArt, Kenney | CC0 selon les lots | `robots.txt` refuse les robots d'assistance, Claude nommé | rien pris pendant cette recherche ; les deux lots utilisés (tirs, `shotgunsounds.zip`) avaient été pris avant, à la recherche de l'échantillon |
 | « The Designer's Choice », Nicholas A. Judy (Internet Archive) | la page dit CC0, le `License.txt` du lot est une licence maison avec usages interdits | libre | **écartée** : les deux se contredisent (règle de `sons-v1.md` § 5) |
 | Sons du parc de Yellowstone (NPS), <https://www.nps.gov/yell/learn/photosmultimedia/soundlibrary.htm> | domaine public | libre | pas utilisée ; en réserve pour la nature |
 
-Règles de tri, en plus de la licence : l'auteur dit avoir enregistré lui-même quand il dit quelque chose ; écartés, les extraits de vidéo, les sons faits à partir de ceux d'un autre, ceux créés par un logiciel, et ceux dont la page Freesound a disparu (404) : 402402, 350578, 182898, 182904, 182915.
+Règles de tri, en plus de la licence : l'auteur dit avoir enregistré lui-même quand il dit quelque chose ; écartés, les extraits de vidéo, les sons faits à partir de ceux d'un autre, ceux créés par un logiciel, et ceux dont la page Freesound a disparu (404) : 402402, 350578, 182898, 182904, 182915. Écarté pour doute sur l'origine malgré un CC0 affiché : 69509, « ruin wind.wav » (format d'ancien fichier de jeu, autres sons du compte aux noms de zones de jeu).
 
 ### Ce qui manque, et où le porteur peut le prendre
 
@@ -32,7 +32,9 @@ Rien n'attend ces fichiers : la page d'écoute marche sans eux.
 |---|---|---|
 | Un vrai rechargement de pistolet | <https://lasonotheque.org/pistolet-chargement-1-s1988.html>, puis `pistolet-chargement-2-s1989`, `-3-s1990`, `-4-s1991` | le WAV de chacune ; vérifier « Gratuit et Libre de droits » |
 | La culasse qui claque | <https://lasonotheque.org/pistolet-armement-4-s1987.html> | le WAV |
+| Des pas dans du vrai sable, sans la mer derrière | <https://lasonotheque.org/search?q=pas+sable> | le WAV ; vérifier « Gratuit et Libre de droits » (page de recherche non ouverte par moi) |
 | Autre rechargement | <https://freesound.org/people/Physon712/sounds/580869/>, CC0 lu sur la page le 2026-12-25 | compte gratuit nécessaire |
+| Tourelles, bidons, interface | hors de cette recherche, avec leur étape | — |
 | Mitrailleuse lourde | non trouvée en source sûre ; à rechercher à E5, avec l'arme | — |
 
 ## Le moteur
@@ -59,3 +61,5 @@ Ajouts de cette note :
 - Que chaque auteur Freesound ait bien enregistré ce qu'il publie : seule la page a été lue.
 
 ## Relectures
+
+Revue de la note et de `SON_PROPOSITION.md` : PASS le 2026-12-25, sur `0eac8fd`. Six mineurs, corrigés : poids annoncé, consigne commerciale de FSD50K, refus de LaSonothèque mal décrit, adresses promises, pas des goules, manques à lister.
