@@ -53,7 +53,7 @@ Lu par `window.echantillon.rendu` pendant la mesure (caméra fixe au fond de la 
 
 - Le décor compte 10 142 triangles (10 198 avec les flaques) : un appel en A, onze en B, douze en C.
 - Les trente goules comptent 20 472 triangles (24 de 644, 6 de 836) et 66 appels avec leurs ombres rondes : c'est l'essentiel des appels, et three ne sait pas regrouper des maillages à squelette.
-- En promenade s'ajoutent l'arme et jusqu'à quarante impacts (un appel et 80 triangles chacun). A et B ont été lus avec ces quarante impacts à l'écran (126 et 136 appels, 37 420 triangles) : les chiffres du tableau en sont déduits ; C a été relu sans.
+- En promenade s'ajoutent l'arme et jusqu'à quarante impacts (un appel et 80 triangles chacun). A et B ont été lus avec ces quarante impacts à l'écran (126 et 136 appels, 37 420 triangles) : les chiffres du tableau en sont déduits ; C a été relu sans. Depuis, la mesure cache les impacts : le relevé d'images en retard du § 3 a été pris sans aucun impact (page rechargée avant chaque mesure).
 - Pour le quartier : environ 90 000 triangles de décor à densité égale, non mesuré. À E4, découper le décor en morceaux que la caméra peut écarter.
 
 ## 3. Images en retard

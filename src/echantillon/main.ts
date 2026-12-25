@@ -71,6 +71,8 @@ const suivreLaHorde = () =>
     const centre = ennemi.vise ? COIN.emplacements?.[ennemi.vise]?.centre : undefined
     return centre ? { x: centre[0], z: centre[2] } : partie.etat.joueur
   })
+// Un premier pas avant d'ouvrir : les goules sont dans la rue derrière le panneau, pas une rue vide.
+partie.avancer({ ...commandesEchantillon(tenues), ...souris, ...vue, prendre: null })
 suivreLaHorde()
 
 // Diagnostic en lecture, pour les vérifications de l'agent dans la console.

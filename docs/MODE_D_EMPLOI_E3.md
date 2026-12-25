@@ -57,4 +57,5 @@ Les lettres A, B, C désignent à la fois les traitements et les sons : réponds
 ## Ce que j'ai vérifié, et ce que je n'ai pas pu juger
 
 - Vérifié : la page s'ouvre sans erreur ; les trois traitements s'affichent et se changent sans rechargement ni déplacement ; les barricades sont à leur porte et suivent les règles de l'étape 2 ; trente goules marchent, signalent, frappent et meurent ; chaque tir joue le bon enregistrement ; le poids (3,4 Mo sur 15, soit 18 à 22 % selon le traitement) ; les images en retard sur la machine du projet : 1,2 à 1,5 % dans les trois traitements (`docs/recherche/mesures-e3.md`).
+- Captures prises par l'agent dans son navigateur d'essai (fenêtre en hauteur) : `docs/captures-e3/`.
 - Pas pu juger : si c'est beau, si la goule fait peur, si les sons sonnent juste. Je n'entends pas, et je ne vois que des captures fixes. Mon relevé d'images en retard a été pris sans personne devant l'écran : le tien fait foi.

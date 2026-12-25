@@ -1,4 +1,8 @@
 /* Ce que l'échantillon ajoute à la feuille du jeu : le rappel du traitement et des touches, en bas à gauche, et le poids. */
+/* Pendant la mesure l'image est en 16/9 quelle que soit la fenêtre : elle garde ses proportions au lieu de s'étirer. */
+#scene {
+  object-fit: contain;
+}
 #legende {
   position: fixed;
   left: 1.5rem;

@@ -357,9 +357,12 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
 
   const marques = Array.from({ length: 40 }, () => new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), new THREE.MeshBasicMaterial({ color: 0x1a1a1a })))
   let marquesPosees = 0
+  // Dans un groupe : la mesure les cache d'un coup, pour que son chiffre ne dépende pas de ce qu'on a tiré avant.
+  const impacts = new THREE.Group()
+  scene.add(impacts)
   for (const m of marques) {
     m.visible = false
-    scene.add(m)
+    impacts.add(m)
   }
 
   let traitement: Traitement = 'A'
@@ -454,7 +457,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
       derniereImage = maintenant
       poserGoules(goules, part, dt)
       pluie.position.y = -(((maintenant / 1000) * VITESSE_PLUIE) % HAUTEUR_PLUIE)
-      arme.visible = enMain !== null
+      arme.visible = impacts.visible = enMain !== null
       if (enMain) {
         const proportions = PROPORTIONS[enMain.portees[enMain.enMain]!.nom]
         arme.scale.set(...proportions)

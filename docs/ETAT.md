@@ -161,11 +161,50 @@ Section tenue par la session de E3, qui travaille dans la copie de travail `.cla
 
 E3 (échantillon de style) est ouverte le 2026-12-25. Réponses du porteur à l'ouverture (`DECISIONS.md`, lignes du 2026-12-25) : les ennemis sont des goules ; la barricade reste cassable, en plus solide ; le travail de son commence à E3 ; il ne valide pas la spec, il ne voit que l'échantillon fini.
 
-Où en est E3 :
+**Où en est E3 : l'échantillon est fabriqué et attend le jugement du porteur.** Il s'ouvre par `Lancer Echantillon.cmd`, dans la copie de travail ; `docs/MODE_D_EMPLOI_E3.md` dit quoi regarder et pose les douze questions. Rien n'est poussé dans `main`.
 
-1. Cahier v0.8, `DECISIONS.md`, `IDEES.md`, glossaire (goule, goule blindée, échantillon, traitement), recette du navigateur du sceptique (étape 2, la note « à reporter à l'ouverture de E3 » plus haut est donc faite) : écrits (`a4bee12`). Revue cahier v0.8 : FAIL puis PASS le 2026-12-25 (revue complète de `a4bee12` : un bloquant, le prix du § 8 ne disait pas que E3 habille deux ennemis ni que la goule n'entre dans le jeu qu'à E6 ; vérification limitée n° 1 de `89eabc2` : PASS). Mineurs du PASS corrigés, documents seulement ; reste : la recette du navigateur ne couvre pas encore la page de l'échantillon (à écrire avec le ticket du socle). À recopier dans « Verdicts » à la fusion.
+Ce qui existe sur la branche :
 
-À la fusion dans `main` : `DECISIONS.md` porte deux fois la réponse sur la barricade (ici, et la ligne du 2026-12-25 sur la solidité modifiée par `main`) : n'en garder qu'une ; l'en-tête du cahier (v0.8) tient sur une ligne, conflit certain si `main` a touché le cahier.
+- Spec : issue #24 (ouverte jusqu'au jugement du porteur). Tickets #25 socle, #26 coin de rue en trois traitements, #27 barricade, #28 goules, #29 sons, #30 mesures, #31 mode d'emploi et livraison.
+- Page à part `echantillon.html` (`src/echantillon/`), port 4183, qui lit le moteur de `src/partie/` et `src/jeu/` sans les modifier (`git diff main...HEAD -- src/partie src/jeu index.html` est vide).
+- Modèles sortis de scripts Blender du dépôt : `outils/blender/coin.py` (deux modèles et une image de lumière), `barricade.py` (trois états), `goule.py` (goule et goule blindée, quinze os, cinq mouvements), `sons.py` (découpe des six tirs). Images et sons de tiers : `docs/ASSETS.md`, `docs/SONS.md` (tous CC0).
+- Notes de recherche : `docs/recherche/rendu-echantillon.md`, `animation-creature.md`, `sons-v1.md`, `mesures-e3.md`.
+- Mesures (`mesures-e3.md`) : 3,42 Mo compressés sur 15 (A 18 %, B 21 %, C 22 % du budget) ; avec trente goules, 86 à 98 appels de dessin et 34 000 triangles ; images en retard relevées par l'auteur sur la machine du projet, 1,2 à 1,5 % dans les trois traitements. Le premier traitement C (passe d'écran pour l'étalonnage) tombait à 38 images par seconde : l'étalonnage est maintenant calculé par chaque matériau (`DECISIONS.md`).
+
+En attente du porteur (questions du mode d'emploi) : le traitement et sa phrase d'acceptation ; la brume ; la lisibilité des trois états de la barricade ; la goule, la goule blindée, leur taille basse, le cabré qui dépasse la sphère de E2 ; le son du pistolet et du fusil à pompe ; ses trois chiffres d'images en retard ; les deux signaux d'arrêt ; le prix du changement (cahier § 8).
+
+Verdicts de E3 (à recopier dans « Verdicts » à la fusion) :
+
+- Cahier v0.8 : FAIL puis PASS le 2026-12-25 (revue complète de `a4bee12` : un bloquant, le prix du § 8 ne disait pas que E3 habille deux ennemis ni que la goule n'entre dans le jeu qu'à E6 ; vérification limitée n° 1 de `89eabc2` : PASS).
+- Notes de recherche : verdicts en fin de chaque fichier (« Relectures »). `sons-v1.md` : FAIL, FAIL, PASS à la vérification limitée n° 2.
+- Spec #24 : FAIL (quatre bloquants) puis PASS à la vérification limitée ; lot de tickets : FAIL (un bloquant) puis PASS. Détail en commentaires de #24.
+- #25 socle : FAIL (`078b226`), FAIL à la vérification limitée n° 1 (`21742da`), PASS à la n° 2 (`df72eb2`). Fermé.
+- #29 sons : PASS (`ab415f8`). Fermé.
+- #26, #27, #28, #30 (`e0cbc56`) et livraison : VERDICTS_A_VENIR
+
+`npm test` : 413 tests ; 25,7 s au commit `e0cbc56`, 40 à 45 s quand d'autres agents chargent la machine (limite C1 : 30 s machine calme). Les tests lents sont ceux de `src/partie/` (E2) ; ceux de l'échantillon prennent 5 s.
+
+Audit de fin d'étape (`ponytail-audit`, `ponytail-debt`, sur ce que E3 ajoute, 2026-12-25) : aucun raccourci marqué dans les fichiers de E3 ; deux corrections faites (`149995b` : l'étalonnage ne dépend plus de la façon dont un matériau écrit son programme ; une mesure qui ne démarre pas le dit et rend son bouton). Non lus à l'audit : les trois scripts Blender (2 000 lignes d'outillage, contrôlés par les tests qui relisent leurs fichiers).
+
+Mineurs laissés ouverts :
+
+- Le double-clic sur `Lancer Echantillon.cmd` n'a été exécuté par aucun agent (il ouvre le navigateur du porteur) ; ses commandes l'ont été une à une.
+- Rien ne teste que `main.ts` passe par `commandesEchantillon` ni le branchement des sons (le diagnostic `window.echantillon.son.dernier` le montre dans la page).
+- Deux poteaux et dix des onze piliers ne sont couverts par aucune marche du test des murs (obstacles, hors de C5).
+- Joueur immobile encerclé par les goules : il ne peut plus avancer qu'en sprint sauté (dit au mode d'emploi).
+- Les lampes du coin de rue sont peintes dans l'image de lumière de C : elles n'éclairent pas les goules.
+- La teinte de la brume est la même dans les trois traitements ; le fond de ciel n'est pas étalonné en C (écart de 2 %, invisible).
+- Le bandeau de la mesure est réécrit à chaque image (coût dans le chiffre, négligeable au relevé).
+- Relevé d'images en retard pris à 120 Hz, personne devant l'écran : non vérifié à 60 Hz ni sur une machine plus faible.
+
+Suivis, hors de E3 :
+
+- Remplacer `src/jeu/tir.wav` (origine douteuse, déjà dans le dépôt public) par le son que le porteur choisit, avant toute mise en ligne du jeu, au plus tard à E6. `public/licences-autres.txt` ne cite que lui.
+- Arme lourde, pas, coups, ambiance : sources dans `docs/recherche/sons-v1.md` ; aucune source sûre trouvée pour l'arme lourde.
+- À E4 : découper le décor en morceaux que la caméra peut écarter ; trancher si l'occlusion de B se cuit module par module ; remesurer les images en retard dans le quartier.
+- La goule n'entre dans le jeu qu'à E6 (cahier § 8) : d'ici là les ennemis du jeu restent des sphères.
+
+À la fusion dans `main` : `DECISIONS.md` porte deux fois la réponse sur la barricade (ici, et la ligne du 2026-12-25 sur la solidité modifiée par `main`) : n'en garder qu'une ; l'en-tête du cahier (v0.8) tient sur une ligne, conflit certain si `main` a touché le cahier ; `GLOSSARY.md`, `package.json` et `.claude/launch.json` sont touchés des deux côtés.
 
 ## Mineurs de E1 laissés ouverts
 

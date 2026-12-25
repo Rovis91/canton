@@ -135,4 +135,7 @@ test.each([['goule', 'boule'], ['goule-blindee', 'blindee']] as const)('%s.glb :
   expect(taille.x).toBeLessThanOrEqual(2 * rayon)
   expect(taille.z).toBeLessThanOrEqual(1.3 * 2 * rayon)
   expect(taille.z).toBeGreaterThan(taille.y)
+  const [tete, bassin] = ['tete', 'bassin'].map((os) => scene.getObjectByName(os)!.getWorldPosition(new THREE.Vector3()).z)
+  expect(tete!).toBeGreaterThan(0)
+  expect(bassin!).toBeLessThan(0)
 })
