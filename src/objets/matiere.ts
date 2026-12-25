@@ -2,24 +2,26 @@
 // cuite par Blender ; l'usure, la mousse, la ligne de crue, l'eau au sol et la teinte sont calculées ici, donc réglables tout de suite.
 // Moyens et sources : docs/recherche/objets-3d.md. three 0.188, https://threejs.org/docs/pages/ShaderMaterial.html
 import * as THREE from 'three'
-import type { Couche, Maquette } from './donnees.ts'
+import type { Couche, Trio } from './donnees.ts'
 
 /** Hauteur de la ligne de crue, en mètres : à hauteur de taille, la même partout (docs/OBJETS_3D.md). */
 export const CRUE = 1.1
-/** Le bord du canal (z, en mètres) : la verdure part de l'eau et s'arrête quelques mètres plus loin. */
-// shortcut: un seul canal, droit ; à remplacer par une image des zones quand ces matières entreront dans une vraie carte.
-const RIVE = -8
+/** Le carré de la carte que couvre l'image des zones (x et z, en mètres) : verdure dans le rouge, hauteur du toit dans le vert. */
+export const ZONES = { debut: -20, cote: 160, haut: 16 }
 
 /** Les réglages, partagés par toutes les matières de la page : changer une valeur ici change l'image suivante. */
 export const reglages = {
-  usure: { value: 0.5 },
+  usure: { value: 1 },
   vert: { value: 0.5 },
   obscurite: { value: 0.4 },
   temps: { value: 0 },
+  /** Une lampe tenue à l'œil, pour juger un objet dans une salle sombre ; elle n'est pas dans le jeu. */
+  lampe: { value: 0 },
   /** Ce que reflètent l'eau et les dalles mouillées ; null pendant qu'on le photographie. */
   reflet: { value: null as THREE.CubeTexture | null },
 }
-export const BOITE_REFLET = { min: new THREE.Vector3(-16, -1.5, -40), max: new THREE.Vector3(16, 13, 5.2), oeil: new THREE.Vector3(1, 1.8, -2.6) }
+/** La boîte sur laquelle le reflet est ramené : elle suit l'endroit où il a été photographié. */
+export const BOITE_REFLET = { min: new THREE.Vector3(), max: new THREE.Vector3(), oeil: new THREE.Vector3() }
 
 /** Le ton de l'image, appliqué en dernier par chaque matériau : noirs verts, hautes lumières éteintes, tout tire vers le jade. */
 export const ETALONNAGE = /* glsl */ `
@@ -52,43 +54,64 @@ const uniformes = () => ({
   oeilReflet: { value: BOITE_REFLET.oeil },
 })
 
-/** couches : les matières empilées (couleur, relief dans l'alpha), puis une couche de trois masques. */
-export function creerMatiere(couches: THREE.DataArrayTexture, table: Couche[], teintes: (readonly number[] | null)[], moyennes: Record<string, number[]>, { exposition, zones }: Pick<Maquette, 'exposition' | 'zones'>) {
+interface Cuisson {
+  exposition: number
+  teintes: (readonly number[] | null)[]
+  lumiere: THREE.Texture
+  /** Mètres par unité de l'uv des modèles. */
+  pasUv: number
+}
+/** couches : les matières empilées (couleur, relief dans l'alpha), puis une couche de trois masques. `decor` : le quartier, dessiné par
+ *  lots, avec sa table des poses et son image des zones ; sans lui, une arme tenue à la main. */
+export function creerMatiere(couches: THREE.DataArrayTexture, table: Couche[], moyennes: Record<string, number[]>, { exposition, teintes, lumiere, pasUv }: Cuisson, decor?: { poses: THREE.Texture; zones: THREE.Texture }) {
   const n = table.length
   // Une matière teintée est divisée par sa couleur moyenne pour retrouver la teinte de la palette.
   const claires = table.map(({ nom }) => new THREE.Vector3(...moyennes[nom]!.map((v) => 1 / v)))
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
-    defines: { COUCHES: n, TEINTES: teintes.length, ZONES: zones.length },
+    defines: { COUCHES: n, TEINTES: teintes.length, ...(decor ? {} : { ARME: 1 }) },
     uniforms: {
       ...uniformes(),
       couches: { value: couches },
-      lumiere: { value: null as THREE.Texture | null },
+      lumiere: { value: lumiere },
       exposition: { value: 1 / exposition },
-      zones: { value: zones.map((z) => new THREE.Vector3(...z)) },
+      pasUv: { value: pasUv },
+      poses: { value: decor?.poses ?? null },
+      zones: { value: decor?.zones ?? null },
       echelle: { value: table.map((c) => 1 / c.metres) },
       dessous: { value: table.map((c) => c.dessous) },
       nu: { value: table.map((c) => c.nu) },
       claire: { value: claires },
       teintes: { value: teintes.map((t) => (t ? new THREE.Vector4(t[0], t[1], t[2], 1) : new THREE.Vector4(1, 1, 1, 0))) },
-      rangs: { value: ['mousse', 'vase', 'feuille', 'toile', 'dalle'].map((nom) => table.findIndex((c) => c.nom === nom)) },
+      rangs: { value: ['mousse', 'vase', 'feuille', 'toile', 'dalle', 'acier'].map((nom) => table.findIndex((c) => c.nom === nom)) },
     },
     vertexShader: /* glsl */ `
       attribute vec2 uv1, uv2;
-      attribute vec3 color;
-      attribute vec4 rect;
-      uniform float temps;
+      attribute vec4 color;
+      uniform highp sampler2D poses;
+      uniform float temps, pasUv;
       varying vec2 vUv, vLum;
-      varying vec2 vMat;
-      varying vec3 vCol, vPos;
+      flat varying ivec2 vMat;
+      varying vec3 vCol, vPos, vMasque;
+      #include <batching_pars_vertex>
       void main() {
-        // Blender retourne le second nombre de chaque uv à l'export (1 - v) : on le remet à l'endroit.
-        vUv = vec2(uv.x, uv.y - 1.0); vMat = vec2(uv2.x, 1.0 - uv2.y); vCol = color;
-        vLum = rect.xy + uv1 * rect.zw;
-        vec4 p = modelMatrix * instanceMatrix * vec4(position, 1.0);
-        float s = fract(vMat.y + 0.004);
-        // Le vent : ce qui est souple bouge un peu, chacun à son rythme.
-        p.xz += s * 0.035 * vec2(sin(temps * 1.3 + p.x * 1.7 + p.y * 2.3), cos(temps * 1.1 + p.z * 1.9 + p.y * 1.4)) * (0.6 + 0.4 * sin(temps * 0.31 + p.x * 0.3));
+        vUv = uv * pasUv; vMat = ivec2(uv2 + 0.5); vCol = color.rgb;
+        #ifdef ARME
+          // Une arme bouge : l'usure suit la pièce, pas le monde.
+          vec4 p = modelMatrix * vec4(position, 1.0);
+          vLum = uv1;
+          vMasque = position * 1.6e-4;
+        #else
+          float rang = getIndirectIndex(gl_DrawID);
+          vec4 p = modelMatrix * getBatchingMatrix(rang) * vec4(position, 1.0);
+          ivec2 ou = ivec2((int(rang) % 512) * 2, int(rang) / 512);
+          vec4 rect = texelFetch(poses, ou, 0);
+          vLum = rect.xy + uv1 * rect.zw;
+          if (vMat.y == 0) vMat.y = int(texelFetch(poses, ou + ivec2(1, 0), 0).x + 0.5); // l'enduit prend la teinte de sa maison
+          // Le vent : ce qui est souple bouge un peu, chacun à son rythme.
+          p.xz += color.a * 0.035 * vec2(sin(temps * 1.3 + p.x * 1.7 + p.y * 2.3), cos(temps * 1.1 + p.z * 1.9 + p.y * 1.4)) * (0.6 + 0.4 * sin(temps * 0.31 + p.x * 0.3));
+          vMasque = p.xyz;
+        #endif
         vPos = p.xyz;
         gl_Position = projectionMatrix * viewMatrix * p;
       }`,
@@ -96,29 +119,33 @@ export function creerMatiere(couches: THREE.DataArrayTexture, table: Couche[], t
       precision highp sampler2DArray;
       uniform sampler2DArray couches;
       uniform sampler2D lumiere;
-      uniform float usure, obscurite, exposition, temps;
+      uniform float usure, obscurite, exposition, temps, lampe;
       uniform float echelle[COUCHES], nu[COUCHES];
       uniform vec3 claire[COUCHES];
-      uniform int dessous[COUCHES], rangs[5];
+      uniform int dessous[COUCHES], rangs[6];
       uniform vec4 teintes[TEINTES];
-      uniform vec3 zones[ZONES];
-      varying vec2 vUv, vLum, vMat;
-      varying vec3 vCol, vPos;
+      uniform sampler2D zones;
+      varying vec2 vUv, vLum;
+      flat varying ivec2 vMat;
+      varying vec3 vCol, vPos, vMasque;
       ${ETALONNAGE}
       ${REFLET}
       vec4 lire(int c, vec2 uv) {
         vec4 t = texture(couches, vec3(uv * echelle[c], float(c)));
         return vec4(pow(t.rgb, vec3(2.2)), t.a);
       }
-      // Où la verdure gagne : près de l'eau, et dans les trouées de lumière marquées par la maquette. 0 : sec, 1 : pris par la mousse.
+      // Où la verdure gagne : près de l'eau, et dans les trouées de lumière. 0 : sec, 1 : pris par la mousse. Un bruit casse le bord des zones.
       float humide(vec3 p, float bosse) {
-        float h = 1.0 - smoothstep(1.6, 5.2, p.z - (${RIVE.toFixed(1)}) + bosse * 3.4 + max(p.y, 0.0) * 0.45);
-        for (int i = 0; i < ZONES; i++) h = max(h, 1.0 - smoothstep(0.55, 1.05, length(p.xz - zones[i].xy) / zones[i].z + bosse * 0.5 + max(p.y - 3.0, 0.0) * 0.06));
-        return h;
+        #ifdef ARME
+          return 0.0;
+        #else
+          float loin = (1.0 - texture2D(zones, (p.xz - ${ZONES.debut.toFixed(1)}) / ${ZONES.cote.toFixed(1)}).r) * 1.6;
+          return 1.0 - smoothstep(0.55, 1.05, loin + bosse * 0.5 + max(p.y - 2.0, 0.0) * 0.06);
+        #endif
       }
       vec3 masque(vec2 uv) { return texture(couches, vec3(uv, float(COUCHES))).rgb; }
       void main() {
-        int m = int(vMat.x + 0.5), t = int(vMat.y + 0.004);
+        int m = vMat.x, t = vMat.y;
         vec3 regard = normalize(vPos - cameraPosition);
         vec3 n = normalize(cross(dFdx(vPos), dFdy(vPos)));
         if (dot(n, regard) > 0.0) n = -n;
@@ -126,7 +153,11 @@ export function creerMatiere(couches: THREE.DataArrayTexture, table: Couche[], t
         float couche = feuille ? 0.0 : 1.0, age = neuf ? 0.0 : 1.0;
 
         // Les masques suivent le monde, pas l'objet : deux caisses voisines ne s'usent pas pareil.
-        vec2 plan = abs(n.y) > 0.6 ? vPos.xz : vec2(abs(n.x) > abs(n.z) ? vPos.z + 3.7 * floor(vPos.x) : vPos.x + 5.3 * floor(vPos.z), vPos.y);
+        #ifdef ARME
+          vec2 plan = vMasque.zy + vMasque.x;
+        #else
+          vec2 plan = abs(n.y) > 0.6 ? vPos.xz : vec2(abs(n.x) > abs(n.z) ? vPos.z + 3.7 * floor(vPos.x) : vPos.x + 5.3 * floor(vPos.z), vPos.y);
+        #endif
         vec3 large = masque(plan * vec2(0.17, 0.19)), fin = masque(plan * 0.61 + 0.37);
 
         vec4 haut = lire(m, vUv);
@@ -149,14 +180,21 @@ export function creerMatiere(couches: THREE.DataArrayTexture, table: Couche[], t
         c *= 1.0 - 0.30 * age * couche * usure * smoothstep(0.5, 0.0, haut.a);
         c *= mix(0.45, 1.55, vCol.b);
 
+        float sousCrue = 0.0;
+        #ifndef ARME
         // Ligne de crue : dessous, tout est plus sombre et plus vert, une laisse de vase claire marque le niveau.
         float niveau = vPos.y - ${CRUE.toFixed(2)} + (large.g - 0.5) * 0.16 + (fin.g - 0.5) * 0.05;
-        float sousCrue = (1.0 - smoothstep(-0.03, 0.05, niveau)) * age * couche * droit;
+        sousCrue = (1.0 - smoothstep(-0.03, 0.05, niveau)) * age * couche * droit;
         c = mix(c, c * vec3(0.50, 0.60, 0.47) + vec3(0.006, 0.009, 0.005), sousCrue * 0.85);
         c = mix(c, vec3(0.23, 0.235, 0.185) * (0.6 + 0.6 * fin.r), 0.8 * age * couche * droit * (1.0 - smoothstep(0.02, 0.06, abs(niveau))) * smoothstep(0.15, 0.5, fin.g));
+        #endif
 
         // La lumière cuite.
         vec3 l = texture2D(lumiere, vLum).rgb * exposition;
+        #ifdef ARME
+          // L'arme tourne dans la main : son image ne garde que les creux, le jour vient d'en haut quelle que soit sa pose.
+          l *= mix(vec3(0.42, 0.46, 0.42), vec3(1.10, 1.12, 1.0), 0.5 + 0.5 * dot(n, normalize(vec3(0.35, 1.0, 0.25))));
+        #endif
         float clarte = max(dot(l, vec3(0.3333)), 1e-4);
 
         // Mousse : une couche de plus, par-dessus toutes les matières. Épaisse et vive dans les zones humides ou au jour, rare et terne ailleurs.
@@ -170,6 +208,9 @@ export function creerMatiere(couches: THREE.DataArrayTexture, table: Couche[], t
 
         // L'obscurité creuse les ombres sans jamais atteindre le noir ; feuilles et toiles laissent passer un peu de jour.
         float creuse = clarte * pow(min(clarte / 0.75, 1.0), 1.5 * obscurite) * mix(1.35, 0.78, obscurite);
+        // Dans une salle, l'œil s'habitue : ce qui est sombre remonte, assez pour y voir une goule sans perdre l'écart entre le jour et l'ombre.
+        creuse = mix(1.3 * mix(1.3, 0.6, obscurite) * pow(clarte, 0.62), creuse, smoothstep(0.05, 0.45, clarte));
+        creuse += lampe * 0.55 / (1.0 + 0.10 * dot(vPos - cameraPosition, vPos - cameraPosition));
         l *= creuse / clarte;
         l += vec3(0.020, 0.026, 0.022) * mix(1.6, 1.2, obscurite);
         vec3 image = c * l * 1.55;
@@ -191,6 +232,13 @@ export function creerMatiere(couches: THREE.DataArrayTexture, table: Couche[], t
           r.y = abs(r.y) + 1e-3;
           image += refleter(vPos, r, mix(4.0, 0.6, eau)) * f * mix(0.45 * mouille, 1.0, eau);
         }
+        #ifdef ARME
+          if (m == rangs[5]) {
+            // Le métal huilé : le même reflet que les flaques, flou.
+            float f = 0.10 + 0.70 * pow(1.0 - clamp(dot(n, -regard), 0.0, 1.0), 3.0);
+            image += refleter(vPos, reflect(regard, n), 3.5) * f * (0.35 + 0.65 * haut.a) * clamp(clarte, 0.0, 1.0);
+          }
+        #endif
         gl_FragColor = vec4(etalonner(image), 1.0);
         #include <colorspace_fragment>
       }`,
@@ -264,8 +312,52 @@ export const creerAplat = (couleur: THREE.Color, horizon: THREE.Color, debut: nu
       varying vec3 vPos;
       ${ETALONNAGE}
       void main() {
-        vec3 c = mix(couleur, horizon, smoothstep(bornes.x, bornes.y, length(vPos.xz)) * (1.0 - 0.25 * smoothstep(2.0, 16.0, vPos.y))) * mix(1.1, 0.72, obscurite);
+        vec3 c = mix(couleur, horizon, smoothstep(bornes.x, bornes.y, length(vPos.xz - vec2(60.0, 57.0))) * (1.0 - 0.25 * smoothstep(2.0, 16.0, vPos.y))) * mix(1.1, 0.72, obscurite);
         gl_FragColor = vec4(etalonner(c), 1.0);
         #include <colorspace_fragment>
       }`,
   })
+
+/** La pluie : des traits semés dans une boîte qui suit l'œil, et seulement là où aucun toit n'est au-dessus (image des zones). */
+export const creerPluie = (zones: THREE.Texture) =>
+  new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: { ...uniformes(), zones: { value: zones } },
+    vertexShader: /* glsl */ `
+      attribute float bout;
+      uniform float temps;
+      uniform sampler2D zones;
+      void main() {
+        vec3 p = position;
+        p.xz = mod(p.xz - cameraPosition.xz, 28.0) - 14.0 + cameraPosition.xz;
+        p.y = mod(p.y - temps * 9.0, 14.0) - 5.0 + max(4.8, cameraPosition.y);
+        float toit = texture2D(zones, (p.xz - ${ZONES.debut.toFixed(1)}) / ${ZONES.cote.toFixed(1)}).g * ${ZONES.haut.toFixed(1)};
+        bool dehors = p.y > toit && p.y > -0.8;
+        p += bout * vec3(0.03, 0.42, 0.0);
+        gl_Position = dehors ? projectionMatrix * viewMatrix * vec4(p, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
+      }`,
+    fragmentShader: 'void main() { gl_FragColor = vec4(0.77, 0.81, 0.77, 0.16); }',
+  })
+
+/** L'image des zones, vue d'en haut : verdure dans le rouge (part de l'éloignement, voir matiere.ts), hauteur du plus haut toit dans le vert. */
+export function dessinerZones(zones: readonly Trio[], toits: readonly { x: [number, number]; z: [number, number]; y: number }[]) {
+  const n = 256
+  const pas = ZONES.cote / n
+  const image = new Uint8Array(n * n * 2)
+  for (let j = 0, i = 0; j < n; j++)
+    for (let k = 0; k < n; k++, i += 2) {
+      const [x, z] = [ZONES.debut + (k + 0.5) * pas, ZONES.debut + (j + 0.5) * pas]
+      let loin = 0.55 + ((z - 3.6) / 3.6) * 0.5 // le bord du canal est à z = 2 : la verdure le quitte entre 1,6 et 5,2 m plus loin
+      for (const [zx, zz, r] of zones) loin = Math.min(loin, Math.hypot(x - zx, z - zz) / r)
+      image[i] = Math.round(255 * Math.min(1, Math.max(0, 1 - loin / 1.6)))
+      let haut = 0
+      for (const t of toits) if (x > t.x[0] && x < t.x[1] && z > t.z[0] && z < t.z[1]) haut = Math.max(haut, t.y)
+      image[i + 1] = Math.round((255 * Math.min(haut, ZONES.haut)) / ZONES.haut)
+    }
+  const texture = new THREE.DataTexture(image, n, n, THREE.RGFormat)
+  texture.magFilter = texture.minFilter = THREE.LinearFilter
+  texture.unpackAlignment = 1
+  texture.needsUpdate = true
+  return texture
+}

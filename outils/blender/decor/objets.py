@@ -47,14 +47,14 @@ def manchou(r, L, H, cle, d):
                 r.avec(mat='verre', teinte=VERRES[(j if j < 2 else 3 - j) * 2 % 4 + (i + j) % 2], usure=0.5).rect((x[i], y[j], 0), (x[i + 1], y[j], 0), (x[i], y[j + 1], 0))
 
 
-def toile_tendue(r, u0, u1, A, B, n, d, cle):
+def toile_tendue(r, u0, u1, A, B, n, d, cle, pendues=()):
     """Toile tendue de A à B, (y, w), en n bandes ; une bande déchirée pend de l'endroit où elle a cédé."""
     l, La = (u1 - u0) / n, math.hypot(B[0] - A[0], B[1] - A[1])
     for k in range(n):
         x = bruit(cle, k)
-        if x < 0.16 * d:
+        if x < 0.16 * d and k not in pendues:
             continue
-        q = 1.0 if x > 0.25 + 0.6 * d else 0.2 + 0.6 * bruit(cle, k, 'q')
+        q = 0.12 if k in pendues else 1.0 if x > 0.25 + 0.6 * d else 0.2 + 0.6 * bruit(cle, k, 'q')
         def f(s, t, k=k, q=q):
             m = min(t, q)
             y, w = A[0] + (B[0] - A[0]) * m - 0.16 * math.sin(math.pi * m) - 0.05 * bruit(cle, k + round(s)), A[1] + (B[1] - A[1]) * m
@@ -152,7 +152,7 @@ def porte_cantonaise(r, L, H, nom, d):
         g.barre((u0 + 0.01, 1.44 + (0 if k % 2 else 0.07), 0), (u1 - 0.01, 1.44 + (0.07 if k % 2 else 0), 0), 0.045)
     p = b.avec(teinte='charbon')                             # la porte pleine, un vantail rabattu
     p.boite(-L / 2, -0.01, 0.02, H, -0.36, -0.31, 'frgd', long='y')
-    p.place(L / 2, 0.02, -0.33, ry=74).boite(-L / 2, 0, 0, H, -0.025, 0.025, 'frgd', long='y')
+    p.place(L / 2, 0.02, -0.33, ry=-74).boite(-L / 2, 0, 0, H, -0.025, 0.025, 'frgd', long='y')
 
 
 def herboriste(r, d, nom):
@@ -174,9 +174,9 @@ def herboriste(r, d, nom):
         b.place(-1.2 + 2.6 * bruit(nom, 'tx', k), 0.02, 0.8 + 1.7 * bruit(nom, 'tz', k), ry=180 * bruit(nom, 'ta', k)).boite(-0.13, 0.13, 0, 0.13, -0.2, 0.2, 'frgdb')
 
 
-def travee(nom, d, sorte, gauche=False, droite=False):
+def travee(nom, d, sorte, gauche=False):
     """sorte : 'planches' (boutique fermée de planches), 'porte' (l'entrée des logements), 'ouverte' (l'herboriste, l'étage éventré par le
-    souffle). gauche, droite : pignon plein de ce côté. Modèles : docs/recherche/objets-epoque-canton.md."""
+    souffle). gauche : pignon plein de ce côté. Modèles : docs/recherche/objets-epoque-canton.md."""
     o = Objet(nom, d)
     casse, porte = sorte == 'ouverte', sorte == 'porte'
     murs = Rep(o, mat='enduit', teinte={'planches': 'ivoire', 'porte': 'ciment', 'ouverte': 'ocre'}[sorte], usure=0.5 + (0.12 if casse else 0))
@@ -301,11 +301,9 @@ def travee(nom, d, sorte, gauche=False, droite=False):
     haut = TOIT + (0.55 + PROF + MUR) * PENTE + 0.1
     brique.rect((2, 0, z1 - 0.1), (-2, 0, z1 - 0.1), (2, HAUT, z1 - 0.1), pas=2)      # le dos de la maquette
     brique.rect((2, HAUT, z0 - 0.02), (-2, HAUT, z0 - 0.02), (2, haut, z0 - 0.02), pas=2)
-    for present, u, ry in ((gauche, -2, -90), (droite, 2, 90)):
-        if not present:
-            continue
+    if gauche:
+        u, ry, s = -2, -90, -1                              # +u du pignon : vers la rue
         g = murs.place(u, ETAGE - DALLE, -(PROF + MUR) / 2, ry=ry)
-        s = 1 if ry > 0 else -1                             # +u du pignon : vers le fond à droite, vers la rue à gauche
         L = PROF + MUR
         g.mur(round(L / 0.25) * 0.25, 3.75, 0.3, lambda a, y: 2 if parti(-1.9, y + HAUT, a + L / 2) and casse else 1, u0=-L / 2, dos=dict(teinte='jade' if casse else 'ivoire', usure=0.7), cy=0.15)
         if not parti(-1.9, 8.6, -2.2):
@@ -366,7 +364,7 @@ def pilier(d):
     o = Objet('pilier', d)
     m = Rep(o, mat='enduit', teinte='ivoire')
     pile(m, m.avec(mat='dalle', teinte='brut'))
-    m.bloc(-0.3, 0.3, 3.62, HAUT, -0.5, 0, 0.03, 'frgdh')
+    m.bloc(-0.3, 0.3, 3.62, HAUT, -0.515, 0.015, 0.03, 'frgdh')      # déborde la poutre voisine : deux faces confondues cuisent en noir
     L = PROF + MUR
     g = m.place(0.02, ETAGE - DALLE, -L / 2, ry=90)
     porte = lambda a, y: -0.5 < a < 0.5 and DALLE < y < 2.4
@@ -386,12 +384,12 @@ def auvent(d):
     for k, u in enumerate((-1.85, -0.6, 0.65, 1.9)):
         chute = 1.1 * d * (k == 0)                          # la perche côté port a lâché
         perche(b, (u, ya, 0.05), (u - 0.1 * k * d, yb - chute, s + 0.12), 0.032)
-        if k in (1, 3):
+        if k == 3 or (k == 0 and d < 0.5):                  # les jambes de force s'appuient sur les piliers, aux deux bouts
             perche(b, (u, yb - 0.75, 0.04), (u, yb + 0.02, s * 0.9), 0.024, 5)
         ficelle(b, (u - 0.1 * k * d, yb - chute + 0.05, s), 0.05)
-    perche(b, (-2 + 0.9 * d, yb + 0.02 - 0.55 * d, s), (2.05, yb + 0.02, s), 0.032)
+    perche(b, (-2 if d < 0.5 else -0.95, yb + 0.02, s), (2.05, yb + 0.02, s), 0.032)      # rompue juste après le deuxième chevron
     perche(b, (-2, ya + 0.02, 0.08), (2, ya + 0.02, 0.08), 0.03)
-    toile_tendue(t, -1.95, 1.95, (ya + 0.06, 0.08), (yb + 0.07, s + 0.05), 8, d, 'auv')
+    toile_tendue(t, -1.95, 1.95, (ya + 0.06, 0.08), (yb + 0.07, s + 0.05), 8, d, 'auv', (0, 1) if d >= 0.5 else ())
     o.volume((0, (ya + yb) / 2 - 0.1, s / 2), (4, 0.7, s))
     return o
 
@@ -413,41 +411,23 @@ def enseigne(d):
     return o
 
 
-def garde_corps(r, L, d, souffle=1, h=1.05):
-    """Garde-corps de quai : potelets de fer et deux lisses rondes, de 0 à L. souffle : 1 tordu vers u = L, 0 droit, réparé au bambou."""
-    f = r.avec(mat='rouille', usure=0.5)
-    plie = lambda u, y: 0.6 * d * max(0, u / L - 0.35) ** 1.5 * (y / h) * souffle
-    P = lambda u, y: (u, y - 0.25 * plie(u, y), plie(u, y))
-    m = max(1, round(L / 1.0))
+def garde_corps(r, L, d, h=1.05):
+    """Garde-corps de pont, de 0 à L : dés de granit et deux lisses de bois, une rompue et refaite au bambou."""
+    g, b = r.avec(mat='dalle', mousse=0.6), r.avec(mat='bois', teinte='brun', usure=0.65)
+    m = max(1, round(L / 1.95))
     for k in range(m + 1):
-        u = min(L - 0.03, max(0.03, L * k / m))
-        f.tube([P(u, 0), P(u, h / 2), P(u, h)], 0.024, 6, bouts=True)
-        f.boite(u - 0.07, u + 0.07, 0, 0.015, -0.08, 0.08, 'frgdh')
-    for y in (h - 0.02, h * 0.52):
-        if souffle or y > 0.8 or d < 0.4:
-            f.tube([P(L * k / 4, y) for k in range(5)], 0.017, 6, bouts=True)
-        else:
-            perche(r.avec(mat='ecorce', teinte='bambou'), (0, y, 0.03), (L, y + 0.05, 0.03), 0.026)
-
-
-def passerelle(d):
-    """Deux mètres de pont : tablier de 6 m de large, garde-corps des deux côtés. Le pied de l'objet est au sol, sous son milieu."""
-    o = Objet('passerelle', d)
-    b, p = Rep(o), Rep(o, mat='bois', teinte='brun', usure=0.6)
-    for w in (-2.88, -1.0, 1.0, 2.88):                      # quatre poutres de béton, des planches en travers
-        b.boite(-1, 1, HAUT, ETAGE - 0.05, w - 0.12, w + 0.12, 'frgdhb', pas=1)
-    for k in range(8):
-        a, x = -1 + k * 0.25, bruit('pas', k)
-        if x < 0.22 * d:
-            continue
-        l0, l1 = -3, 3 if x > 0.35 * d else 1.2
-        p.avec(ton=0.38 + 0.25 * bruit('pat', k)).place(0, 0.02 * bruit('pah', k) * d, 0).boite(a + 0.005, a + 0.245, ETAGE - 0.05, ETAGE, l0, l1, 'frgdhb', long='w', pas=1.5)
-    for s in (-1, 1):
-        garde_corps(b.place(-1, ETAGE, s * 2.9), 2, d, 1 if s > 0 else 0)
-    o.volume((0, ETAGE - DALLE / 2, 0), (2, DALLE, 6))
-    for s in (-1, 1):
-        o.volume((0, ETAGE + 0.525, s * 2.9), (2, 1.05, 0.2))
-    return o
+        u = min(L - 0.09, max(0.09, L * k / m))
+        p = g.place(u, 0, 0, rx=(bruit(r.o.nom, 'gx', k) - 0.5) * 5 * d, ton=0.42 + 0.16 * bruit(r.o.nom, 'gt', k))
+        p.bloc(-0.09, 0.09, 0, h - 0.12, -0.09, 0.09, 0.02, 'frgd'); p.bloc(-0.075, 0.075, h - 0.12, h, -0.075, 0.075, 0.03, 'frgdh')
+    for k in range(m):
+        u0, u1 = 0.18 + L * k / m * (1 if k else 0), L * (k + 1) / m - 0.09
+        for j, y in enumerate((h - 0.24, h * 0.42)):
+            if bruit(r.o.nom, 'gl', k, j) > 0.5 * d:
+                b.boite(u0 - 0.02, u1, y - 0.045, y + 0.045, -0.03, 0.03, 'frhb')
+            elif j == 0:
+                perche(r.avec(mat='ecorce', teinte='bambou'), (u0 - 0.1, y, 0.06), (u1 + 0.05, y + 0.04, 0.06), 0.028)
+            else:
+                b.place(u0, y, 0, rz=-22).boite(0, 0.9, -0.045, 0.045, -0.03, 0.03, 'frhbd')
 
 
 # --- Le quai et le marché --------------------------------------------------------------------------------------------------------
@@ -578,28 +558,28 @@ def sac(r, L, H, P, cle, vide=0.0):
 
 
 def caisses(d):
-    """Caisses, sacs et hottes de 4 × 1,7 × 3 m, et la perche des porteurs ; ouvertes par les pillards."""
+    """Caisses et sacs, 4 × 1,7 × 3 m : deux rangs pleins, dessus à plat à 1,70 m (on y monte). Ouverts par les pillards sur les côtés ; la
+    perche et les hottes des porteurs contre la pile."""
     o = Objet('caisses', d)
     b = Rep(o, mat='bois', teinte='brun', usure=0.5, ton=0.62)
-    P = [(-1.42, 0, -0.85, 1.1, 0.84, 1.15, 0, 1), (-0.22, 0, -0.9, 1.1, 0.84, 1.05, 2, 1),
-         (-1.38, 0, 0.55, 1.15, 0.84, 1.3, 1, 1), (0.02, 0, 0.62, 1.1, 0.84, 1.2, -2, 0),
-         (-1.3, 0.865, -0.7, 1.15, 0.8, 1.15, 4, 0), (-1.15, 0.865, 0.55, 1.05, 0.8, 1.1, 8, 1)]
-    for k, (x, y, z, L, H, W, ry, plein) in enumerate(P):
-        if k == 5 and d > 0.35:                              # tombée devant, éventrée
-            caisse(b.place(1.5, 0.02, 0.95, ry=-28), 0.95, 0.8, 0.95, min(1, d + 0.35), k, False)
-            continue
-        caisse(b.place(x, y, z, ry=ry * (1 + d)), L, H, W, d, k, plein)
-    j = Rep(o, mat='toile', teinte='corde', usure=0.6, mousse=0.55)
-    for k, (x, y, z, ry) in enumerate(((1.1, 0, -1.05, 4), (1.15, 0, -0.45, -6), (1.12, 0.27, -0.8, 10), (1.05, 0.52, -0.72, -14), (-0.2, 0.87, -0.9, 12))):
-        sac(j.place(x, y, z, ry=ry, ton=0.42 + 0.16 * bruit('sat', k)), 0.98, 0.30, 0.56, 's%d' % k, 0.55 * d * bruit('sav', k))
-    for x, z in ((1.75, -0.1), (0.75, 0.15)):
-        panier_tresse(Rep(o, mat='vannerie', teinte='pourri', usure=0.7).place(x, 0, z), 0.27, 0.5)
-    m = Rep(o, mat='ecorce', teinte='bambou', usure=0.45)    # la perche et ses cordes
-    perche(m, (0.66, 0.02, 1.35), (-0.45, 1.66, 0.55), 0.034)
-    m.avec(teinte='corde').tube([(-0.2, 1.33, 0.76), (-0.12, 1.0, 1.0), (0.1, 0.9, 1.05), (0.12, 1.1, 0.98)], 0.012, 4)
-    for k in range(2 + round(6 * d)):                        # planches au sol
-        r = b.place(-1.6 + 3.3 * bruit('pls', k), 0.02 + 0.018 * k % 0.05, 1.0 + 0.42 * bruit('plz', k), ry=180 * bruit('pla', k), ton=0.35 + 0.3 * bruit('plt', k))
-        r.boite(-0.25 - 0.2 * bruit('pll', k), 0.3, 0, 0.022, -0.06, 0.06, 'frgdh')
+    j = Rep(o, mat='toile', teinte='corde', usure=0.2, mousse=0.45)
+    k = 0
+    for x in (-1.33, 0.0, 1.33):
+        for z in (-0.75, 0.74):
+            for y, H in ((0.0, 0.85), (0.862, 0.815)):
+                k += 1
+                if x > 1 and z > 0:                          # un coin de la pile est en sacs, crevés et tassés
+                    for m in range(2 if y else 3):
+                        for q in (-1, 1):
+                            sac(j.place(x + 0.05 * (bruit('sax', k, m, q) - 0.5), y + 0.02 + 0.285 * m, z + 0.36 * q, ry=6 * (bruit('say', k, m, q) - 0.5), ton=0.40 + 0.2 * bruit('sat', k, m, q)), 1.30, 0.30 if not y else 0.40, 0.72, 's%d%d%d' % (k, m, q), 0.25 * d * bruit('sav', k, m, q))
+                    continue
+                caisse(b.place(x, y, z, ry=1.6 * (bruit('car', k) - 0.5) * (1 + d), ton=0.54 + 0.16 * bruit('cat', k)), 1.29, H, 1.40, d * (0.75 if y else 1), k, y > 0)
+    m = Rep(o, mat='ecorce', teinte='bambou', usure=0.45)    # la perche des porteurs, appuyée
+    perche(m, (-0.2, 0.03, 1.57), (-1.1, 1.95, 1.47), 0.034)
+    m.avec(teinte='corde').tube([(-0.85, 1.42, 1.54), (-0.80, 1.05, 1.55), (-0.62, 0.95, 1.55), (-0.58, 1.12, 1.53)], 0.012, 4)
+    for q in range(1 + round(3 * d)):                        # des planches arrachées, au pied
+        r = b.place(-1.7 + 3.2 * bruit('pls', q), 0.02 + 0.02 * q, 1.50, ry=16 * (bruit('pla', q) - 0.5), ton=0.35 + 0.3 * bruit('plt', q))
+        r.boite(-0.25 - 0.2 * bruit('pll', q), 0.3, 0, 0.022, -0.06, 0.06, 'frgdh')
     o.volume((0, 0.85, 0), (4, 1.7, 3))
     return o
 
@@ -651,23 +631,25 @@ def cuisine(d):
     f = Rep(o, mat='tuile', teinte='argile', usure=0.4).place(0.75, 0.27 * g, 0.1, ry=-20, rz=-90 * g)
     f.place(0, 0.32, 0).tour([(0.16, 0), (0.2, 0.05), (0.23, 0.36), (0.2, 0.36), (0.14, 0.2), (0, 0.2)], 14)
     b.place(0.75, 0.27 * g, 0.1, ry=-20, rz=-90 * g).boite(-0.25, 0.25, 0.28, 0.32, -0.25, 0.25, 'frgdhb')
-    w = Rep(o, mat='tole', teinte='charbon', usure=0.3).place(*((1.55, 0.02, 0.75) if g else (0.75, 0.62, 0.1)), rx=-20 * g)      # la poêle ronde
+    w = Rep(o, mat='tole', teinte='charbon', usure=0.3).place(*((1.35, 0.02, 1.12) if g else (0.75, 0.62, 0.1)), rx=-20 * g)      # la poêle ronde
     w.tour([(0, 0), (0.15, 0.03), (0.27, 0.12), (0.30, 0.13), (0.26, 0.12), (0.14, 0.036), (0, 0.008)], 16)
     baquet(Rep(o, mat='bois', teinte='brun', usure=0.6).place(-0.15, 0, 0.62), 0.19, 0.24, True)
-    perche(m, (-1.2, 0.03, 0.95), (1.1, 0.03, 1.15), 0.03)
+    perche(m, (-1.2, 0.03, 1.32), (1.0, 0.03, 1.56), 0.03)
     for x, z, a in ((0.1, -0.7, 0), (-0.75, 0.95, 1)):       # deux tabourets bas
         t = Rep(o, mat='bois', teinte='brun', usure=0.6).place(x, 0.2 * a, z, ry=30 * x, rx=90 * a)
         t.boite(-0.2, 0.2, 0.25, 0.28, -0.12, 0.12, 'frgdhb')
         for u in (-0.16, 0.16):
             t.boite(u - 0.015, u + 0.015, 0, 0.25, -0.11, 0.11, 'frgd', long='y')
-    o.volume((-0.7, 0.58, 0), (0.6, 1.16, 0.6)); o.volume((0.85, 0.35, 0.1), (1.0, 0.7, 0.6))
+    o.volume((-0.7, 0.58, 0), (0.6, 1.16, 0.6))
+    o.volume(*(((1.2, 0.3, 0.26), (1.05, 0.6, 0.85)) if g else ((0.75, 0.5, 0.1), (0.7, 1.0, 0.7))))
     return o
 
 
 def cyclo(d):
     """Cyclo-pousse : le conducteur devant, la banquette et sa capote derrière, entre deux grandes roues. L'avant est vers +u."""
     o = Objet('cyclo', d, 0.65)
-    base = Rep(o).place(0, 0, 0, rx=9 * (d > 0.5))
+    # Couché par le souffle : il a versé du côté de la roue perdue et repose sur son garde-boue et son guidon.
+    base = Rep(o).place(-0.72, 0, -0.45, rz=-12, rx=86).place(0.72, 0, -0.52) if d > 0.5 else Rep(o)
     f, p = base.avec(mat='tole', teinte='charbon', usure=0.75), base.avec(mat='tole', teinte='jade', usure=0.6)
     R = 0.34
     def roue(r, voile=0):
@@ -681,7 +663,7 @@ def cyclo(d):
         r.tube([(0, 0, -0.05), (0, 0, 0.05)], 0.028, 7, bouts=True)
     roue(f.place(1.0, R, 0, ry=22), 0.03 * d); roue(f.place(-0.72, R, -0.47), 0)
     if d > 0.5:
-        roue(Rep(o, mat='tole', teinte='charbon', usure=0.75).place(-1.35, 0.05, 0.95, rx=84, rz=20), 0.05)       # une roue est tombée
+        roue(Rep(o, mat='tole', teinte='charbon', usure=0.75).place(-1.45, 0.05, -0.75, rx=84, rz=20), 0.05)       # une roue est tombée
     else:
         roue(f.place(-0.72, R, 0.47))
     f.tube([(-0.72, R, -0.5), (-0.72, R, 0.5)], 0.018, 6)
@@ -689,8 +671,9 @@ def cyclo(d):
     for a, b in ((tete, pedale), (pedale, selle), (tete, (0.17, 0.74, 0)), (pedale, (-0.72, R, 0)), (selle, (-0.35, 0.5, 0))):
         p.tube([a, b], 0.018, 6)
     for s in (-1, 1):
-        f.tube([(0.79, 0.84, 0.03 * s), (0.9, 0.6, 0.05 * s), (1.0, R, 0.05 * s)], 0.012, 5)
+        f.tube([(0.765, 0.905, 0.02 * s), (0.88, 0.62, 0.05 * s), (1.0, R, 0.05 * s)], 0.012, 5)
         f.tube([(0.74, 1.02, 0), (0.70, 1.08, 0.12 * s), (0.60, 1.06, 0.27 * s)], 0.012, 5)
+        f.tube([(0.33, 0.32, 0.06 * s), (0.30 + 0.14 * s, 0.33 + 0.12 * s, 0.06 * s)], 0.009, 5)      # la manivelle
         f.boite(0.26 + 0.14 * s, 0.34 + 0.14 * s, 0.32 + 0.12 * s, 0.345 + 0.12 * s, 0.06 * s - 0.04, 0.06 * s + 0.06, 'frgdhb')
     f.tube([tete, (0.74, 1.03, 0)], 0.014, 5)
     f.avec(mat='ecorce', teinte='brun').boite(0.0, 0.27, 0.86, 0.91, -0.08, 0.08, 'frgdhb')
@@ -701,18 +684,18 @@ def cyclo(d):
         p.poly([(-1.08, 0.5, 0.39 * s), (-0.42, 0.5, 0.39 * s), (-0.5, 0.8, 0.39 * s), (-1.12, 0.98, 0.39 * s)][::s])
         p.poly([(-1.08, 0.5, 0.375 * s), (-0.42, 0.5, 0.375 * s), (-0.5, 0.8, 0.375 * s), (-1.12, 0.98, 0.375 * s)][::-s])
         p.nappe(lambda a, b, s=s: (-0.72 + (R + 0.06) * math.cos(math.pi * (0.12 + 0.76 * a)), R + (R + 0.06) * math.sin(math.pi * (0.12 + 0.76 * a)), s * (0.41 + 0.13 * b)), 8, 1, 0.95, 0.13)
-    arc = lambda q, a, s: (-1.02 + 0.80 * math.cos(q) * 0.62, 0.95 + 0.72 * math.sin(q), 0.38 * s)      # la capote : trois arceaux, toile en loques
+    arc = lambda q, s: (-1.02 + 0.80 * math.cos(q) * 0.62, 0.95 + 0.72 * math.sin(q), 0.38 * s)      # la capote : trois arceaux, toile en loques
     for q in (0.5, 1.15, 1.8):
-        f.tube([arc(q, 0, 1) if k == 2 else arc(q, 0, -1) if k == 0 else V(arc(q, 0, 0)) + V((0, 0.05, 0)) for k in range(3)], 0.010, 4)
+        f.tube([arc(q, 1) if k == 2 else arc(q, -1) if k == 0 else V(arc(q, 0)) + V((0, 0.05, 0)) for k in range(3)], 0.010, 4)
         for s in (-1, 1):
-            f.tube([(-1.05, 0.95, 0.38 * s), arc(q, 0, s)], 0.010, 4)
+            f.tube([(-1.05, 0.95, 0.38 * s), arc(q, s)], 0.010, 4)
     t = base.avec(mat='toile', teinte='charbon', usure=0.7, mousse=0.5)
     for k in range(5):
         if bruit('cap', k) < 0.45 * d:
             continue
         w = -0.38 + k * 0.152
-        t.nappe(lambda a, b, w=w, k=k: V(arc(0.5 + 1.3 * b, 0, 0)) + V((0, 0.03 - 0.06 * math.sin(math.pi * b * 2) ** 2, w + 0.15 * a)), 1, 6, 0.15, 1.0)
-    o.volume((-0.05, 0.5, 0), (2.4, 1.0, 1.0))
+        t.nappe(lambda a, b, w=w, k=k: V(arc(0.5 + 1.3 * b, 0)) + V((0, 0.03 - 0.06 * math.sin(math.pi * b * 2) ** 2, w + 0.15 * a)), 1, 6, 0.15, 1.0)
+    o.volume(*(((0.1, 0.52, 0.05), (2.5, 1.04, 1.2)) if d > 0.5 else ((-0.05, 0.5, 0), (2.4, 1.0, 1.0))))
     return o
 
 
@@ -733,6 +716,9 @@ def borne(d):
 
 
 # --- La grue, le câble, le panier -------------------------------------------------------------------------------------------------
+ANCRE = (0.42, 12.4, -0.72)     # où le câble de l'autre rive s'accroche au mât, depuis son pied
+
+
 def grue(d):
     """Mât de levage du quai, monté en troncs et bambous ligaturés : tour de 1,2 × 14 m, balancier de 14 m vers l'eau (-z), treuil à bras."""
     o = Objet('grue', d)
@@ -781,8 +767,8 @@ def grue(d):
         else:
             corde.tube([s, s + V((0.3, -1.6, -0.9)), s + V((0.42, -4.5, -1.1))], 0.02, 4)
     v = Rep(o, mat='vannerie', teinte='pourri', usure=0.6)   # le contrepoids : deux hottes de pierres
-    for z in (2.15, 2.75):
-        panier_tresse(v.place(0, y - 1.15, z), 0.36, 0.62)
+    for z in (2.4, 2.86):
+        panier_tresse(v.place(0, y - 1.15, z), 0.30, 0.62)
         for k in range(5):
             a = 2 * math.pi * k / 5 + z
             eclat(pierre.place(0.15 * math.cos(a), y - 0.55, z + 0.15 * math.sin(a), ry=70 * k, rx=20 * k), 0.28, 0.2, 0.24, ('cp', z, k), 'dalle')
@@ -800,49 +786,51 @@ def grue(d):
     g = Rep(o, mat='rouille').place(*(p + V((0, -5.0, 0.02))))
     b.place(*(p + V((0, -5.0, 0.02)))).boite(-0.12, 0.12, 0, 0.4, -0.06, 0.06, 'frgdhb', long='y')
     g.tube([(0, 0, 0), (0, -0.15, 0), (0.12, -0.27, 0), (0.1, -0.42, 0), (-0.04, -0.47, 0), (-0.15, -0.38, 0)], [0.035, 0.04, 0.045, 0.04, 0.03, 0.012], 6)
-    # L'ancrage du câble, à trois mètres du sol : une ceinture neuve.
+    # L'ancrage du câble de l'autre rive, en haut du mât : une ceinture neuve.
     a = Rep(o, mat='tole', teinte='acier', usure=NEUF)
-    a.boite(-0.58, 0.58, 2.96, 3.06, -0.58, 0.58, 'frgdhb')
-    a.tube([(0, 3.01, -0.58), (0.05, 3.01, -0.68), (0, 3.01, -0.78), (-0.05, 3.01, -0.68), (0, 3.01, -0.58)], 0.018, 5)
+    q = 0.52
+    for u0, w0, u1, w1 in ((-q, -q, q, -q), (q, -q, q, q), (q, q, -q, q), (-q, q, -q, -q)):
+        a.barre((u0, ANCRE[1], w0), (u1, ANCRE[1], w1), 0.09, 0.014)
+    x, y, z = ANCRE
+    a.tube([(x, y, -q), (x + 0.05, y, z + 0.1), (x, y, z), (x - 0.05, y, z + 0.1), (x, y, -q)], 0.018, 5)
     o.volume((0, 7, 0), (1.2, 14, 1.2))
     o.volume((0, 13.5, -4), (0.8, 1, 14))
     return o
 
 
 def cable(d):
-    """Le câble tendu de l'autre rive : de l'ancrage (0 ; 3 ; -0,8) vers le large, en montant. Neuf : la destruction ne le touche pas."""
+    """Le câble tendu de l'autre rive, depuis l'ancrage du mât vers le large. Neuf : la destruction ne le touche pas.
+    Dessiné quatre fois plus petit (la pose l'agrandit) : 74 m ne tiennent pas dans le pas d'un millimètre des modèles."""
     o = Objet('cable', 0, NEUF)
-    r = Rep(o, mat='tole', teinte='acier')
+    r = Rep(o, mat='tole', teinte='charbon')                 # graissé, donc sombre : un câble clair se perd dans le gris du ciel
     n = 16
-    r.tube([(0, 3.01 + 11 * (k / n) - 6 * (k / n) * (1 - k / n), -0.78 - 74 * k / n) for k in range(n + 1)], 0.016, 4)
+    r.tube([V((ANCRE[0], ANCRE[1] + 1.6 * (k / n) - 12 * (k / n) * (1 - k / n), ANCRE[2] - 74 * k / n)) / 4 for k in range(n + 1)], 0.007, 4)
     return o
 
 
 def panier(d):
-    """Le panier des tiens, pendu à sa poulie sous le câble, à hauteur de main ; pied de l'objet à l'aplomb, au sol. Neuf."""
+    """Le panier des tiens, descendu du mât au bout de sa corde, posé à terre dans son bloc de 1 × 0,8 × 1. Neuf."""
     o = Objet('panier', 0, NEUF)
     f, v = Rep(o, mat='tole', teinte='acier'), Rep(o, mat='vannerie', teinte='neuf')
     c = Rep(o, mat='ecorce', teinte='corde')
-    y0, y = 3.0, 1.0
-    for s in (-1, 1):                                        # chape et roue de la poulie
-        f.place(0.03 * s, 0, 0).boite(-0.006, 0.006, y0 - 0.2, y0 + 0.1, -0.05, 0.05, 'frgdhb')
-    f.place(0, y0 + 0.02, 0, rz=90).tour([(0.075, -0.018), (0.055, 0), (0.075, 0.018)], 12)
-    c.tube([(0, y0 - 0.18, 0), (0, y + 0.95, 0)], 0.014, 5)
+    R = 0.45                                                 # le bord, dans son bloc
+    c.tube([(0, 12.98, 0), (0.01, 6.5, 0.01), (0, 1.3, 0)], 0.014, 5)
+    f.tube([(0, 1.36, 0), (0.05, 1.3, 0), (0, 1.22, 0), (-0.05, 1.3, 0), (0, 1.36, 0)], 0.012, 5)
+    f.place(0, 12.9, 0, rz=90).tour([(0.09, -0.02), (0.065, 0), (0.09, 0.02)], 12)
     for k in range(4):
         a = math.pi / 4 + math.pi / 2 * k
-        c.tube([(0, y + 0.95, 0), (0.12 * math.cos(a), y + 0.75, 0.12 * math.sin(a)), (0.33 * math.cos(a), y + 0.36, 0.33 * math.sin(a))], 0.010, 4)
-    v.place(0, y, 0).tour([(0, 0), (0.27, 0.0), (0.31, 0.16), (0.345, 0.38), (0.315, 0.38), (0.28, 0.16), (0.24, 0.03), (0, 0.03)], 18)
-    for h, r in ((0.38, 0.33), (0.02, 0.275), (0.2, 0.322)):
-        v.avec(ton=0.42).tube([(r * math.cos(a), y + h, r * math.sin(a)) for a in (2 * math.pi * k / 18 for k in range(19))], 0.017, 5)
+        c.tube([(0, 1.24, 0), (0.22 * math.cos(a), 0.86, 0.22 * math.sin(a)), (R * 0.96 * math.cos(a), 0.5, R * 0.96 * math.sin(a))], 0.011, 4)
+    v.tour([(0, 0), (R * 0.78, 0), (R * 0.9, 0.22), (R, 0.52), (R * 0.92, 0.52), (R * 0.82, 0.22), (R * 0.7, 0.04), (0, 0.04)], 20)
+    for h, r in ((0.52, R * 0.96), (0.02, R * 0.79), (0.27, R * 0.93)):
+        v.avec(ton=0.42).tube([(r * math.cos(a), h, r * math.sin(a)) for a in (2 * math.pi * k / 20 for k in range(21))], 0.019, 5)
     t = Rep(o, mat='toile', teinte='orange', souple=0.0)     # le chiffon orange noué au bord, visible de loin
-    for a, l, w in ((0.5, 0.42, 0.17), (0.75, 0.3, 0.13)):
-        q = t.place(0.35 * math.sin(a), y + 0.37, 0.35 * math.cos(a), ry=math.degrees(a))
-        q.nappe(lambda s, tt, l=l, w=w: (w * (s - 0.5) * (0.45 + 0.75 * tt), -l * tt, 0.02 + 0.05 * math.sin(tt * 3) + 0.018 * math.sin(9 * s) * tt), 4, 6, w, l, souple=lambda s, tt: tt)
-    t.place(0.35 * math.sin(0.62), y + 0.38, 0.35 * math.cos(0.62), ry=36).boite(-0.05, 0.05, -0.035, 0.03, -0.045, 0.035)
-    p = Rep(o, mat='toile', teinte='ivoire').place(0.02, y + 0.16, 0.0, rx=-78, ry=20)       # le papier de la commande
+    for a, l, w in ((0.5, 0.46, 0.2), (0.85, 0.34, 0.16), (3.6, 0.42, 0.18)):
+        q = t.place(R * math.sin(a), 0.51, R * math.cos(a), ry=math.degrees(a))
+        q.nappe(lambda s, tt, l=l, w=w: (w * (s - 0.5) * (0.45 + 0.75 * tt), -l * tt, 0.02 + 0.02 * math.sin(tt * 3) + 0.012 * math.sin(9 * s) * tt), 4, 6, w, l, souple=lambda s, tt: 0.5 * tt)
+    p = Rep(o, mat='toile', teinte='papier').place(0.05, 0.30, 0.1, rx=-78, ry=20)       # le papier de la commande
     p.rect((-0.09, 0, 0), (0.09, 0, 0), (-0.09, 0.13, 0)); p.rect((0.09, 0, -0.002), (-0.09, 0, -0.002), (0.09, 0.13, -0.002))
-    Rep(o, mat='bois', teinte='brut').place(0, y + 0.05, 0, ry=25).boite(-0.17, 0.17, 0, 0.1, -0.11, 0.11, 'frgdh')      # une caissette
-    o.volume((0, y + 0.19, 0), (0.7, 0.4, 0.7))
+    Rep(o, mat='bois', teinte='brut').place(0, 0.06, 0, ry=25).boite(-0.25, 0.25, 0, 0.2, -0.17, 0.17, 'frgdh')      # une caissette
+    o.volume((0, 0.4, 0), (1, 0.8, 1))
     return o
 
 
@@ -1045,6 +1033,32 @@ def arbuste(d):
     return o
 
 
+def arbre(d):
+    """Un arbre de rue de 8 m : tronc de 5 m dans son bloc de 1 × 1, couronne claire de 6 m de large au-dessus de 4 m."""
+    o = Objet('arbre', d)
+    e, f = Rep(o, mat='ecorce', mousse=0.62), Rep(o, mat='feuille', teinte='vert')
+    tronc = [V((0, -0.05, 0)), V((0.08, 1.2, 0.04)), V((-0.06, 2.6, 0.10)), V((0.05, 4.0, 0.0)), V((0.0, 5.2, 0.05))]
+    e.tube(tronc, [0.44, 0.30, 0.27, 0.24, 0.15], 9)
+    for k in range(7):                                       # les racines soulèvent les dalles
+        a = 2 * math.pi * k / 7 + bruit('tr', k)
+        e.tube([(0.1 * math.cos(a), 0.5, 0.1 * math.sin(a)), (0.40 * math.cos(a), 0.14, 0.40 * math.sin(a)), (1.1 * math.cos(a + 0.25), -0.02, 1.1 * math.sin(a + 0.25))], [0.16, 0.11, 0.03], 5)
+    bouts = []
+    for k in range(9):
+        a, l, h = 2.4 * k, 1.5 + 1.1 * bruit('tl', k), 1.2 + 2.0 * bruit('th', k)
+        p = tronc[3] + (tronc[4] - tronc[3]) * bruit('tp', k)
+        m, q = p + V((l * 0.5 * math.cos(a), h * 0.55, l * 0.5 * math.sin(a))), p + V((l * math.cos(a), h, l * math.sin(a)))
+        e.tube([p, m, q], [0.12, 0.075, 0.025], 6)
+        bouts += [m, q, (m + q) / 2 + V((0.5 * math.cos(a + 1.4), 0.25, 0.5 * math.sin(a + 1.4))), (m + q) / 2 + V((0.5 * math.cos(a - 1.4), 0.1, 0.5 * math.sin(a - 1.4)))]
+    c = V((0, 5.9, 0))
+    for j, b in enumerate(bouts):
+        for k in range(20):
+            q = V([bruit('tf', j, k, x) * 2 - 1 for x in 'uvw'])
+            p, t = b + q * 0.62, 0.26 + 0.16 * bruit('tf', j, k, 't')
+            f.avec(ton=0.30 + 0.32 * min(1, (p - c).length / 2.8) + 0.12 * bruit('tf', j, k, 'n')).feuille(p, (p - c).normalized() * 0.8 + V((0, -0.45, 0)), t * 0.6, t, souple=0.8)
+    o.volume((0, 2.5, 0), (1, 5, 1))
+    return o
+
+
 def bambou(d):
     """Une touffe de bambous vivants, jusqu'à 5,5 m : la plante qui gagne le plus vite au bord de l'eau."""
     o = Objet('bambou', d)
@@ -1124,8 +1138,9 @@ def fougere(d):
 
 
 # --- Le sol du quai -----------------------------------------------------------------------------------------------------------------
-def dalles(nom, d, graine):
-    """Quatre mètres de quai : longues dalles de granit de 2 × 0,5 m sur leur lit de vase. La destruction les soulève et en casse."""
+def dalles(nom, d, graine, impairs=(-1.0, 1.0, 3.0)):
+    """Quatre mètres de rue : longues dalles de granit de 2 × 0,5 m sur leur lit de vase. La destruction les soulève et en casse.
+    impairs : les coupes d'un rang sur deux ; par défaut il déborde d'un mètre sur le module voisin, pour qu'aucun joint ne soit continu."""
     o = Objet(nom, d)
     v = Rep(o, mat='vase', mousse=0.55)
     creux = lambda x, z: -0.055 + 0.05 * (onde(x * 1.6 + graine * 9, z * 1.6, graine) - 0.35)
@@ -1133,7 +1148,7 @@ def dalles(nom, d, graine):
     v.nappe(lambda s, t: (-2 + 4 * s, creux(-2 + 4 * s, 2 - 4 * t) if plat(-2 + 4 * s) and plat(2 - 4 * t) else -0.05, 2 - 4 * t), 8, 8, 4, 4)
     g = Rep(o, mat='dalle', mousse=0.5)
     for j in range(8):
-        bords = [-1.0, 1.0, 3.0] if j % 2 else [-2.0, 0.0, 2.0]      # un rang sur deux déborde d'un mètre sur le module voisin : pas de joint continu
+        bords = impairs if j % 2 else (-2.0, 0.0, 2.0)
         for i, (a, b) in enumerate(zip(bords, bords[1:])):
             z0, z1 = -2 + 0.5 * j, -1.5 + 0.5 * j
             n = lambda *k: bruit(graine, i, j, *k)
@@ -1181,3 +1196,31 @@ def bord(d):
     g.avec(mousse=0.8, ton=0.35).rect((-2, -1.7, 0), (2, -1.7, 0), (-2, -0.33, 0), pas=1)
     o.volume((0, -0.85, -0.25), (4, 1.7, 0.5))
     return o
+
+
+OBJETS = {
+    'travee-planches': lambda d: travee('travee-planches', d, 'planches'), 'travee-porte': lambda d: travee('travee-porte', d, 'porte'), 'travee-ouverte': lambda d: travee('travee-ouverte', d, 'ouverte', gauche=True),
+    'pilier': pilier, 'auvent': auvent, 'enseigne': enseigne, 'etal': etal, 'caisses': caisses, 'jarres': jarres, 'cuisine': cuisine, 'cyclo': cyclo, 'borne': borne, 'grue': grue, 'cable': cable, 'panier': panier,
+    'poteau': poteau, 'fils': lambda d: fils(d, 22.0, 1.0), 'gravats': gravats, 'figuier': figuier, 'arbuste': arbuste, 'arbre': arbre, 'bambou': bambou, 'liane': liane, 'herbe': herbe, 'fougere': fougere, 'bord': bord,
+}
+fiche = lambda nom, modeles, lieu, temps, source, pourquoi, **k: dict(nom=nom, modeles=modeles, lieu=lieu, temps=temps, pourquoi=pourquoi, source=source, **k)
+FICHES = [
+    fiche('Boutiques sous arcade', ['travee-ouverte', 'travee-planches', 'travee-porte', 'pilier'], 'la place du marché, côté sud', 'avant, pendant, après', 'vu', "Des boutiques sous des logements, le trottoir à l'abri de la pluie. Le souffle venu du port a ouvert le dernier étage ; du linge pourrit encore à ses perches."),
+    fiche('Porte en trois couches', ['travee-porte'], 'la place du marché, côté sud', 'avant, après', 'vu', "L'entrée des logements : des battants bas, une grille de rondins qui laisse passer l'air, une porte pleine pour la nuit. Forcée par les pillards.", vise=(-0.6, 1.4, -3.2, 1.5)),
+    fiche('Herboristerie', ['travee-ouverte'], 'la place du marché, côté sud', 'avant, pendant, après', 'supposé', "Un mur de petits tiroirs à remèdes, vidés un par un par les pillards. Le souffle a crevé le plafond : le jour tombe dessus.", vise=(0, 1.4, -5.0, 1.9)),
+    fiche('Auvent de toile', ['auvent'], 'la place du marché, côté sud', 'avant, pendant', 'vu', "Le marchand y sortait ses paniers les jours de pluie. Une perche de bambou a lâché du côté du port, la toile pend."),
+    fiche('Enseigne pendue', ['enseigne'], 'la place du marché, côté sud', 'avant, pendant', 'vu', "Le nom de la boutique, lisible de loin. La peinture est partie avec la pluie ; aucun mot chinois avant relecture."),
+    fiche('Étal de poissonnier', ['etal'], 'le marché couvert', 'avant, pendant', 'vu', "Des planches en pente, des baquets pour le poisson vivant, une bassine émaillée, une balance à fléau. Quitté un matin de marché : les couteaux sont restés."),
+    fiche('Pile de caisses et de sacs', ['caisses'], 'le quai, les rues, les bâtiments', 'avant, après', 'supposé', "Déposée par les porteurs, leur perche encore appuyée contre, jamais rentrée. Les pillards ont ouvert les côtés pour voir ce qu'il y avait dedans."),
+    fiche('Jarres à eau', ['jarres'], 'la place, la cour au banian', 'avant', 'supposé', "La réserve d'eau de la maison, sous la descente du toit : elles se remplissent encore à chaque pluie, d'où la mousse."),
+    fiche('Cuisine ambulante', ['cuisine'], 'la place du marché', 'avant, pendant', 'vu', "Un marchand de soupe la portait sur l'épaule : le fourneau à un bout de la perche, les tiroirs et les bols à l'autre, deux tabourets pour les clients. Posée là ce matin-là."),
+    fiche('Cyclo-pousse', ['cyclo'], 'la place du marché', 'avant, pendant', 'vu', "Il attendait un client. Le souffle l'a couché vers l'ouest et a arraché une roue ; personne n'est revenu le relever."),
+    fiche("Bornes d'amarrage et bord du quai", ['borne', 'bord'], 'le quai', 'avant', 'supposé', "On y attachait les bateaux. Un reste de cordage a pourri sur place."),
+    fiche('Mât de levage', ['grue'], 'le quai', 'avant, après', 'décrit', "Des troncs et des bambous ligaturés, un treuil à bras : il vidait les bateaux. Ceux d'en face y ont accroché leur câble."),
+    fiche('Câble', ['cable'], "le quai, vers l'autre rive", 'après', 'supposé', "Le seul lien avec les tiens, sur l'autre rive. Lui, le panier et ce qu'il apporte sont les seules choses neuves du quartier."),
+    fiche("Panier marqué d'orange", ['panier'], 'le quai, au pied du mât', 'après', 'supposé', "Les tiens l'envoient d'en face avec ta commande ; il descend du mât au bout de sa corde. Le chiffon orange se voit de loin."),
+    fiche('Poteaux électriques et fils', ['poteau', 'fils'], 'le quai', 'avant, pendant', 'supposé', "Ils éclairaient les boutiques. Le souffle les a penchés vers l'ouest ; des fils ont lâché et traînent au sol, morts depuis quarante ans."),
+    fiche('Tas de gravats', ['gravats'], 'la place du marché, au pied du mur ouvert', 'pendant', 'supposé', "C'est le mur qui manque au-dessus : même brique grise, mêmes tuiles, une fenêtre de l'étage."),
+    fiche('Jeune figuier', ['figuier'], 'la place du marché, dans le mur ouvert', 'après', 'supposé', "Une graine du grand banian de la cour, tombée dans la brèche. Il a muté : ses feuilles sont trop grandes."),
+    fiche("Verdure de l'eau et du jour", ['bambou', 'arbuste', 'arbre', 'liane', 'herbe', 'fougere'], "le quai, la cour, sous les toits crevés", 'après', 'supposé', "Mousse, lianes, bambous et jeunes arbres partent du canal, des fuites et des trous de lumière. Ailleurs, c'est sec et presque nu."),
+]

@@ -1,52 +1,50 @@
-# Mesures des objets 3D (issue #40), deuxième version
+# Mesures des objets 3D (issue #40) : le quartier entier et les armes
 
-Relevées le 2026-12-25 par l'auteur, page construite par `vite build --config vite.objets.config.ts`. Compressé = gzip. État « beaucoup », celui du départ : le jeu n'embarquerait qu'un état par endroit. Les chiffres du premier lot (4,03 Mo, 67 000 triangles) sont dans l'historique de ce fichier, commit `e41f3da`.
+Relevées le 2026-12-26 par l'auteur, page construite par `npm run objets`. Compressé = gzip. Les chiffres des deux premières versions (une maquette de quelques objets) sont dans l'historique de ce fichier, commits `e41f3da` et `c75ec0e`.
 
-## 1. Le lot
+## 1. Poids
 
 | Famille | Compressé |
 |---|---|
-| Images de matière (15 matières, reliefs, 3 masques) | 3,10 Mo |
-| Modèles (28 objets différents) | 1,63 Mo |
-| Lumière précalculée (une image de 2048 px, 28 points par mètre) | 0,52 Mo |
-| **Total** | **5,25 Mo** |
+| Images de matière (17 matières, reliefs, 3 masques) | 3,36 Mo |
+| Modèles (153, posés environ 2 700 fois) | 2,93 Mo |
+| Lumière précalculée (une image de 4096 px, 10 points par mètre) | 2,68 Mo |
+| Armes (17 pièces, leur ombre) | 0,17 Mo |
+| **Total** | **9,14 Mo**, pour 11 visés |
 
-La page affiche 5,22 Mo : elle compte l'état « moyen ». Les autres états pèsent autant, à 0,03 Mo près.
+Compté par Vite, dont le gzip compresse un peu moins que celui d'un hébergeur : au niveau le plus fort, les modèles tombent à 2,64 Mo.
+
+**Face aux 15 Mo du cahier** : avec le moteur et le code (2,1 Mo, mesure de E3) et les goules et la barricade (0,1 Mo, même source), 11,3 Mo. Il reste 3,7 Mo pour les sons, les nouvelles goules et l'interface.
+
+La projection de la version précédente (14,4 Mo au mieux) est remplacée par cette mesure. Ce qui a fait la différence : des modèles en nombres courts, un seul état de destruction, une lumière à 10 points par mètre au lieu de 28 et plus compressée (qualité 60).
+
+**Encore possible sans toucher aux modèles** : la même lumière en qualité 40 pèse 1,94 Mo (mesuré sur la cuisson précédente, 2,68 Mo en qualité 60). Non fait : le grain se voit de près.
 
 ## 2. À l'écran
 
-Navigateur intégré, image de 1751 × 1313, puce graphique Intel Arc 140T (celle du processeur, pas la RTX 4050), état « beaucoup », usure 1. **Le processeur était occupé à 88 % par d'autres programmes** : les temps absolus ne valent rien, seule la comparaison compte. Ancienne et nouvelle version mesurées en alternance, quatre passes de 70 images, attente de la carte comprise.
+Navigateur intégré, image de 1751 × 1313, puce graphique Intel Arc 140T (celle du processeur, pas la RTX 4050), réglages de départ. Temps d'une image, attente de la carte comprise, 70 images par vue.
 
-| Vue | Ancienne version, une image sur dix plus rapide que / médiane | Nouvelle version | Appels | Triangles |
+| Vue | Une image sur dix plus rapide que | Médiane | Appels | Triangles |
 |---|---|---|---|---|
-| Sous l'arcade | 9,6 à 10,7 / 17,0 à 18,8 ms | 9,9 à 10,5 / 17,9 à 19,6 ms | 31 | 124 544 |
-| À hauteur d'homme | 9,2 à 9,5 / 16,3 à 17,3 ms | 9,4 à 10,5 / 16,6 à 17,7 ms | 32 | 127 456 |
+| D'en haut | 28,7 ms | 31,2 ms | 7 | 1 469 550 |
+| Le quai | 18,8 ms | 19,7 ms | 7 | 215 995 |
+| La place | 23,9 ms | 28,2 ms | 7 | 845 276 |
+| La cour | 10,1 ms | 11,5 ms | 7 | 372 214 |
+| Le marché | 21,2 ms | 21,8 ms | 7 | 569 761 |
+| Le restaurant | 8,0 ms | 8,7 ms | 7 | 67 526 |
 
-Presque deux fois plus de triangles, même vitesse à moins d'une milliseconde près : le coût est à la surface de l'écran. La vue d'ensemble dessine 132 028 triangles en 34 appels.
+- Un seul appel de dessin pour tout le décor ; le reste est le ciel, l'eau, la pluie et le fond.
+- **À surveiller : 60 images par seconde demandent moins de 16,7 ms**, et quatre vues sur six dépassent, sur la puce faible et une image un peu plus grande qu'un écran Full HD. Vues du sol, la place est la plus lourde : c'est là que E4 devra mesurer d'abord.
+- Le coût suit surtout la surface de l'écran. **La fluidité sur l'écran du porteur n'est pas mesurée**, ni celle du jeu avec ses ennemis.
 
 ## 3. Clarté minimale (O5)
 
-Obscurité au maximum, décor seul (ciel, eau et fond retirés), clarté = 0,2126 R + 0,7152 V + 0,0722 B, un point sur quatre. Sous l'arcade, dans l'herboristerie et derrière la porte des logements, pour les trois états et quatre couples usure / teinte (1/0,5, 1/1, 1/0, 0,5/0,5) : **0 % des points sous 8 sur 255** (seuil : 5 %).
+Obscurité au maximum, décor seul (ciel, eau et fond retirés), clarté = 0,2126 R + 0,7152 V + 0,0722 B, un point sur quatre. Huit vues, dont sept à l'intérieur (marché, restaurant, halle, ateliers, auberge, étage des logements, entrepôt) et une rue, pour quatre couples usure / teinte (1/0,5, 1/1, 1/0, 0,5/0,5) : **0 % des points sous 8 sur 255** (seuil : 5 %). Point le plus sombre : 9,0. Clarté moyenne des vues : 33 à 74.
 
-## 4. Projection pour le quartier entier
+## 4. Mêmes valeurs, mêmes objets (O2)
 
-Même calcul qu'au premier lot : 26 000 m² à habiller, la maquette en couvre 1 000, rapport 26.
+Deux fabrications de suite : `quartier.glb` et `quartier.json` identiques à l'octet (`cmp`). L'image de lumière n'est pas comprise dans ce constat.
 
-| | Lumière aussi fine qu'ici (28 pts/m) | Deux fois moins fine (14 pts/m) | 14 pts/m, plus compressée |
-|---|---|---|---|
-| Moteur et code (mesure de E3) | 2,1 Mo | 2,1 Mo | 2,1 Mo |
-| Matières, payées une fois | 3,1 Mo | 3,1 Mo | 3,1 Mo |
-| Modèles : trois fois ce lot, réemployés partout | 4,9 Mo | 4,9 Mo | 4,9 Mo |
-| Lumière : 26 fois celle du lot | 13,5 Mo | 6,8 Mo | 4,2 Mo |
-| Goules et barricade (mesure de E3) | 0,1 Mo | 0,1 Mo | 0,1 Mo |
-| **Total** | **23,7 Mo : dépasse les 15 Mo** | **17,0 Mo : dépasse** | **14,4 Mo : reste 0,6 Mo** |
+## 5. Temps de fabrication
 
-La colonne du milieu est mesurée (`--lumiere 1200` : 0,26 Mo) ; la dernière applique le rapport mesuré au premier lot entre les qualités 84 et 60 (0,62), sans recuire.
-
-- **Le quartier ne tient plus sans effort**, sons et armes non comptés. Deux leviers connus, pas encore utilisés : enregistrer les modèles en nombres courts (`KHR_mesh_quantization`), et remplacer « trois fois ce lot » par le vrai nombre de modèles, ce lot-ci en portant déjà 28.
-- Le réemploi est la condition du reste : un objet de plus au même endroit ne coûte que sa place dans la lumière.
-- Triangles : 26 maquettes feraient 3,4 millions si tout était dessiné. Il faudra découper le quartier en zones et ne dessiner que celles que l'on voit.
-
-## 5. Mêmes valeurs, mêmes objets (O2)
-
-Deux fabrications de « beaucoup » : GLB et poses identiques à l'octet (`sha256sum`). L'image de lumière n'est pas comprise dans ce constat.
+Six à neuf minutes pour tout le quartier, presque tout pour la lumière (64 passes) ; quatorze secondes pour les armes. Machine de l'auteur, carte graphique bridée à 15 W.

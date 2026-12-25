@@ -249,23 +249,35 @@ Suivis, hors de E3 :
 
 ## Objets 3D
 
-Issue #40 (spec et ticket à la fois), branche `claude/objets-3d-textures-fcb9e2`, fusionnée nulle part. Rien n'entre dans le jeu.
+Issue #40, branche `claude/objets-3d-textures-fcb9e2`, fusionnée nulle part. **Rien n'entre encore dans le jeu.**
 
-**Avis du porteur sur le premier lot (2026-12-25)** : il adore le style et l'ambiance ; destruction et usure au maximum ; verdure par zones ; objets trop européens, à refaire d'après des images de la Chine des années 50 (`DECISIONS.md`).
+**Fait le 2026-12-26, tout le quartier et les trois armes** : 101 fiches (98 du décor, 3 armes), 153 modèles, 17 matières, tout fabriqué par script. Page `objets.html` devenue catalogue, ouverte par `Lancer Objets.cmd` (port 4186).
 
-**Fait le 2026-12-25, deuxième version** : 19 fiches, 28 modèles, 15 matières, fabriqués par `outils/blender/decor/` (`matieres.py`, puis `fabriquer.py -- --etat peu|moyen|beaucoup`). Façade cantonaise de brique grise, porte en trois couches, herboristerie, enseigne nue, étal de planches, cuisine ambulante, cyclo-pousse, jarres, mât de levage en bambou à la place de la grue d'acier. Verdure : une couche par-dessus les matières, au bord du canal et dans les zones de `fabriquer.py` (`ZONES`), plus les plantes posées aux mêmes endroits. Page `objets.html`, ouverte par `Lancer Objets.cmd` (port 4186). Liste : `OBJETS_3D.md`. Sources photo par photo et degrés de certitude : `recherche/objets-epoque-canton.md`. Mode d'emploi : `MODE_D_EMPLOI_OBJETS.md`. Chiffres : `recherche/mesures-objets.md` (5,25 Mo le lot ; **le quartier entier frôlerait 15 Mo même en lumière réduite** : alléger les modèles avant E4). Documentation technique : `recherche/objets-3d.md`.
+- Liste de référence : `OBJETS_3D.md`. Mode d'emploi du porteur : `MODE_D_EMPLOI_OBJETS.md`. Sources : `recherche/objets-epoque-canton.md`. Chiffres : `recherche/mesures-objets.md`.
+- Scripts, dans `outils/blender/decor/` : `matieres.py` (images), `fabriquer.py` (modèles, poses, lumière), `fabriquer_armes.py`, puis `lister.py` (recopie les fiches dans `OBJETS_3D.md`).
+- Rien n'est posé à la main dans Blender : `quartier.py` lit une copie du plan (`quartier.json`, carte E4 à `8926c52`) et place tout. La carte change : recopier le plan, relancer `fabriquer.py` (la cuisson de la lumière est longue).
+- Pour la carte : `emplacements.json`, 146 places. 12 suivent les cassables et les bidons de E4 (`5e9d30f`) ; 134 objets solides n'ont pas encore de bloc. Demandé à la session E4.
 
-**Regardé à l'écran par l'auteur** (navigateur intégré, état « beaucoup ») : les quatre vues et la plupart des fiches.
+**Avis du porteur, 2026-12-25** : il adore le style et l'ambiance ; destruction et usure au maximum ; verdure par zones ; objets d'après la Chine des années 50 (`DECISIONS.md`).
 
-**Non vérifié** : la fluidité sur l'écran du porteur ; un vrai double-clic sur le lanceur ; les objets dans le jeu (ils n'y sont pas).
+**Décisions prises sans le porteur** (il a demandé l'autonomie ; toutes réversibles) :
 
-**Que le porteur peut juger** : l'aspect, et les sept questions du mode d'emploi.
+1. Un seul état de destruction, le plus abîmé : il l'a demandé à fond, et trois états triplaient la fabrication. Le curseur a disparu, celui de l'usure reste.
+2. L'intérieur des bâtiments est éclairci par calcul, comme l'œil s'habitue au noir. Une lampe existe dans la page pour juger, pas dans le jeu.
+3. Une rangée de boutiques sous arcade ferme le sud de la place. Décor seul tant que la carte n'a pas reculé son bord de 3,2 m.
+4. Hors du plan : maisons closes autour du quartier et trois tours de prêteurs sur gages, pour ne pas voir le vide.
+5. Bidons rayés d'orange aux quatre places de la carte et nulle part ailleurs : un faux tromperait le joueur.
+6. Palettes et rideaux de fer retirés : `EPOQUE.md` interdit les premières et n'a rien trouvé sur les seconds ; les boutiques ferment par des planches.
+7. Armes : un pistolet Type 54, un fusil à pompe de 1912, un Type 56, sans marque gravée. Le fusil à pompe reste le plus douteux pour Canton ; gardé parce que le jeu en veut un.
+8. Gardés du premier lot : panier au câble, souffle venu de l'est, ligne de crue à 1,1 m, mât de levage en bambou.
 
-**Choix de l'auteur, à lui faire valider** : ligne de crue à 1,1 m ; souffle venu de l'est ; mât de bambou au lieu de la grue ; fenêtres à verres de couleur battantes (les vraies coulissent) ; piliers, auvent, enseignes, poteaux, gravats, plantes, jarres, cuisine, cyclo-pousse, câble et panier sans bloc sur le plan, et aucun étal prévu sur le quai (la carte E4 devra leur en donner).
+**Que le porteur peut juger** : tout l'aspect, avec les cinq questions du mode d'emploi. Sa liste « À revoir » suffit.
 
-**Supposé, sans photo trouvée** : balance à fléau, fourneau de terre, billot, meuble d'herboriste, tabourets, bornes de fonte.
+**Non vérifié** : la fluidité sur son écran ; un vrai double-clic sur le lanceur ; les passages des ennemis entre les objets ajoutés ; les objets et les armes dans le jeu.
 
-**Reste à faire** : la passerelle de planches des logements (3 m de large), sans modèle ; les fermetures de boutique, sans volume simple ; une seule rive droite dans le programme de la verdure (`shortcut:` dans `matiere.ts`), à remplacer par une image des zones pour une vraie carte.
+**Forme supposée, faute de photo** : le mot est sur chaque fiche. Le plus gros du mobilier d'intérieur est dans ce cas.
+
+**Reste à faire** : inscriptions chinoises (à faire relire) ; les deux états, intact et abîmé, de chaque objet cassable existent, mais un seul est éclairé à chaque place.
 
 ## Mineurs de E1 laissés ouverts
 

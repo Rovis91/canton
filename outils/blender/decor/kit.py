@@ -325,23 +325,22 @@ def ranger(boites, largeur):
     return pos, y + rang
 
 
-def deplier(objet, densite, plein_objet=1.0):
-    """TEXCOORD_1 de chaque triangle, en pixels de l'image de lumière, et la taille (l, h) du rectangle de l'objet.
-    Un pixel de marge autour de chaque charte ; les feuilles, minuscules, prennent deux pixels de côté."""
+def chartes(objet):
+    """Les chartes d'un objet : leur rang pour chaque triangle, leur coin bas et leur taille en mètres (0 pour une feuille)."""
     boites = {}
     for ch, _, uvs, mat, *_ in objet.tris:
         b = boites.setdefault(ch, [1e9, 1e9, -1e9, -1e9, mat])
         for u, v in uvs:
             b[0], b[1], b[2], b[3] = min(b[0], u), min(b[1], v), max(b[2], u), max(b[3], v)
-    cles = list(boites)
-    ech = {c: (0, 0) if boites[c][4] == 'feuille' else (densite * plein_objet,) * 2 for c in cles}
-    tailles = [(2, 2) if boites[c][4] == 'feuille' else (math.ceil((boites[c][2] - boites[c][0]) * ech[c][0]) + 2, math.ceil((boites[c][3] - boites[c][1]) * ech[c][1]) + 2) for c in cles]
-    aire = sum(l * h for l, h in tailles)
-    largeur = max(max(l for l, _ in tailles), math.ceil(math.sqrt(aire) * 1.05))
-    pos, haut = ranger(tailles, largeur)
-    place = dict(zip(cles, pos))
-    sorties = []
-    for ch, _, uvs, *_ in objet.tris:
-        (x, y), b = place[ch], boites[ch]
-        sorties.append([(x + 1 + (u - b[0]) * ech[ch][0], y + 1 + (v - b[1]) * ech[ch][1]) for u, v in uvs])
-    return sorties, (largeur, haut)
+    rang = {c: i for i, c in enumerate(boites)}
+    return [rang[t[0]] for t in objet.tris], [(b[0], b[1]) for b in boites.values()], [(0, 0) if b[4] == 'feuille' else (b[2] - b[0], b[3] - b[1]) for b in boites.values()]
+
+
+def plier(tailles, densite):
+    """Les chartes rangées à cette densité (pixels par mètre) : leur place, et la taille (l, h) du rectangle de l'objet. Un pixel de marge
+    autour de chacune ; les feuilles, minuscules, prennent deux pixels de côté."""
+    px = [(math.ceil(l * densite) + 2, math.ceil(h * densite) + 2) for l, h in tailles]
+    aire = sum(l * h for l, h in px)
+    largeur = max(max(l for l, _ in px), math.ceil(math.sqrt(aire) * 1.05))
+    pos, haut = ranger(px, largeur)
+    return pos, (max(p[0] + t[0] for p, t in zip(pos, px)), haut)

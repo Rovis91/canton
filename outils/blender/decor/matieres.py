@@ -259,6 +259,29 @@ def vannerie():
     return finir(c, 0.2 + 0.6 * brin, 0.5, 0.4)
 
 
+def acier():
+    """Acier usiné ou tôle nue : traits de lime dans la largeur, piqûres, lustre aux endroits touchés."""
+    trait, gros, fin = spectre(140, 0.9, 6, etire=(1, 0.05)), spectre(141, 1.8), spectre(142, 0.7, 16)
+    pique, _, n = cellules(143, 44, 44)
+    pique = (1 - marche(0.06, 0.28, pique)) * (n > 0.78)
+    h = 0.6 + 0.07 * (trait - 0.5) + 0.05 * (fin - 0.5) - 0.2 * pique
+    c = plein('#A6A9A6') * (0.70 + 0.22 * gros + 0.18 * trait)[..., None]
+    return finir(melange(c, plein('#4E4138'), 0.7 * pique), h, 0.8)
+
+
+def faience():
+    """Carreaux de faïence blanche de 12,5 cm, joints gris, éclats ; le carreau tombé laisse voir l'enduit."""
+    n = 8
+    a, b = X * n, Y * n
+    j = np.minimum(np.minimum(a % 1, 1 - a % 1), np.minimum(b % 1, 1 - b % 1))
+    joint = 1 - marche(0.02, 0.05, j)
+    num = np.random.default_rng(150).random((n, n))[np.floor(b).astype(int) % n, np.floor(a).astype(int) % n]
+    f, gros = fissures(151, 5, 0.012) * marche(0.45, 0.65, spectre(152, 1.8)), spectre(153, 1.7)
+    h = 0.65 + 0.05 * (num - 0.5) - 0.35 * joint - 0.15 * f
+    c = plein('#C9CDC2') * (0.80 + 0.14 * num + 0.14 * gros)[..., None]
+    return finir(melange(c, plein('#4C5047'), np.clip(0.8 * joint + 0.7 * f, 0, 1)), h, 0.9)
+
+
 # nom : (fabrique, mètres couverts par l'image, matière du dessous, part mise à nu quand l'usure est à fond)
 COUCHES = {
     'enduit': (enduit, 2.0, 'brique', 0.48), 'brique': (brique, 2.0, 'vase', 0.10), 'beton': (beton, 2.0, 'dalle', 0.25),
@@ -266,6 +289,7 @@ COUCHES = {
     'rouille': (rouille, 1.5, 'rouille', 0.0), 'dalle': (dalle, 2.0, 'vase', 0.25), 'vase': (vase, 2.4, 'vase', 0.0),
     'mousse': (mousse, 1.0, 'mousse', 0.0), 'toile': (toile, 1.6, 'vase', 0.30), 'verre': (verre, 1.0, 'vase', 0.30),
     'feuille': (feuille, 1.0, 'feuille', 0.0), 'ecorce': (ecorce, 1.0, 'ecorce', 0.0), 'vannerie': (vannerie, 1.0, 'vase', 0.15),
+    'acier': (acier, 0.8, 'rouille', 0.35), 'faience': (faience, 1.0, 'enduit', 0.22),
 }
 
 
@@ -299,7 +323,7 @@ if __name__ == '__main__':
     faites = {nom: f[0]() for nom, f in COUCHES.items()}
     noms = list(COUCHES)
     poids = ecrire('couches.webp', [c for c, _ in faites.values()], QUALITE)
-    # 18 cases en deux colonnes de 9, deux fois plus petites que les couleurs : à l'œil la même chose, trois fois moins lourd.
+    # Les cases en deux colonnes, deux fois plus petites que les couleurs : à l'œil la même chose, trois fois moins lourd.
     moitie = lambda g: (g[::2, ::2] + g[1::2, ::2] + g[::2, 1::2] + g[1::2, 1::2]) / 4
     gris = [moitie(g) for g in [egaliser(h) for _, h in faites.values()] + masques()]
     poids += ecrire('reliefs.webp', [np.concatenate(gris[i:i + 2], 1) for i in range(0, len(gris), 2)], QUALITE)
