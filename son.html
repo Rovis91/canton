@@ -36,7 +36,11 @@
         <div id="questions"></div>
         <label id="remarques-bloc">Autre chose à dire <textarea id="remarques" rows="3"></textarea></label>
 
-        <h2>4. Envoie-moi tes réponses</h2>
+        <h2>4. De la musique, ou pas</h2>
+        <p>Tu avais dit « pas de musique » : il n'y en a pas dans le jeu, et il n'y en aura pas sans ton accord. Lance « Le fond du monde » plus haut, puis un morceau par-dessus, pour juger de l'ensemble.</p>
+        <div id="musiques"></div>
+
+        <h2>5. Envoie-moi tes réponses</h2>
         <button id="copier" type="button">Copier mes réponses</button>
         <p id="copie" role="status"></p>
         <textarea id="reponses" rows="12" readonly aria-label="Tes réponses, en texte"></textarea>
@@ -47,7 +51,7 @@
           <pre id="resultat"></pre>
         </details>
       </div>
-      <p id="pied">Version <span id="version"></span>. Tous les sons sont libres de droits (CC0) ; leurs auteurs sont dans <code>docs/SONS.md</code>.</p>
+      <p id="pied">Version <span id="version"></span>. Tous les sons sont libres de droits (CC0 ou domaine public) ; leurs auteurs sont dans <code>docs/SONS.md</code>.</p>
     </main>
     <script type="module" src="/src/son/page.ts"></script>
   </body>

@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { ECHO } from './acoustique.ts'
 import { A_CHOISIR, BANQUE, NOMS } from './banque.ts'
+import { MORCEAUX } from './musiques.ts'
 import { ECHO_DE_DEPART, ECHOS, QUESTIONS, relire, texteReponses, TITRES, VIDE } from './reponses.ts'
 import { direction } from './situations.ts'
 
@@ -20,6 +21,13 @@ test('le texte copié reprend chaque son à choisir et chaque question, répondu
 test('la page ne redemande pas un bruit déjà tranché, et part de l’écho du moteur', () => {
   for (const nom of NOMS) expect(A_CHOISIR.includes(nom), nom).toBe('b' in BANQUE[nom])
   expect(ECHOS[ECHO_DE_DEPART]).toBe(ECHO)
+})
+
+test('chaque morceau a son fichier et sa question', () => {
+  for (const { cle, adresse } of MORCEAUX) {
+    expect(adresse, cle).toContain(`${cle}.ogg`)
+    expect(QUESTIONS.some((q) => q.cle === cle), cle).toBe(true)
+  }
 })
 
 test('les réponses gardées se relisent ; un contenu illisible repart de zéro', () => {

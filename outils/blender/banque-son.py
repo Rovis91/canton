@@ -10,6 +10,7 @@
 # Le dossier des sources contient :
 #   fsd/<numéro>.wav            le clip de ce numéro Freesound dans FSD50K (https://zenodo.org/records/4060432)
 #   ffsl/<arme>/<prise>.wav     « Prepared SFX Library » de The Free Firearm Sound Library
+#   musique/<nom>            les originaux de MUSIQUES
 #   zer0sol/<nom>.mp3           « Shotgun reload sound effects » de zer0_sol
 # Blender sert de lecteur et d'encodeur de sons (module aud), comme dans sons.py.
 import json
@@ -90,6 +91,14 @@ SONS = {
     'rare-grincement-a': [m('fsd/399449', 0, 3.2)],
     'rare-animal-a': [m('fsd/398734', 0.9, 3.6)],
     'rare-orage-a': [m('fsd/414064', 0.2, 13.0)],
+}
+
+# Les morceaux que la page fait juger (src/son/musiques/), en stéréo : (source, début en s, fin en s) mis bout à bout.
+MUSIQUES = {
+    'musique-guqin': [('musique/Qiliang_diao.ogg', 0, 11), ('musique/Fanyin.ogg', 0, 11.8), ('musique/Wumei_diao.ogg', 0, 11.7)],
+    'musique-pipa-erhu': [('musique/NightFallsEarly.mp3', 0, 60)],
+    'musique-gongs': [('fsd/235459.wav', 0, 22)],
+    'musique-nappe': [('musique/yamaha.flac', 0, 45)],
 }
 
 # Sonie visée (les 400 ms les plus fortes, pondérées comme l'oreille). La crête ne dépasse jamais -1 dB : un son bref reste donc plus
@@ -197,6 +206,22 @@ if __name__ == '__main__':
             poids = os.path.getsize(chemin)
             total += poids
             print(f'{nom}{rang} | {len(x) / F:.2f} s | gain {20 * np.log10(gain):+.1f} dB | {niveau(x):.1f} LUFS | crête {20 * np.log10(np.abs(x).max()):.1f} | {poids} o')
+    for nom, morceaux in MUSIQUES.items():
+        if seulement and not nom.startswith(tuple(seulement)):
+            continue
+        parties = []
+        for source, debut, fin in morceaux:
+            x = aud.Sound(os.path.join(origine, source)).rechannel(2).resample(F).data()[int(debut * F) : int(fin * F)].astype(np.float64)
+            n = min(int(1.5 * F), len(x) // 4)
+            x[:480] *= np.linspace(0, 1, 480)[:, None]
+            x[-n:] *= np.linspace(1, 0, n)[:, None] ** 2
+            parties.append(x)
+        x = np.concatenate(parties)
+        x *= min(10 ** ((CIBLE - niveau(x.mean(1), True)) / 20), CRETE / np.abs(x).max())
+        chemin = os.path.join(sortie, '..', 'musiques', f'{nom}.ogg')
+        os.makedirs(os.path.dirname(chemin), exist_ok=True)
+        aud.Sound.buffer(x.astype(np.float32), F).write(chemin, F, 2, aud.FORMAT_FLOAT32, aud.CONTAINER_OGG, aud.CODEC_VORBIS, 96000)
+        print(f'{nom} | {len(x) / F:.1f} s | {niveau(x.mean(1), True):.1f} LUFS | {os.path.getsize(chemin)} o')
     with open(registre, 'w', encoding='utf-8', newline='\n') as fichier:
         json.dump(dict(sorted(sonies.items())), fichier, indent=2)
         fichier.write('\n')

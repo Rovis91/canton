@@ -249,7 +249,7 @@ Suivis, hors de E3 :
 
 ## Son
 
-Mis à jour le 2026-12-25, après la première écoute du porteur. Branche `claude/son-design-sonore-291c5c`, pas fusionnée. Spec : issue #41 ; tickets #42 (banque) et #44 (page) fermés, #43 (moteur) et #49 (retours du porteur). La banque est cherchée dès E3 à la demande de la session principale ; les sons n'entrent dans le jeu qu'à E6, comme le dit le cahier (à reporter dans `DECISIONS.md` à la fusion).
+Mis à jour le 2026-12-25, après la première écoute du porteur. Branche `claude/son-design-sonore-291c5c`, pas fusionnée. Spec : issue #41 ; tickets #42 (banque), #43 (moteur), #44 (page) et #49 (retours du porteur) fermés, #51 (musiques à juger, branchement). Brancher le son dans le jeu : `BRANCHER_LE_SON.md`. La banque est cherchée dès E3 à la demande de la session principale ; les sons n'entrent dans le jeu qu'à E6, comme le dit le cahier (à reporter dans `DECISIONS.md` à la fusion).
 
 **Ce que le porteur a répondu**
 
@@ -261,10 +261,20 @@ Mis à jour le 2026-12-25, après la première écoute du porteur. Branche `clau
 **Fait**
 
 - Écho : à un dixième de sa force (`ECHO` dans `acoustique.ts`), soit 20 dB ou cent fois moins d'énergie ; `moteur.doserEcho` le règle, et la page le propose en quatre forces. Les tirs ont aussi perdu le retour de leur champ de tir, qui arrivait à 0,2 s.
-- Armes : Type 54 (copie du Tokarev), Type 56 (copie de l'AK-47), et faute de modèle réglementaire le Winchester Model 12 pour le fusil à pompe ; la session des objets 3D est d'accord et n'a commencé aucun modèle. Détail et sources dans `SONS.md`  (résumé : `armes-annees-50.md`, notes partagées).
+- Armes : Type 54 (copie du Tokarev), Type 56 (copie de l'AK-47), et faute de modèle réglementaire le Winchester Model 12 pour le fusil à pompe ; la session des objets 3D est d'accord et n'a commencé aucun modèle. Détail et sources dans `SONS.md` (résumé : `armes-annees-50.md`, notes partagées).
 - Banque : 83 fichiers, 1,2 Mo, tous CC0 et inscrits dans `SONS.md` ; les candidats recalés sont dans l'historique (`9f9b7e9`). `outils/blender/banque-son.py` les refait depuis les originaux, qui ne sont pas dans le dépôt.
 - Moteur : `src/son/moteur.ts` (mode d'emploi en tête du fichier), règles dans `acoustique.ts`. Il prend l'endroit au format de la carte de E4. Rien n'est branché dans `src/jeu/` ni `src/echantillon/`.
+- Musiques : quatre morceaux libres à écouter et à accepter ou refuser sur la page (guqin, pipa et erhu, gongs, nappe), 1,5 Mo, hors du jeu ; origines dans `SONS.md`.
 - Page d'écoute : `Lancer Son.cmd`, port 4185, mode d'emploi `MODE_D_EMPLOI_SON.md`. Elle ne demande plus que ce qui reste à trancher.
+
+**Décisions prises sans le porteur** (autonomie laissée le 2026-12-25 ; toutes réversibles sur la page ou en une ligne)
+
+- Un son par bruit, le candidat A : pistolet Colt 1911 (son choix) ; fusil à pompe Winchester Model 12, à la place du Benelli moderne qu'il avait coché ; verre frotté ; mort de goule par un dernier souffle, la voix de la goule au repos.
+- Écho « très léger » : cent fois moins, à la lettre de sa demande.
+- Rechargement du pistolet et pas dans le sable gardés : rien de mieux en CC0 sans compte. Ce sont aussi ses choix.
+- Défaut de test du moteur (#43) corrigé, sur décision de la session principale.
+- Musique : proposée, pas mise dans le jeu.
+- Rechargement du fusil d'assaut : celui du pistolet ralenti, en attendant mieux.
 
 **Mesuré dans le navigateur, sur la page construite**
 
@@ -288,14 +298,15 @@ Mis à jour le 2026-12-25, après la première écoute du porteur. Branche `clau
 
 **En attente du porteur**
 
-- Deuxième écoute, cinq minutes : force de l'écho, pistolet, fusil à pompe, verre cassé, mort d'une goule, deux questions.
+- Deuxième écoute, dix minutes : force de l'écho, pistolet, fusil à pompe, verre cassé, mort d'une goule, deux questions, et la musique (oui ou non, quels morceaux, à quels moments).
 - S'il le veut, trois fichiers à télécharger lui-même : rechargement du pistolet TT, pompe du Winchester 1897, rechargement d'AK-47 (adresses dans le mode d'emploi).
 
 **Relectures**
 
 - Note de recherche, spec #41, banque #42, page #44 : PASS. Détail en commentaire de chaque issue.
 - Moteur #43 : arrêté sur un constat, le test « bruits rares » qui relisait sa constante ; corrigé avec le ticket #49, qui rouvrait le moteur.
-- Ticket #49 et #43 : FAIL le 2026-12-25 sur `c40b24a`, pour un seul constat, l'écho sans test qui rougisse ; test ajouté. Défaut de #43 corrigé.
+- Ticket #49 et #43 : FAIL le 2026-12-25 sur `c40b24a`, pour un seul constat, l'écho sans test qui rougisse ; test ajouté. Vérification limitée sur `5091714` : PASS.
+- Ticket #51 : en relecture.
 - Mineurs laissés : trois pannes du vent et du fond sans test (deux côtés au centre, décalage supprimé, `avancer` sans fond) ; réglages de la page sans test (`page.ts`, `mesures.ts`, `situations.ts`) ; sonie mesurée avant l'encodage (0,9 dB d'écart au plus).
 
 ## Mineurs de E1 laissés ouverts

@@ -3,6 +3,7 @@ import { ECHO, type Marcheur } from './acoustique.ts'
 import { A_CHOISIR, BANQUE, type NomSon } from './banque.ts'
 import { mesurer, texteMesures } from './mesures.ts'
 import { creerMoteur, type BruitRare, type Moteur } from './moteur.ts'
+import { MORCEAUX } from './musiques.ts'
 import { ECHOS, QUESTIONS, relire, texteReponses, TITRES } from './reponses.ts'
 import { creerSituations, LIEUX, type Arme, type Lieu } from './situations.ts'
 
@@ -134,9 +135,10 @@ function monter(moteur: Moteur, contexte: AudioContext) {
 
   const doser = () => moteur.doserEcho(ECHOS[reponses.questions.echo!] ?? ECHO)
   doser()
-  for (const { cle, question, reponses: options } of QUESTIONS)
+  for (const { cle, question, reponses: options } of QUESTIONS) {
+    const morceau = MORCEAUX.find((m) => m.cle === cle)
     // L'écho se règle en haut, sous la main pendant qu'on écoute.
-    $(cle === 'echo' ? 'echo' : 'questions').append(
+    $(cle === 'echo' ? 'echo' : cle.startsWith('musique') ? 'musiques' : 'questions').append(
       creer(
         'fieldset',
         { className: 'son' },
@@ -146,8 +148,10 @@ function monter(moteur: Moteur, contexte: AudioContext) {
           if (cle === 'echo') doser()
           garder()
         })),
+        ...(morceau ? [creer('p', { textContent: morceau.texte }), creer('audio', { src: morceau.adresse, controls: true, preload: 'none', ariaLabel: morceau.titre })] : []),
       ),
     )
+  }
 
   const remarques = $<HTMLTextAreaElement>('remarques')
   remarques.value = reponses.remarques
@@ -157,7 +161,10 @@ function monter(moteur: Moteur, contexte: AudioContext) {
   }
   garder()
 
-  $('stop').onclick = jeu.arreter
+  $('stop').onclick = () => {
+    jeu.arreter()
+    for (const morceau of document.querySelectorAll('audio')) morceau.pause()
+  }
   $<HTMLInputElement>('volume').oninput = (evenement) => moteur.volumeGeneral((evenement.target as HTMLInputElement).valueAsNumber)
   $('copier').onclick = async () => {
     const texte = $<HTMLTextAreaElement>('reponses')

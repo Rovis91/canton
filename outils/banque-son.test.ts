@@ -37,6 +37,13 @@ test('le registre donne pour chaque candidat les pages Freesound que le script d
   }
 })
 
+test('chaque morceau que la page fait juger a sa ligne libre dans docs/SONS.md', () => {
+  const lignes = readFileSync(new URL('../docs/SONS.md', import.meta.url), 'utf8').split(/\r?\n/)
+  const morceaux = readdirSync(new URL('../src/son/musiques/', import.meta.url)).map((nom) => nom.replace('.ogg', ''))
+  expect(morceaux).toHaveLength(4)
+  for (const nom of morceaux) expect(lignes.find((l) => l.startsWith(`| \`${nom}\` |`)), nom).toMatch(/https:.*\| (CC0|domaine public) \|$/)
+})
+
 test('des Ogg Vorbis mono à 48 kHz', () => {
   for (const [nom, contenu] of octets) {
     expect(contenu.toString('latin1', 0, 4), nom).toBe('OggS')

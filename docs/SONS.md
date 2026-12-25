@@ -98,3 +98,16 @@ Sources, lues le 2026-12-25 : [Type 54](https://en.wikipedia.org/wiki/Type_54_pi
 | Recharger le pistolet | <https://freesound.org/people/GluonFish/sounds/867734/> | réplique d'un pistolet TT, au poids et aux cotes : chargeur, culasse, chien |
 | Pomper le fusil à pompe | <https://freesound.org/people/Guy_Personface/sounds/796560/> | vrai Winchester 1897, l'arme voisine, pompé à trois vitesses |
 | Recharger le fusil d'assaut | <https://freesound.org/people/ser%C3%B8ut%C5%8Dnin--depriv%C9%99d/sounds/674742/> | chargeur d'AK-47, monté à partir de répliques à billes |
+
+### Musiques
+
+À faire juger sur la page d'écoute ; **aucune n'est dans le jeu**. Pages lues le 2026-12-25. Extraits en stéréo, −20 LUFS, fondus au bout.
+
+| Fichier (`src/son/musiques/`) | Ce que c'est | Source, auteur, page | Licence |
+|---|---|---|---|
+| `musique-guqin` | cithare guqin, trois phrases : gammes qiliang et wumei, harmoniques | Charlie Huang, <https://commons.wikimedia.org/wiki/File:Qiliang_diao.ogg>, <https://commons.wikimedia.org/wiki/File:Fanyin.ogg>, <https://commons.wikimedia.org/wiki/File:Wumei_diao.ogg> (« Own work, all rights released ») | domaine public |
+| `musique-pipa-erhu` | pipa et erhu, la première minute | « night falls early », dan guillano, <https://archive.org/details/NightFallsEarly> | CC0 |
+| `musique-gongs` | coups de gong graves et lents | « Gong_Hits_slow.wav », jcdecha, <https://freesound.org/people/jcdecha/sounds/235459/>, pris dans FSD50K | CC0 |
+| `musique-nappe` | clavier d'ambiance, les 45 premières secondes | « Ambient music test, Yamaha CK61 », Wilfredo Rodríguez, <https://commons.wikimedia.org/wiki/File:Ambient_music_test,_Yamaha_CK61.flac> | CC0 |
+
+Écarté : « Gong Mongolian temple » (Freesound 365035), CC0 dans FSD50K mais CC BY 4.0 sur sa page.

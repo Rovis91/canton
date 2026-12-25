@@ -1,6 +1,7 @@
 // Ce que le porteur répond sur la page d'écoute, et le texte qu'il me renvoie.
 import { ECHO } from './acoustique.ts'
 import { A_CHOISIR, type NomSon } from './banque.ts'
+import { MORCEAUX } from './musiques.ts'
 
 export const TITRES: Record<NomSon, string> = {
   'tir-pistolet': 'Tir de pistolet (A Colt 1911, ton choix, B cartouche du Type 54)',
@@ -42,6 +43,8 @@ export const QUESTIONS: { cle: string; question: string; reponses: string[] }[] 
   { cle: 'echo', question: 'L’écho que tu gardes :', reponses: Object.keys(ECHOS) },
   { cle: 'dedans', question: 'Entre dedans et dehors, l’écho change :', reponses: ['pas assez', 'juste', 'trop'] },
   { cle: 'tirs', question: 'Les tirs sont :', reponses: ['trop secs', 'justes', 'encore trop longs'] },
+  ...MORCEAUX.map(({ cle, titre }) => ({ cle, question: `${titre} :`, reponses: ['oui', 'non'] })),
+  { cle: 'musique', question: 'De la musique dans le jeu ?', reponses: ['jamais', 'seulement entre les vagues', 'aussi pendant les vagues'] },
 ]
 
 export interface Reponses {

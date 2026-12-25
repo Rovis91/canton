@@ -148,10 +148,15 @@ test('écho : un dixième de la force d’origine ; la voix n’y va que par le 
   expect(ECHO).toBe(0.1)
   const moteur = creer()
   const envoi = crees(Gain).find((g) => g.gain.value === ECHO)!
+  const reverberations = crees(Reverberation)
   noeuds = []
   moteur.jouer('tir-pistolet')
   const [direct, echo] = crees(Gain)
+  // La voix arrive à sa part d'écho, à la force que donne `placer` ; chaque réverbération arrive à la sortie.
+  expect(crees(Filtre)[0]!.vers).toEqual([direct, echo])
+  expect(echo!.gain.value).toBe(direct!.gain.value)
   expect(echo!.vers).toEqual([envoi])
+  expect(reverberations.every((r) => r.vers[0] === crees(Cote)[0]!.vers[0])).toBe(true)
   expect(direct!.vers).toEqual(crees(Cote))
   expect(crees(Cote)[0]!.vers).not.toContain(envoi)
 })
