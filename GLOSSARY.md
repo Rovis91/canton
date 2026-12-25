@@ -98,7 +98,7 @@ La tyrolienne tendue de l'autre rive au pied de la grue du quai : le joueur arri
 _Éviter_ : tyrolienne (mot du porteur, à garder pour lui parler), téléphérique
 
 **Panier** :
-Ce qui monte et descend le long du câble. La commande et l'argent y partent pendant un intermède ; l'équipement en revient à l'intermède suivant.
+Ce qui monte et descend le long du câble. La commande et l'argent y partent pendant un intermède ; l'équipement en revient à l'intermède suivant. Le joueur commande et reprend sa livraison au panier même, au pied de la grue.
 
 **Commande au panier** :
 Ce que le joueur demande par le panier : armes, munitions, soins, armure, atouts, kits. Elle se paie d'avance et arrive à l'intermède suivant (pour les munitions et les soins, à trancher avec le porteur). À ne pas confondre avec les Commandes, ce que le joueur ou un robot demande à la partie pendant un pas. Ce que le panier rapporte se dit « livraison du panier » ; « livraison » seul reste la remise d'une étape au porteur.
