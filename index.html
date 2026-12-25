@@ -3,6 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Version de test : les moteurs de recherche ne l'indexent pas. À retirer à la publication (E7). -->
+    <meta name="robots" content="noindex" />
     <title>Canton</title>
     <link rel="stylesheet" href="/src/jeu/style.css" />
   </head>
@@ -49,6 +51,12 @@
       <p id="avis-mesure" role="status"></p>
       <button id="exporter" class="bascule" type="button" hidden>Exporter le journal</button>
       <p id="temps"></p>
+      <!-- `licences.txt` est écrit à la construction : le lien ne mène nulle part avec `npm run dev`. -->
+      <p id="pied">
+        Version <span id="version"></span> —
+        <a href="licences.txt" target="_blank" rel="noopener">Licences des bibliothèques</a> —
+        <a href="licences-autres.txt" target="_blank" rel="noopener">Autres licences</a>
+      </p>
     </main>
     <script type="module" src="/src/jeu/main.ts"></script>
   </body>

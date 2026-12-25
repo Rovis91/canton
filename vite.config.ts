@@ -1,12 +1,35 @@
 /// <reference types="vitest/config" />
+import { execFileSync } from 'node:child_process'
 import { defineConfig } from 'vite'
+
+/**
+ * Le numéro de version : l'empreinte courte du commit construit, suivie de « + » quand des fichiers suivis ont changé depuis.
+ * Sans git (archive du dépôt, machine sans git), le jeu se construit quand même et le dit : « inconnue ».
+ */
+function version() {
+  const git = (...mots: string[]) => execFileSync('git', mots, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+  try {
+    return git('rev-parse', '--short=7', 'HEAD') + (git('status', '--porcelain', '--untracked-files=no') ? '+' : '')
+  } catch {
+    return 'inconnue'
+  }
+}
+const VERSION = version()
 
 export default defineConfig({
   base: './',
   // Les modèles 3D sont des fichiers à servir tels quels : https://vite.dev/config/shared-options#assetsinclude
   assetsInclude: ['**/*.glb'],
-  // Le jeu tient en un seul fichier de 5 Mo, moteur physique compris : pas d'avertissement de taille dans la fenêtre du lanceur.
-  build: { chunkSizeWarningLimit: 6000 },
+  // Le même numéro dans le jeu (écran de départ, journal) et dans `version.txt`, servi à côté : https://vite.dev/config/shared-options#define
+  define: { VERSION_DU_JEU: JSON.stringify(VERSION) },
+  plugins: [{ name: 'version', generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.txt', source: `${VERSION}\n` }) } }],
+  build: {
+    // Le jeu tient en un seul fichier de 5 Mo, moteur physique compris : pas d'avertissement de taille dans la fenêtre du lanceur.
+    chunkSizeWarningLimit: 6000,
+    // Les licences des paquets embarqués, rassemblées à chaque construction. Nom sans point initial : la mise en ligne écarte
+    // les fichiers cachés (docs/recherche/hebergement.md, § 4). https://vite.dev/config/build-options#build-license
+    license: { fileName: 'licences.txt' },
+  },
   // Délai large : la machine du projet est lente quand plusieurs choses tournent, et les tests rejouent de longues parties.
   test: { environment: 'node', testTimeout: 120_000 },
 })

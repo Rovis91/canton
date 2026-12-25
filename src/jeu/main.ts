@@ -50,8 +50,9 @@ function retenir() {
   }
 }
 
-// shortcut: le numéro de version est fixe ; l'empreinte du commit construit le remplace à la mise en ligne (ticket #19).
-const VERSION = 'locale'
+// Le numéro de version, posé à la construction par `vite.config.ts` : l'empreinte courte du commit construit.
+declare const VERSION_DU_JEU: string
+element('version').textContent = VERSION_DU_JEU
 const stockage = () => localStorage
 /** Les journaux des dernières parties : en mémoire, d'où ils s'exportent, et recopiés dans le navigateur s'il veut bien. */
 let journaux = lireJournaux(stockage)
@@ -70,7 +71,7 @@ async function creerLaPartie() {
   graine = nomRobot ? 1 : Math.floor(Math.random() * 2 ** 32)
   robotJoueur?.liberer()
   robotJoueur = nomRobot && (await creerRobotJoueur(nomRobot, DIFFICULTES[reglages.difficulte], graine))
-  const identite = { rang: (journaux.at(-1)?.rang ?? 0) + 1, date: new Date().toISOString(), version: VERSION }
+  const identite = { rang: (journaux.at(-1)?.rang ?? 0) + 1, date: new Date().toISOString(), version: VERSION_DU_JEU }
   return creerPartie(robot ? { decor: ARENE, ennemis: [] } : { decor: ARENE, graine, difficulte: DIFFICULTES[reglages.difficulte], ...identite })
 }
 

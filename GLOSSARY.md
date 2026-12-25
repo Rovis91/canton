@@ -32,6 +32,9 @@ Un passage entre deux murs, ou entre deux bords que le joueur ne peut pas sauter
 Le jeu mis en ligne à partir de E2, que le porteur et un joueur extérieur ouvrent par un lien.
 _Éviter_ : démo, bêta, préprod
 
+**Numéro de version** :
+L'empreinte courte du commit dont le jeu a été construit, suivie de « + » si des fichiers avaient changé depuis ; « inconnue » quand le jeu est construit sans git. Il est écrit en bas du panneau, dans chaque journal et dans le fichier `version.txt` servi avec le jeu.
+
 **Lanceur** :
 Le fichier à double-cliquer qui ouvre le jeu dans le navigateur sur la machine du porteur.
 _Éviter_ : script de démarrage, raccourci

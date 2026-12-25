@@ -1,0 +1,52 @@
+# Met le jeu construit en ligne sur GitHub Pages, à https://rovis91.github.io/canton/.
+# Ne se lance qu'à la main (docs/MISE_EN_LIGNE.md) : un envoi de commits ne publie rien.
+# Marche et sources : docs/recherche/hebergement.md, § 3. Chaque action est épinglée sur le commit de sa dernière version.
+name: Version de test en ligne
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  construire:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Les tests gardent aussi la liste des licences jointes (outils/mise-en-ligne.test.ts).
+      - run: npm test
+      # La construction écrit dist/licences.txt et dist/version.txt (vite.config.ts).
+      - run: npm run build
+      # Pas de mise en ligne sans les mentions de licence.
+      - run: test -s dist/licences.txt && test -s dist/licences-autres.txt
+      # Pas de mise en ligne si le numéro de version du jeu n'est pas celui du commit publié.
+      - run: test "$(cat dist/version.txt)" = "${GITHUB_SHA::7}"
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist
+
+  publier:
+    needs: construire
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -56,9 +56,16 @@ if (!isMainThread) {
     console.log(texte)
     lignes.push(texte)
   }
-  const git = (...arguments_: string[]) => execFileSync('git', arguments_, { encoding: 'utf8' }).trim()
+  // Sans git (archive du dépôt), la série tourne quand même : le commit est dit inconnu.
+  const git = (...arguments_: string[]) => {
+    try {
+      return execFileSync('git', arguments_, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+    } catch {
+      return ''
+    }
+  }
   dire(`# Simulation de Canton, préréglage ${prereglage} « ${DIFFICULTES[prereglage].nom} »\n`)
-  dire(`Sortie de \`npm run simulation\` du ${new Date().toISOString().slice(0, 10)}, sur le commit ${git('rev-parse', '--short', 'HEAD')}${git('status', '--porcelain') ? ' avec des modifications non commitées' : ''}, Node ${process.version}, ${availableParallelism()} cœurs logiques.\n`)
+  dire(`Sortie de \`npm run simulation\` du ${new Date().toISOString().slice(0, 10)}, sur le commit ${git('rev-parse', '--short', 'HEAD') || 'inconnu'}${git('status', '--porcelain') ? ' avec des modifications non commitées' : ''}, Node ${process.version}, ${availableParallelism()} cœurs logiques.\n`)
 
   /** Joue ces parties sur les fils : chacun prend la suivante de la file dès qu'il a fini la sienne. */
   async function jouer(taches: Tache[]): Promise<Resultat[]> {
