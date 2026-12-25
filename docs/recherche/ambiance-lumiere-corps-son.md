@@ -21,10 +21,10 @@ Abréviations des sources (toutes lues le 2026-12-25) :
 | | Atteignable (chiffres prudents) | Voie principale | Repli |
 |---|---|---|---|
 | **A. Lumière** | 4 lumières dynamiques sans ombre, en nombre fixe (lampe torche, éclair de bouche, deux lampes qui clignotent) : **estimation à mesurer**. 0 ou 1 projecteur à ombre, les ennemis seuls projetant l'ombre : **estimation**. Aucune ombre de lumière ponctuelle. | Décor passé en matériau éclairé sous son image de lumière cuite ; ennemis éclairés par une grille de sondes cuite au chargement | Décor laissé tel qu'à E3 ; torche et éclair calculés dans les matériaux ; vraies lumières sur les seuls ennemis |
-| **B. Corps** | 30 corps articulés actifs coûtent 0,6 ms de calcul par pas (**mesuré**, Node). Choix prudent : 8 actifs à la fois, 30 à 40 cadavres figés en un seul appel de dessin (**estimation**) | Chute courte animée, puis corps articulé simplifié à 6 corps dans un monde physique à part, figé au bout de 3 s et cuit en maillage fixe | Deux ou trois chutes animées selon la direction du tir, sans articulation |
+| **B. Corps** | 30 corps articulés actifs coûtent 0,6 ms de calcul par pas (**mesuré**, Node). Choix prudent : 8 actifs à la fois, une vingtaine de cadavres figés au moins, 40 si la mesure le permet, en maillage allégé (**estimation**, refaite pour des humains) | Chute courte animée, puis corps articulé simplifié à 6 corps dans un monde physique à part, figé au bout de 3 s et cuit en maillage fixe | Deux ou trois chutes animées selon la direction du tir, sans articulation |
 | **C. Son** | 3 ou 4 types de lieu, 1 réverbération active (2 pendant un passage de porte), 8 à 12 sons placés à la fois : **estimations** ; moins de 0,1 Mo de fichiers en plus des ambiances | Réverbération du lieu où se trouve le joueur, réponses fabriquées par code, fondu d'une demi-seconde ; passe-bas pour ce qui est derrière un mur | Une seule réverbération légère partout, plus un écho de rue par ligne à retard |
 
-Le point dur n'est dans aucun des trois cas la puissance de calcul de la physique ou du son. C'est, pour A, le nombre d'ombres en temps réel et toute passe d'écran ; pour B, l'aspect des articulations (pas de butée sur les articulations sphériques dans l'API JavaScript) ; pour C, le temps de réglage à l'oreille.
+Le point dur n'est dans aucun des trois cas la puissance de calcul de la physique ou du son. C'est, pour A, le nombre d'ombres en temps réel et toute passe d'écran ; pour B, l'aspect des articulations (les butées des articulations sphériques ne s'atteignent que par un accès non documenté, § B.2) ; pour C, le temps de réglage à l'oreille.
 
 ---
 
@@ -34,9 +34,11 @@ Le point dur n'est dans aucun des trois cas la puissance de calcul de la physiqu
 
 - Le décor de l'échantillon est non éclairé : `MeshBasicMaterial({ map, lightMap })`. **Aucune lumière de la scène ne l'atteint**, ni lampe torche ni éclair. [rendu § 2], `src/echantillon/affichage.ts`
 - Mesuré à E3, 1920 × 1080, trente goules : décor non éclairé (A) 1,4 % d'images en retard ; **décor en `MeshLambertMaterial` sous deux lumières (B) 1,5 %** ; une passe d'écran en plus : 67,7 %, 38 images par seconde. [mesures § 3]
-- À 120 Hz, une image arrive à 8,3, 16,7 ou 25 ms. « En retard » (plus de 20 ms) veut donc dire « a manqué deux rafraîchissements ». Aujourd'hui environ une image sur dix en manque un. [mesures § 3] **Calcul de l'auteur** : le budget réel est 16,7 ms par image, dont un peu moins de 8,3 sont pris ; il reste environ 8 ms pour tout ce que cette note ajoute.
+- À 120 Hz, une image arrive à 8,3, 16,7 ou 25 ms. « En retard » (plus de 20 ms) veut donc dire « a manqué deux rafraîchissements ». Aujourd'hui environ une image sur dix en manque un. [mesures § 3] **Calcul de l'auteur** : le budget réel est 16,7 ms par image, dont un peu moins de 8,3 sont pris ; il reste environ 8 ms, à condition d'accepter 60 images par seconde au lieu de 120, et cette marge est partagée avec `humains-animes.md` (trente humains de 35 os et 5 000 triangles au lieu de trente créatures de 15 os et 644 triangles).
 
 ### A.2 Faits établis (lus dans three 0.188)
+
+**Les chiffres d'appels et de triangles de cette partie sont ceux des créatures du premier échantillon (644 à 836 triangles).** Pour les trois goules humaines de `humains-animes.md` (4 000 à 6 000 triangles), multiplier les triangles par six à neuf : une carte d'ombre de projecteur redessinerait 120 000 à 180 000 triangles déformés, autant que tous les vivants une seconde fois. Le « 0 ou 1 projecteur à ombre » de la conclusion devient donc « probablement 0 » tant qu'un maillage allégé ne sert pas aux ombres.
 
 **Lumières sans ombre**
 
@@ -148,14 +150,16 @@ Tous ces moyens sont des propositions non essayées ; leur coût est négligeabl
 
 ### B.1 Ce que le dépôt sait déjà
 
-- La goule a 12 os, 644 triangles (836 pour la blindée), cinq mouvements dont `mort` (0,8 s), fabriqués par script Blender. [anim], `src/echantillon/goule.ts` Le corps disparaît aujourd'hui après un temps de repos.
+**Les chiffres de cadavres de cette partie sont calculés sur les créatures du premier échantillon.** Avec des humains de 4 000 à 6 000 triangles, quarante cadavres cuits feraient 160 000 à 240 000 triangles, plus que tous les vivants : le nombre de cadavres est à refaire, sur un maillage allégé (1 500 à 2 000 triangles, celui que `humains-animes.md` prévoit pour le lointain : quarante cadavres = 60 000 à 80 000 triangles), et un `BatchedMesh` n'ayant qu'un matériau, trois goules à trois images demandent trois lots ou une image commune. Les essais B-1 à B-3 se font avec un maillage humain de 5 000 triangles, pas avec la créature.
+
+- La goule a 15 os (lu dans `goule.glb`), 644 triangles (836 pour la blindée), cinq mouvements dont `mort` (0,8 s), fabriqués par script Blender. [anim], `src/echantillon/goule.ts` Le corps disparaît aujourd'hui après un temps de repos.
 - La logique tourne sans affichage, à pas fixe ; le monde Rapier du jeu doit rester rejouable à l'identique (`world.takeSnapshot()`). [rapier.md § 2]
-- Animer trente squelettes de 12 os coûte 0,2 ms de calcul par image (Node). [anim § 3]
+- Animer trente squelettes de 12 os (le GLB d'essai de `animation-creature.md`) coûte 0,2 ms de calcul par image (Node). [anim § 3]
 
 ### B.2 Faits établis sur Rapier 0.21.0
 
 - Articulations : `JointData.fixed`, `spherical`, `revolute`, `prismatic`, `generic(ancre1, ancre2, axe, masque)`, `rope`, `spring` ; `world.createImpulseJoint(données, corps1, corps2, réveil)` ou `world.createMultibodyJoint(…)` ; `joint.setContactsEnabled(false)` coupe les contacts entre les deux corps reliés. [R `dynamics/impulse_joint.d.ts`, `pipeline/world.d.ts` l. 288-297]
-- **Les butées n'existent que sur les articulations à un axe** : `setLimits(min, max)` est une méthode de `UnitImpulseJoint` (pivot et glissière). `SphericalImpulseJoint` n'a que des moteurs par axe (`configureMotorPosition(axe, cible, raideur, amorti)`, exposés depuis 0.18.2 puis 0.20.0). `GenericImpulseJoint` n'a aucune méthode. Dans le code livré, `JointData.limitsEnabled` n'est lu que pour la glissière. [R `dynamics/impulse_joint.d.ts` l. 168-255, `rapier.mjs`], [R-CL] Le guide ne décrit de butée que pour la glissière. [R-guide `joints`]
+- **La classe typée n'offre de butée que sur les articulations à un axe ; le moteur, lui, en a sur les sphériques, par un accès non documenté** (corrigé après relecture, essai `outils/essais/butee-rapier.mjs`). `world.createImpulseJoint(JointData.spherical(…))` rend un `GenericImpulseJoint` (`type()` vaut `Generic`), pas un `SphericalImpulseJoint` : ses moteurs ne répondent qu'en enveloppant la poignée (`new RAPIER.SphericalImpulseJoint(joint.rawSet, joint.bodySet, joint.handle)`). `joint.rawSet.jointSetLimits(joint.handle, axe, min, max)` sur `AngX`, `AngY`, `AngZ` pose une butée par axe : un membre pendu lancé à (6, 3, 5) rad/s atteint 179,5° sans butée, 31,9° avec ±0,5 rad (Node 24, 0.21.0, rejoué par l'auteur). Sur les corps articulés des essais, butées de ±0,8 rad : aucune valeur invalide, écart d'ancre maximal passé de 12,0 à 7,1 cm sur le corps complet, corps simples tous endormis au pas 787 (mesures du relecteur). Limites : `rawSet` est déclaré `protected` (transtypage et commentaire `shortcut:` en TypeScript) ; les butées sont par axe, pas un cône ; non essayé dans un navigateur ; aspect non jugé. Ce que disent les types : `setLimits(min, max)` est une méthode de `UnitImpulseJoint` (pivot et glissière). `SphericalImpulseJoint` n'a que des moteurs par axe (`configureMotorPosition(axe, cible, raideur, amorti)`, exposés depuis 0.18.2 puis 0.20.0). `GenericImpulseJoint` n'a aucune méthode. Dans le code livré, `JointData.limitsEnabled` n'est lu que pour la glissière. [R `dynamics/impulse_joint.d.ts` l. 168-255, `rapier.mjs`], [R-CL] Le guide ne décrit de butée que pour la glissière. [R-guide `joints`]
 - Les articulations multi-corps (`MultibodyJoint`) n'ont ni butée ni moteur dans les types. [R `dynamics/multibody_joint.d.ts`]
 - Deux familles, d'après le guide [R-guide `joint_constraints`] :
 
@@ -168,7 +172,7 @@ Tous ces moyens sont des propositions non essayées ; leur coût est négligeabl
 
 - Sommeil et gel : `body.isSleeping()`, `body.sleep()`, `body.wakeUp()`, `body.setBodyType(type, réveil)`, `body.setEnabled(false)`, `world.removeRigidBody(body)`, amortis `setLinearDamping` et `setAngularDamping`. [R `dynamics/rigid_body.d.ts`] Le sommeil a été réécrit en 0.20.0 (îlots persistants). [R-CL]
 - Itérations du solveur : `world.numSolverIterations` (4 par défaut) ; par corps, `setAdditionalSolverIterations`. [R `pipeline/world.d.ts` l. 132-154, `rigid_body.d.ts` l. 166]
-- Un signalement ouvert, sans réponse, sur le moteur Rust 0.36.1 : une articulation générique à cône et torsion laisse la torsion dépasser sa butée de 155°. [R-1087] Il ne concerne pas directement l'API JavaScript, qui n'expose pas ces butées.
+- Un signalement ouvert, sans réponse, sur le moteur Rust 0.36.1 : une articulation générique à cône et torsion laisse la torsion dépasser sa butée de 155°. [R-1087] Il redevient pertinent si l'on pose des butées par `rawSet` : la tenue en torsion est à regarder à l'essai.
 - three ne fournit aucun exemple de corps articulé : `physics_rapier_joints` est une chaîne de trois capsules à articulations sphériques, sans butée ni squelette. [Ex] Un exemple tiers existe (dépôt `mattvb91/rapierjs-ragdoll`, article du 2026-05-05, <https://dev.to/mattvb91/realistic-ragdoll-physics-in-threejs-1pko>) : chaque partie du corps est un corps dynamique, recopié sur son os à chaque image ; ni mesure ni licence lues.
 
 ### B.3 Mesuré ici [E-corps]
@@ -182,7 +186,7 @@ Rapier 0.21.0 sous Node 24, machine du projet, pas de 1/60 s, 900 pas (15 s), so
 | Complet, impulsions | 30 | **0,62 ms** | 1,45 ms |
 | Simple, impulsions | 10 | 0,23 ms | 0,34 ms |
 | Simple, impulsions | 30 | 0,62 ms | 0,97 ms |
-| Complet, tout touche tout | 30 | 0,91 ms | 1,63 ms |
+| Complet, tout touche tout | 30 | 0,91 ms | 1,63 ms (±15 % d'une passe à l'autre : 1,03 et 2,01 ms à la relecture) |
 | Complet, multi-corps | 10 | 1,01 ms | 2,73 ms |
 | Complet, multi-corps | 30 | 2,15 ms | 8,04 ms |
 
@@ -191,7 +195,7 @@ Rapier 0.21.0 sous Node 24, machine du projet, pas de 1/60 s, 900 pas (15 s), so
 - **Le sommeil ne vient pas tout seul** : dans la plupart des cas par impulsions, des corps bougent encore à 0,02 à 0,18 m/s après 15 s. Les multi-corps dorment tous après 3,5 s. Conséquence : **geler le cadavre par un délai**, ne pas attendre le sommeil.
 - Limites de l'essai : Node et non un navigateur (même moteur WASM, à confirmer) ; pas de cloison fine, pas d'escalier ; l'aspect n'est pas jugé ; un écart de 5,7 cm lu sur les multi-corps, que le guide dit impossibles, n'est pas élucidé (lecture des positions en cours de pas, probablement).
 
-Cuire une pose en maillage fixe [E-pose] : `SkinnedMesh.getVertexAttribute('position' | 'normal', i, cible)` rend le sommet déformé [P `src/objects/SkinnedMesh.js` l. 213] ; 1,1 ms pour 1 312 triangles et 12 os, une seule fois par cadavre. `BatchedMesh.setGeometryAt(id, géométrie)` remplace une géométrie en place, tous les cadavres en un appel de dessin. [P `src/objects/BatchedMesh.js` l. 668, 753]
+Cuire une pose en maillage fixe [E-pose] : `SkinnedMesh.getVertexAttribute('position' | 'normal', i, cible)` rend le sommet déformé [P `src/objects/SkinnedMesh.js` l. 213] ; 1,1 ms pour 1 312 triangles et 12 os, une seule fois par cadavre ; le coût suit les sommets, pas les triangles (l'essai fabrique une géométrie non indexée de 3 936 sommets : environ 0,2 à 0,3 ms pour 1 000 sommets ; un humain indexé de 4 000 sommets, environ 1 ms). `BatchedMesh.setGeometryAt(id, géométrie)` remplace une géométrie en place, tous les cadavres en un appel de dessin. [P `src/objects/BatchedMesh.js` l. 668, 753]
 
 ### B.4 Les moyens comparés
 
@@ -200,18 +204,18 @@ Cuire une pose en maillage fixe [E-pose] : `SkinnedMesh.getVertexAttribute('posi
 | Une chute animée (aujourd'hui) | toujours la même chute | nul | fait |
 | Deux ou trois chutes selon la direction du tir | le corps part du bon côté ; ignore murs, marches, pentes | nul | deux clips de plus par script Blender ; sûr |
 | Chute animée + un seul corps rigide poussé | le corps recule ou glisse d'un bloc, sans se plier | 1 corps | faible |
-| Corps articulé simplifié, 6 corps | membres qui ballottent, épouse marches et murs ; pas de coude ni de genou | 0,02 ms par corps actif | réglage des masses et amortis ; épaules et hanches sans butée |
-| Corps articulé complet, 11 corps | le plus vivant | 0,02 ms | le plus long à régler ; écarts d'articulation à l'impact ; sans butée sphérique, les membres peuvent se retourner |
+| Corps articulé simplifié, 6 corps | membres qui ballottent, épouse marches et murs ; pas de coude ni de genou | 0,02 ms par corps actif | réglage des masses et amortis ; butées d'épaules et de hanches par axe, par l'accès non documenté, aspect à juger |
+| Corps articulé complet, 11 corps | le plus vivant | 0,02 ms | le plus long à régler ; écarts d'articulation à l'impact ; sans butée, les membres peuvent se retourner ; avec butées par axe, à juger |
 | Animation puis physique | réaction au tir lisible, puis chute libre | idem | passage de l'un à l'autre à soigner |
 
-Piloter les os : pour chaque corps, la matrice monde de son os = matrice du corps × décalage mesuré au repos ; puis position locale = inverse de la matrice monde du parent × matrice monde de l'os, en traitant les parents avant les enfants. Les os sans corps (12 os, 6 corps) suivent leur parent. C'est le schéma de l'exemple tiers ; non essayé ici.
+Piloter les os : pour chaque corps, la matrice monde de son os = matrice du corps × décalage mesuré au repos ; puis position locale = inverse de la matrice monde du parent × matrice monde de l'os, en traitant les parents avant les enfants. Les os sans corps (35 os pour une goule humaine, 6 corps) suivent leur parent. C'est le schéma de l'exemple tiers ; non essayé ici.
 
 Cadavres qui restent :
 
 | Forme | Coût par cadavre | Remarque |
 |---|---|---|
 | Maillage à squelette arrêté | 1,2 appel de dessin, squelette recalculé chaque image | 40 cadavres = +48 appels sur 86 à 98 |
-| **Pose cuite, tous dans un `BatchedMesh`** | 644 à 836 triangles, **un appel pour tous** | 40 cadavres = +26 000 à 33 000 triangles sur 34 000 ; à mesurer |
+| **Pose cuite, tous dans un `BatchedMesh`** | 644 à 836 triangles, **un appel pour tous** | 40 cadavres = +26 000 à 33 000 triangles sur 34 000 pour les créatures ; 60 000 à 80 000 pour des humains allégés ; à mesurer |
 | Instances d'une même pose | une matrice | tous les cadavres identiques : à éviter |
 
 Comment d'autres jeux de navigateur bornent le nombre de cadavres : **aucune source trouvée.** La pratique générale (un plafond, le plus ancien disparaît) est connue mais non sourcée ici.
@@ -233,14 +237,14 @@ Comment d'autres jeux de navigateur bornent le nombre de cadavres : **aucune sou
 |---|---|---|
 | Calcul de 30 corps articulés complets actifs | 0,62 ms par pas en moyenne, 1,45 ms pour 95 % des pas | **mesuré** (Node, machine du projet) |
 | Corps articulés actifs à la fois | **8** | choix prudent : au-delà rien ne casse, mais personne ne les regarde |
-| Cadavres figés au sol | **30 à 40**, un appel de dessin | estimation à mesurer |
+| Cadavres figés au sol | **une vingtaine au moins, 40 si la mesure le permet**, en maillage allégé, un appel de dessin par type de goule | estimation à mesurer, refaite pour des humains |
 | Cuisson d'une pose | environ 1 ms, une fois | mesuré (Node) |
 | Poids | 0 octet pour la physique ; quelques Ko par clip de chute en plus | estimation |
 
 **2. Pas atteignable, dit franchement**
 
 - Des cadavres qui comptent dans le jeu (obstacle, couverture, appui) : cela ferait entrer la physique des corps dans les règles et dans les 1 000 parties automatiques.
-- Des articulations d'épaule et de hanche qui s'arrêtent où un corps s'arrête : l'API JavaScript n'a pas de butée sphérique. Le corps articulé aura un côté pantin.
+- Des articulations d'épaule et de hanche garanties réalistes : les butées par axe existent par un accès non documenté (§ B.2), mais ce n'est pas un cône anatomique et leur aspect n'est pas jugé. Le corps articulé peut garder un côté pantin.
 - Des cadavres articulés qui restent actifs toute la partie : ils ne s'endorment pas seuls.
 - Un résultat sûr sans essai : aucun corps articulé n'a été vu à l'écran.
 
@@ -252,9 +256,9 @@ Comment d'autres jeux de navigateur bornent le nombre de cadavres : **aucune sou
 
 **4. Essais courts avant de fabriquer**
 
-1. **Vingt morts à l'œil** : le corps à 6 corps sur la goule de l'échantillon ; tir de face, de côté, dans le dos, contre un mur, sur les marches de la galerie. Le porteur juge ; on note les membres retournés et les corps coincés.
-2. **Coût dans le navigateur** : 8 corps actifs et trente goules vivantes. On mesure : durée de `world.step()` du monde des cadavres, images en retard.
-3. **Quarante cadavres cuits** dans le champ. On mesure : images en retard, appels de dessin.
+1. **Vingt morts à l'œil** : le corps à 6 corps sur un maillage humain de 5 000 triangles, avec et sans butées aux épaules et aux hanches ; tir de face, de côté, dans le dos, contre un mur, sur les marches de la galerie. Le porteur juge ; on note les membres retournés et les corps coincés.
+2. **Coût dans le navigateur** : 8 corps actifs et trente humains vivants, sous le décor éclairé et les quatre lumières. On mesure : durée de `world.step()` du monde des cadavres, images en retard.
+3. **Vingt puis quarante cadavres cuits** (maillage allégé) dans le champ. On mesure : images en retard, appels de dessin.
 4. **Séparation** : le test des condensés (B.5).
 
 ---
@@ -315,7 +319,7 @@ chaque son ──(passe-bas s'il est derrière un mur)──> panoramique equalp
                                                                                      │
                                                     gain d'envoi de la zone A ──> réverbération A ──┐
                                                     gain d'envoi de la zone B ──> réverbération B ──┴─> sortie
-ambiances (boucles) ──> leur gain ──> sortie          (elles ne passent pas par la réverbération)
+ambiances (boucles) ──> leur gain ──> sortie          (elles ne passent pas par la réverbération : à rebrancher à la main, un `THREE.Audio` se branchant sur `listener.getInput()` d'où part l'envoi ; elles échappent alors au volume général, à leur redonner)
 ```
 
 - **La réverbération est celle du lieu où se trouve le joueur**, appliquée à tous les sons du jeu d'un coup : une branche en parallèle depuis le gain de l'`AudioListener`. Quatre nœuds, pas un par son.
@@ -385,3 +389,9 @@ Poids : quatre boucles de 20 à 30 s en stéréo, 1,1 à 1,5 Mo en Vorbis [sons 
 - Les guides de conception sonore des tirs : résultats de recherche, pages non lues (une a refusé la lecture).
 - La pratique des autres jeux de navigateur pour borner les cadavres : aucune source.
 - Depuis quelle version existe `LightProbeGridWebGL` (renommée en r186, donc antérieure).
+
+## Relectures
+
+Revue note ambiance-lumiere-corps-son : FAIL le 2026-12-25 (`14c505f`). Un bloquant : la conclusion « pas de butée sur les articulations sphériques » était réfutée par essai (`jointSetLimits` par `rawSet` tient : 179,5° sans butée, 31,9° avec), et `createImpulseJoint` rend un `GenericImpulseJoint`. Six mineurs : chiffres d'ombres et de cadavres calculés sur la créature refusée et non sur les humains ; 12 os au lieu de 15 ; marge d'images partagée avec l'autre note ; coût de cuisson par sommet ; rebranchement des ambiances ; dispersion des mesures. Tous corrigés ci-dessus ; l'essai du relecteur est dans `outils/essais/butee-rapier.mjs`. Vérifié sans défaut par le relecteur : toutes les lignes citées de three 0.188.0 et de Rapier 0.21.0, les deux essais Node rejoués, les licences sonores citées. Non vérifié : tout coût d'affichage, la grille de sondes en vrai, les pages Web Audio.
+
+VERIF_NOTE_B

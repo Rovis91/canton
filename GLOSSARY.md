@@ -33,7 +33,7 @@ La page à part de l'étape E3, où le porteur juge le style, la barricade, les 
 _Éviter_ : démo, maquette, vitrine
 
 **Traitement** :
-Une des trois façons de rendre le même décor dans le premier échantillon (matières, lumière, brume, pluie). Le porteur devait en choisir une pour tout le jeu ; il n'en a retenu aucune.
+Une des trois façons de rendre le même décor dans le premier échantillon (matières, lumière, brume, pluie). Le porteur devait en choisir une pour tout le jeu ; il n'en a retenu aucune (rapporté par la session mère).
 _Éviter_ : style (le style visé est le « réalisme rétro » du cahier), thème, filtre
 
 **Version de test** :
@@ -154,7 +154,13 @@ _Éviter_ : sprinter, coureuse
 Les deux ennemis du premier échantillon de E3 (« goule » et « goule blindée » dans ses fichiers), refusés par le porteur le 2026-12-25.
 
 **Page de direction** :
-La page que le porteur valide avant toute fabrication du second échantillon : palette, liste de ce qui est détruit et usé, lumière, brume, ce que l'on verra des trois goules (`docs/DIRECTION_E3.html`).
+La page que le porteur valide avant toute fabrication du second échantillon : palette, listes de ce qui est détruit, usé, raconté, vivant, lumière et obscurité, ce que l'on verra des trois goules, leur chute, l'acoustique (`docs/DIRECTION_E3.html`).
+
+**Acoustique** :
+La façon dont un endroit fait sonner un tir ou un pas : écho, étouffement. Quatre types (rue ; ruelle ou cour ; petite pièce ; grand volume couvert), un par endroit de la carte. Ne pas la confondre avec les quatre lieux du plan.
+
+**Cadavre** :
+Le corps d'un ennemi tué, tant qu'il reste à l'image. Il ne compte pour aucune règle : il n'arrête ni balle, ni ennemi, ni joueur.
 
 **Horde** :
 Les ennemis en jeu au même moment.
