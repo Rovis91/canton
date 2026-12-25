@@ -45,12 +45,12 @@ Selon tes quatre réponses du 2026-12-25.
 - **Où** : au pied de la grue, dans le carré orange où tu commences, près de la caisse orange (le panier) pendue au câble. Nulle part ailleurs.
 - **Quand** : pendant l'intermède seulement. La liste s'affiche dès que tu es dans le carré.
 - **Comment** : les touches 1 à 9 inscrivent un article sur ton papier ; l'argent part tout de suite. Tant que la vague n'a pas commencé, la même touche raye l'article et te rend l'argent. Le kit de barricade (touche 9) fait exception : chaque appui en ajoute un, jusqu'à quatre ; l'appui suivant (ou un appui quand tu n'as plus de quoi en payer un autre) les raye tous. Les munitions ne se commandent que si tu portes déjà une arme achetée : une arme commandée arrive pleine.
-- **La livraison** : le panier remonte quand la vague commence et redescend quand elle finit. Rien n'est donné sur le moment, pas même les munitions ni les soins : il faut prévoir une vague à l'avance. La livraison t'attend au pied de la grue aussi longtemps qu'il faut ; tu la prends en passant dans le carré, même en pleine vague.
+- **La livraison** : le panier remonte quand la vague commence et redescend quand elle finit (à l'écran, la caisse orange ne bouge pas encore). Rien n'est donné sur le moment, pas même les munitions ni les soins : il faut prévoir une vague à l'avance. La livraison t'attend au pied de la grue aussi longtemps qu'il faut ; tu la prends en passant dans le carré, même en pleine vague.
 - **Loin du panier**, une ligne à gauche te dit où en est ta commande : sur ton papier, en route, ou arrivée.
 - **Les barricades** : poser demande un kit et ne coûte plus rien sur place (E tenue devant un cadre orange, entre deux vagues). Une barricade abîmée ne se répare pas ; tombée, tu en reposes une avec un autre kit. Le nombre de kits que tu portes est écrit en bas à gauche.
 - **Les soins** te rendent toute ta vie au moment où tu prends la livraison (y compris celle du Cuir épais commandé en même temps), l'armure de même.
 
-Conséquence à connaître : l'argent du début ne paie aucune arme (seulement un kit, ou des soins qui ne servent à rien d'entrée), et rien n'arrive avant la fin de la première vague. La première vague se joue donc au pistolet, sans barricade.
+Conséquence à connaître : l'argent du début ne paie aucune arme (au mieux un kit, des soins ou une armure, selon la difficulté), et rien n'arrive avant la fin de la première vague. La première vague se joue donc au pistolet, sans barricade.
 
 ## Ce qui n'y est pas encore
 

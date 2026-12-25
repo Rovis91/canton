@@ -151,7 +151,7 @@ const enListe = (articles: Article[]) => [...new Set(articles)].map((nom) => `${
 const etatALEcran = (article: Article, etat: EtatArticle) => (article === 'munitions' && etat === 'plein' && !partie.etat.arme.portees[1] ? ' — aucune arme achetée' : ETATS[etat])
 /** Une ligne du papier du panier : ce qui est inscrit se voit, et sa touche le raye quand on ne peut plus en ajouter. */
 const ligneDuPapier = (a: NonNullable<Etat['liste']>['articles'][number]) =>
-  `${a.inscrits ? `[inscrit${a.inscrits > 1 ? ` × ${a.inscrits}` : ''}] ` : ''}${NOMS[a.nom]}${EFFETS[a.nom] ? ` (${EFFETS[a.nom]})` : ''} — ${a.prix}${a.etat === 'inscrit' ? ' — la touche le raye' : a.inscrits && a.nom === 'kit' ? ` — la touche en ajoute un (${KITS_PAR_COMMANDE} au plus), puis les raye tous` : etatALEcran(a.nom, a.etat)}`
+  `${a.inscrits ? `[inscrit${a.inscrits > 1 ? ` × ${a.inscrits}` : ''}] ` : ''}${NOMS[a.nom]}${EFFETS[a.nom] ? ` (${EFFETS[a.nom]})` : ''} — ${a.prix}${a.etat === 'inscrit' ? (a.inscrits > 1 ? ' — la touche les raye tous' : ' — la touche le raye') : a.nom === 'munitions' && a.etat === 'plein' ? ' — il te faut déjà une arme achetée en main (une arme commandée arrive pleine)' : a.inscrits && a.nom === 'kit' ? ` — la touche en ajoute un (${KITS_PAR_COMMANDE} au plus), puis les raye tous` : etatALEcran(a.nom, a.etat)}`
 
 // Le panneau : écran de départ avant le premier pas, écran de fin quand la partie est finie, panneau de pause entre les deux.
 function afficherPanneau() {

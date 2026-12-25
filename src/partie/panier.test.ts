@@ -123,6 +123,21 @@ test('tout attend une vague : pendant qu’elle dure, la commande est en route e
   partie.liberer()
 })
 
+test('les soins aussi attendent une vague : inscrits, puis partis avec le panier, ils n’ont encore rien rendu', async () => {
+  const partie = await creer()
+  // Le Cuir épais, livré après la vague 1 (vide), laisse de la vie à rendre : 100 sur 150.
+  touche(partie, 'cuirEpais')
+  avancer(partie, 0.6, { ecourter: true })
+  const { vie, vieMax } = partie.etat
+  expect(vie).toBeLessThan(vieMax)
+  touche(partie, 'soins')
+  expect(partie.etat.vie).toBe(vie)
+  avancer(partie, 0.6, { ecourter: true })
+  avancer(partie, 2)
+  expect(partie.etat).toMatchObject({ vague: 2, moment: 'vague', vie, panier: { enRoute: ['soins'], arrivee: [] } })
+  partie.liberer()
+})
+
 test('soins et Cuir épais sur le même papier, dans cet ordre : la livraison rend toute la vie, la nouvelle comprise', async () => {
   const partie = await creer()
   touche(partie, 'soins')
