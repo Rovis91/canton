@@ -29,7 +29,7 @@ Réserves, à dire au porteur :
 
 ## Banque de sons (page d'écoute, E3)
 
-Les candidats entre lesquels le porteur choisit sur la page d'écoute (`son.html`). 163 fichiers Ogg Vorbis dans `src/son/sons/`, 2,48 Mo ; un seul candidat par son restera dans le jeu, 0,7 à 1,3 Mo selon les choix. `outils/blender/banque-son.py` les refait tous à partir des originaux et dit, pour chacun, quel passage est pris.
+Les candidats entre lesquels le porteur choisit sur la page d'écoute (`son.html`). 163 fichiers Ogg Vorbis dans `src/son/sons/`, 2,48 Mo ; un seul candidat par son restera dans le jeu, 0,8 à 1,3 Mo selon les choix. `outils/blender/banque-son.py` les refait tous à partir des originaux et dit, pour chacun, quel passage est pris.
 
 - **Licence.** Tout est CC0. Pour chaque son Freesound, la page donnée ci-dessous a été ouverte le 2026-12-25 : elle affiche « Creative Commons 0 » et rien d'autre. Un nom d'auteur `deleted_user_…` est celui d'un compte fermé depuis ; la page et la licence restent.
 - **D'où viennent les fichiers.** Les sons Freesound ont été pris sans compte dans FSD50K (<https://zenodo.org/records/4060432>), le jeu de données publié par Freesound, qui contient ces sons convertis en mono 44,1 kHz. Le jeu, en tant que compilation, est en CC BY 4.0 : Fonseca, Favory, Pons, Font, Serra, « FSD50K: an open dataset of human-labeled sound events », 2020. L'archive de The Free Firearm Sound Library est celle décrite plus haut. Le lot de zer0_sol (`shotgunsounds.zip`) vient de sa page OpenGameArt, qui dit : « Feel free to use these sounds without attribution » ; le zip ne contient aucun fichier de licence.
@@ -114,5 +114,5 @@ Réserves :
 - **Sable.** Les pas dans du vrai sable trouvés en CC0 ont la mer ou le vent derrière eux : les deux candidats sont de la poussière et de la terre.
 - **Rechargement de pistolet.** Aucun enregistrement libre d'un vrai rechargement n'a pu être pris sans compte : les deux candidats sont composés avec un couteau papillon, une agrafeuse et une culasse de fusil à pompe. De vrais existent en CC0, à télécharger à la main : adresses dans `docs/recherche/son-banque-et-moteur.md`.
 - **Voix de goule C, alerte** (`goule-alerte-c*`) **et attaque A** : l'auteur écrit en plaisantant « Recorded from a live zombie » ; il ne dit donc pas comment le son a été fait. Gardés : rien n'y désigne une autre œuvre. Un doute de plus les écarterait.
-- **Saturation.** `goule-alerte-a` : 2,9 % des échantillons de la prise d'origine touchent le plafond (l'auteur dit que son micro est mauvais). À juger à l'oreille.
+- **Saturation.** `goule-alerte-a` : 2,9 % des échantillons de la prise d'origine touchent le plafond, surtout à la fin (l'auteur dit que son micro est mauvais). À juger à l'oreille.
 - **Écartés après relecture.** « ruin wind.wav » (Freesound 69509), CC0 affiché mais origine douteuse : format d'ancien fichier de jeu, et le même compte publie d'autres « Ambient » aux noms de zones de jeu. « Dragons Dying Breath » (276577) : 18,7 % de la prise au plafond.
