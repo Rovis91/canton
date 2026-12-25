@@ -261,6 +261,8 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
       const foulee = creerFoulee(qui)
       return (metres: number, sol: Sol, lecture?: Lecture) => {
         if (!foulee(metres)) return
+        // Dans l'eau, le sable et le verre, ses pas portent le nom de ceux du joueur : `jouer` ne la reconnaîtrait pas.
+        if (qui === 'goule') rares.danger(contexte.currentTime)
         const { nom, vitesse, plus } = bruitDePas(qui, sol)
         jouer(nom, { ...lecture, plus, vitesse: vitesse * (0.95 + 0.1 * hasard()) })
       }

@@ -15,6 +15,7 @@ class Noeud {
   declare playbackRate: number
   declare onended?: () => void
   vers: unknown[] = []
+  partie = false
   constructor(_: unknown, options: Record<string, unknown> = {}) {
     Object.assign(this, options)
     for (const nom of ['gain', 'frequency', 'pan']) {
@@ -28,7 +29,9 @@ class Noeud {
     return cible
   }
   disconnect() {}
-  start() {}
+  start() {
+    this.partie = true
+  }
   stop() {}
   copyToChannel() {}
 }
@@ -47,7 +50,7 @@ let reglages = 0
 const contexte = { currentTime: 0, sampleRate: 8000, state: 'running', destination: {} }
 beforeEach(() => ((noeuds = []), (contexte.currentTime = 0)))
 const crees = (classe: typeof Noeud) => noeuds.filter((n) => n instanceof classe)
-const lus = () => crees(Source).map((s) => s.buffer)
+const lus = () => crees(Source).filter((s) => s.partie).map((s) => s.buffer)
 
 const RUE: Endroit = { lieu: 'm', nature: 'rue' }
 const HALLE: Endroit = { lieu: 'm', nature: 'couvert' }
@@ -119,8 +122,13 @@ test('une seule réverbération est ouverte : celle du lieu du joueur', () => {
   const ouvertes = () => Object.keys(ACOUSTIQUES).filter((_, i) => entrees[i]!.gain.value > 0)
   for (const nature of Object.keys(NATURES) as Endroit['nature'][]) {
     moteur.ecouter(oreilles, { lieu: 'm', nature })
-    expect(ouvertes(), nature).toEqual([NATURES[nature].acoustique])
+    const nom = NATURES[nature].acoustique
+    expect(ouvertes(), nature).toEqual([nom])
+    const { value } = entrees[Object.keys(ACOUSTIQUES).indexOf(nom)]!.gain
+    expect(value, nature).toBeCloseTo(ACOUSTIQUES[nom].niveau * NATURES[nature].echo)
   }
+  // Une petite pièce dans la halle : même lieu, même nature, seule l'acoustique change.
+  moteur.ecouter(oreilles, HALLE)
   moteur.ecouter(oreilles, { ...HALLE, acoustique: 'petite pièce' })
   expect(ouvertes()).toEqual(['petite pièce'])
 })
@@ -170,11 +178,13 @@ function ecouterLeFond(moteur: ReturnType<typeof creer>, debut: number, duree: n
     contexte.currentTime = t
     moteur.avancer()
     puis()
+    // Dix secondes plus tard, tout ce qui ne boucle pas est fini.
+    for (const source of crees(Source)) source.onended?.()
   }
 }
 const combien = (nom: string) => lus().filter((l) => l.includes(`/${nom}-`)).length
 
-test.each(['tir-pistolet', 'goule-repos'] as const)('%s remet à zéro le silence des bruits rares, et le temps du menu ne compte pas', (danger) => {
+test.each(['tir-pistolet', 'tir-pompe', 'tir-assaut', 'goule-repos', 'goule-alerte', 'goule-attaque', 'goule-mort'] as const)('%s remet à zéro le silence des bruits rares, et le temps du menu ne compte pas', (danger) => {
   const moteur = creer()
   // Dix minutes de menu avant de jouer.
   contexte.currentTime = 600
@@ -193,4 +203,67 @@ test('le bois et la tôle ne travaillent que sous un toit', () => {
   moteur.ecouter(oreilles, HALLE)
   ecouterLeFond(moteur, 600, 600)
   expect(combien('travail')).toBeGreaterThan(5)
+})
+
+test.each(['pierre', 'bois', 'eau', 'sable', 'verre'] as const)('une goule qui marche (%s) fait taire les bruits rares, pas le joueur', (sol) => {
+  const marcher = (qui: 'goule' | 'joueur') => {
+    noeuds = []
+    contexte.currentTime = 0
+    const moteur = creer()
+    moteur.fond(true)
+    const un = moteur.creerMarcheur(qui)
+    ecouterLeFond(moteur, 0, 600, () => un(2, sol, { position }))
+    return combien('rare')
+  }
+  expect(marcher('goule')).toBe(0)
+  expect(marcher('joueur')).toBeGreaterThan(0)
+})
+
+/** Le chemin du vent : ses deux côtés, leur filtre commun, son volume. */
+function leVent() {
+  const cotes = crees(Source).filter((s) => s.buffer.includes('/fond-vent-'))
+  const aigus = ((cotes[0]!.vers[0] as Noeud).vers[0] as Noeud).vers[0] as Noeud
+  return { cotes, aigus: aigus.frequency, volume: (aigus.vers[0] as Noeud).gain }
+}
+
+test('le vent est celui de l’endroit, pour chacune des cinq natures, et il se tait avec le reste', () => {
+  const moteur = creer()
+  moteur.fond(true)
+  const { cotes, aigus, volume } = leVent()
+  expect(cotes.map((c) => c.partie)).toEqual([true, true])
+  const rue = volume.value
+  expect(rue).toBeGreaterThan(0)
+  for (const nature of Object.keys(NATURES) as Endroit['nature'][]) {
+    moteur.ecouter(oreilles, { lieu: 'm', nature })
+    expect(volume.value / rue, nature).toBeCloseTo(NATURES[nature].vent / NATURES.rue.vent)
+    expect(aigus.value, nature).toBe(NATURES[nature].aigusDuVent)
+  }
+  moteur.taire()
+  expect(volume.value).toBe(0)
+})
+
+test('le vent choisi est celui qui souffle, même changé en marche', () => {
+  const moteur = creer()
+  moteur.choisir({ 'fond-vent': 'b' })
+  moteur.fond(true)
+  expect(lus()).toEqual(Array.from({ length: 2 }, () => expect.stringContaining('/fond-vent-b')))
+  moteur.choisir({ 'fond-vent': 'a' })
+  expect(lus().slice(2)).toEqual(Array.from({ length: 2 }, () => expect.stringContaining('/fond-vent-a')))
+  expect(moteur.etat.fond).toBe(true)
+})
+
+test('un bruit qui se déplace change de côté, de force et d’écho', () => {
+  const moteur = creer()
+  noeuds = []
+  const voix = moteur.jouer('goule-repos', { position })!
+  const [direct, echo] = crees(Gain).map((g) => g.gain) as [Reglage, Reglage]
+  const cote = crees(Cote)[0]!.pan
+  const avant = { direct: direct.value, echo: echo.value }
+  expect(cote.value).toBeGreaterThan(0.5)
+  expect(crees(Gain)[1]!.vers.length).toBe(1)
+  voix.placer({ ...position, x: -30 })
+  expect(cote.value).toBeLessThan(-0.5)
+  expect(direct.value).toBeLessThan(avant.direct)
+  expect(echo.value).toBeGreaterThan(0)
+  expect(echo.value).not.toBe(avant.echo)
 })
