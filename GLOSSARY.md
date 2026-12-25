@@ -89,7 +89,7 @@ _Éviter_ : boutique, magasin
 Ce qui se commande au panier pour poser une barricade : un kit par pose, rien à payer sur l'emplacement. Avec le panier, une barricade ne se répare pas.
 
 **Point d'achat** :
-Un endroit de la carte où le joueur dépense son argent en armes, munitions, soins, armure et atouts : l'armurerie et l'infirmerie. On y achète pendant l'intermède, debout dans son carré. Une construction, elle, se paie sur son emplacement.
+Un endroit de la carte où le joueur dépense son argent, pendant l'intermède, debout dans son carré. Dans l'arène de E2 : l'armurerie et l'infirmerie, où l'on achète armes, munitions, soins, armure et atouts, une construction se payant sur son emplacement. Dans le quartier : le panier, seul, où tout se commande, kits de barricade compris.
 _Éviter_ : boutique, magasin, shop, marchand
 
 **Carré** :

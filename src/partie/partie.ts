@@ -122,8 +122,11 @@ export interface Etat {
   boites: { x: number; z: number; /** Hauteur du sol sous la boîte. */ pieds: number }[]
   /** La liste affichée : pendant l'intermède, celle du point d'achat dans le carré duquel se tient le joueur ; sinon null. */
   liste: { point: PointDAchat; articles: { nom: Article; prix: number; etat: EtatArticle; /** Combien le papier du panier en porte. */ inscrits: number }[] } | null
-  /** La commande au panier : ce qui est parti avec lui et arrive à l'intermède suivant, ce qui attend le joueur à son pied. */
-  panier: { enRoute: Article[]; arrivee: Article[] }
+  /**
+   * La commande au panier : le papier de cet intermède (chaque article au prix payé), ce qui est parti avec le panier et arrive à
+   * l'intermède suivant, ce qui attend le joueur à son pied.
+   */
+  panier: { papier: { nom: Article; prix: number }[]; enRoute: Article[]; arrivee: Article[] }
   /** Les kits de barricade portés. */
   kits: number
   /** Les emplacements du décor, dans son ordre, et ce qui s'y tient. */
@@ -263,7 +266,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     rabais: 0,
     boites: [],
     liste: null,
-    panier: { enRoute: [], arrivee: [] },
+    panier: { papier: [], enRoute: [], arrivee: [] },
     kits: options.kits ?? 0,
     emplacements: emplacements.map(([nom]) => ({ nom, solidite: 0, etat: 'vide', touche: false })),
     invite: null,
@@ -295,8 +298,6 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   }
   lireJoueur()
 
-  /** Le papier du panier : les articles inscrits pendant cet intermède, chacun au prix payé. */
-  let papier: { nom: Article; prix: number }[] = []
   /** Le point d'achat dont le carré porte les pieds du joueur, à son niveau. */
   function pointDAchat() {
     const { x, z, pieds } = etat.joueur
@@ -319,10 +320,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       (article === 'soins' && etat.vie >= etat.vieMax) ||
       (article === 'armure' && etat.armure >= JOUEUR.armure)
     if (point === 'panier') {
-      // Au panier tout se commande une vague à l'avance : ce qui est en route ou attend au pied de la grue compte comme acquis,
-      // et rien n'est « plein », sauf les munitions de qui n'a ni ne commande aucune arme payante.
-      const commandes = [...etat.panier.enRoute, ...etat.panier.arrivee]
-      const sansArme = !portees[1] && ![...commandes, ...papier.map((a) => a.nom)].some((nom) => nom === 'pompe' || nom === 'assaut')
+      // Au panier tout se commande une vague à l'avance : rien n'est « plein », sauf les munitions de qui ne porte aucune arme
+      // payante (une arme commandée arrive réserve pleine). Une livraison se prend en entrant dans le carré, avant la liste, et le
+      // panier n'est en route que pendant la vague : la liste ne se lit donc jamais avec une commande en cours.
+      const { papier } = etat.panier
       return {
         point,
         articles: ARTICLES.panier.map((nom) => {
@@ -331,7 +332,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
           const unique = nom === 'pompe' || nom === 'assaut' || nom in ATOUTS
           const encore = inscrits < (nom === 'kit' ? KITS_PAR_COMMANDE : 1) && prix <= etat.argent
           const etatArticle: EtatArticle =
-            unique && (possede(nom) || commandes.includes(nom)) ? 'possede' : nom === 'munitions' && sansArme ? 'plein' : encore ? 'disponible' : inscrits ? 'inscrit' : 'tropCher'
+            unique && possede(nom) ? 'possede' : nom === 'munitions' && !portees[1] ? 'plein' : encore ? 'disponible' : inscrits ? 'inscrit' : 'tropCher'
           return { nom, prix, etat: etatArticle, inscrits }
         }),
       }
@@ -359,14 +360,14 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     if (etat.liste.point === 'panier') {
       // Inscrit et plus rien à ajouter : la touche raye l'article (tous ses kits) et rend ce qui a été payé.
       if (article.etat === 'inscrit') {
-        const rendu = papier.filter((a) => a.nom === nom).reduce((somme, a) => somme + a.prix, 0)
-        papier = papier.filter((a) => a.nom !== nom)
+        const rendu = etat.panier.papier.filter((a) => a.nom === nom).reduce((somme, a) => somme + a.prix, 0)
+        etat.panier.papier = etat.panier.papier.filter((a) => a.nom !== nom)
         depenser(-rendu, nom === 'kit')
         return void etat.evenements.push({ type: 'rature', article: nom, prix: rendu })
       }
       if (article.etat !== 'disponible') return void etat.evenements.push({ type: 'refus', article: nom, raison: article.etat })
       depenser(prix, nom === 'kit')
-      papier.push({ nom, prix })
+      etat.panier.papier.push({ nom, prix })
       return void etat.evenements.push({ type: 'achat', article: nom, point: 'panier', prix })
     }
     if (article.etat !== 'disponible') return void etat.evenements.push({ type: 'refus', article: nom, raison: article.etat as 'possede' | 'plein' | 'tropCher' })
@@ -479,9 +480,9 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         if (etat.pas === 0) for (const depart of poses) ennemis.ajouter(depart.type, depart, difficulte.ennemis[depart.type].vie)
       } else if (vagues.lancer(ecourter)) {
         // La vague commence : le panier remonte avec le papier et l'argent.
-        for (const { nom, prix } of papier) noter({ article: nom, point: 'panier', prix })
-        etat.panier.enRoute.push(...papier.map((a) => a.nom))
-        papier = []
+        for (const { nom, prix } of etat.panier.papier) noter({ article: nom, point: 'panier', prix })
+        etat.panier.enRoute.push(...etat.panier.papier.map((a) => a.nom))
+        etat.panier.papier = []
         // Les munitions lâchées pendant la vague précédente disparaissent à la fin de l'intermède qui l'a suivie.
         etat.boites = []
         morts = []
@@ -525,7 +526,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       }
       // Une livraison se prend en passant au panier, à tout moment, même pendant une vague.
       if (etat.panier.arrivee.length && !etat.finie && pointDAchat() === 'panier') {
-        for (const nom of etat.panier.arrivee) recevoir(nom)
+        // Les soins en dernier : ils rendent toute la vie, celle du Cuir épais du même papier comprise.
+        for (const nom of etat.panier.arrivee.toSorted((a, b) => +(a === 'soins') - +(b === 'soins'))) recevoir(nom)
         etat.evenements.push({ type: 'livraison', articles: etat.panier.arrivee })
         etat.panier.arrivee = []
       }

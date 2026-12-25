@@ -1,6 +1,6 @@
 // Le jeu dans le navigateur : donne les commandes du clavier et de la souris à la partie, et l'affiche.
 import { Timer } from 'three'
-import type { Article, PointDAchat } from '../partie/achats.ts'
+import { KITS_PAR_COMMANDE, type Article, type PointDAchat } from '../partie/achats.ts'
 import type { NomArme } from '../partie/arme.ts'
 import { DECORS, DECOR_DU_JEU } from '../partie/decors.ts'
 import type { NomDifficulte } from '../partie/difficulte.ts'
@@ -151,7 +151,7 @@ const enListe = (articles: Article[]) => [...new Set(articles)].map((nom) => `${
 const etatALEcran = (article: Article, etat: EtatArticle) => (article === 'munitions' && etat === 'plein' && !partie.etat.arme.portees[1] ? ' — aucune arme achetée' : ETATS[etat])
 /** Une ligne du papier du panier : ce qui est inscrit se voit, et sa touche le raye quand on ne peut plus en ajouter. */
 const ligneDuPapier = (a: NonNullable<Etat['liste']>['articles'][number]) =>
-  `${a.inscrits ? `[inscrit${a.inscrits > 1 ? ` × ${a.inscrits}` : ''}] ` : ''}${NOMS[a.nom]}${EFFETS[a.nom] ? ` (${EFFETS[a.nom]})` : ''} — ${a.prix}${a.etat === 'inscrit' ? ' — la touche le raye' : etatALEcran(a.nom, a.etat)}`
+  `${a.inscrits ? `[inscrit${a.inscrits > 1 ? ` × ${a.inscrits}` : ''}] ` : ''}${NOMS[a.nom]}${EFFETS[a.nom] ? ` (${EFFETS[a.nom]})` : ''} — ${a.prix}${a.etat === 'inscrit' ? ' — la touche le raye' : a.inscrits && a.nom === 'kit' ? ` — la touche en ajoute un (${KITS_PAR_COMMANDE} au plus), puis les raye tous` : etatALEcran(a.nom, a.etat)}`
 
 // Le panneau : écran de départ avant le premier pas, écran de fin quand la partie est finie, panneau de pause entre les deux.
 function afficherPanneau() {
@@ -360,7 +360,9 @@ function afficherEtat() {
       ? `Au pied de la grue, ta livraison t’attend : ${enListe(panier.arrivee)}`
       : panier.enRoute.length
         ? `Commandé, livré après cette vague : ${enListe(panier.enRoute)}`
-        : ''
+        : panier.papier.length
+          ? `Sur ton papier, part avec la prochaine vague : ${enListe(panier.papier.map((a) => a.nom))}`
+          : ''
   // Devant un emplacement : ce qu'on peut y faire, le prix, et ce qui l'empêche ; pendant le geste, sa part faite.
   const geste = invite ? `${invite.action === 'poser' ? 'Poser' : 'Réparer'} la barricade — ${decor.pointsDAchat?.panier ? 'un kit' : invite.prix}` : ''
   element('invite').textContent = !invite
@@ -434,7 +436,7 @@ function image(instant: number) {
         if (evenement.type === 'livraison') message = { texte: `Livraison prise : ${enListe(evenement.articles)}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'achat') message = { texte: `${evenement.point === 'panier' ? 'Inscrit' : 'Acheté'} : ${NOMS[evenement.article]} (−${evenement.prix})`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'pose' || evenement.type === 'reparation')
-          message = { texte: `Barricade ${evenement.type === 'pose' ? 'posée' : 'réparée'} : ${emplacementALEcran(evenement.emplacement)} (−${evenement.prix})`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+          message = { texte: `Barricade ${evenement.type === 'pose' ? 'posée' : 'réparée'} : ${emplacementALEcran(evenement.emplacement)} (${evenement.prix ? `−${evenement.prix}` : 'un kit'})`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         // La chute suit la dernière frappe dans le même pas : son message remplace « attaquée ».
         if (evenement.type === 'frappe') message = { texte: `Barricade attaquée : ${emplacementALEcran(evenement.emplacement)}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'chute') message = { texte: `Barricade détruite : ${emplacementALEcran(evenement.emplacement)}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
