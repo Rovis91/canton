@@ -309,7 +309,7 @@ test('retouches : chaque pièce a son plafond, à moins de 8,5 m au-dessus de so
   expect(sansPlafond(retoucher(PLAN))).toEqual([])
 })
 
-test('retouches : du toit-terrasse et de l’auberge haute, on saute dans la rue par la brèche ; la passerelle relie la galerie à la mezzanine', async () => {
+test('retouches : du toit-terrasse et de l’auberge haute, on saute dans la rue par la brèche ; une planche sans poteau relie les logements hauts à la mezzanine', async () => {
   const OUEST = Math.PI / 2
   for (const [nom, depart, lacet, dehors] of [
     ['toit-terrasse', { x: 46, z: 29.5, pieds: 4.5 }, OUEST, (j: { x: number; z: number }) => j.x < 43.5],
@@ -322,6 +322,17 @@ test('retouches : du toit-terrasse et de l’auberge haute, on saute dans la rue
     partie.liberer()
   }
   const navigation = await creerNavigation(XIGUAN)
-  expect(navigation.chemin({ x: 24, y: 4.5, z: 60.5 }, { x: 44, y: 4.5, z: 62.5 })).toBeLessThan(25)
+  // Les ennemis passent par la planche, de l'appartement à la mezzanine : 16 m en ligne droite.
+  expect(navigation.chemin({ x: 28, y: 4.5, z: 55.2 }, { x: 44, y: 4.5, z: 55.2 })).toBeLessThan(17)
   navigation.liberer()
+  // Ni balcon, ni poteau, ni garde-corps entre les deux façades : rien d'autre que la planche au-dessus de la rue.
+  const dansLaRue = retoucher(PLAN).parts.filter(({ min, size }) => min[0] < 40.7 && min[0] + size[0] > 31.3 && min[2] < 70 && min[2] + size[2] > 42 && min[1] + size[1] > 0.1)
+  expect(dansLaRue.map((b) => b.id)).toEqual(['Ouest'])
+  expect(retoucher(PLAN).parts.filter((b) => /balcon|galerie|palier_|passerelle/.test(b.id))).toEqual([])
+  // Le joueur la traverse en marchant.
+  const partie = await creerPartie({ decor: XIGUAN, depart: { x: 29, z: 55.2, pieds: 4.5 }, ennemis: [] })
+  for (let pas = 0; pas < 4 / PAS; pas++) partie.avancer({ ...COMMANDES_NEUTRES, avant: 1, lacet: -Math.PI / 2 })
+  expect(partie.etat.joueur.x).toBeGreaterThan(42)
+  expect(partie.etat.joueur.pieds).toBeCloseTo(4.5, 1)
+  partie.liberer()
 })

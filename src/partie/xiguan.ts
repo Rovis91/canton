@@ -204,21 +204,29 @@ const POUTRE = SOUS_PLANCHER - 0.5
 const seuil = (id: string, x: number, z: number, large: number, long: number) => piece(id, 'wall', [x, SOUS_PLANCHER - 0.01, z], [large, PLANCHER + 0.01, long])
 
 /**
+ * La planche des logements au marché : son bord nord, sa largeur (deux planches côte à côte : il en faut 1,6 m pour que le
+ * maillage des ennemis garde un passage) et son épaisseur.
+ */
+const PLANCHE = { z: 54.4, large: 1.6, epaisseur: 0.12 }
+
+/**
  * Les retouches du plan, après l'essai du porteur du 2026-12-25 (« réfléchis d'un point de vue architectural sur pourquoi les
  * choses sont là ») : les blocs du plan qu'elles remplacent, par leur nom (une liste vide : le bloc est retiré)…
  */
 const REFAITS: Record<string, Bloc[]> = {
-  // Le balcon des logements : une galerie de bois de 3 m le long de la façade et un palier vers la passerelle, au lieu d'une
-  // dalle de 13 m sur 10 ceinte de murs sans rien dessous.
-  balcon_0: [piece('balcon_0', 'deck', [19, SOUS_PLANCHER, 59], [12, PLANCHER, 3]), piece('balcon_1', 'deck', [27, SOUS_PLANCHER, 62], [4, PLANCHER, 2])],
+  // Les logements hauts sont un appartement (porteur, 2026-12-25) : pas de balcon ni de pont. La dalle de 13 m sur 10, ses murs
+  // posés sur le vide et le pont de 6 m disparaissent ; une planche jetée d'une fenêtre de sa façade est, par-dessus la rue, mène
+  // à la mezzanine du marché, sans poteau ni garde-corps. Sa baie sud, qui donnait sur le balcon, garde un garde-corps.
+  balcon_0: [],
   wall_252: [],
   wall_248: [],
   rail_251: [],
-  wall_247: [murHaut('wall_247', 30.79, 41, 0.42, 18)],
-  // La passerelle de planches vers le marché : 3 m de large au lieu de 6 ; le mur de la mezzanine se referme sur le reste.
-  Ouest: [piece('Ouest', 'bridge', [31, SOUS_PLANCHER, 61], [10, PLANCHER, 3])],
-  rail_226: [gardeCorps('rail_226', 31, 63.8, 10, 0.2)],
-  wall_237: [murHaut('wall_237', 40.79, 64, 0.42, 17)],
+  rail_225: [],
+  rail_226: [],
+  wall_247: [murHaut('wall_247', 30.79, 41, 0.42, PLANCHE.z - 41), murHaut('wall_247_1', 30.79, PLANCHE.z + PLANCHE.large, 0.42, 59 - PLANCHE.z - PLANCHE.large)],
+  Ouest: [piece('Ouest', 'bridge', [31.21, ETAGE - PLANCHE.epaisseur, PLANCHE.z], [9.79, PLANCHE.epaisseur, PLANCHE.large])],
+  // Le mur ouest de la mezzanine s'ouvre devant la planche et se referme sur l'ancienne ouverture du pont.
+  wall_236: [murHaut('wall_236', 40.79, 42, 0.42, PLANCHE.z - 42), murHaut('wall_236_1', 40.79, PLANCHE.z + PLANCHE.large, 0.42, 67 - PLANCHE.z - PLANCHE.large)],
   // La terrasse de l'auberge : ses murs sans rien dessous deviennent des garde-corps.
   wall_259: [murHaut('wall_259', 88.79, 45, 0.42, 20), gardeCorps('rail_259', 88.79, 65, 0.42, 4, 1.15)],
   wall_260: [gardeCorps('rail_260', 88.79, 75, 0.42, 2, 1.15)],
@@ -230,16 +238,12 @@ const REFAITS: Record<string, Bloc[]> = {
 }
 /** … et les blocs qu'elles ajoutent. */
 const AJOUTS: Bloc[] = [
-  // Les garde-corps de la galerie et de son palier.
-  gardeCorps('rail_galerie_0', 19, 59, 0.2, 3),
-  gardeCorps('rail_galerie_1', 19, 61.8, 8, 0.2),
-  gardeCorps('rail_galerie_2', 27, 62, 0.2, 2),
-  gardeCorps('rail_galerie_3', 27, 63.8, 4, 0.2),
-  gardeCorps('rail_galerie_4', 30.8, 59, 0.2, 2),
-  // Ce qui porte : les poteaux de bois de la galerie et de la passerelle, les piliers de la terrasse de l'auberge.
-  ...[19, 24.85].map((x, i) => poteau(`post_galerie_${i}`, x, 61.7, 0.3)),
-  ...[27, 30.7, 35.85].map((x, i) => poteau(`post_palier_${i}`, x, 63.7, 0.3)),
-  poteau('post_passerelle', 35.85, 61, 0.3),
+  // La baie sud des logements hauts, qui donnait sur le balcon : un garde-corps, par-dessus lequel on saute dans la cour.
+  gardeCorps('rail_logis_sud', 21, 58.8, 6, 0.2),
+  seuil('seuil_logis_sud', 21, 58.79, 6, 0.42),
+  // Le seuil de la fenêtre d'où part la planche, sur le mur du bas.
+  seuil('seuil_planche', 30.79, PLANCHE.z, 0.42, PLANCHE.large),
+  // Ce qui porte : les piliers de la terrasse de l'auberge.
   ...[89.3, 95.25, 101.2].flatMap((x, i) => [70.75, 76.2].map((z, k) => poteau(`post_terrasse_${i}${k}`, x, z, 0.5))),
   // Le pont de l'auberge et le pont de l'entrepôt, maçonnés.
   ...[69, 74.6].flatMap((z, i) => [piece(`poutre_est_${i}`, 'post', [79, POUTRE, z], [10, 0.5, 0.4]), poteau(`pilier_est_${i}`, 83.75, z - i * 0.1, 0.5, POUTRE)]),

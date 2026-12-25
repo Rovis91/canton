@@ -29,8 +29,7 @@ Ton fichier n'est pas modifié : ces retouches sont écrites à part, et je peux
 - **Le toit-terrasse** n'est plus un cul-de-sac : une brèche de 3 m dans son mur ouest, du côté opposé à l'escalier, par où sauter dans la rue.
 - **L'auberge haute** : on y monte par l'escalier B de la rue du canal, dont le palier donne dessus, ou par la terrasse ; les deux arrivent du même côté. J'ai ouvert une brèche de 3 m dans son mur nord, au-dessus de la porte de l'auberge, par où sauter dans la ruelle sans revenir sur ses pas. En courant et en sautant par cette brèche, on atterrit sur le toit de la halle aux poissons : dis-moi si c'est trop.
 - **À toi de dire** : à l'angle sud-est de l'auberge haute et au bord est du palier de l'escalier B, ton plan n'a pas de garde-corps ; on y tombe de 4,5 m dans le couloir le long de l'escalier. Je n'y ai pas touché.
-- **Le balcon des logements** : c'était une dalle de 13 m sur 10 entourée de murs posés sur le vide. C'est maintenant une galerie de bois de 3 m de large le long de la façade, sur poteaux, avec un petit palier.
-- **La passerelle des logements au marché** : des planches sur poteaux, 3 m de large au lieu de 6. Le mur de la mezzanine se referme sur le reste de l'ancienne ouverture.
+- **Les logements hauts et le marché** (ta remarque du second essai : « juste une planche, parce que c'est un appartement ») : plus de balcon, plus de pont, plus de poteaux. Une planche part d'une fenêtre de l'appartement, sur sa façade côté marché, et traverse la rue jusqu'à la mezzanine. Elle fait 1,6 m de large (deux planches côte à côte, pour que les ennemis puissent y passer), sans garde-corps. La grande baie de l'appartement côté cour, qui donnait sur le balcon, a maintenant un garde-corps bas : on peut sauter par-dessus dans la cour.
 - **Le pont de l'auberge et le pont de l'entrepôt** : maçonnés, avec une poutre sous chaque rive et deux piliers au milieu de la rue.
 - **La terrasse de l'auberge** : elle flottait au-dessus de la rue du canal ; elle porte sur six piliers, on passe dessous. Ses bouts de murs sans rien dessous sont devenus des garde-corps.
 
@@ -72,7 +71,7 @@ Sur les retouches :
 
 - Les toits plats te vont-ils, ou veux-tu des toits en pente ?
 - Les deux brèches pour sauter : au bon endroit, de la bonne taille ?
-- La galerie et la passerelle de planches : est-ce ce que tu avais en tête ?
+- La planche entre l'appartement et le marché : est-ce ce que tu avais en tête (largeur, endroit) ?
 - Sous les ponts et sous la terrasse : est-ce que ça tient debout à l'œil, maintenant ?
 
 Sur le quartier, si tu ne l'as pas déjà dit :
