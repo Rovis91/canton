@@ -1,0 +1,153 @@
+// Le quartier de Xiguan en blocs, bâti à partir du plan du porteur : docs/carte/Xiguan.json, dont les `parts` font foi.
+// Rien n'est recopié à la main : une retouche du plan se reporte au chargement, et un plan que ce fichier ne sait pas lire
+// l'arrête par une erreur. Le repère du plan est celui de decor.ts : origine au nord-ouest, x vers l'est, z vers le sud, en mètres.
+//
+// Les écarts que le jeu impose au plan, tous ici (spec E4, « Écarts ») :
+// - un escalier se dessine avec ses marches, et se monte par une rampe posée sur leurs nez (docs/recherche/rapier-constructions.md § 4) ;
+// - tout ce qui porte le joueur est découpé en pavés de 4 m au plus, sans changer de forme (docs/recherche/rapier.md) ;
+// - le sol du plan n'a pas de bord : un mur de pourtour ferme chaque bord que le plan laisse ouvert, invisible le long du canal ;
+// - les marches ne sont pas orange : l'orange est réservé aux interactions (docs/GUIDE_NIVEAUX.md).
+import planDuPorteur from '../../docs/carte/Xiguan.json' with { type: 'json' }
+import { GRILLE, type Decor, type Pave, type TypePave } from './decor.ts'
+
+export type Plan = typeof planDuPorteur
+type Bloc = Plan['parts'][number]
+
+/** Ce que devient chaque sorte de bloc du plan, et si le joueur marche dessus. */
+const SORTES: Record<string, { type: TypePave; porte?: true; dessinSeul?: true }> = {
+  open: { type: 'sol', porte: true },
+  street: { type: 'sol', porte: true },
+  floor: { type: 'sol', porte: true }, // 'dalle' à l'étage
+  deck: { type: 'dalle', porte: true },
+  bridge: { type: 'dalle', porte: true },
+  step: { type: 'marche', porte: true },
+  crate: { type: 'caisse', porte: true },
+  stall: { type: 'etal', porte: true },
+  wall: { type: 'mur' },
+  rail: { type: 'garde-corps' },
+  trunk: { type: 'pilier' },
+  post: { type: 'pilier' },
+  canopy: { type: 'feuillage' },
+  water: { type: 'eau', dessinSeul: true },
+}
+const TEINTE_MARCHE = '#c9b68f'
+const TEINTE_POURTOUR = '#59656b'
+const EPAISSEUR_POURTOUR = 1
+/** Un bloc plein sous une rampe s'arrête 5 cm sous elle, pour qu'aucune arête n'affleure sous les pieds (arene.ts). */
+const SOUS_LA_RAMPE = 0.05
+
+const pave = (type: TypePave, min: number[], taille: number[], teinte?: string): Pave => ({
+  type,
+  centre: [min[0]! + taille[0]! / 2, min[1]! + taille[1]! / 2, min[2]! + taille[2]! / 2],
+  taille: [taille[0]!, taille[1]!, taille[2]!],
+  ...(teinte && { teinte }),
+})
+
+/** Le même pavé en morceaux égaux de 4 m au plus, vus de dessus. */
+function decoupe(p: Pave): Pave[] {
+  const [nx, nz] = [Math.ceil(p.taille[0] / GRILLE - 1e-9), Math.ceil(p.taille[2] / GRILLE - 1e-9)]
+  const [dx, dz] = [p.taille[0] / nx, p.taille[2] / nz]
+  const morceaux: Pave[] = []
+  for (let i = 0; i < nx; i++)
+    for (let k = 0; k < nz; k++)
+      morceaux.push({ ...p, centre: [p.centre[0] - p.taille[0] / 2 + (i + 0.5) * dx, p.centre[1], p.centre[2] - p.taille[2] / 2 + (k + 0.5) * dz], taille: [dx, p.taille[1], dz] })
+  return morceaux
+}
+
+const proche = (a: number, b: number) => Math.abs(a - b) < 1e-3
+
+/**
+ * Les pavés de collision d'un escalier : une rampe posée sur les nez de ses marches, les marches pleines dessous, et sa
+ * dernière marche, qui est au niveau de l'étage. Le plan dit que ses escaliers montent vers le nord, marches égales et pleines
+ * jusqu'au sol : un escalier fait autrement arrête le chargement.
+ */
+function rampe(id: string, marches: Bloc[]): Pave[] {
+  const [premiere, derniere] = [marches[0]!, marches.at(-1)!]
+  const giron = premiere.size[2]!
+  const hauteur = premiere.size[1]!
+  for (const [rang, m] of marches.entries()) {
+    const attendu = proche(m.min[0]!, premiere.min[0]!) && proche(m.size[0]!, premiere.size[0]!) && proche(m.min[1]!, 0)
+      && proche(m.size[1]!, (rang + 1) * hauteur) && proche(m.size[2]!, giron) && proche(m.min[2]!, premiere.min[2]! - rang * giron)
+    if (!attendu) throw new Error(`Plan : la marche ${m.id} de l'escalier ${id} n'est pas une marche pleine, égale aux autres, qui monte vers le nord.`)
+  }
+  const angle = Math.atan2(hauteur, giron)
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)]
+  // La ligne des nez : du sol, un giron avant la première marche, au nez de la dernière, qui est à l'étage.
+  const [zBas, zHaut, haut] = [premiere.min[2]! + 2 * giron, derniere.min[2]! + giron, derniere.size[1]!]
+  // 0,5 m d'épaisseur à la verticale, sous la ligne.
+  const epaisseur = 0.5 * cos
+  return [
+    {
+      type: 'rampe',
+      centre: [premiere.min[0]! + premiere.size[0]! / 2, haut / 2 - (epaisseur / 2) * cos, (zBas + zHaut) / 2 - (epaisseur / 2) * sin],
+      taille: [premiere.size[0]!, epaisseur, (zBas - zHaut) / cos],
+      penteNord: angle,
+    },
+    ...marches.slice(0, -1).map((m) => pave('rampe', m.min, [m.size[0]!, m.size[1]! - SOUS_LA_RAMPE, m.size[2]!])),
+    ...decoupe(pave('dalle', derniere.min, derniere.size)),
+  ]
+}
+
+/**
+ * Les murs de pourtour : un par bord du sol que le plan laisse ouvert sur le vide, posé hors du sol. Le long de l'eau il ne se
+ * dessine pas : le canal reste en vue, et personne n'y tombe pour reparaître au départ.
+ */
+function pourtour(blocs: Bloc[], hauteur: number): { paves: Pave[]; dessin: Pave[] } {
+  const sols = blocs.filter((b) => b.level === 0 && SORTES[b.kind]!.type === 'sol')
+  const murs = blocs.filter((b) => b.level === 0 && b.kind === 'wall')
+  const eaux = blocs.filter((b) => b.kind === 'water')
+  const dans = (b: Bloc, x: number, z: number) => x > b.min[0]! && x < b.min[0]! + b.size[0]! && z > b.min[2]! && z < b.min[2]! + b.size[2]!
+  // Les coupes : entre deux coupes voisines, rien ne change, ni le sol ni les murs.
+  const coupes = (axe: 0 | 2) => [...new Set([...sols, ...murs].flatMap((b) => [b.min[axe]!, b.min[axe]! + b.size[axe]!]))].sort((a, b) => a - b)
+  const [xs, zs] = [coupes(0), coupes(2)]
+  const sol = (i: number, k: number) => i >= 0 && k >= 0 && i < xs.length - 1 && k < zs.length - 1 && sols.some((b) => dans(b, (xs[i]! + xs[i + 1]!) / 2, (zs[k]! + zs[k + 1]!) / 2))
+  const paves: Pave[] = []
+  const dessin: Pave[] = []
+  const fermer = (x: [number, number], z: [number, number]) => {
+    const [mx, mz] = [(x[0] + x[1]) / 2, (z[0] + z[1]) / 2]
+    const mur = pave('mur', [x[0], 0, z[0]], [x[1] - x[0], hauteur, z[1] - z[0]], TEINTE_POURTOUR)
+    paves.push(mur)
+    if (!eaux.some((b) => dans(b, mx, mz))) dessin.push(mur)
+  }
+  const E = EPAISSEUR_POURTOUR
+  for (let i = 0; i < xs.length - 1; i++)
+    for (let k = 0; k < zs.length - 1; k++) {
+      if (!sol(i, k)) continue
+      const [x, z]: [[number, number], [number, number]] = [[xs[i]!, xs[i + 1]!], [zs[k]!, zs[k + 1]!]]
+      // Un bord est déjà fermé si un mur du plan passe en son milieu.
+      const ouvert = (bx: number, bz: number) => !murs.some((b) => dans(b, bx, bz))
+      if (!sol(i, k - 1) && ouvert((x[0] + x[1]) / 2, z[0])) fermer(x, [z[0] - E, z[0]])
+      if (!sol(i, k + 1) && ouvert((x[0] + x[1]) / 2, z[1])) fermer(x, [z[1], z[1] + E])
+      if (!sol(i - 1, k) && ouvert(x[0], (z[0] + z[1]) / 2)) fermer([x[0] - E, x[0]], z)
+      if (!sol(i + 1, k) && ouvert(x[1], (z[0] + z[1]) / 2)) fermer([x[1], x[1] + E], z)
+    }
+  return { paves, dessin }
+}
+
+/** Le décor d'un plan : ses pavés de collision, et son dessin, bloc pour bloc celui du plan. Sans départ : le plan n'en fixe pas. */
+export function decorDuPlan(plan: Plan): Pick<Decor, 'paves' | 'dessin'> {
+  const paves: Pave[] = []
+  const dessin: Pave[] = []
+  const escaliers = new Map(plan.stairs.map((e) => [e.id, [] as Bloc[]]))
+  for (const bloc of plan.parts) {
+    const sorte = SORTES[bloc.kind]
+    if (!sorte) throw new Error(`Plan : le bloc ${bloc.id} est d'une sorte inconnue, « ${bloc.kind} ».`)
+    const type = bloc.kind === 'floor' && bloc.level > 0 ? 'dalle' : sorte.type
+    const teinte = bloc.kind === 'step' ? TEINTE_MARCHE : (plan.colors as Record<string, string>)[bloc.kind]
+    const p = pave(type, bloc.min, bloc.size, teinte)
+    dessin.push(p)
+    // Une marche est le bloc `<escalier>_<rang>` ; tout autre bloc de la sorte « step » est un palier, un bloc plein.
+    const marche = bloc.kind === 'step' ? /^(.+)_(\d+)$/.exec(bloc.id) : null
+    if (marche && escaliers.has(marche[1]!)) escaliers.get(marche[1]!)![Number(marche[2])] = bloc
+    else if (!sorte.dessinSeul) paves.push(...(sorte.porte ? decoupe(p) : [p]))
+  }
+  for (const [id, marches] of escaliers) {
+    if (marches.length < 2 || marches.includes(undefined as never)) throw new Error(`Plan : l'escalier ${id} n'a pas ses marches, numérotées de 0 sans trou.`)
+    paves.push(...rampe(id, marches))
+  }
+  // Aussi haut que le plus haut mur du plan : de l'étage, un saut passe par-dessus un mur du rez-de-chaussée.
+  const bords = pourtour(plan.parts, Math.max(...plan.parts.filter((b) => b.kind === 'wall').map((b) => b.min[1]! + b.size[1]!)))
+  return { paves: [...paves, ...bords.paves], dessin: [...dessin, ...bords.dessin] }
+}
+
+export const PLAN: Plan = planDuPorteur

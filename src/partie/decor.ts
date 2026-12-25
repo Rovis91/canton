@@ -11,7 +11,7 @@ export const DEMI_SALLE = 12 // la salle fait 24 m × 24 m
 /** Les murs du stand de tir ; ceux de l'arène ont leur hauteur dans arene.ts. */
 const HAUTEUR_MUR_DU_STAND = 4
 
-export type TypePave = 'sol' | 'mur' | 'pilier' | 'estrade' | 'rampe' | 'dalle' | 'travee' | 'garde-corps' | 'etal' | 'borne'
+export type TypePave = 'sol' | 'mur' | 'pilier' | 'estrade' | 'rampe' | 'dalle' | 'travee' | 'garde-corps' | 'etal' | 'borne' | 'marche' | 'caisse' | 'feuillage' | 'eau'
 
 export interface Pave {
   type: TypePave
@@ -21,6 +21,8 @@ export interface Pave {
   pente?: number
   /** Rotation autour de l'axe x, en radians : positive, le pavé monte vers le nord (une rampe nord-sud). Jamais avec `pente`. */
   penteNord?: number
+  /** Sa couleur à l'écran, quand le plan d'un décor la donne : « #rrvvbb ». Sans elle, la teinte de son type. */
+  teinte?: string
 }
 
 /** Une boîte alignée sur les axes : ses deux coins opposés, [x, y, z]. */
@@ -55,6 +57,8 @@ export interface Decor {
   /** Son nom, que la partie recopie dans son journal. */
   nom?: string
   paves: Pave[]
+  /** Ce que l'affichage dessine à la place des pavés de collision, quand les deux diffèrent (les marches d'un escalier, monté par une rampe). */
+  dessin?: Pave[]
   /** Où le joueur commence, et où il recommence s'il sort du décor. */
   depart: { x: number; z: number }
   entrees?: Entree[]

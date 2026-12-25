@@ -24,6 +24,10 @@ const TEINTES: Record<TypePave, number> = {
   'garde-corps': 0x4f7a78,
   etal: 0x8f7a5c,
   borne: 0xe8833a,
+  marche: 0xc9b68f,
+  caisse: 0xa28157,
+  feuillage: 0x4c8761,
+  eau: 0x428e99,
 }
 // L'orange est réservé aux interactions (docs/GUIDE_NIVEAUX.md) : bornes et carrés des points d'achat, cadres des emplacements.
 const TEINTE_INTERACTION = 0xe8833a

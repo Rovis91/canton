@@ -1,0 +1,4812 @@
+{
+  "title": "Xiguan V3",
+  "units": "metres",
+  "axes": "Three.js right handed. Origin NW. +X east, +Y up, +Z south. Rect = [minX,minZ,widthX,depthZ]. AABB min and size = [x,y,z].",
+  "bounds": [
+    0,
+    0,
+    120,
+    120
+  ],
+  "levels": [
+    {
+      "id": 0,
+      "y": 0
+    },
+    {
+      "id": 1,
+      "y": 4.5
+    }
+  ],
+  "notes": [
+    "Plan V3 conceptual blockout, no roofs. Use parts as authoritative geometry, zones as semantic footprints only. Void cuts are already subtracted. Walk on floor, street, open, bridge, deck and step tops.",
+    "Stairs ascend north. B has a 5 m landing with a west exit to the terrace. Openings are centreline gaps within wall runs. The canal is non-walkable.",
+    "Floor elevation, step counts, wall thickness and heights are proposed. No spawns or defence anchors specified."
+  ],
+  "zones": [
+    {
+      "id": "quai",
+      "name": "Quai",
+      "level": 0,
+      "rect": [
+        5,
+        2,
+        110,
+        17
+      ],
+      "kind": "open",
+      "holes": []
+    },
+    {
+      "id": "atelier",
+      "name": "Ateliers",
+      "level": 0,
+      "rect": [
+        6,
+        22,
+        25,
+        19
+      ],
+      "kind": "floor",
+      "holes": []
+    },
+    {
+      "id": "logis",
+      "name": "Logements",
+      "level": 0,
+      "rect": [
+        6,
+        41,
+        25,
+        18
+      ],
+      "kind": "floor",
+      "holes": []
+    },
+    {
+      "id": "cour",
+      "name": "Cour au banian",
+      "level": 0,
+      "rect": [
+        9,
+        59,
+        22,
+        28
+      ],
+      "kind": "open",
+      "holes": []
+    },
+    {
+      "id": "resto",
+      "name": "Restaurant",
+      "level": 0,
+      "rect": [
+        9,
+        87,
+        25,
+        22
+      ],
+      "kind": "floor",
+      "holes": []
+    },
+    {
+      "id": "depot",
+      "name": "Entrepôt",
+      "level": 0,
+      "rect": [
+        44,
+        19,
+        32,
+        13
+      ],
+      "kind": "floor",
+      "holes": []
+    },
+    {
+      "id": "marche",
+      "name": "Marché couvert",
+      "level": 0,
+      "rect": [
+        41,
+        42,
+        38,
+        39
+      ],
+      "kind": "floor",
+      "holes": []
+    },
+    {
+      "id": "poisson",
+      "name": "Halle aux poissons",
+      "level": 0,
+      "rect": [
+        89,
+        23,
+        24,
+        17
+      ],
+      "kind": "floor",
+      "holes": []
+    },
+    {
+      "id": "hotel",
+      "name": "Auberge",
+      "level": 0,
+      "rect": [
+        89,
+        45,
+        21,
+        20
+      ],
+      "kind": "floor",
+      "holes": []
+    },
+    {
+      "id": "place",
+      "name": "Place du marché",
+      "level": 0,
+      "rect": [
+        34,
+        81,
+        62,
+        32
+      ],
+      "kind": "open",
+      "holes": []
+    },
+    {
+      "id": "mezz",
+      "name": "Mezzanine",
+      "level": 1,
+      "rect": [
+        41,
+        42,
+        38,
+        39
+      ],
+      "kind": "floor",
+      "holes": [
+        [
+          49,
+          50,
+          22,
+          23
+        ]
+      ]
+    },
+    {
+      "id": "etage",
+      "name": "Logements hauts",
+      "level": 1,
+      "rect": [
+        6,
+        41,
+        25,
+        18
+      ],
+      "kind": "floor",
+      "holes": [
+        [
+          10,
+          45,
+          5,
+          11
+        ]
+      ]
+    },
+    {
+      "id": "toit",
+      "name": "Toit-terrasse",
+      "level": 1,
+      "rect": [
+        44,
+        19,
+        32,
+        13
+      ],
+      "kind": "deck",
+      "holes": [
+        [
+          67,
+          21,
+          5,
+          10
+        ]
+      ]
+    },
+    {
+      "id": "chambres",
+      "name": "Auberge haute",
+      "level": 1,
+      "rect": [
+        89,
+        45,
+        21,
+        20
+      ],
+      "kind": "floor",
+      "holes": []
+    },
+    {
+      "id": "terrasse",
+      "name": "Terrasse",
+      "level": 1,
+      "rect": [
+        89,
+        65,
+        13,
+        12
+      ],
+      "kind": "deck",
+      "holes": []
+    },
+    {
+      "id": "balcon",
+      "name": "Balcon",
+      "level": 1,
+      "rect": [
+        18,
+        59,
+        13,
+        10
+      ],
+      "kind": "deck",
+      "holes": []
+    },
+    {
+      "id": "street_8",
+      "name": "Rue du canal",
+      "level": 0,
+      "rect": [
+        89,
+        65,
+        21,
+        16
+      ],
+      "kind": "street",
+      "holes": []
+    }
+  ],
+  "stairs": [
+    {
+      "id": "A",
+      "rect": [
+        56,
+        50,
+        8,
+        18
+      ],
+      "from": "marche",
+      "to": "mezz",
+      "steps": 24,
+      "foot": [
+        60,
+        0,
+        68
+      ],
+      "landing": [
+        60,
+        4.5,
+        50
+      ]
+    },
+    {
+      "id": "B",
+      "rect": [
+        102,
+        65,
+        6,
+        13
+      ],
+      "from": "street_8",
+      "to": "terrasse",
+      "steps": 24,
+      "foot": [
+        105,
+        0,
+        78
+      ],
+      "landing": [
+        102,
+        4.5,
+        68
+      ]
+    },
+    {
+      "id": "C",
+      "rect": [
+        10,
+        45,
+        5,
+        11
+      ],
+      "from": "logis",
+      "to": "etage",
+      "steps": 24,
+      "foot": [
+        12.5,
+        0,
+        56
+      ],
+      "landing": [
+        12.5,
+        4.5,
+        45
+      ]
+    },
+    {
+      "id": "D",
+      "rect": [
+        67,
+        21,
+        5,
+        10
+      ],
+      "from": "depot",
+      "to": "toit",
+      "steps": 24,
+      "foot": [
+        69.5,
+        0,
+        31
+      ],
+      "landing": [
+        69.5,
+        4.5,
+        21
+      ]
+    }
+  ],
+  "bridges": [
+    {
+      "id": "Ouest",
+      "rect": [
+        31,
+        61,
+        10,
+        6
+      ],
+      "from": "mezz",
+      "to": "balcon",
+      "y": 4.5
+    },
+    {
+      "id": "Est",
+      "rect": [
+        79,
+        69,
+        10,
+        6
+      ],
+      "from": "mezz",
+      "to": "terrasse",
+      "y": 4.5
+    },
+    {
+      "id": "Nord",
+      "rect": [
+        57,
+        32,
+        6,
+        10
+      ],
+      "from": "mezz",
+      "to": "toit",
+      "y": 4.5
+    }
+  ],
+  "openings": [
+    {
+      "level": 0,
+      "fromXZ": [
+        14,
+        22
+      ],
+      "toXZ": [
+        20,
+        22
+      ]
+    },
+    {
+      "level": 0,
+      "fromXZ": [
+        31,
+        29
+      ],
+      "toXZ": [
+        31,
+        35
+      ]
+    },
+    {
+      "level": 0,
+      "fromXZ": [
+        31,
+        48
+      ],
+      "toXZ": [
+        31,
+        54
+      ]
+    },
+    {
+      "level": 0,
+      "fromXZ": [
+        19,
+        41
+      ],
+      "toXZ": [
+        25,
+        41
+      ]
+    },
+    {
+      "level": 0,
+      "fromXZ": [
+        20,
+        59
+      ],
+      "toXZ": [
+        26,
+        59
+      ]
+    },
+    {
+      "level": 0,
+      "fromXZ": [
+        56,
+        19
+      ],
+      "toXZ": [
+        63,
+        19
+      ]
+    },
+    {
+      "level": 0,
+      "fromXZ": [
+        51,
+        32
+      ],
+      "toXZ": [
+        57,
+        32
+      ]
+    },
+    {
+      "level": 0,
+      "fromXZ": [
+        95,
+        23
+      ],
+      "toXZ": [
+        101,
+        23
+      ]
+    },
+    {
+      "level": 0,
+      "fromXZ": [
+        102,
+        40
+      ],
+      "toXZ": [
+        107,
+        40
+      ]
+    },
+    {
+      "level": 0,
+      "fromXZ": [
+        89,
+        33
+      ],
+      "toXZ": [
+        89,
+        38
+      ]
+    },
+    {
+      "level": 0,
+      "fromXZ": [
+        96,
+        45
+      ],
+      "toXZ": [
+        102,
+        45
+      ]
+    },
+    {
+      "level": 0,
+      "fromXZ": [
+        94,
+        65
+      ],
+      "toXZ": [
+        100,
+        65
+      ]
+    },
+    {
+      "level": 0,
+      "fromXZ": [
+        89,
+        52
+      ],
+      "toXZ": [
+        89,
+        58
+      ]
+    },
+    {
+      "level": 0,
+      "fromXZ": [
+        16,
+        87
+      ],
+      "toXZ": [
+        23,
+        87
+      ]
+    },
+    {
+      "level": 0,
+      "fromXZ": [
+        34,
+        95
+      ],
+      "toXZ": [
+        34,
+        101
+      ]
+    },
+    {
+      "level": 0,
+      "fromXZ": [
+        55,
+        42
+      ],
+      "toXZ": [
+        64,
+        42
+      ]
+    },
+    {
+      "level": 0,
+      "fromXZ": [
+        56,
+        81
+      ],
+      "toXZ": [
+        64,
+        81
+      ]
+    },
+    {
+      "level": 0,
+      "fromXZ": [
+        41,
+        53
+      ],
+      "toXZ": [
+        41,
+        60
+      ]
+    },
+    {
+      "level": 0,
+      "fromXZ": [
+        41,
+        69
+      ],
+      "toXZ": [
+        41,
+        75
+      ]
+    },
+    {
+      "level": 0,
+      "fromXZ": [
+        79,
+        51
+      ],
+      "toXZ": [
+        79,
+        58
+      ]
+    },
+    {
+      "level": 0,
+      "fromXZ": [
+        79,
+        68
+      ],
+      "toXZ": [
+        79,
+        74
+      ]
+    },
+    {
+      "level": 1,
+      "fromXZ": [
+        57,
+        42
+      ],
+      "toXZ": [
+        63,
+        42
+      ]
+    },
+    {
+      "level": 1,
+      "fromXZ": [
+        41,
+        61
+      ],
+      "toXZ": [
+        41,
+        67
+      ]
+    },
+    {
+      "level": 1,
+      "fromXZ": [
+        79,
+        69
+      ],
+      "toXZ": [
+        79,
+        75
+      ]
+    },
+    {
+      "level": 1,
+      "fromXZ": [
+        56,
+        50
+      ],
+      "toXZ": [
+        64,
+        50
+      ]
+    },
+    {
+      "level": 1,
+      "fromXZ": [
+        31,
+        61
+      ],
+      "toXZ": [
+        31,
+        67
+      ]
+    },
+    {
+      "level": 1,
+      "fromXZ": [
+        21,
+        59
+      ],
+      "toXZ": [
+        27,
+        59
+      ]
+    },
+    {
+      "level": 1,
+      "fromXZ": [
+        57,
+        32
+      ],
+      "toXZ": [
+        63,
+        32
+      ]
+    },
+    {
+      "level": 1,
+      "fromXZ": [
+        89,
+        69
+      ],
+      "toXZ": [
+        89,
+        75
+      ]
+    },
+    {
+      "level": 1,
+      "fromXZ": [
+        93,
+        65
+      ],
+      "toXZ": [
+        99,
+        65
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "quai_0",
+      "level": 0,
+      "kind": "open",
+      "min": [
+        5,
+        -0.32,
+        2
+      ],
+      "size": [
+        110,
+        0.32,
+        17
+      ]
+    },
+    {
+      "id": "atelier_0",
+      "level": 0,
+      "kind": "floor",
+      "min": [
+        6,
+        -0.32,
+        22
+      ],
+      "size": [
+        25,
+        0.32,
+        19
+      ]
+    },
+    {
+      "id": "logis_0",
+      "level": 0,
+      "kind": "floor",
+      "min": [
+        6,
+        -0.32,
+        41
+      ],
+      "size": [
+        25,
+        0.32,
+        18
+      ]
+    },
+    {
+      "id": "cour_0",
+      "level": 0,
+      "kind": "open",
+      "min": [
+        9,
+        -0.32,
+        59
+      ],
+      "size": [
+        22,
+        0.32,
+        28
+      ]
+    },
+    {
+      "id": "resto_0",
+      "level": 0,
+      "kind": "floor",
+      "min": [
+        9,
+        -0.32,
+        87
+      ],
+      "size": [
+        25,
+        0.32,
+        22
+      ]
+    },
+    {
+      "id": "depot_0",
+      "level": 0,
+      "kind": "floor",
+      "min": [
+        44,
+        -0.32,
+        19
+      ],
+      "size": [
+        32,
+        0.32,
+        13
+      ]
+    },
+    {
+      "id": "marche_0",
+      "level": 0,
+      "kind": "floor",
+      "min": [
+        41,
+        -0.32,
+        42
+      ],
+      "size": [
+        38,
+        0.32,
+        39
+      ]
+    },
+    {
+      "id": "poisson_0",
+      "level": 0,
+      "kind": "floor",
+      "min": [
+        89,
+        -0.32,
+        23
+      ],
+      "size": [
+        24,
+        0.32,
+        17
+      ]
+    },
+    {
+      "id": "hotel_0",
+      "level": 0,
+      "kind": "floor",
+      "min": [
+        89,
+        -0.32,
+        45
+      ],
+      "size": [
+        21,
+        0.32,
+        20
+      ]
+    },
+    {
+      "id": "place_0",
+      "level": 0,
+      "kind": "open",
+      "min": [
+        34,
+        -0.32,
+        81
+      ],
+      "size": [
+        62,
+        0.32,
+        32
+      ]
+    },
+    {
+      "id": "street_0",
+      "level": 0,
+      "kind": "street",
+      "min": [
+        5,
+        -0.32,
+        19
+      ],
+      "size": [
+        39,
+        0.32,
+        3
+      ]
+    },
+    {
+      "id": "street_1",
+      "level": 0,
+      "kind": "street",
+      "min": [
+        76,
+        -0.32,
+        19
+      ],
+      "size": [
+        39,
+        0.32,
+        4
+      ]
+    },
+    {
+      "id": "street_2",
+      "level": 0,
+      "kind": "street",
+      "min": [
+        31,
+        -0.32,
+        22
+      ],
+      "size": [
+        13,
+        0.32,
+        10
+      ]
+    },
+    {
+      "id": "street_3",
+      "level": 0,
+      "kind": "street",
+      "min": [
+        76,
+        -0.32,
+        23
+      ],
+      "size": [
+        13,
+        0.32,
+        9
+      ]
+    },
+    {
+      "id": "street_4",
+      "level": 0,
+      "kind": "street",
+      "min": [
+        31,
+        -0.32,
+        32
+      ],
+      "size": [
+        58,
+        0.32,
+        10
+      ]
+    },
+    {
+      "id": "street_5",
+      "level": 0,
+      "kind": "street",
+      "min": [
+        31,
+        -0.32,
+        42
+      ],
+      "size": [
+        10,
+        0.32,
+        39
+      ]
+    },
+    {
+      "id": "street_6",
+      "level": 0,
+      "kind": "street",
+      "min": [
+        79,
+        -0.32,
+        42
+      ],
+      "size": [
+        10,
+        0.32,
+        39
+      ]
+    },
+    {
+      "id": "street_7",
+      "level": 0,
+      "kind": "street",
+      "min": [
+        89,
+        -0.32,
+        40
+      ],
+      "size": [
+        21,
+        0.32,
+        5
+      ]
+    },
+    {
+      "id": "street_8",
+      "level": 0,
+      "kind": "street",
+      "min": [
+        89,
+        -0.32,
+        65
+      ],
+      "size": [
+        21,
+        0.32,
+        16
+      ]
+    },
+    {
+      "id": "street_9",
+      "level": 0,
+      "kind": "street",
+      "min": [
+        31,
+        -0.32,
+        81
+      ],
+      "size": [
+        3,
+        0.32,
+        6
+      ]
+    },
+    {
+      "id": "street_10",
+      "level": 0,
+      "kind": "street",
+      "min": [
+        96,
+        -0.32,
+        81
+      ],
+      "size": [
+        14,
+        0.32,
+        16
+      ]
+    },
+    {
+      "id": "water_21",
+      "level": 0,
+      "kind": "water",
+      "min": [
+        0,
+        -1.45,
+        -8
+      ],
+      "size": [
+        120,
+        0.65,
+        10
+      ]
+    },
+    {
+      "id": "wall_22",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        6,
+        0,
+        21.79
+      ],
+      "size": [
+        8,
+        4.18,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_23",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        20,
+        0,
+        21.79
+      ],
+      "size": [
+        11,
+        4.18,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_24",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        5.79,
+        0,
+        22
+      ],
+      "size": [
+        0.42,
+        4.18,
+        37
+      ]
+    },
+    {
+      "id": "wall_25",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        30.79,
+        0,
+        22
+      ],
+      "size": [
+        0.42,
+        4.18,
+        7
+      ]
+    },
+    {
+      "id": "wall_26",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        30.79,
+        0,
+        35
+      ],
+      "size": [
+        0.42,
+        4.18,
+        13
+      ]
+    },
+    {
+      "id": "wall_27",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        30.79,
+        0,
+        54
+      ],
+      "size": [
+        0.42,
+        4.18,
+        5
+      ]
+    },
+    {
+      "id": "wall_28",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        6,
+        0,
+        40.79
+      ],
+      "size": [
+        13,
+        4.18,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_29",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        25,
+        0,
+        40.79
+      ],
+      "size": [
+        6,
+        4.18,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_30",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        6,
+        0,
+        58.79
+      ],
+      "size": [
+        14,
+        4.18,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_31",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        26,
+        0,
+        58.79
+      ],
+      "size": [
+        5,
+        4.18,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_32",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        44,
+        0,
+        18.79
+      ],
+      "size": [
+        12,
+        4.18,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_33",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        63,
+        0,
+        18.79
+      ],
+      "size": [
+        13,
+        4.18,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_34",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        44,
+        0,
+        31.79
+      ],
+      "size": [
+        7,
+        4.18,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_35",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        57,
+        0,
+        31.79
+      ],
+      "size": [
+        19,
+        4.18,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_36",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        43.79,
+        0,
+        19
+      ],
+      "size": [
+        0.42,
+        4.18,
+        13
+      ]
+    },
+    {
+      "id": "wall_37",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        75.79,
+        0,
+        19
+      ],
+      "size": [
+        0.42,
+        4.18,
+        13
+      ]
+    },
+    {
+      "id": "wall_38",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        89,
+        0,
+        22.79
+      ],
+      "size": [
+        6,
+        4.18,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_39",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        101,
+        0,
+        22.79
+      ],
+      "size": [
+        12,
+        4.18,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_40",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        89,
+        0,
+        39.79
+      ],
+      "size": [
+        13,
+        4.18,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_41",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        107,
+        0,
+        39.79
+      ],
+      "size": [
+        6,
+        4.18,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_42",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        88.79,
+        0,
+        23
+      ],
+      "size": [
+        0.42,
+        4.18,
+        10
+      ]
+    },
+    {
+      "id": "wall_43",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        88.79,
+        0,
+        38
+      ],
+      "size": [
+        0.42,
+        4.18,
+        2
+      ]
+    },
+    {
+      "id": "wall_44",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        112.79,
+        0,
+        23
+      ],
+      "size": [
+        0.42,
+        4.18,
+        17
+      ]
+    },
+    {
+      "id": "wall_45",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        89,
+        0,
+        44.79
+      ],
+      "size": [
+        7,
+        4.18,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_46",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        102,
+        0,
+        44.79
+      ],
+      "size": [
+        8,
+        4.18,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_47",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        89,
+        0,
+        64.79
+      ],
+      "size": [
+        5,
+        4.18,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_48",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        100,
+        0,
+        64.79
+      ],
+      "size": [
+        10,
+        4.18,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_49",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        88.79,
+        0,
+        45
+      ],
+      "size": [
+        0.42,
+        4.18,
+        7
+      ]
+    },
+    {
+      "id": "wall_50",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        88.79,
+        0,
+        58
+      ],
+      "size": [
+        0.42,
+        4.18,
+        7
+      ]
+    },
+    {
+      "id": "wall_51",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        109.79,
+        0,
+        45
+      ],
+      "size": [
+        0.42,
+        4.18,
+        20
+      ]
+    },
+    {
+      "id": "wall_52",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        9,
+        0,
+        86.79
+      ],
+      "size": [
+        7,
+        4.18,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_53",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        23,
+        0,
+        86.79
+      ],
+      "size": [
+        11,
+        4.18,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_54",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        9,
+        0,
+        108.79
+      ],
+      "size": [
+        25,
+        4.18,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_55",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        8.79,
+        0,
+        87
+      ],
+      "size": [
+        0.42,
+        4.18,
+        22
+      ]
+    },
+    {
+      "id": "wall_56",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        33.79,
+        0,
+        87
+      ],
+      "size": [
+        0.42,
+        4.18,
+        8
+      ]
+    },
+    {
+      "id": "wall_57",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        33.79,
+        0,
+        101
+      ],
+      "size": [
+        0.42,
+        4.18,
+        8
+      ]
+    },
+    {
+      "id": "wall_58",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        41,
+        0,
+        41.79
+      ],
+      "size": [
+        14,
+        4.18,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_59",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        64,
+        0,
+        41.79
+      ],
+      "size": [
+        15,
+        4.18,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_60",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        41,
+        0,
+        80.79
+      ],
+      "size": [
+        15,
+        4.18,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_61",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        64,
+        0,
+        80.79
+      ],
+      "size": [
+        15,
+        4.18,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_62",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        40.79,
+        0,
+        42
+      ],
+      "size": [
+        0.42,
+        4.18,
+        11
+      ]
+    },
+    {
+      "id": "wall_63",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        40.79,
+        0,
+        60
+      ],
+      "size": [
+        0.42,
+        4.18,
+        9
+      ]
+    },
+    {
+      "id": "wall_64",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        40.79,
+        0,
+        75
+      ],
+      "size": [
+        0.42,
+        4.18,
+        6
+      ]
+    },
+    {
+      "id": "wall_65",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        78.79,
+        0,
+        42
+      ],
+      "size": [
+        0.42,
+        4.18,
+        9
+      ]
+    },
+    {
+      "id": "wall_66",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        78.79,
+        0,
+        58
+      ],
+      "size": [
+        0.42,
+        4.18,
+        10
+      ]
+    },
+    {
+      "id": "wall_67",
+      "level": 0,
+      "kind": "wall",
+      "min": [
+        78.79,
+        0,
+        74
+      ],
+      "size": [
+        0.42,
+        4.18,
+        7
+      ]
+    },
+    {
+      "id": "crate_68",
+      "level": 0,
+      "kind": "crate",
+      "min": [
+        12,
+        0,
+        8
+      ],
+      "size": [
+        4,
+        1.7,
+        3
+      ]
+    },
+    {
+      "id": "crate_69",
+      "level": 0,
+      "kind": "crate",
+      "min": [
+        17,
+        0,
+        9
+      ],
+      "size": [
+        4,
+        1.7,
+        3
+      ]
+    },
+    {
+      "id": "crate_70",
+      "level": 0,
+      "kind": "crate",
+      "min": [
+        39,
+        0,
+        13
+      ],
+      "size": [
+        4,
+        1.7,
+        3
+      ]
+    },
+    {
+      "id": "crate_71",
+      "level": 0,
+      "kind": "crate",
+      "min": [
+        71,
+        0,
+        6
+      ],
+      "size": [
+        4,
+        1.7,
+        3
+      ]
+    },
+    {
+      "id": "crate_72",
+      "level": 0,
+      "kind": "crate",
+      "min": [
+        82,
+        0,
+        21
+      ],
+      "size": [
+        4,
+        1.7,
+        3
+      ]
+    },
+    {
+      "id": "crate_73",
+      "level": 0,
+      "kind": "crate",
+      "min": [
+        98,
+        0,
+        12
+      ],
+      "size": [
+        4,
+        1.7,
+        3
+      ]
+    },
+    {
+      "id": "crate_74",
+      "level": 0,
+      "kind": "crate",
+      "min": [
+        103,
+        0,
+        11
+      ],
+      "size": [
+        4,
+        1.7,
+        3
+      ]
+    },
+    {
+      "id": "crate_75",
+      "level": 0,
+      "kind": "crate",
+      "min": [
+        22,
+        0,
+        28
+      ],
+      "size": [
+        4,
+        1.7,
+        3
+      ]
+    },
+    {
+      "id": "crate_76",
+      "level": 0,
+      "kind": "crate",
+      "min": [
+        12,
+        0,
+        37
+      ],
+      "size": [
+        4,
+        1.7,
+        3
+      ]
+    },
+    {
+      "id": "crate_77",
+      "level": 0,
+      "kind": "crate",
+      "min": [
+        50,
+        0,
+        24
+      ],
+      "size": [
+        4,
+        1.7,
+        3
+      ]
+    },
+    {
+      "id": "crate_78",
+      "level": 0,
+      "kind": "crate",
+      "min": [
+        96,
+        0,
+        30
+      ],
+      "size": [
+        4,
+        1.7,
+        3
+      ]
+    },
+    {
+      "id": "crate_79",
+      "level": 0,
+      "kind": "crate",
+      "min": [
+        99,
+        0,
+        53
+      ],
+      "size": [
+        4,
+        1.7,
+        3
+      ]
+    },
+    {
+      "id": "crate_80",
+      "level": 0,
+      "kind": "crate",
+      "min": [
+        17,
+        0,
+        95
+      ],
+      "size": [
+        4,
+        1.7,
+        3
+      ]
+    },
+    {
+      "id": "crate_81",
+      "level": 0,
+      "kind": "crate",
+      "min": [
+        15,
+        0,
+        66
+      ],
+      "size": [
+        4,
+        1.7,
+        3
+      ]
+    },
+    {
+      "id": "crate_82",
+      "level": 0,
+      "kind": "crate",
+      "min": [
+        24,
+        0,
+        80
+      ],
+      "size": [
+        4,
+        1.7,
+        3
+      ]
+    },
+    {
+      "id": "crate_83",
+      "level": 0,
+      "kind": "crate",
+      "min": [
+        47,
+        0,
+        91
+      ],
+      "size": [
+        4,
+        1.7,
+        3
+      ]
+    },
+    {
+      "id": "crate_84",
+      "level": 0,
+      "kind": "crate",
+      "min": [
+        74,
+        0,
+        87
+      ],
+      "size": [
+        4,
+        1.7,
+        3
+      ]
+    },
+    {
+      "id": "crate_85",
+      "level": 0,
+      "kind": "crate",
+      "min": [
+        64,
+        0,
+        104
+      ],
+      "size": [
+        4,
+        1.7,
+        3
+      ]
+    },
+    {
+      "id": "crate_86",
+      "level": 0,
+      "kind": "crate",
+      "min": [
+        69,
+        0,
+        104
+      ],
+      "size": [
+        4,
+        1.7,
+        3
+      ]
+    },
+    {
+      "id": "crate_87",
+      "level": 0,
+      "kind": "crate",
+      "min": [
+        85,
+        0,
+        101
+      ],
+      "size": [
+        4,
+        1.7,
+        3
+      ]
+    },
+    {
+      "id": "stall_88",
+      "level": 0,
+      "kind": "stall",
+      "min": [
+        45,
+        0,
+        48
+      ],
+      "size": [
+        6,
+        1.3,
+        3
+      ]
+    },
+    {
+      "id": "stall_89",
+      "level": 0,
+      "kind": "stall",
+      "min": [
+        69,
+        0,
+        48
+      ],
+      "size": [
+        6,
+        1.3,
+        3
+      ]
+    },
+    {
+      "id": "stall_90",
+      "level": 0,
+      "kind": "stall",
+      "min": [
+        45,
+        0,
+        62
+      ],
+      "size": [
+        6,
+        1.3,
+        3
+      ]
+    },
+    {
+      "id": "stall_91",
+      "level": 0,
+      "kind": "stall",
+      "min": [
+        69,
+        0,
+        62
+      ],
+      "size": [
+        6,
+        1.3,
+        3
+      ]
+    },
+    {
+      "id": "stall_92",
+      "level": 0,
+      "kind": "stall",
+      "min": [
+        45,
+        0,
+        74
+      ],
+      "size": [
+        6,
+        1.3,
+        3
+      ]
+    },
+    {
+      "id": "stall_93",
+      "level": 0,
+      "kind": "stall",
+      "min": [
+        69,
+        0,
+        74
+      ],
+      "size": [
+        6,
+        1.3,
+        3
+      ]
+    },
+    {
+      "id": "trunk_94",
+      "level": 0,
+      "kind": "trunk",
+      "min": [
+        15,
+        0,
+        75
+      ],
+      "size": [
+        1,
+        5,
+        1
+      ]
+    },
+    {
+      "id": "canopy_95",
+      "level": 0,
+      "kind": "canopy",
+      "min": [
+        12.5,
+        4,
+        72.5
+      ],
+      "size": [
+        6,
+        4,
+        6
+      ]
+    },
+    {
+      "id": "trunk_96",
+      "level": 0,
+      "kind": "trunk",
+      "min": [
+        90,
+        0,
+        93
+      ],
+      "size": [
+        1,
+        5,
+        1
+      ]
+    },
+    {
+      "id": "canopy_97",
+      "level": 0,
+      "kind": "canopy",
+      "min": [
+        87.5,
+        4,
+        90.5
+      ],
+      "size": [
+        6,
+        4,
+        6
+      ]
+    },
+    {
+      "id": "trunk_98",
+      "level": 0,
+      "kind": "trunk",
+      "min": [
+        37,
+        0,
+        25
+      ],
+      "size": [
+        1,
+        5,
+        1
+      ]
+    },
+    {
+      "id": "canopy_99",
+      "level": 0,
+      "kind": "canopy",
+      "min": [
+        34.5,
+        4,
+        22.5
+      ],
+      "size": [
+        6,
+        4,
+        6
+      ]
+    },
+    {
+      "id": "post_100",
+      "level": 0,
+      "kind": "post",
+      "min": [
+        7,
+        0,
+        2
+      ],
+      "size": [
+        0.8,
+        1,
+        0.8
+      ]
+    },
+    {
+      "id": "post_101",
+      "level": 0,
+      "kind": "post",
+      "min": [
+        16,
+        0,
+        2
+      ],
+      "size": [
+        0.8,
+        1,
+        0.8
+      ]
+    },
+    {
+      "id": "post_102",
+      "level": 0,
+      "kind": "post",
+      "min": [
+        25,
+        0,
+        2
+      ],
+      "size": [
+        0.8,
+        1,
+        0.8
+      ]
+    },
+    {
+      "id": "post_103",
+      "level": 0,
+      "kind": "post",
+      "min": [
+        34,
+        0,
+        2
+      ],
+      "size": [
+        0.8,
+        1,
+        0.8
+      ]
+    },
+    {
+      "id": "post_104",
+      "level": 0,
+      "kind": "post",
+      "min": [
+        43,
+        0,
+        2
+      ],
+      "size": [
+        0.8,
+        1,
+        0.8
+      ]
+    },
+    {
+      "id": "post_105",
+      "level": 0,
+      "kind": "post",
+      "min": [
+        52,
+        0,
+        2
+      ],
+      "size": [
+        0.8,
+        1,
+        0.8
+      ]
+    },
+    {
+      "id": "post_106",
+      "level": 0,
+      "kind": "post",
+      "min": [
+        61,
+        0,
+        2
+      ],
+      "size": [
+        0.8,
+        1,
+        0.8
+      ]
+    },
+    {
+      "id": "post_107",
+      "level": 0,
+      "kind": "post",
+      "min": [
+        70,
+        0,
+        2
+      ],
+      "size": [
+        0.8,
+        1,
+        0.8
+      ]
+    },
+    {
+      "id": "post_108",
+      "level": 0,
+      "kind": "post",
+      "min": [
+        79,
+        0,
+        2
+      ],
+      "size": [
+        0.8,
+        1,
+        0.8
+      ]
+    },
+    {
+      "id": "post_109",
+      "level": 0,
+      "kind": "post",
+      "min": [
+        88,
+        0,
+        2
+      ],
+      "size": [
+        0.8,
+        1,
+        0.8
+      ]
+    },
+    {
+      "id": "post_110",
+      "level": 0,
+      "kind": "post",
+      "min": [
+        97,
+        0,
+        2
+      ],
+      "size": [
+        0.8,
+        1,
+        0.8
+      ]
+    },
+    {
+      "id": "post_111",
+      "level": 0,
+      "kind": "post",
+      "min": [
+        106,
+        0,
+        2
+      ],
+      "size": [
+        0.8,
+        1,
+        0.8
+      ]
+    },
+    {
+      "id": "A_0",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        56,
+        0,
+        67.25
+      ],
+      "size": [
+        8,
+        0.1875,
+        0.75
+      ]
+    },
+    {
+      "id": "A_1",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        56,
+        0,
+        66.5
+      ],
+      "size": [
+        8,
+        0.375,
+        0.75
+      ]
+    },
+    {
+      "id": "A_2",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        56,
+        0,
+        65.75
+      ],
+      "size": [
+        8,
+        0.5625,
+        0.75
+      ]
+    },
+    {
+      "id": "A_3",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        56,
+        0,
+        65
+      ],
+      "size": [
+        8,
+        0.75,
+        0.75
+      ]
+    },
+    {
+      "id": "A_4",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        56,
+        0,
+        64.25
+      ],
+      "size": [
+        8,
+        0.9375,
+        0.75
+      ]
+    },
+    {
+      "id": "A_5",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        56,
+        0,
+        63.5
+      ],
+      "size": [
+        8,
+        1.125,
+        0.75
+      ]
+    },
+    {
+      "id": "A_6",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        56,
+        0,
+        62.75
+      ],
+      "size": [
+        8,
+        1.3125,
+        0.75
+      ]
+    },
+    {
+      "id": "A_7",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        56,
+        0,
+        62
+      ],
+      "size": [
+        8,
+        1.5,
+        0.75
+      ]
+    },
+    {
+      "id": "A_8",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        56,
+        0,
+        61.25
+      ],
+      "size": [
+        8,
+        1.6875,
+        0.75
+      ]
+    },
+    {
+      "id": "A_9",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        56,
+        0,
+        60.5
+      ],
+      "size": [
+        8,
+        1.875,
+        0.75
+      ]
+    },
+    {
+      "id": "A_10",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        56,
+        0,
+        59.75
+      ],
+      "size": [
+        8,
+        2.0625,
+        0.75
+      ]
+    },
+    {
+      "id": "A_11",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        56,
+        0,
+        59
+      ],
+      "size": [
+        8,
+        2.25,
+        0.75
+      ]
+    },
+    {
+      "id": "A_12",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        56,
+        0,
+        58.25
+      ],
+      "size": [
+        8,
+        2.4375,
+        0.75
+      ]
+    },
+    {
+      "id": "A_13",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        56,
+        0,
+        57.5
+      ],
+      "size": [
+        8,
+        2.625,
+        0.75
+      ]
+    },
+    {
+      "id": "A_14",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        56,
+        0,
+        56.75
+      ],
+      "size": [
+        8,
+        2.8125,
+        0.75
+      ]
+    },
+    {
+      "id": "A_15",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        56,
+        0,
+        56
+      ],
+      "size": [
+        8,
+        3,
+        0.75
+      ]
+    },
+    {
+      "id": "A_16",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        56,
+        0,
+        55.25
+      ],
+      "size": [
+        8,
+        3.1875,
+        0.75
+      ]
+    },
+    {
+      "id": "A_17",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        56,
+        0,
+        54.5
+      ],
+      "size": [
+        8,
+        3.375,
+        0.75
+      ]
+    },
+    {
+      "id": "A_18",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        56,
+        0,
+        53.75
+      ],
+      "size": [
+        8,
+        3.5625,
+        0.75
+      ]
+    },
+    {
+      "id": "A_19",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        56,
+        0,
+        53
+      ],
+      "size": [
+        8,
+        3.75,
+        0.75
+      ]
+    },
+    {
+      "id": "A_20",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        56,
+        0,
+        52.25
+      ],
+      "size": [
+        8,
+        3.9375,
+        0.75
+      ]
+    },
+    {
+      "id": "A_21",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        56,
+        0,
+        51.5
+      ],
+      "size": [
+        8,
+        4.125,
+        0.75
+      ]
+    },
+    {
+      "id": "A_22",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        56,
+        0,
+        50.75
+      ],
+      "size": [
+        8,
+        4.3125,
+        0.75
+      ]
+    },
+    {
+      "id": "A_23",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        56,
+        0,
+        50
+      ],
+      "size": [
+        8,
+        4.5,
+        0.75
+      ]
+    },
+    {
+      "id": "B_0",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        102,
+        0,
+        77.66667
+      ],
+      "size": [
+        6,
+        0.1875,
+        0.33333
+      ]
+    },
+    {
+      "id": "B_1",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        102,
+        0,
+        77.33333
+      ],
+      "size": [
+        6,
+        0.375,
+        0.33333
+      ]
+    },
+    {
+      "id": "B_2",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        102,
+        0,
+        77
+      ],
+      "size": [
+        6,
+        0.5625,
+        0.33333
+      ]
+    },
+    {
+      "id": "B_3",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        102,
+        0,
+        76.66667
+      ],
+      "size": [
+        6,
+        0.75,
+        0.33333
+      ]
+    },
+    {
+      "id": "B_4",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        102,
+        0,
+        76.33333
+      ],
+      "size": [
+        6,
+        0.9375,
+        0.33333
+      ]
+    },
+    {
+      "id": "B_5",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        102,
+        0,
+        76
+      ],
+      "size": [
+        6,
+        1.125,
+        0.33333
+      ]
+    },
+    {
+      "id": "B_6",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        102,
+        0,
+        75.66667
+      ],
+      "size": [
+        6,
+        1.3125,
+        0.33333
+      ]
+    },
+    {
+      "id": "B_7",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        102,
+        0,
+        75.33333
+      ],
+      "size": [
+        6,
+        1.5,
+        0.33333
+      ]
+    },
+    {
+      "id": "B_8",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        102,
+        0,
+        75
+      ],
+      "size": [
+        6,
+        1.6875,
+        0.33333
+      ]
+    },
+    {
+      "id": "B_9",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        102,
+        0,
+        74.66667
+      ],
+      "size": [
+        6,
+        1.875,
+        0.33333
+      ]
+    },
+    {
+      "id": "B_10",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        102,
+        0,
+        74.33333
+      ],
+      "size": [
+        6,
+        2.0625,
+        0.33333
+      ]
+    },
+    {
+      "id": "B_11",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        102,
+        0,
+        74
+      ],
+      "size": [
+        6,
+        2.25,
+        0.33333
+      ]
+    },
+    {
+      "id": "B_12",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        102,
+        0,
+        73.66667
+      ],
+      "size": [
+        6,
+        2.4375,
+        0.33333
+      ]
+    },
+    {
+      "id": "B_13",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        102,
+        0,
+        73.33333
+      ],
+      "size": [
+        6,
+        2.625,
+        0.33333
+      ]
+    },
+    {
+      "id": "B_14",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        102,
+        0,
+        73
+      ],
+      "size": [
+        6,
+        2.8125,
+        0.33333
+      ]
+    },
+    {
+      "id": "B_15",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        102,
+        0,
+        72.66667
+      ],
+      "size": [
+        6,
+        3,
+        0.33333
+      ]
+    },
+    {
+      "id": "B_16",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        102,
+        0,
+        72.33333
+      ],
+      "size": [
+        6,
+        3.1875,
+        0.33333
+      ]
+    },
+    {
+      "id": "B_17",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        102,
+        0,
+        72
+      ],
+      "size": [
+        6,
+        3.375,
+        0.33333
+      ]
+    },
+    {
+      "id": "B_18",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        102,
+        0,
+        71.66667
+      ],
+      "size": [
+        6,
+        3.5625,
+        0.33333
+      ]
+    },
+    {
+      "id": "B_19",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        102,
+        0,
+        71.33333
+      ],
+      "size": [
+        6,
+        3.75,
+        0.33333
+      ]
+    },
+    {
+      "id": "B_20",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        102,
+        0,
+        71
+      ],
+      "size": [
+        6,
+        3.9375,
+        0.33333
+      ]
+    },
+    {
+      "id": "B_21",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        102,
+        0,
+        70.66667
+      ],
+      "size": [
+        6,
+        4.125,
+        0.33333
+      ]
+    },
+    {
+      "id": "B_22",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        102,
+        0,
+        70.33333
+      ],
+      "size": [
+        6,
+        4.3125,
+        0.33333
+      ]
+    },
+    {
+      "id": "B_23",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        102,
+        0,
+        70
+      ],
+      "size": [
+        6,
+        4.5,
+        0.33333
+      ]
+    },
+    {
+      "id": "B_landing",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        102,
+        0,
+        65
+      ],
+      "size": [
+        6,
+        4.5,
+        5
+      ]
+    },
+    {
+      "id": "C_0",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        10,
+        0,
+        55.54167
+      ],
+      "size": [
+        5,
+        0.1875,
+        0.45833
+      ]
+    },
+    {
+      "id": "C_1",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        10,
+        0,
+        55.08333
+      ],
+      "size": [
+        5,
+        0.375,
+        0.45833
+      ]
+    },
+    {
+      "id": "C_2",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        10,
+        0,
+        54.625
+      ],
+      "size": [
+        5,
+        0.5625,
+        0.45833
+      ]
+    },
+    {
+      "id": "C_3",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        10,
+        0,
+        54.16667
+      ],
+      "size": [
+        5,
+        0.75,
+        0.45833
+      ]
+    },
+    {
+      "id": "C_4",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        10,
+        0,
+        53.70833
+      ],
+      "size": [
+        5,
+        0.9375,
+        0.45833
+      ]
+    },
+    {
+      "id": "C_5",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        10,
+        0,
+        53.25
+      ],
+      "size": [
+        5,
+        1.125,
+        0.45833
+      ]
+    },
+    {
+      "id": "C_6",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        10,
+        0,
+        52.79167
+      ],
+      "size": [
+        5,
+        1.3125,
+        0.45833
+      ]
+    },
+    {
+      "id": "C_7",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        10,
+        0,
+        52.33333
+      ],
+      "size": [
+        5,
+        1.5,
+        0.45833
+      ]
+    },
+    {
+      "id": "C_8",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        10,
+        0,
+        51.875
+      ],
+      "size": [
+        5,
+        1.6875,
+        0.45833
+      ]
+    },
+    {
+      "id": "C_9",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        10,
+        0,
+        51.41667
+      ],
+      "size": [
+        5,
+        1.875,
+        0.45833
+      ]
+    },
+    {
+      "id": "C_10",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        10,
+        0,
+        50.95833
+      ],
+      "size": [
+        5,
+        2.0625,
+        0.45833
+      ]
+    },
+    {
+      "id": "C_11",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        10,
+        0,
+        50.5
+      ],
+      "size": [
+        5,
+        2.25,
+        0.45833
+      ]
+    },
+    {
+      "id": "C_12",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        10,
+        0,
+        50.04167
+      ],
+      "size": [
+        5,
+        2.4375,
+        0.45833
+      ]
+    },
+    {
+      "id": "C_13",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        10,
+        0,
+        49.58333
+      ],
+      "size": [
+        5,
+        2.625,
+        0.45833
+      ]
+    },
+    {
+      "id": "C_14",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        10,
+        0,
+        49.125
+      ],
+      "size": [
+        5,
+        2.8125,
+        0.45833
+      ]
+    },
+    {
+      "id": "C_15",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        10,
+        0,
+        48.66667
+      ],
+      "size": [
+        5,
+        3,
+        0.45833
+      ]
+    },
+    {
+      "id": "C_16",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        10,
+        0,
+        48.20833
+      ],
+      "size": [
+        5,
+        3.1875,
+        0.45833
+      ]
+    },
+    {
+      "id": "C_17",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        10,
+        0,
+        47.75
+      ],
+      "size": [
+        5,
+        3.375,
+        0.45833
+      ]
+    },
+    {
+      "id": "C_18",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        10,
+        0,
+        47.29167
+      ],
+      "size": [
+        5,
+        3.5625,
+        0.45833
+      ]
+    },
+    {
+      "id": "C_19",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        10,
+        0,
+        46.83333
+      ],
+      "size": [
+        5,
+        3.75,
+        0.45833
+      ]
+    },
+    {
+      "id": "C_20",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        10,
+        0,
+        46.375
+      ],
+      "size": [
+        5,
+        3.9375,
+        0.45833
+      ]
+    },
+    {
+      "id": "C_21",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        10,
+        0,
+        45.91667
+      ],
+      "size": [
+        5,
+        4.125,
+        0.45833
+      ]
+    },
+    {
+      "id": "C_22",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        10,
+        0,
+        45.45833
+      ],
+      "size": [
+        5,
+        4.3125,
+        0.45833
+      ]
+    },
+    {
+      "id": "C_23",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        10,
+        0,
+        45
+      ],
+      "size": [
+        5,
+        4.5,
+        0.45833
+      ]
+    },
+    {
+      "id": "D_0",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        67,
+        0,
+        30.58333
+      ],
+      "size": [
+        5,
+        0.1875,
+        0.41667
+      ]
+    },
+    {
+      "id": "D_1",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        67,
+        0,
+        30.16667
+      ],
+      "size": [
+        5,
+        0.375,
+        0.41667
+      ]
+    },
+    {
+      "id": "D_2",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        67,
+        0,
+        29.75
+      ],
+      "size": [
+        5,
+        0.5625,
+        0.41667
+      ]
+    },
+    {
+      "id": "D_3",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        67,
+        0,
+        29.33333
+      ],
+      "size": [
+        5,
+        0.75,
+        0.41667
+      ]
+    },
+    {
+      "id": "D_4",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        67,
+        0,
+        28.91667
+      ],
+      "size": [
+        5,
+        0.9375,
+        0.41667
+      ]
+    },
+    {
+      "id": "D_5",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        67,
+        0,
+        28.5
+      ],
+      "size": [
+        5,
+        1.125,
+        0.41667
+      ]
+    },
+    {
+      "id": "D_6",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        67,
+        0,
+        28.08333
+      ],
+      "size": [
+        5,
+        1.3125,
+        0.41667
+      ]
+    },
+    {
+      "id": "D_7",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        67,
+        0,
+        27.66667
+      ],
+      "size": [
+        5,
+        1.5,
+        0.41667
+      ]
+    },
+    {
+      "id": "D_8",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        67,
+        0,
+        27.25
+      ],
+      "size": [
+        5,
+        1.6875,
+        0.41667
+      ]
+    },
+    {
+      "id": "D_9",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        67,
+        0,
+        26.83333
+      ],
+      "size": [
+        5,
+        1.875,
+        0.41667
+      ]
+    },
+    {
+      "id": "D_10",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        67,
+        0,
+        26.41667
+      ],
+      "size": [
+        5,
+        2.0625,
+        0.41667
+      ]
+    },
+    {
+      "id": "D_11",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        67,
+        0,
+        26
+      ],
+      "size": [
+        5,
+        2.25,
+        0.41667
+      ]
+    },
+    {
+      "id": "D_12",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        67,
+        0,
+        25.58333
+      ],
+      "size": [
+        5,
+        2.4375,
+        0.41667
+      ]
+    },
+    {
+      "id": "D_13",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        67,
+        0,
+        25.16667
+      ],
+      "size": [
+        5,
+        2.625,
+        0.41667
+      ]
+    },
+    {
+      "id": "D_14",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        67,
+        0,
+        24.75
+      ],
+      "size": [
+        5,
+        2.8125,
+        0.41667
+      ]
+    },
+    {
+      "id": "D_15",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        67,
+        0,
+        24.33333
+      ],
+      "size": [
+        5,
+        3,
+        0.41667
+      ]
+    },
+    {
+      "id": "D_16",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        67,
+        0,
+        23.91667
+      ],
+      "size": [
+        5,
+        3.1875,
+        0.41667
+      ]
+    },
+    {
+      "id": "D_17",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        67,
+        0,
+        23.5
+      ],
+      "size": [
+        5,
+        3.375,
+        0.41667
+      ]
+    },
+    {
+      "id": "D_18",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        67,
+        0,
+        23.08333
+      ],
+      "size": [
+        5,
+        3.5625,
+        0.41667
+      ]
+    },
+    {
+      "id": "D_19",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        67,
+        0,
+        22.66667
+      ],
+      "size": [
+        5,
+        3.75,
+        0.41667
+      ]
+    },
+    {
+      "id": "D_20",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        67,
+        0,
+        22.25
+      ],
+      "size": [
+        5,
+        3.9375,
+        0.41667
+      ]
+    },
+    {
+      "id": "D_21",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        67,
+        0,
+        21.83333
+      ],
+      "size": [
+        5,
+        4.125,
+        0.41667
+      ]
+    },
+    {
+      "id": "D_22",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        67,
+        0,
+        21.41667
+      ],
+      "size": [
+        5,
+        4.3125,
+        0.41667
+      ]
+    },
+    {
+      "id": "D_23",
+      "level": 0,
+      "kind": "step",
+      "min": [
+        67,
+        0,
+        21
+      ],
+      "size": [
+        5,
+        4.5,
+        0.41667
+      ]
+    },
+    {
+      "id": "mezz_0",
+      "level": 1,
+      "kind": "floor",
+      "min": [
+        41,
+        4.18,
+        42
+      ],
+      "size": [
+        38,
+        0.32,
+        8
+      ]
+    },
+    {
+      "id": "mezz_1",
+      "level": 1,
+      "kind": "floor",
+      "min": [
+        41,
+        4.18,
+        73
+      ],
+      "size": [
+        38,
+        0.32,
+        8
+      ]
+    },
+    {
+      "id": "mezz_2",
+      "level": 1,
+      "kind": "floor",
+      "min": [
+        41,
+        4.18,
+        50
+      ],
+      "size": [
+        8,
+        0.32,
+        23
+      ]
+    },
+    {
+      "id": "mezz_3",
+      "level": 1,
+      "kind": "floor",
+      "min": [
+        71,
+        4.18,
+        50
+      ],
+      "size": [
+        8,
+        0.32,
+        23
+      ]
+    },
+    {
+      "id": "etage_0",
+      "level": 1,
+      "kind": "floor",
+      "min": [
+        6,
+        4.18,
+        41
+      ],
+      "size": [
+        25,
+        0.32,
+        4
+      ]
+    },
+    {
+      "id": "etage_1",
+      "level": 1,
+      "kind": "floor",
+      "min": [
+        6,
+        4.18,
+        56
+      ],
+      "size": [
+        25,
+        0.32,
+        3
+      ]
+    },
+    {
+      "id": "etage_2",
+      "level": 1,
+      "kind": "floor",
+      "min": [
+        6,
+        4.18,
+        45
+      ],
+      "size": [
+        4,
+        0.32,
+        11
+      ]
+    },
+    {
+      "id": "etage_3",
+      "level": 1,
+      "kind": "floor",
+      "min": [
+        15,
+        4.18,
+        45
+      ],
+      "size": [
+        16,
+        0.32,
+        11
+      ]
+    },
+    {
+      "id": "toit_0",
+      "level": 1,
+      "kind": "deck",
+      "min": [
+        44,
+        4.18,
+        19
+      ],
+      "size": [
+        32,
+        0.32,
+        2
+      ]
+    },
+    {
+      "id": "toit_1",
+      "level": 1,
+      "kind": "deck",
+      "min": [
+        44,
+        4.18,
+        31
+      ],
+      "size": [
+        32,
+        0.32,
+        1
+      ]
+    },
+    {
+      "id": "toit_2",
+      "level": 1,
+      "kind": "deck",
+      "min": [
+        44,
+        4.18,
+        21
+      ],
+      "size": [
+        23,
+        0.32,
+        10
+      ]
+    },
+    {
+      "id": "toit_3",
+      "level": 1,
+      "kind": "deck",
+      "min": [
+        72,
+        4.18,
+        21
+      ],
+      "size": [
+        4,
+        0.32,
+        10
+      ]
+    },
+    {
+      "id": "chambres_0",
+      "level": 1,
+      "kind": "floor",
+      "min": [
+        89,
+        4.18,
+        45
+      ],
+      "size": [
+        21,
+        0.32,
+        20
+      ]
+    },
+    {
+      "id": "terrasse_0",
+      "level": 1,
+      "kind": "deck",
+      "min": [
+        89,
+        4.18,
+        65
+      ],
+      "size": [
+        13,
+        0.32,
+        12
+      ]
+    },
+    {
+      "id": "balcon_0",
+      "level": 1,
+      "kind": "deck",
+      "min": [
+        18,
+        4.18,
+        59
+      ],
+      "size": [
+        13,
+        0.32,
+        10
+      ]
+    },
+    {
+      "id": "Ouest",
+      "level": 1,
+      "kind": "bridge",
+      "min": [
+        31,
+        4.18,
+        61
+      ],
+      "size": [
+        10,
+        0.32,
+        6
+      ]
+    },
+    {
+      "id": "rail_225",
+      "level": 1,
+      "kind": "rail",
+      "min": [
+        31,
+        4.5,
+        61
+      ],
+      "size": [
+        10,
+        1.05,
+        0.2
+      ]
+    },
+    {
+      "id": "rail_226",
+      "level": 1,
+      "kind": "rail",
+      "min": [
+        31,
+        4.5,
+        66.8
+      ],
+      "size": [
+        10,
+        1.05,
+        0.2
+      ]
+    },
+    {
+      "id": "Est",
+      "level": 1,
+      "kind": "bridge",
+      "min": [
+        79,
+        4.18,
+        69
+      ],
+      "size": [
+        10,
+        0.32,
+        6
+      ]
+    },
+    {
+      "id": "rail_228",
+      "level": 1,
+      "kind": "rail",
+      "min": [
+        79,
+        4.5,
+        69
+      ],
+      "size": [
+        10,
+        1.05,
+        0.2
+      ]
+    },
+    {
+      "id": "rail_229",
+      "level": 1,
+      "kind": "rail",
+      "min": [
+        79,
+        4.5,
+        74.8
+      ],
+      "size": [
+        10,
+        1.05,
+        0.2
+      ]
+    },
+    {
+      "id": "Nord",
+      "level": 1,
+      "kind": "bridge",
+      "min": [
+        57,
+        4.18,
+        32
+      ],
+      "size": [
+        6,
+        0.32,
+        10
+      ]
+    },
+    {
+      "id": "rail_231",
+      "level": 1,
+      "kind": "rail",
+      "min": [
+        57,
+        4.5,
+        32
+      ],
+      "size": [
+        0.2,
+        1.05,
+        10
+      ]
+    },
+    {
+      "id": "rail_232",
+      "level": 1,
+      "kind": "rail",
+      "min": [
+        62.8,
+        4.5,
+        32
+      ],
+      "size": [
+        0.2,
+        1.05,
+        10
+      ]
+    },
+    {
+      "id": "wall_233",
+      "level": 1,
+      "kind": "wall",
+      "min": [
+        41,
+        4.5,
+        41.79
+      ],
+      "size": [
+        16,
+        3.4,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_234",
+      "level": 1,
+      "kind": "wall",
+      "min": [
+        63,
+        4.5,
+        41.79
+      ],
+      "size": [
+        16,
+        3.4,
+        0.42
+      ]
+    },
+    {
+      "id": "rail_235",
+      "level": 1,
+      "kind": "rail",
+      "min": [
+        41,
+        4.5,
+        80.79
+      ],
+      "size": [
+        38,
+        1.15,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_236",
+      "level": 1,
+      "kind": "wall",
+      "min": [
+        40.79,
+        4.5,
+        42
+      ],
+      "size": [
+        0.42,
+        3.4,
+        19
+      ]
+    },
+    {
+      "id": "wall_237",
+      "level": 1,
+      "kind": "wall",
+      "min": [
+        40.79,
+        4.5,
+        67
+      ],
+      "size": [
+        0.42,
+        3.4,
+        14
+      ]
+    },
+    {
+      "id": "wall_238",
+      "level": 1,
+      "kind": "wall",
+      "min": [
+        78.79,
+        4.5,
+        42
+      ],
+      "size": [
+        0.42,
+        3.4,
+        27
+      ]
+    },
+    {
+      "id": "wall_239",
+      "level": 1,
+      "kind": "wall",
+      "min": [
+        78.79,
+        4.5,
+        75
+      ],
+      "size": [
+        0.42,
+        3.4,
+        6
+      ]
+    },
+    {
+      "id": "rail_240",
+      "level": 1,
+      "kind": "rail",
+      "min": [
+        49,
+        4.5,
+        49.79
+      ],
+      "size": [
+        7,
+        1.15,
+        0.42
+      ]
+    },
+    {
+      "id": "rail_241",
+      "level": 1,
+      "kind": "rail",
+      "min": [
+        64,
+        4.5,
+        49.79
+      ],
+      "size": [
+        7,
+        1.15,
+        0.42
+      ]
+    },
+    {
+      "id": "rail_242",
+      "level": 1,
+      "kind": "rail",
+      "min": [
+        48.79,
+        4.5,
+        50
+      ],
+      "size": [
+        0.42,
+        1.15,
+        23
+      ]
+    },
+    {
+      "id": "rail_243",
+      "level": 1,
+      "kind": "rail",
+      "min": [
+        70.79,
+        4.5,
+        50
+      ],
+      "size": [
+        0.42,
+        1.15,
+        23
+      ]
+    },
+    {
+      "id": "rail_244",
+      "level": 1,
+      "kind": "rail",
+      "min": [
+        49,
+        4.5,
+        72.79
+      ],
+      "size": [
+        22,
+        1.15,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_245",
+      "level": 1,
+      "kind": "wall",
+      "min": [
+        6,
+        4.5,
+        40.79
+      ],
+      "size": [
+        25,
+        3.4,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_246",
+      "level": 1,
+      "kind": "wall",
+      "min": [
+        5.79,
+        4.5,
+        41
+      ],
+      "size": [
+        0.42,
+        3.4,
+        18
+      ]
+    },
+    {
+      "id": "wall_247",
+      "level": 1,
+      "kind": "wall",
+      "min": [
+        30.79,
+        4.5,
+        41
+      ],
+      "size": [
+        0.42,
+        3.4,
+        20
+      ]
+    },
+    {
+      "id": "wall_248",
+      "level": 1,
+      "kind": "wall",
+      "min": [
+        30.79,
+        4.5,
+        67
+      ],
+      "size": [
+        0.42,
+        3.4,
+        2
+      ]
+    },
+    {
+      "id": "wall_249",
+      "level": 1,
+      "kind": "wall",
+      "min": [
+        6,
+        4.5,
+        58.79
+      ],
+      "size": [
+        15,
+        3.4,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_250",
+      "level": 1,
+      "kind": "wall",
+      "min": [
+        27,
+        4.5,
+        58.79
+      ],
+      "size": [
+        4,
+        3.4,
+        0.42
+      ]
+    },
+    {
+      "id": "rail_251",
+      "level": 1,
+      "kind": "rail",
+      "min": [
+        18,
+        4.5,
+        68.79
+      ],
+      "size": [
+        13,
+        1.15,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_252",
+      "level": 1,
+      "kind": "wall",
+      "min": [
+        17.79,
+        4.5,
+        59
+      ],
+      "size": [
+        0.42,
+        3.4,
+        10
+      ]
+    },
+    {
+      "id": "rail_253",
+      "level": 1,
+      "kind": "rail",
+      "min": [
+        44,
+        4.5,
+        18.79
+      ],
+      "size": [
+        32,
+        1.15,
+        0.42
+      ]
+    },
+    {
+      "id": "rail_254",
+      "level": 1,
+      "kind": "rail",
+      "min": [
+        44,
+        4.5,
+        31.79
+      ],
+      "size": [
+        13,
+        1.15,
+        0.42
+      ]
+    },
+    {
+      "id": "rail_255",
+      "level": 1,
+      "kind": "rail",
+      "min": [
+        63,
+        4.5,
+        31.79
+      ],
+      "size": [
+        13,
+        1.15,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_256",
+      "level": 1,
+      "kind": "wall",
+      "min": [
+        43.79,
+        4.5,
+        19
+      ],
+      "size": [
+        0.42,
+        3.4,
+        13
+      ]
+    },
+    {
+      "id": "wall_257",
+      "level": 1,
+      "kind": "wall",
+      "min": [
+        75.79,
+        4.5,
+        19
+      ],
+      "size": [
+        0.42,
+        3.4,
+        13
+      ]
+    },
+    {
+      "id": "wall_258",
+      "level": 1,
+      "kind": "wall",
+      "min": [
+        89,
+        4.5,
+        44.79
+      ],
+      "size": [
+        21,
+        3.4,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_259",
+      "level": 1,
+      "kind": "wall",
+      "min": [
+        88.79,
+        4.5,
+        45
+      ],
+      "size": [
+        0.42,
+        3.4,
+        24
+      ]
+    },
+    {
+      "id": "wall_260",
+      "level": 1,
+      "kind": "wall",
+      "min": [
+        88.79,
+        4.5,
+        75
+      ],
+      "size": [
+        0.42,
+        3.4,
+        2
+      ]
+    },
+    {
+      "id": "wall_261",
+      "level": 1,
+      "kind": "wall",
+      "min": [
+        109.79,
+        4.5,
+        45
+      ],
+      "size": [
+        0.42,
+        3.4,
+        20
+      ]
+    },
+    {
+      "id": "wall_262",
+      "level": 1,
+      "kind": "wall",
+      "min": [
+        89,
+        4.5,
+        64.79
+      ],
+      "size": [
+        4,
+        3.4,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_263",
+      "level": 1,
+      "kind": "wall",
+      "min": [
+        99,
+        4.5,
+        64.79
+      ],
+      "size": [
+        3,
+        3.4,
+        0.42
+      ]
+    },
+    {
+      "id": "rail_264",
+      "level": 1,
+      "kind": "rail",
+      "min": [
+        89,
+        4.5,
+        76.79
+      ],
+      "size": [
+        13,
+        1.15,
+        0.42
+      ]
+    },
+    {
+      "id": "wall_265",
+      "level": 1,
+      "kind": "wall",
+      "min": [
+        101.79,
+        4.5,
+        72
+      ],
+      "size": [
+        0.42,
+        3.4,
+        5
+      ]
+    }
+  ],
+  "colors": {
+    "water": "#428e99",
+    "open": "#a5bc9b",
+    "street": "#849996",
+    "floor": "#72ad9e",
+    "deck": "#dfba80",
+    "bridge": "#f2ca89",
+    "step": "#ff8545",
+    "wall": "#dfebdf",
+    "rail": "#bacdc4",
+    "crate": "#a28157",
+    "stall": "#bdab80",
+    "post": "#516b62",
+    "canopy": "#4c8761",
+    "trunk": "#765235"
+  },
+  "connections": {
+    "undirected": true,
+    "description": "Zone-level links, not a navigation mesh. Ground roads combined as rues.",
+    "paths": [
+      [
+        "quai",
+        "atelier",
+        "logis",
+        "cour",
+        "resto",
+        "place",
+        "rues",
+        "quai"
+      ],
+      [
+        "rues",
+        "marche",
+        "place"
+      ],
+      [
+        "rues",
+        "hotel",
+        "street_8",
+        "rues"
+      ],
+      [
+        "quai",
+        "depot",
+        "rues"
+      ],
+      [
+        "quai",
+        "poisson",
+        "rues"
+      ],
+      [
+        "rues",
+        "cour"
+      ],
+      [
+        "rues",
+        "atelier"
+      ],
+      [
+        "rues",
+        "logis"
+      ],
+      [
+        "marche",
+        "A",
+        "mezz",
+        "Est",
+        "terrasse",
+        "B",
+        "street_8"
+      ],
+      [
+        "logis",
+        "C",
+        "etage",
+        "balcon",
+        "Ouest",
+        "mezz",
+        "Nord",
+        "toit",
+        "D",
+        "depot"
+      ],
+      [
+        "terrasse",
+        "chambres"
+      ]
+    ]
+  }
+}
