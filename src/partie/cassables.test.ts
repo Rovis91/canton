@@ -268,6 +268,8 @@ test('C29 : l’explosion tue la goule et entame la brute à sa portée, blesse 
   expect(du(expose, 'explosion')).toEqual([expect.objectContaining({ bidon: 'A', degats: B.bidon.degats })])
   expect(expose.etat.vie).toBe(100 - B.bidon.degats)
   expect(expose.etat.compteurs.tues).toBe(1)
+  // Sa mort est dite au pas de l'explosion, avec sa cause : l'animation et le râle partent de là.
+  expect(du(expose, 'mort')).toEqual([{ type: 'mort', ennemi: 0, sorte: 'goule', point: [expect.any(Number), 0, expect.any(Number)], cause: 'explosion' }])
   expect(expose.etat.argent).toBe(argent + B.ennemis.goule.gain)
   expect(expose.etat.ennemis).toEqual([expect.objectContaining({ type: 'brute', vie: B.ennemis.brute.vie - B.bidon.degats, touche: true })])
   // Le journal porte le dégât avec la mèche entière pour signal : rien « sans signal » (cahier § 6, bidons compris).

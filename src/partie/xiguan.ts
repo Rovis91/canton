@@ -407,6 +407,22 @@ export const XIGUAN: Decor = {
       ...Object.fromEntries([...Object.entries(FERMETURES), ...Object.entries(TAS)].map(([nom, { aLEcran }]) => [nom, aLEcran])),
     },
   },
+  // Ce que les robots savent du quartier (spec E4, « Simulation de référence »). La boucle fait le tour du marché couvert par
+  // les quatre rues qui le bordent. Les recoins du campeur : le côté abrité de chaque emplacement de barricade, puis le
+  // toit-terrasse, la terrasse de l'auberge, les logements hauts et le bout du quai, chacun avec la barricade la plus proche.
+  robots: {
+    boucle: [[36, 37], [60, 37], [84, 37], [86.5, 60], [84, 86], [60, 92], [37, 86], [36, 60]].map(([x, z]) => ({ x: x!, y: 0, z: z! })),
+    recoins: [
+      { ou: { x: 23, y: 0, z: 52 }, regard: { x: 23, z: 59 }, barricade: 'fenetreDesLogis', devant: { x: 23, y: 0, z: 57 } },
+      { ou: { x: 72, y: ETAGE, z: 72 }, regard: { x: 79, z: 72 }, barricade: 'pontDeLAuberge', devant: { x: 77, y: ETAGE, z: 72 } },
+      { ou: { x: 22, y: 0, z: 98 }, regard: { x: 34, z: 98 }, barricade: 'porteDuRestaurant', devant: { x: 32, y: 0, z: 98 } },
+      { ou: { x: 104, y: 0, z: 36 }, regard: { x: 89, z: 35.5 }, barricade: 'porteDeLaHalle', devant: { x: 91, y: 0, z: 35.5 } },
+      { ou: { x: 55, y: ETAGE, z: 26 }, regard: { x: 60, z: 32 }, barricade: 'porteDeLaHalle', devant: { x: 87, y: 0, z: 35.5 } },
+      { ou: { x: 95, y: ETAGE, z: 71 }, regard: { x: 89, z: 72 }, barricade: 'pontDeLAuberge', devant: { x: 81, y: ETAGE, z: 72 } },
+      { ou: { x: 20, y: ETAGE, z: 50 }, regard: { x: 12.5, z: 46 }, barricade: 'fenetreDesLogis', devant: { x: 23, y: 0, z: 57 } },
+      { ou: { x: 100, y: 0, z: 9 }, regard: { x: 60, z: 10 }, barricade: 'porteDeLaHalle', devant: { x: 87, y: 0, z: 35.5 } },
+    ],
+  },
   // Le circuit du robot de mesure : un tour du quai, devant l'entrepôt.
   circuit: () => [
     { x: 47, z: 8, sprint: true },

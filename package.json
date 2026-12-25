@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "balayage": "node outils/balayage.ts",
+    "carte": "node outils/carte.ts",
     "journal": "node outils/journal.ts",
     "simulation": "node outils/simulation.ts",
     "typecheck": "tsc && tsc --project tsconfig.node.json"

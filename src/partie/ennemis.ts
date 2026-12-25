@@ -477,14 +477,14 @@ export function creerEnnemis(
         touche.agent.retirer()
         horde.splice(horde.indexOf(touche), 1)
       }
-      return { distance, mort, type: touche.type, corps: touche.corps }
+      return { distance, mort, id: touche.id, type: touche.type, corps: touche.corps }
     },
     /**
      * Une explosion : chaque ennemi dont elle atteint le milieu du corps perd ces points de vie. Rend ceux qui en meurent, sortis
      * du jeu.
      */
     souffler(degats: number, atteint: (cible: Triplet) => boolean) {
-      const morts: { type: TypeEnnemi; corps: Corps }[] = []
+      const morts: { id: number; type: TypeEnnemi; corps: Corps }[] = []
       for (const p of [...horde]) {
         const milieu: Triplet = [p.corps.x, p.corps.pieds + TYPES[p.type].hauteur / 2, p.corps.z]
         if (!atteint(milieu)) continue
@@ -493,7 +493,7 @@ export function creerEnnemis(
         if (p.vie > 0) continue
         p.agent.retirer()
         horde.splice(horde.indexOf(p), 1)
-        morts.push({ type: p.type, corps: p.corps })
+        morts.push({ id: p.id, type: p.type, corps: p.corps })
       }
       return morts
     },

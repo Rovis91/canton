@@ -343,6 +343,8 @@ test.for(LES_TYPES)('%s : chaque balle lui retire les dégâts du pistolet, il m
   expect(tirs).toBe(Math.ceil(B.ennemis[type].vie / PISTOLET.degats))
   expect(partie.etat.compteurs.tues).toBe(1)
   expect(partie.etat.ennemis).toHaveLength(0)
+  // Sa mort est dite au pas où il sort du jeu : qui, quoi, où, par quoi.
+  expect(partie.etat.evenements.filter((e) => e.type === 'mort')).toEqual([{ type: 'mort', ennemi: 0, sorte: type, point: [expect.closeTo(0, 1), 0, expect.any(Number)], cause: 'balle' }])
   partie.liberer()
 })
 
