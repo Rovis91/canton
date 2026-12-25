@@ -15,15 +15,24 @@ Pour relire du code :
 
 ## Navigateur d'essai
 
-Outils `mcp__Claude_Browser__*`, sur le jeu construit de ton clone servi par `npx vite preview --port <port libre>` (4173 et 5173 sont à l'auteur). Arrête ton serveur à la fin.
+Outils `mcp__Claude_Browser__*`, sur le jeu construit de ton clone servi par `npx vite preview --port <port libre>` (4173, 4183 et 5173 sont à l'auteur). Arrête ton serveur à la fin.
 
 Ce volet refuse le verrou du pointeur et, quand il est caché, ne dessine aucune image (aucun `requestAnimationFrame`, minuteries normales). Recette vérifiée à E1 (`f00e1d5`), étape 2 corrigée à E2 (`432acfc`) :
 
 1. Navigue vers une ressource non-HTML de la même origine (le `.wav` de `dist/assets/`).
-2. Dans la console, avant de charger la page : force `document.hidden` à `false` et `document.visibilityState` à `'visible'` (`Object.defineProperty` sur `document`, avec un getter), puis remplace `window.requestAnimationFrame` par une file de rappels vidée par l'horloge d'un `Worker` : le `Worker`, créé depuis un `Blob`, fait `setInterval(() => postMessage(0), 16)` ; à chaque message, la page appelle les rappels en attente avec `performance.now()`. Un simple `setTimeout` à la place de `requestAnimationFrame` ne fait plus avancer le jeu dans le volet caché (relevé à E2, `432acfc`).
+2. Dans la console, avant de charger la page, rends-la « visible » et donne-lui une horloge d'images tenue par un `Worker` (un simple `setTimeout` à la place de `requestAnimationFrame` n'a plus fait avancer le jeu à E2, cause non établie) :
+
+   ```js
+   for (const [nom, valeur] of [['hidden', false], ['visibilityState', 'visible']]) Object.defineProperty(document, nom, { get: () => valeur, configurable: true })
+   let file = [], numero = 0
+   window.requestAnimationFrame = (rappel) => (file.push(rappel), ++numero)
+   window.cancelAnimationFrame = () => {}
+   const horloge = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 16)'])))
+   horloge.onmessage = () => { const rappels = file; file = []; for (const rappel of rappels) rappel(performance.now()) }
+   ```
 3. `history.replaceState(null, '', '/')`, ou `'/?robot=20'` pour le robot sur circuit.
 4. Récupère `/` par `fetch`, pose son DOM (`DOMParser`, `document.importNode`, remplacement de `document.documentElement`) et recrée les balises `<script>` pour qu'elles s'exécutent.
-5. Attends que `window.canton` existe et que le bouton `#jouer` soit actif.
+5. Attends que `window.canton` existe et que le bouton `#jouer` soit actif : jusqu'à 30 s, l'horloge du `Worker` tourne moins vite que l'écran.
 6. Bouchonne le verrou du pointeur : `document.pointerLockElement` (getter), `canvas#scene.requestPointerLock` (pose le verrou et émet `pointerlockchange` sur `document`), `document.exitPointerLock`.
 7. Fabrique les événements : `KeyboardEvent` sur `window` avec `code` (codes de `src/jeu/touches.ts`), `MouseEvent` `mousedown` et `mouseup` sur `document` (bouton 0 : tir), `mousemove` avec `movementX`.
 

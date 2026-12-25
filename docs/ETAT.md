@@ -163,7 +163,9 @@ E3 (échantillon de style) est ouverte le 2026-12-25. Réponses du porteur à l'
 
 Où en est E3 :
 
-1. Cahier v0.8, `DECISIONS.md`, `IDEES.md`, glossaire (goule, goule blindée, échantillon, traitement), recette du navigateur du sceptique (étape 2) : écrits, en revue.
+1. Cahier v0.8, `DECISIONS.md`, `IDEES.md`, glossaire (goule, goule blindée, échantillon, traitement), recette du navigateur du sceptique (étape 2, la note « à reporter à l'ouverture de E3 » plus haut est donc faite) : écrits (`a4bee12`). Revue complète : FAIL le 2026-12-25, un bloquant (le prix du § 8 ne disait pas que E3 habille deux ennemis ni que la goule n'entre dans le jeu qu'à E6) ; corrigé, en vérification limitée.
+
+À la fusion dans `main` : `DECISIONS.md` porte deux fois la réponse sur la barricade (ici, et la ligne du 2026-12-25 sur la solidité modifiée par `main`) : n'en garder qu'une ; l'en-tête du cahier (v0.8) tient sur une ligne, conflit certain si `main` a touché le cahier.
 
 ## Mineurs de E1 laissés ouverts
 
