@@ -223,20 +223,22 @@ Revue cahier v0.7, amendement 1 de la spec de E2 et lot #21–#23 : FAIL puis PA
 
 Section tenue par la session de E4 (branche `claude/e4-carte-en-blocs-7c2a0b`, copie de travail `.claude/worktrees/e4-carte-en-blocs-7c2a0b`). Mise à jour le 2026-12-25.
 
-**Où on en est : la spec attend la réponse du porteur.** Spec : issue #32. Ce qu'il doit trancher est sur une page, `docs/E4_PROPOSITION.html` (plan vu de dessus, propositions, sept questions Q1 à Q7). Aucun code de jeu avant sa réponse (sa consigne d'ouverture).
+**Où on en est : la spec attend la réponse du porteur.** Spec : issue #32 (deux relectures FAIL le 2026-12-25, corrigées ; troisième à passer avant d'envoyer la page). Ce qu'il doit trancher est sur une page, `docs/E4_PROPOSITION.html` (plan vu de dessus, propositions, sept questions Q1 à Q7). Aucun code de jeu avant sa réponse (sa consigne d'ouverture).
 
 Fait :
 
 - Ticket #33, navigation sur un grand décor (`65f85b4`) : chemins de plus de 300 m trouvés ; longs détours rejoints par des trajets par étapes ; garde des 62 surfaces. Chaque test vu rouge sans sa correction. Revue sceptique : PASS le 2026-12-25, quatre mineurs corrigés dans `fa9b2a7`.
 - Ticket #34, le quartier bâti à partir du plan (`3e4fcbc`) : `docs/carte/Xiguan.json` et `.glb` copiés du porteur ; `src/partie/xiguan.ts` rend le dessin (bloc pour bloc) et les pavés de collision (1 405 pavés, maillage de 1 478 polygones en 0,3 s). Le jeu s'ouvre toujours dans l'arène.
-- Ticket #35, corrections de structure de la revue de code de E2 (`fa9b2a7`), sur la consigne du porteur du 2026-12-25 (`DECISIONS.md`) : le déroulement des vagues (`vagues.ts`) et la construction (`construction.ts`) sortis du pas de la partie ; réglages tirés des gabarits d'ennemis sans nommer un type ; une erreur en jeu arrête le jeu et s'affiche ; le campeur lit le prix dans la règle. Trente-six parties de robots identiques avant et après.
+- Ticket #35, corrections de structure de la revue de code de E2 (`fa9b2a7`), sur la consigne du porteur du 2026-12-25 (`DECISIONS.md`) : le déroulement des vagues (`vagues.ts`) et la construction (`construction.ts`) sortis du pas de la partie ; réglages tirés des gabarits d'ennemis sans nommer un type ; une erreur en jeu arrête la partie et se dit à l'écran ; le campeur lit le prix de la barricade dans la règle de la partie. Revue sceptique : FAIL le 2026-12-25 (le message d'erreur passait sous le panneau de pause), corrigé dans `dcbaa26` et le commit de la garde de la boucle ; à relire.
+- Ticket #36, lieu et nature de chaque endroit du quartier (`b9ee586`) : `endroit(decor, x, pieds, z)` rend le lieu (un des quatre du cahier) et la nature (couvert, ciel ouvert, rue, pont, terrasse). Ni son ni lumière. Ce commit porte aussi les corrections de la revue de #34 (FAIL le 2026-12-25). Relecture des deux en cours.
+- Ticket #37, tout lit le décor de la partie (`1b75863`) : la liste des décors (`src/partie/decors.ts`) est le seul fichier qui les nomme ; jeu, affichage, mesure, robots, simulation (`--decor`) et balayage lisent le décor de la partie ; une vague qui cite une entrée absente arrête la création de la partie ; le joueur part et repart à la hauteur de son départ. Les 36 parties de robots gardent la même empreinte. À relire.
 
 Mesuré sur le plan, à savoir avant de continuer :
 
 - Escaliers A, B, C : montée et descente en marche et au sprint sans décoller, à la vitesse du plat ; B (29,4°) tient à l'arrêt.
 - Escalier D : pied à 1 m du mur sud de l'entrepôt ; le joueur monte par le côté, les ennemis ne passent pas (97,5 m de détour par le pont nord). Raccourci à 9 m, ils passent (20,6 m). Question Q4.
 - Auberge haute : deux issues dans les blocs du plan (la porte de la terrasse, et le palier de l'escalier B faute de mur), alors que la liste `connections` du fichier n'en cite qu'une. Pas un cul-de-sac.
-- Abris : caisses (1,70 m) et étals (1,30 m), où le joueur monte en sautant ; l'écart d'un mètre entre deux caisses voisines (trois paires) ; le rebord de 0,8 m au sud de la trémie de D. Les ennemis n'y vont pas. Question Q5, règle « hors d'atteinte ».
+- Abris : caisses (1,70 m) et étals (1,30 m), où le joueur monte en sautant ; l'écart d'un mètre entre deux caisses voisines (trois paires) ; le rebord de 0,8 m au sud de la trémie de D. Les ennemis n'y vont pas. Question Q5, règle « hors d'atteinte » : un ennemi au plus près frappe avec 2,2 m d'allonge (le milieu du rebord de D est à 3,1 m du sol des ennemis ; la règle de E2 seule porte à 1,6 m).
 - Exploration au hasard, 900 départs sur le sol praticable, dix secondes chacun : aucune sortie de la carte.
 - Armurerie (entrepôt) à infirmerie (restaurant) : 95 m par le maillage.
 - Lâché partout de 2,5 m et de 9 m, le joueur se pose aussi sur des hauts de mur et les feuillages ; savoir s'ils se rejoignent depuis l'étage reste à mesurer (critère C37).
@@ -244,6 +246,8 @@ Mesuré sur le plan, à savoir avant de continuer :
 Dette et restes :
 
 - Mineur M3 de la revue de #33 : deux lignes de `navigation.ts` sans test qui échoue sans elles (`targetReplan` de la branche des étapes, drapeau `suite`). À prouver sur le quartier (ennemi qui descend l'escalier A vers un joueur dans la rue du canal), au ticket du jeu dans le quartier, ou à retirer.
+- Laissés de la revue de #35 : pas de test pour le repli `DT_BUFFER_TOO_SMALL` de `navigation.ts` ; la hauteur de l'agent de navigation reste `2 × rayon` (à lire dans les gabarits au ticket des ennemis debout) ; `void recommencer()` sans `catch` dans `main.ts`.
+- Une partie créée sans décor se joue au stand de tir, sans vagues : les tables de vagues sont écrites pour un décor.
 - Serveur d'essai de E4 : configuration `canton-e4` de `.claude/launch.json`, port 4193.
 
-Prochaine action : à la réponse du porteur, inscrire ses réponses dans `DECISIONS.md` (fin de table) et dans la spec, créer le lot de tickets (jeu dans le quartier, lieu et nature des endroits, ennemis debout, hors d'atteinte, cassables, mesures de la carte, simulation, affichage et livraison), le faire relire, puis coder.
+Prochaine action : à la réponse du porteur, inscrire ses réponses dans `DECISIONS.md` (fin de table) et dans la spec, créer le lot de tickets (jeu dans le quartier, ennemis debout, hors d'atteinte, cassables, mesures de la carte, simulation, affichage et livraison), le faire relire, puis coder.

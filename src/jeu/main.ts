@@ -8,7 +8,7 @@ import { PAS, creerPartie, type Etat, type EtatArticle, type Partie } from '../p
 import { creerRobot, type Robot } from '../partie/robot.ts'
 import { ROBOTS, creerRobotJoueur, type RobotJoueur } from '../partie/robots.ts'
 import { creerAffichage } from './affichage.ts'
-import { pasAJouer } from './horloge.ts'
+import { pasAJouer, sousGarde } from './horloge.ts'
 import { journalDuJeu, lireJournaux, rangerJournal, type Images } from './journaux.ts'
 import { RETARD_MS, compterImages, partieDeMesure, texteMesure } from './mesure.ts'
 import { creerSon } from './son.ts'
@@ -441,18 +441,16 @@ function image(instant: number) {
   affichage.dessiner(avant, partie.etat, reste / PAS, vue)
 }
 // Une erreur pendant une image arrête le jeu et se dit à l'écran : sans cela l'image se fige sans un mot.
-affichage.moteur.setAnimationLoop((instant) => {
-  try {
-    image(instant)
-  } catch (erreur) {
+affichage.moteur.setAnimationLoop(
+  sousGarde(image, (erreur) => {
     affichage.moteur.setAnimationLoop(null)
     console.error(erreur)
     document.exitPointerLock()
     // Plus rien ne relance une partie ni une mesure : la boucle des images est arrêtée.
     bouton.disabled = choix.disabled = element<HTMLButtonElement>('mesurer').disabled = true
     element('bandeau').textContent = `Le jeu s’est arrêté sur une erreur : ${erreur instanceof Error ? erreur.message : String(erreur)} — recharge la page (F5) pour rejouer`
-  }
-})
+  }),
+)
 
 // L'arme, le chargeur, la vie et l'argent se lisent derrière l'écran de départ : ils sont écrits avant qu'on puisse jouer, sans attendre la première image.
 afficherEtat()
