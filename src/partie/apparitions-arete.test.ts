@@ -63,3 +63,25 @@ test('départ normal, B, vague 1 : debout au centre de l’entrée ouest, aucune
   expect(apparues).toEqual([])
   partie.liberer()
 })
+
+// Écrit par le sceptique à la vérification limitée n° 3 du ticket #22 : sans la règle des 2 m, tous les tests passaient.
+test('départ normal, B, vague 1 : debout sur le bord est de l’entrée ouest, dos à l’entrée, aucune boule n’apparaît à cette entrée', async () => {
+  const OUEST = ARENE.entrees![1]!
+  const partie = await creerPartie({ decor: ARENE, difficulte: DIFFICULTES.B })
+  const jouer = (c: Partial<Commandes>) => partie.avancer({ ...COMMANDES_NEUTRES, ...c })
+  for (let n = 0; partie.etat.joueur.x > OUEST.x + 1.53 && n < 1500; n++) jouer({ droite: -1 })
+  for (let n = 0; n < 30; n++) jouer({})
+  const vus = new Set<number>()
+  const apparues: { x: number; z: number }[] = []
+  for (let n = 0; n < 60 * 10; n++) {
+    jouer({ ecourter: n < 40, lacet: -Math.PI / 2 })
+    for (const e of partie.etat.ennemis) {
+      if (vus.has(e.id)) continue
+      vus.add(e.id)
+      if (Math.max(Math.abs(e.x - OUEST.x), Math.abs(e.z - OUEST.z)) <= 2) apparues.push({ x: e.x, z: e.z })
+    }
+  }
+  expect(vus.size).toBeGreaterThan(0)
+  expect(apparues).toEqual([])
+  partie.liberer()
+})

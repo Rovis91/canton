@@ -195,12 +195,12 @@ export function entreeLaPlusEloignee(entrees: Entree[], joueur: { x: number; z: 
 /** Les neuf places du carré d'une entrée, à 1,5 m l'une de l'autre : son centre d'abord, puis autour. */
 const PLACES = [4, 0, 1, 2, 3, 5, 6, 7, 8].map((rang) => ({ x: ((rang % 3) - 1) * 1.5, z: (Math.floor(rang / 3) - 1) * 1.5 }))
 
+/** En plan, distance sous laquelle un point est aux pieds du joueur : il le voit en baissant les yeux, où qu'il regarde. */
+const PROCHE = 2
 /**
  * La grille des points que le joueur peut voir à une place d'une entrée : neuf écarts de côté et cinq hauteurs, qui couvrent
  * la silhouette d'une boule blindée (la boule est dedans), un point tous les 18 cm de large et tous les 30 cm de haut.
  */
-/** En plan, distance sous laquelle un point est aux pieds du joueur : il le voit en baissant les yeux, où qu'il regarde. */
-const PROCHE = 2
 const GRILLE_VUE = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].flatMap((s) => [0.15, 0.45, 0.75, 1.05, 1.35].map((h) => ({ cote: s * RAYON_BLINDEE, hauteur: h })))
 
 /** Positions d'un groupe d'ennemis posés d'office (mesure, essais), répartis tour à tour entre les entrées, chacun à une place de la sienne. */
