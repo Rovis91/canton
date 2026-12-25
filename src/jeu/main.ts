@@ -446,7 +446,8 @@ affichage.moteur.setAnimationLoop((instant) => {
     affichage.moteur.setAnimationLoop(null)
     console.error(erreur)
     document.exitPointerLock()
-    bouton.disabled = true
+    // Plus rien ne relance une partie ni une mesure : la boucle des images est arrêtée.
+    bouton.disabled = choix.disabled = element<HTMLButtonElement>('mesurer').disabled = true
     element('bandeau').textContent = `Le jeu s’est arrêté sur une erreur : ${erreur instanceof Error ? erreur.message : String(erreur)} — recharge la page (F5) pour rejouer`
   }
 })

@@ -31,6 +31,9 @@ test('derrière un détour de 137 m au même niveau, trente ennemis rejoignent t
   const navigation = await creerNavigation({ depart: { x: 2, z: 2 }, paves: [...SOL, mur([0, 70], 20)] })
   expect(navigation.chemin({ x: 6, y: 0, z: 10 }, { x: 6, y: 0, z: 30 })).toBeGreaterThan(130)
   const agents = Array.from({ length: 30 }, (_, i) => navigation.ajouter(3 + (i % 6) * 1.5, 0, 6 + Math.floor(i / 6) * 1.5, TYPES.boule.rayon, TYPES.boule.vitesse))
+  // De loin aussi, la réponse dit si la cible est sur le maillage : un joueur en l'air à 10 m ne l'est pas.
+  expect(agents.map((agent) => agent.viser(6, 0, 30))).not.toContain(false)
+  expect(agents.map((agent) => agent.viser(6, 10, 30))).not.toContain(true)
   let x = 3
   let sens = 1
   // Le temps de faire 137 m à la vitesse de l'ennemi (34 s à 4 m/s), et presque autant de marge.

@@ -156,6 +156,8 @@ small {
 
 #bandeau {
   position: fixed;
+  /* Au-dessus du panneau : l'arrêt sur une erreur s'y écrit, et le panneau revient quand la souris est rendue. */
+  z-index: 2;
   left: 0;
   right: 0;
   bottom: 1rem;
