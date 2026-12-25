@@ -105,8 +105,6 @@ function moyenne(image: CanvasImageSource): THREE.Color {
 // fichier manquant arrive à qui appelle comme un échec de démarrage.
 export async function creerAffichage(canvas: HTMLCanvasElement) {
   const moteur = new THREE.WebGLRenderer({ canvas, antialias: true })
-  // Les compteurs se remettent à zéro à la main, une fois par image : avec l'étalonnage, une image fait plusieurs rendus.
-  moteur.info.autoReset = false
   const scene = new THREE.Scene()
   const brume = new THREE.FogExp2(TEINTE_BRUME, DENSITES.A)
   scene.fog = brume
@@ -433,7 +431,8 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
         },
         flaques: decor.some((maille) => maille.visible && maille.material === eau),
         pluie: { visible: pluie.visible, traits: pluie.geometry.getAttribute('position').count / 2 },
-        etalonnage: etalonnage.value === 1,
+        // Lu dans les programmes compilés : l'interrupteur est allumé, et chaque matériau dessiné porte bien le calcul.
+        etalonnage: etalonnage.value === 1 && !!moteur.info.programs?.length && moteur.info.programs.every((programme) => 'etalonnage' in (programme.getUniforms() as unknown as { map: object }).map),
         brume: brume.density,
         lumieres,
         cielDeReflet: { surLaScene: scene.environment !== null, surLesFlaques: eau.envMap !== null },
@@ -470,7 +469,6 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
       camera.rotation.set(Math.min(Math.PI / 2, vue.tangage + ((enMain?.recul ?? 0) * Math.PI) / 180), vue.lacet, 0)
       camera.fov += ((enMain?.vise ? CHAMP_VISEE : CHAMP) - camera.fov) * lissage
       camera.updateProjectionMatrix()
-      moteur.info.reset()
       moteur.render(scene, camera)
     },
   }

@@ -193,7 +193,8 @@ Mineurs laissés ouverts :
 - Deux poteaux et dix des onze piliers ne sont couverts par aucune marche du test des murs (obstacles, hors de C5).
 - Joueur immobile encerclé par les goules : il ne peut plus avancer qu'en sprint sauté (dit au mode d'emploi).
 - Les lampes du coin de rue sont peintes dans l'image de lumière de C : elles n'éclairent pas les goules.
-- La teinte de la brume est la même dans les trois traitements ; le fond de ciel n'est pas étalonné en C (écart de 2 %, invisible).
+- La teinte de la brume est la même dans les trois traitements ; l'étalonnage de C s'applique avant la brume, qui n'est donc pas étalonnée, ni le fond de ciel (écart de 2 % à cette teinte).
+- Du point de départ, un pilier cache le milieu de l'étiquette « Neuve » (dit au mode d'emploi).
 - Le bandeau de la mesure est réécrit à chaque image (coût dans le chiffre, négligeable au relevé).
 - Relevé d'images en retard pris à 120 Hz, personne devant l'écran : non vérifié à 60 Hz ni sur une machine plus faible.
 

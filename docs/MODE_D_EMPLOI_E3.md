@@ -19,12 +19,12 @@ L'échantillon n'est pas mis en ligne : il ne sert qu'à toi, sur ta machine.
 | V | changer le son de l'arme en main : A, B, C |
 | Échap | pause : mesure, poids, sensibilité de la souris |
 
-Si tu restes immobile, les goules t'encerclent et tu ne peux plus avancer : sprinte en sautant (Maj + Espace) pour te dégager, ou tue-les.
+Si tu restes immobile une dizaine de secondes, les goules t'encerclent et tu ne peux plus avancer : tue-les (elles ne reviennent pas ; F5 recharge la page et les trente), ou sprinte en sautant (Maj + Espace) pour te dégager. Pour regarder les barricades de près, tue-les d'abord.
 
 ## Quoi regarder
 
 1. **Les trois traitements.** Du point de départ, appuie sur 1, 2, 3 : la même image trois fois. A, des aplats de couleur sans image. B, des matières (enduit, brique, pavé, bois, tôle). C, les matières de B sous la pluie, sol mouillé, flaques, brume plus épaisse. Puis promène-toi dans chacun.
-2. **La barricade.** Sous la galerie, trois portes : « Neuve », « Abîmée », « Cassée ». Les deux premières arrêtent le passage et laissent passer les balles ; la troisième se traverse.
+2. **La barricade.** Sous la galerie, trois portes : « Neuve », « Abîmée », « Cassée » (du point de départ, un pilier cache l'étiquette « Neuve » : un pas de côté la découvre). Les deux premières arrêtent le passage et laissent passer les balles ; la troisième se traverse.
 3. **Les goules.** Vingt-quatre goules et six goules blindées, plus grosses, à plaques. Elles marchent, se cabrent en jaune avant de frapper (le signal), frappent, meurent quand tu tires dessus.
 4. **Les sons.** Tire au pistolet et au fusil à pompe, et change de son avec V : trois enregistrements par arme.
 5. **Les mesures.** Échap, puis « Mesurer les images en retard (30 s) », sans changer d'onglet. À refaire dans chaque traitement : reprends, appuie sur 1, 2 ou 3, Échap, mesure. Les trois résultats restent affichés, avec le poids de l'échantillon.
