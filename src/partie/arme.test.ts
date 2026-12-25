@@ -15,7 +15,7 @@ const NOMS = Object.keys(ARMES) as NomArme[]
 const SECONDES = NOMS.filter((nom) => nom !== 'pistolet')
 
 /**
- * Une partie où le joueur, au sol, regarde le mur nord depuis (2, 8), cette arme en main : le pistolet, ou une seconde arme
+ * Une partie où le joueur, au sol, regarde le mur nord depuis (2, 8), cette arme en main : le pistolet, ou une arme payante
  * donnée à la création. Les essais longs passent `ennemis: []`, qui retient les vagues.
  */
 async function partieArmee(options: Parameters<typeof creerPartie>[0] = {}, nom: NomArme = 'pistolet') {
@@ -185,7 +185,7 @@ test('C21 : changer d’arme est immédiat, annule le rechargement en cours et g
     expect(arme.enMain).toBe(0)
   }
   partie.liberer()
-  // Sans seconde arme, il n'y a rien à prendre.
+  // Sans arme payante, il n'y a rien à prendre.
   const seul = await partieArmee({ ennemis: [] })
   attendre(seul, 1, { prendre: 1 })
   expect(seul.etat.arme).toMatchObject({ enMain: 0, portees: [{ nom: 'pistolet' }] })

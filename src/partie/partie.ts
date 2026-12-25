@@ -50,7 +50,7 @@ export interface Commandes {
   ecourter: boolean
   /** Touche tenue devant un emplacement, pendant l'intermède : au bout de la durée de pose, la barricade est posée ou réparée. */
   interagir: boolean
-  /** Prendre en main l'arme portée de ce rang : 0 le pistolet, 1 la seconde arme. Sans effet si elle n'est pas portée. */
+  /** Prendre en main l'arme portée de ce rang (`Etat.arme.portees`) : 0 le pistolet, puis les armes payantes. Sans effet s'il n'y en a pas. */
   prendre: number | null
   /** Acheter l'article de ce rang dans la liste affichée (`Etat.liste`). Sans effet sans liste. */
   acheter: number | null
@@ -72,7 +72,7 @@ export const COMMANDES_NEUTRES: Commandes = {
   acheter: null,
 }
 
-/** Où en est un article de la liste : à acheter, déjà possédé (l'arme portée, un atout), sans rien à remplir (soins, armure, munitions), ou trop cher. */
+/** Où en est un article de la liste : à acheter, déjà possédé (une arme portée, un atout), sans rien à remplir (soins, armure, munitions), ou trop cher. */
 export type EtatArticle = 'disponible' | 'possede' | 'plein' | 'tropCher'
 
 /** Ce qui s'est passé pendant le dernier pas, pour l'affichage et le son. */
@@ -179,7 +179,7 @@ export interface Options {
   difficulte?: Difficulte
   /** Armure au début de la partie, pour les essais : dans le jeu, le joueur commence sans armure. */
   armure?: number
-  /** Une seconde arme portée et en main dès le début, pour les essais : dans le jeu, elle s'achète à l'armurerie. */
+  /** Une arme payante portée et en main dès le début, pour les essais : dans le jeu, elle s'achète à l'armurerie. */
   seconde?: NomArme
   /** Des barricades intactes dès le début, par le nom de leur emplacement, pour les essais : dans le jeu, le joueur les pose. */
   barricades?: string[]
@@ -300,10 +300,11 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       return carre && x >= carre.x[0] && x <= carre.x[1] && z >= carre.z[0] && z <= carre.z[1] && Math.abs(pieds - carre.niveau) <= MEME_NIVEAU
     })
     if (!point) return null
-    const seconde = arme.etat.portees[1]
-    const possede = (article: Article) => article === seconde?.nom || etat.atouts.some((atout) => atout === article)
+    const { portees } = arme.etat
+    const possede = (article: Article) => portees.some((portee) => portee.nom === article) || etat.atouts.some((atout) => atout === article)
+    // Les munitions n'ont rien à remplir quand toutes les réserves sont pleines : celle du pistolet l'est toujours.
     const plein = (article: Article) =>
-      (article === 'munitions' && (!seconde || seconde.reserve >= ARMES[seconde.nom].reserve)) ||
+      (article === 'munitions' && portees.every((portee) => portee.reserve >= ARMES[portee.nom].reserve)) ||
       (article === 'soins' && etat.vie >= etat.vieMax) ||
       (article === 'armure' && etat.armure >= JOUEUR.armure)
     return {
@@ -399,7 +400,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
             etat.compteurs.tues++
             morts = [...morts.slice(-1), etat.pas]
             gagner(difficulte.ennemis[touche.type].gain)
-            // Munitions lâchées : par tirage à graine, et seulement si le joueur porte une seconde arme. La boîte reste où l'ennemi est mort.
+            // Munitions lâchées : par tirage à graine, et seulement si le joueur porte une arme payante. La boîte reste où l'ennemi est mort.
             if (arme.etat.portees[1] && hasard() < difficulte.chanceMunitions) etat.boites.push({ x: touche.corps.x, z: touche.corps.z, pieds: touche.corps.pieds })
           }
           if (!touche && distance !== null)
@@ -447,7 +448,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         bloque = { x: false, z: false }
         lireJoueur()
       }
-      // Une boîte de munitions est ramassée en passant à moins d'un mètre d'elle, au même niveau : elle rend sa part à la réserve.
+      // Une boîte de munitions est ramassée en passant à moins d'un mètre d'elle, au même niveau : elle rend sa part à chaque réserve.
       etat.boites = etat.boites.filter((boite) => {
         const loin = Math.hypot(boite.x - etat.joueur.x, boite.z - etat.joueur.z) >= RAYON_RAMASSAGE || Math.abs(etat.joueur.pieds - boite.pieds) > MEME_NIVEAU
         if (!loin) arme.remplir(PART_BOITE)

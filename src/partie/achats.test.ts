@@ -1,5 +1,5 @@
 // Ticket #15 : points d'achat, argent dépensé, atouts et munitions lâchées, par l'interface de la partie. Critères de la spec E2 :
-// C21 (l'autre arme remplace la seconde), C23 (achats), C24, C25 (sans barricade). Les armes elles-mêmes : arme.test.ts.
+// C21 bis (toutes les armes achetées restent portées), C23 (achats), C24, C25 et C25 bis (sans barricade). Les armes elles-mêmes : arme.test.ts.
 // Prix, effets des atouts, chance et part des munitions lâchées se lisent dans le code ; le mètre du ramassage, le 1,5 m du
 // « même niveau » et la demi-seconde de la touche qui écourte l'intermède sont fixés par la spec.
 import { expect, test } from 'vitest'
@@ -52,7 +52,7 @@ test('les articles : à l’armurerie les deux armes payantes et les munitions, 
 
 test.for(Object.entries(DIFFICULTES))('préréglage %s : avant le premier pas, dans le carré, la liste donne chaque article dans l’ordre de sa touche, avec son prix et son état', async ([, difficulte]) => {
   for (const point of ['armurerie', 'infirmerie'] as const) {
-    // Sans seconde arme, en pleine vie : munitions et soins n'ont rien à remplir.
+    // Sans arme payante, en pleine vie : munitions et soins n'ont rien à remplir.
     const plein = (article: Article) => article === 'munitions' || article === 'soins'
     for (const [argentDeDepart, sinon] of [[RICHE, 'disponible'], [0, 'tropCher']] as const) {
       const partie = await creerPartie({ decor: ARENE, depart: dans(point), difficulte: { ...difficulte, argentDeDepart } })
@@ -172,27 +172,52 @@ test.for(D_EMBLEE)('C23, %s, %s : à un point d’argent près, l’achat est re
   juste.liberer()
 })
 
-// --- C21 : la seconde arme ---
+// --- C21 bis : toutes les armes achetées restent portées ---
 
-test('C21 : une arme achetée devient la seconde arme, neuve et en main, rechargement annulé ; acheter l’autre la remplace ; celle qu’on porte ne se rachète pas', async () => {
+/** L'ordre fixe des armes portées (amendement 1 de la spec) : la touche « 1 » prend la première portée, et ainsi de suite. */
+const ORDRE: NomArme[] = ['pistolet', 'pompe', 'assaut']
+
+test.for([['pompe', 'assaut'], ['assaut', 'pompe']] as const)('C21 bis, %s puis %s : l’arme achetée vient en main, neuve, rechargement annulé ; la première reste portée avec son chargeur, sa réserve et son délai de tir ; les armes portées se prennent par leur rang parmi elles, à deux comme à trois ; une arme portée ne se rachète pas', async ([premiere, autre]) => {
   const partie = await au('armurerie')
-  let argent = RICHE
+  const a = ARMES[premiere]
   expect(partie.etat.arme.portees).toEqual([neuve('pistolet')])
-  for (const [nom, autre] of [['pompe', 'assaut'], ['assaut', 'pompe'], ['pompe', 'assaut']] as const) {
-    expect(acheter(partie, nom)).toEqual([{ type: 'achat', article: nom, point: 'armurerie', prix: B.prix[nom] }])
-    argent -= B.prix[nom]
-    expect(partie.etat.argent).toBe(argent)
-    expect(partie.etat.arme).toMatchObject({ enMain: 1, recharge: 0 })
-    expect(partie.etat.arme.portees).toEqual([neuve('pistolet'), neuve(nom)])
-    expect(etats(partie)).toMatchObject({ [nom]: 'possede', [autre]: 'disponible' })
-    expect(acheter(partie, nom)).toEqual([{ type: 'refus', article: nom, raison: 'possede' }])
-    expect(partie.etat.argent).toBe(argent)
-    // Entamée et en cours de rechargement : celle qui la remplace arrive neuve, et celle-ci, rachetée plus tard, aussi.
-    avancer(partie, 1, { tir: true })
-    avancer(partie, 1, { recharger: true })
-    expect(partie.etat.arme.portees[1]).toEqual({ ...neuve(nom), balles: ARMES[nom].chargeur - 1 })
-    expect(partie.etat.arme.recharge).toBeGreaterThan(0)
+  expect(acheter(partie, premiere)).toEqual([{ type: 'achat', article: premiere, point: 'armurerie', prix: B.prix[premiere] }])
+  expect(partie.etat.arme).toMatchObject({ enMain: 1, recharge: 0, portees: [neuve('pistolet'), neuve(premiere)] })
+  expect(etats(partie)).toMatchObject({ [premiere]: 'possede', [autre]: 'disponible' })
+  // À deux armes, le rang se compte parmi les armes portées : l'arme payante est au rang 1, fusil d'assaut compris ; le rang 2 n'a pas d'arme.
+  for (const [rang, enMain] of [[0, 0], [2, 0], [1, 1], [2, 1]] as const) {
+    avancer(partie, 1, { prendre: rang })
+    expect(partie.etat.arme.enMain).toBe(enMain)
   }
+  // Entamée : un tir, le chargeur refait, encore un tir, et un rechargement en cours au moment d'acheter l'autre.
+  avancer(partie, 1, { tir: true })
+  avancer(partie, enPas(a.rechargement) + 1, { recharger: true })
+  avancer(partie, enPas(a.delai))
+  avancer(partie, 1, { tir: true })
+  avancer(partie, 1, { recharger: true })
+  const entamee = { nom: premiere, balles: a.chargeur - 1, reserve: a.reserve - 1 }
+  expect(partie.etat.arme.portees).toEqual([neuve('pistolet'), entamee])
+  expect(partie.etat.arme.recharge).toBeGreaterThan(0)
+
+  expect(acheter(partie, autre)).toEqual([{ type: 'achat', article: autre, point: 'armurerie', prix: B.prix[autre] }])
+  expect(partie.etat.argent).toBe(RICHE - B.prix[premiere] - B.prix[autre])
+  expect(partie.etat.arme.portees).toEqual(ORDRE.map((nom) => (nom === premiere ? entamee : neuve(nom))))
+  expect(partie.etat.arme).toMatchObject({ enMain: ORDRE.indexOf(autre), recharge: 0 })
+  // Reprise trois pas après son dernier tir, la première n'a pas fini son délai : l'achat de l'autre ne l'a pas raccourci.
+  expect(enPas(a.delai)).toBeGreaterThan(3)
+  avancer(partie, 1, { prendre: ORDRE.indexOf(premiere), tir: true })
+  expect(partie.etat.arme.portees[ORDRE.indexOf(premiere)]).toEqual(entamee)
+  for (const nom of [premiere, autre]) {
+    expect(etats(partie)[nom]).toBe('possede')
+    expect(acheter(partie, nom)).toEqual([{ type: 'refus', article: nom, raison: 'possede' }])
+  }
+  expect(partie.etat.argent).toBe(RICHE - B.prix[premiere] - B.prix[autre])
+  // Chaque rang prend son arme ; un rang sans arme ne change rien.
+  for (const rang of [2, 0, 1, 2, 3, -1]) {
+    avancer(partie, 1, { prendre: rang })
+    expect(partie.etat.arme.enMain).toBe(ORDRE[rang] ? rang : 2)
+  }
+  expect(partie.etat.arme.portees.map((p) => p.nom)).toEqual(ORDRE)
   partie.liberer()
 })
 
@@ -219,7 +244,7 @@ test('C24 : armure et soins remplissent, pour leur prix ; pleins, l’achat est 
   partie.liberer()
 })
 
-test.for(Object.keys(ARMES).filter((nom) => nom !== 'pistolet') as NomArme[])('C24, %s : les munitions remplissent sa réserve, pas son chargeur, pour leur prix ; pleine, ou sans seconde arme, l’achat est refusé', async (nom) => {
+test.for(Object.keys(ARMES).filter((nom) => nom !== 'pistolet') as NomArme[])('C24, %s : les munitions remplissent sa réserve, pas son chargeur, pour leur prix ; pleine, ou sans arme payante, l’achat est refusé', async (nom) => {
   const a = ARMES[nom]
   const sans = await au('armurerie')
   expect(acheter(sans, 'munitions')).toEqual([{ type: 'refus', article: 'munitions', raison: 'plein' }])
@@ -241,6 +266,35 @@ test.for(Object.keys(ARMES).filter((nom) => nom !== 'pistolet') as NomArme[])('C
   expect(acheter(partie, 'munitions')).toEqual([{ type: 'achat', article: 'munitions', point: 'armurerie', prix: B.prix.munitions }])
   expect(partie.etat.arme.portees).toEqual([neuve('pistolet'), { nom, balles, reserve: a.reserve }])
   expect(partie.etat.argent).toBe(RICHE - B.prix.munitions)
+  partie.liberer()
+})
+
+/** Tire devant soi, l'arme de ce rang en main, tant que `encore` le dit, puis laisse finir le rechargement ; un clic chargeur vide le refait. */
+function vider(partie: Partie, rang: number, encore: () => boolean) {
+  for (let n = 0; n < 20_000 && (encore() || partie.etat.arme.recharge > 0); n++) avancer(partie, 1, { prendre: rang, lacet: Math.PI, tir: n % 2 === 0 })
+  expect(encore()).toBe(false)
+}
+
+test('C25 bis : les munitions remplissent la réserve de chaque arme payante portée, pas son chargeur, pour leur prix unique ; elles sont « plein » quand toutes les réserves le sont', async () => {
+  const partie = await au('armurerie')
+  acheter(partie, 'pompe')
+  acheter(partie, 'assaut')
+  const portee = (nom: NomArme) => partie.etat.arme.portees[ORDRE.indexOf(nom)]!
+  expect(etats(partie).munitions).toBe('plein')
+  // Un chargeur refait puis un tir, pour le fusil d'assaut d'abord : dès qu'une réserve est entamée, il y a de quoi remplir.
+  for (const nom of ['assaut', 'pompe'] as const) {
+    vider(partie, ORDRE.indexOf(nom), () => portee(nom).reserve === ARMES[nom].reserve)
+    avancer(partie, enPas(ARMES[nom].delai))
+    avancer(partie, 1, { tir: true })
+    expect(portee(nom)).toEqual({ nom, balles: ARMES[nom].chargeur - 1, reserve: ARMES[nom].reserve - ARMES[nom].chargeur })
+    expect(etats(partie).munitions).toBe('disponible')
+  }
+  const { argent } = partie.etat
+  expect(acheter(partie, 'munitions')).toEqual([{ type: 'achat', article: 'munitions', point: 'armurerie', prix: B.prix.munitions }])
+  expect(partie.etat.arme.portees).toEqual(ORDRE.map((nom) => ({ ...neuve(nom), balles: ARMES[nom].chargeur - (nom === 'pistolet' ? 0 : 1) })))
+  expect(partie.etat.argent).toBe(argent - B.prix.munitions)
+  expect(acheter(partie, 'munitions')).toEqual([{ type: 'refus', article: 'munitions', raison: 'plein' }])
+  expect(partie.etat.argent).toBe(argent - B.prix.munitions)
   partie.liberer()
 })
 
@@ -307,7 +361,7 @@ test('C24 : chaque atout ne s’achète qu’une fois ; le second achat est refu
 
 // --- C25 : munitions lâchées ---
 
-test('C25 : sans seconde arme rien ne tombe ; avec, la boîte tombe où l’ennemi est mort, y reste pendant la vague et l’intermède, et disparaît à la fin de cet intermède', async () => {
+test('C25 : sans arme payante rien ne tombe ; avec, la boîte tombe où l’ennemi est mort, y reste pendant la vague et l’intermède, et disparaît à la fin de cet intermède', async () => {
   // Deux vagues par l'entrée du sud de la place, à dix mètres du joueur, des deux types. Tirage nul : toujours sous la chance, et sans dispersion.
   const vagues = [{ boules: 4, blindees: 1, entrees: [2], cadence: 0.5 }, { boules: 1, blindees: 0, entrees: [2], cadence: 0.5 }]
   const sans = await creerPartie({ decor: ARENE, difficulte: fragiles('pistolet', vagues, 1), hasard: () => 0 })
@@ -417,6 +471,26 @@ test('C25 : la boîte est ramassée à moins d’un mètre et rend à la réserv
   expect(seconde().reserve).toBeLessThan(a.reserve)
   expect(partie.etat.boites).toEqual([])
   expect(seconde().balles).toBe(a.chargeur)
+  partie.liberer()
+})
+
+test('C25 bis : une boîte ramassée rend sa part du code à la réserve de chaque arme payante portée', async () => {
+  // Le stand de tir avec une armurerie sous les pieds du joueur, et une boule au nord qu'une balle du fusil d'assaut tue : sa boîte, sur son chemin.
+  const decor: Decor = { ...STAND_DE_TIR, pointsDAchat: { armurerie: { x: [0, 4], z: [6, 10], niveau: 0 } } }
+  const partie = await creerPartie({ decor, depart: { x: 2, z: 8 }, hasard: () => 0, difficulte: { ...fragiles('assaut', B.vagues, 1), argentDeDepart: RICHE }, ennemis: [{ type: 'boule', x: 2, z: 2 }] })
+  avancer(partie, 1)
+  acheter(partie, 'pompe')
+  acheter(partie, 'assaut')
+  for (let n = 0; n < 60 && partie.etat.ennemis.length; n++) tirerSurLePlusProche(partie)
+  expect(partie.etat.boites).toHaveLength(1)
+  const [boite] = partie.etat.boites
+  // Des chargeurs vidés, dos à la boîte, jusqu'à ce qu'il manque à chaque réserve au moins le don d'une boîte.
+  const payantes = (['pompe', 'assaut'] as const).map((nom) => ({ nom, don: Math.ceil(PART_BOITE * ARMES[nom].reserve), portee: () => partie.etat.arme.portees[ORDRE.indexOf(nom)]! }))
+  for (const { nom, don, portee } of payantes) vider(partie, ORDRE.indexOf(nom), () => portee().reserve > ARMES[nom].reserve - don)
+  const avant = payantes.map(({ portee }) => ({ ...portee() }))
+  allerA(partie, boite!, () => expect(payantes.map(({ portee }) => portee())).toEqual(avant))
+  expect(payantes.map(({ portee }) => portee())).toEqual(avant.map((portee, rang) => ({ ...portee, reserve: portee.reserve + payantes[rang]!.don })))
+  expect(partie.etat.boites).toEqual([])
   partie.liberer()
 })
 

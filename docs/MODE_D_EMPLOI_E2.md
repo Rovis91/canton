@@ -19,7 +19,7 @@ Elles sont rappelées sur l'écran de départ et dans la pause.
 | Clic gauche | tirer |
 | Clic droit tenu | viser |
 | R | recharger |
-| 1, 2 ou la molette | changer d'arme (chiffres du haut du clavier, sans Maj) |
+| 1, 2, 3 ou la molette | changer d'arme : 1 le pistolet, 2 et 3 les armes achetées (chiffres du haut du clavier, sans Maj) |
 | 1 à 5, debout dans un carré orange | acheter l'article de la liste affichée |
 | E tenue, devant un cadre orange | poser une barricade, ou réparer celle qui est entamée (une seconde et demie) |
 | F tenue une demi-seconde | lancer la vague sans attendre la fin de l'intermède |
@@ -33,9 +33,9 @@ Windows ouvre une fenêtre « touches rémanentes » après cinq appuis rapides 
 
 1. **Le départ.** Tu es au milieu de la place, face à la halle. « Cliquer pour jouer » prend la souris. En haut de l'écran : « Intermède : 45 s ». En bas : ta vie, ton armure, ton argent à gauche ; ton arme et tes munitions (chargeur / réserve) à droite.
 2. **L'intermède** (45 secondes entre deux vagues, ou moins avec F). C'est le seul moment où l'on achète et où l'on construit.
-   - **Les deux points d'achat** sont des carrés orange au sol, avec une borne orange au milieu. L'armurerie est dans un coin de la place, derrière toi à gauche au départ : fusil à pompe, fusil d'assaut, munitions. L'infirmerie est à l'étage, sur la terrasse : soins, armure, et trois atouts gardés jusqu'à la mort (« Mains sûres », « Cuir épais », « Bricoleur »). Entre dans le carré : la liste s'affiche avec les prix, et dit ce qui est « trop cher » ou « possédé ».
+   - **Les deux points d'achat** sont des carrés orange au sol, avec une borne orange au milieu. L'armurerie est dans un coin de la place, derrière toi à gauche au départ : fusil à pompe, fusil d'assaut, munitions. Une arme achetée s'ajoute à celles que tu portes : tu gardes le pistolet et toutes tes armes achetées, et « munitions » les remplit toutes d'un coup. L'infirmerie est à l'étage, sur la terrasse : soins, armure, et trois atouts gardés jusqu'à la mort (« Mains sûres », « Cuir épais », « Bricoleur »). Entre dans le carré : la liste s'affiche avec les prix, et dit ce qui est « trop cher » ou « possédé ».
    - **Les barricades** se posent sur trois passages entourés d'un cadre orange. Approche-toi : l'écran dit « E tenue : poser la barricade » et le prix. Si tu lis « Recule pour poser », tu es dans le passage. Une barricade arrête les ennemis et toi, pas tes balles.
-3. **La vague.** Les ennemis sortent des carrés rouges marqués au sol. Les boules violettes sont lentes et nombreuses ; les boules blindées, plus grosses et bleu sombre, arrivent à la vague 4. Avant de frapper, un ennemi devient jaune et le bord de l'écran s'allume : recule. Touché, l'écran rougit ; l'armure prend la moitié du coup. Chaque ennemi tué rapporte de l'argent, et parfois une boîte orange de munitions pour ta seconde arme, à ramasser en passant dessus.
+3. **La vague.** Les ennemis sortent des carrés rouges marqués au sol. Les boules violettes sont lentes et nombreuses ; les boules blindées, plus grosses et bleu sombre, arrivent à la vague 4. Avant de frapper, un ennemi devient jaune et le bord de l'écran s'allume : recule. Touché, l'écran rougit ; l'armure prend la moitié du coup. Chaque ennemi tué rapporte de l'argent, et parfois une boîte orange de munitions pour tes armes achetées, à ramasser en passant dessus.
 4. **Les ennemis et tes barricades.** Si le détour est court, ils contournent ; s'il est long, ils cassent. L'écran te prévient : « Barricade attaquée », puis « Barricade détruite », avec son nom. Dès le premier coup reçu, elle se répare à l'intermède suivant pour la moitié du prix ; à moitié cassée, elle perd des planches.
 5. **La fin de la vague** verse une prime, et l'intermède recommence. Les dix premières vagues sont de plus en plus dures ; ensuite la dixième revient, encore plus dure.
 6. **La mort.** L'écran donne la vague atteinte et la durée. « Rejouer » relance tout de suite, même difficulté.
@@ -45,6 +45,7 @@ Windows ouvre une fenêtre « touches rémanentes » après cinq appuis rapides 
 ## À savoir avant de jouer
 
 - Dans le carré de l'armurerie, les touches 1 à 5 achètent : pour changer d'arme à cet endroit, c'est la molette.
+- Tes armes sont toujours rangées dans le même ordre : pistolet, fusil à pompe, fusil d'assaut. Avec le seul fusil d'assaut, il est sur la touche 2 ; avec les deux, le fusil à pompe est sur 2 et le fusil d'assaut sur 3. En bas à droite, l'écran montre les munitions de l'arme que tu as en main.
 - Entouré d'ennemis, tu ne sors qu'en tuant ou en sautant par-dessus une boule. Et quand tu pousses dans un coin entre un mur et une boule, ou entre deux boules, tu restes arrêté une demi-seconde à une seconde.
 - Les trois armes ont le même son : le travail du son vient plus tard, comme tu l'as demandé.
 - Les prix, les vagues et la solidité des barricades ont été réglés par des robots sur la difficulté B seulement. A est très clémente.

@@ -155,16 +155,16 @@ _Éviter_ : bonus, récompense
 Le répit avant la première vague puis entre deux vagues, 45 s au plus, que le joueur écourte en tenant une touche une demi-seconde : le seul moment où l'on achète, construit et répare.
 _Éviter_ : pause (c'est autre chose), entracte, phase d'achat
 
-**Seconde arme** :
-L'arme payante que le joueur porte en plus du pistolet : le fusil à pompe ou le fusil d'assaut. Sa réserve de munitions est finie, celle du pistolet ne l'est pas ; acheter l'autre la remplace.
-_Éviter_ : arme principale, arme secondaire
+**Arme payante** :
+Une arme achetée à l'armurerie : le fusil à pompe ou le fusil d'assaut. Le joueur porte le pistolet et toutes les armes payantes qu'il a achetées, rangées dans l'ordre pistolet, fusil à pompe, fusil d'assaut ; en acheter une n'en retire aucune. Leur réserve de munitions est finie, celle du pistolet ne l'est pas.
+_Éviter_ : seconde arme, arme principale, arme secondaire
 
 **Atout** :
 Un avantage acheté à l'infirmerie, une seule fois, gardé jusqu'à la fin de la partie : « Mains sûres » (rechargement plus court), « Cuir épais » (vie maximale plus haute), « Bricoleur » (poser et réparer coûte moins cher).
 _Éviter_ : perk, bonus, amélioration
 
 **Munitions lâchées** :
-La boîte de munitions pour la seconde arme qu'un ennemi tué laisse parfois au sol, par tirage à graine, et seulement si le joueur porte une seconde arme. Elle se ramasse en passant à moins d'un mètre, au même niveau, rend une part de la réserve, et disparaît à la fin de l'intermède suivant.
+La boîte de munitions qu'un ennemi tué laisse parfois au sol, par tirage à graine, et seulement si le joueur porte une arme payante. Elle se ramasse en passant à moins d'un mètre, au même niveau, rend une part de sa réserve à chaque arme payante portée, et disparaît à la fin de l'intermède suivant.
 _Éviter_ : loot, drop, butin
 
 **À portée de coup** :

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { CHIFFRES, TOUCHES, commandeChiffre, commandesClavier, tourner } from './touches.ts'
+import { CHIFFRES, TOUCHES, commandeChiffre, commandesClavier, rangDeMolette, tourner } from './touches.ts'
 
 test('les touches sont lues par position (codes physiques)', () => {
   expect(TOUCHES).toMatchObject({ KeyW: 'avancer', KeyS: 'reculer', KeyA: 'gauche', KeyD: 'droite', ShiftLeft: 'sprint', Space: 'saut', KeyR: 'recharger', KeyF: 'ecourter', KeyE: 'interagir' })
@@ -26,6 +26,15 @@ test('une touche chiffre achète tant que la liste d’un point d’achat est af
   expect(commandeChiffre(1, false)).toEqual({ acheter: null, prendre: 1 })
   expect(commandeChiffre(null, true)).toEqual({ acheter: null, prendre: null })
   expect(commandeChiffre(null, false)).toEqual({ acheter: null, prendre: null })
+})
+
+test('la molette parcourt les armes portées, dans leur ordre vers le bas, à rebours vers le haut, en boucle', () => {
+  expect([0, 1, 2].map((enMain) => rangDeMolette(enMain, 3, 1))).toEqual([1, 2, 0])
+  expect([0, 1, 2].map((enMain) => rangDeMolette(enMain, 3, -1))).toEqual([2, 0, 1])
+  expect([0, 1].map((enMain) => rangDeMolette(enMain, 2, 1))).toEqual([1, 0])
+  expect([0, 1].map((enMain) => rangDeMolette(enMain, 2, -1))).toEqual([1, 0])
+  // Avec le pistolet seul, il n'y a rien d'autre à prendre.
+  expect([1, -1].map((cran) => rangDeMolette(0, 1, cran))).toEqual([0, 0])
 })
 
 test('la vue tourne à gauche quand la souris va à gauche, et le regard s’arrête à la verticale', () => {

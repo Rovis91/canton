@@ -28,6 +28,9 @@ export function commandeChiffre(rang: number | null, listeAffichee: boolean) {
   return { acheter: listeAffichee ? rang : null, prendre: listeAffichee ? null : rang }
 }
 
+/** Le rang de l'arme que donne un cran de molette : la suivante des armes portées vers le bas (cran 1), la précédente vers le haut (-1), en boucle. */
+export const rangDeMolette = (enMain: number, portees: number, cran: number) => (enMain + cran + portees) % portees
+
 /** Commandes du clavier d'après les codes des touches tenues. */
 export function commandesClavier(tenues: ReadonlySet<string>) {
   const tenue = (action: Action) => [...tenues].some((code) => TOUCHES[code] === action)

@@ -69,12 +69,13 @@ export interface RobotJoueur {
 
 /** L'article que la liste de la spec fait acheter à ce robot dans cet état, ou null s'il n'a plus rien à acheter. */
 export function articleVoulu(nom: NomRobot, etat: Etat, prix: Difficulte['prix']): Article | null {
-  const seconde = etat.arme.portees[1]
+  const { portees } = etat.arme
   if (etat.vie < etat.vieMax / 2 && prix.soins <= etat.argent) return 'soins'
-  if (seconde?.reserve === 0 && prix.munitions <= etat.argent) return 'munitions'
+  if (portees.some((portee) => portee.reserve === 0) && prix.munitions <= etat.argent) return 'munitions'
   if (nom === 'coureur') return null
-  const achetes = new Set<Article>(etat.journal.vagues.flatMap((v) => v.achats.map((a) => a.article)))
-  const [moinsCher] = A_ACHETER_UNE_FOIS.filter((article) => !achetes.has(article)).sort((a, b) => prix[a] - prix[b])
+  // Jamais achetés : une arme achetée reste portée, un atout acheté reste possédé.
+  const acquis: string[] = [...portees.map((portee) => portee.nom), ...etat.atouts]
+  const [moinsCher] = A_ACHETER_UNE_FOIS.filter((article) => !acquis.includes(article)).sort((a, b) => prix[a] - prix[b])
   if (moinsCher && prix[moinsCher] <= etat.argent) return moinsCher
   return etat.armure < JOUEUR.armure && prix.armure <= etat.argent ? 'armure' : null
 }
@@ -127,9 +128,9 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
       if ((visee?.e.id ?? null) !== cible) [cible, reaction] = [visee?.e.id ?? null, PAS_DE_REACTION]
       else if (reaction > 0) reaction--
 
-      // Où aller. Une boîte de munitions à moins de 5 m, quand la réserve de la seconde arme n'est pas pleine, passe d'abord.
-      const seconde = etat.arme.portees[1]
-      const boite = seconde && seconde.reserve < ARMES[seconde.nom].reserve ? etat.boites.find((b) => memeNiveau(b.pieds) && auSol(b, moi) < RAYON_DES_BOITES) : undefined
+      // Où aller. Une boîte de munitions à moins de 5 m, quand la réserve d'une arme portée n'est pas pleine, passe d'abord.
+      const { portees } = etat.arme
+      const boite = portees.some((portee) => portee.reserve < ARMES[portee.nom].reserve) ? etat.boites.find((b) => memeNiveau(b.pieds) && auSol(b, moi) < RAYON_DES_BOITES) : undefined
       let but: Point | null = boite ? { x: boite.x, y: boite.pieds, z: boite.z } : null
       const commandes: Commandes = { ...COMMANDES_NEUTRES }
       const debutDeVague = etat.moment === 'vague' && !enVague
@@ -197,11 +198,14 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
       }
       Object.assign(commandes, vue)
 
-      // Le tir : la seconde arme tant qu'elle a des munitions ; la cible en joue, la réaction passée, et assez proche pour être
-      // au moins moitié aussi large que le cône où partent ses balles (dispersion en visant, plus la moitié de son erreur).
-      const enMain = seconde && seconde.balles + seconde.reserve > 0 ? 1 : 0
+      // L'arme : la dernière arme payante achetée tant qu'il lui reste des munitions, sinon une autre qui en a, sinon le pistolet.
+      const chargees = portees.slice(1).filter((payante) => payante.balles + payante.reserve > 0)
+      const derniere = etat.journal.vagues.flatMap((v) => v.achats).findLast((a) => a.article in ARMES)?.article
+      const portee = chargees.find((payante) => payante.nom === derniere) ?? chargees[0] ?? portees[0]!
+      const enMain = portees.indexOf(portee)
       commandes.prendre = enMain === etat.arme.enMain ? null : enMain
-      const portee = etat.arme.portees[enMain]!
+      // Le tir : la cible en joue, la réaction passée, et assez proche pour être au moins moitié aussi large que le cône où
+      // partent ses balles (dispersion en visant, plus la moitié de son erreur).
       const arme = ARMES[portee.nom]
       commandes.recharger = portee.balles === 0
       const tire = visee !== undefined && enJoue && reaction === 0 && visee.distance * Math.tan(arme.dispersionVisee * RADIANS + ERREUR_DE_VISEE / 2) <= 2 * TYPES[visee.e.type].rayon

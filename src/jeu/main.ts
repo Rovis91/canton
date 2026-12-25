@@ -12,7 +12,7 @@ import { pasAJouer } from './horloge.ts'
 import { journalDuJeu, lireJournaux, rangerJournal, type Images } from './journaux.ts'
 import { PARTIE_DE_MESURE, RETARD_MS, compterImages, texteMesure } from './mesure.ts'
 import { creerSon } from './son.ts'
-import { CHIFFRES, TOUCHES, commandeChiffre, commandesClavier, tourner, type Vue } from './touches.ts'
+import { CHIFFRES, TOUCHES, commandeChiffre, commandesClavier, rangDeMolette, tourner, type Vue } from './touches.ts'
 
 const element = <T extends HTMLElement>(id: string) => document.querySelector<T>(`#${id}`)!
 const canvas = element<HTMLCanvasElement>('scene')
@@ -101,10 +101,10 @@ Object.assign(globalThis, { canton: diagnostic })
 
 const tenues = new Set<string>()
 const souris = { tir: false, viser: false }
-/** Un clic de tir attend son pas : relâché avant le pas suivant, il compte quand même. De même une touche chiffre (son rang) et un cran de molette. */
+/** Un clic de tir attend son pas : relâché avant le pas suivant, il compte quand même. De même une touche chiffre (son rang) et un cran de molette (son sens). */
 let clicEnAttente = false
 let chiffre: number | null = null
-let molette = false
+let molette = 0
 let vue: Vue = { lacet: 0, tangage: 0 }
 let enJeu = false
 let avant = { joueur: partie.etat.joueur, ennemis: partie.etat.ennemis }
@@ -126,7 +126,7 @@ const NOMS: Record<NomArme | Article, string> = {
   bricoleur: 'Bricoleur',
 }
 const EFFETS: Partial<Record<Article, string>> = {
-  munitions: 'remplit la réserve',
+  munitions: 'remplit la réserve de chaque arme',
   soins: 'rend toute la vie',
   armure: 'armure complète',
   mainsSures: 'recharger plus vite',
@@ -139,8 +139,8 @@ const EMPLACEMENTS_A_L_ECRAN: Record<string, string> = { pont: 'pont de la mezza
 const REFUS_DE_POSE = { vague: 'entre les vagues seulement', dedans: 'Recule pour poser', tropCher: 'pas assez d’argent' }
 const emplacementALEcran = (nom: string) => EMPLACEMENTS_A_L_ECRAN[nom] ?? nom
 const ETATS: Record<EtatArticle, string> = { disponible: '', possede: ' — possédé', plein: ' — déjà au maximum', tropCher: ' — trop cher' }
-/** Ce que l'écran dit de l'état d'un article ; les munitions sans seconde arme ont leur phrase. */
-const etatALEcran = (article: Article, etat: EtatArticle) => (article === 'munitions' && etat === 'plein' && !partie.etat.arme.portees[1] ? ' — pas de seconde arme' : ETATS[etat])
+/** Ce que l'écran dit de l'état d'un article ; les munitions sans arme payante ont leur phrase. */
+const etatALEcran = (article: Article, etat: EtatArticle) => (article === 'munitions' && etat === 'plein' && !partie.etat.arme.portees[1] ? ' — aucune arme achetée' : ETATS[etat])
 
 // Le panneau : écran de départ avant le premier pas, écran de fin quand la partie est finie, panneau de pause entre les deux.
 function afficherPanneau() {
@@ -241,7 +241,8 @@ document.addEventListener('pointerlockchange', () => {
   if (enJeu) return
   // Le jeu n'a plus la souris : pause, ou fin de la partie.
   tenues.clear()
-  souris.tir = souris.viser = clicEnAttente = molette = false
+  souris.tir = souris.viser = clicEnAttente = false
+  molette = 0
   chiffre = null
   afficherPanneau()
 })
@@ -254,8 +255,8 @@ addEventListener('keydown', (e) => {
   // Les touches du jeu ne doivent pas agir sur la page (Espace la fait défiler ou reclique un bouton) ; les autres, comme F5, restent au navigateur.
   if (TOUCHES[e.code] || e.code in CHIFFRES) e.preventDefault()
 })
-// La molette passe d'une arme à l'autre.
-document.addEventListener('wheel', () => { if (enJeu) molette = true }, { passive: true })
+// La molette parcourt les armes portées : un cran vers le bas donne la suivante, vers le haut la précédente.
+document.addEventListener('wheel', (e) => { if (enJeu) molette = Math.sign(e.deltaY) }, { passive: true })
 addEventListener('keyup', (e) => tenues.delete(e.code))
 document.addEventListener('mousemove', (e) => {
   if (enJeu) vue = tourner(vue, e.movementX, e.movementY, reglages.sensibilite)
@@ -391,8 +392,9 @@ affichage.moteur.setAnimationLoop((instant) => {
         ? robot.commandes(partie.etat)
         : robotJoueur
           ? robotJoueur.commandes(partie.etat)
-          : { ...commandesClavier(tenues), ...souris, ...vue, tir: souris.tir || clicEnAttente, acheter, prendre: prendre ?? (molette ? 1 - partie.etat.arme.enMain : null) }
-      clicEnAttente = molette = false
+          : { ...commandesClavier(tenues), ...souris, ...vue, tir: souris.tir || clicEnAttente, acheter, prendre: prendre ?? (molette ? rangDeMolette(partie.etat.arme.enMain, partie.etat.arme.portees.length, molette) : null) }
+      clicEnAttente = false
+      molette = 0
       chiffre = null
       // Le robot se regarde de ses yeux : aucune caméra fixe ne voit toute l'arène par-dessus ses murs de 8 m.
       if (robot) vue = { lacet: commandes.lacet, tangage: 0 }

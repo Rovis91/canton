@@ -1,8 +1,8 @@
 // Critères C4, C5 et C6 de la spec E1 : le robot sur circuit, sans affichage, dans le stand de tir. Critère C4 de la spec E2 : dans l'arène.
 import { expect, test } from 'vitest'
 import type { Article } from './achats.ts'
-import { ARENE, ETAGE, LIAISONS, ZONES, type Surface } from './arene.ts'
-import { ARMES } from './arme.ts'
+import { ARENE, ETAGE, LIAISONS, POINTS_D_ACHAT, ZONES, type Surface } from './arene.ts'
+import { ARMES, type NomArme } from './arme.ts'
 import { TRAVEES } from './decor.ts'
 import { DIFFICULTES, sansDegat, type Difficulte } from './difficulte.ts'
 import { COMMANDES_NEUTRES, JOUEUR, creerPartie, type Commandes, type Etat, type Options } from './partie.ts'
@@ -190,8 +190,62 @@ test('l’économe achète dans l’ordre de la spec : soins sous la moitié de 
   expect(etat.vie).toBeLessThan(etat.vieMax / 2)
   expect(etat.arme.portees[1]).toMatchObject({ nom: 'assaut', reserve: 0 })
   while (!etat.finie && etat.moment === 'intermede') partie.avancer(robot.commandes(etat))
-  expect(etat.journal.vagues[1]!.achats.map((a) => a.article)).toEqual(['soins', 'munitions', ...parPrix(riche.prix), 'armure'])
+  // Le fusil d'assaut, porté dès le début, ne se rachète pas.
+  expect(etat.journal.vagues[1]!.achats.map((a) => a.article)).toEqual(['soins', 'munitions', ...parPrix(riche.prix).filter((article) => article !== 'assaut'), 'armure'])
   expect(etat.journal.vagues.flatMap((v) => v.constructions)).toEqual([])
+  robot.liberer()
+  partie.liberer()
+})
+
+test.for([['pompe', 'assaut'], ['assaut', 'pompe']] as const)('robots, %s puis %s : il tient la dernière arme payante achetée tant qu’il lui reste des munitions, sinon l’autre, sinon le pistolet ; dès qu’une réserve n’est plus pleine il va à la boîte, et vide, l’économe veut des munitions', async ([premiere, derniere]) => {
+  // Dans le carré de l'armurerie, retenu dans le premier intermède, sans ennemi : le test achète et tire, le robot dit ce qu'il ferait.
+  const { x, z, niveau } = POINTS_D_ACHAT.armurerie
+  const difficulte: Difficulte = { ...B, argentDeDepart: 100_000 }
+  const partie = await creerPartie({ decor: ARENE, depart: { x: x[0] + 1, z: z[0] + 1, pieds: niveau }, ennemis: [], difficulte })
+  const robot = await creerRobotJoueur('econome', difficulte, 1)
+  const { etat } = partie
+  const portee = (nom: NomArme) => etat.arme.portees.find((p) => p.nom === nom)!
+  /** L'arme que le robot prend ou garde en main à ce pas, et l'article qu'il achète. */
+  const tenue = () => etat.arme.portees[robot.commandes(etat).prendre ?? etat.arme.enMain]!.nom
+  const voulu = () => etat.liste!.articles[robot.commandes(etat).acheter ?? -1]?.nom
+  /** Une boîte posée à deux mètres au sud, à l'opposé de l'infirmerie où ses achats l'appellent : y marche-t-il ? */
+  const vaALaBoite = () => {
+    const boite = { x: etat.joueur.x, z: etat.joueur.z + 2, pieds: etat.joueur.pieds }
+    const { lacet, avant, droite } = robot.commandes({ ...etat, boites: [boite] })
+    return -Math.cos(lacet) * avant - Math.sin(lacet) * droite > 0.9
+  }
+  const jouer = (commandes: Partial<Commandes>) => partie.avancer({ ...COMMANDES_NEUTRES, ...commandes })
+  /** Tire cette arme tant que `encore` le dit, puis laisse finir le rechargement. */
+  const vider = (nom: NomArme, encore: () => boolean) => {
+    for (let n = 0; n < 20_000 && (encore() || etat.arme.recharge > 0); n++) jouer({ prendre: etat.arme.portees.indexOf(portee(nom)), tir: n % 2 === 0 })
+    expect(encore()).toBe(false)
+  }
+  for (const article of [premiere, derniere]) jouer({ acheter: etat.liste!.articles.findIndex((a) => a.nom === article) })
+  expect(etat.arme.portees.map((p) => p.nom)).toEqual(['pistolet', 'pompe', 'assaut'])
+
+  // Quelle que soit l'arme en main, il prend la dernière achetée ; rien n'est vide, il ne veut pas de munitions.
+  for (const enMain of [0, 1, 2]) {
+    jouer({ prendre: enMain })
+    expect(tenue()).toBe(derniere)
+  }
+  expect(voulu()).not.toBe('munitions')
+  expect(vaALaBoite()).toBe(false)
+  // Sa réserve vide, il lui reste un chargeur : il la tient encore, et veut des munitions, l'autre réserve fût-elle pleine.
+  vider(derniere, () => portee(derniere).reserve > 0)
+  expect(portee(derniere).balles).toBeGreaterThan(0)
+  expect(portee(premiere)).toMatchObject({ reserve: ARMES[premiere].reserve })
+  expect(tenue()).toBe(derniere)
+  expect(voulu()).toBe('munitions')
+  expect(vaALaBoite()).toBe(true)
+  // Plus une balle : l'autre arme payante, tant qu'elle en a ; puis le pistolet.
+  vider(derniere, () => portee(derniere).balles > 0)
+  expect(tenue()).toBe(premiere)
+  jouer({ prendre: 0 })
+  expect(tenue()).toBe(premiere)
+  vider(premiere, () => portee(premiere).balles + portee(premiere).reserve > 0)
+  expect(tenue()).toBe('pistolet')
+  jouer({ prendre: 0 })
+  expect(tenue()).toBe('pistolet')
   robot.liberer()
   partie.liberer()
 })

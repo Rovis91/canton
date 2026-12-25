@@ -26,7 +26,7 @@ export interface Difficulte {
   argentDeDepart: number
   /** Le prix de chaque article des points d'achat. */
   prix: Record<Article, number>
-  /** Chance, de 0 à 1, qu'un ennemi tué laisse une boîte de munitions pour la seconde arme. */
+  /** Chance, de 0 à 1, qu'un ennemi tué laisse une boîte de munitions pour les armes payantes. */
   chanceMunitions: number
   /**
    * La barricade : son prix, sa solidité quand elle est intacte (chaque coup d'un ennemi lui retire les dégâts de son type),

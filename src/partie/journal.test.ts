@@ -208,7 +208,7 @@ test('C29, « tout est acheté » : les deux armes payantes achetées au moins u
     for (let n = 0; n < 1200 && partie.etat.moment === 'vague'; n++) tirer(partie)
     expect(partie.etat).toMatchObject({ moment: 'intermede', vague: 1 })
     for (let n = 0; n < 120 && partie.etat.liste?.point !== 'infirmerie'; n++) avancer(partie, 1, { avant: 1, lacet: SUD })
-    // Ce qui se rachète sans fin ne compte pas ; les trois atouts sans la seconde arme ne suffisent pas.
+    // Ce qui se rachète sans fin ne compte pas ; les trois atouts sans l'autre arme ne suffisent pas.
     acheter(partie, 'armure')
     for (const atout of atouts) acheter(partie, atout)
     expect(journal.toutAchete, `sans ${derniere}`).toBeNull()

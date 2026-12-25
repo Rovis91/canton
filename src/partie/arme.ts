@@ -1,5 +1,5 @@
-// Les armes du joueur : le pistolet, au réglage de tir retenu par le porteur à E1 (« nerveux »), toujours porté, et une seconde
-// arme au plus, fusil à pompe ou fusil d'assaut. Une seule série de valeurs, toutes de sensation. Logique pure : ni physique, ni affichage.
+// Les armes du joueur : le pistolet, au réglage de tir retenu par le porteur à E1 (« nerveux »), toujours porté, et les armes
+// payantes qu'il a achetées, fusil à pompe et fusil d'assaut. Une seule série de valeurs, toutes de sensation. Logique pure : ni physique, ni affichage.
 import { PAS, enPas } from './pas.ts'
 
 interface Arme {
@@ -30,13 +30,15 @@ export const ARMES = {
 } satisfies Record<string, Arme>
 
 export type NomArme = keyof typeof ARMES
+/** L'ordre fixe des armes portées : pistolet, fusil à pompe, fusil d'assaut. */
+const ORDRE = Object.keys(ARMES) as NomArme[]
 export const PISTOLET = ARMES.pistolet
 
 /** Le relèvement de la vue se résorbe à cette vitesse, en degrés par seconde. */
 export const RESORPTION = 6
 /** Le relèvement cumulé ne dépasse jamais cet angle, en degrés. */
 export const RECUL_MAX = 8
-/** Part de sa réserve pleine qu'une boîte de munitions lâchée par un ennemi rend à la seconde arme. */
+/** Part de sa réserve pleine qu'une boîte de munitions lâchée par un ennemi rend à chaque arme payante portée. */
 export const PART_BOITE = 0.25
 
 const RADIANS = Math.PI / 180
@@ -51,7 +53,7 @@ export interface Portee {
 }
 
 export interface EtatArme {
-  /** Les armes portées : le pistolet, puis la seconde arme s'il y en a une. */
+  /** Les armes portées, dans leur ordre fixe : le pistolet, puis les armes payantes achetées. */
   portees: Portee[]
   /** Rang, dans `portees`, de l'arme en main. */
   enMain: number
@@ -77,28 +79,27 @@ export interface CommandesArme {
 const neuve = (nom: NomArme): Portee => ({ nom, balles: ARMES[nom].chargeur, reserve: ARMES[nom].reserve })
 
 export function creerArme(hasard: () => number) {
-  /** Pas avant le prochain tir permis, par arme portée : un aller-retour d'une arme à l'autre ne raccourcit pas son délai. */
-  let attentes = [0, 0]
+  /** Pas avant le prochain tir permis, par arme : un aller-retour d'une arme à l'autre ne raccourcit pas son délai. */
+  const attentes = Object.fromEntries(ORDRE.map((nom) => [nom, 0])) as Record<NomArme, number>
   let tirTenu = false
   const etat: EtatArme = { portees: [neuve('pistolet')], enMain: 0, recul: 0, recharge: 0, vise: false }
 
   return {
     etat,
-    /** Cette arme devient la seconde arme, neuve et en main, à la place de celle qu'on portait ; le rechargement en cours est annulé. */
+    /** Cette arme rejoint les armes portées, neuve et en main, sans en retirer aucune ; le rechargement en cours est annulé. */
     porter(nom: NomArme) {
-      etat.portees[1] = neuve(nom)
-      attentes[1] = 0
-      etat.enMain = 1
+      etat.portees = [...etat.portees.filter((portee) => portee.nom !== nom), neuve(nom)].sort((a, b) => ORDRE.indexOf(a.nom) - ORDRE.indexOf(b.nom))
+      attentes[nom] = 0
+      etat.enMain = etat.portees.findIndex((portee) => portee.nom === nom)
       etat.recharge = 0
     },
-    /** Rend à la réserve de la seconde arme cette part de son plein, sans le dépasser. */
+    /** Rend à la réserve de chaque arme payante portée cette part de son plein, sans le dépasser. */
     remplir(part: number) {
-      const seconde = etat.portees[1]
-      if (seconde) seconde.reserve = Math.min(ARMES[seconde.nom].reserve, seconde.reserve + Math.ceil(part * ARMES[seconde.nom].reserve))
+      for (const portee of etat.portees.slice(1)) portee.reserve = Math.min(ARMES[portee.nom].reserve, portee.reserve + Math.ceil(part * ARMES[portee.nom].reserve))
     },
     /** Avance d'un pas ; si un tir part, rend la direction (vecteur unitaire) de chacune de ses balles ou de ses plombs. */
     avancer({ tir, viser, recharger, prendre, rechargement, lacet, tangage }: CommandesArme): [number, number, number][] | null {
-      attentes = attentes.map((attente) => attente - 1)
+      for (const nom of ORDRE) attentes[nom]--
       etat.recul = Math.max(0, etat.recul - RESORPTION * PAS)
       etat.vise = viser
       // Changer d'arme est immédiat et annule le rechargement en cours : l'arme prise peut tirer à ce pas.
@@ -124,10 +125,10 @@ export function creerArme(hasard: () => number) {
         etat.recharge = enPas(a.rechargement * rechargement)
         return null
       }
-      if (!clic || attentes[etat.enMain]! > 0 || portee.balles === 0) return null
+      if (!clic || attentes[portee.nom] > 0 || portee.balles === 0) return null
 
       portee.balles--
-      attentes[etat.enMain] = enPas(a.delai)
+      attentes[portee.nom] = enPas(a.delai)
       // Le tir part dans l'axe du viseur au clic : la vue relevée de ce qu'il reste du recul. Ce tir la relève ensuite, une fois.
       const hauteur = Math.min(Math.PI / 2, tangage + etat.recul * RADIANS) // jamais au-delà de la verticale
       etat.recul = Math.min(RECUL_MAX, etat.recul + a.recul)
