@@ -1,0 +1,106 @@
+/* La page des goules : les commandes à gauche, la goule à droite. Mêmes teintes que le jeu. */
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #1c1f1e;
+  color: #f1efe6;
+  font: 15px/1.45 system-ui, sans-serif;
+}
+
+body {
+  display: grid;
+  grid-template-columns: 21rem 1fr;
+}
+
+#scene {
+  display: block;
+  width: 100%;
+  height: 100vh;
+  min-width: 0;
+  cursor: grab;
+}
+
+#commandes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  box-sizing: border-box;
+  height: 100vh;
+  padding: 0.8rem 1rem;
+  overflow-y: auto;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.2rem;
+  letter-spacing: 0.08em;
+}
+
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  margin: 0;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid #4a504d;
+  border-radius: 4px;
+}
+
+legend {
+  padding: 0 0.3rem;
+  color: #b9bdb8;
+}
+
+#mouvements {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+button,
+select {
+  padding: 0.35rem 0.7rem;
+  border: 0;
+  border-radius: 4px;
+  background: #2b302e;
+  color: inherit;
+  font: inherit;
+  outline: 1px solid #8a8f8c;
+  cursor: pointer;
+}
+
+button.principal,
+button[aria-pressed='true'] {
+  background: #e8833a;
+  color: #1c1f1e;
+  font-weight: 600;
+  outline: 0;
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+input[type='range'] {
+  width: 100%;
+  vertical-align: middle;
+}
+
+#etat,
+#aide,
+pre {
+  margin: 0;
+  font: inherit;
+  font-size: 0.9rem;
+  white-space: pre-wrap;
+}
+
+#aide {
+  color: #b9bdb8;
+}

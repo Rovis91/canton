@@ -1,0 +1,125 @@
+import { Quaternion } from 'three'
+import { expect, test } from 'vitest'
+import { DELAI_CHUTE, PAS_CHUTE, creerChute, decrireChute, formeBasse, plusBas, preparerChute, type Chute, type Description, type Os, type Pose, type Triplet } from './chute.ts'
+
+// Le squelette de la goule de base au repos, arrondi au millimètre (relevé dans goule-base.glb).
+const os = (nom: string, parent: string | null, tete: Triplet, direction: Triplet): Os => ({ nom, parent, tete, direction })
+const cote = (c: 'g' | 'd'): Os[] => {
+  const s = c === 'g' ? 1 : -1
+  return [
+    os(`cuisse_${c}`, 'bassin', [s * 0.088, 0.86, 0], [s * 0.02, -0.999, 0.03]),
+    os(`jambe_${c}`, `cuisse_${c}`, [s * 0.096, 0.46, 0.012], [s * 0.005, -0.998, -0.064]),
+    os(`pied_${c}`, `jambe_${c}`, [s * 0.098, 0.085, -0.012], [s * 0.114, -0.37, 0.922]),
+    os(`epaule_${c}`, 'poitrine', [s * 0.025, 1.36, -0.008], [s * 0.96, -0.279, 0]),
+    os(`bras_${c}`, `epaule_${c}`, [s * 0.156, 1.322, -0.008], [s * 0.375, -0.927, 0]),
+    os(`avantbras_${c}`, `bras_${c}`, [s * 0.257, 1.072, -0.008], [s * 0.371, -0.918, 0.139]),
+    os(`main_${c}`, `avantbras_${c}`, [s * 0.346, 0.851, 0.025], [s * 0.371, -0.918, 0.139]),
+  ]
+}
+const SQUELETTE: Os[] = [
+  os('bassin', null, [0, 0.9, 0], [0, 1, 0]),
+  os('ventre', 'bassin', [0, 1.02, 0], [0, 1, -0.025]),
+  os('poitrine', 'ventre', [0, 1.18, -0.004], [0, 1, -0.009]),
+  os('cou', 'poitrine', [0, 1.4, 0], [0, 0.97, 0.243]),
+  os('tete', 'cou', [0, 1.48, 0.02], [0, 1, 0]),
+  os('machoire', 'tete', [0, 1.505, 0.01], [0, -0.473, 0.881]),
+  ...cote('g'),
+  ...cote('d'),
+]
+const RAYONS: Record<string, number> = { bassin: 0.176, ventre: 0.165, poitrine: 0.156, cou: 0.067, tete: 0.096, machoire: 0.058 }
+for (const c of ['g', 'd']) Object.assign(RAYONS, { [`epaule_${c}`]: 0.07, [`bras_${c}`]: 0.062, [`avantbras_${c}`]: 0.037, [`main_${c}`]: 0.045, [`cuisse_${c}`]: 0.107, [`jambe_${c}`]: 0.085, [`pied_${c}`]: 0.069 })
+
+const description = decrireChute(SQUELETTE, RAYONS)
+const debout = (d: Description): Record<string, Pose> => Object.fromEntries(d.corps.map(({ os: nom }) => [nom, { position: SQUELETTE.find((o) => o.nom === nom)!.tete, rotation: [0, 0, 0, 1] }]))
+
+test('douze corps, les parents d’abord, chaque os dans le corps de son meneur', () => {
+  expect(description.corps.map((c) => c.os)).toEqual(['bassin', 'ventre', 'cuisse_g', 'cuisse_d', 'poitrine', 'jambe_g', 'jambe_d', 'cou', 'bras_g', 'bras_d', 'avantbras_g', 'avantbras_d'])
+  const formes = Object.fromEntries(description.corps.map((c) => [c.os, c.formes.length]))
+  // La poitrine porte les deux épaules ; le cou, la tête et la mâchoire ; la jambe, le pied ; l'avant-bras, la main.
+  expect(formes).toMatchObject({ bassin: 1, poitrine: 3, cou: 3, jambe_g: 2, avantbras_d: 2, cuisse_g: 1 })
+  expect(description.corps.reduce((s, c) => s + c.formes.length, 0)).toBe(SQUELETTE.length)
+})
+
+test('une forme va de la tête de l’os à celle de son enfant ; un os du bout est long de deux rayons', () => {
+  const [cuisse] = description.corps.find((c) => c.os === 'cuisse_g')!.formes
+  expect(cuisse!.a).toEqual([0, 0, 0])
+  expect(cuisse!.b[1]).toBeCloseTo(0.46 - 0.86, 2)
+  const tete = description.corps.find((c) => c.os === 'cou')!.formes[1]!
+  expect(tete.b[1] - tete.a[1]).toBeCloseTo(2 * 0.096)
+})
+
+test('onze articulations, attachées là où l’os commence ; coudes et genoux ne plient que d’un côté ; la droite en miroir', () => {
+  const par = Object.fromEntries(description.articulations.map((a) => [a.os, a]))
+  expect(Object.keys(par)).toHaveLength(11)
+  expect(par.bras_g!.parent).toBe('poitrine')
+  expect(par.bras_g!.ancre.map((v) => +v.toFixed(3))).toEqual([0.156, 0.142, -0.004])
+  // Le genou plie vers l'arrière (angle positif), le coude vers l'avant (angle négatif) : presque rien dans l'autre sens.
+  for (const c of ['g', 'd']) {
+    expect(par[`jambe_${c}`]!.pivot![0]).toBeGreaterThan(-0.1)
+    expect(par[`jambe_${c}`]!.pivot![1]).toBeGreaterThan(2)
+    expect(par[`avantbras_${c}`]!.pivot![1]).toBeLessThan(0.1)
+    expect(par[`avantbras_${c}`]!.pivot![0]).toBeLessThan(-2)
+  }
+  const [gauche, droite] = [par.cuisse_g!.butees!, par.cuisse_d!.butees!]
+  expect(droite[0]).toEqual(gauche[0])
+  for (const axe of [1, 2]) expect(droite[axe]!.map((v) => +v.toFixed(6))).toEqual([-gauche[axe]![1], -gauche[axe]![0]].map((v) => +v.toFixed(6)))
+  // La cuisse gauche s'écarte du corps plus qu'elle ne le croise.
+  expect(gauche[2][1]).toBeGreaterThan(-gauche[2][0])
+})
+
+test('un os sans rayon arrête la description', () => {
+  expect(() => decrireChute(SQUELETTE, { ...RAYONS, tete: 0 })).toThrow('tete')
+})
+
+/** L'angle dont un corps a tourné par rapport à celui qui le porte, autour de l'axe qui traverse la goule. */
+function pli(chute: Chute, nom: string, parent: string) {
+  const q = (n: string) => new Quaternion().copy(chute.corps.get(n)!.rotation())
+  const relatif = q(parent).invert().multiply(q(nom))
+  return 2 * Math.atan2(relatif.x, relatif.w)
+}
+
+test.each([['de face', [0, 0, -1]], ['de dos', [0, 0, 1]], ['de côté', [-1, 0, 0]]] as [string, Triplet][])('tir %s : le corps tombe, ne passe pas sous le sol, ne plie pas à l’envers, se fige et reste bas', async (_, tir) => {
+  await preparerChute()
+  const chute = creerChute(description, debout(description), [0, 0, 0], tir)
+  let [genou, coude] = [Infinity, -Infinity]
+  while (!chute.figee) {
+    chute.avancer(1 / 60)
+    for (const c of ['g', 'd']) {
+      genou = Math.min(genou, pli(chute, `jambe_${c}`, `cuisse_${c}`))
+      coude = Math.max(coude, pli(chute, `avantbras_${c}`, `bras_${c}`))
+    }
+    for (const { a, b } of chute.formes()) for (const v of [...a, ...b]) expect(Number.isFinite(v)).toBe(true)
+  }
+  // Figée au plus tard au délai, à un pas près.
+  expect(chute.temps).toBeLessThanOrEqual(DELAI_CHUTE + 2 * PAS_CHUTE)
+  // Une butée cède un instant sous un choc (§ B.2 de la note) : dix degrés de marge.
+  expect(genou).toBeGreaterThan(-0.18)
+  expect(coude).toBeLessThan(0.18)
+  const formes = chute.formes()
+  // Aucune forme ne s'enfonce de plus de 5 cm dans le sol.
+  for (const forme of formes) expect(plusBas(forme), forme.os).toBeGreaterThan(-0.05)
+  // Le tir l'a poussée dans son sens.
+  const bassin = chute.corps.get('bassin')!.translation()
+  expect(bassin.x * tir[0] + bassin.z * tir[2]).toBeGreaterThan(0.1)
+  const { taille } = formeBasse(formes)
+  expect(taille[1]).toBeLessThan(0.6)
+  expect(taille[0]).toBeGreaterThan(0.8)
+  // Figée, elle ne bouge plus.
+  const avant = JSON.stringify(formes)
+  chute.avancer(1)
+  expect(JSON.stringify(chute.formes())).toBe(avant)
+  chute.liberer()
+})
+
+test('le point le plus bas d’une capsule debout, couchée, et d’une boule', () => {
+  expect(plusBas({ a: [0, 0, 0], b: [0, 1, 0], rayon: 0.1 })).toBeCloseTo(0)
+  expect(plusBas({ a: [0, 0.3, 0], b: [1, 0.3, 0], rayon: 0.1 })).toBeCloseTo(0.2)
+  expect(plusBas({ a: [0, 0.5, 0], b: [0, 0.7, 0], rayon: 0.1 })).toBeCloseTo(0.5)
+})
+
+test('la forme basse : une boîte posée au sol, tournée dans la longueur du corps', () => {
+  const { centre, taille, cap } = formeBasse([{ a: [0, 0.1, 0], b: [1, 0.1, 1], rayon: 0.1 }, { a: [0.5, 0.1, 0.5], b: [0.5, 0.2, 0.5], rayon: 0.1 }])
+  expect(cap).toBeCloseTo(Math.PI / 4)
+  expect(centre.map((v) => +v.toFixed(3))).toEqual([0.5, 0.15, 0.5])
+  expect(taille.map((v) => +v.toFixed(3))).toEqual([+(Math.SQRT2 + 0.2).toFixed(3), 0.3, 0.2])
+})

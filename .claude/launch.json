@@ -20,6 +20,12 @@
       "port": 4183
     },
     {
+      "name": "canton-goules",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["vite", "preview", "--config", "vite.goules.config.ts", "--port", "4188", "--strictPort"],
+      "port": 4188
+    },
+    {
       "name": "canton-sous-dossier",
       "runtimeExecutable": "npx",
       "runtimeArgs": ["vite", "preview", "--port", "4174", "--strictPort", "--base", "/canton/"],
