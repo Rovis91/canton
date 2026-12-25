@@ -90,8 +90,22 @@ _Éviter_ : barrière, planche, mur (un mur arrête aussi les balles et la vue)
 Remettre intacte une construction encore debout, pour une part de son prix ; détruite, elle se rachète plein prix.
 
 **Point d'achat** :
-Un endroit de la carte où le joueur dépense son argent en armes, munitions, soins, armure et atouts : l'armurerie et l'infirmerie. On y achète pendant l'intermède, debout dans son carré. Une construction, elle, se paie sur son emplacement.
+Un endroit de la carte où le joueur dépense son argent en armes, munitions, soins, armure et atouts : l'armurerie et l'infirmerie. On y achète pendant l'intermède, debout dans son carré. Une construction, elle, se paie sur son emplacement. Remplacé par la commande au panier (cahier v0.12) ; le code et la spec de E2 le portent encore, comme le carré, la borne et l'article.
 _Éviter_ : boutique, magasin, shop, marchand
+
+**Câble** :
+La tyrolienne tendue de l'autre rive au pied de la grue du quai : le joueur arrive par elle, le panier y va et vient.
+_Éviter_ : tyrolienne (mot du porteur, à garder pour lui parler), téléphérique
+
+**Panier** :
+Ce qui monte et descend le long du câble. Le joueur y met sa commande et l'argent pendant un intermède ; il y trouve la livraison à l'intermède suivant.
+
+**Commande** :
+Ce que le joueur demande par le panier : armes, munitions, soins, armure, atouts, kits. Elle se paie d'avance et arrive une vague plus tard.
+_Éviter_ : achat (réservé à l'ancien système), courses
+
+**Kit** :
+Une construction livrée par le panier, que le joueur pose ensuite sur un emplacement : barricade, mur, tourelle.
 
 **Carré** :
 Le marquage au sol d'un point d'achat, 4 m de côté autour de sa borne. « Dans le carré » : les pieds du joueur dedans, à son niveau.
