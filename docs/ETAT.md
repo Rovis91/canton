@@ -223,20 +223,27 @@ Revue cahier v0.7, amendement 1 de la spec de E2 et lot #21–#23 : FAIL puis PA
 
 Section tenue par la session de E4 (branche `claude/e4-carte-en-blocs-7c2a0b`, copie de travail `.claude/worktrees/e4-carte-en-blocs-7c2a0b`). Mise à jour le 2026-12-25.
 
-**Où on en est : la spec attend la réponse du porteur.** Spec : issue #32. Ce qu'il doit trancher est sur une page, `docs/E4_PROPOSITION.html` (plan vu de dessus, propositions, huit questions Q1 à Q8). Aucun code de jeu avant sa réponse (sa consigne d'ouverture).
+**Où on en est : la spec attend la réponse du porteur.** Spec : issue #32. Ce qu'il doit trancher est sur une page, `docs/E4_PROPOSITION.html` (plan vu de dessus, propositions, sept questions Q1 à Q7). Aucun code de jeu avant sa réponse (sa consigne d'ouverture).
 
 Fait :
 
-- Ticket #33, navigation sur un grand décor (`65f85b4`) : chemins de plus de 300 m trouvés ; longs détours rejoints par des trajets par étapes ; garde des 62 surfaces. Chaque test vu rouge sans sa correction. Arène : suite verte, `npm run simulation -- --parties 150`, tous les seuils tenus. Pas encore relu par un sceptique.
-- Ticket #34, le quartier bâti à partir du plan (`3e4fcbc`) : `docs/carte/Xiguan.json` et `.glb` copiés du porteur ; `src/partie/xiguan.ts` rend le dessin (bloc pour bloc) et les pavés de collision (1 405 pavés, maillage de 1 478 polygones en 0,3 s). Le jeu s'ouvre toujours dans l'arène. Pas encore relu par un sceptique.
+- Ticket #33, navigation sur un grand décor (`65f85b4`) : chemins de plus de 300 m trouvés ; longs détours rejoints par des trajets par étapes ; garde des 62 surfaces. Chaque test vu rouge sans sa correction. Revue sceptique : PASS le 2026-12-25, quatre mineurs corrigés dans `fa9b2a7`.
+- Ticket #34, le quartier bâti à partir du plan (`3e4fcbc`) : `docs/carte/Xiguan.json` et `.glb` copiés du porteur ; `src/partie/xiguan.ts` rend le dessin (bloc pour bloc) et les pavés de collision (1 405 pavés, maillage de 1 478 polygones en 0,3 s). Le jeu s'ouvre toujours dans l'arène.
+- Ticket #35, corrections de structure de la revue de code de E2 (`fa9b2a7`), sur la consigne du porteur du 2026-12-25 (`DECISIONS.md`) : le déroulement des vagues (`vagues.ts`) et la construction (`construction.ts`) sortis du pas de la partie ; réglages tirés des gabarits d'ennemis sans nommer un type ; une erreur en jeu arrête le jeu et s'affiche ; le campeur lit le prix dans la règle. Trente-six parties de robots identiques avant et après.
 
 Mesuré sur le plan, à savoir avant de continuer :
 
-- Escaliers A, B, C : montée et descente en marche et au sprint sans décoller ; B (29,4°) tient à l'arrêt.
-- Escalier D : pied à 1 m du mur sud de l'entrepôt ; le joueur monte par le côté, les ennemis ne passent pas (98 m de détour par le pont nord). Raccourci à 9 m, ils passent (21 m). Question Q4.
-- Auberge haute : une seule liaison, cul-de-sac. Question Q5.
-- Caisses (1,70 m) et étals (1,30 m) : le joueur monte dessus en sautant, et il y est hors de portée. Question Q6.
+- Escaliers A, B, C : montée et descente en marche et au sprint sans décoller, à la vitesse du plat ; B (29,4°) tient à l'arrêt.
+- Escalier D : pied à 1 m du mur sud de l'entrepôt ; le joueur monte par le côté, les ennemis ne passent pas (97,5 m de détour par le pont nord). Raccourci à 9 m, ils passent (20,6 m). Question Q4.
+- Auberge haute : deux issues dans les blocs du plan (la porte de la terrasse, et le palier de l'escalier B faute de mur), alors que la liste `connections` du fichier n'en cite qu'une. Pas un cul-de-sac.
+- Abris : caisses (1,70 m) et étals (1,30 m), où le joueur monte en sautant ; l'écart d'un mètre entre deux caisses voisines (trois paires) ; le rebord de 0,8 m au sud de la trémie de D. Les ennemis n'y vont pas. Question Q5, règle « hors d'atteinte ».
+- Exploration au hasard, 900 départs sur le sol praticable, dix secondes chacun : aucune sortie de la carte.
 - Armurerie (entrepôt) à infirmerie (restaurant) : 95 m par le maillage.
-- Lâché partout de 2,5 m et de 9 m, le joueur ne se pose hors d'atteinte que sur des caisses, des étals, des hauts de mur et les feuillages ; savoir si les hauts de mur se rejoignent depuis l'étage reste à mesurer (critère C37).
+- Lâché partout de 2,5 m et de 9 m, le joueur se pose aussi sur des hauts de mur et les feuillages ; savoir s'ils se rejoignent depuis l'étage reste à mesurer (critère C37).
 
-Prochaine action : à la réponse du porteur, inscrire ses réponses dans `DECISIONS.md` (fin de table) et dans la spec, faire relire la spec par un sceptique, créer le lot de tickets (jeu dans le quartier, ennemis debout, perché, cassables, mesures de la carte, simulation, affichage et livraison), puis coder. Port du lanceur et des essais de E4 : ni 4173 ni 4183.
+Dette et restes :
+
+- Mineur M3 de la revue de #33 : deux lignes de `navigation.ts` sans test qui échoue sans elles (`targetReplan` de la branche des étapes, drapeau `suite`). À prouver sur le quartier (ennemi qui descend l'escalier A vers un joueur dans la rue du canal), au ticket du jeu dans le quartier, ou à retirer.
+- Serveur d'essai de E4 : configuration `canton-e4` de `.claude/launch.json`, port 4193.
+
+Prochaine action : à la réponse du porteur, inscrire ses réponses dans `DECISIONS.md` (fin de table) et dans la spec, créer le lot de tickets (jeu dans le quartier, lieu et nature des endroits, ennemis debout, hors d'atteinte, cassables, mesures de la carte, simulation, affichage et livraison), le faire relire, puis coder.
