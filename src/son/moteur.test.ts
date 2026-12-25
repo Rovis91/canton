@@ -28,7 +28,9 @@ class Noeud {
     this.vers.push(cible)
     return cible
   }
-  disconnect() {}
+  disconnect() {
+    this.vers = []
+  }
   start() {
     this.partie = true
   }
@@ -42,7 +44,7 @@ class Cote extends Noeud {}
 class Source extends Noeud {}
 for (const [nom, classe] of Object.entries({
   GainNode: Gain, ConvolverNode: Reverberation, BiquadFilterNode: Filtre, StereoPannerNode: Cote, AudioBufferSourceNode: Source,
-  DynamicsCompressorNode: Noeud, DelayNode: Noeud, AudioBuffer: Noeud,
+  DynamicsCompressorNode: Noeud, AudioBuffer: Noeud,
 })) vi.stubGlobal(nom, classe)
 
 // Des candidats fictifs : le porteur a tranché, la vraie banque n'a plus qu'une prise ou un candidat pour ces sons.
@@ -90,6 +92,14 @@ test('à importance égale, c’est la force entendue qui compte, pas le gain de
   for (let i = 0; i < 30; i++) expect(nouvelle()).toBeUndefined()
   voix[5]!.placer({ ...position, x: 40 })
   expect(nouvelle()).toBeDefined()
+})
+
+test('une voix finie ne laisse rien de branché', () => {
+  const moteur = creer()
+  noeuds = []
+  moteur.jouer('goule-repos', { position })
+  crees(Source)[0]!.onended!()
+  expect([...crees(Cote), ...crees(Gain).slice(1)].flatMap((n) => n.vers)).toEqual([])
 })
 
 test('replacer une voix coupée ne la rallume pas', () => {

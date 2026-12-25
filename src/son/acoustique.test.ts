@@ -3,7 +3,7 @@ import {
   ACOUSTIQUES, acoustique, bruitDePas, creerFoulee, creerRares, ECHOS, etouffement, forceEcho, NATURES, PAS, placer, quiCede, reponse, varier, VOIX_AU_PLUS,
   type Ecouteur, type Endroit, type Nature,
 } from './acoustique.ts'
-import { SONS } from './banque.ts'
+import { NOMS, SONS } from './banque.ts'
 
 // Des endroits de la forme que produit la carte de E4 : un rectangle de sol, un lieu, une nature, et rien d'autre.
 const endroitE4 = (lieu: string, nature: Nature) => ({ x: [0, 4] as [number, number], z: [0, 4] as [number, number], niveau: 0, lieu, nature })
@@ -154,9 +154,24 @@ test('réponse d’un lieu : la bonne durée, qui s’éteint, deux canaux diff�
     // La réponse perd 60 dB sur sa durée : le dernier dixième pèse moins d'un dix-millième du premier.
     expect(energie(gauche, 0.9, 1) / energie(gauche, 0, 0.1)).toBeLessThan(1e-4)
     expect(gauche).not.toEqual(droite)
-    // Autant d'énergie pour tous les lieux : la table des échos dit seule lequel est fort.
-    for (const canal of [gauche, droite]) expect(energie(canal, 0, 1)).toBeCloseTo(0.5)
+    // Un son grave ressort avec la moitié de son énergie de chaque côté, quel que soit le lieu : la table des échos dit seule lequel est fort.
+    // Moyenne sur les fréquences de 100 à 500 Hz : à une seule fréquence, une réverbération monte et descend de plusieurs décibels.
+    let somme = 0
+    for (let hertz = 100; hertz < 500; hertz += 5) {
+      let [cos, sin] = [0, 0]
+      for (let i = 0; i < gauche.length; i++) {
+        cos += gauche[i]! * Math.cos((2 * Math.PI * hertz * i) / 48000)
+        sin += gauche[i]! * Math.sin((2 * Math.PI * hertz * i) / 48000)
+      }
+      somme += (cos * cos + sin * sin) / 80
+    }
+    expect(Math.abs(10 * Math.log10(somme / 0.5))).toBeLessThan(2)
   }
+})
+
+test('la pompe est plus forte que le pistolet, et tout ce que font le joueur et les goules a un écho', () => {
+  expect(SONS['tir-pompe'].niveau - SONS['tir-pistolet'].niveau).toBeGreaterThanOrEqual(3)
+  for (const nom of NOMS) if (/^(pas|goule|tir|joueur)-/.test(nom)) expect(SONS[nom], nom).toHaveProperty('famille')
 })
 
 test('échos : un pas et une voix en ont plus qu’un tir ; dedans et dehors restent proches ; à découvert, presque rien', () => {

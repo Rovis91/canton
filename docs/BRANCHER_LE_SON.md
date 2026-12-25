@@ -35,13 +35,13 @@ Un son du joueur : `moteur.jouer(nom)`. Un son placé : `moteur.jouer(nom, { pos
 | événement `tir` | `tir-pistolet`, `tir-pompe`, `tir-assaut` |
 | `arme.recharge` quitte 0 | `recharge-pistolet`, `recharge-pompe` ; fusil d'assaut : `recharge-pistolet` avec `vitesse: 0.85`, faute de mieux. Garder la voix et l'arrêter (`voix.arreter()`) quand `arme.recharge` revient à 0 : le bruit de la pompe dure 5 s, le rechargement 2 s |
 | événement `coup` | `joueur-touche` |
-| événement `frappe` | `barricade-coup`, placé sur l'emplacement |
+| événement `frappe`, barricade ou objet cassable | `barricade-coup`, placé sur l'emplacement |
 | événement `chute`, barricade ou objet cassable | `barricade-casse` (du bois), placé sur l'emplacement |
 | événements `allumage`, `explosion` | rien encore dans la banque ; appeler `moteur.danger()` |
 | un ennemi apparaît dans `ennemis` | `goule-alerte` |
 | son `signal` passe à vrai | `goule-attaque` : **le bruit qui prévient, à ne jamais omettre**, même quand elle vise une barricade |
 | son `touche` passe à vrai | `goule-touchee` |
-| il disparaît, tué | `goule-mort`, puis `chute-corps` avec `dans: 0.5` |
+| événement `mort` | `goule-mort`, placé sur son `point` ; puis `chute-corps` au premier contact du corps avec le sol, donné par la chute calculée (jamais deux fois la même, 2,6 à 5 s en tout). Tant que cette chute n'est pas dans le jeu : `dans: 0.5` |
 | il vit, loin de tout cri | `goule-repos` toutes les 4 à 7 s, tirées au hasard pour chaque ennemi |
 
 La brute : les mêmes sons, pas compris, avec `vitesse: 0.75, plus: 3`.
@@ -62,7 +62,7 @@ const sesPas = moteur.creerMarcheur('goule')           // un par ennemi, brute c
 sesPas(PAS.goule, sol, { position, endroit })          // à chaque pied posé ; toujours avec sa position
 ```
 
-Les goules animées posent un pied au début et à la moitié de chaque cycle de marche ou de course : appeler `sesPas` à ces deux instants, avec `PAS.goule` (`acoustique.ts`), qui vaut un bruit par appel. Tant qu'elles n'ont pas d'animation : `sesPas(metresParcourusAuSol, …)` à chaque image, comme le joueur.
+Les goules animées posent le pied gauche au début du cycle, le droit à la part du cycle écrite dans leur fichier, sur le nœud `squelette` : `pose_marche` ou `pose_course` (de 0,5 à 0,57). Appeler `sesPas` à ces deux instants du cycle joué, avec `PAS.goule` (`acoustique.ts`), qui vaut un bruit par appel. Tant qu'elles n'ont pas d'animation : `sesPas(metresParcourusAuSol, …)` à chaque image, comme le joueur.
 
 Quatre sols : `pierre`, `bois`, `eau`, `sable`. Le verre cassé n'a pas de bruit à lui (porteur, 2026-12-25) : donner le sol qui est dessous. La carte ne dit pas encore la matière ; en attendant :
 

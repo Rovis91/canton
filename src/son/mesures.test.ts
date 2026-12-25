@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { aigus, niveau, sousLeDirect, traine } from './mesures.ts'
+import { aigus, energie, niveau, souffle, traine } from './mesures.ts'
 
 const F = 48000
 const sinus = (hertz: number, duree = 1, force = 0.5) => Float32Array.from({ length: duree * F }, (_, i) => force * Math.sin((2 * Math.PI * hertz * i) / F))
@@ -24,9 +24,9 @@ test('aigus : garde ce qui est au-dessus de la coupure, enlève ce qui est desso
   expect(niveau(aigus(sinus(200), F, 2000), F)).toBeLessThan(-60)
 })
 
-test('écho sous le coup : un claquement suivi d’un retour dix fois plus faible le dépasse de 20 dB', () => {
+test('souffle : de 5 à 95 % de l’énergie ; énergie : dix fois moins fort, 20 dB de moins', () => {
   const s = new Float32Array(F)
-  s[1000] = 1
-  s[1000 + 0.1 * F] = 0.1
-  expect(sousLeDirect(s, F)).toBeCloseTo(20)
+  s.fill(0.5, 1000, 1000 + 0.2 * F)
+  expect(souffle(s, F)).toBeCloseTo(0.18, 2)
+  expect(energie(s) - energie(s.map((v) => v / 10))).toBeCloseTo(20)
 })

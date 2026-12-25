@@ -94,7 +94,7 @@ SONS = {
     'rare-animal-a': [m('fsd/398734', 0.9, 3.6)],
     'rare-orage-a': [m('fsd/414064', 0.2, 13.0)],
     # Les vagues : un coup de gong au début, une nappe à la fin
-    'vague-debut-a': [m('fsd/235459', 0, 6.8), m('fsd/235459', 6.9, 14.6), m('fsd/235459', 14.7, 21.8)],
+    'vague-debut-a': [m('fsd/235459', 0, 6.8), m('fsd/235459', 7.4, 14.6), m('fsd/235459', 15.4, 21.8)],
     'vague-fin-a': [m('musique/yamaha.flac', 0, 9)],
 }
 

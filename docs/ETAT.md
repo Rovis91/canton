@@ -249,7 +249,7 @@ Suivis, hors de E3 :
 
 ## Son
 
-Mis à jour le 2026-12-25, après la deuxième écoute du porteur. Branche `claude/son-design-sonore-291c5c`, pas fusionnée. Spec : issue #41 ; tickets #42 (banque), #43 (moteur), #44 (page), #49 (retours du porteur) et #51 (musiques à juger, branchement) fermés ; #53 (deuxième écoute) en relecture. Brancher le son dans le jeu : `BRANCHER_LE_SON.md`. La banque est cherchée dès E3 à la demande de la session principale ; les sons n'entrent dans le jeu qu'à E6, comme le dit le cahier (à reporter dans `DECISIONS.md` à la fusion).
+Mis à jour le 2026-12-26, après la deuxième écoute du porteur. Branche `claude/son-design-sonore-291c5c`, pas fusionnée. Spec : issue #41 ; tickets #42 (banque), #43 (moteur), #44 (page), #49 (retours du porteur) et #51 (musiques à juger, branchement) fermés ; #53 (deuxième écoute) en relecture. Brancher le son dans le jeu : `BRANCHER_LE_SON.md`. La banque est cherchée dès E3 à la demande de la session principale ; les sons n'entrent dans le jeu qu'à E6, comme le dit le cahier (à reporter dans `DECISIONS.md` à la fusion).
 
 **Ce que le porteur a répondu**
 
@@ -260,11 +260,11 @@ Mis à jour le 2026-12-25, après la deuxième écoute du porteur. Branche `clau
 
 **Fait**
 
-- Écho (#53) : chaque bruit prend l'empreinte de l'endroit où il naît, à la force de sa famille (`ECHOS` : tir, choc, pas, voix × quatre lieux, dans `acoustique.ts`). Les quatre empreintes sont fabriquées au chargement. Durées de 0,3 à 0,8 s (avant : 0,4 à 2,4), plus de retour de façade, écart entre lieux réduit à 5 dB au plus.
-- Tirs (#53) : le claquement pris de près, plus un corps grave d'autres prises CC0. Fusil à pompe : trois candidats, de 137 à 216 ms de souffle contre 15 pour le pistolet, et 4 dB plus fort que lui.
+- Écho (#53) : chaque bruit prend l'empreinte de l'endroit où il naît, à la force de sa famille (`ECHOS` : tir, choc, pas, voix × quatre lieux, dans `acoustique.ts`). Les quatre empreintes sont fabriquées au chargement. Durées de 0,3 à 0,8 s (avant : 0,4 à 2,4), plus de retour de façade, 4 à 5 dB d'écart entre les lieux (avant : 11, la petite pièce étant presque muette).
+- Tirs (#53) : le claquement pris de près, plus un corps grave d'autres prises CC0. Fusil à pompe : trois candidats ; le A, mesuré par la page : souffle de 182 ms contre 15 pour le pistolet, 53 % de graves contre 16, 6 dB plus fort.
 - Verre : bruits et sol retirés ; on entend le sol qui est dessous. `DECISIONS.md` cite encore le verre parmi les sols : à corriger à la fusion.
 - Vagues : `vague-debut` (gong, 3 prises), `vague-fin` (nappe, 9 s).
-- Banque : 74 fichiers, 1,3 Mo, tous CC0 et inscrits dans `SONS.md` ; les sons écartés sont dans l'historique (`9f9b7e9`, `9866357`). `outils/blender/banque-son.py` les refait depuis les originaux, qui ne sont pas dans le dépôt.
+- Banque : 74 fichiers, 1,2 Mo, tous CC0 et inscrits dans `SONS.md` ; les sons écartés sont dans l'historique (`9f9b7e9`, `9866357`). `outils/blender/banque-son.py` les refait depuis les originaux, qui ne sont pas dans le dépôt.
 - Moteur : `src/son/moteur.ts` (mode d'emploi en tête du fichier). Rien n'est branché dans `src/jeu/` ni `src/echantillon/`.
 - Page d'écoute : `Lancer Son.cmd`, port 4185, mode d'emploi `MODE_D_EMPLOI_SON.md`.
 
@@ -278,10 +278,10 @@ Mis à jour le 2026-12-25, après la deuxième écoute du porteur. Branche `clau
 
 **Mesuré dans le navigateur, sur la page construite**
 
-- Écho entier sous le bruit, en dB (tir / choc / pas / voix) : petite pièce 31 / 24 / 20 / 20, cour 34 / 26 / 22 / 21, rue 35 / 27 / 23 / 22, halle 31 / 22 / 18 / 18. L'oreille moyenne perd environ 3 dB sur la table du moteur.
+- Écho entier sous un vrai bruit, en dB (tir / choc / pas / voix) : petite pièce 30 / 26 / 22 / 23, cour 34 / 29 / 25 / 26, rue 34 / 30 / 25 / 26, halle 30 / 26 / 21 / 22. À la deuxième écoute, tout était entre 21 et 26, sauf la petite pièce (32 à 33). Les tirs ont donc bien moins d'écho ; les pas et les goules en ont autant dehors et dans la halle, mais il s'éteint plus vite, et 10 dB de plus dans la petite pièce.
 - Un mur retire 8,5 dB en tout, 23,9 dB dans les aigus.
 - Goule derrière un mur à 3 m, avant de frapper : au moins 20 dB au-dessus du fond ; au repos à 6 m : au moins 12 dB, dans les cinq natures de lieu.
-- Coût : environ 170 s de son calculées en 2,6 à 3,8 s sur cette machine, une à deux voix à la fois.
+- Coût : environ 170 s de son calculées en 2,6 à 4,4 s sur cette machine, une à deux voix à la fois.
 
 **Pas vérifié**
 
@@ -291,7 +291,7 @@ Mis à jour le 2026-12-25, après la deuxième écoute du porteur. Branche `clau
 **À savoir au moment de brancher (E6)**
 
 - Donner `degage` au moteur entre deux salles du même lieu : la carte de E4 nomme pareil deux bâtiments couverts d'un même lieu, le moteur les prendrait pour une seule salle. Le reste des pièges est dans `BRANCHER_LE_SON.md`.
-- Animations des goules (session E3, premier jet) : un pas toutes les 0,5 m en marche, 0,8 m en course, donc bruit calé sur l'animation et non tous les 1,4 m. À cette cadence une horde demande bien plus de voix : à écouter en jeu. Le coup tombe 0,5 s après le signal, `goule-attaque` est fort dès 0,2 s. La durée de la chute à la mort manque encore ; `chute-corps` part à 0,5 s en attendant.
+- Animations des goules (session E3, `6a6b67c`) : un pas de 0,4 à 0,55 m en marche, de 0,7 à 0,8 m en course, donc bruit calé sur l'animation et non tous les 1,4 m. À cette cadence une horde demande bien plus de voix : à écouter en jeu. Le coup tombe 0,5 s après le signal, `goule-attaque` est fort dès 0,2 s. La chute à la mort est calculée, de 2,6 à 5 s : `chute-corps` part au premier contact avec le sol.
 - Donner `endroit` à chaque bruit placé : sans lui, il prend l'écho du lieu du joueur.
 - En pause, appeler `contexte.suspend()` : sinon le silence qui amène un bruit rare continue de compter.
 - Douze voix au plus : sous une rafale continue face à une petite horde, les tirs passent tous, mais le bruit d'une balle qui touche n'est joué que 6 fois sur 20, le souffle d'une goule 2 sur 8 (mesuré par le sceptique). À faire juger au porteur en jeu.
@@ -310,7 +310,7 @@ Mis à jour le 2026-12-25, après la deuxième écoute du porteur. Branche `clau
 - Moteur #43 : arrêté sur un constat, le test « bruits rares » qui relisait sa constante ; corrigé avec le ticket #49, qui rouvrait le moteur.
 - Ticket #49 et #43 : FAIL le 2026-12-25 sur `c40b24a`, pour un seul constat, l'écho sans test qui rougisse ; test ajouté. Vérification limitée sur `5091714` : PASS.
 - Ticket #51 : FAIL le 2026-12-25 sur `a23afc8`, pour un constat, la notice : pas des goules sans position, fond perdu en rejouant, rechargement trop long. Corrigé ; vérification limitée sur `1ef5506` : PASS, ses trois mineurs corrigés ensuite (tests et notice).
-- Ticket #53 : en relecture.
+- Ticket #53 : FAIL le 2026-12-25 sur `8c8a253`, pour un constat, aucune preuve que la pompe sonne plus gros que le pistolet : test et mesure ajoutés. Son premier mineur était le plus grave pour l'oreille : pas et goules avaient jusqu'à 22 dB d'écho de plus qu'avant, l'empreinte étant réglée sur toutes les fréquences alors qu'elle ne rend que les graves. Corrigé, et l'écho se mesure désormais sur de vrais bruits. Vérification limitée en cours.
 - Mineurs laissés : trois pannes du vent et du fond sans test (deux côtés au centre, décalage supprimé, `avancer` sans fond) ; réglages de la page sans test (`page.ts`, `mesures.ts`, `situations.ts`) ; sonie mesurée avant l'encodage (0,9 dB d'écart au plus).
 
 ## Mineurs de E1 laissés ouverts

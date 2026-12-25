@@ -12,7 +12,7 @@ Chaque bruit est enregistré sec. Le jeu lui ajoute l'écho de l'endroit **où i
 |---|---|---|---|---|
 | Il s'éteint en | 0,6 s | 0,5 s | 0,8 s | 0,3 s |
 | Tir | presque rien | presque rien | à peine | à peine |
-| Choc, barricade | un peu | un peu | net | net |
+| Choc, barricade | à peine | à peine | un peu | un peu |
 | Tes pas, ceux des goules | un peu | un peu | net | net |
 | Voix des goules | un peu | un peu | net | net |
 

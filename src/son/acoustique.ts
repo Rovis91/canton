@@ -46,9 +46,9 @@ export const ACOUSTIQUES: Record<Acoustique, Echo> = {
  */
 export const ECHOS: Record<Famille, Record<Acoustique, number>> = {
   tir: { rue: 32, 'ruelle ou cour': 31, 'petite pièce': 28, 'grand volume': 28 },
-  choc: { rue: 24, 'ruelle ou cour': 23, 'petite pièce': 20, 'grand volume': 19 },
-  pas: { rue: 20, 'ruelle ou cour': 19, 'petite pièce': 16, 'grand volume': 15 },
-  voix: { rue: 19, 'ruelle ou cour': 18, 'petite pièce': 16, 'grand volume': 15 },
+  choc: { rue: 26, 'ruelle ou cour': 25, 'petite pièce': 23, 'grand volume': 21 },
+  pas: { rue: 23, 'ruelle ou cour': 22, 'petite pièce': 20, 'grand volume': 18 },
+  voix: { rue: 23, 'ruelle ou cour': 22, 'petite pièce': 20, 'grand volume': 18 },
 }
 
 /** Volume de l'écho d'un bruit né dans cet endroit, par rapport au bruit. Sans famille, aucun écho : le fond, les vagues. */
@@ -141,21 +141,24 @@ export function quiCede(voix: readonly EnCours[], nouvelle: EnCours, places = VO
 
 /**
  * L'empreinte d'un lieu, sa réponse à un claquement : du bruit qui s'éteint en perdant ses aigus. Deux canaux différents, pour que
- * l'écho entoure. Chacun porte la moitié de l'énergie d'un claquement, comme un son placé au milieu : `ECHOS` se lit donc en vrais décibels.
+ * l'écho entoure. Chacun porte la moitié de l'énergie d'un claquement, comme un son placé au milieu, comptée avant de couper les
+ * aigus : `ECHOS` se lit donc en vrais décibels pour les graves, et l'écho des aigus est plus faible encore.
  */
 export function reponse({ duree, coupure }: Echo, frequence: number, hasard = Math.random): [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>] {
   const canal = () => {
     const echantillons = new Float32Array(Math.ceil(duree * frequence))
     let sortie = 0
+    let energie = 0
     for (let i = 0; i < echantillons.length; i++) {
       const t = i / echantillons.length
+      const [bruit, reste] = [hasard() * 2 - 1, Math.exp(-6.91 * t)]
       // Un filtre du premier ordre qui se ferme jusqu'au quart de sa coupure.
       const part = 1 - Math.exp((-2 * Math.PI * coupure * 0.25 ** t) / frequence)
-      sortie += part * (hasard() * 2 - 1 - sortie)
-      echantillons[i] = sortie * Math.exp(-6.91 * t)
+      sortie += part * (bruit - sortie)
+      echantillons[i] = sortie * reste
+      energie += (bruit * reste) ** 2
     }
-    const juste = Math.sqrt(0.5 / echantillons.reduce((somme, v) => somme + v * v, 0))
-    return echantillons.map((v) => v * juste)
+    return echantillons.map((v) => v * Math.sqrt(0.5 / energie))
   }
   return [canal(), canal()]
 }
