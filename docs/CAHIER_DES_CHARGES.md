@@ -1,7 +1,7 @@
-# Canton — cahier des charges (v0.6)
+# Canton — cahier des charges (v0.7)
 
 FPS de survie par vagues, sur navigateur, solo, gratuit. Univers, lieux, créatures et visuels originaux.
-**Ce document fait foi pour le quoi** : périmètre, critères, feuille de route. Accepté par le porteur le 2026-12-23 (v0.4) ; la v0.5 ajoute construction et destruction à sa demande ; la v0.6 reporte ses décisions du 2026-12-24 et s'aligne sur son plan de carte (`DECISIONS.md`). `WORKFLOW.md` fait foi pour le comment. Le plan V3 du porteur, `carte/Xiguan.md`, fait foi pour la forme de la carte : lieux, niveaux, liaisons ; ses dimensions, ses positions de défense et ses réglages de rendu restent à valider dans le prototype, comme il le dit lui-même. `GUIDE_NIVEAUX.md` est une annexe pour la carte et le style. En cas d'écart, le cahier l'emporte sur le guide, et sur le plan pour tout ce qui n'est pas la forme de la carte ; un écart de forme avec le plan se corrige dans le cahier.
+**Ce document fait foi pour le quoi** : périmètre, critères, feuille de route. Accepté par le porteur le 2026-12-23 (v0.4) ; la v0.5 ajoute construction et destruction à sa demande ; la v0.6 reporte ses décisions du 2026-12-24 et s'aligne sur son plan de carte ; la v0.7 reporte deux retours de sa livraison de E2, le 2026-12-25 : il porte toutes les armes achetées, et aucun ennemi n'apparaît sous ses yeux (`DECISIONS.md`). `WORKFLOW.md` fait foi pour le comment. Le plan V3 du porteur, `carte/Xiguan.md`, fait foi pour la forme de la carte : lieux, niveaux, liaisons ; ses dimensions, ses positions de défense et ses réglages de rendu restent à valider dans le prototype, comme il le dit lui-même. `GUIDE_NIVEAUX.md` est une annexe pour la carte et le style. En cas d'écart, le cahier l'emporte sur le guide, et sur le plan pour tout ce qui n'est pas la forme de la carte ; un écart de forme avec le plan se corrige dans le cahier.
 
 ## 1. Vision
 
@@ -29,13 +29,13 @@ On construit d'abord un **noyau**. L'**extension** n'entre que si le porteur le 
 
 | | Noyau (E1–E4) | Extension (E5) |
 |---|---|---|
-| Joueur | marche, sprint, saut, viser, recharger, 2 armes, vie + armure | — |
+| Joueur | marche, sprint, saut, viser, recharger, porte le pistolet et toutes les armes qu'il a achetées, vie + armure | — |
 | Armes | pistolet, fusil à pompe, fusil d'assaut | PM, fusil de précision, arme lourde |
 | Ennemis | boule lente, qui arrive en nombre ; boule blindée, plus grosse, plus lente, qui encaisse. Les deux frappent au corps à corps et cassent les constructions | démolisseur, à E5 avec murs et tourelles ; explosif ; cracheur à projectile lent et visible ; élite = blindée agrandie |
 | Points d'achat | armurerie ; infirmerie (soins, armure, 3 atouts) | atelier (3 atouts de plus) |
 | Carte | Xiguan, « le marché des passerelles » (plan V3) : quai et halle aux poissons, entrepôt, ateliers, logis, cour au banian, restaurant, place du marché, marché à mezzanine (« la halle », à ne pas confondre avec la halle aux poissons), auberge ; trois passerelles, escaliers A à D ; un repère par lieu (§ 6) | — |
 | Construction | barricades sur les fenêtres et passages prévus par la carte ; objets que le joueur casse : caisses, palissades, bidons qui explosent, cloisons fines qui ouvrent un raccourci | murs sur emplacements prévus ; tourelles sur socles, 2 au plus à la fois |
-| Divers | munitions de base lâchées par les ennemis ; intermède de 45 s, écourtable ; sensibilité de la souris réglable ; touches lues par position (ZQSD comme WASD) ; pause quand le jeu perd la souris | — |
+| Divers | un ennemi n'apparaît jamais à une entrée que le joueur voit ; munitions de base lâchées par les ennemis ; intermède de 45 s, écourtable ; sensibilité de la souris réglable ; touches lues par position (ZQSD comme WASD) ; pause quand le jeu perd la souris | — |
 
 **Construction et destruction.** On construit et on répare seulement pendant l'intermède, sur des emplacements prévus par la carte, avec le même argent que les achats. Une barricade laisse passer les balles, pas les corps : ni les ennemis ni toi. Un ennemi ne frappe pas à travers une barricade debout : il doit la casser ; toi, tu tires à travers. Un mur arrête les balles, les corps et la vue. Devant une barricade ou un mur, l'ennemi compare le temps du détour au temps de destruction : il casse si c'est plus rapide, sinon il contourne. Les ennemis s'en prennent aussi aux tourelles ; les bâtiments, eux, restent debout. On paie sur l'emplacement, sans passer par un point d'achat. Réparer une construction encore debout coûte une fraction de son prix ; détruite, elle se rachète plein prix. Une tourelle tire seule jusqu'à sa destruction.
 
@@ -138,3 +138,4 @@ Principe : prouver d'abord ce qui peut tuer le projet — le plaisir du tir, pui
 - **Démolisseur** : le plan le nomme, le porteur le place à E5 ; ce qu'il fait de plus qu'une boule se fixe à l'ouverture de E5. Le plan cite aussi des « sprinteurs », alors que le porteur veut des ennemis lents : à lui poser à l'ouverture de E5.
 - **Nature des ennemis** : des boules, ou ce qui y ressemble (porteur, 2026-12-24). Machines rigides animées par code (le plus sûr sans animateur) ou créatures : décision à l'ouverture de E3.
 - **Hébergement** : celui de la version de test se choisit dans la recherche de E2, le définitif avant E7.
+- **Retours de livraison de E2, prix** (estimation de l'auteur, règle 5 du § 7). Entrent : toutes les armes achetées restent portées ; aucun ennemi n'apparaît à une entrée que le joueur voit. Sort : la seconde arme unique, que l'achat suivant remplaçait. Jeté : quelques tests de E2 ; deux tickets et une simulation de plus dans E2, aucune autre étape rouverte. À voir à E5 : six armes portées avec celles de l'extension, à parcourir à la molette ; à voir à E4 : sur la carte entière, des entrées placées hors de vue rendent la règle d'apparition rarement utile.
