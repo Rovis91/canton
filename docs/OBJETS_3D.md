@@ -6,10 +6,10 @@ Une maquette, pas un morceau exact de la carte : elle rapproche le pied de la gr
 
 | Quoi | Où dans le quartier | Temps | Pourquoi là |
 |---|---|---|---|
-| Façade à arcade, trois morceaux différents | Rues du marché, là où l'on habite au-dessus des boutiques | Avant, pendant, après | Une boutique sous un logement, le trottoir à l'abri de la pluie. Le bout tourné vers le port est ouvert par le souffle ; les pillards ont forcé les rideaux de fer |
+| Façade à arcade, trois morceaux différents | Côté ouest du marché, sous les logements de l'étage | Avant, pendant, après | Une boutique sous un logement, le trottoir à l'abri de la pluie. Le bout tourné vers le port est ouvert par le souffle ; les pillards ont forcé les rideaux de fer |
 | Auvent de tôle | Sur l'arcade d'une boutique | Avant, pendant | Le marchand y sortait ses paniers les jours de pluie ; une tôle pend depuis le souffle |
-| Passerelle et son garde-corps de fer | Les trois ponts, à l'étage | Avant, pendant | Le chemin des porteurs au-dessus des rues ; le fer est tordu du côté du port |
-| Étal de poissonnier, ses couteaux, ses paniers pourris | Entre le quai et la halle aux poissons | Avant | On vendait le poisson au déchargement ; quitté un matin de marché, les couteaux sont restés dans la vase |
+| Passerelle et son garde-corps de fer | Les ponts de l'auberge et de l'entrepôt, à l'étage ; celui des logements, en planches et moitié moins large, reste à faire | Avant, pendant | Le chemin des porteurs au-dessus des rues ; le fer est tordu du côté du port |
+| Étal de poissonnier, ses couteaux, ses paniers pourris | Entre le quai et la halle aux poissons (le plan n'y a pas encore d'étal) | Avant, pendant | On vendait le poisson au déchargement ; quitté un matin de marché, les couteaux sont restés dans la vase |
 | Pile de caisses | Au bord du quai | Avant, après | Déposées par les porteurs pour l'entrepôt, jamais rentrées ; ouvertes par les pillards |
 | Grue | Au bord de l'eau, devant l'entrepôt | Avant, après | Elle vidait les bateaux ; elle tient maintenant le câble |
 | Câble | De l'autre rive à la grue, à trois mètres du sol | Après | Le seul lien avec les tiens ; c'est par lui que tu arrives |

@@ -87,7 +87,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
   const terre = new THREE.Mesh(new THREE.PlaneGeometry(320, 160).rotateX(-Math.PI / 2).translate(0, -0.16, 72), creerAplat(new THREE.Color(0.10, 0.115, 0.09), HORIZON, 20, 75))
   scene.add(ciel, eau, terre)
   // L'autre rive, plus haute, à peine devinée : des masses basses, aucun détail.
-  const rive = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), creerAplatInstancie(40, 112), 26)
+  const rive = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), creerAplatInstancie(40, 112), 27)
   const m4 = new THREE.Matrix4()
   for (let i = 0; i < 26; i++) {
     const h = (k: number) => Math.abs(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1
@@ -95,6 +95,8 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
     m4.makeScale(large, haut, 6).setPosition(i < 2 ? i * 60 - 30 : -95 + i * 7.6 + 4 * h(4), -0.8, -88 - 8 * h(5))
     rive.setMatrixAt(i, m4)
   }
+  // Le pylône d'en face : il tient l'autre bout du câble (objets.py, cable : 14 m de haut, à 74,8 m de la grue).
+  rive.setMatrixAt(26, m4.makeScale(1.8, 15.6, 6).setPosition(-7, -0.8, -83.3))
   scene.add(rive)
   // Le reste du quartier derrière la façade : des masses sombres, pour que la maquette ne flotte pas dans le vide.
   const quartier = new THREE.InstancedMesh(rive.geometry, creerAplatInstancie(18, 62), 22)
@@ -149,6 +151,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
   const groupes = new Map<Etat, { groupe: THREE.Group; volumes: THREE.LineSegments; lumiere: THREE.Texture }>()
   const enCours = new Map<Etat, Promise<void>>()
   let montre: Etat | null = null
+  let demande: Etat | null = null
   let volumesVisibles = false
 
   async function preparer(etat: Etat) {
@@ -199,7 +202,8 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
 
   let avant = 0
   function image(maintenant: number) {
-    const dt = Math.min(0.1, (maintenant - avant) / 1000)
+    const ecoule = Math.max(0, maintenant - avant) / 1000
+    const dt = Math.min(0.1, ecoule)
     avant = maintenant
     const [l, h] = [canvas.clientWidth, canvas.clientHeight]
     // 2,3 millions de points au plus : au-delà, une carte graphique de portable passe sous 60 images par seconde (mesures-objets.md).
@@ -213,7 +217,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
       camera.updateProjectionMatrix()
     }
     if (trajet) {
-      trajet.part = Math.min(1, trajet.part + dt / 1.1)
+      trajet.part = Math.min(1, trajet.part + ecoule / 1.1)
       const s = THREE.MathUtils.smootherstep(trajet.part, 0, 1)
       camera.position.lerpVectors(...trajet.oeil, s)
       mains.target.lerpVectors(...trajet.cible, s)
@@ -231,11 +235,13 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
     image,
     /** Montre un état de destruction ; le télécharge la première fois. Rejette si un fichier manque. */
     async montrer(etat: Etat) {
+      demande = etat
       if (!enCours.has(etat)) enCours.set(etat, preparer(etat).catch((erreur: unknown) => {
         enCours.delete(etat)
         throw erreur
       }))
       await enCours.get(etat)
+      if (demande !== etat) return // le curseur a bougé pendant le téléchargement
       montre = etat
       montrer()
     },
@@ -248,7 +254,13 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
       montrer()
     },
     regarder({ oeil, cible: vers }: { oeil: readonly [number, number, number]; cible: readonly [number, number, number] }, tout_de_suite = false) {
-      trajet = { oeil: [camera.position.clone(), v(oeil)], cible: [mains.target.clone(), v(vers)], part: tout_de_suite ? 1 : 0 }
+      if (tout_de_suite) {
+        trajet = null
+        camera.position.set(...oeil)
+        mains.target.set(...vers)
+        return
+      }
+      trajet = { oeil: [camera.position.clone(), v(oeil)], cible: [mains.target.clone(), v(vers)], part: 0 }
     },
     /** Ce que la carte graphique a dessiné à la dernière image. */
     get rendu() {

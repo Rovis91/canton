@@ -6,7 +6,7 @@
 import math
 from kit import NEUF, Objet, Rep, V, bruit, onde
 
-ETAGE, DALLE, MUR, HAUT = 4.5, 0.32, 0.42, 4.18
+ETAGE, DALLE, MUR, HAUT, HAUT_ETAGE = 4.5, 0.32, 0.42, 4.18, 3.4
 PROF = 3.0                      # profondeur de l'arcade, du nu des piliers au mur des boutiques
 
 
@@ -76,7 +76,9 @@ def travee(nom, d, sorte, gauche=False, droite=False):
     murs = Rep(o, mat='enduit', teinte={'volets': 'ivoire', 'balcon': 'jade', 'ouverte': 'ocre'}[sorte], usure=0.5 + (0.12 if casse else 0))
     beton, bois = murs.avec(mat='beton', teinte='brut', usure=0.5), murs.avec(mat='bois', teinte='brun', usure=0.6)
     R = 0.9 + 4.3 * d if casse else 0                       # rayon arraché, depuis l'angle haut côté port
-    parti = lambda u, y, w=0.0: casse and math.hypot((u + 2.1) * 0.9, (y - 9.1) * 0.75, w * 0.55) < R + 1.1 * (onde(u * 1.7 + 9, y * 1.7 + w, 3) - 0.5) + 0.5 * (onde(u * 5, y * 5 + w * 5, 4) - 0.5)
+    parti = lambda u, y, w=0.0: casse and math.hypot((u + 2.1) * 0.9, (y - 8.35) * 0.75, w * 0.55) < R + 1.1 * (onde(u * 1.7 + 9, y * 1.7 + w, 3) - 0.5) + 0.5 * (onde(u * 5, y * 5 + w * 5, 4) - 0.5)
+    # Hauteur de mur encore debout à l'étage : les volumes simples s'arrêtent où le souffle a mordu.
+    reste = lambda u, w=0.0: next((j * 0.125 for j in range(27) if parti(u, ETAGE + j * 0.125, w)), HAUT_ETAGE)
     eclat = lambda u, y: d > 0.55 and onde(u * 1.3 + 40, y * 1.3, len(nom)) > 1.16 - 0.28 * d
 
     # Le pilier de gauche, sa base carrelée, la poutre et ses coins arrondis.
@@ -138,8 +140,8 @@ def travee(nom, d, sorte, gauche=False, droite=False):
 
     # L'étage : façade à deux fenêtres hautes, corniche, parapet ajouré.
     f = murs.place(0, ETAGE, 0)
-    fen = ((-1.25, -0.25, 0.75, 2.875), (0.25, 1.25, 0.75, 2.875)) if sorte != 'balcon' else ((-1.25, -0.25, 0.0, 2.875), (0.25, 1.25, 0.0, 2.875))
-    f.mur(4, 4.125, MUR, lambda u, y: 2 if parti(u, y + ETAGE) or eclat(u, y + 4) else 0 if any(dans(u, y, b) for b in fen) else 1, u0=-2, dos=dict(teinte='ivoire', usure=0.7))
+    fen = ((-1.25, -0.25, 0.5, 2.5), (0.25, 1.25, 0.5, 2.5)) if sorte != 'balcon' else ((-1.25, -0.25, 0.0, 2.5), (0.25, 1.25, 0.0, 2.5))
+    f.mur(4, 3.375, MUR, lambda u, y: 2 if parti(u, y + ETAGE) or eclat(u, y + 4) else 0 if any(dans(u, y, b) for b in fen) else 1, u0=-2, dos=dict(teinte='ivoire', usure=0.7))
     etats = {'volets': ('ferme', 'entrouvert', 'pend' if d > 0.4 else 'ferme', 'ouvert'),
              'balcon': ('ouvert', 'ferme', 'absent' if d > 0.4 else 'entrouvert', 'pend'),
              'ouverte': ('ferme', 'pend', 'absent', 'absent')}[sorte]
@@ -166,25 +168,25 @@ def travee(nom, d, sorte, gauche=False, droite=False):
         garde_corps(f.place(1.65, 0, 0.12, ry=-90), 0.78, 0, 0)
     for k in range(4):
         u = -2 + k
-        if parti(u + 0.5, 8.6):
+        if parti(u + 0.5, 7.85):
             continue
-        bd = 'fhb' + ('g' if k == 0 or parti(u - 0.5, 8.6) else '') + ('d' if k == 3 or parti(u + 1.5, 8.6) else '')
-        beton.bloc(u, u + 1, 8.45, 8.62, -0.05, 0.14, 0.02, bd)
-        beton.bloc(u, u + 1, 8.62, 8.8, -0.05, 0.26, 0.025, bd)
-        beton.bloc(u, u + 1, 9.42, 9.56, -0.34, 0.04, 0.02, bd + 'r')
-        beton.bloc(u - 0.0, u + 0.2, 8.8, 9.42, -0.3, 0.0, 0.015, 'frgd')
+        bd = 'fhb' + ('g' if k == 0 or parti(u - 0.5, 7.85) else '') + ('d' if k == 3 or parti(u + 1.5, 7.85) else '')
+        beton.bloc(u, u + 1, 7.7, 7.87, -0.05, 0.14, 0.02, bd)
+        beton.bloc(u, u + 1, 7.87, 8.05, -0.05, 0.26, 0.025, bd)
+        beton.bloc(u, u + 1, 8.67, 8.81, -0.34, 0.04, 0.02, bd + 'r')
+        beton.bloc(u - 0.0, u + 0.2, 8.05, 8.67, -0.3, 0.0, 0.015, 'frgd')
         for m in range(3):
             c = u + 0.36 + m * 0.24
-            beton.boite(c - 0.045, c + 0.045, 8.8, 9.42, -0.2, -0.1, 'frgd', long='y')
+            beton.boite(c - 0.045, c + 0.045, 8.05, 8.67, -0.2, -0.1, 'frgd', long='y')
 
     # Le toit plat, le mur du fond de l'étage, les pignons.
-    toit = beton.place(0, 8.625, 0, rx=-90)
-    toit.mur(4, PROF + MUR, 0.2, lambda u, y: 2 if parti(u, 9.0, y) else 1, u0=-2, tranche=('beton', 'brut'), cu=0.5, cy=(PROF + MUR) / 14, dos=dict(mat='enduit', teinte='ivoire', usure=0.7))
+    toit = beton.place(0, 7.875, 0, rx=-90)
+    toit.mur(4, PROF + MUR, 0.2, lambda u, y: 2 if parti(u, 8.25, y) else 1, u0=-2, tranche=('beton', 'brut'), cu=0.5, cy=(PROF + MUR) / 14, dos=dict(mat='enduit', teinte='ivoire', usure=0.7))
     arr = murs.place(0, ETAGE, -PROF - MUR, teinte='jade' if casse else 'ivoire')
-    arr.rect((-2, 0, 0), (2, 0, 0), (-2, 4.125, 0), pas=1)
+    arr.rect((-2, 0, 0), (2, 0, 0), (-2, 3.375, 0), pas=1)
     dehors = murs.avec(mat='brique', teinte='brut')
     dehors.rect((2, 0, z1 - 0.1), (-2, 0, z1 - 0.1), (2, HAUT, z1 - 0.1), pas=2)      # le dos de la maquette
-    dehors.rect((2, HAUT, z0 - 0.02), (-2, HAUT, z0 - 0.02), (2, 8.6, z0 - 0.02), pas=2)
+    dehors.rect((2, HAUT, z0 - 0.02), (-2, HAUT, z0 - 0.02), (2, 7.85, z0 - 0.02), pas=2)
     beton.rect((-2, HAUT + 0.02, z0), (2, HAUT + 0.02, z0), (-2, HAUT + 0.02, z1 - 0.1), pas=2)
     for present, u, ry in ((gauche, -2, -90), (droite, 2, 90)):
         if not present:
@@ -192,27 +194,32 @@ def travee(nom, d, sorte, gauche=False, droite=False):
         g = murs.place(u, ETAGE - DALLE, -(PROF + MUR) / 2, ry=ry)
         s = 1 if ry > 0 else -1                             # +u du pignon : vers le fond à droite, vers la rue à gauche
         L = PROF + MUR
-        g.mur(round(L / 0.25) * 0.25, 4.5, 0.3, lambda a, y: 2 if parti(-1.9, y + HAUT, a + L / 2) and casse else 1, u0=-L / 2, dos=dict(teinte='jade' if casse else 'ivoire', usure=0.7), cy=0.15)
-        b = murs.place(u, 0, z0 - 1.1, ry=ry, mat='brique', teinte='brut')
+        g.mur(round(L / 0.25) * 0.25, 3.75, 0.3, lambda a, y: 2 if parti(-1.9, y + HAUT, a + L / 2) and casse else 1, u0=-L / 2, dos=dict(teinte='jade' if casse else 'ivoire', usure=0.7), cy=0.15)
+        b = murs.place(u + 0.02 * s, 0, z0 - 1.1, ry=ry, mat='brique', teinte='brut')
         b.rect((-1.2, 0, 0), (1.52, 0, 0), (-1.2, HAUT, 0), pas=1.4)
+        for k in range(3):
+            a = (k - 1) * L / 3
+            h = reste(-1.9, a + L / 2)
+            if h > 0.3:
+                o.volume((u - 0.15 * s, ETAGE + h / 2, -L / 2 - s * a), (0.3, h, L / 3))
 
     # La descente d'eau : sa fuite explique la coulure et la mousse.
     if sorte != 'ouverte':
         t = murs.avec(mat='tole', teinte='jade', usure=0.75)
         bas = 0.35 if d < 0.5 else 1.9
-        t.tube([(-1.62, 8.4, 0.2), (-1.62, 8.0, 0.1), (-1.62, ETAGE + 0.25, 0.1), (-1.62, ETAGE - 0.1, 0.24), (-1.62, 3.9, 0.12), (-1.62, bas + 0.2, 0.1), (-1.62, bas, 0.2)], 0.055, 7)
-        for y in (7.4, 5.6, 3.3, 2.2):
+        t.tube([(-1.62, 7.65, 0.2), (-1.62, 7.25, 0.1), (-1.62, ETAGE + 0.25, 0.1), (-1.62, ETAGE - 0.1, 0.24), (-1.62, 3.9, 0.12), (-1.62, bas + 0.2, 0.1), (-1.62, bas, 0.2)], 0.055, 7)
+        for y in (6.65, 5.6, 3.3, 2.2):
             t.boite(-1.7, -1.54, y, y + 0.05, 0, 0.165, 'fgdhb')
     if casse:                                                # solives et fers restés en l'air
         for k in range(5):
             u = -1.2 + k * 0.7
-            if parti(u, 8.6) and bruit(nom, 'sol', k) < 0.75:
+            if parti(u, 7.85) and bruit(nom, 'sol', k) < 0.75:
                 l = 0.7 + 1.5 * bruit(nom, 'l', k)
-                bois.place(u, 8.3, -PROF - 0.05, rx=(bruit(nom, 'a', k) * 24) * d).boite(-0.07, 0.07, -0.09, 0.09, 0, l, 'frgdhb', long='w')
+                bois.place(u, 7.55, -PROF - 0.05, rx=(bruit(nom, 'a', k) * 24) * d).boite(-0.07, 0.07, -0.09, 0.09, 0, l, 'frgdhb', long='w')
         fer = beton.avec(mat='rouille', usure=0.5)
         for k in range(16):
             u = -1.9 + 3.8 * bruit(nom, 'fu', k)
-            y = next((ETAGE + j * 0.125 for j in range(33) if parti(u, ETAGE + j * 0.125)), None)
+            y = next((ETAGE + j * 0.125 for j in range(27) if parti(u, ETAGE + j * 0.125)), None)
             if y and y > ETAGE + 0.2:
                 h, p = 0.25 + 0.45 * bruit(nom, 'fh', k), bruit(nom, 'fp', k) - 0.6
                 fer.tube([(u, y - 0.1, -0.2), (u, y + h * 0.6, -0.2), (u + p * 0.5, y + h, -0.2 + p * 0.3)], 0.011, 3)
@@ -224,8 +231,13 @@ def travee(nom, d, sorte, gauche=False, droite=False):
         o.volume((u, HAUT / 2, -PROF - MUR / 2), (l, HAUT, MUR))
     o.volume((0, (2.75 + HAUT) / 2, -PROF - MUR / 2), (2.5, HAUT - 2.75, MUR))
     o.volume((0, ETAGE - DALLE / 2, -PROF / 2), (4, DALLE, PROF))
-    o.volume((0, ETAGE + HAUT / 2, -MUR / 2), (4, HAUT, MUR))
-    o.volume((0, ETAGE + HAUT / 2, -PROF - MUR / 2), (4, HAUT, MUR))
+    for k in range(4 if casse else 1):
+        l = 1 if casse else 4
+        u = -2 + (k + 0.5) * l
+        h = reste(u)
+        if h > 0.3:
+            o.volume((u, ETAGE + h / 2, -MUR / 2), (l, h, MUR))
+    o.volume((0, ETAGE + HAUT_ETAGE / 2, -PROF - MUR / 2), (4, HAUT_ETAGE, MUR))
     return o
 
 
@@ -444,9 +456,9 @@ def grue(d):
     for u in (-0.18, 0.18):
         f.barre((u, 0.62, 0.55), (u, 12.4, 0.55), 0.035)
     f.tour([(0.75, 13.0), (0.75, 13.2), (0.55, 13.25)], 14)
-    bout = V((0, 13.55 - 1.5 * d, -10.4))                    # la flèche ploie vers l'eau
-    coude = V((0, 13.55, -5.2))
-    treillis(f, (0, 13.55, 3.6), coude, (0.9, 0.85), 10, d, 'fl1', 0.09, 0.05)
+    bout = V((0, 13.55 - 1.5 * d, -11))                    # la flèche ploie vers l'eau
+    coude = V((0, 13.55, -5.8))
+    treillis(f, (0, 13.55, 3), coude, (0.9, 0.85), 10, d, 'fl1', 0.09, 0.05)
     treillis(f, coude, bout, (0.8, 0.75), 6, d, 'fl2', 0.08, 0.05)
     s = V((0, 16.4, 0.2))
     for u in (-0.42, 0.42):
@@ -454,18 +466,18 @@ def grue(d):
     c = f.avec(mat='rouille')
     for u in (-0.3, 0.3):
         c.tube([s, coude + V((u, 0.4, 0))], 0.022, 4)
-        c.tube([s, V((u, 13.95, 3.3))], 0.022, 4)
+        c.tube([s, V((u, 13.95, 2.7))], 0.022, 4)
         if u < 0 or d < 0.4:
             c.tube([s, bout + V((u, 0.35, 0.5))], 0.022, 4)
         else:                                                # un hauban a lâché
             c.tube([s, s + V((0.3, -1.6, -0.9)), s + V((0.42, -4.5, -1.1))], 0.022, 4)
-    b.bloc(-0.6, 0.6, 12.7, 13.6, 2.6, 3.6, 0.05)            # contrepoids
+    b.bloc(-0.6, 0.6, 12.7, 13.6, 2, 3, 0.05)            # contrepoids
     k = f.place(0, 11.2, -0.95)                              # cabine sous la flèche
     k.boite(-0.62, 0.62, 0, 0.75, -0.6, 0.35, 'frgdb'); k.boite(-0.66, 0.66, 1.72, 1.8, -0.66, 0.4, 'frgdhb')
     for u in (-0.6, 0.6):
         for w in (-0.58, 0.32):
             k.boite(u - 0.03, u + 0.03, 0.75, 1.72, w - 0.03, w + 0.03, 'frgd', long='y')
-    p = V((0, 0, -4.4)) + V((0, 13.1, 0))                    # palan : poulie, deux brins, crochet
+    p = V((0, 0, -5)) + V((0, 13.1, 0))                    # palan : poulie, deux brins, crochet
     c.tube([p + V((-0.09, 0, 0)), p + V((-0.05, -4.6, 0.02))], 0.014, 4); c.tube([p + V((0.09, 0, 0)), p + V((0.05, -4.6, 0.02))], 0.014, 4)
     g = c.place(*(p + V((0, -5.0, 0.02))))
     g.boite(-0.13, 0.13, 0, 0.42, -0.06, 0.06, 'frgdhb')
@@ -475,7 +487,7 @@ def grue(d):
     n.boite(-0.56, 0.56, 2.96, 3.06, -0.56, 0.56, 'frgdhb')
     n.tube([(0, 3.01, -0.56), (0.05, 3.01, -0.68), (0, 3.01, -0.78), (-0.05, 3.01, -0.68), (0, 3.01, -0.56)], 0.018, 5)
     o.volume((0, 7, 0), (1.2, 14, 1.2))
-    o.volume((0, 13.5, -3.4), (0.8, 1, 14))
+    o.volume((0, 13.5, -4), (0.8, 1, 14))
     return o
 
 

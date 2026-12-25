@@ -67,7 +67,7 @@ try {
 
   el<HTMLInputElement>('volumes').addEventListener('change', (e) => affichage.voirVolumes((e.target as HTMLInputElement).checked))
 
-  await detruire('moyen')
+  await detruire(ETATS[Number(destruction.value)]!) // le curseur a pu bouger pendant l'ouverture
   const image = (t: number) => {
     affichage.image(t)
     requestAnimationFrame(image)

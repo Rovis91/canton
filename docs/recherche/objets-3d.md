@@ -45,3 +45,5 @@
 ## 7. Migration 186 → 188
 
 Rien dans le guide ne touche `ShaderMaterial`, `InstancedMesh`, `DataArrayTexture`, `CubeCamera`, `OrbitControls` ni `GLTFLoader`. Les changements de lumière (hémisphère, occlusion, sondes) ne concernent pas ce lot, qui n'a aucune lumière en direct.
+
+Revue objets-3d.md : PASS le 2026-12-25

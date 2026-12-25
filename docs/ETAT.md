@@ -251,15 +251,19 @@ Suivis, hors de E3 :
 
 Issue #40 (spec et ticket à la fois), branche `claude/objets-3d-textures-fcb9e2`, fusionnée nulle part. Rien n'entre dans le jeu.
 
-**Fait le 2026-12-25** : premier lot, 13 objets (21 modèles) et 15 matières, fabriqués par `outils/blender/decor/` (`matieres.py`, puis `fabriquer.py -- --etat peu|moyen|beaucoup`) ; page `objets.html` ouverte par `Lancer Objets.cmd` (port 4186) avec quatre curseurs. Liste et raisons : `OBJETS_3D.md`. Mode d'emploi : `MODE_D_EMPLOI_OBJETS.md`. Chiffres et projection : `recherche/mesures-objets.md` (4,03 Mo le lot ; le quartier tient dans 15 Mo si la lumière y est deux fois moins fine). Documentation : `recherche/objets-3d.md`.
+**Fait le 2026-12-25** : premier lot, 13 objets (21 modèles) et 15 matières, fabriqués par `outils/blender/decor/` (`matieres.py`, puis `fabriquer.py -- --etat peu|moyen|beaucoup`) ; page `objets.html` ouverte par `Lancer Objets.cmd` (port 4186) avec quatre curseurs. Liste et raisons : `OBJETS_3D.md`. Mode d'emploi : `MODE_D_EMPLOI_OBJETS.md`. Chiffres et projection : `recherche/mesures-objets.md` (4,03 Mo le lot ; à cette finesse de lumière le quartier dépasserait 15 Mo ; presque deux fois moins fine et plus compressée, environ 10,8 Mo, sans sons, armes ni interface). Documentation : `recherche/objets-3d.md`.
 
-**Regardé à l'écran par l'auteur** (navigateur intégré) : les quatre vues, les fiches une par une sauf façade et câble, les trois états, les curseurs aux deux bouts, les volumes simples, un petit écran ; aucune erreur en console. Le lanceur a été exécuté sans ouvrir le navigateur, pas par un double-clic.
+**Regardé à l'écran par l'auteur** (navigateur intégré) : les quatre vues, toutes les fiches, les trois états, les curseurs aux deux bouts, les volumes simples, un petit écran ; aucune erreur en console. Le lanceur a été exécuté sans ouvrir le navigateur, pas par un double-clic.
 
-**Non vérifié** : la fluidité sur l'écran du porteur ; la lumière deux fois moins fine ; les objets dans le jeu (ils n'y sont pas).
+**Non vérifié** : la fluidité sur l'écran du porteur ; la lumière moins fine ailleurs qu'à hauteur d'homme et sous l'arcade ; les objets dans le jeu (ils n'y sont pas).
 
 **Que le porteur peut juger** : l'aspect, et les neuf questions du mode d'emploi.
 
-**Choix de l'auteur, à lui faire valider** : ligne de crue à 1,1 m ; souffle venu de l'est ; piliers d'arcade, auvent, poteaux, gravats, figuier, câble et panier sans bloc sur le plan (la carte E4 devra leur en donner) ; la cache au chiffon orange remplacée par le panier, d'après une histoire qu'il n'a pas encore validée.
+**Choix de l'auteur, à lui faire valider** : ligne de crue à 1,1 m ; souffle venu de l'est ; piliers d'arcade, auvent, poteaux, gravats, figuier, câble et panier sans bloc sur le plan, et aucun étal prévu sur le quai (la carte E4 devra leur en donner) ; la cache au chiffon orange remplacée par le panier, d'après une histoire qu'il n'a pas encore validée.
+
+**Reste à faire** : la passerelle de planches des logements (3 m de large), sans modèle ; les volets et rideaux de boutique, sans volume simple.
+
+**Relectures** (verdicts sur #40) : première et deuxième revues FAIL, corrigées.
 
 ## Mineurs de E1 laissés ouverts
 

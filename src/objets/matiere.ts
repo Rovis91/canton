@@ -1,6 +1,6 @@
 // La matière unique du décor : un seul programme pour tous les objets, sans aucune lumière en direct. La lumière vient d'une image
 // cuite par Blender ; l'usure, la mousse, la ligne de crue, l'eau au sol et la teinte sont calculées ici, donc réglables tout de suite.
-// Moyens et sources : docs/recherche/objets-3d.md. three 0.188, https://threejs.org/docs/#api/en/materials/ShaderMaterial
+// Moyens et sources : docs/recherche/objets-3d.md. three 0.188, https://threejs.org/docs/pages/ShaderMaterial.html
 import * as THREE from 'three'
 import type { Couche } from './donnees.ts'
 
@@ -206,7 +206,7 @@ export const creerEau = (couches: THREE.DataArrayTexture, rangMasques: number, b
         vec3 r = reflect(regard, n);
         r.y = abs(r.y) + 1e-3;
         vec3 c = vec3(0.016, 0.030, 0.022) * mix(1.4, 0.8, obscurite) + refleter(vPos, r, 1.2) * f * 0.9;
-        // La seule brume de la page : au loin, sur l'eau.
+        // La brume n'est qu'au loin, sur l'eau ; les silhouettes du fond sont peintes vers sa couleur.
         c = mix(c, brume, smoothstep(14.0, 55.0, loin));
         gl_FragColor = vec4(etalonner(c), 1.0);
         #include <colorspace_fragment>

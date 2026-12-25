@@ -48,22 +48,45 @@ test.each(ETATS)('état « %s » : chaque objet fabriqué est posé et a sa fich
   }
 })
 
-// Cotes des blocs du plan : docs/carte/Xiguan.json et src/partie/xiguan.ts, commit 9b1ba55 (tableau de l'issue #40).
-const BLOCS: [string, number, [number, number, number]][] = [
-  ['caisses', 0, [4, 1.7, 3]], ['etal', 0, [6, 1.3, 3]], ['borne', 0, [0.8, 1, 0.8]], ['grue', 0, [1.2, 14, 1.2]], ['grue', 1, [0.8, 1, 14]],
-  ['passerelle', 0, [2, 0.32, 6]], ['passerelle', 1, [2, 1.05, 0.2]], ['passerelle', 2, [2, 1.05, 0.2]],
+// Cotes des blocs du plan : docs/carte/Xiguan.json et src/partie/xiguan.ts, commit 9b1ba55 (tableau de l'issue #40). Centre depuis le
+// pied de l'objet, taille.
+type Trio = [number, number, number]
+const BLOCS: [string, number, Trio, Trio][] = [
+  ['caisses', 0, [0, 0.85, 0], [4, 1.7, 3]], ['etal', 0, [0, 0.65, 0], [6, 1.3, 3]], ['borne', 0, [0, 0.5, 0], [0.8, 1, 0.8]],
+  ['grue', 0, [0, 7, 0], [1.2, 14, 1.2]], ['grue', 1, [0, 13.5, -4], [0.8, 1, 14]],
+  ['passerelle', 0, [0, 4.34, 0], [2, 0.32, 6]], ['passerelle', 1, [0, 5.025, -2.9], [2, 1.05, 0.2]], ['passerelle', 2, [0, 5.025, 2.9], [2, 1.05, 0.2]],
 ]
+/** Murs du plan : 0,42 m d'épaisseur ; 4,18 m de haut au rez-de-chaussée, 3,4 m à l'étage, posé à 4,5 m. */
+const [EPAISSEUR, ETAGE, MUR_ETAGE] = [0.42, 4.5, 3.4]
 /** Objets sans corps solide : câble, fils, herbes. */
 const SANS_VOLUME = ['cable', 'fils', 'herbe', 'fougere']
-test.each(ETATS)('O3, état « %s » : volumes simples, dans les blocs du plan à 5 cm près', (etat) => {
+test.each(ETATS)('O3, état « %s » : volumes simples, ceux du plan à 5 cm près', (etat) => {
   const { objets } = maquette(etat)
   for (const [nom, { volumes }] of Object.entries(objets)) {
     expect(volumes.length > 0, nom).toBe(!SANS_VOLUME.includes(nom))
     for (const v of volumes) expect(Math.min(...v.taille), nom).toBeGreaterThan(0)
   }
-  for (const [nom, i, bloc] of BLOCS) for (const k of [0, 1, 2]) expect(objets[nom]!.volumes[i]!.taille[k], `${nom} ${i}`).toBeLessThanOrEqual(bloc[k]! + 0.05)
-  // Mur du fond : 0,42 m d'épaisseur ; rien ne descend sous l'étage à moins de 3 m au-dessus du trottoir, sauf piliers et mur.
-  for (const v of objets['travee-volets']!.volumes) if (v.taille[1] > 4) expect(v.taille[2]).toBeLessThanOrEqual(0.6)
+  for (const [nom, i, centre, taille] of BLOCS) for (const k of [0, 1, 2]) {
+    expect(Math.abs(objets[nom]!.volumes[i]!.centre[k]! - centre[k]!), `${nom} ${i}, centre`).toBeLessThanOrEqual(0.05)
+    expect(Math.abs(objets[nom]!.volumes[i]!.taille[k]! - taille[k]!), `${nom} ${i}, taille`).toBeLessThanOrEqual(0.05)
+  }
+  for (const nom of ['travee-volets', 'travee-balcon', 'travee-ouverte']) {
+    const hauts = objets[nom]!.volumes.filter((v) => v.centre[1] > ETAGE)
+    expect(hauts.length, nom).toBeGreaterThan(0)
+    for (const v of hauts) {
+      expect(v.centre[1] + v.taille[1] / 2, nom).toBeLessThanOrEqual(ETAGE + MUR_ETAGE + 0.05)
+      expect(Math.min(v.taille[0], v.taille[2]), nom).toBeLessThanOrEqual(EPAISSEUR + 0.05)
+    }
+  }
+})
+
+test('O5 : même sans aucune lumière, le ton final laisse 8 sur 255', () => {
+  // La mesure sur capture est dans docs/recherche/mesures-objets.md ; ici, le voile constant du programme, aux deux bouts de la teinte.
+  const voile = /e \+= mix\(vec3\(([^)]+)\), vec3\(([^)]+)\), vert\)/.exec(lire('src/objets/matiere.ts').toString())!
+  for (const v of voile.slice(1)) {
+    const [r, g, b] = v.split(',').map(Number)
+    expect((0.2126 * r! + 0.7152 * (g ?? r!) + 0.0722 * (b ?? r!)) * 12.92 * 255).toBeGreaterThan(8)
+  }
 })
 
 test('la destruction change la géométrie', () => {
