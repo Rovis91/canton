@@ -8,7 +8,7 @@ Double-clique sur `Lancer Canton E4.cmd`, dans ce dossier :
 
 `C:\Users\antoi\Documents\Netechoppe\canton\.claude\worktrees\e4-carte-en-blocs-7c2a0b`
 
-Une fenêtre noire s'ouvre (laisse-la ouverte), prépare le jeu pendant une minute au plus, puis l'ouvre dans ton navigateur. L'ancien lanceur, `Lancer Canton.cmd`, ouvre toujours la version précédente : les deux peuvent tourner en même temps.
+Une fenêtre noire s'ouvre (laisse-la ouverte), prépare le jeu pendant une minute au plus, puis l'ouvre dans ton navigateur. Prends bien celui dont le nom finit par « E4 », dans ce dossier-là. Le lanceur du dossier principal (`C:\Users\antoi\Documents\Netechoppe\canton\Lancer Canton.cmd`) ouvre toujours l'arène de l'étape 2 : les deux peuvent tourner en même temps.
 
 Les touches sont celles de l'étape 2, rappelées sur l'écran de départ.
 
@@ -25,7 +25,7 @@ Les touches sont celles de l'étape 2, rappelées sur l'écran de départ.
 - Les ennemis sont encore les boules de l'étape 2, pas la goule ni la brute.
 - Perché sur une caisse ou un étal, tu es encore à l'abri : la règle qui te fait frapper quand même n'est pas faite.
 - Pas d'objets cassables (cloisons, palissades, tas de caisses, bidons), pas de portique sur la place.
-- Les vagues sont celles de l'arène, pas encore réglées pour un quartier quatre fois plus grand : les ennemis mettent du temps à venir.
+- Les vagues sont celles de l'arène, pas encore réglées pour un quartier bien plus grand. Les deux premières arrivent par le sud de la place, dans ton dos, à quinze mètres : bouge dès le début. Les suivantes viennent de loin et mettent du temps.
 
 ## Ce que j'aimerais savoir
 

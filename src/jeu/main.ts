@@ -153,7 +153,7 @@ function afficherPanneau() {
   element('sous-titre').textContent = finie ? 'Partie finie' : pas === 0 ? (decor.aLEcran?.titre ?? '') : 'Pause'
   bouton.textContent = finie ? 'Rejouer' : pas === 0 ? 'Cliquer pour jouer' : 'Reprendre'
   element('bilan').textContent = finie ? `Vague atteinte : ${vague} — Durée : ${Math.floor(secondes / 60)} min ${secondes % 60} s` : ''
-  element('temps').textContent = pas === 0 ? '' : `Temps joué : ${secondes} s — Replacements : ${compteurs.replacements} — Sorties de ${DANS} : ${compteurs.sorties}`
+  element('temps').textContent = pas === 0 ? '' : `Temps joué : ${secondes} s — Replacements : ${compteurs.replacements} — Retours au départ : ${compteurs.sorties}`
   garder(false)
 }
 
@@ -337,7 +337,7 @@ function afficherEtat() {
   element('signal').hidden = !signal || finie
   if (robot) {
     element('bandeau').textContent =
-      `Robot — Tours : ${robot.tours} — Blocages : ${robot.blocages} — Murs traversés : ${compteurs.mursTraverses} — Sorties de ${DANS} : ${compteurs.sorties}`
+      `Robot — Tours : ${robot.tours} — Blocages : ${robot.blocages} — Murs traversés : ${compteurs.mursTraverses} — Retours au départ : ${compteurs.sorties}`
     return
   }
   element('bandeau').textContent = ''
