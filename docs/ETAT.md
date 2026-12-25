@@ -218,3 +218,25 @@ Revue livraison E1 : PASS le 2026-12-24, sur `f00e1d5`. Critères C1 à C30 rejo
 Revue livraison E2 : PASS le 2026-12-25, sur `432acfc` (revue complète de `d75ea3a` : FAIL, un bloquant, joueur mobile à l'étage jamais rejoint ; vérification limitée n° 1 de `166e16e` : FAIL, sol plus sûr qu'avant ; n° 2 de `e8a87a5` : FAIL, pont de nouveau intouchable avec 25 ennemis ; n° 3 de `432acfc` : PASS). Critères C1 à C44 rejoués sur `d75ea3a`, tenus sauf la règle que cite C13 ; le code n'a changé depuis que dans `navigation.ts` (`viser`) et par l'ajout d'`etage.test.ts`. Non vérifiable avant les réglages du porteur : la publication en ligne (C42, second relevé).
 
 Revue cahier v0.7, amendement 1 de la spec de E2 et lot #21–#23 : FAIL puis PASS le 2026-12-25 (revue complète de `0a76915` : deux bloquants, C45 sans ticket relu et retour sur les barricades traité sans question au porteur ; vérification limitée n° 1 de `396c006` : PASS). Mineurs du PASS traités dans les tickets ; restent : blocages entre tickets écrits dans le texte seulement, « n'apparaît jamais » en raccourci aux lignes 4 et 141 du cahier.
+
+## E4
+
+Section tenue par la session de E4 (branche `claude/e4-carte-en-blocs-7c2a0b`, copie de travail `.claude/worktrees/e4-carte-en-blocs-7c2a0b`). Mise à jour le 2026-12-25.
+
+**Où on en est : la spec attend la réponse du porteur.** Spec : issue #32. Ce qu'il doit trancher est sur une page, `docs/E4_PROPOSITION.html` (plan vu de dessus, propositions, huit questions Q1 à Q8). Aucun code de jeu avant sa réponse (sa consigne d'ouverture).
+
+Fait :
+
+- Ticket #33, navigation sur un grand décor (`65f85b4`) : chemins de plus de 300 m trouvés ; longs détours rejoints par des trajets par étapes ; garde des 62 surfaces. Chaque test vu rouge sans sa correction. Arène : suite verte, `npm run simulation -- --parties 150`, tous les seuils tenus. Pas encore relu par un sceptique.
+- Ticket #34, le quartier bâti à partir du plan (`3e4fcbc`) : `docs/carte/Xiguan.json` et `.glb` copiés du porteur ; `src/partie/xiguan.ts` rend le dessin (bloc pour bloc) et les pavés de collision (1 405 pavés, maillage de 1 478 polygones en 0,3 s). Le jeu s'ouvre toujours dans l'arène. Pas encore relu par un sceptique.
+
+Mesuré sur le plan, à savoir avant de continuer :
+
+- Escaliers A, B, C : montée et descente en marche et au sprint sans décoller ; B (29,4°) tient à l'arrêt.
+- Escalier D : pied à 1 m du mur sud de l'entrepôt ; le joueur monte par le côté, les ennemis ne passent pas (98 m de détour par le pont nord). Raccourci à 9 m, ils passent (21 m). Question Q4.
+- Auberge haute : une seule liaison, cul-de-sac. Question Q5.
+- Caisses (1,70 m) et étals (1,30 m) : le joueur monte dessus en sautant, et il y est hors de portée. Question Q6.
+- Armurerie (entrepôt) à infirmerie (restaurant) : 95 m par le maillage.
+- Lâché partout de 2,5 m et de 9 m, le joueur ne se pose hors d'atteinte que sur des caisses, des étals, des hauts de mur et les feuillages ; savoir si les hauts de mur se rejoignent depuis l'étage reste à mesurer (critère C37).
+
+Prochaine action : à la réponse du porteur, inscrire ses réponses dans `DECISIONS.md` (fin de table) et dans la spec, faire relire la spec par un sceptique, créer le lot de tickets (jeu dans le quartier, ennemis debout, perché, cassables, mesures de la carte, simulation, affichage et livraison), puis coder. Port du lanceur et des essais de E4 : ni 4173 ni 4183.

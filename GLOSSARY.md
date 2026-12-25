@@ -114,6 +114,20 @@ Le bloc orange au milieu du carré d'un point d'achat.
 **Estrade** :
 La plate-forme d'un mètre de haut du stand de tir, que l'on rejoint par la rampe ou en sautant.
 
+**Quartier** :
+Xiguan entier, sur ses deux niveaux : le décor de l'étape E4, bâti par le jeu à partir du plan.
+_Éviter_ : niveau, map ; arène (le morceau de E2)
+
+**Plan** :
+Le fichier du porteur, `docs/carte/Xiguan.json`, dont les blocs font foi : le jeu le lit tel quel, sans recopie.
+_Éviter_ : pour le maillage de navigation ou pour une capture
+
+**Écart** :
+Ce que le jeu ne reprend pas tel quel du plan, et pourquoi. La liste est en tête de `src/partie/xiguan.ts` et se montre au porteur.
+
+**Mur de pourtour** :
+Un mur ajouté par le jeu au bord du sol que le plan laisse ouvert sur le vide, pour que le joueur ne sorte pas du quartier.
+
 ### Jeu
 
 **Joueur** :
