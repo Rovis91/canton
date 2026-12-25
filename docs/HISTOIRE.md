@@ -14,14 +14,14 @@ Proposition à valider par le porteur. Il en a approuvé l'idée générale le 2
 - Six signes qui se comprennent sans un mot. Deux sont nouveaux : l'échelle remontée, un bol barré peint sur la pompe. Quatre sont gardés : le linge propre en haut, le panier, la ligne de crue, la porte murée avec un bol devant.
 - Le point faible : tu t'appelles « sonneur », mais dans les règles ton bruit ne change rien ; les goules savent toujours où tu es.
 
-**Dans le jeu.** Presque chaque règle trouve sa raison (table C). Sans raison : les ennemis « explosif », « cracheur » et « élite ». Raisons fragiles : les munitions lâchées par les goules, les tourelles, les vagues sans fin après la dixième, et ton propre bruit. L'histoire apporte sept idées de jeu, dont deux sans règle nouvelle (table D).
+**Dans le jeu.** Presque chaque règle trouve sa raison (table C). Sans raison : les ennemis « explosif », « cracheur » et « élite », les trois atouts de l'atelier, les munitions lâchées à l'intérieur, et la règle qui fait apparaître les goules hors de ta vue. Raisons fragiles : l'intermède qu'un coup de feu n'écourte pas, les munitions lâchées dehors, les tourelles, les vagues sans fin après la dixième, et ton propre bruit. L'histoire apporte sept idées de jeu, dont deux sans règle nouvelle (table D).
 
 **Cinq questions.**
 
 1. Des humains cachés en haut, qu'on ne voit jamais : oui ou non ?
 2. La cause : l'eau d'en bas, irradiée par la crue : oui ou non ?
 3. Le joueur est l'un d'eux, descendu pour les protéger : oui ou non ?
-4. Le même chiffon orange sur les goules et sur les paniers, comme marque de ceux d'en haut, à juger sur image : oui ou non ?
+4. Le même chiffon orange sur les goules et sur les paniers, signe que c'étaient les leurs, à juger sur image : oui ou non ?
 5. Garder le nom « sonneur » tant que ton bruit n'attire pas les goules (ton idée « pour une V2 ») : oui ou non ?
 
 Si tu réponds non à la 1, les questions 3 à 5 tombent.
@@ -94,11 +94,13 @@ Quatre agents neufs, chacun dans un rôle de métier (conception narrative ; ré
 
 **Ce que l'auteur n'a pas repris du panel.**
 
-- Le plan de l'édition (1 700 mots, trois questions) : le fichier en fait environ 4 000, parce que la commande demande aussi les critères, le panel et les deux tables. La page à lire, elle, suit ce plan.
+- Le plan de l'édition (1 700 mots, trois questions) : le fichier en fait environ 5 000, parce que la commande demande aussi les critères, le panel et les deux tables. La page à lire s'en inspire, avec cinq questions au lieu de trois.
 - « Couper Avant et Pendant » : gardés en trois lignes, parce que `METHODE_DECORS.md` s'y appuie.
 - Un métier pour l'élite (« contremaître du quai ») : laissé à E5.
 - La condition du rôle narratif sur l'orange (« si rien d'autre n'est orange ») : le cahier le met déjà sur les emplacements et les dangers.
-- Trois raisons que le rôle « règles » jugeait fragiles (intermède, atouts, mort et relance) sont dites dans la table C avec la retouche déjà faite.
+- Deux raisons que le rôle « règles » jugeait fragiles (atouts de l'infirmerie, mort et relance) sont dites dans la table C avec la retouche déjà faite. L'intermède reste fragile.
+- « Personne d'en haut ne descend » (édition) : une exception, après la crue, pour rendre les morts au canal ; sans elle, les cadavres de l'étage n'ont aucune raison de disparaître.
+- « Des bidons en trois lieux seulement, cela bride la carte » (règles) : les trois lieux sont gardés, comme demande à la carte.
 
 ## C. Du jeu vers l'histoire
 
@@ -107,7 +109,7 @@ Lu contre le cahier v0.11 (branche de E3). « Fragile » : une raison existe, ma
 | Élément du jeu | Sa raison dans l'histoire | Plus petite retouche |
 |---|---|---|
 | Vagues de plus en plus dures | L'eau réveille des caves de plus en plus basses : chaque groupe sort de plus bas, plus nombreux. Fragile après la vague 10 : un quartier n'a pas d'habitants sans fin | Histoire : au-delà, l'eau amène celles des quartiers voisins (écart F4) |
-| Intermède écourtable | Le calme entre deux groupes ; l'écourter, c'est frapper un bambou pour appeler la suite. Fragile : un coup de feu pendant le calme n'appelle rien | Histoire, faite : c'est l'eau qui les réveille ; seul le bambou porte jusqu'aux caves |
+| Intermède écourtable | Le calme entre deux groupes ; l'écourter, c'est frapper un bambou pour appeler la suite. Fragile : un coup de feu pendant le calme n'appelle rien | Histoire : c'est l'eau qui les réveille, pas le bruit. Reste fragile tant que ton bruit ne change rien (question 5) |
 | Argent, prime | Ce que ceux d'en haut peuvent te céder, compté à mesure que tu tiens | Rien : le chiffre reste un chiffre |
 | Points d'achat | Un panier qui ne descend qu'au calme. Armurerie : les armes laissées au poste de l'armée. Infirmerie : l'herboristerie. Atelier : les anciens ateliers | À l'image (E6) : la potence et la corde restent visibles pendant la vague |
 | Atouts | À l'infirmerie, trois objets des anciens : un remède, une sangle, des outils (retouche du panel, faite). Les trois de l'atelier (E5) : sans raison | À E5 |
@@ -122,7 +124,7 @@ Lu contre le cahier v0.11 (branche de E3). « Fragile » : une raison existe, ma
 | Brute | Un porteur du quai : il pousse ce qui barre | Rien |
 | Explosif, cracheur, élite | Sans raison | À E5 : leur trouver un métier du quartier, ou les sortir |
 | Mort et relance | Fragile dans l'ancienne version (personne ne remontait jamais). Ici : le jeu ne montre pas la décrue, et rejouer est une autre crue | Histoire, faite : on ne dit pas qui descend |
-| Pénombre | Des rez-de-chaussée fermés depuis quarante ans, où le jour n'entre que par ce qui est cassé. L'ombre cache les goules, pas toi | Rien (cahier : une goule cachée s'entend) |
+| Pénombre | Des intérieurs que seules leurs fenêtres éclairent (cahier § 5) : ni lampe ni courant depuis quarante ans. L'ombre cache les goules, pas toi | Rien (cahier : une goule cachée s'entend) |
 | « Bruit voulait dire danger » | Ceux d'en haut se taisent depuis quarante ans : tout bruit est une goule, ou toi. Fragile : ton bruit ne change rien aux règles | Jeu, plus tard : « elles suivent le bruit » (`IDEES.md`) |
 | Cadavres avec leur volume | Ils restent où ils tombent ; après la crue, ceux d'en haut les rendent au canal | Rien |
 | Radio (plus tard) | D'autres survivants, ailleurs, qu'on ne voit pas | Rien à décider maintenant |
@@ -143,7 +145,7 @@ Des propositions : ni le cahier ni `IDEES.md` ne sont modifiés.
 | La radio donne la hauteur du fleuve | Elle annonce la vague qui vient | Idée pour plus tard |
 | Le canal qui monte à l'écran, la vase qui ralentit | Un terrain qui change | Contredit le cahier § 1 : « l'eau ne décide pas des trajets » |
 | Le haut sûr, le bas dangereux | Un refuge à l'étage | Contredit le signal d'arrêt « recoin imprenable » (cahier § 6) |
-| Se cacher des goules dans la pénombre | De la furtivité | Contredit le cahier : l'ennemi va toujours vers le joueur |
+| Se cacher des goules dans la pénombre | De la furtivité | Contredit la règle d'aujourd'hui, écrite dans `IDEES.md` et le glossaire, pas dans le cahier : l'ennemi va toujours vers le joueur |
 
 ## E. Pour les décors
 
@@ -151,7 +153,7 @@ Des propositions : ni le cahier ni `IDEES.md` ne sont modifiés.
 
 - **Avant** : un quartier de commerce. Les bateaux livrent le quai, les porteurs approvisionnent la halle, les clients arrivent par la place, les familles vivent au-dessus des boutiques, l'auberge loge les voyageurs.
 - **Pendant** : deux ans de guerre au loin, avec un rationnement, des émeutes, et un poste de l'armée sur le quai pour tenir la population. Un matin de marché, les bombes. Le souffle, la fuite bloquée au poste, puis la crue et la vase.
-- **Après** : tout ce qui s'ouvre est pillé. L'armée part. Des gens changent ; on les enferme, puis on les laisse descendre. On condamne les puits et on monte vivre en haut. Ensuite, quarante ans d'eau et de racines.
+- **Après** : tout ce qui s'ouvre est pillé. L'armée part. Des gens changent ; on les enferme, puis on les laisse descendre. On condamne la pompe et on monte vivre en haut. Ensuite, quarante ans d'eau et de racines.
 
 **Dix règles pour tout décor.**
 
@@ -183,7 +185,7 @@ Des propositions : ni le cahier ni `IDEES.md` ne sont modifiés.
 - **Place du marché** : la pompe condamnée, marquée du bol barré (après) ; des étals aux auvents pourris (avant) ; un panier sous son volet (après). En plus : un vélo d'enfant (avant) ; des poubelles renversées par le pillage (après).
 - **Cour au banian et logis** : le banian qui avale une fenêtre (après) ; le linge propre tout en haut (après) ; une porte murée, un bol devant (après). En plus : une table de pierre et ses tabourets (avant) ; l'affiche de la sentinelle, délavée, en haut de l'arcade (pendant).
 - **Halle et mezzanine** : la bannière des récoltes au-dessus de comptoirs vides (pendant) ; la verrière crevée, la pluie, des fougères, du verre qui crisse sous les pas (pendant, puis après) ; en haut de l'escalier A, un bambou pendu et des entailles sur le pilier (après).
-- **Entrepôt, escalier D** : la baie de manutention et son palan, raison du pont D (avant) ; des caisses au tampon de l'armée (pendant) ; des bidons de pétrole (avant).
+- **Entrepôt, escalier D** : la baie de manutention et son palan, raison du pont D (avant) ; des caisses de l'armée (pendant) ; des bidons de pétrole (avant).
 - **Rue du canal** : un étage éventré, son plancher pendu au-dessus des gravats (pendant) ; une voiture laissée par une famille qui fuyait, hors de tout passage (pendant) ; l'herboristerie, son meuble à petits tiroirs tous arrachés (après).
 - **Ateliers** : des rideaux de fer forcés (après) ; des portes et des volets démontés, rangés debout, le bois des barricades (après).
 - **Restaurant et auberge** : une table quittée d'un coup, chaise renversée (pendant) ; un tableau de clefs et des malles jamais reprises (pendant) ; sur la terrasse, des jarres d'eau de pluie posées en hauteur (après).
@@ -195,17 +197,17 @@ Chaque point d'achat a son objet, pour le reconnaître de loin : une caisse au t
 Rien n'est modifié dans ces documents. Lu contre le cahier v0.11.
 
 1. **« Monde vidé », « seul ».** Le cahier (§ 1) dit que d'autres sont restés humains, sans dire où. Ici ils vivent cachés dans le quartier même ; les rues restent vides et personne n'est montré. Le guide (§ 3) fait du linge une trace de « vie interrompue » : ici, c'est un signe de vie présente.
-2. **La borne.** Le glossaire en fait un bloc orange au milieu du carré. Le panier la remplacerait à l'image (E6), sans changer la règle du carré.
+2. **La borne.** Le glossaire en fait un bloc orange au milieu du carré. Le panier la remplacerait à l'image (E6), sans changer la règle du carré. Pas de question à part : à juger sur image.
 3. **L'orange sur les goules et les paniers.** Le cahier (§ 1) réserve l'orange aux interactions et aux dangers, le guide (§ 4) aux cadres des emplacements. Le chiffon vient des planches du porteur ; le panel est partagé (partie B).
 4. **Après la vague 10**, des goules de quartiers voisins : le cahier (§ 1) dit « d'anciens habitants du quartier ».
-5. **Trois objets du plan retirés des signes** : la bâche, la marmite et le tricycle sous le banian, jugés « cartes postales » par le panel. À remettre si le porteur y tient.
+5. **Cinq objets du plan retirés des signes** : la bâche, la marmite et le tricycle sous le banian, la balance cassée, le plateau fendu. Le panel ne visait que le tricycle (« carte postale », une au plus) ; les quatre autres sont retirés par l'auteur, pour raccourcir. À remettre si le porteur y tient.
 6. **Demandes à la carte (E4)**, qu'elle doit permettre : des façades entières avec un niveau fermé au-dessus du joueur, du côté abrité du souffle ; des entrées au sol, qui passent pour une remontée d'en bas ; un seul sens pour le souffle ; une potence visible à chaque point d'achat ; un départ au pied d'une échelle remontée ; des bidons près du quai, de l'entrepôt et des ateliers.
 
 Respecté : la partie se joue de jour, sous un ciel couvert ; pas de brume générale ni de radiation visible ; la brute va vers le joueur sans tenir compte des barricades ; une construction se paie sur son emplacement ; l'eau ne décide pas des trajets ; les quatre lieux, leurs repères, les escaliers A à D.
 
 ## G. Ressemblances à surveiller
 
-Création propre : rien n'est repris de Fallout, de Metro ni de The Last of Us. Vérifié de mémoire et par des recherches sur le web, pas par une lecture complète de leurs versions françaises. Recherches faites par l'auteur et les relecteurs : les noms français de The Last of Us (Coureurs, Rôdeurs, Claqueurs, Colosses, Puants, Lucioles, Séraphites), dont aucun n'est repris ; « sonneur », « veilleur », « Étages », « Contrôle », « Bateliers », « jetons » et « crieuse » dans les trois séries, sans collision trouvée. Les ressemblances que le panel et les relecteurs citent en plus le sont de mémoire.
+Création propre : rien n'est repris de Fallout, de Metro ni de The Last of Us. Vérifié de mémoire et par des recherches sur le web, pas par une lecture complète de leurs versions françaises. Recherches faites par l'auteur et les relecteurs : les noms français de The Last of Us (Coureurs, Rôdeurs, Claqueurs, Colosses, Puants, Lucioles, Séraphites), dont aucun n'est repris ; « sonneur », « Étages », « Contrôle », « Bateliers », « jetons » et « crieuse » dans les trois séries, sans collision trouvée. Les ressemblances que le panel et les relecteurs citent en plus le sont de mémoire.
 
 - **Fallout** : le mot « goule » (mot courant, choix du porteur), des goules qui ne vieillissent presque pas, l'idée d'une radio (sa demande). Une quête de Fallout 3 oppose des humains en haut d'une tour à des goules qui veulent y monter : ici les deux camps ne se parlent pas. L'eau irradiée contre l'eau pure est un thème de Fallout 3, et des goules couchées qui se relèvent existent dans Fallout 4 : chez nous l'eau explique la carte (le haut, le bas), et les goules sortent de la vase aux entrées, pas sous les pas du joueur. La brute ne doit pas tirer vers un géant vert.
 - **Metro** : ici c'est l'inverse, le haut est sûr et le bas empoisonné. Une créature y est nommée « Watchman » ; son nom français n'a pas été trouvé, d'où « sonneur » plutôt que « veilleur ».
@@ -220,5 +222,6 @@ Création propre : rien n'est repris de Fallout, de Metro ni de The Last of Us. 
 ## Relectures
 
 - Revue `docs/HISTOIRE.md` (première version) : FAIL le 2026-12-25 (`b92b199` : deux bloquants, cinq écarts avec le cahier non signalés et une vérification d'originalité incomplète), puis PASS à la vérification limitée n° 1 (`a7ab95c`). Le premier rapport complet est dans le dossier de notes partagé des sessions, `histoire-verdict-1-sceptique.md`.
-- Revue `docs/HISTOIRE.md` (version resserrée) : FAIL le 2026-12-25 (revue complète de `3854859`, agent sceptique neuf). Un bloquant : dans la table D, « départ au pied de l'échelle remontée ; à la mort, le panier remonte » était classé « déjà au cahier », alors que le cahier n'en dit rien et que la partie F en fait une demande à la carte. Trente mineurs : sur la page à lire (« six signes ajoutés » dont quatre existaient, quatre raisons fragiles et non trois, deux questions doubles, « neuf noms », ni « nucléaire » ni « radiation » dans l'histoire) ; sur la table C (apparition, munitions à l'intérieur, cadavres à l'étage, pénombre) ; sur les écarts (orange des emplacements, fer d'une porte condamnée confondu avec un mur, objets du plan retirés sans le dire) ; sur les sources (Tchekhov, « jamais ambigu », Carson) ; sur les ressemblances (eau irradiée de Fallout 3, goules couchées de Fallout 4). Tout est corrigé dans le commit suivant.
+- Revue `docs/HISTOIRE.md` (version resserrée) : FAIL le 2026-12-25 (revue complète de `3854859`, agent sceptique neuf). Un bloquant : dans la table D, « départ au pied de l'échelle remontée ; à la mort, le panier remonte » était classé « déjà au cahier », alors que le cahier n'en dit rien et que la partie F en fait une demande à la carte. Trente mineurs : sur la page à lire (« six signes ajoutés » dont quatre existaient, quatre raisons fragiles et non trois, deux questions doubles, « neuf noms », ni « nucléaire » ni « radiation » dans l'histoire) ; sur la table C (apparition, munitions à l'intérieur, cadavres à l'étage, pénombre) ; sur les écarts (orange des emplacements, fer d'une porte condamnée confondu avec un mur, objets du plan retirés sans le dire) ; sur les sources (Tchekhov, « jamais ambigu », Carson) ; sur les ressemblances (eau irradiée de Fallout 3, goules couchées de Fallout 4). Corrigé dans le commit suivant (`a432040`), sauf trois points repris après la vérification limitée.
+- Revue `docs/HISTOIRE.md` (version resserrée) : PASS le 2026-12-25 (vérification limitée n° 1 de `a432040`, agent sceptique neuf). Aucun bloquant : la ligne de la table D est bien classée « idée pour plus tard ». Douze mineurs, dont six venus de la correction : la page à lire comptait moins d'éléments « sans raison » et « fragiles » que la table C ; « marque de ceux d'en haut » sans explication ; « l'ennemi va toujours vers le joueur » attribué au cahier alors que la règle est dans `IDEES.md` ; la longueur du fichier ; cinq objets du plan retirés et non trois ; la caisse de l'armée en double ; « les puits » ; le bambou qui « seul porte » ; deux points du panel non repris sans le dire ; la pénombre ; « veilleur » dans la liste sans collision. Corrigés dans le commit suivant, sans nouvelle relecture (document, mineurs seulement). Non vérifié par le relecteur : les recherches web de la partie G, `METHODE_DECORS.md`, les trente mineurs un à un.
 
