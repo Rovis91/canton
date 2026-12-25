@@ -419,6 +419,20 @@ test('C26 : relâcher la touche, s’éloigner ou la fin de l’intermède annul
   partie.liberer()
 })
 
+test('C26 : après une vague traversée la touche tenue, le geste repart de zéro', async () => {
+  // Une première vague vide : l'intermède revient aussitôt, la touche n'ayant jamais été relâchée.
+  const difficulte = { ...riche(), vagues: [{ ...B.vagues[0]!, boules: 0, blindees: 0 }, ...B.vagues.slice(1)] }
+  const partie = await creerPartie({ decor: ARENE, difficulte, depart: DEVANT_LA_PORTE })
+  const { argent } = partie.etat
+  let tenus = 0
+  for (; tenus < PAS_DE_POSE - 1 && du(partie, 'vague').length === 0; tenus++) avancer(partie, 1, { interagir: true, ecourter: true })
+  expect(du(partie, 'vague')).toHaveLength(1)
+  expect(tenus).toBeGreaterThan(2)
+  for (let n = 0; n < 5 && partie.etat.invite?.refus !== null; n++) avancer(partie, 1, { interagir: true })
+  expect(partie.etat).toMatchObject({ argent: argent + difficulte.prime, moment: 'intermede', invite: { refus: null, geste: 1 / PAS_DE_POSE } })
+  partie.liberer()
+})
+
 test('C26 : le joueur debout dans le volume ne pose rien, et l’état le dit ; reculé hors du volume, il pose', async () => {
   const [, , z] = EMPLACEMENTS.porteSudOuest.centre
   const bord = z + EMPLACEMENTS.porteSudOuest.taille[2] / 2 + RAYON_JOUEUR
