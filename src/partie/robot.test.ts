@@ -1,6 +1,6 @@
 // Critères C4, C5 et C6 de la spec E1 : le robot sur circuit, sans affichage, dans le stand de tir. Critère C4 de la spec E2 : dans l'arène.
 import { expect, test } from 'vitest'
-import type { Article } from './achats.ts'
+import type { ArticleAPrix } from './achats.ts'
 import { ARENE, ETAGE, LIAISONS, POINTS_D_ACHAT, ZONES, type Surface } from './arene.ts'
 import { ARMES, type NomArme } from './arme.ts'
 import { STAND_DE_TIR, TRAVEES } from './decor.ts'
@@ -135,7 +135,7 @@ test('arène, trois tours de circuit : 0 blocage, 0 mur traversé, les cinq zone
 // Ticket #18 : les trois robots qui jouent des parties entières (spec E2, « Robots »), et le critère C8. Les prix et les
 // valeurs se lisent dans le préréglage donné à la partie ; ceux des essais sont fabriqués ici.
 const { B } = DIFFICULTES
-const UNE_FOIS: Article[] = ['pompe', 'assaut', 'mainsSures', 'cuirEpais', 'bricoleur']
+const UNE_FOIS: ArticleAPrix[] = ['pompe', 'assaut', 'mainsSures', 'cuirEpais', 'bricoleur']
 const parPrix = (prix: Difficulte['prix']) => UNE_FOIS.toSorted((a, b) => prix[a] - prix[b])
 const surLaTerrasse = ({ x, z, pieds }: Etat['joueur']) => x > ZONES.terrasse.x[0] && x < ZONES.terrasse.x[1] && z > ZONES.terrasse.z[0] && z < ZONES.terrasse.z[1] && Math.abs(pieds - ETAGE) < 0.1
 

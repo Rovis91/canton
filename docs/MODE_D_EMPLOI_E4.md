@@ -1,6 +1,6 @@
 # Canton, étape 4 : Xiguan en blocs — mode d'emploi
 
-Ton quartier entier, bâti à partir de ton fichier `Xiguan.json`, en blocs de couleur unie sans texture. Le jeu de l'étape 2 tourne dedans : vagues, argent, achats, barricades. C'est une première version à essayer de l'intérieur, pour juger la structure : les distances, les passages, les escaliers, les ponts.
+Ton quartier entier, bâti à partir de ton fichier `Xiguan.json`, en blocs de couleur unie sans texture. Le jeu de l'étape 2 tourne dedans : vagues, argent, barricades, et les achats passent maintenant par le panier du câble. C'est une première version à essayer de l'intérieur, pour juger la structure : les distances, les passages, les escaliers, les ponts.
 
 ## Lancer
 
@@ -10,14 +10,14 @@ Double-clique sur `Lancer Canton E4.cmd`, dans ce dossier :
 
 Une fenêtre noire s'ouvre (laisse-la ouverte), prépare le jeu pendant une minute au plus, puis l'ouvre dans ton navigateur. Prends bien celui dont le nom finit par « E4 », dans ce dossier-là. Le lanceur du dossier principal (`C:\Users\antoi\Documents\Netechoppe\canton\Lancer Canton.cmd`) ouvre toujours l'arène de l'étape 2 : les deux peuvent tourner en même temps.
 
-Les touches sont celles de l'étape 2, rappelées sur l'écran de départ.
+Les touches sont celles de l'étape 2, rappelées sur l'écran de départ ; les chiffres vont maintenant de 1 à 9 au panier.
 
 ## Ce qu'il y a
 
 - Tu commences sur le quai, au pied de la grue, devant la porte de l'entrepôt, face à l'eau : c'est là qu'arrive le câble venu de l'autre rive. Retourne-toi, le quartier est dans ton dos.
 - Les ennemis arrivent par sept endroits au bord de la carte, marqués d'un carré rouge au sol : les deux bouts du quai, le fond de la cour, le sud de la place, la rue de l'auberge, la ruelle de la halle aux poissons, et l'étage des logements.
 - L'armurerie est dans l'entrepôt (au nord, près du quai), l'infirmerie dans le restaurant (au sud-ouest de la place) : un carré orange au sol, une borne orange au milieu.
-- Quatre barricades à poser, chacune dans un cadre orange : la fenêtre des logis, le pont de l'auberge (à l'étage), la porte du restaurant, la porte de la halle aux poissons.
+- Quatre barricades à poser avec un kit, chacune dans un cadre orange : la fenêtre des logis, le pont de l'auberge (à l'étage), la porte du restaurant, la porte de la halle aux poissons.
 - L'escalier D (de l'entrepôt au toit-terrasse) est raccourci d'un mètre, comme convenu. Ton fichier n'est pas modifié.
 
 ## Ce que j'ai changé après ton premier essai (ta note : 6/10)
@@ -36,7 +36,21 @@ Ton fichier n'est pas modifié : ces retouches sont écrites à part, et je peux
 
 - **Le départ au pied de la grue** (ta décision rapportée par la session de E3 : « une relance doit démarrer au pied de la grue ») : j'ai posé une grue en blocs sur le quai, flèche tendue vers l'autre rive, et le départ à son pied.
 
-Pas fait : l'élément de décor au centre de la place, pour plus tard comme tu l'as dit ; la commande au panier, qui remplacera l'armurerie et l'infirmerie (les deux carrés orange sont encore là).
+Pas fait : l'élément de décor au centre de la place, pour plus tard comme tu l'as dit.
+
+## La commande au panier
+
+Selon tes quatre réponses du 2026-12-25.
+
+- **Où** : au pied de la grue, dans le carré orange où tu commences, près de la caisse orange (le panier) pendue au câble. Nulle part ailleurs.
+- **Quand** : pendant l'intermède seulement. La liste s'affiche dès que tu es dans le carré.
+- **Comment** : les touches 1 à 9 inscrivent un article sur ton papier ; l'argent part tout de suite. Tant que la vague n'a pas commencé, la même touche raye l'article et te rend l'argent. Le kit de barricade (touche 9) s'inscrit jusqu'à quatre fois ; un appui de plus les raye tous.
+- **La livraison** : le panier remonte quand la vague commence et redescend quand elle finit. Rien n'est donné sur le moment, pas même les munitions ni les soins : il faut prévoir une vague à l'avance. La livraison t'attend au pied de la grue aussi longtemps qu'il faut ; tu la prends en passant dans le carré, même en pleine vague.
+- **Loin du panier**, une ligne à gauche te dit où en est ta commande : en route, ou arrivée.
+- **Les barricades** : poser demande un kit et ne coûte plus rien sur place (E tenue devant un cadre orange, entre deux vagues). Une barricade abîmée ne se répare pas ; tombée, tu en reposes une avec un autre kit. Le nombre de kits que tu portes est écrit en bas à gauche.
+- **Les soins** te rendent toute ta vie au moment où tu prends la livraison, l'armure de même.
+
+Conséquence à connaître : avec l'argent du début tu ne peux commander qu'un kit, et il n'arrive qu'après la première vague. La première vague se joue donc au pistolet, sans barricade.
 
 ## Ce qui n'y est pas encore
 
@@ -46,6 +60,13 @@ Pas fait : l'élément de décor au centre de la place, pour plus tard comme tu 
 - Les vagues sont celles de l'arène, pas encore réglées pour un quartier bien plus grand. Les deux premières arrivent par les deux bouts du quai, à cinquante mètres de toi ; les suivantes viennent de plus loin.
 
 ## Ce que j'aimerais savoir
+
+Sur le panier :
+
+- Attendre une vague pour tout, même les soins : bon dilemme, ou trop dur ?
+- Revenir au quai à chaque intermède : est-ce le trajet à risque que tu voulais, ou une corvée dans un quartier de cette taille ?
+- La première vague sans rien pouvoir acheter : ça te va, ou veux-tu un kit ou une arme dès le départ ?
+- La liste à neuf touches se lit-elle bien ?
 
 Sur les retouches :
 
@@ -60,5 +81,5 @@ Sur le quartier, si tu ne l'as pas déjà dit :
 2. Les passages : y a-t-il un endroit où tu te cognes, où tu restes coincé, où tu ne passes pas alors que tu devrais ?
 3. Les quatre escaliers et les trois ponts : se prennent-ils bien, en marchant et en courant ?
 4. Les ennemis : y a-t-il un endroit où ils restent bloqués, ou un chemin qu'ils devraient prendre et ne prennent pas ?
-5. Les points d'achat et les barricades : bien placés, ou à déplacer (où) ?
+5. Les barricades : bien placées, ou à déplacer (où) ?
 6. Les arrivées des ennemis : y en a-t-il une trop près de toi, ou trop loin ?

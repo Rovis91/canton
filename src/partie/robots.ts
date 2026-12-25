@@ -1,7 +1,7 @@
 // Les trois robots qui jouent des parties entières dans un décor (spec E2, « Robots ») : l'économe, le campeur et le coureur.
 // Chacun lit l'état de la partie et ne donne que des commandes, comme le clavier (ADR 0001). Ses trajets viennent de la
 // navigation, sa vue du décor de la physique : il a les siennes, celles de la partie ne lui sont pas ouvertes.
-import { ARTICLES, ATOUTS, type Article, type PointDAchat } from './achats.ts'
+import { ARTICLES, ATOUTS, type Article, type ArticleAPrix, type PointDAchat } from './achats.ts'
 import { ARMES } from './arme.ts'
 import { prixDuGeste } from './construction.ts'
 import type { Decor } from './decor.ts'
@@ -39,7 +39,7 @@ const PAS_DE_SENS = enPas(0.5)
 const PAS_DE_RETOUR = enPas(15)
 
 /** Les armes et les atouts, que l'économe achète une fois chacun, du moins cher au plus cher. */
-const A_ACHETER_UNE_FOIS: Article[] = ['pompe', 'assaut', ...(Object.keys(ATOUTS) as Article[])]
+const A_ACHETER_UNE_FOIS: ArticleAPrix[] = ['pompe', 'assaut', ...(Object.keys(ATOUTS) as ArticleAPrix[])]
 
 export interface RobotJoueur {
   /** Les commandes du pas, d'après l'état de la partie. */

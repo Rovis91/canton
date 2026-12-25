@@ -3,7 +3,7 @@
 // Prix, effets des atouts, chance et part des munitions lâchées se lisent dans le code ; le mètre du ramassage, le 1,5 m du
 // « même niveau » et la demi-seconde de la touche qui écourte l'intermède sont fixés par la spec.
 import { expect, test } from 'vitest'
-import { ARTICLES, ATOUTS, type Article, type PointDAchat } from './achats.ts'
+import { ARTICLES, ATOUTS, type Article } from './achats.ts'
 import { ARENE, ETAGE, POINTS_D_ACHAT } from './arene.ts'
 import { ARMES, PART_BOITE, PISTOLET, type NomArme } from './arme.ts'
 import { STAND_DE_TIR, type Decor, type Pave } from './decor.ts'
@@ -25,9 +25,9 @@ const ecourter = (partie: Partie) => avancer(partie, DEMI_SECONDE, { ecourter: t
 const auSol = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z)
 
 /** Dans le carré de ce point d'achat de l'arène, à un mètre de son coin : à côté de sa borne. */
-const dans = (point: PointDAchat) => ({ x: POINTS_D_ACHAT[point].x[0] + 1, z: POINTS_D_ACHAT[point].z[0] + 1, pieds: POINTS_D_ACHAT[point].niveau })
+const dans = (point: keyof typeof POINTS_D_ACHAT) => ({ x: POINTS_D_ACHAT[point].x[0] + 1, z: POINTS_D_ACHAT[point].z[0] + 1, pieds: POINTS_D_ACHAT[point].niveau })
 /** Une partie retenue dans son premier intermède, le joueur dans le carré de ce point d'achat avec cet argent ; les coups n'y retirent rien. */
-const au = (point: PointDAchat, argentDeDepart = RICHE, options: Options = {}) =>
+const au = (point: keyof typeof POINTS_D_ACHAT, argentDeDepart = RICHE, options: Options = {}) =>
   creerPartie({ decor: ARENE, depart: dans(point), ennemis: [], difficulte: { ...sansDegat(B), argentDeDepart }, ...options })
 /** Demande l'article par sa touche dans la liste affichée ; rend ce que la partie en dit. */
 function acheter(partie: Partie, article: Article) {
@@ -43,11 +43,12 @@ const neuve = (nom: NomArme) => ({ nom, balles: ARMES[nom].chargeur, reserve: AR
 
 // --- La liste ---
 
-test('les articles : à l’armurerie les deux armes payantes et les munitions, à l’infirmerie soins, armure et les trois atouts ; cinq touches au plus', () => {
+test('les articles : à l’armurerie les deux armes payantes et les munitions, à l’infirmerie soins, armure et les trois atouts, cinq touches au plus ; au panier tout cela et le kit de barricade, neuf touches', () => {
   expect(new Set(ARTICLES.armurerie)).toEqual(new Set([...Object.keys(ARMES).filter((nom) => nom !== 'pistolet'), 'munitions']))
   expect(new Set(ARTICLES.infirmerie)).toEqual(new Set(['soins', 'armure', ...Object.keys(ATOUTS)]))
   expect(Object.keys(ATOUTS)).toHaveLength(3)
-  for (const articles of Object.values(ARTICLES)) expect(articles.length).toBeLessThanOrEqual(5)
+  for (const articles of [ARTICLES.armurerie, ARTICLES.infirmerie]) expect(articles.length).toBeLessThanOrEqual(5)
+  expect(ARTICLES.panier).toEqual([...ARTICLES.armurerie, ...ARTICLES.infirmerie, 'kit'])
 })
 
 test.for(Object.entries(DIFFICULTES))('préréglage %s : avant le premier pas, dans le carré, la liste donne chaque article dans l’ordre de sa touche, avec son prix et son état', async ([, difficulte]) => {
@@ -57,7 +58,7 @@ test.for(Object.entries(DIFFICULTES))('préréglage %s : avant le premier pas, d
     for (const [argentDeDepart, sinon] of [[RICHE, 'disponible'], [0, 'tropCher']] as const) {
       const partie = await creerPartie({ decor: ARENE, depart: dans(point), difficulte: { ...difficulte, argentDeDepart } })
       expect(partie.etat.pas).toBe(0)
-      expect(partie.etat.liste).toEqual({ point, articles: ARTICLES[point].map((nom) => ({ nom, prix: difficulte.prix[nom], etat: plein(nom) ? 'plein' : sinon })) })
+      expect(partie.etat.liste).toEqual({ point, articles: ARTICLES[point].map((nom) => ({ nom, prix: difficulte.prix[nom], etat: plein(nom) ? 'plein' : sinon, inscrits: 0 })) })
       partie.liberer()
     }
   }

@@ -310,23 +310,23 @@ const boite = ({ de, a, niveau }: (typeof OUVERTURES)[keyof typeof OUVERTURES], 
   max: [dansLEpaisseur(de[0]!, a[0]!, marge)[1], niveau + haut, dansLEpaisseur(de[1]!, a[1]!, marge)[1]] as [number, number, number],
 })
 const carre = (x: number, z: number, niveau = 0): Surface => ({ x: [x - GRILLE / 2, x + GRILLE / 2], z: [z - GRILLE / 2, z + GRILLE / 2], niveau })
-/** La borne d'un point d'achat, au milieu de son carré. */
-const borne = (x: number, z: number) => pave('borne', [x - 0.25, 0, z - 0.25], [0.5, 1.2, 0.5])
 
 const bati = decorDuPlan(retoucher(PLAN))
-const bornes = [borne(47, 22), borne(13, 105)]
+/** Le panier du câble, posé au pied de la grue sous sa flèche, et le câble qui l'y descend (dessiné seulement). */
+const panier = pave('borne', [63.1, 0, 6.2], [1, 0.8, 1])
+const cable = pave('pilier', [63.56, 0.8, 6.66], [0.08, 12.2, 0.08])
 
 /**
  * Le quartier où le jeu se joue (spec E4, « Ce que le plan ne fixe pas », accord du porteur du 2026-12-25) : le plan retouché,
- * le départ au pied de la grue du quai, sept entrées au bord de la carte, deux points d'achat et quatre emplacements de barricade.
+ * le départ au pied de la grue du quai, sept entrées au bord de la carte, le panier du câble et quatre emplacements de barricade.
  */
 export const XIGUAN: Decor = {
   nom: 'Xiguan',
   ...bati,
-  paves: [...bati.paves, ...bornes],
-  dessin: [...bati.dessin!, ...bornes],
+  paves: [...bati.paves, panier],
+  dessin: [...bati.dessin!, panier, cable],
   // Au pied de la grue : la partie et chaque relance y démarrent (porteur, 2026-12-25, cahier v0.12 § 4).
-  depart: { x: 60, z: 9 },
+  depart: { x: 61, z: 8.5 },
   // Dans l'ordre : quai ouest, quai est, fond de la cour, sud de la place, rue de l'auberge, ruelle de la halle aux poissons, logements hauts.
   entrees: [
     { x: 7, z: 10, pieds: 0 },
@@ -345,8 +345,9 @@ export const XIGUAN: Decor = {
       return [nom, { centre: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2], taille: [max[0] - min[0], max[1] - min[1], max[2] - min[2]] }]
     }),
   ),
-  // L'armurerie dans l'entrepôt, l'infirmerie dans le restaurant.
-  pointsDAchat: { armurerie: carre(47, 22), infirmerie: carre(13, 105) },
+  // La commande au panier remplace l'armurerie et l'infirmerie (porteur, 2026-12-25, cahier v0.12 § 4) : son carré est au pied
+  // de la grue, le joueur y commence.
+  pointsDAchat: { panier: carre(62, 8) },
   aLEcran: {
     titre: 'Xiguan',
     dans: 'le quartier',

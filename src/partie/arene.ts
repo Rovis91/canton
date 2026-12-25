@@ -65,7 +65,7 @@ export const ENTREES_ARENE = {
 export const POINTS_D_ACHAT = {
   armurerie: { x: [0, 4], z: [36, 40], niveau: 0 },
   infirmerie: { x: [40, 44], z: [8, 12], niveau: ETAGE },
-} satisfies Record<PointDAchat, Surface>
+} satisfies Record<Exclude<PointDAchat, 'panier'>, Surface>
 
 /** Une surface marquée déborde de part et d'autre de son passage : la demi-épaisseur d'une barricade, plus le rayon du plus large des ennemis. */
 const DEBORD = EPAISSEUR / 2 + RAYON_LARGE

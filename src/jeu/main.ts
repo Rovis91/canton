@@ -129,6 +129,7 @@ const NOMS: Record<NomArme | Article, string> = {
   mainsSures: 'Mains sûres',
   cuirEpais: 'Cuir épais',
   bricoleur: 'Bricoleur',
+  kit: 'Kit de barricade',
 }
 const EFFETS: Partial<Record<Article, string>> = {
   munitions: 'remplit la réserve de chaque arme',
@@ -137,14 +138,20 @@ const EFFETS: Partial<Record<Article, string>> = {
   mainsSures: 'recharger plus vite',
   cuirEpais: 'vie maximale plus haute',
   bricoleur: 'barricades moins chères',
+  kit: 'à poser dans un cadre orange',
 }
-const POINTS: Record<PointDAchat, string> = { armurerie: 'Armurerie', infirmerie: 'Infirmerie' }
+const POINTS: Record<PointDAchat, string> = { armurerie: 'Armurerie', infirmerie: 'Infirmerie', panier: 'Panier' }
 // Les emplacements de barricade, et ce que l'invite dit quand le geste est refusé.
-const REFUS_DE_POSE = { vague: 'entre les vagues seulement', dedans: 'Recule pour poser', tropCher: 'pas assez d’argent' }
+const REFUS_DE_POSE = { vague: 'entre les vagues seulement', dedans: 'Recule pour poser', tropCher: 'pas assez d’argent', sansKit: 'il te faut un kit, à commander au panier' }
 const emplacementALEcran = (nom: string) => decor.aLEcran?.emplacements[nom] ?? nom
-const ETATS: Record<EtatArticle, string> = { disponible: '', possede: ' — possédé', plein: ' — déjà au maximum', tropCher: ' — trop cher' }
+const ETATS: Record<EtatArticle, string> = { disponible: '', possede: ' — possédé', plein: ' — déjà au maximum', tropCher: ' — trop cher', inscrit: '' }
+/** Les articles d'une commande, comptés : « Fusil à pompe, Kit de barricade × 2 ». */
+const enListe = (articles: Article[]) => [...new Set(articles)].map((nom) => `${NOMS[nom]}${articles.filter((a) => a === nom).length > 1 ? ` × ${articles.filter((a) => a === nom).length}` : ''}`).join(', ')
 /** Ce que l'écran dit de l'état d'un article ; les munitions sans arme payante ont leur phrase. */
 const etatALEcran = (article: Article, etat: EtatArticle) => (article === 'munitions' && etat === 'plein' && !partie.etat.arme.portees[1] ? ' — aucune arme achetée' : ETATS[etat])
+/** Une ligne du papier du panier : ce qui est inscrit se voit, et sa touche le raye quand on ne peut plus en ajouter. */
+const ligneDuPapier = (a: NonNullable<Etat['liste']>['articles'][number]) =>
+  `${a.inscrits ? `[inscrit${a.inscrits > 1 ? ` × ${a.inscrits}` : ''}] ` : ''}${NOMS[a.nom]}${EFFETS[a.nom] ? ` (${EFFETS[a.nom]})` : ''} — ${a.prix}${a.etat === 'inscrit' ? ' — la touche le raye' : etatALEcran(a.nom, a.etat)}`
 
 // Le panneau : écran de départ avant le premier pas, écran de fin quand la partie est finie, panneau de pause entre les deux.
 function afficherPanneau() {
@@ -332,7 +339,7 @@ document.addEventListener('visibilitychange', () => {
 })
 
 function afficherEtat() {
-  const { arme, compteurs, vie, vieMax, armure, argent, vague, moment, compteARebours, restants, signal, finie, pas, liste, invite } = partie.etat
+  const { arme, compteurs, vie, vieMax, armure, argent, vague, moment, compteARebours, restants, signal, finie, pas, liste, invite, panier, kits } = partie.etat
   const { nom, balles, reserve } = arme.portees[arme.enMain]!
   element('signal').hidden = !signal || finie
   if (robot) {
@@ -342,13 +349,20 @@ function afficherEtat() {
   }
   element('bandeau').textContent = ''
   element('chargeur').textContent = `${NOMS[nom]} — ${arme.recharge > 0 ? 'rechargement…' : `${balles} / ${reserve === Infinity ? '∞' : reserve}`}`
-  element('joueur').textContent = `Vie ${Math.ceil(vie)} / ${vieMax} — Armure ${Math.ceil(armure)} — Argent ${argent}`
+  element('joueur').textContent = `Vie ${Math.ceil(vie)} / ${vieMax} — Armure ${Math.ceil(armure)} — Argent ${argent}${decor.pointsDAchat?.panier ? ` — Kits ${kits}` : ''}`
   // La liste du point d'achat où se tient le joueur : chaque article avec sa touche, son prix et son état.
   element('achats').textContent = liste
-    ? [`${POINTS[liste.point]} — une touche pour acheter`, ...liste.articles.map((a, rang) => `${rang + 1}  ${NOMS[a.nom]}${EFFETS[a.nom] ? ` (${EFFETS[a.nom]})` : ''} — ${a.prix}${etatALEcran(a.nom, a.etat)}`)].join('\n')
-    : ''
+    ? liste.point === 'panier'
+      ? ['Panier — ta commande part quand la vague commence et revient à l’intermède suivant', ...liste.articles.map((a, rang) => `${rang + 1}  ${ligneDuPapier(a)}`)].join('\n')
+      : [`${POINTS[liste.point]} — une touche pour acheter`, ...liste.articles.map((a, rang) => `${rang + 1}  ${NOMS[a.nom]}${EFFETS[a.nom] ? ` (${EFFETS[a.nom]})` : ''} — ${a.prix}${etatALEcran(a.nom, a.etat)}`)].join('\n')
+    : // Loin du panier : où en est la commande.
+      panier.arrivee.length
+      ? `Au pied de la grue, ta livraison t’attend : ${enListe(panier.arrivee)}`
+      : panier.enRoute.length
+        ? `Commandé, livré après cette vague : ${enListe(panier.enRoute)}`
+        : ''
   // Devant un emplacement : ce qu'on peut y faire, le prix, et ce qui l'empêche ; pendant le geste, sa part faite.
-  const geste = invite ? `${invite.action === 'poser' ? 'Poser' : 'Réparer'} la barricade — ${invite.prix}` : ''
+  const geste = invite ? `${invite.action === 'poser' ? 'Poser' : 'Réparer'} la barricade — ${decor.pointsDAchat?.panier ? 'un kit' : invite.prix}` : ''
   element('invite').textContent = !invite
     ? ''
     : invite.refus === 'dedans'
@@ -416,7 +430,9 @@ function image(instant: number) {
         }
         if (evenement.type === 'vague') message = { texte: `Vague ${evenement.numero}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'prime') message = { texte: `Vague finie — prime : +${evenement.montant}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'achat') message = { texte: `Acheté : ${NOMS[evenement.article]} (−${evenement.prix})`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'rature') message = { texte: `Rayé : ${NOMS[evenement.article]} (+${evenement.prix})`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'livraison') message = { texte: `Livraison prise : ${enListe(evenement.articles)}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'achat') message = { texte: `${evenement.point === 'panier' ? 'Inscrit' : 'Acheté'} : ${NOMS[evenement.article]} (−${evenement.prix})`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'pose' || evenement.type === 'reparation')
           message = { texte: `Barricade ${evenement.type === 'pose' ? 'posée' : 'réparée'} : ${emplacementALEcran(evenement.emplacement)} (−${evenement.prix})`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         // La chute suit la dernière frappe dans le même pas : son message remplace « attaquée ».

@@ -81,6 +81,13 @@ _Éviter_ : barrière, planche, mur (un mur arrête aussi les balles et la vue)
 **Réparation** :
 Remettre intacte une construction encore debout, pour une part de son prix ; détruite, elle se rachète plein prix.
 
+**Panier** :
+Le point d'achat du quartier, au pied de la grue du quai : le joueur y inscrit sa commande sur un papier pendant l'intermède, le panier remonte par le câble quand la vague commence et rapporte la commande quand elle finit ; la livraison attend le joueur dans son carré. Il remplace l'armurerie et l'infirmerie, qui restent celles de l'arène de E2.
+_Éviter_ : boutique, magasin
+
+**Kit de barricade** :
+Ce qui se commande au panier pour poser une barricade : un kit par pose, rien à payer sur l'emplacement. Avec le panier, une barricade ne se répare pas.
+
 **Point d'achat** :
 Un endroit de la carte où le joueur dépense son argent en armes, munitions, soins, armure et atouts : l'armurerie et l'infirmerie. On y achète pendant l'intermède, debout dans son carré. Une construction, elle, se paie sur son emplacement.
 _Éviter_ : boutique, magasin, shop, marchand

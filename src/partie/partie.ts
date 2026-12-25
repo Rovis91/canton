@@ -1,6 +1,6 @@
 // La partie : toute la logique du jeu, avancée pas à pas, sans affichage (ADR 0001).
-import { ARTICLES, ATOUTS, type Article, type Atout, type PointDAchat } from './achats.ts'
-import { creerConstruction } from './construction.ts'
+import { ARTICLES, ATOUTS, KITS_PAR_COMMANDE, type Article, type Atout, type PointDAchat } from './achats.ts'
+import { creerConstruction, prixDuGeste } from './construction.ts'
 import { MEME_NIVEAU, STAND_DE_TIR, horsDuDecor, type Decor } from './decor.ts'
 import { ARMES, PART_BOITE, creerArme, type EtatArme, type NomArme } from './arme.ts'
 import { DEPLACEMENT, acceleration, versVitesse, vitesseDeSaut } from './deplacement.ts'
@@ -63,8 +63,11 @@ export const COMMANDES_NEUTRES: Commandes = {
   acheter: null,
 }
 
-/** Où en est un article de la liste : à acheter, déjà possédé (une arme portée, un atout), sans rien à remplir (soins, armure, munitions), ou trop cher. */
-export type EtatArticle = 'disponible' | 'possede' | 'plein' | 'tropCher'
+/**
+ * Où en est un article de la liste : à acheter, déjà possédé (une arme portée, un atout), sans rien à remplir (soins, armure,
+ * munitions), ou trop cher. Au panier : inscrit sur le papier, sa touche le raye et rend son prix.
+ */
+export type EtatArticle = 'disponible' | 'possede' | 'plein' | 'tropCher' | 'inscrit'
 
 /** Ce qui s'est passé pendant le dernier pas, pour l'affichage et le son. */
 export type Evenement =
@@ -74,7 +77,9 @@ export type Evenement =
   | { /** Une vague commence. */ type: 'vague'; numero: number }
   | { /** Une vague est finie : sa prime est versée. */ type: 'prime'; montant: number }
   | { /** Un article est acheté : son prix est retiré. */ type: 'achat'; article: Article; point: PointDAchat; prix: number }
-  | { /** Un achat est refusé : rien n'est retiré. */ type: 'refus'; article: Article; raison: Exclude<EtatArticle, 'disponible'> }
+  | { /** Un achat est refusé : rien n'est retiré. */ type: 'refus'; article: Article; raison: Exclude<EtatArticle, 'disponible' | 'inscrit'> }
+  | { /** Un article inscrit sur le papier du panier est rayé : son prix est rendu. */ type: 'rature'; article: Article; prix: number }
+  | { /** Le joueur prend au panier ce qu'il avait commandé. */ type: 'livraison'; articles: Article[] }
   | { /** Une barricade est posée sur cet emplacement, ou réparée : son prix est retiré. */ type: 'pose' | 'reparation'; emplacement: string; prix: number }
   | { /** Cet ennemi (son `id`) frappe la barricade de cet emplacement : ces points sont retirés à sa solidité. */ type: 'frappe'; emplacement: string; ennemi: number; degats: number }
   | { /** La barricade de cet emplacement est détruite. */ type: 'chute'; emplacement: string }
@@ -89,9 +94,10 @@ export interface EtatEmplacement extends Barricade {
 export interface Invite {
   emplacement: string
   action: 'poser' | 'reparer'
+  /** 0 avec la commande au panier : la pose se paie d'un kit. */
   prix: number
-  /** Ce qui empêche le geste : on ne construit qu'entre les vagues ; le joueur est dans le volume (« Recule pour poser ») ; il n'a pas assez d'argent. */
-  refus: 'vague' | 'dedans' | 'tropCher' | null
+  /** Ce qui empêche le geste : on ne construit qu'entre les vagues ; le joueur est dans le volume (« Recule pour poser ») ; il n'a pas assez d'argent, ou pas de kit. */
+  refus: 'vague' | 'dedans' | 'tropCher' | 'sansKit' | null
   /** La part du geste déjà faite, de 0 à 1, tant que la touche est tenue. */
   geste: number
 }
@@ -115,7 +121,11 @@ export interface Etat {
   /** Les boîtes de munitions au sol, chacune là où son ennemi est mort. */
   boites: { x: number; z: number; /** Hauteur du sol sous la boîte. */ pieds: number }[]
   /** La liste affichée : pendant l'intermède, celle du point d'achat dans le carré duquel se tient le joueur ; sinon null. */
-  liste: { point: PointDAchat; articles: { nom: Article; prix: number; etat: EtatArticle }[] } | null
+  liste: { point: PointDAchat; articles: { nom: Article; prix: number; etat: EtatArticle; /** Combien le papier du panier en porte. */ inscrits: number }[] } | null
+  /** La commande au panier : ce qui est parti avec lui et arrive à l'intermède suivant, ce qui attend le joueur à son pied. */
+  panier: { enRoute: Article[]; arrivee: Article[] }
+  /** Les kits de barricade portés. */
+  kits: number
   /** Les emplacements du décor, dans son ordre, et ce qui s'y tient. */
   emplacements: EtatEmplacement[]
   /**
@@ -170,6 +180,8 @@ export interface Options {
   difficulte?: Difficulte
   /** Armure au début de la partie, pour les essais : dans le jeu, le joueur commence sans armure. */
   armure?: number
+  /** Kits de barricade portés au début de la partie, pour les essais : dans le jeu, ils se commandent au panier. */
+  kits?: number
   /** Une arme payante portée et en main dès le début, pour les essais : dans le jeu, elle s'achète à l'armurerie. */
   seconde?: NomArme
   /** Des barricades intactes dès le début, par le nom de leur emplacement, pour les essais : dans le jeu, le joueur les pose. */
@@ -251,6 +263,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     rabais: 0,
     boites: [],
     liste: null,
+    panier: { enRoute: [], arrivee: [] },
+    kits: options.kits ?? 0,
     emplacements: emplacements.map(([nom]) => ({ nom, solidite: 0, etat: 'vide', touche: false })),
     invite: null,
     vague: 0,
@@ -281,14 +295,21 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   }
   lireJoueur()
 
-  /** La liste à afficher : pendant l'intermède, les articles du point d'achat dont le carré porte les pieds du joueur, à son niveau. */
-  function lister(): Etat['liste'] {
-    if (etat.moment !== 'intermede') return null
+  /** Le papier du panier : les articles inscrits pendant cet intermède, chacun au prix payé. */
+  let papier: { nom: Article; prix: number }[] = []
+  /** Le point d'achat dont le carré porte les pieds du joueur, à son niveau. */
+  function pointDAchat() {
     const { x, z, pieds } = etat.joueur
-    const point = (Object.keys(ARTICLES) as PointDAchat[]).find((nom) => {
+    return (Object.keys(ARTICLES) as PointDAchat[]).find((nom) => {
       const carre = decor.pointsDAchat?.[nom]
       return carre && x >= carre.x[0] && x <= carre.x[1] && z >= carre.z[0] && z <= carre.z[1] && Math.abs(pieds - carre.niveau) <= MEME_NIVEAU
     })
+  }
+  const prixDe = (nom: Article) => (nom === 'kit' ? prixDuGeste(difficulte.barricade, false, etat.rabais) : difficulte.prix[nom])
+  /** La liste à afficher : pendant l'intermède, les articles du point d'achat où se tient le joueur. */
+  function lister(): Etat['liste'] {
+    if (etat.moment !== 'intermede') return null
+    const point = pointDAchat()
     if (!point) return null
     const { portees } = arme.etat
     const possede = (article: Article) => portees.some((portee) => portee.nom === article) || etat.atouts.some((atout) => atout === article)
@@ -297,18 +318,36 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       (article === 'munitions' && portees.every((portee) => portee.reserve >= ARMES[portee.nom].reserve)) ||
       (article === 'soins' && etat.vie >= etat.vieMax) ||
       (article === 'armure' && etat.armure >= JOUEUR.armure)
+    if (point === 'panier') {
+      // Au panier tout se commande une vague à l'avance : ce qui est en route ou attend au pied de la grue compte comme acquis,
+      // et rien n'est « plein », sauf les munitions de qui n'a ni ne commande aucune arme payante.
+      const commandes = [...etat.panier.enRoute, ...etat.panier.arrivee]
+      const sansArme = !portees[1] && ![...commandes, ...papier.map((a) => a.nom)].some((nom) => nom === 'pompe' || nom === 'assaut')
+      return {
+        point,
+        articles: ARTICLES.panier.map((nom) => {
+          const prix = prixDe(nom)
+          const inscrits = papier.filter((a) => a.nom === nom).length
+          const unique = nom === 'pompe' || nom === 'assaut' || nom in ATOUTS
+          const encore = inscrits < (nom === 'kit' ? KITS_PAR_COMMANDE : 1) && prix <= etat.argent
+          const etatArticle: EtatArticle =
+            unique && (possede(nom) || commandes.includes(nom)) ? 'possede' : nom === 'munitions' && sansArme ? 'plein' : encore ? 'disponible' : inscrits ? 'inscrit' : 'tropCher'
+          return { nom, prix, etat: etatArticle, inscrits }
+        }),
+      }
+    }
     return {
       point,
       articles: ARTICLES[point].map((nom) => {
-        const prix = difficulte.prix[nom]
-        return { nom, prix, etat: possede(nom) ? 'possede' : plein(nom) ? 'plein' : prix > etat.argent ? 'tropCher' : 'disponible' }
+        const prix = prixDe(nom)
+        return { nom, prix, etat: possede(nom) ? 'possede' : plein(nom) ? 'plein' : prix > etat.argent ? 'tropCher' : 'disponible', inscrits: 0 }
       }),
     }
   }
   etat.liste = lister()
 
   const vagues = creerVagues(etat, difficulte, entrees, ennemis)
-  const construction = creerConstruction(etat, emplacements, difficulte, physique, navigation, (prix) => depenser(prix, true))
+  const construction = creerConstruction(etat, emplacements, difficulte, physique, navigation, (prix) => depenser(prix, true), !!decor.pointsDAchat?.panier)
   for (const nom of options.barricades ?? []) construction.dresser(nom)
   etat.invite = construction.inviter()
 
@@ -317,9 +356,35 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     const article = etat.liste?.articles[rang]
     if (!etat.liste || !article) return
     const { nom, prix } = article
-    if (article.etat !== 'disponible') return void etat.evenements.push({ type: 'refus', article: nom, raison: article.etat })
+    if (etat.liste.point === 'panier') {
+      // Inscrit et plus rien à ajouter : la touche raye l'article (tous ses kits) et rend ce qui a été payé.
+      if (article.etat === 'inscrit') {
+        const rendu = papier.filter((a) => a.nom === nom).reduce((somme, a) => somme + a.prix, 0)
+        papier = papier.filter((a) => a.nom !== nom)
+        depenser(-rendu, nom === 'kit')
+        return void etat.evenements.push({ type: 'rature', article: nom, prix: rendu })
+      }
+      if (article.etat !== 'disponible') return void etat.evenements.push({ type: 'refus', article: nom, raison: article.etat })
+      depenser(prix, nom === 'kit')
+      papier.push({ nom, prix })
+      return void etat.evenements.push({ type: 'achat', article: nom, point: 'panier', prix })
+    }
+    if (article.etat !== 'disponible') return void etat.evenements.push({ type: 'refus', article: nom, raison: article.etat as 'possede' | 'plein' | 'tropCher' })
     depenser(prix, false)
-    if (nom === 'pompe' || nom === 'assaut') arme.porter(nom)
+    recevoir(nom)
+    etat.evenements.push({ type: 'achat', article: nom, point: etat.liste.point, prix })
+    noter({ article: nom, point: etat.liste.point, prix })
+  }
+  /** L'achat entre au journal de la vague qui vient ; tout acheté se note au premier achat qui complète la liste. */
+  function noter(achat: (typeof vagueDuJournal.achats)[number]) {
+    vagueDuJournal.achats.push(achat)
+    const achetes = journal.vagues.flatMap((v) => v.achats.map((a): string => a.article))
+    if (journal.toutAchete === null && TOUT.every((article) => achetes.includes(article))) journal.toutAchete = vagueDuJournal.numero
+  }
+  /** L'effet d'un article, au moment où le joueur l'a en main. */
+  function recevoir(nom: Article) {
+    if (nom === 'kit') etat.kits++
+    else if (nom === 'pompe' || nom === 'assaut') arme.porter(nom)
     else if (nom === 'munitions') arme.remplir(1)
     else if (nom === 'soins') etat.vie = etat.vieMax
     else if (nom === 'armure') etat.armure = JOUEUR.armure
@@ -328,10 +393,6 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       if (nom === 'cuirEpais') etat.vieMax += ATOUTS.cuirEpais.vie
       if (nom === 'bricoleur') etat.rabais = ATOUTS.bricoleur.rabais
     }
-    etat.evenements.push({ type: 'achat', article: nom, point: etat.liste.point, prix })
-    vagueDuJournal.achats.push({ article: nom, point: etat.liste.point, prix })
-    const achetes = journal.vagues.flatMap((v) => v.achats.map((a): string => a.article))
-    if (journal.toutAchete === null && TOUT.every((article) => achetes.includes(article))) journal.toutAchete = vagueDuJournal.numero
   }
 
   return {
@@ -417,6 +478,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       if (poses) {
         if (etat.pas === 0) for (const depart of poses) ennemis.ajouter(depart.type, depart, difficulte.ennemis[depart.type].vie)
       } else if (vagues.lancer(ecourter)) {
+        // La vague commence : le panier remonte avec le papier et l'argent.
+        for (const { nom, prix } of papier) noter({ article: nom, point: 'panier', prix })
+        etat.panier.enRoute.push(...papier.map((a) => a.nom))
+        papier = []
         // Les munitions lâchées pendant la vague précédente disparaissent à la fin de l'intermède qui l'a suivie.
         etat.boites = []
         morts = []
@@ -450,10 +515,19 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       if (etat.moment === 'vague') vagueDuJournal.duree++
       // À la fin de la vague, sa prime est versée.
       if (vagues.finir()) {
+        // Le panier redescend avec la commande de l'intermède précédent : elle attend le joueur au pied de la grue.
+        etat.panier.arrivee.push(...etat.panier.enRoute)
+        etat.panier.enRoute = []
         gagner(difficulte.prime)
         etat.evenements.push({ type: 'prime', montant: difficulte.prime })
         vagueDuJournal.entreDeuxDerniers = morts.length === 2 ? morts[1]! - morts[0]! : null
         vagueDuJournal = ouvrir(etat.vague + 1)
+      }
+      // Une livraison se prend en passant au panier, à tout moment, même pendant une vague.
+      if (etat.panier.arrivee.length && !etat.finie && pointDAchat() === 'panier') {
+        for (const nom of etat.panier.arrivee) recevoir(nom)
+        etat.evenements.push({ type: 'livraison', articles: etat.panier.arrivee })
+        etat.panier.arrivee = []
       }
       etat.restants = vagues.enAttente() + etat.ennemis.length
       etat.liste = lister()

@@ -24,6 +24,8 @@ export function creerConstruction(
   physique: Pick<Physique, 'barricade'>,
   navigation: Pick<Navigation, 'fermer'>,
   payer: (prix: number) => void,
+  /** Avec la commande au panier : poser demande un kit et ne coûte rien sur place, et rien ne se répare. */
+  enKit = false,
 ) {
   /** Pas pendant lesquels chaque barricade marque encore le dernier coup reçu. */
   const marques = emplacements.map(() => 0)
@@ -54,11 +56,11 @@ export function creerConstruction(
       .sort((a, b) => a.distance - b.distance)
     if (!proche) return null
     const { nom, solidite } = etat.emplacements[proche.rang]!
-    if (solidite >= difficulte.barricade.solidite) return null
+    if (solidite >= difficulte.barricade.solidite || (enKit && solidite > 0)) return null
     const action = solidite > 0 ? 'reparer' : 'poser'
-    const aPayer = prixDuGeste(difficulte.barricade, solidite > 0, etat.rabais)
+    const aPayer = enKit ? 0 : prixDuGeste(difficulte.barricade, solidite > 0, etat.rabais)
     const dedans = action === 'poser' && proche.distance < RAYON_JOUEUR + MARGE_VOLUME
-    return { emplacement: nom, action, prix: aPayer, refus: etat.moment !== 'intermede' ? 'vague' : dedans ? 'dedans' : aPayer > etat.argent ? 'tropCher' : null, geste: 0 }
+    return { emplacement: nom, action, prix: aPayer, refus: etat.moment !== 'intermede' ? 'vague' : dedans ? 'dedans' : enKit && etat.kits < 1 ? 'sansKit' : aPayer > etat.argent ? 'tropCher' : null, geste: 0 }
   }
 
   return {
@@ -84,7 +86,8 @@ export function creerConstruction(
         etat.invite.geste = geste.pas / PAS_DE_POSE
         if (geste.pas >= PAS_DE_POSE) {
           const fait = action === 'poser' ? 'pose' : 'reparation'
-          payer(prix)
+          if (enKit) etat.kits--
+          else payer(prix)
           regler(emplacements.findIndex(([nom]) => nom === emplacement), difficulte.barricade.solidite)
           etat.evenements.push({ type: fait, emplacement, prix })
           construit = { geste: fait, emplacement, prix } as const

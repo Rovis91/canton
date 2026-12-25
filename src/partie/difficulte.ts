@@ -1,6 +1,6 @@
 // Les trois préréglages de difficulté (spec E2, « Préréglages de difficulté » et « Vagues ») : des tables, que le porteur compare
 // en jeu. Tout ce qui s'y trouve est valeur de sensation : les tests le lisent ici, jamais dans une copie.
-import type { Article } from './achats.ts'
+import type { ArticleAPrix } from './achats.ts'
 import type { TypeEnnemi } from './ennemis.ts'
 
 /** Une vague écrite. Ses boules apparaissent d'abord, puis ses boules blindées, une à une, tour à tour à chacune de ses entrées. */
@@ -24,8 +24,8 @@ export interface Difficulte {
   /** Argent versé à la fin de chaque vague. */
   prime: number
   argentDeDepart: number
-  /** Le prix de chaque article des points d'achat. */
-  prix: Record<Article, number>
+  /** Le prix de chaque article des points d'achat ; celui du kit de barricade est le prix de la barricade. */
+  prix: Record<ArticleAPrix, number>
   /** Chance, de 0 à 1, qu'un ennemi tué laisse une boîte de munitions pour les armes payantes. */
   chanceMunitions: number
   /**
