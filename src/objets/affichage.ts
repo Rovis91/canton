@@ -77,13 +77,13 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
   mains.maxPolarAngle = Math.PI * 0.62
 
   const couches = await chargerCouches(Math.min(8, moteur.capabilities.getMaxAnisotropy()))
-  const matiere = creerMatiere(couches, table, FICHIERS.moyen.maquette.teintes, tableCouches.moyennes, FICHIERS.moyen.maquette.exposition)
+  const matiere = creerMatiere(couches, table, FICHIERS.moyen.maquette.teintes, tableCouches.moyennes, FICHIERS.moyen.maquette)
 
   // --- Autour de la maquette : le ciel, le canal, l'autre rive, le sol qui se perd ---------------------------------------------
   const ciel = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), creerCiel(couches, MASQUES, HORIZON))
   ciel.frustumCulled = false
   ciel.renderOrder = 1 // après le décor : on ne peint le ciel que là où il se voit
-  const eau = new THREE.Mesh(new THREE.PlaneGeometry(320, 120).rotateX(-Math.PI / 2).translate(0, -0.8, -68), creerEau(couches, MASQUES, HORIZON))
+  const eau = new THREE.Mesh(new THREE.PlaneGeometry(320, 124).rotateX(-Math.PI / 2).translate(0, -0.8, -66), creerEau(couches, MASQUES, HORIZON))
   const terre = new THREE.Mesh(new THREE.PlaneGeometry(320, 160).rotateX(-Math.PI / 2).translate(0, -0.16, 72), creerAplat(new THREE.Color(0.10, 0.115, 0.09), HORIZON, 20, 75))
   scene.add(ciel, eau, terre)
   // L'autre rive, plus haute, à peine devinée : des masses basses, aucun détail.

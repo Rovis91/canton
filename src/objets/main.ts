@@ -3,7 +3,7 @@ import { creerAffichage } from './affichage.ts'
 import { ETATS, FICHES, VUES, type Etat } from './donnees.ts'
 
 declare const VERSION_DU_JEU: string
-const DEPART = { usure: 0.5, vert: 0.5, obscurite: 0.4 }
+const DEPART = { usure: 1, vert: 0.5, obscurite: 0.4 }
 type Reglage = keyof typeof DEPART
 
 const el = <E extends HTMLElement>(id: string) => document.getElementById(id) as E
@@ -14,7 +14,7 @@ try {
   const affichage = await creerAffichage(el<HTMLCanvasElement>('scene'))
   const destruction = el<HTMLInputElement>('destruction')
 
-  let demande: Etat = 'moyen'
+  let demande: Etat = ETATS[Number(destruction.defaultValue)]!
   async function detruire(voulu: Etat) {
     demande = voulu
     etat.textContent = 'Chargement…'
@@ -41,9 +41,9 @@ try {
   }
   el('depart').addEventListener('click', () => {
     for (const nom of curseurs) regler(nom, DEPART[nom])
-    if (destruction.value !== '1') {
-      destruction.value = '1'
-      void detruire('moyen')
+    if (destruction.value !== destruction.defaultValue) {
+      destruction.value = destruction.defaultValue
+      void detruire(ETATS[Number(destruction.value)]!)
     }
   })
 

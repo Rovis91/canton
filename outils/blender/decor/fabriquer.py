@@ -34,6 +34,9 @@ RANGS = {c['nom']: i for i, c in enumerate(MATIERES['couches'])}
 TEINTES = {
     'brut': None, 'ivoire': '#D0D0B8', 'jade': '#587A6B', 'ocre': '#B79E74', 'charbon': '#39433F', 'rouille': '#7D4A36', 'acier': '#8E9693',
     'brun': '#6B5A47', 'vert': None, 'herbe': '#7F8A4C', 'orange': '#E2671F', 'corde': '#C9B383', 'neuf': '#D9BF86', 'pourri': '#6E6A52',
+    # Ce que montrent les photos de Canton (docs/recherche/objets-epoque-canton.md) : enduit de ciment, bois laqué brun-rouge, bambou, terre vernissée, verres.
+    'ciment': '#9BA39B', 'laque': '#6B3B2E', 'bambou': '#9A8A5C', 'bambou-vif': '#7F9450', 'terre': '#7A5638', 'argile': '#7F604C',
+    'verre-bleu': '#41626F', 'verre-vert': '#4C6E56', 'verre-jaune': '#8F7D48', 'verre-rouge': '#6E382F',
 }
 NOMS_TEINTES = list(TEINTES)
 # Le ciel couvert, un soleil voilé du sud-est assez bas pour entrer sous l'arcade ; tout est baissé pour ne pas saturer l'image.
@@ -46,39 +49,49 @@ def lineaire(h):
 
 
 # --- La maquette : (objet, x, z, cap en degrés, échelle). Le nord (-z) est au canal, l'est (+x) au port ---------------------------
+# Les zones où la verdure prend le dessus : (x, z, rayon). Le bord du canal en est une à lui seul (la page le sait). Ailleurs, presque rien ne pousse.
+ZONES = [(8.6, 4.4, 4.2), (6.5, 9.5, 1.7), (-4.8, 4.4, 2.0), (3.6, 4.6, 1.5)]      # la brèche et le plafond crevé, ouverts au jour ; les jarres et les descentes d'eau
+
+
 def pose():
     p = [
         # La façade regarde le quai (cap 180 : sa face +z se tourne vers -z). Ses pignons ferment les deux bouts ; l'est est ouvert.
-        ('travee-volets', 6 - 12, 5, 180), ('travee-balcon', -2, 5, 180), ('travee-volets', 2, 5, 180), ('travee-ouverte', 6, 5, 180),
-        ('pilier', -8, 5, 180), ('auvent', 2, 5, 180),
+        ('travee-planches', -6, 5, 180), ('travee-porte', -2, 5, 180), ('travee-planches', 2, 5, 180), ('travee-ouverte', 6, 5, 180),
+        ('pilier', -8, 5, 180), ('auvent', 2, 5, 180), ('enseigne', -4, 5, 180), ('enseigne', 4, 5, 180),
         ('passerelle', -9.25, 5.6, 0), ('passerelle', -11.25, 5.6, 0),
-        ('gravats', 9.6, 5.2, 12), ('figuier', 8, 5, 180),
+        ('gravats', 9.6, 5.2, 12), ('figuier', 8, 5, 180), ('jarres', -5.1, 4.2, 180),
         ('etal', -1.6, 0.4, 180), ('caisses', 7.0, -4.2, 0), ('grue', -7, -5.6, 0), ('cable', -7, -5.6, 0), ('panier', -7, -7.1, 0),
+        ('cuisine', 4.0, 1.6, 200), ('cyclo', -7.4, 1.7, 28),
         ('borne', -2, -7.45, 0), ('borne', 7, -7.45, 60), ('borne', -11, -7.45, 130),
         ('poteau', 11.2, 2.4, 0), ('poteau', -10.8, 1.4, 0), ('fils', 11.2 - 22, 1.4, 0),
+        # La verdure : le bord de l'eau et la brèche.
+        ('bambou', 10.6, -6.3, 0), ('bambou', -11.2, -5.6, 120, 0.8), ('bambou', 10.7, 5.0, 210, 0.75),
+        ('arbuste', 3.6, -7.2, 0, 1.25), ('arbuste', -9.3, -6.9, 200, 1.1), ('arbuste', 9.0, 2.0, 310, 1.1), ('arbuste', -4.3, -7.3, 140, 0.8), ('arbuste', 11.2, -3.2, 250, 0.9), ('arbuste', 7.4, 3.2, 60, 0.6),
+        ('liane', -10.0, -8, 180), ('liane', -3.6, -8, 180), ('liane', 0.6, -8, 180), ('liane', 4.4, -8, 180), ('liane', 9.6, -8, 180),
     ]
     for i in range(6):
         for j in range(4):
-            p.append((('dalles-a', 'dalles-b')[int(bruit('sol', i, j) * 2)], -10 + 4 * i, -6 + 4 * j, 90 * int(bruit('cap', i, j) * 2) * 2))
+            p.append((('dalles-a', 'dalles-b')[int(bruit('sol', i, j) * 2)], -10 + 4 * i, -6 + 4 * j, 0))
         p.append(('bord', -10 + 4 * i, -8, 180))
-    # Herbes et fougères : là où l'eau de pluie s'arrête. Sous la gouttière, au pied des racines, de l'étal, de la grue, dans les joints.
-    lieux = [(-4.35, 4.6, .4), (-4.6, 5.1, .3), (3.7, 4.7, .3), (8.4, 4.2, .6), (7.4, 4.3, .5), (9.0, 3.4, .7), (-7.7, -4.8, .3), (-6.2, -4.9, .3),
-             (1.7, 1.6, .4), (-4.9, 1.4, .4), (4.6, -3.0, .4), (9.4, -4.6, .5), (0.6, -7.3, .4), (4.3, -7.4, .5), (-4.6, -7.5, .4), (10.9, 2.0, .3), (-10.5, 1.9, .4),
-             (10.6, -1.5, .8), (3.2, -1.2, .5), (-9.0, -2.0, .7), (11.0, 6.4, .7), (-7.4, 7.3, .3), (5.2, 7.2, .5), (6.9, 7.0, .4)]
+    # Herbes et fougères, serrées au bord de l'eau et dans les zones, avec des rayons ; un seul brin sec ici ou là ailleurs.
+    lieux = [(-9.6 + 1.55 * k, -7.2 + 0.5 * bruit('lb', k), 0.5) for k in range(14) if abs(-9.6 + 1.55 * k + 7) > 0.9]
+    lieux += [(8.4, 4.2, .7), (7.2, 4.0, .6), (9.0, 3.0, .8), (10.2, 3.4, .7), (6.9, 7.0, .4), (10.9, 6.4, .7), (8.0, 2.2, .7), (-4.4, 4.6, .4), (-5.9, 4.4, .4), (3.6, 4.5, .35), (6.9, 9.2, .5), (6.0, 9.6, .4), (-7.7, -4.8, .3), (-6.2, -4.9, .3)]
     for k, (x, z, r) in enumerate(lieux):
-        for m in range(1 + int(3 * bruit('nb', k))):
+        for m in range(2 + int(3 * bruit('nb', k))):
             a = 6.28 * bruit('ha', k, m)
-            quoi = 'fougere' if bruit('hq', k, m) < 0.38 else 'herbe'
+            quoi = 'fougere' if bruit('hq', k, m) < 0.45 else 'herbe'
             p.append((quoi, round(x + r * bruit('hr', k, m) * math.cos(a), 2), round(z + r * bruit('hr', k, m) * math.sin(a), 2), int(360 * bruit('hc', k, m)), round(0.65 + 0.6 * bruit('he', k, m), 2)))
     return [(*q, 1.0)[:5] for q in p]
 
 
 FABRIQUES = {
-    'travee-volets': lambda: O.travee('travee-volets', D, 'volets'), 'travee-balcon': lambda: O.travee('travee-balcon', D, 'balcon'),
+    'travee-planches': lambda: O.travee('travee-planches', D, 'planches'), 'travee-porte': lambda: O.travee('travee-porte', D, 'porte'),
     'travee-ouverte': lambda: O.travee('travee-ouverte', D, 'ouverte', gauche=True),
-    'pilier': lambda: O.pilier(D), 'auvent': lambda: O.auvent(D), 'passerelle': lambda: O.passerelle(D), 'etal': lambda: O.etal(D),
-    'caisses': lambda: O.caisses(D), 'borne': lambda: O.borne(D), 'grue': lambda: O.grue(D), 'cable': lambda: O.cable(D), 'panier': lambda: O.panier(D),
+    'pilier': lambda: O.pilier(D), 'auvent': lambda: O.auvent(D), 'enseigne': lambda: O.enseigne(D), 'passerelle': lambda: O.passerelle(D), 'etal': lambda: O.etal(D),
+    'caisses': lambda: O.caisses(D), 'jarres': lambda: O.jarres(D), 'cuisine': lambda: O.cuisine(D), 'cyclo': lambda: O.cyclo(D),
+    'borne': lambda: O.borne(D), 'grue': lambda: O.grue(D), 'cable': lambda: O.cable(D), 'panier': lambda: O.panier(D),
     'poteau': lambda: O.poteau(D), 'fils': lambda: O.fils(D, 22.0, 1.0), 'gravats': lambda: O.gravats(D), 'figuier': lambda: O.figuier(D),
+    'arbuste': lambda: O.arbuste(D), 'bambou': lambda: O.bambou(D), 'liane': lambda: O.liane(D),
     'herbe': lambda: O.herbe(D), 'fougere': lambda: O.fougere(D), 'dalles-a': lambda: O.dalles('dalles-a', D, 1), 'dalles-b': lambda: O.dalles('dalles-b', D, 2),
     'bord': lambda: O.bord(D),
 }
@@ -195,7 +208,7 @@ def principal():
     print('%d objets, %d triangles (%.0f s)' % (len(faits), sum(len(o.tris) for o in faits.values()), time.time() - T0), flush=True)
 
     # Finesse de l'image de lumière : la plus grande qui laisse tenir toutes les poses dans le carré.
-    secondaire = {'herbe': 0.5, 'fougere': 0.5, 'dalles-a': 0.75, 'dalles-b': 0.75, 'cable': 0.2, 'fils': 0.3, 'grue': 0.6, 'bord': 0.6}
+    secondaire = {'herbe': 0.5, 'fougere': 0.5, 'dalles-a': 0.75, 'dalles-b': 0.75, 'cable': 0.2, 'fils': 0.3, 'grue': 0.6, 'bord': 0.6, 'bambou': 0.4, 'liane': 0.5, 'arbuste': 0.6}
     bas, haut, bon = 4.0, 120.0, None
     for _ in range(9):
         dens = (bas + haut) / 2
@@ -228,6 +241,7 @@ def principal():
     donnees = {
         'etat': ETAT, 'destruction': D, 'exposition': EXPOSITION, 'pixelsParMetre': round(dens, 1),
         'teintes': [None if h is None else [round(v, 4) for v in lineaire(h)] for h in TEINTES.values()],
+        'zones': ZONES,
         'objets': {nom: {'triangles': len(o.tris), 'volumes': o.volumes} for nom, o in faits.items()},
         # rect : place dans l'image de lumière, origine en haut à gauche (repère glTF), puis taille.
         'poses': [{'objet': n, 'x': x, 'z': z, 'cap': cap, 'echelle': e, 'rect': [round(v / TAILLE, 6) for v in (rx, TAILLE - ry - plis[n][1][1], *plis[n][1])]}

@@ -108,13 +108,14 @@ def appareil(rangs, colonnes, joint, graine, gigue):
 
 
 def brique():
-    num, b = appareil(32, 8, 0.10, 10, 0.25)                                                            # 2 m : 25 × 6 cm
+    """La brique grise de Canton, longue et mince, à joints fins et clairs."""
+    num, b = appareil(32, 8, 0.07, 10, 0.12)                                                            # 2 m : 25 × 6 cm
     grain, tache = spectre(13, 0.9, 6), spectre(14, 1.8)
     b = b * marche(0.02, 0.2, grain + 0.1)
     h = 0.35 + 0.35 * b + 0.12 * (grain - 0.5) + 0.12 * (num - 0.5) * b
-    c = melange(plein('#6E3F31'), plein('#A2614A'), num)
-    c = melange(c, plein('#4B3A33'), 0.7 * marche(0.8, 1.0, num))
-    c = melange(plein('#8A867A'), c * (0.8 + 0.4 * grain)[..., None], b)
+    c = melange(plein('#5C6666'), plein('#8B9490'), num)
+    c = melange(c, plein('#454C4B'), 0.6 * marche(0.8, 1.0, num))
+    c = melange(plein('#A6A79B'), c * (0.8 + 0.4 * grain)[..., None], b)
     return finir(c * (0.85 + 0.3 * tache)[..., None], h, 1.3, 0.8)
 
 
@@ -157,14 +158,13 @@ def tole():
     return finir(melange(c, plein('#8A7664'), 0.35 * marche(0.6, 1, spectre(43, 1.6, etire=(1, 0.2)))), h, 1.0)
 
 
-def ondulee():
-    """Tôle ondulée : 26 ondes de 7,7 cm pour 2 m, verticales."""
-    onde = 0.5 + 0.5 * np.cos(2 * np.pi * 26 * X)
-    gros = spectre(45, 1.7)
-    h = 0.25 + 0.55 * onde + 0.05 * (gros - 0.5)
-    c = plein('#B4B6B0') * (0.62 + 0.42 * onde + 0.16 * (gros - 0.5) - 0.10 * np.sin(2 * np.pi * 26 * X))[..., None]
-    joint = 1 - marche(0, 0.012, np.abs(Y - 0.5))
-    return finir(c * (1 - 0.35 * joint)[..., None], h, 0.2, 0.2)
+def tuile():
+    """Terre cuite des tuiles, des jarres et du fourneau : grain fin, taches de cuisson, croûte de lichen."""
+    gros, moyen, fin = spectre(45, 1.8), spectre(46, 1.1, 5), spectre(47, 0.6, 16)
+    lichen = marche(0.80, 0.90, 0.6 * moyen + 0.4 * fin)
+    h = 0.55 + 0.10 * (moyen - 0.5) + 0.12 * (fin - 0.5) + 0.12 * lichen
+    c = melange(plein('#4A4742'), plein('#8A7766'), 0.45 * gros + 0.35 * moyen + 0.2 * fin)
+    return finir(melange(c, plein('#8C9280'), 0.55 * lichen), h, 1.1)
 
 
 def rouille():
@@ -217,19 +217,13 @@ def toile():
     return finir(melange(c, plein('#6B6A58'), 0.65 * marche(0.55, 1, gros)), h, 0.9)
 
 
-def carreau():
-    """Carreaux de faïence de 12,5 cm, un sur quinze environ manque."""
-    r, k = np.floor(Y * 16).astype(int), np.floor(X * 16).astype(int)
-    num = np.random.default_rng(100).random((16, 16))[r, k]
-    bord = np.minimum(0.5 - np.abs(X * 16 % 1 - 0.5), 0.5 - np.abs(Y * 16 % 1 - 0.5))
-    b = marche(0.02, 0.06, bord)
-    manque = (num > 0.93).astype(float) * b
-    casse = fissures(101, 7, 0.02) * (num < 0.25)
-    gros = spectre(103, 1.8)
-    h = 0.35 + 0.4 * b - 0.35 * manque - 0.2 * casse
-    c = plein('#C3C6BC') * (0.84 + 0.12 * num + 0.12 * gros)[..., None]
-    c = melange(plein('#4E5347'), c, b * (1 - 0.8 * casse))
-    return finir(melange(c, plein('#77756A') * (0.7 + 0.5 * spectre(104, 0.8, 8))[..., None], manque), h, 1.0)
+def verre():
+    """Verre coloré ou glaçure sales : presque lisse, fêlures fines, poussière au bord des coulures."""
+    gros, coul = spectre(103, 1.8), spectre(105, 1.3, 2, etire=(0.12, 1))
+    f = fissures(101, 3, 0.012) * marche(0.55, 0.75, spectre(102, 2))
+    c = plein('#C3C6BC') * (0.72 + 0.34 * gros)[..., None]
+    c = melange(c, plein('#8E8C7C'), 0.5 * marche(0.55, 1, coul))
+    return finir(melange(c, plein('#4E5347'), 0.8 * f), 0.6 + 0.06 * (gros - 0.5) - 0.2 * f, 0.7)
 
 
 def feuille():
@@ -267,10 +261,10 @@ def vannerie():
 
 # nom : (fabrique, mètres couverts par l'image, matière du dessous, part mise à nu quand l'usure est à fond)
 COUCHES = {
-    'enduit': (enduit, 2.0, 'brique', 0.62), 'brique': (brique, 2.0, 'vase', 0.10), 'beton': (beton, 2.0, 'dalle', 0.25),
-    'bois': (bois, 1.2, 'ecorce', 0.25), 'tole': (tole, 1.6, 'rouille', 0.85), 'ondulee': (ondulee, 2.0, 'rouille', 0.85),
+    'enduit': (enduit, 2.0, 'brique', 0.48), 'brique': (brique, 2.0, 'vase', 0.10), 'beton': (beton, 2.0, 'dalle', 0.25),
+    'bois': (bois, 1.2, 'ecorce', 0.25), 'tole': (tole, 1.6, 'rouille', 0.85), 'tuile': (tuile, 1.2, 'vase', 0.15),
     'rouille': (rouille, 1.5, 'rouille', 0.0), 'dalle': (dalle, 2.0, 'vase', 0.25), 'vase': (vase, 2.4, 'vase', 0.0),
-    'mousse': (mousse, 1.0, 'mousse', 0.0), 'toile': (toile, 1.6, 'vase', 0.30), 'carreau': (carreau, 2.0, 'beton', 0.45),
+    'mousse': (mousse, 1.0, 'mousse', 0.0), 'toile': (toile, 1.6, 'vase', 0.30), 'verre': (verre, 1.0, 'vase', 0.30),
     'feuille': (feuille, 1.0, 'feuille', 0.0), 'ecorce': (ecorce, 1.0, 'ecorce', 0.0), 'vannerie': (vannerie, 1.0, 'vase', 0.15),
 }
 

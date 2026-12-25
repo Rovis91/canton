@@ -26,7 +26,7 @@ test('O1 : une fiche par ligne de la liste, dans le même ordre, même époque',
 test.each(ETATS)('état « %s » : chaque objet fabriqué est posé et a sa fiche, le modèle porte ce que la page lit', async (etat) => {
   const m = maquette(etat)
   const noms = Object.keys(m.objets).sort()
-  expect([...FICHES.flatMap((f) => f.modeles), ...SOL].sort()).toEqual(noms)
+  expect([...new Set([...FICHES.flatMap((f) => f.modeles), ...SOL])].sort()).toEqual(noms)
   expect([...new Set(m.poses.map((p) => p.objet))].sort()).toEqual(noms)
   const { scene } = await modeles(etat)
   for (const nom of noms) {
@@ -58,8 +58,8 @@ const BLOCS: [string, number, Trio, Trio][] = [
 ]
 /** Murs du plan : 0,42 m d'épaisseur ; 4,18 m de haut au rez-de-chaussée, 3,4 m à l'étage, posé à 4,5 m. */
 const [EPAISSEUR, ETAGE, MUR_ETAGE] = [0.42, 4.5, 3.4]
-/** Objets sans corps solide : câble, fils, herbes. */
-const SANS_VOLUME = ['cable', 'fils', 'herbe', 'fougere']
+/** Objets sans corps solide : câble, fils, herbes, lianes. */
+const SANS_VOLUME = ['cable', 'fils', 'herbe', 'fougere', 'liane']
 test.each(ETATS)('O3, état « %s » : volumes simples, ceux du plan à 5 cm près', (etat) => {
   const { objets } = maquette(etat)
   for (const [nom, { volumes }] of Object.entries(objets)) {
@@ -70,7 +70,7 @@ test.each(ETATS)('O3, état « %s » : volumes simples, ceux du plan à 5 cm pr�
     expect(Math.abs(objets[nom]!.volumes[i]!.centre[k]! - centre[k]!), `${nom} ${i}, centre`).toBeLessThanOrEqual(0.05)
     expect(Math.abs(objets[nom]!.volumes[i]!.taille[k]! - taille[k]!), `${nom} ${i}, taille`).toBeLessThanOrEqual(0.05)
   }
-  for (const nom of ['travee-volets', 'travee-balcon', 'travee-ouverte']) {
+  for (const nom of ['travee-planches', 'travee-porte', 'travee-ouverte']) {
     const murs = objets[nom]!.volumes.filter((v) => v.centre[1] < ETAGE && Math.abs(v.centre[2] + 3.21) < 0.3)
     expect(murs.length, nom).toBe(3)
     for (const v of murs) expect(Math.abs(v.taille[2] - EPAISSEUR), nom).toBeLessThanOrEqual(0.05)

@@ -2,10 +2,13 @@
 // cuite par Blender ; l'usure, la mousse, la ligne de crue, l'eau au sol et la teinte sont calculées ici, donc réglables tout de suite.
 // Moyens et sources : docs/recherche/objets-3d.md. three 0.188, https://threejs.org/docs/pages/ShaderMaterial.html
 import * as THREE from 'three'
-import type { Couche } from './donnees.ts'
+import type { Couche, Maquette } from './donnees.ts'
 
 /** Hauteur de la ligne de crue, en mètres : à hauteur de taille, la même partout (docs/OBJETS_3D.md). */
 export const CRUE = 1.1
+/** Le bord du canal (z, en mètres) : la verdure part de l'eau et s'arrête quelques mètres plus loin. */
+// shortcut: un seul canal, droit ; à remplacer par une image des zones quand ces matières entreront dans une vraie carte.
+const RIVE = -8
 
 /** Les réglages, partagés par toutes les matières de la page : changer une valeur ici change l'image suivante. */
 export const reglages = {
@@ -50,18 +53,19 @@ const uniformes = () => ({
 })
 
 /** couches : les matières empilées (couleur, relief dans l'alpha), puis une couche de trois masques. */
-export function creerMatiere(couches: THREE.DataArrayTexture, table: Couche[], teintes: (readonly number[] | null)[], moyennes: Record<string, number[]>, exposition: number) {
+export function creerMatiere(couches: THREE.DataArrayTexture, table: Couche[], teintes: (readonly number[] | null)[], moyennes: Record<string, number[]>, { exposition, zones }: Pick<Maquette, 'exposition' | 'zones'>) {
   const n = table.length
   // Une matière teintée est divisée par sa couleur moyenne pour retrouver la teinte de la palette.
   const claires = table.map(({ nom }) => new THREE.Vector3(...moyennes[nom]!.map((v) => 1 / v)))
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
-    defines: { COUCHES: n, TEINTES: teintes.length },
+    defines: { COUCHES: n, TEINTES: teintes.length, ZONES: zones.length },
     uniforms: {
       ...uniformes(),
       couches: { value: couches },
       lumiere: { value: null as THREE.Texture | null },
       exposition: { value: 1 / exposition },
+      zones: { value: zones.map((z) => new THREE.Vector3(...z)) },
       echelle: { value: table.map((c) => 1 / c.metres) },
       dessous: { value: table.map((c) => c.dessous) },
       nu: { value: table.map((c) => c.nu) },
@@ -97,6 +101,7 @@ export function creerMatiere(couches: THREE.DataArrayTexture, table: Couche[], t
       uniform vec3 claire[COUCHES];
       uniform int dessous[COUCHES], rangs[5];
       uniform vec4 teintes[TEINTES];
+      uniform vec3 zones[ZONES];
       varying vec2 vUv, vLum, vMat;
       varying vec3 vCol, vPos;
       ${ETALONNAGE}
@@ -104,6 +109,12 @@ export function creerMatiere(couches: THREE.DataArrayTexture, table: Couche[], t
       vec4 lire(int c, vec2 uv) {
         vec4 t = texture(couches, vec3(uv * echelle[c], float(c)));
         return vec4(pow(t.rgb, vec3(2.2)), t.a);
+      }
+      // Où la verdure gagne : près de l'eau, et dans les trouées de lumière marquées par la maquette. 0 : sec, 1 : pris par la mousse.
+      float humide(vec3 p, float bosse) {
+        float h = 1.0 - smoothstep(1.6, 5.2, p.z - (${RIVE.toFixed(1)}) + bosse * 3.4 + max(p.y, 0.0) * 0.45);
+        for (int i = 0; i < ZONES; i++) h = max(h, 1.0 - smoothstep(0.55, 1.05, length(p.xz - zones[i].xy) / zones[i].z + bosse * 0.5 + max(p.y - 3.0, 0.0) * 0.06));
+        return h;
       }
       vec3 masque(vec2 uv) { return texture(couches, vec3(uv, float(COUCHES))).rgb; }
       void main() {
@@ -144,16 +155,20 @@ export function creerMatiere(couches: THREE.DataArrayTexture, table: Couche[], t
         c = mix(c, c * vec3(0.50, 0.60, 0.47) + vec3(0.006, 0.009, 0.005), sousCrue * 0.85);
         c = mix(c, vec3(0.23, 0.235, 0.185) * (0.6 + 0.6 * fin.r), 0.8 * age * couche * droit * (1.0 - smoothstep(0.02, 0.06, abs(niveau))) * smoothstep(0.15, 0.5, fin.g));
 
-        // Mousse : pied des murs, dessus des choses, joints ; elle suit l'usure et le curseur vert.
-        float pousse = (vCol.g - 0.5) * 1.3 + 0.20 * n.y + 0.30 * sousCrue * (1.0 - smoothstep(0.0, 0.9, vPos.y)) + 0.22 * coulure * droit + 0.16 * vert + 0.14 * usure;
+        // La lumière cuite.
+        vec3 l = texture2D(lumiere, vLum).rgb * exposition;
+        float clarte = max(dot(l, vec3(0.3333)), 1e-4);
+
+        // Mousse : une couche de plus, par-dessus toutes les matières. Épaisse et vive dans les zones humides ou au jour, rare et terne ailleurs.
+        float zone = humide(vPos, large.r - 0.5) * smoothstep(0.04, 0.22, clarte);
+        float pousse = (vCol.g - 0.5) * 1.3 + 0.20 * n.y + 0.22 * coulure * droit + 0.16 * vert + 0.14 * usure + mix(-0.42, 0.32, zone)
+          + 0.30 * sousCrue * zone * (1.0 - smoothstep(0.0, 0.9, vPos.y));
         float seuilMousse = 1.08 - pousse * 1.05;
         float bruitMousse = large.g * 0.42 + fin.r * 0.36 + (1.0 - haut.a) * 0.22;
         float mousse = smoothstep(seuilMousse - 0.02, seuilMousse + 0.06, bruitMousse) * age * couche;
-        c = mix(c, lire(rangs[0], vUv * 1.3).rgb * mix(vec3(0.80, 0.74, 0.68), vec3(0.70, 0.84, 0.62), vert), mousse * 0.9);
+        c = mix(c, lire(rangs[0], vUv * 1.3).rgb * mix(vec3(0.80, 0.74, 0.68), vec3(0.70, 0.84, 0.62), vert) * mix(0.75, 1.25, zone), mousse * 0.94);
 
-        // La lumière cuite. L'obscurité creuse les ombres sans jamais atteindre le noir ; feuilles et toiles en laissent passer un peu.
-        vec3 l = texture2D(lumiere, vLum).rgb * exposition;
-        float clarte = max(dot(l, vec3(0.3333)), 1e-4);
+        // L'obscurité creuse les ombres sans jamais atteindre le noir ; feuilles et toiles laissent passer un peu de jour.
         float creuse = clarte * pow(min(clarte / 0.75, 1.0), 1.5 * obscurite) * mix(1.35, 0.78, obscurite);
         l *= creuse / clarte;
         l += vec3(0.020, 0.026, 0.022) * mix(1.6, 1.2, obscurite);

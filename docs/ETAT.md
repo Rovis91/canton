@@ -251,19 +251,21 @@ Suivis, hors de E3 :
 
 Issue #40 (spec et ticket à la fois), branche `claude/objets-3d-textures-fcb9e2`, fusionnée nulle part. Rien n'entre dans le jeu.
 
-**Fait le 2026-12-25** : premier lot, 13 objets (21 modèles) et 15 matières, fabriqués par `outils/blender/decor/` (`matieres.py`, puis `fabriquer.py -- --etat peu|moyen|beaucoup`) ; page `objets.html` ouverte par `Lancer Objets.cmd` (port 4186) avec quatre curseurs. Liste et raisons : `OBJETS_3D.md`. Mode d'emploi : `MODE_D_EMPLOI_OBJETS.md`. Chiffres et projection : `recherche/mesures-objets.md` (4,03 Mo le lot ; à cette finesse de lumière le quartier dépasserait 15 Mo ; presque deux fois moins fine et plus compressée, environ 11,2 Mo, sans sons, armes ni interface). Documentation : `recherche/objets-3d.md`.
+**Avis du porteur sur le premier lot (2026-12-25)** : il adore le style et l'ambiance ; destruction et usure au maximum ; verdure par zones ; objets trop européens, à refaire d'après des images de la Chine des années 50 (`DECISIONS.md`).
 
-**Regardé à l'écran par l'auteur** (navigateur intégré) : les quatre vues, toutes les fiches, les trois états, les curseurs aux deux bouts, les volumes simples, un petit écran ; aucune erreur en console. Le lanceur a été exécuté sans ouvrir le navigateur, pas par un double-clic.
+**Fait le 2026-12-25, deuxième version** : 19 fiches, 28 modèles, 15 matières, fabriqués par `outils/blender/decor/` (`matieres.py`, puis `fabriquer.py -- --etat peu|moyen|beaucoup`). Façade cantonaise de brique grise, porte en trois couches, herboristerie, enseigne nue, étal de planches, cuisine ambulante, cyclo-pousse, jarres, mât de levage en bambou à la place de la grue d'acier. Verdure : une couche par-dessus les matières, au bord du canal et dans les zones de `fabriquer.py` (`ZONES`), plus les plantes posées aux mêmes endroits. Page `objets.html`, ouverte par `Lancer Objets.cmd` (port 4186). Liste : `OBJETS_3D.md`. Sources photo par photo et degrés de certitude : `recherche/objets-epoque-canton.md`. Mode d'emploi : `MODE_D_EMPLOI_OBJETS.md`. Chiffres : `recherche/mesures-objets.md` (5,25 Mo le lot ; **le quartier entier frôlerait 15 Mo même en lumière réduite** : alléger les modèles avant E4). Documentation technique : `recherche/objets-3d.md`.
 
-**Non vérifié** : la fluidité sur l'écran du porteur ; la lumière moins fine ailleurs qu'à hauteur d'homme et sous l'arcade ; les objets dans le jeu (ils n'y sont pas).
+**Regardé à l'écran par l'auteur** (navigateur intégré, état « beaucoup ») : les quatre vues et la plupart des fiches.
 
-**Que le porteur peut juger** : l'aspect, et les neuf questions du mode d'emploi.
+**Non vérifié** : la fluidité sur l'écran du porteur ; un vrai double-clic sur le lanceur ; les objets dans le jeu (ils n'y sont pas).
 
-**Choix de l'auteur, à lui faire valider** : ligne de crue à 1,1 m ; souffle venu de l'est ; piliers d'arcade, auvent, poteaux, gravats, figuier, câble et panier sans bloc sur le plan, et aucun étal prévu sur le quai (la carte E4 devra leur en donner) ; la cache au chiffon orange remplacée par le panier, d'après une histoire qu'il n'a pas encore validée.
+**Que le porteur peut juger** : l'aspect, et les sept questions du mode d'emploi.
 
-**Reste à faire** : la passerelle de planches des logements (3 m de large), sans modèle ; les volets et rideaux de boutique, sans volume simple.
+**Choix de l'auteur, à lui faire valider** : ligne de crue à 1,1 m ; souffle venu de l'est ; mât de bambou au lieu de la grue ; fenêtres à verres de couleur battantes (les vraies coulissent) ; piliers, auvent, enseignes, poteaux, gravats, plantes, jarres, cuisine, cyclo-pousse, câble et panier sans bloc sur le plan, et aucun étal prévu sur le quai (la carte E4 devra leur en donner).
 
-**Relectures** (verdicts sur #40) : deux revues FAIL, corrigées ; dernière vérification PASS le 2026-12-25 pour la liste, le ticket, la recherche, les mesures, le code, la page et le mode d'emploi.
+**Supposé, sans photo trouvée** : balance à fléau, fourneau de terre, billot, meuble d'herboriste, tabourets, bornes de fonte.
+
+**Reste à faire** : la passerelle de planches des logements (3 m de large), sans modèle ; les fermetures de boutique, sans volume simple ; une seule rive droite dans le programme de la verdure (`shortcut:` dans `matiere.ts`), à remplacer par une image des zones pour une vraie carte.
 
 ## Mineurs de E1 laissés ouverts
 
