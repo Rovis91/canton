@@ -238,6 +238,7 @@ test.for<[string, number, number[], number[], Options?]>([
   ['un mur de la halle entre lui et l’entrée, dans l’axe de sa vue : l’ennemi y apparaît', VERS.sud, [OUEST], [OUEST], { depart: { x: 2, z: 12 } }],
   ['il voit l’entrée par une porte que ferme une barricade, qui ne cache pas : l’ennemi en prend une autre', VERS.sud, [OUEST], [SUD], { depart: { x: 6, z: 12 }, barricades: ['porteSudOuest'] }],
   ['il regarde la deuxième entrée de la vague : son ennemi prend la suivante dans l’ordre de la vague, ni la première, ni la plus éloignée du décor', VERS.sud, [OUEST, SUD, RUE], [OUEST, RUE]],
+  ['il regarde la dernière entrée de la vague : son ennemi reprend au début de la vague, pas à la plus éloignée du décor', VERS.sud, [OUEST, SUD], [OUEST, OUEST]],
   ['il voit toutes les entrées du décor : l’ennemi prend la plus éloignée de lui', VERS.sud, [0], [1], { decor: { ...STAND_DE_TIR, entrees: DEVANT } }],
   ['le décor n’a qu’une entrée, qu’il regarde : l’ennemi y apparaît', VERS.sud, [0], [0], { decor: { ...STAND_DE_TIR, entrees: DEVANT.slice(0, 1) } }],
 ])('C11 bis, %s', async ([, lacet, entrees, attendues, options]) => {

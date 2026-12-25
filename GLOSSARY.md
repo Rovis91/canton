@@ -144,7 +144,7 @@ La règle d'un ennemi devant une construction debout : il compare le temps du d�
 Le plus court trajet d'un ennemi vers le joueur à travers les constructions debout, qu'il doit casser pour passer : l'autre branche de « détour ou destruction ».
 
 **Vague** :
-Un groupe d'ennemis annoncé par son numéro ; elle finit quand le dernier est tué. Ses ennemis apparaissent un à un à ses entrées, à sa cadence, les boules avant les boules blindées ; au-delà de 30 en jeu, les suivants attendent leur tour. Les dix premières sont écrites, les suivantes répètent la dixième en plus dur. Son numéro monte quand elle commence.
+Un groupe d'ennemis annoncé par son numéro ; elle finit quand le dernier est tué. Ses ennemis apparaissent un à un à ses entrées, à sa cadence, jamais à une entrée que le joueur voit tant qu'une autre est hors de sa vue, les boules avant les boules blindées ; au-delà de 30 en jeu, les suivants attendent leur tour. Les dix premières sont écrites, les suivantes répètent la dixième en plus dur. Son numéro monte quand elle commence.
 _Éviter_ : round, manche, niveau
 
 **Prime** :

@@ -304,15 +304,22 @@ export function creerEnnemis(
 
   /**
    * Le joueur voit une entrée (amendement 1 de la spec E2) : son centre, à la hauteur du centre d'une boule, est à moins de
-   * `ANGLE_DE_VUE` de l'axe horizontal de sa vue, et aucun pavé du décor ne coupe la ligne de ses yeux à ce point. Une barricade
-   * et un ennemi ne cachent pas.
+   * `ANGLE_DE_VUE` de l'axe horizontal de sa vue, et aucun pavé du décor ne coupe la ligne de ses yeux à ce point, ou à celui du
+   * sommet d'une boule blindée : un étal d'un mètre ne cache pas ce qui dépasse. Une barricade et un ennemi ne cachent pas.
+   * shortcut: seul le centre de l'entrée est regardé, alors qu'un ennemi apparaît jusqu'à 1,5 m de lui ; à revoir à E4 si une
+   * arête de mur cache le centre d'une entrée sans cacher ses places.
    */
   function voit(joueur: Regard, entree: Entree): boolean {
     const yeux: Triplet = [joueur.x, joueur.pieds + HAUTEUR_YEUX, joueur.z]
     const vers: Triplet = [entree.x - yeux[0], entree.pieds + RAYON_BOULE - yeux[1], entree.z - yeux[2]]
     const longueur = Math.hypot(...vers)
     const dansLAxe = -Math.sin(joueur.lacet) * vers[0] - Math.cos(joueur.lacet) * vers[2]
-    return dansLAxe > Math.cos(ANGLE_DE_VUE) * longueur && lancerRayon(yeux, [vers[0] / longueur, vers[1] / longueur, vers[2] / longueur], longueur) === null
+    const libre = (hauteur: number) => {
+      const v: Triplet = [vers[0], entree.pieds + hauteur - yeux[1], vers[2]]
+      const l = Math.hypot(...v)
+      return lancerRayon(yeux, [v[0] / l, v[1] / l, v[2] / l], l) === null
+    }
+    return dansLAxe > Math.cos(ANGLE_DE_VUE) * longueur && (libre(RAYON_BOULE) || libre(2 * RAYON_BLINDEE))
   }
 
   /**
