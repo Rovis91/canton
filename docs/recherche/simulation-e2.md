@@ -1,12 +1,12 @@
 # Simulation de Canton, préréglage B « tendu »
 
-Sortie de `npm run simulation` du 2026-12-25, sur le commit 6085b38 avec des modifications non commitées, Node v24.19.0, 16 cœurs logiques.
+Sortie de `npm run simulation` du 2026-12-25, sur le commit c1a9241, Node v24.19.0, 16 cœurs logiques.
 
 Rejeu de la graine 1, econome : deux journaux identiques
 Rejeu de la graine 1, campeur : deux journaux identiques
 Rejeu de la graine 1, coureur : deux journaux identiques
 
-Simulation sur le préréglage B « tendu » : N = 1000 parties par robot, graines 1 à 1000, 16 fils, 522 s de calcul.
+Simulation sur le préréglage B « tendu » : N = 1000 parties par robot, graines 1 à 1000, 16 fils, 517 s de calcul.
 Une partie s’arrête à la mort, à la fin de la vague 10 ou à 30,0 min de jeu.
 
 ## econome
