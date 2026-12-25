@@ -418,6 +418,16 @@ test('une boule enfermée, hors de portée de coup, est replacée au bout de 5 s
   partie.liberer()
 })
 
+// Test du sceptique (revue du ticket #23) : la condition « chemin complet » de l'attente de son tour.
+test('une boule enfermée, sans chemin, est replacée même quand un autre ennemi attaque le joueur', async () => {
+  const partie = await creerPartie({ decor: AVEC_CAGE, depart: { x: 0, z: -8 }, ennemis: [{ type: 'boule', x: 8, z: -8 }, { type: 'boule', x: 1.5, z: -8 }] })
+  avancer(partie, 900)
+  // L'autre boule frappe le joueur pendant tout l'essai.
+  expect(partie.etat.compteurs.coupsRecus).toBeGreaterThan(5)
+  expect(partie.etat.compteurs.replacements).toBe(1)
+  partie.liberer()
+})
+
 // Le stand de tir, plus un cul-de-sac de 1,6 m de large, fermé à l'est : on n'y tient qu'en file.
 const CUL_DE_SAC = avec(
   { type: 'mur', centre: [8, 2, -8.925], taille: [4, 4, 0.25] },
