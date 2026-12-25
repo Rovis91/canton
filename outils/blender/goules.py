@@ -9,7 +9,8 @@
 # Le fichier : y en haut, avant vers +z, pieds à y = 0 ; un maillage, une matière, une image. 20 os : bassin, ventre, poitrine, cou, tete,
 # machoire, puis epaule, bras, avantbras, main, cuisse, jambe, pied en _g et _d. Mouvements : attente, marche, course (en boucle), alerte,
 # signal, frappe, touche ; casse (en boucle) pour la brute. Le nœud « squelette » porte vitesse_marche et vitesse_course (m/s : la vitesse
-# à laquelle les pieds ne patinent pas) et rayons (le rayon de chaque os, en mètres, pour la chute).
+# à laquelle les pieds ne patinent pas), pose_marche et pose_course (la part du cycle où le pied droit se pose ; le gauche se pose à 0)
+# et rayons (le rayon de chaque os, en mètres, pour la chute).
 #
 # Repères. Dans Blender : z en haut, l'avant de la goule vers -y, sa gauche vers +x. Dans le fichier : y en haut, avant vers +z.
 # Les mêmes axes pour les poses. Rotations des poses, en degrés, dans les axes de la goule, portées par l'os parent :
@@ -815,6 +816,7 @@ def fabriquer(nom, c):
 
     for n_ in ("marche", "course"):
         ao["vitesse_" + n_] = round(foulee(n_)[3], 3)
+        ao["pose_" + n_] = round(foulee(n_)[2], 3)
     glisse = {n_: round(patine(n_), 2) for n_ in ("marche", "course")}
     # ce qu'il faut à la page pour faire tomber le corps : le rayon de chaque os, en mètres
     rayons = {}
@@ -916,7 +918,7 @@ def fabriquer(nom, c):
     for n_, images in DUR.items():
         assert n_ in clips and abs(clips[n_] - images / IPS) <= .5 / IPS, ("clip", n_, clips.get(n_))
     assert len(clips) == len(DUR), clips
-    assert any("rayons" in n.get("extras", {}) and "vitesse_marche" in n.get("extras", {}) for n in g["nodes"]), "extras"
+    assert any({"rayons", "vitesse_marche", "vitesse_course", "pose_marche", "pose_course"} <= set(n.get("extras", {})) for n in g["nodes"]), "extras"
     assert c["tris"][0] <= tris <= c["tris"][1], ("triangles", tris)
     assert len(data) <= c["octets"], ("poids", len(data))
     assert abs(bb[2][1] - c["taille"]) <= 0.02 and bb[2][0] >= -0.002, ("taille", bb[2])
