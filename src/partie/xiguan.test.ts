@@ -2,7 +2,8 @@ import { expect, test } from 'vitest'
 import { GRILLE, endroit, type Pave } from './decor.ts'
 import { creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, PAS, creerPartie } from './partie.ts'
-import { LIEUX, PLAN, TEINTE_MARCHE, decorDuPlan, type Plan } from './xiguan.ts'
+import { DECORS } from './decors.ts'
+import { LIEUX, PLAN, TEINTE_MARCHE, XIGUAN, decorDuPlan, retoucher, type Plan } from './xiguan.ts'
 
 const decor = decorDuPlan(PLAN)
 const min = (p: Pave, axe: 0 | 1 | 2) => p.centre[axe] - p.taille[axe] / 2
@@ -220,3 +221,41 @@ test('sur chaque escalier le joueur descend à sa vitesse du plat, à 5 % près,
     }
   }
 })
+
+test('la retouche raccourcit l’escalier D à 9 m sans toucher son haut ni le fichier du porteur', () => {
+  const marches = (plan: Plan) => plan.parts.filter((b) => /^D_\d+$/.test(b.id))
+  const retouche = retoucher(PLAN)
+  expect(Math.min(...marches(retouche).map((b) => b.min[2]!))).toBeCloseTo(21)
+  expect(Math.max(...marches(retouche).map((b) => b.min[2]! + b.size[2]!))).toBeCloseTo(30)
+  expect(Math.max(...marches(PLAN).map((b) => b.min[2]! + b.size[2]!))).toBeCloseTo(31)
+  expect(marches(retouche).map((b) => b.size[1])).toEqual(marches(PLAN).map((b) => b.size[1]))
+})
+
+test('le quartier du jeu : chaque entrée, chaque point d’achat et les deux côtés de chaque barricade sont reliés au départ', async () => {
+  const navigation = await creerNavigation(XIGUAN)
+  const depart = { x: XIGUAN.depart.x, y: 0, z: XIGUAN.depart.z }
+  for (const [rang, e] of XIGUAN.entrees!.entries()) expect(navigation.chemin({ x: e.x, y: e.pieds, z: e.z }, depart), `entrée ${rang}`).not.toBeNull()
+  for (const [nom, s] of Object.entries(XIGUAN.pointsDAchat!))
+    expect(navigation.chemin(depart, { x: (s.x[0] + s.x[1]) / 2, y: s.niveau, z: (s.z[0] + s.z[1]) / 2 }), nom).not.toBeNull()
+  for (const [nom, { centre, taille }] of Object.entries(XIGUAN.emplacements!)) {
+    const [dx, dz] = taille[0] < taille[2] ? [1.5, 0] : [0, 1.5]
+    const pieds = centre[1] - taille[1] / 2
+    for (const sens of [-1, 1]) expect(navigation.chemin(depart, { x: centre[0] + sens * dx, y: pieds, z: centre[2] + sens * dz }), `${nom}, côté ${sens}`).not.toBeNull()
+    // Barricade posée, les ennemis ont encore un détour : aucun emplacement n'enferme quoi que ce soit.
+    navigation.fermer(nom, true)
+    for (const sens of [-1, 1]) expect(navigation.chemin(depart, { x: centre[0] + sens * dx, y: pieds, z: centre[2] + sens * dz }), `${nom} fermée, côté ${sens}`).not.toBeNull()
+    navigation.fermer(nom, false)
+  }
+  navigation.liberer()
+})
+
+test('une partie s’ouvre dans le quartier avec chaque préréglage, et la première vague arrive jusqu’au joueur', async () => {
+  for (const difficulte of Object.values(DECORS.xiguan.difficultes)) {
+    const partie = await creerPartie({ decor: XIGUAN, difficulte })
+    let vieMin = partie.etat.vie
+    for (let pas = 0; pas < 90 / PAS && partie.etat.vie === vieMin; pas++) partie.avancer(COMMANDES_NEUTRES)
+    expect(partie.etat.vague, difficulte.nom).toBe(1)
+    expect(partie.etat.vie, `${difficulte.nom} : un ennemi a frappé le joueur immobile`).toBeLessThan(vieMin)
+    partie.liberer()
+  }
+}, 60_000)

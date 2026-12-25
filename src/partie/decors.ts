@@ -3,11 +3,25 @@
 import { ARENE } from './arene.ts'
 import type { Decor } from './decor.ts'
 import { DIFFICULTES, type Difficulte, type NomDifficulte } from './difficulte.ts'
+import { XIGUAN } from './xiguan.ts'
+
+// Les entrées du quartier par leur rang (xiguan.ts) : 0 quai ouest, 1 quai est, 2 cour, 3 sud de la place, 4 rue de l'auberge,
+// 5 ruelle de la halle aux poissons, 6 logements hauts. Chaque entrée de l'arène a la sienne dans le quartier, de la plus proche
+// du départ à la plus lointaine ; une vague qui prenait les cinq entrées de l'arène prend aussi les deux du quai.
+// shortcut: les vagues du quartier sont celles de l'arène, entrées changées ; à régler par la simulation de référence du quartier.
+const DU_QUARTIER = [2, 3, 4, 5, 6]
+const vaguesDuQuartier = (difficulte: Difficulte): Difficulte => ({
+  ...difficulte,
+  vagues: difficulte.vagues.map((vague) => ({ ...vague, entrees: [...vague.entrees.map((rang) => DU_QUARTIER[rang]!), ...(vague.entrees.length === 5 ? [0, 1] : [])] })),
+})
 
 export const DECORS = {
   arene: { decor: ARENE, difficultes: DIFFICULTES },
+  xiguan: { decor: XIGUAN, difficultes: { A: vaguesDuQuartier(DIFFICULTES.A), B: vaguesDuQuartier(DIFFICULTES.B), C: vaguesDuQuartier(DIFFICULTES.C) } },
 } satisfies Record<string, { decor: Decor; difficultes: Record<NomDifficulte, Difficulte> }>
 export type NomDecor = keyof typeof DECORS
 
-/** Le décor où le jeu s'ouvre, et que jouent la simulation et le balayage sans autre consigne. */
-export const DECOR_DU_JEU: NomDecor = 'arene'
+/** Le décor où le jeu s'ouvre. */
+export const DECOR_DU_JEU: NomDecor = 'xiguan'
+/** Le décor que jouent la simulation et le balayage sans autre consigne. shortcut: l'arène, tant que les robots ne connaissent pas le quartier. */
+export const DECOR_DES_OUTILS: NomDecor = 'arene'

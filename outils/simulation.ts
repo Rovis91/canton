@@ -11,7 +11,7 @@ import { writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { isDeepStrictEqual, parseArgs } from 'node:util'
 import { Worker, isMainThread, parentPort } from 'node:worker_threads'
-import { DECORS, DECOR_DU_JEU, type NomDecor } from '../src/partie/decors.ts'
+import { DECORS, DECOR_DES_OUTILS, type NomDecor } from '../src/partie/decors.ts'
 import type { NomDifficulte } from '../src/partie/difficulte.ts'
 import { mesurerJournaux, type Journal } from '../src/partie/journal.ts'
 import { PAS, enPas } from '../src/partie/pas.ts'
@@ -46,7 +46,7 @@ if (!isMainThread) {
     parentPort!.postMessage({ fin, journal: etat.journal } satisfies Resultat)
   })
 } else {
-  const { values: options } = parseArgs({ options: { decor: { type: 'string', default: DECOR_DU_JEU }, prereglage: { type: 'string', default: 'B' }, parties: { type: 'string' }, plafond: { type: 'string' }, fils: { type: 'string' }, sortie: { type: 'string' } } })
+  const { values: options } = parseArgs({ options: { decor: { type: 'string', default: DECOR_DES_OUTILS }, prereglage: { type: 'string', default: 'B' }, parties: { type: 'string' }, plafond: { type: 'string' }, fils: { type: 'string' }, sortie: { type: 'string' } } })
   const decor = options.decor as NomDecor
   if (!Object.hasOwn(DECORS, decor)) throw new Error(`Décor inconnu : ${decor}. Attendu : ${Object.keys(DECORS).join(', ')}.`)
   const DIFFICULTES = DECORS[decor].difficultes

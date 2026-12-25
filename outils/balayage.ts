@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs'
 import { balayer } from '../src/partie/balayage.ts'
 import type { Decor } from '../src/partie/decor.ts'
-import { DECORS, DECOR_DU_JEU } from '../src/partie/decors.ts'
+import { DECORS, DECOR_DES_OUTILS } from '../src/partie/decors.ts'
 
 const DEPARTS = 1000
 const GRAINES = [1, 2, 3, 4]
@@ -17,7 +17,7 @@ function lire(fichier: string): Decor {
 }
 
 const fichier = process.argv[2]
-const decor: Decor = fichier ? lire(fichier) : DECORS[DECOR_DU_JEU].decor
+const decor: Decor = fichier ? lire(fichier) : DECORS[DECOR_DES_OUTILS].decor
 for (const graine of GRAINES) {
   const debut = performance.now()
   const defauts = await balayer(decor, DEPARTS, graine)

@@ -14,7 +14,8 @@
 // shortcut: le pourtour ne ferme que les bords du sol du rez-de-chaussée, et tout mur du plan y compte comme une fermeture quelle
 // que soit sa hauteur ; les bords d'étage restent ceux du plan. À revoir si les mesures de la carte (C11, C37) trouvent une sortie.
 import planDuPorteur from '../../docs/carte/Xiguan.json' with { type: 'json' }
-import { GRILLE, type Decor, type Endroit, type Lieu, type Nature, type Pave, type TypePave } from './decor.ts'
+import { GRILLE, type Decor, type Endroit, type Lieu, type Nature, type Pave, type Surface, type TypePave } from './decor.ts'
+import { RAYON_LARGE } from './navigation.ts'
 
 export type Plan = typeof planDuPorteur
 type Bloc = Plan['parts'][number]
@@ -183,3 +184,87 @@ export function decorDuPlan(plan: Plan): Pick<Decor, 'paves' | 'dessin' | 'endro
 }
 
 export const PLAN: Plan = planDuPorteur
+
+/**
+ * La retouche de l'escalier D (accord du porteur du 2026-12-25, question 4 de `docs/E4_PROPOSITION.html`) : ses 24 marches
+ * tiennent en 9 m au lieu de 10, le haut inchangé, pour que les ennemis passent entre son pied et le mur de l'entrepôt.
+ * Le fichier du porteur n'est pas touché : la retouche se fait ici, au chargement.
+ */
+export function retoucher(plan: Plan): Plan {
+  const d = plan.stairs.find((e) => e.id === 'D')!
+  const [x, nord, largeur, longueur] = d.rect as [number, number, number, number]
+  const z = (cote: number) => nord + ((cote - nord) * 9) / longueur
+  return {
+    ...plan,
+    stairs: plan.stairs.map((e) => (e === d ? { ...e, rect: [x, nord, largeur, 9], foot: [e.foot[0]!, e.foot[1]!, z(e.foot[2]!)] } : e)),
+    parts: plan.parts.map((b) => (/^D_\d+$/.test(b.id) ? { ...b, min: [b.min[0]!, b.min[1]!, z(b.min[2]!)], size: [b.size[0]!, b.size[1]!, (b.size[2]! * 9) / longueur] } : b)),
+  }
+}
+
+const ETAGE = 4.5
+/** Une barricade du quartier : 3 m de haut, 0,4 m d'épaisseur, de la largeur de son ouverture. */
+const [HAUTEUR_BARRICADE, EPAISSEUR_BARRICADE] = [3, 0.4]
+/** Les quatre emplacements de barricade, un par lieu, chacun dans une ouverture du plan : ses deux bouts [x, z] et son niveau. */
+const OUVERTURES = {
+  fenetreDesLogis: { de: [20, 59], a: [26, 59], niveau: 0 },
+  pontDeLAuberge: { de: [79, 69], a: [79, 75], niveau: ETAGE },
+  porteDuRestaurant: { de: [34, 95], a: [34, 101], niveau: 0 },
+  porteDeLaHalle: { de: [89, 33], a: [89, 38], niveau: 0 },
+}
+const noms = Object.keys(OUVERTURES) as (keyof typeof OUVERTURES)[]
+const dansLEpaisseur = (de: number, a: number, marge: number): [number, number] => (de === a ? [de - marge, a + marge] : [de, a])
+/** Le volume d'une barricade, ou la surface marquée de son passage : l'ouverture grossie de `marge` dans son épaisseur. */
+const boite = ({ de, a, niveau }: (typeof OUVERTURES)[keyof typeof OUVERTURES], marge: number, bas: number, haut: number) => ({
+  min: [dansLEpaisseur(de[0]!, a[0]!, marge)[0], niveau + bas, dansLEpaisseur(de[1]!, a[1]!, marge)[0]] as [number, number, number],
+  max: [dansLEpaisseur(de[0]!, a[0]!, marge)[1], niveau + haut, dansLEpaisseur(de[1]!, a[1]!, marge)[1]] as [number, number, number],
+})
+const carre = (x: number, z: number, niveau = 0): Surface => ({ x: [x - GRILLE / 2, x + GRILLE / 2], z: [z - GRILLE / 2, z + GRILLE / 2], niveau })
+/** La borne d'un point d'achat, au milieu de son carré. */
+const borne = (x: number, z: number) => pave('borne', [x - 0.25, 0, z - 0.25], [0.5, 1.2, 0.5])
+
+const bati = decorDuPlan(retoucher(PLAN))
+const bornes = [borne(47, 22), borne(13, 105)]
+
+/**
+ * Le quartier où le jeu se joue (spec E4, « Ce que le plan ne fixe pas », accord du porteur du 2026-12-25) : le plan retouché,
+ * le départ au milieu de la place, sept entrées au bord de la carte, deux points d'achat et quatre emplacements de barricade.
+ */
+export const XIGUAN: Decor = {
+  nom: 'Xiguan',
+  ...bati,
+  paves: [...bati.paves, ...bornes],
+  dessin: [...bati.dessin!, ...bornes],
+  depart: { x: 65, z: 97 },
+  // Dans l'ordre : quai ouest, quai est, fond de la cour, sud de la place, rue de l'auberge, ruelle de la halle aux poissons, logements hauts.
+  entrees: [
+    { x: 7, z: 10, pieds: 0 },
+    { x: 113, z: 10, pieds: 0 },
+    { x: 11, z: 73, pieds: 0 },
+    { x: 65, z: 111, pieds: 0 },
+    { x: 108, z: 93, pieds: 0 },
+    { x: 108, z: 42.5, pieds: 0 },
+    { x: 8, z: 52, pieds: ETAGE },
+  ],
+  // La surface marquée déborde du passage de la demi-épaisseur d'une barricade et du rayon du plus large des ennemis.
+  surfaces: Object.fromEntries(noms.map((nom) => [nom, boite(OUVERTURES[nom], EPAISSEUR_BARRICADE / 2 + RAYON_LARGE, -0.5, 2)])),
+  emplacements: Object.fromEntries(
+    noms.map((nom) => {
+      const { min, max } = boite(OUVERTURES[nom], EPAISSEUR_BARRICADE / 2, 0, HAUTEUR_BARRICADE)
+      return [nom, { centre: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2], taille: [max[0] - min[0], max[1] - min[1], max[2] - min[2]] }]
+    }),
+  ),
+  // L'armurerie dans l'entrepôt, l'infirmerie dans le restaurant.
+  pointsDAchat: { armurerie: carre(47, 22), infirmerie: carre(13, 105) },
+  aLEcran: {
+    titre: 'Xiguan',
+    dans: 'le quartier',
+    emplacements: { fenetreDesLogis: 'fenêtre des logis', pontDeLAuberge: 'pont de l’auberge', porteDuRestaurant: 'porte du restaurant', porteDeLaHalle: 'porte de la halle aux poissons' },
+  },
+  // Le circuit du robot de mesure : un tour de la place.
+  circuit: () => [
+    { x: 50, z: 90, sprint: true },
+    { x: 50, z: 106, sprint: true },
+    { x: 82, z: 106, sprint: true },
+    { x: 82, z: 90, sprint: true },
+  ],
+}

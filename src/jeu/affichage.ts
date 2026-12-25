@@ -119,7 +119,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   const moteur = new THREE.WebGLRenderer({ canvas, antialias: true })
   const scene = new THREE.Scene()
   scene.background = new THREE.Color(0xcdd3cf)
-  const camera = new THREE.PerspectiveCamera(CHAMP, 1, 0.05, 100)
+  const camera = new THREE.PerspectiveCamera(CHAMP, 1, 0.05, 260)
   camera.rotation.order = 'YXZ'
   scene.add(camera)
 
