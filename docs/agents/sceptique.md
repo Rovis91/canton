@@ -38,6 +38,8 @@ Ce volet refuse le verrou du pointeur et, quand il est caché, ne dessine aucune
 
 `window.canton` est l'objet `diagnostic` de `src/jeu/main.ts`.
 
+Pour l'échantillon de E3, même recette avec trois changements, vérifiés le 2026-12-25 : le serveur est `npx vite preview --config vite.echantillon.config.ts --port <port libre>` après `npm run echantillon` ; la ressource non-HTML de l'étape 1 est `/version.txt` et la page des étapes 3 et 4 est `/echantillon.html` ; l'objet attendu à l'étape 5 est `window.echantillon` (`diagnostic` de `src/echantillon/main.ts`).
+
 Hors de portée ici, donc questions au porteur : rythme réel des images, son entendu, capture réelle de la souris.
 
 ## Rapport

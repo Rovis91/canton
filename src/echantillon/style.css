@@ -1,0 +1,25 @@
+/* Ce que l'échantillon ajoute à la feuille du jeu : le rappel du traitement et des touches, en bas à gauche, et le poids. */
+#legende {
+  position: fixed;
+  left: 1.5rem;
+  bottom: 1rem;
+  margin: 0;
+  padding: 0.2rem 0.8rem;
+  border-radius: 4px;
+  background: rgb(20 24 23 / 75%);
+  font-size: 1.1rem;
+  white-space: pre;
+  pointer-events: none;
+}
+
+#poids {
+  margin: 0;
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  white-space: pre-wrap;
+}
+
+#poids:empty {
+  display: none;
+}

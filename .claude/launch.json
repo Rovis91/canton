@@ -14,6 +14,12 @@
       "port": 4173
     },
     {
+      "name": "canton-echantillon",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["vite", "preview", "--config", "vite.echantillon.config.ts", "--port", "4183", "--strictPort"],
+      "port": 4183
+    },
+    {
       "name": "canton-sous-dossier",
       "runtimeExecutable": "npx",
       "runtimeArgs": ["vite", "preview", "--port", "4174", "--strictPort", "--base", "/canton/"],
