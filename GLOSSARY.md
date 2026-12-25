@@ -92,7 +92,13 @@ Le marquage au sol d'un point d'achat, 4 m de côté autour de sa borne. « Dans
 Ce qui s'achète à un point d'achat. Sa liste s'affiche dans le carré, chaque article avec sa touche, son prix et son état : possédé, rien à remplir, trop cher.
 
 **Décor** :
-Une liste de pavés et le point où le joueur commence, et recommence s'il en sort : l'arène, le stand de tir, ou un décor de test. Il porte aussi son nom, que le journal recopie, ses entrées et ses surfaces marquées.
+Une liste de pavés et le point où le joueur commence, et recommence s'il en sort : l'arène, le stand de tir, ou un décor de test. Il porte aussi son nom, que le journal recopie, ses entrées, ses surfaces marquées et ses endroits.
+
+**Endroit** :
+Un rectangle de sol d'un décor, avec le lieu auquel il appartient et sa nature. Le jeu lit l'endroit où se tient le joueur ou un ennemi : le plus haut sol sous ses pieds.
+
+**Nature** :
+Ce qu'un endroit est pour le son et la lumière de l'habillage : couvert, ciel ouvert, rue, pont ou terrasse.
 
 **Surface marquée** :
 Un morceau du maillage de navigation, nommé, qui se ferme et se rouvre aux ennemis sans rien recalculer. L'arène en a une par liaison ; trois d'entre elles sont les emplacements. Chaque partie a ses surfaces fermées, même quand deux parties tournent sur le même décor.

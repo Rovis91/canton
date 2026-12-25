@@ -53,9 +53,12 @@ export interface Surface {
 /** Ce qu'un endroit est pour le son et la lumière de l'habillage (E6) : dans un bâtiment, dehors, dans une rue, sur un pont, sur une terrasse. */
 export type Nature = 'couvert' | 'ciel ouvert' | 'rue' | 'pont' | 'terrasse'
 
+/** Les quatre lieux du quartier (cahier § 6), chacun avec son repère. */
+export type Lieu = 'quai et halle aux poissons' | 'place du marché' | 'cour au banian' | 'marché et mezzanine'
+
 /** Un endroit du décor : un rectangle de sol, le lieu auquel il appartient et sa nature. */
 export interface Endroit extends Surface {
-  lieu: string
+  lieu: Lieu
   nature: Nature
 }
 

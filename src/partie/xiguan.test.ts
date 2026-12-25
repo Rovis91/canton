@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { GRILLE, endroit, type Pave } from './decor.ts'
 import { creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, PAS, creerPartie } from './partie.ts'
-import { LIEUX, PLAN, decorDuPlan, type Plan } from './xiguan.ts'
+import { LIEUX, PLAN, TEINTE_MARCHE, decorDuPlan, type Plan } from './xiguan.ts'
 
 const decor = decorDuPlan(PLAN)
 const min = (p: Pave, axe: 0 | 1 | 2) => p.centre[axe] - p.taille[axe] / 2
@@ -24,7 +24,7 @@ test('le dessin est celui du plan, bloc pour bloc : mêmes cotes, plus les seuls
   expect(ajoutes.length).toBeGreaterThan(0)
   for (const p of ajoutes) expect(decor.paves, 'un mur de pourtour dessiné est aussi un mur de collision').toContain(p)
   // Les couleurs sont celles du plan, sauf les marches : beiges, l'orange étant réservé aux interactions.
-  for (const [i, bloc] of PLAN.parts.entries()) expect(decor.dessin![i]!.teinte, bloc.id).toBe(bloc.kind === 'step' ? '#c9b68f' : (PLAN.colors as Record<string, string>)[bloc.kind])
+  for (const [i, bloc] of PLAN.parts.entries()) expect(decor.dessin![i]!.teinte, bloc.id).toBe(bloc.kind === 'step' ? TEINTE_MARCHE : (PLAN.colors as Record<string, string>)[bloc.kind])
 })
 
 test('les murs de pourtour restent hors du sol et hors des murs du plan, et montent aussi haut que le plus haut mur du plan', () => {
@@ -87,7 +87,9 @@ test('un plan que le chargeur ne sait pas lire l’arrête : sorte inconnue, mar
   expect(() => decorDuPlan(retouche((blocs) => blocs.filter((b) => b.id !== 'A_3')))).toThrow(/escalier A/)
   // La dernière marche manque : sans elle la rampe s'arrêterait sous l'étage.
   expect(() => decorDuPlan(retouche((blocs) => blocs.filter((b) => b.id !== 'A_23')))).toThrow(/escalier A n'a pas ses 24 marches/)
-  expect(() => decorDuPlan(retouche((blocs) => [...blocs, { ...blocs[0]!, id: 'tronque', min: [60, 0] }]))).toThrow(/tronque/)
+  expect(() => decorDuPlan(retouche((blocs) => [...blocs, { ...blocs[0]!, id: 'tronque', min: [60, 0] }]))).toThrow(/tronque n'a pas ses six cotes/)
+  // Une marche en trop : l'escalier n'a plus le compte que le plan annonce.
+  expect(() => decorDuPlan(retouche((blocs) => [...blocs, { ...blocs.find((b) => b.id === 'C_23')!, id: 'C_24' }]))).toThrow(/escalier C n'a pas ses 24 marches/)
   expect(() => decorDuPlan(retouche((blocs) => blocs.map((b) => (b.id === 'C_5' ? { ...b, min: [b.min[0]!, 0, b.min[2]! + 1] } : b))))).toThrow(/C_5/)
 })
 
@@ -161,7 +163,6 @@ test('sur chacun des quatre escaliers, le joueur monte et descend en marche et a
 })
 
 test('chaque endroit où l’on se tient a son lieu et sa nature, pour le son et la lumière de l’habillage', async () => {
-  const decor = decorDuPlan(PLAN)
   const ou = (x: number, pieds: number, z: number) => {
     const e = endroit(decor, x, pieds, z)
     return e && `${e.lieu}, ${e.nature}`
@@ -181,9 +182,37 @@ test('chaque endroit où l’on se tient a son lieu et sa nature, pour le son et
   const relies = navigation.polygones().filter((p) => navigation.chemin({ x: 65, y: 0, z: 97 }, p) !== null)
   expect(relies.length).toBeGreaterThan(1000)
   expect(relies.filter((p) => !endroit(decor, p.x, p.y, p.z))).toEqual([])
+  // Les quatre lieux du cahier, et eux seuls.
+  expect([...new Set(relies.map((p) => endroit(decor, p.x, p.y, p.z)!.lieu))].sort()).toEqual(['cour au banian', 'marché et mezzanine', 'place du marché', 'quai et halle aux poissons'])
   navigation.liberer()
   // Un sol que le partage des lieux ne connaît pas arrête le chargement.
   const inconnu = { ...PLAN, parts: [...PLAN.parts, { ...PLAN.parts.find((b) => b.id === 'quai_0')!, id: 'jardin_0' }] }
   expect(() => decorDuPlan(inconnu)).toThrow('jardin_0')
   expect(Object.values(LIEUX).flat()).toHaveLength(new Set(Object.values(LIEUX).flat()).size)
+})
+
+test('sur chaque escalier le joueur descend à sa vitesse du plat, à 5 % près, en marche et au sprint', async () => {
+  const quartier = { ...decor, depart: { x: 65, z: 97 } }
+  for (const sprint of [false, true]) {
+    /** Vitesse au sol vers le sud entre deux z, en m/s. */
+    const vitesse = async (x: number, z: number, pieds: number, de: number, a: number) => {
+      const partie = await creerPartie({ decor: quartier, depart: { x, z, pieds }, ennemis: [] })
+      for (let pas = 0; pas < 30; pas++) partie.avancer(COMMANDES_NEUTRES)
+      let [t0, z0, t1, z1] = [0, 0, 0, 0]
+      for (let pas = 0; pas < 900 && !t1; pas++) {
+        partie.avancer({ ...COMMANDES_NEUTRES, avant: 1, lacet: Math.PI, sprint })
+        const j = partie.etat.joueur
+        if (!t0 && j.z >= de) [t0, z0] = [pas, j.z]
+        else if (t0 && j.z >= a) [t1, z1] = [pas, j.z]
+      }
+      partie.liberer()
+      return (z1 - z0) / ((t1 - t0) * PAS)
+    }
+    const plat = await vitesse(65, 88, 0.1, 92, 100)
+    for (const e of PLAN.stairs) {
+      const [x0, nord, largeur, longueur] = e.rect as [number, number, number, number]
+      const v = await vitesse(x0 + largeur / 2, nord - 1, e.landing[1]! + 0.1, nord + 0.25 * longueur, nord + 0.75 * longueur)
+      expect(Math.abs(v - plat) / plat, `${e.id} ${sprint ? 'sprint' : 'marche'}`).toBeLessThan(0.05)
+    }
+  }
 })

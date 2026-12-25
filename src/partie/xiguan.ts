@@ -14,7 +14,7 @@
 // shortcut: le pourtour ne ferme que les bords du sol du rez-de-chaussée, et tout mur du plan y compte comme une fermeture quelle
 // que soit sa hauteur ; les bords d'étage restent ceux du plan. À revoir si les mesures de la carte (C11, C37) trouvent une sortie.
 import planDuPorteur from '../../docs/carte/Xiguan.json' with { type: 'json' }
-import { GRILLE, type Decor, type Endroit, type Nature, type Pave, type TypePave } from './decor.ts'
+import { GRILLE, type Decor, type Endroit, type Lieu, type Nature, type Pave, type TypePave } from './decor.ts'
 
 export type Plan = typeof planDuPorteur
 type Bloc = Plan['parts'][number]
@@ -36,7 +36,7 @@ const SORTES: Record<string, { type: TypePave; porte?: true; dessinSeul?: true }
   canopy: { type: 'feuillage' },
   water: { type: 'eau', dessinSeul: true },
 }
-const TEINTE_MARCHE = '#c9b68f'
+export const TEINTE_MARCHE = '#c9b68f'
 const TEINTE_POURTOUR = '#59656b'
 const EPAISSEUR_POURTOUR = 1
 /** Un bloc plein sous une rampe s'arrête 5 cm sous elle, pour qu'aucune arête n'affleure sous les pieds (arene.ts). */
@@ -131,16 +131,19 @@ function pourtour(blocs: Bloc[], hauteur: number): { paves: Pave[]; dessin: Pave
 }
 
 /**
- * Le partage du quartier entre les quatre lieux du cahier (§ 6), fixé par la spec de E4 : chaque zone du plan (ses blocs
- * s'appellent `<zone>_<rang>`), chaque rue et chaque pont appartient à un lieu.
+ * Le partage du quartier entre les quatre lieux du cahier (§ 6), fixé par la spec de E4 (« Lieux », par les noms du plan) :
+ * chaque groupe de sols du plan (ses blocs s'appellent `<groupe>_<rang>`), chaque rue et chaque pont appartient à un lieu.
  */
-export const LIEUX: Record<string, string[]> = {
+export const LIEUX: Record<Lieu, string[]> = {
   'quai et halle aux poissons': ['quai', 'depot', 'toit', 'poisson', 'street_0', 'street_1', 'street_2', 'street_3', 'street_7'],
   'place du marché': ['place', 'resto', 'hotel', 'chambres', 'terrasse', 'street_8', 'street_9', 'street_10'],
   'cour au banian': ['cour', 'atelier', 'logis', 'etage', 'balcon', 'street_5'],
   'marché et mezzanine': ['marche', 'mezz', 'Ouest', 'Est', 'Nord', 'street_4', 'street_6'],
 }
-/** La nature d'un sol du plan, par sa sorte : le plan n'a pas de toits, un sol de bâtiment (`floor`) est tenu pour couvert. */
+/**
+ * La nature d'un sol du plan, par sa sorte.
+ * shortcut: le plan n'a pas de toits, un sol de bâtiment (`floor`) est tenu pour couvert ; à revoir quand l'habillage pose les toits.
+ */
 const NATURES: Record<string, Nature> = { floor: 'couvert', open: 'ciel ouvert', street: 'rue', bridge: 'pont', deck: 'terrasse' }
 
 /** Le décor d'un plan : ses pavés de collision, son dessin, bloc pour bloc celui du plan, et ses endroits. Sans départ : le plan n'en fixe pas. */
@@ -160,7 +163,7 @@ export function decorDuPlan(plan: Plan): Pick<Decor, 'paves' | 'dessin' | 'endro
     const nature = NATURES[bloc.kind]
     if (nature) {
       const zone = /^street_\d+$/.test(bloc.id) ? bloc.id : bloc.id.replace(/_\d+$/, '')
-      const lieu = Object.keys(LIEUX).find((nom) => LIEUX[nom]!.includes(zone))
+      const lieu = (Object.keys(LIEUX) as Lieu[]).find((nom) => LIEUX[nom].includes(zone))
       if (!lieu) throw new Error(`Plan : le sol ${bloc.id} n'appartient à aucun lieu.`)
       const [x, y, z] = bloc.min as [number, number, number]
       endroits.push({ x: [x, x + bloc.size[0]!], z: [z, z + bloc.size[2]!], niveau: y + bloc.size[1]!, lieu, nature })
