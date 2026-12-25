@@ -480,6 +480,24 @@ export function creerEnnemis(
       return { distance, mort, type: touche.type, corps: touche.corps }
     },
     /**
+     * Une explosion : chaque ennemi dont elle atteint le milieu du corps perd ces points de vie. Rend ceux qui en meurent, sortis
+     * du jeu.
+     */
+    souffler(degats: number, atteint: (cible: Triplet) => boolean) {
+      const morts: { type: TypeEnnemi; corps: Corps }[] = []
+      for (const p of [...horde]) {
+        const milieu: Triplet = [p.corps.x, p.corps.pieds + TYPES[p.type].hauteur / 2, p.corps.z]
+        if (!atteint(milieu)) continue
+        p.marque = PAS_MARQUE
+        p.vie -= degats
+        if (p.vie > 0) continue
+        p.agent.retirer()
+        horde.splice(horde.indexOf(p), 1)
+        morts.push({ type: p.type, corps: p.corps })
+      }
+      return morts
+    },
+    /**
      * Un pas : poursuite, détour ou destruction, signaux, coups, replacements. Rend les coups portés au joueur et ceux portés à
      * une barricade, chacun avec son auteur, et le nombre de replacements du pas.
      */

@@ -80,7 +80,7 @@ function acheter(partie: Partie, article: Article) {
  * est comparé. Une vague du journal va de la prime de la précédente à la sienne.
  */
 function temoin(partie: Partie, difficulte: Difficulte) {
-  const vagues: Omit<JournalVague, 'duree' | 'replacements'>[] = [{ numero: 1, entreDeuxDerniers: null, achats: [], constructions: [], detruites: [], degats: [] }]
+  const vagues: Omit<JournalVague, 'duree' | 'replacements'>[] = [{ numero: 1, entreDeuxDerniers: null, achats: [], constructions: [], detruites: [], casses: [], degats: [] }]
   /** Les pas où un ennemi a quitté le jeu depuis la dernière prime. */
   let tues: number[] = []
   /** Pour chaque ennemi, depuis combien de pas de suite l'état le montre donnant un signal au joueur. */
@@ -106,7 +106,7 @@ function temoin(partie: Partie, difficulte: Difficulte) {
         gagne += e.montant
         vague.entreDeuxDerniers = tues.at(-1)! - tues.at(-2)!
         tues = []
-        vagues.push({ numero: vagues.length + 1, entreDeuxDerniers: null, achats: [], constructions: [], detruites: [], degats: [] })
+        vagues.push({ numero: vagues.length + 1, entreDeuxDerniers: null, achats: [], constructions: [], detruites: [], casses: [], degats: [] })
       }
     }
     for (const e of partie.etat.ennemis) teintes.set(e.id, e.signal && e.vise === null ? (teintes.get(e.id) ?? 0) + 1 : 0)
@@ -124,7 +124,7 @@ test('C29 : le journal d’une partie porte tous les champs de la spec ; la somm
   // Avant le premier pas : la première vague est ouverte, rien n'est encore relevé.
   expect(journal).toEqual({
     ...identite, decor: 'salle du journal', difficulte: B.nom, graine: 5, vagueDeMort: null, duree: 0, argentGagne: 0, argentDepense: 0, partConstructions: 0, toutAchete: null,
-    vagues: [{ numero: 1, duree: 0, entreDeuxDerniers: null, achats: [], constructions: [], detruites: [], degats: [], replacements: 0 }],
+    vagues: [{ numero: 1, duree: 0, entreDeuxDerniers: null, achats: [], constructions: [], detruites: [], casses: [], degats: [], replacements: 0 }],
   })
   const vu = temoin(partie, difficulte)
   const jusqua = (fin: () => boolean, pas: () => void = () => avancer(partie, 1)) => {
@@ -168,7 +168,7 @@ test('C29 : le journal d’une partie porte tous les champs de la spec ; la somm
   expect(journal.vagues.map(({ duree, replacements, ...releve }) => releve)).toEqual(vu.vagues)
   const [premiere, deuxieme, troisieme] = journal.vagues
   expect(journal.vagues).toHaveLength(3)
-  expect(premiere).toMatchObject({ achats: [{ article: 'pompe', point: 'armurerie', prix: difficulte.prix.pompe }], constructions: [{ geste: 'pose', emplacement: 'porte', prix: difficulte.barricade.prix }], detruites: [], degats: [] })
+  expect(premiere).toMatchObject({ achats: [{ article: 'pompe', point: 'armurerie', prix: difficulte.prix.pompe }], constructions: [{ geste: 'pose', emplacement: 'porte', prix: difficulte.barricade.prix }], detruites: [], casses: [], degats: [] })
   expect(deuxieme).toMatchObject({
     achats: [{ article: 'assaut', point: 'armurerie', prix: difficulte.prix.assaut }],
     constructions: [{ geste: 'reparation', emplacement: 'porte', prix: Math.round(difficulte.barricade.prix * difficulte.barricade.partReparation) }],
@@ -243,7 +243,7 @@ test('C29, « tout est acheté » : les deux armes payantes achetées au moins u
 
 // --- Les mesures du cahier § 6 qui se lisent dans les journaux ---
 
-const vague = (numero: number, ajouts: Partial<JournalVague> = {}): JournalVague => ({ numero, duree: 600, entreDeuxDerniers: null, achats: [], constructions: [], detruites: [], degats: [], replacements: 0, ...ajouts })
+const vague = (numero: number, ajouts: Partial<JournalVague> = {}): JournalVague => ({ numero, duree: 600, entreDeuxDerniers: null, achats: [], constructions: [], detruites: [], casses: [], degats: [], replacements: 0, ...ajouts })
 const journalDe = (ajouts: Partial<Journal & { relance: boolean }> = {}) => ({
   rang: 1, date: null, version: null, decor: 'arène', difficulte: B.nom, graine: 1, vagueDeMort: 1, duree: 3600, argentGagne: 0, argentDepense: 0, partConstructions: 0, toutAchete: null, vagues: [vague(1)], ...ajouts,
 })

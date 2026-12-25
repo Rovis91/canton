@@ -1,15 +1,15 @@
 // La partie : toute la logique du jeu, avancée pas à pas, sans affichage (ADR 0001).
 import { ARTICLES, ATOUTS, KITS_PAR_COMMANDE, type Article, type Atout, type PointDAchat } from './achats.ts'
 import { creerConstruction, prixDuGeste } from './construction.ts'
-import { MEME_NIVEAU, STAND_DE_TIR, horsDuDecor, type Decor } from './decor.ts'
+import { MEME_NIVEAU, STAND_DE_TIR, distanceAuRayon, horsDuDecor, type Decor, type SorteDeCassable, type Volume } from './decor.ts'
 import { ARMES, PART_BOITE, creerArme, type EtatArme, type NomArme } from './arme.ts'
 import { DEPLACEMENT, acceleration, versVitesse, vitesseDeSaut } from './deplacement.ts'
 import { DIFFICULTES, type Difficulte } from './difficulte.ts'
-import type { Journal } from './journal.ts'
-import { barrer, creerEnnemis, type Barricade, type Depart, type EtatEnnemi } from './ennemis.ts'
+import type { Cause, Journal } from './journal.ts'
+import { barrer, creerEnnemis, type Barricade, type Depart, type EtatEnnemi, type TypeEnnemi } from './ennemis.ts'
 import { creerNavigation } from './navigation.ts'
-import { PAS, creerHasard } from './pas.ts'
-import { HAUTEUR_YEUX, creerPhysique, type Triplet } from './physique.ts'
+import { PAS, creerHasard, enPas } from './pas.ts'
+import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, creerPhysique, type Triplet } from './physique.ts'
 import { PAS_INTERMEDE, creerVagues } from './vagues.ts'
 
 export { PAS } from './pas.ts'
@@ -82,12 +82,16 @@ export type Evenement =
   | { /** Le joueur prend au panier ce qu'il avait commandé. */ type: 'livraison'; articles: Article[] }
   | { /** Une barricade est posée sur cet emplacement, ou réparée : son prix est retiré. */ type: 'pose' | 'reparation'; emplacement: string; prix: number }
   | { /** Cet ennemi (son `id`) frappe la barricade de cet emplacement : ces points sont retirés à sa solidité. */ type: 'frappe'; emplacement: string; ennemi: number; degats: number }
-  | { /** La barricade de cet emplacement est détruite. */ type: 'chute'; emplacement: string }
+  | { /** La barricade ou le cassable de cet emplacement est détruit. */ type: 'chute'; emplacement: string }
+  | { /** Un bidon est allumé : il donne son signal, puis explose. */ type: 'allumage'; bidon: string }
+  | { /** Un bidon explose en ce point : ces points sont retirés à l'armure et à la vie du joueur, 0 s'il n'est pas atteint. */ type: 'explosion'; bidon: string; point: Triplet; rayon: number; degats: number }
 
 /** Ce qui se tient sur un emplacement : rien, ou une barricade et ce qu'il lui reste de solidité. */
 export interface EtatEmplacement extends Barricade {
   /** Elle vient de recevoir un coup. */
   touche: boolean
+  /** L'emplacement porte un cassable de cette sorte, pas une barricade : debout dès le début, il ne se pose ni ne se répare. */
+  cassable?: SorteDeCassable
 }
 
 /** Ce que le joueur lit devant un emplacement. */
@@ -131,6 +135,8 @@ export interface Etat {
   kits: number
   /** Les emplacements du décor, dans son ordre, et ce qui s'y tient. */
   emplacements: EtatEmplacement[]
+  /** Les bidons du décor : posé, allumé pendant son signal, explosé (il ne revient pas). */
+  bidons: { nom: string; x: number; z: number; pieds: number; etat: 'pose' | 'allume' | 'explose' }[]
   /**
    * L'invite : à moins de 3 m d'un emplacement, à son niveau, ce que le joueur peut y faire et à quel prix ; null loin de tout
    * emplacement, et devant une barricade intacte.
@@ -207,7 +213,9 @@ export interface Options {
 export async function creerPartie(options: Options = {}): Promise<Partie> {
   const decor = options.decor ?? STAND_DE_TIR
   const emplacements = Object.entries(decor.emplacements ?? {})
-  const physique = await creerPhysique(decor.paves, options.depart ?? decor.depart, emplacements.map(([, volume]) => volume))
+  const bidons = Object.entries(decor.bidons ?? {})
+  // Un bidon arrête le joueur comme une barricade debout : son volume suit ceux des emplacements, et s'éteint quand il explose.
+  const physique = await creerPhysique(decor.paves, options.depart ?? decor.depart, [...emplacements, ...bidons].map(([, volume]) => volume))
   const navigation = await creerNavigation(decor)
   const difficulte = options.difficulte ?? DIFFICULTES.B
   const { goule, brute } = difficulte.ennemis
@@ -244,7 +252,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     vagues: [],
   }
   /** Ouvre la vague suivante du journal, dès l'intermède qui la précède : les achats et les poses de cet intermède sont pour elle. */
-  const ouvrir = (numero: number) => journal.vagues[journal.vagues.push({ numero, duree: 0, entreDeuxDerniers: null, achats: [], constructions: [], detruites: [], degats: [], replacements: 0 }) - 1]!
+  const ouvrir = (numero: number) => journal.vagues[journal.vagues.push({ numero, duree: 0, entreDeuxDerniers: null, achats: [], constructions: [], detruites: [], casses: [], degats: [], replacements: 0 }) - 1]!
   let vagueDuJournal = ouvrir(1)
   /** Ce que le joueur a dépensé en poses et en réparations. */
   let construit = 0
@@ -268,7 +276,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     liste: null,
     panier: { papier: [], enRoute: [], arrivee: [] },
     kits: options.kits ?? 0,
-    emplacements: emplacements.map(([nom]) => ({ nom, solidite: 0, etat: 'vide', touche: false })),
+    emplacements: emplacements.map(([nom]) => ({ nom, solidite: 0, etat: 'vide', touche: false, ...(decor.cassables?.[nom] && { cassable: decor.cassables[nom] }) })),
+    bidons: bidons.map(([nom, { centre, taille }]) => ({ nom, x: centre[0], z: centre[2], pieds: centre[1] - taille[1] / 2, etat: 'pose' })),
     invite: null,
     vague: 0,
     moment: 'intermede',
@@ -348,9 +357,87 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   etat.liste = lister()
 
   const vagues = creerVagues(etat, difficulte, entrees, ennemis)
-  const construction = creerConstruction(etat, emplacements, difficulte, physique, navigation, (prix) => depenser(prix, true), !!decor.pointsDAchat?.panier)
+  const construction = creerConstruction(etat, emplacements, difficulte, physique, navigation, (prix) => depenser(prix, true), !!decor.pointsDAchat?.panier, decor.cassables)
   for (const nom of options.barricades ?? []) construction.dresser(nom)
   etat.invite = construction.inviter()
+  for (const rang of bidons.keys()) physique.barricade(emplacements.length + rang, true)
+
+  /** Un ennemi tué : son gain, et peut-être une boîte de munitions là où il est mort. */
+  function tuer({ type, corps }: { type: TypeEnnemi; corps: { x: number; z: number; pieds: number } }) {
+    etat.compteurs.tues++
+    morts = [...morts.slice(-1), etat.pas]
+    gagner(difficulte.ennemis[type].gain)
+    // Munitions lâchées : par tirage à graine, et seulement si le joueur porte une arme payante. La boîte reste où l'ennemi est mort.
+    if (arme.etat.portees[1] && hasard() < difficulte.chanceMunitions) etat.boites.push({ x: corps.x, z: corps.z, pieds: corps.pieds })
+  }
+  /**
+   * Le joueur perd ces points : tant qu'il en reste, l'armure prend sa part, dans la limite de ce qu'il en reste ; la vie prend le
+   * reste. Le journal note les pas de signal que l'état a montrés avant.
+   */
+  function blesser(degats: number, signal: number) {
+    const pare = Math.min(etat.armure, degats * JOUEUR.partArmure)
+    etat.armure -= pare
+    etat.vie = Math.max(0, etat.vie - (degats - pare))
+    etat.compteurs.coupsRecus++
+    vagueDuJournal.degats.push({ points: degats, signal })
+  }
+  /** Ce qui vient de tomber entre au journal : un cassable parmi les objets cassés, avec ce qui l'a cassé ; une barricade parmi les détruites. */
+  const tomber = (nom: string, cause: Cause) => void (decor.cassables?.[nom] ? vagueDuJournal.casses.push({ nom, cause }) : vagueDuJournal.detruites.push(nom))
+
+  /** Ce qui arrête une balle, hors du décor : un cassable debout, un bidon qui n'a pas explosé. Les barricades la laissent passer (E2). */
+  function obstacle(origine: Triplet, direction: Triplet, portee: number) {
+    let objet: { nom: string; distance: number } | null = null
+    const voir = (nom: string, volume: Volume) => {
+      const distance = distanceAuRayon(origine, direction, volume)
+      if (distance !== null && distance < (objet?.distance ?? portee)) objet = { nom, distance }
+    }
+    for (const [rang, [nom, volume]] of emplacements.entries()) if (decor.cassables?.[nom] && etat.emplacements[rang]!.solidite > 0) voir(nom, volume)
+    for (const [rang, [nom, volume]] of bidons.entries()) if (etat.bidons[rang]!.etat !== 'explose') voir(nom, volume)
+    return objet as { nom: string; distance: number } | null
+  }
+
+  const PAS_DE_MECHE = enPas(difficulte.bidon.meche)
+  /** Les bidons allumés : le pas où chacun explose, et ce qui l'a allumé. */
+  const meches = new Map<string, { pas: number; cause: Cause }>()
+  function allumer(nom: string, cause: Cause) {
+    const bidon = etat.bidons.find((b) => b.nom === nom)
+    if (bidon?.etat !== 'pose') return
+    bidon.etat = 'allume'
+    meches.set(nom, { pas: etat.pas + PAS_DE_MECHE, cause })
+    etat.evenements.push({ type: 'allumage', bidon: nom })
+  }
+  /**
+   * L'explosion du bidon de ce rang : elle blesse tout ennemi, le joueur, tout cassable et toute barricade qu'elle atteint, et
+   * allume les autres bidons. Elle atteint un point à moins de son rayon, s'il n'y a ni pavé ni barricade debout entre eux ; pour
+   * un volume, le point qu'il a de plus près d'elle. Le journal la porte parmi les objets cassés, avec ce qui a allumé le bidon.
+   */
+  function exploser(rang: number) {
+    const [nom, volume] = bidons[rang]!
+    const { rayon, degats } = difficulte.bidon
+    etat.bidons[rang]!.etat = 'explose'
+    physique.barricade(emplacements.length + rang, false)
+    vagueDuJournal.casses.push({ nom, cause: meches.get(nom)!.cause })
+    meches.delete(nom)
+    // Le souffle part de 5 cm au-dessus du bidon : son propre volume, encore là pour les rayons de ce pas, ne l'arrête pas.
+    const centre: Triplet = [volume.centre[0], volume.centre[1] + volume.taille[1] / 2 + 0.05, volume.centre[2]]
+    const atteint = (cible: Triplet) => {
+      const vers: Triplet = [cible[0] - centre[0], cible[1] - centre[1], cible[2] - centre[2]]
+      const distance = Math.hypot(...vers)
+      if (distance > rayon) return false
+      if (distance < 1e-6) return true
+      const obstacle = physique.lancerRayon(centre, [vers[0] / distance, vers[1] / distance, vers[2] / distance], distance, true)
+      return obstacle === null || obstacle >= distance - 0.05
+    }
+    const auPlusPres = ({ centre: c, taille }: Volume) => c.map((v, axe) => Math.min(Math.max(centre[axe]!, v - taille[axe]! / 2), v + taille[axe]! / 2)) as Triplet
+    for (const mort of ennemis.souffler(degats, atteint)) tuer(mort)
+    etat.ennemis = ennemis.etat()
+    const touche = atteint([etat.joueur.x, etat.joueur.pieds + HAUTEUR_JOUEUR / 2, etat.joueur.z])
+    // Le signal du bidon a duré toute sa mèche : c'est ce que l'écran a montré avant le dégât.
+    if (touche) blesser(degats, PAS_DE_MECHE)
+    for (const [cible, v] of emplacements) if (atteint(auPlusPres(v)) && construction.abimer(cible, degats)) tomber(cible, 'explosion')
+    for (const [autre, v] of bidons) if (atteint(auPlusPres(v))) allumer(autre, 'explosion')
+    etat.evenements.push({ type: 'explosion', bidon: nom, point: centre, rayon, degats: touche ? degats : 0 })
+  }
 
   /** L'achat de l'article de ce rang dans la liste affichée : fait, son prix est retiré ; refusé, rien n'est retiré. Les deux se disent. */
   function acheter(rang: number) {
@@ -413,18 +500,17 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         const { degats } = ARMES[arme.etat.portees[arme.etat.enMain]!.nom]
         etat.evenements.push({ type: 'tir' })
         for (const balle of balles) {
-          const distance = physique.lancerRayon(yeux, balle, PORTEE)
+          const mur = physique.lancerRayon(yeux, balle, PORTEE)
+          const objet = obstacle(yeux, balle, mur ?? PORTEE)
+          const distance = objet?.distance ?? mur
           // La balle s'arrête au premier obstacle : un ennemi devant le décor la reçoit, un ennemi derrière un mur non.
           const touche = ennemis.tirer(yeux, balle, distance ?? PORTEE, degats)
-          if (touche?.mort) {
-            etat.compteurs.tues++
-            morts = [...morts.slice(-1), etat.pas]
-            gagner(difficulte.ennemis[touche.type].gain)
-            // Munitions lâchées : par tirage à graine, et seulement si le joueur porte une arme payante. La boîte reste où l'ennemi est mort.
-            if (arme.etat.portees[1] && hasard() < difficulte.chanceMunitions) etat.boites.push({ x: touche.corps.x, z: touche.corps.z, pieds: touche.corps.pieds })
-          }
-          if (!touche && distance !== null)
-            etat.evenements.push({ type: 'impact', point: [yeux[0] + balle[0] * distance, yeux[1] + balle[1] * distance, yeux[2] + balle[2] * distance] })
+          if (touche?.mort) tuer(touche)
+          if (touche || distance === null) continue
+          etat.evenements.push({ type: 'impact', point: [yeux[0] + balle[0] * distance, yeux[1] + balle[1] * distance, yeux[2] + balle[2] * distance] })
+          // Elle allume le bidon, ou retire ses dégâts au cassable.
+          if (objet && decor.bidons?.[objet.nom]) allumer(objet.nom, 'balle')
+          else if (objet && construction.abimer(objet.nom, degats)) tomber(objet.nom, 'balle')
         }
       }
 
@@ -498,18 +584,15 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       etat.signal = etat.ennemis.some((e) => e.signal && e.vise === null)
       etat.compteurs.replacements += replacements
       vagueDuJournal.replacements += replacements
-      vagueDuJournal.detruites.push(...construction.frapper(frappes))
+      for (const nom of construction.frapper(frappes)) tomber(nom, 'ennemi')
       for (const { ennemi, type, allonge } of coups) {
-        // Tant qu'il en reste, l'armure prend sa part du coup, dans la limite de ce qu'il en reste ; la vie prend le reste.
         const { degats } = difficulte.ennemis[type]
-        const pare = Math.min(etat.armure, degats * JOUEUR.partArmure)
-        etat.armure -= pare
-        etat.vie = Math.max(0, etat.vie - (degats - pare))
-        etat.compteurs.coupsRecus++
         etat.evenements.push({ type: 'coup', ennemi, degats, allonge })
         // Le journal note ce que l'état a montré avant ce coup : les pas de signal de cet ennemi, comptés jusqu'au pas précédent.
-        vagueDuJournal.degats.push({ points: degats, signal: signaux.get(ennemi) ?? 0 })
+        blesser(degats, signaux.get(ennemi) ?? 0)
       }
+      // Les bidons dont le signal a duré toute la mèche explosent.
+      for (const [rang, [nom]] of bidons.entries()) if (meches.has(nom) && etat.pas >= meches.get(nom)!.pas) exploser(rang)
       signaux = new Map(etat.ennemis.filter((e) => e.signal && e.vise === null).map((e) => [e.id, (signaux.get(e.id) ?? 0) + 1]))
       etat.finie = etat.vie <= 0
       if (etat.finie) journal.vagueDeMort = etat.vague

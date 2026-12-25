@@ -438,8 +438,15 @@ function image(instant: number) {
         if (evenement.type === 'pose' || evenement.type === 'reparation')
           message = { texte: `Barricade ${evenement.type === 'pose' ? 'posée' : 'réparée'} : ${emplacementALEcran(evenement.emplacement)} (${evenement.prix ? `−${evenement.prix}` : 'un kit'})`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         // La chute suit la dernière frappe dans le même pas : son message remplace « attaquée ».
-        if (evenement.type === 'frappe') message = { texte: `Barricade attaquée : ${emplacementALEcran(evenement.emplacement)}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'chute') message = { texte: `Barricade détruite : ${emplacementALEcran(evenement.emplacement)}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        // Un cassable se nomme lui-même (« cloison des ateliers ») ; une barricade par son emplacement.
+        const cassable = (evenement.type === 'frappe' || evenement.type === 'chute') && decor.cassables?.[evenement.emplacement]
+        if (evenement.type === 'frappe') message = { texte: cassable ? `Attaqué : ${emplacementALEcran(evenement.emplacement)}` : `Barricade attaquée : ${emplacementALEcran(evenement.emplacement)}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'chute') message = { texte: cassable ? `Cassé : ${emplacementALEcran(evenement.emplacement)}` : `Barricade détruite : ${emplacementALEcran(evenement.emplacement)}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'allumage') message = { texte: 'Bidon allumé : écarte-toi', fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'explosion') {
+          affichage.souffler(evenement.point, evenement.rayon)
+          message = { texte: evenement.degats ? `Bidon explosé : −${evenement.degats}` : 'Bidon explosé', fin: partie.etat.pas + PAS_DE_MESSAGE }
+        }
         if (evenement.type === 'refus') message = { texte: `Refusé : ${NOMS[evenement.article]}${etatALEcran(evenement.article, evenement.raison)}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
       }
     }

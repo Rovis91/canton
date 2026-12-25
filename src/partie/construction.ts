@@ -1,6 +1,6 @@
 // La construction (spec E2, « Barricades ») : ce qui se tient sur les emplacements du décor, l'invite, le geste de pose ou de
 // réparation, les coups que les barricades reçoivent. La partie l'appelle à chaque pas et garde l'argent et le journal.
-import { MEME_NIVEAU, distanceAuVolume, type Volume } from './decor.ts'
+import { MEME_NIVEAU, distanceAuVolume, type SorteDeCassable, type Volume } from './decor.ts'
 import type { Difficulte } from './difficulte.ts'
 import { PAS_MARQUE, type Ennemis } from './ennemis.ts'
 import type { Navigation } from './navigation.ts'
@@ -26,12 +26,19 @@ export function creerConstruction(
   payer: (prix: number) => void,
   /** Avec la commande au panier : poser demande un kit et ne coûte rien sur place, et rien ne se répare. */
   enKit = false,
+  /** Ceux des emplacements qui portent un cassable : debout dès la création, sans invite. */
+  cassables: Record<string, SorteDeCassable> = {},
 ) {
   /** Pas pendant lesquels chaque barricade marque encore le dernier coup reçu. */
   const marques = emplacements.map(() => 0)
   /** Le geste de pose ou de réparation en cours : son emplacement, et depuis combien de pas la touche est tenue. */
   let geste = { emplacement: '', pas: 0 }
   const PAS_DE_POSE = enPas(difficulte.barricade.pose)
+  /** La solidité de ce qui se tient sur l'emplacement de ce rang, quand il est intact. */
+  const pleine = (rang: number) => {
+    const sorte = cassables[emplacements[rang]![0]]
+    return sorte ? difficulte.cassables[sorte] : difficulte.barricade.solidite
+  }
 
   /**
    * Donne sa solidité à la barricade de ce rang. Posée, son volume arrête les corps et sa surface se ferme aux ennemis ; à
@@ -41,7 +48,7 @@ export function creerConstruction(
     const e = etat.emplacements[rang]!
     const debout = e.solidite > 0
     e.solidite = Math.max(0, solidite)
-    e.etat = e.solidite <= 0 ? 'vide' : e.solidite <= difficulte.barricade.solidite / 2 ? 'abimee' : 'intacte'
+    e.etat = e.solidite <= 0 ? 'vide' : e.solidite <= pleine(rang) / 2 ? 'abimee' : 'intacte'
     if (debout === e.solidite > 0) return
     physique.barricade(rang, !debout)
     navigation.fermer(e.nom, !debout)
@@ -51,8 +58,8 @@ export function creerConstruction(
   function inviter(): Invite | null {
     const { pieds } = etat.joueur
     const [proche] = emplacements
-      .map(([, volume], rang) => ({ rang, distance: distanceAuVolume(etat.joueur, volume), sol: volume.centre[1] - volume.taille[1] / 2 }))
-      .filter((e) => e.distance < PORTEE_DE_POSE && Math.abs(pieds - e.sol) <= MEME_NIVEAU)
+      .map(([nom, volume], rang) => ({ nom, rang, distance: distanceAuVolume(etat.joueur, volume), sol: volume.centre[1] - volume.taille[1] / 2 }))
+      .filter((e) => !cassables[e.nom] && e.distance < PORTEE_DE_POSE && Math.abs(pieds - e.sol) <= MEME_NIVEAU)
       .sort((a, b) => a.distance - b.distance)
     if (!proche) return null
     const { nom, solidite } = etat.emplacements[proche.rang]!
@@ -63,12 +70,30 @@ export function creerConstruction(
     return { emplacement: nom, action, prix: aPayer, refus: etat.moment !== 'intermede' ? 'vague' : dedans ? 'dedans' : enKit && etat.kits < 1 ? 'sansKit' : aPayer > etat.argent ? 'tropCher' : null, geste: 0 }
   }
 
+  /**
+   * Un coup reçu par ce qui se tient sur l'emplacement de ce nom, barricade ou cassable : ces points sont retirés à sa solidité, et
+   * il marque le coup. Rend vrai s'il en tombe ; rien s'il n'y avait rien debout.
+   */
+  function abimer(nom: string, degats: number): boolean {
+    const rang = etat.emplacements.findIndex((e) => e.nom === nom)
+    const e = etat.emplacements[rang]
+    if (!e || e.solidite <= 0) return false
+    regler(rang, e.solidite - degats)
+    marques[rang] = PAS_MARQUE
+    e.touche = true
+    if (e.solidite > 0) return false
+    etat.evenements.push({ type: 'chute', emplacement: nom })
+    return true
+  }
+  for (const [rang, [nom]] of emplacements.entries()) if (cassables[nom]) regler(rang, pleine(rang))
+
   return {
+    abimer,
     /** Une barricade intacte sur l'emplacement de ce nom, sans geste ni prix : pour les essais. */
     dresser(nom: string) {
       const rang = emplacements.findIndex(([n]) => n === nom)
       if (rang < 0) throw new Error(`Le décor n'a pas d'emplacement « ${nom} »`)
-      regler(rang, difficulte.barricade.solidite)
+      regler(rang, pleine(rang))
     },
     inviter,
     /**
@@ -105,17 +130,10 @@ export function creerConstruction(
       const tombees: string[] = []
       for (const [rang, e] of etat.emplacements.entries()) e.touche = --marques[rang]! > 0
       for (const { ennemi, type, barricade } of frappes) {
-        const rang = etat.emplacements.findIndex((e) => e.nom === barricade)
-        const e = etat.emplacements[rang]
-        if (!e || e.solidite <= 0) continue
+        if (!etat.emplacements.some((e) => e.nom === barricade && e.solidite > 0)) continue
         const { degats } = difficulte.ennemis[type]
-        regler(rang, e.solidite - degats)
-        marques[rang] = PAS_MARQUE
-        e.touche = true
         etat.evenements.push({ type: 'frappe', emplacement: barricade, ennemi, degats })
-        if (e.solidite > 0) continue
-        etat.evenements.push({ type: 'chute', emplacement: barricade })
-        tombees.push(barricade)
+        if (abimer(barricade, degats)) tombees.push(barricade)
       }
       return tombees
     },

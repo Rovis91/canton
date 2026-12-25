@@ -43,6 +43,29 @@ export function distanceAuVolume({ x, z }: { x: number; z: number }, { centre, t
   return Math.hypot(Math.max(0, Math.abs(x - centre[0]) - taille[0] / 2), Math.max(0, Math.abs(z - centre[2]) - taille[2] / 2))
 }
 
+/** La distance à laquelle une demi-droite entre dans un volume, ou null si elle le manque ; 0 quand elle part de dedans. */
+export function distanceAuRayon(origine: readonly number[], direction: readonly number[], { centre, taille }: Volume): number | null {
+  let [entree, sortie] = [0, Infinity]
+  for (const axe of [0, 1, 2]) {
+    const [bas, haut] = [centre[axe]! - taille[axe]! / 2 - origine[axe]!, centre[axe]! + taille[axe]! / 2 - origine[axe]!]
+    if (Math.abs(direction[axe]!) < 1e-12) {
+      if (bas > 0 || haut < 0) return null
+      continue
+    }
+    const [a, b] = [bas / direction[axe]!, haut / direction[axe]!]
+    entree = Math.max(entree, Math.min(a, b))
+    sortie = Math.min(sortie, Math.max(a, b))
+  }
+  return entree <= sortie ? entree : null
+}
+
+/**
+ * Les sortes de cassable (spec E4, « Objets cassables ») : une cloison fine et une palissade ferment une ouverture, un tas de
+ * caisses encombre un terrain ouvert. Un cassable est debout au début de la partie ; les balles, les explosions et les ennemis
+ * le cassent, il ne se répare pas.
+ */
+export type SorteDeCassable = 'cloison' | 'palissade' | 'tas'
+
 /** Un rectangle au sol : ses bornes en x et en z, et la hauteur de son sol. */
 export interface Surface {
   x: [number, number]
@@ -83,8 +106,12 @@ export interface Decor {
    * sans rien régénérer (les emplacements des barricades, les liaisons de l'arène).
    */
   surfaces?: Record<string, Boite>
-  /** Les emplacements des barricades, par leur nom : le volume de chacune. Chacun a sa surface marquée, du même nom. */
+  /** Les emplacements des barricades et des cassables, par leur nom : le volume de chacun. Chacun a sa surface marquée, du même nom. */
   emplacements?: Record<string, Volume>
+  /** Ceux des emplacements qui portent un cassable, et sa sorte : le joueur n'y pose ni n'y répare rien. */
+  cassables?: Record<string, SorteDeCassable>
+  /** Les bidons explosifs, par leur nom : le volume de chacun, posé contre un mur, hors du sol des ennemis. */
+  bidons?: Record<string, Volume>
   /** Les carrés des points d'achat : le joueur y achète quand ses pieds sont dedans, au niveau du carré. */
   pointsDAchat?: Partial<Record<PointDAchat, Surface>>
   /** Les sols du décor, chacun avec son lieu et sa nature : `endroit` les lit. */

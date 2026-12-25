@@ -14,7 +14,7 @@
 // shortcut: le pourtour ne ferme que les bords du sol du rez-de-chaussée, et tout mur du plan y compte comme une fermeture quelle
 // que soit sa hauteur ; les bords d'étage restent ceux du plan. À revoir si les mesures de la carte (C11, C37) trouvent une sortie.
 import planDuPorteur from '../../docs/carte/Xiguan.json' with { type: 'json' }
-import { GRILLE, type Decor, type Endroit, type Lieu, type Nature, type Pave, type Surface, type TypePave } from './decor.ts'
+import { GRILLE, type Boite, type Decor, type Endroit, type Lieu, type Nature, type Pave, type SorteDeCassable, type Surface, type TypePave, type Volume } from './decor.ts'
 import { RAYON_LARGE } from './navigation.ts'
 
 export type Plan = typeof planDuPorteur
@@ -317,6 +317,41 @@ const boite = ({ de, a, niveau }: (typeof OUVERTURES)[keyof typeof OUVERTURES], 
   min: [dansLEpaisseur(de[0]!, a[0]!, marge)[0], niveau + bas, dansLEpaisseur(de[1]!, a[1]!, marge)[0]] as [number, number, number],
   max: [dansLEpaisseur(de[0]!, a[0]!, marge)[1], niveau + haut, dansLEpaisseur(de[1]!, a[1]!, marge)[1]] as [number, number, number],
 })
+const volume = ({ min, max }: Boite): Volume => ({ centre: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2], taille: [max[0] - min[0], max[1] - min[1], max[2] - min[2]] })
+
+/**
+ * Les cassables (spec E4, « Objets cassables » ; places proposées au porteur, question 6, décidées sans lui le 2026-12-25) :
+ * deux cloisons fines et deux palissades, chacune dans une porte du plan, à la taille d'une barricade ; cassées, la carte est
+ * celle du plan. Quatre tas de caisses de 2 m sur 2 m et 1,2 m de haut, en terrain ouvert : leur centre [x, z].
+ */
+const FERMETURES: Record<string, { sorte: SorteDeCassable; aLEcran: string } & (typeof OUVERTURES)[keyof typeof OUVERTURES]> = {
+  cloisonDeLAuberge: { sorte: 'cloison', aLEcran: 'cloison de l’auberge', de: [89, 52], a: [89, 58], niveau: 0 },
+  cloisonDesAteliers: { sorte: 'cloison', aLEcran: 'cloison des ateliers', de: [31, 29], a: [31, 35], niveau: 0 },
+  palissadeDeLaHalle: { sorte: 'palissade', aLEcran: 'palissade de la halle aux poissons', de: [95, 23], a: [101, 23], niveau: 0 },
+  palissadeDesLogis: { sorte: 'palissade', aLEcran: 'palissade des logis', de: [31, 48], a: [31, 54], niveau: 0 },
+}
+const TAS: Record<string, { aLEcran: string; centre: [number, number] }> = {
+  tasDuQuai: { aLEcran: 'caisses du quai', centre: [30, 12] },
+  tasDeLaPlace: { aLEcran: 'caisses de la place', centre: [50, 100] },
+  tasDeLaCour: { aLEcran: 'caisses de la cour', centre: [22, 70] },
+  tasDeLaRue: { aLEcran: 'caisses de la rue de l’auberge', centre: [84, 60] },
+}
+const [COTE_TAS, HAUTEUR_TAS] = [2, 1.2]
+const tas = ([x, z]: [number, number], marge: number, bas: number, haut: number): Boite => ({
+  min: [x - COTE_TAS / 2 - marge, bas, z - COTE_TAS / 2 - marge],
+  max: [x + COTE_TAS / 2 + marge, haut, z + COTE_TAS / 2 + marge],
+})
+/**
+ * Les bidons explosifs : 0,6 m sur 0,6 m au sol, 0,9 m de haut, le centre [x, z] à 0,4 m de la face d'un mur. Là, dans la marge
+ * que les ennemis gardent aux murs, un bidon n'est pas un obstacle pour eux.
+ */
+const BIDONS: Record<string, [number, number]> = {
+  bidonDuQuai: [5.4, 5.5],
+  bidonDeLaPlace: [60, 112.6],
+  bidonDeLaCour: [9.4, 66],
+  bidonDeLaRue: [79.6, 66],
+}
+
 const carre = (x: number, z: number, niveau = 0): Surface => ({ x: [x - GRILLE / 2, x + GRILLE / 2], z: [z - GRILLE / 2, z + GRILLE / 2], niveau })
 
 const bati = decorDuPlan(retoucher(PLAN))
@@ -346,20 +381,31 @@ export const XIGUAN: Decor = {
     { x: 8, z: 52, pieds: ETAGE },
   ],
   // La surface marquée déborde du passage de la demi-épaisseur d'une barricade et du rayon du plus large des ennemis.
-  surfaces: Object.fromEntries(noms.map((nom) => [nom, boite(OUVERTURES[nom], EPAISSEUR_BARRICADE / 2 + RAYON_LARGE, -0.5, 2)])),
-  emplacements: Object.fromEntries(
-    noms.map((nom) => {
-      const { min, max } = boite(OUVERTURES[nom], EPAISSEUR_BARRICADE / 2, 0, HAUTEUR_BARRICADE)
-      return [nom, { centre: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2], taille: [max[0] - min[0], max[1] - min[1], max[2] - min[2]] }]
-    }),
-  ),
+  surfaces: {
+    ...Object.fromEntries(noms.map((nom) => [nom, boite(OUVERTURES[nom], EPAISSEUR_BARRICADE / 2 + RAYON_LARGE, -0.5, 2)])),
+    ...Object.fromEntries(Object.entries(FERMETURES).map(([nom, ouverture]) => [nom, boite(ouverture, EPAISSEUR_BARRICADE / 2 + RAYON_LARGE, -0.5, 2)])),
+    ...Object.fromEntries(Object.entries(TAS).map(([nom, { centre }]) => [nom, tas(centre, RAYON_LARGE, -0.5, 2)])),
+  },
+  emplacements: {
+    ...Object.fromEntries(noms.map((nom) => [nom, volume(boite(OUVERTURES[nom], EPAISSEUR_BARRICADE / 2, 0, HAUTEUR_BARRICADE))])),
+    ...Object.fromEntries(Object.entries(FERMETURES).map(([nom, ouverture]) => [nom, volume(boite(ouverture, EPAISSEUR_BARRICADE / 2, 0, HAUTEUR_BARRICADE))])),
+    ...Object.fromEntries(Object.entries(TAS).map(([nom, { centre }]) => [nom, volume(tas(centre, 0, 0, HAUTEUR_TAS))])),
+  },
+  cassables: { ...Object.fromEntries(Object.entries(FERMETURES).map(([nom, { sorte }]) => [nom, sorte])), ...Object.fromEntries(Object.keys(TAS).map((nom) => [nom, 'tas' as const])) },
+  bidons: Object.fromEntries(Object.entries(BIDONS).map(([nom, [x, z]]) => [nom, { centre: [x, 0.45, z], taille: [0.6, 0.9, 0.6] }])),
   // La commande au panier remplace l'armurerie et l'infirmerie (porteur, 2026-12-25, cahier v0.12 § 4) : son carré est au pied
   // de la grue, le joueur y commence.
   pointsDAchat: { panier: carre(62, 8) },
   aLEcran: {
     titre: 'Xiguan',
     dans: 'le quartier',
-    emplacements: { fenetreDesLogis: 'fenêtre des logis', pontDeLAuberge: 'pont de l’auberge', porteDuRestaurant: 'porte du restaurant', porteDeLaHalle: 'porte de la halle aux poissons' },
+    emplacements: {
+      fenetreDesLogis: 'fenêtre des logis',
+      pontDeLAuberge: 'pont de l’auberge',
+      porteDuRestaurant: 'porte du restaurant',
+      porteDeLaHalle: 'porte de la halle aux poissons',
+      ...Object.fromEntries([...Object.entries(FERMETURES), ...Object.entries(TAS)].map(([nom, { aLEcran }]) => [nom, aLEcran])),
+    },
   },
   // Le circuit du robot de mesure : un tour du quai, devant l'entrepôt.
   circuit: () => [

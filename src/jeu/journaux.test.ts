@@ -6,7 +6,7 @@ import { MAX_JOURNAUX, journalDuJeu, lireJournaux, rangerJournal, type JournalDu
 const journal = (rang: number, vagueDeMort: number | null = 1): Journal => ({
   rang, date: '2026-12-25T10:00:00.000Z', version: 'essai', decor: 'arène', difficulte: 'tendu', graine: rang, vagueDeMort, duree: 600,
   argentGagne: 0, argentDepense: 0, partConstructions: 0, toutAchete: null,
-  vagues: [1, 2].map((numero) => ({ numero, duree: 300, entreDeuxDerniers: null, achats: [], constructions: [], detruites: [], degats: [], replacements: 0 })),
+  vagues: [1, 2].map((numero) => ({ numero, duree: 300, entreDeuxDerniers: null, achats: [], constructions: [], detruites: [], casses: [], degats: [], replacements: 0 })),
 })
 const duJeu = (rang: number, relance = false): JournalDuJeu => journalDuJeu(journal(rang), [], relance)
 

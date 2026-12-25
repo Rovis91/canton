@@ -286,3 +286,21 @@ _Éviter_ : abri, planque (pour dire que le joueur y serait en sûreté)
 
 **Allonge** :
 Ce qu'un ennemi au plus près ajoute à sa portée, en plan et sans regarder l'écart de hauteur, pour frapper un joueur hors d'atteinte : 2,2 m. Jamais à travers un mur.
+
+**Cassable** :
+Un objet du décor debout au début de la partie, que les balles, les explosions et les coups des ennemis détruisent : intact, abîmé (à la moitié de sa solidité), détruit. Debout il arrête le joueur, les balles et les ennemis ; il ne se pose pas, ne se répare pas, ne revient pas à l'intermède. Trois sortes : cloison fine, palissade, tas de caisses.
+_Éviter_ : destructible, obstacle (trop large), barricade (elle, le joueur la pose)
+
+**Cloison fine** :
+Le cassable le plus fragile, qui ferme une porte du plan : cassée, elle ouvre un raccourci.
+
+**Palissade** :
+Le cassable le plus solide, en pieux, qui ferme une porte du plan.
+
+**Tas de caisses** :
+Un cassable de 2 m sur 2 m et 1,2 m de haut, en terrain ouvert : les ennemis en font le tour.
+_Éviter_ : caisse (le bloc du plan, qui ne se casse pas)
+
+**Bidon** :
+Un fût explosif posé contre un mur. Une balle ou une explosion l'allume : il donne son signal pendant toute sa mèche (une seconde), puis explose et blesse ennemis, joueur, cassables et barricades à sa portée et en vue ; il allume les bidons voisins. Il ne revient pas.
+_Éviter_ : baril, tonneau

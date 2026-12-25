@@ -1,6 +1,7 @@
 // Les trois préréglages de difficulté (spec E2, « Préréglages de difficulté » et « Vagues ») : des tables, que le porteur compare
 // en jeu. Tout ce qui s'y trouve est valeur de sensation : les tests le lisent ici, jamais dans une copie.
 import type { ArticleAPrix } from './achats.ts'
+import type { SorteDeCassable } from './decor.ts'
 import type { TypeEnnemi } from './ennemis.ts'
 
 /** Une vague écrite. Ses goules apparaissent d'abord, puis ses brutes, une à une, tour à tour à chacune de ses entrées. */
@@ -33,7 +34,15 @@ export interface Difficulte {
    * les secondes de touche tenue pour la poser ou la réparer, et la part du prix que coûte une réparation.
    */
   barricade: { prix: number; solidite: number; pose: number; partReparation: number }
+  /** La solidité de chaque sorte de cassable : une balle lui retire ses dégâts, le coup d'un ennemi ceux de son type. */
+  cassables: Record<SorteDeCassable, number>
+  /** Le bidon : les secondes de son signal entre la balle qui l'allume et l'explosion, le rayon de celle-ci, ce qu'elle retire à tout ce qu'elle atteint. */
+  bidon: { meche: number; rayon: number; degats: number }
 }
+
+// Valeurs de sensation de E4, les mêmes dans les trois préréglages tant que le porteur ne les a pas essayées : une cloison fine
+// tombe en six balles de pistolet, un tas de caisses en dix, une palissade en quinze ; un bidon tue une goule et entame une brute.
+const CASSABLES = { cassables: { cloison: 60, tas: 100, palissade: 150 }, bidon: { meche: 1, rayon: 5, degats: 80 } }
 
 const vague = (goules: number, brutes: number, entrees: number[], cadence: number): Vague => ({ goules, brutes, entrees, cadence })
 // Les entrées de l'arène, par leur rang : la rue du canal, l'ouest de la place, le sud de la place, la halle, la mezzanine.
@@ -68,6 +77,7 @@ export const DIFFICULTES = {
     prix: { pompe: 450, assaut: 900, munitions: 50, soins: 80, armure: 120, mainsSures: 600, cuirEpais: 1200, bricoleur: 550 },
     chanceMunitions: 0.2,
     barricade: { prix: 80, solidite: 160, pose: 1.5, partReparation: 0.5 },
+    ...CASSABLES,
   },
   B: {
     nom: 'tendu',
@@ -90,6 +100,7 @@ export const DIFFICULTES = {
     prix: { pompe: 500, assaut: 1000, munitions: 60, soins: 100, armure: 150, mainsSures: 700, cuirEpais: 1500, bricoleur: 600 },
     chanceMunitions: 0.15,
     barricade: { prix: 100, solidite: 180, pose: 1.5, partReparation: 0.5 },
+    ...CASSABLES,
   },
   C: {
     nom: 'rude',
@@ -112,6 +123,7 @@ export const DIFFICULTES = {
     prix: { pompe: 550, assaut: 1100, munitions: 70, soins: 120, armure: 180, mainsSures: 750, cuirEpais: 1400, bricoleur: 650 },
     chanceMunitions: 0.1,
     barricade: { prix: 100, solidite: 150, pose: 1.5, partReparation: 0.5 },
+    ...CASSABLES,
   },
 } satisfies Record<string, Difficulte>
 
