@@ -41,3 +41,25 @@ test('départ normal, B, vague 1 : dans la halle en (4,5 ; 13), tourné vers l�
   partie.liberer()
   physique.liberer()
 })
+
+// Écrit par le sceptique à la vérification limitée n° 2 : le centre de l'entrée sous les pieds comptait « hors de vue ».
+test('départ normal, B, vague 1 : debout au centre de l’entrée ouest, aucune boule n’apparaît à cette entrée', async () => {
+  const OUEST = ARENE.entrees![1]!
+  const partie = await creerPartie({ decor: ARENE, difficulte: DIFFICULTES.B })
+  const jouer = (c: Partial<Commandes>) => partie.avancer({ ...COMMANDES_NEUTRES, ...c })
+  for (let n = 0; partie.etat.joueur.x > OUEST.x + 0.03 && n < 1500; n++) jouer({ droite: -1 })
+  for (let n = 0; n < 30; n++) jouer({})
+  const vus = new Set<number>()
+  const apparues: { x: number; z: number }[] = []
+  for (let n = 0; n < 60 * 10; n++) {
+    jouer({ ecourter: n < 40, lacet: Math.PI / 4 })
+    for (const e of partie.etat.ennemis) {
+      if (vus.has(e.id)) continue
+      vus.add(e.id)
+      if (Math.max(Math.abs(e.x - OUEST.x), Math.abs(e.z - OUEST.z)) <= 2) apparues.push({ x: e.x, z: e.z })
+    }
+  }
+  expect(vus.size).toBeGreaterThan(0)
+  expect(apparues).toEqual([])
+  partie.liberer()
+})

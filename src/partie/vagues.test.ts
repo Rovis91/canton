@@ -169,9 +169,10 @@ test(`C11 : une vague de plus de ${EN_JEU_AU_PLUS} ennemis n’en met jamais plu
 })
 
 test('C11 : une entrée encombrée ne perd aucun ennemi ; aucun n’apparaît sur un autre ni sur le joueur ; la vague finit quand même', async () => {
-  // Le joueur se tient au milieu de la seule entrée de la vague : les ennemis s'arrêtent autour de lui, sur les places de l'entrée.
-  const difficulte = fragiles({ boules: 24, blindees: 4, entrees: [2], cadence: 0 })
-  const partie = await creerPartie({ decor: ARENE, depart: ARENE.entrees![2], difficulte, hasard: () => 0 })
+  // Le joueur se tient au milieu de la seule entrée du décor : il la voit, mais il n'y en a pas d'autre (C11 bis). Les ennemis
+  // s'arrêtent autour de lui, sur les places de l'entrée.
+  const difficulte = fragiles({ boules: 24, blindees: 4, entrees: [0], cadence: 0 })
+  const partie = await creerPartie({ decor: { ...ARENE, entrees: [ARENE.entrees![2]!] }, depart: ARENE.entrees![2], difficulte, hasard: () => 0 })
   ecourter(partie)
   const vus = new Set<number>()
   let attentesDevantLEntree = 0
@@ -207,6 +208,8 @@ const [RUE, OUEST, SUD, HALLE] = [0, 1, 2, 3]
 /** Le lacet qui tourne la vue vers ce côté. */
 const VERS = { ouest: Math.PI / 2, sud: Math.PI, est: -Math.PI / 2 }
 const TROIS_DEGRES = Math.PI / 60
+/** Plus que la demi-largeur du carré d'une entrée vue du départ, à 20 m : au-delà, aucune de ses places n'est dans l'angle. */
+const DIX_DEGRES = Math.PI / 18
 /** Deux entrées pour le stand de tir, devant le joueur tourné vers le sud, sans rien entre elles et lui : à 6 m, puis à 11 m. */
 const DEVANT = [{ x: -2, z: 6, pieds: 0 }, { x: 2, z: 11, pieds: 0 }]
 /** Dans le carré de 4 m de cette entrée, à son niveau. */
@@ -234,7 +237,8 @@ test.for<[string, number, number[], number[], Options?]>([
   ['il tourne le dos à l’entrée de l’ennemi : l’ennemi y apparaît', VERS.est, [OUEST], [OUEST]],
   ['il regarde la seule entrée de la vague : l’ennemi prend l’entrée du décor hors de vue la plus éloignée de lui', VERS.ouest, [OUEST], [HALLE]],
   ['l’entrée est à trois degrés en deçà de l’angle du code : il la voit, l’ennemi en prend une autre', VERS.ouest + ANGLE_DE_VUE - TROIS_DEGRES, [OUEST], [HALLE]],
-  ['l’entrée est à trois degrés au-delà de l’angle du code : il ne la voit pas, l’ennemi y apparaît', VERS.ouest + ANGLE_DE_VUE + TROIS_DEGRES, [OUEST], [OUEST]],
+  ['le carré de l’entrée est tout entier au-delà de l’angle du code, son centre à dix degrés : il ne la voit pas, l’ennemi y apparaît', VERS.ouest + ANGLE_DE_VUE + DIX_DEGRES, [OUEST], [OUEST]],
+  ['le centre de l’entrée est à trois degrés au-delà de l’angle du code, mais une de ses places est dedans : il la voit, l’ennemi en prend une autre', VERS.ouest + ANGLE_DE_VUE + TROIS_DEGRES, [OUEST], [HALLE]],
   ['un mur de la halle entre lui et l’entrée, dans l’axe de sa vue : l’ennemi y apparaît', VERS.sud, [OUEST], [OUEST], { depart: { x: 2, z: 12 } }],
   ['il voit l’entrée par une porte que ferme une barricade, qui ne cache pas : l’ennemi en prend une autre', VERS.sud, [OUEST], [SUD], { depart: { x: 6, z: 12 }, barricades: ['porteSudOuest'] }],
   ['il regarde la deuxième entrée de la vague : son ennemi prend la suivante dans l’ordre de la vague, ni la première, ni la plus éloignée du décor', VERS.sud, [OUEST, SUD, RUE], [OUEST, RUE]],

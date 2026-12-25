@@ -418,10 +418,11 @@ test('une boule enfermée, hors de portée de coup, est replacée au bout de 5 s
 })
 
 test('C11 bis : replacée, la boule ne reparaît pas à une entrée que le joueur voit ; s’il regarde la plus éloignée, elle prend la plus éloignée de celles qu’il ne voit pas', async () => {
-  // Tourné vers le sud, le joueur voit l'entrée sud, à 15 m ; les trois autres sont hors de l'angle de sa vue, celle de l'est la plus loin (12,6 m).
+  // Tourné vers le sud, un peu à l'ouest, le joueur voit l'entrée sud, à 15 m, et celle de l'ouest ; celles du nord et de l'est
+  // sont tout entières hors de l'angle de sa vue, celle de l'est la plus loin (12,6 m).
   const partie = await creerPartie({ decor: AVEC_CAGE, depart: { x: -1, z: -4 }, ennemis: [{ type: 'boule', x: 8, z: -8 }] })
   expect(entreeLaPlusEloignee(ENTREES, partie.etat.joueur)).toMatchObject({ x: 0, z: 11 })
-  while (partie.etat.compteurs.replacements === 0 && partie.etat.pas < 900) avancer(partie, 1, { lacet: Math.PI })
+  while (partie.etat.compteurs.replacements === 0 && partie.etat.pas < 900) avancer(partie, 1, { lacet: Math.PI - 0.2 })
   expect(partie.etat.compteurs.replacements).toBe(1)
   expect(auSol(partie.etat.ennemis[0]!, { x: 11, z: 0 })).toBeLessThan(0.3)
   partie.liberer()
