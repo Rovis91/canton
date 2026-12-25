@@ -1,0 +1,798 @@
+# Les goules de Canton : d'anciens habitants du quartier, debout. Corps, vêtements, texture, squelette, mouvements, export GLB.
+# Tout sort de ce fichier : aucun modèle ni image repris. Les réglages d'une goule sont ses variables, dans GOULES.
+#
+# Lancement, depuis la racine du dépôt (Blender 5.3, sans interface) :
+#   "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python outils/blender/goules.py
+# Écrit src/goules/modeles/goule-<nom>.glb, puis relit chaque fichier et s'arrête s'il sort des cotes.
+# Options, après « -- » :  --planches <dossier> (images de contrôle)   --seule <nom> (une seule goule)
+#
+# Repères. Dans Blender : z en haut, l'avant de la goule vers -y, sa gauche vers +x. Dans le fichier : y en haut, avant vers +z.
+# Rotations des poses, en degrés, dans les axes de la goule, portées par l'os parent :
+#   rx > 0 : ce qui monte (dos, tête) penche en avant, ce qui pend (bras, jambe) part en arrière ;
+#   ry > 0 : ce qui monte verse à gauche, ce qui pend part à droite ;  rz > 0 : tourne vers la gauche.
+import bpy, json, math, os, struct, sys
+import numpy as np
+from mathutils import Euler, Quaternion, Vector
+
+RACINE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+SORTIE = os.path.join(RACINE, "src", "goules", "modeles")
+ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+PLANCHES = ARGS[ARGS.index("--planches") + 1] if "--planches" in ARGS else None
+SEULE = ARGS[ARGS.index("--seule") + 1] if "--seule" in ARGS else None
+IPS, ATLAS, MARGE = 30, 1024, 3
+TAU = 2 * math.pi
+
+# Les variables d'une goule. taille : m. maigre : épaisseur du corps. carrure : largeur d'épaules. voute : degrés, dos rond.
+# plaques : part de la peau prise par les plaques (le signe de la mutation). chiffon : le chiffon orange noué par les siens.
+GOULES = {
+    "base": dict(taille=1.66, maigre=1.0, carrure=1.0, voute=10, plaques=0.45, tablier=True, chiffon=True, graine=7,
+                 chemise="#4F5A49", pantalon="#3B3936", peau="#8E8973", tris=(1500, 4500), octets=450_000,
+                 marche=(0.7, 1.3), course=(2.6, 4.0)),
+}
+TEINTES = dict(lin="#9C947D", chaussure="#22221F", semelle="#8A8474", orange="#E8833A", plaque="#CFC4A6", cheveux="#1B1A18",
+               oeil="#D9D8CC", boue="#5A4B38", tache="#33382B", bouton="#2E2620")
+COTES = ("bras", "avantbras", "main", "epaule", "cuisse", "jambe", "pied")
+DUREES = dict(attente=90, marche=36, course=18, alerte=24, signal=12, frappe=9, touche=8)  # en images
+
+
+def hexa(h):
+    return np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)])
+
+
+def lineaire(c):
+    return [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in c]
+
+
+def doux(k):
+    k = np.clip(k, 0.0, 1.0)  # un nombre ou une image entière
+    return k * k * (3 - 2 * k)
+
+
+def marche_douce(a, b, x):  # 0 sous a, 1 au-dessus de b
+    return doux((x - a) / (b - a))
+
+
+# ---------------------------------------------------------------------------------------------- la texture : motifs
+def bruit(U, V, fu, fv, graine):  # bruit de valeur, entre 0 et 1, qui se referme en U
+    g = np.random.default_rng(graine).random((fv + 2, fu))
+    x, y = (U % 1) * fu, np.clip(V, 0, 1) * fv
+    x0, y0 = np.floor(x).astype(int), np.floor(y).astype(int)
+    tx, ty = x - x0, y - y0
+    tx, ty = tx * tx * (3 - 2 * tx), ty * ty * (3 - 2 * ty)
+    x1, x0, y1 = (x0 + 1) % fu, x0 % fu, np.minimum(y0 + 1, fv + 1)
+    return (g[y0, x0] * (1 - tx) + g[y0, x1] * tx) * (1 - ty) + (g[y1, x0] * (1 - tx) + g[y1, x1] * tx) * ty
+
+
+def nuage(U, V, f, graine):  # trois octaves
+    return (bruit(U, V, f, f, graine) * 4 + bruit(U, V, 2 * f, 2 * f, graine + 1) * 2 + bruit(U, V, 4 * f, 4 * f, graine + 2)) / 7
+
+
+def cellules(U, V, n, graine):  # plaques : distance au bord de la cellule (0 sur la fissure), et un tirage par cellule
+    rng = np.random.default_rng(graine)
+    pts, tir = rng.random((n, 2)), rng.random(n)
+    du = np.abs((U % 1)[..., None] - pts[:, 0])
+    d = np.hypot(np.minimum(du, 1 - du), np.clip(V, 0, 1)[..., None] - pts[:, 1])
+    ordre = np.argsort(d, axis=-1)[..., :2]
+    d1, d2 = np.take_along_axis(d, ordre[..., :1], -1)[..., 0], np.take_along_axis(d, ordre[..., 1:], -1)[..., 0]
+    return d2 - d1, tir[ordre[..., 0]]
+
+
+def mel(a, b, k):  # mélange de deux couleurs, k par pixel
+    k = np.clip(k, 0, 1)[..., None]
+    return a * (1 - k) + b * k
+
+
+def tissu(U, V, teinte, c, fils=60, carreaux=0):  # toile : trame, usure, taches ; carreaux : nombre de carreaux en U
+    g = c["graine"]
+    img = np.broadcast_to(hexa(teinte), U.shape + (3,)).copy()
+    img *= (0.9 + 0.2 * nuage(U, V, 5, g + 10))[..., None]
+    trame = 0.5 + 0.25 * np.sin(U * fils * TAU) + 0.25 * np.sin(V * fils * TAU * 1.3)
+    img *= (0.93 + 0.1 * trame)[..., None]
+    if carreaux:
+        ligne = np.minimum(np.abs((U * carreaux) % 1 - .5), np.abs((V * carreaux * 1.2) % 1 - .5))
+        img *= (1 - 0.16 * (ligne < 0.06))[..., None]
+    taches = nuage(U, V, 4, g + 20)
+    img = mel(img, hexa(TEINTES["tache"]), marche_douce(.56, .7, taches) * .55)
+    return img
+
+
+def peau(U, V, c, masque=None):  # peau grise, marbrée ; plaques claires fendues là où le masque le dit
+    g = c["graine"]
+    img = np.broadcast_to(hexa(c["peau"]), U.shape + (3,)).copy()
+    img *= (0.82 + 0.3 * nuage(U, V, 6, g + 30))[..., None]
+    veines = np.abs(nuage(U, V, 7, g + 40) - .5)
+    img = mel(img, hexa("#4E5148"), (veines < .012) * .5)
+    if masque is not None:
+        bord, tir = cellules(U, V, 70, g + 50)
+        k = marche_douce(1 - c["plaques"], 1 - c["plaques"] + .12, masque + .25 * (nuage(U, V, 5, g + 60) - .5))
+        plaque = hexa(TEINTES["plaque"]) * (0.8 + 0.25 * tir)[..., None]
+        plaque = mel(plaque, hexa("#4A4234"), 1 - marche_douce(.0, .012, bord))
+        img = mel(img, plaque, k)
+    return img
+
+
+def p_chemise(U, V, c):
+    img = tissu(U, V, c["chemise"], c, carreaux=9)
+    f = np.abs((U % 1) - .5)  # 0 au milieu du devant
+    img = mel(img, img * .55, (f < .006) * (V > .1))  # la patte de boutonnage
+    for v in (.42, .54, .66, .78):  # brandebourgs : une barrette de corde et son nœud
+        img = mel(img, hexa(TEINTES["bouton"]), (f < .05) * (np.abs(V - v) < .007))
+        img = mel(img, hexa(TEINTES["bouton"]), np.hypot(f * 2.2, V - v) < .016)
+    ouvert = (f < (V - .86) * .45) * (V > .86)  # le col ouvert laisse voir la peau
+    img = mel(img, peau(U, V, c), ouvert)
+    img = mel(img, img * .6, marche_douce(.22, .0, np.abs(f - .25)) * marche_douce(.6, .9, V) * .5)  # sueur sous les bras
+    return mel(img, hexa(TEINTES["boue"]), marche_douce(.06, .0, V + .03 * nuage(U, V, 12, 3)) * .5)  # le bas, sali et effiloché
+
+
+def p_manche(U, V, c):
+    img = tissu(U, V, c["chemise"], c, carreaux=5)
+    return mel(img, img * .6, marche_douce(.78, .8, V) * marche_douce(.84, .82, V) + marche_douce(.9, .92, V) * .6)  # les plis du revers
+
+
+def p_pantalon(U, V, c):
+    img = tissu(U, V, c["pantalon"], c, fils=90)
+    f = np.abs((U % 1) - .5)
+    img = mel(img, img * 1.35, marche_douce(.12, .0, np.hypot(f, (V - .55) * .6)) * .5)  # le genou, râpé
+    img = mel(img, hexa(TEINTES["boue"]), marche_douce(.3, .0, V + .12 * nuage(U, V, 6, 5)) * .7)  # la boue monte du bas
+    return mel(img, img * .55, marche_douce(.07, .08, V) * marche_douce(.1, .09, V))  # le pli du revers
+
+
+def p_tablier(U, V, c):
+    img = tissu(U, V, TEINTES["lin"], c, fils=45)
+    img = mel(img, hexa(TEINTES["boue"]), marche_douce(.45, .75, nuage(U, V, 3, c["graine"] + 70)) * .7)
+    return mel(img, img * .7, marche_douce(.2, .0, V) * .6)
+
+
+def p_visage(U, V, c):
+    f = (U % 1) - .5  # < 0 : sa droite, > 0 : sa gauche ; 0 : le nez
+    plaques_g = 1.5 * np.exp(-((f - .15) / .09) ** 2 - ((V - .36) / .26) ** 2)  # joue et mâchoire gauches
+    img = peau(U, V, c, plaques_g)
+    for s in (-1, 1):  # orbites creuses, œil blanc sans iris
+        d = np.hypot((f - s * .068) * 1.5, (V - .5) * 1.0)
+        img = mel(img, hexa("#2A2622"), marche_douce(.075, .03, d) * .85)
+        img = mel(img, hexa(TEINTES["oeil"]), marche_douce(.024, .018, d))
+        img = mel(img, hexa("#3B372F"), (np.abs(f - s * .07) < .05) * (np.abs(V - .585 - .02 * np.abs(f)) < .008) * .7)  # sourcil
+        img = mel(img, hexa("#1E1A17"), np.hypot((f - s * .017) * 1.5, V - .385) < .009)  # narine
+    img = mel(img, hexa("#231C19"), (np.abs(f) < .065) * (np.abs(V - .27 + 0.25 * f * f) < .011))  # la bouche, une fente
+    img = mel(img, img * .7, marche_douce(.1, .04, np.abs(np.abs(f) - .13)) * marche_douce(.45, .25, V) * .7)  # joues creuses
+    arriere = np.abs(f) - .5  # -0 à l'arrière du crâne
+    poil = marche_douce(.3, .22, np.abs(arriere) + .1 * (nuage(U * 3, V, 9, 9) - .5)) * marche_douce(.3, .45, V) * marche_douce(.93, .8, V + .25 * np.abs(arriere))
+    meches = bruit(U, V, 46, 3, 12)
+    return mel(img, hexa(TEINTES["cheveux"]), poil * (.5 + .5 * meches))
+
+
+def p_peau_plaques(U, V, c):  # avant-bras gauche : les plaques montent du poignet, sur le dessus
+    return peau(U, V, c, marche_douce(.95, .2, V) * 1.3)
+
+
+def p_cou(U, V, c):
+    return peau(U, V, c, marche_douce(.05, .2, (U % 1) - .5) * marche_douce(.4, .25, np.abs((U % 1) - .68)) * 1.5)
+
+
+def p_main(U, V, c):
+    img = peau(U, V, c)
+    return mel(img, hexa("#3F3A30"), (np.abs((U * 4) % 1 - .5) < .05) * (V > .62) * .8)  # les doigts : trois sillons
+
+
+def p_chaussure(U, V, c):
+    img = tissu(U, V, TEINTES["chaussure"], c, fils=40)
+    bas = np.abs((U % 1) - .5) < .17  # le dessous et son bord
+    img = mel(img, hexa(TEINTES["semelle"]) * (.8 + .3 * nuage(U, V, 8, 4))[..., None], bas)
+    return mel(img, hexa(TEINTES["boue"]), marche_douce(.6, .8, nuage(U, V, 5, 6)) * .6)
+
+
+PEINTRES = dict(
+    chemise=p_chemise, manche=p_manche, pantalon=p_pantalon, tablier=p_tablier, visage=p_visage, peau=lambda U, V, c: peau(U, V, c),
+    plaques=p_peau_plaques, cou=p_cou, main=p_main, chaussure=p_chaussure,
+    lin=lambda U, V, c: tissu(U, V, TEINTES["lin"], c, fils=30), col=lambda U, V, c: tissu(U, V, c["chemise"], c) * .8,
+    orange=lambda U, V, c: mel(tissu(U, V, TEINTES["orange"], c, fils=25), hexa(TEINTES["boue"]), marche_douce(.35, .0, V) * .6),
+    oeil=lambda U, V, c: np.broadcast_to(hexa(TEINTES["oeil"]), U.shape + (3,)) * (0.85 + 0.15 * nuage(U, V, 4, 2))[..., None],
+    cheveux=lambda U, V, c: np.broadcast_to(hexa(TEINTES["cheveux"]), U.shape + (3,)) * (0.7 + 0.6 * bruit(U, V, 40, 2, 8))[..., None],
+    dessous=lambda U, V, c: np.broadcast_to(np.array([.07, .07, .065]), U.shape + (3,)),
+)
+
+
+# ---------------------------------------------------------------------------------------------- le maillage : des tubes
+class Corps:
+    def __init__(self):
+        self.pts, self.poids, self.ombre, self.faces, self.pieces = [], [], [], [], []
+
+    def piece(self, matiere, px):
+        self.pieces.append(dict(matiere=matiere, px=px))
+        return len(self.pieces) - 1
+
+    def point(self, p, w, o):
+        self.pts.append(Vector(p)); self.poids.append(dict(w)); self.ombre.append(o)
+        return len(self.pts) - 1
+
+    def tube(self, anneaux, matiere, px, n=12, bouts=(False, False), piece=None):
+        """anneaux : dict(c centre, u et v demi-axes, w poids, o ombre, e exposant de forme, r rayon selon l'angle, t place en V).
+        L'angle 0 est sur u (l'arrière), il tourne vers v : le milieu de la texture (U = 0,5) tombe à l'opposé, devant."""
+        pid = self.piece(matiere, px) if piece is None else piece
+        long = [0.0]
+        for a, b in zip(anneaux, anneaux[1:]):
+            long.append(long[-1] + (b["c"] - a["c"]).length)
+        rangs = []
+        for i, an in enumerate(anneaux):
+            e, r = an.get("e", 2.0), an.get("r")
+            rang = []
+            for k in range(n):
+                ang = TAU * k / n
+                co, si = math.cos(ang), math.sin(ang)
+                co, si = math.copysign(abs(co) ** (2 / e), co), math.copysign(abs(si) ** (2 / e), si)
+                m = r(ang) if r else 1.0
+                rang.append(self.point(an["c"] + (an["u"] * co + an["v"] * si) * m, an["w"], an.get("o", 1.0)))
+            rangs.append(rang)
+            an["_t"] = an.get("t", long[i] / (long[-1] or 1))
+        axe = anneaux[-1]["c"] - anneaux[0]["c"]
+        envers = anneaux[0]["u"].cross(anneaux[0]["v"]).dot(axe) > 0
+        for i in range(len(rangs) - 1):
+            t0, t1 = anneaux[i]["_t"], anneaux[i + 1]["_t"]
+            for k in range(n):
+                k1 = (k + 1) % n
+                q = [(rangs[i][k], (k / n, t0)), (rangs[i + 1][k], (k / n, t1)), (rangs[i + 1][k1], ((k + 1) / n, t1)), (rangs[i][k1], ((k + 1) / n, t0))]
+                self.faces.append((q[::-1] if envers else q, pid))
+        for bout, i, sens in ((bouts[0], 0, True), (bouts[1], -1, False)):
+            if bout:
+                an = anneaux[i]
+                centre = self.point(an["c"], an["w"], an.get("o", 1.0) * (bout if isinstance(bout, float) else 1.0))
+                for k in range(n):
+                    k1 = (k + 1) % n
+                    tri = [(rangs[i][k1], ((k + 1) / n, an["_t"])), (rangs[i][k], (k / n, an["_t"])), (centre, ((k + .5) / n, an["_t"]))]
+                    self.faces.append((tri if (sens != envers) else tri[::-1], pid))
+        return pid
+
+    def nappe(self, grille, matiere, px, piece=None):  # grille[i][j] = (point, poids, ombre) ; U le long de j, V le long de i
+        pid = self.piece(matiere, px) if piece is None else piece
+        idx = [[self.point(*g) for g in rang] for rang in grille]
+        ni, nj = len(grille), len(grille[0])
+        for i in range(ni - 1):
+            for j in range(nj - 1):
+                uv = lambda a, b: (b / (nj - 1), a / (ni - 1))
+                self.faces.append(([(idx[i][j], uv(i, j)), (idx[i][j + 1], uv(i, j + 1)), (idx[i + 1][j + 1], uv(i + 1, j + 1)), (idx[i + 1][j], uv(i + 1, j))], pid))
+        return pid
+
+
+def modeler(c):
+    """Le corps au repos : debout, bras écartés du corps. Rend le maillage et la table des os."""
+    H = c["taille"] / 1.66
+    M, CA = c["maigre"], c["carrure"]
+    K = Corps()
+    EPX, EPZ = .158, 1.335  # l'articulation de l'épaule
+    X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
+
+    def V3(x, y, z):
+        return Vector((x, y, z)) * H
+
+    def h(z, rx, ry, w, cy=0.0, cx=0.0, **k):  # anneau horizontal : u vers l'arrière, v vers la gauche
+        return dict(c=V3(cx, cy, z), u=Y * ry * H * M, v=X * rx * H * M, w=w, **k)
+
+    def le_long(p, d, r, w, large=None, **k):  # anneau en travers de la direction d ; u vers l'arrière
+        d = d.normalized()
+        u = (Y - d * d.dot(Y)).normalized()
+        v = u.cross(d)
+        return dict(c=p, u=u * r * H * M, v=v * (large or r) * H * M, w=w, **k)
+
+    # --- la culotte, sous la chemise, puis la chemise : ourlet évasé, taille, poitrine creuse, épaules tombantes
+    K.tube([h(.76, .16, .108, {"bassin": 1}, o=.5), h(.86, .172, .113, {"bassin": 1}), h(1.0, .15, .1, {"bassin": .6, "ventre": .4})],
+           "pantalon", (200, 60), n=12, bouts=(.5, False))
+    torse = [
+        h(.775, .192, .132, {"bassin": 1}, o=.45, e=2.3), h(.80, .19, .13, {"bassin": 1}, o=.8, e=2.3), h(.90, .176, .118, {"bassin": 1}, e=2.3),
+        h(1.0, .162, .106, {"bassin": .55, "ventre": .45}, o=.85, e=2.3), h(1.1, .166, .106, {"ventre": 1}, e=2.3),
+        h(1.2, .172, .109, {"ventre": .4, "poitrine": .6}, cy=.004, e=2.3), h(1.3, .178 * CA, .113, {"poitrine": 1}, cy=.008, e=2.3),
+        h(1.36, .168 * CA, .1, {"poitrine": 1}, cy=.01, e=2.2), h(1.4, .11 * CA, .084, {"poitrine": 1}, cy=.006, e=2.1),
+        h(1.425, .066, .066, {"poitrine": .6, "cou": .4}, o=.6),
+    ]
+    for an in torse:
+        an["t"] = (an["c"].z / H - .775) / (1.425 - .775)
+    K.tube(torse, "chemise", (360, 330), n=14, bouts=(.35, False))
+    K.tube([h(1.39, .062, .064, {"poitrine": .6, "cou": .4}), h(1.428, .067, .068, {"cou": .6, "poitrine": .4}, cy=-.006),
+            h(1.43, .058, .06, {"cou": .6, "poitrine": .4}, cy=-.006, o=.4)], "col", (160, 24), n=10)
+
+    # --- le cou, penché en avant, et la tête : mâchoire étroite, pommettes, crâne nu
+    K.tube([h(1.39, .05, .052, {"cou": .5, "poitrine": .5}), h(1.44, .047, .05, {"cou": 1}, cy=-.012),
+            h(1.49, .046, .05, {"cou": .5, "tete": .5}, cy=-.026)], "cou", (150, 70), n=10)
+
+    def trait(z):  # reliefs du visage : le rayon selon l'angle (pi : le nez)
+        def r(a):
+            f = abs(a - math.pi)  # écart au nez, en radians
+            g = lambda centre, largeur: math.exp(-((f - centre) / largeur) ** 2)
+            return (1 + {1.47: .07 * g(0, .5), 1.5: .03 * g(0, .3) - .07 * g(1.0, .35), 1.53: .32 * g(0, .16) - .04 * g(.95, .3),
+                         1.56: .1 * g(0, .16) - .1 * g(.42, .16) + .04 * g(1.0, .25), 1.59: .08 * g(0, .7)}.get(z, 0))
+        return r
+
+    def w_tete(z):
+        return {"tete": 1} if z > 1.5 else {"tete": .45, "machoire": .55} if z > 1.47 else {"tete": .25, "machoire": .75}
+
+    tete = [h(1.452, .022, .03, w_tete(1.452), cy=-.056), h(1.47, .04, .066, w_tete(1.47), cy=-.044, r=trait(1.47)),
+            h(1.5, .053, .084, w_tete(1.5), cy=-.036, r=trait(1.5)), h(1.53, .066, .092, w_tete(1.53), cy=-.03, r=trait(1.53)),
+            h(1.56, .073, .095, w_tete(1.56), cy=-.027, r=trait(1.56)), h(1.59, .074, .097, w_tete(1.59), cy=-.024, r=trait(1.59)),
+            h(1.62, .07, .093, w_tete(1.62), cy=-.02), h(1.643, .058, .078, w_tete(1.643), cy=-.016), h(1.655, .04, .054, w_tete(1.655), cy=-.014),
+            h(1.66, .014, .02, w_tete(1.66), cy=-.014)]
+    GROS = 1.1  # la tête un peu plus grosse que nature : elle se lit de loin
+    for an in tete:
+        an["t"] = (an["c"].z / H - 1.452) / (1.66 - 1.452)
+        an["c"] = Vector((0, an["c"].y * GROS, 1.66 * H - (1.66 * H - an["c"].z) * GROS))
+        an["u"], an["v"] = an["u"] * GROS, an["v"] * GROS
+
+    def crane(a, z, k=1.0):  # un point sur le crâne, à l'angle a et à la hauteur z (en mètres de la goule de 1,66 m)
+        zz = [x["c"].z for x in tete]
+        i = max(0, min(len(tete) - 2, sum(z * H > q for q in zz) - 1))
+        t = min(1.0, max(0.0, (z * H - zz[i]) / (zz[i + 1] - zz[i])))
+        A, B = tete[i], tete[i + 1]
+        return (A["c"].lerp(B["c"], t) + (A["u"].lerp(B["u"], t) * math.cos(a) + A["v"].lerp(B["v"], t) * math.sin(a)) * k)
+    K.tube(tete, "visage", (330, 230), n=16, bouts=(True, True))
+    for s in (-1, 1):
+        g = "_g" if s > 0 else "_d"
+        # oreille, puis deux mèches qui pendent derrière elle
+        o = crane(math.pi / 2 * s + .12 * s, 1.545, .97)
+        K.tube([dict(c=o + X * s * .002 * H, u=Y * .01 * H, v=Z * .019 * H, w={"tete": 1}, o=.8), dict(c=o + X * s * .009 * H + Y * .006 * H, u=Y * .008 * H, v=Z * .015 * H, w={"tete": 1})],
+               "peau", (40, 20), n=6, bouts=(False, True))
+        for j, (ang, haut, long) in enumerate(((.5, 1.6, .1), (.25, 1.615, .13), (.85, 1.585, .08))):  # mèches : du crâne, elles pendent et s'en écartent
+            K.nappe([[(crane(ang * s + q * .1, haut - t * long, 1.02 + .14 * t * t), {"tete": 1}, 1 - .3 * t) for q in (-1, 1)] for t in (0, .5, 1)],
+                    "cheveux", (16, 40), piece=None if (s, j) == (-1, 0) else K.pieces_cheveux)
+            if (s, j) == (-1, 0):
+                K.pieces_cheveux = len(K.pieces) - 1
+
+        # --- le bras : manche large roulée au-dessus du coude, avant-bras nu, main en moufle et son pouce
+        ep = V3(s * EPX * CA, .008, EPZ)
+        d = Vector((s * math.sin(math.radians(22)), 0, -math.cos(math.radians(22))))
+        coude = ep + d * .27 * H
+        d2 = (d + Vector((0, -.14, 0))).normalized()
+        poignet = coude + d2 * .24 * H
+        B, AB, MA, E = "bras" + g, "avantbras" + g, "main" + g, "epaule" + g
+        manche = [le_long(ep - d * .07 * H, d, .03, {"poitrine": .3, E: .7}, o=.7), le_long(ep + d * .015 * H, d, .054, {E: .45, B: .55}),
+                  le_long(ep + d * .12 * H, d, .056, {B: 1}), le_long(ep + d * .2 * H, d, .053, {B: 1}),
+                  le_long(ep + d * .212 * H, d, .062, {B: 1}), le_long(ep + d * .245 * H, d, .062, {B: 1}),
+                  le_long(ep + d * .25 * H, d, .04, {B: .85, AB: .15}, o=.4)]
+        for an, t in zip(manche, (0, .2, .5, .78, .82, .92, 1)):
+            an["t"] = t
+        K.pieces_manche = K.tube(manche, "manche", (150, 150), n=10, piece=getattr(K, "pieces_manche", None) if s > 0 else None)
+        K.tube([le_long(ep + d * .23 * H, d, .034, {B: .75, AB: .25}), le_long(coude, d, .035, {B: .5, AB: .5}),
+                le_long(coude + d2 * .05 * H, d2, .037, {AB: .85, B: .15}), le_long(coude + d2 * .13 * H, d2, .033, {AB: 1}),
+                le_long(poignet - d2 * .015 * H, d2, .025, {AB: .7, MA: .3})], "plaques" if s > 0 else "peau", (120, 150), n=8)
+        paume = [le_long(poignet - d2 * .02 * H, d2, .026, {AB: .4, MA: .6}, large=.022), le_long(poignet + d2 * .035 * H, d2, .04, {MA: 1}, large=.017),
+                 le_long(poignet + d2 * .09 * H, d2, .045, {MA: 1}, large=.014), le_long(poignet + d2 * .125 * H + X * s * .01 * H, d2, .041, {MA: 1}, large=.012),
+                 le_long(poignet + d2 * .15 * H + X * s * .022 * H, d2, .033, {MA: 1}, large=.01)]
+        K.pieces_main = K.tube(paume, "main", (110, 110), n=8, bouts=(False, True), piece=getattr(K, "pieces_main", None) if s > 0 else None)
+        dp = (d2 * .8 - Y * .6).normalized()
+        base = poignet + d2 * .03 * H - Y * .03 * H
+        K.tube([le_long(base, dp, .014, {MA: 1}), le_long(base + dp * .035 * H, dp, .012, {MA: 1}), le_long(base + dp * .065 * H, dp, .008, {MA: 1})],
+               "peau", (40, 20), n=6, bouts=(False, True))
+
+        # --- la jambe : pantalon large au revers roulé, cheville nue, chausson de toile
+        hx = s * .088
+        jambe_w = lambda z: ({"bassin": .5, "cuisse" + g: .5} if z > .82 else {"cuisse" + g: 1} if z > .5 else
+                             {"cuisse" + g: .5, "jambe" + g: .5} if z > .44 else {"jambe" + g: 1})
+        pant = [h(.9, .078, .094, jambe_w(.9), cx=hx - s * .006, o=.6), h(.84, .088, .1, jambe_w(.84), cx=hx - s * .003), h(.74, .092, .098, jambe_w(.74), cx=hx + s * .003),
+                h(.6, .086, .09, jambe_w(.6), cx=hx + s * .006, cy=-.006), h(.46, .081, .086, jambe_w(.46), cx=hx + s * .008, cy=-.012),
+                h(.4, .08, .085, {"jambe" + g: .85, "cuisse" + g: .15}, cx=hx + s * .009, cy=-.008), h(.28, .078, .082, jambe_w(.28), cx=hx + s * .01, cy=.002),
+                h(.17, .076, .08, jambe_w(.17), cx=hx + s * .01, cy=.008), h(.155, .084, .088, jambe_w(.155), cx=hx + s * .01, cy=.008),
+                h(.125, .084, .088, jambe_w(.125), cx=hx + s * .01, cy=.008), h(.122, .05, .05, jambe_w(.12), cx=hx + s * .01, cy=.008, o=.3)]
+        for an in pant:
+            an["t"] = (an["c"].z / H - .122) / (.9 - .122)
+        K.pieces_pant = K.tube(pant[::-1], "pantalon", (200, 330), n=12, piece=getattr(K, "pieces_pant", None) if s > 0 else None)
+        K.tube([h(.17, .034, .036, {"jambe" + g: 1}, cx=hx + s * .01, cy=.01), h(.09, .031, .034, {"jambe" + g: .6, "pied" + g: .4}, cx=hx + s * .01, cy=.012),
+                h(.05, .033, .04, {"pied" + g: 1}, cx=hx + s * .01, cy=.006)][::-1], "peau", (60, 40), n=8)
+        f = Vector((s * .14, -1, 0)).normalized()  # la pointe du pied tourne un peu dehors
+        cote = Vector((-f.y, f.x, 0))
+        cheville = V3(hx + s * .01, .012, 0)
+
+        def semelle(a, large, haut, **k):
+            return dict(c=cheville + f * a * H + Z * haut * H, u=Z * haut * H, v=cote * large * H, w={"pied" + g: 1}, e=2.6, **k)
+
+        chausson = [semelle(-.06, .03, .028), semelle(-.035, .041, .044), semelle(.03, .047, .041), semelle(.11, .052, .031), semelle(.17, .046, .023), semelle(.2, .026, .014)]
+        K.pieces_pied = K.tube(chausson, "chaussure", (120, 130), n=10, bouts=(True, True), piece=getattr(K, "pieces_pied", None) if s > 0 else None)
+
+    # --- le tablier : une toile nouée à la taille, déchirée en biais ; la ceinture et le chiffon orange sur la hanche gauche
+    if c["tablier"]:
+        rng = np.random.default_rng(c["graine"])
+        cols, rangs = 11, 7
+        bas = [.5 + .16 * marche_douce(.35, .75, j / (cols - 1)) + .02 * rng.random() for j in range(cols)]
+        grille = []
+        for i in range(rangs):
+            t = i / (rangs - 1)
+            rang = []
+            for j in range(cols):
+                a = math.pi + (j / (cols - 1) - .5) * 2.4
+                z = 1.0 - t * (1.0 - bas[cols - 1 - j])
+                k = marche_douce(1.0, .86, z)  # sous la taille, la toile s'écarte du corps et pend droit
+                rx, ry = (.166 + .034 * k) * M, (.11 + .032 * k) * M
+                x = rx * math.sin(a)
+                cuisse = "cuisse_g" if x > 0 else "cuisse_d"
+                kc = .55 * marche_douce(.9, .6, z) * marche_douce(.0, .05, abs(x))
+                rang.append((V3(x, ry * math.cos(a), z), {"bassin": 1 - kc, cuisse: kc}, 1 - .25 * t))
+            grille.append(rang)
+        K.nappe(grille[::-1], "tablier", (230, 250))
+    K.tube([h(.982, .168, .114, {"bassin": .7, "ventre": .3}), h(.996, .172, .118, {"bassin": .6, "ventre": .4}), h(1.01, .168, .114, {"bassin": .5, "ventre": .5})],
+           "lin", (200, 20), n=14)
+    if c["chiffon"]:
+        noeud = V3(.166 * M, -.035, .995)
+        for j, (ecart, long) in enumerate(((-.014, .21), (.018, .15))):
+            a = noeud + Y * ecart * H
+            K.nappe([[(a + Y * q * (.016 + .008 * t) * H - Z * t * long * H + X * (.008 + .02 * t) * H, {"bassin": 1 - .3 * t, "cuisse_g": .3 * t}, 1.0) for q in (-1, 1)] for t in (0, .5, 1)][::-1],
+                    "orange", (40, 90), piece=None if j == 0 else len(K.pieces) - 1)
+        K.tube([dict(c=noeud - Z * .012 * H, u=Y * .014 * H, v=X * .012 * H, w={"bassin": 1}), dict(c=noeud + Z * .012 * H, u=Y * .012 * H, v=X * .01 * H, w={"bassin": 1})],
+               "orange", (40, 20), n=6, bouts=(True, True), piece=len(K.pieces) - 1)
+
+    # --- les os : nom, tête, queue, parent
+    OS = [("bassin", V3(0, 0, .9), V3(0, 0, 1.02), None), ("ventre", V3(0, 0, 1.02), V3(0, .004, 1.18), "bassin"),
+          ("poitrine", V3(0, .004, 1.18), V3(0, .006, 1.4), "ventre"), ("cou", V3(0, .0, 1.4), V3(0, -.02, 1.48), "poitrine"),
+          ("tete", V3(0, -.02, 1.48), V3(0, -.02, 1.66), "cou"), ("machoire", V3(0, -.01, 1.505), V3(0, -.09, 1.462), "tete")]
+    for s, g in ((1, "_g"), (-1, "_d")):
+        ep = V3(s * EPX * CA, .008, EPZ)
+        d = Vector((s * math.sin(math.radians(22)), 0, -math.cos(math.radians(22))))
+        coude = ep + d * .27 * H
+        d2 = (d + Vector((0, -.14, 0))).normalized()
+        poignet = coude + d2 * .24 * H
+        hx = s * .088
+        OS += [("epaule" + g, V3(s * .025, .008, 1.36), ep, "poitrine"), ("bras" + g, ep, coude, "epaule" + g),
+               ("avantbras" + g, coude, poignet, "bras" + g), ("main" + g, poignet, poignet + d2 * .16 * H, "avantbras" + g),
+               ("cuisse" + g, V3(hx, 0, .86), V3(hx + s * .008, -.012, .46), "bassin"),
+               ("jambe" + g, V3(hx + s * .008, -.012, .46), V3(hx + s * .01, .012, .085), "cuisse" + g),
+               ("pied" + g, V3(hx + s * .01, .012, .085), V3(hx + s * .03, -.15, .02), "jambe" + g)]
+    # les épaules : le haut de la chemise suit un peu l'os de l'épaule
+    for i, p in enumerate(K.pts):
+        w = K.poids[i]
+        if set(w) <= {"poitrine", "ventre"} and "poitrine" in w:
+            k = .55 * marche_douce(.07, .16, abs(p.x) / H) * marche_douce(1.22, 1.32, p.z / H)
+            if k > 0:
+                for n_ in list(w):
+                    w[n_] *= 1 - k
+                w["epaule_g" if p.x > 0 else "epaule_d"] = k
+    return K, OS
+
+
+def fabriquer(nom, c):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene, vl = bpy.context.scene, bpy.context.view_layer
+    scene.render.fps = IPS
+    K, OS = modeler(c)
+
+    # ------------------------------------------------------------------ l'atlas : une case par pièce, rangées par étagères
+    ordre = sorted(range(len(K.pieces)), key=lambda i: -K.pieces[i]["px"][1])
+    x = y = rang_h = 0
+    pas = 2 * MARGE + 2
+    for i in ordre:
+        w, hh = K.pieces[i]["px"]
+        if x + w + pas > ATLAS:
+            x, y, rang_h = 0, y + rang_h + pas, 0
+        K.pieces[i]["case"] = (x + MARGE + 1, y + MARGE + 1)
+        x, rang_h = x + w + pas, max(rang_h, hh)
+    assert y + rang_h + pas <= ATLAS, ("atlas trop petit", y + rang_h)
+    atlas = np.zeros((ATLAS, ATLAS, 4), np.float32)
+    atlas[..., :3], atlas[..., 3] = hexa(c["peau"]), 1
+    for pc in K.pieces:
+        (x0, y0), (w, hh) = pc["case"], pc["px"]
+        U, V = np.meshgrid((np.arange(-MARGE, w + MARGE) + .5) / w, (np.arange(-MARGE, hh + MARGE) + .5) / hh)
+        atlas[y0 - MARGE:y0 + hh + MARGE, x0 - MARGE:x0 + w + MARGE, :3] = np.clip(PEINTRES[pc["matiere"]](U, V, c), 0, 1)
+    image = bpy.data.images.new("goule-" + nom, ATLAS, ATLAS)
+    image.pixels.foreach_set(atlas.ravel())  # image sRGB : valeurs d'écran, telles quelles
+    image.pack()
+
+    # ------------------------------------------------------------------ le maillage
+    mesh = bpy.data.meshes.new("corps")
+    mesh.from_pydata([tuple(p) for p in K.pts], [], [[i for i, _ in f] for f, _ in K.faces])
+    mesh.update()
+    uv = mesh.uv_layers.new(name="UVMap")
+    boucle = 0
+    for f, pid in K.faces:
+        (x0, y0), (w, hh) = K.pieces[pid]["case"], K.pieces[pid]["px"]
+        for _, (u, v) in f:
+            uv.data[boucle].uv = ((x0 + u * w) / ATLAS, (y0 + v * hh) / ATLAS)
+            boucle += 1
+    assert boucle == len(mesh.loops)
+    attr = mesh.color_attributes.new("Ombre", "BYTE_COLOR", "CORNER")
+    for b in mesh.loops:
+        o = K.ombre[b.vertex_index]
+        attr.data[b.index].color = (o, o, o, 1)
+    for p in mesh.polygons:
+        p.use_smooth = True
+    mat = bpy.data.materials.new("goule")
+    mat.use_nodes = True
+    mat.use_backface_culling = False
+    bsdf = mat.node_tree.nodes["Principled BSDF"]
+    tex = mat.node_tree.nodes.new("ShaderNodeTexImage")
+    tex.image = image
+    mat.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value, bsdf.inputs["Metallic"].default_value = 1.0, 0.0
+    mesh.materials.append(mat)
+    corps = bpy.data.objects.new("corps", mesh)
+    scene.collection.objects.link(corps)
+
+    # ------------------------------------------------------------------ squelette et attaches
+    arm = bpy.data.armatures.new("squelette")
+    ao = bpy.data.objects.new("squelette", arm)
+    scene.collection.objects.link(ao)
+    vl.objects.active = ao
+    bpy.ops.object.mode_set(mode="EDIT")
+    for n_, tete, queue, parent in OS:
+        b = arm.edit_bones.new(n_)
+        b.head, b.tail = tete, queue
+        if parent:
+            b.parent = arm.edit_bones[parent]
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for n_, *_ in OS:
+        corps.vertex_groups.new(name=n_)
+    for i, w in enumerate(K.poids):
+        gros = sorted(w.items(), key=lambda kv: -kv[1])[:4]
+        somme = sum(v for _, v in gros)
+        for n_, v in gros:
+            corps.vertex_groups[n_].add([i], v / somme, "REPLACE")
+    corps.parent = ao
+    corps.modifiers.new("squelette", "ARMATURE").object = ao
+    PB = ao.pose.bones
+    for pb in PB:
+        pb.rotation_mode = "QUATERNION"
+    REPOS = {b.name: b.matrix_local.to_quaternion() for b in arm.bones}
+    ad = ao.animation_data_create()
+
+    def developper(pose):  # « bras » vaut pour les deux côtés, le droit en miroir ; « bras_g » ne vaut que pour lui
+        tout = {}
+        for cle, val in pose.items():
+            if cle in COTES:
+                tout.setdefault(cle + "_g", tuple(val))
+                tout.setdefault(cle + "_d", (val[0], -val[1], -val[2]))
+        tout.update({k: tuple(v) for k, v in pose.items() if k not in COTES})
+        return tout
+
+    def poser(pose):
+        pose = developper(pose)
+        for pb in PB:
+            r = pose.get(pb.name, (0, 0, 0))
+            q0 = REPOS[pb.name]
+            pb.rotation_quaternion = q0.conjugated() @ Euler([math.radians(v) for v in r[:3]], "XYZ").to_quaternion() @ q0
+            pb.location = (0, 0, 0)
+        dep = pose.get("deplace", (0, 0, 0))
+        PB["bassin"].location = REPOS["bassin"].conjugated() @ Vector(dep)
+        vl.update()
+
+    def sommets_poses():
+        ev = corps.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        co = np.empty(len(ev.data.vertices) * 3, np.float32)
+        ev.data.vertices.foreach_get("co", co)
+        return co.reshape(-1, 3)
+
+    def melange(a, b, k):
+        a, b = developper(a), developper(b)
+        return {n_: tuple(a.get(n_, (0, 0, 0))[i] * (1 - k) + b.get(n_, (0, 0, 0))[i] * k for i in range(3)) for n_ in set(a) | set(b)}
+
+    def ajoute(a, b):
+        a, b = developper(a), developper(b)
+        return {n_: tuple(a.get(n_, (0, 0, 0))[i] + b.get(n_, (0, 0, 0))[i] for i in range(3)) for n_ in set(a) | set(b)}
+
+    pieds = {g: [i for i, w in enumerate(K.poids) if w.get("pied" + g, 0) > .9] for g in ("_g", "_d")}
+    plus_bas, appuis = {}, {}
+
+    def clip(n_, images, f_pose, boucle_=False):  # une clé par image et par os ; le pied le plus bas est posé au sol à chaque image
+        act = bpy.data.actions.new(n_)
+        act.use_fake_user = True
+        ad.action = act
+        avant, bas, trace = {}, 9.0, []
+        for f in range(images + 1):
+            pose = developper(f_pose((f % images) if boucle_ else f))
+            poser(pose)
+            pts = sommets_poses()
+            z = float(pts[:, 2].min())
+            dep = pose.get("deplace", (0, 0, 0))
+            pose["deplace"] = (dep[0], dep[1], dep[2] - z)
+            poser(pose)
+            pts = sommets_poses()
+            bas = min(bas, float(pts[:, 2].min()))
+            trace.append({g: (float(pts[pieds[g], 2].min()), float(pts[pieds[g], 1].mean())) for g in pieds})
+            for pb in PB:
+                q = pb.rotation_quaternion.copy()
+                if pb.name in avant and q.dot(avant[pb.name]) < 0:
+                    q.negate(); pb.rotation_quaternion = q
+                avant[pb.name] = q
+                pb.keyframe_insert("rotation_quaternion", frame=f)
+            PB["bassin"].keyframe_insert("location", frame=f)
+        plus_bas[n_], appuis[n_] = round(bas, 3), trace
+        return act
+
+    def vitesse(n_):  # chemin que le pied d'appui fait vers l'arrière pendant un cycle, rapporté à sa durée
+        trace, total = appuis[n_], 0.0
+        for a, b in zip(trace, trace[1:]):
+            g = min(a, key=lambda k: a[k][0] + b[k][0])
+            total += max(0.0, b[g][1] - a[g][1])
+        return total / ((len(trace) - 1) / IPS)
+
+    # ------------------------------------------------------------------ les mouvements
+    v = c["voute"]
+    # la tenue de la goule : dos rond, tête pendue de travers, épaule gauche tombée, bras lourds un peu en avant, genoux fléchis
+    TENUE = dict(bassin=(4, 0, 0), ventre=(v * .5, 2, 0), poitrine=(v, 2, 0), cou=(v * 1.3, 0, 0), tete=(-v * .9, 9, -6), machoire=(7, 0, 0),
+                 epaule_g=(0, -7, 0), epaule_d=(0, -2, 0), bras=(-10, 8, 0), avantbras=(-16, 0, 0), main=(-8, 0, 0),
+                 cuisse=(-9, 0, 0), jambe=(16, 0, 0), pied=(-7, 0, 0))
+
+    def attente(f):  # 3 s : elle respire, oscille d'un pied sur l'autre, et sa tête a un sursaut
+        a = TAU * f / 90
+        s, s2 = math.sin(a), math.sin(2 * a)
+        sursaut = math.exp(-((f - 58) / 2.5) ** 2) - .6 * math.exp(-((f - 64) / 3) ** 2)
+        return ajoute(TENUE, dict(bassin=(0, 1.5 * s, 1.5 * s), ventre=(1.2 * s2, -1 * s, 0), poitrine=(1.5 * s2, -1 * s, -1.5 * s),
+                                  cou=(-1 * s2, 0, 3 * math.sin(a + 1)), tete=(2 * math.sin(a + .7), 3 * s + 9 * sursaut, 4 * math.sin(a + 2) - 14 * sursaut),
+                                  machoire=(3 + 3 * s2 + 6 * abs(sursaut), 0, 0), epaule=(0, -1.5 * s2, 0),
+                                  bras_g=(2 * s, 0, 0), bras_d=(-2 * s, 0, 0), avantbras_g=(-3 * s2, 0, 0), avantbras_d=(-2 - 3 * math.sin(2 * a + 1), 0, 0),
+                                  cuisse_g=(0, -1.5 * s, 0), cuisse_d=(0, -1.5 * s, 0), deplace=(.012 * s * c["taille"] / 1.66, 0, 0)))
+
+    def jambe(ph, pas_, genou, raide=1.0):  # une jambe sur un cycle : (cuisse, jambe, pied). ph = 0 : le talon se pose devant
+        ph %= 1
+        cuisse = -pas_ * math.cos(TAU * ph)
+        vol = math.sin(math.pi * (ph - .5) / .5) ** 2 if ph > .5 else 0.0  # elle plie pendant qu'elle revient
+        appui = math.sin(math.pi * ph / .5) if ph < .5 else 0.0
+        g = (6 + genou * vol + 6 * appui) * raide
+        pointe = 16 * marche_douce(.38, .5, ph) * (ph < .5) - 12 * marche_douce(.9, 1.0, ph)  # elle pousse sur la pointe, puis tend le talon
+        return (cuisse - g * .35, 0, 0), (g, 0, 0), (-(cuisse - g * .35) - g + pointe, 0, 0)
+
+    def pas_de(f, images, pas_, genou, penche, bras_, boite):
+        ph = f / images
+        s, co = math.sin(TAU * ph), math.cos(TAU * ph)
+        cg, jg, pg = jambe(ph, pas_, genou)
+        cd, jd, pd = jambe(ph + .5, pas_ * (1 - .25 * boite), genou * (1 - .5 * boite), 1 - .3 * boite)  # la droite traîne
+        plonge = boite * 5 * max(0.0, math.sin(TAU * (ph - .5)))  # le buste tombe quand la mauvaise jambe porte
+        return ajoute(TENUE, dict(
+            bassin=(penche * .3, 2.5 * s, 5 * co), ventre=(penche * .3 + plonge * .4, -2 * s - plonge * .5, -3 * co), poitrine=(penche * .4 + plonge * .6, -2 * s, -6 * co),
+            cou=(-penche * .35, 0, 3 * co), tete=(-penche * .45 + 2 * math.cos(2 * TAU * ph), 3 * s, 3 * co), machoire=(4 + 3 * math.cos(2 * TAU * ph + 1), 0, 0),
+            bras_g=(bras_ * co - penche * .4, 0, 0), bras_d=(-bras_ * .6 * co - penche * .8, 0, 0),
+            avantbras_g=(-6 - bras_ * .4 * (1 - co), 0, 0), avantbras_d=(-14 - bras_ * .3 * (1 + co), 0, 0), main=(-6 * co, 0, 0),
+            cuisse_g=tuple(a - b for a, b in zip(cg, TENUE["cuisse"])), jambe_g=tuple(a - b for a, b in zip(jg, TENUE["jambe"])), pied_g=tuple(a - b for a, b in zip(pg, TENUE["pied"])),
+            cuisse_d=tuple(a - b for a, b in zip(cd, TENUE["cuisse"])), jambe_d=tuple(a - b for a, b in zip(jd, TENUE["jambe"])), pied_d=tuple(a - b for a, b in zip(pd, TENUE["pied"]))))
+
+    # dressée : elle a vu. Le dos se redresse, la tête se lève d'un coup, les bras s'ouvrent, la mâchoire tombe
+    DRESSEE = ajoute(TENUE, dict(bassin=(-4, 0, 0), ventre=(-v * .6, -2, 0), poitrine=(-v * 1.2, -2, 0), cou=(-v * 1.6, 0, 0), tete=(-6, -9, 6), machoire=(30, 0, 0),
+                                 epaule=(0, 6, 0), bras=(14, -14, 0), avantbras=(-30, 0, 0), main=(-20, 0, 0), cuisse=(-4, -3, 0), jambe=(8, 0, 0), pied=(-4, 0, 0)))
+    # armée : le bras droit levé haut au-dessus de la tête (on le voit de face), le gauche tendu vers sa proie, le buste en arrière
+    ARMEE = ajoute(TENUE, dict(bassin=(-3, 0, -10), ventre=(-v * .6 - 4, 0, -8), poitrine=(-v - 6, 0, -12), cou=(-4, 0, 10), tete=(4, -9, 12), machoire=(26, 0, 0),
+                               epaule_d=(0, 22, 0), bras_d=(-165, -14, 0), avantbras_d=(-65, 0, 0), main_d=(-20, 0, 0),
+                               bras_g=(-62, -6, 0), avantbras_g=(-18, 0, 0), main_g=(20, 0, 0), cuisse_g=(-14, 0, 0), jambe_g=(8, 0, 0), cuisse_d=(8, 0, 0), jambe_d=(12, 0, 0)))
+    # abattue : le bras a fauché devant elle, le buste a suivi et plonge
+    ABATTUE = ajoute(TENUE, dict(bassin=(4, 0, 12), ventre=(7, 0, 10), poitrine=(10, 0, 18), cou=(-8, 0, -10), tete=(-10, -9, -8), machoire=(34, 0, 0),
+                                 epaule_d=(0, -6, 0), bras_d=(-75, 34, 0), avantbras_d=(-22, 0, 0), main_d=(10, 0, 0),
+                                 bras_g=(28, -12, 0), avantbras_g=(-20, 0, 0), cuisse_g=(-24, 0, 0), jambe_g=(26, 0, 0), cuisse_d=(12, 0, 0), jambe_d=(8, 0, 0)))
+    # touchée : l'épaule droite part en arrière, la tête suit avec retard
+    TOUCHEE = ajoute(TENUE, dict(bassin=(-6, 0, -8), ventre=(-8, 3, -8), poitrine=(-12, 4, -14), cou=(10, 0, 6), tete=(12, 0, 8), machoire=(24, 0, 0),
+                                 bras=(16, -8, 0), avantbras=(-18, 0, 0), cuisse_d=(10, 0, 0), jambe_d=(8, 0, 0)))
+
+    def alerte(f):  # 0,8 s : sursaut (5 images), puis elle se dresse et crie, et tient
+        return melange(TENUE, DRESSEE, doux(f / 7) + .12 * math.sin(math.pi * min(f / 7, 1)) * (f < 7) + .03 * math.sin(f * 1.7) * (f >= 7))
+
+    def signal(f):  # 0,4 s, la durée du signal dans le jeu : elle arme son coup, lisible de face comme de profil
+        return melange(TENUE, ARMEE, doux(f / 9) + .04 * math.sin(f * 2.1) * (f >= 9))
+
+    def frappe(f):  # 0,3 s : le coup part à l'image 0 et touche à l'image 3, puis elle se ramasse
+        return melange(ARMEE, ABATTUE, doux(f / 3)) if f <= 3 else melange(ABATTUE, TENUE, doux((f - 3) / 6))
+
+    def touche(f):  # 0,27 s : le coup reçu la secoue, elle revient
+        return melange(TENUE, TOUCHEE, doux(f / 2)) if f <= 2 else melange(TOUCHEE, TENUE, doux((f - 2) / 6))
+
+    actions = dict(
+        attente=clip("attente", DUREES["attente"], attente, True),
+        marche=clip("marche", DUREES["marche"], lambda f: pas_de(f, DUREES["marche"], 30, 42, 8, 14, 1.0), True),
+        course=clip("course", DUREES["course"], lambda f: pas_de(f, DUREES["course"], 50, 78, 30, 30, .45), True),
+        alerte=clip("alerte", DUREES["alerte"], alerte), signal=clip("signal", DUREES["signal"], signal),
+        frappe=clip("frappe", DUREES["frappe"], frappe), touche=clip("touche", DUREES["touche"], touche))
+
+    def utiliser(act):
+        ad.action = act
+        if act and ad.action_slot is None:
+            ad.action_slot = act.slots[0]
+        if not act:
+            poser({})
+
+    for n_ in ("marche", "course"):
+        ao["vitesse_" + n_] = round(vitesse(n_), 3)
+    # ce qu'il faut à la page pour faire tomber le corps : le rayon de chaque os, en mètres
+    rayons = {}
+    for n_, tete, queue, _ in OS:
+        axe = (queue - tete)
+        liste = [((p - tete) - axe * ((p - tete).dot(axe) / axe.length_squared)).length for p, w in zip(K.pts, K.poids) if w.get(n_, 0) > .5]
+        rayons[n_] = round(float(np.percentile(liste, 80)), 3) if liste else 0.03
+    ao["rayons"] = json.dumps(rayons)
+    utiliser(None)
+    scene.frame_set(0)
+    pts = sommets_poses()
+    bb = [(float(pts[:, i].min()), float(pts[:, i].max())) for i in range(3)]
+
+    # ------------------------------------------------------------------ planches de contrôle (option --planches)
+    def planches():
+        os.makedirs(PLANCHES, exist_ok=True)
+        scene.render.engine = "BLENDER_WORKBENCH"
+        scene.render.image_settings.file_format = "PNG"
+        scene.view_settings.view_transform = "Standard"
+        scene.display.shading.light, scene.display.shading.color_type = "STUDIO", "TEXTURE"
+        scene.display.shading.show_specular_highlight = False
+        scene.world = bpy.data.worlds.new("fond")
+        scene.world.color = lineaire([.42, .44, .42])
+        cam = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
+        scene.collection.objects.link(cam)
+        scene.camera = cam
+        cam.data.type, cam.data.clip_end = "ORTHO", 100
+        VUES = {"face": Vector((0, -6, 0)), "profil": Vector((-6, 0, 0)), "dos": Vector((0, 6, 0)), "trois_quarts": Vector((-3.4, -4.4, 1.2)), "gauche": Vector((6, 0, 0))}
+
+        def planche(fichier, tuiles, colonnes, taille=(360, 600), cadre=1.95, centre=.86):
+            scene.render.resolution_x, scene.render.resolution_y = taille
+            images = []
+            for i, (act, f, vue) in enumerate(tuiles):
+                utiliser(act)
+                scene.frame_set(f)
+                cam.data.ortho_scale = cadre
+                cible = Vector((0, 0, centre))
+                cam.location = cible + VUES[vue]
+                cam.rotation_euler = (cible - cam.location).to_track_quat("-Z", "Y").to_euler()
+                scene.render.filepath = os.path.join(PLANCHES, f"_tuile{i}.png")
+                bpy.ops.render.render(write_still=True)
+                im = bpy.data.images.load(scene.render.filepath)
+                w, hh = im.size
+                a = np.empty(w * hh * 4, np.float32)
+                im.pixels.foreach_get(a)
+                images.append(a.reshape(hh, w, 4))
+                bpy.data.images.remove(im)
+                os.remove(scene.render.filepath)
+            while len(images) % colonnes:
+                images.append(np.zeros_like(images[0]))
+            rangs = [np.concatenate(images[i:i + colonnes], axis=1) for i in range(0, len(images), colonnes)]
+            tout = np.concatenate(rangs[::-1], axis=0)
+            out = bpy.data.images.new("planche", tout.shape[1], tout.shape[0])
+            out.pixels.foreach_set(tout.ravel())
+            out.filepath_raw, out.file_format = os.path.join(PLANCHES, fichier), "PNG"
+            out.save()
+            bpy.data.images.remove(out)
+
+        A = actions
+        planche(f"{nom}-repos.png", [(None, 0, v_) for v_ in ("face", "profil", "dos", "trois_quarts")], 4)
+        planche(f"{nom}-tete.png", [(None, 0, v_) for v_ in ("face", "profil", "trois_quarts", "gauche")], 4, (360, 360), .42, 1.55 * c["taille"] / 1.66)
+        planche(f"{nom}-attente.png", [(A["attente"], f, v_) for v_ in ("trois_quarts", "profil") for f in (0, 22, 45, 58)], 4, (300, 500))
+        planche(f"{nom}-marche.png", [(A["marche"], round(DUREES["marche"] * i / 6), v_) for v_ in ("profil", "face") for i in range(6)], 6, (270, 450))
+        planche(f"{nom}-course.png", [(A["course"], round(DUREES["course"] * i / 6), v_) for v_ in ("profil", "trois_quarts") for i in range(6)], 6, (270, 450))
+        planche(f"{nom}-alerte.png", [(A["alerte"], f, v_) for v_ in ("profil", "face") for f in (0, 4, 8, 24)], 4, (300, 500))
+        planche(f"{nom}-coup.png", [(A["signal"], f, v_) for v_ in ("profil", "face") for f in (4, 12)] + [(A["frappe"], f, v_) for v_ in ("profil", "face") for f in (2, 3, 6)]
+                + [(A["touche"], 2, "profil"), (A["touche"], 2, "face")], 6, (270, 450), 2.3, 1.0)
+        atl = bpy.data.images.new("atlas", ATLAS, ATLAS)
+        atl.pixels.foreach_set(atlas.ravel())
+        atl.filepath_raw, atl.file_format = os.path.join(PLANCHES, f"{nom}-atlas.png"), "PNG"
+        atl.save()
+
+    # ------------------------------------------------------------------ export, planches, relecture du fichier
+    os.makedirs(SORTIE, exist_ok=True)
+    chemin = os.path.join(SORTIE, f"goule-{nom}.glb")
+    utiliser(actions["attente"])
+    bpy.ops.export_scene.gltf(filepath=chemin, export_format="GLB", export_yup=True, export_extras=True,
+                              export_animations=True, export_animation_mode="ACTIONS", export_anim_slide_to_zero=True,
+                              export_vertex_color="ACTIVE", export_image_format="WEBP", export_image_quality=80)
+    if PLANCHES:
+        planches()
+    data = open(chemin, "rb").read()
+    n_json = struct.unpack_from("<I", data, 12)[0]
+    g = json.loads(data[20:20 + n_json])
+    acc = g["accessors"]
+    prims = [pr for m in g["meshes"] for pr in m["primitives"]]
+    tris = sum(acc[pr["indices"]]["count"] // 3 for pr in prims)
+    clips = {a["name"]: max(acc[s_["input"]]["max"][0] for s_ in a["samplers"]) for a in g["animations"]}
+    image_octets = sum(g["bufferViews"][im["bufferView"]]["byteLength"] for im in g.get("images", []))
+    print(f"RESULTAT {nom} : {tris} triangles, {len(OS)} os, {len(data)} octets (image {image_octets}), {len(prims)} primitive(s), "
+          f"hauteur {round(bb[2][1], 3)} m, largeur {round(bb[0][1] - bb[0][0], 3)} m, marche {ao['vitesse_marche']} m/s, course {ao['vitesse_course']} m/s, "
+          f"clips {({k: round(v_, 3) for k, v_ in clips.items()})}, point le plus bas par clip {plus_bas}")
+    assert len(g["skins"]) == 1 and len(g["skins"][0]["joints"]) == len(OS), "squelette"
+    assert len(prims) == 1 and len(g.get("images", [])) == 1, "une seule matière et une seule image"
+    assert all(k in prims[0]["attributes"] for k in ("COLOR_0", "TEXCOORD_0", "JOINTS_0", "WEIGHTS_0")), prims[0]["attributes"]
+    for n_, images in DUREES.items():
+        assert n_ in clips and abs(clips[n_] - images / IPS) <= 0.04, ("clip", n_, clips.get(n_))
+    assert len(clips) == len(DUREES), clips
+    assert any("rayons" in n.get("extras", {}) and "vitesse_marche" in n.get("extras", {}) for n in g["nodes"]), "extras"
+    assert c["tris"][0] <= tris <= c["tris"][1], ("triangles", tris)
+    assert len(data) <= c["octets"], ("poids", len(data))
+    assert abs(bb[2][1] - c["taille"]) <= 0.02 and bb[2][0] >= -0.002, ("taille", bb[2])
+    assert min(plus_bas.values()) >= -0.003, ("sous le sol", plus_bas)
+    assert c["marche"][0] <= ao["vitesse_marche"] <= c["marche"][1], ("vitesse de marche", ao["vitesse_marche"])
+    assert c["course"][0] <= ao["vitesse_course"] <= c["course"][1], ("vitesse de course", ao["vitesse_course"])
+
+
+echecs = []
+for nom_goule, reglages in GOULES.items():
+    if SEULE and nom_goule != SEULE:
+        continue
+    try:
+        fabriquer(nom_goule, reglages)
+    except AssertionError as e:  # on fabrique quand même les autres, puis on s'arrête en erreur
+        echecs.append((nom_goule, e.args))
+if echecs:
+    raise SystemExit(f"CONTROLE EN ECHEC : {echecs}")
