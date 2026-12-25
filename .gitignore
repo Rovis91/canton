@@ -1,5 +1,6 @@
 node_modules/
 dist/
 dist-echantillon/
+dist-objets/
 .claude/settings.local.json
 docs/carte/images/
