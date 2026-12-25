@@ -280,7 +280,15 @@ Mis à jour le 2026-12-25. Branche `claude/son-design-sonore-291c5c`, pas fusion
 **En attente du porteur**
 
 - Ses choix sur la page d'écoute et ses réponses aux questions fermées, dont : remplacer `src/jeu/tir.wav` par le pistolet qu'il aura coché.
+- **Question fermée, posée à la livraison** : le moteur (#43) garde un défaut de test, sans effet sur ce qu'on entend. Continuer ainsi, ou attendre une correction de plus ?
 - S'il le veut, de meilleurs rechargements de pistolet à télécharger lui-même (adresses dans le mode d'emploi).
+
+**Relectures**
+
+- Note de recherche : PASS (en bas de la note). Spec #41 et lot de tickets : FAIL puis PASS. Banque #42 : FAIL puis PASS, fermé. Page #44 : FAIL trois fois puis PASS sur `01e3cc9`, fermé. Détail en commentaire de chaque issue.
+- Moteur #43 : FAIL à la revue et aux trois vérifications limitées, ouvert ; la méthode arrête là les corrections. Reste un seul constat : le test « bruits rares » (`src/son/acoustique.test.ts`) relit `RARES.silence` au lieu de vérifier 40 ; si quelqu'un baisse ce chiffre, rien ne rougit. Le code livré respecte bien les 40 s. Correction prête : écrire `40` dans ce test et retirer `RARES` de l'import.
+- Revue livraison son : FAIL le 2026-12-25 sur `01e3cc9`, pour ce seul constat ; critères 1 à 4 et 6 à 10 tenus, 11 au porteur.
+- Mineurs laissés : quatre pannes du vent et du fond sans test (rafale nulle, deux côtés au centre, décalage supprimé, `avancer` sans fond) ; sonie mesurée avant l'encodage (0,9 dB d'écart au plus).
 
 ## Mineurs de E1 laissés ouverts
 
