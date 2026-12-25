@@ -78,6 +78,7 @@ def travee(nom, d, sorte, gauche=False, droite=False):
     R = 0.9 + 4.3 * d if casse else 0                       # rayon arraché, depuis l'angle haut côté port
     parti = lambda u, y, w=0.0: casse and math.hypot((u + 2.1) * 0.9, (y - 8.35) * 0.75, w * 0.55) < R + 1.1 * (onde(u * 1.7 + 9, y * 1.7 + w, 3) - 0.5) + 0.5 * (onde(u * 5, y * 5 + w * 5, 4) - 0.5)
     # Hauteur de mur encore debout à l'étage : les volumes simples s'arrêtent où le souffle a mordu.
+    # shortcut: une boîte par mètre, arrêtée au premier trou ; un pan resté debout au-dessus n'arrête rien, à affiner si l'étage se joue.
     reste = lambda u, w=0.0: next((j * 0.125 for j in range(27) if parti(u, ETAGE + j * 0.125, w)), HAUT_ETAGE)
     eclat = lambda u, y: d > 0.55 and onde(u * 1.3 + 40, y * 1.3, len(nom)) > 1.16 - 0.28 * d
 

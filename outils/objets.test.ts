@@ -71,6 +71,9 @@ test.each(ETATS)('O3, état « %s » : volumes simples, ceux du plan à 5 cm pr�
     expect(Math.abs(objets[nom]!.volumes[i]!.taille[k]! - taille[k]!), `${nom} ${i}, taille`).toBeLessThanOrEqual(0.05)
   }
   for (const nom of ['travee-volets', 'travee-balcon', 'travee-ouverte']) {
+    const murs = objets[nom]!.volumes.filter((v) => v.centre[1] < ETAGE && Math.abs(v.centre[2] + 3.21) < 0.3)
+    expect(murs.length, nom).toBe(3)
+    for (const v of murs) expect(Math.abs(v.taille[2] - EPAISSEUR), nom).toBeLessThanOrEqual(0.05)
     const hauts = objets[nom]!.volumes.filter((v) => v.centre[1] > ETAGE)
     expect(hauts.length, nom).toBeGreaterThan(0)
     for (const v of hauts) {

@@ -39,11 +39,11 @@ Surfaces à habiller, comptées sur les blocs de `Xiguan.json` (commit `9b1ba55`
 | Moteur et code (mesure de E3) | 2,1 Mo | 2,1 Mo | 2,1 Mo |
 | Matières, payées une fois | 2,8 Mo | 2,8 Mo | 2,8 Mo |
 | Modèles : trois fois ce lot, réemployés partout | 2,4 Mo | 2,4 Mo | 2,4 Mo |
-| Lumière : 26 fois celle du lot | 12 Mo | 6,2 Mo | 3,4 Mo |
+| Lumière : 26 fois celle du lot | 12 Mo | 6,2 Mo | 3,8 Mo |
 | Goules et barricade (mesure de E3) | 0,1 Mo | 0,1 Mo | 0,1 Mo |
-| **Total** | **19,4 Mo : dépasse les 15 Mo** | **13,6 Mo : reste 1,4 Mo** | **10,8 Mo : reste 4,2 Mo** |
+| **Total** | **19,4 Mo : dépasse les 15 Mo** | **13,6 Mo : reste 1,4 Mo** | **11,2 Mo : reste 3,8 Mo** |
 
-Mesuré, pas déduit : la maquette recuite à 1200 px (15,8 pts/m, `--lumiere 1200`) pèse 0,24 Mo compressés, et 0,13 Mo avec une image WebP de qualité 60 au lieu de 84. Diviser la finesse par deux ne divise le poids que par deux : une petite image se comprime moins bien. Regardée à l'écran par l'auteur dans la version la plus légère, à hauteur d'homme et sous l'arcade : aucun défaut visible ; les autres vues n'ont pas été regardées.
+Mesuré, pas déduit : la maquette recuite à 1200 px (15,8 pts/m, `--lumiere 1200`) pèse 0,24 Mo compressés, et 0,15 Mo si Blender enregistre l'image en qualité 60 au lieu de 84 (0,13 Mo avec Pillow, méthode 6 : c'est cette version-là qui a été regardée). Diviser la finesse par deux ne divise le poids que par deux : une petite image se comprime moins bien. Regardée à l'écran par l'auteur dans la version la plus légère, à hauteur d'homme et sous l'arcade : aucun défaut visible ; les autres vues n'ont pas été regardées.
 
 - **Ce qui décide, c'est la finesse de la lumière**, pas les objets. Le quartier tient avec environ 16 points par mètre et une image plus compressée ; la finesse d'ici reste possible aux seuls endroits vus de près.
 - Le réemploi est la condition du reste : un objet de plus au même endroit ne coûte que sa place dans la lumière.
@@ -53,3 +53,5 @@ Mesuré, pas déduit : la maquette recuite à 1200 px (15,8 pts/m, `--lumiere 12
 ## 5. Mêmes valeurs, même objets (O2)
 
 Deux fabrications de « moyen » : GLB et poses identiques à l'octet (`sha256sum`). Destruction 0,7 : fichiers différents. L'image de lumière n'est pas comprise dans ce constat.
+
+Revue mesures-objets.md : FAIL puis, après correction, PASS le 2026-12-25
