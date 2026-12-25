@@ -54,4 +54,4 @@ for nom, (prise, duree) in TIRS.items():
         fichier.setframerate(FREQUENCE)
         fichier.writeframes((tir * 32767).round().astype('<i2').tobytes())
     print(f'{nom}: {prise}, pris à {depart / FREQUENCE:.3f} s, {len(tir) / FREQUENCE:.2f} s, '
-          f'{plafond} échantillons au plafond dans la prise d\'origine')
+          f'{plafond} échantillons du tir découpé au plafond')

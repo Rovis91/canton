@@ -27,6 +27,7 @@ export function creerSon() {
   let sources: Audio[] = []
   const tampons = new Map<string, AudioBuffer>()
   let lectures = 0
+  let dernier = ''
 
   return {
     /** À appeler dans un clic : le navigateur n'autorise le son qu'après un geste de l'utilisateur. */
@@ -42,12 +43,13 @@ export function creerSon() {
       const tampon = tampons.get(fichier)
       if (!tampon) return
       const source = sources[lectures++ % sources.length]!
+      dernier = fichier
       if (source.isPlaying) source.stop()
       source.setBuffer(tampon).play()
     },
-    /** Pour le diagnostic : état du contexte audio, enregistrements chargés, lectures lancées. */
+    /** Pour le diagnostic : état du contexte audio, enregistrements chargés, lectures lancées, dernier enregistrement joué. */
     get etat() {
-      return { contexte: ecouteur?.context.state ?? 'absent', tampons: tampons.size, lectures }
+      return { contexte: ecouteur?.context.state ?? 'absent', tampons: tampons.size, lectures, dernier }
     },
   }
 }

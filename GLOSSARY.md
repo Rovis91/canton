@@ -258,7 +258,7 @@ Des centaines de départs et de directions tirés à graine sur un décor, sans 
 Un pas où le corps du joueur recoupe un élément du décor ou une construction debout, ou sort de la salle ou de l'arène.
 
 **Mesure** :
-Trente secondes avec 30 ennemis, en rendu 1920×1080, pendant lesquelles on compte les images en retard. Elle se lance du panneau de pause et se joue dans l'arène, dans une partie à part : le robot du circuit y parcourt la boucle, vu par ses yeux, au milieu de trente boules qui ne lui retirent rien, et la partie du joueur attend, intacte. Son résultat se lit à l'écran.
+Trente secondes avec 30 ennemis, en rendu 1920×1080, pendant lesquelles on compte les images en retard. Elle se lance du panneau de pause et se joue dans l'arène, dans une partie à part : le robot du circuit y parcourt la boucle, vu par ses yeux, au milieu de trente boules qui ne lui retirent rien, et la partie du joueur attend, intacte. Son résultat se lit à l'écran. Dans l'échantillon de style (E3), la mesure a la même durée, le même rendu et le même compte, mais se regarde d'une caméra fixe au fond de la ruelle, devant trente goules qui défilent, dans le traitement en cours ; la partie de mesure et son robot tournent en dessous, sans affichage.
 _Éviter_ : benchmark, test de performance
 
 **Image en retard** :

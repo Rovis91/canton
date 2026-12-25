@@ -60,6 +60,18 @@ test('la touche de construction ne pose rien : la porte de la cassée reste ouve
   partie.liberer()
 })
 
+test('une balle tirée à travers la barricade neuve touche le mur du fond de la boutique', async () => {
+  const partie = await creerPartie({ decor: COIN, depart: { x: milieu(PORTES.neuve), z: -6 }, ennemis: [], difficulte: sansDegat(DIFFICULTES.B), barricades: ['neuve', 'abimee'] })
+  const impacts: number[] = []
+  for (let n = 0; n < 30; n++) {
+    partie.avancer({ ...COMMANDES_NEUTRES, tir: n % 10 === 0 })
+    for (const evenement of partie.etat.evenements) if (evenement.type === 'impact') impacts.push(evenement.point[2])
+  }
+  expect(impacts.length).toBeGreaterThan(0)
+  for (const z of impacts) expect(z).toBeCloseTo(BOUTIQUE.z[0], 1)
+  partie.liberer()
+})
+
 // Chaque fermeture et chaque façade : d'où l'on part, et vers où l'on marche (dx, dz).
 const MARCHES: [string, number, number, number, number][] = [
   ['bout ouest de la rue', -17, 0, -1, 0],
