@@ -101,7 +101,7 @@ _Éviter_ : tyrolienne (mot du porteur, à garder pour lui parler), téléphéri
 Ce qui monte et descend le long du câble. Le joueur y met sa commande au panier et l'argent pendant un intermède ; il y trouve l'équipement à l'intermède suivant.
 
 **Commande au panier** :
-Ce que le joueur demande par le panier : armes, munitions, soins, armure, atouts, kits. Elle se paie d'avance et arrive à l'intermède suivant (pour les munitions et les soins, à trancher avec le porteur). À ne pas confondre avec les Commandes, ce que le joueur ou un robot demande à la partie pendant un pas. Ce que le panier rapporte n'est pas une « livraison » : ce mot reste à la remise d'une étape au porteur.
+Ce que le joueur demande par le panier : armes, munitions, soins, armure, atouts, kits. Elle se paie d'avance et arrive à l'intermède suivant (pour les munitions et les soins, à trancher avec le porteur). À ne pas confondre avec les Commandes, ce que le joueur ou un robot demande à la partie pendant un pas. Ce que le panier rapporte se dit « livraison du panier » ; « livraison » seul reste la remise d'une étape au porteur.
 _Éviter_ : courses
 
 **Kit** :
