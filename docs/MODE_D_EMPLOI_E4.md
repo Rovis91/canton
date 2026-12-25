@@ -1,84 +1,45 @@
 # Canton, étape 4 : Xiguan en blocs — mode d'emploi
 
-Ton quartier entier, bâti à partir de ton fichier `Xiguan.json`, en blocs de couleur unie sans texture. Le jeu de l'étape 2 tourne dedans : vagues, argent, barricades, et les achats passent maintenant par le panier du câble. C'est une première version à essayer de l'intérieur, pour juger la structure : les distances, les passages, les escaliers, les ponts.
+Ton quartier entier, en blocs de couleur unie, avec le jeu complet dedans. Les décors, les goules animées et les sons des autres sessions n'y sont pas encore : ici on juge la carte et les règles.
 
-## Lancer
+**Lancer** : double-clique sur `Lancer Canton E4.cmd` dans `C:\Users\antoi\Documents\Netechoppe\canton\.claude\worktrees\e4-carte-en-blocs-7c2a0b`. Laisse la fenêtre noire ouverte ; le jeu s'ouvre dans ton navigateur en une minute au plus. Les touches sont rappelées sur l'écran de départ.
 
-Double-clique sur `Lancer Canton E4.cmd`, dans ce dossier :
+## Une partie, du début à la fin
 
-`C:\Users\antoi\Documents\Netechoppe\canton\.claude\worktrees\e4-carte-en-blocs-7c2a0b`
+1. **Départ au pied de la grue**, sur le quai, face à l'eau ; le quartier est dans ton dos. Un pistolet, un peu d'argent.
+2. **Avant la première vague (45 s)**, dans le carré orange : les touches 1 à 9 inscrivent un article sur ta commande (la même touche le raye et te rembourse). Au début tu n'as de quoi payer qu'un kit de barricade, des soins ou une armure.
+3. **La vague** : les ennemis sortent des carrés rouges au bord de la carte, d'un seul côté à la fois (ouest, est, sud…), de partout à partir de la vague 8. Goule violette, brute plus grande et bleu sombre. Un ennemi devient jaune juste avant de frapper : écarte-toi.
+4. **Entre deux vagues**, reviens à la grue : ta commande précédente t'y attend, et tu commandes pour la suite. Tout attend une vague, même les soins.
+5. **Barricades** : quatre cadres orange (fenêtre des logis, pont de l'auberge à l'étage, porte du restaurant, porte de la halle aux poissons). Entre deux vagues, tiens E devant un cadre pour y poser un kit.
+6. **La partie finit à ta mort** : l'écran donne la vague atteinte et la durée ; « Rejouer » repart de la grue.
 
-Une fenêtre noire s'ouvre (laisse-la ouverte), prépare le jeu pendant une minute au plus, puis l'ouvre dans ton navigateur. Prends bien celui dont le nom finit par « E4 », dans ce dossier-là. Le lanceur du dossier principal (`C:\Users\antoi\Documents\Netechoppe\canton\Lancer Canton.cmd`) ouvre toujours l'arène de l'étape 2 : les deux peuvent tourner en même temps.
+## Nouveau depuis ton dernier essai
 
-Les touches sont celles de l'étape 2, rappelées sur l'écran de départ ; les chiffres vont maintenant de 1 à 9 au panier.
+- **La planche** entre l'appartement et le marché remplace le balcon et le pont (ta demande).
+- **Objets cassables**, en tirant dessus (les ennemis les cassent aussi, rien ne se répare) : deux **cloisons fines** claires (porte de l'auberge, porte des ateliers : six balles ouvrent un raccourci), deux **palissades** de pieux sombres (halle aux poissons, logements), quatre **tas de caisses** (quai, place, cour, rue entre le marché et l'auberge).
+- **Quatre bidons rouges** contre des murs. Une balle l'allume : il clignote une seconde puis explose à 5 m à la ronde. Il tue une goule, entame une brute, casse les cassables, allume le bidon voisin, et te blesse si tu restes près.
+- **Perché ou coincé, tu n'es plus à l'abri** : les ennemis viennent au plus près et te frappent quand même.
 
-## Ce qu'il y a
+## Décidé sans toi (chaque point se défait en une ligne)
 
-- Tu commences sur le quai, au pied de la grue, devant la porte de l'entrepôt, face à l'eau : c'est là qu'arrive le câble venu de l'autre rive. Retourne-toi, le quartier est dans ton dos.
-- Les ennemis arrivent par sept endroits au bord de la carte, marqués d'un carré rouge au sol : les deux bouts du quai, le fond de la cour, le sud de la place, la rue de l'auberge, la ruelle de la halle aux poissons, et l'étage des logements.
-- Plus d'armurerie ni d'infirmerie : tout se commande au panier, au pied de la grue (voir plus bas).
-- Quatre barricades à poser avec un kit, chacune dans un cadre orange : la fenêtre des logis, le pont de l'auberge (à l'étage), la porte du restaurant, la porte de la halle aux poissons.
-- L'escalier D (de l'entrepôt au toit-terrasse) est raccourci d'un mètre, comme convenu. Ton fichier n'est pas modifié.
+- **Un fronton de 2 m sur la halle aux poissons** : de la brèche de l'auberge haute, un saut en courant te posait sur son toit, hors d'atteinte.
+- **Les places et la solidité des cassables et des bidons** (cloison 6 balles de pistolet, tas 10, palissade 15).
+- **Chaque vague vient d'un côté** : partie des deux bouts de la carte, elle te faisait attendre son dernier ennemi une demi-minute.
+- **Deux fois plus de brutes à la vague 10** : retranché à l'étage, on la finissait.
+- **Le pistolet garde ses règles** (15 balles, tir continu) ; le modèle d'époque en a 8, au coup par coup.
 
-## Ce que j'ai changé après ton premier essai (ta note : 6/10)
+## Vérifié, et pas vérifié
 
-Ton fichier n'est pas modifié : ces retouches sont écrites à part, et je peux défaire chacune.
-
-- **Le sillon entre murs et planchers** : comblé. Tes planchers s'arrêtaient au milieu des murs ; j'ai prolongé le mur sur l'épaisseur du plancher, la façade est continue du sol au toit.
-- **Les plafonds et les toits** : un toit plat sur les ateliers, le restaurant et la halle aux poissons ; un toit sur la mezzanine du marché, les logements hauts et l'auberge haute. Côté place, le toit du marché porte sur six poteaux.
-- **Le toit-terrasse** n'est plus un cul-de-sac : une brèche de 3 m dans son mur ouest, du côté opposé à l'escalier, par où sauter dans la rue.
-- **L'auberge haute** : on y monte par l'escalier B de la rue du canal, dont le palier donne dessus, ou par la terrasse ; les deux arrivent du même côté. J'ai ouvert une brèche de 3 m dans son mur nord, au-dessus de la porte de l'auberge, par où sauter dans la ruelle sans revenir sur ses pas. En courant et en sautant par cette brèche, on atterrit sur le toit de la halle aux poissons : dis-moi si c'est trop.
-- **À toi de dire** : à l'angle sud-est de l'auberge haute et au bord est du palier de l'escalier B, ton plan n'a pas de garde-corps ; on y tombe de 4,5 m dans le couloir le long de l'escalier. Je n'y ai pas touché.
-- **Les logements hauts et le marché** (ta remarque du second essai : « juste une planche, parce que c'est un appartement ») : plus de balcon, plus de pont, plus de poteaux. Une planche part d'une fenêtre de l'appartement, sur sa façade côté marché, et traverse la rue jusqu'à la mezzanine. Elle fait 1,6 m de large (deux planches côte à côte, pour que les ennemis puissent y passer), sans garde-corps. La grande baie de l'appartement côté cour, qui donnait sur le balcon, a maintenant un garde-corps bas : on peut sauter par-dessus dans la cour.
-- **Le pont de l'auberge et le pont de l'entrepôt** : maçonnés, avec une poutre sous chaque rive et deux piliers au milieu de la rue.
-- **La terrasse de l'auberge** : elle flottait au-dessus de la rue du canal ; elle porte sur six piliers, on passe dessous. Ses bouts de murs sans rien dessous sont devenus des garde-corps.
-
-- **Le départ au pied de la grue** (ta décision rapportée par la session de E3 : « une relance doit démarrer au pied de la grue ») : j'ai posé une grue en blocs sur le quai, flèche tendue vers l'autre rive, et le départ à son pied.
-
-Pas fait : l'élément de décor au centre de la place, pour plus tard comme tu l'as dit.
-
-## La commande au panier
-
-Selon tes quatre réponses du 2026-12-25.
-
-- **Où** : au pied de la grue, dans le carré orange où tu commences, près de la caisse orange (le panier) pendue au câble. Nulle part ailleurs.
-- **Quand** : pendant l'intermède seulement. La liste s'affiche dès que tu es dans le carré.
-- **Comment** : les touches 1 à 9 inscrivent un article sur ton papier ; l'argent part tout de suite. Tant que la vague n'a pas commencé, la même touche raye l'article et te rend l'argent. Le kit de barricade (touche 9) fait exception : chaque appui en ajoute un, jusqu'à quatre ; l'appui suivant (ou un appui quand tu n'as plus de quoi en payer un autre) les raye tous. Les munitions ne se commandent que si tu portes déjà une arme achetée : une arme commandée arrive pleine.
-- **La livraison** : le panier remonte quand la vague commence et redescend quand elle finit (à l'écran, la caisse orange ne bouge pas encore). Rien n'est donné sur le moment, pas même les munitions ni les soins : il faut prévoir une vague à l'avance. La livraison t'attend au pied de la grue aussi longtemps qu'il faut ; tu la prends en passant dans le carré, même en pleine vague.
-- **Loin du panier**, une ligne à gauche te dit où en est ta commande : sur ton papier, en route, ou arrivée.
-- **Les barricades** : poser demande un kit et ne coûte plus rien sur place (E tenue devant un cadre orange, entre deux vagues). Une barricade abîmée ne se répare pas ; tombée, tu en reposes une avec un autre kit. Le nombre de kits que tu portes est écrit en bas à gauche.
-- **Les soins** te rendent toute ta vie au moment où tu prends la livraison (y compris celle du Cuir épais commandé en même temps), l'armure de même.
-
-Conséquence à connaître : l'argent du début ne paie aucune arme (au mieux un kit, des soins ou une armure, selon la difficulté), et rien n'arrive avant la fin de la première vague. La première vague se joue donc au pistolet, sans barricade.
-
-## Ce qui n'y est pas encore
-
-- Les ennemis sont debout : la goule (1,80 m, violette) et la brute (2,20 m, plus large, bleu sombre). Ce sont encore de simples blocs, l'habillage viendra plus tard. Ils se comportent comme les boules de l'étape 2, mais on ne saute plus par-dessus, et une balle les touche des pieds à la tête. Pas de tir à la tête.
-- Perché sur une caisse ou un étal, ou coincé entre deux caisses, tu n'es plus à l'abri : les ennemis viennent au plus près et te frappent quand même, avec plus d'allonge. Reste un abri que je connais : le milieu d'un grand toit (celui de la halle aux poissons, où l'on arrive d'un saut en courant depuis la brèche de l'auberge haute). À toi de dire si je ferme ce saut par un garde-corps.
-- Pas d'objets cassables (cloisons, palissades, tas de caisses, bidons), pas de portique sur la place.
-- Les vagues sont celles de l'arène, pas encore réglées pour un quartier bien plus grand. Les deux premières arrivent par les deux bouts du quai, à cinquante mètres de toi ; les suivantes viennent de plus loin.
+- **Vérifié** : 481 tests ; 300 parties jouées par trois robots (un qui recule, un qui se retranche à huit endroits, un qui court) sans ennemi bloqué ni coup reçu sans avertissement ; une partie entière d'un robot dans la vraie page, de la grue à l'écran de fin, sans erreur ; le panier joignable de partout par deux chemins, à 11,5 s en courant du point le plus loin.
+- **À savoir** : retranché sur la mezzanine derrière le pont de l'auberge, sur la terrasse de l'auberge ou dans le restaurant, un robot tient presque toujours jusqu'à la vague 10.
+- **Pas vérifié** : une partie à la main, clavier et souris (mon navigateur ne prend pas la souris du jeu) ; la fluidité sur ta machine ; le plaisir de jeu.
+- **Pas fait** : le portique de la place ; décor, goules animées et sons attendent ton accord pour être réunis ici.
 
 ## Ce que j'aimerais savoir
 
-Sur le panier :
-
-- Attendre une vague pour tout, même les soins : bon dilemme, ou trop dur ?
-- Revenir au quai à chaque intermède : est-ce le trajet à risque que tu voulais, ou une corvée dans un quartier de cette taille ?
-- La première vague sans rien pouvoir acheter : ça te va, ou veux-tu un kit ou une arme dès le départ ?
-- La liste à neuf touches se lit-elle bien ?
-
-Sur les retouches :
-
-- Les toits plats te vont-ils, ou veux-tu des toits en pente ?
-- Les deux brèches pour sauter : au bon endroit, de la bonne taille ?
-- La planche entre l'appartement et le marché : est-ce ce que tu avais en tête (largeur, endroit) ?
-- Sous les ponts et sous la terrasse : est-ce que ça tient debout à l'œil, maintenant ?
-
-Sur le quartier, si tu ne l'as pas déjà dit :
-
-1. La taille du quartier : trop grand, trop petit, ou bien pour une partie ?
-2. Les passages : y a-t-il un endroit où tu te cognes, où tu restes coincé, où tu ne passes pas alors que tu devrais ?
-3. Les quatre escaliers et les trois ponts : se prennent-ils bien, en marchant et en courant ?
-4. Les ennemis : y a-t-il un endroit où ils restent bloqués, ou un chemin qu'ils devraient prendre et ne prennent pas ?
-5. Les barricades : bien placées, ou à déplacer (où) ?
-6. Les arrivées des ennemis : y en a-t-il une trop près de toi, ou trop loin ?
+1. Revenir au quai à chaque intermède : bon trajet à risque, ou corvée ?
+2. La première vague sans achat utile : ça te va ?
+3. Cassables et bidons : bien placés, assez solides, assez dangereux ?
+4. Les vagues par côté : devine-t-on d'où ça vient ? Trop facile à tenir ?
+5. Le fronton de la halle : on le garde ?
+6. Un endroit où tu te sens intouchable, ou piégé ?
