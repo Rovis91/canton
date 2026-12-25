@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
-import { GRILLE, type Pave } from './decor.ts'
+import { GRILLE, endroit, type Pave } from './decor.ts'
 import { creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, PAS, creerPartie } from './partie.ts'
-import { PLAN, decorDuPlan, type Plan } from './xiguan.ts'
+import { LIEUX, PLAN, decorDuPlan, type Plan } from './xiguan.ts'
 
 const decor = decorDuPlan(PLAN)
 const min = (p: Pave, axe: 0 | 1 | 2) => p.centre[axe] - p.taille[axe] / 2
@@ -23,6 +23,24 @@ test('le dessin est celui du plan, bloc pour bloc : mêmes cotes, plus les seuls
   const ajoutes = decor.dessin!.slice(PLAN.parts.length)
   expect(ajoutes.length).toBeGreaterThan(0)
   for (const p of ajoutes) expect(decor.paves, 'un mur de pourtour dessiné est aussi un mur de collision').toContain(p)
+  // Les couleurs sont celles du plan, sauf les marches : beiges, l'orange étant réservé aux interactions.
+  for (const [i, bloc] of PLAN.parts.entries()) expect(decor.dessin![i]!.teinte, bloc.id).toBe(bloc.kind === 'step' ? '#c9b68f' : (PLAN.colors as Record<string, string>)[bloc.kind])
+})
+
+test('les murs de pourtour restent hors du sol et hors des murs du plan, et montent aussi haut que le plus haut mur du plan', () => {
+  const duPlan = new Set(decor.dessin!.slice(0, PLAN.parts.length))
+  const recoupe = (a: Pave, b: Pave) => Math.abs(a.centre[0] - b.centre[0]) < (a.taille[0] + b.taille[0]) / 2 - 1e-9 && Math.abs(a.centre[2] - b.centre[2]) < (a.taille[2] + b.taille[2]) / 2 - 1e-9
+  const sols = decor.paves.filter((p) => p.type === 'sol')
+  const mursDuPlan = decor.paves.filter((p) => p.type === 'mur' && duPlan.has(p) && min(p, 1) < 1)
+  const ajoutes = decor.paves.filter((p) => p.type === 'mur' && !duPlan.has(p))
+  expect(ajoutes.length).toBeGreaterThan(100)
+  const sommet = Math.max(...PLAN.parts.filter((b) => b.kind === 'wall').map((b) => b.min[1]! + b.size[1]!))
+  for (const m of ajoutes) {
+    const ou = `mur ajouté en x ${m.centre[0]}, z ${m.centre[2]}`
+    expect(sols.some((s) => recoupe(m, s)), `${ou} : sur le sol, en travers d'un passage`).toBe(false)
+    expect(mursDuPlan.some((p) => recoupe(m, p)), `${ou} : dans un mur du plan`).toBe(false)
+    expect([min(m, 1), min(m, 1) + m.taille[1]], ou).toEqual([0, sommet])
+  }
 })
 
 test('hors des escaliers et de l’eau, les collisions sont les blocs du plan, découpés en pavés de 4 m au plus sous les pieds', () => {
@@ -67,6 +85,9 @@ test('chaque escalier se monte par une rampe posée sur les nez de ses marches, 
 test('un plan que le chargeur ne sait pas lire l’arrête : sorte inconnue, marche manquante, escalier qui ne monte pas vers le nord', () => {
   expect(() => decorDuPlan(retouche((blocs) => [...blocs, { ...blocs[0]!, id: 'x', kind: 'lave' }]))).toThrow(/sorte inconnue/)
   expect(() => decorDuPlan(retouche((blocs) => blocs.filter((b) => b.id !== 'A_3')))).toThrow(/escalier A/)
+  // La dernière marche manque : sans elle la rampe s'arrêterait sous l'étage.
+  expect(() => decorDuPlan(retouche((blocs) => blocs.filter((b) => b.id !== 'A_23')))).toThrow(/escalier A n'a pas ses 24 marches/)
+  expect(() => decorDuPlan(retouche((blocs) => [...blocs, { ...blocs[0]!, id: 'tronque', min: [60, 0] }]))).toThrow(/tronque/)
   expect(() => decorDuPlan(retouche((blocs) => blocs.map((b) => (b.id === 'C_5' ? { ...b, min: [b.min[0]!, 0, b.min[2]! + 1] } : b))))).toThrow(/C_5/)
 })
 
@@ -82,12 +103,15 @@ test('une retouche du plan se reporte : un mur déplacé, une caisse ajoutée', 
 test('le sol n’a aucun bord ouvert : au-delà de chaque dalle il y a une dalle, un mur du plan ou un mur de pourtour', () => {
   const sols = decor.paves.filter((p) => p.type === 'sol')
   const murs = decor.paves.filter((p) => p.type === 'mur')
+  // Tout le long de chaque côté de chaque dalle, tous les 10 cm.
+  const ouverts: string[] = []
   for (const s of sols)
-    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-      const [x, z] = [s.centre[0] + dx * (s.taille[0] / 2 + 0.1), s.centre[2] + dz * (s.taille[2] / 2 + 0.1)]
-      const ferme = sols.some((p) => dans(p, x, p.centre[1], z)) || murs.some((p) => dans(p, x, 1, z))
-      expect(ferme, `bord ouvert en x ${x.toFixed(1)}, z ${z.toFixed(1)}`).toBe(true)
-    }
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const)
+      for (let t = -0.5 + 1e-3; t < 0.5; t += 0.1 / GRILLE) {
+        const [x, z] = [s.centre[0] + dx * (s.taille[0] / 2 + 0.1) + dz * t * s.taille[0], s.centre[2] + dz * (s.taille[2] / 2 + 0.1) + dx * t * s.taille[2]]
+        if (!sols.some((p) => dans(p, x, p.centre[1], z)) && !murs.some((p) => dans(p, x, 1, z))) ouverts.push(`x ${x.toFixed(1)}, z ${z.toFixed(1)}`)
+      }
+  expect(ouverts).toEqual([])
   // Et le plan en laisse : sans le pourtour, ce test échouerait.
   const plan = new Set(decor.dessin)
   expect(murs.some((p) => !plan.has(p) && p.centre[2] < 2), 'le quai est fermé côté canal par un mur qui ne se dessine pas').toBe(true)
@@ -106,27 +130,60 @@ test('sur chacun des quatre escaliers, le joueur monte et descend en marche et a
   for (const escalier of PLAN.stairs)
     for (const sprint of [false, true]) {
       const [x, , z] = escalier.foot
+      const [, nord, , longueur] = escalier.rect as [number, number, number, number]
       const partie = await creerPartie({ decor: { ...decor, depart: { x: 65, z: 97 } }, depart: { x: x!, z: z! - 0.5, pieds: 1 }, ennemis: [] }) // lâché sur le bas de la rampe : le pied de D est contre un mur
       const cas = `escalier ${escalier.id}, ${sprint ? 'sprint' : 'marche'}`
       for (let pas = 0; pas < 30; pas++) partie.avancer(COMMANDES_NEUTRES) // le temps de se poser
       let enLAir = 0
-      /** Avance vers le nord (lacet 0) ou vers le sud jusqu'à cette hauteur des pieds. */
-      const jusqua = (lacet: number, arrive: (pieds: number) => boolean) => {
-        for (let pas = 0; !arrive(partie.etat.joueur.pieds); pas++) {
+      /** Avance vers le nord (lacet 0) ou vers le sud jusqu'à ce que le joueur soit arrivé. */
+      const jusqua = (lacet: number, arrive: (joueur: { z: number; pieds: number }) => boolean) => {
+        for (let pas = 0; !arrive(partie.etat.joueur); pas++) {
           expect(pas, cas).toBeLessThan(900)
           partie.avancer({ ...avant, lacet, sprint })
           if (!partie.etat.joueur.auSol) enLAir++
         }
       }
-      jusqua(0, (pieds) => pieds > escalier.landing[1]! - 0.05)
-      jusqua(Math.PI, (pieds) => pieds < escalier.landing[1]! / 2)
+      // Jusque sur l'étage, 1,2 m après le haut de la rampe, puis demi-tour : les deux bouts de la rampe sont franchis.
+      jusqua(0, (joueur) => joueur.z < nord - 1.2)
+      expect(partie.etat.joueur.pieds, cas).toBeCloseTo(escalier.landing[1]!, 1)
+      jusqua(Math.PI, (joueur) => joueur.pieds < escalier.landing[1]! / 2)
       const milieu = { ...partie.etat.joueur }
       for (let pas = 0; pas < 5 / PAS; pas++) partie.avancer(COMMANDES_NEUTRES)
       expect(Math.hypot(partie.etat.joueur.z - milieu.z, partie.etat.joueur.pieds - milieu.pieds), cas).toBeLessThan(0.05)
       expect(partie.etat.joueur.auSol, cas).toBe(true)
-      jusqua(Math.PI, (pieds) => pieds < 0.3) // pas jusqu'au sol : le pied de D bute sur un mur, à 1 m (spec E4, question Q4)
+      // Jusqu'au sol, 2 m après le pied ; 0,1 m pour D, dont le pied bute sur un mur à 1 m (spec E4, question Q4).
+      jusqua(Math.PI, (joueur) => joueur.z > nord + longueur + (escalier.id === 'D' ? 0.1 : 2))
+      if (escalier.id !== 'D') expect(partie.etat.joueur.pieds, cas).toBeCloseTo(0, 1) // à D, le joueur bute sur le mur avant le bas de la rampe
       expect(enLAir, cas).toBe(0)
       expect(partie.etat.compteurs.mursTraverses, cas).toBe(0)
       partie.liberer()
     }
+})
+
+test('chaque endroit où l’on se tient a son lieu et sa nature, pour le son et la lumière de l’habillage', async () => {
+  const decor = decorDuPlan(PLAN)
+  const ou = (x: number, pieds: number, z: number) => {
+    const e = endroit(decor, x, pieds, z)
+    return e && `${e.lieu}, ${e.nature}`
+  }
+  expect(ou(65, 0, 97)).toBe('place du marché, ciel ouvert')
+  expect(ou(45, 4.5, 46)).toBe('marché et mezzanine, couvert')
+  // Le pont de l'auberge, puis la rue qui passe dessous ; la terrasse ; le milieu de l'escalier A, dans le marché couvert.
+  expect(ou(84, 4.5, 72)).toBe('marché et mezzanine, pont')
+  expect(ou(84, 0, 72)).toBe('marché et mezzanine, rue')
+  expect(ou(95, 4.5, 70)).toBe('place du marché, terrasse')
+  expect(ou(60, 2.2, 59)).toBe('marché et mezzanine, couvert')
+  expect(ou(60, 0, 10)).toBe('quai et halle aux poissons, ciel ouvert')
+  expect(ou(20, 0, 70)).toBe('cour au banian, ciel ouvert')
+  expect(ou(-5, 0, 10)).toBeNull()
+  // Partout où un ennemi peut aller depuis la place, donc partout où le joueur se tient au sol hors des abris.
+  const navigation = await creerNavigation({ ...decor, depart: { x: 65, z: 97 } })
+  const relies = navigation.polygones().filter((p) => navigation.chemin({ x: 65, y: 0, z: 97 }, p) !== null)
+  expect(relies.length).toBeGreaterThan(1000)
+  expect(relies.filter((p) => !endroit(decor, p.x, p.y, p.z))).toEqual([])
+  navigation.liberer()
+  // Un sol que le partage des lieux ne connaît pas arrête le chargement.
+  const inconnu = { ...PLAN, parts: [...PLAN.parts, { ...PLAN.parts.find((b) => b.id === 'quai_0')!, id: 'jardin_0' }] }
+  expect(() => decorDuPlan(inconnu)).toThrow('jardin_0')
+  expect(Object.values(LIEUX).flat()).toHaveLength(new Set(Object.values(LIEUX).flat()).size)
 })

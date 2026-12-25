@@ -49,6 +49,15 @@ export interface Surface {
   niveau: number
 }
 
+/** Ce qu'un endroit est pour le son et la lumière de l'habillage (E6) : dans un bâtiment, dehors, dans une rue, sur un pont, sur une terrasse. */
+export type Nature = 'couvert' | 'ciel ouvert' | 'rue' | 'pont' | 'terrasse'
+
+/** Un endroit du décor : un rectangle de sol, le lieu auquel il appartient et sa nature. */
+export interface Endroit extends Surface {
+  lieu: string
+  nature: Nature
+}
+
 /** Le centre d'une entrée des ennemis, à la hauteur de son sol. */
 export interface Entree {
   x: number
@@ -74,6 +83,19 @@ export interface Decor {
   emplacements?: Record<string, Volume>
   /** Les carrés des points d'achat : le joueur y achète quand ses pieds sont dedans, au niveau du carré. */
   pointsDAchat?: Partial<Record<PointDAchat, Surface>>
+  /** Les sols du décor, chacun avec son lieu et sa nature : `endroit` les lit. */
+  endroits?: Endroit[]
+}
+
+/**
+ * L'endroit où se tiennent ces pieds, ceux du joueur ou d'un ennemi : le plus haut sol du décor sous eux, à un demi-mètre près
+ * (sur un escalier, une caisse ou en plein saut, c'est le sol d'en dessous). Null hors de tout sol, et dans un décor sans endroits.
+ */
+export function endroit({ endroits = [] }: Pick<Decor, 'endroits'>, x: number, pieds: number, z: number): Endroit | null {
+  let trouve: Endroit | null = null
+  for (const e of endroits)
+    if (x >= e.x[0] && x <= e.x[1] && z >= e.z[0] && z <= e.z[1] && e.niveau <= pieds + 0.5 && (!trouve || e.niveau > trouve.niveau)) trouve = e
+  return trouve
 }
 
 /** Hors du décor : sous le sol, ou à la verticale d'aucun pavé de sol (au-delà des murs du pourtour). */

@@ -2,13 +2,19 @@
 // Rien n'est recopié à la main : une retouche du plan se reporte au chargement, et un plan que ce fichier ne sait pas lire
 // l'arrête par une erreur. Le repère du plan est celui de decor.ts : origine au nord-ouest, x vers l'est, z vers le sud, en mètres.
 //
-// Les écarts que le jeu impose au plan, tous ici (spec E4, « Écarts ») :
+// Les écarts que ce fichier impose au plan (spec E4, « Écarts » ; ceux qui attendent une réponse du porteur n'y sont pas encore) :
 // - un escalier se dessine avec ses marches, et se monte par une rampe posée sur leurs nez (docs/recherche/rapier-constructions.md § 4) ;
-// - tout ce qui porte le joueur est découpé en pavés de 4 m au plus, sans changer de forme (docs/recherche/rapier.md) ;
-// - le sol du plan n'a pas de bord : un mur de pourtour ferme chaque bord que le plan laisse ouvert, invisible le long du canal ;
-// - les marches ne sont pas orange : l'orange est réservé aux interactions (docs/GUIDE_NIVEAUX.md).
+// - les sols, dalles, caisses et étals sont découpés en pavés de 4 m au plus, sans changer de forme (docs/recherche/rapier.md) ;
+//   les rampes restent d'une pièce (mesuré : le joueur ne s'y enfonce pas) ;
+// - le sol du plan n'a pas de bord : un mur de pourtour d'un mètre d'épaisseur, aussi haut que le plus haut mur du plan, ferme
+//   chaque bord que le plan laisse ouvert ; il est dessiné en sombre, sauf le long du canal, où il ne se dessine pas ;
+// - les marches ne sont pas orange mais beiges : l'orange est réservé aux interactions (docs/GUIDE_NIVEAUX.md).
+// shortcut: un escalier ne se lit que s'il monte vers le nord, et une marche se reconnaît à son nom `<escalier>_<rang>` ; un plan
+// qui fait autrement est refusé par une erreur, à étendre le jour où le porteur en dessine un.
+// shortcut: le pourtour ne ferme que les bords du sol du rez-de-chaussée, et tout mur du plan y compte comme une fermeture quelle
+// que soit sa hauteur ; les bords d'étage restent ceux du plan. À revoir si les mesures de la carte (C11, C37) trouvent une sortie.
 import planDuPorteur from '../../docs/carte/Xiguan.json' with { type: 'json' }
-import { GRILLE, type Decor, type Pave, type TypePave } from './decor.ts'
+import { GRILLE, type Decor, type Endroit, type Nature, type Pave, type TypePave } from './decor.ts'
 
 export type Plan = typeof planDuPorteur
 type Bloc = Plan['parts'][number]
@@ -114,40 +120,63 @@ function pourtour(blocs: Bloc[], hauteur: number): { paves: Pave[]; dessin: Pave
     for (let k = 0; k < zs.length - 1; k++) {
       if (!sol(i, k)) continue
       const [x, z]: [[number, number], [number, number]] = [[xs[i]!, xs[i + 1]!], [zs[k]!, zs[k + 1]!]]
-      // Un bord est déjà fermé si un mur du plan passe en son milieu.
-      const ouvert = (bx: number, bz: number) => !murs.some((b) => dans(b, bx, bz))
-      if (!sol(i, k - 1) && ouvert((x[0] + x[1]) / 2, z[0])) fermer(x, [z[0] - E, z[0]])
-      if (!sol(i, k + 1) && ouvert((x[0] + x[1]) / 2, z[1])) fermer(x, [z[1], z[1] + E])
-      if (!sol(i - 1, k) && ouvert(x[0], (z[0] + z[1]) / 2)) fermer([x[0] - E, x[0]], z)
-      if (!sol(i + 1, k) && ouvert(x[1], (z[0] + z[1]) / 2)) fermer([x[1], x[1] + E], z)
+      // Un bord est déjà fermé si un mur du plan le longe en son milieu : à cheval sur le bord, ou posé juste dehors.
+      const ouvert = (bx: number, bz: number, nx: number, nz: number) => ![0, 0.01].some((e) => murs.some((b) => dans(b, bx + nx * e, bz + nz * e)))
+      if (!sol(i, k - 1) && ouvert((x[0] + x[1]) / 2, z[0], 0, -1)) fermer(x, [z[0] - E, z[0]])
+      if (!sol(i, k + 1) && ouvert((x[0] + x[1]) / 2, z[1], 0, 1)) fermer(x, [z[1], z[1] + E])
+      if (!sol(i - 1, k) && ouvert(x[0], (z[0] + z[1]) / 2, -1, 0)) fermer([x[0] - E, x[0]], z)
+      if (!sol(i + 1, k) && ouvert(x[1], (z[0] + z[1]) / 2, 1, 0)) fermer([x[1], x[1] + E], z)
     }
   return { paves, dessin }
 }
 
-/** Le décor d'un plan : ses pavés de collision, et son dessin, bloc pour bloc celui du plan. Sans départ : le plan n'en fixe pas. */
-export function decorDuPlan(plan: Plan): Pick<Decor, 'paves' | 'dessin'> {
+/**
+ * Le partage du quartier entre les quatre lieux du cahier (§ 6), fixé par la spec de E4 : chaque zone du plan (ses blocs
+ * s'appellent `<zone>_<rang>`), chaque rue et chaque pont appartient à un lieu.
+ */
+export const LIEUX: Record<string, string[]> = {
+  'quai et halle aux poissons': ['quai', 'depot', 'toit', 'poisson', 'street_0', 'street_1', 'street_2', 'street_3', 'street_7'],
+  'place du marché': ['place', 'resto', 'hotel', 'chambres', 'terrasse', 'street_8', 'street_9', 'street_10'],
+  'cour au banian': ['cour', 'atelier', 'logis', 'etage', 'balcon', 'street_5'],
+  'marché et mezzanine': ['marche', 'mezz', 'Ouest', 'Est', 'Nord', 'street_4', 'street_6'],
+}
+/** La nature d'un sol du plan, par sa sorte : le plan n'a pas de toits, un sol de bâtiment (`floor`) est tenu pour couvert. */
+const NATURES: Record<string, Nature> = { floor: 'couvert', open: 'ciel ouvert', street: 'rue', bridge: 'pont', deck: 'terrasse' }
+
+/** Le décor d'un plan : ses pavés de collision, son dessin, bloc pour bloc celui du plan, et ses endroits. Sans départ : le plan n'en fixe pas. */
+export function decorDuPlan(plan: Plan): Pick<Decor, 'paves' | 'dessin' | 'endroits'> {
   const paves: Pave[] = []
   const dessin: Pave[] = []
+  const endroits: Endroit[] = []
   const escaliers = new Map(plan.stairs.map((e) => [e.id, [] as Bloc[]]))
   for (const bloc of plan.parts) {
+    if ([...bloc.min, ...bloc.size].filter(Number.isFinite).length !== 6) throw new Error(`Plan : le bloc ${bloc.id} n'a pas ses six cotes.`)
     const sorte = SORTES[bloc.kind]
     if (!sorte) throw new Error(`Plan : le bloc ${bloc.id} est d'une sorte inconnue, « ${bloc.kind} ».`)
     const type = bloc.kind === 'floor' && bloc.level > 0 ? 'dalle' : sorte.type
     const teinte = bloc.kind === 'step' ? TEINTE_MARCHE : (plan.colors as Record<string, string>)[bloc.kind]
     const p = pave(type, bloc.min, bloc.size, teinte)
     dessin.push(p)
+    const nature = NATURES[bloc.kind]
+    if (nature) {
+      const zone = /^street_\d+$/.test(bloc.id) ? bloc.id : bloc.id.replace(/_\d+$/, '')
+      const lieu = Object.keys(LIEUX).find((nom) => LIEUX[nom]!.includes(zone))
+      if (!lieu) throw new Error(`Plan : le sol ${bloc.id} n'appartient à aucun lieu.`)
+      const [x, y, z] = bloc.min as [number, number, number]
+      endroits.push({ x: [x, x + bloc.size[0]!], z: [z, z + bloc.size[2]!], niveau: y + bloc.size[1]!, lieu, nature })
+    }
     // Une marche est le bloc `<escalier>_<rang>` ; tout autre bloc de la sorte « step » est un palier, un bloc plein.
     const marche = bloc.kind === 'step' ? /^(.+)_(\d+)$/.exec(bloc.id) : null
     if (marche && escaliers.has(marche[1]!)) escaliers.get(marche[1]!)![Number(marche[2])] = bloc
     else if (!sorte.dessinSeul) paves.push(...(sorte.porte ? decoupe(p) : [p]))
   }
   for (const [id, marches] of escaliers) {
-    if (marches.length < 2 || marches.includes(undefined as never)) throw new Error(`Plan : l'escalier ${id} n'a pas ses marches, numérotées de 0 sans trou.`)
+    if (marches.length !== plan.stairs.find((e) => e.id === id)!.steps || marches.includes(undefined as never)) throw new Error(`Plan : l'escalier ${id} n'a pas ses ${plan.stairs.find((e) => e.id === id)!.steps} marches, numérotées de 0 sans trou.`)
     paves.push(...rampe(id, marches))
   }
   // Aussi haut que le plus haut mur du plan : de l'étage, un saut passe par-dessus un mur du rez-de-chaussée.
   const bords = pourtour(plan.parts, Math.max(...plan.parts.filter((b) => b.kind === 'wall').map((b) => b.min[1]! + b.size[1]!)))
-  return { paves: [...paves, ...bords.paves], dessin: [...dessin, ...bords.dessin] }
+  return { paves: [...paves, ...bords.paves], dessin: [...dessin, ...bords.dessin], endroits }
 }
 
 export const PLAN: Plan = planDuPorteur
