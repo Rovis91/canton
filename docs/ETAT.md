@@ -173,7 +173,7 @@ Ce qui existe sur la branche :
 
 En attente du porteur (questions du mode d'emploi) : le traitement et sa phrase d'acceptation ; la brume ; la lisibilité des trois états de la barricade ; la goule, la goule blindée, leur taille basse, le cabré qui dépasse la sphère de E2 ; le son du pistolet et du fusil à pompe ; ses trois chiffres d'images en retard ; les deux signaux d'arrêt ; le prix du changement (cahier § 8).
 
-Quand le porteur a répondu : inscrire le traitement choisi et sa phrase d'acceptation dans `DECISIONS.md` (et le son de chaque arme, la taille des goules, le prix accepté) ; reporter ce qu'il refuse en tickets sous #24 ; fermer #31 puis #24 quand il valide (`WORKFLOW.md`, § 6) ; ne fusionner la branche dans `main` qu'à sa demande ; après la fusion, le lanceur et le mode d'emploi sont à la racine du projet (corriger le chemin de la section « Ouvrir »).
+Quand le porteur a répondu : inscrire le traitement choisi et sa phrase d'acceptation dans `DECISIONS.md` (et le son de chaque arme, la taille des goules, le prix accepté) ; trier ses remarques comme le dit `WORKFLOW.md`, § 6 (Bloquant : ticket sous #24 ; Gênant et Idée : `IDEES.md`) ; à sa validation, fermer #24 et poser l'étiquette git `E3-validée` ; ne fusionner la branche dans `main` qu'à sa demande ; après la fusion, le lanceur est à la racine du projet (corriger le chemin de la section « Ouvrir » du mode d'emploi).
 
 Verdicts de E3 (à recopier dans « Verdicts » à la fusion) :
 
@@ -186,7 +186,7 @@ Verdicts de E3 (à recopier dans « Verdicts » à la fusion) :
 - #28 goules : PASS (`e0cbc56`), mineurs corrigés dans `ac8bdfc`. Fermé.
 - #30 mesures : PASS (`e0cbc56`), mineurs corrigés dans `149995b` et `ac8bdfc`. Fermé.
 - #26 coin de rue : FAIL (`e0cbc56` : un bloquant, le diagnostic de l'étalonnage lisait son interrupteur et non la scène ; le rendu, lui, est confirmé), corrigé dans `67b952d` ; vérification limitée n° 1 : PASS. Fermé.
-- #31 et revue de livraison : VERDICT_LIVRAISON
+- #31 et revue de livraison : FAIL (`7f46ef8` : un bloquant, la question 12 du mode d'emploi demandait d'accepter le prix du cahier § 8 sans le montrer), corrigé dans `d9258e8` ; vérification limitée n° 1 : PASS. Fermé. Non vérifié par les relecteurs : le double-clic réel sur le lanceur, le rythme réel des images, le son entendu, la capture réelle de la souris. Mineurs laissés : le mode d'emploi fait près de deux pages ; `licences-autres.txt` ne cite pas les fichiers CC0 de l'échantillon.
 
 `npm test` : 413 tests ; 25,7 s au commit `e0cbc56`, 40 à 45 s quand d'autres agents chargent la machine (limite C1 : 30 s machine calme). Les tests lents sont ceux de `src/partie/` (E2) ; ceux de l'échantillon prennent 5 s.
 

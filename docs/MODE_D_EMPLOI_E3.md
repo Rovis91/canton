@@ -4,7 +4,7 @@ Un coin de rue de Xiguan où tu te promènes : une rue, une galerie d'arcades à
 
 ## Ouvrir
 
-Double-clique sur `Lancer Echantillon.cmd`, dans le dossier `.claude\worktrees\e3-echantillon-de-style-3fe707` du projet (une copie de travail à part : ce n'est pas le dossier de `Lancer Canton.cmd`). Une fenêtre noire s'ouvre (laisse-la ouverte), prépare l'échantillon, puis l'ouvre dans ton navigateur. Si elle affiche un message en français à la place, rapporte-le tel quel. Pour arrêter : ferme la fenêtre noire. Il peut tourner en même temps que `Lancer Canton.cmd`.
+Double-clique sur `Lancer Echantillon.cmd`, dans le dossier `.claude\worktrees\e3-echantillon-de-style-3fe707` du projet (une copie de travail à part : ce n'est pas le dossier où tu lances d'habitude `Lancer Canton.cmd`). Une fenêtre noire s'ouvre (laisse-la ouverte), prépare l'échantillon, puis l'ouvre dans ton navigateur. Si elle affiche un message en français à la place, rapporte-le tel quel. Pour arrêter : ferme la fenêtre noire. Il peut tourner en même temps que `Lancer Canton.cmd`.
 
 L'échantillon n'est pas mis en ligne : il ne sert qu'à toi, sur ta machine.
 
@@ -49,7 +49,7 @@ Les lettres A, B, C désignent à la fois les traitements et les sons : réponds
 ## Ce que tu dois savoir
 
 - **Seul le tir des deux armes est fait.** Rechargement, pas, coups des goules, ambiance : la note `docs/recherche/sons-v1.md` dit où les trouver, ils viendront avec le jeu.
-- **Origine des sons proposés.** Les six tirs viennent d'une banque donnée au domaine public par ses auteurs (`docs/SONS.md`). Réserve : le site des auteurs est fermé ; cette licence ne se lit plus que sur la page d'OpenGameArt, déposée par un administrateur de ce site, pas dans l'archive elle-même. Les enregistrements saturent un peu à l'origine : écoute si cela te gêne.
+- **Origine des sons proposés.** Les six tirs viennent d'une banque donnée au domaine public par ses auteurs (`docs/SONS.md`). Réserve : le site des auteurs est fermé ; cette licence n'a été lue que sur la page d'OpenGameArt, déposée par un administrateur de ce site, pas dans l'archive elle-même. Les enregistrements saturent un peu à l'origine : écoute si cela te gêne.
 - **Le tir actuel du jeu est à remplacer.** Le son du pistolet de l'étape 1 (`src/jeu/tir.wav`) a une origine douteuse et il est déjà dans le dépôt public. À remplacer par celui que tu choisis ici avant toute mise en ligne du jeu.
 - **Ce qui est du goût, donc à toi.** Teintes, densité de la brume, force des lumières, allure des goules : tout se règle, dis ce qui te gêne.
 - **La pluie de C** tombe sur la rue et la ruelle, pas sous la galerie. Les lampes sont peintes dans le décor, elles n'éclairent pas les goules.
