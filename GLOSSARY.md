@@ -136,7 +136,7 @@ Le second ennemi de E2 : plus grosse, plus lente, elle encaisse beaucoup plus de
 _Éviter_ : tank, boss, élite (réservé à l'extension)
 
 **Goule** :
-Ce que le joueur voit à la place de la boule : dans l'échantillon à E3, dans le jeu à E6. Une créature de création propre, basse et ramassée (lecture de l'auteur, cahier § 8). Elle habille la boule sans changer son volume de jeu ; le code et la spec de E2 disent toujours « boule ».
+Ce qu'on voit à la place de la boule : dans l'échantillon à E3, dans le jeu à E6. Une créature de création propre, basse et ramassée (lecture de l'auteur, cahier § 8). Elle habille la boule sans changer son volume de jeu ; le code et la spec de E2 disent toujours « boule ».
 _Éviter_ : zombie, mort-vivant, monstre, mutant
 
 **Goule blindée** :

@@ -17,7 +17,7 @@ Pour relire du code :
 
 Outils `mcp__Claude_Browser__*`, sur le jeu construit de ton clone servi par `npx vite preview --port <port libre>` (4173, 4183 et 5173 sont à l'auteur). Arrête ton serveur à la fin.
 
-Ce volet refuse le verrou du pointeur et, quand il est caché, ne dessine aucune image (aucun `requestAnimationFrame`, minuteries normales). Recette vérifiée à E1 (`f00e1d5`), étape 2 corrigée à E2 (`432acfc`) :
+Ce volet refuse le verrou du pointeur et, quand il est caché, ne dessine aucune image (aucun `requestAnimationFrame`). Recette vérifiée à E1 (`f00e1d5`), étape 2 corrigée à E2 (`432acfc`) :
 
 1. Navigue vers une ressource non-HTML de la même origine (le `.wav` de `dist/assets/`).
 2. Dans la console, avant de charger la page, rends-la « visible » et donne-lui une horloge d'images tenue par un `Worker` (un simple `setTimeout` à la place de `requestAnimationFrame` n'a plus fait avancer le jeu à E2, cause non établie) :
@@ -32,7 +32,7 @@ Ce volet refuse le verrou du pointeur et, quand il est caché, ne dessine aucune
    ```
 3. `history.replaceState(null, '', '/')`, ou `'/?robot=20'` pour le robot sur circuit.
 4. Récupère `/` par `fetch`, pose son DOM (`DOMParser`, `document.importNode`, remplacement de `document.documentElement`) et recrée les balises `<script>` pour qu'elles s'exécutent.
-5. Attends que `window.canton` existe et que le bouton `#jouer` soit actif : jusqu'à 30 s, l'horloge du `Worker` tourne moins vite que l'écran.
+5. Attends que `window.canton` existe et que le bouton `#jouer` soit actif : jusqu'à 30 s ; au-delà, c'est un constat, la page ne démarre pas.
 6. Bouchonne le verrou du pointeur : `document.pointerLockElement` (getter), `canvas#scene.requestPointerLock` (pose le verrou et émet `pointerlockchange` sur `document`), `document.exitPointerLock`.
 7. Fabrique les événements : `KeyboardEvent` sur `window` avec `code` (codes de `src/jeu/touches.ts`), `MouseEvent` `mousedown` et `mouseup` sur `document` (bouton 0 : tir), `mousemove` avec `movementX`.
 
