@@ -33,13 +33,13 @@ TAU = 2 * math.pi
 # Défauts d'une goule ; chaque goule ne dit que ce qui la distingue.
 #   manches : "roulees" ou "sans".  court : pantalon noué sous le genou.  bandes : chevilles bandées.  bottes : bottes de caoutchouc.
 #   chiffon : "hanche", "cou" ou None.  cheveux : "meches" (crâne dégarni) ou "queue".  motif : "carreaux", "matelasse" ou "uni".
-#   tablier, chapeau (de bambou), casse (elle sait casser une barricade) : oui ou non.  ceinture : "lin" ou "corde".  graine : le tirage des taches.
+#   tablier, casse (elle sait casser une barricade) : oui ou non.  ceinture : "lin" ou "corde".  graine : le tirage des taches.
 #   bras, bras_d : épaisseur des bras.  peaux : matière de chaque bras.  tete, pied, hanches, bouffant : proportions.
 #   tenue : ce qui change dans sa façon de se tenir.  allure : (images, pas en degrés, genou, penche, bras, boite, rebond) pour marche et course.
 #   Bornes des contrôles : tris (triangles), octets (poids du fichier), marche et course (m/s).
 DEFAUT = dict(taille=1.66, maigre=1.0, carrure=1.0, voute=10, plaques=0.45, tablier=True, chiffon="hanche", graine=7,
               manches="roulees", court=False, bandes=False, bottes=False, cheveux="meches", motif="carreaux", ceinture="lin",
-              bras=1.0, peaux={"_g": "plaques", "_d": "peau"}, chapeau=False, tete=1.0, pied=1.0, hanches=1.0, bouffant=1.0, casse=False,
+              bras=1.0, peaux={"_g": "plaques", "_d": "peau"}, tete=1.0, pied=1.0, hanches=1.0, bouffant=1.0, casse=False,
               chemise="#4F5A49", pantalon="#3B3936", peau="#8E8973", tris=(1500, 4500), octets=450_000, tenue={},
               allure=dict(marche=(36, 21, 42, 8, 14, 1.0, .5), course=(16, 32, 78, 30, 30, .45, .2)), marche=(0.7, 1.3), course=(2.3, 4.0))
 GOULES = {
@@ -52,9 +52,9 @@ GOULES = {
                    tenue=dict(bassin=(14, 0, 0), cuisse=(-38, -4, 0), jambe=(54, 0, 0), pied=(-28, 0, 0), bras=(-6, 20, 0), avantbras=(-34, 0, 0), main=(-14, 0, 0),
                               tete=(-22, 5, -4), machoire=(12, 0, 0)),
                    allure=dict(marche=(26, 20, 50, 6, 18, 0.0, .5), course=(12, 33, 76, 26, 46, 0.0, .5)), marche=(1.0, 2.0), course=(3.4, 6.0)),
-    # une vieille du marché prise dans ses plaques : épaisse, lente, la peau devenue carapace. Coton noir, chapeau de bambou à large bord.
+    # une vieille du marché prise dans ses plaques : épaisse, lente, la peau devenue carapace. Coton noir, sans tablier.
     "resistante": dict(taille=1.7, maigre=1.2, carrure=1.12, voute=14, plaques=.95, tablier=False, graine=23, bras=1.25, peaux={"_g": "ecailles", "_d": "ecailles"},
-                       motif="uni", chapeau=True, chemise="#34373C", pantalon="#2F3033", peau="#857F6C", pied=1.1,
+                       motif="uni", chemise="#34373C", pantalon="#2F3033", peau="#857F6C", pied=1.1,
                        allure=dict(marche=(42, 17, 34, 6, 8, .5, .5), course=(22, 27, 60, 20, 16, .3, .2)), marche=(0.5, 1.0), course=(1.6, 2.8)),
     # un débardeur du quai devenu énorme : gilet matelassé, ceinture de corde, bottes ; son bras droit, tout en écailles, casse les barricades.
     "brute": dict(taille=1.98, maigre=1.5, carrure=1.18, voute=18, plaques=.6, tablier=False, graine=31, manches="sans", bottes=True, motif="matelasse",
@@ -235,7 +235,6 @@ PEINTRES = dict(
     orange=lambda U, V, c: mel(tissu(U, V, TEINTES["orange"], c, fils=25), hexa(TEINTES["boue"]), marche_douce(.35, .0, V) * .6),
     oeil=lambda U, V, c: np.broadcast_to(hexa(TEINTES["oeil"]), U.shape + (3,)) * (0.85 + 0.15 * nuage(U, V, 4, 2))[..., None],
     cheveux=lambda U, V, c: np.broadcast_to(hexa(TEINTES["cheveux"]), U.shape + (3,)) * (0.7 + 0.6 * bruit(U, V, 40, 2, 8))[..., None],
-    bambou=lambda U, V, c: tissu(U, V, "#A99466", c, fils=12) * (.72 + .4 * ((np.floor(U * 40) + np.floor(V * 12)) % 2))[..., None],
     dessous=lambda U, V, c: np.broadcast_to(np.array([.07, .07, .065]), U.shape + (3,)),
 )
 
@@ -487,9 +486,6 @@ def modeler(c):
         K.nappe(grille[::-1], "tablier", (230, 250))
     K.tube([h(.982, .168, .114, {"bassin": .7, "ventre": .3}), h(.996, .172, .118, {"bassin": .6, "ventre": .4}), h(1.01, .168, .114, {"bassin": .5, "ventre": .5})],
            c["ceinture"], (200, 20), n=14)
-    if c["chapeau"]:  # le chapeau de bambou tressé à large bord des gens du marché, pris dans ses plaques
-        K.tube([dict(c=V3(0, -.03, z), u=Y * r * H, v=X * r * H, w={"tete": 1}) for z, r in ((1.612, .07), (1.596, .25), (1.648, .1), (1.674, .012))],
-               "bambou", (240, 110), n=12, bouts=(False, True))
     if c["cheveux"] == "queue":  # la queue, nouée bas sur la nuque
         q0 = crane(0, 1.585, 1.0)
         K.tube([dict(c=q0 + (Y * .6 - Z * .8) * t * .075 * H, u=X * r * H, v=(Y * .8 + Z * .6) * r * H, w={"tete": 1}) for t, r in ((0, .018), (.5, .02), (1, .009))],

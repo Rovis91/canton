@@ -204,6 +204,15 @@ En attente du porteur : (a) le corps des goules sans modèle repris : partir d'u
 
 Répartition (session mère) : E3 = goules et animations, et garde le cahier ; « canton-histoire » = histoire et référence d'époque ; « canton-objets-3d » = décor et trois modèles d'armes ; « canton-e4-carte » = jeu jouable, carte, règles (la commande au panier y est codée), pose des assets ; « canton-son » = sons. La lumière du quartier et l'assemblage dans le jeu ne sont plus ici. Ne toucher ni à `src/partie/`, `src/jeu/`, `src/son/`, `src/objets/`, ni à `outils/blender/decor/`.
 
+**2026-12-26 : le porteur refuse les goules du premier lot** (ses mots dans `docs/DECISIONS.md`) : trop « bas polygone » à côté des objets, pas le même style, et le chapeau conique est un cliché. Ce qui change :
+
+- Le style a un seul propriétaire, la session des objets (`refs/heads/claude/objets-3d-textures-fcb9e2`) : elle écrit un fichier de réglages de style, des modules partagés et un contrôle automatique. E3 les prend chez elle par leurs chemins, sans fusionner sa branche et sans les modifier.
+- La goule de base est à refaire à ce niveau ; les trois autres et la page attendent. Le squelette, les mouvements et la chute déjà écrits sont à garder s'ils tiennent sur le nouveau corps.
+- Tenues : la référence d'époque d'abord (`docs/EPOQUE.md`, `a5f54dc`), gens ordinaires d'un faubourg marchand, aucun cliché. Le chapeau est retiré du script.
+- Preuve attendue : la goule de base à côté d'un objet du lot, même lumière, même matière, contrôle de style passé.
+- Essai du 2026-12-26 (copie de travail, rien de commité) : le corps actuel lissé à 38 800 triangles avec une image de 2048 px devient un mannequin lisse, pas un corps crédible ; visage et mains restent pauvres. **Le tout-programme n'atteindra pas le niveau des objets.** La suite passe par le générateur libre de corps humains (MPFB 2, greffon de Blender : code GPL, corps CC0), dont le téléchargement attend le oui du porteur lui-même. Sans ce oui, le corps est bloqué.
+- Ce que le premier lot laisse d'utile : la marche sans glissade (la jambe se déduit du sol), les poses des sept mouvements, la page et la chute.
+
 Décisions prises sans le porteur (réversibles, à lui redire) :
 
 - Corps des goules : **tout par programme** pour ce lot (`outils/blender/goules.py`). Le générateur libre de corps humains n'est pas installé sur la machine ; l'installer, c'est télécharger et faire tourner un programme, ce qui demande son oui à lui : la question lui reste posée. Réversible : le squelette, les noms d'os et les mouvements sont écrits pour qu'un autre corps s'y accroche.
