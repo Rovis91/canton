@@ -183,7 +183,12 @@ afficherResultats()
 async function mesurer() {
   // Désactivé jusqu'à la fin : un second clic pendant la préparation lancerait une seconde mesure.
   element<HTMLButtonElement>('mesurer').disabled = true
-  const partieDeMesure = await creerPartie(PARTIE_DE_MESURE)
+  const partieDeMesure = await creerPartie(PARTIE_DE_MESURE).catch(() => null)
+  if (!partieDeMesure) {
+    element<HTMLButtonElement>('mesurer').disabled = false
+    element('avis-mesure').textContent = 'La mesure n’a pas pu démarrer. Recharge la page et relance-la.'
+    return
+  }
   affichage.imposerTaille(RENDU_MESURE)
   panneau.hidden = element('jeu').hidden = true
   element('avis-mesure').textContent = ''

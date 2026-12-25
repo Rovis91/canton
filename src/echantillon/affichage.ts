@@ -52,7 +52,8 @@ const ETIQUETTES = { neuve: ['intacte', 'Neuve'], abimee: ['abimee', 'Abîmée']
 const etalonnage = { value: 0 }
 THREE.Material.prototype.onBeforeCompile = (programme) => {
   programme.uniforms.etalonnage = etalonnage
-  programme.fragmentShader = programme.fragmentShader.replace(
+  // La déclaration en tête, avant tout le reste : elle ne dépend pas de la façon dont le matériau écrit son `main`.
+  programme.fragmentShader = `uniform float etalonnage;\n${programme.fragmentShader}`.replace(
     '#include <tonemapping_fragment>',
     `{
       float l = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722));
@@ -61,7 +62,7 @@ THREE.Material.prototype.onBeforeCompile = (programme) => {
       gl_FragColor.rgb = mix(gl_FragColor.rgb, e, etalonnage);
     }
     #include <tonemapping_fragment>`,
-  ).replace('void main() {', 'uniform float etalonnage;\nvoid main() {')
+  )
 }
 
 export interface Image {
@@ -267,7 +268,6 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
   )
   pluie.frustumCulled = false
   scene.add(pluie)
-
 
   // --- Goules : une copie du modèle par goule, avec son squelette et son lecteur de mouvements ---------------------------
   const MODELES = { boule: goule, blindee }
