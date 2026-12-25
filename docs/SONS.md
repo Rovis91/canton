@@ -84,7 +84,7 @@ Réserves :
 |---|---|---|
 | Pistolet | Type 54, copie du Tokarev TT-33 soviétique (Type 51 dès 1951) | Colt 1911, dont le mécanisme du Tokarev s'inspire |
 | Fusil d'assaut | Type 56, adopté en 1956, copie de l'AK-47 | AK-47 |
-| Fusil de chasse, à la place du fusil à pompe (porteur, 2026-12-26) | fusil de chasse chinois à deux canons côte à côte, calibre 16 ou 12, d'après des modèles soviétiques et allemands ; usines de Huinan (1952), de Qiqihar (1954) et de Chongqing (1955), pour les chasseurs et la garde des récoltes | SPAS-12 et souffle grave, le « B » du porteur : arme moderne, prise pour le bruit seul |
+| Fusil de chasse, à la place du fusil à pompe (porteur, 2026-12-26) | fusil de chasse chinois à deux canons côte à côte, calibre 16 ou 12, d'après des modèles soviétiques et allemands ; usines de Huinan (1952), de Qiqihar (1954) et de Chongqing (1955), pour les chasseurs et la garde des récoltes (un deux-canons avant 1960 : probable, pas prouvé) | SPAS-12 et souffle grave, le « B » du porteur : arme moderne, prise pour le bruit seul |
 
 Sources, lues le 2026-12-25 : [Type 54](https://en.wikipedia.org/wiki/Type_54_pistol), [TT-33](https://en.wikipedia.org/wiki/TT_pistol), [Type 56](https://en.wikipedia.org/wiki/Type_56_assault_rifle), [PPSh-41](https://en.wikipedia.org/wiki/PPSh-41), [Winchester Model 12](https://en.wikipedia.org/wiki/Winchester_Model_1912).
 

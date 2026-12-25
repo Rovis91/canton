@@ -249,7 +249,7 @@ Suivis, hors de E3 :
 
 ## Son
 
-Mis à jour le 2026-12-26, après le choix du fusil par le porteur. Branche `claude/son-design-sonore-291c5c`, pas fusionnée. Spec : issue #41 ; tickets #42 (banque), #43 (moteur), #44 (page), #49 (retours du porteur), #51 (musiques à juger, branchement) et #53 (deuxième écoute) fermés ; #55 (fusil de chasse) en relecture. Brancher le son dans le jeu : `BRANCHER_LE_SON.md`. La banque est cherchée dès E3 à la demande de la session principale ; les sons n'entrent dans le jeu qu'à E6, comme le dit le cahier (à reporter dans `DECISIONS.md` à la fusion).
+Mis à jour le 2026-12-26, après le choix du fusil par le porteur. Branche `claude/son-design-sonore-291c5c`, pas fusionnée. Spec : issue #41 ; tickets #42 (banque), #43 (moteur), #44 (page), #49 (retours du porteur), #51 (musiques à juger, branchement), #53 (deuxième écoute) et #55 (fusil de chasse) fermés. Brancher le son dans le jeu : `BRANCHER_LE_SON.md`. La banque est cherchée dès E3 à la demande de la session principale ; les sons n'entrent dans le jeu qu'à E6, comme le dit le cahier (à reporter dans `DECISIONS.md` à la fusion).
 
 **Ce que le porteur a répondu**
 
@@ -272,7 +272,7 @@ Mis à jour le 2026-12-26, après le choix du fusil par le porteur. Branche `cla
 
 **Décisions prises sans le porteur** (autonomie laissée le 2026-12-25 ; toutes réversibles sur la page ou en une ligne)
 
-- Fusil de chasse chinois à canons côte à côte plutôt qu'une autre arme : c'est la seule arme à plombs d'époque trouvée, et elle garde le rôle du fusil à pompe. Son tir vient d'un SPAS-12, arme moderne, prise pour le bruit seul.
+- Fusil de chasse chinois à canons côte à côte plutôt qu'une autre arme : le porteur l'a demandée, des fusils de chasse chinois des années 50 sont attestés, et elle garde le rôle du fusil à pompe. Le deux-canons lui-même avant 1960 : probable, pas prouvé. Son tir vient d'un SPAS-12, arme moderne, prise pour le bruit seul.
 - Rechargement du fusil de chasse : montage de bruits de fusils à pompe, faute de mieux sans compte ; le candidat A sert en attendant.
 - Pas de bruit de verre du tout, plutôt qu'un quatrième essai.
 - Gong au début d'une vague, nappe à la fin : deux questions sur la page.
@@ -293,7 +293,7 @@ Mis à jour le 2026-12-26, après le choix du fusil par le porteur. Branche `cla
 **À savoir au moment de brancher (E6)**
 
 - Donner `degage` au moteur entre deux salles du même lieu : la carte de E4 nomme pareil deux bâtiments couverts d'un même lieu, le moteur les prendrait pour une seule salle. Le reste des pièges est dans `BRANCHER_LE_SON.md`.
-- Animations des goules (session E3, `6a6b67c`) : un pas de 0,4 à 0,55 m en marche, de 0,7 à 0,8 m en course, donc bruit calé sur l'animation et non tous les 1,4 m. À cette cadence une horde demande bien plus de voix : à écouter en jeu. Le coup tombe 0,5 s après le signal, `goule-attaque` est fort dès 0,2 s. La chute à la mort est calculée, de 2,6 à 5 s (chiffre de la session E3, `9b1f877`) : `chute-corps` part au premier contact avec le sol.
+- Animations des goules (session E3) : elles sont en train de changer ; leurs valeurs se lisent dans le fichier de chaque goule. Premier jet : un pas de 0,4 à 0,8 m, donc bruit calé sur l'animation et non tous les 1,4 m. À cette cadence une horde demande bien plus de voix : à écouter en jeu. Le coup tombe 0,5 s après le signal, `goule-attaque` est fort dès 0,2 s. La chute à la mort est calculée, plusieurs secondes : `chute-corps` part au premier contact avec le sol.
 - Donner `endroit` à chaque bruit placé : sans lui, il prend l'écho du lieu du joueur.
 - En pause, appeler `contexte.suspend()` : sinon le silence qui amène un bruit rare continue de compter.
 - Douze voix au plus : sous une rafale continue face à une petite horde, les tirs passent tous, mais le bruit d'une balle qui touche n'est joué que 6 fois sur 20, le souffle d'une goule 2 sur 8 (mesuré par le sceptique). À faire juger au porteur en jeu.
@@ -313,7 +313,7 @@ Mis à jour le 2026-12-26, après le choix du fusil par le porteur. Branche `cla
 - Ticket #49 et #43 : FAIL le 2026-12-25 sur `c40b24a`, pour un seul constat, l'écho sans test qui rougisse ; test ajouté. Vérification limitée sur `5091714` : PASS.
 - Ticket #51 : FAIL le 2026-12-25 sur `a23afc8`, pour un constat, la notice : pas des goules sans position, fond perdu en rejouant, rechargement trop long. Corrigé ; vérification limitée sur `1ef5506` : PASS, ses trois mineurs corrigés ensuite (tests et notice).
 - Ticket #53 : FAIL le 2026-12-25 sur `8c8a253`, pour un constat, aucune preuve que la pompe sonne plus gros que le pistolet : test et mesure ajoutés. Son premier mineur était le plus grave pour l'oreille : pas et goules avaient jusqu'à 22 dB d'écho de plus qu'avant, l'empreinte étant réglée sur toutes les fréquences alors qu'elle ne rend que les graves. Corrigé, et l'écho se mesure désormais sur de vrais bruits. Vérification limitée sur `b6f6877` : PASS ; refaite par un sceptique neuf sur `d0ef998` : PASS, ses trois mineurs corrigés ensuite (tests et documents).
-- Ticket #55 : en relecture.
+- Ticket #55 : PASS le 2026-12-26 sur `d3a359e` ; ses cinq mineurs corrigés ensuite (textes seulement).
 - Mineurs laissés : trois pannes du vent et du fond sans test (deux côtés au centre, décalage supprimé, `avancer` sans fond) ; réglages de la page sans test (`page.ts`, `mesures.ts`, `situations.ts`) ; sonie mesurée avant l'encodage (0,9 dB d'écart au plus).
 
 ## Mineurs de E1 laissés ouverts
