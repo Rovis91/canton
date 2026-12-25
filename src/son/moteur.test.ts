@@ -1,6 +1,6 @@
 // Le moteur sous Node, avec un faux navigateur qui ne fait que noter : ce que les règles pures décident est bien appliqué.
 import { beforeEach, expect, test, vi } from 'vitest'
-import { ACOUSTIQUES, bruitDePas, NATURES, PAS, VOIX_AU_PLUS, type Endroit } from './acoustique.ts'
+import { ACOUSTIQUES, bruitDePas, ECHO, NATURES, PAS, VOIX_AU_PLUS, type Endroit } from './acoustique.ts'
 import { BANQUE } from './banque.ts'
 import { creerMoteur } from './moteur.ts'
 
@@ -44,6 +44,10 @@ for (const [nom, classe] of Object.entries({
   GainNode: Gain, ConvolverNode: Reverberation, BiquadFilterNode: Filtre, StereoPannerNode: Cote, AudioBufferSourceNode: Source,
   DynamicsCompressorNode: Noeud, DelayNode: Noeud, AudioBuffer: Noeud,
 })) vi.stubGlobal(nom, classe)
+
+// Des candidats fictifs : le porteur a tranché, la vraie banque n'a plus qu'une prise ou un candidat pour ces sons.
+BANQUE['fond-vent'].b = [{ adresse: '/fond-vent-b1.ogg', sonie: -20 }]
+BANQUE['goule-touchee'].b = [-20, -26, -31, -23].map((sonie, i) => ({ adresse: `/goule-touchee-b${i + 1}.ogg`, sonie }))
 
 let noeuds: Noeud[] = []
 let reglages = 0
@@ -127,6 +131,13 @@ test('une seule réverbération est ouverte : celle du lieu du joueur', () => {
     const { value } = entrees[Object.keys(ACOUSTIQUES).indexOf(nom)]!.gain
     expect(value, nature).toBeCloseTo(ACOUSTIQUES[nom].niveau * NATURES[nature].echo)
   }
+  // Tout l'écho passe par un seul réglage, et rien du son direct.
+  const [envoi, ...autres] = crees(Gain).filter((g) => entrees.every((e) => g.vers.includes(e)))
+  expect(autres).toEqual([])
+  expect(envoi!.gain.value).toBe(ECHO)
+  moteur.doserEcho(0)
+  expect(envoi!.gain.value).toBe(0)
+  expect(envoi!.vers).toHaveLength(entrees.length)
   // Une petite pièce dans la halle : même lieu, même nature, seule l'acoustique change.
   moteur.ecouter(oreilles, HALLE)
   moteur.ecouter(oreilles, { ...HALLE, acoustique: 'petite pièce' })
@@ -135,9 +146,9 @@ test('une seule réverbération est ouverte : celle du lieu du joueur', () => {
 
 test('le candidat choisi est celui qui joue', () => {
   const moteur = creer()
-  moteur.choisir({ 'tir-pistolet': 'c' })
+  moteur.choisir({ 'tir-pistolet': 'b' })
   moteur.jouer('tir-pistolet')
-  expect(lus()).toEqual([expect.stringContaining('/tir-pistolet-c')])
+  expect(lus()).toEqual([expect.stringContaining('/tir-pistolet-b')])
 })
 
 test.each(['joueur', 'goule'] as const)('le %s marche sur la matière donnée par le jeu, à sa foulée, sans répéter une prise', (qui) => {
@@ -238,6 +249,8 @@ test('le vent est celui de l’endroit, pour chacune des cinq natures, et il se 
     expect(volume.value / rue, nature).toBeCloseTo(NATURES[nature].vent / NATURES.rue.vent)
     expect(aigus.value, nature).toBe(NATURES[nature].aigusDuVent)
   }
+  moteur.avancer()
+  expect(volume.value, 'une rafale').toBeGreaterThan(0)
   moteur.taire()
   expect(volume.value).toBe(0)
 })

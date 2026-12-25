@@ -9,7 +9,7 @@
 1. **Banque : FSD50K**, le jeu de données publié par Freesound. 51 197 sons, dont environ 19 900 en CC0, téléchargeables sans compte. Chaque son retenu est relu sur sa page Freesound.
 2. **Tirs : The Free Firearm Sound Library**, déjà dans le projet.
 3. **Moteur : Web Audio du navigateur, sans bibliothèque**, avec un calcul du placement écrit à la main (gauche-droite, distance, étouffement) pour qu'il se teste sans navigateur.
-4. **Poids** : 2,48 Mo pour tous les candidats, 0,8 à 1,3 Mo une fois les choix faits, soit moins d'un dixième des 15 Mo.
+4. **Poids** : 2,48 Mo pour tous les candidats, 1,2 Mo après les choix du porteur (2026-12-25), soit moins d'un dixième des 15 Mo.
 
 ## Les banques
 

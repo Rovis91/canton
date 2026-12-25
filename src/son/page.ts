@@ -1,13 +1,14 @@
 // La page d'écoute (son.html) : cinq situations, le choix entre les candidats, des questions, et le texte à renvoyer.
-import type { Marcheur } from './acoustique.ts'
-import { BANQUE, NOMS, type NomSon } from './banque.ts'
+import { ECHO, type Marcheur } from './acoustique.ts'
+import { A_CHOISIR, BANQUE, type NomSon } from './banque.ts'
 import { mesurer, texteMesures } from './mesures.ts'
 import { creerMoteur, type BruitRare, type Moteur } from './moteur.ts'
-import { QUESTIONS, relire, texteReponses, TITRES } from './reponses.ts'
+import { ECHOS, QUESTIONS, relire, texteReponses, TITRES } from './reponses.ts'
 import { creerSituations, LIEUX, type Arme, type Lieu } from './situations.ts'
 
 declare const VERSION_DU_JEU: string
-const CLE = 'canton-son-reponses'
+// Deuxième tour : les candidats ont changé de lettre, les réponses du premier ne valent plus.
+const CLE = 'canton-son-reponses-2'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const creer = <K extends keyof HTMLElementTagNameMap>(balise: K, proprietes: Partial<HTMLElementTagNameMap[K]> = {}, ...enfants: (Node | string)[]) => {
@@ -61,7 +62,6 @@ function monter(moteur: Moteur, contexte: AudioContext) {
 
   let arme: Arme = 'pistolet'
   let derriere: Arme | 'goule-alerte' = 'pistolet'
-  let souffle: 'continu' | 'par moments' = 'par moments'
   const lieux = Object.keys(LIEUX) as Lieu[]
 
   $('situations').append(
@@ -85,9 +85,8 @@ function monter(moteur: Moteur, contexte: AudioContext) {
     situation(
       'Une goule approche',
       'Ferme les yeux. Elle part de 28 m, derrière un mur, d’un côté tiré au hasard, puis elle vient te frapper.',
-      reglage('Son souffle :', ...radios('souffle', [['par moments', 'de temps en temps'], ['continu', 'sans arrêt']], souffle, (valeur) => (souffle = valeur))),
       rangee(
-        bouton('Lancer', () => jeu.goule(souffle)),
+        bouton('Lancer', () => jeu.goule()),
         entendu,
       ),
     ),
@@ -102,7 +101,7 @@ function monter(moteur: Moteur, contexte: AudioContext) {
 
   /** « Aucun » laisse A dans les situations : il faut bien y entendre quelque chose. */
   const retenu = (nom: NomSon) => (reponses.sons[nom] === 'aucun' ? 'a' : (reponses.sons[nom] ?? 'a'))
-  for (const nom of NOMS) {
+  for (const nom of A_CHOISIR) {
     moteur.choisir({ [nom]: retenu(nom) })
     const cocher = (valeur: string) => {
       reponses.sons[nom] = valeur
@@ -133,14 +132,18 @@ function monter(moteur: Moteur, contexte: AudioContext) {
     )
   }
 
+  const doser = () => moteur.doserEcho(ECHOS[reponses.questions.echo!] ?? ECHO)
+  doser()
   for (const { cle, question, reponses: options } of QUESTIONS)
-    $('questions').append(
+    // L'écho se règle en haut, sous la main pendant qu'on écoute.
+    $(cle === 'echo' ? 'echo' : 'questions').append(
       creer(
         'fieldset',
         { className: 'son' },
         creer('legend', { textContent: question }),
         rangee(...radios(`question-${cle}`, options.map((o) => [o, o] as const), reponses.questions[cle], (valeur) => {
           reponses.questions[cle] = valeur
+          if (cle === 'echo') doser()
           garder()
         })),
       ),
@@ -171,7 +174,7 @@ function monter(moteur: Moteur, contexte: AudioContext) {
     mesure.disabled = true
     $('resultat').textContent = 'Je calcule…'
     try {
-      $('resultat').textContent = texteMesures(await mesurer(moteur.tampons, contexte.sampleRate, moteur.etat.choix))
+      $('resultat').textContent = texteMesures(await mesurer(moteur.tampons, contexte.sampleRate, moteur.etat.choix, ECHOS[reponses.questions.echo!]))
     } catch (erreur) {
       $('resultat').textContent = `Mesure impossible : ${String(erreur)}`
     }
@@ -179,7 +182,7 @@ function monter(moteur: Moteur, contexte: AudioContext) {
   }
   setInterval(() => moteur.avancer(), 50)
   // Pour les vérifications de l'agent.
-  Object.assign(window, { son: { moteur, jeu, reponses, mesurer: (choix = {}) => mesurer(moteur.tampons, contexte.sampleRate, { ...moteur.etat.choix, ...choix }) } })
+  Object.assign(window, { son: { moteur, jeu, reponses, mesurer: (choix = {}, echo?: number) => mesurer(moteur.tampons, contexte.sampleRate, { ...moteur.etat.choix, ...choix }, echo) } })
 }
 
 const demarrer = $<HTMLButtonElement>('demarrer')

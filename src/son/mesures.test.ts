@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { aigus, niveau, retourNet, traine } from './mesures.ts'
+import { aigus, niveau, retourNet, sousLeDirect, traine } from './mesures.ts'
 
 const F = 48000
 const sinus = (hertz: number, duree = 1, force = 0.5) => Float32Array.from({ length: duree * F }, (_, i) => force * Math.sin((2 * Math.PI * hertz * i) / F))
@@ -33,4 +33,11 @@ test('retour net : trouvé quand un second claquement arrive au bon moment, abse
   }
   expect(retourNet(bruit(true), F, 0.19)).toBeGreaterThan(10)
   expect(Math.abs(retourNet(bruit(false), F, 0.19))).toBeLessThan(2)
+})
+
+test('écho sous le coup : un claquement suivi d’un retour dix fois plus faible le dépasse de 20 dB', () => {
+  const s = new Float32Array(F)
+  s[1000] = 1
+  s[1000 + 0.1 * F] = 0.1
+  expect(sousLeDirect(s, F)).toBeCloseTo(20)
 })

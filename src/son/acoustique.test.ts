@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import {
-  ACOUSTIQUES, acoustique, bruitDePas, creerFoulee, creerRares, etouffement, NATURES, PAS, placer, quiCede, RARES, reponse, varier, VOIX_AU_PLUS,
+  ACOUSTIQUES, acoustique, bruitDePas, creerFoulee, creerRares, etouffement, NATURES, PAS, placer, quiCede, reponse, varier, VOIX_AU_PLUS,
   type Ecouteur, type Endroit, type Nature,
 } from './acoustique.ts'
 import { SONS } from './banque.ts'
@@ -101,8 +101,8 @@ test('bruits rares : jamais moins de 40 s après un danger, et 40 à 120 s entre
     if (hasard() < 0.004) rares.danger((danger = t))
     if (!rares.tour(t)) continue
     nombre++
-    expect(t - danger).toBeGreaterThanOrEqual(RARES.silence)
-    expect(t - dernier).toBeGreaterThanOrEqual(RARES.ecart[0])
+    expect(t - danger).toBeGreaterThanOrEqual(40)
+    expect(t - dernier).toBeGreaterThanOrEqual(40)
     dernier = t
   }
   expect(nombre).toBeGreaterThan(20)

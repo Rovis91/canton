@@ -1,23 +1,23 @@
 import { expect, test } from 'vitest'
-import { NOMS } from './banque.ts'
-import { QUESTIONS, relire, texteReponses, TITRES, VIDE } from './reponses.ts'
+import { A_CHOISIR } from './banque.ts'
+import { ECHO_DE_DEPART, QUESTIONS, relire, texteReponses, TITRES, VIDE } from './reponses.ts'
 import { direction } from './situations.ts'
 
-test('le texte copié reprend chaque son et chaque question, répondus ou non', () => {
+test('le texte copié reprend chaque son à choisir et chaque question, répondus ou non', () => {
   const vide = texteReponses(VIDE)
-  for (const nom of NOMS) expect(vide).toContain(`${TITRES[nom]} : —`)
-  for (const { question } of QUESTIONS) expect(vide).toContain(`${question} —`)
+  for (const nom of A_CHOISIR) expect(vide).toContain(`${TITRES[nom]} : —`)
+  for (const { cle, question } of QUESTIONS) expect(vide).toContain(`${question} ${cle === 'echo' ? ECHO_DE_DEPART : '—'}`)
   expect(vide).not.toContain('Remarques')
 
-  const texte = texteReponses({ sons: { 'tir-pistolet': 'b', 'fond-vent': 'aucun' }, questions: { fond: 'juste' }, remarques: ' trop de vent ' })
-  expect(texte).toContain('Tir de pistolet : B')
-  expect(texte).toContain('Vent : AUCUN')
-  expect(texte).toContain('Le fond du monde est : juste')
+  const texte = texteReponses({ sons: { 'tir-pistolet': 'b', 'goule-mort': 'aucun' }, questions: { dedans: 'juste' }, remarques: ' trop de vent ' })
+  expect(texte).toContain('cartouche du Type 54) : B')
+  expect(texte).toContain('Mort d’une goule : AUCUN')
+  expect(texte).toContain('Entre dedans et dehors, l’écho change : juste')
   expect(texte).toContain('Remarques : trop de vent')
 })
 
 test('les réponses gardées se relisent ; un contenu illisible repart de zéro', () => {
-  const reponses = { sons: { 'pas-eau': 'b' }, questions: { mur: 'juste' }, remarques: 'a' }
+  const reponses = { sons: { 'pas-eau': 'b' }, questions: { echo: 'léger', dedans: 'juste' }, remarques: 'a' }
   expect(relire(JSON.stringify(reponses))).toEqual(reponses)
   for (const casse of [null, '', '{', 'null', '3']) expect(relire(casse)).toEqual(VIDE)
 })

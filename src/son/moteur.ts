@@ -16,7 +16,7 @@
 //
 // shortcut: l'écho est celui du lieu du joueur, même pour un bruit né ailleurs ; à revoir si le porteur l'entend faux.
 import {
-  ACOUSTIQUES, acoustique, bruitDePas, creerFoulee, creerRares, etouffement, NATURES, placer, quiCede, reponse, varier,
+  ACOUSTIQUES, acoustique, bruitDePas, creerFoulee, creerRares, ECHO, etouffement, NATURES, placer, quiCede, reponse, varier,
   type Acoustique, type Ecouteur, type Endroit, type Marcheur, type Position, type Sol,
 } from './acoustique.ts'
 import { BANQUE, CHOIX_DE_DEPART, SONS, type Choix, type NomSon } from './banque.ts'
@@ -65,7 +65,7 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
   const limiteur = new DynamicsCompressorNode(contexte, { threshold: -3, knee: 0, ratio: 20, attack: 0.001, release: 0.1 })
   limiteur.connect(contexte.destination)
   const sortie = gain(1, limiteur)
-  const envoi = gain(1)
+  const envoi = gain(ECHO)
 
   const lieux = Object.fromEntries(
     NOMS_ACOUSTIQUES.map((nom) => {
@@ -317,6 +317,9 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
       for (const v of voix) v.couper()
       this.fond(false)
     },
+
+    /** Part de l'écho : 0 aucun, 1 la force d'origine. */
+    doserEcho: (part: number) => vers(envoi.gain, part, 0.05),
 
     volumeGeneral: (volume: number) => vers(sortie.gain, volume, 0.05),
 

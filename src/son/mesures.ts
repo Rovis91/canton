@@ -1,6 +1,6 @@
 // Ce que la page d'écoute mesure à la place des oreilles que l'agent n'a pas (spec #41, critères 1 à 3) : les situations calculées
 // hors temps réel par le vrai moteur, puis lues en chiffres. Les fonctions de lecture sont pures et testées sous Node.
-import { ACOUSTIQUES, NATURES, type Endroit, type Nature } from './acoustique.ts'
+import { ACOUSTIQUES, ECHO, NATURES, type Endroit, type Nature } from './acoustique.ts'
 import type { Choix, NomSon } from './banque.ts'
 import { creerMoteur, type Lecture, type Moteur } from './moteur.ts'
 
@@ -60,6 +60,13 @@ export function retourNet(signal: Float32Array, frequence: number, retard: numbe
   return energie(retard - 0.005, retard + 0.035) - energie(retard - 0.05, retard - 0.01)
 }
 
+/** De combien de décibels tout ce qui suit le claquement (ses 5 premières millisecondes) est moins fort que lui. */
+export function sousLeDirect(signal: Float32Array, frequence: number): number {
+  const fin = signal.findIndex((v) => Math.abs(v) > 0.05) + Math.round(0.005 * frequence)
+  const energie = (morceau: Float32Array) => db(morceau.reduce((s, v) => s + v * v, 0))
+  return energie(signal.slice(0, fin)) - energie(signal.slice(fin))
+}
+
 /** Une suite de hasards toujours la même : deux mesures de suite rendent les mêmes chiffres. */
 const graine = () => {
   let n = 7
@@ -67,10 +74,11 @@ const graine = () => {
 }
 
 /** Joue `monter` hors temps réel et rend le son des deux oreilles, mêlé. */
-async function rendre(tampons: Map<string, AudioBuffer>, frequence: number, duree: number, choix: Partial<Choix>, monter: (moteur: Moteur) => void) {
+async function rendre(tampons: Map<string, AudioBuffer>, frequence: number, duree: number, choix: Partial<Choix>, echo: number, monter: (moteur: Moteur) => void) {
   const contexte = new OfflineAudioContext(2, Math.ceil(duree * frequence), frequence)
   const moteur = creerMoteur(contexte, { tampons, hasard: graine() })
   moteur.choisir(choix)
+  moteur.doserEcho(echo)
   monter(moteur)
   // Laisse à la réverbération le temps de se mettre en place : les bruits partent à 1 s.
   const rendu = await contexte.startRendering()
@@ -90,8 +98,8 @@ export const LIEUX_MESURES: [string, Endroit][] = [
 ]
 
 export interface Mesures {
-  /** Critère 1 : ce que chaque lieu fait d'un claquement joué comme un tir : sa traîne (s) et son retour de façade (dB). */
-  tir: { lieu: string; traine: number; facade: number }[]
+  /** Critère 1 : ce que chaque lieu fait d'un claquement joué comme un tir : sa traîne (s) et son retour de façade (dB), écho à la force d'origine ; puis de combien de décibels l'écho entier, à la force réglée, reste sous le claquement. */
+  tir: { lieu: string; traine: number; facade: number; sous: number }[]
   /** Critère 2 : ce que le mur enlève au tir, en décibels, en tout et au-dessus de 2 000 Hz. */
   mur: { tout: number; aigus: number }
   /** Critère 3 : de combien de décibels la goule dépasse le fond, au-dessus de 200 Hz. */
@@ -100,9 +108,9 @@ export interface Mesures {
   montee: number
 }
 
-export async function mesurer(tampons: Map<string, AudioBuffer>, frequence: number, choix: Partial<Choix>): Promise<Mesures> {
-  const rendu = (duree: number, ici: Endroit, monter: (moteur: Moteur) => void, sons = tampons) =>
-    rendre(sons, frequence, duree, choix, (moteur) => {
+export async function mesurer(tampons: Map<string, AudioBuffer>, frequence: number, choix: Partial<Choix>, echo = ECHO): Promise<Mesures> {
+  const rendu = (duree: number, ici: Endroit, monter: (moteur: Moteur) => void, sons = tampons, dose = echo) =>
+    rendre(sons, frequence, duree, choix, dose, (moteur) => {
       moteur.ecouter(OREILLES, ici)
       monter(moteur)
     })
@@ -115,8 +123,8 @@ export async function mesurer(tampons: Map<string, AudioBuffer>, frequence: numb
 
   const tir = await Promise.all(
     LIEUX_MESURES.map(async ([lieu, ici]) => {
-      const signal = await rendu(5, ici, bruit('tir-pistolet'), clics)
-      return { lieu, traine: traine(signal, frequence), facade: retourNet(signal, frequence, ACOUSTIQUES.rue.facade!.retard) }
+      const [signal, regle] = await Promise.all([1, echo].map((dose) => rendu(5, ici, bruit('tir-pistolet'), clics, dose)))
+      return { lieu, sous: sousLeDirect(regle!, frequence), traine: traine(signal!, frequence), facade: retourNet(signal!, frequence, ACOUSTIQUES.rue.facade!.retard) }
     }),
   )
 
@@ -154,8 +162,8 @@ const virgule = (n: number, chiffres = 1) => n.toFixed(chiffres).replace('.', ',
 /** Les mesures en français, chacune avec ce que la spec demande. */
 export function texteMesures({ tir, mur, goule, montee }: Mesures): string {
   return [
-    'Un même claquement, temps pour s’éteindre (perdre 40 dB) :',
-    ...tir.map((t) => `  ${t.lieu} : ${virgule(t.traine, 2)} s ; retour de façade ${t.facade > 0 ? '+' : ''}${virgule(t.facade)} dB`),
+    'Un même claquement : force de l’écho, puis, écho à sa force d’origine, temps pour s’éteindre (perdre 40 dB) :',
+    ...tir.map((t) => `  ${t.lieu} : écho ${virgule(t.sous)} dB sous le coup ; ${virgule(t.traine, 2)} s ; retour de façade ${t.facade > 0 ? '+' : ''}${virgule(t.facade)} dB`),
     `Derrière un mur, le tir perd ${virgule(mur.tout)} dB en tout (demandé : 6) et ${virgule(mur.aigus)} dB d’aigus (demandé : 20).`,
     'La goule au-dessus du fond du monde (demandé : 10 dB quand elle va frapper, 3 dB au repos) :',
     ...goule.map((g) => `  ${g.nature} : ${virgule(g.attaque)} dB quand elle va frapper, ${virgule(g.repos)} dB au repos`),

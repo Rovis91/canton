@@ -36,6 +36,12 @@ interface Echo {
   facade?: { retard: number; niveau: number }
 }
 
+/**
+ * Part de l'écho, pour tous les lieux à la fois ; 1 est la force d'origine. Porteur, 2026-12-25 : « 100 fois trop d'écho ». Un dixième
+ * du volume, c'est cent fois moins d'énergie.
+ */
+export const ECHO = 0.1
+
 export const ACOUSTIQUES: Record<Acoustique, Echo> = {
   rue: { duree: 1.3, coupure: 3500, niveau: 0.25, facade: { retard: 0.19, niveau: 0.3 } },
   'ruelle ou cour': { duree: 1.2, coupure: 4000, niveau: 0.6, facade: { retard: 0.09, niveau: 0.2 } },

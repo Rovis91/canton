@@ -76,6 +76,8 @@ export function ranger(fichiers: Record<string, string>, sonies: Record<string, 
 }
 
 export const BANQUE = ranger(FICHIERS, SONIES)
+/** Les sons que le porteur n'a pas encore tranchés. */
+export const A_CHOISIR = NOMS.filter((nom) => Object.keys(BANQUE[nom]).length > 1)
 
 /** Le candidat retenu pour chaque son : A tant que le porteur n'a pas choisi. */
 export type Choix = Record<NomSon, string>

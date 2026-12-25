@@ -1,9 +1,10 @@
 // Ce que le porteur répond sur la page d'écoute, et le texte qu'il me renvoie.
-import { NOMS, type NomSon } from './banque.ts'
+import { ECHO } from './acoustique.ts'
+import { A_CHOISIR, type NomSon } from './banque.ts'
 
 export const TITRES: Record<NomSon, string> = {
-  'tir-pistolet': 'Tir de pistolet',
-  'tir-pompe': 'Tir de fusil à pompe',
+  'tir-pistolet': 'Tir de pistolet (A Colt 1911, B cartouche du Type 54)',
+  'tir-pompe': 'Tir de fusil à pompe (A Winchester, B celui d’avant, asséché)',
   'tir-assaut': 'Tir de fusil d’assaut',
   'recharge-pistolet': 'Recharger le pistolet',
   'recharge-pompe': 'Recharger le fusil à pompe',
@@ -29,19 +30,18 @@ export const TITRES: Record<NomSon, string> = {
   'travail-tole': 'Tôle qui travaille',
   'rare-choc': 'Rare : choc au loin',
   'rare-grincement': 'Rare : grille qui grince',
-  'rare-animal': 'Rare : animal (A corbeau, B hibou)',
+  'rare-animal': 'Rare : hibou',
   'rare-orage': 'Rare : tonnerre',
 }
 
+/** Les forces d'écho proposées, en part de celle d'origine. */
+export const ECHOS: Record<string, number> = { aucun: 0, 'très léger': ECHO, léger: 0.25, moyen: 0.5 }
+export const ECHO_DE_DEPART = 'très léger'
+
 export const QUESTIONS: { cle: string; question: string; reponses: string[] }[] = [
-  { cle: 'dedans', question: 'L’écho change-t-il assez entre dedans et dehors ?', reponses: ['pas assez', 'juste', 'trop'] },
-  { cle: 'mur', question: 'Derrière un mur, le bruit est-il assez étouffé ?', reponses: ['pas assez', 'juste', 'trop'] },
-  { cle: 'approche', question: 'As-tu entendu la goule assez tôt pour réagir ?', reponses: ['oui', 'non'] },
-  { cle: 'souffle', question: 'La goule au repos souffle :', reponses: ['sans arrêt', 'de temps en temps'] },
-  { cle: 'fond', question: 'Le fond du monde est :', reponses: ['trop faible', 'juste', 'trop fort'] },
-  { cle: 'rares', question: 'Veux-tu qu’après un tir, les bruits rares se taisent jusqu’au prochain long silence ?', reponses: ['oui', 'non'] },
-  { cle: 'animaux', question: 'Veux-tu des animaux au loin dans ce quartier mort ?', reponses: ['oui', 'non'] },
-  { cle: 'tir-du-jeu', question: 'Veux-tu que je remplace le tir actuel du jeu par le pistolet que tu as coché ?', reponses: ['oui', 'non'] },
+  { cle: 'echo', question: 'L’écho que tu gardes :', reponses: Object.keys(ECHOS) },
+  { cle: 'dedans', question: 'Entre dedans et dehors, l’écho change :', reponses: ['pas assez', 'juste', 'trop'] },
+  { cle: 'tirs', question: 'Les tirs sont :', reponses: ['trop secs', 'justes', 'encore trop longs'] },
 ]
 
 export interface Reponses {
@@ -50,10 +50,10 @@ export interface Reponses {
   questions: Record<string, string>
   remarques: string
 }
-export const VIDE: Reponses = { sons: {}, questions: {}, remarques: '' }
+export const VIDE: Reponses = { sons: {}, questions: { echo: ECHO_DE_DEPART }, remarques: '' }
 
 export function texteReponses({ sons, questions, remarques }: Reponses): string {
-  const lignes = NOMS.map((nom) => `${TITRES[nom]} : ${sons[nom]?.toUpperCase() ?? '—'}`)
+  const lignes = A_CHOISIR.map((nom) => `${TITRES[nom]} : ${sons[nom]?.toUpperCase() ?? '—'}`)
   const suite = QUESTIONS.map(({ cle, question }) => `${question} ${questions[cle] ?? '—'}`)
   return ['Sons de Canton, mes réponses', '', ...lignes, '', ...suite, ...(remarques.trim() ? ['', `Remarques : ${remarques.trim()}`] : [])].join('\n')
 }
@@ -62,7 +62,7 @@ export function texteReponses({ sons, questions, remarques }: Reponses): string 
 export function relire(texte: string | null): Reponses {
   try {
     const lu = JSON.parse(texte ?? '') as Partial<Reponses> | null
-    return { sons: { ...lu?.sons }, questions: { ...lu?.questions }, remarques: typeof lu?.remarques === 'string' ? lu.remarques : '' }
+    return { sons: { ...lu?.sons }, questions: { ...VIDE.questions, ...lu?.questions }, remarques: typeof lu?.remarques === 'string' ? lu.remarques : '' }
   } catch {
     return structuredClone(VIDE)
   }

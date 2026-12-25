@@ -148,7 +148,7 @@ export function creerSituations(moteur: Moteur, dire: (texte: string) => void, a
       }),
 
     /** Elle part de la halle, derrière le mur, entre dans la rue à mi-chemin et vient frapper. */
-    goule: (souffle: 'continu' | 'par moments') =>
+    goule: () =>
       lancer(async (signal) => {
         approche(true)
         await aller('rue', signal)
@@ -164,7 +164,7 @@ export function creerSituations(moteur: Moteur, dire: (texte: string) => void, a
           respire?.placer(goule, ici.endroit)
           if ((prochain -= TIC) <= 0) {
             respire = jouer('goule-repos', ici)
-            prochain = souffle === 'continu' ? 2.6 : 4 + 3 * Math.random()
+            prochain = 4 + 3 * Math.random()
           }
           marcher(ALLURE.goule * TIC, 'pierre', ici)
           await attendre(TIC, signal)

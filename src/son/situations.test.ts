@@ -24,7 +24,7 @@ function carnet() {
 
 test('lancer une situation fait taire la précédente, l’approche de la goule comprise', async () => {
   const { notes, jeu } = carnet()
-  void jeu.goule('par moments')
+  void jeu.goule()
   await vi.advanceTimersByTimeAsync(3000)
   expect(notes).toContain('goule-repos')
   notes.length = 0
@@ -41,7 +41,7 @@ test('lancer une situation fait taire la précédente, l’approche de la goule 
 test('« Je l’entends » dit où était la goule, et seulement pendant qu’elle approche', async () => {
   const { notes, jeu, vient } = carnet()
   expect(jeu.entendue()).toBeUndefined()
-  void jeu.goule('continu')
+  void jeu.goule()
   // Trop tôt : rien à répondre, mais elle vient toujours.
   expect(jeu.entendue()).toBeUndefined()
   await vi.advanceTimersByTimeAsync(5000)
@@ -56,7 +56,7 @@ test('« Je l’entends » dit où était la goule, et seulement pendant qu’el
 
 test('la goule va jusqu’au coup, puis tout se tait', async () => {
   const { notes, jeu, vient } = carnet()
-  void jeu.goule('par moments')
+  void jeu.goule()
   await vi.advanceTimersByTimeAsync(30_000)
   expect(notes.slice(-3)).toEqual(['goule-attaque', 'joueur-touche', 'taire'])
   expect(vient()).toBe(false)

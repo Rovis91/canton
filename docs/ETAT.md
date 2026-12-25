@@ -249,25 +249,33 @@ Suivis, hors de E3 :
 
 ## Son
 
-Mis à jour le 2026-12-25. Branche `claude/son-design-sonore-291c5c`, pas fusionnée. Spec : issue #41 ; tickets #42 (banque), #43 (moteur), #44 (page). La banque est cherchée dès E3 à la demande de la session principale ; les sons n'entrent dans le jeu qu'à E6, comme le dit le cahier (à reporter dans `DECISIONS.md` à la fusion).
+Mis à jour le 2026-12-25, après la première écoute du porteur. Branche `claude/son-design-sonore-291c5c`, pas fusionnée. Spec : issue #41 ; tickets #42 (banque) et #44 (page) fermés, #43 (moteur) et #49 (retours du porteur). La banque est cherchée dès E3 à la demande de la session principale ; les sons n'entrent dans le jeu qu'à E6, comme le dit le cahier (à reporter dans `DECISIONS.md` à la fusion).
+
+**Ce que le porteur a répondu**
+
+- « Tous les sons ont 100 fois trop d'écho. » Mur : juste. Fond du monde : juste. Goule entendue assez tôt : oui.
+- Goule au repos : de temps en temps. Bruits rares muets après un tir : oui. Animaux au loin : oui, le hibou. Remplacer `src/jeu/tir.wav` : **non**.
+- 27 bruits choisis sur les 29 ; refusés : pas sur le verre cassé, mort d'une goule. Pistolet et fusil à pompe lui sont reproposés à cause des armes d'époque.
+- Les armes doivent être celles de l'armée chinoise des années 50, les mêmes pour le son et la 3D ; à défaut, le bruit de l'arme plus connue dont elles dérivent.
 
 **Fait**
 
-- Banque : 71 candidats pour 29 bruits, 163 fichiers, 2,48 Mo (0,8 à 1,3 Mo une fois un candidat choisi par bruit), tous en CC0 et inscrits dans `SONS.md`. `outils/blender/banque-son.py` les refait depuis les originaux, qui ne sont pas dans le dépôt.
+- Écho : à un dixième de sa force (`ECHO` dans `acoustique.ts`), soit 20 dB ou cent fois moins d'énergie ; `moteur.doserEcho` le règle, et la page le propose en quatre forces. Les tirs ont aussi perdu le retour de leur champ de tir, qui arrivait à 0,2 s.
+- Armes : Type 54 (copie du Tokarev), Type 56 (copie de l'AK-47), et faute de modèle réglementaire un Winchester pour le fusil à pompe. Détail et sources dans `SONS.md` ; transmis à la session des objets 3D (`armes-annees-50.md`, notes partagées).
+- Banque : 83 fichiers, 1,2 Mo, tous CC0 et inscrits dans `SONS.md` ; les candidats recalés sont dans l'historique (`9f9b7e9`). `outils/blender/banque-son.py` les refait depuis les originaux, qui ne sont pas dans le dépôt.
 - Moteur : `src/son/moteur.ts` (mode d'emploi en tête du fichier), règles dans `acoustique.ts`. Il prend l'endroit au format de la carte de E4. Rien n'est branché dans `src/jeu/` ni `src/echantillon/`.
-- Page d'écoute : `Lancer Son.cmd`, port 4185, mode d'emploi `MODE_D_EMPLOI_SON.md`. Ce qu'on entendra : `SON_PROPOSITION.md`.
+- Page d'écoute : `Lancer Son.cmd`, port 4185, mode d'emploi `MODE_D_EMPLOI_SON.md`. Elle ne demande plus que ce qui reste à trancher.
 
 **Mesuré dans le navigateur, sur la page construite**
 
-- Temps pour perdre 40 dB : petite pièce 0,12 s, cour 0,34 s, rue 0,58 s, halle 0,72 s ; retour de façade dans la rue seulement (+18 dB à 0,19 s).
-- Un mur retire 8,5 à 9,3 dB en tout, 21 à 23 dB dans les aigus.
-- Goule derrière un mur à 3 m, avant de frapper : au moins 18 dB au-dessus du fond ; au repos à 6 m : au moins 5 dB. Dans les cinq natures de lieu, pour chaque goule et chaque vent.
-- Les cinq situations et les 71 candidats jouent, chacun son propre fichier même quand on les enchaîne, aucune erreur dans la console.
+- Écho entier sous le claquement : petite pièce 41 dB, rue 35, cour 34, halle 31 (avant : 21, 15, 14 et 11).
+- Un mur retire 8,9 dB en tout, 23,7 dB dans les aigus.
+- Goule derrière un mur à 3 m, avant de frapper : au moins 20 dB au-dessus du fond ; au repos à 6 m : au moins 12 dB, dans les cinq natures de lieu.
 
 **Pas vérifié**
 
-- **Personne n'a rien écouté.** L'agent n'a pas d'oreilles : beauté des sons, naturel des échos, reconnaissance du sol, goule entendue sous une rafale, tout cela est au porteur.
-- Safari et Firefox ; le coût du moteur sur une machine faible ; le bouton « Copier » a été refusé par le navigateur d'essai (le texte se sélectionne alors, Ctrl + C) ; le lanceur a été essayé en ligne de commande, pas par double-clic.
+- **L'agent n'a rien entendu** : si les tirs asséchés claquent bien ou font « pop », et si les nouveaux bruits plaisent, c'est au porteur de le dire.
+- Safari et Firefox ; le coût du moteur sur une machine faible.
 
 **À savoir au moment de brancher (E6)**
 
@@ -275,20 +283,19 @@ Mis à jour le 2026-12-25. Branche `claude/son-design-sonore-291c5c`, pas fusion
 - L'écho est celui du lieu du joueur, même pour un bruit né ailleurs (raccourci noté dans `moteur.ts`).
 - En pause, appeler `contexte.suspend()` : sinon le silence qui amène un bruit rare continue de compter.
 - Douze voix au plus : sous une rafale continue face à une petite horde, les tirs passent tous, mais le bruit d'une balle qui touche n'est joué que 6 fois sur 20, le souffle d'une goule 2 sur 8 (mesuré par le sceptique). À faire juger au porteur en jeu.
-- Manquent : mitrailleuse lourde, tourelles, bidons, interface.
+- Manquent : rechargement du fusil d'assaut, coup de pompe, mitrailleuse lourde, tourelles, bidons, interface.
 
 **En attente du porteur**
 
-- Ses choix sur la page d'écoute et ses réponses aux questions fermées, dont : remplacer `src/jeu/tir.wav` par le pistolet qu'il aura coché.
-- **Question fermée, posée à la livraison** : le moteur (#43) garde un défaut de test, sans effet sur ce qu'on entend. Continuer ainsi, ou attendre une correction de plus ?
-- S'il le veut, de meilleurs rechargements de pistolet à télécharger lui-même (adresses dans le mode d'emploi).
+- Deuxième écoute, cinq minutes : force de l'écho, pistolet, fusil à pompe, verre cassé, mort d'une goule, deux questions.
+- S'il le veut, trois fichiers à télécharger lui-même : rechargement du pistolet TT, pompe du Winchester 1897, rechargement d'AK-47 (adresses dans le mode d'emploi).
 
 **Relectures**
 
-- Note de recherche : PASS (en bas de la note). Spec #41 et lot de tickets : FAIL puis PASS. Banque #42 : FAIL puis PASS, fermé. Page #44 : FAIL trois fois puis PASS sur `01e3cc9`, fermé. Détail en commentaire de chaque issue.
-- Moteur #43 : FAIL à la revue et aux trois vérifications limitées, ouvert ; la méthode arrête là les corrections. Reste un seul constat : le test « bruits rares » (`src/son/acoustique.test.ts`) relit `RARES.silence` au lieu de vérifier 40 ; si quelqu'un baisse ce chiffre, rien ne rougit. Le code livré respecte bien les 40 s. Correction prête : écrire `40` dans ce test et retirer `RARES` de l'import.
-- Revue livraison son : FAIL le 2026-12-25 sur `01e3cc9`, pour ce seul constat ; critères 1 à 4 et 6 à 10 tenus, 11 au porteur.
-- Mineurs laissés : quatre pannes du vent et du fond sans test (rafale nulle, deux côtés au centre, décalage supprimé, `avancer` sans fond) ; sonie mesurée avant l'encodage (0,9 dB d'écart au plus).
+- Note de recherche, spec #41, banque #42, page #44 : PASS. Détail en commentaire de chaque issue.
+- Moteur #43 : arrêté sur un constat, le test « bruits rares » qui relisait sa constante ; corrigé avec le ticket #49, qui rouvrait le moteur.
+- Ticket #49 : en relecture.
+- Mineurs laissés : trois pannes du vent et du fond sans test (deux côtés au centre, décalage supprimé, `avancer` sans fond) ; sonie mesurée avant l'encodage (0,9 dB d'écart au plus).
 
 ## Mineurs de E1 laissés ouverts
 
