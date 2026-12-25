@@ -121,7 +121,7 @@ function generer(paves: Pave[], surfaces: Boite[]): NavMesh {
     cs: CELLULE,
     ch: HAUTEUR_CELLULE,
     // En cellules. Le centre d'une goule garde 20 cm de marge aux murs (4 cellules), celui d'une brute entre donc d'une
-    // vingtaine de centimètres au plus dans un montant de porte ; elle passe sous tout ce qui est plus haut qu'elle ; un ennemi
+    // vingtaine de centimètres au plus dans un montant de porte ; elle passe sous ce qui la dépasse de 10 cm (mesuré : fermé à 2,29 m, ouvert à 2,30 m) ; un ennemi
     // monte une marche de 30 cm, pas un étal ni un garde-corps de 1 m.
     walkableRadius: Math.ceil((RAYON_ETROIT + 0.15) / CELLULE),
     walkableHeight: Math.ceil(HAUTEUR_HAUTE / HAUTEUR_CELLULE),

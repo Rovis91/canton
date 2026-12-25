@@ -38,6 +38,19 @@ test.for([
   partie.liberer()
 })
 
+test('un tir en biais qui passe 15 cm au-dessus de la tête d’une goule la manque ; un tir qui lui tourne le dos aussi', async () => {
+  for (const [lacet, vise] of [[0, goule.hauteur + 0.15], [Math.PI, goule.hauteur / 2]] as const) {
+    const partie = await creerPartie({ depart: { x: 0, z: 8 }, ennemis: [{ type: 'goule', x: 0, z: 4 }], hasard: () => 0 })
+    partie.avancer(COMMANDES_NEUTRES)
+    const { joueur, ennemis } = partie.etat
+    const tangage = Math.atan2(vise - HAUTEUR_YEUX, joueur.z - ennemis[0]!.z)
+    partie.avancer({ ...COMMANDES_NEUTRES, lacet, tangage, tir: true })
+    expect(partie.etat.evenements.map((e) => e.type)).toContain('tir')
+    expect(partie.etat.ennemis[0]!.vie, `lacet ${lacet}`).toBe(B.ennemis.goule.vie)
+    partie.liberer()
+  }
+})
+
 /** Un sol de 40 m sur 20 coupé en deux par un mur, percé d'une porte de 3 m sous un linteau à cette hauteur. */
 const sousLinteau = (hauteur: number): Decor => ({
   paves: [
@@ -86,4 +99,14 @@ test('C24 : une entrée que seul le haut de la silhouette d’une brute rend vis
   expect(await apparus(1.9)).toEqual(['sud', 'sud', 'sud'])
   // Un mur plus haut que la brute la cache tout entière : les ennemis y apparaissent.
   expect(await apparus(brute.hauteur + 0.4)).toEqual(['nord', 'nord', 'nord'])
+})
+
+// Relecture du ticket #46 : la grille s'arrêtait à 1,95 m, et 10 cm de tête de brute au-dessus d'un muret de 2 m ne comptaient pas.
+test('C24 : aucune brute n’apparaît là où le joueur voit le haut d’une brute par-dessus un muret de 1,95 m ou de 2 m', async () => {
+  for (const muret of [1.95, 2]) {
+    const partie = await creerPartie({ decor: derriereUnMuret(muret), difficulte: { ...B, vagues: [{ goules: 0, brutes: 3, entrees: [0], cadence: 0.5 }] } })
+    for (let pas = 0; pas < 4 * 60; pas++) partie.avancer({ ...COMMANDES_NEUTRES, lacet: 0, ecourter: pas < 40 })
+    expect(partie.etat.ennemis.map((e) => (e.z < 0 ? 'nord' : 'sud')), `muret de ${muret} m`).toEqual(['sud', 'sud', 'sud'])
+    partie.liberer()
+  }
 })

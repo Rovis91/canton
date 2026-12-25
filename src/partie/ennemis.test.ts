@@ -994,4 +994,6 @@ test('la grille de la vue sur une entrée couvre la silhouette du plus gros type
   // Aucune bande de plus de 30 cm sans point, des pieds au sommet.
   for (const [rang, h] of [...hauteurs, hauteur].entries()) expect(h - (hauteurs[rang - 1] ?? 0)).toBeLessThanOrEqual(0.3 + 1e-9)
   expect(hauteurs.at(-1)).toBeLessThanOrEqual(hauteur)
+  // Le dernier point est au sommet, à 2 cm près : une tête qui dépasse compte.
+  expect(hauteurs.at(-1)).toBeGreaterThanOrEqual(hauteur - 0.02)
 })

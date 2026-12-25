@@ -203,10 +203,11 @@ const PLACES = [4, 0, 1, 2, 3, 5, 6, 7, 8].map((rang) => ({ x: ((rang % 3) - 1) 
 const PROCHE = 2
 /**
  * La grille des points que le joueur peut voir à une place d'une entrée. Elle couvre
- * la silhouette du plus gros type d'ennemi (les autres sont dedans) : neuf points sur sa largeur, un tous les 30 cm sur sa hauteur.
+ * la silhouette du plus gros type d'ennemi (les autres sont dedans) : neuf points sur sa largeur, un tous les 30 cm sur sa hauteur,
+ * le dernier à un centimètre sous son sommet : une tête qui dépasse d'un muret compte.
  */
 export const GRILLE_VUE = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].flatMap((s) =>
-  Array.from({ length: Math.round(HAUTEUR_HAUTE / 0.3) }, (_, rang) => ({ cote: s * RAYON_LARGE, hauteur: (3 * rang + 1.5) / 10 })),
+  Array.from({ length: Math.ceil(HAUTEUR_HAUTE / 0.3) }, (_, rang) => ({ cote: s * RAYON_LARGE, hauteur: Math.min((3 * rang + 1.5) / 10, HAUTEUR_HAUTE - 0.01) })),
 )
 
 /** Positions d'un groupe d'ennemis posés d'office (mesure, essais), répartis tour à tour entre les entrées, chacun à une place de la sienne. */
