@@ -273,7 +273,7 @@ Mis à jour le 2026-12-25, après la deuxième écoute du porteur. Branche `clau
 - Fusil à pompe : le candidat A sert en attendant son choix. Le SPAS-12 et le Mossberg qui donnent le grave sont des armes modernes, prises pour le bruit seul.
 - Pas de bruit de verre du tout, plutôt qu'un quatrième essai.
 - Gong au début d'une vague, nappe à la fin : deux questions sur la page.
-- Fusil à pompe gardé malgré l'époque : `EPOQUE.md` (branche `claude/histoire-du-quartier-36c2fe`, `b938a85`) n'en trouve aucun en mains chinoises ; l'arme juste serait un fusil de chasse à deux canons.
+- Fusil à pompe gardé malgré l'époque : `EPOQUE.md` (branche `claude/histoire-du-quartier-36c2fe`, `a5f54dc`, relu : PASS) n'en trouve aucun en mains chinoises, ce qui est une absence de preuve.
 - Rechargement du pistolet et pas dans le sable gardés : ses choix, et rien de mieux en CC0 sans compte. Rechargement du fusil d'assaut : celui du pistolet ralenti, en attendant mieux.
 
 **Mesuré dans le navigateur, sur la page construite**
@@ -296,7 +296,7 @@ Mis à jour le 2026-12-25, après la deuxième écoute du porteur. Branche `clau
 - En pause, appeler `contexte.suspend()` : sinon le silence qui amène un bruit rare continue de compter.
 - Douze voix au plus : sous une rafale continue face à une petite horde, les tirs passent tous, mais le bruit d'une balle qui touche n'est joué que 6 fois sur 20, le souffle d'une goule 2 sur 8 (mesuré par le sceptique). À faire juger au porteur en jeu.
 - Écart avec l'histoire, à trancher par le porteur : le pistolet du jeu a 15 balles et tire en continu (`src/partie/arme.ts`), le Type 54 en a 8 et tire coup par coup.
-- Manquent : rechargement du fusil d'assaut, coup de pompe, mitrailleuse lourde, tourelles, bidons (signal et explosion, dans la carte de E4 depuis `f584fc5`), interface ; la poulie et le câble du panier, les socques sur le granit et la pompe à bras, qui sont d'époque.
+- Manquent : rechargement du fusil d'assaut, coup de pompe, mitrailleuse lourde, tourelles, bidons (signal et explosion, dans la carte de E4 depuis `f584fc5`), interface ; la poulie et le câble du panier, le bambou que l'on frappe pour écourter le calme et les socques sur le granit, qui sont d'époque. Interdits par `EPOQUE.md` : compteur qui crépite, sirène électronique.
 
 **En attente du porteur**
 
