@@ -255,6 +255,10 @@ const AJOUTS: Bloc[] = [
   toit('toit_mezz', ETAGE + MUR_HAUT, [40.79, 79.21], [41.79, 81.21]),
   toit('toit_etage', ETAGE + MUR_HAUT, [5.79, 31.21], [40.79, 59.21]),
   toit('toit_chambres', ETAGE + MUR_HAUT, [88.79, 110.21], [44.79, 65.21]),
+  // Le fronton de la halle aux poissons : sa façade sud monte 2 m au-dessus du toit et arrête le saut au sprint depuis la brèche
+  // de l'auberge haute, par où l'on se mettait hors d'atteinte sur le toit. Mesuré : un garde-corps de 1,05 m, et même 1,5 m, se
+  // franchit ; 1,85 m arrête. Décision prise sans le porteur (2026-12-25) : ôter cette ligne rouvre le saut.
+  piece('fronton_halle', 'wall', [88.79, ETAGE, 39.79], [24.42, 2, 0.42]),
   seuil('seuil_toit', 43.79, 28, 0.42, 3),
   seuil('seuil_chambres', 97, 44.79, 3, 0.42),
   // L'auberge haute est ouverte au sud sur le palier de l'escalier B : son plancher va au nu du mur, un poteau porte l'angle du toit.

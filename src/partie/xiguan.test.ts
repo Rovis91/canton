@@ -309,6 +309,17 @@ test('retouches : chaque pièce a son plafond, à moins de 8,5 m au-dessus de so
   expect(sansPlafond(retoucher(PLAN))).toEqual([])
 })
 
+test('retouches : de la brèche de l’auberge haute, un saut au sprint n’atteint pas le toit de la halle aux poissons', async () => {
+  // Sans le fronton : le toit est atteint pour chacun de ces sauts (z 34, pieds 4,5), et le joueur y est hors d'atteinte.
+  for (const quand of [0, 20, 30, 36, 40, 44]) {
+    const partie = await creerPartie({ decor: XIGUAN, depart: { x: 98.5, z: 49, pieds: 4.5 }, ennemis: [] })
+    for (let pas = 0; pas < 3 / PAS; pas++) partie.avancer({ ...COMMANDES_NEUTRES, avant: pas < 80 ? 1 : 0, sprint: true, saut: pas >= quand, lacet: 0 })
+    // Le saut reste tenu : le joueur rebondit dans la ruelle, sous l'étage.
+    expect(partie.etat.joueur.pieds, `saut au pas ${quand}`).toBeLessThan(4)
+    partie.liberer()
+  }
+})
+
 test.for(['goule', 'brute'] as const)('retouches : une %s des logements hauts rejoint la mezzanine par la planche', async (type) => {
   const partie = await creerPartie({ decor: XIGUAN, depart: { x: 46, z: 55.2, pieds: 4.5 }, ennemis: [{ type, x: 26, z: 55.2, pieds: 4.5 }] })
   // Au-dessus de la rue, à la hauteur de l'étage, il n'y a que la planche.
