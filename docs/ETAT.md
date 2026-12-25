@@ -4,7 +4,23 @@ Mis à jour le 2026-12-25.
 
 ## Où on en est
 
-**E2 (boucle en arène) est codée, relue et prête à livrer au porteur le 2026-12-25 ; elle attend ses retours.** Spec : issue #10 de `Rovis91/canton` (ouverte jusqu'à sa validation) ; tickets #11 à #20, tous fermés sur un PASS. Rien n'est en ligne : la publication attend deux gestes que lui seul peut faire (`docs/MISE_EN_LIGNE.md`).
+**E2 (boucle en arène) a été livrée au porteur le 2026-12-25 ; il a joué et rendu ses retours le jour même, en cours de traitement (section « Retours de livraison de E2 », juste dessous).** Spec : issue #10 de `Rovis91/canton` (ouverte jusqu'à sa validation) ; tickets #11 à #20, tous fermés sur un PASS. Rien n'est en ligne : la publication attend deux gestes que lui seul peut faire (`docs/MISE_EN_LIGNE.md`).
+
+### Retours de livraison de E2 (2026-12-25)
+
+Ses mots sont dans `DECISIONS.md` (cinq lignes du 2026-12-25). Tri (`WORKFLOW.md` § 6, point 5) :
+
+- « 2 types d'ennemis et pas 3 » : réponse faite dans la conversation (deux types à E2 selon le cahier § 4 et § 7, même comportement, le démolisseur à E5). Il n'a pas dit si c'est Bloquant, Gênant ou Idée : traité comme une question.
+- Barricades « beaucoup trop faibles », « comme un mur » : solidité ×5, sans ticket (`702b616`). **Question fermée posée au porteur le 2026-12-25, sans réponse à ce jour : jamais cassée (un mur), ou cassable et plus solide (l'état actuel).** « Jamais cassée » = un ticket de plus (règle « détour ou destruction », réparation, robot campeur, C16 et C17) et la simulation à refaire.
+- Munitions « au moins les doubler » : réserves ×2, sans ticket (`702b616`). Total porté ×1,8 (chargeurs inchangés), dit au porteur.
+- Armes toutes portées : cahier v0.7, amendement 1 de la spec (commentaire de #10), ticket #21.
+- Aucune apparition sous ses yeux : cahier v0.7, amendement 1, ticket #22.
+- Simulation de référence sur le code amendé : ticket #23 (C45), bloqué par #21 et #22.
+- « Les ennemis suivent le bruit », pour une V2 : `IDEES.md`.
+
+Choix de l'auteur de l'amendement 1, à montrer au porteur à la prochaine livraison : un achat de munitions remplit toutes les armes pour un seul prix ; ordre fixe pistolet, pompe, assaut ; molette en boucle ; « voir » une entrée = 65 degrés autour de l'axe de la vue et aucun pavé entre les deux ; si toutes les entrées sont vues, la plus éloignée ; le robot tient la dernière arme achetée. Le prix du changement (cahier § 8) lui est montré en même temps.
+
+Questions de la première livraison restées sans réponse : « courir en rond », touches d'achat dans le carré de l'armurerie, réglage GitHub Pages.
 
 E1 (stand de tir) est validée par le porteur le 2026-12-24 : étiquette git `E1-validée`, issue #1 fermée, préréglages B et B, sprint à 11 m/s, ennemi à 4 m/s.
 

@@ -48,7 +48,7 @@ Windows ouvre une fenêtre « touches rémanentes » après cinq appuis rapides 
 - Tes armes sont toujours rangées dans le même ordre : pistolet, fusil à pompe, fusil d'assaut. Avec le seul fusil d'assaut, il est sur la touche 2 ; avec les deux, le fusil à pompe est sur 2 et le fusil d'assaut sur 3. En bas à droite, l'écran montre les munitions de l'arme que tu as en main.
 - Entouré d'ennemis, tu ne sors qu'en tuant ou en sautant par-dessus une boule. Et quand tu pousses dans un coin entre un mur et une boule, ou entre deux boules, tu restes arrêté une demi-seconde à une seconde.
 - Les trois armes ont le même son : le travail du son vient plus tard, comme tu l'as demandé.
-- Les prix, les vagues et la solidité des barricades ont été réglés par des robots sur la difficulté B seulement. A est très clémente.
+- Les prix et les vagues ont été réglés par des robots sur la difficulté B seulement. A est très clémente. La solidité des barricades (cinq fois plus qu'à la première livraison) et les réserves de munitions (doublées) viennent de tes retours.
 - Une partie jouée à la main s'exporte en journal, mais ne se rejoue pas : je ne peux pas la refaire tourner de mon côté pour retrouver un défaut. Décris-moi ce que tu as vu, et à quelle vague.
 
 ## Les cinq parties

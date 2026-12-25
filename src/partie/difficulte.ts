@@ -43,9 +43,9 @@ const [RUE, OUEST, SUD, HALLE, MEZZANINE] = [0, 1, 2, 3, 4]
 // règles tiennent les trois tables, à garder quand on change une valeur :
 // - l'argent de départ, les gains et les primes des vagues 1 à 9 ne paient pas ensemble les deux armes et les trois atouts :
 //   personne n'a tout acheté avant la vague 10 (cahier § 6) ;
-// - l'argent de départ paie une barricade, et une boule seule la casse en quinze coups en B (vingt en A, dix en C), soit un
-//   quart de minute : elle la contourne dès qu'un autre chemin existe à moins d'une soixantaine de mètres (retour du porteur
-//   à la livraison de E2 : « comme un mur »).
+// - l'argent de départ paie une barricade, et une boule seule la casse en quinze coups en B (vingt en A, dix en C), soit
+//   14 s en B, 19 s en A, 9 s en C : elle contourne plus souvent qu'elle ne casse. Une boule blindée la casse en six coups en
+//   B (5 s) : la barricade du pont, au détour de 60 m, tombe encore (retour du porteur à la livraison de E2, DECISIONS.md).
 export const DIFFICULTES = {
   A: {
     nom: 'clément',
