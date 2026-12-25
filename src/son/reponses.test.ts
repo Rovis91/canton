@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
-import { A_CHOISIR } from './banque.ts'
-import { ECHO_DE_DEPART, QUESTIONS, relire, texteReponses, TITRES, VIDE } from './reponses.ts'
+import { ECHO } from './acoustique.ts'
+import { A_CHOISIR, BANQUE, NOMS } from './banque.ts'
+import { ECHO_DE_DEPART, ECHOS, QUESTIONS, relire, texteReponses, TITRES, VIDE } from './reponses.ts'
 import { direction } from './situations.ts'
 
 test('le texte copié reprend chaque son à choisir et chaque question, répondus ou non', () => {
@@ -14,6 +15,11 @@ test('le texte copié reprend chaque son à choisir et chaque question, répondu
   expect(texte).toContain('Mort d’une goule : AUCUN')
   expect(texte).toContain('Entre dedans et dehors, l’écho change : juste')
   expect(texte).toContain('Remarques : trop de vent')
+})
+
+test('la page ne redemande pas un bruit déjà tranché, et part de l’écho du moteur', () => {
+  for (const nom of NOMS) expect(A_CHOISIR.includes(nom), nom).toBe('b' in BANQUE[nom])
+  expect(ECHOS[ECHO_DE_DEPART]).toBe(ECHO)
 })
 
 test('les réponses gardées se relisent ; un contenu illisible repart de zéro', () => {

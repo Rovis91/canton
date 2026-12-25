@@ -87,14 +87,14 @@ Réserves :
 |---|---|---|
 | Pistolet | Type 54, copie du Tokarev TT-33 soviétique (Type 51 dès 1951) | Colt 1911, dont le mécanisme du Tokarev s'inspire ; ou PPSh au coup par coup, même cartouche 7,62 × 25 |
 | Fusil d'assaut | Type 56, adopté en 1956, copie de l'AK-47 | AK-47 |
-| Fusil à pompe | aucun modèle réglementaire trouvé ; des Winchester 1897 et Model 12 auraient été livrés à l'armée nationaliste pendant la guerre (une seule liste le dit, peu sûre) | Winchester Model 12 |
+| Fusil à pompe | aucun modèle réglementaire trouvé ; à défaut, le Winchester Model 12, que les Américains avaient dans le Pacifique et en Corée | Winchester Model 12 |
 
-Sources, lues le 2026-12-25 : [Type 54](https://en.wikipedia.org/wiki/Type_54_pistol), [TT-33](https://en.wikipedia.org/wiki/TT_pistol), [Type 56](https://en.wikipedia.org/wiki/Type_56_assault_rifle), [PPSh-41](https://en.wikipedia.org/wiki/PPSh-41), [Winchester 1897](https://en.wikipedia.org/wiki/Winchester_Model_1897).
+Sources, lues le 2026-12-25 : [Type 54](https://en.wikipedia.org/wiki/Type_54_pistol), [TT-33](https://en.wikipedia.org/wiki/TT_pistol), [Type 56](https://en.wikipedia.org/wiki/Type_56_assault_rifle), [PPSh-41](https://en.wikipedia.org/wiki/PPSh-41), [Winchester Model 12](https://en.wikipedia.org/wiki/Winchester_Model_1912).
 
 À télécharger à la main (compte Freesound gratuit ; CC0 lu sur chaque page le 2026-12-25) :
 
 | Bruit | Page | Ce que l'auteur en dit |
 |---|---|---|
 | Recharger le pistolet | <https://freesound.org/people/GluonFish/sounds/867734/> | réplique d'un pistolet TT, au poids et aux cotes : chargeur, culasse, chien |
-| Pomper le fusil à pompe | <https://freesound.org/people/Guy_Personface/sounds/796560/> | vrai Winchester 1897 pompé, trois vitesses |
+| Pomper le fusil à pompe | <https://freesound.org/people/Guy_Personface/sounds/796560/> | vrai Winchester 1897, l'arme voisine, pompé à trois vitesses |
 | Recharger le fusil d'assaut | <https://freesound.org/people/ser%C3%B8ut%C5%8Dnin--depriv%C9%99d/sounds/674742/> | chargeur d'AK-47, monté à partir de répliques à billes |

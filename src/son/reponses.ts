@@ -3,8 +3,8 @@ import { ECHO } from './acoustique.ts'
 import { A_CHOISIR, type NomSon } from './banque.ts'
 
 export const TITRES: Record<NomSon, string> = {
-  'tir-pistolet': 'Tir de pistolet (A Colt 1911, B cartouche du Type 54)',
-  'tir-pompe': 'Tir de fusil à pompe (A Winchester, B celui d’avant, asséché)',
+  'tir-pistolet': 'Tir de pistolet (A Colt 1911, ton choix, B cartouche du Type 54)',
+  'tir-pompe': 'Tir de fusil à pompe (A Winchester, B ton choix)',
   'tir-assaut': 'Tir de fusil d’assaut',
   'recharge-pistolet': 'Recharger le pistolet',
   'recharge-pompe': 'Recharger le fusil à pompe',

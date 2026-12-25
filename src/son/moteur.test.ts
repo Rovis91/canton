@@ -131,7 +131,7 @@ test('une seule réverbération est ouverte : celle du lieu du joueur', () => {
     const { value } = entrees[Object.keys(ACOUSTIQUES).indexOf(nom)]!.gain
     expect(value, nature).toBeCloseTo(ACOUSTIQUES[nom].niveau * NATURES[nature].echo)
   }
-  // Tout l'écho passe par un seul réglage, et rien du son direct.
+  // Tout l'écho passe par un seul réglage.
   const [envoi, ...autres] = crees(Gain).filter((g) => entrees.every((e) => g.vers.includes(e)))
   expect(autres).toEqual([])
   expect(envoi!.gain.value).toBe(ECHO)
@@ -142,6 +142,18 @@ test('une seule réverbération est ouverte : celle du lieu du joueur', () => {
   moteur.ecouter(oreilles, HALLE)
   moteur.ecouter(oreilles, { ...HALLE, acoustique: 'petite pièce' })
   expect(ouvertes()).toEqual(['petite pièce'])
+})
+
+test('écho : un dixième de la force d’origine ; la voix n’y va que par le réglage, le son direct jamais', () => {
+  expect(ECHO).toBe(0.1)
+  const moteur = creer()
+  const envoi = crees(Gain).find((g) => g.gain.value === ECHO)!
+  noeuds = []
+  moteur.jouer('tir-pistolet')
+  const [direct, echo] = crees(Gain)
+  expect(echo!.vers).toEqual([envoi])
+  expect(direct!.vers).toEqual(crees(Cote))
+  expect(crees(Cote)[0]!.vers).not.toContain(envoi)
 })
 
 test('le candidat choisi est celui qui joue', () => {

@@ -261,7 +261,7 @@ Mis à jour le 2026-12-25, après la première écoute du porteur. Branche `clau
 **Fait**
 
 - Écho : à un dixième de sa force (`ECHO` dans `acoustique.ts`), soit 20 dB ou cent fois moins d'énergie ; `moteur.doserEcho` le règle, et la page le propose en quatre forces. Les tirs ont aussi perdu le retour de leur champ de tir, qui arrivait à 0,2 s.
-- Armes : Type 54 (copie du Tokarev), Type 56 (copie de l'AK-47), et faute de modèle réglementaire un Winchester pour le fusil à pompe. Détail et sources dans `SONS.md` ; transmis à la session des objets 3D (`armes-annees-50.md`, notes partagées).
+- Armes : Type 54 (copie du Tokarev), Type 56 (copie de l'AK-47), et faute de modèle réglementaire le Winchester Model 12 pour le fusil à pompe ; la session des objets 3D est d'accord et n'a commencé aucun modèle. Détail et sources dans `SONS.md`  (résumé : `armes-annees-50.md`, notes partagées).
 - Banque : 83 fichiers, 1,2 Mo, tous CC0 et inscrits dans `SONS.md` ; les candidats recalés sont dans l'historique (`9f9b7e9`). `outils/blender/banque-son.py` les refait depuis les originaux, qui ne sont pas dans le dépôt.
 - Moteur : `src/son/moteur.ts` (mode d'emploi en tête du fichier), règles dans `acoustique.ts`. Il prend l'endroit au format de la carte de E4. Rien n'est branché dans `src/jeu/` ni `src/echantillon/`.
 - Page d'écoute : `Lancer Son.cmd`, port 4185, mode d'emploi `MODE_D_EMPLOI_SON.md`. Elle ne demande plus que ce qui reste à trancher.
@@ -283,6 +283,7 @@ Mis à jour le 2026-12-25, après la première écoute du porteur. Branche `clau
 - L'écho est celui du lieu du joueur, même pour un bruit né ailleurs (raccourci noté dans `moteur.ts`).
 - En pause, appeler `contexte.suspend()` : sinon le silence qui amène un bruit rare continue de compter.
 - Douze voix au plus : sous une rafale continue face à une petite horde, les tirs passent tous, mais le bruit d'une balle qui touche n'est joué que 6 fois sur 20, le souffle d'une goule 2 sur 8 (mesuré par le sceptique). À faire juger au porteur en jeu.
+- Écart avec l'histoire, à trancher par le porteur : le pistolet du jeu a 15 balles et tire en continu (`src/partie/arme.ts`), le Type 54 en a 8 et tire coup par coup.
 - Manquent : rechargement du fusil d'assaut, coup de pompe, mitrailleuse lourde, tourelles, bidons, interface.
 
 **En attente du porteur**
@@ -294,8 +295,8 @@ Mis à jour le 2026-12-25, après la première écoute du porteur. Branche `clau
 
 - Note de recherche, spec #41, banque #42, page #44 : PASS. Détail en commentaire de chaque issue.
 - Moteur #43 : arrêté sur un constat, le test « bruits rares » qui relisait sa constante ; corrigé avec le ticket #49, qui rouvrait le moteur.
-- Ticket #49 : en relecture.
-- Mineurs laissés : trois pannes du vent et du fond sans test (deux côtés au centre, décalage supprimé, `avancer` sans fond) ; sonie mesurée avant l'encodage (0,9 dB d'écart au plus).
+- Ticket #49 et #43 : FAIL le 2026-12-25 sur `c40b24a`, pour un seul constat, l'écho sans test qui rougisse ; test ajouté. Défaut de #43 corrigé.
+- Mineurs laissés : trois pannes du vent et du fond sans test (deux côtés au centre, décalage supprimé, `avancer` sans fond) ; réglages de la page sans test (`page.ts`, `mesures.ts`, `situations.ts`) ; sonie mesurée avant l'encodage (0,9 dB d'écart au plus).
 
 ## Mineurs de E1 laissés ouverts
 
