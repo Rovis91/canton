@@ -6,6 +6,7 @@ import type { NomArme } from '../partie/arme.ts'
 import { DIFFICULTES, type NomDifficulte } from '../partie/difficulte.ts'
 import { PAS, creerPartie, type Etat, type EtatArticle, type Partie } from '../partie/partie.ts'
 import { circuitArene, creerRobot, type Robot } from '../partie/robot.ts'
+import { ROBOTS, creerRobotJoueur, type RobotJoueur } from '../partie/robots.ts'
 import { creerAffichage } from './affichage.ts'
 import { pasAJouer } from './horloge.ts'
 import { journalDuJeu, lireJournaux, rangerJournal, type Images } from './journaux.ts'
@@ -20,11 +21,16 @@ const bouton = element<HTMLButtonElement>('jouer')
 const curseur = element<HTMLInputElement>('sensibilite')
 const choix = element<HTMLFieldSetElement>('difficulte')
 
-// `?robot` dans l'adresse : le robot joue le circuit de l'arène, vu par ses yeux, sans la souris. `?robot=8` le fait jouer
-// huit fois plus vite, pour les vérifications de l'agent.
-const parametreRobot = new URLSearchParams(location.search).get('robot')
-const vitesse = parametreRobot === null ? 1 : Math.max(1, Number(parametreRobot) || 1)
-const robot = parametreRobot === null ? null : creerRobot(circuitArene)
+// `?robot` dans l'adresse : le robot joue le circuit de l'arène, vu par ses yeux, sans la souris. `?robot=econome`, `campeur`
+// ou `coureur` : ce robot joue une partie entière, celle de graine 1, jusqu'à l'écran de fin. `&vitesse=8` (ou `?robot=8` pour
+// le circuit) le fait jouer huit fois plus vite, pour les vérifications de l'agent.
+const parametres = new URLSearchParams(location.search)
+const parametreRobot = parametres.get('robot')
+const nomRobot = ROBOTS.find((nom) => nom === parametreRobot) ?? null
+const vitesse = Math.max(1, Number(parametres.get('vitesse') ?? parametreRobot) || 1)
+const robot = parametreRobot === null || nomRobot ? null : creerRobot(circuitArene)
+/** Le robot qui joue la partie en cours à la place du joueur, quand l'adresse en nomme un. */
+let robotJoueur: RobotJoueur | null = null
 
 // Réglages retenus d'une fois sur l'autre dans le navigateur ; au premier lancement, la difficulté B.
 const reglages: { sensibilite: number; difficulte: NomDifficulte } = { sensibilite: 1, difficulte: 'B' }
@@ -59,8 +65,11 @@ let graine = 0
  * Une partie à la difficulté retenue, avec ce que son journal recopie : son rang dans ce navigateur, sa date, la version.
  * Le robot du circuit, que des ennemis barreraient, parcourt l'arène sans vagues.
  */
-function creerLaPartie() {
-  graine = Math.floor(Math.random() * 2 ** 32)
+async function creerLaPartie() {
+  // La partie d'un robot prend la graine 1 : elle se compare à celle de la simulation.
+  graine = nomRobot ? 1 : Math.floor(Math.random() * 2 ** 32)
+  robotJoueur?.liberer()
+  robotJoueur = nomRobot && (await creerRobotJoueur(nomRobot, DIFFICULTES[reglages.difficulte], graine))
   const identite = { rang: (journaux.at(-1)?.rang ?? 0) + 1, date: new Date().toISOString(), version: VERSION }
   return creerPartie(robot ? { decor: ARENE, ennemis: [] } : { decor: ARENE, graine, difficulte: DIFFICULTES[reglages.difficulte], ...identite })
 }
@@ -148,7 +157,7 @@ function afficherPanneau() {
  * chaque fois qu'il s'affiche (pause, mort) : ce qui s'exporte de là est à jour, et une partie quittée en pause n'est pas perdue.
  */
 function garder(relance: boolean) {
-  if (prete && !robot && partie.etat.pas > 0) journaux = rangerJournal(journaux, journalDuJeu(partie.etat.journal, images, relance), stockage)
+  if (prete && !robot && !nomRobot && partie.etat.pas > 0) journaux = rangerJournal(journaux, journalDuJeu(partie.etat.journal, images, relance), stockage)
   element('exporter').hidden = journaux.length === 0
 }
 
@@ -207,7 +216,8 @@ async function capturerSouris() {
 }
 bouton.addEventListener('click', () => {
   // La souris d'abord, dans le clic ; « Rejouer » prépare ensuite la nouvelle partie, même difficulté, nouvelle graine.
-  void capturerSouris()
+  // Un robot joue sans la souris.
+  if (!nomRobot) void capturerSouris()
   if (!partie.etat.finie) return
   // Le journal de la partie finie note qu'elle a été suivie d'une relance.
   garder(true)
@@ -368,7 +378,7 @@ affichage.moteur.setAnimationLoop((instant) => {
       finirMesure(texteMesure(compterImages(mesure.images), affichage.carte, RENDU_MESURE, mesure.jeu, partie.etat.pas * PAS, new Date()))
     return
   }
-  if ((enJeu || robot) && prete) {
+  if ((enJeu || robot || nomRobot) && prete) {
     // Pas fixe : la partie avance par pas entiers, quel que soit le rythme des images.
     const { pas, reste: suite } = pasAJouer(reste, horloge.getDelta(), vitesse)
     reste = suite
@@ -378,11 +388,14 @@ affichage.moteur.setAnimationLoop((instant) => {
       const { acheter, prendre } = commandeChiffre(chiffre, partie.etat.liste !== null)
       const commandes = robot
         ? robot.commandes(partie.etat)
-        : { ...commandesClavier(tenues), ...souris, ...vue, tir: souris.tir || clicEnAttente, acheter, prendre: prendre ?? (molette ? 1 - partie.etat.arme.enMain : null) }
+        : robotJoueur
+          ? robotJoueur.commandes(partie.etat)
+          : { ...commandesClavier(tenues), ...souris, ...vue, tir: souris.tir || clicEnAttente, acheter, prendre: prendre ?? (molette ? 1 - partie.etat.arme.enMain : null) }
       clicEnAttente = molette = false
       chiffre = null
       // Le robot se regarde de ses yeux : aucune caméra fixe ne voit toute l'arène par-dessus ses murs de 8 m.
       if (robot) vue = { lacet: commandes.lacet, tangage: 0 }
+      if (robotJoueur) vue = { lacet: commandes.lacet, tangage: commandes.tangage }
       partie.avancer(commandes)
       for (const evenement of partie.etat.evenements) {
         if (evenement.type === 'tir') son.tir()
@@ -413,6 +426,11 @@ affichage.moteur.setAnimationLoop((instant) => {
     imagePrecedente = instant
     // Mort : la partie est finie, la souris est rendue et le panneau montre l'écran de fin.
     if (partie.etat.finie && enJeu) document.exitPointerLock()
+    // La partie d'un robot se regarde sans panneau, jusqu'à l'écran de fin.
+    if (nomRobot && panneau.hidden !== !partie.etat.finie) {
+      afficherPanneau()
+      panneau.hidden = !partie.etat.finie
+    }
   } else imagePrecedente = null
   afficherEtat()
   affichage.dessiner(avant, partie.etat, reste / PAS, vue)

@@ -178,7 +178,7 @@ _Éviter_ : profil, configuration, réglage, mode
 Ce qui prend une part fixe de chaque coup à la place de la vie du joueur, tant qu'il en reste.
 
 **Graine** :
-Le nombre d'où sortent tous les tirages au sort d'une partie : même graine, même préréglage et mêmes commandes donnent la même partie. Le jeu en tire une nouvelle à chaque partie.
+Le nombre d'où sortent tous les tirages au sort d'une partie : même graine, même préréglage et mêmes commandes donnent la même partie. Le jeu en tire une nouvelle à chaque partie ; la partie d'un robot visible prend la graine 1, comme la première de chaque robot dans une série.
 
 **Sensibilité** :
 Un réglage du joueur : la vitesse de la vue pour un même geste de souris.
@@ -201,10 +201,13 @@ Le relevé d'une partie, tenu par la partie elle-même, vague par vague ; une va
 _Éviter_ : log, statistiques, replay
 
 **Simulation** :
-Une série de parties automatiques jouées par des robots, sans affichage, pour mesurer les seuils du cahier.
+Une série de parties automatiques jouées par des robots, sans affichage, pour mesurer les seuils du cahier. `npm run simulation` la joue sur plusieurs fils d'exécution : elle commence par rejouer la graine 1 de chaque robot, affiche un tableau par robot et sort en erreur, en nommant la graine de la première partie fautive, si un seuil est franchi.
 
 **Série** :
-Les parties d'une simulation : un nombre égal de parties par robot, sur un seul préréglage de difficulté, chacune avec sa graine.
+Les parties d'une simulation : un nombre égal de parties par robot (1 000, graines 1 à 1 000), sur un seul préréglage de difficulté, B sauf demande. Chaque partie s'arrête à la mort du robot, à la fin de la vague 10 ou au plafond de durée.
+
+**Plafond de durée** :
+Les 30 minutes de jeu au bout desquelles une partie de simulation est arrêtée. Une partie qui l'atteint compte comme un échec : le robot survit sans fin.
 
 **Pas** :
 L'unité de temps de la partie : un soixantième de seconde.
@@ -215,7 +218,13 @@ Ce que le joueur ou un robot demande à la partie pendant un pas : direction, sp
 _Éviter_ : inputs, entrées (réservé au décor)
 
 **Robot** :
-Un programme qui joue à la place du joueur en donnant des commandes. Trois robots jouent les simulations : l'**économe**, qui ne construit rien et achète tout ce qu'il peut ; le **campeur**, qui tient un recoin derrière ses barricades ; le **coureur**, qui tourne dans l'arène sans s'arrêter.
+Un programme qui joue à la place du joueur en donnant des commandes. Trois robots jouent les simulations : l'**économe**, qui ne construit rien, achète tout ce qu'il peut et recule devant les ennemis le long de la boucle ; le **campeur**, qui achète comme lui, met ce qui reste dans la barricade du pont et tient son recoin ; le **coureur**, qui tourne dans l'arène sans s'arrêter et n'achète que des soins et des munitions. Ils ont la même adresse, fixée par la spec : ils visent l'ennemi visible le plus proche, tournent de 360 degrés par seconde au plus, attendent un quart de seconde devant une nouvelle cible et tirent avec 2 degrés d'erreur au plus. Leurs trajets viennent de la navigation. Un quatrième, le robot du circuit, ne fait que parcourir son circuit.
+
+**Robot visible** :
+Un robot qui joue à l'écran, sans la souris : `?robot` dans l'adresse pour le circuit, `?robot=econome`, `campeur` ou `coureur` pour une partie entière jusqu'à l'écran de fin ; `&vitesse=8` l'accélère. Sa partie n'entre pas dans les journaux gardés par le navigateur.
+
+**Recoin** :
+L'endroit que tient le campeur pendant la vague : le coin nord-est de la terrasse de l'auberge, face au pont et au palier de l'escalier B.
 _Éviter_ : bot, IA
 
 **Circuit** :

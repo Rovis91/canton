@@ -1,0 +1,234 @@
+// Les trois robots qui jouent des parties entières dans l'arène (spec E2, « Robots ») : l'économe, le campeur et le coureur.
+// Chacun lit l'état de la partie et ne donne que des commandes, comme le clavier (ADR 0001). Ses trajets viennent de la
+// navigation, sa vue du décor de la physique : il a les siennes, celles de la partie ne lui sont pas ouvertes.
+import { ARTICLES, ATOUTS, type Article, type PointDAchat } from './achats.ts'
+import { ARENE, ETAGE, POINTS_D_ACHAT } from './arene.ts'
+import { ARMES } from './arme.ts'
+import type { Difficulte } from './difficulte.ts'
+import { TYPES, type EtatEnnemi } from './ennemis.ts'
+import { creerNavigation, type Point } from './navigation.ts'
+import { COMMANDES_NEUTRES, HAUTEUR_YEUX, JOUEUR, type Commandes, type Etat } from './partie.ts'
+import { creerHasard, enPas } from './pas.ts'
+import { creerPhysique } from './physique.ts'
+
+export const ROBOTS = ['econome', 'campeur', 'coureur'] as const
+export type NomRobot = (typeof ROBOTS)[number]
+
+const RADIANS = Math.PI / 180
+// L'adresse commune, fixée par la spec : 360 degrés par seconde, 15 pas de réaction devant une nouvelle cible, 2 degrés d'erreur
+// au plus à chaque tir, et les munitions lâchées ramassées à moins de 5 m.
+const ROTATION = (360 * RADIANS) / 60
+const PAS_DE_REACTION = 15
+const ERREUR_DE_VISEE = 2 * RADIANS
+const RAYON_DES_BOITES = 5
+/** L'économe recule devant l'ennemi le plus proche en gardant cette distance (spec). */
+const DISTANCE_GARDEE = 8
+// Choix de l'auteur, que la spec ne fixe pas. Un robot garde sa cible tant qu'aucune autre n'est plus proche de cette marge :
+// sinon, entre deux ennemis à égale distance, il changerait de cible à chaque pas et ne tirerait jamais.
+const MARGE_DE_CIBLE = 3
+/** Écart de hauteur des pieds au-delà duquel un ennemi est à un autre niveau : il ne menace pas, une boîte ne se ramasse pas. */
+const AUTRE_NIVEAU = 3
+/** Un point de trajet est atteint à cette distance au sol. */
+const ATTEINT = 1
+/** Le trajet est redemandé à la navigation au bout de ce nombre de pas, ou dès que son but change. */
+const PAS_DE_TRAJET = 20
+/** L'économe ne change de sens sur la boucle qu'au bout de ce temps : sinon il hésite sur place entre deux ennemis. */
+const PAS_DE_SENS = enPas(0.5)
+/** Le campeur ne part plus faire d'achats quand il reste moins que ce temps à l'intermède : il doit être revenu avant la vague. */
+const PAS_DE_RETOUR = enPas(15)
+
+/** La boucle de l'arène, celle du circuit, chaque point avec la hauteur de son sol. */
+const BOUCLE: Point[] = [
+  { x: 22, y: 0, z: 28 }, // milieu de la place
+  { x: 6, y: 0, z: 18 }, // devant la porte sud-ouest
+  { x: 6, y: 0, z: 10 }, // halle, au pied de l'escalier A
+  { x: 18, y: ETAGE, z: 10 }, // son palier
+  { x: 22, y: ETAGE, z: 14 }, // galerie est de la mezzanine
+  { x: 28, y: ETAGE, z: 14 }, // pont
+  { x: 36, y: ETAGE, z: 12 }, // terrasse
+  { x: 42, y: ETAGE, z: 18 }, // palier de l'escalier B
+  { x: 30, y: 0, z: 18 }, // son pied, sur la place
+  { x: 28, y: 0, z: 12 }, // rue du canal, sous le pont
+  { x: 22, y: 0, z: 10 }, // porte est, halle
+  { x: 18, y: 0, z: 14 },
+  { x: 18, y: 0, z: 18 }, // porte sud-est, place
+]
+/** Le recoin du campeur : le coin nord-est de la terrasse, d'où il regarde le bout du pont et le palier de l'escalier B. */
+const RECOIN: Point = { x: 43, y: ETAGE, z: 9 }
+const REGARD_DU_RECOIN = { x: 34, z: 15 }
+/** D'où le campeur pose et répare la barricade du pont : sur le pont, côté terrasse. */
+const DEVANT_LE_PONT: Point = { x: 26.5, y: ETAGE, z: 14 }
+/** Les armes et les atouts, que l'économe achète une fois chacun, du moins cher au plus cher. */
+const A_ACHETER_UNE_FOIS: Article[] = ['pompe', 'assaut', ...(Object.keys(ATOUTS) as Article[])]
+
+export interface RobotJoueur {
+  /** Les commandes du pas, d'après l'état de la partie. */
+  commandes(etat: Etat): Commandes
+  liberer(): void
+}
+
+/** L'article que la liste de la spec fait acheter à ce robot dans cet état, ou null s'il n'a plus rien à acheter. */
+export function articleVoulu(nom: NomRobot, etat: Etat, prix: Difficulte['prix']): Article | null {
+  const seconde = etat.arme.portees[1]
+  if (etat.vie < etat.vieMax / 2 && prix.soins <= etat.argent) return 'soins'
+  if (seconde?.reserve === 0 && prix.munitions <= etat.argent) return 'munitions'
+  if (nom === 'coureur') return null
+  const achetes = new Set<Article>(etat.journal.vagues.flatMap((v) => v.achats.map((a) => a.article)))
+  const [moinsCher] = A_ACHETER_UNE_FOIS.filter((article) => !achetes.has(article)).sort((a, b) => prix[a] - prix[b])
+  if (moinsCher && prix[moinsCher] <= etat.argent) return moinsCher
+  return etat.armure < JOUEUR.armure && prix.armure <= etat.argent ? 'armure' : null
+}
+
+/** @param graine Celle de la partie : l'erreur de visée du robot en sort, par son propre générateur. */
+export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, graine: number): Promise<RobotJoueur> {
+  const navigation = await creerNavigation(ARENE)
+  const decor = await creerPhysique(ARENE.paves, ARENE.depart)
+  const hasard = creerHasard(~graine)
+  /** Les barricades debout que sa navigation connaît : elles l'arrêtent comme les ennemis. */
+  const debout = new Set<string>()
+  let vue = { lacet: 0, tangage: 0 }
+  let cible: number | null = null
+  let reaction = 0
+  let tirait = false
+  let trajet: { but: Point; points: Point[]; age: number } | null = null
+  /** Sur la boucle : le rang du point vers lequel il va en avançant, son sens, et depuis combien de pas il le tient. */
+  let rang = 0
+  let sens = 1
+  let pasDeSens = 0
+  let pasSurLePoint = 0
+  let enVague = false
+
+  const auSol = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z)
+  const point = (i: number) => BOUCLE[((i % BOUCLE.length) + BOUCLE.length) % BOUCLE.length]!
+
+  return {
+    commandes(etat) {
+      const { joueur, ennemis } = etat
+      const moi: Point = { x: joueur.x, y: joueur.pieds, z: joueur.z }
+      const memeNiveau = (pieds: number) => Math.abs(pieds - joueur.pieds) <= AUTRE_NIVEAU
+      for (const { nom: emplacement, solidite } of etat.emplacements)
+        if (solidite > 0 !== debout.has(emplacement)) {
+          navigation.fermer(emplacement, solidite > 0)
+          if (!debout.delete(emplacement)) debout.add(emplacement)
+          trajet = null
+        }
+
+      // La cible : l'ennemi visible le plus proche ; une barricade ne cache pas, un pavé du décor si.
+      const oeil: [number, number, number] = [joueur.x, joueur.pieds + HAUTEUR_YEUX, joueur.z]
+      const vers = (e: EtatEnnemi) => {
+        const [dx, dy, dz] = [e.x - oeil[0], e.pieds + TYPES[e.type].rayon - oeil[1], e.z - oeil[2]]
+        return { e, dx, dy, dz, distance: Math.hypot(dx, dy, dz) }
+      }
+      const visible = ({ dx, dy, dz, distance }: ReturnType<typeof vers>) => decor.lancerRayon(oeil, [dx / distance, dy / distance, dz / distance], distance) === null
+      const parDistance = ennemis.map(vers).sort((a, b) => a.distance - b.distance)
+      const proche = parDistance.find(visible)
+      const gardee = parDistance.find((v) => v.e.id === cible)
+      const visee = gardee && proche && gardee.distance <= proche.distance + MARGE_DE_CIBLE && visible(gardee) ? gardee : proche
+      if ((visee?.e.id ?? null) !== cible) [cible, reaction] = [visee?.e.id ?? null, PAS_DE_REACTION]
+      else if (reaction > 0) reaction--
+
+      // Où aller. Une boîte de munitions à moins de 5 m, quand la réserve de la seconde arme n'est pas pleine, passe d'abord.
+      const seconde = etat.arme.portees[1]
+      const boite = seconde && seconde.reserve < ARMES[seconde.nom].reserve ? etat.boites.find((b) => memeNiveau(b.pieds) && auSol(b, moi) < RAYON_DES_BOITES) : undefined
+      let but: Point | null = boite ? { x: boite.x, y: boite.pieds, z: boite.z } : null
+      const commandes: Commandes = { ...COMMANDES_NEUTRES }
+      const debutDeVague = etat.moment === 'vague' && !enVague
+      enVague = etat.moment === 'vague'
+      // La boucle se reprend au point le plus proche quand la vague commence : l'intermède l'a mené aux points d'achat.
+      if (debutDeVague && nom === 'econome') rang = BOUCLE.reduce((pres, p, i) => (Math.hypot(p.x - moi.x, p.y - moi.y, p.z - moi.z) < Math.hypot(point(pres).x - moi.x, point(pres).y - moi.y, point(pres).z - moi.z) ? i : pres), 0)
+      /** Le coureur parcourt la boucle sans s'arrêter ; un point non atteint en 10 s est passé. */
+      const courir = () => {
+        if ((auSol(point(rang), moi) < ATTEINT && memeNiveau(point(rang).y)) || ++pasSurLePoint >= 600) [rang, pasSurLePoint] = [rang + 1, 0]
+        return point(rang)
+      }
+
+      if (etat.moment === 'intermede') {
+        // À l'intermède : les achats de sa liste, dans l'ordre ; le campeur met ensuite ce qui reste dans la barricade du pont
+        // et revient à son recoin ; qui n'a plus rien à faire écourte.
+        const article = nom === 'campeur' && etat.compteARebours < PAS_DE_RETOUR ? null : articleVoulu(nom, etat, difficulte.prix)
+        const pont = etat.emplacements.find((e) => e.nom === 'pont')
+        const { prix, solidite, partReparation } = difficulte.barricade
+        const aPayer = Math.round(prix * (pont && pont.solidite > 0 ? partReparation : 1) * (1 - etat.rabais))
+        if (article) {
+          const lieu = (Object.keys(ARTICLES) as PointDAchat[]).find((p) => (ARTICLES[p] as readonly Article[]).includes(article))!
+          const carre = POINTS_D_ACHAT[lieu]
+          if (etat.liste?.point === lieu) commandes.acheter = etat.liste.articles.findIndex((a) => a.nom === article)
+          else but ??= { x: (carre.x[0] + carre.x[1]) / 2, y: carre.niveau, z: (carre.z[0] + carre.z[1]) / 2 }
+        } else if (nom === 'campeur' && pont && pont.solidite < solidite && aPayer <= etat.argent && etat.compteARebours >= PAS_DE_RETOUR) {
+          if (etat.invite?.emplacement === 'pont' && etat.invite.refus === null) commandes.interagir = true
+          else but ??= DEVANT_LE_PONT
+        } else if (nom === 'campeur' && auSol(RECOIN, moi) >= ATTEINT) but ??= RECOIN
+        else {
+          commandes.ecourter = true
+          if (nom === 'coureur') but ??= courir()
+        }
+      } else if (nom === 'campeur') but ??= RECOIN
+      else if (nom === 'coureur') but ??= courir()
+      else {
+        // L'économe : tant qu'un ennemi de son niveau est à moins de 8 m, il recule le long de la boucle, dans le sens qui
+        // l'éloigne le plus des ennemis proches, les plus proches pesant le plus.
+        const menaces = ennemis.filter((e) => memeNiveau(e.pieds)).map((e) => ({ x: moi.x - e.x, z: moi.z - e.z, distance: Math.max(0.1, auSol(e, moi)) }))
+        if (menaces.some((m) => m.distance < DISTANCE_GARDEE)) {
+          const fuite = menaces.filter((m) => m.distance < 2 * DISTANCE_GARDEE).reduce((f, m) => ({ x: f.x + m.x / m.distance ** 3, z: f.z + m.z / m.distance ** 3 }), { x: 0, z: 0 })
+          const gain = (p: Point) => ((p.x - moi.x) * fuite.x + (p.z - moi.z) * fuite.z) / Math.max(0.1, auSol(p, moi))
+          if (auSol(point(rang), moi) < ATTEINT && memeNiveau(point(rang).y)) rang += sens
+          if (--pasDeSens <= 0 && gain(point(rang - sens)) > gain(point(rang))) [rang, sens, pasDeSens] = [rang - sens, -sens, PAS_DE_SENS]
+          but ??= point(rang)
+        }
+      }
+
+      // Le trajet vient de la navigation ; sans chemin (en l'air, hors du maillage), tout droit.
+      if (!but) trajet = null
+      else if (!trajet || trajet.age++ >= PAS_DE_TRAJET || auSol(trajet.but, but) > 0.5 || trajet.but.y !== but.y) trajet = { but, points: navigation.trajet(moi, but)?.slice(1) ?? [but], age: 0 }
+      // Le premier point de la navigation est celui d'où il part ; les suivants sortent du trajet à mesure qu'il les atteint.
+      while (trajet?.points[0] && auSol(trajet.points[0], moi) < 0.3) trajet.points.shift()
+      const suivant = trajet?.points[0]
+
+      // La vue : vers la cible, le recul de l'arme compensé ; sans cible, vers où il va. Elle tourne de 6 degrés par pas au plus.
+      const regard = visee ?? (suivant ? { dx: suivant.x - moi.x, dy: 0, dz: suivant.z - moi.z } : nom === 'campeur' ? { dx: REGARD_DU_RECOIN.x - moi.x, dy: 0, dz: REGARD_DU_RECOIN.z - moi.z } : null)
+      let enJoue = false
+      if (regard) {
+        const lacet = Math.atan2(-regard.dx, -regard.dz) - vue.lacet
+        const tour = Math.atan2(Math.sin(lacet), Math.cos(lacet))
+        const leve = Math.atan2(regard.dy, Math.hypot(regard.dx, regard.dz)) - (visee ? etat.arme.recul * RADIANS : 0) - vue.tangage
+        const angle = Math.hypot(tour, leve)
+        enJoue = angle <= ROTATION
+        vue = { lacet: vue.lacet + (enJoue ? tour : (tour * ROTATION) / angle), tangage: vue.tangage + (enJoue ? leve : (leve * ROTATION) / angle) }
+      }
+      Object.assign(commandes, vue)
+
+      // Le tir : la seconde arme tant qu'elle a des munitions ; la cible en joue, la réaction passée, et assez proche pour être
+      // au moins moitié aussi large que le cône où partent ses balles (dispersion en visant, plus la moitié de son erreur).
+      const enMain = seconde && seconde.balles + seconde.reserve > 0 ? 1 : 0
+      commandes.prendre = enMain === etat.arme.enMain ? null : enMain
+      const portee = etat.arme.portees[enMain]!
+      const arme = ARMES[portee.nom]
+      commandes.recharger = portee.balles === 0
+      const tire = visee !== undefined && enJoue && reaction === 0 && visee.distance * Math.tan(arme.dispersionVisee * RADIANS + ERREUR_DE_VISEE / 2) <= 2 * TYPES[visee.e.type].rayon
+      commandes.viser = tire
+      commandes.tir = tirait = tire && (arme.continu || !tirait)
+      if (commandes.tir) {
+        // À chaque tir, une erreur de visée tirée à graine, de 2 degrés au plus.
+        const ecart = ERREUR_DE_VISEE * Math.sqrt(hasard())
+        const tour = 2 * Math.PI * hasard()
+        commandes.lacet += ecart * Math.cos(tour)
+        commandes.tangage += ecart * Math.sin(tour)
+      }
+
+      // Le déplacement, vers le point suivant du trajet, quelle que soit la vue ; au sprint dès qu'il ne tire pas.
+      if (suivant) {
+        const d = auSol(suivant, moi)
+        const [dx, dz] = [(suivant.x - moi.x) / d, (suivant.z - moi.z) / d]
+        const [sin, cos] = [Math.sin(commandes.lacet), Math.cos(commandes.lacet)]
+        commandes.avant = -dx * sin - dz * cos
+        commandes.droite = dx * cos - dz * sin
+        commandes.sprint = !tire
+      }
+      return commandes
+    },
+    liberer() {
+      navigation.liberer()
+      decor.liberer()
+    },
+  }
+}

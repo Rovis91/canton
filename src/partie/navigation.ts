@@ -56,6 +56,8 @@ export interface Navigation {
    * Le détour évite les surfaces fermées ; à travers, elles comptent comme ouvertes.
    */
   chemin(de: Point, vers: Point, aTravers?: boolean): number | null
+  /** Les points du plus court chemin praticable entre deux points, surfaces fermées exclues, ou null s'il n'y en a pas de complet : le trajet d'un robot. */
+  trajet(de: Point, vers: Point): Point[] | null
   /**
    * La percée : le plus court chemin à travers les surfaces fermées. Sa longueur, les surfaces fermées qu'il traverse, dans
    * l'ordre, et le point où il entre dans la première, reculé de 0,3 m ; null s'il n'y a pas de chemin complet.
@@ -294,6 +296,12 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
         maxSpeed: vitesse,
         // Départs et arrêts francs : l'ennemi est à sa vitesse en trois pas.
         maxAcceleration: vitesse * 20,
+        // Les trois comportements par défaut du paquet (7 : anticiper les virages, éviter les autres, s'en écarter), plus 16,
+        // DT_CROWD_OPTIMIZE_TOPO de Detour : le groupe revoit de temps en temps le trajet de chaque agent. Sans lui, quand le
+        // joueur fait changer de route des ennemis en chemin, leur trajet garde un aller-retour par le point où ils l'avaient
+        // demandé : trois boules se sont ainsi bloquées au pied de l'escalier B jusqu'au replacement (simulation du ticket #18,
+        // économe, graine 85).
+        updateFlags: 7 | 16,
       })
       if (agent.agentIndex < 0) throw new Error(`Apparition refusée : il y a déjà ${MAX_ENNEMIS} ennemis en jeu`)
       let cible = { x: NaN, y: NaN, z: NaN }
@@ -338,6 +346,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
       changements++
     },
     chemin: (de, vers, aTravers = false) => trajet(de, vers, aTravers)?.longueur ?? null,
+    trajet: (de, vers) => trajet(de, vers, false)?.points ?? null,
     percee(de, vers) {
       const direct = trajet(de, vers, true)
       if (!direct) return null

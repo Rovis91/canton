@@ -25,8 +25,8 @@ interface Arme {
 
 export const ARMES = {
   pistolet: { continu: true, delai: 0.11, degats: 10, plombs: 1, chargeur: 15, reserve: Infinity, rechargement: 1.1, recul: 1, dispersion: 2, dispersionVisee: 0.6 },
-  pompe: { continu: false, delai: 0.8, degats: 8, plombs: 8, chargeur: 6, reserve: 30, rechargement: 2, recul: 4, dispersion: 5, dispersionVisee: 3.5 },
-  assaut: { continu: true, delai: 0.09, degats: 14, plombs: 1, chargeur: 30, reserve: 120, rechargement: 1.8, recul: 0.9, dispersion: 2.5, dispersionVisee: 1 },
+  pompe: { continu: false, delai: 0.7, degats: 12, plombs: 8, chargeur: 6, reserve: 36, rechargement: 2, recul: 4, dispersion: 5, dispersionVisee: 3 },
+  assaut: { continu: true, delai: 0.09, degats: 15, plombs: 1, chargeur: 30, reserve: 120, rechargement: 1.8, recul: 0.9, dispersion: 2.5, dispersionVisee: 1 },
 } satisfies Record<string, Arme>
 
 export type NomArme = keyof typeof ARMES
