@@ -18,8 +18,6 @@ const VERSION = version()
 
 export default defineConfig({
   base: './',
-  // Les modèles 3D sont des fichiers à servir tels quels : https://vite.dev/config/shared-options#assetsinclude
-  assetsInclude: ['**/*.glb'],
   // Le même numéro dans le jeu (écran de départ, journal) et dans `version.txt`, servi à côté : https://vite.dev/config/shared-options#define
   define: { VERSION_DU_JEU: JSON.stringify(VERSION) },
   plugins: [{ name: 'version', generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.txt', source: `${VERSION}\n` }) } }],
