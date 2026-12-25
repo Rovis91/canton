@@ -193,28 +193,35 @@ test('C29 : le journal d’une partie porte tous les champs de la spec ; la somm
 })
 
 test('C29, « tout est acheté » : les deux armes payantes achetées au moins une fois et les trois atouts possédés, à la vague du journal où le dernier est acheté', async () => {
-  const partie = await creerPartie({ decor: SALLE, difficulte: essai(B.barricade.solidite, 1) })
-  const { journal } = partie.etat
   const tout = [...Object.keys(ARMES).filter((nom) => nom !== 'pistolet'), ...Object.keys(ATOUTS)] as Article[]
   expect(tout).toHaveLength(5)
-  // Premier intermède : les deux armes, l'une remplaçant l'autre.
-  for (const arme of tout.slice(0, 2)) acheter(partie, arme)
-  expect(journal.toutAchete).toBeNull()
-  // Une vague d'une boule, tuée ; puis, au second intermède, deux mètres plus au sud, l'infirmerie.
-  avancer(partie, DEMI_SECONDE, { ecourter: true })
-  for (let n = 0; n < 1200 && partie.etat.moment === 'vague'; n++) tirer(partie)
-  expect(partie.etat).toMatchObject({ moment: 'intermede', vague: 1 })
-  for (let n = 0; n < 120 && partie.etat.liste?.point !== 'infirmerie'; n++) avancer(partie, 1, { avant: 1, lacet: SUD })
-  // Ce qui se rachète sans fin ne compte pas.
-  acheter(partie, 'armure')
-  for (const atout of tout.slice(2)) {
+  const atouts = tout.slice(2)
+  // Chaque arme payante compte : l'une ou l'autre achetée en dernier, c'est elle qui fait « tout est acheté ».
+  for (const [premiere, derniere] of [[tout[0]!, tout[1]!], [tout[1]!, tout[0]!]]) {
+    const partie = await creerPartie({ decor: SALLE, difficulte: essai(B.barricade.solidite, 1) })
+    const { journal } = partie.etat
+    // Premier intermède, à l'armurerie : une seule des deux armes.
+    acheter(partie, premiere)
     expect(journal.toutAchete).toBeNull()
-    acheter(partie, atout)
+    // Une vague d'une boule, tuée ; puis, au second intermède, deux mètres plus au sud, l'infirmerie.
+    avancer(partie, DEMI_SECONDE, { ecourter: true })
+    for (let n = 0; n < 1200 && partie.etat.moment === 'vague'; n++) tirer(partie)
+    expect(partie.etat).toMatchObject({ moment: 'intermede', vague: 1 })
+    for (let n = 0; n < 120 && partie.etat.liste?.point !== 'infirmerie'; n++) avancer(partie, 1, { avant: 1, lacet: SUD })
+    // Ce qui se rachète sans fin ne compte pas ; les trois atouts sans la seconde arme ne suffisent pas.
+    acheter(partie, 'armure')
+    for (const atout of atouts) acheter(partie, atout)
+    expect(journal.toutAchete, `sans ${derniere}`).toBeNull()
+    // Chaque achat porte le point où il s'est fait.
+    expect(journal.vagues[1]!.achats.map((a) => [a.article, a.point])).toEqual(['armure', ...atouts].map((article) => [article, 'infirmerie']))
+    // Revenu à l'armurerie : l'autre arme, et tout est acheté à cette vague du journal.
+    for (let n = 0; n < 240 && partie.etat.liste?.point !== 'armurerie'; n++) avancer(partie, 1, { avant: 1, lacet: 0 })
+    acheter(partie, derniere)
+    expect(journal.toutAchete).toBe(2)
+    expect(journal.vagues[1]!.achats.at(-1)).toMatchObject({ article: derniere, point: 'armurerie' })
+    expect(journal.vagues[0]).toMatchObject({ duree: expect.any(Number), entreDeuxDerniers: null, achats: [{ article: premiere, point: 'armurerie' }] })
+    partie.liberer()
   }
-  expect(journal.toutAchete).toBe(2)
-  expect(journal.vagues[1]!.achats.map((a) => a.article)).toEqual(['armure', ...tout.slice(2)])
-  expect(journal.vagues[0]).toMatchObject({ duree: expect.any(Number), entreDeuxDerniers: null })
-  partie.liberer()
 })
 
 // --- Les mesures du cahier § 6 qui se lisent dans les journaux ---
@@ -237,4 +244,11 @@ test('les mesures lues dans les journaux : dégâts sans signal complet, médian
   // Sans partie, ou sans vague finie ni dépense : rien à dire, sans erreur.
   expect(mesurerJournaux([])).toEqual({ parties: 0, degats: 0, degatsSansSignal: 0, vaguesFinies: 0, entreDeuxDerniers: null, partConstructions: null, relances: 0 })
   expect(mesurerJournaux([journalDe()])).toMatchObject({ parties: 1, entreDeuxDerniers: null, partConstructions: null })
+  // Un nombre pair de valeurs : la médiane est la moyenne des deux du milieu.
+  const pair = mesurerJournaux([
+    journalDe({ argentDepense: 100, partConstructions: 0.1, vagues: [vague(1, { entreDeuxDerniers: enPas(8) })] }),
+    journalDe({ argentDepense: 100, partConstructions: 0.6, vagues: [vague(1, { entreDeuxDerniers: enPas(12) })] }),
+  ])
+  expect(pair.entreDeuxDerniers).toBeCloseTo(10, 9)
+  expect(pair.partConstructions).toBeCloseTo(0.35, 9)
 })

@@ -45,9 +45,12 @@ export interface Journal {
   vagues: JournalVague[]
 }
 
-/** La valeur du milieu ; null sans valeur. */
+/** La valeur du milieu, ou la moyenne des deux du milieu quand leur nombre est pair ; null sans valeur. */
 function mediane(valeurs: number[]): number | null {
-  return valeurs.toSorted((a, b) => a - b)[Math.floor(valeurs.length / 2)] ?? null
+  if (valeurs.length === 0) return null
+  const triees = valeurs.toSorted((a, b) => a - b)
+  const milieu = triees.length >> 1
+  return triees.length % 2 ? triees[milieu]! : (triees[milieu - 1]! + triees[milieu]!) / 2
 }
 
 /**
