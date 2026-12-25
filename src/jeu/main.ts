@@ -1,19 +1,22 @@
 // Le jeu dans le navigateur : donne les commandes du clavier et de la souris à la partie, et l'affiche.
 import { Timer } from 'three'
 import type { Article, PointDAchat } from '../partie/achats.ts'
-import { ARENE } from '../partie/arene.ts'
 import type { NomArme } from '../partie/arme.ts'
-import { DIFFICULTES, type NomDifficulte } from '../partie/difficulte.ts'
+import { DECORS, DECOR_DU_JEU } from '../partie/decors.ts'
+import type { NomDifficulte } from '../partie/difficulte.ts'
 import { PAS, creerPartie, type Etat, type EtatArticle, type Partie } from '../partie/partie.ts'
-import { circuitArene, creerRobot, type Robot } from '../partie/robot.ts'
+import { creerRobot, type Robot } from '../partie/robot.ts'
 import { ROBOTS, creerRobotJoueur, type RobotJoueur } from '../partie/robots.ts'
 import { creerAffichage } from './affichage.ts'
 import { pasAJouer } from './horloge.ts'
 import { journalDuJeu, lireJournaux, rangerJournal, type Images } from './journaux.ts'
-import { PARTIE_DE_MESURE, RETARD_MS, compterImages, texteMesure } from './mesure.ts'
+import { RETARD_MS, compterImages, partieDeMesure, texteMesure } from './mesure.ts'
 import { creerSon } from './son.ts'
 import { CHIFFRES, TOUCHES, commandeChiffre, commandesClavier, rangDeMolette, tourner, type Vue } from './touches.ts'
 
+/** Le décor où le jeu se joue, et ses préréglages de difficulté. */
+const { decor, difficultes: DIFFICULTES } = DECORS[DECOR_DU_JEU]
+const DANS = decor.aLEcran?.dans ?? decor.nom ?? 'le décor'
 const element = <T extends HTMLElement>(id: string) => document.querySelector<T>(`#${id}`)!
 const canvas = element<HTMLCanvasElement>('scene')
 const panneau = element('panneau')
@@ -21,14 +24,14 @@ const bouton = element<HTMLButtonElement>('jouer')
 const curseur = element<HTMLInputElement>('sensibilite')
 const choix = element<HTMLFieldSetElement>('difficulte')
 
-// `?robot` dans l'adresse : le robot joue le circuit de l'arène, vu par ses yeux, sans la souris. `?robot=econome`, `campeur`
+// `?robot` dans l'adresse : le robot joue le circuit du décor, vu par ses yeux, sans la souris. `?robot=econome`, `campeur`
 // ou `coureur` : ce robot joue une partie entière, celle de graine 1, jusqu'à l'écran de fin. `&vitesse=8` (ou `?robot=8` pour
 // le circuit) le fait jouer huit fois plus vite, pour les vérifications de l'agent.
 const parametres = new URLSearchParams(location.search)
 const parametreRobot = parametres.get('robot')
 const nomRobot = ROBOTS.find((nom) => nom === parametreRobot) ?? null
 const vitesse = Math.max(1, Number(parametres.get('vitesse') ?? parametreRobot) || 1)
-const robot = parametreRobot === null || nomRobot ? null : creerRobot(circuitArene)
+const robot = parametreRobot === null || nomRobot ? null : creerRobot(decor.circuit)
 /** Le robot qui joue la partie en cours à la place du joueur, quand l'adresse en nomme un. */
 let robotJoueur: RobotJoueur | null = null
 
@@ -64,19 +67,19 @@ let imagePrecedente: number | null = null
 let graine = 0
 /**
  * Une partie à la difficulté retenue, avec ce que son journal recopie : son rang dans ce navigateur, sa date, la version.
- * Le robot du circuit, que des ennemis barreraient, parcourt l'arène sans vagues.
+ * Le robot du circuit, que des ennemis barreraient, parcourt le décor sans vagues.
  */
 async function creerLaPartie() {
   // La partie d'un robot prend la graine 1 : elle se compare à celle de la simulation.
   graine = nomRobot ? 1 : Math.floor(Math.random() * 2 ** 32)
   robotJoueur?.liberer()
-  robotJoueur = nomRobot && (await creerRobotJoueur(nomRobot, DIFFICULTES[reglages.difficulte], graine))
+  robotJoueur = nomRobot && (await creerRobotJoueur(nomRobot, DIFFICULTES[reglages.difficulte], graine, decor))
   const identite = { rang: (journaux.at(-1)?.rang ?? 0) + 1, date: new Date().toISOString(), version: VERSION_DU_JEU }
-  return creerPartie(robot ? { decor: ARENE, ennemis: [] } : { decor: ARENE, graine, difficulte: DIFFICULTES[reglages.difficulte], ...identite })
+  return creerPartie(robot ? { decor, ennemis: [] } : { decor, graine, difficulte: DIFFICULTES[reglages.difficulte], ...identite })
 }
 
 // Si le jeu ne peut pas démarrer (pas de WebGL, fichier manquant), l'écran le dit au lieu de rester muet.
-const [premiere, affichage] = await Promise.all([creerLaPartie(), creerAffichage(canvas)]).catch((erreur: unknown) => {
+const [premiere, affichage] = await Promise.all([creerLaPartie(), creerAffichage(canvas, decor)]).catch((erreur: unknown) => {
   element('sous-titre').textContent = `Le jeu n’a pas pu démarrer. À rapporter tel quel : ${erreur instanceof Error ? erreur.message : String(erreur)}`
   bouton.textContent = 'Indisponible'
   throw erreur
@@ -135,9 +138,8 @@ const EFFETS: Partial<Record<Article, string>> = {
 }
 const POINTS: Record<PointDAchat, string> = { armurerie: 'Armurerie', infirmerie: 'Infirmerie' }
 // Les emplacements de barricade, et ce que l'invite dit quand le geste est refusé.
-const EMPLACEMENTS_A_L_ECRAN: Record<string, string> = { pont: 'pont de la mezzanine', porteSudOuest: 'porte sud-ouest de la halle', porteEst: 'porte est de la halle' }
 const REFUS_DE_POSE = { vague: 'entre les vagues seulement', dedans: 'Recule pour poser', tropCher: 'pas assez d’argent' }
-const emplacementALEcran = (nom: string) => EMPLACEMENTS_A_L_ECRAN[nom] ?? nom
+const emplacementALEcran = (nom: string) => decor.aLEcran?.emplacements[nom] ?? nom
 const ETATS: Record<EtatArticle, string> = { disponible: '', possede: ' — possédé', plein: ' — déjà au maximum', tropCher: ' — trop cher' }
 /** Ce que l'écran dit de l'état d'un article ; les munitions sans arme payante ont leur phrase. */
 const etatALEcran = (article: Article, etat: EtatArticle) => (article === 'munitions' && etat === 'plein' && !partie.etat.arme.portees[1] ? ' — aucune arme achetée' : ETATS[etat])
@@ -146,10 +148,10 @@ const etatALEcran = (article: Article, etat: EtatArticle) => (article === 'munit
 function afficherPanneau() {
   const { pas, finie, vague, compteurs } = partie.etat
   const secondes = Math.floor(pas * PAS)
-  element('sous-titre').textContent = finie ? 'Partie finie' : pas === 0 ? 'L’arène' : 'Pause'
+  element('sous-titre').textContent = finie ? 'Partie finie' : pas === 0 ? (decor.aLEcran?.titre ?? '') : 'Pause'
   bouton.textContent = finie ? 'Rejouer' : pas === 0 ? 'Cliquer pour jouer' : 'Reprendre'
   element('bilan').textContent = finie ? `Vague atteinte : ${vague} — Durée : ${Math.floor(secondes / 60)} min ${secondes % 60} s` : ''
-  element('temps').textContent = pas === 0 ? '' : `Temps joué : ${secondes} s — Replacements : ${compteurs.replacements} — Sorties de l’arène : ${compteurs.sorties}`
+  element('temps').textContent = pas === 0 ? '' : `Temps joué : ${secondes} s — Replacements : ${compteurs.replacements} — Sorties de ${DANS} : ${compteurs.sorties}`
   garder(false)
 }
 
@@ -162,7 +164,7 @@ function garder(relance: boolean) {
   element('exporter').hidden = journaux.length === 0
 }
 
-/** Une nouvelle partie, à la difficulté retenue, avec une nouvelle graine. L'ancienne est libérée d'abord : le groupe de navigation de l'arène ne sert qu'une partie à la fois. */
+/** Une nouvelle partie, à la difficulté retenue, avec une nouvelle graine. L'ancienne est libérée d'abord : le groupe de navigation du décor ne sert qu'une partie à la fois. */
 async function recommencer() {
   prete = false
   choix.disabled = bouton.disabled = true
@@ -277,7 +279,7 @@ for (const type of ['contextmenu', 'auxclick'] as const)
 
 if (robot) panneau.hidden = element('jeu').hidden = true
 
-// Mesure des images en retard (spec E2, « Mesure ») : 30 s d'horloge dans l'arène, où le robot du circuit parcourt la boucle au
+// Mesure des images en retard (spec E2, « Mesure ») : 30 s d'horloge dans le décor, où le robot du circuit parcourt la boucle au
 // milieu de trente boules, vu par ses yeux, en 1920 × 1080 quelle que soit la fenêtre. Elle joue sa propre partie : celle du
 // joueur attend, intacte.
 const DUREE_MESURE = 30_000
@@ -294,11 +296,11 @@ async function mesurer() {
   // Désactivé jusqu'à la fin : un second clic pendant la préparation lancerait une seconde mesure.
   element<HTMLButtonElement>('mesurer').disabled = true
   const jeu: [number, number] = [canvas.width, canvas.height]
-  const partieMesure = await creerPartie(PARTIE_DE_MESURE)
+  const partieMesure = await creerPartie(partieDeMesure(decor, DIFFICULTES.B))
   affichage.imposerTaille(RENDU_MESURE)
   panneau.hidden = element('jeu').hidden = true
   element('avis-mesure').textContent = ''
-  mesure = { partie: partieMesure, robot: creerRobot(circuitArene), avant: partieMesure.etat, reste: 0, images: [], jeu, lacet: 0 }
+  mesure = { partie: partieMesure, robot: creerRobot(decor.circuit), avant: partieMesure.etat, reste: 0, images: [], jeu, lacet: 0 }
 }
 
 /** Fin de la mesure : avec son résultat, ou sans (annulée). */
@@ -332,7 +334,7 @@ function afficherEtat() {
   element('signal').hidden = !signal || finie
   if (robot) {
     element('bandeau').textContent =
-      `Robot — Tours : ${robot.tours} — Blocages : ${robot.blocages} — Murs traversés : ${compteurs.mursTraverses} — Sorties de l’arène : ${compteurs.sorties}`
+      `Robot — Tours : ${robot.tours} — Blocages : ${robot.blocages} — Murs traversés : ${compteurs.mursTraverses} — Sorties de ${DANS} : ${compteurs.sorties}`
     return
   }
   element('bandeau').textContent = ''
@@ -377,7 +379,7 @@ function image(instant: number) {
     element('signal').hidden = true
     affichage.dessiner(mesure.avant, mesure.partie.etat, mesure.reste / PAS, { lacet: mesure.lacet, tangage: 0 })
     if (ecoule >= DUREE_MESURE)
-      finirMesure(texteMesure(compterImages(mesure.images), affichage.carte, RENDU_MESURE, mesure.jeu, partie.etat.pas * PAS, new Date()))
+      finirMesure(texteMesure(DANS, compterImages(mesure.images), affichage.carte, RENDU_MESURE, mesure.jeu, partie.etat.pas * PAS, new Date()))
     return
   }
   if ((enJeu || robot || nomRobot) && prete) {
@@ -396,7 +398,7 @@ function image(instant: number) {
       clicEnAttente = false
       molette = 0
       chiffre = null
-      // Le robot se regarde de ses yeux : aucune caméra fixe ne voit toute l'arène par-dessus ses murs de 8 m.
+      // Le robot se regarde de ses yeux : aucune caméra fixe ne voit tout le décor par-dessus ses murs.
       if (robot) vue = { lacet: commandes.lacet, tangage: 0 }
       if (robotJoueur) vue = { lacet: commandes.lacet, tangage: commandes.tangage }
       partie.avancer(commandes)

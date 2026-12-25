@@ -1,11 +1,11 @@
-// Les trois robots qui jouent des parties entières dans l'arène (spec E2, « Robots ») : l'économe, le campeur et le coureur.
+// Les trois robots qui jouent des parties entières dans un décor (spec E2, « Robots ») : l'économe, le campeur et le coureur.
 // Chacun lit l'état de la partie et ne donne que des commandes, comme le clavier (ADR 0001). Ses trajets viennent de la
 // navigation, sa vue du décor de la physique : il a les siennes, celles de la partie ne lui sont pas ouvertes.
 import { ARTICLES, ATOUTS, type Article, type PointDAchat } from './achats.ts'
-import { ARENE, ETAGE, POINTS_D_ACHAT } from './arene.ts'
 import { ARMES } from './arme.ts'
-import type { Difficulte } from './difficulte.ts'
 import { prixDuGeste } from './construction.ts'
+import type { Decor } from './decor.ts'
+import type { Difficulte } from './difficulte.ts'
 import { TYPES, type EtatEnnemi } from './ennemis.ts'
 import { creerNavigation, type Point } from './navigation.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_YEUX, JOUEUR, type Commandes, type Etat } from './partie.ts'
@@ -38,27 +38,6 @@ const PAS_DE_SENS = enPas(0.5)
 /** Le campeur ne part plus faire d'achats quand il reste moins que ce temps à l'intermède : il doit être revenu avant la vague. */
 const PAS_DE_RETOUR = enPas(15)
 
-/** La boucle de l'arène, celle du circuit, chaque point avec la hauteur de son sol. */
-const BOUCLE: Point[] = [
-  { x: 22, y: 0, z: 28 }, // milieu de la place
-  { x: 6, y: 0, z: 18 }, // devant la porte sud-ouest
-  { x: 6, y: 0, z: 10 }, // halle, au pied de l'escalier A
-  { x: 18, y: ETAGE, z: 10 }, // son palier
-  { x: 22, y: ETAGE, z: 14 }, // galerie est de la mezzanine
-  { x: 28, y: ETAGE, z: 14 }, // pont
-  { x: 36, y: ETAGE, z: 12 }, // terrasse
-  { x: 42, y: ETAGE, z: 18 }, // palier de l'escalier B
-  { x: 30, y: 0, z: 18 }, // son pied, sur la place
-  { x: 28, y: 0, z: 12 }, // rue du canal, sous le pont
-  { x: 22, y: 0, z: 10 }, // porte est, halle
-  { x: 18, y: 0, z: 14 },
-  { x: 18, y: 0, z: 18 }, // porte sud-est, place
-]
-/** Le recoin du campeur : le coin nord-est de la terrasse, d'où il regarde le bout du pont et le palier de l'escalier B. */
-const RECOIN: Point = { x: 43, y: ETAGE, z: 9 }
-const REGARD_DU_RECOIN = { x: 34, z: 15 }
-/** D'où le campeur pose et répare la barricade du pont : sur le pont, côté terrasse. */
-const DEVANT_LE_PONT: Point = { x: 26.5, y: ETAGE, z: 14 }
 /** Les armes et les atouts, que l'économe achète une fois chacun, du moins cher au plus cher. */
 const A_ACHETER_UNE_FOIS: Article[] = ['pompe', 'assaut', ...(Object.keys(ATOUTS) as Article[])]
 
@@ -81,10 +60,16 @@ export function articleVoulu(nom: NomRobot, etat: Etat, prix: Difficulte['prix']
   return etat.armure < JOUEUR.armure && prix.armure <= etat.argent ? 'armure' : null
 }
 
-/** @param graine Celle de la partie : l'erreur de visée du robot en sort, par son propre générateur. */
-export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, graine: number): Promise<RobotJoueur> {
-  const navigation = await creerNavigation(ARENE)
-  const decor = await creerPhysique(ARENE.paves, ARENE.depart)
+/**
+ * @param graine Celle de la partie : l'erreur de visée du robot en sort, par son propre générateur, et le recoin du campeur.
+ * @param decor Celui de la partie : il porte la boucle, les recoins et les points d'achat que le robot connaît.
+ */
+export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, graine: number, { paves, depart, robots, pointsDAchat = {}, ...reste }: Decor): Promise<RobotJoueur> {
+  if (!robots?.boucle.length || !robots.recoins.length) throw new Error(`Le décor « ${reste.nom ?? 'sans nom'} » n'a ni boucle ni recoin pour les robots`)
+  const BOUCLE = robots.boucle
+  const { ou: RECOIN, regard: REGARD_DU_RECOIN, barricade: BARRICADE, devant: DEVANT } = robots.recoins[Math.abs(graine) % robots.recoins.length]!
+  const navigation = await creerNavigation({ paves, depart, ...reste })
+  const decor = await creerPhysique(paves, depart)
   const hasard = creerHasard(~graine)
   /** Les barricades debout que sa navigation connaît : elles l'arrêtent comme les ennemis. */
   const debout = new Set<string>()
@@ -145,20 +130,20 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
       }
 
       if (etat.moment === 'intermede') {
-        // À l'intermède : les achats de sa liste, dans l'ordre ; le campeur met ensuite ce qui reste dans la barricade du pont
+        // À l'intermède : les achats de sa liste, dans l'ordre ; le campeur met ensuite ce qui reste dans sa barricade
         // et revient à son recoin ; qui n'a plus rien à faire écourte.
         const article = nom === 'campeur' && etat.compteARebours < PAS_DE_RETOUR ? null : articleVoulu(nom, etat, difficulte.prix)
-        const pont = etat.emplacements.find((e) => e.nom === 'pont')
+        const pont = etat.emplacements.find((e) => e.nom === BARRICADE)
         const { solidite } = difficulte.barricade
         const aPayer = prixDuGeste(difficulte.barricade, !!pont && pont.solidite > 0, etat.rabais)
         if (article) {
           const lieu = (Object.keys(ARTICLES) as PointDAchat[]).find((p) => (ARTICLES[p] as readonly Article[]).includes(article))!
-          const carre = POINTS_D_ACHAT[lieu]
+          const carre = pointsDAchat[lieu]
           if (etat.liste?.point === lieu) commandes.acheter = etat.liste.articles.findIndex((a) => a.nom === article)
-          else but ??= { x: (carre.x[0] + carre.x[1]) / 2, y: carre.niveau, z: (carre.z[0] + carre.z[1]) / 2 }
+          else if (carre) but ??= { x: (carre.x[0] + carre.x[1]) / 2, y: carre.niveau, z: (carre.z[0] + carre.z[1]) / 2 }
         } else if (nom === 'campeur' && pont && pont.solidite < solidite && aPayer <= etat.argent && etat.compteARebours >= PAS_DE_RETOUR) {
-          if (etat.invite?.emplacement === 'pont' && etat.invite.refus === null) commandes.interagir = true
-          else but ??= DEVANT_LE_PONT
+          if (etat.invite?.emplacement === BARRICADE && etat.invite.refus === null) commandes.interagir = true
+          else but ??= DEVANT
         } else if (nom === 'campeur' && auSol(RECOIN, moi) >= ATTEINT) but ??= RECOIN
         else {
           commandes.ecourter = true

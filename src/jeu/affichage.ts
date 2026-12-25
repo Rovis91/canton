@@ -1,8 +1,7 @@
 // L'affichage : lit le décor et l'état de la partie, ne décide de rien.
 // three 0.188, WebGLRenderer, réglages de couleur par défaut : docs/recherche/three.md.
 import * as THREE from 'three'
-import { ARENE, EMPLACEMENTS, ENTREES_ARENE, POINTS_D_ACHAT, type Surface } from '../partie/arene.ts'
-import type { Pave, TypePave } from '../partie/decor.ts'
+import { GRILLE, type Decor, type Pave, type Surface, type TypePave, type Volume } from '../partie/decor.ts'
 import { TYPES, type TypeEnnemi } from '../partie/ennemis.ts'
 import type { NomArme } from '../partie/arme.ts'
 import { HAUTEUR_YEUX, type Etat } from '../partie/partie.ts'
@@ -83,7 +82,7 @@ function carre({ x, z, niveau }: Surface, materiau: THREE.Material): THREE.Mesh 
 }
 
 /** Le cadre d'un emplacement de barricade : seuil, montants et linteau autour du passage, un peu plus épais que le mur. */
-function cadre({ centre, taille }: (typeof EMPLACEMENTS)[keyof typeof EMPLACEMENTS], materiau: THREE.Material): THREE.Group {
+function cadre({ centre, taille }: Volume, materiau: THREE.Material): THREE.Group {
   const groupe = new THREE.Group()
   const [largeur, axe] = taille[0] > taille[2] ? ([taille[0], 'x'] as const) : ([taille[2], 'z'] as const)
   const barre = 0.15
@@ -102,7 +101,7 @@ function cadre({ centre, taille }: (typeof EMPLACEMENTS)[keyof typeof EMPLACEMEN
 }
 
 /** Une barricade : six planches en travers du passage, de bas en haut, avec du jour entre elles. Elles partagent leur matière. */
-function planches({ centre, taille }: (typeof EMPLACEMENTS)[keyof typeof EMPLACEMENTS], materiau: THREE.Material): THREE.Mesh[] {
+function planches({ centre, taille }: Volume, materiau: THREE.Material): THREE.Mesh[] {
   const enX = taille[0] > taille[2]
   const largeur = Math.max(taille[0], taille[2]) - 0.3
   return Array.from({ length: 6 }, (_, rang) => {
@@ -115,7 +114,8 @@ function planches({ centre, taille }: (typeof EMPLACEMENTS)[keyof typeof EMPLACE
 }
 
 // Asynchrone pour que le refus de WebGL arrive à qui l'appelle comme un échec de démarrage, avec celui de la partie.
-export async function creerAffichage(canvas: HTMLCanvasElement) {
+/** @param decor Celui de la partie : son dessin (ou ses pavés), ses entrées, ses points d'achat, ses emplacements. */
+export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   const moteur = new THREE.WebGLRenderer({ canvas, antialias: true })
   const scene = new THREE.Scene()
   scene.background = new THREE.Color(0xcdd3cf)
@@ -130,25 +130,27 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
   scene.add(soleil)
 
   const carte = quadrillage()
-  const materiaux = new Map<TypePave, THREE.Material>()
-  const arene = new THREE.Group()
-  for (const pave of ARENE.paves) {
-    if (!materiaux.has(pave.type))
-      materiaux.set(pave.type, new THREE.MeshLambertMaterial({ color: TEINTES[pave.type], map: carte }))
-    arene.add(maillePave(pave, materiaux.get(pave.type)!))
+  // Une matière par teinte : celle du pavé si le décor la donne (les couleurs d'un plan), sinon celle de son type.
+  const materiaux = new Map<string | number, THREE.Material>()
+  const blocs = new THREE.Group()
+  for (const pave of decor.dessin ?? decor.paves) {
+    const teinte = pave.teinte ?? TEINTES[pave.type]
+    if (!materiaux.has(teinte)) materiaux.set(teinte, new THREE.MeshLambertMaterial({ color: teinte, map: carte }))
+    blocs.add(maillePave(pave, materiaux.get(teinte)!))
   }
-  scene.add(arene)
+  scene.add(blocs)
   const marqueEntree = new THREE.MeshBasicMaterial({ color: TEINTE_ENTREE })
   const interaction = new THREE.MeshBasicMaterial({ color: TEINTE_INTERACTION })
   // Les marques sont dessinées par-dessus le sol qu'elles touchent presque : sans décalage, les deux se mêlent de loin.
   const marqueAchat = new THREE.MeshBasicMaterial({ color: TEINTE_INTERACTION, transparent: true, opacity: 0.45, polygonOffset: true, polygonOffsetFactor: -1 })
-  for (const entree of Object.values(ENTREES_ARENE)) arene.add(carre(entree, marqueEntree))
-  for (const point of Object.values(POINTS_D_ACHAT)) arene.add(carre(point, marqueAchat))
+  // Une entrée se marque par un carré de la grille autour de son centre.
+  for (const { x, z, pieds } of decor.entrees ?? []) blocs.add(carre({ x: [x - GRILLE / 2, x + GRILLE / 2], z: [z - GRILLE / 2, z + GRILLE / 2], niveau: pieds }, marqueEntree))
+  for (const point of Object.values(decor.pointsDAchat ?? {})) blocs.add(carre(point, marqueAchat))
   // Un emplacement vide montre son cadre orange ; une barricade debout, ses planches.
-  const barricades = Object.entries(EMPLACEMENTS).map(([nom, emplacement]) => {
+  const barricades = Object.entries(decor.emplacements ?? {}).map(([nom, emplacement]) => {
     const materiau = new THREE.MeshLambertMaterial({ color: TEINTE_BARRICADE })
     const barricade = { nom, cadre: cadre(emplacement, interaction), planches: planches(emplacement, materiau), materiau }
-    arene.add(barricade.cadre, ...barricade.planches)
+    blocs.add(barricade.cadre, ...barricade.planches)
     return barricade
   })
 

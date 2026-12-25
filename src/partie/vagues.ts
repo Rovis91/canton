@@ -41,11 +41,8 @@ export function creerVagues(etat: Etat, difficulte: Difficulte, entrees: Entree[
       const [suivant] = attente
       if (--delai > 0 || !suivant || etat.ennemis.length >= MAX_ENNEMIS) return
       const rang = deLaVague.indexOf(suivant.entree)
-      const aPartirDeLaSienne = [...deLaVague.slice(rang), ...deLaVague.slice(0, rang)].map((r) => {
-        const entree = entrees[r]
-        if (!entree) throw new Error(`Vague ${etat.vague} : le décor n'a pas d'entrée de rang ${r}`)
-        return entree
-      })
+      // La partie a vérifié à sa création que chaque entrée citée existe.
+      const aPartirDeLaSienne = [...deLaVague.slice(rang), ...deLaVague.slice(0, rang)].map((r) => entrees[r]!)
       const place = ennemis.placeLibre(suivant.type, regard, aPartirDeLaSienne)
       if (!place) return
       ennemis.ajouter(suivant.type, place, suivant.vie)

@@ -11,7 +11,7 @@ test.for([['pompe', 'assaut'], ['assaut', 'pompe']] as const)('robots, %s puis %
   const { x, z, niveau } = POINTS_D_ACHAT.armurerie
   const difficulte: Difficulte = { ...DIFFICULTES.B, argentDeDepart: 100_000 }
   const partie = await creerPartie({ decor: ARENE, depart: { x: x[0] + 1, z: z[0] + 1, pieds: niveau }, ennemis: [], difficulte })
-  const robot = await creerRobotJoueur('econome', difficulte, 1)
+  const robot = await creerRobotJoueur('econome', difficulte, 1, ARENE)
   const { etat } = partie
   const portee = (nom: NomArme) => etat.arme.portees.find((p) => p.nom === nom)!
   const tenue = () => etat.arme.portees[robot.commandes(etat).prendre ?? etat.arme.enMain]!.nom

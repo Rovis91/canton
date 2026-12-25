@@ -194,6 +194,13 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   const difficulte = options.difficulte ?? DIFFICULTES.B
   const { boule, blindee } = difficulte.ennemis
   const entrees = decor.entrees ?? []
+  // Sans décor donné, la partie se joue au stand de tir, sans vagues : les tables de vagues sont écrites pour un décor.
+  const poses = options.ennemis ?? (options.decor ? undefined : [])
+  // Les vagues citent les entrées par leur rang : une table écrite pour un autre décor s'arrête ici, pas au milieu d'une partie.
+  if (!poses)
+    for (const [rang, vague] of difficulte.vagues.entries())
+      for (const entree of vague.entrees)
+        if (!entrees[entree]) throw new Error(`Le décor « ${decor.nom ?? 'sans nom'} » n'a pas l'entrée de rang ${entree} que cite la vague ${rang + 1} du préréglage « ${difficulte.nom} »`)
   const ennemis = creerEnnemis(navigation, physique.lancerRayon, entrees, decor.emplacements, { boule: boule.degats, blindee: blindee.degats })
   const hasard = options.hasard ?? creerHasard(options.graine ?? 1)
   const arme = creerArme(hasard)
@@ -391,7 +398,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       if (sorti || physique.joueurDansLeDecor()) etat.compteurs.mursTraverses++
       if (sorti) {
         etat.compteurs.sorties++
-        physique.placerJoueur(decor.depart.x, decor.depart.z)
+        physique.placerJoueur(decor.depart.x, decor.depart.z, decor.depart.pieds)
         vx = vy = vz = 0
         bloque = { x: false, z: false }
         lireJoueur()
@@ -404,8 +411,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       })
 
       // Le déroulement. Des ennemis posés à la création en tiennent lieu : ils apparaissent au premier pas, et rien d'autre.
-      if (options.ennemis) {
-        if (etat.pas === 0) for (const depart of options.ennemis) ennemis.ajouter(depart.type, depart, difficulte.ennemis[depart.type].vie)
+      if (poses) {
+        if (etat.pas === 0) for (const depart of poses) ennemis.ajouter(depart.type, depart, difficulte.ennemis[depart.type].vie)
       } else if (vagues.lancer(ecourter)) {
         // Les munitions lâchées pendant la vague précédente disparaissent à la fin de l'intermède qui l'a suivie.
         etat.boites = []

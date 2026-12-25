@@ -5,8 +5,8 @@
 // zones et le mur est de la halle sont à cheval sur leur ligne, épais de 0,4 m comme une barricade ; un garde-corps fait
 // 0,2 m d'épaisseur et se pose au bord de sa dalle ; les étals et les bornes.
 import type { PointDAchat } from './achats.ts'
-import { GRILLE, type Boite, type Decor, type Pave, type Surface, type TypePave, type Volume } from './decor.ts'
-import { RAYON_LARGE } from './navigation.ts'
+import { GRILLE, type Boite, type Decor, type Jalon, type Pave, type Surface, type TypePave, type Volume } from './decor.ts'
+import { RAYON_LARGE, type Point } from './navigation.ts'
 
 export type { Surface } from './decor.ts'
 type Bornes = [number, number]
@@ -67,7 +67,7 @@ export const POINTS_D_ACHAT = {
   infirmerie: { x: [40, 44], z: [8, 12], niveau: ETAGE },
 } satisfies Record<PointDAchat, Surface>
 
-/** Une surface marquée déborde de part et d'autre de son passage : la demi-épaisseur d'une barricade, plus le rayon de la boule blindée. */
+/** Une surface marquée déborde de part et d'autre de son passage : la demi-épaisseur d'une barricade, plus le rayon du plus large des ennemis. */
 const DEBORD = EPAISSEUR / 2 + RAYON_LARGE
 /** Une porte, le débouché, le bout d'un pont : le segment du passage, grossi du débord dans son épaisseur, sur 2 m au-dessus de son sol. */
 const passage = ({ x, z, niveau }: Surface): Boite => {
@@ -138,6 +138,57 @@ const B = LIAISONS.escalierB
 const G = EPAISSEUR_GARDE_CORPS
 const M = EPAISSEUR / 2
 
+/** La boucle de l'arène, celle du circuit, chaque point avec la hauteur de son sol. */
+const BOUCLE: Point[] = [
+  { x: 22, y: 0, z: 28 }, // milieu de la place
+  { x: 6, y: 0, z: 18 }, // devant la porte sud-ouest
+  { x: 6, y: 0, z: 10 }, // halle, au pied de l'escalier A
+  { x: 18, y: ETAGE, z: 10 }, // son palier
+  { x: 22, y: ETAGE, z: 14 }, // galerie est de la mezzanine
+  { x: 28, y: ETAGE, z: 14 }, // pont
+  { x: 36, y: ETAGE, z: 12 }, // terrasse
+  { x: 42, y: ETAGE, z: 18 }, // palier de l'escalier B
+  { x: 30, y: 0, z: 18 }, // son pied, sur la place
+  { x: 28, y: 0, z: 12 }, // rue du canal, sous le pont
+  { x: 22, y: 0, z: 10 }, // porte est, halle
+  { x: 18, y: 0, z: 14 },
+  { x: 18, y: 0, z: 18 }, // porte sud-est, place
+]
+/** Le recoin du campeur : le coin nord-est de la terrasse, d'où il regarde le bout du pont et le palier de l'escalier B. */
+const RECOIN: Point = { x: 43, y: ETAGE, z: 9 }
+const REGARD_DU_RECOIN = { x: 34, z: 15 }
+/** D'où le campeur pose et répare la barricade du pont : sur le pont, côté terrasse. */
+const DEVANT_LE_PONT: Point = { x: 26.5, y: ETAGE, z: 14 }
+const ARENE_DEBUT: Jalon[] = [
+  { x: 22, z: 28 }, // milieu de la place
+  { x: 6, z: 18 },
+  { x: 6, z: 14 }, // porte sud-ouest
+  { x: 6, z: 10 }, // halle, au pied de l'escalier A
+  { x: 18, z: 10, pieds: ETAGE }, // son palier
+  { x: 22, z: 10 },
+  { x: 22, z: 14 }, // galerie est de la mezzanine
+  { x: 28, z: 14, pieds: ETAGE }, // pont
+  { x: 36, z: 10, pieds: ETAGE }, // terrasse
+]
+const ARENE_PAR_B: Jalon[] = [
+  { x: 42, z: 14 },
+  { x: 42, z: 18, pieds: ETAGE }, // palier de l'escalier B
+  { x: 30, z: 18 }, // son pied, sur la place
+  { x: 28, z: 18 },
+  { x: 28, z: 10 }, // débouché de la rue du canal, sous le pont
+]
+// Le garde-corps ouest de la terrasse, sauté vers la rue du canal.
+const ARENE_PAR_LE_GARDE_CORPS: Jalon[] = [{ x: 28, z: 10, saut: true }]
+const ARENE_FIN: Jalon[] = [
+  { x: 22, z: 10 }, // porte est, halle
+  { x: 18, z: 14 },
+  { x: 18, z: 18 }, // porte sud-est, place
+]
+
+/** Le circuit de l'arène, dans l'ordre de la spec E2 (« Robots », « Circuit ») ; au deuxième tour, il quitte la terrasse par-dessus son garde-corps ouest. */
+export const circuitArene = (tour: number): Jalon[] => [...ARENE_DEBUT, ...(tour === 1 ? ARENE_PAR_LE_GARDE_CORPS : ARENE_PAR_B), ...ARENE_FIN]
+
+
 export const ARENE: Decor = {
   nom: 'arène',
   // Le milieu de la place du marché.
@@ -146,6 +197,9 @@ export const ARENE: Decor = {
   surfaces: SURFACES,
   emplacements: EMPLACEMENTS,
   pointsDAchat: POINTS_D_ACHAT,
+  aLEcran: { titre: 'L’arène', dans: 'l’arène', emplacements: { pont: 'pont de la mezzanine', porteSudOuest: 'porte sud-ouest de la halle', porteEst: 'porte est de la halle' } },
+  robots: { boucle: BOUCLE, recoins: [{ ou: RECOIN, regard: REGARD_DU_RECOIN, barricade: 'pont', devant: DEVANT_LE_PONT }] },
+  circuit: circuitArene,
   paves: [
     // Le sol passe aussi sous l'auberge ; au nord de la rue et de la terrasse, on est hors de l'arène.
     ...pavage('sol', [0, 44], [-1, 0], [0, 40], (x, z) => x >= 24 && z < 8),

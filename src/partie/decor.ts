@@ -5,6 +5,7 @@
 // L'attribut de type : sans lui, Node ne charge pas la partie hors de Vite (docs/recherche/simulation.md).
 import arcade from './module-arcade.json' with { type: 'json' }
 import type { PointDAchat } from './achats.ts'
+import type { Point } from './navigation.ts'
 
 export const GRILLE = 4
 export const DEMI_SALLE = 12 // la salle fait 24 m × 24 m
@@ -71,8 +72,8 @@ export interface Decor {
   paves: Pave[]
   /** Ce que l'affichage dessine à la place des pavés de collision, quand les deux diffèrent (les marches d'un escalier, monté par une rampe). */
   dessin?: Pave[]
-  /** Où le joueur commence, et où il recommence s'il sort du décor. */
-  depart: { x: number; z: number }
+  /** Où le joueur commence, et où il recommence s'il sort du décor ; `pieds` est la hauteur de son sol, 0 sans elle. */
+  depart: { x: number; z: number; pieds?: number }
   entrees?: Entree[]
   /**
    * Les surfaces marquées du maillage de navigation, par leur nom : ce qui s'y trouve se ferme et se rouvre aux ennemis
@@ -85,6 +86,29 @@ export interface Decor {
   pointsDAchat?: Partial<Record<PointDAchat, Surface>>
   /** Les sols du décor, chacun avec son lieu et sa nature : `endroit` les lit. */
   endroits?: Endroit[]
+  /** Ce que le jeu écrit de ce décor : son titre à l'écran de départ, son nom dans une phrase (« dans l'arène »), celui de chaque emplacement. */
+  aLEcran?: { titre: string; dans: string; emplacements: Record<string, string> }
+  /** Ce que les robots joueurs savent du décor (spec E2, « Robots »). */
+  robots?: {
+    /** La boucle que suivent l'économe et le coureur, chaque point à la hauteur de son sol. */
+    boucle: Point[]
+    /** Les recoins du campeur : où il se tient, ce qu'il regarde, la barricade qu'il entretient et d'où il la pose. Sa graine choisit le sien. */
+    recoins: { ou: Point; regard: { x: number; z: number }; barricade: string; devant: Point }[]
+  }
+  /** Le circuit du robot de mesure, tour par tour (le premier porte le numéro 0). */
+  circuit?: (tour: number) => Jalon[]
+}
+
+/** Un point du circuit d'un robot. */
+export interface Jalon {
+  x: number
+  z: number
+  /** Hauteur minimale des pieds pour que le point compte comme atteint (estrade, dalle). */
+  pieds?: number
+  sprint?: boolean
+  saut?: boolean
+  /** Pousser vers le point jusqu'à rester immobile ce nombre de pas, puis passer au suivant : sert à buter contre un obstacle. */
+  pousser?: number
 }
 
 /**

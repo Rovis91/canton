@@ -5,7 +5,6 @@ import { ARENE, EMPLACEMENTS, ENTREES_ARENE, ETAGE, HAUTEUR_GARDE_CORPS, HAUTEUR
 import type { Decor, Pave } from './decor.ts'
 import { DEPLACEMENT } from './deplacement.ts'
 import { COMMANDES_NEUTRES, PAS, RAYON_JOUEUR, creerPartie, type Commandes, type Partie } from './partie.ts'
-import { circuitArene } from './robot.ts'
 
 /** Vrai si ce point est à l'intérieur d'un pavé de l'arène, à plus d'un millimètre de ses faces. */
 function plein(x: number, y: number, z: number): boolean {
@@ -174,7 +173,7 @@ test('étals de la place : un mètre de haut, à 1,5 m au moins les uns des autr
     expect(ecart(e, point(ARENE.depart))).toBeGreaterThanOrEqual(1.5)
     // Le circuit, des deux tours : chaque trajet entre deux points passe à 1,5 m au moins.
     for (const tour of [0, 1]) {
-      const points = circuitArene(tour)
+      const points = ARENE.circuit!(tour)
       for (const [i, a] of points.entries()) {
         const b = points[(i + 1) % points.length]!
         for (const t of de(0, 1, 0.01)) expect(ecart(e, point({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }))).toBeGreaterThanOrEqual(1.5)
@@ -372,4 +371,21 @@ test('une rampe qui monte vers le nord se monte comme une rampe qui monte vers l
   // Pas à pas, la même hauteur au centimètre près.
   for (const [n, hauteur] of trajets[0]!.entries()) expect(Math.abs(trajets[1]![n]! - hauteur), `pas ${n}`).toBeLessThan(0.01)
   expect(Math.max(...trajets[0]!)).toBeGreaterThan(0.9)
+})
+
+test('un décor dont le départ est à l’étage y pose le joueur, et l’y remet quand il sort du décor', async () => {
+  // Le milieu de la terrasse : au sol, ce point est sous sa dalle.
+  const depart = { x: 36, z: 12, pieds: ETAGE }
+  const decor = { ...ARENE, depart }
+  const partie = await creerPartie({ decor, ennemis: [] })
+  avancer(partie, 60)
+  expect(partie.etat.joueur.pieds).toBeCloseTo(ETAGE, 1)
+  partie.liberer()
+
+  const sorti = await creerPartie({ decor, depart: { x: 30, z: 4 }, ennemis: [] })
+  avancer(sorti, 60)
+  expect(sorti.etat.compteurs.sorties).toBe(1)
+  expect(sorti.etat.joueur).toMatchObject({ x: 36, z: 12, auSol: true })
+  expect(sorti.etat.joueur.pieds).toBeCloseTo(ETAGE, 1)
+  sorti.liberer()
 })

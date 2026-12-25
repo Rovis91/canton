@@ -10,7 +10,7 @@ import { DIFFICULTES, composerVague, sansDegat, type Difficulte } from './diffic
 import { ANGLE_DE_VUE, PAS_SIGNAL, TYPES, entreCentres, type TypeEnnemi } from './ennemis.ts'
 import type { Journal } from './journal.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_YEUX, JOUEUR, RAYON_JOUEUR, creerPartie, type Commandes, type Options, type Partie } from './partie.ts'
-import { circuitArene, creerRobot } from './robot.ts'
+import { creerRobot } from './robot.ts'
 
 const { B } = DIFFICULTES
 const INTERMEDE = 45 * 60
@@ -353,7 +353,7 @@ test('C20 : un coup plus fort que ce qu’il reste de vie la laisse à zéro, ja
 test('une partie rejouée d’après son journal (décor, préréglage, graine) avec les mêmes commandes, le robot du circuit tirant sur les vagues : le même état, pas après pas, jusqu’à la mort, et le même journal', async () => {
   async function jouer(options: Options) {
     const partie = await creerPartie(options)
-    const robot = creerRobot(circuitArene)
+    const robot = creerRobot(ARENE.circuit!)
     const etats: unknown[] = []
     for (let n = 0; n < 60 * 60 && !partie.etat.finie; n++) {
       // Il tire droit devant lui, et écourte chaque intermède.
@@ -382,4 +382,11 @@ test('une partie rejouée d’après son journal (décor, préréglage, graine) 
   expect(a.etat.vague).toBeGreaterThanOrEqual(1)
   expect(a.etat.compteurs.coupsRecus).toBeGreaterThan(0)
   expect(a.etat.compteurs).toMatchObject({ mursTraverses: 0, sorties: 0 })
+})
+
+test('une table de vagues qui cite une entrée que le décor n’a pas arrête la création de la partie, en nommant le décor, la vague et le préréglage', async () => {
+  const quatreEntrees = { ...ARENE, entrees: ARENE.entrees!.slice(0, 4) }
+  await expect(creerPartie({ decor: quatreEntrees, difficulte: B })).rejects.toThrow('Le décor « arène » n\'a pas l\'entrée de rang 4 que cite la vague 4 du préréglage « tendu »')
+  // Des ennemis posés tiennent lieu de vagues : la table n'est pas lue.
+  ;(await creerPartie({ decor: quatreEntrees, difficulte: B, ennemis: [] })).liberer()
 })
