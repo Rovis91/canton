@@ -600,7 +600,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       if (etat.finie) journal.vagueDeMort = etat.vague
       if (etat.moment === 'vague') vagueDuJournal.duree++
       // À la fin de la vague, sa prime est versée.
-      if (vagues.finir()) {
+      if (!etat.finie && vagues.finir()) {
         // Le panier redescend avec la commande de l'intermède précédent : elle attend le joueur au pied de la grue.
         etat.panier.arrivee.push(...etat.panier.enRoute)
         etat.panier.enRoute = []

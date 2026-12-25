@@ -244,7 +244,7 @@ test('C29 : l’explosion blesse cassable et barricade en vue dans son rayon, ri
   expect(emplacement(partie, 'planches').solidite).toBe(B.barricade.solidite - B.bidon.degats)
   // Derrière le bout de mur, à moins de 5 m : intact.
   expect(emplacement(partie, 'abrite').solidite).toBe(B.cassables.tas)
-  // Le voisin s'allume à l'explosion, et explose à son tour une seconde plus tard : le tas, deux fois soufflé, tombe.
+  // Le voisin s'allume à l'explosion, et explose à son tour une seconde plus tard (le tas, à 6 m de B, n'en reçoit rien).
   expect(bidon(partie, 'B').etat).toBe('allume')
   avancer(partie, B.bidon.meche - PAS)
   expect(bidon(partie, 'B').etat).toBe('allume')
@@ -287,4 +287,76 @@ test('C29 : l’explosion tue la goule et entame la brute à sa portée, blesse 
   expect(du(abrite, 'explosion')).toEqual([expect.objectContaining({ degats: 0 })])
   expect(abrite.etat.vie).toBe(100)
   abrite.liberer()
+})
+
+// --- Ajouts de la relecture du ticket #52 ---
+test('C30 : un cassable soufflé par un bidon entre au journal avec la cause « explosion »', async () => {
+  // Le tas devient une cloison fine (60) : le souffle de A (80) la fait tomber d'un coup.
+  const partie = await creerPartie({ decor: { ...TERRAIN, cassables: { ...TERRAIN.cassables, tas: 'cloison' } }, difficulte: B, ennemis: [], ...DROIT })
+  partie.avancer({ ...COMMANDES_NEUTRES, tir: true, ...surLeBidon(partie, 'A') })
+  avancer(partie, B.bidon.meche)
+  expect(emplacement(partie, 'tas').etat).toBe('vide')
+  expect(du(partie, 'chute')).toEqual([{ type: 'chute', emplacement: 'tas' }])
+  expect(partie.etat.journal.vagues[0]).toMatchObject({ casses: [{ nom: 'A', cause: 'balle' }, { nom: 'tas', cause: 'explosion' }], detruites: [] })
+  partie.liberer()
+})
+
+test('C27 : détruit, un cassable n’arrête plus la balle ni ne s’offre à la pose ; explosé, un bidon non plus', async () => {
+  // Le joueur à 3 m au sud du tas, face au nord ; derrière le tas, le bidon A puis le mur nord.
+  const partie = await creerPartie({ decor: { ...TERRAIN, pointsDAchat: undefined }, difficulte: B, depart: { x: 2, z: 6.5 }, ennemis: [], ...DROIT })
+  const impact = () => du(partie, 'impact')[0]?.point[2]
+  for (let pas = 0; pas < 8 / PAS && emplacement(partie, 'tas').etat !== 'vide'; pas++) partie.avancer({ ...COMMANDES_NEUTRES, tir: true, lacet: NORD, tangage: -0.4 })
+  expect(emplacement(partie, 'tas').etat).toBe('vide')
+  // Devant le cassable détruit, à l'intermède : aucune invite.
+  avancer(partie, 1)
+  expect(partie.etat).toMatchObject({ moment: 'intermede', invite: null })
+  // La balle suivante, à hauteur de bidon, passe où le tas était et allume A ; A explosé, elle va au mur du fond.
+  let vu: number | undefined
+  for (let pas = 0; pas < 2 / PAS && vu === undefined; pas++) {
+    partie.avancer({ ...COMMANDES_NEUTRES, tir: true, lacet: NORD, tangage: -0.2 })
+    vu = impact()
+  }
+  expect(vu).toBeLessThan(1)
+  expect(bidon(partie, 'A').etat).toBe('allume')
+  avancer(partie, B.bidon.meche + 1)
+  expect(bidon(partie, 'A').etat).toBe('explose')
+  vu = undefined
+  for (let pas = 0; pas < 2 / PAS && vu === undefined; pas++) {
+    partie.avancer({ ...COMMANDES_NEUTRES, tir: true, lacet: NORD, tangage: -0.2 })
+    vu = impact()
+  }
+  expect(vu).toBeLessThan(-1)
+  partie.liberer()
+})
+
+test.for(CASSABLES)('C27, %s : debout, il arrête une goule venue de l’autre côté, elle n’entre pas dans son volume', async ([nom, , ici, lacet]) => {
+  // La goule à 7 m devant le joueur, le cassable entre eux ; ses coups ne retirent rien : il reste debout.
+  const goule = { type: 'goule' as const, x: ici.x + 7 * versLAvant(lacet).x, z: ici.z + 7 * versLAvant(lacet).z }
+  const partie = await creerPartie({ decor: XIGUAN, difficulte: sansDegat(B), depart: ici, ennemis: [goule] })
+  const { centre, taille } = XIGUAN.emplacements![nom]!
+  let auPlusPres = Infinity
+  for (let pas = 0; pas < 12 / PAS; pas++) {
+    partie.avancer(COMMANDES_NEUTRES)
+    for (const e of partie.etat.ennemis) auPlusPres = Math.min(auPlusPres, Math.hypot(Math.max(0, Math.abs(e.x - centre[0]) - taille[0] / 2), Math.max(0, Math.abs(e.z - centre[2]) - taille[2] / 2)))
+  }
+  expect(emplacement(partie, nom).etat).toBe('intacte')
+  expect(auPlusPres).toBeGreaterThan(0.2)
+  partie.liberer()
+})
+
+test('le souffle qui tue au même pas le dernier ennemi et le joueur finit la partie dans sa vague : ni prime, ni vague suivante au journal', async () => {
+  // Une vague d'une seule goule, un bidon qui retire toute la vie ; le joueur l'allume quand la goule est à moins de 3 m du bidon.
+  const mortel = { ...sansDegat(B), bidon: { ...B.bidon, degats: 100 }, vagues: [{ goules: 1, brutes: 0, entrees: [0], cadence: 1 }, ...B.vagues.map((v) => ({ ...v, entrees: [0] }))] }
+  const partie = await creerPartie({ decor: TERRAIN, difficulte: mortel, depart: { x: -1.2, z: 0 }, hasard: () => 0 })
+  const { etat } = partie
+  for (let pas = 0; pas < 60 / PAS && !etat.finie; pas++) {
+    const proche = etat.ennemis.some((e) => Math.hypot(e.x - 2, e.z) < 3)
+    partie.avancer({ ...COMMANDES_NEUTRES, ecourter: etat.moment === 'intermede', ...(proche && bidon(partie, 'A').etat === 'pose' ? { tir: true, ...surLeBidon(partie, 'A') } : {}) })
+    expect(du(partie, 'prime')).toEqual([])
+  }
+  expect(etat).toMatchObject({ finie: true, vie: 0, vague: 1, moment: 'vague', ennemis: [] })
+  expect(etat.compteurs.tues).toBe(1)
+  expect(etat.journal).toMatchObject({ vagueDeMort: 1, vagues: [{ numero: 1 }] })
+  expect(etat.journal.vagues).toHaveLength(1)
+  partie.liberer()
 })

@@ -424,7 +424,8 @@ function image(instant: number) {
       for (const evenement of partie.etat.evenements) {
         if (evenement.type === 'tir') son.tir()
         if (evenement.type === 'impact') affichage.marquer(evenement.point)
-        if (evenement.type === 'coup') {
+        // Le voile rouge : un coup reçu, ou une explosion qui blesse.
+        if (evenement.type === 'coup' || (evenement.type === 'explosion' && evenement.degats > 0)) {
           // Relance l'animation même si la précédente n'est pas finie.
           element('coup').classList.remove('recu')
           void element('coup').offsetWidth
