@@ -90,7 +90,7 @@ _Éviter_ : barrière, planche, mur (un mur arrête aussi les balles et la vue)
 Remettre intacte une construction encore debout, pour une part de son prix ; détruite, elle se rachète plein prix.
 
 **Point d'achat** :
-Un endroit de la carte où le joueur dépense son argent en armes, munitions, soins, armure et atouts : l'armurerie et l'infirmerie. On y achète pendant l'intermède, debout dans son carré. Une construction, elle, se paie sur son emplacement. Remplacé par la commande au panier (cahier v0.12) ; le code et la spec de E2 le portent encore, comme le carré, la borne et l'article.
+Un endroit de la carte où le joueur dépense son argent en armes, munitions, soins, armure et atouts : l'armurerie et l'infirmerie. On y achète pendant l'intermède, debout dans son carré. Une construction, elle, se paie sur son emplacement. Remplacé par la commande au panier (cahier v0.12) ; le code et la spec de E2 le portent encore, comme le carré, la borne et l'article ; les entrées Lieu, Arme payante et Atout citent encore l'armurerie, l'infirmerie et l'atelier, à réécrire avec les règles de la commande.
 _Éviter_ : boutique, magasin, shop, marchand
 
 **Câble** :
@@ -98,11 +98,11 @@ La tyrolienne tendue de l'autre rive au pied de la grue du quai : le joueur arri
 _Éviter_ : tyrolienne (mot du porteur, à garder pour lui parler), téléphérique
 
 **Panier** :
-Ce qui monte et descend le long du câble. Le joueur y met sa commande et l'argent pendant un intermède ; il y trouve la livraison à l'intermède suivant.
+Ce qui monte et descend le long du câble. Le joueur y met sa commande au panier et l'argent pendant un intermède ; il y trouve l'équipement à l'intermède suivant.
 
-**Commande** :
-Ce que le joueur demande par le panier : armes, munitions, soins, armure, atouts, kits. Elle se paie d'avance et arrive une vague plus tard.
-_Éviter_ : achat (réservé à l'ancien système), courses
+**Commande au panier** :
+Ce que le joueur demande par le panier : armes, munitions, soins, armure, atouts, kits. Elle se paie d'avance et arrive à l'intermède suivant (pour les munitions et les soins, à trancher avec le porteur). À ne pas confondre avec les Commandes, ce que le joueur ou un robot demande à la partie pendant un pas. Ce que le panier rapporte n'est pas une « livraison » : ce mot reste à la remise d'une étape au porteur.
+_Éviter_ : courses
 
 **Kit** :
 Une construction livrée par le panier, que le joueur pose ensuite sur un emplacement : barricade, mur, tourelle.
