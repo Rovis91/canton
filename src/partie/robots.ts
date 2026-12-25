@@ -5,6 +5,7 @@ import { ARTICLES, ATOUTS, type Article, type PointDAchat } from './achats.ts'
 import { ARENE, ETAGE, POINTS_D_ACHAT } from './arene.ts'
 import { ARMES } from './arme.ts'
 import type { Difficulte } from './difficulte.ts'
+import { prixDuGeste } from './construction.ts'
 import { TYPES, type EtatEnnemi } from './ennemis.ts'
 import { creerNavigation, type Point } from './navigation.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_YEUX, JOUEUR, type Commandes, type Etat } from './partie.ts'
@@ -148,8 +149,8 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
         // et revient à son recoin ; qui n'a plus rien à faire écourte.
         const article = nom === 'campeur' && etat.compteARebours < PAS_DE_RETOUR ? null : articleVoulu(nom, etat, difficulte.prix)
         const pont = etat.emplacements.find((e) => e.nom === 'pont')
-        const { prix, solidite, partReparation } = difficulte.barricade
-        const aPayer = Math.round(prix * (pont && pont.solidite > 0 ? partReparation : 1) * (1 - etat.rabais))
+        const { solidite } = difficulte.barricade
+        const aPayer = prixDuGeste(difficulte.barricade, !!pont && pont.solidite > 0, etat.rabais)
         if (article) {
           const lieu = (Object.keys(ARTICLES) as PointDAchat[]).find((p) => (ARTICLES[p] as readonly Article[]).includes(article))!
           const carre = POINTS_D_ACHAT[lieu]

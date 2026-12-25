@@ -360,7 +360,7 @@ function afficherEtat() {
 
 const horloge = new Timer()
 horloge.connect(document)
-affichage.moteur.setAnimationLoop((instant) => {
+function image(instant: number) {
   horloge.update(instant)
   if (mesure) {
     mesure.images.push(instant)
@@ -437,6 +437,18 @@ affichage.moteur.setAnimationLoop((instant) => {
   } else imagePrecedente = null
   afficherEtat()
   affichage.dessiner(avant, partie.etat, reste / PAS, vue)
+}
+// Une erreur pendant une image arrête le jeu et se dit à l'écran : sans cela l'image se fige sans un mot.
+affichage.moteur.setAnimationLoop((instant) => {
+  try {
+    image(instant)
+  } catch (erreur) {
+    affichage.moteur.setAnimationLoop(null)
+    console.error(erreur)
+    document.exitPointerLock()
+    bouton.disabled = true
+    element('bandeau').textContent = `Le jeu s’est arrêté sur une erreur : ${erreur instanceof Error ? erreur.message : String(erreur)} — recharge la page (F5) pour rejouer`
+  }
 })
 
 // L'arme, le chargeur, la vie et l'argent se lisent derrière l'écran de départ : ils sont écrits avant qu'on puisse jouer, sans attendre la première image.

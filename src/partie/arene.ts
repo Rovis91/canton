@@ -6,7 +6,7 @@
 // 0,2 m d'épaisseur et se pose au bord de sa dalle ; les étals et les bornes.
 import type { PointDAchat } from './achats.ts'
 import { GRILLE, type Boite, type Decor, type Pave, type Surface, type TypePave, type Volume } from './decor.ts'
-import { RAYON_BLINDEE } from './navigation.ts'
+import { RAYON_LARGE } from './navigation.ts'
 
 export type { Surface } from './decor.ts'
 type Bornes = [number, number]
@@ -68,7 +68,7 @@ export const POINTS_D_ACHAT = {
 } satisfies Record<PointDAchat, Surface>
 
 /** Une surface marquée déborde de part et d'autre de son passage : la demi-épaisseur d'une barricade, plus le rayon de la boule blindée. */
-const DEBORD = EPAISSEUR / 2 + RAYON_BLINDEE
+const DEBORD = EPAISSEUR / 2 + RAYON_LARGE
 /** Une porte, le débouché, le bout d'un pont : le segment du passage, grossi du débord dans son épaisseur, sur 2 m au-dessus de son sol. */
 const passage = ({ x, z, niveau }: Surface): Boite => {
   const large = ([a, b]: Bornes): Bornes => (a === b ? [a - DEBORD, b + DEBORD] : [a, b])

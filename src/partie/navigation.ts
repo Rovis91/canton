@@ -14,9 +14,15 @@ import {
 import type { Boite, Decor, Pave } from './decor.ts'
 import { PAS } from './pas.ts'
 
-/** Rayons des deux ennemis, fixés par la spec E2 : le maillage est calculé pour la boule, et la boule blindée s'en sert aussi. */
-export const RAYON_BOULE = 0.4
-export const RAYON_BLINDEE = 0.7
+/** Le gabarit de chaque type d'ennemi, fixé par la spec : son rayon et sa hauteur, en mètres. */
+export const GABARITS = { boule: { rayon: 0.4, hauteur: 0.8 }, blindee: { rayon: 0.7, hauteur: 1.4 } }
+/**
+ * Ce que les réglages lisent des gabarits, sans nommer un type : le maillage est calculé pour le plus étroit, et les plus
+ * gros s'en servent aussi ; la hauteur libre, les débords et la vue sur une entrée se règlent sur le plus large et le plus haut.
+ */
+export const RAYON_ETROIT = Math.min(...Object.values(GABARITS).map((g) => g.rayon))
+export const RAYON_LARGE = Math.max(...Object.values(GABARITS).map((g) => g.rayon))
+export const HAUTEUR_HAUTE = Math.max(...Object.values(GABARITS).map((g) => g.hauteur))
 /** Jamais plus d'ennemis en jeu (spec E2) : au-delà, des ennemis se fondent les uns dans les autres (note de recherche, § 5). */
 export const MAX_ENNEMIS = 30
 
@@ -117,8 +123,8 @@ function generer(paves: Pave[], surfaces: Boite[]): NavMesh {
     // En cellules. Le centre d'une boule garde 20 cm de marge aux murs (4 cellules), celui d'une boule blindée entre donc d'une
     // vingtaine de centimètres au plus dans un montant de porte ; elle passe sous tout ce qui est plus haut qu'elle ; un ennemi
     // monte une marche de 30 cm, pas un étal ni un garde-corps de 1 m.
-    walkableRadius: Math.ceil((RAYON_BOULE + 0.15) / CELLULE),
-    walkableHeight: Math.ceil((2 * RAYON_BLINDEE) / HAUTEUR_CELLULE),
+    walkableRadius: Math.ceil((RAYON_ETROIT + 0.15) / CELLULE),
+    walkableHeight: Math.ceil(HAUTEUR_HAUTE / HAUTEUR_CELLULE),
     walkableClimb: Math.ceil(0.3 / HAUTEUR_CELLULE),
     walkableSlopeAngle: 45,
   })
@@ -275,7 +281,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
   /** Le numéro du pas en cours. */
   let tour = 0
   // Un groupe de navigation neuf par partie, prévu pour le nombre réel d'ennemis ; son filtre 0 est celui de tous les agents.
-  const groupe = new Crowd(maillage, { maxAgents: MAX_ENNEMIS, maxAgentRadius: RAYON_BLINDEE })
+  const groupe = new Crowd(maillage, { maxAgents: MAX_ENNEMIS, maxAgentRadius: RAYON_LARGE })
   groupe.getFilter(0).excludeFlags = FERME
   /**
    * Le plus court chemin entre deux points : sa longueur et ses points, un à chaque changement de surface, chacun avec la
@@ -293,7 +299,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
     const droit = requete.findStraightPath(depart.nearestPoint, arrivee.nearestPoint, trouve.polys, { straightPathOptions: Detour.DT_STRAIGHTPATH_AREA_CROSSINGS, maxStraightPathPoints: 2 * plafond + 2 })
     // Sans passage, la recherche réussit quand même et s'arrête au plus près : « pas de chemin » se lit dans son statut,
     // résultat partiel ou tampon trop court (note de recherche, § 2).
-    const complet = trouve.success && droit.success && !statusDetail(trouve.status, Detour.DT_PARTIAL_RESULT) && !statusDetail(trouve.status, Detour.DT_BUFFER_TOO_SMALL)
+    const complet = trouve.success && droit.success && !statusDetail(trouve.status, Detour.DT_PARTIAL_RESULT) && !statusDetail(trouve.status, Detour.DT_BUFFER_TOO_SMALL) && !statusDetail(droit.status, Detour.DT_BUFFER_TOO_SMALL)
     const points: (Point & { surface?: string })[] = []
     for (let i = 0; i < droit.straightPathCount; i++) {
       const ref = droit.straightPathRefs.get(i)
@@ -355,13 +361,8 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
       return {
         position: () => agent.position(),
         viser(cx, cy, cz) {
-          // Un nouveau trajet n'est demandé que si la cible a bougé de 20 cm : le demander à chaque pas le recalcule pour rien.
-          // Sauf après une surface fermée ou rouverte : un agent ne revient pas seul vers un passage rouvert (note de recherche, § 2).
-          // Un trajet court est trouvé au pas même de la demande. Un long ne l'est qu'après quelques pas, pendant lesquels l'agent
-          // va au point le plus proche à vol d'oiseau, et une nouvelle demande le fait repartir de zéro : redemandé tous les deux
-          // pas, il restait sous un joueur qui marche à l'étage, sans jamais monter. Un trajet long n'est donc pas redemandé tant
-          // qu'il n'est pas trouvé (4 pas avec 8 ennemis, plus de 15 avec 25 : deux secondes au plus), puis il est gardé un quart
-          // de seconde ; de près, l'ennemi suit toujours le joueur au plus juste.
+          // Au-delà de `LOIN` de route, le trajet se fait par étapes : la route entière est recalculée deux fois par seconde, et
+          // l'agent vise le point de cette route qui est à `ETAPE` devant lui.
           if (vu !== changements || tour - route >= PAS_DE_ROUTE) {
             route = tour
             const entier = trajet(agent.position(), { x: cx, y: cy, z: cz }, false)
@@ -380,7 +381,15 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
               suite = true
             }
           }
-          if (parEtapes) return true
+          // Par étapes aussi, la réponse dit si la cible est sur le maillage : l'appelant garde sinon le dernier point visé.
+          if (parEtapes) return surLeMaillage(cx, cy, cz) !== null
+          // Un nouveau trajet n'est demandé que si la cible a bougé de 20 cm : le demander à chaque pas le recalcule pour rien.
+          // Sauf après une surface fermée ou rouverte : un agent ne revient pas seul vers un passage rouvert (note de recherche, § 2).
+          // Un trajet court est trouvé au pas même de la demande. Un long ne l'est qu'après quelques pas, pendant lesquels l'agent
+          // va au point le plus proche à vol d'oiseau, et une nouvelle demande le fait repartir de zéro : redemandé tous les deux
+          // pas, il restait sous un joueur qui marche à l'étage, sans jamais monter. Un trajet long n'est donc pas redemandé tant
+          // qu'il n'est pas trouvé (4 pas avec 8 ennemis, plus de 15 avec 25 : deux secondes au plus), puis il est gardé un quart
+          // de seconde ; de près, l'ennemi suit toujours le joueur au plus juste.
           const valide = agent.raw.targetState === Detour.DT_CROWDAGENT_TARGET_VALID
           if (tour > demande && !valide) long = true
           else if (long && Number.isNaN(trouve)) trouve = tour

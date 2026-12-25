@@ -31,6 +31,9 @@ export interface Boite {
   max: [number, number, number]
 }
 
+/** « Au même niveau » (spec E2) : 1,5 m au plus entre les pieds du joueur et le sol d'un carré d'achat, d'une boîte ou d'un emplacement. */
+export const MEME_NIVEAU = 1.5
+
 /** Le volume d'une barricade debout, posé sur le sol de son emplacement : un pavé droit. */
 export type Volume = Pick<Pave, 'centre' | 'taille'>
 

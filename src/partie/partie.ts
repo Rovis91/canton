@@ -1,14 +1,16 @@
 // La partie : toute la logique du jeu, avancée pas à pas, sans affichage (ADR 0001).
 import { ARTICLES, ATOUTS, type Article, type Atout, type PointDAchat } from './achats.ts'
-import { STAND_DE_TIR, distanceAuVolume, horsDuDecor, type Decor } from './decor.ts'
+import { creerConstruction } from './construction.ts'
+import { MEME_NIVEAU, STAND_DE_TIR, horsDuDecor, type Decor } from './decor.ts'
 import { ARMES, PART_BOITE, creerArme, type EtatArme, type NomArme } from './arme.ts'
 import { DEPLACEMENT, acceleration, versVitesse, vitesseDeSaut } from './deplacement.ts'
-import { DIFFICULTES, composerVague, type Difficulte } from './difficulte.ts'
+import { DIFFICULTES, type Difficulte } from './difficulte.ts'
 import type { Journal } from './journal.ts'
-import { PAS_MARQUE, barrer, creerEnnemis, type Barricade, type Depart, type EtatEnnemi } from './ennemis.ts'
-import { MAX_ENNEMIS, creerNavigation } from './navigation.ts'
-import { PAS, creerHasard, enPas } from './pas.ts'
-import { HAUTEUR_YEUX, RAYON_JOUEUR, creerPhysique, type Triplet } from './physique.ts'
+import { barrer, creerEnnemis, type Barricade, type Depart, type EtatEnnemi } from './ennemis.ts'
+import { creerNavigation } from './navigation.ts'
+import { PAS, creerHasard } from './pas.ts'
+import { HAUTEUR_YEUX, creerPhysique, type Triplet } from './physique.ts'
+import { PAS_INTERMEDE, creerVagues } from './vagues.ts'
 
 export { PAS } from './pas.ts'
 export { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR } from './physique.ts'
@@ -16,17 +18,8 @@ export { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR } from './physique.ts'
 const PORTEE = 100
 /** Le joueur : sa vie au début de la partie, son armure quand elle est pleine, et la part de chaque coup qu'elle prend tant qu'il lui en reste. */
 export const JOUEUR = { vie: 100, armure: 100, partArmure: 0.5 }
-// Fixées par la spec, pas des valeurs de sensation : la durée de l'intermède, et le temps de touche tenue qui l'écourte.
-const PAS_INTERMEDE = enPas(45)
-const PAS_POUR_ECOURTER = enPas(0.5)
-// Fixés par la spec aussi : « au même niveau » (1,5 m au plus entre les pieds du joueur et le sol d'un carré ou d'une boîte),
-// et la distance au sol sous laquelle une boîte de munitions est ramassée.
-const MEME_NIVEAU = 1.5
+// Fixée par la spec : la distance au sol sous laquelle une boîte de munitions est ramassée.
 const RAYON_RAMASSAGE = 1
-// Fixée par la spec : la distance au sol sous laquelle le joueur pose ou répare la barricade d'un emplacement.
-const PORTEE_DE_POSE = 3
-/** L'écart que la physique garde entre le joueur et un obstacle : plus près du volume d'un emplacement, le joueur est « dedans ». */
-const MARGE_VOLUME = 0.05
 
 /** Ce que le joueur ou un robot demande pendant un pas. */
 export interface Commandes {
@@ -202,18 +195,6 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   const { boule, blindee } = difficulte.ennemis
   const entrees = decor.entrees ?? []
   const ennemis = creerEnnemis(navigation, physique.lancerRayon, entrees, decor.emplacements, { boule: boule.degats, blindee: blindee.degats })
-  /** Pas pendant lesquels chaque barricade marque encore le dernier coup reçu. */
-  const marques = emplacements.map(() => 0)
-  /** Le geste de pose ou de réparation en cours : son emplacement, et depuis combien de pas la touche est tenue. */
-  let geste = { emplacement: '', pas: 0 }
-  const PAS_DE_POSE = enPas(difficulte.barricade.pose)
-  /** Les ennemis de la vague en cours qui ne sont pas encore apparus, dans l'ordre ; ses entrées ; le délai avant le suivant, en pas. */
-  let attente: ReturnType<typeof composerVague>['ennemis'] = []
-  let deLaVague: number[] = []
-  let cadence = 0
-  let delai = 0
-  /** Pas depuis lesquels la touche qui écourte l'intermède est tenue. */
-  let tenue = 0
   const hasard = options.hasard ?? creerHasard(options.graine ?? 1)
   const arme = creerArme(hasard)
   if (options.seconde) arme.porter(options.seconde)
@@ -316,42 +297,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   }
   etat.liste = lister()
 
-  /**
-   * Donne sa solidité à la barricade de ce rang. Posée, son volume arrête les corps et sa surface se ferme aux ennemis ; à
-   * zéro elle tombe : le volume s'éteint, la surface se rouvre. Rien n'est créé ni retiré dans la physique en cours de partie.
-   */
-  function regler(rang: number, solidite: number) {
-    const e = etat.emplacements[rang]!
-    const debout = e.solidite > 0
-    e.solidite = Math.max(0, solidite)
-    e.etat = e.solidite <= 0 ? 'vide' : e.solidite <= difficulte.barricade.solidite / 2 ? 'abimee' : 'intacte'
-    if (debout === e.solidite > 0) return
-    physique.barricade(rang, !debout)
-    navigation.fermer(e.nom, !debout)
-  }
-  for (const nom of options.barricades ?? []) {
-    const rang = emplacements.findIndex(([n]) => n === nom)
-    if (rang < 0) throw new Error(`Le décor n'a pas d'emplacement « ${nom} »`)
-    regler(rang, difficulte.barricade.solidite)
-  }
-
-  /** L'invite du pas : l'emplacement le plus proche à moins de 3 m au sol, au même niveau que le joueur, s'il y a quelque chose à y faire. */
-  function inviter(): Invite | null {
-    const { pieds } = etat.joueur
-    const [proche] = emplacements
-      .map(([, volume], rang) => ({ rang, distance: distanceAuVolume(etat.joueur, volume), sol: volume.centre[1] - volume.taille[1] / 2 }))
-      .filter((e) => e.distance < PORTEE_DE_POSE && Math.abs(pieds - e.sol) <= MEME_NIVEAU)
-      .sort((a, b) => a.distance - b.distance)
-    if (!proche) return null
-    const { nom, solidite } = etat.emplacements[proche.rang]!
-    const { prix, partReparation } = difficulte.barricade
-    if (solidite >= difficulte.barricade.solidite) return null
-    const action = solidite > 0 ? 'reparer' : 'poser'
-    const aPayer = Math.round(prix * (action === 'reparer' ? partReparation : 1) * (1 - etat.rabais))
-    const dedans = action === 'poser' && proche.distance < RAYON_JOUEUR + MARGE_VOLUME
-    return { emplacement: nom, action, prix: aPayer, refus: etat.moment !== 'intermede' ? 'vague' : dedans ? 'dedans' : aPayer > etat.argent ? 'tropCher' : null, geste: 0 }
-  }
-  etat.invite = inviter()
+  const vagues = creerVagues(etat, difficulte, entrees, ennemis)
+  const construction = creerConstruction(etat, emplacements, difficulte, physique, navigation, (prix) => depenser(prix, true))
+  for (const nom of options.barricades ?? []) construction.dresser(nom)
+  etat.invite = construction.inviter()
 
   /** L'achat de l'article de ce rang dans la liste affichée : fait, son prix est retiré ; refusé, rien n'est retiré. Les deux se disent. */
   function acheter(rang: number) {
@@ -457,78 +406,23 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       // Le déroulement. Des ennemis posés à la création en tiennent lieu : ils apparaissent au premier pas, et rien d'autre.
       if (options.ennemis) {
         if (etat.pas === 0) for (const depart of options.ennemis) ennemis.ajouter(depart.type, depart, difficulte.ennemis[depart.type].vie)
-      } else if (etat.moment === 'intermede') {
-        tenue = ecourter ? tenue + 1 : 0
-        if (--etat.compteARebours <= 0 || tenue >= PAS_POUR_ECOURTER) {
-          etat.moment = 'vague'
-          etat.vague++
-          etat.compteARebours = tenue = delai = 0
-          // Les munitions lâchées pendant la vague précédente disparaissent à la fin de l'intermède qui l'a suivie.
-          etat.boites = []
-          morts = []
-          ;({ ennemis: attente, entrees: deLaVague, cadence } = composerVague(difficulte, etat.vague))
-          etat.evenements.push({ type: 'vague', numero: etat.vague })
-        }
+      } else if (vagues.lancer(ecourter)) {
+        // Les munitions lâchées pendant la vague précédente disparaissent à la fin de l'intermède qui l'a suivie.
+        etat.boites = []
+        morts = []
       }
-      // Poser ou réparer : la touche tenue devant l'emplacement pendant toute la durée de pose ; l'argent part à la fin du geste.
-      // Relâcher, s'éloigner, entrer dans le volume ou la fin de l'intermède l'annulent : rien n'est retiré.
-      // shortcut: la pose ne regarde pas si un ennemi se tient dans le volume, il n'y en a aucun pendant l'intermède ; à revoir si l'on construit un jour pendant la vague.
-      etat.invite = inviter()
-      if (interagir && etat.invite?.refus === null) {
-        const { emplacement, action, prix } = etat.invite
-        geste = { emplacement, pas: geste.emplacement === emplacement ? geste.pas + 1 : 1 }
-        etat.invite.geste = geste.pas / PAS_DE_POSE
-        if (geste.pas >= PAS_DE_POSE) {
-          const fait = action === 'poser' ? 'pose' : 'reparation'
-          depenser(prix, true)
-          regler(emplacements.findIndex(([nom]) => nom === emplacement), difficulte.barricade.solidite)
-          etat.evenements.push({ type: fait, emplacement, prix })
-          vagueDuJournal.constructions.push({ geste: fait, emplacement, prix })
-          etat.invite = inviter()
-        }
-      }
-      if (!interagir || !etat.invite || etat.invite.refus !== null) geste = { emplacement: '', pas: 0 }
+      const construit = construction.construire(interagir)
+      if (construit) vagueDuJournal.constructions.push(construit)
 
-      // La vague fait apparaître ses ennemis un à un, à sa cadence, chacun à une place libre de son entrée. Tant qu'il y a 30 ennemis
-      // en jeu ou que l'entrée est encombrée, le suivant attend son tour, et tous ceux d'après derrière lui : aucun n'est perdu.
-      // Jamais à une entrée que le joueur voit (amendement 1 de la spec E2) : l'ennemi prend alors la suivante de sa vague.
       const regard = { ...etat.joueur, lacet }
-      const [suivant] = attente
-      if (--delai <= 0 && suivant && etat.ennemis.length < MAX_ENNEMIS) {
-        const rang = deLaVague.indexOf(suivant.entree)
-        const aPartirDeLaSienne = [...deLaVague.slice(rang), ...deLaVague.slice(0, rang)].map((r) => {
-          const entree = entrees[r]
-          if (!entree) throw new Error(`Vague ${etat.vague} : le décor n'a pas d'entrée de rang ${r}`)
-          return entree
-        })
-        const place = ennemis.placeLibre(suivant.type, regard, aPartirDeLaSienne)
-        if (place) {
-          ennemis.ajouter(suivant.type, place, suivant.vie)
-          attente.shift()
-          delai = enPas(cadence)
-        }
-      }
+      vagues.apparaitre(regard)
 
       const { coups, frappes, replacements } = ennemis.avancer(regard, etat.emplacements)
       etat.ennemis = ennemis.etat()
       etat.signal = etat.ennemis.some((e) => e.signal && e.vise === null)
       etat.compteurs.replacements += replacements
       vagueDuJournal.replacements += replacements
-      // Chaque coup retire à la barricade les dégâts de son type ; à zéro elle tombe, et les coups suivants du pas sont perdus.
-      for (const [rang, e] of etat.emplacements.entries()) e.touche = --marques[rang]! > 0
-      for (const { ennemi, type, barricade } of frappes) {
-        const rang = etat.emplacements.findIndex((e) => e.nom === barricade)
-        const e = etat.emplacements[rang]
-        if (!e || e.solidite <= 0) continue
-        const { degats } = difficulte.ennemis[type]
-        regler(rang, e.solidite - degats)
-        marques[rang] = PAS_MARQUE
-        e.touche = true
-        etat.evenements.push({ type: 'frappe', emplacement: barricade, ennemi, degats })
-        if (e.solidite > 0) continue
-        etat.evenements.push({ type: 'chute', emplacement: barricade })
-        vagueDuJournal.detruites.push(barricade)
-      }
+      vagueDuJournal.detruites.push(...construction.frapper(frappes))
       for (const { ennemi, type } of coups) {
         // Tant qu'il en reste, l'armure prend sa part du coup, dans la limite de ce qu'il en reste ; la vie prend le reste.
         const { degats } = difficulte.ennemis[type]
@@ -544,16 +438,14 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       etat.finie = etat.vie <= 0
       if (etat.finie) journal.vagueDeMort = etat.vague
       if (etat.moment === 'vague') vagueDuJournal.duree++
-      // La vague finit au pas où son dernier ennemi meurt : sa prime est versée et l'intermède commence.
-      if (etat.moment === 'vague' && attente.length === 0 && etat.ennemis.length === 0) {
-        etat.moment = 'intermede'
-        etat.compteARebours = PAS_INTERMEDE
+      // À la fin de la vague, sa prime est versée.
+      if (vagues.finir()) {
         gagner(difficulte.prime)
         etat.evenements.push({ type: 'prime', montant: difficulte.prime })
         vagueDuJournal.entreDeuxDerniers = morts.length === 2 ? morts[1]! - morts[0]! : null
         vagueDuJournal = ouvrir(etat.vague + 1)
       }
-      etat.restants = attente.length + etat.ennemis.length
+      etat.restants = vagues.enAttente() + etat.ennemis.length
       etat.liste = lister()
       journal.duree = ++etat.pas
     },

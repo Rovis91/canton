@@ -10,7 +10,7 @@ import { PISTOLET } from './arme.ts'
 import { STAND_DE_TIR, type Decor, type Pave } from './decor.ts'
 import { DEPLACEMENT } from './deplacement.ts'
 import { DIFFICULTES, sansDegat } from './difficulte.ts'
-import { DISTANCE_ARRET, PAS_REPOS, PAS_SIGNAL, TYPES, aPortee, barrer, creerEnnemis, departsAuxEntrees, entreCentres, entreeLaPlusEloignee, type TypeEnnemi } from './ennemis.ts'
+import { DISTANCE_ARRET, GRILLE_VUE, PAS_REPOS, PAS_SIGNAL, TYPES, aPortee, barrer, creerEnnemis, departsAuxEntrees, entreCentres, entreeLaPlusEloignee, type TypeEnnemi } from './ennemis.ts'
 import { MAX_ENNEMIS, creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_JOUEUR, HAUTEUR_YEUX, JOUEUR, RAYON_JOUEUR, creerPartie as creerPartieDuJeu, type Commandes, type Options, type Partie } from './partie.ts'
 import { creerHasard } from './pas.ts'
@@ -985,4 +985,15 @@ test.for([
   expect(auSol(partie.etat.joueur, joueur)).toBeLessThan(0.001)
   expect(partie.etat.compteurs.mursTraverses).toBe(0)
   partie.liberer()
+})
+
+test('la grille de la vue sur une entrée couvre la silhouette du plus gros type d’ennemi, quel qu’il soit', () => {
+  const rayon = Math.max(...Object.values(TYPES).map((type) => type.rayon))
+  const hauteur = Math.max(...Object.values(TYPES).map((type) => type.hauteur))
+  const cotes = GRILLE_VUE.map((point) => point.cote)
+  const hauteurs = [...new Set(GRILLE_VUE.map((point) => point.hauteur))].sort((a, b) => a - b)
+  expect([Math.min(...cotes), Math.max(...cotes)]).toEqual([-rayon, rayon])
+  // Aucune bande de plus de 30 cm sans point, des pieds au sommet.
+  for (const [rang, h] of [...hauteurs, hauteur].entries()) expect(h - (hauteurs[rang - 1] ?? 0)).toBeLessThanOrEqual(0.3 + 1e-9)
+  expect(hauteurs.at(-1)).toBeLessThanOrEqual(hauteur)
 })

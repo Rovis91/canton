@@ -2,7 +2,9 @@
 // Aucun décor de E2 n'a de détour assez long pour les montrer.
 import { expect, test } from 'vitest'
 import type { Decor, Pave } from './decor.ts'
+import { TYPES } from './ennemis.ts'
 import { creerNavigation } from './navigation.ts'
+import { enPas } from './pas.ts'
 
 /** Un sol de 120 × 120 m, un étal une dalle sur deux : environ 3 200 polygones, comme un quartier encombré. */
 const SOL: Pave[] = []
@@ -28,11 +30,11 @@ test('derrière un détour de 137 m au même niveau, trente ennemis rejoignent t
   // Un mur de 70 m entre eux et lui ; il va et vient à 6 m/s, et chaque ennemi le vise à chaque pas, comme dans la partie.
   const navigation = await creerNavigation({ depart: { x: 2, z: 2 }, paves: [...SOL, mur([0, 70], 20)] })
   expect(navigation.chemin({ x: 6, y: 0, z: 10 }, { x: 6, y: 0, z: 30 })).toBeGreaterThan(130)
-  const agents = Array.from({ length: 30 }, (_, i) => navigation.ajouter(3 + (i % 6) * 1.5, 0, 6 + Math.floor(i / 6) * 1.5, 0.4, 4))
+  const agents = Array.from({ length: 30 }, (_, i) => navigation.ajouter(3 + (i % 6) * 1.5, 0, 6 + Math.floor(i / 6) * 1.5, TYPES.boule.rayon, TYPES.boule.vitesse))
   let x = 3
   let sens = 1
-  // 137 m à 4 m/s font 34 s : une minute suffit à tous.
-  for (let pas = 0; pas < 60 * 60; pas++) {
+  // Le temps de faire 137 m à la vitesse de l'ennemi (34 s à 4 m/s), et presque autant de marge.
+  for (let pas = 0; pas < enPas((137 / TYPES.boule.vitesse) * 1.75); pas++) {
     x += sens * 0.1
     if (x > 12 || x < 3) sens = -sens
     for (const agent of agents) agent.viser(x, 0, 30)

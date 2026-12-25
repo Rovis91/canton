@@ -3,7 +3,7 @@
 // passage du joueur. Qui apparaît, quand et par quelles entrées, et ce qu'un coup retire : c'est la partie qui le décide ; ici, la
 // règle qui écarte une entrée que le joueur voit.
 import { distanceAuVolume, type Entree, type Volume } from './decor.ts'
-import { RAYON_BLINDEE, RAYON_BOULE, type Agent, type Navigation, type Point } from './navigation.ts'
+import { GABARITS, HAUTEUR_HAUTE, RAYON_LARGE, type Agent, type Navigation, type Point } from './navigation.ts'
 import { PAS, enPas } from './pas.ts'
 import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR, type Physique, type Triplet } from './physique.ts'
 
@@ -14,8 +14,8 @@ import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR, type Physique, type Triplet
  * dépendent du préréglage de difficulté : difficulte.ts.
  */
 export const TYPES = {
-  boule: { rayon: RAYON_BOULE, vitesse: 4, portee: 1.2, frappe: 1.6 },
-  blindee: { rayon: RAYON_BLINDEE, vitesse: 2.5, portee: 1.2, frappe: 1.6 },
+  boule: { ...GABARITS.boule, vitesse: 4, portee: 1.2, frappe: 1.6 },
+  blindee: { ...GABARITS.blindee, vitesse: 2.5, portee: 1.2, frappe: 1.6 },
 }
 export type TypeEnnemi = keyof typeof TYPES
 
@@ -198,10 +198,12 @@ const PLACES = [4, 0, 1, 2, 3, 5, 6, 7, 8].map((rang) => ({ x: ((rang % 3) - 1) 
 /** En plan, distance sous laquelle un point est aux pieds du joueur : il le voit en baissant les yeux, où qu'il regarde. */
 const PROCHE = 2
 /**
- * La grille des points que le joueur peut voir à une place d'une entrée : neuf écarts de côté et cinq hauteurs, qui couvrent
- * la silhouette d'une boule blindée (la boule est dedans), un point tous les 18 cm de large et tous les 30 cm de haut.
+ * La grille des points que le joueur peut voir à une place d'une entrée. Elle couvre
+ * la silhouette du plus gros type d'ennemi (les autres sont dedans) : neuf points sur sa largeur, un tous les 30 cm sur sa hauteur.
  */
-const GRILLE_VUE = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].flatMap((s) => [0.15, 0.45, 0.75, 1.05, 1.35].map((h) => ({ cote: s * RAYON_BLINDEE, hauteur: h })))
+export const GRILLE_VUE = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].flatMap((s) =>
+  Array.from({ length: Math.ceil(HAUTEUR_HAUTE / 0.3) }, (_, rang) => ({ cote: s * RAYON_LARGE, hauteur: (3 * rang + 1.5) / 10 })),
+)
 
 /** Positions d'un groupe d'ennemis posés d'office (mesure, essais), répartis tour à tour entre les entrées, chacun à une place de la sienne. */
 export function departsAuxEntrees(entrees: Entree[], types: TypeEnnemi[]): Depart[] {
@@ -257,6 +259,8 @@ interface Ennemi {
  * @param emplacements Le volume de chaque barricade du décor, par son nom.
  * @param degats Ce qu'un coup de chaque type retire à une barricade : sert à estimer le temps d'une percée.
  */
+export type Ennemis = ReturnType<typeof creerEnnemis>
+
 export function creerEnnemis(
   navigation: Navigation,
   lancerRayon: Physique['lancerRayon'],
