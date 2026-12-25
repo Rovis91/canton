@@ -2,12 +2,13 @@
 // et le montre dans le traitement choisi. On s'y promène, on y tire, on n'y joue pas pour un score : ni vagues, ni achats.
 import { Timer } from 'three'
 import { pasAJouer } from '../jeu/horloge.ts'
-import { TOUCHES, commandesClavier, rangDeMolette, tourner, type Vue } from '../jeu/touches.ts'
+import { TOUCHES, rangDeMolette, tourner, type Vue } from '../jeu/touches.ts'
 import type { NomArme } from '../partie/arme.ts'
 import { DIFFICULTES, sansDegat } from '../partie/difficulte.ts'
 import { PAS, creerPartie } from '../partie/partie.ts'
 import { TRAITEMENTS, creerAffichage, type Traitement } from './affichage.ts'
 import { COIN, DEPARTS } from './coin.ts'
+import { commandesEchantillon } from './commandes.ts'
 
 const element = <T extends HTMLElement>(id: string) => document.querySelector<T>(`#${id}`)!
 const canvas = element<HTMLCanvasElement>('scene')
@@ -147,7 +148,7 @@ affichage.moteur.setAnimationLoop((instant) => {
     for (let n = 0; n < pas; n++) {
       avant = { joueur: partie.etat.joueur, ennemis: partie.etat.ennemis }
       const { enMain, portees } = partie.etat.arme
-      partie.avancer({ ...commandesClavier(tenues), ...souris, ...vue, tir: souris.tir || clicEnAttente, acheter: null, prendre: molette ? rangDeMolette(enMain, portees.length, molette) : null })
+      partie.avancer({ ...commandesEchantillon(tenues), ...souris, ...vue, tir: souris.tir || clicEnAttente, prendre: molette ? rangDeMolette(enMain, portees.length, molette) : null })
       clicEnAttente = false
       molette = 0
       for (const evenement of partie.etat.evenements) if (evenement.type === 'impact') affichage.marquer(evenement.point)
