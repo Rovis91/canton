@@ -28,6 +28,14 @@ Un passage entre deux zones : une porte, un escalier, le pont, le débouché de 
 **Couloir forcé** :
 Un passage entre deux murs, ou entre deux bords que le joueur ne peut pas sauter, où le plus court trajet à pied du milieu d'une issue au milieu de la suivante dépasse 10 m. Le flanc plein d'une rampe compte comme un mur.
 
+**Échantillon** :
+La page à part de l'étape E3, où le porteur compare les traitements et juge la barricade, la goule et les sons. On ne s'y bat pas pour un score : ni vagues, ni achats.
+_Éviter_ : démo, maquette, vitrine
+
+**Traitement** :
+Une des trois façons de rendre le même décor dans l'échantillon (matières, lumière, brume, pluie). Le porteur en choisit une pour tout le jeu.
+_Éviter_ : style (le style visé est le « réalisme rétro » du cahier), thème, filtre
+
 **Version de test** :
 Le jeu mis en ligne à partir de E2, que le porteur et un joueur extérieur ouvrent par un lien.
 _Éviter_ : démo, bêta, préprod
@@ -126,6 +134,13 @@ _Éviter_ : ennemi rapide, zombie, monstre, mob
 **Boule blindée** :
 Le second ennemi de E2 : plus grosse, plus lente, elle encaisse beaucoup plus de balles.
 _Éviter_ : tank, boss, élite (réservé à l'extension)
+
+**Goule** :
+Ce que le joueur voit depuis E3 à la place de la boule : une créature basse et ramassée, de création propre. Elle habille la boule sans changer son volume de jeu ; les règles et le code disent toujours « boule ».
+_Éviter_ : zombie, mort-vivant, monstre, mutant
+
+**Goule blindée** :
+L'habillage de la boule blindée : la même créature en plus gros, couverte de plaques.
 
 **Horde** :
 Les ennemis en jeu au même moment.

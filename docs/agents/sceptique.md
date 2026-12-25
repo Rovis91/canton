@@ -17,10 +17,10 @@ Pour relire du code :
 
 Outils `mcp__Claude_Browser__*`, sur le jeu construit de ton clone servi par `npx vite preview --port <port libre>` (4173 et 5173 sont à l'auteur). Arrête ton serveur à la fin.
 
-Ce volet refuse le verrou du pointeur et, quand il est caché, ne dessine aucune image (aucun `requestAnimationFrame`, minuteries normales). Recette vérifiée à E1 (`f00e1d5`) :
+Ce volet refuse le verrou du pointeur et, quand il est caché, ne dessine aucune image (aucun `requestAnimationFrame`, minuteries normales). Recette vérifiée à E1 (`f00e1d5`), étape 2 corrigée à E2 (`432acfc`) :
 
 1. Navigue vers une ressource non-HTML de la même origine (le `.wav` de `dist/assets/`).
-2. Dans la console, remplace `window.requestAnimationFrame` par `(cb) => setTimeout(() => cb(performance.now()), 16)`.
+2. Dans la console, avant de charger la page : force `document.hidden` à `false` et `document.visibilityState` à `'visible'` (`Object.defineProperty` sur `document`, avec un getter), puis remplace `window.requestAnimationFrame` par une file de rappels vidée par l'horloge d'un `Worker` : le `Worker`, créé depuis un `Blob`, fait `setInterval(() => postMessage(0), 16)` ; à chaque message, la page appelle les rappels en attente avec `performance.now()`. Un simple `setTimeout` à la place de `requestAnimationFrame` ne fait plus avancer le jeu dans le volet caché (relevé à E2, `432acfc`).
 3. `history.replaceState(null, '', '/')`, ou `'/?robot=20'` pour le robot sur circuit.
 4. Récupère `/` par `fetch`, pose son DOM (`DOMParser`, `document.importNode`, remplacement de `document.documentElement`) et recrée les balises `<script>` pour qu'elles s'exécutent.
 5. Attends que `window.canton` existe et que le bouton `#jouer` soit actif.

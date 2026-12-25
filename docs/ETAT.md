@@ -155,6 +155,16 @@ Guide à double-cliquer pour la mise en ligne (`mattpocock-skills:wizard`) : éc
 - Plan de la carte fourni le 2026-12-24 : `docs/carte/Xiguan.md`, images dans `docs/carte/images/` (sur la machine seulement, `plan.png` est le plan). Il remplace la planche manquante.
 - Les autres points ouverts du cahier § 8.
 
+## E3
+
+Section tenue par la session de E3, qui travaille dans la copie de travail `.claude/worktrees/e3-echantillon-de-style-3fe707`, sur la branche `claude/e3-echantillon-de-style-3fe707`, pendant que les retours de E2 se traitent sur `main`. Rien de cette branche n'est dans `main` tant que le porteur ne l'a pas demandé.
+
+E3 (échantillon de style) est ouverte le 2026-12-25. Réponses du porteur à l'ouverture (`DECISIONS.md`, lignes du 2026-12-25) : les ennemis sont des goules ; la barricade reste cassable, en plus solide ; le travail de son commence à E3 ; il ne valide pas la spec, il ne voit que l'échantillon fini.
+
+Où en est E3 :
+
+1. Cahier v0.8, `DECISIONS.md`, `IDEES.md`, glossaire (goule, goule blindée, échantillon, traitement), recette du navigateur du sceptique (étape 2) : écrits, en revue.
+
 ## Mineurs de E1 laissés ouverts
 
 Relevés par les revues, sans effet sur les critères ; à reprendre si le porteur les remarque, ou à E2 :
