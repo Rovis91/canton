@@ -180,7 +180,11 @@ Verdicts de E3 (à recopier dans « Verdicts » à la fusion) :
 - Spec #24 : FAIL (quatre bloquants) puis PASS à la vérification limitée ; lot de tickets : FAIL (un bloquant) puis PASS. Détail en commentaires de #24.
 - #25 socle : FAIL (`078b226`), FAIL à la vérification limitée n° 1 (`21742da`), PASS à la n° 2 (`df72eb2`). Fermé.
 - #29 sons : PASS (`ab415f8`). Fermé.
-- #26, #27, #28, #30 (`e0cbc56`) et livraison : VERDICTS_A_VENIR
+- #27 barricade : PASS (`e0cbc56`). Fermé.
+- #28 goules : PASS (`e0cbc56`), mineurs corrigés dans `ac8bdfc`. Fermé.
+- #30 mesures : PASS (`e0cbc56`), mineurs corrigés dans `149995b` et `ac8bdfc`. Fermé.
+- #26 coin de rue : FAIL (`e0cbc56` : un bloquant, le diagnostic de l'étalonnage lisait son interrupteur et non la scène ; le rendu, lui, est confirmé), corrigé dans `67b952d`. VERIFICATION_26
+- #31 et revue de livraison : VERDICT_LIVRAISON
 
 `npm test` : 413 tests ; 25,7 s au commit `e0cbc56`, 40 à 45 s quand d'autres agents chargent la machine (limite C1 : 30 s machine calme). Les tests lents sont ceux de `src/partie/` (E2) ; ceux de l'échantillon prennent 5 s.
 
