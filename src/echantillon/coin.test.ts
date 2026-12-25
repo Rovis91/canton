@@ -86,8 +86,9 @@ const MARCHES: [string, number, number, number, number][] = [
   ['un pilier de la galerie', 4, -2, 0, -1],
 ]
 
-test('5 s contre chaque fermeture et chaque façade : le joueur ne sort pas du coin de rue', async () => {
-  const dedans = (x: number, z: number) => [RUE, RUELLE, GALERIE, BOUTIQUE].some((r) => x >= r.x[0] && x <= r.x[1] && z >= r.z[0] && z <= r.z[1])
+test('5 s contre chaque fermeture et chaque façade : le joueur ne sort pas de la pièce d’où il part', async () => {
+  // La pièce, et pas seulement le coin de rue : derrière le mur des boutiques il y a la boutique, où un joueur passé à travers serait encore « dedans ».
+  const pieceDe = (x: number, z: number) => [RUE, RUELLE, GALERIE, BOUTIQUE].find((r) => x >= r.x[0] && x <= r.x[1] && z >= r.z[0] && z <= r.z[1])
   for (const [nom, x, z, dx, dz] of MARCHES) {
     const partie = await creerPartie({ decor: COIN, depart: { x, z }, ennemis: [], difficulte: sansDegat(DIFFICULTES.B), barricades: ['neuve', 'abimee'] })
     // En sprint et en sautant : le plus dur à contenir.
@@ -96,7 +97,7 @@ test('5 s contre chaque fermeture et chaque façade : le joueur ne sort pas du c
     for (let n = 0; n < 300; n++) {
       partie.avancer(commandes)
       const { x: jx, z: jz, pieds } = partie.etat.joueur
-      sorti ||= !dedans(jx, jz) || pieds < -0.05 || pieds > 2
+      sorti ||= pieceDe(jx, jz) !== pieceDe(x, z) || pieds < -0.05 || pieds > 2
     }
     expect(sorti, nom).toBe(false)
     expect(partie.etat.compteurs.mursTraverses, nom).toBe(0)
