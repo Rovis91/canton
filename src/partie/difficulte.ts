@@ -3,10 +3,10 @@
 import type { ArticleAPrix } from './achats.ts'
 import type { TypeEnnemi } from './ennemis.ts'
 
-/** Une vague écrite. Ses boules apparaissent d'abord, puis ses boules blindées, une à une, tour à tour à chacune de ses entrées. */
+/** Une vague écrite. Ses goules apparaissent d'abord, puis ses brutes, une à une, tour à tour à chacune de ses entrées. */
 export interface Vague {
-  boules: number
-  blindees: number
+  goules: number
+  brutes: number
   /** Les entrées par où elle arrive : leur rang dans celles du décor (dans l'arène, 0 pour E1, jusqu'à 4 pour E5). */
   entrees: number[]
   /** Secondes entre deux apparitions. */
@@ -35,7 +35,7 @@ export interface Difficulte {
   barricade: { prix: number; solidite: number; pose: number; partReparation: number }
 }
 
-const vague = (boules: number, blindees: number, entrees: number[], cadence: number): Vague => ({ boules, blindees, entrees, cadence })
+const vague = (goules: number, brutes: number, entrees: number[], cadence: number): Vague => ({ goules, brutes, entrees, cadence })
 // Les entrées de l'arène, par leur rang : la rue du canal, l'ouest de la place, le sud de la place, la halle, la mezzanine.
 const [RUE, OUEST, SUD, HALLE, MEZZANINE] = [0, 1, 2, 3, 4]
 
@@ -43,13 +43,13 @@ const [RUE, OUEST, SUD, HALLE, MEZZANINE] = [0, 1, 2, 3, 4]
 // règles tiennent les trois tables, à garder quand on change une valeur :
 // - l'argent de départ, les gains et les primes des vagues 1 à 9 ne paient pas ensemble les deux armes et les trois atouts :
 //   personne n'a tout acheté avant la vague 10 (cahier § 6) ;
-// - l'argent de départ paie une barricade, et une boule seule la casse en quinze coups en B (vingt en A, dix en C), soit
-//   14 s en B, 19 s en A, 9 s en C : elle contourne plus souvent qu'elle ne casse. Une boule blindée la casse en six coups en
+// - l'argent de départ paie une barricade, et une goule seule la casse en quinze coups en B (vingt en A, dix en C), soit
+//   14 s en B, 19 s en A, 9 s en C : elle contourne plus souvent qu'elle ne casse. Une brute la casse en six coups en
 //   B (5 s) : la barricade du pont, au détour de 60 m, tombe encore (retour du porteur à la livraison de E2, DECISIONS.md).
 export const DIFFICULTES = {
   A: {
     nom: 'clément',
-    ennemis: { boule: { vie: 25, degats: 8, gain: 12 }, blindee: { vie: 120, degats: 20, gain: 40 } },
+    ennemis: { goule: { vie: 25, degats: 8, gain: 12 }, brute: { vie: 120, degats: 20, gain: 40 } },
     vagues: [
       vague(6, 0, [OUEST], 2),
       vague(9, 0, [OUEST, SUD], 1.8),
@@ -71,7 +71,7 @@ export const DIFFICULTES = {
   },
   B: {
     nom: 'tendu',
-    ennemis: { boule: { vie: 30, degats: 12, gain: 10 }, blindee: { vie: 150, degats: 30, gain: 30 } },
+    ennemis: { goule: { vie: 30, degats: 12, gain: 10 }, brute: { vie: 150, degats: 30, gain: 30 } },
     vagues: [
       vague(8, 0, [OUEST], 1.8),
       vague(12, 0, [OUEST, SUD], 1.5),
@@ -93,7 +93,7 @@ export const DIFFICULTES = {
   },
   C: {
     nom: 'rude',
-    ennemis: { boule: { vie: 35, degats: 15, gain: 8 }, blindee: { vie: 180, degats: 35, gain: 25 } },
+    ennemis: { goule: { vie: 35, degats: 15, gain: 8 }, brute: { vie: 180, degats: 35, gain: 25 } },
     vagues: [
       vague(10, 0, [OUEST, SUD], 1.5),
       vague(15, 0, [OUEST, SUD, RUE], 1.3),
@@ -122,9 +122,9 @@ export type NomDifficulte = keyof typeof DIFFICULTES
  * avec ses points de vie et le rang de son entrée. Passé la dernière vague écrite, elle revient, plus nombreuse et plus résistante.
  */
 export function composerVague(difficulte: Difficulte, numero: number) {
-  const { boules, blindees, entrees, cadence } = difficulte.vagues[Math.min(numero, difficulte.vagues.length) - 1]!
+  const { goules, brutes, entrees, cadence } = difficulte.vagues[Math.min(numero, difficulte.vagues.length) - 1]!
   const plus = difficulte.facteur ** Math.max(0, numero - difficulte.vagues.length)
-  const types = [...Array<TypeEnnemi>(Math.round(boules * plus)).fill('boule'), ...Array<TypeEnnemi>(Math.round(blindees * plus)).fill('blindee')]
+  const types = [...Array<TypeEnnemi>(Math.round(goules * plus)).fill('goule'), ...Array<TypeEnnemi>(Math.round(brutes * plus)).fill('brute')]
   return {
     cadence,
     entrees,
@@ -134,6 +134,6 @@ export function composerVague(difficulte: Difficulte, numero: number) {
 
 /** Le même préréglage, dont les coups ne retirent rien : pour la mesure, où le robot ne reçoit pas de dégât, et les essais où le joueur doit tenir. */
 export function sansDegat(difficulte: Difficulte): Difficulte {
-  const { boule, blindee } = difficulte.ennemis
-  return { ...difficulte, ennemis: { boule: { ...boule, degats: 0 }, blindee: { ...blindee, degats: 0 } } }
+  const { goule, brute } = difficulte.ennemis
+  return { ...difficulte, ennemis: { goule: { ...goule, degats: 0 }, brute: { ...brute, degats: 0 } } }
 }

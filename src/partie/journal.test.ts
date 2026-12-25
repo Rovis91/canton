@@ -41,17 +41,17 @@ const SALLE: Decor = {
   depart: { x: 2.5, z: -1 },
   entrees: [{ x: -6, z: 0, pieds: 0 }],
   emplacements: { porte: { centre: [0, 1.5, 0], taille: [0.4, 3, 4] } },
-  surfaces: { porte: { min: [-0.2 - TYPES.blindee.rayon, -0.5, -2], max: [0.2 + TYPES.blindee.rayon, 2, 2] } },
+  surfaces: { porte: { min: [-0.2 - TYPES.brute.rayon, -0.5, -2], max: [0.2 + TYPES.brute.rayon, 2, 2] } },
   pointsDAchat: { armurerie: { x: [2, 6], z: [-4, -0.01], niveau: 0 }, infirmerie: { x: [2, 6], z: [0.01, 4], niveau: 0 } },
 }
 
 /** Le préréglage B avec de quoi tout payer, des ennemis qu'une balle de pistolet tue, et ces vagues, toutes par la seule entrée. */
-const essai = (solidite: number, ...boules: number[]): Difficulte => ({
+const essai = (solidite: number, ...goules: number[]): Difficulte => ({
   ...B,
   argentDeDepart: 10 * Object.values(B.prix).reduce((somme, prix) => somme + prix),
-  ennemis: { boule: { ...B.ennemis.boule, vie: PISTOLET.degats }, blindee: { ...B.ennemis.blindee, vie: PISTOLET.degats } },
+  ennemis: { goule: { ...B.ennemis.goule, vie: PISTOLET.degats }, brute: { ...B.ennemis.brute, vie: PISTOLET.degats } },
   barricade: { ...B.barricade, solidite },
-  vagues: boules.map((nombre) => ({ boules: nombre, blindees: 0, entrees: [0], cadence: 0.2 })),
+  vagues: goules.map((nombre) => ({ goules: nombre, brutes: 0, entrees: [0], cadence: 0.2 })),
 })
 
 /** Un pas où le joueur, immobile, tire au pistolet sur l'ennemi le plus proche, en retranchant ce qu'il reste du recul. */
@@ -115,8 +115,8 @@ function temoin(partie: Partie, difficulte: Difficulte) {
 }
 
 test('C29 : le journal d’une partie porte tous les champs de la spec ; la somme des prix de ses achats, poses et réparations égale l’argent dépensé ; chaque dégât porte ses pas de signal', async () => {
-  const { degats } = B.ennemis.boule
-  // Quatre coups pour détruire la barricade ; trois vagues de boules.
+  const { degats } = B.ennemis.goule
+  // Quatre coups pour détruire la barricade ; trois vagues de goules.
   const difficulte = essai(4 * degats, 2, 3, 6)
   const identite = { rang: 12, date: '2026-12-25T10:00:00.000Z', version: 'essai' }
   const partie = await creerPartie({ decor: SALLE, difficulte, graine: 5, ...identite })
@@ -137,7 +137,7 @@ test('C29 : le journal d’une partie porte tous les champs de la spec ; la somm
   // Premier intermède : une arme, puis la barricade de la porte.
   acheter(partie, 'pompe')
   jusqua(() => evenement('pose'), () => avancer(partie, 1, { interagir: true }))
-  // Vague 1 : sans autre passage, les boules cassent ; au premier coup sur la barricade, le joueur les tue à travers elle.
+  // Vague 1 : sans autre passage, les goules cassent ; au premier coup sur la barricade, le joueur les tue à travers elle.
   ecourter()
   jusqua(() => evenement('frappe'))
   jusqua(() => partie.etat.moment === 'intermede', () => tirer(partie))
@@ -203,7 +203,7 @@ test('C29, « tout est acheté » : les deux armes payantes achetées au moins u
     // Premier intermède, à l'armurerie : une seule des deux armes.
     acheter(partie, premiere)
     expect(journal.toutAchete).toBeNull()
-    // Une vague d'une boule, tuée ; puis, au second intermède, deux mètres plus au sud, l'infirmerie.
+    // Une vague d'une goule, tuée ; puis, au second intermède, deux mètres plus au sud, l'infirmerie.
     avancer(partie, DEMI_SECONDE, { ecourter: true })
     for (let n = 0; n < 1200 && partie.etat.moment === 'vague'; n++) tirer(partie)
     expect(partie.etat).toMatchObject({ moment: 'intermede', vague: 1 })

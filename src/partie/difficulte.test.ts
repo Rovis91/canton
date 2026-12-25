@@ -22,16 +22,16 @@ test.for(PREREGLAGES)('préréglage %s : l’argent de départ, les gains et les
 
 test.for(PREREGLAGES)('C9, préréglage %s : dix vagues écrites, toutes différentes, et le total des points de vie ne baisse jamais de l’une à la suivante', ([, d]) => {
   expect(d.vagues).toHaveLength(10)
-  expect(new Set(d.vagues.map((v) => `${v.boules} + ${v.blindees}`)).size).toBe(10)
+  expect(new Set(d.vagues.map((v) => `${v.goules} + ${v.brutes}`)).size).toBe(10)
   for (const numero of ECRITES.slice(1)) expect(pointsDeVie(d, numero), `vague ${numero}`).toBeGreaterThanOrEqual(pointsDeVie(d, numero - 1))
 })
 
-test.for(PREREGLAGES)('préréglage %s : une vague écrite se compose de ses boules puis de ses boules blindées, aux points de vie de leur type, tour à tour à ses entrées, qui sont des entrées de l’arène', ([, d]) => {
+test.for(PREREGLAGES)('préréglage %s : une vague écrite se compose de ses goules puis de ses brutes, aux points de vie de leur type, tour à tour à ses entrées, qui sont des entrées de l’arène', ([, d]) => {
   for (const numero of ECRITES) {
     const ecrite = d.vagues[numero - 1]!
     const { cadence, ennemis } = composerVague(d, numero)
     expect(cadence).toBe(ecrite.cadence)
-    expect(ennemis.map((e) => e.type)).toEqual([...Array(ecrite.boules).fill('boule'), ...Array(ecrite.blindees).fill('blindee')])
+    expect(ennemis.map((e) => e.type)).toEqual([...Array(ecrite.goules).fill('goule'), ...Array(ecrite.brutes).fill('brute')])
     for (const [i, e] of ennemis.entries()) {
       expect(e.vie).toBe(d.ennemis[e.type].vie)
       expect(e.entree).toBe(ecrite.entrees[i % ecrite.entrees.length])
@@ -42,11 +42,11 @@ test.for(PREREGLAGES)('préréglage %s : une vague écrite se compose de ses bou
   }
 })
 
-test.for(PREREGLAGES)('C9, préréglage %s : la première boule blindée de la partie arrive seule, après les boules de sa vague', ([, d]) => {
-  const premiere = ECRITES.find((numero) => compte(d, numero, 'blindee') > 0)!
+test.for(PREREGLAGES)('C9, préréglage %s : la première brute de la partie arrive seule, après les goules de sa vague', ([, d]) => {
+  const premiere = ECRITES.find((numero) => compte(d, numero, 'brute') > 0)!
   const types = composerVague(d, premiere).ennemis.map((e) => e.type)
-  expect(types.filter((type) => type === 'blindee')).toHaveLength(1)
-  expect(types.at(-1)).toBe('blindee')
+  expect(types.filter((type) => type === 'brute')).toHaveLength(1)
+  expect(types.at(-1)).toBe('brute')
   expect(types.length).toBeGreaterThan(1)
 })
 
@@ -57,8 +57,8 @@ test.for(PREREGLAGES)('C9, préréglage %s : la vague 11 et les suivantes repren
     const plus = d.facteur ** (numero - 10)
     const { cadence, ennemis } = composerVague(d, numero)
     expect(cadence).toBe(dixieme.cadence)
-    expect(compte(d, numero, 'boule')).toBe(Math.round(dixieme.boules * plus))
-    expect(compte(d, numero, 'blindee')).toBe(Math.round(dixieme.blindees * plus))
+    expect(compte(d, numero, 'goule')).toBe(Math.round(dixieme.goules * plus))
+    expect(compte(d, numero, 'brute')).toBe(Math.round(dixieme.brutes * plus))
     for (const e of ennemis) expect(e.vie).toBe(Math.round(d.ennemis[e.type].vie * plus))
     expect(new Set(ennemis.map((e) => e.entree))).toEqual(new Set(dixieme.entrees))
     // Toujours plus dure que la précédente : plus d'ennemis, et plus résistants.
@@ -80,7 +80,7 @@ test('C33 : de A à C, pour chaque vague écrite, le total des points de vie des
 test('le préréglage sans dégât ne change que les dégâts des ennemis', () => {
   const { B } = DIFFICULTES
   const inoffensif = sansDegat(B)
-  expect(inoffensif.ennemis.boule).toEqual({ ...B.ennemis.boule, degats: 0 })
-  expect(inoffensif.ennemis.blindee).toEqual({ ...B.ennemis.blindee, degats: 0 })
+  expect(inoffensif.ennemis.goule).toEqual({ ...B.ennemis.goule, degats: 0 })
+  expect(inoffensif.ennemis.brute).toEqual({ ...B.ennemis.brute, degats: 0 })
   expect({ ...inoffensif, ennemis: B.ennemis }).toEqual(B)
 })

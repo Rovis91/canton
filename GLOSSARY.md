@@ -146,13 +146,13 @@ Un mur ajouté par le jeu au bord du sol que le plan laisse ouvert sur le vide, 
 **Joueur** :
 La personne qui joue, et son corps dans le jeu.
 
-**Boule** :
-L'ennemi de base depuis E2 : lent, moins rapide que la marche du joueur, dangereux par le nombre. Elle frappe au corps à corps et casse les constructions. Les documents de E1 l'appellent encore « ennemi rapide ».
-_Éviter_ : ennemi rapide, zombie, monstre, mob
+**Goule** :
+L'ennemi de base : debout, 1,80 m, moins rapide que la marche du joueur, dangereuse par le nombre. Elle frappe au corps à corps et casse les constructions. Jusqu'à E4 c'était une « boule », de même rayon et de même comportement ; les documents de E1 disent « ennemi rapide ».
+_Éviter_ : boule, ennemi rapide, zombie, monstre, mob
 
-**Boule blindée** :
-Le second ennemi de E2 : plus grosse, plus lente, elle encaisse beaucoup plus de balles.
-_Éviter_ : tank, boss, élite (réservé à l'extension)
+**Brute** :
+Le second ennemi : debout, 2,20 m, plus large, plus lente, elle encaisse beaucoup plus de balles. Jusqu'à E4 c'était une « boule blindée ».
+_Éviter_ : boule blindée, tank, boss, élite (réservé à l'extension)
 
 **Horde** :
 Les ennemis en jeu au même moment.
@@ -171,7 +171,7 @@ La règle d'un ennemi devant une construction debout : il compare le temps du d�
 Le plus court trajet d'un ennemi vers le joueur à travers les constructions debout, qu'il doit casser pour passer : l'autre branche de « détour ou destruction ».
 
 **Vague** :
-Un groupe d'ennemis annoncé par son numéro ; elle finit quand le dernier est tué. Ses ennemis apparaissent un à un à ses entrées, à sa cadence, jamais à une entrée que le joueur voit tant qu'une autre est hors de sa vue, les boules avant les boules blindées ; au-delà de 30 en jeu, les suivants attendent leur tour. Les dix premières sont écrites, les suivantes répètent la dixième en plus dur. Son numéro monte quand elle commence.
+Un groupe d'ennemis annoncé par son numéro ; elle finit quand le dernier est tué. Ses ennemis apparaissent un à un à ses entrées, à sa cadence, jamais à une entrée que le joueur voit tant qu'une autre est hors de sa vue, les goules avant les brutes ; au-delà de 30 en jeu, les suivants attendent leur tour. Les dix premières sont écrites, les suivantes répètent la dixième en plus dur. Son numéro monte quand elle commence.
 _Éviter_ : round, manche, niveau
 
 **Prime** :
@@ -270,7 +270,7 @@ Des centaines de départs et de directions tirés à graine sur un décor, sans 
 Un pas où le corps du joueur recoupe un élément du décor ou une construction debout, ou sort de la salle ou de l'arène.
 
 **Mesure** :
-Trente secondes avec 30 ennemis, en rendu 1920×1080, pendant lesquelles on compte les images en retard. Elle se lance du panneau de pause et se joue dans l'arène, dans une partie à part : le robot du circuit y parcourt la boucle, vu par ses yeux, au milieu de trente boules qui ne lui retirent rien, et la partie du joueur attend, intacte. Son résultat se lit à l'écran.
+Trente secondes avec 30 ennemis, en rendu 1920×1080, pendant lesquelles on compte les images en retard. Elle se lance du panneau de pause et se joue dans l'arène, dans une partie à part : le robot du circuit y parcourt la boucle, vu par ses yeux, au milieu de trente goules qui ne lui retirent rien, et la partie du joueur attend, intacte. Son résultat se lit à l'écran.
 _Éviter_ : benchmark, test de performance
 
 **Image en retard** :

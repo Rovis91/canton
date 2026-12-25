@@ -228,13 +228,13 @@ test('C21 : le fusil à pompe tire en un tir le nombre de plombs du code, chacun
 
 test.for(NOMS)('%s : chaque balle ou plomb retire à l’ennemi les dégâts de cette arme', async (nom) => {
   const { plombs, degats } = ARMES[nom]
-  // Une boule blindée à qui il reste un point de vie après un tir dont tout porte : à 3 m, sans dispersion.
+  // Une brute à qui il reste un point de vie après un tir dont tout porte : à 3 m, sans dispersion.
   const { B } = DIFFICULTES
-  const difficulte = { ...sansDegat(B), ennemis: { ...sansDegat(B).ennemis, blindee: { ...sansDegat(B).ennemis.blindee, vie: plombs * degats + 1 } } }
-  const partie = await creerPartie({ depart: { x: 2, z: 8 }, ...(nom === 'pistolet' ? {} : { seconde: nom }), hasard: SANS_DISPERSION, difficulte, ennemis: [{ type: 'blindee', x: 2, z: 5 }] })
+  const difficulte = { ...sansDegat(B), ennemis: { ...sansDegat(B).ennemis, brute: { ...sansDegat(B).ennemis.brute, vie: plombs * degats + 1 } } }
+  const partie = await creerPartie({ depart: { x: 2, z: 8 }, ...(nom === 'pistolet' ? {} : { seconde: nom }), hasard: SANS_DISPERSION, difficulte, ennemis: [{ type: 'brute', x: 2, z: 5 }] })
   pas(partie)
   const { joueur, ennemis } = partie.etat
-  const tangage = Math.atan2(ennemis[0]!.pieds + TYPES.blindee.rayon - (joueur.pieds + HAUTEUR_YEUX), joueur.z - ennemis[0]!.z)
+  const tangage = Math.atan2(ennemis[0]!.pieds + TYPES.brute.rayon - (joueur.pieds + HAUTEUR_YEUX), joueur.z - ennemis[0]!.z)
   expect(pas(partie, { tir: true, tangage })).toBe(true)
   expect(partie.etat.ennemis).toMatchObject([{ vie: 1, touche: true }])
   expect(partie.etat.evenements.filter((e) => e.type === 'impact')).toEqual([])

@@ -1,4 +1,4 @@
-// Ticket #13 : les boules et les boules blindées, par l'interface de la partie. Critères de la spec E2 : C11 (seconde partie),
+// Ticket #13 : les goules et les brutes, par l'interface de la partie. Critères de la spec E2 : C11 (seconde partie),
 // C13, C15, C19, C22 (sans barricade), et le signal avant le coup (C14, sans barricade).
 // Les valeurs de sensation (vitesses, points de vie, portées, durées du signal, dégâts) se lisent dans le code.
 // Vagues, vie, armure et mort : vagues.test.ts.
@@ -20,7 +20,7 @@ const { B } = DIFFICULTES
 /** Sauf demande, les coups de ces essais ne retirent rien : le joueur y tient aussi longtemps qu'il le faut. */
 const creerPartie = (options: Options = {}) => creerPartieDuJeu({ difficulte: sansDegat(B), ...options })
 /** Un groupe des deux types, à poser aux entrées. */
-const MELEE: TypeEnnemi[] = ['boule', 'boule', 'boule', 'blindee', 'boule', 'boule', 'boule', 'blindee']
+const MELEE: TypeEnnemi[] = ['goule', 'goule', 'goule', 'brute', 'goule', 'goule', 'goule', 'brute']
 
 const LES_TYPES = Object.keys(TYPES) as TypeEnnemi[]
 const ENTREES = STAND_DE_TIR.entrees!
@@ -52,16 +52,16 @@ function viser(partie: Partie, i = 0) {
 test('chaque ennemi apparaît au premier pas, là où la partie le place, avec le type et les points de vie du code ; à l’étage, il reçoit sa hauteur', async () => {
   const [, , , , passerelle] = ARENE.entrees!
   expect(passerelle!.pieds).toBe(ETAGE)
-  const partie = await creerPartie({ decor: ARENE, ennemis: [{ type: 'boule', x: 10, z: 30 }, { type: 'blindee', ...passerelle! }] })
+  const partie = await creerPartie({ decor: ARENE, ennemis: [{ type: 'goule', x: 10, z: 30 }, { type: 'brute', ...passerelle! }] })
   expect(partie.etat.ennemis).toHaveLength(0)
   avancer(partie, 1)
-  const [boule, blindee] = partie.etat.ennemis
-  expect(boule).toMatchObject({ type: 'boule', vie: B.ennemis.boule.vie, signal: false, touche: false })
-  expect(auSol(boule!, { x: 10, z: 30 })).toBeLessThan(0.1)
-  expect(boule!.pieds).toBeCloseTo(0, 2)
-  expect(blindee).toMatchObject({ type: 'blindee', vie: B.ennemis.blindee.vie })
-  expect(auSol(blindee!, passerelle!)).toBeLessThan(0.1)
-  expect(blindee!.pieds).toBeCloseTo(ETAGE, 2)
+  const [goule, brute] = partie.etat.ennemis
+  expect(goule).toMatchObject({ type: 'goule', vie: B.ennemis.goule.vie, signal: false, touche: false })
+  expect(auSol(goule!, { x: 10, z: 30 })).toBeLessThan(0.1)
+  expect(goule!.pieds).toBeCloseTo(0, 2)
+  expect(brute).toMatchObject({ type: 'brute', vie: B.ennemis.brute.vie })
+  expect(auSol(brute!, passerelle!)).toBeLessThan(0.1)
+  expect(brute!.pieds).toBeCloseTo(ETAGE, 2)
   partie.liberer()
 })
 
@@ -93,7 +93,7 @@ test('l’entrée la plus éloignée ; à égalité, la première dans l’ordre
 })
 
 test(`au-delà de ${MAX_ENNEMIS} ennemis en jeu, l’apparition suivante est une erreur, jamais un ennemi fantôme`, async () => {
-  const tous = (nombre: number) => departsAuxEntrees(ARENE.entrees!, Array<TypeEnnemi>(nombre).fill('boule'))
+  const tous = (nombre: number) => departsAuxEntrees(ARENE.entrees!, Array<TypeEnnemi>(nombre).fill('goule'))
   const pleine = await creerPartie({ decor: ARENE, ennemis: tous(MAX_ENNEMIS) })
   avancer(pleine, 1)
   expect(pleine.etat.ennemis).toHaveLength(MAX_ENNEMIS)
@@ -102,7 +102,7 @@ test(`au-delà de ${MAX_ENNEMIS} ennemis en jeu, l’apparition suivante est une
   expect(() => avancer(deTrop, 1)).toThrow('Apparition refusée')
   deTrop.liberer()
   // Hors de tout sol praticable, aussi : à 8 m au-dessus de la place.
-  const enLAir = await creerPartie({ decor: ARENE, ennemis: [{ type: 'boule', x: 22, z: 28, pieds: 8 }] })
+  const enLAir = await creerPartie({ decor: ARENE, ennemis: [{ type: 'goule', x: 22, z: 28, pieds: 8 }] })
   expect(() => avancer(enLAir, 1)).toThrow('Apparition refusée')
   enLAir.liberer()
 })
@@ -149,11 +149,11 @@ test.for(LES_TYPES)('C15, %s : il avance à la vitesse du code, moins vite que l
   partie.liberer()
 })
 
-test('C15 : la boule blindée est plus lente et plus résistante que la boule ; les tailles sont celles de la spec', () => {
-  expect(TYPES.blindee.vitesse).toBeLessThan(TYPES.boule.vitesse)
-  expect(B.ennemis.blindee.vie).toBeGreaterThan(B.ennemis.boule.vie)
+test('C15 : la brute est plus lente et plus résistante que la goule ; les tailles sont celles de la spec', () => {
+  expect(TYPES.brute.vitesse).toBeLessThan(TYPES.goule.vitesse)
+  expect(B.ennemis.brute.vie).toBeGreaterThan(B.ennemis.goule.vie)
   // 0,8 m et 1,4 m de diamètre : fixés par la spec, la navigation et les portes en dépendent.
-  expect([TYPES.boule.rayon, TYPES.blindee.rayon]).toEqual([0.4, 0.7])
+  expect([TYPES.goule.rayon, TYPES.brute.rayon]).toEqual([0.4, 0.7])
 })
 
 test.for(LES_TYPES)('%s : un joueur qui marche en ligne droite devant lui le distance sans recevoir de coup', async (type) => {
@@ -212,20 +212,20 @@ test.for(LES_TYPES)('%s : tout coup est précédé du signal complet ; deux coup
 })
 
 test('un signal dont la fin trouve le joueur hors de portée ne donne pas de coup', async () => {
-  // Joueur au bord de l'estrade, boule en bas, 3 cm en deçà de sa portée. Elle part vers la rampe et s'éloigne pendant son signal.
-  const z = 8.45 - Math.sqrt((signalA('boule') - 0.03) ** 2 - 0.6 ** 2)
-  const partie = await creerPartie({ difficulte: B, depart: { x: -10, z: 8.45, pieds: 1 }, ennemis: [{ type: 'boule', x: -9.4, z }] })
+  // Joueur au bord de l'estrade, goule en bas, 3 cm en deçà de sa portée. Elle part vers la rampe et s'éloigne pendant son signal.
+  const z = 8.45 - Math.sqrt((signalA('goule') - 0.03) ** 2 - 0.6 ** 2)
+  const partie = await creerPartie({ difficulte: B, depart: { x: -10, z: 8.45, pieds: 1 }, ennemis: [{ type: 'goule', x: -9.4, z }] })
   avancer(partie, 1)
   expect(partie.etat.ennemis[0]!.signal).toBe(true)
   avancer(partie, PAS_SIGNAL)
   expect(partie.etat.ennemis[0]!.signal).toBe(false)
-  expect(auSol(partie.etat.ennemis[0]!, partie.etat.joueur)).toBeGreaterThan(coupA('boule'))
+  expect(auSol(partie.etat.ennemis[0]!, partie.etat.joueur)).toBeGreaterThan(coupA('goule'))
   expect(partie.etat.compteurs.coupsRecus).toBe(0)
   expect(partie.etat.vie).toBe(JOUEUR.vie)
   partie.liberer()
 })
 
-// Le stand de tir, plus un enclos de quatre murets de 0,5 m autour de (8, -6) : la boule n'en sort pas, mais la ligne entre
+// Le stand de tir, plus un enclos de quatre murets de 0,5 m autour de (8, -6) : la goule n'en sort pas, mais la ligne entre
 // les deux centres passe au-dessus. Les distances se règlent alors au centimètre, par la place du joueur.
 const avec = (...paves: Pave[]): Decor => ({ ...STAND_DE_TIR, paves: [...STAND_DE_TIR.paves, ...paves] })
 const ENCLOS: Pave[] = [
@@ -235,19 +235,19 @@ const ENCLOS: Pave[] = [
   { type: 'mur', centre: [9.6, 0.25, -6], taille: [0.2, 0.5, 3.4] },
 ]
 const AVEC_ENCLOS = avec(...ENCLOS)
-const DANS_L_ENCLOS = { type: 'boule', x: 7.47, z: -6.07 } as const
+const DANS_L_ENCLOS = { type: 'goule', x: 7.47, z: -6.07 } as const
 
-test.for([['en deçà', -0.1], ['au-delà', 0.1]] as const)('joueur à 10 cm %s de la portée du signal, face à la boule retenue par un muret : le signal commence à cette portée, pas avant', async ([, ecart]) => {
-  const distance = signalA('boule') + ecart
+test.for([['en deçà', -0.1], ['au-delà', 0.1]] as const)('joueur à 10 cm %s de la portée du signal, face à la goule retenue par un muret : le signal commence à cette portée, pas avant', async ([, ecart]) => {
+  const distance = signalA('goule') + ecart
   const partie = await creerPartie({ decor: AVEC_ENCLOS, depart: { x: DANS_L_ENCLOS.x - distance, z: DANS_L_ENCLOS.z }, ennemis: [DANS_L_ENCLOS] })
-  // La boule glisse lentement le long du muret vers le joueur : partie au-delà de la portée, elle met quelques pas à y entrer.
+  // La goule glisse lentement le long du muret vers le joueur : partie au-delà de la portée, elle met quelques pas à y entrer.
   const distances: number[] = []
   do {
     avancer(partie, 1)
     distances.push(auSol(partie.etat.ennemis[0]!, partie.etat.joueur))
   } while (!partie.etat.ennemis[0]!.signal && distances.length < 150)
-  expect(distances.at(-1)).toBeLessThanOrEqual(signalA('boule'))
-  if (ecart > 0) expect(distances.at(-2)).toBeGreaterThan(signalA('boule'))
+  expect(distances.at(-1)).toBeLessThanOrEqual(signalA('goule'))
+  if (ecart > 0) expect(distances.at(-2)).toBeGreaterThan(signalA('goule'))
   else expect(distances).toHaveLength(1)
   partie.liberer()
 })
@@ -257,51 +257,51 @@ test('le joueur recule pendant le signal : il reçoit le coup si la fin du signa
   // distance à la fin du signal change d'un pas de marche, et la portée de frappe tombe entre deux cas.
   const fins: { distance: number; coup: boolean }[] = []
   for (let immobile = 0; immobile <= PAS_SIGNAL; immobile++) {
-    const partie = await creerPartie({ difficulte: B, decor: AVEC_ENCLOS, depart: { x: DANS_L_ENCLOS.x - signalA('boule') + 0.1, z: DANS_L_ENCLOS.z }, ennemis: [DANS_L_ENCLOS] })
+    const partie = await creerPartie({ difficulte: B, decor: AVEC_ENCLOS, depart: { x: DANS_L_ENCLOS.x - signalA('goule') + 0.1, z: DANS_L_ENCLOS.z }, ennemis: [DANS_L_ENCLOS] })
     avancer(partie, 1)
     expect(partie.etat.ennemis[0]!.signal).toBe(true)
     for (let pas = 1; pas <= PAS_SIGNAL; pas++) avancer(partie, 1, { avant: pas > immobile ? 1 : 0, lacet: OUEST })
     expect(partie.etat.ennemis[0]!.signal).toBe(false)
-    expect(partie.etat.vie).toBe(JOUEUR.vie - partie.etat.compteurs.coupsRecus * B.ennemis.boule.degats)
+    expect(partie.etat.vie).toBe(JOUEUR.vie - partie.etat.compteurs.coupsRecus * B.ennemis.goule.degats)
     fins.push({ distance: auSol(partie.etat.ennemis[0]!, partie.etat.joueur), coup: partie.etat.compteurs.coupsRecus === 1 })
     partie.liberer()
   }
-  for (const { distance, coup } of fins) expect(coup, `à ${distance} m`).toBe(distance <= coupA('boule'))
+  for (const { distance, coup } of fins) expect(coup, `à ${distance} m`).toBe(distance <= coupA('goule'))
   expect(fins.map((f) => f.coup)).toContain(true)
   expect(fins.map((f) => f.coup)).toContain(false)
 })
 
-test('à la fin du signal, un joueur monté à plus de 1,5 m au-dessus de la boule ne reçoit pas le coup', async () => {
-  // Un socle de 1,3 m sans rampe : la boule reste en bas, à portée du joueur posé au bord. Le joueur saute pendant le signal.
+test('à la fin du signal, un joueur monté à plus de 1,5 m au-dessus de la goule ne reçoit pas le coup', async () => {
+  // Un socle de 1,3 m sans rampe : la goule reste en bas, à portée du joueur posé au bord. Le joueur saute pendant le signal.
   const decor = avec({ type: 'estrade', centre: [6, 0.65, -6], taille: [3, 1.3, 3] })
   for (const saute of [false, true]) {
-    const partie = await creerPartie({ difficulte: B, decor, depart: { x: 6, z: -7.1, pieds: 1.3 }, ennemis: [{ type: 'boule', x: 6, z: -9 }] })
+    const partie = await creerPartie({ difficulte: B, decor, depart: { x: 6, z: -7.1, pieds: 1.3 }, ennemis: [{ type: 'goule', x: 6, z: -9 }] })
     let attente = 0
     do avancer(partie, 1)
     while (!partie.etat.ennemis[0]!.signal && ++attente < 300)
     for (let pas = 1; pas <= PAS_SIGNAL; pas++) avancer(partie, 1, { saut: saute && pas >= 8 && pas <= 10 })
     const { joueur, ennemis, compteurs } = partie.etat
-    expect(auSol(ennemis[0]!, joueur)).toBeLessThan(coupA('boule'))
+    expect(auSol(ennemis[0]!, joueur)).toBeLessThan(coupA('goule'))
     if (saute) expect(joueur.pieds - ennemis[0]!.pieds).toBeGreaterThan(1.5)
     else expect(joueur.pieds - ennemis[0]!.pieds).toBeLessThan(1.5)
     expect(compteurs.coupsRecus).toBe(saute ? 0 : 1)
-    expect(partie.etat.vie).toBe(saute ? JOUEUR.vie : JOUEUR.vie - B.ennemis.boule.degats)
+    expect(partie.etat.vie).toBe(saute ? JOUEUR.vie : JOUEUR.vie - B.ennemis.goule.degats)
     partie.liberer()
   }
 })
 
 test('à la fin du signal, un joueur passé derrière un pavé, à portée de frappe, ne reçoit pas le coup', async () => {
   // Le même enclos ; avec ou sans un écran haut derrière lequel le joueur passe pendant le signal. Les places sont celles du
-  // décor (muret, écran) : le montage tient tant que le signal de la boule porte à plus de 1,35 m de son axe.
+  // décor (muret, écran) : le montage tient tant que le signal de la goule porte à plus de 1,35 m de son axe.
   const ecran: Pave = { type: 'mur', centre: [6.4, 2, -6.85], taille: [0.2, 4, 1.7] }
   for (const decor of [AVEC_ENCLOS, avec(...ENCLOS, ecran)]) {
-    const partie = await creerPartie({ difficulte: B, decor, depart: { x: 5.65, z: -5.5 }, ennemis: [{ type: 'boule', x: 7, z: -5.5 }] })
+    const partie = await creerPartie({ difficulte: B, decor, depart: { x: 5.65, z: -5.5 }, ennemis: [{ type: 'goule', x: 7, z: -5.5 }] })
     avancer(partie, 1)
     expect(partie.etat.ennemis[0]!.signal).toBe(true)
     for (let pas = 1; pas <= PAS_SIGNAL; pas++) avancer(partie, 1, { avant: pas <= 15 ? 1 : 0 })
-    expect(auSol(partie.etat.ennemis[0]!, partie.etat.joueur)).toBeLessThan(coupA('boule'))
+    expect(auSol(partie.etat.ennemis[0]!, partie.etat.joueur)).toBeLessThan(coupA('goule'))
     expect(partie.etat.compteurs.coupsRecus).toBe(decor === AVEC_ENCLOS ? 1 : 0)
-    expect(partie.etat.vie).toBe(decor === AVEC_ENCLOS ? JOUEUR.vie - B.ennemis.boule.degats : JOUEUR.vie)
+    expect(partie.etat.vie).toBe(decor === AVEC_ENCLOS ? JOUEUR.vie - B.ennemis.goule.degats : JOUEUR.vie)
     partie.liberer()
   }
 })
@@ -346,13 +346,13 @@ test.for(LES_TYPES)('%s : chaque balle lui retire les dégâts du pistolet, il m
   partie.liberer()
 })
 
-test.for(LES_TYPES)('%s : la balle touche sa sphère, pas au-delà de son rayon', async (type) => {
+test.for(LES_TYPES)('%s : la balle touche son corps, pas au-delà de son rayon', async (type) => {
   const { rayon } = TYPES[type]
   const { vie } = B.ennemis[type]
   for (const [part, touche] of [[0.9, true], [1.1, false]] as const) {
     const partie = await creerPartie({ depart: { x: 0, z: 8 }, ennemis: [{ type, x: 0, z: 2 }], hasard: () => 0 })
     avancer(partie, 1)
-    // Visée à la hauteur de son centre, décalée sur le côté de cette part de son rayon.
+    // Visée à un rayon du sol, décalée sur le côté de cette part de son rayon.
     const { joueur, ennemis } = partie.etat
     const cible = { x: ennemis[0]!.x + part * rayon, z: ennemis[0]!.z }
     const lacet = Math.atan2(joueur.x - cible.x, joueur.z - cible.z)
@@ -364,20 +364,20 @@ test.for(LES_TYPES)('%s : la balle touche sa sphère, pas au-delà de son rayon'
   }
 })
 
-test('une balle ne traverse pas un ennemi : de deux boules alignées, seule la première la reçoit', async () => {
-  // La seconde est juste derrière la première : la balle tirée des yeux vers son centre traverse d'abord la sphère de la première.
-  const partie = await creerPartie({ depart: { x: 0, z: 8 }, ennemis: [{ type: 'boule', x: 0, z: 4 }, { type: 'boule', x: 0, z: 3.1 }], hasard: () => 0 })
+test('une balle ne traverse pas un ennemi : de deux goules alignées, seule la première la reçoit', async () => {
+  // La seconde est juste derrière la première : la balle tirée des yeux vers elle traverse d'abord le corps de la première.
+  const partie = await creerPartie({ depart: { x: 0, z: 8 }, ennemis: [{ type: 'goule', x: 0, z: 4 }, { type: 'goule', x: 0, z: 3.1 }], hasard: () => 0 })
   avancer(partie, 1)
   avancer(partie, 1, { ...viser(partie, 1), tir: true })
   const [devant, derriere] = partie.etat.ennemis
-  expect(devant).toMatchObject({ touche: true, vie: B.ennemis.boule.vie - PISTOLET.degats })
-  expect(derriere).toMatchObject({ touche: false, vie: B.ennemis.boule.vie })
+  expect(devant).toMatchObject({ touche: true, vie: B.ennemis.goule.vie - PISTOLET.degats })
+  expect(derriere).toMatchObject({ touche: false, vie: B.ennemis.goule.vie })
   expect(partie.etat.evenements.map((e) => e.type)).toEqual(['tir'])
   partie.liberer()
 })
 
-test('tuée, la boule sort du jeu et ne revient pas', async () => {
-  const partie = await creerPartie({ depart: { x: 0, z: -8 }, ennemis: [{ type: 'boule', x: 0, z: 11 }], hasard: () => 0 })
+test('tuée, la goule sort du jeu et ne revient pas', async () => {
+  const partie = await creerPartie({ depart: { x: 0, z: -8 }, ennemis: [{ type: 'goule', x: 0, z: 11 }], hasard: () => 0 })
   avancer(partie, 1)
   for (let n = 0; partie.etat.compteurs.tues === 0 && n < 1200; n++) avancer(partie, 1, { ...viser(partie), tir: n % 2 === 0 })
   expect(partie.etat.compteurs.tues).toBe(1)
@@ -397,8 +397,8 @@ const AVEC_CAGE = avec(
   { type: 'mur', centre: [10.125, 2, -8], taille: [0.25, 4, 4.5] },
 )
 
-test('une boule enfermée, hors de portée de coup, est replacée au bout de 5 s à l’entrée la plus éloignée', async () => {
-  const partie = await creerPartie({ decor: AVEC_CAGE, depart: { x: 0, z: -8 }, ennemis: [{ type: 'boule', x: 8, z: -8 }] })
+test('une goule enfermée, hors de portée de coup, est replacée au bout de 5 s à l’entrée la plus éloignée', async () => {
+  const partie = await creerPartie({ decor: AVEC_CAGE, depart: { x: 0, z: -8 }, ennemis: [{ type: 'goule', x: 8, z: -8 }] })
   // Elle piétine d'abord dans la cage ; les 5 s (300 pas) comptent depuis le dernier pas où elle s'est éloignée de 0,5 m de son repère.
   let repere = { x: 8, z: -8 }
   let dernierDemiMetre = 0
@@ -419,10 +419,10 @@ test('une boule enfermée, hors de portée de coup, est replacée au bout de 5 s
 })
 
 // Test du sceptique (revue du ticket #23) : la condition « chemin complet » de l'attente de son tour.
-test('une boule enfermée, sans chemin, est replacée même quand un autre ennemi attaque le joueur', async () => {
-  const partie = await creerPartie({ decor: AVEC_CAGE, depart: { x: 0, z: -8 }, ennemis: [{ type: 'boule', x: 8, z: -8 }, { type: 'boule', x: 1.5, z: -8 }] })
+test('une goule enfermée, sans chemin, est replacée même quand un autre ennemi attaque le joueur', async () => {
+  const partie = await creerPartie({ decor: AVEC_CAGE, depart: { x: 0, z: -8 }, ennemis: [{ type: 'goule', x: 8, z: -8 }, { type: 'goule', x: 1.5, z: -8 }] })
   avancer(partie, 900)
-  // L'autre boule frappe le joueur pendant tout l'essai.
+  // L'autre goule frappe le joueur pendant tout l'essai.
   expect(partie.etat.compteurs.coupsRecus).toBeGreaterThan(5)
   expect(partie.etat.compteurs.replacements).toBe(1)
   partie.liberer()
@@ -437,44 +437,44 @@ const CUL_DE_SAC = avec(
 
 /**
  * Amendement 1 de la spec E2, « attente de son tour » (ticket #23), par les ennemis seuls : le joueur au fond du cul-de-sac, une
- * boule blindée qui le frappe, une boule dans la file derrière elle, trop loin pour frapper. La boule blindée est tuée juste
- * avant le pas où la boule, immobile depuis 5 s, est jugée. Rend les replacements comptés jusqu'à ce jugement, puis jusqu'au suivant.
+ * brute qui le frappe, une goule dans la file derrière elle, trop loin pour frapper. La brute est tuée juste
+ * avant le pas où la goule, immobile depuis 5 s, est jugée. Rend les replacements comptés jusqu'à ce jugement, puis jusqu'au suivant.
  */
 async function fileDerriereUnEnnemiTue(joueurEnleve: boolean) {
   const navigation = await creerNavigation(CUL_DE_SAC)
   const physique = await creerPhysique(CUL_DE_SAC.paves, CUL_DE_SAC.depart)
   const ennemis = creerEnnemis(navigation, physique.lancerRayon, CUL_DE_SAC.entrees!)
   const joueur = { x: 9.2, z: -8, pieds: 0, lacet: 0 }
-  ennemis.ajouter('blindee', { x: 7, z: -8 }, 1)
-  ennemis.ajouter('boule', { x: 5, z: -8 }, 1)
-  const boule = () => ennemis.etat().find((e) => e.type === 'boule')!
-  // La mesure des 5 s, refaite ici : les pas depuis le dernier endroit d'où la boule a bougé de 0,5 m.
-  let repere = { x: boule().x, z: boule().z }
+  ennemis.ajouter('brute', { x: 7, z: -8 }, 1)
+  ennemis.ajouter('goule', { x: 5, z: -8 }, 1)
+  const goule = () => ennemis.etat().find((e) => e.type === 'goule')!
+  // La mesure des 5 s, refaite ici : les pas depuis le dernier endroit d'où la goule a bougé de 0,5 m.
+  let repere = { x: goule().x, z: goule().z }
   let surPlace = 0
   let replacements = 0
-  /** Avance jusqu'au pas où la boule est jugée ; `avant` est appelé juste avant ce pas. */
+  /** Avance jusqu'au pas où la goule est jugée ; `avant` est appelé juste avant ce pas. */
   const jusquAuJugement = (avant = () => {}) => {
     for (let n = 0; n < 1200; n++) {
       if (surPlace === 299) avant()
       const replacee = ennemis.avancer(joueur).replacements > 0
       if (replacee) replacements++
       // Replacée, elle a été jugée à ce pas, là où elle était.
-      if (!replacee && auSol(boule(), repere) < 0.5 && ++surPlace < 300) continue
+      if (!replacee && auSol(goule(), repere) < 0.5 && ++surPlace < 300) continue
       const juge = replacee || surPlace >= 300
-      repere = { x: boule().x, z: boule().z }
+      repere = { x: goule().x, z: goule().z }
       surPlace = 0
       if (juge) return
     }
-    throw new Error('la boule n’est jamais restée 5 s sur place')
+    throw new Error('la goule n’est jamais restée 5 s sur place')
   }
   jusquAuJugement(() => {
-    // Jusque-là, la boule blindée est à portée de coup du joueur : elle l'attaque.
-    expect(auSol(ennemis.etat().find((e) => e.type === 'blindee')!, joueur)).toBeLessThanOrEqual(signalA('blindee'))
-    expect(ennemis.tirer([joueur.x, TYPES.blindee.rayon, joueur.z], [-1, 0, 0], 10, 1)).toMatchObject({ type: 'blindee', mort: true })
-    // Enlevé du sol : plus personne ne peut le frapper, et la boule ira l'attendre là où elle le visait.
+    // Jusque-là, la brute est à portée de coup du joueur : elle l'attaque.
+    expect(auSol(ennemis.etat().find((e) => e.type === 'brute')!, joueur)).toBeLessThanOrEqual(signalA('brute'))
+    expect(ennemis.tirer([joueur.x, TYPES.brute.rayon, joueur.z], [-1, 0, 0], 10, 1)).toMatchObject({ type: 'brute', mort: true })
+    // Enlevé du sol : plus personne ne peut le frapper, et la goule ira l'attendre là où elle le visait.
     if (joueurEnleve) joueur.pieds = 2
   })
-  const premier = { replacements, distance: auSol(boule(), joueur), signal: boule().signal }
+  const premier = { replacements, distance: auSol(goule(), joueur), signal: goule().signal }
   jusquAuJugement()
   navigation.liberer()
   physique.liberer()
@@ -483,8 +483,8 @@ async function fileDerriereUnEnnemiTue(joueurEnleve: boolean) {
 
 test('attente de son tour : celui qui frappait vient d’être tué, le suivant n’est pas encore à portée au pas du jugement ; l’ennemi de la file n’est pas replacé', async () => {
   const { premier, replacements } = await fileDerriereUnEnnemiTue(false)
-  // Au pas du jugement, plus personne n'attaque : la boule n'est pas encore à portée de coup.
-  expect(premier.distance).toBeGreaterThan(signalA('boule'))
+  // Au pas du jugement, plus personne n'attaque : la goule n'est pas encore à portée de coup.
+  expect(premier.distance).toBeGreaterThan(signalA('goule'))
   expect(premier.signal).toBe(false)
   expect(premier.replacements).toBe(0)
   // Elle prend la place et frappe à son tour : jugée de nouveau 5 s plus tard, elle n'est pas replacée.
@@ -497,10 +497,10 @@ test('attente de son tour : quand personne n’a attaqué sa cible dans les 5 s,
   expect(replacements).toBe(1)
 })
 
-test('C11 bis : replacée, la boule ne reparaît pas à une entrée que le joueur voit ; s’il regarde la plus éloignée, elle prend la plus éloignée de celles qu’il ne voit pas', async () => {
+test('C11 bis : replacée, la goule ne reparaît pas à une entrée que le joueur voit ; s’il regarde la plus éloignée, elle prend la plus éloignée de celles qu’il ne voit pas', async () => {
   // Tourné vers le sud, un peu à l'ouest, le joueur voit l'entrée sud, à 15 m, et celle de l'ouest ; celles du nord et de l'est
   // sont tout entières hors de l'angle de sa vue, celle de l'est la plus loin (12,6 m).
-  const partie = await creerPartie({ decor: AVEC_CAGE, depart: { x: -1, z: -4 }, ennemis: [{ type: 'boule', x: 8, z: -8 }] })
+  const partie = await creerPartie({ decor: AVEC_CAGE, depart: { x: -1, z: -4 }, ennemis: [{ type: 'goule', x: 8, z: -8 }] })
   expect(entreeLaPlusEloignee(ENTREES, partie.etat.joueur)).toMatchObject({ x: 0, z: 11 })
   while (partie.etat.compteurs.replacements === 0 && partie.etat.pas < 900) avancer(partie, 1, { lacet: Math.PI - 0.2 })
   expect(partie.etat.compteurs.replacements).toBe(1)
@@ -559,29 +559,27 @@ test.for(aChaqueAllure('en biais sur une'))('C19, %s : le joueur glisse le long 
   partie.liberer()
 })
 
-test('C19 : un saut passe par-dessus une boule', async () => {
-  // Parti contre elle, il saute en avançant : barré tant que ses pieds sont sous son sommet, il passe dès qu'ils sont plus haut.
-  const partie = await devant('boule', 0.8)
-  const ennemi = { ...partie.etat.ennemis[0]! }
-  let auDessus = false
-  for (let n = 0; n < 60; n++) {
-    avancer(partie, 1, { avant: 1, lacet: NORD, saut: n < 3 })
-    const { joueur } = partie.etat
-    if (auSol(ennemi, joueur) < contact('boule')) {
-      auDessus = true
-      expect(joueur.pieds, `pas ${n}`).toBeGreaterThan(2 * TYPES.boule.rayon - 0.2) // un pas de chute au plus sous son sommet
-    }
+test('E4 C22 : le joueur qui saute contre une goule ne passe pas au-dessus', async () => {
+  // Parti contre elle, il saute en avançant : son saut ne porte pas ses pieds au-dessus d'elle, elle le barre tout du long.
+  const partie = await devant('goule', 0.8)
+  let plusHaut = 0
+  for (let n = 0; n < 90; n++) {
+    avancer(partie, 1, { avant: 1, lacet: NORD, saut: n < 3 || (n > 45 && n < 48) })
+    const { joueur, ennemis } = partie.etat
+    plusHaut = Math.max(plusHaut, joueur.pieds)
+    expect(auSol(ennemis[0]!, joueur), `pas ${n}`).toBeGreaterThanOrEqual(contact('goule') - 1e-3)
+    expect(joueur.z, `pas ${n}`).toBeGreaterThan(ennemis[0]!.z)
   }
-  expect(auDessus).toBe(true)
-  expect(partie.etat.joueur.z).toBeLessThan(ennemi.z - contact('boule'))
-  expect(partie.etat.joueur).toMatchObject({ auSol: true })
-  expect(partie.etat.joueur.pieds).toBeCloseTo(0, 2)
+  // Il a bien sauté, et moins haut qu'elle.
+  expect(plusHaut).toBeGreaterThan(1)
+  expect(plusHaut).toBeLessThan(TYPES.goule.hauteur)
   partie.liberer()
 })
 
 test.for(LES_TYPES)('C19, retombé dans une %s : il n’avance pas vers son axe, et en sort en s’éloignant', async (type) => {
-  // Lâché au-dessus d'elle, à 20 cm de son axe : rien ne le porte, il se pose au sol, dans la sphère.
-  const partie = await creerPartie({ depart: { x: 0.2, z: 2, pieds: 2 * TYPES[type].rayon + 0.05 }, ennemis: [{ type, x: 0, z: 2 }] })
+  // Tombé sur elle (d'un étage, d'une caisse), à 20 cm de son axe : rien ne le porte, il se pose au sol, dans son corps. Lâché de
+  // 1,40 m : plus haut, elle ne le tiendrait plus pour à son niveau et bougerait pendant sa chute.
+  const partie = await creerPartie({ depart: { x: 0.2, z: 2, pieds: 1.4 }, ennemis: [{ type, x: 0, z: 2 }] })
   avancer(partie, 60)
   expect(partie.etat.joueur).toMatchObject({ auSol: true })
   expect(partie.etat.joueur.pieds).toBeCloseTo(0, 2)
@@ -593,8 +591,8 @@ test.for(LES_TYPES)('C19, retombé dans une %s : il n’avance pas vers son axe,
   partie.liberer()
 })
 
-test('C19 : au sol sous le pont, le joueur n’est pas barré par une boule qui marche sur le pont', async () => {
-  const partie = await creerPartie({ decor: ARENE, depart: { x: 28, z: 14.5 }, ennemis: [{ type: 'boule', x: 28, z: 14, pieds: ETAGE }] })
+test('C19 : au sol sous le pont, le joueur n’est pas barré par une goule qui marche sur le pont', async () => {
+  const partie = await creerPartie({ decor: ARENE, depart: { x: 28, z: 14.5 }, ennemis: [{ type: 'goule', x: 28, z: 14, pieds: ETAGE }] })
   avancer(partie, 1)
   expect(partie.etat.ennemis[0]!.pieds).toBeCloseTo(ETAGE, 1)
   let auPlusPres = Infinity
@@ -605,7 +603,7 @@ test('C19 : au sol sous le pont, le joueur n’est pas barré par une boule qui 
     // Chaque pas est un pas de marche entier.
     expect(partie.etat.joueur.z).toBeCloseTo(14.5 - (n * DEPLACEMENT.marche) / 60, 3)
   }
-  expect(auPlusPres).toBeLessThan(contact('boule')) // il est passé sous elle
+  expect(auPlusPres).toBeLessThan(contact('goule')) // il est passé sous elle
   expect(auSol(partie.etat.ennemis[0]!, depart)).toBeGreaterThan(0.5) // et elle marchait
   expect(partie.etat.ennemis[0]!.pieds).toBeCloseTo(ETAGE, 1)
   partie.liberer()
@@ -653,7 +651,7 @@ test.for([
     const { ennemis, joueur } = partie.etat
     for (const e of ennemis) {
       const ecart = auSol(e, joueur) - contact(e.type)
-      if (joueur.pieds < e.pieds + 2 * TYPES[e.type].rayon && joueur.pieds + HAUTEUR_JOUEUR > e.pieds && ecart < dedans) [dedans, quand] = [ecart, n]
+      if (joueur.pieds < e.pieds + TYPES[e.type].hauteur && joueur.pieds + HAUTEUR_JOUEUR > e.pieds && ecart < dedans) [dedans, quand] = [ecart, n]
     }
   }
   expect(dedans, `au pas ${quand}`).toBeLessThan(0.1) // il est allé au contact
@@ -668,7 +666,7 @@ test.for([
 /** Les deux rampes de l'arène montent vers l'est, du sol à l'étage. */
 const RAMPES = [['A', LIAISONS.escalierA], ['B', LIAISONS.escalierB]] as const
 /**
- * Au milieu d'une rampe, une boule. Le joueur part plus près d'elle que sa distance d'arrêt (elle ne bouge donc pas tant qu'il
+ * Au milieu d'une rampe, une goule. Le joueur part plus près d'elle que sa distance d'arrêt (elle ne bouge donc pas tant qu'il
  * est là), décalé de 35 cm sur le côté, et avance en biais vers elle : en contrebas, il monte ; au-dessus, il descend.
  */
 const EN_BIAIS = [
@@ -677,19 +675,19 @@ const EN_BIAIS = [
 ] as const
 const SUR_UNE_RAMPE = RAMPES.flatMap(([nom, rampe]) => EN_BIAIS.flatMap(([sens, cote, cap, decalage]) => ALLURES.map(([allure, sprint]) => [`${nom}, le joueur ${sens} ${allure}`, rampe, cote, cap, decalage, sprint] as const)))
 
-test.for(SUR_UNE_RAMPE)('C19 sur la rampe %s, en biais le long d’une boule immobile : il glisse et passe, sans une demi-seconde de plus que sans elle', async ([, rampe, cote, cap, decalage, sprint]) => {
+test.for(SUR_UNE_RAMPE)('C19 sur la rampe %s, en biais le long d’une goule immobile : il glisse et passe, sans une demi-seconde de plus que sans elle', async ([, rampe, cote, cap, decalage, sprint]) => {
   const hauteur = (x: number) => ((x - rampe.x[0]) * ETAGE) / (rampe.x[1] - rampe.x[0])
-  const boule = { x: (rampe.x[0] + rampe.x[1]) / 2, z: (rampe.z[0] + rampe.z[1]) / 2 }
-  const recul = Math.sqrt((TYPES.boule.rayon + DISTANCE_ARRET - 0.04) ** 2 - decalage ** 2)
-  const depart = { x: boule.x + cote * recul, z: boule.z + decalage }
-  /** Nombre de pas que le joueur met à dépasser le milieu de la rampe d'un mètre, et son plus petit écart à la boule. */
+  const goule = { x: (rampe.x[0] + rampe.x[1]) / 2, z: (rampe.z[0] + rampe.z[1]) / 2 }
+  const recul = Math.sqrt((TYPES.goule.rayon + DISTANCE_ARRET - 0.04) ** 2 - decalage ** 2)
+  const depart = { x: goule.x + cote * recul, z: goule.z + decalage }
+  /** Nombre de pas que le joueur met à dépasser le milieu de la rampe d'un mètre, et son plus petit écart à la goule. */
   async function passer(ennemis: Options['ennemis']) {
     const partie = await creerPartie({ decor: ARENE, depart: { ...depart, pieds: hauteur(depart.x) + 0.05 }, ennemis })
-    avancer(partie, 15) // il se pose sur la rampe, la boule apparaît
+    avancer(partie, 15) // il se pose sur la rampe, la goule apparaît
     expect(partie.etat.joueur).toMatchObject({ auSol: true })
     let auPlusPres = Infinity
     let pas = 0
-    for (; pas < 120 && cote * (partie.etat.joueur.x - boule.x) > -1; pas++) {
+    for (; pas < 120 && cote * (partie.etat.joueur.x - goule.x) > -1; pas++) {
       avancer(partie, 1, { avant: 1, lacet: cap, sprint })
       for (const e of partie.etat.ennemis) auPlusPres = Math.min(auPlusPres, auSol(e, partie.etat.joueur))
     }
@@ -698,43 +696,43 @@ test.for(SUR_UNE_RAMPE)('C19 sur la rampe %s, en biais le long d’une boule imm
     return { pas, auPlusPres }
   }
   const sansElle = await passer([])
-  const avecElle = await passer([{ type: 'boule', ...boule, pieds: hauteur(boule.x) }])
+  const avecElle = await passer([{ type: 'goule', ...goule, pieds: hauteur(goule.x) }])
   expect(sansElle.pas).toBeLessThan(60)
   expect(avecElle.pas).toBeLessThan(sansElle.pas + 30)
   // Il l'a longée, à la marge de 5 cm de la spec, sans y entrer.
-  expect(avecElle.auPlusPres).toBeGreaterThanOrEqual(contact('boule'))
-  expect(avecElle.auPlusPres).toBeLessThan(contact('boule') + 0.06)
+  expect(avecElle.auPlusPres).toBeGreaterThanOrEqual(contact('goule'))
+  expect(avecElle.auPlusPres).toBeLessThan(contact('goule') + 0.06)
 })
 
 test('C19 sur la rampe B, là où la sonde de la seconde revue trouvait le joueur gelé : il continue de monter', async () => {
   // La sonde menait le joueur par des points de passage au milieu de la horde ; son trajet change avec le moindre chiffre de la
   // règle, sa situation au pas 410 est donc reprise telle quelle. Le joueur monte la rampe B en marche, contre son garde-corps
-  // nord, une boule à 5 mm de la marge sur son côté sud, deux autres qui arrivent : il montait de 3 m en 40 pas avant la première
+  // nord, une goule à 5 mm de la marge sur son côté sud, deux autres qui arrivent : il montait de 3 m en 40 pas avant la première
   // correction, et restait sur place après elle.
   const hauteur = (x: number) => ((x - LIAISONS.escalierB.x[0]) * ETAGE) / (LIAISONS.escalierB.x[1] - LIAISONS.escalierB.x[0])
   const depart = { x: 33.1402, z: 16.6464 }
-  const boules = [{ x: 33.1263, z: 17.4515 }, { x: 33.9437, z: 17.3297 }, { x: 32.1686, z: 17.5219 }]
-  const partie = await creerPartie({ decor: ARENE, depart: { ...depart, pieds: hauteur(depart.x) + 0.05 }, ennemis: boules.map((b) => ({ type: 'boule', ...b, pieds: hauteur(b.x) })) })
-  avancer(partie, 5) // il se pose sur la rampe, les boules apparaissent
-  expect(auSol(partie.etat.ennemis[0]!, partie.etat.joueur)).toBeLessThan(contact('boule') + 0.06)
+  const goules = [{ x: 33.1263, z: 17.4515 }, { x: 33.9437, z: 17.3297 }, { x: 32.1686, z: 17.5219 }]
+  const partie = await creerPartie({ decor: ARENE, depart: { ...depart, pieds: hauteur(depart.x) + 0.05 }, ennemis: goules.map((b) => ({ type: 'goule', ...b, pieds: hauteur(b.x) })) })
+  avancer(partie, 5) // il se pose sur la rampe, les goules apparaissent
+  expect(auSol(partie.etat.ennemis[0]!, partie.etat.joueur)).toBeLessThan(contact('goule') + 0.06)
   const { x } = partie.etat.joueur
   for (let n = 0; n < 40; n++) avancer(partie, 1, { avant: 1, lacet: Math.atan2(partie.etat.joueur.x - 41, partie.etat.joueur.z - 18) })
   expect(partie.etat.joueur.x - x).toBeGreaterThan(2)
-  expect(Math.min(...partie.etat.ennemis.map((e) => auSol(e, partie.etat.joueur)))).toBeGreaterThanOrEqual(contact('boule'))
+  expect(Math.min(...partie.etat.ennemis.map((e) => auSol(e, partie.etat.joueur)))).toBeGreaterThanOrEqual(contact('goule'))
   partie.liberer()
 })
 
-test('C19 sur une rampe, 5 s immobile puis 5 s à pousser droit sur une boule en contrebas : le joueur ne s’en rapproche pas', async () => {
+test('C19 sur une rampe, 5 s immobile puis 5 s à pousser droit sur une goule en contrebas : le joueur ne s’en rapproche pas', async () => {
   // Immobile sur une pente, le joueur glisse de quelques centièmes de millimètre par pas vers le bas : la règle le retient aussi.
   const rampe = LIAISONS.escalierA
-  const boule = { x: 12, z: 10 }
+  const goule = { x: 12, z: 10 }
   const hauteur = (x: number) => ((x - rampe.x[0]) * ETAGE) / (rampe.x[1] - rampe.x[0])
-  const depart = { x: boule.x + contact('boule') + 0.02, z: boule.z }
-  const partie = await creerPartie({ decor: ARENE, depart: { ...depart, pieds: hauteur(depart.x) }, ennemis: [{ type: 'boule', ...boule, pieds: hauteur(boule.x) }] })
+  const depart = { x: goule.x + contact('goule') + 0.02, z: goule.z }
+  const partie = await creerPartie({ decor: ARENE, depart: { ...depart, pieds: hauteur(depart.x) }, ennemis: [{ type: 'goule', ...goule, pieds: hauteur(goule.x) }] })
   avancer(partie, 1)
   const ecart = () => auSol(partie.etat.ennemis[0]!, partie.etat.joueur)
   const auDepart = ecart()
-  expect(auDepart).toBeLessThan(contact('boule') + 0.05)
+  expect(auDepart).toBeLessThan(contact('goule') + 0.05)
   for (let n = 0; n < 600; n++) {
     avancer(partie, 1, n < 300 ? {} : { avant: 1, lacet: OUEST })
     expect(ecart(), `pas ${n}`).toBeGreaterThan(auDepart - 1e-4)
@@ -742,23 +740,23 @@ test('C19 sur une rampe, 5 s immobile puis 5 s à pousser droit sur une boule en
   partie.liberer()
 })
 
-test('C19 sur le plat, loin de tout mur : le joueur qui tourne autour d’une boule immobile en la longeant avance à chaque pas', async () => {
+test('C19 sur le plat, loin de tout mur : le joueur qui tourne autour d’une goule immobile en la longeant avance à chaque pas', async () => {
   // Revue du ticket #13 (m1) : la physique rend le déplacement demandé à quelques centièmes de millimètre près ; jugé au micron,
-  // un pas le long de la boule était refusé de temps à autre, et le joueur restait sur place ce pas-là.
-  const boule = { x: 5.2, z: 22.3 }
+  // un pas le long de la goule était refusé de temps à autre, et le joueur restait sur place ce pas-là.
+  const goule = { x: 5.2, z: 22.3 }
   for (const [, sprint] of ALLURES)
     for (let k = 0; k < 16; k++) {
       const angle = (k * Math.PI) / 8
-      const partie = await creerPartie({ decor: ARENE, depart: { x: boule.x + (contact('boule') + 0.08) * Math.sin(angle), z: boule.z + (contact('boule') + 0.08) * Math.cos(angle) }, ennemis: [{ type: 'boule', ...boule }] })
+      const partie = await creerPartie({ decor: ARENE, depart: { x: goule.x + (contact('goule') + 0.08) * Math.sin(angle), z: goule.z + (contact('goule') + 0.08) * Math.cos(angle) }, ennemis: [{ type: 'goule', ...goule }] })
       avancer(partie, 1)
       for (let n = 0; n < 40; n++) {
         const avant = { ...partie.etat.joueur }
         const e = partie.etat.ennemis[0]!
-        // Il vise à 60° de la boule, toujours du même côté.
+        // Il vise à 60° de la goule, toujours du même côté.
         avancer(partie, 1, { avant: 1, lacet: Math.atan2(avant.x - e.x, avant.z - e.z) + Math.PI / 3, sprint })
         const allure = sprint ? DEPLACEMENT.sprint : DEPLACEMENT.marche
         expect(auSol(avant, partie.etat.joueur), `${sprint ? 'au sprint' : 'en marche'}, départ ${k}, pas ${n}`).toBeGreaterThan((allure / 60) * 0.8)
-        expect(auSol(e, partie.etat.joueur)).toBeGreaterThanOrEqual(contact('boule'))
+        expect(auSol(e, partie.etat.joueur)).toBeGreaterThanOrEqual(contact('goule'))
       }
       partie.liberer()
     }
@@ -833,94 +831,94 @@ test.for(aChaqueAllure('à 2 cm d’un mur, le long d’une'))('C19, %s immobile
 
 /** Une physique sans décor : elle rend le déplacement demandé. */
 const SANS_DECOR = (x: number, z: number) => ({ x, z })
-const UNE_BOULE = (x: number, z: number, id = 0) => ({ id, x, z, pieds: 0, type: 'boule', vie: 1, signal: false, touche: false }) as const
+const UNE_GOULE = (x: number, z: number, id = 0) => ({ id, x, z, pieds: 0, type: 'goule', vie: 1, signal: false, touche: false }) as const
 const AU_CENTRE = { x: 0, z: 0, pieds: 0 }
 /** Ce dont ce déplacement réel manque à la règle : positif, il amène le joueur trop près d'un ennemi. */
 const manque = (reel: { x: number; z: number }, ennemis: { x: number; z: number; type: TypeEnnemi }[]) =>
   Math.max(...ennemis.map((e) => Math.min(Math.hypot(e.x, e.z), contact(e.type) + 0.05 - 1e-4) - Math.hypot(e.x - reel.x, e.z - reel.z)))
 
-test('contre deux boules qui se touchent, le joueur n’avance pas entre elles, et repart librement en arrière', () => {
-  // Deux boules côte à côte au nord, le joueur contre les deux, dans la marge de 5 cm.
-  const z = -Math.sqrt((contact('boule') + 0.04) ** 2 - 0.5 ** 2)
-  const boules = [-0.5, 0.5].map((x, id) => ({ id, x, z, pieds: 0, type: 'boule', vie: 1, signal: false, touche: false }) as const)
+test('contre deux goules qui se touchent, le joueur n’avance pas entre elles, et repart librement en arrière', () => {
+  // Deux goules côte à côte au nord, le joueur contre les deux, dans la marge de 5 cm.
+  const z = -Math.sqrt((contact('goule') + 0.04) ** 2 - 0.5 ** 2)
+  const goules = [-0.5, 0.5].map((x, id) => ({ id, x, z, pieds: 0, type: 'goule', vie: 1, signal: false, touche: false }) as const)
   const joueur = { x: 0, z: 0, pieds: 0 }
   // Du pas de 10 cm vers le nord il ne reste presque rien, et ce reste ne le rapproche d'aucune des deux.
-  const [dx, dz] = barrer(0, -0.1, joueur, boules, SANS_DECOR)
+  const [dx, dz] = barrer(0, -0.1, joueur, goules, SANS_DECOR)
   expect(Math.hypot(dx, dz)).toBeLessThan(0.02)
-  for (const b of boules) expect(dx * b.x + dz * b.z).toBeLessThan(1e-9)
-  expect(barrer(0, 0.1, joueur, boules, SANS_DECOR)).toEqual([0, 0.1])
+  for (const b of goules) expect(dx * b.x + dz * b.z).toBeLessThan(1e-9)
+  expect(barrer(0, 0.1, joueur, goules, SANS_DECOR)).toEqual([0, 0.1])
   // Les pieds plus haut que leur sommet, il passe.
-  expect(barrer(0, -0.1, { ...joueur, pieds: 2 * TYPES.boule.rayon }, boules, SANS_DECOR)).toEqual([0, -0.1])
+  expect(barrer(0, -0.1, { ...joueur, pieds: TYPES.goule.hauteur }, goules, SANS_DECOR)).toEqual([0, -0.1])
 })
 
-test('entre deux boules, la demande rendue longe l’une jusqu’à la marge de l’autre, dans quelque ordre qu’elles viennent', () => {
-  // Une boule à l'ouest-sud-ouest, le joueur dans sa marge ; une autre au sud, à 2 cm de sa marge ; le joueur pousse au sud-ouest.
+test('entre deux goules, la demande rendue longe l’une jusqu’à la marge de l’autre, dans quelque ordre qu’elles viennent', () => {
+  // Une goule à l'ouest-sud-ouest, le joueur dans sa marge ; une autre au sud, à 2 cm de sa marge ; le joueur pousse au sud-ouest.
   // Retirer d'abord pour celle du sud, la moins gênante, puis pour l'autre, ne laisserait rien.
-  const ouest = UNE_BOULE(-0.95 * (contact('boule') + 0.049), 0.312 * (contact('boule') + 0.049), 0)
-  const sud = UNE_BOULE(-0.07, contact('boule') + 0.07, 1)
-  for (const boules of [[ouest, sud], [sud, ouest]]) {
-    const [x, z] = barrer(-0.06, 0.08, AU_CENTRE, boules, SANS_DECOR)
-    expect(manque({ x, z }, boules)).toBeLessThanOrEqual(0)
+  const ouest = UNE_GOULE(-0.95 * (contact('goule') + 0.049), 0.312 * (contact('goule') + 0.049), 0)
+  const sud = UNE_GOULE(-0.07, contact('goule') + 0.07, 1)
+  for (const goules of [[ouest, sud], [sud, ouest]]) {
+    const [x, z] = barrer(-0.06, 0.08, AU_CENTRE, goules, SANS_DECOR)
+    expect(manque({ x, z }, goules)).toBeLessThanOrEqual(0)
     expect(z).toBeGreaterThan(0.015)
   }
 })
 
-test('le long d’un mur, une boule sur le côté : quand dévier ne suffit pas, la demande rendue est la moitié du dernier essai, pas rien', () => {
-  // Un mur au sud arrête le joueur 2 cm plus loin ; une boule au nord-ouest, le joueur à un centième de millimètre de sa marge ;
+test('le long d’un mur, une goule sur le côté : quand dévier ne suffit pas, la demande rendue est la moitié du dernier essai, pas rien', () => {
+  // Un mur au sud arrête le joueur 2 cm plus loin ; une goule au nord-ouest, le joueur à un centième de millimètre de sa marge ;
   // il pousse à l'ouest-sud-ouest. Le mur avale ce qui, de chaque correction, y entre : les tours de déviation ne suffisent pas,
   // et la part qui mènerait à la marge en ligne droite est presque nulle.
   const mur = (x: number, z: number) => ({ x, z: Math.min(z, 0.02) })
-  const distance = contact('boule') + 0.05 + 1e-5
-  const boule = UNE_BOULE(-0.477 * distance, -0.879 * distance)
-  const reel = mur(...barrer(-0.09, 0.043, AU_CENTRE, [boule], mur))
-  expect(manque(reel, [boule])).toBeLessThanOrEqual(0)
+  const distance = contact('goule') + 0.05 + 1e-5
+  const goule = UNE_GOULE(-0.477 * distance, -0.879 * distance)
+  const reel = mur(...barrer(-0.09, 0.043, AU_CENTRE, [goule], mur))
+  expect(manque(reel, [goule])).toBeLessThanOrEqual(0)
   expect(reel.x).toBeLessThan(-0.015)
 })
 
-test('une physique bruitée comme celle du plat ne coûte pas de tour : face à une boule, la demande qui mène à la marge est trouvée à la première déviation', () => {
-  const boule = UNE_BOULE(0, -(contact('boule') + 0.05 + 0.03))
+test('une physique bruitée comme celle du plat ne coûte pas de tour : face à une goule, la demande qui mène à la marge est trouvée à la première déviation', () => {
+  const goule = UNE_GOULE(0, -(contact('goule') + 0.05 + 0.03))
   for (let k = 0; k < 20; k++) {
     let consultations = 0
     // Un vingtième de millimètre, qui change avec la demande : le bruit mesuré sur le plat (TOLERANCE_BARRAGE, dans ennemis.ts).
     const bruitee = (x: number, z: number) => (consultations++, { x: x + 5e-5 * Math.sin(1e6 * (x - z) + k), z: z + 5e-5 * Math.sin(1e6 * (x + z) + k) })
-    const [x, z] = barrer(0.002 * (k - 10), -0.1, AU_CENTRE, [boule], bruitee)
+    const [x, z] = barrer(0.002 * (k - 10), -0.1, AU_CENTRE, [goule], bruitee)
     expect(consultations, `essai ${k}`).toBe(2)
-    expect(manque(bruitee(x, z), [boule])).toBeLessThanOrEqual(0)
+    expect(manque(bruitee(x, z), [goule])).toBeLessThanOrEqual(0)
     expect(z).toBeLessThan(-0.029)
   }
 })
 
-test('contre une boule, sans décor : la demande rendue garde tout ce qui longe la boule, en montant une rampe aussi', () => {
+test('contre une goule, sans décor : la demande rendue garde tout ce qui longe la goule, en montant une rampe aussi', () => {
   // En montant une rampe de l'arène vers l'est, la physique ne rend que les quatre cinquièmes de ce qu'on lui demande vers l'est.
   const rampe = (x: number, z: number) => ({ x: x > 0 ? 0.8 * x : x, z })
   for (const prevoir of [SANS_DECOR, rampe])
     for (let k = 0; k < 16; k++) {
-      // La boule au contact, dans chaque direction ; le joueur pousse vers l'est et un peu vers le sud.
+      // La goule au contact, dans chaque direction ; le joueur pousse vers l'est et un peu vers le sud.
       const angle = (k * Math.PI) / 8
-      const boule = UNE_BOULE(contact('boule') * Math.sin(angle), contact('boule') * Math.cos(angle))
+      const goule = UNE_GOULE(contact('goule') * Math.sin(angle), contact('goule') * Math.cos(angle))
       const voulu = prevoir(0.1, 0.02)
-      const reel = prevoir(...barrer(0.1, 0.02, AU_CENTRE, [boule], prevoir))
-      expect(manque(reel, [boule]), `boule ${k}`).toBeLessThanOrEqual(0)
-      // Ce qui, du déplacement voulu, longe la boule sans s'en approcher.
+      const reel = prevoir(...barrer(0.1, 0.02, AU_CENTRE, [goule], prevoir))
+      expect(manque(reel, [goule]), `goule ${k}`).toBeLessThanOrEqual(0)
+      // Ce qui, du déplacement voulu, longe la goule sans s'en approcher.
       const lelong = Math.abs(voulu.x * Math.cos(angle) - voulu.z * Math.sin(angle))
       const approche = voulu.x * Math.sin(angle) + voulu.z * Math.cos(angle)
-      expect(Math.hypot(reel.x, reel.z), `boule ${k}`).toBeGreaterThan((approche > 0 ? lelong : Math.hypot(voulu.x, voulu.z)) * 0.8)
+      expect(Math.hypot(reel.x, reel.z), `goule ${k}`).toBeGreaterThan((approche > 0 ? lelong : Math.hypot(voulu.x, voulu.z)) * 0.8)
     }
 })
 
 test('une physique qui ramène tout déplacement vers l’ennemi : aucune demande ne tient la règle, le joueur ne bouge pas', () => {
   // Rien n'est rendu dont le déplacement réel n'a pas été jugé : ni le dernier essai, ni une part de lui.
-  const boule = UNE_BOULE(0, -(contact('boule') + 0.03))
+  const goule = UNE_GOULE(0, -(contact('goule') + 0.03))
   const entonnoir = (x: number, z: number) => ({ x: 0, z: -Math.hypot(x, z) })
-  for (const [dx, dz] of [[0.1, 0], [0, -0.1], [-0.05, 0.05]] as const) expect(Math.hypot(...barrer(dx, dz, AU_CENTRE, [boule], entonnoir))).toBeLessThan(1e-9)
+  for (const [dx, dz] of [[0.1, 0], [0, -0.1], [-0.05, 0.05]] as const) expect(Math.hypot(...barrer(dx, dz, AU_CENTRE, [goule], entonnoir))).toBeLessThan(1e-9)
 })
 
 test('une physique qui fait glisser le joueur immobile vers l’ennemi : faute de mieux, la demande rendue retient cette glissade', () => {
   // Tout déplacement de plus d'un millimètre va vers l'ennemi ; sans demande, le joueur glisse vers lui de 3 centièmes de millimètre.
-  const boule = UNE_BOULE(0, -(contact('boule') + 0.03))
+  const goule = UNE_GOULE(0, -(contact('goule') + 0.03))
   const pente = (x: number, z: number) => (Math.hypot(x, z) > 0.001 ? { x: 0, z: -Math.hypot(x, z) } : { x, z: z - 3e-5 })
-  expect(manque(pente(0, 0), [boule])).toBeGreaterThan(0)
-  for (const [dx, dz] of [[0, 0], [0.1, 0], [0, -0.1]] as const) expect(manque(pente(...barrer(dx, dz, AU_CENTRE, [boule], pente)), [boule])).toBeLessThanOrEqual(0)
+  expect(manque(pente(0, 0), [goule])).toBeGreaterThan(0)
+  for (const [dx, dz] of [[0, 0], [0.1, 0], [0, -0.1]] as const) expect(manque(pente(...barrer(dx, dz, AU_CENTRE, [goule], pente)), [goule])).toBeLessThanOrEqual(0)
 })
 
 test('quels que soient le décor et les ennemis, le déplacement réel de la demande rendue tient la règle, ou la demande est nulle', () => {
@@ -929,8 +927,8 @@ test('quels que soient le décor et les ennemis, le déplacement réel de la dem
   let rendues = 0
   for (let n = 0; n < 2000; n++) {
     const ennemis = Array.from({ length: 1 + Math.floor(hasard() * 3) }, (_, id) => {
-      const [angle, distance] = [entre(0, 2 * Math.PI), contact('boule') + entre(-0.3, 0.3)]
-      return UNE_BOULE(distance * Math.sin(angle), distance * Math.cos(angle), id)
+      const [angle, distance] = [entre(0, 2 * Math.PI), contact('goule') + entre(-0.3, 0.3)]
+      return UNE_GOULE(distance * Math.sin(angle), distance * Math.cos(angle), id)
     })
     // Une rampe qui monte dans une direction, un mur à quelques centimètres dans une autre, une glissade dans une troisième.
     const [mx, mz, jeu] = [Math.sin(entre(0, 2 * Math.PI)), Math.cos(entre(0, 2 * Math.PI)), entre(0, 0.05)]
@@ -953,8 +951,8 @@ test('quels que soient le décor et les ennemis, le déplacement réel de la dem
 
 // --- C11, seconde partie : trente ennemis sans se fondre les uns dans les autres ---
 
-// Trente ennemis, une boule blindée sur cinq, en six rangs de cinq sur la place ; le joueur est à l'est d'eux.
-const TRENTE = Array.from({ length: MAX_ENNEMIS }, (_, i) => ({ type: i % 5 === 4 ? 'blindee' : 'boule', x: 8 + (i % 5) * 2.4, z: 26 + Math.floor(i / 5) * 2.4 }) as const)
+// Trente ennemis, une brute sur cinq, en six rangs de cinq sur la place ; le joueur est à l'est d'eux.
+const TRENTE = Array.from({ length: MAX_ENNEMIS }, (_, i) => ({ type: i % 5 === 4 ? 'brute' : 'goule', x: 8 + (i % 5) * 2.4, z: 26 + Math.floor(i / 5) * 2.4 }) as const)
 
 test.for([
   ['dans un coin', { x: 43.5, z: 39.5 }],

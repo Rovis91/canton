@@ -9,13 +9,13 @@ import type { Options } from '../partie/partie.ts'
 export const RETARD_MS = 20
 
 /**
- * La partie de la mesure (spec E2, « Mesure ») : le décor du jeu, les 30 ennemis qu'un jeu peut porter, tous des boules, posés aux
+ * La partie de la mesure (spec E2, « Mesure ») : le décor du jeu, les 30 ennemis qu'un jeu peut porter, tous des goules, posés aux
  * entrées dès le premier pas, et dont les coups ne retirent rien au robot du circuit : mort, il ne ferait plus rien bouger.
  */
 export const partieDeMesure = (decor: Decor, difficulte: Difficulte): Options => ({
   decor,
   difficulte: sansDegat(difficulte),
-  ennemis: departsAuxEntrees(decor.entrees ?? [], Array<TypeEnnemi>(MAX_ENNEMIS).fill('boule')),
+  ennemis: departsAuxEntrees(decor.entrees ?? [], Array<TypeEnnemi>(MAX_ENNEMIS).fill('goule')),
 })
 
 export interface Compte {

@@ -1,4 +1,4 @@
-// Écrit par le sceptique à la vérification limitée du ticket #22 : le montant d'une porte cache le centre d'une entrée, pas le flanc de la boule.
+// Écrit par le sceptique à la vérification limitée du ticket #22 : le montant d'une porte cache le centre d'une entrée, pas le flanc de la goule.
 import { expect, test } from 'vitest'
 import { ARENE } from './arene.ts'
 import { DIFFICULTES } from './difficulte.ts'
@@ -6,7 +6,7 @@ import { TYPES } from './ennemis.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_YEUX, creerPartie, type Commandes } from './partie.ts'
 import { creerPhysique, type Triplet } from './physique.ts'
 
-test('départ normal, B, vague 1 : dans la halle en (4,5 ; 13), tourné vers l’entrée ouest par la porte sud-ouest, aucune boule visible n’apparaît à l’entrée regardée', async () => {
+test('départ normal, B, vague 1 : dans la halle en (4,5 ; 13), tourné vers l’entrée ouest par la porte sud-ouest, aucune goule visible n’apparaît à l’entrée regardée', async () => {
   const OUEST = ARENE.entrees![1]!
   const partie = await creerPartie({ decor: ARENE, difficulte: DIFFICULTES.B })
   const physique = await creerPhysique(ARENE.paves, ARENE.depart)
@@ -43,7 +43,7 @@ test('départ normal, B, vague 1 : dans la halle en (4,5 ; 13), tourné vers l�
 })
 
 // Écrit par le sceptique à la vérification limitée n° 2 : le centre de l'entrée sous les pieds comptait « hors de vue ».
-test('départ normal, B, vague 1 : debout au centre de l’entrée ouest, aucune boule n’apparaît à cette entrée', async () => {
+test('départ normal, B, vague 1 : debout au centre de l’entrée ouest, aucune goule n’apparaît à cette entrée', async () => {
   const OUEST = ARENE.entrees![1]!
   const partie = await creerPartie({ decor: ARENE, difficulte: DIFFICULTES.B })
   const jouer = (c: Partial<Commandes>) => partie.avancer({ ...COMMANDES_NEUTRES, ...c })
@@ -65,7 +65,7 @@ test('départ normal, B, vague 1 : debout au centre de l’entrée ouest, aucune
 })
 
 // Écrit par le sceptique à la vérification limitée n° 3 du ticket #22 : sans la règle des 2 m, tous les tests passaient.
-test('départ normal, B, vague 1 : debout sur le bord est de l’entrée ouest, dos à l’entrée, aucune boule n’apparaît à cette entrée', async () => {
+test('départ normal, B, vague 1 : debout sur le bord est de l’entrée ouest, dos à l’entrée, aucune goule n’apparaît à cette entrée', async () => {
   const OUEST = ARENE.entrees![1]!
   const partie = await creerPartie({ decor: ARENE, difficulte: DIFFICULTES.B })
   const jouer = (c: Partial<Commandes>) => partie.avancer({ ...COMMANDES_NEUTRES, ...c })

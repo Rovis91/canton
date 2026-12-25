@@ -289,7 +289,7 @@ for (const type of ['contextmenu', 'auxclick'] as const)
 if (robot) panneau.hidden = element('jeu').hidden = true
 
 // Mesure des images en retard (spec E2, « Mesure ») : 30 s d'horloge dans le décor, où le robot du circuit parcourt la boucle au
-// milieu de trente boules, vu par ses yeux, en 1920 × 1080 quelle que soit la fenêtre. Elle joue sa propre partie : celle du
+// milieu de trente goules, vu par ses yeux, en 1920 × 1080 quelle que soit la fenêtre. Elle joue sa propre partie : celle du
 // joueur attend, intacte.
 const DUREE_MESURE = 30_000
 const RENDU_MESURE: [number, number] = [1920, 1080]

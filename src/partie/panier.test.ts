@@ -9,9 +9,9 @@ import { COMMANDES_NEUTRES, PAS, creerPartie, type Commandes, type Etat, type Op
 import { XIGUAN } from './xiguan.ts'
 
 const { B } = DECORS.xiguan.difficultes
-const vague = (boules: number) => ({ boules, blindees: 0, entrees: [0], cadence: 1 })
-/** Riche ; la vague 1 est vide (finie au pas où elle commence), la vague 2 est une boule sans dégât venue du bout du quai. */
-const ESSAI = { ...B, argentDeDepart: 5000, vagues: [vague(0), vague(1)], ennemis: { ...B.ennemis, boule: { ...B.ennemis.boule, degats: 0 } } }
+const vague = (goules: number) => ({ goules, brutes: 0, entrees: [0], cadence: 1 })
+/** Riche ; la vague 1 est vide (finie au pas où elle commence), la vague 2 est une goule sans dégât venue du bout du quai. */
+const ESSAI = { ...B, argentDeDepart: 5000, vagues: [vague(0), vague(1)], ennemis: { ...B.ennemis, goule: { ...B.ennemis.goule, degats: 0 } } }
 const creer = (options: Options = {}) => creerPartie({ decor: XIGUAN, difficulte: ESSAI, ...options })
 const avancer = (partie: Partie, secondes: number, commandes: Partial<Commandes> = {}) => {
   for (let pas = 0; pas < secondes / PAS; pas++) partie.avancer({ ...COMMANDES_NEUTRES, ...commandes })
@@ -106,7 +106,7 @@ test('la commande part quand la vague commence, revient à l’intermède suivan
 })
 
 test('tout attend une vague : pendant qu’elle dure, la commande est en route et le joueur, resté au panier, n’a rien reçu, pas même les munitions', async () => {
-  // Une boule sans dégât, venue du bout du quai : la vague 1 dure.
+  // Une goule sans dégât, venue du bout du quai : la vague 1 dure.
   const partie = await creer({ seconde: 'assaut', difficulte: { ...ESSAI, vagues: [vague(1)] } })
   // Il vide une part de son chargeur vers l'eau et recharge : sa réserve n'est plus pleine.
   avancer(partie, 1, { tir: true })

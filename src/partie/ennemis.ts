@@ -1,4 +1,4 @@
-// Les ennemis de E2 : la boule et la boule blindée (spec E2, « Ennemis » et « Joueur »). Poursuite, détour ou destruction,
+// Les ennemis : la goule et la brute, debout (spec E2, « Ennemis » et « Joueur » ; spec E4, « Ennemis debout »). Poursuite, détour ou destruction,
 // signal, coup sur le joueur ou sur une barricade, points de vie et mort, replacement, et la règle qui leur fait barrer le
 // passage du joueur. Qui apparaît, quand et par quelles entrées, et ce qu'un coup retire : c'est la partie qui le décide ; ici, la
 // règle qui écarte une entrée que le joueur voit.
@@ -8,14 +8,15 @@ import { PAS, enPas } from './pas.ts'
 import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR, type Physique, type Triplet } from './physique.ts'
 
 /**
- * Les deux types d'ennemis, des sphères. Le rayon est fixé par la spec ; le reste est valeur de sensation :
- * vitesse en m/s (la boule à 4 m/s est le choix du porteur, DECISIONS.md du 2026-12-24), puis les deux portées, mesurées au sol
+ * Les deux types d'ennemis, debout : des cylindres droits, des pieds à la tête, sans zone de tête. Rayon et hauteur sont fixés
+ * par la spec ; le reste est valeur de sensation :
+ * vitesse en m/s (la goule à 4 m/s est le choix du porteur, DECISIONS.md du 2026-12-24), puis les deux portées, mesurées au sol
  * du bord de l'ennemi au centre du joueur : celle où il donne le signal, celle où son coup porte. Points de vie et dégâts
  * dépendent du préréglage de difficulté : difficulte.ts.
  */
 export const TYPES = {
-  boule: { ...GABARITS.boule, vitesse: 4, portee: 1.2, frappe: 1.6 },
-  blindee: { ...GABARITS.blindee, vitesse: 2.5, portee: 1.2, frappe: 1.6 },
+  goule: { ...GABARITS.goule, vitesse: 4, portee: 1.2, frappe: 1.6 },
+  brute: { ...GABARITS.brute, vitesse: 2.5, portee: 1.2, frappe: 1.6 },
 }
 export type TypeEnnemi = keyof typeof TYPES
 
@@ -108,7 +109,10 @@ function aPorteeDuVolume(ennemi: Corps, rayon: number, volume: Volume, portee: n
   return distanceAuVolume(ennemi, volume) <= rayon + portee && Math.abs(ennemi.pieds - (volume.centre[1] - volume.taille[1] / 2)) <= ECART_HAUTEUR
 }
 
-/** À portée : du bord de l'ennemi au centre du joueur, au sol ; 1,5 m au plus entre leurs pieds ; rien sur le rayon lancé entre les deux centres. */
+/**
+ * À portée : du bord de l'ennemi au centre du joueur, au sol ; 1,5 m au plus entre leurs pieds ; rien sur le rayon lancé vers le
+ * centre du joueur depuis le bas du corps de l'ennemi, à un rayon du sol comme à E2.
+ */
 export function aPortee(ennemi: Corps, rayon: number, joueur: Corps, portee: number, lancerRayon: Physique['lancerRayon']): boolean {
   const sol = Math.hypot(joueur.x - ennemi.x, joueur.z - ennemi.z)
   if (sol > rayon + portee || Math.abs(joueur.pieds - ennemi.pieds) > ECART_HAUTEUR) return false
@@ -121,8 +125,8 @@ export function aPortee(ennemi: Corps, rayon: number, joueur: Corps, portee: num
 /** Chaque ennemi que le joueur recoupe en hauteur : la direction au sol vers son axe, sa distance, et ce que la règle en dit. */
 function* barrages(joueur: Corps, ennemis: (Corps & { type: TypeEnnemi })[]) {
   for (const e of ennemis) {
-    const { rayon } = TYPES[e.type]
-    if (joueur.pieds >= e.pieds + 2 * rayon || joueur.pieds + HAUTEUR_JOUEUR <= e.pieds) continue
+    const { rayon, hauteur } = TYPES[e.type]
+    if (joueur.pieds >= e.pieds + hauteur || joueur.pieds + HAUTEUR_JOUEUR <= e.pieds) continue
     const distance = Math.hypot(e.x - joueur.x, e.z - joueur.z)
     if (distance === 0) continue // exactement dans l'axe : toute direction l'en éloigne
     const libre = RAYON_JOUEUR + rayon + MARGE_BARRAGE
@@ -214,20 +218,36 @@ export function departsAuxEntrees(entrees: Entree[], types: TypeEnnemi[]): Depar
   })
 }
 
-/** Distance à laquelle le rayon (direction unitaire) entre dans la sphère, ou null s'il la manque. */
-function distanceSphere(origine: Triplet, direction: Triplet, centre: Triplet, rayon: number): number | null {
-  const vers = [centre[0] - origine[0], centre[1] - origine[1], centre[2] - origine[2]] as const
-  const auPlusPres = vers[0] * direction[0] + vers[1] * direction[1] + vers[2] * direction[2]
-  const ecart2 = vers[0] ** 2 + vers[1] ** 2 + vers[2] ** 2 - auPlusPres ** 2
-  if (ecart2 > rayon ** 2) return null
-  const demiCorde = Math.sqrt(rayon ** 2 - ecart2)
-  // Derrière le tireur : manquée. Le tireur dedans : touchée à bout portant.
-  return auPlusPres + demiCorde < 0 ? null : Math.max(0, auPlusPres - demiCorde)
+/**
+ * Distance à laquelle le rayon (direction unitaire) entre dans le cylindre debout sur ces pieds, ou null s'il le manque.
+ * Derrière le tireur : manqué. Le tireur dedans : touché à bout portant.
+ */
+function distanceCylindre(origine: Triplet, direction: Triplet, pieds: Triplet, rayon: number, hauteur: number): number | null {
+  const [x, y, z] = [origine[0] - pieds[0], origine[1] - pieds[1], origine[2] - pieds[2]]
+  const [dx, dy, dz] = direction
+  // Le rayon est dans le cylindre tant qu'il est à la fois entre ses deux bouts et dans son disque vu de dessus.
+  let [entree, sortie] = [0, Infinity]
+  if (Math.abs(dy) < 1e-9) {
+    if (y < 0 || y > hauteur) return null
+  } else {
+    const [a, b] = [-y / dy, (hauteur - y) / dy]
+    ;[entree, sortie] = [Math.max(entree, Math.min(a, b)), Math.min(sortie, Math.max(a, b))]
+  }
+  const auSol = dx ** 2 + dz ** 2
+  if (auSol < 1e-12) {
+    if (x ** 2 + z ** 2 > rayon ** 2) return null
+  } else {
+    const demi = x * dx + z * dz
+    const delta = demi ** 2 - auSol * (x ** 2 + z ** 2 - rayon ** 2)
+    if (delta < 0) return null
+    ;[entree, sortie] = [Math.max(entree, (-demi - Math.sqrt(delta)) / auSol), Math.min(sortie, (-demi + Math.sqrt(delta)) / auSol)]
+  }
+  return entree <= sortie ? entree : null
 }
 
-/** Distance entre les centres de deux ennemis, hauteur comprise : l'un peut passer sous le pont où marche l'autre. */
+/** Distance entre deux ennemis, d'axe à axe, l'écart de leurs pieds compris : l'un peut passer sous le pont où marche l'autre. */
 export function entreCentres(a: { type: TypeEnnemi; corps: Corps }, b: { type: TypeEnnemi; corps: Corps }): number {
-  return Math.hypot(a.corps.x - b.corps.x, a.corps.pieds + TYPES[a.type].rayon - b.corps.pieds - TYPES[b.type].rayon, a.corps.z - b.corps.z)
+  return Math.hypot(a.corps.x - b.corps.x, a.corps.pieds - b.corps.pieds, a.corps.z - b.corps.z)
 }
 
 interface Ennemi {
@@ -266,7 +286,7 @@ export function creerEnnemis(
   lancerRayon: Physique['lancerRayon'],
   entrees: Entree[],
   emplacements: Record<string, Volume> = {},
-  degats: Record<TypeEnnemi, number> = { boule: 0, blindee: 0 },
+  degats: Record<TypeEnnemi, number> = { goule: 0, brute: 0 },
 ) {
   /** Les ennemis en jeu, dans l'ordre de leur apparition. */
   const horde: Ennemi[] = []
@@ -309,10 +329,10 @@ export function creerEnnemis(
    * barrerait en apparaissant sur lui ; aucune si l'entrée est encombrée.
    */
   function placeLibre(type: TypeEnnemi, entree: Entree, joueur: Corps, sauf?: Ennemi): Entree | undefined {
-    const { rayon } = TYPES[type]
+    const { rayon, hauteur } = TYPES[type]
     const ici = ({ x, z }: { x: number; z: number }) => ({ type, corps: { x: entree.x + x, z: entree.z + z, pieds: entree.pieds } })
     const surLeJoueur = ({ corps }: { corps: Corps }) =>
-      joueur.pieds < corps.pieds + 2 * rayon && joueur.pieds + HAUTEUR_JOUEUR > corps.pieds && Math.hypot(joueur.x - corps.x, joueur.z - corps.z) < rayon + RAYON_JOUEUR + MARGE_BARRAGE
+      joueur.pieds < corps.pieds + hauteur && joueur.pieds + HAUTEUR_JOUEUR > corps.pieds && Math.hypot(joueur.x - corps.x, joueur.z - corps.z) < rayon + RAYON_JOUEUR + MARGE_BARRAGE
     const libre = PLACES.find((place) => !surLeJoueur(ici(place)) && horde.every((q) => q === sauf || entreCentres(ici(place), q) >= rayon + TYPES[q.type].rayon))
     return libre && ici(libre).corps
   }
@@ -322,7 +342,7 @@ export function creerEnnemis(
    * de ses neuf places, les points de `GRILLE_VUE`. Il voit un point qui est à moins de `ANGLE_DE_VUE` de l'axe de sa vue, jugé
    * en plan (à moins de `PROCHE`, le point est à ses pieds : il compte quel que soit le regard), et qu'aucun pavé du décor ne
    * lui cache. Un étal bas ou l'arête d'un mur ne cachent pas ce qui dépasse. Une barricade et un ennemi ne cachent pas.
-   * shortcut: une fente plus étroite que la grille (18 cm) peut encore montrer un bout de boule sans que l'entrée compte comme
+   * shortcut: une fente plus étroite que la grille (18 cm) peut encore montrer un bout de goule sans que l'entrée compte comme
    * vue ; à revoir à E4 si le quartier a de telles fentes devant une entrée.
    */
   function voit(joueur: Regard, entree: Entree): boolean {
@@ -362,8 +382,8 @@ export function creerEnnemis(
     },
     /** Un ennemi de plus en jeu, à cet endroit, avec ces points de vie. Que la navigation le refuse (hors du maillage, groupe plein) est une erreur. */
     ajouter(type: TypeEnnemi, ou: Omit<Depart, 'type'>, vie: number) {
-      const { rayon, vitesse } = TYPES[type]
-      const agent = navigation.ajouter(ou.x, ou.pieds ?? 0, ou.z, rayon, vitesse)
+      const { rayon, vitesse, hauteur } = TYPES[type]
+      const agent = navigation.ajouter(ou.x, ou.pieds ?? 0, ou.z, rayon, vitesse, hauteur)
       const p: Ennemi = { id: apparus++, type, agent, corps: { x: 0, z: 0, pieds: 0 }, vie, signal: 0, signalSur: null, repos: 0, marque: 0, repere: { x: 0, z: 0 }, pasSurPlace: 0, cible: null, decision: 0, but: null }
       lire(p)
       p.repere = { x: p.corps.x, z: p.corps.z }
@@ -382,8 +402,8 @@ export function creerEnnemis(
       let touche: Ennemi | undefined
       let distance = portee
       for (const p of horde) {
-        const { rayon } = TYPES[p.type]
-        const d = distanceSphere(origine, direction, [p.corps.x, p.corps.pieds + rayon, p.corps.z], rayon)
+        const { rayon, hauteur } = TYPES[p.type]
+        const d = distanceCylindre(origine, direction, [p.corps.x, p.corps.pieds, p.corps.z], rayon, hauteur)
         if (d !== null && d < distance) [touche, distance] = [p, d]
       }
       if (!touche) return null
@@ -410,7 +430,7 @@ export function creerEnnemis(
       navigation.avancer()
       pas++
       for (const p of horde) {
-        const { rayon, portee, frappe } = TYPES[p.type]
+        const { rayon, hauteur, portee, frappe } = TYPES[p.type]
         const duJoueur = (c: Corps) => Math.hypot(joueur.x - c.x, joueur.z - c.z)
         const avant = p.corps
         lire(p)
@@ -421,7 +441,7 @@ export function creerEnnemis(
         const contact = rayon + RAYON_JOUEUR
         const permis = duJoueur(avant) < contact - 0.001 ? duJoueur(avant) : contact
         const distance = duJoueur(p.corps)
-        if (distance < permis - 1e-4 && distance > 1e-6 && joueur.pieds < p.corps.pieds + 2 * rayon && joueur.pieds + HAUTEUR_JOUEUR > p.corps.pieds) {
+        if (distance < permis - 1e-4 && distance > 1e-6 && joueur.pieds < p.corps.pieds + hauteur && joueur.pieds + HAUTEUR_JOUEUR > p.corps.pieds) {
           const recul = permis / distance
           p.agent.placer(joueur.x + (p.corps.x - joueur.x) * recul, p.corps.pieds, joueur.z + (p.corps.z - joueur.z) * recul)
           lire(p)

@@ -100,10 +100,10 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
           trajet = null
         }
 
-      // La cible : l'ennemi visible le plus proche ; une barricade ne cache pas, un pavé du décor si.
+      // La cible : le milieu du corps de l'ennemi visible le plus proche ; une barricade ne cache pas, un pavé du décor si.
       const oeil: [number, number, number] = [joueur.x, joueur.pieds + HAUTEUR_YEUX, joueur.z]
       const vers = (e: EtatEnnemi) => {
-        const [dx, dy, dz] = [e.x - oeil[0], e.pieds + TYPES[e.type].rayon - oeil[1], e.z - oeil[2]]
+        const [dx, dy, dz] = [e.x - oeil[0], e.pieds + TYPES[e.type].hauteur / 2 - oeil[1], e.z - oeil[2]]
         return { e, dx, dy, dz, distance: Math.hypot(dx, dy, dz) }
       }
       const visible = ({ dx, dy, dz, distance }: ReturnType<typeof vers>) => decor.lancerRayon(oeil, [dx / distance, dy / distance, dz / distance], distance) === null

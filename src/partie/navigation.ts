@@ -15,7 +15,7 @@ import type { Boite, Decor, Pave } from './decor.ts'
 import { PAS } from './pas.ts'
 
 /** Le gabarit de chaque type d'ennemi, fixé par la spec : son rayon et sa hauteur, en mètres. */
-export const GABARITS = { boule: { rayon: 0.4, hauteur: 0.8 }, blindee: { rayon: 0.7, hauteur: 1.4 } }
+export const GABARITS = { goule: { rayon: 0.4, hauteur: 1.8 }, brute: { rayon: 0.7, hauteur: 2.2 } }
 /**
  * Ce que les réglages lisent des gabarits, sans nommer un type : le maillage est calculé pour le plus étroit, et les plus
  * gros s'en servent aussi ; la hauteur libre, les débords et la vue sur une entrée se règlent sur le plus large et le plus haut.
@@ -64,7 +64,7 @@ export interface Agent {
 
 export interface Navigation {
   /** Un ennemi de plus, posé sur le maillage à cette hauteur. Une apparition refusée est une erreur, jamais un ennemi fantôme. */
-  ajouter(x: number, y: number, z: number, rayon: number, vitesse: number): Agent
+  ajouter(x: number, y: number, z: number, rayon: number, vitesse: number, hauteur: number): Agent
   /** Avance tous les agents d'un pas. */
   avancer(): void
   /** Ferme aux ennemis une surface marquée du décor, ou la rouvre, sans régénérer le maillage. Tous les agents redemandent leur chemin. */
@@ -120,7 +120,7 @@ function generer(paves: Pave[], surfaces: Boite[]): NavMesh {
   const rc = createRcConfig({
     cs: CELLULE,
     ch: HAUTEUR_CELLULE,
-    // En cellules. Le centre d'une boule garde 20 cm de marge aux murs (4 cellules), celui d'une boule blindée entre donc d'une
+    // En cellules. Le centre d'une goule garde 20 cm de marge aux murs (4 cellules), celui d'une brute entre donc d'une
     // vingtaine de centimètres au plus dans un montant de porte ; elle passe sous tout ce qui est plus haut qu'elle ; un ennemi
     // monte une marche de 30 cm, pas un étal ni un garde-corps de 1 m.
     walkableRadius: Math.ceil((RAYON_ETROIT + 0.15) / CELLULE),
@@ -322,20 +322,20 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
   }
 
   return {
-    ajouter(x, y, z, rayon, vitesse) {
+    ajouter(x, y, z, rayon, vitesse, hauteur) {
       const point = surLeMaillage(x, y, z)
       // Hors du maillage, ou groupe plein, recast rend sans erreur un agent qui ne bouge pas ou qui n'existe pas (note de recherche, § 3 et § 5).
       if (!point) throw new Error(`Apparition refusée : aucun sol praticable en (${x} ; ${y} ; ${z})`)
       const agent = groupe.addAgent(point, {
         radius: rayon,
-        height: 2 * rayon,
+        height: hauteur,
         maxSpeed: vitesse,
         // Départs et arrêts francs : l'ennemi est à sa vitesse en trois pas.
         maxAcceleration: vitesse * 20,
         // Les trois comportements par défaut du paquet (7 : anticiper les virages, éviter les autres, s'en écarter), plus 16,
         // DT_CROWD_OPTIMIZE_TOPO de Detour : le groupe revoit de temps en temps le trajet de chaque agent. Sans lui, quand le
         // joueur fait changer de route des ennemis en chemin, leur trajet garde un aller-retour par le point où ils l'avaient
-        // demandé : trois boules se sont ainsi bloquées au pied de l'escalier B jusqu'au replacement (simulation du ticket #18,
+        // demandé : trois goules se sont ainsi bloquées au pied de l'escalier B jusqu'au replacement (simulation du ticket #18,
         // économe, graine 85).
         updateFlags: 7 | 16,
       })
@@ -405,7 +405,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
           agent.requestMoveTarget(but)
           // Vers un autre niveau, Detour commence par une recherche courte (vingt tours) vers la cible à vol d'oiseau, et fait
           // partir le trajet du bout de cette recherche : sous un joueur debout sur le pont, donc par l'autre escalier, à
-          // contresens de ceux qui ont le plus court chemin (deux boules blindées face à face dans la halle jusqu'au
+          // contresens de ceux qui ont le plus court chemin (deux brutes face à face dans la halle jusqu'au
           // replacement : simulation du ticket #23, économe, graine 119). Demandé comme Detour redemande lui-même ses trajets,
           // il part du trajet en cours, ou de l'agent s'il n'en a pas (`targetReplan`, DetourCrowd.cpp, updateMoveRequest).
           // Au même niveau rien ne change : de près, la recherche courte atteint le joueur, que l'ennemi suit au plus juste.

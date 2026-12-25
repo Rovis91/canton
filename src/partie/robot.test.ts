@@ -168,15 +168,15 @@ test('C8 : deux parties de l’économe, même graine et même préréglage, jus
 })
 
 test('l’économe achète dans l’ordre de la spec : soins sous la moitié de la vie, munitions réserve vide, puis armes et atouts jamais achetés du moins cher au plus cher, puis armure ; il ne construit rien', async () => {
-  // Une vague fabriquée, et de l'argent pour tout : une boule dont le coup retire plus de la moitié de la vie, puis, bien après,
-  // une boule blindée qui encaisse plus que tout le fusil d'assaut. Le test joue le début : il lance la vague et attend le coup
+  // Une vague fabriquée, et de l'argent pour tout : une goule dont le coup retire plus de la moitié de la vie, puis, bien après,
+  // une brute qui encaisse plus que tout le fusil d'assaut. Le test joue le début : il lance la vague et attend le coup
   // sans bouger ; le robot joue la suite.
   const riche: Difficulte = {
     ...B,
     argentDeDepart: 100_000,
     chanceMunitions: 0,
-    ennemis: { boule: { vie: 1, degats: JOUEUR.vie / 2 + 10, gain: 0 }, blindee: { vie: 2 * (ARMES.assaut.chargeur + ARMES.assaut.reserve) * ARMES.assaut.degats, degats: 0, gain: 0 } },
-    vagues: [{ boules: 1, blindees: 1, entrees: [1], cadence: 20 }],
+    ennemis: { goule: { vie: 1, degats: JOUEUR.vie / 2 + 10, gain: 0 }, brute: { vie: 2 * (ARMES.assaut.chargeur + ARMES.assaut.reserve) * ARMES.assaut.degats, degats: 0, gain: 0 } },
+    vagues: [{ goules: 1, brutes: 1, entrees: [1], cadence: 20 }],
   }
   const partie = await creerPartie({ decor: ARENE, graine: 1, difficulte: riche, seconde: 'assaut' })
   const robot = await creerRobotJoueur('econome', riche, 1, ARENE)

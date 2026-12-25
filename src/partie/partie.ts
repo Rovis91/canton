@@ -210,7 +210,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   const physique = await creerPhysique(decor.paves, options.depart ?? decor.depart, emplacements.map(([, volume]) => volume))
   const navigation = await creerNavigation(decor)
   const difficulte = options.difficulte ?? DIFFICULTES.B
-  const { boule, blindee } = difficulte.ennemis
+  const { goule, brute } = difficulte.ennemis
   const entrees = decor.entrees ?? []
   // Sans décor donné, la partie se joue au stand de tir, sans vagues : les tables de vagues sont écrites pour un décor.
   const poses = options.ennemis ?? (options.decor ? undefined : [])
@@ -219,7 +219,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     for (const [rang, vague] of difficulte.vagues.entries())
       for (const entree of vague.entrees)
         if (!entrees[entree]) throw new Error(`Le décor « ${decor.nom ?? 'sans nom'} » n'a pas l'entrée de rang ${entree} que cite la vague ${rang + 1} du préréglage « ${difficulte.nom} »`)
-  const ennemis = creerEnnemis(navigation, physique.lancerRayon, entrees, decor.emplacements, { boule: boule.degats, blindee: blindee.degats })
+  const ennemis = creerEnnemis(navigation, physique.lancerRayon, entrees, decor.emplacements, { goule: goule.degats, brute: brute.degats })
   const hasard = options.hasard ?? creerHasard(options.graine ?? 1)
   const arme = creerArme(hasard)
   if (options.seconde) arme.porter(options.seconde)

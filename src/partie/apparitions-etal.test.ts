@@ -1,4 +1,4 @@
-// Écrit par le sceptique à la revue du ticket #22 : depuis le départ normal, par les seules commandes du joueur, une boule apparaît-elle à une
+// Écrit par le sceptique à la revue du ticket #22 : depuis le départ normal, par les seules commandes du joueur, une goule apparaît-elle à une
 // entrée que le joueur a sous les yeux, à l'écran, parce qu'un étal de 1 m coupe le rayon tiré vers un point à 0,4 m du sol ?
 import { expect, test } from 'vitest'
 import { ARENE } from './arene.ts'
@@ -68,13 +68,13 @@ async function regarder(arret: (j: { x: number; z: number }) => boolean, marche:
   return fin
 }
 
-test('témoin : du départ normal, sans bouger, tourné vers l’entrée ouest, aucune boule de la vague 1 de B n’y apparaît', async () => {
+test('témoin : du départ normal, sans bouger, tourné vers l’entrée ouest, aucune goule de la vague 1 de B n’y apparaît', async () => {
   const r = await regarder(() => true, {}, OUEST)
   expect(r.apparusEnTout).toBeGreaterThan(0)
   expect(r.aLEntreeRegardee).toEqual([])
 })
 
-test('8 m au nord du départ (touche avant), tourné vers l’entrée ouest : aucune boule visible n’apparaît à l’entrée regardée', async () => {
+test('8 m au nord du départ (touche avant), tourné vers l’entrée ouest : aucune goule visible n’apparaît à l’entrée regardée', async () => {
   const r = await regarder((j) => j.z <= 20, { avant: 1 }, OUEST)
   expect(r.aLEntreeRegardee.filter((e) => e.pointsVisibles > 0)).toEqual([])
 })

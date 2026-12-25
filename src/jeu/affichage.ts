@@ -32,7 +32,7 @@ const TEINTES: Record<TypePave, number> = {
 const TEINTE_INTERACTION = 0xe8833a
 const TEINTE_ENTREE = 0xb23a3a
 // Les ennemis : une teinte par type, une autre pendant le signal, une troisième quand une balle les touche.
-const TEINTES_ENNEMIS: Record<TypeEnnemi, number> = { boule: 0x7a2e8c, blindee: 0x2e4a6b }
+const TEINTES_ENNEMIS: Record<TypeEnnemi, number> = { goule: 0x7a2e8c, brute: 0x2e4a6b }
 const TEINTE_SIGNAL = 0xffc83a
 const TEINTE_TOUCHE = 0xffffff
 const TEINTE_BARRICADE = 0x8a6a3f
@@ -154,12 +154,11 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
     return barricade
   })
 
-  // Les ennemis : des sphères créées à la demande, une par ennemi en jeu, à la taille de son type.
-  const ennemis: THREE.Mesh<THREE.SphereGeometry, THREE.MeshLambertMaterial>[] = []
-  const formes: Record<TypeEnnemi, THREE.SphereGeometry> = {
-    boule: new THREE.SphereGeometry(TYPES.boule.rayon, 24, 16),
-    blindee: new THREE.SphereGeometry(TYPES.blindee.rayon, 24, 16),
-  }
+  // Les ennemis : des blocs debout créés à la demande, un par ennemi en jeu, à la taille de son type : ce qu'on voit est ce
+  // qu'une balle touche. L'habillage vient à E6.
+  const ennemis: THREE.Mesh<THREE.CylinderGeometry, THREE.MeshLambertMaterial>[] = []
+  const debout = ({ rayon, hauteur }: (typeof TYPES)[TypeEnnemi]) => new THREE.CylinderGeometry(rayon, rayon, hauteur, 20)
+  const formes: Record<TypeEnnemi, THREE.CylinderGeometry> = { goule: debout(TYPES.goule), brute: debout(TYPES.brute) }
 
   // L'arme : un bloc en bas à droite de la vue, qui sort du cadre pendant le rechargement. Chaque arme a ses proportions
   // (largeur, hauteur, longueur du bloc du pistolet), pour voir laquelle on a en main ; plus long, le bloc s'allonge vers l'avant.
@@ -225,7 +224,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
       for (let i = 0; i < Math.max(ennemis.length, etat.ennemis.length); i++) {
         let bloc = ennemis[i]
         if (!bloc) {
-          bloc = ennemis[i] = new THREE.Mesh(formes.boule, new THREE.MeshLambertMaterial())
+          bloc = ennemis[i] = new THREE.Mesh(formes.goule, new THREE.MeshLambertMaterial())
           scene.add(bloc)
         }
         const ennemi = etat.ennemis[i]
@@ -234,7 +233,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
         // Placé entre ses deux derniers pas, comme le joueur ; à l'image où il apparaît, à sa position du pas.
         const place = entre(avant.ennemis.find((a) => a.id === ennemi.id) ?? ennemi, ennemi)
         bloc.geometry = formes[ennemi.type]
-        bloc.position.set(place.x, place.pieds + TYPES[ennemi.type].rayon, place.z)
+        bloc.position.set(place.x, place.pieds + TYPES[ennemi.type].hauteur / 2, place.z)
         bloc.material.color.set(ennemi.touche ? TEINTE_TOUCHE : ennemi.signal ? TEINTE_SIGNAL : TEINTES_ENNEMIS[ennemi.type])
       }
       // Abîmée, la barricade perd une planche sur deux ; frappée, elle blanchit un instant comme un ennemi touché.

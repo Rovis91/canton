@@ -111,7 +111,7 @@ function tirerSurLePlusProche(partie: Partie) {
 /** Le préréglage B avec ces vagues, où une balle de cette arme suffit à tuer et où les coups ne retirent rien. */
 const fragiles = (arme: NomArme, vagues: Difficulte['vagues'], chanceMunitions: number = B.chanceMunitions): Difficulte => ({
   ...B,
-  ennemis: { boule: { ...B.ennemis.boule, vie: ARMES[arme].degats, degats: 0 }, blindee: { ...B.ennemis.blindee, vie: ARMES[arme].degats, degats: 0 } },
+  ennemis: { goule: { ...B.ennemis.goule, vie: ARMES[arme].degats, degats: 0 }, brute: { ...B.ennemis.brute, vie: ARMES[arme].degats, degats: 0 } },
   vagues,
   chanceMunitions,
 })
@@ -126,8 +126,8 @@ function viderLaVague(partie: Partie, chaquePas: (morts: EtatEnnemi[]) => void) 
 }
 
 test('C24 : pendant la vague, pas de liste et la touche n’achète rien ; l’intermède revenu, on achète', async () => {
-  // Une boule par l'entrée de l'ouest de la place, à dix mètres de l'armurerie.
-  const difficulte = { ...fragiles('pistolet', [{ boules: 1, blindees: 0, entrees: [1], cadence: 1 }]), argentDeDepart: RICHE }
+  // Une goule par l'entrée de l'ouest de la place, à dix mètres de l'armurerie.
+  const difficulte = { ...fragiles('pistolet', [{ goules: 1, brutes: 0, entrees: [1], cadence: 1 }]), argentDeDepart: RICHE }
   const partie = await creerPartie({ decor: ARENE, depart: dans('armurerie'), difficulte, hasard: () => 0 })
   expect(partie.etat.liste).toMatchObject({ point: 'armurerie' })
   ecourter(partie)
@@ -364,7 +364,7 @@ test('C24 : chaque atout ne s’achète qu’une fois ; le second achat est refu
 
 test('C25 : sans arme payante rien ne tombe ; avec, la boîte tombe où l’ennemi est mort, y reste pendant la vague et l’intermède, et disparaît à la fin de cet intermède', async () => {
   // Deux vagues par l'entrée du sud de la place, à dix mètres du joueur, des deux types. Tirage nul : toujours sous la chance, et sans dispersion.
-  const vagues = [{ boules: 4, blindees: 1, entrees: [2], cadence: 0.5 }, { boules: 1, blindees: 0, entrees: [2], cadence: 0.5 }]
+  const vagues = [{ goules: 4, brutes: 1, entrees: [2], cadence: 0.5 }, { goules: 1, brutes: 0, entrees: [2], cadence: 0.5 }]
   const sans = await creerPartie({ decor: ARENE, difficulte: fragiles('pistolet', vagues, 1), hasard: () => 0 })
   ecourter(sans)
   viderLaVague(sans, () => expect(sans.etat.boites).toEqual([]))
@@ -397,8 +397,8 @@ test('C25 : sans arme payante rien ne tombe ; avec, la boîte tombe où l’enne
 })
 
 test('C25 : le tirage des munitions lâchées suit la graine', async () => {
-  // Une chance sur deux, seize boules : à chaque ennemi tué, une boîte est-elle tombée ?
-  const difficulte = fragiles('assaut', [{ boules: 16, blindees: 0, entrees: [2], cadence: 0.3 }], 0.5)
+  // Une chance sur deux, seize goules : à chaque ennemi tué, une boîte est-elle tombée ?
+  const difficulte = fragiles('assaut', [{ goules: 16, brutes: 0, entrees: [2], cadence: 0.3 }], 0.5)
   async function jouer(graine: number) {
     const partie = await creerPartie({ decor: ARENE, seconde: 'assaut', difficulte, graine })
     ecourter(partie)
@@ -435,8 +435,8 @@ test('C25 : la boîte est ramassée à moins d’un mètre et rend à la réserv
   const don = Math.ceil(PART_BOITE * a.reserve)
   expect(don).toBeGreaterThan(0)
   expect(don).toBeLessThan(a.reserve)
-  // Deux boules au nord du joueur, dans le stand de tir, tuées d'une balle chacune : deux boîtes, sur son chemin.
-  const partie = await creerPartie({ depart: { x: 2, z: 8 }, seconde: 'assaut', hasard: () => 0, difficulte: fragiles('assaut', B.vagues, 1), ennemis: [{ type: 'boule', x: 2, z: 2 }, { type: 'boule', x: 2, z: -4 }] })
+  // Deux goules au nord du joueur, dans le stand de tir, tuées d'une balle chacune : deux boîtes, sur son chemin.
+  const partie = await creerPartie({ depart: { x: 2, z: 8 }, seconde: 'assaut', hasard: () => 0, difficulte: fragiles('assaut', B.vagues, 1), ennemis: [{ type: 'goule', x: 2, z: 2 }, { type: 'goule', x: 2, z: -4 }] })
   const seconde = () => partie.etat.arme.portees[1]!
   avancer(partie, 1)
   for (let n = 0; n < 60 && partie.etat.ennemis.length; n++) tirerSurLePlusProche(partie)
@@ -476,9 +476,9 @@ test('C25 : la boîte est ramassée à moins d’un mètre et rend à la réserv
 })
 
 test('C25 bis : une boîte ramassée rend sa part du code à la réserve de chaque arme payante portée', async () => {
-  // Le stand de tir avec une armurerie sous les pieds du joueur, et une boule au nord qu'une balle du fusil d'assaut tue : sa boîte, sur son chemin.
+  // Le stand de tir avec une armurerie sous les pieds du joueur, et une goule au nord qu'une balle du fusil d'assaut tue : sa boîte, sur son chemin.
   const decor: Decor = { ...STAND_DE_TIR, pointsDAchat: { armurerie: { x: [0, 4], z: [6, 10], niveau: 0 } } }
-  const partie = await creerPartie({ decor, depart: { x: 2, z: 8 }, hasard: () => 0, difficulte: { ...fragiles('assaut', B.vagues, 1), argentDeDepart: RICHE }, ennemis: [{ type: 'boule', x: 2, z: 2 }] })
+  const partie = await creerPartie({ decor, depart: { x: 2, z: 8 }, hasard: () => 0, difficulte: { ...fragiles('assaut', B.vagues, 1), argentDeDepart: RICHE }, ennemis: [{ type: 'goule', x: 2, z: 2 }] })
   avancer(partie, 1)
   acheter(partie, 'pompe')
   acheter(partie, 'assaut')
@@ -496,10 +496,10 @@ test('C25 bis : une boîte ramassée rend sa part du code à la réserve de chaq
 })
 
 test('C25 : la boîte se ramasse au même niveau ; à sa verticale, deux mètres plus haut, elle reste au sol', async () => {
-  // Une plate-forme de 2 m de haut dont le bord est est en x = 0 ; le joueur dessus, une boule au sol, à son pied.
+  // Une plate-forme de 2 m de haut dont le bord est est en x = 0 ; le joueur dessus, une goule au sol, à son pied.
   const sols: Pave[] = [-6, -2, 2, 6].flatMap((x) => [-6, -2, 2, 6].map((z): Pave => ({ type: 'sol', centre: [x, -0.5, z], taille: [4, 1, 4] })))
   const decor: Decor = { depart: { x: 4, z: 0 }, paves: [...sols, { type: 'estrade', centre: [-2, 1, 0], taille: [4, 2, 4] }] }
-  const partie = await creerPartie({ decor, depart: { x: -0.5, z: 0, pieds: 2 }, seconde: 'assaut', hasard: () => 0, difficulte: fragiles('assaut', B.vagues, 1), ennemis: [{ type: 'boule', x: 0.75, z: 0 }] })
+  const partie = await creerPartie({ decor, depart: { x: -0.5, z: 0, pieds: 2 }, seconde: 'assaut', hasard: () => 0, difficulte: fragiles('assaut', B.vagues, 1), ennemis: [{ type: 'goule', x: 0.75, z: 0 }] })
   avancer(partie, 1)
   for (let n = 0; n < 30 && partie.etat.ennemis.length; n++) tirerSurLePlusProche(partie)
   expect(partie.etat.boites).toHaveLength(1)
