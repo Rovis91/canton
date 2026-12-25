@@ -161,9 +161,10 @@ test('C16 : sans détour possible, il casse, si solide que soit la barricade', a
 
 test.for(LES_TYPES)('C17, C14, %s : à portée de la barricade, sa teinte change pendant tout le signal avant chaque coup, le bord de l’écran reste éteint ; la barricade perd la solidité attendue, passe à abîmée à la moitié, tombe à zéro ; il ne la traverse pas debout, et passe une fois tombée', async (type) => {
   const { degats } = B.ennemis[type]
-  const { solidite } = B.barricade
+  // Quatre coups la détruisent : le deuxième tombe sur la moitié exacte.
+  const solidite = 4 * degats
   // Le joueur est collé à la barricade, de l'autre côté : sans elle, il serait à portée de coup.
-  const partie = await creerPartie({ decor: SANS_DETOUR, difficulte: B, depart: { x: 0.2 + RAYON_JOUEUR + 0.06, z: 0 }, barricades: ['porte'], ennemis: [{ type, ...ENNEMI }] })
+  const partie = await creerPartie({ decor: SANS_DETOUR, difficulte: riche(solidite), depart: { x: 0.2 + RAYON_JOUEUR + 0.06, z: 0 }, barricades: ['porte'], ennemis: [{ type, ...ENNEMI }] })
   const porte = () => emplacement(partie, 'porte')
   expect(porte()).toEqual({ nom: 'porte', solidite, etat: 'intacte', touche: false })
   let reste = solidite
