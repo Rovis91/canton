@@ -79,6 +79,7 @@ test('voix : une goule qui va frapper passe devant douze tirs, un pas ne coupe p
   const pleines = (nom: keyof typeof SONS) => Array.from({ length: VOIX_AU_PLUS }, () => ({ importance: SONS[nom].importance, volume: 1 }))
   const nouvelle = (nom: keyof typeof SONS, volume = 1) => ({ importance: SONS[nom].importance, volume })
   expect(quiCede(pleines('tir-assaut'), nouvelle('goule-attaque', 0.1))).toBe(0)
+  expect(quiCede([...pleines('tir-assaut').slice(1), nouvelle('pas-pierre')], nouvelle('goule-attaque'))).toBe(11)
   for (const nom of ['pas-pierre', 'goule-pas-pierre', 'chute-corps', 'rare-choc', 'travail-tole'] as const) expect(quiCede(pleines('goule-repos'), nouvelle(nom))).toBe('aucune')
   // Rien ne prend la place d'une goule qui va frapper.
   for (const nom of Object.keys(SONS) as (keyof typeof SONS)[]) if (nom !== 'goule-attaque') expect(quiCede(pleines('goule-attaque'), nouvelle(nom))).toBe('aucune')

@@ -7,6 +7,7 @@
 //   moteur.jouer('tir-pistolet')                      // le joueur lui-même
 //   moteur.jouer('goule-attaque', { position, endroit: celuiDeLaGoule })
 //   moteur.fond(true) ; moteur.avancer()              // à chaque image : souffle du vent, bois, tôle, bruits rares
+//   contexte.suspend() / contexte.resume()            // pause : sans cela, le silence des bruits rares continue de compter
 //
 // voix ─ passe-bas (mur) ─┬─ volume ─ gauche-droite ───────────────────────────┐
 //                         └─ part d'écho ─┬─ réverbération du lieu du joueur ──┼─ volume général ─ limiteur ─ sortie
@@ -96,7 +97,7 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
   let ecouteur: Ecouteur = { x: 0, y: 0, z: 0, lacet: 0 }
   let ici: Endroit = DEHORS
   let choix: Choix = { ...CHOIX_DE_DEPART }
-  let ventEnCours: AudioBufferSourceNode[] = []
+  let ventEnCours: { source: AudioBufferSourceNode; volume: GainNode }[] = []
   let fondActif = false
   let prochainSouffle = 0
   let prochainTravail = 0
@@ -143,9 +144,11 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
     const son = SONS[nom]
     const calculer = () => placer(son.niveau - prise.sonie + plus, son, ecouteur, position, position ? etouffement(ici, endroit ?? ici, degage) : 0)
     let place = calculer()
+    // Ce qu'on entend : deux prises d'un même son ont des gains différents pour la même force.
+    const force = () => place.volume * 10 ** (prise.sonie / 20)
     if (!boucle) {
       const comptees = voix.filter((v) => !v.boucle)
-      const cede = quiCede(comptees, { importance: son.importance, volume: place.volume })
+      const cede = quiCede(comptees, { importance: son.importance, volume: force() })
       if (cede === 'aucune') return undefined
       if (cede !== undefined) comptees[cede]!.couper()
     }
@@ -162,12 +165,13 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
     const active: Active = {
       nom,
       importance: son.importance,
-      volume: place.volume,
+      volume: force(),
       boucle,
       replacer(fondu = FONDU_SOURCE) {
-        if (!position) return
+        // Une voix coupée finit de s'éteindre : la replacer la ferait claquer.
+        if (!position || !voix.includes(active)) return
         place = calculer()
-        active.volume = place.volume
+        active.volume = force()
         vers(direct.gain, place.volume, fondu)
         vers(echo.gain, place.echo, fondu)
         vers(cote.pan, place.cote, fondu)
@@ -272,15 +276,21 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
         ventEnCours = tampon
           ? [-0.8, 0.8].map((pan, i) => {
               const source = new AudioBufferSourceNode(contexte, { buffer: tampon, loop: true })
-              source.connect(new StereoPannerNode(contexte, { pan })).connect(aigusDuVent)
+              const volume = gain(1, aigusDuVent)
+              source.connect(new StereoPannerNode(contexte, { pan })).connect(volume)
               source.start(contexte.currentTime, (i * tampon.duration) / 2)
-              return source
+              return { source, volume }
             })
           : []
+        // Le temps passé au menu n'est pas du silence.
+        rares.danger(contexte.currentTime)
         prochainTravail = contexte.currentTime + 4 + 8 * hasard()
         prochainSouffle = 0
       } else {
-        for (const source of ventEnCours) source.stop(contexte.currentTime + 1)
+        for (const { source, volume } of ventEnCours) {
+          vers(volume.gain, 0, 0.15)
+          source.stop(contexte.currentTime + 1.5)
+        }
       }
       reglerVent(0.3)
     },
