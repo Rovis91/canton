@@ -16,6 +16,8 @@ Abréviations des sources (toutes lues le 2026-12-25) :
 - **[FS]** pages publiques de freesound.org. **[Vox]** <https://www.voxengo.com/impulses/>. **[Echo]** <http://www.echothief.com/downloads/>. **[RG]** <https://github.com/adelespinasse/reverbGen>. **[Deadline]** <https://recoil-group.github.io/deadline-modding/making-mods/mapping/reverb_zones> (documentation de création de cartes d'un jeu de tir).
 - **[mesures]**, **[rendu]**, **[three.md]**, **[rapier.md]**, **[sons]**, **[anim]** : notes du dépôt (`mesures-e3.md`, `rendu-echantillon.md`, `three.md`, `rapier.md`, `sons-v1.md`, `animation-creature.md`), non revérifiées ici.
 
+> **Depuis le 2026-12-25 (réponses du porteur à la page de direction)** : la lumière est précalculée, sauf l'éclair des tirs ; pas de lampe torche ; pas de brume générale (la brume plus claire que les ombres ne peut donc plus détacher les silhouettes) ; la pénombre cache des goules, que le son doit annoncer. Les cadavres et les débris ont un volume et arrêtent balles et goules : la partie B (« un cadavre n'arrête rien », second monde purement visuel) est à reprendre face aux trajets et à la simulation déterministe. Le son gagne les pas selon le sol et les bruits rares. Ce qui tient : le décor éclairé par une image de lumière, les goules éclairées par la lumière cuite du lieu, les mesures Rapier, la réverbération par lieu.
+
 ## En bref
 
 | | Atteignable (chiffres prudents) | Voie principale | Repli |

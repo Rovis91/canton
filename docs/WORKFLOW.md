@@ -135,6 +135,7 @@ La règle est dans le cahier § 7, règle 5. La procédure : noter dans `IDEES.m
 | `docs/DECISIONS.md` | Décisions de produit et de méthode, datées, avec leur raison |
 | `docs/adr/` | Décisions d'architecture, créé à la première |
 | `docs/IDEES.md` | Idées en attente |
+| `docs/METHODE_DECORS.md` | Règle des décors : une raison d'être pour chaque objet, les trois temps du quartier, la fabrication par variables |
 | `docs/recherche/` | Notes de recherche et de documentation |
 | `docs/agents/` | Réglages des skills : suivi des tickets, étiquettes de tri, glossaire ; recettes du sceptique |
 | `GLOSSARY.md` | Vocabulaire du projet, créé à la première spec |
