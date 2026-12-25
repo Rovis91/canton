@@ -249,7 +249,7 @@ Suivis, hors de E3 :
 
 ## Son
 
-Mis à jour le 2026-12-26, après la deuxième écoute du porteur. Branche `claude/son-design-sonore-291c5c`, pas fusionnée. Spec : issue #41 ; tickets #42 (banque), #43 (moteur), #44 (page), #49 (retours du porteur) et #51 (musiques à juger, branchement) fermés ; #53 (deuxième écoute) en relecture. Brancher le son dans le jeu : `BRANCHER_LE_SON.md`. La banque est cherchée dès E3 à la demande de la session principale ; les sons n'entrent dans le jeu qu'à E6, comme le dit le cahier (à reporter dans `DECISIONS.md` à la fusion).
+Mis à jour le 2026-12-26, après la deuxième écoute du porteur. Branche `claude/son-design-sonore-291c5c`, pas fusionnée. Spec : issue #41 ; tickets #42 (banque), #43 (moteur), #44 (page), #49 (retours du porteur), #51 (musiques à juger, branchement) et #53 (deuxième écoute) fermés. Brancher le son dans le jeu : `BRANCHER_LE_SON.md`. La banque est cherchée dès E3 à la demande de la session principale ; les sons n'entrent dans le jeu qu'à E6, comme le dit le cahier (à reporter dans `DECISIONS.md` à la fusion).
 
 **Ce que le porteur a répondu**
 
@@ -281,7 +281,7 @@ Mis à jour le 2026-12-26, après la deuxième écoute du porteur. Branche `clau
 - Écho entier sous un vrai bruit, en dB (tir / choc / pas / voix) : petite pièce 30 / 26 / 22 / 23, cour 34 / 29 / 25 / 26, rue 34 / 30 / 25 / 26, halle 30 / 26 / 21 / 22. Avant, version de la deuxième écoute, recalculée par le sceptique avec la même méthode : tir 36 / 27 / 27 / 24, pas 36 / 27 / 27 / 24 (petite pièce, cour, rue, halle). Les tirs ont donc 8 dB d'écho de moins, sauf dans la petite pièce (5 de plus) ; les pas et les goules en ont 1 à 3 de plus, et 11 à 14 dans la petite pièce : c'est sa demande. Partout, l'écho s'éteint au moins deux fois plus vite, sauf dans la petite pièce.
 - Un mur retire 8,5 dB en tout, 23,9 dB dans les aigus.
 - Goule derrière un mur à 3 m, avant de frapper : au moins 20 dB au-dessus du fond ; au repos à 6 m : au moins 12 dB, dans les cinq natures de lieu.
-- Coût : environ 170 s de son calculées en 2,6 à 4,4 s sur cette machine, une à deux voix à la fois.
+- Coût : environ 290 s de son calculées en 3 à 6 s sur cette machine, une à deux voix à la fois.
 
 **Pas vérifié**
 
@@ -310,7 +310,7 @@ Mis à jour le 2026-12-26, après la deuxième écoute du porteur. Branche `clau
 - Moteur #43 : arrêté sur un constat, le test « bruits rares » qui relisait sa constante ; corrigé avec le ticket #49, qui rouvrait le moteur.
 - Ticket #49 et #43 : FAIL le 2026-12-25 sur `c40b24a`, pour un seul constat, l'écho sans test qui rougisse ; test ajouté. Vérification limitée sur `5091714` : PASS.
 - Ticket #51 : FAIL le 2026-12-25 sur `a23afc8`, pour un constat, la notice : pas des goules sans position, fond perdu en rejouant, rechargement trop long. Corrigé ; vérification limitée sur `1ef5506` : PASS, ses trois mineurs corrigés ensuite (tests et notice).
-- Ticket #53 : FAIL le 2026-12-25 sur `8c8a253`, pour un constat, aucune preuve que la pompe sonne plus gros que le pistolet : test et mesure ajoutés. Son premier mineur était le plus grave pour l'oreille : pas et goules avaient jusqu'à 22 dB d'écho de plus qu'avant, l'empreinte étant réglée sur toutes les fréquences alors qu'elle ne rend que les graves. Corrigé, et l'écho se mesure désormais sur de vrais bruits. Vérification limitée sur `b6f6877` : PASS, par le même sceptique ; refaite par un neuf, en cours.
+- Ticket #53 : FAIL le 2026-12-25 sur `8c8a253`, pour un constat, aucune preuve que la pompe sonne plus gros que le pistolet : test et mesure ajoutés. Son premier mineur était le plus grave pour l'oreille : pas et goules avaient jusqu'à 22 dB d'écho de plus qu'avant, l'empreinte étant réglée sur toutes les fréquences alors qu'elle ne rend que les graves. Corrigé, et l'écho se mesure désormais sur de vrais bruits. Vérification limitée sur `b6f6877` : PASS ; refaite par un sceptique neuf sur `d0ef998` : PASS, ses trois mineurs corrigés ensuite (tests et documents).
 - Mineurs laissés : trois pannes du vent et du fond sans test (deux côtés au centre, décalage supprimé, `avancer` sans fond) ; réglages de la page sans test (`page.ts`, `mesures.ts`, `situations.ts`) ; sonie mesurée avant l'encodage (0,9 dB d'écart au plus).
 
 ## Mineurs de E1 laissés ouverts

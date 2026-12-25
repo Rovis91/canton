@@ -12,7 +12,7 @@ Si quelque chose ne marche pas, copie-moi le texte affiché tel quel.
 
 ## Ce que tu as à faire
 
-1. **L'écho.** Il dépend maintenant de l'endroit où naît le bruit et du type de bruit. Première situation : essaie un tir, tes pas, un cri de goule, avec « Les six à la suite ». Les tirs ont moins d'écho qu'avant ; tes pas et les goules en ont un peu plus, surtout dans une petite pièce, puisque tu voulais qu'ils en aient. En haut, tu peux mettre moins ou plus d'écho partout ; laisse coché ce que tu gardes.
+1. **L'écho.** Il dépend maintenant de l'endroit où naît le bruit et du type de bruit. Première situation : essaie un tir, tes pas, un cri de goule, avec « Les six à la suite ». Les tirs ont moins d'écho qu'avant, sauf dans une petite pièce ; tes pas et les goules en ont un peu plus, surtout dans une petite pièce, puisque tu voulais qu'ils en aient. En haut, tu peux mettre moins ou plus d'écho partout ; laisse coché ce que tu gardes.
 2. **Le fusil à pompe.** Trois nouveaux tirs, bien plus gros. A : claquement d'un Winchester ancien et grave d'un gros fusil. B : le gros fusil seul. C : un autre, enregistré en forêt.
 3. **Le gong et la nappe.** Dernière situation, « Une vague » : l'un quand elle commence, l'autre quand elle est finie.
 4. **Cinq questions courtes**, partie 3 de la page.

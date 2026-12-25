@@ -169,9 +169,9 @@ test('réponse d’un lieu : la bonne durée, qui s’éteint, deux canaux diff�
   }
 })
 
-test('la pompe est plus forte que le pistolet, et tout ce que font le joueur et les goules a un écho', () => {
+test('la pompe est plus forte que le pistolet, et tout a un écho, sauf le fond, le tonnerre et les vagues', () => {
   expect(SONS['tir-pompe'].niveau - SONS['tir-pistolet'].niveau).toBeGreaterThanOrEqual(3)
-  for (const nom of NOMS) if (/^(pas|goule|tir|joueur)-/.test(nom)) expect(SONS[nom], nom).toHaveProperty('famille')
+  for (const nom of NOMS) expect('famille' in SONS[nom], nom).toBe(!/^(fond-|vague-|rare-orage)/.test(nom))
 })
 
 test('échos : un pas et une voix en ont plus qu’un tir ; dedans et dehors restent proches ; à découvert, presque rien', () => {
