@@ -118,8 +118,8 @@ export const DIFFICULTES = {
 export type NomDifficulte = keyof typeof DIFFICULTES
 
 /**
- * La vague de ce numéro (la première porte le 1) : sa cadence, et ses ennemis dans l'ordre où ils apparaissent, chacun avec ses
- * points de vie et le rang de son entrée. Passé la dernière vague écrite, elle revient, plus nombreuse et plus résistante.
+ * La vague de ce numéro (la première porte le 1) : sa cadence, ses entrées, et ses ennemis dans l'ordre où ils apparaissent, chacun
+ * avec ses points de vie et le rang de son entrée. Passé la dernière vague écrite, elle revient, plus nombreuse et plus résistante.
  */
 export function composerVague(difficulte: Difficulte, numero: number) {
   const { boules, blindees, entrees, cadence } = difficulte.vagues[Math.min(numero, difficulte.vagues.length) - 1]!
@@ -127,6 +127,7 @@ export function composerVague(difficulte: Difficulte, numero: number) {
   const types = [...Array<TypeEnnemi>(Math.round(boules * plus)).fill('boule'), ...Array<TypeEnnemi>(Math.round(blindees * plus)).fill('blindee')]
   return {
     cadence,
+    entrees,
     ennemis: types.map((type, i) => ({ type, vie: Math.round(difficulte.ennemis[type].vie * plus), entree: entrees[i % entrees.length]! })),
   }
 }

@@ -8,13 +8,11 @@ import type { Journal } from './journal.ts'
 import { PAS_MARQUE, barrer, creerEnnemis, type Barricade, type Depart, type EtatEnnemi } from './ennemis.ts'
 import { MAX_ENNEMIS, creerNavigation } from './navigation.ts'
 import { PAS, creerHasard, enPas } from './pas.ts'
-import { RAYON_JOUEUR, creerPhysique, type Triplet } from './physique.ts'
+import { HAUTEUR_YEUX, RAYON_JOUEUR, creerPhysique, type Triplet } from './physique.ts'
 
 export { PAS } from './pas.ts'
-export { HAUTEUR_JOUEUR, RAYON_JOUEUR } from './physique.ts'
+export { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR } from './physique.ts'
 
-/** Hauteur des yeux du joueur au-dessus de ses pieds : c'est de là que part la balle. */
-export const HAUTEUR_YEUX = 1.65
 const PORTEE = 100
 /** Le joueur : sa vie au début de la partie, son armure quand elle est pleine, et la part de chaque coup qu'elle prend tant qu'il lui en reste. */
 export const JOUEUR = { vie: 100, armure: 100, partArmure: 0.5 }
@@ -209,8 +207,9 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   /** Le geste de pose ou de réparation en cours : son emplacement, et depuis combien de pas la touche est tenue. */
   let geste = { emplacement: '', pas: 0 }
   const PAS_DE_POSE = enPas(difficulte.barricade.pose)
-  /** Les ennemis de la vague en cours qui ne sont pas encore apparus, dans l'ordre ; le délai avant le suivant, en pas. */
+  /** Les ennemis de la vague en cours qui ne sont pas encore apparus, dans l'ordre ; ses entrées ; le délai avant le suivant, en pas. */
   let attente: ReturnType<typeof composerVague>['ennemis'] = []
+  let deLaVague: number[] = []
   let cadence = 0
   let delai = 0
   /** Pas depuis lesquels la touche qui écourte l'intermède est tenue. */
@@ -467,7 +466,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
           // Les munitions lâchées pendant la vague précédente disparaissent à la fin de l'intermède qui l'a suivie.
           etat.boites = []
           morts = []
-          ;({ ennemis: attente, cadence } = composerVague(difficulte, etat.vague))
+          ;({ ennemis: attente, entrees: deLaVague, cadence } = composerVague(difficulte, etat.vague))
           etat.evenements.push({ type: 'vague', numero: etat.vague })
         }
       }
@@ -492,11 +491,17 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
 
       // La vague fait apparaître ses ennemis un à un, à sa cadence, chacun à une place libre de son entrée. Tant qu'il y a 30 ennemis
       // en jeu ou que l'entrée est encombrée, le suivant attend son tour, et tous ceux d'après derrière lui : aucun n'est perdu.
+      // Jamais à une entrée que le joueur voit (amendement 1 de la spec E2) : l'ennemi prend alors la suivante de sa vague.
+      const regard = { ...etat.joueur, lacet }
       const [suivant] = attente
       if (--delai <= 0 && suivant && etat.ennemis.length < MAX_ENNEMIS) {
-        const entree = entrees[suivant.entree]
-        if (!entree) throw new Error(`Vague ${etat.vague} : le décor n'a pas d'entrée de rang ${suivant.entree}`)
-        const place = ennemis.placeLibre(suivant.type, entree, etat.joueur)
+        const rang = deLaVague.indexOf(suivant.entree)
+        const aPartirDeLaSienne = [...deLaVague.slice(rang), ...deLaVague.slice(0, rang)].map((r) => {
+          const entree = entrees[r]
+          if (!entree) throw new Error(`Vague ${etat.vague} : le décor n'a pas d'entrée de rang ${r}`)
+          return entree
+        })
+        const place = ennemis.placeLibre(suivant.type, regard, aPartirDeLaSienne)
         if (place) {
           ennemis.ajouter(suivant.type, place, suivant.vie)
           attente.shift()
@@ -504,7 +509,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         }
       }
 
-      const { coups, frappes, replacements } = ennemis.avancer(etat.joueur, etat.emplacements)
+      const { coups, frappes, replacements } = ennemis.avancer(regard, etat.emplacements)
       etat.ennemis = ennemis.etat()
       etat.signal = etat.ennemis.some((e) => e.signal && e.vise === null)
       etat.compteurs.replacements += replacements

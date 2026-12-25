@@ -5,6 +5,8 @@ import { PAS } from './pas.ts'
 
 export const RAYON_JOUEUR = 0.35
 export const HAUTEUR_JOUEUR = 1.8
+/** Hauteur des yeux du joueur au-dessus de ses pieds : c'est de là que part la balle, et de là qu'il voit une entrée. */
+export const HAUTEUR_YEUX = 1.65
 
 const DEMI_HAUTEUR = HAUTEUR_JOUEUR / 2
 // Écart que le contrôleur garde avec le décor : 0,05 et pas moins, voir l'issue 1066 de dimforge/rapier.

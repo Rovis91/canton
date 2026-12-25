@@ -1,10 +1,11 @@
 // Les ennemis de E2 : la boule et la boule blindée (spec E2, « Ennemis » et « Joueur »). Poursuite, détour ou destruction,
 // signal, coup sur le joueur ou sur une barricade, points de vie et mort, replacement, et la règle qui leur fait barrer le
-// passage du joueur. Qui apparaît, quand et où, et ce qu'un coup retire : c'est la partie qui le décide.
+// passage du joueur. Qui apparaît, quand et par quelles entrées, et ce qu'un coup retire : c'est la partie qui le décide ; ici, la
+// règle qui écarte une entrée que le joueur voit.
 import { distanceAuVolume, type Entree, type Volume } from './decor.ts'
 import { RAYON_BLINDEE, RAYON_BOULE, type Agent, type Navigation, type Point } from './navigation.ts'
 import { PAS, enPas } from './pas.ts'
-import { HAUTEUR_JOUEUR, RAYON_JOUEUR, type Physique, type Triplet } from './physique.ts'
+import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR, type Physique, type Triplet } from './physique.ts'
 
 /**
  * Les deux types d'ennemis, des sphères. Le rayon est fixé par la spec ; le reste est valeur de sensation :
@@ -57,6 +58,12 @@ const PAS_REPLACEMENT = enPas(5)
 const DEPLACEMENT_MINIMAL = 0.5
 /** Durée pendant laquelle un ennemi touché par une balle, ou une barricade frappée, marque le coup. */
 export const PAS_MARQUE = 6
+/**
+ * L'angle, autour de l'axe horizontal de sa vue, dans lequel le joueur voit une entrée : 65 degrés (amendement 1 de la spec E2).
+ * Il couvre le champ de la caméra, 75 degrés à la verticale (`CHAMP` d'affichage.ts), jusqu'à un écran 21:9, où le bord de l'image
+ * est à 61 degrés de l'axe.
+ */
+export const ANGLE_DE_VUE = (65 * Math.PI) / 180
 
 interface Corps {
   x: number
@@ -64,6 +71,9 @@ interface Corps {
   /** Hauteur des pieds. */
   pieds: number
 }
+
+/** Le joueur et l'axe horizontal de sa vue : le lacet de ses commandes du pas. Le tangage ne compte pas. */
+type Regard = Corps & { lacet: number }
 
 /** Où et sous quel type un ennemi est posé. */
 export interface Depart extends Omit<Corps, 'pieds'> {
@@ -235,7 +245,7 @@ interface Ennemi {
 }
 
 /**
- * @param entrees Où va un ennemi replacé : la plus éloignée du joueur. Sans entrée, pas de replacement.
+ * @param entrees Les entrées du décor : où va un ennemi replacé, ou celui dont le joueur voit toute la vague. Sans entrée, pas de replacement.
  * @param emplacements Le volume de chaque barricade du décor, par son nom.
  * @param degats Ce qu'un coup de chaque type retire à une barricade : sert à estimer le temps d'une percée.
  */
@@ -292,8 +302,34 @@ export function creerEnnemis(
     return libre && ici(libre).corps
   }
 
+  /**
+   * Le joueur voit une entrée (amendement 1 de la spec E2) : son centre, à la hauteur du centre d'une boule, est à moins de
+   * `ANGLE_DE_VUE` de l'axe horizontal de sa vue, et aucun pavé du décor ne coupe la ligne de ses yeux à ce point. Une barricade
+   * et un ennemi ne cachent pas.
+   */
+  function voit(joueur: Regard, entree: Entree): boolean {
+    const yeux: Triplet = [joueur.x, joueur.pieds + HAUTEUR_YEUX, joueur.z]
+    const vers: Triplet = [entree.x - yeux[0], entree.pieds + RAYON_BOULE - yeux[1], entree.z - yeux[2]]
+    const longueur = Math.hypot(...vers)
+    const dansLAxe = -Math.sin(joueur.lacet) * vers[0] - Math.cos(joueur.lacet) * vers[2]
+    return dansLAxe > Math.cos(ANGLE_DE_VUE) * longueur && lancerRayon(yeux, [vers[0] / longueur, vers[1] / longueur, vers[2] / longueur], longueur) === null
+  }
+
+  /**
+   * Aucun ennemi n'apparaît à une entrée que le joueur voit : il prend la première de ces entrées hors de vue ; sinon l'entrée du
+   * décor hors de vue la plus éloignée du joueur ; si le joueur les voit toutes, la plus éloignée. Aucune dans un décor sans entrée.
+   */
+  function horsDeVue(joueur: Regard, preferees: Entree[] = []): Entree | undefined {
+    const cachee = (entree: Entree) => !voit(joueur, entree)
+    return preferees.find(cachee) ?? entreeLaPlusEloignee(entrees.filter(cachee), joueur) ?? entreeLaPlusEloignee(entrees, joueur)
+  }
+
   return {
-    placeLibre: (type: TypeEnnemi, entree: Entree, joueur: Corps) => placeLibre(type, entree, joueur),
+    /** Où apparaît un ennemi de la vague : une place libre de l'entrée que `horsDeVue` lui donne parmi celles-ci, la sienne d'abord ; aucune si elle est encombrée. */
+    placeLibre(type: TypeEnnemi, joueur: Regard, preferees: Entree[]) {
+      const entree = horsDeVue(joueur, preferees)
+      return entree && placeLibre(type, entree, joueur)
+    },
     /** Un ennemi de plus en jeu, à cet endroit, avec ces points de vie. Que la navigation le refuse (hors du maillage, groupe plein) est une erreur. */
     ajouter(type: TypeEnnemi, ou: Omit<Depart, 'type'>, vie: number) {
       const { rayon, vitesse } = TYPES[type]
@@ -334,7 +370,7 @@ export function creerEnnemis(
      * Un pas : poursuite, détour ou destruction, signaux, coups, replacements. Rend les coups portés au joueur et ceux portés à
      * une barricade, chacun avec son auteur, et le nombre de replacements du pas.
      */
-    avancer(joueur: Corps, barricades: Barricade[] = []) {
+    avancer(joueur: Regard, barricades: Barricade[] = []) {
       const coups: { ennemi: number; type: TypeEnnemi }[] = []
       const frappes: { ennemi: number; type: TypeEnnemi; barricade: string }[] = []
       let replacements = 0
@@ -411,8 +447,9 @@ export function creerEnnemis(
         const mur = p.cible && debout.has(p.cible.barricade) ? p.cible : null
         const cibles = mur ? [mur.attaque] : [point(joueur), p.but]
         if (horde.some((q) => q !== p && q.attaque === (mur ? mur.barricade : null)) && cibles.some((c) => c && navigation.chemin(point(p.corps), c) !== null)) continue
-        // Il repart de l'entrée la plus éloignée du joueur, à une place libre ou, si elle est encombrée, en son centre.
-        const entree = entreeLaPlusEloignee(entrees, joueur)
+        // Il repart de l'entrée la plus éloignée du joueur parmi celles qu'il ne voit pas, à une place libre ou, si elle est
+        // encombrée, en son centre.
+        const entree = horsDeVue(joueur)
         if (!entree) continue
         const ou = placeLibre(p.type, entree, joueur, p) ?? entree
         p.agent.placer(ou.x, ou.pieds, ou.z)

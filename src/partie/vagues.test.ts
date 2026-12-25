@@ -1,11 +1,13 @@
 // Ticket #14 : vagues, intermède, vie et mort, par l'interface de la partie. Critères de la spec E2 : C10, C11 (première partie),
 // C12, C14 (sans barricade), C20, C23 (gains). Les valeurs de sensation se lisent dans le code ; les 45 s de l'intermède, la
 // demi-seconde de la touche et les 30 ennemis en jeu sont fixés par la spec.
+// Ticket #22 : C11 bis, aucune apparition à une entrée que le joueur voit (amendement 1 de la spec) ; le replacement est dans ennemis.test.ts.
 import { expect, test } from 'vitest'
 import { ARENE } from './arene.ts'
 import { PISTOLET } from './arme.ts'
+import { STAND_DE_TIR } from './decor.ts'
 import { DIFFICULTES, composerVague, sansDegat, type Difficulte } from './difficulte.ts'
-import { PAS_SIGNAL, TYPES, entreCentres, type TypeEnnemi } from './ennemis.ts'
+import { ANGLE_DE_VUE, PAS_SIGNAL, TYPES, entreCentres, type TypeEnnemi } from './ennemis.ts'
 import type { Journal } from './journal.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_YEUX, JOUEUR, RAYON_JOUEUR, creerPartie, type Commandes, type Options, type Partie } from './partie.ts'
 import { circuitArene, creerRobot } from './robot.ts'
@@ -195,6 +197,74 @@ test('C11 : une entrée encombrée ne perd aucun ennemi ; aucun n’apparaît su
   expect(partie.etat).toMatchObject({ moment: 'intermede', restants: 0 })
   expect(vus.size).toBe(28)
   expect(partie.etat.compteurs.tues).toBe(28)
+  partie.liberer()
+})
+
+// --- C11 bis (amendement 1 de la spec) : aucun ennemi n'apparaît à une entrée que le joueur voit ---
+
+// Les entrées de l'arène, par leur rang.
+const [RUE, OUEST, SUD, HALLE] = [0, 1, 2, 3]
+/** Le lacet qui tourne la vue vers ce côté. */
+const VERS = { ouest: Math.PI / 2, sud: Math.PI, est: -Math.PI / 2 }
+const TROIS_DEGRES = Math.PI / 60
+/** Deux entrées pour le stand de tir, devant le joueur tourné vers le sud, sans rien entre elles et lui : à 6 m, puis à 11 m. */
+const DEVANT = [{ x: -2, z: 6, pieds: 0 }, { x: 2, z: 11, pieds: 0 }]
+/** Dans le carré de 4 m de cette entrée, à son niveau. */
+const dansLeCarre = (e: { x: number; z: number; pieds: number }, entree: { x: number; z: number; pieds: number }) =>
+  Math.max(Math.abs(e.x - entree.x), Math.abs(e.z - entree.z)) <= 2 && Math.abs(e.pieds - entree.pieds) < 0.1
+
+/**
+ * Le rang, parmi les entrées du décor, de celle où apparaît chaque boule d'une vague qui en fait entrer une par pas, tour à tour
+ * par ces entrées, devant un joueur immobile qui garde ce lacet. Sans décor donné : l'arène, le joueur au milieu de la place.
+ */
+async function apparitions(lacet: number, entrees: number[], boules: number, options: Options = {}) {
+  const decor = options.decor ?? ARENE
+  const partie = await creerPartie({ decor, difficulte: avecVagues({ boules, blindees: 0, entrees, cadence: 0 }), ...options })
+  const rangs: number[] = []
+  for (let n = 0; n < DEMI_SECONDE + boules - 1; n++) {
+    avancer(partie, 1, { ecourter: true, lacet })
+    const apparue = partie.etat.ennemis[rangs.length]
+    if (apparue) rangs.push(decor.entrees!.findIndex((entree) => dansLeCarre(apparue, entree)))
+  }
+  partie.liberer()
+  return rangs
+}
+
+test.for<[string, number, number[], number[], Options?]>([
+  ['il tourne le dos à l’entrée de l’ennemi : l’ennemi y apparaît', VERS.est, [OUEST], [OUEST]],
+  ['il regarde la seule entrée de la vague : l’ennemi prend l’entrée du décor hors de vue la plus éloignée de lui', VERS.ouest, [OUEST], [HALLE]],
+  ['l’entrée est à trois degrés en deçà de l’angle du code : il la voit, l’ennemi en prend une autre', VERS.ouest + ANGLE_DE_VUE - TROIS_DEGRES, [OUEST], [HALLE]],
+  ['l’entrée est à trois degrés au-delà de l’angle du code : il ne la voit pas, l’ennemi y apparaît', VERS.ouest + ANGLE_DE_VUE + TROIS_DEGRES, [OUEST], [OUEST]],
+  ['un mur de la halle entre lui et l’entrée, dans l’axe de sa vue : l’ennemi y apparaît', VERS.sud, [OUEST], [OUEST], { depart: { x: 2, z: 12 } }],
+  ['il voit l’entrée par une porte que ferme une barricade, qui ne cache pas : l’ennemi en prend une autre', VERS.sud, [OUEST], [SUD], { depart: { x: 6, z: 12 }, barricades: ['porteSudOuest'] }],
+  ['il regarde la deuxième entrée de la vague : son ennemi prend la suivante dans l’ordre de la vague, ni la première, ni la plus éloignée du décor', VERS.sud, [OUEST, SUD, RUE], [OUEST, RUE]],
+  ['il voit toutes les entrées du décor : l’ennemi prend la plus éloignée de lui', VERS.sud, [0], [1], { decor: { ...STAND_DE_TIR, entrees: DEVANT } }],
+  ['le décor n’a qu’une entrée, qu’il regarde : l’ennemi y apparaît', VERS.sud, [0], [0], { decor: { ...STAND_DE_TIR, entrees: DEVANT.slice(0, 1) } }],
+])('C11 bis, %s', async ([, lacet, entrees, attendues, options]) => {
+  expect(await apparitions(lacet, entrees, attendues.length, options)).toEqual(attendues)
+})
+
+test('C11 bis : un joueur immobile qui regarde la seule entrée de la vague 1 voit quand même la vague entière apparaître, par une autre entrée ; aucun ennemi n’apparaît à l’entrée regardée', async () => {
+  const difficulte = sansDegat(B)
+  const { ennemis: vague, cadence } = composerVague(difficulte, 1)
+  expect(new Set(vague.map((e) => e.entree)).size).toBe(1)
+  const regardee = ARENE.entrees![vague[0]!.entree]!
+  const partie = await creerPartie({ decor: ARENE, difficulte })
+  const { joueur } = partie.etat
+  const lacet = Math.atan2(joueur.x - regardee.x, joueur.z - regardee.z)
+  const vus = new Set<number>()
+  for (let n = 0; n < DEMI_SECONDE + Math.ceil(cadence * 60) * (vague.length - 1); n++) {
+    avancer(partie, 1, { ecourter: true, lacet })
+    for (const e of partie.etat.ennemis) {
+      if (vus.has(e.id)) continue
+      vus.add(e.id)
+      expect(dansLeCarre(e, regardee), `ennemi ${e.id} apparu à l’entrée regardée`).toBe(false)
+      expect(ARENE.entrees!.some((entree) => dansLeCarre(e, entree)), `ennemi ${e.id} apparu en (${e.x} ; ${e.pieds} ; ${e.z})`).toBe(true)
+    }
+  }
+  expect(partie.etat.joueur).toMatchObject({ x: joueur.x, z: joueur.z })
+  expect(vus.size).toBe(vague.length)
+  expect(partie.etat).toMatchObject({ moment: 'vague', restants: vague.length })
   partie.liberer()
 })
 
