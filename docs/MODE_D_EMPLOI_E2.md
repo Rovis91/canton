@@ -6,7 +6,7 @@ Une arène en blocs gris (une place, une halle avec son étage, un pont, une ter
 
 Double-clique sur `Lancer Canton.cmd`, dans le dossier du projet. Une fenêtre noire s'ouvre (laisse-la ouverte), prépare le jeu pendant une minute au plus, puis l'ouvre dans ton navigateur. Si elle affiche un message en français au lieu d'ouvrir le jeu, rapporte-le tel quel. Pour arrêter : ferme la fenêtre noire.
 
-Le jeu n'est pas encore en ligne. Le jour où tu veux un lien à donner à quelqu'un : `docs/MISE_EN_LIGNE.md` (deux réglages que toi seul peux faire).
+Le jeu n'est pas encore en ligne. Le jour où tu veux un lien à donner à quelqu'un : le document « Mettre la version de test en ligne » (`docs/MISE_EN_LIGNE.md`), deux réglages que toi seul peux faire.
 
 ## Les touches
 
@@ -14,7 +14,7 @@ Elles sont rappelées sur l'écran de départ et dans la pause.
 
 | Touche | Effet |
 |---|---|
-| Z Q S D | se déplacer |
+| Z Q S D | se déplacer (W A S D sur un clavier américain : mêmes touches) |
 | Souris | regarder |
 | Clic gauche | tirer |
 | Clic droit tenu | viser |
@@ -23,7 +23,7 @@ Elles sont rappelées sur l'écran de départ et dans la pause.
 | 1 à 5, debout dans un carré orange | acheter l'article de la liste affichée |
 | E tenue, devant un cadre orange | poser une barricade, ou réparer celle qui est entamée (une seconde et demie) |
 | F tenue une demi-seconde | lancer la vague sans attendre la fin de l'intermède |
-| Maj | sprinter, en avançant (pas en tirant, en visant ni en rechargeant) |
+| Maj gauche | sprinter, en avançant (pas en tirant, en visant ni en rechargeant) |
 | Espace | sauter |
 | Échap | pause : reprendre, difficulté, sensibilité de la souris, mesure, « Exporter le journal » |
 
@@ -35,8 +35,8 @@ Windows ouvre une fenêtre « touches rémanentes » après cinq appuis rapides 
 2. **L'intermède** (45 secondes entre deux vagues, ou moins avec F). C'est le seul moment où l'on achète et où l'on construit.
    - **Les deux points d'achat** sont des carrés orange au sol, avec une borne orange au milieu. L'armurerie est dans un coin de la place, derrière toi à gauche au départ : fusil à pompe, fusil d'assaut, munitions. L'infirmerie est à l'étage, sur la terrasse : soins, armure, et trois atouts gardés jusqu'à la mort (« Mains sûres », « Cuir épais », « Bricoleur »). Entre dans le carré : la liste s'affiche avec les prix, et dit ce qui est « trop cher » ou « possédé ».
    - **Les barricades** se posent sur trois passages entourés d'un cadre orange. Approche-toi : l'écran dit « E tenue : poser la barricade » et le prix. Si tu lis « Recule pour poser », tu es dans le passage. Une barricade arrête les ennemis et toi, pas tes balles.
-3. **La vague.** Les ennemis sortent des carrés rouges marqués au sol. Les boules violettes sont lentes et nombreuses ; les boules blindées, plus grosses, arrivent à la vague 4. Avant de frapper, un ennemi devient jaune et le bord de l'écran s'allume : recule. Touché, l'écran rougit ; l'armure prend la moitié du coup. Chaque ennemi tué rapporte de l'argent, et parfois une boîte orange de munitions pour ta seconde arme, à ramasser en passant dessus.
-4. **Les ennemis et tes barricades.** Si le détour est court, ils contournent ; s'il est long, ils cassent. L'écran te prévient : « Barricade attaquée », puis « Barricade détruite », avec son nom. Abîmée, elle perd des planches ; elle se répare à l'intermède suivant pour la moitié du prix.
+3. **La vague.** Les ennemis sortent des carrés rouges marqués au sol. Les boules violettes sont lentes et nombreuses ; les boules blindées, plus grosses et bleu sombre, arrivent à la vague 4. Avant de frapper, un ennemi devient jaune et le bord de l'écran s'allume : recule. Touché, l'écran rougit ; l'armure prend la moitié du coup. Chaque ennemi tué rapporte de l'argent, et parfois une boîte orange de munitions pour ta seconde arme, à ramasser en passant dessus.
+4. **Les ennemis et tes barricades.** Si le détour est court, ils contournent ; s'il est long, ils cassent. L'écran te prévient : « Barricade attaquée », puis « Barricade détruite », avec son nom. Dès le premier coup reçu, elle se répare à l'intermède suivant pour la moitié du prix ; à moitié cassée, elle perd des planches.
 5. **La fin de la vague** verse une prime, et l'intermède recommence. Les dix premières vagues sont de plus en plus dures ; ensuite la dixième revient, encore plus dure.
 6. **La mort.** L'écran donne la vague atteinte et la durée. « Rejouer » relance tout de suite, même difficulté.
 
@@ -64,7 +64,7 @@ Puis la mesure (une fois) et l'export du journal (une fois, à la fin).
 
 ## Exporter le journal, mesurer
 
-- **Le journal.** Dans la pause ou à l'écran de fin, « Exporter le journal » enregistre un fichier `canton-journal-…json` dans tes téléchargements. Il contient tes cinquante dernières parties : un seul export à la fin suffit. Envoie-moi ce fichier, j'en tire les chiffres.
+- **Le journal.** Dans la pause ou à l'écran de fin, « Exporter le journal » enregistre un fichier `canton-journal-…json` dans tes téléchargements. Il contient tes cinquante dernières parties jouées à la même adresse : un seul export à la fin suffit, ou un par adresse si tu joues aussi par le lien en ligne. Envoie-moi ce fichier, j'en tire les chiffres.
 - **La mesure.** Échap, puis « Mesurer les images en retard (30 s) ». Ne change pas d'onglet pendant ces 30 secondes. Le résultat s'affiche sous le bouton et y reste. Recopie la ligne « Images en retard », ou envoie une capture d'écran.
 
 ## Le joueur extérieur

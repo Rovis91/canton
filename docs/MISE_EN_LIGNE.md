@@ -2,7 +2,7 @@
 
 Pour le porteur. Tout est prêt dans le dépôt, mais **rien n'est en ligne** tant que tu n'as pas fait les étapes 1 et 2. Ce sont les seules choses que toi seul peux faire : elles touchent aux réglages de ton compte GitHub.
 
-Une fois en ligne, le jeu est visible par toute personne qui a l'adresse. La page demande aux moteurs de recherche de ne pas la référencer.
+Une fois en ligne, le jeu est visible par toute personne qui a l'adresse. La page demande aux moteurs de recherche de ne pas la référencer. Le dépôt du projet est déjà public sur GitHub : son code, et le compte rendu de chaque publication, sont visibles de tous.
 
 ## 1. Autoriser la mise en ligne (une seule fois)
 
@@ -13,7 +13,7 @@ Une fois en ligne, le jeu est visible par toute personne qui a l'adresse. La pag
 
 ## 2. Publier
 
-À refaire à chaque fois que tu veux mettre en ligne la dernière version du dépôt. Envoyer des commits ne publie rien : seule cette étape publie.
+À refaire à chaque fois que tu veux mettre en ligne la dernière version du dépôt. Envoyer du code sur GitHub ne publie rien : seule cette étape publie.
 
 1. Ouvre <https://github.com/Rovis91/canton/actions>.
 2. Dans la colonne de gauche, clique « Version de test en ligne ».
@@ -36,17 +36,6 @@ Le numéro de version est écrit en bas de l'écran de départ. Il doit être le
 2. À côté du message « Your site is live at », clique les trois points, puis « Unpublish site ».
 
 L'adresse ne répond plus. Rien n'est effacé dans le dépôt ; pour remettre le jeu en ligne, refais l'étape 2.
-
-## Si le fichier de publication n'a pas pu être envoyé
-
-La publication repose sur un fichier du dépôt, `.github/workflows/en-ligne.yml`. GitHub peut refuser que l'agent l'envoie depuis ta machine (il manque alors à l'outil le droit « workflow »). L'agent te le dira ; dans ce cas, à l'étape 2, « Version de test en ligne » n'apparaît pas dans la colonne de gauche. Tu ajoutes alors le fichier toi-même :
-
-1. Sur ta machine, dans le dossier du projet, ouvre `.github\workflows\en-ligne.yml` avec le Bloc-notes. Sélectionne tout (Ctrl+A) et copie (Ctrl+C).
-2. Ouvre <https://github.com/Rovis91/canton>. Au-dessus de la liste des fichiers, clique « Add file », puis « Create new file ».
-3. Dans le champ du nom, tape exactement `.github/workflows/en-ligne.yml` (chaque `/` crée un dossier).
-4. Colle le contenu (Ctrl+V) dans la grande zone de texte.
-5. Clique « Commit changes… », laisse « Commit directly to the main branch », puis clique « Commit changes ».
-6. Dis à l'agent que c'est fait : il remet le dépôt de ta machine d'accord avec GitHub, puis tu reprends à l'étape 2.
 
 ## Pour l'agent
 
