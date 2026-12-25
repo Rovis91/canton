@@ -309,6 +309,16 @@ test('retouches : chaque pièce a son plafond, à moins de 8,5 m au-dessus de so
   expect(sansPlafond(retoucher(PLAN))).toEqual([])
 })
 
+test.for(['goule', 'brute'] as const)('retouches : une %s des logements hauts rejoint la mezzanine par la planche', async (type) => {
+  const partie = await creerPartie({ decor: XIGUAN, depart: { x: 46, z: 55.2, pieds: 4.5 }, ennemis: [{ type, x: 26, z: 55.2, pieds: 4.5 }] })
+  // Au-dessus de la rue, à la hauteur de l'étage, il n'y a que la planche.
+  const dessus = () => partie.etat.ennemis.some((e) => e.x > 33 && e.x < 39 && Math.abs(e.pieds - 4.5) < 0.2)
+  let pas = 0
+  while (!dessus() && pas++ < 30 / PAS) partie.avancer(COMMANDES_NEUTRES)
+  expect(dessus()).toBe(true)
+  partie.liberer()
+})
+
 test('retouches : du toit-terrasse et de l’auberge haute, on saute dans la rue par la brèche ; une planche sans poteau relie les logements hauts à la mezzanine', async () => {
   const OUEST = Math.PI / 2
   for (const [nom, depart, lacet, dehors] of [

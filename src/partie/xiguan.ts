@@ -204,8 +204,8 @@ const POUTRE = SOUS_PLANCHER - 0.5
 const seuil = (id: string, x: number, z: number, large: number, long: number) => piece(id, 'wall', [x, SOUS_PLANCHER - 0.01, z], [large, PLANCHER + 0.01, long])
 
 /**
- * La planche des logements au marché : son bord nord, sa largeur (deux planches côte à côte : il en faut 1,6 m pour que le
- * maillage des ennemis garde un passage) et son épaisseur.
+ * La planche des logements au marché : son bord nord, sa largeur (deux planches côte à côte : une brute fait 1,4 m de large
+ * et doit y passer, comme par les deux fenêtres) et son épaisseur.
  */
 const PLANCHE = { z: 54.4, large: 1.6, epaisseur: 0.12 }
 
