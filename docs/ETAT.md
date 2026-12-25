@@ -234,21 +234,28 @@ Suivis, hors de E3 :
 
 Branche `claude/histoire-du-quartier-36c2fe`, fusionnée nulle part. Deux documents, aucun code : `docs/HISTOIRE.md` (l'histoire du quartier, version « l'autre rive, avec le panier », relue PASS) et `docs/EPOQUE.md` (la référence d'époque demandée par le porteur le 2026-12-25 : d'où vient chaque objet). Les deux sont des propositions à lui faire valider.
 
-**`docs/EPOQUE.md`** : la vie du quartier en trois temps, lieu par lieu d'après `Xiguan.json` de la branche E4, les bâtiments et l'écriture d'alors, un catalogue d'une centaine d'objets par famille (`quoi · où · de quel temps · pourquoi là`), les objets venus après, les interdits, les cas douteux, les sources. Les sessions objets 3D, E3, son et E4 ont été prévenues par message le 2026-12-25.
+**`docs/EPOQUE.md`** : un résumé d'une page pour le porteur, la vie du quartier en trois temps, lieu par lieu d'après `Xiguan.json` de la branche E4, les bâtiments et l'écriture d'alors, un catalogue d'une centaine d'objets par famille (`quoi · où · de quel temps · pourquoi là`), les objets venus après, les interdits en deux listes (ce qu'on ne trouvait pas là, ce qu'on écarte par choix), les cas douteux, les sources. Les sessions objets 3D, E3, son et E4 ont été prévenues par message le 2026-12-25, puis ont reçu un rectificatif après la première relecture.
 
-**Décisions prises sans le porteur** (toutes réversibles, détail dans `EPOQUE.md` § 8) :
+**Relectures** (verdicts recopiés en fin de `EPOQUE.md`) : revue complète FAIL sur `b938a85` (trois bloquants : des objets donnés à tort pour inexistants, une tour hors plan, deux affirmations sans source dans le résumé), corrigée ; vérification limitée PASS sur `44768c8`, quatorze mineurs corrigés ensuite sans nouvelle relecture.
 
-1. L'année des bombes : vers 1959, après deux ans de guerre ; le jeu, quarante ans après. Aucune date n'apparaît dans le jeu.
+**Décisions prises sans le porteur** (toutes réversibles ; `EPOQUE.md` § 8) :
+
+1. L'année des bombes : vers 1959, après deux ans de guerre ; l'histoire du jeu quitte la vraie en 1957 ; le jeu, quarante ans après. Aucune date n'apparaît dans le jeu.
 2. Ni emblème, ni portrait, ni slogan réel dans le jeu, même exacts pour l'époque.
-3. Les inscriptions : des mots de métier en caractères traditionnels, à faire relire par quelqu'un qui lit le chinois avant fabrication.
-4. Le fusil à pompe (douteux pour le lieu) et le fusil d'assaut (juste avec réserve) sont gardés : le cahier les prévoit.
-5. L'orange du jeu s'explique par le minium, la peinture antirouille des bateaux.
+3. Les inscriptions : des mots de métier en caractères traditionnels, à faire relire par quelqu'un qui lit le chinois avant fabrication ; aucune lettre latine.
+4. Le fusil à pompe (douteux pour le lieu : rien trouvé) et le fusil d'assaut (juste comme arme de l'armée) sont gardés : le cahier les prévoit.
+5. L'orange du jeu s'explique par le minium, la peinture antirouille des fers du quai.
 6. Ce qu'était chaque lieu de la carte avant les bombes (ateliers du cuivre, maison de thé, auberge de bateliers, entrepôt de négociant).
-7. Le raid aérien réel de 1950 est cité comme mémoire du quartier ; le jeu n'en reprend rien.
+7. Le raid aérien réel du 3 mars 1950 est cité dans `EPOQUE.md` comme un fait ; rien n'en est repris dans le jeu.
+8. Pas de tour de prêteur sur gages, bien qu'elle soit vraie : le plan et `DECISIONS.md` l'écartent.
 
-**En attente du porteur** : les trois questions de `HISTOIRE.md` ; les cas douteux de `EPOQUE.md` § 7, dont quatre touchent `HISTOIRE.md` sans y être corrigés (rideaux de fer, voiture d'une famille, vélo d'enfant, bottes de la brute) et trois touchent d'autres sessions (fusil à pompe, tourelle automatique, grue du quai à moteur).
+**En attente du porteur** :
 
-**Non vérifié** : les chroniques locales de Canton n'ont pas pu être lues ; les lignes du catalogue marquées `°` viennent de la connaissance générale ; aucune source d'armes n'est propre au Guangdong ; personne lisant le chinois n'a relu les caractères.
+- Les trois questions de `HISTOIRE.md`.
+- Le respect du lieu (`EPOQUE.md` § 7) : le raid réel de 1950 a frappé la berge même où le jeu se passe, et la crue de 1915 a fait plus de dix mille morts. Trois issues proposées : ne rien changer et ne jamais citer ces dates dans le jeu, éloigner l'histoire, ou une ligne de dédicace hors du jeu.
+- Les cas douteux de `EPOQUE.md` § 7. Huit touchent `HISTOIRE.md` sans y être corrigés : rideaux de fer, voiture d'une famille, vélo d'enfant, bottes de la brute, poubelles, pompe de la place, radio, linge sur des fils. D'autres touchent les sessions voisines : fusil à pompe, tourelle qui tire seule, grue du quai, bidons aux ateliers, tags du plan.
+
+**Non vérifié** : les chroniques locales de Canton n'ont pas pu être lues ; près de la moitié des lignes du catalogue (marquées `°`) viennent de la connaissance générale ; aucune source d'armes n'est propre au Guangdong ; personne lisant le chinois n'a relu les caractères ; les quatorze derniers mineurs ont été corrigés sans nouvelle relecture.
 
 ## Mineurs de E1 laissés ouverts
 

@@ -14,9 +14,9 @@ Proposition à valider par le porteur. Demande du 2026-12-25, ses mots : « tous
 
 **Le quartier d'avant.** Un faubourg marchand, bas, au bord de l'eau : des maisons étroites de brique grise sur un pied de granit, des rues dallées de granit, des boutiques sous arcade, des familles vivant sur des bateaux. On portait tout à l'épaule, on tirait l'eau au puits, on cuisinait au bois. Presque pas de voitures : des vélos-taxis et des charrettes à bras.
 
-**Un point sensible.** Ce quartier a vraiment connu une grande crue (1915) et des bombes, dont un raid en mars 1950 sur ce bord du fleuve, précisément. Le jeu raconte autre chose, mais tout près d'un deuil réel. Je n'en reprends rien ; à toi de dire si cela te gêne (§ 7).
+**Un point sensible.** Ce quartier a vraiment connu une grande crue (1915) et des bombes, dont un raid en mars 1950 sur ce bord du fleuve, précisément. Le jeu raconte autre chose, mais tout près d'un deuil réel. Je n'en reprends rien ; le § 7 te propose trois issues, à toi de choisir.
 
-**Tes trois exemples.** L'AR-15 n'existait pas. La bouteille de soda et la voiture américaine, elles, existaient à Canton : je les écarte parce que tu le demandes et que le jeu ne montre aucune marque, pas parce que l'histoire les exclut. Le § 6 sépare donc ce qui n'existait pas encore (plastique, canettes, nylon, télévision) de ce qu'on écarte par choix.
+**Tes trois exemples.** L'AR-15 venait à peine d'être dessiné aux États-Unis : il n'a pas pu arriver là. La bouteille de soda et la voiture américaine, elles, existaient à Canton : je les écarte parce que tu le demandes et que le jeu ne montre aucune marque, pas parce que l'histoire les exclut. Le § 6 sépare donc ce qu'on ne trouvait pas dans le quartier en 1959 (plastique, canettes, nylon) de ce qui s'y trouvait et qu'on écarte par choix.
 
 **Le catalogue.** Une centaine d'objets par famille (§ 4), chacun avec son lieu sur la carte, son temps et sa raison. Près de la moitié des lignes vient de la connaissance générale et porte un petit rond : à vérifier avant de s'y fier. Ce qui est neuf dans le quartier vient d'en face (§ 5), où l'on n'a rien inventé en quarante ans : on répare et on refait à la main.
 
@@ -28,7 +28,7 @@ Proposition à valider par le porteur. Demande du 2026-12-25, ses mots : « tous
 | Fusil d'assaut | Type 56 | **Oui, comme arme de l'armée.** Adopté en 1956, tout neuf le jour des bombes ; jamais chez un habitant |
 | Fusil à pompe | Winchester Model 12 | **Douteux.** Rien trouvé qui en montre un dans des mains chinoises. Gardé parce que le cahier le prévoit |
 
-**Ce qui cloche** (§ 7). Prévu, et faux pour l'époque : la voiture d'une famille (seule l'administration en avait), le vélo d'enfant, les bottes de la brute, les poubelles, le fusil à pompe. À vérifier, faute de source : la grue du quai, les rideaux de fer des boutiques, la pompe de la place. À inventer : la tourelle qui tire seule, la radio sans courant.
+**Ce qui cloche** (§ 7). Prévu, et qui cloche avec l'époque : la voiture d'une famille (rien trouvé sur des voitures de famille), le vélo d'enfant, les bottes de la brute, les poubelles, le fusil à pompe. À vérifier, faute de source : la grue du quai, les rideaux de fer des boutiques, la pompe de la place. À inventer : la tourelle qui tire seule, la radio sans courant.
 
 **Décidé sans toi, et réversible** (§ 8) : l'année des bombes ; ni emblème, ni portrait, ni slogan réel ; des inscriptions limitées à des mots de métier (« riz », « thé ») en caractères d'époque, à faire relire par quelqu'un qui lit le chinois ; l'orange du jeu expliqué par la peinture antirouille du quai.
 
@@ -52,14 +52,14 @@ Proposition à valider par le porteur. Demande du 2026-12-25, ses mots : « tous
 ### Avant
 
 - **Un faubourg marchand hors les murs.** Xiguan, « la porte de l'ouest », est le quartier des négociants. Ses grandes maisons datent de la fin de l'empire [A6, A3] ; ses rues à arcades, de 1918 à 1933, quand la ville abat ses murailles et perce des avenues [A1, A4, A5].
-- **Un quartier bas, au bord de l'eau.** Des bras d'eau le traversent (le « ruisseau de Xiguan », environ 5 km, aujourd'hui couvert) [F2]. Il connaît les crues : en juillet 1915, la ville reste sept jours sous l'eau ; le fleuve monte à 3,48 m, niveau gravé sur un repère du quartier (une hauteur du fleuve, pas une marque sur les murs) ; les habitants réfugiés aux étages y cuisinent, des incendies partent, et la crue fait plus de dix mille morts dans la région [F1]. C'est un deuil réel. La ligne de crue de `HISTOIRE.md` a donc une mémoire derrière elle.
+- **Un quartier bas, au bord de l'eau.** Des bras d'eau le traversent (le « ruisseau de Xiguan », environ 5 km, aujourd'hui couvert) [F2]. Il connaît les crues : en juillet 1915, la ville reste sept jours sous l'eau ; le fleuve monte à 3,48 m, niveau gravé sur un repère du quartier (une hauteur du fleuve, pas une marque sur les murs) ; les habitants réfugiés aux étages y cuisinent, des incendies partent, et la crue fait plus de dix mille morts dans la région [F1]. C'est un deuil réel (§ 7).
 - **Un peuple sur l'eau.** À la veille de 1949, plus de 68 000 personnes vivent à Canton sur des bateaux-logis, plus de trente sortes de bateaux, avec des cabanes sur pilotis ; on commence à les reloger à terre en 1956 [C1]. En 1953 on compte 14 534 bateaux, dont 11 211 bateaux-logis et 2 633 jonques de charge [C2]. C'est un groupe longtemps méprisé [C1] : le jeu ne le caricature pas, et aucune goule n'est « des bateaux ».
 - **Tout se porte à l'épaule.** Avant 1949 le port travaille surtout « en tirant et en portant » ; les grands portiques n'arrivent que dans les années 60 [C3]. Les jonques apportent sel, grain, charbon, tourteaux, sucre [C2].
 - **L'eau.** L'usine des eaux ouvre en 1908 et dessert Xiguan, mais peu de familles ont un robinet : on tire l'eau du puits ou on paie un porteur d'eau [A9]. Quelques dizaines de bornes-fontaines publiques datent de la république [B2].
 - **Le feu.** On cuisine au bois : une boutique de bois toutes les quelques rues, les bûches rangées par essence, fendues sur la dalle du seuil ; le bois est rationné de 1954 à 1958, le charbon poussé à partir de 1957, en boulettes roulées à la main [B1]. En 1949, beaucoup de logements s'éclairent encore au pétrole [B3].
 - **La rue.** 6 782 vélos-taxis en 1949, le principal transport de personnes ; la grande charrette à bras ne sera interdite qu'en 1966 [C4]. Des autobus à caisse de bois sur châssis de camion américain, certains au charbon de bois [C5]. Les compagnies de taxis sont supprimées après 1949 ; en 1956 il reste deux parcs officiels de quelques dizaines de voitures, surtout des restes d'avant 1949 [C6]. Un vélo coûte deux mois de salaire [C7].
-- **Depuis 1949.** Les prêteurs sur gages sont interdits ou passent en gestion mixte entre 1951 et 1954, selon les sources [A7, B14]. En janvier 1956, 16 200 commerces de Canton passent en gestion mixte, État et patron [B17] ; les artisans entrent en coopérative vers 1955-1956 [C14]. Les tickets de grain arrivent le 1ᵉʳ octobre 1955 [B7]. Un réseau de haut-parleurs à fil se monte dans tout le pays [A11]. En 1958 tout le monde est versé dans la milice, qui s'exerce souvent avec des fusils de bois [D4].
-- **Les bombes, déjà.** Les arcades cessent de se construire avec les bombardements japonais de 1937-1938 et l'occupation [A1]. Puis, le 3 mars 1950, un raid aérien frappe Huangsha et le fleuve : 259 morts, 347 blessés, 564 bâtiments détruits, près de cent bateaux coulés, selon la chronique de la ville citée par la presse [D6]. Huangsha est la berge de Xiguan : **le lieu réel du raid est celui du jeu**. Après lui viennent les consignes d'alerte, des exercices en 1951, des caves réparées et des tranchées-abris [B16]. Le jeu n'en reprend ni les chiffres ni les circonstances ; la proximité est signalée au porteur (§ 7).
+- **Depuis 1949.** Les prêteurs sur gages sont interdits ou passent en gestion mixte entre 1951 et 1954, selon les sources [A7, B14]. En janvier 1956, plus de 16 200 établissements de commerce, de services et de transport de Canton passent en gestion mixte, État et patron [B17] ; les artisans entrent en coopérative vers 1955-1956 [C14]. Les tickets de grain arrivent dans la province le 1ᵉʳ octobre 1955 ; à Canton, le ticket d'achat des habitants est d'abord différé [B7]. Un réseau de haut-parleurs à fil se monte dans tout le pays [A11]. En 1958 tout le monde est versé dans la milice, qui s'exerce souvent avec des fusils de bois [D4].
+- **Les bombes, déjà.** Les arcades cessent de se construire avec les bombardements japonais de 1937 [A1] ; la ville est occupée de 1938 à 1945 `°`. Puis, le 3 mars 1950, un raid aérien frappe Huangsha et le fleuve : 259 morts, 347 blessés, 564 bâtiments détruits, près de cent bateaux coulés, selon la chronique de la ville citée par la presse [D6]. Huangsha est la berge de Xiguan : **le lieu réel du raid est celui du jeu**. Après lui viennent les consignes d'alerte [B16], des exercices en 1951 [D6], des caves réparées et des tranchées-abris [B16]. Le jeu n'en reprend ni les chiffres ni les circonstances ; la proximité est signalée au porteur (§ 7).
 
 ### Pendant (d'après `HISTOIRE.md`, § E)
 
@@ -120,7 +120,7 @@ Le vrai quartier avait aussi des **tours de prêteur sur gages**, hautes de 20 �
 ### L'écriture
 
 - **Caractères traditionnels sur toutes les enseignes.** Le premier lot de caractères simplifiés entre en usage le 1ᵉʳ février 1956 [A10]. Le texte qui range les caractères variants, en vigueur le même jour, vaut pour les journaux, les revues et les livres, et dit que les noms de boutique existants ne sont pas concernés [A12]. À quelle vitesse les enseignes ont changé : non trouvé. Règle pour le jeu : traditionnel partout.
-- **Sens de lecture.** Vertical, de haut en bas ; ou horizontal **de droite à gauche**, qui persiste sur les enseignes [A13]. L'horizontal de gauche à droite arrive par les journaux en 1955-1956 [A13] : le réserver à ce qui date du régime nouveau (bannière, plaque de coopérative).
+- **Sens de lecture.** Vertical, de haut en bas ; ou horizontal **de droite à gauche**, qui persiste sur les enseignes `°`. L'horizontal de gauche à droite arrive par les journaux en 1955-1956 [A13] : le réserver à ce qui date du régime nouveau (bannière, plaque de coopérative).
 - **Chiffres.** Sur une enseigne ou un prix, des chiffres chinois. Les chiffres arabes existaient (monnaie, plaques de véhicules) : ils sont permis sur le matériel de l'armée, peints au pochoir, et nulle part ailleurs.
 - **Ce qu'on écrit.** Des mots de métier, jamais un nom de maison. Liste à faire relire par quelqu'un qui lit le chinois avant toute fabrication. Sur une enseigne horizontale, on **peint** la troisième colonne ; elle se **lit** de droite à gauche, comme la première.
 
@@ -162,7 +162,6 @@ Colonnes : `quoi (et sa forme) · où · de quel temps · pourquoi là`, puis la
 | Grande corbeille à ordures en bambou | place du marché | avant ; renversée après | les déchets du marché ; renversées par les pillards | ° |
 | Échafaudage de bambou lié | une façade de la rue du canal | avant | une réfection jamais finie | B (rue), ° |
 | Bûches rangées par essence, billot et hachoir | seuil des logements ; une boutique de la place | avant | on cuisinait au bois, fendu sur la dalle du seuil | B1 |
-| Entrée d'abri : cave réparée, quelques marches, un mur de protection | sous le marché couvert ou les logements | avant (1949-59) | les abris d'après le raid de 1950 ; elle n'est pas un passage du jeu | B16 |
 | Sacs de sable en jute | quai, au poste | pendant | le poste de l'armée ; crevés, le sable en tas | prop. |
 | Fil barbelé sur piquets de bois | quai, côté ville | pendant | fermer le quai à la foule | prop. |
 | Affiche de la sentinelle, bannière des récoltes | arcade de la cour ; marché couvert | pendant | `HISTOIRE.md` et le plan ; dessins inventés, sans slogan réel | prop. |
@@ -181,17 +180,17 @@ Colonnes : `quoi (et sa forme) · où · de quel temps · pourquoi là`, puis la
 | Coffre à riz en bois, mesures de bois | mezzanine | avant | le marchand de riz, au sec | ° |
 | Feuilles de lotus séchées, ficelle de paille | marché couvert, étal du boucher | avant | on y emballait la viande | ° |
 | Meuble d'herboriste : mur de petits tiroirs à bouton | rue du canal | avant (ancien) ; tiroirs arrachés après | les remèdes ; pillé | ° |
-| Deux grandes urnes de cuivre en forme de gourde, une rangée de bols | comptoir de l'herboristerie, rue du canal | avant | la tisane vendue au bol ; les urnes ont été volées, il reste leurs socles et les bols | B10 |
+| Deux grandes urnes de cuivre en forme de gourde, une rangée de bols | comptoir de l'herboristerie, rue du canal | avant (ancien) | la tisane vendue au bol ; les urnes ont été volées, il reste leurs socles et les bols | B10 |
 | Théière de grosse porcelaine à grandes anses, tasse de terre | restaurant | avant | le thé de la maison de thé | B11 |
-| Paniers à vapeur en bambou, empilés | restaurant | avant | les bouchées de la maison de thé | B11 |
+| Paniers à vapeur en bambou, empilés | restaurant | avant | les bouchées de la maison de thé | B11, ° pour le bambou |
 | Fourneau de brique à grands trous pour les poêles | restaurant | avant | la cuisine | ° |
 | Tables rondes, tabourets ronds de bois | restaurant | avant ; renversés pendant | la salle, quittée d'un coup | ° |
 | Boulier | comptoir du restaurant, de l'auberge, du marchand de riz | avant | le compte de chaque comptoir | ° |
 | Jarres de grès vernissé brun, à couvercle | entrepôt, toit-terrasse | avant | sauce et saumure du négociant, mises à mûrir au soleil | ° |
-| Bocaux de verre à couvercle de fer | rue du canal | avant | le bazar | ° |
-| Ancienne boutique de prêteur : une travée d'arcade aux fenêtres à barreaux, enseigne 押 | rue du canal | avant (ancien) ; fermée avant 1955 | l'enseigne était déjà vieille le jour des bombes | A7, B14 |
+| Bocaux de verre à couvercle de fer | une boutique de bazar donnant sur la place du marché | avant | bonbons, épices et allumettes vendus au détail | ° |
+| Ancienne boutique de prêteur : une travée d'arcade aux fenêtres à barreaux, enseigne 押 | rue du canal | avant (république) ; fermée avant 1955 | l'enseigne était déjà vieille le jour des bombes | A7, B14 |
 | Plaque de coopérative | ateliers | avant (1949-59) | les artisans regroupés vers 1955-1956 | C14 |
-| Tickets et carnets de rationnement | comptoirs de la mezzanine, au sol | avant (1949-59) et pendant | on n'achetait plus le grain sans, depuis 1955 ; dessin inventé | B7 |
+| Tickets et carnets de rationnement | comptoirs de la mezzanine, au sol | avant (1949-59) et pendant | le grain se vend sur ticket dans la province depuis 1955, et la guerre du jeu l'étend à tout ; dessin inventé | B7 |
 | Sacs de jute, caisses de bois clouées | entrepôt, quai | avant | la marchandise du négociant : sel, sucre, riz | C2, ° |
 
 ### La maison
@@ -207,7 +206,7 @@ Colonnes : `quoi (et sa forme) · où · de quel temps · pourquoi là`, puis la
 | Lampe à pétrole à verre | logements | avant | beaucoup de logements s'éclairaient encore ainsi | B3 |
 | Ampoule nue au bout d'un fil torsadé | boutiques, restaurant | avant (république) | l'éclairage des commerces ; éteinte depuis quarante ans | ° |
 | Pot de chambre : seau de bois à couvercle, ou jarre de terre en forme de tour | logements | avant | pas d'égout dans les maisons ; des paysans passaient le vider au soir | B4 |
-| Socques : une semelle de bois taillée d'un bloc, une bride clouée ; 26 cm | seuil des logements, cour | avant | la chaussure de tous les jours ; unies pour les hommes, laquées à fleurs pour les femmes | B5, C10, C11 |
+| Socques : une semelle de bois taillée d'un bloc, une bride de cuir ou de toile clouée `°` ; 26 cm | seuil des logements, cour | avant | la chaussure de tous les jours ; unies pour les hommes, laquées à fleurs pour les femmes | B5, C10, C11 |
 | Perches de bambou à linge, passées par les fenêtres | cour au banian, terrasse | avant ; linge pourri pendant | la lessive du matin des bombes | ° |
 | Autel des ancêtres : table haute, tablette, brûle-parfum | logements | avant (ancien) | chaque famille en a un ; renversé par les pillards | B6, ° |
 | Chaises de bambou | terrasse de l'auberge | avant | on y prenait le frais le soir | ° |
@@ -215,7 +214,7 @@ Colonnes : `quoi (et sa forme) · où · de quel temps · pourquoi là`, puis la
 | Machine à coudre à pédale, bâti de fonte | logements hauts | avant (république) | une couturière à domicile ; trop lourde à voler | ° |
 | Cage à oiseau en bambou | restaurant | avant | on amenait son oiseau au thé | ° |
 | Malles de bois et de cuir, valises de carton | auberge ; quai | avant ; pendant | les voyageurs ; la fuite | prop. |
-| Bouteille de verre à capsule, sans forme ni étiquette connue | restaurant, sous le comptoir | avant (république) | le soda existait à Canton depuis 1946 | B19 |
+| Bouteille de verre à capsule, sans forme ni étiquette connue | restaurant, sous le comptoir | avant (république) | une boisson que la maison de thé servait l'été (prop.) ; on fabrique du soda à Canton depuis 1946 | B19 |
 | Bol de faïence | devant une porte murée | après | le signe de `HISTOIRE.md` | prop. |
 
 ### Le port
@@ -269,9 +268,9 @@ Les goules sont les habitants d'avant, habillés comme ce matin-là. Quarante an
 |---|---|---|---|---|
 | Chemise et pantalon larges de coton sombre, boutonnés devant | les hommes ; la goule de base | avant | l'habit de tous les jours. Couleurs (bleu, gris, noir) et pantalon sans poche : non lus à la source | C10, ° |
 | Chemise de femme fermée sur le côté | les femmes ; la sprinteuse | avant | l'habit de femme | C10 |
-| Toile sombre et raide teinte au jus d'igname | les porteurs du quai ; la brute | avant | elle ne craint ni l'eau ni la sueur et ne colle pas à la peau | C10 |
+| Toile sombre et raide teinte au jus d'igname | beaucoup d'habitants du delta, dont les porteurs du quai `°` ; la brute | avant | elle ne craint ni l'eau ni la sueur et ne colle pas à la peau | C10 |
 | Tablier de toile | gens du marché ; la goule de base | avant | `HISTOIRE.md` ; non trouvé | ° |
-| Chapeau de bambou tressé à large bord | gens du marché et du poisson | avant | soleil et pluie ; porté jusque dans les années 80 | C10 |
+| Chapeau de bambou tressé | gens du marché et du poisson | avant | soleil et pluie ; porté jusque dans les années 80. Forme non lue à la source | C10, ° |
 | Socques de bois, chaussures de toile, sandales de paille, pieds nus | tout le monde | avant | la chaussure ordinaire ; la sandale de paille n'a pas été trouvée | C10, C11, ° |
 | Chaussure de toile verte à semelle de caoutchouc | miliciens, porteurs | avant (1949-59) | la chaussure de l'armée depuis le début des années 50 | C13 |
 | Coussin d'épaule, corde à la taille, gilet rembourré | porteurs du quai ; la brute | avant | porter à la perche ; `HISTOIRE.md` en fait aussi l'armure envoyée d'en face | ° |
@@ -288,7 +287,7 @@ Dans le jeu, toute arme arrive par le panier (§ 5). La colonne « où » dit o�
 | Quoi | Où, à qui en 1959 | Temps | Pourquoi là | Src |
 |---|---|---|---|---|
 | **Pistolet** (forme du Type 54) : plat, mince, chien court, 7 ou 8 coups | officiers et policiers du poste, quai | avant (1949-59) | l'arme de service depuis 1954 ; **juste** | D1 |
-| **Fusil d'assaut** (forme du Type 56) : boîtier usiné, bois plein, chargeur courbe | soldats du poste ; caisses de l'entrepôt | pendant | adopté en 1956, il arrive dans les régiments vers 1959 ; **juste, comme arme de l'armée** | D2 |
+| **Fusil d'assaut** (forme du Type 56) : boîtier usiné, bois plein, chargeur courbe | soldats du poste ; caisses de l'entrepôt | pendant | adopté en 1956, il arrive dans les régiments à partir de 1959 selon la page chinoise de Wikipédia, qui porte un bandeau de réserve ; **juste, comme arme de l'armée** | D2 |
 | **Fusil à pompe** (forme du Winchester Model 12) | un garde de l'entrepôt (raison la moins fausse) | avant (république) | **douteux** : rien trouvé en Chine (§ 7) | D3 |
 | Carabine semi-automatique à magasin fixe, baïonnette-lame repliable (l'autre « Type 56 ») | soldats du poste | pendant | le fusil du soldat ordinaire à partir de 1956 | D2 |
 | Vieux fusils à verrou, de plusieurs modèles | milice du quartier, cour au banian | avant | les restes de l'armée passaient à la milice | D4 |
@@ -308,8 +307,8 @@ Rien n'a été fabriqué dans le quartier depuis les bombes. Voici qui y a touch
 | Qui | Quand | Ce qu'ils changent | Comment on le reconnaît |
 |---|---|---|---|
 | **Les pillards** | les premières semaines | n'apportent rien : tout ce qui s'ouvre est ouvert, le métal qui se revend a disparu | tiroirs au sol, fermetures forcées, pas un objet de cuivre entier |
-| **L'armée, en partant** | la première année | n'apporte rien non plus : elle laisse sur place ses objets du « pendant » (§ 4) et emporte ce qui roule et ce qui tire | caisses vides, numéros au pochoir, aucun emblème |
-| **Les familles** | la première année | portes murées, bol devant ; la pompe condamnée ; le bol barré peint | de la brique prise aux gravats, de la peinture orange |
+| **L'armée, en partant** | la première année | n'apporte rien non plus : elle laisse sur place ses objets du « pendant » (§ 4) et emporte ce qui roule ; les armes restées dans ses caisses sont passées en face | caisses vides, numéros au pochoir, aucun emblème |
+| **Les familles** | la première année | portes murées, bol devant ; la pompe condamnée ; le bol barré peint | de la brique prise aux gravats ; du goudron pour le bol barré (prop.) |
 | **Ceux d'en face, par le câble** | de loin en loin, quarante ans | le câble, le panier, sa corde, les kits, ce que tu commandes | **neuf** : le seul bois clair, la seule corde blonde du quartier |
 | **Les sonneurs d'avant** | idem | les cadres des barricades, des entailles sur un pilier | vieux bois, mais d'après les bombes : pas de vase dessus, pas de ligne de crue |
 | **Le temps** | quarante ans | vase sèche, rouille, mousses, fougères, banians | sous la ligne de crue : vert et sombre ; au-dessus : sec et délavé |
@@ -333,21 +332,23 @@ Rien n'a été fabriqué dans le quartier depuis les bombes. Voici qui y a touch
 | Grenade (idée) | livrée au panier | `HISTOIRE.md` : une bouteille de pétrole | bouteille de verre, pétrole, mèche de chiffon : d'époque |
 | Tourelle (E5) | en kit | `HISTOIRE.md` : un fusil sur un affût, envoyé en pièces | **à inventer** : ce qui la fait tirer seule (§ 7) |
 | Radio (plus tard) | — | `HISTOIRE.md` : la voix des tiens | **à inventer** : plus de courant ni de piles (§ 7) |
-| L'orange | panier, cadres, bol barré, bidons, chiffons | une seule couleur pour tout ce qui compte | le minium, la peinture antirouille orange des fers du quai (grue, bornes, garde-corps), dont il restait des pots au magasin (prop.) |
+| L'orange | panier, cadres, bidons, chiffons | une seule couleur pour tout ce qui compte | le minium, la peinture antirouille orange des fers du quai (grue, bornes, garde-corps), dont il restait des pots au magasin (prop.) |
 
 ## 6. Interdits
 
-Deux listes, à ne pas confondre : ce qui est faux pour l'époque, et ce qui est vrai mais écarté.
+Deux listes, à ne pas confondre : ce qu'on ne trouvait pas là, et ce qui s'y trouvait mais qu'on écarte.
 
-### Ce qui n'existait pas encore
+### Ce qu'on ne trouvait pas dans le quartier en 1959
+
+Certaines de ces choses existaient déjà ailleurs dans le monde (le nylon, le réfrigérateur, le ruban adhésif, le chariot élévateur) : aucune n'a de raison d'être dans un quartier populaire de Canton cette année-là.
 
 - **Plastique sous toutes ses formes** : sacs, seaux, bouteilles, bidons, caisses, bâches, tuyaux, chaises, gaines de fil [B15]. À la place : bambou, bois, jute, émail, verre, fer-blanc, grès.
-- **Emballages** : canette (1959, aux États-Unis [B15]), brique de carton, film, ruban adhésif, palette, conteneur.
+- **Emballages** : canette (la boîte de bière date de 1935 aux États-Unis, celle d'aluminium de 1959 [B15] ; rien trouvé à Canton), brique de carton, film, ruban adhésif, palette, conteneur.
 - **Corde et tissu** : nylon, sangle synthétique, jean, tee-shirt imprimé, casquette à longue visière, baskets.
-- **Courant et machines** : télévision, antenne, climatiseur, réfrigérateur, caisson lumineux, feu tricolore, moteur sur un établi d'artisan.
+- **Courant et machines** : télévision (la station de Canton n'émet qu'à l'automne 1959 `°`, et personne n'a de poste), antenne, climatiseur, réfrigérateur, caisson lumineux, feu tricolore, moteur sur un établi d'artisan.
 - **Rue et chantier** : trolleybus (première ligne le 30 septembre 1960 [C5]), grue à portique, chariot élévateur, parpaing, grillage soudé, cône, ruban de chantier, peinture en bombe.
 - **Maison** : la briquette de charbon ronde à trous, sans doute plus tardive à Canton [B1].
-- **Armes** : AR-15 (le porteur) et toute arme d'après 1959 ; plastique, rail, viseur, lampe ou silencieux sur une arme ; boîtier en tôle emboutie sur le fusil d'assaut (années 60 [D2]) ; gilet tactique, casque moderne.
+- **Armes** : AR-15 (le porteur ; un prototype américain en 1959 `°`) et toute arme d'après 1959 ; plastique, rail, viseur, lampe ou silencieux sur une arme ; boîtier en tôle emboutie sur le fusil d'assaut (1969 selon une source, milieu des années 60 selon une autre [D2]) ; gilet tactique, casque moderne.
 - **Signes et sons** : le signe du danger biologique (1966) ; le compteur à crépitement entre les mains d'un civil ; la combinaison de protection ; le masque à gaz moderne ; la sirène électronique.
 
 ### Ce qui existait, et qu'on écarte quand même
@@ -356,7 +357,7 @@ Deux listes, à ne pas confondre : ce qui est faux pour l'époque, et ce qui est
 |---|---|---|
 | Bouteille de soda de forme connue, étiquette | Du soda se fabrique à Canton depuis 1946 [B19] | Le porteur (« une bouteille de coca ») ; aucune marque. Une bouteille de verre à capsule, anonyme, reste permise |
 | Voiture ou camion américain reconnaissable | Les autobus sont des camions américains recarrossés [C5] ; le parc officiel est fait de restes d'avant 1949 [C6] | Le porteur (« une voiture Ford ») ; aucune marque |
-| Néon | Enseignes à Shanghai dès 1926-1927 [B19] ; rien trouvé pour Canton | Plus de courant ; une forme trop liée à d'autres villes |
+| Néon | Enseignes à Shanghai dès 1926-1927 `°` (rapporté par le sceptique, adresse non notée) ; rien trouvé pour Canton | Plus de courant ; une forme trop liée à d'autres villes |
 | Lampe torche, pile | Existaient `°` | Aucune ne marche après quarante ans ; rien n'éclaire dans le quartier (`HISTOIRE.md`) |
 | Lettres latines, mots anglais | Existaient dans un port de commerce `°` | Choix de l'auteur (§ 8) : le quartier se lit en chinois ; pas d'écriture que le joueur lirait comme un message |
 | Chiffres arabes | Monnaie, plaques | Permis seulement sur le matériel de l'armée (§ 3) |
@@ -381,10 +382,10 @@ Deux listes, à ne pas confondre : ce qui est faux pour l'époque, et ce qui est
 
 ### Tout objet sans raison
 
-- Ce que la méthode a déjà écarté : le fût qui luit, la brume générale, la lampe allumée.
+- Ce que la méthode a déjà écarté : le fût qui luit, la brume générale. Et la lampe allumée, écartée par la session des objets.
 - Un objet dont la ligne vaudrait partout (« c'est la guerre », « c'est abandonné »).
 - Un signe de vie dans le quartier (`HISTOIRE.md`, règle 5) : feu récent, linge propre, nourriture fraîche.
-- De l'orange ailleurs que sur le panier, les cadres, les bidons, le bol barré, et le chiffon s'il est retenu.
+- De l'orange ailleurs que sur le panier, les cadres, les bidons, et le chiffon s'il est retenu (`HISTOIRE.md`, règle 6).
 - Du bois neuf ou de la corde neuve qui ne viendrait pas d'en face.
 - Des crânes en tas, des pendus : rien dans l'histoire ne les explique.
 
@@ -422,9 +423,11 @@ Deux listes, à ne pas confondre : ce qui est faux pour l'époque, et ce qui est
 
 Le raid réel du 3 mars 1950 a frappé la berge même où le jeu se passe, un matin, avec des bateaux coulés. L'histoire du jeu a été écrite sans le connaître, et elle y ressemble. Trois issues, au choix du porteur : ne rien changer et ne jamais citer 1950 dans le jeu (ce que fait ce fichier) ; éloigner l'histoire (bombes de nuit, ou sur une autre rive) ; ou assumer, par une ligne de dédicace hors du jeu.
 
+Même question pour la crue : celle de 1915 a fait plus de dix mille morts dans la région, et le jeu a aussi la sienne.
+
 ### Ce que `HISTOIRE.md` devra suivre
 
-Rien n'y est corrigé avant l'avis du porteur : rideaux de fer (§ C, § E), voiture, vélo d'enfant, bottes, poubelles, pompe, radio.
+Rien n'y est corrigé avant l'avis du porteur : rideaux de fer (§ C, § E), voiture, vélo d'enfant, bottes, poubelles, pompe, radio, et le linge, que ce fichier met sur des perches de bambou `°` plutôt que sur des fils.
 
 ## 8. Décisions prises sans le porteur
 
@@ -476,7 +479,7 @@ Lues par les agents de recherche, sauf mention « résumé » (vue seulement dan
 - B16 — alertes et abris : http://marxism.cass.cn/ddzg/202405/t20240514_5751077.shtml ; https://news.sina.cn/sa/2013-09-16/detail-ikmyaawa5321888.d.html
 - B17 — gestion mixte, janvier 1956 : https://www.gzsqw.org.cn/c/sdfzpc/dej/39669.jhtml
 - B18 — collecte du métal, 1958 (presse, un témoin) : https://news.sina.cn/sa/2009-08-10/detail-ikkntian1906917.d.html
-- B19 — trouvé par le sceptique : soda à Canton, https://en.wikipedia.org/wiki/Asia_(soft_drink_brand) ; néon à Shanghai, industrialhistoryhk.org (adresse exacte non notée)
+- B19 — trouvé par le sceptique, soda à Canton : https://en.wikipedia.org/wiki/Asia_(soft_drink_brand)
 - B (rue) — échafaudage : https://en.wikipedia.org/wiki/Bamboo_scaffolding
 - B (résumé) — bassine d'émail : https://maoeraobjects.ac.uk/object-biographies/washbasin/
 
@@ -498,7 +501,7 @@ Lues par les agents de recherche, sauf mention « résumé » (vue seulement dan
 
 **Armes** (aucune source propre au Guangdong ; les musées et le Small Arms Survey n'ont pas pu être lus ; plusieurs pages Wikipédia portent un bandeau « sources insuffisantes »)
 - D1 — https://en.wikipedia.org/wiki/Type_54_pistol ; https://zh.wikipedia.org/wiki/54式手槍
-- D2 — https://modernfirearms.net/en/assault-rifles/china-assault-rifles/type-56-eng/ ; https://modernfirearms.net/en/military-rifles/self-loading-rifles/china-self-loading-rifles/type-56-carbine/ ; https://zh.wikipedia.org/wiki/56式自動步槍 ; https://zh.wikipedia.org/wiki/56式半自動步槍 ; https://smallarmsreview.com/?p=29723 ; https://www.awm.gov.au/collection/C236568
+- D2 — https://modernfirearms.net/en/assault-rifles/china-assault-rifles/type-56-eng/ ; https://modernfirearms.net/en/military-rifles/self-loading-rifles/china-self-loading-rifles/type-56-carbine/ ; https://zh.wikipedia.org/wiki/56式自動步槍 ; https://en.wikipedia.org/wiki/Type_56_assault_rifle ; https://zh.wikipedia.org/wiki/56式半自動步槍 ; https://smallarmsreview.com/?p=29723 ; https://www.awm.gov.au/collection/C236568
 - D3 — chronique d'un district du Shandong, 1953 : https://shandong-chorography.org/database/c34/section/3/article/415/index.txt ; https://en.wikipedia.org/wiki/Gun_control_in_China
 - D4 — https://en.wikipedia.org/wiki/Militia_(China) ; https://chineseposters.net/themes/peoples-militia ; https://shandong-chorography.org/database/c8a/section/1/article/501/index.txt ; https://en.wikipedia.org/wiki/Hanyang_88 ; https://en.wikipedia.org/wiki/Chiang_Kai-shek_rifle ; https://www.americanrifleman.org/content/communist-small-arms-of-the-korean-war ; grenade (résumé) : https://en.wikipedia.org/wiki/Type_67_hand_grenade
 - D5 — https://chinesemartialstudies.com/2013/03/04/through-a-lens-darkly-8-butterfly-swords-dadaos-and-the-local-militias-of-guangdong-1840-vs-1940/
@@ -520,6 +523,14 @@ Bloquants, tous corrigés dans cette version :
 - **B2.** Une tour de prêteur sur gages entrait dans la carte, absente du plan et contraire à une décision du projet. Corrigé : une boutique sous arcade ; la tour est écartée au § 6.
 - **B3.** Le résumé donnait pour acquis la grue à manivelle et l'absence de rideaux de fer, que le corps du texte disait non trouvés. Corrigé : rangés dans « à vérifier », avec la consigne de ne rien refaire sur cette seule base.
 
-Mineurs, corrigés : le raid de 1950 a frappé la berge même du jeu (dit, et laissé au porteur) ; la règle des enseignes attribuée au bon texte ; chiffres arabes permis sur le matériel de l'armée ; la part non sourcée du catalogue dite dans le résumé ; douze clefs de source ramenées à ce que la page dit ; la réserve sur le fusil d'assaut adoucie ; « rien trouvé » pour le fusil à pompe ; comptes internes ; la règle « un seul temps » assouplie ; dix lignes dont la raison valait partout, réécrites ou retirées ; les tags du plan, la pompe, la radio, le bambou, les atouts, le kit de mur ajoutés ; les caractères complétés (colonne « peint sur l'enseigne », 魚欄) ; la brute détachée des gens des bateaux ; les bombardements de 1937-1938 et la divergence de 1957 ajoutés ; interdits de son ; la crue de 1915 précisée ; le minium rattaché aux fers du quai.
+Mineurs, corrigés : le raid de 1950 a frappé la berge même du jeu (dit, et laissé au porteur) ; la règle des enseignes attribuée au bon texte ; chiffres arabes permis sur le matériel de l'armée ; la part non sourcée du catalogue dite dans le résumé ; douze clefs de source ramenées à ce que la page dit ; la réserve sur le fusil d'assaut adoucie ; « rien trouvé » pour le fusil à pompe ; comptes internes ; la règle « un seul temps » assouplie ; dix lignes dont la raison valait partout, réécrites ou retirées ; les tags du plan, la pompe, la radio, le bambou, les atouts, le kit de mur ajoutés ; les caractères complétés (colonne « peint sur l'enseigne », 魚欄) ; la brute détachée des gens des bateaux ; les bombardements de 1937 et la divergence de 1957 ajoutés ; interdits de son ; la crue de 1915 précisée ; le minium rattaché aux fers du quai.
 
 Non vérifié par le sceptique : 18 sources non ouvertes ; les lignes `°` autres que la pompe, la torche, la pile, le néon et le soda ; la relecture des caractères par quelqu'un qui lit le chinois ; le goût (l'orange, la tourelle), qui revient au porteur.
+
+### Relecture 2, vérification limitée par un agent sceptique neuf, sur `44768c8` : PASS (2026-12-25)
+
+Les trois bloquants sont corrigés ; aucun nouveau bloquant. Vingt pages de sources nouvelles ouvertes, sept anciennes rouvertes ; les 17 lieux, les clefs de source et une trentaine de renvois contrôlés sans défaut.
+
+Quatorze mineurs nouveaux et trois restes des anciens, corrigés dans cette version sans nouvelle relecture (`WORKFLOW.md` le permet pour un document) : le résumé ne dit plus « faux » là où le corps dit « rien trouvé » ; « ce qui n'existait pas encore » devient « ce qu'on ne trouvait pas dans le quartier en 1959 », la date de la canette est corrigée ; la section de `docs/ETAT.md` alignée ; les tickets de grain différés à Canton ; le sens de lecture des enseignes marqué `°` ; les exercices de 1951 rendus à leur source ; quatre lignes ramenées à leur page (paniers à vapeur, socques, urnes, gestion mixte) ; la ligne de l'abri retirée (elle reprenait le raid réel, et le plan n'a pas de sous-sol) ; la boutique du prêteur datée de la république ; les armes de l'armée passées en face ; le bol barré sorti de l'orange (`HISTOIRE.md`, règle 6) ; le linge sur perches signalé ; la lampe allumée rendue à la session des objets ; le néon sans source marqué `°` ; la crue de 1915 soumise au porteur comme le raid.
+
+Non vérifié par ce sceptique : cinq des six pages sur le fusil d'assaut ; les lignes `°` ; les caractères par quelqu'un qui lit le chinois ; la date de la télévision à Canton ; le goût, qui revient au porteur.
