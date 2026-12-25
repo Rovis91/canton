@@ -37,7 +37,7 @@ Les mots du porteur, donnés de vive voix puis transcrits, coupés seulement là
 - **Chaque objet du décor a une raison d'être** (avant, pendant ou après la guerre). La méthode : partir de la vie du quartier avant, dérouler les bombardements, puis l'après.
 - **Pas de brume générale.** Au plus une brume au loin, sur l'eau, pour l'autre rive. Les lointains ne sont donc plus cachés par la brume.
 - **Lumière et pénombre comptent dans le jeu**, comme large/étroit et haut/bas : de la pénombre on voit bien la lumière ; de la lumière on ne voit pas dans la pénombre. Jamais de noir complet. Tout est précalculé, sauf l'éclair des tirs. Pas de lampe torche.
-- **Les cadavres et les débris ont un volume** et une physique : ils peuvent arrêter balles et goules.
+- **Les cadavres ont un volume** : ils peuvent arrêter balles et goules « s'ils prennent trop d'espace ». Les débris et les objets ont, eux aussi, un volume et une physique.
 - **Le son** : pas de musique par défaut, silence, bruit du monde, pas selon le sol (eau, sable, pierre, verre), pour le joueur et les goules ; une radio à terme.
-- **Rien n'est acheté**, pas de modèle 3D tout fait téléchargé ; bruitages de bibliothèques gratuites.
+- **Rien n'est acheté** ; il demande d'éviter les modèles 3D tout faits téléchargés ; bruitages de bibliothèques gratuites.
 - **Factions** : des humains restés humains, d'autres devenus goules. Un quatrième ennemi est possible s'il a sa raison.

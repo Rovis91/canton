@@ -160,7 +160,7 @@ La page à laquelle le porteur a répondu le 2026-12-25, avant toute fabrication
 La façon dont un endroit fait sonner un tir ou un pas : écho, étouffement. Quatre types (rue ; ruelle ou cour ; petite pièce ; grand volume couvert), un par endroit de la carte. Ne pas la confondre avec les quatre lieux du plan.
 
 **Cadavre** :
-Le corps d'un ennemi tué. Il reste, avec son volume, et fait partie du décor : il peut arrêter les balles et les goules (porteur, 2026-12-25). La règle exacte reste à écrire (cahier § 5 et § 8).
+Le corps d'un ennemi tué. Il reste, avec son volume, et fait partie du décor : il peut arrêter les balles et les goules « s'ils prennent trop d'espace » (porteur, 2026-12-25). La règle exacte reste à écrire (cahier § 5 et § 8).
 
 **Pénombre** :
 Un endroit peu éclairé, jamais noir : un rez-de-chaussée que seules ses fenêtres éclairent, le dessous de l'escalier du marché. On y voit bien ce qui est dans la lumière ; depuis la lumière, on ne voit pas ce qui s'y passe.
