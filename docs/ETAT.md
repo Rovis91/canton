@@ -247,6 +247,39 @@ Suivis, hors de E3 :
 
 À la fusion dans `main` : la session de E4 touche aussi le cahier (carte, règles de E4, volume de jeu des ennemis) et `main` porte E2 validée (`e0d81a6`) ; `DIRECTION_E3.html` affiche les planches du porteur par un chemin relatif qui part de la copie de travail (`../../../../docs/carte/images/`), à remplacer par `carte/images/` ; `DECISIONS.md` porte deux fois la réponse sur la barricade (ici, et la ligne du 2026-12-25 sur la solidité modifiée par `main`) : n'en garder qu'une ; l'en-tête du cahier (v0.8) tient sur une ligne, conflit certain si `main` a touché le cahier ; `GLOSSARY.md`, `package.json` et `.claude/launch.json` sont touchés des deux côtés.
 
+## Son
+
+Mis à jour le 2026-12-25. Branche `claude/son-design-sonore-291c5c`, pas fusionnée. Spec : issue #41 ; tickets #42 (banque), #43 (moteur), #44 (page). La banque est cherchée dès E3 à la demande de la session principale ; les sons n'entrent dans le jeu qu'à E6, comme le dit le cahier (à reporter dans `DECISIONS.md` à la fusion).
+
+**Fait**
+
+- Banque : 71 candidats pour 29 bruits, 163 fichiers, 2,48 Mo (0,7 à 1,3 Mo une fois un candidat choisi par bruit), tous en CC0 et inscrits dans `SONS.md`. `outils/blender/banque-son.py` les refait depuis les originaux, qui ne sont pas dans le dépôt.
+- Moteur : `src/son/moteur.ts` (mode d'emploi en tête du fichier), règles dans `acoustique.ts`. Il prend l'endroit au format de la carte de E4. Rien n'est branché dans `src/jeu/` ni `src/echantillon/`.
+- Page d'écoute : `Lancer Son.cmd`, port 4185, mode d'emploi `MODE_D_EMPLOI_SON.md`. Ce qu'on entendra : `SON_PROPOSITION.md`.
+
+**Mesuré dans le navigateur, sur la page construite**
+
+- Temps pour perdre 40 dB : petite pièce 0,12 s, cour 0,34 s, rue 0,58 s, halle 0,72 s ; retour de façade dans la rue seulement (+18 dB à 0,19 s).
+- Un mur retire 8,5 à 9,3 dB en tout, 21 à 23 dB dans les aigus.
+- Goule derrière un mur à 3 m, avant de frapper : au moins 18 dB au-dessus du fond ; au repos à 6 m : au moins 5 dB. Dans les cinq natures de lieu, pour chaque goule et chaque vent.
+- Les cinq situations et les 71 candidats jouent, aucune erreur dans la console.
+
+**Pas vérifié**
+
+- **Personne n'a rien écouté.** L'agent n'a pas d'oreilles : beauté des sons, naturel des échos, reconnaissance du sol, goule entendue sous une rafale, boucle du vent (petit saut au raccord du candidat B), tout cela est au porteur.
+- Safari et Firefox ; le coût du moteur sur une machine faible ; le bouton « Copier » a été refusé par le navigateur d'essai (le texte se sélectionne alors, Ctrl + C) ; le lanceur a été essayé en ligne de commande, pas par double-clic.
+
+**À savoir au moment de brancher (E6)**
+
+- Donner `degage` au moteur entre deux salles du même lieu : la carte de E4 nomme pareil deux bâtiments couverts d'un même lieu, le moteur les prendrait pour une seule salle. Prévoir aussi `endroit()` qui rend `null`.
+- L'écho est celui du lieu du joueur, même pour un bruit né ailleurs (raccourci noté dans `moteur.ts`).
+- Manquent : mitrailleuse lourde, tourelles, bidons, interface.
+
+**En attente du porteur**
+
+- Ses choix sur la page d'écoute et ses réponses aux questions fermées, dont : remplacer `src/jeu/tir.wav` par le pistolet qu'il aura coché.
+- S'il le veut, de meilleurs rechargements de pistolet à télécharger lui-même (adresses dans le mode d'emploi).
+
 ## Mineurs de E1 laissés ouverts
 
 Relevés par les revues, sans effet sur les critères ; à reprendre si le porteur les remarque, ou à E2 :

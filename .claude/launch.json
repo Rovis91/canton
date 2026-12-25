@@ -20,6 +20,12 @@
       "port": 4183
     },
     {
+      "name": "canton-son",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["vite", "preview", "--config", "vite.son.config.ts", "--port", "4185", "--strictPort"],
+      "port": 4185
+    },
+    {
       "name": "canton-sous-dossier",
       "runtimeExecutable": "npx",
       "runtimeArgs": ["vite", "preview", "--port", "4174", "--strictPort", "--base", "/canton/"],

@@ -1,0 +1,187 @@
+// Les cinq situations de la page d'écoute, jouées par le vrai moteur dans un quartier de poche. Ses endroits ont la forme de ceux
+// de la carte (E4) : le joueur y marche, le moteur ne sait rien de plus que ce que le jeu lui dira.
+import type { Ecouteur, Endroit, Marcheur, Position, Sol } from './acoustique.ts'
+import type { NomSon } from './banque.ts'
+import type { Moteur, Voix } from './moteur.ts'
+
+const HALLE: Endroit = { lieu: 'marché et mezzanine', nature: 'couvert' }
+const RUE: Endroit = { lieu: 'marché et mezzanine', nature: 'rue' }
+export const LIEUX = {
+  rue: { nom: 'Dans la rue', endroit: RUE },
+  cour: { nom: 'Dans une cour', endroit: { lieu: 'cour au banian', nature: 'ciel ouvert' } },
+  piece: { nom: 'Dans une petite pièce', endroit: { ...HALLE, acoustique: 'petite pièce' } },
+  halle: { nom: 'Dans la halle', endroit: HALLE },
+  pont: { nom: 'Sur un pont', endroit: { ...RUE, nature: 'pont' } },
+  terrasse: { nom: 'Sur une terrasse', endroit: { lieu: 'cour au banian', nature: 'terrasse' } },
+} satisfies Record<string, { nom: string; endroit: Endroit }>
+export type Lieu = keyof typeof LIEUX
+export type Arme = 'pistolet' | 'pompe' | 'assaut'
+
+const OREILLES: Ecouteur = { x: 0, y: 1.6, z: 0, lacet: 0 }
+/** Mètres par seconde. */
+const ALLURE: Record<Marcheur, number> = { joueur: 4, goule: 1.5 }
+const SOLS: Sol[] = ['pierre', 'bois', 'eau', 'sable', 'verre']
+const TIC = 0.05
+/** D'où part la goule, et à combien elle frappe, en mètres. */
+const DEPART = 28
+const PORTEE_DU_COUP = 1.5
+
+/** « 14 m, à ta gauche » : le joueur regarde vers le nord. */
+export function direction({ x, z }: Pick<Position, 'x' | 'z'>): string {
+  const cote = Math.abs(x) > Math.abs(z) ? (x < 0 ? 'à ta gauche' : 'à ta droite') : z < 0 ? 'devant toi' : 'derrière toi'
+  return `${Math.round(Math.hypot(x, z))} m, ${cote}`
+}
+
+/** `dire` écrit en direct ce qui se passe. Lancer une situation arrête la précédente. */
+export function creerSituations(moteur: Moteur, dire: (texte: string) => void) {
+  let arret = new AbortController()
+  /** La situation « Le fond du monde » est en cours : on y change de lieu sans tout relancer. */
+  let auFond = false
+  let goule: Position | undefined
+
+  const attendre = (secondes: number, signal: AbortSignal) =>
+    new Promise<void>((ok, non) => {
+      const minuterie = setTimeout(ok, secondes * 1000)
+      signal.addEventListener('abort', () => (clearTimeout(minuterie), non(signal.reason)), { once: true })
+    })
+
+  function arreter() {
+    arret.abort()
+    goule = undefined
+    auFond = false
+    moteur.taire()
+    dire('')
+  }
+
+  async function lancer(suite: (signal: AbortSignal) => Promise<void>) {
+    arreter()
+    const { signal } = (arret = new AbortController())
+    try {
+      await suite(signal)
+      if (!signal.aborted) dire('')
+    } catch (erreur) {
+      if (!signal.aborted) throw erreur
+    }
+  }
+
+  const { jouer } = moteur
+  /** Le joueur est là, et le lieu a le temps de s'installer. */
+  async function aller(lieu: Lieu, signal: AbortSignal) {
+    moteur.ecouter(OREILLES, LIEUX[lieu].endroit)
+    await attendre(0.6, signal)
+  }
+  async function tirer(arme: Arme, signal: AbortSignal, d_ou?: { position: Position; endroit: Endroit }) {
+    // Le fusil d'assaut par trois, à la cadence d'une rafale.
+    for (let i = 0; i < (arme === 'assaut' ? 3 : 1); i++) {
+      jouer(`tir-${arme}`, d_ou)
+      await attendre(0.11, signal)
+    }
+  }
+  const eau = () => void jouer('fond-eau', { position: { x: -8, y: 0, z: 0 }, endroit: RUE, boucle: true })
+
+  return {
+    arreter,
+
+    tir: (arme: Arme, lieux: Lieu[]) =>
+      lancer(async (signal) => {
+        for (const lieu of lieux) {
+          dire(LIEUX[lieu].nom)
+          await aller(lieu, signal)
+          await tirer(arme, signal)
+          await attendre(2.6, signal)
+        }
+      }),
+
+    /** Toujours à 12 m devant ; seul le mur change. */
+    mur: (quoi: Arme | 'goule-alerte', murs: boolean[]) =>
+      lancer(async (signal) => {
+        for (const mur of murs) {
+          dire(mur ? 'Tu es dans la rue, le bruit est dans la halle, derrière le mur' : 'Tu es dans la rue, le bruit aussi')
+          await aller('rue', signal)
+          const d_ou = { position: { x: 0, y: 1.6, z: -12 }, endroit: mur ? HALLE : RUE }
+          if (quoi === 'goule-alerte') jouer(quoi, d_ou)
+          else await tirer(quoi, signal, d_ou)
+          await attendre(3.4, signal)
+        }
+      }),
+
+    pas: (qui: Marcheur) =>
+      lancer(async (signal) => {
+        await aller('rue', signal)
+        const marcher = moteur.creerMarcheur(qui)
+        const metres = qui === 'joueur' ? 12 : 6
+        for (const sol of SOLS) {
+          dire(`${qui === 'joueur' ? 'Tu marches' : 'Une goule marche, à 4 m de toi,'} sur ${{ pierre: 'la pierre', bois: 'le bois', eau: 'l’eau', sable: 'le sable', verre: 'le verre cassé' }[sol]}`)
+          for (let m = 0; m < metres; m += ALLURE[qui] * TIC) {
+            marcher(ALLURE[qui] * TIC, sol, qui === 'goule' ? { position: { x: -3 + (6 * m) / metres, y: 0, z: -3 } } : undefined)
+            await attendre(TIC, signal)
+          }
+        }
+      }),
+
+    /** Elle part de la halle, derrière le mur, entre dans la rue à mi-chemin et vient frapper. */
+    goule: (souffle: 'continu' | 'par moments', finie: () => void) =>
+      lancer(async (signal) => {
+        await aller('rue', signal)
+        moteur.fond(true)
+        dire('Elle est quelque part. Appuie sur « Je l’entends » dès que tu l’entends.')
+        const angle = Math.random() * 2 * Math.PI
+        const marcher = moteur.creerMarcheur('goule')
+        let respire: Voix | undefined
+        let prochain = 0
+        for (let d = DEPART; d > PORTEE_DU_COUP; d -= ALLURE.goule * TIC) {
+          goule = { x: d * Math.cos(angle), y: 1.5, z: d * Math.sin(angle) }
+          const ici = { position: goule, endroit: d > DEPART / 2 ? HALLE : RUE }
+          respire?.placer(goule, ici.endroit)
+          if ((prochain -= TIC) <= 0) {
+            respire = jouer('goule-repos', ici)
+            prochain = souffle === 'continu' ? 2.6 : 4 + 3 * Math.random()
+          }
+          marcher(ALLURE.goule * TIC, 'pierre', ici)
+          await attendre(TIC, signal)
+        }
+        respire?.arreter()
+        jouer('goule-attaque', { position: goule!, endroit: RUE })
+        await attendre(0.9, signal)
+        jouer('joueur-touche')
+        goule = undefined
+        finie()
+        await attendre(1.2, signal)
+      }),
+    /** Où elle était quand il l'a entendue ; arrête la situation. */
+    entendue(): string | undefined {
+      const la = goule
+      if (!la) return undefined
+      arreter()
+      return direction(la)
+    },
+
+    /** Le fond, sans fin, jusqu'à « Tout arrêter ». */
+    fond: (lieu: Lieu) => {
+      if (!auFond) {
+        arreter()
+        auFond = true
+        arret = new AbortController()
+        eau()
+      }
+      moteur.ecouter(OREILLES, LIEUX[lieu].endroit)
+      moteur.fond(true)
+      dire(`Le fond, ${LIEUX[lieu].nom.toLowerCase()}. Il continue jusqu’à « Tout arrêter ».`)
+    },
+
+    /** Un candidat seul, dans la rue ; un pas s'entend par quatre. */
+    essayer: (nom: NomSon) =>
+      lancer(async (signal) => {
+        await aller('rue', signal)
+        if (nom === 'fond-vent') moteur.fond(true)
+        else if (nom === 'fond-eau') eau()
+        else
+          for (let i = 0; i < (nom.includes('pas-') ? 4 : 1); i++) {
+            jouer(nom)
+            await attendre(nom.startsWith('goule-pas') ? 0.95 : 0.5, signal)
+          }
+        await attendre(nom.startsWith('fond-') ? 8 : 5, signal)
+        if (nom.startsWith('fond-')) arreter()
+      }),
+  }
+}
