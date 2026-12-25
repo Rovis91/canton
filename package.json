@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "balayage": "node outils/balayage.ts",
+    "journal": "node outils/journal.ts",
     "typecheck": "tsc && tsc --project tsconfig.node.json"
   },
   "devDependencies": {

@@ -14,7 +14,6 @@ import { DISTANCE_ARRET, PAS_REPOS, PAS_SIGNAL, TYPES, aPortee, barrer, departsA
 import { MAX_ENNEMIS } from './navigation.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_JOUEUR, HAUTEUR_YEUX, JOUEUR, RAYON_JOUEUR, creerPartie as creerPartieDuJeu, type Commandes, type Options, type Partie } from './partie.ts'
 import { creerHasard } from './pas.ts'
-import { CIRCUIT, creerRobot } from './robot.ts'
 
 const { B } = DIFFICULTES
 /** Sauf demande, les coups de ces essais ne retirent rien : le joueur y tient aussi longtemps qu'il le faut. */
@@ -413,6 +412,7 @@ test('une boule enfermée, hors de portée de coup, est replacée au bout de 5 s
   // Sortie de la cage, elle rejoint le joueur et n'est plus replacée.
   avancer(partie, 600)
   expect(partie.etat.compteurs.replacements).toBe(1)
+  expect(partie.etat.journal.vagues.map((vague) => vague.replacements)).toEqual([1])
   expect(partie.etat.compteurs.coupsRecus).toBeGreaterThan(0)
   partie.liberer()
 })
@@ -893,23 +893,5 @@ test.for([
   expect(partie.etat.compteurs.coupsRecus).toBeGreaterThan(0)
   expect(auSol(partie.etat.joueur, joueur)).toBeLessThan(0.001)
   expect(partie.etat.compteurs.mursTraverses).toBe(0)
-  partie.liberer()
-})
-
-// --- La mesure ; le rejeu d'une partie est dans vagues.test.ts ---
-
-test('la mesure, trente boules et le robot sur le circuit du stand de tir pendant 30 s : trente en jeu, 0 mur traversé, des signaux et des coups', async () => {
-  const partie = await creerPartie({ ennemis: departsAuxEntrees(ENTREES, Array<TypeEnnemi>(30).fill('boule')) })
-  const robot = creerRobot(CIRCUIT)
-  let signaux = 0
-  for (let n = 0; n < 30 * 60; n++) {
-    partie.avancer(robot.commandes(partie.etat))
-    signaux += partie.etat.ennemis.filter((e) => e.signal).length
-  }
-  expect(partie.etat.ennemis).toHaveLength(30)
-  expect(partie.etat.compteurs).toMatchObject({ mursTraverses: 0, sorties: 0 })
-  // Plus d'un signal complet et plus d'un coup par ennemi.
-  expect(signaux).toBeGreaterThan(30 * PAS_SIGNAL)
-  expect(partie.etat.compteurs.coupsRecus).toBeGreaterThan(30)
   partie.liberer()
 })

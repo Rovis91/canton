@@ -6,7 +6,8 @@ import { ARENE } from './arene.ts'
 import { PISTOLET } from './arme.ts'
 import { DIFFICULTES, composerVague, sansDegat, type Difficulte } from './difficulte.ts'
 import { PAS_SIGNAL, TYPES, entreCentres, type TypeEnnemi } from './ennemis.ts'
-import { COMMANDES_NEUTRES, HAUTEUR_YEUX, JOUEUR, RAYON_JOUEUR, creerPartie, type Commandes, type Partie } from './partie.ts'
+import type { Journal } from './journal.ts'
+import { COMMANDES_NEUTRES, HAUTEUR_YEUX, JOUEUR, RAYON_JOUEUR, creerPartie, type Commandes, type Options, type Partie } from './partie.ts'
 import { circuitArene, creerRobot } from './robot.ts'
 
 const { B } = DIFFICULTES
@@ -274,9 +275,9 @@ test('C20 : un coup plus fort que ce qu’il reste de vie la laisse à zéro, ja
 
 // --- Rejeu ---
 
-test('deux parties de même graine et de même préréglage, le robot du circuit tirant sur les vagues : le même état, pas après pas, jusqu’à la mort', async () => {
-  async function jouer(graine: number) {
-    const partie = await creerPartie({ decor: ARENE, graine, difficulte: DIFFICULTES.C })
+test('une partie rejouée d’après son journal (décor, préréglage, graine) avec les mêmes commandes, le robot du circuit tirant sur les vagues : le même état, pas après pas, jusqu’à la mort, et le même journal', async () => {
+  async function jouer(options: Options) {
+    const partie = await creerPartie(options)
     const robot = creerRobot(circuitArene)
     const etats: unknown[] = []
     for (let n = 0; n < 60 * 60 && !partie.etat.finie; n++) {
@@ -288,8 +289,20 @@ test('deux parties de même graine et de même préréglage, le robot du circuit
     partie.liberer()
     return fin
   }
-  const a = await jouer(7)
-  expect(await jouer(7)).toEqual(a)
+  const a = await jouer({ decor: ARENE, graine: 7, difficulte: DIFFICULTES.C, rang: 3, date: '2026-12-25T10:00:00.000Z', version: 'essai' })
+  // Le journal tel qu'un fichier exporté le rend : il dit de quoi recréer la partie.
+  const journal: Journal = JSON.parse(JSON.stringify(a.etat.journal))
+  const rejouee = await jouer({
+    decor: [ARENE].find((decor) => decor.nom === journal.decor),
+    difficulte: Object.values(DIFFICULTES).find((difficulte) => difficulte.nom === journal.difficulte),
+    graine: journal.graine,
+    rang: journal.rang!,
+    date: journal.date!,
+    version: journal.version!,
+  })
+  expect(rejouee).toEqual(a)
+  expect(journal).toEqual(a.etat.journal)
+  expect(journal).toMatchObject({ decor: ARENE.nom, difficulte: DIFFICULTES.C.nom, graine: 7, duree: a.etat.pas })
   // La partie a été mouvementée : une vague au moins, des coups reçus.
   expect(a.etat.vague).toBeGreaterThanOrEqual(1)
   expect(a.etat.compteurs.coupsRecus).toBeGreaterThan(0)

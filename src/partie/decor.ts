@@ -52,6 +52,8 @@ export interface Entree {
 }
 
 export interface Decor {
+  /** Son nom, que la partie recopie dans son journal. */
+  nom?: string
   paves: Pave[]
   /** Où le joueur commence, et où il recommence s'il sort du décor. */
   depart: { x: number; z: number }
@@ -111,6 +113,7 @@ export const ENTREES: [number, number][] = [
 ]
 
 export const STAND_DE_TIR: Decor = {
+  nom: 'stand de tir',
   depart: { x: 0, z: 0 },
   entrees: ENTREES.map(([x, z]) => ({ x, z, pieds: 0 })),
   paves: [

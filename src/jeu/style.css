@@ -75,14 +75,13 @@ body {
   z-index: 1;
 }
 
-/* Le résultat de la mesure : un texte que l'on peut sélectionner et copier à la main. */
+/* Le résultat de la mesure, lu à l'écran. */
 #resultat {
   margin: 0;
   font: inherit;
   font-size: 0.9rem;
   text-align: left;
   white-space: pre-wrap;
-  user-select: text;
 }
 
 #resultat:empty {

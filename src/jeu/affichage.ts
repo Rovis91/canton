@@ -1,15 +1,13 @@
 // L'affichage : lit le décor et l'état de la partie, ne décide de rien.
 // three 0.188, WebGLRenderer, réglages de couleur par défaut : docs/recherche/three.md.
 import * as THREE from 'three'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { ARENE, EMPLACEMENTS, ENTREES_ARENE, POINTS_D_ACHAT, type Surface } from '../partie/arene.ts'
-import { ENTREES, STAND_DE_TIR, TRAVEES, type Decor, type Pave, type TypePave } from '../partie/decor.ts'
+import type { Pave, TypePave } from '../partie/decor.ts'
 import { TYPES, type TypeEnnemi } from '../partie/ennemis.ts'
 import type { NomArme } from '../partie/arme.ts'
-import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR, type Etat } from '../partie/partie.ts'
+import { HAUTEUR_YEUX, type Etat } from '../partie/partie.ts'
 import { nomCarte } from './mesure.ts'
 import type { Vue } from './touches.ts'
-import fichierArcade from './arcade.glb?url'
 
 const CHAMP = 75 // champ de vision vertical, en degrés
 const CHAMP_VISEE = 55
@@ -112,6 +110,7 @@ function planches({ centre, taille }: (typeof EMPLACEMENTS)[keyof typeof EMPLACE
   })
 }
 
+// Asynchrone pour que le refus de WebGL arrive à qui l'appelle comme un échec de démarrage, avec celui de la partie.
 export async function creerAffichage(canvas: HTMLCanvasElement) {
   const moteur = new THREE.WebGLRenderer({ canvas, antialias: true })
   const scene = new THREE.Scene()
@@ -128,20 +127,13 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
 
   const carte = quadrillage()
   const materiaux = new Map<TypePave, THREE.Material>()
-  // Deux décors, un seul montré à la fois : l'arène, où l'on joue, et le stand de tir, où tourne encore la mesure de E1.
-  function construire({ paves }: Decor): THREE.Group {
-    const groupe = new THREE.Group()
-    for (const pave of paves) {
-      if (pave.type === 'travee') continue // dessinée par le module d'arcade chargé, plus bas
-      if (!materiaux.has(pave.type))
-        materiaux.set(pave.type, new THREE.MeshLambertMaterial({ color: TEINTES[pave.type], map: carte }))
-      groupe.add(maillePave(pave, materiaux.get(pave.type)!))
-    }
-    scene.add(groupe)
-    return groupe
+  const arene = new THREE.Group()
+  for (const pave of ARENE.paves) {
+    if (!materiaux.has(pave.type))
+      materiaux.set(pave.type, new THREE.MeshLambertMaterial({ color: TEINTES[pave.type], map: carte }))
+    arene.add(maillePave(pave, materiaux.get(pave.type)!))
   }
-  const arene = construire(ARENE)
-  const stand = construire(STAND_DE_TIR)
+  scene.add(arene)
   const marqueEntree = new THREE.MeshBasicMaterial({ color: TEINTE_ENTREE })
   const interaction = new THREE.MeshBasicMaterial({ color: TEINTE_INTERACTION })
   // Les marques sont dessinées par-dessus le sol qu'elles touchent presque : sans décalage, les deux se mêlent de loin.
@@ -155,28 +147,6 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
     arene.add(barricade.cadre, ...barricade.planches)
     return barricade
   })
-  for (const [x, z] of ENTREES) stand.add(carre({ x: [x - 1, x + 1], z: [z - 1, z + 1], niveau: 0 }, marqueEntree))
-
-  // Le module d'arcade, produit par le script Blender (outils/module_arcade.py) : chargé une fois, posé sur chaque travée.
-  // https://threejs.org/docs/pages/GLTFLoader.html
-  const arcade = (await new GLTFLoader().loadAsync(fichierArcade)).scene
-  const teinteTravee = new THREE.MeshLambertMaterial({ color: TEINTES.travee })
-  arcade.traverse((objet) => {
-    if (objet instanceof THREE.Mesh) objet.material = teinteTravee
-  })
-  const module = new THREE.Box3().setFromObject(arcade).getSize(new THREE.Vector3())
-  for (const [x, z] of TRAVEES) {
-    const travee = arcade.clone()
-    travee.position.set(x, 0, z)
-    stand.add(travee)
-  }
-
-  // Le joueur vu de l'extérieur : seulement en vue fixe (robot, mesure).
-  const joueur = new THREE.Mesh(
-    new THREE.CapsuleGeometry(RAYON_JOUEUR, HAUTEUR_JOUEUR - 2 * RAYON_JOUEUR),
-    new THREE.MeshLambertMaterial({ color: 0x2f6fde }),
-  )
-  scene.add(joueur)
 
   // Les ennemis : des sphères créées à la demande, une par ennemi en jeu, à la taille de son type.
   const ennemis: THREE.Mesh<THREE.SphereGeometry, THREE.MeshLambertMaterial>[] = []
@@ -219,8 +189,6 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
 
   return {
     moteur,
-    /** Dimensions mesurées du module d'arcade une fois chargé, en mètres : largeur, hauteur, profondeur. */
-    module: module.toArray(),
     carte: (() => {
       const gl = moteur.getContext()
       const nom = nomCarte(gl.getParameter(gl.RENDERER), null)
@@ -240,21 +208,14 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
       marque.position.set(...point)
       marque.visible = true
     },
-    /**
-     * Dessine une image : le joueur est placé entre ses deux derniers pas (part de 0 à 1) pour un mouvement fluide.
-     * Sans vue, c'est la mesure : le stand de tir, vu d'une caméra fixe, en hauteur, qui couvre la salle. Avec une vue, l'arène.
-     */
-    dessiner(avant: Pick<Etat, 'joueur' | 'ennemis'>, etat: Etat, part: number, vue: Vue | null) {
+    /** Dessine une image, vue des yeux du joueur : il est placé entre ses deux derniers pas (part de 0 à 1) pour un mouvement fluide. */
+    dessiner(avant: Pick<Etat, 'joueur' | 'ennemis'>, etat: Etat, part: number, vue: Vue) {
       const entre = (a: Position, b: Position) => ({ x: a.x + (b.x - a.x) * part, pieds: a.pieds + (b.pieds - a.pieds) * part, z: a.z + (b.z - a.z) * part })
       const { x, pieds, z } = entre(avant.joueur, etat.joueur)
       // Viser et recharger s'animent au même rythme quel que soit celui des images (30 % du chemin par soixantième de seconde).
       const maintenant = performance.now()
       const lissage = 1 - 0.7 ** Math.min(6, (maintenant - derniereImage) * 0.06)
       derniereImage = maintenant
-      joueur.visible = stand.visible = vue === null
-      arene.visible = vue !== null
-      arme.visible = vue !== null
-      joueur.position.set(x, pieds + HAUTEUR_JOUEUR / 2, z)
       for (let i = 0; i < Math.max(ennemis.length, etat.ennemis.length); i++) {
         let bloc = ennemis[i]
         if (!bloc) {
@@ -291,17 +252,11 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
       const proportions = PROPORTIONS[etat.arme.portees[etat.arme.enMain]!.nom]
       arme.scale.set(...proportions)
       arme.position.z = -0.45 - (proportions[2] - 1) * 0.2
-      if (vue) {
-        camera.position.set(x, pieds + HAUTEUR_YEUX, z)
-        // Le recul relève la vue ; viser resserre le champ ; recharger fait sortir l'arme du cadre.
-        camera.rotation.set(Math.min(Math.PI / 2, vue.tangage + (etat.arme.recul * Math.PI) / 180), vue.lacet, 0)
-        camera.fov += ((etat.arme.vise ? CHAMP_VISEE : CHAMP) - camera.fov) * lissage
-        arme.position.y += ((etat.arme.recharge > 0 ? -0.7 : -0.2) - arme.position.y) * lissage
-      } else {
-        camera.position.set(0, 26, 17)
-        camera.lookAt(0, 0, 1.5)
-        camera.fov = CHAMP
-      }
+      camera.position.set(x, pieds + HAUTEUR_YEUX, z)
+      // Le recul relève la vue ; viser resserre le champ ; recharger fait sortir l'arme du cadre.
+      camera.rotation.set(Math.min(Math.PI / 2, vue.tangage + (etat.arme.recul * Math.PI) / 180), vue.lacet, 0)
+      camera.fov += ((etat.arme.vise ? CHAMP_VISEE : CHAMP) - camera.fov) * lissage
+      arme.position.y += ((etat.arme.recharge > 0 ? -0.7 : -0.2) - arme.position.y) * lissage
       camera.updateProjectionMatrix()
       moteur.render(scene, camera)
     },

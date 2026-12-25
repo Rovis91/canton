@@ -1,5 +1,11 @@
 import { expect, test } from 'vitest'
-import { compterImages, nomCarte, texteMesure } from './mesure.ts'
+import { ARENE, EMPLACEMENTS } from '../partie/arene.ts'
+import { distanceAuVolume } from '../partie/decor.ts'
+import { DISTANCE_ARRET, TYPES } from '../partie/ennemis.ts'
+import { MAX_ENNEMIS } from '../partie/navigation.ts'
+import { COMMANDES_NEUTRES, JOUEUR, creerPartie } from '../partie/partie.ts'
+import { circuitArene, creerRobot } from '../partie/robot.ts'
+import { PARTIE_DE_MESURE, compterImages, nomCarte, texteMesure } from './mesure.ts'
 
 /** Horodatages (ms) d'images séparées par ces intervalles. */
 function images(intervalles: number[]) {
@@ -53,6 +59,7 @@ test('le nom de la carte vient de RENDERER s’il nomme une carte, sinon de l’
 test('le résultat dit la part, le nombre, le seuil, la carte, la fréquence, les deux résolutions et le temps joué', () => {
   const compte = compterImages(images([...Array(19).fill(16), 30]))
   const texte = texteMesure(compte, 'ANGLE (Intel UHD)', [1920, 1080], [1280, 720], 312.4, new Date(2026, 11, 23, 22, 10))
+  expect(texte).toContain('mesure dans l’arène')
   expect(texte).toContain('Images en retard : 5,0 % (1 sur 20) — seuil 5 % : tenu')
   expect(texte).toContain('Carte graphique : ANGLE (Intel UHD)')
   expect(texte).toContain('63 Hz')
@@ -62,4 +69,54 @@ test('le résultat dit la part, le nombre, le seuil, la carte, la fréquence, le
   const lent = texteMesure(compterImages(images(Array(30).fill(25))), 'inconnue', [1920, 1080], [1280, 720], 0, new Date())
   expect(lent).toContain('seuil 5 % : dépassé')
   expect(lent).toContain('pas fiable')
+})
+
+// --- La partie de la mesure (ticket #17, spec E2, « Mesure ») ---
+
+test('la partie de la mesure : 30 s dans l’arène, trente boules en jeu, le robot du circuit avance au milieu d’elles sans recevoir de dégât ni traverser de mur', async () => {
+  const partie = await creerPartie(PARTIE_DE_MESURE)
+  const robot = creerRobot(circuitArene)
+  const depart = { ...partie.etat.joueur }
+  let auPlusLoin = 0
+  for (let n = 0; n < 30 * 60; n++) {
+    partie.avancer(robot.commandes(partie.etat))
+    expect(partie.etat.ennemis).toHaveLength(MAX_ENNEMIS)
+    auPlusLoin = Math.max(auPlusLoin, Math.hypot(partie.etat.joueur.x - depart.x, partie.etat.joueur.z - depart.z))
+  }
+  expect(partie.etat.journal.decor).toBe(ARENE.nom)
+  expect(partie.etat.ennemis.every((e) => e.type === 'boule')).toBe(true)
+  // Les boules le rejoignent et le frappent, sans rien lui retirer : il est encore en vie à la fin, et la partie n'a pas lancé de vague.
+  expect(partie.etat.compteurs.coupsRecus).toBeGreaterThan(0)
+  expect(partie.etat).toMatchObject({ vie: JOUEUR.vie, finie: false, vague: 0 })
+  expect(partie.etat.compteurs).toMatchObject({ mursTraverses: 0, sorties: 0 })
+  expect(auPlusLoin).toBeGreaterThan(10)
+  partie.liberer()
+})
+
+test('la mesure laisse intacte la partie du joueur qui attend : après la création, l’avance et la libération de la partie de mesure, aucun ennemi ne traverse sa barricade debout', async () => {
+  // Le joueur est dans la halle, derrière la barricade de la porte est ; une boule arrive par la rue du canal, de l'autre côté.
+  // Cette barricade est incassable (les coups ne retirent rien) : la boule n'a que le détour, par la place et la porte sud-est.
+  const partie = await creerPartie({ ...PARTIE_DE_MESURE, depart: { x: 22, z: 10 }, barricades: ['porteEst'], ennemis: [{ type: 'boule', x: 28, z: 10 }] })
+  const { rayon } = TYPES.boule
+  const avancer = (pas: number, avant = 0) => {
+    for (let n = 0; n < pas; n++) {
+      partie.avancer({ ...COMMANDES_NEUTRES, avant })
+      // Son corps ne recoupe jamais le volume de la barricade.
+      expect(distanceAuVolume(partie.etat.ennemis[0]!, EMPLACEMENTS.porteEst), `pas ${partie.etat.pas}`).toBeGreaterThanOrEqual(rayon)
+    }
+  }
+  avancer(30)
+  // Pendant que cette partie attend, la mesure joue la sienne sur la même arène, puis la libère.
+  const mesure = await creerPartie(PARTIE_DE_MESURE)
+  const robot = creerRobot(circuitArene)
+  for (let n = 0; n < 120; n++) mesure.avancer(robot.commandes(mesure.etat))
+  mesure.liberer()
+  // À la reprise, le joueur fait un mètre vers le nord : la boule redemande son chemin. Elle finit par le rejoindre, par le détour.
+  avancer(10, 1)
+  avancer(15 * 60)
+  const { joueur, ennemis } = partie.etat
+  expect(Math.hypot(ennemis[0]!.x - joueur.x, ennemis[0]!.z - joueur.z)).toBeLessThan(rayon + DISTANCE_ARRET + 0.5)
+  expect(ennemis[0]!.x).toBeLessThan(EMPLACEMENTS.porteEst.centre[0])
+  expect(partie.etat.emplacements.find((e) => e.nom === 'porteEst')).toMatchObject({ etat: 'intacte' })
+  partie.liberer()
 })

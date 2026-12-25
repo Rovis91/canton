@@ -4,6 +4,7 @@ import { STAND_DE_TIR, distanceAuVolume, horsDuDecor, type Decor } from './decor
 import { ARMES, PART_BOITE, creerArme, type EtatArme, type NomArme } from './arme.ts'
 import { DEPLACEMENT, acceleration, versVitesse, vitesseDeSaut } from './deplacement.ts'
 import { DIFFICULTES, composerVague, type Difficulte } from './difficulte.ts'
+import type { Journal } from './journal.ts'
 import { PAS_MARQUE, barrer, creerEnnemis, type Barricade, type Depart, type EtatEnnemi } from './ennemis.ts'
 import { MAX_ENNEMIS, creerNavigation } from './navigation.ts'
 import { PAS, creerHasard, enPas } from './pas.ts'
@@ -146,6 +147,8 @@ export interface Etat {
   /** Le joueur est mort : la partie n'avance plus. */
   finie: boolean
   evenements: Evenement[]
+  /** Le journal de la partie, tenu par elle : le jeu et les simulations en tirent le même. */
+  journal: Journal
   compteurs: {
     mursTraverses: number
     /** Retours au départ du décor après une sortie de la salle ou de l'arène. */
@@ -186,6 +189,10 @@ export interface Options {
   graine?: number
   /** Remplace le générateur à graine, pour les tests. */
   hasard?: () => number
+  /** Recopiés tels quels dans le journal, sans que la partie s'en serve : son rang dans ce navigateur, sa date, le numéro de version du jeu. */
+  rang?: number
+  date?: string
+  version?: string
 }
 
 export async function creerPartie(options: Options = {}): Promise<Partie> {
@@ -216,6 +223,32 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   let vz = 0
   /** Axes sur lesquels le dernier pas a été arrêté par le décor. */
   let bloque = { x: false, z: false }
+  const journal: Journal = {
+    rang: options.rang ?? null,
+    date: options.date ?? null,
+    version: options.version ?? null,
+    decor: decor.nom ?? null,
+    difficulte: difficulte.nom,
+    graine: options.graine ?? 1,
+    vagueDeMort: null,
+    duree: 0,
+    argentGagne: 0,
+    argentDepense: 0,
+    partConstructions: 0,
+    toutAchete: null,
+    vagues: [],
+  }
+  /** Ouvre la vague suivante du journal, dès l'intermède qui la précède : les achats et les poses de cet intermède sont pour elle. */
+  const ouvrir = (numero: number) => journal.vagues[journal.vagues.push({ numero, duree: 0, entreDeuxDerniers: null, achats: [], constructions: [], detruites: [], degats: [], replacements: 0 }) - 1]!
+  let vagueDuJournal = ouvrir(1)
+  /** Ce que le joueur a dépensé en poses et en réparations. */
+  let construit = 0
+  /** Les pas où sont morts les deux derniers ennemis tués de la vague en cours. */
+  let morts: number[] = []
+  /** Pour chaque ennemi qui donne au joueur le signal d'un coup, depuis combien de pas l'état le montre : c'est ce que l'écran a affiché avant le dégât. */
+  let signaux = new Map<number, number>()
+  /** « Tout est acheté » : les deux armes payantes au moins une fois, et les trois atouts. */
+  const TOUT: string[] = [...Object.keys(ARMES).filter((nom) => nom !== 'pistolet'), ...Object.keys(ATOUTS)]
   const etat: Etat = {
     pas: 0,
     joueur: { x: 0, z: 0, pieds: 0, auSol: false },
@@ -238,7 +271,18 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     signal: false,
     finie: false,
     evenements: [],
+    journal,
     compteurs: { mursTraverses: 0, sorties: 0, tues: 0, coupsRecus: 0, replacements: 0 },
+  }
+  function gagner(montant: number) {
+    etat.argent += montant
+    journal.argentGagne += montant
+  }
+  function depenser(prix: number, construction: boolean) {
+    etat.argent -= prix
+    journal.argentDepense += prix
+    if (construction) construit += prix
+    journal.partConstructions = journal.argentDepense > 0 ? construit / journal.argentDepense : 0
   }
 
   function lireJoueur() {
@@ -315,7 +359,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     if (!etat.liste || !article) return
     const { nom, prix } = article
     if (article.etat !== 'disponible') return void etat.evenements.push({ type: 'refus', article: nom, raison: article.etat })
-    etat.argent -= prix
+    depenser(prix, false)
     if (nom === 'pompe' || nom === 'assaut') arme.porter(nom)
     else if (nom === 'munitions') arme.remplir(1)
     else if (nom === 'soins') etat.vie = etat.vieMax
@@ -326,6 +370,9 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       if (nom === 'bricoleur') etat.rabais = ATOUTS.bricoleur.rabais
     }
     etat.evenements.push({ type: 'achat', article: nom, point: etat.liste.point, prix })
+    vagueDuJournal.achats.push({ article: nom, point: etat.liste.point, prix })
+    const achetes = journal.vagues.flatMap((v) => v.achats.map((a): string => a.article))
+    if (journal.toutAchete === null && TOUT.every((article) => achetes.includes(article))) journal.toutAchete = vagueDuJournal.numero
   }
 
   return {
@@ -350,7 +397,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
           const touche = ennemis.tirer(yeux, balle, distance ?? PORTEE, degats)
           if (touche?.mort) {
             etat.compteurs.tues++
-            etat.argent += difficulte.ennemis[touche.type].gain
+            morts = [...morts.slice(-1), etat.pas]
+            gagner(difficulte.ennemis[touche.type].gain)
             // Munitions lâchées : par tirage à graine, et seulement si le joueur porte une seconde arme. La boîte reste où l'ennemi est mort.
             if (arme.etat.portees[1] && hasard() < difficulte.chanceMunitions) etat.boites.push({ x: touche.corps.x, z: touche.corps.z, pieds: touche.corps.pieds })
           }
@@ -417,6 +465,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
           etat.compteARebours = tenue = delai = 0
           // Les munitions lâchées pendant la vague précédente disparaissent à la fin de l'intermède qui l'a suivie.
           etat.boites = []
+          morts = []
           ;({ ennemis: attente, cadence } = composerVague(difficulte, etat.vague))
           etat.evenements.push({ type: 'vague', numero: etat.vague })
         }
@@ -430,9 +479,11 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         geste = { emplacement, pas: geste.emplacement === emplacement ? geste.pas + 1 : 1 }
         etat.invite.geste = geste.pas / PAS_DE_POSE
         if (geste.pas >= PAS_DE_POSE) {
-          etat.argent -= prix
+          const fait = action === 'poser' ? 'pose' : 'reparation'
+          depenser(prix, true)
           regler(emplacements.findIndex(([nom]) => nom === emplacement), difficulte.barricade.solidite)
-          etat.evenements.push({ type: action === 'poser' ? 'pose' : 'reparation', emplacement, prix })
+          etat.evenements.push({ type: fait, emplacement, prix })
+          vagueDuJournal.constructions.push({ geste: fait, emplacement, prix })
           etat.invite = inviter()
         }
       }
@@ -456,6 +507,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       etat.ennemis = ennemis.etat()
       etat.signal = etat.ennemis.some((e) => e.signal && e.vise === null)
       etat.compteurs.replacements += replacements
+      vagueDuJournal.replacements += replacements
       // Chaque coup retire à la barricade les dégâts de son type ; à zéro elle tombe, et les coups suivants du pas sont perdus.
       for (const [rang, e] of etat.emplacements.entries()) e.touche = --marques[rang]! > 0
       for (const { ennemi, type, barricade } of frappes) {
@@ -467,7 +519,9 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         marques[rang] = PAS_MARQUE
         e.touche = true
         etat.evenements.push({ type: 'frappe', emplacement: barricade, ennemi, degats })
-        if (e.solidite <= 0) etat.evenements.push({ type: 'chute', emplacement: barricade })
+        if (e.solidite > 0) continue
+        etat.evenements.push({ type: 'chute', emplacement: barricade })
+        vagueDuJournal.detruites.push(barricade)
       }
       for (const { ennemi, type } of coups) {
         // Tant qu'il en reste, l'armure prend sa part du coup, dans la limite de ce qu'il en reste ; la vie prend le reste.
@@ -477,18 +531,25 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         etat.vie = Math.max(0, etat.vie - (degats - pare))
         etat.compteurs.coupsRecus++
         etat.evenements.push({ type: 'coup', ennemi, degats })
+        // Le journal note ce que l'état a montré avant ce coup : les pas de signal de cet ennemi, comptés jusqu'au pas précédent.
+        vagueDuJournal.degats.push({ points: degats, signal: signaux.get(ennemi) ?? 0 })
       }
+      signaux = new Map(etat.ennemis.filter((e) => e.signal && e.vise === null).map((e) => [e.id, (signaux.get(e.id) ?? 0) + 1]))
       etat.finie = etat.vie <= 0
+      if (etat.finie) journal.vagueDeMort = etat.vague
+      if (etat.moment === 'vague') vagueDuJournal.duree++
       // La vague finit au pas où son dernier ennemi meurt : sa prime est versée et l'intermède commence.
       if (etat.moment === 'vague' && attente.length === 0 && etat.ennemis.length === 0) {
         etat.moment = 'intermede'
         etat.compteARebours = PAS_INTERMEDE
-        etat.argent += difficulte.prime
+        gagner(difficulte.prime)
         etat.evenements.push({ type: 'prime', montant: difficulte.prime })
+        vagueDuJournal.entreDeuxDerniers = morts.length === 2 ? morts[1]! - morts[0]! : null
+        vagueDuJournal = ouvrir(etat.vague + 1)
       }
       etat.restants = attente.length + etat.ennemis.length
       etat.liste = lister()
-      etat.pas++
+      journal.duree = ++etat.pas
     },
     liberer() {
       navigation.liberer()

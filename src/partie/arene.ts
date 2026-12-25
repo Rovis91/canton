@@ -139,6 +139,7 @@ const G = EPAISSEUR_GARDE_CORPS
 const M = EPAISSEUR / 2
 
 export const ARENE: Decor = {
+  nom: 'arène',
   // Le milieu de la place du marché.
   depart: { x: (place.x[0] + place.x[1]) / 2, z: (place.z[0] + place.z[1]) / 2 },
   entrees: Object.values(ENTREES_ARENE).map(({ x, z, niveau }) => ({ x: (x[0] + x[1]) / 2, z: (z[0] + z[1]) / 2, pieds: niveau })),

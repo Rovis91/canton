@@ -196,6 +196,8 @@ interface Maillage {
   detour: QueryFilter
   /** Chaque polygone : sa référence, son centre et, s'il est dans une surface marquée, le nom de celle-ci. */
   polygones: { ref: number; centre: Point; surface?: string }[]
+  /** Les surfaces fermées que portent en ce moment les drapeaux des polygones : celles de la dernière navigation qui s'en est servie. */
+  inscrites?: Set<string>
 }
 
 function mailler({ paves, surfaces = {} }: Decor): Maillage {
@@ -227,14 +229,19 @@ const maillages = new WeakMap<Decor, Maillage>()
 export async function creerNavigation(decor: Decor): Promise<Navigation> {
   await (recastPret ??= init())
   if (!maillages.has(decor)) maillages.set(decor, mailler(decor))
-  const { maillage, requete, detour, polygones } = maillages.get(decor)!
+  const partage = maillages.get(decor)!
+  const { maillage, requete, detour, polygones } = partage
   const surfaceDe = new Map(polygones.map((p) => [p.ref, p.surface]))
-  // Les drapeaux vivent dans le maillage, gardé d'une partie à l'autre : chaque partie repart de surfaces ouvertes, sinon elle
-  // ne se rejoue pas à l'identique (note de recherche, § 7).
-  // shortcut: deux parties en cours sur le même décor partagent ces drapeaux ; à séparer avant qu'une seconde partie tourne
-  // sur l'arène pendant que celle du joueur attend avec ses barricades (la mesure, ticket 17).
-  for (const { ref } of polygones) maillage.setPolyFlags(ref, PRATICABLE)
   const fermees = new Set<string>()
+  // Les drapeaux vivent dans le maillage, gardé d'une partie à l'autre et commun aux parties d'un même décor ; les surfaces
+  // fermées, elles, sont propres à chaque partie. Avant de lire le maillage, chaque navigation y inscrit donc les siennes si
+  // une autre y a écrit depuis : une partie neuve repart de surfaces ouvertes, sinon elle ne se rejoue pas à l'identique
+  // (note de recherche, § 7), et la partie du joueur, qui attend pendant la mesure, retrouve ses barricades.
+  const inscrire = () => {
+    if (partage.inscrites === fermees) return
+    for (const { ref, surface } of polygones) maillage.setPolyFlags(ref, surface !== undefined && fermees.has(surface) ? PRATICABLE | FERME : PRATICABLE)
+    partage.inscrites = fermees
+  }
   /** Monte à chaque surface fermée ou rouverte : un agent dont la cible date d'avant la redemande. */
   let changements = 0
   // Un groupe de navigation neuf par partie, prévu pour le nombre réel d'ennemis ; son filtre 0 est celui de tous les agents.
@@ -245,6 +252,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
    * surface marquée où l'on entre à ce point. null s'il n'y en a pas de complet.
    */
   const trajet = (de: Point, vers: Point, aTravers: boolean) => {
+    inscrire()
     const filter = aTravers ? requete.defaultFilter : detour
     const depart = requete.findNearestPoly(de, { filter, halfExtents: BOITE })
     const arrivee = requete.findNearestPoly(vers, { filter, halfExtents: BOITE })
@@ -270,6 +278,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
   }
   // Le point du maillage le plus proche, hors des surfaces fermées, ou null s'il n'y en a pas dans la boîte : joueur en pleine chute.
   const surLeMaillage = (x: number, y: number, z: number) => {
+    inscrire()
     const { success, point } = requete.findClosestPoint({ x, y, z }, { filter: detour, halfExtents: BOITE })
     return success ? point : null
   }
@@ -316,15 +325,16 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
       }
     },
     avancer() {
+      inscrire()
       // Toujours le pas fixe : avec le temps écoulé depuis la dernière image, le groupe n'est plus rejouable à l'identique.
       groupe.update(PAS)
     },
     fermer(surface, fermee) {
-      const refs = polygones.filter((p) => p.surface === surface)
-      if (refs.length === 0) throw new Error(`Surface de navigation inconnue : ${surface}`)
-      for (const { ref } of refs) maillage.setPolyFlags(ref, fermee ? PRATICABLE | FERME : PRATICABLE)
+      if (!polygones.some((p) => p.surface === surface)) throw new Error(`Surface de navigation inconnue : ${surface}`)
       if (fermee) fermees.add(surface)
       else fermees.delete(surface)
+      // Les drapeaux sont à réinscrire avant la prochaine lecture du maillage.
+      partage.inscrites = undefined
       changements++
     },
     chemin: (de, vers, aTravers = false) => trajet(de, vers, aTravers)?.longueur ?? null,

@@ -89,10 +89,10 @@ Le marquage au sol d'un point d'achat, 4 m de côté autour de sa borne. « Dans
 Ce qui s'achète à un point d'achat. Sa liste s'affiche dans le carré, chaque article avec sa touche, son prix et son état : possédé, rien à remplir, trop cher.
 
 **Décor** :
-Une liste de pavés et le point où le joueur commence, et recommence s'il en sort : l'arène, le stand de tir, ou un décor de test. Il porte aussi ses entrées et ses surfaces marquées.
+Une liste de pavés et le point où le joueur commence, et recommence s'il en sort : l'arène, le stand de tir, ou un décor de test. Il porte aussi son nom, que le journal recopie, ses entrées et ses surfaces marquées.
 
 **Surface marquée** :
-Un morceau du maillage de navigation, nommé, qui se ferme et se rouvre aux ennemis sans rien recalculer. L'arène en a une par liaison ; trois d'entre elles sont les emplacements.
+Un morceau du maillage de navigation, nommé, qui se ferme et se rouvre aux ennemis sans rien recalculer. L'arène en a une par liaison ; trois d'entre elles sont les emplacements. Chaque partie a ses surfaces fermées, même quand deux parties tournent sur le même décor.
 
 **Groupe de navigation** :
 Les ennemis en jeu tels que la navigation les fait avancer et s'éviter entre eux sur le maillage : prévu pour 30, neuf à chaque partie, détruit à la fin. Dans le code : `groupe`.
@@ -193,11 +193,11 @@ Le jeu en cours, avancé pas à pas, qui tourne à l'identique avec ou sans affi
 _Éviter_ : session, monde, simulation (réservé aux séries de parties automatiques)
 
 **Relance** :
-Une nouvelle partie commencée depuis l'écran de fin, en un clic : même difficulté, nouvelle graine.
+Une nouvelle partie commencée depuis l'écran de fin, en un clic : même difficulté, nouvelle graine. Le journal de la partie finie la note.
 _Éviter_ : restart, retry
 
 **Journal** :
-Le relevé d'une partie, vague par vague, que le joueur exporte en un clic.
+Le relevé d'une partie, tenu par la partie elle-même, vague par vague ; une vague du journal va de l'intermède qui la précède, où le joueur achète et construit pour elle, à sa fin. Il porte de quoi rejouer la partie avec ses commandes : son décor, son préréglage et sa graine. Le jeu y ajoute la relance et les images comptées et en retard, garde les journaux des 50 dernières parties dans le navigateur, et les enregistre tous dans un fichier par « Exporter le journal », sur le panneau de pause et l'écran de fin. `npm run journal` lit ce fichier et en tire les mesures du cahier.
 _Éviter_ : log, statistiques, replay
 
 **Simulation** :
@@ -231,7 +231,7 @@ Des centaines de départs et de directions tirés à graine sur un décor, sans 
 Un pas où le corps du joueur recoupe un élément du décor ou une construction debout, ou sort de la salle ou de l'arène.
 
 **Mesure** :
-Trente secondes avec 30 ennemis, en rendu 1920×1080, pendant lesquelles on compte les images en retard. Elle tourne dans le stand de tir tant qu'elle n'est pas passée dans l'arène.
+Trente secondes avec 30 ennemis, en rendu 1920×1080, pendant lesquelles on compte les images en retard. Elle se lance du panneau de pause et se joue dans l'arène, dans une partie à part : le robot du circuit y parcourt la boucle, vu par ses yeux, au milieu de trente boules qui ne lui retirent rien, et la partie du joueur attend, intacte. Son résultat se lit à l'écran.
 _Éviter_ : benchmark, test de performance
 
 **Image en retard** :

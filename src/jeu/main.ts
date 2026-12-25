@@ -3,14 +3,13 @@ import { Timer } from 'three'
 import type { Article, PointDAchat } from '../partie/achats.ts'
 import { ARENE } from '../partie/arene.ts'
 import type { NomArme } from '../partie/arme.ts'
-import { STAND_DE_TIR } from '../partie/decor.ts'
-import { DIFFICULTES, sansDegat, type NomDifficulte } from '../partie/difficulte.ts'
-import { departsAuxEntrees, type TypeEnnemi } from '../partie/ennemis.ts'
+import { DIFFICULTES, type NomDifficulte } from '../partie/difficulte.ts'
 import { PAS, creerPartie, type Etat, type EtatArticle, type Partie } from '../partie/partie.ts'
 import { circuitArene, creerRobot, type Robot } from '../partie/robot.ts'
 import { creerAffichage } from './affichage.ts'
 import { pasAJouer } from './horloge.ts'
-import { compterImages, texteMesure } from './mesure.ts'
+import { journalDuJeu, lireJournaux, rangerJournal, type Images } from './journaux.ts'
+import { PARTIE_DE_MESURE, RETARD_MS, compterImages, texteMesure } from './mesure.ts'
 import { creerSon } from './son.ts'
 import { CHIFFRES, TOUCHES, commandeChiffre, commandesClavier, tourner, type Vue } from './touches.ts'
 
@@ -45,12 +44,25 @@ function retenir() {
   }
 }
 
+// shortcut: le numéro de version est fixe ; l'empreinte du commit construit le remplace à la mise en ligne (ticket #19).
+const VERSION = 'locale'
+const stockage = () => localStorage
+/** Les journaux des dernières parties : en mémoire, d'où ils s'exportent, et recopiés dans le navigateur s'il veut bien. */
+let journaux = lireJournaux(stockage)
+/** Les images de la partie en cours, par vague de son journal, et l'instant de la précédente : null quand on ne joue pas. */
+let images: Images[] = []
+let imagePrecedente: number | null = null
+
 /** La graine de la partie en cours : tirée ici à chaque partie, jamais par la partie. */
 let graine = 0
-/** Une partie à la difficulté retenue. Le robot du circuit, que des ennemis barreraient, parcourt l'arène sans vagues. */
+/**
+ * Une partie à la difficulté retenue, avec ce que son journal recopie : son rang dans ce navigateur, sa date, la version.
+ * Le robot du circuit, que des ennemis barreraient, parcourt l'arène sans vagues.
+ */
 function creerLaPartie() {
   graine = Math.floor(Math.random() * 2 ** 32)
-  return creerPartie(robot ? { decor: ARENE, ennemis: [] } : { decor: ARENE, graine, difficulte: DIFFICULTES[reglages.difficulte] })
+  const identite = { rang: (journaux.at(-1)?.rang ?? 0) + 1, date: new Date().toISOString(), version: VERSION }
+  return creerPartie(robot ? { decor: ARENE, ennemis: [] } : { decor: ARENE, graine, difficulte: DIFFICULTES[reglages.difficulte], ...identite })
 }
 
 // Si le jeu ne peut pas démarrer (pas de WebGL, fichier manquant), l'écran le dit au lieu de rester muet.
@@ -72,8 +84,8 @@ const diagnostic = {
   get son() { return son.etat },
   get vue() { return vue },
   get mesure() { return mesure && { images: mesure.images.length, etat: mesure.partie.etat } },
+  get journaux() { return journaux },
   robot,
-  module: affichage.module,
 }
 Object.assign(globalThis, { canton: diagnostic })
 
@@ -128,6 +140,16 @@ function afficherPanneau() {
   bouton.textContent = finie ? 'Rejouer' : pas === 0 ? 'Cliquer pour jouer' : 'Reprendre'
   element('bilan').textContent = finie ? `Vague atteinte : ${vague} — Durée : ${Math.floor(secondes / 60)} min ${secondes % 60} s` : ''
   element('temps').textContent = pas === 0 ? '' : `Temps joué : ${secondes} s — Replacements : ${compteurs.replacements} — Sorties de l’arène : ${compteurs.sorties}`
+  garder(false)
+}
+
+/**
+ * Range le journal de la partie en cours, dès qu'elle a été jouée, avec ceux des parties précédentes. Le panneau le fait à
+ * chaque fois qu'il s'affiche (pause, mort) : ce qui s'exporte de là est à jour, et une partie quittée en pause n'est pas perdue.
+ */
+function garder(relance: boolean) {
+  if (prete && !robot && partie.etat.pas > 0) journaux = rangerJournal(journaux, journalDuJeu(partie.etat.journal, images, relance), stockage)
+  element('exporter').hidden = journaux.length === 0
 }
 
 /** Une nouvelle partie, à la difficulté retenue, avec une nouvelle graine. L'ancienne est libérée d'abord : le groupe de navigation de l'arène ne sert qu'une partie à la fois. */
@@ -136,6 +158,7 @@ async function recommencer() {
   choix.disabled = bouton.disabled = true
   partie.liberer()
   partie = await creerLaPartie()
+  images = []
   avant = { joueur: partie.etat.joueur, ennemis: partie.etat.ennemis }
   reste = 0
   message = { texte: '', fin: 0 }
@@ -185,7 +208,20 @@ async function capturerSouris() {
 bouton.addEventListener('click', () => {
   // La souris d'abord, dans le clic ; « Rejouer » prépare ensuite la nouvelle partie, même difficulté, nouvelle graine.
   void capturerSouris()
-  if (partie.etat.finie) void recommencer()
+  if (!partie.etat.finie) return
+  // Le journal de la partie finie note qu'elle a été suivie d'une relance.
+  garder(true)
+  void recommencer()
+})
+
+// « Exporter le journal » : le fichier JSON est fabriqué dans la page et proposé en téléchargement, sans serveur ni envoi
+// (docs/recherche/hebergement.md § 5). L'adresse du fichier précédent n'est libérée qu'à l'export suivant.
+let fichier = ''
+element('exporter').addEventListener('click', () => {
+  URL.revokeObjectURL(fichier)
+  fichier = URL.createObjectURL(new Blob([JSON.stringify(journaux)], { type: 'application/json' }))
+  const lien = Object.assign(document.createElement('a'), { href: fichier, download: `canton-journal-${new Date().toISOString().slice(0, 19).replaceAll(':', '-')}.json` })
+  lien.click()
 })
 
 document.addEventListener('pointerlockchange', () => {
@@ -229,30 +265,28 @@ for (const type of ['contextmenu', 'auxclick'] as const)
 
 if (robot) panneau.hidden = element('jeu').hidden = true
 
-// Mesure des images en retard : 30 s d'horloge où un robot joue le circuit, poursuivi par trente ennemis, en vue fixe
-// et en 1920 × 1080 quelle que soit la fenêtre. Elle joue sa propre partie : celle du joueur attend, intacte.
-// shortcut: elle tourne encore dans le stand de tir de E1, avec ses ennemis, et ne dit rien de l'arène ; elle y passe avec le journal (ticket #17).
+// Mesure des images en retard (spec E2, « Mesure ») : 30 s d'horloge dans l'arène, où le robot du circuit parcourt la boucle au
+// milieu de trente boules, vu par ses yeux, en 1920 × 1080 quelle que soit la fenêtre. Elle joue sa propre partie : celle du
+// joueur attend, intacte.
 const DUREE_MESURE = 30_000
 const RENDU_MESURE: [number, number] = [1920, 1080]
-let mesure: { partie: Partie; robot: Robot; avant: Pick<Etat, 'joueur' | 'ennemis'>; reste: number; images: number[]; jeu: [number, number] } | null = null
+let mesure: { partie: Partie; robot: Robot; avant: Pick<Etat, 'joueur' | 'ennemis'>; reste: number; images: number[]; jeu: [number, number]; lacet: number } | null = null
 const resultat = element('resultat')
 try {
   resultat.textContent = localStorage.getItem('canton-mesure') ?? ''
 } catch {
   // Stockage refusé : pas de dernier résultat à montrer.
 }
-element('copier').hidden = !resultat.textContent
 
 async function mesurer() {
   // Désactivé jusqu'à la fin : un second clic pendant la préparation lancerait une seconde mesure.
   element<HTMLButtonElement>('mesurer').disabled = true
   const jeu: [number, number] = [canvas.width, canvas.height]
-  // Ses ennemis ne retirent rien au robot : mort, il ne ferait plus rien bouger.
-  const partieMesure = await creerPartie({ difficulte: sansDegat(DIFFICULTES.B), ennemis: departsAuxEntrees(STAND_DE_TIR.entrees!, Array<TypeEnnemi>(30).fill('boule')) })
+  const partieMesure = await creerPartie(PARTIE_DE_MESURE)
   affichage.imposerTaille(RENDU_MESURE)
   panneau.hidden = element('jeu').hidden = true
-  element('copie').textContent = ''
-  mesure = { partie: partieMesure, robot: creerRobot(), avant: partieMesure.etat, reste: 0, images: [], jeu }
+  element('avis-mesure').textContent = ''
+  mesure = { partie: partieMesure, robot: creerRobot(circuitArene), avant: partieMesure.etat, reste: 0, images: [], jeu, lacet: 0 }
 }
 
 /** Fin de la mesure : avec son résultat, ou sans (annulée). */
@@ -264,11 +298,10 @@ function finirMesure(texte: string | null) {
   affichage.imposerTaille(null)
   panneau.hidden = element('jeu').hidden = false
   if (texte === null) {
-    element('copie').textContent = 'Mesure annulée : l’onglet a été caché. Relance-la sans changer d’onglet.'
+    element('avis-mesure').textContent = 'Mesure annulée : l’onglet a été caché. Relance-la sans changer d’onglet.'
     return
   }
   resultat.textContent = texte
-  element('copier').hidden = false
   try {
     localStorage.setItem('canton-mesure', texte)
   } catch {
@@ -279,14 +312,6 @@ element('mesurer').addEventListener('click', mesurer)
 // Un onglet caché ne reçoit plus d'images : la mesure serait faussée, elle est annulée.
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) finirMesure(null)
-})
-element('copier').addEventListener('click', async () => {
-  try {
-    await navigator.clipboard.writeText(resultat.textContent ?? '')
-    element('copie').textContent = 'Résultat copié.'
-  } catch {
-    element('copie').textContent = 'Copie refusée : sélectionne le texte à la souris'
-  }
 })
 
 function afficherEtat() {
@@ -331,12 +356,14 @@ affichage.moteur.setAnimationLoop((instant) => {
     mesure.reste = suite
     for (let n = 0; n < pas; n++) {
       mesure.avant = { joueur: mesure.partie.etat.joueur, ennemis: mesure.partie.etat.ennemis }
-      mesure.partie.avancer(mesure.robot.commandes(mesure.partie.etat))
+      const commandes = mesure.robot.commandes(mesure.partie.etat)
+      mesure.lacet = commandes.lacet
+      mesure.partie.avancer(commandes)
     }
     const ecoule = instant - mesure.images[0]!
     element('bandeau').textContent = `Mesure en cours : ${Math.floor(ecoule / 1000)} s sur 30 — ne change pas d’onglet`
     element('signal').hidden = true
-    affichage.dessiner(mesure.avant, mesure.partie.etat, mesure.reste / PAS, null)
+    affichage.dessiner(mesure.avant, mesure.partie.etat, mesure.reste / PAS, { lacet: mesure.lacet, tangage: 0 })
     if (ecoule >= DUREE_MESURE)
       finirMesure(texteMesure(compterImages(mesure.images), affichage.carte, RENDU_MESURE, mesure.jeu, partie.etat.pas * PAS, new Date()))
     return
@@ -377,9 +404,16 @@ affichage.moteur.setAnimationLoop((instant) => {
         if (evenement.type === 'refus') message = { texte: `Refusé : ${NOMS[evenement.article]}${etatALEcran(evenement.article, evenement.raison)}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
       }
     }
+    // Le journal de chaque vague porte ses images, comptées et en retard : celles qui sont dessinées pendant qu'on la joue.
+    const vague = (images[partie.etat.journal.vagues.length - 1] ??= { images: 0, imagesEnRetard: 0 })
+    if (imagePrecedente !== null) {
+      vague.images++
+      if (instant - imagePrecedente > RETARD_MS) vague.imagesEnRetard++
+    }
+    imagePrecedente = instant
     // Mort : la partie est finie, la souris est rendue et le panneau montre l'écran de fin.
     if (partie.etat.finie && enJeu) document.exitPointerLock()
-  }
+  } else imagePrecedente = null
   afficherEtat()
   affichage.dessiner(avant, partie.etat, reste / PAS, vue)
 })
