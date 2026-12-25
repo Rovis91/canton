@@ -1,6 +1,6 @@
 // Le balayage : des départs et des directions tirés à graine sur un décor quelconque, pour trouver les défauts de physique
 // avant le porteur (spec E2, « Balayage »). Il joue par l'interface de la partie ; la sonde ne sert qu'à lancer des rayons.
-import type { Decor } from './decor.ts'
+import { endroit, type Decor, type Pave } from './decor.ts'
 import { DEPLACEMENT } from './deplacement.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_JOUEUR, PAS, RAYON_JOUEUR, creerPartie, type Commandes } from './partie.ts'
 import { creerHasard } from './pas.ts'
@@ -48,7 +48,9 @@ const HAUTEURS_EN_L_AIR = [0.02, 0.2, ...HAUTEURS_LIBRE]
  */
 export async function balayer(decor: Decor, departs: number, graine = 1): Promise<Defaut[]> {
   const hasard = creerHasard(graine)
-  const sonde = await creerPhysique(decor.paves, decor.depart)
+  // La sonde voit aussi ce qui se tient debout au début d'une partie : les cassables et les bidons arrêtent le joueur comme un mur.
+  const debout = [...Object.keys(decor.cassables ?? {}).map((nom) => decor.emplacements![nom]!), ...Object.values(decor.bidons ?? {})]
+  const sonde = await creerPhysique([...decor.paves, ...debout.map(({ centre, taille }): Pave => ({ type: 'mur', centre, taille }))], decor.depart)
   const bornes = (axe: 0 | 1 | 2) => {
     const bords = decor.paves.flatMap((p) => [p.centre[axe] - p.taille[axe] / 2, p.centre[axe] + p.taille[axe] / 2])
     return [Math.min(...bords), Math.max(...bords)] as const
@@ -67,6 +69,20 @@ export async function balayer(decor: Decor, departs: number, graine = 1): Promis
     return true
   }
 
+  /**
+   * Dans un décor qui dit ses endroits (le quartier), le joueur ne part que d'où il peut être : à 2 m au plus au-dessus d'un
+   * pavé, lui-même à 2 m au plus au-dessus d'un sol du plan (une caisse, un étal, un garde-corps). Un toit ou le haut d'un mur
+   * du pourtour, où aucun saut ne mène, n'est pas un départ : de là on marcherait hors du décor.
+   */
+  function jouable({ x, pieds, z }: { x: number; pieds: number; z: number }): boolean {
+    if (!decor.endroits) return true
+    const chute = sonde.lancerRayon([x, pieds + 0.5, z], [0, -1, 0], 2.5)
+    if (chute === null) return false
+    const dessous = pieds + 0.5 - chute
+    const sol = endroit(decor, x, dessous, z)
+    return sol !== null && dessous - sol.niveau <= 2
+  }
+
   const defauts: Defaut[] = []
   for (let depart = 0; depart < departs; depart++) {
     // Un départ libre : n'importe où dans le décor, à toute hauteur d'où l'on ne retombe pas sur le haut des murs ; ceux qui
@@ -74,7 +90,9 @@ export async function balayer(decor: Decor, departs: number, graine = 1): Promis
     let partie = null
     for (let essai = 0; !partie; essai++) {
       if (essai === 1000) throw new Error('Balayage : aucun départ libre trouvé dans ce décor en 1 000 tirages.')
-      partie = await creerPartie({ decor, depart: { x: entre(xMin, xMax), z: entre(zMin, zMax), pieds: entre(0, haut - HAUTEUR_JOUEUR) }, ennemis: [] })
+      const ou = { x: entre(xMin, xMax), z: entre(zMin, zMax), pieds: entre(0, haut - HAUTEUR_JOUEUR) }
+      if (!jouable(ou)) continue
+      partie = await creerPartie({ decor, depart: ou, ennemis: [] })
       partie.avancer(COMMANDES_NEUTRES)
       if (partie.etat.compteurs.mursTraverses > 0) {
         partie.liberer()
