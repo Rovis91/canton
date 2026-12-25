@@ -1,12 +1,14 @@
 # État du projet
 
-Mis à jour le 2026-12-24.
+Mis à jour le 2026-12-25.
 
 ## Où on en est
 
-Cahier v0.5 le 2026-12-23 : construction et destruction entrent dans la v1 à la demande du porteur (`DECISIONS.md`, dernière ligne) ; la livraison de E1 n'est pas touchée ; barricades à E2, quartier et objets cassables à E4, murs et tourelles à E5. Tranché le 2026-12-24 : l'ennemi compare le temps du détour au temps de destruction (`DECISIONS.md`, dernière ligne, qui remplace « il casse toujours ») ; le § 8 du cahier le dit encore ouvert, à reporter à l'ouverture de E2. **E1 (stand de tir) est validée par le porteur le 2026-12-24 (« Tout me va, on peut clore la phase 1 ») : étiquette git `E1-validée`, issue #1 fermée. Il retient les préréglages B et B, le sprint de B à 11 m/s (ticket #8) et l'ennemi à 4 m/s (ticket #9).** Spec : issue #1 de `Rovis91/canton` ; tickets #2 à #9, tous fermés.
+**E2 (boucle en arène) est codée, relue et prête à livrer au porteur le 2026-12-25 ; elle attend ses retours.** Spec : issue #10 de `Rovis91/canton` (ouverte jusqu'à sa validation) ; tickets #11 à #20, tous fermés sur un PASS. Rien n'est en ligne : la publication attend deux gestes que lui seul peut faire (`docs/MISE_EN_LIGNE.md`).
 
-Ce que contient la livraison : salle en blocs avec murs, piliers, estrade, rampe, dalle et trois travées d'arcade (module produit par script Blender) ; marche, sprint, saut ; touches lues par position ; sensibilité réglable ; pause quand le jeu perd la souris ; un pistolet avec son réel du tir ; un ennemi rapide qui revient sans fin (bouton pour le retirer) ; trois préréglages de déplacement et trois de tir, comparables en jeu ; mesure des images en retard ; robot sur circuit (`?robot` dans l'adresse). Lancement : double-clic sur `Lancer Canton.cmd`. Mode d'emploi de la séance : `docs/MODE_D_EMPLOI_E1.md`.
+E1 (stand de tir) est validée par le porteur le 2026-12-24 : étiquette git `E1-validée`, issue #1 fermée, préréglages B et B, sprint à 11 m/s, ennemi à 4 m/s.
+
+Ce que contient la livraison de E2 : l'arène en blocs (place, halle avec mezzanine et escalier, pont, terrasse et second escalier, rue du canal) ; dix vagues écrites puis la dixième en plus dur ; boules lentes et boules blindées qui préviennent avant de frapper, contournent ou cassent ; vie, armure, argent, mort, « Rejouer » ; deux points d'achat (armurerie, infirmerie), trois armes, trois atouts, munitions lâchées ; trois emplacements de barricade à poser et réparer à l'intermède ; trois difficultés A, B, C ; journal des parties exportable ; mesure des images en retard dans l'arène ; robots (`?robot=20` pour le circuit, `?robot=econome|campeur|coureur&vitesse=8` pour une partie) ; `npm run simulation`, `npm run balayage`, `npm run journal`. Lancement : double-clic sur `Lancer Canton.cmd`. Mode d'emploi du porteur : `docs/MODE_D_EMPLOI_E2.md` (il remplace `docs/MODE_D_EMPLOI_E1.md`, gardé pour mémoire, qui décrit un jeu qu'on ne peut plus lancer).
 
 ## Fait
 
@@ -28,7 +30,9 @@ Où en est E2 le 2026-12-24 :
 3. Spec de E2 : issue #10 de `Rovis91/canton`, sans l'étiquette `ready-for-agent` tant que le porteur ne l'a pas acceptée. Verdicts du sceptique en commentaires de l'issue : revue complète FAIL, vérification limitée n° 1 FAIL (arène), n° 2 PASS le 2026-12-24 ; les mineurs du PASS sont intégrés. Rien n'a été joué ni maillé : les constats d'arène sont du calcul sur les cotes.
 4. Le porteur a accepté la spec le 2026-12-24, avec trois réponses (`DECISIONS.md`, trois dernières lignes) : les ennemis barrent, sans monter dessus ; aucun travail de son à E2 ; simulation sur un seul préréglage (B). Elles sont dans la spec ; l'étiquette `ready-for-agent` est posée.
 5. Tickets de E2 : issues #11 à #20, lot relu (FAIL puis PASS le 2026-12-24, en commentaires de #10). Ordre : #11 réglages uniques et socle ; #12 arène, circuit, balayage ; #13 navigation, boules et boules blindées ; #14 vagues, intermède, vie et mort ; #15 armes, points d'achat, munitions ; #16 barricades ; #17 journal, export, mesure ; #18 robots et simulation ; #19 version de test en ligne ; #20 preuve dans le navigateur et mode d'emploi. Un ticket = un agent qui code (consignes communes reprises dans chaque consigne), puis un sceptique neuf ; le verdict va en commentaire de l'issue du ticket, qui se ferme au PASS.
-6. Avancement : voir l'état des issues #11 à #20 (ouverte = pas encore de PASS). Après #20 : fin d'étape (`WORKFLOW.md` § 6), puis livraison ; les réglages de mise en ligne que seul le porteur peut faire lui sont demandés en une fois à ce moment-là (`hebergement.md`, « Recommandation »).
+6. Tickets #11 à #20 : tous relus PASS et fermés le 2026-12-25 (verdicts en commentaire de chaque issue ; #12, #13, #14, #16 et #17 après une ou deux corrections, aucun arrêt à la troisième). Simulation de référence : `docs/recherche/simulation-e2.md` (B, 3 000 parties, tous les seuils tenus).
+7. Fin d'étape (`WORKFLOW.md` § 6) : audit et registre des raccourcis faits le 2026-12-25 (rien à corriger avant de livrer ; chaîne de chargement de modèle de E1 retirée dans `912942d`, retouches de rédaction dans `d75ea3a`) ; rejeu des critères par un sceptique sur `d75ea3a` : FAIL, un bloquant (un joueur qui fait des pas de côté sur le pont ou la galerie sud de la mezzanine n'était jamais rejoint, la vague ne finissait pas ; C13 ne teste qu'un joueur immobile, aucun robot ne reste en mouvement à l'étage). Corrigé dans `f2a197c` : un trajet redemandé par ennemi tous les quinze pas au plus (`navigation.ts`, `viser`), test `src/partie/etage.test.ts` ; simulation de référence relancée sur ce commit (tous les seuils tenus, 0 replacement). Vérification limitée : verdict en bas.
+8. Reste : les retours du porteur (P1 à P10 du mode d'emploi), à trier selon `WORKFLOW.md` § 6 point 5 ; sa décision sur la mise en ligne ; puis l'étiquette `E2-validée`, la fermeture de l'issue #10 et le nettoyage du cahier § 8 (il dit encore « à trancher dans la spec de E2 » des points tranchés).
 
 Mineurs ouverts de la revue du ticket #11 (PASS) :
 
@@ -81,7 +85,7 @@ Mineurs ouverts des revues du ticket #17 (FAIL, FAIL sur `0e9f87f`, PASS sur `57
 - Le journal ne porte pas les commandes pas à pas (poids) : une partie de robot se rejoue depuis décor, préréglage et graine, une partie jouée à la main ne se rejoue pas depuis son export.
 - Sans test qui rougit : la remise à zéro des deux derniers tués (`morts = []`), le filtre `e.vise === null` du compte des signaux, deux des trois appels `inscrire()` de `navigation.ts`, « tout est acheté » si l'on ne compte que les deux dernières vagues ou si des munitions valaient une arme. Les points d'un coup paré par l'armure sont notés entiers (la spec ne tranche pas).
 - `npm run journal` sur un fichier qui n'est pas du JSON : erreur brute. `lireJournaux` garde une entrée de stockage abîmée qui a un `rang` sans `vagues`. Deux onglets ouverts à la fois réécrivent chacun le stockage (lu, non rejoué).
-- Fichiers de E1 qui ne servent plus qu'aux tests : `src/jeu/arcade.glb`, `glb.ts`, `glb.test.ts`, `src/partie/module-arcade.json`, `outils/module_arcade.py` ; `STAND_DE_TIR` reste le décor par défaut de `creerPartie`.
+- `src/partie/module-arcade.json` et `STAND_DE_TIR` restent : c'est le décor par défaut de `creerPartie`, et la moitié des tests s'y jouent.
 - La relance n'est notée que par « Rejouer » ; un onglet fermé en plein jeu sans pause perd le journal de la partie en cours.
 
 Mineurs ouverts de la revue du ticket #18 (PASS sur `876c635`, le 2026-12-25) :
@@ -90,17 +94,28 @@ Mineurs ouverts de la revue du ticket #18 (PASS sur `876c635`, le 2026-12-25) :
 - Préréglage A hors seuils pour les robots (économe et campeur finissent la vague 10 dans 9 parties sur 10) : le garder demande de régler sa table, donc un ticket. C (101 parties) tient les seuils.
 - Tests des robots : le coureur qui n'achète rien et l'adresse commune (rotation, délai de réaction) n'ont pas de test qui rougit.
 - `outils/simulation.ts` : quartiles affichés avec un point, « vague 10 » en dur dans un texte, pas de fichier écrit si le rejeu diffère ; un robot marche droit dans une barricade debout pour une boîte de munitions derrière elle (lu, non observé).
-- La valeur 16 du drapeau de navigation (`DT_CROWD_OPTIMIZE_TOPO`) n'est pas documentée dans le paquet installé ; vérifiée dans `DetourCrowd.h` au commit que cite la spec. À citer dans `navigation-constructions.md`.
 
 Mineurs ouverts de la revue du ticket #19 (PASS sur `c85ac01`, le 2026-12-25) :
 
 - Le flux de publication n'a jamais tourné : `npm ci`, tests et construction sous Linux, envoi, publication et adresse publique restent à voir au premier lancement, après les réglages du porteur (`docs/MISE_EN_LIGNE.md`). Le second relevé de C42 (jeu vu en ligne) ira alors en commentaire de l'issue #10.
 - Vite refuse deux `vite preview` sur le même projet : `Lancer Canton.cmd` ne démarre pas tant qu'un serveur d'essai d'un agent tourne (`canton-construit` ou `canton-sous-dossier` de `.claude/launch.json`). Arrêter tout serveur d'essai avant de rendre la main.
 - Le test « le flux ne se lance qu'à la demande » ne lit que `en-ligne.yml` ; le tableau des 64 bibliothèques Rust de `public/licences-autres.txt` n'est pas gardé par un test ; leurs versions sont estimées (Rapier ne publie pas de `Cargo.lock`), la liste est une borne haute.
-- `docs/MISE_EN_LIGNE.md` : un peu de jargon restant ; la section « si le fichier de publication n'a pas pu être envoyé » est sans objet (le fichier est sur GitHub).
 - Le « + » du numéro de version ignore les fichiers non suivis (sans effet sur une publication).
 
-À dire au porteur à la livraison de E2 : la difficulté A est très clémente (les robots y finissent presque toujours la vague 10), la garder demande un réglage ; « tout acheter avant la vague 10 » n'est empêché que par une marge d'argent (60 en B), tenue par un test ; dans le carré de l'armurerie, la touche 1 achète le fusil à pompe au lieu de reprendre le pistolet (c'est la lettre de la spec ; la molette change d'arme) : le garder ou changer les touches d'achat ? ; les ennemis ont des règles de groupe ajoutées hors spec (`DECISIONS.md`) ; la simulation sur le seul préréglage B prend encore jusqu'à une heure de calcul (son « non » visait peut-être aussi la durée) ; les préréglages A et C ne sont joués par aucun robot ; `docs/MODE_D_EMPLOI_E1.md` parle encore des préréglages A, B, C de E1, remplacé par le mode d'emploi de E2 (#20).
+Mineurs ouverts de la revue du ticket #20 (PASS sur `d75ea3a` pour le texte, joué sur `424c8e4`, le 2026-12-25) :
+
+- Le mode d'emploi fait plus d'une page (environ 1 700 mots, 800 pour celui de E1) ; la question P4 tient en une phrase longue.
+- `npm test` : 13 à 16 s machine calme, jusqu'à 29 s quand d'autres agents chargent la machine, pour une limite de 30 s (C1). À surveiller à E3 : sortir les tests les plus lents du hook s'il le faut.
+- Non vus dans un navigateur par les agents : une boîte de munitions ramassée à la main (vue chez le robot campeur), le saut par-dessus une boule, la difficulté A jouée.
+
+Audit de fin d'étape E2 (2026-12-25), à noter pour la suite :
+
+- `?vitesse=8` accélère aussi une partie jouée à la main, sans que le journal le dise ; `window.canton` laisse modifier la partie depuis la console du navigateur. Sans effet pour le porteur ; à fermer avant d'envoyer le lien à des joueurs extérieurs dont on compte les journaux (E5), au plus tard à E7.
+- `afficherEtat` (`main.ts`) réécrit ses textes à chaque image, dont trois zones `role="status"` : à n'écrire que si le texte change, quand l'accessibilité entre dans une étape.
+- `en-ligne.yml` compare `version.txt` aux sept premiers caractères du commit ; git peut en donner huit si sept sont ambigus : à savoir si la publication échoue sur cette ligne.
+- Registre des raccourcis (`shortcut:`), sept : cas non vus par le hook de rappel des versions ; `balayage.ts:38` (obstacles plus fins que 0,5 m : les dalles de l'étage font 0,4 m, risque de fausse alerte de l'outil, à resserrer à E4) ; `navigation.ts:96` (62 surfaces au plus, garde à poser à l'ouverture de E4) ; `partie.ts:475` (pose sans regarder les ennemis, tant qu'on ne construit qu'à l'intermède) ; `physique.ts:17` (pentes de 30° à 34,8°, à revérifier à E4) ; `physique.ts:121` (contournement du contrôleur de Rapier 0.21.0, à sa prochaine version).
+
+Dit au porteur à la livraison de E2 (mode d'emploi, « À savoir avant de jouer », et message de livraison) : la difficulté A est très clémente (les robots y finissent presque toujours la vague 10), la garder demande un réglage ; « tout acheter avant la vague 10 » n'est empêché que par une marge d'argent (60 en B), tenue par un test ; dans le carré de l'armurerie, la touche 1 achète le fusil à pompe au lieu de reprendre le pistolet (c'est la lettre de la spec ; la molette change d'arme) : le garder ou changer les touches d'achat ? ; les ennemis ont des règles de groupe ajoutées hors spec (`DECISIONS.md`) ; les préréglages A et C ne sont joués par aucun robot ; une partie jouée à la main s'exporte mais ne se rejoue pas ; les trois armes ont le son de E1.
 
 ## En attente du porteur
 
@@ -122,7 +137,7 @@ Relevés par les revues, sans effet sur les critères ; à reprendre si le porte
 - Avec un seul ennemi à 4 m/s, le joueur le distance en marchant : le stand de tir n'a plus de danger tant qu'on bouge.
 - Mesure : si l'onglet est caché pendant la seconde de préparation, l'annulation est manquée.
 - Tests : la marge de 5 cm et la condition `auSol` de la ligne de `physique.ts` qui retire la poussée vers le bas ne sont fixées par aucun test ; la cible gardée par l'ennemi quand la navigation ne trouve pas de point n'a pas de test ; `RETARD_MS` n'est encadré qu'entre 20 et 20,1 ms ; tolérance des pieds du robot non fixée.
-- Registre des raccourcis (`shortcut:`) : contournement du contrôleur de Rapier (`physique.ts`), 32 agents au plus (`navigation.ts`), transformations des nœuds ignorées (`glb.ts`), cas non vus par le hook de rappel des versions.
+- Registre des raccourcis : tenu à jour dans la liste de l'audit de fin d'étape E2, plus haut.
 - Entorses au cycle, notées dans `DECISIONS.md` : tickets 2 à 4 codés pendant la revue de la spec ; `99efb46` mêle le ticket 5 et des corrections.
 
 ## À reprendre dans les specs (mineurs de la revue du cahier)
