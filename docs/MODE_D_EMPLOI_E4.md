@@ -20,6 +20,21 @@ Les touches sont celles de l'étape 2, rappelées sur l'écran de départ.
 - Quatre barricades à poser, chacune dans un cadre orange : la fenêtre des logis, le pont de l'auberge (à l'étage), la porte du restaurant, la porte de la halle aux poissons.
 - L'escalier D (de l'entrepôt au toit-terrasse) est raccourci d'un mètre, comme convenu. Ton fichier n'est pas modifié.
 
+## Ce que j'ai changé après ton premier essai (ta note : 6/10)
+
+Ton fichier n'est pas modifié : ces retouches sont écrites à part, et je peux défaire chacune.
+
+- **Le sillon entre murs et planchers** : comblé. Tes planchers s'arrêtaient au milieu des murs ; j'ai prolongé le mur sur l'épaisseur du plancher, la façade est continue du sol au toit.
+- **Les plafonds et les toits** : un toit plat sur les ateliers, le restaurant et la halle aux poissons ; un toit sur la mezzanine du marché, les logements hauts et l'auberge haute. Côté place, le toit du marché porte sur six poteaux.
+- **Le toit-terrasse** n'est plus un cul-de-sac : une brèche de 3 m dans son mur ouest, du côté opposé à l'escalier, par où sauter dans la rue.
+- **L'auberge haute** : il n'y a pas d'escalier, on y entre seulement par la terrasse. J'ai ouvert une brèche de 3 m dans son mur nord, au-dessus de la porte de l'auberge, par où sauter dans la ruelle.
+- **Le balcon des logements** : c'était une dalle de 13 m sur 10 entourée de murs posés sur le vide. C'est maintenant une galerie de bois de 3 m de large le long de la façade, sur poteaux, avec un petit palier.
+- **La passerelle des logements au marché** : des planches sur poteaux, 3 m de large au lieu de 6. Le mur de la mezzanine se referme sur le reste de l'ancienne ouverture.
+- **Le pont de l'auberge et le pont de l'entrepôt** : maçonnés, avec une poutre sous chaque rive et deux piliers au milieu de la rue.
+- **La terrasse de l'auberge** : elle flottait au-dessus de la rue du canal ; elle porte sur six piliers, on passe dessous. Ses bouts de murs sans rien dessous sont devenus des garde-corps.
+
+Pas fait, comme tu l'as dit : l'élément de décor au centre de la place, pour plus tard.
+
 ## Ce qui n'y est pas encore
 
 - Les ennemis sont encore les boules de l'étape 2, pas la goule ni la brute.
@@ -28,6 +43,15 @@ Les touches sont celles de l'étape 2, rappelées sur l'écran de départ.
 - Les vagues sont celles de l'arène, pas encore réglées pour un quartier bien plus grand. Les deux premières arrivent par le sud de la place, dans ton dos, à quinze mètres : bouge dès le début. Les suivantes viennent de loin et mettent du temps.
 
 ## Ce que j'aimerais savoir
+
+Sur les retouches :
+
+- Les toits plats te vont-ils, ou veux-tu des toits en pente ?
+- Les deux brèches pour sauter : au bon endroit, de la bonne taille ?
+- La galerie et la passerelle de planches : est-ce ce que tu avais en tête ?
+- Sous les ponts et sous la terrasse : est-ce que ça tient debout à l'œil, maintenant ?
+
+Sur le quartier, si tu ne l'as pas déjà dit :
 
 1. La taille du quartier : trop grand, trop petit, ou bien pour une partie ?
 2. Les passages : y a-t-il un endroit où tu te cognes, où tu restes coincé, où tu ne passes pas alors que tu devrais ?

@@ -36,8 +36,11 @@ const SORTES: Record<string, { type: TypePave; porte?: true; dessinSeul?: true }
   post: { type: 'pilier' },
   canopy: { type: 'feuillage' },
   water: { type: 'eau', dessinSeul: true },
+  // Les toits et plafonds des retouches : le plan n'en a pas.
+  roof: { type: 'dalle', porte: true },
 }
 export const TEINTE_MARCHE = '#c9b68f'
+const TEINTE_TOIT = '#d9d2c2'
 const TEINTE_POURTOUR = '#59656b'
 const EPAISSEUR_POURTOUR = 1
 /** Un bloc plein sous une rampe s'arrête 5 cm sous elle, pour qu'aucune arête n'affleure sous les pieds (arene.ts). */
@@ -143,7 +146,7 @@ export const LIEUX: Record<Lieu, string[]> = {
 }
 /**
  * La nature d'un sol du plan, par sa sorte.
- * shortcut: le plan n'a pas de toits, un sol de bâtiment (`floor`) est tenu pour couvert ; à revoir quand l'habillage pose les toits.
+ * Un sol de bâtiment (`floor`) est couvert : le plan n'a pas de toits, les retouches les posent.
  */
 const NATURES: Record<string, Nature> = { floor: 'couvert', open: 'ciel ouvert', street: 'rue', bridge: 'pont', deck: 'terrasse' }
 
@@ -158,7 +161,7 @@ export function decorDuPlan(plan: Plan): Pick<Decor, 'paves' | 'dessin' | 'endro
     const sorte = SORTES[bloc.kind]
     if (!sorte) throw new Error(`Plan : le bloc ${bloc.id} est d'une sorte inconnue, « ${bloc.kind} ».`)
     const type = bloc.kind === 'floor' && bloc.level > 0 ? 'dalle' : sorte.type
-    const teinte = bloc.kind === 'step' ? TEINTE_MARCHE : (plan.colors as Record<string, string>)[bloc.kind]
+    const teinte = bloc.kind === 'step' ? TEINTE_MARCHE : bloc.kind === 'roof' ? TEINTE_TOIT : (plan.colors as Record<string, string>)[bloc.kind]
     const p = pave(type, bloc.min, bloc.size, teinte)
     dessin.push(p)
     const nature = NATURES[bloc.kind]
@@ -185,23 +188,107 @@ export function decorDuPlan(plan: Plan): Pick<Decor, 'paves' | 'dessin' | 'endro
 
 export const PLAN: Plan = planDuPorteur
 
+type Cotes = [number, number, number]
+const ETAGE = 4.5
+/** L'épaisseur d'un plancher du plan, sous l'étage, et la hauteur de ses murs d'étage. */
+const [PLANCHER, MUR_HAUT] = [0.32, 3.4]
+const SOUS_PLANCHER = ETAGE - PLANCHER
+const piece = (id: string, kind: string, min: Cotes, size: Cotes): Bloc => ({ id, level: min[1] > 2 ? 1 : 0, kind, min, size })
+const murHaut = (id: string, x: number, z: number, large: number, long: number) => piece(id, 'wall', [x, ETAGE, z], [large, MUR_HAUT, long])
+const gardeCorps = (id: string, x: number, z: number, large: number, long: number, haut = 1.05) => piece(id, 'rail', [x, ETAGE, z], [large, haut, long])
+const poteau = (id: string, x: number, z: number, cote: number, haut = SOUS_PLANCHER, bas = 0) => piece(id, 'post', [x, bas, z], [cote, haut, cote])
+const toit = (id: string, bas: number, x: [number, number], z: [number, number]) => piece(id, 'roof', [x[0], bas, z[0]], [x[1] - x[0], PLANCHER, z[1] - z[0]])
+/** Sous un pont maçonné : une poutre le long de chaque rive, 0,5 m sous le tablier, et un pilier à mi-portée sous chacune. */
+const POUTRE = SOUS_PLANCHER - 0.5
+/** Le plancher mené jusqu'au nu extérieur du mur du bas, là où aucun mur d'étage ne le fait : le seuil d'une brèche, un bord ouvert. */
+const seuil = (id: string, x: number, z: number, large: number, long: number) => piece(id, 'wall', [x, SOUS_PLANCHER - 0.01, z], [large, PLANCHER + 0.01, long])
+
 /**
- * La retouche de l'escalier D (accord du porteur du 2026-12-25, question 4 de `docs/E4_PROPOSITION.html`) : ses 24 marches
- * tiennent en 9 m au lieu de 10, le haut inchangé, pour que les ennemis passent entre son pied et le mur de l'entrepôt.
- * Le fichier du porteur n'est pas touché : la retouche se fait ici, au chargement.
+ * Les retouches du plan, après l'essai du porteur du 2026-12-25 (« réfléchis d'un point de vue architectural sur pourquoi les
+ * choses sont là ») : les blocs du plan qu'elles remplacent, par leur nom (une liste vide : le bloc est retiré)…
+ */
+const REFAITS: Record<string, Bloc[]> = {
+  // Le balcon des logements : une galerie de bois de 3 m le long de la façade et un palier vers la passerelle, au lieu d'une
+  // dalle de 13 m sur 10 ceinte de murs sans rien dessous.
+  balcon_0: [piece('balcon_0', 'deck', [19, SOUS_PLANCHER, 59], [12, PLANCHER, 3]), piece('balcon_1', 'deck', [27, SOUS_PLANCHER, 62], [4, PLANCHER, 2])],
+  wall_252: [],
+  wall_248: [],
+  rail_251: [],
+  wall_247: [murHaut('wall_247', 30.79, 41, 0.42, 18)],
+  // La passerelle de planches vers le marché : 3 m de large au lieu de 6 ; le mur de la mezzanine se referme sur le reste.
+  Ouest: [piece('Ouest', 'bridge', [31, SOUS_PLANCHER, 61], [10, PLANCHER, 3])],
+  rail_226: [gardeCorps('rail_226', 31, 63.8, 10, 0.2)],
+  wall_237: [murHaut('wall_237', 40.79, 64, 0.42, 17)],
+  // La terrasse de l'auberge : ses murs sans rien dessous deviennent des garde-corps.
+  wall_259: [murHaut('wall_259', 88.79, 45, 0.42, 20), gardeCorps('rail_259', 88.79, 65, 0.42, 4, 1.15)],
+  wall_260: [gardeCorps('rail_260', 88.79, 75, 0.42, 2, 1.15)],
+  wall_265: [gardeCorps('rail_265', 101.79, 72, 0.42, 5, 1.15)],
+  // Deux culs-de-sac ouverts : une brèche de 3 m par où sauter dans la rue, au toit-terrasse (côté opposé à l'escalier D) et
+  // à l'auberge haute (mur nord, côté de l'eau).
+  wall_256: [murHaut('wall_256', 43.79, 19, 0.42, 9), murHaut('wall_256_1', 43.79, 31, 0.42, 1)],
+  wall_258: [murHaut('wall_258', 89, 44.79, 8, 0.42), murHaut('wall_258_1', 100, 44.79, 10, 0.42)],
+}
+/** … et les blocs qu'elles ajoutent. */
+const AJOUTS: Bloc[] = [
+  // Les garde-corps de la galerie et de son palier.
+  gardeCorps('rail_galerie_0', 19, 59, 0.2, 3),
+  gardeCorps('rail_galerie_1', 19, 61.8, 8, 0.2),
+  gardeCorps('rail_galerie_2', 27, 62, 0.2, 2),
+  gardeCorps('rail_galerie_3', 27, 63.8, 4, 0.2),
+  gardeCorps('rail_galerie_4', 30.8, 59, 0.2, 2),
+  // Ce qui porte : les poteaux de bois de la galerie et de la passerelle, les piliers de la terrasse de l'auberge.
+  ...[19, 24.85].map((x, i) => poteau(`post_galerie_${i}`, x, 61.7, 0.3)),
+  ...[27, 30.7, 35.85].map((x, i) => poteau(`post_palier_${i}`, x, 63.7, 0.3)),
+  poteau('post_passerelle', 35.85, 61, 0.3),
+  ...[89.3, 95.25, 101.2].flatMap((x, i) => [70.75, 76.2].map((z, k) => poteau(`post_terrasse_${i}${k}`, x, z, 0.5))),
+  // Le pont de l'auberge et le pont de l'entrepôt, maçonnés.
+  ...[69, 74.6].flatMap((z, i) => [piece(`poutre_est_${i}`, 'post', [79, POUTRE, z], [10, 0.5, 0.4]), poteau(`pilier_est_${i}`, 83.75, z - i * 0.1, 0.5, POUTRE)]),
+  ...[57, 62.6].flatMap((x, i) => [piece(`poutre_nord_${i}`, 'post', [x, POUTRE, 32], [0.4, 0.5, 10]), poteau(`pilier_nord_${i}`, x - i * 0.1, 36.75, 0.5, POUTRE)]),
+  // Les plafonds : un toit plat sur les trois bâtiments sans étage, un toit sur les trois étages fermés. Chacun couvre ses murs.
+  toit('toit_atelier', SOUS_PLANCHER, [5.79, 31.21], [21.79, 41.21]),
+  toit('toit_resto', SOUS_PLANCHER, [8.79, 34.21], [86.79, 109.21]),
+  toit('toit_poisson', SOUS_PLANCHER, [88.79, 113.21], [22.79, 40.21]),
+  toit('toit_mezz', ETAGE + MUR_HAUT, [40.79, 79.21], [41.79, 81.21]),
+  toit('toit_etage', ETAGE + MUR_HAUT, [5.79, 31.21], [40.79, 59.21]),
+  toit('toit_chambres', ETAGE + MUR_HAUT, [88.79, 110.21], [44.79, 65.21]),
+  seuil('seuil_toit', 43.79, 28, 0.42, 3),
+  seuil('seuil_chambres', 97, 44.79, 3, 0.42),
+  // L'auberge haute est ouverte au sud sur le palier de l'escalier B : son plancher va au nu du mur, un poteau porte l'angle du toit.
+  seuil('seuil_palier', 102, 64.79, 8.21, 0.42),
+  poteau('post_chambres', 109.81, 64.81, 0.4, MUR_HAUT, ETAGE),
+  // Le toit de la mezzanine porte, côté place, sur six poteaux posés sur le mur du marché.
+  ...[40.8, 48.3, 55.8, 63.8, 71.3, 78.8].map((x, i) => poteau(`post_mezz_${i}`, x, 80.8, 0.4, MUR_HAUT, ETAGE)),
+]
+
+/**
+ * Le plan retouché. Le fichier du porteur n'est pas touché : tout se fait ici, au chargement.
+ * - L'escalier D (accord du porteur du 2026-12-25, question 4 de `docs/E4_PROPOSITION.html`) : ses 24 marches tiennent en 9 m au
+ *   lieu de 10, le haut inchangé, pour que les ennemis passent entre son pied et le mur de l'entrepôt.
+ * - `REFAITS` et `AJOUTS`, ci-dessus.
+ * - Le sillon : le plan arrête ses planchers au milieu des murs, ce qui laisse voir leur tranche en façade entre le mur du bas
+ *   et celui du haut. Sous chaque mur d'étage et chaque garde-corps épais, un bandeau de mur remplit l'épaisseur du plancher.
  */
 export function retoucher(plan: Plan): Plan {
   const d = plan.stairs.find((e) => e.id === 'D')!
   const [x, nord, largeur, longueur] = d.rect as [number, number, number, number]
   const z = (cote: number) => nord + ((cote - nord) * 9) / longueur
+  const absent = Object.keys(REFAITS).find((id) => !plan.parts.some((b) => b.id === id))
+  if (absent) throw new Error(`Retouche : le plan n'a plus le bloc ${absent}.`)
+  const parts = [
+    ...plan.parts.flatMap((b) => REFAITS[b.id] ?? [/^D_\d+$/.test(b.id) ? { ...b, min: [b.min[0]!, b.min[1]!, z(b.min[2]!)], size: [b.size[0]!, b.size[1]!, (b.size[2]! * 9) / longueur] } : b]),
+    ...AJOUTS,
+  ]
+  // 1 cm plus bas que le plancher : vu d'en dessous, au-dessus d'une porte, le bandeau ne partage aucune face avec lui.
+  const bandeaux = parts
+    .filter((b) => proche(b.min[1]!, ETAGE) && (b.kind === 'wall' || (b.kind === 'rail' && Math.min(b.size[0]!, b.size[2]!) > 0.3)))
+    .map((b) => piece(`bandeau_${b.id}`, 'wall', [b.min[0]!, SOUS_PLANCHER - 0.01, b.min[2]!], [b.size[0]!, PLANCHER + 0.01, b.size[2]!]))
   return {
     ...plan,
     stairs: plan.stairs.map((e) => (e === d ? { ...e, rect: [x, nord, largeur, 9], foot: [e.foot[0]!, e.foot[1]!, z(e.foot[2]!)] } : e)),
-    parts: plan.parts.map((b) => (/^D_\d+$/.test(b.id) ? { ...b, min: [b.min[0]!, b.min[1]!, z(b.min[2]!)], size: [b.size[0]!, b.size[1]!, (b.size[2]! * 9) / longueur] } : b)),
+    parts: [...parts, ...bandeaux],
   }
 }
 
-const ETAGE = 4.5
 /** Une barricade du quartier : 3 m de haut, 0,4 m d'épaisseur, de la largeur de son ouverture. */
 const [HAUTEUR_BARRICADE, EPAISSEUR_BARRICADE] = [3, 0.4]
 /** Les quatre emplacements de barricade, un par lieu, chacun dans une ouverture du plan : ses deux bouts [x, z] et son niveau. */

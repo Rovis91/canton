@@ -259,3 +259,69 @@ test('une partie s’ouvre dans le quartier avec chaque préréglage, et la prem
     partie.liberer()
   }
 }, 60_000)
+
+// Les retouches d'après l'essai du porteur du 2026-12-25. Chaque contrôle est aussi fait sur le plan nu, où il doit trouver le défaut.
+type BlocDuPlan = Plan['parts'][number]
+const sur = (b: BlocDuPlan, x: number, z: number) => x >= b.min[0]! - 1e-6 && x <= b.min[0]! + b.size[0]! + 1e-6 && z >= b.min[2]! - 1e-6 && z <= b.min[2]! + b.size[2]! + 1e-6
+/** Des points tous les 25 cm le long d'un mur, décalés de `decal` dans son épaisseur. */
+const lelong = (b: BlocDuPlan, decal = 0): [number, number][] => {
+  const enX = b.size[0]! > b.size[2]!
+  const n = Math.max(1, Math.round((enX ? b.size[0]! : b.size[2]!) / 0.25))
+  return Array.from({ length: n }, (_, i) =>
+    enX ? [b.min[0]! + ((i + 0.5) * b.size[0]!) / n, b.min[2]! + b.size[2]! / 2 + decal] : [b.min[0]! + b.size[0]! / 2 + decal, b.min[2]! + ((i + 0.5) * b.size[2]!) / n],
+  )
+}
+const mursDuBas = (plan: Plan) => plan.parts.filter((b) => b.kind === 'wall' && b.min[1] === 0)
+
+test('retouches : aucun mur d’étage ne vole, chacun porte sur un mur du bas ou sur le linteau d’une porte', () => {
+  const volants = (plan: Plan) => {
+    const portes = plan.openings.filter((o) => o.level === 0).map((o) => ({
+      min: [Math.min(o.fromXZ[0]!, o.toXZ[0]!) - 0.21, 0, Math.min(o.fromXZ[1]!, o.toXZ[1]!) - 0.21],
+      size: [Math.abs(o.toXZ[0]! - o.fromXZ[0]!) + 0.42, 0, Math.abs(o.toXZ[1]! - o.fromXZ[1]!) + 0.42],
+    })) as BlocDuPlan[]
+    const appuis = [...mursDuBas(plan), ...portes]
+    return plan.parts.filter((b) => b.kind === 'wall' && b.min[1] === 4.5 && lelong(b).some(([x, z]) => !appuis.some((a) => sur(a, x, z)))).map((b) => b.id)
+  }
+  expect(volants(PLAN)).toEqual(expect.arrayContaining(['wall_248', 'wall_252', 'wall_260', 'wall_265']))
+  expect(volants(retoucher(PLAN))).toEqual([])
+})
+
+test('retouches : plus de sillon, le dessus de chaque mur du bas est couvert sur toute son épaisseur à la hauteur du plancher', () => {
+  const nus = (plan: Plan) =>
+    mursDuBas(plan).filter((mur) => [-0.1, 0.1].some((decal) => lelong(mur, decal).some(([x, z]) => !plan.parts.some((b) => b !== mur && Math.abs(b.min[1]! - 4.18) < 0.02 && sur(b, x, z))))).length
+  expect(nus(PLAN)).toBeGreaterThan(40)
+  expect(nus(retoucher(PLAN))).toBe(0)
+})
+
+test('retouches : chaque pièce a son plafond, à moins de 8,5 m au-dessus de son sol', () => {
+  // La trémie d'un escalier n'a pas de plafond : celle de D donne sur le ciel du toit-terrasse.
+  const tremie = (x: number, z: number) => PLAN.stairs.some(({ rect }) => x > rect[0]! && x < rect[0]! + rect[2]! && z > rect[1]! && z < rect[1]! + rect[3]!)
+  const sansPlafond = (plan: Plan) =>
+    plan.zones.filter((zone) => {
+      if (zone.kind !== 'floor') return false
+      const [x0, z0, large, long] = zone.rect as [number, number, number, number]
+      const sol = PLAN.levels[zone.level]!.y
+      for (let x = x0 + 1; x < x0 + large; x += 2)
+        for (let z = z0 + 1; z < z0 + long; z += 2) if (!tremie(x, z) && !plan.parts.some((b) => b.min[1]! > sol + 2 && b.min[1]! < sol + 8.5 && b.kind !== 'wall' && b.kind !== 'rail' && sur(b, x, z))) return true
+      return false
+    }).map((zone) => zone.id)
+  expect(sansPlafond(PLAN)).toEqual(expect.arrayContaining(['atelier', 'resto', 'poisson', 'mezz', 'etage', 'chambres']))
+  expect(sansPlafond(retoucher(PLAN))).toEqual([])
+})
+
+test('retouches : du toit-terrasse et de l’auberge haute, on saute dans la rue par la brèche ; la passerelle relie la galerie à la mezzanine', async () => {
+  const OUEST = Math.PI / 2
+  for (const [nom, depart, lacet, dehors] of [
+    ['toit-terrasse', { x: 46, z: 29.5, pieds: 4.5 }, OUEST, (j: { x: number; z: number }) => j.x < 43.5],
+    ['auberge haute', { x: 98.5, z: 47, pieds: 4.5 }, 0, (j: { x: number; z: number }) => j.z < 44.5],
+  ] as const) {
+    const partie = await creerPartie({ decor: XIGUAN, depart, ennemis: [] })
+    for (let pas = 0; pas < 4 / PAS; pas++) partie.avancer({ ...COMMANDES_NEUTRES, avant: pas < 1.5 / PAS ? 1 : 0, lacet })
+    expect(dehors(partie.etat.joueur), nom).toBe(true)
+    expect(partie.etat.joueur.pieds, nom).toBeCloseTo(0, 1)
+    partie.liberer()
+  }
+  const navigation = await creerNavigation(XIGUAN)
+  expect(navigation.chemin({ x: 24, y: 4.5, z: 60.5 }, { x: 44, y: 4.5, z: 62.5 })).toBeLessThan(25)
+  navigation.liberer()
+})
