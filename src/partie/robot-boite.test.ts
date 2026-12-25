@@ -7,7 +7,7 @@ import { DIFFICULTES, type Difficulte } from './difficulte.ts'
 import { COMMANDES_NEUTRES, creerPartie, type Commandes } from './partie.ts'
 import { creerRobotJoueur } from './robots.ts'
 
-test.for([['pompe', 'assaut'], ['assaut', 'pompe']] as const)('robots, %s puis %s : une réserve entamée sans être vide l’envoie à la boîte sans lui faire acheter de munitions ; la réserve vide de l’arme qu’il ne tient pas lui fait acheter des munitions', async ([premiere, derniere]) => {
+test.for([['chasse', 'assaut'], ['assaut', 'chasse']] as const)('robots, %s puis %s : une réserve entamée sans être vide l’envoie à la boîte sans lui faire acheter de munitions ; la réserve vide de l’arme qu’il ne tient pas lui fait acheter des munitions', async ([premiere, derniere]) => {
   const { x, z, niveau } = POINTS_D_ACHAT.armurerie
   const difficulte: Difficulte = { ...DIFFICULTES.B, argentDeDepart: 100_000 }
   const partie = await creerPartie({ decor: ARENE, depart: { x: x[0] + 1, z: z[0] + 1, pieds: niveau }, ennemis: [], difficulte })

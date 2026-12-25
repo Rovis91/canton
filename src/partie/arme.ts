@@ -1,5 +1,9 @@
-// Les armes du joueur : le pistolet, au réglage de tir retenu par le porteur à E1 (« nerveux »), toujours porté, et les armes
-// payantes qu'il a achetées, fusil à pompe et fusil d'assaut. Une seule série de valeurs, toutes de sensation. Logique pure : ni physique, ni affichage.
+// Les armes du joueur : le pistolet, toujours porté, et les armes
+// payantes qu'il a achetées, fusil de chasse et fusil d'assaut. Une seule série de valeurs, toutes de sensation. Logique pure : ni physique, ni affichage.
+// Le porteur veut des armes qui ont existé (2026-12-26, ticket #56) : un pistolet à 8 coups, tiré coup par coup, et un fusil de chasse
+// à deux canons côte à côte. Leurs dégâts et leurs délais gardent, chargeur après chargeur, la puissance des armes qu'ils remplacent
+// (pistolet de 15 balles en tir continu : 150 points en 2,75 s ; fusil à pompe de 6 cartouches : 576 points en 5,5 s), pour que les
+// vagues et les prix réglés par la simulation restent justes.
 import { PAS, enPas } from './pas.ts'
 
 interface Arme {
@@ -24,13 +28,13 @@ interface Arme {
 }
 
 export const ARMES = {
-  pistolet: { continu: true, delai: 0.11, degats: 10, plombs: 1, chargeur: 15, reserve: Infinity, rechargement: 1.1, recul: 1, dispersion: 2, dispersionVisee: 0.6 },
-  pompe: { continu: false, delai: 0.7, degats: 12, plombs: 8, chargeur: 6, reserve: 72, rechargement: 2, recul: 4, dispersion: 5, dispersionVisee: 3 },
+  pistolet: { continu: false, delai: 0.16, degats: 15, plombs: 1, chargeur: 8, reserve: Infinity, rechargement: 1.1, recul: 1.5, dispersion: 2, dispersionVisee: 0.6 },
+  chasse: { continu: false, delai: 0.25, degats: 15, plombs: 8, chargeur: 2, reserve: 56, rechargement: 2, recul: 4, dispersion: 5, dispersionVisee: 3 },
   assaut: { continu: true, delai: 0.09, degats: 15, plombs: 1, chargeur: 30, reserve: 240, rechargement: 1.8, recul: 0.9, dispersion: 2.5, dispersionVisee: 1 },
 } satisfies Record<string, Arme>
 
 export type NomArme = keyof typeof ARMES
-/** L'ordre fixe des armes portées : pistolet, fusil à pompe, fusil d'assaut. */
+/** L'ordre fixe des armes portées : pistolet, fusil de chasse, fusil d'assaut. */
 const ORDRE = Object.keys(ARMES) as NomArme[]
 export const PISTOLET = ARMES.pistolet
 

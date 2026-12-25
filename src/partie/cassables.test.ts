@@ -18,6 +18,10 @@ const PAS_DE_MECHE = enPas(B.bidon.meche)
 const avancer = (partie: Partie, secondes: number, commandes: Partial<Commandes> = {}) => {
   for (let pas = 0; pas < Math.round(secondes / PAS); pas++) partie.avancer({ ...COMMANDES_NEUTRES, ...commandes })
 }
+/** Le pistolet tire coup par coup : un clic un pas sur deux, droit devant, la vue baissée de ce tangage. */
+const tirer = (partie: Partie, secondes: number, tangage: number) => {
+  for (let pas = 0; pas < Math.round(secondes / PAS); pas++) partie.avancer({ ...COMMANDES_NEUTRES, tir: pas % 2 === 0, tangage })
+}
 const du = <T extends Evenement['type']>(partie: Partie, type: T) => partie.etat.evenements.filter((e): e is Extract<Evenement, { type: T }> => e.type === type)
 const emplacement = (partie: Partie, nom: string) => partie.etat.emplacements.find((e) => e.nom === nom)!
 const bidon = (partie: Partie, nom: string) => partie.etat.bidons.find((b) => b.nom === nom)!
@@ -51,7 +55,7 @@ test('le quartier a huit cassables debout et quatre bidons posés ; une nouvelle
     // La première partie casse un tas et fait exploser un bidon : la seconde n'en garde rien.
     if (essai === 1) {
       const quai = await creerPartie({ decor: XIGUAN, depart: { x: 30, z: 16 }, ennemis: [], ...DROIT })
-      avancer(quai, 4, { tir: true, tangage: -0.3 })
+      tirer(quai, 4, -0.3)
       expect(emplacement(quai, 'tasDuQuai').etat).toBe('vide')
       quai.liberer()
     }
@@ -75,7 +79,7 @@ test.for(CASSABLES)('C27, %s : debout il arrête le joueur et une balle ; sous l
   // Sous les balles : abîmé à la moitié de sa solidité, puis détruit.
   const etats: string[] = []
   for (let pas = 0; pas < 8 / PAS && emplacement(partie, nom).etat !== 'vide'; pas++) {
-    partie.avancer({ ...COMMANDES_NEUTRES, tir: true, lacet, tangage })
+    partie.avancer({ ...COMMANDES_NEUTRES, tir: pas % 2 === 0, lacet, tangage })
     if (etats.at(-1) !== emplacement(partie, nom).etat) etats.push(emplacement(partie, nom).etat)
   }
   expect(etats).toEqual(['intacte', 'abimee', 'vide'])
@@ -125,7 +129,7 @@ test('C28 : une goule derrière la cloison des ateliers la casse, le détour est
 test('C30 : un cassable détruit ne revient pas à l’intermède suivant', async () => {
   // La vague 1 est vide : finie au pas où elle commence.
   const partie = await creerPartie({ decor: XIGUAN, difficulte: { ...B, vagues: [{ goules: 0, brutes: 0, entrees: [0], cadence: 1 }, ...B.vagues] }, depart: { x: 30, z: 16 }, ...DROIT })
-  avancer(partie, 4, { tir: true, tangage: -0.3 })
+  tirer(partie, 4, -0.3)
   expect(emplacement(partie, 'tasDuQuai').etat).toBe('vide')
   avancer(partie, 0.6, { ecourter: true })
   expect(partie.etat).toMatchObject({ vague: 1, moment: 'intermede' })
@@ -310,7 +314,7 @@ test('C27 : détruit, un cassable n’arrête plus la balle ni ne s’offre à l
   // Le joueur à 3 m au sud du tas, face au nord ; derrière le tas, le bidon A puis le mur nord.
   const partie = await creerPartie({ decor: { ...TERRAIN, pointsDAchat: undefined }, difficulte: B, depart: { x: 2, z: 6.5 }, ennemis: [], ...DROIT })
   const impact = () => du(partie, 'impact')[0]?.point[2]
-  for (let pas = 0; pas < 8 / PAS && emplacement(partie, 'tas').etat !== 'vide'; pas++) partie.avancer({ ...COMMANDES_NEUTRES, tir: true, lacet: NORD, tangage: -0.4 })
+  for (let pas = 0; pas < 8 / PAS && emplacement(partie, 'tas').etat !== 'vide'; pas++) partie.avancer({ ...COMMANDES_NEUTRES, tir: pas % 2 === 0, lacet: NORD, tangage: -0.4 })
   expect(emplacement(partie, 'tas').etat).toBe('vide')
   // Devant le cassable détruit, à l'intermède : aucune invite.
   avancer(partie, 1)
@@ -318,7 +322,7 @@ test('C27 : détruit, un cassable n’arrête plus la balle ni ne s’offre à l
   // La balle suivante, à hauteur de bidon, passe où le tas était et allume A ; A explosé, elle va au mur du fond.
   let vu: number | undefined
   for (let pas = 0; pas < 2 / PAS && vu === undefined; pas++) {
-    partie.avancer({ ...COMMANDES_NEUTRES, tir: true, lacet: NORD, tangage: -0.2 })
+    partie.avancer({ ...COMMANDES_NEUTRES, tir: pas % 2 === 0, lacet: NORD, tangage: -0.2 })
     vu = impact()
   }
   expect(vu).toBeLessThan(1)
@@ -327,7 +331,7 @@ test('C27 : détruit, un cassable n’arrête plus la balle ni ne s’offre à l
   expect(bidon(partie, 'A').etat).toBe('explose')
   vu = undefined
   for (let pas = 0; pas < 2 / PAS && vu === undefined; pas++) {
-    partie.avancer({ ...COMMANDES_NEUTRES, tir: true, lacet: NORD, tangage: -0.2 })
+    partie.avancer({ ...COMMANDES_NEUTRES, tir: pas % 2 === 0, lacet: NORD, tangage: -0.2 })
     vu = impact()
   }
   expect(vu).toBeLessThan(-1)

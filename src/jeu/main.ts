@@ -121,7 +121,7 @@ const PAS_DE_MESSAGE = 3 * 60
 // Ce que l'écran écrit pour les armes, les articles et leur état dans la liste d'un point d'achat.
 const NOMS: Record<NomArme | Article, string> = {
   pistolet: 'Pistolet',
-  pompe: 'Fusil à pompe',
+  chasse: 'Fusil de chasse',
   assaut: 'Fusil d’assaut',
   munitions: 'Munitions',
   soins: 'Soins',
@@ -145,7 +145,7 @@ const POINTS: Record<PointDAchat, string> = { armurerie: 'Armurerie', infirmerie
 const REFUS_DE_POSE = { vague: 'entre les vagues seulement', dedans: 'Recule pour poser', tropCher: 'pas assez d’argent', sansKit: 'il te faut un kit, à commander au panier' }
 const emplacementALEcran = (nom: string) => decor.aLEcran?.emplacements[nom] ?? nom
 const ETATS: Record<EtatArticle, string> = { disponible: '', possede: ' — possédé', plein: ' — déjà au maximum', tropCher: ' — trop cher', inscrit: '' }
-/** Les articles d'une commande, comptés : « Fusil à pompe, Kit de barricade × 2 ». */
+/** Les articles d'une commande, comptés : « Fusil de chasse, Kit de barricade × 2 ». */
 const enListe = (articles: Article[]) => [...new Set(articles)].map((nom) => `${NOMS[nom]}${articles.filter((a) => a === nom).length > 1 ? ` × ${articles.filter((a) => a === nom).length}` : ''}`).join(', ')
 /** Ce que l'écran dit de l'état d'un article ; les munitions sans arme payante ont leur phrase. */
 const etatALEcran = (article: Article, etat: EtatArticle) => (article === 'munitions' && etat === 'plein' && !partie.etat.arme.portees[1] ? ' — aucune arme achetée' : ETATS[etat])

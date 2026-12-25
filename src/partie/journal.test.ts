@@ -135,7 +135,7 @@ test('C29 : le journal d’une partie porte tous les champs de la spec ; la somm
   const ecourter = () => avancer(partie, DEMI_SECONDE, { ecourter: true })
 
   // Premier intermède : une arme, puis la barricade de la porte.
-  acheter(partie, 'pompe')
+  acheter(partie, 'chasse')
   jusqua(() => evenement('pose'), () => avancer(partie, 1, { interagir: true }))
   // Vague 1 : sans autre passage, les goules cassent ; au premier coup sur la barricade, le joueur les tue à travers elle.
   ecourter()
@@ -168,7 +168,7 @@ test('C29 : le journal d’une partie porte tous les champs de la spec ; la somm
   expect(journal.vagues.map(({ duree, replacements, ...releve }) => releve)).toEqual(vu.vagues)
   const [premiere, deuxieme, troisieme] = journal.vagues
   expect(journal.vagues).toHaveLength(3)
-  expect(premiere).toMatchObject({ achats: [{ article: 'pompe', point: 'armurerie', prix: difficulte.prix.pompe }], constructions: [{ geste: 'pose', emplacement: 'porte', prix: difficulte.barricade.prix }], detruites: [], casses: [], degats: [] })
+  expect(premiere).toMatchObject({ achats: [{ article: 'chasse', point: 'armurerie', prix: difficulte.prix.chasse }], constructions: [{ geste: 'pose', emplacement: 'porte', prix: difficulte.barricade.prix }], detruites: [], casses: [], degats: [] })
   expect(deuxieme).toMatchObject({
     achats: [{ article: 'assaut', point: 'armurerie', prix: difficulte.prix.assaut }],
     constructions: [{ geste: 'reparation', emplacement: 'porte', prix: Math.round(difficulte.barricade.prix * difficulte.barricade.partReparation) }],

@@ -15,8 +15,8 @@ test('trois préréglages : A « clément », B « tendu », C « rude »', () =
 
 test.for(PREREGLAGES)('préréglage %s : l’argent de départ, les gains et les primes des vagues 1 à 9 ne paient pas les deux armes et les trois atouts ; l’argent de départ paie une barricade', ([, d]) => {
   const gains = ECRITES.slice(0, 9).reduce((somme, numero) => somme + d.prime + composerVague(d, numero).ennemis.reduce((s, e) => s + d.ennemis[e.type].gain, 0), 0)
-  const { pompe, assaut, mainsSures, cuirEpais, bricoleur } = d.prix
-  expect(d.argentDeDepart + gains).toBeLessThan(pompe + assaut + mainsSures + cuirEpais + bricoleur)
+  const { chasse, assaut, mainsSures, cuirEpais, bricoleur } = d.prix
+  expect(d.argentDeDepart + gains).toBeLessThan(chasse + assaut + mainsSures + cuirEpais + bricoleur)
   expect(d.argentDeDepart).toBeGreaterThanOrEqual(d.barricade.prix)
 })
 

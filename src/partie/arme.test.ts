@@ -160,16 +160,16 @@ test.for(SECONDES)('C21, %s : sa réserve est finie ; elle vidée, le dernier ch
 })
 
 test('C21 : changer d’arme est immédiat, annule le rechargement en cours et garde le chargeur de chacune', async () => {
-  const pompe = ARMES.pompe
-  const partie = await partieArmee({ ennemis: [] }, 'pompe')
+  const chasse = ARMES.chasse
+  const partie = await partieArmee({ ennemis: [] }, 'chasse')
   const { arme } = partie.etat
-  expect(arme).toMatchObject({ enMain: 1, portees: [{ nom: 'pistolet' }, { nom: 'pompe' }] })
+  expect(arme).toMatchObject({ enMain: 1, portees: [{ nom: 'pistolet' }, { nom: 'chasse' }] })
   expect(pas(partie, { tir: true })).toBe(true)
   attendre(partie, 1)
   // Le pistolet pris en main tire au même pas.
   expect(pas(partie, { prendre: 0, tir: true })).toBe(true)
   expect(arme.enMain).toBe(0)
-  expect(arme.portees).toEqual([{ nom: 'pistolet', balles: p.chargeur - 1, reserve: p.reserve }, { nom: 'pompe', balles: pompe.chargeur - 1, reserve: pompe.reserve }])
+  expect(arme.portees).toEqual([{ nom: 'pistolet', balles: p.chargeur - 1, reserve: p.reserve }, { nom: 'chasse', balles: chasse.chargeur - 1, reserve: chasse.reserve }])
   // Son rechargement est lancé, puis annulé par le changement d'arme : il n'aura pas lieu, même le temps passé.
   attendre(partie, 1, { recharger: true })
   expect(arme.recharge).toBeGreaterThan(0)
@@ -178,7 +178,7 @@ test('C21 : changer d’arme est immédiat, annule le rechargement en cours et g
   attendre(partie, enPas(p.rechargement) + 1)
   attendre(partie, 1, { prendre: 0 })
   expect(arme).toMatchObject({ enMain: 0, recharge: 0 })
-  expect(arme.portees).toEqual([{ nom: 'pistolet', balles: p.chargeur - 1, reserve: p.reserve }, { nom: 'pompe', balles: pompe.chargeur - 1, reserve: pompe.reserve }])
+  expect(arme.portees).toEqual([{ nom: 'pistolet', balles: p.chargeur - 1, reserve: p.reserve }, { nom: 'chasse', balles: chasse.chargeur - 1, reserve: chasse.reserve }])
   // Prendre l'arme déjà en main, ou une arme qu'on ne porte pas, ne change rien.
   for (const prendre of [0, 2, -1, 0.5]) {
     attendre(partie, 1, { prendre })
@@ -204,10 +204,10 @@ test.for(SECONDES)('%s : un aller-retour par le pistolet ne raccourcit pas son d
   partie.liberer()
 })
 
-test('C21 : le fusil à pompe tire en un tir le nombre de plombs du code, chacun avec sa dispersion, pour une seule balle du chargeur et un seul recul', async () => {
-  const { plombs, dispersion, chargeur, recul } = ARMES.pompe
+test('C21 : le fusil de chasse tire en un tir le nombre de plombs du code, chacun avec sa dispersion, pour une seule balle du chargeur et un seul recul', async () => {
+  const { plombs, dispersion, chargeur, recul } = ARMES.chasse
   expect(plombs).toBeGreaterThan(1)
-  const partie = await partieArmee({ ennemis: [], graine: 5 }, 'pompe')
+  const partie = await partieArmee({ ennemis: [], graine: 5 }, 'chasse')
   expect(pas(partie, { tir: true })).toBe(true)
   expect(partie.etat.evenements.filter((e) => e.type === 'tir')).toHaveLength(1)
   const impacts = partie.etat.evenements.filter((e) => e.type === 'impact').map((e) => e.point)
@@ -393,4 +393,9 @@ test('deux parties de même graine tirent aux mêmes endroits', async () => {
   expect(a.length).toBeGreaterThan(1)
   expect(await tirer(3)).toEqual(a)
   expect(await tirer(4)).not.toEqual(a)
+})
+
+test('les armes voulues par le porteur (#56) : un pistolet de 8 coups et un fusil de chasse de 2 cartouches, tirés coup par coup', () => {
+  expect(ARMES.pistolet).toMatchObject({ chargeur: 8, continu: false })
+  expect(ARMES.chasse).toMatchObject({ chargeur: 2, continu: false })
 })

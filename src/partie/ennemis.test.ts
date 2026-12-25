@@ -332,7 +332,7 @@ test.for(LES_TYPES)('%s : chaque balle lui retire les dégâts du pistolet, il m
   avancer(partie, 30)
   let tirs = 0
   for (let n = 0; partie.etat.compteurs.tues === 0 && n < 2000; n++) {
-    avancer(partie, 1, { ...viser(partie), tir: true })
+    avancer(partie, 1, { ...viser(partie), tir: n % 2 === 0 })
     if (!partie.etat.evenements.some((e) => e.type === 'tir')) continue
     tirs++
     // La balle s'arrête dans l'ennemi : pas d'impact sur le décor derrière lui.

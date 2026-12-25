@@ -28,23 +28,23 @@ test('au départ du quartier le joueur est au panier : neuf articles, le kit au 
   // Sans arme payante portée, des munitions ne serviraient à rien ; à pleine vie les soins se commandent quand même, pour la vague.
   expect(ligne(partie, 'munitions').etat).toBe('plein')
   expect(ligne(partie, 'soins').etat).toBe('disponible')
-  touche(partie, 'pompe')
-  expect(partie.etat.argent).toBe(5000 - B.prix.pompe)
+  touche(partie, 'chasse')
+  expect(partie.etat.argent).toBe(5000 - B.prix.chasse)
   expect(partie.etat.arme.portees).toHaveLength(1)
-  expect(ligne(partie, 'pompe')).toMatchObject({ etat: 'inscrit', inscrits: 1 })
+  expect(ligne(partie, 'chasse')).toMatchObject({ etat: 'inscrit', inscrits: 1 })
   // Une arme commandée arrive réserve pleine : pas de munitions à commander avec elle.
   expect(ligne(partie, 'munitions').etat).toBe('plein')
-  touche(partie, 'pompe')
-  expect(partie.etat.evenements).toContainEqual({ type: 'rature', article: 'pompe', prix: B.prix.pompe })
+  touche(partie, 'chasse')
+  expect(partie.etat.evenements).toContainEqual({ type: 'rature', article: 'chasse', prix: B.prix.chasse })
   expect(partie.etat.argent).toBe(5000)
   expect(partie.etat.journal.argentDepense).toBe(0)
-  expect(ligne(partie, 'pompe')).toMatchObject({ etat: 'disponible', inscrits: 0 })
+  expect(ligne(partie, 'chasse')).toMatchObject({ etat: 'disponible', inscrits: 0 })
   partie.liberer()
 })
 
 test('une arme portée est « possédée » au panier ; le kit compte comme une construction au journal, au prix que Bricoleur baisse', async () => {
-  const partie = await creer({ seconde: 'pompe' })
-  expect(ligne(partie, 'pompe').etat).toBe('possede')
+  const partie = await creer({ seconde: 'chasse' })
+  expect(ligne(partie, 'chasse').etat).toBe('possede')
   expect(ligne(partie, 'munitions').etat).toBe('disponible')
   touche(partie, 'kit')
   expect(partie.etat.journal).toMatchObject({ argentDepense: B.barricade.prix, partConstructions: 1 })
@@ -72,13 +72,13 @@ test('un papier porte quatre kits au plus ; la touche de trop, ou celle qu’on 
   const pauvre = await creerPartie({ decor: XIGUAN, difficulte: { ...ESSAI, argentDeDepart: B.barricade.prix + 1 } })
   touche(pauvre, 'kit')
   expect(ligne(pauvre, 'kit')).toMatchObject({ etat: 'inscrit', inscrits: 1 })
-  expect(ligne(pauvre, 'pompe').etat).toBe('tropCher')
+  expect(ligne(pauvre, 'chasse').etat).toBe('tropCher')
   pauvre.liberer()
 })
 
 test('la commande part quand la vague commence, revient à l’intermède suivant et attend le joueur au pied de la grue, même pendant une vague', async () => {
   const partie = await creer()
-  const commande: Article[] = ['pompe', 'kit', 'kit', 'armure']
+  const commande: Article[] = ['chasse', 'kit', 'kit', 'armure']
   for (const article of commande) touche(partie, article)
   // Le joueur s'éloigne du panier, puis lance la vague 1, vide : le panier remonte et redescend sans lui.
   avancer(partie, 1.5, { avant: 1, lacet: SUD })
@@ -99,7 +99,7 @@ test('la commande part quand la vague commence, revient à l’intermède suivan
   expect(livraison).toEqual([{ type: 'livraison', articles: commande }])
   expect(partie.etat).toMatchObject({ moment: 'vague', kits: 2, panier: { papier: [], enRoute: [], arrivee: [] } })
   expect(partie.etat.armure).toBeGreaterThan(0)
-  expect(partie.etat.arme.portees.map((p) => p.nom)).toContain('pompe')
+  expect(partie.etat.arme.portees.map((p) => p.nom)).toContain('chasse')
   // Pendant une vague on ne commande pas : la liste ne s'affiche qu'à l'intermède.
   expect(partie.etat.liste).toBeNull()
   partie.liberer()

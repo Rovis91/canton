@@ -295,7 +295,7 @@ test('C22, C25 : une balle traverse une barricade debout et touche l’ennemi de
   expect(partie.etat.evenements.map((e) => e.type)).toEqual(['tir'])
   expect(partie.etat.ennemis[0]!).toMatchObject({ touche: true })
   expect(partie.etat.ennemis[0]!.vie).toBeLessThan(vie)
-  for (let n = 0; n < 600 && partie.etat.compteurs.tues === 0; n++) avancer(partie, 1, { ...viser(partie), tir: true })
+  for (let n = 0; n < 600 && partie.etat.compteurs.tues === 0; n++) avancer(partie, 1, { ...viser(partie), tir: n % 2 === 0 })
   expect(partie.etat.compteurs.tues).toBe(1)
   expect(partie.etat.boites).toHaveLength(1)
   const [boite] = partie.etat.boites
@@ -623,7 +623,7 @@ test('C28 : tombée, la barricade ne gêne plus personne : le joueur passe la po
   for (let n = 0; n < 3600 && emplacement(partie, 'porte').etat !== 'vide'; n++) avancer(partie, 1)
   expect(du(partie, 'chute')).toHaveLength(1)
   // La goule tuée, la voie est libre.
-  for (let n = 0; n < 600 && partie.etat.compteurs.tues === 0; n++) avancer(partie, 1, { ...viser(partie), tir: true })
+  for (let n = 0; n < 600 && partie.etat.compteurs.tues === 0; n++) avancer(partie, 1, { ...viser(partie), tir: n % 2 === 0 })
   expect(partie.etat.compteurs.tues).toBe(1)
   for (let n = 0; n < 240 && partie.etat.joueur.x > -3; n++) avancer(partie, 1, vers(partie, { x: -4, z: 0 }))
   expect(partie.etat.joueur.x).toBeLessThan(-3)

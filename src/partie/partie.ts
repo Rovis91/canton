@@ -339,7 +339,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         articles: ARTICLES.panier.map((nom) => {
           const prix = prixDe(nom)
           const inscrits = papier.filter((a) => a.nom === nom).length
-          const unique = nom === 'pompe' || nom === 'assaut' || nom in ATOUTS
+          const unique = nom === 'chasse' || nom === 'assaut' || nom in ATOUTS
           const encore = inscrits < (nom === 'kit' ? KITS_PAR_COMMANDE : 1) && prix <= etat.argent
           const etatArticle: EtatArticle =
             unique && possede(nom) ? 'possede' : nom === 'munitions' && !portees[1] ? 'plein' : encore ? 'disponible' : inscrits ? 'inscrit' : 'tropCher'
@@ -474,7 +474,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   /** L'effet d'un article, au moment où le joueur l'a en main. */
   function recevoir(nom: Article) {
     if (nom === 'kit') etat.kits++
-    else if (nom === 'pompe' || nom === 'assaut') arme.porter(nom)
+    else if (nom === 'chasse' || nom === 'assaut') arme.porter(nom)
     else if (nom === 'munitions') arme.remplir(1)
     else if (nom === 'soins') etat.vie = etat.vieMax
     else if (nom === 'armure') etat.armure = JOUEUR.armure

@@ -2,13 +2,13 @@
 // l'effet des trois atouts. Un décor a soit l'armurerie et l'infirmerie de E2, soit le panier du câble (cahier v0.12 § 4). Des données seulement : les prix sont dans les préréglages de difficulté, l'achat dans la partie.
 
 export const ARTICLES = {
-  armurerie: ['pompe', 'assaut', 'munitions'],
+  armurerie: ['chasse', 'assaut', 'munitions'],
   infirmerie: ['soins', 'armure', 'mainsSures', 'cuirEpais', 'bricoleur'],
   /**
    * La commande au panier : le joueur inscrit des articles sur un papier pendant l'intermède, l'argent part avec ; le panier
    * les rapporte à l'intermède suivant. Le kit de barricade ne se commande que là.
    */
-  panier: ['pompe', 'assaut', 'munitions', 'soins', 'armure', 'mainsSures', 'cuirEpais', 'bricoleur', 'kit'],
+  panier: ['chasse', 'assaut', 'munitions', 'soins', 'armure', 'mainsSures', 'cuirEpais', 'bricoleur', 'kit'],
 } as const
 /** Kits de barricade qu'un même papier peut porter. */
 export const KITS_PAR_COMMANDE = 4

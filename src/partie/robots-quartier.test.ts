@@ -49,10 +49,10 @@ test('au panier, un robot ne recommande pas ce qui est déjà sur son papier, en
     partie.avancer({ ...COMMANDES_NEUTRES, acheter: etat.liste!.articles.findIndex((a) => a.nom === article) })
     expect(etat.evenements.map((e) => e.type)).toEqual(['achat'])
   }
-  expect(voulus).toEqual(['pompe', 'bricoleur', 'mainsSures', 'assaut', 'cuirEpais', 'armure'].toSorted((a, b) => (a === 'armure' ? 1 : b === 'armure' ? -1 : B.prix[a as 'pompe'] - B.prix[b as 'pompe'])))
+  expect(voulus).toEqual(['chasse', 'bricoleur', 'mainsSures', 'assaut', 'cuirEpais', 'armure'].toSorted((a, b) => (a === 'armure' ? 1 : b === 'armure' ? -1 : B.prix[a as 'chasse'] - B.prix[b as 'chasse'])))
   expect(etat.panier.papier.map((a) => a.nom)).toEqual(voulus)
   // Blessé, la réserve d'une arme payante vide : soins et munitions s'inscrivent une fois chacun, pas deux.
-  const blesse = (papier: string[]) => ({ ...etat, vie: 1, arme: { ...etat.arme, portees: [...etat.arme.portees, { ...etat.arme.portees[0]!, nom: 'pompe', reserve: 0 }] }, panier: { ...etat.panier, papier: papier.map((nom) => ({ nom, prix: 0 })) } }) as typeof etat
+  const blesse = (papier: string[]) => ({ ...etat, vie: 1, arme: { ...etat.arme, portees: [...etat.arme.portees, { ...etat.arme.portees[0]!, nom: 'chasse', reserve: 0 }] }, panier: { ...etat.panier, papier: papier.map((nom) => ({ nom, prix: 0 })) } }) as typeof etat
   expect(articleVoulu('coureur', blesse([]), B.prix)).toBe('soins')
   expect(articleVoulu('coureur', blesse(['soins']), B.prix)).toBe('munitions')
   expect(articleVoulu('coureur', blesse(['soins', 'munitions']), B.prix)).toBeNull()

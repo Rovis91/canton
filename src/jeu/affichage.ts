@@ -213,7 +213,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   const arme = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.13, 0.4), new THREE.MeshLambertMaterial({ color: 0x33383c }))
   arme.position.set(0.2, -0.2, -0.45)
   camera.add(arme)
-  const PROPORTIONS: Record<NomArme, [number, number, number]> = { pistolet: [1, 1, 1], pompe: [1.5, 1, 1.5], assaut: [1, 1.3, 1.8] }
+  const PROPORTIONS: Record<NomArme, [number, number, number]> = { pistolet: [1, 1, 1], chasse: [1.5, 1, 1.5], assaut: [1, 1.3, 1.8] }
 
   // Les boîtes de munitions lâchées : des blocs créés à la demande, dans l'orange des interactions.
   const boites: THREE.Mesh[] = []

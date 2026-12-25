@@ -39,7 +39,7 @@ const PAS_DE_SENS = enPas(0.5)
 const PAS_DE_RETOUR = enPas(15)
 
 /** Les armes et les atouts, que l'économe achète une fois chacun, du moins cher au plus cher. */
-const A_ACHETER_UNE_FOIS: ArticleAPrix[] = ['pompe', 'assaut', ...(Object.keys(ATOUTS) as ArticleAPrix[])]
+const A_ACHETER_UNE_FOIS: ArticleAPrix[] = ['chasse', 'assaut', ...(Object.keys(ATOUTS) as ArticleAPrix[])]
 
 export interface RobotJoueur {
   /** Les commandes du pas, d'après l'état de la partie. */
