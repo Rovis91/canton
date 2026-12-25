@@ -222,6 +222,23 @@ test('C29, « tout est acheté » : les deux armes payantes achetées au moins u
     expect(journal.vagues[0]).toMatchObject({ duree: expect.any(Number), entreDeuxDerniers: null, achats: [{ article: premiere, point: 'armurerie' }] })
     partie.liberer()
   }
+  // Chaque atout compte ; et un achat fait à une vague suivante ne déplace pas le numéro noté.
+  for (const dernier of atouts) {
+    const partie = await creerPartie({ decor: SALLE, difficulte: essai(B.barricade.solidite, 1) })
+    const { journal } = partie.etat
+    for (const arme of tout.slice(0, 2)) acheter(partie, arme)
+    for (let n = 0; n < 120 && partie.etat.liste?.point !== 'infirmerie'; n++) avancer(partie, 1, { avant: 1, lacet: SUD })
+    for (const atout of atouts.filter((a) => a !== dernier)) acheter(partie, atout)
+    expect(journal.toutAchete, `sans ${dernier}`).toBeNull()
+    acheter(partie, dernier)
+    expect(journal.toutAchete).toBe(1)
+    avancer(partie, DEMI_SECONDE, { ecourter: true })
+    for (let n = 0; n < 1200 && partie.etat.moment === 'vague'; n++) tirer(partie)
+    acheter(partie, 'armure')
+    expect(journal.vagues[1]!.achats).toMatchObject([{ article: 'armure', point: 'infirmerie' }])
+    expect(journal.toutAchete).toBe(1)
+    partie.liberer()
+  }
 })
 
 // --- Les mesures du cahier § 6 qui se lisent dans les journaux ---
@@ -244,8 +261,10 @@ test('les mesures lues dans les journaux : dégâts sans signal complet, médian
   // Sans partie, ou sans vague finie ni dépense : rien à dire, sans erreur.
   expect(mesurerJournaux([])).toEqual({ parties: 0, degats: 0, degatsSansSignal: 0, vaguesFinies: 0, entreDeuxDerniers: null, partConstructions: null, relances: 0 })
   expect(mesurerJournaux([journalDe()])).toMatchObject({ parties: 1, entreDeuxDerniers: null, partConstructions: null })
-  // Un nombre pair de valeurs : la médiane est la moyenne des deux du milieu.
+  // Un nombre pair de valeurs : la médiane est la moyenne des deux du milieu, pas celle des extrêmes.
   const pair = mesurerJournaux([
+    journalDe({ argentDepense: 100, partConstructions: 0.05, vagues: [vague(1, { entreDeuxDerniers: enPas(1) })] }),
+    journalDe({ argentDepense: 100, partConstructions: 0.95, vagues: [vague(1, { entreDeuxDerniers: enPas(40) })] }),
     journalDe({ argentDepense: 100, partConstructions: 0.1, vagues: [vague(1, { entreDeuxDerniers: enPas(8) })] }),
     journalDe({ argentDepense: 100, partConstructions: 0.6, vagues: [vague(1, { entreDeuxDerniers: enPas(12) })] }),
   ])
