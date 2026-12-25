@@ -173,6 +173,8 @@ Ce qui existe sur la branche :
 
 En attente du porteur (questions du mode d'emploi) : le traitement et sa phrase d'acceptation ; la brume ; la lisibilité des trois états de la barricade ; la goule, la goule blindée, leur taille basse, le cabré qui dépasse la sphère de E2 ; le son du pistolet et du fusil à pompe ; ses trois chiffres d'images en retard ; les deux signaux d'arrêt ; le prix du changement (cahier § 8).
 
+Quand le porteur a répondu : inscrire le traitement choisi et sa phrase d'acceptation dans `DECISIONS.md` (et le son de chaque arme, la taille des goules, le prix accepté) ; reporter ce qu'il refuse en tickets sous #24 ; fermer #31 puis #24 quand il valide (`WORKFLOW.md`, § 6) ; ne fusionner la branche dans `main` qu'à sa demande ; après la fusion, le lanceur et le mode d'emploi sont à la racine du projet (corriger le chemin de la section « Ouvrir »).
+
 Verdicts de E3 (à recopier dans « Verdicts » à la fusion) :
 
 - Cahier v0.8 : FAIL puis PASS le 2026-12-25 (revue complète de `a4bee12` : un bloquant, le prix du § 8 ne disait pas que E3 habille deux ennemis ni que la goule n'entre dans le jeu qu'à E6 ; vérification limitée n° 1 de `89eabc2` : PASS).
@@ -183,7 +185,7 @@ Verdicts de E3 (à recopier dans « Verdicts » à la fusion) :
 - #27 barricade : PASS (`e0cbc56`). Fermé.
 - #28 goules : PASS (`e0cbc56`), mineurs corrigés dans `ac8bdfc`. Fermé.
 - #30 mesures : PASS (`e0cbc56`), mineurs corrigés dans `149995b` et `ac8bdfc`. Fermé.
-- #26 coin de rue : FAIL (`e0cbc56` : un bloquant, le diagnostic de l'étalonnage lisait son interrupteur et non la scène ; le rendu, lui, est confirmé), corrigé dans `67b952d`. VERIFICATION_26
+- #26 coin de rue : FAIL (`e0cbc56` : un bloquant, le diagnostic de l'étalonnage lisait son interrupteur et non la scène ; le rendu, lui, est confirmé), corrigé dans `67b952d` ; vérification limitée n° 1 : PASS. Fermé.
 - #31 et revue de livraison : VERDICT_LIVRAISON
 
 `npm test` : 413 tests ; 25,7 s au commit `e0cbc56`, 40 à 45 s quand d'autres agents chargent la machine (limite C1 : 30 s machine calme). Les tests lents sont ceux de `src/partie/` (E2) ; ceux de l'échantillon prennent 5 s.

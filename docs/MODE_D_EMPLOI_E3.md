@@ -4,7 +4,7 @@ Un coin de rue de Xiguan où tu te promènes : une rue, une galerie d'arcades à
 
 ## Ouvrir
 
-Double-clique sur `Lancer Echantillon.cmd`, dans le dossier `C:\Users\antoi\Documents\Netechoppe\canton\.claude\worktrees\e3-echantillon-de-style-3fe707`. Une fenêtre noire s'ouvre (laisse-la ouverte), prépare l'échantillon, puis l'ouvre dans ton navigateur. Si elle affiche un message en français à la place, rapporte-le tel quel. Pour arrêter : ferme la fenêtre noire. Il peut tourner en même temps que `Lancer Canton.cmd`.
+Double-clique sur `Lancer Echantillon.cmd`, dans le dossier `.claude\worktrees\e3-echantillon-de-style-3fe707` du projet (une copie de travail à part : ce n'est pas le dossier de `Lancer Canton.cmd`). Une fenêtre noire s'ouvre (laisse-la ouverte), prépare l'échantillon, puis l'ouvre dans ton navigateur. Si elle affiche un message en français à la place, rapporte-le tel quel. Pour arrêter : ferme la fenêtre noire. Il peut tourner en même temps que `Lancer Canton.cmd`.
 
 L'échantillon n'est pas mis en ligne : il ne sert qu'à toi, sur ta machine.
 
@@ -25,7 +25,7 @@ Si tu restes immobile une dizaine de secondes, les goules t'encerclent et tu ne 
 
 1. **Les trois traitements.** Du point de départ, appuie sur 1, 2, 3 : la même image trois fois. A, des aplats de couleur sans image. B, des matières (enduit, brique, pavé, bois, tôle). C, les matières de B sous la pluie, sol mouillé, flaques, brume plus épaisse. Puis promène-toi dans chacun.
 2. **La barricade.** Sous la galerie, trois portes : « Neuve », « Abîmée », « Cassée » (du point de départ, un pilier cache l'étiquette « Neuve » : un pas de côté la découvre). Les deux premières arrêtent le passage et laissent passer les balles ; la troisième se traverse.
-3. **Les goules.** Vingt-quatre goules et six goules blindées, plus grosses, à plaques. Elles marchent, se cabrent en jaune avant de frapper (le signal), frappent, meurent quand tu tires dessus.
+3. **Les goules.** Vingt-quatre goules et six goules blindées, plus grosses, à plaques. Elles marchent, se cabrent en jaune avant de frapper (le signal), frappent, meurent quand tu tires dessus. Elles sont basses : de près, vise vers le sol, un tir à l'horizontale passe au-dessus.
 4. **Les sons.** Tire au pistolet et au fusil à pompe, et change de son avec V : trois enregistrements par arme.
 5. **Les mesures.** Échap, puis « Mesurer les images en retard (30 s) », sans changer d'onglet. À refaire dans chaque traitement : reprends, appuie sur 1, 2 ou 3, Échap, mesure. Les trois résultats restent affichés, avec le poids de l'échantillon.
 
@@ -44,12 +44,12 @@ Les lettres A, B, C désignent à la fois les traitements et les sons : réponds
 9. Tes trois chiffres d'images en retard, un par traitement (recopie les lignes affichées). Si le traitement que tu préfères dépasse 5 %, dis-le : je l'allège, ou je te propose le suivant.
 10. Devines-tu d'où vient un élément (décor, goule, son) : oui, lequel / non ?
 11. Les images chutent-elles quand les trente goules sont là : oui / non ?
-12. Le prix du changement que tu as demandé (des goules à la place de machines, le son commencé dès maintenant) : rien n'est sorti du jeu en échange de la recherche sur les sons. L'acceptes-tu : oui / non ?
+12. Le prix du changement que tu as demandé (des goules à la place de machines, le son commencé dès maintenant). Rien n'a été jeté. Les goules n'entrent dans le jeu qu'à l'étape 6 : d'ici là, ses ennemis restent des sphères. À l'étape 6, chaque type d'ennemi coûtera environ le double de travail (un corps et ses mouvements, là où une machine n'aurait demandé qu'un corps). Et rien n'est sorti du jeu en échange de la recherche sur les sons. L'acceptes-tu : oui / non ?
 
 ## Ce que tu dois savoir
 
 - **Seul le tir des deux armes est fait.** Rechargement, pas, coups des goules, ambiance : la note `docs/recherche/sons-v1.md` dit où les trouver, ils viendront avec le jeu.
-- **Origine des sons proposés.** Les six tirs viennent d'une banque donnée au domaine public par ses auteurs (`docs/SONS.md`). Réserve : cette licence se lit sur la page de dépôt, pas dans l'archive elle-même. Les enregistrements saturent un peu à l'origine : écoute si cela te gêne.
+- **Origine des sons proposés.** Les six tirs viennent d'une banque donnée au domaine public par ses auteurs (`docs/SONS.md`). Réserve : le site des auteurs est fermé ; cette licence ne se lit plus que sur la page d'OpenGameArt, déposée par un administrateur de ce site, pas dans l'archive elle-même. Les enregistrements saturent un peu à l'origine : écoute si cela te gêne.
 - **Le tir actuel du jeu est à remplacer.** Le son du pistolet de l'étape 1 (`src/jeu/tir.wav`) a une origine douteuse et il est déjà dans le dépôt public. À remplacer par celui que tu choisis ici avant toute mise en ligne du jeu.
 - **Ce qui est du goût, donc à toi.** Teintes, densité de la brume, force des lumières, allure des goules : tout se règle, dis ce qui te gêne.
 - **La pluie de C** tombe sur la rue et la ruelle, pas sous la galerie. Les lampes sont peintes dans le décor, elles n'éclairent pas les goules.
