@@ -43,8 +43,9 @@ const [RUE, OUEST, SUD, HALLE, MEZZANINE] = [0, 1, 2, 3, 4]
 // règles tiennent les trois tables, à garder quand on change une valeur :
 // - l'argent de départ, les gains et les primes des vagues 1 à 9 ne paient pas ensemble les deux armes et les trois atouts :
 //   personne n'a tout acheté avant la vague 10 (cahier § 6) ;
-// - l'argent de départ paie une barricade, et une boule seule la casse en trois coups en B (quatre en A, deux en C) : devant
-//   une porte, elle la casse quand le détour dépasse une dizaine de mètres et la contourne sinon.
+// - l'argent de départ paie une barricade, et une boule seule la casse en quinze coups en B (vingt en A, dix en C), soit un
+//   quart de minute : elle la contourne dès qu'un autre chemin existe à moins d'une soixantaine de mètres (retour du porteur
+//   à la livraison de E2 : « comme un mur »).
 export const DIFFICULTES = {
   A: {
     nom: 'clément',
@@ -66,7 +67,7 @@ export const DIFFICULTES = {
     argentDeDepart: 150,
     prix: { pompe: 450, assaut: 900, munitions: 50, soins: 80, armure: 120, mainsSures: 600, cuirEpais: 1200, bricoleur: 550 },
     chanceMunitions: 0.2,
-    barricade: { prix: 80, solidite: 32, pose: 1.5, partReparation: 0.5 },
+    barricade: { prix: 80, solidite: 160, pose: 1.5, partReparation: 0.5 },
   },
   B: {
     nom: 'tendu',
@@ -88,7 +89,7 @@ export const DIFFICULTES = {
     argentDeDepart: 120,
     prix: { pompe: 500, assaut: 1000, munitions: 60, soins: 100, armure: 150, mainsSures: 700, cuirEpais: 1500, bricoleur: 600 },
     chanceMunitions: 0.15,
-    barricade: { prix: 100, solidite: 36, pose: 1.5, partReparation: 0.5 },
+    barricade: { prix: 100, solidite: 180, pose: 1.5, partReparation: 0.5 },
   },
   C: {
     nom: 'rude',
@@ -110,7 +111,7 @@ export const DIFFICULTES = {
     argentDeDepart: 100,
     prix: { pompe: 550, assaut: 1100, munitions: 70, soins: 120, armure: 180, mainsSures: 750, cuirEpais: 1400, bricoleur: 650 },
     chanceMunitions: 0.1,
-    barricade: { prix: 100, solidite: 30, pose: 1.5, partReparation: 0.5 },
+    barricade: { prix: 100, solidite: 150, pose: 1.5, partReparation: 0.5 },
   },
 } satisfies Record<string, Difficulte>
 
