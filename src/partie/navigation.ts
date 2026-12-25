@@ -246,6 +246,8 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
   }
   /** Monte à chaque surface fermée ou rouverte : un agent dont la cible date d'avant la redemande. */
   let changements = 0
+  /** Le numéro du pas en cours. */
+  let tour = 0
   // Un groupe de navigation neuf par partie, prévu pour le nombre réel d'ennemis ; son filtre 0 est celui de tous les agents.
   const groupe = new Crowd(maillage, { maxAgents: MAX_ENNEMIS, maxAgentRadius: RAYON_BLINDEE })
   groupe.getFilter(0).excludeFlags = FERME
@@ -306,16 +308,20 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
       if (agent.agentIndex < 0) throw new Error(`Apparition refusée : il y a déjà ${MAX_ENNEMIS} ennemis en jeu`)
       let cible = { x: NaN, y: NaN, z: NaN }
       let vu = changements
+      let demande = -Infinity
       return {
         position: () => agent.position(),
         viser(cx, cy, cz) {
-          // Un nouveau trajet n'est demandé que si la cible a bougé de 20 cm : le demander à chaque pas le recalcule pour rien.
+          // Un nouveau trajet n'est demandé que si la cible a bougé de 20 cm, et un quart de seconde au plus tôt après le précédent :
+          // tant qu'un long trajet n'est pas calculé, l'agent va au point le plus proche à vol d'oiseau, et une demande le fait
+          // repartir de zéro. Redemandé tous les deux pas, il restait sous un joueur qui marche à l'étage, sans jamais monter.
           // Sauf après une surface fermée ou rouverte : un agent ne revient pas seul vers un passage rouvert (note de recherche, § 2).
-          if (vu === changements && Math.hypot(cx - cible.x, cy - cible.y, cz - cible.z) < 0.2) return true
+          if (vu === changements && (Math.hypot(cx - cible.x, cy - cible.y, cz - cible.z) < 0.2 || tour - demande < 15)) return true
           const but = surLeMaillage(cx, cy, cz)
           if (!but) return false // il garde sa cible précédente
           cible = { x: cx, y: cy, z: cz }
           vu = changements
+          demande = tour
           agent.requestMoveTarget(but)
           return true
         },
@@ -335,6 +341,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
     avancer() {
       inscrire()
       // Toujours le pas fixe : avec le temps écoulé depuis la dernière image, le groupe n'est plus rejouable à l'identique.
+      tour++
       groupe.update(PAS)
     },
     fermer(surface, fermee) {
