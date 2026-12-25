@@ -12,7 +12,7 @@ function carnet() {
   let vient = false
   const moteur = {
     choisir: (nouveau: Record<string, string>) => void Object.assign(choix, nouveau),
-    jouer: (nom: string) => (notes.push(choix[nom] ? `${nom}-${choix[nom]}` : nom), { placer() {}, arreter() {} }),
+    jouer: (nom: string) => (notes.push(choix[nom] ? `${nom}-${choix[nom]}` : nom), { placer() {}, arreter: () => void notes.push(`fin de ${nom}`) }),
     ecouter() {},
     fond: (actif: boolean) => void notes.push(actif ? 'fond' : 'fin du fond'),
     taire: () => void notes.push('taire'),
@@ -96,4 +96,18 @@ test('cocher pendant une écoute ne change pas ce qu’on écoute ; un autre bru
   await vi.advanceTimersByTimeAsync(9000)
   expect(notes.filter((n) => n.startsWith('pas-'))).toEqual(Array.from({ length: 4 }, () => 'pas-pierre-c'))
   expect(choix['pas-pierre']).toBe('a')
+})
+
+test('cocher une autre eau pendant le fond du monde la change aussitôt, et seulement pendant le fond', () => {
+  const { notes, jeu } = carnet()
+  jeu.retenir('fond-eau', 'a')
+  expect(notes).toEqual([])
+  jeu.fond('rue')
+  notes.length = 0
+  jeu.retenir('fond-eau', 'b')
+  expect(notes).toEqual(['fin de fond-eau', 'fond-eau-b'])
+  jeu.arreter()
+  notes.length = 0
+  jeu.retenir('fond-eau', 'c')
+  expect(notes).toEqual([])
 })

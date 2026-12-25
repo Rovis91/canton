@@ -93,14 +93,21 @@ export function creerSituations(moteur: Moteur, dire: (texte: string) => void, a
       await attendre(0.11, signal)
     }
   }
-  const eau = () => void jouer('fond-eau', { position: { x: -8, y: 0, z: 0 }, endroit: RUE, boucle: true })
+  let coule: Voix | undefined
+  const eau = () => void (coule = jouer('fond-eau', { position: { x: -8, y: 0, z: 0 }, endroit: RUE, boucle: true }))
 
   return {
     arreter,
 
     /** Un son vient d'être coché : il sert aussitôt, ou à la fin de l'écoute si c'est lui qu'on écoute. */
     retenir(nom: NomSon, candidat: string) {
-      if (essai?.nom !== nom) moteur.choisir({ [nom]: candidat })
+      if (essai?.nom === nom) return
+      moteur.choisir({ [nom]: candidat })
+      // L'eau tourne en boucle : elle repart avec le nouveau son. Le vent, le moteur s'en charge.
+      if (nom === 'fond-eau' && auFond) {
+        coule?.arreter()
+        eau()
+      }
     },
 
     tir: (arme: Arme, lieux: Lieu[]) =>
