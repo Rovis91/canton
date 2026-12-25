@@ -55,7 +55,7 @@ Conséquence à connaître : l'argent du début ne paie aucune arme (au mieux un
 ## Ce qui n'y est pas encore
 
 - Les ennemis sont debout : la goule (1,80 m, violette) et la brute (2,20 m, plus large, bleu sombre). Ce sont encore de simples blocs, l'habillage viendra plus tard. Ils se comportent comme les boules de l'étape 2, mais on ne saute plus par-dessus, et une balle les touche des pieds à la tête. Pas de tir à la tête.
-- Perché sur une caisse ou un étal, tu es encore à l'abri : la règle qui te fait frapper quand même n'est pas faite.
+- Perché sur une caisse ou un étal, ou coincé entre deux caisses, tu n'es plus à l'abri : les ennemis viennent au plus près et te frappent quand même, avec plus d'allonge. Reste un abri que je connais : le milieu d'un grand toit (celui de la halle aux poissons, où l'on arrive d'un saut en courant depuis la brèche de l'auberge haute). À toi de dire si je ferme ce saut par un garde-corps.
 - Pas d'objets cassables (cloisons, palissades, tas de caisses, bidons), pas de portique sur la place.
 - Les vagues sont celles de l'arène, pas encore réglées pour un quartier bien plus grand. Les deux premières arrivent par les deux bouts du quai, à cinquante mètres de toi ; les suivantes viennent de plus loin.
 

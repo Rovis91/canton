@@ -276,3 +276,13 @@ _Éviter_ : benchmark, test de performance
 **Image en retard** :
 Une image arrivée plus de 20 ms après la précédente.
 _Éviter_ : frame drop, saccade, lag
+
+**Sol des ennemis** :
+Là où les ennemis peuvent marcher : le maillage de navigation relié aux entrées. Le dessus d'une caisse, d'un étal ou d'un toit n'en est pas, ni une bande de 0,6 m le long des murs.
+
+**Hors d'atteinte** :
+Le joueur qui se tient hors du sol des ennemis, là où la règle de coup de E2 ne le touche pas (perché, coincé entre deux caisses). Les ennemis vont alors au point de leur sol le plus proche de lui d'où leur tête le voit (« au plus près »), et celui qui y est arrivé le frappe quand même, signal compris, à l'allonge.
+_Éviter_ : abri, planque (pour dire que le joueur y serait en sûreté)
+
+**Allonge** :
+Ce qu'un ennemi au plus près ajoute à sa portée, en plan et sans regarder l'écart de hauteur, pour frapper un joueur hors d'atteinte : 2,2 m. Jamais à travers un mur.

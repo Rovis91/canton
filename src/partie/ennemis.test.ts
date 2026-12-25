@@ -471,8 +471,9 @@ async function fileDerriereUnEnnemiTue(joueurEnleve: boolean) {
     // Jusque-là, la brute est à portée de coup du joueur : elle l'attaque.
     expect(auSol(ennemis.etat().find((e) => e.type === 'brute')!, joueur)).toBeLessThanOrEqual(signalA('brute'))
     expect(ennemis.tirer([joueur.x, TYPES.brute.rayon, joueur.z], [-1, 0, 0], 10, 1)).toMatchObject({ type: 'brute', mort: true })
-    // Enlevé du sol : plus personne ne peut le frapper, et la goule ira l'attendre là où elle le visait.
-    if (joueurEnleve) joueur.pieds = 2
+    // Enlevé à 6 m du sol, plus haut que la recherche du point au plus près (5 m sous ses pieds, règle « hors d'atteinte » de
+    // E4) : plus personne ne peut le frapper, et la goule ira l'attendre là où elle le visait.
+    if (joueurEnleve) joueur.pieds = 6
   })
   const premier = { replacements, distance: auSol(goule(), joueur), signal: goule().signal }
   jusquAuJugement()

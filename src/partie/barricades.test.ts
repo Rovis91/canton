@@ -329,7 +329,7 @@ test.for([
   partie.liberer()
 })
 
-test('sans chemin : quand le joueur quitte le maillage, l’ennemi garde sa dernière cible, s’y rend et y reste', async () => {
+test('hors d’atteinte (E4) : quand le joueur quitte le maillage par une poutre, l’ennemi le suit au plus près, en bas, et le frappe à l’allonge', async () => {
   // Deux socles sans rampe et une poutre : le joueur part du premier (1,2 m, encore rattaché au sol par la navigation), saute
   // sur le second (2,4 m : hors du maillage) et s'éloigne de 8 m le long de la poutre.
   const decor: Decor = {
@@ -343,14 +343,16 @@ test('sans chemin : quand le joueur quitte le maillage, l’ennemi garde sa dern
   expect(partie.etat.joueur).toMatchObject({ auSol: true })
   expect(partie.etat.joueur.pieds).toBeCloseTo(2.4, 1)
   expect(partie.etat.joueur.z).toBeLessThan(-3.4)
-  avancer(partie, 60)
-  // L'ennemi est resté au pied des socles, là où il visait le joueur avant qu'il ne quitte le maillage ; il n'a pas suivi.
+  // À E2 l'ennemi restait au pied des socles, à 8 m : la poutre était un abri. Il vient maintenant sous elle et frappe.
+  let allonge = false
+  for (let n = 0; n < 600 && !allonge; n++) {
+    avancer(partie, 1)
+    allonge = partie.etat.evenements.some((e) => e.type === 'coup' && e.allonge)
+  }
+  expect(allonge).toBe(true)
   const [goule] = partie.etat.ennemis
-  expect(auSol(goule!, { x: 6, z: 5 })).toBeLessThan(2.5)
-  expect(auSol(goule!, partie.etat.joueur)).toBeGreaterThan(6)
-  const place = { ...goule! }
-  avancer(partie, 30)
-  expect(auSol(partie.etat.ennemis[0]!, place)).toBeLessThan(0.1)
+  expect(goule!.pieds).toBeCloseTo(0, 1)
+  expect(auSol(goule!, partie.etat.joueur)).toBeLessThan(2.5)
   expect(partie.etat.compteurs.replacements).toBe(0)
   partie.liberer()
 })

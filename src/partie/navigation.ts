@@ -81,6 +81,8 @@ export interface Navigation {
    * l'ordre, et le point où il entre dans la première, reculé de 0,3 m ; null s'il n'y a pas de chemin complet.
    */
   percee(de: Point, vers: Point): { longueur: number; fermees: string[]; attaque: Point | null } | null
+  /** Le point du maillage le plus proche de cet endroit, hors des surfaces fermées, cherché dans cette demi-boîte ; null s'il n'y en a pas. */
+  sol(ou: Point, demiBoite: Point): Point | null
   /** Le centre de chaque polygone du maillage hors des surfaces fermées, pour vérifier le graphe d'un décor. */
   polygones(): Point[]
   liberer(): void
@@ -322,6 +324,11 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
   }
 
   return {
+    sol(ou, demiBoite) {
+      inscrire()
+      const { success, point } = requete.findClosestPoint(ou, { filter: detour, halfExtents: demiBoite })
+      return success ? { x: point.x, y: point.y, z: point.z } : null
+    },
     ajouter(x, y, z, rayon, vitesse, hauteur) {
       const point = surLeMaillage(x, y, z)
       // Hors du maillage, ou groupe plein, recast rend sans erreur un agent qui ne bouge pas ou qui n'existe pas (note de recherche, § 3 et § 5).

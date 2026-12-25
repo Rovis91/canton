@@ -73,7 +73,7 @@ export type EtatArticle = 'disponible' | 'possede' | 'plein' | 'tropCher' | 'ins
 export type Evenement =
   | { type: 'tir' }
   | { type: 'impact'; point: Triplet }
-  | { /** Le joueur reçoit un coup de cet ennemi (son `id`) : ces points sont retirés à son armure et à sa vie. */ type: 'coup'; ennemi: number; degats: number }
+  | { /** Le joueur reçoit un coup de cet ennemi (son `id`) : ces points sont retirés à son armure et à sa vie. */ type: 'coup'; ennemi: number; degats: number; /** Porté à l'allonge, sur un joueur hors d'atteinte (perché, coincé là où les ennemis ne vont pas). */ allonge: boolean }
   | { /** Une vague commence. */ type: 'vague'; numero: number }
   | { /** Une vague est finie : sa prime est versée. */ type: 'prime'; montant: number }
   | { /** Un article est acheté : son prix est retiré. */ type: 'achat'; article: Article; point: PointDAchat; prix: number }
@@ -499,14 +499,14 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       etat.compteurs.replacements += replacements
       vagueDuJournal.replacements += replacements
       vagueDuJournal.detruites.push(...construction.frapper(frappes))
-      for (const { ennemi, type } of coups) {
+      for (const { ennemi, type, allonge } of coups) {
         // Tant qu'il en reste, l'armure prend sa part du coup, dans la limite de ce qu'il en reste ; la vie prend le reste.
         const { degats } = difficulte.ennemis[type]
         const pare = Math.min(etat.armure, degats * JOUEUR.partArmure)
         etat.armure -= pare
         etat.vie = Math.max(0, etat.vie - (degats - pare))
         etat.compteurs.coupsRecus++
-        etat.evenements.push({ type: 'coup', ennemi, degats })
+        etat.evenements.push({ type: 'coup', ennemi, degats, allonge })
         // Le journal note ce que l'état a montré avant ce coup : les pas de signal de cet ennemi, comptés jusqu'au pas précédent.
         vagueDuJournal.degats.push({ points: degats, signal: signaux.get(ennemi) ?? 0 })
       }

@@ -20,6 +20,24 @@ export const TYPES = {
 }
 export type TypeEnnemi = keyof typeof TYPES
 
+/**
+ * Hors d'atteinte (spec E4) : là où les ennemis ne vont pas (sur une caisse, un étal, entre deux caisses serrées), le joueur
+ * n'est pas à l'abri. Ils vont au point de leur sol le plus proche de lui, et celui qui y est arrivé le frappe quand même :
+ * cette allonge de plus en plan, sans regarder l'écart de hauteur, si rien ne coupe le rayon lancé de la hauteur d'une tête
+ * au milieu du corps du joueur. Valeur de sensation, jamais sous 2,1 m (spec E4).
+ */
+export const ALLONGE = 2.2
+/** Un ennemi est au plus près quand il est à cette distance du point, hauteur comprise. */
+const AU_PLUS_PRES = 0.5
+/** D'où part le rayon de l'allonge, au-dessus des pieds de l'ennemi, quel que soit son type. */
+const TETE = 1.8
+/** Le joueur tient pour posé sur le sol des ennemis quand ce sol est à moins d'un mètre en plan et de 50 cm en hauteur : la bande le long des murs, où la règle de E2 frappe déjà. */
+const SUR_LE_SOL = { x: 1, y: 0.5, z: 1 }
+/** Où le point au plus près se cherche : jusqu'à 4 m en plan, de 5 m sous les pieds du joueur à 2,5 m au-dessus, tous les 50 cm. */
+const RECHERCHE = { plan: 4, dessous: 5, dessus: 2.5, maille: 0.5 }
+/** Le point se rejuge quand le joueur a bougé de cette distance, et au moins deux fois par seconde : une barricade a pu fermer son sol. */
+const REJUGER = { distance: 0.1, pas: 30 }
+
 /** Écart de hauteur maximal entre les pieds du joueur et ceux de l'ennemi pour un signal ou un coup. */
 const ECART_HAUTEUR = 1.5
 /** L'ennemi s'arrête quand son bord est à cette distance du centre du joueur, au sol : il reste hors du corps du joueur. */
@@ -74,7 +92,7 @@ interface Corps {
 }
 
 /** Le joueur et l'axe horizontal de sa vue : le lacet de ses commandes du pas. Le tangage ne compte pas. */
-type Regard = Corps & { lacet: number }
+type Regard = Corps & { lacet: number; /** Faux : il est en l'air. Sans lui : au sol. */ auSol?: boolean }
 
 /** Où et sous quel type un ennemi est posé. */
 export interface Depart extends Omit<Corps, 'pieds'> {
@@ -260,6 +278,8 @@ interface Ennemi {
   signal: number
   /** Ce que vise le signal en cours : une barricade, ou le joueur (null). */
   signalSur: string | null
+  /** Son signal en cours a commencé au plus près du joueur hors d'atteinte : son coup portera à l'allonge. */
+  allonge: boolean
   repos: number
   marque: number
   /** Dernier endroit d'où il a bougé de 0,5 m, et depuis combien de pas. */
@@ -302,12 +322,52 @@ export function creerEnnemis(
   const vue: Physique['lancerRayon'] = (origine, direction, portee) => lancerRayon(origine, direction, portee, true)
   const point = (c: Corps): Point => ({ x: c.x, y: c.pieds, z: c.z })
 
+  /** Où le joueur touchait le sol pour la dernière fois : en l'air, tout se juge là, et sauter sur place ne déplace rien. */
+  let quitte: Corps | null = null
+  /** Le point du sol des ennemis où ils vont quand le joueur n'est pas dessus ; null : il y est, la règle de E2 reste seule. */
+  let auPlusPres: Point | null = null
+  let juge: { ou: Corps; pas: number } | null = null
+  /** Rien, ni pavé ni barricade debout, entre la tête d'un ennemi posé là et le milieu du corps du joueur. */
+  const teteLibre = (pieds: Point, joueur: Corps) => {
+    const de: Triplet = [pieds.x, pieds.y + TETE, pieds.z]
+    const [dx, dy, dz] = [joueur.x - de[0], joueur.pieds + HAUTEUR_JOUEUR / 2 - de[1], joueur.z - de[2]]
+    const longueur = Math.hypot(dx, dy, dz)
+    return longueur < 1e-6 || vue(de, [dx / longueur, dy / longueur, dz / longueur], longueur) === null
+  }
+  /** Relié à une entrée, toutes surfaces marquées ouvertes : le dessus d'un toit ou d'une caisse n'est pas le sol des ennemis. */
+  const relie = (p: Point) => entrees.length === 0 || navigation.chemin(point(entrees[0]!), p, true) !== null
+  /** Juge où est le joueur : sur le sol des ennemis, ou hors de ce sol, avec le point où ils iront. */
+  function juger(joueur: Regard) {
+    if (joueur.auSol !== false || !quitte) quitte = { x: joueur.x, z: joueur.z, pieds: joueur.pieds }
+    if (juge && pas - juge.pas < REJUGER.pas && Math.hypot(quitte.x - juge.ou.x, quitte.pieds - juge.ou.pieds, quitte.z - juge.ou.z) < REJUGER.distance) return
+    juge = { ou: quitte, pas }
+    const ici = point(quitte)
+    const dessous = navigation.sol(ici, SUR_LE_SOL)
+    if (dessous && relie(dessous)) return void (auPlusPres = null)
+    // Les points du sol des ennemis autour de lui, sur deux tranches de hauteur : son niveau, puis celui d'en dessous.
+    const { plan, dessous: bas, dessus, maille } = RECHERCHE
+    const tranches = [{ y: ici.y + (dessus - 1.5) / 2, demi: (dessus + 1.5) / 2 }, { y: ici.y - (bas + 1.5) / 2, demi: (bas - 1.5) / 2 }]
+    const candidats: { p: Point; distance: number }[] = []
+    for (let x = -plan; x <= plan; x += maille)
+      for (let z = -plan; z <= plan; z += maille) {
+        if (Math.hypot(x, z) > plan) continue
+        for (const { y, demi } of tranches) {
+          const p = navigation.sol({ x: ici.x + x, y, z: ici.z + z }, { x: maille / 2, y: demi, z: maille / 2 })
+          if (p) candidats.push({ p, distance: Math.hypot(p.x - ici.x, p.y - ici.y, p.z - ici.z) })
+        }
+      }
+    // Le plus proche d'où la tête d'un ennemi le voit : jamais un point derrière un mur. Sans aucun, la règle de E2 reste seule.
+    auPlusPres = candidats.sort((a, b) => a.distance - b.distance).find(({ p }) => teteLibre(p, quitte!) && relie(p))?.p ?? null
+  }
+
   /**
    * Détour ou destruction (spec E2) : le détour, où toute barricade debout est infranchissable, contre la percée, le plus court
    * chemin à travers elles, alourdie du temps qu'il mettrait seul à casser chacune. Le plus court des deux ; à égalité, le
    * détour ; sans détour, il casse. Sans chemin du tout (joueur en l'air, hors du maillage), il garde sa dernière cible.
    */
   function decider(p: Ennemi, joueur: Corps, debout: Map<string, Barricade>) {
+    // Le joueur hors de leur sol, c'est au point au plus près qu'ils vont.
+    if (auPlusPres) joueur = { x: auPlusPres.x, z: auPlusPres.z, pieds: auPlusPres.y }
     const percee = navigation.percee(point(p.corps), point(joueur))
     if (!percee) return
     const [premiere] = percee.fermees
@@ -385,7 +445,7 @@ export function creerEnnemis(
     ajouter(type: TypeEnnemi, ou: Omit<Depart, 'type'>, vie: number) {
       const { rayon, vitesse, hauteur } = TYPES[type]
       const agent = navigation.ajouter(ou.x, ou.pieds ?? 0, ou.z, rayon, vitesse, hauteur)
-      const p: Ennemi = { id: apparus++, type, agent, corps: { x: 0, z: 0, pieds: 0 }, vie, signal: 0, signalSur: null, repos: 0, marque: 0, repere: { x: 0, z: 0 }, pasSurPlace: 0, cible: null, decision: 0, but: null }
+      const p: Ennemi = { id: apparus++, type, agent, corps: { x: 0, z: 0, pieds: 0 }, vie, signal: 0, signalSur: null, allonge: false, repos: 0, marque: 0, repere: { x: 0, z: 0 }, pasSurPlace: 0, cible: null, decision: 0, but: null }
       lire(p)
       p.repere = { x: p.corps.x, z: p.corps.z }
       horde.push(p)
@@ -422,7 +482,7 @@ export function creerEnnemis(
      * une barricade, chacun avec son auteur, et le nombre de replacements du pas.
      */
     avancer(joueur: Regard, barricades: Barricade[] = []) {
-      const coups: { ennemi: number; type: TypeEnnemi }[] = []
+      const coups: { ennemi: number; type: TypeEnnemi; /** Porté à l'allonge, sur un joueur hors d'atteinte. */ allonge: boolean }[] = []
       const frappes: { ennemi: number; type: TypeEnnemi; barricade: string }[] = []
       let replacements = 0
       const debout = new Map(barricades.filter((b) => b.solidite > 0).map((b) => [b.nom, b]))
@@ -430,6 +490,7 @@ export function creerEnnemis(
       const passage = dressees !== (dressees = [...debout.keys()].join())
       navigation.avancer()
       pas++
+      juger(joueur)
       for (const p of horde) {
         const { rayon, hauteur, portee, frappe } = TYPES[p.type]
         const duJoueur = (c: Corps) => Math.hypot(joueur.x - c.x, joueur.z - c.z)
@@ -461,25 +522,32 @@ export function creerEnnemis(
         const mur = p.cible && debout.has(p.cible.barricade) ? p.cible : null
         const auMur = mur !== null && aPorteeDuVolume(p.corps, rayon, emplacements[mur.barricade]!, portee)
         // Il attaque : le joueur s'il est à portée de coup, sans pavé ni barricade debout entre eux ; sinon la barricade qu'il casse.
-        p.attaque = aPortee(p.corps, rayon, joueur, portee, vue) ? null : auMur ? mur.barricade : undefined
+        // Hors d'atteinte : arrivé au plus près, il frappe quand même, à l'allonge, si sa tête voit le joueur.
+        const tendu = (jusqua: number) => auPlusPres !== null && duJoueur(p.corps) <= rayon + jusqua + ALLONGE && teteLibre(point(p.corps), joueur)
+        const arrive = auPlusPres !== null && Math.hypot(p.corps.x - auPlusPres.x, p.corps.pieds - auPlusPres.y, p.corps.z - auPlusPres.z) <= AU_PLUS_PRES
+        const aE2 = aPortee(p.corps, rayon, joueur, portee, vue)
+        const aLAllonge = !aE2 && arrive && tendu(portee)
+        p.attaque = aE2 || aLAllonge ? null : auMur ? mur.barricade : undefined
         if (p.attaque !== undefined) attaquee.set(p.attaque, pas)
         if (p.signal > 0) {
           if (--p.signal === 0) {
             const volume = p.signalSur !== null && debout.has(p.signalSur) ? emplacements[p.signalSur] : undefined
-            if (p.signalSur === null && aPortee(p.corps, rayon, joueur, frappe, vue)) coups.push({ ennemi: p.id, type: p.type })
+            // Le coup d'allonge tombe même si le point a changé pendant le signal : se décaler de quelques centimètres ne l'annule pas.
+            const porte = aPortee(p.corps, rayon, joueur, frappe, vue)
+            if (p.signalSur === null && (porte || (p.allonge && tendu(frappe)))) coups.push({ ennemi: p.id, type: p.type, allonge: !porte })
             if (p.signalSur !== null && volume && aPorteeDuVolume(p.corps, rayon, volume, frappe)) frappes.push({ ennemi: p.id, type: p.type, barricade: p.signalSur })
             p.repos = PAS_REPOS
           }
         } else if (p.repos > 0) p.repos--
-        else if (p.attaque !== undefined) [p.signal, p.signalSur] = [PAS_SIGNAL, p.attaque]
+        else if (p.attaque !== undefined) [p.signal, p.signalSur, p.allonge] = [PAS_SIGNAL, p.attaque, aLAllonge]
 
         // Il va au joueur, ou au point d'où il frappe sa barricade ; celui qui la frappe s'arrête, les autres attendent derrière.
-        const vers = (c: Corps) => (mur ? Math.hypot(mur.attaque.x - c.x, mur.attaque.z - c.z) : duJoueur(c))
+        const vers = (c: Corps) => (mur ? Math.hypot(mur.attaque.x - c.x, mur.attaque.z - c.z) : auPlusPres ? Math.hypot(auPlusPres.x - c.x, auPlusPres.z - c.z) : duJoueur(c))
         // Au même niveau seulement : sous un pont ou une galerie où se tient le joueur, il continue vers l'escalier.
         const auNiveau = Math.abs(joueur.pieds - p.corps.pieds) <= ECART_HAUTEUR
         // Il ne pousse pas : tant qu'il recoupe un ennemi plus proche que lui de là où il va, il cesse d'avancer.
         const pousse = horde.some((q) => vers(q.corps) < vers(p.corps) && entreCentres(p, q) < (rayon + TYPES[q.type].rayon) * RECOUPEMENT)
-        const but = mur ? mur.attaque : point(joueur)
+        const but = mur ? mur.attaque : (auPlusPres ?? point(joueur))
         if (pousse || (mur ? auMur : auNiveau && duJoueur(p.corps) < rayon + DISTANCE_ARRET)) p.agent.arreter()
         else if (p.agent.viser(but.x, but.y, but.z)) p.but = but
       }
