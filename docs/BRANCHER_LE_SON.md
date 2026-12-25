@@ -8,9 +8,10 @@ Pour qui tient `src/jeu/`. Le moteur est `src/son/moteur.ts` : Web Audio seul, s
 const contexte = new AudioContext()            // dans le clic qui lance la partie
 const moteur = creerMoteur(contexte)
 await moteur.charger()                         // 1 Mo ; rend les fichiers qui ont échoué, le reste joue
-let dernierEndroit: Endroit = DEHORS           // exporté par moteur.ts
+let dernierEndroit: Endroit = DEHORS           // `Endroit` d'acoustique.ts, `DEHORS` de moteur.ts
 
-// à chaque nouvelle partie, « Rejouer » compris
+// à chaque nouvelle partie : « Rejouer », changement de difficulté
+moteur.taire()                                 // et oublier les voix et marcheurs des ennemis : leurs `id` repartent de 0
 moteur.fond(true)                              // vent, bois, tôle, bruits rares ; puis relancer l'eau du canal
 
 // à chaque image
@@ -19,7 +20,7 @@ moteur.ecouter({ x: joueur.x, y: joueur.pieds + 1.6, z: joueur.z, lacet: vue.lac
 moteur.avancer()
 ```
 
-- Pause et menu : `contexte.suspend()`, puis `resume()`. Fin de partie : `moteur.taire()`, qui coupe aussi le fond et l'eau ; oublier alors les voix et les marcheurs des ennemis, dont les `id` repartent de 0.
+- Pause et menu : `contexte.suspend()`, puis `resume()`. Fin de partie : `moteur.taire()`, qui coupe aussi le fond et l'eau.
 - L'endroit de `src/partie/decor.ts` convient tel quel : `lieu` et `nature`. Pour une petite pièce, ajouter `acoustique: 'petite pièce'` ; sinon `couvert` sonne comme la halle.
 - Le moteur devine les murs d'après les endroits, et se trompe dans deux cas. Deux bâtiments couverts d'un même lieu passent pour une seule salle : donner `degage: false` si un mur coupe la ligne entre le joueur et la source. Une barricade à une porte passe pour être dedans, donc étouffée depuis la rue : donner `degage: true` si la ligne est libre.
 
@@ -33,7 +34,8 @@ Un son du joueur : `moteur.jouer(nom)`. Un son placé : `moteur.jouer(nom, { pos
 | `arme.recharge` quitte 0 | `recharge-pistolet`, `recharge-pompe` ; fusil d'assaut : `recharge-pistolet` avec `vitesse: 0.85`, faute de mieux. Garder la voix et l'arrêter (`voix.arreter()`) quand `arme.recharge` revient à 0 : le bruit de la pompe dure 5 s, le rechargement 2 s |
 | événement `coup` | `joueur-touche` |
 | événement `frappe` | `barricade-coup`, placé sur l'emplacement |
-| événement `chute` | `barricade-casse`, placé sur l'emplacement |
+| événement `chute`, barricade ou objet cassable | `barricade-casse` (du bois), placé sur l'emplacement |
+| événements `allumage`, `explosion` | rien encore dans la banque ; appeler `moteur.danger()` |
 | un ennemi apparaît dans `ennemis` | `goule-alerte` |
 | son `signal` passe à vrai | `goule-attaque` : **le bruit qui prévient, à ne jamais omettre**, même quand elle vise une barricade |
 | son `touche` passe à vrai | `goule-touchee` |
@@ -55,8 +57,10 @@ const mesPas = moteur.creerMarcheur('joueur')
 mesPas(metresParcourusAuSol, sol)                      // à chaque image ; 0 en l'air
 
 const sesPas = moteur.creerMarcheur('goule')           // un par ennemi, brute comprise
-sesPas(metresParcourusAuSol, sol, { position, endroit })   // toujours avec sa position
+sesPas(PAS.goule, sol, { position, endroit })          // à chaque pied posé ; toujours avec sa position
 ```
+
+Les goules animées posent un pied au début et à la moitié de chaque cycle de marche ou de course : appeler `sesPas` à ces deux instants, avec `PAS.goule` (`acoustique.ts`), qui vaut un bruit par appel. Tant qu'elles n'ont pas d'animation : `sesPas(metresParcourusAuSol, …)` à chaque image, comme le joueur.
 
 Cinq sols : `pierre`, `bois`, `eau`, `sable`, `verre`. La carte ne dit pas encore la matière ; en attendant :
 

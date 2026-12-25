@@ -249,7 +249,7 @@ Suivis, hors de E3 :
 
 ## Son
 
-Mis à jour le 2026-12-25, après la première écoute du porteur. Branche `claude/son-design-sonore-291c5c`, pas fusionnée. Spec : issue #41 ; tickets #42 (banque), #43 (moteur), #44 (page) et #49 (retours du porteur) fermés, #51 (musiques à juger, branchement). Brancher le son dans le jeu : `BRANCHER_LE_SON.md`. La banque est cherchée dès E3 à la demande de la session principale ; les sons n'entrent dans le jeu qu'à E6, comme le dit le cahier (à reporter dans `DECISIONS.md` à la fusion).
+Mis à jour le 2026-12-25, après la première écoute du porteur. Branche `claude/son-design-sonore-291c5c`, pas fusionnée. Spec : issue #41 ; tickets #42 (banque), #43 (moteur), #44 (page), #49 (retours du porteur) et #51 (musiques à juger, branchement) fermés. Brancher le son dans le jeu : `BRANCHER_LE_SON.md`. La banque est cherchée dès E3 à la demande de la session principale ; les sons n'entrent dans le jeu qu'à E6, comme le dit le cahier (à reporter dans `DECISIONS.md` à la fusion).
 
 **Ce que le porteur a répondu**
 
@@ -291,11 +291,12 @@ Mis à jour le 2026-12-25, après la première écoute du porteur. Branche `clau
 **À savoir au moment de brancher (E6)**
 
 - Donner `degage` au moteur entre deux salles du même lieu : la carte de E4 nomme pareil deux bâtiments couverts d'un même lieu, le moteur les prendrait pour une seule salle. Le reste des pièges est dans `BRANCHER_LE_SON.md`.
+- Animations des goules (session E3, premier jet) : un pas toutes les 0,5 m en marche, 0,8 m en course, donc bruit calé sur l'animation et non tous les 1,4 m. À cette cadence une horde demande bien plus de voix : à écouter en jeu. Le coup tombe 0,5 s après le signal, `goule-attaque` est fort dès 0,2 s. La durée de la chute à la mort manque encore ; `chute-corps` part à 0,5 s en attendant.
 - L'écho est celui du lieu du joueur, même pour un bruit né ailleurs (raccourci noté dans `moteur.ts`).
 - En pause, appeler `contexte.suspend()` : sinon le silence qui amène un bruit rare continue de compter.
 - Douze voix au plus : sous une rafale continue face à une petite horde, les tirs passent tous, mais le bruit d'une balle qui touche n'est joué que 6 fois sur 20, le souffle d'une goule 2 sur 8 (mesuré par le sceptique). À faire juger au porteur en jeu.
 - Écart avec l'histoire, à trancher par le porteur : le pistolet du jeu a 15 balles et tire en continu (`src/partie/arme.ts`), le Type 54 en a 8 et tire coup par coup.
-- Manquent : rechargement du fusil d'assaut, coup de pompe, mitrailleuse lourde, tourelles, bidons, interface ; la poulie et le câble du panier, les socques sur le granit et la pompe à bras, qui sont d'époque.
+- Manquent : rechargement du fusil d'assaut, coup de pompe, mitrailleuse lourde, tourelles, bidons (signal et explosion, dans la carte de E4 depuis `f584fc5`), interface ; la poulie et le câble du panier, les socques sur le granit et la pompe à bras, qui sont d'époque.
 
 **En attente du porteur**
 
@@ -307,7 +308,7 @@ Mis à jour le 2026-12-25, après la première écoute du porteur. Branche `clau
 - Note de recherche, spec #41, banque #42, page #44 : PASS. Détail en commentaire de chaque issue.
 - Moteur #43 : arrêté sur un constat, le test « bruits rares » qui relisait sa constante ; corrigé avec le ticket #49, qui rouvrait le moteur.
 - Ticket #49 et #43 : FAIL le 2026-12-25 sur `c40b24a`, pour un seul constat, l'écho sans test qui rougisse ; test ajouté. Vérification limitée sur `5091714` : PASS.
-- Ticket #51 : FAIL le 2026-12-25 sur `a23afc8`, pour un constat, la notice : pas des goules sans position, fond perdu en rejouant, rechargement trop long. Corrigé ; vérification limitée en cours.
+- Ticket #51 : FAIL le 2026-12-25 sur `a23afc8`, pour un constat, la notice : pas des goules sans position, fond perdu en rejouant, rechargement trop long. Corrigé ; vérification limitée sur `1ef5506` : PASS, ses trois mineurs corrigés ensuite (tests et notice).
 - Mineurs laissés : trois pannes du vent et du fond sans test (deux côtés au centre, décalage supprimé, `avancer` sans fond) ; réglages de la page sans test (`page.ts`, `mesures.ts`, `situations.ts`) ; sonie mesurée avant l'encodage (0,9 dB d'écart au plus).
 
 ## Mineurs de E1 laissés ouverts

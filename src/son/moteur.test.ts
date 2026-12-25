@@ -166,6 +166,22 @@ test('écho : un dixième de la force d’origine ; la voix n’y va que par le 
   expect(echoLoin!.gain.value).toBeGreaterThan(directLoin!.gain.value * 1.1)
 })
 
+test('une foulée entière à chaque pied posé par l’animation : un bruit à chaque fois', () => {
+  const poser = creer().creerMarcheur('goule')
+  noeuds = []
+  for (let i = 1; i <= 10; i++) {
+    poser(PAS.goule, 'pierre', { position })
+    expect(crees(Source)).toHaveLength(i)
+  }
+})
+
+test('un danger annoncé par le jeu fait taire les bruits rares', () => {
+  const moteur = creer()
+  moteur.fond(true)
+  ecouterLeFond(moteur, 0, 600, () => moteur.danger())
+  expect(combien('rare')).toBe(0)
+})
+
 test('la brute marche comme la goule, plus lentement et plus fort', () => {
   const pas = (lecture = {}) => {
     noeuds = []
