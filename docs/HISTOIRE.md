@@ -1,34 +1,85 @@
-# Canton — l'histoire du quartier (proposition resserrée)
+# Canton — l'histoire du quartier (variante « l'autre rive »)
 
-Proposition à valider par le porteur. Il en a approuvé l'idée générale le 2026-12-25 et demandé qu'elle passe devant des relecteurs de métier, avec ses conséquences sur le jeu. **Seule la première page est à lire** ; la suite sert à ceux qui fabriqueront les décors et les règles. Les mots du jeu sont ceux de `GLOSSARY.md`, les lieux ceux du plan (`carte/Xiguan.md`).
+Proposition à valider par le porteur. Il a approuvé l'idée générale le 2026-12-25, puis proposé le même jour une variante : les humains vivent sur l'autre rive, le joueur arrive par une tyrolienne et sert de leurre. Ce fichier est réécrit avec elle. **Seule la première page est à lire** ; la suite sert à ceux qui fabriqueront les décors et les règles. Les mots du jeu sont ceux de `GLOSSARY.md`, les lieux ceux du plan (`carte/Xiguan.md`).
 
 ## La page à lire
 
-**L'histoire.** Il y a quarante ans, des bombes nucléaires tombent sur le port. Le souffle éventre le quartier du côté du canal, puis une crue laisse partout une vase grise, irradiée : un poison qui ne se voit pas. Ceux qui ont continué à boire l'eau d'en bas ont changé : ce sont les goules, les habitants d'avant. Les autres vivent cachés en haut, à l'eau de pluie, sans un bruit. Les goules dorment dans la vase ; quand le canal monte, il les réveille, groupe après groupe : les vagues. Ces jours-là, quelqu'un d'en haut descend faire du bruit, pour qu'elles viennent à lui plutôt qu'à eux : le sonneur. Aujourd'hui, c'est toi. L'échelle est remontée derrière toi. D'en haut, on te descend armes et soins dans un panier, à mesure que tu tiens. Depuis quarante ans, le vert a tout repris.
+**L'histoire.** Il y a quarante ans, des bombes nucléaires tombent sur le port. Le souffle éventre le quartier et fait tomber le pont du canal, puis une crue laisse partout une vase grise, irradiée : un poison qui ne se voit pas. Ceux qui ont continué à boire l'eau du quartier ont changé : ce sont les goules, les habitants d'avant. Les autres sont passés en face, sur la rive haute, que la crue n'a pas couverte. Les goules vont au bruit et ne nagent pas : le canal les arrête, sauf les jours où l'eau est basse. Ces jours-là, l'un de vous descend par le câble dans le quartier mort et y fait du bruit, pour qu'elles viennent à lui plutôt qu'à vous : le sonneur. Aujourd'hui, c'est toi. Le câble ne fait que descendre, et repartir à pied les mènerait chez toi. Les sonneurs d'avant t'ont laissé des caches et des cadres de barricade.
 
-**Ce que quatre relecteurs de métier ont changé.**
+**L'introduction.** Écran noir, trois lignes, puis la descente au câble : huit secondes pour voir le quartier d'en haut.
 
-- Coupé : les Bateliers, la crieuse, la « ville basse », les jetons, l'explication savante des goules, et la plupart des noms inventés.
-- Tu n'es plus payé par les tiens : ils te cèdent ce qu'ils ont, à mesure que tu tiens.
-- Plus de « tour de sacrifice » : rejouer, c'est une autre crue, sans dire qui descend.
-- Six signes qui se comprennent sans un mot. Deux sont nouveaux : l'échelle remontée, un bol barré peint sur la pompe. Quatre sont gardés : le linge propre en haut, le panier, la ligne de crue, la porte murée avec un bol devant.
-- Le point faible : tu t'appelles « sonneur », mais dans les règles ton bruit ne change rien ; les goules savent toujours où tu es.
+> « L'eau est basse. Aujourd'hui, les goules peuvent passer. »
+> « Va en face et fais du bruit. Tant qu'elles viennent à toi, elles ne viennent pas à nous. »
+> « Le câble ne remonte pas. Ceux d'avant t'ont laissé de quoi tenir. »
 
-**Dans le jeu.** Presque chaque règle trouve sa raison (table C). Sans raison : les ennemis « explosif », « cracheur » et « élite », les trois atouts de l'atelier, les munitions lâchées à l'intérieur, et la règle qui fait apparaître les goules hors de ta vue. Raisons fragiles : l'intermède qu'un coup de feu n'écourte pas, les munitions lâchées dehors, les tourelles, les vagues sans fin après la dixième, et ton propre bruit. L'histoire apporte sept idées de jeu, dont deux sans règle nouvelle (table D).
+À la première partie seulement. Une relance démarre au pied du câble, en un clic.
+
+**Ce que ta variante change.**
+
+- Elle règle le point faible : ton bruit est la mission, et des goules qui viennent toujours à toi, c'est le leurre qui marche. Reste vrai : tirer plus n'en attire pas plus.
+- Le quartier est vraiment vide, comme le dit le cahier.
+- Perdus : le panier au bout d'une corde, le linge propre en haut. À la place : des caches marquées d'un chiffon orange, et l'autre rive qu'on devine, avec ses fumées.
+- Les vagues : ton bruit porte de plus en plus loin, chaque groupe vient de plus loin, plus nombreux.
+- Inventé pour que cela tienne : la rive d'en face est plus haute ; les goules ne passent le canal qu'à l'eau basse.
+
+**Dans le jeu.** Sans raison : les ennemis « explosif », « cracheur » et « élite », les trois atouts de l'atelier, les munitions lâchées par les goules, leur apparition hors de ta vue, l'achat au calme seulement. Fragiles : le prix des caches, l'intermède qu'un coup de feu n'écourte pas, les tourelles, les vagues sans fin, et ton bruit, qui ne change rien aux règles. Demandé à la carte : l'arrivée du câble sur le quai, l'autre rive au loin, la brume sur l'eau seulement, le canal à l'eau basse.
 
 **Cinq questions.**
 
-1. Des humains cachés en haut, qu'on ne voit jamais : oui ou non ?
-2. La cause : l'eau d'en bas, irradiée par la crue : oui ou non ?
-3. Le joueur est l'un d'eux, descendu pour les protéger : oui ou non ?
-4. Le même chiffon orange sur les goules et sur les paniers, signe que c'étaient les leurs, à juger sur image : oui ou non ?
-5. Garder le nom « sonneur » tant que ton bruit n'attire pas les goules (ton idée « pour une V2 ») : oui ou non ?
+1. La cause reste l'eau du quartier, irradiée par la crue : oui ou non ?
+2. Les goules ne passent le canal que les jours d'eau basse, et c'est ces jours-là qu'on envoie un sonneur : oui ou non ?
+3. Armes et soins viennent de caches laissées par les sonneurs d'avant, plutôt que d'un ravitaillement par le câble : oui ou non ?
+4. L'introduction ne se voit qu'à la première partie : oui ou non ?
+5. Le même chiffon orange sur les goules et sur les caches, à juger sur image : oui ou non ?
 
-Si tu réponds non à la 1, les questions 3 à 5 tombent.
+## La variante : ce qu'elle casse, et sa réparation
+
+Les mots du porteur, le 2026-12-25 : « on vient de l'autre côté de la berge […] on passe avec une espèce de tyrolienne […] il faut que tu fasses du bruit dans la zone de l'autre côté, parce que comme ça les ghouls ils vont être éduqués à penser qu'il faut aller de ce côté-là, et ils vont pas venir de notre côté ».
+
+| Ce qui cassait | Réparation la plus courte | Pourquoi celle-là |
+|---|---|---|
+| Armes et soins, sans personne aux étages | Des caches laissées par les sonneurs d'avant, là où le quartier les explique : les armes du poste de l'armée, l'herboristerie, les ateliers | Un ravitaillement par le câble n'arrive qu'en un point, le quai. Les points d'achat sont ailleurs sur le plan : les déplacer toucherait à la carte déjà jouée |
+| L'argent | La règle des tiens : on prend dans une cache à mesure qu'on a tenu, pour que le suivant trouve de quoi. Fragile | Le chiffre reste un chiffre ; rien de mieux trouvé |
+| L'achat pendant l'intermède seulement | Plus de raison : le panier, lui, ne descendait qu'au calme | Une règle de jeu, à laisser sans histoire |
+| Qui a posé les cadres des barricades | Les sonneurs d'avant. Les goules cassent les planches, le cadre reste | C'est ce que le jeu montre déjà : une barricade tombe, son emplacement demeure |
+| Pourquoi l'autre rive n'a pas l'eau du quartier | Elle est plus haute : la crue ne l'a pas couverte, on y boit l'eau de pluie | La même hauteur donne sa pente au câble |
+| Pourquoi les goules n'y sont pas déjà | Elles ne nagent pas et le pont est tombé. À l'eau basse, le canal se passe à pied : ces jours-là un sonneur les attire ailleurs. À force, elles ont appris que le bruit vient du quartier (les mots du porteur : « éduqués ») | Donne aussi « pourquoi aujourd'hui » |
+| Pourquoi tu ne repars pas | Un câble en pente ne fait que descendre. À pied par le canal, tu les mènerais chez toi | Deux raisons qui se voient, sans un mot |
+| Mort et relance | Le jeu ne montre pas si un sonneur revient. Rejouer, c'est un autre jour d'eau basse, des mois plus tard, sans dire qui traverse | Les jours d'eau basse sont rares : les tiens ne perdent pas quelqu'un chaque semaine |
+| Pourquoi des vagues | Ton bruit porte de plus en plus loin : chaque groupe vient de plus loin, plus nombreux. La crue qui « réveillait » les goules est coupée | Une cause de moins à expliquer |
+| Le nom « sonneur » | Gardé : il dit maintenant le vrai métier. La question de la version d'avant tombe | Rien à changer |
+
+**Les six signes sans un mot.**
+
+- Gardés : la ligne de crue sur tous les murs ; le bol barré peint sur la pompe ; la porte murée avec un bol devant.
+- Retirés : le linge propre en haut, le panier, l'échelle remontée. Ils supposaient des gens aux étages.
+- Nouveaux : le câble, qui remonte hors de portée vers l'autre rive ; l'autre rive devinée au-dessus de la brume, avec ses fumées ; la cache au chiffon orange, posée par ceux d'avant.
+
+**Ce que la variante ne règle pas.** Dans les règles, l'ennemi va vers le joueur, qu'il fasse du bruit ou non. L'histoire dit maintenant pourquoi (dans un quartier muet depuis quarante ans, tes pas suffisent), mais ton bruit ne se joue toujours pas : tirer plus n'attire pas plus, se taire ne cache pas. C'est l'idée « elles suivent le bruit », que le porteur garde « pour une V2 » (`IDEES.md`).
+
+## L'introduction
+
+Demande du porteur : « à la limite on a juste 3 lignes de dialogue en 2D sans rien modéliser, et ensuite le jeu commence, on est sur la tyrolienne ».
+
+**Les trois lignes**, mot pour mot. Une voix des tiens, sans nom, sans portrait, sans son de voix : du texte clair sur fond noir, une ligne à la fois, avec un bruit d'eau et de vent.
+
+1. « L'eau est basse. Aujourd'hui, les goules peuvent passer. »
+2. « Va en face et fais du bruit. Tant qu'elles viennent à toi, elles ne viennent pas à nous. »
+3. « Le câble ne remonte pas. Ceux d'avant t'ont laissé de quoi tenir. »
+
+La première dit le danger, la deuxième la mission, la troisième le non-retour et les caches. Aucune n'explique une règle.
+
+**La descente.** L'image s'ouvre au milieu du canal, déjà sur le câble : rien à modeler de la rive de départ. Environ huit secondes, vue à la première personne, sans mains à l'écran ; le joueur peut tourner la tête. Devant : l'eau basse et la vase, les piles du pont tombé, le quai et sa grue, la halle derrière, les façades éventrées. Derrière : l'autre rive dans la brume, ses fumées. Le sifflement de la poulie est le premier bruit du jeu. Arrivée au pied de la grue ; la poulie reste en l'air, hors de portée.
+
+**Première partie et relance.** Le pilier 6 du cahier dit « on rejoue en un clic », et un critère de succès veut que le joueur relance sans y être invité.
+
+- Première partie depuis l'ouverture de la page : les trois lignes, passables d'une touche, puis la descente.
+- Relance : ni texte ni descente. Le joueur est debout au pied du câble, la poulie se balance encore.
+- Ce que cela coûte : trois lignes de texte, un trajet de caméra, et une autre rive visible de loin. Le départ au pied de la grue est une demande à la carte (partie F).
 
 ## A. Ce qui fait une bonne histoire pour ce jeu
 
-Un jeu de tir par vagues, sans dialogue, sans cinématique, sans texte à lire : l'histoire se lit dans le décor et s'entend. Huit critères, tirés de textes lus pour l'occasion (sources en dessous).
+Un jeu de tir par vagues, presque sans texte (trois lignes au début, à la demande du porteur), sans cinématique : l'histoire se lit dans le décor et s'entend. Huit critères, tirés de textes lus pour l'occasion (sources en dessous).
 
 1. **Juste assez.** L'auteur sait tout, le jeu n'en montre que la pointe ; ce qui est tu se sent quand même (Hemingway).
 2. **Rien d'inutile.** Chaque élément sert une règle du jeu ou un objet du décor, sinon on l'enlève (Tchekhov : pas de fusil chargé en scène si personne ne tire) ; pas d'accessoire anonyme (Smith et Worch).
@@ -41,6 +92,8 @@ Un jeu de tir par vagues, sans dialogue, sans cinématique, sans texte à lire :
 
 Une mauvaise histoire, à l'inverse : elle s'explique par du texte ; elle invente ce qui ne change ni une règle ni un objet ; elle contredit ce que le joueur fait ; elle se lit comme un jeu déjà vu.
 
+La variante contre ces critères : elle sert le 4 (les trois lignes et la descente disent où l'on est et pourquoi) et le 6 (le jeu récompense de tenir face à elles, l'histoire aussi). Elle frôle le 3 : trois lignes de texte expliquent. Elles sont gardées courtes, et rien d'autre n'est écrit dans le jeu.
+
 **Sources lues.**
 
 - Don Carson, « Environmental Storytelling: Creating Immersive 3D Worlds Using Lessons Learned from the Theme Park Industry », 2000 : <https://www.gamedeveloper.com/design/environmental-storytelling-creating-immersive-3d-worlds-using-lessons-learned-from-the-theme-park-industry>
@@ -50,11 +103,11 @@ Une mauvaise histoire, à l'inverse : elle s'explique par du texte ; elle invent
 - Clint Hocking, « Ludonarrative Dissonance in Bioshock », 2007 : son billet n'est plus en ligne ; lu par la page Wikipédia qui le résume : <https://en.wikipedia.org/wiki/Ludonarrative_dissonance>. Le critère 6 est donc déduit d'un résumé.
 - Non lu, donc non utilisé : Henry Jenkins, « Game Design as Narrative Architecture » (page inaccessible).
 
-## B. L'avis du panel
+## B. L'avis du panel (sur la version d'avant la variante)
 
-Quatre agents neufs, chacun dans un rôle de métier (conception narrative ; récit par le décor et niveaux ; règles et systèmes ; édition, celui qui coupe), ont lu la version du commit `3b184fe` avec ces huit critères. Ce sont des rôles, pas des personnes imitées. Leurs rapports sont condensés dans le dossier de notes partagé des sessions (`histoire-panel-rapports.md`) ; ceci en est la synthèse.
+Quatre agents neufs, chacun dans un rôle de métier (conception narrative ; récit par le décor et niveaux ; règles et systèmes ; édition, celui qui coupe), ont lu la version du commit `3b184fe` avec ces huit critères. Ce sont des rôles, pas des personnes imitées. Leurs rapports sont condensés dans le dossier de notes partagé des sessions (`histoire-panel-rapports.md`). **Le panel n'a pas lu la variante** : dans cette version-là, les humains vivaient cachés aux étages du quartier (« ceux d'en haut ») et descendaient armes et soins dans un panier.
 
-**Ils gardent.**
+**Ils gardaient.**
 
 - Le haut sec, le bas empoisonné, et la ligne de crue sur tous les murs : la cause se lit sans un mot.
 - Le sonneur : dans un monde qui se tait, celui qui fait du bruit exprès.
@@ -62,111 +115,110 @@ Quatre agents neufs, chacun dans un rôle de métier (conception narrative ; ré
 - Trois goules, trois métiers, lus aux vêtements. La brute qui « pousse ce qui barre » est jugée la meilleure raison du texte.
 - La porte condamnée avec un bol devant ; la verrière crevée, la pluie et les fougères ; le poste et les valises.
 
-**Ils coupent.**
+**Ils coupaient.**
 
 - Les Bateliers, la radio détaillée, la crieuse, la « ville basse » : ni règle ni objet aujourd'hui.
 - Les jetons, les rations, le comptage aux fenêtres : le joueur ne voit qu'un chiffre.
-- L'explication de la dose par métier (on garde ce qui se voit : la place des plaques), les poissons dans la boue, « elles voient mal de loin » (qui promet une cachette que les règles refusent). « Elles ne vieillissent presque plus » n'est gardé qu'une fois, comme chose à savoir sans la montrer.
+- L'explication de la dose par métier (on garde ce qui se voit : la place des plaques), les poissons dans la boue, « elles voient mal de loin » (qui promet une cachette que les règles refusent).
 - Le pillage raconté six fois : une règle, et trois traces (dont les poubelles, exemple du porteur).
 - Les traces que personne ne décodera en courant : coulures de pluie noire, douilles triées, guichet de tickets, pavés arrachés.
-- Les variantes B et C, et la plupart des quatorze noms. Il en reste quatre : goule, sonneur, la vase, la ligne de crue. « Les Étages », que l'édition gardait, devient « ceux d'en haut ».
+- Les variantes B et C, et la plupart des quatorze noms.
 
 **Il manquait.**
 
 - Les quinze premières secondes : d'où je viens, ce que je protège.
-- Un signe de vie en haut dans chaque lieu, pas seulement dans la cour.
+- Un signe de vie en haut dans chaque lieu.
 - Un signe simple pour « le poison est en bas ».
 - D'où sortent les goules, visible aux entrées.
 - La trace du joueur lui-même.
 
 **Sonnait faux ou déjà vu.**
 
-- Un salaire versé par les siens, rendu aussitôt contre leurs propres armes. Corrigé : ils cèdent ce qu'ils ont.
-- « C'est ton tour », « un autre sonneur » : quelques gens âgés qui perdent un jeune à chaque crue ne durent pas quarante ans. Corrigé : on ne dit pas qui descend.
+- Un salaire versé par les siens, rendu aussitôt contre leurs propres armes.
+- « C'est ton tour », « un autre sonneur » : quelques gens âgés qui perdent un jeune à chaque crue ne durent pas quarante ans.
 - Une berline portières ouvertes, un tricycle rouillé, une affiche qui promet : des cartes postales du genre. Une de chaque au plus.
 - Plusieurs ressemblances avec des œuvres connues (partie G).
 
-**Désaccords, laissés au porteur.**
+**Désaccords.**
 
-- **L'orange sur les goules et les paniers.** Conception narrative : la meilleure idée du texte. Décor : dans la pénombre, la même tache ne dit plus « tire » ou « utilise ». Question 4.
+- **L'orange sur les goules.** Conception narrative : la meilleure idée du texte. Décor : dans la pénombre, la même tache ne dit plus « tire » ou « utilise ». Question 5.
 - **La crieuse.** Règles : à faire entrer à E5 à la place de l'explosif et du cracheur. Narratif et édition : déjà vue, à couper. Rangée dans les idées pour plus tard.
-- **Le bruit.** Règles : tant que les goules ne suivent pas le bruit, l'histoire promet un jeu que les règles ne donnent pas. Question 5.
+- **Le bruit.** Règles : tant que les goules ne suivent pas le bruit, l'histoire promet un jeu que les règles ne donnent pas.
 
-**Ce que l'auteur n'a pas repris du panel.**
+**Ce que la variante fait de cet avis** (lecture de l'auteur, non relue par le panel).
 
-- Le plan de l'édition (1 700 mots, trois questions) : le fichier en fait environ 5 000, parce que la commande demande aussi les critères, le panel et les deux tables. La page à lire s'en inspire, avec cinq questions au lieu de trois.
-- « Couper Avant et Pendant » : gardés en trois lignes, parce que `METHODE_DECORS.md` s'y appuie.
-- Un métier pour l'élite (« contremaître du quai ») : laissé à E5.
-- La condition du rôle narratif sur l'orange (« si rien d'autre n'est orange ») : le cahier le met déjà sur les emplacements et les dangers.
-- Deux raisons que le rôle « règles » jugeait fragiles (atouts de l'infirmerie, mort et relance) sont dites dans la table C avec la retouche déjà faite. L'intermède reste fragile.
-- « Personne d'en haut ne descend » (édition) : une exception, après la crue, pour rendre les morts au canal ; sans elle, les cadavres de l'étage n'ont aucune raison de disparaître.
-- « Des bidons en trois lieux seulement, cela bride la carte » (règles) : les trois lieux sont gardés, comme demande à la carte.
+- Réglé : les quinze premières secondes (l'introduction) ; le salaire versé par les siens (plus personne ne paie, il reste une règle de partage des caches) ; en partie le bruit (partie « La variante »).
+- Gardé : la ligne de crue, le sonneur, les trois goules, la porte murée, tout ce qui était coupé.
+- Perdu : le panier, « le seul geste humain du jeu » ; le signe de vie dans chaque lieu, remplacé par l'autre rive vue du quai et d'un point haut.
+- Déplacé : « le haut sec, le bas empoisonné » devient « la rive haute, le quartier bas ».
+- Le plan de l'édition (1 700 mots, trois questions) n'est pas tenu : ce fichier est long parce que la commande demande les critères, le panel, les tables et la variante. La page à lire, elle, tient en une page.
 
 ## C. Du jeu vers l'histoire
 
-Lu contre le cahier v0.11 (branche de E3). « Fragile » : une raison existe, mais les règles ou le bon sens la contredisent. Quand la retouche proposée par le panel est déjà faite dans cette version, la ligne le dit.
+Lu contre le cahier v0.11 (branche de E3). « Fragile » : une raison existe, mais les règles ou le bon sens la contredisent. Les lignes marquées ▲ changent avec la variante.
 
 | Élément du jeu | Sa raison dans l'histoire | Plus petite retouche |
 |---|---|---|
-| Vagues de plus en plus dures | L'eau réveille des caves de plus en plus basses : chaque groupe sort de plus bas, plus nombreux. Fragile après la vague 10 : un quartier n'a pas d'habitants sans fin | Histoire : au-delà, l'eau amène celles des quartiers voisins (écart F4) |
-| Intermède écourtable | Le calme entre deux groupes ; l'écourter, c'est frapper un bambou pour appeler la suite. Fragile : un coup de feu pendant le calme n'appelle rien | Histoire : c'est l'eau qui les réveille, pas le bruit. Reste fragile tant que ton bruit ne change rien (question 5) |
-| Argent, prime | Ce que ceux d'en haut peuvent te céder, compté à mesure que tu tiens | Rien : le chiffre reste un chiffre |
-| Points d'achat | Un panier qui ne descend qu'au calme. Armurerie : les armes laissées au poste de l'armée. Infirmerie : l'herboristerie. Atelier : les anciens ateliers | À l'image (E6) : la potence et la corde restent visibles pendant la vague |
-| Atouts | À l'infirmerie, trois objets des anciens : un remède, une sangle, des outils (retouche du panel, faite). Les trois de l'atelier (E5) : sans raison | À E5 |
+| ▲ Vagues de plus en plus dures | Ton bruit porte de plus en plus loin : chaque groupe vient de plus loin, plus nombreux. Fragile après la vague 10 : un quartier n'a pas d'habitants sans fin | Histoire : au-delà, ce sont celles des quartiers voisins (écart F3) |
+| ▲ Intermède écourtable | Le calme, c'est le temps que le groupe suivant arrive ; l'écourter, c'est frapper ton bambou, qui porte plus loin qu'un pas. Fragile : un coup de feu pendant le calme n'appelle rien | Rien ; se règle avec « elles suivent le bruit » (V2) |
+| ▲ Argent, prime | Fragile : la règle des tiens, on prend dans une cache à mesure qu'on a tenu | Rien : le chiffre reste un chiffre |
+| ▲ Points d'achat | Des caches des sonneurs d'avant. Armurerie : les armes du poste de l'armée. Infirmerie : l'herboristerie. Atelier : les anciens ateliers. L'achat au calme seulement : sans raison | À l'image (E6) : une caisse au chiffon orange à la place de la borne |
+| ▲ Atouts | À l'infirmerie, trois objets laissés par ceux d'avant : un remède, une sangle, des outils. Les trois de l'atelier (E5) : sans raison | À E5 |
 | Armure | Le gilet rembourré des porteurs du quai | Rien |
-| Barricades | Des cadres posés depuis longtemps ; les planches sont les portes et les volets d'en haut | Rien |
+| ▲ Barricades | Les cadres des sonneurs d'avant ; les planches sont les portes et les volets du quartier, démontés | Rien |
 | Murs (E5) | Un rideau de fer des ateliers | Rien |
 | Tourelles (E5) | Fragile : un fusil de l'armée sur un affût, qui tire dans son axe ; son bruit attire les goules sur lui | À juger à l'ouverture de E5 |
 | Objets cassables, bidons | Les caisses du quai ; le pétrole des bateaux et des lampes ; palissades et cloisons fines : les fermetures de fortune des premières années | Carte : des bidons près de ce qui les explique |
-| Munitions lâchées | Fragile : quarante ans de vase dans une poche | À l'image, dehors seulement : la boîte tombe d'une fenêtre. Dedans : sans raison. À juger à E6 |
-| Règle d'apparition | Où : elles remontent d'en bas (marches du canal, soupiraux, ruelles basses). Pourquoi jamais sous tes yeux : sans raison | Carte (E4) : des entrées au sol ; vérifier qu'aucune n'est à l'étage. Le reste est une règle de confort, à laisser sans histoire |
+| ▲ Munitions lâchées | Sans raison : la boîte jetée d'une fenêtre tombe avec les gens des étages | Une règle de confort, à laisser sans histoire |
+| ▲ Règle d'apparition | Où : elles arrivent de la ville, par les rues, attirées par ton bruit. Pourquoi jamais sous tes yeux : sans raison | Carte (E4) : des entrées au sol, au bout des rues, aucune à l'étage. Le reste est une règle de confort |
 | Sprinteuse | Une coursière | Rien |
 | Brute | Un porteur du quai : il pousse ce qui barre | Rien |
 | Explosif, cracheur, élite | Sans raison | À E5 : leur trouver un métier du quartier, ou les sortir |
-| Mort et relance | Fragile dans l'ancienne version (personne ne remontait jamais). Ici : le jeu ne montre pas la décrue, et rejouer est une autre crue | Histoire, faite : on ne dit pas qui descend |
+| ▲ Mort et relance | Le jeu ne montre pas si un sonneur revient. Rejouer : un autre jour d'eau basse, des mois plus tard | Jeu : l'introduction à la première partie seulement (partie « L'introduction ») |
 | Pénombre | Des intérieurs que seules leurs fenêtres éclairent (cahier § 5) : ni lampe ni courant depuis quarante ans. L'ombre cache les goules, pas toi | Rien (cahier : une goule cachée s'entend) |
-| « Bruit voulait dire danger » | Ceux d'en haut se taisent depuis quarante ans : tout bruit est une goule, ou toi. Fragile : ton bruit ne change rien aux règles | Jeu, plus tard : « elles suivent le bruit » (`IDEES.md`) |
-| Cadavres avec leur volume | Ils restent où ils tombent ; après la crue, ceux d'en haut les rendent au canal | Rien |
-| Radio (plus tard) | D'autres survivants, ailleurs, qu'on ne voit pas | Rien à décider maintenant |
+| ▲ « Bruit voulait dire danger » | Le quartier est muet depuis quarante ans : tout bruit est une goule, ou toi. Et ton bruit est ta mission. Fragile : il ne change rien aux règles | Jeu, plus tard : « elles suivent le bruit » (`IDEES.md`) |
+| ▲ Cadavres avec leur volume | Ils restent où ils tombent. D'une partie à l'autre, des mois ont passé | Rien |
+| ▲ Radio (plus tard) | La voix des tiens, depuis l'autre rive | Rien à décider maintenant |
 | Grenades (idée) | Une bouteille de pétrole préparée aux ateliers | Rien à décider maintenant |
 
 ## D. De l'histoire vers le jeu
 
-Des propositions : ni le cahier ni `IDEES.md` ne sont modifiés.
+Des propositions : ni le cahier ni `IDEES.md` ne sont modifiés. Sept idées, puis deux qui contredisent les règles. Les lignes marquées ▲ changent avec la variante.
 
 | Idée de jeu | Ce qu'elle apporte au joueur | Classement |
 |---|---|---|
-| Le bambou pour écourter l'intermède ; le panier qui descend au calme et remonte à la vague | L'intermède se voit et s'entend, sans chiffre à lire | Déjà au cahier pour la règle (intermède écourtable, achat au calme) ; l'habillage est nouveau (E6) |
-| Départ au pied de l'échelle remontée ; à la mort, le panier remonte | On sait d'où l'on vient et ce que l'on protège | Idée pour plus tard (décor de E4 et écran de fin, aucune règle nouvelle) |
+| ▲ Trois lignes de texte, puis la descente au câble, à la première partie | On sait d'où l'on vient, ce qu'on protège, ce qu'on fait là | Idée pour plus tard : demande du porteur, absente du cahier. À cadrer contre le pilier 6, « on rejoue en un clic » (partie « L'introduction ») |
+| ▲ Le bambou pour écourter l'intermède ; la caisse au chiffon orange à la place de la borne | L'intermède s'entend ; le point d'achat se reconnaît | Déjà au cahier pour la règle (intermède écourtable, achat au calme) ; l'habillage est nouveau (E6) |
+| ▲ Départ au pied du câble ; à la mort, l'écran de score montre l'autre rive, intacte | Ce que tu as protégé tient encore | Idée pour plus tard (décor de E4 et écran de fin, aucune règle nouvelle) |
 | Les entailles du pilier comptent les vagues de tes parties passées | Tes traces durent ; un score à battre | Idée pour plus tard ; un affichage, pas un avantage : à vérifier contre « progression entre parties », hors périmètre (cahier § 4) |
-| Les groupes venus de plus bas se voient : plus de vase sur elles | La vague 8 raconte autre chose que la vague 1 | Idée pour plus tard |
-| Un leurre sonore : frapper quelque part pour y envoyer la horde | Le vrai métier du sonneur | Idée pour plus tard (porteur : « pour une V2 ») |
+| ▲ Un leurre posé : un bruit qu'on laisse quelque part pour y envoyer la horde | Le vrai métier du sonneur, joué | Idée pour plus tard (porteur : « pour une V2 ») |
 | Une quatrième goule, la crieuse, dont le cri fait accourir les autres | Une cible à abattre d'abord | Idée pour plus tard (E5) ; type déjà vu ailleurs |
-| La radio donne la hauteur du fleuve | Elle annonce la vague qui vient | Idée pour plus tard |
-| Le canal qui monte à l'écran, la vase qui ralentit | Un terrain qui change | Contredit le cahier § 1 : « l'eau ne décide pas des trajets » |
-| Le haut sûr, le bas dangereux | Un refuge à l'étage | Contredit le signal d'arrêt « recoin imprenable » (cahier § 6) |
+| ▲ La radio : la voix des tiens, qui annonce ce qui vient | Elle annonce la vague | Idée pour plus tard |
+| ▲ L'eau remonte pendant la partie : tenir jusque-là, c'est gagner | Une fin gagnée | Contredit le cahier : la boucle finit par « mort → score » (§ 3), et l'eau ne décide pas des trajets (§ 1) |
 | Se cacher des goules dans la pénombre | De la furtivité | Contredit la règle d'aujourd'hui, écrite dans `IDEES.md` et le glossaire, pas dans le cahier : l'ennemi va toujours vers le joueur |
+
+Retirées avec la variante : « les groupes venus de plus bas, plus couverts de vase » (les goules ne dorment plus dans la vase) et « le haut sûr, le bas dangereux » (plus personne en haut).
 
 ## E. Pour les décors
 
 **Les trois temps** (`METHODE_DECORS.md`).
 
-- **Avant** : un quartier de commerce. Les bateaux livrent le quai, les porteurs approvisionnent la halle, les clients arrivent par la place, les familles vivent au-dessus des boutiques, l'auberge loge les voyageurs.
-- **Pendant** : deux ans de guerre au loin, avec un rationnement, des émeutes, et un poste de l'armée sur le quai pour tenir la population. Un matin de marché, les bombes. Le souffle, la fuite bloquée au poste, puis la crue et la vase.
-- **Après** : tout ce qui s'ouvre est pillé. L'armée part. Des gens changent ; on les enferme, puis on les laisse descendre. On condamne la pompe et on monte vivre en haut. Ensuite, quarante ans d'eau et de racines.
+- **Avant** : un quartier de commerce. Les bateaux livrent le quai, les porteurs approvisionnent la halle, les clients arrivent par la place, les familles vivent au-dessus des boutiques, l'auberge loge les voyageurs. Un pont passe le canal.
+- **Pendant** : deux ans de guerre au loin, avec un rationnement, des émeutes, et un poste de l'armée sur le quai pour tenir la population. Un matin de marché, les bombes. Le souffle, le pont qui tombe, la fuite bloquée au poste, puis la crue et la vase.
+- **Après** : tout ce qui s'ouvre est pillé. L'armée part. Des gens changent ; les leurs leur nouent un chiffon orange, les enferment, puis les laissent aller. On condamne la pompe et on passe en face, en barque. Ensuite, quarante ans d'eau et de racines, et de loin en loin un sonneur.
 
-**Dix règles pour tout décor.**
+**Dix règles pour tout décor.** Les règles 3, 5, 6 et 10 changent avec la variante.
 
 1. **La ligne de crue**, à la même hauteur partout : en dessous, vert, mouillé, vase ; au-dessus, sec et délavé. Elle se fait par la hauteur dans la matière, pas mur par mur.
 2. **Une façade ouverte regarde le canal.** Le souffle est venu d'un seul côté : deux variantes par module, éventrée ou entière. Le joueur s'en sert comme d'une boussole.
-3. **Deux âges pour ce qui est tendre** (tissu, corde, bois léger) : pourri, ou neuf. Neuf veut dire que quelqu'un vit là-haut. Exception : la bannière et l'affiche, à l'abri, délavées.
+3. **Deux âges pour ce qui est tendre** (tissu, corde, bois léger) : pourri, ou neuf. Neuf veut dire qu'un sonneur l'a posé : le chiffon d'une cache, une corde, le câble. Le linge, lui, est pourri : une vie interrompue (guide § 3). Exception : la bannière et l'affiche, à l'abri, délavées.
 4. **Rien ne luit.** La radiation ne se voit pas. Elle se signale par un dessin peint, sans mot : un bol barré, sur la ligne de crue et sur chaque point d'eau.
-5. **Un signe de vie en haut dans chaque lieu** : du linge propre, une corde et sa potence, une gouttière bricolée qui monte.
-6. **L'orange** reste aux interactions et aux dangers (cahier § 1, guide § 4) : cadres des emplacements, bidons. L'histoire y ajoute les paniers et le chiffon des goules (question 4). Rien d'autre dans le décor.
+5. **Aucun signe de vie dans le quartier.** La vie est en face : l'autre rive se devine du quai et d'un point haut, au-dessus de la brume, avec des fumées.
+6. **L'orange** reste aux interactions et aux dangers (cahier § 1, guide § 4) : cadres des emplacements, bidons. L'histoire y ajoute le chiffon des caches et celui des goules (question 5). Rien d'autre dans le décor.
 7. **Tout ce qui s'ouvre a été ouvert** : tiroirs, caisses, placards, rideaux de fer. Une règle, pas un récit par lieu.
 8. **Rien dans une issue, rien qui ressemble à un emplacement de construction.** Une porte condamnée est murée : ni planches ni fer, qui passeraient pour une barricade ou un mur.
 9. **Les bidons** sont près de ce qui les explique : le quai, l'entrepôt, les ateliers.
-10. **La brume** n'existe que sur le canal.
+10. **La brume** n'existe que sur le canal (cahier § 1 : « au plus une brume au loin sur l'eau »). Elle a maintenant une raison de jeu : elle laisse deviner l'autre rive sans obliger à la fabriquer.
 
 **Les trois goules.**
 
@@ -176,52 +228,53 @@ Des propositions : ni le cahier ni `IDEES.md` ne sont modifiés.
 | Sprinteuse | Une coursière | Des plaques aux bras et au cou, des jambes épargnées ; maigre, penchée, rapide |
 | Brute | Un porteur du quai | Bottes, corde à la taille, gilet rembourré, plaques épaisses sur l'épaule qui portait ; elle encaisse et pousse ce qui barre |
 
-À savoir sans le montrer : la vase les garde comme elles étaient il y a quarante ans, et rien ne se transmet.
+À savoir sans le montrer : elles ne vieillissent presque plus, et rien ne se transmet.
 
-**Les signes à fabriquer, lieu par lieu.** Chaque trace porte son temps entre parenthèses.
+**Les signes à fabriquer, lieu par lieu.** Chaque trace porte son temps entre parenthèses. Les lignes marquées ▲ changent avec la variante.
 
-- **Départ** : une échelle de corde remontée, hors de portée, du linge au-dessus (après).
-- **Quai et halle aux poissons** : la grue (avant) ; le poste de l'armée et des valises entassées du côté de la ville (pendant) ; les marches du canal couvertes de vase, avec des creux en forme de corps et des traînées fraîches (après). En plus : un étal de poissonnier, ses couteaux pris dans la vase sèche (pendant) ; un vélo-taxi abandonné devant le poste (pendant).
-- **Place du marché** : la pompe condamnée, marquée du bol barré (après) ; des étals aux auvents pourris (avant) ; un panier sous son volet (après). En plus : un vélo d'enfant (avant) ; des poubelles renversées par le pillage (après).
-- **Cour au banian et logis** : le banian qui avale une fenêtre (après) ; le linge propre tout en haut (après) ; une porte murée, un bol devant (après). En plus : une table de pierre et ses tabourets (avant) ; l'affiche de la sentinelle, délavée, en haut de l'arcade (pendant).
-- **Halle et mezzanine** : la bannière des récoltes au-dessus de comptoirs vides (pendant) ; la verrière crevée, la pluie, des fougères, du verre qui crisse sous les pas (pendant, puis après) ; en haut de l'escalier A, un bambou pendu et des entailles sur le pilier (après).
+- ▲ **Arrivée, sur le quai** : le câble descend de l'autre rive et s'amarre au pied de la grue ; il remonte hors de portée ; la poulie pend (après).
+- ▲ **Quai et halle aux poissons** : la grue (avant) ; le poste de l'armée et des valises entassées du côté de la ville (pendant) ; l'eau basse, les marches du canal découvertes et couvertes de vase, les piles du pont tombé (pendant, puis après) ; en face, l'autre rive dans la brume (après). En plus : un étal de poissonnier, ses couteaux pris dans la vase sèche (pendant) ; un vélo-taxi abandonné devant le poste (pendant).
+- ▲ **Place du marché** : la pompe condamnée, marquée du bol barré (après) ; des étals aux auvents pourris (avant). En plus : un vélo d'enfant (avant) ; des poubelles renversées par le pillage (après).
+- ▲ **Cour au banian et logis** : le banian qui avale une fenêtre (après) ; du linge pourri sur ses fils (pendant) ; une porte murée, un bol devant (après). En plus : une table de pierre et ses tabourets (avant) ; l'affiche de la sentinelle, délavée, en haut de l'arcade (pendant).
+- ▲ **Halle et mezzanine** : la bannière des récoltes au-dessus de comptoirs vides (pendant) ; la verrière crevée, la pluie, des fougères, du verre qui crisse sous les pas (pendant, puis après) ; en haut de l'escalier A, des entailles sur le pilier (après) ; de la mezzanine, entre deux enseignes, le quai et l'autre rive (le plan le prévoit déjà pour le quai).
 - **Entrepôt, escalier D** : la baie de manutention et son palan, raison du pont D (avant) ; des caisses de l'armée (pendant) ; des bidons de pétrole (avant).
 - **Rue du canal** : un étage éventré, son plancher pendu au-dessus des gravats (pendant) ; une voiture laissée par une famille qui fuyait, hors de tout passage (pendant) ; l'herboristerie, son meuble à petits tiroirs tous arrachés (après).
 - **Ateliers** : des rideaux de fer forcés (après) ; des portes et des volets démontés, rangés debout, le bois des barricades (après).
-- **Restaurant et auberge** : une table quittée d'un coup, chaise renversée (pendant) ; un tableau de clefs et des malles jamais reprises (pendant) ; sur la terrasse, des jarres d'eau de pluie posées en hauteur (après).
+- ▲ **Restaurant et auberge** : une table quittée d'un coup, chaise renversée (pendant) ; un tableau de clefs et des malles jamais reprises (pendant).
 
-Chaque point d'achat a son objet, pour le reconnaître de loin : une caisse au tampon de l'armée, un tiroir d'herboriste, une caisse à outils.
+Chaque point d'achat a sa cache, pour le reconnaître de loin : une caisse au tampon de l'armée, un tiroir d'herboriste, une caisse à outils, chacune avec son chiffon orange.
 
 ## F. Écarts avec le cahier et la carte
 
 Rien n'est modifié dans ces documents. Lu contre le cahier v0.11.
 
-1. **« Monde vidé », « seul ».** Le cahier (§ 1) dit que d'autres sont restés humains, sans dire où. Ici ils vivent cachés dans le quartier même ; les rues restent vides et personne n'est montré. Le guide (§ 3) fait du linge une trace de « vie interrompue » : ici, c'est un signe de vie présente.
-2. **La borne.** Le glossaire en fait un bloc orange au milieu du carré. Le panier la remplacerait à l'image (E6), sans changer la règle du carré. Pas de question à part : à juger sur image.
-3. **L'orange sur les goules et les paniers.** Le cahier (§ 1) réserve l'orange aux interactions et aux dangers, le guide (§ 4) aux cadres des emplacements. Le chiffon vient des planches du porteur ; le panel est partagé (partie B).
-4. **Après la vague 10**, des goules de quartiers voisins : le cahier (§ 1) dit « d'anciens habitants du quartier ».
+1. **La borne.** Le glossaire en fait un bloc orange au milieu du carré. La caisse d'une cache la remplacerait à l'image (E6), sans changer la règle du carré. À juger sur image.
+2. **L'orange sur les goules et les caches.** Le cahier (§ 1) réserve l'orange aux interactions et aux dangers, le guide (§ 4) aux cadres des emplacements. Le chiffon vient des planches du porteur ; le panel était partagé (partie B).
+3. **Après la vague 10**, des goules de quartiers voisins : le cahier (§ 1) dit « d'anciens habitants du quartier ».
+4. **L'introduction** n'est pas au cahier, et le pilier 6 dit « on rejoue en un clic » : elle ne se voit qu'à la première partie (partie « L'introduction »).
 5. **Cinq objets du plan retirés des signes** : la bâche, la marmite et le tricycle sous le banian, la balance cassée, le plateau fendu. Le panel ne visait que le tricycle (« carte postale », une au plus) ; les quatre autres sont retirés par l'auteur, pour raccourcir. À remettre si le porteur y tient.
-6. **Demandes à la carte (E4)**, qu'elle doit permettre : des façades entières avec un niveau fermé au-dessus du joueur, du côté abrité du souffle ; des entrées au sol, qui passent pour une remontée d'en bas ; un seul sens pour le souffle ; une potence visible à chaque point d'achat ; un départ au pied d'une échelle remontée ; des bidons près du quai, de l'entrepôt et des ateliers.
+6. **Demandes à la carte (E4)**, qu'elle doit permettre : le départ sur le quai, au pied de la grue, là où s'amarre le câble ; un câble qui remonte hors de portée vers le canal ; l'autre rive devinée au loin, plus haute que le quartier, avec des fumées ; la brume sur l'eau seulement ; le canal à l'eau basse, avec sa vase et les piles d'un pont tombé ; l'autre rive visible aussi d'un point haut ; des entrées au sol, au bout des rues, aucune à l'étage ni dans l'eau ; un seul sens pour le souffle ; des bidons près du quai, de l'entrepôt et des ateliers. Ne sont plus demandés : un niveau fermé au-dessus du joueur, une potence à chaque point d'achat, une échelle remontée.
 
-Respecté : la partie se joue de jour, sous un ciel couvert ; pas de brume générale ni de radiation visible ; la brute va vers le joueur sans tenir compte des barricades ; une construction se paie sur son emplacement ; l'eau ne décide pas des trajets ; les quatre lieux, leurs repères, les escaliers A à D.
+Respecté : un monde « vidé » où le joueur est seul (l'écart de la version d'avant, des humains cachés dans le quartier, disparaît) ; « d'autres sont restés humains » (cahier § 1) : ils sont en face ; la partie se joue de jour, sous un ciel couvert ; pas de brume générale ni de radiation visible ; la brute va vers le joueur sans tenir compte des barricades ; une construction se paie sur son emplacement ; l'eau ne décide pas des trajets ; les quatre lieux, leurs repères, les escaliers A à D.
 
 ## G. Ressemblances à surveiller
 
-Création propre : rien n'est repris de Fallout, de Metro ni de The Last of Us. Vérifié de mémoire et par des recherches sur le web, pas par une lecture complète de leurs versions françaises. Recherches faites par l'auteur et les relecteurs : les noms français de The Last of Us (Coureurs, Rôdeurs, Claqueurs, Colosses, Puants, Lucioles, Séraphites), dont aucun n'est repris ; « sonneur », « Étages », « Contrôle », « Bateliers », « jetons » et « crieuse » dans les trois séries, sans collision trouvée. Les ressemblances que le panel et les relecteurs citent en plus le sont de mémoire.
+Création propre : rien n'est repris de Fallout, de Metro ni de The Last of Us. Vérifié de mémoire et par des recherches sur le web, pas par une lecture complète de leurs versions françaises. Recherches faites par l'auteur et les relecteurs : les noms français de The Last of Us (Coureurs, Rôdeurs, Claqueurs, Colosses, Puants, Lucioles, Séraphites), dont aucun n'est repris ; « sonneur », « Étages », « Contrôle », « Bateliers », « jetons » et « crieuse » dans les trois séries, sans collision trouvée ; pour la variante, la tyrolienne et l'abri derrière l'eau (ci-dessous). Le reste est cité de mémoire.
 
-- **Fallout** : le mot « goule » (mot courant, choix du porteur), des goules qui ne vieillissent presque pas, l'idée d'une radio (sa demande). Une quête de Fallout 3 oppose des humains en haut d'une tour à des goules qui veulent y monter : ici les deux camps ne se parlent pas. L'eau irradiée contre l'eau pure est un thème de Fallout 3, et des goules couchées qui se relèvent existent dans Fallout 4 : chez nous l'eau explique la carte (le haut, le bas), et les goules sortent de la vase aux entrées, pas sous les pas du joueur. La brute ne doit pas tirer vers un géant vert.
-- **Metro** : ici c'est l'inverse, le haut est sûr et le bas empoisonné. Une créature y est nommée « Watchman » ; son nom français n'a pas été trouvé, d'où « sonneur » plutôt que « veilleur ».
+- **La tyrolienne.** Metro Exodus en a dans plusieurs niveaux (confirmé par des guides de jeu) ; d'autres jeux aussi. C'est un objet courant, pas une idée propre à un jeu. Chez nous elle ne sert qu'une fois, à l'arrivée, et ne se rejoue pas. Rien trouvé de tel dans Fallout ni dans The Last of Us (recherche sans résultat, ce qui ne prouve pas l'absence).
+- **Le leurre par le bruit.** Détourner des ennemis par un bruit existe dans The Last of Us (une bouteille lancée) et dans Days Gone, de mémoire. Chez nous ce n'est pas un outil, c'est toute la mission, et elle se joue en tenant, pas en se cachant.
+- **L'abri derrière l'eau.** « Sans un bruit 2 » (film) : des survivants à l'abri sur une île, parce que les créatures ne nagent pas (confirmé par recherche). C'est la ressemblance la plus forte de la variante. Ce qui nous en sépare : une rive et non une île, l'eau basse qui ouvre le passage, et une protection qui est un travail, pas un refuge. « Le Territoire des morts » (film), de mémoire : une ville protégée par des fleuves, des feux d'artifice pour distraire les morts, qui finissent par passer l'eau à pied.
+- **Fallout** : le mot « goule » (mot courant, choix du porteur), des goules qui ne vieillissent presque pas, l'idée d'une radio (sa demande). L'eau irradiée contre l'eau pure est un thème de Fallout 3 : chez nous l'eau explique la carte (la rive haute, le quartier bas). La brute ne doit pas tirer vers un géant vert.
+- **Metro** : des survivants à l'abri et un dehors empoisonné, comme ici. Une créature y est nommée « Watchman » ; son nom français n'a pas été trouvé, d'où « sonneur » plutôt que « veilleur ».
 - **The Last of Us** : ici rien ne se transmet, et les trois goules sont trois métiers, pas trois stades. Des ennemis sensibles au bruit et une armée qui rationne y existent aussi ; les nôtres viennent des mots du porteur et du plan. « Brute » y serait aussi un type d'ennemi : c'est un mot courant, choisi par le porteur.
-- **« Sans un bruit »** (film) : une communauté qui survit en se taisant. C'est le socle de notre histoire aussi ; ce qui nous en sépare est le sonneur, qui fait du bruit exprès.
+- **« Sans un bruit »** (film) : un monde où le bruit tue, et un père qui fait du bruit pour éloigner les créatures des siens. C'est proche du sonneur ; chez nous c'est un métier qui dure depuis quarante ans, pas un geste.
 - **« The Crazies »** (film) : une eau qui change ceux qui la boivent. Chez nous c'est lent, et lié à la crue.
-- **« Hunger Games »** : un jeune désigné à son tour. L'ancienne version disait « c'est ton tour » ; c'est coupé.
+- **« Hunger Games »** : un jeune désigné à son tour. Rien ne dit qui traverse, ni comment il est choisi.
 - **Days Gone** : une femme dont le cri fait venir la horde. C'est notre crieuse, d'où son rang d'idée pour plus tard.
-- **Usages réels** : le veilleur de nuit chinois, au gong (China Daily, 2018) ou au bambou (Mason, « The Costume of China », 1799), dont vient le sonneur. Les arbres enracinés dans les murs sont attestés à Hong Kong et Macao, pas vérifiés pour Canton. L'herboristerie de Xiguan n'est pas vérifiée. Le panier au bout d'une corde est une invention.
+- **Usages réels** : le veilleur de nuit chinois, au gong (China Daily, 2018) ou au bambou (Mason, « The Costume of China », 1799), dont vient le sonneur. Les arbres enracinés dans les murs sont attestés à Hong Kong et Macao, pas vérifiés pour Canton. L'herboristerie de Xiguan n'est pas vérifiée. La rive haute en face du quartier est une invention : rien n'est repris de la géographie réelle de Canton.
 - **Respect du lieu** : aucun pays, parti ni personnage réel. Le rationnement, la bannière des récoltes (qui vient du plan) et la fuite empêchée rappellent une histoire réelle : sobres, sans emblème réel. Les goules sont des habitants, pas des monstres exotiques ; leurs vêtements suivent les planches du porteur. Toute inscription chinoise est relue par quelqu'un qui lit le chinois (plan, « Kit modulaire »).
 
 ## Relectures
 
 - Revue `docs/HISTOIRE.md` (première version) : FAIL le 2026-12-25 (`b92b199` : deux bloquants, cinq écarts avec le cahier non signalés et une vérification d'originalité incomplète), puis PASS à la vérification limitée n° 1 (`a7ab95c`). Le premier rapport complet est dans le dossier de notes partagé des sessions, `histoire-verdict-1-sceptique.md`.
-- Revue `docs/HISTOIRE.md` (version resserrée) : FAIL le 2026-12-25 (revue complète de `3854859`, agent sceptique neuf). Un bloquant : dans la table D, « départ au pied de l'échelle remontée ; à la mort, le panier remonte » était classé « déjà au cahier », alors que le cahier n'en dit rien et que la partie F en fait une demande à la carte. Trente mineurs : sur la page à lire (« six signes ajoutés » dont quatre existaient, quatre raisons fragiles et non trois, deux questions doubles, « neuf noms », ni « nucléaire » ni « radiation » dans l'histoire) ; sur la table C (apparition, munitions à l'intérieur, cadavres à l'étage, pénombre) ; sur les écarts (orange des emplacements, fer d'une porte condamnée confondu avec un mur, objets du plan retirés sans le dire) ; sur les sources (Tchekhov, « jamais ambigu », Carson) ; sur les ressemblances (eau irradiée de Fallout 3, goules couchées de Fallout 4). Corrigé dans le commit suivant (`a432040`), sauf trois points repris après la vérification limitée.
-- Revue `docs/HISTOIRE.md` (version resserrée) : PASS le 2026-12-25 (vérification limitée n° 1 de `a432040`, agent sceptique neuf). Aucun bloquant : la ligne de la table D est bien classée « idée pour plus tard ». Douze mineurs, dont six venus de la correction : la page à lire comptait moins d'éléments « sans raison » et « fragiles » que la table C ; « marque de ceux d'en haut » sans explication ; « l'ennemi va toujours vers le joueur » attribué au cahier alors que la règle est dans `IDEES.md` ; la longueur du fichier ; cinq objets du plan retirés et non trois ; la caisse de l'armée en double ; « les puits » ; le bambou qui « seul porte » ; deux points du panel non repris sans le dire ; la pénombre ; « veilleur » dans la liste sans collision. Corrigés dans le commit suivant, sans nouvelle relecture (document, mineurs seulement). Non vérifié par le relecteur : les recherches web de la partie G, `METHODE_DECORS.md`, les trente mineurs un à un.
-
+- Revue `docs/HISTOIRE.md` (version resserrée, « ceux d'en haut ») : FAIL le 2026-12-25 (revue complète de `3854859` : un bloquant, une idée classée « déjà au cahier » à tort dans la table D, et trente mineurs), puis PASS à la vérification limitée n° 1 (`a432040` : aucun bloquant, douze mineurs corrigés dans `9bb651c` sans nouvelle relecture). Le détail de ces deux verdicts se lit dans le fichier à ce commit-là.
