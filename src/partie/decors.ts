@@ -9,7 +9,8 @@ import { XIGUAN } from './xiguan.ts'
 // 5 ruelle de la halle aux poissons, 6 logements hauts.
 // Les vagues du quartier, réglées sur B par la simulation de référence (docs/recherche/simulation-e4.md, spec E4, C38) : prix,
 // gains, vie et dégâts sont ceux de l'arène, ainsi que les nombres et les cadences des vagues 1 à 9. Deux réglages propres :
-// - chaque vague vient d'un côté (l'ouest, l'est, le sud), et des sept entrées à partir de la vague 8. Dans un quartier de
+// - les vagues 1 à 3 viennent d'un côté (ouest, est, ouest), les vagues 4 à 6 de deux côtés voisins, la 7 de trois (cinq
+//   entrées), et les sept entrées servent à partir de la vague 8. Dans un quartier de
 //   120 m, une vague partie des deux bouts à la fois laisse son dernier ennemi à trente secondes de marche du joueur ;
 // - la vague 10 a deux fois plus de brutes en B et en C : sur de si longs trajets les ennemis arrivent un à un, et un joueur
 //   retranché à l'étage la finissait. Les vagues 1 à 9 gardent leurs ennemis : plus nombreux, leurs gains paieraient tout

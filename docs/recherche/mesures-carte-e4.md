@@ -21,10 +21,13 @@ Sortie de `npm run carte` du 2026-12-25. Le panier est au pied de la grue, en (6
 
 ## Deux chemins jusqu'au panier
 
+Mesuré sans cassable ni barricade (un cassable debout ferme un passage de plus, que le joueur ouvre en tirant).
+
 Zones du plan sans sol où marcher, laissées de côté : Balcon (le balcon des logements a été remplacé par une planche).
 
 Contre-épreuve, toutes les liaisons fermées ensemble : 12 zones sur 16 sont coupées du panier (Ateliers, Logements, Restaurant, Entrepôt, Marché couvert, Halle aux poissons, Auberge, Mezzanine, Logements hauts, Toit-terrasse, Auberge haute, Terrasse).
 
+- Tenu : chaque liaison fermée ne se traverse plus : 0 fuite.
 - Tenu : 35 liaisons du plan (portes, escaliers, ponts) fermées une à une : 0 zone coupée du panier. Aucune zone n'a une seule issue.
 
 Ouvertures du plan murées par les retouches, hors de la mesure : porte 22 à l’étage (41 ; 61) à (41 ; 67) ; porte 25 à l’étage (31 ; 61) à (31 ; 67).

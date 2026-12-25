@@ -51,15 +51,21 @@ test('au panier, un robot ne recommande pas ce qui est déjà sur son papier, en
   }
   expect(voulus).toEqual(['pompe', 'bricoleur', 'mainsSures', 'assaut', 'cuirEpais', 'armure'].toSorted((a, b) => (a === 'armure' ? 1 : b === 'armure' ? -1 : B.prix[a as 'pompe'] - B.prix[b as 'pompe'])))
   expect(etat.panier.papier.map((a) => a.nom)).toEqual(voulus)
+  // Blessé, la réserve d'une arme payante vide : soins et munitions s'inscrivent une fois chacun, pas deux.
+  const blesse = (papier: string[]) => ({ ...etat, vie: 1, arme: { ...etat.arme, portees: [...etat.arme.portees, { ...etat.arme.portees[0]!, nom: 'pompe', reserve: 0 }] }, panier: { ...etat.panier, papier: papier.map((nom) => ({ nom, prix: 0 })) } }) as typeof etat
+  expect(articleVoulu('coureur', blesse([]), B.prix)).toBe('soins')
+  expect(articleVoulu('coureur', blesse(['soins']), B.prix)).toBe('munitions')
+  expect(articleVoulu('coureur', blesse(['soins', 'munitions']), B.prix)).toBeNull()
   partie.liberer()
 })
 
 test('le campeur du quartier commande un kit au panier, le prend à l’intermède suivant et pose sa barricade', async () => {
   // La graine 1 lui donne le recoin de rang 1, derrière le pont de l'auberge ; la vague 1 est vide : finie au pas où elle commence.
-  const essai = { ...B, vagues: [{ goules: 0, brutes: 0, entrees: [0], cadence: 1 }, ...B.vagues] }
+  // Il a de quoi payer une armure et deux kits : il n'en commande qu'un, celui de sa barricade.
+  const essai = { ...B, argentDeDepart: 350, vagues: [{ goules: 0, brutes: 0, entrees: [0], cadence: 1 }, ...B.vagues] }
   const { etat } = await jouerPartie('campeur', XIGUAN, essai, 1, { vague: 99, pas: enPas(100) })
   const [premiere, deuxieme] = etat.journal.vagues
-  expect(premiere!.achats).toContainEqual({ article: 'kit', point: 'panier', prix: B.barricade.prix })
+  expect(premiere!.achats.filter((a) => a.article === 'kit')).toEqual([{ article: 'kit', point: 'panier', prix: B.barricade.prix }])
   expect(deuxieme!.constructions).toEqual([{ geste: 'pose', emplacement: 'pontDeLAuberge', prix: 0 }])
   expect(etat.emplacements.find((e) => e.nom === 'pontDeLAuberge')!.etat).not.toBe('vide')
 })

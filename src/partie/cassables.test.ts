@@ -259,17 +259,22 @@ test('C29 : l’explosion blesse cassable et barricade en vue dans son rayon, ri
 
 test('C29 : l’explosion tue la goule et entame la brute à sa portée, blesse le joueur en vue, épargne celui que le mur abrite ; aucun dégât sans signal', async () => {
   // Le joueur tire de 3 m, à découvert, puis ne bouge pas : la goule et la brute viennent à lui en longeant le bidon.
-  const expose = await creerPartie({ decor: TERRAIN, difficulte: sansDegat(B), depart: { x: -1.2, z: 0 }, ennemis: [{ type: 'goule', x: 4.5, z: 0.8 }, { type: 'brute', x: 3.5, z: -0.8 }], ...DROIT })
+  const expose = await creerPartie({ decor: TERRAIN, difficulte: sansDegat(B), depart: { x: -1.2, z: 0 }, ennemis: [{ type: 'brute', x: 3.5, z: -0.8 }, { type: 'goule', x: 4.5, z: 0.8 }], ...DROIT })
   expose.avancer(COMMANDES_NEUTRES)
   expose.avancer({ ...COMMANDES_NEUTRES, tir: true, ...surLeBidon(expose, 'A') })
   expect(bidon(expose, 'A').etat).toBe('allume')
   const argent = expose.etat.argent
-  avancer(expose, B.bidon.meche)
+  avancer(expose, B.bidon.meche - PAS)
+  const goule = expose.etat.ennemis.find((e) => e.type === 'goule')!
+  expose.avancer(COMMANDES_NEUTRES)
   expect(du(expose, 'explosion')).toEqual([expect.objectContaining({ bidon: 'A', degats: B.bidon.degats })])
   expect(expose.etat.vie).toBe(100 - B.bidon.degats)
   expect(expose.etat.compteurs.tues).toBe(1)
   // Sa mort est dite au pas de l'explosion, avec sa cause : l'animation et le râle partent de là.
-  expect(du(expose, 'mort')).toEqual([{ type: 'mort', ennemi: 0, sorte: 'goule', point: [expect.any(Number), 0, expect.any(Number)], cause: 'explosion' }])
+  // La goule est le second ennemi posé (id 1) : son id et le point de ses pieds, à un pas près, pas ceux d'un autre.
+  const morts = du(expose, 'mort') as Extract<Evenement, { type: 'mort' }>[]
+  expect(morts).toEqual([{ type: 'mort', ennemi: 1, sorte: 'goule', point: [expect.any(Number), 0, expect.any(Number)], cause: 'explosion' }])
+  expect(Math.hypot(morts[0]!.point[0] - goule.x, morts[0]!.point[2] - goule.z)).toBeLessThan(0.1)
   expect(expose.etat.argent).toBe(argent + B.ennemis.goule.gain)
   expect(expose.etat.ennemis).toEqual([expect.objectContaining({ type: 'brute', vie: B.ennemis.brute.vie - B.bidon.degats, touche: true })])
   // Le journal porte le dégât avec la mèche entière pour signal : rien « sans signal » (cahier § 6, bidons compris).
