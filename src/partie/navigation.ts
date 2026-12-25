@@ -311,6 +311,8 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
       let demande = -Infinity
       /** Le dernier trajet demandé n'était pas trouvé au pas suivant. */
       let long = false
+      /** Le pas où ce trajet long a été vu trouvé. */
+      let trouve = NaN
       return {
         position: () => agent.position(),
         viser(cx, cy, cz) {
@@ -318,16 +320,21 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
           // Sauf après une surface fermée ou rouverte : un agent ne revient pas seul vers un passage rouvert (note de recherche, § 2).
           // Un trajet court est trouvé au pas même de la demande. Un long ne l'est qu'après quelques pas, pendant lesquels l'agent
           // va au point le plus proche à vol d'oiseau, et une nouvelle demande le fait repartir de zéro : redemandé tous les deux
-          // pas, il restait sous un joueur qui marche à l'étage, sans jamais monter. Un trajet long est donc gardé un quart de
-          // seconde ; de près, l'ennemi suit toujours le joueur au plus juste.
-          if (tour > demande && agent.raw.targetState !== Detour.DT_CROWDAGENT_TARGET_VALID) long = true
-          if (vu === changements && (Math.hypot(cx - cible.x, cy - cible.y, cz - cible.z) < 0.2 || (long && tour - demande < 15))) return true
+          // pas, il restait sous un joueur qui marche à l'étage, sans jamais monter. Un trajet long n'est donc pas redemandé tant
+          // qu'il n'est pas trouvé (4 pas avec 8 ennemis, plus de 15 avec 25 : deux secondes au plus), puis il est gardé un quart
+          // de seconde ; de près, l'ennemi suit toujours le joueur au plus juste.
+          const valide = agent.raw.targetState === Detour.DT_CROWDAGENT_TARGET_VALID
+          if (tour > demande && !valide) long = true
+          else if (long && Number.isNaN(trouve)) trouve = tour
+          const garde = long && (valide ? tour - trouve < 15 : tour - demande < 120)
+          if (vu === changements && (Math.hypot(cx - cible.x, cy - cible.y, cz - cible.z) < 0.2 || garde)) return true
           const but = surLeMaillage(cx, cy, cz)
           if (!but) return false // il garde sa cible précédente
           cible = { x: cx, y: cy, z: cz }
           vu = changements
           demande = tour
           long = false
+          trouve = NaN
           agent.requestMoveTarget(but)
           return true
         },

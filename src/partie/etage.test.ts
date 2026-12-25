@@ -2,6 +2,7 @@
 import { expect, test } from 'vitest'
 import { ARENE } from './arene.ts'
 import { DIFFICULTES } from './difficulte.ts'
+import { creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, creerPartie } from './partie.ts'
 
 const CAS: [string, [number, number][], [number, number]][] = [
@@ -27,4 +28,21 @@ test.for(CAS)('%s, un joueur qui fait des pas de côté pendant la vague 1 reço
   }
   expect(etat.compteurs.coupsRecus).toBeGreaterThan(0)
   partie.liberer()
+})
+
+test('trente ennemis au sol qui visent tous, à chaque pas, un joueur en mouvement sur le pont montent tous à l’étage', async () => {
+  // À trente, un long trajet met plus d'un quart de seconde à être trouvé : redemandé avant, il ne l'est jamais.
+  const navigation = await creerNavigation(ARENE)
+  const agents = Array.from({ length: 30 }, (_, k) => navigation.ajouter(4 + (k % 10) * 3.6, 0, 22 + Math.floor(k / 10) * 5, 0.4, 4))
+  let x = 29
+  let sens = 1
+  for (let n = 0; n < 60 * 30; n++) {
+    navigation.avancer()
+    x += sens * 0.1
+    if (x > 31) sens = -1
+    if (x < 27) sens = 1
+    for (const agent of agents) agent.viser(x, 4, 14)
+  }
+  expect(agents.filter((agent) => agent.position().y > 3.5).length).toBe(30)
+  navigation.liberer()
 })
