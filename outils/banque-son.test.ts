@@ -23,7 +23,7 @@ test('chaque fichier de la banque a sa ligne CC0 dans docs/SONS.md, avec sa sour
   expect(new Set(registre.map((l) => l.candidat)).size).toBe(registre.length)
   for (const { licence, source } of registre) {
     expect(licence).toBe('CC0')
-    expect(source).toMatch(/https:\/\/freesound\.org\/people\/[^/]+\/sounds\/\d+\/|The Free Firearm Sound Library|https:\/\/opengameart\.org\//)
+    expect(source).toMatch(/https:\/\/freesound\.org\/people\/[^/]+\/sounds\/\d+\/|The Free Firearm Sound Library|https:\/\/opengameart\.org\/|https:\/\/commons\.wikimedia\.org\//)
   }
 })
 
@@ -35,13 +35,6 @@ test('le registre donne pour chaque candidat les pages Freesound que le script d
     expect(recette, candidat).toBeDefined()
     expect(numeros(source, /\/sounds\/(\d+)\//g), candidat).toEqual(numeros(recette!, /fsd\/(\d+)/g))
   }
-})
-
-test('chaque morceau que la page fait juger a sa ligne libre dans docs/SONS.md', () => {
-  const lignes = readFileSync(new URL('../docs/SONS.md', import.meta.url), 'utf8').split(/\r?\n/)
-  const morceaux = readdirSync(new URL('../src/son/musiques/', import.meta.url)).map((nom) => nom.replace('.ogg', ''))
-  expect(morceaux).toHaveLength(4)
-  for (const nom of morceaux) expect(lignes.find((l) => l.startsWith(`| \`${nom}\` |`)), nom).toMatch(/https:.*\| (CC0|domaine public) \|$/)
 })
 
 test('des Ogg Vorbis mono à 48 kHz', () => {

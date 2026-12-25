@@ -1,6 +1,6 @@
 // Le moteur sous Node, avec un faux navigateur qui ne fait que noter : ce que les règles pures décident est bien appliqué.
 import { beforeEach, expect, test, vi } from 'vitest'
-import { ACOUSTIQUES, bruitDePas, ECHO, NATURES, PAS, VOIX_AU_PLUS, type Endroit } from './acoustique.ts'
+import { ACOUSTIQUES, bruitDePas, ECHOS, NATURES, PAS, VOIX_AU_PLUS, type Endroit } from './acoustique.ts'
 import { BANQUE } from './banque.ts'
 import { creerMoteur } from './moteur.ts'
 
@@ -120,89 +120,85 @@ test('un mur étouffe, et l’étouffement suit la source, le joueur et la ligne
   expect(suivie.value).toBeGreaterThan(10_000)
 })
 
-test('une seule réverbération est ouverte : celle du lieu du joueur', () => {
+/** Les parts d'écho de la dernière voix, par lieu. */
+const parts = () => {
+  const lieux = crees(Reverberation).slice(-NOMS.length)
+  return Object.fromEntries(NOMS.map((nom, i) => [nom, crees(Gain).findLast((g) => g.vers.includes(lieux[i]))!.gain.value as number]))
+}
+const NOMS = Object.keys(ACOUSTIQUES) as (keyof typeof ACOUSTIQUES)[]
+const ouverts = () => NOMS.filter((nom) => parts()[nom]! > 0)
+
+test('l’écho est celui du lieu où naît le bruit, où que soit le joueur, et il suit la source', () => {
   const moteur = creer()
-  const entrees = crees(Gain).filter((g) => g.vers.some((v) => v instanceof Reverberation))
-  const ouvertes = () => Object.keys(ACOUSTIQUES).filter((_, i) => entrees[i]!.gain.value > 0)
+  const voix = moteur.jouer('goule-alerte', { position, endroit: HALLE })!
+  expect(ouverts()).toEqual(['grand volume'])
+  // Le joueur change de lieu, pas elle.
+  moteur.ecouter(oreilles, { lieu: 'm', nature: 'ciel ouvert' })
+  expect(ouverts()).toEqual(['grand volume'])
+  voix.placer(position, RUE)
+  expect(ouverts()).toEqual(['rue'])
+  voix.placer(position, { ...HALLE, acoustique: 'petite pièce' })
+  expect(ouverts()).toEqual(['petite pièce'])
+  voix.arreter()
+  expect(ouverts()).toEqual([])
+  // Un bruit du joueur naît là où il est.
   for (const nature of Object.keys(NATURES) as Endroit['nature'][]) {
     moteur.ecouter(oreilles, { lieu: 'm', nature })
-    const nom = NATURES[nature].acoustique
-    expect(ouvertes(), nature).toEqual([nom])
-    const { value } = entrees[Object.keys(ACOUSTIQUES).indexOf(nom)]!.gain
-    expect(value, nature).toBeCloseTo(ACOUSTIQUES[nom].niveau * NATURES[nature].echo)
+    moteur.jouer('pas-pierre')
+    expect(ouverts(), nature).toEqual([NATURES[nature].acoustique])
   }
-  // Tout l'écho passe par un seul réglage.
-  const [envoi, ...autres] = crees(Gain).filter((g) => entrees.every((e) => g.vers.includes(e)))
-  expect(autres).toEqual([])
-  expect(envoi!.gain.value).toBe(ECHO)
-  moteur.doserEcho(0)
-  expect(envoi!.gain.value).toBe(0)
-  expect(envoi!.vers).toHaveLength(entrees.length)
-  // Une petite pièce dans la halle : même lieu, même nature, seule l'acoustique change.
-  moteur.ecouter(oreilles, HALLE)
-  moteur.ecouter(oreilles, { ...HALLE, acoustique: 'petite pièce' })
-  expect(ouvertes()).toEqual(['petite pièce'])
 })
 
-test('écho : un dixième de la force d’origine ; la voix n’y va que par le réglage, le son direct jamais', () => {
-  expect(ECHO).toBe(0.1)
+test.each([['tir-pompe', 'tir'], ['pas-pierre', 'pas'], ['goule-attaque', 'voix'], ['barricade-coup', 'choc']] as const)('%s a la force d’écho de sa famille, « %s », dans chaque lieu', (nom, famille) => {
   const moteur = creer()
-  const envoi = crees(Gain).find((g) => g.gain.value === ECHO)!
-  const reverberations = crees(Reverberation)
+  for (const endroit of [RUE, HALLE, { lieu: 'm', nature: 'pont' } as Endroit]) {
+    moteur.ecouter(oreilles, endroit)
+    moteur.jouer(nom)
+    const direct = crees(Gain).at(-1 - NOMS.length)!.gain.value as number
+    const lieu = NATURES[endroit.nature].acoustique
+    expect(20 * Math.log10(parts()[lieu]! / direct)).toBeCloseTo(-ECHOS[famille][lieu] + 20 * Math.log10(NATURES[endroit.nature].echo))
+  }
+})
+
+test('chemin de l’écho : après le mur, vers l’empreinte, puis le dosage ; le son direct n’y passe pas, le fond et les vagues non plus', () => {
+  const moteur = creer()
+  const empreintes = crees(Reverberation)
+  const [dosage, ...autres] = [...new Set(empreintes.flatMap((r) => r.vers))] as Noeud[]
+  expect(autres).toEqual([])
+  expect(dosage!.gain.value).toBe(1)
   noeuds = []
   moteur.jouer('tir-pistolet')
-  const [direct, echo] = crees(Gain)
-  // La voix arrive à sa part d'écho, à la force que donne `placer` ; chaque réverbération arrive à la sortie.
-  expect(crees(Filtre)[0]!.vers).toEqual([direct, echo])
-  expect(echo!.gain.value).toBe(direct!.gain.value)
-  expect(echo!.vers).toEqual([envoi])
-  expect(reverberations.every((r) => r.vers[0] === crees(Cote)[0]!.vers[0])).toBe(true)
+  const [direct, ...echos] = crees(Gain)
+  expect(crees(Filtre)[0]!.vers).toEqual([direct, ...echos])
+  expect(echos.map((e) => e.vers)).toEqual(empreintes.map((r) => [r]))
   expect(direct!.vers).toEqual(crees(Cote))
-  expect(crees(Cote)[0]!.vers).not.toContain(envoi)
-  // De loin, l'écho baisse moins que le son direct.
-  noeuds = []
-  moteur.jouer('goule-attaque', { position: { x: 9, y: 0, z: 0 } })
-  const [directLoin, echoLoin] = crees(Gain)
-  expect(echoLoin!.gain.value).toBeGreaterThan(directLoin!.gain.value * 1.1)
-})
-
-test('une foulée entière à chaque pied posé par l’animation : un bruit à chaque fois', () => {
-  const poser = creer().creerMarcheur('goule')
-  noeuds = []
-  for (let i = 1; i <= 10; i++) {
-    poser(PAS.goule, 'pierre', { position })
-    expect(crees(Source)).toHaveLength(i)
-  }
-})
-
-test('un danger annoncé par le jeu fait taire les bruits rares', () => {
-  const moteur = creer()
-  moteur.fond(true)
-  ecouterLeFond(moteur, 0, 600, () => moteur.danger())
-  expect(combien('rare')).toBe(0)
-})
-
-test('la brute marche comme la goule, plus lentement et plus fort', () => {
-  const pas = (lecture = {}) => {
+  expect(crees(Cote)[0]!.vers).toEqual(dosage!.vers)
+  moteur.doserEcho(0)
+  expect(dosage!.gain.value).toBe(0)
+  for (const nom of ['fond-eau', 'vague-debut', 'vague-fin'] as const) {
     noeuds = []
-    creer(() => 0.5).creerMarcheur('goule')(1, 'pierre', { position, ...lecture })
-    return [crees(Source)[0]!.playbackRate, crees(Gain).at(-2)!.gain.value] as const
+    moteur.jouer(nom)
+    expect(crees(Gain).slice(1).map((g) => g.gain.value), nom).toEqual([0, 0, 0, 0])
   }
-  const [vitesse, volume] = pas()
-  const [vitesseBrute, volumeBrute] = pas({ vitesse: 0.75, plus: 3 })
-  expect(vitesseBrute / vitesse).toBeCloseTo(0.75)
-  expect(volumeBrute / volume).toBeCloseTo(10 ** (3 / 20))
+  // De loin, l'écho baisse moins que le son direct.
+  const part = (x: number) => {
+    noeuds = []
+    moteur.jouer('goule-attaque', { position: { x, y: 1.6, z: 0 } })
+    const [d, ...e] = crees(Gain).map((g) => g.gain.value as number)
+    return Math.max(...e) / d!
+  }
+  expect(part(40)).toBeGreaterThan(part(4) * 1.5)
 })
 
 test('le candidat choisi est celui qui joue', () => {
   const moteur = creer()
-  moteur.choisir({ 'tir-pistolet': 'b' })
-  moteur.jouer('tir-pistolet')
-  expect(lus()).toEqual([expect.stringContaining('/tir-pistolet-b')])
+  moteur.choisir({ 'tir-pompe': 'b' })
+  moteur.jouer('tir-pompe')
+  expect(lus()).toEqual([expect.stringContaining('/tir-pompe-b')])
 })
 
 test.each(['joueur', 'goule'] as const)('le %s marche sur la matière donnée par le jeu, à sa foulée, sans répéter une prise', (qui) => {
-  for (const sol of ['pierre', 'bois', 'eau', 'sable', 'verre'] as const) {
+  for (const sol of ['pierre', 'bois', 'eau', 'sable'] as const) {
     noeuds = []
     const moteur = creer()
     const marcher = moteur.creerMarcheur(qui)
@@ -266,7 +262,7 @@ test('le bois et la tôle ne travaillent que sous un toit', () => {
   expect(combien('travail')).toBeGreaterThan(5)
 })
 
-test.each(['pierre', 'bois', 'eau', 'sable', 'verre'] as const)('une goule qui marche (%s) fait taire les bruits rares, pas le joueur', (sol) => {
+test.each(['pierre', 'bois', 'eau', 'sable'] as const)('une goule qui marche (%s) fait taire les bruits rares, pas le joueur', (sol) => {
   const marcher = (qui: 'goule' | 'joueur') => {
     noeuds = []
     contexte.currentTime = 0

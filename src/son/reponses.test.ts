@@ -1,8 +1,6 @@
 import { expect, test } from 'vitest'
-import { ECHO } from './acoustique.ts'
 import { A_CHOISIR, BANQUE, NOMS } from './banque.ts'
-import { MORCEAUX } from './musiques.ts'
-import { ECHO_DE_DEPART, ECHOS, QUESTIONS, relire, texteReponses, TITRES, VIDE } from './reponses.ts'
+import { ECHO_DE_DEPART, FORCES, QUESTIONS, relire, texteReponses, TITRES, VIDE } from './reponses.ts'
 import { direction } from './situations.ts'
 
 test('le texte copié reprend chaque son à choisir et chaque question, répondus ou non', () => {
@@ -11,23 +9,16 @@ test('le texte copié reprend chaque son à choisir et chaque question, répondu
   for (const { cle, question } of QUESTIONS) expect(vide).toContain(`${question} ${cle === 'echo' ? ECHO_DE_DEPART : '—'}`)
   expect(vide).not.toContain('Remarques')
 
-  const texte = texteReponses({ sons: { 'tir-pistolet': 'b', 'goule-mort': 'aucun' }, questions: { dedans: 'juste' }, remarques: ' trop de vent ' })
-  expect(texte).toContain('cartouche du Type 54) : B')
-  expect(texte).toContain('Mort d’une goule : AUCUN')
+  const texte = texteReponses({ sons: { 'tir-pompe': 'aucun' }, questions: { dedans: 'juste' }, remarques: ' trop de vent ' })
+  expect(texte).toContain('Tir de fusil à pompe : AUCUN')
   expect(texte).toContain('Entre dedans et dehors, l’écho change : juste')
   expect(texte).toContain('Remarques : trop de vent')
 })
 
 test('la page ne redemande pas un bruit déjà tranché, et part de l’écho du moteur', () => {
-  for (const nom of NOMS) expect(A_CHOISIR.includes(nom), nom).toBe('b' in BANQUE[nom])
-  expect(ECHOS[ECHO_DE_DEPART]).toBe(ECHO)
-})
-
-test('chaque morceau a son fichier et sa question', () => {
-  for (const { cle, adresse } of MORCEAUX) {
-    expect(adresse, cle).toContain(`${cle}.ogg`)
-    expect(QUESTIONS.some((q) => q.cle === cle), cle).toBe(true)
-  }
+  for (const nom of NOMS) expect(BANQUE[nom].a, nom).toBeDefined()
+  expect(A_CHOISIR).toEqual(['tir-pompe'])
+  expect(FORCES[ECHO_DE_DEPART]).toBe(1)
 })
 
 test('les réponses gardées se relisent ; un contenu illisible repart de zéro', () => {

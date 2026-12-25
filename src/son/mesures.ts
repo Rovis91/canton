@@ -1,7 +1,7 @@
 // Ce que la page d'écoute mesure à la place des oreilles que l'agent n'a pas (spec #41, critères 1 à 3) : les situations calculées
 // hors temps réel par le vrai moteur, puis lues en chiffres. Les fonctions de lecture sont pures et testées sous Node.
-import { ACOUSTIQUES, ECHO, NATURES, type Endroit, type Nature } from './acoustique.ts'
-import type { Choix, NomSon } from './banque.ts'
+import { NATURES, type Endroit, type Nature } from './acoustique.ts'
+import type { Choix, Famille, NomSon } from './banque.ts'
 import { creerMoteur, type Lecture, type Moteur } from './moteur.ts'
 
 const db = (energie: number) => 10 * Math.log10(energie + 1e-12)
@@ -53,13 +53,6 @@ export function aigus(signal: Float32Array, frequence: number, coupure: number):
   return filtrer(filtrer(signal))
 }
 
-/** De combien de décibels un retour net dépasse, `retard` secondes après l'attaque, ce qui le précède juste. */
-export function retourNet(signal: Float32Array, frequence: number, retard: number): number {
-  const attaque = signal.findIndex((v) => Math.abs(v) > 0.05)
-  const energie = (de: number, a: number) => niveau(signal.slice(attaque + Math.round(de * frequence), attaque + Math.round(a * frequence)), frequence)
-  return energie(retard - 0.005, retard + 0.035) - energie(retard - 0.05, retard - 0.01)
-}
-
 /** De combien de décibels tout ce qui suit le claquement (ses 5 premières millisecondes) est moins fort que lui. */
 export function sousLeDirect(signal: Float32Array, frequence: number): number {
   const fin = signal.findIndex((v) => Math.abs(v) > 0.05) + Math.round(0.005 * frequence)
@@ -97,9 +90,12 @@ export const LIEUX_MESURES: [string, Endroit][] = [
   ['grand volume', endroit('couvert')],
 ]
 
+/** Un bruit de chaque famille. */
+const TEMOINS: Record<Famille, NomSon> = { tir: 'tir-pistolet', choc: 'barricade-coup', pas: 'pas-pierre', voix: 'goule-repos' }
+
 export interface Mesures {
-  /** Critère 1 : ce que chaque lieu fait d'un claquement joué comme un tir : sa traîne (s) et son retour de façade (dB), écho à la force d'origine ; puis de combien de décibels l'écho entier, à la force réglée, reste sous le claquement. */
-  tir: { lieu: string; traine: number; facade: number; sous: number }[]
+  /** Critère 1 : pour un claquement né dans chaque lieu, le temps que met l'écho à s'éteindre (s), et de combien de décibels l'écho entier reste sous lui, famille par famille. */
+  echos: { lieu: string; traine: number; sous: Record<Famille, number> }[]
   /** Critère 2 : ce que le mur enlève au tir, en décibels, en tout et au-dessus de 2 000 Hz. */
   mur: { tout: number; aigus: number }
   /** Critère 3 : de combien de décibels la goule dépasse le fond, au-dessus de 200 Hz. */
@@ -108,7 +104,7 @@ export interface Mesures {
   montee: number
 }
 
-export async function mesurer(tampons: Map<string, AudioBuffer>, frequence: number, choix: Partial<Choix>, echo = ECHO): Promise<Mesures> {
+export async function mesurer(tampons: Map<string, AudioBuffer>, frequence: number, choix: Partial<Choix>, echo = 1): Promise<Mesures> {
   const rendu = (duree: number, ici: Endroit, monter: (moteur: Moteur) => void, sons = tampons, dose = echo) =>
     rendre(sons, frequence, duree, choix, dose, (moteur) => {
       moteur.ecouter(OREILLES, ici)
@@ -121,10 +117,11 @@ export async function mesurer(tampons: Map<string, AudioBuffer>, frequence: numb
   clic.getChannelData(0)[0] = 1
   const clics = new Map([...tampons.keys()].map((adresse) => [adresse, clic]))
 
-  const tir = await Promise.all(
+  const echos = await Promise.all(
     LIEUX_MESURES.map(async ([lieu, ici]) => {
-      const [signal, regle] = await Promise.all([1, echo].map((dose) => rendu(5, ici, bruit('tir-pistolet'), clics, dose)))
-      return { lieu, sous: sousLeDirect(regle!, frequence), traine: traine(signal!, frequence), facade: retourNet(signal!, frequence, ACOUSTIQUES.rue.facade!.retard) }
+      const sous = await Promise.all(Object.entries(TEMOINS).map(async ([famille, nom]) => [famille, sousLeDirect(await rendu(3, ici, bruit(nom), clics), frequence)]))
+      // Grossi dix fois : à sa vraie force, l'écho passe vite sous les 40 dB.
+      return { lieu, sous: Object.fromEntries(sous) as Record<Famille, number>, traine: traine(await rendu(3, ici, bruit('tir-pistolet'), clics, 10), frequence) }
     }),
   )
 
@@ -154,16 +151,16 @@ export async function mesurer(tampons: Map<string, AudioBuffer>, frequence: numb
   const cri = tranches(await rendu(4, endroit('rue'), bruit('goule-attaque')), frequence)
   // Le bruit part 50 ms après le début du rendu.
   const montee = cri.findIndex((e) => e > Math.max(...cri) / 4) * 0.02 - 0.05
-  return { montee, tir, mur: { tout: perdu((s) => s), aigus: perdu((s) => aigus(s, frequence, 2000)) }, goule }
+  return { montee, echos, mur: { tout: perdu((s) => s), aigus: perdu((s) => aigus(s, frequence, 2000)) }, goule }
 }
 
 const virgule = (n: number, chiffres = 1) => n.toFixed(chiffres).replace('.', ',')
 
 /** Les mesures en français, chacune avec ce que la spec demande. */
-export function texteMesures({ tir, mur, goule, montee }: Mesures): string {
+export function texteMesures({ echos, mur, goule, montee }: Mesures): string {
   return [
-    'Un même claquement : force de l’écho, puis, écho à sa force d’origine, temps pour s’éteindre (perdre 40 dB) :',
-    ...tir.map((t) => `  ${t.lieu} : écho ${virgule(t.sous)} dB sous le coup ; ${virgule(t.traine, 2)} s ; retour de façade ${t.facade > 0 ? '+' : ''}${virgule(t.facade)} dB`),
+    'De combien l’écho reste sous le bruit, puis le temps qu’il met à s’éteindre (perdre 40 dB) :',
+    ...echos.map((e) => `  ${e.lieu} : tir ${virgule(e.sous.tir)} dB, choc ${virgule(e.sous.choc)} dB, pas ${virgule(e.sous.pas)} dB, voix ${virgule(e.sous.voix)} dB ; ${virgule(e.traine, 2)} s`),
     `Derrière un mur, le tir perd ${virgule(mur.tout)} dB en tout (demandé : 6) et ${virgule(mur.aigus)} dB d’aigus (demandé : 20).`,
     'La goule au-dessus du fond du monde (demandé : 10 dB quand elle va frapper, 3 dB au repos) :',
     ...goule.map((g) => `  ${g.nature} : ${virgule(g.attaque)} dB quand elle va frapper, ${virgule(g.repos)} dB au repos`),

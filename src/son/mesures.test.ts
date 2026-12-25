@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { aigus, niveau, retourNet, sousLeDirect, traine } from './mesures.ts'
+import { aigus, niveau, sousLeDirect, traine } from './mesures.ts'
 
 const F = 48000
 const sinus = (hertz: number, duree = 1, force = 0.5) => Float32Array.from({ length: duree * F }, (_, i) => force * Math.sin((2 * Math.PI * hertz * i) / F))
@@ -22,17 +22,6 @@ test('traîne : un son qui perd 60 dB par seconde met deux tiers de seconde à e
 test('aigus : garde ce qui est au-dessus de la coupure, enlève ce qui est dessous', () => {
   expect(niveau(aigus(sinus(8000), F, 2000), F)).toBeCloseTo(-9.03, 0)
   expect(niveau(aigus(sinus(200), F, 2000), F)).toBeLessThan(-60)
-})
-
-test('retour net : trouvé quand un second claquement arrive au bon moment, absent sinon', () => {
-  const bruit = (retour: boolean) => {
-    const s = Float32Array.from({ length: F }, (_, i) => 0.01 * (((i * 16807) % 101) / 50 - 1))
-    s[1000] = 1
-    if (retour) for (let i = 0; i < 500; i++) s[1000 + 0.19 * F + i] = 0.2
-    return s
-  }
-  expect(retourNet(bruit(true), F, 0.19)).toBeGreaterThan(10)
-  expect(Math.abs(retourNet(bruit(false), F, 0.19))).toBeLessThan(2)
 })
 
 test('écho sous le coup : un claquement suivi d’un retour dix fois plus faible le dépasse de 20 dB', () => {

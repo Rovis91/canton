@@ -9,17 +9,16 @@
 //   moteur.fond(true) ; moteur.avancer()              // à chaque image : souffle du vent, bois, tôle, bruits rares
 //   contexte.suspend() / contexte.resume()            // pause : sans cela, le silence des bruits rares continue de compter
 //
-// voix ─ passe-bas (mur) ─┬─ volume ─ gauche-droite ───────────────────────────┐
-//                         └─ part d'écho ─┬─ réverbération du lieu du joueur ──┼─ volume général ─ limiteur ─ sortie
-//                                         └─ écho de façade ───────────────────┤
-// vent (boucle, deux côtés décalés) ─ passe-bas (dedans) ──────────────────────┘
+// voix ─ passe-bas (mur) ─┬─ volume ─ gauche-droite ────────────────────────────────────┐
+//                         └─ part d'écho ─ empreinte du lieu où naît le bruit ─ dosage ─┼─ volume général ─ limiteur ─ sortie
+// vent (boucle, deux côtés décalés) ─ passe-bas (dedans) ───────────────────────────────┘
 //
-// shortcut: l'écho est celui du lieu du joueur, même pour un bruit né ailleurs ; à revoir si le porteur l'entend faux.
+// Rien n'est calculé mur par mur : les quatre empreintes sont préparées une fois, à la création ; chaque bruit en emprunte une.
 import {
-  ACOUSTIQUES, acoustique, bruitDePas, creerFoulee, creerRares, ECHO, etouffement, NATURES, placer, quiCede, reponse, varier,
+  ACOUSTIQUES, acoustique, bruitDePas, creerFoulee, creerRares, etouffement, forceEcho, NATURES, placer, quiCede, reponse, varier,
   type Acoustique, type Ecouteur, type Endroit, type Marcheur, type Position, type Sol,
 } from './acoustique.ts'
-import { BANQUE, CHOIX_DE_DEPART, SONS, type Choix, type NomSon } from './banque.ts'
+import { BANQUE, CHOIX_DE_DEPART, SONS, type Choix, type NomSon, type Son } from './banque.ts'
 
 /** Secondes pour faire les deux tiers du chemin vers un nouveau réglage : passage d'un lieu à l'autre, déplacement d'une source. */
 const FONDU_LIEU = 0.15
@@ -65,30 +64,19 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
   const limiteur = new DynamicsCompressorNode(contexte, { threshold: -3, knee: 0, ratio: 20, attack: 0.001, release: 0.1 })
   limiteur.connect(contexte.destination)
   const sortie = gain(1, limiteur)
-  const envoi = gain(ECHO)
+  const dosage = gain(1, sortie)
 
-  const lieux = Object.fromEntries(
+  const empreintes = Object.fromEntries(
     NOMS_ACOUSTIQUES.map((nom) => {
-      const echo = ACOUSTIQUES[nom]
-      const [gauche, droite] = reponse(echo, contexte.sampleRate, hasard)
-      const tampon = new AudioBuffer({ length: gauche.length, numberOfChannels: 2, sampleRate: contexte.sampleRate })
-      tampon.copyToChannel(gauche, 0)
-      tampon.copyToChannel(droite, 1)
-      const reverberation = new ConvolverNode(contexte, { buffer: tampon })
-      reverberation.connect(sortie)
-      const entree = gain(0, reverberation)
-      envoi.connect(entree)
-      if (echo.facade) {
-        const retard = new DelayNode(contexte, { delayTime: echo.facade.retard, maxDelayTime: 1 })
-        const mat = new BiquadFilterNode(contexte, { type: 'lowpass', frequency: 1800 })
-        // Un deuxième retour, bien plus faible : la façade d'en face.
-        retard.connect(mat).connect(gain(echo.facade.niveau / echo.niveau, sortie))
-        mat.connect(gain(0.3, retard))
-        entree.connect(retard)
-      }
-      return [nom, entree]
+      const [gauche, droite] = reponse(ACOUSTIQUES[nom], contexte.sampleRate, hasard)
+      const buffer = new AudioBuffer({ length: gauche.length, numberOfChannels: 2, sampleRate: contexte.sampleRate })
+      buffer.copyToChannel(gauche, 0)
+      buffer.copyToChannel(droite, 1)
+      const reverberation = new ConvolverNode(contexte, { buffer, disableNormalization: true })
+      reverberation.connect(dosage)
+      return [nom, reverberation]
     }),
-  ) as Record<Acoustique, GainNode>
+  ) as Record<Acoustique, ConvolverNode>
 
   const aigusDuVent = new BiquadFilterNode(contexte, { type: 'lowpass', frequency: 4000 })
   const vent = gain(0, sortie)
@@ -122,17 +110,6 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
     vers(aigusDuVent.frequency, aigus, FONDU_LIEU)
   }
 
-  function reglerLieu(immediat = false) {
-    const la = acoustique(ici)
-    for (const nom of NOMS_ACOUSTIQUES) {
-      const niveau = nom === la ? ACOUSTIQUES[nom].niveau * NATURES[ici.nature].echo : 0
-      if (immediat) lieux[nom].gain.setValueAtTime(niveau, contexte.currentTime)
-      else vers(lieux[nom].gain, niveau, FONDU_LIEU)
-    }
-    reglerVent(FONDU_LIEU)
-  }
-  reglerLieu(true)
-
   function jouer(nom: NomSon, { position, endroit, degage, boucle = false, vitesse = 1, plus = 0, dans = 0 }: Lecture = {}): Voix | undefined {
     const variantes = BANQUE[nom][choix[nom]] ?? BANQUE[nom].a ?? []
     const rang = varier(variantes.length, dernieres.get(nom), hasard)
@@ -141,9 +118,14 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
     if (!tampon) return undefined
     if (nom.startsWith('tir-') || nom.startsWith('goule-')) rares.danger(contexte.currentTime + dans)
 
-    const son = SONS[nom]
+    const son: Son = SONS[nom]
     const calculer = () => placer(son.niveau - prise.sonie + plus, son, ecouteur, position, position ? etouffement(ici, endroit ?? ici, degage) : 0)
     let place = calculer()
+    /** L'écho est celui du lieu où naît le bruit, où que soit le joueur. */
+    const versLieu = (nom: Acoustique) => {
+      const la = endroit ?? ici
+      return nom === acoustique(la) ? place.echo * forceEcho(son.famille, la) : 0
+    }
     // Ce qu'on entend : deux prises d'un même son ont des gains différents pour la même force.
     const force = () => place.volume * 10 ** (prise.sonie / 20)
     if (!boucle) {
@@ -157,10 +139,10 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
     const source = new AudioBufferSourceNode(contexte, { buffer: tampon, loop: boucle, playbackRate: vitesse })
     const mur = new BiquadFilterNode(contexte, { type: 'lowpass', frequency: place.coupure, Q: 0 })
     const direct = gain(place.volume)
-    const echo = gain(place.echo, envoi)
+    const echos = NOMS_ACOUSTIQUES.map((lieu) => [lieu, gain(versLieu(lieu), empreintes[lieu])] as const)
     const cote = new StereoPannerNode(contexte, { pan: place.cote })
     source.connect(mur).connect(direct).connect(cote).connect(sortie)
-    mur.connect(echo)
+    for (const [, echo] of echos) mur.connect(echo)
 
     const active: Active = {
       nom,
@@ -173,14 +155,14 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
         place = calculer()
         active.volume = force()
         vers(direct.gain, place.volume, fondu)
-        vers(echo.gain, place.echo, fondu)
+        for (const [lieu, echo] of echos) vers(echo.gain, versLieu(lieu), fondu)
         vers(cote.pan, place.cote, fondu)
         vers(mur.frequency, place.coupure, fondu)
       },
       couper() {
         voix = voix.filter((v) => v !== active)
         vers(direct.gain, 0, 0.01)
-        vers(echo.gain, 0, 0.01)
+        for (const [, echo] of echos) vers(echo.gain, 0, 0.01)
         source.stop(contexte.currentTime + 0.06)
       },
     }
@@ -188,7 +170,7 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
     source.onended = () => {
       voix = voix.filter((v) => v !== active)
       cote.disconnect()
-      echo.disconnect()
+      for (const [, echo] of echos) echo.disconnect()
     }
     source.start(contexte.currentTime + dans)
     return {
@@ -249,7 +231,7 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
       const change = endroit.lieu !== ici.lieu || endroit.nature !== ici.nature || endroit.acoustique !== ici.acoustique
       ecouteur = nouveau
       ici = endroit
-      if (change) reglerLieu()
+      if (change) reglerVent(FONDU_LIEU)
       for (const v of voix) v.replacer(change ? FONDU_LIEU : FONDU_SOURCE)
     },
 
@@ -261,7 +243,7 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
       const foulee = creerFoulee(qui)
       return (metres: number, sol: Sol, lecture?: Lecture) => {
         if (!foulee(metres)) return
-        // Dans l'eau, le sable et le verre, ses pas portent le nom de ceux du joueur : `jouer` ne la reconnaîtrait pas.
+        // Dans l'eau et le sable, ses pas portent le nom de ceux du joueur : `jouer` ne la reconnaîtrait pas.
         if (qui === 'goule') rares.danger(contexte.currentTime)
         const { nom, vitesse, plus } = bruitDePas(qui, sol)
         jouer(nom, { ...lecture, plus: plus + (lecture?.plus ?? 0), vitesse: vitesse * (lecture?.vitesse ?? 1) * (0.95 + 0.1 * hasard()) })
@@ -321,8 +303,8 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
       this.fond(false)
     },
 
-    /** Part de l'écho : 0 aucun, 1 la force d'origine. */
-    doserEcho: (part: number) => vers(envoi.gain, part, 0.05),
+    /** Dose tous les échos à la fois : 0 aucun, 1 ceux de `ECHOS`. */
+    doserEcho: (part: number) => vers(dosage.gain, part, 0.05),
 
     volumeGeneral: (volume: number) => vers(sortie.gain, volume, 0.05),
 

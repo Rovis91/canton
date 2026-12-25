@@ -79,7 +79,7 @@ test.each([300, 1500, 9000])('A, B puis C écoutés à %i ms d’écart jouent b
   // Une situation lancée pendant une écoute reprend le son retenu.
   void jeu.essayer('tir-pistolet', { candidat: 'c', titre: '', retenu: () => retenu })
   await vi.advanceTimersByTimeAsync(100)
-  void jeu.tir('pistolet', ['rue'])
+  void jeu.partout('pistolet', ['rue'])
   await vi.advanceTimersByTimeAsync(1000)
   expect(notes.at(-1)).toBe('tir-pistolet-b')
 })

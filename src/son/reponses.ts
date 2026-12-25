@@ -1,11 +1,9 @@
 // Ce que le porteur répond sur la page d'écoute, et le texte qu'il me renvoie.
-import { ECHO } from './acoustique.ts'
 import { A_CHOISIR, type NomSon } from './banque.ts'
-import { MORCEAUX } from './musiques.ts'
 
 export const TITRES: Record<NomSon, string> = {
-  'tir-pistolet': 'Tir de pistolet (A Colt 1911, ton choix, B cartouche du Type 54)',
-  'tir-pompe': 'Tir de fusil à pompe (A Winchester, B ton choix)',
+  'tir-pistolet': 'Tir de pistolet',
+  'tir-pompe': 'Tir de fusil à pompe',
   'tir-assaut': 'Tir de fusil d’assaut',
   'recharge-pistolet': 'Recharger le pistolet',
   'recharge-pompe': 'Recharger le fusil à pompe',
@@ -13,7 +11,6 @@ export const TITRES: Record<NomSon, string> = {
   'pas-bois': 'Tes pas sur le bois',
   'pas-eau': 'Tes pas dans l’eau',
   'pas-sable': 'Tes pas sur le sable',
-  'pas-verre': 'Tes pas sur le verre cassé',
   'goule-pas-pierre': 'Pas de goule sur la pierre',
   'goule-pas-bois': 'Pas de goule sur le bois',
   'goule-repos': 'Goule au repos',
@@ -33,18 +30,21 @@ export const TITRES: Record<NomSon, string> = {
   'rare-grincement': 'Rare : grille qui grince',
   'rare-animal': 'Rare : hibou',
   'rare-orage': 'Rare : tonnerre',
+  'vague-debut': 'Début d’une vague : gong',
+  'vague-fin': 'Fin d’une vague : nappe',
 }
 
-/** Les forces d'écho proposées, en part de celle d'origine. */
-export const ECHOS: Record<string, number> = { aucun: 0, 'très léger': ECHO, léger: 0.25, moyen: 0.5 }
-export const ECHO_DE_DEPART = 'très léger'
+/** Les forces d'écho proposées : la part donnée à `doserEcho`. */
+export const FORCES: Record<string, number> = { aucun: 0, 'moitié moins': 0.5, 'comme ça': 1, 'deux fois plus': 2 }
+export const ECHO_DE_DEPART = 'comme ça'
 
 export const QUESTIONS: { cle: string; question: string; reponses: string[] }[] = [
-  { cle: 'echo', question: 'L’écho que tu gardes :', reponses: Object.keys(ECHOS) },
+  { cle: 'echo', question: 'L’écho que tu gardes :', reponses: Object.keys(FORCES) },
   { cle: 'dedans', question: 'Entre dedans et dehors, l’écho change :', reponses: ['pas assez', 'juste', 'trop'] },
   { cle: 'tirs', question: 'Les tirs sont :', reponses: ['trop secs', 'justes', 'encore trop longs'] },
-  ...MORCEAUX.map(({ cle, titre }) => ({ cle, question: `${titre} :`, reponses: ['oui', 'non'] })),
-  { cle: 'musique', question: 'De la musique dans le jeu ?', reponses: ['jamais', 'seulement entre les vagues', 'aussi pendant les vagues'] },
+  { cle: 'vivants', question: 'L’écho de tes pas et des goules :', reponses: ['pas assez', 'juste', 'trop'] },
+  { cle: 'gong', question: 'Le gong au début d’une vague :', reponses: ['oui', 'non'] },
+  { cle: 'nappe', question: 'La nappe à la fin d’une vague :', reponses: ['oui', 'non'] },
 ]
 
 export interface Reponses {

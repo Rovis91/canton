@@ -26,10 +26,12 @@ moteur.avancer()
 
 ## Quoi jouer, et quand
 
-Un son du joueur : `moteur.jouer(nom)`. Un son placé : `moteur.jouer(nom, { position: { x, y, z }, endroit })`, l'endroit étant celui de la source : `endroit(decor, x, pieds, z) ?? undefined`. **Tout ce qui vient d'un ennemi ou d'une barricade a une position** : sans elle, le bruit sort de la tête du joueur.
+Un son du joueur : `moteur.jouer(nom)`. Un son placé : `moteur.jouer(nom, { position: { x, y, z }, endroit })`, l'endroit étant celui de la source : `endroit(decor, x, pieds, z) ?? undefined`. **Tout ce qui vient d'un ennemi ou d'une barricade a une position et un endroit** : sans position, le bruit sort de la tête du joueur ; sans endroit, il prend l'écho du lieu du joueur, pas du sien.
 
 | Dans la partie | Son |
 |---|---|
+| événement `vague` | `vague-debut`, un coup de gong |
+| événement `prime` (vague finie) | `vague-fin`, une nappe de 9 s |
 | événement `tir` | `tir-pistolet`, `tir-pompe`, `tir-assaut` |
 | `arme.recharge` quitte 0 | `recharge-pistolet`, `recharge-pompe` ; fusil d'assaut : `recharge-pistolet` avec `vitesse: 0.85`, faute de mieux. Garder la voix et l'arrêter (`voix.arreter()`) quand `arme.recharge` revient à 0 : le bruit de la pompe dure 5 s, le rechargement 2 s |
 | événement `coup` | `joueur-touche` |
@@ -62,17 +64,17 @@ sesPas(PAS.goule, sol, { position, endroit })          // à chaque pied posé ;
 
 Les goules animées posent un pied au début et à la moitié de chaque cycle de marche ou de course : appeler `sesPas` à ces deux instants, avec `PAS.goule` (`acoustique.ts`), qui vaut un bruit par appel. Tant qu'elles n'ont pas d'animation : `sesPas(metresParcourusAuSol, …)` à chaque image, comme le joueur.
 
-Cinq sols : `pierre`, `bois`, `eau`, `sable`, `verre`. La carte ne dit pas encore la matière ; en attendant :
+Quatre sols : `pierre`, `bois`, `eau`, `sable`. Le verre cassé n'a pas de bruit à lui (porteur, 2026-12-25) : donner le sol qui est dessous. La carte ne dit pas encore la matière ; en attendant :
 
 | Endroit | Sol |
 |---|---|
 | `pont`, planche, mezzanine et étages (`niveau` au-dessus de 1 m) | `bois` |
 | tout le reste | `pierre` |
 
-`eau`, `sable` et `verre` viendront avec les flaques et les débris du décor.
+`eau` et `sable` viendront avec les flaques et les sacs crevés du décor.
 
 ## Ce que le moteur fait seul
 
-Écho du lieu, étouffement derrière un mur, distance, gauche et droite, douze voix au plus, vent selon la nature, silence de 40 s avant un bruit rare. Réglages : `moteur.doserEcho(part)` (0,1 au départ, choix du porteur à venir) et `moteur.volumeGeneral(0 à 1)`.
+Écho du lieu où naît chaque bruit, à la force de son type (`ECHOS`, `acoustique.ts`), étouffement derrière un mur, distance, gauche et droite, douze voix au plus, vent selon la nature, silence de 40 s avant un bruit rare. Réglages : `moteur.doserEcho(part)` (1 au départ, choix du porteur à venir) et `moteur.volumeGeneral(0 à 1)`.
 
-Pas de musique : les morceaux de `src/son/musiques/` ne servent qu'à la page d'écoute.
+Pas de musique dans le jeu : « jamais » (porteur).

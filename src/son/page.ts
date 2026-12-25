@@ -1,15 +1,14 @@
-// La page d'écoute (son.html) : cinq situations, le choix entre les candidats, des questions, et le texte à renvoyer.
-import { ECHO, type Marcheur } from './acoustique.ts'
+// La page d'écoute (son.html) : six situations, le choix entre les candidats, des questions, et le texte à renvoyer.
+import type { Marcheur } from './acoustique.ts'
 import { A_CHOISIR, BANQUE, type NomSon } from './banque.ts'
 import { mesurer, texteMesures } from './mesures.ts'
 import { creerMoteur, type BruitRare, type Moteur } from './moteur.ts'
-import { MORCEAUX } from './musiques.ts'
-import { ECHOS, QUESTIONS, relire, texteReponses, TITRES } from './reponses.ts'
-import { creerSituations, LIEUX, type Arme, type Lieu } from './situations.ts'
+import { FORCES, QUESTIONS, relire, texteReponses, TITRES } from './reponses.ts'
+import { creerSituations, LIEUX, type Arme, type Bruit, type Lieu } from './situations.ts'
 
 declare const VERSION_DU_JEU: string
-// Deuxième tour : les candidats ont changé de lettre, les réponses du premier ne valent plus.
-const CLE = 'canton-son-reponses-2'
+// Troisième tour : les candidats ont changé, les réponses d'avant ne valent plus.
+const CLE = 'canton-son-reponses-3'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const creer = <K extends keyof HTMLElementTagNameMap>(balise: K, proprietes: Partial<HTMLElementTagNameMap[K]> = {}, ...enfants: (Node | string)[]) => {
@@ -61,16 +60,16 @@ function monter(moteur: Moteur, contexte: AudioContext) {
   })
   const armes = [['pistolet', 'pistolet'], ['pompe', 'fusil à pompe'], ['assaut', 'fusil d’assaut']] as const
 
-  let arme: Arme = 'pistolet'
+  let quoi: Bruit = 'pompe'
   let derriere: Arme | 'goule-alerte' = 'pistolet'
   const lieux = Object.keys(LIEUX) as Lieu[]
 
   $('situations').append(
     situation(
-      'Le même tir, dedans et dehors',
-      'Un seul enregistrement : c’est l’endroit qui change.',
-      reglage('Arme :', ...radios('arme', armes, arme, (valeur) => (arme = valeur))),
-      rangee(...lieux.map((lieu) => bouton(LIEUX[lieu].nom, () => jeu.tir(arme, [lieu]))), bouton('Les six à la suite', () => jeu.tir(arme, lieux))),
+      'Le même bruit, dans chaque endroit',
+      'Un seul enregistrement : c’est l’endroit où il naît qui change.',
+      reglage('Bruit :', ...radios('quoi', [...armes, ['pas', 'tes pas'], ['goule', 'cri de goule']], quoi, (valeur) => (quoi = valeur))),
+      rangee(...lieux.map((lieu) => bouton(LIEUX[lieu].nom, () => jeu.partout(quoi, [lieu]))), bouton('Les six à la suite', () => jeu.partout(quoi, lieux))),
     ),
     situation(
       'Derrière un mur',
@@ -80,7 +79,7 @@ function monter(moteur: Moteur, contexte: AudioContext) {
     ),
     situation(
       'Les pas changent de sol',
-      'Pierre, bois, eau, sable, verre cassé, sans s’arrêter.',
+      'Pierre, bois, eau, sable, sans s’arrêter.',
       rangee(...([['joueur', 'Tes pas'], ['goule', 'Les pas d’une goule']] as [Marcheur, string][]).map(([qui, texte]) => bouton(texte, () => jeu.pas(qui)))),
     ),
     situation(
@@ -97,6 +96,11 @@ function monter(moteur: Moteur, contexte: AudioContext) {
       rangee(...lieux.map((lieu) => bouton(LIEUX[lieu].nom, () => jeu.fond(lieu)))),
       creer('p', { textContent: 'Dans le jeu, un bruit rare attend quarante secondes de silence. Ici, tu peux le faire venir :' }),
       rangee(...([['rare-choc', 'Choc'], ['rare-grincement', 'Grille'], ['rare-animal', 'Animal'], ['rare-orage', 'Tonnerre']] as [BruitRare, string][]).map(([nom, texte]) => bouton(texte, () => moteur.jouerRare(nom)))),
+    ),
+    situation(
+      'Une vague',
+      'Un gong quand elle commence, une nappe quand elle est finie : ceux que tu as aimés.',
+      rangee(bouton('Elle commence', () => jeu.vague('debut')), bouton('Elle est finie', () => jeu.vague('fin'))),
     ),
   )
 
@@ -133,12 +137,11 @@ function monter(moteur: Moteur, contexte: AudioContext) {
     )
   }
 
-  const doser = () => moteur.doserEcho(ECHOS[reponses.questions.echo!] ?? ECHO)
+  const doser = () => moteur.doserEcho(FORCES[reponses.questions.echo!] ?? 1)
   doser()
-  for (const { cle, question, reponses: options } of QUESTIONS) {
-    const morceau = MORCEAUX.find((m) => m.cle === cle)
+  for (const { cle, question, reponses: options } of QUESTIONS)
     // L'écho se règle en haut, sous la main pendant qu'on écoute.
-    $(cle === 'echo' ? 'echo' : cle.startsWith('musique') ? 'musiques' : 'questions').append(
+    $(cle === 'echo' ? 'echo' : 'questions').append(
       creer(
         'fieldset',
         { className: 'son' },
@@ -148,10 +151,8 @@ function monter(moteur: Moteur, contexte: AudioContext) {
           if (cle === 'echo') doser()
           garder()
         })),
-        ...(morceau ? [creer('p', { textContent: morceau.texte }), creer('audio', { src: morceau.adresse, controls: true, preload: 'none', ariaLabel: morceau.titre })] : []),
       ),
     )
-  }
 
   const remarques = $<HTMLTextAreaElement>('remarques')
   remarques.value = reponses.remarques
@@ -161,10 +162,7 @@ function monter(moteur: Moteur, contexte: AudioContext) {
   }
   garder()
 
-  $('stop').onclick = () => {
-    jeu.arreter()
-    for (const morceau of document.querySelectorAll('audio')) morceau.pause()
-  }
+  $('stop').onclick = jeu.arreter
   $<HTMLInputElement>('volume').oninput = (evenement) => moteur.volumeGeneral((evenement.target as HTMLInputElement).valueAsNumber)
   $('copier').onclick = async () => {
     const texte = $<HTMLTextAreaElement>('reponses')
@@ -181,7 +179,7 @@ function monter(moteur: Moteur, contexte: AudioContext) {
     mesure.disabled = true
     $('resultat').textContent = 'Je calcule…'
     try {
-      $('resultat').textContent = texteMesures(await mesurer(moteur.tampons, contexte.sampleRate, moteur.etat.choix, ECHOS[reponses.questions.echo!]))
+      $('resultat').textContent = texteMesures(await mesurer(moteur.tampons, contexte.sampleRate, moteur.etat.choix, FORCES[reponses.questions.echo!]))
     } catch (erreur) {
       $('resultat').textContent = `Mesure impossible : ${String(erreur)}`
     }

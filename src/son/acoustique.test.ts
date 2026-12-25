@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import {
-  ACOUSTIQUES, acoustique, bruitDePas, creerFoulee, creerRares, etouffement, NATURES, PAS, placer, quiCede, reponse, varier, VOIX_AU_PLUS,
+  ACOUSTIQUES, acoustique, bruitDePas, creerFoulee, creerRares, ECHOS, etouffement, forceEcho, NATURES, PAS, placer, quiCede, reponse, varier, VOIX_AU_PLUS,
   type Ecouteur, type Endroit, type Nature,
 } from './acoustique.ts'
 import { SONS } from './banque.ts'
@@ -127,7 +127,7 @@ test('pas : un bruit tous les tant de mètres, quel que soit le découpage en im
 })
 
 test('pas : chaque sol a son bruit, et ceux de la goule ne sont pas ceux du joueur', () => {
-  for (const sol of ['pierre', 'bois', 'eau', 'sable', 'verre'] as const) {
+  for (const sol of ['pierre', 'bois', 'eau', 'sable'] as const) {
     expect(bruitDePas('joueur', sol)).toEqual({ nom: `pas-${sol}`, vitesse: 1, plus: 0 })
     expect(bruitDePas('goule', sol)).not.toEqual(bruitDePas('joueur', sol))
   }
@@ -154,5 +154,20 @@ test('réponse d’un lieu : la bonne durée, qui s’éteint, deux canaux diff�
     // La réponse perd 60 dB sur sa durée : le dernier dixième pèse moins d'un dix-millième du premier.
     expect(energie(gauche, 0.9, 1) / energie(gauche, 0, 0.1)).toBeLessThan(1e-4)
     expect(gauche).not.toEqual(droite)
+    // Autant d'énergie pour tous les lieux : la table des échos dit seule lequel est fort.
+    for (const canal of [gauche, droite]) expect(energie(canal, 0, 1)).toBeCloseTo(0.5)
   }
+})
+
+test('échos : un pas et une voix en ont plus qu’un tir ; dedans et dehors restent proches ; à découvert, presque rien', () => {
+  for (const lieu of Object.keys(ACOUSTIQUES) as (keyof typeof ACOUSTIQUES)[]) {
+    expect(ECHOS.tir[lieu]).toBeGreaterThan(ECHOS.choc[lieu])
+    for (const famille of ['pas', 'voix'] as const) expect(ECHOS[famille][lieu]).toBeLessThan(ECHOS.choc[lieu])
+    // Court partout : une seconde au plus.
+    expect(ACOUSTIQUES[lieu].duree).toBeLessThan(1)
+  }
+  for (const force of Object.values(ECHOS)) expect(Math.max(...Object.values(force)) - Math.min(...Object.values(force))).toBeLessThanOrEqual(5)
+  expect(forceEcho('tir', HALLE)).toBeCloseTo(10 ** (-28 / 20))
+  expect(forceEcho('tir', { ...RUE, nature: 'pont' })).toBeLessThan(forceEcho('tir', RUE) / 2)
+  expect(forceEcho(undefined, HALLE)).toBe(0)
 })

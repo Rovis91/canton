@@ -1,5 +1,5 @@
 # Découpe la banque de sons (src/son/sons/) dans les enregistrements d'origine. Aucune synthèse : découpe, mélange des canaux,
-# vitesse, montage bout à bout, niveau, fondus. Sources, auteurs et licences : docs/SONS.md, « Banque de sons ».
+# vitesse, montage bout à bout ou en couches, filtre, niveau, fondus. Sources, auteurs et licences : docs/SONS.md, « Banque de sons ».
 #
 #   "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup ^
 #       --python outils/blender/banque-son.py -- <dossier des sources> [<début de nom>…]
@@ -10,7 +10,7 @@
 # Le dossier des sources contient :
 #   fsd/<numéro>.wav            le clip de ce numéro Freesound dans FSD50K (https://zenodo.org/records/4060432)
 #   ffsl/<arme>/<prise>.wav     « Prepared SFX Library » de The Free Firearm Sound Library
-#   musique/<nom>            les originaux de MUSIQUES
+#   musique/yamaha.flac         « Ambient music test, Yamaha CK61 », Wikimedia Commons
 #   zer0sol/<nom>.mp3           « Shotgun reload sound effects » de zer0_sol
 # Blender sert de lecteur et d'encodeur de sons (module aud), comme dans sons.py.
 import json
@@ -39,18 +39,25 @@ def pas(source, debuts, duree):
     return [m(source, d - 0.01, d + duree) for d in debuts]
 
 
-def tirs(source, debuts):
-    """Une variante par tir, sans le retour du champ de tir : c'est le moteur qui donne l'écho du lieu."""
-    return [m(source, 'tir', d) for d in debuts]
+def tirs(*prises):
+    """Une variante par prise. Une prise = des couches jouées ensemble, calées sur leur attaque, chacune un dictionnaire (`couche`)."""
+    return [[('couches', prise)] for prise in prises]
+
+
+def couche(source, debut, db=0, garde=0.1, chute=200, bas=None, vitesse=1.0):
+    """Un tir ou un souffle : `db` par rapport à la première couche, intact `garde` secondes, puis `chute` dB perdus par seconde ;
+    `bas` : ne garde que ce qui est sous cette fréquence."""
+    return dict(source=source, debut=debut, db=db, garde=garde, chute=chute, bas=bas, vitesse=vitesse)
 
 
 SONS = {
-    # Armes : tirs isolés, micro proche. Pistolet B : la cartouche du Type 54 (7,62 × 25)
-    'tir-pistolet-a': tirs('ffsl/1911/A_42P', [0.94, 5.0]),
-    'tir-pistolet-b': tirs('ffsl/PPSh/P_30P', [0.97, 4.39, 8.24, 11.42, 15.09]),
-    'tir-pompe-a': tirs('ffsl/Model 12/K_22P', [0.84, 7.45]),
-    'tir-pompe-b': tirs('ffsl/Nova/O_17P', [0.69, 3.71]),
-    'tir-assaut-a': tirs('ffsl/AK-47/C_28P', [0.61, 3.26, 6.02, 9.16]),
+    # Armes : le claquement, pris de très près, et le corps que ce micro-là n'a pas. Porteur, 2026-12-25 : « trop secs ».
+    'tir-pistolet-a': tirs(*[[couche('ffsl/1911/A_42P', d), couche('fsd/212678', 0.0, -8, 0.06, 110, 500, v)] for d, v in ((0.94, 1.1), (5.0, 1.05))]),
+    'tir-assaut-a': tirs(*[[couche('ffsl/AK-47/C_28P', d), couche('fsd/212678', 0.0, -5, 0.08, 90, 600, v)] for d, v in ((0.61, 1), (3.26, 0.96), (6.02, 1.03), (9.16, 0.93))]),
+    # Fusil à pompe : « gros bruit », « explosion »
+    'tir-pompe-a': tirs(*[[couche('ffsl/Model 12/K_22P', d), couche('fsd/156904', 0.0, 1, 0.12, 55, 1200, v), couche('fsd/401630', 0.14, -4, 0.15, 60, 120)] for d, v in ((0.84, 1), (7.45, 0.95))]),
+    'tir-pompe-b': tirs(*[[couche('fsd/156904', 0.0, 0, 0.15, 50, None, v), couche('fsd/401630', 0.14, -6, 0.15, 60, 120)] for v in (1, 0.95)]),
+    'tir-pompe-c': tirs(*[[couche('fsd/159706', 0.22, 0, 0.15, 45, None, v), couche('fsd/401630', 0.14, -8, 0.15, 60, 120)] for v in (1, 0.95)]),
     # Rechargement. Pistolet : montage de vrais bruits de métal, faute d'enregistrement libre (docs/SONS.md)
     'recharge-pistolet-a': [[('fsd/431533', 6.18, 6.4), (None, 0.4), ('fsd/431533', 6.5, 6.8), (None, 0.25), ('fsd/145209', 7.34, 7.65, 1.3)]],
     'recharge-pompe-a': [m('zer0sol/4 Shell Reload', 0, 4.99)],
@@ -59,9 +66,6 @@ SONS = {
     'pas-bois-a': pas('fsd/405112', [0.14, 1.14, 3.16, 6.5, 7.33], 0.4),
     'pas-eau-a': [m('fsd/249930', 0.68, 1.05), m('fsd/249930', 1.78, 2.1), m('fsd/249930', 2.475, 2.67)],
     'pas-sable-a': pas('fsd/353799', [0.33, 1.32, 2.28, 4.18, 5.15], 0.42),
-    'pas-verre-a': [m('fsd/154466', 0.5, 1.2), m('fsd/154466', 1.4, 1.85), m('fsd/154466', 1.9, 2.35), m('fsd/154466', 2.35, 2.8)],
-    'pas-verre-b': [m('fsd/203378', 0.07, 0.55), m('fsd/203379', 0, 0.55), m('fsd/203380', 0, 0.4)],
-    'pas-verre-c': [m('fsd/404923', 1.08, 1.5)],
     # Pas des goules
     'goule-pas-pierre-a': pas('fsd/273102', 'course', 0.4),
     'goule-pas-bois-a': [m('fsd/428981', 0.6, 1.3), m('fsd/428981', 1.35, 2.0), m('fsd/428981', 2.02, 2.55)],
@@ -70,8 +74,6 @@ SONS = {
     'goule-alerte-a': [m('fsd/340940', 0, 3.15)],
     'goule-attaque-a': [m('fsd/196720', 0.15, 1.15)],
     'goule-mort-a': [m('fsd/205012', 8.2, 10.0, 0.85)],
-    'goule-mort-b': [m('fsd/196721', 1.8, 3.85, 0.8)],
-    'goule-mort-c': [m('fsd/104038', 3.2, 5.8, 0.8)],
     # Coups
     'goule-touchee-a': [m('fsd/148972', 0.1, 0.6)],
     'joueur-touche-a': [m('fsd/218894', 2.3, 2.9), m('fsd/218894', 4.0, 4.7), m('fsd/218894', 8.0, 8.5), m('fsd/218894', 9.2, 9.7)],
@@ -91,30 +93,24 @@ SONS = {
     'rare-grincement-a': [m('fsd/399449', 0, 3.2)],
     'rare-animal-a': [m('fsd/398734', 0.9, 3.6)],
     'rare-orage-a': [m('fsd/414064', 0.2, 13.0)],
-}
-
-# Les morceaux que la page fait juger (src/son/musiques/), en stéréo : (source, début en s, fin en s) mis bout à bout.
-MUSIQUES = {
-    'musique-guqin': [('musique/Qiliang_diao.ogg', 0, 11), ('musique/Fanyin.ogg', 0, 11.8), ('musique/Wumei_diao.ogg', 0, 11.7)],
-    'musique-pipa-erhu': [('musique/NightFallsEarly.mp3', 0, 60)],
-    'musique-gongs': [('fsd/235459.wav', 0, 22)],
-    'musique-nappe': [('musique/yamaha.flac', 0, 45)],
+    # Les vagues : un coup de gong au début, une nappe à la fin
+    'vague-debut-a': [m('fsd/235459', 0, 6.8), m('fsd/235459', 6.9, 14.6), m('fsd/235459', 14.7, 21.8)],
+    'vague-fin-a': [m('musique/yamaha.flac', 0, 9)],
 }
 
 # Sonie visée (les 400 ms les plus fortes, pondérées comme l'oreille). La crête ne dépasse jamais -1 dB : un son bref reste donc plus
 # faible. La sonie obtenue par chaque fichier est écrite dans src/son/sonies.json, et le moteur rattrape la différence.
 CIBLE = -20
 
-# Un tir garde ses SEC premières secondes telles quelles, puis perd CHUTE décibels de plus par seconde : le retour du champ de tir, qui
-# arrive vers 0,2 s, ne s'entend plus. Porteur, 2026-12-25 : « tous les sons ont 100 fois trop d'écho ».
-TIR, SEC, CHUTE = 0.45, 0.1, 200
+# Un tir dure TIR secondes au plus.
+TIR = 0.7
 
 _lus = {}
 
 
 def lire(nom):
     if nom not in _lus:
-        chemin = os.path.join(origine, nom + ('.mp3' if nom.startswith('zer0sol') else '.wav'))
+        chemin = os.path.join(origine, nom if os.path.splitext(nom)[1] else nom + ('.mp3' if nom.startswith('zer0sol') else '.wav'))
         _lus[nom] = aud.Sound(chemin).rechannel(1).resample(F).data()[:, 0].astype(np.float64)
     return _lus[nom]
 
@@ -134,19 +130,48 @@ def attaques(x, combien=5):
     return [k * h / F for k in sorted(choisis)]
 
 
-def morceau(source, debut, fin, vitesse=1.0):
-    x = lire(source)
-    if debut == 'tir':
-        d = int((fin - 0.05) * F)
-        fenetre = np.abs(x[d : d + F // 5])
-        depart = d + int(np.argmax(fenetre > 0.1 * fenetre.max())) - F // 500
-        x = x[depart : depart + int(TIR * F)].copy()
-        x *= 10 ** (-CHUTE * np.maximum(0, np.arange(len(x)) / F - SEC) / 20)
+def attaque(x, debut):
+    """Le premier échantillon du coup qui part vers `debut`, 2 ms avant son attaque."""
+    d = max(0, int((debut - 0.05) * F))
+    fenetre = np.abs(x[d : d + F // 5])
+    return max(0, d + int(np.argmax(fenetre > 0.1 * fenetre.max())) - F // 500)
+
+
+def passe_bas(x, coupure):
+    """Second ordre, « Audio EQ Cookbook », Q de 0,707."""
+    n = len(x) * 2
+    w = 2 * np.pi * coupure / F
+    a = np.sin(w) / np.sqrt(2)
+    z = np.exp(-2j * np.pi * np.fft.rfftfreq(n))
+    h = (1 - np.cos(w)) / 2 * (1 + z) ** 2 / (1 + a - 2 * np.cos(w) * z + (1 - a) * z**2)
+    return np.fft.irfft(np.fft.rfft(x, n) * h, n)[: len(x)]
+
+
+def superposer(couches):
+    """Un tir : ses couches, chacune ramenée à l'énergie de la première plus ses décibels."""
+    total, repere = np.zeros(int(TIR * F)), None
+    for c in couches:
+        x = lire(c['source'])
+        x = x[attaque(x, c['debut']) :][: int(TIR * F * c['vitesse']) + 2]
+        x = np.interp(np.arange(0, len(x) - 1, c['vitesse']), np.arange(len(x)), x)[: len(total)]
+        x = x - x.mean()
+        if c['bas']:
+            x = passe_bas(x, c['bas'])
+        x *= 10 ** (-c['chute'] * np.maximum(0, np.arange(len(x)) / F - c['garde']) / 20)
+        energie = np.sqrt((x**2).sum())
+        repere = repere or energie
+        total[: len(x)] += x * repere / energie * 10 ** (c['db'] / 20)
+    return total
+
+
+def morceau(source, debut, fin=None, vitesse=1.0):
+    if source == 'couches':
+        x = superposer(debut)
     else:
-        x = x[max(0, int(debut * F)) : int(fin * F)].copy()
+        x = lire(source)[max(0, int(debut * F)) : int(fin * F)].copy()
+        x -= x.mean()
     if vitesse != 1:
         x = np.interp(np.arange(0, len(x) - 1, vitesse), np.arange(len(x)), x)
-    x -= x.mean()
     entree, sortie_ = min(F // 500, len(x) // 4), min(int(0.12 * F), len(x) // 3)
     x[:entree] *= np.linspace(0, 1, entree)
     x[-sortie_:] *= np.linspace(1, 0, sortie_) ** 2
@@ -198,6 +223,11 @@ if __name__ == '__main__':
                 source, debut, fin = variante[0]
                 brut = lire(source)[int(debut * F) : int(fin * F)]
                 x = boucler(brut - brut.mean())
+            if nom.startswith('vague-'):
+                # Le gong frappe, la nappe monte ; les deux s'éteignent en trois secondes.
+                monte, fin = F if nom.startswith('vague-fin') else 1, 3 * F
+                x[:monte] *= np.linspace(0, 1, monte)
+                x[-fin:] *= np.linspace(1, 0, fin) ** 2
             gain = min(10 ** ((CIBLE - niveau(x)) / 20), CRETE / np.abs(x).max())
             x *= gain
             chemin = os.path.join(sortie, f'{nom}{rang}.ogg')
@@ -206,22 +236,6 @@ if __name__ == '__main__':
             poids = os.path.getsize(chemin)
             total += poids
             print(f'{nom}{rang} | {len(x) / F:.2f} s | gain {20 * np.log10(gain):+.1f} dB | {niveau(x):.1f} LUFS | crête {20 * np.log10(np.abs(x).max()):.1f} | {poids} o')
-    for nom, morceaux in MUSIQUES.items():
-        if seulement and not nom.startswith(tuple(seulement)):
-            continue
-        parties = []
-        for source, debut, fin in morceaux:
-            x = aud.Sound(os.path.join(origine, source)).rechannel(2).resample(F).data()[int(debut * F) : int(fin * F)].astype(np.float64)
-            n = min(int(1.5 * F), len(x) // 4)
-            x[:480] *= np.linspace(0, 1, 480)[:, None]
-            x[-n:] *= np.linspace(1, 0, n)[:, None] ** 2
-            parties.append(x)
-        x = np.concatenate(parties)
-        x *= min(10 ** ((CIBLE - niveau(x.mean(1), True)) / 20), CRETE / np.abs(x).max())
-        chemin = os.path.join(sortie, '..', 'musiques', f'{nom}.ogg')
-        os.makedirs(os.path.dirname(chemin), exist_ok=True)
-        aud.Sound.buffer(x.astype(np.float32), F).write(chemin, F, 2, aud.FORMAT_FLOAT32, aud.CONTAINER_OGG, aud.CODEC_VORBIS, 96000)
-        print(f'{nom} | {len(x) / F:.1f} s | {niveau(x.mean(1), True):.1f} LUFS | {os.path.getsize(chemin)} o')
     with open(registre, 'w', encoding='utf-8', newline='\n') as fichier:
         json.dump(dict(sorted(sonies.items())), fichier, indent=2)
         fichier.write('\n')

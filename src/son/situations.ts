@@ -1,4 +1,4 @@
-// Les cinq situations de la page d'écoute, jouées par le vrai moteur dans un quartier de poche. Ses endroits ont la forme de ceux
+// Les six situations de la page d'écoute, jouées par le vrai moteur dans un quartier de poche. Ses endroits ont la forme de ceux
 // de la carte (E4) : le joueur y marche, le moteur ne sait rien de plus que ce que le jeu lui dira.
 import type { Ecouteur, Endroit, Marcheur, Position, Sol } from './acoustique.ts'
 import type { NomSon } from './banque.ts'
@@ -16,11 +16,13 @@ export const LIEUX = {
 } satisfies Record<string, { nom: string; endroit: Endroit }>
 export type Lieu = keyof typeof LIEUX
 export type Arme = 'pistolet' | 'pompe' | 'assaut'
+/** Ce qu'on peut faire sonner dans chaque endroit. */
+export type Bruit = Arme | 'pas' | 'goule'
 
 const OREILLES: Ecouteur = { x: 0, y: 1.6, z: 0, lacet: 0 }
 /** Mètres par seconde. */
 const ALLURE: Record<Marcheur, number> = { joueur: 4, goule: 1.5 }
-const SOLS: Sol[] = ['pierre', 'bois', 'eau', 'sable', 'verre']
+const SOLS: Sol[] = ['pierre', 'bois', 'eau', 'sable']
 const TIC = 0.05
 /** D'où part la goule, et à combien elle frappe, en mètres. */
 const DEPART = 28
@@ -110,13 +112,19 @@ export function creerSituations(moteur: Moteur, dire: (texte: string) => void, a
       }
     },
 
-    tir: (arme: Arme, lieux: Lieu[]) =>
+    partout: (quoi: Bruit, lieux: Lieu[]) =>
       lancer(async (signal) => {
         for (const lieu of lieux) {
           dire(LIEUX[lieu].nom)
           await aller(lieu, signal)
-          await tirer(arme, signal)
-          await attendre(2.6, signal)
+          if (quoi === 'pas')
+            for (let i = 0; i < 4; i++) {
+              jouer('pas-pierre')
+              await attendre(0.5, signal)
+            }
+          else if (quoi === 'goule') jouer('goule-alerte', { position: { x: 3, y: 1.6, z: -3 }, endroit: LIEUX[lieu].endroit })
+          else await tirer(quoi, signal)
+          await attendre(quoi === 'goule' ? 4 : quoi === 'pas' ? 0.8 : 2, signal)
         }
       }),
 
@@ -139,7 +147,7 @@ export function creerSituations(moteur: Moteur, dire: (texte: string) => void, a
         const marcher = moteur.creerMarcheur(qui)
         const metres = qui === 'joueur' ? 12 : 6
         for (const sol of SOLS) {
-          dire(`${qui === 'joueur' ? 'Tu marches' : 'Une goule marche, à 4 m de toi,'} sur ${{ pierre: 'la pierre', bois: 'le bois', eau: 'l’eau', sable: 'le sable', verre: 'le verre cassé' }[sol]}`)
+          dire(`${qui === 'joueur' ? 'Tu marches' : 'Une goule marche, à 4 m de toi,'} sur ${{ pierre: 'la pierre', bois: 'le bois', eau: 'l’eau', sable: 'le sable' }[sol]}`)
           for (let m = 0; m < metres; m += ALLURE[qui] * TIC) {
             marcher(ALLURE[qui] * TIC, sol, qui === 'goule' ? { position: { x: -3 + (6 * m) / metres, y: 0, z: -3 } } : undefined)
             await attendre(TIC, signal)
@@ -197,6 +205,16 @@ export function creerSituations(moteur: Moteur, dire: (texte: string) => void, a
       moteur.fond(true)
       dire(`Le fond, ${LIEUX[lieu].nom.toLowerCase()}. Il continue jusqu’à « Tout arrêter ».`)
     },
+
+    vague: (moment: 'debut' | 'fin') =>
+      lancer(async (signal) => {
+        await aller('rue', signal)
+        moteur.fond(true)
+        dire(moment === 'debut' ? 'Une vague commence' : 'La vague est finie')
+        await attendre(1.5, signal)
+        jouer(`vague-${moment}`)
+        await attendre(10, signal)
+      }),
 
     /** Un candidat seul, dans la rue ; un pas s'entend par quatre. */
     essayer: (nom: NomSon, { candidat, titre, retenu }: Essai) =>

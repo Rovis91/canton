@@ -1,6 +1,6 @@
 // Le calcul du son par lieu : ce qu'un endroit fait à un bruit, où il se place, lequel cède quand il y en a trop. Rien ici ne parle
 // au navigateur : tout se teste sous Node. Repère de la partie : x vers l'est, y vers le haut, z vers le sud, en mètres.
-import { PRES, type NomSon, type Son } from './banque.ts'
+import { PRES, type Famille, type NomSon, type Son } from './banque.ts'
 
 /** Ce qu'est un endroit de la carte : mêmes mots que `src/partie/decor.ts` (E4). */
 export type Nature = 'couvert' | 'ciel ouvert' | 'rue' | 'pont' | 'terrasse'
@@ -30,26 +30,32 @@ interface Echo {
   duree: number
   /** Au-dessus de cette fréquence, en hertz, l'écho s'éteint : les murs rendent moins d'aigus. */
   coupure: number
-  /** Part du son qui revient en écho. */
-  niveau: number
-  /** Le retour net d'une façade : son retard en secondes et sa part. */
-  facade?: { retard: number; niveau: number }
+}
+
+/** L'empreinte de chaque lieu. Courtes, et sans retour net de façade : le porteur entend « encore trop d'écho » (2026-12-25). */
+export const ACOUSTIQUES: Record<Acoustique, Echo> = {
+  rue: { duree: 0.6, coupure: 3500 },
+  'ruelle ou cour': { duree: 0.5, coupure: 4000 },
+  'petite pièce': { duree: 0.3, coupure: 5000 },
+  'grand volume': { duree: 0.8, coupure: 3000 },
 }
 
 /**
- * Part de l'écho, pour tous les lieux à la fois ; 1 est la force d'origine. Porteur, 2026-12-25 : « 100 fois trop d'écho ». Un dixième
- * du volume, c'est cent fois moins d'énergie.
+ * Quel bruit réveille quel lieu : de combien de décibels l'écho entier reste sous le bruit lui-même. Un tir, très fort, en a besoin de
+ * moins qu'un pas ou une voix ; entre dedans et dehors, l'écart reste petit : le porteur trouvait qu'il changeait « trop ».
  */
-export const ECHO = 0.1
-
-export const ACOUSTIQUES: Record<Acoustique, Echo> = {
-  rue: { duree: 1.3, coupure: 3500, niveau: 0.25, facade: { retard: 0.19, niveau: 0.3 } },
-  'ruelle ou cour': { duree: 1.2, coupure: 4000, niveau: 0.6, facade: { retard: 0.09, niveau: 0.2 } },
-  'petite pièce': { duree: 0.4, coupure: 5000, niveau: 0.6 },
-  'grand volume': { duree: 2.4, coupure: 3000, niveau: 0.7 },
+export const ECHOS: Record<Famille, Record<Acoustique, number>> = {
+  tir: { rue: 32, 'ruelle ou cour': 31, 'petite pièce': 28, 'grand volume': 28 },
+  choc: { rue: 24, 'ruelle ou cour': 23, 'petite pièce': 20, 'grand volume': 19 },
+  pas: { rue: 20, 'ruelle ou cour': 19, 'petite pièce': 16, 'grand volume': 15 },
+  voix: { rue: 19, 'ruelle ou cour': 18, 'petite pièce': 16, 'grand volume': 15 },
 }
 
-/** Ce que chaque nature donne : l'acoustique et sa force, le vent et ce qu'il garde d'aigus. */
+/** Volume de l'écho d'un bruit né dans cet endroit, par rapport au bruit. Sans famille, aucun écho : le fond, les vagues. */
+export const forceEcho = (famille: Famille | undefined, endroit: Endroit) =>
+  famille ? 10 ** (-ECHOS[famille][acoustique(endroit)] / 20) * NATURES[endroit.nature].echo : 0
+
+/** Ce que chaque nature donne : l'acoustique et sa part (à découvert, en haut, presque rien ne revient), le vent et ce qu'il garde d'aigus. */
 export const NATURES: Record<Nature, { acoustique: Acoustique; echo: number; vent: number; aigusDuVent: number }> = {
   couvert: { acoustique: 'grand volume', echo: 1, vent: 0.35, aigusDuVent: 350 },
   'ciel ouvert': { acoustique: 'ruelle ou cour', echo: 1, vent: 0.7, aigusDuVent: 4000 },
@@ -76,7 +82,7 @@ export function etouffement(ecoute: Endroit, source: Endroit, degage?: boolean):
 export interface Placement {
   /** Volume du son direct. */
   volume: number
-  /** Volume envoyé à l'écho du lieu : il baisse moins vite avec la distance, un bruit lointain est surtout de l'écho. */
+  /** Volume envoyé à l'écho, avant `forceEcho` : il baisse moins vite avec la distance, un bruit lointain est surtout de l'écho. */
   echo: number
   /** -1 à gauche, 1 à droite. */
   cote: number
@@ -90,7 +96,7 @@ const DERRIERE_UN_MUR = 900
 const A_TRAVERS = 0.4
 
 /** Comment un son arrive aux oreilles. `gain` : en décibels, ce qui l'amène à son niveau dans le jeu. Sans position, il vient du joueur. */
-export function placer(gain: number, { portee, plancher = 0 }: Omit<Son, 'niveau'>, ecouteur: Ecouteur, source: Position | undefined, mur = 0): Placement {
+export function placer(gain: number, { portee, plancher = 0 }: Pick<Son, 'portee' | 'plancher'>, ecouteur: Ecouteur, source: Position | undefined, mur = 0): Placement {
   const plein = 10 ** (gain / 20)
   const [dx, dy, dz] = source ? [source.x - ecouteur.x, source.y - ecouteur.y, source.z - ecouteur.z] : [0, 0, 0]
   const distance = Math.hypot(dx, dy, dz)
@@ -133,7 +139,10 @@ export function quiCede(voix: readonly EnCours[], nouvelle: EnCours, places = VO
   return nouvelle.importance > perdante.importance || (nouvelle.importance === perdante.importance && nouvelle.volume >= perdante.volume) ? rang : 'aucune'
 }
 
-/** La réponse d'un lieu à un claquement : du bruit qui s'éteint en perdant ses aigus. Deux canaux différents, pour que l'écho entoure. */
+/**
+ * L'empreinte d'un lieu, sa réponse à un claquement : du bruit qui s'éteint en perdant ses aigus. Deux canaux différents, pour que
+ * l'écho entoure. Chacun porte la moitié de l'énergie d'un claquement, comme un son placé au milieu : `ECHOS` se lit donc en vrais décibels.
+ */
 export function reponse({ duree, coupure }: Echo, frequence: number, hasard = Math.random): [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>] {
   const canal = () => {
     const echantillons = new Float32Array(Math.ceil(duree * frequence))
@@ -145,7 +154,8 @@ export function reponse({ duree, coupure }: Echo, frequence: number, hasard = Ma
       sortie += part * (hasard() * 2 - 1 - sortie)
       echantillons[i] = sortie * Math.exp(-6.91 * t)
     }
-    return echantillons
+    const juste = Math.sqrt(0.5 / echantillons.reduce((somme, v) => somme + v * v, 0))
+    return echantillons.map((v) => v * juste)
   }
   return [canal(), canal()]
 }
@@ -157,12 +167,12 @@ export function varier(nombre: number, precedente: number | undefined, hasard = 
   return rang >= precedente ? rang + 1 : rang
 }
 
-export type Sol = 'pierre' | 'bois' | 'eau' | 'sable' | 'verre'
+export type Sol = 'pierre' | 'bois' | 'eau' | 'sable'
 export type Marcheur = 'joueur' | 'goule'
 /** Mètres entre deux bruits de pas. */
 export const PAS: Record<Marcheur, number> = { joueur: 2, goule: 1.4 }
 
-/** Le bruit d'un pas. Sur l'eau, le sable et le verre, la goule prend les pas du joueur, ralentis et plus forts. */
+/** Le bruit d'un pas. Sur l'eau et le sable, la goule prend les pas du joueur, ralentis et plus forts. */
 export function bruitDePas(qui: Marcheur, sol: Sol): { nom: NomSon; vitesse: number; plus: number } {
   if (qui === 'joueur') return { nom: `pas-${sol}`, vitesse: 1, plus: 0 }
   return sol === 'pierre' || sol === 'bois' ? { nom: `goule-pas-${sol}`, vitesse: 1, plus: 0 } : { nom: `pas-${sol}`, vitesse: 0.75, plus: 9 }
