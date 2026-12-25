@@ -275,7 +275,7 @@ test('C14 : un ennemi séparé du joueur par une barricade debout, à portée de
     avancer(partie, 1)
     expect(partie.etat.ennemis[0]).toMatchObject({ signal: true, vise: null })
     expect(partie.etat.signal).toBe(true)
-    for (let pas = 1; pas <= PAS_SIGNAL; pas++) avancer(partie, 1, { avant: pas <= 12 ? 1 : 0 })
+    for (let pas = 1; pas <= PAS_SIGNAL; pas++) avancer(partie, 1, { avant: pas <= 15 ? 1 : 0 })
     expect(auSol(partie.etat.ennemis[0]!, partie.etat.joueur)).toBeLessThan(TYPES.boule.rayon + TYPES.boule.frappe)
     expect(partie.etat.compteurs.coupsRecus).toBe(barricades.length === 0 ? 1 : 0)
     partie.liberer()

@@ -297,7 +297,7 @@ test('à la fin du signal, un joueur passé derrière un pavé, à portée de fr
     const partie = await creerPartie({ difficulte: B, decor, depart: { x: 5.65, z: -5.5 }, ennemis: [{ type: 'boule', x: 7, z: -5.5 }] })
     avancer(partie, 1)
     expect(partie.etat.ennemis[0]!.signal).toBe(true)
-    for (let pas = 1; pas <= PAS_SIGNAL; pas++) avancer(partie, 1, { avant: pas <= 12 ? 1 : 0 })
+    for (let pas = 1; pas <= PAS_SIGNAL; pas++) avancer(partie, 1, { avant: pas <= 15 ? 1 : 0 })
     expect(auSol(partie.etat.ennemis[0]!, partie.etat.joueur)).toBeLessThan(coupA('boule'))
     expect(partie.etat.compteurs.coupsRecus).toBe(decor === AVEC_ENCLOS ? 1 : 0)
     expect(partie.etat.vie).toBe(decor === AVEC_ENCLOS ? JOUEUR.vie - B.ennemis.boule.degats : JOUEUR.vie)

@@ -309,30 +309,38 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
       let cible = { x: NaN, y: NaN, z: NaN }
       let vu = changements
       let demande = -Infinity
+      /** Le dernier trajet demandé n'était pas trouvé au pas suivant. */
+      let long = false
       return {
         position: () => agent.position(),
         viser(cx, cy, cz) {
-          // Un nouveau trajet n'est demandé que si la cible a bougé de 20 cm, et un quart de seconde au plus tôt après le précédent :
-          // tant qu'un long trajet n'est pas calculé, l'agent va au point le plus proche à vol d'oiseau, et une demande le fait
-          // repartir de zéro. Redemandé tous les deux pas, il restait sous un joueur qui marche à l'étage, sans jamais monter.
+          // Un nouveau trajet n'est demandé que si la cible a bougé de 20 cm : le demander à chaque pas le recalcule pour rien.
           // Sauf après une surface fermée ou rouverte : un agent ne revient pas seul vers un passage rouvert (note de recherche, § 2).
-          if (vu === changements && (Math.hypot(cx - cible.x, cy - cible.y, cz - cible.z) < 0.2 || tour - demande < 15)) return true
+          // Un trajet court est trouvé au pas même de la demande. Un long ne l'est qu'après quelques pas, pendant lesquels l'agent
+          // va au point le plus proche à vol d'oiseau, et une nouvelle demande le fait repartir de zéro : redemandé tous les deux
+          // pas, il restait sous un joueur qui marche à l'étage, sans jamais monter. Un trajet long est donc gardé un quart de
+          // seconde ; de près, l'ennemi suit toujours le joueur au plus juste.
+          if (tour > demande && agent.raw.targetState !== Detour.DT_CROWDAGENT_TARGET_VALID) long = true
+          if (vu === changements && (Math.hypot(cx - cible.x, cy - cible.y, cz - cible.z) < 0.2 || (long && tour - demande < 15))) return true
           const but = surLeMaillage(cx, cy, cz)
           if (!but) return false // il garde sa cible précédente
           cible = { x: cx, y: cy, z: cz }
           vu = changements
           demande = tour
+          long = false
           agent.requestMoveTarget(but)
           return true
         },
         arreter() {
           cible = { x: NaN, y: NaN, z: NaN }
+          demande = -Infinity
           agent.resetMoveTarget()
         },
         placer(px, py, pz) {
           const point = surLeMaillage(px, py, pz)
           if (!point) throw new Error(`Placement refusé : aucun sol praticable en (${px} ; ${py} ; ${pz})`)
           cible = { x: NaN, y: NaN, z: NaN }
+          demande = -Infinity
           agent.teleport(point)
         },
         retirer: () => groupe.removeAgent(agent),
