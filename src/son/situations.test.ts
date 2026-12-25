@@ -83,3 +83,17 @@ test.each([300, 1500, 9000])('A, B puis C écoutés à %i ms d’écart jouent b
   await vi.advanceTimersByTimeAsync(1000)
   expect(notes.at(-1)).toBe('tir-pistolet-b')
 })
+
+test('cocher pendant une écoute ne change pas ce qu’on écoute ; un autre bruit, lui, change aussitôt', async () => {
+  const { notes, choix, jeu } = carnet()
+  let retenu = 'c'
+  void jeu.essayer('pas-pierre', { candidat: 'c', titre: '', retenu: () => retenu })
+  await vi.advanceTimersByTimeAsync(900)
+  retenu = 'a'
+  jeu.retenir('pas-pierre', 'a')
+  jeu.retenir('tir-pistolet', 'b')
+  expect(choix['tir-pistolet']).toBe('b')
+  await vi.advanceTimersByTimeAsync(9000)
+  expect(notes.filter((n) => n.startsWith('pas-'))).toEqual(Array.from({ length: 4 }, () => 'pas-pierre-c'))
+  expect(choix['pas-pierre']).toBe('a')
+})

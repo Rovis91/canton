@@ -48,8 +48,8 @@ export function creerSituations(moteur: Moteur, dire: (texte: string) => void, a
   let arret = new AbortController()
   /** La situation « Le fond du monde » est en cours : on y change de lieu sans tout relancer. */
   let auFond = false
-  /** Remet le son retenu après l'écoute d'un candidat. Toujours avant qu'un autre bruit parte : sinon B et C rejoueraient A. */
-  let rendre: (() => void) | undefined
+  /** Le candidat qu'on écoute. Le son retenu revient à l'arrêt, toujours avant qu'un autre bruit parte : sinon B et C rejoueraient A. */
+  let essai: { nom: NomSon; retenu(): string } | undefined
   let goule: Position | undefined
 
   const attendre = (secondes: number, signal: AbortSignal) =>
@@ -63,8 +63,8 @@ export function creerSituations(moteur: Moteur, dire: (texte: string) => void, a
     goule = undefined
     auFond = false
     moteur.taire()
-    rendre?.()
-    rendre = undefined
+    if (essai) moteur.choisir({ [essai.nom]: essai.retenu() })
+    essai = undefined
     approche(false)
     dire('')
   }
@@ -97,6 +97,11 @@ export function creerSituations(moteur: Moteur, dire: (texte: string) => void, a
 
   return {
     arreter,
+
+    /** Un son vient d'être coché : il sert aussitôt, ou à la fin de l'écoute si c'est lui qu'on écoute. */
+    retenir(nom: NomSon, candidat: string) {
+      if (essai?.nom !== nom) moteur.choisir({ [nom]: candidat })
+    },
 
     tir: (arme: Arme, lieux: Lieu[]) =>
       lancer(async (signal) => {
@@ -190,7 +195,7 @@ export function creerSituations(moteur: Moteur, dire: (texte: string) => void, a
     essayer: (nom: NomSon, { candidat, titre, retenu }: Essai) =>
       lancer(async (signal) => {
         moteur.choisir({ [nom]: candidat })
-        rendre = () => moteur.choisir({ [nom]: retenu() })
+        essai = { nom, retenu }
         dire(titre)
         await aller('rue', signal)
         if (nom === 'fond-vent') moteur.fond(true)
@@ -200,7 +205,8 @@ export function creerSituations(moteur: Moteur, dire: (texte: string) => void, a
             jouer(nom)
             await attendre(nom.startsWith('goule-pas') ? 0.95 : 0.5, signal)
           }
-        await attendre(nom.startsWith('fond-') ? 8 : 5, signal)
+        // Le tonnerre dure treize secondes.
+        await attendre(nom === 'rare-orage' ? 13 : nom.startsWith('fond-') ? 8 : 5, signal)
       }),
   }
 }

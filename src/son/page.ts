@@ -106,7 +106,7 @@ function monter(moteur: Moteur, contexte: AudioContext) {
     moteur.choisir({ [nom]: retenu(nom) })
     const cocher = (valeur: string) => {
       reponses.sons[nom] = valeur
-      moteur.choisir({ [nom]: retenu(nom) })
+      jeu.retenir(nom, retenu(nom))
       garder()
     }
     const options = [...Object.keys(BANQUE[nom]).map((c) => [c, c.toUpperCase()] as const), ['aucun', 'aucun ne va'] as const]
