@@ -69,7 +69,38 @@ Mineurs ouverts de la revue du ticket #15 (PASS sur `4958fae`, le 2026-12-25) :
 - « Trop cher » prouvé sur 6 articles sur 8 (pas munitions ni soins, même chemin de code) ; la molette et l'affichage d'avant la première image n'ont pas de test automatique (vus au navigateur) ; noms `Portee` / `PORTEE` proches ; la branche « inertie » de `arme.ts` reste sans test.
 - Le voile rouge du coup reçu traîne dans le volet de test caché (aucune image peinte) : artefact, 0,35 s dans un navigateur visible.
 
-À dire au porteur à la livraison de E2 : dans le carré de l'armurerie, la touche 1 achète le fusil à pompe au lieu de reprendre le pistolet (c'est la lettre de la spec ; la molette change d'arme) : le garder ou changer les touches d'achat ? ; les ennemis ont des règles de groupe ajoutées hors spec (`DECISIONS.md`) ; la simulation sur le seul préréglage B prend encore jusqu'à une heure de calcul (son « non » visait peut-être aussi la durée) ; les préréglages A et C ne sont joués par aucun robot ; `docs/MODE_D_EMPLOI_E1.md` parle encore des préréglages A, B, C de E1, remplacé par le mode d'emploi de E2 (#20).
+Mineurs ouverts des revues du ticket #16 (FAIL, FAIL sur `6085b38`, PASS sur `c1a9241`, le 2026-12-25) :
+
+- « Au même niveau » pour frapper une barricade (`ennemis.ts`, `aPorteeDuVolume`) : le contrôle de hauteur n'a pas de test ; non rejoué en partie.
+- Le recalcul des chemins au changement d'état d'une barricade (`change ||` dans `ennemis.ts`, `changements++` dans `navigation.ts`) n'a pas de test qui rougit ; à égalité exacte de temps, « le détour » n'est pas prouvé (n'arrive pas en jeu).
+- Au pas où la vague finit, `etat.invite` dit encore `refus: 'vague'` pendant un pas. La percée rendue par la navigation peut dépasser le plus court chemin de 2,4 m au plus (approximation de Detour).
+- Choix hors spec : la mesure des 5 s du replacement repart pour tous quand une barricade est posée ou tombe ; un ennemi épargné est rejugé 5 s plus tard ; les coups du même pas qui suivent la chute sont perdus ; noms d'emplacement de l'auteur (« pont de la mezzanine », « porte sud-ouest de la halle », « porte est de la halle ») ; messages « Barricade posée / réparée » et pourcentage du geste.
+
+Mineurs ouverts des revues du ticket #17 (FAIL, FAIL sur `0e9f87f`, PASS sur `57b8c27`, le 2026-12-25) :
+
+- Le journal ne porte pas les commandes pas à pas (poids) : une partie de robot se rejoue depuis décor, préréglage et graine, une partie jouée à la main ne se rejoue pas depuis son export.
+- Sans test qui rougit : la remise à zéro des deux derniers tués (`morts = []`), le filtre `e.vise === null` du compte des signaux, deux des trois appels `inscrire()` de `navigation.ts`, « tout est acheté » si l'on ne compte que les deux dernières vagues ou si des munitions valaient une arme. Les points d'un coup paré par l'armure sont notés entiers (la spec ne tranche pas).
+- `npm run journal` sur un fichier qui n'est pas du JSON : erreur brute. `lireJournaux` garde une entrée de stockage abîmée qui a un `rang` sans `vagues`. Deux onglets ouverts à la fois réécrivent chacun le stockage (lu, non rejoué).
+- Fichiers de E1 qui ne servent plus qu'aux tests : `src/jeu/arcade.glb`, `glb.ts`, `glb.test.ts`, `src/partie/module-arcade.json`, `outils/module_arcade.py` ; `STAND_DE_TIR` reste le décor par défaut de `creerPartie`.
+- La relance n'est notée que par « Rejouer » ; un onglet fermé en plein jeu sans pause perd le journal de la partie en cours.
+
+Mineurs ouverts de la revue du ticket #18 (PASS sur `876c635`, le 2026-12-25) :
+
+- Le « 0 ennemi replacé » vaut pour des parties de robots qui s'arrêtent vers la vague 7 : avec des ennemis presque sans dégâts (robots tenant jusqu'à la vague 10), 9 replacements sur 48 parties malgré le réglage de navigation `7 | 16`. Un joueur qui tient les vagues 8 à 10 n'est pas couvert ; à reprendre à E4 ou E5.
+- Préréglage A hors seuils pour les robots (économe et campeur finissent la vague 10 dans 9 parties sur 10) : le garder demande de régler sa table, donc un ticket. C (101 parties) tient les seuils.
+- Tests des robots : le coureur qui n'achète rien et l'adresse commune (rotation, délai de réaction) n'ont pas de test qui rougit.
+- `outils/simulation.ts` : quartiles affichés avec un point, « vague 10 » en dur dans un texte, pas de fichier écrit si le rejeu diffère ; un robot marche droit dans une barricade debout pour une boîte de munitions derrière elle (lu, non observé).
+- La valeur 16 du drapeau de navigation (`DT_CROWD_OPTIMIZE_TOPO`) n'est pas documentée dans le paquet installé ; vérifiée dans `DetourCrowd.h` au commit que cite la spec. À citer dans `navigation-constructions.md`.
+
+Mineurs ouverts de la revue du ticket #19 (PASS sur `c85ac01`, le 2026-12-25) :
+
+- Le flux de publication n'a jamais tourné : `npm ci`, tests et construction sous Linux, envoi, publication et adresse publique restent à voir au premier lancement, après les réglages du porteur (`docs/MISE_EN_LIGNE.md`). Le second relevé de C42 (jeu vu en ligne) ira alors en commentaire de l'issue #10.
+- Vite refuse deux `vite preview` sur le même projet : `Lancer Canton.cmd` ne démarre pas tant qu'un serveur d'essai d'un agent tourne (`canton-construit` ou `canton-sous-dossier` de `.claude/launch.json`). Arrêter tout serveur d'essai avant de rendre la main.
+- Le test « le flux ne se lance qu'à la demande » ne lit que `en-ligne.yml` ; le tableau des 64 bibliothèques Rust de `public/licences-autres.txt` n'est pas gardé par un test ; leurs versions sont estimées (Rapier ne publie pas de `Cargo.lock`), la liste est une borne haute.
+- `docs/MISE_EN_LIGNE.md` : un peu de jargon restant ; la section « si le fichier de publication n'a pas pu être envoyé » est sans objet (le fichier est sur GitHub).
+- Le « + » du numéro de version ignore les fichiers non suivis (sans effet sur une publication).
+
+À dire au porteur à la livraison de E2 : la difficulté A est très clémente (les robots y finissent presque toujours la vague 10), la garder demande un réglage ; « tout acheter avant la vague 10 » n'est empêché que par une marge d'argent (60 en B), tenue par un test ; dans le carré de l'armurerie, la touche 1 achète le fusil à pompe au lieu de reprendre le pistolet (c'est la lettre de la spec ; la molette change d'arme) : le garder ou changer les touches d'achat ? ; les ennemis ont des règles de groupe ajoutées hors spec (`DECISIONS.md`) ; la simulation sur le seul préréglage B prend encore jusqu'à une heure de calcul (son « non » visait peut-être aussi la durée) ; les préréglages A et C ne sont joués par aucun robot ; `docs/MODE_D_EMPLOI_E1.md` parle encore des préréglages A, B, C de E1, remplacé par le mode d'emploi de E2 (#20).
 
 ## En attente du porteur
 
