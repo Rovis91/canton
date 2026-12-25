@@ -230,6 +230,26 @@ Suivis, hors de E3 :
 
 À la fusion dans `main` : la session de E4 touche aussi le cahier (carte, règles de E4, volume de jeu des ennemis) et `main` porte E2 validée (`e0d81a6`) ; `DIRECTION_E3.html` affiche les planches du porteur par un chemin relatif qui part de la copie de travail (`../../../../docs/carte/images/`), à remplacer par `carte/images/` ; `DECISIONS.md` porte deux fois la réponse sur la barricade (ici, et la ligne du 2026-12-25 sur la solidité modifiée par `main`) : n'en garder qu'une ; l'en-tête du cahier (v0.8) tient sur une ligne, conflit certain si `main` a touché le cahier ; `GLOSSARY.md`, `package.json` et `.claude/launch.json` sont touchés des deux côtés.
 
+## Histoire et époque
+
+Branche `claude/histoire-du-quartier-36c2fe`, fusionnée nulle part. Deux documents, aucun code : `docs/HISTOIRE.md` (l'histoire du quartier, version « l'autre rive, avec le panier », relue PASS) et `docs/EPOQUE.md` (la référence d'époque demandée par le porteur le 2026-12-25 : d'où vient chaque objet). Les deux sont des propositions à lui faire valider.
+
+**`docs/EPOQUE.md`** : la vie du quartier en trois temps, lieu par lieu d'après `Xiguan.json` de la branche E4, les bâtiments et l'écriture d'alors, un catalogue d'une centaine d'objets par famille (`quoi · où · de quel temps · pourquoi là`), les objets venus après, les interdits, les cas douteux, les sources. Les sessions objets 3D, E3, son et E4 ont été prévenues par message le 2026-12-25.
+
+**Décisions prises sans le porteur** (toutes réversibles, détail dans `EPOQUE.md` § 8) :
+
+1. L'année des bombes : vers 1959, après deux ans de guerre ; le jeu, quarante ans après. Aucune date n'apparaît dans le jeu.
+2. Ni emblème, ni portrait, ni slogan réel dans le jeu, même exacts pour l'époque.
+3. Les inscriptions : des mots de métier en caractères traditionnels, à faire relire par quelqu'un qui lit le chinois avant fabrication.
+4. Le fusil à pompe (douteux pour le lieu) et le fusil d'assaut (juste avec réserve) sont gardés : le cahier les prévoit.
+5. L'orange du jeu s'explique par le minium, la peinture antirouille des bateaux.
+6. Ce qu'était chaque lieu de la carte avant les bombes (ateliers du cuivre, maison de thé, auberge de bateliers, entrepôt de négociant).
+7. Le raid aérien réel de 1950 est cité comme mémoire du quartier ; le jeu n'en reprend rien.
+
+**En attente du porteur** : les trois questions de `HISTOIRE.md` ; les cas douteux de `EPOQUE.md` § 7, dont quatre touchent `HISTOIRE.md` sans y être corrigés (rideaux de fer, voiture d'une famille, vélo d'enfant, bottes de la brute) et trois touchent d'autres sessions (fusil à pompe, tourelle automatique, grue du quai à moteur).
+
+**Non vérifié** : les chroniques locales de Canton n'ont pas pu être lues ; les lignes du catalogue marquées `°` viennent de la connaissance générale ; aucune source d'armes n'est propre au Guangdong ; personne lisant le chinois n'a relu les caractères.
+
 ## Mineurs de E1 laissés ouverts
 
 Relevés par les revues, sans effet sur les critères ; à reprendre si le porteur les remarque, ou à E2 :
