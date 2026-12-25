@@ -87,6 +87,8 @@ const [premiere, affichage] = await Promise.all([creerLaPartie(), creerAffichage
 let partie = premiere
 /** Faux le temps de préparer une nouvelle partie : l'ancienne est déjà libérée et ne s'avance plus. */
 let prete = true
+/** La boucle des images s'est arrêtée sur une erreur : plus aucune commande ne se réactive. */
+let arrete = false
 const son = creerSon()
 
 // Diagnostic en lecture, pour les vérifications de l'agent dans la console (spec E1, « Diagnostic »).
@@ -174,7 +176,7 @@ async function recommencer() {
   avant = { joueur: partie.etat.joueur, ennemis: partie.etat.ennemis }
   reste = 0
   message = { texte: '', fin: 0 }
-  choix.disabled = bouton.disabled = false
+  choix.disabled = bouton.disabled = arrete
   prete = true
   afficherPanneau()
 }
@@ -297,6 +299,7 @@ async function mesurer() {
   element<HTMLButtonElement>('mesurer').disabled = true
   const jeu: [number, number] = [canvas.width, canvas.height]
   const partieMesure = await creerPartie(partieDeMesure(decor, DIFFICULTES.B))
+  if (arrete) return partieMesure.liberer()
   affichage.imposerTaille(RENDU_MESURE)
   panneau.hidden = element('jeu').hidden = true
   element('avis-mesure').textContent = ''
@@ -308,7 +311,7 @@ function finirMesure(texte: string | null) {
   if (!mesure) return
   mesure.partie.liberer()
   mesure = null
-  element<HTMLButtonElement>('mesurer').disabled = false
+  element<HTMLButtonElement>('mesurer').disabled = arrete
   affichage.imposerTaille(null)
   panneau.hidden = element('jeu').hidden = false
   if (texte === null) {
@@ -447,6 +450,7 @@ affichage.moteur.setAnimationLoop(
     console.error(erreur)
     document.exitPointerLock()
     // Plus rien ne relance une partie ni une mesure : la boucle des images est arrêtée.
+    arrete = true
     bouton.disabled = choix.disabled = element<HTMLButtonElement>('mesurer').disabled = true
     element('bandeau').textContent = `Le jeu s’est arrêté sur une erreur : ${erreur instanceof Error ? erreur.message : String(erreur)} — recharge la page (F5) pour rejouer`
   }),

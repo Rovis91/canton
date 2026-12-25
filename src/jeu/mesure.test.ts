@@ -125,7 +125,7 @@ test('la mesure laisse intacte la partie du joueur qui attend : après la créat
   partie.liberer()
 })
 
-test('la partie de mesure pose ses ${MAX_ENNEMIS} ennemis aux entrées du décor qu’on lui donne', () => {
+test(`la partie de mesure pose ses ${MAX_ENNEMIS} ennemis aux entrées du décor qu’on lui donne`, () => {
   const [entree] = ARENE.entrees!
   const { decor, ennemis } = partieDeMesure({ ...ARENE, nom: 'essai', entrees: [entree!] }, DIFFICULTES.B)
   expect(decor!.nom).toBe('essai')

@@ -174,7 +174,10 @@ export interface Options {
   seconde?: NomArme
   /** Des barricades intactes dès le début, par le nom de leur emplacement, pour les essais : dans le jeu, le joueur les pose. */
   barricades?: string[]
-  /** Le jeu donne l'arène ; sans décor, c'est le stand de tir, où restent les tests de E1. */
+  /**
+   * Le jeu donne le sien ; sans décor, c'est le stand de tir, où restent les tests de E1, et la partie n'a pas de vagues :
+   * les tables de vagues sont écrites pour un décor nommé.
+   */
   decor?: Decor
   /** Graine des tirages au sort (dispersion des tirs) : elle vient de qui crée la partie, jamais de la partie. */
   graine?: number
