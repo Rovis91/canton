@@ -256,6 +256,10 @@ const AJOUTS: Bloc[] = [
   // L'auberge haute est ouverte au sud sur le palier de l'escalier B : son plancher va au nu du mur, un poteau porte l'angle du toit.
   seuil('seuil_palier', 102, 64.79, 8.21, 0.42),
   poteau('post_chambres', 109.81, 64.81, 0.4, MUR_HAUT, ETAGE),
+  // La grue du quai, repère du lieu, devant la porte de l'entrepôt : un mât et une flèche tendue vers l'autre rive. Le joueur
+  // arrive à son pied par le câble (cahier v0.12 § 4).
+  poteau('grue_mat', 63, 4.4, 1.2, 14),
+  piece('grue_fleche', 'post', [63.2, 13, -6], [0.8, 1, 14]),
   // Le toit de la mezzanine porte, côté place, sur six poteaux posés sur le mur du marché.
   ...[40.8, 48.3, 55.8, 63.8, 71.3, 78.8].map((x, i) => poteau(`post_mezz_${i}`, x, 80.8, 0.4, MUR_HAUT, ETAGE)),
 ]
@@ -314,14 +318,15 @@ const bornes = [borne(47, 22), borne(13, 105)]
 
 /**
  * Le quartier où le jeu se joue (spec E4, « Ce que le plan ne fixe pas », accord du porteur du 2026-12-25) : le plan retouché,
- * le départ au milieu de la place, sept entrées au bord de la carte, deux points d'achat et quatre emplacements de barricade.
+ * le départ au pied de la grue du quai, sept entrées au bord de la carte, deux points d'achat et quatre emplacements de barricade.
  */
 export const XIGUAN: Decor = {
   nom: 'Xiguan',
   ...bati,
   paves: [...bati.paves, ...bornes],
   dessin: [...bati.dessin!, ...bornes],
-  depart: { x: 65, z: 97 },
+  // Au pied de la grue : la partie et chaque relance y démarrent (porteur, 2026-12-25, cahier v0.12 § 4).
+  depart: { x: 60, z: 9 },
   // Dans l'ordre : quai ouest, quai est, fond de la cour, sud de la place, rue de l'auberge, ruelle de la halle aux poissons, logements hauts.
   entrees: [
     { x: 7, z: 10, pieds: 0 },
@@ -347,11 +352,11 @@ export const XIGUAN: Decor = {
     dans: 'le quartier',
     emplacements: { fenetreDesLogis: 'fenêtre des logis', pontDeLAuberge: 'pont de l’auberge', porteDuRestaurant: 'porte du restaurant', porteDeLaHalle: 'porte de la halle aux poissons' },
   },
-  // Le circuit du robot de mesure : un tour de la place.
+  // Le circuit du robot de mesure : un tour du quai, devant l'entrepôt.
   circuit: () => [
-    { x: 50, z: 90, sprint: true },
-    { x: 50, z: 106, sprint: true },
-    { x: 82, z: 106, sprint: true },
-    { x: 82, z: 90, sprint: true },
+    { x: 47, z: 8, sprint: true },
+    { x: 47, z: 16, sprint: true },
+    { x: 69, z: 16, sprint: true },
+    { x: 69, z: 8, sprint: true },
   ],
 }

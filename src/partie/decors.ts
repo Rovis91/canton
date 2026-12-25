@@ -6,13 +6,14 @@ import { DIFFICULTES, type Difficulte, type NomDifficulte } from './difficulte.t
 import { XIGUAN } from './xiguan.ts'
 
 // Les entrées du quartier par leur rang (xiguan.ts) : 0 quai ouest, 1 quai est, 2 cour, 3 sud de la place, 4 rue de l'auberge,
-// 5 ruelle de la halle aux poissons, 6 logements hauts. Chaque entrée de l'arène a la sienne dans le quartier, de la plus proche
-// du départ à la plus lointaine ; une vague qui prenait les cinq entrées de l'arène prend aussi les deux du quai.
+// 5 ruelle de la halle aux poissons, 6 logements hauts. Chaque entrée de l'arène a la sienne dans le quartier : les premières
+// vagues viennent des deux bouts du quai, où le joueur arrive ; une vague qui prenait les cinq entrées de l'arène prend aussi
+// les deux de la place.
 // shortcut: les vagues du quartier sont celles de l'arène, entrées changées ; à régler par la simulation de référence du quartier.
-const DU_QUARTIER = [2, 3, 4, 5, 6]
+const DU_QUARTIER = [5, 0, 1, 2, 6]
 const vaguesDuQuartier = (difficulte: Difficulte): Difficulte => ({
   ...difficulte,
-  vagues: difficulte.vagues.map((vague) => ({ ...vague, entrees: [...vague.entrees.map((rang) => DU_QUARTIER[rang]!), ...(vague.entrees.length === 5 ? [0, 1] : [])] })),
+  vagues: difficulte.vagues.map((vague) => ({ ...vague, entrees: [...vague.entrees.map((rang) => DU_QUARTIER[rang]!), ...(vague.entrees.length === 5 ? [3, 4] : [])] })),
 })
 
 export const DECORS = {

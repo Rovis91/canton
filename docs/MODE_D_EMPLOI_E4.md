@@ -14,7 +14,7 @@ Les touches sont celles de l'étape 2, rappelées sur l'écran de départ.
 
 ## Ce qu'il y a
 
-- Tu commences au milieu de la place du marché, face au nord.
+- Tu commences sur le quai, au pied de la grue, devant la porte de l'entrepôt, face à l'eau : c'est là qu'arrive le câble venu de l'autre rive. Retourne-toi, le quartier est dans ton dos.
 - Les ennemis arrivent par sept endroits au bord de la carte, marqués d'un carré rouge au sol : les deux bouts du quai, le fond de la cour, le sud de la place, la rue de l'auberge, la ruelle de la halle aux poissons, et l'étage des logements.
 - L'armurerie est dans l'entrepôt (au nord, près du quai), l'infirmerie dans le restaurant (au sud-ouest de la place) : un carré orange au sol, une borne orange au milieu.
 - Quatre barricades à poser, chacune dans un cadre orange : la fenêtre des logis, le pont de l'auberge (à l'étage), la porte du restaurant, la porte de la halle aux poissons.
@@ -33,14 +33,16 @@ Ton fichier n'est pas modifié : ces retouches sont écrites à part, et je peux
 - **Le pont de l'auberge et le pont de l'entrepôt** : maçonnés, avec une poutre sous chaque rive et deux piliers au milieu de la rue.
 - **La terrasse de l'auberge** : elle flottait au-dessus de la rue du canal ; elle porte sur six piliers, on passe dessous. Ses bouts de murs sans rien dessous sont devenus des garde-corps.
 
-Pas fait, comme tu l'as dit : l'élément de décor au centre de la place, pour plus tard.
+- **Le départ au pied de la grue** (ta décision rapportée par la session de E3 : « une relance doit démarrer au pied de la grue ») : j'ai posé une grue en blocs sur le quai, flèche tendue vers l'autre rive, et le départ à son pied.
+
+Pas fait : l'élément de décor au centre de la place, pour plus tard comme tu l'as dit ; la commande au panier, qui remplacera l'armurerie et l'infirmerie (les deux carrés orange sont encore là).
 
 ## Ce qui n'y est pas encore
 
 - Les ennemis sont encore les boules de l'étape 2, pas la goule ni la brute.
 - Perché sur une caisse ou un étal, tu es encore à l'abri : la règle qui te fait frapper quand même n'est pas faite.
 - Pas d'objets cassables (cloisons, palissades, tas de caisses, bidons), pas de portique sur la place.
-- Les vagues sont celles de l'arène, pas encore réglées pour un quartier bien plus grand. Les deux premières arrivent par le sud de la place, dans ton dos, à quinze mètres : bouge dès le début. Les suivantes viennent de loin et mettent du temps.
+- Les vagues sont celles de l'arène, pas encore réglées pour un quartier bien plus grand. Les deux premières arrivent par les deux bouts du quai, à cinquante mètres de toi ; les suivantes viennent de plus loin.
 
 ## Ce que j'aimerais savoir
 
