@@ -26,13 +26,13 @@ export interface Son {
 /** Une goule plus proche que ça s'entend toujours (cahier, pilier 4 : on l'entend avant qu'elle frappe). */
 export const PRES = 10
 
-// Repères : un tir vers -22 (la pompe -18), une goule qui va frapper -25, tes pas -40, le vent -54.
+// Repères : un tir vers -22 (le fusil de chasse -18), une goule qui va frapper -25, tes pas -40, le vent -54.
 export const SONS = {
   'tir-pistolet': { niveau: -22, portee: 4, importance: 5, famille: 'tir' },
-  'tir-pompe': { niveau: -18, portee: 6, importance: 5, famille: 'tir' },
+  'tir-chasse': { niveau: -18, portee: 6, importance: 5, famille: 'tir' },
   'tir-assaut': { niveau: -22, portee: 5, importance: 5, famille: 'tir' },
   'recharge-pistolet': { niveau: -36, portee: 2, importance: 4, famille: 'pas' },
-  'recharge-pompe': { niveau: -36, portee: 2, importance: 4, famille: 'pas' },
+  'recharge-chasse': { niveau: -36, portee: 2, importance: 4, famille: 'pas' },
   'pas-pierre': { niveau: -40, portee: 2, importance: 1, famille: 'pas' },
   'pas-bois': { niveau: -40, portee: 2, importance: 1, famille: 'pas' },
   'pas-eau': { niveau: -40, portee: 2, importance: 1, famille: 'pas' },

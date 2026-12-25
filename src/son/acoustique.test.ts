@@ -169,8 +169,8 @@ test('réponse d’un lieu : la bonne durée, qui s’éteint, deux canaux diff�
   }
 })
 
-test('la pompe est plus forte que le pistolet, et tout a un écho, sauf le fond, le tonnerre et les vagues', () => {
-  expect(SONS['tir-pompe'].niveau - SONS['tir-pistolet'].niveau).toBeGreaterThanOrEqual(3)
+test('le fusil de chasse est plus fort que le pistolet, et tout a un écho, sauf le fond, le tonnerre et les vagues', () => {
+  expect(SONS['tir-chasse'].niveau - SONS['tir-pistolet'].niveau).toBeGreaterThanOrEqual(3)
   for (const nom of NOMS) expect('famille' in SONS[nom], nom).toBe(!/^(fond-|vague-|rare-orage)/.test(nom))
 })
 

@@ -58,9 +58,9 @@ function monter(moteur: Moteur, contexte: AudioContext) {
     entendu.disabled = !vient
     if (vient) entendu.focus()
   })
-  const armes = [['pistolet', 'pistolet'], ['pompe', 'fusil à pompe'], ['assaut', 'fusil d’assaut']] as const
+  const armes = [['pistolet', 'pistolet'], ['chasse', 'fusil de chasse'], ['assaut', 'fusil d’assaut']] as const
 
-  let quoi: Bruit = 'pompe'
+  let quoi: Bruit = 'chasse'
   let derriere: Arme | 'goule-alerte' = 'pistolet'
   const lieux = Object.keys(LIEUX) as Lieu[]
 

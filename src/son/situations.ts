@@ -15,7 +15,7 @@ export const LIEUX = {
   terrasse: { nom: 'Sur une terrasse', endroit: { lieu: 'cour au banian', nature: 'terrasse' } },
 } satisfies Record<string, { nom: string; endroit: Endroit }>
 export type Lieu = keyof typeof LIEUX
-export type Arme = 'pistolet' | 'pompe' | 'assaut'
+export type Arme = 'pistolet' | 'chasse' | 'assaut'
 /** Ce qu'on peut faire sonner dans chaque endroit. */
 export type Bruit = Arme | 'pas' | 'goule'
 

@@ -32,8 +32,8 @@ Un son du joueur : `moteur.jouer(nom)`. Un son placé : `moteur.jouer(nom, { pos
 |---|---|
 | événement `vague` | `vague-debut`, un coup de gong |
 | événement `prime` (vague finie) | `vague-fin`, une nappe de 9 s |
-| événement `tir` | `tir-pistolet`, `tir-pompe`, `tir-assaut` |
-| `arme.recharge` quitte 0 | `recharge-pistolet`, `recharge-pompe` ; fusil d'assaut : `recharge-pistolet` avec `vitesse: 0.85`, faute de mieux. Garder la voix et l'arrêter (`voix.arreter()`) quand `arme.recharge` revient à 0 : le bruit de la pompe dure 5 s, le rechargement 2 s |
+| événement `tir` | `tir-pistolet`, `tir-chasse`, `tir-assaut` ; `tir-chasse` est celui du fusil à deux canons qui remplace le fusil à pompe (porteur, 2026-12-26), l'arme `pompe` de `arme.ts` tant qu'elle n'est pas renommée |
+| `arme.recharge` quitte 0 | `recharge-pistolet`, `recharge-chasse` ; fusil d'assaut : `recharge-pistolet` avec `vitesse: 0.85`, faute de mieux. Garder la voix et l'arrêter (`voix.arreter()`) quand `arme.recharge` revient à 0 : l'arme peut changer de main avant la fin |
 | événement `coup` | `joueur-touche` |
 | événement `frappe`, barricade ou objet cassable | `barricade-coup`, placé sur l'emplacement |
 | événement `chute`, barricade ou objet cassable | `barricade-casse` (du bois), placé sur l'emplacement |

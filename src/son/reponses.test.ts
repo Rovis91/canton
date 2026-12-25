@@ -9,15 +9,15 @@ test('le texte copié reprend chaque son à choisir et chaque question, répondu
   for (const { cle, question } of QUESTIONS) expect(vide).toContain(`${question} ${cle === 'echo' ? ECHO_DE_DEPART : '—'}`)
   expect(vide).not.toContain('Remarques')
 
-  const texte = texteReponses({ sons: { 'tir-pompe': 'aucun' }, questions: { dedans: 'juste' }, remarques: ' trop de vent ' })
-  expect(texte).toContain('Tir de fusil à pompe : AUCUN')
+  const texte = texteReponses({ sons: { 'recharge-chasse': 'aucun' }, questions: { dedans: 'juste' }, remarques: ' trop de vent ' })
+  expect(texte).toContain('Recharger le fusil de chasse : AUCUN')
   expect(texte).toContain('Entre dedans et dehors, l’écho change : juste')
   expect(texte).toContain('Remarques : trop de vent')
 })
 
 test('la page ne redemande pas un bruit déjà tranché, et part de l’écho du moteur', () => {
   for (const nom of NOMS) expect(BANQUE[nom].a, nom).toBeDefined()
-  expect(A_CHOISIR).toEqual(['tir-pompe'])
+  expect(A_CHOISIR).toEqual(['recharge-chasse'])
   expect(FORCES[ECHO_DE_DEPART]).toBe(1)
 })
 

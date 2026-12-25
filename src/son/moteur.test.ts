@@ -159,7 +159,7 @@ test('l’écho est celui du lieu où naît le bruit, où que soit le joueur, et
   }
 })
 
-test.each([['tir-pompe', 'tir'], ['pas-pierre', 'pas'], ['goule-attaque', 'voix'], ['barricade-coup', 'choc']] as const)('%s a la force d’écho de sa famille, « %s », dans chaque lieu', (nom, famille) => {
+test.each([['tir-chasse', 'tir'], ['pas-pierre', 'pas'], ['goule-attaque', 'voix'], ['barricade-coup', 'choc']] as const)('%s a la force d’écho de sa famille, « %s », dans chaque lieu', (nom, famille) => {
   const moteur = creer()
   for (const endroit of [RUE, HALLE, { lieu: 'm', nature: 'pont' } as Endroit]) {
     moteur.ecouter(oreilles, endroit)
@@ -202,9 +202,9 @@ test('chemin de l’écho : après le mur, vers l’empreinte, puis le dosage ; 
 
 test('le candidat choisi est celui qui joue', () => {
   const moteur = creer()
-  moteur.choisir({ 'tir-pompe': 'b' })
-  moteur.jouer('tir-pompe')
-  expect(lus()).toEqual([expect.stringContaining('/tir-pompe-b')])
+  moteur.choisir({ 'recharge-chasse': 'b' })
+  moteur.jouer('recharge-chasse')
+  expect(lus()).toEqual([expect.stringContaining('/recharge-chasse-b')])
 })
 
 test.each(['joueur', 'goule'] as const)('le %s marche sur la matière donnée par le jeu, à sa foulée, sans répéter une prise', (qui) => {
@@ -251,7 +251,7 @@ function ecouterLeFond(moteur: ReturnType<typeof creer>, debut: number, duree: n
 }
 const combien = (nom: string) => lus().filter((l) => l.includes(`/${nom}-`)).length
 
-test.each(['tir-pistolet', 'tir-pompe', 'tir-assaut', 'goule-repos', 'goule-alerte', 'goule-attaque', 'goule-mort'] as const)('%s remet à zéro le silence des bruits rares, et le temps du menu ne compte pas', (danger) => {
+test.each(['tir-pistolet', 'tir-chasse', 'tir-assaut', 'goule-repos', 'goule-alerte', 'goule-attaque', 'goule-mort'] as const)('%s remet à zéro le silence des bruits rares, et le temps du menu ne compte pas', (danger) => {
   const moteur = creer()
   // Dix minutes de menu avant de jouer.
   contexte.currentTime = 600

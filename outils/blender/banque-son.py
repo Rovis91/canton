@@ -54,13 +54,13 @@ SONS = {
     # Armes : le claquement, pris de très près, et le corps que ce micro-là n'a pas. Porteur, 2026-12-25 : « trop secs ».
     'tir-pistolet-a': tirs(*[[couche('ffsl/1911/A_42P', d), couche('fsd/212678', 0.0, -8, 0.06, 110, 500, v)] for d, v in ((0.94, 1.1), (5.0, 1.05))]),
     'tir-assaut-a': tirs(*[[couche('ffsl/AK-47/C_28P', d), couche('fsd/212678', 0.0, -5, 0.08, 90, 600, v)] for d, v in ((0.61, 1), (3.26, 0.96), (6.02, 1.03), (9.16, 0.93))]),
-    # Fusil à pompe : « gros bruit », « explosion »
-    'tir-pompe-a': tirs(*[[couche('ffsl/Model 12/K_22P', d), couche('fsd/156904', 0.0, 1, 0.12, 55, 1200, v), couche('fsd/401630', 0.14, -4, 0.15, 60, 120)] for d, v in ((0.84, 1), (7.45, 0.95))]),
-    'tir-pompe-b': tirs(*[[couche('fsd/156904', 0.0, 0, 0.15, 50, None, v), couche('fsd/401630', 0.14, -6, 0.15, 60, 120)] for v in (1, 0.95)]),
-    'tir-pompe-c': tirs(*[[couche('fsd/159706', 0.22, 0, 0.15, 45, None, v), couche('fsd/401630', 0.14, -8, 0.15, 60, 120)] for v in (1, 0.95)]),
+    # Fusil de chasse : « gros bruit », « explosion »
+    'tir-chasse-a': tirs(*[[couche('fsd/156904', 0.0, 0, 0.15, 50, None, v), couche('fsd/401630', 0.14, -6, 0.15, 60, 120)] for v in (1, 0.95)]),
     # Rechargement. Pistolet : montage de vrais bruits de métal, faute d'enregistrement libre (docs/SONS.md)
     'recharge-pistolet-a': [[('fsd/431533', 6.18, 6.4), (None, 0.4), ('fsd/431533', 6.5, 6.8), (None, 0.25), ('fsd/145209', 7.34, 7.65, 1.3)]],
-    'recharge-pompe-a': [m('zer0sol/4 Shell Reload', 0, 4.99)],
+    # Fusil de chasse à deux canons : ouvrir, une cartouche, l'autre, fermer. Montage de vrais bruits de fusils
+    'recharge-chasse-a': [[('zer0sol/Rack', 0.58, 0.8), (None, 0.35), ('zer0sol/Subsequent Shells', 0.62, 0.98), (None, 0.12), ('zer0sol/First Shell', 0.33, 0.68), (None, 0.2), ('zer0sol/Rack', 0.8, 1.1, 0.85)]],
+    'recharge-chasse-b': [[('fsd/145209', 6.75, 7.1, 0.85), (None, 0.25), ('fsd/145209', 1.18, 1.5), (None, 0.1), ('fsd/145209', 1.72, 2.05, 0.95), (None, 0.1), ('fsd/145209', 7.2, 7.5, 0.8)]],
     # Pas du joueur
     'pas-pierre-a': pas('fsd/273116', 'course', 0.26),
     'pas-bois-a': pas('fsd/405112', [0.14, 1.14, 3.16, 6.5, 7.33], 0.4),

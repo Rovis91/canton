@@ -3,10 +3,10 @@ import { A_CHOISIR, type NomSon } from './banque.ts'
 
 export const TITRES: Record<NomSon, string> = {
   'tir-pistolet': 'Tir de pistolet',
-  'tir-pompe': 'Tir de fusil à pompe',
+  'tir-chasse': 'Tir de fusil de chasse',
   'tir-assaut': 'Tir de fusil d’assaut',
   'recharge-pistolet': 'Recharger le pistolet',
-  'recharge-pompe': 'Recharger le fusil à pompe',
+  'recharge-chasse': 'Recharger le fusil de chasse',
   'pas-pierre': 'Tes pas sur la pierre',
   'pas-bois': 'Tes pas sur le bois',
   'pas-eau': 'Tes pas dans l’eau',

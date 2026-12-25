@@ -249,31 +249,33 @@ Suivis, hors de E3 :
 
 ## Son
 
-Mis à jour le 2026-12-26, après la deuxième écoute du porteur. Branche `claude/son-design-sonore-291c5c`, pas fusionnée. Spec : issue #41 ; tickets #42 (banque), #43 (moteur), #44 (page), #49 (retours du porteur), #51 (musiques à juger, branchement) et #53 (deuxième écoute) fermés. Brancher le son dans le jeu : `BRANCHER_LE_SON.md`. La banque est cherchée dès E3 à la demande de la session principale ; les sons n'entrent dans le jeu qu'à E6, comme le dit le cahier (à reporter dans `DECISIONS.md` à la fusion).
+Mis à jour le 2026-12-26, après le choix du fusil par le porteur. Branche `claude/son-design-sonore-291c5c`, pas fusionnée. Spec : issue #41 ; tickets #42 (banque), #43 (moteur), #44 (page), #49 (retours du porteur), #51 (musiques à juger, branchement) et #53 (deuxième écoute) fermés ; #55 (fusil de chasse) en relecture. Brancher le son dans le jeu : `BRANCHER_LE_SON.md`. La banque est cherchée dès E3 à la demande de la session principale ; les sons n'entrent dans le jeu qu'à E6, comme le dit le cahier (à reporter dans `DECISIONS.md` à la fusion).
 
 **Ce que le porteur a répondu**
 
 - Première écoute : « 100 fois trop d'écho » ; mur et fond du monde justes ; goule entendue assez tôt ; au repos, de temps en temps ; bruits rares muets après un tir ; hibou. Ne pas remplacer `src/jeu/tir.wav`. Armes de l'armée chinoise des années 50. 27 bruits choisis.
 - Deuxième écoute : pistolet A, mort de goule A. Fusil à pompe : aucun, « pas ce côté explosion ». Verre : aucun, et faut-il vraiment un bruit pour ça ? Tirs « trop secs ». « Encore trop d'écho », entre dedans et dehors il change « trop ».
 - Sa règle pour l'écho : « dans quelle zone, quel type d'écho et sur quel type de bruit » ; les pas et les goules en ont aussi, selon l'endroit où ils sont ; pas de calcul en temps réel.
+- 2026-12-26 : fusil à pompe « B » ; « fusil de chasse à deux canons, ou autre arme chinoise d'epoque si c'est plus logique » ; pistolet : « on passe a 8, je veux une vraie arme qui a existé ». Les questions sur l'écho, le gong et la nappe restent sans réponse.
 - Musique dans le jeu : « jamais ». Il apportera lui-même des morceaux, à ne pas produire. Gong et nappe gardés pour des bruitages, « par exemple les lancements de vagues ».
 
 **Fait**
 
 - Écho (#53) : chaque bruit prend l'empreinte de l'endroit où il naît, à la force de sa famille (`ECHOS` : tir, choc, pas, voix × quatre lieux, dans `acoustique.ts`). Les quatre empreintes sont fabriquées au chargement. Durées de 0,3 à 0,8 s (avant : 0,4 à 2,4), plus de retour de façade, 4 à 5 dB d'écart entre les lieux (avant : 11, la petite pièce étant presque muette).
-- Tirs (#53) : le claquement pris de près, plus un corps grave d'autres prises CC0. Fusil à pompe : trois candidats ; le A, mesuré par la page : souffle de 182 ms contre 15 pour le pistolet, 53 % de graves contre 16, 6 dB plus fort.
+- Tirs (#53) : le claquement pris de près, plus un corps grave d'autres prises CC0. Le tir B du porteur, mesuré par la page : souffle de 178 ms contre 15 pour le pistolet, 53 % de graves contre 16, 6 dB plus fort.
+- Fusil de chasse à deux canons (#55) à la place du fusil à pompe : `tir-chasse` est le tir B ; `recharge-chasse` (ouvrir, deux cartouches, fermer, 2 s) a deux candidats. Des usines chinoises fabriquaient des fusils de chasse dès les années 50 ; des deux-canons avant 1960, c'est probable, pas prouvé (sources dans `SONS.md`).
 - Verre : bruits et sol retirés ; on entend le sol qui est dessous. `DECISIONS.md` cite encore le verre parmi les sols : à corriger à la fusion.
 - Vagues : `vague-debut` (gong, 3 prises), `vague-fin` (nappe, 9 s).
-- Banque : 74 fichiers, 1,2 Mo, tous CC0 et inscrits dans `SONS.md` ; les sons écartés sont dans l'historique (`9f9b7e9`, `9866357`). `outils/blender/banque-son.py` les refait depuis les originaux, qui ne sont pas dans le dépôt.
+- Banque : 71 fichiers, 1,2 Mo, tous CC0 et inscrits dans `SONS.md` ; les sons écartés sont dans l'historique (`9f9b7e9`, `9866357`). `outils/blender/banque-son.py` les refait depuis les originaux, qui ne sont pas dans le dépôt.
 - Moteur : `src/son/moteur.ts` (mode d'emploi en tête du fichier). Rien n'est branché dans `src/jeu/` ni `src/echantillon/`.
 - Page d'écoute : `Lancer Son.cmd`, port 4185, mode d'emploi `MODE_D_EMPLOI_SON.md`.
 
 **Décisions prises sans le porteur** (autonomie laissée le 2026-12-25 ; toutes réversibles sur la page ou en une ligne)
 
-- Fusil à pompe : le candidat A sert en attendant son choix. Le SPAS-12 et le Mossberg qui donnent le grave sont des armes modernes, prises pour le bruit seul.
+- Fusil de chasse chinois à canons côte à côte plutôt qu'une autre arme : c'est la seule arme à plombs d'époque trouvée, et elle garde le rôle du fusil à pompe. Son tir vient d'un SPAS-12, arme moderne, prise pour le bruit seul.
+- Rechargement du fusil de chasse : montage de bruits de fusils à pompe, faute de mieux sans compte ; le candidat A sert en attendant.
 - Pas de bruit de verre du tout, plutôt qu'un quatrième essai.
 - Gong au début d'une vague, nappe à la fin : deux questions sur la page.
-- Fusil à pompe gardé malgré l'époque : `EPOQUE.md` (branche `claude/histoire-du-quartier-36c2fe`, `a5f54dc`, relu : PASS) n'en trouve aucun en mains chinoises, ce qui est une absence de preuve.
 - Rechargement du pistolet et pas dans le sable gardés : ses choix, et rien de mieux en CC0 sans compte. Rechargement du fusil d'assaut : celui du pistolet ralenti, en attendant mieux.
 
 **Mesuré dans le navigateur, sur la page construite**
@@ -285,7 +287,7 @@ Mis à jour le 2026-12-26, après la deuxième écoute du porteur. Branche `clau
 
 **Pas vérifié**
 
-- **L'agent n'a rien entendu** : si le fusil à pompe fait enfin gros, si l'écho est assez bas et le gong bien placé, c'est au porteur de le dire.
+- **L'agent n'a rien entendu** : si l'on reconnaît un fusil qu'on ouvre et qu'on recharge, si l'écho est assez bas et le gong bien placé, c'est au porteur de le dire.
 - Safari et Firefox ; le coût du moteur sur une machine faible.
 
 **À savoir au moment de brancher (E6)**
@@ -295,14 +297,14 @@ Mis à jour le 2026-12-26, après la deuxième écoute du porteur. Branche `clau
 - Donner `endroit` à chaque bruit placé : sans lui, il prend l'écho du lieu du joueur.
 - En pause, appeler `contexte.suspend()` : sinon le silence qui amène un bruit rare continue de compter.
 - Douze voix au plus : sous une rafale continue face à une petite horde, les tirs passent tous, mais le bruit d'une balle qui touche n'est joué que 6 fois sur 20, le souffle d'une goule 2 sur 8 (mesuré par le sceptique). À faire juger au porteur en jeu.
-- Écart avec l'histoire, à trancher par le porteur : le pistolet du jeu a 15 balles et tire en continu (`src/partie/arme.ts`), le Type 54 en a 8 et tire coup par coup.
-- Manquent : rechargement du fusil d'assaut, coup de pompe, mitrailleuse lourde, tourelles, bidons (signal et explosion, dans la carte de E4 depuis `f584fc5`), interface ; la poulie et le câble du panier, le bambou que l'on frappe pour écourter le calme et les socques sur le granit, qui sont d'époque. Interdits par `EPOQUE.md` : compteur qui crépite, sirène électronique.
+- Le jeu n'a pas encore ces armes : `src/partie/arme.ts` et le cahier disent toujours fusil à pompe à 6 coups et pistolet à 15 balles en continu. Demande transmise à la session de E4 le 2026-12-26.
+- Manquent : rechargement du fusil d'assaut, mitrailleuse lourde, tourelles, bidons (signal et explosion, dans la carte de E4 depuis `f584fc5`), interface ; la poulie et le câble du panier, le bambou que l'on frappe pour écourter le calme et les socques sur le granit, qui sont d'époque. Interdits par `EPOQUE.md` : compteur qui crépite, sirène électronique.
 
 **En attente du porteur**
 
-- Troisième écoute, cinq minutes : fusil à pompe (A, B, C), force de l'écho, écho des pas et des goules, écart dedans et dehors, tirs, gong et nappe.
+- Troisième écoute, cinq minutes : rechargement du fusil de chasse (A, B), force de l'écho, écho des pas et des goules, écart dedans et dehors, tirs, gong et nappe.
 - Ses musiques, s'il en veut ; vérifier alors leurs droits, le dépôt est public.
-- S'il le veut, trois fichiers à télécharger lui-même : rechargement du pistolet TT, pompe du Winchester 1897, rechargement d'AK-47 (adresses dans le mode d'emploi).
+- S'il le veut, trois fichiers à télécharger lui-même : rechargement du pistolet TT, rechargement d'un fusil de chasse, rechargement d'AK-47 (adresses dans le mode d'emploi).
 
 **Relectures**
 
@@ -311,6 +313,7 @@ Mis à jour le 2026-12-26, après la deuxième écoute du porteur. Branche `clau
 - Ticket #49 et #43 : FAIL le 2026-12-25 sur `c40b24a`, pour un seul constat, l'écho sans test qui rougisse ; test ajouté. Vérification limitée sur `5091714` : PASS.
 - Ticket #51 : FAIL le 2026-12-25 sur `a23afc8`, pour un constat, la notice : pas des goules sans position, fond perdu en rejouant, rechargement trop long. Corrigé ; vérification limitée sur `1ef5506` : PASS, ses trois mineurs corrigés ensuite (tests et notice).
 - Ticket #53 : FAIL le 2026-12-25 sur `8c8a253`, pour un constat, aucune preuve que la pompe sonne plus gros que le pistolet : test et mesure ajoutés. Son premier mineur était le plus grave pour l'oreille : pas et goules avaient jusqu'à 22 dB d'écho de plus qu'avant, l'empreinte étant réglée sur toutes les fréquences alors qu'elle ne rend que les graves. Corrigé, et l'écho se mesure désormais sur de vrais bruits. Vérification limitée sur `b6f6877` : PASS ; refaite par un sceptique neuf sur `d0ef998` : PASS, ses trois mineurs corrigés ensuite (tests et documents).
+- Ticket #55 : en relecture.
 - Mineurs laissés : trois pannes du vent et du fond sans test (deux côtés au centre, décalage supprimé, `avancer` sans fond) ; réglages de la page sans test (`page.ts`, `mesures.ts`, `situations.ts`) ; sonie mesurée avant l'encodage (0,9 dB d'écart au plus).
 
 ## Mineurs de E1 laissés ouverts
