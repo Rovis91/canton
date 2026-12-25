@@ -195,6 +195,12 @@ export function entreeLaPlusEloignee(entrees: Entree[], joueur: { x: number; z: 
 /** Les neuf places du carré d'une entrée, à 1,5 m l'une de l'autre : son centre d'abord, puis autour. */
 const PLACES = [4, 0, 1, 2, 3, 5, 6, 7, 8].map((rang) => ({ x: ((rang % 3) - 1) * 1.5, z: (Math.floor(rang / 3) - 1) * 1.5 }))
 
+/**
+ * La grille des points que le joueur peut voir à une place d'une entrée : cinq écarts de côté et cinq hauteurs, qui couvrent
+ * la silhouette d'une boule blindée (la boule est dedans), un point tous les 35 cm de large et tous les 30 cm de haut.
+ */
+const GRILLE_VUE = [-1, -0.5, 0, 0.5, 1].flatMap((s) => [0.15, 0.45, 0.75, 1.05, 1.35].map((h) => ({ cote: s * RAYON_BLINDEE, hauteur: h })))
+
 /** Positions d'un groupe d'ennemis posés d'office (mesure, essais), répartis tour à tour entre les entrées, chacun à une place de la sienne. */
 export function departsAuxEntrees(entrees: Entree[], types: TypeEnnemi[]): Depart[] {
   return types.map((type, i) => {
@@ -304,22 +310,30 @@ export function creerEnnemis(
 
   /**
    * Le joueur voit une entrée (amendement 1 de la spec E2) : son centre, à la hauteur du centre d'une boule, est à moins de
-   * `ANGLE_DE_VUE` de l'axe horizontal de sa vue, et aucun pavé du décor ne coupe la ligne de ses yeux à ce point, ou à celui du
-   * sommet d'une boule blindée : un étal d'un mètre ne cache pas ce qui dépasse. Une barricade et un ennemi ne cachent pas.
-   * shortcut: seul le centre de l'entrée est regardé, alors qu'un ennemi apparaît jusqu'à 1,5 m de lui ; à revoir à E4 si une
-   * arête de mur cache le centre d'une entrée sans cacher ses places.
+   * `ANGLE_DE_VUE` de l'axe horizontal de sa vue, et aucun pavé du décor ne lui cache l'un au moins des points où un ennemi peut
+   * y paraître : à chacune de ses neuf places, les points de `GRILLE_VUE`. Un étal bas ou l'arête d'un mur ne cachent pas ce
+   * qui dépasse. Une barricade et un ennemi ne cachent pas.
+   * shortcut: une fente de moins de 35 cm de large peut encore montrer un bout de boule sans que l'entrée compte comme vue ;
+   * à revoir à E4 si le quartier a de telles fentes devant une entrée.
    */
   function voit(joueur: Regard, entree: Entree): boolean {
     const yeux: Triplet = [joueur.x, joueur.pieds + HAUTEUR_YEUX, joueur.z]
     const vers: Triplet = [entree.x - yeux[0], entree.pieds + RAYON_BOULE - yeux[1], entree.z - yeux[2]]
-    const longueur = Math.hypot(...vers)
     const dansLAxe = -Math.sin(joueur.lacet) * vers[0] - Math.cos(joueur.lacet) * vers[2]
-    const libre = (hauteur: number) => {
-      const v: Triplet = [vers[0], entree.pieds + hauteur - yeux[1], vers[2]]
+    if (dansLAxe <= Math.cos(ANGLE_DE_VUE) * Math.hypot(...vers)) return false
+    const libre = (x: number, y: number, z: number) => {
+      const v: Triplet = [x - yeux[0], y - yeux[1], z - yeux[2]]
       const l = Math.hypot(...v)
       return lancerRayon(yeux, [v[0] / l, v[1] / l, v[2] / l], l) === null
     }
-    return dansLAxe > Math.cos(ANGLE_DE_VUE) * longueur && (libre(RAYON_BOULE) || libre(2 * RAYON_BLINDEE))
+    return PLACES.some((place) => {
+      const x = entree.x + place.x
+      const z = entree.z + place.z
+      // De part et d'autre de la place, en travers de la ligne de vue.
+      const d = Math.hypot(x - joueur.x, z - joueur.z) || 1
+      const travers = [-(z - joueur.z) / d, (x - joueur.x) / d] as const
+      return GRILLE_VUE.some(({ cote, hauteur }) => libre(x + travers[0] * cote, entree.pieds + hauteur, z + travers[1] * cote))
+    })
   }
 
   /**
