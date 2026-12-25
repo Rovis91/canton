@@ -1,5 +1,7 @@
 # Les goules de Canton : d'anciens habitants du quartier, debout. Corps, vêtements, texture, squelette, mouvements, export GLB.
-# Tout sort de ce fichier : aucun modèle ni image repris. Les réglages d'une goule sont ses variables, dans GOULES.
+# Les réglages d'une goule sont ses variables, dans GOULES. Aucune image reprise. Le corps de la goule de base sort du générateur libre
+# MPFB 2, un greffon de Blender (code GPL v3, corps MakeHuman en CC0) ; les trois autres sont encore les corps en tubes du premier lot.
+# Le greffon s'installe une fois :  blender --online-mode --command extension install mpfb --enable
 #
 # Lancement, depuis la racine du dépôt (Blender 5.3, sans interface) :
 #   "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python outils/blender/goules.py
@@ -16,9 +18,9 @@
 # Les mêmes axes pour les poses. Rotations des poses, en degrés, dans les axes de la goule, portées par l'os parent :
 #   rx > 0 : ce qui monte (dos, tête) penche en avant, ce qui pend (bras, jambe) part en arrière ;
 #   ry > 0 : ce qui monte verse à gauche, ce qui pend part à droite ;  rz > 0 : tourne vers la gauche.
-import bpy, json, math, os, struct, sys
+import bmesh, bpy, json, math, os, struct, sys
 import numpy as np
-from mathutils import Euler, Quaternion, Vector
+from mathutils import Euler, Matrix, Quaternion, Vector, noise
 
 RACINE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 SORTIE = os.path.join(RACINE, "src", "goules", "modeles")
@@ -36,15 +38,16 @@ TAU = 2 * math.pi
 #   tablier, casse (elle sait casser une barricade) : oui ou non.  ceinture : "lin" ou "corde".  graine : le tirage des taches.
 #   bras, bras_d : épaisseur des bras.  peaux : matière de chaque bras.  tete, pied, hanches, bouffant : proportions.
 #   tenue : ce qui change dans sa façon de se tenir.  allure : (images, pas en degrés, genou, penche, bras, boite, rebond) pour marche et course.
+#   genere : le corps sort du générateur libre MPFB 2 (ses réglages : sexe, âge, muscle, poids, proportions, taille, de 0 à 1) ; sinon, en tubes.
 #   Bornes des contrôles : tris (triangles), octets (poids du fichier), marche et course (m/s).
 DEFAUT = dict(taille=1.66, maigre=1.0, carrure=1.0, voute=10, plaques=0.45, tablier=True, chiffon="hanche", graine=7,
               manches="roulees", court=False, bandes=False, bottes=False, cheveux="meches", motif="carreaux", ceinture="lin",
-              bras=1.0, peaux={"_g": "plaques", "_d": "peau"}, tete=1.0, pied=1.0, hanches=1.0, bouffant=1.0, casse=False,
+              genere=None, bras=1.0, peaux={"_g": "plaques", "_d": "peau"}, tete=1.0, pied=1.0, hanches=1.0, bouffant=1.0, casse=False,
               chemise="#4F5A49", pantalon="#3B3936", peau="#8E8973", tris=(1500, 4500), octets=450_000, tenue={},
               allure=dict(marche=(36, 21, 42, 8, 14, 1.0, .5), course=(16, 32, 78, 30, 30, .45, .2)), marche=(0.7, 1.3), course=(2.3, 4.0))
 GOULES = {
     # un homme du marché : chemise à brandebourgs, tablier, chaussons de toile. Voûté, il traîne la jambe droite.
-    "base": dict(),
+    "base": dict(genere=dict(gender=1.0, age=.9, muscle=.3, weight=.22, proportions=.4, height=.42), pied=.72, tris=(8000, 30000), octets=1_500_000),
     # une femme sèche et vive, ramassée sur ses jambes : gilet sans manches, pantalon noué sous le genou, chiffon au cou.
     "rapide": dict(taille=1.6, maigre=.88, carrure=.88, voute=16, plaques=.5, tablier=False, chiffon="cou", graine=11, manches="sans", court=True,
                    bandes=True, cheveux="queue", motif="uni", bras=1.05, peaux={"_g": "plaques", "_d": "plaques"}, hanches=1.06, bouffant=1.18,
@@ -537,10 +540,381 @@ def modeler(c):
     return K, OS
 
 
-def fabriquer(nom, c):
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+MPFB = "bl_ext.blender_org.mpfb"  # greffon de Blender « MPFB 2 » (extensions.blender.org) : code GPL v3, corps MakeHuman en CC0
+OS_MPFB = dict(pelvis="bassin", spine_01="ventre", spine_03="poitrine", neck_01="cou", head="tete", machoire="machoire",
+               **{a + l: z + g for a, z in (("clavicle", "epaule"), ("upperarm", "bras"), ("lowerarm", "avantbras"), ("hand", "main"), ("thigh", "cuisse"),
+                                           ("calf", "jambe"), ("foot", "pied")) for l, g in (("_l", "_g"), ("_r", "_d"))})
+DOIGTS = ("index", "middle", "ring", "pinky", "thumb")
+CASES = dict(peau="peau", chemise="chemise", pantalon="pantalon", tablier="lin", ceinture="lin", oeil="oeil")  # pièce : sa teinte
+
+
+def generer(c):
+    """Le corps du générateur libre, ramené au contrat des goules : à la taille, au repos (bras à 22°, jambes droites, doigts crochus),
+    avec leurs 20 os. Le générateur donne 53 os : le dos en trois, les doigts, les orteils ; on les fond dans les nôtres.
+    La mâchoire n'est pas dans son squelette de jeu : on la lit dans son squelette complet. Rend (corps, squelette, atlas)."""
+    import importlib
+    vl = bpy.context.view_layer
+    bpy.ops.preferences.addon_enable(module=MPFB)
+    assert MPFB in bpy.context.preferences.addons, "le greffon MPFB 2 manque : blender --online-mode --command extension install mpfb --enable"
+    humain, cibles, sortie = (getattr(importlib.import_module(f"{MPFB}.services.{n_.lower()}"), n_) for n_ in ("HumanService", "TargetService", "ExportService"))
+    dossier = os.path.join(os.path.dirname(importlib.import_module(MPFB).__file__), "data", "rigs", "standard")
+    corps = humain.create_human(mask_helpers=True, detailed_helpers=True, extra_vertex_groups=True, feet_on_ground=True, scale=0.1,
+                                macro_detail_dict={**c["genere"], "cupsize": .5, "firmness": .5, "race": dict(asian=1.0, caucasian=0.0, african=0.0)})
+    cibles.bake_targets(corps)
+    humain.add_builtin_rig(corps, "game_engine", import_weights=True)
+    ao = corps.parent
+    arm = ao.data
+    V = corps.data.vertices
+
+    # --- la mâchoire : son os et ses attaches, ceux de l'os « jaw » du squelette complet et de tout ce qu'il porte (lèvre du bas, langue)
+    complet = json.load(open(os.path.join(dossier, "rig.default.json"), encoding="utf-8"))
+    attaches = json.load(open(os.path.join(dossier, "weights.default.json"), encoding="utf-8"))["weights"]
+
+    def lieu(d):  # un bout d'os, comme le générateur le décrit : le centre d'un repère du maillage, ou un sommet
+        if d["strategy"] == "CUBE":
+            gi = corps.vertex_groups[d["cube_name"]].index
+            pts = [v.co for v in V if any(g.group == gi for g in v.groups)]
+        else:
+            pts = [V[d["vertex_index"]].co]
+        return sum(pts, Vector()) / len(pts)
+
+    famille, pile = [], ["jaw"]
+    while pile:
+        famille.append(pile.pop())
+        pile += [k for k in complet if complet[k]["parent"] == famille[-1]]
+    gm = corps.vertex_groups.new(name="machoire")
+    for n_ in famille:
+        for i, w in attaches.get(n_, []):
+            gm.add([i], w, "ADD")
+    reperes = {"machoire": (lieu(complet["jaw"]["head"]), lieu(complet["special04"]["tail"]))}
+    reperes.update({"oeil" + g: (lieu(complet["eye" + l]["head"]), lieu(complet["eye" + l]["tail"])) for l, g in ((".L", "_g"), (".R", "_d"))})
+    vl.objects.active = ao
+    bpy.ops.object.mode_set(mode="EDIT")
+    for n_, (tete, queue) in reperes.items():
+        b = arm.edit_bones.new(n_)
+        b.head, b.tail, b.parent = tete, queue, arm.edit_bones["head"]
+    bpy.ops.object.mode_set(mode="OBJECT")
+    sortie.bake_modifiers_remove_helpers(corps, bake_masks=True, bake_subdiv=False, remove_helpers=True, also_proxy=False)
+
+    # --- le repos des goules : les rotations sont dites dans les axes du squelette, portées par l'os parent
+    PB = ao.pose.bones
+    for pb in PB:
+        pb.rotation_mode = "QUATERNION"
+
+    def sens(n_):
+        return (arm.bones[n_].tail_local - arm.bones[n_].head_local).normalized()
+
+    def tourner(n_, q):
+        q0 = arm.bones[n_].matrix_local.to_quaternion()
+        PB[n_].rotation_quaternion = q0.conjugated() @ q @ q0
+        return q
+
+    def viser(monde, n_, cible):  # tourne l'os vers la cible ; rend la rotation cumulée de la chaîne
+        return monde @ tourner(n_, monde.conjugated() @ (monde @ sens(n_)).rotation_difference(cible) @ monde)
+
+    for s, g in ((1, "_l"), (-1, "_r")):
+        d = Vector((s * math.sin(math.radians(22)), 0, -math.cos(math.radians(22))))
+        d2 = (d + Vector((0, -.14, 0))).normalized()
+        monde = Quaternion()
+        for n_, cible in (("upperarm", d), ("lowerarm", d2), ("hand", d2)):
+            monde = viser(monde, n_ + g, cible)
+        monde = Quaternion()
+        for n_ in ("thigh", "calf"):
+            monde = viser(monde, n_ + g, Vector((0, 0, -1)))
+        tourner("foot" + g, monde.conjugated())  # le pied reste à plat
+        # les doigts se referment : autour de la ligne des jointures, du côté qui rapproche le majeur du pouce
+        k = (arm.bones["pinky_01" + g].head_local - arm.bones["index_01" + g].head_local).normalized()
+        bout, pouce, pivot = arm.bones["middle_03" + g].tail_local, arm.bones["thumb_03" + g].tail_local, arm.bones["middle_01" + g].head_local
+        if (Quaternion(k, .5) @ (bout - pivot) + pivot - pouce).length > (bout - pouce).length:
+            k = -k
+        for doigt, pli in (("index", .75), ("middle", 1.0), ("ring", 1.15), ("pinky", 1.3)):
+            for i, a in ((1, 20), (2, 34), (3, 24)):
+                tourner(f"{doigt}_0{i}{g}", Quaternion(k, math.radians(a * pli)))
+    vl.update()
+    vl.objects.active = corps
+    for m in list(corps.modifiers):
+        bpy.ops.object.modifier_apply(modifier=m.name)
+    vl.objects.active = ao
+    bpy.ops.object.mode_set(mode="POSE")
+    bpy.ops.pose.armature_apply(selected=False)
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+    # --- à la taille, pieds au sol
+    zs = [v.co.z for v in V]
+    k = c["taille"] / (max(zs) - min(zs))
+    mise = Matrix.Translation((0, 0, -min(zs) * k)) @ Matrix.Scale(k, 4)
+    corps.data.transform(mise)
+    arm.transform(mise)
+
+    # --- les attaches et les os fondus dans ceux des goules
+    def notre(n_):
+        if n_.split("_")[0] in DOIGTS:
+            return "main" + ("_g" if n_.endswith("_l") else "_d")
+        return OS_MPFB.get(n_) or {"spine_02": "ventre", "ball_l": "pied_g", "ball_r": "pied_d"}.get(n_)
+
+    groupes = {g.index: notre(g.name) for g in corps.vertex_groups}
+    poids = []
+    for v in V:
+        w = {}
+        for g in v.groups:
+            if groupes[g.group]:
+                w[groupes[g.group]] = w.get(groupes[g.group], 0) + g.weight
+        m = min(1.0, w.pop("machoire", 0))
+        somme = sum(w.values())
+        w = {n_: x / somme * (1 - m) for n_, x in w.items()}
+        if m > 0:
+            w["machoire"] = m
+        poids.append(w)
+    corps.vertex_groups.clear()
+    attacher(corps, poids)
+    vl.objects.active = ao
+    bpy.ops.object.mode_set(mode="EDIT")
+    E = arm.edit_bones
+    yeux = {n_: E[n_].head.copy() for n_ in ("oeil_g", "oeil_d")}
+    for b in E:
+        b.use_connect = False
+    E["spine_03"].parent = E["spine_01"]
+    E["spine_01"].tail = E["spine_03"].head
+    for l in ("_l", "_r"):
+        E["hand" + l].tail = E["middle_02" + l].head  # l'os de la main va jusqu'au milieu des doigts
+    for b in list(E):
+        if b.name in OS_MPFB:
+            b.name = OS_MPFB[b.name]
+        else:
+            E.remove(b)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    assert len(arm.bones) == 20 and arm.bones["bassin"].parent is None, [b.name for b in arm.bones]
+    ao.name = arm.name = "squelette"
+    corps.name = corps.data.name = "corps"
+    corps.modifiers.new("squelette", "ARMATURE").object = ao
+    habiller(corps, arm, c, yeux)
+
+    # --- provisoire : une couleur unie par pièce (une case de l'image chacune), en attendant les matières du style commun
+    for p in corps.data.polygons:
+        p.use_smooth = True
+    attr = corps.data.color_attributes.new("Ombre", "BYTE_COLOR", "CORNER")
+    for b in attr.data:
+        b.color = (1, 1, 1, 1)
+    corps.data.color_attributes.active_color = attr
+    vl.objects.active = corps
+    bpy.ops.paint.vertex_color_dirt(blur_strength=1.0, blur_iterations=2, clean_angle=math.pi, dirt_angle=0.0, dirt_only=True)  # les creux s'assombrissent
+    atlas = np.ones((64, 64, 4), np.float32)
+    for i, teinte in enumerate(CASES.values()):
+        atlas[:, i * 8:i * 8 + 8, :3] = hexa(c.get(teinte) or TEINTES[teinte])
+    image = bpy.data.images.new("goule", 64, 64)
+    image.pixels.foreach_set(atlas.ravel())
+    image.pack()
+    corps.data.materials.clear()
+    matiere(corps, image)
+    return corps, ao, atlas
+
+
+def habiller(corps, arm, c, yeux):
+    """Les vêtements, taillés dans le corps lui-même : les faces couvertes sont recopiées, écartées du corps pour que le tissu tombe droit,
+    lissées, plissées ; elles gardent les attaches de la peau qu'elles couvrent, donc elles suivent les mouvements. La peau cachée est ôtée.
+    Tenue de la goule de base, d'après docs/EPOQUE.md : chemise et pantalon larges de coton, tablier de toile des gens du marché, pieds nus."""
+    H = c["taille"] / 1.66
+    bm = bmesh.new()
+    bm.from_mesh(corps.data)
+    dv, uv = bm.verts.layers.deform.verify(), bm.loops.layers.uv.verify()
+    noms = [g.name for g in corps.vertex_groups]
+    peau, faces_peau = list(bm.verts), list(bm.faces)
+    dehors = {v: v.co.copy() for v in peau}  # le point le plus dehors au-dessus de chaque sommet de peau : la peau, puis ce qui la couvre
+
+    def teindre(faces, nom):
+        for f in faces:
+            for b in f.loops:
+                b[uv].uv = ((list(CASES).index(nom) * 8 + 4) / 64, .5)
+
+    teindre(faces_peau, "peau")
+    W = {v: {noms[i]: w for i, w in v[dv].items()} for v in peau}
+    N = {v: v.normal.copy() for v in peau}
+
+    def part(v, *os_):  # la part d'un sommet tenue par ces os, des deux côtés
+        return sum(w for n_, w in W[v].items() if n_.split("_")[0] in os_)
+
+    def frange(p, f=9.0):  # un bord déchiré : entre -1 et 1
+        return noise.noise(p * f / H)
+
+    def autour(p, a, b):  # ce qui sépare p de l'axe a-b : le vecteur, à plat sur l'axe
+        d = b - a
+        return p - (a + d * max(0.0, min(1.0, (p - a).dot(d) / d.length_squared)))
+
+    def tomber(v, rayon_, ecart):  # le tissu ne colle pas : au moins « ecart » de la peau, et pas plus près de l'axe que « rayon_ »
+        r = ecart.length
+        return ecart * (max(r + .012 * H, rayon_) / r - 1)
+
+    def piece(nom, couvre, pousse, lisse):
+        dedans = {v for v in peau if couvre(v)}
+        geom = bmesh.ops.duplicate(bm, geom=[f for f in faces_peau if all(v in dedans for v in f.verts)])
+        faces = {f for f in geom["geom"] if isinstance(f, bmesh.types.BMFace)}
+        teindre(faces, nom)
+        morceaux = []  # un bord déchiré laisse des lambeaux détachés : on ne garde que le grand morceau
+        while faces:
+            morceau, pile = set(), [next(iter(faces))]
+            while pile:
+                f = pile.pop()
+                if f in faces:
+                    faces.discard(f)
+                    morceau.add(f)
+                    pile += [g for e in f.edges for g in e.link_faces]
+            morceaux.append(morceau)
+        morceaux.sort(key=len)
+        bmesh.ops.delete(bm, geom=[f for m in morceaux[:-1] for f in m], context="FACES")
+        neufs = {n: v for v, n in geom["vert_map"].items() if isinstance(v, bmesh.types.BMVert) and v in dedans and n.is_valid}
+        dedans = set(neufs.values())
+        for n, v in neufs.items():
+            W[n], N[n] = W[v], N[v]
+            n.co = v.co + pousse(v)
+        for _ in range(lisse):
+            bmesh.ops.smooth_vert(bm, verts=list(neufs), factor=.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+        for n, v in neufs.items():  # le lissage ne doit pas rentrer le tissu dans ce qu'il couvre
+            n.co += N[v] * max(0.0, .007 * H - (n.co - dehors[v]).dot(N[v]))
+        return dedans, neufs
+
+    # --- le pantalon : large, tombant droit de la hanche, l'ourlet déchiré à mi-mollet
+    fourche = min(v.co.z for v in peau if abs(v.co.x) < .01 * H and part(v, "bassin") > .5)
+    hanche = {g: arm.bones["cuisse" + g].head_local for g in ("_g", "_d")}
+
+    def couvre_pantalon(v):
+        z = v.co.z / H
+        return part(v, "bassin", "cuisse", "jambe", "ventre") > .5 and (.2 + .045 * frange(v.co)) < z < .99
+
+    def pousse_pantalon(v):
+        p, s = v.co, 1 if v.co.x > 0 else -1
+        a = hanche["_g" if s > 0 else "_d"]
+        large = (.094 - .014 * (fourche - p.z) / (fourche - .2 * H)) * H * c["bouffant"]
+        droit = tomber(v, large, Vector((p.x - a.x, p.y - a.y, 0)))
+        k = marche_douce(fourche - .02 * H, fourche + .07 * H, p.z)  # au-dessus de la fourche, il suit le bassin
+        d = droit * (1 - k) + N[v] * .016 * H * k
+        d.x = s * max(s * (p.x + d.x), .004 * H) - p.x  # une jambe ne traverse pas l'autre
+        return d
+
+    sous_pantalon, pantalon = piece("pantalon", couvre_pantalon, pousse_pantalon, 5)
+
+    # --- la chemise : large, par-dessus le pantalon, manches roulées au coude, pan déchiré
+    coude = {g: arm.bones["avantbras" + g].head_local for g in ("_g", "_d")}
+    dos = Vector((0, sum(v.co.y for v in peau if part(v, "ventre") > .5) / sum(1 for v in peau if part(v, "ventre") > .5), 0))
+
+    def cote(v):
+        return "_g" if v.co.x > 0 else "_d"
+
+    def couvre_chemise(v):
+        z = v.co.z / H
+        manche = part(v, "avantbras") if (v.co - coude[cote(v)]).length < (.05 + .012 * frange(v.co, 14)) * H else 0
+        haut = part(v, "ventre", "poitrine", "epaule", "bras") + manche
+        pan = part(v, "bassin", "cuisse") if z > .78 + .03 * frange(v.co, 6) else 0
+        return haut + pan > .5 and part(v, "cou", "tete") < .35
+
+    def pousse_chemise(v):
+        p, g = v.co, cote(v)
+        torse, bras_ = part(v, "ventre", "poitrine", "bassin", "cuisse"), part(v, "bras", "avantbras")
+        e = Vector((p.x - dos.x, p.y - dos.y, 0))
+        ample = 1 / math.hypot(e.x / (.178 * H * c["carrure"] * c["maigre"]), e.y / (.128 * H * c["maigre"])) if e.length else 1  # une ellipse autour du dos
+        k = 1 - marche_douce(1.12 * H, 1.26 * H, p.z)  # sous les aisselles elle tombe droit ; aux épaules elle suit le corps
+        d = (tomber(v, e.length * ample, e) * k + N[v] * .012 * H * (1 - k)) * torse
+        e = autour(p, arm.bones["bras" + g].head_local, coude[g]) if (p - coude[g]).dot(arm.bones["avantbras" + g].vector) < 0 else autour(p, coude[g], arm.bones["avantbras" + g].tail_local)
+        d += tomber(v, .05 * H * c["bras"], e) * bras_
+        return d + N[v] * .012 * H * max(0.0, 1 - torse - bras_)
+
+    sous_chemise, chemise = piece("chemise", couvre_chemise, pousse_chemise, 4)
+
+    # --- les plis : le tissu pend en plis droits sous la poitrine et le long des jambes, et se casse en anneaux sur les manches
+    for n, v in list(pantalon.items()) + list(chemise.items()):
+        p = n.co
+        a = hanche[cote(v)] if n in pantalon and p.z < fourche else dos
+        tour = math.atan2(p.x - a.x, a.y - p.y)
+        pend = .6 * math.sin(tour * 7 + 3 * frange(p, 2.5)) + .4 * math.sin(tour * 13 + 5 * frange(p + Vector((3, 0, 0)), 2))
+        pend *= marche_douce(1.3 * H, 1.1 * H, p.z) if n in chemise else 1  # rien sur les épaules
+        casse = math.sin(p.z / H * 80 + 4 * frange(p, 3))
+        bras_ = part(v, "bras", "avantbras")
+        n.co += N[v] * H * (.008 * pend * (1 - bras_) + .005 * casse * bras_)
+        dehors[v] = n.co.copy()
+
+    # --- le tablier des gens du marché : une toile cousue à part, qui pend à plat de la taille aux genoux, déchirée en biais ; son lien fait le tour
+    if c["tablier"]:
+        face_ = [(v, dehors[v]) for v in peau if N[v].y < -.3 and abs(v.co.x) < .17 * H and .42 * H < v.co.z < 1.02 * H]
+        nx, nz = 17, 24
+        grille = {}
+
+        def suit(n, pres):  # un sommet cousu à part suit ce qu'il touche
+            for v, _ in pres:
+                for k_, w in W[v].items():
+                    n[dv][noms.index(k_)] = n[dv].get(noms.index(k_), 0) + w / len(pres)
+
+        for i in range(nx):
+            x = (-.135 + .27 * i / (nx - 1)) * H
+            bas = .5 + .17 * i / nx + .02 * frange(Vector((x, 0, 0)), 14)  # le bas, déchiré en biais
+            for j in reversed(range(nz)):  # de la taille vers le bas : la toile pend, elle ne revient jamais en arrière
+                z = (bas + (.975 - bas) * j / (nz - 1)) * H
+                pres = sorted(face_, key=lambda vd: (vd[1].x - x) ** 2 + (vd[1].z - z) ** 2)[:4]
+                y = min(d.y for _, d in pres) - .006 * H
+                n = grille[i, j] = bm.verts.new((x, min(y, grille[i, j + 1].co.y) if j < nz - 1 else y, z))
+                suit(n, pres)  # le ventre, puis les deux cuisses
+        for _ in range(2):  # pas de marche d'une colonne à l'autre
+            for (i, j), n in grille.items():
+                n.co.y = min(n.co.y, sum(grille[k, j].co.y for k in (max(i - 1, 0), i, min(i + 1, nx - 1))) / 3)
+        teindre([bm.faces.new((grille[i, j], grille[i + 1, j], grille[i + 1, j + 1], grille[i, j + 1])) for i in range(nx - 1) for j in range(nz - 1)], "tablier")
+        for n in grille.values():
+            n.co.y -= .004 * H * math.sin(n.co.x / H * 60 + 2 * frange(n.co, 3)) * (1 - n.co.z / H)  # quelques plis, plus marqués vers le bas
+        # le lien : un ruban qui fait le tour de la taille, posé sur ce qu'il serre
+        taille_ = [(v, dehors[v]) for v in peau if abs(v.co.z / H - .972) < .03 and part(v, "ventre", "bassin", "poitrine") > .5]
+        tour = []
+        for i in range(40):
+            a = TAU * i / 40
+            sens_ = Vector((math.sin(a), -math.cos(a), 0))
+            pres = sorted(taille_, key=lambda vd: -(vd[1] - dos).normalized().dot(sens_))[:3]
+            r = max((d - dos).dot(sens_) for _, d in pres) + .005 * H
+            r = max(r, (-grille[min(nx - 1, max(0, round((r * sens_.x / H + .135) / .27 * (nx - 1)))), nz - 1].co.y + dos.y) / max(.2, -sens_.y) + .003 * H) if sens_.y < -.75 else r
+            paire = [bm.verts.new((dos.x + r * sens_.x, dos.y + r * sens_.y, (.972 + dz) * H)) for dz in (-.008, .008)]
+            for n in paire:
+                suit(n, pres)
+            tour.append(paire)
+        teindre([bm.faces.new((tour[i][0], tour[i - 1][0], tour[i - 1][1], tour[i][1])) for i in range(40)], "ceinture")
+
+    # --- les yeux : deux billes laiteuses, tenues par la tête
+    for o in yeux.values():
+        bille = bmesh.ops.create_uvsphere(bm, u_segments=10, v_segments=6, radius=.0122 * H, matrix=Matrix.Translation(o))["verts"]
+        for v in bille:
+            v[dv][noms.index("tete")] = 1.0
+        teindre({f for v in bille for f in v.link_faces}, "oeil")
+
+    # --- la peau cachée s'en va : on garde quatre rangs sous les bords, pour qu'aucun trou ne se voie
+    caches = sous_pantalon | sous_chemise
+    bord = {v for v in caches if any(e.other_vert(v) not in caches for e in v.link_edges)}
+    for _ in range(3):
+        bord |= {e.other_vert(v) for v in bord for e in v.link_edges}
+    profond = caches - bord
+    bmesh.ops.delete(bm, geom=[f for f in faces_peau if all(v in profond for v in f.verts)], context="FACES")
+    bm.normal_update()
+    bm.to_mesh(corps.data)
+    bm.free()
+
+
+def attacher(corps, poids):  # les attaches d'un sommet : ses quatre os les plus forts, de somme 1
+    for n_ in sorted({n_ for w in poids for n_ in w}):
+        corps.vertex_groups.new(name=n_)
+    for i, w in enumerate(poids):
+        gros = sorted(w.items(), key=lambda kv: -kv[1])[:4]
+        somme = sum(v for _, v in gros)
+        for n_, v in gros:
+            corps.vertex_groups[n_].add([i], v / somme, "REPLACE")
+
+
+def matiere(corps, image):  # une seule matière, mate, qui lit l'image
+    mat = bpy.data.materials.new("goule")
+    mat.use_backface_culling = False
+    bsdf = mat.node_tree.nodes["Principled BSDF"]
+    tex = mat.node_tree.nodes.new("ShaderNodeTexImage")
+    tex.image = image
+    mat.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value, bsdf.inputs["Metallic"].default_value = 1.0, 0.0
+    corps.data.materials.append(mat)
+
+
+def tubes(nom, c):
+    """Le corps du premier lot, en tubes : le maillage, sa texture peinte, son squelette. Rend (corps, squelette, atlas)."""
     scene, vl = bpy.context.scene, bpy.context.view_layer
-    scene.render.fps = IPS
     K, OS = modeler(c)
 
     # ------------------------------------------------------------------ l'atlas : une case par pièce, rangées par étagères
@@ -582,16 +956,9 @@ def fabriquer(nom, c):
         attr.data[b.index].color = (o, o, o, 1)
     for p in mesh.polygons:
         p.use_smooth = True
-    mat = bpy.data.materials.new("goule")
-    mat.use_backface_culling = False
-    bsdf = mat.node_tree.nodes["Principled BSDF"]
-    tex = mat.node_tree.nodes.new("ShaderNodeTexImage")
-    tex.image = image
-    mat.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
-    bsdf.inputs["Roughness"].default_value, bsdf.inputs["Metallic"].default_value = 1.0, 0.0
-    mesh.materials.append(mat)
     corps = bpy.data.objects.new("corps", mesh)
     scene.collection.objects.link(corps)
+    matiere(corps, image)
 
     # ------------------------------------------------------------------ squelette et attaches
     arm = bpy.data.armatures.new("squelette")
@@ -605,15 +972,21 @@ def fabriquer(nom, c):
         if parent:
             b.parent = arm.edit_bones[parent]
     bpy.ops.object.mode_set(mode="OBJECT")
-    for n_, *_ in OS:
-        corps.vertex_groups.new(name=n_)
-    for i, w in enumerate(K.poids):
-        gros = sorted(w.items(), key=lambda kv: -kv[1])[:4]
-        somme = sum(v for _, v in gros)
-        for n_, v in gros:
-            corps.vertex_groups[n_].add([i], v / somme, "REPLACE")
+    attacher(corps, K.poids)
     corps.parent = ao
     corps.modifiers.new("squelette", "ARMATURE").object = ao
+    return corps, ao, atlas
+
+
+def fabriquer(nom, c):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene, vl = bpy.context.scene, bpy.context.view_layer
+    scene.render.fps = IPS
+    corps, ao, atlas = generer(c) if c["genere"] else tubes(nom, c)
+    arm = ao.data
+    OS = [b.name for b in arm.bones]
+    PTS = [v.co.copy() for v in corps.data.vertices]  # au repos
+    POIDS = [{corps.vertex_groups[g.group].name: g.weight for g in v.groups} for v in corps.data.vertices]
     PB = ao.pose.bones
     for pb in PB:
         pb.rotation_mode = "QUATERNION"
@@ -654,7 +1027,7 @@ def fabriquer(nom, c):
         a, b = developper(a), developper(b)
         return {n_: tuple(a.get(n_, (0, 0, 0))[i] + b.get(n_, (0, 0, 0))[i] for i in range(3)) for n_ in set(a) | set(b)}
 
-    pieds = {g: [i for i, w in enumerate(K.poids) if w.get("pied" + g, 0) > .9] for g in ("_g", "_d")}
+    pieds = {g: [i for i, w in enumerate(POIDS) if w.get("pied" + g, 0) > .9] for g in ("_g", "_d")}
     appuis = {}
 
     def clip(n_, images, f_pose, boucle_=False):  # une clé par image et par os ; le point le plus bas du corps est posé au sol à chaque image
@@ -816,9 +1189,9 @@ def fabriquer(nom, c):
     glisse = {n_: round(patine(n_), 2) for n_ in ("marche", "course")}
     # ce qu'il faut à la page pour faire tomber le corps : le rayon de chaque os, en mètres
     rayons = {}
-    for n_, tete, queue, _ in OS:
-        axe = (queue - tete)
-        liste = [((p - tete) - axe * ((p - tete).dot(axe) / axe.length_squared)).length for p, w in zip(K.pts, K.poids) if w.get(n_, 0) > .5]
+    for n_ in OS:
+        tete, axe = arm.bones[n_].head_local, arm.bones[n_].tail_local - arm.bones[n_].head_local
+        liste = [((p - tete) - axe * ((p - tete).dot(axe) / axe.length_squared)).length for p, w in zip(PTS, POIDS) if w.get(n_, 0) > .5]
         rayons[n_] = round(float(np.percentile(liste, 80)), 3) if liste else 0.03
     ao["rayons"] = json.dumps(rayons)
     utiliser(None)
@@ -834,6 +1207,7 @@ def fabriquer(nom, c):
         scene.view_settings.view_transform = "Standard"
         scene.display.shading.light, scene.display.shading.color_type = "STUDIO", "TEXTURE"
         scene.display.shading.show_specular_highlight = False
+        scene.display.shading.show_cavity = bool(c["genere"])
         scene.world = bpy.data.worlds.new("fond")
         scene.world.color = lineaire([.42, .44, .42])
         cam = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
@@ -883,7 +1257,7 @@ def fabriquer(nom, c):
                 + [(A["touche"], 2, "profil"), (A["touche"], 2, "face")], 6, (270, 450), 2.3, 1.0)
         if c["casse"]:
             planche(f"{nom}-casse.png", [(A["casse"], f, v_) for v_ in ("profil", "face") for f in (0, 12, 16, 22)], 4, (300, 500), 2.3, 1.0)
-        atl = bpy.data.images.new("atlas", ATLAS, ATLAS)
+        atl = bpy.data.images.new("atlas", atlas.shape[1], atlas.shape[0])
         atl.pixels.foreach_set(atlas.ravel())
         atl.filepath_raw, atl.file_format = os.path.join(PLANCHES, f"{nom}-atlas.png"), "PNG"
         atl.save()
@@ -908,7 +1282,7 @@ def fabriquer(nom, c):
     print(f"RESULTAT {nom} : {tris} triangles, {len(OS)} os, {len(data)} octets (image {image_octets}), {len(prims)} primitive(s), "
           f"hauteur {round(bb[2][1], 3)} m, largeur {round(bb[0][1] - bb[0][0], 3)} m, marche {ao['vitesse_marche']} m/s, course {ao['vitesse_course']} m/s, "
           f"clips {({k: round(v_, 3) for k, v_ in clips.items()})}, patinage {glisse}")
-    assert len(g["skins"]) == 1 and sorted(g["nodes"][j]["name"] for j in g["skins"][0]["joints"]) == sorted(o[0] for o in OS), "squelette"
+    assert len(g["skins"]) == 1 and sorted(g["nodes"][j]["name"] for j in g["skins"][0]["joints"]) == sorted(OS), "squelette"
     assert len(prims) == 1 and len(g.get("images", [])) == 1, "une seule matière et une seule image"
     assert all(k in prims[0]["attributes"] for k in ("COLOR_0", "TEXCOORD_0", "JOINTS_0", "WEIGHTS_0")), prims[0]["attributes"]
     for n_, images in DUR.items():
