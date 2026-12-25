@@ -29,7 +29,7 @@ Un passage entre deux zones : une porte, un escalier, le pont, le débouché de 
 Un passage entre deux murs, ou entre deux bords que le joueur ne peut pas sauter, où le plus court trajet à pied du milieu d'une issue au milieu de la suivante dépasse 10 m. Le flanc plein d'une rampe compte comme un mur.
 
 **Échantillon** :
-La page à part de l'étape E3, où le porteur compare les traitements et juge la barricade, la goule et les sons. On ne s'y bat pas pour un score : ni vagues, ni achats.
+La page à part de l'étape E3, où le porteur juge le style, la barricade, les goules et les sons. Le premier, livré le 2026-12-25, comparait trois traitements ; le second se fabrique après la page de direction. On ne s'y bat pas pour un score : ni vagues, ni achats.
 _Éviter_ : démo, maquette, vitrine
 
 **Traitement** :
@@ -136,11 +136,25 @@ Le second ennemi de E2 : plus grosse, plus lente, elle encaisse beaucoup plus de
 _Éviter_ : tank, boss, élite (réservé à l'extension)
 
 **Goule** :
-Ce qu'on voit à la place de la boule : dans l'échantillon à E3, dans le jeu à E6. Une créature de création propre, basse et ramassée (lecture de l'auteur, cahier § 8). Elle habille la boule sans changer son volume de jeu ; le code et la spec de E2 disent toujours « boule ».
+Un ennemi tel qu'on le voit : un ancien habitant du quartier, irradié, humain et debout, la peau craquelée en plaques claires, les yeux blancs (planches du porteur, 2026-12-25). Trois goules : la goule de base, la sprinteuse, la brute. Dans le jeu, les ennemis restent des sphères jusqu'à E6 ; le code et la spec de E2 disent toujours « boule ».
 _Éviter_ : zombie, mort-vivant, monstre, mutant
 
-**Goule blindée** :
-L'habillage de la boule blindée : la même créature en plus gros, couverte de plaques.
+**Goule de base** :
+La goule qui prend la place de la boule : lente, dangereuse par le nombre.
+
+**Brute** :
+La goule qui prend la place de la boule blindée : massive, plus lente, elle encaisse. À E5, elle trace son trajet sans tenir compte des barricades et les détruit : c'est le démolisseur du plan.
+_Éviter_ : démolisseur, destructeur, tank, boss
+
+**Sprinteuse** :
+La goule plus rapide que les autres ; elle entre à E5.
+_Éviter_ : sprinter, coureuse
+
+**Créature basse** :
+Les deux ennemis du premier échantillon de E3 (« goule » et « goule blindée » dans ses fichiers), refusés par le porteur le 2026-12-25.
+
+**Page de direction** :
+La page que le porteur valide avant toute fabrication du second échantillon : palette, liste de ce qui est détruit et usé, lumière, brume, ce que l'on verra des trois goules (`docs/DIRECTION_E3.html`).
 
 **Horde** :
 Les ennemis en jeu au même moment.
