@@ -33,7 +33,7 @@ La page à part de l'étape E3, où le porteur juge le style, la barricade, les 
 _Éviter_ : démo, maquette, vitrine
 
 **Traitement** :
-Une des trois façons de rendre le même décor dans l'échantillon (matières, lumière, brume, pluie). Le porteur en choisit une pour tout le jeu.
+Une des trois façons de rendre le même décor dans le premier échantillon (matières, lumière, brume, pluie). Le porteur devait en choisir une pour tout le jeu ; il n'en a retenu aucune.
 _Éviter_ : style (le style visé est le « réalisme rétro » du cahier), thème, filtre
 
 **Version de test** :
@@ -136,7 +136,7 @@ Le second ennemi de E2 : plus grosse, plus lente, elle encaisse beaucoup plus de
 _Éviter_ : tank, boss, élite (réservé à l'extension)
 
 **Goule** :
-Un ennemi tel qu'on le voit : un ancien habitant du quartier, irradié, humain et debout, la peau craquelée en plaques claires, les yeux blancs (planches du porteur, 2026-12-25). Trois goules : la goule de base, la sprinteuse, la brute. Dans le jeu, les ennemis restent des sphères jusqu'à E6 ; le code et la spec de E2 disent toujours « boule ».
+Un ennemi tel qu'on le voit : un humain irradié, debout, un ancien habitant du quartier à lire ses vêtements, la peau craquelée en plaques claires, les yeux blancs (planches du porteur, 2026-12-25). Trois goules : la goule de base, la sprinteuse, la brute. Dans le jeu, les goules n'entrent qu'à E6 ; d'ici là l'ennemi est dessiné à son volume de jeu : une sphère jusqu'à E4, puis le volume debout fixé à E4 (cahier § 8). Le code et la spec de E2 disent toujours « boule ».
 _Éviter_ : zombie, mort-vivant, monstre, mutant
 
 **Goule de base** :
@@ -144,7 +144,7 @@ La goule qui prend la place de la boule : lente, dangereuse par le nombre.
 
 **Brute** :
 La goule qui prend la place de la boule blindée : massive, plus lente, elle encaisse. À E5, elle trace son trajet sans tenir compte des barricades et les détruit : c'est le démolisseur du plan.
-_Éviter_ : démolisseur, destructeur, tank, boss
+_Éviter_ : destructeur, tank, boss ; démolisseur (nom du plan, à ne garder que pour y renvoyer)
 
 **Sprinteuse** :
 La goule plus rapide que les autres ; elle entre à E5.
@@ -272,7 +272,7 @@ Des centaines de départs et de directions tirés à graine sur un décor, sans 
 Un pas où le corps du joueur recoupe un élément du décor ou une construction debout, ou sort de la salle ou de l'arène.
 
 **Mesure** :
-Trente secondes avec 30 ennemis, en rendu 1920×1080, pendant lesquelles on compte les images en retard. Elle se lance du panneau de pause et se joue dans l'arène, dans une partie à part : le robot du circuit y parcourt la boucle, vu par ses yeux, au milieu de trente boules qui ne lui retirent rien, et la partie du joueur attend, intacte. Son résultat se lit à l'écran. Dans l'échantillon de style (E3), la mesure a la même durée, le même rendu et le même compte, mais se regarde d'une caméra fixe au fond de la ruelle, devant trente goules qui défilent, dans le traitement en cours ; la partie de mesure et son robot tournent en dessous, sans affichage.
+Trente secondes avec 30 ennemis, en rendu 1920×1080, pendant lesquelles on compte les images en retard. Elle se lance du panneau de pause et se joue dans l'arène, dans une partie à part : le robot du circuit y parcourt la boucle, vu par ses yeux, au milieu de trente boules qui ne lui retirent rien, et la partie du joueur attend, intacte. Son résultat se lit à l'écran. Dans l'échantillon de style (E3), la mesure a la même durée, le même rendu et le même compte, mais se regarde d'une caméra fixe au fond de la ruelle, devant trente ennemis qui défilent (les créatures basses du premier échantillon, dans le traitement en cours) ; la partie de mesure et son robot tournent en dessous, sans affichage.
 _Éviter_ : benchmark, test de performance
 
 **Image en retard** :
