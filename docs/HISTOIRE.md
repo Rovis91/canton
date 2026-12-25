@@ -4,62 +4,57 @@
 
 ## 1. En dix lignes
 
-1. Il y a une quarantaine d'années, la guerre s'est finie par des frappes nucléaires sur le port, plus bas sur le fleuve. Xiguan est resté debout, vitres soufflées.
-2. Quelques jours après, le fleuve a débordé et a laissé partout une **vase** grise, chargée de ce qui était retombé des bombes. Le poison n'est pas dans l'air : il est **en bas**, dans la vase, le canal, les puits. Il ne se voit pas.
-3. Ceux qui ont continué à boire et à manger « l'eau basse » ont changé en quelques années : ce sont les **goules**. Leur peau se craquelle comme de la vase qui sèche.
-4. Ceux qui sont montés vivre dans les étages et n'ont bu que la pluie des toits sont restés humains : les **Étages**. Volets clos, sans un bruit. On ne les voit jamais.
-5. Les goules dorment dans la vase des caves et des berges. Quand la pluie fait monter le canal, l'eau les réveille et les pousse vers le sec, groupe après groupe, de plus en plus loin : ce sont les vagues.
-6. Tu es le **veilleur** : un enfant des Étages, né après la guerre, dont c'est le tour de descendre. Tu fais du bruit exprès, dans le marché vide, pour que les goules viennent à toi et pas à ceux d'en haut.
-7. Les Étages te paient à la goule abattue et te descendent armes, soins et planches au bout d'une corde : ce sont les points d'achat.
-8. Trois goules, trois anciens métiers du quartier : les gens du marché (goule de base), la coursière (sprinteuse), le porteur du quai (brute).
-9. Quarante ans de pluie chaude, sans personne en bas : les banians et la mousse ont tout repris. Le vert vient de là.
-10. Le quartier se lit en trois couches : la vie d'avant, la guerre et la crue, puis les Étages. Chaque objet du décor appartient à l'une des trois.
+1. Il y a quarante ans, la guerre finit par des frappes nucléaires sur le port, plus bas sur le fleuve. Xiguan reste debout, vitres soufflées.
+2. Puis le fleuve déborde et laisse partout une **vase** grise. Le poison est là : **en bas**, dans la vase, le canal, les puits. Il ne se voit pas.
+3. Ceux qui ont continué à boire « l'eau basse » ont changé en quelques années : les **goules**. Leur peau craque comme de la vase qui sèche.
+4. Ceux qui sont montés vivre en haut, à l'eau de pluie, sont restés humains : les **Étages**. Volets clos, sans bruit ; on ne les voit jamais.
+5. Les goules dorment dans la vase. Quand la pluie fait monter le canal, l'eau les réveille, groupe après groupe : ce sont les vagues.
+6. Tu es le **veilleur** : un enfant des Étages dont c'est le tour de descendre. Tu fais du bruit exprès, pour qu'elles viennent à toi et pas à ceux d'en haut.
+7. Les Étages te paient à la goule et te descendent armes, soins et planches au bout d'une corde : les points d'achat.
+8. Trois goules, trois anciens métiers : gens du marché (goule de base), coursière (sprinteuse), porteur du quai (brute).
+9. Quarante ans de pluie chaude sans personne en bas : banians et mousse ont tout repris. Le vert vient de là.
+10. Chaque objet du décor date de l'une de trois couches : la vie d'avant, la guerre et la crue, les Étages.
 
 ## 2. Le joueur
 
-**Qui il est.** Le veilleur. Dans les villes chinoises d'autrefois, un veilleur de nuit faisait sa ronde en frappant un bambou ou un gong. Ici le métier est retourné : dans un quartier qui se tait depuis quarante ans, il est le seul qui a le droit de faire du bruit.
-
-**Pourquoi il est resté humain.** Il est né et a grandi au-dessus de la ligne de crue, et n'a jamais bu que la pluie des citernes. Il n'a rien de spécial : personne n'est protégé. Celui qui boit en bas pendant des années finit en bas.
-
-**Comment il est arrivé là.** Il n'a jamais mis le pied dans la rue : il connaît le quartier par les fenêtres et par ce que racontent les anciens. Ce soir le canal monte, et c'est son tour. L'échelle est remontée derrière lui ; elle ne redescend que quand l'eau baisse. Il découvre le sol en même temps que toi.
-
-**Pourquoi seul.** Un seul en bas, c'est un seul en danger, et un seul bruit à suivre. Les Étages sont peu nombreux, souvent âgés.
-
-**Pourquoi se battre plutôt que partir.** Il ne peut pas remonter. Autour, c'est la ville basse, pire encore. Et s'il se tait, les goules vont là où il y a de la vie : vers les étages, où une brute finit toujours par enfoncer une porte.
+- **Qui.** Le veilleur. Dans les villes chinoises d'autrefois, un veilleur de nuit faisait sa ronde en frappant un bambou. Ici le métier est retourné : dans un quartier qui se tait depuis quarante ans, il est le seul qui fait du bruit.
+- **Pourquoi humain.** Né après la guerre, au-dessus de la ligne de crue, il n'a bu que la pluie des citernes. Il n'a rien de spécial : qui boit en bas pendant des années finit en bas.
+- **Comment il est là.** Il n'a jamais mis le pied dans la rue. Ce soir le canal monte, c'est son tour. L'échelle est remontée derrière lui jusqu'à la décrue. Il découvre le sol en même temps que toi.
+- **Pourquoi seul.** Un seul en bas, c'est un seul en danger et un seul bruit à suivre. Les Étages sont peu nombreux, souvent âgés.
+- **Pourquoi se battre.** Il ne peut pas remonter, et autour c'est la ville basse, pire encore. S'il se tait, les goules vont vers la vie : vers les étages, où une brute finit par enfoncer une porte.
 
 | Dans le jeu | Dans l'histoire |
 |---|---|
-| Vagues de plus en plus dures | L'eau atteint d'abord les caves du quartier, puis les berges, puis la ville basse, immense. Chaque groupe vient de plus loin et il est plus nombreux. Tes coups de feu le guident. |
-| Intermède | Le calme entre deux groupes. L'écourter, c'est frapper le bambou du veilleur : appeler la suite au lieu de l'attendre. |
-| Argent, prime | Les **jetons du quai** : avant la guerre, les bâtons de bambou qui comptaient les charges des porteurs. Les Étages comptent les goules depuis les fenêtres : des jetons par goule, une prime quand le calme revient. Ils servent à partager entre les familles ce que la veille consomme. Il n'y en a jamais assez parce que les Étages ont peu. |
-| Points d'achat | Un panier au bout d'une corde, sous un volet fermé marqué d'orange. Ni visage ni voix. Il ne descend que pendant le calme. **Armurerie** : ce qui reste des armes du poste de contrôle. **Infirmerie** : l'herboristerie du quartier, ses remèdes et ce que savent les anciens (les atouts). **Atelier** : les anciens ateliers. |
-| Pistolet toujours chargé | Le pistolet de la veille, passé de veilleur en veilleur ; ses cartouches sont refaites à l'atelier. Les autres armes tirent des munitions de guerre, rares. |
-| Barricades à relever | Les cadres ont été posés il y a longtemps par les Étages aux passages qui comptent. Les planches sont leurs portes et leurs volets : précieuses, donc payantes. |
-| Munitions lâchées | Certaines goules ont encore en poche ce qu'elles portaient : gardes du poste, pillards des premières semaines. |
-| Mort, score, « Rejouer » | Le jeu ne montre pas la fin de la nuit. Le score dit combien de groupes tu as retenus. Rejouer, c'est une autre nuit de crue et un autre veilleur. |
+| Vagues de plus en plus dures | L'eau atteint les caves du quartier, puis les berges, puis la ville basse, immense : chaque groupe vient de plus loin, plus nombreux. Tes coups de feu le guident. |
+| Intermède | Le calme entre deux groupes. L'écourter, c'est frapper le bambou : appeler la suite au lieu de l'attendre. |
+| Argent, prime | Les **jetons du quai**, les anciens bâtons qui comptaient les charges des porteurs. Les Étages comptent les goules depuis les fenêtres et paient ; ils ont peu, donc il en manque toujours. |
+| Points d'achat | Un panier au bout d'une corde, sous un volet fermé marqué d'orange, qui ne descend que pendant le calme. **Armurerie** : les armes laissées au poste de contrôle. **Infirmerie** : l'herboristerie, ses remèdes et ce que savent les anciens (les atouts). **Atelier** : les anciens ateliers. |
+| Barricades à relever | Des cadres posés depuis longtemps par les Étages. Les planches sont leurs portes et leurs volets : précieuses, donc payantes. |
+| Pistolet, munitions lâchées | Le pistolet de la veille, dont l'atelier refait les cartouches. Les munitions de guerre sont rares ; des goules en ont encore en poche (gardes du poste, pillards). |
+| Mort, score, « Rejouer » | Le jeu ne montre pas la fin de la nuit. Le score dit combien de groupes tu as retenus. Rejouer : une autre nuit de crue, un autre veilleur. |
 
 ## 3. Les goules
 
-**Ce qui les a fait changer.** La vase. Ce n'est pas une maladie qui s'attrape : une goule ne transmet rien. C'est une dose qui s'accumule pendant des années chez ceux qui ont continué à tirer l'eau des puits, à manger le poisson du canal, à travailler les pieds dans l'eau. La peau se couvre de plaques claires, d'abord là où l'eau touchait. Les yeux blanchissent : elles voient mal de loin et entendent très bien. Elles ne vieillissent presque plus, mangent à peine et dorment des mois enfouies dans la vase, comme certains poissons attendent la pluie dans la boue sèche. C'est pour cela que ce sont encore les habitants d'il y a quarante ans, dans leurs vêtements. Elles ne reconnaissent plus personne, et elles se réveillent affamées.
+**Ce qui les a fait changer.** La vase. Rien ne s'attrape : c'est une dose qui s'accumule pendant des années chez ceux qui ont continué à tirer l'eau des puits, à manger le poisson du canal, à travailler les pieds dans l'eau. La peau se couvre de plaques claires là où l'eau touchait. Les yeux blanchissent : elles voient mal de loin, entendent très bien. Elles ne vieillissent presque plus et dorment des mois enfouies dans la vase, comme certains poissons attendent la pluie dans la boue. Ce sont donc encore les habitants d'il y a quarante ans, dans leurs vêtements. Elles ne reconnaissent personne et se réveillent affamées.
 
 **Les factions.**
 
-- **Les Étages** : les humains du quartier. En haut, à l'eau de pluie, en silence. Ils marquent d'orange ce qui compte.
-- **Les goules** : ceux d'en bas. Pour les Étages, ce sont des parents ; les anciens disent « les voisins ».
-- **Le Contrôle** : l'administration militaire du temps de guerre (rationnement, poste du quai). Partie la première année. Il en reste des affiches, un poste, des armes.
-- **Les Bateliers**, pour plus tard : des humains qui vivent sur l'eau, en aval, sans jamais toucher la berge. Ce sont eux qu'on entendra à la radio.
+- **Les Étages** : les humains du quartier. En haut, à l'eau de pluie, en silence.
+- **Les goules** : ceux d'en bas. Pour les Étages ce sont des parents ; les anciens disent « les voisins ».
+- **Le Contrôle** : l'administration militaire du temps de guerre (rations, poste du quai), partie la première année. Il en reste des affiches, un poste, des armes.
+- **Les Bateliers**, pour plus tard : des humains qui vivent sur l'eau, en aval. Ce sont eux qu'on entendra à la radio.
 
-**Pourquoi par vagues.** Elles ne s'organisent pas. L'eau qui monte les sort de leur sommeil, endroit après endroit, et le bruit du veilleur les rassemble au même point.
+**Pourquoi par vagues.** Elles ne s'organisent pas : l'eau les réveille endroit après endroit, et le bruit du veilleur les rassemble au même point.
 
 | Goule | Qui c'était | Sa mutation | Ce que cela explique |
 |---|---|---|---|
-| Goule de base | Les gens du marché : marchands (le tablier de ta planche), clients, familles du rez-de-chaussée. Les plus nombreux avant, les plus nombreux après. | Ils buvaient et se lavaient à l'eau basse : plaques au visage et aux avant-bras, articulations raides. | Lente, dangereuse par le nombre. |
-| Sprinteuse | Les coursières et conducteurs de vélo-taxi : toujours en route, jamais les pieds dans l'eau, des bandes aux mollets. | La vase raidit ce qu'elle touche. Elle leur a pris les bras et le cou, pas les jambes. | Maigre, penchée en avant, rapide. |
-| Brute | Les porteurs du quai : bottes, corde à la taille, gilet rembourré pour la charge. | Les pieds dans l'eau toute la journée, la charge toujours sur la même épaule : les plaques y sont devenues épaisses comme des écailles. | Elle encaisse. Elle refait le trajet des porteurs, tout droit du quai vers la halle, et pousse ce qui barre comme une caisse : elle casse les barricades sans chercher de détour. |
+| Goule de base | Les gens du marché : marchands (le tablier de ta planche), clients, familles du rez-de-chaussée. | Ils buvaient et se lavaient à l'eau basse : plaques au visage et aux avant-bras, articulations raides. | Lente ; la plus nombreuse, comme avant. |
+| Sprinteuse | Les coursières et conducteurs de vélo-taxi : toujours en route, jamais les pieds dans l'eau, des bandes aux mollets. | La vase raidit ce qu'elle touche : elle leur a pris les bras et le cou, pas les jambes. | Maigre, penchée en avant, rapide. |
+| Brute | Les porteurs du quai : bottes, corde à la taille, gilet rembourré. | Les pieds dans l'eau, la charge sur la même épaule : les plaques y sont épaisses comme des écailles. | Elle encaisse. Elle refait le trajet des porteurs, tout droit du quai à la halle, et pousse ce qui barre comme une caisse. |
 
-**Une quatrième, si tu en veux une** (pour E5, rien d'imposé) : la **crieuse**, une ancienne vendeuse à la criée à qui la mutation a laissé la voix. Elle n'attaque pas ; son cri fait presser le pas aux goules autour d'elle. Sa raison : dans ce monde, le bruit est le danger.
+**Une quatrième, si tu en veux une** (E5, rien d'imposé) : la **crieuse**, une ancienne vendeuse à la criée qui a gardé sa voix. Elle n'attaque pas ; son cri fait presser le pas aux goules autour d'elle. Sa raison : ici, le bruit est le danger.
 
-**L'orange.** Sur tes trois planches, chaque goule porte un chiffon orange. Proposition : c'est la marque des Étages, taillée dans la toile de signalisation que le Contrôle a laissée à l'entrepôt. Ils l'ont nouée à ceux des leurs qui commençaient à changer, avant de les laisser descendre. Ils la nouent aussi aux paniers et aux cadres des barricades. L'orange reste donc la couleur des interactions et des dangers (cahier § 1) : « regarde ici ».
+**L'orange.** Sur tes planches, chaque goule porte un chiffon orange. Proposition : c'est la marque des Étages, taillée dans la toile de signalisation laissée par le Contrôle. Ils l'ont nouée à ceux des leurs qui commençaient à changer, avant de les laisser descendre ; ils la nouent aussi aux paniers et aux cadres des barricades. L'orange reste la couleur des interactions et des dangers (cahier § 1).
 
 ## 4. Le quartier en trois temps
 
