@@ -48,24 +48,25 @@ export interface RobotJoueur {
   liberer(): void
 }
 
-/** Ce que le joueur a déjà commandé au panier et pas encore en main : sur son papier, en route, ou qui l'attend au pied de la grue. */
-const commande = ({ panier }: Etat): Article[] => [...panier.papier.map((a) => a.nom), ...panier.enRoute, ...panier.arrivee]
+/** Ce que le joueur a déjà commandé au panier et pas encore en main : sur son ticket, payé, en route, ou qui l'attend au pied de la grue. */
+const commande = ({ panier }: Etat): Article[] => [...panier.ticket, ...panier.paye, ...panier.enRoute, ...panier.arrivee]
 
 /**
  * L'article que la liste de la spec fait acheter à ce robot dans cet état, ou null s'il n'a plus rien à acheter. Au panier, un
- * article déjà commandé ne se recommande pas : sa touche le rayerait.
+ * article déjà commandé ne se recommande pas, et le ticket en cours compte comme dépensé.
  */
 export function articleVoulu(nom: NomRobot, etat: Etat, prix: Difficulte['prix']): Article | null {
   const { portees } = etat.arme
   const attendu = commande(etat)
-  const libre = (article: ArticleAPrix) => !attendu.includes(article) && prix[article] <= etat.argent
+  const argent = etat.liste?.reste ?? etat.argent
+  const libre = (article: ArticleAPrix) => !attendu.includes(article) && prix[article] <= argent
   if (etat.vie < etat.vieMax / 2 && libre('soins')) return 'soins'
   if (portees.some((portee) => portee.reserve === 0) && libre('munitions')) return 'munitions'
   if (nom === 'coureur') return null
   // Jamais achetés : une arme achetée reste portée, un atout acheté reste possédé.
   const acquis: string[] = [...portees.map((portee) => portee.nom), ...etat.atouts, ...attendu]
   const [moinsCher] = A_ACHETER_UNE_FOIS.filter((article) => !acquis.includes(article)).sort((a, b) => prix[a] - prix[b])
-  if (moinsCher && prix[moinsCher] <= etat.argent) return moinsCher
+  if (moinsCher && prix[moinsCher] <= argent) return moinsCher
   return etat.armure < JOUEUR.armure && libre('armure') ? 'armure' : null
 }
 
@@ -155,11 +156,12 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
         }
         const { panier } = pointsDAchat
         // Avec la commande au panier, une barricade tombée se repose d'un kit, à commander une vague à l'avance.
-        const kit = panier && nom === 'campeur' && pont && pont.solidite <= 0 && etat.kits < 1 && !commande(etat).includes('kit') && aPayer <= etat.argent
+        const kit = panier && nom === 'campeur' && pont && pont.solidite <= 0 && etat.kits < 1 && !commande(etat).includes('kit') && aPayer <= (etat.liste?.reste ?? etat.argent)
         // Ce qui l'attend au pied de la grue se prend d'abord.
         if (panier && etat.panier.arrivee.length) but ??= milieu(panier)
         else if (article) acheter(article)
         else if (kit && etat.compteARebours >= PAS_DE_RETOUR) acheter('kit')
+        else if (etat.panier.ticket.length && etat.liste?.point === 'panier') commandes.valider = true
         else if (nom === 'campeur' && pont && (panier ? pont.solidite <= 0 && etat.kits > 0 : pont.solidite < solidite && aPayer <= etat.argent) && etat.compteARebours >= PAS_DE_RETOUR) {
           if (etat.invite?.emplacement === BARRICADE && etat.invite.refus === null) commandes.interagir = true
           else but ??= DEVANT

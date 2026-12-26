@@ -90,7 +90,7 @@ _Éviter_ : barrière, planche, mur (un mur arrête aussi les balles et la vue)
 Remettre intacte une construction encore debout, pour une part de son prix ; détruite, elle se rachète plein prix.
 
 **Panier** :
-Le point d'achat du quartier, au pied de la grue du quai : le joueur y inscrit sa commande sur un papier pendant l'intermède, le panier remonte par le câble quand la vague commence et rapporte la commande quand elle finit ; la livraison attend le joueur dans son carré. Il remplace l'armurerie et l'infirmerie, qui restent celles de l'arène de E2.
+Le point d'achat du quartier, au pied de la grue du quai : le joueur y inscrit sa commande sur un ticket pendant l'intermède et la paie, le panier remonte par le câble quand la vague commence et rapporte la commande quand elle finit ; la livraison attend le joueur dans son carré. Il remplace l'armurerie et l'infirmerie, qui restent celles de l'arène de E2.
 _Éviter_ : boutique, magasin
 
 **Kit de barricade** :
@@ -107,7 +107,7 @@ La tyrolienne tendue de l'autre rive au mur de l'entrepôt, sur le quai : le jou
 _Éviter_ : tyrolienne (mot du porteur, à garder pour lui parler), téléphérique
 
 **Commande au panier** :
-Ce que le joueur demande par le panier : armes, munitions, soins, armure, atouts, kits. Elle se paie d'avance et arrive à l'intermède suivant (pour les munitions et les soins, à trancher avec le porteur). À ne pas confondre avec les Commandes, ce que le joueur ou un robot demande à la partie pendant un pas. Ce que le panier rapporte se dit « livraison du panier » ; « livraison » seul reste la remise d'une étape au porteur.
+Ce que le joueur demande par le panier : armes, munitions, soins, armure, atouts, kits. Elle s'écrit sur un ticket, qui en fait le total, se paie d'un coup et arrive à l'intermède suivant ; un ticket oublié n'est ni payé ni envoyé. À ne pas confondre avec les Commandes, ce que le joueur ou un robot demande à la partie pendant un pas. Ce que le panier rapporte se dit « livraison du panier » ; « livraison » seul reste la remise d'une étape au porteur.
 _Éviter_ : courses
 
 **Kit** :

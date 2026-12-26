@@ -1,6 +1,6 @@
 // Le jeu dans le navigateur : donne les commandes du clavier et de la souris à la partie, et l'affiche.
 import { Timer } from 'three'
-import { KITS_PAR_COMMANDE, type Article, type PointDAchat } from '../partie/achats.ts'
+import { type Article, type PointDAchat } from '../partie/achats.ts'
 import type { NomArme } from '../partie/arme.ts'
 import { DECORS, DECOR_DU_JEU } from '../partie/decors.ts'
 import type { NomDifficulte } from '../partie/difficulte.ts'
@@ -13,7 +13,7 @@ import { pasAJouer, sousGarde } from './horloge.ts'
 import { journalDuJeu, lireJournaux, rangerJournal, type Images } from './journaux.ts'
 import { RETARD_MS, compterImages, creerVeille, partieDeMesure, texteMesure } from './mesure.ts'
 import { chargerModules, creerAppel } from './modules.ts'
-import { CHIFFRES, TOUCHES, commandeChiffre, commandesClavier, rangDeMolette, tourner, type Vue } from './touches.ts'
+import { CHIFFRES, TOUCHES, commandeChiffre, commandeDuTicket, commandesClavier, rangDeMolette, tourner, type Vue } from './touches.ts'
 
 /** Le décor où le jeu se joue, et ses préréglages de difficulté. */
 const { decor, difficultes: DIFFICULTES } = DECORS[DECOR_DU_JEU]
@@ -142,6 +142,8 @@ const frappees = new Set<string>()
 const souris = { tir: false, viser: false }
 /** Un clic de tir attend son pas : relâché avant le pas suivant, il compte quand même. De même une touche chiffre (son rang) et un cran de molette (son sens). */
 let clicEnAttente = false
+/** Un clic droit, pour le ticket : il compte une fois. */
+let clicDroit = false
 let chiffre: number | null = null
 let molette = 0
 /** Au pied de la grue, on regarde le quartier, dos à l'eau. */
@@ -180,45 +182,41 @@ const POINTS: Record<PointDAchat, string> = { armurerie: 'Armurerie', infirmerie
 // Les emplacements de barricade, et ce que l'invite dit quand le geste est refusé.
 const REFUS_DE_POSE = { vague: 'entre les vagues seulement', dedans: 'Recule pour poser', tropCher: 'pas assez d’argent', sansKit: 'il te faut un kit, à commander au panier' }
 const emplacementALEcran = (nom: string) => decor.aLEcran?.emplacements[nom] ?? nom
-const ETATS: Record<EtatArticle, string> = { disponible: '', possede: ' — possédé', plein: ' — déjà au maximum', tropCher: ' — trop cher', inscrit: '' }
+const ETATS: Record<EtatArticle, string> = { disponible: '', possede: ' — possédé', plein: ' — déjà au maximum', tropCher: ' — trop cher', inscrit: ' — pas plus à la fois', commande: ' — déjà dans le panier' }
 /** Les articles d'une commande, comptés : « Fusil de chasse, Kit de barricade × 2 ». */
 const enListe = (articles: Article[]) => [...new Set(articles)].map((nom) => `${NOMS[nom]}${articles.filter((a) => a === nom).length > 1 ? ` × ${articles.filter((a) => a === nom).length}` : ''}`).join(', ')
 /** Ce que l'écran dit de l'état d'un article ; les munitions sans arme payante ont leur phrase. */
 const etatALEcran = (article: Article, etat: EtatArticle) => (article === 'munitions' && etat === 'plein' && !partie.etat.arme.portees[1] ? ' — aucune arme achetée' : ETATS[etat])
-/** Ce que le papier du panier dit sous un article : son effet, puis ce que sa touche fait ou ce qui l'empêche. */
-function noteDuPapier(a: NonNullable<Etat['liste']>['articles'][number]) {
-  const touche = a.etat === 'inscrit'
-    ? a.inscrits > 1 ? 'la touche les raye tous' : 'la touche le raye'
-    : a.nom === 'munitions' && a.etat === 'plein'
-      ? 'il te faut déjà une arme achetée en main ; une arme commandée arrive pleine'
-      : a.inscrits && a.nom === 'kit'
-        ? `la touche en ajoute un (${KITS_PAR_COMMANDE} au plus), puis les raye tous`
-        : etatALEcran(a.nom, a.etat).replace(' — ', '')
-  return [EFFETS[a.nom], touche].filter(Boolean).join(' — ')
-}
+/** Ce que le papier dit sous un article : son effet, puis ce qui empêche d'en ajouter. */
+const noteDuPapier = (a: NonNullable<Etat['liste']>['articles'][number]) =>
+  [EFFETS[a.nom], a.nom === 'munitions' && a.etat === 'plein' ? 'il te faut déjà une arme achetée en main ; une arme commandée arrive pleine' : etatALEcran(a.nom, a.etat).replace(' — ', '')].filter(Boolean).join(' — ')
 const balise = (nom: string, texte: string, classe = '') => Object.assign(document.createElement(nom), { textContent: texte, className: classe })
 /** Le papier déjà à l'écran : il n'est réécrit que s'il change. */
 let papierEcrit = ''
-function ecrirePapier(liste: Etat['liste'], argent: number) {
+/** La ligne du ticket que la molette a choisie. */
+let choisi = 0
+function ecrirePapier(liste: Etat['liste'], paye: Article[]) {
   element('achats').hidden = !liste
-  const cle = JSON.stringify([liste, argent])
+  const cle = JSON.stringify([liste, paye, choisi])
   if (cle === papierEcrit) return
   papierEcrit = cle
   if (!liste) return
+  const panier = liste.point === 'panier'
   const lignes = document.createElement('ol')
   for (const [rang, a] of liste.articles.entries()) {
-    const ligne = balise('li', '', a.inscrits ? 'inscrit' : a.etat === 'disponible' ? '' : 'non')
-    ligne.append(balise('kbd', String(rang + 1)), balise('span', `${NOMS[a.nom]}${a.inscrits > 1 ? ` × ${a.inscrits}` : ''}${a.inscrits ? ' — inscrit' : ''}`), balise('b', String(a.prix)))
+    const ligne = balise('li', '', `${a.inscrits ? 'inscrit' : a.etat === 'disponible' ? '' : 'non'}${panier && rang === choisi ? ' choisi' : ''}`)
+    ligne.append(balise('kbd', String(rang + 1)), balise('span', `${NOMS[a.nom]}${a.inscrits ? ` × ${a.inscrits}` : ''}`), balise('b', String(a.prix * (a.inscrits || 1))))
     const note = noteDuPapier(a)
-    if (note) ligne.append(balise('small', note))
+    // Au panier, la seule ligne choisie s'explique : le papier tient ainsi à l'écran.
+    if (note && (!panier || rang === choisi)) ligne.append(balise('small', note))
     lignes.append(ligne)
   }
-  const panier = liste.point === 'panier'
   element('achats').replaceChildren(
     balise('h2', panier ? 'Ta commande' : POINTS[liste.point]),
-    balise('p', panier ? 'Elle part quand la vague commence, et t’attend ici après.' : 'Une touche pour acheter.'),
+    balise('p', panier ? 'Molette : choisir. Clic gauche : ajouter. Clic droit : enlever.' : 'Une touche pour acheter.'),
     lignes,
-    balise('p', `Il te reste ${argent}.`),
+    ...(panier ? [balise('p', `Total : ${liste.total}`, 'total'), balise('p', liste.total ? 'E : payer et mettre dans le panier.' : paye.length ? `Dans le panier : ${enListe(paye)}.` : 'La commande part quand la vague commence, et t’attend ici après.')] : []),
+    balise('p', `${liste.total ? 'Il te restera' : 'Il te reste'} ${liste.reste}.`),
   )
 }
 
@@ -377,7 +375,7 @@ document.addEventListener('pointerlockchange', () => {
   // Le jeu n'a plus la souris : pause, ou fin de la partie.
   tenues.clear()
   frappees.clear()
-  souris.tir = souris.viser = clicEnAttente = false
+  souris.tir = souris.viser = clicEnAttente = clicDroit = false
   molette = 0
   chiffre = null
   afficherPanneau()
@@ -416,6 +414,7 @@ for (const type of ['mousedown', 'mouseup'] as const)
     }
     if (e.button === 0) souris.tir = type === 'mousedown'
     if (e.button === 0 && type === 'mousedown') clicEnAttente = true
+    if (e.button === 2 && type === 'mousedown') clicDroit = true
     if (e.button === 2) souris.viser = type === 'mousedown'
     e.preventDefault()
   })
@@ -512,7 +511,7 @@ function afficherEtat() {
   jauge('armure', armure, 100)
   ecrire('bourse', [`Argent ${argent}`, kits ? `Kits ${kits}` : '', ...atouts.map((a) => NOMS[a])].filter(Boolean).join(' · '))
   // La liste du point d'achat où se tient le joueur ; loin du panier, où en est la commande.
-  ecrirePapier(liste, argent)
+  ecrirePapier(liste, panier.paye)
   ecrire(
     'commande',
     liste
@@ -521,8 +520,10 @@ function afficherEtat() {
         ? `Au pied de la grue, ta livraison t’attend : ${enListe(panier.arrivee)}`
         : panier.enRoute.length
           ? `Commandé, livré après cette vague : ${enListe(panier.enRoute)}`
-          : panier.papier.length
-            ? `Sur ton papier, part avec la prochaine vague : ${enListe(panier.papier.map((a) => a.nom))}`
+          : panier.ticket.length
+            ? `Ton ticket n’est pas payé : ${enListe(panier.ticket)}`
+            : panier.paye.length
+              ? `Dans le panier, part avec la prochaine vague : ${enListe(panier.paye)}`
             : '',
   )
   // Devant un emplacement : ce qu'on peut y faire, le prix, et ce qui l'empêche ; pendant le geste, sa part faite.
@@ -598,13 +599,16 @@ function image(instant: number) {
     for (let n = 0; n < pas && !partie.etat.finie; n++) {
       avant = { joueur: partie.etat.joueur, ennemis: partie.etat.ennemis }
       // Une touche chiffre achète tant que la liste d'un point d'achat est affichée, et sinon change d'arme, comme la molette.
-      const { acheter, prendre } = commandeChiffre(chiffre, partie.etat.liste !== null)
+      const { liste } = partie.etat
+      const { acheter, prendre } = commandeChiffre(chiffre, liste !== null)
+      const ticket = liste?.point === 'panier' ? commandeDuTicket(choisi, liste.articles.length, { cran: molette, chiffre, ajoute: clicEnAttente, enleve: clicDroit, paie: frappees.has('KeyE') }) : null
+      if (ticket) choisi = ticket.choisi
       const commandes = robot
         ? robot.commandes(partie.etat)
         : robotJoueur
           ? robotJoueur.commandes(partie.etat)
-          : { ...COMMANDES_NEUTRES, ...commandesClavier(frappees.size ? new Set([...tenues, ...frappees]) : tenues), ...souris, ...vue, tir: souris.tir || clicEnAttente, acheter, prendre: prendre ?? (molette ? rangDeMolette(partie.etat.arme.enMain, partie.etat.arme.portees.length, molette) : null) }
-      clicEnAttente = false
+          : { ...COMMANDES_NEUTRES, ...commandesClavier(frappees.size ? new Set([...tenues, ...frappees]) : tenues), ...souris, ...vue, tir: souris.tir || clicEnAttente, acheter, prendre: prendre ?? (molette ? rangDeMolette(partie.etat.arme.enMain, partie.etat.arme.portees.length, molette) : null), ...ticket?.commandes }
+      clicEnAttente = clicDroit = false
       frappees.clear()
       molette = 0
       chiffre = null
@@ -628,9 +632,10 @@ function image(instant: number) {
         }
         if (evenement.type === 'vague') message = { texte: `Vague ${evenement.numero}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'prime') message = { texte: `Vague finie — prime : +${evenement.montant}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'rature') message = { texte: `Rayé : ${NOMS[evenement.article]} (+${evenement.prix})`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'rature') message = { texte: `Enlevé du ticket : ${NOMS[evenement.article]}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'livraison') message = { texte: `Livraison prise : ${enListe(evenement.articles)}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'achat') message = { texte: `${evenement.point === 'panier' ? 'Inscrit' : 'Acheté'} : ${NOMS[evenement.article]} (−${evenement.prix})`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'achat') message = { texte: evenement.point === 'panier' ? `Sur le ticket : ${NOMS[evenement.article]}` : `Acheté : ${NOMS[evenement.article]} (−${evenement.prix})`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'commande') message = { texte: `Commande payée : −${evenement.total}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'pose' || evenement.type === 'reparation')
           message = { texte: `Barricade ${evenement.type === 'pose' ? 'posée' : 'réparée'} : ${emplacementALEcran(evenement.emplacement)} (${evenement.prix ? `−${evenement.prix}` : 'un kit'})`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         // La chute suit la dernière frappe dans le même pas : son message remplace « attaquée ».
