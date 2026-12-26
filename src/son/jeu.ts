@@ -1,7 +1,7 @@
 // Ce qu'on entend d'une partie : `creerSuivi` lit son état à chaque image et en tire tous les bruits ; la partie n'en sait rien.
 // Le jeu passe par `brancher.ts`.
 import type { NomArme } from '../partie/arme.ts'
-import { distanceAuRayon, endroit, type Decor, type Pave } from '../partie/decor.ts'
+import { distanceAuRayon, endroit, type Decor, type Pave, type Volume } from '../partie/decor.ts'
 import type { EtatEnnemi } from '../partie/ennemis.ts'
 import { PAS } from '../partie/pas.ts'
 import type { Etat } from '../partie/partie.ts'
@@ -99,10 +99,9 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
         const degage = !murs.some((mur) => (distanceAuRayon([oreilles.x, oreilles.y, oreilles.z], ligne, mur) ?? 1) < 1)
         return { position, endroit: endroit(decor, sx, sp, sz) ?? ici, degage } satisfies Lecture
       }
-      const surEmplacement = (nom: string) => {
-        const { centre, taille } = etat.emplacements.find((e) => e.nom === nom)!.volume
-        return depuis(centre[0], centre[1] - taille[1] / 2, centre[2])
-      }
+      const estMur = (nom: string) => etat.emplacements.find((e) => e.nom === nom)?.sorte === 'mur'
+      const auVolume = ({ centre, taille }: Volume) => depuis(centre[0], centre[1] - taille[1] / 2, centre[2])
+      const surEmplacement = (nom: string) => auVolume(etat.emplacements.find((e) => e.nom === nom)!.volume)
 
       // Le joueur : ses pas, et ses pieds qui retombent.
       const metres = Math.hypot(x - joueur.x, z - joueur.z)
@@ -162,8 +161,10 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
           if (e.touche === 'cassable') moteur.jouer('barricade-coup', { plus: -4 })
         }
         else if (e.type === 'prime') moteur.jouer('vague-fin')
-        else if (e.type === 'frappe') moteur.jouer('barricade-coup', surEmplacement(e.emplacement))
-        else if (e.type === 'chute') moteur.jouer('barricade-casse', surEmplacement(e.emplacement))
+        else if (e.type === 'frappe') moteur.jouer(estMur(e.emplacement) ? 'mur-coup' : 'barricade-coup', surEmplacement(e.emplacement))
+        else if (e.type === 'chute') moteur.jouer(estMur(e.emplacement) ? 'mur-casse' : 'barricade-casse', surEmplacement(e.emplacement))
+        else if (e.type === 'demontage') moteur.jouer('demontage', auVolume(e.volume))
+        else if (e.type === 'pose' && estMur(e.emplacement)) moteur.jouer('mur-pose', surEmplacement(e.emplacement))
         // Une planche qu'on met en place : le même bois, moins fort.
         else if (e.type === 'pose' || e.type === 'reparation') moteur.jouer('barricade-coup', { ...surEmplacement(e.emplacement), plus: -6, vitesse: 1.2 })
         else if (e.type === 'allumage') {
