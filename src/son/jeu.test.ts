@@ -6,7 +6,9 @@ import type { EtatEnnemi } from '../partie/ennemis.ts'
 import { creerPartie, type Etat, type Evenement } from '../partie/partie.ts'
 import { creerRobotJoueur } from '../partie/robots.ts'
 import type { Lecture, Moteur } from './moteur.ts'
-import { creerSonDuJeu, creerSuivi } from './jeu.ts'
+import type { ImageDuJeu } from '../jeu/modules.ts'
+import { brancher } from './brancher.ts'
+import { creerSuivi } from './jeu.ts'
 
 interface Note extends Lecture {
   nom: string
@@ -93,7 +95,10 @@ function partieDePoche() {
       Object.assign(etat, { evenements: [] }, plus, { pas: etat.pas + 1, arme: { ...etat.arme, ...arme } })
       suivi.pas(etat, POCHE, 0)
     },
-    rejouer: () => (etat = nouvelle()),
+    rejouer() {
+      etat = nouvelle()
+      suivi.recommencer()
+    },
   }
 }
 
@@ -196,32 +201,75 @@ test('rejouer : tout se tait, le fond repart, et la goule 0 de la nouvelle parti
   expect(joues('goule-alerte')).toHaveLength(2)
 })
 
-test('pause : le son se suspend et reprend ; après la mort il finit sa phrase, puis se tait ; le volume attend le démarrage', async () => {
+const image = (plus: Partial<Etat> = {}, ecoule = 1 / 60) =>
+  ({ etat: { pas: 1, joueur: { x: 0, z: 0, pieds: 0, auSol: true }, arme: { portees: [{ nom: 'pistolet' }], enMain: 0, recharge: 0 }, ennemis: [], evenements: [], finie: false, ...plus }, vue: { lacet: 0, tangage: 0 }, ecoule }) as unknown as ImageDuJeu
+const TIR = { type: 'tir' } as Evenement
+async function branche() {
   const contexte = { currentTime: 0, state: 'running', suspend: vi.fn(), resume: vi.fn() }
   vi.stubGlobal('AudioContext', function () { return contexte })
-  const son = creerSonDuJeu()
+  const son = await brancher({ decor: POCHE })
   // Avant le premier clic, rien ne casse.
-  son.image(true)
   son.volume(0.5)
+  son.evenement(TIR)
+  son.image(image())
   expect(son.etat).toMatchObject({ contexte: 'absent', volume: 0.5 })
-  await son.demarrer()
-  expect(appels).toContain('volumeGeneral 0.5')
+  son.demarrer()
+  son.demarrer()
+  await Promise.resolve()
+  expect(appels.filter((a) => a.startsWith('volumeGeneral'))).toEqual(['volumeGeneral 0.5'])
   contexte.resume.mockClear()
-  son.image(false)
-  son.image(false)
+  return { son, contexte }
+}
+
+test('branché au jeu : tous les tirs d’une image de plusieurs pas, une seule fois', async () => {
+  const { son } = await branche()
+  son.evenement(TIR)
+  son.evenement(TIR)
+  son.image(image())
+  son.image(image())
+  expect(joues('tir-pistolet')).toHaveLength(2)
+})
+
+test('pause : le son se suspend et reprend ; après la mort il finit sa phrase, puis se tait, et une nouvelle partie le rend', async () => {
+  const { son, contexte } = await branche()
+  son.image(image())
+  son.pause(true)
+  marches.length = 0
+  son.image(image({}, 0))
+  son.image(image({}, 0))
   expect(contexte.suspend).toHaveBeenCalledTimes(1)
-  son.image(true)
+  expect(marches).toEqual([])
+  son.pause(false)
+  son.image(image())
   expect(contexte.resume).toHaveBeenCalledTimes(1)
-  const mort = { pas: 1, joueur: { x: 0, z: 0, pieds: 0, auSol: true }, arme: { portees: [{ nom: 'pistolet' }], enMain: 0, recharge: 0 }, ennemis: [], evenements: [], finie: true } as unknown as Etat
-  son.pas(mort, POCHE, 0)
+  // Le jeu rend la souris à la mort : la pause arrive juste après le dernier coup.
+  son.evenement({ type: 'coup' } as Evenement)
+  son.image(image({ finie: true }, 0))
+  son.pause(true)
   appels.length = 0
-  son.image(false)
   contexte.currentTime = 1.9
-  son.image(false)
+  son.image(image({ finie: true }, 0))
+  expect(joues('joueur-touche')).toHaveLength(1)
   expect(contexte.suspend).toHaveBeenCalledTimes(1)
   expect(appels).toEqual([])
   contexte.currentTime = 2.1
-  son.image(false)
+  son.image(image({ finie: true }, 0))
   expect(appels).toEqual(['taire'])
   expect(contexte.suspend).toHaveBeenCalledTimes(2)
+  son.pause(false)
+  son.nouvellePartie()
+  son.image(image())
+  expect(contexte.resume).toHaveBeenCalledTimes(2)
+  expect(appels).toContain('fond true')
+})
+
+test('un défaut du son n’arrête pas le jeu', async () => {
+  const { son, contexte } = await branche()
+  const erreur = vi.spyOn(console, 'error').mockImplementation(() => {})
+  son.evenement({ type: 'frappe', emplacement: 'inconnu' } as unknown as Evenement)
+  expect(() => son.image(image())).not.toThrow()
+  son.image(image())
+  expect(erreur).toHaveBeenCalledTimes(1)
+  expect(contexte.suspend).toHaveBeenCalled()
+  erreur.mockRestore()
 })

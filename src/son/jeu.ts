@@ -1,11 +1,5 @@
-// Le son du jeu : une seule fonction, `creerSonDuJeu`, que `src/jeu/` appelle en quatre endroits. Elle lit l'état de la partie à
-// chaque pas et en tire tout ce qu'on entend ; la partie n'en sait rien.
-//
-//   const son = creerSonDuJeu()
-//   son.demarrer()                         dans le clic qui lance la partie : le navigateur n'autorise le son qu'après un geste
-//   son.pas(partie.etat, decor, vue.lacet) après chaque `partie.avancer`
-//   son.image(enJeu)                       à chaque image, en jeu ou pas : c'est elle qui met le son en pause
-//   son.volume(0.8)                        quand le joueur bouge le réglage, de 0 à 1 ; avant `demarrer` aussi
+// Ce qu'on entend d'une partie : `creerSuivi` lit son état à chaque image et en tire tous les bruits ; la partie n'en sait rien.
+// Le jeu passe par `brancher.ts`.
 import tirDuJeu from '../jeu/tir.wav'
 import type { NomArme } from '../partie/arme.ts'
 import { distanceAuRayon, endroit, type Decor, type Pave } from '../partie/decor.ts'
@@ -14,7 +8,7 @@ import { PAS } from '../partie/pas.ts'
 import type { Etat } from '../partie/partie.ts'
 import { bruitDePas, type Endroit, type Position, type Sol } from './acoustique.ts'
 import { BANQUE, type Choix, type NomSon } from './banque.ts'
-import { creerMoteur, DEHORS, type Lecture, type Moteur, type Voix } from './moteur.ts'
+import { DEHORS, type Lecture, type Moteur, type Voix } from './moteur.ts'
 
 // Le porteur refuse que l'on remplace le tir du pistolet (2026-12-25) : le fichier d'origine passe par le moteur, avec sa sonie mesurée.
 BANQUE['tir-pistolet'].jeu = [{ adresse: tirDuJeu, sonie: -23.1 }]
@@ -35,7 +29,7 @@ const CHUTE = 0.5
 
 const matiere = (la: Endroit & { niveau?: number }): Sol => (la.nature === 'pont' || (la.niveau ?? 0) > 1 ? 'bois' : 'pierre')
 
-/** Suit une partie, puis la suivante : il suffit de lui donner l'état de chaque pas. */
+/** Suit une partie, puis la suivante : il suffit de lui donner son état, avec les événements des pas joués depuis la fois d'avant. */
 export function creerSuivi(moteur: Moteur, hasard = Math.random) {
   interface Suivi {
     avant: EtatEnnemi
@@ -44,7 +38,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
     /** Le pas de la partie où il souffle de nouveau. */
     souffle: number
   }
-  let partie: Etat | undefined
+  let commencee = false
   let ennemis = new Map<number, Suivi>()
   let mesPas = moteur.creerMarcheur('joueur')
   let joueur = { x: 0, z: 0, auSol: true }
@@ -55,9 +49,9 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
   let murs: Pave[] = []
   let eaux: Pave[] = []
 
-  function recommencer(etat: Etat, decor: Decor) {
+  function commencer(etat: Etat, decor: Decor) {
     moteur.taire()
-    partie = etat
+    commencee = true
     ennemis = new Map()
     mesPas = moteur.creerMarcheur('joueur')
     joueur = etat.joueur
@@ -69,8 +63,10 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
   }
 
   return {
+    /** Une autre partie arrive : au prochain pas, tout se tait et repart. */
+    recommencer: () => void (commencee = false),
     pas(etat: Etat, decor: Decor, lacet: number) {
-      if (etat !== partie) recommencer(etat, decor)
+      if (!commencee) commencer(etat, decor)
       const { x, z, pieds, auSol } = etat.joueur
       const oreilles: Position = { x, y: pieds + YEUX, z }
       ici = endroit(decor, x, pieds, z) ?? ici
@@ -174,56 +170,6 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
         if (eau) eau.placer(bord, dehors)
         else eau = moteur.jouer('fond-eau', { position: bord, endroit: dehors, boucle: true })
       }
-    },
-  }
-}
-
-export function creerSonDuJeu() {
-  let contexte: AudioContext | undefined
-  let moteur: Moteur | undefined
-  let suivi: ReturnType<typeof creerSuivi> | undefined
-  let echecs: string[] = []
-  let volume = 1
-  let joue = true
-  /** L'instant où tout se tait après la mort du joueur : le dernier coup s'entend jusqu'au bout. */
-  let silence = Infinity
-
-  return {
-    /** Le jeu marche sans attendre : le son arrive quand il est chargé, et un échec ne l'arrête pas. */
-    async demarrer() {
-      if (contexte) return
-      contexte = new AudioContext()
-      void contexte.resume()
-      moteur = creerMoteur(contexte)
-      moteur.choisir(CHOIX_DU_JEU)
-      moteur.volumeGeneral(volume)
-      echecs = await moteur.charger()
-      suivi = creerSuivi(moteur)
-    },
-    pas(etat: Etat, decor: Decor, lacet: number) {
-      suivi?.pas(etat, decor, lacet)
-      silence = etat.finie && contexte ? contexte.currentTime + 2 : Infinity
-    },
-    image(enJeu: boolean) {
-      if (!contexte || !moteur) return
-      if (enJeu) moteur.avancer()
-      if (contexte.currentTime > silence) {
-        moteur.taire()
-        silence = Infinity
-      }
-      // Suspendre le contexte arrête aussi le silence qui amène un bruit rare. Pas après la mort : le dernier cri finit.
-      const veut = enJeu || silence < Infinity
-      if (veut === joue) return
-      joue = veut
-      void (veut ? contexte.resume() : contexte.suspend())
-    },
-    volume(part: number) {
-      volume = Math.min(1, Math.max(0, part))
-      moteur?.volumeGeneral(volume)
-    },
-    /** Pour le diagnostic. */
-    get etat() {
-      return { ...moteur?.etat, contexte: contexte?.state ?? 'absent', echecs, volume }
     },
   }
 }

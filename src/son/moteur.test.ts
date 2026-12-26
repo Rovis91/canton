@@ -103,6 +103,22 @@ test('une voix finie ne laisse rien de branché', () => {
   expect([...crees(Cote), ...crees(Gain).slice(1)].flatMap((n) => n.vers)).toEqual([])
 })
 
+test('une voix qui a changé de zone ne laisse rien de branché non plus', () => {
+  const moteur = creer()
+  noeuds = []
+  moteur.jouer('goule-repos', { position, endroit: RUE })!.placer(position, HALLE)
+  crees(Source)[0]!.onended!()
+  expect([...crees(Cote), ...crees(Gain).slice(1)].flatMap((n) => n.vers)).toEqual([])
+})
+
+test('au chargement, tous les échos du quartier sont prêts, même si les sons manquent', async () => {
+  vi.stubGlobal('fetch', async () => ({ ok: false, status: 404 }))
+  const moteur = creerMoteur(contexte as unknown as BaseAudioContext)
+  await moteur.charger()
+  const types = new Set([...GROUPES, ...Object.values(NATURES).map((n) => n.echo)].map(nomEcho))
+  expect(new Set(moteur.etat.empreintes)).toEqual(types)
+})
+
 test('replacer une voix coupée ne la rallume pas', () => {
   const voix = creer().jouer('goule-repos', { position })!
   voix.arreter()

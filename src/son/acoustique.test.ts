@@ -3,6 +3,7 @@ import {
   bruitDePas, creerFoulee, creerRares, ECHOS, etouffement, forceEcho, MATIERES, NATURES, PAS, placer, quiCede, reponse, TAILLES, typeEcho, varier, VOIX_AU_PLUS,
   type Ecouteur, type Matiere, type Nature, type Taille,
 } from './acoustique.ts'
+import { DECORS } from '../partie/decors.ts'
 import { NOMS, SONS } from './banque.ts'
 import { GROUPES, ZONES } from './zones.ts'
 
@@ -39,11 +40,25 @@ test('un endroit de la carte de E4 suffit : écho, vent et étouffement pour cha
   expect(typeEcho({ ...HALLE, zone: 'inconnue' })).toEqual(typeEcho(HALLE))
 })
 
-test('zones : toutes celles du plan de E4, une seule fois', () => {
-  const plan = ['quai', 'atelier', 'logis', 'cour', 'resto', 'depot', 'marche', 'poisson', 'hotel', 'place', 'mezz', 'etage', 'toit', 'chambres', 'terrasse', 'balcon', 'Ouest', 'Est', 'Nord']
-  for (let n = 0; n <= 10; n++) plan.push(`street_${n}`)
-  expect(GROUPES.flatMap((g) => g.zones).sort()).toEqual(plan.sort())
+test('zones : chacune des endroits du quartier, une seule fois', () => {
+  const toutes = GROUPES.flatMap((g) => g.zones)
+  expect(new Set(toutes).size).toBe(toutes.length)
+  const duPlan = DECORS.xiguan.decor.endroits!.map((e) => e.zone)
+  expect(duPlan.length).toBeGreaterThan(20)
+  for (const zone of duPlan) expect(toutes).toContain(zone)
   expect(ZONES['mezz']!.nom).toBe('La mezzanine')
+})
+
+test('matière : bois et tissus baissent la force de l’écho et en coupent les aigus', () => {
+  const force = (matiere: Matiere) => forceEcho('tir', { ...RUE, echo: { taille: 'salle', matiere } })
+  const aigus = (matiere: Matiere) => {
+    const voie = reponse({ taille: 'salle', matiere }, 48000, suite())[0].slice(480)
+    return voie.slice(1).reduce((s, x, i) => s + (x - voie[i]!) ** 2, 0) / voie.reduce((s, x) => s + x * x, 0)
+  }
+  for (const mesure of [force, aigus]) {
+    expect(mesure('bois')).toBeLessThan(0.85 * mesure('dur'))
+    expect(mesure('doux')).toBeLessThan(0.85 * mesure('bois'))
+  }
 })
 
 test('étouffement : entier entre dedans et dehors ou entre deux bâtiments, partiel entre deux rues, nul au même endroit', () => {

@@ -1,23 +1,17 @@
 # Brancher le son dans le jeu
 
-Pour qui tient `src/jeu/`. Une seule fonction, `creerSonDuJeu` (`src/son/jeu.ts`), lit l'état de la partie à chaque pas et en tire tout ce qu'on entend. Elle remplace `src/jeu/son.ts`.
+Une seule fonction, `brancher` (`src/son/brancher.ts`), au format du contrat `src/jeu/modules.ts`. Elle lit la partie et en tire tout ce qu'on entend.
 
-```ts
-const son = creerSonDuJeu()
-son.demarrer()                           // dans le clic qui lance la partie, comme avant
-son.pas(partie.etat, decor, vue.lacet)   // juste après chaque `partie.avancer`
-son.image(enJeu)                         // à chaque image, en jeu ou pas : elle met en pause et reprend
-son.volume(0.8)                          // réglage du joueur, de 0 à 1 ; peut venir avant `demarrer`
-```
+1. Dans `src/jeu/modules.ts` : `const MODULES = { son: () => import('../son/brancher.ts') }`.
+2. Dans `src/jeu/main.ts`, retirer `creerSon` et ses appels (`demarrer`, `volume`, `tir`), sinon chaque tir s'entend deux fois. `src/jeu/son.ts` peut partir. **Garder `src/jeu/tir.wav`** : le porteur refuse qu'on remplace le tir du pistolet, le module le joue avec l'écho de la zone.
 
-- `enJeu` : faux en pause, au menu et pendant la mesure ; vrai aussi quand un robot joue sans souris.
-- Une nouvelle partie se reconnaît seule, à son nouvel objet `etat` : rien à appeler pour « Rejouer ». Après la mort, le son finit sa phrase deux secondes, puis se tait.
-- Retirer l'appel `son.tir()` : les événements suffisent. **Garder le fichier `src/jeu/tir.wav`** : le porteur refuse qu'on remplace le tir du pistolet, le module le joue avec l'écho de la zone.
-- `son.etat` : diagnostic (voix en cours, fichiers qui n'ont pas pu être chargés, état du contexte).
+- Pause, « Rejouer », mesure et volume passent par le contrat. Après la mort, le son finit sa phrase deux secondes, puis se tait.
+- Un défaut du son l'arrête, avec une erreur en console ; le jeu continue.
+- `etat` : diagnostic (voix en cours, fichiers qui n'ont pas pu être chargés, état du contexte).
 
 ## Ce que la carte peut donner de plus
 
-- **`zone` dans chaque endroit** (`decorDuPlan`, une ligne) : le nom de la zone sur le plan (`quai`, `resto`, `street_4`, `Ouest`…). `src/son/zones.ts` en tire l'écho, taille de l'espace et matière des murs. Sans elle, le son se rabat sur la nature : tout ce qui est `couvert` sonne comme une salle de pierre. Une zone nouvelle ou renommée s'ajoute à `zones.ts`.
+- **`zone` dans chaque endroit** (faite) : le nom de la zone sur le plan (`quai`, `resto`, `street_4`, `Ouest`…). `src/son/zones.ts` en tire l'écho, taille de l'espace et matière des murs. Une zone nouvelle ou renommée s'ajoute à `zones.ts` : un test échoue si elle y manque. Un type d'écho qui n'est dans aucune zone n'est fabriqué qu'au premier bruit.
 - **La matière du sol** : la carte ne la dit pas. `pont` et tout sol au-dessus de 1 m sont en `bois`, le reste en `pierre` (`matiere`, dans `jeu.ts`). `eau` et `sable` existent et attendent les flaques et les sacs crevés.
 
 ## Ce que le module règle seul

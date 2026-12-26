@@ -340,7 +340,7 @@ Mis à jour le 2026-12-26, après son idée d'un écho par zone. Branche `claude
 
 **Fait**
 
-- Écho par zone (#57) : chaque bruit prend l'écho de la zone où il naît. Trois tables dans `acoustique.ts` : six tailles, trois matières, quatre types de bruit. `src/son/zones.ts` donne taille et matière à toutes les zones du plan de E4. Huit empreintes, fabriquées au chargement. Dans la pierre, mêmes durées (0,3 à 0,8 s) et mêmes forces qu'avant ; le bois et les tissus en enlèvent. Une zone inconnue se rabat sur sa nature.
+- Écho par zone (#57) : chaque bruit prend l'écho de la zone où il naît. Trois tables dans `acoustique.ts` : six tailles, trois matières, quatre types de bruit. `src/son/zones.ts` donne taille et matière à toutes les zones du plan de E4. Huit empreintes, fabriquées au chargement. Dans la pierre, mêmes durées (0,3 à 0,8 s) et mêmes forces qu'avant à 1 dB près ; le bois et les tissus en enlèvent. Une zone inconnue se rabat sur sa nature.
 - Banc d'essai (#57) : première situation de la page ; chaque zone s'écoute, sa taille et sa matière se changent, le texte renvoyé dit ce qui a changé. À reporter ensuite dans `zones.ts`.
 - Tirs (#53) : le claquement pris de près, plus un corps grave d'autres prises CC0. Le tir B du porteur, mesuré par la page : souffle de 178 ms contre 15 pour le pistolet, 53 % de graves contre 16, 6 dB plus fort.
 - Fusil de chasse à deux canons (#55) à la place du fusil à pompe : `tir-chasse` est le tir B ; `recharge-chasse` (ouvrir, deux cartouches, fermer, 2 s) a deux candidats. Des usines chinoises fabriquaient des fusils de chasse dès les années 50 ; des deux-canons avant 1960, c'est probable, pas prouvé (sources dans `SONS.md`).
@@ -348,7 +348,7 @@ Mis à jour le 2026-12-26, après son idée d'un écho par zone. Branche `claude
 - Vagues : `vague-debut` (gong, 3 prises), `vague-fin` (nappe, 9 s).
 - Banque : 76 fichiers, 1,3 Mo, tous CC0 et inscrits dans `SONS.md` ; les sons écartés sont dans l'historique (`9f9b7e9`, `9866357`). `outils/blender/banque-son.py` les refait depuis les originaux, qui ne sont pas dans le dépôt.
 - Moteur : `src/son/moteur.ts` (mode d'emploi en tête du fichier).
-- Son du jeu (#58, V1) : `src/son/jeu.ts`, une seule fonction, `creerSonDuJeu`, qui lit l'état de la partie à chaque pas ; quatre lignes à écrire dans `src/jeu/`, données dans `BRANCHER_LE_SON.md`. Suivi par des tests sur une vraie partie de robot. Essayé dans le vrai jeu construit, sur une copie jetable : sept vagues jouées par le robot, tous les bruits partent, console vide.
+- Son du jeu (#58, V1) : `src/son/brancher.ts`, une seule fonction, au format du contrat `src/jeu/modules.ts` ; `src/son/jeu.ts` lit la partie et en tire tous les bruits. Deux lignes à changer dans `src/jeu/`, données dans `BRANCHER_LE_SON.md`. Suivi par des tests sur une vraie partie de robot.
 - Page d'écoute : `Lancer Son.cmd`, port 4185, mode d'emploi `MODE_D_EMPLOI_SON.md`.
 
 **Décisions prises sans le porteur** (autonomie laissée le 2026-12-25 ; toutes réversibles sur la page ou en une ligne)
@@ -369,7 +369,7 @@ Mis à jour le 2026-12-26, après son idée d'un écho par zone. Branche `claude
 - Écho entier sous un vrai bruit, en dB (tir / choc / pas / voix), et temps pour s'éteindre (40 dB) : halle de pierre 30 / 25 / 22 / 22, 0,26 s ; halle de bois 32 / 27 / 24 / 26, 0,16 s ; salle de pierre 32 / 26 / 24 / 23, 0,16 s ; salle de bois 34 / 28 / 26 / 27, 0,10 s ; salle douce 38 / 33 / 30 / 31, 0,06 s ; rue 33 / 29 / 26 / 27, 0,16 s ; cour 34 / 28 / 26 / 25, 0,16 s ; dehors 44 / 39 / 36 / 36, 0,08 s ; petite pièce 31 / 26 / 23 / 22, 0,10 s. À la troisième écoute (#53) : petite pièce 30 / 26 / 22 / 23, cour 34 / 29 / 25 / 26, rue 34 / 30 / 25 / 26, halle 30 / 26 / 21 / 22. Avant, version de la deuxième écoute, recalculée par le sceptique avec la même méthode : tir 36 / 27 / 27 / 24, pas 36 / 27 / 27 / 24 (petite pièce, cour, rue, halle). De la deuxième à la troisième, les tirs ont perdu 8 dB d'écho, sauf dans la petite pièce (5 de plus) ; les pas et les goules en ont 1 à 3 de plus, et 11 à 14 dans la petite pièce : c'est sa demande. Partout, l'écho s'éteint au moins deux fois plus vite, sauf dans la petite pièce.
 - Un mur retire 8,5 dB en tout, 23,9 dB dans les aigus.
 - Goule derrière un mur à 3 m, avant de frapper : au moins 20 dB au-dessus du fond ; au repos à 6 m : au moins 12 dB, dans les cinq natures de lieu.
-- Coût : environ 290 s de son calculées en 3 à 6 s sur cette machine, une à deux voix à la fois.
+- Coût : environ 500 s de son calculées en 3 à 6 s sur cette machine, une à deux voix à la fois.
 
 **Pas vérifié**
 
@@ -396,6 +396,7 @@ Mis à jour le 2026-12-26, après son idée d'un écho par zone. Branche `claude
 - Ticket #49 et #43 : FAIL le 2026-12-25 sur `c40b24a`, pour un seul constat, l'écho sans test qui rougisse ; test ajouté. Vérification limitée sur `5091714` : PASS.
 - Ticket #51 : FAIL le 2026-12-25 sur `a23afc8`, pour un constat, la notice : pas des goules sans position, fond perdu en rejouant, rechargement trop long. Corrigé ; vérification limitée sur `1ef5506` : PASS, ses trois mineurs corrigés ensuite (tests et notice).
 - Ticket #53 : FAIL le 2026-12-25 sur `8c8a253`, pour un constat, aucune preuve que la pompe sonne plus gros que le pistolet : test et mesure ajoutés. Son premier mineur était le plus grave pour l'oreille : pas et goules avaient jusqu'à 22 dB d'écho de plus qu'avant, l'empreinte étant réglée sur toutes les fréquences alors qu'elle ne rend que les graves. Corrigé, et l'écho se mesure désormais sur de vrais bruits. Vérification limitée sur `b6f6877` : PASS ; refaite par un sceptique neuf sur `d0ef998` : PASS, ses trois mineurs corrigés ensuite (tests et documents).
+- Ticket #57 : FAIL le 2026-12-26 sur `05f396b`, pour des preuves manquantes seulement : force et aigus selon la matière, échos préparés au chargement, zone jouée par chaque bouton. Tests ajoutés, chacun vu rouge sur sa panne ; ses mineurs corrigés (clé des réponses de la page, zones lues dans le décor du quartier, deux phrases d'ici).
 - Ticket #55 : PASS le 2026-12-26 sur `d3a359e` ; ses cinq mineurs corrigés ensuite (textes seulement).
 - Mineurs laissés : trois pannes du vent et du fond sans test (deux côtés au centre, décalage supprimé, `avancer` sans fond) ; réglages de la page sans test (`page.ts`, `mesures.ts`, `situations.ts`) ; sonie mesurée avant l'encodage (0,9 dB d'écart au plus).
 ## Objets 3D
