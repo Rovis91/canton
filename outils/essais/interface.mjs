@@ -39,11 +39,13 @@ try {
     if (result.exceptionDetails) throw Error(`${expression} : ${result.exceptionDetails.exception?.description}`)
     return result.result.value
   }
-  const TOUCHES = { Enter: ['\r', 13], Space: [' ', 32], ArrowUp: ['ArrowUp', 38], ArrowDown: ['ArrowDown', 40], KeyE: ['e', 69], KeyB: ['b', 66] }
+  const TOUCHES = { Enter: ['\r', 13], Space: [' ', 32], ArrowUp: ['ArrowUp', 38], ArrowDown: ['ArrowDown', 40], KeyE: ['e', 69], KeyB: ['b', 66], KeyX: ['x', 88] }
   const cle = (type, code, autoRepeat = false) => cmd('Input.dispatchKeyEvent', { type, code, key: TOUCHES[code][0], windowsVirtualKeyCode: TOUCHES[code][1], autoRepeat, ...(type === 'keyDown' && TOUCHES[code][0].length === 1 ? { text: TOUCHES[code][0] } : {}) })
   const touche = async (code) => { await cle('keyDown', code); await cle('keyUp', code); await attendre(90) }
+  const souris = (type, quoi) => dire(`document.dispatchEvent(new MouseEvent('${type}', { bubbles: true, ${quoi} }))`)
   const jusqua = async (expression, quoi, essais = 200) => {
     for (let i = 0; i < essais; i++) { if (await dire(expression).catch(() => false)) return; await attendre(150) }
+    await photo('bloque')
     throw Error(`jamais : ${quoi}`)
   }
   const photo = async (nom) => captures && writeFile(join(captures, `${nom}.jpg`), Buffer.from((await cmd('Page.captureScreenshot', { format: 'jpeg', quality: 88 })).result.data, 'base64'))
@@ -60,7 +62,7 @@ try {
   await touche('Enter')
   for (let i = 0; i < 60 && (await dire('canton.ouverture !== null')); i++) { await attendre(250); await touche('Space') }
   await dire('document.exitPointerLock()')
-  await attendre(300)
+  await jusqua(`!document.querySelector('.scene').hidden && document.querySelector('.menu button')?.textContent.includes('Reprendre')`, 'la pause s’ouvre')
   await touche('ArrowUp')
   await touche('Enter')
   await attendre(1500)
@@ -97,16 +99,26 @@ try {
 
   await dire('canton.etat.argent = 6000')
   await touche('KeyE')
+  // Espace tenue en ouvrant le papier ne paie pas, Entrée non plus, ni le clic de molette ; un appui sur Espace, si.
+  await souris('mousedown', 'button: 0')
+  await cle('keyDown', 'Space', true)
+  await touche('Enter')
+  await souris('mousedown', 'button: 1')
+  await attendre(200)
+  assert.equal(await dire('canton.etat.panier.paye.length'), 0, 'la commande est partie sans un appui sur Espace')
+  await souris('mousedown', 'button: 0')
+  await souris('mousedown', 'button: 0')
   await cle('keyDown', 'Space')
-  await cle('keyDown', 'Enter')
-  await cle('keyUp', 'Space')
-  await cle('keyUp', 'Enter')
   await jusqua('canton.etat.panier.paye.length', 'cocher puis payer aussitôt paie', 20)
   assert.deepEqual(await dire('[...canton.etat.panier.paye]'), ['chasse'])
-  await jusqua(`document.querySelector('.scene').hidden`, 'la commande se referme après l’envoi', 40)
+  await jusqua(`document.querySelector('.scene').hidden`, 'la commande se referme dès qu’elle est payée', 5)
+  // Espace encore tenue : elle a payé, elle ne fait pas sauter.
+  for (let i = 0; i < 6; i++) { await cle('keyDown', 'Space', true); await attendre(80); assert.ok(await dire('canton.etat.joueur.auSol'), 'payer fait sauter') }
+  await cle('keyUp', 'Space')
+  assert.match(await dire(`document.querySelector('.message').textContent`), /Commande dans le panier/)
   await touche('KeyE')
   assert.match(await dire(`document.querySelector('.liste li').textContent`), /payé, dans le panier/)
-  for (let i = 0; i < 11; i++) { await touche('ArrowDown'); await touche('Space') }
+  for (let i = 0; i < 11; i++) { await touche('ArrowDown'); await souris('mousedown', 'button: 0') }
   await attendre(200)
   const { fin, largeur, lignes, bas } = await dire(`(() => { const t = document.querySelector('.ticket'), s = t.querySelector('.total span:last-child'); return { fin: s.offsetLeft + s.offsetWidth, largeur: t.clientWidth, lignes: t.querySelectorAll('li').length, bas: t.querySelector('.avis').offsetTop + 2 * 36 + (11 - t.querySelectorAll('li').length) * t.querySelector('li').offsetHeight } })()`)
   assert.ok(lignes > 5 && fin <= largeur, `total rogné : ${fin} pour ${largeur}, ${lignes} lignes`)
@@ -123,9 +135,11 @@ try {
   await jusqua('canton.etat.finie', 'la mort', 400)
   const graine = await dire('canton.graine')
   for (let i = 0; i < 3; i++) await touche('Space')
-  for (let i = 0; i < 24; i++) { await cle('keyDown', 'Space', true); await attendre(80) }
+  // La touche reste tenue pendant la chute, l'écran de fin arrive dessous, et on appuie encore.
+  for (let i = 0, vu = 0; i < 200 && vu < 8; i++) { await cle('keyDown', 'Space', true); await attendre(80); if (await dire(`!!document.querySelector('.scene.fin')`)) vu++ }
   await cle('keyUp', 'Space')
-  await attendre(400)
+  await touche('Space')
+  await attendre(300)
   assert.equal(await dire(`document.querySelector('.scene').className`), 'scene fin', 'l’écran de fin a sauté')
   assert.equal(await dire('canton.graine'), graine, 'la partie est repartie seule')
   const lu = `document.querySelector('.scene').innerText`
@@ -144,6 +158,27 @@ try {
   await attendre(1300)
   await touche('Enter')
   await jusqua('!canton.etat.victoire && canton.etat.vague === 0', '« Rejouer » après une victoire', 40)
+
+  // Une tourelle qu'on change de place : son signe, sans compte. En dernier : debout, elle retarderait la mort jouée plus haut.
+  await jusqua(`document.querySelector('.scene').hidden && canton.etat.liste?.point === 'panier'`, 'de retour au pied de la grue')
+  await dire('canton.etat.kitsTourelle = 1')
+  await touche('KeyB')
+  // Regard baissé : posée tout près, elle reste à portée de main sous la visée.
+  const pres = `canton.etat.apercu?.refus === null && Math.hypot(canton.etat.apercu.volume.centre[0] - canton.etat.joueur.x, canton.etat.apercu.volume.centre[2] - canton.etat.joueur.z) < 2.2`
+  for (let i = 0; i < 40 && !(await dire(pres)); i++) { await souris('mousemove', 'movementY: 12'); await attendre(50) }
+  assert.ok(await dire(pres), 'la tourelle ne se pose pas ici')
+  await souris('mousedown', 'button: 0')
+  await souris('mouseup', 'button: 0')
+  await jusqua('canton.etat.kitsTourelle === 0 && !canton.etat.apercu', 'la tourelle est posée', 20)
+  await jusqua(`canton.etat.demontage?.sorte === 'tourelle'`, 'X propose de déplacer la tourelle', 20)
+  await touche('KeyX')
+  await jusqua('canton.etat.apercu?.deplace', 'X prend la tourelle en main', 20)
+  await attendre(200)
+  assert.deepEqual(await dire(coin), [true, 1, ''], 'une tourelle déplacée ne compte pas de kit')
+  await photo('deplace')
+  await touche('KeyB')
+  await attendre(200)
+  assert.deepEqual(await dire(coin), arme, 'l’arme ne revient pas après un déplacement')
   assert.deepEqual(exceptions, [])
   console.log('Interface : tout passe.')
 } finally {
