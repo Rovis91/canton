@@ -15,8 +15,11 @@ const FICHIERS = TOUS.filter((nom) => !nom.endsWith('-loin.glb'))
 const OS = ['bassin', 'ventre', 'poitrine', 'cou', 'tete', 'machoire', ...['_g', '_d'].flatMap((cote) => ['epaule', 'bras', 'avantbras', 'main', 'cuisse', 'jambe', 'pied'].map((nom) => nom + cote))]
 /** Les mouvements de toutes les goules, et leur durée en secondes quand elle est la même pour toutes (marche et course : son allure). */
 const CLIPS: Record<string, number | null> = { attente: 3, marche: null, course: null, alerte: 0.8, signal: 0.4, frappe: 0.3, touche: 8 / 30 }
-/** Ceux qu'une goule peut avoir en plus. */
-const EN_PLUS = ['casse']
+/** Ceux qu'une goule peut avoir en plus : la brute casse, et la goule de base a de quoi varier ses allures et ses coups. */
+const EN_PLUS = ['casse', 'course-b', 'course-c', 'marche-b', 'marche-c', 'signal-b', 'frappe-b', 'touche-b']
+/** Les corps qui n'ont que leur pose d'attente : le jeu leur prête les mouvements des autres (src/goules/clips.ts). */
+const EMPRUNTEURS = ['goule-femme.glb', 'goule-gros.glb']
+const MENEURS = FICHIERS.filter((nom) => !EMPRUNTEURS.includes(nom))
 
 /**
  * Un fichier lu par three comme le fait la page. Sans navigateur, three ne sait pas décoder une image : on retire celle du
@@ -96,8 +99,10 @@ test.each(FICHIERS)('%s : vingt os aux noms du contrat, le bassin à la racine, 
   const os = osAuRepos(peaux[0]!.skeleton)
   expect(os.map((o) => o.nom).sort()).toEqual([...OS].sort())
   expect(os.filter((o) => o.parent === null).map((o) => o.nom)).toEqual(['bassin'])
-  expect(donnees.vitesse_marche).toBeGreaterThan(0)
-  expect(donnees.vitesse_course).toBeGreaterThan(donnees.vitesse_marche)
+  if (!EMPRUNTEURS.includes(nom)) {
+    expect(donnees.vitesse_marche).toBeGreaterThan(0)
+    expect(donnees.vitesse_course).toBeGreaterThan(donnees.vitesse_marche)
+  }
   const rayons = JSON.parse(donnees.rayons) as Record<string, number>
   expect(Object.keys(rayons).sort()).toEqual([...OS].sort())
   for (const [nomOs, rayon] of Object.entries(rayons)) {
@@ -106,7 +111,7 @@ test.each(FICHIERS)('%s : vingt os aux noms du contrat, le bassin à la racine, 
   }
 })
 
-test.each(FICHIERS)('%s : ses mouvements, leurs durées, des boucles qui se referment, une frappe qui part de la pose du signal', async (nom) => {
+test.each(MENEURS)('%s : ses mouvements, leurs durées, des boucles qui se referment, une frappe qui part de la pose du signal', async (nom) => {
   const { animations } = await lire(nom)
   const clips = Object.fromEntries(animations.map((clip) => [clip.name, clip]))
   expect(Object.keys(clips).filter((clip) => !EN_PLUS.includes(clip)).sort()).toEqual(Object.keys(CLIPS).sort())
@@ -127,6 +132,8 @@ test.each(FICHIERS)('%s : ses mouvements, leurs durées, des boucles qui se refe
   }
   for (const boucle of ['attente', 'marche', 'course']) memePose(pose(clips[boucle]!, false), pose(clips[boucle]!, true), boucle)
   memePose(pose(clips.signal!, true), pose(clips.frappe!, false), 'signal puis frappe')
+  for (const boucle of ['course-b', 'course-c', 'marche-b', 'marche-c']) if (clips[boucle]) memePose(pose(clips[boucle], false), pose(clips[boucle], true), boucle)
+  if (clips['signal-b']) memePose(pose(clips['signal-b'], true), pose(clips['frappe-b']!, false), 'signal puis frappe, le second')
 })
 
 test.each(FICHIERS)('%s : sa chute se décrit (douze corps, onze articulations) et un tir de face la couche au sol', async (nom) => {
@@ -144,7 +151,7 @@ test.each(FICHIERS)('%s : sa chute se décrit (douze corps, onze articulations) 
   chute.liberer()
 })
 
-test.each(FICHIERS)('%s : tuée en pleine marche ou en pleine course, de face, de dos ou de côté, elle s’immobilise avant le délai', async (nom) => {
+test.each(MENEURS)('%s : tuée en pleine marche ou en pleine course, de face, de dos ou de côté, elle s’immobilise avant le délai', async (nom) => {
   const { scene, animations, peaux, donnees } = await lire(nom)
   const description = decrireChute(osAuRepos(peaux[0]!.skeleton), JSON.parse(donnees.rayons))
   const os = new Map(peaux[0]!.skeleton.bones.map((b) => [b.name, b]))

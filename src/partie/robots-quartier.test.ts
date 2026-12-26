@@ -39,20 +39,20 @@ test('la boucle et les recoins du quartier sont sur le sol des ennemis, cassable
   navigation.liberer()
 })
 
-test('au panier, un robot ne recommande pas ce qui est déjà sur son papier, en route ou à prendre : sa touche le rayerait', async () => {
+test('au panier, un robot ne recommande pas ce qui est déjà sur son ticket, payé, en route ou à prendre', async () => {
   const partie = await creerPartie({ decor: XIGUAN, difficulte: { ...B, argentDeDepart: 5000 }, ennemis: [] })
   const { etat } = partie
   const voulus: string[] = []
-  // Il inscrit ce que sa liste demande, article après article, sans jamais en rayer un.
+  // Il inscrit ce que sa liste demande, article après article, sans refus.
   for (let article = articleVoulu('econome', etat, B.prix); article && voulus.length < 12; article = articleVoulu('econome', etat, B.prix)) {
     voulus.push(article)
     partie.avancer({ ...COMMANDES_NEUTRES, acheter: etat.liste!.articles.findIndex((a) => a.nom === article) })
     expect(etat.evenements.map((e) => e.type)).toEqual(['achat'])
   }
   expect(voulus).toEqual(['chasse', 'bricoleur', 'mainsSures', 'assaut', 'cuirEpais', 'armure'].toSorted((a, b) => (a === 'armure' ? 1 : b === 'armure' ? -1 : B.prix[a as 'chasse'] - B.prix[b as 'chasse'])))
-  expect(etat.panier.papier.map((a) => a.nom)).toEqual(voulus)
+  expect(etat.panier.ticket).toEqual(voulus)
   // Blessé, la réserve d'une arme payante vide : soins et munitions s'inscrivent une fois chacun, pas deux.
-  const blesse = (papier: string[]) => ({ ...etat, vie: 1, arme: { ...etat.arme, portees: [...etat.arme.portees, { ...etat.arme.portees[0]!, nom: 'chasse', reserve: 0 }] }, panier: { ...etat.panier, papier: papier.map((nom) => ({ nom, prix: 0 })) } }) as typeof etat
+  const blesse = (ticket: string[]) => ({ ...etat, vie: 1, arme: { ...etat.arme, portees: [...etat.arme.portees, { ...etat.arme.portees[0]!, nom: 'chasse', reserve: 0 }] }, panier: { ...etat.panier, ticket } }) as typeof etat
   expect(articleVoulu('coureur', blesse([]), B.prix)).toBe('soins')
   expect(articleVoulu('coureur', blesse(['soins']), B.prix)).toBe('munitions')
   expect(articleVoulu('coureur', blesse(['soins', 'munitions']), B.prix)).toBeNull()

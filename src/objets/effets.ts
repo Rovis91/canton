@@ -23,7 +23,8 @@ const FEU: Sorte = { chute: -3, vie: 0.45, tailles: [0.7, 2.6], couleur: [0.95, 
 const FUMEE: Sorte = { chute: -0.8, vie: 2.6, tailles: [1.0, 4.4], couleur: [0.045, 0.048, 0.04], opacite: 0.42, lueur: 0 }
 const ETINCELLE: Sorte = { chute: 9.8, vie: 0.9, tailles: [0.07, 0.03], couleur: [2.4, 1.2, 0.35], opacite: 1, lueur: 1 }
 
-export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D) {
+/** jour : la lumière qu'il fait en un point (`quartier.jour`) ; la poussière d'une salle sombre est sombre, le feu non. */
+export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, jour: (p: THREE.Vector3) => number) {
   const forme = new THREE.BufferGeometry()
   const champ = (nom: string, n: number) => {
     const a = new THREE.BufferAttribute(new Float32Array(NOMBRE * n), n).setUsage(THREE.DynamicDrawUsage)
@@ -42,7 +43,7 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D) 
       blending: THREE.CustomBlending,
       blendSrc: THREE.OneFactor, // couleur déjà multipliée par l'opacité : le feu s'ajoute, la fumée couvre, dans le même dessin
       blendDst: THREE.OneMinusSrcAlphaFactor,
-      uniforms: { vert: reglages.vert, instant: temps, haut },
+      uniforms: { vert: reglages.vert, oeil: reglages.oeil, instant: temps, haut },
       vertexShader: /* glsl */ `
         attribute vec4 elan, cours, teinte; // vitesse et chute ; naissance, vie, tailles ; couleur et opacité
         attribute float lueur;
@@ -80,13 +81,15 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D) 
 
   let rang = 0
   const taille = new THREE.Vector2()
+  const ici = new THREE.Vector3()
   const h = (etendue: number) => (Math.random() - 0.5) * 2 * etendue
   function lancer({ chute, vie, tailles: [t0, t1], couleur, opacite, lueur: l }: Sorte, [x, y, z]: Trio, [vx, vy, vz]: Trio, echelle = 1) {
     const duree = vie > 5 ? vie : vie * (0.7 + 0.6 * Math.random())
     position.setXYZ(rang, x, y, z)
     elan.setXYZW(rang, vx, vy, vz, chute)
     cours.setXYZW(rang, temps.value, duree, t0 * echelle, t1 * echelle)
-    teinte.setXYZW(rang, ...couleur, opacite)
+    const clair = l > 0 ? 1 : Math.min(1, jour(ici.set(x, y, z)) / 0.6)
+    teinte.setXYZW(rang, couleur[0] * clair, couleur[1] * clair, couleur[2] * clair, opacite)
     lueur.setX(rang, l)
     rang = (rang + 1) % NOMBRE
     for (const c of champs) c.needsUpdate = true

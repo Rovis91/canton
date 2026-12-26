@@ -6,11 +6,13 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { Quartier, Trio } from './donnees.ts'
 import urlLumiere from './modeles/lumiere.webp'
+import urlPapiers from './modeles/papiers.webp'
 import urlQuartier from './modeles/quartier.glb?url'
 import urlSondes from './modeles/sondes.webp'
 import donneesQuartier from './modeles/quartier.json'
-import { chargerCouches, chargerLumiere, chargerSondes } from '../style/images.ts'
-import { BOITE_REFLET, creerAplat, creerCiel, creerEau, creerMatiere, creerPluie, dessinerZones, reglages } from '../style/matiere.ts'
+import { chargerCouches, chargerLumiere, chargerPapiers, chargerSondes, mesurerJour } from '../style/images.ts'
+import style from '../style/style.json'
+import { BOITE_REFLET, creerAplat, creerCiel, creerEau, creerMatiere, creerPluie, creerRayon, dessinerZones, habituer, reglages } from '../style/matiere.ts'
 
 export const QUARTIER = donneesQuartier as unknown as Quartier
 const HORIZON = new THREE.Color(0.4, 0.44, 0.375)
@@ -41,21 +43,24 @@ type Pose = [number, number, number, number, number, number, number, number, num
 
 /** scene : la scène, ou le groupe qui y entrera ; les reflets ne photographient que ce qu'il contient de fixe. */
 export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Object3D) {
-  const [{ couches, moyennes }, decor, lumiere] = await Promise.all([chargerCommun(moteur), new GLTFLoader().loadAsync(urlQuartier), chargerLumiere(urlLumiere)])
+  const [{ couches, moyennes, sondes }, decor, lumiere, papiers] = await Promise.all([chargerCommun(moteur), new GLTFLoader().loadAsync(urlQuartier), chargerLumiere(urlLumiere), chargerPapiers(urlPapiers)])
 
-  // --- Le quartier : un seul lot ----------------------------------------------------------------------------------------------------
+  // --- Le quartier : un lot pour tout, un second pour les papiers et les peintures murales ----------------------------------------------------------------------------------------------------
   const noms = Object.keys(QUARTIER.objets)
   const modeles = noms.map((nom) => {
     const m = trouver(decor, nom)
     m.geometry.computeBoundingBox()
     return m
   })
-  const somme = (f: (g: THREE.BufferGeometry) => number) => modeles.reduce((s, m) => s + f(m.geometry), 0)
   const large = 1024
   const haut = Math.ceil(QUARTIER.poses.length / (large / 2))
   const tablePoses = new THREE.DataTexture(new Float32Array(large * haut * 4), large, haut, THREE.RGBAFormat, THREE.FloatType)
-  const lot = new THREE.BatchedMesh(QUARTIER.poses.length, somme((g) => g.getAttribute('position').count), somme((g) => g.index!.count))
-  const rangs = modeles.map((m) => lot.addGeometry(m.geometry))
+  const colles = new Set(QUARTIER.poses.slice(QUARTIER.papiers).map((p) => p[0]!))
+  const creerLot = (n: number, siens: THREE.BufferGeometry[]) => new THREE.BatchedMesh(n, siens.reduce((s, g) => s + g.getAttribute('position').count, 0), siens.reduce((s, g) => s + g.index!.count, 0))
+  const formes = (colle: boolean) => modeles.filter((_, i) => colles.has(i) === colle).map((m) => m.geometry)
+  const lot = creerLot(QUARTIER.papiers, formes(false))
+  const affiches = creerLot(QUARTIER.poses.length - QUARTIER.papiers, formes(true))
+  const rangs = modeles.map((m, i) => (colles.has(i) ? affiches : lot).addGeometry(m.geometry))
   const spheres: THREE.Sphere[] = []
   const toits: { x: [number, number]; z: [number, number]; y: number }[] = []
   const aretes: number[] = []
@@ -67,7 +72,8 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
     for (const { centre, taille } of QUARTIER.objets[noms[objet]!]!.volumes)
       for (let k = 0; k < boite.count; k++) aretes.push(...point.fromBufferAttribute(boite, k).multiply(v(taille)).add(v(centre)).applyMatrix4(m4).toArray())
     m4.scale(modele.scale) // les modèles sont en entiers : l'échelle du nœud les remet en mètres
-    lot.setMatrixAt(lot.addInstance(rangs[objet]!), m4)
+    const sien = i < QUARTIER.papiers ? lot : affiches
+    sien.setMatrixAt(sien.addInstance(rangs[objet]!), m4)
     ;(tablePoses.image.data as Float32Array).set([...rect, teinte, 0, 0, 0], i * 8)
     const b = modele.geometry.boundingBox!.clone().applyMatrix4(m4)
     spheres.push(b.getBoundingSphere(new THREE.Sphere()))
@@ -76,6 +82,7 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
   tablePoses.needsUpdate = true
   const zones = dessinerZones(QUARTIER.zones, toits)
   lot.material = creerMatiere(couches, moyennes, { lumiere, pasUv: pasUv(decor), decor: { poses: tablePoses, zones } })
+  affiches.material = creerMatiere(couches, moyennes, { lumiere, pasUv: pasUv(decor), decor: { poses: tablePoses, zones, papiers: { image: papiers, premier: QUARTIER.papiers } } })
   /** Les volumes simples, en traits, pour la page des objets. */
   const volumes = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(aretes, 3)), new THREE.LineBasicMaterial({ color: 0xe8833a }))
   volumes.visible = false
@@ -122,13 +129,24 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
   )
   pluie.frustumCulled = false
   pluie.renderOrder = 2
+  // Le soleil qui entre par les trous et les baies, visible dans la poussière.
+  const soleil = v(style.lumiere.soleil.vers).normalize()
+  const rayons = new THREE.InstancedMesh(new THREE.BoxGeometry(2, 2, 1).translate(0, 0, 0.5), creerRayon(), QUARTIER.rayons.length)
+  for (const [i, [x, y, z, ux, uy, uz, wx, wy, wz, long, force, sol]] of (QUARTIER.rayons as [number, number, number, number, number, number, number, number, number, number, number, number][]).entries()) {
+    const [u, w, d] = [new THREE.Vector3(ux, uy, uz), new THREE.Vector3(wx, wy, wz), soleil.clone().negate()]
+    if (u.clone().cross(w).dot(d) < 0) u.negate() // sinon le volume est retourné comme un gant, et ses faces avec
+    rayons.setMatrixAt(i, m4.makeBasis(u, w, d).setPosition(x, y, z))
+    rayons.setColorAt(i, new THREE.Color(force, long, sol))
+  }
+  rayons.frustumCulled = false
+  rayons.renderOrder = 2
   /** Ce qui se reflète dans l'eau et les dalles : ce qui ne bouge jamais. */
-  const fixes = new Set<THREE.Object3D>([lot, ciel, eau, terre, rive, ville])
+  const fixes = new Set<THREE.Object3D>([lot, affiches, ciel, eau, terre, rive, ville])
   for (const o of fixes) {
     o.matrixAutoUpdate = false
     o.updateMatrix()
   }
-  scene.add(...fixes, volumes, pluie)
+  scene.add(...fixes, volumes, pluie, rayons)
 
   // --- La photographie que reflètent l'eau et les dalles : une face du cube par image, dans une seconde image échangée à la fin ----------------
   const cube = () => new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter })
@@ -142,8 +160,9 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
     }
     photographe.updateMatrixWorld()
     const caches = scene.children.filter((o) => o.visible && !fixes.has(o))
-    const [teinte, lampe, sortie] = [reglages.vert.value, reglages.lampe.value, moteur.getRenderTarget()]
+    const [teinte, lampe, ouvert, sortie] = [reglages.vert.value, reglages.lampe.value, reglages.oeil.value, moteur.getRenderTarget()]
     reglages.lampe.value = 0
+    reglages.oeil.value = 1 // comme la teinte : l'œil ne s'ouvre qu'une fois, à l'affichage
     reglages.vert.value = 0 // la teinte s'applique une seule fois, à l'affichage
     for (const o of caches) o.visible = false
     derriere.texture.mipmapsAutoUpdate = face === 5 // les étages flous, une fois les six faces faites
@@ -153,6 +172,7 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
     for (const o of caches) o.visible = true
     reglages.vert.value = teinte
     reglages.lampe.value = lampe
+    reglages.oeil.value = ouvert
     if (++face < 6) return
     face = -1
     ;[devant, derriere] = [derriere, devant]
@@ -177,15 +197,22 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
     if (portee === voulue && vuDe.distanceToSquared(oeil) < 4) return
     portee = voulue
     vuDe.copy(oeil)
-    for (const [i, s] of spheres.entries()) lot.setVisibleAt(i, vuDe.distanceTo(s.center) < portee * s.radius + 4)
+    for (const [i, s] of spheres.entries()) (i < QUARTIER.papiers ? lot : affiches).setVisibleAt(i < QUARTIER.papiers ? i : i - QUARTIER.papiers, vuDe.distanceTo(s.center) < portee * s.radius + 4)
   }
 
+  const jour = mesurerJour(sondes)
+  let habitue = false
   return {
     volumes,
+    jour,
     photographier,
+    /** Une nouvelle partie commence : l'œil est tout de suite habitué au lieu où elle commence. */
+    rouvrir: () => void (habitue = false),
     /** À chaque image, juste avant le rendu. oeil : où est la caméra ; sujet : d'où prendre les reflets ; dt : secondes écoulées, 0 en pause. */
     image(oeil: THREE.Vector3, dt: number, sujet = oeil) {
       reglages.temps.value += dt
+      reglages.oeil.value = habituer(reglages.oeil.value, jour(oeil), habitue ? dt : Infinity)
+      habitue = true
       pluie.visible = !qualite.reduite
       reglages.leger.value = qualite.reduite ? 1 : 0
       trier(oeil)

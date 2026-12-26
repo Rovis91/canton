@@ -30,6 +30,7 @@ Le 2026-12-26, dans le jeu, par son propre bouton « Mesurer les images en retar
 
 - Après l'allègement (`b39229b`), aucune mesure au calme : de 7 h 00 à 7 h 04, un autre navigateur prenait la moitié de la carte graphique. En alternant quatre fois la version d'avant et celle d'après, 41 à 74 % contre 23 à 74 % : pas d'écart net. À refaire au calme.
 - **Le seuil est tenu quand la machine ne fait rien d'autre.** Occupée, elle ne le tient plus : le processeur et sa puce graphique se partagent la même énergie et la même mémoire.
+- Rayons de soleil dans les salles (2026-12-26) : 0,1 à 0,5 ms par image de 1920 × 1080, sur quatre vues choisies pour en montrer beaucoup, en alternant avec et sans dans la même page, processeur à 100 %. Pas de mesure de fluidité au calme depuis.
 - Image allégée : 1462 × 822 points, sans pluie, sans lointain, sans nouveaux reflets, matières vues de biais lues une fois. Le jeu la propose en pause et la met seul s'il saccade.
 - 66 appels de dessin au plus, 1,33 million de triangles au plus, 64 formes et 44 images en mémoire de la carte. Côté processeur, une image se prépare en 2 à 3 ms.
 - **Pas mesuré** : l'écran du porteur, un vrai navigateur avec sa fenêtre, une autre carte graphique, une longue partie qui chauffe la machine.

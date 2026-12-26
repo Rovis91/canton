@@ -6,6 +6,8 @@ Ton quartier entier, en blocs de couleur unie, avec le jeu complet dedans. Les d
 
 ## Une partie, du début à la fin
 
+Depuis la V1, la commande et l'appel de la vague ont changé : voir `MODE_D_EMPLOI_V1.md`.
+
 1. **Départ au pied de la grue**, sur le quai, face au quartier, dos à l’eau. Un pistolet de 8 balles (un clic, une balle), un peu d'argent.
 2. **Avant la première vague (45 s)**, dans le carré orange : les touches 1 à 9 inscrivent un article sur ta commande (la même touche le raye et te rembourse ; pour le kit, elle en ajoute jusqu'à quatre avant de tout rayer). Au début tu n'as de quoi payer qu'un kit de barricade ou des soins.
 3. **La vague** : les ennemis sortent des carrés rouges au bord de la carte, d'un seul côté aux vagues 1 à 3 (ouest, est, ouest), de deux côtés voisins ensuite (trois à la vague 7), de partout à partir de la vague 8. Goule violette, brute plus grande et bleu sombre. Un ennemi devient jaune juste avant de frapper : écarte-toi.

@@ -19,7 +19,7 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
   // Tout se monte à part et n'entre dans la scène qu'à la fin : un chargement raté n'y laisse rien.
   const lieu = new Group()
   const [quartier, mobiles, main] = await Promise.all([creerQuartier(moteur, lieu), creerMobiles(moteur, lieu, decor), creerArmeEnMain(moteur, camera)])
-  const effets = creerEffets(moteur, lieu)
+  const effets = creerEffets(moteur, lieu, quartier.jour)
   const { x, z, pieds = 0 } = decor.depart
   quartier.photographier(camera.position.clone().set(x, pieds + 1.8, z), true)
   scene.add(lieu)
@@ -49,6 +49,7 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
       main.ranger()
       mobiles.remettre()
       effets.effacer()
+      quartier.rouvrir()
     },
   }
 }
