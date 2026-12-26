@@ -23,7 +23,7 @@ Il ne code pas et n'est pas du métier du jeu vidéo. Lui écrire en français c
 **Une information vit à un seul endroit ; ailleurs, on y renvoie.**
 
 - **Un chiffre ou une règle du jeu vit dans le code.** Un document dit l'intention et nomme le fichier.
-- **Aucun nouveau document.** Plan, proposition, relevé, compte rendu, verdict : en commentaire de l'issue. `npm test` refuse un document absent de cette table ou trop gros, et un renvoi vers un document qui n'existe pas ; un hook refuse la création dès l'écriture.
+- **Aucun nouveau document.** Plan, proposition, relevé, compte rendu, verdict : en commentaire de l'issue. `npm test` refuse un document absent de cette table ou trop gros, et un renvoi vers un document qui n'existe pas.
 - **On remplace, on n'empile pas.** Ce qu'un changement rend faux sort dans le même commit ; git garde l'ancien.
 - Ajouter une ligne à cette table, ou relever une taille : seulement avec l'accord du porteur.
 

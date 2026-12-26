@@ -11,17 +11,6 @@
             "timeout": 20
           }
         ]
-      },
-      {
-        "matcher": "Write",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "IFS= read -r -d '' d; case \"$d\" in *.md\\\"*|*docs*) printf %s \"$d\" | node \"$CLAUDE_PROJECT_DIR/outils/documents.ts\";; esac",
-            "shell": "bash",
-            "timeout": 20
-          }
-        ]
       }
     ]
   }

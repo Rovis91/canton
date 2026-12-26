@@ -111,7 +111,7 @@ Les choix encore valables, par sujet, avec leur raison. Une décision remplacée
 | 2026-12-25 | On corrige ce qui est structurel, pas les détails qui risquent de changer | « Évite de faire de la surcorrection » |
 | 2026-12-25 | Le projet peut s'allonger pour ce qu'il a demandé à la page de direction de E3 ; le prix d'un changement lui est quand même montré | « tu peux allonger le projet » |
 | 2026-12-25 | Les sessions travaillent en autonomie et sur `v1` ; `main` et la mise en ligne attendent son mot | « Pour l'instant, on travaille en complète autonomie » |
-| 2026-12-26 | Une information vit à un seul endroit ; les documents permis sont ceux de la table de `CLAUDE.md`, gardée par un essai et un hook | « qu'on ait bien une seule information à un seul endroit » ; « éviter justement cette surcréation de documentation » |
+| 2026-12-26 | Une information vit à un seul endroit ; les documents permis sont ceux de la table de `CLAUDE.md`, gardée par un essai | « qu'on ait bien une seule information à un seul endroit » ; « éviter justement cette surcréation de documentation ». Écarté : un blocage automatique dès l'écriture (« Seulement la règle ») |
 
 ## Architecture et dépendances
 
