@@ -38,9 +38,11 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
       else if (e.type === 'explosion') {
         mobiles.exploser(e.point, camera.position)
         effets.explosion(e.point)
+        effets.boucher(decor.bidons![e.bidon]!)
       } else if (e.type === 'frappe' || e.type === 'chute') {
-        const { centre, taille } = decor.emplacements![e.emplacement]!
-        effets.bois(centre, [taille[0] / 2, taille[2] / 2], e.type === 'chute')
+        const volume = decor.emplacements![e.emplacement]!
+        effets.bois(volume.centre, [volume.taille[0] / 2, volume.taille[2] / 2], e.type === 'chute')
+        if (e.type === 'chute') effets.boucher(volume)
       }
     },
     nouvellePartie() {
