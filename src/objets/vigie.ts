@@ -12,8 +12,7 @@ const [LENT, PRESSE, LOIN, PRES] = [0.5, 7, 22, 3] // coups par seconde au repos
 
 /** Ce que la partie dit d'elle à chaque image ; mêmes angles que le regard du joueur : 0 regarde -z, le tangage monte. */
 export interface VisibleDeLaVigie {
-  lacet: number
-  tangage: number
+  regard: { lacet: number; tangage: number }
   /** À combien de mètres est l'ennemi le plus proche qu'elle compte, null s'il n'y en a pas. */
   proche: number | null
 }
@@ -40,9 +39,9 @@ export function monterVigie(exemplaire: (nom: string) => THREE.Object3D, abimee 
 }
 
 /** Une image : elle regarde où la partie le dit, bat, et tire. `cap` : l'orientation de son pied. */
-export function battre(v: ReturnType<typeof monterVigie>, { lacet = 0, tangage = 0, proche = null }: Partial<VisibleDeLaVigie>, cap: number, dt: number) {
-  v.tour.rotation.y = lacet - cap
-  v.tete.rotation.x = tangage
+export function battre(v: ReturnType<typeof monterVigie>, { regard = { lacet: 0, tangage: 0 }, proche = null }: Partial<VisibleDeLaVigie>, cap: number, dt: number) {
+  v.tour.rotation.y = regard.lacet - cap
+  v.tete.rotation.x = regard.tangage
   const rythme = rythmeDuClaquoir(proche)
   v.coup = (v.coup + dt * rythme) % 1
   v.lame.rotation.x = OUVERT * Math.sin(Math.PI * Math.min(1, v.coup / rythme / CLAP))

@@ -115,7 +115,7 @@ test('la vigie : elle regarde où la partie le dit, son claquoir presse quand on
   const { scene, monter } = await monde()
   const module = await monter()
   const volume: Volume = { centre: [60.5, 0.75, 13.5], taille: [1, 1.5, 1], lacet: 0.4 }
-  const posee = { nom: 'pose-1', sorte: 'tourelle', volume, solidite: 100, etat: 'intacte' as const, touche: false, posee: true as const, lacet: Math.PI / 2, tangage: 0.5, proche: null as number | null }
+  const posee = { nom: 'pose-1', sorte: 'tourelle', volume, solidite: 100, etat: 'intacte' as const, touche: false, posee: true as const, regard: { lacet: Math.PI / 2, tangage: 0.5 }, proche: null as number | null }
   const avec = (plus: object) => ({ ...depart, emplacements: [...depart.emplacements, { ...posee, ...plus }] })
   const vues = (nom: string) => scene.getObjectsByProperty('name', nom).filter((o) => {
     let vu = true
