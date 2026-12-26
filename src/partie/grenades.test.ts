@@ -108,7 +108,7 @@ async function elan(decor: Decor, pas: number, commandes: Partial<Commandes>) {
   jouer(partie, pas, commandes)
   const [premier, second] = [0, 0].map((_, n) => {
     if (n === 0) jouer(partie, 1, { ...commandes, lancer: true })
-    while (!partie.etat.grenades.length) jouer(partie, 1, commandes)
+    for (let attente = 0; !partie.etat.grenades.length && attente < enPas(2); attente++) jouer(partie, 1, commandes)
     if (n === 1) jouer(partie, 1, commandes)
     return partie.etat.grenades[0]!.position
   })
@@ -170,4 +170,10 @@ test('une goule sur le chemin arrête la grenade', async () => {
   const genee = await lancerDevant({ decor: PLACE, ennemis: [{ type: 'goule', x: 0, z: -5 }] }, undefined, -0.3)
   expect(libre).toBeLessThan(-10)
   expect(genee).toBeGreaterThan(-6)
+})
+
+test('un bidon entier arrête la grenade ; explosé, il la laisse passer', async () => {
+  const decor: Decor = { ...PLACE, bidons: { fut: { centre: [0.25, 0.45, -5.5], taille: [0.6, 0.9, 0.6] } } }
+  expect(await lancerDevant({ decor }, undefined, -0.3)).toBeGreaterThan(-6)
+  expect(await lancerDevant({ decor }, (partie) => (partie.etat.bidons[0]!.etat = 'explose'), -0.3)).toBeLessThan(-10)
 })
