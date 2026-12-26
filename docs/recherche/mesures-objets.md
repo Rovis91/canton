@@ -4,40 +4,34 @@ Relevées le 2026-12-26 par l'auteur, page construite par `npm run objets`. Comp
 
 ## 1. Poids
 
-| Famille | Compressé |
+| Famille | Compressé (gzip, niveau 6) |
 |---|---|
-| Images de matière (21 matières, reliefs, 3 masques) | 4,26 Mo |
-| Modèles (151, posés 2 693 fois) | 2,83 Mo |
-| Lumière précalculée (une image de 4096 px, 10 points par mètre) et sondes pour ce qui bouge | 2,70 Mo |
-| Armes (17 pièces, leur ombre) | 0,17 Mo |
-| **Total** | **9,97 Mo**, pour 11 visés |
+| Images de matière et reliefs | 4,26 Mo |
+| Le quartier (143 modèles, posés 2 681 fois) et ses données | 2,48 Mo |
+| Lumière précalculée et sondes | 2,78 Mo |
+| Ce qui change en jeu (18 modèles) | 0,41 Mo |
+| Mains | 0,23 Mo |
+| Armes | 0,15 Mo |
+| **Total** | **10,32 Mo**, pour 11 visés |
 
-Compté par Vite, dont le gzip compresse un peu moins que celui d'un hébergeur : au niveau le plus fort, les modèles tombent à 2,64 Mo.
-
-**Face aux 15 Mo du cahier** : avec le moteur et le code (2,1 Mo, mesure de E3) et les goules et la barricade (0,1 Mo, même source), 12,2 Mo. Il reste 2,8 Mo pour les sons, les nouvelles goules et l'interface.
-
-La projection de la version précédente (14,4 Mo au mieux) est remplacée par cette mesure. Ce qui a fait la différence : des modèles en nombres courts, un seul état de destruction, une lumière à 10 points par mètre au lieu de 28 et plus compressée (qualité 60).
+**Le jeu entier**, construit depuis `v1` à `760ec1e` avec les goules et le son : **14,74 Mo, pour 15**. Il ne reste que 0,26 Mo. Sur le disque, le dossier fait 22 Mo et plus : les modèles et le code s'y trouvent décompressés. GitHub Pages compresse bien les `.glb` à l'envoi (vérifié le 2026-12-26 sur threejs.org, hébergé là : `Content-Encoding: gzip`) ; un hébergeur qui ne le ferait pas ajouterait environ 6 Mo.
 
 **Encore possible sans toucher aux modèles** : la même lumière en qualité 40 pèse 1,94 Mo (mesuré sur la cuisson précédente, 2,68 Mo en qualité 60). Non fait : le grain se voit de près.
 
 ## 2. À l'écran
 
-Relevé avant le style commun et ses sondes ; non repris depuis.
+Le 2026-12-26, dans le jeu, par son propre bouton « Mesurer les images en retard » : trente goules animées, 30 secondes, 1920 × 1080, puce graphique Intel Arc 140T (celle du processeur, pas la RTX 4050). Chrome sans fenêtre, faute d'écran allumé. Seuil du cahier : au plus 5 % d'images arrivées plus de 20 ms après la précédente.
 
-Navigateur intégré, image de 1751 × 1313, puce graphique Intel Arc 140T (celle du processeur, pas la RTX 4050), réglages de départ. Temps d'une image, attente de la carte comprise, 70 images par vue.
+| Quand | Machine | Image normale | Image allégée |
+|---|---|---|---|
+| 6 h 35 à 6 h 38 | calme, 1 à 18 % du processeur | **0,6 %, 2,6 %, 3,3 %** | **0,1 %** |
+| 6 h 21 à 6 h 24 | travaux d'autres sessions | 1,6 %, 1,5 %, 1,8 %, 24,1 % | 0,5 % |
+| 6 h 30 à 6 h 33 | processeur à 100 % (simulation de parties) | 16,4 %, 64,7 %, 15,6 % | 5,9 % |
 
-| Vue | Une image sur dix plus rapide que | Médiane | Appels | Triangles |
-|---|---|---|---|---|
-| D'en haut | 28,7 ms | 31,2 ms | 7 | 1 469 550 |
-| Le quai | 18,8 ms | 19,7 ms | 7 | 215 995 |
-| La place | 23,9 ms | 28,2 ms | 7 | 845 276 |
-| La cour | 10,1 ms | 11,5 ms | 7 | 372 214 |
-| Le marché | 21,2 ms | 21,8 ms | 7 | 569 761 |
-| Le restaurant | 8,0 ms | 8,7 ms | 7 | 67 526 |
-
-- Un seul appel de dessin pour tout le décor ; le reste est le ciel, l'eau, la pluie et le fond.
-- **À surveiller : 60 images par seconde demandent moins de 16,7 ms**, et quatre vues sur six dépassent, sur la puce faible et une image un peu plus grande qu'un écran Full HD. Vues du sol, la place est la plus lourde : c'est là que E4 devra mesurer d'abord.
-- Le coût suit surtout la surface de l'écran. **La fluidité sur l'écran du porteur n'est pas mesurée**, ni celle du jeu avec ses ennemis.
+- **Le seuil est tenu quand la machine ne fait rien d'autre.** Occupée, elle ne le tient plus : le processeur et sa puce graphique se partagent la même énergie et la même mémoire.
+- Image allégée : 1462 × 822 points, sans pluie, sans lointain, sans nouveaux reflets, matières vues de biais lues une fois. Le jeu la propose en pause et la met seul s'il saccade.
+- 66 appels de dessin au plus, 1,33 million de triangles au plus, 64 formes et 44 images en mémoire de la carte. Côté processeur, une image se prépare en 2 à 3 ms.
+- **Pas mesuré** : l'écran du porteur, un vrai navigateur avec sa fenêtre, une autre carte graphique, une longue partie qui chauffe la machine.
 
 ## 3. Clarté minimale (O5)
 
