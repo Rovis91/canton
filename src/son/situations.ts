@@ -228,6 +228,7 @@ export function creerSituations(moteur: Moteur, dire: (texte: string) => void, a
         await aller('rue', signal)
         if (nom === 'fond-vent') moteur.fond(true)
         else if (nom === 'fond-eau') eau()
+        else if (nom === 'fond-radio') coule = jouer(nom, { boucle: true })
         else
           for (let i = 0; i < (nom.includes('pas-') ? 4 : 1); i++) {
             jouer(nom)

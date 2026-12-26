@@ -310,7 +310,7 @@ Dans le jeu, toute arme arrive par le panier (§ 5). La colonne « où » dit o�
 
 ### Ce qui sonnait, et ne sonne plus
 
-Pour la session du son : le quartier est silencieux, mais ses matières sont d'époque. Granit sous les pas, socques de bois, bambou, tuile, verre, émail, cuivre, fer, eau. Ni moteur, ni courant, sauf ce qui marche à braise : le souffle de la radio quand le joueur l'allume, le claquoir de la tourelle. Lampes et horloge sont muettes. Ce qui faisait le bruit du quartier s'est tu : le haut-parleur de la place [A11], les cris des colporteurs `°`, le maillet des batteurs de cuivre [C9], le claquoir de bambou du veilleur de nuit `°`. Ce dernier est la meilleure origine pour « le bambou du sonneur » de `HISTOIRE.md` (prop.).
+Pour la session du son : le quartier est silencieux, mais ses matières sont d'époque. Granit sous les pas, socques de bois, bambou, tuile, verre, émail, cuivre, fer, eau. Ni moteur, ni courant, sauf ce qui marche à braise : la radio quand le joueur l'allume, le claquoir de la tourelle. Lampes et horloge sont muettes. Ce qui faisait le bruit du quartier s'est tu : le haut-parleur de la place [A11], les cris des colporteurs `°`, le maillet des batteurs de cuivre [C9], le claquoir de bambou du veilleur de nuit `°`. Ce dernier est la meilleure origine pour « le bambou du sonneur » de `HISTOIRE.md` (prop.).
 
 ## 5. Les objets venus après
 
@@ -357,7 +357,7 @@ Choix du porteur, 2026-12-26 : « L'atome, je veux garder la vibe énergie et gu
 - **Deux tailles.** La grosse, celle de l'armée, est celle décrite ci-dessus : elle fait tourner une machine. La petite, haute comme la main, est scellée dans le socle d'une lampe, d'une horloge ou d'une radio.
 - **Où, avant.** Là où l'État interdisait la panne : la halle aux poissons, l'entrepôt, l'horloge et la radio du marché couvert, la balise du canal ; puis, pendant la guerre, le poste de l'armée sur le quai. Jamais dans une boutique ni un logement. Le courant du quartier, lui, venait de la centrale.
 - **Quarante ans après.** Tiède, affaiblie, mais vivante. Personne ne sait en faire ni en recharger une, et l'ouvrir tue. L'armée a emporté celles de son poste ; les petites sont restées scellées aux murs, et depuis la pièce murée personne n'en a plus ouvert. Ceux d'en face ont quelques grosses.
-- **Ce qu'elle fait.** Tourner une petite machine, bouger une aiguille, éclairer à peine une salle, faire souffler une radio. Ni chauffer une pièce, ni penser, ni exploser.
+- **Ce qu'elle fait.** Tourner une petite machine, bouger une aiguille, éclairer à peine une salle, faire marcher un poste de radio ou son émetteur. Ni chauffer une pièce, ni penser, ni exploser.
 
 **Ce que les braises font encore marcher.** Accord du porteur le 2026-12-26 (« Oui, tout ») ; les places et ce que chacun raconte sont dans `HISTOIRE.md`, partie E. Tout est prop.
 
@@ -369,7 +369,8 @@ Choix du porteur, 2026-12-26 : « L'atome, je veux garder la vibe énergie et gu
 | Support vide | le même socle, la cage ouverte, plus de globe ; quatre trous propres si l'armée l'a démonté, la brique arrachée sinon | pendant ou après |
 | Coffre du poste | caisse de bois laqué doublée de plomb, le couvercle ouvert, des creux vides en forme de gourde | pendant ; vidé par l'armée |
 | Horloge officielle | cadran d'émail blanc, traits sans chiffres, trois aiguilles, cercle de laiton ; celle des secondes avance à vue ; vers sept heures et quart au départ de chaque partie, jamais vers neuf heures quarante-sept (`HISTOIRE.md`, partie G) ; muette | avant |
-| Radio | sur une console de fonte scellée au mur, au-dessus de la ligne de crue ; coffret de bois laqué brun, toile de jute devant le haut-parleur, un seul bouton de laiton, un cadran sans mot ni chiffre. Du souffle, ni musique ni voix | avant |
+| Radio | sur une console de fonte scellée au mur, au-dessus de la ligne de crue ; coffret de bois laqué brun, toile de jute devant le haut-parleur, un seul bouton de laiton, un cadran sans mot ni chiffre. Un son étroit et usé, du souffle entre les chansons ; ni annonce, ni réclame, ni nom de station | avant |
+| Émetteur de secours | jamais vu : loin en amont, une machine seule, à grosses braises. Les chansons sont gravées sur un fil d'acier en boucle `°`, qui s'use moins qu'un disque | avant |
 | Consignes d'alerte | dessins peints sur bois, sans un mot, de la famille des affiches de consignes déjà faites : un ciel, une cloche, des gens qui courent vers un abri | pendant |
 | Pièce murée | porte et fenêtre bouchées de brique de récupération, en plusieurs épaisseurs ; une lampe barrée peinte au goudron. Ni bol, ni encens, ni trèfle, ni lueur | après |
 
@@ -390,7 +391,7 @@ Choix du porteur, 2026-12-26 : « L'atome, je veux garder la vibe énergie et gu
 - **Pourquoi deux au plus.** Chaque vigie prend une grosse braise, celles des lampes sont trop faibles ; en face, on n'en risque que deux à la fois. Détruite, elle laisse sa braise intacte : elle repart en face et revient dans un autre kit. Cela ne se montre pas.
 - **Détruite** : un pied cassé, la tête au sol, l'arme tordue ; la braise scellée. Ni explosion, ni fumée verte, ni lueur.
 
-**Ce que l'atome n'autorise pas.** Une arme à rayons ; un écran ; une voix de machine ; une machine qui pense ; une flaque ou un fût qui fuit, une fumée, un objet qui luit sans être une lampe ; une lumière verte, bleue ou orange, ou qui clignote ; une cinquième lampe ; une enseigne éclairée ; une braise dans un logement ou une boutique, sauf celle de la pièce murée, qu'on y a apportée, et celle du sonneur à l'auberge ; une autre machine en marche que celles du tableau et la vigie. Les armes à feu restent celles du § 4.
+**Ce que l'atome n'autorise pas.** Une arme à rayons ; un écran ; une voix de machine ; une machine qui pense ; une flaque ou un fût qui fuit, une fumée, un objet qui luit sans être une lampe ; une lumière verte, bleue ou orange, ou qui clignote ; une cinquième lampe ; une enseigne éclairée ; une braise dans un logement ou une boutique, sauf celle de la pièce murée, qu'on y a apportée, et celle du sonneur à l'auberge ; une autre machine en marche que celles du tableau et la vigie. Les chansons du porteur sont des années 60, un peu après l'arrêt du quartier (vers 1959) : écart connu, sans date dans le jeu. Les armes à feu restent celles du § 4.
 
 **Plus tard, sans rien promettre** : un claquoir de poche, qui avertit le joueur ; une machine de portage du port ; un boss né du plus gros coffre du poste.
 
@@ -477,7 +478,7 @@ Certaines de ces choses existaient déjà ailleurs dans le monde (le nylon, le r
 | Quoi | Où c'est prévu | Le problème | Piste |
 |---|---|---|---|
 | **Tourelle** qui tire seule | cahier § 4 ; `HISTOIRE.md` § C | Rien de tel à l'époque. Une milice pouvait avoir une mitrailleuse sur trépied [D4] | **Tranché** le 2026-12-26 : la vigie, à braise (§ 5, « L'atome ») |
-| **Radio** | `HISTOIRE.md` § C et § E | Ni courant ni piles ordinaires | **Tranché** le 2026-12-26 : un poste officiel à braise, qui n'a plus que du souffle (§ 5, « L'atome ») |
+| **Radio** | `HISTOIRE.md` § C et § E | Ni courant ni piles ordinaires | **Tranché** le 2026-12-26 : un poste officiel à braise, qui reçoit les chansons d'un émetteur sans personne (§ 5, « L'atome ») |
 
 ### Le respect du lieu
 

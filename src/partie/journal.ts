@@ -38,6 +38,8 @@ export interface Journal {
   graine: number
   /** La vague où le joueur est mort ; null tant qu'il vit. */
   vagueDeMort: number | null
+  /** La dernière vague est finie, le joueur en vie. */
+  victoire: boolean
   /** Pas joués. */
   duree: number
   /** Gains et primes, sans l'argent de départ. */

@@ -531,6 +531,8 @@ function image(instant: number) {
           if (evenement.bidon || evenement.degats) message = { texte: evenement.degats ? `${quoi} : −${evenement.degats}` : quoi, fin: partie.etat.pas + PAS_DE_MESSAGE }
         }
       }
+      // Gagnée, elle le dit jusqu'au bout : une livraison ou un bidon n'en prend pas la place.
+      if (partie.etat.victoire) message = { texte: 'Tu as tenu', fin: partie.etat.pas + PAS_DE_MESSAGE }
     }
     // Le journal de chaque vague porte ses images, comptées et en retard : celles qui sont dessinées pendant qu'on la joue.
     const vague = (images[partie.etat.journal.vagues.length - 1] ??= { images: 0, imagesEnRetard: 0 })
@@ -544,7 +546,7 @@ function image(instant: number) {
       }
     }
     imagePrecedente = instant
-    // Mort : la partie est finie, la souris est rendue et le panneau montre l'écran de fin.
+    // Mort ou victoire : la partie est finie, la souris est rendue et le panneau montre l'écran de fin.
     if (partie.etat.finie && enJeu) document.exitPointerLock()
     // La partie d'un robot se regarde sans panneau, jusqu'à l'écran de fin.
     if (nomRobot && partie.etat.finie) afficherMenu()
