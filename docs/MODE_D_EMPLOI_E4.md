@@ -26,7 +26,7 @@ Ton quartier entier, en blocs de couleur unie, avec le jeu complet dedans. Les d
 - **Un muret de 2 m au bord du toit de la halle aux poissons** : de la brèche de l'auberge haute, un saut en courant te posait sur son toit, hors d'atteinte.
 - **Les places et la solidité des cassables et des bidons** (cloison 4 balles de pistolet, tas 7, palissade 10).
 - **Les vagues viennent d'un côté, puis de deux côtés voisins** : parties des deux bouts de la carte dès le début, elles te faisaient attendre leur dernier ennemi une demi-minute.
-- **Deux fois plus de brutes à la vague 10** : retranché à l'étage, on la finissait.
+- **Trois fois plus de brutes à la vague 10** : retranché à l'étage, on la finissait.
 - **Les chiffres des deux nouvelles armes** (force d'une balle, délai entre deux coups, 56 cartouches en réserve) : choisis pour garder la puissance d'avant ; les prix ne changent pas.
 
 ## Vérifié, et pas vérifié

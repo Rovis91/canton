@@ -39,7 +39,8 @@ export const chargerCommun = (moteur: THREE.WebGLRenderer) =>
 
 type Pose = [number, number, number, number, number, number, number, number, number, number, number, number, number]
 
-export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Scene) {
+/** scene : la scène, ou le groupe qui y entrera ; les reflets ne photographient que ce qu'il contient de fixe. */
+export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Object3D) {
   const [{ couches, moyennes }, decor, lumiere] = await Promise.all([chargerCommun(moteur), new GLTFLoader().loadAsync(urlQuartier), chargerLumiere(urlLumiere)])
 
   // --- Le quartier : un seul lot ----------------------------------------------------------------------------------------------------

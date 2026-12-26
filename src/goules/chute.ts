@@ -145,6 +145,13 @@ export function plusBas({ a, b, rayon }: Forme): number {
 export const PAS_CHUTE = 1 / 60
 /** Le corps est figé après ce temps sans bouger, et au plus tard à ce délai : un corps articulé ne s'endort pas seul (§ B.3). */
 const CALME = 0.5
+/**
+ * À partir de cet instant le corps est freiné de plus en plus : coincé entre le sol et des butées qui se contredisent, un membre
+ * gigotait sans fin (16 morts d'essai sur 72 allaient jusqu'au délai). Les butées restent : sans elles, le corps se vrille à terre.
+ */
+const FREIN = 1.2
+/** À partir de cet instant plus rien ne tourne : le frein a déjà presque tout arrêté, seul un avant-bras roulait encore sur lui-même. */
+const FIN_DES_TOURS = 3
 export const DELAI_CHUTE = 5
 /** La vitesse que le tir donne à la poitrine, en m/s. Valeur de goût. */
 export const POUSSEE = 4
@@ -224,6 +231,10 @@ export function creerChute(description: Description, poses: Record<string, Pose>
       for (reste = Math.min(reste + dt, 0.1); reste >= PAS_CHUTE && !figee; reste -= PAS_CHUTE) {
         monde.step()
         temps += PAS_CHUTE
+        if (temps > FREIN) {
+          const frein = Math.exp(3 * (temps - FREIN))
+          for (const c of corps.values()) (c.setLinearDamping(frein), c.setAngularDamping(3 * frein), c.lockRotations(temps > FIN_DES_TOURS, false))
+        }
         if (aBouge()) repere = { instant: temps, poses: releve() }
         figee = temps - repere.instant >= CALME || temps >= DELAI_CHUTE
       }

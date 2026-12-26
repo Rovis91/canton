@@ -6,7 +6,7 @@ import { DISTANCE_ARRET, TYPES } from '../partie/ennemis.ts'
 import { MAX_ENNEMIS } from '../partie/navigation.ts'
 import { COMMANDES_NEUTRES, JOUEUR, creerPartie } from '../partie/partie.ts'
 import { creerRobot } from '../partie/robot.ts'
-import { compterImages, nomCarte, partieDeMesure, texteMesure } from './mesure.ts'
+import { compterImages, nomCarte, partieDeMesure, texteMesure, creerVeille } from './mesure.ts'
 
 const PARTIE_DE_MESURE = partieDeMesure(ARENE, DIFFICULTES.B)
 const circuitArene = ARENE.circuit!
@@ -131,4 +131,12 @@ test(`la partie de mesure pose ses ${MAX_ENNEMIS} ennemis aux entrées du décor
   expect(decor!.nom).toBe('essai')
   expect(ennemis).toHaveLength(MAX_ENNEMIS)
   for (const e of ennemis!) expect(Math.hypot(e.x - entree!.x, e.z - entree!.z)).toBeLessThan(3)
+})
+
+test('la veille n’alerte que si plus du quart de 300 images sont en retard', () => {
+  const jouer = (retards: number) => {
+    const veille = creerVeille()
+    return Array.from({ length: 300 }, (_, i) => veille(i < retards ? 40 : 16)).filter(Boolean).length
+  }
+  expect([jouer(0), jouer(75), jouer(76)]).toEqual([0, 0, 1])
 })

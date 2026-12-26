@@ -2,13 +2,16 @@
 // le contrat que la page des goules et le jeu attendent de chaque fichier. Ici plutôt que dans `src/`, dont les tests n'ont pas
 // les types de Node.
 import { readFileSync, readdirSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { expect, test } from 'vitest'
-import { creerChute, decrireChute, formeBasse, osAuRepos, plusBas, preparerChute } from '../src/goules/chute.ts'
+import { DELAI_CHUTE, creerChute, decrireChute, formeBasse, osAuRepos, plusBas, preparerChute } from '../src/goules/chute.ts'
+import { controler } from './style.ts'
 
 const DOSSIER = new URL('../src/goules/modeles/', import.meta.url)
-const FICHIERS = readdirSync(DOSSIER).filter((nom) => /^goule-.+\.glb$/.test(nom))
+const TOUS = readdirSync(DOSSIER).filter((nom) => /^goule-.+\.glb$/.test(nom))
+const FICHIERS = TOUS.filter((nom) => !nom.endsWith('-loin.glb'))
 const OS = ['bassin', 'ventre', 'poitrine', 'cou', 'tete', 'machoire', ...['_g', '_d'].flatMap((cote) => ['epaule', 'bras', 'avantbras', 'main', 'cuisse', 'jambe', 'pied'].map((nom) => nom + cote))]
 /** Les mouvements de toutes les goules, et leur durée en secondes quand elle est la même pour toutes (marche et course : son allure). */
 const CLIPS: Record<string, number | null> = { attente: 3, marche: null, course: null, alerte: 0.8, signal: 0.4, frappe: 0.3, touche: 8 / 30 }
@@ -24,9 +27,9 @@ async function lire(nom: string) {
   // Un GLB : 12 octets d'en-tête, puis un bloc JSON (longueur, type, texte) et un bloc binaire.
   const longueur = octets.readUInt32LE(12)
   const table = JSON.parse(octets.toString('utf8', 20, 20 + longueur))
-  const { images, materials } = structuredClone(table) as { images?: { mimeType: string; bufferView: number }[]; materials: { doubleSided?: boolean; pbrMetallicRoughness: { baseColorTexture?: unknown } }[] }
+  const { images, materials } = structuredClone(table) as { images?: { mimeType: string; bufferView: number }[]; materials?: { doubleSided?: boolean; pbrMetallicRoughness: { baseColorTexture?: unknown } }[] }
   for (const cle of ['images', 'textures', 'samplers', 'extensionsUsed', 'extensionsRequired']) delete table[cle]
-  for (const matiere of table.materials) delete matiere.pbrMetallicRoughness.baseColorTexture
+  for (const matiere of table.materials ?? []) delete matiere.pbrMetallicRoughness.baseColorTexture
   const texte = Buffer.from(JSON.stringify(table))
   const json = Buffer.concat([texte, Buffer.alloc((4 - (texte.length % 4)) % 4, 0x20)])
   const binaire = octets.subarray(20 + longueur)
@@ -39,26 +42,32 @@ async function lire(nom: string) {
   scene.traverse((objet) => {
     if ((objet as THREE.Mesh).isMesh) peaux.push(objet as (typeof peaux)[number])
   })
-  return { scene, animations, peaux, images: images ?? [], matieres: materials, donnees: scene.getObjectByName('squelette')?.userData ?? {} }
+  return { scene, animations, peaux, images: images ?? [], matieres: materials ?? [], donnees: scene.getObjectByName('squelette')?.userData ?? {} }
 }
 
 test('le dossier des modèles contient au moins la goule de base', () => {
   expect(FICHIERS).toContain('goule-base.glb')
 })
 
-test.each(FICHIERS)('%s : un seul maillage à squelette, une seule matière à image et couleurs de sommets, debout sur le sol, tournée vers +z', async (nom) => {
+test.each(FICHIERS)('%s : un seul maillage à squelette, au style commun ou avec sa matière à image, debout sur le sol, tournée vers +z', async (nom) => {
   const { peaux, images, matieres } = await lire(nom)
   expect(peaux).toHaveLength(1)
   const [peau] = peaux
   expect(peau!.isSkinnedMesh).toBe(true)
-  expect(Object.keys(peau!.geometry.attributes).sort()).toEqual(['color', 'normal', 'position', 'skinIndex', 'skinWeight', 'uv'])
-  expect(matieres).toHaveLength(1)
-  expect(matieres[0]!.doubleSided).toBe(true)
-  expect(matieres[0]!.pbrMetallicRoughness.baseColorTexture).toBeDefined()
-  expect(images).toHaveLength(1)
-  // Les couleurs de sommets assombrissent les creux : elles ne sont pas toutes blanches.
-  const couleurs = peau!.geometry.getAttribute('color')
-  expect(Array.from({ length: couleurs.count }, (_, i) => couleurs.getX(i)).some((valeur) => valeur < 0.9)).toBe(true)
+  if (!matieres.length) {
+    // Au style commun (docs/STYLE.md) : ni matériau ni image dans le fichier ; formes, matières et poids, c'est son contrôle qui les juge.
+    expect(controler('personnage', fileURLToPath(new URL(nom, DOSSIER))).fautes).toEqual([])
+  } else {
+    // Les goules du premier lot, refusées, en attendant d'être refaites sur le corps de la base.
+    expect(Object.keys(peau!.geometry.attributes).sort()).toEqual(['color', 'normal', 'position', 'skinIndex', 'skinWeight', 'uv'])
+    expect(matieres).toHaveLength(1)
+    expect(matieres[0]!.doubleSided).toBe(true)
+    expect(matieres[0]!.pbrMetallicRoughness.baseColorTexture).toBeDefined()
+    expect(images).toHaveLength(1)
+    // Les couleurs de sommets assombrissent les creux : elles ne sont pas toutes blanches.
+    const couleurs = peau!.geometry.getAttribute('color')
+    expect(Array.from({ length: couleurs.count }, (_, i) => couleurs.getX(i)).some((valeur) => valeur < 0.9)).toBe(true)
+  }
   // Au repos : les pieds à y = 0, une taille d'humain (1,66 m pour la goule de base), centrée.
   const { min, max } = new THREE.Box3().setFromBufferAttribute(peau!.geometry.getAttribute('position') as THREE.BufferAttribute)
   expect(Math.abs(min.y)).toBeLessThan(0.01)
@@ -72,6 +81,14 @@ test.each(FICHIERS)('%s : un seul maillage à squelette, une seule matière à i
   expect(os.pied_d!.direction[2]).toBeGreaterThan(0.5)
   expect(os.bras_g!.tete[0]).toBeGreaterThan(0.05)
   expect(os.bras_d!.tete[0]).toBeLessThan(-0.05)
+})
+
+test.each(TOUS.filter((nom) => !FICHIERS.includes(nom)))('%s : la version de loin, au style commun, sur le squelette de la goule de près', async (nom) => {
+  expect(controler('personnage-loin', fileURLToPath(new URL(nom, DOSSIER))).fautes).toEqual([])
+  const [loin, pres] = await Promise.all([nom, nom.replace('-loin', '')].map(async (n) => osAuRepos((await lire(n)).peaux[0]!.skeleton)))
+  // Le jeu dessine les deux sur les mêmes os : mêmes noms, même rang, même place au millimètre.
+  const table = (os: typeof loin) => os!.map((o) => [o.nom, o.parent, ...o.tete.map((v) => Math.round(v * 1000))])
+  expect(table(loin)).toEqual(table(pres))
 })
 
 test.each(FICHIERS)('%s : vingt os aux noms du contrat, le bassin à la racine, des vitesses et un rayon par os', async (nom) => {
@@ -125,4 +142,33 @@ test.each(FICHIERS)('%s : sa chute se décrit (douze corps, onze articulations) 
   for (const forme of formes) expect(plusBas(forme), forme.os).toBeGreaterThan(-0.05)
   expect(formeBasse(formes).taille[1]).toBeLessThan(0.7)
   chute.liberer()
+})
+
+test.each(FICHIERS)('%s : tuée en pleine marche ou en pleine course, de face, de dos ou de côté, elle s’immobilise avant le délai', async (nom) => {
+  const { scene, animations, peaux, donnees } = await lire(nom)
+  const description = decrireChute(osAuRepos(peaux[0]!.skeleton), JSON.parse(donnees.rayons))
+  const os = new Map(peaux[0]!.skeleton.bones.map((b) => [b.name, b]))
+  const repos = new Map([...os].map(([cle, b]) => [cle, b.getWorldQuaternion(new THREE.Quaternion()).invert()]))
+  await preparerChute()
+  const temps: string[] = []
+  for (const mouvement of ['marche', 'course'])
+    for (const part of [0, 0.3, 0.6])
+      for (const tir of [[0, 0, -1], [0, 0, 1], [-1, 0, 0]] as [number, number, number][]) {
+        const mixer = new THREE.AnimationMixer(scene)
+        const clip = animations.find((a) => a.name === mouvement)!
+        mixer.clipAction(clip).play()
+        mixer.setTime(part * clip.duration)
+        scene.updateMatrixWorld(true)
+        const poses = Object.fromEntries(
+          description.corps.map(({ os: cle }) => [
+            cle,
+            { position: os.get(cle)!.getWorldPosition(new THREE.Vector3()).toArray(), rotation: os.get(cle)!.getWorldQuaternion(new THREE.Quaternion()).multiply(repos.get(cle)!).toArray() as [number, number, number, number] },
+          ]),
+        )
+        const chute = creerChute(description, poses, [0, 0, donnees[`vitesse_${mouvement}`]], tir)
+        while (!chute.figee) chute.avancer(1 / 60)
+        if (chute.temps >= DELAI_CHUTE) temps.push(`${mouvement} ${part} ${tir}`)
+        chute.liberer()
+      }
+  expect(temps).toEqual([])
 })
