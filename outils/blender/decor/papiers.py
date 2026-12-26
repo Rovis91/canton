@@ -1,10 +1,11 @@
-# Dessine tout ce qui est imprimé, peint ou griffonné dans le quartier : menus, peintures murales, comptes des sonneurs.
+# Tout ce qui est imprimé, peint ou griffonné dans le quartier : affiches, photographies, menus, peintures murales, comptes des sonneurs.
 #
 #   python outils/blender/decor/papiers.py            (Python ordinaire avec Pillow et numpy, pas celui de Blender)
 #
 # Produit src/objets/modeles/papiers.webp (une image de 2048 × 2048, le vide est transparent) et outils/blender/decor/papiers.json (la case de
-# chaque dessin : x, y, large, haut, de 0 à 1 ; puis sa largeur en mètres), que lit objets_vie.py. Tous les dessins sont originaux.
-# Les mots chinois (MOTS) n'ont été relus par personne qui les lise : choix du porteur (docs/DECISIONS.md).
+# chaque dessin : x, y, large, haut, de 0 à 1 ; puis sa largeur en mètres), que lit objets_vie.py. Les images du dossier affiches/
+# viennent du porteur (ChatGPT, prompts dans affiches/PROMPTS.md) ; les mots, l'usure et les marques sont ajoutés ici. Le reste est dessiné ici.
+# Mots chinois : la liste est dans MOTS. Personne qui lit le chinois ne les a relus : choix du porteur (docs/DECISIONS.md).
 import json, math, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -16,6 +17,10 @@ MOTS = {
     '尋人': 'on recherche', '粵劇': 'opéra cantonais', '茶': 'thé', '香皂': 'savon', '出入平安': 'paix à qui entre et sort', '福': 'bonheur', '茶樓': 'maison de thé', '客棧': 'auberge',
     '鮮魚': 'poisson frais', '米': 'riz', '藥': 'remèdes', '布': 'tissus', '正': 'cinq traits : on compte par cinq',
     '雲吞麵': 'nouilles aux raviolis', '叉燒包': 'brioches au porc', '蝦餃': 'raviolis de crevette', '燒賣': 'bouchées', '白粥': 'soupe de riz', '油條': 'beignets',
+    '上等好茶': 'bon thé de premier choix', '飲茶': 'prendre le thé', '清潔衛生': 'propreté, hygiène', '藥膏': 'baume', '內河輪船': 'vapeurs du fleuve', '每日開航': 'départ chaque jour',
+    '炮竹': 'pétards', '歲歲平安': 'la paix, année après année', '年年有餘': "de l'abondance chaque année (« reste » se dit comme « poisson »)", '今晚開演': 'ce soir, représentation', '連演三晚': 'trois soirs de suite',
+    '鑼鼓喧天': 'gongs et tambours à grand bruit', '全新戲服': 'costumes tout neufs', '名伶登台': 'des chanteurs connus en scène', '請早購票': 'prenez vos billets tôt', '月台夜雨': 'pluie de nuit sur le quai (titre inventé)', '今日上映': "à l'écran aujourd'hui",
+    '速往防空洞': "vite, à l'abri", '請飲滾水': "buvez de l'eau bouillie", '小心吊貨': 'attention aux charges levées', '留心對岸': "surveillez l'autre rive",
 }
 ROUGE, OCRE, JADE, INDIGO, CREME, NOIR = (166, 52, 38), (206, 158, 82), (74, 122, 106), (44, 62, 92), (222, 210, 176), (38, 36, 34)
 alea = np.random.default_rng(7)
@@ -54,7 +59,7 @@ def tordre(im, force, pas, graine):
     return Image.fromarray(a[np.clip(y + dy, 0, h - 1).astype(int), np.clip(x + dx, 0, l - 1).astype(int)])
 
 
-def vieillir(im, graine, dechire=0.5, passe=0.35):
+def vieillir(im, graine, dechire=0.5, passe=0.35, plis=(2, 3)):
     """Quarante ans : l'encre a pâli, l'eau a taché, les bords et des lambeaux sont partis."""
     l, h = im.size
     a = np.asarray(im, np.float32) / 255
@@ -66,7 +71,7 @@ def vieillir(im, graine, dechire=0.5, passe=0.35):
     tache = np.clip((fractal(l, h, l // 2, graine + 20) - 0.52) * 9, 0, 1) * np.clip((0.66 - fractal(l, h, l // 2, graine + 20)) * 9, 0, 1)
     c *= (1 - 0.42 * tache)[..., None]
     y, x = np.mgrid[0:h, 0:l]
-    for u, n in ((x / l, 2), (y / h, 3)):                    # les plis d'une feuille pliée
+    for u, n in zip((x / l, y / h), plis):                    # les plis d'une feuille pliée
         for k in range(1, n):
             c *= (1 - 0.28 * np.exp(-((u - k / n) * 260) ** 2))[..., None]
     bord = np.minimum(np.minimum(x, l - x) / l, np.minimum(y, h - y) / h)
@@ -118,6 +123,55 @@ def bonheur():
     d.text((225, 225), '福', font=police('song', 300), fill=(44, 30, 26), anchor='mm')
     d.rectangle([14, 14, 436, 436], outline=OCRE, width=6)
     return vieillir(im, 95, 0.4, 0.15)
+
+
+# --- Les images du porteur ------------------------------------------------------------------------------------------------------------
+def ligne(d, mots, x, y, t, couleur, nom='gras', pas=1.1):
+    """Une ligne centrée en (x, y), écrite de droite à gauche comme à l'époque."""
+    for k, c in enumerate(reversed(mots)):
+        assert any(c in m for m in MOTS), c
+        d.text((x + (k - (len(mots) - 1) / 2) * t * pas, y), c, font=police(nom, t), fill=couleur, anchor='mm')
+
+
+def affiche(fichier, large, graine, ecrire=None, dechire=0.5, passe=0.45, trous=(), marque=None, plis=(1, 1)):
+    """Une image du dossier affiches/, à `large` points : les mots, puis quarante ans, puis ce qu'une main a tracé dessus au charbon.
+    ecrire(d, l, h), marque(d, l, h) ; trous : (x, y, rayon) de 0 à 1, là où le papier est parti."""
+    im = Image.open(os.path.join(ICI, 'affiches', fichier + '.webp')).convert('RGBA')
+    l = large * SUR
+    h = round(large * im.size[1] / im.size[0]) * SUR
+    im = im.resize((l, h), Image.LANCZOS)
+    if ecrire:
+        encre = Image.new('RGBA', (l, h))
+        ecrire(ImageDraw.Draw(encre), l, h)
+        im = Image.alpha_composite(im, encre)
+    a = np.array(vieillir(im, graine, dechire, passe, plis))
+    y, x = np.mgrid[0:h, 0:l]
+    n = fractal(l, h, l // 9, graine + 40)
+    for cx, cy, r in trous:
+        a[..., 3] = np.where(np.hypot(x - cx * l, y - cy * h) < r * l * (3.2 * n - 0.6), 0, a[..., 3])
+    a[..., :3] = np.clip(a[..., :3] * 1.22, 0, 255)            # le mur la salira encore : elle part plus claire
+    im = Image.fromarray(a)
+    if marque:
+        t = Image.new('RGBA', (l, h))
+        marque(ImageDraw.Draw(t), l, h)
+        t = np.array(peindre(t, graine + 60, 0.30))
+        t[..., 3] = np.minimum(t[..., 3], a[..., 3])
+        im = Image.alpha_composite(im, Image.fromarray(t))
+    return im
+
+
+def avis(k, graine):
+    """Avis de recherche : une des quatre photographies, collée sur une feuille ; l'eau a emporté l'écriture."""
+    p = Image.open(os.path.join(ICI, 'affiches', '19-disparus.webp')).convert('RGBA')
+    l, h = p.size
+    p = p.crop((k % 2 * l // 2 + 12, k // 2 * h // 2 + 12, (k % 2 + 1) * l // 2 - 12, (k // 2 + 1) * h // 2 - 12))
+    im, d = toile(120, 176, (212, 202, 172))
+    L, H = im.size
+    ligne(d, '尋人', L / 2, H * .13, L * .24, (150, 44, 32), 'song', 1.5)
+    im.paste(p.resize((int(L * .62), int(L * .62))), (int(L * .19), int(H * .25)))
+    for j in range(4):                                       # l'encre des lignes a coulé : plus rien n'est lisible
+        d.line([(L * (.14 + .06 * bruit(8, 8, 2, graine + j)[0, 0]), H * (.74 + .06 * j)), (L * (.70 + .18 * bruit(8, 8, 2, graine + j)[3, 3]), H * (.74 + .06 * j))], fill=(96, 92, 88), width=5)
+    return vieillir(im, graine, 0.35, 0.3)
 
 
 # --- Peint, tracé ou gravé à même le mur --------------------------------------------------------------------------------------------
@@ -210,7 +264,34 @@ def colonne_peinte(mots, couleur, l=170, bas=None):
 def dessins():
     """nom → (image, largeur en mètres)."""
     paille = (198, 182, 140)
+    rouge, nuit = (150, 40, 30), (40, 46, 62)
+    bas = lambda mots, c, y=.92, t=.13: lambda d, l, h: ligne(d, mots, l / 2, h * y, l * t, c)
+    def the(d, l, h):
+        colonne(d, '上等好茶', l * .915, h * .155, l * .082, rouge, 'song', 1.25); ligne(d, '飲茶', l / 2, h * .885, l * .19, (52, 92, 70), 'song', 1.3)
+    def savon(d, l, h):
+        ligne(d, '香皂', l / 2, h * .088, l * .17, rouge, 'song', 1.5); ligne(d, '清潔衛生', l / 2, h * .925, l * .10, (52, 92, 70), 'song', 1.2)
+    def vapeur(d, l, h):
+        ligne(d, '內河輪船', l / 2, h * .12, l * .19, (240, 226, 190)); ligne(d, '每日開航', l / 2, h * .235, l * .085, (60, 40, 40), pas=1.5)
+    def petards(d, l, h):
+        ligne(d, '炮竹', l / 2, h * .115, h * .11, rouge, pas=2.2); colonne(d, '歲歲', l * .918, h * .33, h * .125, rouge, pas=1.6); colonne(d, '平安', l * .086, h * .33, h * .125, rouge, pas=1.6)
+    def opera(d, l, h):
+        for k, m in enumerate(('粵劇', '今晚開演', '名伶登台', '全新戲服', '鑼鼓喧天', '連演三晚', '請早購票')):
+            colonne(d, m, l * (.928 - .1425 * k), h * .575, l * (.125 if k == 0 else .092), (176, 30, 84) if k % 3 == 0 else (52, 50, 120), 'song', 1.3)
+    def film(d, l, h):
+        ligne(d, '月台夜雨', l / 2, h * .84, l * .205, (214, 170, 70)); ligne(d, '今日上映', l / 2, h * .945, l * .08, (206, 196, 170), pas=1.5)
+    cercle = lambda x, y, r: lambda d, l, h: [d.arc([l * (x - r) + 7 * k, h * y - l * r - 5 * k, l * (x + r) + 5 * k, h * y + l * r + 6 * k], -50 + 25 * k, 300 + 20 * k, fill=(186, 58, 40), width=15) for k in range(2)]
     D = {
+        'affiche-the': (affiche('01-the', 300, 301, the, 0.5, 0.42), .84), 'affiche-savon': (affiche('02-savon', 280, 302, savon, 0.5, 0.45, plis=(1, 2)), .78), 'affiche-baume': (affiche('03-baume', 280, 303, bas('藥膏', rouge, .845, .17), 0.6, 0.38), .81),
+        'affiche-vapeur': (affiche('04-vapeur', 290, 304, vapeur, 0.45, 0.68, plis=(2, 3)), .95), 'affiche-petards': (affiche('05-petards', 230, 305, petards, 0.45, 0.35), .57),
+        'affiche-carpe': (affiche('06-carpe', 270, 306, None, 0.45, 0.35), .68), 'affiche-gardien': (affiche('07-gardien', 210, 307, None, 0.55, 0.42), .62), 'affiche-coq': (affiche('08-coq', 230, 308, None, 0.6, 0.38), .60),
+        'affiche-poisson': (affiche('09-poisson', 380, 309, bas('年年有餘', rouge, .918, .085), 0.6, 0.45), 1.10), 'affiche-opera': (affiche('10-opera', 280, 310, opera, 0.4, 0.35, plis=(1, 3)), .81), 'affiche-film': (affiche('11-film', 280, 311, film, 0.55, 0.3, plis=(2, 2)), .84),
+        'affiche-veilleur': (affiche('12-veilleur', 300, 312, bas('小心火燭', rouge), 0.5, 0.42, marque=cercle(.235, .73, .15)), .86),
+        # le foulard de la fillette ferait un emblème : le papier est parti à cet endroit
+        'affiche-abri': (affiche('13-abri', 300, 313, bas('速往防空洞', rouge, .08), 0.5, 0.42, trous=((.605, .665, .085),)), .86),
+        'affiche-eau': (affiche('14-eau', 300, 314, bas('請飲滾水', (44, 76, 116), .925), 0.5, 0.42, marque=lambda d, l, h: bol_barre(d, l * .52, h * .40, l * .26, NOIR, 26)), .86),
+        'affiche-quai': (affiche('15-quai', 300, 315, bas('小心吊貨', rouge, .943, .115), 0.65, 0.45), .86), 'affiche-sentinelle': (affiche('16-sentinelle', 320, 316, bas('留心對岸', (44, 76, 116), .095), 0.6, 0.42), .95),
+        'photo-famille': (affiche('17-famille', 200, 317, None, 0.1, 0.3), .42), 'photo-mariage': (affiche('18-mariage', 150, 318, None, 0.1, 0.25), .30),
+        **{'avis-%d' % k: (avis(k, 320 + k), .35) for k in range(4)},
         'bonheur': (bonheur(), .32),
         **{'menu-%d' % k: (bandeau(m, ROUGE if k % 2 else paille, NOIR, 120 + k, 56, 190, 0.25), .16) for k, m in enumerate(('雲吞麵', '叉燒包', '蝦餃', '燒賣', '白粥', '油條'))},
         'mur-feu': (mur(150, 580, colonne_peinte('小心火燭', (150, 44, 32)), 201, 0.40), .60),

@@ -190,6 +190,19 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   // Une entrée se marque par un carré de la grille autour de son centre.
   for (const { x, z, pieds } of decor.entrees ?? []) blocs.add(carre({ x: [x - GRILLE / 2, x + GRILLE / 2], z: [z - GRILLE / 2, z + GRILLE / 2], niveau: pieds }, marqueEntree))
   for (const point of Object.values(decor.pointsDAchat ?? {})) interactif.add(carre(point, marqueAchat))
+  // Les barricades que le joueur pose : leurs planches, créées à leur première image et retirées à la partie suivante.
+  const posees = new Map<string, { groupe: THREE.Group; materiau: THREE.MeshLambertMaterial }>()
+  const enTravers = ({ centre, taille, lacet = 0 }: Volume, materiau: THREE.Material) => {
+    const groupe = new THREE.Group()
+    groupe.position.set(...centre)
+    groupe.rotation.y = lacet
+    groupe.add(...planches({ centre: [0, 0, 0], taille }, materiau))
+    return groupe
+  }
+  /** Celle qu'il a en main : blanche et transparente là où elle se pose, rouge ailleurs (porteur, 2026-12-26). */
+  const fantome = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.4, depthWrite: false })
+  let enMain: THREE.Group | null = null
+
   // Un emplacement vide montre son cadre orange ; une barricade debout, ses planches. Un cassable n'a pas de cadre : ses pièces.
   const barricades = Object.entries(decor.emplacements ?? {}).map(([nom, emplacement]) => {
     const sorte = decor.cassables?.[nom]
@@ -429,6 +442,34 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
         if (cadre) cadre.visible = !debout
         for (const [rang, planche] of planches.entries()) planche.visible = debout && (emplacement.etat === 'intacte' || rang % 2 === 0)
         materiau.color.set(emplacement?.touche ? TEINTE_TOUCHE : teinte)
+      }
+      for (const [nom, { groupe }] of posees)
+        if (!etat.emplacements.some((e) => e.nom === nom && e.posee)) {
+          groupe.removeFromParent()
+          posees.delete(nom)
+        }
+      for (const { nom, posee, volume, etat: tenue, touche } of etat.emplacements) {
+        if (!posee) continue
+        let piece = posees.get(nom)
+        if (!piece) {
+          const materiau = new THREE.MeshLambertMaterial({ color: TEINTE_BARRICADE })
+          posees.set(nom, (piece = { groupe: enTravers(volume, materiau), materiau }))
+          interactif.add(piece.groupe)
+        }
+        // Une nouvelle partie reprend les mêmes noms, ailleurs.
+        piece.groupe.position.set(...volume.centre)
+        piece.groupe.rotation.y = volume.lacet ?? 0
+        piece.groupe.visible = !remplacees.has('barricades')
+        for (const [rang, planche] of piece.groupe.children.entries()) planche.visible = tenue === 'intacte' || (tenue === 'abimee' && rang % 2 === 0)
+        piece.materiau.color.set(touche ? TEINTE_TOUCHE : TEINTE_BARRICADE)
+      }
+      const { apercu } = etat
+      if (apercu && !enMain) scene.add((enMain = enTravers(apercu.volume, fantome)))
+      if (enMain) enMain.visible = apercu !== null && !remplacees.has('barricades')
+      if (apercu) {
+        enMain!.position.set(...apercu.volume.centre)
+        enMain!.rotation.y = apercu.volume.lacet ?? 0
+        fantome.color.set(apercu.refus ? 0xff2a1a : 0xffffff)
       }
       for (const { nom, fut } of bidons) {
         const bidon = etat.bidons.find((b) => b.nom === nom)

@@ -32,7 +32,8 @@ export async function brancher({ decor }: { decor: Decor }) {
     if (!moteur) return
     // Le pas où le joueur meurt n'a plus de durée, mais il a ses événements.
     if (suivi && (attente.length || (ecoule > 0 && !enPause))) {
-      suivi.pas({ ...etat, evenements: attente }, decor, vue.lacet, !mains)
+      // Les mains quittent aussi l'image pendant un coup de mailloche : au câble, la partie n'a pas commencé.
+      suivi.pas({ ...etat, evenements: attente }, decor, vue.lacet, !mains && etat.pas === 0)
       attente = []
       // Une minuterie, pas les images : un onglet caché n'en reçoit plus.
       if (etat.finie)

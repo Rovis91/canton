@@ -108,6 +108,12 @@
 | Bord de mur soufflé | les grandes ouvertures | pendant | supposé | La boutique s'ouvrait là. Le souffle a emporté le reste du mur : ses briques sont au pied. |
 | Battant arraché | les grandes ouvertures | pendant, après | supposé | La porte à deux battants d'un magasin, forcée puis laissée à plat. |
 | Peintures murales | les rues | avant, pendant, après | supposé | Enseignes peintes, mise en garde du veilleur de nuit, flèche de l'abri ; puis « ne pas boire » au goudron, et la direction de l'autre rive. |
+| Réclames | les rues commerçantes, le quai | avant | supposé | Thé, savon, baume, vapeurs du fleuve : collées bien avant, et jamais décollées. Un métier, jamais une marque. |
+| Affiches de spectacle | la rue du marché, l'auberge | avant | supposé | L'opéra de la semaine et le film du soir. La dernière séance n'a pas eu lieu. |
+| Estampes du nouvel an | les logements, le restaurant, la halle aux poissons | avant | supposé | L'enfant à la carpe, le coq de la cuisine, la bonne pêche, et les deux gardiens de part et d'autre de la porte. |
+| Affiches des consignes | les rues, le quai, près de l'abri | pendant, après | supposé | Prendre garde au feu, courir à l'abri, bouillir l'eau. Des sonneurs ont repassé après : un gong entouré, un bol barré. |
+| Photographies | les logements | avant | supposé | Les gens d'ici, chez le photographe. Personne n'est revenu les chercher. |
+| Avis de recherche | près de l'abri, la halle | pendant | supposé | La semaine des malades, on a collé les visages de ceux qu'on ne trouvait plus. L'eau a emporté l'écriture. |
 | Dessin d'enfant | les logements, la cour au banian | avant | supposé | À la craie, à hauteur d'enfant : la maison, les siens, le bateau. |
 | Mains de vase | les rues, les logements | après | supposé | Des goules se sont appuyées là en remontant du canal. |
 | Comptes des sonneurs | l'entrepôt, le restaurant, l'auberge, les logements | après | supposé | Chaque sonneur a compté ses vagues par cinq, de sa main, et laissé au suivant ce qu'il savait : par où elles entrent, l'eau qu'on ne boit pas. |
@@ -133,7 +139,8 @@
 | Palissade | la halle aux poissons, les logements | après | supposé | Dressée la première année par les familles restées, avec un vantail, des planches de bateau et une tôle. Elle a tenu tant qu'il y avait quelqu'un derrière. |
 | Tas de caisses | le quai, la cour au banian, la place du marché, les rues | avant, pendant | supposé | Débarquées la veille, bloquées par le poste du quai. Les familles en ont traîné jusqu'à la place et à la cour, pour y prendre le riz. |
 | Bidon | le quai, la place du marché, la cour au banian, les rues | pendant, après | supposé | Le carburant de l'armée, laissé au quai. Ceux qui sont venus avant toi en ont roulé trois plus loin, comme pièges, et les ont rayés au minium, l'antirouille des coques : orange, donc danger. |
-| Barricade | le restaurant, les logements, l'auberge, la halle | après | supposé | Les sonneurs d'avant ont laissé leurs cadres de poutres, scellés dans les baies. Les goules ont brisé les planches ; le panier en apporte des neuves. |
+| Barricade | où le joueur la pose | après | supposé | Un kit venu d'en face par le panier : des planches fraîches, sciées à la main. On les cloue espacées, pour tirer entre deux rangs. Il en faut deux pour fermer une porte. |
+| Mur | où le joueur le pose | après | supposé | Le panier n'apporte que les deux panneaux et leurs chevilles. Le sonneur remplit l'entre-deux avec la terre et les briques des façades tombées : le quartier lui sert de rempart. |
 | Gong du quai | le quai | avant, après | supposé | Il annonçait les bacs. Un sonneur l'a pendu entre deux bittes d'amarrage : son coup traverse la brume et les appelle toutes. Une entaille par nuit tenue ; il y en a neuf. |
 | Boîte de munitions | le quai, les rues | pendant, après | supposé | Prise au poste de l'armée le jour où il a été abandonné. Celui qui la portait a changé ; il ne l'a pas lâchée avant de tomber. |
 | Pistolet | le panier | avant, pendant | supposé | L'arme de service d'un officier du poste du quai. Ramassée après les bombes et gardée en face quarante ans : plaquettes retaillées dans du bois, un tour de fil de fer. Le panier l'apporte. |

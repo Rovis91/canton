@@ -42,6 +42,8 @@ export interface Lecture {
   plus?: number
   /** Secondes à attendre avant de jouer. */
   dans?: number
+  /** La variante à jouer, au nombre de variantes près ; sans elle, au hasard. */
+  prise?: number
 }
 
 export interface Voix {
@@ -118,13 +120,13 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
     vers(aigusDuVent.frequency, aigus, FONDU_LIEU)
   }
 
-  function jouer(nom: NomSon, { position, endroit, degage, boucle = false, vitesse = 1, duree, plus = 0, dans = 0 }: Lecture = {}): Voix | undefined {
+  function jouer(nom: NomSon, { position, endroit, degage, boucle = false, vitesse = 1, duree, plus = 0, dans = 0, prise: voulue }: Lecture = {}): Voix | undefined {
     const variantes = BANQUE[nom][choix[nom]] ?? BANQUE[nom].a ?? []
-    const rang = varier(variantes.length, dernieres.get(nom), hasard)
+    const rang = voulue === undefined ? varier(variantes.length, dernieres.get(nom), hasard) : voulue % variantes.length
     const prise = variantes[rang]
     const tampon = prise && tampons.get(prise.adresse)
     if (!tampon) return undefined
-    if (/^(tir|goule|bidon)-/.test(nom)) rares.danger(contexte.currentTime + dans)
+    if (/^(tir|goule|sprinteuse|bidon)-/.test(nom)) rares.danger(contexte.currentTime + dans)
 
     const son: Son = SONS[nom]
     const calculer = () => placer(son.niveau - prise.sonie + plus, son, ecouteur, position, position ? etouffement(ici, endroit ?? ici, degage) : 0)
@@ -261,7 +263,7 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
       return (metres: number, sol: Sol, lecture?: Lecture) => {
         if (!foulee(metres)) return
         // Dans l'eau et le sable, ses pas portent le nom de ceux du joueur : `jouer` ne la reconnaîtrait pas.
-        if (qui === 'goule') rares.danger(contexte.currentTime)
+        if (qui !== 'joueur') rares.danger(contexte.currentTime)
         const { nom, vitesse, plus } = bruitDePas(qui, sol)
         jouer(nom, { ...lecture, plus: plus + (lecture?.plus ?? 0), vitesse: vitesse * (lecture?.vitesse ?? 1) * (0.95 + 0.1 * hasard()) })
       }

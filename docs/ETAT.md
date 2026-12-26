@@ -4,18 +4,18 @@ Mis à jour le 2026-12-26. **Ce fichier ne dit que le présent** : une ligne qui
 
 ## Où on en est
 
-La **V1** est jouable dans la branche `v1` : le quartier habillé, trois armes, les grenades, les goules et la brute animées, le son, la commande au panier, l'interface gravée. Lancement : `Lancer Canton V1.cmd` (`MODE_D_EMPLOI.md`). Le porteur y a joué le matin du 2026-12-26 ; ses retours sont traités, sauf ce qui suit.
+La **V1** est jouable dans la branche `v1` : le quartier habillé et ses affiches, trois armes, les grenades, les goules et les brutes animées, le son, la commande au panier, la barricade qu'on pose où l'on veut, l'interface gravée. Lancement : `Lancer Canton V1.cmd` (`MODE_D_EMPLOI.md`). Le porteur y a joué le matin du 2026-12-26 ; ses retours sont traités, sauf ce qui suit.
 
 `main` n'est pas touchée et rien n'est publié : les deux attendent son mot.
 
 | En cours | Issue | Qui | Reste à faire |
 |---|---|---|---|
-| Pose libre | #66 | `canton-e4-carte` | lot 1, la barricade posée n'importe où, écrit sur `claude/v1-pose-libre`, ni relu ni fusionné |
-| Suite de la V1 : murs, tourelles, sprinteuse, brute, quinze vagues et une victoire | spec #68, tickets #69 à #80 | toutes | rien de ce qui dépend des questions 3 à 5 de la spec avant ses réponses ; le cahier suit par #79 |
-| Rétro-futurisme : l'atome | — | `canton-univers` | attendre sa réponse sur les objets proposés, puis l'écrire dans `HISTOIRE.md` et `EPOQUE.md` ; rien ne se fabrique avant |
-| Zones de touche | #63 | `canton-e4-carte`, `canton-e3-style` | relancer la simulation avant de fermer ; fusionner les réactions et morts selon la zone touchée, seconde brute comprise (branche des goules) |
-| Grenades, échos remontés | #67, #57 | `canton-son` | relire puis fusionner la branche du son : bruits de la grenade, échos que l'on reconnaît |
-| Affiches | — | `canton-objets-3d` | vieillir et coller les 19 images reçues du porteur |
+| Suite de la V1, étape E5 | spec #68, tickets #69 à #78 et #80 | toutes | quinze vagues et victoire, mur et démontage, tourelle, brute, sprinteuse, puis le réglage des vagues et la livraison. Les modèles de la barricade et du mur sont faits, pas celui de la tourelle ; les bruits sont faits et attendent leurs événements |
+| Lampes à braise, horloge et autres objets de l'atome | #81 | `canton-objets-3d` | tout ; un seul calcul complet de la lumière pour ce qui touche au décor fixe |
+| Radio | #82 | `canton-e4-carte`, `canton-son` | attend le poste (#81) ; le souffle est fait |
+| Pose libre | #66 | `canton-e4-carte` | la barricade est dans `v1` ; le mur et la tourelle viennent par #70 et #71 |
+| Zones de touche | #63 | `canton-e4-carte` | relancer la simulation avant de fermer : nouvelles armes, et robots qui posent des barricades |
+| Interface | #59 | `canton-e4-carte` | rejouer `outils/essais/interface.mjs` dans la page construite |
 
 ## Qui écrit où
 
@@ -35,13 +35,13 @@ La **V1** est jouable dans la branche `v1` : le quartier habillé, trois armes, 
 
 À lui poser une par une.
 
-1. Les questions 3 à 5 de la spec #68 : la brute casse-t-elle aussi les murs ; peut-on semer la sprinteuse en courant ; à quel point gagner doit être rare en difficulté normale.
+1. Ce que joue la radio dans la version en ligne, puisque sa musique ne peut pas y entrer ; sans réponse, du souffle.
 2. L'ancien échantillon de style de l'étape 3 (`echantillon.html`, `src/echantillon/`, `Lancer Echantillon.cmd`, issue #24) peut-il disparaître ? Seul `src/echantillon/poids.ts` sert encore.
 3. La goule de base et la brute lui conviennent-elles ?
-4. Le son, au casque, en jeu : écho, tirs, goules à plusieurs, bruits jamais écoutés (bidon, crayon, panier, gong, mailloche, poulie).
+4. Le son, au casque, en jeu : tirs, goules à plusieurs, bruits jamais écoutés (bidon, crayon, panier, gong, mailloche, poulie, grenade), coup sur le mur et sa chute, refaits ; pendant une rafale dans la halle, entend-il encore la goule avant son coup ?
 5. La mise en ligne : son accord, et le réglage de GitHub Pages (`MISE_EN_LIGNE.md`).
 6. S'il le veut, trois enregistrements à télécharger lui-même (`SONS.md`, « À télécharger à la main »).
-7. Avec la spec #68, si elle ne le dit pas : les autres ennemis gardent-ils « détour ou destruction » ; un ennemi choisit-il le joueur ou la tourelle ; combien de corps bouchent un passage ; une entrée dans la pénombre compte-t-elle comme vue.
+7. Combien de corps bouchent un passage ; une entrée dans la pénombre compte-t-elle comme vue.
 
 Ce qui a été décidé sans lui : `DECISIONS.md`, dernière partie.
 
@@ -58,8 +58,11 @@ En jeu :
 - En fenêtre basse, le papier de commande recouvre le bandeau de vague.
 - Sous une rafale continue face à une petite horde, des bruits de balle qui touche et des souffles de goule manquent (douze voix au plus).
 - Le son est resté muet 2,5 s après « Jouer » une reprise sur trois, sur une machine chargée ; cause non trouvée, non reproduit depuis.
-- Les images en retard tiennent le seuil machine au calme, plus quand elle travaille à côté (`recherche/mesures-objets.md`). Jamais mesuré depuis les grenades, ni sur l'écran du porteur.
-- L'interface utilise des polices de Windows : ailleurs, d'autres lettres s'affichent. Des écritures libres sont acceptées, à intégrer.
+- Les images en retard tiennent le seuil machine au calme, plus quand elle travaille à côté (`recherche/mesures-objets.md`). Jamais mesuré avec des explosions de grenades, ni sur l'écran du porteur.
+- Les affiches se devinent à peine dans les salles sombres : à reprendre au prochain calcul de lumière.
+- Une goule seule finit de casser sa barricade, une quinzaine de secondes, même si le joueur se découvre à côté d'elle.
+- Au bord d'un toit, les restes d'une barricade dépassent au-dessus du vide.
+- Quelques corps poussés d'un étage restent accrochés au flanc d'un mur ; une brute soufflée pendant qu'elle arme son coup peut traverser le sol (très rare).
 
 Dans le code et les essais :
 

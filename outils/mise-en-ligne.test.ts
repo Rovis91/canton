@@ -1,6 +1,6 @@
 // Ticket #19, critères C42 et C43 de la spec E2 : ce qui doit rester vrai pour que la version de test se publie sans
 // surprise. Les textes de licence sont ceux de l'inventaire du ticket #19 (commentaire de l'issue).
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { expect, test } from 'vitest'
 
 const lire = (fichier: string) => readFileSync(fichier, 'utf8')
@@ -28,6 +28,10 @@ const TEXTES: [bibliotheque: string, phrase: string, fois?: number][] = [
   ['compiler_builtins', 'The compiler-builtins crate is available for use under both the MIT license'],
   // Deux textes Unicode : celui de unicode-ident et celui des tables de la bibliothèque standard de Rust.
   ['Unicode-3.0', 'UNICODE LICENSE V3', 2],
+  ['Merienda', 'with Reserved Font Name "Merienda"'],
+  ['Noto Serif', 'Copyright 2022 The Noto Project Authors'],
+  ['Noto Serif TC', 'Copyright 2012 Google Inc.'],
+  ['SIL OFL 1.1', 'SIL OPEN FONT LICENSE Version 1.1'],
   // Le texte Apache-2.0 seul, plus celui que reprennent libc++, libc++abi, compiler-rt, libm et compiler_builtins.
   ['Apache-2.0', 'TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION', 6],
 ]
@@ -65,4 +69,13 @@ test('C42 : le flux de publication ne se lance qu’à la demande', () => {
   // Tout ce que porte la clé `on`, jusqu'à la clé suivante en début de ligne.
   const declencheurs = /^on:\n((?:[ \t#].*\n|\n)*)/m.exec(flux)![1]!.split('\n').map((ligne) => ligne.trim()).filter((ligne) => ligne && !ligne.startsWith('#'))
   expect(declencheurs).toEqual(['workflow_dispatch:'])
+})
+
+test('la plage déclarée de la police chinoise couvre chaque caractère chinois écrit dans l’interface', () => {
+  const plage = /"Canton chinois"; src.*unicode-range: ([^;]+);/.exec(lire('src/interface/style.css'))![1]!
+  const portes = plage.split(', ').map((p) => p.slice(2).split('-').map((n) => parseInt(n, 16)))
+  const textes = readdirSync('src/interface').filter((f) => /(?<!\.test)\.ts$/.test(f)).map((f) => lire(`src/interface/${f}`)).join('')
+  const chinois = [...new Set(textes.match(/\p{Script=Han}/gu))]
+  expect(chinois.length).toBeGreaterThan(90)
+  expect(chinois.filter((c) => !portes.some(([de, a = de]) => c.codePointAt(0)! >= de! && c.codePointAt(0)! <= a!))).toEqual([])
 })

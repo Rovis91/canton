@@ -1,6 +1,6 @@
 # Décisions
 
-Les choix encore valables, par sujet, avec leur raison. Une décision remplacée sort de ce fichier dans le commit qui la remplace ; l'historique git garde l'ancienne (avant le 2026-12-26 : étiquette `docs-avant-nettoyage`). Les mots entre guillemets sont ceux du porteur. Une valeur chiffrée n'est ici que lorsqu'il l'a fixée lui-même ; celle qui s'applique est dans le code.
+Les choix encore valables, par sujet, avec leur raison. Une décision remplacée sort de ce fichier dans le commit qui la remplace ; l'historique git garde l'ancienne (avant le 2026-12-26 : étiquette `docs-avant-nettoyage`, puis `63c52f6`). Les mots entre guillemets sont ceux du porteur. Une valeur chiffrée n'est ici que lorsqu'il l'a fixée lui-même ; celle qui s'applique est dans le code.
 
 ## Le jeu
 
@@ -33,9 +33,12 @@ Les choix encore valables, par sujet, avec leur raison. Une décision remplacée
 | 2026-12-26 | La commande est un ticket de caisse : molette, on ajoute, on enlève, total en bas, l'argent part en payant. Le ticket oublié attend l'intermède suivant (auteur) | « ça mette une somme totale à la fin, comme un ticket de caisse » (#65) |
 | 2026-12-26 | Le panier vend à poser : barricade, mur plein, tourelle. Pas de bidon : ceux de la carte restent s'ils ont une raison d'y être | « pour les barricades et les murs pleins, oui. Par contre pour les bidons explosifs, non » |
 | 2026-12-26 | Deux tourelles debout à la fois au plus | « 2 tourelles » |
-| 2026-12-26 | Quinze vagues à tenir pour gagner ; cinq restent à écrire, l'équilibrage est à refaire (#68) | « 15 vagues » |
+| 2026-12-26 | Quinze vagues à tenir pour gagner (#69). En difficulté normale, un joueur qui connaît le jeu gagne une partie sur deux : c'est la cible du réglage (#78) | « 15 vagues » ; « Une fois sur deux » |
 | 2026-12-26 | Pose libre : les kits se posent où l'on veut, entre les vagues ; l'objet à poser se montre en blanc transparent ; une tourelle posée se déplace. Les emplacements prévus par la carte sortent | « Fais un système de craft complet où on peut poser les barricades, les tourelles et tous les objets absolument là où on veut » ; « on peut les déplacer une fois qu'elles sont posées » (#66) |
 | 2026-12-26 | La sprinteuse, les tourelles et les murs, le trajet propre à la brute se font sans attendre d'autre accord | « je te laisse les faire, au moins les 3 premiers points » |
+| 2026-12-26 | La brute casse aussi les murs pleins, plus lentement qu'une barricade, dans les trois difficultés | « Oui, plus lentement » (#70, #72) |
+| 2026-12-26 | On sème la sprinteuse en courant, pas en marchant ; courir empêche de tirer | « Oui, en courant » (#73) |
+| 2026-12-26 | Des grenades qui volent, rebondissent et explosent pour de vrai, d'après un modèle chinois de l'époque, achetées au panier | « Ajoute un système de grenade avec vraiment un système physique où ça la lance réellement » (#67) |
 
 ## La carte
 
@@ -65,7 +68,8 @@ Les choix encore valables, par sujet, avec leur raison. Une décision remplacée
 | 2026-12-25 | Rien n'est acheté ; pas de modèle 3D tout fait | « ça collera pas à notre style » |
 | 2026-12-26 | Un fichier de réglages de style commun à tout ce qui se voit, tenu par la session des objets (`STYLE.md`) | « Le style des personnage vs des objets ne colle pas » ; « un fichier de token » pour « qu'on reste uniforme » |
 | 2026-12-26 | Pas de lampe torche | « oublie-la » |
-| 2026-12-26 | Les affiches dessinées par script sont retirées ; il génère les images, avec les textes de `PROMPTS.md` | « pas du tout dans le look de l'époque » |
+| 2026-12-26 | Les affiches dessinées par script sont retirées ; celles du jeu sont les images qu'il a générées, vieillies par script | « pas du tout dans le look de l'époque » |
+| 2026-12-26 | L'effet de gravure sur le décor : la version légère | « Garder la légère » |
 
 ## Les goules
 
@@ -81,12 +85,14 @@ Les choix encore valables, par sujet, avec leur raison. Une décision remplacée
 
 | Date | Décision | Raison, ses mots |
 |---|---|---|
-| 2026-12-25 | Pas de musique, « jamais » ; il apportera des morceaux s'il en veut. Un monde silencieux, le bruit du vent et de l'eau, de rares bruits inquiétants | « bruit voulait dire danger » |
+| 2026-12-25 | Pas de musique de fond, « jamais » ; la seule est celle de la radio. Un monde silencieux, le bruit du vent et de l'eau, de rares bruits inquiétants | « bruit voulait dire danger » |
 | 2026-12-25 | Des pas selon le sol, pour le joueur et les goules ; la voix des goules. Pas de bruit de verre | « sur quelle texture on marche » ; aucun bruit de verre ne lui a plu |
 | 2026-12-25 | Bruitages de bibliothèques gratuites, pas de synthèse ; armes de l'armée chinoise des années 50 | « il faut qu'on utilise des bibliothèques de bruitage gratuites » |
 | 2026-12-25 | La goule au repos souffle de temps en temps ; quand il tire, les bruits rares se taisent jusqu'au prochain long silence ; au loin, un seul animal, le hibou | Ses trois réponses après la première écoute |
-| 2026-12-26 | L'écho se règle par zone, selon la taille et la matière, et par type de bruit, pas et goules compris, sans calcul en temps réel. Ni noyé, ni absent : chaque zone doit se reconnaître | Sur la page d'écoute, « 100 fois trop d'écho » ; puis en jeu, des échos « que je trouve inexistants pour l'instant » ; « dans quelle zone, quel type d'écho et sur quel type de bruit » ; « type d'echo par zone ( taille des espace et type de surface) » |
+| 2026-12-26 | L'écho se règle par zone, selon la taille et la matière, et par type de bruit, pas et goules compris, sans calcul en temps réel. Ni noyé, ni absent : chaque zone doit se reconnaître | Sur la page d'écoute, « 100 fois trop d'écho » ; puis en jeu, des échos « que je trouve inexistants pour l'instant » ; « dans quelle zone, quel type d'écho et sur quel type de bruit » ; « type d'echo par zone ( taille des espace et type de surface) ». Remontés, et la halle un peu plus : « c'est super » |
 | 2026-12-26 | Pistolet A ; ses propres pas plus lents et moins forts | « trop bruit de pistolet à bille » ; « bien trop rapide et fort » |
+| 2026-12-26 | Une radio qu'on allume joue une musique en boucle, à partir d'un instant tiré au hasard ; on l'entend de près. Sa musique n'est pas libre de droits : hors du dépôt et de la version en ligne ; sans elle, le poste souffle | « une radio qui lance en boucle à un timestamp aléatoire » (#82) |
+| 2026-12-26 | Les deux voix de la sprinteuse sont gardées, chacune a la sienne ; le claquoir de la tourelle, imité avec du bois, aussi. Le coup sur le mur est refait sans terre | Après écoute : « Il me va » ; « un bruit de pas dans le sable » (#77) |
 
 ## Histoire, textes, interface
 
@@ -94,7 +100,8 @@ Les choix encore valables, par sujet, avec leur raison. Une décision remplacée
 |---|---|---|
 | 2026-12-25 | Le joueur vient de l'autre rive par un câble et sert de leurre. Ni barque, ni niveau d'eau qui change | « il faut que tu fasses du bruit dans la zone de l'autre côté » ; « un canal normal » |
 | 2026-12-25 | Aucune date ni événement réel dans le jeu | « Garde-la, sans date ». L'histoire ressemble à un vrai bombardement de 1950 sur cette berge et à la crue de 1915 (`EPOQUE.md`) |
-| 2026-12-26 | L'histoire est validée ; le rétro-futurisme est à y ajouter, et sa direction est l'atome | « elle est validée » ; « L'atome, je veux garder la vibe énergie et guerre nucléaire » |
+| 2026-12-26 | L'histoire est validée. Son rétro-futurisme est l'atome : des piles atomiques rares, les braises. L'ambiance seule est reprise du jeu qu'il cite | « elle est validée » ; « L'atome, je veux garder la vibe énergie et guerre nucléaire » |
+| 2026-12-26 | L'atome se voit dans le quartier : lampes à braise, supports et coffre vides, horloge, radio, consignes en dessins, pièce murée ; la tourelle marche à braise. Aucune règle ne change, sauf la radio | « Oui, tout ». Il demandait que chaque objet ait sa logique et raconte quelque chose, sans mare radioactive (#81) |
 | 2026-12-26 | Interface gravée, vieux papiers, sans chiffres en pause, sans le nombre de goules restantes, icônes en jeu, numéro de vague au lancement seulement | « Oui, vas-y » ; « enlève le truc de encore X » |
 | 2026-12-26 | Le chinois de l'interface et du décor n'est pas relu, même avant publication ; il a été prévenu des mots douteux. Les écritures gratuites de l'interface sont acceptées | « la relecture ça sera pas fait » ; « Je ne ferais pas relire le chinois » |
 
@@ -137,11 +144,14 @@ Tout est réversible. Une ligne sort quand il l'accepte (elle passe plus haut) o
 | Sujet | Décision | Pour la défaire |
 |---|---|---|
 | Ouverture | Elle ne passe qu'à la première partie de chaque visite ; on commence face au quartier, dos à l'eau | `src/jeu/main.ts`, `ouverture`, `VUE_DU_DEPART` |
-| Remarques | Huit phrases courtes, une seule fois par visite, disent l'histoire sans arrêter le jeu | `src/jeu/histoire.ts`, `REMARQUES` |
+| Remarques | Sept phrases courtes, une seule fois par visite, disent l'histoire sans arrêter le jeu | `src/jeu/histoire.ts`, `REMARQUES` |
 | Image | Nombre de points limité ; image allégée mise seule si le jeu saccade | `src/jeu/affichage.ts`, `ajuster` ; `src/jeu/mesure.ts`, `creerVeille` |
 | Fin de vague | Les trois derniers ennemis courent plus vite : sinon on attendait le dernier trop longtemps | `src/partie/ennemis.ts`, `DERNIERS`, `HATE` |
 | Vague 10 | Plus de brutes : un robot retranché à l'étage de l'auberge la finissait | `src/partie/decors.ts`, `BRUTES_DE_LA_DIXIEME` |
 | Armes | Dégâts, cadence, réserve et recharge du pistolet et du fusil de chasse, choisis pour garder la puissance d'avant | `src/partie/arme.ts`, `ARMES` |
+| Pose libre | Sol plat seulement ; kits par commande et pièces debout limités ; une goule arrêtée cinq secondes casse la pièce la plus proche d'elle, pour qu'aucune place ne soit intouchable | `src/partie/pose.ts`, `src/partie/achats.ts` |
+| Suite de la V1 | Kit perdu au démontage ; tourelle déplacée seulement entre deux vagues, ses balles ne comptent pas double à la tête ; règle du détour gardée pour la goule et la sprinteuse ; sprinteuse à partir de la vague 4 ; la mesure d'« une fois sur deux » | cahier § 4 et § 6, spec #68 |
+| Radio | Éteinte au départ, un tirage par partie ; elle n'attire pas les goules | cahier § 5 |
 | Objets | Ils arrêtent comme un bloc droit à leur taille, même posés de biais | `src/partie/xiguan.ts`, `OBJETS` |
 | Bidons | Trois sont hors du quai et de l'entrepôt : roulés là par d'anciens sonneurs, comme pièges, rayés d'orange | `src/partie/xiguan.ts` |
 | Trajet au panier | Seuil d'un tiers de l'intermède depuis le point le plus loin | `outils/carte.ts`, `SEUIL_TRAJET` |
@@ -150,6 +160,7 @@ Tout est réversible. Une ligne sort quand il l'accepte (elle passe plus haut) o
 | Mains du joueur | Gants de travail en coton, manches d'une veste bleue | `outils/blender/decor/mains.py` |
 | Goules | Pieds nus, crâne parfois nu, bras gauche pris par les plaques, gilet brun de la brute, ni orange, ni roux, ni blanc sur elles hors le chiffon ; mort calculée et non animée ; quatre corps détaillés au plus | `outils/blender/goules.py`, `src/goules/brancher.ts` |
 | Chiffon orange | Les goules le portent : il est sur ses planches et fait reconnaître une goule de loin. On ne paie pas avec | `outils/blender/goules.py` |
+| Atome | La fiction des braises et de la vigie, la place des objets, l'horloge, l'émetteur sans personne qui repasse les mêmes chansons | `HISTOIRE.md`, `EPOQUE.md` § 5 |
 | Son | Rechargement A du fusil de chasse, gong au début d'une vague et nappe à la fin, rechargement du fusil d'assaut monté faute de mieux ; bidons, panier, crayon, gong, mailloche, poulie et grenade choisis sur mesures, sans écoute | `src/son/jeu.ts`, `CHOIX_DU_JEU` |
 | Échos | Taille et matière de chaque zone d'après le plan | `src/son/zones.ts` |
 | Interface | Écran de fin ; compte à rebours des dix dernières secondes ; « E : écrire ta commande » ; atouts en sceaux, kits en planches ; volume de départ. Disparus avec l'ancienne page : le nom de l'arme, la liste des armes portées, la commande en route pendant la vague | `src/interface/`, `src/jeu/main.ts` |

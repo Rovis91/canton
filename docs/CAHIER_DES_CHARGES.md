@@ -10,7 +10,7 @@ Le plan du porteur, `carte/Xiguan.md`, fait foi pour la forme de la carte : lieu
 
 Plusieurs décennies après la guerre nucléaire, dans le quartier de Xiguan du vieux Canton : un marché couvert à mezzanine, relié par des passerelles aux bâtiments voisins, entre un quai et une place. Au sol on passe sous les ponts, à l'étage on franchit les rues. Le canal borde le quartier ; la pluie et les flaques font l'ambiance, l'eau ne décide pas des trajets.
 
-Ceux qui sont restés humains vivent sur l'autre rive. Tu en viens, seul, par un câble tendu au-dessus de l'eau : tu es le sonneur. Tu fais du bruit dans le quartier mort, pour que les goules viennent à toi et pas vers les tiens (`HISTOIRE.md`). Tu tiens contre des vagues de plus en plus dures. Les goules sont d'anciens habitants qui ont muté, lentes pour la plupart, dangereuses par leur nombre. Entre deux vagues, un court répit : recevoir par le panier du câble la commande de la vague précédente, passer la suivante, poser ses défenses, avec un argent qui ne suffit jamais à tout prendre. La partie se termine à ta mort ; le score est la vague atteinte.
+Ceux qui sont restés humains vivent sur l'autre rive. Tu en viens, seul, par un câble tendu au-dessus de l'eau : tu es le sonneur. Tu fais du bruit dans le quartier mort, pour que les goules viennent à toi et pas vers les tiens (`HISTOIRE.md`). Tu tiens contre des vagues de plus en plus dures. Les goules sont d'anciens habitants qui ont muté, lentes pour la plupart, dangereuses par leur nombre. Entre deux vagues, un court répit : recevoir par le panier du câble la commande de la vague précédente, passer la suivante, poser ses défenses, avec un argent qui ne suffit jamais à tout prendre. Il y a quinze vagues : la partie se termine à ta mort, ou par une victoire quand la quinzième est tenue ; le score est la vague atteinte.
 
 **L'ambiance d'abord.** Le jeu doit donner le sentiment d'entrer dans un monde détruit et vidé, « mais qu'est-ce qui s'est passé ici ». Elle passe par le décor, par la lumière et l'obscurité, par les corps qui tombent et par le son, qui change d'un lieu à l'autre. La nature a muté et repris ses droits. Le monde est silencieux : « bruit voulait dire danger ». Pas de photoréalisme.
 
@@ -27,7 +27,7 @@ Ceux qui sont restés humains vivent sur l'autre rive. Tu en viens, seul, par un
 
 ## 3. Boucle de jeu
 
-`Vague → prime → intermède (livraison du panier + commande au panier + constructions, écourtable) → vague suivante → … → mort → score → rejouer`
+`Vague → prime → intermède (livraison du panier + commande au panier + constructions, écourtable) → vague suivante → … → mort ou victoire → score → rejouer`
 
 ## 4. Périmètre
 
@@ -35,25 +35,29 @@ Ceux qui sont restés humains vivent sur l'autre rive. Tu en viens, seul, par un
 |---|---|---|---|
 | Joueur | marche, sprint, saut, visée, rechargement ; porte le pistolet et toutes les armes qu'il a achetées ; vie et armure ; corps à corps à la mailloche | — | — |
 | Armes | pistolet, fusil de chasse à deux canons, fusil d'assaut, grenades | — | pistolet-mitrailleur, fusil de précision, arme lourde |
-| Ennemis | goule de base, lente et nombreuse ; brute, plus grosse, plus lente, qui encaisse | sprinteuse, plus rapide ; trajet propre à la brute | explosif, cracheur à projectile lent et visible, élite ; un quatrième ennemi, s'il a sa raison dans l'histoire |
+| Ennemis | goule de base, lente et nombreuse ; brute, plus grosse, plus lente, qui encaisse | sprinteuse ; trajet propre à la brute | explosif, cracheur à projectile lent et visible, élite ; un quatrième ennemi, s'il a sa raison dans l'histoire |
 | Commande | armes, munitions, soins, armure, atouts, grenades, kits de barricade | kits de mur et de tourelle | d'autres atouts |
-| Construction | barricades ; objets que le joueur casse : caisses, palissades, bidons qui explosent, cloisons fines qui ouvrent un raccourci | pose libre ; murs ; tourelles déplaçables | — |
-| Carte | Xiguan, « le marché des passerelles » | — | — |
+| Construction | barricades, posées où l'on veut ; objets que le joueur casse : caisses, palissades, bidons qui explosent, cloisons fines qui ouvrent un raccourci | murs ; tourelles déplaçables, deux debout au plus ; démontage | — |
+| Vagues | des vagues de plus en plus dures | quinze vagues et une victoire | — |
+| Carte | Xiguan, « le marché des passerelles » | quatre lampes à braise et les autres objets de l'atome ; une radio que le joueur allume | — |
 
 **Règles.**
 
 - **Commande au panier.** Pendant l'intermède, au pied de la grue du quai et nulle part ailleurs, tu écris ce que tu veux sur un papier, comme un ticket de caisse ; l'argent part quand tu paies. Le panier redescend à l'intermède suivant avec tout ce qui a été payé, munitions et soins compris. Une livraison non prise t'attend, même pendant une vague. Un ticket non payé n'est pas envoyé et attend l'intermède suivant.
 - **Intermède.** Court, écourtable en frappant le gong, à côté de la grue.
 - **Ouverture.** Une seule phrase, puis la descente au câble, à la première partie de chaque visite. Une relance démarre au pied de la grue.
-- **Construire.** Seulement entre deux vagues, avec un kit acheté au panier, posé où l'on veut (en cours : `ETAT.md`) ; l'objet à poser se montre en blanc transparent. Une construction abîmée ne se répare pas ; tombée, on en repose une avec un autre kit. Une tourelle posée se déplace ; elle tire seule jusqu'à sa destruction.
-- **Ce qui arrête quoi.** Une barricade laisse passer les balles, pas les corps : ni les ennemis ni toi. Un ennemi ne frappe pas à travers une barricade debout ; toi, tu tires à travers. Un mur arrête les balles, les corps et la vue.
-- **Détour ou destruction.** Devant une construction, l'ennemi compare le temps du détour au temps de la casser, et prend le plus court. La brute fera exception : elle trace son trajet comme si les barricades n'existaient pas et les détruit sur son passage. Les ennemis s'en prendront aussi aux tourelles. Les bâtiments restent debout.
+- **Vagues et fin.** Quinze vagues : les dix premières montent, les cinq dernières ont chacune leur visage. Quand le dernier ennemi de la quinzième tombe, la partie est gagnée ; un écran le dit, et on rejoue en un clic. En difficulté normale, un joueur qui connaît le jeu gagne une partie sur deux.
+- **Construire.** Seulement entre deux vagues, avec un kit acheté au panier, posé où l'on veut sur un sol plat. L'objet se montre d'abord là où il irait, en blanc transparent, ou en rouge avec sa raison s'il ne peut pas s'y poser. Un kit non posé se garde, sans limite. Rien ne se répare. Une barricade ou un mur se démonte, et le kit est perdu ; une tourelle se déplace gratuitement.
+- **Ce qui arrête quoi.** Une barricade laisse passer les balles, pas les corps : ni les ennemis ni toi. Un ennemi ne frappe pas à travers une barricade debout ; toi, tu tires à travers. Un mur arrête les corps, les balles, les souffles et la vue.
+- **Tourelle.** Elle tire seule sur l'ennemi le plus proche que rien ne masque, jusqu'à ce que les ennemis la détruisent. Elle ne blesse pas le joueur, et ses balles ne comptent pas double à la tête.
+- **Détour ou destruction.** Devant une construction, la goule et la sprinteuse comparent le temps du détour au temps de la casser, et prennent le plus court ; elles s'en prennent aussi aux tourelles. La brute ne compare pas : elle va tout droit, comme si rien de cassable n'existait, et détruit ce qu'elle trouve, un mur plus lentement qu'une barricade. Les bâtiments restent debout.
+- **Sprinteuse.** Plus rapide que le joueur qui marche, moins que le joueur qui court : on ne la sème qu'en courant, donc sans tirer. Elle tombe vite.
 - **Ennemis.** Ils frappent au corps à corps, après un signal. Ils barrent le passage du joueur, qui ne monte pas dessus. Là où ils ne peuvent pas aller, le joueur n'est pas à l'abri : ils viennent au plus près et frappent de plus loin. Un ennemi n'apparaît pas à une entrée que le joueur voit, tant qu'une autre est hors de sa vue ; il peut lâcher des munitions.
 - **Tir.** Une balle touche le corps que l'on voit. La tête compte double, pour une balle comme pour un coup.
 - **Corps.** Une goule tuée tombe par la physique et son corps reste, avec son volume. À faire : qu'il puisse arrêter les balles et les goules quand il prend trop de place. Les débris et les objets du décor ont eux aussi un volume et une physique.
 - **Confort.** Sensibilité de la souris et volume réglables ; touches lues par position (ZQSD comme WASD) ; pause quand le jeu perd la souris ; image allégée si l'ordinateur ne suit pas.
 
-**Retiré** : accroupi, tireur à tir instantané, mines, frappe d'artillerie, musique de fond, lampe torche, points d'achat répartis dans la carte, réparation.
+**Retiré** : accroupi, tireur à tir instantané, mines, frappe d'artillerie, musique de fond, lampe torche, points d'achat répartis dans la carte, emplacements de construction, réparation. L'arène de E2, qui ne sert plus qu'aux essais, garde les trois derniers.
 
 **Hors périmètre** : multijoueur, classement en ligne, mobile, comptes, missions, progression entre parties, manette. D'autres cartes et d'autres modes sont des idées pour plus tard (`IDEES.md`).
 
@@ -65,8 +69,9 @@ Ceux qui sont restés humains vivent sur l'autre rive. Tu en viens, seul, par un
 - **Préréglages** : trois par sujet à régler, que le porteur compare en jeu. Pas de curseurs pour régler le jeu. L'aspect, lui, se fabrique avec des variables.
 - **Journal de partie** exportable en un clic : de quoi vérifier les critères du § 6. **Bouton de mesure** : trente ennemis pendant trente secondes, en 1920 × 1080, et la part d'images en retard, c'est-à-dire arrivées plus de 20 ms après la précédente.
 - **Assets** : fabriqués par scripts Blender, modulaires, pilotés par des variables, d'après des références qui inspirent sans être copiées. Rien n'est acheté. Aucun modèle tout fait. Bibliothèques libres (CC0 d'abord) pour les matières, les mouvements et les sons ; chaque licence est lue et inscrite avant l'intégration (`ASSETS.md`, `SONS.md`).
-- **Lumière** : tout est précalculé, sauf l'éclair des tirs. Vu de dehors, un intérieur en pénombre est trop sombre pour y voir ; dedans, on y voit. Ce qui bouge reçoit la lumière de l'endroit où il est. Pas de brume, sauf au loin sur l'eau.
-- **Son** : pas de musique ; le silence, un bruit du monde, de rares bruits inquiétants ; des pas selon le sol, pour le joueur et les goules ; la voix des goules ; un écho léger selon la taille et la matière de l'endroit. Enregistrements libres, pas de synthèse.
+- **Lumière** : tout est précalculé, sauf l'éclair des tirs. Quatre lampes à braise éclairent encore, faibles et fixes ; une salle à lampe garde au moins un coin sombre. Vu de dehors, un intérieur en pénombre est trop sombre pour y voir ; dedans, on y voit. Ce qui bouge reçoit la lumière de l'endroit où il est. Pas de brume, sauf au loin sur l'eau.
+- **Son** : pas de musique, hors la radio ; le silence, un bruit du monde, de rares bruits inquiétants ; des pas selon le sol, pour le joueur et les goules ; la voix des goules ; un écho léger selon la taille et la matière de l'endroit. Enregistrements libres, pas de synthèse.
+- **Radio** : un poste fixe au marché couvert, éteint au départ, que le joueur allume et éteint d'une touche. Elle joue une musique en boucle, prise à un moment tiré au hasard ; rallumée, elle reprend là où l'émission en est. Elle s'entend de près, ne couvre ni les pas ni la voix des goules, et ne les attire pas pour l'instant. La musique du porteur n'est pas libre de droits : elle se lit sur sa machine, dans un dossier que git ignore, et n'entre ni dans le dépôt ni en ligne. Sans fichier, la radio souffle.
 - **Goules** : des humains debout, animés, toutes différentes. On valide la goule de base avant d'en dériver les autres.
 
 ## 6. Critères de succès
@@ -81,7 +86,9 @@ Ceux qui sont restés humains vivent sur l'autre rive. Tu en viens, seul, par un
 | Durée d'une partie, médiane des joueurs extérieurs | 10 à 20 min | leurs journaux | E5 |
 | Parties où tout est acheté (armes et atouts) avant la vague 10 | 0 sur 1 000 | simulation | E5 |
 | Part des parties où une même arme payante est achetée | ≤ 70 % pour chaque arme | simulation et journaux des joueurs extérieurs | E5 |
-| Parties où un robot campeur, toutes constructions comprises, ou coureur termine la vague 10 | 0 sur 1 000 | simulation | E5 |
+| Parties qu'un robot campeur, toutes constructions comprises, ou coureur gagne, en difficulté normale | 0 sur 1 000 | simulation | E5 |
+| Parties gagnées en difficulté normale par un joueur qui connaît le jeu | une sur deux : entre 4 et 6 sur 10, comptées à partir de sa sixième partie | journaux, toi et joueurs extérieurs qui rejouent | E5, E7 |
+| Parties gagnées en difficulté clémente, les trois robots réunis | au moins une sur cinq | simulation | E5 |
 | Part de l'argent dépensé en constructions, médiane | entre 10 % et 50 % | journaux | E5 |
 | Temps entre les deux derniers ennemis tués d'une vague, médiane | < 10 s | journal, toutes parties | E5 |
 | Ennemis replacés pour blocage | 0 par partie | simulation | E5 |
@@ -98,10 +105,12 @@ Un carrefour est un croisement de deux rues. Les lieux sont quatre : quai et hal
 | Un repère au moins visible depuis chaque carrefour, que tu reconnais de loin | 100 % | lancer de rayons ; toi, sur captures |
 | Tu dis dans quel lieu tu es, à son repère | chaque lieu | toi, sur captures |
 | Trajet jusqu'au panier depuis l'endroit le plus éloigné | un tiers de l'intermède, au sprint (seuil à valider par le porteur) | `npm run carte` |
-| Le panier joignable par deux chemins ; joignable de partout, toutes constructions posées | oui | graphe de navigation |
+| Le panier joignable par deux chemins, sans objet posé | oui | graphe de navigation |
+| Le panier joignable de partout ; un joueur enfermé par ses constructions se libère en les démontant | oui | graphe de navigation ; robot enfermé, à E5 |
+| Tu poses chaque objet sans explication | oui | toi, à E5 |
 | Tu retrouves le panier sans aide | oui | toi |
 | Culs-de-sac ; couloirs forcés de plus de 10 m sans autre issue | 0 ; 0 | graphe de navigation |
-| Une même vague rejouée selon trois stratégies à budget égal : une stratégie l'emporte sur la vie perdue, les dépenses et les replis forcés | aucune | simulation, à E5 |
+| Une même vague rejouée selon trois stratégies à budget égal, avec des objets posés librement : une stratégie l'emporte sur la vie perdue, les dépenses et les replis forcés | aucune | simulation, à E5 |
 
 Ce qui fait une bonne carte : des bifurcations dont le risque se lit avant de choisir ; une hauteur qui sert à surveiller ou à contourner ; des passages étroits et des espaces ouverts qui alternent ; des chemins en boucle ; jamais une position invincible.
 
@@ -118,7 +127,7 @@ Tu les juges à chaque livraison ; un seul suffit à classer une remarque Bloqua
 | E3, échantillon de style | premier échantillon refusé ; le style s'est fixé sur les objets du décor, que tu as adoptés le 2026-12-25 | la goule de base et la brute |
 | E4, Xiguan en blocs | faite ; quartier validé le 2026-12-25 | — |
 | V1, le jeu réuni | livrée le 2026-12-26, tes retours sont en cours (`ETAT.md`) | l'ambiance, les goules, les armes en main, l'interface, la difficulté |
-| **E5, extension et équilibrage** | pose libre, tourelles et murs, sprinteuse, trajet propre à la brute ; ce que tu retiens de la colonne « En option » ; simulation des stratégies | journaux de 3 joueurs extérieurs face aux seuils |
+| **E5, extension et équilibrage** | pose libre en kits, murs, tourelles, sprinteuse, trajet propre à la brute ; quinze vagues et une victoire ; les lampes à braise et la radio (spec #68) ; simulation des stratégies | journaux de 3 joueurs extérieurs face aux seuils ; l'un d'eux ou toi gagne au moins une partie ; tu poses chaque objet sans explication |
 | **E6, habillage et ambiance sonore** | ce qui reste à habiller, lieu par lieu ; lumière, acoustique et chutes de chaque lieu ; la pénombre rejugée avec la difficulté | « même jeu ? » à côté du style retenu ; captures des repères ; tu écoutes et tu regardes en jeu |
 | **E7, publication** | 5 joueurs extérieurs, corrections, mise en ligne | critères « joueurs extérieurs » du § 6 |
 

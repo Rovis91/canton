@@ -252,7 +252,7 @@ test('le candidat choisi est celui qui joue', () => {
   expect(lus()).toEqual([expect.stringContaining('/recharge-chasse-b')])
 })
 
-test.each(['joueur', 'goule'] as const)('le %s marche sur la matière donnée par le jeu, à sa foulée, sans répéter une prise', (qui) => {
+test.each(['joueur', 'goule', 'sprinteuse'] as const)('%s : marche sur la matière donnée par le jeu, à sa foulée, sans répéter une prise', (qui) => {
   for (const sol of ['pierre', 'bois', 'eau', 'sable'] as const) {
     noeuds = []
     const moteur = creer()
@@ -273,6 +273,13 @@ test.each(['joueur', 'goule'] as const)('le %s marche sur la matière donnée pa
   }
 })
 
+test('une prise demandée est jouée, à chaque fois la même', () => {
+  const moteur = creer()
+  noeuds = []
+  for (const prise of [0, 1, 1, 2, 3]) moteur.jouer('sprinteuse-alerte', { position, prise })
+  expect(crees(Source).map(({ buffer }) => /-a(\d)/.exec(String(buffer))![1])).toEqual(['1', '2', '2', '1', '2'])
+})
+
 test('dans l’eau, une goule marche plus fort que le joueur', () => {
   const force = (jouer: (moteur: ReturnType<typeof creer>) => void) => {
     const moteur = creer(() => 0)
@@ -282,6 +289,7 @@ test('dans l’eau, une goule marche plus fort que le joueur', () => {
   }
   const goule = force((m) => m.creerMarcheur('goule')(PAS.goule, 'eau', { position }))
   expect(20 * Math.log10(goule / force((m) => m.jouer('pas-eau', { position })))).toBeCloseTo(bruitDePas('goule', 'eau').plus)
+  expect([bruitDePas('goule', 'eau').vitesse, bruitDePas('sprinteuse', 'eau').vitesse]).toEqual([0.75, 1.15])
 })
 
 /** Le fond pendant `duree` secondes, dix par dix, à partir de `debut`. */
@@ -296,7 +304,7 @@ function ecouterLeFond(moteur: ReturnType<typeof creer>, debut: number, duree: n
 }
 const combien = (nom: string) => lus().filter((l) => l.includes(`/${nom}-`)).length
 
-test.each(['tir-pistolet', 'tir-chasse', 'tir-assaut', 'goule-repos', 'goule-alerte', 'goule-attaque', 'goule-mort', 'bidon-explosion'] as const)('%s remet à zéro le silence des bruits rares, et le temps du menu ne compte pas', (danger) => {
+test.each(['tir-pistolet', 'tir-chasse', 'tir-assaut', 'goule-repos', 'goule-alerte', 'goule-attaque', 'goule-mort', 'sprinteuse-repos', 'bidon-explosion'] as const)('%s remet à zéro le silence des bruits rares, et le temps du menu ne compte pas', (danger) => {
   const moteur = creer()
   // Dix minutes de menu avant de jouer.
   contexte.currentTime = 600
@@ -317,8 +325,8 @@ test('le bois et la tôle ne travaillent que sous un toit', () => {
   expect(combien('travail')).toBeGreaterThan(5)
 })
 
-test.each(['pierre', 'bois', 'eau', 'sable'] as const)('une goule qui marche (%s) fait taire les bruits rares, pas le joueur', (sol) => {
-  const marcher = (qui: 'goule' | 'joueur') => {
+test.each(['pierre', 'bois', 'eau', 'sable'] as const)('une goule ou une sprinteuse qui marche (%s) fait taire les bruits rares, pas le joueur', (sol) => {
+  const marcher = (qui: 'goule' | 'sprinteuse' | 'joueur') => {
     noeuds = []
     contexte.currentTime = 0
     const moteur = creer()
@@ -328,6 +336,7 @@ test.each(['pierre', 'bois', 'eau', 'sable'] as const)('une goule qui marche (%s
     return combien('rare')
   }
   expect(marcher('goule')).toBe(0)
+  expect(marcher('sprinteuse')).toBe(0)
   expect(marcher('joueur')).toBeGreaterThan(0)
 })
 

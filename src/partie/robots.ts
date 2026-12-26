@@ -8,6 +8,7 @@ import { distanceAuVolume, type Decor } from './decor.ts'
 import type { Difficulte } from './difficulte.ts'
 import { TYPES, type EtatEnnemi } from './ennemis.ts'
 import { atteintVolume } from './corpsACorps.ts'
+import { PIECE, PORTEE_DE_POSE } from './pose.ts'
 import { creerNavigation, type Point } from './navigation.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_YEUX, JOUEUR, type Commandes, type Etat } from './partie.ts'
 import { creerHasard, enPas } from './pas.ts'
@@ -83,6 +84,8 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
   const hasard = creerHasard(~graine)
   /** Les barricades debout que sa navigation connaît : elles l'arrêtent comme les ennemis. */
   const debout = new Set<string>()
+  /** Les pièces posées que sa navigation connaît, par leurs noms. */
+  let connues = ''
   let vue = { lacet: 0, tangage: 0 }
   let cible: number | null = null
   let reaction = 0
@@ -103,8 +106,16 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
       const { joueur, ennemis } = etat
       const moi: Point = { x: joueur.x, y: joueur.pieds, z: joueur.z }
       const memeNiveau = (pieds: number) => Math.abs(pieds - joueur.pieds) <= AUTRE_NIVEAU
-      for (const { nom: emplacement, solidite } of etat.emplacements)
-        if (solidite > 0 !== debout.has(emplacement)) {
+      // Les pièces posées changent son plan de marche dès qu'il en voit une neuve ou une tombée ; les autres volumes y sont déjà marqués.
+      const posees = etat.emplacements.filter((e) => e.posee && e.solidite > 0)
+      const cle = posees.map((e) => e.nom).join()
+      if (cle !== connues) {
+        connues = cle
+        navigation.refaire(Object.fromEntries(posees.map((e) => [e.nom, e.volume])))
+        trajet = null
+      }
+      for (const { nom: emplacement, solidite, posee } of etat.emplacements)
+        if (!posee && solidite > 0 !== debout.has(emplacement)) {
           navigation.fermer(emplacement, solidite > 0)
           if (!debout.delete(emplacement)) debout.add(emplacement)
           trajet = null
@@ -145,6 +156,7 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
         // À l'intermède : les achats de sa liste, dans l'ordre ; le campeur met ensuite ce qui reste dans sa barricade
         // et revient à son recoin ; qui n'a plus rien à faire écourte.
         const article = nom === 'campeur' && etat.compteARebours < PAS_DE_RETOUR ? null : articleVoulu(nom, etat, difficulte.prix)
+        const aPoser = typeof BARRICADE === 'string' ? [] : BARRICADE.filter((p) => !posees.some(({ volume }) => Math.abs(volume.centre[1] - PIECE[1] / 2 - DEVANT.y) < 1 && auSol({ x: volume.centre[0], z: volume.centre[2] }, p) < 0.5))
         const pont = etat.emplacements.find((e) => e.nom === BARRICADE)
         const { solidite } = difficulte.barricade
         const aPayer = prixDuGeste(difficulte.barricade, !!pont && pont.solidite > 0, etat.rabais)
@@ -155,14 +167,17 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
           else if (lieu) but ??= milieu(pointsDAchat[lieu]!)
         }
         const { panier } = pointsDAchat
-        // Avec la commande au panier, une barricade tombée se repose d'un kit, à commander une vague à l'avance.
-        const kit = panier && nom === 'campeur' && pont && pont.solidite <= 0 && etat.kits < 1 && !commande(etat).includes('kit') && aPayer <= (etat.liste?.reste ?? etat.argent)
+        // Sans emplacement dans le décor, il ferme son recoin de pièces posées : celles qui n'y sont pas, ou plus. Un kit chacune, à commander une vague à l'avance.
+        const kit = panier && nom === 'campeur' && etat.kits + commande(etat).filter((a) => a === 'kit').length < aPoser.length && aPayer <= (etat.liste?.reste ?? etat.argent)
         // Ce qui l'attend au pied de la grue se prend d'abord.
         if (panier && etat.panier.arrivee.length) but ??= milieu(panier)
         else if (article) acheter(article)
         else if (kit && etat.compteARebours >= PAS_DE_RETOUR) acheter('kit')
         else if (etat.panier.ticket.length && etat.liste?.point === 'panier') commandes.valider = true
-        else if (nom === 'campeur' && pont && (panier ? pont.solidite <= 0 && etat.kits > 0 : pont.solidite < solidite && aPayer <= etat.argent) && etat.compteARebours >= PAS_DE_RETOUR) {
+        else if (nom === 'campeur' && aPoser[0] && etat.kits > 0 && etat.compteARebours >= PAS_DE_RETOUR) {
+          if (auSol(aPoser[0], moi) < PORTEE_DE_POSE && memeNiveau(DEVANT.y)) Object.assign(commandes, { apercu: { lacet: aPoser[0].lacet, ou: aPoser[0] }, poser: true })
+          else but ??= DEVANT
+        } else if (nom === 'campeur' && pont && pont.solidite < solidite && aPayer <= etat.argent && etat.compteARebours >= PAS_DE_RETOUR) {
           if (etat.invite?.emplacement === BARRICADE && etat.invite.refus === null) commandes.interagir = true
           else but ??= DEVANT
         } else if (nom === 'campeur' && auSol(RECOIN, moi) >= ATTEINT && !(gong && etat.compteARebours >= PAS_DE_RETOUR)) but ??= RECOIN

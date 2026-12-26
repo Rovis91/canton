@@ -13,8 +13,11 @@ import { DEHORS, type Lecture, type Moteur, type Voix } from './moteur.ts'
 export const CHOIX_DU_JEU: Partial<Choix> = { 'recharge-chasse': 'a' }
 
 const RECHARGES: Record<NomArme, NomSon> = { pistolet: 'recharge-pistolet', chasse: 'recharge-chasse', assaut: 'recharge-assaut' }
-/** La voix de chaque type d'ennemi, par rapport à la goule. */
+/** La voix de chaque type d'ennemi, par rapport à la goule. La sprinteuse a son souffle, ses cris et ses pas ; le reste est celui d'une goule, plus aigu. */
 const TIMBRES: Record<string, { vitesse: number; plus: number }> = { goule: { vitesse: 1, plus: 0 }, brute: { vitesse: 0.75, plus: 3 }, sprinteuse: { vitesse: 1.2, plus: 0 } }
+/** Secondes entre deux souffles, au moins et au plus. La sprinteuse halète presque sans arrêt : elle est sur toi en trois secondes. */
+const REPIT = { goule: [4, 7], sprinteuse: [2.6, 3.2] } as const
+const TEL_QUEL = { vitesse: 1, plus: 0 }
 const YEUX = 1.6
 /** Au-delà, en un pas, on n'a pas marché : on a été replacé. */
 const SAUT = 1
@@ -24,6 +27,8 @@ const EN_LAIR = 10
 const [SOUFFLE_AU_PLUS, PAS_AU_PLUS] = [40, 30]
 /** Secondes entre la mort et le bruit du corps, tant que la chute calculée ne donne pas son premier contact. */
 const CHUTE = 0.5
+/** Secondes entre la fin d'une vague et le panier posé : l'attente, puis la chaîne. */
+const DESCENTE = 3.5
 
 const matiere = (la: Endroit & { niveau?: number }): Sol => (la.nature === 'pont' || (la.niveau ?? 0) > 1 ? 'bois' : 'pierre')
 
@@ -44,9 +49,14 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
   let auSolAu = 0
   let dernier = 0
   let recharge: { reste: number; enMain?: number; voix?: Voix | undefined } = { reste: 0 }
-  const meches = new Map<string, Voix | undefined>()
+  /** Par nom de bidon, par numéro de grenade. */
+  const meches = new Map<string | number, Voix | undefined>()
   let eau: Voix | undefined
   let poulie: Voix | undefined
+  let gong: Voix | undefined
+  /** Les grenades qui ont quitté la main, et le pas où le panier touche le sol. */
+  let lancees = new Set<number>()
+  let panierEnBas = 0
   let ici: Endroit = DEHORS
   let murs: Pave[] = []
   let eaux: Pave[] = []
@@ -59,7 +69,9 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
     joueur = etat.joueur
     auSolAu = dernier = etat.pas
     recharge = { reste: 0 }
-    eau = poulie = undefined
+    eau = poulie = gong = undefined
+    lancees = new Set()
+    panierEnBas = 0
     murs = decor.paves.filter((p) => ['mur', 'dalle', 'travee'].includes(p.type) && !p.pente && !p.penteNord)
     eaux = (decor.dessin ?? decor.paves).filter((p) => p.type === 'eau')
     moteur.fond(true)
@@ -86,7 +98,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
         return { position, endroit: endroit(decor, sx, sp, sz) ?? ici, degage } satisfies Lecture
       }
       const surEmplacement = (nom: string) => {
-        const { centre, taille } = decor.emplacements![nom]!
+        const { centre, taille } = etat.emplacements.find((e) => e.nom === nom)!.volume
         return depuis(centre[0], centre[1] - taille[1] / 2, centre[2])
       }
 
@@ -117,8 +129,13 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
       if (debut || enMain !== recharge.enMain || (reste === 0 && recharge.reste > 1)) recharge.voix?.arreter()
       recharge = { reste, enMain, voix: debut ? moteur.jouer(RECHARGES[portees[enMain]!.nom], { duree: reste * PAS }) : recharge.voix }
 
-      const frappe = etat.evenements.some((e) => e.type === 'corpsACorps' && e.touche === 'ennemi')
-      const gong = etat.evenements.some((e) => e.type === 'gong')
+      const frappes = new Set(etat.evenements.flatMap((e) => (e.type === 'touche' && e.cause === 'coup' ? [e.ennemi] : [])))
+      const gongFrappe = etat.evenements.some((e) => e.type === 'gong')
+      if (etat.evenements.some((e) => e.type === 'prime')) panierEnBas = etat.pas + DESCENTE / PAS
+      const sonnerLeGong = (lecture?: Lecture) => {
+        gong?.arreter()
+        gong = moteur.jouer('vague-debut', lecture)
+      }
       for (const e of etat.evenements) {
         // Le palan : le panier remonte avec la commande quand la vague commence, et la rapporte quand elle finit.
         const panier = decor.pointsDAchat?.panier
@@ -128,9 +145,10 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
         if (e.type === 'tir') moteur.jouer(`tir-${etat.arme.portees[etat.arme.enMain]!.nom}`)
         else if (e.type === 'coup') moteur.jouer('joueur-touche')
         // Le gong du début de vague : partout quand le compte à rebours la lance, à sa place quand on le frappe.
-        else if (e.type === 'gong') moteur.jouer('vague-debut', depuis(e.point[0], e.point[1] - 1, e.point[2]))
+        // Un seul à la fois : martelé, il prendrait les places des tirs.
+        else if (e.type === 'gong') sonnerLeGong(depuis(e.point[0], e.point[1] - 1, e.point[2]))
         else if (e.type === 'vague') {
-          if (!gong) moteur.jouer('vague-debut')
+          if (!gongFrappe) sonnerLeGong()
         } else if (e.type === 'corpsACorps') {
           moteur.jouer('geste')
           if (e.touche === 'cassable') moteur.jouer('barricade-coup', { plus: -4 })
@@ -147,10 +165,24 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
           if (e.bidon) meches.get(e.bidon)?.arreter()
           moteur.jouer(e.bidon ? 'bidon-explosion' : 'grenade-explosion', depuis(e.point[0], e.point[1], e.point[2]))
         }
-        // La commande : un trait de crayon par article écrit ou rayé.
+        // La grenade : la mèche part de la main et suit la grenade plus bas.
+        else if (e.type === 'cordon') {
+          moteur.jouer('grenade-cordon')
+          meches.set(e.grenade, moteur.jouer('grenade-meche'))
+        } else if (e.type === 'lancer') {
+          lancees.add(e.grenade)
+          moteur.jouer('geste', { vitesse: 1.2 })
+        } else if (e.type === 'rebond') moteur.jouer('grenade-rebond', { ...depuis(e.point[0], e.point[1] - 1, e.point[2]), plus: 20 * Math.log10(Math.max(e.force, 0.1)) })
+        else if (e.type === 'plouf') moteur.jouer('grenade-plouf', depuis(e.point[0], e.point[1] - 1, e.point[2]))
+        // La commande : un trait de crayon par article écrit ou rayé ; payée, on signe et on met le tout dans le panier.
+        else if (e.type === 'commande') {
+          moteur.jouer('papier-crayon', { vitesse: 0.8 })
+          moteur.jouer('livraison-prise', { plus: -4, vitesse: 1.15, dans: 0.35 })
+        }
         else if (e.type === 'rature' || (e.type === 'achat' && e.point === 'panier')) moteur.jouer('papier-crayon')
         else if (e.type === 'refus') moteur.jouer('achat-refuse')
-        else if (e.type === 'livraison') moteur.jouer('livraison-prise')
+        // Celui qui attend déjà sous la grue : le panier descend d'abord.
+        else if (e.type === 'livraison') moteur.jouer('livraison-prise', { dans: Math.max(0, (panierEnBas - etat.pas) * PAS) })
         else if (e.type === 'mort') {
           ennemis.get(e.ennemi)?.voix?.arreter()
           const timbre = TIMBRES[e.sorte] ?? TIMBRES.goule!
@@ -161,29 +193,43 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
         }
       }
 
+      for (const { id, position } of etat.grenades) {
+        const la = depuis(position[0], position[1] - 1, position[2])
+        meches.get(id)?.placer(la.position, la.endroit, la.degage)
+      }
+      // Explosée, noyée ou passée par-dessus les murs : elle ne vole plus, sa mèche se tait.
+      for (const id of lancees)
+        if (!etat.grenades.some((g) => g.id === id)) {
+          meches.get(id)?.arreter()
+          lancees.delete(id)
+        }
+
       const vus = new Map<number, Suivi>()
       for (const ennemi of etat.ennemis) {
         const nouveau = !ennemis.has(ennemi.id)
-        const suivi = ennemis.get(ennemi.id) ?? { avant: ennemi, marcher: moteur.creerMarcheur('goule'), souffle: etat.pas + (4 * hasard()) / PAS }
+        // Le type entre dans la partie avec son ticket.
+        const voix = (ennemi.type as string) === 'sprinteuse' ? 'sprinteuse' : 'goule'
+        const suivi = ennemis.get(ennemi.id) ?? { avant: ennemi, marcher: moteur.creerMarcheur(voix), souffle: etat.pas + (REPIT[voix][0] * hasard()) / PAS }
         vus.set(ennemi.id, suivi)
         const timbre = TIMBRES[ennemi.type] ?? TIMBRES.goule!
         const la = depuis(ennemi.x, ennemi.pieds, ennemi.z)
         const lecture = { ...la, ...timbre }
+        const sienne = voix === 'sprinteuse' ? { ...la, ...TEL_QUEL } : lecture
         const loin = Math.hypot(ennemi.x - x, ennemi.z - z)
-        /** Une bouche : un cri fait taire le souffle. */
-        const crier = (nom: 'goule-alerte' | 'goule-attaque' | 'goule-repos') => {
+        /** Une bouche : un cri fait taire le souffle. Chacun garde sa voix d'un cri à l'autre. */
+        const crier = (nom: 'alerte' | 'attaque' | 'repos') => {
           suivi.voix?.arreter()
-          suivi.voix = moteur.jouer(nom, lecture)
-          suivi.souffle = etat.pas + (4 + 3 * hasard()) / PAS
+          suivi.voix = moteur.jouer(`${voix}-${nom}`, nom === 'repos' ? sienne : { ...sienne, prise: ennemi.id })
+          suivi.souffle = etat.pas + (REPIT[voix][0] + (REPIT[voix][1] - REPIT[voix][0]) * hasard()) / PAS
         }
         suivi.voix?.placer(la.position, la.endroit, la.degage)
         // Le signal d'un coup passe avant tout : c'est le bruit qui prévient.
-        if (ennemi.signal && (nouveau || !suivi.avant.signal)) crier('goule-attaque')
-        else if (nouveau && !reprise) crier('goule-alerte')
-        else if (etat.pas >= suivi.souffle && !ennemi.signal && loin < SOUFFLE_AU_PLUS) crier('goule-repos')
-        if (ennemi.vie < suivi.avant.vie) moteur.jouer(frappe ? 'mailloche-goule' : 'goule-touchee', lecture)
+        if (ennemi.signal && (nouveau || !suivi.avant.signal)) crier('attaque')
+        else if (nouveau && !reprise) crier('alerte')
+        else if (etat.pas >= suivi.souffle && !ennemi.signal && loin < SOUFFLE_AU_PLUS) crier('repos')
+        if (ennemi.vie < suivi.avant.vie) moteur.jouer(frappes.has(ennemi.id) ? 'mailloche-goule' : 'goule-touchee', lecture)
         const fait = Math.hypot(ennemi.x - suivi.avant.x, ennemi.z - suivi.avant.z)
-        if (fait > 0 && fait < auPlus && loin < PAS_AU_PLUS) suivi.marcher(fait, matiere(la.endroit), lecture)
+        if (fait > 0 && fait < auPlus && loin < PAS_AU_PLUS) suivi.marcher(fait, matiere(la.endroit), sienne)
         suivi.avant = ennemi
       }
       ennemis = vus

@@ -85,9 +85,9 @@ function monter(moteur: Moteur, contexte: AudioContext) {
       'Chaque zone de la carte a sa taille et sa matière : dur (pierre, brique, carreaux), bois, ou doux (sacs, tissus). Change-les si ça ne colle pas : tu entends aussitôt le résultat.',
       reglage('Bruit :', ...radios('quoi', [...armes, ['pas', 'tes pas'], ['goule', 'cri de goule']], bruit, (valeur) => (bruit = valeur))),
       creer('label', { className: 'reglage' }, creer('input', { type: 'checkbox', onchange: (e) => {
-        grossi = (e.target as HTMLInputElement).checked ? 4 : 1
+        grossi = (e.target as HTMLInputElement).checked ? 2 : 1
         doser()
-      } }), ' Grossir l’écho quatre fois, seulement pour mieux entendre les différences'),
+      } }), ' Grossir l’écho deux fois, seulement pour mieux entendre les différences'),
       creer('div', { className: 'zones' }, ...GROUPES.map((groupe) =>
         creer('div', {}, bouton(groupe.nom, () => jeu.partout(bruit, [groupe])), liste<Taille>(groupe, 'taille', TAILLES), liste<Matiere>(groupe, 'matiere', MATIERES)),
       )),
@@ -102,7 +102,7 @@ function monter(moteur: Moteur, contexte: AudioContext) {
     situation(
       'Les pas changent de sol',
       'Pierre, bois, eau, sable, sans s’arrêter.',
-      rangee(...([['joueur', 'Tes pas'], ['goule', 'Les pas d’une goule']] as [Marcheur, string][]).map(([qui, texte]) => bouton(texte, () => jeu.pas(qui)))),
+      rangee(...([['joueur', 'Tes pas'], ['goule', 'Les pas d’une goule'], ['sprinteuse', 'Les pas d’une sprinteuse']] as [Marcheur, string][]).map(([qui, texte]) => bouton(texte, () => jeu.pas(qui)))),
     ),
     situation(
       'Une goule approche',
@@ -123,6 +123,11 @@ function monter(moteur: Moteur, contexte: AudioContext) {
       'Une vague',
       'Un gong quand elle commence, une nappe quand elle est finie : ceux que tu as aimés.',
       rangee(bouton('Elle commence', () => jeu.vague('debut')), bouton('Elle est finie', () => jeu.vague('fin'))),
+    ),
+    situation(
+      'Les bruits nouveaux',
+      'Le mur, la sprinteuse et la partie gagnée. La sprinteuse a deux voix : relance un cri pour entendre l’autre.',
+      rangee(...(['mur-pose', 'mur-coup', 'mur-casse', 'demontage', 'sprinteuse-alerte', 'sprinteuse-attaque', 'sprinteuse-repos', 'sprinteuse-pas-pierre', 'victoire'] as const).map((nom) => bouton(TITRES[nom], () => jeu.essayer(nom, { candidat: 'a', titre: TITRES[nom], retenu: () => 'a' })))),
     ),
   )
 

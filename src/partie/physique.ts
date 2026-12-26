@@ -50,7 +50,11 @@ export interface Physique {
    * (ligne de vue d'un coup).
    */
   lancerRayon(origine: Triplet, direction: Triplet, portee: number, obstacles?: boolean): number | null
-  /** Dresse la barricade de ce rang parmi les volumes donnés à la création, ou la couche : vu dès le pas suivant de la partie. */
+  /** Ajoute un volume de barricade, éteint, et rend son rang. Les mêmes commandes l'ajoutent au même pas : la partie se rejoue à l'identique. */
+  ajouter(volume: Volume): number
+  /** Vrai si ce volume, à 5 cm au-dessus de son sol, recoupe un pavé du décor, une barricade debout ou le joueur. */
+  encombre(volume: Volume): boolean
+  /** Dresse la barricade de ce rang parmi les volumes donnés à la création ou ajoutés, ou la couche : vu dès le pas suivant de la partie. */
   barricade(rang: number, debout: boolean): void
   liberer(): void
 }
@@ -71,9 +75,10 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
     )
   }
 
-  const barricades = volumes.map(({ centre, taille }) =>
-    monde.createCollider(RAPIER.ColliderDesc.cuboid(taille[0] / 2, taille[1] / 2, taille[2] / 2).setTranslation(...centre).setCollisionGroups(BARRICADE).setEnabled(false)),
-  )
+  const autourDeY = (lacet = 0) => ({ x: 0, y: Math.sin(lacet / 2), z: 0, w: Math.cos(lacet / 2) })
+  const dresser = ({ centre, taille, lacet }: Volume) =>
+    monde.createCollider(RAPIER.ColliderDesc.cuboid(taille[0] / 2, taille[1] / 2, taille[2] / 2).setTranslation(...centre).setRotation(autourDeY(lacet)).setCollisionGroups(BARRICADE).setEnabled(false))
+  const barricades = volumes.map(dresser)
 
   const corps = monde.createRigidBody(
     RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(depart.x, (depart.pieds ?? 0) + DEMI_HAUTEUR + ECART, depart.z),
@@ -165,6 +170,12 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
       const rayon = new RAPIER.Ray({ x: ox, y: oy, z: oz }, { x: dx, y: dy, z: dz })
       // Le joueur lui-même n'arrête pas le rayon.
       return monde.castRay(rayon, portee, true, undefined, obstacles ? VOIT_OBSTACLES : VOIT_DECOR, capsule)?.timeOfImpact ?? null
+    },
+    ajouter: (volume) => barricades.push(dresser(volume)) - 1,
+    encombre({ centre: [x, y, z], taille, lacet }) {
+      // 2 cm de jeu au sol : deux pièces se posent bord à bord, ou contre un mur.
+      const forme = new RAPIER.Cuboid(taille[0] / 2 - 0.02, taille[1] / 2 - 0.025, taille[2] / 2 - 0.02)
+      return monde.intersectionWithShape({ x, y: y + 0.025, z }, autourDeY(lacet), forme, undefined, VOIT_OBSTACLES) !== null
     },
     barricade(rang, debout) {
       barricades[rang]!.setEnabled(debout)

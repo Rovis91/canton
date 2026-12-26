@@ -84,6 +84,11 @@ _Éviter_ : balustrade, barrière
 
 **Étal** : un bloc bas posé sur la place du marché, qui coupe les lignes de tir.
 
+**Braise** : la pile atomique de l'histoire, qui donne un peu de courant pendant plus d'une vie. Elle fait marcher la tourelle, les **lampes à braise**, l'horloge et la radio (`docs/EPOQUE.md`, § 5).
+_Éviter_ : pile, batterie, réacteur
+
+**Radio** : le poste fixe du marché couvert, que le joueur allume ou éteint ; pas encore dans le jeu.
+
 **Raison d'être** : ce qui explique la présence d'un objet du décor : d'où il vient, pourquoi il est là, de quel temps (`docs/EPOQUE.md`).
 _Éviter_ : raison diégétique, lore
 
@@ -128,7 +133,18 @@ _Éviter_ : bâtiment (le décor, qui reste debout), défense, structure
 **Barricade** : la construction qui laisse passer les balles et arrête les corps, ceux des ennemis et celui du joueur.
 _Éviter_ : barrière, planche, mur (un mur arrête aussi les balles et la vue)
 
-**Pose libre** : poser un kit où l'on veut, dans les limites du sol. Elle remplace l'**emplacement**, l'endroit prévu par la carte.
+**Mur** : la construction qui arrête les corps, les balles, les souffles et la vue. Dire « mur posé » quand le texte parle aussi d'un mur du décor.
+
+**Tourelle** : la construction qui tire seule sur les ennemis. Dans l'histoire : la **vigie**.
+_Éviter_ : robot, sentinelle
+
+**Pose libre** : poser un kit où l'on veut, sur un sol plat, entre deux vagues. Elle remplace l'**emplacement**, l'endroit prévu par la carte, que seule l'arène garde.
+_Éviter_ : craft
+
+**Aperçu** : la construction montrée avant la pose, là où elle irait, en blanc transparent, ou en rouge si elle ne peut pas s'y poser.
+_Éviter_ : fantôme (dans le jeu)
+
+**Démonter** : retirer une barricade ou un mur pendant l'intermède ; le kit est perdu. Une tourelle, elle, se **déplace**.
 
 **Réparation** : remettre intacte une construction encore debout. Seulement dans l'arène ; dans le quartier, rien ne se répare.
 
@@ -150,7 +166,7 @@ _Éviter_ : boule, ennemi rapide, zombie, mort-vivant, monstre, mutant, mob
 **Brute** : la goule plus grosse et plus lente, qui encaisse. Dans la page des goules, une « résistante » plus ancienne existe encore ; elle n'est pas dans le jeu.
 _Éviter_ : boule blindée, tank, boss, démolisseur (nom du plan), élite (un ennemi en option)
 
-**Sprinteuse** : la goule plus rapide que les autres ; pas encore dans le jeu.
+**Sprinteuse** : la goule la plus rapide, qu'on ne sème qu'en courant ; pas encore dans le jeu.
 _Éviter_ : sprinter, coureuse
 
 **Horde** : les ennemis en jeu au même moment.
@@ -189,13 +205,15 @@ _Éviter_ : loot, drop, butin
 
 ## Déroulé
 
-**Partie** : le jeu en cours, avancé pas à pas, à l'identique avec ou sans affichage. Elle va du premier intermède à la mort du joueur ; son score est la vague atteinte.
+**Partie** : le jeu en cours, avancé pas à pas, à l'identique avec ou sans affichage. Elle va du premier intermède à la mort du joueur ou à la victoire ; son score est la vague atteinte.
 _Éviter_ : session, monde, simulation
+
+**Victoire** : la fin d'une partie dont la dernière vague est tenue. Mourir au même instant compte comme une mort.
 
 **Vague** : un groupe d'ennemis annoncé par son numéro ; elle finit quand le dernier est tué.
 _Éviter_ : round, manche, niveau
 
-**Intermède** : le répit avant la première vague puis entre deux vagues, le seul moment où l'on commande et construit. Le **gong** l'écourte.
+**Intermède** : le répit avant la première vague puis entre deux vagues, le seul moment où l'on commande, construit, démonte et déplace. Le **gong** l'écourte.
 _Éviter_ : pause (c'est autre chose), entracte, phase d'achat
 
 **Pause** : l'état du jeu quand il n'a plus la souris : le temps s'arrête et le panneau s'affiche.

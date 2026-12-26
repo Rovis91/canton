@@ -93,6 +93,13 @@ test('ce qui change en jeu : chaque modèle existe, à la bonne taille, et le qu
     expect([taille[1], Math.min(taille[0], taille[2])].map((c) => Math.round(c * 1000) / 1000), nom).toEqual([v.taille[1], v.taille[2]])
   }
   for (const [nom, { taille }] of Object.entries(XIGUAN.bidons!)) expect(taille, nom).toEqual(mobiles.objets.bidon!.volumes[0]!.taille)
+  // Deux murs côte à côte se touchent ; les restes d'un kit gardent les pieds du joueur à découvert et débordent peu.
+  const boite = (nom: string) => new THREE.Box3().setFromObject(scene.getObjectByName(nom)!, true)
+  for (const nom of ['mur', 'mur-abime']) expect([boite(nom).min.x, boite(nom).max.x].map((x) => Math.round(x * 100) / 100), nom).toEqual([-1.5, 1.5])
+  for (const nom of ['barricade-detruite', 'mur-detruit']) {
+    expect(boite(nom).max.y, nom).toBeLessThan(0.2)
+    expect(Math.max(-boite(nom).min.z, boite(nom).max.z), nom).toBeLessThan(0.75)
+  }
 })
 
 test('la liste rendue à la carte ne redit pas ses cassables, et laisse ses entrées libres', () => {
@@ -102,6 +109,7 @@ test('la liste rendue à la carte ne redit pas ses cassables, et laisse ses entr
   for (const r of rendus) {
     expect(Object.keys(mobiles.objets), r.objet).not.toContain(r.objet)
     expect(Math.min(...r.size), r.objet).toBeGreaterThan(0)
+    if (r.objet === 'poteau') expect(r.size[0], 'un poteau penché n’arrête pas dans le vide').toBeLessThan(0.6)
   }
   // Libres autour des sept entrées des ennemis (2,5 m) : rien de solide.
   for (const { x, z, pieds: y = 0 } of XIGUAN.entrees!)

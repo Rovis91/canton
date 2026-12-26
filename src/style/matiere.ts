@@ -283,6 +283,9 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
         // Coulures sur ce qui est droit, plus nombreuses près du haut des murs ; crasse dans les creux.
         float droit = 1.0 - smoothstep(0.3, 0.7, abs(n.y));
         float coulure = smoothstep(0.62, 0.95, masque(vec2(plan.x * 0.35, plan.y * 0.09)).b) * droit;
+        #ifdef PAPIERS
+          coulure *= 0.35; // un papier est déjà sali dans son image
+        #endif
         c *= 1.0 - age * couche * (0.15 + 0.55 * usure) * coulure * (0.5 + 0.5 * large.g);
         c *= 1.0 - 0.30 * age * couche * usure * smoothstep(0.5, 0.0, haut.a);
         c *= mix(0.45, 1.55, vCol.b);
@@ -373,14 +376,14 @@ export function creerOmbre() {
   return ombre
 }
 
-/** Un objet qu'on s'apprête à poser : sa forme seule, en blanc transparent, sans image (porteur, 2026-12-26). Les bords, vus de biais,
+/** Un objet qu'on s'apprête à poser : sa forme seule, en blanc transparent (`teinte` le rougit s'il est refusé), sans image (porteur, 2026-12-26). Les bords, vus de biais,
  *  sont plus marqués. */
 export const creerFantome = () =>
   new THREE.ShaderMaterial({
     transparent: true,
-    uniforms: { force: { value: 0.34 } },
+    uniforms: { force: { value: 0.34 }, teinte: { value: new THREE.Color(1, 1, 1) } },
     vertexShader: 'varying vec3 vPos; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); vPos = p.xyz; gl_Position = projectionMatrix * p; }',
-    fragmentShader: 'uniform float force; varying vec3 vPos; void main() { vec3 n = normalize(cross(dFdx(vPos), dFdy(vPos))); gl_FragColor = vec4(1.0, 1.0, 1.0, force * (0.75 + 0.9 * (1.0 - abs(dot(n, normalize(vPos)))))); }',
+    fragmentShader: 'uniform float force; uniform vec3 teinte; varying vec3 vPos; void main() { vec3 n = normalize(cross(dFdx(vPos), dFdy(vPos))); gl_FragColor = vec4(teinte, force * (0.75 + 0.9 * (1.0 - abs(dot(n, normalize(vPos)))))); }',
   })
 
 /** Le canal : une eau sombre et lente, qui reflète la même photographie que les flaques et se perd dans la brume du large. */

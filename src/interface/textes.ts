@@ -1,4 +1,4 @@
-// Ce que l'interface écrit. Le chinois, en caractères traditionnels, n'a été relu par personne qui le lise : à faire avant toute publication.
+// Ce que l'interface écrit. Le chinois, en caractères traditionnels, n'a été relu par personne qui le lise : choix du porteur (docs/DECISIONS.md).
 import type { Article } from '../partie/achats.ts'
 import type { NomArme } from '../partie/arme.ts'
 
@@ -24,7 +24,7 @@ export const EFFETS: Record<Article, string> = {
   mainsSures: 'recharger plus vite',
   cuirEpais: 'plus de vie, pour toute la partie',
   bricoleur: 'barricades moins chères',
-  kit: 'à poser dans un cadre vide',
+  kit: 'à poser où tu veux',
   grenades: 'par deux, quatre au plus sur toi',
 }
 export const PRODUITS: Record<Article, string> = { chasse: '獵槍', assaut: '突擊步槍', munitions: '彈藥', soins: '傷藥', armure: '護甲', mainsSures: '穩手', cuirEpais: '厚皮', bricoleur: '巧匠', kit: '路障木料', grenades: '手榴彈' }
@@ -41,7 +41,7 @@ export const TOUCHES = [
   ['G', 'lancer une grenade', '投彈'],
   ['F, au gong', 'appeler la vague', '敲鑼'],
   ['E, à la grue', 'commander', '訂貨'],
-  ['E, au cadre vide', 'poser une barricade', '設障'],
+  ['B', 'poser une barricade', '設障'],
   ['Échap', 'pause', '暫停'],
 ] as const
 

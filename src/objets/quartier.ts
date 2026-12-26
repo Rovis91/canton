@@ -56,7 +56,7 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
   const haut = Math.ceil(QUARTIER.poses.length / (large / 2))
   const tablePoses = new THREE.DataTexture(new Float32Array(large * haut * 4), large, haut, THREE.RGBAFormat, THREE.FloatType)
   const colles = new Set(QUARTIER.poses.slice(QUARTIER.papiers).map((p) => p[0]!))
-  const creerLot = (n: number, siens: THREE.BufferGeometry[]) => new THREE.BatchedMesh(n, siens.reduce((s, g) => s + g.getAttribute('position').count, 0), siens.reduce((s, g) => s + g.index!.count, 0))
+  const creerLot = (n: number, siens: THREE.BufferGeometry[]) => new THREE.BatchedMesh(Math.max(1, n), siens.reduce((s, g) => s + g.getAttribute('position').count, 0), siens.reduce((s, g) => s + g.index!.count, 0))
   const formes = (colle: boolean) => modeles.filter((_, i) => colles.has(i) === colle).map((m) => m.geometry)
   const lot = creerLot(QUARTIER.papiers, formes(false))
   const affiches = creerLot(QUARTIER.poses.length - QUARTIER.papiers, formes(true))

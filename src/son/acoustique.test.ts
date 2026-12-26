@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import {
-  bruitDePas, creerFoulee, creerRares, ECHOS, etouffement, forceEcho, MATIERES, NATURES, PAS, placer, quiCede, reponse, TAILLES, typeEcho, varier, VOIX_AU_PLUS,
+  bruitDePas, creerFoulee, creerRares, ECHOS, etouffement, forceEcho, MATIERES, NATURES, nomEcho, PAS, placer, quiCede, reponse, TAILLES, typeEcho, varier, VOIX_AU_PLUS,
   type Ecouteur, type Matiere, type Nature, type Taille,
 } from './acoustique.ts'
 import { DECORS } from '../partie/decors.ts'
@@ -97,25 +97,38 @@ test('placement : à droite, à gauche, selon le regard ; plus faible de moitié
   const mur = placer(0, SON, ICI, { x: 0, y: 1.6, z: -10 }, 1)
   expect(mur.coupure).toBeCloseTo(900)
   expect(mur.volume).toBeLessThan(pres.volume / 2)
+  expect(mur.echo).toBeLessThan(pres.echo / 2)
   expect(placer(0, SON, ICI, { x: 0, y: 1.6, z: 10 }).coupure).toBeLessThan(pres.coupure)
   // Le joueur lui-même : au milieu, entier.
   expect(placer(0, SON, ICI, undefined)).toEqual({ volume: 1, echo: 1, cote: 0, coupure: 20000 })
 })
 
 test('une goule proche garde un volume plancher, mur ou pas ; de loin, elle le perd', () => {
-  const son = SONS['goule-attaque']
-  expect(placer(0, son, ICI, { x: 9, y: 1.6, z: 0 }, 1).volume).toBeCloseTo(son.plancher)
-  expect(placer(0, son, ICI, { x: 30, y: 1.6, z: 0 }, 1).volume).toBeLessThan(son.plancher * 0.2)
+  for (const son of [SONS['goule-attaque'], SONS['sprinteuse-attaque']]) {
+    expect(son.plancher).toBeGreaterThanOrEqual(0.6)
+    expect(placer(0, son, ICI, { x: 9, y: 1.6, z: 0 }, 1).volume).toBeCloseTo(son.plancher)
+    expect(placer(0, son, ICI, { x: 30, y: 1.6, z: 0 }, 1).volume).toBeLessThan(son.plancher * 0.2)
+  }
+})
+
+test('on entend venir une sprinteuse : souffle à 30 m et pas à 15 m au-dessus du vent de la rue, coup aussi fort que celui d’une goule', () => {
+  const force = (nom: keyof typeof SONS, x: number) => 20 * Math.log10(placer(SONS[nom].niveau, SONS[nom], ICI, { x, y: 1.6, z: 0 }).volume)
+  const vent = SONS['fond-vent'].niveau + 20 * Math.log10(NATURES.rue.vent)
+  expect(force('sprinteuse-repos', 30) - vent).toBeGreaterThan(6)
+  for (const pas of ['sprinteuse-pas-pierre', 'sprinteuse-pas-bois'] as const) expect(force(pas, 15) - vent, pas).toBeGreaterThan(6)
+  for (const x of [2, 9, 30]) expect(force('sprinteuse-attaque', x)).toBeGreaterThanOrEqual(force('goule-attaque', x))
+  // À douze voix prises, son souffle cède aux cris, pas aux pas.
+  expect(SONS['sprinteuse-repos'].importance).toBe(SONS['goule-repos'].importance)
 })
 
 test('voix : une goule qui va frapper passe devant douze tirs, un pas ne coupe pas douze goules au repos', () => {
   const pleines = (nom: keyof typeof SONS) => Array.from({ length: VOIX_AU_PLUS }, () => ({ importance: SONS[nom].importance, volume: 1 }))
   const nouvelle = (nom: keyof typeof SONS, volume = 1) => ({ importance: SONS[nom].importance, volume })
-  expect(quiCede(pleines('tir-assaut'), nouvelle('goule-attaque', 0.1))).toBe(0)
+  for (const coup of ['goule-attaque', 'sprinteuse-attaque'] as const) expect(quiCede(pleines('tir-assaut'), nouvelle(coup, 0.1))).toBe(0)
   expect(quiCede([...pleines('tir-assaut').slice(1), nouvelle('pas-pierre')], nouvelle('goule-attaque'))).toBe(11)
   for (const nom of ['pas-pierre', 'goule-pas-pierre', 'chute-corps', 'rare-choc', 'travail-tole'] as const) expect(quiCede(pleines('goule-repos'), nouvelle(nom))).toBe('aucune')
   // Rien ne prend la place d'une goule qui va frapper.
-  for (const nom of Object.keys(SONS) as (keyof typeof SONS)[]) if (nom !== 'goule-attaque') expect(quiCede(pleines('goule-attaque'), nouvelle(nom))).toBe('aucune')
+  for (const nom of Object.keys(SONS) as (keyof typeof SONS)[]) if (!nom.endsWith('-attaque')) for (const coup of ['goule-attaque', 'sprinteuse-attaque'] as const) expect(quiCede(pleines(coup), nouvelle(nom))).toBe('aucune')
   expect(quiCede(pleines('tir-assaut').slice(1), nouvelle('pas-pierre'))).toBeUndefined()
   // À importance égale : le plus faible cède.
   const melange = pleines('goule-repos')
@@ -183,7 +196,8 @@ test('réponse d’un type d’écho : la bonne durée, qui s’éteint, deux ca
   for (const type of TYPES) {
     const duree = TAILLES[type.taille].duree * MATIERES[type.matiere].duree
     const retard = Math.round(TAILLES[type.taille].retard * 48000)
-    const [tout, droite] = reponse(type, 48000, suite())
+    const hasard = suite()
+    const [tout, droite] = reponse(type, 48000, hasard)
     expect(tout.length).toBe(retard + Math.ceil(duree * 48000))
     // Rien avant que les premiers murs répondent.
     expect(tout.slice(0, retard).every((v) => v === 0)).toBe(true)
@@ -193,23 +207,25 @@ test('réponse d’un type d’écho : la bonne durée, qui s’éteint, deux ca
     expect(energie(gauche, 0.9, 1) / energie(gauche, 0, 0.1)).toBeLessThan(1e-4)
     expect(tout).not.toEqual(droite)
     // Un son grave ressort avec la moitié de son énergie de chaque côté, quel que soit le type : les tables disent seules lequel est fort.
-    // Moyenne sur les fréquences de 100 à 500 Hz : à une seule fréquence, une réverbération monte et descend de plusieurs décibels.
+    // Moyenne sur les fréquences de 100 à 500 Hz : à une seule fréquence, une réverbération monte et descend de plusieurs décibels
+    // et sur quatre tirages : quelques coups de façade portent presque tout l'écho d'une rue.
     let somme = 0
-    for (let hertz = 100; hertz < 500; hertz += 5) {
-      let [cos, sin] = [0, 0]
-      for (let i = 0; i < gauche.length; i++) {
-        cos += gauche[i]! * Math.cos((2 * Math.PI * hertz * i) / 48000)
-        sin += gauche[i]! * Math.sin((2 * Math.PI * hertz * i) / 48000)
+    for (const canal of [tout, droite, ...reponse(type, 48000, hasard)])
+      for (let hertz = 100; hertz < 500; hertz += 10) {
+        let [cos, sin] = [0, 0]
+        for (let i = 0; i < canal.length; i++) {
+          cos += canal[i]! * Math.cos((2 * Math.PI * hertz * i) / 48000)
+          sin += canal[i]! * Math.sin((2 * Math.PI * hertz * i) / 48000)
+        }
+        somme += (cos * cos + sin * sin) / 160
       }
-      somme += (cos * cos + sin * sin) / 80
-    }
-    expect(Math.abs(10 * Math.log10(somme / 0.5))).toBeLessThan(2)
+    expect(Math.abs(10 * Math.log10(somme / 0.5)), nomEcho(type)).toBeLessThan(2.5)
   }
 })
 
-test('le fusil de chasse est plus fort que le pistolet, et tout a un écho, sauf le fond, le tonnerre et les vagues', () => {
+test('le fusil de chasse est plus fort que le pistolet, et tout a un écho, sauf le fond, le tonnerre, les vagues et la victoire', () => {
   expect(SONS['tir-chasse'].niveau - SONS['tir-pistolet'].niveau).toBeGreaterThanOrEqual(3)
-  for (const nom of NOMS) expect('famille' in SONS[nom], nom).toBe(!/^(fond-|vague-|rare-orage)/.test(nom))
+  for (const nom of NOMS) expect('famille' in SONS[nom], nom).toBe(!/^(fond-|vague-|victoire|rare-orage)/.test(nom))
 })
 
 test('les pas du joueur ne couvrent pas ceux des goules, sur aucun sol', () => {
@@ -219,19 +235,69 @@ test('les pas du joueur ne couvrent pas ceux des goules, sur aucun sol', () => {
   }
 })
 
-test('échos : un pas et une voix en ont plus qu’un tir ; plus l’espace est grand, plus il dure ; bois et tissus l’abrègent et le baissent', () => {
-  expect(ECHOS.tir).toBeGreaterThan(ECHOS.choc)
-  for (const famille of ['pas', 'voix'] as const) expect(ECHOS[famille]).toBeLessThan(ECHOS.choc)
+/** Le niveau de l'écho d'un bruit de près, en décibels, dans chaque dixième de seconde après lui : même échelle que `niveau`. */
+const echoDansLeTemps = (nom: 'tir-pistolet' | 'pas-pierre' | 'goule-repos' | 'barricade-coup', zone: string) => {
+  const { niveau, famille } = SONS[nom]
+  const endroit = { ...RUE, zone }
+  const [gauche, droite] = reponse(typeEcho(endroit), 48000, suite())
+  // `niveau` se compte sur 0,4 s : toute l'énergie du bruit y tient. Un vrai tir, plus grave que ce claquement, garde plus d'écho.
+  const total = niveau + 10 * Math.log10(0.4) + 20 * Math.log10(forceEcho(famille, endroit))
+  return Array.from({ length: 8 }, (_, i) => {
+    const energie = [gauche, droite].flatMap((canal) => [...canal.slice(i * 4800, (i + 1) * 4800)]).reduce((s, v) => s + v * v, 0)
+    return total + 10 * Math.log10(energie / 0.1 + 1e-12)
+  })
+}
+const ventDe = (nature: Nature) => SONS['fond-vent'].niveau + 20 * Math.log10(NATURES[nature].vent)
+
+test('l’écho d’un tir passe nettement au-dessus du vent dans une rue, une salle et la halle, et celui de tes pas s’entend à couvert', () => {
+  for (const [zone, nature] of [['street_4', 'rue'], ['atelier', 'couvert'], ['marche', 'couvert']] as const) expect(echoDansLeTemps('tir-pistolet', zone)[1]! - ventDe(nature), zone).toBeGreaterThan(10)
+  // Une demi-seconde après, seule la halle résonne encore.
+  expect(echoDansLeTemps('tir-pistolet', 'marche')[5]! - ventDe('couvert')).toBeGreaterThan(2)
+  expect(echoDansLeTemps('tir-pistolet', 'atelier')[5]!).toBeLessThan(ventDe('couvert'))
+  for (const zone of ['atelier', 'marche']) expect(echoDansLeTemps('pas-pierre', zone)[0]!, zone).toBeGreaterThan(ventDe('couvert'))
+  // Une goule et un choc sur le bois en ont aussi.
+  for (const nom of ['goule-repos', 'barricade-coup'] as const) for (const zone of ['atelier', 'marche']) expect(echoDansLeTemps(nom, zone)[0]!, `${nom}, ${zone}`).toBeGreaterThan(ventDe('couvert') + 6)
+  // La halle, un peu plus forte à la demande du porteur.
+  expect(TAILLES.halle.plus - TAILLES.salle.plus).toBeGreaterThanOrEqual(5)
+})
+
+test('rue, salle, halle et dehors ne se confondent pas : à un moment au moins, 6 dB séparent deux d’entre eux au-dessus du vent', () => {
+  const zones = ['street_4', 'atelier', 'marche', 'quai']
+  const niveaux = zones.map((zone) => echoDansLeTemps('tir-pistolet', zone).map((v) => Math.max(v, ventDe('couvert'))))
+  for (const [i, a] of niveaux.entries()) for (const [j, b] of niveaux.entries()) if (i < j) expect(Math.max(...a.map((v, k) => Math.abs(v - b[k]!))), `${zones[i]} et ${zones[j]}`).toBeGreaterThan(6)
+})
+
+test('une cour répète plus vite qu’une rue, et dehors la réponse arrive tard', () => {
+  const premier = (taille: 'rue' | 'cour') => TAILLES[taille].rebonds![0]![0]
+  expect(premier('cour')).toBeLessThan(0.7 * premier('rue'))
+  expect(TAILLES.cour.rebonds!.length).toBeGreaterThan(TAILLES.rue.rebonds!.length)
+  expect(TAILLES.dehors.retard).toBeGreaterThan(0.15)
+})
+
+test('une rue et une cour renvoient le bruit coup par coup ; la halle le laisse mourir sans répéter', () => {
+  const pointe = (type: Parameters<typeof reponse>[0], secondes: number) => {
+    const [canal] = reponse(type, 48000, suite())
+    const force = (a: number, b: number) => Math.sqrt(canal.slice(Math.round(a * 48000), Math.round(b * 48000)).reduce((s, v) => s + v * v, 0) / (b - a))
+    const quand = TAILLES[type.taille].retard + secondes
+    return force(quand, quand + 0.008) / force(quand - 0.02, quand)
+  }
+  for (const taille of ['rue', 'cour'] as const) for (const [quand] of TAILLES[taille].rebonds!) expect(pointe({ taille, matiere: 'dur' }, quand), `${taille} ${quand}`).toBeGreaterThan(2)
+  for (const quand of [0.1, 0.2]) expect(pointe({ taille: 'halle', matiere: 'dur' }, quand)).toBeLessThan(1.5)
+})
+
+test('échos : un pas en a plus qu’un tir, une voix moins ; plus l’espace est grand, plus il dure ; bois et tissus l’abrègent et le baissent', () => {
+  expect(ECHOS.pas).toBeLessThan(ECHOS.tir)
+  expect(ECHOS.voix).toBeGreaterThan(ECHOS.tir)
   expect(TAILLES['petite pièce'].duree).toBeLessThan(TAILLES.salle.duree)
   expect(TAILLES.salle.duree).toBeLessThan(TAILLES.halle.duree)
   for (const cle of ['duree', 'coupure', 'plus'] as const) {
     expect(MATIERES.bois[cle]).toBeLessThan(MATIERES.dur[cle])
     expect(MATIERES.doux[cle]).toBeLessThan(MATIERES.bois[cle])
   }
-  // Court partout, et aucun type plus fort que la halle d'avant : le porteur trouvait encore trop d'écho (2026-12-25).
+  // À 2,4 s, le porteur trouvait trop d'écho ; et aucun ne monte à moins de 7 dB du bruit : la halle a été renforcée à sa demande.
   for (const echo of TYPES) {
-    expect(TAILLES[echo.taille].duree * MATIERES[echo.matiere].duree).toBeLessThan(1)
-    expect(20 * Math.log10(forceEcho('tir', { ...RUE, echo }))).toBeLessThanOrEqual(-27)
+    expect(TAILLES[echo.taille].duree * MATIERES[echo.matiere].duree).toBeLessThan(1.7)
+    for (const famille of ['tir', 'choc', 'pas', 'voix'] as const) expect(20 * Math.log10(forceEcho(famille, { ...RUE, echo }))).toBeLessThan(-7)
   }
   // À découvert, presque rien.
   expect(forceEcho('tir', { ...RUE, nature: 'pont' })).toBeLessThan(forceEcho('tir', RUE) / 2)

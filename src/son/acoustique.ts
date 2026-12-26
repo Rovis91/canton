@@ -36,16 +36,19 @@ export interface Ecouteur extends Position {
 }
 
 /** Ce que la taille de l'espace fait à l'écho. */
-export const TAILLES: Record<Taille, { duree: number; retard: number; coupure: number; plus: number }> = {
-  // `duree` : secondes pour perdre 60 dB. `retard` : avant que les premiers murs répondent, trop court pour un écho distinct.
+export const TAILLES: Record<Taille, { duree: number; retard: number; coupure: number; plus: number; rebonds?: [secondes: number, force: number][] }> = {
+  // `duree` : secondes pour perdre 60 dB. `retard` : avant que les premiers murs répondent.
   // `coupure` : les aigus que l'écho garde, en hertz. `plus` : décibels ajoutés à la force de `ECHOS`.
-  // Courtes : le porteur entendait « encore trop d'écho » (2026-12-25).
+  // `rebonds` : les façades qui renvoient le bruit une par une, en secondes après le retard, et leur force à côté du reste de l'écho.
+  // Chaque taille a son allure, pas seulement sa force : une salle claque court, la halle traîne, une rue répète, une cour plus vite, dehors une seule
+  // réponse arrive de loin. Le porteur : trop d'écho à 2,4 s (2026-12-25), « inexistants » 30 dB sous un tir, puis « super » ainsi, la
+  // halle un peu plus forte (2026-12-26).
   'petite pièce': { duree: 0.3, retard: 0.003, coupure: 5000, plus: 3 },
-  salle: { duree: 0.5, retard: 0.01, coupure: 4000, plus: 3 },
-  halle: { duree: 0.8, retard: 0.025, coupure: 3000, plus: 5 },
-  cour: { duree: 0.5, retard: 0.015, coupure: 4000, plus: 1 },
-  rue: { duree: 0.6, retard: 0.02, coupure: 3500, plus: 0 },
-  dehors: { duree: 0.4, retard: 0.04, coupure: 3000, plus: -9 },
+  salle: { duree: 0.6, retard: 0.008, coupure: 4500, plus: 3 },
+  halle: { duree: 1.6, retard: 0.035, coupure: 3000, plus: 8 },
+  cour: { duree: 0.6, retard: 0.03, coupure: 4000, plus: 1, rebonds: [[0.06, 6], [0.12, 4], [0.18, 2.5]] },
+  rue: { duree: 0.8, retard: 0.02, coupure: 3500, plus: 1, rebonds: [[0.1, 5], [0.2, 2.5]] },
+  dehors: { duree: 0.4, retard: 0.22, coupure: 3000, plus: -7 },
 }
 
 /** Ce que les surfaces en font : la pierre, la brique et les carreaux renvoient tout ; le bois boit un peu ; les sacs et les étoffes étouffent. */
@@ -56,10 +59,10 @@ export const MATIERES: Record<Matiere, { duree: number; coupure: number; plus: n
 }
 
 /**
- * Quel bruit réveille un lieu : de combien de décibels l'écho entier reste sous le bruit lui-même, dans une rue de pierre. Un tir,
- * très fort, en a besoin de moins qu'un pas ou une voix.
+ * Quel bruit réveille un lieu : de combien de décibels l'écho entier reste sous le bruit lui-même, avant `plus`. Un pas, très
+ * faible, en a besoin de plus ; une voix de moins, on doit toujours savoir d'où vient une goule.
  */
-export const ECHOS: Record<Famille, number> = { tir: 32, choc: 26, pas: 23, voix: 23 }
+export const ECHOS: Record<Famille, number> = { tir: 19, choc: 18, pas: 16, voix: 20 }
 
 /** L'écho d'un endroit : celui qu'on lui impose, celui de sa zone, ou celui de sa nature. */
 export const typeEcho = (endroit: Endroit): TypeEcho => endroit.echo ?? ZONES[endroit.zone ?? ''] ?? NATURES[endroit.nature].echo
@@ -156,15 +159,19 @@ export function quiCede(voix: readonly EnCours[], nouvelle: EnCours, places = VO
   return nouvelle.importance > perdante.importance || (nouvelle.importance === perdante.importance && nouvelle.volume >= perdante.volume) ? rang : 'aucune'
 }
 
+/** Secondes que dure le coup renvoyé par une façade, avant de perdre les deux tiers de sa force. */
+const COUP = 0.006
+
 /**
- * L'empreinte d'un type d'écho, sa réponse à un claquement : un court silence, puis du bruit qui s'éteint en perdant ses aigus. Deux canaux différents, pour que
- * l'écho entoure. Chacun porte la moitié de l'énergie d'un claquement, comme un son placé au milieu, comptée avant de couper les
+ * L'empreinte d'un type d'écho, sa réponse à un claquement : un court silence, puis du bruit qui s'éteint en perdant ses aigus, avec
+ * les coups des façades. Deux canaux différents, pour que l'écho entoure. Chacun porte la moitié de l'énergie d'un claquement, comme un son placé au milieu, comptée avant de couper les
  * aigus : `ECHOS` se lit donc en vrais décibels pour les graves, et l'écho des aigus est plus faible encore.
  */
 export function reponse({ taille, matiere }: TypeEcho, frequence: number, hasard = Math.random): [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>] {
   const duree = TAILLES[taille].duree * MATIERES[matiere].duree
   const coupure = TAILLES[taille].coupure * MATIERES[matiere].coupure
   const retard = Math.round(TAILLES[taille].retard * frequence)
+  const rebonds = TAILLES[taille].rebonds ?? []
   const n = Math.ceil(duree * frequence)
   const canal = () => {
     const echantillons = new Float32Array(retard + n)
@@ -172,7 +179,8 @@ export function reponse({ taille, matiere }: TypeEcho, frequence: number, hasard
     let energie = 0
     for (let i = 0; i < n; i++) {
       const t = i / n
-      const [bruit, reste] = [hasard() * 2 - 1, Math.exp(-6.91 * t)]
+      const bruit = hasard() * 2 - 1
+      const reste = Math.max(Math.exp(-6.91 * t), ...rebonds.map(([quand, force]) => (i / frequence < quand ? 0 : force * Math.exp((quand - i / frequence) / COUP))))
       // Un filtre du premier ordre qui se ferme jusqu'au quart de sa coupure.
       const part = 1 - Math.exp((-2 * Math.PI * coupure * 0.25 ** t) / frequence)
       sortie += part * (bruit - sortie)
@@ -192,16 +200,16 @@ export function varier(nombre: number, precedente: number | undefined, hasard = 
 }
 
 export type Sol = 'pierre' | 'bois' | 'eau' | 'sable'
-export type Marcheur = 'joueur' | 'goule'
+export type Marcheur = 'joueur' | 'goule' | 'sprinteuse'
 /** Mètres entre deux bruits de pas. */
-export const PAS: Record<Marcheur, number> = { joueur: 2.5, goule: 1.4 }
+export const PAS: Record<Marcheur, number> = { joueur: 2.5, goule: 1.4, sprinteuse: 2.2 }
 /** La foulée du joueur, en mètres, s'allonge avec sa vitesse (m/s) : 2,4 pas par seconde en marchant (6 m/s), 3,1 en courant (11 m/s). */
 export const foulee = (vitesse: number) => 1.3 + 0.2 * vitesse
 
-/** Le bruit d'un pas. Sur l'eau et le sable, la goule prend les pas du joueur, ralentis et plus forts. */
+/** Le bruit d'un pas. Sur l'eau et le sable, la goule prend les pas du joueur, ralentis et plus forts ; la sprinteuse, un peu accélérés. */
 export function bruitDePas(qui: Marcheur, sol: Sol): { nom: NomSon; vitesse: number; plus: number } {
   if (qui === 'joueur') return { nom: `pas-${sol}`, vitesse: 1, plus: 0 }
-  return sol === 'pierre' || sol === 'bois' ? { nom: `goule-pas-${sol}`, vitesse: 1, plus: 0 } : { nom: `pas-${sol}`, vitesse: 0.75, plus: 16 }
+  return sol === 'pierre' || sol === 'bois' ? { nom: `${qui}-pas-${sol}`, vitesse: 1, plus: 0 } : { nom: `pas-${sol}`, vitesse: qui === 'goule' ? 0.75 : 1.15, plus: 16 }
 }
 
 /** Compte les mètres d'un marcheur : `true` quand un pied touche le sol. */
