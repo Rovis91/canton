@@ -415,6 +415,15 @@ Suivis, hors de E3 :
 - Mineurs corrigés : la licence du décodeur Meshopt est jointe ; essais ajoutés pour l'étage, les pentes, la barricade et la brute qui se calme, chacun échoue quand on remet le défaut. Laissés : une brute soufflée contre un mur finit parfois à demi dressée (5 sur 60) ; trente morts d'un coup coûtent 8 à 16 ms de calcul, sur une image.
 - Vérification neuve sur `f7aa178` : **PASS** le 2026-12-26. Mineurs laissés : une brute soufflée pendant qu'elle arme son coup traverse parfois le sol et disparaît (1 sur 2 000) ; 8 corps sur 1 600 poussés d'un étage restent accrochés au flanc d'un mur ou de la planche, car un contact de côté compte comme un appui ; au bord extérieur de la carte, à l'étage, 10 sur 2 400 tombent hors du décor ; aucun essai ne garde les bidons, le calme interdit en l'air ni la fin à 15 s. Rien de tout cela n'a été regardé à l'écran, et la fluidité reste à mesurer avec les grenades et les vrais escaliers.
 
+**2026-12-26, soir : la sprinteuse a son corps, et les goules ont des dents** (tickets #75 et #24).
+
+- La sprinteuse : une coursière du quartier, maigre et penchée, le crâne rasé d'un côté et le reste noué en queue, chiffon orange au cou, sacoche en bandoulière, chevilles bandées. Plaques aux deux bras et au cou, jambes épargnées. Tête à 1,42 m en course. Fichiers `goule-sprinteuse*` ; réglages dans `GOULES` de `goules.py` ; sept apparences.
+- Deux courses à elle, dont les pieds ne patinent pas à 6,9 et 8,2 m/s ; entre 7 et 9 m/s le jeu étire la foulée sans glissade visible. Ses gestes sont les siens : ceux de la goule de base la redresseraient.
+- Elle n'apparaît pas encore dans la partie : sa règle est le ticket #73 (session de E4). Le module des goules sait la dessiner dès que la partie en envoie une de type `sprinteuse`.
+- Tous les corps ont des dents ivoire, et la brute ouvre moins la bouche : armée tout près du joueur, elle montrait un rond noir net, lu comme une boule posée sur le visage.
+- Une coureuse rapide a sa pose calculée à chaque image plus loin que les autres (36 m à 8 m/s au lieu de 18) : une image sur deux, ses pieds patinaient.
+- `goule-rapide`, l'ancien corps refusé, est retiré.
+
 ## Suite de la V1 et atome (session `canton-univers`)
 
 Branche `claude/univers-et-suite-f99e4f`. Des textes seulement, aucun code.

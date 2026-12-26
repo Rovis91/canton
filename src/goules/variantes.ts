@@ -5,10 +5,12 @@ import style from '../style/style.json'
 import type { TypeEnnemi } from '../partie/ennemis.ts'
 import { creerTirage, entre, parmi } from './tirage.ts'
 
+/** Ce qu'on sait dessiner : les ennemis de la partie, et la sprinteuse avant même que la partie la connaisse (E5, #73). */
+export type Sorte = TypeEnnemi | 'sprinteuse'
 /** Les corps de chaque ennemi, et combien d'apparences on taille dans chacun. */
-export const CORPS = { goule: ['base', 'femme', 'gros'], brute: ['brute', 'batteur'] } as const satisfies Record<TypeEnnemi, readonly string[]>
-export type NomCorps = (typeof CORPS)[TypeEnnemi][number]
-export const PAR_CORPS: Record<TypeEnnemi, number> = { goule: 8, brute: 6 }
+export const CORPS = { goule: ['base', 'femme', 'gros'], brute: ['brute', 'batteur'], sprinteuse: ['sprinteuse'] } as const satisfies Record<Sorte, readonly string[]>
+export type NomCorps = (typeof CORPS)[Sorte][number]
+export const PAR_CORPS: Record<Sorte, number> = { goule: 8, brute: 6, sprinteuse: 7 }
 
 /** L'apparence du n-ième ennemi de son type, parmi `total` : les suivants n'ont ni son corps ni la sienne, et elle ne revient qu'après toutes les autres. */
 export const rangApparence = (n: number, total: number) => (n * 5) % total
@@ -24,8 +26,8 @@ const HABITS = {
   peau: ['peau-grise', 'peau-plombee', 'pourri'],
   cheveux: ['cheveux-noirs', 'cheveux-noirs', 'cheveux-noirs', 'acier'],
 } as const
-/** Le bras que les plaques ont pris dans chaque modèle (plaques_bras de outils/blender/goules.py), et de combien elles l'usent. */
-const BRAS_PRIS = { base: 'g', femme: 'd', gros: 'g', brute: 'd', batteur: 'g' } as const satisfies Record<NomCorps, string>
+/** Le bras que les plaques ont pris dans chaque modèle (plaques_bras de outils/blender/goules.py), et de combien elles l'usent. La sprinteuse les a aux deux, et les garde. */
+const BRAS_PRIS = { base: 'g', femme: 'd', gros: 'g', brute: 'd', batteur: 'g' } as const satisfies Record<Exclude<NomCorps, 'sprinteuse'>, string>
 const PLAQUES = 0.3
 type Piece = keyof typeof HABITS | 'oeil' | 'dents' | 'chiffon'
 /** Ni usées ni salies par le tirage. */
@@ -61,28 +63,31 @@ const BRULABLES = ['tete', 'epaule_g', 'epaule_d', 'avantbras_g', 'avantbras_d',
 
 /** Les apparences d'un corps. Les couleurs de chemise se suivent sans se répéter : c'est ce que l'œil retient d'abord. */
 export function tirerApparences(nom: NomCorps, combien: number): Apparence[] {
-  const rang = [...CORPS.goule, ...CORPS.brute].indexOf(nom)
+  const rang = Object.values(CORPS).flat().indexOf(nom)
+  const coursiere = nom === 'sprinteuse'
+  const brulables = coursiere ? BRULABLES.filter((os) => !os.startsWith('jambe')) : BRULABLES // le mal lui a laissé ses jambes
   const t = creerTirage(1959 + 31 * rang)
-  const [maigre, epais] = nom === 'gros' || nom === 'brute' || nom === 'batteur' ? [-0.006, 0.03] : [-0.008, 0.012]
+  const [maigre, epais] = coursiere ? [-0.006, 0.003] : nom === 'gros' || nom === 'brute' || nom === 'batteur' ? [-0.006, 0.03] : [-0.008, 0.012]
   return Array.from({ length: combien }, (_, i) => {
     const chair = entre(t, maigre, epais)
     const sans = new Set<Piece>()
     if (nom === 'femme' ? t() < 0.15 : t() < 0.4) sans.add('cheveux')
     if (t() < 0.45) sans.add('tablier')
-    if (t() < 0.6) sans.add('chiffon')
+    if (t() < 0.6 && !coursiere) sans.add('chiffon') // le sien se voit de loin : on la reconnaît à lui
     const teintes: Apparence['teintes'] = {}
     for (const piece of Object.keys(HABITS) as (keyof typeof HABITS)[]) teintes[piece] = teinte(parmi(t, HABITS[piece]))
     teintes.chemise = teinte(HABITS.chemise[(i * 3 + rang * 4) % HABITS.chemise.length]!)
     const pris = parmi(t, ['g', 'd', 'gd', ''])
     const plaques = { g: pris.includes('g') ? PLAQUES : 0, d: pris.includes('d') ? PLAQUES : 0 }
-    plaques[BRAS_PRIS[nom]] -= PLAQUES
+    if (coursiere) plaques.g = plaques.d = 0
+    else plaques[BRAS_PRIS[nom]] -= PLAQUES
     return {
       teintes,
       sans,
       usure: { habits: entre(t, -0.2, 0.14), peau: entre(t, -0.14, 0.02) },
       ton: { chemise: entre(t, -0.2, 0.04), pantalon: entre(t, -0.2, 0.04), peau: entre(t, -0.16, 0.08) },
       mousse: t() < 0.3 ? entre(t, 0.1, 0.25) : 0,
-      brulures: Array.from({ length: Math.floor(entre(t, 0, 3.99)) }, () => ({ os: parmi(t, BRULABLES), decale: [entre(t, -0.07, 0.07), entre(t, -0.05, 0.1), entre(t, -0.06, 0.1)], rayon: entre(t, 0.09, 0.2) })),
+      brulures: Array.from({ length: Math.floor(entre(t, 0, 3.99)) }, () => ({ os: parmi(t, brulables), decale: [entre(t, -0.07, 0.07), entre(t, -0.05, 0.1), entre(t, -0.06, 0.1)], rayon: entre(t, 0.09, 0.2) })),
       plaques,
       chair: { ventre: chair + entre(t, 0, Math.max(0, epais)), poitrine: chair * 0.6, bras: chair * 0.35, jambes: chair * 0.5 },
       visage: { machoire: entre(t, -0.14, 0.16), nez: entre(t, -0.004, 0.012), long: entre(t, -0.07, 0.08), joues: entre(t, -0.006, 0.007), crane: entre(t, -0.04, 0.06) },
