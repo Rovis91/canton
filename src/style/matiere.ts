@@ -29,6 +29,8 @@ export const reglages = {
   vert: { value: SHADER.vert },
   obscurite: { value: SHADER.obscurite },
   temps: { value: 0 },
+  /** L'œil qui s'habitue : par combien toute l'image est éclaircie. 1 dehors, plus dans une salle (`habituer`). */
+  oeil: { value: 1 },
   /** Une lampe tenue à l'œil, pour juger un objet dans une salle sombre ; elle n'est pas dans le jeu. */
   lampe: { value: 0 },
   /** 1 : les matières vues de biais sont lues une fois au lieu de quatre, un peu plus floues (image allégée). */
@@ -42,8 +44,9 @@ export const BOITE_REFLET = { min: new THREE.Vector3(), max: new THREE.Vector3()
 /** Le ton de l'image, appliqué en dernier par chaque matériau : noirs verts, hautes lumières éteintes, tout tire vers le jade. */
 const TON = SHADER.etalonnage
 export const ETALONNAGE = /* glsl */ `
-uniform float vert;
+uniform float vert, oeil;
 vec3 etalonner(vec3 c) {
+  c *= oeil;
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
   vec3 e = mix(vec3(l), c, ${paire(TON.saturation)}, vert * smoothstep(0.02, 0.6, l)));
   vec3 ombre = mix(vec3(1.0), ${vec3(TON.ombre)}, vert);
@@ -51,8 +54,18 @@ vec3 etalonner(vec3 c) {
   e *= mix(ombre, clair, smoothstep(0.0, 0.35, l));
   // Un voile constant : même un recoin sans lumière garde une clarté d'environ 8 sur 255, quels que soient les curseurs.
   e += mix(${vec3(TON.voile[0]!)}, ${vec3(TON.voile[1]!)}, vert);
-  return e / (1.0 + ${f(TON.epaule)} * e);
+  e /= 1.0 + ${f(TON.epaule)} * e;
+  // Vue d'une salle, la rue éblouit : les clairs se tassent vers un blanc pâle au lieu d'être coupés net.
+  vec3 trop = max(e - ${f(TON.blanc)}, 0.0) / ${f(1 - TON.blanc)};
+  return min(e, ${f(TON.blanc)}) + ${f(+(1 - TON.blanc).toFixed(3))} * (1.0 - exp(-trop));
 }`
+
+/** L'ouverture de l'œil après `dt` secondes dans un lieu où il fait ce `jour` : il s'ouvre lentement à l'ombre, se referme vite au jour. */
+export function habituer(ouvert: number, jour: number, dt: number) {
+  const { jour: plein, force, plus, ombre, clair } = SHADER.oeil
+  const voulu = Math.min(plus, Math.max(1, (plein / Math.max(jour, 1e-3)) ** force))
+  return voulu + (ouvert - voulu) * Math.exp(-dt / (voulu > ouvert ? ombre : clair))
+}
 
 const REFLET = /* glsl */ `
 uniform samplerCube reflet;
@@ -84,8 +97,10 @@ interface Genre {
   lumiere: THREE.Texture
   /** Mètres par unité de l'uv des modèles : `pasUv` de la scène du fichier, 1 pour un export ordinaire de Blender. */
   pasUv: number
-  /** Le quartier, dessiné par lots : la table de ses poses et l'image de ses zones. Absent : ce qui bouge (arme, corps). */
-  decor?: { poses: THREE.Texture; zones: THREE.Texture }
+  /** Le quartier, dessiné par lots : la table de ses poses et l'image de ses zones. Absent : ce qui bouge (arme, corps).
+   *  papiers : ce lot est celui des affiches et des peintures murales ; leur image, et le rang de sa première pose. À part, parce qu'elles sont
+   *  découpées, et qu'une matière qui découpe se dessine plus lentement. */
+  decor?: { poses: THREE.Texture; zones: THREE.Texture; papiers?: { image: THREE.Texture; premier: number } }
   /** Pour ce qui bouge : la lumière du lieu. Absent : un jour neutre venu d'en haut. */
   sondes?: Sondes
   /** Vrai pour un corps : la lumière suit les normales du modèle, donc aucune facette. Faux : chaque plat garde sa lumière. */
@@ -98,7 +113,7 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
   const claires = NOMS.map((nom) => new THREE.Vector3(...moyennes[nom]!.map((v) => 1 / v)))
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
-    defines: { COUCHES: MASQUES, TEINTES: TEINTES.length, NIVEAUX: LUMIERE.sondes.niveaux.length, ...(decor ? {} : { MOBILE: 1 }), ...(sondes ? { SONDES: 1 } : {}), ...(lisse ? { LISSE: 1 } : {}) },
+    defines: { COUCHES: MASQUES, TEINTES: TEINTES.length, NIVEAUX: LUMIERE.sondes.niveaux.length, ...(decor ? {} : { MOBILE: 1 }), ...(decor?.papiers ? { PAPIERS: decor.papiers.premier } : {}), ...(sondes ? { SONDES: 1 } : {}), ...(lisse ? { LISSE: 1 } : {}) },
     uniforms: {
       ...uniformes(),
       couches: { value: couches },
@@ -107,6 +122,7 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
       pasUv: { value: pasUv },
       poses: { value: decor?.poses ?? null },
       zones: { value: decor?.zones ?? null },
+      papiers: { value: decor?.papiers?.image ?? null },
       sondes: { value: sondes?.image ?? null },
       grille: { value: new THREE.Vector4(...(sondes?.debut ?? [0, 0]), ...(sondes?.nombre ?? [1, 1])) },
       echelle: { value: COUCHES.map(([, c]) => 1 / c.metres) },
@@ -163,6 +179,9 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
         #else
           float rang = getIndirectIndex(gl_DrawID);
           vec4 p = modelMatrix * getBatchingMatrix(rang) * vec4(position, 1.0);
+          #ifdef PAPIERS
+            rang += float(PAPIERS);
+          #endif
           ivec2 ou = ivec2((int(rang) % 512) * 2, int(rang) / 512);
           vec4 rect = texelFetch(poses, ou, 0);
           vLum = rect.xy + uv1 * rect.zw;
@@ -183,7 +202,7 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
       uniform vec3 claire[COUCHES];
       uniform int dessous[COUCHES], rangs[6];
       uniform vec4 teintes[TEINTES];
-      uniform sampler2D zones;
+      uniform sampler2D zones, papiers;
       varying vec2 vUv, vLum;
       flat varying ivec2 vMat;
       varying vec3 vCol, vPos, vMasque;
@@ -236,12 +255,24 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
           float pente = sqrt(length(penteX) * length(penteY));
           penteX = vec2(pente, 0.0); penteY = vec2(0.0, pente);
         }
+        #ifdef PAPIERS
+          // L'uv est la place dans l'image, fois 8. Hors du dessin, rien : on voit le mur. Le grain est celui de la toile.
+          vec4 dessin = textureGrad(papiers, vUv / 8.0, penteX / 8.0, penteY / 8.0);
+          if (dessin.a < 0.4) discard;
+          m = rangs[3];
+        #endif
         vec4 haut = lire(m, 1.0, vec2(0.0));
         vec4 teinte = teintes[t];
         vec3 c = haut.rgb * mix(vec3(1.0), teinte.rgb * claire[m], teinte.a);
+        #ifdef PAPIERS
+          c = pow(dessin.rgb, vec3(2.2)) * (0.75 + 0.5 * haut.a);
+        #endif
 
         // Usure : la couche du dessus tombe là où le masque dépasse un seuil ; une lèvre sombre borde la cassure.
         float u = clamp(usure * 0.9 + 0.08 + (vCol.r - 0.5) * (0.35 + 1.1 * usure), 0.0, 1.0) * age * couche;
+        #ifdef PAPIERS
+          u = 0.0;
+        #endif
         float bruitUsure = large.r * 0.52 + fin.g * 0.34 + haut.a * 0.14;
         float seuil = 1.0 - 1.05 * nu[m] * u;
         float mis = smoothstep(seuil - 0.008, seuil + 0.012, bruitUsure) * step(0.001, nu[m] * u);
@@ -288,10 +319,9 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
         if (mousse > 0.004) c = mix(c, lire(rangs[0], 1.3, vec2(0.0)).rgb * mix(vec3(0.80, 0.74, 0.68), vec3(0.70, 0.84, 0.62), vert) * mix(0.75, 1.25, zone), mousse * 0.94);
 
         // L'obscurité creuse les ombres sans jamais atteindre le noir ; feuilles et toiles laissent passer un peu de jour.
-        float creuse = clarte * pow(min(clarte / 0.75, 1.0), 1.5 * obscurite) * mix(1.35, 0.78, obscurite);
-        // Dans une salle, l'œil s'habitue : ce qui est sombre remonte, assez pour y voir une goule sans perdre l'écart entre le jour et l'ombre.
-        creuse = mix(1.3 * mix(1.3, 0.6, obscurite) * pow(clarte, 0.62), creuse, smoothstep(0.05, 0.45, clarte));
-        creuse += lampe * 0.55 / (1.0 + 0.10 * dot(vPos - cameraPosition, vPos - cameraPosition));
+        float creuse = clarte * pow(min(clarte / 0.75, 1.0), ${f(SHADER.contraste)} * obscurite) * mix(1.35, 0.78, obscurite);
+        // Un éclair ne s'éclaircit pas avec l'œil : sans la division, un tir blanchirait toute une salle.
+        creuse += lampe * 0.55 / oeil / (1.0 + 0.10 * dot(vPos - cameraPosition, vPos - cameraPosition));
         l *= creuse / clarte;
         l += ${vec3(LUMIERE.plancher)} * mix(1.6, 1.2, obscurite);
         vec3 image = c * l * ${f(SHADER.gain)};
@@ -421,6 +451,56 @@ export const creerAplat = (couleur: THREE.Color, horizon: THREE.Color, debut: nu
         vec3 c = mix(propre, horizon, smoothstep(bornes.x, bornes.y, length(vPos.xz - vec2(60.0, 57.0))) * (1.0 - 0.25 * smoothstep(2.0, 16.0, vPos.y))) * mix(1.1, 0.72, obscurite);
         gl_FragColor = vec4(etalonner(c), 1.0);
         #include <colorspace_fragment>
+      }`,
+  })
+
+/** Les rayons de soleil dans la poussière d'une salle : un volume oblique par ouverture, plus clair là où le regard en traverse davantage. Une
+ *  instance porte le carré de l'ouverture (x et y de -1 à 1) et le sens du rayon (z, en mètres) ; sa couleur, dans l'ordre : force, longueur au
+ *  plus, hauteur du sol où il s'arrête. */
+export const creerRayon = () =>
+  new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.BackSide, // la face du fond seule : le volume se voit aussi quand l'œil est dedans
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneMinusSrcColorFactor,
+    uniforms: uniformes(),
+    vertexShader: /* glsl */ `
+      varying vec3 vLa, vOeil;
+      varying float vLoin;
+      flat varying vec2 vForce;
+      void main() {
+        mat4 place = modelMatrix * instanceMatrix;
+        vec4 p = place * vec4(position.xy, 0.0, 1.0);
+        // Chaque arête va jusqu'au sol, 1 cm au-dessus : le fond du volume épouse la tache de soleil.
+        vLa = vec3(position.xy, position.z * min(instanceColor.g, (p.y - instanceColor.b - 0.01) / -place[2].y));
+        p = place * vec4(vLa, 1.0);
+        vOeil = (inverse(place) * vec4(cameraPosition, 1.0)).xyz;
+        vLoin = distance(p.xyz, cameraPosition);
+        vForce = instanceColor.rg;
+        gl_Position = projectionMatrix * viewMatrix * p;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float temps, oeil;
+      varying vec3 vLa, vOeil;
+      varying float vLoin;
+      flat varying vec2 vForce;
+      void main() {
+        vec3 r = vLa - vOeil;
+        vec2 m = min((-1.0 - vOeil.xy) / r.xy, (1.0 - vOeil.xy) / r.xy);
+        float devant = r.z > 0.0 ? -vOeil.z / r.z : 0.0; // l'œil est dehors, de l'autre côté de l'ouverture
+        float entre = clamp(max(max(m.x, m.y), devant), 0.0, 1.0), somme = 0.0;
+        for (int i = 0; i < 6; i++) {
+          float t = mix(entre, 1.0, (float(i) + 0.5) / 6.0);
+          vec3 p = vOeil + r * t;
+          vec2 bord = 1.0 - p.xy * p.xy;
+          // Des filets dans le rayon, qui dérivent à peine : la poussière.
+          float filet = 0.75 + 0.25 * sin(p.x * 9.0 + 2.0 * sin(p.y * 5.0 + temps * 0.13)) * sin(p.y * 7.0 - temps * 0.09);
+          somme += bord.x * bord.y * filet * (1.0 - 0.6 * p.z / vForce.y) * smoothstep(0.0, 0.3, p.z) * smoothstep(0.0, 3.0, t * vLoin); // rien contre l'œil : un voile gris
+        }
+        float clair = 1.0 - exp(-${f(SHADER.rayons)} * vForce.x * oeil * somme / 6.0 * (1.0 - entre) * vLoin);
+        gl_FragColor = vec4(vec3(0.80, 0.84, 0.70) * clair, 1.0);
       }`,
   })
 

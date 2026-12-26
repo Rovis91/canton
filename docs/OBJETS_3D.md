@@ -102,6 +102,11 @@
 | Racines sur un mur | les murs autour de la cour au banian, les ateliers | après | supposé | Un figuier a germé en haut du mur, dans une brique descellée par le souffle. Ses racines cherchent un sol humide depuis quarante ans. |
 | Rideau de lianes | les toits et plafonds crevés, la verrière du marché | après | supposé | Là où le souffle a ouvert le toit, la pluie et le jour sont entrés. Les lianes descendent par le trou, plus longues où il pleut le plus. |
 | Fougères entre les dalles | le marché couvert, la cour au banian | après | supposé | La crue a laissé sa vase dans les joints du granit : une terre grasse, à l’ombre, que personne ne balaie plus. Fougères et figuiers y lèvent. |
+| Charpente tombée | sous chaque toit crevé | pendant | supposé | Tuiles, voliges et chevrons : ce qui manque au-dessus est là, où ça a touché le sol. |
+| Pied de mur | tous les bâtiments | après | supposé | Quarante ans de pluie ont décollé l'enduit. Personne n'a balayé. |
+| Plafond tombé | les étages | pendant, après | supposé | Un plafond de lattes et de chaux ne tient pas sans toit au-dessus : il est par terre. |
+| Bord de mur soufflé | les grandes ouvertures | pendant | supposé | La boutique s'ouvrait là. Le souffle a emporté le reste du mur : ses briques sont au pied. |
+| Battant arraché | les grandes ouvertures | pendant, après | supposé | La porte à deux battants d'un magasin, forcée puis laissée à plat. |
 | Panier marqué d'orange | le quai, au pied du mât | après | supposé | Les tiens l'envoient d'en face avec ta commande ; il descend du mât au bout de sa corde. Le chiffon orange se voit de loin. |
 | Cloison fine | l'auberge, les ateliers | pendant | supposé | Quelqu'un s'est caché là, les premiers jours, et a fermé l'ouverture avec ce qu'il avait : des planches et des nattes. Assez pour ne pas être vu, pas pour arrêter un corps. |
 | Palissade | la halle aux poissons, les logements | après | supposé | Dressée la première année par les familles restées, avec un vantail, des planches de bateau et une tôle. Elle a tenu tant qu'il y avait quelqu'un derrière. |

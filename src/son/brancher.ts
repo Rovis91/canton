@@ -28,11 +28,11 @@ export async function brancher({ decor }: { decor: Decor }) {
     void (oui ? contexte.resume() : contexte.suspend())
   }
 
-  function suivre({ etat, vue, ecoule }: ImageDuJeu) {
+  function suivre({ etat, vue, ecoule, mains }: ImageDuJeu) {
     if (!moteur) return
     // Le pas où le joueur meurt n'a plus de durée, mais il a ses événements.
     if (suivi && (attente.length || (ecoule > 0 && !enPause))) {
-      suivi.pas({ ...etat, evenements: attente }, decor, vue.lacet)
+      suivi.pas({ ...etat, evenements: attente }, decor, vue.lacet, !mains)
       attente = []
       // Une minuterie, pas les images : un onglet caché n'en reçoit plus.
       if (etat.finie)

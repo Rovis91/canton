@@ -27,10 +27,13 @@ RACINE = os.path.normpath(os.path.join(ICI, '..', '..', '..', 'src', 'objets'))
 D = option('--destruction', 0.9)
 TAILLE, PASSES = option('--lumiere', LUMIERE['image']['taille']), option('--passes', LUMIERE['image']['passes'])
 SORTIE = option('--sortie', os.path.join(RACINE, 'modeles'))
-MODULES = [importlib.import_module(m) for m in ('objets', 'batiments', 'objets_rue', 'objets_maison')]
+MODULES = [importlib.import_module(m) for m in ('objets', 'batiments', 'objets_rue', 'objets_maison', 'objets_ruine')]
 FABRIQUES = {nom: f for m in MODULES for nom, f in m.OBJETS.items()}
 FICHES = [f for m in MODULES for f in m.FICHES if not set(f['modeles']) & set(MOBILES)]      # ce qui bouge a les siennes : mobiles.py
 PAS, PAS_UV = 1 / 1024, 1 / 512
+# Les affiches et ce qui est peint au mur (papiers.py) : une matière de plus, après les autres ; son uv est la place dans papiers.webp, fois 8.
+PAPIER = len(RANGS)
+RANGS['papier'] = PAPIER
 # Au milieu des cases d'un mètre : les murs du plan sont sur les mètres ronds, un corps qui les longe ne prend donc pas le jour de l'autre côté.
 SONDES = {'debut': [-0.5, -0.5], 'nombre': [122, 118]}
 # La finesse de lumière de ce qui est loin, haut, mince ou touffu, en part de celle des autres.
@@ -48,7 +51,7 @@ def tableaux(o):
     assert len(P) and np.isfinite(P).all() and np.isfinite(uv).all(), o.nom
     ch, bas, tailles = chartes(o)
     # La matière se répète : une charte loin de l'origine revient près de zéro, d'un nombre entier de répétitions.
-    metres = np.array([c['metres'] for c in COUCHES.values()])[mat[:, 0]][:, None]
+    metres = np.array([c['metres'] for c in COUCHES.values()] + [8.0])[mat[:, 0]][:, None]
     ch3 = np.repeat(np.array(ch), 3)
     base = np.array(bas, np.float32)[ch3]
     return {'P': P, 'uv': uv - np.round(base / metres) * metres, 'uv0': uv - base, 'mat': mat, 'col': col, 'ch': ch3, 'tailles': tailles}
@@ -126,6 +129,36 @@ def regarder(scene, tables, poses, debuts):
     return vues
 
 
+def rayons(scene, poses):
+    """Par où le soleil entre : les trous des toits, les lucarnes, les bandeaux de verres et les grandes baies qu'il touche vraiment (lancer de
+    rayons). Chaque rayon : centre de l'ouverture, ses deux demi-côtés, sa longueur au plus, sa force de 0 à 1, et la hauteur du sol qui l'arrête."""
+    dg, soleil = bpy.context.evaluated_depsgraph_get(), np.array(LUMIERE['soleil']['vers'], np.float64)
+    soleil /= np.linalg.norm(soleil)
+    touche = lambda o, v, l: scene.ray_cast(dg, Vector(BLENDER @ np.float32(o)), Vector(BLENDER @ np.float32(v)), distance=l)
+    ouvertures = []
+    for p in poses:
+        for (x, y, z), u, w, part in {'toit-creve': [((-0.2, 0.1, 0), (1.25, 0, 0), (0, 0, 1.05), 1.0)]}.get(
+                p.objet, [((s, 3.17, 0), (0.5, 0, 0), (0, 0.42, 0), 1.0) for s in (-1, 1)] if p.objet.endswith('-jour') else [((0, 1.7, 0), (1.75, 0, 0), (0, 0.8, 0), 0.45)] if p.objet.endswith('-verres') else []):
+            c, a, b = deplacer(np.float32([(x, y, z), (x + u[0], y, z), (x, y + w[1], z + w[2])]), p)
+            ouvertures.append((c, a - c, b - c, part, Q.sol_sous(p.x, p.z, p.y) if p.objet == 'toit-creve' else Q.ETAGE if p.y > 4 else 0.0))
+    for axe, place, a, b, y in Q.BAIES:
+        haut = (4.18 if y == 0 else 3.4) - 0.88
+        c, d = (a + b) / 2, (b - a) / 2 - 0.1
+        ouvertures.append((np.array((c, y + haut / 2, place) if axe == 'x' else (place, y + haut / 2, c)), np.array((d, 0, 0) if axe == 'x' else (0, 0, d)), np.array((0, haut / 2, 0)), 1.0, y))
+    liste = []
+    for c, u, w, part, sol in ouvertures:
+        points = [c + u * i + w * j for i in (-0.75, -0.25, 0.25, 0.75) for j in (-0.75, -0.25, 0.25, 0.75)]
+        vus = [q for q in points if not touche(q + 0.35 * soleil, soleil, 90)[0]]
+        dedans = abs(w[1]) < 0.01 or touche(c - 1.2 * soleil, (0, 1, 0), 20)[0]      # un trou de toit donne toujours dans une salle
+        if len(vus) < 4 or not dedans:
+            continue
+        longs = [(Vector(BLENDER @ np.float32(q)) - t[1]).length for q in vus for t in [touche(q - 0.35 * soleil, -soleil, 30)] if t[0]]
+        if longs and max(longs) > 1.5:
+            liste.append([round(float(v), 2) for v in (*c, *u, *w, max(longs), part * len(vus) / 16, sol)])
+    print('%d rayons de soleil, sur %d ouvertures' % (len(liste), len(ouvertures)), flush=True)
+    return liste
+
+
 def emplacements(poses, tables, faits):
     """La liste demandée par la carte : chaque objet qui doit arrêter le joueur et n'a pas de bloc, son emprise au sol et sa hauteur (min et size
     sont déjà tournés ; cap ne sert qu'à l'image). Les cassables et les bidons viennent de la carte : ils n'y sont pas. Écrit emplacements.json, et signale ce qui mord dans un bloc plein ou dans un autre objet."""
@@ -144,7 +177,7 @@ def emplacements(poses, tables, faits):
         if not len(P):
             continue
         a, b = P.min(0), P.max(0)
-        for q in pleins:
+        for q in [] if p.objet.startswith('breche') else pleins:      # un tas de briques s'appuie au mur dont il vient
             c, d = np.array(q['min']), np.array(q['min']) + np.array(q['size'])
             dans = int(((P > c + 0.12) & (P < d - 0.12)).all(1).sum())
             if dans > 0.01 * len(P):
@@ -196,7 +229,9 @@ def principal():
     poses = [p for p in poses if p.objet not in Q.PLANTES or libre(p)]
     emplacements(poses, tables, faits)
     # Les cassables et les bidons ont servi à garder leur place libre ; ils changent en jeu, donc sortent de la lumière cuite (fabriquer_mobiles.py).
-    poses = [p for p in poses if p.objet not in Q.CASSABLES]
+    colle = lambda p: bool((tables[p.objet]['mat'][:, 0] == PAPIER).all())
+    poses = sorted((p for p in poses if p.objet not in Q.CASSABLES), key=colle)       # les papiers à la fin : cuits et dessinés à part
+    premier = sum(not colle(p) for p in poses)
     noms = [nom for nom in noms if nom not in Q.CASSABLES]
     faits, tables = ({nom: t[nom] for nom in noms} for t in (faits, tables))
     print('%d modeles, %d triangles, %d poses, %d triangles poses (%.0f s)' % (len(noms), sum(len(o.tris) for o in faits.values()), len(poses), sum(len(faits[p.objet].tris) for p in poses), time.time() - T0), flush=True)
@@ -210,16 +245,20 @@ def principal():
     P = np.concatenate([deplacer(tables[p.objet]['P'], p) for p in poses])
     L = np.concatenate([(tables[p.objet]['lum'] + r) / TAILLE for p, r in zip(poses, places)])
     debuts = np.concatenate([[0], np.cumsum([len(tables[p.objet]['P']) // 3 for p in poses])])
-    ob = maillage('quartier', P, L)
+    mur = debuts[premier] * 3
+    ob = maillage('quartier', P[:mur], L[:mur])
     vues = regarder(scene, tables, poses, debuts)
     print('%d vues, les moins bonnes : %s (%.0f s)' % (len(vues), sorted((v[2], k) for k, v in vues.items())[:8], time.time() - T0), flush=True)
+    lumieres = rayons(scene, poses)
     eclairer(scene)
     if '--sans-sondes' not in ARGS:
         sonder(scene, SONDES['debut'], SONDES['nombre'], os.path.join(SORTIE, 'sondes.webp'))
     if '--sans-lumiere' not in ARGS:
         neutre = NOMS_TEINTES.index('peinture')
         mats = np.concatenate([np.where(tables[p.objet]['mat'][::3] == (-1, neutre), NOMS_TEINTES.index(p.peinture or 'peinture'), tables[p.objet]['mat'][::3]) if p.peinture else tables[p.objet]['mat'][::3] for p in poses])
-        cuire(scene, ob, mats, TAILLE, os.path.join(SORTIE, 'lumiere.webp'), lisse=True)
+        mats[mats[:, 0] == PAPIER] = RANGS['toile'], NOMS_TEINTES.index('papier')
+        papiers = (maillage('papiers', P[mur:], L[mur:]), mats[mur // 3:]) if mur < len(P) else None
+        cuire(scene, ob, mats[:mur // 3], TAILLE, os.path.join(SORTIE, 'lumiere.webp'), lisse=True, papiers=papiers)
 
     glb = os.path.join(SORTIE, 'quartier.glb')
     taille = lambda nom: np.array(plis[nom][1], np.float32)
@@ -229,7 +268,7 @@ def principal():
     r4 = lambda v: round(float(v), 4)
     donnees = {
         'destruction': D, 'pixelsParMetre': round(dens, 1), 'sondes': SONDES,
-        'zones': zones,
+        'zones': zones, 'rayons': lumieres, 'papiers': premier,
         'objets': {nom: {'triangles': len(o.tris), 'volumes': o.volumes} for nom, o in faits.items()},
         # Une pose : rang de l'objet, x, y, z, cap, étirement (3), rang de la teinte de l'enduit, rectangle de lumière (x, y, large, haut ; origine en haut).
         'poses': [[rang[p.objet], r4(p.x), r4(p.y), r4(p.z), round(p.cap, 1), *map(r4, p.etire), NOMS_TEINTES.index(p.peinture or 'peinture'), *(round(v / TAILLE, 6) for v in (rx, TAILLE - ry - plis[p.objet][1][1], *plis[p.objet][1]))]

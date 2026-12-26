@@ -5,6 +5,7 @@ import type { NomArme } from '../partie/arme.ts'
 import { DECORS, DECOR_DU_JEU } from '../partie/decors.ts'
 import type { NomDifficulte } from '../partie/difficulte.ts'
 import { COMMANDES_NEUTRES, PAS, creerPartie, type Etat, type EtatArticle, type Partie } from '../partie/partie.ts'
+import type { Tetes } from '../partie/zones.ts'
 import { creerRobot, type Robot } from '../partie/robot.ts'
 import { ROBOTS, creerRobotJoueur, type RobotJoueur } from '../partie/robots.ts'
 import { creerAffichage } from './affichage.ts'
@@ -615,7 +616,9 @@ function image(instant: number) {
       // Le robot se regarde de ses yeux : aucune caméra fixe ne voit tout le décor par-dessus ses murs.
       if (robot) vue = { lacet: commandes.lacet, tangage: 0 }
       if (robotJoueur) vue = { lacet: commandes.lacet, tangage: commandes.tangage }
-      partie.avancer(commandes)
+      let tetes: Tetes | undefined
+      if (commandes.tir || commandes.frapper) chaque((module) => { tetes ??= module.tetes?.() })
+      partie.avancer(commandes, tetes)
       remarque = remarques.avancer(partie.etat)
       chaque((module) => module.pas?.(partie.etat, vue))
       for (const evenement of partie.etat.evenements) {

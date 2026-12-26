@@ -45,15 +45,15 @@
   },
   "lumiere": {
     "lisez": "Tout est cuit d'avance, sauf l'éclair des tirs. Ce qui ne bouge pas lit l'image de lumière du quartier ; ce qui bouge lit son image de creux (l'ombre de ses propres plis) multipliée par les sondes (la lumière du lieu où il est). Aucune lumière three.js, aucune ombre portée : une tache sombre et floue sous chaque corps (ombreAuSol, en mètres).",
-    "ciel": { "couleur": [0.72, 0.80, 0.74], "force": 1.0 },
-    "soleil": { "couleur": [1.0, 0.95, 0.82], "force": 1.5, "etendue": 9, "vers": [0.62, 0.72, -0.60] },
+    "ciel": { "couleur": [0.72, 0.80, 0.74], "force": 0.72 },
+    "soleil": { "couleur": [1.0, 0.95, 0.82], "force": 3.2, "etendue": 4, "vers": [0.62, 0.72, -0.60] },
     "exposition": 0.62,
     "image": { "taille": 4096, "passes": 64, "qualite": 42 },
     "creux": { "force": 0.8, "passes": 256, "taille": { "arme": 1024, "mobiles": 2048, "personnage": 512, "personnage-loin": 256 } },
     "sondes": { "pas": 1.0, "niveaux": [0.5, 1.7, 5.0, 6.2], "passes": 1024, "qualite": 90 },
     "sansSondes": { "bas": [0.42, 0.46, 0.42], "haut": [1.10, 1.12, 1.0], "vers": [0.35, 1.0, 0.25] },
     "ombreAuSol": { "rayon": 0.45, "force": 0.6 },
-    "plancher": [0.020, 0.026, 0.022]
+    "plancher": [0.006, 0.008, 0.007]
   },
   "shader": {
     "lisez": "Une seule matière pour tout (src/style/matiere.ts). usure, vert, obscurite : les réglages choisis par le porteur, les mêmes pour tout ce qui est à l'écran. etalonnage : le ton final, une paire par réglage (vert à 0, vert à 1).",
@@ -62,12 +62,16 @@
     "obscurite": 0.4,
     "crue": 1.1,
     "gain": 1.55,
+    "contraste": 0.3,
+    "rayons": 0.16,
+    "oeil": { "jour": 0.5, "force": 0.55, "plus": 3.6, "ombre": 1.4, "clair": 0.5 },
     "etalonnage": {
       "saturation": [0.96, 0.62],
       "ombre": [0.72, 1.06, 0.86],
       "clair": [0.90, 1.03, 0.86],
       "voile": [[0.0028, 0.0028, 0.0028], [0.0012, 0.0045, 0.0028]],
-      "epaule": 0.18
+      "epaule": 0.18,
+      "blanc": 0.6
     }
   },
   "palette": {

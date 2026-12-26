@@ -10,7 +10,7 @@ import { reglages } from '../style/matiere.ts'
 vi.mock('../style/images.ts', () => {
   const image = {}
   const moyennes = new Proxy({}, { get: () => [1, 1, 1] })
-  return { chargerCouches: async () => ({ couches: image, moyennes }), chargerLumiere: async () => image, chargerSondes: async (_: string, grille: object) => ({ ...grille, image }) }
+  return { chargerCouches: async () => ({ couches: image, moyennes }), chargerLumiere: async () => image, chargerPapiers: async () => image, mesurerJour: () => () => 0.5, chargerSondes: async (_: string, grille: object) => ({ ...grille, image }) }
 })
 const MODELES = import.meta.glob<string>('./modeles/*.glb', { query: '?url&inline', import: 'default', eager: true })
 let refuse = ''

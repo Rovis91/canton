@@ -12,7 +12,7 @@ import { creerNavigation } from './navigation.ts'
 import { PAS, creerHasard, enPas } from './pas.ts'
 import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, creerPhysique, type Triplet } from './physique.ts'
 import { PAS_INTERMEDE, creerVagues } from './vagues.ts'
-import type { Zone } from './zones.ts'
+import type { Tetes, Zone } from './zones.ts'
 
 export { PAS } from './pas.ts'
 export { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR } from './physique.ts'
@@ -193,7 +193,8 @@ export interface Etat {
 
 export interface Partie {
   readonly etat: Etat
-  avancer(commandes: Commandes): void
+  /** `tetes` : où l'écran montre la tête de chaque ennemi, pour que le tir touche ce qu'on vise. */
+  avancer(commandes: Commandes, tetes?: Tetes): void
   liberer(): void
 }
 
@@ -529,7 +530,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
 
   return {
     etat,
-    avancer({ avant, droite, lacet, tangage, sprint, saut, tir: gachette, viser, recharger, frapper, ecourter, interagir, prendre, acheter: rang, retirer: rangOte, valider: payer }) {
+    avancer({ avant, droite, lacet, tangage, sprint, saut, tir: gachette, viser, recharger, frapper, ecourter, interagir, prendre, acheter: rang, retirer: rangOte, valider: payer }, tetes) {
       if (etat.finie) return
       etat.evenements = []
       const p = DEPLACEMENT
@@ -544,7 +545,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       if (corpsACorps.avancer(frapper)) {
         arme.lacher()
         const coup = difficulte.corpsACorps
-        const ennemi = ennemis.cogner({ ...etat.joueur, lacet, tangage }, coup.degats, coup.portee)
+        const ennemi = ennemis.cogner({ ...etat.joueur, lacet, tangage }, coup.degats, coup.portee, tetes)
         if (ennemi) {
           const { corps } = ennemi
           const sens: Triplet = [-Math.sin(lacet), 0, -Math.cos(lacet)]
@@ -569,7 +570,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
           const objet = obstacle(yeux, balle, mur ?? PORTEE)
           const distance = objet?.distance ?? mur
           // La balle s'arrête au premier obstacle : un ennemi devant le décor la reçoit, un ennemi derrière un mur non.
-          const touche = ennemis.tirer(yeux, balle, distance ?? PORTEE, degats)
+          const touche = ennemis.tirer(yeux, balle, distance ?? PORTEE, degats, tetes)
           if (touche) {
             const { distance: d } = touche
             etat.evenements.push({ type: 'touche', ennemi: touche.id, sorte: touche.type, zone: touche.zone, point: [yeux[0] + balle[0] * d, yeux[1] + balle[1] * d, yeux[2] + balle[2] * d], direction: balle, degats: touche.degats, cause: 'balle' })

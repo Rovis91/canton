@@ -41,11 +41,13 @@ TAU = 2 * math.pi
 #   tablier, casse (elle sait casser une barricade) : oui ou non.  ceinture : "lin" ou "corde".  graine : le tirage des taches.
 #   bras, bras_d : épaisseur des bras.  peaux : matière de chaque bras.  tete, pied, hanches, bouffant : proportions.
 #   tenue : ce qui change dans sa façon de se tenir.  allure : (images, pas en degrés, genou, penche, bras, boite, rebond) pour marche et course.
+#   ourlet : hauteur du bas du pantalon, de 0 à 1.  coiffe : "courte", "couronne" (le dessus du crâne nu) ou "longue" (un chignon défait).
+#   seul : un corps de plus pour le même ennemi ; il n'a pas de mouvements à lui, le jeu lui prête ceux de la base.
 #   genere : le corps sort du générateur libre MPFB 2 (ses réglages : sexe, âge, muscle, poids, proportions, taille, de 0 à 1) ; sinon, en tubes.
 #   Bornes des contrôles : tris (triangles), octets (poids du fichier), marche et course (m/s).
 DEFAUT = dict(taille=1.66, maigre=1.0, carrure=1.0, voute=10, plaques=0.45, tablier=True, chiffon="hanche", graine=7,
               manches="roulees", court=False, bandes=False, bottes=False, cheveux="meches", motif="carreaux", ceinture="lin",
-              genere=None, mouvements=None, visage={}, teintes={}, triangles={}, affine=None, loin=False, plis=1.0, pan=.78, plaques_bras="_g", bras=1.0, peaux={"_g": "plaques", "_d": "peau"}, tete=1.0, pied=1.0, hanches=1.0, bouffant=1.0, casse=False,
+              genere=None, mouvements=None, visage={}, teintes={}, triangles={}, affine=None, loin=False, plis=1.0, pan=.78, plaques_bras="_g", bras=1.0, peaux={"_g": "plaques", "_d": "peau"}, tete=1.0, pied=1.0, hanches=1.0, bouffant=1.0, casse=False, ourlet=.2, coiffe=None, seul=False,
               chemise="#4F5A49", pantalon="#3B3936", peau="#8E8973", tris=(1500, 4500), octets=450_000, tenue={},
               allure=dict(marche=(36, 21, 42, 8, 14, 1.0, .5), course=(16, 32, 78, 30, 30, .45, .2)), marche=(0.7, 1.3), course=(2.3, 4.0))
 # Le visage de la mutation (et le bras droit de la brute), avec les réglages du générateur (fichiers de data/targets ; « * » : les deux côtés) : décharné, les yeux écarquillés.
@@ -57,20 +59,37 @@ BRUTAL = {"eyes/*-eye-height1-incr": .8, "eyes/*-eye-height2-incr": .8, "eyes/*-
           "eyebrows/eyebrows-angle-down": 1, "chin/chin-width-incr": 1, "chin/chin-jaw-drop-incr": .8, "head/head-square": .7, "head/head-age-incr": .5,
           "mouth/mouth-angles-down": 1, "mouth/mouth-scale-horiz-incr": 1, "neck/neck-scale-horiz-incr": 1,
           "arms/r-upperarm-muscle-incr": 1, "arms/r-upperarm-shoulder-muscle-incr": 1, "arms/r-upperarm-fat-incr": .8, "arms/r-lowerarm-muscle-incr": 1, "arms/r-lowerarm-fat-incr": 1}
+VIEILLE = {"cheek/*-cheek-volume-decr": 1, "cheek/*-cheek-bones-incr": .6, "head/head-age-incr": 1, "head/head-oval": .6, "eyes/*-eye-height1-incr": .9, "eyes/*-eye-height2-incr": .9,
+           "eyes/*-eye-height3-incr": .9, "eyes/*-eye-scale-incr": .6, "eyes/*-eye-bag-incr": 1, "mouth/mouth-lowerlip-volume-decr": 1, "mouth/mouth-upperlip-volume-decr": 1,
+           "mouth/mouth-angles-down": .8, "chin/chin-width-decr": .8, "nose/nose-scale-vert-incr": .5, "neck/neck-scale-horiz-decr": .8}
+BOUFFI = {"stomach/stomach-pregnant-incr": .75, "torso/torso-scale-depth-incr": .5, "torso/measure-waist-circ-incr": .8, "hip/hip-scale-horiz-incr": .5, "arms/*-upperarm-fat-incr": 1, "arms/*-lowerarm-fat-incr": .8, "head/head-round": .8, "head/head-fat-incr": .8, "cheek/*-cheek-volume-incr": .7, "eyes/*-eye-height1-incr": .9, "eyes/*-eye-height2-incr": .9, "eyes/*-eye-height3-incr": .9,
+          "eyes/*-eye-bag-incr": 1, "nose/nose-scale-horiz-incr": 1, "chin/chin-width-incr": .8, "mouth/mouth-scale-horiz-incr": .8, "mouth/mouth-angles-down": .6, "neck/neck-scale-horiz-incr": .8}
 # La même goule vue de loin : le corps ramené à ce nombre de triangles, sur le même squelette ; le jeu lui prête les mouvements du corps de près.
-LOIN = dict(tete=400, main=200, pied=100, peau=300, chemise=430, pantalon=400)
+LOIN = dict(tete=400, main=200, pied=100, peau=300, chemise=430, pantalon=400, cheveux=150)
 # D'où vient chaque mouvement d'un corps généré : le fichier de outils/blender/mouvements/, et pour un geste joué une fois, à quelle seconde du
 # fichier correspond chaque image du nôtre (les durées du jeu font foi). Puis l'ouverture de la mâchoire, en degrés, aux mêmes images.
 BASE = dict(attente=("zombie-idle-2", None, 7), marche=("zombie-walk", None, 9), course=("zombie-run", None, 20),
             alerte=("zombie-yell", ([0, 7, 24], [.85, 1.45, 2.3]), [8, 36, 30]), signal=("zombie-scratch", ([0, 9, 12], [.1, .5, .54]), [8, 26, 28]),
             frappe=("zombie-scratch", ([0, 3, 9], [.54, .78, 1.45]), [28, 34, 10]), touche=("hit-chest", ([0, 8], [0, .37]), [26, 9]))
+# Les mêmes gestes, autrement : le jeu tire au hasard, pour chaque goule, une course et une tenue de bras, et pour chaque coup un geste.
+AUTRES = {"course-b": ("jog", None, 14), "course-c": ("run-anime", None, 24), "marche-b": ("zombie-walk-2", None, 24), "marche-c": ("walk-stealth", None, 12),
+          "signal-b": ("melee-hook", ([0, 9, 12], [0, .13, .16]), [8, 30, 32]), "frappe-b": ("melee-hook", ([0, 3, 9], [.16, .29, .43]), [32, 34, 12]), "touche-b": ("hit-head", ([0, 8], [0, .5]), [30, 9])}
+REDRESSE = {"course-b": .2, "course-c": .5, "marche-b": 2.2, "frappe-b": 2}  # de combien « tenir » redresse ces allures (1 : de 18 degrés)
 SECOUSSE = 2.0  # combien de fois la secousse d'origine, trop petite à dix mètres
 LOURD = dict(BASE, marche=("walk-large", None, 8), course=("zombie-walk-3", None, 16), signal=("two-handed-overhead-slam", ([0, 9, 12], [.05, .5, .54]), [8, 26, 28]),
              frappe=("two-handed-overhead-slam", ([0, 3, 9], [.54, .77, 1.5]), [28, 34, 10]),
              casse=("two-handed-overhead-slam", ([0, 12, 16, 30], [0, .54, .77, 1.79]), [8, 28, 34, 8]))
 GOULES = {
     # un homme du marché : chemise à brandebourgs, tablier, chaussons de toile. Voûté, il traîne la jambe droite.
-    "base": dict(mouvements=BASE, allure=dict(marche=(40,), course=(22,)), course=(2.3, 5.5), visage=DECHARNE, genere=dict(gender=1.0, age=.9, muscle=.3, weight=.22, proportions=.4, height=.42), pied=.72, tris=(6000, 12000), octets=1_500_000),
+    "base": dict(mouvements={**BASE, **AUTRES}, coiffe="courte", allure={"marche": (40,), "course": (22,), "course-b": (34,), "course-c": (21,), "marche-b": (50,), "marche-c": (43,)}, course=(2.3, 5.5), visage=DECHARNE, genere=dict(gender=1.0, age=.9, muscle=.3, weight=.22, proportions=.4, height=.42), pied=.72, tris=(6000, 12000), octets=1_500_000),
+    # une vieille marchande : tunique longue fermée haut, manches jusqu'au poignet, chignon défait. Sans tablier.
+    "femme": dict(seul=True, mouvements=dict(attente=BASE["attente"]), taille=1.6, coiffe="longue", visage=VIEILLE, genere=dict(gender=.0, age=.82, muscle=.35, weight=.3, proportions=.45, height=.42), pied=.72,
+                  tablier=False, chiffon=None, manches="longues", pan=.68, plis=.8, bouffant=.95, plaques=.5, plaques_bras="_d", graine=19, tris=(6000, 12000), octets=1_500_000,
+                  teintes=dict(chemise="indigo"), triangles=dict(tete=2400, chemise=1900)),
+    # un cuisinier de rue, ventre et bras lourds : maillot sans manches, pantalon coupé au genou, le crâne nu entre deux touffes.
+    "gros": dict(seul=True, mouvements=dict(attente=BASE["attente"]), taille=1.7, coiffe="couronne", visage=BOUFFI, genere=dict(gender=1.0, age=.75, muscle=.4, weight=.95, proportions=.3, height=.45), pied=.72,
+                 manches="sans", chiffon=None, pan=.84, ourlet=.4, plis=.5, bouffant=1.15, plaques=.4, plaques_bras="_g", graine=43, tris=(6000, 12000), octets=1_500_000,
+                 teintes=dict(chemise="coton-ecru", tablier="cuir", pantalon="kaki"), triangles=dict(peau=2300, pantalon=1200, chemise=1300)),
     # une femme sèche et vive, ramassée sur ses jambes : gilet sans manches, pantalon noué sous le genou, chiffon au cou.
     "rapide": dict(taille=1.6, maigre=.88, carrure=.88, voute=16, plaques=.5, tablier=False, chiffon="cou", graine=11, manches="sans", court=True,
                    bandes=True, cheveux="queue", motif="uni", bras=1.05, peaux={"_g": "plaques", "_d": "plaques"}, hanches=1.06, bouffant=1.18,
@@ -84,9 +103,9 @@ GOULES = {
                        allure=dict(marche=(42, 17, 34, 6, 8, .5, .5), course=(22, 27, 60, 20, 16, .3, .2)), marche=(0.5, 1.0), course=(1.6, 2.8)),
     # un porteur du quai devenu énorme : gilet sans manches en toile sombre, corde à la taille, pieds nus (docs/EPOQUE.md) ; les plaques
     # ont pris l'épaule qui portait et tout le bras droit, celui qui casse les barricades.
-    "brute": dict(mouvements=LOURD, taille=2.12, voute=18, plaques=.7, plaques_bras="_d", tablier=False, graine=31, manches="sans", visage=BRUTAL, pied=.72, bouffant=1.1, casse=True,
+    "brute": dict(mouvements=LOURD, coiffe="couronne", taille=2.12, voute=18, plaques=.7, plaques_bras="_d", tablier=False, graine=31, manches="sans", visage=BRUTAL, pied=.72, bouffant=1.1, casse=True,
                   genere=dict(gender=1.0, age=.62, muscle=1.0, weight=.86, proportions=.3, height=.6), tris=(6000, 12000), octets=1_500_000,
-                  triangles=dict(tete=1600, main=850, pied=450, peau=2300, chemise=1300, pantalon=2000), affine="pantalon", plis=.35, pan=.87,
+                  triangles=dict(tete=1500, cheveux=300, main=850, pied=450, peau=2300, chemise=1300, pantalon=2000), affine="pantalon", plis=.35, pan=.87,
                   teintes=dict(peau="peau-plombee", chemise="brun", pantalon="coton-noir", ceinture="corde"),
                   tenue=dict(cou=(26, 0, 0), tete=(-16, 6, -4), bras=(-8, 16, 0), avantbras=(-22, 0, 0), epaule_d=(0, 6, 0), epaule_g=(0, -4, 0)),
                   allure=dict(marche=(42,), course=(24,)), marche=(0.6, 1.8), course=(1.8, 3.4)),
@@ -94,6 +113,7 @@ GOULES = {
 TEINTES = dict(lin="#9C947D", chaussure="#22221F", semelle="#8A8474", orange="#E8833A", plaque="#CFC4A6", cheveux="#1B1A18",
                oeil="#D9D8CC", boue="#5A4B38", tache="#33382B", bouton="#2E2620")
 COTES = ("bras", "avantbras", "main", "epaule", "cuisse", "jambe", "pied")
+genre = lambda n_: n_.split("-")[0]  # « course-b » est une course
 DUREES = dict(attente=90, alerte=24, signal=12, frappe=9, touche=8, casse=30)  # en images ; marche et course : l'allure de la goule
 
 
@@ -573,9 +593,10 @@ DOIGTS = ("index", "middle", "ring", "pinky", "thumb")
 # Chaque pièce : sa matière et sa teinte du style commun (src/style/style.json, notice docs/STYLE.md), et les triangles qu'on lui laisse.
 # L'orange est réservé aux dangers : le chiffon en est un. L'œil laiteux emprunte la faïence, faute de matière d'œil.
 PIECES = dict(peau=("peau", "peau-grise"), chemise=("coton", "coton-vert"), pantalon=("coton", "coton-noir"), tablier=("coton", "coton-ecru"),
-              ceinture=("coton", "coton-ecru"), oeil=("faience", "porcelaine"), chiffon=("coton", "orange"))
-TRIANGLES = dict(tete=2600, main=1500, pied=700, peau=1300, chemise=1500, pantalon=1000)  # le reste (tablier, lien, yeux, chiffon) est déjà léger
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "style"))
+              ceinture=("coton", "corde"), oeil=("faience", "porcelaine"), chiffon=("coton", "orange"), cheveux=("cheveux", "cheveux-noirs"))
+TRIANGLES = dict(tete=2400, main=1400, pied=650, peau=1300, chemise=1500, pantalon=1000, cheveux=500)  # le reste (tablier, lien, yeux, chiffon) est déjà léger
+sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.path.join(os.path.dirname(os.path.abspath(__file__)), "style")]
+from goules_tasser import tasser
 
 
 def generer(nom, c):
@@ -588,7 +609,7 @@ def generer(nom, c):
     assert MPFB in bpy.context.preferences.addons, "le greffon MPFB 2 manque : blender --online-mode --command extension install mpfb --enable"
     humain, cibles, sortie = (getattr(importlib.import_module(f"{MPFB}.services.{n_.lower()}"), n_) for n_ in ("HumanService", "TargetService", "ExportService"))
     dossier = os.path.join(os.path.dirname(importlib.import_module(MPFB).__file__), "data", "rigs", "standard")
-    corps = humain.create_human(macro_detail_dict={**c["genere"], "cupsize": .5, "firmness": .5, "race": dict(asian=1.0, caucasian=0.0, african=0.0)})
+    corps = humain.create_human(macro_detail_dict={**c["genere"], "cupsize": .1, "firmness": .5, "race": dict(asian=1.0, caucasian=0.0, african=0.0)})
     donnees = os.path.dirname(os.path.dirname(dossier))
     for cible, poids_ in c["visage"].items():
         for chemin_ in sorted({cible.replace("*", l) for l in "lr"}):
@@ -760,6 +781,9 @@ def generer(nom, c):
         elif piece_de[v.index] == list(PIECES).index("oeil"):
             ton[v.index] = .9
     pieces = {n_: (m, c["teintes"].get(n_, t)) for n_, (m, t) in PIECES.items()}
+    assert len(set(pieces.values())) == len(pieces), "deux pièces de même matière et de même teinte : le jeu ne saurait plus les distinguer"
+    from reglages import NOMS_TEINTES, RANGS
+    ao["pieces"] = json.dumps({n_: [RANGS[m], NOMS_TEINTES.index(t)] for n_, (m, t) in pieces.items()})
     style.habiller(corps, [pieces[list(PIECES)[p.material_index]] for p in me.polygons], usure=np.round(usure * 64) / 64, ton=np.round(ton * 64) / 64)
     for nom_ in ("UVMatiere", "UVLumiere"):
         arrondir(me.uv_layers[nom_].data, "uv", 2)
@@ -769,7 +793,8 @@ def generer(nom, c):
         for k in [pr.identifier for pr in o.bl_rna.properties if pr.identifier.startswith(("MPFB_", "Mh"))]:
             o.property_unset(k)
         for k in list(o.keys()):
-            del o[k]
+            if k != "pieces":
+                del o[k]
     return corps, ao, None, nu
 
 
@@ -868,7 +893,7 @@ def vetir(corps, arm, c, yeux):
         r = ecart.length
         return ecart * (max(r + .012 * H, rayon_) / r - 1)
 
-    def piece(nom, couvre, pousse, lisse):
+    def piece(nom, couvre, pousse, lisse, marge=.007):
         dedans = {v for v in peau if couvre(v)}
         geom = bmesh.ops.duplicate(bm, geom=[f for f in faces_peau if all(v in dedans for v in f.verts)])
         faces = {f for f in geom["geom"] if isinstance(f, bmesh.types.BMFace)}
@@ -893,7 +918,7 @@ def vetir(corps, arm, c, yeux):
         for _ in range(lisse):
             bmesh.ops.smooth_vert(bm, verts=list(neufs), factor=.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
         for n, v in neufs.items():  # le lissage ne doit pas rentrer le tissu dans ce qu'il couvre
-            n.co += N[v] * max(0.0, .007 * H - (n.co - dehors[v]).dot(N[v]))
+            n.co += N[v] * max(0.0, marge * H - (n.co - dehors[v]).dot(N[v]))
         return dedans, neufs
 
     # --- le pantalon : large, tombant droit de la hanche, l'ourlet déchiré à mi-mollet
@@ -902,7 +927,7 @@ def vetir(corps, arm, c, yeux):
 
     def couvre_pantalon(v):
         z = v.co.z / H
-        return part(v, "bassin", "cuisse", "jambe", "ventre") > .5 and (.2 + .045 * frange(v.co)) < z < .99
+        return part(v, "bassin", "cuisse", "jambe", "ventre") > .5 and (c["ourlet"] + .045 * frange(v.co)) < z < .99
 
     def pousse_pantalon(v):
         p, s = v.co, 1 if v.co.x > 0 else -1
@@ -926,6 +951,8 @@ def vetir(corps, arm, c, yeux):
     def couvre_chemise(v):
         z = v.co.z / H
         manche = part(v, "avantbras") if (v.co - coude[cote(v)]).length < (.05 + .012 * frange(v.co, 14)) * H else 0
+        if c["manches"] == "longues":  # jusqu'au poignet, en lambeaux
+            manche = part(v, "avantbras") * (part(v, "main") < .25 + .15 * frange(v.co, 14))
         if c["manches"] == "sans":  # coupée à l'épaule, en lambeaux
             manche = -.6 - .5 * frange(v.co, 12) if part(v, "bras") > .3 else 0
         haut = part(v, "ventre", "poitrine", "epaule", "bras") + manche
@@ -1014,6 +1041,46 @@ def vetir(corps, arm, c, yeux):
         for n in neufs:
             suit(n, pres)
         teindre({f for n in neufs for f in n.link_faces}, "chiffon")
+
+    # --- les cheveux : une calotte taillée dans le crâne, au bord mangé ; longs, un chignon défait et des mèches qui pendent
+    if c["coiffe"]:
+        oeil = sum(yeux.values(), Vector()) / 2
+        crane = [v for v in peau if part(v, "tete") > .6 and v.co.z > oeil.z]
+        av, ar = min(v.co.y for v in crane), max(v.co.y for v in crane)
+
+        def lisiere(p):  # la hauteur où ils commencent, au-dessus des yeux : haut sur le front, au-dessus de l'oreille, bas sur la nuque
+            f = (p.y - av) / (ar - av)
+            return oeil.z + float(np.interp(f, (0, .3, .55, .75, 1), (.062, .05, .012, -.03, -.055))) * H
+
+        def couvre_cheveux(v):
+            haut_ = v.co.z - lisiere(v.co) - .012 * H * frange(v.co, 16)
+            nu_ = c["coiffe"] == "couronne" and v.co.z > oeil.z + (.052 + .012 * frange(v.co, 12)) * H
+            return part(v, "tete", "cou") > .9 and part(v, "machoire") < .05 and haut_ > 0 and not nu_
+
+        _, meches = piece("cheveux", couvre_cheveux, lambda v: N[v] * (.003 + .009 * marche_douce(0, .03 * H, v.co.z - lisiere(v.co)) + .003 * frange(v.co, 30)) * H, 2, .002)
+        if c["coiffe"] == "longue":
+            nuque = Vector((0, ar - .002 * H, oeil.z + .035 * H))
+            noeud = bmesh.ops.create_uvsphere(bm, u_segments=8 if c["loin"] else 14, v_segments=6 if c["loin"] else 10, radius=.043 * H, matrix=Matrix.Translation(nuque) @ Matrix.Diagonal((1.1, .85, .95, 1)))["verts"]
+            for n in noeud:
+                n.co += (n.co - nuque) * .22 * frange(n.co, 26)
+                n[dv][noms.index("tete")] = 1.0
+            nb, rangs_ = (11, 4) if c["loin"] else (22, 7)
+            for i in range(nb):  # des mèches, des tempes à la nuque ; de longueurs inégales, elles s'écartent du crâne en tombant
+                a = math.radians(-125 + 250 * i / (nb - 1))
+                vers = Vector((math.sin(a), math.cos(a), 0))
+                pied_ = max((n.co for n in meches if n.co.z < oeil.z + .05 * H), key=lambda q: (Vector((q.x, q.y - (av + ar) / 2, 0)).normalized().dot(vers), -q.z))
+                long_, large_ = (.1 + .1 * abs(noise.noise(Vector((i * 1.7, 3, 0)))) + .05 * (i % 3 == 0)) * H, (.016 if c["loin"] else .0095) * H
+                cote__, avant_ = Vector((vers.y, -vers.x, 0)), []
+                for j in range(rangs_):
+                    t = j / (rangs_ - 1)
+                    m = pied_ + vers * (-.004 + .016 * math.sin(t * 2.2) + .006 * math.sin(i * 2.1 + t * 7)) * H + Vector((0, 0, (.02 - t * (long_ / H + .02)) * H))
+                    paire = [bm.verts.new(m + cote__ * k_ * large_ * (1 - .75 * t * t)) for k_ in (-1, 1)]
+                    for n in paire:
+                        n[dv][noms.index("tete")], n[dv][noms.index("cou")] = 1 - .4 * t, .4 * t
+                    if avant_:
+                        teindre([bm.faces.new((avant_[0], avant_[1], paire[1], paire[0]))], "cheveux")
+                    avant_ = paire
+            teindre({f for v in noeud for f in v.link_faces}, "cheveux")
 
     # --- les yeux : deux billes laiteuses, tenues par la tête
     for o in yeux.values():
@@ -1305,6 +1372,8 @@ def fabriquer(nom, c):
 
     TENUE = {**TENUE, **c["tenue"]}
     DUR = {k: n for k, n in {**DUREES, "marche": c["allure"]["marche"][0], "course": c["allure"]["course"][0]}.items() if k != "casse" or c["casse"]}
+    if c["mouvements"]:
+        DUR = {k: c["allure"][k][0] if genre(k) in ("marche", "course") else DUREES[genre(k)] for k in c["mouvements"]}
 
     def attente(f):  # 3 s : elle respire, oscille d'un pied sur l'autre, et sa tête a un sursaut
         a = TAU * f / 90
@@ -1416,21 +1485,21 @@ def fabriquer(nom, c):
         def reporter(n_):
             fichier, quand, gueule = c["mouvements"][n_]
             p_, duree = lus[fichier]
-            if n_ == "touche":  # la secousse du coup, prise dans sa propre tenue : reportée telle quelle, elle la remettrait debout d'un bloc
+            if genre(n_) == "touche":  # la secousse du coup, prise dans sa propre tenue : reportée telle quelle, elle la remettrait debout d'un bloc
                 calme, repos = p_(duree), reporter("attente")(0)
                 return lambda f: {**repos, **{o: tuple(a + SECOUSSE * (b - z) for a, b, z in zip(repos[o], p_(float(np.interp(f, *quand)))[o], calme[o]))
                                              for o in ("ventre", "poitrine", "cou", "tete", "bras_g", "bras_d")},
                                   "machoire": (float(np.interp(f, quand[0], gueule)), 0, 0)}
-            droite = {"signal": lambda f: 1 - f / DUR["signal"], "frappe": lambda f: f / DUR["frappe"], "casse": lambda f: 0}.get(n_, lambda f: 1)
+            droite = {"signal": lambda f: 1 - f / DUREES["signal"], "frappe": lambda f: f / DUREES["frappe"], "casse": lambda f: 0}.get(genre(n_), lambda f: 1)
             if quand:
-                return lambda f: {**tenir(p_(float(np.interp(f, *quand))), droite(f)), "machoire": (float(np.interp(f, quand[0], gueule)), 0, 0)}
+                return lambda f: {**tenir(p_(float(np.interp(f, *quand))), droite(f) * REDRESSE.get(n_, 1)), "machoire": (float(np.interp(f, quand[0], gueule)), 0, 0)}
             tours = 2 if n_ == "attente" else 1  # une attente courte se joue deux fois dans ses trois secondes
-            return lambda f: {**tenir(p_((f * tours / DUR[n_] % 1) * duree), 1), "machoire": (gueule + 3 * math.sin(TAU * f * tours / DUR[n_]), 0, 0)}
+            return lambda f: {**tenir(p_((f * tours / DUR[n_] % 1) * duree), REDRESSE.get(n_, 1)), "machoire": (gueule + 3 * math.sin(TAU * f * tours / DUR[n_]), 0, 0)}
 
         poses = {n_: reporter(n_) for n_ in DUR}
-        for n_ in ("marche", "course"):
+        for n_ in [k for k in DUR if genre(k) in ("marche", "course")]:
             poses[n_], *reportees[n_] = allures(n_, poses[n_], DUR[n_])
-    actions = {n_: clip(n_, DUR[n_], poses[n_], n_ in ("attente", "marche", "course", "casse")) for n_ in DUR}
+    actions = {n_: clip(n_, DUR[n_], poses[n_], genre(n_) in ("attente", "marche", "course", "casse")) for n_ in DUR}
 
     def utiliser(act):
         ad.action = act
@@ -1439,10 +1508,11 @@ def fabriquer(nom, c):
         if not act:
             poser({})
 
-    for n_ in ("marche", "course"):
+    ao["vitesses"] = json.dumps({n_: round(v_[0], 3) for n_, v_ in reportees.items()})
+    for n_ in () if c["seul"] else ("marche", "course"):
         vitesse, pose_d = reportees.get(n_) or (foulee(n_)[3], foulee(n_)[2])
         ao["vitesse_" + n_], ao["pose_" + n_] = round(vitesse, 3), round(pose_d, 3)
-    glisse = {n_: round(patine(n_), 2) for n_ in ("marche", "course")}
+    glisse = {n_: round(patine(n_), 2) for n_ in (reportees or (() if c["seul"] else ("marche", "course")))}
     # ce qu'il faut à la page pour faire tomber le corps : le rayon de chaque os, en mètres
     rayons = {}
     for n_ in OS:
@@ -1483,7 +1553,7 @@ def fabriquer(nom, c):
                 cible = Vector((0, 0, centre))
                 cam.location = cible + VUES[vue]
                 cam.rotation_euler = (cible - cam.location).to_track_quat("-Z", "Y").to_euler()
-                scene.render.filepath = os.path.join(PLANCHES, f"_tuile{i}.png")
+                scene.render.filepath = os.path.join(PLANCHES, f"_{nom}{i}.png")
                 bpy.ops.render.render(write_still=True)
                 im = bpy.data.images.load(scene.render.filepath)
                 w, hh = im.size
@@ -1505,6 +1575,10 @@ def fabriquer(nom, c):
         A = actions
         planche(f"{nom}-repos.png", [(None, 0, v_) for v_ in ("face", "profil", "dos", "trois_quarts")], 4)
         planche(f"{nom}-tete.png", [(None, 0, v_) for v_ in ("face", "profil", "trois_quarts", "gauche")], 4, (360, 360), .42, 1.55)
+        if c["seul"]:
+            return
+        for n_ in [k for k in A if "-" in k]:
+            planche(f"{nom}-{n_}.png", [(A[n_], round(DUR[n_] * i / 6), v_) for v_ in ("profil", "face") for i in range(7)], 7, (250, 420), 2.3, .95)
         planche(f"{nom}-attente.png", [(A["attente"], f, v_) for v_ in ("trois_quarts", "profil") for f in (0, 22, 45, 58)], 4, (300, 500))
         planche(f"{nom}-marche.png", [(A["marche"], round(DUR["marche"] * i / 6), v_) for v_ in ("profil", "face") for i in range(6)], 6, (270, 450))
         planche(f"{nom}-course.png", [(A["course"], round(DUR["course"] * i / 6), v_) for v_ in ("profil", "trois_quarts") for i in range(6)], 6, (270, 450))
@@ -1530,6 +1604,7 @@ def fabriquer(nom, c):
                 if a != actions["attente"]:
                     bpy.data.actions.remove(a)
         style.exporter(chemin, export_animations=True, export_animation_mode="ACTIONS", export_anim_slide_to_zero=True)
+        tasser(chemin)
         if c["loin"]:
             print(f"RESULTAT {nom} : {os.path.getsize(chemin)} octets")
             return
@@ -1548,7 +1623,7 @@ def fabriquer(nom, c):
     clips = {a["name"]: max(acc[s_["input"]]["max"][0] for s_ in a["samplers"]) for a in g["animations"]}
     image_octets = sum(g["bufferViews"][im["bufferView"]]["byteLength"] for im in g.get("images", []))
     print(f"RESULTAT {nom} : {tris} triangles, {len(OS)} os, {len(data)} octets (image {image_octets}), {len(prims)} primitive(s), "
-          f"hauteur {round(bb[2][1], 3)} m, largeur {round(bb[0][1] - bb[0][0], 3)} m, marche {ao['vitesse_marche']} m/s, course {ao['vitesse_course']} m/s, "
+          f"hauteur {round(bb[2][1], 3)} m, largeur {round(bb[0][1] - bb[0][0], 3)} m, vitesses {ao['vitesses']}, "
           f"clips {({k: round(v_, 3) for k, v_ in clips.items()})}, patinage {glisse}")
     assert len(g["skins"]) == 1 and sorted(g["nodes"][j]["name"] for j in g["skins"][0]["joints"]) == sorted(OS), "squelette"
     assert len(prims) == 1 and len(g.get("images", [])) == (0 if c["genere"] else 1), "un seul maillage ; une image, ou aucune avec le style commun"
@@ -1556,10 +1631,12 @@ def fabriquer(nom, c):
     for n_, images in DUR.items():
         assert n_ in clips and abs(clips[n_] - images / IPS) <= .5 / IPS, ("clip", n_, clips.get(n_))
     assert len(clips) == len(DUR), clips
-    assert any({"rayons", "vitesse_marche", "vitesse_course", "pose_marche", "pose_course"} <= set(n.get("extras", {})) for n in g["nodes"]), "extras"
+    assert any(({"rayons", "vitesses"} if c["seul"] else {"rayons", "vitesse_marche", "vitesse_course", "pose_marche", "pose_course"}) <= set(n.get("extras", {})) for n in g["nodes"]), "extras"
     assert c["tris"][0] <= tris <= c["tris"][1], ("triangles", tris)
     assert len(data) <= c["octets"], ("poids", len(data))
     assert abs(bb[2][1] - c["taille"]) <= 0.02 and bb[2][0] >= -0.002, ("taille", bb[2])
+    if c["seul"]:
+        return
     assert max(glisse.values()) <= .25, ("un pied patine", glisse)
     assert c["marche"][0] <= ao["vitesse_marche"] <= c["marche"][1], ("vitesse de marche", ao["vitesse_marche"])
     assert c["course"][0] <= ao["vitesse_course"] <= c["course"][1], ("vitesse de course", ao["vitesse_course"])
