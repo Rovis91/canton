@@ -2,7 +2,7 @@
 // un anneau de points, les plus vieux réemployés. Aucun calcul par point ici : chacun naît avec sa vitesse, la carte graphique le déplace.
 // three 0.188, https://threejs.org/docs/pages/Points.html
 import * as THREE from 'three'
-import type { Volume } from '../partie/decor.ts'
+import { auPlusPres, type Volume } from '../partie/decor.ts'
 import type { Trio } from './donnees.ts'
 import { ETALONNAGE, reglages } from '../style/matiere.ts'
 
@@ -103,10 +103,12 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
       lancer(TROU, p, [0, 0, 0])
       for (let i = 0; i < 2; i++) lancer(POUSSIERE, p, [vers.x + h(0.6), vers.y + 0.4 + h(0.5), vers.z + h(0.6)])
     },
-    /** Du bois vole : barricade ou cassable frappé, ou abattu. `large` : la moitié de sa largeur, le long de x ou de z. */
-    bois([x, y, z]: Trio, large: readonly [number, number], fort: boolean) {
+    /** Du bois vole : barricade ou cassable frappé, ou abattu. */
+    bois({ centre: [x, y, z], taille, lacet = 0 }: Volume, fort: boolean) {
+      const [cos, sin] = [Math.cos(lacet), Math.sin(lacet)]
       for (let i = 0; i < (fort ? 26 : 6); i++) {
-        const ou: Trio = [x + h(large[0]), y + h(fort ? 1.3 : 0.6), z + h(large[1])]
+        const [a, b] = [h(taille[0] / 2), h(taille[2] / 2)]
+        const ou: Trio = [x + cos * a + sin * b, y + h(fort ? 1.3 : 0.6), z + cos * b - sin * a]
         lancer(ECLAT, ou, [h(2), 1 + h(1.5), h(2)])
         if (fort && i % 2) lancer(POUSSIERE, [ou[0], y - 1.3, ou[2]], [h(1), 0.6, h(1)], 3)
       }
@@ -117,9 +119,11 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
       for (let i = 0; i < 30; i++) lancer(ETINCELLE, [x, y, z], [h(14), 5 + h(5), h(14)])
     },
     /** Ce qui portait ces trous a disparu : ils partent avec, au lieu de rester en l'air. */
-    boucher({ centre, taille }: Volume) {
-      for (let i = 0; i < NOMBRE; i++)
-        if (cours.getY(i) === TROU.vie && [0, 1, 2].every((k) => Math.abs(position.getComponent(i, k) - centre[k]!) < taille[k]! / 2 + 0.15)) cours.setY(i, 0)
+    boucher(volume: Volume) {
+      for (let i = 0; i < NOMBRE; i++) {
+        const trou = ici.fromBufferAttribute(position, i)
+        if (cours.getY(i) === TROU.vie && trou.distanceTo(new THREE.Vector3(...auPlusPres(trou.toArray(), volume))) < 0.15) cours.setY(i, 0)
+      }
       cours.needsUpdate = true
     },
     effacer() {

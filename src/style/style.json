@@ -81,7 +81,7 @@
     "verre-bleu": "#41626F", "verre-vert": "#4C6E56", "verre-jaune": "#8F7D48", "verre-rouge": "#6E382F",
     "cuivre": "#8A5A3C", "vert-de-gris": "#5E8F7E", "email": "#D3D5C8", "laiton": "#8C7440", "bleui": "#2C3236", "noyer": "#553A27", "cuir": "#5B3B28",
     "papier": "#B3A588", "indigo": "#3B4A5C", "drap": "#5F6858", "porcelaine": "#C6CEC6", "kaki": "#6A6B4C",
-    "peau-grise": "#8E8973", "peau-plombee": "#6F7263", "coton-noir": "#34373C", "coton-ecru": "#A39A82", "coton-vert": "#4F5A49", "cheveux-noirs": "#2B2A27"
+    "peau-grise": "#8E8973", "peau-plombee": "#6F7263", "coton-noir": "#34373C", "coton-ecru": "#A39A82", "coton-vert": "#4F5A49", "cheveux-noirs": "#2B2A27", "sciage": "#83745A"
   },
   "budgets": {
     "lisez": "En octets compressés (gzip). total : le jeu entier, cahier § 6.",

@@ -5,6 +5,7 @@ import type { Difficulte } from './difficulte.ts'
 import { PAS_MARQUE, type Ennemis } from './ennemis.ts'
 import type { Navigation } from './navigation.ts'
 import type { Etat, Invite } from './partie.ts'
+import { POSEES_AU_PLUS, type Apercu } from './pose.ts'
 import { enPas } from './pas.ts'
 import { RAYON_JOUEUR, type Physique } from './physique.ts'
 
@@ -21,16 +22,22 @@ export function creerConstruction(
   etat: Etat,
   emplacements: [string, Volume][],
   difficulte: Difficulte,
-  physique: Pick<Physique, 'barricade'>,
-  navigation: Pick<Navigation, 'fermer'>,
+  physique: Pick<Physique, 'barricade' | 'ajouter'>,
+  navigation: Pick<Navigation, 'fermer' | 'refaire'>,
   payer: (prix: number) => void,
-  /** Avec la commande au panier : poser demande un kit et ne coûte rien sur place, et rien ne se répare. */
-  enKit = false,
   /** Ceux des emplacements qui portent un cassable : debout dès la création, sans invite. */
   cassables: Record<string, SorteDeCassable> = {},
 ) {
   /** Pas pendant lesquels chaque barricade marque encore le dernier coup reçu. */
   const marques = emplacements.map(() => 0)
+  /** Le rang de chacun dans la physique : les pièces posées y viennent après tout ce que le décor a créé. */
+  const rangs = emplacements.map((_, rang) => rang)
+  /** Les pièces posées depuis le début : chacune a son nom. */
+  let posees = 0
+  /** Les pièces posées que le plan de marche des ennemis connaît. */
+  let auPlan = new Set<string>()
+  /** Il lui en manque, ou il en garde de tombées. */
+  let perime = false
   /** Le geste de pose ou de réparation en cours : son emplacement, et depuis combien de pas la touche est tenue. */
   let geste = { emplacement: '', pas: 0 }
   const PAS_DE_POSE = enPas(difficulte.barricade.pose)
@@ -50,11 +57,13 @@ export function creerConstruction(
     e.solidite = Math.max(0, solidite)
     e.etat = e.solidite <= 0 ? 'vide' : e.solidite <= pleine(rang) / 2 ? 'abimee' : 'intacte'
     if (debout === e.solidite > 0) return
-    physique.barricade(rang, !debout)
-    navigation.fermer(e.nom, !debout)
+    physique.barricade(rangs[rang]!, !debout)
+    if (e.posee) perime = true
+    // Une pièce qu'on pose entre au plan de marche au début de la vague (`dresserLePlan`) ; tombée avant, il ne l'a jamais connue.
+    if (!e.posee || auPlan.has(e.nom)) navigation.fermer(e.nom, !debout)
   }
 
-  /** L'invite du pas : l'emplacement le plus proche à moins de 3 m au sol, au même niveau que le joueur, s'il y a quelque chose à y faire. */
+  /** L'invite du pas, pour un emplacement du décor (l'arène ; le quartier n'en a pas, on y pose ses pièces) : l'emplacement le plus proche à moins de 3 m au sol, au même niveau que le joueur, s'il y a quelque chose à y faire. */
   function inviter(): Invite | null {
     const { pieds } = etat.joueur
     const [proche] = emplacements
@@ -63,11 +72,11 @@ export function creerConstruction(
       .sort((a, b) => a.distance - b.distance)
     if (!proche) return null
     const { nom, solidite } = etat.emplacements[proche.rang]!
-    if (solidite >= difficulte.barricade.solidite || (enKit && solidite > 0)) return null
+    if (solidite >= difficulte.barricade.solidite) return null
     const action = solidite > 0 ? 'reparer' : 'poser'
-    const aPayer = enKit ? 0 : prixDuGeste(difficulte.barricade, solidite > 0, etat.rabais)
+    const aPayer = prixDuGeste(difficulte.barricade, solidite > 0, etat.rabais)
     const dedans = action === 'poser' && proche.distance < RAYON_JOUEUR + MARGE_VOLUME
-    return { emplacement: nom, action, prix: aPayer, refus: etat.moment !== 'intermede' ? 'vague' : dedans ? 'dedans' : enKit && etat.kits < 1 ? 'sansKit' : aPayer > etat.argent ? 'tropCher' : null, geste: 0 }
+    return { emplacement: nom, action, prix: aPayer, refus: etat.moment !== 'intermede' ? 'vague' : dedans ? 'dedans' : aPayer > etat.argent ? 'tropCher' : null, geste: 0 }
   }
 
   /**
@@ -96,6 +105,32 @@ export function creerConstruction(
       regler(rang, pleine(rang))
     },
     inviter,
+    /** Ce qui empêche de poser, hors de la place elle-même : on ne pose qu'entre les vagues, avec un kit, et pas sans fin. */
+    refuser: (): Apercu['refus'] =>
+      etat.moment !== 'intermede' ? 'vague' : etat.kits < 1 ? 'sansKit' : etat.emplacements.filter((e) => e.posee && e.solidite > 0).length >= POSEES_AU_PLUS ? 'maximum' : null,
+    /** Pose une pièce neuve à cet endroit, contre un kit, et rend son nom. */
+    poser(volume: Volume): string {
+      const nom = `pose-${++posees}`
+      etat.kits--
+      emplacements.push([nom, volume])
+      marques.push(0)
+      rangs.push(physique.ajouter(volume))
+      etat.emplacements.push({ nom, solidite: 0, etat: 'vide', touche: false, posee: true, volume })
+      regler(emplacements.length - 1, difficulte.barricade.solidite)
+      etat.evenements.push({ type: 'pose', emplacement: nom, prix: 0 })
+      return nom
+    },
+    /**
+     * Au début d'une vague, avant le premier ennemi : le plan de marche se refait avec les pièces debout, si elles ont changé.
+     * Les pièces tombées restent dans l'état, vides : le son et l'image y lisent encore la place de leur chute.
+     */
+    dresserLePlan() {
+      if (!perime) return
+      const debout = emplacements.filter((_, rang) => etat.emplacements[rang]!.posee && etat.emplacements[rang]!.solidite > 0)
+      navigation.refaire(Object.fromEntries(debout))
+      auPlan = new Set(debout.map(([nom]) => nom))
+      perime = false
+    },
     /**
      * Poser ou réparer : la touche tenue devant l'emplacement pendant toute la durée de pose ; l'argent part à la fin du geste.
      * Relâcher, s'éloigner, entrer dans le volume ou la fin de l'intermède l'annulent : rien n'est retiré. Rend ce qui vient
@@ -111,8 +146,7 @@ export function creerConstruction(
         etat.invite.geste = geste.pas / PAS_DE_POSE
         if (geste.pas >= PAS_DE_POSE) {
           const fait = action === 'poser' ? 'pose' : 'reparation'
-          if (enKit) etat.kits--
-          else payer(prix)
+          payer(prix)
           regler(emplacements.findIndex(([nom]) => nom === emplacement), difficulte.barricade.solidite)
           etat.evenements.push({ type: fait, emplacement, prix })
           construit = { geste: fait, emplacement, prix } as const
