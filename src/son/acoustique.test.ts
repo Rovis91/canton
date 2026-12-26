@@ -116,7 +116,7 @@ test('voix : une goule qui va frapper passe devant douze tirs, un pas ne coupe p
   expect(quiCede([...pleines('tir-assaut').slice(1), nouvelle('pas-pierre')], nouvelle('goule-attaque'))).toBe(11)
   for (const nom of ['pas-pierre', 'goule-pas-pierre', 'chute-corps', 'rare-choc', 'travail-tole'] as const) expect(quiCede(pleines('goule-repos'), nouvelle(nom))).toBe('aucune')
   // Rien ne prend la place d'une goule qui va frapper.
-  for (const nom of Object.keys(SONS) as (keyof typeof SONS)[]) if (nom !== 'goule-attaque') expect(quiCede(pleines('goule-attaque'), nouvelle(nom))).toBe('aucune')
+  for (const nom of Object.keys(SONS) as (keyof typeof SONS)[]) if (!nom.endsWith('-attaque')) expect(quiCede(pleines('goule-attaque'), nouvelle(nom))).toBe('aucune')
   expect(quiCede(pleines('tir-assaut').slice(1), nouvelle('pas-pierre'))).toBeUndefined()
   // À importance égale : le plus faible cède.
   const melange = pleines('goule-repos')
@@ -211,9 +211,9 @@ test('réponse d’un type d’écho : la bonne durée, qui s’éteint, deux ca
   }
 })
 
-test('le fusil de chasse est plus fort que le pistolet, et tout a un écho, sauf le fond, le tonnerre et les vagues', () => {
+test('le fusil de chasse est plus fort que le pistolet, et tout a un écho, sauf le fond, le tonnerre, les vagues et la victoire', () => {
   expect(SONS['tir-chasse'].niveau - SONS['tir-pistolet'].niveau).toBeGreaterThanOrEqual(3)
-  for (const nom of NOMS) expect('famille' in SONS[nom], nom).toBe(!/^(fond-|vague-|rare-orage)/.test(nom))
+  for (const nom of NOMS) expect('famille' in SONS[nom], nom).toBe(!/^(fond-|vague-|victoire|rare-orage)/.test(nom))
 })
 
 test('les pas du joueur ne couvrent pas ceux des goules, sur aucun sol', () => {

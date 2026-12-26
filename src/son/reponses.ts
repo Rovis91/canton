@@ -20,10 +20,19 @@ export const TITRES: Record<NomSon, string> = {
   'goule-alerte': 'Goule qui te voit',
   'goule-attaque': 'Goule qui va frapper',
   'goule-mort': 'Mort d’une goule',
+  'sprinteuse-pas-pierre': 'Pas de sprinteuse sur la pierre',
+  'sprinteuse-pas-bois': 'Pas de sprinteuse sur le bois',
+  'sprinteuse-repos': 'Sprinteuse qui court : son souffle',
+  'sprinteuse-alerte': 'Sprinteuse qui te voit',
+  'sprinteuse-attaque': 'Sprinteuse qui va frapper',
   'goule-touchee': 'Balle dans une goule',
   'joueur-touche': 'Tu prends un coup',
   'barricade-coup': 'Coup sur une barricade',
   'barricade-casse': 'Barricade qui casse',
+  'mur-pose': 'Mur qu’on pose',
+  'mur-coup': 'Coup sur un mur',
+  'mur-casse': 'Mur qui tombe',
+  demontage: 'Barricade ou mur qu’on démonte',
   'bidon-meche': 'Mèche d’un bidon',
   'bidon-explosion': 'Bidon qui explose',
   'panier-monte': 'Panier qui remonte',
@@ -50,6 +59,7 @@ export const TITRES: Record<NomSon, string> = {
   'rare-orage': 'Rare : tonnerre',
   'vague-debut': 'Début d’une vague : gong',
   'vague-fin': 'Fin d’une vague : nappe',
+  victoire: 'Partie gagnée : trois coups de gong',
 }
 
 /** Les forces d'écho proposées : la part donnée à `doserEcho`. */

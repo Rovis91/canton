@@ -168,6 +168,23 @@ test('une goule : son cri en arrivant, son coup annoncé même contre une barric
   expect(joues('chute-corps')[0]!.dans).toBeGreaterThan(0)
 })
 
+test('une sprinteuse : sa voix et ses pas à elle, un halètement presque sans arrêt, le coup annoncé ; sa mort est celle d’une goule, plus aiguë', () => {
+  const partie = partieDePoche()
+  const elle = (plus: Partial<EtatEnnemi> = {}) => goule(0, { type: 'sprinteuse' as EtatEnnemi['type'], ...plus })
+  partie.pas({ ennemis: [elle(), goule(1)] })
+  expect(notes.map((n) => n.nom)).toEqual(['sprinteuse-alerte', 'goule-alerte'])
+  expect(notes[0]).toMatchObject({ vitesse: 1, plus: 0, position: { x: 2 } })
+  partie.pas({ ennemis: [elle({ x: 2.1 }), goule(1, { x: 2.1 })] })
+  expect(marches.filter((m) => m.qui !== 'joueur').map((m) => [m.qui, m.lecture!.vitesse])).toEqual([['sprinteuse', 1], ['goule', 1]])
+  for (let i = 0; i < 60 * 9; i++) partie.pas({ ennemis: [elle({ x: 2.1 }), goule(1, { x: 2.1 })] })
+  expect([joues('sprinteuse-repos').length, joues('goule-repos').length]).toEqual([3, 2])
+  partie.pas({ ennemis: [elle({ x: 2.1, signal: true, vie: 40 })] })
+  expect(joues('sprinteuse-repos').at(-1)!.arretee).toBe(true)
+  expect(notes.slice(-2).map((n) => [n.nom, n.vitesse])).toEqual([['sprinteuse-attaque', 1], ['goule-touchee', 1.2]])
+  partie.pas({ ennemis: [], evenements: [{ type: 'mort', ennemi: 0, sorte: 'sprinteuse', point: [2, 0, 0], cause: 'joueur' } as unknown as Evenement] })
+  expect(joues('goule-mort')[0]).toMatchObject({ vitesse: 1.2 })
+})
+
 test('un mur entre les deux étouffe, une ligne libre non ; un ennemi replacé ne marche pas', () => {
   const partie = partieDePoche()
   partie.pas({ ennemis: [goule(0, { x: 3 }), goule(1, { x: 8 })] })

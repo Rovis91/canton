@@ -124,7 +124,7 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
     const prise = variantes[rang]
     const tampon = prise && tampons.get(prise.adresse)
     if (!tampon) return undefined
-    if (/^(tir|goule|bidon)-/.test(nom)) rares.danger(contexte.currentTime + dans)
+    if (/^(tir|goule|sprinteuse|bidon)-/.test(nom)) rares.danger(contexte.currentTime + dans)
 
     const son: Son = SONS[nom]
     const calculer = () => placer(son.niveau - prise.sonie + plus, son, ecouteur, position, position ? etouffement(ici, endroit ?? ici, degage) : 0)
@@ -261,7 +261,7 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
       return (metres: number, sol: Sol, lecture?: Lecture) => {
         if (!foulee(metres)) return
         // Dans l'eau et le sable, ses pas portent le nom de ceux du joueur : `jouer` ne la reconnaîtrait pas.
-        if (qui === 'goule') rares.danger(contexte.currentTime)
+        if (qui !== 'joueur') rares.danger(contexte.currentTime)
         const { nom, vitesse, plus } = bruitDePas(qui, sol)
         jouer(nom, { ...lecture, plus: plus + (lecture?.plus ?? 0), vitesse: vitesse * (lecture?.vitesse ?? 1) * (0.95 + 0.1 * hasard()) })
       }

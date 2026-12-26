@@ -102,7 +102,7 @@ function monter(moteur: Moteur, contexte: AudioContext) {
     situation(
       'Les pas changent de sol',
       'Pierre, bois, eau, sable, sans s’arrêter.',
-      rangee(...([['joueur', 'Tes pas'], ['goule', 'Les pas d’une goule']] as [Marcheur, string][]).map(([qui, texte]) => bouton(texte, () => jeu.pas(qui)))),
+      rangee(...([['joueur', 'Tes pas'], ['goule', 'Les pas d’une goule'], ['sprinteuse', 'Les pas d’une sprinteuse']] as [Marcheur, string][]).map(([qui, texte]) => bouton(texte, () => jeu.pas(qui)))),
     ),
     situation(
       'Une goule approche',
@@ -123,6 +123,11 @@ function monter(moteur: Moteur, contexte: AudioContext) {
       'Une vague',
       'Un gong quand elle commence, une nappe quand elle est finie : ceux que tu as aimés.',
       rangee(bouton('Elle commence', () => jeu.vague('debut')), bouton('Elle est finie', () => jeu.vague('fin'))),
+    ),
+    situation(
+      'Les bruits nouveaux',
+      'Le mur, la sprinteuse et la partie gagnée. Pour les deux cris de la sprinteuse, choisis A ou B plus bas.',
+      rangee(...(['mur-pose', 'mur-coup', 'mur-casse', 'demontage', 'sprinteuse-repos', 'sprinteuse-pas-pierre', 'victoire'] as const).map((nom) => bouton(TITRES[nom], () => jeu.essayer(nom, { candidat: 'a', titre: TITRES[nom], retenu: () => 'a' })))),
     ),
   )
 

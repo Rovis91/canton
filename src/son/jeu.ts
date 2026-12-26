@@ -13,8 +13,11 @@ import { DEHORS, type Lecture, type Moteur, type Voix } from './moteur.ts'
 export const CHOIX_DU_JEU: Partial<Choix> = { 'recharge-chasse': 'a' }
 
 const RECHARGES: Record<NomArme, NomSon> = { pistolet: 'recharge-pistolet', chasse: 'recharge-chasse', assaut: 'recharge-assaut' }
-/** La voix de chaque type d'ennemi, par rapport à la goule. */
+/** La voix de chaque type d'ennemi, par rapport à la goule. La sprinteuse a son souffle, ses cris et ses pas ; le reste est celui d'une goule, plus aigu. */
 const TIMBRES: Record<string, { vitesse: number; plus: number }> = { goule: { vitesse: 1, plus: 0 }, brute: { vitesse: 0.75, plus: 3 }, sprinteuse: { vitesse: 1.2, plus: 0 } }
+/** Secondes entre deux souffles, au moins et au plus. La sprinteuse halète presque sans arrêt : elle est sur toi en trois secondes. */
+const REPIT = { goule: [4, 7], sprinteuse: [2.6, 3.2] } as const
+const TEL_QUEL = { vitesse: 1, plus: 0 }
 const YEUX = 1.6
 /** Au-delà, en un pas, on n'a pas marché : on a été replacé. */
 const SAUT = 1
@@ -204,26 +207,29 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
       const vus = new Map<number, Suivi>()
       for (const ennemi of etat.ennemis) {
         const nouveau = !ennemis.has(ennemi.id)
-        const suivi = ennemis.get(ennemi.id) ?? { avant: ennemi, marcher: moteur.creerMarcheur('goule'), souffle: etat.pas + (4 * hasard()) / PAS }
+        // Le type entre dans la partie avec son ticket.
+        const voix = (ennemi.type as string) === 'sprinteuse' ? 'sprinteuse' : 'goule'
+        const suivi = ennemis.get(ennemi.id) ?? { avant: ennemi, marcher: moteur.creerMarcheur(voix), souffle: etat.pas + (REPIT[voix][0] * hasard()) / PAS }
         vus.set(ennemi.id, suivi)
         const timbre = TIMBRES[ennemi.type] ?? TIMBRES.goule!
         const la = depuis(ennemi.x, ennemi.pieds, ennemi.z)
         const lecture = { ...la, ...timbre }
+        const sienne = voix === 'sprinteuse' ? { ...la, ...TEL_QUEL } : lecture
         const loin = Math.hypot(ennemi.x - x, ennemi.z - z)
         /** Une bouche : un cri fait taire le souffle. */
-        const crier = (nom: 'goule-alerte' | 'goule-attaque' | 'goule-repos') => {
+        const crier = (nom: 'alerte' | 'attaque' | 'repos') => {
           suivi.voix?.arreter()
-          suivi.voix = moteur.jouer(nom, lecture)
-          suivi.souffle = etat.pas + (4 + 3 * hasard()) / PAS
+          suivi.voix = moteur.jouer(`${voix}-${nom}`, sienne)
+          suivi.souffle = etat.pas + (REPIT[voix][0] + (REPIT[voix][1] - REPIT[voix][0]) * hasard()) / PAS
         }
         suivi.voix?.placer(la.position, la.endroit, la.degage)
         // Le signal d'un coup passe avant tout : c'est le bruit qui prévient.
-        if (ennemi.signal && (nouveau || !suivi.avant.signal)) crier('goule-attaque')
-        else if (nouveau && !reprise) crier('goule-alerte')
-        else if (etat.pas >= suivi.souffle && !ennemi.signal && loin < SOUFFLE_AU_PLUS) crier('goule-repos')
+        if (ennemi.signal && (nouveau || !suivi.avant.signal)) crier('attaque')
+        else if (nouveau && !reprise) crier('alerte')
+        else if (etat.pas >= suivi.souffle && !ennemi.signal && loin < SOUFFLE_AU_PLUS) crier('repos')
         if (ennemi.vie < suivi.avant.vie) moteur.jouer(frappes.has(ennemi.id) ? 'mailloche-goule' : 'goule-touchee', lecture)
         const fait = Math.hypot(ennemi.x - suivi.avant.x, ennemi.z - suivi.avant.z)
-        if (fait > 0 && fait < auPlus && loin < PAS_AU_PLUS) suivi.marcher(fait, matiere(la.endroit), lecture)
+        if (fait > 0 && fait < auPlus && loin < PAS_AU_PLUS) suivi.marcher(fait, matiere(la.endroit), sienne)
         suivi.avant = ennemi
       }
       ennemis = vus

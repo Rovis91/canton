@@ -71,6 +71,56 @@ goule-touchee-a : balle dans une goule
     « Squelch_4.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/148972/
 joueur-touche-a : le joueur prend un coup
     « human grunts 2 », Halgrimm, https://freesound.org/people/Halgrimm/sounds/218894/
+mur-pose-a : mur posé : les planches, puis deux pelletées de terre (couches)
+    « Clatter wood_07.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/349268/
+    « Thump 1.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/164585/
+    « Footsteps_6_Dirt_shoe.wav », monte32, https://freesound.org/people/monte32/sounds/353799/
+
+mur-coup-a : coup sur un mur plein de terre (couches)
+    « Thump 1.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/164585/
+    « Door impact 1.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/164566/
+    « Door impact 7.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/164568/
+    « Door impact 9.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/164571/
+    « Footsteps_6_Dirt_shoe.wav », monte32, https://freesound.org/people/monte32/sounds/353799/
+
+mur-casse-a : mur détruit : le bois se fend, tombe, la terre coule (couches)
+    « Wood Crack 1 », utsuru, https://freesound.org/people/utsuru/sounds/183453/
+    « Clatter wood_08.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/349267/
+    « Thump; close.wav », TylerAM, https://freesound.org/people/TylerAM/sounds/389665/
+    « Footsteps_6_Dirt_shoe.wav », monte32, https://freesound.org/people/monte32/sounds/353799/
+
+demontage-a : barricade ou mur démonté : planches arrachées, puis lâchées (couches)
+    « Wood panel small snap crack prise », LampEight, https://freesound.org/people/LampEight/sounds/400653/
+    « Clatter wood_07.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/349268/
+
+sprinteuse-repos-a : sprinteuse qui court : halètement (montage)
+    « zombie breath », derjuli, https://freesound.org/people/derjuli/sounds/426229/
+
+sprinteuse-alerte-a : sprinteuse qui te voit, accélérée, candidat A
+    « SZ_Zombies_05.wav », PaulMorek, https://freesound.org/people/PaulMorek/sounds/196723/
+
+sprinteuse-alerte-b : sprinteuse qui te voit, accélérée, candidat B
+    « Scream2_Hissy.aif », RutgerMuller, https://freesound.org/people/RutgerMuller/sounds/104029/
+
+sprinteuse-attaque-a : sprinteuse qui va frapper, accélérée, candidat A
+    « SZ_Zombies_05.wav », PaulMorek, https://freesound.org/people/PaulMorek/sounds/196723/
+
+sprinteuse-attaque-b : sprinteuse qui va frapper, accélérée, candidat B
+    « Scream2_Hissy.aif », RutgerMuller, https://freesound.org/people/RutgerMuller/sounds/104029/
+
+sprinteuse-pas-pierre-a : pas de sprinteuse, pierre : pieds nus (couches)
+    « Various Slaps.wav », BuddyGuyTrask, https://freesound.org/people/BuddyGuyTrask/sounds/326954/
+    « Thump 1.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/164585/
+
+sprinteuse-pas-bois-a : pas de sprinteuse, bois : pieds nus (couches)
+    « Various Slaps.wav », BuddyGuyTrask, https://freesound.org/people/BuddyGuyTrask/sounds/326954/
+    « hit - wooden 04.wav », Anthousai, https://freesound.org/people/Anthousai/sounds/406270/
+    « hit - wooden 02.wav », Anthousai, https://freesound.org/people/Anthousai/sounds/406272/
+    « hit - wooden 01.wav », Anthousai, https://freesound.org/people/Anthousai/sounds/406273/
+
+victoire-a : partie gagnée : trois coups de gong pressés (couches)
+    « Gong_Hits_slow.wav », jcdecha, https://freesound.org/people/jcdecha/sounds/235459/
+
 barricade-coup-a : coup sur une barricade
     « Door impact 1.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/164566/
     « Door impact 7.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/164568/

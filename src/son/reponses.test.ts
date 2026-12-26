@@ -20,7 +20,7 @@ test('le texte copié reprend chaque son à choisir et chaque question, répondu
 
 test('la page ne redemande pas un bruit déjà tranché, et part de l’écho du moteur', () => {
   for (const nom of NOMS) expect(BANQUE[nom].a, nom).toBeDefined()
-  expect(A_CHOISIR).toEqual(['recharge-chasse'])
+  expect(A_CHOISIR).toEqual(['recharge-chasse', 'sprinteuse-alerte', 'sprinteuse-attaque'])
   expect(FORCES[ECHO_DE_DEPART]).toBe(1)
 })
 

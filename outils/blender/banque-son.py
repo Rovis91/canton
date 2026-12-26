@@ -76,12 +76,27 @@ SONS = {
     'goule-alerte-a': [m('fsd/340940', 0, 3.15)],
     'goule-attaque-a': [m('fsd/196720', 0.15, 1.15)],
     'goule-mort-a': [m('fsd/205012', 8.2, 10.0, 0.85)],
+    # La sprinteuse : un halètement, une voix plus aiguë, des pieds nus qui claquent
+    'sprinteuse-repos-a': [[('souffle', ('fsd/426229', d, d + 0.5), None, 1.2) for d in debuts] for debuts in ((0.45, 1.7, 3.3, 4.5, 6.0, 7.45), (3.5, 4.65, 0.6, 1.9, 6.1, 7.6), (6.0, 7.45, 0.75, 2.0, 3.4, 4.6))],
+    'sprinteuse-alerte-a': [m('fsd/196723', 0, 2.2, 1.25)],
+    'sprinteuse-alerte-b': [m('fsd/104029', 0.08, 1.5, 1.2)],
+    'sprinteuse-attaque-a': [m('fsd/196723', 1.35, 2.25, 1.4)],
+    'sprinteuse-attaque-b': [m('fsd/104029', 0.12, 1.0, 1.45)],
+    'sprinteuse-pas-pierre-a': [[('couches', [couche('fsd/326954', d, 0, 0.03, 150, vitesse=0.7), couche('fsd/164585', 0.1, -8, 0.03, 150, vitesse=v)], 0.22)] for d, v in ((0.84, 1.5), (4.1, 1.4), (7.46, 1.6), (9.54, 1.45), (13.49, 1.55))],
+    'sprinteuse-pas-bois-a': [[('couches', [couche('fsd/326954', d, 0, 0.03, 150, vitesse=0.7), couche(bois, 0.0, 0, 0.06, 90, vitesse=v)], 0.28)] for d, bois, v in ((11.12, 'fsd/406270', 0.8), (15.61, 'fsd/406272', 0.7), (18.48, 'fsd/406273', 0.75))],
     # Coups
     'goule-touchee-a': [m('fsd/148972', 0.1, 0.6)],
     'joueur-touche-a': [m('fsd/218894', 2.3, 2.9), m('fsd/218894', 4.0, 4.7), m('fsd/218894', 8.0, 8.5), m('fsd/218894', 9.2, 9.7)],
     # Barricade
     'barricade-coup-a': [m('fsd/164566', 0.08, 1.1), m('fsd/164568', 0.08, 0.8), m('fsd/164571', 0.08, 0.95)],
     'barricade-casse-a': [m('fsd/183453', 0, 1.6)],
+    # Mur : deux panneaux de grosses planches, de la terre entre les deux. Posé, le bois puis deux pelletées ; frappé, un coup sourd et
+    # un peu de terre ; détruit, le bois se fend, tombe, et la terre coule
+    'mur-pose-a': [[('couches', [couche('fsd/349268', 0.31, 0, 0.6, 30), couche('fsd/164585', 0.1, -2, 0.15, 60, vitesse=0.8), couche('fsd/353799', 2.29, -4, 0.3, 40, vitesse=0.7, retard=0.6), couche('fsd/353799', 4.2, -7, 0.3, 40, vitesse=0.65, retard=1.15)], 1.9)]],
+    'mur-coup-a': [[('couches', [couche('fsd/164585', 0.1, 0, 0.15, 50, vitesse=v), couche(porte, 0.1, -9, 0.1, 60, vitesse=0.8), couche('fsd/353799', terre, -8, 0.1, 50, vitesse=0.8, retard=0.03)], 0.7)] for v, porte, terre in ((0.75, 'fsd/164566', 4.2), (0.68, 'fsd/164568', 5.17), (0.82, 'fsd/164571', 3.22))],
+    'mur-casse-a': [[('couches', [couche('fsd/183453', 0.07, 0, 1.3, 40), couche('fsd/349267', 0.5, -3, 0.7, 25, vitesse=0.85, retard=0.45), couche('fsd/389665', 0.45, -2, 0.2, 40, vitesse=0.8, retard=0.5), couche('fsd/353799', 2.29, -4, 0.35, 30, vitesse=0.6, retard=0.7), couche('fsd/353799', 5.17, -7, 0.35, 30, vitesse=0.55, retard=1.25)], 2.4)]],
+    # Démonter une barricade ou un mur : les planches qu'on arrache, puis qu'on laisse tomber
+    'demontage-a': [[('couches', [couche('fsd/400653', 5.88, 0, 0.9, 40), couche('fsd/349268', 0.31, -2, 0.5, 30, vitesse=0.9, retard=1.1)], 2.0)]],
     # Bidon : la mèche qui brûle, puis un claquement et la boule de feu, quatre secondes en tout
     'bidon-meche-a': [m('fsd/45650', 0.1, 2.1)],
     'bidon-explosion-a': [[('couches', [couche('fsd/67469', 0.0, 0, 0.1, 40), couche('fsd/265623', 0.6, 3, 1.5, 12)], 4.0)]],
@@ -120,6 +135,8 @@ SONS = {
     # Les vagues : un coup de gong au début, une nappe à la fin
     'vague-debut-a': [m('fsd/235459', 0, 6.8), m('fsd/235459', 7.4, 14.6), m('fsd/235459', 15.4, 21.8)],
     'vague-fin-a': [m('musique/yamaha.flac', 0, 9)],
+    # La partie gagnée : le même gong, trois coups pressés, le dernier sonne
+    'victoire-a': [[('couches', [couche('fsd/235459', 15.6, 0, 0.8, 25), couche('fsd/235459', 7.58, -4, 0.8, 25, retard=0.8), couche('fsd/235459', 0.11, -3, 1.5, 14, retard=1.6)], 5.5)]],
 }
 
 # Sonie visée (les 400 ms les plus fortes, pondérées comme l'oreille). La crête ne dépasse jamais -1 dB : un son bref reste donc plus
