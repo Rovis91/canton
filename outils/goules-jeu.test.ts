@@ -93,3 +93,27 @@ test('tuée par un bidon, elle part loin du bidon et non du joueur', () => {
   // Le joueur est en z = 6 et le bidon en z = -2 : la balle la pousse vers les z négatifs, le bidon vers les z positifs.
   expect(chuteVers('explosion')).toBeGreaterThan(chuteVers('balle') + 0.5)
 })
+
+test.each([['goule', 4], ['brute', 2.5]])('%s : arrivée en courant, elle arme son coup sans piquer du nez', (type, vitesse) => {
+  const [courue, posee] = [goule(1, 0, vitesse), goule(9, 5)].map((e) => ({ ...e, type })) as [Goule, Goule]
+  images(40, [courue, posee])
+  courue.vitesse = 0
+  courue.signal = posee.signal = true
+  const depart = os('tete', 0, courue.z)
+  for (let i = 1; i <= 24; i++) {
+    image([courue, posee])
+    const [tete, voulue] = [os('tete', 0, courue.z), os('tete', 5, 0)]
+    // Jamais plus bas que la course ou le geste lui-même ; au tiers du signal, elle est dans la pose du geste.
+    expect(tete.y).toBeGreaterThan(Math.min(depart.y, voulue.y) - 0.02)
+    if (i >= 10) expect(tete.distanceTo(voulue)).toBeLessThan(0.02)
+  }
+})
+
+test('armant son coup sans s’arrêter, son buste prend la pente du geste, pas celle du geste et de la course ensemble', () => {
+  const [court, posee] = [goule(1, 0, 4), goule(9, 5)]
+  images(40, [court, posee])
+  court.signal = posee.signal = true
+  const pente = (x: number, z: number) => os('cou', x, z).sub(os('ventre', x, z))
+  images(12, [court, posee])
+  expect(THREE.MathUtils.radToDeg(pente(0, court.z).angleTo(pente(5, 0)))).toBeLessThan(2)
+})

@@ -50,7 +50,8 @@ export function allure(etat: Allure, fait: Fait, ecoule: number, vitesses: { mar
   const cap = !arretee && !fait.signal ? Math.atan2(fait.dx, fait.dz) : fait.casse ? null : 'joueur'
   // Entre les deux allures, celle dont la cadence change le moins.
   const nom = etat.vitesse / vitesses.marche < vitesses.course / etat.vitesse ? 'marche' : 'course'
-  const jambes = arretee ? null : ({ nom, cadence: etat.vitesse / vitesses[nom] } as const)
+  // Elle s'arrête net pour armer son coup : ses jambes aussi, sans attendre que sa vitesse lissée retombe.
+  const jambes = arretee || (fait.signal && instant < ARRET) ? null : ({ nom, cadence: etat.vitesse / vitesses[nom] } as const)
   if (fait.signal) return fait.casse && saitCasser ? { nom: 'casse', cadence: 1, jambes, depuis: COUP_DE_CASSE, presse: true, cap } : { nom: 'signal', cadence: 1, jambes, presse: true, cap }
   if (fait.touche) return { nom: 'touche', cadence: 1, jambes, cap }
   if (jambes) return { ...jambes, jambes, cap }

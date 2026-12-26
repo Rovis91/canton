@@ -36,6 +36,8 @@ const PRES = 8
 const FONDU = 0.15
 /** Les os que mène la marche, même quand le haut du corps fait un geste. */
 const JAMBES = /^(bassin|cuisse|jambe|pied)/
+/** Un repère à côté du bassin : le tour du ventre voulu par le geste, bassin du geste compris. */
+const BUSTE = 'buste'
 const ALLURES = ['marche', 'course']
 /** Au-delà de cette distance (m), la pose d'une goule ne se calcule qu'une image sur deux. */
 const LOIN = 18
@@ -58,6 +60,16 @@ interface Couche {
   reste: number | null
 }
 
+/** La piste du buste d'un mouvement : le ventre ne se pose pas sur le bassin de la course, dont la pente s'ajouterait à celle du geste. */
+function pisteDuBuste(clip: THREE.AnimationClip) {
+  const piste = (os: string) => clip.tracks.find((p) => p.name === `${os}.quaternion`)!
+  const [bassin, ventre] = [piste('bassin'), piste('ventre')]
+  const temps = bassin.times.length > ventre.times.length ? bassin.times : ventre.times
+  const [duBassin, duVentre] = [new THREE.QuaternionLinearInterpolant(bassin.times, bassin.values, 4), new THREE.QuaternionLinearInterpolant(ventre.times, ventre.values, 4)]
+  const tours = Array.from(temps, (t) => new THREE.Quaternion().fromArray(duBassin.evaluate(t)).multiply(new THREE.Quaternion().fromArray(duVentre.evaluate(t))).toArray())
+  return new THREE.QuaternionKeyframeTrack(`${BUSTE}.quaternion`, Array.from(temps), tours.flat())
+}
+
 /** Un corps de la réserve : une copie du modèle, son squelette, ses mouvements. */
 interface Corps {
   racine: THREE.Object3D
@@ -71,6 +83,7 @@ interface Corps {
   mixer: THREE.AnimationMixer
   haut: Couche
   bas: Couche
+  buste: THREE.Object3D
   modele: Modele
   /** L'ennemi qui l'occupe ; null : libre, ou mort. */
   ennemi: number | null
@@ -98,8 +111,12 @@ async function lire({ pres, loin }: (typeof FICHIERS)[TypeEnnemi], commun: Retur
   if (rangs(peau) !== rangs(peauLoin)) throw new Error(`${loin[0]} : son squelette n'est pas celui du corps de près`)
   const donnees = racine.getObjectByName('squelette')!.userData
   racine.updateMatrixWorld(true)
-  const part = (jambes: boolean) => clips.map((clip) => new THREE.AnimationClip(clip.name, clip.duration, clip.tracks.filter((piste) => JAMBES.test(piste.name) === jambes)))
-  return { racine, haut: part(false), bas: part(true), loin: peauLoin, description: decrireChute(osAuRepos(peau.skeleton), JSON.parse(donnees.rayons)), vitesses: { marche: donnees.vitesse_marche, course: donnees.vitesse_course } }
+  const buste = new THREE.Object3D()
+  buste.name = BUSTE
+  racine.getObjectByName('bassin')!.parent!.add(buste)
+  const haut = clips.map((clip) => new THREE.AnimationClip(clip.name, clip.duration, [pisteDuBuste(clip), ...clip.tracks.filter(({ name }) => !JAMBES.test(name) && !name.startsWith('ventre.'))]))
+  const bas = clips.map((clip) => new THREE.AnimationClip(clip.name, clip.duration, clip.tracks.filter(({ name }) => JAMBES.test(name))))
+  return { racine, haut, bas, loin: peauLoin, description: decrireChute(osAuRepos(peau.skeleton), JSON.parse(donnees.rayons)), vitesses: { marche: donnees.vitesse_marche, course: donnees.vitesse_course } }
 }
 
 function creerCorps(modele: Modele): Corps {
@@ -127,7 +144,7 @@ function creerCorps(modele: Modele): Corps {
   })
   const { bones } = peau.skeleton
   return {
-    racine, ombre, pres: peau, loin, mixer, haut: couche(modele.haut), bas: couche(modele.bas), modele,
+    racine, ombre, pres: peau, loin, mixer, haut: couche(modele.haut), bas: couche(modele.bas), buste: racine.getObjectByName(BUSTE)!, modele,
     os: new Map(bones.map((os) => [os.name, os])),
     repos: bones.map((os) => ({ os, position: os.position.clone(), rotation: os.quaternion.clone() })),
     ennemi: null, chute: null, allure: { vitesse: 0, immobile: 0 }, cap: 0, retard: 0, eloignement: Infinity,
@@ -301,6 +318,7 @@ export async function brancher({ scene, camera, moteur }: Socle): Promise<Module
         if (corps.racine.position.distanceToSquared(camera.position) > LOIN * LOIN && (images + rang) % 2) continue
         for (const couche of [haut, bas]) fondre(couche, corps.retard)
         corps.mixer.update(corps.retard)
+        corps.os.get('ventre')!.quaternion.copy(corps.os.get('bassin')!.quaternion).invert().multiply(corps.buste.quaternion)
         corps.retard = 0
       }
       for (const corps of morts) {
