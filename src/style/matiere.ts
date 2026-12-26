@@ -459,8 +459,8 @@ export function creerLisere(forme: THREE.BufferGeometry) {
 }
 const LISERE = new THREE.ShaderMaterial({
   transparent: true,
-  vertexShader: `void main() { vec4 p = modelViewMatrix * vec4(position, 1.0), recule = projectionMatrix * vec4(p.xy, p.z - 0.03, 1.0); gl_Position = projectionMatrix * p;
-    gl_Position.z = recule.z / recule.w * gl_Position.w; // la profondeur seule : reculé pour de bon, il rétrécirait sous la forme blanche
+  vertexShader: `void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    gl_Position.z -= 0.01 * projectionMatrix[3][2]; // la profondeur seule, d'un centième de la distance ; sans diviser par w : le haut d'un mur tenu tout près passe derrière l'œil
     vec2 cote = vec2(gl_InstanceID < 2 ? -1.0 : 1.0, gl_InstanceID % 2 == 0 ? -1.0 : 1.0); gl_Position.xy += cote * vec2(projectionMatrix[0][0] / projectionMatrix[1][1], 1.0) * 0.0034 * gl_Position.w; }`,
   fragmentShader: 'void main() { gl_FragColor = vec4(0.02, 0.03, 0.03, 0.7); }',
 })
