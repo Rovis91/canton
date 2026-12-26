@@ -247,12 +247,17 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     const alerte = secondes <= SECONDES_D_ALERTE ? `La vague arrive dans ${secondes} s` : ''
     const avis = commande.avis || alerte || (panier.paye.length && !panier.ticket.length ? 'Commande dans le panier. Elle redescendra après la vague.' : '')
     commande.haut = defiler(commande.haut, commande.choisie, LIGNES_VUES, liste.articles.length)
-    const cle = JSON.stringify([liste, argent, avis, commande.choisie])
+    const cle = JSON.stringify([liste, argent, avis, panier.paye, commande.choisie])
     if (cle === ecrite) return
     ecrite = cle
     const { choisie, haut } = commande
+    /** Un article payé reste visible quand un nouveau ticket s'ouvre. */
+    const effet = (nom: Article) => {
+      const payes = panier.paye.filter((paye) => paye === nom).length
+      return payes ? `<small class="paye">payé, dans le panier${payes > 1 ? ` × ${payes}` : ''}</small>` : `<small>${EFFETS[nom]}</small>`
+    }
     const ol = scene.querySelector<HTMLElement>('.liste ol')!
-    ol.innerHTML = liste.articles.map((a, i) => `<li class="${a.inscrits ? 'coche' : a.etat === 'disponible' ? '' : 'non'}${i === choisie ? ' ici' : ''}">${caseACocher(i)}<strong>${NOMS[a.nom]}${a.inscrits > 1 ? ` × ${a.inscrits}` : ''}<small>${EFFETS[a.nom]}</small></strong>${zh(PRODUITS[a.nom])}<b>${nombre(a.prix)}</b></li>`).join('')
+    ol.innerHTML = liste.articles.map((a, i) => `<li class="${a.inscrits ? 'coche' : a.etat === 'disponible' ? '' : 'non'}${i === choisie ? ' ici' : ''}">${caseACocher(i)}<strong>${NOMS[a.nom]}${a.inscrits > 1 ? ` × ${a.inscrits}` : ''}${effet(a.nom)}</strong>${zh(PRODUITS[a.nom])}<b>${nombre(a.prix)}</b></li>`).join('')
     ol.style.transform = `translateY(${-haut * 100}px)`
     scene.querySelector<HTMLElement>('.tour')!.style.transform = `translateY(${(choisie - haut) * 100}px)`
     scene.querySelector<HTMLElement>('.suite.haut')!.hidden = haut === 0
@@ -300,6 +305,8 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     // Cachée le temps d'une mesure, elle ne répond pas.
     if (racineDOM.hidden) return
     if (ecran !== null) {
+      // Tenue depuis le jeu, la touche n'a rien choisi ici.
+      if (e.repeat && (e.code === 'Space' || e.code === 'Enter')) return e.preventDefault()
       const sens = { ArrowUp: -1, ArrowDown: 1 }[e.code]
       const cote = { ArrowLeft: -1, ArrowRight: 1 }[e.code]
       const horsMenu = !boutons.includes(document.activeElement as HTMLButtonElement)
@@ -416,7 +423,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       dessinerJeu(etat)
       const { moment, compteARebours, panier, liste } = etat
       const secondes = Math.ceil(compteARebours * PAS)
-      const repos = moment !== 'intermede' ? '' : secondes <= SECONDES_D_ALERTE ? `La vague arrive dans ${secondes} s` : panier.ticket.length ? 'Ton ticket n’est pas payé' : panier.arrivee.length ? 'Ta commande t’attend au pied de la grue' : ''
+      const repos = moment !== 'intermede' ? '' : secondes <= SECONDES_D_ALERTE ? `La vague arrive dans ${secondes} s${panier.ticket.length ? ' : ton ticket n’est pas payé' : ''}` : panier.ticket.length ? 'Ton ticket n’est pas payé' : panier.arrivee.length ? 'Ta commande t’attend au pied de la grue' : ''
       phrase('message', message || repos)
       phrase('invite', liste?.point === 'panier' ? 'E : écrire ta commande' : invite)
       phrase('recit', recit)

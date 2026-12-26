@@ -36,7 +36,7 @@ Ce volet refuse le verrou du pointeur et, quand il est caché, ne dessine aucune
 6. Bouchonne le verrou du pointeur : `document.pointerLockElement` (getter), `canvas#scene.requestPointerLock` (pose le verrou et émet `pointerlockchange` sur `document`), `document.exitPointerLock`.
 7. Fabrique les événements : `KeyboardEvent` sur `window` avec `code` (codes de `src/jeu/touches.ts`), `MouseEvent` `mousedown` et `mouseup` sur `document` (bouton 0 : tir), `mousemove` avec `movementX`.
 
-Un Chrome piloté hors du volet se lance sans fenêtre, reçoit le bouchon de l'étape 6 avant le chargement de la page (`Page.addScriptToEvaluateOnNewDocument`) et se ferme dès l'essai fini : sous Windows, le vrai verrou enferme la souris du porteur dans le coin de son écran.
+Chrome piloté hors du volet : règles dans `docs/WORKFLOW.md`, « Outils de la machine ».
 
 `window.canton` est l'objet `diagnostic` de `src/jeu/main.ts`.
 

@@ -111,6 +111,8 @@
   .liste .coche .v { display: block; }
   .liste .non { opacity: .45; }
   .liste .non.ici { opacity: .75; }
+  .liste .non:has(.paye) { opacity: .85; }
+  .liste .paye { color: #8f1f16; opacity: 1; }
   .tour { left: 0; top: 0; transition: transform .16s; }
   .suite { font-size: 24px; line-height: 30px; }
   .ticket h3 { margin-bottom: 12px; font-size: 44px; line-height: 60px; font-weight: 400; white-space: nowrap; }
@@ -129,6 +131,8 @@
   .envoyer { color: var(--creme); }
   .envoyer.pret .brosse { fill: var(--rouille); }
   .envoyer b { inset: 0 9% 0 0; font-size: 37px; line-height: 108px; text-align: center; white-space: nowrap; }
+  /* Sous l'écriture, le cachet pâlit : il ne doit rien cacher. */
+  .feuille:has(.ticket.long, .avis:not(:empty)) .cachet { opacity: .25; }
   .aide { left: 1170px; top: 984px; width: 720px; color: var(--creme); font-size: 20px; line-height: 31px; text-align: center; text-shadow: 0 1px 5px #000; white-space: nowrap; }
   kbd { margin: 0 5px 0 12px; padding: 0 10px; border: 2.5px solid; border-radius: 46% 54% 50% 50% / 54% 48% 52% 46%; background: none; color: inherit; font: inherit; font-weight: 700; }
   kbd + kbd { margin-left: 0; }
