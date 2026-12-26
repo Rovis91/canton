@@ -94,6 +94,13 @@ test('la barricade en main se voit en blanc, en rouge si elle est refusée ; pos
   montrer(module, { ...depart, emplacements: [...depart.emplacements, posee] }, 2)
   expect([fantome.visible, enPlace().length, enPlace()[0]!.parent!.rotation.y, enPlace()[0]!.parent!.scale.x]).toEqual([false, 1, Math.PI / 12, 1])
   module.evenement!({ type: 'chute', emplacement: 'pose-1' }, { ...depart, emplacements: [...depart.emplacements, posee] })
+  // Abattue, elle bascule sur son arête sans s'enfoncer, puis se range.
+  const planches = enPlace()[0]!
+  const abattue = { ...depart, emplacements: [...depart.emplacements, { ...posee, solidite: 0, etat: 'vide' as const }] }
+  montrer(module, abattue, 10)
+  expect([planches.rotation.x > 0, planches.position.y > 0]).toEqual([true, true])
+  montrer(module, abattue, 120)
+  expect([planches.visible, planches.rotation.x, planches.position.y]).toEqual([false, 0, 0])
   // Détruite, elle laisse ses planches et sa tache d'ombre ; un mur montre un mur.
   const mur = { ...posee, nom: 'pose-2', volume: { ...volume, centre: [66.5, 1.5, 13.5] as Volume['centre'] }, sorte: 'mur' }
   montrer(module, { ...depart, emplacements: [...depart.emplacements, { ...posee, solidite: 0, etat: 'vide' as const }, mur] }, 120)
