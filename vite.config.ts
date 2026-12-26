@@ -31,5 +31,6 @@ export default defineConfig({
   // L'échantillon de l'étape 3 suit les règles d'avant la carte : gardé pour mémoire, plus contrôlé (seul son calcul de poids sert encore).
   // Délai large : la machine du projet est lente quand plusieurs choses tournent, et les tests rejouent de longues parties.
   // `.claude/` : les copies de travail d'autres sessions (une autre branche) ne sont pas les tests de celle-ci.
-  test: { environment: 'node', testTimeout: 120_000, exclude: ['**/node_modules/**', '**/dist/**', '.claude/**', 'outils/echantillon.test.ts', 'src/echantillon/!(poids).test.ts'] },
+  // Trois processus au plus : plusieurs sessions partagent la mémoire de la machine du porteur.
+  test: { environment: 'node', maxWorkers: 3, testTimeout: 120_000, exclude: ['**/node_modules/**', '**/dist/**', '.claude/**', 'outils/echantillon.test.ts', 'src/echantillon/!(poids).test.ts'] },
 })

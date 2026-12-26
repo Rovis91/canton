@@ -49,6 +49,7 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
       main.ranger()
       mobiles.remettre()
       effets.effacer()
+      quartier.rouvrir()
     },
   }
 }

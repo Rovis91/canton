@@ -10,7 +10,7 @@ Première partie jouée par le porteur, le matin du 2026-12-26 ; ses mots sont d
 |---|---|---|
 | Une phrase d'ouverture, tyrolienne contre un mur, la vue suit le câble (#61) | E4 | fait. Le texte s'affichait : trois clics suffisaient à le passer sans le voir, c'est la cause la plus probable. Un clic ne compte plus avant 1,5 s, et la phrase reste écrite au début de la descente |
 | | | Relecture de `e9c4924` (#61, #62) : FAIL le 2026-12-26, aucun défaut en jeu ; réglages du corps à corps absents de la difficulté, six règles sans essai. Corrigé au commit suivant. Mineurs laissés : le coup se juge vu de dessus, sans la hauteur du regard ; le cahier § 4 est repris avec la pose libre ; pas de son encore pour le gong ni la mailloche |
-| Un gong à côté de la grue lance la vague ; corps à corps (#62) | E4 | fait, touche F. On frappe avec la mailloche du gong (« Oui, la mailloche ») ; dessin provisoire en attendant celui des objets |
+| Un gong à côté de la grue lance la vague ; corps à corps (#62) | E4 | fait, touche F. On frappe avec la mailloche du gong (« Oui, la mailloche ») ; dessin provisoire en attendant celui des objets. Retour du porteur : « il faut enlever l'arme pendant l'animation », fait : l'arme à feu s'efface au début du coup et remonte à la fin (`mains: false`) |
 | Dégâts doublés à la tête, zones de touche (#63) | E4, goules | fait : le tir et la mailloche jugent la tête là où l'écran la dessine (`tetes()` du module des goules, passé à `Partie.avancer`). `MESURES` (`zones.ts`) ne sert plus qu'aux robots et à la simulation, sans image |
 | | | Relecture de `b724b37` : FAIL le 2026-12-26, essais manquants (mort, corps à corps, profil), ajoutés à la fusion des goules ; vérification limitée de `ab0079d` (#61, #62) : PASS. Mineur laissé : le point de l'événement `touche` d'un coup de mailloche est toujours à 70 % de la hauteur |
 | De vrais escaliers (#64) | E4, objets | formes faites sur `claude/v1-escaliers` (`19b3870`), à fusionner avec l'habillage des objets, pas avant |
@@ -18,7 +18,7 @@ Première partie jouée par le porteur, le matin du 2026-12-26 ; ses mots sont d
 | Pose libre des barricades, tourelles, objets (#66) | E4 | rien codé : chiffrage et quatre questions envoyés le 2026-12-26 |
 | Son du pistolet, pas de course | son | fusionné (`95e4850`) : pistolet A, `tir.wav` retiré, pas plus lents et moins forts. Puis gong, mailloche, poulie, achat refusé, livraison (`80f8fbf`) ; la grenade a ses sons, elle attend son lot |
 | Variantes, animations et morts des goules | goules | trois corps et vingt-quatre apparences fusionnés (`3fb0289`) ; les réactions et morts selon la zone touchée restent à venir |
-| Lumière, destruction, vie du décor, habillage du gong et des escaliers | objets | lumière fusionnée (`61a06b1`) : salles sombres, l'œil s'y habitue, soleil en rayons ; le reste à venir |
+| Lumière, destruction, vie du décor, habillage du gong et des escaliers | objets | lumière et gravats fusionnés (`5cdddcd`) : salles sombres, l'œil s'y habitue, soleil en rayons, murs et toits tombés au sol ; le reste à venir. **Images en retard à remesurer au calme** : 3,0 % à 11 h 50 avant les gravats, puis de 15 à 91 % à midi, avec ou sans eux, la machine étant occupée par d'autres sessions |
 | Accueil, interface, pause | interface (session neuve) | à fusionner |
 | Grenades | grenades (session neuve) | à fusionner |
 
@@ -510,12 +510,13 @@ Hors du jeu :
 
 Issue #40, branche `claude/objets-3d-textures-fcb9e2`, fusionnée par l'assemblage dans `v1`. **Le décor et les armes sont dans le jeu depuis la nuit du 2026-12-26.**
 
-**Fait, tout le quartier, ce qui y change et les trois armes** : 101 fiches, 143 modèles figés posés 2681 fois, 18 modèles qui changent en jeu, trois armes et les mains qui les tiennent, 21 matières, tout fabriqué par script. Page `objets.html`, le catalogue, ouverte par `Lancer Objets.cmd` (port 4186) : elle montre les mêmes modules que le jeu.
+**Fait, tout le quartier, ce qui y change et les trois armes** : 106 fiches, 154 modèles figés posés 2932 fois, 18 modèles qui changent en jeu, trois armes et les mains qui les tiennent, 21 matières, tout fabriqué par script. Page `objets.html`, le catalogue, ouverte par `Lancer Objets.cmd` (port 4186) : elle montre les mêmes modules que le jeu.
 
 - **Dans le jeu** : une seule entrée, `src/objets/brancher.ts`, qui suit le contrat de `src/jeu/modules.ts`. Derrière : `quartier.ts` (le lieu, sa lumière cuite, le ciel, l'eau, la pluie, les reflets), `mobiles.ts` (barricades et cadres, cassables, bidons, munitions, panier), `enMain.ts` (les armes). Tout suit l'état de la partie ; les durées de recharge sont les siennes.
 - Les goules prennent les mêmes images par `chargerCommun(moteur)`. `qualite.reduite = true` allège l'image pour une carte graphique lente.
 - Liste de référence : `OBJETS_3D.md`. Mode d'emploi du porteur : `MODE_D_EMPLOI_OBJETS.md`. Sources : `recherche/objets-epoque-canton.md`. Chiffres : `recherche/mesures-objets.md`.
 - **Style commun à tout le jeu** (demandé par le porteur le 2026-12-26 : les personnages ne collaient pas aux objets) : un fichier de réglages, `src/style/style.json`, une matière, un contrôle, une notice, `STYLE.md`. Cette session seule les modifie. Relu : FAIL le 2026-12-26 (normales nulles acceptées, vêtement droit refusé), corrigé ensuite ; décor et armes : PASS le même jour, sur `2c5a683`.
+- **Lumière des salles, relue par un sceptique neuf** : FAIL le 2026-12-26 sur `61a06b1` (un tir près d'un mur blanchissait l'écran d'une salle ; l'œil se refermait contre un mur), corrigé dans la livraison des gravats, sans nouvelle relecture ; `src/style/oeil.test.ts` garde le second. Reste chez l'assemblage : mailloche, poulie et gong de secours (`src/jeu/affichage.ts`) ne suivent pas l'œil.
 - **Module du jeu, relu par un sceptique neuf** : FAIL le 2026-12-26 sur `afd59de` (armes visibles pendant l'ouverture ; décor laissé dans la scène par un chargement raté), corrigé dans `ccbf6fa` et vérifié par lui. Ses mineurs visibles en jeu (trous de balle en l'air, éclair figé à la mort) : `bd60b0b`, sans nouvelle relecture ; `src/objets/brancher.test.ts` les garde. Restent, côté assemblage : un module arrivé après le délai de chargement, ou débranché en pleine partie, laisse ses objets dans la scène.
 - Scripts : `outils/blender/style/` (commun à tout le jeu ; `matieres.py` fabrique les images) et `outils/blender/decor/` : `fabriquer.py` (modèles, poses, lumière), `fabriquer_mobiles.py`, `fabriquer_armes.py`, `fabriquer_mains.py`, puis `lister.py` (recopie les fiches dans `OBJETS_3D.md`).
 - Rien n'est posé à la main dans Blender : `quartier.py` lit une copie du plan (`quartier.json`, carte E4 à `8926c52`) et place tout. La carte change : recopier le plan, relancer `fabriquer.py` (douze minutes, presque tout pour la lumière).
@@ -537,10 +538,11 @@ Issue #40, branche `claude/objets-3d-textures-fcb9e2`, fusionnée par l'assembla
 10. Un cadre orange reste toujours visible à chaque emplacement ; la barricade abattue tombe et disparaît, un cassable laisse ses débris. Les boîtes de munitions sont kaki, pas orange : l'orange ne dit que cadres, bidons et panier.
 11. Le joueur a des gants de travail en coton et les manches d'une veste bleue. `HISTOIRE.md` n'en dit rien ; le porteur peut les refuser sans rien changer d'autre.
 12. Gardés du premier lot : panier au câble, souffle venu de l'est, ligne de crue à 1,1 m, mât de levage en bambou.
+13. Rien ne manque sans raison (avis du porteur sur la V1 : « il manque un mur, mais il est passé où le mur ? ») : sous chaque toit crevé sa charpente et ses tuiles, dans huit grandes baies un bout de mur effondré avec ses briques, dans neuf autres un battant arraché, au pied des murs leur enduit (`decombres`, dans `quartier.py`).
 
 **Que le porteur peut juger** : tout l'aspect, avec les cinq questions du mode d'emploi. Sa liste « À revoir » suffit.
 
-**Mesuré** : 0,6 à 3,3 % d'images en retard avec trente goules en 1920 × 1080, machine au calme (seuil 5 %) ; 0,1 % en image allégée. Machine occupée par autre chose, le seuil n'est plus tenu. Jeu entier : 13,30 Mo compressés pour 15, dont 8,87 pour le décor et les armes.
+**Mesuré** : 0,6 à 3,3 % d'images en retard avec trente goules en 1920 × 1080, machine au calme (seuil 5 %) ; 0,1 % en image allégée. Machine occupée par autre chose, le seuil n'est plus tenu. Jeu entier : environ 13,43 Mo compressés pour 15.
 
 **Vu à l'écran, module du jeu** : trois armes et leur visée, recharge, éclair, bidon posé, allumé, explosé, cloison, palissade et caisses qui tombent, barricade posée, abîmée, abattue, munitions, panier qui repart, fusil livré, trente goules, mort du joueur.
 

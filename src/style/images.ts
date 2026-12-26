@@ -60,6 +60,15 @@ export async function chargerLumiere(url: string) {
   return t
 }
 
+/** Les affiches, les avis et les peintures murales (outils/blender/decor/papiers.py). Réduits de loin : sans quoi les lettres scintillent. */
+export async function chargerPapiers(url: string) {
+  const t = await new THREE.TextureLoader().loadAsync(url)
+  t.flipY = false
+  t.wrapS = t.wrapT = THREE.RepeatWrapping
+  t.anisotropy = 4
+  return t
+}
+
 /** La lumière des lieux, pour ce qui bouge. grille : `sondes` de quartier.json. */
 export const chargerSondes = async (url: string, grille: Omit<Sondes, 'image'>): Promise<Sondes> => ({ ...grille, image: await chargerLumiere(url) })
 
@@ -77,12 +86,18 @@ export function mesurerJour({ image, debut, nombre }: Sondes) {
     for (let face = 0; face < 6; face++) somme += (points[((n * nz + j) * nx * 6 + face * nx + i) * 4 + 1]! / 255) ** 2.2
     return somme / 6 / style.lumiere.exposition
   }
-  const borne = (v: number, haut: number) => Math.min(haut, Math.max(0, v))
   return ({ x, y, z }: THREE.Vector3) => {
-    const n = y < 3.4 ? 1 : 3 // à hauteur d'œil, au rez-de-chaussée ou à l'étage
     const [i, j] = [Math.round((x - debut[0]!) / pas), Math.round((z - debut[1]!) / pas)]
-    let somme = 0
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) somme += jour(n, borne(i + a, nx - 1), borne(j + b, nz - 1))
-    return somme / 9
+    const etage = Math.min(1, Math.max(0, y - 3.4)) // à hauteur d'œil : du rez-de-chaussée à l'étage, sans saut dans l'escalier
+    const autour = (n: number) => jourAutour((a, b) => jour(n, a, b), i, j, nx, nz)
+    return (etage < 1 ? (1 - etage) * autour(1) : 0) + (etage > 0 ? etage * autour(3) : 0)
   }
+}
+
+/** Le jour des neuf sondes voisines, au milieu du classement : contre un mur, celles de la rue ne comptent pas. */
+export function jourAutour(lire: (i: number, j: number) => number, i: number, j: number, nx: number, nz: number) {
+  const borne = (v: number, haut: number) => Math.min(haut, Math.max(0, v))
+  const neuf: number[] = []
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) neuf.push(lire(borne(i + a, nx - 1), borne(j + b, nz - 1)))
+  return neuf.sort((a, b) => a - b)[4]!
 }
