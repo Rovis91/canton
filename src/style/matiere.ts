@@ -354,7 +354,7 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
           // que le soleil seul est déjà à l'ombre d'un mur.
           float face = dot(n, ${vec3(SOLEIL.toArray())}) * ${f(LUMIERE.soleil.force / Math.PI)};
           if (face > 0.0) {
-            float cache = (1.0 - texture(ombres, vSoleil)) * smoothstep(0.9, 1.1, l.g / face);
+            float cache = (1.0 - texture(ombres, vSoleil)) * smoothstep(0.88, 1.0, l.g / face);
             l = max(l - ${vec3(LUMIERE.soleil.couleur)} * face * cache, l * 0.1) * (1.0 - 0.45 * cache); // la pièce cache aussi une part du ciel
           }
         #endif

@@ -88,9 +88,10 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
   /** Au-delà : les barricades que le joueur a posées pendant cette partie. */
   const DU_DECOR = emplacements.length
   const ombrer = creerOmbresAuSoleil(moteur)
-  ombrer([]) // le programme et l'image sont prêts avant la partie
+  ombrer(emplacements.map((e) => e.etats[0]!)) // le programme et l'image sont prêts avant la partie
   /** Une pièce est arrivée, partie, abîmée ou déplacée : son ombre au soleil est à refaire. */
   let aOmbrer = true
+  moteur.domElement.addEventListener('webglcontextrestored', () => void (aOmbrer = true)) // l'image revient vide : tout serait à l'ombre
   /** Ce qu'il a en main, monté d'avance : le sortir ne fige pas l'image. */
   const fantome = creerFantome()
   const enMain = new THREE.Group()
@@ -234,9 +235,10 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
           if (e.chute.t >= 1) [quoi.visible, quoi.rotation.x, quoi.position.y, e.chute] = [false, 0, 0, null]
         }
         if (lu && e.vigies.length) {
-          const [x, , z] = lu.volume.centre // elle se déplace entre deux vagues
-          aOmbrer ||= e.groupe.position.x !== x || e.groupe.position.z !== z
-          placer(e.groupe, lu.volume, e.sorte)
+          const { position: { x, y, z }, rotation } = e.groupe, cap = rotation.y
+          placer(e.groupe, lu.volume, e.sorte) // elle se déplace entre deux vagues
+          const { position: ici } = e.groupe
+          aOmbrer ||= ici.x !== x || ici.y !== y || ici.z !== z || rotation.y !== cap
           for (const v of e.vigies) battre(v, lu, e.groupe.rotation.y, dt)
         }
         // Frappé, il tremble.
