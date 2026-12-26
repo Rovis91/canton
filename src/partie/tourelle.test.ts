@@ -336,6 +336,28 @@ test('S14 : plus loin que le joueur, à l’écart de lui, elle ne détourne pas
   expect(await trajet({}, 1e6, (partie) => poser(partie, 2.9, 7.4))).toEqual(['coup'])
 })
 
+test('S14 : au bout d’une passerelle au-dessus du vide, la goule venue de biais la rejoint', async () => {
+  // La goule et le joueur sont à 22,5° de la passerelle, entre deux des huit points d'approche ; le joueur est deux fois plus loin.
+  const biais = (d: number) => ({ x: d * Math.sin(Math.PI / 8), z: d * Math.cos(Math.PI / 8) })
+  const paves: Decor['paves'] = [pave('sol', [0, -0.5, 18], [30, 1, 30]), pave('sol', [0, -0.5, 1], [1.6, 1, 4])]
+  const difficulte = { ...COSTAUDS, vagues: [{ goules: 1, brutes: 0, entrees: [0], cadence: 1 }], tourelle: { ...B.tourelle, solidite: 1e6, degats: 0.001 } }
+  const partie = await creerPartie({ decor: { paves, depart: { x: 0, z: 2.6 }, entrees: [{ ...biais(8), pieds: 0 }] }, difficulte, kitsTourelle: 1 })
+  poser(partie, 0, 0)
+  jouer(partie, 60, { avant: 1, lacet: Math.PI })
+  const but = biais(22)
+  for (let n = 0; n < enPas(10) && Math.hypot(but.x - partie.etat.joueur.x, but.z - partie.etat.joueur.z) > 0.3; n++)
+    jouer(partie, 1, { avant: 1, lacet: Math.atan2(partie.etat.joueur.x - but.x, partie.etat.joueur.z - but.z) })
+  jouer(partie, 40, { ecourter: true })
+  const vises = new Set<unknown>()
+  let premier: string | undefined
+  for (let n = 0; n < enPas(20) && !premier; n++) {
+    premier = jouer(partie, 1).find((e) => e.type === 'frappe' || e.type === 'coup')?.type
+    for (const e of partie.etat.ennemis) vises.add(e.vise)
+  }
+  expect([premier, vises.size]).toEqual(['frappe', 1])
+  partie.liberer()
+})
+
 test('S14 : derrière une barricade, la goule fait un petit détour, et la casse s’il est long', async () => {
   const court = trajet({ depart: { x: 3, z: 3.6 }, entrees: [{ x: 3, z: -20, pieds: 0 }] }, 1e6, (partie) => {
     poser(partie, 3, 5.6)

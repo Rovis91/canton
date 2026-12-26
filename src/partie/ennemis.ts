@@ -403,6 +403,10 @@ export function creerEnnemis(
   function* abordsDeLaTourelle(volume: Volume, depuis: { x: number; z: number }) {
     const pied = volume.centre[1] - volume.taille[1] / 2
     const bas = ECART_HAUTEUR - 0.2
+    // Les huit mêmes points d'où que vienne la goule, ceux que vérifie la pose : au bord du vide, un angle entre deux n'en trouverait aucun.
+    const huitieme = Math.PI / 4
+    const cap = Math.round(Math.atan2(depuis.x - volume.centre[0], depuis.z - volume.centre[2]) / huitieme) * huitieme
+    depuis = { x: volume.centre[0] + Math.sin(cap), z: volume.centre[2] + Math.cos(cap) }
     for (const sol of abords(volume, depuis, pied, 0.4, true)) if (decouverte(volume, sol)) yield sol
     for (const sol of abords(volume, depuis, pied - (0.4 + bas) / 2, (bas - 0.4) / 2, true)) if (decouverte(volume, sol)) yield sol
   }
