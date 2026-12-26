@@ -47,6 +47,18 @@ test('des Ogg Vorbis mono à 48 kHz', () => {
 })
 
 // La part du son dans les 15 Mo du jeu : 1,5 Mo pour la V1, 2 depuis E5 (mur, sprinteuse, victoire, tourelle).
+test('la radio : la liste dit les morceaux du dossier et leur durée, et le registre leurs droits', () => {
+  const dossier = new URL('../public/radio/', import.meta.url)
+  const liste: { fichier: string; duree: number }[] = JSON.parse(readFileSync(new URL('morceaux.json', dossier), 'utf8'))
+  expect(liste.map((m) => m.fichier)).toEqual(readdirSync(dossier).filter((nom) => nom !== 'morceaux.json').sort())
+  for (const { fichier, duree } of liste) {
+    const contenu = readFileSync(new URL(fichier, dossier))
+    // La dernière page Ogg porte le nombre d'échantillons ; la fréquence est dans l'en-tête.
+    expect(Number(contenu.readBigInt64LE(contenu.lastIndexOf('OggS') + 6)) / contenu.readUInt32LE(40), fichier).toBeCloseTo(duree, 0)
+  }
+  expect(readFileSync(new URL('../docs/SONS.md', import.meta.url), 'utf8')).toContain('`public/radio/01.ogg` à `09.ogg`')
+})
+
 test('poids : 3 Mo au plus pour tous les candidats, 2 Mo au plus avec un seul par son, même les plus lourds', () => {
   const poids = (liste: string[]) => liste.reduce((s, nom) => s + octets.get(nom)!.length, 0)
   const parSon = new Map<string, Map<string, string[]>>()

@@ -15,6 +15,7 @@ Sommaire
   4. Textes des licences communes : Apache-2.0, Unicode-3.0
   5. meshoptimizer, qui décode les corps des goules (fourni par le paquet three)
   6. Les polices de l'interface : Merienda, Noto Serif, Noto Serif TC
+  7. La musique de la radio
 
 
 ==============================================================================
@@ -2821,3 +2822,11 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+==============================================================================
+7. LA MUSIQUE DE LA RADIO
+==============================================================================
+
+radio/01.ogg à radio/09.ogg : neuf morceaux d'un disque de chansons chinoises des années 1960, apporté par le
+porteur du projet, qui le déclare dans le domaine public. Interprètes, label et page d'origine inconnus ; cette
+déclaration n'a pas été vérifiée. Ces morceaux ne sont pas couverts par la licence CC0 des sons de la section 1.

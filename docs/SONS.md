@@ -130,4 +130,12 @@ Fusil de chasse, lu le 2026-12-26 : [article d'un connaisseur sur les fusils de 
 
 ### Musiques
 
-Aucune dans le jeu : « jamais » (porteur, 2026-12-25). Il apportera lui-même des morceaux s'il en veut. Le gong et la nappe qu'il a aimés servent aux vagues ; le guqin, le pipa et l'erhu sont écartés (historique : `9866357`).
+Pas de musique de fond : « jamais » (porteur, 2026-12-25). La seule est celle de la radio qu'on allume (#82), apportée par lui :
+
+| Fichiers | Ce que c'est | Origine | Droits |
+|---|---|---|---|
+| `public/radio/01.ogg` à `09.ogg` | neuf morceaux d'un disque de chansons chinoises des années 1960, 27 minutes, 5,8 Mo | fichier du porteur, « Extremely Good 1960s Chinese _Pop_ _Rock_ Record - Full Album.mp3 » ; interprètes, label et page d'origine inconnus | **domaine public selon le porteur** (2026-12-26 : « Je t'ai dit que c'était libre de droit. Donc, mets-le dans le repo »). Pas vérifié : disque introuvable par une recherche sur le web ; l'auteur du son l'a averti que les chansons peuvent être protégées même si l'enregistrement ne l'est plus. Ce n'est pas du CC0 |
+
+Découpés aux blancs de plus de 3,5 s (une pause de 2 s, à 5:01 du disque, est restée dans le morceau 2), mono, 300 à 4500 Hz, 16 kHz, Ogg Vorbis 28 kbit/s environ, niveau amené à −20 dB, sans étiquette. `morceaux.json` donne le nom et la durée de chacun. Pour retirer cette musique : vider `public/radio/`, la radio souffle.
+
+Le gong et la nappe qu'il a aimés servent aux vagues ; le guqin, le pipa et l'erhu sont écartés (historique : `9866357`).
