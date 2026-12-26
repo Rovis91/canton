@@ -43,7 +43,7 @@ D'après Don Carson, [« Environmental Storytelling »](https://www.gamedevelope
 | Pourquoi tu ne repars pas | Partir, ce serait les laisser se tourner vers les tiens. C'est un choix, pas un obstacle |
 | « Bruit voulait dire danger » | À part la vieille musique des haut-parleurs, rien d'autre ne fait de bruit dans le quartier : tout autre bruit est une goule, ou toi. Fragile : l'ennemi va vers le joueur, qu'il fasse du bruit ou non (`IDEES.md`, « les ennemis suivent le bruit ») |
 | Vagues de plus en plus dures | Ton bruit porte de plus en plus loin : chaque groupe vient de plus loin, plus nombreux. Quinze en tout ; les dernières viennent des quartiers voisins |
-| Intermède, gong | Le calme, c'est le temps que le groupe suivant arrive, et celui d'un voyage du panier. L'écourter, c'est frapper le gong du quai, qui porte plus loin qu'un pas. Fragile : un coup de feu pendant le calme n'appelle rien |
+| Intermède, gong | Rien ne vient tant que tu ne sonnes pas : tu choisis l'heure, pas la tâche. Le gong est sur la place, de l'autre côté du marché. Il annonçait les bacs, au quai ; mais sonner au bord de l'eau, c'était les appeler juste en face des tiens. Un sonneur d'avant l'a porté là, loin du canal. Fragile : un coup de feu pendant le calme n'appelle rien |
 | Panier | Le seul lien avec les tiens. Il ne voyage qu'au calme, et son aller-retour dure une vague |
 | Argent, prime | Fragile : l'argent n'a plus cours depuis quarante ans. Le chiffre reste un chiffre |
 | Atouts, armure | Ce que les tiens envoient : un remède, une sangle, des outils ; le gilet rembourré des porteurs du quai |
@@ -94,7 +94,7 @@ Un chiffon orange à chacune : les leurs le leur ont noué, trempé dans l'antir
 **Les signes, lieu par lieu.** Chaque trace porte son temps entre parenthèses.
 
 - **Quai et halle aux poissons** : le câble et, au pied de la grue, le panier au bout de sa corde (après) ; la grue (avant) ; le poste de l'armée et des valises entassées du côté de la ville (pendant) ; un étal de poissonnier, ses couteaux pris dans la vase sèche (pendant) ; un vélo-taxi abandonné devant le poste (pendant) ; en face, l'autre rive dans la brume (après).
-- **Place du marché** : la pompe condamnée, marquée du bol barré (après) ; des étals aux auvents pourris (avant) ; des paniers renversés par le pillage (après).
+- **Place du marché** : le gong du quai, porté là par un sonneur (après) ; la pompe condamnée, marquée du bol barré (après) ; des étals aux auvents pourris (avant) ; des paniers renversés par le pillage (après).
 - **Cour au banian et logis** : le banian qui avale une fenêtre (après) ; du linge pourri sur ses fils (pendant) ; une porte murée, un bol devant (après) ; une table de pierre et ses tabourets (avant) ; l'affiche de la sentinelle, délavée (pendant).
 - **Halle et mezzanine** : la bannière des récoltes au-dessus de comptoirs vides (pendant) ; la verrière crevée, la pluie, des fougères (pendant, puis après) ; en haut de l'escalier A, des entailles sur le pilier, laissées par les sonneurs d'avant (après) ; entre deux enseignes, le quai et l'autre rive.
 - **Entrepôt, escalier D** : la baie de manutention et son palan, raison du pont D (avant) ; des caisses de l'armée (pendant).
@@ -107,7 +107,7 @@ Un chiffon orange à chacune : les leurs le leur ont noué, trempé dans l'antir
 | Scène | Ce qu'on voit | Ce qu'elle raconte |
 |---|---|---|
 | Le pot de peinture (après) | au mur de l'entrepôt, des pots de peinture séchée, bruns et ternes, un bâton, une corde, trois lambeaux orange encore noués, petits, jamais à la forme d'un corps | les familles ont trempé ici les chiffons de leurs malades. Ce que tu abats a été aimé |
-| Les mailloches au clou (après) | à côté du gong, une planche à sept clous : quatre vieilles mailloches, trois clous vides | d'autres ont tenu celle que tu as en main ; tous ne l'ont pas raccrochée. On ne dit jamais pourquoi |
+| Les mailloches au clou (après) | à côté du gong, qu'elles ont suivi sur la place, une planche à sept clous : quatre vieilles mailloches, trois clous vides | d'autres ont tenu celle que tu as en main ; tous ne l'ont pas raccrochée. On ne dit jamais pourquoi |
 | Quelqu'un dans la grue (pendant) | en levant les yeux, une porte ficelée en travers des bambous, une bassine, une couverture en lambeaux | la nuit de la crue, quelqu'un s'est réfugié là-haut et a attendu. Aucun corps. N'ajouter aucune corde qui pende : le joueur croirait pouvoir y grimper |
 | La file d'attente (pendant) | le long du mur, une meule, une marmite fêlée, de grosses pierres, à intervalles réguliers jusqu'aux barbelés du poste, un trait peint au mur pour chacune | on attendait des jours le droit de partir ; le soir, on laissait un objet lourd pour garder sa place. Les bombes sont tombées avant |
 | Le coin des porteurs (avant) | pendus haut au mur, un gilet rembourré, une corde de taille, des perches | c'est la tenue de la brute : elle travaillait ici |

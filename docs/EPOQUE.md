@@ -324,7 +324,7 @@ Rien n'a été fabriqué dans le quartier depuis les bombes. Voici qui y a touch
 | Poulie et harnais | sur le câble | tu es arrivé par là | poulie de bois cerclée de fer, sangle de toile (prop.) |
 | Panier | au pied de la grue | commande, paiement, livraison | grand panier rond de bambou, comme ceux des porteurs, marqué d'orange (prop.) |
 | Papier de la commande | dans le panier | le porteur : « tu écris sur un petit papier » | un dos de page de vieux livre de comptes, un bout de charbon (prop.) |
-| Gong et sa mailloche | à côté de la grue | il appelle la vague ; la mailloche sert aussi au corps à corps (porteur, 2026-12-26) | un gong de veilleur de nuit, bronze terni ; mailloche de bois à tête entourée de toile (prop.) |
+| Gong et sa mailloche | place du marché | il appelle la vague ; pourquoi là : `HISTOIRE.md`, « Intermède, gong » ; la mailloche sert aussi au corps à corps (porteur, 2026-12-26) | un gong de veilleur de nuit, bronze terni ; mailloche de bois à tête entourée de toile (prop.) |
 | Planche aux mailloches | clouée à un piquet, à côté du gong | des sonneurs d'avant y ont raccroché la leur | vieille planche, sept clous, quatre mailloches usées (prop.) |
 | Pots d'antirouille, bâton, corde, lambeaux | mur de l'entrepôt, à droite de la grande porte, vue du quai | `HISTOIRE.md`, « Les scènes du quai de la grue » | pots bruns du magasin, peinture séchée, brunie ; toile raidie, orange (prop.) |
 | Planches d'un kit de barricade | là où le joueur la pose | des planches neuves, donc venues d'en face | planches sciées à la main, espacées, chevilles ou clous forgés (prop.) |

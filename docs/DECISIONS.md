@@ -27,7 +27,8 @@ Les choix encore valables, par sujet, avec leur raison. Une décision remplacée
 | 2026-12-25 | Une relance démarre au pied de la grue | Ses réponses sur l'histoire |
 | 2026-12-26 | Pistolet : 8 balles, coup par coup. Fusil de chasse à deux canons à la place du fusil à pompe : deux coups rapprochés, puis rechargement | « on passe a 8, je veux une vraie arme qui a existé » ; « fusil de chasse à deux canons, ou autre arme chinoise d'epoque si c'est plus logique » |
 | 2026-12-26 | L'ouverture est une seule phrase, « Vous avez été désigné comme le sonneur » ; le câble arrive contre le mur de l'entrepôt, la vue suit le câble | Après sa première partie (#61) |
-| 2026-12-26 | Un gong à côté de la grue appelle la vague ; corps à corps avec sa mailloche, touche F ; l'arme s'efface pendant le geste | « Oui, la mailloche » ; « il faut enlever l'arme pendant l'animation » (#62) |
+| 2026-12-27 | Le gong passe du quai à la place du marché, et aucune vague ne part seule : elle attend qu'on le frappe. Remplace le gong à côté de la grue (2026-12-26) et le calme de 45 s ; le trajet jusqu'au panier n'est plus un dilemme, puisque rien ne presse | « Deplace le gong sur la place de l'autre coté , d'ailleurs enleve le debut automatique des vagues ». Il voulait forcer le joueur à se promener dans la carte |
+| 2026-12-26 | Corps à corps avec la mailloche du gong, touche F ; l'arme s'efface pendant le geste | « Oui, la mailloche » ; « il faut enlever l'arme pendant l'animation » (#62) |
 | 2026-12-26 | La tête compte double, pour une balle comme pour un coup ; un ennemi touché dit sa zone (tête, buste, bras, jambes) | « dégât ×2 à la tête, obligatoire » (#63) |
 | 2026-12-26 | Une balle ne touche que le corps dessiné, pas le gabarit des déplacements | #63, « là où le corps se voit » : une voisine prenait les tirs à la tête |
 | 2026-12-26 | La commande est un ticket de caisse : molette, on ajoute, on enlève, total en bas, l'argent part en payant. Le ticket oublié attend l'intermède suivant (auteur) | « ça mette une somme totale à la fin, comme un ticket de caisse » (#65) |
@@ -103,7 +104,7 @@ Les choix encore valables, par sujet, avec leur raison. Une décision remplacée
 | 2026-12-25 | Aucune date ni événement réel dans le jeu | « Garde-la, sans date ». L'histoire ressemble à un vrai bombardement de 1950 sur cette berge et à la crue de 1915 (`EPOQUE.md`) |
 | 2026-12-26 | L'histoire est validée. Son rétro-futurisme est l'atome : des piles atomiques rares, les braises. L'ambiance seule est reprise du jeu qu'il cite | « elle est validée » ; « L'atome, je veux garder la vibe énergie et guerre nucléaire […] » |
 | 2026-12-26 | L'atome se voit dans le quartier : lampes à braise, supports et coffre vides, horloge, radio, consignes en dessins, pièce murée ; la tourelle marche à braise. Aucune règle ne change | « Oui, tout ». Il demandait que chaque objet ait sa logique et raconte quelque chose, sans mare radioactive (#81) |
-| 2026-12-27 | Six scènes au quai de la grue (`HISTOIRE.md`), dont trois lambeaux orange, exception à la règle 6. La sixième, l'amarre tranchée, est gardée : la session mère lui a rappelé le raid réel de 1950 et proposé de l'écarter, il n'a rien objecté | « Il faut que les décors raconte des histoires » ; « Toutes les scenes me vont » ; « Oui, orange » |
+| 2026-12-27 | Six scènes au quai de la grue (`HISTOIRE.md`), dont une a suivi le gong sur la place, et trois lambeaux orange, exception à la règle 6. La sixième, l'amarre tranchée, est gardée : la session mère lui a rappelé le raid réel de 1950 et proposé de l'écarter, il n'a rien objecté | « Il faut que les décors raconte des histoires » ; « Toutes les scenes me vont » ; « Oui, orange » |
 | 2026-12-26 | Interface gravée, vieux papiers, sans chiffres en pause, sans le nombre de goules restantes, icônes en jeu, numéro de vague au lancement seulement | « Oui, vas-y » ; « enlève le truc de encore X » |
 | 2026-12-26 | Le chinois de l'interface et du décor n'est pas relu, même avant publication ; il a été prévenu des mots douteux. Les écritures gratuites de l'interface sont acceptées | « la relecture ça sera pas fait » ; « Je ne ferais pas relire le chinois » |
 
@@ -156,7 +157,7 @@ Tout est réversible. Une ligne sort quand il l'accepte (elle passe plus haut) o
 | Haut-parleurs | Leur nombre et leurs places, celui de la place laissé muet ; un tirage par partie ; ils n'attirent pas les goules | `HISTOIRE.md`, « Les objets de l'atome » ; cahier § 5 |
 | Objets | Ils arrêtent comme un bloc droit à leur taille, même posés de biais | `src/partie/xiguan.ts`, `OBJETS` |
 | Bidons | Trois sont hors du quai et de l'entrepôt : roulés là par d'anciens sonneurs, comme pièges, rayés d'orange | `src/partie/xiguan.ts` |
-| Trajet au panier | Seuil d'un tiers de l'intermède depuis le point le plus loin | `outils/carte.ts`, `SEUIL_TRAJET` |
+| Trajet au panier | Seuil de 15 s au sprint depuis le point le plus loin | `outils/carte.ts`, `SEUIL_TRAJET` |
 | Décor | Un seul état de destruction, le plus abîmé ; salles sombres où l'œil s'habitue ; boutiques murées au sud de la place et maisons closes autour, pour ne pas voir le vide ; ni palettes ni rideaux de fer | `outils/blender/decor/quartier.py` |
 | Traces des sonneurs | Couchages, comptes de nuits, plan de tour, flèches vers le gong | `outils/blender/decor/objets_vie.py`, `papiers.py` |
 | Mains du joueur | Gants de travail en coton, manches d'une veste bleue | `outils/blender/decor/mains.py` |
@@ -165,6 +166,6 @@ Tout est réversible. Une ligne sort quand il l'accepte (elle passe plus haut) o
 | Atome | La fiction des braises et de la vigie, la place des objets, l'horloge, l'émetteur sans personne qui repasse la même musique d'attente | `HISTOIRE.md`, `EPOQUE.md` § 5 |
 | Son | Rechargement A du fusil de chasse, gong au début d'une vague et nappe à la fin, rechargement du fusil d'assaut monté faute de mieux ; bidons, panier, crayon, gong, mailloche, poulie et grenade choisis sur mesures, sans écoute | `src/son/jeu.ts`, `CHOIX_DU_JEU` |
 | Échos | Taille et matière de chaque zone d'après le plan | `src/son/zones.ts` |
-| Interface | Écran de fin ; compte à rebours des dix dernières secondes ; « E : écrire ta commande » ; atouts en sceaux, kits en planches ; volume de départ. Disparus avec l'ancienne page : le nom de l'arme, la liste des armes portées, la commande en route pendant la vague | `src/interface/`, `src/jeu/main.ts` |
+| Interface | Écran de fin ; « E : écrire ta commande » ; atouts en sceaux, kits en planches ; volume de départ. Disparus avec l'ancienne page : le nom de l'arme, la liste des armes portées, la commande en route pendant la vague | `src/interface/`, `src/jeu/main.ts` |
 | Grenades | Deux au départ, quatre au plus ; délai et portée ; elle se perd dans l'eau et ne heurte pas le joueur ; les robots n'en lancent pas | `src/grenade/grenade.ts`, `GRENADE` ; `src/partie/achats.ts`, `GRENADES` |
 | Époque | L'année des bombes (vers 1959, jamais dite dans le jeu), ce qu'était chaque lieu, l'orange expliqué par le minium | `EPOQUE.md` |

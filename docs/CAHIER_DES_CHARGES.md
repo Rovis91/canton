@@ -20,14 +20,14 @@ Ceux qui sont restés humains vivent sur l'autre rive. Tu en viens, seul, par un
 
 1. **L'ambiance d'abord.** Quand deux choix se valent, celui qui sert l'ambiance l'emporte ; elle ne passe ni devant le pilier 4 ni devant le pilier 5. Chaque objet du décor a une raison d'être (`EPOQUE.md`). Lumière et pénombre comptent dans le jeu, comme large et étroit, haut et bas : de la pénombre on voit bien ce qui est dans la lumière, mais on peut y être surpris ; de la lumière on ne voit pas dans la pénombre. Jamais de noir complet. Une goule cachée s'entend ; une issue et le panier restent visibles.
 2. **Le tir est satisfaisant** dès la première balle, son compris.
-3. **Chaque intermède est un dilemme** : quoi commander une vague à l'avance, quoi construire et où, et le trajet jusqu'au panier.
+3. **Chaque intermède est un dilemme** : quoi commander une vague à l'avance, quoi construire et où. Le temps, lui, ne presse pas.
 4. **La pression monte sans tricher** : aucun dégât sans signal.
 5. **La carte se lit sans mini-carte.**
 6. **On rejoue** en un clic.
 
 ## 3. Boucle de jeu
 
-`Vague → prime → intermède (livraison du panier + commande au panier + constructions, écourtable) → vague suivante → … → mort ou victoire → score → rejouer`
+`Vague → prime → intermède (livraison du panier + commande au panier + constructions, puis le gong sur la place) → vague suivante → … → mort ou victoire → score → rejouer`
 
 ## 4. Périmètre
 
@@ -39,12 +39,12 @@ Ceux qui sont restés humains vivent sur l'autre rive. Tu en viens, seul, par un
 | Commande | armes, munitions, soins, armure, atouts, grenades, kits de barricade | kits de mur et de tourelle | d'autres atouts |
 | Construction | barricades, posées où l'on veut ; objets que le joueur casse : caisses, palissades, bidons qui explosent, cloisons fines qui ouvrent un raccourci | murs ; tourelles déplaçables, deux debout au plus ; démontage | — |
 | Vagues | des vagues de plus en plus dures | quinze vagues et une victoire | — |
-| Carte | Xiguan, « le marché des passerelles » | quatre lampes à braise et les autres objets de l'atome ; des haut-parleurs publics qui jouent seuls la même musique ; six scènes au quai de la grue, sans effet sur les règles (`HISTOIRE.md`) | — |
+| Carte | Xiguan, « le marché des passerelles » | quatre lampes à braise et les autres objets de l'atome ; des haut-parleurs publics qui jouent seuls la même musique ; six scènes, cinq au quai de la grue et une au gong, sans effet sur les règles (`HISTOIRE.md`) | — |
 
 **Règles.**
 
 - **Commande au panier.** Pendant l'intermède, au pied de la grue du quai et nulle part ailleurs, tu écris ce que tu veux sur un papier, comme un ticket de caisse ; l'argent part quand tu paies. Le panier redescend à l'intermède suivant avec tout ce qui a été payé, munitions et soins compris. Une livraison non prise t'attend, même pendant une vague. Un ticket non payé n'est pas envoyé et attend l'intermède suivant.
-- **Intermède.** Court, écourtable en frappant le gong, à côté de la grue.
+- **Intermède.** Il dure tant que le joueur n'a pas frappé le gong, sur la place du marché, à l'opposé de la grue ; aucune vague ne part seule, la première non plus. Commande et livraison restent à la grue : il faut traverser le quartier à chaque vague. Attendre ne rend ni vie, ni argent, ni livraison ; il laisse seulement le temps de ramasser les munitions tombées. La prime tombe à la fin de la vague ; sonner n'en donne pas.
 - **Ouverture.** Une seule phrase, puis la descente au câble, à la première partie de chaque visite. Une relance démarre au pied de la grue.
 - **Vagues et fin.** Quinze vagues : les dix premières montent, les cinq dernières ont chacune leur visage. Quand le dernier ennemi de la quinzième tombe, la partie est gagnée ; un écran le dit, et on rejoue en un clic. En difficulté normale, un joueur qui connaît le jeu gagne une partie sur deux.
 - **Construire.** Seulement entre deux vagues, avec un kit acheté au panier, posé où l'on veut sur un sol plat. L'objet se montre d'abord là où il irait, en blanc transparent, ou en rouge avec sa raison s'il ne peut pas s'y poser. Un kit non posé se garde, sans limite. Rien ne se répare. Une barricade ou un mur se démonte, et le kit est perdu ; une tourelle se déplace gratuitement.
@@ -105,11 +105,11 @@ Un carrefour est un croisement de deux rues. Les lieux sont quatre : quai et hal
 |---|---|---|
 | Un repère au moins visible depuis chaque carrefour, que tu reconnais de loin | 100 % | lancer de rayons ; toi, sur captures |
 | Tu dis dans quel lieu tu es, à son repère | chaque lieu | toi, sur captures |
-| Trajet jusqu'au panier depuis l'endroit le plus éloigné | un tiers de l'intermède, au sprint (seuil à valider par le porteur) | `npm run carte` |
+| Trajet jusqu'au panier depuis l'endroit le plus éloigné | 15 s au sprint (seuil à valider par le porteur) | `npm run carte` |
 | Le panier joignable par deux chemins, sans objet posé | oui | graphe de navigation |
-| Le panier joignable de partout ; un joueur enfermé par ses constructions se libère en les démontant | oui | graphe de navigation ; robot enfermé, à E5 |
+| Le panier et le gong joignables de partout ; un joueur enfermé par ses constructions se libère en les démontant | oui | graphe de navigation ; robot enfermé, à E5 |
 | Tu poses chaque objet sans explication | oui | toi, à E5 |
-| Tu retrouves le panier sans aide | oui | toi |
+| Tu retrouves le panier et le gong sans aide | oui | toi |
 | Culs-de-sac ; couloirs forcés de plus de 10 m sans autre issue | 0 ; 0 | graphe de navigation |
 | Une même vague rejouée selon trois stratégies à budget égal, avec des objets posés librement : une stratégie l'emporte sur la vie perdue, les dépenses et les replis forcés | aucune | simulation, à E5 |
 
