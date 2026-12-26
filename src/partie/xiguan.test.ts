@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { GRILLE, endroit, type Pave } from './decor.ts'
 import { RAYON_LARGE, creerNavigation } from './navigation.ts'
+import { creerPhysique } from './physique.ts'
 import { COMMANDES_NEUTRES, PAS, creerPartie } from './partie.ts'
 import { DECORS } from './decors.ts'
 import { OBJETS, LIEUX, PLAN, TEINTE_MARCHE, XIGUAN, decorDuPlan, retoucher, type Plan } from './xiguan.ts'
@@ -406,4 +407,19 @@ test('objets du décor : solides à la place où ils sont dessinés, et le joueu
   expect(partie.etat.joueur.x).toBeLessThan(camion.min[0]!)
   expect(partie.etat.joueur.x).toBeGreaterThan(camion.min[0]! - 1)
   partie.liberer()
+})
+
+test('une balle passe entre les barreaux d’une rambarde, en pente ou droite ; un corps, un coup et un parapet plein ne laissent rien passer', async () => {
+  const physique = await creerPhysique(XIGUAN.paves, XIGUAN.depart)
+  const gardeCorps = XIGUAN.paves.filter((p) => p.type === 'garde-corps')
+  expect(gardeCorps.filter((p) => p.ajoure && p.penteNord)).toHaveLength(2 * PLAN.stairs.length)
+  expect(gardeCorps.filter((p) => p.ajoure && !p.penteNord).length).toBeGreaterThan(5)
+  expect(gardeCorps.filter((p) => !p.ajoure).length).toBeGreaterThan(5)
+  for (const { centre: [x, y, z], taille, ajoure } of gardeCorps) {
+    // En travers, par son milieu, de 30 cm d'un côté à 30 cm de l'autre.
+    const enX = taille[0] < taille[2]
+    const tirer = (obstacles: boolean) => physique.lancerRayon(enX ? [x - 0.3, y, z] : [x, y, z - 0.3], enX ? [1, 0, 0] : [0, 0, 1], 0.6, obstacles) !== null
+    expect([tirer(false), tirer(true)], `${x}, ${y}, ${z}`).toEqual([!ajoure, true])
+  }
+  physique.liberer()
 })

@@ -178,7 +178,7 @@ const EFFETS: Partial<Record<Article, string>> = {
   mainsSures: 'recharger plus vite',
   cuirEpais: 'vie maximale plus haute',
   bricoleur: 'barricades moins chères',
-  kit: 'à poser dans un cadre orange',
+  kit: 'à poser dans un cadre vide',
   grenades: 'deux à la fois, quatre au plus sur toi',
 }
 const POINTS: Record<PointDAchat, string> = { armurerie: 'Armurerie', infirmerie: 'Infirmerie', panier: 'Panier' }
@@ -394,7 +394,8 @@ addEventListener('keydown', (e) => {
   // Espace tenue depuis l'ouverture : elle ne compte qu'au prochain appui, sinon passer la descente ferait sauter.
   if (e.code === 'Space' && e.repeat && !tenues.has(e.code)) return e.preventDefault()
   tenues.add(e.code)
-  frappees.add(e.code)
+  // Tenue, la touche se répète : un appui, une grenade.
+  if (!e.repeat) frappees.add(e.code)
   // Une touche chiffre compte une fois par appui : elle achète ou change d'arme au pas suivant.
   if (!e.repeat) chiffre = CHIFFRES[e.code] ?? chiffre
   // Les touches du jeu ne doivent pas agir sur la page (Espace la fait défiler ou reclique un bouton) ; les autres, comme F5, restent au navigateur.

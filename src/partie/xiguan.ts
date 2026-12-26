@@ -94,6 +94,7 @@ function rampe(id: string, marches: Bloc[]): Pave[] {
     centre: [x, haut / 2 + ecart * cos + (retrait / 2) * sin, (zBas + zHaut) / 2 + ecart * sin - (retrait / 2) * cos],
     taille: [large, epaisseur, (zBas - zHaut) / cos - retrait],
     penteNord: angle,
+    ...(type === 'garde-corps' && { ajoure: true }),
   })
   const bord = RAMBARDE.epaisseur / 2
   return [
@@ -169,6 +170,8 @@ export function decorDuPlan(plan: Plan): Pick<Decor, 'paves' | 'dessin' | 'endro
     const type = bloc.kind === 'floor' && bloc.level > 0 ? 'dalle' : sorte.type
     const teinte = bloc.kind === 'step' ? TEINTE_MARCHE : bloc.kind === 'roof' ? TEINTE_TOIT : (plan.colors as Record<string, string>)[bloc.kind]
     const p = pave(type, bloc.min, bloc.size, teinte)
+    // Dessinée en deux lisses de bois (outils/blender/decor/quartier.py) ; plus haut que 1,1 m, un parapet maçonné, plein.
+    if (bloc.kind === 'rail' && bloc.size[1]! <= 1.1) p.ajoure = true
     dessin.push(p)
     const nature = NATURES[bloc.kind]
     if (nature) {

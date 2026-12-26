@@ -377,7 +377,9 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
           const combien = (liste: Article[]) => liste.filter((a) => a === nom).length
           const inscrits = combien(ticket)
           const unique = nom === 'chasse' || nom === 'assaut' || nom in ATOUTS
-          const complet = inscrits + combien(paye) >= (nom === 'kit' ? KITS_PAR_COMMANDE : nom === 'grenades' ? GRENADES.auPlus / GRENADES.lot : 1)
+          // Un lot de grenades qui ne tiendrait pas sur lui serait payé pour rien : ce qu'il porte déjà compte.
+          const place = nom === 'kit' ? KITS_PAR_COMMANDE : nom === 'grenades' ? Math.floor((GRENADES.auPlus - etat.reserveDeGrenades) / GRENADES.lot) : 1
+          const complet = inscrits + combien(paye) >= place
           const etatArticle: EtatArticle =
             unique && possede(nom) ? 'possede' : nom === 'munitions' && !portees[1] ? 'plein' : complet ? (inscrits ? 'inscrit' : 'commande') : prix > reste ? 'tropCher' : 'disponible'
           return { nom, prix, etat: etatArticle, inscrits }
@@ -499,10 +501,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   /** Vrai si l'emplacement de ce nom porte encore quelque chose, ou si le bidon de ce nom n'a pas explosé. */
   const debout = (nom: string) => etat.emplacements.some((e) => e.nom === nom && e.solidite > 0) || etat.bidons.some((b) => b.nom === nom && b.etat !== 'explose')
 
-  /** Le pas des grenades. La réserve se vide au cordon ; l'élan est celui du joueur depuis `avant` ; `libre` : il en demande une, les mains libres. */
+  /** Le pas des grenades. La réserve se vide au cordon ; l'élan est celui du joueur depuis `avant`, sans la hauteur d'un rebord ou d'une marche franchis ; `libre` : il en demande une, les mains libres. */
   function lancerEtExploser(avant: Etat['joueur'], lacet: number, tangage: number, libre: boolean) {
-    const { x, z, pieds } = etat.joueur
-    for (const e of grenades.avancer({ lancer: libre && etat.reserveDeGrenades > 0, yeux: [x, pieds + HAUTEUR_YEUX, z], lacet, tangage, vitesse: [(x - avant.x) / PAS, (pieds - avant.pieds) / PAS, (z - avant.z) / PAS], ennemis: etat.ennemis, debout })) {
+    const { x, z, pieds, auSol } = etat.joueur
+    for (const e of grenades.avancer({ lancer: libre && etat.reserveDeGrenades > 0, yeux: [x, pieds + HAUTEUR_YEUX, z], lacet, tangage, vitesse: [(x - avant.x) / PAS, auSol ? 0 : vy, (z - avant.z) / PAS], ennemis: etat.ennemis, debout })) {
       if (e.type === 'explosion') {
         const recus = souffler(e.point, enPas(GRENADE.delai), (cible) => Math.round(e.souffle(cible)))
         etat.evenements.push({ type: 'explosion', bidon: null, grenade: e.grenade, point: e.point, rayon: GRENADE.rayon, degats: recus })
