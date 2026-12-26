@@ -5,12 +5,12 @@ export const ARTICLES = {
   armurerie: ['chasse', 'assaut', 'munitions'],
   infirmerie: ['soins', 'armure', 'mainsSures', 'cuirEpais', 'bricoleur'],
   /**
-   * La commande au panier : le joueur inscrit des articles sur un papier pendant l'intermède, l'argent part avec ; le panier
+   * La commande au panier : pendant l'intermède, le joueur inscrit des articles sur un ticket, puis le paie d'un coup ; le panier
    * les rapporte à l'intermède suivant. Le kit de barricade ne se commande que là.
    */
   panier: ['chasse', 'assaut', 'munitions', 'soins', 'armure', 'mainsSures', 'cuirEpais', 'bricoleur', 'kit'],
 } as const
-/** Kits de barricade qu'un même papier peut porter. */
+/** Kits de barricade qu'on peut commander pendant un même intermède. */
 export const KITS_PAR_COMMANDE = 4
 
 export type PointDAchat = keyof typeof ARTICLES

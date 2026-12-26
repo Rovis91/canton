@@ -58,7 +58,7 @@ test.for(Object.entries(DIFFICULTES))('préréglage %s : avant le premier pas, d
     for (const [argentDeDepart, sinon] of [[RICHE, 'disponible'], [0, 'tropCher']] as const) {
       const partie = await creerPartie({ decor: ARENE, depart: dans(point), difficulte: { ...difficulte, argentDeDepart } })
       expect(partie.etat.pas).toBe(0)
-      expect(partie.etat.liste).toEqual({ point, articles: ARTICLES[point].map((nom) => ({ nom, prix: difficulte.prix[nom], etat: plein(nom) ? 'plein' : sinon, inscrits: 0 })) })
+      expect(partie.etat.liste).toEqual({ point, total: 0, reste: argentDeDepart, articles: ARTICLES[point].map((nom) => ({ nom, prix: difficulte.prix[nom], etat: plein(nom) ? 'plein' : sinon, inscrits: 0 })) })
       partie.liberer()
     }
   }
