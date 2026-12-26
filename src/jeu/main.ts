@@ -521,7 +521,7 @@ function image(instant: number) {
     element('signal').hidden = true
     const { avant, partie: { etat }, reste, lacet } = mesure
     const vueMesure = { lacet, tangage: 0 }
-    affichage.dessiner(avant, etat, reste / PAS, vueMesure, () => chaque((module) => module.image?.({ avant, etat, part: reste / PAS, vue: vueMesure, ecoule: horloge.getDelta() })))
+    affichage.dessiner(avant, etat, reste / PAS, vueMesure, () => chaque((module) => module.image?.({ avant, etat, part: reste / PAS, vue: vueMesure, ecoule: horloge.getDelta(), mains: true })))
     if (ecoule >= DUREE_MESURE)
       finirMesure(texteMesure(DANS, compterImages(mesure.images), affichage.carte, RENDU_MESURE, mesure.jeu, partie.etat.pas * PAS, new Date()))
     return
@@ -538,10 +538,12 @@ function image(instant: number) {
     if (ouverture.depuis >= (enDescente ? DUREE_DESCENTE : DUREE_LIGNE)) passerLOuverture()
     afficherEtat()
     const etat = { ...partie.etat, joueur }
-    const vueDuCable = { avant: { joueur, ennemis: [] }, etat, part: 1, vue, ecoule }
+    const vueDuCable = { avant: { joueur, ennemis: [] }, etat, part: 1, vue, ecoule, mains: false }
+    affichage.montrerArme(false)
     affichage.dessiner(vueDuCable.avant, etat, 1, vue, () => chaque((module) => module.image?.(vueDuCable)))
     return
   }
+  affichage.montrerArme(true)
   const joue = (enJeu || robot !== null || nomRobot !== null) && prete
   if (joue) {
     // Pas fixe : la partie avance par pas entiers, quel que soit le rythme des images.
@@ -613,7 +615,7 @@ function image(instant: number) {
   afficherEtat()
   const part = reste / PAS
   const ecoule = joue && !partie.etat.finie ? horloge.getDelta() * vitesse : 0
-  affichage.dessiner(avant, partie.etat, part, vue, () => chaque((module) => module.image?.({ avant, etat: partie.etat, part, vue, ecoule })))
+  affichage.dessiner(avant, partie.etat, part, vue, () => chaque((module) => module.image?.({ avant, etat: partie.etat, part, vue, ecoule, mains: true })))
 }
 // Une erreur pendant une image arrête le jeu et se dit à l'écran : sans cela l'image se fige sans un mot.
 affichage.moteur.setAnimationLoop(

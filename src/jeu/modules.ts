@@ -35,6 +35,8 @@ export interface ImageDuJeu {
   vue: Vue
   /** Secondes de jeu écoulées depuis l'image d'avant : 0 en pause. */
   ecoule: number
+  /** Faux pendant l'ouverture, descente au câble comprise : pas d'arme à l'écran. */
+  mains: boolean
 }
 
 export interface Module {
