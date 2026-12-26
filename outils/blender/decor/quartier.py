@@ -1,0 +1,349 @@
+# Où chaque pièce se pose dans le quartier. Les bâtiments sortent tout seuls des blocs du plan (quartier.json) : un bloc, une rangée de
+# modèles à ses cotes. Les objets sont posés à la main plus bas, dans MEUBLES ; la verdure pousse où il y a de l'eau ou du jour.
+# Aucune dépendance à Blender : `python outils/blender/decor/quartier.py` vérifie les poses.
+import json, math, os, random
+from collections import namedtuple
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+PLAN = json.load(open(os.path.join(ICI, 'quartier.json'), encoding='utf8'))
+ETAGE = 4.5
+bruit = lambda *cle: random.Random(repr(cle)).random()      # le même tirage que kit.py, qui ne s'importe que dans Blender
+# cap en degrés autour de y (0 : la face +z du modèle regarde le sud) ; etire : (x, y, z) du modèle ; peinture : teinte de l'enduit ;
+# bloc : le bloc du plan que la pièce habille, ou None.
+Pose = namedtuple('Pose', 'objet x y z cap etire peinture bloc lieu', defaults=(None,))
+
+# Chaque bâtiment : son emprise (x, z, large, profond), sa façade, sa peinture.
+BATIMENTS = {
+    'ateliers': ((6, 22, 25, 19), 'brique', 'ciment'), 'logements': ((6, 41, 25, 18), 'enduit', 'ivoire'), 'entrepot': ((44, 19, 32, 13), 'brique', 'ciment'),
+    'marche': ((41, 42, 38, 39), 'enduit', 'jade'), 'halle': ((89, 23, 24, 17), 'halle', 'ivoire'), 'auberge': ((89, 45, 21, 20), 'enduit', 'ocre'),
+    'restaurant': ((9, 87, 25, 22), 'enduit', 'argile'), 'terrasse': ((89, 65, 13, 12), 'enduit', 'ocre'),
+}
+# Les grandes baies : (axe du mur, sa place, début, fin, pied). Rez-de-chaussée puis étage, retouches de la carte comprises.
+BAIES = [('x', 22, 14, 20, 0), ('z', 31, 29, 35, 0), ('z', 31, 48, 54, 0), ('x', 41, 19, 25, 0), ('x', 59, 20, 26, 0), ('x', 19, 56, 63, 0), ('x', 32, 51, 57, 0), ('x', 23, 95, 101, 0),
+         ('x', 40, 102, 107, 0), ('z', 89, 33, 38, 0), ('x', 45, 96, 102, 0), ('x', 65, 94, 100, 0), ('z', 89, 52, 58, 0), ('x', 87, 16, 23, 0), ('z', 34, 95, 101, 0), ('x', 42, 55, 64, 0),
+         ('x', 81, 56, 64, 0), ('z', 41, 53, 60, 0), ('z', 41, 69, 75, 0), ('z', 79, 51, 58, 0), ('z', 79, 68, 74, 0),
+         ('x', 42, 57, 63, ETAGE), ('z', 79, 69, 75, ETAGE), ('x', 59, 21, 27, ETAGE), ('z', 44, 28, 31, ETAGE), ('x', 45, 97, 100, ETAGE), ('x', 65, 93, 99, ETAGE)]
+# Les maisons closes du pourtour : (axe, place du nu, début, fin, cap).
+RANGEES = [('z', 5, 2, 24, 90), ('z', 9, 59.2, 86.8, 90), ('z', 34, 109.2, 113, 90), ('z', 96, 97, 121, -90), ('x', 120, 82, 100, 180), ('x', 97, 96, 110, 180), ('z', 110, 65, 97, -90), ('z', 110, 40.2, 44.8, -90), ('z', 115, 2, 23, -90)]
+
+
+def couper(L):
+    """Une longueur en pièces de 4, 2 et 1 m, et l'étirement qui les fait tomber juste."""
+    p = min(([4] * n + q for n in range(int(L / 4) + 2) for q in ([], [1], [2], [2, 1]) if n or q), key=lambda p: (abs(math.log(L / sum(p))) > 0.13, abs(math.log(L / sum(p))) if L < 3 else len(p)))
+    return p, L / sum(p)
+
+
+def rangee(axe, place, a, b, d_une_taille=False):
+    """Les pièces d'un mur de a à b : (rang, longueur, x, z, étirement). d_une_taille : des pièces de 4 m seulement, étirées."""
+    p, e = couper(b - a)
+    if d_une_taille:
+        p = [4] * max(1, round((b - a) / 4))
+        e = (b - a) / sum(p)
+    if bruit('sens', axe, place, a) < 0.5:
+        p = p[::-1]
+    u = a
+    for k, l in enumerate(p):
+        c = u + l * e / 2
+        u += l * e
+        yield (k, l, *((c, place) if axe == 'x' else (place, c)), e)
+
+
+def batiment(axe, place, a, b, y):
+    """Le bâtiment dont ce mur est un bord, et le cap qui tourne sa façade vers le dehors."""
+    m, trouve = (a + b) / 2, []
+    for nom, ((x, z, l, p), style, peinture) in BATIMENTS.items():
+        bords = ((x, 'z', z, p, -90), (x + l, 'z', z, p, 90)) if axe == 'z' else ((z, 'x', x, l, 180), (z + p, 'x', x, l, 0))
+        for lieu, _, d, t, cap in bords:
+            if abs(lieu - place) < 0.3 and d - 0.3 <= m <= d + t + 0.3 and not (nom == 'ateliers' and y > 1):
+                trouve.append((nom, style, peinture, cap))
+    assert trouve, ('mur sans bâtiment', axe, place, a, b)
+    # Deux bâtiments adossés : le mur est au second (les logements portent leur façade contre les ateliers).
+    return trouve[-1]
+
+
+def dallage(noms, x, z, l, p, y, tourne=False, cle='', angle=0):
+    """Un sol de modules de 4 × 4 m. noms(i, j, n, m) → modèle ; tourne : le +x du modèle suit +z."""
+    if tourne:
+        n, m = max(1, round(p / 4)), max(1, round(l / 4))
+        ex, ez = p / 4 / n, l / 4 / m
+        return [Pose(noms(i, j, n, m), x + (j + 0.5) * l / m, y, z + (i + 0.5) * p / n, -90, (ex, 1, ez), None, cle) for i in range(n) for j in range(m)]
+    n, m = max(1, round(l / 4)), max(1, round(p / 4))
+    return [Pose(noms(i, j, n, m), x + (i + 0.5) * l / n, y, z + (j + 0.5) * p / m, angle, (l / 4 / n, 1, p / 4 / m), None, cle) for i in range(n) for j in range(m)]
+
+
+def structure():
+    """Murs, sols, toits, escaliers, ponts, garde-corps : tout ce que le plan impose."""
+    P, creves = [], []
+    ajoute = lambda objet, x, y, z, cap=0, etire=(1, 1, 1), peinture=None, bloc=None: P.append(Pose(objet, x, y, z, cap, etire, peinture, bloc))
+    P += dallage(lambda i, j, n, m: 'rue-a' if bruit('arc', i) < 0.5 else 'rue-b', 34, 113, 62, 3.4, 0, True, 'arcade')      # le trottoir sous l'arcade
+    marches = {}
+    for b in PLAN['blocs']:
+        (x, y, z), (l, h, p), id_, kind = b['min'], b['size'], b['id'], b['kind']
+        cx, cz, axe = x + l / 2, z + p / 2, 'x' if l > p else 'z'
+        place, a, c = (cz, x, x + l) if axe == 'x' else (cx, z, z + p)
+        if kind == 'wall':
+            if id_.startswith('bandeau_rail_24'):
+                n = int(id_[-3:])                            # le tour du vide de la mezzanine regarde le vide
+                cap, peinture = {240: 0, 241: 0, 242: 90, 243: -90, 244: 180}[n], 'jade'
+            else:
+                nom, style, peinture, cap = batiment(axe, place, a, c, y)
+            mitoyen = abs(place - 41) < 0.3 and axe == 'x' and c <= 31.5
+            aveugle = cap == -90 and place < 10             # un mur qui ne regarde que le vide, à l'ouest
+            for k, L, u, w, e in rangee(axe, place, a, c, h < 1 or id_ == 'fronton_halle'):
+                t = bruit(id_, k)
+                if h < 1:
+                    ajoute('corniche', u, y, w, cap, (L * e / 4, h / 0.33, 1), None, id_)
+                    continue
+                if id_ == 'fronton_halle':
+                    ajoute('fronton-halle', u, y, w, cap, (L * e / 4, 1, 1), peinture, id_)
+                    continue
+                if h > 4:
+                    v = '' if L < 4 or aveugle or mitoyen else 'jour' if t < 0.42 else 'volets' if t < 0.68 and style != 'halle' else ''
+                    objet = 'mur-%s-%s' % (style, v or L)
+                else:
+                    v = '' if L < 4 or aveugle or mitoyen else 'verres' if t < 0.62 else ''
+                    objet = 'etage-%s-%s' % (style, v or L)
+                ajoute(objet, u, y, w, cap, (e, 1, 1), peinture, id_)
+        elif kind == 'step' and id_ != 'B_landing':
+            marches.setdefault(id_[0], []).append(b)
+        elif id_ == 'B_landing':
+            ajoute('palier-B', cx, 0, cz, 0, (1, 1, 1), None, id_)
+        elif kind == 'open' or kind == 'street':
+            t = p > l
+            P += dallage(lambda i, j, n, m: 'rue-seule' if n == 1 else 'rue-debut' if i == 0 else 'rue-fin' if i == n - 1 else 'rue-a' if bruit('sol', id_, i, j) < 0.5 else 'rue-b', x, z, l, p, 0, t, id_)
+        elif kind == 'floor' and y < 0:
+            sorte = {'atelier_0': 'sol-terre', 'logis_0': 'sol-terre', 'resto_0': 'sol-terre', 'marche_0': 'sol-carreau', 'poisson_0': 'sol-carreau', 'hotel_0': 'sol-carreau', 'depot_0': None}[id_]
+            noms = (lambda i, j, n, m: sorte + ('-a' if bruit('sol', id_, i, j) < 0.5 else '-b')) if sorte else (lambda i, j, n, m: 'rue-debut' if i == 0 else 'rue-fin' if i == n - 1 else 'rue-a')
+            P += dallage(noms, x, z, l, p, 0, False, id_)
+        elif kind == 'floor':
+            P += dallage(lambda i, j, n, m: 'plancher-a' if bruit('pl', id_, i, j) < 0.5 else 'plancher-b', x, z, l, p, y, False, id_)
+        elif kind == 'deck' or id_ in ('Est', 'Nord'):
+            P += dallage(lambda i, j, n, m: 'terrasse', x, z, l, p, y, False, id_)
+        elif kind == 'roof':
+            haut = y > 5
+            n, m = round(l / 4), round(p / 4)
+            for q in dallage(lambda i, j, n, m: 'toit-creve' if bruit('cr', id_, i, j) < 0.16 and 0 < i < n - 1 and 0 < j < m - 1 else 'toit-latte' if haut and id_ != 'toit_mezz' else 'toit', x, z, l, p, y, False, id_):
+                P.append(q)
+                if q.objet == 'toit-creve':
+                    creves.append((q.x, q.z, y))
+        elif kind == 'post':
+            if id_ == 'grue_fleche':
+                continue
+            if id_ == 'grue_mat':
+                ajoute('grue', cx, 0, cz, 0, bloc=id_); ajoute('cable', cx, 0, cz, 0, (4, 4, 4))
+            elif id_.startswith('poutre'):
+                for k, L, u, w, e in rangee(axe, place, a, c, True):
+                    ajoute('poutre', u, y, w, 0 if axe == 'x' else 90, (L * e / 4, 1, 1), None, id_)
+            else:
+                objet = 'pilier-arcade' if 'terrasse' in id_ else 'pilier-pont' if 'pilier' in id_ else 'poteau-toit' if 'mezz' in id_ or 'chambres' in id_ else 'borne'
+                ajoute(objet, cx, y, cz, 90 * int(4 * bruit(id_)), (1, 1, 1), 'jade' if 'mezz' in id_ else 'ocre', id_)
+        elif kind == 'rail':
+            if h > 1.1:
+                n4 = max(1, round((c - a) / 4))
+                cap = 0 if axe == 'x' else 90
+                for k in range(n4):
+                    m = a + (k + 0.5) * (c - a) / n4
+                    ajoute('parapet-4' if c - a > 1.5 else 'parapet-1', *((m, y, place) if axe == 'x' else (place, y, m)), cap, ((c - a) / n4 / (4 if c - a > 1.5 else 1), 1, 1), 'jade' if 40 < x < 80 and z > 40 else 'ciment' if x < 80 else 'ocre', id_)
+            else:
+                n2 = round((c - a) / 2)
+                for k in range(n2):
+                    m = a + (k + 0.5) * (c - a) / n2
+                    ajoute('rambarde', *((m, y, place) if axe == 'x' else (place, y, m)), 0 if axe == 'x' else 90, ((c - a) / n2 / 2, 1, 1), None, id_)
+        elif id_ == 'Ouest':
+            ajoute('planche-logis', cx, y, cz, 0, bloc=id_)
+        elif kind == 'crate':
+            ajoute('caisses', cx, 0, cz, 180 * (bruit(id_) < 0.5), bloc=id_)
+        elif kind == 'stall':
+            ajoute('etal-carrele' if id_ in ('stall_89', 'stall_92') else 'etal', cx, 0, cz, 0 if cx < 60 else 180, bloc=id_)
+        elif kind == 'trunk':
+            ajoute('banian' if id_ == 'trunk_94' else 'arbre', cx, 0, cz, 360 * bruit(id_), bloc=id_)
+        else:
+            assert kind in ('canopy', 'water'), b
+    for nom, m in marches.items():
+        x0, z0 = min(b['min'][0] for b in m), min(b['min'][2] for b in m)
+        x1, z1 = max(b['min'][0] + b['size'][0] for b in m), max(b['min'][2] + b['size'][2] for b in m)
+        ajoute('escalier-' + nom, (x0 + x1) / 2, 0, (z0 + z1) / 2, bloc=nom)
+    for axe, place, a, b, y in BAIES:                        # le haut et les montants des grandes baies
+        n, haut = round(b - a), 4.18 if y == 0 else 3.4
+        for k in range(n):
+            m = a + (k + 0.5) * (b - a) / n
+            ajoute('linteau-b' if bruit('li', axe, place, a, k) < 0.25 else 'linteau-a', *((m, y + haut - 0.88, place) if axe == 'x' else (place, y + haut - 0.88, m)), 0 if axe == 'x' else 90, ((b - a) / n, 1, 1))
+        for m in (a + 0.05, b - 0.05):
+            ajoute('jambage', *((m, y, place) if axe == 'x' else (place, y, m)), 0 if axe == 'x' else 90, (1, haut / 4.18, 1))
+    for k in range(28):                                      # le bord du quai, sur l'eau
+        ajoute('bord', 5 + 110 / 28 * (k + 0.5), 0, 2, 180, (110 / 112, 1, 1))
+    # Les poutres maîtresses des toits bas, tous les huit mètres, d'un mur à l'autre, au-dessus de 3,7 m.
+    for nom, y in (('ateliers', 0), ('restaurant', 0), ('halle', 0), ('logements', 0), ('logements', ETAGE), ('auberge', 0), ('auberge', ETAGE), ('marche', ETAGE)):
+        (x, z, l, p), haut = BATIMENTS[nom][0], 4.18 if y == 0 else 3.4
+        n, m = round(l / 6.5), round(p / 4)
+        for i in range(1, n):
+            for j in range(m):
+                ajoute('poutre-bois', x + l * i / n, y + haut - 0.36, z + p * (j + 0.5) / m, 90, (p / m / 4, 1, 1))
+
+    # Le pourtour : des maisons closes, et au sud de la place une rangée de boutiques sous arcade.
+    sortes = ('maison-planches', 'maison-porte', 'maison-muree', 'maison-planches', 'maison-eventree')
+    peintures = ('ivoire', 'ocre', 'ciment', 'jade', 'argile')
+    for axe, place, a, b, cap in RANGEES:
+        n = max(1, round((b - a) / 4))
+        dernier = None
+        for k in range(n):
+            s = next(sortes[int(bruit('rg', axe, place, a, k, e) * 5)] for e in range(99) if sortes[int(bruit('rg', axe, place, a, k, e) * 5)] != dernier)
+            m, dernier = a + (k + 0.5) * (b - a) / n, s
+            ajoute(s, *((m, 0, place) if axe == 'x' else (place, 0, m)), cap, ((b - a) / n / 4, 1, 1), peintures[int(5 * bruit('pe', place, k))], 'pourtour')
+    ajoute('mur-brique-2', 114.1, 0, 23, 180, (0.9, 1, 1), 'ciment', 'pourtour'); ajoute('etage-brique-2', 114.1, 4.18, 23, 180, (0.9, 1.09, 1), 'ciment', 'pourtour')
+    suite = ('planches', 'porte', 'planches', 'planches', 'porte', 'planches', 'planches', 'porte', 'planches', 'planches', 'planches', 'porte', 'planches', 'porte', 'ouverte')
+    e = 62 / 15 / 4
+    for k, s in enumerate(suite):
+        ajoute('travee-' + s, 34 + 4 * e * (k + 0.5), 0, 113, 180, (e, 1, 1), None, 'pourtour')
+    ajoute('pilier', 34.03, 0, 113, 180, bloc='pourtour')
+    return P, creves
+
+
+# --- Les objets, à la main : lieu, puis (modèle, x, z, cap[, hauteur du sol]). Un objet qui arrête le joueur a son bloc au plan, ou figure
+# dans emplacements.json, que la carte lit pour l'ajouter. Restent libres : le pied de la grue (61 ; 8,5), les entrées du quai, les baies.
+N, E, S, O = 180, 90, 0, -90                                   # le côté que regarde l'objet
+# Cassables et bidons : aux places que la carte leur donne (`FERMETURES`, `TAS`, `BIDONS` de src/partie/xiguan.ts, commit 5e9d30f), nulle part
+# ailleurs : un bidon rayé d'orange qui n'exploserait pas tromperait le joueur. Un sur deux est montré abîmé ou allumé.
+MEUBLES = {
+    'le quai': [
+        ('tas-caisses', 30, 12, S), ('bidon', 5.4, 5.5, E),
+        ('panier', 63.6, 6.7, S), ('colis', 62.35, 8.0, 25), ('planches-kit', 65.6, 7.6, 70),
+        ('sacs-de-sable', 82.2, 13.4, S), ('sacs-de-sable', 85.4, 13.2, 6), ('sacs-de-sable', 79.9, 11.7, -62), ('barbele', 75.8, 15.8, 8), ('barbele', 79.0, 16.9, -6), ('barbele', 88.6, 16.0, -14),
+        ('camion', 91.6, 7.6, 172), ('valises', 82.6, 16.6, 8), ('valises', 85.9, 17.2, 130),
+        ('charrette', 53.4, 15.4, -28), ('filets', 30.4, 4.6, 20), ('filets', 107.6, 22.35, N), ('baquets', 109.6, 22.3, N),
+        ('poteau', 10.5, 16.4, S), ('poteau', 32.5, 17.4, S), ('fils', 10.5, 16.4, S), ('poteau', 91.0, 17.0, S), ('poteau', 113.0, 18.0, S), ('fils', 91.0, 17.0, S), ('epave', 27.0, -3.6, 12, -0.85),
+    ],
+    'les ateliers': [
+        ('cloison-abimee', 31, 32, 90),
+        ('forge', 6.85, 26.4, E), ('enclume', 9.3, 27.6, 24), ('etabli', 10.4, 22.75, S), ('etabli', 6.75, 32.6, E), ('etabli', 26.6, 22.75, S), ('cuivres', 9.0, 34.9, 30),
+        ('cuivres', 29.9, 38.0, O), ('triporteur', 18.6, 33.4, 62), ('racines-mur', 30.72, 36.7, O),
+    ],
+    'les logements': [
+        ('palissade-abimee', 31, 51, 90),
+        ('lit', 29.9, 42.6, O), ('menage', 27.0, 41.6, 10), ('lit', 6.9, 43.0, E), ('menage', 8.6, 43.4, 80), ('lit', 6.9, 50.4, E), ('fourneau-terre', 6.75, 57.7, E), ('buffet', 6.22, 54.3, E),
+        ('autel', 17.4, 58.78, N), ('socques', 20.4, 57.7, 170), ('chaises-bambou', 28.9, 57.3, 215), ('palanche', 17.4, 42.0, 5), ('seuil-bol', 0, 0, 0),
+        ('couture', 23.6, 57.9, N, 4.5), ('lit', 29.9, 43.0, O, 4.5), ('lit', 18.0, 41.78, S, 4.5), ('lit', 6.9, 43.2, E, 4.5), ('buffet', 30.78, 47.4, O, 4.5), ('menage', 20.2, 41.6, 0, 4.5), ('autel', 26.0, 41.22, S, 4.5),
+        ('paravent', 25.2, 47.6, 74, 4.5), ('chaises-bambou', 19.2, 56.9, 160, 4.5), ('fourneau-terre', 6.8, 57.9, E, 4.5), ('socques', 28.9, 53.6, 60, 4.5),
+    ],
+    'la cour au banian': [
+        ('tas-caisses', 22, 70, 90), ('bidon', 9.4, 66, E),
+        ('puits', 23.4, 73.2, 20), ('table-pierre', 19.9, 78.2, 10), ('ratelier', 12.0, 86.78, N), ('linge', 26.4, 64.6, 12), ('palanche', 25.0, 74.6, 40), ('jarres', 28.9, 59.9, S), ('racines-mur', 13.2, 59.24, S), ('racines-mur', 28.6, 86.77, N),
+    ],
+    'le restaurant': [
+        ('table-ronde', 12.6, 91.6, 10), ('table-ronde', 27.75, 91.8, 50), ('table-ronde', 27.75, 105.0, 80), ('table-ronde', 21.5, 103.6, 20), ('table-ronde', 12.2, 100.8, 65), ('table-renversee', 28.6, 98.4, 110), ('table-renversee', 21.6, 91.0, 15),
+        ('fourneau-brique', 13.6, 108.0, N), ('buffet', 17.4, 108.78, N), ('comptoir', 25.4, 88.2, S), ('cage-oiseau', 27.75, 91.8, 0), ('cage-oiseau', 21.5, 103.6, 40), ('ampoule', 18.6, 97.4, 0), ('ampoule', 12.6, 91.6, 0), ('ampoule', 30.6, 104.4, 0),
+        ('sacs-jute', 32.9, 106.6, O), ('jarres', 10.0, 104.6, E),
+    ],
+    'la place du marché': [
+        ('tas-caisses-abime', 50, 100, S), ('bidon', 60, 112.6, N),
+        ('pompe-puits', 57.4, 96.6, 0), ('haut-parleur', 45.2, 100.2, S), ('tableau-avis', 51.6, 81.22, S), ('velo', 61.4, 90.0, 34), ('triporteur', 80.8, 96.6, 205), ('corbeilles', 43.4, 82.4, 20), ('corbeilles', 71.0, 111.3, -20),
+        ('cyclo', 55.2, 104.6, 12), ('cuisine', 80.6, 108.4, 190), ('charrette', 39.4, 90.4, 74), ('jarres', 49.6, 112.4, N), ('gravats', 92.2, 111.0, 12), ('figuier', 91.87, 113, N), ('valises', 66.6, 98.6, 60),
+        ('auvent', 44.33, 113, N), ('auvent', 60.87, 113, N), ('auvent', 73.27, 113, N), *(('enseigne', 34 + 62 / 15 * k, 113, N) for k in (1, 3, 6, 8, 11, 13)),
+    ],
+    'le marché couvert': [
+        ('cages', 52.8, 47.4, 0), ('cages', 42.0, 66.4, E), ('cages', 77.9, 62.2, O), ('billot', 53.2, 64.2, 0), ('billot', 67.2, 49.4, 0), ('crochets', 48.0, 46.0, 0), ('crochets', 72.0, 46.0, 0), ('corbeilles', 67.4, 78.2, 50), ('baquets', 76.4, 72.4, 80),
+        ('coffre-riz', 41.8, 45.6, E, 4.5), ('coffre-riz', 41.8, 48.0, E, 4.5), ('coffre-riz', 78.2, 60.4, O, 4.5), ('sacs-jute', 42.2, 64.6, E, 4.5), ('cages', 74.6, 42.8, S, 4.5), ('chaises-bambou', 52.4, 79.0, 190, 4.5), ('malles', 77.4, 47.0, O, 4.5),
+        ('cages', 45.6, 42.9, S, 4.5), ('valises', 69.6, 78.6, 200, 4.5), ('sacs-jute', 61.6, 79.6, N, 4.5),
+    ],
+    "l'entrepôt": [
+        ('sacs-jute', 45.0, 20.8, E), ('sacs-jute', 45.0, 23.2, E), ('sacs-jute', 45.0, 25.6, E), ('sacs-jute', 47.4, 31.0, N), ('diable', 65.0, 19.22, S), ('palan', 64.3, 18.78, N), ('estagnons', 62.6, 31.3, N), ('estagnons', 48.6, 19.7, S),
+        ('linge', 48.4, 24.6, 8, 4.5), ('chaises-bambou', 53.0, 21.0, 40, 4.5),
+    ],
+    'la halle aux poissons': [
+        ('palissade', 98, 23, N),
+        ('etal-carrele', 92.4, 26.6, S), ('etal-carrele', 105.6, 27.0, S), ('etal-carrele', 109.4, 27.0, S), ('etal-carrele', 105.6, 31.6, N), ('etal-carrele', 109.4, 31.6, N), ('billot', 103.4, 29.2, 0), ('billot', 94.8, 27.4, 0),
+        ('baquets', 107.5, 34.6, 8), ('baquets', 90.0, 29.6, E), ('filets', 112.2, 24.0, O), ('crochets', 107.5, 29.3, 0), ('corbeilles', 96.4, 38.4, 30),
+    ],
+    "l'auberge": [
+        ('cloison', 89, 55, 90),
+        ('tableau-clefs', 93.4, 45.22, S), ('comptoir', 93.4, 47.0, S), ('malles', 104.4, 46.4, 14), ('malles', 90.2, 61.8, E), ('table-ronde', 106.0, 60.6, 20), ('table-ronde', 106.4, 50.2, 70), ('ampoule', 98.8, 50.4, 0), ('ampoule', 106.0, 60.6, 0), ('table-renversee', 93.2, 60.0, 200),
+        ('armoire', 92.0, 45.22, S, 4.5), ('lit', 89.95, 49.6, E, 4.5), ('lit', 89.95, 60.6, E, 4.5), ('lit', 109.05, 47.6, O, 4.5), ('lit', 109.05, 55.4, O, 4.5), ('paravent', 92.6, 54.8, 12, 4.5), ('paravent', 106.6, 51.6, 4, 4.5), ('malles', 95.6, 45.9, S, 4.5),
+        ('malles', 109.1, 51.4, O, 4.5), ('menage', 90.0, 52.2, E, 4.5), ('menage', 109.2, 58.4, O, 4.5), ('chaises-bambou', 101.4, 61.6, 160, 4.5),
+        ('chaises-bambou', 91.6, 67.4, 30, 4.5), ('linge', 97.4, 74.9, 4, 4.5),
+    ],
+    'les rues': [
+        ('tas-caisses-abime', 84, 60, 90), ('bidon-allume', 79.6, 66, E),
+        ('berline', 103.4, 86.4, 78), ('echafaudage', 109.96, 86.2, O), ('charrette', 99.4, 92.4, 195), ('velo', 84.4, 62.6, 100), ('valises', 84.8, 47.2, 20), ('corbeilles', 32.2, 57.0, E), ('jarres', 32.0, 44.6, E),
+        ('baquets', 80.2, 63.4, E), ('planches-kit', 32.0, 47.2, 84), ('planches-kit', 35.0, 92.8, 90), ('cages', 80.4, 45.0, E),
+    ],
+}
+CASSABLES = {'tas-caisses', 'tas-caisses-abime', 'bidon', 'bidon-allume', 'cloison', 'cloison-abimee', 'palissade', 'palissade-abimee'}
+MEUBLES_NOMS = {m[0] for l in MEUBLES.values() for m in l} | {'caisses', 'etal', 'grue', 'borne', 'banian', 'arbre'}
+PLANTES = {'herbe', 'fougere', 'mousse-fougeres', 'arbuste', 'bambou'}
+VIDE = (49, 50, 71, 73)                                         # le vide de la mezzanine
+
+
+def sol_sous(x, z, toit):
+    """Le sol qui reçoit ce qui tombe d'un toit crevé."""
+    return 0.0 if toit < 5 or (VIDE[0] < x < VIDE[2] and VIDE[1] < z < VIDE[3]) or (10 < x < 15 and 45 < z < 56) else ETAGE
+
+
+def verdure(creves):
+    """La verdure suit l'eau et le jour : le bord du canal, la cour, le pied des arbres, l'aplomb des toits crevés, les descentes d'eau. Rend
+    les plantes et les zones (x, z, rayon) où la mousse gagne les murs et le sol. Ailleurs, presque rien : un brin sec ici ou là."""
+    P, zones = [], []
+    pose = lambda objet, x, y, z, cap, e=1.0: P.append(Pose(objet, round(x, 2), y, round(z, 2), cap, (e, e, e), None, None))
+    def touffes(x, z, y, r, n, cle):
+        for k in range(n):
+            a, q = 2 * math.pi * bruit(cle, k, 'a'), r * bruit(cle, k, 'r') ** 0.6
+            t = bruit(cle, k, 't')
+            pose('herbe' if t < 0.5 else 'fougere' if t < 0.86 else 'mousse-fougeres', x + q * math.cos(a), y, z + q * math.sin(a), int(360 * bruit(cle, k, 'c')), round(0.7 + 0.6 * bruit(cle, k, 'e'), 2))
+    for k in range(58):                                      # le bord de l'eau
+        x = 5.8 + 1.88 * k + 0.8 * bruit('be', k)
+        if abs(x - 63.6) > 3:
+            touffes(x, 3.0, 0.0, 0.9, 1 + int(3 * bruit('bn', k)), ('bord', k))
+    for x, z, e in ((9.8, 3.6, 1.0), (48.0, 3.5, 0.85), (76.6, 3.4, 0.9), (94.0, 3.4, 1.0), (112.4, 3.8, 0.9)):
+        pose('bambou', x, 0.0, z, int(360 * bruit('bc', x)), e)
+    for x, z, e in ((20.8, 3.2, 1.2), (38.6, 3.0, 1.0), (57.0, 3.1, 1.1), (84.4, 3.2, 0.9), (102.2, 3.1, 1.25), (33.0, 73.0, 0.9), (27.6, 77.0, 1.2), (12.4, 62.2, 1.1), (112.0, 20.6, 0.9), (94.6, 110.6, 0.8)):
+        pose('arbuste', x, 0.0, z, int(360 * bruit('ac', x)), e)
+    for k in range(16):
+        x = 7.5 + 7 * k + 2.5 * bruit('li', k)
+        pose('liane', x, 0.0, 2, 180)
+    for x, z, r, n in ((15.5, 75.5, 6.5, 34), (90.5, 93.5, 4.6, 16), (37.5, 25.5, 4.4, 15), (92.6, 111.6, 3.4, 12), (49.0, 112.2, 1.6, 5), (28.9, 60.0, 1.8, 6), (32.0, 44.6, 1.6, 4), (24.6, 72.4, 1.5, 5), (58.6, 95.6, 1.4, 4), (13.2, 60.0, 2.2, 6), (28.6, 86.0, 2.2, 6), (105.0, 79.6, 2.0, 6)):
+        zones.append((x, z, r)); touffes(x, z, 0.0, r * 0.85, n, ('zone', x))
+    for k, (x, z, toit) in enumerate(creves):                # sous un toit crevé : un rideau de lianes, un carré de vert au sol
+        y = sol_sous(x, z, toit)
+        zones.append((x, z, 2.7)); touffes(x, z, y, 1.9, 11, ('creve', k))
+        a = 90 * int(4 * bruit('cl', k))
+        for s in ((1, -1) if bruit('c2', k) < 0.5 else (1,)):
+            pose('lierre', x + 1.55 * s * math.sin(math.radians(a)), toit + 0.05, z + 1.55 * s * math.cos(math.radians(a)), a)
+    for k in range(46):                                      # ailleurs, des brins secs, contre les murs
+        q = PLAN['blocs'][int(len(PLAN['blocs']) * bruit('sec', k))]
+        if q['kind'] == 'wall' and q['min'][1] == 0 and max(q['size'][0], q['size'][2]) > 5:
+            long, t = q['size'][0] > q['size'][2], bruit('st', k)
+            x, z = q['min'][0] + (t * q['size'][0] if long else 0.62), q['min'][2] + (0.62 if long else t * q['size'][2])
+            pose('herbe', x, 0.0, z, int(360 * t), round(0.6 + 0.4 * bruit('se', k), 2))
+    return P, zones
+
+
+def tout():
+    """Toutes les poses du quartier, et les zones de verdure."""
+    P, creves = structure()
+    e = 62 / 15 / 4
+    muree = next(p for p in P if p.objet == 'maison-muree' and p.x == 9)      # le bol est devant une porte murée de la cour
+    for lieu, liste in MEUBLES.items():
+        for objet, x, z, cap, *y in liste:
+            if objet == 'seuil-bol':
+                x, z = muree.x + 0.32, muree.z + 0.2
+            P.append(Pose(objet, x, y[0] if y else 0.0, z, cap, (e, 1, 1) if objet == 'auvent' else (1, 1, 1), None, 'panier' if objet == 'panier' else None, lieu))
+    V, zones = verdure(creves)
+    return P + V, zones
+
+
+def controle(P):
+    """Aucune pose étirée hors mesure, aucun objet dans un mur, une caisse, un étal ou un escalier."""
+    for p in P:
+        assert p.objet in ('terrasse', 'corniche', 'parapet-4', 'cable') or all(0.58 < abs(v) < 1.31 for v in p.etire), p
+    pleins = [b for b in PLAN['blocs'] if b['kind'] in ('wall', 'crate', 'stall', 'post', 'trunk', 'step') and b['size'][1] > 0.4]
+    for lieu, liste in MEUBLES.items():
+        for objet, x, z, cap, *y in liste:
+            h = (y[0] if y else 0) + 0.5
+            for b in pleins:
+                (bx, by, bz), (l, t, d) = b['min'], b['size']
+                assert objet in ('panier', 'seuil-bol', 'ampoule', 'cage-oiseau', 'crochets') or not (bx < x < bx + l and bz < z < bz + d and by < h < by + t), (lieu, objet, x, z, b['id'])
+
+
+if __name__ == '__main__':
+    P, zones = tout()
+    controle(P)
+    print(len(P), 'poses,', len({p.objet for p in P}), 'modèles,', len(zones), 'zones de verdure')

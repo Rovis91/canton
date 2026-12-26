@@ -1,0 +1,153 @@
+/* La page des objets : l'image prend tout l'écran, un panneau à gauche, la fiche de l'objet regardé en bas. */
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  color: #e4e6da;
+  background: #172321;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+}
+#scene {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+#panneau {
+  position: fixed;
+  inset: 0 auto 0 0;
+  box-sizing: border-box;
+  width: 19rem;
+  padding: 1rem 1.1rem;
+  overflow-y: auto;
+  background: rgb(23 35 33 / 88%);
+}
+h1 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+h2 {
+  margin: 1.1rem 0 0.4rem;
+  font-size: 0.95rem;
+}
+p {
+  margin: 0.4rem 0;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+.reglage {
+  display: block;
+  margin: 0.7rem 0 0;
+  font-size: 0.95rem;
+}
+.reglage input {
+  width: 100%;
+  margin: 0.25rem 0 0;
+  accent-color: #8fae9c;
+}
+.bornes {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: #a9b3a6;
+}
+.boutons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+button {
+  padding: 0.4rem 0.65rem;
+  border: 1px solid #56695f;
+  border-radius: 4px;
+  background: #22332f;
+  color: inherit;
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+button:hover {
+  background: #2f463e;
+}
+button[aria-pressed='true'] {
+  border-color: #d0d0b8;
+  background: #40594f;
+}
+:focus-visible {
+  outline: 2px solid #d0d0b8;
+  outline-offset: 2px;
+}
+button.revoir,
+#revoir[aria-pressed='true'] {
+  border-color: #d9a441;
+  color: #f0cd8a;
+}
+details {
+  margin: 0.3rem 0;
+}
+summary {
+  padding: 0.35rem 0;
+  cursor: pointer;
+  font-size: 0.95rem;
+}
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid #56695f;
+  border-radius: 4px;
+  background: #1b2926;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+}
+#fiche {
+  position: fixed;
+  left: 20.5rem;
+  right: 1.5rem;
+  bottom: 1.2rem;
+  max-width: 46rem;
+  box-sizing: border-box;
+  padding: 0.7rem 1rem 0.9rem;
+  border-radius: 6px;
+  background: rgb(23 35 33 / 88%);
+}
+#fiche h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+#fiche #ou {
+  color: #a9b3a6;
+  font-size: 0.85rem;
+}
+#fiche #pourquoi {
+  margin-bottom: 0.7rem;
+  font-size: 1rem;
+}
+[hidden] {
+  display: none !important;
+}
+#etat {
+  min-height: 1.3em;
+  color: #d0d0b8;
+}
+#chiffres {
+  white-space: pre-wrap;
+  font: inherit;
+  font-size: 0.82rem;
+}
+@media (max-width: 760px) {
+  #panneau {
+    inset: auto 0 0 0;
+    width: auto;
+    max-height: 42vh;
+  }
+  #fiche {
+    left: 0.6rem;
+    right: 0.6rem;
+    bottom: auto;
+    top: 0.6rem;
+  }
+}

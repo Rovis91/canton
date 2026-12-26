@@ -1,8 +1,10 @@
 {
-  "lisez": "Le style commun de Canton : ce fichier fixe l'aspect de tout ce qui se voit. Notice : docs/STYLE.md. Une seule session le modifie (décor et armes) ; les autres le lisent. On ajoute une teinte ou une matière à la fin de sa liste, jamais au milieu : les modèles retiennent leur rang.",
+  "lisez": "Le style commun de Canton : ce fichier fixe l'aspect de tout ce qui se voit. Notice : docs/STYLE.md. Une seule session le modifie (décor et armes) ; les autres le lisent. On ajoute une teinte à la fin de sa liste, jamais au milieu : les modèles retiennent leur rang. La liste des matières est pleine : 21 est le plus que tienne une image WebP.",
   "formes": {
-    "lisez": "ecart : distance en mm entre une rondeur et les plats qui l'imitent, pour 95 % (ecart) puis la moitié (ecartMedian) des arêtes douces. angleRond : au-delà de cet angle en degrés, l'arête est voulue vive. triangles : par fichier pour un personnage, par arme entière pour une arme, par modèle pour le décor. finesse : points d'image par mètre de surface, au moins ; etirement : combien de fois l'image peut être plus tirée dans un sens que dans l'autre. personnage : vu de près ; personnage-loin : le même corps au-delà de 8 m.",
+    "lisez": "arete, cotesTube, cotesTour : valeurs de départ de kit.py pour un objet neuf, en mètres et en pans ; ce qui tranche, ce sont les bornes du contrôle, plus bas. ecart : distance en mm entre une rondeur et les plats qui l'imitent, pour 95 % (ecart) puis la moitié (ecartMedian) des arêtes douces. angleRond : au-delà de cet angle en degrés, l'arête est voulue vive. vives, plates : pour un corps, la part des arêtes qui peut être vive, et celle qui peut être à plat. triangles : par fichier pour un personnage, par arme entière pour une arme, par modèle pour le décor. finesse : points d'image par mètre de surface, au moins ; etirement : combien de fois l'image peut être plus tirée dans un sens que dans l'autre. personnage : vu de près ; personnage-loin : le même corps au-delà de 8 m.",
     "angleRond": 75,
+    "vives": 0.1,
+    "plates": 0.6,
     "arete": 0.02,
     "cotesTube": 6,
     "cotesTour": 12,
@@ -47,8 +49,8 @@
     "soleil": { "couleur": [1.0, 0.95, 0.82], "force": 1.5, "etendue": 9, "vers": [0.62, 0.72, -0.60] },
     "exposition": 0.62,
     "image": { "taille": 4096, "passes": 64, "qualite": 60 },
-    "creux": { "force": 0.8, "passes": 256, "taille": { "arme": 1024, "personnage": 512 } },
-    "sondes": { "pas": 1.0, "niveaux": [0.5, 1.7, 5.0, 6.2] },
+    "creux": { "force": 0.8, "passes": 256, "taille": { "arme": 1024, "personnage": 512, "personnage-loin": 256 } },
+    "sondes": { "pas": 1.0, "niveaux": [0.5, 1.7, 5.0, 6.2], "passes": 1024, "qualite": 90 },
     "sansSondes": { "bas": [0.42, 0.46, 0.42], "haut": [1.10, 1.12, 1.0], "vers": [0.35, 1.0, 0.25] },
     "ombreAuSol": { "rayon": 0.45, "force": 0.6 },
     "plancher": [0.020, 0.026, 0.022]
@@ -85,7 +87,6 @@
     "lumiere": 3200000,
     "arme": 80000,
     "personnage": 400000,
-    "personnage-loin": 150000,
-    "image": 120000
+    "personnage-loin": 150000
   }
 }

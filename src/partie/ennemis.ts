@@ -1,23 +1,42 @@
-// Les ennemis de E2 : la boule et la boule blindée (spec E2, « Ennemis » et « Joueur »). Poursuite, détour ou destruction,
+// Les ennemis : la goule et la brute, debout (spec E2, « Ennemis » et « Joueur » ; spec E4, « Ennemis debout »). Poursuite, détour ou destruction,
 // signal, coup sur le joueur ou sur une barricade, points de vie et mort, replacement, et la règle qui leur fait barrer le
 // passage du joueur. Qui apparaît, quand et par quelles entrées, et ce qu'un coup retire : c'est la partie qui le décide ; ici, la
 // règle qui écarte une entrée que le joueur voit.
 import { distanceAuVolume, type Entree, type Volume } from './decor.ts'
-import { RAYON_BLINDEE, RAYON_BOULE, type Agent, type Navigation, type Point } from './navigation.ts'
+import { GABARITS, HAUTEUR_HAUTE, RAYON_LARGE, type Agent, type Navigation, type Point } from './navigation.ts'
 import { PAS, enPas } from './pas.ts'
 import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR, type Physique, type Triplet } from './physique.ts'
 
 /**
- * Les deux types d'ennemis, des sphères. Le rayon est fixé par la spec ; le reste est valeur de sensation :
- * vitesse en m/s (la boule à 4 m/s est le choix du porteur, DECISIONS.md du 2026-12-24), puis les deux portées, mesurées au sol
+ * Les deux types d'ennemis, debout : des cylindres droits, des pieds à la tête, sans zone de tête. Rayon et hauteur sont fixés
+ * par la spec ; le reste est valeur de sensation :
+ * vitesse en m/s (la goule à 4 m/s est le choix du porteur, DECISIONS.md du 2026-12-24), puis les deux portées, mesurées au sol
  * du bord de l'ennemi au centre du joueur : celle où il donne le signal, celle où son coup porte. Points de vie et dégâts
  * dépendent du préréglage de difficulté : difficulte.ts.
  */
 export const TYPES = {
-  boule: { rayon: RAYON_BOULE, vitesse: 4, portee: 1.2, frappe: 1.6 },
-  blindee: { rayon: RAYON_BLINDEE, vitesse: 2.5, portee: 1.2, frappe: 1.6 },
+  goule: { ...GABARITS.goule, vitesse: 4, portee: 1.2, frappe: 1.6 },
+  brute: { ...GABARITS.brute, vitesse: 2.5, portee: 1.2, frappe: 1.6 },
 }
 export type TypeEnnemi = keyof typeof TYPES
+
+/**
+ * Hors d'atteinte (spec E4) : là où les ennemis ne vont pas (sur une caisse, un étal, entre deux caisses serrées), le joueur
+ * n'est pas à l'abri. Ils vont au point de leur sol le plus proche de lui, et celui qui y est arrivé le frappe quand même :
+ * cette allonge de plus en plan, sans regarder l'écart de hauteur, si rien ne coupe le rayon lancé de la hauteur d'une tête
+ * au milieu du corps du joueur. Valeur de sensation, jamais sous 2,1 m (spec E4).
+ */
+export const ALLONGE = 2.2
+/** Un ennemi est au plus près quand il est à cette distance du point, hauteur comprise. */
+const AU_PLUS_PRES = 0.5
+/** D'où part le rayon de l'allonge, au-dessus des pieds de l'ennemi, quel que soit son type. */
+const TETE = 1.8
+/** Le joueur tient pour posé sur le sol des ennemis quand ce sol est à moins d'un mètre en plan et de 50 cm en hauteur : la bande le long des murs, où la règle de E2 frappe déjà. */
+const SUR_LE_SOL = { x: 1, y: 0.5, z: 1 }
+/** Où le point au plus près se cherche : jusqu'à 4 m en plan, de 5 m sous les pieds du joueur à 2,5 m au-dessus, tous les 50 cm. */
+const RECHERCHE = { plan: 4, dessous: 5, dessus: 2.5, maille: 0.5 }
+/** Le point se rejuge quand le joueur a bougé de cette distance, et au moins deux fois par seconde : une barricade a pu fermer son sol. */
+const REJUGER = { distance: 0.1, pas: 30 }
 
 /** Écart de hauteur maximal entre les pieds du joueur et ceux de l'ennemi pour un signal ou un coup. */
 const ECART_HAUTEUR = 1.5
@@ -73,7 +92,7 @@ interface Corps {
 }
 
 /** Le joueur et l'axe horizontal de sa vue : le lacet de ses commandes du pas. Le tangage ne compte pas. */
-type Regard = Corps & { lacet: number }
+type Regard = Corps & { lacet: number; /** Faux : il est en l'air. Sans lui : au sol. */ auSol?: boolean }
 
 /** Où et sous quel type un ennemi est posé. */
 export interface Depart extends Omit<Corps, 'pieds'> {
@@ -108,7 +127,10 @@ function aPorteeDuVolume(ennemi: Corps, rayon: number, volume: Volume, portee: n
   return distanceAuVolume(ennemi, volume) <= rayon + portee && Math.abs(ennemi.pieds - (volume.centre[1] - volume.taille[1] / 2)) <= ECART_HAUTEUR
 }
 
-/** À portée : du bord de l'ennemi au centre du joueur, au sol ; 1,5 m au plus entre leurs pieds ; rien sur le rayon lancé entre les deux centres. */
+/**
+ * À portée : du bord de l'ennemi au centre du joueur, au sol ; 1,5 m au plus entre leurs pieds ; rien sur le rayon lancé vers le
+ * centre du joueur depuis le bas du corps de l'ennemi, à un rayon du sol comme à E2.
+ */
 export function aPortee(ennemi: Corps, rayon: number, joueur: Corps, portee: number, lancerRayon: Physique['lancerRayon']): boolean {
   const sol = Math.hypot(joueur.x - ennemi.x, joueur.z - ennemi.z)
   if (sol > rayon + portee || Math.abs(joueur.pieds - ennemi.pieds) > ECART_HAUTEUR) return false
@@ -121,8 +143,8 @@ export function aPortee(ennemi: Corps, rayon: number, joueur: Corps, portee: num
 /** Chaque ennemi que le joueur recoupe en hauteur : la direction au sol vers son axe, sa distance, et ce que la règle en dit. */
 function* barrages(joueur: Corps, ennemis: (Corps & { type: TypeEnnemi })[]) {
   for (const e of ennemis) {
-    const { rayon } = TYPES[e.type]
-    if (joueur.pieds >= e.pieds + 2 * rayon || joueur.pieds + HAUTEUR_JOUEUR <= e.pieds) continue
+    const { rayon, hauteur } = TYPES[e.type]
+    if (joueur.pieds >= e.pieds + hauteur || joueur.pieds + HAUTEUR_JOUEUR <= e.pieds) continue
     const distance = Math.hypot(e.x - joueur.x, e.z - joueur.z)
     if (distance === 0) continue // exactement dans l'axe : toute direction l'en éloigne
     const libre = RAYON_JOUEUR + rayon + MARGE_BARRAGE
@@ -195,6 +217,17 @@ export function entreeLaPlusEloignee(entrees: Entree[], joueur: { x: number; z: 
 /** Les neuf places du carré d'une entrée, à 1,5 m l'une de l'autre : son centre d'abord, puis autour. */
 const PLACES = [4, 0, 1, 2, 3, 5, 6, 7, 8].map((rang) => ({ x: ((rang % 3) - 1) * 1.5, z: (Math.floor(rang / 3) - 1) * 1.5 }))
 
+/** En plan, distance sous laquelle un point est aux pieds du joueur : il le voit en baissant les yeux, où qu'il regarde. */
+const PROCHE = 2
+/**
+ * La grille des points que le joueur peut voir à une place d'une entrée. Elle couvre
+ * la silhouette du plus gros type d'ennemi (les autres sont dedans) : neuf points sur sa largeur, un tous les 30 cm sur sa hauteur,
+ * le dernier à un centimètre sous son sommet : une tête qui dépasse d'un muret compte.
+ */
+export const GRILLE_VUE = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].flatMap((s) =>
+  Array.from({ length: Math.ceil(HAUTEUR_HAUTE / 0.3) }, (_, rang) => ({ cote: s * RAYON_LARGE, hauteur: Math.min((3 * rang + 1.5) / 10, HAUTEUR_HAUTE - 0.01) })),
+)
+
 /** Positions d'un groupe d'ennemis posés d'office (mesure, essais), répartis tour à tour entre les entrées, chacun à une place de la sienne. */
 export function departsAuxEntrees(entrees: Entree[], types: TypeEnnemi[]): Depart[] {
   return types.map((type, i) => {
@@ -204,20 +237,36 @@ export function departsAuxEntrees(entrees: Entree[], types: TypeEnnemi[]): Depar
   })
 }
 
-/** Distance à laquelle le rayon (direction unitaire) entre dans la sphère, ou null s'il la manque. */
-function distanceSphere(origine: Triplet, direction: Triplet, centre: Triplet, rayon: number): number | null {
-  const vers = [centre[0] - origine[0], centre[1] - origine[1], centre[2] - origine[2]] as const
-  const auPlusPres = vers[0] * direction[0] + vers[1] * direction[1] + vers[2] * direction[2]
-  const ecart2 = vers[0] ** 2 + vers[1] ** 2 + vers[2] ** 2 - auPlusPres ** 2
-  if (ecart2 > rayon ** 2) return null
-  const demiCorde = Math.sqrt(rayon ** 2 - ecart2)
-  // Derrière le tireur : manquée. Le tireur dedans : touchée à bout portant.
-  return auPlusPres + demiCorde < 0 ? null : Math.max(0, auPlusPres - demiCorde)
+/**
+ * Distance à laquelle le rayon (direction unitaire) entre dans le cylindre debout sur ces pieds, ou null s'il le manque.
+ * Derrière le tireur : manqué. Le tireur dedans : touché à bout portant.
+ */
+function distanceCylindre(origine: Triplet, direction: Triplet, pieds: Triplet, rayon: number, hauteur: number): number | null {
+  const [x, y, z] = [origine[0] - pieds[0], origine[1] - pieds[1], origine[2] - pieds[2]]
+  const [dx, dy, dz] = direction
+  // Le rayon est dans le cylindre tant qu'il est à la fois entre ses deux bouts et dans son disque vu de dessus.
+  let [entree, sortie] = [0, Infinity]
+  if (Math.abs(dy) < 1e-9) {
+    if (y < 0 || y > hauteur) return null
+  } else {
+    const [a, b] = [-y / dy, (hauteur - y) / dy]
+    ;[entree, sortie] = [Math.max(entree, Math.min(a, b)), Math.min(sortie, Math.max(a, b))]
+  }
+  const auSol = dx ** 2 + dz ** 2
+  if (auSol < 1e-12) {
+    if (x ** 2 + z ** 2 > rayon ** 2) return null
+  } else {
+    const demi = x * dx + z * dz
+    const delta = demi ** 2 - auSol * (x ** 2 + z ** 2 - rayon ** 2)
+    if (delta < 0) return null
+    ;[entree, sortie] = [Math.max(entree, (-demi - Math.sqrt(delta)) / auSol), Math.min(sortie, (-demi + Math.sqrt(delta)) / auSol)]
+  }
+  return entree <= sortie ? entree : null
 }
 
-/** Distance entre les centres de deux ennemis, hauteur comprise : l'un peut passer sous le pont où marche l'autre. */
+/** Distance entre deux ennemis, d'axe à axe, l'écart de leurs pieds compris : l'un peut passer sous le pont où marche l'autre. */
 export function entreCentres(a: { type: TypeEnnemi; corps: Corps }, b: { type: TypeEnnemi; corps: Corps }): number {
-  return Math.hypot(a.corps.x - b.corps.x, a.corps.pieds + TYPES[a.type].rayon - b.corps.pieds - TYPES[b.type].rayon, a.corps.z - b.corps.z)
+  return Math.hypot(a.corps.x - b.corps.x, a.corps.pieds - b.corps.pieds, a.corps.z - b.corps.z)
 }
 
 interface Ennemi {
@@ -229,6 +278,8 @@ interface Ennemi {
   signal: number
   /** Ce que vise le signal en cours : une barricade, ou le joueur (null). */
   signalSur: string | null
+  /** Son signal en cours a commencé au plus près du joueur hors d'atteinte : son coup portera à l'allonge. */
+  allonge: boolean
   repos: number
   marque: number
   /** Dernier endroit d'où il a bougé de 0,5 m, et depuis combien de pas. */
@@ -249,12 +300,14 @@ interface Ennemi {
  * @param emplacements Le volume de chaque barricade du décor, par son nom.
  * @param degats Ce qu'un coup de chaque type retire à une barricade : sert à estimer le temps d'une percée.
  */
+export type Ennemis = ReturnType<typeof creerEnnemis>
+
 export function creerEnnemis(
   navigation: Navigation,
   lancerRayon: Physique['lancerRayon'],
   entrees: Entree[],
   emplacements: Record<string, Volume> = {},
-  degats: Record<TypeEnnemi, number> = { boule: 0, blindee: 0 },
+  degats: Record<TypeEnnemi, number> = { goule: 0, brute: 0 },
 ) {
   /** Les ennemis en jeu, dans l'ordre de leur apparition. */
   const horde: Ennemi[] = []
@@ -262,9 +315,52 @@ export function creerEnnemis(
   /** Les états des barricades au pas précédent : quand l'un change, chaque ennemi compare de nouveau détour et percée. */
   let etats = ''
   let dressees = ''
+  /** Le numéro du pas en cours, et pour chaque cible (une barricade par son nom, le joueur : null) le dernier pas où un ennemi l'attaquait. */
+  let pas = 0
+  const attaquee = new Map<string | null, number>()
   /** La ligne de vue d'un coup : un pavé du décor l'arrête, une barricade debout aussi. */
   const vue: Physique['lancerRayon'] = (origine, direction, portee) => lancerRayon(origine, direction, portee, true)
   const point = (c: Corps): Point => ({ x: c.x, y: c.pieds, z: c.z })
+
+  /** Où le joueur touchait le sol pour la dernière fois : en l'air, tout se juge là, et sauter sur place ne déplace rien. */
+  let quitte: Corps | null = null
+  /** Le point du sol des ennemis où ils vont quand le joueur n'est pas dessus ; null : il y est, la règle de E2 reste seule. */
+  let auPlusPres: Point | null = null
+  let juge: { ou: Corps; pas: number } | null = null
+  /** Rien, ni pavé ni barricade debout, entre la tête d'un ennemi posé là et le milieu du corps du joueur. */
+  const teteLibre = (pieds: Point, joueur: Corps) => {
+    const de: Triplet = [pieds.x, pieds.y + TETE, pieds.z]
+    const [dx, dy, dz] = [joueur.x - de[0], joueur.pieds + HAUTEUR_JOUEUR / 2 - de[1], joueur.z - de[2]]
+    const longueur = Math.hypot(dx, dy, dz)
+    return longueur < 1e-6 || vue(de, [dx / longueur, dy / longueur, dz / longueur], longueur) === null
+  }
+  /** Relié à une entrée, toutes surfaces marquées ouvertes : le dessus d'un toit ou d'une caisse n'est pas le sol des ennemis. */
+  // Cherché depuis le point : sur l'îlot d'un toit ou d'une caisse la recherche s'épuise tout de suite, alors que depuis l'entrée
+  // elle parcourait tout le quartier avant d'échouer (20 ms par pas sur le toit de la halle, relecture du ticket #47).
+  const relie = (p: Point) => entrees.length === 0 || navigation.chemin(p, point(entrees[0]!), true) !== null
+  /** Juge où est le joueur : sur le sol des ennemis, ou hors de ce sol, avec le point où ils iront. */
+  function juger(joueur: Regard) {
+    if (joueur.auSol !== false || !quitte) quitte = { x: joueur.x, z: joueur.z, pieds: joueur.pieds }
+    if (juge && pas - juge.pas < REJUGER.pas && Math.hypot(quitte.x - juge.ou.x, quitte.pieds - juge.ou.pieds, quitte.z - juge.ou.z) < REJUGER.distance) return
+    juge = { ou: quitte, pas }
+    const ici = point(quitte)
+    const dessous = navigation.sol(ici, SUR_LE_SOL)
+    if (dessous && relie(dessous)) return void (auPlusPres = null)
+    // Les points du sol des ennemis autour de lui, sur deux tranches de hauteur : son niveau, puis celui d'en dessous.
+    const { plan, dessous: bas, dessus, maille } = RECHERCHE
+    const tranches = [{ y: ici.y + (dessus - 1.5) / 2, demi: (dessus + 1.5) / 2 }, { y: ici.y - (bas + 1.5) / 2, demi: (bas - 1.5) / 2 }]
+    const candidats: { p: Point; distance: number }[] = []
+    for (let x = -plan; x <= plan; x += maille)
+      for (let z = -plan; z <= plan; z += maille) {
+        if (Math.hypot(x, z) > plan) continue
+        for (const { y, demi } of tranches) {
+          const p = navigation.sol({ x: ici.x + x, y, z: ici.z + z }, { x: maille / 2, y: demi, z: maille / 2 })
+          if (p) candidats.push({ p, distance: Math.hypot(p.x - ici.x, p.y - ici.y, p.z - ici.z) })
+        }
+      }
+    // Le plus proche d'où la tête d'un ennemi le voit : jamais un point derrière un mur. Sans aucun, la règle de E2 reste seule.
+    auPlusPres = candidats.sort((a, b) => a.distance - b.distance).find(({ p }) => teteLibre(p, quitte!) && relie(p))?.p ?? null
+  }
 
   /**
    * Détour ou destruction (spec E2) : le détour, où toute barricade debout est infranchissable, contre la percée, le plus court
@@ -272,6 +368,8 @@ export function creerEnnemis(
    * détour ; sans détour, il casse. Sans chemin du tout (joueur en l'air, hors du maillage), il garde sa dernière cible.
    */
   function decider(p: Ennemi, joueur: Corps, debout: Map<string, Barricade>) {
+    // Le joueur hors de leur sol, c'est au point au plus près qu'ils vont.
+    if (auPlusPres) joueur = { x: auPlusPres.x, z: auPlusPres.z, pieds: auPlusPres.y }
     const percee = navigation.percee(point(p.corps), point(joueur))
     if (!percee) return
     const [premiere] = percee.fermees
@@ -294,25 +392,40 @@ export function creerEnnemis(
    * barrerait en apparaissant sur lui ; aucune si l'entrée est encombrée.
    */
   function placeLibre(type: TypeEnnemi, entree: Entree, joueur: Corps, sauf?: Ennemi): Entree | undefined {
-    const { rayon } = TYPES[type]
+    const { rayon, hauteur } = TYPES[type]
     const ici = ({ x, z }: { x: number; z: number }) => ({ type, corps: { x: entree.x + x, z: entree.z + z, pieds: entree.pieds } })
     const surLeJoueur = ({ corps }: { corps: Corps }) =>
-      joueur.pieds < corps.pieds + 2 * rayon && joueur.pieds + HAUTEUR_JOUEUR > corps.pieds && Math.hypot(joueur.x - corps.x, joueur.z - corps.z) < rayon + RAYON_JOUEUR + MARGE_BARRAGE
+      joueur.pieds < corps.pieds + hauteur && joueur.pieds + HAUTEUR_JOUEUR > corps.pieds && Math.hypot(joueur.x - corps.x, joueur.z - corps.z) < rayon + RAYON_JOUEUR + MARGE_BARRAGE
     const libre = PLACES.find((place) => !surLeJoueur(ici(place)) && horde.every((q) => q === sauf || entreCentres(ici(place), q) >= rayon + TYPES[q.type].rayon))
     return libre && ici(libre).corps
   }
 
   /**
-   * Le joueur voit une entrée (amendement 1 de la spec E2) : son centre, à la hauteur du centre d'une boule, est à moins de
-   * `ANGLE_DE_VUE` de l'axe horizontal de sa vue, et aucun pavé du décor ne coupe la ligne de ses yeux à ce point. Une barricade
-   * et un ennemi ne cachent pas.
+   * Le joueur voit une entrée (amendement 1 de la spec E2) quand il voit l'un des points où un ennemi peut y paraître : à chacune
+   * de ses neuf places, les points de `GRILLE_VUE`. Il voit un point qui est à moins de `ANGLE_DE_VUE` de l'axe de sa vue, jugé
+   * en plan (à moins de `PROCHE`, le point est à ses pieds : il compte quel que soit le regard), et qu'aucun pavé du décor ne
+   * lui cache. Un étal bas ou l'arête d'un mur ne cachent pas ce qui dépasse. Une barricade et un ennemi ne cachent pas.
+   * shortcut: une fente plus étroite que la grille (18 cm) peut encore montrer un bout de goule sans que l'entrée compte comme
+   * vue ; à revoir à E4 si le quartier a de telles fentes devant une entrée.
    */
   function voit(joueur: Regard, entree: Entree): boolean {
     const yeux: Triplet = [joueur.x, joueur.pieds + HAUTEUR_YEUX, joueur.z]
-    const vers: Triplet = [entree.x - yeux[0], entree.pieds + RAYON_BOULE - yeux[1], entree.z - yeux[2]]
-    const longueur = Math.hypot(...vers)
-    const dansLAxe = -Math.sin(joueur.lacet) * vers[0] - Math.cos(joueur.lacet) * vers[2]
-    return dansLAxe > Math.cos(ANGLE_DE_VUE) * longueur && lancerRayon(yeux, [vers[0] / longueur, vers[1] / longueur, vers[2] / longueur], longueur) === null
+    const axe = [-Math.sin(joueur.lacet), -Math.cos(joueur.lacet)] as const
+    const vu = (x: number, y: number, z: number) => {
+      const v: Triplet = [x - yeux[0], y - yeux[1], z - yeux[2]]
+      const plan = Math.hypot(v[0], v[2])
+      if (plan > PROCHE && axe[0] * v[0] + axe[1] * v[2] <= Math.cos(ANGLE_DE_VUE) * plan) return false
+      const l = Math.hypot(...v)
+      return lancerRayon(yeux, [v[0] / l, v[1] / l, v[2] / l], l) === null
+    }
+    return PLACES.some((place) => {
+      const x = entree.x + place.x
+      const z = entree.z + place.z
+      // De part et d'autre de la place, en travers de la ligne de vue.
+      const d = Math.hypot(x - joueur.x, z - joueur.z) || 1
+      const travers = [-(z - joueur.z) / d, (x - joueur.x) / d] as const
+      return GRILLE_VUE.some(({ cote, hauteur }) => vu(x + travers[0] * cote, entree.pieds + hauteur, z + travers[1] * cote))
+    })
   }
 
   /**
@@ -332,9 +445,9 @@ export function creerEnnemis(
     },
     /** Un ennemi de plus en jeu, à cet endroit, avec ces points de vie. Que la navigation le refuse (hors du maillage, groupe plein) est une erreur. */
     ajouter(type: TypeEnnemi, ou: Omit<Depart, 'type'>, vie: number) {
-      const { rayon, vitesse } = TYPES[type]
-      const agent = navigation.ajouter(ou.x, ou.pieds ?? 0, ou.z, rayon, vitesse)
-      const p: Ennemi = { id: apparus++, type, agent, corps: { x: 0, z: 0, pieds: 0 }, vie, signal: 0, signalSur: null, repos: 0, marque: 0, repere: { x: 0, z: 0 }, pasSurPlace: 0, cible: null, decision: 0, but: null }
+      const { rayon, vitesse, hauteur } = TYPES[type]
+      const agent = navigation.ajouter(ou.x, ou.pieds ?? 0, ou.z, rayon, vitesse, hauteur)
+      const p: Ennemi = { id: apparus++, type, agent, corps: { x: 0, z: 0, pieds: 0 }, vie, signal: 0, signalSur: null, allonge: false, repos: 0, marque: 0, repere: { x: 0, z: 0 }, pasSurPlace: 0, cible: null, decision: 0, but: null }
       lire(p)
       p.repere = { x: p.corps.x, z: p.corps.z }
       horde.push(p)
@@ -352,8 +465,8 @@ export function creerEnnemis(
       let touche: Ennemi | undefined
       let distance = portee
       for (const p of horde) {
-        const { rayon } = TYPES[p.type]
-        const d = distanceSphere(origine, direction, [p.corps.x, p.corps.pieds + rayon, p.corps.z], rayon)
+        const { rayon, hauteur } = TYPES[p.type]
+        const d = distanceCylindre(origine, direction, [p.corps.x, p.corps.pieds, p.corps.z], rayon, hauteur)
         if (d !== null && d < distance) [touche, distance] = [p, d]
       }
       if (!touche) return null
@@ -364,22 +477,42 @@ export function creerEnnemis(
         touche.agent.retirer()
         horde.splice(horde.indexOf(touche), 1)
       }
-      return { distance, mort, type: touche.type, corps: touche.corps }
+      return { distance, mort, id: touche.id, type: touche.type, corps: touche.corps }
+    },
+    /**
+     * Une explosion : chaque ennemi dont elle atteint le milieu du corps perd ces points de vie. Rend ceux qui en meurent, sortis
+     * du jeu.
+     */
+    souffler(degats: number, atteint: (cible: Triplet) => boolean) {
+      const morts: { id: number; type: TypeEnnemi; corps: Corps }[] = []
+      for (const p of [...horde]) {
+        const milieu: Triplet = [p.corps.x, p.corps.pieds + TYPES[p.type].hauteur / 2, p.corps.z]
+        if (!atteint(milieu)) continue
+        p.marque = PAS_MARQUE
+        p.vie -= degats
+        if (p.vie > 0) continue
+        p.agent.retirer()
+        horde.splice(horde.indexOf(p), 1)
+        morts.push({ id: p.id, type: p.type, corps: p.corps })
+      }
+      return morts
     },
     /**
      * Un pas : poursuite, détour ou destruction, signaux, coups, replacements. Rend les coups portés au joueur et ceux portés à
      * une barricade, chacun avec son auteur, et le nombre de replacements du pas.
      */
     avancer(joueur: Regard, barricades: Barricade[] = []) {
-      const coups: { ennemi: number; type: TypeEnnemi }[] = []
+      const coups: { ennemi: number; type: TypeEnnemi; /** Porté à l'allonge, sur un joueur hors d'atteinte. */ allonge: boolean }[] = []
       const frappes: { ennemi: number; type: TypeEnnemi; barricade: string }[] = []
       let replacements = 0
       const debout = new Map(barricades.filter((b) => b.solidite > 0).map((b) => [b.nom, b]))
       const change = etats !== (etats = barricades.map((b) => b.etat).join())
       const passage = dressees !== (dressees = [...debout.keys()].join())
       navigation.avancer()
+      pas++
+      juger(joueur)
       for (const p of horde) {
-        const { rayon, portee, frappe } = TYPES[p.type]
+        const { rayon, hauteur, portee, frappe } = TYPES[p.type]
         const duJoueur = (c: Corps) => Math.hypot(joueur.x - c.x, joueur.z - c.z)
         const avant = p.corps
         lire(p)
@@ -390,7 +523,7 @@ export function creerEnnemis(
         const contact = rayon + RAYON_JOUEUR
         const permis = duJoueur(avant) < contact - 0.001 ? duJoueur(avant) : contact
         const distance = duJoueur(p.corps)
-        if (distance < permis - 1e-4 && distance > 1e-6 && joueur.pieds < p.corps.pieds + 2 * rayon && joueur.pieds + HAUTEUR_JOUEUR > p.corps.pieds) {
+        if (distance < permis - 1e-4 && distance > 1e-6 && joueur.pieds < p.corps.pieds + hauteur && joueur.pieds + HAUTEUR_JOUEUR > p.corps.pieds) {
           const recul = permis / distance
           p.agent.placer(joueur.x + (p.corps.x - joueur.x) * recul, p.corps.pieds, joueur.z + (p.corps.z - joueur.z) * recul)
           lire(p)
@@ -409,30 +542,38 @@ export function creerEnnemis(
         const mur = p.cible && debout.has(p.cible.barricade) ? p.cible : null
         const auMur = mur !== null && aPorteeDuVolume(p.corps, rayon, emplacements[mur.barricade]!, portee)
         // Il attaque : le joueur s'il est à portée de coup, sans pavé ni barricade debout entre eux ; sinon la barricade qu'il casse.
-        p.attaque = aPortee(p.corps, rayon, joueur, portee, vue) ? null : auMur ? mur.barricade : undefined
+        // Hors d'atteinte : arrivé au plus près, il frappe quand même, à l'allonge, si sa tête voit le joueur.
+        const tendu = (jusqua: number) => auPlusPres !== null && duJoueur(p.corps) <= rayon + jusqua + ALLONGE && teteLibre(point(p.corps), joueur)
+        const arrive = auPlusPres !== null && Math.hypot(p.corps.x - auPlusPres.x, p.corps.pieds - auPlusPres.y, p.corps.z - auPlusPres.z) <= AU_PLUS_PRES
+        const aE2 = aPortee(p.corps, rayon, joueur, portee, vue)
+        const aLAllonge = !aE2 && arrive && tendu(portee)
+        p.attaque = aE2 || aLAllonge ? null : auMur ? mur.barricade : undefined
+        if (p.attaque !== undefined) attaquee.set(p.attaque, pas)
         if (p.signal > 0) {
           if (--p.signal === 0) {
             const volume = p.signalSur !== null && debout.has(p.signalSur) ? emplacements[p.signalSur] : undefined
-            if (p.signalSur === null && aPortee(p.corps, rayon, joueur, frappe, vue)) coups.push({ ennemi: p.id, type: p.type })
+            // Le coup d'allonge tombe même si le point a changé pendant le signal : se décaler de quelques centimètres ne l'annule pas.
+            const porte = aPortee(p.corps, rayon, joueur, frappe, vue)
+            if (p.signalSur === null && (porte || (p.allonge && tendu(frappe)))) coups.push({ ennemi: p.id, type: p.type, allonge: !porte })
             if (p.signalSur !== null && volume && aPorteeDuVolume(p.corps, rayon, volume, frappe)) frappes.push({ ennemi: p.id, type: p.type, barricade: p.signalSur })
             p.repos = PAS_REPOS
           }
         } else if (p.repos > 0) p.repos--
-        else if (p.attaque !== undefined) [p.signal, p.signalSur] = [PAS_SIGNAL, p.attaque]
+        else if (p.attaque !== undefined) [p.signal, p.signalSur, p.allonge] = [PAS_SIGNAL, p.attaque, aLAllonge]
 
         // Il va au joueur, ou au point d'où il frappe sa barricade ; celui qui la frappe s'arrête, les autres attendent derrière.
-        const vers = (c: Corps) => (mur ? Math.hypot(mur.attaque.x - c.x, mur.attaque.z - c.z) : duJoueur(c))
+        const vers = (c: Corps) => (mur ? Math.hypot(mur.attaque.x - c.x, mur.attaque.z - c.z) : auPlusPres ? Math.hypot(auPlusPres.x - c.x, auPlusPres.z - c.z) : duJoueur(c))
         // Au même niveau seulement : sous un pont ou une galerie où se tient le joueur, il continue vers l'escalier.
         const auNiveau = Math.abs(joueur.pieds - p.corps.pieds) <= ECART_HAUTEUR
         // Il ne pousse pas : tant qu'il recoupe un ennemi plus proche que lui de là où il va, il cesse d'avancer.
         const pousse = horde.some((q) => vers(q.corps) < vers(p.corps) && entreCentres(p, q) < (rayon + TYPES[q.type].rayon) * RECOUPEMENT)
-        const but = mur ? mur.attaque : point(joueur)
+        const but = mur ? mur.attaque : (auPlusPres ?? point(joueur))
         if (pousse || (mur ? auMur : auNiveau && duJoueur(p.corps) < rayon + DISTANCE_ARRET)) p.agent.arreter()
         else if (p.agent.viser(but.x, but.y, but.z)) p.but = but
       }
 
-      // Replacement (spec E2) : moins de 0,5 m en 5 s, sauf s'il attaque ou s'il attend son tour. La condition se lit au pas où
-      // les 5 s sont écoulées ; épargné, il est jugé de nouveau 5 s plus tard.
+      // Replacement (spec E2) : moins de 0,5 m en 5 s, sauf s'il attaque ou s'il attend son tour. Il est jugé au pas où les 5 s
+      // sont écoulées ; épargné, il est jugé de nouveau 5 s plus tard.
       for (const p of horde) {
         // Une barricade vient d'être posée ou de tomber : les chemins ont changé, la mesure des 5 s repart pour tous. Sans cela,
         // celui qui attendait derrière elle serait replacé juste après sa chute, avant d'avoir pu avancer.
@@ -442,11 +583,13 @@ export function creerEnnemis(
         p.repere = { x: p.corps.x, z: p.corps.z }
         p.pasSurPlace = 0
         if (!surPlace || p.attaque !== undefined) continue
-        // Il attend son tour : un autre attaque la même cible que lui (le joueur, ou la barricade qu'il veut casser), et la
-        // navigation lui donne un chemin complet vers elle ou, le joueur hors du maillage, vers le dernier point où il le visait.
+        // Il attend son tour (amendement 1 de la spec E2) : un ennemi a attaqué la même cible que lui (le joueur, ou la barricade
+        // qu'il veut casser) à un pas au moins de ces 5 s, et la navigation lui donne un chemin complet vers elle ou, le joueur
+        // hors du maillage, vers le dernier point où il le visait. Lue au seul pas du jugement, la règle replaçait un ennemi de
+        // la file entre la mort de celui qui frappait et l'arrivée du suivant (simulation du ticket #23, campeur, graine 586).
         const mur = p.cible && debout.has(p.cible.barricade) ? p.cible : null
         const cibles = mur ? [mur.attaque] : [point(joueur), p.but]
-        if (horde.some((q) => q !== p && q.attaque === (mur ? mur.barricade : null)) && cibles.some((c) => c && navigation.chemin(point(p.corps), c) !== null)) continue
+        if (pas - (attaquee.get(mur ? mur.barricade : null) ?? -Infinity) < PAS_REPLACEMENT && cibles.some((c) => c && navigation.chemin(point(p.corps), c) !== null)) continue
         // Il repart de l'entrée la plus éloignée du joueur parmi celles qu'il ne voit pas, à une place libre ou, si elle est
         // encombrée, en son centre.
         const entree = horsDeVue(joueur)

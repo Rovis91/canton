@@ -1,5 +1,6 @@
-// `npm run simulation` : la série de la spec E2 (« Simulation »). Les trois robots jouent chacun N parties, graines 1 à N, sur
-// un préréglage de difficulté (B ; `-- --prereglage A` ou `C` pour un autre), réparties sur des fils d'exécution qui se servent
+// `npm run simulation` : la série de la spec E2 (« Simulation »). Les trois robots jouent chacun N parties, graines 1 à N, dans
+// le décor du jeu (`-- --decor <nom>` pour un autre décor de src/partie/decors.ts), sur un préréglage de difficulté (B ;
+// `-- --prereglage A` ou `C` pour un autre), réparties sur des fils d'exécution qui se servent
 // dans une file commune (docs/recherche/simulation.md). Elle commence par rejouer la graine 1 de chaque robot, affiche le
 // tableau, et sort en erreur si un seuil des critères C32 et C33 est franchi. Hors du hook pre-commit : elle dure.
 // `-- --sortie <fichier>` écrit aussi ce qu'elle affiche dans ce fichier : la série de référence se régénère par
@@ -10,7 +11,8 @@ import { writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { isDeepStrictEqual, parseArgs } from 'node:util'
 import { Worker, isMainThread, parentPort } from 'node:worker_threads'
-import { DIFFICULTES, type NomDifficulte } from '../src/partie/difficulte.ts'
+import { DECORS, DECOR_DES_OUTILS, type NomDecor } from '../src/partie/decors.ts'
+import type { NomDifficulte } from '../src/partie/difficulte.ts'
 import { mesurerJournaux, type Journal } from '../src/partie/journal.ts'
 import { PAS, enPas } from '../src/partie/pas.ts'
 import { ROBOTS, type NomRobot } from '../src/partie/robots.ts'
@@ -19,7 +21,7 @@ import { LIMITES, jouerPartie, type Fin } from '../src/partie/simulation.ts'
 /**
  * N, le nombre de parties par robot : 1 000, le plafond de la spec. Mesuré le 2026-12-25 sur la machine du projet (Node 24,
  * 16 cœurs logiques), sur 231 parties du préréglage B : 42 parties par minute sur un fil, 200 sur huit, 277 sur seize. La
- * série entière, 3 006 parties sur seize fils, a duré 522 s : loin sous l'heure de la spec (docs/recherche/simulation-e2.md).
+ * série entière, 3 006 parties sur seize fils, a duré de 522 à 1 384 s selon la charge de la machine : loin sous l'heure de la spec (docs/recherche/simulation-e2.md).
  */
 const PARTIES = 1000
 /** Un fil par cœur logique : c'est le plus rapide de la mesure ci-dessus. Le nombre de fils ne change pas les parties. */
@@ -28,6 +30,7 @@ const FILS = availableParallelism()
 interface Tache {
   robot: NomRobot
   graine: number
+  decor: NomDecor
   prereglage: NomDifficulte
   limites: typeof LIMITES
 }
@@ -38,12 +41,15 @@ interface Resultat {
 
 if (!isMainThread) {
   // Un fil : il joue la partie qu'on lui donne et rend comment elle a fini, avec son journal.
-  parentPort!.on('message', async ({ robot, graine, prereglage, limites }: Tache) => {
-    const { fin, etat } = await jouerPartie(robot, DIFFICULTES[prereglage], graine, limites)
+  parentPort!.on('message', async ({ robot, graine, decor, prereglage, limites }: Tache) => {
+    const { fin, etat } = await jouerPartie(robot, DECORS[decor].decor, DECORS[decor].difficultes[prereglage], graine, limites)
     parentPort!.postMessage({ fin, journal: etat.journal } satisfies Resultat)
   })
 } else {
-  const { values: options } = parseArgs({ options: { prereglage: { type: 'string', default: 'B' }, parties: { type: 'string' }, plafond: { type: 'string' }, fils: { type: 'string' }, sortie: { type: 'string' } } })
+  const { values: options } = parseArgs({ options: { decor: { type: 'string', default: DECOR_DES_OUTILS }, prereglage: { type: 'string', default: 'B' }, parties: { type: 'string' }, plafond: { type: 'string' }, fils: { type: 'string' }, sortie: { type: 'string' } } })
+  const decor = options.decor as NomDecor
+  if (!Object.hasOwn(DECORS, decor)) throw new Error(`Décor inconnu : ${decor}. Attendu : ${Object.keys(DECORS).join(', ')}.`)
+  const DIFFICULTES = DECORS[decor].difficultes
   const prereglage = options.prereglage as NomDifficulte
   if (!Object.hasOwn(DIFFICULTES, prereglage)) throw new Error(`Préréglage inconnu : ${prereglage}. Attendu : ${Object.keys(DIFFICULTES).join(', ')}.`)
   const parties = Number(options.parties ?? PARTIES)
@@ -64,7 +70,7 @@ if (!isMainThread) {
       return ''
     }
   }
-  dire(`# Simulation de Canton, préréglage ${prereglage} « ${DIFFICULTES[prereglage].nom} »\n`)
+  dire(`# Simulation de Canton, décor « ${DECORS[decor].decor.nom} », préréglage ${prereglage} « ${DIFFICULTES[prereglage].nom} »\n`)
   dire(`Sortie de \`npm run simulation\` du ${new Date().toISOString().slice(0, 10)}, sur le commit ${git('rev-parse', '--short', 'HEAD') || 'inconnu'}${git('status', '--porcelain') ? ' avec des modifications non commitées' : ''}, Node ${process.version}, ${availableParallelism()} cœurs logiques.\n`)
 
   /** Joue ces parties sur les fils : chacun prend la suivante de la file dès qu'il a fini la sienne. */
@@ -94,7 +100,7 @@ if (!isMainThread) {
   }
 
   // D'abord le rejeu : la partie de graine 1 de chaque robot, jouée deux fois, donne deux journaux identiques.
-  const rejeux = await jouer(ROBOTS.flatMap((robot) => [1, 1].map((graine) => ({ robot, graine, prereglage, limites }))))
+  const rejeux = await jouer(ROBOTS.flatMap((robot) => [1, 1].map((graine) => ({ robot, graine, decor, prereglage, limites }))))
   for (const [i, robot] of ROBOTS.entries()) {
     const identique = isDeepStrictEqual(rejeux[2 * i], rejeux[2 * i + 1])
     dire(`Rejeu de la graine 1, ${robot} : ${identique ? 'deux journaux identiques' : 'LES DEUX JOURNAUX DIFFÈRENT'}`)
@@ -105,7 +111,7 @@ if (!isMainThread) {
     process.exit()
   }
 
-  const taches = ROBOTS.flatMap((robot) => Array.from({ length: parties }, (_, i) => ({ robot, graine: i + 1, prereglage, limites })))
+  const taches = ROBOTS.flatMap((robot) => Array.from({ length: parties }, (_, i) => ({ robot, graine: i + 1, decor, prereglage, limites })))
   const resultats = await jouer(taches)
   const duree = (performance.now() - debut) / 1000
 

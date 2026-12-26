@@ -89,16 +89,22 @@ _Éviter_ : barrière, planche, mur (un mur arrête aussi les balles et la vue)
 **Réparation** :
 Remettre intacte une construction encore debout, pour une part de son prix ; détruite, elle se rachète plein prix.
 
+**Panier** :
+Le point d'achat du quartier, au pied de la grue du quai : le joueur y inscrit sa commande sur un papier pendant l'intermède, le panier remonte par le câble quand la vague commence et rapporte la commande quand elle finit ; la livraison attend le joueur dans son carré. Il remplace l'armurerie et l'infirmerie, qui restent celles de l'arène de E2.
+_Éviter_ : boutique, magasin
+
+**Kit de barricade** :
+Ce qui se commande au panier pour poser une barricade : un kit par pose, rien à payer sur l'emplacement. Avec le panier, une barricade ne se répare pas.
+
 **Point d'achat** :
+Un endroit de la carte où le joueur dépense son argent, pendant l'intermède, debout dans son carré. Dans l'arène de E2 : l'armurerie et l'infirmerie, où l'on achète armes, munitions, soins, armure et atouts, une construction se payant sur son emplacement. Dans le quartier : le panier, seul, où tout se commande, kits de barricade compris.
+Un endroit de la carte où le joueur dépense son argent en armes, munitions, soins, armure et atouts : l'armurerie et l'infirmerie. On y achète pendant l'intermède, debout dans son carré. Une construction, elle, se paie sur son emplacement. Remplacé par la commande au panier (cahier v0.12) ; le code et la spec de E2 le portent encore, comme le carré, la borne et l'article ; les entrées Lieu, Arme payante et Atout citent encore l'armurerie, l'infirmerie et l'atelier, à réécrire avec les règles de la commande.
 Un endroit de la carte où le joueur dépense son argent en armes, munitions, soins, armure et atouts : l'armurerie et l'infirmerie. On y achète pendant l'intermède, debout dans son carré. Une construction, elle, se payait sur son emplacement (depuis la v0.12 : en kit). Remplacé par la commande au panier (cahier v0.12) ; le code et la spec de E2 le portent encore, comme le carré, la borne et l'article ; les entrées Lieu, Arme payante et Atout citent encore l'armurerie, l'infirmerie et l'atelier, à réécrire avec les règles de la commande.
 _Éviter_ : boutique, magasin, shop, marchand
 
 **Câble** :
 La tyrolienne tendue de l'autre rive au pied de la grue du quai : le joueur arrive par elle, le panier y va et vient.
 _Éviter_ : tyrolienne (mot du porteur, à garder pour lui parler), téléphérique
-
-**Panier** :
-Ce qui monte et descend le long du câble. La commande et l'argent y partent pendant un intermède ; l'équipement en revient à l'intermède suivant. Le joueur commande et reprend sa livraison au panier même, au pied de la grue.
 
 **Commande au panier** :
 Ce que le joueur demande par le panier : armes, munitions, soins, armure, atouts, kits. Elle se paie d'avance et arrive à l'intermède suivant (pour les munitions et les soins, à trancher avec le porteur). À ne pas confondre avec les Commandes, ce que le joueur ou un robot demande à la partie pendant un pas. Ce que le panier rapporte se dit « livraison du panier » ; « livraison » seul reste la remise d'une étape au porteur.
@@ -114,7 +120,13 @@ Le marquage au sol d'un point d'achat, 4 m de côté autour de sa borne. « Dans
 Ce qui s'achète à un point d'achat. Sa liste s'affiche dans le carré, chaque article avec sa touche, son prix et son état : possédé, rien à remplir, trop cher.
 
 **Décor** :
-Une liste de pavés et le point où le joueur commence, et recommence s'il en sort : l'arène, le stand de tir, ou un décor de test. Il porte aussi son nom, que le journal recopie, ses entrées et ses surfaces marquées.
+Une liste de pavés et le point où le joueur commence, et recommence s'il en sort : l'arène, le stand de tir, ou un décor de test. Il porte aussi son nom, que le journal recopie, ses entrées, ses surfaces marquées et ses endroits.
+
+**Endroit** :
+Un rectangle de sol d'un décor, avec le lieu auquel il appartient et sa nature. Le jeu lit l'endroit où se tient le joueur ou un ennemi : le plus haut sol sous ses pieds.
+
+**Nature** :
+Ce qu'un endroit est pour le son et la lumière de l'habillage : couvert, ciel ouvert, rue, pont ou terrasse.
 
 **Surface marquée** :
 Un morceau du maillage de navigation, nommé, qui se ferme et se rouvre aux ennemis sans rien recalculer. L'arène en a une par liaison ; trois d'entre elles sont les emplacements. Chaque partie a ses surfaces fermées, même quand deux parties tournent sur le même décor.
@@ -136,29 +148,35 @@ Le bloc orange au milieu du carré d'un point d'achat.
 **Estrade** :
 La plate-forme d'un mètre de haut du stand de tir, que l'on rejoint par la rampe ou en sautant.
 
+**Quartier** :
+Xiguan entier, sur ses deux niveaux : le décor de l'étape E4, bâti par le jeu à partir du plan.
+_Éviter_ : niveau, map ; arène (le morceau de E2)
+
+**Plan** :
+Le fichier du porteur, `docs/carte/Xiguan.json`, dont les blocs font foi : le jeu le lit tel quel, sans recopie.
+_Éviter_ : pour le maillage de navigation ou pour une capture
+
+**Écart** :
+Ce que le jeu ne reprend pas tel quel du plan, et pourquoi. La liste est en tête de `src/partie/xiguan.ts` et se montre au porteur.
+
+**Mur de pourtour** :
+Un mur ajouté par le jeu au bord du sol que le plan laisse ouvert sur le vide, pour que le joueur ne sorte pas du quartier.
+
 ### Jeu
 
 **Joueur** :
 La personne qui joue, et son corps dans le jeu.
 
-**Boule** :
-L'ennemi de base depuis E2 : lent, moins rapide que la marche du joueur, dangereux par le nombre. Elle frappe au corps à corps et casse les constructions. Les documents de E1 l'appellent encore « ennemi rapide ».
-_Éviter_ : ennemi rapide, zombie, monstre, mob
-
-**Boule blindée** :
-Le second ennemi de E2 : plus grosse, plus lente, elle encaisse beaucoup plus de balles.
-_Éviter_ : tank, boss, élite (réservé à l'extension)
-
 **Goule** :
-Un ennemi tel qu'on le voit : un ancien habitant du quartier qui a muté (d'autres sont restés humains), debout, reconnaissable à ses vêtements, la peau craquelée en plaques claires, les yeux blancs (planches du porteur, 2026-12-25). Trois goules : la goule de base, la sprinteuse, la brute. Dans le jeu, les goules n'entrent qu'à E6 ; d'ici là l'ennemi est dessiné à son volume de jeu : une sphère jusqu'à E4, puis le volume debout fixé à E4 (cahier § 8). Le code et la spec de E2 disent toujours « boule ».
-_Éviter_ : zombie, mort-vivant, monstre, mutant
+L'ennemi de base : debout, 1,80 m, moins rapide que la marche du joueur, dangereuse par le nombre. Elle frappe au corps à corps et casse les constructions. Jusqu'à E4 c'était une « boule », de même rayon et de même comportement ; les documents de E1 disent « ennemi rapide ». À l'écran : un ancien habitant du quartier qui a muté (d'autres sont restés humains), reconnaissable à ses vêtements, la peau craquelée en plaques claires, les yeux blancs (planches du porteur, 2026-12-25).
+_Éviter_ : boule, ennemi rapide, zombie, mort-vivant, monstre, mutant, mob
+
+**Brute** :
+Le second ennemi : debout, 2,20 m, plus large, plus lente, elle encaisse beaucoup plus de balles. Jusqu'à E4 c'était une « boule blindée ». Prévu à E5 : elle trace son trajet sans tenir compte des barricades et les détruit, c'est le démolisseur du plan.
+_Éviter_ : boule blindée, tank, boss, destructeur, démolisseur (nom du plan, à ne garder que pour y renvoyer), élite (réservé à l'extension)
 
 **Goule de base** :
 La goule qui prend la place de la boule : lente, dangereuse par le nombre.
-
-**Brute** :
-La goule qui prend la place de la boule blindée : massive, plus lente, elle encaisse. À E5, elle trace son trajet sans tenir compte des barricades et les détruit : c'est le démolisseur du plan.
-_Éviter_ : destructeur, tank, boss ; démolisseur (nom du plan, à ne garder que pour y renvoyer)
 
 **Sprinteuse** :
 La goule plus rapide que les autres ; elle entre à E5.
@@ -204,7 +222,7 @@ La règle d'un ennemi devant une construction debout : il compare le temps du d�
 Le plus court trajet d'un ennemi vers le joueur à travers les constructions debout, qu'il doit casser pour passer : l'autre branche de « détour ou destruction ».
 
 **Vague** :
-Un groupe d'ennemis annoncé par son numéro ; elle finit quand le dernier est tué. Ses ennemis apparaissent un à un à ses entrées, à sa cadence, les boules avant les boules blindées ; au-delà de 30 en jeu, les suivants attendent leur tour. Les dix premières sont écrites, les suivantes répètent la dixième en plus dur. Son numéro monte quand elle commence.
+Un groupe d'ennemis annoncé par son numéro ; elle finit quand le dernier est tué. Ses ennemis apparaissent un à un à ses entrées, à sa cadence, jamais à une entrée que le joueur voit tant qu'une autre est hors de sa vue, les goules avant les brutes ; au-delà de 30 en jeu, les suivants attendent leur tour. Les dix premières sont écrites, les suivantes répètent la dixième en plus dur. Son numéro monte quand elle commence.
 _Éviter_ : round, manche, niveau
 
 **Prime** :
@@ -216,6 +234,7 @@ Le répit avant la première vague puis entre deux vagues, 45 s au plus, que le 
 _Éviter_ : pause (c'est autre chose), entracte, phase d'achat
 
 **Arme payante** :
+Une arme achetée à l'armurerie : le fusil de chasse ou le fusil d'assaut. Le joueur porte le pistolet et toutes les armes payantes qu'il a achetées, rangées dans l'ordre pistolet, fusil de chasse, fusil d'assaut ; en acheter une n'en retire aucune. Leur réserve de munitions est finie, celle du pistolet ne l'est pas.
 Une arme achetée à l'armurerie (ancien système, voir Point d'achat) : le fusil à pompe ou le fusil d'assaut. Le joueur porte le pistolet et toutes les armes payantes qu'il a achetées, rangées dans l'ordre pistolet, fusil à pompe, fusil d'assaut ; en acheter une n'en retire aucune. Leur réserve de munitions est finie, celle du pistolet ne l'est pas.
 _Éviter_ : seconde arme, arme principale, arme secondaire
 
@@ -231,7 +250,7 @@ _Éviter_ : loot, drop, butin
 Assez près pour donner le signal. Du joueur : la distance au sol entre le bord de l'ennemi et le centre du joueur est sous la portée de son type, lue dans le code, 1,5 m au plus en hauteur, et ni pavé du décor ni construction debout entre eux. D'une barricade : la même distance, du bord de l'ennemi au volume de la barricade, au même niveau.
 
 **Replacement** :
-Le retour à une entrée d'un ennemi bloqué : il s'est déplacé de moins de 0,5 m en 5 s sans attaquer (le joueur ou une construction) et sans attendre son tour, c'est-à-dire sans avoir un chemin complet vers une cible qu'un autre ennemi attaque déjà (ou, si le joueur est hors du maillage, vers le dernier point où il le visait). La mesure des 5 s repart pour tous quand une barricade est posée ou tombe.
+Le retour à une entrée d'un ennemi bloqué : il s'est déplacé de moins de 0,5 m en 5 s sans attaquer (le joueur ou une construction) et sans attendre son tour, c'est-à-dire sans avoir un chemin complet vers une cible qu'un ennemi a attaquée dans ces 5 s (ou, si le joueur est hors du maillage, vers le dernier point où il le visait). La mesure des 5 s repart pour tous quand une barricade est posée ou tombe.
 
 **Préréglage** :
 Un des trois jeux de valeurs de la difficulté, A « clément », B « tendu » ou C « rude », que le porteur compare en jeu : il porte les vagues, les gains et la prime, l'argent de départ, les prix, la chance de munitions lâchées, la solidité des constructions, la résistance et les dégâts des ennemis. Il se choisit sur l'écran de départ et dans le panneau de pause ; en changer commence une nouvelle partie. Le déplacement et le tir n'ont plus de préréglage depuis E2 : le jeu garde les réglages que le porteur a retenus à E1 (déplacement « vif », tir « nerveux »).
@@ -303,9 +322,38 @@ Des centaines de départs et de directions tirés à graine sur un décor, sans 
 Un pas où le corps du joueur recoupe un élément du décor ou une construction debout, ou sort de la salle ou de l'arène.
 
 **Mesure** :
+Trente secondes avec 30 ennemis, en rendu 1920×1080, pendant lesquelles on compte les images en retard. Elle se lance du panneau de pause et se joue dans l'arène, dans une partie à part : le robot du circuit y parcourt la boucle, vu par ses yeux, au milieu de trente goules qui ne lui retirent rien, et la partie du joueur attend, intacte. Son résultat se lit à l'écran.
 Trente secondes avec 30 ennemis, en rendu 1920×1080, pendant lesquelles on compte les images en retard. Elle se lance du panneau de pause et se joue dans l'arène, dans une partie à part : le robot du circuit y parcourt la boucle, vu par ses yeux, au milieu de trente boules qui ne lui retirent rien, et la partie du joueur attend, intacte. Son résultat se lit à l'écran. Dans l'échantillon de style (E3), la mesure a la même durée, le même rendu et le même compte, mais se regarde d'une caméra fixe au fond de la ruelle, devant trente ennemis qui défilent (les créatures basses du premier échantillon, dans le traitement en cours) ; la partie de mesure et son robot tournent en dessous, sans affichage.
 _Éviter_ : benchmark, test de performance
 
 **Image en retard** :
 Une image arrivée plus de 20 ms après la précédente.
 _Éviter_ : frame drop, saccade, lag
+
+**Sol des ennemis** :
+Là où les ennemis peuvent marcher : le maillage de navigation relié aux entrées. Le dessus d'une caisse, d'un étal ou d'un toit n'en est pas, ni une bande de 0,6 m le long des murs.
+
+**Hors d'atteinte** :
+Le joueur qui se tient hors du sol des ennemis, là où la règle de coup de E2 ne le touche pas (perché, coincé entre deux caisses). Les ennemis vont alors au point de leur sol le plus proche de lui d'où leur tête le voit (« au plus près »), et celui qui y est arrivé le frappe quand même, signal compris, à l'allonge.
+_Éviter_ : abri, planque (pour dire que le joueur y serait en sûreté)
+
+**Allonge** :
+Ce qu'un ennemi au plus près ajoute à sa portée, en plan et sans regarder l'écart de hauteur, pour frapper un joueur hors d'atteinte : 2,2 m. Jamais à travers un mur.
+
+**Cassable** :
+Un objet du décor debout au début de la partie, que les balles, les explosions et les coups des ennemis détruisent : intact, abîmé (à la moitié de sa solidité), détruit. Debout il arrête le joueur, les balles et les ennemis ; il ne se pose pas, ne se répare pas, ne revient pas à l'intermède. Trois sortes : cloison fine, palissade, tas de caisses.
+_Éviter_ : destructible, obstacle (trop large), barricade (elle, le joueur la pose)
+
+**Cloison fine** :
+Le cassable le plus fragile, qui ferme une porte du plan : cassée, elle ouvre un raccourci.
+
+**Palissade** :
+Le cassable le plus solide, en pieux, qui ferme une porte du plan.
+
+**Tas de caisses** :
+Un cassable de 2 m sur 2 m et 1,2 m de haut, en terrain ouvert : les ennemis en font le tour.
+_Éviter_ : caisse (le bloc du plan, qui ne se casse pas)
+
+**Bidon** :
+Un fût explosif posé contre un mur. Une balle ou une explosion l'allume : il donne son signal pendant toute sa mèche (une seconde), puis explose et blesse ennemis, joueur, cassables et barricades à sa portée et en vue ; il allume les bidons voisins. Il ne revient pas.
+_Éviter_ : baril, tonneau

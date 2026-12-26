@@ -1,9 +1,9 @@
-// `npm run balayage` : balaie le déplacement sur l'arène, ou sur la liste de pavés d'un fichier JSON donné en argument
+// `npm run balayage` : balaie le déplacement sur le décor du jeu, ou sur la liste de pavés d'un fichier JSON donné en argument
 // (`npm run balayage -- chemin/vers/paves.json`). Sans affichage, quatre graines fixes ; sort en erreur si un invariant casse.
 import { readFileSync } from 'node:fs'
-import { ARENE } from '../src/partie/arene.ts'
 import { balayer } from '../src/partie/balayage.ts'
 import type { Decor } from '../src/partie/decor.ts'
+import { DECORS, DECOR_DES_OUTILS } from '../src/partie/decors.ts'
 
 const DEPARTS = 1000
 const GRAINES = [1, 2, 3, 4]
@@ -17,12 +17,12 @@ function lire(fichier: string): Decor {
 }
 
 const fichier = process.argv[2]
-const decor = fichier ? lire(fichier) : ARENE
+const decor: Decor = fichier ? lire(fichier) : DECORS[DECOR_DES_OUTILS].decor
 for (const graine of GRAINES) {
   const debut = performance.now()
   const defauts = await balayer(decor, DEPARTS, graine)
   const duree = ((performance.now() - debut) / 1000).toFixed(0)
-  console.log(`Balayage de ${fichier ?? 'l’arène'} : ${DEPARTS} départs, graine ${graine}, ${duree} s.`)
+  console.log(`Balayage de ${fichier ?? decor.aLEcran?.dans ?? decor.nom} : ${DEPARTS} départs, graine ${graine}, ${duree} s.`)
   for (const invariant of ['mur traversé', 'suspension', 'pas sans déplacement'] as const) {
     const trouves = defauts.filter((d) => d.invariant === invariant)
     console.log(`- ${invariant} : ${trouves.length}`)

@@ -343,7 +343,7 @@ async function monterArme() {
   const [{ couches, moyennes }, { scene: pieces }, lumiere] = await Promise.all([commun(), new GLTFLoader().loadAsync(urlArmes), chargerLumiere(urlCreuxArmes)])
   const matiere = creerMatiere(couches, moyennes, { lumiere, pasUv: (pieces.userData as { pasUv: number }).pasUv })
   const fusil = new THREE.Group()
-  for (const [nom, { place }] of Object.entries(ARMES.armes.pompe.pieces)) {
+  for (const [nom, { place }] of Object.entries(ARMES.armes.chasse.pieces)) {
     const piece = pieces.getObjectByName(nom) as THREE.Mesh
     piece.material = matiere
     piece.position.set(...(place as Triplet))

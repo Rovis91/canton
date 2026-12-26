@@ -11,9 +11,10 @@ def lire(champ, cle, n, k, genre=np.float32):
     return t.reshape(n, k) if k > 1 else t
 
 
-def habiller(ob, faces, usure=0.5, mousse=0.5, ton=0.5):
-    """faces : pour chaque face, (matière, teinte), des noms de style.json. usure, mousse, ton : un nombre, ou un par sommet ; 0,5 est
-    neutre. usure : 0 neuf, 1 la couche du dessous sort (les plaques sous la peau, la peau sous le coton). ton : plus sombre, plus clair.
+def habiller(ob, faces, usure=0.1, mousse=0.5, ton=0.5):
+    """faces : pour chaque face, (matière, teinte), des noms de style.json. usure, mousse, ton : un nombre, ou un par sommet.
+    usure : 0 neuf ; la couche du dessous sort ensuite (tableau dans STYLE.md : dès 0,5, la peau n'est plus que plaques). mousse, ton : 0,5 est
+    neutre ; ton : plus sombre, plus clair.
     Remplace les uv par les trois couches que lit la matière commune, et la couleur par celle qu'elle attend."""
     me = ob.data
     n, nf = len(me.loops), len(me.polygons)

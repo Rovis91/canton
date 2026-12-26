@@ -33,7 +33,7 @@ test.for(CAS)('%s, un joueur qui fait des pas de côté pendant la vague 1 reço
 test('trente ennemis au sol qui visent tous, à chaque pas, un joueur en mouvement sur le pont montent tous à l’étage', async () => {
   // À trente, un long trajet met plus d'un quart de seconde à être trouvé : redemandé avant, il ne l'est jamais.
   const navigation = await creerNavigation(ARENE)
-  const agents = Array.from({ length: 30 }, (_, k) => navigation.ajouter(4 + (k % 10) * 3.6, 0, 22 + Math.floor(k / 10) * 5, 0.4, 4))
+  const agents = Array.from({ length: 30 }, (_, k) => navigation.ajouter(4 + (k % 10) * 3.6, 0, 22 + Math.floor(k / 10) * 5, 0.4, 4, 1.8))
   let x = 29
   let sens = 1
   for (let n = 0; n < 60 * 30; n++) {

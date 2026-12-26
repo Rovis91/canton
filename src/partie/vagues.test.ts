@@ -10,7 +10,7 @@ import { DIFFICULTES, composerVague, sansDegat, type Difficulte } from './diffic
 import { ANGLE_DE_VUE, PAS_SIGNAL, TYPES, entreCentres, type TypeEnnemi } from './ennemis.ts'
 import type { Journal } from './journal.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_YEUX, JOUEUR, RAYON_JOUEUR, creerPartie, type Commandes, type Options, type Partie } from './partie.ts'
-import { circuitArene, creerRobot } from './robot.ts'
+import { creerRobot } from './robot.ts'
 
 const { B } = DIFFICULTES
 const INTERMEDE = 45 * 60
@@ -85,7 +85,7 @@ test('des ennemis posés à la création remplacent les vagues : la partie reste
 
 test('C10, C23 : chaque ennemi tué verse le gain de son type ; la vague finit au pas où son dernier ennemi meurt, sa prime est versée et l’intermède commence ; le numéro ne monte qu’au terme de l’intermède', async () => {
   // Deux vagues écrites, des deux types, par l'entrée au sud de la place, à dix mètres du joueur.
-  const difficulte = avecVagues({ boules: 2, blindees: 1, entrees: [2], cadence: 0.5 }, { boules: 3, blindees: 0, entrees: [2], cadence: 0.5 })
+  const difficulte = avecVagues({ goules: 2, brutes: 1, entrees: [2], cadence: 0.5 }, { goules: 3, brutes: 0, entrees: [2], cadence: 0.5 })
   const partie = await creerPartie({ decor: ARENE, difficulte, hasard: () => 0 })
   let argent = difficulte.argentDeDepart
   for (const numero of [1, 2]) {
@@ -119,7 +119,7 @@ test('C10, C23 : chaque ennemi tué verse le gain de son type ; la vague finit a
     expect(partie.etat).toMatchObject({ moment: 'intermede', vague: numero, argent, compteARebours: INTERMEDE - 1 })
   }
   // Les deux types ont été tués : leurs gains diffèrent, la somme les distingue.
-  expect(difficulte.ennemis.blindee.gain).not.toBe(difficulte.ennemis.boule.gain)
+  expect(difficulte.ennemis.brute.gain).not.toBe(difficulte.ennemis.goule.gain)
   partie.liberer()
 })
 
@@ -128,13 +128,13 @@ test('C10, C23 : chaque ennemi tué verse le gain de son type ; la vague finit a
 /** Le préréglage B avec cette seule vague écrite, où une balle suffit à tuer et où les coups ne retirent rien : pour vider vite une grosse vague. */
 const fragiles = (vague: Difficulte['vagues'][number]): Difficulte => ({
   ...B,
-  ennemis: { boule: { ...B.ennemis.boule, vie: PISTOLET.degats, degats: 0 }, blindee: { ...B.ennemis.blindee, vie: PISTOLET.degats, degats: 0 } },
+  ennemis: { goule: { ...B.ennemis.goule, vie: PISTOLET.degats, degats: 0 }, brute: { ...B.ennemis.brute, vie: PISTOLET.degats, degats: 0 } },
   vagues: [vague],
 })
 
 test(`C11 : une vague de plus de ${EN_JEU_AU_PLUS} ennemis n’en met jamais plus de ${EN_JEU_AU_PLUS} en jeu ; le surplus attend, puis tous apparaissent, chacun à une entrée de sa vague`, async () => {
   // Quarante-deux ennemis sans délai (cadence nulle : un par pas) par deux entrées, dont celle de l'étage.
-  const difficulte = fragiles({ boules: 38, blindees: 4, entrees: [2, 4], cadence: 0 })
+  const difficulte = fragiles({ goules: 38, brutes: 4, entrees: [2, 4], cadence: 0 })
   const entrees = [ARENE.entrees![2]!, ARENE.entrees![4]!]
   const partie = await creerPartie({ decor: ARENE, difficulte, hasard: () => 0 })
   ecourter(partie)
@@ -163,15 +163,16 @@ test(`C11 : une vague de plus de ${EN_JEU_AU_PLUS} ennemis n’en met jamais plu
   for (let n = 0; partie.etat.moment === 'vague' && n < 6000; n++) tirerSurLePlusProche(partie), relever()
   expect(partie.etat).toMatchObject({ moment: 'intermede', restants: 0 })
   expect(vus.size).toBe(42)
-  expect([...vus.values()].filter((type) => type === 'blindee')).toHaveLength(4)
+  expect([...vus.values()].filter((type) => type === 'brute')).toHaveLength(4)
   expect(partie.etat.compteurs.tues).toBe(42)
   partie.liberer()
 })
 
 test('C11 : une entrée encombrée ne perd aucun ennemi ; aucun n’apparaît sur un autre ni sur le joueur ; la vague finit quand même', async () => {
-  // Le joueur se tient au milieu de la seule entrée de la vague : les ennemis s'arrêtent autour de lui, sur les places de l'entrée.
-  const difficulte = fragiles({ boules: 24, blindees: 4, entrees: [2], cadence: 0 })
-  const partie = await creerPartie({ decor: ARENE, depart: ARENE.entrees![2], difficulte, hasard: () => 0 })
+  // Le joueur se tient au milieu de la seule entrée du décor : il la voit, mais il n'y en a pas d'autre (C11 bis). Les ennemis
+  // s'arrêtent autour de lui, sur les places de l'entrée.
+  const difficulte = fragiles({ goules: 24, brutes: 4, entrees: [0], cadence: 0 })
+  const partie = await creerPartie({ decor: { ...ARENE, entrees: [ARENE.entrees![2]!] }, depart: ARENE.entrees![2], difficulte, hasard: () => 0 })
   ecourter(partie)
   const vus = new Set<number>()
   let attentesDevantLEntree = 0
@@ -207,6 +208,8 @@ const [RUE, OUEST, SUD, HALLE] = [0, 1, 2, 3]
 /** Le lacet qui tourne la vue vers ce côté. */
 const VERS = { ouest: Math.PI / 2, sud: Math.PI, est: -Math.PI / 2 }
 const TROIS_DEGRES = Math.PI / 60
+/** Plus que la demi-largeur du carré d'une entrée vue du départ, à 20 m : au-delà, aucune de ses places n'est dans l'angle. */
+const DIX_DEGRES = Math.PI / 18
 /** Deux entrées pour le stand de tir, devant le joueur tourné vers le sud, sans rien entre elles et lui : à 6 m, puis à 11 m. */
 const DEVANT = [{ x: -2, z: 6, pieds: 0 }, { x: 2, z: 11, pieds: 0 }]
 /** Dans le carré de 4 m de cette entrée, à son niveau. */
@@ -214,14 +217,14 @@ const dansLeCarre = (e: { x: number; z: number; pieds: number }, entree: { x: nu
   Math.max(Math.abs(e.x - entree.x), Math.abs(e.z - entree.z)) <= 2 && Math.abs(e.pieds - entree.pieds) < 0.1
 
 /**
- * Le rang, parmi les entrées du décor, de celle où apparaît chaque boule d'une vague qui en fait entrer une par pas, tour à tour
+ * Le rang, parmi les entrées du décor, de celle où apparaît chaque goule d'une vague qui en fait entrer une par pas, tour à tour
  * par ces entrées, devant un joueur immobile qui garde ce lacet. Sans décor donné : l'arène, le joueur au milieu de la place.
  */
-async function apparitions(lacet: number, entrees: number[], boules: number, options: Options = {}) {
+async function apparitions(lacet: number, entrees: number[], goules: number, options: Options = {}) {
   const decor = options.decor ?? ARENE
-  const partie = await creerPartie({ decor, difficulte: avecVagues({ boules, blindees: 0, entrees, cadence: 0 }), ...options })
+  const partie = await creerPartie({ decor, difficulte: avecVagues({ goules, brutes: 0, entrees, cadence: 0 }), ...options })
   const rangs: number[] = []
-  for (let n = 0; n < DEMI_SECONDE + boules - 1; n++) {
+  for (let n = 0; n < DEMI_SECONDE + goules - 1; n++) {
     avancer(partie, 1, { ecourter: true, lacet })
     const apparue = partie.etat.ennemis[rangs.length]
     if (apparue) rangs.push(decor.entrees!.findIndex((entree) => dansLeCarre(apparue, entree)))
@@ -234,10 +237,12 @@ test.for<[string, number, number[], number[], Options?]>([
   ['il tourne le dos à l’entrée de l’ennemi : l’ennemi y apparaît', VERS.est, [OUEST], [OUEST]],
   ['il regarde la seule entrée de la vague : l’ennemi prend l’entrée du décor hors de vue la plus éloignée de lui', VERS.ouest, [OUEST], [HALLE]],
   ['l’entrée est à trois degrés en deçà de l’angle du code : il la voit, l’ennemi en prend une autre', VERS.ouest + ANGLE_DE_VUE - TROIS_DEGRES, [OUEST], [HALLE]],
-  ['l’entrée est à trois degrés au-delà de l’angle du code : il ne la voit pas, l’ennemi y apparaît', VERS.ouest + ANGLE_DE_VUE + TROIS_DEGRES, [OUEST], [OUEST]],
+  ['le carré de l’entrée est tout entier au-delà de l’angle du code, son centre à dix degrés : il ne la voit pas, l’ennemi y apparaît', VERS.ouest + ANGLE_DE_VUE + DIX_DEGRES, [OUEST], [OUEST]],
+  ['le centre de l’entrée est à trois degrés au-delà de l’angle du code, mais une de ses places est dedans : il la voit, l’ennemi en prend une autre', VERS.ouest + ANGLE_DE_VUE + TROIS_DEGRES, [OUEST], [HALLE]],
   ['un mur de la halle entre lui et l’entrée, dans l’axe de sa vue : l’ennemi y apparaît', VERS.sud, [OUEST], [OUEST], { depart: { x: 2, z: 12 } }],
   ['il voit l’entrée par une porte que ferme une barricade, qui ne cache pas : l’ennemi en prend une autre', VERS.sud, [OUEST], [SUD], { depart: { x: 6, z: 12 }, barricades: ['porteSudOuest'] }],
   ['il regarde la deuxième entrée de la vague : son ennemi prend la suivante dans l’ordre de la vague, ni la première, ni la plus éloignée du décor', VERS.sud, [OUEST, SUD, RUE], [OUEST, RUE]],
+  ['il regarde la dernière entrée de la vague : son ennemi reprend au début de la vague, pas à la plus éloignée du décor', VERS.sud, [OUEST, SUD], [OUEST, OUEST]],
   ['il voit toutes les entrées du décor : l’ennemi prend la plus éloignée de lui', VERS.sud, [0], [1], { decor: { ...STAND_DE_TIR, entrees: DEVANT } }],
   ['le décor n’a qu’une entrée, qu’il regarde : l’ennemi y apparaît', VERS.sud, [0], [0], { decor: { ...STAND_DE_TIR, entrees: DEVANT.slice(0, 1) } }],
 ])('C11 bis, %s', async ([, lacet, entrees, attendues, options]) => {
@@ -271,7 +276,7 @@ test('C11 bis : un joueur immobile qui regarde la seule entrée de la vague 1 vo
 // --- C14, C20 : signal, dégât, vie, armure, mort ---
 
 test('C14, C20 sans armure : tout dégât est précédé du signal complet du même ennemi, teinte et bord d’écran ; chaque coup retire à la vie les dégâts de son type ; à zéro la partie est finie, le dit, et n’avance plus', async () => {
-  const partie = await creerPartie({ ennemis: [{ type: 'boule', x: 3, z: 0 }, { type: 'blindee', x: -4, z: 0 }, { type: 'boule', x: 0, z: 5 }] })
+  const partie = await creerPartie({ ennemis: [{ type: 'goule', x: 3, z: 0 }, { type: 'brute', x: -4, z: 0 }, { type: 'goule', x: 0, z: 5 }] })
   const teintes = new Map<number, boolean[]>()
   const bord: boolean[] = []
   const frappeurs = new Set<TypeEnnemi>()
@@ -299,7 +304,7 @@ test('C14, C20 sans armure : tout dégât est précédé du signal complet du m�
     expect(partie.etat.signal).toBe(partie.etat.ennemis.some((e) => e.signal))
   }
   expect(partie.etat).toMatchObject({ finie: true, vie: 0 })
-  expect(frappeurs).toEqual(new Set(['boule', 'blindee']))
+  expect(frappeurs).toEqual(new Set(['goule', 'brute']))
   expect(partie.etat.compteurs.coupsRecus).toBe(coups)
   expect(bord).toContain(false)
   // Finie, elle n'avance plus : son état ne change pas, quelles que soient les commandes.
@@ -310,12 +315,12 @@ test('C14, C20 sans armure : tout dégât est précédé du signal complet du m�
 })
 
 test('C20 : tant qu’il en reste, l’armure prend sa part de chaque coup, dans la limite de ce qu’il en reste, et la vie prend le reste ; sans armure, la vie prend tout', async () => {
-  const { degats } = B.ennemis.boule
+  const { degats } = B.ennemis.goule
   const part = degats * JOUEUR.partArmure
   expect(part).toBeGreaterThan(0)
   expect(part).toBeLessThan(degats)
   // De quoi prendre sa part d'un coup, puis la moitié de sa part du suivant.
-  const partie = await creerPartie({ armure: 1.5 * part, ennemis: [{ type: 'boule', x: 2, z: 0 }] })
+  const partie = await creerPartie({ armure: 1.5 * part, ennemis: [{ type: 'goule', x: 2, z: 0 }] })
   expect(partie.etat).toMatchObject({ vie: JOUEUR.vie, armure: 1.5 * part })
   const apres: { vie: number; armure: number }[] = []
   while (apres.length < 3 && partie.etat.pas < 3000) {
@@ -335,8 +340,8 @@ test('C20 : tant qu’il en reste, l’armure prend sa part de chaque coup, dans
 test('C20 : un coup plus fort que ce qu’il reste de vie la laisse à zéro, jamais dessous', async () => {
   // Des dégâts qui ne tombent pas pile : les deux tiers de la vie à chaque coup.
   const degats = (2 * JOUEUR.vie) / 3
-  const difficulte = { ...B, ennemis: { ...B.ennemis, boule: { ...B.ennemis.boule, degats } } }
-  const partie = await creerPartie({ difficulte, ennemis: [{ type: 'boule', x: 2, z: 0 }] })
+  const difficulte = { ...B, ennemis: { ...B.ennemis, goule: { ...B.ennemis.goule, degats } } }
+  const partie = await creerPartie({ difficulte, ennemis: [{ type: 'goule', x: 2, z: 0 }] })
   while (!partie.etat.finie && partie.etat.pas < 3000) avancer(partie, 1)
   expect(partie.etat.compteurs.coupsRecus).toBe(2)
   expect(partie.etat).toMatchObject({ finie: true, vie: 0 })
@@ -348,7 +353,7 @@ test('C20 : un coup plus fort que ce qu’il reste de vie la laisse à zéro, ja
 test('une partie rejouée d’après son journal (décor, préréglage, graine) avec les mêmes commandes, le robot du circuit tirant sur les vagues : le même état, pas après pas, jusqu’à la mort, et le même journal', async () => {
   async function jouer(options: Options) {
     const partie = await creerPartie(options)
-    const robot = creerRobot(circuitArene)
+    const robot = creerRobot(ARENE.circuit!)
     const etats: unknown[] = []
     for (let n = 0; n < 60 * 60 && !partie.etat.finie; n++) {
       // Il tire droit devant lui, et écourte chaque intermède.
@@ -377,4 +382,11 @@ test('une partie rejouée d’après son journal (décor, préréglage, graine) 
   expect(a.etat.vague).toBeGreaterThanOrEqual(1)
   expect(a.etat.compteurs.coupsRecus).toBeGreaterThan(0)
   expect(a.etat.compteurs).toMatchObject({ mursTraverses: 0, sorties: 0 })
+})
+
+test('une table de vagues qui cite une entrée que le décor n’a pas arrête la création de la partie, en nommant le décor, la vague et le préréglage', async () => {
+  const quatreEntrees = { ...ARENE, entrees: ARENE.entrees!.slice(0, 4) }
+  await expect(creerPartie({ decor: quatreEntrees, difficulte: B })).rejects.toThrow('Le décor « arène » n\'a pas l\'entrée de rang 4 que cite la vague 4 du préréglage « tendu »')
+  // Des ennemis posés tiennent lieu de vagues : la table n'est pas lue.
+  ;(await creerPartie({ decor: quatreEntrees, difficulte: B, ennemis: [] })).liberer()
 })

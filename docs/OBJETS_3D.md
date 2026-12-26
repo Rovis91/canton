@@ -1,0 +1,128 @@
+# Le décor du quartier et les armes
+
+- Tout le quartier de la carte est habillé : bâtiments, rues, objets, plantes, et les trois armes. Rien n'est encore dans le jeu.
+- Pour regarder et juger, ouvre la page, pas ce fichier : [`MODE_D_EMPLOI_OBJETS.md`](MODE_D_EMPLOI_OBJETS.md).
+- Ici, la liste de référence : une ligne par objet, avec sa raison d'être.
+
+« Source » dit d'où vient la forme : **vu** sur une photo d'époque, **décrit** par un texte, **supposé** faute de mieux. Détail et liens : [`recherche/objets-epoque-canton.md`](recherche/objets-epoque-canton.md) et `EPOQUE.md` (branche `claude/histoire-du-quartier-36c2fe`, pas encore réunie à celle-ci).
+
+## Les fiches
+
+<!-- fiches : écrites par lister.py -->
+| Quoi | Où | De quel temps | Source | Pourquoi là |
+|---|---|---|---|---|
+| Boutiques sous arcade | la place du marché, côté sud | avant, pendant, après | vu | Des boutiques sous des logements, le trottoir à l'abri de la pluie. Le souffle venu du port a ouvert le dernier étage ; du linge pourrit encore à ses perches. |
+| Porte en trois couches | la place du marché, côté sud | avant, après | vu | L'entrée des logements : des battants bas, une grille de rondins qui laisse passer l'air, une porte pleine pour la nuit. Forcée par les pillards. |
+| Herboristerie | la place du marché, côté sud | avant, pendant, après | supposé | Un mur de petits tiroirs à remèdes, vidés un par un par les pillards. Le souffle a crevé le plafond : le jour tombe dessus. |
+| Auvent de toile | la place du marché, côté sud | avant, pendant | vu | Le marchand y sortait ses paniers les jours de pluie. Une perche de bambou a lâché du côté du port, la toile pend. |
+| Enseigne pendue | la place du marché, côté sud | avant, pendant | vu | Le nom de la boutique, lisible de loin. La peinture est partie avec la pluie ; aucun mot chinois avant relecture. |
+| Étal de poissonnier | le marché couvert | avant, pendant | supposé | Des planches en pente, des baquets pour le poisson vivant, une bassine émaillée, une balance à fléau. Quitté un matin de marché : les couteaux sont restés. |
+| Pile de caisses et de sacs | le quai, les rues, les bâtiments | avant, après | supposé | Déposée par les porteurs, leur perche encore appuyée contre, jamais rentrée. Les pillards ont ouvert les côtés pour voir ce qu'il y avait dedans. |
+| Jarres à eau | la place, la cour au banian, une rue, le restaurant | avant | supposé | La réserve d'eau, faute de robinet. Dehors, sous la descente du toit, elles se remplissent encore à chaque pluie, d'où la mousse ; celles du restaurant sont à sec. |
+| Cuisine ambulante | la place du marché | avant, pendant | vu | Un marchand de soupe la portait sur l'épaule : le fourneau à un bout de la perche, les tiroirs et les bols à l'autre, deux tabourets pour les clients. Posée là ce matin-là. |
+| Cyclo-pousse | la place du marché | avant, pendant | vu | Il attendait un client. Le souffle l'a couché vers l'ouest et a arraché une roue ; personne n'est revenu le relever. |
+| Bornes d'amarrage et bord du quai | le quai | avant | supposé | On y attachait les bateaux. Un reste de cordage a pourri sur place. |
+| Mât de levage | le quai | avant, après | décrit | Des troncs et des bambous ligaturés, un treuil à bras : il vidait les bateaux. Ceux d'en face y ont accroché leur câble. |
+| Câble | le quai, vers l'autre rive | après | supposé | Le seul lien avec les tiens, sur l'autre rive. Lui, le panier et ce qu'il apporte sont les seules choses neuves du quartier. |
+| Panier marqué d'orange | le quai, au pied du mât | après | supposé | Les tiens l'envoient d'en face avec ta commande ; il descend du mât au bout de sa corde. Le chiffon orange se voit de loin. |
+| Poteaux électriques et fils | le quai | avant, pendant | supposé | Ils portaient le courant le long du quai, vers l'entrepôt et la halle. Le souffle les a penchés vers l'ouest ; des fils ont lâché et traînent au sol, morts depuis quarante ans. |
+| Tas de gravats | la place du marché, au pied du mur ouvert | pendant | supposé | C'est le mur qui manque au-dessus : même brique grise, mêmes tuiles, une fenêtre de l'étage. |
+| Jeune figuier | la place du marché, dans le mur ouvert | après | supposé | Une graine du grand banian de la cour, tombée dans la brèche. Il a muté : ses feuilles sont trop grandes. |
+| Verdure de l'eau et du jour | le quai, la cour, sous les toits crevés | après | supposé | Mousse, lianes, bambous et jeunes arbres partent du canal, des fuites et des trous de lumière. Ailleurs, c'est sec et presque nu. |
+| Murs de brique grise | les ateliers, l'entrepôt | avant, pendant | vu | Brique grise sur un pied de granit, fait pour les crues. Les lucarnes sont hautes et barrées : on y gardait du cuivre et du riz. |
+| Murs enduits | le marché couvert, l'auberge, les logements, le restaurant | avant, après | vu | Une croûte de chaux sur la brique, une teinte par maison. Quarante ans de pluie l'ont fait tomber par plaques ; les volets sont restés clos. |
+| Murs de la halle | la halle aux poissons | avant, après | supposé | Dedans, de la faïence à hauteur de taille, pour laver à grande eau. Le cadre du fronton portait le nom de la halle : il attend un mot relu. |
+| Étages | le marché couvert, l'auberge, les logements | avant, pendant | décrit | Des fenêtres à petits verres de couleur, comme dans les maisons aisées du quartier. Le souffle en a cassé plus de la moitié. |
+| Grandes baies | toutes les entrées | avant, après | supposé | Un encadrement de granit et une imposte de bois. Les planches de fermeture ont brûlé dans les fourneaux le premier hiver. |
+| Escalier du marché | le marché couvert | avant | supposé | Huit mètres de large : les porteurs montaient et descendaient sans se croiser. Les marches sont creusées au milieu. |
+| Escaliers des maisons | les logements, la terrasse, l'entrepôt | avant, pendant | supposé | Bois chez les familles, granit pour la terrasse, béton à l'entrepôt. Ce qui est tombé des murs a roulé dessus. |
+| Ponts et garde-corps | les rues, entre les étages | avant, pendant | supposé | Le chemin des porteurs, au-dessus des charrettes. Des dés de granit, des lisses de bois ; les plus abîmées ont été refaites au bambou. |
+| Planche des logements | les logements, vers la mezzanine | après | supposé | Deux madriers liés à la corde, jetés d'une fenêtre à l'autre par les familles restées : elles ne voulaient plus descendre dans la rue. |
+| Parapets | la mezzanine, les terrasses | avant, pendant | supposé | Des claustras de terre vernissée, pour l'air ; un couronnement de granit dont les pierres ont glissé. |
+| Sols de rue | le quai, les rues, la place | avant, après | décrit | De longues dalles de granit, dans le sens de la marche. La crue les a soulevées ; la vase est restée dans les creux. |
+| Sols des maisons | les rez-de-chaussée | avant, après | supposé | Terre cuite chez les familles et les artisans, carreaux de pierre au marché et à la halle. La vase de la crue a séché là où ils manquent. |
+| Planchers et plafonds | les étages | avant | supposé | Des lames sur des troncs à peine équarris. On voit d'en bas quelles pièces ont pris l'eau. |
+| Toits crevés | tous les bâtiments | avant, pendant, après | supposé | Des tuiles sur des chevrons. Où le souffle les a soufflées, le jour entre, la pluie aussi : c'est là que ça repousse. |
+| Maisons closes | le tour du quartier | avant, pendant, après | supposé | Celles où l'on n'entre pas : planches clouées, porte à rondins, entrée murée avec la brique des gravats, façade soufflée. |
+| Sacs de sable | le quai, au poste | pendant | supposé | Le muret du poste de l'armée, tourné vers la ville et non vers le port : on y tenait la foule, pas l'ennemi. La crue et quarante ans de pluie ont crevé la toile. |
+| Chevalets de barbelé | le quai, côté ville | pendant | supposé | Ils fermaient le quai aux habitants. Le matin des bombes, la foule a poussé : l'un s'est ouvert, trop tard pour la plupart. |
+| Tas de valises | le quai, devant le poste ; la place, la mezzanine, les rues | pendant, après | supposé | On ne montait pas dans les bateaux avec ses bagages : chacun a laissé les siens devant le poste. Les pillards ont vidé ce qui s'ouvrait. |
+| Charrette à bras | le quai, devant l'entrepôt ; la place, les rues | avant, pendant | vu | Elle menait à l'entrepôt ce qu'une perche ne porte pas. Une famille l'a prise pour fuir ; un brancard a cassé dans la bousculade. |
+| Camion | le quai, au poste | pendant, après | décrit | Le camion qui ravitaillait le poste. L'armée est repartie sans lui : la crue avait noyé le moteur. Les pillards ont pris le chargement. |
+| Nasses et filets | la halle aux poissons, le quai | avant | supposé | Le matériel d'une famille des bateaux, mis à sécher contre la halle le matin des bombes. Personne n'est revenu le ramasser. |
+| Bateau-logis échoué | le canal | avant, pendant | vu | Une famille vivait sous ce toit de nattes. Les autres bateaux sont partis chargés à couler ; celui-ci, déjà percé, est resté dans la vase. |
+| Pile de sacs de jute | l'entrepôt, le restaurant, la mezzanine | avant, après | supposé | Le riz et le sel du négociant, sur des rondins à cause de l'humidité du canal. Les sacs ont été vidés sur place, les premières semaines. |
+| Diable | l'entrepôt | avant | supposé | Il roulait les sacs de la baie jusqu'au fond du magasin. Les porteurs le rangeaient toujours contre ce mur, le soir. |
+| Potence et palan | l'entrepôt, à la baie | avant | supposé | Il montait les sacs du quai à l'étage. Trop haut et trop lourd pour les pillards, qui n'ont eu que le bout de la chaîne. |
+| Estagnons de pétrole | l'entrepôt | avant, après | supposé | Le pétrole des lampes, livré par deux en caisse et vendu au détail aux gens des bateaux. Tous ont été vidés pour s'éclairer. |
+| Étal carrelé | la halle aux poissons, le marché couvert | avant, pendant | supposé | La faïence se lavait à grande eau après la vente. Le souffle est venu du port : c'est le coin de ce côté qui est arraché. |
+| Billot et couperet | la halle aux poissons, le marché couvert | avant, pendant | supposé | Creusé au milieu par des années de coups. Le poissonnier a planté sa lame et il est parti ; le bois s'est fendu en séchant. |
+| Baquets | la halle aux poissons, le quai, le marché couvert, les rues | avant, après | supposé | Le poisson se vendait vivant, dans l'eau. Sans eau, le bois a rétréci : les cercles ont glissé et un baquet s'est ouvert en étoile. |
+| Cages à volaille | le marché couvert, la mezzanine, les rues | avant, après | vu | On choisissait sa poule à travers les barreaux. Quelqu'un a ouvert les cols dès les premiers jours : il ne reste que les cages. |
+| Crocs et balance | le marché couvert, la halle | avant | supposé | La barre du boucher, hors de portée des chiens, et la balance à tige où chaque morceau était pesé devant le client. |
+| Coffres à riz | la mezzanine | avant, après | supposé | Le marchand se tenait à l'étage, loin de l'humidité. La crue n'est pas montée jusque-là, les pillards si : la mesure est restée sur le couvercle. |
+| Corbeilles renversées | la place du marché, le marché couvert, la halle, les rues | avant, après | supposé | Les ordures du marché, ramassées chaque soir. Quand le riz a manqué, on les a renversées pour y chercher de quoi manger. |
+| Pompe condamnée | la place du marché | avant, après | décrit | Une borne-fontaine de fonte : toute la place y prenait son eau, faute de robinets. Quand elle a rendu malade, les familles ont cloué des planches et peint au goudron un bol barré : ne bois pas. |
+| Haut-parleur | la place du marché | avant, pendant | décrit | La radio de tous, par un fil, au-dessus des étals. Le souffle, venu du port, a couché le poteau vers l'ouest et arraché la ligne. |
+| Tableau des avis | la place, mur du marché couvert | avant, pendant | supposé | On y lisait les nouvelles et les rations de la semaine. Les papiers ont été arrachés un à un ; la pluie a lavé la craie. |
+| Vélo | la place du marché, les rues | avant, pendant | vu | Il coûtait deux mois de salaire : on ne l'abandonnait pas. Son propriétaire l'a lâché en pleine place, le matin des bombes. |
+| Triporteur | la place du marché, les ateliers | avant | décrit | Il livrait les bassines et les louches de la coopérative du cuivre. Le chargement a disparu, la corde est restée sur le plateau. |
+| Voiture de fonction | la rue de l'auberge | pendant | décrit | Personne ici n'avait de voiture. Un cadre a pris celle de son bureau pour fuir avec les siens ; la rue était bouchée, ils ont fini à pied. |
+| Échafaudage | la rue de l'auberge | avant, pendant | supposé | On refaisait l'enduit de cette façade ; la guerre a arrêté le chantier. Le souffle a jeté bas la moitié tournée vers le port. |
+| Seaux du porteur d'eau | la cour au banian, les logements | avant, pendant | décrit | Il montait l'eau du puits aux familles, contre quelques pièces. Il a posé sa perche ici, entre deux tournées. |
+| Cloison fine | l'auberge, les ateliers | pendant | supposé | Quelqu'un s'est caché là, les premiers jours, et a fermé l'ouverture avec ce qu'il avait : des planches et des nattes. Assez pour ne pas être vu, pas pour arrêter un corps. |
+| Palissade | la halle aux poissons, les logements | après | supposé | Dressée la première année par les familles restées, avec un vantail, des planches de bateau et une tôle. Elle a tenu tant qu'il y avait quelqu'un derrière. |
+| Tas de caisses | le quai, la cour au banian, la place du marché, les rues | avant, pendant | supposé | Débarquées la veille, bloquées par le poste du quai. Les familles en ont traîné jusqu'à la place et à la cour, pour y prendre le riz. |
+| Bidon | le quai, la place du marché, la cour au banian, les rues | pendant, après | supposé | Le carburant de l'armée, laissé au quai. Ceux qui sont venus avant toi en ont roulé trois plus loin, comme pièges, et les ont rayés au minium, l'antirouille des coques : orange, donc danger. |
+| Lit de planches | les logements, l’auberge | avant | supposé | Une famille dormait dans chaque pièce, sur une natte, à l’abri des moustiques du canal. Personne n’a emporté des planches : le lit est resté, le voile a pourri. |
+| Fourneau de terre cuite | le fond des logements | avant | supposé | On cuisinait au bois, tout au fond de la maison étroite. La marmite est encore sur le feu du matin des bombes, les fagots de la semaine à côté. |
+| Autel des ancêtres | les logements | avant, après | supposé | Chaque famille avait le sien, face à la porte. Les pillards ont cherché de l’argent derrière la tablette : un pied a cédé, la cendre s’est répandue. |
+| Machine à coudre à pédale | les logements hauts | avant | supposé | Une couturière travaillait chez elle, à l’étage, près de la fenêtre. Trop lourde pour l’escalier, la machine n’a tenté aucun pillard ; l’ouvrage y pend encore. |
+| Bassine, thermos, lampe | les logements, l’auberge | avant | supposé | Ni robinet ni lumière sûre dans ces maisons : l’eau bouillie se gardait au thermos, la toilette se faisait à la bassine, la lampe servait aux pannes. |
+| Socques de bois | le seuil des logements | avant, pendant | décrit | On les laissait à la porte pour entrer. Le matin des bombes, la famille est partie sans les remettre : on ne court pas en socques sur du granit. |
+| Chaises de bambou | les logements, la mezzanine, le toit-terrasse, l’auberge | avant | supposé | Le soir, on les sortait pour chercher l’air du canal. Le bambou a séché quarante ans : un tabouret a lâché tout seul, la chaise ne porterait plus personne. |
+| Buffet à vaisselle | la cuisine des logements, le restaurant | avant, après | supposé | Ses portes à claire-voie laissaient passer l’air et arrêtaient les mouches. Les pillards ont vidé le bas, où l’on cachait le riz, et cassé le reste. |
+| Bol devant une porte murée | la cour au banian, une porte murée | après | supposé | Derrière ce mur, il y a quelqu’un des leurs. La famille a posé le bol et trois bâtons d’encens avant de passer en face ; personne n’est revenu les rallumer. |
+| Le grand banian | la cour au banian | avant, après | supposé | Il donnait déjà son ombre à la table et au puits. Plus personne ne coupe ses racines depuis quarante ans : il a pris toute la cour et avale une fenêtre. |
+| Puits à margelle de granit | la cour au banian | avant | décrit | Peu de maisons avaient l’eau de la ville : toute la cour tirait la sienne ici. La corde a pourri et cassé, le seau est resté au bord. |
+| Table de pierre | la cour au banian, sous l’arbre | avant, pendant | supposé | Les anciens y jouaient aux échecs à l’ombre du banian. La partie du dernier matin n’a pas été finie ; deux pions ont roulé par terre. |
+| Râtelier de fusils de bois | la cour au banian | avant | décrit | La milice du quartier s’exerçait dans cette cour avec des fusils taillés dans une planche. Ils ne tirent pas : personne n’a pris la peine de les voler. |
+| Linge sur ses perches | la cour au banian, le toit-terrasse, la terrasse de l’auberge | pendant | supposé | La lessive du matin des bombes, tirée du puits et mise à sécher dans la cour. On enfilait la perche dans les manches ; il en reste des lambeaux. |
+| Établi | les ateliers | avant, après | supposé | Les batteurs de cuivre de la coopérative y finissaient bouilloires et louches. Les pillards ont pris le métal et laissé les outils et les chutes. |
+| Enclume et maillets | les ateliers | avant | supposé | Le cuivre se battait à froid, au maillet de bois pour ne pas le marquer. L’enclume pesait trop lourd pour ceux qui ont vidé l’atelier. |
+| Forge froide | les ateliers | avant, pendant | supposé | On y recuisait le cuivre durci par le marteau. Le souffle, venu du port, a crevé la hotte du côté est et fait tomber les briques du bord. |
+| Tas de cuivres crevés | les ateliers | après | décrit | Le rebut des pillards : ils ont écrasé les pièces pour en porter plus, puis laissé les plus percées. Le vert-de-gris est venu avec la pluie. |
+| Table dressée | le restaurant, l’auberge | avant, pendant | supposé | Un matin de marché, on déjeunait à la maison de thé comme à l’auberge. On s’est levé d’un coup : la théière, les bols et les paniers sont là où on les a reposés. |
+| Table renversée | le restaurant, vers la porte ; l’auberge | pendant | supposé | Entre la salle et la rue, on a couru sans contourner les tables. Celle-ci s’est couchée avec le déjeuner de quatre personnes. |
+| Fourneau à trois trous | la cuisine du restaurant | avant | supposé | Il fallait trois feux à la fois pour servir la salle : un pour la poêle, deux pour les paniers à vapeur. La cendre du dernier matin a coulé des bouches. |
+| Comptoir de la maison de thé | le restaurant, près de l’entrée ; l’auberge | avant, après | supposé | On y comptait au boulier, au restaurant comme à l’auberge. Les grandes bouilloires ont été volées pour leur cuivre ; celle-ci avait le flanc crevé, on l’a laissée. |
+| Cages à oiseau | le restaurant, au plafond | avant, pendant | supposé | Les habitués venaient au thé avec leur oiseau et pendaient la cage au-dessus de la table. Quelqu’un a pris le temps d’ouvrir une porte. |
+| Ampoule sous abat-jour | le restaurant, l’auberge | avant | supposé | Les commerces avaient le courant avant les logements. Elle s’est éteinte avec la centrale, le matin des bombes, et n’a plus servi. |
+| Tableau de clefs | l’entrée de l’auberge | avant, pendant | supposé | Presque toutes les clefs manquent : les voyageurs sont partis avec, sans repasser par l’entrée. Celles qui restent sont celles des chambres vides. |
+| Malles de voyageurs | l’auberge, les chambres, la mezzanine | avant, après | supposé | Marchands et bateliers ont fui sans leurs bagages. Les pillards ont ouvert les malles sur place, tiré le linge et gardé ce qui se vendait. |
+| Armoire de bois sculpté | l’auberge, la grande chambre | avant, après | supposé | Un meuble de négociant, racheté pour la meilleure chambre. Trop large pour l’escalier : les pillards ont arraché une porte et laissé le reste. |
+| Paravent crevé | l’auberge haute, les logements hauts | avant | supposé | Il coupait une chambre en deux quand l’auberge était pleine. L’humidité du canal a mangé le papier ; il ne cache plus personne. |
+| Planches d’une barricade | les passages à barricader | après | supposé | Du bois clair et de la corde blonde : cela vient d’en face, scié à la main et descendu par le câble. C’est le seul bois neuf du quartier. |
+| Livraison du panier | le quai, au pied du panier | après | supposé | Ce que les tiens t’envoient contre ta commande : papier brun, ficelle, bande bouillie, flacon bouché de liège. En face, on emballe comme avant. |
+| Racines sur un mur | les murs autour de la cour au banian, les ateliers | après | supposé | Un figuier a germé en haut du mur, dans une brique descellée par le souffle. Ses racines cherchent un sol humide depuis quarante ans. |
+| Rideau de lianes | les toits et plafonds crevés, la verrière du marché | après | supposé | Là où le souffle a ouvert le toit, la pluie et le jour sont entrés. Les lianes descendent par le trou, plus longues où il pleut le plus. |
+| Fougères entre les dalles | le marché couvert, la cour au banian | après | supposé | La crue a laissé sa vase dans les joints du granit : une terre grasse, à l’ombre, que personne ne balaie plus. Fougères et figuiers y lèvent. |
+| Pistolet | le panier | avant, pendant | décrit | L'arme de service d'un officier du poste du quai. Ramassée après les bombes et gardée en face quarante ans : plaquettes retaillées dans du bois, un tour de fil de fer. Le panier l'apporte. |
+| Fusil de chasse à deux canons | le panier | avant | décrit | L'arme d'un garde des récoltes, pas d'un soldat : il l'avait laissée à l'auberge le matin des bombes. Crosse fendue, serrée au fil de fer par ceux d'en face, qui l'envoient par le panier. |
+| Fusil d'assaut | le panier | pendant | décrit | L'arme neuve des soldats du poste, arrivée avec la guerre. Elles ont peu servi ; ceux d'en face les ont gardées huilées, bois recollés et ficelés, et les envoient par le panier. |
+<!-- fin des fiches -->
+
+## Ce qui les relie
+
+- **Destruction et usure au maximum**, comme demandé ; seuls le panier, ce qu'il apporte et les armes sont entretenus.
+- **Ligne de crue** à 1,1 m, partout pareille : sombre et verte dessous.
+- **Verdure par zones** : le bord du canal, la cour, le pied des arbres, sous les toits crevés, les descentes d'eau. Ailleurs, presque rien.
+- **Le bol barré**, au goudron, est sur la pompe : c'est le seul signe du danger. Rien ne luit.
+- **L'orange** ne sert qu'à ce qui compte pour jouer : le chiffon du panier, la bande des bidons.
+- **Le souffle** est venu du port, à l'est : les murs ouverts, les poteaux et les objets renversés suivent ce sens.
+
+## Ce qui n'y est pas, exprès
+
+- Rien d'écrit sur les enseignes, le tableau des avis ou les sacs : le chinois doit d'abord être relu.
+- Ni plastique, ni palette : on n'en trouvait pas ici. Ni néon, ni marque, ni emblème : ils existaient, on les écarte par choix. Pas de rideau de fer : aucune source n'en montre.
+- Aucune lampe allumée : plus de courant depuis quarante ans.

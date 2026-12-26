@@ -4,6 +4,9 @@ import type { Article, PointDAchat } from './achats.ts'
 import { PAS_SIGNAL } from './ennemis.ts'
 import { PAS } from './pas.ts'
 
+/** Ce qui casse un objet : une balle du joueur, une explosion, le coup d'un ennemi. */
+export type Cause = 'balle' | 'explosion' | 'ennemi'
+
 /** Une vague du journal : l'intermède qui la précède, où le joueur achète et construit pour elle, puis la vague elle-même. */
 export interface JournalVague {
   numero: number
@@ -16,6 +19,8 @@ export interface JournalVague {
   constructions: { geste: 'pose' | 'reparation'; emplacement: string; prix: number }[]
   /** Les barricades détruites, par leur emplacement. */
   detruites: string[]
+  /** Les objets cassés (cahier § 5) : chaque cassable détruit et chaque bidon explosé, par son nom, avec ce qui l'a détruit ou allumé. */
+  casses: { nom: string; cause: Cause }[]
   /** Chaque coup reçu : ce qu'il retire, et le nombre de pas pendant lesquels son ennemi a donné le signal juste avant. */
   degats: { points: number; signal: number }[]
   /** Ennemis replacés. */

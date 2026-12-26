@@ -1,6 +1,9 @@
 node_modules/
+__pycache__/
 dist/
 dist-echantillon/
+dist-son/
+dist-objets/
 dist-goules/
 __pycache__/
 .claude/settings.local.json

@@ -16,6 +16,9 @@ Pages de licence relues : <https://docs.ambientcg.com/license/> et <https://poly
 
 Écarté : « Concrete 034 » d'ambientCG pour le béton (carte deux fois plus large que haute, sa répétition dessine une grille) ; « Plaster 001 » et « Plaster 007 » d'ambientCG pour l'enduit (le premier trop propre, le second se répète à vue d'œil) ; les tôles peintes d'ambientCG (« Corrugated Steel 005 », « 007 A »…), dont l'ondulation n'est pas dans la carte de couleur ; « rusty_corrugated_iron » et « corrugated_iron_02 » de Poly Haven (trop sombres ou trop rouges pour être teintées) ; « wood_planks_grey » de Poly Haven (sombre, planches trop larges à 2 m) ; « medieval_red_brick » de Poly Haven (briques de 9 cm à 2 m) ; « Bricks 094 » d'ambientCG (joints peu lisibles) ; « Paving Stones 131 » d'ambientCG (mousse jaune).
 
+## Objets 3D (issue #40)
+
+Aucun fichier venu d'ailleurs. Les images de matière (`src/style/images/`), les modèles et les images de lumière (`src/objets/modeles/`) sont calculés par les scripts de `outils/blender/style/` et `outils/blender/decor/`, sans photo ni modèle de départ. Il en va de même des trois armes (`armes.glb`, `armes.webp`) : formes redessinées d'après des cotes publiées (liens dans `recherche/objets-epoque-canton.md`), sans marque ni emblème.
 ## Animations des goules : sources examinées le 2026-12-26
 
 Demande du porteur : partir d'animations existantes à reporter sur le squelette des goules. Rien n'est encore téléchargé ; une ligne entrera dans le tableau pour chaque fichier retenu.
