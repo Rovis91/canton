@@ -34,10 +34,11 @@ Section de la session d'assemblage (celle de E4). Cahier de la nuit : `docs/V1.m
 
 ## Interface : le dessin
 
-Branche `claude/interface-accueil-commande-3a05fe`, coupée de `v1`. **Le porteur a choisi la gravure** (trois directions au commit `0ac18f4`), avec des retouches : menu d’accueil plus clair, affichage en jeu moins moderne, commande en vieux papier manuscrit, pause moins effrayante et sans chiffres (vague, goules abattues, temps), volume et souris dans les réglages. `docs/INTERFACE_PROPOSITION.html` (double-clic) montre la deuxième version, six écrans. **Attend son accord** ; `src/interface/` s’écrit après.
+Branche `claude/interface-accueil-commande-3a05fe`, coupée de `v1`. **Le porteur a choisi la gravure** (trois directions au commit `0ac18f4`), avec des retouches : menu d’accueil plus clair, affichage en jeu moins moderne, commande en vieux papier manuscrit, pause moins effrayante et sans chiffres (vague, goules abattues, temps), volume et souris dans les réglages. `docs/INTERFACE_PROPOSITION.html` (double-clic) montre la troisième version, sept écrans : plus de Chine, papiers et encres usés, icônes en jeu, numéro de vague affiché seulement à son lancement, aide au clavier retirée des menus. **Attend son accord** ; `src/interface/` s’écrit après.
 
-- Images : `outils/blender/personnages.py` (personnages, depuis `goules.py`), puis `outils/blender/tirage.py`, style `gravure`. La page est assemblée : son code et ses images sont dedans.
+- Images : `outils/blender/personnages.py` (personnages, depuis `goules.py`), puis `outils/blender/tirage.py`, style `gravure` ; papiers et usure : styles `feuille`, `encre_usee`, `ecaille`. La page est assemblée : son code et ses images sont dedans.
 - Provisoires dans la page : touche G et prix de la grenade, polices de Windows (le jeu voudra une écriture à la plume et une police à empattements libres, à faire accepter).
+- **Chinois des menus** (caractères traditionnels, `CHINOIS`, `PRODUITS`, `TOUCHES` dans la page) : écrit sans relecture ; à faire relire par quelqu’un qui le lit avant d’entrer dans le jeu.
 - Son idée d’un rendu gravé pour le jeu lui-même est passée à la session mère, à étudier.
 
 ## Où on en est

@@ -173,6 +173,68 @@ def papier(nom, h):  # une feuille vieillie : fibres, taches, plis de la feuille
     return brun + (clair - brun) * np.clip(v, 0, 1.02)[..., None], 62
 
 
+def feuille(nom, h):  # « 640x760-23 » : une feuille froissée, tachée, déchirée, à sa taille exacte ; « fond » dans le nom : sans déchirure
+    taille, graine = nom.replace("fond", "").split("-")
+    L, H = map(int, taille.split("x"))
+    g, r = int(graine), np.random.default_rng(int(graine))
+    y, x = np.mgrid[0:H, 0:L].astype(np.float32)
+    # Froissée : des facettes qui prennent la lumière d'un seul côté, des arêtes usées.
+    plis = sum(np.abs(bruit(H, L, p, g + i, 1, 2)) * p for i, p in enumerate((330, 170, 80)))
+    gy, gx = np.gradient(flou(plis, 5))
+    v = .84 + .1 * np.clip((gx + .8 * gy) / 3.2, -1, 1) + .07 * bruit(H, L, 240, g + 5) + .05 * bruit(H, L, 5, g + 6, 5, 2) + .025 * r.normal(size=(H, L)).astype(np.float32)
+    arete = sum(np.exp(-(np.abs(bruit(H, L, p, g + i, 1, 2)) * p / 1.1) ** 2) * a for i, (p, a) in enumerate(((330, 1), (170, .7), (80, .3))))
+    v += .1 * arete * (.4 + bruit(H, L, 30, g + 7))
+    # Pliée en quatre, longtemps, dans une poche : le pli a blanchi puis noirci.
+    for p, a, n in ((x, .5, L), (y, .34, H), (y, .67, H)):
+        d = p - a * n + 5 * bruit(H, L, 200, g + 8 + int(a * 50))
+        v += .16 * np.exp(-((d - 2) / 2.2) ** 2) - .3 * np.exp(-((d + 2) / 2.6) ** 2) * (.6 + .6 * bruit(H, L, 40, g + 9)) - .07 * np.exp(-(d / 34) ** 2)
+    # Eau séchée : le liseré est plus sombre que la tache.
+    for i in range(4):
+        cx, cy, ray = r.uniform(0, L), r.uniform(0, H), r.uniform(.1, .26) * min(L, H)
+        d = np.hypot(x - cx, (y - cy) * r.uniform(.8, 1.3)) / ray + .3 * bruit(H, L, 120, g + 20 + i)
+        v -= .05 * np.clip((1 - d) * 9, 0, 1) + .24 * np.exp(-((d - 1) / .03) ** 2) * (.6 + .5 * bruit(H, L, 60, g + 30 + i))
+    piqure = np.zeros((H, L), np.float32)  # des piqûres d'humidité, rondes et rares
+    for _ in range(int(L * H / 9000)):
+        cx, cy, ray = r.integers(L), r.integers(H), r.uniform(1, 2.2) ** 2
+        k = int(ray * 3) + 1
+        s = np.s_[max(cy - k, 0):cy + k, max(cx - k, 0):cx + k]
+        piqure[s] = np.maximum(piqure[s], r.uniform(.25, .8) * np.exp(-(((x[s] - cx) ** 2 + (y[s] - cy) ** 2) / ray ** 2)))
+    bord = np.minimum(np.minimum(x, L - x), np.minimum(y, H - y)) - 9 + 13 * bruit(H, L, 46, g + 42, 1, 5) + 9 * bruit(H, L, 240, g + 43)
+    for _ in range(5):  # des déchirures qui entrent dans la feuille
+        cote, s, prof = r.integers(4), r.uniform(.12, .88), r.uniform(26, 78)
+        u, w = [(x - s * L, y), (x - s * L, H - y), (y - s * H, x), (y - s * H, L - x)][cote]
+        bord = np.minimum(bord, np.abs(u + 9 * bruit(H, L, 34, g + 44) + .25 * w) - 9 * np.clip(1 - w / prof, 0, 1) + 60 * (w > prof))
+    v -= .3 * np.exp(-np.clip(bord, 0, None) / 30)
+    v -= .2 * np.clip((bruit(H, L, 420, g + 52, 1, 5) - .3) * 2, 0, 1)
+    clair, brun = hexa("#e0d2ad"), hexa("#4a3620")
+    c = brun + (clair - brun) * np.clip(v, 0, 1.05)[..., None]
+    c = c * (1 - .62 * piqure[..., None]) + hexa("#6b3d1c") * .62 * piqure[..., None]
+    if nom.endswith("fond"):
+        return c, 60
+    fibre = np.clip(1 - np.abs(bord - 3) / 4.5, 0, 1) * (.5 + .5 * bruit(H, L, 5, g + 53))
+    c = c * (1 - fibre[..., None]) + hexa("#ece2c6") * fibre[..., None]
+    return np.dstack([c, np.clip(bord / 1.6, 0, 1)]), 66
+
+
+def encre_usee(nom, h):  # ce qui reste d'une encre : opaque où elle tient, trouée où elle s'est écaillée
+    H, L = 720, 1280
+    v = .97 + .2 * bruit(H, L, 170, 1) + .12 * bruit(H, L, 3, 2, 7, 2)
+    v -= 1.3 * np.clip((bruit(H, L, 9, 3, 1.6, 4) - .6) * 6, 0, 1) * np.clip(bruit(H, L, 130, 4) + .55, 0, 1)
+    v -= .6 * np.clip((bruit(H, L, 2, 5, 60, 1) - .93) * 12, 0, 1)
+    return np.dstack([np.ones((H, L, 3), np.float32), np.clip(v, 0, 1)]), 60
+
+
+def ecaille(nom, h):  # à poser sur une impression : les éclats où l'on revoit le papier, les frottements, la crasse
+    H, L = 1080, 1920
+    y, x = np.mgrid[0:H, 0:L].astype(np.float32)
+    n = bruit(H, L, 60, 1, 1, 6)
+    a = np.clip((n - .64) * 12, 0, 1) + .5 * np.clip((bruit(H, L, 3, 2, 50, 1) - .94) * 14, 0, 1) + .8 * np.clip((bruit(H, L, 6, 3, 1, 3) - .62) * 8, 0, 1) * np.clip(bruit(H, L, 200, 4) + .3, 0, 1)
+    for p, q, m in ((x, .33, L), (x, .66, L), (y, .5, H)):
+        d = np.abs(p - q * m + 7 * bruit(H, L, 220, int(q * 100)))
+        a += np.clip(1.2 - d / 5, 0, 1) * np.clip(bruit(H, L, 24, 6) + .55, 0, 1)
+    return np.dstack([np.broadcast_to(hexa("#c9ba94"), (H, L, 3)) * (1 + .06 * bruit(H, L, 30, 7))[..., None], np.clip(a, 0, 1) * .75]), 55
+
+
 def bureau(nom, h):  # des planches de table, sombres et usées
     H, L = 1080, 1920
     y, x = np.mgrid[0:H, 0:L].astype(np.float32)
