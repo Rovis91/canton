@@ -1,5 +1,5 @@
 # Les personnages dessinés de l'interface : le sonneur, les gens de l'autre rive, les goules. Mêmes corps et mêmes vêtements que ceux du jeu
-# (goules.py : générateur libre MPFB 2, corps MakeHuman en CC0), habillés d'un chapeau, de cheveux, d'un gong, puis posés et éclairés.
+# (goules.py : générateur libre MPFB 2, corps MakeHuman en CC0), coiffés, habillés, un gong à la main, puis posés et éclairés.
 # Aucune image reprise. Écrit trois images par personnage (lumière, couleurs à plat, relief), que tirage.py change en affiche, gravure ou photo.
 #
 #   "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python outils/blender/personnages.py -- <dossier> [--seul nom] [--haut 1500]
@@ -54,12 +54,12 @@ TRAINE = dict(bassin=(6, 0, 0), ventre=(12, 0, 0), poitrine=(16, 0, 4), cou=(10,
 base, brute = g["GOULES"]["base"], g["GOULES"]["brute"]
 # vue : d'où regarde l'appareil, en degrés autour du personnage (0 : de face, positif : depuis sa gauche), sa hauteur ; cadre : hauteur montrée, centre, en mètres.
 PERSONNAGES = {
-    "sonneur": dict(corps=dict(VIF, genere=HOMME, taille=1.74, chapeau=True, cheveux_=1, gong=True, sangle=True), pose=FRAPPE_LE_GONG, vue=(16, -12), cadre=(2.3, 1.12), large=.86),
-    "sonneur-dos": dict(corps=dict(VIF, genere=HOMME, taille=1.74, chapeau=True, cheveux_=1, gong=True, sangle=True), pose=dict(REPOS, avantbras_g=(-20, 0, 0)), vue=(168, 4), cadre=(2.05, .95), large=.7),
+    "sonneur": dict(corps=dict(VIF, genere=HOMME, taille=1.74, cheveux_=1, gong=True, sangle=True), pose=FRAPPE_LE_GONG, vue=(16, -12), cadre=(2.3, 1.12), large=.86),
+    "sonneur-dos": dict(corps=dict(VIF, genere=HOMME, taille=1.74, cheveux_=1, gong=True, sangle=True), pose=dict(REPOS, avantbras_g=(-20, 0, 0)), vue=(168, 4), cadre=(2.05, .95), large=.7),
     "portrait-sonneur": dict(corps=dict(VIF, genere=HOMME, taille=1.74, cheveux_=1, sangle=True), pose=dict(REPOS, tete=(0, 0, 6)), vue=(-14, 2), cadre=(.5, 1.57), large=.8),
     "portrait-femme": dict(corps=dict(VIF, genere=FEMME, taille=1.62, cheveux_=2), pose=dict(REPOS, tete=(2, 0, -4)), vue=(12, 2), cadre=(.48, 1.46), large=.8),
     "portrait-vieille": dict(corps=dict(VIF, genere=VIEILLE, taille=1.54, cheveux_=2), pose=dict(REPOS, tete=(4, 0, 6)), vue=(-10, 2), cadre=(.47, 1.39), large=.8),
-    "portrait-vieux": dict(corps=dict(VIF, genere=VIEUX, taille=1.64, chapeau=True, cheveux_=1), pose=dict(REPOS, tete=(0, 0, -8)), vue=(10, -4), cadre=(.56, 1.5), large=.8),
+    "portrait-vieux": dict(corps=dict(VIF, genere=VIEUX, taille=1.64, cheveux_=1), pose=dict(REPOS, tete=(0, 0, -8)), vue=(10, -4), cadre=(.56, 1.5), large=.8),
     "haleuse": dict(corps=dict(VIF, genere=FEMME, taille=1.62, cheveux_=2, corde=True), pose=TIRE, vue=(-72, 0), cadre=(2.2, 1.02), large=.95),
     "goule-griffe": dict(corps=dict(base), pose=GRIFFE, vue=(-24, -8), cadre=(2.3, 1.08), large=.95),
     "goule-bras": dict(corps=dict(base), pose=RAMPE, vue=(20, 6), cadre=(1.9, .86), large=1.0),
@@ -68,7 +68,7 @@ PERSONNAGES = {
     "brute": dict(corps=dict(brute), pose=dict(TRAINE, bras_d=(-40, 24, 0)), vue=(26, -10), cadre=(2.5, 1.16), large=.95),
 }
 # Les couleurs à plat : une valeur par matière, que tirage.py reconnaît et remplace par les encres de chaque tirage.
-CODES = dict(peau=(1, 0, 0), chemise=(0, 1, 0), pantalon=(0, 0, 1), tablier=(1, 1, 0), ceinture=(1, 1, 0), oeil=(1, 1, 1), chiffon=(1, 0, 1), cheveux=(0, 0, 0), chapeau=(0, 1, 1), laiton=(1, .5, 0), bois=(0, .5, 1), trait=(.5, 0, 0))
+CODES = dict(peau=(1, 0, 0), chemise=(0, 1, 0), pantalon=(0, 0, 1), tablier=(1, 1, 0), ceinture=(1, 1, 0), oeil=(1, 1, 1), dents=(1, 1, 1), chiffon=(1, 0, 1), cheveux=(0, 0, 0), laiton=(1, .5, 0), bois=(0, .5, 1), trait=(.5, 0, 0))
 
 
 def lier(objet, ao, os_):
@@ -182,10 +182,6 @@ def accessoires(corps, ao, c, yeux):
     oeil = (yeux["_g"] + yeux["_d"]) / 2
     if c.get("cheveux_"):
         coiffer(corps, ao, c, yeux)
-    if c.get("chapeau"):  # le chapeau de bambou des porteurs
-        o = objet("chapeau", tour([(.001, .125), (.03, .117), (.09, .078), (.17, .03), (.245, -.004), (.247, -.01), (.17, .02), (.09, .066), (.001, .1)]), "chapeau")
-        o.data.transform(Matrix.Translation(oeil + Vector((0, .085, .075)) * H) @ Euler((math.radians(-5), 0, 0)).to_matrix().to_4x4() @ Matrix.Scale(H, 4))
-        lier(o, ao, "tete")
     if c.get("sangle"):  # une sangle de toile, de l'épaule droite à la hanche gauche, posée sur la chemise
         dep = bpy.context.evaluated_depsgraph_get()
         arbre = __import__("mathutils").bvhtree.BVHTree.FromObject(corps, dep)
@@ -313,7 +309,7 @@ def fabriquer(nom, p):
     c = {**g["DEFAUT"], **p["corps"]}
     vus = {}
     vetir = g["vetir_"] = g.get("vetir_") or g["vetir"]
-    g["vetir"] = lambda corps, arm, c_, yeux: (vus.update(yeux={k[4:]: v for k, v in yeux.items()}), vetir(corps, arm, c_, yeux))
+    g["vetir"] = lambda corps, arm, c_, yeux, *reste: (vus.update(yeux={k[4:]: v for k, v in yeux.items()}), vetir(corps, arm, c_, yeux, *reste))
     try:
         g["generer"](nom, c)
     except Habille:
