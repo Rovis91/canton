@@ -130,6 +130,21 @@ test('l’horloge part de sept heures et quart à chaque partie, et sa grande ai
   expect(tours()).toEqual([0.6042, 0.25, 0])
 }, 60_000)
 
+test('l’ombre au soleil : refaite quand une pièce arrive, se pose, tombe ou s’en va, et jamais autrement', async () => {
+  const { monter } = await monde()
+  const module = await monter()
+  const prises: number[] = []
+  const dessiner = vi.spyOn(moteur, 'render').mockImplementation((scene) => {
+    if ((scene as THREE.Scene).overrideMaterial) prises.push(scene.children.length)
+  })
+  const mur = { nom: 'pose-1', sorte: 'mur' as const, volume: { centre: [60, 1.5, 12], taille: [3, 3, 0.4], lacet: 0.4 } satisfies Volume, solidite: 100, etat: 'intacte' as const, touche: false, posee: true as const }
+  const avec = (etat: 'intacte' | 'abimee' | 'vide'): Etat => ({ ...depart, emplacements: [...depart.emplacements, { ...mur, etat }] })
+  for (const etat of [depart, avec('intacte'), avec('abimee'), avec('vide'), depart]) montrer(module, etat, 30)
+  dessiner.mockRestore()
+  const n = depart.emplacements.length
+  expect(prises).toEqual([n, n + 1, n + 1, n, n])
+}, 60_000)
+
 test('la vigie : elle regarde où la partie le dit, son claquoir presse quand on approche, elle se déplace, et détruite elle ne laisse que ses restes', async () => {
   const { scene, monter } = await monde()
   const module = await monter()
