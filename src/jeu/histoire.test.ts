@@ -66,6 +66,14 @@ test('la descente part au-dessus du canal, ne remonte jamais, s’arrête au mur
   }
 })
 
+test('la partie gagnée, plus aucune remarque ne commence', async () => {
+  const partie = await creerPartie({ decor: XIGUAN })
+  for (let pas = 0; pas < 600; pas++) partie.avancer(COMMANDES_NEUTRES)
+  expect(creerRemarques(XIGUAN).avancer(partie.etat)).toBe(REMARQUES[0]!.texte)
+  expect(creerRemarques(XIGUAN).avancer({ ...partie.etat, victoire: true })).toBe('')
+  partie.liberer()
+})
+
 test('au départ, la grue, le panier puis le gong sont dits, une seule fois par visite, et rien d’autre avant de bouger', async () => {
   const remarques = creerRemarques(XIGUAN)
   const jouer = async (secondes: number) => {

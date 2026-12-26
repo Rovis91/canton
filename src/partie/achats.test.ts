@@ -43,12 +43,12 @@ const neuve = (nom: NomArme) => ({ nom, balles: ARMES[nom].chargeur, reserve: AR
 
 // --- La liste ---
 
-test('les articles : à l’armurerie les deux armes payantes et les munitions, à l’infirmerie soins, armure et les trois atouts, cinq touches au plus ; au panier tout cela, le kit de barricade et les grenades, dix touches', () => {
+test('les articles : à l’armurerie les deux armes payantes et les munitions, à l’infirmerie soins, armure et les trois atouts, cinq touches au plus ; au panier tout cela, les deux kits et les grenades', () => {
   expect(new Set(ARTICLES.armurerie)).toEqual(new Set([...Object.keys(ARMES).filter((nom) => nom !== 'pistolet'), 'munitions']))
   expect(new Set(ARTICLES.infirmerie)).toEqual(new Set(['soins', 'armure', ...Object.keys(ATOUTS)]))
   expect(Object.keys(ATOUTS)).toHaveLength(3)
   for (const articles of [ARTICLES.armurerie, ARTICLES.infirmerie]) expect(articles.length).toBeLessThanOrEqual(5)
-  expect(ARTICLES.panier).toEqual([...ARTICLES.armurerie, ...ARTICLES.infirmerie, 'kit', 'grenades'])
+  expect(ARTICLES.panier).toEqual([...ARTICLES.armurerie, ...ARTICLES.infirmerie, 'kit', 'kitMur', 'grenades'])
 })
 
 test.for(Object.entries(DIFFICULTES))('préréglage %s : avant le premier pas, dans le carré, la liste donne chaque article dans l’ordre de sa touche, avec son prix et son état', async ([, difficulte]) => {

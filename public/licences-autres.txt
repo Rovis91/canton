@@ -106,6 +106,32 @@ sprinteuse-pas-bois-a : pas de sprinteuse, bois : pieds nus (couches)
     « hit - wooden 01.wav », Anthousai, https://freesound.org/people/Anthousai/sounds/406273/
 victoire-a : partie gagnée : trois coups de gong pressés (couches)
     « Gong_Hits_slow.wav », jcdecha, https://freesound.org/people/jcdecha/sounds/235459/
+tourelle-claquoir-a : tourelle : claquoir de bambou, imité avec du bois (couches)
+    « hit - wooden 02.wav », Anthousai, https://freesound.org/people/Anthousai/sounds/406272/
+    « hit - wooden 04.wav », Anthousai, https://freesound.org/people/Anthousai/sounds/406270/
+    « hit - wooden 08.wav », Anthousai, https://freesound.org/people/Anthousai/sounds/406274/
+tourelle-coup-a : coup sur une tourelle (couches)
+    « Thud_metallic_1.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/164220/
+    « hit - wooden 01.wav », Anthousai, https://freesound.org/people/Anthousai/sounds/406273/
+    « hit - wooden 04.wav », Anthousai, https://freesound.org/people/Anthousai/sounds/406270/
+    « hit - wooden 02.wav », Anthousai, https://freesound.org/people/Anthousai/sounds/406272/
+    « Metal_Rattling_Small.wav », GiocoSound, https://freesound.org/people/GiocoSound/sounds/421154/
+tourelle-chute-a : tourelle qui tombe : un pied casse, la tête tombe (couches)
+    « Crack_of_branch.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/144890/
+    « hit - wooden 01.wav », Anthousai, https://freesound.org/people/Anthousai/sounds/406273/
+    « Thud_metallic_1.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/164220/
+    « Clatter wood_07.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/349268/
+    « Metal_Rattling_Small.wav », GiocoSound, https://freesound.org/people/GiocoSound/sounds/421154/
+    « hit - wooden 04.wav », Anthousai, https://freesound.org/people/Anthousai/sounds/406270/
+tourelle-reprise-a : tourelle repliée (couches)
+    « hit - wooden 02.wav », Anthousai, https://freesound.org/people/Anthousai/sounds/406272/
+    « Rummaging through Pockets.wav », Fugeni, https://freesound.org/people/Fugeni/sounds/416286/
+    « hit - wooden 04.wav », Anthousai, https://freesound.org/people/Anthousai/sounds/406270/
+    « Ballisong Click », supersound23, https://freesound.org/people/supersound23/sounds/431533/
+    « Thud_metallic_1.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/164220/
+    « hit - wooden 01.wav », Anthousai, https://freesound.org/people/Anthousai/sounds/406273/
+fond-radio-a : radio allumée : souffle sans émission (boucle ; eau d'un canal, réduite à la bande d'un petit haut-parleur)
+    « canalloop.wav », kim.headlee, https://freesound.org/people/kim.headlee/sounds/184622/
 barricade-coup-a : coup sur une barricade
     « Door impact 1.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/164566/
     « Door impact 7.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/164568/
@@ -183,7 +209,7 @@ vague-debut-a : début d'une vague, coup de gong grave
 vague-fin-a : fin d'une vague, nappe de clavier
     « Ambient music test, Yamaha CK61 », Wilfredo Rodríguez, https://commons.wikimedia.org/wiki/File:Ambient_music_test,_Yamaha_CK61.flac
 
-goule-base.glb, goule-femme.glb, goule-gros.glb, goule-brute.glb, goule-batteur.glb et leurs versions -loin : Les corps des goules et des brutes : maillage humain de MakeHuman, fabriqué par le greffon de Blender MPFB 2 (version 2.0.18)
+goule-base.glb, goule-femme.glb, goule-gros.glb, goule-brute.glb, goule-batteur.glb, goule-sprinteuse.glb et leurs versions -loin : Les corps des goules, des brutes et de la sprinteuse : maillage humain de MakeHuman, fabriqué par le greffon de Blender MPFB 2 (version 2.0.18)
     MakeHuman : Data Collection AB, Joel Palmius, Jonas Hauquier
     https://extensions.blender.org/add-ons/mpfb/
     https://github.com/makehumancommunity/mpfb2/blob/master/LICENSE.md

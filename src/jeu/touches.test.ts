@@ -1,12 +1,12 @@
 import { expect, test } from 'vitest'
-import { CHIFFRES, TOUCHES, commandeChiffre, commandesClavier, lacetDePose, rangDeMolette, tourner } from './touches.ts'
+import { CHIFFRES, TOUCHES, commandeChiffre, commandesClavier, kitSuivant, lacetDePose, rangDeMolette, tourner } from './touches.ts'
 
 test('les touches sont lues par position (codes physiques)', () => {
-  expect(TOUCHES).toMatchObject({ KeyW: 'avancer', KeyS: 'reculer', KeyA: 'gauche', KeyD: 'droite', ShiftLeft: 'sprint', Space: 'saut', KeyR: 'recharger', KeyF: 'frapper', KeyE: 'interagir' })
+  expect(TOUCHES).toMatchObject({ KeyW: 'avancer', KeyS: 'reculer', KeyA: 'gauche', KeyD: 'droite', ShiftLeft: 'sprint', Space: 'saut', KeyR: 'recharger', KeyF: 'frapper', KeyE: 'interagir', KeyX: 'demonter' })
 })
 
 test('les touches tenues donnent les commandes du clavier', () => {
-  const repos = { sprint: false, saut: false, recharger: false, frapper: false, interagir: false }
+  const repos = { sprint: false, saut: false, recharger: false, frapper: false, interagir: false, demonter: false }
   expect(commandesClavier(new Set(['KeyW']))).toEqual({ avant: 1, droite: 0, ...repos })
   expect(commandesClavier(new Set(['KeyS', 'KeyD']))).toEqual({ avant: -1, droite: 1, ...repos })
   expect(commandesClavier(new Set(['KeyW', 'KeyS', 'KeyA']))).toEqual({ avant: 0, droite: -1, ...repos })
@@ -57,4 +57,16 @@ test('la rotation de la vue est proportionnelle à la sensibilité', () => {
 test('la barricade en main fait face au joueur, au cran de 15 degrés près, et la molette la tourne d’un cran', () => {
   const degres = (vue: number, crans: number) => Math.round((lacetDePose((vue * Math.PI) / 180, crans) * 180) / Math.PI)
   expect([degres(4, 0), degres(8, 0), degres(4, 1), degres(-4, -2)]).toEqual([0, 15, 15, -30])
+})
+
+test('B passe d’un kit porté à l’autre, puis range ; sans kit, elle montre la barricade, pour lire ce qui manque', () => {
+  const suite = (barricade: number, mur: number) => {
+    const premier = kitSuivant(null, { barricade, mur })
+    const second = kitSuivant(premier, { barricade, mur })
+    return [premier, second, second && kitSuivant(second, { barricade, mur })]
+  }
+  expect(suite(2, 1)).toEqual(['barricade', 'mur', null])
+  expect(suite(1, 0)).toEqual(['barricade', null, null])
+  expect(suite(0, 1)).toEqual(['mur', null, null])
+  expect(suite(0, 0)).toEqual(['barricade', null, null])
 })

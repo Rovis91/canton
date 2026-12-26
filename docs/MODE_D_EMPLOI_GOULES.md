@@ -12,7 +12,7 @@ Tout est dans la colonne de gauche. À droite, la goule : glisse la souris pour 
 
 | Commande | Effet |
 |---|---|
-| Goule | choisir laquelle : base, rapide, résistante, brute |
+| Goule | choisir laquelle : base, sprinteuse, résistante, brute |
 | Attente, Marche, Course, Alerte, Signal, Frappe, Coup reçu | jouer ce mouvement (la brute a aussi « Casse » ; la base a une deuxième et une troisième façon de marcher et de courir, une deuxième de frapper) |
 | Enchaînement | une rencontre entière : elle attend, te voit, court, arme son coup, frappe, reçoit un coup, meurt |
 | Vitesse de marche, de course | la faire aller plus ou moins vite ; le sol défile à la même vitesse |
@@ -47,8 +47,8 @@ Tout est dans la colonne de gauche. À droite, la goule : glisse la souris pour 
 
 - **Les lumières et le fond sont ceux de cette page**, pas ceux du jeu : ils servent à comparer les goules, pas à juger l'ambiance.
 - **Dans une chute, les membres ne se touchent pas entre eux** : un bras peut traverser le torse. Ils ne touchent que le sol.
-- **La goule de base et la brute sont refaites, et ce sont les seules du jeu.** Rapide et résistante sont encore celles que tu as refusées : ne les juge pas.
-- **Dans le jeu, il n'y en a pas deux pareilles.** Cette page montre le modèle de départ ; en partie, chaque goule tire au hasard son corps (trois possibles, deux pour la brute), son visage, sa peau, ses habits, sa démarche et ses coups.
+- **La goule de base, la brute et la sprinteuse sont refaites.** La sprinteuse n'attaque pas encore dans le jeu : sa règle arrive avec le ticket #73. La résistante est encore celle que tu as refusée : ne la juge pas.
+- **Dans le jeu, il n'y en a pas deux pareilles.** Cette page montre le modèle de départ ; en partie, chaque goule tire au hasard son corps (trois possibles, deux pour la brute, un pour la sprinteuse), son visage, sa peau, ses habits, sa démarche et ses coups.
 - **Dans le jeu, elles réagissent à l'endroit touché** (tête, buste, bras, jambes) et ne tombent pas pareil selon ce qui les tue. Cette page ne montre que la mort d'un tir au buste.
 - **Leurs mouvements viennent d'une bibliothèque libre**, comme tu l'avais demandé, adaptés à leurs corps et aux durées du jeu. La mort, elle, est calculée.
 - **Je n'ai pas pu juger** la fluidité ni les images par seconde : mon navigateur d'essai tournait au ralenti. Tes chiffres font foi.

@@ -2,7 +2,9 @@
 // WASD sur un clavier américain. Jamais KeyboardEvent.key.
 // https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/code
 
-export type Action = 'avancer' | 'reculer' | 'gauche' | 'droite' | 'sprint' | 'saut' | 'recharger' | 'frapper' | 'interagir'
+import { SORTES, type SorteDePiece } from '../partie/pose.ts'
+
+export type Action = 'avancer' | 'reculer' | 'gauche' | 'droite' | 'sprint' | 'saut' | 'recharger' | 'frapper' | 'interagir' | 'demonter'
 
 /** Touches tenues. */
 export const TOUCHES: Record<string, Action> = {
@@ -15,6 +17,7 @@ export const TOUCHES: Record<string, Action> = {
   KeyR: 'recharger',
   KeyF: 'frapper',
   KeyE: 'interagir',
+  KeyX: 'demonter',
 }
 
 /** Les chiffres du haut du clavier, par position : la touche « 1 » a le rang 0. */
@@ -31,7 +34,13 @@ export function commandeChiffre(rang: number | null, listeAffichee: boolean) {
 /** Le rang de l'arme que donne un cran de molette : la suivante des armes portées vers le bas (cran 1), la précédente vers le haut (-1), en boucle. */
 export const rangDeMolette = (enMain: number, portees: number, cran: number) => (enMain + cran + portees) % portees
 
-/** Un cran de molette, barricade en main. */
+/** Ce que B met en main : le kit suivant parmi ceux qu'on porte, puis rien. Sans aucun kit, la barricade, pour lire ce qui manque. */
+export function kitSuivant(enMain: SorteDePiece | null, portes: Record<SorteDePiece, number>): SorteDePiece | null {
+  const sortes = SORTES.filter((sorte) => portes[sorte] > 0)
+  return (sortes.length || enMain ? sortes : SORTES).slice(enMain ? sortes.indexOf(enMain) + 1 : 0)[0] ?? null
+}
+
+/** Un cran de molette, barricade ou mur en main. */
 const CRAN = Math.PI / 12
 
 /** L'orientation de la barricade en main : de face pour le joueur, au cran près, tournée de `crans` ; deux pièces s'alignent donc entre elles et avec les murs. */
@@ -48,6 +57,7 @@ export function commandesClavier(tenues: ReadonlySet<string>) {
     recharger: tenue('recharger'),
     frapper: tenue('frapper'),
     interagir: tenue('interagir'),
+    demonter: tenue('demonter'),
   }
 }
 

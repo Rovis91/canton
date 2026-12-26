@@ -20,12 +20,14 @@ export interface Difficulte {
   ennemis: Record<TypeEnnemi, { vie: number; degats: number; gain: number }>
   /** Les vagues écrites, dans l'ordre. */
   vagues: Vague[]
+  /** La vague dont la fin gagne la partie ; sans elle, les vagues se suivent sans fin. */
+  derniere?: number
   /** Après la dernière vague écrite, chaque vague la reprend avec ses ennemis et leurs points de vie multipliés une fois de plus par ce facteur. */
   facteur: number
   /** Argent versé à la fin de chaque vague. */
   prime: number
   argentDeDepart: number
-  /** Le prix de chaque article des points d'achat ; celui du kit de barricade est le prix de la barricade. */
+  /** Le prix de chaque article des points d'achat ; ceux des kits sont les prix de la barricade et du mur. */
   prix: Record<ArticleAPrix, number>
   /** Chance, de 0 à 1, qu'un ennemi tué laisse une boîte de munitions pour les armes payantes. */
   chanceMunitions: number
@@ -34,6 +36,8 @@ export interface Difficulte {
    * les secondes de touche tenue pour la poser ou la réparer, et la part du prix que coûte une réparation.
    */
   barricade: { prix: number; solidite: number; pose: number; partReparation: number }
+  /** Le mur plein du quartier : son prix et sa solidité, toujours plus grande que celle d'une barricade (porteur, 2026-12-26 : la brute le casse « plus lentement »). */
+  mur: { prix: number; solidite: number }
   /** La solidité de chaque sorte de cassable : une balle lui retire ses dégâts, le coup d'un ennemi ceux de son type. */
   cassables: Record<SorteDeCassable, number>
   /** Le bidon : les secondes de son signal entre la balle qui l'allume et l'explosion, le rayon de celle-ci, ce qu'elle retire à tout ce qu'elle atteint. */
@@ -80,6 +84,7 @@ export const DIFFICULTES = {
     prix: { chasse: 450, assaut: 900, munitions: 50, soins: 80, armure: 120, mainsSures: 600, cuirEpais: 1200, bricoleur: 550, grenades: 60 },
     chanceMunitions: 0.2,
     barricade: { prix: 80, solidite: 160, pose: 1.5, partReparation: 0.5 },
+    mur: { prix: 100, solidite: 400 },
     ...COMMUN,
   },
   B: {
@@ -103,6 +108,7 @@ export const DIFFICULTES = {
     prix: { chasse: 500, assaut: 1000, munitions: 60, soins: 100, armure: 150, mainsSures: 700, cuirEpais: 1500, bricoleur: 600, grenades: 80 },
     chanceMunitions: 0.15,
     barricade: { prix: 100, solidite: 180, pose: 1.5, partReparation: 0.5 },
+    mur: { prix: 120, solidite: 450 },
     ...COMMUN,
   },
   C: {
@@ -126,6 +132,7 @@ export const DIFFICULTES = {
     prix: { chasse: 550, assaut: 1100, munitions: 70, soins: 120, armure: 180, mainsSures: 750, cuirEpais: 1400, bricoleur: 650, grenades: 100 },
     chanceMunitions: 0.1,
     barricade: { prix: 100, solidite: 150, pose: 1.5, partReparation: 0.5 },
+    mur: { prix: 120, solidite: 375 },
     ...COMMUN,
   },
 } satisfies Record<string, Difficulte>

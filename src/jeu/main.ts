@@ -6,7 +6,7 @@ import type { Article } from '../partie/achats.ts'
 import { DECORS, DECOR_DU_JEU } from '../partie/decors.ts'
 import type { NomDifficulte } from '../partie/difficulte.ts'
 import { COMMANDES_NEUTRES, PAS, creerPartie, type Etat, type Partie } from '../partie/partie.ts'
-import type { RefusDePose } from '../partie/pose.ts'
+import type { RefusDePose, SorteDePiece } from '../partie/pose.ts'
 import type { Tetes } from '../partie/zones.ts'
 import { creerRobot, type Robot } from '../partie/robot.ts'
 import { ROBOTS, creerRobotJoueur, type RobotJoueur } from '../partie/robots.ts'
@@ -16,7 +16,7 @@ import { pasAJouer, sousGarde } from './horloge.ts'
 import { journalDuJeu, lireJournaux, rangerJournal, type Images } from './journaux.ts'
 import { RETARD_MS, compterImages, creerVeille, partieDeMesure, texteMesure } from './mesure.ts'
 import { chargerModules, creerAppel } from './modules.ts'
-import { CHIFFRES, TOUCHES, commandeChiffre, commandesClavier, lacetDePose, rangDeMolette, tourner, type Vue } from './touches.ts'
+import { CHIFFRES, TOUCHES, commandeChiffre, commandesClavier, kitSuivant, lacetDePose, rangDeMolette, tourner, type Vue } from './touches.ts'
 
 /** Le décor où le jeu se joue, et ses préréglages de difficulté. */
 const { decor, difficultes: DIFFICULTES } = DECORS[DECOR_DU_JEU]
@@ -167,7 +167,7 @@ let clicEnAttente = false
 let chiffre: number | null = null
 let molette = 0
 /** La barricade en main : de combien de crans la molette l'a tournée. Null : aucune, l'arme est sortie. */
-let enPose: { crans: number } | null = null
+let enPose: { crans: number; sorte: SorteDePiece } | null = null
 /** Au pied de la grue, on regarde le quartier, dos à l'eau. */
 const VUE_DU_DEPART: Vue = { lacet: Math.PI, tangage: 0 }
 let vue: Vue = VUE_DU_DEPART
@@ -178,27 +178,29 @@ let reste = 0
 let message = { texte: '', fin: 0 }
 const PAS_DE_MESSAGE = 3 * 60
 
-/** Ce qui empêche de poser la barricade en main. */
+/** Ce qui empêche de poser la barricade ou le mur en main. */
 const REFUS_DE_POSE: Record<RefusDePose, string> = {
-  vague: 'Barricade : entre les vagues seulement',
+  vague: 'On ne pose qu’entre les vagues',
   sansKit: 'Il te faut un kit, à commander au panier',
-  maximum: 'Trop de barricades debout',
+  maximum: 'Trop de pièces de cette sorte debout',
   vide: 'Il faut un sol plat, pas un escalier ni un bord',
   encombre: 'La place est prise',
   panier: 'Laisse la place du panier',
   gong: 'Laisse la place devant le gong',
   entree: 'Trop près d’une entrée des goules',
 }
+const PIECES: Record<SorteDePiece, { nom: string; Nom: string; e: string }> = { barricade: { nom: 'la barricade', Nom: 'Barricade', e: 'e' }, mur: { nom: 'le mur', Nom: 'Mur', e: '' } }
+const portes = () => ({ barricade: partie.etat.kits, mur: partie.etat.kitsMur })
 const emplacementALEcran = (nom: string) => decor.aLEcran?.emplacements[nom] ?? nom
 /** Les articles d'une commande, comptés : « Fusil de chasse, Kit de barricade × 2 ». */
 const enListe = (articles: Article[]) => [...new Set(articles)].map((nom) => `${NOMS[nom]}${articles.filter((a) => a === nom).length > 1 ? ` × ${articles.filter((a) => a === nom).length}` : ''}`).join(', ')
 // Le menu : accueil avant le premier pas, écran de fin quand la partie est finie, pause entre les deux.
 function afficherMenu() {
-  const { pas, finie, vague, compteurs } = partie.etat
+  const { pas, finie, victoire, vague, compteurs } = partie.etat
   const secondes = Math.floor(pas * PAS)
   // Échap pendant l'ouverture met en pause : on n'est déjà plus à l'accueil.
   const accueil = pas === 0 && !(ouverture && (ouverture.etape === 'cable' || ouverture.depuis))
-  if (finie) ihm.menu('fin', { vague, secondes, tues: compteurs.tues })
+  if (finie) ihm.menu('fin', { victoire, vague, secondes, tues: compteurs.tues })
   else ihm.menu(accueil ? 'accueil' : 'pause')
   element('temps').textContent = accueil ? '' : `Temps joué : ${secondes} s — Replacements : ${compteurs.replacements} — Retours au départ : ${compteurs.sorties}`
   garder(false)
@@ -400,13 +402,16 @@ document.addEventListener('visibilitychange', () => {
 const ecrire = (id: string, texte: string) => { if (element(id).textContent !== texte) element(id).textContent = texte }
 function afficherEtat() {
   const { etat } = partie
-  const { compteurs, signal, finie, pas, apercu } = etat
+  const { compteurs, signal, finie, pas, apercu, demontage } = etat
   element('signal').hidden = !signal || finie
   const joue = (enJeu || nomRobot !== null) && !robot && !ouverture && !mesure && !finie
   element('viseur').hidden = !joue || ihm.ouverte
   ecrire('bandeau', robot ? `Robot — Tours : ${robot.tours} — Blocages : ${robot.blocages} — Murs traversés : ${compteurs.mursTraverses} — Retours au départ : ${compteurs.sorties}` : '')
-  // Barricade en main : comment la poser, ou ce qui l'empêche.
-  const phrase = apercu ? (apercu.refus ? REFUS_DE_POSE[apercu.refus] : 'Clic : poser — molette : tourner — B : ranger') : ''
+  // Une pièce en main : comment la poser, ou ce qui l'empêche. Une pièce posée sous les yeux : comment la démonter.
+  const apres = apercu && kitSuivant(apercu.sorte, portes())
+  const phrase = apercu
+    ? apercu.refus ? REFUS_DE_POSE[apercu.refus] : `Clic : poser ${PIECES[apercu.sorte].nom} — molette : tourner — B : ${apres ? PIECES[apres].nom : 'ranger'}`
+    : demontage ? (demontage.geste > 0 ? 'Démontage…' : `X tenue : démonter ${PIECES[demontage.sorte].nom}, sans récupérer le kit`) : ''
   ihm.image(etat, { message: pas < message.fin ? message.texte : '', invite: phrase, recit: remarque }, joue)
 }
 
@@ -465,7 +470,8 @@ function image(instant: number) {
       const lancer = frappees.has('KeyG')
       // B la sort et la range, un clic droit aussi ; la vague ou la commande la rangent.
       if (frappees.has('KeyB')) {
-        enPose = enPose ? null : { crans: 0 }
+        const sorte = kitSuivant(enPose?.sorte ?? null, portes())
+        enPose = sorte && { crans: enPose?.crans ?? 0, sorte }
         if (partie.etat.moment !== 'intermede') message = { texte: REFUS_DE_POSE.vague, fin: partie.etat.pas + PAS_DE_MESSAGE }
       }
       if (enPose && (souris.viser || ihm.ouverte || partie.etat.moment !== 'intermede')) {
@@ -488,7 +494,7 @@ function image(instant: number) {
           ? robotJoueur.commandes(partie.etat)
           : ihm.ouverte
             ? { ...COMMANDES_NEUTRES, ...vue, ...ihm.demande() }
-            : { ...COMMANDES_NEUTRES, ...commandesClavier(frappees.size ? new Set([...tenues, ...frappees]) : tenues), ...souris, ...vue, lancer, apercu: enPose && { lacet: lacetDePose(vue.lacet, enPose.crans) }, poser, tir: souris.tir || clicEnAttente, acheter, prendre: prendre ?? (molette ? rangDeMolette(partie.etat.arme.enMain, partie.etat.arme.portees.length, molette) : null) }
+            : { ...COMMANDES_NEUTRES, ...commandesClavier(frappees.size ? new Set([...tenues, ...frappees]) : tenues), ...souris, ...vue, lancer, apercu: enPose && { lacet: lacetDePose(vue.lacet, enPose.crans), sorte: enPose.sorte }, poser, tir: souris.tir || clicEnAttente, acheter, prendre: prendre ?? (molette ? rangDeMolette(partie.etat.arme.enMain, partie.etat.arme.portees.length, molette) : null) }
       clicEnAttente = false
       frappees.clear()
       molette = 0
@@ -499,7 +505,7 @@ function image(instant: number) {
       let tetes: Tetes | undefined
       if (commandes.tir || commandes.frapper) chaque((module) => { tetes ??= module.tetes?.() })
       partie.avancer(commandes, tetes)
-      if (poser && partie.etat.kits === 0) enPose = null
+      if (poser && enPose && portes()[enPose.sorte] === 0) enPose = null
       remarque = remarques.avancer(partie.etat)
       chaque((module) => module.pas?.(partie.etat, vue))
       for (const evenement of partie.etat.evenements) {
@@ -517,13 +523,15 @@ function image(instant: number) {
         }
         if (evenement.type === 'prime') message = { texte: `Vague finie — prime : +${evenement.montant}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'livraison') message = { texte: `Livraison prise : ${enListe(evenement.articles)}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        const piece = PIECES[('emplacement' in evenement && partie.etat.emplacements.find((e) => e.nom === evenement.emplacement)?.sorte) || 'barricade']
         if (evenement.type === 'pose')
-          message = { texte: 'Barricade posée', fin: partie.etat.pas + PAS_DE_MESSAGE }
+          message = { texte: `${piece.Nom} posé${piece.e}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'demontage') message = { texte: `${PIECES[evenement.sorte].Nom} démonté${PIECES[evenement.sorte].e}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         // La chute suit la dernière frappe dans le même pas : son message remplace « attaquée ».
         // Un cassable se nomme (« cloison des ateliers ») ; une barricade est là où le joueur l'a voulue.
         const cassable = (evenement.type === 'frappe' || evenement.type === 'chute') && decor.cassables?.[evenement.emplacement]
-        if (evenement.type === 'frappe') message = { texte: cassable ? `Attaqué : ${emplacementALEcran(evenement.emplacement)}` : 'Barricade attaquée', fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'chute') message = { texte: cassable ? `Cassé : ${emplacementALEcran(evenement.emplacement)}` : 'Barricade détruite', fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'frappe') message = { texte: cassable ? `Attaqué : ${emplacementALEcran(evenement.emplacement)}` : `${piece.Nom} attaqué${piece.e}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'chute') message = { texte: cassable ? `Cassé : ${emplacementALEcran(evenement.emplacement)}` : `${piece.Nom} détruit${piece.e}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'allumage') message = { texte: 'Bidon allumé : écarte-toi', fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'explosion') {
           affichage.souffler(evenement.point, evenement.rayon)
@@ -531,6 +539,8 @@ function image(instant: number) {
           if (evenement.bidon || evenement.degats) message = { texte: evenement.degats ? `${quoi} : −${evenement.degats}` : quoi, fin: partie.etat.pas + PAS_DE_MESSAGE }
         }
       }
+      // Gagnée, elle le dit jusqu'au bout : une livraison ou un bidon n'en prend pas la place.
+      if (partie.etat.victoire) message = { texte: 'Tu as tenu', fin: partie.etat.pas + PAS_DE_MESSAGE }
     }
     // Le journal de chaque vague porte ses images, comptées et en retard : celles qui sont dessinées pendant qu'on la joue.
     const vague = (images[partie.etat.journal.vagues.length - 1] ??= { images: 0, imagesEnRetard: 0 })
@@ -544,7 +554,7 @@ function image(instant: number) {
       }
     }
     imagePrecedente = instant
-    // Mort : la partie est finie, la souris est rendue et le panneau montre l'écran de fin.
+    // Mort ou victoire : la partie est finie, la souris est rendue et le panneau montre l'écran de fin.
     if (partie.etat.finie && enJeu) document.exitPointerLock()
     // La partie d'un robot se regarde sans panneau, jusqu'à l'écran de fin.
     if (nomRobot && partie.etat.finie) afficherMenu()

@@ -123,7 +123,7 @@ test('C29 : le journal d’une partie porte tous les champs de la spec ; la somm
   const { journal } = partie.etat
   // Avant le premier pas : la première vague est ouverte, rien n'est encore relevé.
   expect(journal).toEqual({
-    ...identite, decor: 'salle du journal', difficulte: B.nom, graine: 5, vagueDeMort: null, duree: 0, argentGagne: 0, argentDepense: 0, partConstructions: 0, toutAchete: null,
+    ...identite, decor: 'salle du journal', difficulte: B.nom, graine: 5, vagueDeMort: null, victoire: false, duree: 0, argentGagne: 0, argentDepense: 0, partConstructions: 0, toutAchete: null,
     vagues: [{ numero: 1, duree: 0, entreDeuxDerniers: null, achats: [], constructions: [], detruites: [], casses: [], degats: [], replacements: 0 }],
   })
   const vu = temoin(partie, difficulte)
@@ -245,7 +245,7 @@ test('C29, « tout est acheté » : les deux armes payantes achetées au moins u
 
 const vague = (numero: number, ajouts: Partial<JournalVague> = {}): JournalVague => ({ numero, duree: 600, entreDeuxDerniers: null, achats: [], constructions: [], detruites: [], casses: [], degats: [], replacements: 0, ...ajouts })
 const journalDe = (ajouts: Partial<Journal & { relance: boolean }> = {}) => ({
-  rang: 1, date: null, version: null, decor: 'arène', difficulte: B.nom, graine: 1, vagueDeMort: 1, duree: 3600, argentGagne: 0, argentDepense: 0, partConstructions: 0, toutAchete: null, vagues: [vague(1)], ...ajouts,
+  rang: 1, date: null, version: null, decor: 'arène', difficulte: B.nom, graine: 1, vagueDeMort: 1, victoire: false, duree: 3600, argentGagne: 0, argentDepense: 0, partConstructions: 0, toutAchete: null, vagues: [vague(1)], ...ajouts,
 })
 
 test('les mesures lues dans les journaux : dégâts sans signal complet, médiane du temps entre les deux derniers tués, médiane de la part des constructions, relances', () => {

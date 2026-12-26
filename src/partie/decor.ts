@@ -64,16 +64,21 @@ export function distanceAuVolume({ x, z }: { x: number; z: number }, volume: Vol
   return Math.hypot(x - px, z - pz)
 }
 
-/** La distance à laquelle une demi-droite entre dans un volume aligné sur les axes (cassable, bidon), ou null si elle le manque ; 0 quand elle part de dedans. */
-export function distanceAuRayon(origine: readonly number[], direction: readonly number[], { centre, taille }: Volume): number | null {
+/** La distance à laquelle une demi-droite entre dans un volume, ou null si elle le manque ; 0 quand elle part de dedans. */
+export function distanceAuRayon(origine: readonly number[], direction: readonly number[], { centre, taille, lacet = 0 }: Volume): number | null {
+  // Dans le repère du volume : son milieu à l'origine, ses côtés le long des axes.
+  const [cos, sin] = [Math.cos(lacet), Math.sin(lacet)]
+  const tourner = ([x, y, z]: number[]) => [x! * cos - z! * sin, y!, x! * sin + z! * cos]
+  const depuis = tourner(centre.map((c, axe) => origine[axe]! - c))
+  const vers = tourner([...direction])
   let [entree, sortie] = [0, Infinity]
   for (const axe of [0, 1, 2]) {
-    const [bas, haut] = [centre[axe]! - taille[axe]! / 2 - origine[axe]!, centre[axe]! + taille[axe]! / 2 - origine[axe]!]
-    if (Math.abs(direction[axe]!) < 1e-12) {
+    const [bas, haut] = [-taille[axe]! / 2 - depuis[axe]!, taille[axe]! / 2 - depuis[axe]!]
+    if (Math.abs(vers[axe]!) < 1e-12) {
       if (bas > 0 || haut < 0) return null
       continue
     }
-    const [a, b] = [bas / direction[axe]!, haut / direction[axe]!]
+    const [a, b] = [bas / vers[axe]!, haut / vers[axe]!]
     entree = Math.max(entree, Math.min(a, b))
     sortie = Math.min(sortie, Math.max(a, b))
   }

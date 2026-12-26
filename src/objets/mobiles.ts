@@ -15,7 +15,7 @@ import { chargerLumiere } from '../style/images.ts'
 import { creerFantome, creerMatiere, creerOmbre, reglages } from '../style/matiere.ts'
 
 export const MOBILES = donneesMobiles as unknown as { objets: Record<string, { triangles: number; volumes: VolumeSimple[] }>; fiches: Fiche[]; vigie: { pieces: Record<string, Trio>; bouche: Trio } }
-/** Les trois états de chaque sorte d'emplacement : intact, abîmé, détruit. Le mur et la tourelle attendent leurs règles (#70, #71). */
+/** Les trois états de chaque sorte d'emplacement : intact, abîmé, détruit. La tourelle attend sa règle (#71). */
 export const ETATS = {
   barricade: ['barricade', 'barricade-abimee', 'barricade-detruite'],
   mur: ['mur', 'mur-abime', 'mur-detruit'],
@@ -34,7 +34,7 @@ const [DEPART_DE_L_HEURE, TOUR_DE_L_HEURE] = [7.25 * 3600, 2 * 3600] // l'horlog
 const DUREE_VOYAGE = 9 // secondes, du pied de la grue à la brume
 
 /** Ce que l'affichage lit de la partie. */
-export type EtatDesObjets = Pick<Etat, 'pas' | 'bidons' | 'boites' | 'moment'> & { emplacements: (Etat['emplacements'][number] & { sorte?: Kit } & Partial<VisibleDeLaVigie>)[]; apercu?: (NonNullable<Etat['apercu']> & { sorte?: Kit }) | null } & { panier: Pick<Etat['panier'], 'arrivee'> }
+export type EtatDesObjets = Pick<Etat, 'pas' | 'bidons' | 'boites' | 'moment'> & { emplacements: (Omit<Etat['emplacements'][number], 'sorte'> & { sorte?: Kit } & Partial<VisibleDeLaVigie>)[]; apercu?: (Omit<NonNullable<Etat['apercu']>, 'sorte'> & { sorte: Kit }) | null } & { panier: Pick<Etat['panier'], 'arrivee'> }
 
 export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, decor: Pick<Decor, 'emplacements' | 'cassables' | 'bidons' | 'gong'>) {
   const [{ couches, moyennes, sondes }, modeles, lumiere] = await Promise.all([chargerCommun(moteur), new ChargeurDeModeles().loadAsync(urlMobiles), chargerLumiere(urlCreux)])
@@ -200,8 +200,8 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
       for (let i = emplacements.length - 1; i >= DU_DECOR; i--) if (!etat.emplacements.some((x) => x.nom === emplacements[i]!.nom)) emplacements.splice(i, 1)[0]!.groupe.removeFromParent()
       enMain.visible = !!etat.apercu
       if (etat.apercu) {
-        const sorte = etat.apercu.sorte ?? 'barricade'
-        placer(enMain, etat.apercu.volume, sorte)
+        const { sorte, volume } = etat.apercu
+        placer(enMain, volume, sorte)
         for (const [nom, m] of Object.entries(tenus)) m.visible = nom === sorte
         fantome.uniforms['teinte']!.value.setRGB(1, etat.apercu.refus ? 0.12 : 1, etat.apercu.refus ? 0.08 : 1)
       }

@@ -1,9 +1,9 @@
 // La partie : toute la logique du jeu, avancée pas à pas, sans affichage (ADR 0001).
 import { GRENADE, creerGrenades, type EtatGrenade, type EvenementGrenade } from '../grenade/grenade.ts'
-import { ARTICLES, ATOUTS, GRENADES, KITS_PAR_COMMANDE, type Article, type Atout, type PointDAchat } from './achats.ts'
-import { viserLaPose, type Apercu, type DemandeDePose } from './pose.ts'
+import { ARTICLES, ATOUTS, GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, type Article, type Atout, type PointDAchat } from './achats.ts'
+import { viserLaPose, type Apercu, type DemandeDePose, type SorteDePiece } from './pose.ts'
 import { atteintVolume, creerCorpsACorps } from './corpsACorps.ts'
-import { creerConstruction, prixDuGeste } from './construction.ts'
+import { creerConstruction } from './construction.ts'
 import { MEME_NIVEAU, STAND_DE_TIR, auPlusPres, distanceAuRayon, horsDuDecor, type Decor, type SorteDeCassable, type Volume } from './decor.ts'
 import { ARMES, PART_BOITE, creerArme, type EtatArme, type NomArme } from './arme.ts'
 import { DEPLACEMENT, acceleration, versVitesse, vitesseDeSaut } from './deplacement.ts'
@@ -20,6 +20,8 @@ export { PAS } from './pas.ts'
 export { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR } from './physique.ts'
 
 const PORTEE = 100
+/** Après la victoire : trois secondes où le joueur bouge encore et où rien n'arrive, puis la partie s'arrête (spec #68, S19). */
+export const PAS_DE_VICTOIRE = enPas(3)
 /** Le joueur : sa vie au début de la partie, son armure quand elle est pleine, et la part de chaque coup qu'elle prend tant qu'il lui en reste. */
 export const JOUEUR = { vie: 100, armure: 100, partArmure: 0.5 }
 // Fixée par la spec : la distance au sol sous laquelle une boîte de munitions est ramassée.
@@ -53,6 +55,8 @@ export interface Commandes {
   poser: boolean
   /** Touche tenue devant un emplacement, pendant l'intermède : au bout de la durée de pose, la barricade est posée ou réparée. */
   interagir: boolean
+  /** Touche tenue une seconde, pendant l'intermède, sur une pièce posée qu'on regarde : elle est démontée, son kit perdu. */
+  demonter: boolean
   /** Prendre en main l'arme portée de ce rang (`Etat.arme.portees`) : 0 le pistolet, puis les armes payantes. Sans effet s'il n'y en a pas. */
   prendre: number | null
   /** L'article de ce rang dans la liste affichée (`Etat.liste`) : l'acheter ; au panier, en inscrire un sur le ticket. Sans effet sans liste. */
@@ -79,6 +83,7 @@ export const COMMANDES_NEUTRES: Commandes = {
   apercu: null,
   poser: false,
   interagir: false,
+  demonter: false,
   prendre: null,
   acheter: null,
   retirer: null,
@@ -101,12 +106,14 @@ export type Evenement =
   | { /** Le joueur reçoit un coup de cet ennemi (son `id`) : ces points sont retirés à son armure et à sa vie. */ type: 'coup'; ennemi: number; degats: number; /** Porté à l'allonge, sur un joueur hors d'atteinte (perché, coincé là où les ennemis ne vont pas). */ allonge: boolean }
   | { /** Une vague commence. */ type: 'vague'; numero: number }
   | { /** Une vague est finie : sa prime est versée. */ type: 'prime'; montant: number }
+  | { /** La dernière vague est finie : la partie est gagnée. Suit sa `prime`. */ type: 'victoire' }
   | { /** Un article est acheté, son prix est retiré ; au panier il est seulement inscrit sur le ticket, qui se paie à l'événement `commande`. */ type: 'achat'; article: Article; point: PointDAchat; prix: number }
   | { /** Un achat est refusé : rien n'est retiré ni inscrit. */ type: 'refus'; article: Article; raison: Exclude<EtatArticle, 'disponible'> }
   | { /** Un article est ôté du ticket du panier. */ type: 'rature'; article: Article; prix: number }
   | { /** Le ticket est payé et mis dans le panier : ses lignes, `prix` pour un seul article, et le total retiré. */ type: 'commande'; lignes: { nom: Article; quantite: number; prix: number }[]; total: number }
   | { /** Le joueur prend au panier ce qu'il avait commandé. */ type: 'livraison'; articles: Article[] }
   | { /** Une barricade est posée sur cet emplacement, ou réparée : son prix est retiré. */ type: 'pose' | 'reparation'; emplacement: string; prix: number }
+  | { /** Le joueur a démonté cette pièce : elle n'est déjà plus dans `Etat.emplacements`. */ type: 'demontage'; emplacement: string; sorte: SorteDePiece; volume: Volume }
   | { /** Cet ennemi (son `id`) frappe la barricade de cet emplacement : ces points sont retirés à sa solidité. */ type: 'frappe'; emplacement: string; ennemi: number; degats: number }
   | { /** La barricade ou le cassable de cet emplacement est détruit. */ type: 'chute'; emplacement: string }
   | { /** Cet ennemi (son `id`) meurt en ce point, les pieds au sol : pour son animation et son râle. */ type: 'mort'; ennemi: number; sorte: TypeEnnemi; point: Triplet; cause: Exclude<Cause, 'ennemi'>; /** Où il a été touché ; null pour une explosion. */ zone: Zone | null; /** D'où vient ce qui le tue : vecteur unitaire, dans le sens du coup. */ direction: Triplet }
@@ -115,11 +122,13 @@ export type Evenement =
   | { /** Un bidon ou une grenade explose en ce point : ces points sont retirés à l'armure et à la vie du joueur, 0 s'il n'est pas atteint. */ type: 'explosion'; bidon: string | null; /** Son `id`. */ grenade?: number; point: Triplet; rayon: number; degats: number }
   | Exclude<EvenementGrenade, { type: 'explosion' }>
 
-/** Ce qui se tient sur un emplacement : rien, ou une barricade et ce qu'il lui reste de solidité. */
+/** Ce qui se tient sur un emplacement : rien, ou une barricade, un mur, et ce qu'il lui reste de solidité. */
 export interface EtatEmplacement extends Barricade {
   volume: Volume
   /** Posée par le joueur, là où il a voulu : elle n'est pas dans le décor. */
   posee?: true
+  /** Ce qu'il a posé : les pièces posées seulement. */
+  sorte?: SorteDePiece
   /** Elle vient de recevoir un coup. */
   touche: boolean
   /** L'emplacement porte un cassable de cette sorte, pas une barricade : debout dès le début, il ne se pose ni ne se répare. */
@@ -165,8 +174,9 @@ export interface Etat {
    * et part à la prochaine vague ; ce qui est parti et arrive à l'intermède suivant ; ce qui attend le joueur au pied de la grue.
    */
   panier: { ticket: Article[]; paye: Article[]; enRoute: Article[]; arrivee: Article[] }
-  /** Les kits de barricade portés. */
+  /** Les kits de barricade portés, et ceux de mur plein. */
   kits: number
+  kitsMur: number
   /** Les grenades portées, et celles qui ont quitté la main. */
   reserveDeGrenades: number
   grenades: EtatGrenade[]
@@ -181,6 +191,8 @@ export interface Etat {
   invite: Invite | null
   /** L'objet que le joueur s'apprête à poser, là où il se poserait ; null : aucun en main. */
   apercu: Apercu | null
+  /** Pendant l'intermède, la pièce posée que le joueur regarde de près : il peut la démonter. `geste` : la part déjà faite, de 0 à 1. */
+  demontage: { emplacement: string; sorte: SorteDePiece; geste: number } | null
   /** Numéro de la vague en cours, ou de la dernière finie pendant l'intermède qui la suit ; 0 avant la première. */
   vague: number
   /** La partie commence par un intermède, puis alterne vague et intermède. */
@@ -193,7 +205,9 @@ export interface Etat {
   ennemis: EtatEnnemi[]
   /** Le bord de l'écran s'allume : un ennemi au moins donne le signal d'un coup au joueur. Un coup destiné à une barricade ne l'allume pas. */
   signal: boolean
-  /** Le joueur est mort : la partie n'avance plus. */
+  /** La dernière vague est finie. Le joueur bouge encore `PAS_DE_VICTOIRE` pas, sans rien craindre ; `moment` reste 'vague'. */
+  victoire: boolean
+  /** Le joueur est mort, ou il a gagné : la partie n'avance plus. */
   finie: boolean
   evenements: Evenement[]
   /** Le journal de la partie, tenu par elle : le jeu et les simulations en tirent le même. */
@@ -231,6 +245,8 @@ export interface Options {
   armure?: number
   /** Kits de barricade portés au début de la partie, pour les essais : dans le jeu, ils se commandent au panier. */
   kits?: number
+  /** Kits de mur plein, de même. */
+  kitsMur?: number
   /** Une arme payante portée et en main dès le début, pour les essais : dans le jeu, elle s'achète à l'armurerie. */
   seconde?: NomArme
   /** Des barricades intactes dès le début, par le nom de leur emplacement, pour les essais : dans le jeu, le joueur les pose. */
@@ -289,6 +305,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     difficulte: difficulte.nom,
     graine: options.graine ?? 1,
     vagueDeMort: null,
+    victoire: false,
     duree: 0,
     argentGagne: 0,
     argentDepense: 0,
@@ -299,6 +316,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   /** Ouvre la vague suivante du journal, dès l'intermède qui la précède : les achats et les poses de cet intermède sont pour elle. */
   const ouvrir = (numero: number) => journal.vagues[journal.vagues.push({ numero, duree: 0, entreDeuxDerniers: null, achats: [], constructions: [], detruites: [], casses: [], degats: [], replacements: 0 }) - 1]!
   let vagueDuJournal = ouvrir(1)
+  let resteDeVictoire = PAS_DE_VICTOIRE
   /** Ce que le joueur a dépensé en poses et en réparations. */
   let construit = 0
   /** Les pas où sont morts les deux derniers ennemis tués de la vague en cours. */
@@ -321,18 +339,21 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     liste: null,
     panier: { ticket: [], paye: [], enRoute: [], arrivee: [] },
     kits: options.kits ?? 0,
+    kitsMur: options.kitsMur ?? 0,
     reserveDeGrenades: GRENADES.depart,
     grenades: [],
     emplacements: emplacements.map(([nom, volume]) => ({ nom, volume, solidite: 0, etat: 'vide', touche: false, ...(decor.cassables?.[nom] && { cassable: decor.cassables[nom] }) })),
     bidons: bidons.map(([nom, { centre, taille }]) => ({ nom, x: centre[0], z: centre[2], pieds: centre[1] - taille[1] / 2, etat: 'pose' })),
     invite: null,
     apercu: null,
+    demontage: null,
     vague: 0,
     moment: 'intermede',
     compteARebours: PAS_INTERMEDE,
     restants: 0,
     ennemis: [],
     signal: false,
+    victoire: false,
     finie: false,
     evenements: [],
     journal,
@@ -363,7 +384,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       return carre && x >= carre.x[0] && x <= carre.x[1] && z >= carre.z[0] && z <= carre.z[1] && Math.abs(pieds - carre.niveau) <= MEME_NIVEAU
     })
   }
-  const prixDe = (nom: Article) => (nom === 'kit' ? prixDuGeste(difficulte.barricade, false, etat.rabais) : difficulte.prix[nom])
+  const prixDe = (nom: Article) => (nom === 'kit' || nom === 'kitMur' ? Math.round(difficulte[nom === 'kit' ? 'barricade' : 'mur'].prix * (1 - etat.rabais)) : difficulte.prix[nom])
   /** La liste à afficher : pendant l'intermède, les articles du point d'achat où se tient le joueur. */
   function lister(): Etat['liste'] {
     if (etat.moment !== 'intermede') return null
@@ -393,7 +414,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
           const inscrits = combien(ticket)
           const unique = nom === 'chasse' || nom === 'assaut' || nom in ATOUTS
           // Un lot de grenades qui ne tiendrait pas sur lui serait payé pour rien : ce qu'il porte déjà compte.
-          const place = nom === 'kit' ? KITS_PAR_COMMANDE : nom === 'grenades' ? Math.floor((GRENADES.auPlus - etat.reserveDeGrenades) / GRENADES.lot) : 1
+          const place = nom === 'kit' ? KITS_PAR_COMMANDE : nom === 'kitMur' ? MURS_PAR_COMMANDE : nom === 'grenades' ? Math.floor((GRENADES.auPlus - etat.reserveDeGrenades) / GRENADES.lot) : 1
           const complet = inscrits + combien(paye) >= place
           const poches = nom === 'grenades' && !place && !inscrits && !combien(paye)
           const etatArticle: EtatArticle =
@@ -443,7 +464,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   /** Ce qui vient de tomber entre au journal : un cassable parmi les objets cassés, avec ce qui l'a cassé ; une barricade parmi les détruites. */
   const tomber = (nom: string, cause: Cause) => void (decor.cassables?.[nom] ? vagueDuJournal.casses.push({ nom, cause }) : vagueDuJournal.detruites.push(nom))
 
-  /** Ce qui arrête une balle, hors du décor : un cassable debout, un bidon qui n'a pas explosé. Les barricades la laissent passer (E2). */
+  /** Ce qui arrête une balle, hors du décor et des murs posés : un cassable debout, un bidon qui n'a pas explosé. Les barricades la laissent passer (E2). */
   function obstacle(origine: Triplet, direction: Triplet, portee: number) {
     let objet: { nom: string; distance: number } | null = null
     const voir = (nom: string, volume: Volume) => {
@@ -476,7 +497,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       tuer(mort, 'explosion', null, [vers[0] / l, vers[1] / l, vers[2] / l])
     }
     etat.ennemis = ennemis.etat()
-    const recus = retire([etat.joueur.x, etat.joueur.pieds + HAUTEUR_JOUEUR / 2, etat.joueur.z])
+    const recus = etat.victoire ? 0 : retire([etat.joueur.x, etat.joueur.pieds + HAUTEUR_JOUEUR / 2, etat.joueur.z])
     if (recus > 0) blesser(recus, signal)
     for (const [cible, v] of emplacements) {
       const points = retire(auPlusPres(centre, v))
@@ -563,7 +584,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     const { articles, total } = etat.liste
     for (const nom of etat.panier.ticket) {
       const prix = prixDe(nom)
-      depenser(prix, nom === 'kit')
+      depenser(prix, nom === 'kit' || nom === 'kitMur')
       noter({ article: nom, point: 'panier', prix })
     }
     etat.panier.paye.push(...etat.panier.ticket)
@@ -579,6 +600,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   /** L'effet d'un article, au moment où le joueur l'a en main. */
   function recevoir(nom: Article) {
     if (nom === 'kit') etat.kits++
+    else if (nom === 'kitMur') etat.kitsMur++
     else if (nom === 'grenades') etat.reserveDeGrenades = Math.min(GRENADES.auPlus, etat.reserveDeGrenades + GRENADES.lot)
     else if (nom === 'chasse' || nom === 'assaut') arme.porter(nom)
     else if (nom === 'munitions') arme.remplir(1)
@@ -593,7 +615,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
 
   return {
     etat,
-    avancer({ avant, droite, lacet, tangage, sprint, saut, tir: gachette, viser, recharger, frapper, lancer, ecourter, apercu, poser, interagir, prendre, acheter: rang, retirer: rangOte, valider: payer }, tetes) {
+    avancer({ avant, droite, lacet, tangage, sprint, saut, tir: gachette, viser, recharger, frapper, lancer, ecourter, apercu, poser, interagir, demonter, prendre, acheter: rang, retirer: rangOte, valider: payer }, tetes) {
       if (etat.finie) return
       etat.evenements = []
       const p = DEPLACEMENT
@@ -714,15 +736,17 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       }
       const construit = construction.construire(interagir)
       if (construit) vagueDuJournal.constructions.push(construit)
+      construction.demonter(demonter && !apercu, [etat.joueur.x, etat.joueur.pieds + HAUTEUR_YEUX, etat.joueur.z], [-Math.sin(lacet) * Math.cos(tangage), Math.sin(tangage), -Math.cos(lacet) * Math.cos(tangage)])
+      for (const e of etat.evenements) if (e.type === 'demontage') vagueDuJournal.constructions.push({ geste: 'demontage', sorte: e.sorte, emplacement: e.emplacement, prix: 0 })
       etat.apercu = apercu && viserLaPose(physique, decor, etat.joueur, { lacet, tangage }, HAUTEUR_YEUX, apercu)
-      if (etat.apercu) etat.apercu.refus = construction.refuser() ?? etat.apercu.refus
+      if (etat.apercu) etat.apercu.refus = construction.refuser(etat.apercu.sorte) ?? etat.apercu.refus
       if (poser && etat.apercu?.refus === null) {
-        const { volume } = etat.apercu
-        const nom = construction.poser(volume)
+        const { sorte, volume } = etat.apercu
+        const nom = construction.poser(sorte, volume)
         volumes[nom] = volume
         grenades.ajouter(nom, volume)
-        vagueDuJournal.constructions.push({ geste: 'pose', emplacement: nom, prix: 0 })
-        etat.apercu.refus = construction.refuser() ?? 'encombre'
+        vagueDuJournal.constructions.push({ geste: 'pose', sorte, emplacement: nom, prix: 0 })
+        etat.apercu.refus = construction.refuser(sorte) ?? 'encombre'
       }
 
       const regard = { ...etat.joueur, lacet }
@@ -744,9 +768,12 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       // Les bidons dont le signal a duré toute la mèche explosent.
       for (const [rang, [nom]] of bidons.entries()) if (meches.has(nom) && etat.pas >= meches.get(nom)!.pas) exploser(rang)
       signaux = new Map(etat.ennemis.filter((e) => e.signal && e.vise === null).map((e) => [e.id, (signaux.get(e.id) ?? 0) + 1]))
-      etat.finie = etat.vie <= 0
-      if (etat.finie) journal.vagueDeMort = etat.vague
-      if (etat.moment === 'vague') vagueDuJournal.duree++
+      if (etat.victoire) etat.finie = --resteDeVictoire <= 0
+      else if (etat.vie <= 0) {
+        etat.finie = true
+        journal.vagueDeMort = etat.vague
+      }
+      if (etat.moment === 'vague' && !etat.victoire) vagueDuJournal.duree++
       // À la fin de la vague, sa prime est versée.
       if (!etat.finie && vagues.finir()) {
         // Le panier redescend avec la commande de l'intermède précédent : elle attend le joueur au pied de la grue.
@@ -755,7 +782,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         gagner(difficulte.prime)
         etat.evenements.push({ type: 'prime', montant: difficulte.prime })
         vagueDuJournal.entreDeuxDerniers = morts.length === 2 ? morts[1]! - morts[0]! : null
-        vagueDuJournal = ouvrir(etat.vague + 1)
+        if (etat.victoire) {
+          journal.victoire = true
+          etat.evenements.push({ type: 'victoire' })
+        } else vagueDuJournal = ouvrir(etat.vague + 1)
       }
       // Une livraison se prend en passant au panier, à tout moment, même pendant une vague.
       if (etat.panier.arrivee.length && !etat.finie && pointDAchat() === 'panier') {

@@ -19,12 +19,12 @@ import { BUSTE, REGARD, lireRepos, preter, type Couches, type Repos } from './cl
 import { detendre, pousser, ressort, secouer, type Ressort } from './coups.ts'
 import { allure, choisir, type Allure } from './jeu.ts'
 import { individu, parmi, tirage as numeroTire, type Individu } from './tirage.ts'
-import { CORPS, PAR_CORPS, rangApparence, tailler, tirerApparences, type NomCorps } from './variantes.ts'
+import { CORPS, PAR_CORPS, rangApparence, tailler, tirerApparences, type NomCorps, type Sorte } from './variantes.ts'
 
 /** Corps gardés, vivants et morts ensemble : trente ennemis au plus sont debout ; dix morts restent au sol. */
 const RESERVE = MAX_ENNEMIS + 10
 /** Les modèles des corps de variantes.ts et l'image des creux de chacun : `goule-<corps>` vu de près, `goule-<corps>-loin`. https://vite.dev/guide/features#glob-import */
-const MODELES = import.meta.glob<string>('./modeles/goule-{base,femme,gros,brute,batteur}*.glb', { query: '?url', import: 'default', eager: true })
+const MODELES = import.meta.glob<string>('./modeles/goule-{base,femme,gros,brute,batteur,sprinteuse}*.glb', { query: '?url', import: 'default', eager: true })
 const CREUX = import.meta.glob<string>('./modeles/goule-*.webp', { import: 'default', eager: true })
 /** Au plus ce nombre de corps dessinés avec tout leur détail, et jamais au-delà de cette distance (m) : les autres prennent la version de loin (docs/STYLE.md). */
 const DE_PRES = 4
@@ -32,10 +32,12 @@ const PRES = 8
 /** Secondes de fondu entre deux mouvements. */
 const FONDU = 0.15
 const ALLURES = ['marche', 'course']
-/** Au-delà de cette distance (m), la pose d'une goule ne se calcule qu'une image sur deux. */
-const LOIN = 18
+/** Au-delà de cette distance (m), la pose d'une goule ne se calcule qu'une image sur deux ; plus loin d'autant pour qui court plus vite que `LENTE` (m/s), dont les pieds se verraient patiner. */
+const [LOIN, LENTE] = [18, 4]
 /** Jusqu'où (m) un corps peut être soufflé, au sol, et par mètre de hauteur en plus : le décor de plus loin ne compte pas dans sa chute. */
 const [PORTEE_AU_SOL, PORTEE_PAR_METRE] = [6, 2]
+/** Ce qu'un mort garde au plus de sa course (m/s) : plus vite, il glisserait au-delà de ce décor, à travers un mur ou sous la rue. */
+const ELAN = 6
 /** Au-delà de cette vitesse (m/s), quand la partie presse les dernières, une brute prend une course de goule ; en deçà de l'autre, elle retrouve la sienne, dont les petits pas s'emballeraient. */
 const [PRESSEE, CALMEE] = [3.3, 3]
 
@@ -60,7 +62,15 @@ const REPERTOIRE = {
     coups: [['brute/signal', 'brute/frappe'], ['base/signal', 'base/frappe']],
     touche: ['brute/touche', 'base/touche-b'],
   },
-} satisfies Record<TypeEnnemi, object>
+  sprinteuse: {
+    attente: ['sprinteuse/attente'], alerte: ['sprinteuse/alerte'], casse: [] as string[],
+    marche: ['sprinteuse/marche'],
+    course: ['sprinteuse/course', 'sprinteuse/course-b'],
+    brasEnCourse: ['sprinteuse/course'], // elle court des bras, jamais tendus : de loin, c'est ce qui la sépare d'une goule
+    coups: [['sprinteuse/signal', 'sprinteuse/frappe'], ['sprinteuse/signal-b', 'sprinteuse/frappe-b']],
+    touche: ['sprinteuse/touche', 'base/touche-b'],
+  },
+} satisfies Record<Sorte, object>
 
 /** Un corps du générateur, posé sur les axes communs à tous, et les apparences qu'on y a taillées. */
 interface Forme {
@@ -99,7 +109,7 @@ interface Corps {
   bas: Couche
   buste: THREE.Object3D
   regard: THREE.Object3D
-  type: TypeEnnemi
+  type: Sorte
   forme: Forme
   individu: Individu
   /** Le mouvement qu'il a tiré pour chaque geste, et la vitesse où ses pieds ne glissent pas dans ses deux allures (m/s). */
@@ -173,17 +183,17 @@ const CENTRE_TETE = 0.5
 
 export async function brancher({ scene, camera, moteur, decor }: Socle): Promise<Module & { tetes(): Map<number, Tete> }> {
   const commun = chargerCommun(moteur)
-  const noms = [...CORPS.goule, ...CORPS.brute]
+  const noms = Object.values(CORPS).flat()
   const [lus] = await Promise.all([Promise.all(noms.map((nom) => Promise.all([habiller(nom, commun), habiller(`${nom}-loin`, commun)]))), preparerChute()])
   const modele = lus[0]![0]
   const axes = lireRepos(modele.peau.skeleton)
   const formes = Object.fromEntries(
-    (Object.keys(CORPS) as TypeEnnemi[]).map((type) => [type, CORPS[type].map((nom) => mettreEnForme(nom, ...lus[noms.indexOf(nom)]!, axes, PAR_CORPS[type]))]),
-  ) as Record<TypeEnnemi, Forme[]>
+    (Object.keys(CORPS) as Sorte[]).map((type) => [type, CORPS[type].map((nom) => mettreEnForme(nom, ...lus[noms.indexOf(nom)]!, axes, PAR_CORPS[type]))]),
+  ) as Record<Sorte, Forme[]>
   /** Tous les mouvements, à l'endroit et (suivis de « ! ») à l'envers, et la vitesse des allures, en longueurs de jambe par seconde. */
   const clips = new Map<string, Couches>()
   const vitesses = new Map<string, number>()
-  for (const nom of ['base', 'brute'] as const) {
+  for (const nom of ['base', 'brute', 'sprinteuse'] as const) {
     const [{ clips: siens, donnees, peau }] = lus[noms.indexOf(nom)]!
     const repos = lireRepos(peau.skeleton)
     for (const clip of siens) for (const miroir of [false, true]) clips.set(`${nom}/${clip.name}${miroir ? '!' : ''}`, preter(clip, repos, axes, miroir))
@@ -231,11 +241,11 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   const morts: Corps[] = []
   let images = 0
   /** Les apparences sortent dans un ordre où deux qui se suivent n'ont ni le même corps ni les mêmes habits ; chaque partie le prend ailleurs. */
-  const apparus: Record<TypeEnnemi, number> = { goule: 0, brute: 0 }
+  const apparus: Record<Sorte, number> = { goule: 0, brute: 0, sprinteuse: 0 }
   let numeroDePartie = 0
   function melanger() {
     numeroDePartie = Math.floor(Math.random() * 2 ** 32)
-    for (const type of Object.keys(apparus) as TypeEnnemi[]) apparus[type] = Math.floor(Math.random() * 1000)
+    for (const type of Object.keys(apparus) as Sorte[]) apparus[type] = Math.floor(Math.random() * 1000)
   }
   melanger()
 
@@ -261,7 +271,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   /** Un tour dit dans les axes de la goule, porté dans ceux d'un os. */
   const dansLOs = (sortie: THREE.Quaternion, [x, y, z]: Triplet, os: string) => sortie.setFromEuler(angles.set(x, y, z)).multiply(axes.tour.get(os)!).premultiply(tour.copy(axes.tour.get(os)!).invert())
 
-  function prendre(type: TypeEnnemi, id: number): Corps {
+  function prendre(type: Sorte, id: number): Corps {
     const corps = choisir(reserve, morts, () => {
       const neuf = creerCorps()
       tous.push(neuf)
@@ -290,6 +300,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     dansLOs(corps.tenue.tete, lui.tete, 'tete')
     corps.racine.scale.setScalar(lui.taille)
     corps.racine.visible = true
+    for (const peau of [corps.pres, corps.loin]) peau.position.set(0, 0, 0)
     debout.set(id, corps)
     return corps
   }
@@ -419,6 +430,8 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     }
     const { x, y, z } = corps.chute!.corps.get('ventre')!.translation()
     corps.ombre.position.set(x, y < -0.1 ? y - 0.1 : 0, z) // tombé plus bas que ses pieds, son ombre le suit
+    // La peau suit ses os où que soit son maillage : le déplacer ne change que le lieu dont il prend la lumière, et la boule qui dit s'il est à l'écran.
+    for (const peau of [corps.pres, corps.loin]) peau.position.copy(peau.parent!.worldToLocal(corps.racine.localToWorld(vecteur.set(x, y - 1, z))))
   }
 
   /** Donne tout leur détail aux corps les plus proches, la version de loin aux autres. */
@@ -480,7 +493,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
           jouer(corps, bas, haut.nom, haut.clip, timeScale, time, fonduVers(bas, haut.nom))
         }
         corps.retard += ecoule
-        if (corps.racine.position.distanceToSquared(camera.position) > LOIN * LOIN && deja && (images + rang) % 2) continue
+        if (corps.racine.position.distanceTo(camera.position) > LOIN * Math.max(1, corps.allure.vitesse / LENTE) && deja && (images + rang) % 2) continue
         for (const couche of [haut, bas]) fondre(couche, corps.retard)
         corps.mixer.update(corps.retard)
         for (const r of [corps.secousses.buste, corps.secousses.tete]) detendre(r, corps.retard)
@@ -522,7 +535,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         // Elle tombe selon ce qui la tue : l'endroit touché et le sens du coup, ou le souffle.
         const coup = evenement.zone && leCoup(corps)
         // Le souffle arrête sa course au lieu de s'y ajouter : elle volerait à huit mètres.
-        tomber(corps, evenement.zone ? corps.allure.vitesse : 0, pousser(coup ? coup.zone : evenement.zone, dansSesAxes(evenement.direction, corps.cap), coup ? coup.cote : 0), etat)
+        tomber(corps, evenement.zone ? Math.min(corps.allure.vitesse, ELAN) : 0, pousser(coup ? coup.zone : evenement.zone, dansSesAxes(evenement.direction, corps.cap), coup ? coup.cote : 0), etat)
       }
     },
 
@@ -531,7 +544,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
       return new Map(
         [...debout].map(([id, { os, racine, type, individu: { taille } }]) => {
           const [cou, tete] = ['cou', 'tete'].map((nom) => os.get(nom)!.getWorldPosition(new THREE.Vector3())) as [THREE.Vector3, THREE.Vector3]
-          const rayon = MESURES[type].tete.rayon * taille
+          const rayon = MESURES[type as TypeEnnemi].tete.rayon * taille // celles de la sprinteuse arrivent avec elle (#73)
           const centre = tete.clone().add(tete.clone().sub(cou).setLength(CENTRE_TETE * rayon))
           return [id, { ecart: centre.sub(racine.position).toArray(), rayon }]
         }),
