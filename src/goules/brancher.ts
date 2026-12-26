@@ -36,6 +36,8 @@ const ALLURES = ['marche', 'course']
 const [LOIN, LENTE] = [18, 4]
 /** Jusqu'où (m) un corps peut être soufflé, au sol, et par mètre de hauteur en plus : le décor de plus loin ne compte pas dans sa chute. */
 const [PORTEE_AU_SOL, PORTEE_PAR_METRE] = [6, 2]
+/** Ce qu'un mort garde au plus de sa course (m/s) : plus vite, il glisserait au-delà de ce décor, à travers un mur ou sous la rue. */
+const ELAN = 6
 /** Au-delà de cette vitesse (m/s), quand la partie presse les dernières, une brute prend une course de goule ; en deçà de l'autre, elle retrouve la sienne, dont les petits pas s'emballeraient. */
 const [PRESSEE, CALMEE] = [3.3, 3]
 
@@ -533,7 +535,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         // Elle tombe selon ce qui la tue : l'endroit touché et le sens du coup, ou le souffle.
         const coup = evenement.zone && leCoup(corps)
         // Le souffle arrête sa course au lieu de s'y ajouter : elle volerait à huit mètres.
-        tomber(corps, evenement.zone ? corps.allure.vitesse : 0, pousser(coup ? coup.zone : evenement.zone, dansSesAxes(evenement.direction, corps.cap), coup ? coup.cote : 0), etat)
+        tomber(corps, evenement.zone ? Math.min(corps.allure.vitesse, ELAN) : 0, pousser(coup ? coup.zone : evenement.zone, dansSesAxes(evenement.direction, corps.cap), coup ? coup.cote : 0), etat)
       }
     },
 

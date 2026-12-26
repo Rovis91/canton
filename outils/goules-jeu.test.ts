@@ -222,6 +222,8 @@ test('un corps soufflé s’arrête au mur, retombe d’une estrade, et ne va ja
   const loin = finir(50, 0, null, [0, 0, 1], 0, 4)
   expect(loin.bassin.z).toBeLessThan(6)
   expect(loin.bassin.y).toBeGreaterThan(0)
+  // Une sprinteuse pressée, abattue en pleine course.
+  for (const zone of ['tete', 'jambes']) for (const sens of [1, -1]) expect(finir(50, 0, zone, [0, 0, sens], 0, 10.5).bassin.z, `${zone} ${sens}`).toBeLessThan(6)
 })
 
 test('un corps qui tombe de haut va jusqu’au sol, même soufflé d’un étage : rien ne le freine en l’air', () => {
@@ -234,7 +236,13 @@ test('un corps qui tombe de haut va jusqu’au sol, même soufflé d’un étage
     const maillage = scene.children.find((c) => c.visible && c.getObjectByName('bassin'))!.getObjectByProperty('isSkinnedMesh', true)!
     const [ici, os] = [maillage, maillage.parent!.getObjectByName('ventre')!].map((o) => o.getWorldPosition(new THREE.Vector3())) as [THREE.Vector3, THREE.Vector3]
     expect(Math.hypot(ici.x - os.x, ici.z - os.z)).toBeLessThan(0.1)
+    expect(Math.abs(ici.y + 1 - os.y)).toBeLessThan(0.1)
   }
+  // Le corps repris ensuite a retrouvé son maillage à sa place.
+  module.nouvellePartie()
+  const vague = Array.from({ length: 30 }, (_, i) => goule(i, 3 * i))
+  images(1, vague)
+  for (const corps of scene.children.filter((c) => c.visible && c.getObjectByName('bassin'))) corps.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) expect(o.position.length()).toBe(0) })
 })
 
 test('sur un escalier, un corps se couche le long de la pente', () => {
@@ -389,19 +397,30 @@ test('la sprinteuse court entre la marche et la course du joueur sans patiner ni
 test('la sprinteuse garde ce qui la distingue de loin, son chiffon, et le mal ne lui prend jamais les jambes', () => {
   const vague = Array.from({ length: 7 }, (_, i) => ({ ...goule(i, 3 * i), type: 'sprinteuse' }) as Goule)
   images(1, vague)
-  const ORANGE = Object.keys(style.palette).indexOf('orange')
+  const [ORANGE, PEAU] = [Object.keys(style.palette).indexOf('orange'), Object.keys(style.textures.couches).indexOf('peau')]
   const formes = new Set<unknown>()
   for (const e of vague) {
     const peau = scene.children.find((c) => c.visible && Math.abs(c.position.x - e.x) < 1e-6)!.getObjectByProperty('isSkinnedMesh', true) as THREE.SkinnedMesh
     const [index, rangs, couleur, ou, part] = [peau.geometry.getIndex()!, ...['uv2', 'color', 'skinIndex', 'skinWeight'].map((nom) => peau.geometry.getAttribute(nom))] as [THREE.BufferAttribute, ...THREE.BufferAttribute[]]
     formes.add(peau.geometry)
     expect(Array.from(index.array).some((i) => rangs!.getY(i) === ORANGE), `n° ${e.id}`).toBe(true)
-    const usure = (os: RegExp) => Array.from({ length: ou!.count }, (_, i) => i).filter((i) => part!.getX(i) > 0.9 && os.test(peau.skeleton.bones[ou!.getX(i)]!.name)).map((i) => couleur!.getX(i))
+    const usure = (os: RegExp) => Array.from({ length: ou!.count }, (_, i) => i).filter((i) => rangs!.getX(i) === PEAU && part!.getX(i) > 0.9 && os.test(peau.skeleton.bones[ou!.getX(i)]!.name)).map((i) => couleur!.getX(i))
     const moyenne = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length
-    expect(Math.max(...usure(/^pied/)), `n° ${e.id}`).toBeLessThan(0.05)
+    expect(Math.max(...usure(/^(cuisse|jambe|pied)/)), `n° ${e.id}`).toBeLessThan(0.05)
     expect(moyenne(usure(/^main/)), `n° ${e.id}`).toBeGreaterThan(0.25)
   }
   expect(formes.size).toBe(7)
+})
+
+test('la sprinteuse court des bras : chaque main passe derrière la poitrine, jamais tendue devant comme une goule', () => {
+  const vague = Array.from({ length: 14 }, (_, i) => ({ ...goule(i, 3 * i, 7), type: 'sprinteuse' }) as Goule)
+  images(60, vague)
+  const recul = vague.map(() => [Infinity, Infinity])
+  for (let k = 0; k < 40; k++) {
+    images(1, vague)
+    vague.forEach((e, i) => ['main_g', 'main_d'].forEach((main, m) => (recul[i]![m] = Math.min(recul[i]![m]!, os(main, e.x, e.z).z - os('poitrine', e.x, e.z).z))))
+  }
+  expect(Math.max(...recul.flat())).toBeLessThan(0)
 })
 
 test('une vague se lit comme une foule : deux goules qui se suivent n’ont ni la même silhouette ni les mêmes habits, et vingt-quatre passent avant qu’une apparence ne revienne', () => {

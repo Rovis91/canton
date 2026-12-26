@@ -418,7 +418,7 @@ Suivis, hors de E3 :
 **2026-12-26, soir : la sprinteuse a son corps, et les goules ont des dents** (tickets #75 et #24).
 
 - La sprinteuse : une coursière du quartier, maigre et penchée, le crâne rasé d'un côté et le reste noué en queue, chiffon orange au cou, sacoche en bandoulière, chevilles bandées. Plaques aux deux bras et au cou, jambes épargnées. Tête à 1,42 m en course. Fichiers `goule-sprinteuse*` ; réglages dans `GOULES` de `goules.py` ; sept apparences.
-- Deux courses à elle, dont les pieds ne patinent pas à 6,9 et 8,2 m/s ; essayées à 6, 7, 7,3 et 10,5 m/s, le pied posé glisse de 0,5 m/s au plus, à six pas par seconde au plus. Ses gestes sont les siens : ceux de la goule de base la redresseraient.
+- Deux courses à elle, dont les pieds ne patinent pas à 6,9 et 8,2 m/s ; essayées à 6, 7, 7,3 et 10,5 m/s, le pied posé glisse de 0,5 m/s au plus, à six pas par seconde au plus. Ses gestes sont les siens (sauf un des deux coups reçus) : ceux de la goule de base la redresseraient.
 - Elle n'apparaît pas encore dans la partie : sa règle est le ticket #73 (session de E4). Le module des goules sait la dessiner dès que la partie en envoie une de type `sprinteuse`.
 - Tous les corps ont des dents ivoire, et la brute ouvre moins la bouche : armée tout près du joueur, elle montrait un rond noir net, lu comme une boule posée sur le visage.
 - Une coureuse rapide a sa pose calculée à chaque image plus loin que les autres (36 m à 8 m/s au lieu de 18) : une image sur deux, ses pieds patinaient.
@@ -427,6 +427,9 @@ Suivis, hors de E3 :
 - Corrigé après l'avoir vu : un mort tombé d'un étage restait presque noir dans la rue (il gardait la lumière de l'endroit où il était mort) ; une des courses de la sprinteuse avait les bras tendus de la goule de base.
 - Pas vu : une goule arrêtée qui casse une pièce posée, et la fluidité avec trente ennemis mêlés.
 - Porteur, relayé : « Peut-on semer la sprinteuse ? » « Oui, en courant » (pas en marchant).
+- Ses mesures, pour #73 : tête à 1,33 m de haut et 0,20 m en avant, rayon 0,17 ; bassin 0,75 ; sommet du crâne 1,42 m, 1,53 au plus. Proposé : `MESURES` `{ tete: { haut: 1.33, avance: 0.2, rayon: 0.17 }, bassin: 0.75, buste: 0.17, corps: 0.3 }`, `GABARITS` `{ rayon: 0.4, hauteur: 1.6 }`. À ajouter en même temps que le type : sans elles, `tetes()` échoue.
+- Relecture neuve du 2026-12-26 sur `f3f98bb` : **FAIL**. « Abattue par balle à 10,5 m/s, la sprinteuse glisse jusqu'à 11 m. Elle traverse alors les murs ou tombe sous la rue » : 26 morts sur 120. Corrigé : un mort ne garde que 6 m/s de sa course. Deux essais manquaient (jambes épargnées, bras en course), ajoutés avec trois autres ; chacun échoue quand on remet le défaut. Troisième constat, toujours ouvert : la fluidité avec trente ennemis mêlés (S27) n'a pas de preuve ; #75 ne se ferme pas avant.
+- Mineurs laissés : aucun essai ne garde la propreté des dents ; d'après le relecteur, à 2,5 m/s, une brute sur deux environ a le pied qui glisse de 1,6 à 2,1 m/s (déjà le cas avant ces changements ; mes mesures disaient 0,2, à revoir).
 
 ## Suite de la V1 et atome (session `canton-univers`)
 
