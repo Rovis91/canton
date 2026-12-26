@@ -419,15 +419,17 @@ Mis à jour le 2026-12-26, après son idée d'un écho par zone. Branche `claude
 - Mineurs laissés : trois pannes du vent et du fond sans test (deux côtés au centre, décalage supprimé, `avancer` sans fond) ; réglages de la page sans test (`page.ts`, `mesures.ts`, `situations.ts`) ; sonie mesurée avant l'encodage (0,9 dB d'écart au plus).
 ## Objets 3D
 
-Issue #40, branche `claude/objets-3d-textures-fcb9e2`, fusionnée nulle part. **Rien n'entre encore dans le jeu.**
+Issue #40, branche `claude/objets-3d-textures-fcb9e2`, fusionnée par l'assemblage dans `v1`. **Le décor et les armes sont dans le jeu depuis la nuit du 2026-12-26.**
 
-**Fait le 2026-12-26, tout le quartier et les trois armes** : 99 fiches (96 du décor, 3 armes), 151 modèles, 21 matières, tout fabriqué par script. Page `objets.html` devenue catalogue, ouverte par `Lancer Objets.cmd` (port 4186).
+**Fait, tout le quartier, ce qui y change et les trois armes** : 101 fiches, 143 modèles figés posés 2681 fois, 18 modèles qui changent en jeu, trois armes et les mains qui les tiennent, 21 matières, tout fabriqué par script. Page `objets.html`, le catalogue, ouverte par `Lancer Objets.cmd` (port 4186) : elle montre les mêmes modules que le jeu.
 
+- **Dans le jeu** : une seule entrée, `src/objets/brancher.ts`, qui suit le contrat de `src/jeu/modules.ts`. Derrière : `quartier.ts` (le lieu, sa lumière cuite, le ciel, l'eau, la pluie, les reflets), `mobiles.ts` (barricades et cadres, cassables, bidons, munitions, panier), `enMain.ts` (les armes). Tout suit l'état de la partie ; les durées de recharge sont les siennes.
+- Les goules prennent les mêmes images par `chargerCommun(moteur)`. `qualite.reduite = true` allège l'image pour une carte graphique lente.
 - Liste de référence : `OBJETS_3D.md`. Mode d'emploi du porteur : `MODE_D_EMPLOI_OBJETS.md`. Sources : `recherche/objets-epoque-canton.md`. Chiffres : `recherche/mesures-objets.md`.
-- **Style commun à tout le jeu** (demandé par le porteur le 2026-12-26 : les personnages ne collaient pas aux objets) : un fichier de réglages, `src/style/style.json`, une matière, un contrôle, une notice, `STYLE.md`. Cette session seule les modifie ; la session des goules les prend tels quels. Relu : FAIL le 2026-12-26 (le contrôle laissait passer une silhouette anguleuse et un déplié écrasé, la notice conseillait une matière refusée, des réglages sans effet) ; corrigé.
-- Scripts : `outils/blender/style/` (commun à tout le jeu ; `matieres.py` fabrique les images) et `outils/blender/decor/` : `fabriquer.py` (modèles, poses, lumière), `fabriquer_armes.py`, puis `lister.py` (recopie les fiches dans `OBJETS_3D.md`).
-- Rien n'est posé à la main dans Blender : `quartier.py` lit une copie du plan (`quartier.json`, carte E4 à `8926c52`) et place tout. La carte change : recopier le plan, relancer `fabriquer.py` (la cuisson de la lumière est longue).
-- Pour la carte : `emplacements.json`, la place de chaque objet solide sans bloc. Les cassables et les bidons, que la carte donne, n'y sont pas. Un test garde 2,5 m libres autour des sept entrées.
+- **Style commun à tout le jeu** (demandé par le porteur le 2026-12-26 : les personnages ne collaient pas aux objets) : un fichier de réglages, `src/style/style.json`, une matière, un contrôle, une notice, `STYLE.md`. Cette session seule les modifie. Relu : FAIL le 2026-12-26 (normales nulles acceptées, vêtement droit refusé), corrigé ensuite ; décor et armes : PASS le même jour, sur `2c5a683`.
+- Scripts : `outils/blender/style/` (commun à tout le jeu ; `matieres.py` fabrique les images) et `outils/blender/decor/` : `fabriquer.py` (modèles, poses, lumière), `fabriquer_mobiles.py`, `fabriquer_armes.py`, `fabriquer_mains.py`, puis `lister.py` (recopie les fiches dans `OBJETS_3D.md`).
+- Rien n'est posé à la main dans Blender : `quartier.py` lit une copie du plan (`quartier.json`, carte E4 à `8926c52`) et place tout. La carte change : recopier le plan, relancer `fabriquer.py` (douze minutes, presque tout pour la lumière).
+- Pour la carte : `emplacements.json`, la place de chaque objet solide sans bloc. Un test garde 2,5 m libres autour des entrées.
 
 **Avis du porteur, 2026-12-25** : il adore le style et l'ambiance ; destruction et usure au maximum ; verdure par zones (il a dit « peut-être voir » ; retenu par moi) ; objets d'après la Chine des années 50 (`DECISIONS.md`).
 
@@ -436,20 +438,23 @@ Issue #40, branche `claude/objets-3d-textures-fcb9e2`, fusionnée nulle part. **
 1. Un seul état de destruction, le plus abîmé : il l'a demandé à fond, et trois états triplaient la fabrication. Le curseur a disparu, celui de l'usure reste.
 2. L'intérieur des bâtiments est éclairci par calcul, comme l'œil s'habitue au noir. Une lampe existe dans la page pour juger, pas dans le jeu.
 3. Une rangée de boutiques sous arcade ferme le sud de la place. Décor seul tant que la carte n'a pas reculé son bord de 3,2 m.
-4. Hors du plan : des maisons closes autour du quartier, pour ne pas voir le vide. Leurs portes sont clouées de planches ; `HISTOIRE.md` (règle 8) les veut murées : à trancher.
+4. Hors du plan : des maisons closes autour du quartier, pour ne pas voir le vide. Leurs portes et leurs boutiques sont murées, comme le veut `HISTOIRE.md` (règle 8). Celles de l'arcade sud gardent leurs planches : ce sont leurs volets de fermeture.
 5. Bidons rayés d'orange aux quatre places de la carte et nulle part ailleurs : un faux tromperait le joueur.
 6. Palettes et rideaux de fer retirés : `EPOQUE.md` interdit les premières et n'a rien trouvé sur les seconds ; les boutiques ferment par des planches.
-7. Armes, sans marque gravée : un pistolet Type 54, un Type 56, et un fusil de chasse à deux canons côte à côte. Ce dernier remplace le fusil à pompe : choix du porteur, le 2026-12-26 (« fusil de chasse à deux canons, ou autre arme chinoise d'epoque si c'est plus logique »), transmis par la session du son. Le jeu parle encore de « pompe » : à changer par la session qui tient `src/partie/`.
+7. Armes, sans marque gravée : un pistolet Type 54, un Type 56, et un fusil de chasse à deux canons côte à côte. Ce dernier remplace le fusil à pompe : choix du porteur, le 2026-12-26 (« fusil de chasse à deux canons, ou autre arme chinoise d'epoque si c'est plus logique »), transmis par la session du son.
 8. Style commun : quatre matières de plus (peau, plaques, coton, cheveux) ; un corps vu de près a 6 000 à 12 000 triangles, 2 000 à 3 500 au-delà de 8 m ; ce qui bouge prend la lumière du lieu dans une image de sondes, une par mètre.
-9. Gardés du premier lot : panier au câble, souffle venu de l'est, ligne de crue à 1,1 m, mât de levage en bambou.
+9. Le panier attend au calme sur une caisse, à hauteur de main ; quand la vague arrive, il remonte à la grue et s'en va par le câble, puis revient. La commande livrée se voit dedans.
+10. Un cadre orange reste toujours visible à chaque emplacement ; la barricade abattue tombe et disparaît, un cassable laisse ses débris. Les boîtes de munitions sont kaki, pas orange : l'orange ne dit que cadres, bidons et panier.
+11. Le joueur a des gants de travail en coton et les manches d'une veste bleue. `HISTOIRE.md` n'en dit rien ; le porteur peut les refuser sans rien changer d'autre.
+12. Gardés du premier lot : panier au câble, souffle venu de l'est, ligne de crue à 1,1 m, mât de levage en bambou.
 
 **Que le porteur peut juger** : tout l'aspect, avec les cinq questions du mode d'emploi. Sa liste « À revoir » suffit.
 
-**Non vérifié** : la fluidité sur son écran ; un vrai double-clic sur le lanceur ; les passages des ennemis entre les objets ajoutés ; les objets et les armes dans le jeu.
+**Non vérifié** : la fluidité sur son écran ; un vrai double-clic sur le lanceur ; les armes en main par un vrai joueur (vues avec les robots et sur un banc d'essai).
 
 **Forme supposée, faute de photo** : le mot est sur chaque fiche. Le plus gros du mobilier d'intérieur est dans ce cas.
 
-**Reste à faire** : inscriptions chinoises (à faire relire) ; les deux états, intact et abîmé, de chaque objet cassable existent, mais un seul est éclairé à chaque place.
+**Reste à faire** : inscriptions chinoises (à faire relire).
 
 ## Mineurs de E1 laissés ouverts
 
