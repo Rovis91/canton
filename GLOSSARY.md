@@ -84,10 +84,13 @@ _Éviter_ : balustrade, barrière
 
 **Étal** : un bloc bas posé sur la place du marché, qui coupe les lignes de tir.
 
-**Braise** : la pile atomique de l'histoire, qui donne un peu de courant pendant plus d'une vie. Elle fait marcher la tourelle, les **lampes à braise**, l'horloge et la radio (`docs/EPOQUE.md`, § 5).
+**Braise** : la pile atomique de l'histoire, qui donne un peu de courant pendant plus d'une vie. Elle fait marcher la tourelle, les **lampes à braise**, l'horloge, et la radio qui fait jouer les haut-parleurs (`docs/EPOQUE.md`, § 5).
 _Éviter_ : pile, batterie, réacteur
 
-**Radio** : le poste fixe du marché couvert, que le joueur allume ou éteint ; pas encore dans le jeu.
+**Haut-parleurs** : les pavillons publics du quartier, d'où sort la musique, sans que le joueur y puisse rien ; pas encore dans le jeu.
+_Éviter_ : enceinte, sono, mégaphone
+
+**Radio** : le coffret du marché couvert, sous l'horloge, qui alimente les haut-parleurs. Un objet du décor : on n'y touche pas.
 
 **Raison d'être** : ce qui explique la présence d'un objet du décor : d'où il vient, pourquoi il est là, de quel temps (`docs/EPOQUE.md`).
 _Éviter_ : raison diégétique, lore

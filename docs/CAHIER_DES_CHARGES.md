@@ -12,7 +12,7 @@ Plusieurs décennies après la guerre nucléaire, dans le quartier de Xiguan du 
 
 Ceux qui sont restés humains vivent sur l'autre rive. Tu en viens, seul, par un câble tendu au-dessus de l'eau : tu es le sonneur. Tu fais du bruit dans le quartier mort, pour que les goules viennent à toi et pas vers les tiens (`HISTOIRE.md`). Tu tiens contre des vagues de plus en plus dures. Les goules sont d'anciens habitants qui ont muté, lentes pour la plupart, dangereuses par leur nombre. Entre deux vagues, un court répit : recevoir par le panier du câble la commande de la vague précédente, passer la suivante, poser ses défenses, avec un argent qui ne suffit jamais à tout prendre. Il y a quinze vagues : la partie se termine à ta mort, ou par une victoire quand la quinzième est tenue ; le score est la vague atteinte.
 
-**L'ambiance d'abord.** Le jeu doit donner le sentiment d'entrer dans un monde détruit et vidé, « mais qu'est-ce qui s'est passé ici ». Elle passe par le décor, par la lumière et l'obscurité, par les corps qui tombent et par le son, qui change d'un lieu à l'autre. La nature a muté et repris ses droits. Le monde est silencieux : « bruit voulait dire danger ». Pas de photoréalisme.
+**L'ambiance d'abord.** Le jeu doit donner le sentiment d'entrer dans un monde détruit et vidé, « mais qu'est-ce qui s'est passé ici ». Elle passe par le décor, par la lumière et l'obscurité, par les corps qui tombent et par le son, qui change d'un lieu à l'autre. La nature a muté et repris ses droits. Le monde est silencieux, à part une vieille musique qui sort des haut-parleurs publics : « bruit voulait dire danger ». Pas de photoréalisme.
 
 **Style : réalisme rétro.** Vert jade désaturé, gris béton, noir charbon, lumière ivoire. L'orange est réservé à ce qui sert au joueur ou le menace (la liste exacte : `HISTOIRE.md`, règles des décors). Le vert vient du filtre de couleurs et de la végétation. Ni contours ni tramage. L'aspect commun est décrit dans `STYLE.md`.
 
@@ -39,7 +39,7 @@ Ceux qui sont restés humains vivent sur l'autre rive. Tu en viens, seul, par un
 | Commande | armes, munitions, soins, armure, atouts, grenades, kits de barricade | kits de mur et de tourelle | d'autres atouts |
 | Construction | barricades, posées où l'on veut ; objets que le joueur casse : caisses, palissades, bidons qui explosent, cloisons fines qui ouvrent un raccourci | murs ; tourelles déplaçables, deux debout au plus ; démontage | — |
 | Vagues | des vagues de plus en plus dures | quinze vagues et une victoire | — |
-| Carte | Xiguan, « le marché des passerelles » | quatre lampes à braise et les autres objets de l'atome ; une radio que le joueur allume | — |
+| Carte | Xiguan, « le marché des passerelles » | quatre lampes à braise et les autres objets de l'atome ; des haut-parleurs publics qui jouent seuls la même musique | — |
 
 **Règles.**
 
@@ -70,8 +70,8 @@ Ceux qui sont restés humains vivent sur l'autre rive. Tu en viens, seul, par un
 - **Journal de partie** exportable en un clic : de quoi vérifier les critères du § 6. **Bouton de mesure** : trente ennemis pendant trente secondes, en 1920 × 1080, et la part d'images en retard, c'est-à-dire arrivées plus de 20 ms après la précédente.
 - **Assets** : fabriqués par scripts Blender, modulaires, pilotés par des variables, d'après des références qui inspirent sans être copiées. Rien n'est acheté. Aucun modèle tout fait. Bibliothèques libres (CC0 d'abord) pour les matières, les mouvements et les sons ; chaque licence est lue et inscrite avant l'intégration (`ASSETS.md`, `SONS.md`).
 - **Lumière** : tout est précalculé, sauf l'éclair des tirs. Quatre lampes à braise éclairent encore, faibles et fixes ; une salle à lampe garde au moins un coin sombre. Vu de dehors, un intérieur en pénombre est trop sombre pour y voir ; dedans, on y voit. Ce qui bouge reçoit la lumière de l'endroit où il est. Pas de brume, sauf au loin sur l'eau.
-- **Son** : pas de musique, hors la radio ; le silence, un bruit du monde, de rares bruits inquiétants ; des pas selon le sol, pour le joueur et les goules ; la voix des goules ; un écho léger selon la taille et la matière de l'endroit. Enregistrements libres, pas de synthèse.
-- **Radio** : un poste fixe au marché couvert, éteint au départ, que le joueur allume et éteint d'une touche. Elle joue une musique en boucle, découpée aux silences en petits fichiers : un morceau et un instant sont tirés au hasard à chaque partie, puis les morceaux se suivent. Rien ne s'en télécharge avant que le joueur allume le poste, puis un morceau à la fois. Rallumée, elle reprend là où l'émission en est. Elle s'entend de près, ne couvre ni les pas ni la voix des goules, et ne les attire pas pour l'instant. La musique est l'album du porteur, qui le dit libre de droits. Entier ou découpé, il n'entre dans le dépôt et en ligne qu'une fois sa source et sa licence relues et inscrites dans `SONS.md`, et si cette licence permet de le redistribuer. D'ici là, il se lit sur sa machine, dans un dossier que git ignore, et la version en ligne souffle. Sans fichier, la radio souffle.
+- **Son** : pas de musique, hors celle des haut-parleurs du quartier ; le silence, un bruit du monde, de rares bruits inquiétants ; des pas selon le sol, pour le joueur et les goules ; la voix des goules ; un écho léger selon la taille et la matière de l'endroit. Enregistrements libres, pas de synthèse.
+- **Haut-parleurs** : quelques pavillons publics, qui servaient à la propagande, dont un s'entend depuis le quai de la grue. Ils jouent seuls, tous la même musique en même temps, en boucle, d'un son nasillard ; le joueur ne les allume ni ne les éteint. La musique est découpée aux silences en petits fichiers : un morceau et un instant sont tirés au hasard à chaque partie, puis les morceaux se suivent. Elle se télécharge après le début de la partie, jamais avant de jouer, et un morceau à la fois ; d'ici là, ils soufflent. Elle faiblit avec la distance, ne couvre ni les pas ni la voix des goules, et ne les attire pas pour l'instant. La musique est l'album du porteur, qui le dit libre de droits. Entier ou découpé, il n'entre dans le dépôt et en ligne qu'une fois sa source et sa licence relues et inscrites dans `SONS.md`, et si cette licence permet de le redistribuer. D'ici là, il se lit sur sa machine, dans un dossier que git ignore, et la version en ligne souffle. Sans fichier, les haut-parleurs soufflent.
 - **Goules** : des humains debout, animés, toutes différentes. On valide la goule de base avant d'en dériver les autres.
 
 ## 6. Critères de succès
@@ -93,8 +93,8 @@ Ceux qui sont restés humains vivent sur l'autre rive. Tu en viens, seul, par un
 | Temps entre les deux derniers ennemis tués d'une vague, médiane | < 10 s | journal, toutes parties | E5 |
 | Ennemis replacés pour blocage | 0 par partie | simulation | E5 |
 | Images en retard sur ta machine | ≤ 5 % | bouton de mesure | chaque livraison |
-| Poids téléchargé avant de pouvoir jouer, sans la musique de la radio, compression comprise | < 20 Mo | construction | chaque livraison |
-| Poids total du jeu publié, compression comprise, musique de la radio en ligne incluse | < 35 Mo | construction | chaque livraison |
+| Poids téléchargé avant de pouvoir jouer, sans la musique des haut-parleurs, compression comprise | < 20 Mo | construction | chaque livraison |
+| Poids total du jeu publié, compression comprise, musique des haut-parleurs en ligne incluse | < 35 Mo | construction | chaque livraison |
 | Le joueur achète sans qu'on lui explique ; il relance sans qu'on le lui propose | 4 sur 5 ; 3 sur 5 | toi, en regardant jouer ; journal pour la relance | E7 |
 
 ### Bonne carte (testée en combat, sans mini-carte)
@@ -128,7 +128,7 @@ Tu les juges à chaque livraison ; un seul suffit à classer une remarque Bloqua
 | E3, échantillon de style | premier échantillon refusé ; le style s'est fixé sur les objets du décor, que tu as adoptés le 2026-12-25 | la goule de base et la brute |
 | E4, Xiguan en blocs | faite ; quartier validé le 2026-12-25 | — |
 | V1, le jeu réuni | livrée le 2026-12-26, tes retours sont en cours (`ETAT.md`) | l'ambiance, les goules, les armes en main, l'interface, la difficulté |
-| **E5, extension et équilibrage** | pose libre en kits, murs, tourelles, sprinteuse, trajet propre à la brute ; quinze vagues et une victoire ; les lampes à braise et la radio (spec #68) ; simulation des stratégies | journaux de 3 joueurs extérieurs face aux seuils ; l'un d'eux ou toi gagne au moins une partie ; tu poses chaque objet sans explication |
+| **E5, extension et équilibrage** | pose libre en kits, murs, tourelles, sprinteuse, trajet propre à la brute ; quinze vagues et une victoire ; les lampes à braise et les haut-parleurs (spec #68) ; simulation des stratégies | journaux de 3 joueurs extérieurs face aux seuils ; l'un d'eux ou toi gagne au moins une partie ; tu poses chaque objet sans explication |
 | **E6, habillage et ambiance sonore** | ce qui reste à habiller, lieu par lieu ; lumière, acoustique et chutes de chaque lieu ; la pénombre rejugée avec la difficulté | « même jeu ? » à côté du style retenu ; captures des repères ; tu écoutes et tu regardes en jeu |
 | **E7, publication** | 5 joueurs extérieurs, corrections, mise en ligne | critères « joueurs extérieurs » du § 6 |
 
