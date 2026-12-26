@@ -1,0 +1,50 @@
+// Le mouvement d'une goule en jeu, tiré de ce que la partie dit d'elle à chaque image. Sans affichage : jeu.test.ts l'essaie seul.
+import { PAS } from '../partie/pas.ts'
+
+/** Ce qu'on retient d'une goule d'une image à l'autre : sa vitesse lissée (m/s) et depuis combien de secondes elle est arrêtée. */
+export interface Allure {
+  vitesse: number
+  immobile: number
+}
+/** Ce que la partie dit d'elle : son déplacement du dernier pas (m), et si elle arme un coup, vient d'être touchée, ou vise une barricade. */
+export interface Fait {
+  dx: number
+  dz: number
+  signal: boolean
+  touche: boolean
+  casse: boolean
+}
+export interface Geste {
+  nom: string
+  /** À quelle vitesse jouer le mouvement : ses pieds suivent le sol. */
+  cadence: number
+  /** L'instant du mouvement où entrer (s). */
+  depuis?: number
+  /** Vrai : interrompt un geste en cours. */
+  presse?: boolean
+  /** Vers où elle se tourne (radians autour de y, 0 vers +z), ou vers le joueur ; null : elle garde son cap. */
+  cap: number | 'joueur' | null
+}
+
+/** Sous cette vitesse elle est arrêtée (m/s). */
+const ARRET = 0.3
+/** Arrêtée depuis ce temps, elle n'atteint pas le joueur : elle crie, puis recommence tous les `CRI` secondes. */
+const CRI = 4
+/** Dans « casse », le bras touche la barricade à cet instant ; le signal de la partie dure 0,4 s : on entre d'autant plus tôt. */
+const COUP_DE_CASSE = 16 / 30 - 0.4
+
+export function allure(etat: Allure, fait: Fait, ecoule: number, vitesses: { marche: number; course: number }, saitCasser: boolean): Geste {
+  const instant = Math.hypot(fait.dx, fait.dz) / PAS
+  etat.vitesse += (instant - etat.vitesse) * (1 - Math.exp(-8 * ecoule))
+  const arretee = etat.vitesse < ARRET
+  const avant = etat.immobile
+  etat.immobile = arretee && !fait.signal ? etat.immobile + ecoule : 0
+  // Arrêtée devant la barricade qu'elle vise, elle y fait déjà face : elle y est venue.
+  const cap = !arretee && !fait.signal ? Math.atan2(fait.dx, fait.dz) : fait.casse ? null : 'joueur'
+  if (fait.signal) return fait.casse && saitCasser ? { nom: 'casse', cadence: 1, depuis: COUP_DE_CASSE, presse: true, cap } : { nom: 'signal', cadence: 1, presse: true, cap }
+  if (fait.touche) return { nom: 'touche', cadence: 1, cap }
+  if (arretee) return Math.floor(etat.immobile / CRI) > Math.floor(avant / CRI) ? { nom: 'alerte', cadence: 1, cap } : { nom: 'attente', cadence: 1, cap }
+  // Entre les deux allures, celle dont la cadence change le moins.
+  const nom = etat.vitesse / vitesses.marche < vitesses.course / etat.vitesse ? 'marche' : 'course'
+  return { nom, cadence: etat.vitesse / vitesses[nom], cap }
+}

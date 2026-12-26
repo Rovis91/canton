@@ -305,6 +305,7 @@ function figer(immobile: Chute) {
 async function montrer(chemin: string) {
   dire('Chargement…')
   const suivant = await charger(chemin)
+  if (choixGoule.value && choixGoule.value !== chemin) return // une autre a été choisie entre-temps
   trente(false)
   chute?.liberer()
   chute = null
@@ -357,10 +358,16 @@ async function monterArme() {
 }
 element<HTMLInputElement>('arme').addEventListener('change', async ({ currentTarget }) => {
   const case_ = currentTarget as HTMLInputElement
-  ;(await (arme ??= monterArme())).visible = case_.checked
+  try {
+    ;(await (arme ??= monterArme())).visible = case_.checked
+  } catch (erreur) {
+    arme = undefined // recocher la case réessaie
+    echec(erreur)
+  }
 })
 
 element('visage').addEventListener('click', () => {
+  if (horde.length) trente(false)
   // Face à son regard à cet instant : elle baisse et tourne la tête.
   const tete = modele.os.get('tete')!
   const tourne = tete.getWorldQuaternion(new THREE.Quaternion()).multiply(modele.repos.get('tete')!.clone().invert())
@@ -384,6 +391,7 @@ function trente(active: boolean) {
   horde = Array.from({ length: 30 }, (_, rang) => {
     const racine = copier(modele.racine)
     racine.visible = true
+    racine.getObjectByName('ombre')?.position.set(0, 0, 0) // la dernière chute l'a laissée ailleurs
     racine.position.x = ((rang % LARGEUR_DE_RANG) - (LARGEUR_DE_RANG - 1) / 2) * 1.3
     const nom = rang % 2 ? 'course' : 'marche'
     const sonMixer = new THREE.AnimationMixer(racine)
