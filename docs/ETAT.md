@@ -472,7 +472,7 @@ Issue #40, branche `claude/objets-3d-textures-fcb9e2`, fusionnée par l'assembla
 **Décisions prises sans le porteur** (il a demandé l'autonomie ; toutes réversibles) :
 
 1. Un seul état de destruction, le plus abîmé : il l'a demandé à fond, et trois états triplaient la fabrication. Le curseur a disparu, celui de l'usure reste.
-2. L'intérieur des bâtiments est éclairci par calcul, comme l'œil s'habitue au noir. Une lampe existe dans la page pour juger, pas dans le jeu.
+2. Les salles sont sombres et l'œil s'y habitue en une seconde et demie (`STYLE.md`, « Dedans et dehors ») ; le soleil y entre par les trous, les fenêtres et les portes, en rayons visibles. Refait le 2026-12-26 après l'avis du porteur sur la V1 (« pas assez de jeu de lumière ») : jusque-là un calcul remontait toutes les ombres au même gris. Une lampe existe dans la page pour juger, pas dans le jeu.
 3. Une rangée de boutiques sous arcade ferme le sud de la place. Décor seul tant que la carte n'a pas reculé son bord de 3,2 m.
 4. Hors du plan : des maisons closes autour du quartier, pour ne pas voir le vide. Leurs portes et leurs boutiques sont murées, comme le veut `HISTOIRE.md` (règle 8). Celles de l'arcade sud gardent leurs planches : ce sont leurs volets de fermeture.
 5. Bidons rayés d'orange aux quatre places de la carte et nulle part ailleurs : un faux tromperait le joueur.

@@ -126,6 +126,36 @@ def regarder(scene, tables, poses, debuts):
     return vues
 
 
+def rayons(scene, poses):
+    """Par où le soleil entre : les trous des toits, les lucarnes, les bandeaux de verres et les grandes baies qu'il touche vraiment (lancer de
+    rayons). Chaque rayon : centre de l'ouverture, ses deux demi-côtés, sa longueur au plus, sa force de 0 à 1, et la hauteur du sol qui l'arrête."""
+    dg, soleil = bpy.context.evaluated_depsgraph_get(), np.array(LUMIERE['soleil']['vers'], np.float64)
+    soleil /= np.linalg.norm(soleil)
+    touche = lambda o, v, l: scene.ray_cast(dg, Vector(BLENDER @ np.float32(o)), Vector(BLENDER @ np.float32(v)), distance=l)
+    ouvertures = []
+    for p in poses:
+        for (x, y, z), u, w, part in {'toit-creve': [((-0.2, 0.1, 0), (1.25, 0, 0), (0, 0, 1.05), 1.0)]}.get(
+                p.objet, [((s, 3.17, 0), (0.5, 0, 0), (0, 0.42, 0), 1.0) for s in (-1, 1)] if p.objet.endswith('-jour') else [((0, 1.7, 0), (1.75, 0, 0), (0, 0.8, 0), 0.45)] if p.objet.endswith('-verres') else []):
+            c, a, b = deplacer(np.float32([(x, y, z), (x + u[0], y, z), (x, y + w[1], z + w[2])]), p)
+            ouvertures.append((c, a - c, b - c, part, Q.sol_sous(p.x, p.z, p.y) if p.objet == 'toit-creve' else Q.ETAGE if p.y > 4 else 0.0))
+    for axe, place, a, b, y in Q.BAIES:
+        haut = (4.18 if y == 0 else 3.4) - 0.88
+        c, d = (a + b) / 2, (b - a) / 2 - 0.1
+        ouvertures.append((np.array((c, y + haut / 2, place) if axe == 'x' else (place, y + haut / 2, c)), np.array((d, 0, 0) if axe == 'x' else (0, 0, d)), np.array((0, haut / 2, 0)), 1.0, y))
+    liste = []
+    for c, u, w, part, sol in ouvertures:
+        points = [c + u * i + w * j for i in (-0.75, -0.25, 0.25, 0.75) for j in (-0.75, -0.25, 0.25, 0.75)]
+        vus = [q for q in points if not touche(q + 0.35 * soleil, soleil, 90)[0]]
+        dedans = abs(w[1]) < 0.01 or touche(c - 1.2 * soleil, (0, 1, 0), 20)[0]      # un trou de toit donne toujours dans une salle
+        if len(vus) < 4 or not dedans:
+            continue
+        longs = [(Vector(BLENDER @ np.float32(q)) - t[1]).length for q in vus for t in [touche(q - 0.35 * soleil, -soleil, 30)] if t[0]]
+        if longs and max(longs) > 1.5:
+            liste.append([round(float(v), 2) for v in (*c, *u, *w, max(longs), part * len(vus) / 16, sol)])
+    print('%d rayons de soleil, sur %d ouvertures' % (len(liste), len(ouvertures)), flush=True)
+    return liste
+
+
 def emplacements(poses, tables, faits):
     """La liste demandée par la carte : chaque objet qui doit arrêter le joueur et n'a pas de bloc, son emprise au sol et sa hauteur (min et size
     sont déjà tournés ; cap ne sert qu'à l'image). Les cassables et les bidons viennent de la carte : ils n'y sont pas. Écrit emplacements.json, et signale ce qui mord dans un bloc plein ou dans un autre objet."""
@@ -213,6 +243,7 @@ def principal():
     ob = maillage('quartier', P, L)
     vues = regarder(scene, tables, poses, debuts)
     print('%d vues, les moins bonnes : %s (%.0f s)' % (len(vues), sorted((v[2], k) for k, v in vues.items())[:8], time.time() - T0), flush=True)
+    lumieres = rayons(scene, poses)
     eclairer(scene)
     if '--sans-sondes' not in ARGS:
         sonder(scene, SONDES['debut'], SONDES['nombre'], os.path.join(SORTIE, 'sondes.webp'))
@@ -229,7 +260,7 @@ def principal():
     r4 = lambda v: round(float(v), 4)
     donnees = {
         'destruction': D, 'pixelsParMetre': round(dens, 1), 'sondes': SONDES,
-        'zones': zones,
+        'zones': zones, 'rayons': lumieres,
         'objets': {nom: {'triangles': len(o.tris), 'volumes': o.volumes} for nom, o in faits.items()},
         # Une pose : rang de l'objet, x, y, z, cap, étirement (3), rang de la teinte de l'enduit, rectangle de lumière (x, y, large, haut ; origine en haut).
         'poses': [[rang[p.objet], r4(p.x), r4(p.y), r4(p.z), round(p.cap, 1), *map(r4, p.etire), NOMS_TEINTES.index(p.peinture or 'peinture'), *(round(v / TAILLE, 6) for v in (rx, TAILLE - ry - plis[p.objet][1][1], *plis[p.objet][1]))]
