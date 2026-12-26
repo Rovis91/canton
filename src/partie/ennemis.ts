@@ -527,14 +527,15 @@ export function creerEnnemis(
       return blesser(touche, croiser(touche, yeux, regard, tetes)?.zone ?? 'buste', degats)
     },
     /**
-     * Une explosion : chaque ennemi dont elle atteint le milieu du corps perd ces points de vie. Rend ceux qui en meurent, sortis
+     * Une explosion : chaque ennemi perd les points de vie qu'elle retire au milieu de son corps. Rend ceux qui en meurent, sortis
      * du jeu.
      */
-    souffler(degats: number, atteint: (cible: Triplet) => boolean) {
+    souffler(retire: (cible: Triplet) => number) {
       const morts: { id: number; type: TypeEnnemi; corps: Corps }[] = []
       for (const p of [...horde]) {
         const milieu: Triplet = [p.corps.x, p.corps.pieds + TYPES[p.type].hauteur / 2, p.corps.z]
-        if (!atteint(milieu)) continue
+        const degats = retire(milieu)
+        if (degats <= 0) continue
         p.marque = PAS_MARQUE
         p.vie -= degats
         if (p.vie > 0) continue

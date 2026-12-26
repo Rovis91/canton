@@ -1,5 +1,6 @@
 // La partie : toute la logique du jeu, avancée pas à pas, sans affichage (ADR 0001).
-import { ARTICLES, ATOUTS, KITS_PAR_COMMANDE, type Article, type Atout, type PointDAchat } from './achats.ts'
+import { GRENADE, creerGrenades, type EtatGrenade, type EvenementGrenade } from '../grenade/grenade.ts'
+import { ARTICLES, ATOUTS, GRENADES, KITS_PAR_COMMANDE, type Article, type Atout, type PointDAchat } from './achats.ts'
 import { atteintVolume, creerCorpsACorps } from './corpsACorps.ts'
 import { creerConstruction, prixDuGeste } from './construction.ts'
 import { MEME_NIVEAU, STAND_DE_TIR, distanceAuRayon, horsDuDecor, type Decor, type SorteDeCassable, type Volume } from './decor.ts'
@@ -41,6 +42,8 @@ export interface Commandes {
   recharger: boolean
   /** Donner un coup au corps à corps, un par appui : à l'ennemi devant soi, sinon au gong, sinon à un cassable. */
   frapper: boolean
+  /** Lancer une grenade de la réserve. Comme le coup, il interrompt le rechargement ; l'arme à feu et la mailloche attendent la fin du geste. */
+  lancer: boolean
   /** Tenue une demi-seconde, l'intermède finit et la vague commence : pour les essais et les décors sans gong, aucune touche ne la donne. */
   ecourter: boolean
   /** Touche tenue devant un emplacement, pendant l'intermède : au bout de la durée de pose, la barricade est posée ou réparée. */
@@ -66,6 +69,7 @@ export const COMMANDES_NEUTRES: Commandes = {
   viser: false,
   recharger: false,
   frapper: false,
+  lancer: false,
   ecourter: false,
   interagir: false,
   prendre: null,
@@ -101,7 +105,8 @@ export type Evenement =
   | { /** Cet ennemi (son `id`) meurt en ce point, les pieds au sol : pour son animation et son râle. */ type: 'mort'; ennemi: number; sorte: TypeEnnemi; point: Triplet; cause: Exclude<Cause, 'ennemi'>; /** Où il a été touché ; null pour une explosion. */ zone: Zone | null; /** D'où vient ce qui le tue : vecteur unitaire, dans le sens du coup. */ direction: Triplet }
   | { /** Une balle, un plomb ou un coup atteint cet ennemi (son `id`), mortel ou non : ces points lui sont retirés. Précède son événement `mort`. */ type: 'touche'; ennemi: number; sorte: TypeEnnemi; zone: Zone; point: Triplet; direction: Triplet; degats: number; cause: 'balle' | 'coup' }
   | { /** Un bidon est allumé : il donne son signal, puis explose. */ type: 'allumage'; bidon: string }
-  | { /** Un bidon explose en ce point : ces points sont retirés à l'armure et à la vie du joueur, 0 s'il n'est pas atteint. */ type: 'explosion'; bidon: string; point: Triplet; rayon: number; degats: number }
+  | { /** Un bidon ou une grenade explose en ce point : ces points sont retirés à l'armure et à la vie du joueur, 0 s'il n'est pas atteint. */ type: 'explosion'; bidon: string | null; /** Son `id`. */ grenade?: number; point: Triplet; rayon: number; degats: number }
+  | Exclude<EvenementGrenade, { type: 'explosion' }>
 
 /** Ce qui se tient sur un emplacement : rien, ou une barricade et ce qu'il lui reste de solidité. */
 export interface EtatEmplacement extends Barricade {
@@ -153,6 +158,9 @@ export interface Etat {
   panier: { ticket: Article[]; paye: Article[]; enRoute: Article[]; arrivee: Article[] }
   /** Les kits de barricade portés. */
   kits: number
+  /** Les grenades portées, et celles qui ont quitté la main. */
+  reserveDeGrenades: number
+  grenades: EtatGrenade[]
   /** Les emplacements du décor, dans son ordre, et ce qui s'y tient. */
   emplacements: EtatEmplacement[]
   /** Les bidons du décor : posé, allumé pendant son signal, explosé (il ne revient pas). */
@@ -237,6 +245,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   const bidons = Object.entries(decor.bidons ?? {})
   // Un bidon arrête le joueur comme une barricade debout : son volume suit ceux des emplacements, et s'éteint quand il explose.
   const physique = await creerPhysique(decor.paves, options.depart ?? decor.depart, [...emplacements, ...bidons].map(([, volume]) => volume))
+  const grenades = await creerGrenades(decor)
   const navigation = await creerNavigation(decor)
   const difficulte = options.difficulte ?? DIFFICULTES.B
   const { goule, brute } = difficulte.ennemis
@@ -298,6 +307,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     liste: null,
     panier: { ticket: [], paye: [], enRoute: [], arrivee: [] },
     kits: options.kits ?? 0,
+    reserveDeGrenades: GRENADES.depart,
+    grenades: [],
     emplacements: emplacements.map(([nom]) => ({ nom, solidite: 0, etat: 'vide', touche: false, ...(decor.cassables?.[nom] && { cassable: decor.cassables[nom] }) })),
     bidons: bidons.map(([nom, { centre, taille }]) => ({ nom, x: centre[0], z: centre[2], pieds: centre[1] - taille[1] / 2, etat: 'pose' })),
     invite: null,
@@ -366,7 +377,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
           const combien = (liste: Article[]) => liste.filter((a) => a === nom).length
           const inscrits = combien(ticket)
           const unique = nom === 'chasse' || nom === 'assaut' || nom in ATOUTS
-          const complet = inscrits + combien(paye) >= (nom === 'kit' ? KITS_PAR_COMMANDE : 1)
+          const complet = inscrits + combien(paye) >= (nom === 'kit' ? KITS_PAR_COMMANDE : nom === 'grenades' ? GRENADES.auPlus / GRENADES.lot : 1)
           const etatArticle: EtatArticle =
             unique && possede(nom) ? 'possede' : nom === 'munitions' && !portees[1] ? 'plein' : complet ? (inscrits ? 'inscrit' : 'commande') : prix > reste ? 'tropCher' : 'disponible'
           return { nom, prix, etat: etatArticle, inscrits }
@@ -437,8 +448,28 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     etat.evenements.push({ type: 'allumage', bidon: nom })
   }
   /**
-   * L'explosion du bidon de ce rang : elle blesse tout ennemi, le joueur, tout cassable et toute barricade qu'elle atteint, et
-   * allume les autres bidons. Elle atteint un point à moins de son rayon, s'il n'y a ni pavé ni barricade debout entre eux ; pour
+   * Une explosion en ce point : elle retire à tout ennemi, au joueur (`signal` pas après son avertissement), à tout cassable et à
+   * toute barricade les points que `retire` donne pour leur place, et allume les bidons qu'elle atteint. Rend ceux du joueur.
+   */
+  function souffler(centre: Triplet, signal: number, retire: (cible: Triplet) => number) {
+    const auPlusPres = ({ centre: c, taille }: Volume) => c.map((v, axe) => Math.min(Math.max(centre[axe]!, v - taille[axe]! / 2), v + taille[axe]! / 2)) as Triplet
+    for (const mort of ennemis.souffler(retire)) {
+      const vers: Triplet = [mort.corps.x - centre[0], mort.corps.pieds + TYPES[mort.type].hauteur / 2 - centre[1], mort.corps.z - centre[2]]
+      const l = Math.hypot(...vers) || 1
+      tuer(mort, 'explosion', null, [vers[0] / l, vers[1] / l, vers[2] / l])
+    }
+    etat.ennemis = ennemis.etat()
+    const recus = retire([etat.joueur.x, etat.joueur.pieds + HAUTEUR_JOUEUR / 2, etat.joueur.z])
+    if (recus > 0) blesser(recus, signal)
+    for (const [cible, v] of emplacements) {
+      const points = retire(auPlusPres(v))
+      if (points > 0 && construction.abimer(cible, points)) tomber(cible, 'explosion')
+    }
+    for (const [autre, v] of bidons) if (retire(auPlusPres(v)) > 0) allumer(autre, 'explosion')
+    return recus
+  }
+  /**
+   * L'explosion du bidon de ce rang. Elle atteint un point à moins de son rayon, s'il n'y a ni pavé ni barricade debout entre eux ; pour
    * un volume, le point qu'il a de plus près d'elle. Le journal la porte parmi les objets cassés, avec ce qui a allumé le bidon.
    */
   function exploser(rang: number) {
@@ -458,19 +489,33 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       const obstacle = physique.lancerRayon(centre, [vers[0] / distance, vers[1] / distance, vers[2] / distance], distance, true)
       return obstacle === null || obstacle >= distance - 0.05
     }
-    const auPlusPres = ({ centre: c, taille }: Volume) => c.map((v, axe) => Math.min(Math.max(centre[axe]!, v - taille[axe]! / 2), v + taille[axe]! / 2)) as Triplet
-    for (const mort of ennemis.souffler(degats, atteint)) {
-      const vers: Triplet = [mort.corps.x - centre[0], mort.corps.pieds + TYPES[mort.type].hauteur / 2 - centre[1], mort.corps.z - centre[2]]
-      const l = Math.hypot(...vers) || 1
-      tuer(mort, 'explosion', null, [vers[0] / l, vers[1] / l, vers[2] / l])
-    }
-    etat.ennemis = ennemis.etat()
-    const touche = atteint([etat.joueur.x, etat.joueur.pieds + HAUTEUR_JOUEUR / 2, etat.joueur.z])
     // Le signal du bidon a duré toute sa mèche : c'est ce que l'écran a montré avant le dégât.
-    if (touche) blesser(degats, PAS_DE_MECHE)
-    for (const [cible, v] of emplacements) if (atteint(auPlusPres(v)) && construction.abimer(cible, degats)) tomber(cible, 'explosion')
-    for (const [autre, v] of bidons) if (atteint(auPlusPres(v))) allumer(autre, 'explosion')
-    etat.evenements.push({ type: 'explosion', bidon: nom, point: centre, rayon, degats: touche ? degats : 0 })
+    const recus = souffler(centre, PAS_DE_MECHE, (cible) => (atteint(cible) ? degats : 0))
+    etat.evenements.push({ type: 'explosion', bidon: nom, point: centre, rayon, degats: recus })
+  }
+
+  /** Le pas où finit le geste du dernier lancer. */
+  let finDuGeste = 0
+  /** Vrai si l'emplacement de ce nom porte encore quelque chose, ou si le bidon de ce nom n'a pas explosé. */
+  const debout = (nom: string) => etat.emplacements.some((e) => e.nom === nom && e.solidite > 0) || etat.bidons.some((b) => b.nom === nom && b.etat !== 'explose')
+
+  /** Le pas des grenades. La réserve se vide au cordon ; l'élan est celui du joueur depuis `avant` ; `libre` : il en demande une, les mains libres. */
+  function lancerEtExploser(avant: Etat['joueur'], lacet: number, tangage: number, libre: boolean) {
+    const { x, z, pieds } = etat.joueur
+    for (const e of grenades.avancer({ lancer: libre && etat.reserveDeGrenades > 0, yeux: [x, pieds + HAUTEUR_YEUX, z], lacet, tangage, vitesse: [(x - avant.x) / PAS, (pieds - avant.pieds) / PAS, (z - avant.z) / PAS], ennemis: etat.ennemis, debout })) {
+      if (e.type === 'explosion') {
+        const recus = souffler(e.point, enPas(GRENADE.delai), (cible) => Math.round(e.souffle(cible)))
+        etat.evenements.push({ type: 'explosion', bidon: null, grenade: e.grenade, point: e.point, rayon: GRENADE.rayon, degats: recus })
+        continue
+      }
+      if (e.type === 'cordon') {
+        etat.reserveDeGrenades--
+        finDuGeste = etat.pas + enPas(GRENADE.geste)
+        arme.lacher()
+      }
+      etat.evenements.push(e)
+    }
+    etat.grenades = grenades.etat()
   }
 
   /** L'achat de l'article de ce rang dans la liste affichée : fait, son prix est retiré ; refusé, rien n'est retiré. Les deux se disent. */
@@ -517,6 +562,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   /** L'effet d'un article, au moment où le joueur l'a en main. */
   function recevoir(nom: Article) {
     if (nom === 'kit') etat.kits++
+    else if (nom === 'grenades') etat.reserveDeGrenades = Math.min(GRENADES.auPlus, etat.reserveDeGrenades + GRENADES.lot)
     else if (nom === 'chasse' || nom === 'assaut') arme.porter(nom)
     else if (nom === 'munitions') arme.remplir(1)
     else if (nom === 'soins') etat.vie = etat.vieMax
@@ -530,19 +576,24 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
 
   return {
     etat,
-    avancer({ avant, droite, lacet, tangage, sprint, saut, tir: gachette, viser, recharger, frapper, ecourter, interagir, prendre, acheter: rang, retirer: rangOte, valider: payer }, tetes) {
+    avancer({ avant, droite, lacet, tangage, sprint, saut, tir: gachette, viser, recharger, frapper, lancer, ecourter, interagir, prendre, acheter: rang, retirer: rangOte, valider: payer }, tetes) {
       if (etat.finie) return
       etat.evenements = []
       const p = DEPLACEMENT
-      const { auSol } = etat.joueur
+      const avantLePas = etat.joueur
+      const { auSol } = avantLePas
       // L'achat d'abord, dans la liste que le joueur avait sous les yeux : une arme achetée peut tirer à ce pas.
       if (rang !== null) acheter(rang)
-      else if (rangOte !== null) retirer(rangOte)
-      else if (payer) valider()
+      if (rangOte !== null) retirer(rangOte)
+      if (payer) {
+        etat.liste = lister()
+        valider()
+      }
 
+      const enGeste = etat.pas < finDuGeste
       // Le coup au corps à corps, puis le tir, avant le déplacement du pas. Pendant le geste, l'arme à feu se tait.
       let gong = false
-      if (corpsACorps.avancer(frapper)) {
+      if (corpsACorps.avancer(frapper && !enGeste)) {
         arme.lacher()
         const coup = difficulte.corpsACorps
         const ennemi = ennemis.cogner({ ...etat.joueur, lacet, tangage }, coup.degats, coup.portee, tetes)
@@ -558,9 +609,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         etat.evenements.push({ type: 'corpsACorps', touche: ennemi ? 'ennemi' : gong ? 'gong' : objet ? 'cassable' : null })
         if (gong) etat.evenements.push({ type: 'gong', point: [...decor.gong!.centre] })
       }
-      const tir = gachette && !corpsACorps.occupe()
+      const prises = corpsACorps.occupe() || enGeste
+      const tir = gachette && !prises
       // Le tir part des yeux.
-      const balles = arme.avancer({ tir, viser, recharger: recharger && !corpsACorps.occupe(), prendre, lacet, tangage, rechargement: etat.atouts.includes('mainsSures') ? ATOUTS.mainsSures.rechargement : 1 })
+      const balles = arme.avancer({ tir, viser, recharger: recharger && !prises, prendre, lacet, tangage, rechargement: etat.atouts.includes('mainsSures') ? ATOUTS.mainsSures.rechargement : 1 })
       if (balles) {
         const yeux: Triplet = [etat.joueur.x, etat.joueur.pieds + HAUTEUR_YEUX, etat.joueur.z]
         const { degats } = ARMES[arme.etat.portees[arme.etat.enMain]!.nom]
@@ -660,6 +712,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         // Le journal note ce que l'état a montré avant ce coup : les pas de signal de cet ennemi, comptés jusqu'au pas précédent.
         blesser(degats, signaux.get(ennemi) ?? 0)
       }
+      lancerEtExploser(avantLePas, lacet, tangage, lancer && !enGeste && !corpsACorps.occupe())
       // Les bidons dont le signal a duré toute la mèche explosent.
       for (const [rang, [nom]] of bidons.entries()) if (meches.has(nom) && etat.pas >= meches.get(nom)!.pas) exploser(rang)
       signaux = new Map(etat.ennemis.filter((e) => e.signal && e.vise === null).map((e) => [e.id, (signaux.get(e.id) ?? 0) + 1]))
@@ -690,6 +743,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     },
     liberer() {
       navigation.liberer()
+      grenades.liberer()
       physique.liberer()
     },
   }

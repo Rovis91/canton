@@ -17,7 +17,7 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
     return {
       remplace: ['arme', 'mailloche'],
       image: (i) => main.image(i),
-      evenement: (e) => (e.type === 'tir' ? main.tirer() : e.type === 'corpsACorps' && main.frapper(e.touche)),
+      evenement: (e) => (e.type === 'tir' ? main.tirer() : e.type === 'corpsACorps' ? main.frapper(e.touche) : e.type === 'cordon' && main.degoupiller()),
       nouvellePartie: main.ranger,
     }
   }
@@ -31,9 +31,10 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
   scene.add(lieu)
   await moteur.compileAsync(lieu, camera)
   return {
-    remplace: ['blocs', 'lumiere', 'cassables', 'barricades', 'bidons', 'boites', 'marques', 'arme', 'mailloche', 'gong'],
+    remplace: ['blocs', 'lumiere', 'cassables', 'barricades', 'bidons', 'boites', 'marques', 'arme', 'mailloche', 'gong', 'grenades'],
     image(i) {
       main.image(i)
+      main.voler(i.etat.grenades)
       mobiles.image(i.etat, i.ecoule)
       effets.image(i.ecoule)
       quartier.image(camera.position, i.ecoule)
@@ -41,12 +42,13 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
     evenement(e) {
       if (e.type === 'tir') main.tirer()
       else if (e.type === 'corpsACorps') main.frapper(e.touche)
+      else if (e.type === 'cordon') main.degoupiller()
       else if (e.type === 'gong') mobiles.sonner()
       else if (e.type === 'impact') effets.impact(e.point, camera.position)
       else if (e.type === 'explosion') {
         mobiles.exploser(e.point, camera.position)
         effets.explosion(e.point)
-        effets.boucher(decor.bidons![e.bidon]!)
+        if (e.bidon) effets.boucher(decor.bidons![e.bidon]!)
       } else if (e.type === 'frappe' || e.type === 'chute') {
         const volume = decor.emplacements![e.emplacement]!
         effets.bois(volume.centre, [volume.taille[0] / 2, volume.taille[2] / 2], e.type === 'chute')

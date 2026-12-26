@@ -10,19 +10,19 @@ Première partie jouée par le porteur, le matin du 2026-12-26 ; ses mots sont d
 |---|---|---|
 | Une phrase d'ouverture, tyrolienne contre un mur, la vue suit le câble (#61) | E4 | fait. Le texte s'affichait : trois clics suffisaient à le passer sans le voir, c'est la cause la plus probable. Un clic ne compte plus avant 1,5 s, et la phrase reste écrite au début de la descente |
 | | | Relecture de `e9c4924` (#61, #62) : FAIL le 2026-12-26, aucun défaut en jeu ; réglages du corps à corps absents de la difficulté, six règles sans essai. Corrigé au commit suivant. Mineurs laissés : le coup se juge vu de dessus, sans la hauteur du regard ; le cahier § 4 est repris avec la pose libre ; pas de son encore pour le gong ni la mailloche |
-| Un gong à côté de la grue lance la vague ; corps à corps (#62) | E4 | fait, touche F. On frappe avec la mailloche du gong (« Oui, la mailloche ») ; dessin provisoire en attendant celui des objets. Retour du porteur : « il faut enlever l'arme pendant l'animation », fait : l'arme à feu s'efface au début du coup et remonte à la fin (`mains: false`) |
+| Un gong à côté de la grue lance la vague ; corps à corps (#62) | E4 | fait, touche F. On frappe avec la mailloche du gong (« Oui, la mailloche ») ; dessin provisoire en attendant celui des objets. Retour du porteur : « il faut enlever l'arme pendant l'animation », fait : l'arme à feu s'efface au début du coup et remonte à la fin (`mains: false`). Puis : « on n'est pas censé voir le bout du bâton, on est censé avoir la main qui tient le dong » : modèle, texture, main et geste confiés aux objets, après les escaliers |
 | Dégâts doublés à la tête, zones de touche (#63) | E4, goules | fait : le tir et la mailloche jugent la tête là où l'écran la dessine (`tetes()` du module des goules, passé à `Partie.avancer`). `MESURES` (`zones.ts`) ne sert plus qu'aux robots et à la simulation, sans image |
 | | | Relecture de `b724b37` : FAIL le 2026-12-26, essais manquants (mort, corps à corps, profil), ajoutés à la fusion des goules ; vérification limitée de `ab0079d` (#61, #62) : PASS. Mineur laissé : le point de l'événement `touche` d'un coup de mailloche est toujours à 70 % de la hauteur |
 | | | Vérification limitée sur `b3f92bd` : FAIL le 2026-12-26, le cap d'un ennemi n'avait pas d'essai, et une balle touchait encore le gabarit des déplacements, plus gros et plus haut que le corps dessiné : une voisine prenait 91 tirs à la tête sur 134 dans un groupe serré. Corrigé au commit suivant : la balle ne touche que le corps vu (`MESURES[type].corps`, jusqu'à la tête dessinée) ; rejoué. Relecture de `fa6f0c8` : PASS le 2026-12-26 : sur 780 tirs, 3 % de têtes encore prises par une voisine loin de la balle, 0 balle au travers de la tête ou du tronc, 14 % au travers d'un bras ou d'une jambe en course vue de côté ; simulation à relancer avant de fermer #63 |
 | De vrais escaliers (#64) | E4, objets | fusionnés avec leur habillage (`beb561f`) : 2,6 m de large au lieu de 5 à 8, ouverts dessous, rambardes sur la volée et autour de chaque vide. Relecture à faire, simulation à relancer (escaliers, balles calées sur le corps, objets solides en plus) |
-| La commande en ticket (#65) | E4 pour la règle, interface pour le dessin | règle faite : `acheter`, `retirer`, `valider` dans les commandes, événement `commande`, `total` et `reste` dans `Etat.liste` ; la page actuelle la suit (molette, clics, E). Le dessin et l'animation du papier viennent de l'interface |
+| La commande en ticket (#65) | E4 pour la règle, interface pour le dessin | règle faite : `acheter`, `retirer`, `valider` dans les commandes, événement `commande`, `total` et `reste` dans `Etat.liste` ; la page actuelle la suit (molette, clics, E). Le dessin et l'animation du papier viennent de l'interface. Relecture de `faca89a` : PASS le 2026-12-26 ; ses mineurs de règle sont corrigés avec les grenades. Laissé à l'interface : ce qui est déjà payé ne se voit plus dès qu'un ticket est en cours |
 | Pose libre des barricades, tourelles, objets (#66) | E4 | rien codé : chiffrage et quatre questions envoyés le 2026-12-26 |
 | Son du pistolet, pas de course | son | fusionné (`95e4850`) : pistolet A, `tir.wav` retiré, pas plus lents et moins forts. Puis gong, mailloche, poulie, achat refusé, livraison (`80f8fbf`) ; la grenade a ses sons, elle attend son lot |
 | Variantes, animations et morts des goules | goules | trois corps et vingt-quatre apparences fusionnés (`3fb0289`) ; les réactions et morts selon la zone touchée restent à venir |
 | Lumière, destruction, vie du décor, habillage du gong et des escaliers | objets | lumière et gravats fusionnés (`5cdddcd`) : salles sombres, l'œil s'y habitue, soleil en rayons, murs et toits tombés au sol ; puis meubles, enseignes, traces des sonneurs, gong et mailloche tenue en main (`beb561f`). **Images en retard à remesurer au calme** : 3,0 % à 11 h 50 avant les gravats, puis de 15 à 91 % à midi, avec ou sans eux, la machine étant occupée par d'autres sessions |
 | Joueur coincé pour de bon dans une fente de 67 cm (comptoir du restaurant, vu par le relecteur des objets) | E4 | corrigé pour toutes les fentes : tomber sans descendre pendant un dixième de seconde vaut un appui, donc on peut sauter (`physique.ts`) |
 | Accueil, interface, pause | interface (session neuve) | à fusionner |
-| Grenades | grenades (session neuve) | à fusionner |
+| Grenades (#67) | grenades, E4 pour les règles | touche G ; deux au départ, quatre au plus sur soi, au panier par deux (60, 80 ou 100 selon la difficulté). Physique et dégâts dans `src/grenade/`, règles dans `partie.ts`. Modèle, main et geste des objets ; son de l'explosion posé, ceux du cordon, des rebonds et de la mèche restent à brancher (son). Les robots n'en lancent pas |
 
 ## V1 (nuit du 2026-12-26)
 
@@ -53,6 +53,13 @@ Section de la session d'assemblage (celle de E4). Cahier de la nuit : `docs/V1.m
 | Image allégée : une case en pause, et un passage seul si plus du quart de 300 images sont en retard | Que le jeu reste jouable sur une carte graphique lente | `creerVeille` dans `src/jeu/mesure.ts` |
 | Les objets du décor arrêtent comme un bloc droit à leur taille, même posés de biais | Ce qu'on voit arrête ; le contour exact attendra une gêne constatée | `OBJETS` dans `src/partie/xiguan.ts` |
 | L'arcade sud, que le son demandait plus étroite (3,2 m), reste comme le porteur l'a validée | La carte est validée | — |
+
+## Grenades (session `canton-grenades`, #67)
+
+- **Modèle** : grenade à manche de bois, forme du « modèle 51 », vérifiée sur sources (`EPOQUE.md` § 4 « Les armes » et D7).
+- **Module** : `src/grenade/grenade.ts`, une entrée, `creerGrenades(decor)`. Vol, rebonds, roulement, délai, souffle arrêté par les murs. Son propre monde physique, calculé seulement quand une grenade est dehors. Le mur invisible du bord du canal ne l'arrête pas : elle tombe à l'eau et se perd. Elle ne heurte pas le joueur.
+- **Valeurs de sensation** : `GRENADE`, même fichier. À plat, elle touche le sol à 14 m et finit vers 22 m ; en cloche, 34 m.
+- **Reste** : règles, touche et panier (session d'assemblage), objet et geste (objets), bruits (son), corps projetés (goules), puis essai dans la page construite et mesure de fluidité.
 
 ## Où on en est
 

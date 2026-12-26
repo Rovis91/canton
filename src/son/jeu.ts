@@ -144,8 +144,8 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
           const bidon = etat.bidons.find((b) => b.nom === e.bidon)!
           meches.set(e.bidon, moteur.jouer('bidon-meche', depuis(bidon.x, bidon.pieds, bidon.z)))
         } else if (e.type === 'explosion') {
-          meches.get(e.bidon)?.arreter()
-          moteur.jouer('bidon-explosion', depuis(e.point[0], e.point[1], e.point[2]))
+          if (e.bidon) meches.get(e.bidon)?.arreter()
+          moteur.jouer(e.bidon ? 'bidon-explosion' : 'grenade-explosion', depuis(e.point[0], e.point[1], e.point[2]))
         }
         // La commande : un trait de crayon par article écrit ou rayé.
         else if (e.type === 'rature' || (e.type === 'achat' && e.point === 'panier')) moteur.jouer('papier-crayon')

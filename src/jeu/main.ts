@@ -169,6 +169,7 @@ const NOMS: Record<NomArme | Article, string> = {
   cuirEpais: 'Cuir épais',
   bricoleur: 'Bricoleur',
   kit: 'Kit de barricade',
+  grenades: 'Grenades',
 }
 const EFFETS: Partial<Record<Article, string>> = {
   munitions: 'remplit la réserve de chaque arme',
@@ -178,6 +179,7 @@ const EFFETS: Partial<Record<Article, string>> = {
   cuirEpais: 'vie maximale plus haute',
   bricoleur: 'barricades moins chères',
   kit: 'à poser dans un cadre orange',
+  grenades: 'deux à la fois, quatre au plus sur toi',
 }
 const POINTS: Record<PointDAchat, string> = { armurerie: 'Armurerie', infirmerie: 'Infirmerie', panier: 'Panier' }
 // Les emplacements de barricade, et ce que l'invite dit quand le geste est refusé.
@@ -206,7 +208,7 @@ function ecrirePapier(liste: Etat['liste'], paye: Article[]) {
   const lignes = document.createElement('ol')
   for (const [rang, a] of liste.articles.entries()) {
     const ligne = balise('li', '', `${a.inscrits ? 'inscrit' : a.etat === 'disponible' ? '' : 'non'}${panier && rang === choisi ? ' choisi' : ''}`)
-    ligne.append(balise('kbd', String(rang + 1)), balise('span', `${NOMS[a.nom]}${a.inscrits ? ` × ${a.inscrits}` : ''}`), balise('b', String(a.prix * (a.inscrits || 1))))
+    ligne.append(balise('kbd', String((rang + 1) % 10)), balise('span', `${NOMS[a.nom]}${a.inscrits ? ` × ${a.inscrits}` : ''}`), balise('b', String(a.prix * (a.inscrits || 1))))
     const note = noteDuPapier(a)
     // Au panier, la seule ligne choisie s'explique : le papier tient ainsi à l'écran.
     if (note && (!panier || rang === choisi)) ligne.append(balise('small', note))
@@ -510,7 +512,7 @@ function afficherEtat() {
   element('vie').classList.toggle('basse', vie < vieMax * 0.35)
   element('armure').hidden = armure <= 0
   jauge('armure', armure, 100)
-  ecrire('bourse', [`Argent ${argent}`, kits ? `Kits ${kits}` : '', ...atouts.map((a) => NOMS[a])].filter(Boolean).join(' · '))
+  ecrire('bourse', [`Argent ${argent}`, `Grenades ${partie.etat.reserveDeGrenades}`, kits ? `Kits ${kits}` : '', ...atouts.map((a) => NOMS[a])].filter(Boolean).join(' · '))
   // La liste du point d'achat où se tient le joueur ; loin du panier, où en est la commande.
   ecrirePapier(liste, panier.paye)
   ecrire(
@@ -601,14 +603,19 @@ function image(instant: number) {
       avant = { joueur: partie.etat.joueur, ennemis: partie.etat.ennemis }
       // Une touche chiffre achète tant que la liste d'un point d'achat est affichée, et sinon change d'arme, comme la molette.
       const { liste } = partie.etat
+      const lancer = frappees.has('KeyG')
       const { acheter, prendre } = commandeChiffre(chiffre, liste !== null)
       const ticket = liste?.point === 'panier' ? commandeDuTicket(choisi, liste.articles.length, { cran: molette, chiffre, ajoute: clicEnAttente, enleve: clicDroit, paie: frappees.has('KeyE') }) : null
-      if (ticket) choisi = ticket.choisi
+      if (ticket) {
+        choisi = ticket.choisi
+        // Un bouton encore tenu en quittant le panier ne tire pas et ne vise pas.
+        souris.tir = souris.viser = false
+      }
       const commandes = robot
         ? robot.commandes(partie.etat)
         : robotJoueur
           ? robotJoueur.commandes(partie.etat)
-          : { ...COMMANDES_NEUTRES, ...commandesClavier(frappees.size ? new Set([...tenues, ...frappees]) : tenues), ...souris, ...vue, tir: souris.tir || clicEnAttente, acheter, prendre: prendre ?? (molette ? rangDeMolette(partie.etat.arme.enMain, partie.etat.arme.portees.length, molette) : null), ...ticket?.commandes }
+          : { ...COMMANDES_NEUTRES, ...commandesClavier(frappees.size ? new Set([...tenues, ...frappees]) : tenues), ...souris, ...vue, lancer, tir: souris.tir || clicEnAttente, acheter, prendre: prendre ?? (molette ? rangDeMolette(partie.etat.arme.enMain, partie.etat.arme.portees.length, molette) : null), ...ticket?.commandes }
       clicEnAttente = clicDroit = false
       frappees.clear()
       molette = 0
@@ -649,7 +656,8 @@ function image(instant: number) {
         if (evenement.type === 'allumage') message = { texte: 'Bidon allumé : écarte-toi', fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'explosion') {
           affichage.souffler(evenement.point, evenement.rayon)
-          message = { texte: evenement.degats ? `Bidon explosé : −${evenement.degats}` : 'Bidon explosé', fin: partie.etat.pas + PAS_DE_MESSAGE }
+          const quoi = evenement.bidon ? 'Bidon explosé' : 'Grenade'
+          if (evenement.bidon || evenement.degats) message = { texte: evenement.degats ? `${quoi} : −${evenement.degats}` : quoi, fin: partie.etat.pas + PAS_DE_MESSAGE }
         }
         if (evenement.type === 'refus') message = { texte: `Refusé : ${NOMS[evenement.article]}${etatALEcran(evenement.article, evenement.raison)}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
       }

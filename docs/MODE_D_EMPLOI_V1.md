@@ -9,7 +9,7 @@ Murs et tourelles, que ton cahier fait entrer « dans tous les cas », sont repo
 1. **L'ouverture** : une phrase, puis tu glisses le long du câble jusqu'au mur de l'entrepôt. Un clic passe, une fois la phrase lue.
 2. **Avant la première vague (45 s)** : au pied de la grue, un papier s'affiche. La molette choisit un article, le clic gauche l'ajoute, le clic droit l'enlève ; le total s'écrit en bas. E paie et met la commande dans le panier. Tant que tu n'as pas payé, rien ne part. Au début, tu n'as de quoi payer qu'un kit de barricade ou des soins.
 3. **La vague** : les goules arrivent par les bords du quartier. Écarte-toi quand l'une arme son coup.
-4. **Entre deux vagues** : reviens à la grue prendre ta livraison et commander la suite. Pour appeler la vague, frappe le gong (F), à côté de la grue. F frappe aussi une goule au corps à corps.
+4. **Entre deux vagues** : reviens à la grue prendre ta livraison et commander la suite. Pour appeler la vague, frappe le gong (F), à côté de la grue. F frappe aussi une goule au corps à corps. G lance une grenade : elle explose trois secondes et demie après, et te blesse aussi.
 5. **À ta mort** : la vague atteinte, la durée, « Rejouer ».
 
 Échap met en pause : volume, souris, « Recommencer la partie ». Si l'image saccade, coche « Image allégée » ; le jeu la met aussi tout seul.
