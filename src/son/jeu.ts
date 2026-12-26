@@ -128,6 +128,8 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
         }
         // La commande : un trait de crayon par article écrit ou rayé.
         else if (e.type === 'rature' || (e.type === 'achat' && e.point === 'panier')) moteur.jouer('papier-crayon')
+        else if (e.type === 'refus') moteur.jouer('achat-refuse')
+        else if (e.type === 'livraison') moteur.jouer('livraison-prise')
         else if (e.type === 'mort') {
           ennemis.get(e.ennemi)?.voix?.arreter()
           const timbre = TIMBRES[e.sorte] ?? TIMBRES.goule!

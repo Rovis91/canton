@@ -458,7 +458,7 @@ Mis à jour le 2026-12-26, après son idée d'un écho par zone. Branche `claude
 Première partie du porteur sur la V1 (2026-12-26) :
 
 - « Pour le pistolet, change le tir actuel. Essaye avec le pistolet A. […] ça fait trop bruit de pistolet à bille. » Fait ; `src/jeu/tir.wav` est retiré. Mesuré à force égale : 8 dB de plus entre 125 et 500 Hz, 7 à 10 dB de moins au-dessus de 4 kHz ; mais il est bref, 30 ms contre 100, et peut donc rester sec.
-- « Le bruit de course est bien trop rapide et fort. » Compris comme ses propres pas. Course : 5,5 pas par seconde, maintenant 3,1 ; marche : 3, maintenant 2,4 ; niveau baissé de 7 dB (`foulee`, dans `acoustique.ts`, et `banque.ts`). Pas des ennemis inchangés.
+- « Le bruit de course est bien trop rapide et fort. » Ce sont ses propres pas (confirmé par lui). Course : 5,5 pas par seconde, maintenant 3,1 ; marche : 3, maintenant 2,4 ; niveau baissé de 7 dB (`foulee`, dans `acoustique.ts`, et `banque.ts`). Pas des ennemis inchangés.
 
 À écouter en jouant, et ce qui a été choisi sans lui :
 
