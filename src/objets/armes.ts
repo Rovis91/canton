@@ -5,7 +5,7 @@ export type Geste = 'tir' | 'recharge'
 /** Durée de chaque geste, en secondes. */
 export const DUREES: Record<string, Record<Geste, number>> = {
   pistolet: { tir: 0.32, recharge: 1.7 },
-  pompe: { tir: 0.95, recharge: 2.8 },
+  chasse: { tir: 0.35, recharge: 2.7 },
   assaut: { tir: 0.2, recharge: 2.1 },
 }
 const entre = (t: number, a: number, b: number) => Math.min(1, Math.max(0, (t - a) / (b - a)))
@@ -23,17 +23,15 @@ export function avancer(nom: string, arme: Arme, geste: Geste, t: number) {
   }
   if (geste === 'tir') {
     mettre('detente', allerRetour(t, 0, 0.03, 0.14))
-    if (nom === 'pompe') for (const p of ['devant', 'culasse']) mettre(p, allerRetour(t, 0.32, 0.55, 0.85))
-    else mettre('culasse', allerRetour(t, 0.01, 0.05, nom === 'assaut' ? 0.1 : 0.14))
+    mettre('culasse', allerRetour(t, 0.01, 0.05, nom === 'assaut' ? 0.1 : 0.14))
     mettre('chien', allerRetour(t, 0.01, 0.05, 0.3))
-    return { course, recul: allerRetour(t, 0, 0.03, nom === 'pompe' ? 0.3 : 0.18), cartouche: null }
+    return { course, recul: allerRetour(t, 0, 0.03, nom === 'chasse' ? 0.3 : 0.18), cartouche: null }
   }
-  if (nom === 'pompe') {
-    // Quatre cartouches poussées par-dessous, une à une, puis un coup de pompe.
-    const k = Math.floor(t / 0.5)
-    const cartouche = k < 4 ? 1 - doux(entre(t - k * 0.5, 0.05, 0.4)) : null
-    for (const p of ['devant', 'culasse']) mettre(p, allerRetour(t, 2.15, 2.4, 2.7))
-    return { course, recul: 0, cartouche }
+  if (nom === 'chasse') {
+    // La clef, les canons basculent, deux étuis sortent, deux cartouches entrent, on referme.
+    mettre('clef', doux(entre(t, 0.05, 0.2)) * (1 - doux(entre(t, 2.4, 2.6))))
+    for (const p of ['canons', 'cartouches']) mettre(p, doux(entre(t, 0.18, 0.55)) * (1 - doux(entre(t, 2.05, 2.45))))
+    return { course, recul: 0, cartouche: doux(entre(t, 0.65, 0.95)) * (1 - doux(entre(t, 1.35, 1.8))) }
   }
   const fin = DUREES[nom]!.recharge
   mettre('chargeur', doux(entre(t, 0.1, 0.45)) * (1 - doux(entre(t, 0.8, 1.2))))

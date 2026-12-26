@@ -17,4 +17,4 @@ Pages de licence relues : <https://docs.ambientcg.com/license/> et <https://poly
 
 ## Objets 3D (issue #40)
 
-Aucun fichier venu d'ailleurs. Les images de matière (`src/style/images/`), les modèles et les images de lumière (`src/objets/modeles/`) sont calculés par les scripts de `outils/blender/decor/`, sans photo ni modèle de départ. Il en va de même des trois armes (`armes.glb`, `armes.webp`) : formes redessinées d'après des cotes publiées, sans marque ni emblème.
+Aucun fichier venu d'ailleurs. Les images de matière (`src/style/images/`), les modèles et les images de lumière (`src/objets/modeles/`) sont calculés par les scripts de `outils/blender/style/` et `outils/blender/decor/`, sans photo ni modèle de départ. Il en va de même des trois armes (`armes.glb`, `armes.webp`) : formes redessinées d'après des cotes publiées (liens dans `recherche/objets-epoque-canton.md`), sans marque ni emblème.

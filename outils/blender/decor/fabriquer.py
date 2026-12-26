@@ -34,8 +34,9 @@ PAS, PAS_UV = 1 / 1024, 1 / 512
 SONDES = {'debut': [-0.5, -0.5], 'nombre': [122, 118]}
 # La finesse de lumière de ce qui est loin, haut, mince ou touffu, en part de celle des autres.
 SECONDAIRE = {'herbe': 0.35, 'fougere': 0.35, 'mousse-fougeres': 0.35, 'lierre': 0.4, 'bambou': 0.4, 'liane': 0.4, 'arbuste': 0.5, 'banian': 0.5, 'arbre': 0.5, 'figuier': 0.6, 'cable': 0.2, 'fils': 0.3, 'grue': 0.5, 'bord': 0.6,
-              'tour-pret': 0.25, 'toit': 0.3, 'toit-latte': 0.4, 'toit-creve': 0.5, 'terrasse': 0.8, 'poutre-bois': 0.5, 'corniche': 0.6, 'caisses': 0.65, 'maison-planches': 0.7, 'maison-porte': 0.7,
+              'toit': 0.3, 'toit-latte': 0.4, 'toit-creve': 0.5, 'terrasse': 0.8, 'poutre-bois': 0.5, 'corniche': 0.6, 'caisses': 0.65, 'maison-planches': 0.7, 'maison-porte': 0.7,
               'maison-muree': 0.7, 'maison-eventree': 0.7, 'plancher-a': 0.8, 'plancher-b': 0.8, 'etage-enduit-verres': 0.85, 'jambage': 0.6, 'linteau-a': 0.6, 'linteau-b': 0.6}
+
 
 def tableaux(o):
     """Un objet en tableaux, un rang par coin de triangle : positions (jeu), uv, rangs de matière et de teinte, couleurs."""
@@ -63,6 +64,7 @@ VUES = {
     'Boutiques sous arcade': ((58, 1.9, 98), (70, 3.6, 114)), 'Câble': ((66.5, 12, 14), (64, 10.5, -20)), 'Tas de gravats': ((87.6, 1.9, 106.2), (92.2, 0.7, 111)),
     "Panier marqué d'orange": ((65.6, 1.6, 10.2), (63.6, 0.9, 6.7)), 'Crocs et balance': ((48.9, 1.9, 48.6), (48, 2.75, 46)),
     'Cages à oiseau': ((29.2, 1.9, 93.6), (27.75, 2.7, 91.8)), 'Ampoule sous abat-jour': ((19.6, 2.0, 98.6), (18.6, 2.9, 97.4)),
+    'Bol devant une porte murée': ((11.0, 1.35, 64.3), (9.25, 0.12, 65.35)), 'Grandes baies': ((41.5, 1.75, 102.5), (34, 2.2, 98)),
     'Étages': ((22, 2.4, 69), (24, 5.6, 59)), 'Rideau de lianes': ((31.5, 1.65, 90), (20, 3.4, 100)),
 }
 
@@ -124,8 +126,8 @@ def regarder(scene, tables, poses, debuts):
 
 
 def emplacements(poses, tables, faits):
-    """La liste demandée par la carte : chaque objet qui doit arrêter le joueur et n'a pas de bloc, son emprise au sol et sa hauteur. Écrit
-    emplacements.json, et signale ce qui mord dans un bloc plein ou dans un autre objet."""
+    """La liste demandée par la carte : chaque objet qui doit arrêter le joueur et n'a pas de bloc, son emprise au sol et sa hauteur (min et size
+    sont déjà tournés ; cap ne sert qu'à l'image). Les cassables et les bidons viennent de la carte : ils n'y sont pas. Écrit emplacements.json, et signale ce qui mord dans un bloc plein ou dans un autre objet."""
     pleins = [b for b in Q.PLAN['blocs'] if b['kind'] in ('wall', 'crate', 'stall', 'post', 'trunk', 'step', 'rail') and b['size'][1] > 0.4 and 'fleche' not in b['id']]
     liste, vus = [], []
     for p in poses:
@@ -133,6 +135,11 @@ def emplacements(poses, tables, faits):
             continue
         P = deplacer(tables[p.objet]['P'], p)
         P = P[(P[:, 1] > p.y + 0.12) & (P[:, 1] < p.y + 2.3)]
+        v = [x for x in faits[p.objet].volumes if x['centre'][1] - x['taille'][1] / 2 < 2.4]
+        if v and p.objet not in Q.CASSABLES:
+            C = np.concatenate([deplacer(np.array([[x['centre'][k] + s[k] * x['taille'][k] / 2 for k in range(3)] for s in np.ndindex(2, 2, 2) for s in [np.array(s) * 2 - 1]], np.float32), p) for x in v])
+            lo, hi = C.min(0), C.max(0)
+            liste.append({'objet': p.objet, 'min': [round(float(t), 2) for t in (lo[0], p.y, lo[2])], 'size': [round(float(t), 2) for t in (hi[0] - lo[0], hi[1] - p.y, hi[2] - lo[2])], 'cap': p.cap})
         if not len(P):
             continue
         a, b = P.min(0), P.max(0)
@@ -146,11 +153,6 @@ def emplacements(poses, tables, faits):
             if (r > 0.12).all():
                 print('  SE TOUCHENT %s (%.1f ; %.1f) et %s : %s' % (p.objet, p.x, p.z, o, np.round(r, 2)))
         vus.append((p.objet, a, b))
-        v = [x for x in faits[p.objet].volumes if x['centre'][1] - x['taille'][1] / 2 < 2.4]
-        if v:
-            C = np.concatenate([deplacer(np.array([[x['centre'][k] + s[k] * x['taille'][k] / 2 for k in range(3)] for s in np.ndindex(2, 2, 2) for s in [np.array(s) * 2 - 1]], np.float32), p) for x in v])
-            lo, hi = C.min(0), C.max(0)
-            liste.append({'objet': p.objet, 'min': [round(float(t), 2) for t in (lo[0], p.y, lo[2])], 'size': [round(float(t), 2) for t in (hi[0] - lo[0], hi[1] - p.y, hi[2] - lo[2])], 'cap': p.cap})
     with open(os.path.join(ICI, 'emplacements.json'), 'w', encoding='utf8', newline='\n') as f:
         f.write('[\n' + ',\n'.join(json.dumps(x, ensure_ascii=False) for x in liste) + '\n]\n')
     print('%d emplacements a demander a la carte' % len(liste), flush=True)

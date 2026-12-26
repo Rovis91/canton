@@ -100,7 +100,7 @@ def coussin(r, L, H, P, cle, vide=0.0, n=8, m=4):
         k = 1 - vide * (0.55 + 0.45 * x)
         bosse = 0.10 * H * math.sin(5 * x + 3 * z + 9 * bruit(cle)) * (y > -0.5)
         return x * L / 2, max(0.004, (y * 0.5 + 0.5) * H * k + bosse), z * P / 2 * (1 + 0.12 * math.sin(4 * x + 7 * bruit(cle, 1)))
-    r.nappe(lambda s, t: f(s, t * (m - 1) / m), n, m - 1, 2 * (L + P) * 0.8, H * 2)
+    r.nappe(lambda s, t: f(s, t * (m - 1) / m), n, m - 1, 2.1 * (L + P), 1.3 * H + (L + P) / 3)
     ch, haut, c = r.charte(), [V(f(k / n, (m - 1) / m)) for k in range(n + 1)], V(f(0, 1))      # le dessus déplié à plat, sinon la trame tourne en rond
     for k in range(n):
         t = (haut[k], haut[k + 1], c)
@@ -520,7 +520,7 @@ def sacs_jute(d):
         for k, h in enumerate(piles):
             n = lambda *a: bruit('sj', c, k, *a)
             q = t.place(x + 0.08 * (n('x') - 0.5), y, z + 0.05 * (n('z') - 0.5), ry=16 * (n('a') - 0.5) + 180 * (n('s') > 0.5), ton=0.34 + 0.3 * n('t'), teinte=('papier', 'brun', 'pourri', 'papier')[int(4 * n('c'))])
-            coussin(q, 0.90, h + 0.02, 0.54, (c, k), 0.5 * d * (h > 0.15) * n('v'), 10, 4 if h > 0.1 else 3)
+            coussin(q, 0.90, h + 0.02, 0.54, (c, k), 0.5 * d * (h > 0.15) * n('v'), 14, 6 if h > 0.1 else 4)
             y += h * (0.86 if h > 0.15 else 0.75)
         o.volume((x, y / 2, z), (0.98 if x < 0 else 1.0, y, 0.6))
     q = t.place(0.60, 0.05, 0.38, teinte='pourri', ton=0.5)      # un sac vide pend du bord
@@ -829,28 +829,28 @@ def corbeilles(d):
 
 # --- La place et les rues -----------------------------------------------------------------------------------------------------------
 def pompe_puits(d):
-    """Pompe à bras en fonte sur sa dalle de granit, condamnée : bras cassé, planches clouées en travers. 1,2 × 1,3 × 1,2. Le signe orange
-    du jeu se peindra sur la planche du milieu."""
+    """« La pompe » : une borne-fontaine de fonte sur sa dalle de granit, condamnée par des planches. 1,2 × 1,3 × 1,2. Le bol barré, au
+    goudron, sur la planche du milieu : le seul signe du danger (HISTOIRE.md, règle 4)."""
     o = Objet('pompe-puits', d, 0.55)
     g, f, b = Rep(o, mat='dalle', mousse=0.65), Rep(o, mat='tole', teinte='charbon', usure=0.75), Rep(o, mat='bois', teinte='brun', usure=0.65)
     g.bloc(-0.6, 0.02, 0, 0.13, -0.6, 0.6, 0.02, 'frgdh'); g.avec(ton=0.42).place(0.31, -0.012 * d, 0, rz=-1.5 * d).bloc(-0.28, 0.28, 0, 0.13, -0.6, 0.6, 0.02, 'frgdh')
-    g.place(0, 0.13, -0.05).tour([(0.25, 0), (0.25, 0.05), (0.22, 0.07), (0, 0.07)], 10)
+    g.place(0, 0.13, -0.05).tour([(0.25, 0), (0.25, 0.05), (0.22, 0.07), (0, 0.07)], 14)
     p = f.place(0, 0.20, -0.05)
-    p.tour([(0.17, 0), (0.17, 0.025), (0.085, 0.05), (0.065, 0.12), (0.065, 0.42), (0.10, 0.47), (0.115, 0.49), (0.115, 0.80), (0.135, 0.81), (0.135, 0.84), (0.09, 0.87), (0.04, 0.90), (0.03, 0.94), (0, 0.94)], 10)
-    p.tube([(0, 0.70, 0.09), (0, 0.72, 0.22), (0, 0.69, 0.31), (0, 0.60, 0.335)], [0.045, 0.036, 0.034, 0.042], 7)      # le bec
-    for s in (-1, 1):                                        # la chape du bras, et le bras rompu
-        p.boite(0.03 * s - 0.009, 0.03 * s + 0.009, 0.84, 1.03, -0.17, -0.09)
-    latte(p, (0, 1.0, 0.02), (0, 0.96, -0.24 if d > 0.4 else -0.33), 0.05, 0.03)
-    p.tube([(0, 0.90, 0.0), (0, 1.0, 0.0)], 0.013, 5)
-    if d > 0.4:
-        latte(f, (0.34, 0.155, -0.50), (0.50, 0.155, 0.10), 0.05, 0.03)
+    p.tour([(0.19, 0), (0.19, 0.05), (0.15, 0.08), (0.135, 0.13), (0.135, 0.62), (0.15, 0.64), (0.15, 0.67), (0.135, 0.69), (0.135, 0.76), (0.175, 0.79), (0.175, 0.82), (0.14, 0.87), (0.08, 0.91), (0.035, 0.925), (0.035, 0.96), (0, 0.975)], 16)
+    p.tube([(0, 0.52, 0.12), (0, 0.53, 0.20), (0, 0.51, 0.26), (0, 0.44, 0.28)], [0.036, 0.030, 0.030, 0.036], 8)      # le bec
+    p.tube([(0, 0.53, 0.19), (0, 0.61, 0.19)], 0.014, 6); p.boite(-0.05, 0.05, 0.605, 0.625, 0.178, 0.202, 'frgdhb')        # son robinet
     for s in (-1, 1):                                        # deux poteaux, trois planches clouées à la hâte
         b.avec(teinte='noyer').boite(0.47 * s - 0.04, 0.47 * s + 0.04, 0.125, 1.22 - 0.1 * (s > 0), 0.40, 0.48, 'frgdh', long='y')
         latte(b.avec(teinte='noyer'), (0.47 * s, 0.80, 0.42), (0.47 * s, 0.15, -0.25), 0.06, 0.05)
-    for k, (y0, y1, l, e) in enumerate(((0.47, 0.41, 0.13, 0), (0.69, 0.76, 0.21, 1), (1.10, 1.00, 0.14, 0))):
+    for k, (y0, y1, l) in enumerate(((0.35, 0.30, 0.13), (0.69, 0.74, 0.44), (1.13, 1.05, 0.13))):
         latte(b.avec(ton=0.42 + 0.12 * k, teinte='brun'), (-0.58, y0, 0.495), (0.58 - 0.12 * d * (k == 2), y1, 0.495), l, 0.026)
         for s in (-1, 1):
             fer_de(b).boite(0.47 * s - 0.011, 0.47 * s + 0.011, (y0 + y1) / 2 + (y1 - y0) * 0.41 * s - 0.011, (y0 + y1) / 2 + (y1 - y0) * 0.41 * s + 0.011, 0.505, 0.517, 'fgdhb')
+    n, X, Y = b.avec(mat='enduit', teinte='charbon', usure=0, mousse=0, ton=0.12), 0.0, 0.72      # le bol barré, à la brosse
+    n.nappe(lambda s, t: (X - (0.185 - 0.034 * t) * math.cos(math.pi * s), Y + 0.045 - (0.165 - 0.034 * t) * math.sin(math.pi * s), 0.5110), 14, 1, 0.5, 0.035)
+    for k, (x0, y0, x1, y1, l) in enumerate(((-0.215, 0.045, 0.215, 0.053, 0.034), (-0.065, -0.135, 0.065, -0.132, 0.030), (-0.23, -0.15, 0.23, 0.155, 0.040), (0.10, -0.07, 0.102, -0.19, 0.010), (-0.13, -0.05, -0.131, -0.15, 0.009))):
+        q = math.hypot(x1 - x0, y1 - y0); u, v, z = -(y1 - y0) / q * l / 2, (x1 - x0) / q * l / 2, 0.5118 + 0.0008 * k
+        n.poly([(X + x0 - u, Y + y0 - v, z), (X + x1 - u, Y + y1 - v, z), (X + x1 + u, Y + y1 + v, z), (X + x0 + u, Y + y0 + v, z)])
     o.volume((0, 0.065, 0), (1.2, 0.13, 1.2)); o.volume((0, 0.65, 0.12), (1.12, 1.3, 0.80))
     return o
 
@@ -1312,32 +1312,32 @@ OBJETS = {
 fiche = lambda nom, modeles, lieu, temps, source, pourquoi: dict(nom=nom, modeles=modeles, lieu=lieu, temps=temps, pourquoi=pourquoi, source=source)
 FICHES = [
     fiche('Sacs de sable', ['sacs-de-sable'], 'le quai, au poste', 'pendant', 'supposé', "Le muret du poste de l'armée, tourné vers la ville et non vers le port : on y tenait la foule, pas l'ennemi. La crue et quarante ans de pluie ont crevé la toile."),
-    fiche('Chevalets de barbelé', ['barbele'], 'le quai, côté ville', 'pendant', 'supposé', "Ils fermaient le quai aux habitants. Le matin des bombes, la foule a poussé : l'un s'est ouvert, et c'est par là qu'elle est passée."),
-    fiche('Tas de valises', ['valises'], 'le quai, devant le poste', 'pendant, après', 'supposé', "On ne montait pas dans les bateaux avec ses bagages : chacun a laissé les siens devant le poste. Les pillards ont vidé ce qui s'ouvrait."),
-    fiche('Charrette à bras', ['charrette'], "le quai, devant l'entrepôt", 'avant, pendant', 'vu', "Elle menait à l'entrepôt ce qu'une perche ne porte pas. Une famille l'a prise pour fuir ; un brancard a cassé dans la bousculade."),
+    fiche('Chevalets de barbelé', ['barbele'], 'le quai, côté ville', 'pendant', 'supposé', "Ils fermaient le quai aux habitants. Le matin des bombes, la foule a poussé : l'un s'est ouvert, trop tard pour la plupart."),
+    fiche('Tas de valises', ['valises'], 'le quai, devant le poste ; la place, la mezzanine, les rues', 'pendant, après', 'supposé', "On ne montait pas dans les bateaux avec ses bagages : chacun a laissé les siens devant le poste. Les pillards ont vidé ce qui s'ouvrait."),
+    fiche('Charrette à bras', ['charrette'], "le quai, devant l'entrepôt ; la place, les rues", 'avant, pendant', 'vu', "Elle menait à l'entrepôt ce qu'une perche ne porte pas. Une famille l'a prise pour fuir ; un brancard a cassé dans la bousculade."),
     fiche('Camion', ['camion'], 'le quai, au poste', 'pendant, après', 'décrit', "Le camion qui ravitaillait le poste. L'armée est repartie sans lui : la crue avait noyé le moteur. Les pillards ont pris le chargement."),
     fiche('Nasses et filets', ['filets'], 'la halle aux poissons, le quai', 'avant', 'supposé', "Le matériel d'une famille des bateaux, mis à sécher contre la halle le matin des bombes. Personne n'est revenu le ramasser."),
     fiche('Bateau-logis échoué', ['epave'], 'le canal', 'avant, pendant', 'vu', "Une famille vivait sous ce toit de nattes. Les autres bateaux sont partis chargés à couler ; celui-ci, déjà percé, est resté dans la vase."),
-    fiche('Pile de sacs de jute', ['sacs-jute'], "l'entrepôt", 'avant, après', 'supposé', "Le riz et le sel du négociant, sur des rondins à cause de l'humidité du canal. Les sacs ont été vidés sur place, les premières semaines."),
+    fiche('Pile de sacs de jute', ['sacs-jute'], "l'entrepôt, le restaurant, la mezzanine", 'avant, après', 'supposé', "Le riz et le sel du négociant, sur des rondins à cause de l'humidité du canal. Les sacs ont été vidés sur place, les premières semaines."),
     fiche('Diable', ['diable'], "l'entrepôt", 'avant', 'supposé', "Il roulait les sacs de la baie jusqu'au fond du magasin. Les porteurs le rangeaient toujours contre ce mur, le soir."),
     fiche('Potence et palan', ['palan'], "l'entrepôt, à la baie", 'avant', 'supposé', "Il montait les sacs du quai à l'étage. Trop haut et trop lourd pour les pillards, qui n'ont eu que le bout de la chaîne."),
     fiche('Estagnons de pétrole', ['estagnons'], "l'entrepôt", 'avant, après', 'supposé', "Le pétrole des lampes, livré par deux en caisse et vendu au détail aux gens des bateaux. Tous ont été vidés pour s'éclairer."),
     fiche('Étal carrelé', ['etal-carrele'], 'la halle aux poissons, le marché couvert', 'avant, pendant', 'supposé', "La faïence se lavait à grande eau après la vente. Le souffle est venu du port : c'est le coin de ce côté qui est arraché."),
     fiche('Billot et couperet', ['billot'], 'la halle aux poissons, le marché couvert', 'avant, pendant', 'supposé', "Creusé au milieu par des années de coups. Le poissonnier a planté sa lame et il est parti ; le bois s'est fendu en séchant."),
-    fiche('Baquets', ['baquets'], 'la halle aux poissons', 'avant, après', 'supposé', "Le poisson se vendait vivant, dans l'eau. Sans eau, le bois a rétréci : les cercles ont glissé et un baquet s'est ouvert en étoile."),
-    fiche('Cages à volaille', ['cages'], 'le marché couvert', 'avant, après', 'vu', "On choisissait sa poule à travers les barreaux. Quelqu'un a ouvert les cols dès les premiers jours : il ne reste que les cages."),
-    fiche('Crocs et balance', ['crochets'], 'le marché couvert', 'avant', 'supposé', "La barre du boucher, hors de portée des chiens, et la balance à tige où chaque morceau était pesé devant le client."),
+    fiche('Baquets', ['baquets'], 'la halle aux poissons, le quai, le marché couvert, les rues', 'avant, après', 'supposé', "Le poisson se vendait vivant, dans l'eau. Sans eau, le bois a rétréci : les cercles ont glissé et un baquet s'est ouvert en étoile."),
+    fiche('Cages à volaille', ['cages'], 'le marché couvert, la mezzanine, les rues', 'avant, après', 'vu', "On choisissait sa poule à travers les barreaux. Quelqu'un a ouvert les cols dès les premiers jours : il ne reste que les cages."),
+    fiche('Crocs et balance', ['crochets'], 'le marché couvert, la halle', 'avant', 'supposé', "La barre du boucher, hors de portée des chiens, et la balance à tige où chaque morceau était pesé devant le client."),
     fiche('Coffres à riz', ['coffre-riz'], 'la mezzanine', 'avant, après', 'supposé', "Le marchand se tenait à l'étage, loin de l'humidité. La crue n'est pas montée jusque-là, les pillards si : la mesure est restée sur le couvercle."),
-    fiche('Corbeilles renversées', ['corbeilles'], 'la place du marché', 'avant, après', 'supposé', "Les ordures du marché, ramassées chaque soir. Quand le riz a manqué, on les a renversées pour y chercher de quoi manger."),
-    fiche('Pompe du puits', ['pompe-puits'], 'la place du marché', 'avant, après', 'supposé', "Toute la place y prenait son eau, faute de robinets. Après la crue, les familles ont compris qu'elle rendait malade : elles ont cloué des planches."),
+    fiche('Corbeilles renversées', ['corbeilles'], 'la place du marché, le marché couvert, la halle, les rues', 'avant, après', 'supposé', "Les ordures du marché, ramassées chaque soir. Quand le riz a manqué, on les a renversées pour y chercher de quoi manger."),
+    fiche('Pompe condamnée', ['pompe-puits'], 'la place du marché', 'avant, après', 'décrit', "Une borne-fontaine de fonte : toute la place y prenait son eau, faute de robinets. Quand elle a rendu malade, les familles ont cloué des planches et peint au goudron un bol barré : ne bois pas."),
     fiche('Haut-parleur', ['haut-parleur'], 'la place du marché', 'avant, pendant', 'décrit', "La radio de tous, par un fil, au-dessus des étals. Le souffle, venu du port, a couché le poteau vers l'ouest et arraché la ligne."),
     fiche('Tableau des avis', ['tableau-avis'], 'la place, mur du marché couvert', 'avant, pendant', 'supposé', "On y lisait les nouvelles et les rations de la semaine. Les papiers ont été arrachés un à un ; la pluie a lavé la craie."),
-    fiche('Vélo', ['velo'], 'la place du marché', 'avant, pendant', 'vu', "Il coûtait deux mois de salaire : on ne l'abandonnait pas. Son propriétaire l'a lâché en pleine place, le matin des bombes."),
+    fiche('Vélo', ['velo'], 'la place du marché, les rues', 'avant, pendant', 'vu', "Il coûtait deux mois de salaire : on ne l'abandonnait pas. Son propriétaire l'a lâché en pleine place, le matin des bombes."),
     fiche('Triporteur', ['triporteur'], 'la place du marché, les ateliers', 'avant', 'décrit', "Il livrait les bassines et les louches de la coopérative du cuivre. Le chargement a disparu, la corde est restée sur le plateau."),
-    fiche('Voiture de fonction', ['berline'], 'la rue du canal', 'pendant', 'vu', "Personne ici n'avait de voiture. Un cadre a pris celle de son bureau pour fuir avec les siens ; la rue était bouchée, ils ont fini à pied."),
-    fiche('Échafaudage', ['echafaudage'], 'la rue du canal', 'avant, pendant', 'supposé', "On refaisait l'enduit de cette façade ; la guerre a arrêté le chantier. Le souffle a jeté bas la moitié tournée vers le port."),
+    fiche('Voiture de fonction', ['berline'], "la rue de l'auberge", 'pendant', 'décrit', "Personne ici n'avait de voiture. Un cadre a pris celle de son bureau pour fuir avec les siens ; la rue était bouchée, ils ont fini à pied."),
+    fiche('Échafaudage', ['echafaudage'], "la rue de l'auberge", 'avant, pendant', 'supposé', "On refaisait l'enduit de cette façade ; la guerre a arrêté le chantier. Le souffle a jeté bas la moitié tournée vers le port."),
     fiche("Seaux du porteur d'eau", ['palanche'], 'la cour au banian, les logements', 'avant, pendant', 'décrit', "Il montait l'eau du puits aux familles, contre quelques pièces. Il a posé sa perche ici, entre deux tournées."),
-    fiche('Cloison fine', ['cloison', 'cloison-abimee'], "l'auberge, les ateliers", 'pendant', 'supposé', "Les réfugiés logés là ont fermé la porte avec ce qu'ils avaient : des planches et des nattes. Assez pour ne pas être vus, pas pour arrêter un corps."),
+    fiche('Cloison fine', ['cloison', 'cloison-abimee'], "l'auberge, les ateliers", 'pendant', 'supposé', "Quelqu'un s'est caché là, les premiers jours, et a fermé l'ouverture avec ce qu'il avait : des planches et des nattes. Assez pour ne pas être vu, pas pour arrêter un corps."),
     fiche('Palissade', ['palissade', 'palissade-abimee'], 'la halle aux poissons, les logements', 'après', 'supposé', "Dressée la première année par les familles restées, avec un vantail, des planches de bateau et une tôle. Elle a tenu tant qu'il y avait quelqu'un derrière."),
     fiche('Tas de caisses', ['tas-caisses', 'tas-caisses-abime'], 'le quai, la cour au banian, la place du marché, les rues', 'avant, pendant', 'supposé', "Débarquées la veille, bloquées par le poste du quai. Les familles en ont traîné jusqu'à la place et à la cour, pour y prendre le riz."),
     fiche('Bidon', ['bidon', 'bidon-allume'], 'le quai, la place du marché, la cour au banian, les rues', 'pendant, après', 'supposé', "Le carburant de l'armée, laissé au quai. Ceux qui sont venus avant toi en ont roulé trois plus loin, comme pièges, et les ont rayés au minium, l'antirouille des coques : orange, donc danger."),

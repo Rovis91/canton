@@ -24,7 +24,7 @@ BAIES = [('x', 22, 14, 20, 0), ('z', 31, 29, 35, 0), ('z', 31, 48, 54, 0), ('x',
          ('x', 81, 56, 64, 0), ('z', 41, 53, 60, 0), ('z', 41, 69, 75, 0), ('z', 79, 51, 58, 0), ('z', 79, 68, 74, 0),
          ('x', 42, 57, 63, ETAGE), ('z', 79, 69, 75, ETAGE), ('x', 59, 21, 27, ETAGE), ('z', 44, 28, 31, ETAGE), ('x', 45, 97, 100, ETAGE), ('x', 65, 93, 99, ETAGE)]
 # Les maisons closes du pourtour : (axe, place du nu, début, fin, cap).
-RANGEES = [('z', 5, 2, 21.8, 90), ('z', 9, 59.2, 86.8, 90), ('z', 34, 109.2, 113, 90), ('z', 96, 97, 113, -90), ('x', 97, 96, 110, 180), ('z', 110, 65, 97, -90), ('z', 110, 40.2, 44.8, -90), ('z', 115, 2, 23, -90)]
+RANGEES = [('z', 5, 2, 24, 90), ('z', 9, 59.2, 86.8, 90), ('z', 34, 109.2, 113, 90), ('z', 96, 97, 121, -90), ('x', 120, 82, 100, 180), ('x', 97, 96, 110, 180), ('z', 110, 65, 97, -90), ('z', 110, 40.2, 44.8, -90), ('z', 115, 2, 23, -90)]
 
 
 def couper(L):
@@ -196,8 +196,6 @@ def structure():
     for k, s in enumerate(suite):
         ajoute('travee-' + s, 34 + 4 * e * (k + 0.5), 0, 113, 180, (e, 1, 1), None, 'pourtour')
     ajoute('pilier', 34.03, 0, 113, 180, bloc='pourtour')
-    for x, z in ((50, 127), (121, 52), (-3, 34)):            # les tours des prêteurs sur gages, au-dessus des toits
-        ajoute('tour-pret', x, 0, z, 90 * int(4 * bruit('to', x)))
     return P, creves
 
 
@@ -217,7 +215,7 @@ MEUBLES = {
     ],
     'les ateliers': [
         ('cloison-abimee', 31, 32, 90),
-        ('forge', 6.85, 26.4, E), ('enclume', 9.3, 27.6, 24), ('etabli', 10.4, 22.75, S), ('etabli', 6.75, 32.6, E), ('etabli', 26.6, 22.75, S), ('tour-pedale', 29.3, 25.4, O), ('cuivres', 9.0, 34.9, 30),
+        ('forge', 6.85, 26.4, E), ('enclume', 9.3, 27.6, 24), ('etabli', 10.4, 22.75, S), ('etabli', 6.75, 32.6, E), ('etabli', 26.6, 22.75, S), ('cuivres', 9.0, 34.9, 30),
         ('cuivres', 29.9, 38.0, O), ('triporteur', 18.6, 33.4, 62), ('racines-mur', 30.72, 36.7, O),
     ],
     'les logements': [
@@ -232,7 +230,7 @@ MEUBLES = {
         ('puits', 23.4, 73.2, 20), ('table-pierre', 19.9, 78.2, 10), ('ratelier', 12.0, 86.78, N), ('linge', 26.4, 64.6, 12), ('palanche', 25.0, 74.6, 40), ('jarres', 28.9, 59.9, S), ('racines-mur', 13.2, 59.24, S), ('racines-mur', 28.6, 86.77, N),
     ],
     'le restaurant': [
-        ('table-ronde', 12.6, 91.6, 10), ('table-ronde', 27.75, 91.8, 50), ('table-ronde', 27.75, 105.0, 80), ('table-ronde', 21.5, 103.6, 20), ('table-ronde', 12.2, 100.8, 65), ('table-renversee', 30.6, 97.9, 110), ('table-renversee', 21.6, 91.0, 15),
+        ('table-ronde', 12.6, 91.6, 10), ('table-ronde', 27.75, 91.8, 50), ('table-ronde', 27.75, 105.0, 80), ('table-ronde', 21.5, 103.6, 20), ('table-ronde', 12.2, 100.8, 65), ('table-renversee', 28.6, 98.4, 110), ('table-renversee', 21.6, 91.0, 15),
         ('fourneau-brique', 13.6, 108.0, N), ('buffet', 17.4, 108.78, N), ('comptoir', 25.4, 88.2, S), ('cage-oiseau', 27.75, 91.8, 0), ('cage-oiseau', 21.5, 103.6, 40), ('ampoule', 18.6, 97.4, 0), ('ampoule', 12.6, 91.6, 0), ('ampoule', 30.6, 104.4, 0),
         ('sacs-jute', 32.9, 106.6, O), ('jarres', 10.0, 104.6, E),
     ],
@@ -265,10 +263,11 @@ MEUBLES = {
     ],
     'les rues': [
         ('tas-caisses-abime', 84, 60, 90), ('bidon-allume', 79.6, 66, E),
-        ('berline', 103.4, 86.4, 78), ('echafaudage', 109.96, 91.2, O), ('charrette', 99.4, 92.4, 195), ('velo', 84.4, 62.6, 100), ('valises', 84.8, 47.2, 20), ('corbeilles', 32.2, 57.0, E), ('jarres', 32.0, 44.6, E),
-        ('baquets', 80.2, 63.4, E), ('planches-kit', 32.0, 47.2, 84), ('planches-kit', 55.0, 40.9, 10), ('cages', 80.4, 45.0, E),
+        ('berline', 103.4, 86.4, 78), ('echafaudage', 109.96, 86.2, O), ('charrette', 99.4, 92.4, 195), ('velo', 84.4, 62.6, 100), ('valises', 84.8, 47.2, 20), ('corbeilles', 32.2, 57.0, E), ('jarres', 32.0, 44.6, E),
+        ('baquets', 80.2, 63.4, E), ('planches-kit', 32.0, 47.2, 84), ('planches-kit', 35.0, 92.8, 90), ('cages', 80.4, 45.0, E),
     ],
 }
+CASSABLES = {'tas-caisses', 'tas-caisses-abime', 'bidon', 'bidon-allume', 'cloison', 'cloison-abimee', 'palissade', 'palissade-abimee'}
 MEUBLES_NOMS = {m[0] for l in MEUBLES.values() for m in l} | {'caisses', 'etal', 'grue', 'borne', 'banian', 'arbre'}
 PLANTES = {'herbe', 'fougere', 'mousse-fougeres', 'arbuste', 'bambou'}
 VIDE = (49, 50, 71, 73)                                         # le vide de la mezzanine

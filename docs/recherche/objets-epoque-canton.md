@@ -2,9 +2,9 @@
 
 Demande du porteur, 2026-12-25 : partir d'images de la Chine des années 50, en tirer les objets, les abîmer ensuite. Ici, ce que chaque image montre, sa date, et ce que j'en ai fait. **Liens seulement : aucune image n'est dans le dépôt**, les objets sont redessinés par script.
 
-Degré de certitude, ici : **vu** = sur une photo de Canton ; **voisin** = photo ou texte d'une ville proche (Hong Kong, Wuhan) ou d'une autre date ; **texte** = décrit, sans image ; **supposé** = aucune source trouvée, à confirmer. Les fiches de la page n'ont que trois mots : `vu` (vu ou voisin), `décrit` (texte), `supposé`.
+Degré de certitude, ici : **vu** = sur une photo de Canton ; **voisin** = photo ou texte d'une ville proche (Hong Kong, Wuhan, Shanghai) ou d'une autre date ; **texte** = décrit, sans image ; **supposé** = aucune source trouvée, à confirmer. Les fiches de la page n'ont que trois mots : `vu` (vu ou voisin), `décrit` (texte), `supposé`.
 
-Cette page couvre les premiers objets, façades et outils des porteurs. Les autres (quai, ateliers, auberge, restaurant, armes) s'appuient sur `EPOQUE.md`, la référence de la session d'histoire ; leurs pages regardées sont listées à la fin.
+Cette page couvre les premiers objets, façades et outils des porteurs. Les autres (quai, ateliers, auberge, restaurant, armes) s'appuient sur `EPOQUE.md`, la référence de la session d'histoire (branche `claude/histoire-du-quartier-36c2fe`) ; leurs pages regardées sont listées à la fin.
 
 ## Photos regardées
 
@@ -48,6 +48,7 @@ Cette page couvre les premiers objets, façades et outils des porteurs. Les autr
 | **Mât de levage en troncs et bambous** | [Des mâts de levage en bois faits sur place, 1958, mais à Wuhan](http://szfzg.wuhan.gov.cn/book/dfz/bookread/id/1027/category_id/385205.html) ; [port de Canton surtout à bras d'homme avant 1949](https://www.sohu.com/a/359535722_120297455). La grande grue d'acier du premier lot n'avait aucune source | voisin ; sa hauteur (14 m) vient du plan, pas d'une photo |
 | Balance à fléau, fourneau de terre, billot, meuble d'herboriste, tabourets (cuisine et étal) | Aucune photo de Canton trouvée pour ces dates | **supposé** |
 | Bornes de fonte | Aucune photo assez nette | **supposé** |
+| La pompe de la place | [Bornes-fontaines publiques de Canton](https://www.gzzx.gov.cn/xxyd/gywhyc/202412/t20241217_166487.htm), page lue par la session d'histoire ; aucune pompe à bras trouvée | texte ; forme libre |
 
 ## Limites
 
@@ -59,6 +60,8 @@ Cette page couvre les premiers objets, façades et outils des porteurs. Les autr
 
 Aucune image enregistrée. « Résumé » : lu dans les résultats d'une recherche, page non ouverte.
 
-- Rue et port : [charrette](https://www.hpcbristol.sjtu.edu.cn/visual/Ro-n0386), [bateaux-logis](https://www.hpcbristol.sjtu.edu.cn/visual/Ro-n0427), [cages](https://www.hpcbristol.sjtu.edu.cn/visual/Hv40-36), [vélos](https://www.hpcbristol.sjtu.edu.cn/visual/FH01-317), [triporteur, 1971](https://library.ucsd.edu/dc/object/bb4203242t).
-- Pistolet : [TT](https://en.wikipedia.org/wiki/TT_pistol). Fusil à pompe : [fusil court à garde](https://www.americanrifleman.org/content/i-have-this-old-gun-winchester-model-12-riot-gun), [vente d'un exemplaire](https://www.rockislandauction.com/detail/4090/1629/winchester-model-12-slide-action-riot-gun-with-box). Fusil d'assaut : [Type 56](https://en.wikipedia.org/wiki/Type_56_assault_rifle) (résumé). Les marques de ces armes ne sont ni gravées ni citées dans le jeu.
-- Ateliers et logements : [soufflet](https://en.wikipedia.org/wiki/Bellows), [tour à pédale](https://core77.com/posts/56566/Unexpected-Design-Check-Out-How-This-Traditional-Chinese-Foot-Powered-Lathe-Works), [tablettes d'ancêtres](https://www.horniman.ac.uk/object/nn8526) (résumés).
+- Rue et port : charrette ([une](https://www.hpcbristol.net/visual/Ro-n0386), [deux](https://www.hpcbristol.net/visual/Ro-n0427), Shanghai, 1937 : voisin) ; [bateau-logis à toit cintré](https://www.hpcbristol.net/visual/Hv40-36) (Canton, vers 1893) ; [cages de bambou](https://www.hpcbristol.net/visual/FH01-317) (Hong Kong, 1933 : voisin) ; vélos : la scène de rue de 1965, plus haut ; [triporteurs chargés](https://library.ucsd.edu/dc/object/bb4203242t) (octobre 1971, ville non vérifiée).
+- Pistolet : [TT](https://en.wikipedia.org/wiki/TT_pistol). Fusil de chasse à deux canons : [fabriques chinoises de fusils de chasse, 1952 à 1955](https://www.toutiao.com/article/6707956761887769100/) (page lue par la session du son, sans références ; deux canons avant 1960 : probable, pas prouvé ; rien trouvé à Canton). Fusil d'assaut : [Type 56](https://en.wikipedia.org/wiki/Type_56_assault_rifle) (résumé). Les marques de ces armes ne sont ni gravées ni citées dans le jeu.
+- Ateliers et logements : [soufflet](https://en.wikipedia.org/wiki/Bellows), [tablettes d'ancêtres](https://www.horniman.ac.uk/object/nn8526) (résumés).
+
+Retiré après relecture, le 2026-12-26 : le tour à pédale (la page trouvée montre un tour à bois du Hebei, et le tour à pied n'est attesté à Canton que pour le jade) ; les trois tours de prêteurs sur gages (`EPOQUE.md` n'en garde aucune).

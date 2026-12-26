@@ -434,24 +434,6 @@ def maison(nom, d, sorte):
     return o
 
 
-def tour_pret(d):
-    """La tour de l'ancien prêteur sur gages, au-dessus des toits : 6 × 6 × 15 m, pied de granit, brique grise, petites fenêtres à barreaux."""
-    o = Objet('tour-pret', d, 0.55)
-    b = Rep(o, mat='brique', teinte='brut', mousse=0.5)
-    for a in (0, 90, 180, 270):
-        f = b.place(ry=a).place(0, 0, 3)
-        trous = [(u - 0.25, u + 0.25, y, y + 1.0) for y in (5.5, 8.5, 11.5) for u in (-1.5, 1.5)]
-        f.mur(6, 14, 0.3, lambda u, y: 2 if y > 13.2 - 2.4 * d * max(0, onde(u * 0.7 + a, 1.0, 9) - 0.35) else 0 if any(p < u < q and r < y < s for p, q, r, s in trous) else 1, u0=-3, cu=0.25, cy=0.25)
-        f.avec(mat='dalle').bloc(-3.05, 3.05, 0, 1.4, 0, 0.08, 0.03, 'fhgd', pas=1.5)
-        for p, q, r, s in trous:
-            f.avec(mat='enduit', teinte='charbon', ton=0.3).rect((p, r, -0.35), (q, r, -0.35), (p, s, -0.35))
-            for k in range(3):
-                f.avec(mat='rouille').barre((p + 0.125 + 0.125 * k, r, -0.1), (p + 0.125 + 0.125 * k, s, -0.1), 0.025)
-            f.avec(mat='dalle').bloc(p - 0.08, q + 0.08, r - 0.12, r, 0, 0.07, 0.01, 'fgdhb')
-        f.avec(mat='beton').bloc(-3.12, 3.12, 10.6, 10.8, 0, 0.12, 0.02, 'fhbgd', pas=2)
-    return o
-
-
 def rang(nom, d, graine, debut, fin):
     """Dalles de la rue : au milieu d'une rue un rang sur deux déborde sur le module voisin ; aux deux bouts, il s'arrête au mur."""
     return dalles(nom, d, graine, [*([-2.0] if debut else []), -1.0, 1.0, *([2.0] if fin else [3.0])])
@@ -480,7 +462,6 @@ OBJETS.update({
     'sol-carreau-a': lambda d: carrelage('sol-carreau-a', d, 'dalle', 'ciment', 0.5, 3), 'sol-carreau-b': lambda d: carrelage('sol-carreau-b', d, 'dalle', 'ciment', 0.5, 4),
     'plancher-a': lambda d: plancher(d, 'plancher-a'), 'plancher-b': lambda d: plancher(d, 'plancher-b'), 'terrasse': terrasse, 'toit': lambda d: toit('toit', d), 'toit-creve': lambda d: toit('toit-creve', d, True), 'toit-latte': plafond_etage,
     'maison-planches': lambda d: maison('maison-planches', d, 'planches'), 'maison-porte': lambda d: maison('maison-porte', d, 'porte'), 'maison-muree': lambda d: maison('maison-muree', d, 'muree'), 'maison-eventree': lambda d: maison('maison-eventree', d, 'eventree'),
-    'tour-pret': tour_pret,
     'rue-a': lambda d: rang('rue-a', d, 1, False, False), 'rue-b': lambda d: rang('rue-b', d, 2, False, False), 'rue-debut': lambda d: rang('rue-debut', d, 3, True, False), 'rue-fin': lambda d: rang('rue-fin', d, 4, False, True), 'rue-seule': lambda d: rang('rue-seule', d, 5, True, True),
 })
 
@@ -513,8 +494,8 @@ FICHES = [
     fiche('Murs de brique grise', _m('mur-brique'), "les ateliers, l'entrepôt", 'avant, pendant', 'vu', "Brique grise sur un pied de granit, fait pour les crues. Les lucarnes sont hautes et barrées : on y gardait du cuivre et du riz."),
     fiche('Murs enduits', _m('mur-enduit'), "le marché couvert, l'auberge, les logements, le restaurant", 'avant, après', 'vu', "Une croûte de chaux sur la brique, une teinte par maison. Quarante ans de pluie l'ont fait tomber par plaques ; les volets sont restés clos."),
     fiche('Murs de la halle', _m('mur-halle') + ['fronton-halle'], 'la halle aux poissons', 'avant, après', 'supposé', "Dedans, de la faïence à hauteur de taille, pour laver à grande eau. Le cadre du fronton portait le nom de la halle : il attend un mot relu."),
-    fiche('Étages', _m('etage-enduit') + _m('etage-brique') + ['corniche'], "le marché couvert, l'auberge, les logements", 'avant, pendant', 'vu', "Des fenêtres à petits verres de couleur, comme dans les maisons aisées du quartier. Le souffle en a cassé plus de la moitié."),
-    fiche('Grandes baies', ['linteau-a', 'linteau-b', 'jambage'], 'toutes les entrées', 'avant, après', 'supposé', "Un encadrement de granit et une imposte de bois. Les planches de fermeture ont brûlé dans les poêles le premier hiver."),
+    fiche('Étages', _m('etage-enduit') + _m('etage-brique') + ['corniche'], "le marché couvert, l'auberge, les logements", 'avant, pendant', 'décrit', "Des fenêtres à petits verres de couleur, comme dans les maisons aisées du quartier. Le souffle en a cassé plus de la moitié."),
+    fiche('Grandes baies', ['linteau-a', 'linteau-b', 'jambage'], 'toutes les entrées', 'avant, après', 'supposé', "Un encadrement de granit et une imposte de bois. Les planches de fermeture ont brûlé dans les fourneaux le premier hiver."),
     fiche('Escalier du marché', ['escalier-A'], 'le marché couvert', 'avant', 'supposé', "Huit mètres de large : les porteurs montaient et descendaient sans se croiser. Les marches sont creusées au milieu."),
     fiche('Escaliers des maisons', ['escalier-C', 'escalier-B', 'escalier-D', 'palier-B'], "les logements, la terrasse, l'entrepôt", 'avant, pendant', 'supposé', "Bois chez les familles, granit pour la terrasse, béton à l'entrepôt. Ce qui est tombé des murs a roulé dessus."),
     fiche('Ponts et garde-corps', ['rambarde', 'pilier-pont', 'poutre'], 'les rues, entre les étages', 'avant, pendant', 'supposé', "Le chemin des porteurs, au-dessus des charrettes. Des dés de granit, des lisses de bois ; les plus abîmées ont été refaites au bambou."),
@@ -525,5 +506,4 @@ FICHES = [
     fiche('Planchers et plafonds', ['plancher-a', 'plancher-b', 'poutre-bois'], 'les étages', 'avant', 'supposé', "Des lames sur des troncs à peine équarris. On voit d'en bas quelles pièces ont pris l'eau."),
     fiche('Toits crevés', ['toit-creve', 'toit', 'toit-latte', 'terrasse'], 'tous les bâtiments', 'avant, pendant, après', 'supposé', "Des tuiles sur des chevrons. Où le souffle les a soufflées, le jour entre, la pluie aussi : c'est là que ça repousse."),
     fiche('Maisons closes', _m('maison-'), 'le tour du quartier', 'avant, pendant, après', 'supposé', "Celles où l'on n'entre pas : planches clouées, porte à rondins, entrée murée avec la brique des gravats, façade soufflée."),
-    fiche('Tour du prêteur sur gages', ['tour-pret'], 'au-dessus des toits', 'avant', 'vu', "Un coffre-fort de brique, plus haut que tout le reste, où l'on gardait les biens des autres. Personne n'a réussi à l'ouvrir."),
 ]

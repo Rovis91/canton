@@ -31,17 +31,19 @@ export interface Quartier {
   fiches: Fiche[]
 }
 
-/** Une pièce d'arme : sa place au repos, et sa course entière (mètres, degrés autour de l'axe x). */
+/** Une pièce d'arme : sa place au repos, et sa course entière (mètres, degrés autour d'un axe). */
 export interface Piece {
   place: Trio
   glisse?: Trio
-  pivote?: ['x', number]
+  pivote?: ['x' | 'y', number]
 }
 export interface Arme {
   nom: string
   bouche: Trio
   ejection: Trio
   oeil: Trio
+  /** Le chemin d'une cartouche tirée de la chambre, arme ouverte. */
+  sortie?: Trio
   pieces: Record<string, Piece>
 }
 export interface Armes {

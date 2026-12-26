@@ -114,6 +114,7 @@ try {
     ecrireListe()
   })
   el('vider').addEventListener('click', () => {
+    if (!aRevoir.size || !confirm('Vider la liste « À revoir » ?')) return
     aRevoir.clear()
     ecrireListe()
   })

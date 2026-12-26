@@ -753,55 +753,6 @@ def etabli(d):
     return o
 
 
-def tour_pedale(d):
-    """Un tour à pédale : bâti de bois, volant de fonte entraîné au pied, une bassine de cuivre restée montée sur le nez de l'arbre."""
-    o = Objet('tour-pedale', d)
-    b, f = Rep(o, mat='bois', teinte='brun', usure=0.65), Rep(o, mat='rouille', teinte='charbon', usure=0.6)
-    for x in (-0.62, 0.62):                                  # les deux chevalets et le banc à deux jumelles
-        for s in (-1, 1):
-            b.barre((x, 0, 0.26 * s), (x, 0.80, 0.10 * s), 0.075)
-        b.boite(x - 0.035, x + 0.035, 0.10, 0.17, -0.25, 0.25, 'gdhb', long='w')
-    for z in (-0.075, 0.075):
-        b.bloc(-0.74, 0.74, 0.78, 0.90, z - 0.035, z + 0.035, 0.01)
-    y = 1.08                                                 # l'axe de l'arbre
-    for x in (-0.60, -0.24):
-        b.bloc(x - 0.045, x + 0.045, 0.72, 1.17, -0.075, 0.075, 0.015)
-    f.tube([(-0.70, y, 0), (-0.14, y, 0)], 0.022, 7, bouts=True)
-    b.place(-0.42, y, 0, rz=90).tour([(0.03, -0.055), (0.085, -0.055), (0.07, -0.01), (0.07, 0.01), (0.055, 0.055), (0.03, 0.055)], 12)      # la poulie à gradins
-    b.place(-0.15, y, 0, rz=-90, ton=0.6).tour([(0.075, 0), (0.09, 0.03), (0.06, 0.12), (0, 0.125)], 10)     # la forme de bois
-    i0 = len(o.tris)
-    c = cuivre(o, d > 0.5).place(-0.04, y, 0, rz=90)
-    c.tour([(0, -0.02), (0.09, -0.02), (0.165, 0.05), (0.205, 0.13), (0.215, 0.13), (0.172, 0.045), (0.095, -0.03), (0, -0.03)], 14)
-    cabosse(o, i0, (-0.15, y + 0.17, 0.10), 0.15, (0.02, -0.075 * d, -0.04 * d))
-    if d > 0.5:                                              # la contre-pointe a glissé et basculé sur le banc
-        q = b.place(0.45, 0.905, 0.0, rz=-12)
-    else:
-        q = b.place(0.30, 0.90, 0)
-    q.bloc(-0.06, 0.06, -0.10 if d <= 0.5 else 0, 0.25, -0.07, 0.07, 0.015)
-    f.place(*((0.45, 0.905, 0) if d > 0.5 else (0.30, 0.90, 0)), rz=-12 if d > 0.5 else 0).tube([(-0.16, 0.18, 0), (-0.11, 0.18, 0), (0.12, 0.18, 0)], [0.003, 0.018, 0.018], 6, bouts=True)
-    b.boite(-0.14, 0.24, 0.98, 1.01, 0.20, 0.25, 'frgdhb'); b.barre((0.05, 0.86, 0.09), (0.05, 0.99, 0.22), 0.045)      # l'appui de l'outil
-    v = f.place(-0.42, 0.44, 0.0, rx=90)                      # le volant
-    R = 0.31
-    v.tube(rond(R, 18), 0.024, 5)
-    for k in range(6):
-        a = TAU * k / 6
-        v.barre((0, 0, 0), ((R - 0.01) * math.cos(a), 0, (R - 0.01) * math.sin(a)), 0.03, 0.018)
-    v.place(0, 0, 0).tube([(0, -0.16, 0), (0, 0.16, 0)], 0.02, 6, bouts=True)
-    for z in (-0.17, 0.17):                                  # ses deux paliers
-        b.boite(-0.62, 0.62, 0.40, 0.46, z - 0.02, z + 0.02, 'frhb')
-    if d < 0.7:
-        for s in (-1, 1):
-            Rep(o, mat='ecorce', teinte='cuir').tube([(-0.42 + 0.075 * s, y, 0), (-0.42 + (R + 0.02) * s, 0.46, 0)], 0.008, 4)
-    else:                                                    # la corde a lâché
-        Rep(o, mat='ecorce', teinte='pourri').tube([(-0.36, y + 0.05, 0.01), (-0.33, 0.92, 0.10), (-0.30, 0.74, 0.14), (-0.32, 0.60, 0.13)], 0.009, 4)
-    f.tube([(-0.42, 0.44, 0.16), (-0.42, 0.40, 0.21), (-0.36, 0.07, 0.24)], 0.011, 5)
-    b.place(0.60, 0.05, 0.22, rz=-2).boite(-1.16, 0.02, -0.012, 0.018, -0.055, 0.055, 'frgdhb')      # la pédale, une longue planche
-    for k in range(3):                                       # copeaux et une bassine ratée au sol
-        roule(cuivre(o, True).place(0.05 + 0.2 * k, 0, 0.02 - 0.09 * k, ry=50 * k), 0.09, 0.022, 1.2, 7)
-    o.volume((0, 0.46, 0), (1.5, 0.92, 0.55)); o.volume((-0.33, 1.1, 0), (0.75, 0.40, 0.42)); o.volume((0.42, 1.03, 0), (0.36, 0.26, 0.2))
-    return o
-
-
 def enclume(d):
     """L'enclume du batteur de cuivre sur son billot, et ses maillets de bois."""
     o = Objet('enclume', d)
@@ -1548,7 +1499,7 @@ def mousse_fougeres(d):
 OBJETS = {
     'lit': lit, 'fourneau-terre': fourneau_terre, 'autel': autel, 'couture': couture, 'menage': menage, 'socques': socques, 'chaises-bambou': chaises_bambou,
     'buffet': buffet, 'seuil-bol': seuil_bol, 'banian': banian, 'puits': puits, 'table-pierre': table_pierre, 'ratelier': ratelier, 'linge': linge,
-    'etabli': etabli, 'tour-pedale': tour_pedale, 'enclume': enclume, 'forge': forge, 'cuivres': cuivres, 'table-ronde': table_ronde,
+    'etabli': etabli, 'enclume': enclume, 'forge': forge, 'cuivres': cuivres, 'table-ronde': table_ronde,
     'table-renversee': table_renversee, 'fourneau-brique': fourneau_brique, 'comptoir': comptoir, 'cage-oiseau': cage_oiseau, 'ampoule': ampoule,
     'tableau-clefs': tableau_clefs, 'malles': malles, 'armoire': armoire, 'paravent': paravent, 'planches-kit': planches_kit, 'colis': colis,
     'racines-mur': racines_mur, 'lierre': lierre, 'mousse-fougeres': mousse_fougeres,
@@ -1562,15 +1513,15 @@ FICHES = [
          pourquoi='Chaque famille avait le sien, face à la porte. Les pillards ont cherché de l’argent derrière la tablette : un pied a cédé, la cendre s’est répandue.'),
     dict(nom='Machine à coudre à pédale', modeles=['couture'], lieu='les logements hauts', temps='avant', source='supposé',
          pourquoi='Une couturière travaillait chez elle, à l’étage, près de la fenêtre. Trop lourde pour l’escalier, la machine n’a tenté aucun pillard ; l’ouvrage y pend encore.'),
-    dict(nom='Bassine, thermos, lampe', modeles=['menage'], lieu='les logements', temps='avant', source='supposé',
+    dict(nom='Bassine, thermos, lampe', modeles=['menage'], lieu='les logements, l’auberge', temps='avant', source='supposé',
          pourquoi='Ni robinet ni lumière sûre dans ces maisons : l’eau bouillie se gardait au thermos, la toilette se faisait à la bassine, la lampe servait aux pannes.'),
     dict(nom='Socques de bois', modeles=['socques'], lieu='le seuil des logements', temps='avant, pendant', source='décrit',
          pourquoi='On les laissait à la porte pour entrer. Le matin des bombes, la famille est partie sans les remettre : on ne court pas en socques sur du granit.'),
-    dict(nom='Chaises de bambou', modeles=['chaises-bambou'], lieu='les logements, la terrasse', temps='avant', source='supposé',
+    dict(nom='Chaises de bambou', modeles=['chaises-bambou'], lieu='les logements, la mezzanine, le toit-terrasse, l’auberge', temps='avant', source='supposé',
          pourquoi='Le soir, on les sortait pour chercher l’air du canal. Le bambou a séché quarante ans : un tabouret a lâché tout seul, la chaise ne porterait plus personne.'),
-    dict(nom='Buffet à vaisselle', modeles=['buffet'], lieu='la cuisine des logements', temps='avant, après', source='supposé',
+    dict(nom='Buffet à vaisselle', modeles=['buffet'], lieu='la cuisine des logements, le restaurant', temps='avant, après', source='supposé',
          pourquoi='Ses portes à claire-voie laissaient passer l’air et arrêtaient les mouches. Les pillards ont vidé le bas, où l’on cachait le riz, et cassé le reste.'),
-    dict(nom='Bol devant une porte murée', modeles=['seuil-bol'], lieu='une porte murée des logements', temps='après', source='supposé',
+    dict(nom='Bol devant une porte murée', modeles=['seuil-bol'], lieu='la cour au banian, une porte murée', temps='après', source='supposé',
          pourquoi='Derrière ce mur, il y a quelqu’un des leurs. La famille a posé le bol et trois bâtons d’encens avant de passer en face ; personne n’est revenu les rallumer.'),
     dict(nom='Le grand banian', modeles=['banian'], lieu='la cour au banian', temps='avant, après', source='supposé',
          pourquoi='Il donnait déjà son ombre à la table et au puits. Plus personne ne coupe ses racines depuis quarante ans : il a pris toute la cour et avale une fenêtre.'),
@@ -1580,44 +1531,42 @@ FICHES = [
          pourquoi='Les anciens y jouaient aux échecs à l’ombre du banian. La partie du dernier matin n’a pas été finie ; deux pions ont roulé par terre.'),
     dict(nom='Râtelier de fusils de bois', modeles=['ratelier'], lieu='la cour au banian', temps='avant', source='décrit',
          pourquoi='La milice du quartier s’exerçait dans cette cour avec des fusils taillés dans une planche. Ils ne tirent pas : personne n’a pris la peine de les voler.'),
-    dict(nom='Linge sur ses perches', modeles=['linge'], lieu='la cour au banian, la terrasse', temps='pendant', source='supposé',
+    dict(nom='Linge sur ses perches', modeles=['linge'], lieu='la cour au banian, le toit-terrasse, la terrasse de l’auberge', temps='pendant', source='supposé',
          pourquoi='La lessive du matin des bombes, tirée du puits et mise à sécher dans la cour. On enfilait la perche dans les manches ; il en reste des lambeaux.'),
-    dict(nom='Établi', modeles=['etabli'], lieu='les ateliers', temps='avant, après', source='décrit',
+    dict(nom='Établi', modeles=['etabli'], lieu='les ateliers', temps='avant, après', source='supposé',
          pourquoi='Les batteurs de cuivre de la coopérative y finissaient bouilloires et louches. Les pillards ont pris le métal et laissé les outils et les chutes.'),
-    dict(nom='Tour à pédale', modeles=['tour-pedale'], lieu='les ateliers', temps='avant', source='décrit',
-         pourquoi='Aucun moteur dans l’atelier : le pied lançait le volant. Une bassine était montée ce matin-là ; elle a verdi sur sa forme de bois.'),
-    dict(nom='Enclume et maillets', modeles=['enclume'], lieu='les ateliers', temps='avant', source='décrit',
+    dict(nom='Enclume et maillets', modeles=['enclume'], lieu='les ateliers', temps='avant', source='supposé',
          pourquoi='Le cuivre se battait à froid, au maillet de bois pour ne pas le marquer. L’enclume pesait trop lourd pour ceux qui ont vidé l’atelier.'),
     dict(nom='Forge froide', modeles=['forge'], lieu='les ateliers', temps='avant, pendant', source='supposé',
          pourquoi='On y recuisait le cuivre durci par le marteau. Le souffle, venu du port, a crevé la hotte du côté est et fait tomber les briques du bord.'),
     dict(nom='Tas de cuivres crevés', modeles=['cuivres'], lieu='les ateliers', temps='après', source='décrit',
          pourquoi='Le rebut des pillards : ils ont écrasé les pièces pour en porter plus, puis laissé les plus percées. Le vert-de-gris est venu avec la pluie.'),
-    dict(nom='Table dressée', modeles=['table-ronde'], lieu='le restaurant', temps='avant, pendant', source='supposé',
-         pourquoi='Un matin de marché, la maison de thé était pleine. On s’est levé d’un coup : la théière, les bols et les paniers sont là où on les a reposés.'),
-    dict(nom='Table renversée', modeles=['table-renversee'], lieu='le restaurant, vers la porte', temps='pendant', source='supposé',
+    dict(nom='Table dressée', modeles=['table-ronde'], lieu='le restaurant, l’auberge', temps='avant, pendant', source='supposé',
+         pourquoi='Un matin de marché, on déjeunait à la maison de thé comme à l’auberge. On s’est levé d’un coup : la théière, les bols et les paniers sont là où on les a reposés.'),
+    dict(nom='Table renversée', modeles=['table-renversee'], lieu='le restaurant, vers la porte ; l’auberge', temps='pendant', source='supposé',
          pourquoi='Entre la salle et la rue, on a couru sans contourner les tables. Celle-ci s’est couchée avec le déjeuner de quatre personnes.'),
     dict(nom='Fourneau à trois trous', modeles=['fourneau-brique'], lieu='la cuisine du restaurant', temps='avant', source='supposé',
          pourquoi='Il fallait trois feux à la fois pour servir la salle : un pour la poêle, deux pour les paniers à vapeur. La cendre du dernier matin a coulé des bouches.'),
-    dict(nom='Comptoir de la maison de thé', modeles=['comptoir'], lieu='le restaurant, près de l’entrée', temps='avant, après', source='supposé',
-         pourquoi='On y comptait au boulier. Les grandes bouilloires ont été volées pour leur cuivre ; celle-ci avait le flanc crevé, on l’a laissée sur le comptoir.'),
+    dict(nom='Comptoir de la maison de thé', modeles=['comptoir'], lieu='le restaurant, près de l’entrée ; l’auberge', temps='avant, après', source='supposé',
+         pourquoi='On y comptait au boulier, au restaurant comme à l’auberge. Les grandes bouilloires ont été volées pour leur cuivre ; celle-ci avait le flanc crevé, on l’a laissée.'),
     dict(nom='Cages à oiseau', modeles=['cage-oiseau'], lieu='le restaurant, au plafond', temps='avant, pendant', source='supposé',
          pourquoi='Les habitués venaient au thé avec leur oiseau et pendaient la cage au-dessus de la table. Quelqu’un a pris le temps d’ouvrir une porte.'),
-    dict(nom='Ampoule sous abat-jour', modeles=['ampoule'], lieu='le restaurant, les boutiques', temps='avant', source='supposé',
+    dict(nom='Ampoule sous abat-jour', modeles=['ampoule'], lieu='le restaurant, l’auberge', temps='avant', source='supposé',
          pourquoi='Les commerces avaient le courant avant les logements. Elle s’est éteinte avec la centrale, le matin des bombes, et n’a plus servi.'),
     dict(nom='Tableau de clefs', modeles=['tableau-clefs'], lieu='l’entrée de l’auberge', temps='avant, pendant', source='supposé',
          pourquoi='Presque toutes les clefs manquent : les voyageurs sont partis avec, sans repasser par l’entrée. Celles qui restent sont celles des chambres vides.'),
-    dict(nom='Malles de voyageurs', modeles=['malles'], lieu='l’auberge, les chambres', temps='avant, après', source='supposé',
+    dict(nom='Malles de voyageurs', modeles=['malles'], lieu='l’auberge, les chambres, la mezzanine', temps='avant, après', source='supposé',
          pourquoi='Marchands et bateliers ont fui sans leurs bagages. Les pillards ont ouvert les malles sur place, tiré le linge et gardé ce qui se vendait.'),
     dict(nom='Armoire de bois sculpté', modeles=['armoire'], lieu='l’auberge, la grande chambre', temps='avant, après', source='supposé',
          pourquoi='Un meuble de négociant, racheté pour la meilleure chambre. Trop large pour l’escalier : les pillards ont arraché une porte et laissé le reste.'),
-    dict(nom='Paravent crevé', modeles=['paravent'], lieu='l’auberge haute', temps='avant', source='supposé',
+    dict(nom='Paravent crevé', modeles=['paravent'], lieu='l’auberge haute, les logements hauts', temps='avant', source='supposé',
          pourquoi='Il coupait une chambre en deux quand l’auberge était pleine. L’humidité du canal a mangé le papier ; il ne cache plus personne.'),
     dict(nom='Planches d’une barricade', modeles=['planches-kit'], lieu='les passages à barricader', temps='après', source='supposé',
          pourquoi='Du bois clair et de la corde blonde : cela vient d’en face, scié à la main et descendu par le câble. C’est le seul bois neuf du quartier.'),
     dict(nom='Livraison du panier', modeles=['colis'], lieu='le quai, au pied du panier', temps='après', source='supposé',
          pourquoi='Ce que les tiens t’envoient contre ta commande : papier brun, ficelle, bande bouillie, flacon bouché de liège. En face, on emballe comme avant.'),
-    dict(nom='Racines sur un mur', modeles=['racines-mur'], lieu='les murs autour de la cour au banian', temps='après', source='supposé',
-         pourquoi='Un figuier a germé en haut du mur, dans une brique descellée par le souffle. Ses racines cherchent le sol humide de la cour depuis quarante ans.'),
+    dict(nom='Racines sur un mur', modeles=['racines-mur'], lieu='les murs autour de la cour au banian, les ateliers', temps='après', source='supposé',
+         pourquoi='Un figuier a germé en haut du mur, dans une brique descellée par le souffle. Ses racines cherchent un sol humide depuis quarante ans.'),
     dict(nom='Rideau de lianes', modeles=['lierre'], lieu='les toits et plafonds crevés, la verrière du marché', temps='après', source='supposé',
          pourquoi='Là où le souffle a ouvert le toit, la pluie et le jour sont entrés. Les lianes descendent par le trou, plus longues où il pleut le plus.'),
     dict(nom='Fougères entre les dalles', modeles=['mousse-fougeres'], lieu='le marché couvert, la cour au banian', temps='après', source='supposé',

@@ -274,76 +274,75 @@ MOYENNE = ([(0.0056, 0), (0.0056, 0.0012), (0.0048, 0.0020), (0.0056, 0.0032), (
            [(0.0039, 0.0387), (0.0038, 0.0425), (0.0029, 0.0490), (0.0014, 0.0545), (0, 0.0558)])
 
 
-# --- Fusil à pompe, forme du Winchester Model 12 : 1,003 m, canon de 508 mm ----------------------------------------------------------------
-CANON_W, TUBE_W = 0.045, 0.016                              # hauteurs des axes du canon et du tube
-BOITE_W = [(0.55, 0), (0.93, 0.05), (1, 0.16), (1, 0.46), (1, 0.84), (0.90, 0.93), (0.52, 0.99), (0, 1)]
-BOIS = demi_rond(6, 0.8)
-CROSSE_W = [((0.000, 0.0005), (0.000, 0.0400), 0.0157), ((0.016, -0.0050), (0.014, 0.0300), 0.0165), ((0.036, -0.0170), (0.032, 0.0215), 0.0170), ((0.058, -0.0360), (0.052, 0.0160), 0.0180),
-            ((0.068, -0.0435), (0.064, 0.0145), 0.0184), ((0.078, -0.0465), (0.076, 0.0145), 0.0186), ((0.090, -0.0440), (0.088, 0.0155), 0.0187), ((0.102, -0.0415), (0.100, 0.0185), 0.0189), ((0.118, -0.0420), (0.116, 0.0205), 0.0198),
-            ((0.200, -0.0780), (0.200, 0.0110), 0.0218), ((0.302, -0.1240), (0.3020, -0.0045), 0.0222)]
+# --- Fusil de chasse à deux canons côte à côte, sans marque : 1,08 m, canons de 710 mm, calibre 12 -----------------------------------------
+AXE_C, ECART_C, BRIS = 0.040, 0.0140, (0, 0.0120, -0.1080)  # hauteur des canons, leur demi-écart à la culasse, la charnière
+BASCULE = [(0.55, 0), (0.90, 0.04), (1, 0.14), (1, 0.50), (1, 0.86), (0.90, 0.95), (0.52, 1), (0, 1)]
+BOIS = demi_rond(8, 0.8)
+CROSSE_C = [((0.000, 0.0000), (0.000, 0.0450), 0.0200), ((0.016, -0.0050), (0.014, 0.0335), 0.0188), ((0.036, -0.0150), (0.032, 0.0240), 0.0178), ((0.060, -0.0290), (0.056, 0.0180), 0.0178),
+            ((0.078, -0.0370), (0.075, 0.0158), 0.0182), ((0.096, -0.0400), (0.094, 0.0160), 0.0186), ((0.120, -0.0430), (0.118, 0.0165), 0.0194), ((0.200, -0.0740), (0.200, 0.0090), 0.0215), ((0.302, -0.1160), (0.3020, -0.0045), 0.0220)]
+DEVANT_C = [((-0.1180, 0.0060), (-0.1180, 0.0390), 0.0240), ((-0.1300, 0.0035), (-0.1300, 0.0395), 0.0258), ((-0.1750, 0.0030), (-0.1750, 0.0395), 0.0258), ((-0.2400, 0.0060), (-0.2400, 0.0395), 0.0248),
+            ((-0.3000, 0.0115), (-0.3000, 0.0390), 0.0222), ((-0.3300, 0.0180), (-0.3300, 0.0380), 0.0165), ((-0.3420, 0.0250), (-0.3420, 0.0365), 0.0080)]
 
 
-def pompe_corps(r):
-    m, nu = r.avec(**BLEUI), r.avec(**NU)
-    c = lambda z, y0=0.0, y1=0.058, h=0.0160: ((z, y0), (z, y1), h)
-    peau(m, BOITE_W, [c(-0.1850, 0.0015, 0.0565, 0.0147), c(-0.1835), c(-0.1520), c(-0.0820), c(-0.0520), c(-0.0380, 0, 0.0570), c(-0.0250, 0, 0.0545), c(-0.0130, 0.0005, 0.0492), c(-0.0040, 0.0015, 0.0425, 0.0158), c(0.0030, 0.002, 0.0385, 0.0150)],
-         lambda i, k: i == 2 and k == 3, nues=(0,))
-    noir(r, -0.0145, 0.0145, 0.0040, 0.0550, -0.1835, -0.1830, 'f')
-    noir(r, -0.0140, 0.0140, 0.0240, 0.0262, -0.1830, -0.0200, 'h')
-    noir(r, -0.0080, 0.0080, -0.0004, 0, -0.1500, -0.0920, 'b')                               # par où l'on glisse les cartouches
-    nu.boite(-0.0070, 0.0070, -0.0009, -0.0004, -0.1420, -0.0920, 'rfgdb')
-    rond(m, CANON_W, -0.1830, [(0.0128, 0), (0.0126, 0.050), (0.0112, 0.250), (0.0104, 0.5085)])
-    bouche(r, CANON_W, -0.6930, 0.0104, 0.0092)
-    rond(m, TUBE_W, -0.1845, [(0.0125, 0), (0.0125, 0.322)])
-    rond(m, TUBE_W, -0.5060, [(0.0125, 0), (0.0138, 0.001), (0.0138, 0.015), (0.0120, 0.018), (0, 0.018)])
-    rond(nu, TUBE_W, -0.5200, [(0.0140, 0), (0.0140, 0.0015)])
-    plaque(m, [(-0.5060, 0.0260), (-0.5060, 0.0370), (-0.5180, 0.0370), (-0.5180, 0.0260)], -0.0060, 0.0060, 0.0010)       # la bride qui tient le tube au canon
-    r.avec(**LAITON).place(0, CANON_W + 0.0100, -0.6860).tour([(0.0012, 0), (0.0022, 0.0018), (0.0014, 0.0036), (0, 0.0040)], 8)
-    bande(m, [(-0.0860, 0.0010), (-0.0800, -0.0130), (-0.0680, -0.0250), (-0.0500, -0.0290), (-0.0320, -0.0265), (-0.0190, -0.0150), (-0.0100, 0.0010)], -0.0058, 0.0058, 0.0032)
-    plaque(m, [(-0.0980, -0.0030), (-0.0060, -0.0030), (-0.0020, 0.0040), (-0.0980, 0.0040)], -0.0095, 0.0095, 0.0010)
-    for s in (1, -1):                                       # la sûreté, un bouton en travers du pontet, et deux goupilles
-        nu.place(s * 0.0050, -0.0110, -0.0775, rz=-90 * s).tour([(0, 0), (0.0032, 0), (0.0032, 0.0022), (0, 0.0024)], 8)
-        for z, y in ((-0.0700, 0.0120), (-0.0240, 0.0180)):
-            nu.place(s * 0.0158, y, z, rz=-90 * s).tour([(0.0022, 0), (0.0022, 0.0006), (0, 0.0007)], 8)
+def tubes(r):
+    """Le repère de chaque canon, de la culasse vers l'avant : les deux se rapprochent de 7 mm jusqu'à la bouche."""
+    return [r.place(s * ECART_C, AXE_C, -0.0600, ry=0.275 * s) for s in (1, -1)]
+
+
+def chasse_corps(r):
+    m, nu = r.avec(**dict(BLEUI, ton=0.56)), r.avec(**NU)
+    c = lambda z, y0, y1, h: ((z, y0), (z, y1), h)
+    peau(m, BASCULE, [c(-0.1155, 0.0015, 0.0250, 0.0220), c(-0.1140, 0, 0.0264, 0.0235), c(-0.0600, 0, 0.0264, 0.0238)], nues=(0,))      # la table, sous les canons
+    peau(m, BASCULE, [c(-0.0600, 0, 0.0525, 0.0238), c(-0.0450, 0, 0.0535, 0.0238), c(-0.0280, 0, 0.0530, 0.0230), c(-0.0120, -0.0005, 0.0500, 0.0215), c(0.0010, -0.0005, 0.0455, 0.0205)])
+    for s in (1, -1):                                       # les coquilles derrière les canons, et le trou de chaque percuteur
+        rond(m, AXE_C, -0.0600, [(0, -0.0240), (0.0085, -0.0200), (0.0130, -0.0105), (0.0142, 0)], 14, s * ECART_C)
+        rond(nu, AXE_C, -0.0602, [(0.0138, 0), (0.0014, 0.0001)], 14, s * ECART_C); rond(r.avec(**SOMBRE), AXE_C, -0.0603, [(0.0014, 0), (0, 0)], 8, s * ECART_C)
+        nu.place(s * 0.0234, BRIS[1], BRIS[2], rz=-90 * s).tour([(0.0052, 0), (0.0052, 0.0006), (0.0044, 0.0010), (0, 0.0011)], 14)         # la charnière
+        for z, y in ((-0.0480, 0.0120), (-0.0200, 0.0200)):
+            nu.place(s * 0.0226, y, z, rz=-90 * s).tour([(0.0024, 0), (0.0024, 0.0010), (0, 0.0012)], 10)
+    nu.boite(-0.0190, 0.0190, 0.0262, 0.0266, -0.1130, -0.0605, 'h'); noir(r, -0.0052, 0.0052, 0.0262, 0.0268, -0.1010, -0.0670, 'h')
+    bande(m, [(-0.0800, 0.0010), (-0.0745, -0.0130), (-0.0630, -0.0250), (-0.0450, -0.0290), (-0.0260, -0.0265), (-0.0110, -0.0170), (0.0120, -0.0045), (0.0300, -0.0125)], -0.0058, 0.0058, 0.0030)
+    bande(nu, [(-0.0340, 0.0000), (-0.0368, -0.0070), (-0.0370, -0.0140), (-0.0350, -0.0200), (-0.0315, -0.0235)], -0.0036, 0.0036, 0.0034)      # la détente du canon gauche
+    bande(m, [(-0.0020, 0.0468), (0.0140, 0.0340), (0.0320, 0.0246), (0.0560, 0.0186)], -0.0062, 0.0062, 0.0020)          # la queue de la bascule, et la sûreté
+    nu.place(0, 0.0268, 0.0290, rx=-24).boite(-0.0036, 0.0036, 0, 0.0030, -0.0070, 0.0070, 'frgdh')
     b = r.avec(**NOYER)
-    peau(b, BOIS, CROSSE_W)
-    ligature(r, BOIS, CROSSE_W, 0.35, 1.05, 5, 0.0009)
-    fente(r, BOIS, CROSSE_W, 3, 0.1, 6.0)
-    fente(r, BOIS, CROSSE_W, 7, 0.2, 3.2)
-    A, B, h = CROSSE_W[-1]
+    peau(b, BOIS, CROSSE_C)
+    ligature(r, BOIS, CROSSE_C, 2.15, 2.85, 5, 0.0009)
+    fente(r, BOIS, CROSSE_C, 3, 1.2, 6.0); fente(r, BOIS, CROSSE_C, 7, 1.2, 4.2)
+    A, B, h = CROSSE_C[-1]
     peau(r.avec(**dict(BLEUI, ton=0.42)), BOIS, [(A, B, h), ((0.3090, A[1] - 0.0005), (0.3090, B[1]), h), ((0.3100, A[1] + 0.0015), (0.3100, B[1] - 0.0015), h - 0.0015)], nues=(1,))
 
 
-def pompe_devant(r):
-    b, m = r.avec(**dict(NOYER, ton=0.40)), r.avec(**BLEUI)
-    L, n, R = 0.150, 14, 0.0205
-    c = lambda z, ray: ((z, TUBE_W - ray), (z, TUBE_W + ray), ray)
-    coupes = [c(-0.4300, 0.0175), c(-0.4270, R)]
-    for k in range(n):                                      # quatorze gorges
-        z = -0.4270 + 0.0065 + (L - 0.013) * (k + 0.5) / n
-        coupes += [c(z - 0.0018, R), c(z, R - 0.0019), c(z + 0.0018, R)]
-    peau(b, demi_rond(5), coupes + [c(-0.2830, R), c(-0.2800, 0.0175)])
-    rond(m, TUBE_W, -0.4295, [(0.0165, 0), (0.0165, 0.006), (0.0128, 0.0075)])
-    rond(m, TUBE_W, -0.2660, [(0.0128, 0), (0.0146, 0.001), (0.0146, 0.016)])
-    r.avec(**NU).boite(-0.0152, -0.0126, 0.0100, 0.0210, -0.2830, -0.1700, 'fgdhb', long='w')                              # la barre qui entraîne la culasse
+def chasse_canons(r):
+    m, nu = r.avec(**BLEUI), r.avec(**NU)
+    for q in tubes(r):
+        rond(q.avec(**BLEUI), 0, 0, [(0.0138, 0), (0.0138, 0.030), (0.0130, 0.070), (0.0113, 0.300), (0.0105, 0.7085)], 16)
+        rond(q.avec(**NU), 0, 0, [(0.0104, 0), (0.0138, 0)], 16); rond(q.avec(**SOMBRE), 0, 0, [(0, 0.030), (0.0104, 0.030), (0.0104, 0)], 16)
+        bouche(q, 0, -0.7100, 0.0105, 0.0092)
+    plaque(m, [(-0.0602, 0.0440), (-0.0602, 0.0534), (-0.7685, 0.0508), (-0.7685, 0.0420)], -0.0042, 0.0042, 0.0006)     # la bande de visée, puis celle de dessous
+    plaque(m, [(-0.3300, 0.0300), (-0.3300, 0.0360), (-0.7685, 0.0360), (-0.7685, 0.0315)], -0.0034, 0.0034, 0.0006)
+    r.avec(**LAITON).place(0, 0.0508, -0.7620).tour([(0.0012, 0), (0.0022, 0.0016), (0.0014, 0.0034), (0, 0.0038)], 8)
+    plaque(nu, [(-0.0690, 0.0280), (-0.0690, 0.0110), (-0.0760, 0.0090), (-0.0940, 0.0110), (-0.1000, 0.0280)], -0.0045, 0.0045, 0.0006)      # le crochet qui verrouille
+    peau(r.avec(**dict(NOYER, ton=0.40)), BOIS, DEVANT_C)
+    fente(r, BOIS, DEVANT_C, 4, 1.2, 4.0)
+    peau(m, BOIS, [((-0.1165, 0.0065), (-0.1165, 0.0385), 0.0236), ((-0.1180, 0.0052), (-0.1180, 0.0392), 0.0247), ((-0.1215, 0.0045), (-0.1215, 0.0393), 0.0253)])      # la ferrure du bois
 
 
-def pompe_culasse(r):
-    plaque(r.avec(**dict(NU, ton=0.5)), [(-0.1500, 0.0265), (-0.0850, 0.0265), (-0.0850, 0.0460), (-0.0900, 0.0500), (-0.1500, 0.0500)], -0.0135, 0.0142, 0.0012)
-    plaque(r.avec(**BLEUI), [(-0.1500, 0.0360), (-0.1200, 0.0360), (-0.1180, 0.0375), (-0.1200, 0.0390), (-0.1500, 0.0390)], 0.0138, 0.0149, 0.0004)
+def chasse_clef(r):
+    r.avec(**NU).tube([(0, 0.0510, -0.0360), (0, 0.0525, -0.0300), (0, 0.0515, -0.0120), (0, 0.0468, 0.0060), (0, 0.0418, 0.0150)], [0.0040, 0.0046, 0.0040, 0.0036, 0.0048], 8, bouts=True)
 
 
-def pompe_detente(r):
-    bande(r.avec(**NU), [(-0.0440, 0.0000), (-0.0468, -0.0070), (-0.0470, -0.0140), (-0.0450, -0.0200), (-0.0415, -0.0235)], -0.0038, 0.0038, 0.0036)
+def chasse_detente(r):
+    bande(r.avec(**NU), [(-0.0560, 0.0000), (-0.0588, -0.0070), (-0.0590, -0.0140), (-0.0570, -0.0200), (-0.0535, -0.0235)], -0.0036, 0.0036, 0.0034)
 
 
-def pompe_cartouche(r):
-    """Étui de carton rouge passé, culot de laiton, bout serti."""
-    a = r.place(0, 0.0383, -0.0870)
-    rond(a.avec(**LAITON), 0, 0, [(0, 0), (0.0108, 0), (0.0108, 0.0014), (0.0101, 0.0018), (0.0101, 0.0125), (0.0099, 0.0130)])
-    rond(a.avec(mat='toile', teinte='verre-rouge', ton=0.22), 0, 0, [(0.0099, 0.0130), (0.0099, 0.0590), (0.0088, 0.0605), (0.0076, 0.0600)])
-    rond(a.avec(mat='toile', teinte='papier', ton=0.45), 0, 0, [(0.0076, 0.0600), (0.0074, 0.0585), (0, 0.0585)])
-    rond(a.avec(**dict(LAITON, ton=0.25)), 0, 0.0001, [(0, 0), (0.0030, 0)], 8)
+def chasse_cartouches(r):
+    """Deux étuis de carton rouge passé, culot de laiton, bout serti."""
+    for a in tubes(r):
+        rond(a.avec(**LAITON), 0, 0.0004, [(0, 0), (0.0110, 0), (0.0110, 0.0014), (0.0101, 0.0018), (0.0101, 0.0125), (0.0099, 0.0130)])
+        rond(a.avec(mat='toile', teinte='verre-rouge', ton=0.5), 0, 0.0004, [(0.0099, 0.0130), (0.0099, 0.0590), (0.0088, 0.0605), (0.0076, 0.0600)])
+        rond(a.avec(mat='toile', teinte='papier', ton=0.45), 0, 0.0004, [(0.0076, 0.0600), (0.0074, 0.0585), (0, 0.0585)])
+        rond(a.avec(**dict(LAITON, ton=0.25)), 0, 0.0006, [(0, 0), (0.0030, 0)], 8)
 
 
 # --- Fusil d'assaut, forme du Type 56 : 874 mm, boîtier usiné, bois plein ------------------------------------------------------------------
@@ -453,7 +452,7 @@ def assaut_balle(r):
     balle(r.place(0.0062, 0.0640, -0.1300), MOYENNE, 0)
 
 
-# --- L'assemblage : place du pivot de chaque pièce, course complète ; angles en degrés autour de x, positif = le haut part vers l'arrière ------
+# --- L'assemblage : place du pivot de chaque pièce, course complète ; angles en degrés ; autour de x, positif = le haut part vers l'arrière ------
 ARMES = {
     'pistolet': dict(nom='Pistolet', longueur=0.195, bouche=(0, AXE_P, -0.1550), ejection=(0.0100, 0.0380, -0.0380), oeil=(0, 0.0455, 0.0600), pieces={
         'pistolet-corps': dict(place=(0, 0, 0)),
@@ -462,12 +461,12 @@ ARMES = {
         'pistolet-detente': dict(place=(0, 0.0070, -0.0320), glisse=(0, 0, 0.004)),
         'pistolet-chargeur': dict(place=(0, -0.0800, 0.0140), glisse=(0, -0.13, 0.0188)),
         'pistolet-balle': dict(place=(0, AXE_P, 0.0085))}),
-    'pompe': dict(nom='Fusil à pompe', longueur=1.003, bouche=(0, CANON_W, -0.6930), ejection=(0.0160, 0.0380, -0.1170), oeil=(0, 0.0600, 0.0600), pieces={
-        'pompe-corps': dict(place=(0, 0, 0)),
-        'pompe-devant': dict(place=(0, TUBE_W, -0.3550), glisse=(0, 0, 0.078)),
-        'pompe-culasse': dict(place=(0, 0.0383, -0.1175), glisse=(0, 0, 0.066)),
-        'pompe-detente': dict(place=(0, 0, -0.0450), pivote=('x', -14)),
-        'pompe-cartouche': dict(place=(0, 0.0383, -0.1170))}),
+    'chasse': dict(nom='Fusil de chasse à deux canons', longueur=1.080, bouche=(0, AXE_C, -0.7700), ejection=(0, 0.0600, -0.0600), oeil=(0, 0.0620, 0.0600), sortie=(0, 0.0850, 0.1360), pieces={
+        'chasse-corps': dict(place=(0, 0, 0)),
+        'chasse-canons': dict(place=BRIS, pivote=('x', -32)),
+        'chasse-clef': dict(place=(0, 0.0520, -0.0300), pivote=('y', 28)),
+        'chasse-detente': dict(place=(0, 0, -0.0570), pivote=('x', -14)),
+        'chasse-cartouches': dict(place=BRIS, pivote=('x', -32))}),
     'assaut': dict(nom="Fusil d'assaut", longueur=0.874, bouche=(0, AXE_A, -0.6000), ejection=(0.0165, 0.0740, -0.1650), oeil=(0, 0.1163, -0.0800), pieces={
         'assaut-corps': dict(place=(0, 0, 0)),
         'assaut-culasse': dict(place=(0, 0.0750, -0.1880), glisse=(0, 0, 0.100)),
@@ -480,8 +479,8 @@ ARMES = {
 
 def piece(r, nom, p, ouvert=0.0):
     """Une pièce dans l'arme, avancée de `ouvert` (0 à 1) sur sa course."""
-    g, a = p.get('glisse', (0, 0, 0)), p.get('pivote', ('x', 0))[1]
-    pose = r.place(*(c + q * ouvert for c, q in zip(p['place'], g)), rx=a * ouvert)
+    g, (axe, a) = p.get('glisse', (0, 0, 0)), p.get('pivote', ('x', 0))
+    pose = r.place(*(c + q * ouvert for c, q in zip(p['place'], g)), **{'r' + axe: a * ouvert})
     globals()[nom.replace('-', '_')](pose.place(*(-c for c in p['place'])))
 
 
@@ -520,8 +519,8 @@ for _arme, _a in ARMES.items():
 FICHES = [
     dict(nom='Pistolet', modeles=['pistolet', 'pistolet-ouvert'], lieu='le panier', temps='avant, pendant',
          pourquoi="L'arme de service d'un officier du poste du quai. Ramassée après les bombes et gardée en face quarante ans : plaquettes retaillées dans du bois, un tour de fil de fer. Le panier l'apporte.", source='décrit'),
-    dict(nom='Fusil à pompe', modeles=['pompe', 'pompe-ouvert'], lieu='le panier', temps='avant',
-         pourquoi="Le fusil du gardien d'un entrepôt du quai, importé avant 1949 : il n'y en avait qu'un. Crosse fendue, serrée au fil de fer par ceux d'en face, qui l'envoient par le panier.", source='supposé'),
+    dict(nom='Fusil de chasse à deux canons', modeles=['chasse', 'chasse-ouvert'], lieu='le panier', temps='avant',
+         pourquoi="L'arme d'un garde des récoltes, pas d'un soldat : il l'avait laissée à l'auberge le matin des bombes. Crosse fendue, serrée au fil de fer par ceux d'en face, qui l'envoient par le panier.", source='décrit'),
     dict(nom="Fusil d'assaut", modeles=['assaut', 'assaut-ouvert'], lieu='le panier', temps='pendant',
-         pourquoi="L'arme neuve des soldats du poste, arrivée avec la guerre. Peu ont servi : ceux d'en face les ont gardées huilées, bois recollés et ficelés, et les envoient par le panier.", source='décrit'),
+         pourquoi="L'arme neuve des soldats du poste, arrivée avec la guerre. Elles ont peu servi ; ceux d'en face les ont gardées huilées, bois recollés et ficelés, et les envoient par le panier.", source='décrit'),
 ]

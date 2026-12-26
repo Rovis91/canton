@@ -18,17 +18,17 @@
 
 - `new DataArrayTexture(données, largeur, hauteur, étages)`. Par défaut : filtres au plus proche, pas de mipmaps, `flipY` faux, `unpackAlignment` 1. Il faut donc demander `LinearFilter`, `LinearMipmapLinearFilter` et `generateMipmaps`. <https://threejs.org/docs/pages/DataArrayTexture.html>
 - Depuis la version 170, `generateMipmaps` à vrai suffit, quel que soit le filtre. <https://github.com/mrdoob/three.js/wiki/Migration-Guide>
-- Une image WebP ne dépasse pas 16 383 pixels de côté (constaté : l'écriture d'une bande de 18 432 px échoue dans Blender) : les couleurs sont empilées (768 × 11 520), les reliefs rangés sur deux colonnes.
-- Les couleurs sont stockées telles quelles et décodées dans le programme par une puissance 2,2 : approximation de la courbe sRGB, la même des deux côtés (`matieres.py` calcule ses moyennes ainsi).
+- Une image WebP ne dépasse pas 16 383 pixels de côté (constaté : l'écriture d'une bande de 18 432 px échoue dans Blender) : les couleurs sont empilées (768 × 16 128 pour 21 matières, le maximum), les reliefs rangés sur deux colonnes.
+- Les couleurs sont stockées telles quelles et décodées dans le programme par une puissance 2,2 : approximation de la courbe sRGB, la même des deux côtés (`outils/blender/style/matieres.py` calcule ses moyennes ainsi).
 - Agrandir une case d'une planche par `drawImage`, même avec un rectangle de départ, mélange le bord de la case voisine (constaté : première colonne à 82 au lieu de 107, une rayure dans le ciel). Découper d'abord la case par `createImageBitmap(image, x, y, l, h)`.
 - `Image.decode()` a mis 7 s dans un onglet qui n'était pas au premier plan ; `fetch` puis `createImageBitmap` : 1,4 s jusqu'à la première image (navigateur intégré, fichiers sur la machine).
 
 ## 3. Les objets répétés : `BatchedMesh` (depuis le quartier entier)
 
-- Un seul maillage pour les 153 modèles et leurs 2 700 poses environ : `new BatchedMesh(poses, sommets, indices, matière)`, puis `addGeometry` par modèle, `addInstance` et `setMatrixAt` par pose. Même matière pour tous, c'est la condition. <https://threejs.org/docs/pages/BatchedMesh.html>
+- Un seul maillage pour les 151 modèles et leurs 2 700 poses environ : `new BatchedMesh(poses, sommets, indices, matière)`, puis `addGeometry` par modèle, `addInstance` et `setMatrixAt` par pose. Même matière pour tous, c'est la condition. <https://threejs.org/docs/pages/BatchedMesh.html>
 - Il n'a pas d'attribut par exemplaire : le rectangle de lumière et la teinte de chaque pose sont dans une petite image de nombres, lue par le rang de la pose. **[P]**
 - Ce qui est hors champ est écarté pose par pose par three ; ce qui est trop petit pour l'écran, par la page (`setVisibleAt`).
-- Remplace les `InstancedMesh` du premier lot : un appel par modèle en aurait fait 153.
+- Remplace les `InstancedMesh` du premier lot : un appel par modèle en aurait fait 151.
 
 ## 4. Le reflet : `CubeCamera`
 
@@ -43,9 +43,9 @@
 ## 6. Export depuis Blender 5.3
 
 - L'export glTF retourne le second nombre de **toutes** les couches d'uv (1 − v). Une couche qui porte des nombres (rang de matière, rang de teinte) doit être remise à l'endroit à la lecture ; oublié d'abord ici, toutes les teintes étaient fausses.
-- Même valeurs, même fichier : deux fabrications de l'état « moyen » donnent des GLB identiques à l'octet (`sha256sum`), une autre destruction un fichier différent.
+- Même valeurs, même fichier : deux fabrications donnent des GLB identiques à l'octet (`sha256sum`), une autre destruction un fichier différent.
 
-- Depuis le quartier entier, l'exportateur de Blender n'est plus employé : `glb.py` écrit le fichier, en nombres courts (`KHR_mesh_quantization`, lue par `GLTFLoader` sans réglage). <https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_mesh_quantization> Pas de position : un millimètre. Un modèle de plus de 32 m ne tient pas, d'où le câble dessiné quatre fois plus petit.
+- Depuis le quartier entier, l'exportateur de Blender n'est plus employé : `outils/blender/style/glb.py` écrit le fichier, en nombres courts (`KHR_mesh_quantization`, lue par `GLTFLoader` sans réglage). <https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_mesh_quantization> Pas de position : un millimètre. Un modèle de plus de 32 m ne tient pas, d'où le câble dessiné quatre fois plus petit.
 
 ## 7. Migration 186 → 188
 

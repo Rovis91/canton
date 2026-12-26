@@ -73,7 +73,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
     ;(tablePoses.image.data as Float32Array).set([...rect, teinte, 0, 0, 0], i * 8)
     const b = modele.geometry.boundingBox!.clone().applyMatrix4(m4)
     spheres.push(b.getBoundingSphere(new THREE.Sphere()))
-    if (/^(toit(-latte)?|plancher-.|terrasse|tour-pret)$/.test(noms[objet]!)) toits.push({ x: [b.min.x, b.max.x], z: [b.min.z, b.max.z], y: b.max.y })
+    if (/^(toit(-latte)?|plancher-.|terrasse)$/.test(noms[objet]!)) toits.push({ x: [b.min.x, b.max.x], z: [b.min.z, b.max.z], y: b.max.y })
   }
   tablePoses.needsUpdate = true
   const zones = dessinerZones(QUARTIER.zones, toits)
@@ -157,8 +157,8 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
     for (const [cle, { objet, piece }] of pieces) {
       const k = course[cle] ?? 0
       objet.position.set(...piece.place).addScaledVector(v(piece.glisse ?? [0, 0, 0]), k)
-      objet.rotation.x = THREE.MathUtils.degToRad((piece.pivote?.[1] ?? 0) * k)
-      if (cle.endsWith('-cartouche') && cartouche !== null) objet.position.y -= 0.16 * cartouche
+      if (piece.pivote) objet.rotation[piece.pivote[0]] = THREE.MathUtils.degToRad(piece.pivote[1] * k)
+      if (cle.endsWith('-cartouches') && cartouche !== null) objet.position.addScaledVector(v(arme.sortie!), cartouche)
     }
     groupe.position.copy(PRESENTOIR).add(new THREE.Vector3(0, 0.006 * recul, 0.03 * recul))
     groupe.rotation.x = 0.05 * recul
@@ -268,6 +268,10 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
     },
     /** Montre une arme et place l'œil devant ; null les range toutes. */
     montrerArme(nom: string | null) {
+      if (geste) {                                           // quittée en plein geste : ses pièces reviennent en place
+        geste.t = Infinity
+        animerArme(0)
+      }
       montree = nom
       geste = null
       for (const [n, { groupe }] of armes) groupe.visible = n === nom

@@ -8,14 +8,16 @@ Si rien ne s'ouvre, recopie-moi les lignes de la fenêtre noire.
 
 Tout le quartier de la carte, habillé : bâtiments, rues, objets, plantes, et les trois armes.
 
-1. **Promène-toi d'abord** avec les six boutons du haut, du quai au restaurant. C'est l'ambiance générale qui compte.
-2. **Puis passe les fiches** avec « Suivant ». Chacune t'amène devant un objet et dit pourquoi il est là.
+1. **Promène-toi d'abord** avec les six boutons du haut, de « D'en haut » au restaurant. C'est l'ambiance générale qui compte.
+2. **Puis passe les fiches.** Dans « Le catalogue », à gauche, ouvre « Le quai et le canal » et clique le premier objet : sa fiche s'affiche en bas. Ensuite, « Suivant » les passe toutes. Beaucoup de formes sont « supposées » : je n'ai pas trouvé de photo d'époque, ton œil compte d'autant plus.
 3. **Un objet ne te plaît pas ?** Clique « À revoir » sur sa fiche. Tout ce que tu ne marques pas est accepté.
 4. **À la fin**, « Copier la liste », et colle-la-moi. Un mot sur ce qui cloche suffit.
 
 Pour bouger : glisse avec la souris pour tourner, molette pour approcher, clic droit pour te décaler. Une salle est trop sombre pour juger ? Coche « Éclairer de près » : cette lampe n'est pas dans le jeu.
 
 Sur les fiches des armes, deux boutons montrent le tir et la recharge.
+
+**Ce qui a changé depuis ta première visite** : le curseur de destruction a disparu, puisque tu la voulais à fond. Celui de l'usure est resté, réglé au maximum.
 
 ## Ce que je te demande
 
