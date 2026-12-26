@@ -26,7 +26,7 @@ export interface Son {
 /** Une goule plus proche que ça s'entend toujours (cahier, pilier 4 : on l'entend avant qu'elle frappe). */
 export const PRES = 10
 
-// Repères : un tir vers -22 (le fusil de chasse -18), une goule qui va frapper -25, tes pas -40, le vent -54.
+// Repères : un tir vers -22 (le fusil de chasse -18, un bidon -16), une goule qui va frapper -25, tes pas -40, le vent -54.
 export const SONS = {
   'tir-pistolet': { niveau: -22, portee: 4, importance: 5, famille: 'tir' },
   'tir-chasse': { niveau: -18, portee: 6, importance: 5, famille: 'tir' },
@@ -47,6 +47,11 @@ export const SONS = {
   'joueur-touche': { niveau: -28, portee: 3, importance: 6, famille: 'voix' },
   'barricade-coup': { niveau: -27, portee: 5, importance: 4, famille: 'choc' },
   'barricade-casse': { niveau: -23, portee: 6, importance: 5, famille: 'choc' },
+  'bidon-meche': { niveau: -30, portee: 5, importance: 8, famille: 'choc' },
+  'bidon-explosion': { niveau: -16, portee: 10, importance: 8, famille: 'tir' },
+  'panier-monte': { niveau: -34, portee: 6, importance: 3, famille: 'choc' },
+  'panier-descend': { niveau: -34, portee: 6, importance: 3, famille: 'choc' },
+  'papier-crayon': { niveau: -38, portee: 2, importance: 3, famille: 'pas' },
   'chute-corps': { niveau: -32, portee: 3, importance: 3, famille: 'choc' },
   'fond-vent': { niveau: -54, portee: 1, importance: 0 },
   'fond-eau': { niveau: -45, portee: 4, importance: 0 },

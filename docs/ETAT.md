@@ -301,7 +301,7 @@ Mis à jour le 2026-12-26, après son idée d'un écho par zone. Branche `claude
 - Fusil de chasse à deux canons (#55) à la place du fusil à pompe : `tir-chasse` est le tir B ; `recharge-chasse` (ouvrir, deux cartouches, fermer, 2 s) a deux candidats. Des usines chinoises fabriquaient des fusils de chasse dès les années 50 ; des deux-canons avant 1960, c'est probable, pas prouvé (sources dans `SONS.md`).
 - Verre : bruits et sol retirés ; on entend le sol qui est dessous. `DECISIONS.md` cite encore le verre parmi les sols : à corriger à la fusion.
 - Vagues : `vague-debut` (gong, 3 prises), `vague-fin` (nappe, 9 s).
-- Banque : 71 fichiers, 1,2 Mo, tous CC0 et inscrits dans `SONS.md` ; les sons écartés sont dans l'historique (`9f9b7e9`, `9866357`). `outils/blender/banque-son.py` les refait depuis les originaux, qui ne sont pas dans le dépôt.
+- Banque : 76 fichiers, 1,3 Mo, tous CC0 et inscrits dans `SONS.md` ; les sons écartés sont dans l'historique (`9f9b7e9`, `9866357`). `outils/blender/banque-son.py` les refait depuis les originaux, qui ne sont pas dans le dépôt.
 - Moteur : `src/son/moteur.ts` (mode d'emploi en tête du fichier).
 - Son du jeu (#58, V1) : `src/son/jeu.ts`, une seule fonction, `creerSonDuJeu`, qui lit l'état de la partie à chaque pas ; quatre lignes à écrire dans `src/jeu/`, données dans `BRANCHER_LE_SON.md`. Suivi par des tests sur une vraie partie de robot. Essayé dans le vrai jeu construit, sur une copie jetable : sept vagues jouées par le robot, tous les bruits partent, console vide.
 - Page d'écoute : `Lancer Son.cmd`, port 4185, mode d'emploi `MODE_D_EMPLOI_SON.md`.
@@ -309,6 +309,7 @@ Mis à jour le 2026-12-26, après son idée d'un écho par zone. Branche `claude
 **Décisions prises sans le porteur** (autonomie laissée le 2026-12-25 ; toutes réversibles sur la page ou en une ligne)
 
 - Choix joués dans la V1 faute de réponse (`CHOIX_DU_JEU`, dans `jeu.ts`, une ligne chacun) : rechargement A du fusil de chasse, gong et nappe gardés, écho comme sur la page. Pistolet : l'enregistrement d'origine, `src/jeu/tir.wav`, puisqu'il a refusé qu'on le remplace ; il a aimé depuis le pistolet A de la page, qui se remet en retirant cette ligne.
+- Bidons (mèche, explosion), palan du panier et crayon de la commande : choisis sur mesures, sans écoute. Rechargements étirés à la durée que donne la partie, celui du pistolet joue donc 1,3 fois plus vite.
 - Dans la V1 : planche posée, le bruit d'une barricade frappée, moins fort ; retombée d'un saut, un pas plus fort ; souffle d'une goule à plus de 40 m et ses pas à plus de 30 m, muets, pour garder les douze voix aux bruits proches ; la chute d'un corps passe avant les pas.
 - Tailles et matières de départ (`zones.ts`), d'après les dimensions du plan et `EPOQUE.md` ; le réglage bas de l'écho est gardé, une case de la page le grossit pour comparer.
 - Le cahier (§ 5) dit quatre types d'acoustique : l'idée du porteur en fait six tailles × trois matières, toujours préparées au chargement. Cahier non modifié : à mettre à jour par la session principale.
@@ -335,7 +336,7 @@ Mis à jour le 2026-12-26, après son idée d'un écho par zone. Branche `claude
 - Donner la `zone` du plan à chaque endroit (une ligne dans `decorDuPlan`, demandée à E4) : sans elle, pas d'écho par zone, et deux bâtiments couverts d'un même lieu passent pour une seule salle.
 - Animations des goules (session E3) : elles sont en train de changer ; leurs valeurs se lisent dans le fichier de chaque goule. Premier jet : un pas de 0,4 à 0,8 m, donc bruit calé sur l'animation et non tous les 1,4 m. À cette cadence une horde demande bien plus de voix : à écouter en jeu. Le coup tombe 0,5 s après le signal, `goule-attaque` est fort dès 0,2 s. La chute à la mort est calculée, plusieurs secondes : `chute-corps` part au premier contact avec le sol.
 - Douze voix au plus : sous une rafale continue face à une petite horde, les tirs passent tous, mais le bruit d'une balle qui touche n'est joué que 6 fois sur 20, le souffle d'une goule 2 sur 8 (mesuré par le sceptique). À faire juger au porteur en jeu.
-- Manquent : rechargement du fusil d'assaut, mitrailleuse lourde, tourelles, bidons (signal et explosion, dans la carte de E4 depuis `f584fc5`), interface ; la poulie et le câble du panier, le bambou que l'on frappe pour écourter le calme et les socques sur le granit, qui sont d'époque. Interdits par `EPOQUE.md` : compteur qui crépite, sirène électronique.
+- Manquent : rechargement du fusil d'assaut (celui du pistolet sert), mitrailleuse lourde, tourelles, achat refusé et menus ; le bambou que l'on frappe pour écourter le calme et les socques sur le granit, qui sont d'époque. Interdits par `EPOQUE.md` : compteur qui crépite, sirène électronique.
 
 **En attente du porteur**
 

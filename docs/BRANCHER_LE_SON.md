@@ -26,9 +26,11 @@ son.volume(0.8)                          // réglage du joueur, de 0 à 1 ; peut
 |---|---|
 | événements `vague`, `prime` | un coup de gong, une nappe |
 | événement `tir` | le tir de l'arme en main |
-| `arme.recharge` | le rechargement, à la durée exacte (« Mains sûres »), coupé si l'arme change de main |
+| `arme.recharge` | le rechargement, étiré à la durée que donne la partie (« Mains sûres » compris), coupé si l'arme change de main |
 | événements `coup`, `frappe`, `chute`, `pose`, `reparation` | le coup reçu ; le bois frappé, cassé, posé, à son emplacement |
 | un ennemi apparaît ; son `signal` ; sa `vie` baisse ; il vit | son cri ; **le bruit qui prévient**, même contre une barricade ; la balle ; son souffle toutes les 4 à 7 s |
+| événements `allumage`, `explosion` | la mèche, coupée par l'explosion, à la place du bidon |
+| commande au panier : `achat`, `rature` ; début et fin d'une vague | un trait de crayon ; le palan qui remonte, puis redescend, à la place du panier |
 | événement `mort` | son râle, puis le corps qui tombe une demi-seconde après |
 | déplacements | les pas du joueur et de chaque ennemi, selon le sol ; les pieds qui retombent après un saut |
 | pavés `eau` du décor | l'eau du canal, au bord le plus proche |
@@ -36,7 +38,7 @@ son.volume(0.8)                          // réglage du joueur, de 0 à 1 ; peut
 - Une ligne libre ou un mur entre la source et le joueur se lisent dans les pavés `mur`, `dalle` et `travee` du décor. Une barricade n'est pas un mur : on entend à travers.
 - La brute a la voix d'une goule, plus grave et plus forte ; la sprinteuse, si elle entre, plus aiguë (`TIMBRES`).
 - Douze voix au plus. Quand tout est pris, le moins important cède, jamais le bruit qui prévient ; le souffle d'un ennemi à plus de 40 m et ses pas à plus de 30 m ne prennent pas de voix.
-- Rien encore pour l'allumage et l'explosion des bidons : ils repoussent seulement les bruits rares.
+- Rien pour un achat refusé, ni pour les boutons du menu.
 - Pas de musique : « jamais » (porteur).
 
 ## Changer un choix

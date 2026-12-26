@@ -222,6 +222,13 @@ test('chemin de l’écho : après le mur, vers l’empreinte, puis le dosage ; 
   expect(part(40)).toBeGreaterThan(part(4) * 1.5)
 })
 
+test('un rechargement finit avec celui de l’arme : la prise s’étire à la durée demandée', () => {
+  const moteur = creer()
+  for (const tampon of moteur.tampons.keys()) moteur.tampons.set(tampon, { duration: 1.5 } as AudioBuffer)
+  moteur.jouer('recharge-pistolet', { duree: 1.1 })
+  expect(crees(Source)[0]!.playbackRate).toBeCloseTo(1.5 / 1.1)
+})
+
 test('le candidat choisi est celui qui joue', () => {
   const moteur = creer()
   moteur.choisir({ 'recharge-chasse': 'b' })
@@ -273,7 +280,7 @@ function ecouterLeFond(moteur: ReturnType<typeof creer>, debut: number, duree: n
 }
 const combien = (nom: string) => lus().filter((l) => l.includes(`/${nom}-`)).length
 
-test.each(['tir-pistolet', 'tir-chasse', 'tir-assaut', 'goule-repos', 'goule-alerte', 'goule-attaque', 'goule-mort'] as const)('%s remet à zéro le silence des bruits rares, et le temps du menu ne compte pas', (danger) => {
+test.each(['tir-pistolet', 'tir-chasse', 'tir-assaut', 'goule-repos', 'goule-alerte', 'goule-attaque', 'goule-mort', 'bidon-explosion'] as const)('%s remet à zéro le silence des bruits rares, et le temps du menu ne compte pas', (danger) => {
   const moteur = creer()
   // Dix minutes de menu avant de jouer.
   contexte.currentTime = 600

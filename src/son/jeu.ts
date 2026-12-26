@@ -7,7 +7,7 @@
 //   son.image(enJeu)                       à chaque image, en jeu ou pas : c'est elle qui met le son en pause
 //   son.volume(0.8)                        quand le joueur bouge le réglage, de 0 à 1 ; avant `demarrer` aussi
 import tirDuJeu from '../jeu/tir.wav'
-import { ARMES } from '../partie/arme.ts'
+import type { NomArme } from '../partie/arme.ts'
 import { distanceAuRayon, endroit, type Decor, type Pave } from '../partie/decor.ts'
 import type { EtatEnnemi } from '../partie/ennemis.ts'
 import { PAS } from '../partie/pas.ts'
@@ -21,12 +21,8 @@ BANQUE['tir-pistolet'].jeu = [{ adresse: tirDuJeu, sonie: -23.1 }]
 /** Ce que le jeu joue tant que le porteur n'a pas répondu ; « a » pour tout le reste. */
 export const CHOIX_DU_JEU: Partial<Choix> = { 'tir-pistolet': 'jeu', 'recharge-chasse': 'a' }
 
-const RECHARGES: Record<keyof typeof ARMES, { nom: NomSon; vitesse: number }> = {
-  pistolet: { nom: 'recharge-pistolet', vitesse: 1 },
-  chasse: { nom: 'recharge-chasse', vitesse: 1 },
-  // Faute de mieux, celui du pistolet, ralenti.
-  assaut: { nom: 'recharge-pistolet', vitesse: 0.85 },
-}
+// Le fusil d'assaut a celui du pistolet, faute de mieux.
+const RECHARGES: Record<NomArme, NomSon> = { pistolet: 'recharge-pistolet', chasse: 'recharge-chasse', assaut: 'recharge-pistolet' }
 /** La voix de chaque type d'ennemi, par rapport à la goule. */
 const TIMBRES: Record<string, { vitesse: number; plus: number }> = { goule: { vitesse: 1, plus: 0 }, brute: { vitesse: 0.75, plus: 3 }, sprinteuse: { vitesse: 1.2, plus: 0 } }
 const YEUX = 1.6
@@ -53,6 +49,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
   let mesPas = moteur.creerMarcheur('joueur')
   let joueur = { x: 0, z: 0, auSol: true }
   let recharge: { reste: number; voix?: Voix | undefined } = { reste: 0 }
+  const meches = new Map<string, Voix | undefined>()
   let eau: Voix | undefined
   let ici: Endroit = DEHORS
   let murs: Pave[] = []
@@ -103,11 +100,16 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
       if (reste > recharge.reste) {
         const { nom } = etat.arme.portees[etat.arme.enMain]!
         recharge.voix?.arreter()
-        recharge.voix = moteur.jouer(RECHARGES[nom].nom, { vitesse: (RECHARGES[nom].vitesse * ARMES[nom].rechargement) / (reste * PAS) })
+        recharge.voix = moteur.jouer(RECHARGES[nom], { duree: reste * PAS })
       } else if (reste === 0 && recharge.reste > 1) recharge.voix?.arreter()
       recharge.reste = reste
 
       for (const e of etat.evenements) {
+        // Le palan : le panier remonte avec la commande quand la vague commence, et la rapporte quand elle finit.
+        const panier = decor.pointsDAchat?.panier
+        const auPanier = panier && depuis((panier.x[0] + panier.x[1]) / 2, panier.niveau, (panier.z[0] + panier.z[1]) / 2)
+        if (auPanier && e.type === 'vague') moteur.jouer('panier-monte', { ...auPanier, dans: 1.5 })
+        if (auPanier && e.type === 'prime') moteur.jouer('panier-descend', { ...auPanier, dans: 1.5 })
         if (e.type === 'tir') moteur.jouer(`tir-${etat.arme.portees[etat.arme.enMain]!.nom}`)
         else if (e.type === 'coup') moteur.jouer('joueur-touche')
         else if (e.type === 'vague') moteur.jouer('vague-debut')
@@ -116,7 +118,15 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
         else if (e.type === 'chute') moteur.jouer('barricade-casse', surEmplacement(e.emplacement))
         // Une planche qu'on met en place : le même bois, moins fort.
         else if (e.type === 'pose' || e.type === 'reparation') moteur.jouer('barricade-coup', { ...surEmplacement(e.emplacement), plus: -6, vitesse: 1.2 })
-        else if (e.type === 'allumage' || e.type === 'explosion') moteur.danger()
+        else if (e.type === 'allumage') {
+          const bidon = etat.bidons.find((b) => b.nom === e.bidon)!
+          meches.set(e.bidon, moteur.jouer('bidon-meche', depuis(bidon.x, bidon.pieds, bidon.z)))
+        } else if (e.type === 'explosion') {
+          meches.get(e.bidon)?.arreter()
+          moteur.jouer('bidon-explosion', depuis(e.point[0], e.point[1], e.point[2]))
+        }
+        // La commande : un trait de crayon par article écrit ou rayé.
+        else if (e.type === 'rature' || (e.type === 'achat' && e.point === 'panier')) moteur.jouer('papier-crayon')
         else if (e.type === 'mort') {
           ennemis.get(e.ennemi)?.voix?.arreter()
           const timbre = TIMBRES[e.sorte] ?? TIMBRES.goule!

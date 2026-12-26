@@ -1,6 +1,5 @@
 // Le son du jeu suivi sur de vraies parties, avec un moteur qui ne fait que noter ; puis les cas qu'une partie donne rarement.
 import { beforeEach, expect, test, vi } from 'vitest'
-import { ARMES } from '../partie/arme.ts'
 import type { Decor } from '../partie/decor.ts'
 import { DECORS } from '../partie/decors.ts'
 import type { EtatEnnemi } from '../partie/ennemis.ts'
@@ -60,11 +59,12 @@ test('une vraie partie : chaque événement a son bruit, et tout ce qui n’est 
   expect(joues('joueur-touche')).toHaveLength(vus.coup ?? 0)
   expect(joues('vague-debut')).toHaveLength(vus.vague!)
   expect(joues('vague-fin')).toHaveLength(vus.prime ?? 0)
+  expect(joues('panier-monte')).toHaveLength(vus.vague!)
   // Le bruit qui prévient : un par signal, aucun d'oublié.
   expect(signaux).toBeGreaterThan(0)
   expect(joues('goule-attaque')).toHaveLength(signaux)
   expect(notes.filter((n) => n.nom.startsWith('recharge-')).length).toBeGreaterThan(0)
-  for (const n of notes.filter(({ nom }) => /^(goule|barricade|chute|fond)/.test(nom))) expect(n, n.nom).toMatchObject({ position: { x: expect.any(Number) }, endroit: { lieu: expect.any(String) } })
+  for (const n of notes.filter(({ nom }) => /^(goule|barricade|chute|fond|panier|bidon)/.test(nom))) expect(n, n.nom).toMatchObject({ position: { x: expect.any(Number) }, endroit: { lieu: expect.any(String) } })
   for (const n of notes.filter(({ nom }) => /^(tir|recharge|pas|joueur|vague)/.test(nom))) expect(n.position, n.nom).toBeUndefined()
   // Les pas : le joueur et les goules, ces dernières toujours placées.
   expect(marches.filter((m) => m.qui === 'joueur' && m.metres > 0).length).toBeGreaterThan(60)
@@ -79,6 +79,7 @@ const POCHE = {
   depart: { x: 0, z: 0 },
   paves: [{ type: 'mur', centre: [5, 2, 0], taille: [0.4, 4, 10] }],
   emplacements: { porte: { centre: [0, 1, -4], taille: [2, 2, 0.4] } },
+  pointsDAchat: { panier: { x: [6, 8], z: [6, 8], niveau: 0 } },
   endroits: [{ x: [-10, 10], z: [-10, 10], niveau: 0, lieu: 'cour au banian', nature: 'couvert' }],
 } as unknown as Decor
 const goule = (id: number, plus: Partial<EtatEnnemi> = {}): EtatEnnemi => ({ id, type: 'goule', x: 2, z: 0, pieds: 0, vie: 60, signal: false, vise: null, touche: false, ...plus }) as EtatEnnemi
@@ -98,21 +99,20 @@ function partieDePoche() {
 
 test('le rechargement dure ce que dit la partie, va à son bout, et se tait si l’arme change de main', () => {
   const partie = partieDePoche()
-  const complet = ARMES.pistolet.rechargement * 60
-  partie.pas({}, { recharge: complet })
-  expect(notes.at(-1)).toMatchObject({ nom: 'recharge-pistolet', vitesse: 1 })
+  partie.pas({}, { recharge: 66 })
+  expect(notes.at(-1)).toMatchObject({ nom: 'recharge-pistolet', duree: 1.1 })
   partie.pas({}, { recharge: 1 })
   partie.pas({}, { recharge: 0 })
   expect(notes).toHaveLength(1)
   expect(notes[0]!.arretee).toBeUndefined()
-  // « Mains sûres » : plus court, donc plus vite.
-  partie.pas({}, { recharge: complet * 0.6 })
-  expect(notes.at(-1)!.vitesse).toBeCloseTo(1 / 0.6)
+  // « Mains sûres » : plus court.
   partie.pas({}, { recharge: 40 })
+  expect(notes.at(-1)!.duree).toBeCloseTo(40 / 60)
+  partie.pas({}, { recharge: 39 })
   partie.pas({}, { recharge: 0, enMain: 1 })
   expect(notes.at(-1)!.arretee).toBe(true)
   partie.pas({}, { recharge: 120 })
-  expect(notes.at(-1)).toMatchObject({ nom: 'recharge-chasse', vitesse: 1 })
+  expect(notes.at(-1)).toMatchObject({ nom: 'recharge-chasse', duree: 2 })
 })
 
 test('une goule : son cri en arrivant, son coup annoncé même contre une barricade, une seule bouche', () => {
@@ -159,14 +159,31 @@ test('trop loin, ni souffle ni pas ; le cri et le coup, toujours', () => {
   expect(notes.at(-1)!.nom).toBe('goule-attaque')
 })
 
-test('barricades : le coup, la casse et la pose viennent de leur emplacement ; un bidon repousse les bruits rares', () => {
+test('barricades : le coup, la casse et la pose viennent de leur emplacement', () => {
   const partie = partieDePoche()
   const evenements = ['frappe', 'chute', 'pose'].map((type) => ({ type, emplacement: 'porte' })) as unknown as Evenement[]
   partie.pas({ evenements })
   expect(notes.map((n) => n.nom)).toEqual(['barricade-coup', 'barricade-casse', 'barricade-coup'])
   for (const n of notes) expect(n).toMatchObject({ position: { x: 0, y: 1, z: -4 }, endroit: { nature: 'couvert' } })
-  partie.pas({ evenements: [{ type: 'explosion' } as Evenement] })
-  expect(appels).toContain('danger')
+})
+
+test('un bidon : sa mèche là où il est, coupée par l’explosion', () => {
+  const partie = partieDePoche()
+  const bidons = [{ nom: 'a', x: 3, z: 0, pieds: 0, etat: 'allume' }] as Etat['bidons']
+  partie.pas({ bidons, evenements: [{ type: 'allumage', bidon: 'a' }] })
+  expect(notes[0]).toMatchObject({ nom: 'bidon-meche', position: { x: 3, z: 0 }, degage: true })
+  partie.pas({ bidons, evenements: [{ type: 'explosion', bidon: 'a', point: [3, 0.5, 0], rayon: 5, degats: 0 }] })
+  expect(notes[0]!.arretee).toBe(true)
+  expect(notes[1]).toMatchObject({ nom: 'bidon-explosion', position: { x: 3 } })
+})
+
+test('le panier : le crayon à la commande et à la rature, le palan à chaque bout de la vague, à sa place', () => {
+  const partie = partieDePoche()
+  partie.pas({ evenements: [{ type: 'achat', article: 'soins', point: 'panier', prix: 1 }, { type: 'rature', article: 'soins', prix: 1 }, { type: 'achat', article: 'soins', point: 'infirmerie', prix: 1 }] })
+  expect(joues('papier-crayon')).toHaveLength(2)
+  partie.pas({ evenements: [{ type: 'vague', numero: 1 }] })
+  partie.pas({ evenements: [{ type: 'prime', montant: 1 }] })
+  for (const nom of ['panier-monte', 'panier-descend']) expect(joues(nom)[0]).toMatchObject({ position: { x: 7, z: 7 }, endroit: { lieu: 'cour au banian' } })
 })
 
 test('rejouer : tout se tait, le fond repart, et la goule 0 de la nouvelle partie crie à son tour', () => {
