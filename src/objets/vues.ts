@@ -4,7 +4,7 @@
 import donneesQuartier from './modeles/quartier.json'
 
 /**
- * Les cases de 4 m, en deux couches d'œil : au sol, étals et caisses basses compris, et à l'étage. Ailleurs (escalier, haut perché, en l'air entre les deux,
+ * Les cases de 4 m, en deux couches d'œil : au sol, étals et caisses basses compris, et à l'étage. Ailleurs (à terre quand le joueur meurt, escalier, haut perché, en l'air entre les deux,
  * sur le câble de l'arrivée) tout se dessine. `yeux` : les hauteurs calculées ; `pas` : deux points voisins, en mètres ; `finesse` : points d'image par quart
  * de tour, autant que l'écran ; `leger` : une pièce d'aussi peu de triangles (mur, toit, sol) se dessine toujours. `version` : à augmenter si le calcul change.
  */
@@ -13,7 +13,7 @@ export const CASES = {
   debut: -2,
   cote: 4,
   nombre: [32, 31],
-  couches: [{ de: -1, a: 3.4, sol: [-0.6, 0.6], yeux: [1.3, 2.2, 3.1] }, { de: 5.5, a: 7.8, sol: [4.4, 4.6], yeux: [5.6, 6.5, 7.5] }],
+  couches: [{ de: 1.1, a: 3.4, sol: [-0.6, 0.6], yeux: [1.3, 2.2, 3.1] }, { de: 5.5, a: 7.8, sol: [4.4, 4.6], yeux: [5.6, 6.5, 7.5] }],
   pas: 2,
   finesse: 1536,
   leger: 400,
