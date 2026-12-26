@@ -409,7 +409,16 @@ export const creerAplat = (couleur: THREE.Color, horizon: THREE.Color, debut: nu
       varying vec3 vPos;
       ${ETALONNAGE}
       void main() {
-        vec3 c = mix(couleur, horizon, smoothstep(bornes.x, bornes.y, length(vPos.xz - vec2(60.0, 57.0))) * (1.0 - 0.25 * smoothstep(2.0, 16.0, vPos.y))) * mix(1.1, 0.72, obscurite);
+        vec3 propre = couleur;
+        vec3 n = abs(normalize(cross(dFdx(vPos), dFdy(vPos))));
+        if (n.y < 0.5) {
+          // Les façades au loin : des fenêtres noires dont quelques-unes sont murées, un bandeau à chaque étage, des coulures.
+          vec2 m = vec2(n.x > n.z ? vPos.z : vPos.x, vPos.y - 0.6) / vec2(2.4, 3.3), bord = fwidth(m) + 0.01, d = abs(fract(m) - 0.5);
+          float hasard = fract(sin(dot(floor(m), vec2(12.9898, 78.233))) * 43758.5453);
+          float fenetre = (1.0 - smoothstep(0.19 - bord.x, 0.19 + bord.x, d.x)) * (1.0 - smoothstep(0.23 - bord.y, 0.23 + bord.y, d.y)) * step(0.22, hasard);
+          propre *= (1.0 - 0.72 * fenetre) * (1.0 + 0.35 * smoothstep(0.44 - bord.y, 0.44 + bord.y, d.y)) * (1.0 + 0.16 * sin(m.x * 4.3 + 2.0 * sin(m.x * 1.7)) * sin(m.y * 1.1 + m.x));
+        }
+        vec3 c = mix(propre, horizon, smoothstep(bornes.x, bornes.y, length(vPos.xz - vec2(60.0, 57.0))) * (1.0 - 0.25 * smoothstep(2.0, 16.0, vPos.y))) * mix(1.1, 0.72, obscurite);
         gl_FragColor = vec4(etalonner(c), 1.0);
         #include <colorspace_fragment>
       }`,

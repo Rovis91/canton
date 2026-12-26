@@ -6,17 +6,17 @@ Relevées le 2026-12-26 par l'auteur, page construite par `npm run objets`. Comp
 
 | Famille | Compressé (gzip, niveau 6) |
 |---|---|
-| Images de matière et reliefs | 4,26 Mo |
-| Le quartier (143 modèles, posés 2 681 fois) et ses données | 2,48 Mo |
-| Lumière précalculée et sondes | 2,78 Mo |
+| Images de matière et reliefs | 3,72 Mo |
+| Le quartier (143 modèles, posés 2 681 fois) et ses données | 2,34 Mo |
+| Lumière précalculée et sondes | 2,02 Mo |
 | Ce qui change en jeu (18 modèles) | 0,41 Mo |
 | Mains | 0,23 Mo |
 | Armes | 0,15 Mo |
-| **Total** | **10,32 Mo**, pour 11 visés |
+| **Total** | **8,87 Mo**, pour 11 visés |
 
-**Le jeu entier**, construit depuis `v1` à `760ec1e` avec les goules et le son : **14,74 Mo, pour 15**. Il ne reste que 0,26 Mo. Sur le disque, le dossier fait 22 Mo et plus : les modèles et le code s'y trouvent décompressés. GitHub Pages compresse bien les `.glb` à l'envoi (vérifié le 2026-12-26 sur threejs.org, hébergé là : `Content-Encoding: gzip`) ; un hébergeur qui ne le ferait pas ajouterait environ 6 Mo.
+**Le jeu entier**, construit depuis `v1` à `760ec1e` avec les goules et le son : **13,30 Mo, pour 15** (14,74 avant l'allègement). Méthode : chaque fichier de `dist/` compté compressé en gzip niveau 6, ou tel quel s'il est plus petit ainsi. Sur le disque, le dossier est plus gros : les modèles et le code s'y trouvent décompressés. GitHub Pages compresse bien les `.glb` à l'envoi (vérifié le 2026-12-26 sur threejs.org, hébergé là : `Content-Encoding: gzip`) ; un hébergeur qui ne le ferait pas ajouterait environ 6 Mo.
 
-**Encore possible sans toucher aux modèles** : la même lumière en qualité 40 pèse 1,94 Mo (mesuré sur la cuisson précédente, 2,68 Mo en qualité 60). Non fait : le grain se voit de près.
+**L'allègement du 2026-12-26** (1,44 Mo) : l'image de lumière lissée de son grain de calcul (`lisser`, dans `cuisson.py`) et compressée à 42 au lieu de 60 ; les images de matière refaites à 45 au lieu de 60 ; la place dans l'image de lumière écrite au quinzième de point. Huit vues avant et après, en 960 × 540 : 0,10 % des points changent de plus de 24 sur 255, 5,7 % de plus de 8, rien de visible côte à côte. L'image de lumière livrée est l'ancienne, lissée puis recompressée, et non une nouvelle cuisson.
 
 ## 2. À l'écran
 

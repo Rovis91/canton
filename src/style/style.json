@@ -18,7 +18,7 @@
   "textures": {
     "lisez": "taille : côté d'une image de matière, en points. metres : largeur du monde couverte par une répétition. dessous : la matière que l'usure met à nu, sur la part nu au plus.",
     "taille": 768,
-    "qualite": 60,
+    "qualite": 45,
     "couches": {
       "enduit": { "metres": 2.0, "dessous": "brique", "nu": 0.48 },
       "brique": { "metres": 2.0, "dessous": "vase", "nu": 0.10 },
@@ -48,7 +48,7 @@
     "ciel": { "couleur": [0.72, 0.80, 0.74], "force": 1.0 },
     "soleil": { "couleur": [1.0, 0.95, 0.82], "force": 1.5, "etendue": 9, "vers": [0.62, 0.72, -0.60] },
     "exposition": 0.62,
-    "image": { "taille": 4096, "passes": 64, "qualite": 60 },
+    "image": { "taille": 4096, "passes": 64, "qualite": 42 },
     "creux": { "force": 0.8, "passes": 256, "taille": { "arme": 1024, "mobiles": 2048, "personnage": 512, "personnage-loin": 256 } },
     "sondes": { "pas": 1.0, "niveaux": [0.5, 1.7, 5.0, 6.2], "passes": 1024, "qualite": 90 },
     "sansSondes": { "bas": [0.42, 0.46, 0.42], "haut": [1.10, 1.12, 1.0], "vers": [0.35, 1.0, 0.25] },

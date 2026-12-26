@@ -9,8 +9,9 @@ import json, struct
 import numpy as np
 
 
-def ecrire(chemin, modeles, pas, pas_uv, extras=None):
-    """modeles : nom → dict(P, uv, lum, mat, col), des tableaux d'un rang par coin de triangle. Rend le nombre de sommets."""
+def ecrire(chemin, modeles, pas, pas_uv, extras=None, pas_lum=1):
+    """modeles : nom → dict(P, uv, lum, mat, col), des tableaux d'un rang par coin de triangle. Rend le nombre de sommets.
+    pas_lum : TEXCOORD_1 en multiples de tant de 65 535es ; plus grossier, le fichier se compresse mieux."""
     morceaux, vues, acces, mailles, noeuds, taille, sommets = [], [], [], [], [], 0, 0
 
     def ajouter(t, cible, pas_octets=None):
@@ -28,7 +29,7 @@ def ecrire(chemin, modeles, pas, pas_uv, extras=None):
         p, uv = np.rint(m['P'] / pas), np.rint(m['uv'] / pas_uv)
         assert np.abs(p).max() < 32767 and np.abs(uv).max() < 32767, (nom, 'trop grand pour ce pas', np.abs(p).max(), np.abs(uv).max())
         t['p'][:, :3], t['uv'], t['mat'] = p, uv, m['mat']
-        t['lum'], t['col'] = np.rint(np.clip(m['lum'], 0, 1) * 65535), np.rint(np.clip(m['col'], 0, 1) * 255)
+        t['lum'], t['col'] = np.minimum(np.rint(np.clip(m['lum'], 0, 1) * 65535 / pas_lum) * pas_lum, 65535), np.rint(np.clip(m['col'], 0, 1) * 255)
         _, premier, rang = np.unique(t.view('V%d' % t.dtype.itemsize), return_index=True, return_inverse=True)
         ordre = np.argsort(premier)                          # les sommets dans l'ordre où ils servent : le fichier se compresse mieux
         neuf = np.empty(len(ordre), np.int64)
