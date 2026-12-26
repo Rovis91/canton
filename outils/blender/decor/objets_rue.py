@@ -865,6 +865,31 @@ def pompe_puits(d):
     return o
 
 
+def pavillon(p):
+    """Le cornet de tôle et sa chambre, l'axe vers y : la gueule fait 57 cm."""
+    p.tour([(0, -0.04), (0.085, -0.04), (0.085, 0.12), (0.045, 0.15), (0.05, 0.24), (0.085, 0.38), (0.155, 0.52), (0.27, 0.64), (0.285, 0.645), (0.255, 0.645), (0.138, 0.525), (0.065, 0.37), (0.03, 0.22), (0, 0.22)], 12)
+
+
+def haut_parleur_mural(d):
+    """Le même pavillon sur une façade : dos à z = 0, vers +z, l'origine à la platine, à poser à 3,6 m au moins. Son fil part vers +x sur deux isolateurs."""
+    o = Objet('haut-parleur-mural', d, 0.6)
+    f = fer_de(Rep(o, mat='bois', teinte='brun', usure=0.6))
+    f.boite(-0.07, 0.07, -0.30, 0.10, 0, 0.012, 'frgdhb', long='y')
+    for x, y in ((-0.045, 0.07), (0.045, 0.07), (-0.045, -0.27), (0.045, -0.27)):
+        f.place(x, y, 0.012, rx=90).tour([(0.016, 0), (0.016, 0.012), (0, 0.016)], 6)
+    f.barre((0, 0.04, 0), (0, 0.04, 0.62), 0.036); f.barre((0, -0.26, 0.01), (0, 0.03, 0.50), 0.026)      # la potence et sa jambe de force
+    p = Rep(o, mat='tole', teinte='ciment', usure=0.75).place(0, -0.16, 0.34, ry=10, rx=90 + 10 + 10 * d)      # pendu sous la potence, il pique du nez
+    pavillon(p)
+    for x in (-1, 1):                                        # l'étrier, de la potence aux flancs de la chambre
+        f.tube([(0, 0.03, 0.42), (0.10 * x, 0.02, 0.42), (0.115 * x, -0.06, 0.42), (0.095 * x, -0.19, 0.42)], 0.011, 4)
+    i = Rep(o, mat='verre', teinte='porcelaine', usure=0.4)
+    for x, y in ((0.55, 0.16), (1.75, 0.10)):
+        i.place(x, y, 0, rx=90).tour([(0.034, 0), (0.034, 0.02), (0.018, 0.032), (0.034, 0.046), (0.030, 0.062), (0, 0.066)], 8)
+    w = Rep(o, mat='tole', teinte='charbon', usure=0.3)
+    w.tube([(0, -0.15, 0.31), (0.10, -0.26, 0.20), (0.32, -0.10, 0.08), (0.55, 0.16, 0.034), (0.95, 0.02 - 0.10 * d, 0.03), (1.35, -0.02 - 0.10 * d, 0.03), (1.75, 0.10, 0.034), (2.05, 0.11, 0.03)], 0.010, 4)
+    return o
+
+
 def haut_parleur(d):
     """Poteau de bois penché de 6 m et son pavillon de tôle. Il penche vers l'ouest, à l'opposé du port."""
     o = Objet('haut-parleur', d, 0.6)
@@ -879,7 +904,7 @@ def haut_parleur(d):
     for x in (-0.3, 0.3):
         i.place(x, 4.62, 0.095).tour([(0.02, 0), (0.042, 0.02), (0.026, 0.045), (0.042, 0.07), (0, 0.10)], 7)
     p = b.avec(mat='tole', teinte='ciment', usure=0.75).place(0, 4.12, 0.13, ry=14, rx=90 + 9 + 14 * d)      # le pavillon, la gueule vers +z, qui pique du nez
-    p.tour([(0, -0.04), (0.085, -0.04), (0.085, 0.12), (0.045, 0.15), (0.05, 0.24), (0.085, 0.38), (0.155, 0.52), (0.27, 0.64), (0.285, 0.645), (0.255, 0.645), (0.138, 0.525), (0.065, 0.37), (0.03, 0.22), (0, 0.22)], 12)
+    pavillon(p)
     f.boite(-0.10, 0.10, 4.09, 4.13, -0.11, 0.11); latte(f, (0, 3.82, 0.07), (0, 4.02, 0.36), 0.03, 0.03)
     w = b.avec(mat='tole', teinte='charbon', usure=0.3)      # le fil de ligne, arraché
     w.tube([(0.3, 4.70, 0.095), (0.36, 4.3, 0.12), (0.30, 3.2, 0.10), (0.38, 2.0, 0.14), (0.33, 1.45, 0.12)], 0.010, 3)
@@ -1312,7 +1337,7 @@ OBJETS = {
     'sacs-de-sable': sacs_de_sable, 'barbele': barbele, 'valises': valises, 'charrette': charrette, 'camion': camion, 'filets': filets, 'epave': epave,
     'sacs-jute': sacs_jute, 'diable': diable, 'palan': palan, 'estagnons': estagnons,
     'etal-carrele': etal_carrele, 'billot': billot, 'baquets': baquets, 'cages': cages, 'crochets': crochets, 'coffre-riz': coffre_riz, 'corbeilles': corbeilles,
-    'pompe-puits': pompe_puits, 'haut-parleur': haut_parleur, 'tableau-avis': tableau_avis, 'velo': velo, 'triporteur': triporteur, 'berline': berline,
+    'pompe-puits': pompe_puits, 'haut-parleur': haut_parleur, 'haut-parleur-mural': haut_parleur_mural, 'tableau-avis': tableau_avis, 'velo': velo, 'triporteur': triporteur, 'berline': berline,
     'echafaudage': echafaudage, 'palanche': palanche,
     'cloison': lambda d: une_cloison('cloison', d, False), 'cloison-abimee': lambda d: une_cloison('cloison-abimee', d, True),
     'palissade': lambda d: une_palissade('palissade', d, False), 'palissade-abimee': lambda d: une_palissade('palissade-abimee', d, True),
@@ -1340,7 +1365,7 @@ FICHES = [
     fiche('Coffres à riz', ['coffre-riz'], 'la mezzanine', 'avant, après', 'supposé', "Le marchand se tenait à l'étage, loin de l'humidité. La crue n'est pas montée jusque-là, les pillards si : la mesure est restée sur le couvercle."),
     fiche('Corbeilles renversées', ['corbeilles'], 'la place du marché, le marché couvert, la halle, les rues', 'avant, après', 'supposé', "Les ordures du marché, ramassées chaque soir. Quand le riz a manqué, on les a renversées pour y chercher de quoi manger."),
     fiche('Pompe condamnée', ['pompe-puits'], 'la place du marché', 'avant, après', 'décrit', "Une borne-fontaine de fonte : toute la place y prenait son eau, faute de robinets. Quand elle a rendu malade, les familles ont cloué des planches et peint au goudron un bol barré : ne bois pas."),
-    fiche('Haut-parleur', ['haut-parleur'], 'la place du marché', 'avant, pendant', 'décrit', "La radio de tous, par un fil, au-dessus des étals. Le souffle, venu du port, a couché le poteau vers l'ouest et arraché la ligne."),
+    fiche('Haut-parleurs', ['haut-parleur', 'haut-parleur-mural'], 'la place du marché, les façades', 'avant, pendant', 'décrit', "La radio de tous, par un fil, au-dessus des étals. Le souffle, venu du port, a couché le poteau vers l'ouest et arraché la ligne."),
     fiche('Tableau des avis', ['tableau-avis'], 'la place, mur du marché couvert', 'avant, pendant', 'supposé', "On y lisait les nouvelles et les rations de la semaine. Les papiers ont été arrachés un à un ; la pluie a lavé la craie."),
     fiche('Vélo', ['velo'], 'la place du marché, les rues', 'avant, pendant', 'vu', "Il coûtait deux mois de salaire : on ne l'abandonnait pas. Son propriétaire l'a lâché en pleine place, le matin des bombes."),
     fiche('Triporteur', ['triporteur'], 'la place du marché, les ateliers', 'avant', 'décrit', "Il livrait les bassines et les louches de la coopérative du cuivre. Le chargement a disparu, la corde est restée sur le plateau."),
