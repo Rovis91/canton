@@ -61,6 +61,8 @@ SONS = {
     # Fusil de chasse à deux canons : ouvrir, une cartouche, l'autre, fermer. Montage de vrais bruits de fusils
     'recharge-chasse-a': [[('zer0sol/Rack', 0.58, 0.8), (None, 0.35), ('zer0sol/Subsequent Shells', 0.62, 0.98), (None, 0.12), ('zer0sol/First Shell', 0.33, 0.68), (None, 0.2), ('zer0sol/Rack', 0.8, 1.1, 0.85)]],
     'recharge-chasse-b': [[('fsd/145209', 6.75, 7.1, 0.85), (None, 0.25), ('fsd/145209', 1.18, 1.5), (None, 0.1), ('fsd/145209', 1.72, 2.05, 0.95), (None, 0.1), ('fsd/145209', 7.2, 7.5, 0.8)]],
+    # Fusil d'assaut : ôter le chargeur, mettre l'autre, tirer la culasse. Montage de vrais bruits de métal et de fusils
+    'recharge-assaut-a': [[('fsd/431533', 4.0, 4.2, 0.75), (None, 0.4), ('fsd/145209', 0.3, 0.6, 0.9), (None, 0.25), ('zer0sol/Rack', 0.58, 1.1, 1.15)]],
     # Pas du joueur
     'pas-pierre-a': pas('fsd/273116', 'course', 0.26),
     'pas-bois-a': pas('fsd/405112', [0.14, 1.14, 3.16, 6.5, 7.33], 0.4),
@@ -92,7 +94,7 @@ SONS = {
     'chute-corps-a': [m('fsd/346692', 0.4, 1.2), m('fsd/346693', 0.7, 1.6), m('fsd/346694', 0.35, 1.3), m('fsd/346695', 0.55, 1.2)],
     # Fond du monde : boucles (fin fondue dans le début)
     'fond-vent-a': [m('fsd/180328', 0, 6.6)],
-    'fond-eau-a': [m('fsd/55041', 0, 19.8)],
+    'fond-eau-a': [m('fsd/55041', 0, 14)],
     # Fond du monde : le bois et la tôle qui travaillent
     'travail-bois-a': [m('fsd/159645', 0.6, 1.15), m('fsd/159645', 1.2, 2.3), m('fsd/159645', 3.7, 5.0), m('fsd/159645', 5.5, 6.6)],
     'travail-tole-a': [m('fsd/399453', 0.1, 3.4)],

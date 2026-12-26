@@ -8,9 +8,10 @@ import { creerRobotJoueur } from '../partie/robots.ts'
 import type { Lecture, Moteur } from './moteur.ts'
 import type { ImageDuJeu } from '../jeu/modules.ts'
 import { brancher } from './brancher.ts'
-import tirDuJeu from '../jeu/tir.wav'
 import { creerArme } from '../partie/arme.ts'
 import { BANQUE } from './banque.ts'
+import { creerFoulee } from './acoustique.ts'
+import { DEPLACEMENT } from '../partie/deplacement.ts'
 import { CHOIX_DU_JEU, creerSuivi } from './jeu.ts'
 
 interface Note extends Lecture {
@@ -313,11 +314,23 @@ test('le réglage du volume agit aussi pendant la partie, et le regard tourne le
   expect(oreilles.at(-1)!.lacet).toBe(1.5)
 })
 
-test('le tir du pistolet reste celui du jeu, que le porteur refuse de remplacer', async () => {
+test('le tir du pistolet est le A de la page, demandé par le porteur après sa première partie', async () => {
   await branche()
   expect(choisis).toEqual([CHOIX_DU_JEU])
-  const candidat = CHOIX_DU_JEU['tir-pistolet']!
-  expect(BANQUE['tir-pistolet'][candidat]!.map((prise) => prise.adresse)).toEqual([tirDuJeu])
+  expect(CHOIX_DU_JEU['tir-pistolet'] ?? 'a').toBe('a')
+  expect(Object.keys(BANQUE['tir-pistolet'])).toContain('a')
+})
+
+test.each([1, 3])('en courant, les pas s’allongent au lieu de s’affoler, à %i pas de partie par image', (avance) => {
+  const parSeconde = (vitesse: number) => {
+    const { pas } = suivre()
+    const compter = creerFoulee('joueur')
+    marches = []
+    for (let i = 0, x = 0; i < 600 / avance; i++) pas({ joueur: a((x += (vitesse * avance) / 60), 0) }, avance)
+    return marches.filter((m) => compter(m.metres)).length / 10
+  }
+  expect(Math.abs(parSeconde(DEPLACEMENT.marche) - 2.4)).toBeLessThan(0.15)
+  expect(Math.abs(parSeconde(DEPLACEMENT.sprint) - 3.1)).toBeLessThan(0.15)
 })
 
 test('en panne, le son se tait avant que le jeu ne le débranche', async () => {
@@ -359,7 +372,7 @@ test('l’écho et les pas suivent le sol de chacun : le joueur en haut sur le b
 
 test('chaque arme a son tir et son rechargement', () => {
   const { pas } = suivre()
-  for (const [nom, recharge] of [['pistolet', 'recharge-pistolet'], ['chasse', 'recharge-chasse'], ['assaut', 'recharge-pistolet']] as const) {
+  for (const [nom, recharge] of [['pistolet', 'recharge-pistolet'], ['chasse', 'recharge-chasse'], ['assaut', 'recharge-assaut']] as const) {
     notes = []
     const arme = { portees: [{ nom }], enMain: 0, recharge: 0 } as unknown as Etat['arme']
     pas({ arme, evenements: [TIR] })
