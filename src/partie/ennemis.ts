@@ -389,11 +389,22 @@ export function creerEnnemis(
       if (sol) yield sol
     }
   }
-  /** D'où une goule peut frapper cette tourelle : au niveau de son pied, ou d'en bas si elle est perchée sur un étal, une table, une voiture. */
+  /** Ni décor ni mur entre un ennemi debout là et cette pièce : le rayon part à un mètre de son sol. */
+  const decouverte = (volume: Volume, { x, y, z }: Point) => {
+    const haut = y + 1
+    const [a, b, c] = pointDuVolume([x, haut, z], volume)
+    const l = Math.hypot(a - x, b - haut, c - z)
+    return l < 1e-6 || lancerRayon([x, haut, z], [(a - x) / l, (b - haut) / l, (c - z) / l], l) === null
+  }
+  /**
+   * D'où une goule peut frapper cette tourelle, sans mur entre elles : au niveau de son pied, ou d'en bas si elle est perchée sur un étal, une
+   * table, une voiture. Le plan de marche passe une dizaine de centimètres au-dessus du vrai sol : d'en bas, 20 cm de marge sur la portée.
+   */
   function* abordsDeLaTourelle(volume: Volume, depuis: { x: number; z: number }) {
     const pied = volume.centre[1] - volume.taille[1] / 2
-    yield* abords(volume, depuis, pied, 0.4, true)
-    yield* abords(volume, depuis, pied - (0.4 + ECART_HAUTEUR) / 2, (ECART_HAUTEUR - 0.4) / 2, true)
+    const bas = ECART_HAUTEUR - 0.2
+    for (const sol of abords(volume, depuis, pied, 0.4, true)) if (decouverte(volume, sol)) yield sol
+    for (const sol of abords(volume, depuis, pied - (0.4 + bas) / 2, (bas - 0.4) / 2, true)) if (decouverte(volume, sol)) yield sol
   }
   /**
    * La tourelle que cet ennemi rejoint par un trajet plus court que `limite` (S14), et ce qu'il casse pour cela : elle, ou la pièce qui
@@ -680,7 +691,8 @@ export function creerEnnemis(
         }
         // La barricade qu'il a choisi de casser, tant qu'elle est debout, et s'il est à portée de coup d'elle.
         const mur = p.cible && debout.has(p.cible.barricade) ? p.cible : null
-        const auMur = mur !== null && aPorteeDuVolume(p.corps, rayon, emplacements[mur.barricade]!, portee)
+        const aLaTourelle = mur !== null && debout.get(mur.barricade)!.sorte === 'tourelle'
+        const auMur = mur !== null && aPorteeDuVolume(p.corps, rayon, emplacements[mur.barricade]!, portee) && (!aLaTourelle || decouverte(emplacements[mur.barricade]!, point(p.corps)))
         // Il attaque : le joueur s'il est à portée de coup, sans pavé ni barricade debout entre eux ; sinon la barricade qu'il casse.
         // Hors d'atteinte : arrivé au plus près, il frappe quand même, à l'allonge, si sa tête voit le joueur.
         const tendu = (jusqua: number) => auPlusPres !== null && duJoueur(p.corps) <= rayon + jusqua + ALLONGE && teteLibre(point(p.corps), joueur)
@@ -729,7 +741,10 @@ export function creerEnnemis(
         // la file entre la mort de celui qui frappait et l'arrivée du suivant (simulation du ticket #23, campeur, graine 586).
         const mur = p.cible && debout.has(p.cible.barricade) ? p.cible : null
         const cibles = mur ? [mur.attaque] : [point(joueur), p.but]
-        if (pas - (attaquee.get(mur ? mur.barricade : null) ?? -Infinity) < PAS_REPLACEMENT && cibles.some((c) => c && navigation.chemin(point(p.corps), c) !== null)) continue
+        const attaqueDe = (cible: string | null) => attaquee.get(cible) ?? -Infinity
+        // Celui qui va à une tourelle attend aussi derrière ceux qui frappent le joueur, en travers de son chemin.
+        const derniere = Math.max(attaqueDe(mur ? mur.barricade : null), mur && debout.get(mur.barricade)!.sorte === 'tourelle' ? attaqueDe(null) : -Infinity)
+        if (pas - derniere < PAS_REPLACEMENT && cibles.some((c) => c && navigation.chemin(point(p.corps), c) !== null)) continue
         // Une barricade le retient peut-être : il la casse. Déjà buté et toujours bloqué, il repart.
         if (!p.bute && buter(p, joueur, debout)) continue
         p.bute = false
