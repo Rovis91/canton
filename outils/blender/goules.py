@@ -9,7 +9,7 @@
 # Options, après « -- » :  --planches <dossier> (images de contrôle)   --seule <nom> (une seule goule)
 #
 # La base suit le style commun à tout le jeu (docs/STYLE.md) : ni matière ni image dans son fichier, ses creux dans goule-base.webp à côté ;
-# contrôle :  node outils/style.ts personnage src/goules/modeles/goule-base.glb . Les trois autres portent encore leur matière et leur image.
+# contrôle :  outils/goules.test.ts, ou node outils/goules-etendre.ts <goule.glb> <nu.glb> puis node outils/style.ts personnage <nu.glb> . Les trois autres portent encore leur matière et leur image.
 #
 # Le fichier : y en haut, avant vers +z, pieds à y = 0 ; un maillage. 20 os : bassin, ventre, poitrine, cou, tete,
 # machoire, puis epaule, bras, avantbras, main, cuisse, jambe, pied en _g et _d. Mouvements : attente, marche, course (en boucle), alerte,

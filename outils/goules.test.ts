@@ -1,8 +1,9 @@
 // Les goules (`src/goules/modeles/goule-*.glb`, écrites par outils/blender/goules.py) relues sur le disque, sans navigateur :
 // le contrat que la page des goules et le jeu attendent de chaque fichier. Ici plutôt que dans `src/`, dont les tests n'ont pas
 // les types de Node.
-import { readFileSync, readdirSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { expect, test } from 'vitest'
@@ -10,6 +11,7 @@ import { DELAI_CHUTE, creerChute, decrireChute, formeBasse, osAuRepos, plusBas, 
 import type { Zone } from '../src/partie/zones.ts'
 import { lireRepos, preter } from '../src/goules/clips.ts'
 import { pousser } from '../src/goules/coups.ts'
+import { etendre } from './goules-etendre.ts'
 import { controler } from './style.ts'
 
 const DOSSIER = new URL('../src/goules/modeles/', import.meta.url)
@@ -29,7 +31,7 @@ const MENEURS = FICHIERS.filter((nom) => !EMPRUNTEURS.includes(nom))
  * fichier avant de le lui donner, et on rend à part ce que le fichier en disait.
  */
 async function lire(nom: string) {
-  const octets = readFileSync(new URL(nom, DOSSIER))
+  const octets = await etendre(readFileSync(new URL(nom, DOSSIER)))
   // Un GLB : 12 octets d'en-tête, puis un bloc JSON (longueur, type, texte) et un bloc binaire.
   const longueur = octets.readUInt32LE(12)
   const table = JSON.parse(octets.toString('utf8', 20, 20 + longueur))
@@ -51,6 +53,17 @@ async function lire(nom: string) {
   return { scene, animations, peaux, images: images ?? [], matieres: materials ?? [], donnees: scene.getObjectByName('squelette')?.userData ?? {} }
 }
 
+/** Le contrôle de style, sur le fichier rendu à ses octets nus. */
+async function juger(genre: string, nom: string) {
+  const nu = join(tmpdir(), `canton-${process.pid}-${nom}`)
+  writeFileSync(nu, await etendre(readFileSync(new URL(nom, DOSSIER))))
+  try {
+    return controler(genre, nu)
+  } finally {
+    rmSync(nu)
+  }
+}
+
 test('le dossier des modèles contient au moins la goule de base', () => {
   expect(FICHIERS).toContain('goule-base.glb')
 })
@@ -62,7 +75,7 @@ test.each(FICHIERS)('%s : un seul maillage à squelette, au style commun ou avec
   expect(peau!.isSkinnedMesh).toBe(true)
   if (!matieres.length) {
     // Au style commun (docs/STYLE.md) : ni matériau ni image dans le fichier ; formes, matières et poids, c'est son contrôle qui les juge.
-    expect(controler('personnage', fileURLToPath(new URL(nom, DOSSIER))).fautes).toEqual([])
+    expect((await juger('personnage', nom)).fautes).toEqual([])
   } else {
     // Les goules du premier lot, refusées, en attendant d'être refaites sur le corps de la base.
     expect(Object.keys(peau!.geometry.attributes).sort()).toEqual(['color', 'normal', 'position', 'skinIndex', 'skinWeight', 'uv'])
@@ -90,7 +103,7 @@ test.each(FICHIERS)('%s : un seul maillage à squelette, au style commun ou avec
 })
 
 test.each(TOUS.filter((nom) => !FICHIERS.includes(nom)))('%s : la version de loin, au style commun, sur le squelette de la goule de près', async (nom) => {
-  expect(controler('personnage-loin', fileURLToPath(new URL(nom, DOSSIER))).fautes).toEqual([])
+  expect((await juger('personnage-loin', nom)).fautes).toEqual([])
   const [loin, pres] = await Promise.all([nom, nom.replace('-loin', '')].map(async (n) => osAuRepos((await lire(n)).peaux[0]!.skeleton)))
   // Le jeu dessine les deux sur les mêmes os : mêmes noms, même rang, même place au millimètre.
   const table = (os: typeof loin) => os!.map((o) => [o.nom, o.parent, ...o.tete.map((v) => Math.round(v * 1000))])

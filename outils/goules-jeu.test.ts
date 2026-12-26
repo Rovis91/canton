@@ -8,19 +8,25 @@ import { beforeAll, beforeEach, expect, test, vi } from 'vitest'
 vi.mock('../src/objets/quartier.ts', () => ({ chargerCommun: async () => ({}) }))
 vi.mock('../src/style/images.ts', () => ({ chargerLumiere: async () => null }))
 vi.mock('../src/style/matiere.ts', () => ({ creerMatiere: () => new THREE.MeshBasicMaterial(), creerOmbre: () => new THREE.Object3D() }))
-vi.spyOn(GLTFLoader.prototype, 'loadAsync').mockImplementation((url) => {
+vi.spyOn(GLTFLoader.prototype, 'loadAsync').mockImplementation(function (this: GLTFLoader, url) {
   const octets = readFileSync(new URL(`../src/goules/modeles/${url.split('/').pop()!.split('?')[0]}`, import.meta.url))
-  return new GLTFLoader().parseAsync(octets.buffer.slice(octets.byteOffset, octets.byteOffset + octets.byteLength), '')
+  return this.parseAsync(octets.buffer.slice(octets.byteOffset, octets.byteOffset + octets.byteLength), '')
 })
 
 const IMAGE = 1 / 60
 const camera = new THREE.PerspectiveCamera()
 const scene = new THREE.Scene()
 /** Ce que le test appelle du contrat de src/jeu/modules.ts, qui a besoin des types du navigateur : `outils/` ne les a pas, d'où le chemin caché à TypeScript. */
+/** Un grand sol, et loin des autres essais : un mur de 3 m en x = 100, une estrade d'un mètre de haut entre x = 119 et 121. */
+const paves = [
+  { type: 'sol', centre: [0, -0.5, 0], taille: [400, 1, 400] },
+  { type: 'mur', centre: [100, 1.5, 0], taille: [0.4, 3, 20] },
+  { type: 'dalle', centre: [120, 0.5, 0], taille: [2, 1, 20] },
+]
 let module: { image(image: object): void; evenement(evenement: object, etat: object): void; nouvellePartie(): void; tetes(): Map<number, { ecart: [number, number, number]; rayon: number }> }
 beforeAll(async () => {
   const chemin = '../src/goules/brancher.ts'
-  module = await (await import(chemin)).brancher({ scene, camera, moteur: { compileAsync: async () => {} }, decor: {} })
+  module = await (await import(chemin)).brancher({ scene, camera, moteur: { compileAsync: async () => {} }, decor: { paves } })
 })
 beforeEach(() => module.nouvellePartie())
 
@@ -116,6 +122,36 @@ test('touchée, elle réagit selon l’endroit : la tête part en arrière, l’
   expect(pire('bras', 1, 0.3)).toBeLessThan(pire('bras', 1, -0.3) - 0.05) // touchée de l’autre côté, cette épaule-ci recule bien moins
 })
 
+test('une goule tournée ailleurs réagit et meurt de même : c’est à elle que se rapporte le sens du coup', () => {
+  // La même, une fois face aux z positifs, une fois face aux x négatifs, touchée puis tuée de face.
+  const film = (x: number, z: number, direction: number[], point: number[]) =>
+    rejouer(() => {
+      const e = { ...goule(1, x), z }
+      images(30, [e])
+      image([e], [{ ...coup('touche', 'bras'), point, direction }])
+      images(4, [e])
+      const pendant = ['tete', 'bras_g'].map((nom) => os(nom, x, z))
+      image([], [{ ...coup('mort', 'buste'), point: [x, 0, z], direction }])
+      images(12, [])
+      return [...pendant, os('tete', x, z), os('bassin', x, z)]
+    })
+  const [deFace, tournee] = [film(0, 0, [0, 0, -1], [0.3, 1, 0.4]), film(4, 6, [1, 0, 0], [3.6, 1, 6.3])]
+  deFace.forEach((place, i) => expect(place.distanceTo(tournee[i]!), `relevé ${i}`).toBeLessThan(0.02))
+})
+
+test('touchée ailleurs qu’au buste, elle ne se plie pas en deux', () => {
+  const film = (touche: boolean) =>
+    rejouer(() => {
+      const e = goule(1, 0)
+      images(30, [e])
+      e.touche = touche
+      image([e], [coup('touche', 'tete')])
+      images(8, [e])
+      return os('tete', 0, 0)
+    })
+  expect(film(true).distanceTo(film(false))).toBeLessThan(1e-6)
+})
+
 test('un tir de chasse compte à la tête dès qu’un plomb y est, et une rafale la laisse debout, entière', () => {
   const e = goule(1, 0)
   images(30, [e])
@@ -149,6 +185,61 @@ test('elle tombe selon ce qui la tue : balle à la tête, au buste, au bras, dan
   expect(souffle.bassin.z).toBeLessThan(buste.bassin.z - 0.5)
   const fins = [tete, buste, bras, jambes, souffle].map((c) => c.fin)
   for (const [i, a] of fins.entries()) for (const b of fins.slice(i + 1)) expect(a.distanceTo(b)).toBeGreaterThan(0.1)
+})
+
+/** Où finit le corps de l'ennemi 1, tué là où il est ; `course` : ce qu'il faisait avant. */
+function finir(x: number, pieds: number, zone: string | null, direction: number[], cote = 0, vitesse = 0, n = 300) {
+  return rejouer(() => {
+    const e = { ...goule(1, x, vitesse), pieds }
+    images(30, [e])
+    const depart = new THREE.Vector3(x, pieds, e.z)
+    image([], [...(zone ? [coup('touche', zone, x + cote)] : []), { ...coup('mort', zone), point: depart.toArray(), direction }])
+    images(n, [])
+    const corps = scene.children.find((c) => c.visible)!
+    corps.updateMatrixWorld(true)
+    return Object.fromEntries(['bassin', 'tete', 'bras_g', 'bras_d'].map((nom) => [nom, corps.getObjectByName(nom)!.getWorldPosition(new THREE.Vector3()).sub(depart)])) as Record<'bassin' | 'tete' | 'bras_g' | 'bras_d', THREE.Vector3>
+  })
+}
+
+test('un corps soufflé s’arrête au mur, retombe d’une estrade, et ne va jamais au-delà du décor que sa chute connaît', () => {
+  const [libre, mur] = [finir(50, 0, null, [-1, 0, 0]), finir(101.2, 0, null, [-1, 0, 0])]
+  expect(libre.bassin.x).toBeLessThan(-2)
+  expect(mur.bassin.x).toBeGreaterThan(-1)
+  expect(mur.tete.x).toBeGreaterThan(-1.1)
+  expect(finir(120, 1, null, [-1, 0, 0]).bassin.y).toBeLessThan(-0.7)
+  // Soufflée dans le sens de sa course : le plus loin qu'elle puisse aller.
+  const loin = finir(50, 0, null, [0, 0, 1], 0, 4)
+  expect(loin.bassin.z).toBeLessThan(6)
+  expect(loin.bassin.y).toBeGreaterThan(0)
+})
+
+test('tuée au bras, elle tourne du côté touché ; un coup venu droit d’en haut ne casse rien', () => {
+  const [gauche, droite] = [0.3, -0.3].map((cote) => finir(0, 0, 'bras', [0, 0, -1], cote, 0, 12))
+  const torsion = ({ bras_g, bras_d }: NonNullable<typeof gauche>) => bras_g.z - bras_d.z
+  expect(torsion(gauche!)).toBeLessThan(torsion(droite!) - 0.1)
+  expect(finir(0, 0, 'tete', [0, -1, 0]).tete.y).toBeLessThan(0.7) // elle tombe
+  module.nouvellePartie()
+  const e = goule(1, 0)
+  images(10, [e])
+  image([e], [{ ...coup('touche', 'tete'), direction: [0, -1, 0] }])
+  images(5, [e])
+  expect(os('tete', 0, 0).y).toBeGreaterThan(1)
+})
+
+test('une brute pressée court à grands pas : ses jambes ne s’emballent pas', () => {
+  rejouer(() => {
+    const vague = Array.from({ length: 12 }, (_, i) => ({ ...goule(i, 3 * i, 3.75), type: 'brute' }) as Goule)
+    images(60, vague)
+    const devant = () => vague.map((e) => os('pied_g', e.x, e.z).z > os('pied_d', e.x, e.z).z)
+    const appuis = vague.map(() => 0)
+    for (let k = 0, avant = devant(); k < 120; k++) {
+      images(1, vague)
+      const la = devant()
+      la.forEach((g, i) => (appuis[i]! += g === avant[i] ? 0 : 1))
+      avant = la
+    }
+    for (const n of appuis) expect(n / 2).toBeLessThanOrEqual(3.5) // pas par seconde
+  })
 })
 
 test.each([['goule', 4], ['brute', 2.5]])('%s : arrivée en courant, elle arme son coup sans piquer du nez', (type, vitesse) => {
@@ -222,22 +313,28 @@ test.each([['goule', 4], ['brute', 2.5]])('%s : dans un même corps, elles ne co
     const vague = Array.from({ length: 24 }, (_, i) => ({ ...goule(i, 3 * i, vitesse), type }) as Goule)
     images(30, vague)
     const recul = vague.map(() => 0)
+    const mains = vague.map(() => [Infinity, -Infinity] as [number, number])
     for (let k = 0; k < 90; k++) {
       images(1, vague)
       vague.forEach((e, i) => (recul[i] = Math.min(recul[i]!, os('pied_g', e.x, e.z).z, os('pied_d', e.x, e.z).z)))
+      vague.forEach((e, i) => { const { z } = os('main_g', e.x, e.z); mains[i] = [Math.min(mains[i]![0], z), Math.max(mains[i]![1], z)] })
     }
     // Jusqu'où un pied part en arrière, à sa taille : le même pour une même course, de quelque pied qu'elle parte.
     const parCorps = new Map<unknown, Set<number>>()
+    const bras = new Map<string, Set<string>>()
     const tailles = new Set<number>()
     vague.forEach((e, i) => {
       const corps = scene.children.find((c) => c.visible && Math.abs(c.position.x - e.x) < 1e-6)!
       const forme = (corps.getObjectByProperty('isSkinnedMesh', true) as THREE.SkinnedMesh).geometry.getAttribute('normal')
       parCorps.set(forme, (parCorps.get(forme) ?? new Set()).add(Math.round(recul[i]! * 10)))
+      const jambes = `${(forme as THREE.BufferAttribute).count} ${Math.round(recul[i]! * 10)}`
+      bras.set(jambes, (bras.get(jambes) ?? new Set()).add(mains[i]!.map((z) => Math.round(z * 5)).join()))
       tailles.add(corps.scale.x)
       expect(module.tetes().get(e.id)!.rayon / corps.scale.x).toBeCloseTo(type === 'goule' ? 0.17 : 0.2)
     })
     expect(parCorps.size).toBeGreaterThan(1)
     for (const courses of parCorps.values()) expect(courses.size).toBeGreaterThan(1)
+    expect(Math.max(...[...bras.values()].map((b) => b.size))).toBeGreaterThan(2) // sur les mêmes jambes, les bras diffèrent
     expect(tailles.size).toBe(24)
   })
 })

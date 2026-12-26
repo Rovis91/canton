@@ -169,18 +169,27 @@ export interface Pose {
   rotation: [number, number, number, number]
 }
 
+/** Un bloc du décor près du corps, dans les axes du corps : son centre, la moitié de sa taille, son tour. */
+export interface Solide {
+  centre: Triplet
+  demi: Triplet
+  rotation: Pose['rotation']
+}
+
 /**
  * Fait tomber une goule depuis la pose où elle est. `elan` : la vitesse qu'elle avait (m/s) ; `poussees` : celle que lui
- * ajoute ce qui la tue, par os meneur (`pousser` de coups.ts).
+ * ajoute ce qui la tue, par os meneur (`pousser` de coups.ts) ;
+ * `solides` : le décor où elle tombe, sol compris ; sans eux, un sol plat.
  */
-export function creerChute(description: Description, poses: Record<string, Pose>, elan: Triplet, poussees: Record<string, Triplet>) {
+export function creerChute(description: Description, poses: Record<string, Pose>, elan: Triplet, poussees: Record<string, Triplet>, solides: Solide[] = []) {
   const monde = new RAPIER.World({ x: 0, y: -9.81, z: 0 })
   monde.timestep = PAS_CHUTE
   // Huit itérations au lieu de quatre : les articulations s'écartent moins au choc (§ B.3). Quatre itérations internes au lieu
   // d'une : sur 48 chutes d'essai, 3 bougent encore au délai au lieu de 8 (butées et sol se disputent moins un membre).
   monde.numSolverIterations = 8
   monde.numInternalPgsIterations = 4
-  monde.createCollider(RAPIER.ColliderDesc.cuboid(50, 0.5, 50).setTranslation(0, -0.5, 0).setFriction(1))
+  if (!solides.length) monde.createCollider(RAPIER.ColliderDesc.cuboid(50, 0.5, 50).setTranslation(0, -0.5, 0).setFriction(1))
+  for (const { centre, demi, rotation: [x, y, z, w] } of solides) monde.createCollider(RAPIER.ColliderDesc.cuboid(...demi).setTranslation(...centre).setRotation({ x, y, z, w }).setFriction(1))
   const corps = new Map<string, RAPIER.RigidBody>()
   for (const { os, formes } of description.corps) {
     const { position, rotation: [x, y, z, w] } = poses[os]!

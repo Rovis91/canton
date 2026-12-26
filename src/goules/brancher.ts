@@ -2,17 +2,19 @@
 // Une réserve de corps : un ennemi qui apparaît en prend un et l'habille à son tour d'apparence (variantes.ts), il le garde jusqu'à sa mort,
 // puis il reste au sol ; quand la réserve est vide, le plus ancien mort rend le sien.
 import * as THREE from 'three'
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { clone as copier } from 'three/addons/utils/SkeletonUtils.js'
 import type { ImageDuJeu, Module, Socle } from '../jeu/modules.ts'
 import { chargerCommun } from '../objets/quartier.ts'
+import { distanceAuVolume } from '../partie/decor.ts'
 import type { TypeEnnemi } from '../partie/ennemis.ts'
 import { MAX_ENNEMIS } from '../partie/navigation.ts'
 import type { Evenement } from '../partie/partie.ts'
 import { MESURES, type Zone } from '../partie/zones.ts'
 import { chargerLumiere } from '../style/images.ts'
 import { creerMatiere, creerOmbre } from '../style/matiere.ts'
-import { creerChute, decrireChute, osAuRepos, preparerChute, type Chute, type Description, type Pose, type Triplet } from './chute.ts'
+import { creerChute, decrireChute, osAuRepos, preparerChute, type Chute, type Description, type Pose, type Solide, type Triplet } from './chute.ts'
 import { BUSTE, REGARD, lireRepos, preter, type Couches, type Repos } from './clips.ts'
 import { detendre, pousser, ressort, secouer, type Ressort } from './coups.ts'
 import { allure, choisir, type Allure } from './jeu.ts'
@@ -32,6 +34,10 @@ const FONDU = 0.15
 const ALLURES = ['marche', 'course']
 /** Au-delà de cette distance (m), la pose d'une goule ne se calcule qu'une image sur deux. */
 const LOIN = 18
+/** Jusqu'où (m) un corps peut rouler ou être soufflé : le décor de plus loin ne compte pas dans sa chute. */
+const PORTEE_CHUTE = 6
+/** Au-delà de cette vitesse (m/s), quand la partie presse les dernières, une brute prend une course de goule ; en deçà de l'autre, elle retrouve la sienne, dont les petits pas s'emballeraient. */
+const [PRESSEE, CALMEE] = [3.3, 3]
 
 /**
  * Les mouvements où chaque ennemi puise, par geste : le corps dont ils viennent, puis leur nom dans son fichier. Il tire ses allures en
@@ -105,6 +111,9 @@ interface Corps {
   secousses: { buste: Ressort; tete: Ressort }
   /** Les coups reçus depuis la dernière image : où, de quel côté (1 : à sa gauche), et vers où ils vont, dans ses axes. */
   coups: { zone: Zone; cote: number; sens: Triplet }[]
+  /** Sa course à elle, et si elle va trop vite pour la garder (`presser`, les brutes seulement). */
+  course: string
+  pressee: boolean
   /** Faux : sa dernière touche se lit dans sa secousse seule. Au buste, elle se plie en plus sur le coup (le mouvement `touche`). */
   sePlie: boolean
   /** L'ennemi qui l'occupe ; null : libre, ou mort. */
@@ -122,7 +131,7 @@ const peauDe = (racine: THREE.Object3D) => racine.getObjectByProperty('isSkinned
 
 async function habiller(nom: string, commun: ReturnType<typeof chargerCommun>) {
   const [{ scene: racine, animations: clips }, lumiere, { couches, moyennes, sondes }] = await Promise.all([
-    new GLTFLoader().loadAsync(MODELES[`./modeles/goule-${nom}.glb`]!), chargerLumiere(CREUX[`./modeles/goule-${nom}.webp`]!), commun,
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(MODELES[`./modeles/goule-${nom}.glb`]!), chargerLumiere(CREUX[`./modeles/goule-${nom}.webp`]!), commun,
   ])
   racine.updateMatrixWorld(true)
   const peau = peauDe(racine)
@@ -162,7 +171,7 @@ export interface Tete {
 /** Le centre de la tête, au-dessus de la base du crâne dans le prolongement du cou : une demi-fois son rayon. */
 const CENTRE_TETE = 0.5
 
-export async function brancher({ scene, camera, moteur }: Socle): Promise<Module & { tetes(): Map<number, Tete> }> {
+export async function brancher({ scene, camera, moteur, decor }: Socle): Promise<Module & { tetes(): Map<number, Tete> }> {
   const commun = chargerCommun(moteur)
   const noms = [...CORPS.goule, ...CORPS.brute]
   const [lus] = await Promise.all([Promise.all(noms.map((nom) => Promise.all([habiller(nom, commun), habiller(`${nom}-loin`, commun)]))), preparerChute()])
@@ -211,7 +220,7 @@ export async function brancher({ scene, camera, moteur }: Socle): Promise<Module
       os: new Map(bones.map((os) => [os.name, os])),
       repos: bones.map((os) => ({ os, rotation: os.quaternion.clone() })),
       type: 'goule', forme, individu: individu(0), choix: {}, vitesses: { marche: 1, course: 1 }, tenue: { buste: new THREE.Quaternion(), tete: new THREE.Quaternion() },
-      secousses: { buste: ressort(), tete: ressort() }, coups: [], sePlie: true,
+      secousses: { buste: ressort(), tete: ressort() }, coups: [], sePlie: true, course: '', pressee: false,
       ennemi: null, chute: null, allure: { vitesse: 0, immobile: 0 }, cap: 0, retard: 0, eloignement: Infinity,
     }
   }
@@ -273,7 +282,7 @@ export async function brancher({ scene, camera, moteur }: Socle): Promise<Module
     const cote = lui.miroir ? '!' : ''
     const liste = REPERTOIRE[type]
     const [marche, course] = [parmi(tirage, liste.marche), parmi(tirage, liste.course)]
-    Object.assign(corps, { type, individu: lui, secousses: { buste: ressort(), tete: ressort() }, coups: [], sePlie: true, ennemi: id, allure: { vitesse: 0, immobile: 0 }, retard: 0 })
+    Object.assign(corps, { type, individu: lui, secousses: { buste: ressort(), tete: ressort() }, coups: [], sePlie: true, ennemi: id, allure: { vitesse: 0, immobile: 0 }, retard: 0, course, pressee: false })
     corps.choix = { attente: liste.attente[0]! + cote, alerte: liste.alerte[0]! + cote, casse: liste.casse[0]!, marche: marche + cote, course: course + cote, brasEnMarche: marche + cote, brasEnCourse: parmi(tirage, liste.brasEnCourse) + cote }
     const pas = forme.repos.jambe * lui.taille
     corps.vitesses = { marche: vitesses.get(marche)! * pas, course: vitesses.get(course)! * pas }
@@ -283,6 +292,14 @@ export async function brancher({ scene, camera, moteur }: Socle): Promise<Module
     corps.racine.visible = true
     debout.set(id, corps)
     return corps
+  }
+
+  /** Une brute passe de sa course à la course de goule du même rang, ou en revient. */
+  function presser(corps: Corps) {
+    corps.pressee = !corps.pressee
+    const course = corps.pressee ? REPERTOIRE.goule.course[REPERTOIRE.brute.course.indexOf(corps.course)]! : corps.course
+    corps.choix.course = course + (corps.individu.miroir ? '!' : '')
+    corps.vitesses.course = vitesses.get(course)! * corps.forme.repos.jambe * corps.individu.taille
   }
 
   /** Un nouveau coup, ou une nouvelle secousse, d'un côté ou de l'autre. */
@@ -359,9 +376,21 @@ export async function brancher({ scene, camera, moteur }: Socle): Promise<Module
   }
 
   const [vecteur, tour, parentDuTour] = [new THREE.Vector3(), new THREE.Quaternion(), new THREE.Quaternion()]
-  /** La chute se calcule dans les axes du corps, posé à plat : seuls ses os bougent. */
-  // shortcut: le sol de la chute est plat et sans murs ; un mort en haut d'un escalier flotte au bord. À revoir si cela se voit en jeu.
-  function tomber(corps: Corps, poussees: Record<string, Triplet>) {
+  /** Le décor autour d'un corps, dans ses axes et à son échelle : un mort s'arrête aux murs et dévale les marches. */
+  // shortcut: sans les barricades ni les cassables, qu'un corps soufflé traverse ; à ajouter si cela se voit en jeu.
+  function autour({ racine: { position, rotation }, individu: { taille } }: Corps): Solide[] {
+    const inverse = new THREE.Quaternion().setFromEuler(rotation).invert()
+    return decor.paves
+      .filter((pave) => distanceAuVolume(position, pave) < PORTEE_CHUTE)
+      .map(({ centre, taille: cotes, pente = 0, penteNord = 0 }) => ({
+        centre: vecteur.set(...centre).sub(position).applyQuaternion(inverse).divideScalar(taille).toArray(),
+        demi: cotes.map((c) => c / 2 / taille) as Triplet,
+        rotation: tour.setFromEuler(angles.set(penteNord, 0, pente)).premultiply(inverse).toArray() as Solide['rotation'],
+      }))
+  }
+
+  /** La chute se calcule dans les axes du corps, posé à plat : seuls ses os bougent. `vitesse` : celle de sa course, qu'il garde en tombant. */
+  function tomber(corps: Corps, vitesse: number, poussees: Record<string, Triplet>) {
     corps.racine.updateMatrixWorld(true)
     const inverse = corps.racine.getWorldQuaternion(parentDuTour).invert().clone()
     const poses: Record<string, Pose> = {}
@@ -371,7 +400,7 @@ export async function brancher({ scene, camera, moteur }: Socle): Promise<Module
       const rotation = os.getWorldQuaternion(tour).premultiply(inverse).multiply(axes.tour.get(nom)!.clone().invert()).toArray() as Pose['rotation']
       poses[nom] = { position, rotation }
     }
-    corps.chute = creerChute(corps.forme.description, poses, [0, 0, corps.allure.vitesse / corps.individu.taille], poussees)
+    corps.chute = creerChute(corps.forme.description, poses, [0, 0, vitesse / corps.individu.taille], poussees, autour(corps))
     arreter(corps)
   }
 
@@ -384,8 +413,8 @@ export async function brancher({ scene, camera, moteur }: Socle): Promise<Module
       os.quaternion.copy(parent.getWorldQuaternion(parentDuTour).premultiply(inverse).invert().multiply(tour))
       os.position.copy(parent.worldToLocal(corps.racine.localToWorld(vecteur.copy(solide.translation()))))
     }
-    const { x, z } = corps.chute!.corps.get('ventre')!.translation()
-    corps.ombre.position.set(x, 0, z)
+    const { x, y, z } = corps.chute!.corps.get('ventre')!.translation()
+    corps.ombre.position.set(x, y < -0.1 ? y - 0.1 : 0, z) // tombé plus bas que ses pieds, son ombre le suit
   }
 
   /** Donne tout leur détail aux corps les plus proches, la version de loin aux autres. */
@@ -420,6 +449,7 @@ export async function brancher({ scene, camera, moteur }: Socle): Promise<Module
           corps.sePlie = coup.zone === 'buste'
           corps.coups.length = 0
         }
+        if (corps.type === 'brute' && corps.allure.vitesse > PRESSEE !== corps.pressee && (corps.allure.vitesse > PRESSEE || corps.allure.vitesse < CALMEE)) presser(corps)
         // Ce qu'elle fait, tiré de ce qu'elle parcourt : la partie ne dit ni son cap ni son allure.
         const geste = allure(corps.allure, { dx: ennemi.x - a.x, dz: ennemi.z - a.z, signal: ennemi.signal, touche: ennemi.touche && corps.sePlie, casse: ennemi.vise !== null }, ecoule, corps.vitesses, corps.type === 'brute')
         const cible = geste.cap === 'joueur' || !d ? Math.atan2(etat.joueur.x - ennemi.x, etat.joueur.z - ennemi.z) : (geste.cap ?? corps.cap)
@@ -487,7 +517,8 @@ export async function brancher({ scene, camera, moteur }: Socle): Promise<Module
         corps.racine.position.set(x, y, z)
         // Elle tombe selon ce qui la tue : l'endroit touché et le sens du coup, ou le souffle.
         const coup = evenement.zone && leCoup(corps)
-        tomber(corps, pousser(coup ? coup.zone : evenement.zone, dansSesAxes(evenement.direction, corps.cap), coup ? coup.cote : 0))
+        // Le souffle arrête sa course au lieu de s'y ajouter : elle volerait à huit mètres.
+        tomber(corps, evenement.zone ? corps.allure.vitesse : 0, pousser(coup ? coup.zone : evenement.zone, dansSesAxes(evenement.direction, corps.cap), coup ? coup.cote : 0))
       }
     },
 

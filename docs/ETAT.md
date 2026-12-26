@@ -386,6 +386,9 @@ Suivis, hors de E3 :
 - Tout est dans `src/goules/coups.ts`, sans mouvement ni fichier de plus. Vivante : la tête part dans le sens du coup, le buste encaisse et se plie, l'épaule touchée recule, une jambe touchée la fait plonger. La brute bouge deux fois moins. Un tir de chasse compte pour la tête dès qu'un plomb y est.
 - Morte : tête, elle bascule en arrière ; bras, elle tourne ; jambes, elle tombe vers le tireur ; bidon ou grenade, elle est soulevée et jetée au loin. C'est toujours la physique qui fait la chute : ce qui change, c'est la partie du corps poussée.
 - Le jeu lit les événements `touche` et `mort` de la partie (zone, sens du coup). Les forces sont des valeurs de goût, toutes en tête de `coups.ts`.
+- Seconde relecture neuve, sur `b7819b8` : **FAIL**, un bloquant. « Les corps soufflés par un bidon traversent les murs » : 17 sur 288. Corrigé : la chute se calcule avec le décor autour du corps (murs, marches, sols), et le souffle arrête la course de la goule au lieu de s'y ajouter (elle volait à 8,5 m). Même essai refait : 0 sur 288. Les barricades et les objets cassables, eux, n'arrêtent pas un corps.
+- Mineurs corrigés : une brute pressée (quand il ne reste que trois ennemis) piétinait, 4 à 5,5 pas par seconde ; elle prend alors une course de goule, 3,5 au plus. Essais ajoutés, chacun échoue quand on remet le défaut : cap de l'ennemi, côté du bras à la mort, coup venu d'en haut, buste plié, tenue des bras, distance du souffle, murs, estrade. Non repris : `course-b` de la goule, dont le pied glisse de 0,26 à 0,95 m/s à pleine course (les deux autres, 0,06 à 0,37).
+- Poids : les dix fichiers des goules sont codés par Meshopt (`goules_tasser.py`, `coder`), sans rien perdre : 1,63 Mo compressés avant, 1,09 après, comparés triangle par triangle. Le contrôle de style ne lit pas ces fichiers tels quels : `outils/goules-etendre.ts` les rend à leurs octets nus.
 
 ## Histoire et époque
 

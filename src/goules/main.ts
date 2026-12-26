@@ -3,6 +3,7 @@
 // three 0.188 : GLTFLoader (EXT_texture_webp), AnimationMixer et ses fondus, OrbitControls, SkeletonUtils.clone.
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { clone as copier } from 'three/addons/utils/SkeletonUtils.js'
 import { compterImages } from '../jeu/mesure.ts'
@@ -144,7 +145,7 @@ const commun = () => (couchesCommunes ??= chargerCouches(Math.min(8, moteur.capa
 
 async function lire(chemin: string): Promise<Modele> {
   const octets = await (await fetch(FICHIERS[chemin]!)).arrayBuffer()
-  const { scene: racine, animations: clips, parser } = await new GLTFLoader().parseAsync(octets, '')
+  const { scene: racine, animations: clips, parser } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(octets, '')
   const peau = racine.getObjectByProperty('isSkinnedMesh', true) as THREE.SkinnedMesh<THREE.BufferGeometry, THREE.Material> | undefined
   const donnees = racine.getObjectByName('squelette')?.userData
   if (!peau || !(donnees?.vitesse_marche > 0) || !(donnees?.vitesse_course > 0) || typeof donnees?.rayons !== 'string') throw new Error(`${chemin} : il manque le maillage, les vitesses ou les rayons`)
