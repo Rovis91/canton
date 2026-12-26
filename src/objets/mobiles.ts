@@ -13,9 +13,9 @@ import { battre, monterVigie, type VisibleDeLaVigie } from './vigie.ts'
 import { chargerCommun, pasUv, QUARTIER, trouver } from './quartier.ts'
 import { chargerLumiere } from '../style/images.ts'
 import { creerOmbresAuSoleil } from './soleil.ts'
-import { creerFantome, creerMatiere, creerOmbre, reglages } from '../style/matiere.ts'
+import { creerFantome, creerLisere, creerMatiere, creerOmbre, reglages } from '../style/matiere.ts'
 
-export const MOBILES = donneesMobiles as unknown as { objets: Record<string, { triangles: number; volumes: VolumeSimple[] }>; fiches: Fiche[]; vigie: { pieces: Record<string, Trio>; bouche: Trio } }
+export const MOBILES = donneesMobiles as unknown as { objets: Record<string, { triangles: number; volumes: VolumeSimple[] }>; fiches: Fiche[]; vigie: { pieces: Record<string, Trio>; bouche: Trio; penche: Trio } }
 /** Les trois états de chaque sorte d'emplacement : intact, abîmé, détruit. La tourelle attend sa règle (#71). */
 export const ETATS = {
   barricade: ['barricade', 'barricade-abimee', 'barricade-detruite'],
@@ -98,6 +98,7 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
   enMain.name = 'fantome'
   const tenus = { barricade: exemplaire('barricade', fantome), mur: exemplaire('mur', fantome), tourelle: monterVigie((nom) => exemplaire(nom, fantome)).groupe }
   enMain.add(...Object.values(tenus))
+  for (const m of enMain.getObjectsByProperty('isMesh', true)) m.add(creerLisere((m as THREE.Mesh).geometry))
   enMain.visible = false
   racine.add(enMain)
   for (const { sorte, groupe: { position: p } } of emplacements) if (sorte === 'tas') ombre(p.x, p.y, p.z, 3.4)

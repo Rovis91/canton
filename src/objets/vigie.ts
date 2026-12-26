@@ -5,7 +5,7 @@ import type { Trio } from './donnees.ts'
 import { creerLueur } from './enMain.ts'
 import donnees from './modeles/mobiles.json'
 
-const { pieces, bouche } = donnees.vigie as unknown as { pieces: Record<string, Trio>; bouche: Trio }
+const { pieces, bouche, penche } = donnees.vigie as unknown as { pieces: Record<string, Trio>; bouche: Trio; penche: Trio }
 const DUREE_ECLAIR = 0.05
 const [CLAP, OUVERT] = [0.11, 0.5] // secondes, radians : une ouverture de la lame, toujours la même
 const [LENT, PRESSE, LOIN, PRES] = [0.5, 7, 22, 3] // coups par seconde au repos et au contact ; mètres entre lesquels il presse
@@ -33,15 +33,21 @@ export function monterVigie(exemplaire: (nom: string) => THREE.Object3D, abimee 
   eclair.visible = false
   tete.add(eclair)
   tour.add(piece('tourelle-fourche'), tete, lame)
-  const groupe = new THREE.Group().add(piece('tourelle-pied', abimee ? 'tourelle-pied-abime' : undefined), tour)
+  const support = new THREE.Group().add(tour)
+  if (abimee) support.rotation.set(...(penche.map(THREE.MathUtils.degToRad) as Trio), 'ZXY') // même ordre que `place`, dans Blender
+  const groupe = new THREE.Group().add(piece('tourelle-pied', abimee ? 'tourelle-pied-abime' : undefined), support)
   groupe.name = abimee ? 'tourelle-pied-abime' : 'tourelle-pied'
-  return { groupe, tour, tete, lame, eclair, tir: 9, coup: 0 }
+  return { groupe, support, tour, tete, lame, eclair, tir: 9, coup: 0 }
 }
+
+const [vise, redresse] = [new THREE.Vector3(), new THREE.Quaternion()]
 
 /** Une image : elle regarde où la partie le dit, bat, et tire. `cap` : l'orientation de son pied. */
 export function battre(v: ReturnType<typeof monterVigie>, { regard = { lacet: 0, tangage: 0 }, proche = null }: Partial<VisibleDeLaVigie>, cap: number, dt: number) {
-  v.tour.rotation.y = regard.lacet - cap
-  v.tete.rotation.x = regard.tangage
+  // Abîmée, son support penche : on cherche les angles qui, penchés, visent encore juste.
+  vise.setFromSphericalCoords(1, Math.PI / 2 + regard.tangage, regard.lacet - cap).negate().applyQuaternion(redresse.copy(v.support.quaternion).invert())
+  v.tour.rotation.y = Math.atan2(-vise.x, -vise.z)
+  v.tete.rotation.x = Math.asin(THREE.MathUtils.clamp(vise.y, -1, 1))
   const rythme = rythmeDuClaquoir(proche)
   v.coup = (v.coup + dt * rythme) % 1
   v.lame.rotation.x = OUVERT * Math.sin(Math.PI * Math.min(1, v.coup / rythme / CLAP))
