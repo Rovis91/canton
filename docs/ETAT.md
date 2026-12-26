@@ -440,6 +440,7 @@ Issue #40, branche `claude/objets-3d-textures-fcb9e2`, fusionnée par l'assembla
 - Les goules prennent les mêmes images par `chargerCommun(moteur)`. `qualite.reduite = true` allège l'image pour une carte graphique lente.
 - Liste de référence : `OBJETS_3D.md`. Mode d'emploi du porteur : `MODE_D_EMPLOI_OBJETS.md`. Sources : `recherche/objets-epoque-canton.md`. Chiffres : `recherche/mesures-objets.md`.
 - **Style commun à tout le jeu** (demandé par le porteur le 2026-12-26 : les personnages ne collaient pas aux objets) : un fichier de réglages, `src/style/style.json`, une matière, un contrôle, une notice, `STYLE.md`. Cette session seule les modifie. Relu : FAIL le 2026-12-26 (normales nulles acceptées, vêtement droit refusé), corrigé ensuite ; décor et armes : PASS le même jour, sur `2c5a683`.
+- **Module du jeu, relu par un sceptique neuf** : FAIL le 2026-12-26 sur `afd59de` (armes visibles pendant l'ouverture ; décor laissé dans la scène par un chargement raté), corrigé dans `ccbf6fa` et vérifié par lui. Ses mineurs visibles en jeu (trous de balle en l'air, éclair figé à la mort) : `bd60b0b`, sans nouvelle relecture ; `src/objets/brancher.test.ts` les garde. Restent, côté assemblage : un module arrivé après le délai de chargement, ou débranché en pleine partie, laisse ses objets dans la scène.
 - Scripts : `outils/blender/style/` (commun à tout le jeu ; `matieres.py` fabrique les images) et `outils/blender/decor/` : `fabriquer.py` (modèles, poses, lumière), `fabriquer_mobiles.py`, `fabriquer_armes.py`, `fabriquer_mains.py`, puis `lister.py` (recopie les fiches dans `OBJETS_3D.md`).
 - Rien n'est posé à la main dans Blender : `quartier.py` lit une copie du plan (`quartier.json`, carte E4 à `8926c52`) et place tout. La carte change : recopier le plan, relancer `fabriquer.py` (douze minutes, presque tout pour la lumière).
 - Pour la carte : `emplacements.json`, la place de chaque objet solide sans bloc. Un test garde 2,5 m libres autour des entrées.
@@ -462,6 +463,10 @@ Issue #40, branche `claude/objets-3d-textures-fcb9e2`, fusionnée par l'assembla
 12. Gardés du premier lot : panier au câble, souffle venu de l'est, ligne de crue à 1,1 m, mât de levage en bambou.
 
 **Que le porteur peut juger** : tout l'aspect, avec les cinq questions du mode d'emploi. Sa liste « À revoir » suffit.
+
+**Mesuré** : 0,6 à 3,3 % d'images en retard avec trente goules en 1920 × 1080, machine au calme (seuil 5 %) ; 0,1 % en image allégée. Machine occupée par autre chose, le seuil n'est plus tenu. Jeu entier : 14,74 Mo compressés pour 15, dont 10,32 pour le décor et les armes.
+
+**Vu à l'écran, module du jeu** : trois armes et leur visée, recharge, éclair, bidon posé, allumé, explosé, cloison, palissade et caisses qui tombent, barricade posée, abîmée, abattue, munitions, panier qui repart, fusil livré, trente goules, mort du joueur.
 
 **Non vérifié** : la fluidité sur son écran ; un vrai double-clic sur le lanceur ; les armes en main par un vrai joueur (vues avec les robots et sur un banc d'essai).
 
