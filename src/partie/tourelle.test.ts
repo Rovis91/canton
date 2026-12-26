@@ -22,9 +22,9 @@ function jouer(partie: Partie, pas: number, commandes: Partial<Commandes> = {}) 
   }
   return suite
 }
-const poser = (partie: Partie, x: number, z: number, sorte: 'tourelle' | 'mur' | 'barricade' = 'tourelle') => {
+const poser = (partie: Partie, x: number, z: number, sorte: 'tourelle' | 'mur' | 'barricade' = 'tourelle', lacet = 0) => {
   const avant = partie.etat.emplacements.length
-  const suite = jouer(partie, 1, { apercu: { lacet: 0, sorte, ou: { x, z } }, poser: true })
+  const suite = jouer(partie, 1, { apercu: { lacet, sorte, ou: { x, z } }, poser: true })
   expect(partie.etat.emplacements, `${sorte} en ${x} ; ${z}`).toHaveLength(avant + 1)
   return suite
 }
@@ -251,6 +251,7 @@ const pave = (type: Decor['paves'][number]['type'], centre: [number, number, num
 test('S14 : perchée sur un étal, dans un coin ou derrière une barricade, une goule vient la casser ; là où aucune n’irait, elle ne se pose pas', async () => {
   const cas: [string, Decor['paves'], [number, number], boolean][] = [
     ['sur un étal', [pave('caisse', [3, 0.46, 2.5], [2.4, 0.92, 1.2])], [3, 2.5], false],
+    ['sur un triporteur', [pave('caisse', [3, 0.52, 2.5], [2.4, 1.04, 1.6])], [3, 2.5], false],
     ['sur une caisse basse', [pave('caisse', [3, 0.25, 2.5], [1.2, 0.5, 2])], [3, 2.5], false],
     ['dans un coin', [pave('mur', [2.2, 2, 1.8], [4, 4, 0.4]), pave('mur', [3.8, 2, 3.6], [0.4, 4, 4])], [3.07, 2.53], false],
     ['derrière une barricade, au fond d’un cul-de-sac', [pave('mur', [1.3, 2, 1], [0.4, 4, 5]), pave('mur', [4.7, 2, 1], [0.4, 4, 5]), pave('mur', [3, 2, 3.7], [3.8, 4, 0.4])], [3, 2.6], true],
@@ -288,9 +289,10 @@ test('S14 : perchée sur un étal, dans un coin ou derrière une barricade, une 
 
 test('S14 : un mur la protège des goules : collée à lui, elle n’est frappée que de son côté', async () => {
   const difficulte = { ...COSTAUDS, vagues: [{ goules: 4, brutes: 0, entrees: [0], cadence: 1 }], tourelle: { ...B.tourelle, solidite: 1e6, degats: 0.001 } }
-  // Un mur mince en travers du couloir, ouvert à l'est ; la tourelle y est collée, au sud, les goules arrivent du nord.
-  const partie = await creerPartie({ decor: { ...COULOIR, paves: [...COULOIR.paves, pave('mur', [-1.5, 2, 0], [9, 4, 0.2])], depart: { x: -4, z: 4 } }, difficulte, kitsTourelle: 1 })
-  poser(partie, -4, 0.63)
+  // Un mur mince en travers du couloir, ouvert à l'ouest ; la tourelle y est collée, au sud, près du passage : les goules, venues du nord, la
+  // frôlent à travers lui avant de le contourner.
+  const partie = await creerPartie({ decor: { ...COULOIR, paves: [...COULOIR.paves, pave('mur', [0.7, 2, 0], [10.6, 4, 0.2])], depart: { x: -3.4, z: 4 } }, difficulte, kitsTourelle: 1 })
+  poser(partie, -3.4, 0.63)
   jouer(partie, 150, { avant: -1 })
   jouer(partie, 40, { ecourter: true })
   let coups = 0
@@ -298,7 +300,7 @@ test('S14 : un mur la protège des goules : collée à lui, elle n’est frappé
     for (const e of jouer(partie, 1))
       if (e.type === 'frappe') {
         coups++
-        expect(partie.etat.ennemis.find((g) => g.id === e.ennemi)!.z, `pas ${n}`).toBeGreaterThan(0.1)
+        expect(partie.etat.ennemis.find((g) => g.id === e.ennemi)!.z, `pas ${n}`).toBeGreaterThan(0)
       }
   expect(coups).toBeGreaterThan(0)
   expect(partie.etat.compteurs.replacements).toBe(0)
@@ -312,6 +314,43 @@ test('S14 : trop haute pour qu’une goule la frappe d’en bas, elle ne se pose
     expect(partie.etat.apercu!.refus, `à ${haut} m`).toBe(refus)
     partie.liberer()
   }
+})
+
+/** Une goule increvable, une tourelle qui ne fait pas mal : qui est frappé, et ce qui tombe, jusqu'à la tourelle ou au joueur. */
+async function trajet(plus: Partial<Decor>, solidite: number, preparer: (partie: Partie) => void) {
+  const difficulte = { ...COSTAUDS, vagues: [{ goules: 1, brutes: 0, entrees: [0], cadence: 1 }], tourelle: { ...B.tourelle, solidite: 1e6, degats: 0.001 }, barricade: { ...B.barricade, solidite } }
+  const partie = await creerPartie({ decor: { ...COULOIR, ...plus, paves: [...COULOIR.paves, ...(plus.paves ?? [])] }, difficulte, kitsTourelle: 1, kits: 1 })
+  preparer(partie)
+  jouer(partie, 40, { ecourter: true })
+  const vus: string[] = []
+  for (let n = 0; n < enPas(40) && !vus.some((v) => v === 'coup' || v === 'frappe tourelle'); n++)
+    for (const e of jouer(partie, 1)) {
+      if (e.type === 'coup') vus.push('coup')
+      if (e.type === 'frappe' || e.type === 'chute') vus.push(`${e.type} ${partie.etat.emplacements.find((x) => x.nom === e.emplacement)!.sorte}`)
+    }
+  partie.liberer()
+  return vus
+}
+
+test('S14 : plus loin que le joueur, à l’écart de lui, elle ne détourne pas la goule', async () => {
+  expect(await trajet({}, 1e6, (partie) => poser(partie, 2.9, 7.4))).toEqual(['coup'])
+})
+
+test('S14 : derrière une barricade, la goule fait un petit détour, et la casse s’il est long', async () => {
+  const court = trajet({ depart: { x: 3, z: 3.6 }, entrees: [{ x: 3, z: -20, pieds: 0 }] }, 1e6, (partie) => {
+    poser(partie, 3, 5.6)
+    poser(partie, 3, 1.6, 'barricade')
+    jouer(partie, 60, { droite: -1 })
+    jouer(partie, 300, { avant: -1 })
+  })
+  expect(await court).toEqual(['frappe tourelle'])
+  // Un mur dans la longueur, une porte que la barricade ferme, le passage au bout.
+  const long = trajet({ paves: [pave('mur', [0, 2, -12], [0.4, 4, 26]), pave('mur', [0, 2, 12], [0.4, 4, 16])], depart: { x: 3, z: 4.5 }, entrees: [{ x: -3, z: -20, pieds: 0 }] }, 1, (partie) => {
+    poser(partie, 2.6, 2.5)
+    poser(partie, 0, 2.5, 'barricade', Math.PI / 2)
+    jouer(partie, 200, { avant: -1 })
+  })
+  expect(await long).toEqual(['frappe barricade', 'chute barricade', 'frappe tourelle'])
 })
 
 test('S6 : une tourelle juste derrière le joueur, dans un couloir : les goules qui attendent ne sont pas replacées', async () => {

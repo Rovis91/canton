@@ -389,12 +389,12 @@ export function creerEnnemis(
       if (sol) yield sol
     }
   }
-  /** Ni décor ni mur entre un ennemi debout là et cette pièce : le rayon part à un mètre de son sol. */
-  const decouverte = (volume: Volume, { x, y, z }: Point) => {
-    const haut = y + 1
-    const [a, b, c] = pointDuVolume([x, haut, z], volume)
-    const l = Math.hypot(a - x, b - haut, c - z)
-    return l < 1e-6 || lancerRayon([x, haut, z], [(a - x) / l, (b - haut) / l, (c - z) / l], l) === null
+  /** Ni décor ni mur entre un ennemi debout là et cette pièce : le rayon est à plat, un mètre au-dessus du pied de la pièce. Plus bas, le bord de ce qui la porte le cacherait. */
+  const decouverte = (volume: Volume, { x, z }: { x: number; z: number }) => {
+    const haut = volume.centre[1] - volume.taille[1] / 2 + 1
+    const [a, , c] = pointDuVolume([x, haut, z], volume)
+    const l = Math.hypot(a - x, c - z)
+    return l < 1e-6 || lancerRayon([x, haut, z], [(a - x) / l, 0, (c - z) / l], l) === null
   }
   /**
    * D'où une goule peut frapper cette tourelle, sans mur entre elles : au niveau de son pied, ou d'en bas si elle est perchée sur un étal, une
@@ -692,7 +692,7 @@ export function creerEnnemis(
         // La barricade qu'il a choisi de casser, tant qu'elle est debout, et s'il est à portée de coup d'elle.
         const mur = p.cible && debout.has(p.cible.barricade) ? p.cible : null
         const aLaTourelle = mur !== null && debout.get(mur.barricade)!.sorte === 'tourelle'
-        const auMur = mur !== null && aPorteeDuVolume(p.corps, rayon, emplacements[mur.barricade]!, portee) && (!aLaTourelle || decouverte(emplacements[mur.barricade]!, point(p.corps)))
+        const auMur = mur !== null && aPorteeDuVolume(p.corps, rayon, emplacements[mur.barricade]!, portee) && (!aLaTourelle || decouverte(emplacements[mur.barricade]!, p.corps))
         // Il attaque : le joueur s'il est à portée de coup, sans pavé ni barricade debout entre eux ; sinon la barricade qu'il casse.
         // Hors d'atteinte : arrivé au plus près, il frappe quand même, à l'allonge, si sa tête voit le joueur.
         const tendu = (jusqua: number) => auPlusPres !== null && duJoueur(p.corps) <= rayon + jusqua + ALLONGE && teteLibre(point(p.corps), joueur)
