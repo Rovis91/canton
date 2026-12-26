@@ -222,26 +222,117 @@ def rambarde(d):
     return o
 
 
-def escalier(nom, large, long, d, mat, n=24):
-    """Marches pleines jusqu'au sol, qui montent vers -z comme au plan ; origine au pied du bloc, au milieu. Nez usés, une fente ici ou là."""
+def volee(long, n=24):
+    """La ligne des nez d'un escalier de la carte (src/partie/xiguan.ts, rampe) : giron, hauteur d'une marche, hauteur de la ligne en z."""
+    g, h = long / n, ETAGE / n
+    return g, h, lambda z: (long / 2 + g - z) * h / g
+
+
+def escalier(nom, long, d, mat, large=2.6, n=24):
+    """Une volée de 30 cm d'épaisseur, ouverte dessous, qui monte vers -z ; origine au sol, au milieu. Pierre ou béton : pleine, en sous-face le
+    béton éclaté sur ses fers. Bois : deux limons et des planches, sans contremarche. Une rambarde de chaque bord, qui part un mètre après le pied."""
     o = Objet(nom, d, 0.55)
-    r = Rep(o, mat=mat, teinte='brun' if mat == 'bois' else 'brut', mousse=0.55)
-    h, g = ETAGE / n, long / n
+    g, h, nez = volee(long, n)
+    bois, b = mat == 'bois', large / 2
+    r = Rep(o, mat=mat, teinte='brun' if bois else 'brut', mousse=0.15 if bois else 0.4)
+    dessous = lambda z: max(0.0, nez(z) - 0.30)
     for k in range(n):
         z1, y = long / 2 - k * g, (k + 1) * h
         q = r.avec(ton=0.42 + 0.16 * bruit(nom, 'm', k))
-        q.poly([(-large / 2, y - 0.02, z1), (large / 2, y - 0.02, z1), (large / 2, y, z1 - 0.02), (-large / 2, y, z1 - 0.02)], ton=0.12)
-        q.rect((-large / 2, y, z1 - 0.02), (large / 2, y, z1 - 0.02), (-large / 2, y, z1 - g), pas=2.7)
-        q.avec(ton=q.ton - 0.10).rect((-large / 2, y - h, z1), (large / 2, y - h, z1), (-large / 2, y - 0.02, z1), pas=2.7)
-        for s in (-1, 1):                                    # les flancs, par tranche de marche
-            u = s * large / 2
-            c = ((u, 0, z1 - g), (u, 0, z1)) if s < 0 else ((u, 0, z1), (u, 0, z1 - g))
-            r.avec(mat='brique' if mat != 'bois' else 'bois').rect(c[0], c[1], (c[0][0], y, c[0][2]))
-    r.avec(mat='brique', teinte='brut').rect((large / 2, 0, -long / 2), (-large / 2, 0, -long / 2), (large / 2, ETAGE, -long / 2), pas=2)
-    for k in range(round(16 * d)):                           # ce qui a roulé dans les marches
-        s, u = int(n * bruit(nom, 'gs', k)), (bruit(nom, 'gu', k) - 0.5) * 2
-        eclat(Rep(o, mat='brique', ton=0.45).place(large / 2 * math.copysign(1 - 0.28 * abs(u), u), (s + 1) * h + 0.03, long / 2 - (s + 0.6) * g, ry=360 * bruit(nom, 'ga', k)), 0.16, 0.09, 0.11, (nom, k))
+        if bois:                                             # des planches creusées par les pas ; deux ont été remplacées par du bois de caisse
+            neuve = k in (9, 16)
+            q.avec(teinte='neuf' if neuve else 'brun', ton=0.5 if neuve else q.ton).place(0, y - 0.045, z1 - g / 2, rz=(bruit(nom, 'rz', k) - 0.5) * 1.2 * d).bloc(-b + 0.09, b - 0.09, 0, 0.045, -g / 2 - 0.035, g / 2, 0.012, 'frgdhb', pas=1.3)
+            continue
+        q.poly([(-b, y - 0.02, z1), (b, y - 0.02, z1), (b, y, z1 - 0.02), (-b, y, z1 - 0.02)], ton=0.12)
+        q.rect((-b, y, z1 - 0.02), (b, y, z1 - 0.02), (-b, y, z1 - g), pas=1.3)
+        q.avec(ton=q.ton - 0.10).rect((-b, y - h, z1), (b, y - h, z1), (-b, y - 0.02, z1), pas=1.3)
+        for s in (-1, 1):                                    # la tranche, de la sous-face à la marche
+            u, z0 = s * b, z1 - g
+            c = [(u, dessous(z1), z1), (u, dessous(z0), z0), (u, y, z0), (u, y, z1)]
+            r.avec(mat='beton', teinte='brut').poly(c if s > 0 else c[::-1])
+    if bois:
+        for s in (-1, 1):                                    # les limons, du sol à l'étage
+            p0, p1 = (long / 2 - 0.02, 0.0), (-long / 2, ETAGE - 0.03)
+            for a, c, f in ((s * b, s * (b - 0.08), 1), (s * (b - 0.08), s * b, -1)):
+                pts = [(a, 0.0, p0[0]), (a, dessous(p1[0]), p1[0]), (a, p1[1], p1[0]), (a, 0.17, p0[0])]
+                r.avec(ton=0.36).poly(pts if (a > c) else pts[::-1])
+            x0, x1 = sorted((s * b, s * (b - 0.08)))
+            r.avec(ton=0.40).poly([(x0, 0.17, p0[0]), (x1, 0.17, p0[0]), (x1, p1[1], p1[0]), (x0, p1[1], p1[0])])
+            r.avec(ton=0.30).poly([(x1, 0.0, p0[0]), (x0, 0.0, p0[0]), (x0, dessous(p1[0]), p1[0]), (x1, dessous(p1[0]), p1[0])])
+            r.avec(ton=0.30).rect((x0, 0, p0[0]), (x1, 0, p0[0]), (x0, 0.17, p0[0]))
+    else:
+        bas, m = long / 2 + g - 0.30 * g / h, max(4, round(long / 1.5))      # la sous-face, et ses fers là où l'eau l'a fait éclater
+        pente = lambda t: (bas + (-long / 2 - bas) * t)
+        r.avec(mat='beton', teinte='brut', mousse=0.6).nappe(lambda s, t: (b - large * s, dessous(pente(t)) + 0.0005, pente(t)), 2, m, large, long)
+        for k in range(round(5 * d) + 1):
+            t, u = 0.25 + 0.7 * bruit(nom, 'ft', k), (bruit(nom, 'fu', k) - 0.5) * (large - 0.8)
+            for e in (0, 0.14, 0.28):
+                r.avec(mat='rouille', teinte='brut').tube([(u + e, dessous(pente(t + f)) - 0.02 + 0.03 * abs(2 * w - 1), pente(t + f)) for w, f in ((0, -0.045), (0.5, 0), (1, 0.045))], 0.009, 4)
+    for s in (-1, 1):
+        rampe_a_main(r, nom, s, b, long, d, mat, nez)
+    for k in range(round(9 * d)):                            # ce qui a roulé contre les bords
+        i, u = int(n * bruit(nom, 'gs', k)), (bruit(nom, 'gu', k) - 0.5) * 2
+        eclat(Rep(o, mat='brique', ton=0.45).place((b - 0.22) * math.copysign(1 - 0.2 * abs(u), u), (i + 1) * h + 0.02, long / 2 - (i + 0.6) * g, ry=360 * bruit(nom, 'ga', k)), 0.13, 0.07, 0.09, (nom, k))
     return o
+
+
+def rampe_a_main(r, nom, s, b, long, d, mat, nez):
+    """Un bord d'escalier : des montants d'aplomb et deux lisses dans la pente, à 1,05 m des nez. Bois chez les familles, tube de fer à l'entrepôt,
+    dés de granit et bois ailleurs. Une lisse sur trois a cédé ; une a été refaite au bambou."""
+    x, z0, z1 = s * (b - 0.05), long / 2 - 0.95, -long / 2 + 0.06
+    m = max(3, round((z0 - z1) / 1.7))
+    au = lambda k: z0 + (z1 - z0) * k / m
+    fer = mat == 'beton'
+    c = 0.05 if mat == 'dalle' else 0.038
+    lisse = r.avec(mat='rouille', teinte='brut') if fer else r.avec(mat='bois', teinte='brun', usure=0.65, mousse=0.2)
+    for k in range(m + 1):
+        z, t = au(k), bruit(nom, s, 'mt', k)
+        pied = nez(z) - (0.28 if mat == 'bois' else 0.19)
+        if fer:
+            lisse.tube([(x, pied, z), (x + 0.03 * (t - 0.5) * d, nez(z) + 1.02, z)], 0.021, 7)
+        else:
+            q = r.avec(mat='dalle', teinte='brut', ton=0.42 + 0.16 * t, mousse=0.5) if mat == 'dalle' else lisse.avec(ton=0.36 + 0.14 * t)
+            q.place(x, pied, z, rx=(t - 0.5) * 3 * d).bloc(-c, c, 0, nez(z) + 1.05 - pied, -c, c, 0.012, 'frgdh')
+    for k in range(m):
+        a, e = au(k), au(k + 1)
+        for j, haut in enumerate((0.96, 0.48)):
+            t = bruit(nom, s, 'ls', k, j)
+            A, E = (x, nez(a) + haut, a), (x, nez(e) + haut, e)
+            if fer:
+                if t > 0.22 * d:
+                    lisse.tube([A, E], 0.02, 7)
+                else:                                        # dessoudée d'un bout, elle pend
+                    lisse.tube([A, (x + 0.05 * s, (A[1] + E[1]) / 2 - 0.35, (a + e) / 2), (x + 0.1 * s, nez(e) + 0.1, e + 0.25)], 0.02, 7)
+            elif t > 0.30 * d or j == 0 and t > 0.16 * d:
+                barreau(lisse.avec(ton=0.38 + 0.2 * t), A, E, 0.04 if j == 0 else 0.03)
+            elif j == 0:
+                perche(r.avec(mat='ecorce', teinte='bambou'), (x, A[1] - 0.02, a + 0.12), (x, E[1] + 0.03, e - 0.12), 0.026)
+            else:                                            # rompue : un moignon à chaque bout
+                M = lambda w: tuple(A[i] + (E[i] - A[i]) * w for i in range(3))
+                barreau(lisse, A, M(0.3), 0.03); barreau(lisse, M(0.78), E, 0.03)
+        if mat == 'bois' and bruit(nom, s, 'bx', k) > 0.3 * d:      # les barreaux tournés : il en manque, brûlés au fourneau
+            for w in (0.25, 0.5, 0.75):
+                if bruit(nom, s, 'by', k, w) > 0.35 * d:
+                    z = a + (e - a) * w
+                    lisse.barre((x, nez(z) - 0.02, z), (x, nez(z) + 0.95, z), 0.016)
+
+
+def barreau(r, a, e, c):
+    """Une lisse carrée, de demi-côté c, d'un point à l'autre dans le plan (y, z)."""
+    long = math.hypot(e[1] - a[1], e[2] - a[2])
+    r.place(a[0], a[1], a[2], rx=math.degrees(math.atan2(e[1] - a[1], a[2] - e[2]))).boite(-c * 0.8, c * 0.8, -c, c, -long, 0, 'gdhb')
+
+
+def pile_volee(nom, haut, mat):
+    """Un des deux poteaux qui portent une longue volée ; la traverse va jusqu'au milieu, son jumeau tourné fait l'autre moitié. On passe entre eux."""
+    def fabriquer(d):
+        o = Objet(nom, d, 0.6)
+        r = Rep(o, mat='bois', teinte='brun', usure=0.6, mousse=0.3) if mat == 'bois' else Rep(o, mat='brique', mousse=0.5)
+        r.bloc(-0.13, 0.13, 0, haut - 0.24, -0.13, 0.13, 0.015, 'frgd', pas=1)
+        r.avec(mat='bois' if mat == 'bois' else 'beton').bloc(-1.10, 0.18, haut - 0.24, haut, -0.14, 0.14, 0.02, 'frdb', pas=1)
+        o.volume((0, haut / 2, 0), (0.26, haut, 0.26))
+        return o
+    return fabriquer
 
 
 def planche_logis(d):
@@ -453,8 +544,9 @@ OBJETS.update({
     'corniche': corniche, 'fronton-halle': fronton_halle, 'linteau-a': lambda d: linteau('linteau-a', d, 1), 'linteau-b': lambda d: linteau('linteau-b', d, 2), 'jambage': jambage,
     'pilier-arcade': lambda d: poteau_carre('pilier-arcade', 0.5, HAUT, d), 'pilier-pont': lambda d: poteau_carre('pilier-pont', 0.5, 3.68, d), 'poteau-toit': lambda d: poteau_carre('poteau-toit', 0.4, HAUT_ETAGE, d, False),
     'poutre': poutre, 'parapet-4': lambda d: parapet('parapet-4', 4, d), 'parapet-1': lambda d: parapet('parapet-1', 1, d), 'rambarde': rambarde,
-    'escalier-A': lambda d: escalier('escalier-A', 8, 18, d, 'dalle'), 'escalier-B': lambda d: escalier('escalier-B', 6, 8, d, 'dalle'),
-    'escalier-C': lambda d: escalier('escalier-C', 5, 11, d, 'bois'), 'escalier-D': lambda d: escalier('escalier-D', 5, 9, d, 'beton'),
+    'escalier-A': lambda d: escalier('escalier-A', 18, d, 'dalle'), 'escalier-B': lambda d: escalier('escalier-B', 8, d, 'dalle'),
+    'escalier-C': lambda d: escalier('escalier-C', 11, d, 'bois'), 'escalier-D': lambda d: escalier('escalier-D', 9, d, 'beton'),
+    'pile-a1': pile_volee('pile-a1', 2.54, 'brique'), 'pile-a2': pile_volee('pile-a2', 1.44, 'brique'), 'pile-c': pile_volee('pile-c', 2.52, 'bois'),
     'planche-logis': planche_logis,
     'sol-terre-a': lambda d: carrelage('sol-terre-a', d, 'tuile', 'argile', 0.4, 1), 'sol-terre-b': lambda d: carrelage('sol-terre-b', d, 'tuile', 'argile', 0.4, 2),
     'sol-carreau-a': lambda d: carrelage('sol-carreau-a', d, 'dalle', 'ciment', 0.5, 3), 'sol-carreau-b': lambda d: carrelage('sol-carreau-b', d, 'dalle', 'ciment', 0.5, 4),
@@ -465,15 +557,17 @@ OBJETS.update({
 
 
 def palier(d):
-    """Le palier plein de l'escalier de la terrasse, 6 × 4,5 × 5 m : murs de brique, dalle dessus."""
+    """Le palier de l'escalier de la terrasse, 6 × 0,32 × 5 m, sur deux poteaux : une dalle de béton et ses nervures, ouverte dessous."""
     o = Objet('palier-B', d, 0.6)
-    b = Rep(o, mat='brique', mousse=0.55)
-    for ry, l, p in ((0, 3, 2.5), (180, 3, 2.5), (90, 2.5, 3), (-90, 2.5, 3)):
-        f = b.place(ry=ry).place(0, 0, p)
-        f.rect((-l, 0.6, 0), (l, 0.6, 0), (-l, 4.18, 0), pas=2)
-        f.avec(mat='dalle').rect((-l, 0, 0.0), (l, 0, 0.0), (-l, 0.6, 0.0), pas=2)
-        f.avec(mat='beton').rect((-l, 4.18, 0), (l, 4.18, 0), (-l, ETAGE, 0), pas=2)
-    b.avec(mat='dalle').rect((-3, ETAGE, 2.5), (3, ETAGE, 2.5), (-3, ETAGE, -2.5), pas=1.5)
+    b = Rep(o, mat='beton', mousse=0.6)
+    b.bloc(-3, 3, 4.18, ETAGE - 0.03, -2.5, 2.5, 0.02, 'frgdb', pas=1.2)
+    b.avec(mat='dalle').rect((-3, ETAGE, 2.5), (3, ETAGE, 2.5), (-3, ETAGE, -2.5), pas=1.2)
+    b.avec(mat='dalle').rect((-3, ETAGE - 0.03, 2.5), (3, ETAGE - 0.03, 2.5), (-3, ETAGE, 2.5))
+    for u in (-2.5, 0, 2.5):
+        b.bloc(u - 0.11, u + 0.11, 3.96, 4.19, -2.45, 2.45, 0.015, 'frgdb', pas=1.2)
+    for k in range(4):
+        u, w = -2 + 1.3 * k, 1.6 * (bruit('pf', k) - 0.5)
+        b.avec(mat='rouille').tube([(u, 4.17, w - 0.5), (u + 0.02, 4.13, w), (u, 4.17, w + 0.5)], 0.009, 4)
     return o
 
 
@@ -494,8 +588,8 @@ FICHES = [
     fiche('Murs de la halle', _m('mur-halle') + ['fronton-halle'], 'la halle aux poissons', 'avant, après', 'supposé', "Dedans, de la faïence à hauteur de taille, pour laver à grande eau. Le cadre du fronton portait le nom de la halle : il attend un mot relu."),
     fiche('Étages', _m('etage-enduit') + _m('etage-brique') + ['corniche'], "le marché couvert, l'auberge, les logements", 'avant, pendant', 'décrit', "Des fenêtres à petits verres de couleur, comme dans les maisons aisées du quartier. Le souffle en a cassé plus de la moitié."),
     fiche('Grandes baies', ['linteau-a', 'linteau-b', 'jambage'], 'toutes les entrées', 'avant, après', 'supposé', "Un encadrement de granit et une imposte de bois. Les planches de fermeture ont brûlé dans les fourneaux le premier hiver."),
-    fiche('Escalier du marché', ['escalier-A'], 'le marché couvert', 'avant', 'supposé', "Huit mètres de large : les porteurs montaient et descendaient sans se croiser. Les marches sont creusées au milieu."),
-    fiche('Escaliers des maisons', ['escalier-C', 'escalier-B', 'escalier-D', 'palier-B'], "les logements, la terrasse, l'entrepôt", 'avant, pendant', 'supposé', "Bois chez les familles, granit pour la terrasse, béton à l'entrepôt. Ce qui est tombé des murs a roulé dessus."),
+    fiche('Escalier du marché', ['escalier-A', 'pile-a1', 'pile-a2'], 'le marché couvert', 'avant', 'supposé', "Une volée de béton et de granit, sur des piles de brique. Les marches sont creusées au milieu ; dessous, un vendeur avait sa natte."),
+    fiche('Escaliers des maisons', ['escalier-C', 'escalier-B', 'escalier-D', 'palier-B', 'pile-c'], "les logements, la terrasse, l'entrepôt", 'avant, pendant', 'supposé', "Bois chez les familles, granit pour la terrasse, béton et tube de fer à l'entrepôt. Une lisse a cédé, un sonneur l'a refaite au bambou."),
     fiche('Ponts et garde-corps', ['rambarde', 'pilier-pont', 'poutre'], 'les rues, entre les étages', 'avant, pendant', 'supposé', "Le chemin des porteurs, au-dessus des charrettes. Des dés de granit, des lisses de bois ; les plus abîmées ont été refaites au bambou."),
     fiche('Planche des logements', ['planche-logis'], 'les logements, vers la mezzanine', 'après', 'supposé', "Deux madriers liés à la corde, jetés d'une fenêtre à l'autre par les familles restées : elles ne voulaient plus descendre dans la rue."),
     fiche('Parapets', ['parapet-4', 'parapet-1', 'pilier-arcade', 'poteau-toit'], 'la mezzanine, les terrasses', 'avant, pendant', 'supposé', "Des claustras de terre vernissée, pour l'air ; un couronnement de granit dont les pierres ont glissé."),

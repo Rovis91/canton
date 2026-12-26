@@ -144,3 +144,15 @@ test.for(['tir', 'frapper'] as const)('%s : la mort suit sa touche et dit la mê
   expect(mort).toMatchObject({ zone: 'tete', direction: touche.direction })
   expect(mort.direction[2]).toBeLessThan(-0.9)
 })
+
+test('le corps s’arrête à la tête que l’écran montre : penchée bas, rien ne reste au-dessus d’elle', async () => {
+  for (const [haut, touche] of [[0.7, true], [1.25, false]] as const) {
+    const partie = await creerPartie({ depart: { x: 0, z: 8 }, ennemis: [{ type: 'goule', x: 0, z: 4 }], hasard: () => 0 })
+    partie.avancer(COMMANDES_NEUTRES)
+    const { joueur } = partie.etat
+    const e = partie.etat.ennemis[0]!
+    partie.avancer({ ...COMMANDES_NEUTRES, tangage: Math.atan2(haut - HAUTEUR_YEUX, joueur.z - e.z), tir: true }, new Map([[e.id, { ecart: [0, 0.9, 0], rayon: 0.17 }]]))
+    expect(du(partie.etat.evenements, 'touche').length, String(haut)).toBe(touche ? 1 : 0)
+    partie.liberer()
+  }
+})

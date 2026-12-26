@@ -26,3 +26,9 @@ test('dos au mur d’une salle noire, la rue claire de l’autre côté ne refer
   expect(jourAutour(rue, 3, 2, 6, 6)).toBe(0.8)
   expect(jourAutour(rue, 0, 0, 6, 6)).toBe(0.02)
 })
+
+test('dans un coin, où cinq sondes sur neuf sont dehors, l’œil reste ouvert ; dehors, un renfoncement sombre ne l’ouvre pas', () => {
+  const coin = (i: number, j: number) => (i >= 3 || j >= 3 ? 0.8 : 0.02)
+  expect(jourAutour(coin, 2, 2, 6, 6)).toBe(0.02)
+  expect(jourAutour((i, j) => 0.82 - coin(i, j), 2, 2, 6, 6)).toBeCloseTo(0.8)
+})

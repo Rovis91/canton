@@ -32,7 +32,7 @@ def principal():
     ob = maillage('mobiles', np.concatenate(P), np.concatenate([t['lum'] for t in tables.values()]))
     eclairer(scene, creux=True)
     cuire(scene, ob, np.concatenate([t['mat'][::3] for t in tables.values()]), TAILLE, os.path.join(F.SORTIE, 'mobiles.webp'))
-    n = F.ecrire(os.path.join(F.SORTIE, 'mobiles.glb'), {n: {'P': t['P'], 'uv': t['uv'], 'lum': np.array((0, 1)) + t['lum'] * (1, -1), 'mat': t['mat'], 'col': t['col']} for n, t in tables.items()}, F.PAS, F.PAS_UV)
+    n = F.ecrire(os.path.join(F.SORTIE, 'mobiles.glb'), {n: {'P': t['P'], 'uv': t['uv'], 'lum': np.array((0, 1)) + t['lum'] * (1, -1), 'mat': t['mat'], 'col': t['col']} for n, t in tables.items()}, F.PAS, F.PAS_UV, tasse=True)
     with open(os.path.join(F.SORTIE, 'mobiles.json'), 'w', encoding='utf8', newline='\n') as f:
         json.dump({'objets': {n: {'triangles': len(o.tris), 'volumes': o.volumes} for n, o in objets.items()},
                    'fiches': [{**{k: f[k] for k in ('nom', 'modeles', 'lieu', 'temps', 'pourquoi', 'source')}, 'oeil': VUES[f['nom']][0], 'cible': VUES[f['nom']][1]} for f in FICHES]}, f, ensure_ascii=False, separators=(',', ':'))

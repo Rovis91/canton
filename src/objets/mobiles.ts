@@ -1,11 +1,11 @@
 // Ce qui change dans le quartier pendant la partie : barricades et leurs cadres, cassables, bidons, boîtes de munitions, panier du câble.
 // Leur place vient du décor de la partie, leur état de l'état de la partie ; la page des objets leur donne un état figé.
 import * as THREE from 'three'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { Decor, Volume } from '../partie/decor.ts'
 import type { Etat } from '../partie/partie.ts'
 import type { Fiche, Trio, Volume as VolumeSimple } from './donnees.ts'
 import { creerLueur } from './enMain.ts'
+import { ChargeurDeModeles } from './glb.ts'
 import urlMobiles from './modeles/mobiles.glb?url'
 import donneesMobiles from './modeles/mobiles.json'
 import urlCreux from './modeles/mobiles.webp'
@@ -24,13 +24,14 @@ export const ETATS = {
 /** La largeur des modèles, que l'on étire à celle du passage. */
 const LARGEUR = { barricade: 6, cloison: 6, palissade: 6, tas: 2 }
 const [CHUTE, POULIE, CORDE, ANSE] = [0.45, 12.9, 10.8, 1.3] // secondes ; mètres : la poulie, la corde entière (mobiles.py), l'anse du panier
+const [SUSPENSION, DUREE_BALANCE] = [2.02, 4] // mètres : où pend le disque du gong (mobiles.py, GONG) ; secondes
 const DUREE_VOYAGE = 9 // secondes, du pied de la grue à la brume
 
 /** Ce que l'affichage lit de la partie. */
 export type EtatDesObjets = Pick<Etat, 'pas' | 'emplacements' | 'bidons' | 'boites' | 'moment'> & { panier: Pick<Etat['panier'], 'arrivee'> }
 
-export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, decor: Pick<Decor, 'emplacements' | 'cassables' | 'bidons'>) {
-  const [{ couches, moyennes, sondes }, modeles, lumiere] = await Promise.all([chargerCommun(moteur), new GLTFLoader().loadAsync(urlMobiles), chargerLumiere(urlCreux)])
+export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, decor: Pick<Decor, 'emplacements' | 'cassables' | 'bidons' | 'gong'>) {
+  const [{ couches, moyennes, sondes }, modeles, lumiere] = await Promise.all([chargerCommun(moteur), new ChargeurDeModeles().loadAsync(urlMobiles), chargerLumiere(urlCreux)])
   const matiere = creerMatiere(couches, moyennes, { lumiere, pasUv: pasUv(modeles), sondes })
   const racine = new THREE.Group()
   scene.add(racine)
@@ -77,6 +78,18 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
     return { nom, groupe, etats, meche, ombre: ombre(groupe.position.x, groupe.position.y, groupe.position.z, 1.1) }
   })
 
+  // --- Le gong du quai ---------------------------------------------------------------------------------------------------------------------
+  const disque = exemplaire('gong-disque')
+  if (decor.gong) {
+    const { centre: [x, y, z], taille } = decor.gong
+    const gong = new THREE.Group().add(exemplaire('gong-portique'), disque)
+    gong.position.set(x, y - taille[1] / 2, z)
+    disque.position.y = SUSPENSION
+    racine.add(gong)
+    ombre(x, y - taille[1] / 2, z, 2.2)
+  }
+  let sonne = DUREE_BALANCE
+
   // --- Les boîtes de munitions, à la demande --------------------------------------------------------------------------------------------
   const boites: { boite: THREE.Mesh; ombre: THREE.Mesh }[] = []
 
@@ -116,7 +129,12 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
     remettre() {
       voyage = 0
       souffle = 9
+      sonne = DUREE_BALANCE
       for (const e of emplacements) [e.montre, e.chute] = [-1, null]
+    },
+    /** On vient de frapper le gong : son disque recule et se balance. */
+    sonner() {
+      sonne = 0
     },
     /** Une explosion éclaire ce qui est autour, d'autant plus qu'elle est proche de l'œil. */
     exploser(point: Trio, oeil: THREE.Vector3) {
@@ -126,6 +144,8 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
     image(etat: EtatDesObjets, dt: number) {
       temps += dt
       souffle += dt
+      sonne = Math.min(DUREE_BALANCE, sonne + dt)
+      disque.rotation.x = 0.24 * (1 - sonne / DUREE_BALANCE) ** 2 * Math.sin(sonne * 7) + 0.006 * Math.sin(sonne * 260) * Math.max(0, 1 - sonne)
       for (const e of emplacements) {
         const lu = etat.emplacements.find((x) => x.nom === e.nom)
         const rang = !lu || lu.etat === 'vide' ? 2 : lu.etat === 'abimee' ? 1 : 0

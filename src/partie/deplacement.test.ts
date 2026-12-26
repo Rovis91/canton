@@ -247,3 +247,22 @@ test('sorti de la salle, le joueur est remis au centre et c’est compté', asyn
   expect(partie.etat.joueur.auSol).toBe(true)
   partie.liberer()
 })
+
+test('tombé dans une fente un peu plus étroite que lui, le joueur en ressort en sautant', async () => {
+  // Le comptoir du restaurant : 1,10 m de haut, à 67 cm du mur, pour un joueur de 70 cm.
+  const partie = await creerPartie({
+    decor: { nom: 'essai', depart: { x: 0, z: 0, pieds: 1.5 }, paves: [
+      { type: 'sol', centre: [0, -0.5, 0], taille: [20, 1, 20] },
+      { type: 'mur', centre: [0, 2, -0.535], taille: [8, 4, 0.4] },
+      { type: 'caisse', centre: [0, 0.55, 0.665], taille: [2.5, 1.1, 0.66] },
+    ] },
+    ennemis: [],
+    hasard: () => 0,
+  })
+  for (let pas = 0; pas < 90; pas++) partie.avancer(COMMANDES_NEUTRES)
+  expect(partie.etat.joueur.pieds).toBeGreaterThan(0.5)
+  // Il pousse vers le comptoir et tient le saut.
+  for (let pas = 0; pas < 120; pas++) partie.avancer({ ...COMMANDES_NEUTRES, lacet: Math.PI, avant: 1, saut: true })
+  expect(partie.etat.joueur.z).toBeGreaterThan(1.5)
+  partie.liberer()
+})

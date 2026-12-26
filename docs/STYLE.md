@@ -16,9 +16,10 @@ Un seul fichier de réglages, une seule matière, un seul contrôle, pour tout c
 - **Formes** : aucune facette visible. Un corps vu de près a 6 000 à 12 000 triangles et des normales lisses ; au-delà de 8 m, une version de 2 000 à 3 500. Quatre corps de près au plus en même temps.
 - **Matières** : jamais d'image à soi. On prend une matière et une teinte des listes (les 21 matières sont au complet, une teinte s'ajoute) ; deux matières se rejoignent à une arête, et chaque triangle n'en porte qu'une.
 - **Usure** : ce n'est pas peint, c'est un nombre par sommet. La couche du dessous sort toute seule : les plaques sous la peau, la peau sous le coton, la rouille sous la tôle.
-- **Dedans et dehors** (porteur, 2026-12-26 : « la luminosité à l'intérieur et à l'extérieur des bâtiments est absolument la même ») : l'image de lumière garde l'écart vrai, une salle reçoit vingt fois moins de jour que la rue. C'est l'œil qui s'habitue (`habituer`, réglage `oeil`) : toute l'image s'éclaircit en 1,4 s quand on entre, jusqu'à 3,6 fois, et se referme en 0,5 s quand on sort. Aucun matériau ne doit remonter ses propres ombres. Un matériau écrit à part (particules, ciel) prend l'uniforme `oeil` avec `vert`, sinon il est noir. Le soleil qui entre se voit dans la poussière : `creerRayon`, une ouverture par ligne de `rayons` dans `quartier.json`, trouvées par `fabriquer.py`.
+- **Dedans et dehors** (porteur, 2026-12-26 : « la luminosité à l'intérieur et à l'extérieur des bâtiments est absolument la même ») : l'image de lumière garde l'écart vrai, une salle reçoit vingt fois moins de jour que la rue. C'est l'œil qui s'habitue (`habituer`, réglage `oeil`) : toute l'image s'éclaircit en 1,4 s quand on entre, jusqu'à 10 fois, et se referme en 0,5 s quand on sort. Aucun matériau ne doit remonter ses propres ombres. Un matériau écrit à part (particules, ciel) prend l'uniforme `oeil` avec `vert`, sinon il est noir. Le soleil qui entre se voit dans la poussière : `creerRayon`, une ouverture par ligne de `rayons` dans `quartier.json`, trouvées par `fabriquer.py`.
 - **Lumière** : rien en direct, sauf l'éclair d'un tir. Ce qui ne bouge pas a sa lumière cuite. Ce qui bouge a une petite image de ses propres creux, multipliée par la lumière du lieu où il se trouve.
-- **Orange** : réservé au panier, aux kits et aux dangers. Rien ne luit.
+- **Orange** : réservé au panier et aux dangers. Rien ne luit.
+- **Un objet qu'on va poser** : sa forme en blanc transparent, sans image (`creerFantome`, `matiere.ts`).
 
 ## Un corps qui se déforme (peau, tissu)
 
@@ -58,7 +59,7 @@ La lumière est lue au pied du maillage (l'origine de son nœud) : déplace le n
 
 ## Une arme, un objet tenu
 
-Construis-la avec `kit.py` et écris-la avec `glb.py`, comme `outils/blender/decor/armes.py` et `fabriquer_armes.py`. Dans la page, la même matière sans `lisse`, avec `pasUv` lu dans le fichier (`scene.userData.pasUv`).
+Construis-la avec `kit.py` et écris-la avec `glb.py`, comme `outils/blender/decor/armes.py` et `fabriquer_armes.py`. `tasse=True` range les nombres pour un téléchargement deux à trois fois plus léger ; le fichier se lit alors par `ChargeurDeModeles` (`src/objets/glb.ts`), qui lit aussi les autres. Dans la page, la même matière sans `lisse`, avec `pasUv` lu dans le fichier (`scene.userData.pasUv`).
 
 ## Le contrôle
 
