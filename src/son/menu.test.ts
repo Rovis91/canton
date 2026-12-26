@@ -3,8 +3,10 @@ import { creerMenu } from './menu.ts'
 
 let joues: { nom: string; quand: number; gain: number }[] = []
 class Noeud {
+  context: { currentTime: number }
   options: { buffer?: string; gain?: number }
-  constructor(_: unknown, options: Noeud['options']) {
+  constructor(context: Noeud['context'], options: Noeud['options']) {
+    this.context = context
     this.options = options
   }
   suite?: Noeud
@@ -13,6 +15,9 @@ class Noeud {
   }
   start(quand: number) {
     joues.push({ nom: /([a-z-]+)-a\d\.ogg/.exec(this.options.buffer!)![1]!, quand, gain: this.suite!.options.gain! })
+  }
+  stop() {
+    joues.push({ nom: 'stop', quand: 0, gain: 0 })
   }
 }
 const contextes: unknown[] = []
@@ -51,12 +56,28 @@ test('une page tourne quand un écran s’ouvre, après le tampon s’il l’ouv
   menu.ecran('reglages')
   expect(joues.map(({ nom, quand }) => [nom, quand > 0])).toEqual([['menu-page', false], ['menu-tampon', false], ['menu-page', true]])
   joues = []
+  ;(contextes[0] as { currentTime: number }).currentTime = 1
   menu.ecran(null)
   menu.ecran('fin')
   expect(noms()).toEqual([])
   menu.ecran('reglages')
   menu.ecran('fin')
   expect(noms()).toEqual(['menu-page', 'menu-page'])
+})
+
+test('« Rejouer » montre l’accueil un instant : sa page ne tourne pas ; une page commencée finit', async () => {
+  const menu = await monter()
+  menu.ecran(null)
+  menu.ecran('fin')
+  menu.bruit('choix')
+  menu.ecran('accueil')
+  menu.ecran(null)
+  expect(noms()).toEqual(['menu-tampon', 'menu-page', 'stop'])
+  menu.bruit('choix')
+  menu.ecran('pause')
+  ;(contextes[0] as { currentTime: number }).currentTime = 0.2
+  menu.ecran(null)
+  expect(noms()).toEqual(['menu-tampon', 'menu-page'])
 })
 
 test('avant le premier geste, rien, et aucune sortie ouverte ; le volume est celui des réglages', async () => {

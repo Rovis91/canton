@@ -4,14 +4,19 @@ import { BANQUE, SONS, type NomSon } from './banque.ts'
 
 const GESTES: Partial<Record<Bruit, NomSon>> = { survol: 'menu-bois', choix: 'menu-tampon', cran: 'menu-crayon', refus: 'achat-refuse' }
 const PAGE = 'menu-page'
-/** Secondes entre le tampon et la page qu'il fait tourner. */
+/** Secondes entre l'écran qu'un tampon ouvre et sa page. */
 const APRES_LE_TAMPON = 0.15
+/** Millisecondes après un tampon où un écran vient de lui : préparer une partie prend du temps. */
+const DU_TAMPON = 1000
 
 export function creerMenu() {
   let contexte: AudioContext | undefined
   let volume = 1
   let ecran: Ecran | null = null
   let tamponAu = -Infinity
+  /** La dernière page, et l'instant où elle tourne. */
+  let page: AudioBufferSourceNode | undefined
+  let pageA = 0
   // Décodés sans attendre le premier geste : il s'entend. Un son qui manque se tait.
   const tampons = new Map<string, AudioBuffer>()
   const decodeur = new OfflineAudioContext(1, 1, 48000)
@@ -32,6 +37,7 @@ export function creerMenu() {
     const source = new AudioBufferSourceNode(contexte, { buffer })
     source.connect(force).connect(contexte.destination)
     source.start(contexte.currentTime + dans)
+    return source
   }
 
   return {
@@ -42,8 +48,14 @@ export function creerMenu() {
       if (nom) jouer(nom)
     },
     ecran(nom: Ecran | null) {
+      // « Rejouer » montre l'accueil un instant avant la partie : cet écran-là n'a pas de page.
+      if (!nom && page && page.context.currentTime < pageA) page.stop()
       // La fin de la partie a son silence, ou son gong.
-      if (nom && !(nom === 'fin' && ecran === null)) jouer(PAGE, performance.now() - tamponAu < 50 ? APRES_LE_TAMPON : 0)
+      if (nom && !(nom === 'fin' && ecran === null)) {
+        const dans = performance.now() - tamponAu < DU_TAMPON ? APRES_LE_TAMPON : 0
+        page = jouer(PAGE, dans)
+        if (page) pageA = page.context.currentTime + dans
+      }
       ecran = nom
     },
     volume: (part: number) => void (volume = part),
