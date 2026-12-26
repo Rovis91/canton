@@ -1,9 +1,9 @@
 // Quel mouvement une goule joue après quel autre, sur la page des goules. Rien ici n'affiche : des noms de clips et des durées.
 
 /** Les mouvements qui tournent en boucle. Les autres se jouent une fois. */
-export const BOUCLES = ['attente', 'marche', 'course']
+export const BOUCLES = ['attente', 'marche', 'course', 'marche-b', 'marche-c', 'course-b', 'course-c']
 /** Joués une fois, ils tiennent leur dernière pose : l'alerte, et le signal, qui arme le coup jusqu'à la frappe. */
-const TENUS = ['alerte', 'signal']
+const TENUS = ['alerte', 'signal', 'signal-b']
 /** La chute : pas un clip, la physique. */
 export const MORT = 'mort'
 

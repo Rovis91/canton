@@ -15,10 +15,23 @@ export const MESURES: Record<TypeEnnemi, { tete: { haut: number; avance: number;
   brute: { tete: { haut: 1.9, avance: 0.3, rayon: 0.2 }, bassin: 1.05, buste: 0.4 },
 }
 
-/** Où le rayon (direction unitaire) entre dans la tête d'un ennemi debout sur ces pieds et tourné vers ce cap, ou null s'il la manque. */
-export function distanceTete(origine: Triplet, direction: Triplet, pieds: Triplet, type: TypeEnnemi, cap: number): number | null {
+/** Une tête à toucher : son centre depuis les pieds de l'ennemi, dans les axes de la carte, et son rayon (m). */
+export interface Tete {
+  ecart: Triplet
+  rayon: number
+}
+/** Les têtes telles que l'écran les montre, par `id` d'ennemi. Sans image (robots, simulation), `teteSupposee` en tient lieu. */
+export type Tetes = ReadonlyMap<number, Tete>
+
+/** Où serait la tête d'un ennemi de ce type, tourné vers ce cap. */
+export function teteSupposee(type: TypeEnnemi, cap: number): Tete {
   const { haut, avance, rayon } = MESURES[type].tete
-  const [x, y, z] = [pieds[0] + Math.sin(cap) * avance - origine[0], pieds[1] + haut - origine[1], pieds[2] + Math.cos(cap) * avance - origine[2]]
+  return { ecart: [Math.sin(cap) * avance, haut, Math.cos(cap) * avance], rayon }
+}
+
+/** Où le rayon (direction unitaire) entre dans la tête d'un ennemi debout sur ces pieds, ou null s'il la manque. */
+export function distanceTete(origine: Triplet, direction: Triplet, pieds: Triplet, { ecart, rayon }: Tete): number | null {
+  const [x, y, z] = [pieds[0] + ecart[0] - origine[0], pieds[1] + ecart[1] - origine[1], pieds[2] + ecart[2] - origine[2]]
   const devant = x * direction[0] + y * direction[1] + z * direction[2]
   const ecart2 = x * x + y * y + z * z - devant * devant
   if (ecart2 > rayon * rayon || devant < 0) return null

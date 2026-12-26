@@ -11,12 +11,13 @@ Première partie jouée par le porteur, le matin du 2026-12-26 ; ses mots sont d
 | Une phrase d'ouverture, tyrolienne contre un mur, la vue suit le câble (#61) | E4 | fait. Le texte s'affichait : trois clics suffisaient à le passer sans le voir, c'est la cause la plus probable. Un clic ne compte plus avant 1,5 s, et la phrase reste écrite au début de la descente |
 | | | Relecture de `e9c4924` (#61, #62) : FAIL le 2026-12-26, aucun défaut en jeu ; réglages du corps à corps absents de la difficulté, six règles sans essai. Corrigé au commit suivant. Mineurs laissés : le coup se juge vu de dessus, sans la hauteur du regard ; le cahier § 4 est repris avec la pose libre ; pas de son encore pour le gong ni la mailloche |
 | Un gong à côté de la grue lance la vague ; corps à corps (#62) | E4 | fait, touche F. On frappe avec la mailloche du gong (« Oui, la mailloche ») ; dessin provisoire en attendant celui des objets |
-| Dégâts doublés à la tête, zones de touche (#63) | E4, goules | règle faite (`zones.ts`, événement `touche`) ; la place de la tête (`MESURES`) est provisoire, à caler sur les modèles des goules |
+| Dégâts doublés à la tête, zones de touche (#63) | E4, goules | fait : le tir et la mailloche jugent la tête là où l'écran la dessine (`tetes()` du module des goules, passé à `Partie.avancer`). `MESURES` (`zones.ts`) ne sert plus qu'aux robots et à la simulation, sans image |
+| | | Relecture de `b724b37` : FAIL le 2026-12-26, essais manquants (mort, corps à corps, profil), ajoutés à la fusion des goules ; vérification limitée de `ab0079d` (#61, #62) : PASS. Mineur laissé : le point de l'événement `touche` d'un coup de mailloche est toujours à 70 % de la hauteur |
 | De vrais escaliers (#64) | E4, objets | formes faites sur `claude/v1-escaliers` (`19b3870`), à fusionner avec l'habillage des objets, pas avant |
 | La commande en ticket (#65) | E4 pour la règle, interface pour le dessin | règle faite : `acheter`, `retirer`, `valider` dans les commandes, événement `commande`, `total` et `reste` dans `Etat.liste` ; la page actuelle la suit (molette, clics, E). Le dessin et l'animation du papier viennent de l'interface |
 | Pose libre des barricades, tourelles, objets (#66) | E4 | rien codé : chiffrage et quatre questions envoyés le 2026-12-26 |
-| Son du pistolet, pas de course | son | fusionné (`95e4850`) : pistolet A, `tir.wav` retiré, pas plus lents et moins forts. Sons de la mailloche et de la grenade à venir |
-| Variantes, animations et morts des goules | goules | à fusionner |
+| Son du pistolet, pas de course | son | fusionné (`95e4850`) : pistolet A, `tir.wav` retiré, pas plus lents et moins forts. Puis gong, mailloche, poulie, achat refusé, livraison (`80f8fbf`) ; la grenade a ses sons, elle attend son lot |
+| Variantes, animations et morts des goules | goules | trois corps et vingt-quatre apparences fusionnés (`3fb0289`) ; les réactions et morts selon la zone touchée restent à venir |
 | Lumière, destruction, vie du décor, habillage du gong et des escaliers | objets | à fusionner |
 | Accueil, interface, pause | interface (session neuve) | à fusionner |
 | Grenades | grenades (session neuve) | à fusionner |
@@ -369,6 +370,15 @@ Suivis, hors de E3 :
 - `outils/blender/goule.py`, ses deux modèles et leur test restent dans le dépôt tant que le premier échantillon s'ouvre ; à retirer quand le second le remplace.
 
 À la fusion dans `main` : la session de E4 touche aussi le cahier (carte, règles de E4, volume de jeu des ennemis) et `main` porte E2 validée (`e0d81a6`) ; `DIRECTION_E3.html` affiche les planches du porteur par un chemin relatif qui part de la copie de travail (`../../../../docs/carte/images/`), à remplacer par `carte/images/` ; `DECISIONS.md` porte deux fois la réponse sur la barricade (ici, et la ligne du 2026-12-25 sur la solidité modifiée par `main`) : n'en garder qu'une ; l'en-tête du cahier (v0.8) tient sur une ligne, conflit certain si `main` a touché le cahier ; `GLOSSARY.md`, `package.json` et `.claude/launch.json` sont touchés des deux côtés.
+
+**2026-12-26, matin : des goules toutes différentes** (retour du porteur après sa première partie : « des variantes de goules, de préférence aléatoires, et des animations différentes pour éviter d'avoir devant soi 10 fois le même ennemi »). Refs #24.
+
+- Trois corps de goule au lieu d'un (`goule-base`, `goule-femme`, `goule-gros`) et la brute. À l'ouverture du jeu, huit apparences se taillent dans chacun (`src/goules/variantes.ts`) : corpulence, visage, peau et brûlures, couleurs et usure des habits, tablier, cheveux ou crâne nu. Vingt-quatre goules se suivent sans qu'une apparence revienne ; l'ordre change à chaque partie.
+- Chaque goule a en plus sa taille (de -7 à +6 %), sa façon de se tenir, son pied d'appel, trois marches et trois courses possibles pour les jambes, six pour le haut du corps, trois coups et deux secousses, des deux mains (`tirage.ts`, `clips.ts`, `REPERTOIRE` de `brancher.ts`). Les mouvements ne sont écrits que dans `goule-base` et `goule-brute` : ils se prêtent d'un corps à l'autre.
+- Où est la tête : le module des goules la donne à chaque image (`tetes()`), car elle se déplace de 50 cm d'une goule et d'un geste à l'autre. Mesuré : avec la place fixe de `src/partie/zones.ts`, seul un tir sur quatre visé au centre de la tête dessinée compte double. À brancher par la session de E4.
+- Mesuré le 2026-12-26 : jeu entier 13,70 Mo compressés sur 15 (13,30 avant) ; 0,1 et 0,4 % d'images en retard avec trente goules (seuil 5 %) ; glissade des pieds 0,2 m/s en course. Les fichiers des goules sont écrits en entiers (`goules_tasser.py`), un quart plus légers.
+- Décisions prises seul (réversibles) : pas de couleur orange, rousse ni blanche sur les goules (l'orange reste aux dangers et au chiffon) ; les goules `rapide` et `resistante`, refusées, ne partent plus dans le jeu.
+- À faire : réactions et morts selon la zone touchée.
 
 ## Histoire et époque
 
