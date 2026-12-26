@@ -6,8 +6,9 @@ import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
 import { expect, test } from 'vitest'
 import style from '../src/style/style.json'
 import { controler } from './style.ts'
-import { avancer, DUREES } from '../src/objets/armes.ts'
-import { DEPART, lieuDe, ORDRE_DES_LIEUX, type Armes, type Quartier, type Trio } from '../src/objets/donnees.ts'
+import { avancer, DUREES, mainGauche } from '../src/objets/armes.ts'
+import { DEPART, lieuDe, ORDRE_DES_LIEUX, type Armes, type Fiche, type Quartier, type Trio, type Volume } from '../src/objets/donnees.ts'
+import { XIGUAN } from '../src/partie/xiguan.ts'
 import { dessinerZones, ETALONNAGE, MASQUES, TEINTES } from '../src/style/matiere.ts'
 
 const lire = (chemin: string) => readFileSync(new URL(`../${chemin}`, import.meta.url))
@@ -18,8 +19,9 @@ const glb = (chemin: string) => {
 }
 const quartier = json<Quartier>('src/objets/modeles/quartier.json')
 const armes = json<Armes>('src/objets/modeles/armes.json')
+const mobiles = json<{ objets: Record<string, { triangles: number; volumes: Volume[] }>; fiches: Fiche[] }>('src/objets/modeles/mobiles.json')
 const noms = Object.keys(quartier.objets)
-const fiches = [...quartier.fiches, ...armes.fiches]
+const fiches = [...quartier.fiches, ...mobiles.fiches, ...armes.fiches]
 
 test('O1 : chaque fiche dit quoi, où, de quel temps et pourquoi ; la liste du dépôt est la même', () => {
   expect(new Set(fiches.map((f) => f.nom)).size).toBe(fiches.length)
@@ -74,22 +76,34 @@ test('le quartier : deux poses ne partagent aucun pixel de lumière', () => {
   }
 })
 
-// Places que la carte E4 donne à ses cassables et à ses bidons (src/partie/xiguan.ts, branche de E4, commit 7d3adcf).
-const A_LA_CARTE: Record<string, [number, number][]> = {
-  cloison: [[89, 55], [31, 32]], palissade: [[98, 23], [31, 51]], 'tas-caisses': [[30, 12], [50, 100], [22, 70], [84, 60]], bidon: [[5.4, 5.5], [60, 112.6], [9.4, 66], [79.6, 66]],
-}
-test('les cassables et les bidons sont aux places de la carte, et la liste rendue à la carte ne les redit pas', () => {
-  const places = (nom: string) => quartier.poses.filter((p) => noms[p[0]!]!.replace(/-(abimee?|allume)$/, '') === nom).map((p) => `${p[1]} ${p[3]}`).sort()
-  for (const [nom, attendues] of Object.entries(A_LA_CARTE)) expect(places(nom), nom).toEqual(attendues.map((a) => a.join(' ')).sort())
+test('ce qui change en jeu : chaque modèle existe, à la bonne taille, et le quartier figé n’en garde aucun', async () => {
+  const { scene } = await glb('src/objets/modeles/mobiles.glb')
+  for (const [nom, { triangles }] of Object.entries(mobiles.objets)) {
+    const g = (scene.getObjectByName(nom) as THREE.Mesh).geometry
+    expect(g.index!.count / 3, nom).toBe(triangles)
+    verifier(nom, g)
+    expect(noms, nom).not.toContain(nom)
+  }
+  // Les places viennent du décor de la partie ; ici, on vérifie que ses volumes sont ceux des modèles, étirés dans la largeur seulement.
+  const SORTES = { cloison: 'cloison', palissade: 'palissade', tas: 'tas-caisses' }
+  for (const [nom, { taille }] of Object.entries(XIGUAN.emplacements!)) {
+    const sorte = XIGUAN.cassables?.[nom]
+    const v = mobiles.objets[sorte ? SORTES[sorte] : 'barricade']!.volumes[0]!
+    expect([taille[1], Math.min(taille[0], taille[2])].map((c) => Math.round(c * 1000) / 1000), nom).toEqual([v.taille[1], v.taille[2]])
+  }
+  for (const [nom, { taille }] of Object.entries(XIGUAN.bidons!)) expect(taille, nom).toEqual(mobiles.objets.bidon!.volumes[0]!.taille)
+})
+
+test('la liste rendue à la carte ne redit pas ses cassables, et laisse ses entrées libres', () => {
   const rendus = json<{ objet: string; min: Trio; size: Trio }[]>('outils/blender/decor/emplacements.json')
   expect(rendus.length).toBeGreaterThan(100)
   expect(rendus.map((r) => r.objet)).toContain('haut-parleur')
   for (const r of rendus) {
-    expect(Object.keys(A_LA_CARTE).some((nom) => r.objet.startsWith(nom)), r.objet).toBe(false)
+    expect(Object.keys(mobiles.objets), r.objet).not.toContain(r.objet)
     expect(Math.min(...r.size), r.objet).toBeGreaterThan(0)
   }
   // Libres autour des sept entrées des ennemis (2,5 m) : rien de solide.
-  for (const [x, y, z] of [[7, 0, 10], [113, 0, 10], [11, 0, 73], [65, 0, 111], [108, 0, 93], [108, 0, 42.5], [8, 4.5, 52]] as Trio[])
+  for (const { x, z, pieds: y = 0 } of XIGUAN.entrees!)
     for (const { objet, min, size } of rendus) {
       const loin = Math.hypot(...[0, 2].map((k) => Math.max(min[k]! - [x, y, z][k]!, 0, [x, y, z][k]! - min[k]! - size[k]!)))
       if (Math.abs(min[1] - y) < 1) expect(loin, `${objet} près de l’entrée ${x} ; ${z}`).toBeGreaterThanOrEqual(2.5)
@@ -98,7 +112,9 @@ test('les cassables et les bidons sont aux places de la carte, et la liste rendu
 
 test('le décor et les armes tiennent le style commun', () => {
   expect(controler('decor', 'src/objets/modeles/quartier.glb').fautes).toEqual([])
+  expect(controler('decor', 'src/objets/modeles/mobiles.glb').fautes).toEqual([])
   expect(controler('arme', 'src/objets/modeles/armes.glb').fautes).toEqual([])
+  expect(controler('decor', 'src/objets/modeles/mains.glb').fautes).toEqual([])
   const poids = (...chemins: string[]) => chemins.reduce((s, c) => s + gzipSync(lire(c)).length, 0)
   expect(poids('src/style/images/couches.webp', 'src/style/images/reliefs.webp')).toBeLessThanOrEqual(style.budgets.matieres)
   expect(poids('src/objets/modeles/lumiere.webp', 'src/objets/modeles/sondes.webp')).toBeLessThanOrEqual(style.budgets.lumiere)
@@ -106,7 +122,7 @@ test('le décor et les armes tiennent le style commun', () => {
 
 // Cotes des blocs du plan (carte E4, commit 8926c52) et des objets cassables qu'elle annonce : centre depuis le pied de l'objet, taille.
 const BLOCS: [string, Trio, Trio][] = [
-  ['caisses', [0, 0.85, 0], [4, 1.7, 3]], ['etal', [0, 0.65, 0], [6, 1.3, 3]], ['borne', [0, 0.5, 0], [0.8, 1, 0.8]], ['grue', [0, 7, 0], [1.2, 14, 1.2]], ['panier', [0, 0.4, 0], [1, 0.8, 1]],
+  ['caisses', [0, 0.85, 0], [4, 1.7, 3]], ['etal', [0, 0.65, 0], [6, 1.3, 3]], ['borne', [0, 0.5, 0], [0.8, 1, 0.8]], ['grue', [0, 7, 0], [1.2, 14, 1.2]], ['appui-panier', [0, 0.4, 0], [1, 0.8, 1]],
   ['banian', [0, 2.5, 0], [1, 5, 1]], ['arbre', [0, 2.5, 0], [1, 5, 1]],
   ...['cloison', 'cloison-abimee', 'palissade', 'palissade-abimee'].map((n): [string, Trio, Trio] => [n, [0, 1.5, 0], [6, 3, 0.4]]),
   ...['tas-caisses', 'tas-caisses-abime'].map((n): [string, Trio, Trio] => [n, [0, 0.6, 0], [2, 1.2, 2]]),
@@ -114,7 +130,7 @@ const BLOCS: [string, Trio, Trio][] = [
 ]
 test('O3 : les volumes simples sont ceux du plan, à 5 cm près', () => {
   for (const [nom, centre, taille] of BLOCS) for (const k of [0, 1, 2]) {
-    const v = quartier.objets[nom]!.volumes[0]!
+    const v = (quartier.objets[nom] ?? mobiles.objets[nom])!.volumes[0]!
     expect(Math.abs(v.centre[k]! - centre[k]!), `${nom}, centre ${k}`).toBeLessThanOrEqual(0.05)
     expect(Math.abs(v.taille[k]! - taille[k]!), `${nom}, taille ${k}`).toBeLessThanOrEqual(0.05)
   }
@@ -159,5 +175,11 @@ test('les armes : chaque pièce existe, bouge pendant son geste et revient à sa
       expect(fin.recul).toBeLessThan(1e-6)
       expect(fin.cartouche ?? 0).toBeLessThan(1e-6)
     }
+    // La main gauche part, puis revient à sa place avant la fin de la recharge.
+    const { recharge } = DUREES[nom]!
+    expect(Math.max(...Array.from({ length: 100 }, (_, i) => mainGauche(nom, (i / 100) * recharge))), nom).toBe(1)
+    for (const t of [0, recharge]) expect(mainGauche(nom, t), nom).toBe(0)
   }
+  const mains = (await glb('src/objets/modeles/mains.glb')).scene
+  for (const nom of Object.keys(armes.armes)) for (const cote of ['droite', 'gauche']) verifier(`${nom}-${cote}`, (mains.getObjectByName(`${nom}-${cote}`) as THREE.Mesh).geometry)
 })

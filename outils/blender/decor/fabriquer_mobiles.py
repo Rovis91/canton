@@ -1,0 +1,43 @@
+# Fabrique ce qui change pendant la partie : barricades, cassables, bidons, boîte de munitions, panier. Blender 5.3.
+#
+#   "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python outils/blender/decor/fabriquer_mobiles.py
+#
+# Produit dans src/objets/modeles/ : mobiles.glb (un nœud par modèle), mobiles.webp (l'ombre de leurs creux ; le jour du lieu vient des sondes)
+# et mobiles.json (triangles, volumes, fiches et leurs vues). Formes : mobiles.py ; format : glb.py.
+import json, os, sys
+import numpy as np
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [ICI, os.path.join(ICI, '..', 'style')]
+sys.dont_write_bytecode = True
+import fabriquer as F                                           # noqa: E402
+from cuisson import cuire, eclairer, maillage, preparer          # noqa: E402
+from mobiles import FICHES, OBJETS, VUES                         # noqa: E402
+from reglages import LUMIERE                                     # noqa: E402
+
+TAILLE = LUMIERE['creux']['taille']['mobiles']
+# Ce qu'on regarde de près a plus de points d'image que ce qu'on traverse.
+F.SECONDAIRE.update({'munitions': 4, 'panier': 2, 'livraison': 2, 'bidon': 2, 'bidon-allume': 2, 'bidon-creve': 1.5, 'corde-panier': 0.3, 'debris': 0.6, 'debris-caisses': 0.7})
+
+
+def principal():
+    scene = preparer(LUMIERE['creux']['passes'])
+    objets = {n: f(F.D) for n, f in OBJETS.items()}
+    tables = {n: F.tableaux(o) for n, o in objets.items()}
+    plis, places, dens = F.finesse(tables, list(tables), TAILLE, 2.0, 1000.0)
+    P = []
+    for k, (t, place) in enumerate(zip(tables.values(), places)):
+        t['lum'] = (t['lum'] + place) / TAILLE
+        P.append(t['P'] + np.array((12.0 * k, 0, 0), np.float32))      # loin les uns des autres : chacun n'a que l'ombre de ses propres plis
+    ob = maillage('mobiles', np.concatenate(P), np.concatenate([t['lum'] for t in tables.values()]))
+    eclairer(scene, creux=True)
+    cuire(scene, ob, np.concatenate([t['mat'][::3] for t in tables.values()]), TAILLE, os.path.join(F.SORTIE, 'mobiles.webp'))
+    n = F.ecrire(os.path.join(F.SORTIE, 'mobiles.glb'), {n: {'P': t['P'], 'uv': t['uv'], 'lum': np.array((0, 1)) + t['lum'] * (1, -1), 'mat': t['mat'], 'col': t['col']} for n, t in tables.items()}, F.PAS, F.PAS_UV)
+    with open(os.path.join(F.SORTIE, 'mobiles.json'), 'w', encoding='utf8', newline='\n') as f:
+        json.dump({'objets': {n: {'triangles': len(o.tris), 'volumes': o.volumes} for n, o in objets.items()},
+                   'fiches': [{**{k: f[k] for k in ('nom', 'modeles', 'lieu', 'temps', 'pourquoi', 'source')}, 'oeil': VUES[f['nom']][0], 'cible': VUES[f['nom']][1]} for f in FICHES]}, f, ensure_ascii=False, separators=(',', ':'))
+    print('mobiles.glb : %d modeles, %d triangles, %d sommets, %.0f pixels par metre' % (len(objets), sum(len(o.tris) for o in objets.values()), n, dens), flush=True)
+
+
+if __name__ == '__main__':
+    principal()

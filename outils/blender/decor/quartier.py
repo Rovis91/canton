@@ -181,7 +181,7 @@ def structure():
                 ajoute('poutre-bois', x + l * i / n, y + haut - 0.36, z + p * (j + 0.5) / m, 90, (p / m / 4, 1, 1))
 
     # Le pourtour : des maisons closes, et au sud de la place une rangée de boutiques sous arcade.
-    sortes = ('maison-planches', 'maison-porte', 'maison-muree', 'maison-planches', 'maison-eventree')
+    sortes = ('maison-boutique', 'maison-porte', 'maison-muree', 'maison-boutique', 'maison-eventree')
     peintures = ('ivoire', 'ocre', 'ciment', 'jade', 'argile')
     for axe, place, a, b, cap in RANGEES:
         n = max(1, round((b - a) / 4))
@@ -207,7 +207,7 @@ N, E, S, O = 180, 90, 0, -90                                   # le côté que r
 MEUBLES = {
     'le quai': [
         ('tas-caisses', 30, 12, S), ('bidon', 5.4, 5.5, E),
-        ('panier', 63.6, 6.7, S), ('colis', 62.35, 8.0, 25), ('planches-kit', 65.6, 7.6, 70),
+        ('appui-panier', 63.6, 6.7, S), ('colis', 62.35, 8.0, 25), ('planches-kit', 65.6, 7.6, 70),
         ('sacs-de-sable', 82.2, 13.4, S), ('sacs-de-sable', 85.4, 13.2, 6), ('sacs-de-sable', 79.9, 11.7, -62), ('barbele', 75.8, 15.8, 8), ('barbele', 79.0, 16.9, -6), ('barbele', 88.6, 16.0, -14),
         ('camion', 91.6, 7.6, 172), ('valises', 82.6, 16.6, 8), ('valises', 85.9, 17.2, 130),
         ('charrette', 53.4, 15.4, -28), ('filets', 30.4, 4.6, 20), ('filets', 107.6, 22.35, N), ('baquets', 109.6, 22.3, N),
@@ -325,7 +325,7 @@ def tout():
         for objet, x, z, cap, *y in liste:
             if objet == 'seuil-bol':
                 x, z = muree.x + 0.32, muree.z + 0.2
-            P.append(Pose(objet, x, y[0] if y else 0.0, z, cap, (e, 1, 1) if objet == 'auvent' else (1, 1, 1), None, 'panier' if objet == 'panier' else None, lieu))
+            P.append(Pose(objet, x, y[0] if y else 0.0, z, cap, (e, 1, 1) if objet == 'auvent' else (1, 1, 1), None, 'panier' if objet == 'appui-panier' else None, lieu))
     V, zones = verdure(creves)
     return P + V, zones
 
@@ -340,7 +340,7 @@ def controle(P):
             h = (y[0] if y else 0) + 0.5
             for b in pleins:
                 (bx, by, bz), (l, t, d) = b['min'], b['size']
-                assert objet in ('panier', 'seuil-bol', 'ampoule', 'cage-oiseau', 'crochets') or not (bx < x < bx + l and bz < z < bz + d and by < h < by + t), (lieu, objet, x, z, b['id'])
+                assert objet in ('appui-panier', 'seuil-bol', 'ampoule', 'cage-oiseau', 'crochets') or not (bx < x < bx + l and bz < z < bz + d and by < h < by + t), (lieu, objet, x, z, b['id'])
 
 
 if __name__ == '__main__':

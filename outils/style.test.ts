@@ -18,8 +18,11 @@ test('le facettage mesuré est la flèche entre la rondeur et ses plats', () => 
 })
 
 test('un plat redécoupé compte à plat ; deux triangles au même endroit de l’image se voient', () => {
-  const carre = [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]]
-  expect(ecarts(carre, [0, 1, 2, 0, 2, 3], 75).plates).toBeCloseTo(Math.SQRT2, 5)
+  const [n, grille, faces]: [number, number[][], number[]] = [6, [], []]
+  for (let i = 0; i <= n; i++) for (let k = 0; k <= n; k++) grille.push([i, 0, k])
+  for (let i = 0; i < n; i++) for (let k = 0; k < n; k++) for (const [a, b] of [[0, 1], [1, 1], [0, 0], [1, 1], [1, 0], [0, 0]]) faces.push((i + a!) * (n + 1) + k + b!)
+  expect(ecarts(grille, faces, 75).plates / (2 * n * n)).toBeGreaterThan(0.6)
+  expect(ecarts([[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], [0, 1, 2, 0, 2, 3], 75).plates).toBe(0) // un carré coupé en deux n'est pas redécoupé
   const uv = [[0, 0], [1, 0], [1, 1], [0, 1]]
   expect(recouvrement(uv, [0, 1, 2, 0, 2, 3])).toBe(0)
   expect(recouvrement(uv, [0, 1, 2, 0, 1, 2])).toBe(1)

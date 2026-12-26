@@ -6,7 +6,7 @@ const mo = (octets: number) => `${(octets / 1e6).toFixed(2).replace('.', ',')} M
 
 export function peserObjets(fichiers: Fichier[]) {
   const somme = (motif: RegExp) => fichiers.filter((f) => motif.test(f.nom)).reduce((s, f) => s + f.gzip, 0)
-  const lot = { matieres: somme(/^(couches|reliefs)-.*\.webp$/), modeles: somme(/^quartier-.*\.glb$/), lumiere: somme(/^(lumiere|sondes)-.*\.webp$/), armes: somme(/^armes-.*\.(glb|webp)$/) }
+  const lot = { matieres: somme(/^(couches|reliefs)-.*\.webp$/), modeles: somme(/^quartier-.*\.glb$|^mobiles-.*\.(glb|webp)$/), lumiere: somme(/^(lumiere|sondes)-.*\.webp$/), armes: somme(/^(armes|mains)-.*\.(glb|webp)$/) }
   const total = lot.matieres + lot.modeles + lot.lumiere + lot.armes
   return {
     ...lot,

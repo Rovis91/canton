@@ -1,0 +1,145 @@
+# Les mains du sonneur autour de chaque arme : gants de travail en coton tricoté, manches d'une veste de toile bleue. Même repère que armes.py.
+#
+# Un doigt suit le tour de ce qu'il serre : `tour` donne un point à l'angle voulu autour d'une coupe du bois (0 = son bord A, 90 = le côté
+# droit, 180 = son bord B). Les os du dos de la main sont des tubes gras qui se recouvrent : de près, un gant.
+import math
+from armes import CROSSE_C, DEVANT_C, POIGNEE_A, coupe_a, serrer as resserrer
+from kit import NEUF, Objet, Rep, V, bruit
+
+GANT, BORD, MANCHE = dict(mat='coton', teinte='coton-ecru', ton=0.5), dict(mat='coton', teinte='coton-ecru', ton=0.36), dict(mat='coton', teinte='indigo', ton=0.22)
+CROSSE_P = [((-0.0212, -0.003), (0.0310, 0.0010), 0.0135), ((-0.0172, -0.020), (0.0262, -0.0095), 0.0146), ((-0.0125, -0.058), (0.0290, -0.055), 0.0150), ((-0.0090, -0.0820), (0.0368, -0.0785), 0.0150)]
+FUT_A = [((-0.4180, 0.0225), (-0.4180, 0.1040), 0.0205), ((-0.2650, 0.0205), (-0.2650, 0.1050), 0.0218)]
+
+
+def coupe_vers(coupes, valeur, axe):
+    """La coupe dont le milieu est à cette valeur : axe 1 = hauteur (une poignée), axe 0 = profondeur (un fût, une crosse)."""
+    m = lambda c: (c[0][axe] + c[1][axe]) / 2
+    for i in range(len(coupes) - 1):
+        a, b = m(coupes[i]), m(coupes[i + 1])
+        if min(a, b) <= valeur <= max(a, b):
+            return coupe_a(coupes, i + (valeur - a) / (b - a))
+    return min(coupes, key=lambda c: abs(m(c) - valeur))
+
+
+def tour(coupe, angle, dehors):
+    (za, ya), (zb, yb), h = coupe
+    c, d = V((0, (ya + yb) / 2, (za + zb) / 2)), V((0, ya - yb, za - zb)) / 2
+    a = math.radians(angle)
+    return c + d * (1 + dehors / d.length) * math.cos(a) + V((1, 0, 0)) * (h + dehors) * math.sin(a)
+
+
+def lisser(pts, rs, k=3):
+    """Courbe douce par tous les points (Catmull-Rom), k pas entre deux ; les rayons suivent."""
+    P = [V(p) for p in pts]
+    P = [P[0] * 2 - P[1], *P, P[-1] * 2 - P[-2]]
+    s, q = [], []
+    for i in range(1, len(P) - 2):
+        a, b, c, d = P[i - 1:i + 3]
+        for j in range(k):
+            t = j / k
+            s.append((b * 2 + (c - a) * t + (a * 2 - b * 5 + c * 4 - d) * t * t + (b * 3 - a - c * 3 + d) * t ** 3) / 2)
+            q.append(rs[i - 1] + (rs[i] - rs[i - 1]) * t)
+    return s + [P[-2]], q + [rs[-1]]
+
+
+def doigt(r, pts, ray=0.0092):
+    """De la racine au bout : les jointures un peu plus grosses, le bout rond."""
+    P, R = lisser(pts, [ray * (1.08 if i % 2 == 0 else 1.0) for i in range(len(pts))])
+    d = (P[-1] - P[-2]).normalized()
+    r.avec(**GANT).tube(P + [P[-1] + d * ray * 0.55, P[-1] + d * ray * 0.9], R + [ray * 0.80, ray * 0.36], 9, bouts=True)
+
+
+def main(r, doigts, pouce, poignet, coude, paume):
+    """doigts : lignes de la racine au bout ; paume : le point où passent les os du dos de la main ; coude : là où s'en va la manche."""
+    W, E = V(poignet), V(coude)
+    axe = (E - W).normalized()
+    g = r.avec(**GANT)
+    for i, d in enumerate(doigts):
+        doigt(r, d)
+        a, ecart = V(d[0]), (V(d[0]) - sum((V(q[0]) for q in doigts), V((0, 0, 0))) / len(doigts))
+        dos = V(paume) + ecart * 0.85
+        g.tube(*lisser([a + (a - dos) * 0.10, a, dos, W + ecart * 0.45, W + ecart * 0.3 + axe * 0.02], [0.0070, 0.0102, 0.0128, 0.0150, 0.0150]), 9, bouts=True)
+    P, R = lisser([W + axe * 0.01, *pouce], [0.0165, 0.0145, 0.0125, 0.0104, 0.0092][:len(pouce) + 1])
+    d = (P[-1] - P[-2]).normalized()
+    g.tube(P + [P[-1] + d * 0.005, P[-1] + d * 0.0082], R + [0.0075, 0.0034], 9, bouts=True)
+    # Le poignet tricoté, à côtes, puis la manche : ses plis se tassent près du poignet, elle s'élargit vers le coude.
+    n = 9
+    r.avec(**BORD).tube([W + axe * (0.006 + 0.0052 * i) for i in range(n)], [0.0215] + [0.0262 + (0.0012 if i % 2 else 0) for i in range(n - 2)] + [0.0240], 14, bouts=True)
+    L = (E - W).length
+    tombe = V((0, -1, 0)) - axe * V((0, -1, 0)).dot(axe)
+    P, R = [], []
+    for i in range(13):
+        t = i / 12
+        pli = 0.0035 * (1 if i % 2 else -1) * (1 - 0.6 * t) + 0.003 * (bruit('manche', *poignet, i) - 0.5)
+        P.append(W + axe * (0.038 + (L - 0.038) * t ** 1.25) + tombe * 0.006 * math.sin(math.pi * min(1, t * 2)))
+        R.append(0.0310 + 0.022 * t ** 0.8 + pli)
+    m = r.avec(**MANCHE)
+    m.tube([P[0] + axe * 0.012, P[0] + axe * 0.001, P[0]] + P[1:], [0.0250, 0.0275, 0.0315] + R[1:], 16)
+    m.avec(ton=0.12).tube([P[0] + axe * x for x in (0.012, 0.0135, 0.0150)], [0.0325, 0.0338, 0.0325], 16)      # la couture de l'ourlet
+
+
+def serrer(coupes, axe, ou, angles, dehors=0.0088):
+    """Un doigt par place, qui passe par ces angles autour de la coupe."""
+    return [[tour(coupe_vers(coupes, v, axe), a, dehors) for a in angles] for v in ou]
+
+
+def pistolet_droite(r):
+    main(r, [[(0.0255, 0.0000, 0.0200), (0.0245, 0.0050, -0.0030), (0.0205, 0.0040, -0.0250), (0.0110, -0.0010, -0.0410), (0.0000, -0.0030, -0.0450)]]
+         + serrer(CROSSE_P, 1, (-0.0290, -0.0475, -0.0655), (105, 65, 20, -25, -65, -95)),
+         [(0.0040, -0.0170, 0.0500), (-0.0150, -0.0040, 0.0330), (-0.0235, 0.0050, 0.0080), (-0.0215, 0.0070, -0.0170)], (0.0150, -0.0480, 0.0880), (0.1350, -0.3000, 0.4300), (0.0310, -0.0330, 0.0520))
+
+
+def pistolet_gauche(r):
+    main(r, serrer(CROSSE_P, 1, (-0.0420, -0.0590, -0.0755, -0.0900), (-125, -80, -40, 5, 45, 80), 0.0272),
+         [(-0.0430, -0.0270, 0.0400), (-0.0390, -0.0100, 0.0150), (-0.0330, -0.0020, -0.0120), (-0.0250, -0.0010, -0.0380)], (-0.0420, -0.0780, 0.0850), (-0.2900, -0.3200, 0.4000), (-0.0500, -0.0620, 0.0460))
+
+
+def chasse_droite(r):
+    main(r, [[(0.0330, 0.0000, 0.0330), (0.0310, -0.0050, 0.0080), (0.0250, -0.0110, -0.0170), (0.0130, -0.0150, -0.0340), (0.0000, -0.0160, -0.0400)]]
+         + serrer(CROSSE_C, 0, (0.0480, 0.0670, 0.0850), (110, 70, 25, -20, -60, -92)),
+         [(0.0330, 0.0170, 0.0900), (0.0190, 0.0330, 0.0620), (-0.0040, 0.0330, 0.0430), (-0.0240, 0.0190, 0.0330)], (0.0510, -0.0180, 0.1330), (0.1900, -0.2300, 0.4600), (0.0430, 0.0010, 0.0920))
+
+
+def fut_gauche(r, coupes, z):
+    y = coupe_vers(coupes, z, 0)[0][1]
+    main(r, serrer(coupes, 0, (z - 0.030, z - 0.0105, z + 0.009, z + 0.028), (-30, 10, 45, 80, 105, 125)),
+         [(-0.0420, y - 0.0040, z + 0.0450), (-0.0390, y + 0.0110, z + 0.0220), (-0.0350, y + 0.0270, z + 0.0020), (-0.0310, y + 0.0410, z - 0.0160)],
+         (-0.0480, y - 0.0420, z + 0.0800), (-0.3300, y - 0.2900, z + 0.4300), (-0.0310, y - 0.0230, z + 0.0350))
+
+
+def chasse_gauche(r):
+    fut_gauche(r, DEVANT_C, -0.2100)
+
+
+def assaut_droite(r):
+    main(r, [[(0.0300, 0.0020, 0.0140), (0.0290, 0.0080, -0.0100), (0.0250, 0.0080, -0.0330), (0.0130, 0.0060, -0.0510), (0.0000, 0.0050, -0.0570)]]
+         + serrer(POIGNEE_A, 1, (-0.0180, -0.0370, -0.0555), (105, 65, 20, -25, -65, -95)),
+         [(0.0030, -0.0230, 0.0550), (-0.0170, -0.0070, 0.0350), (-0.0250, 0.0010, 0.0080), (-0.0230, 0.0040, -0.0160)], (0.0170, -0.0620, 0.0930), (0.1300, -0.2900, 0.4200), (0.0320, -0.0330, 0.0540))
+
+
+def assaut_gauche(r):
+    fut_gauche(r, FUT_A, -0.3450)
+
+
+def objet(nom, f):
+    def fabriquer(d):
+        o = Objet(nom, d, usure=NEUF)
+        f(Rep(o, mousse=0.0))
+        return resserrer(o)
+    return fabriquer
+
+
+OBJETS = {n.replace('_', '-'): objet(n, globals()[n]) for n in ('pistolet_droite', 'pistolet_gauche', 'chasse_droite', 'chasse_gauche', 'assaut_droite', 'assaut_gauche')}
+
+
+# Pour l'aperçu seulement : l'arme et ses deux mains.
+def ensemble(arme):
+    def fabriquer(d):
+        from armes import ARMES, piece, rep
+        o, r = rep(arme, d)
+        for nom, p in ARMES[arme]['pieces'].items():
+            piece(r, nom, p)
+        for cote in ('droite', 'gauche'):
+            globals()['%s_%s' % (arme, cote)](Rep(o, mousse=0.0, usure=NEUF))
+        return o
+    return fabriquer

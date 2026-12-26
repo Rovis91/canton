@@ -193,8 +193,10 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
       #endif
       ${ETALONNAGE}
       ${REFLET}
-      vec4 lire(int c, vec2 uv) {
-        vec4 t = texture(couches, vec3(uv * echelle[c], float(c)));
+      // Les pentes sont données : une matière qui ne se verrait pas (dessous intact, pas de mousse) n'est alors pas lue du tout.
+      vec2 penteX, penteY;
+      vec4 lire(int c, float k, vec2 decale) {
+        vec4 t = textureGrad(couches, vec3((vUv * k + decale) * echelle[c], float(c)), penteX * k * echelle[c], penteY * k * echelle[c]);
         return vec4(pow(t.rgb, vec3(2.2)), t.a);
       }
       // Où la verdure gagne : près de l'eau, et dans les trouées de lumière. 0 : sec, 1 : pris par la mousse. Un bruit casse le bord des zones.
@@ -227,7 +229,8 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
         #endif
         vec3 large = masque(plan * vec2(0.17, 0.19)), fin = masque(plan * 0.61 + 0.37);
 
-        vec4 haut = lire(m, vUv);
+        penteX = dFdx(vUv); penteY = dFdy(vUv);
+        vec4 haut = lire(m, 1.0, vec2(0.0));
         vec4 teinte = teintes[t];
         vec3 c = haut.rgb * mix(vec3(1.0), teinte.rgb * claire[m], teinte.a);
 
@@ -237,8 +240,8 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
         float seuil = 1.0 - 1.05 * nu[m] * u;
         float mis = smoothstep(seuil - 0.008, seuil + 0.012, bruitUsure) * step(0.001, nu[m] * u);
         float levre = smoothstep(seuil - 0.05, seuil, bruitUsure) * (1.0 - mis) * step(0.001, nu[m] * u);
-        vec4 bas = lire(dessous[m], vUv + 0.31);
-        c = mix(c * (1.0 - 0.45 * levre), bas.rgb * (0.80 + 0.2 * smoothstep(seuil, seuil + 0.08, bruitUsure)), mis);
+        c *= 1.0 - 0.45 * levre;
+        if (mis > 0.004) c = mix(c, lire(dessous[m], 1.0, vec2(0.31)).rgb * (0.80 + 0.2 * smoothstep(seuil, seuil + 0.08, bruitUsure)), mis);
 
         // Coulures sur ce qui est droit, plus nombreuses près du haut des murs ; crasse dans les creux.
         float droit = 1.0 - smoothstep(0.3, 0.7, abs(n.y));
@@ -276,7 +279,7 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
         float seuilMousse = 1.08 - pousse * 1.05;
         float bruitMousse = large.g * 0.42 + fin.r * 0.36 + (1.0 - haut.a) * 0.22;
         float mousse = smoothstep(seuilMousse - 0.02, seuilMousse + 0.06, bruitMousse) * age * couche;
-        c = mix(c, lire(rangs[0], vUv * 1.3).rgb * mix(vec3(0.80, 0.74, 0.68), vec3(0.70, 0.84, 0.62), vert) * mix(0.75, 1.25, zone), mousse * 0.94);
+        if (mousse > 0.004) c = mix(c, lire(rangs[0], 1.3, vec2(0.0)).rgb * mix(vec3(0.80, 0.74, 0.68), vec3(0.70, 0.84, 0.62), vert) * mix(0.75, 1.25, zone), mousse * 0.94);
 
         // L'obscurité creuse les ombres sans jamais atteindre le noir ; feuilles et toiles laissent passer un peu de jour.
         float creuse = clarte * pow(min(clarte / 0.75, 1.0), 1.5 * obscurite) * mix(1.35, 0.78, obscurite);

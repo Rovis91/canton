@@ -12,7 +12,7 @@ import { XIGUAN } from './xiguan.ts'
 // - les vagues 1 à 3 viennent d'un côté (ouest, est, ouest), les vagues 4 à 6 de deux côtés voisins, la 7 de trois (cinq
 //   entrées), et les sept entrées servent à partir de la vague 8. Dans un quartier de
 //   120 m, une vague partie des deux bouts à la fois laisse son dernier ennemi à trente secondes de marche du joueur ;
-// - la vague 10 a deux fois plus de brutes en B et en C : sur de si longs trajets les ennemis arrivent un à un, et un joueur
+// - la vague 10 a trois fois plus de brutes en B et en C : sur de si longs trajets les ennemis arrivent un à un, et un joueur
 //   retranché à l'étage la finissait. Les vagues 1 à 9 gardent leurs ennemis : plus nombreux, leurs gains paieraient tout
 //   avant la vague 10 (la règle des tables, difficulte.ts).
 // shortcut: A et C n'ont pas été rejoués par la simulation, seulement B ; à rejouer si le porteur retient A ou C.
@@ -20,7 +20,7 @@ const [OUEST, EST, SUD] = [[0, 6, 2], [1, 5, 4], [3]]
 const TOUTES = [0, 1, 2, 3, 4, 5, 6]
 const COTES = [[0], [1, 5], OUEST, [...SUD, 4, 5], [...OUEST, ...SUD], [...EST, ...SUD], [...OUEST, ...SUD, 4], TOUTES, TOUTES, TOUTES]
 /** Les brutes de la vague 10 ; null : celles de l'arène. */
-const BRUTES_DE_LA_DIXIEME: Record<NomDifficulte, number | null> = { A: null, B: 48, C: 56 }
+const BRUTES_DE_LA_DIXIEME: Record<NomDifficulte, number | null> = { A: null, B: 72, C: 84 }
 const vaguesDuQuartier = (nom: NomDifficulte): Difficulte => ({
   ...DIFFICULTES[nom],
   vagues: DIFFICULTES[nom].vagues.map((vague, rang) => ({ ...vague, entrees: COTES[rang]!, brutes: (rang === 9 ? BRUTES_DE_LA_DIXIEME[nom] : null) ?? vague.brutes })),

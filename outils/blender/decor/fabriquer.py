@@ -20,6 +20,7 @@ import quartier as Q                                            # noqa: E402
 from cuisson import BLENDER, cuire, eclairer, maillage, preparer, sonder  # noqa: E402
 from glb import ecrire                                          # noqa: E402
 from kit import bruit, chartes, plier, ranger                   # noqa: E402
+from mobiles import OBJETS as MOBILES                           # noqa: E402
 from reglages import ARGS, COUCHES, LUMIERE, NOMS_TEINTES, RANGS, option  # noqa: E402
 
 RACINE = os.path.normpath(os.path.join(ICI, '..', '..', '..', 'src', 'objets'))
@@ -28,13 +29,13 @@ TAILLE, PASSES = option('--lumiere', LUMIERE['image']['taille']), option('--pass
 SORTIE = option('--sortie', os.path.join(RACINE, 'modeles'))
 MODULES = [importlib.import_module(m) for m in ('objets', 'batiments', 'objets_rue', 'objets_maison')]
 FABRIQUES = {nom: f for m in MODULES for nom, f in m.OBJETS.items()}
-FICHES = [f for m in MODULES for f in m.FICHES]
+FICHES = [f for m in MODULES for f in m.FICHES if not set(f['modeles']) & set(MOBILES)]      # ce qui bouge a les siennes : mobiles.py
 PAS, PAS_UV = 1 / 1024, 1 / 512
 # Au milieu des cases d'un mètre : les murs du plan sont sur les mètres ronds, un corps qui les longe ne prend donc pas le jour de l'autre côté.
 SONDES = {'debut': [-0.5, -0.5], 'nombre': [122, 118]}
 # La finesse de lumière de ce qui est loin, haut, mince ou touffu, en part de celle des autres.
 SECONDAIRE = {'herbe': 0.35, 'fougere': 0.35, 'mousse-fougeres': 0.35, 'lierre': 0.4, 'bambou': 0.4, 'liane': 0.4, 'arbuste': 0.5, 'banian': 0.5, 'arbre': 0.5, 'figuier': 0.6, 'cable': 0.2, 'fils': 0.3, 'grue': 0.5, 'bord': 0.6,
-              'toit': 0.3, 'toit-latte': 0.4, 'toit-creve': 0.5, 'terrasse': 0.8, 'poutre-bois': 0.5, 'corniche': 0.6, 'caisses': 0.65, 'maison-planches': 0.7, 'maison-porte': 0.7,
+              'toit': 0.3, 'toit-latte': 0.4, 'toit-creve': 0.5, 'terrasse': 0.8, 'poutre-bois': 0.5, 'corniche': 0.6, 'caisses': 0.65, 'maison-boutique': 0.7, 'maison-porte': 0.7,
               'maison-muree': 0.7, 'maison-eventree': 0.7, 'plancher-a': 0.8, 'plancher-b': 0.8, 'etage-enduit-verres': 0.85, 'jambage': 0.6, 'linteau-a': 0.6, 'linteau-b': 0.6}
 
 
@@ -62,9 +63,9 @@ def deplacer(P, p):
 # Là où le calcul choisit mal : l'œil et ce qu'il regarde, à la main.
 VUES = {
     'Boutiques sous arcade': ((58, 1.9, 98), (70, 3.6, 114)), 'Câble': ((66.5, 12, 14), (64, 10.5, -20)), 'Tas de gravats': ((87.6, 1.9, 106.2), (92.2, 0.7, 111)),
-    "Panier marqué d'orange": ((65.6, 1.6, 10.2), (63.6, 0.9, 6.7)), 'Crocs et balance': ((48.9, 1.9, 48.6), (48, 2.75, 46)),
+    'Crocs et balance': ((48.9, 1.9, 48.6), (48, 2.75, 46)),
     'Cages à oiseau': ((29.2, 1.9, 93.6), (27.75, 2.7, 91.8)), 'Ampoule sous abat-jour': ((19.6, 2.0, 98.6), (18.6, 2.9, 97.4)),
-    'Bol devant une porte murée': ((11.0, 1.35, 64.3), (9.25, 0.12, 65.35)), 'Grandes baies': ((41.5, 1.75, 102.5), (34, 2.2, 98)),
+    'Bol devant une porte murée': ((10.35, 0.95, 64.55), (9.2, 0.2, 65.3)), 'Murs de brique grise': ((9.8, 1.65, 17.0), (9.8, 2.1, 22)), 'Grandes baies': ((41.5, 1.75, 102.5), (34, 2.2, 98)),
     'Étages': ((22, 2.4, 69), (24, 5.6, 59)), 'Rideau de lianes': ((31.5, 1.65, 90), (20, 3.4, 100)),
 }
 
@@ -194,6 +195,10 @@ def principal():
     libre = lambda p: not any(a - marge(p) < p.x < d + marge(p) and c - marge(p) < p.z < f + marge(p) and abs(b - p.y) < 1 for a, b, c, d, _, f in emprises)
     poses = [p for p in poses if p.objet not in Q.PLANTES or libre(p)]
     emplacements(poses, tables, faits)
+    # Les cassables et les bidons ont servi à garder leur place libre ; ils changent en jeu, donc sortent de la lumière cuite (fabriquer_mobiles.py).
+    poses = [p for p in poses if p.objet not in Q.CASSABLES]
+    noms = [nom for nom in noms if nom not in Q.CASSABLES]
+    faits, tables = ({nom: t[nom] for nom in noms} for t in (faits, tables))
     print('%d modeles, %d triangles, %d poses, %d triangles poses (%.0f s)' % (len(noms), sum(len(o.tris) for o in faits.values()), len(poses), sum(len(faits[p.objet].tris) for p in poses), time.time() - T0), flush=True)
 
     plis, places, dens = finesse(tables, [p.objet for p in poses], TAILLE, 1.0, 40.0)

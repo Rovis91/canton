@@ -100,7 +100,17 @@ def coussin(r, L, H, P, cle, vide=0.0, n=8, m=4):
         k = 1 - vide * (0.55 + 0.45 * x)
         bosse = 0.10 * H * math.sin(5 * x + 3 * z + 9 * bruit(cle)) * (y > -0.5)
         return x * L / 2, max(0.004, (y * 0.5 + 0.5) * H * k + bosse), z * P / 2 * (1 + 0.12 * math.sin(4 * x + 7 * bruit(cle, 1)))
-    r.nappe(lambda s, t: f(s, t * (m - 1) / m), n, m - 1, 2.1 * (L + P), 1.3 * H + (L + P) / 3)
+    G = [[V(f(i / n, j / m)) for j in range(m)] for i in range(n + 1)]                          # l'image suit les longueurs vraies : ni pli serré, ni toile étirée
+    tour = lambda i: sum((max((G[k + 1][j] - G[k][j]).length for j in range(m))) for k in range(i))
+    haut_de = lambda i, j: sum((G[i][k + 1] - G[i][k]).length for k in range(j))
+    U, W, ch = [tour(i) for i in range(n + 1)], [[haut_de(i, j) for j in range(m)] for i in range(n + 1)], r.charte()
+    for i in range(n):
+        for j in range(m - 1):
+            q = ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))
+            for t in ((0, 1, 2), (0, 2, 3)):
+                k = [q[x] for x in t]
+                if (G[k[1][0]][k[1][1]] - G[k[0][0]][k[0][1]]).cross(G[k[2][0]][k[2][1]] - G[k[0][0]][k[0][1]]).length > 1e-7:
+                    r.tri(ch, [G[x][y] for x, y in k], [(U[x], W[x][y]) for x, y in k])
     ch, haut, c = r.charte(), [V(f(k / n, (m - 1) / m)) for k in range(n + 1)], V(f(0, 1))      # le dessus déplié à plat, sinon la trame tourne en rond
     for k in range(n):
         t = (haut[k], haut[k + 1], c)
