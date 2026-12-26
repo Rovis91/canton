@@ -1,5 +1,5 @@
 // Ce qui se voit de chaque endroit du quartier (src/objets/vues.ts), à refaire après fabriquer.py : node outils/blender/decor/vues.mjs
-// Ouvre Chrome sans fenêtre sur la vraie carte graphique, une demi-heure. Écrit src/objets/modeles/vues.bin.
+// Ouvre Chrome sans fenêtre sur la vraie carte graphique, trois quarts d'heure. Écrit src/objets/modeles/vues.bin.
 import { spawn } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'

@@ -13,7 +13,7 @@ export const CASES = {
   debut: -2,
   cote: 4,
   nombre: [32, 31],
-  couches: [{ de: -1, a: 3.4, sol: [-0.6, 0.6], yeux: [1.3, 2.2, 3.1] }, { de: 5.2, a: 7.8, sol: [4.4, 4.6], yeux: [5.6, 6.5, 7.5] }],
+  couches: [{ de: -1, a: 3.4, sol: [-0.6, 0.6], yeux: [1.3, 2.2, 3.1] }, { de: 5.5, a: 7.8, sol: [4.4, 4.6], yeux: [5.6, 6.5, 7.5] }],
   pas: 2,
   finesse: 1536,
   leger: 400,
