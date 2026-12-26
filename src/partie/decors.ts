@@ -12,7 +12,7 @@ import { XIGUAN } from './xiguan.ts'
 // - les vagues 1 à 3 viennent d'un côté (ouest, est, ouest), les vagues 4 à 6 de deux côtés voisins, la 7 de trois (cinq
 //   entrées), et les sept entrées servent à partir de la vague 8. Dans un quartier de
 //   120 m, une vague partie des deux bouts à la fois laisse son dernier ennemi à trente secondes de marche du joueur ;
-// - la vague 10 a deux fois plus de brutes en B et en C : sur de si longs trajets les ennemis arrivent un à un, et un joueur
+// - la vague 10 a trois fois plus de brutes en B et en C : sur de si longs trajets les ennemis arrivent un à un, et un joueur
 //   retranché à l'étage la finissait. Les vagues 1 à 9 gardent leurs ennemis : plus nombreux, leurs gains paieraient tout
 //   avant la vague 10 (la règle des tables, difficulte.ts).
 // shortcut: A et C n'ont pas été rejoués par la simulation, seulement B ; à rejouer si le porteur retient A ou C.
