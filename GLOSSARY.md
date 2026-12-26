@@ -235,7 +235,6 @@ _Éviter_ : pause (c'est autre chose), entracte, phase d'achat
 
 **Arme payante** :
 Une arme achetée à l'armurerie : le fusil de chasse ou le fusil d'assaut. Le joueur porte le pistolet et toutes les armes payantes qu'il a achetées, rangées dans l'ordre pistolet, fusil de chasse, fusil d'assaut ; en acheter une n'en retire aucune. Leur réserve de munitions est finie, celle du pistolet ne l'est pas.
-Une arme achetée à l'armurerie (ancien système, voir Point d'achat) : le fusil à pompe ou le fusil d'assaut. Le joueur porte le pistolet et toutes les armes payantes qu'il a achetées, rangées dans l'ordre pistolet, fusil à pompe, fusil d'assaut ; en acheter une n'en retire aucune. Leur réserve de munitions est finie, celle du pistolet ne l'est pas.
 _Éviter_ : seconde arme, arme principale, arme secondaire
 
 **Atout** :

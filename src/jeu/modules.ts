@@ -57,6 +57,7 @@ export interface Module {
   volume?(volume: number): void
 }
 
+/** N'ajouter à la scène qu'une fois tout chargé : ce qu'un module en échec y a mis y reste. */
 export type Brancher = (socle: Socle) => Promise<Module>
 
 /** Les modules branchés, par leur nom. Une ligne par module, à son arrivée. */
@@ -65,14 +66,18 @@ const MODULES: Record<string, () => Promise<{ brancher: Brancher }>> = {
   son: () => import('../son/brancher.ts'),
 }
 
+/** Au-delà, un module qui ne répond pas est laissé de côté : une connexion lente charge les 14 Mo du jeu en moins. */
+const ATTENTE_MS = 120_000
+
 /** Charge les modules et les rend, avec le nom de ceux qui ont échoué (leur erreur est écrite dans la console). */
-export async function chargerModules(socle: Socle, table = MODULES): Promise<{ modules: Module[]; echecs: string[] }> {
+export async function chargerModules(socle: Socle, table = MODULES, attente = ATTENTE_MS): Promise<{ modules: Module[]; echecs: string[] }> {
   const modules: Module[] = []
   const echecs: string[] = []
   await Promise.all(
     Object.entries(table).map(async ([nom, importer]) => {
       try {
-        modules.push(await (await importer()).brancher(socle))
+        const tard = new Promise<never>((_, rejeter) => setTimeout(() => rejeter(new Error(`pas de réponse en ${attente / 1000} s`)), attente))
+        modules.push(await Promise.race([importer().then(({ brancher }) => brancher(socle)), tard]))
       } catch (erreur) {
         echecs.push(nom)
         console.error(`Module « ${nom} » laissé de côté :`, erreur)
@@ -80,4 +85,22 @@ export async function chargerModules(socle: Socle, table = MODULES): Promise<{ m
     }),
   )
   return { modules, echecs }
+}
+
+/**
+ * Rend de quoi appeler chaque module. Celui qui jette en jeu est retiré de la liste, nommé dans la console, et `rendre` redonne ses
+ * parts aux blocs : la partie continue.
+ */
+export function creerAppel(modules: Module[], rendre: (parts: Part[]) => void) {
+  return (faire: (module: Module) => void) => {
+    for (const module of [...modules]) {
+      try {
+        faire(module)
+      } catch (erreur) {
+        console.error('Module débranché en jeu :', erreur)
+        modules.splice(modules.indexOf(module), 1)
+        rendre(module.remplace ?? [])
+      }
+    }
+  }
 }
