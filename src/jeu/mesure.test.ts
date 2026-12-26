@@ -1,11 +1,15 @@
 import { expect, test } from 'vitest'
 import { ARENE, EMPLACEMENTS } from '../partie/arene.ts'
 import { distanceAuVolume } from '../partie/decor.ts'
+import { DIFFICULTES } from '../partie/difficulte.ts'
 import { DISTANCE_ARRET, TYPES } from '../partie/ennemis.ts'
 import { MAX_ENNEMIS } from '../partie/navigation.ts'
 import { COMMANDES_NEUTRES, JOUEUR, creerPartie } from '../partie/partie.ts'
-import { circuitArene, creerRobot } from '../partie/robot.ts'
-import { PARTIE_DE_MESURE, compterImages, nomCarte, texteMesure } from './mesure.ts'
+import { creerRobot } from '../partie/robot.ts'
+import { compterImages, nomCarte, partieDeMesure, texteMesure } from './mesure.ts'
+
+const PARTIE_DE_MESURE = partieDeMesure(ARENE, DIFFICULTES.B)
+const circuitArene = ARENE.circuit!
 
 /** Horodatages (ms) d'images séparées par ces intervalles. */
 function images(intervalles: number[]) {
@@ -58,7 +62,7 @@ test('le nom de la carte vient de RENDERER s’il nomme une carte, sinon de l’
 
 test('le résultat dit la part, le nombre, le seuil, la carte, la fréquence, les deux résolutions et le temps joué', () => {
   const compte = compterImages(images([...Array(19).fill(16), 30]))
-  const texte = texteMesure(compte, 'ANGLE (Intel UHD)', [1920, 1080], [1280, 720], 312.4, new Date(2026, 11, 23, 22, 10))
+  const texte = texteMesure('l’arène', compte, 'ANGLE (Intel UHD)', [1920, 1080], [1280, 720], 312.4, new Date(2026, 11, 23, 22, 10))
   expect(texte).toContain('mesure dans l’arène')
   expect(texte).toContain('Images en retard : 5,0 % (1 sur 20) — seuil 5 % : tenu')
   expect(texte).toContain('Carte graphique : ANGLE (Intel UHD)')
@@ -66,14 +70,14 @@ test('le résultat dit la part, le nombre, le seuil, la carte, la fréquence, le
   expect(texte).toContain('Rendu de la mesure : 1920 × 1080 — rendu du jeu : 1280 × 720')
   expect(texte).toContain('Temps joué : 312 s')
   expect(texte).not.toContain('pas fiable')
-  const lent = texteMesure(compterImages(images(Array(30).fill(25))), 'inconnue', [1920, 1080], [1280, 720], 0, new Date())
+  const lent = texteMesure('l’arène', compterImages(images(Array(30).fill(25))), 'inconnue', [1920, 1080], [1280, 720], 0, new Date())
   expect(lent).toContain('seuil 5 % : dépassé')
   expect(lent).toContain('pas fiable')
 })
 
 // --- La partie de la mesure (ticket #17, spec E2, « Mesure ») ---
 
-test('la partie de la mesure : 30 s dans l’arène, trente boules en jeu, le robot du circuit avance au milieu d’elles sans recevoir de dégât ni traverser de mur', async () => {
+test('la partie de la mesure : 30 s dans l’arène, trente goules en jeu, le robot du circuit avance au milieu d’elles sans recevoir de dégât ni traverser de mur', async () => {
   const partie = await creerPartie(PARTIE_DE_MESURE)
   const robot = creerRobot(circuitArene)
   const depart = { ...partie.etat.joueur }
@@ -84,8 +88,8 @@ test('la partie de la mesure : 30 s dans l’arène, trente boules en jeu, le ro
     auPlusLoin = Math.max(auPlusLoin, Math.hypot(partie.etat.joueur.x - depart.x, partie.etat.joueur.z - depart.z))
   }
   expect(partie.etat.journal.decor).toBe(ARENE.nom)
-  expect(partie.etat.ennemis.every((e) => e.type === 'boule')).toBe(true)
-  // Les boules le rejoignent et le frappent, sans rien lui retirer : il est encore en vie à la fin, et la partie n'a pas lancé de vague.
+  expect(partie.etat.ennemis.every((e) => e.type === 'goule')).toBe(true)
+  // Les goules le rejoignent et le frappent, sans rien lui retirer : il est encore en vie à la fin, et la partie n'a pas lancé de vague.
   expect(partie.etat.compteurs.coupsRecus).toBeGreaterThan(0)
   expect(partie.etat).toMatchObject({ vie: JOUEUR.vie, finie: false, vague: 0 })
   expect(partie.etat.compteurs).toMatchObject({ mursTraverses: 0, sorties: 0 })
@@ -94,10 +98,10 @@ test('la partie de la mesure : 30 s dans l’arène, trente boules en jeu, le ro
 })
 
 test('la mesure laisse intacte la partie du joueur qui attend : après la création, l’avance et la libération de la partie de mesure, aucun ennemi ne traverse sa barricade debout', async () => {
-  // Le joueur est dans la halle, derrière la barricade de la porte est ; une boule arrive par la rue du canal, de l'autre côté.
-  // Cette barricade est incassable (les coups ne retirent rien) : la boule n'a que le détour, par la place et la porte sud-est.
-  const partie = await creerPartie({ ...PARTIE_DE_MESURE, depart: { x: 22, z: 10 }, barricades: ['porteEst'], ennemis: [{ type: 'boule', x: 28, z: 10 }] })
-  const { rayon } = TYPES.boule
+  // Le joueur est dans la halle, derrière la barricade de la porte est ; une goule arrive par la rue du canal, de l'autre côté.
+  // Cette barricade est incassable (les coups ne retirent rien) : la goule n'a que le détour, par la place et la porte sud-est.
+  const partie = await creerPartie({ ...PARTIE_DE_MESURE, depart: { x: 22, z: 10 }, barricades: ['porteEst'], ennemis: [{ type: 'goule', x: 28, z: 10 }] })
+  const { rayon } = TYPES.goule
   const avancer = (pas: number, avant = 0) => {
     for (let n = 0; n < pas; n++) {
       partie.avancer({ ...COMMANDES_NEUTRES, avant })
@@ -111,7 +115,7 @@ test('la mesure laisse intacte la partie du joueur qui attend : après la créat
   const robot = creerRobot(circuitArene)
   for (let n = 0; n < 120; n++) mesure.avancer(robot.commandes(mesure.etat))
   mesure.liberer()
-  // À la reprise, le joueur fait un mètre vers le nord : la boule redemande son chemin. Elle finit par le rejoindre, par le détour.
+  // À la reprise, le joueur fait un mètre vers le nord : la goule redemande son chemin. Elle finit par le rejoindre, par le détour.
   avancer(10, 1)
   avancer(15 * 60)
   const { joueur, ennemis } = partie.etat
@@ -119,4 +123,12 @@ test('la mesure laisse intacte la partie du joueur qui attend : après la créat
   expect(ennemis[0]!.x).toBeLessThan(EMPLACEMENTS.porteEst.centre[0])
   expect(partie.etat.emplacements.find((e) => e.nom === 'porteEst')).toMatchObject({ etat: 'intacte' })
   partie.liberer()
+})
+
+test(`la partie de mesure pose ses ${MAX_ENNEMIS} ennemis aux entrées du décor qu’on lui donne`, () => {
+  const [entree] = ARENE.entrees!
+  const { decor, ennemis } = partieDeMesure({ ...ARENE, nom: 'essai', entrees: [entree!] }, DIFFICULTES.B)
+  expect(decor!.nom).toBe('essai')
+  expect(ennemis).toHaveLength(MAX_ENNEMIS)
+  for (const e of ennemis!) expect(Math.hypot(e.x - entree!.x, e.z - entree!.z)).toBeLessThan(3)
 })

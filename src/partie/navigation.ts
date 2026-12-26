@@ -14,9 +14,15 @@ import {
 import type { Boite, Decor, Pave } from './decor.ts'
 import { PAS } from './pas.ts'
 
-/** Rayons des deux ennemis, fixés par la spec E2 : le maillage est calculé pour la boule, et la boule blindée s'en sert aussi. */
-export const RAYON_BOULE = 0.4
-export const RAYON_BLINDEE = 0.7
+/** Le gabarit de chaque type d'ennemi, fixé par la spec : son rayon et sa hauteur, en mètres. */
+export const GABARITS = { goule: { rayon: 0.4, hauteur: 1.8 }, brute: { rayon: 0.7, hauteur: 2.2 } }
+/**
+ * Ce que les réglages lisent des gabarits, sans nommer un type : le maillage est calculé pour le plus étroit, et les plus
+ * gros s'en servent aussi ; la hauteur libre, les débords et la vue sur une entrée se règlent sur le plus large et le plus haut.
+ */
+export const RAYON_ETROIT = Math.min(...Object.values(GABARITS).map((g) => g.rayon))
+export const RAYON_LARGE = Math.max(...Object.values(GABARITS).map((g) => g.rayon))
+export const HAUTEUR_HAUTE = Math.max(...Object.values(GABARITS).map((g) => g.hauteur))
 /** Jamais plus d'ennemis en jeu (spec E2) : au-delà, des ennemis se fondent les uns dans les autres (note de recherche, § 5). */
 export const MAX_ENNEMIS = 30
 
@@ -27,6 +33,18 @@ const PRATICABLE = 1
 const FERME = 2
 /** Demi-boîte où l'on cherche le maillage autour d'un point : 2 m au sol, 1,5 m en hauteur (un saut ne change pas de niveau). */
 const BOITE = { x: 2, y: 1.5, z: 2 }
+/**
+ * Loin de sa cible, un ennemi y va par étapes : sa route entière est calculée ici, d'un coup, deux fois par seconde, et le
+ * groupe de navigation ne reçoit que le point de cette route qui est à une étape devant lui. Le groupe, lui, ne cherche que
+ * cent polygones par pas pour tous ses agents (MAX_ITERS_PER_UPDATE, DetourCrowd.cpp) : sur un grand décor, trente longs
+ * trajets redemandés à chaque déplacement du joueur n'étaient jamais trouvés, et chaque ennemi restait au point le plus proche
+ * à vol d'oiseau, de l'autre côté du mur (revue de code de E2 : détour de 90 m, 4 ennemis sur 30 arrivés en 90 s).
+ * Une route plus courte que `LOIN` se demande au groupe comme avant : de près, l'ennemi suit le joueur au plus juste.
+ */
+const ETAPE = 20
+const LOIN = 30
+const PAS_DE_ROUTE = 30
+const MAX_SURFACES = 62
 
 export interface Point {
   x: number
@@ -46,7 +64,7 @@ export interface Agent {
 
 export interface Navigation {
   /** Un ennemi de plus, posé sur le maillage à cette hauteur. Une apparition refusée est une erreur, jamais un ennemi fantôme. */
-  ajouter(x: number, y: number, z: number, rayon: number, vitesse: number): Agent
+  ajouter(x: number, y: number, z: number, rayon: number, vitesse: number, hauteur: number): Agent
   /** Avance tous les agents d'un pas. */
   avancer(): void
   /** Ferme aux ennemis une surface marquée du décor, ou la rouvre, sans régénérer le maillage. Tous les agents redemandent leur chemin. */
@@ -63,6 +81,8 @@ export interface Navigation {
    * l'ordre, et le point où il entre dans la première, reculé de 0,3 m ; null s'il n'y a pas de chemin complet.
    */
   percee(de: Point, vers: Point): { longueur: number; fermees: string[]; attaque: Point | null } | null
+  /** Le point du maillage le plus proche de cet endroit, hors des surfaces fermées, cherché dans cette demi-boîte ; null s'il n'y en a pas. */
+  sol(ou: Point, demiBoite: Point): Point | null
   /** Le centre de chaque polygone du maillage hors des surfaces fermées, pour vérifier le graphe d'un décor. */
   polygones(): Point[]
   liberer(): void
@@ -93,20 +113,20 @@ function triangles(paves: Pave[]) {
  * Le préréglage generateSoloNavMesh du paquet (generators 0.44.0, dist/index.mjs), qui ne marque aucune surface, avec deux
  * ajouts : chaque surface marquée reçoit son numéro d'aire (markBoxArea, après l'érosion), et tout polygone reçoit un drapeau.
  * `surfaces[i]` porte l'aire i + 1.
- * shortcut: 62 surfaces au plus, sans garde (l'aire tient sur 6 bits, 0 et 63 sont prises) ; l'arène en a 7. À garder par une
- * erreur avant qu'un décor n'en approche.
+ * 62 surfaces au plus : l'aire tient sur 6 bits, 0 et 63 sont prises.
  */
 function generer(paves: Pave[], surfaces: Boite[]): NavMesh {
+  if (surfaces.length > MAX_SURFACES) throw new Error(`Maillage de navigation : ${surfaces.length} surfaces marquées, ${MAX_SURFACES} au plus`)
   const { positions, indices } = triangles(paves)
   const ctx = new RecastBuildContext()
   const rc = createRcConfig({
     cs: CELLULE,
     ch: HAUTEUR_CELLULE,
-    // En cellules. Le centre d'une boule garde 20 cm de marge aux murs (4 cellules), celui d'une boule blindée entre donc d'une
-    // vingtaine de centimètres au plus dans un montant de porte ; elle passe sous tout ce qui est plus haut qu'elle ; un ennemi
+    // En cellules. Le centre d'une goule garde 20 cm de marge aux murs (4 cellules), celui d'une brute entre donc d'une
+    // vingtaine de centimètres au plus dans un montant de porte ; elle passe sous ce qui la dépasse de 10 cm (mesuré : fermé à 2,29 m, ouvert à 2,30 m) ; un ennemi
     // monte une marche de 30 cm, pas un étal ni un garde-corps de 1 m.
-    walkableRadius: Math.ceil((RAYON_BOULE + 0.15) / CELLULE),
-    walkableHeight: Math.ceil((2 * RAYON_BLINDEE) / HAUTEUR_CELLULE),
+    walkableRadius: Math.ceil((RAYON_ETROIT + 0.15) / CELLULE),
+    walkableHeight: Math.ceil(HAUTEUR_HAUTE / HAUTEUR_CELLULE),
     walkableClimb: Math.ceil(0.3 / HAUTEUR_CELLULE),
     walkableSlopeAngle: 45,
   })
@@ -221,7 +241,21 @@ function mailler({ paves, surfaces = {} }: Decor): Maillage {
     polygones.push({ ref: base + i, centre, surface: noms[maillage.getPolyArea(base + i).area - 1] })
   }
   for (const nom of noms) if (!polygones.some((p) => p.surface === nom)) throw new Error(`Maillage de navigation : la surface « ${nom} » ne recouvre aucun polygone`)
-  return { maillage, requete: new NavMeshQuery(maillage), detour, polygones }
+  // Les plafonds par défaut du paquet (2 048 nœuds de recherche, 256 polygones par chemin) rendaient « pas de chemin » au-delà
+  // de 300 m environ sur un grand décor. Un chemin ne passe qu'une fois par polygone : leur nombre est le plafond exact.
+  return { maillage, requete: new NavMeshQuery(maillage, { maxNodes: Math.max(2048, polygones.length) }), detour, polygones }
+}
+
+/** Le point d'une route qui est à cette distance de son départ, ou son bout si elle est plus courte. */
+function aLaDistance(points: Point[], distance: number): [number, number, number] {
+  for (const [i, p] of points.entries()) {
+    const q = points[i + 1]
+    if (!q) return [p.x, p.y, p.z]
+    const pas = Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z)
+    if (pas >= distance) return [p.x + ((q.x - p.x) * distance) / pas, p.y + ((q.y - p.y) * distance) / pas, p.z + ((q.z - p.z) * distance) / pas]
+    distance -= pas
+  }
+  throw new Error('Route vide')
 }
 
 let recastPret: Promise<void> | undefined
@@ -249,7 +283,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
   /** Le numéro du pas en cours. */
   let tour = 0
   // Un groupe de navigation neuf par partie, prévu pour le nombre réel d'ennemis ; son filtre 0 est celui de tous les agents.
-  const groupe = new Crowd(maillage, { maxAgents: MAX_ENNEMIS, maxAgentRadius: RAYON_BLINDEE })
+  const groupe = new Crowd(maillage, { maxAgents: MAX_ENNEMIS, maxAgentRadius: RAYON_LARGE })
   groupe.getFilter(0).excludeFlags = FERME
   /**
    * Le plus court chemin entre deux points : sa longueur et ses points, un à chaque changement de surface, chacun avec la
@@ -261,11 +295,13 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
     const depart = requete.findNearestPoly(de, { filter, halfExtents: BOITE })
     const arrivee = requete.findNearestPoly(vers, { filter, halfExtents: BOITE })
     if (!depart.nearestRef || !arrivee.nearestRef) return null
-    const trouve = requete.findPath(depart.nearestRef, arrivee.nearestRef, depart.nearestPoint, arrivee.nearestPoint, { filter })
-    const droit = requete.findStraightPath(depart.nearestPoint, arrivee.nearestPoint, trouve.polys, { straightPathOptions: Detour.DT_STRAIGHTPATH_AREA_CROSSINGS })
+    const plafond = polygones.length
+    const trouve = requete.findPath(depart.nearestRef, arrivee.nearestRef, depart.nearestPoint, arrivee.nearestPoint, { filter, maxPathPolys: plafond })
+    // Au plus deux points par polygone traversé : son entrée et, s'il change de surface, ce changement.
+    const droit = requete.findStraightPath(depart.nearestPoint, arrivee.nearestPoint, trouve.polys, { straightPathOptions: Detour.DT_STRAIGHTPATH_AREA_CROSSINGS, maxStraightPathPoints: 2 * plafond + 2 })
     // Sans passage, la recherche réussit quand même et s'arrête au plus près : « pas de chemin » se lit dans son statut,
     // résultat partiel ou tampon trop court (note de recherche, § 2).
-    const complet = trouve.success && droit.success && !statusDetail(trouve.status, Detour.DT_PARTIAL_RESULT) && !statusDetail(trouve.status, Detour.DT_BUFFER_TOO_SMALL)
+    const complet = trouve.success && droit.success && !statusDetail(trouve.status, Detour.DT_PARTIAL_RESULT) && !statusDetail(trouve.status, Detour.DT_BUFFER_TOO_SMALL) && !statusDetail(droit.status, Detour.DT_BUFFER_TOO_SMALL)
     const points: (Point & { surface?: string })[] = []
     for (let i = 0; i < droit.straightPathCount; i++) {
       const ref = droit.straightPathRefs.get(i)
@@ -288,20 +324,27 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
   }
 
   return {
-    ajouter(x, y, z, rayon, vitesse) {
+    sol(ou, demiBoite) {
+      inscrire()
+      const { success, point } = requete.findClosestPoint(ou, { filter: detour, halfExtents: demiBoite })
+      // La boîte ne choisit que les polygones qui la recoupent : le point rendu peut en sortir de plusieurs mètres, il est écarté.
+      const dedans = success && Math.abs(point.x - ou.x) <= demiBoite.x + 1e-3 && Math.abs(point.y - ou.y) <= demiBoite.y + 1e-3 && Math.abs(point.z - ou.z) <= demiBoite.z + 1e-3
+      return dedans ? { x: point.x, y: point.y, z: point.z } : null
+    },
+    ajouter(x, y, z, rayon, vitesse, hauteur) {
       const point = surLeMaillage(x, y, z)
       // Hors du maillage, ou groupe plein, recast rend sans erreur un agent qui ne bouge pas ou qui n'existe pas (note de recherche, § 3 et § 5).
       if (!point) throw new Error(`Apparition refusée : aucun sol praticable en (${x} ; ${y} ; ${z})`)
       const agent = groupe.addAgent(point, {
         radius: rayon,
-        height: 2 * rayon,
+        height: hauteur,
         maxSpeed: vitesse,
         // Départs et arrêts francs : l'ennemi est à sa vitesse en trois pas.
         maxAcceleration: vitesse * 20,
         // Les trois comportements par défaut du paquet (7 : anticiper les virages, éviter les autres, s'en écarter), plus 16,
         // DT_CROWD_OPTIMIZE_TOPO de Detour : le groupe revoit de temps en temps le trajet de chaque agent. Sans lui, quand le
         // joueur fait changer de route des ennemis en chemin, leur trajet garde un aller-retour par le point où ils l'avaient
-        // demandé : trois boules se sont ainsi bloquées au pied de l'escalier B jusqu'au replacement (simulation du ticket #18,
+        // demandé : trois goules se sont ainsi bloquées au pied de l'escalier B jusqu'au replacement (simulation du ticket #18,
         // économe, graine 85).
         updateFlags: 7 | 16,
       })
@@ -313,9 +356,42 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
       let long = false
       /** Le pas où ce trajet long a été vu trouvé. */
       let trouve = NaN
+      /** Le pas du dernier calcul de sa route, et s'il va par étapes depuis. */
+      let route = -Infinity
+      let parEtapes = false
+      /** Il vient de quitter les étapes : sa prochaine demande part de son trajet en cours. */
+      let suite = false
+      const oublier = () => {
+        cible = { x: NaN, y: NaN, z: NaN }
+        demande = route = -Infinity
+        long = parEtapes = suite = false
+        trouve = NaN
+      }
       return {
         position: () => agent.position(),
         viser(cx, cy, cz) {
+          // Au-delà de `LOIN` de route, le trajet se fait par étapes : la route entière est recalculée deux fois par seconde, et
+          // l'agent vise le point de cette route qui est à `ETAPE` devant lui.
+          if (vu !== changements || tour - route >= PAS_DE_ROUTE) {
+            route = tour
+            const entier = trajet(agent.position(), { x: cx, y: cy, z: cz }, false)
+            const etape = entier && entier.longueur > LOIN ? surLeMaillage(...aLaDistance(entier.points, ETAPE)) : null
+            if (etape) {
+              oublier()
+              route = tour
+              parEtapes = true
+              vu = changements
+              agent.requestMoveTarget(etape)
+              // Demandé comme Detour redemande lui-même ses trajets : il part du trajet en cours, sans repartir à vol d'oiseau.
+              agent.raw.targetReplan = true
+            } else if (parEtapes) {
+              oublier()
+              route = tour
+              suite = true
+            }
+          }
+          // Par étapes aussi, la réponse dit si la cible est sur le maillage : l'appelant garde sinon le dernier point visé.
+          if (parEtapes) return surLeMaillage(cx, cy, cz) !== null
           // Un nouveau trajet n'est demandé que si la cible a bougé de 20 cm : le demander à chaque pas le recalcule pour rien.
           // Sauf après une surface fermée ou rouverte : un agent ne revient pas seul vers un passage rouvert (note de recherche, § 2).
           // Un trajet court est trouvé au pas même de la demande. Un long ne l'est qu'après quelques pas, pendant lesquels l'agent
@@ -336,18 +412,26 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
           long = false
           trouve = NaN
           agent.requestMoveTarget(but)
+          // Vers un autre niveau, Detour commence par une recherche courte (vingt tours) vers la cible à vol d'oiseau, et fait
+          // partir le trajet du bout de cette recherche : sous un joueur debout sur le pont, donc par l'autre escalier, à
+          // contresens de ceux qui ont le plus court chemin (deux brutes face à face dans la halle jusqu'au
+          // replacement : simulation du ticket #23, économe, graine 119). Demandé comme Detour redemande lui-même ses trajets,
+          // il part du trajet en cours, ou de l'agent s'il n'en a pas (`targetReplan`, DetourCrowd.cpp, updateMoveRequest).
+          // Au même niveau rien ne change : de près, la recherche courte atteint le joueur, que l'ennemi suit au plus juste.
+          // De même au sortir des étapes : il continue sur sa lancée (sans cela, au milieu de l'escalier A, il remontait vers un
+          // joueur debout dans la rue du canal, puis redescendait à l'étape suivante, sans fin).
+          if (suite || Math.abs(but.y - agent.position().y) > BOITE.y) agent.raw.targetReplan = true
+          suite = false
           return true
         },
         arreter() {
-          cible = { x: NaN, y: NaN, z: NaN }
-          demande = -Infinity
+          oublier()
           agent.resetMoveTarget()
         },
         placer(px, py, pz) {
           const point = surLeMaillage(px, py, pz)
           if (!point) throw new Error(`Placement refusé : aucun sol praticable en (${px} ; ${py} ; ${pz})`)
-          cible = { x: NaN, y: NaN, z: NaN }
-          demande = -Infinity
+          oublier()
           agent.teleport(point)
         },
         retirer: () => groupe.removeAgent(agent),

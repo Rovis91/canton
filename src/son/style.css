@@ -1,0 +1,212 @@
+:root {
+  color-scheme: dark;
+  --fond: #1c1f1e;
+  --bloc: #26302d;
+  --trait: #4a5a54;
+  --texte: #f1efe6;
+  --discret: #b4bbb2;
+  --jade: #8fc0ab;
+}
+
+body {
+  margin: 0;
+  background: var(--fond);
+  color: var(--texte);
+  font: 17px/1.5 system-ui, sans-serif;
+}
+
+main {
+  max-width: 54rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 4rem;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  letter-spacing: 0.12em;
+}
+
+h1 small {
+  color: var(--discret);
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+h2 {
+  margin: 2.5rem 0 0.75rem;
+}
+
+button {
+  min-height: 2.5rem;
+  padding: 0.4rem 1rem;
+  border: 1px solid var(--trait);
+  border-radius: 4px;
+  background: #35423e;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #43544e;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 3px solid var(--jade);
+  outline-offset: 2px;
+}
+
+#demarrer {
+  padding: 0.8rem 2rem;
+  font-size: 1.2rem;
+}
+
+#barre {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--trait);
+  background: var(--fond);
+}
+
+#direct {
+  flex: 1 1 14rem;
+  min-height: 1.5rem;
+  margin: 0;
+  color: var(--jade);
+}
+
+.situation,
+.son {
+  margin: 0 0 0.75rem;
+  padding: 0.9rem 1rem;
+  border: 0;
+  border-radius: 6px;
+  background: var(--bloc);
+}
+
+.situation h3 {
+  margin: 0;
+}
+
+.situation p {
+  margin: 0.15rem 0 0.6rem;
+  color: var(--discret);
+}
+
+.boutons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.reglage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0 0 0.6rem;
+  padding: 0;
+  border: 0;
+}
+
+.son {
+  display: grid;
+  grid-template-columns: 15rem 1fr;
+  gap: 0.25rem 1rem;
+  align-items: center;
+  padding: 0.5rem 1rem;
+}
+
+.son legend {
+  float: left;
+  padding: 0;
+}
+
+.candidat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-right: 1.1rem;
+  white-space: nowrap;
+}
+
+.candidat button {
+  min-height: 2.1rem;
+  padding: 0.15rem 0.7rem;
+}
+
+input {
+  accent-color: var(--jade);
+}
+
+input[type='radio'] {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+label {
+  cursor: pointer;
+}
+
+.zones > div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+select {
+  min-height: 2.5rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--trait);
+  border-radius: 4px;
+  background: #141817;
+  color: inherit;
+  font: inherit;
+}
+
+textarea {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  margin-top: 0.4rem;
+  padding: 0.6rem;
+  border: 1px solid var(--trait);
+  border-radius: 4px;
+  background: #141817;
+  color: inherit;
+  font: 0.95rem/1.5 system-ui, sans-serif;
+}
+
+details {
+  margin-top: 2.5rem;
+  color: var(--discret);
+}
+
+pre {
+  white-space: pre-wrap;
+}
+
+#pied {
+  margin-top: 2rem;
+  color: var(--discret);
+  font-size: 0.85rem;
+}
+
+@media (max-width: 40rem) {
+  .son {
+    grid-template-columns: 1fr;
+  }
+}

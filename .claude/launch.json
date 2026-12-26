@@ -4,13 +4,22 @@
     {
       "name": "canton-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 5173
     },
     {
       "name": "canton-construit",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["vite", "preview", "--port", "4173", "--strictPort"],
+      "runtimeArgs": [
+        "vite",
+        "preview",
+        "--port",
+        "4173",
+        "--strictPort"
+      ],
       "port": 4173
     },
     {
@@ -18,6 +27,12 @@
       "runtimeExecutable": "npx",
       "runtimeArgs": ["vite", "preview", "--config", "vite.echantillon.config.ts", "--port", "4183", "--strictPort"],
       "port": 4183
+    },
+    {
+      "name": "canton-son",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["vite", "preview", "--config", "vite.son.config.ts", "--port", "4185", "--strictPort"],
+      "port": 4185
     },
     {
       "name": "canton-objets",
@@ -32,10 +47,35 @@
       "port": 4187
     },
     {
+      "name": "canton-goules",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["vite", "preview", "--config", "vite.goules.config.ts", "--port", "4188", "--strictPort"],
+      "port": 4188
+    },
+    {
       "name": "canton-sous-dossier",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["vite", "preview", "--port", "4174", "--strictPort", "--base", "/canton/"],
+      "runtimeArgs": [
+        "vite",
+        "preview",
+        "--port",
+        "4174",
+        "--strictPort",
+        "--base",
+        "/canton/"
+      ],
       "port": 4174
+    },
+    {
+      "name": "canton-v1",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "--port",
+        "4193",
+        "--strictPort"
+      ],
+      "port": 4193
     }
   ]
 }

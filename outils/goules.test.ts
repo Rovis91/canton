@@ -1,0 +1,128 @@
+// Les goules (`src/goules/modeles/goule-*.glb`, écrites par outils/blender/goules.py) relues sur le disque, sans navigateur :
+// le contrat que la page des goules et le jeu attendent de chaque fichier. Ici plutôt que dans `src/`, dont les tests n'ont pas
+// les types de Node.
+import { readFileSync, readdirSync } from 'node:fs'
+import * as THREE from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { expect, test } from 'vitest'
+import { creerChute, decrireChute, formeBasse, osAuRepos, plusBas, preparerChute } from '../src/goules/chute.ts'
+
+const DOSSIER = new URL('../src/goules/modeles/', import.meta.url)
+const FICHIERS = readdirSync(DOSSIER).filter((nom) => /^goule-.+\.glb$/.test(nom))
+const OS = ['bassin', 'ventre', 'poitrine', 'cou', 'tete', 'machoire', ...['_g', '_d'].flatMap((cote) => ['epaule', 'bras', 'avantbras', 'main', 'cuisse', 'jambe', 'pied'].map((nom) => nom + cote))]
+/** Les mouvements de toutes les goules, et leur durée en secondes quand elle est la même pour toutes (marche et course : son allure). */
+const CLIPS: Record<string, number | null> = { attente: 3, marche: null, course: null, alerte: 0.8, signal: 0.4, frappe: 0.3, touche: 8 / 30 }
+/** Ceux qu'une goule peut avoir en plus. */
+const EN_PLUS = ['casse']
+
+/**
+ * Un fichier lu par three comme le fait la page. Sans navigateur, three ne sait pas décoder une image : on retire celle du
+ * fichier avant de le lui donner, et on rend à part ce que le fichier en disait.
+ */
+async function lire(nom: string) {
+  const octets = readFileSync(new URL(nom, DOSSIER))
+  // Un GLB : 12 octets d'en-tête, puis un bloc JSON (longueur, type, texte) et un bloc binaire.
+  const longueur = octets.readUInt32LE(12)
+  const table = JSON.parse(octets.toString('utf8', 20, 20 + longueur))
+  const { images, materials } = structuredClone(table) as { images?: { mimeType: string; bufferView: number }[]; materials: { doubleSided?: boolean; pbrMetallicRoughness: { baseColorTexture?: unknown } }[] }
+  for (const cle of ['images', 'textures', 'samplers', 'extensionsUsed', 'extensionsRequired']) delete table[cle]
+  for (const matiere of table.materials) delete matiere.pbrMetallicRoughness.baseColorTexture
+  const texte = Buffer.from(JSON.stringify(table))
+  const json = Buffer.concat([texte, Buffer.alloc((4 - (texte.length % 4)) % 4, 0x20)])
+  const binaire = octets.subarray(20 + longueur)
+  const tete = Buffer.alloc(20)
+  for (const [rang, valeur] of [0x46546c67, 2, 20 + json.length + binaire.length, json.length, 0x4e4f534a].entries()) tete.writeUInt32LE(valeur, 4 * rang)
+  const glb = Buffer.concat([tete, json, binaire])
+  const { scene, animations } = await new GLTFLoader().parseAsync(glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.byteLength) as ArrayBuffer, '')
+  scene.updateMatrixWorld(true)
+  const peaux: THREE.SkinnedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>[] = []
+  scene.traverse((objet) => {
+    if ((objet as THREE.Mesh).isMesh) peaux.push(objet as (typeof peaux)[number])
+  })
+  return { scene, animations, peaux, images: images ?? [], matieres: materials, donnees: scene.getObjectByName('squelette')?.userData ?? {} }
+}
+
+test('le dossier des modèles contient au moins la goule de base', () => {
+  expect(FICHIERS).toContain('goule-base.glb')
+})
+
+test.each(FICHIERS)('%s : un seul maillage à squelette, une seule matière à image et couleurs de sommets, debout sur le sol, tournée vers +z', async (nom) => {
+  const { peaux, images, matieres } = await lire(nom)
+  expect(peaux).toHaveLength(1)
+  const [peau] = peaux
+  expect(peau!.isSkinnedMesh).toBe(true)
+  expect(Object.keys(peau!.geometry.attributes).sort()).toEqual(['color', 'normal', 'position', 'skinIndex', 'skinWeight', 'uv'])
+  expect(matieres).toHaveLength(1)
+  expect(matieres[0]!.doubleSided).toBe(true)
+  expect(matieres[0]!.pbrMetallicRoughness.baseColorTexture).toBeDefined()
+  expect(images).toHaveLength(1)
+  // Les couleurs de sommets assombrissent les creux : elles ne sont pas toutes blanches.
+  const couleurs = peau!.geometry.getAttribute('color')
+  expect(Array.from({ length: couleurs.count }, (_, i) => couleurs.getX(i)).some((valeur) => valeur < 0.9)).toBe(true)
+  // Au repos : les pieds à y = 0, une taille d'humain (1,66 m pour la goule de base), centrée.
+  const { min, max } = new THREE.Box3().setFromBufferAttribute(peau!.geometry.getAttribute('position') as THREE.BufferAttribute)
+  expect(Math.abs(min.y)).toBeLessThan(0.01)
+  expect(max.y).toBeGreaterThan(1.2)
+  expect(max.y).toBeLessThan(2.4)
+  if (nom === 'goule-base.glb') expect(max.y).toBeCloseTo(1.66, 1)
+  expect(Math.abs(min.x + max.x)).toBeLessThan(0.05)
+  // L'avant vers +z : les pieds pointent vers +z ; sa gauche vers +x.
+  const os = Object.fromEntries(osAuRepos(peau!.skeleton).map((o) => [o.nom, o]))
+  expect(os.pied_g!.direction[2]).toBeGreaterThan(0.5)
+  expect(os.pied_d!.direction[2]).toBeGreaterThan(0.5)
+  expect(os.bras_g!.tete[0]).toBeGreaterThan(0.05)
+  expect(os.bras_d!.tete[0]).toBeLessThan(-0.05)
+})
+
+test.each(FICHIERS)('%s : vingt os aux noms du contrat, le bassin à la racine, des vitesses et un rayon par os', async (nom) => {
+  const { peaux, donnees } = await lire(nom)
+  const os = osAuRepos(peaux[0]!.skeleton)
+  expect(os.map((o) => o.nom).sort()).toEqual([...OS].sort())
+  expect(os.filter((o) => o.parent === null).map((o) => o.nom)).toEqual(['bassin'])
+  expect(donnees.vitesse_marche).toBeGreaterThan(0)
+  expect(donnees.vitesse_course).toBeGreaterThan(donnees.vitesse_marche)
+  const rayons = JSON.parse(donnees.rayons) as Record<string, number>
+  expect(Object.keys(rayons).sort()).toEqual([...OS].sort())
+  for (const [nomOs, rayon] of Object.entries(rayons)) {
+    expect(rayon, nomOs).toBeGreaterThan(0.01)
+    expect(rayon, nomOs).toBeLessThan(0.5)
+  }
+})
+
+test.each(FICHIERS)('%s : ses mouvements, leurs durées, des boucles qui se referment, une frappe qui part de la pose du signal', async (nom) => {
+  const { animations } = await lire(nom)
+  const clips = Object.fromEntries(animations.map((clip) => [clip.name, clip]))
+  expect(Object.keys(clips).filter((clip) => !EN_PLUS.includes(clip)).sort()).toEqual(Object.keys(CLIPS).sort())
+  for (const clip of animations) {
+    for (const piste of clip.tracks) expect(piste.times[0], `${clip.name} ${piste.name}`).toBe(0)
+    const duree = CLIPS[clip.name]
+    if (duree) expect(clip.duration, clip.name).toBeCloseTo(duree, 2)
+    else expect(clip.duration, clip.name).toBeGreaterThan(0.2)
+  }
+  expect(clips.course!.duration).toBeLessThan(clips.marche!.duration)
+  /** La pose d'un clip à sa première ou à sa dernière clé : la rotation de chaque os. */
+  const pose = (clip: THREE.AnimationClip, fin: boolean) =>
+    Object.fromEntries(clip.tracks.filter((piste) => piste.name.endsWith('.quaternion')).map((piste) => [piste.name, new THREE.Quaternion().fromArray(piste.values, fin ? piste.values.length - 4 : 0)]))
+  const memePose = (a: Record<string, THREE.Quaternion>, b: Record<string, THREE.Quaternion>, quoi: string) => {
+    expect(Object.keys(a)).toHaveLength(OS.length)
+    // Moins d'un degré d'écart sur chaque os.
+    for (const [piste, tour] of Object.entries(a)) expect(THREE.MathUtils.radToDeg(tour.angleTo(b[piste]!)), `${quoi} ${piste}`).toBeLessThan(1)
+  }
+  for (const boucle of ['attente', 'marche', 'course']) memePose(pose(clips[boucle]!, false), pose(clips[boucle]!, true), boucle)
+  memePose(pose(clips.signal!, true), pose(clips.frappe!, false), 'signal puis frappe')
+})
+
+test.each(FICHIERS)('%s : sa chute se décrit (douze corps, onze articulations) et un tir de face la couche au sol', async (nom) => {
+  const { peaux, donnees } = await lire(nom)
+  const os = osAuRepos(peaux[0]!.skeleton)
+  const description = decrireChute(os, JSON.parse(donnees.rayons))
+  expect(description.corps).toHaveLength(12)
+  expect(description.articulations).toHaveLength(11)
+  await preparerChute()
+  const chute = creerChute(description, Object.fromEntries(description.corps.map((corps) => [corps.os, { position: os.find((o) => o.nom === corps.os)!.tete, rotation: [0, 0, 0, 1] as [number, number, number, number] }])), [0, 0, 0], [0, 0, -1])
+  while (!chute.figee) chute.avancer(1 / 60)
+  const formes = chute.formes()
+  for (const forme of formes) expect(plusBas(forme), forme.os).toBeGreaterThan(-0.05)
+  expect(formeBasse(formes).taille[1]).toBeLessThan(0.7)
+  chute.liberer()
+})

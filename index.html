@@ -14,43 +14,70 @@
     <div id="coup" aria-hidden="true"></div>
     <div id="jeu">
       <div id="viseur" aria-hidden="true"></div>
-      <p id="vague"></p>
+      <p id="vague"><strong id="vague-titre"></strong> <span id="vague-detail"></span></p>
       <p id="message" role="status"></p>
-      <p id="achats" role="status"></p>
+      <section id="achats" aria-label="Commande au panier" hidden></section>
+      <p id="commande" role="status"></p>
       <p id="invite" role="status"></p>
-      <p id="joueur"></p>
-      <p id="chargeur"></p>
+      <p id="recit" role="status"></p>
+      <div id="joueur">
+        <p class="jauge" id="vie"><span>Vie</span> <i><b></b></i> <output></output></p>
+        <p class="jauge" id="armure"><span>Armure</span> <i><b></b></i> <output></output></p>
+        <p id="bourse"></p>
+      </div>
+      <div id="chargeur">
+        <p id="balles"></p>
+        <p id="arme"></p>
+        <p id="portees"></p>
+      </div>
+    </div>
+    <div id="ouverture" role="status" hidden>
+      <p id="ligne"></p>
+      <small>Clic ou Espace : passer</small>
     </div>
     <p id="bandeau"></p>
-    <main id="panneau">
+    <main id="panneau" data-etat="accueil">
       <h1>Canton</h1>
-      <p id="sous-titre">L’arène</p>
+      <p id="sous-titre"></p>
       <p id="bilan"></p>
       <button id="jouer" type="button" disabled>Chargement…</button>
-      <fieldset id="difficulte">
-        <legend>Difficulté <small>(en changer commence une nouvelle partie)</small></legend>
-      </fieldset>
+      <button id="abandonner" class="bascule" type="button" hidden>Recommencer la partie</button>
+      <div id="reglages">
+        <fieldset id="difficulte">
+          <legend>Difficulté <small>(en changer commence une nouvelle partie)</small></legend>
+        </fieldset>
+        <label>
+          Souris
+          <input id="sensibilite" type="range" min="0.2" max="3" step="0.1" />
+          <output id="sensibilite-valeur" for="sensibilite"></output>
+        </label>
+        <label>
+          Volume
+          <input id="volume" type="range" min="0" max="1" step="0.05" />
+          <output id="volume-valeur" for="volume"></output>
+        </label>
+      </div>
       <ul id="touches">
-        <li><kbd>Z</kbd> <kbd>Q</kbd> <kbd>S</kbd> <kbd>D</kbd> se déplacer <small>(W A S D sur un clavier américain : mêmes touches)</small></li>
-        <li><kbd>Souris</kbd> regarder — <kbd>clic gauche</kbd> tirer — <kbd>clic droit</kbd> tenu : viser</li>
-        <li><kbd>R</kbd> recharger — <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> ou la <kbd>molette</kbd> : changer d’arme <small>(les chiffres du haut du clavier, sans Maj)</small></li>
-        <li>Entre deux vagues, debout dans un carré orange (armurerie, infirmerie) : <kbd>1</kbd> à <kbd>5</kbd> achètent l’article de la liste</li>
-        <li>Entre deux vagues, devant un cadre orange : <kbd>E</kbd> tenue pose une barricade, ou répare celle qui est entamée</li>
-        <li><kbd>Maj</kbd> sprinter, en avançant</li>
-        <li><kbd>Espace</kbd> sauter</li>
-        <li><kbd>F</kbd> tenue une demi-seconde : lancer la vague sans attendre la fin de l’intermède</li>
-        <li><kbd>Échap</kbd> pause</li>
+        <li><span><kbd>Z</kbd> <kbd>Q</kbd> <kbd>S</kbd> <kbd>D</kbd></span> se déplacer <small>(W A S D sur un clavier américain)</small></li>
+        <li><span><kbd>Souris</kbd></span> regarder</li>
+        <li><span><kbd>Clic gauche</kbd></span> tirer</li>
+        <li><span><kbd>Clic droit</kbd></span> tenu : viser</li>
+        <li><span><kbd>R</kbd></span> recharger</li>
+        <li><span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>molette</kbd></span> changer d’arme</li>
+        <li><span><kbd>Maj</kbd> <kbd>Espace</kbd></span> courir, sauter</li>
+        <li><span><kbd>1</kbd> à <kbd>9</kbd></span> au pied de la grue, entre deux vagues : écrire sa commande</li>
+        <li><span><kbd>E</kbd></span> tenue, devant un cadre orange, entre deux vagues : poser une barricade</li>
+        <li><span><kbd>F</kbd></span> tenue : appeler la vague sans attendre</li>
+        <li><span><kbd>Échap</kbd></span> pause</li>
       </ul>
-      <label id="reglage-sensibilite">
-        Sensibilité de la souris
-        <input id="sensibilite" type="range" min="0.2" max="3" step="0.1" />
-        <output id="sensibilite-valeur" for="sensibilite"></output>
-      </label>
-      <button id="mesurer" class="bascule" type="button">Mesurer les images en retard (30 s)</button>
-      <pre id="resultat"></pre>
+      <details id="atelier">
+        <summary>Mesures et journal</summary>
+        <button id="mesurer" class="bascule" type="button">Mesurer les images en retard (30 s)</button>
+        <button id="exporter" class="bascule" type="button" hidden>Exporter le journal</button>
+        <pre id="resultat"></pre>
+        <p id="temps"></p>
+      </details>
       <p id="avis-mesure" role="status"></p>
-      <button id="exporter" class="bascule" type="button" hidden>Exporter le journal</button>
-      <p id="temps"></p>
       <!-- `licences.txt` est écrit à la construction : le lien ne mène nulle part avec `npm run dev`. -->
       <p id="pied">
         Version <span id="version"></span> —

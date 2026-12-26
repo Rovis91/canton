@@ -1,7 +1,7 @@
 // La mesure des images en retard (cahier § 6 : au plus 5 % d'images arrivées plus de 20 ms après la précédente) : la partie
 // qu'elle joue, le compte de ses images et le texte de son résultat. Rien ici ne touche à la page.
-import { ARENE } from '../partie/arene.ts'
-import { DIFFICULTES, sansDegat } from '../partie/difficulte.ts'
+import type { Decor } from '../partie/decor.ts'
+import { sansDegat, type Difficulte } from '../partie/difficulte.ts'
 import { departsAuxEntrees, type TypeEnnemi } from '../partie/ennemis.ts'
 import { MAX_ENNEMIS } from '../partie/navigation.ts'
 import type { Options } from '../partie/partie.ts'
@@ -9,14 +9,14 @@ import type { Options } from '../partie/partie.ts'
 export const RETARD_MS = 20
 
 /**
- * La partie de la mesure (spec E2, « Mesure ») : l'arène, les 30 ennemis qu'un jeu peut porter, tous des boules, posés aux
+ * La partie de la mesure (spec E2, « Mesure ») : le décor du jeu, les 30 ennemis qu'un jeu peut porter, tous des goules, posés aux
  * entrées dès le premier pas, et dont les coups ne retirent rien au robot du circuit : mort, il ne ferait plus rien bouger.
  */
-export const PARTIE_DE_MESURE: Options = {
-  decor: ARENE,
-  difficulte: sansDegat(DIFFICULTES.B),
-  ennemis: departsAuxEntrees(ARENE.entrees!, Array<TypeEnnemi>(MAX_ENNEMIS).fill('boule')),
-}
+export const partieDeMesure = (decor: Decor, difficulte: Difficulte): Options => ({
+  decor,
+  difficulte: sansDegat(difficulte),
+  ennemis: departsAuxEntrees(decor.entrees ?? [], Array<TypeEnnemi>(MAX_ENNEMIS).fill('goule')),
+})
 
 export interface Compte {
   /** Images mesurées : la première sert de repère et ne compte pas. */
@@ -52,11 +52,11 @@ export function nomCarte(renderer: string | null, extension: string | null): str
   return nomme(renderer) ?? nomme(extension) ?? 'inconnue'
 }
 
-/** Le résultat de la mesure, en texte à lire à l'écran. */
-export function texteMesure(compte: Compte, carte: string, rendu: [number, number], jeu: [number, number], tempsJoue: number, date: Date): string {
+/** Le résultat de la mesure, en texte à lire à l'écran. `dans` nomme le décor dans la phrase. */
+export function texteMesure(dans: string, compte: Compte, carte: string, rendu: [number, number], jeu: [number, number], tempsJoue: number, date: Date): string {
   const part = (compte.part * 100).toFixed(1).replace('.', ',')
   return [
-    `Canton — mesure dans l’arène, ${MAX_ENNEMIS} ennemis, du ${date.toLocaleString('fr-FR')}`,
+    `Canton — mesure dans ${dans}, ${MAX_ENNEMIS} ennemis, du ${date.toLocaleString('fr-FR')}`,
     `Images en retard : ${part} % (${compte.enRetard} sur ${compte.images}) — seuil 5 % : ${compte.seuilTenu ? 'tenu' : 'dépassé'}`,
     `Carte graphique : ${carte}`,
     `Fréquence de l’écran estimée : ${compte.frequence} Hz`,

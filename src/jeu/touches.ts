@@ -18,7 +18,7 @@ export const TOUCHES: Record<string, Action> = {
 }
 
 /** Les chiffres du haut du clavier, par position : la touche « 1 » a le rang 0. */
-export const CHIFFRES: Record<string, number> = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4 }
+export const CHIFFRES: Record<string, number> = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, Digit6: 5, Digit7: 6, Digit8: 7, Digit9: 8 }
 
 /**
  * Ce que demande une touche chiffre, d'après son rang : tant que la liste d'un point d'achat est affichée, acheter l'article

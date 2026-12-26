@@ -1,5 +1,5 @@
 // Ticket #13, critère C6 : le graphe de l'arène, vérifié sur le maillage de navigation, et les surfaces qui se ferment.
-// Le maillage est celui des ennemis (rayon de la boule), plus étroit que le joueur : limite notée dans la spec.
+// Le maillage est celui des ennemis (rayon de la goule), plus étroit que le joueur : limite notée dans la spec.
 import { expect, test } from 'vitest'
 import { ARENE, EMPLACEMENTS, EPAISSEUR, ETAGE, HAUTEUR_MUR, HAUTEUR_PORTE, LIAISONS, POINTS_D_ACHAT, type Surface } from './arene.ts'
 import { STAND_DE_TIR, type Decor, type Pave } from './decor.ts'
@@ -127,8 +127,8 @@ test('un ennemi fait le détour d’une surface fermée, et repasse par elle une
   const navigation = await creerNavigation(ARENE)
   navigation.fermer('porteSudEst', true)
   // De la place, devant la porte sud-est, vers la halle juste derrière elle.
-  const { rayon, vitesse } = TYPES.boule
-  const agent = navigation.ajouter(18, 0, 19, rayon, vitesse)
+  const { rayon, vitesse } = TYPES.goule
+  const agent = navigation.ajouter(18, 0, 19, rayon, vitesse, TYPES.goule.hauteur)
   agent.viser(18, 0, 13)
   // Le temps de faire, à sa vitesse, les 6 m du trajet par la porte : l'autre porte la plus proche est à plus de 7 m.
   const pas = (6 / vitesse) * 60
@@ -148,15 +148,39 @@ test('un ennemi fait le détour d’une surface fermée, et repasse par elle une
   navigation.liberer()
 })
 
+// Ticket #23 : au sol dans la halle, devant la porte sud-est, vers un joueur sur le pont, au-dessus de la rue. Le plus court
+// chemin part à l'ouest, par l'escalier A ; à vol d'oiseau, le joueur est à l'est.
+test.for([
+  ['immobile', 0],
+  ['qui a fait un pas sur le pont pendant qu’il venait', 16],
+] as const)('un ennemi rejoint par le plus court chemin un joueur d’un autre niveau, %s', async ([, pasAvant]) => {
+  const navigation = await creerNavigation(ARENE)
+  const { rayon, vitesse } = TYPES.brute
+  const depart = { x: 16.6, y: 0, z: 15.3 }
+  const joueur = { x: 25.5, y: ETAGE, z: 14 }
+  const agent = navigation.ajouter(depart.x, depart.y, depart.z, rayon, vitesse, TYPES.goule.hauteur)
+  // Le temps du plus court chemin à sa vitesse, plus un dixième : par l'autre escalier, il lui en faut un tiers de plus.
+  const pas = (navigation.chemin(depart, joueur)! / vitesse) * 60 * 1.1
+  let arrive = false
+  for (let n = 0; n < pas && !arrive; n++) {
+    navigation.avancer()
+    agent.viser(n < pasAvant ? joueur.x - 0.7 : joueur.x, joueur.y, joueur.z)
+    const { x, y, z } = agent.position()
+    arrive = Math.hypot(x - joueur.x, z - joueur.z) < 1 && y > ETAGE - 0.5
+  }
+  expect(arrive).toBe(true)
+  navigation.liberer()
+})
+
 test('un ennemi placé hors du maillage va au point du maillage le plus proche ; sans sol praticable autour, c’est une erreur', async () => {
   const navigation = await creerNavigation(ARENE)
-  const agent = navigation.ajouter(22, 0, 28, TYPES.boule.rayon, TYPES.boule.vitesse)
+  const agent = navigation.ajouter(22, 0, 28, TYPES.goule.rayon, TYPES.goule.vitesse, TYPES.goule.hauteur)
   // Dans le mur sud de la place (sa face est en z = 40) : il se retrouve devant le mur, à la même abscisse, sur le maillage.
   agent.placer(30, 0, 40.5)
   const { x, y, z } = agent.position()
   expect(x).toBeCloseTo(30, 1)
   expect(y).toBeLessThan(0.5) // au sol ; le maillage arrondit les hauteurs
-  expect(z).toBeLessThan(40 - TYPES.boule.rayon)
+  expect(z).toBeLessThan(40 - TYPES.goule.rayon)
   expect(z).toBeGreaterThan(38.5)
   // À 8 m au-dessus de la place : rien à moins de 1,5 m en hauteur. Il reste où il était.
   expect(() => agent.placer(22, 8, 28)).toThrow('Placement refusé')

@@ -3,7 +3,7 @@
 // Prix, effets des atouts, chance et part des munitions lâchées se lisent dans le code ; le mètre du ramassage, le 1,5 m du
 // « même niveau » et la demi-seconde de la touche qui écourte l'intermède sont fixés par la spec.
 import { expect, test } from 'vitest'
-import { ARTICLES, ATOUTS, type Article, type PointDAchat } from './achats.ts'
+import { ARTICLES, ATOUTS, type Article } from './achats.ts'
 import { ARENE, ETAGE, POINTS_D_ACHAT } from './arene.ts'
 import { ARMES, PART_BOITE, PISTOLET, type NomArme } from './arme.ts'
 import { STAND_DE_TIR, type Decor, type Pave } from './decor.ts'
@@ -25,9 +25,9 @@ const ecourter = (partie: Partie) => avancer(partie, DEMI_SECONDE, { ecourter: t
 const auSol = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z)
 
 /** Dans le carré de ce point d'achat de l'arène, à un mètre de son coin : à côté de sa borne. */
-const dans = (point: PointDAchat) => ({ x: POINTS_D_ACHAT[point].x[0] + 1, z: POINTS_D_ACHAT[point].z[0] + 1, pieds: POINTS_D_ACHAT[point].niveau })
+const dans = (point: keyof typeof POINTS_D_ACHAT) => ({ x: POINTS_D_ACHAT[point].x[0] + 1, z: POINTS_D_ACHAT[point].z[0] + 1, pieds: POINTS_D_ACHAT[point].niveau })
 /** Une partie retenue dans son premier intermède, le joueur dans le carré de ce point d'achat avec cet argent ; les coups n'y retirent rien. */
-const au = (point: PointDAchat, argentDeDepart = RICHE, options: Options = {}) =>
+const au = (point: keyof typeof POINTS_D_ACHAT, argentDeDepart = RICHE, options: Options = {}) =>
   creerPartie({ decor: ARENE, depart: dans(point), ennemis: [], difficulte: { ...sansDegat(B), argentDeDepart }, ...options })
 /** Demande l'article par sa touche dans la liste affichée ; rend ce que la partie en dit. */
 function acheter(partie: Partie, article: Article) {
@@ -43,11 +43,12 @@ const neuve = (nom: NomArme) => ({ nom, balles: ARMES[nom].chargeur, reserve: AR
 
 // --- La liste ---
 
-test('les articles : à l’armurerie les deux armes payantes et les munitions, à l’infirmerie soins, armure et les trois atouts ; cinq touches au plus', () => {
+test('les articles : à l’armurerie les deux armes payantes et les munitions, à l’infirmerie soins, armure et les trois atouts, cinq touches au plus ; au panier tout cela et le kit de barricade, neuf touches', () => {
   expect(new Set(ARTICLES.armurerie)).toEqual(new Set([...Object.keys(ARMES).filter((nom) => nom !== 'pistolet'), 'munitions']))
   expect(new Set(ARTICLES.infirmerie)).toEqual(new Set(['soins', 'armure', ...Object.keys(ATOUTS)]))
   expect(Object.keys(ATOUTS)).toHaveLength(3)
-  for (const articles of Object.values(ARTICLES)) expect(articles.length).toBeLessThanOrEqual(5)
+  for (const articles of [ARTICLES.armurerie, ARTICLES.infirmerie]) expect(articles.length).toBeLessThanOrEqual(5)
+  expect(ARTICLES.panier).toEqual([...ARTICLES.armurerie, ...ARTICLES.infirmerie, 'kit'])
 })
 
 test.for(Object.entries(DIFFICULTES))('préréglage %s : avant le premier pas, dans le carré, la liste donne chaque article dans l’ordre de sa touche, avec son prix et son état', async ([, difficulte]) => {
@@ -57,7 +58,7 @@ test.for(Object.entries(DIFFICULTES))('préréglage %s : avant le premier pas, d
     for (const [argentDeDepart, sinon] of [[RICHE, 'disponible'], [0, 'tropCher']] as const) {
       const partie = await creerPartie({ decor: ARENE, depart: dans(point), difficulte: { ...difficulte, argentDeDepart } })
       expect(partie.etat.pas).toBe(0)
-      expect(partie.etat.liste).toEqual({ point, articles: ARTICLES[point].map((nom) => ({ nom, prix: difficulte.prix[nom], etat: plein(nom) ? 'plein' : sinon })) })
+      expect(partie.etat.liste).toEqual({ point, articles: ARTICLES[point].map((nom) => ({ nom, prix: difficulte.prix[nom], etat: plein(nom) ? 'plein' : sinon, inscrits: 0 })) })
       partie.liberer()
     }
   }
@@ -110,7 +111,7 @@ function tirerSurLePlusProche(partie: Partie) {
 /** Le préréglage B avec ces vagues, où une balle de cette arme suffit à tuer et où les coups ne retirent rien. */
 const fragiles = (arme: NomArme, vagues: Difficulte['vagues'], chanceMunitions: number = B.chanceMunitions): Difficulte => ({
   ...B,
-  ennemis: { boule: { ...B.ennemis.boule, vie: ARMES[arme].degats, degats: 0 }, blindee: { ...B.ennemis.blindee, vie: ARMES[arme].degats, degats: 0 } },
+  ennemis: { goule: { ...B.ennemis.goule, vie: ARMES[arme].degats, degats: 0 }, brute: { ...B.ennemis.brute, vie: ARMES[arme].degats, degats: 0 } },
   vagues,
   chanceMunitions,
 })
@@ -125,8 +126,8 @@ function viderLaVague(partie: Partie, chaquePas: (morts: EtatEnnemi[]) => void) 
 }
 
 test('C24 : pendant la vague, pas de liste et la touche n’achète rien ; l’intermède revenu, on achète', async () => {
-  // Une boule par l'entrée de l'ouest de la place, à dix mètres de l'armurerie.
-  const difficulte = { ...fragiles('pistolet', [{ boules: 1, blindees: 0, entrees: [1], cadence: 1 }]), argentDeDepart: RICHE }
+  // Une goule par l'entrée de l'ouest de la place, à dix mètres de l'armurerie.
+  const difficulte = { ...fragiles('pistolet', [{ goules: 1, brutes: 0, entrees: [1], cadence: 1 }]), argentDeDepart: RICHE }
   const partie = await creerPartie({ decor: ARENE, depart: dans('armurerie'), difficulte, hasard: () => 0 })
   expect(partie.etat.liste).toMatchObject({ point: 'armurerie' })
   ecourter(partie)
@@ -140,7 +141,7 @@ test('C24 : pendant la vague, pas de liste et la touche n’achète rien ; l’i
   expect(avoirs(partie)).toEqual(avant)
   viderLaVague(partie, () => expect(partie.etat.arme.portees).toHaveLength(1))
   expect(partie.etat.liste).toMatchObject({ point: 'armurerie' })
-  expect(acheter(partie, 'pompe')).toMatchObject([{ type: 'achat', article: 'pompe' }])
+  expect(acheter(partie, 'chasse')).toMatchObject([{ type: 'achat', article: 'chasse' }])
   expect(partie.etat.arme.portees).toHaveLength(2)
   partie.liberer()
 })
@@ -175,9 +176,9 @@ test.for(D_EMBLEE)('C23, %s, %s : à un point d’argent près, l’achat est re
 // --- C21 bis : toutes les armes achetées restent portées ---
 
 /** L'ordre fixe des armes portées (amendement 1 de la spec) : la touche « 1 » prend la première portée, et ainsi de suite. */
-const ORDRE: NomArme[] = ['pistolet', 'pompe', 'assaut']
+const ORDRE: NomArme[] = ['pistolet', 'chasse', 'assaut']
 
-test.for([['pompe', 'assaut'], ['assaut', 'pompe']] as const)('C21 bis, %s puis %s : l’arme achetée vient en main, neuve, rechargement annulé ; la première reste portée avec son chargeur, sa réserve et son délai de tir ; les armes portées se prennent par leur rang parmi elles, à deux comme à trois ; une arme portée ne se rachète pas', async ([premiere, autre]) => {
+test.for([['chasse', 'assaut'], ['assaut', 'chasse']] as const)('C21 bis, %s puis %s : l’arme achetée vient en main, neuve, rechargement annulé ; la première reste portée avec son chargeur, sa réserve et son délai de tir ; les armes portées se prennent par leur rang parmi elles, à deux comme à trois ; une arme portée ne se rachète pas', async ([premiere, autre]) => {
   const partie = await au('armurerie')
   const a = ARMES[premiere]
   expect(partie.etat.arme.portees).toEqual([neuve('pistolet')])
@@ -277,12 +278,12 @@ function vider(partie: Partie, rang: number, encore: () => boolean) {
 
 test('C25 bis : les munitions remplissent la réserve de chaque arme payante portée, pas son chargeur, pour leur prix unique ; elles sont « plein » quand toutes les réserves le sont', async () => {
   const partie = await au('armurerie')
-  acheter(partie, 'pompe')
+  acheter(partie, 'chasse')
   acheter(partie, 'assaut')
   const portee = (nom: NomArme) => partie.etat.arme.portees[ORDRE.indexOf(nom)]!
   expect(etats(partie).munitions).toBe('plein')
   // Un chargeur refait puis un tir, pour le fusil d'assaut d'abord : dès qu'une réserve est entamée, il y a de quoi remplir.
-  for (const nom of ['assaut', 'pompe'] as const) {
+  for (const nom of ['assaut', 'chasse'] as const) {
     vider(partie, ORDRE.indexOf(nom), () => portee(nom).reserve === ARMES[nom].reserve)
     avancer(partie, enPas(ARMES[nom].delai))
     avancer(partie, 1, { tir: true })
@@ -304,7 +305,7 @@ test('C24, « Mains sûres » : le rechargement de chaque arme dure le facteur d
   const facteur = ATOUTS.mainsSures.rechargement
   expect(facteur).toBeGreaterThan(0)
   expect(facteur).toBeLessThan(1)
-  const partie = await au('infirmerie', RICHE, { seconde: 'pompe' })
+  const partie = await au('infirmerie', RICHE, { seconde: 'chasse' })
   /** Tire une balle de l'arme de ce rang, la recharge à la touche, et rend les pas que cela prend jusqu'au chargeur plein. */
   const recharger = (rang: number) => {
     const a = ARMES[partie.etat.arme.portees[rang]!.nom]
@@ -321,9 +322,9 @@ test('C24, « Mains sûres » : le rechargement de chaque arme dure le facteur d
     expect(partie.etat.arme.portees[rang]!.balles).toBe(a.chargeur)
     return pas
   }
-  expect([recharger(0), recharger(1)]).toEqual([enPas(PISTOLET.rechargement), enPas(ARMES.pompe.rechargement)])
+  expect([recharger(0), recharger(1)]).toEqual([enPas(PISTOLET.rechargement), enPas(ARMES.chasse.rechargement)])
   expect(acheter(partie, 'mainsSures')).toMatchObject([{ type: 'achat' }])
-  expect([recharger(0), recharger(1)]).toEqual([enPas(PISTOLET.rechargement * facteur), enPas(ARMES.pompe.rechargement * facteur)])
+  expect([recharger(0), recharger(1)]).toEqual([enPas(PISTOLET.rechargement * facteur), enPas(ARMES.chasse.rechargement * facteur)])
   expect(enPas(PISTOLET.rechargement * facteur)).toBeLessThan(enPas(PISTOLET.rechargement))
   partie.liberer()
 })
@@ -363,7 +364,7 @@ test('C24 : chaque atout ne s’achète qu’une fois ; le second achat est refu
 
 test('C25 : sans arme payante rien ne tombe ; avec, la boîte tombe où l’ennemi est mort, y reste pendant la vague et l’intermède, et disparaît à la fin de cet intermède', async () => {
   // Deux vagues par l'entrée du sud de la place, à dix mètres du joueur, des deux types. Tirage nul : toujours sous la chance, et sans dispersion.
-  const vagues = [{ boules: 4, blindees: 1, entrees: [2], cadence: 0.5 }, { boules: 1, blindees: 0, entrees: [2], cadence: 0.5 }]
+  const vagues = [{ goules: 4, brutes: 1, entrees: [2], cadence: 0.5 }, { goules: 1, brutes: 0, entrees: [2], cadence: 0.5 }]
   const sans = await creerPartie({ decor: ARENE, difficulte: fragiles('pistolet', vagues, 1), hasard: () => 0 })
   ecourter(sans)
   viderLaVague(sans, () => expect(sans.etat.boites).toEqual([]))
@@ -396,8 +397,8 @@ test('C25 : sans arme payante rien ne tombe ; avec, la boîte tombe où l’enne
 })
 
 test('C25 : le tirage des munitions lâchées suit la graine', async () => {
-  // Une chance sur deux, seize boules : à chaque ennemi tué, une boîte est-elle tombée ?
-  const difficulte = fragiles('assaut', [{ boules: 16, blindees: 0, entrees: [2], cadence: 0.3 }], 0.5)
+  // Une chance sur deux, seize goules : à chaque ennemi tué, une boîte est-elle tombée ?
+  const difficulte = fragiles('assaut', [{ goules: 16, brutes: 0, entrees: [2], cadence: 0.3 }], 0.5)
   async function jouer(graine: number) {
     const partie = await creerPartie({ decor: ARENE, seconde: 'assaut', difficulte, graine })
     ecourter(partie)
@@ -434,8 +435,8 @@ test('C25 : la boîte est ramassée à moins d’un mètre et rend à la réserv
   const don = Math.ceil(PART_BOITE * a.reserve)
   expect(don).toBeGreaterThan(0)
   expect(don).toBeLessThan(a.reserve)
-  // Deux boules au nord du joueur, dans le stand de tir, tuées d'une balle chacune : deux boîtes, sur son chemin.
-  const partie = await creerPartie({ depart: { x: 2, z: 8 }, seconde: 'assaut', hasard: () => 0, difficulte: fragiles('assaut', B.vagues, 1), ennemis: [{ type: 'boule', x: 2, z: 2 }, { type: 'boule', x: 2, z: -4 }] })
+  // Deux goules au nord du joueur, dans le stand de tir, tuées d'une balle chacune : deux boîtes, sur son chemin.
+  const partie = await creerPartie({ depart: { x: 2, z: 8 }, seconde: 'assaut', hasard: () => 0, difficulte: fragiles('assaut', B.vagues, 1), ennemis: [{ type: 'goule', x: 2, z: 2 }, { type: 'goule', x: 2, z: -4 }] })
   const seconde = () => partie.etat.arme.portees[1]!
   avancer(partie, 1)
   for (let n = 0; n < 60 && partie.etat.ennemis.length; n++) tirerSurLePlusProche(partie)
@@ -475,17 +476,17 @@ test('C25 : la boîte est ramassée à moins d’un mètre et rend à la réserv
 })
 
 test('C25 bis : une boîte ramassée rend sa part du code à la réserve de chaque arme payante portée', async () => {
-  // Le stand de tir avec une armurerie sous les pieds du joueur, et une boule au nord qu'une balle du fusil d'assaut tue : sa boîte, sur son chemin.
+  // Le stand de tir avec une armurerie sous les pieds du joueur, et une goule au nord qu'une balle du fusil d'assaut tue : sa boîte, sur son chemin.
   const decor: Decor = { ...STAND_DE_TIR, pointsDAchat: { armurerie: { x: [0, 4], z: [6, 10], niveau: 0 } } }
-  const partie = await creerPartie({ decor, depart: { x: 2, z: 8 }, hasard: () => 0, difficulte: { ...fragiles('assaut', B.vagues, 1), argentDeDepart: RICHE }, ennemis: [{ type: 'boule', x: 2, z: 2 }] })
+  const partie = await creerPartie({ decor, depart: { x: 2, z: 8 }, hasard: () => 0, difficulte: { ...fragiles('assaut', B.vagues, 1), argentDeDepart: RICHE }, ennemis: [{ type: 'goule', x: 2, z: 2 }] })
   avancer(partie, 1)
-  acheter(partie, 'pompe')
+  acheter(partie, 'chasse')
   acheter(partie, 'assaut')
   for (let n = 0; n < 60 && partie.etat.ennemis.length; n++) tirerSurLePlusProche(partie)
   expect(partie.etat.boites).toHaveLength(1)
   const [boite] = partie.etat.boites
   // Des chargeurs vidés, dos à la boîte, jusqu'à ce qu'il manque à chaque réserve au moins le don d'une boîte.
-  const payantes = (['pompe', 'assaut'] as const).map((nom) => ({ nom, don: Math.ceil(PART_BOITE * ARMES[nom].reserve), portee: () => partie.etat.arme.portees[ORDRE.indexOf(nom)]! }))
+  const payantes = (['chasse', 'assaut'] as const).map((nom) => ({ nom, don: Math.ceil(PART_BOITE * ARMES[nom].reserve), portee: () => partie.etat.arme.portees[ORDRE.indexOf(nom)]! }))
   for (const { nom, don, portee } of payantes) vider(partie, ORDRE.indexOf(nom), () => portee().reserve > ARMES[nom].reserve - don)
   const avant = payantes.map(({ portee }) => ({ ...portee() }))
   allerA(partie, boite!, () => expect(payantes.map(({ portee }) => portee())).toEqual(avant))
@@ -495,10 +496,10 @@ test('C25 bis : une boîte ramassée rend sa part du code à la réserve de chaq
 })
 
 test('C25 : la boîte se ramasse au même niveau ; à sa verticale, deux mètres plus haut, elle reste au sol', async () => {
-  // Une plate-forme de 2 m de haut dont le bord est est en x = 0 ; le joueur dessus, une boule au sol, à son pied.
+  // Une plate-forme de 2 m de haut dont le bord est est en x = 0 ; le joueur dessus, une goule au sol, à son pied.
   const sols: Pave[] = [-6, -2, 2, 6].flatMap((x) => [-6, -2, 2, 6].map((z): Pave => ({ type: 'sol', centre: [x, -0.5, z], taille: [4, 1, 4] })))
   const decor: Decor = { depart: { x: 4, z: 0 }, paves: [...sols, { type: 'estrade', centre: [-2, 1, 0], taille: [4, 2, 4] }] }
-  const partie = await creerPartie({ decor, depart: { x: -0.5, z: 0, pieds: 2 }, seconde: 'assaut', hasard: () => 0, difficulte: fragiles('assaut', B.vagues, 1), ennemis: [{ type: 'boule', x: 0.75, z: 0 }] })
+  const partie = await creerPartie({ decor, depart: { x: -0.5, z: 0, pieds: 2 }, seconde: 'assaut', hasard: () => 0, difficulte: fragiles('assaut', B.vagues, 1), ennemis: [{ type: 'goule', x: 0.75, z: 0 }] })
   avancer(partie, 1)
   for (let n = 0; n < 30 && partie.etat.ennemis.length; n++) tirerSurLePlusProche(partie)
   expect(partie.etat.boites).toHaveLength(1)

@@ -1,13 +1,13 @@
 // Critères C4, C5 et C6 de la spec E1 : le robot sur circuit, sans affichage, dans le stand de tir. Critère C4 de la spec E2 : dans l'arène.
 import { expect, test } from 'vitest'
-import type { Article } from './achats.ts'
+import type { ArticleAPrix } from './achats.ts'
 import { ARENE, ETAGE, LIAISONS, POINTS_D_ACHAT, ZONES, type Surface } from './arene.ts'
 import { ARMES, type NomArme } from './arme.ts'
-import { TRAVEES } from './decor.ts'
+import { STAND_DE_TIR, TRAVEES } from './decor.ts'
 import { DIFFICULTES, sansDegat, type Difficulte } from './difficulte.ts'
 import { COMMANDES_NEUTRES, JOUEUR, creerPartie, type Commandes, type Etat, type Options } from './partie.ts'
 import { enPas } from './pas.ts'
-import { CIRCUIT, circuitArene, creerRobot, type Point } from './robot.ts'
+import { CIRCUIT, creerRobot, type Point } from './robot.ts'
 import { creerRobotJoueur, type NomRobot } from './robots.ts'
 import { LIMITES, jouerPartie } from './simulation.ts'
 
@@ -112,7 +112,7 @@ function zoneOuLiaison({ x, z, pieds }: Etat['joueur']): string | null {
 
 test('arène, trois tours de circuit : 0 blocage, 0 mur traversé, les cinq zones et les sept liaisons dans l’ordre, le garde-corps de la terrasse sauté au deuxième tour', async () => {
   const partie = await creerPartie({ decor: ARENE, ennemis: [] })
-  const robot = creerRobot(circuitArene)
+  const robot = creerRobot(ARENE.circuit!)
   expect(partie.etat.joueur).toMatchObject(ARENE.depart)
   const trajets: string[][] = [[], [], []]
   while (robot.tours < 3 && partie.etat.pas < 30_000) {
@@ -135,14 +135,14 @@ test('arène, trois tours de circuit : 0 blocage, 0 mur traversé, les cinq zone
 // Ticket #18 : les trois robots qui jouent des parties entières (spec E2, « Robots »), et le critère C8. Les prix et les
 // valeurs se lisent dans le préréglage donné à la partie ; ceux des essais sont fabriqués ici.
 const { B } = DIFFICULTES
-const UNE_FOIS: Article[] = ['pompe', 'assaut', 'mainsSures', 'cuirEpais', 'bricoleur']
+const UNE_FOIS: ArticleAPrix[] = ['chasse', 'assaut', 'mainsSures', 'cuirEpais', 'bricoleur']
 const parPrix = (prix: Difficulte['prix']) => UNE_FOIS.toSorted((a, b) => prix[a] - prix[b])
 const surLaTerrasse = ({ x, z, pieds }: Etat['joueur']) => x > ZONES.terrasse.x[0] && x < ZONES.terrasse.x[1] && z > ZONES.terrasse.z[0] && z < ZONES.terrasse.z[1] && Math.abs(pieds - ETAGE) < 0.1
 
 /** Un robot joue dans l'arène jusqu'à ce que `fini` le dise, ou la mort, ou `pasMax` ; `observer` voit l'état après chaque pas. */
 async function faireJouer(nom: NomRobot, options: Options, fini: (etat: Etat) => boolean, observer?: (etat: Etat) => void, pasMax = 20_000) {
   const partie = await creerPartie({ decor: ARENE, graine: 1, ...options })
-  const robot = await creerRobotJoueur(nom, options.difficulte ?? B, 1)
+  const robot = await creerRobotJoueur(nom, options.difficulte ?? B, 1, options.decor ?? ARENE)
   while (!partie.etat.finie && !fini(partie.etat) && partie.etat.pas < pasMax) {
     partie.avancer(robot.commandes(partie.etat))
     observer?.(partie.etat)
@@ -155,31 +155,31 @@ async function faireJouer(nom: NomRobot, options: Options, fini: (etat: Etat) =>
 
 test('C8 : deux parties de l’économe, même graine et même préréglage, jusqu’à la fin de la vague 3 ou la mort : même état final, même journal ; une autre graine donne une autre partie', async () => {
   const limites = { ...LIMITES, vague: 3 }
-  const a = await jouerPartie('econome', B, 1, limites)
-  const b = await jouerPartie('econome', B, 1, limites)
+  const a = await jouerPartie('econome', ARENE, B, 1, limites)
+  const b = await jouerPartie('econome', ARENE, B, 1, limites)
   expect(a.etat.journal).toEqual(b.etat.journal)
   expect(a).toEqual(b)
   // La partie a bien été jouée : des vagues, des ennemis tués, de l'argent gagné.
   expect(a.etat.journal.vagues.length).toBeGreaterThan(1)
   expect(a.etat.compteurs.tues).toBeGreaterThan(0)
   expect(a.etat.compteurs).toMatchObject({ mursTraverses: 0, sorties: 0 })
-  const autre = await jouerPartie('econome', B, 2, limites)
+  const autre = await jouerPartie('econome', ARENE, B, 2, limites)
   expect(autre.etat.joueur).not.toEqual(a.etat.joueur)
 })
 
 test('l’économe achète dans l’ordre de la spec : soins sous la moitié de la vie, munitions réserve vide, puis armes et atouts jamais achetés du moins cher au plus cher, puis armure ; il ne construit rien', async () => {
-  // Une vague fabriquée, et de l'argent pour tout : une boule dont le coup retire plus de la moitié de la vie, puis, bien après,
-  // une boule blindée qui encaisse plus que tout le fusil d'assaut. Le test joue le début : il lance la vague et attend le coup
+  // Une vague fabriquée, et de l'argent pour tout : une goule dont le coup retire plus de la moitié de la vie, puis, bien après,
+  // une brute qui encaisse plus que tout le fusil d'assaut. Le test joue le début : il lance la vague et attend le coup
   // sans bouger ; le robot joue la suite.
   const riche: Difficulte = {
     ...B,
     argentDeDepart: 100_000,
     chanceMunitions: 0,
-    ennemis: { boule: { vie: 1, degats: JOUEUR.vie / 2 + 10, gain: 0 }, blindee: { vie: 2 * (ARMES.assaut.chargeur + ARMES.assaut.reserve) * ARMES.assaut.degats, degats: 0, gain: 0 } },
-    vagues: [{ boules: 1, blindees: 1, entrees: [1], cadence: 20 }],
+    ennemis: { goule: { vie: 1, degats: JOUEUR.vie / 2 + 10, gain: 0 }, brute: { vie: 2 * (ARMES.assaut.chargeur + ARMES.assaut.reserve) * ARMES.assaut.degats, degats: 0, gain: 0 } },
+    vagues: [{ goules: 1, brutes: 1, entrees: [1], cadence: 20 }],
   }
   const partie = await creerPartie({ decor: ARENE, graine: 1, difficulte: riche, seconde: 'assaut' })
-  const robot = await creerRobotJoueur('econome', riche, 1)
+  const robot = await creerRobotJoueur('econome', riche, 1, ARENE)
   const { etat } = partie
   while (etat.vie >= etat.vieMax / 2 && etat.pas < 5000) partie.avancer({ ...COMMANDES_NEUTRES, ecourter: true })
   expect(etat.vie).toBeGreaterThan(0)
@@ -197,12 +197,12 @@ test('l’économe achète dans l’ordre de la spec : soins sous la moitié de 
   partie.liberer()
 })
 
-test.for([['pompe', 'assaut'], ['assaut', 'pompe']] as const)('robots, %s puis %s : il tient la dernière arme payante achetée tant qu’il lui reste des munitions, sinon l’autre, sinon le pistolet ; dès qu’une réserve n’est plus pleine il va à la boîte, et vide, l’économe veut des munitions', async ([premiere, derniere]) => {
+test.for([['chasse', 'assaut'], ['assaut', 'chasse']] as const)('robots, %s puis %s : il tient la dernière arme payante achetée tant qu’il lui reste des munitions, sinon l’autre, sinon le pistolet ; dès qu’une réserve n’est plus pleine il va à la boîte, et vide, l’économe veut des munitions', async ([premiere, derniere]) => {
   // Dans le carré de l'armurerie, retenu dans le premier intermède, sans ennemi : le test achète et tire, le robot dit ce qu'il ferait.
   const { x, z, niveau } = POINTS_D_ACHAT.armurerie
   const difficulte: Difficulte = { ...B, argentDeDepart: 100_000 }
   const partie = await creerPartie({ decor: ARENE, depart: { x: x[0] + 1, z: z[0] + 1, pieds: niveau }, ennemis: [], difficulte })
-  const robot = await creerRobotJoueur('econome', difficulte, 1)
+  const robot = await creerRobotJoueur('econome', difficulte, 1, ARENE)
   const { etat } = partie
   const portee = (nom: NomArme) => etat.arme.portees.find((p) => p.nom === nom)!
   /** L'arme que le robot prend ou garde en main à ce pas, et l'article qu'il achète. */
@@ -221,7 +221,7 @@ test.for([['pompe', 'assaut'], ['assaut', 'pompe']] as const)('robots, %s puis %
     expect(encore()).toBe(false)
   }
   for (const article of [premiere, derniere]) jouer({ acheter: etat.liste!.articles.findIndex((a) => a.nom === article) })
-  expect(etat.arme.portees.map((p) => p.nom)).toEqual(['pistolet', 'pompe', 'assaut'])
+  expect(etat.arme.portees.map((p) => p.nom)).toEqual(['pistolet', 'chasse', 'assaut'])
 
   // Quelle que soit l'arme en main, il prend la dernière achetée ; rien n'est vide, il ne veut pas de munitions.
   for (const enMain of [0, 1, 2]) {
@@ -289,4 +289,16 @@ test('le coureur parcourt la boucle de l’arène, zones et liaisons dans l’or
   expect(etat.compteurs.tues).toBeGreaterThan(0)
   expect(etat.compteurs).toMatchObject({ mursTraverses: 0, sorties: 0 })
   for (const { article } of etat.journal.vagues.flatMap((v) => v.achats)) expect(['soins', 'munitions']).toContain(article)
+})
+
+test('les robots lisent le décor de la partie : le campeur tient le recoin que le décor lui donne, et un décor sans boucle ni recoin les refuse', async () => {
+  // Un autre recoin que celui de l'arène : au fond de la halle, derrière la porte sud-ouest.
+  const recoin = { ou: { x: 6, y: 0, z: 8 }, regard: { x: 6, z: 16 }, barricade: 'porteSudOuest', devant: { x: 6, y: 0, z: 13.5 } }
+  const decor = { ...ARENE, robots: { ...ARENE.robots!, recoins: [recoin] } }
+  const juste: Difficulte = { ...B, argentDeDepart: B.prix.armure + B.barricade.prix }
+  const etat = await faireJouer('campeur', { decor, difficulte: juste }, (e) => e.moment === 'vague')
+  expect(etat.journal.vagues[0]!.constructions).toEqual([{ geste: 'pose', emplacement: 'porteSudOuest', prix: juste.barricade.prix }])
+  expect(Math.hypot(etat.joueur.x - recoin.ou.x, etat.joueur.z - recoin.ou.z)).toBeLessThan(1)
+
+  await expect(creerRobotJoueur('econome', B, 1, STAND_DE_TIR)).rejects.toThrow('Le décor « stand de tir » n\'a ni boucle ni recoin pour les robots')
 })

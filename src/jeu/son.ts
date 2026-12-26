@@ -9,6 +9,7 @@ export function creerSon() {
   let sources: Audio[] = []
   let tampon: AudioBuffer | undefined
   let lectures = 0
+  let volume = 1
 
   return {
     /** À appeler dans un clic : le navigateur n'autorise le son qu'après un geste de l'utilisateur. */
@@ -18,7 +19,12 @@ export function creerSon() {
       void ecouteur.context.resume()
       sources = Array.from({ length: 6 }, () => new Audio(ecouteur!))
       tampon = await new AudioLoader().loadAsync(fichierTir)
-      for (const source of sources) source.setBuffer(tampon)
+      for (const source of sources) source.setBuffer(tampon).setVolume(volume)
+    },
+    /** Le réglage du joueur, de 0 à 1. */
+    volume(part: number) {
+      volume = part
+      for (const source of sources) source.setVolume(part)
     },
     tir() {
       if (!tampon) return

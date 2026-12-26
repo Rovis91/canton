@@ -13,3 +13,20 @@ export function pasAJouer(reste: number, ecoule: number, vitesse = 1): { pas: nu
   const pas = Math.floor(temps / PAS + 1e-9)
   return { pas, reste: Math.max(0, temps - pas * PAS) }
 }
+
+/**
+ * La garde de la boucle des images : à la première erreur d'une image, `arreter` la reçoit, une seule fois, et plus aucune
+ * image ne joue. Sans elle l'écran se fige sans un mot.
+ */
+export function sousGarde<A extends unknown[]>(image: (...arguments_: A) => void, arreter: (erreur: unknown) => void) {
+  let arretee = false
+  return (...arguments_: A) => {
+    if (arretee) return
+    try {
+      image(...arguments_)
+    } catch (erreur) {
+      arretee = true
+      arreter(erreur)
+    }
+  }
+}

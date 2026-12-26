@@ -40,7 +40,7 @@ export interface Physique {
   prevoirJoueur(dx: number, dy: number, dz: number): { x: number; z: number }
   joueur(): { x: number; y: number; z: number; auSol: boolean }
   /** Pose le joueur au sol à cet endroit, sans buter sur rien. */
-  placerJoueur(x: number, z: number): void
+  placerJoueur(x: number, z: number, pieds?: number): void
   /** Vrai si la capsule du joueur recoupe un pavé du décor. */
   joueurDansLeDecor(): boolean
   /**
@@ -146,8 +146,8 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
       // Le contrôleur tient la capsule à l'écart du sol : les pieds du joueur, eux, touchent le sol.
       return { x: p.x, y: p.y - DEMI_HAUTEUR - ECART, z: p.z, auSol }
     },
-    placerJoueur(x, z) {
-      corps.setTranslation({ x, y: DEMI_HAUTEUR + ECART, z }, true)
+    placerJoueur(x, z, pieds = 0) {
+      corps.setTranslation({ x, y: pieds + DEMI_HAUTEUR + ECART, z }, true)
       auSol = false
       monde.step()
     },

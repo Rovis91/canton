@@ -46,3 +46,14 @@ test('décor piégé, une barre fine à 0,6 m du sol, entre deux hauteurs sondé
   // Le détecteur ne sonde le terrain qu'à quatre hauteurs : cette barre arrête le joueur sans être vue, comme le ferait un défaut de la physique.
   expect(await invariants(salle(8, 1, { type: 'mur', centre: [0, 0.6, 0], taille: [8, 0.1, 0.1] }))).toEqual(new Set(['pas sans déplacement']))
 })
+
+test('une salle saine coupée par une palissade cassable, avec un bidon : buter contre eux n’est pas un défaut', async () => {
+  const decor: Decor = {
+    ...salle(8, 1),
+    emplacements: { palissade: { centre: [0, 1.5, 0], taille: [6, 3, 0.4] } },
+    cassables: { palissade: 'palissade' },
+    surfaces: { palissade: { min: [-3.9, -0.5, -1], max: [3.9, 2, 1] } },
+    bidons: { fut: { centre: [3.5, 0.45, 2], taille: [0.6, 0.9, 0.6] } },
+  }
+  expect(await balayer(decor, 40)).toEqual([])
+})
