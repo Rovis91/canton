@@ -220,7 +220,7 @@ La pile atomique de l'histoire, qui donne un peu de courant pendant plus d'une v
 _Éviter_ : pile, batterie, réacteur
 
 **Radio** :
-Le poste fixe du marché couvert, que le joueur allume ou éteint. Elle joue une musique en boucle, prise à un moment au hasard ; sans fichier de musique, elle souffle.
+Le poste fixe du marché couvert, que le joueur allume ou éteint. Elle joue une musique en boucle, découpée en morceaux et prise à un moment au hasard ; sans fichier de musique, elle souffle.
 
 **Raison d'être** :
 Ce qui explique la présence d'un objet du décor : d'où il vient, pourquoi il est là, et de quel temps (avant, pendant ou après la guerre). Aucun objet n'est posé sans elle (`docs/METHODE_DECORS.md`).
