@@ -17,16 +17,24 @@ const IMAGE = 1 / 60
 const camera = new THREE.PerspectiveCamera()
 const scene = new THREE.Scene()
 /** Ce que le test appelle du contrat de src/jeu/modules.ts, qui a besoin des types du navigateur : `outils/` ne les a pas, d'où le chemin caché à TypeScript. */
-/** Un grand sol, et loin des autres essais : un mur de 3 m en x = 100, une estrade d'un mètre de haut entre x = 119 et 121. */
+/**
+ * Un grand sol, et loin des autres essais : un mur de 3 m en x = 100, une estrade d'un mètre de haut entre x = 119 et 121, un étage
+ * à 4,5 m entre x = 138 et 142 sur un sol en dalles, deux volées d'escalier en x = 170 et 190, une barricade en x = -100.
+ */
 const paves = [
-  { type: 'sol', centre: [0, -0.5, 0], taille: [400, 1, 400] },
+  { type: 'sol', centre: [-35, -0.5, 0], taille: [330, 1, 400] },
+  { type: 'sol', centre: [175, -0.5, 0], taille: [50, 1, 400] },
+  ...Array.from({ length: 10 }, (_, i) => ({ type: 'sol', centre: [131 + 2 * i, -0.5, 0], taille: [2, 1, 20] })),
+  { type: 'dalle', centre: [140, 4.4, 0], taille: [4, 0.2, 4] },
+  { type: 'rampe', centre: [170, 2, 0], taille: [8, 0.2, 4], pente: 0.46 },
+  { type: 'rampe', centre: [190, 2, 0], taille: [4, 0.2, 8], penteNord: 0.46 },
   { type: 'mur', centre: [100, 1.5, 0], taille: [0.4, 3, 20] },
   { type: 'dalle', centre: [120, 0.5, 0], taille: [2, 1, 20] },
 ]
 let module: { image(image: object): void; evenement(evenement: object, etat: object): void; nouvellePartie(): void; tetes(): Map<number, { ecart: [number, number, number]; rayon: number }> }
 beforeAll(async () => {
   const chemin = '../src/goules/brancher.ts'
-  module = await (await import(chemin)).brancher({ scene, camera, moteur: { compileAsync: async () => {} }, decor: { paves } })
+  module = await (await import(chemin)).brancher({ scene, camera, moteur: { compileAsync: async () => {} }, decor: { paves, emplacements: { barricade: { centre: [-100, 0.7, 0], taille: [0.4, 1.4, 6] } } } })
 })
 beforeEach(() => module.nouvellePartie())
 
@@ -34,10 +42,11 @@ beforeEach(() => module.nouvellePartie())
 const goule = (id: number, x: number, vitesse = 0) => ({ id, type: 'goule', x, z: 0, pieds: 0, signal: false, touche: false, vise: null, vitesse })
 type Goule = ReturnType<typeof goule>
 const joueur = { x: 0, z: 6, pieds: 0 }
+let solidite = 0
 function image(ennemis: Goule[], evenements: object[] = []) {
   const avant = { joueur, ennemis: structuredClone(ennemis) }
   for (const e of ennemis) e.z += e.vitesse * IMAGE
-  const etat = { joueur, ennemis, evenements }
+  const etat = { joueur, ennemis, evenements, emplacements: [{ nom: 'barricade', solidite }], bidons: [] }
   for (const evenement of evenements) module.evenement(evenement, etat)
   module.image({ avant, etat, part: 1, ecoule: IMAGE, mains: true })
 }
@@ -213,6 +222,36 @@ test('un corps soufflé s’arrête au mur, retombe d’une estrade, et ne va ja
   expect(loin.bassin.y).toBeGreaterThan(0)
 })
 
+test('un corps qui tombe de haut va jusqu’au sol, même soufflé d’un étage : rien ne le freine en l’air', () => {
+  expect(finir(50, 20, 'tete', [0, 0, -1], 0, 0, 900).bassin.y).toBeLessThan(-19.4)
+  for (const x of [138.1, 138.4, 138.7, 139]) {
+    const { bassin } = finir(x, 4.5, null, [-1, 0, 0], 0, 0, 900)
+    expect(bassin.y).toBeLessThan(-4)
+    expect(bassin.y).toBeGreaterThan(-4.5) // posé sur le sol, pas perdu dessous
+  }
+})
+
+test('sur un escalier, un corps se couche le long de la pente', () => {
+  const [haut, pente] = [0.1 / Math.cos(0.46), Math.tan(0.46)]
+  // Une volée monte vers les x, l'autre descend vers les z.
+  const versX = finir(171, 2 + haut + pente, 'buste', [1, 0, 0]).bassin
+  expect(Math.abs(versX.y - versX.x * pente - 0.15)).toBeLessThan(0.2)
+  const versZ = finir(190, 2 + haut, 'buste', [0, 0, -1]).bassin
+  expect(versZ.z).toBeGreaterThan(0.3) // elle glisse vers le bas
+  expect(Math.abs(versZ.y + versZ.z * pente - 0.15)).toBeLessThan(0.2)
+})
+
+test('une barricade debout arrête un corps soufflé, brisée elle le laisse passer', () => {
+  const derriere = (points: number) => {
+    solidite = points
+    const { bassin } = finir(-99, 0, null, [-1, 0, 0])
+    solidite = 0
+    return bassin.x
+  }
+  expect(derriere(50)).toBeGreaterThan(-0.9)
+  expect(derriere(0)).toBeLessThan(-2)
+})
+
 test('tuée au bras, elle tourne du côté touché ; un coup venu droit d’en haut ne casse rien', () => {
   const [gauche, droite] = [0.3, -0.3].map((cote) => finir(0, 0, 'bras', [0, 0, -1], cote, 0, 12))
   const torsion = ({ bras_g, bras_d }: NonNullable<typeof gauche>) => bras_g.z - bras_d.z
@@ -240,6 +279,22 @@ test('une brute pressée court à grands pas : ses jambes ne s’emballent pas',
     }
     for (const n of appuis) expect(n / 2).toBeLessThanOrEqual(3.5) // pas par seconde
   })
+})
+
+test('une brute pressée puis calmée retrouve sa course, sans hésiter entre les deux', () => {
+  /** L'écart de ses pieds, au plus large, à la seconde vitesse, après avoir couru à la première. */
+  const enjambee = (avant: number, apres: number) =>
+    rejouer(() => {
+      const e = { ...goule(1, 0, avant), type: 'brute' } as Goule
+      images(90, [e])
+      e.vitesse = apres
+      images(90, [e])
+      let large = 0
+      for (let k = 0; k < 90; k++) (images(1, [e]), (large = Math.max(large, Math.abs(os('pied_g', 0, e.z).z - os('pied_d', 0, e.z).z))))
+      return large
+    })
+  expect(enjambee(3.75, 2.5)).toBeCloseTo(enjambee(2.5, 2.5), 1)
+  expect(Math.abs(enjambee(3.75, 3.15) - enjambee(2.5, 3.15))).toBeGreaterThan(0.1)
 })
 
 test.each([['goule', 4], ['brute', 2.5]])('%s : arrivée en courant, elle arme son coup sans piquer du nez', (type, vitesse) => {
