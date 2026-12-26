@@ -51,7 +51,7 @@ try {
 }
 function retenir() {
   try {
-    localStorage.setItem('canton', JSON.stringify(reglages))
+    localStorage.setItem('canton', JSON.stringify({ ...reglages, legere: reglages.legere && !allegeeSeule }))
   } catch {
     // Stockage refusé par le navigateur : le jeu marche, les réglages ne sont pas retenus.
   }
@@ -301,6 +301,8 @@ afficherVolume()
 const caseLegere = element<HTMLInputElement>('legere')
 const saccade = creerVeille()
 let choisie = reglages.legere
+/** Allégée par le jeu et non par le joueur : pour cette visite seulement, un ralentissement passager ne doit pas lui gâcher les suivantes. */
+let allegeeSeule = false
 function alleger(oui: boolean) {
   reglages.legere = caseLegere.checked = oui
   affichage.alleger(oui)
@@ -308,6 +310,7 @@ function alleger(oui: boolean) {
 }
 caseLegere.addEventListener('change', () => {
   choisie = true
+  allegeeSeule = false
   alleger(caseLegere.checked)
   retenir()
 })
@@ -428,6 +431,11 @@ async function mesurer() {
   const jeu: [number, number] = [canvas.width, canvas.height]
   const partieMesure = await creerPartie(partieDeMesure(decor, DIFFICULTES.B))
   if (arrete) return partieMesure.liberer()
+  // Il a repris sa partie pendant la préparation : la mesure lui couperait l'image.
+  if (enJeu) {
+    element<HTMLButtonElement>('mesurer').disabled = false
+    return partieMesure.liberer()
+  }
   affichage.imposerTaille(RENDU_MESURE)
   panneau.hidden = element('jeu').hidden = true
   element('avis-mesure').textContent = ''
@@ -626,7 +634,7 @@ function image(instant: number) {
       vague.images++
       if (instant - imagePrecedente > RETARD_MS) vague.imagesEnRetard++
       if (saccade(instant - imagePrecedente) && !choisie && !nomRobot && !robot) {
-        choisie = true
+        choisie = allegeeSeule = true
         alleger(true)
         message = { texte: 'Image allégée : le jeu saccadait (à régler en pause)', fin: partie.etat.pas + PAS_DE_MESSAGE }
       }

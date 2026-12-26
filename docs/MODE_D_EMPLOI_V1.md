@@ -1,6 +1,6 @@
 # Canton, V1 : mode d'emploi
 
-Murs et tourelles, que ton cahier fait entrer « dans tous les cas », sont reportés après cette V1. L'histoire (`HISTOIRE.md`) est une proposition que tu n'as pas encore validée. Aucune partie n'a été jouée à la main : seulement par des robots, et par un essai qui appuie sur les touches à ta place.
+Murs et tourelles, que ton cahier fait entrer « dans tous les cas », sont reportés après cette V1. L'histoire (`HISTOIRE.md`) est une proposition que tu n'as pas encore validée ; ses trois questions t'attendent en haut de la page. Aucune partie n'a été jouée à la main : seulement par des robots, et par un essai qui appuie sur les touches à ta place.
 
 **Lancer** : double-clique sur `Lancer Canton V1.cmd` dans `C:\Users\antoi\Documents\Netechoppe\canton\.claude\worktrees\e4-carte-en-blocs-7c2a0b`. Laisse la fenêtre noire ouverte ; le jeu s'ouvre dans ton navigateur en une minute environ. Mets un casque.
 
@@ -28,7 +28,6 @@ Murs et tourelles, que ton cahier fait entrer « dans tous les cas », sont repo
 - La vague 10 compte 72 brutes, trois fois plus que dans l'arène : un robot caché à l'étage de l'auberge la finissait.
 - Tu commences face au quartier, dos à l'eau, et l'ouverture ne repasse pas après une mort.
 - Les caisses, charrettes et meubles t'arrêtent, comme un bloc à leur taille.
-- Une arcade du quai, demandée plus étroite par les sons, reste comme tu l'as validée.
 
 La liste complète est dans `ETAT.md`, partie « V1 ».
 
@@ -36,6 +35,14 @@ La liste complète est dans `ETAT.md`, partie « V1 ».
 
 - **Vérifié** : le jeu entier par trois robots, 300 parties : ils meurent vers la vague 7, aucun ne finit la dixième. Chaque touche dans la page finale, et une partie jusqu'à l'écran de fin, sans erreur.
 - **Pas vérifié** : le plaisir de jeu et le son, à l'oreille ; les difficultés A et C par les 300 parties ; d'autres ordinateurs que le tien.
-- **Fluidité** : fluide quand l'ordinateur ne fait rien d'autre (3 % d'images en retard au plus, pour 5 tolérés). S'il travaille à côté, ça saccade : ferme les autres programmes, ou coche « Image allégée ».
+- **Fluidité** : fluide quand l'ordinateur ne fait rien d'autre (3,3 % d'images en retard au plus, pour 5 tolérés). S'il travaille à côté, ça saccade : ferme les autres programmes, ou coche « Image allégée ».
 
-Preuves et mesures : `docs/recherche/v1-preuves.md`. Rien n'est en ligne. Pour publier, il faut ton accord, le réglage GitHub Pages (`docs/MISE_EN_LIGNE.md`) et la réunion de `v1` dans `main`.
+## Avant de publier
+
+Rien n'est en ligne, et l'envoi lui-même n'a jamais été essayé. Il faut :
+
+1. **Changer le son du pistolet.** Tu as demandé de le garder, je l'ai gardé. Mais son auteur dit avoir retrouvé le fichier sur son ordinateur, sans preuve que l'enregistrement est à lui : le publier est un risque. Le « pistolet A », que tu as aimé, est prêt à le remplacer. D'accord : oui ou non ?
+2. Ton accord, puis ma réunion de cette version dans la branche principale.
+3. Le réglage de ton compte GitHub, pas à pas dans `docs/MISE_EN_LIGNE.md`.
+
+Preuves et mesures : `docs/recherche/v1-preuves.md`.
