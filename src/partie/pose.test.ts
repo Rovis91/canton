@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest'
 import { creerConstruction } from './construction.ts'
 import { ETAGE } from './arene.ts'
-import type { Decor } from './decor.ts'
+import { distanceAuVolume, type Decor, type Volume } from './decor.ts'
 import { DIFFICULTES } from './difficulte.ts'
 import { creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, creerPartie, type Commandes, type Options, type Partie } from './partie.ts'
@@ -103,7 +103,45 @@ test('dans le quartier, elle se pose à terre, à l’étage et sur un pont, sou
   }
 })
 
-test('posée, elle arrête le joueur, pas les balles, et la grenade rebondit dessus', async () => {
+test('elle arrête le joueur et la grenade là où elle est, tournée comme on l’a posée', async () => {
+  // Tournée d'un quart de tour, elle barre x = 0 ; droite, elle barrerait aussi x = 1.
+  const partie = await creer({ depart: { x: 1, z: 0 } })
+  poser(partie, 0, -3, 6 * QUART)
+  expect(distanceAuVolume({ x: 1, z: -3 }, partie.etat.emplacements[0]!.volume!)).toBeCloseTo(0.8, 5)
+  jouer(partie, 1, { lancer: true })
+  let loin = 0
+  for (let n = 0; n < enPas(2); n++) {
+    jouer(partie, 1)
+    loin = Math.min(loin, ...partie.etat.grenades.map((g) => g.position[2]))
+  }
+  expect(loin).toBeLessThan(-5)
+  jouer(partie, 120, { avant: 1 })
+  expect(partie.etat.joueur.z).toBeLessThan(-5)
+  partie.liberer()
+})
+
+test('elle n’arrête pas les balles', async () => {
+  const partie = await creer({ hasard: () => 0, ennemis: [{ type: 'brute', x: 0, z: -9 }] })
+  poser(partie, 0, -2)
+  jouer(partie, 1, { tir: true, tangage: -0.05 })
+  expect(partie.etat.ennemis[0]).toMatchObject({ touche: true })
+  expect(partie.etat.emplacements[0]!.solidite).toBe(B.barricade.solidite)
+  partie.liberer()
+})
+
+test('le plan de marche se refait une seule fois, au début de la vague, et seulement si les pièces ont changé', () => {
+  let refaits = 0
+  const etat = { moment: 'intermede', kits: 3, emplacements: [], evenements: [] } as never
+  const construction = creerConstruction(etat, [], B, { barricade: () => {}, ajouter: () => 0 }, { fermer: () => {}, refaire: () => refaits++ }, () => {})
+  const volume: Volume = { centre: [0, 1.5, 0], taille: [...PIECE] }
+  for (let n = 0; n < 3; n++) construction.poser(volume)
+  expect(refaits).toBe(0)
+  construction.dresserLePlan()
+  construction.dresserLePlan()
+  expect(refaits).toBe(1)
+})
+
+test('posée, elle arrête le joueur, et la grenade rebondit dessus', async () => {
   const partie = await creer()
   poser(partie, 0, -3)
   jouer(partie, 120, { avant: 1 })
@@ -156,6 +194,28 @@ test('de deux pièces côte à côte, l’une tombée, on passe par sa moitié e
   navigation.liberer()
 })
 
+test('des pièces contre les deux faces d’une cloison du quartier : le plan se refait, et la cloison tient quand elles tombent', async () => {
+  const navigation = await creerNavigation(XIGUAN)
+  for (const nom of ['cloisonDeLAuberge', 'cloisonDesAteliers', 'palissadeDeLaHalle', 'palissadeDesLogis']) {
+    const { centre: [x, , z], taille } = XIGUAN.emplacements![nom]!
+    const enX = taille[0] > taille[2]
+    const la = (long: number, travers: number) => (enX ? { x: x + long, y: 0, z: z + travers } : { x: x + travers, y: 0, z: z + long })
+    navigation.fermer(nom, true)
+    const detour = navigation.chemin(la(1.5, -4), la(1.5, 4))!
+    const pieces = Object.fromEntries([[-1.51, -0.42], [-1.51, 0.42], [1.51, -0.42], [1.51, 0.42]].map(([long, travers], i): [string, Volume] => {
+      const p = la(long!, travers!)
+      return [`pose-${i}`, { centre: [p.x, 1.5, p.z], taille: [...PIECE], lacet: enX ? 0 : Math.PI / 2 }]
+    }))
+    navigation.refaire(pieces)
+    for (const piece of Object.keys(pieces)) navigation.fermer(piece, false)
+    expect(navigation.chemin(la(1.5, -4), la(1.5, 4))!, nom).toBeGreaterThan(detour - 1)
+    navigation.fermer(nom, false)
+    expect(navigation.chemin(la(1.5, -4), la(1.5, 4))!, nom).toBeLessThan(9)
+    navigation.refaire({})
+  }
+  navigation.liberer()
+})
+
 /** Un couloir de 3 m, seul passage entre le joueur et l'entrée. */
 const COULOIR: Decor = {
   paves: [{ type: 'sol', centre: [0, -0.5, 0], taille: [20, 1, 40] }, { type: 'mur', centre: [-5.75, 2, 0], taille: [8.5, 4, 0.4] }, { type: 'mur', centre: [5.75, 2, 0], taille: [8.5, 4, 0.4] }],
@@ -181,6 +241,31 @@ test('la pièce qui ferme le seul passage est cassée par la vague, qui atteint 
   expect(partie.etat.journal.vagues[0]!.detruites).toEqual(['pose-1'])
   expect(partie.etat.emplacements).toMatchObject([{ nom: 'pose-1', etat: 'vide' }])
   partie.liberer()
+})
+
+test('nulle part intouchable : ni dans un coin de mur derrière une pièce, ni entre quatre pièces', async () => {
+  const coin: Decor = {
+    paves: [{ type: 'sol', centre: [0, -0.5, 0], taille: [30, 1, 40] }, { type: 'mur', centre: [2, 2, 4.2], taille: [12, 4, 0.4] }, { type: 'mur', centre: [-4.2, 2, 0], taille: [0.4, 4, 8] }],
+    depart: { x: -3.4, z: 3.4 },
+    entrees: [{ x: 0, z: -15, pieds: 0 }],
+  }
+  const ouvert: Decor = { ...coin, paves: [coin.paves[0]!], depart: { x: 0, z: 4 } }
+  for (const [ou, decor, pieces] of [
+    ['le coin', coin, [[-2.7, 2.7, -3 * QUART]]],
+    ['quatre pièces', ouvert, [[0, 3.1, 0], [0, 4.9, 0], [-1.75, 4, 6 * QUART], [1.75, 4, 6 * QUART]]],
+  ] as [string, Decor, [number, number, number][]][]) {
+    const partie = await creerPartie({ decor, difficulte: { ...B, vagues: VAGUES }, kits: 4 })
+    for (const [x, z, lacet] of pieces) poser(partie, x, z, lacet)
+    expect(partie.etat.emplacements, ou).toHaveLength(pieces.length)
+    jouer(partie, 40, { ecourter: true })
+    let touche = false
+    for (let n = 0; n < enPas(60) && !touche; n++) {
+      jouer(partie, 1)
+      touche = partie.etat.evenements.some((e) => e.type === 'coup')
+    }
+    expect([touche, partie.etat.compteurs.replacements], ou).toEqual([true, 0])
+    partie.liberer()
+  }
 })
 
 test('posée puis soufflée avant la vague, elle ne ferme rien : la vague part et passe', async () => {

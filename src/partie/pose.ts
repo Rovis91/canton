@@ -57,7 +57,8 @@ export function viserLaPose(
   // Un mur entre le joueur et l'endroit : il ne pose pas de l'autre côté.
   const cache = loin > 0 && sonde.lancerRayon([joueur.x, depuis, joueur.z], [(x - joueur.x) / loin, 0, (z - joueur.z) / loin], loin) !== null
   const bords = coins(volume, -0.05)
-  const appuis = bords.flatMap(([cx, cz], i): [number, number][] => [[cx, cz], [(cx + bords[(i + 1) % 4]![0]) / 2, (cz + bords[(i + 1) % 4]![1]) / 2]])
+  // Le long de ses deux grands côtés, un appui tous les 50 cm : elle ne déborde pas dans le vide entre deux.
+  const appuis = [[bords[0]!, bords[1]!], [bords[3]!, bords[2]!]].flatMap(([a, b]) => Array.from({ length: 7 }, (_, i): [number, number] => [a![0] + ((b![0] - a![0]) * i) / 6, a![1] + ((b![1] - a![1]) * i) / 6]))
   const plat = milieu !== null && loin <= PORTEE_DE_POSE + 0.01 && appuis.every(([ax, az]) => Math.abs((solSous(sonde, ax, az, pieds + 0.5, pieds) ?? -Infinity) - pieds) <= PLAT)
   const carre = pointsDAchat?.panier
   const auPanier = !!carre && Math.abs(pieds - carre.niveau) <= MEME_NIVEAU && distanceAuVolume({ x: (carre.x[0] + carre.x[1]) / 2, z: (carre.z[0] + carre.z[1]) / 2 }, volume) < Math.max(carre.x[1] - carre.x[0], carre.z[1] - carre.z[0]) / 2

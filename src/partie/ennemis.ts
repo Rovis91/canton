@@ -353,7 +353,8 @@ export function creerEnnemis(
     if (juge && pas - juge.pas < REJUGER.pas && Math.hypot(quitte.x - juge.ou.x, quitte.pieds - juge.ou.pieds, quitte.z - juge.ou.z) < REJUGER.distance) return
     juge = { ou: quitte, pas }
     const ici = point(quitte)
-    const dessous = navigation.sol(ici, SUR_LE_SOL)
+    // Le sol au pied d'une barricade debout, fermé aux ennemis, reste leur sol : `decider` dit s'ils l'y atteignent.
+    const dessous = navigation.sol(ici, SUR_LE_SOL, true)
     if (dessous && relie(dessous)) return void (auPlusPres = null)
     // Les points du sol des ennemis autour de lui, sur deux tranches de hauteur : son niveau, puis celui d'en dessous.
     const { plan, dessous: bas, dessus, maille } = RECHERCHE
@@ -374,7 +375,9 @@ export function creerEnnemis(
   /**
    * Détour ou destruction (spec E2) : le détour, où toute barricade debout est infranchissable, contre la percée, le plus court
    * chemin à travers elles, alourdie du temps qu'il mettrait seul à casser chacune. Le plus court des deux ; à égalité, le
-   * détour ; sans détour, il casse. Sans chemin du tout (joueur en l'air, hors du maillage), il garde sa dernière cible.
+   * détour ; sans détour, il casse. Le joueur collé à une barricade, le détour finit au point ouvert le plus proche de lui : il ne
+   * compte que si l'ennemi l'y touche, sinon une barricade en travers d'un coin rendrait le joueur intouchable. Sans chemin du
+   * tout (joueur en l'air, hors du maillage), il garde sa dernière cible.
    */
   function decider(p: Ennemi, joueur: Corps, debout: Map<string, Barricade>) {
     // Le joueur hors de leur sol, c'est au point au plus près qu'ils vont.
@@ -383,8 +386,10 @@ export function creerEnnemis(
     if (!percee) return
     const [premiere] = percee.fermees
     if (!premiere || !percee.attaque) return void (p.cible = null)
-    const { vitesse } = TYPES[p.type]
-    const detour = navigation.chemin(point(p.corps), point(joueur))
+    const { vitesse, rayon, portee } = TYPES[p.type]
+    const { arrivee } = percee
+    const touche = arrivee === undefined || (arrivee !== null && aPortee({ x: arrivee.x, z: arrivee.z, pieds: arrivee.y }, rayon, joueur, portee, vue))
+    const detour = touche ? navigation.chemin(point(p.corps), point(joueur)) : null
     const casser = percee.fermees.reduce((temps, nom) => temps + pasPourDetruire(debout.get(nom)?.solidite ?? 0, degats[p.type]) * PAS, percee.longueur / vitesse)
     p.cible = detour !== null && detour / vitesse <= casser ? null : { barricade: premiere, attaque: percee.attaque }
   }

@@ -86,10 +86,12 @@ export interface Navigation {
   /**
    * La percée : le plus court chemin à travers les surfaces fermées. Sa longueur, les surfaces fermées qu'il traverse, dans
    * l'ordre, et le point où il entre dans la première, reculé de 0,3 m ; null s'il n'y a pas de chemin complet.
+   * `arrivee` : le but lui-même est dans une surface fermée, et voici le point ouvert le plus proche, où finit le détour (null
+   * s'il n'y en a pas). Il peut être de l'autre côté d'un mur ou de la barricade : à l'appelant de voir s'il lui convient.
    */
-  percee(de: Point, vers: Point): { longueur: number; fermees: string[]; attaque: Point | null } | null
-  /** Le point du maillage le plus proche de cet endroit, hors des surfaces fermées, cherché dans cette demi-boîte ; null s'il n'y en a pas. */
-  sol(ou: Point, demiBoite: Point): Point | null
+  percee(de: Point, vers: Point): { longueur: number; fermees: string[]; attaque: Point | null; arrivee?: Point | null } | null
+  /** Le point du maillage le plus proche de cet endroit, hors des surfaces fermées sauf `aTravers`, cherché dans cette demi-boîte ; null s'il n'y en a pas. */
+  sol(ou: Point, demiBoite: Point, aTravers?: boolean): Point | null
   /** Le centre de chaque polygone du maillage hors des surfaces fermées, pour vérifier le graphe d'un décor. */
   polygones(): Point[]
   liberer(): void
@@ -119,10 +121,10 @@ function triangles(paves: Pave[]) {
 /**
  * Le préréglage generateSoloNavMesh du paquet (generators 0.44.0, dist/index.mjs), qui ne marque aucune surface, avec deux
  * ajouts : chaque surface marquée reçoit son numéro d'aire (markBoxArea, après l'érosion), et tout polygone reçoit un drapeau.
- * `surfaces[i]` porte l'aire i + 1.
+ * `surfaces[i]` porte l'aire i + 1 ; `bois[i]` est ce qui s'y dresse.
  * 62 surfaces au plus : l'aire tient sur 6 bits, 0 et 63 sont prises.
  */
-function generer(paves: Pave[], surfaces: Boite[], posees: Volume[] = []): NavMesh {
+function generer(paves: Pave[], surfaces: Boite[], posees: Volume[] = [], bois: (Volume | undefined)[] = []): NavMesh {
   if (surfaces.length + posees.length > MAX_SURFACES) throw new Error(`Maillage de navigation : ${surfaces.length + posees.length} surfaces marquées, ${MAX_SURFACES} au plus`)
   const { positions, indices } = triangles(paves)
   const ctx = new RecastBuildContext()
@@ -179,16 +181,17 @@ function generer(paves: Pave[], surfaces: Boite[], posees: Volume[] = []): NavMe
   exiger(erodeWalkableArea(ctx, rc.walkableRadius, compact), 'érosion')
   for (const [i, { min, max }] of surfaces.entries()) markBoxArea(ctx, min, max, i + 1, compact)
   // Une barricade posée se ferme jusqu'où le centre d'une brute peut l'approcher, sur ses quatre côtés ; puis chacune reprend son bois
-  // aux abords de sa voisine : l'une tombée, on ne passe pas à travers l'autre.
+  // aux abords de sa voisine, et une cloison ou un tas du décor le sien : l'une tombée, on ne passe pas à travers l'autre.
   // shortcut: un ennemi mord encore de 30 cm sur le bout de la voisine, marquer chaque pièce sur sa propre couche si cela se voit.
-  for (const marge of [RAYON_LARGE, CELLULE])
-    for (const [i, volume] of posees.entries()) {
-      const sol = volume.centre[1] - volume.taille[1] / 2
-      const tour = new FloatArray()
-      tour.copy(coins(volume, marge).flatMap(([x, z]) => [x, sol, z]))
-      markConvexPolyArea(ctx, tour, 4, sol - 0.5, sol + 2, surfaces.length + i + 1, compact)
-      tour.destroy()
-    }
+  const marquer = (volume: Volume, marge: number, aire: number) => {
+    const sol = volume.centre[1] - volume.taille[1] / 2
+    const tour = new FloatArray()
+    tour.copy(coins(volume, marge).flatMap(([x, z]) => [x, sol, z]))
+    markConvexPolyArea(ctx, tour, 4, sol - 0.5, sol + 2, aire, compact)
+    tour.destroy()
+  }
+  for (const marge of [RAYON_LARGE, CELLULE]) for (const [i, volume] of posees.entries()) marquer(volume, marge, surfaces.length + i + 1)
+  if (posees.length) for (const [i, volume] of bois.entries()) if (volume) marquer(volume, CELLULE, i + 1)
   exiger(buildDistanceField(ctx, compact), 'distances')
   exiger(buildRegions(ctx, compact, rc.borderSize, rc.minRegionArea, rc.mergeRegionArea), 'régions')
 
@@ -240,9 +243,9 @@ interface Maillage {
   inscrites?: Set<string>
 }
 
-function mailler({ paves, surfaces = {} }: Decor, posees: Record<string, Volume> = {}): Maillage {
+function mailler({ paves, surfaces = {}, emplacements = {} }: Decor, posees: Record<string, Volume> = {}): Maillage {
   const noms = [...Object.keys(surfaces), ...Object.keys(posees)]
-  const maillage = generer(paves, Object.values(surfaces), Object.values(posees))
+  const maillage = generer(paves, Object.values(surfaces), Object.values(posees), Object.keys(surfaces).map((nom) => emplacements[nom]))
   const detour = new QueryFilter()
   detour.excludeFlags = FERME
   const polygones: Maillage['polygones'] = []
@@ -316,6 +319,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
     if (partage === maillages.get(decor)) return
     requete.destroy()
     maillage.destroy()
+    Raw.destroy(detour.raw)
   }
   /**
    * Le plus court chemin entre deux points : sa longueur et ses points, un à chaque changement de surface, chacun avec la
@@ -356,9 +360,9 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
   }
 
   return {
-    sol(ou, demiBoite) {
+    sol(ou, demiBoite, aTravers = false) {
       inscrire()
-      const { success, point } = requete.findClosestPoint(ou, { filter: detour, halfExtents: demiBoite })
+      const { success, point } = requete.findClosestPoint(ou, { filter: aTravers ? requete.defaultFilter : detour, halfExtents: demiBoite })
       // La boîte ne choisit que les polygones qui la recoupent : le point rendu peut en sortir de plusieurs mètres, il est écarté.
       const dedans = success && Math.abs(point.x - ou.x) <= demiBoite.x + 1e-3 && Math.abs(point.y - ou.y) <= demiBoite.y + 1e-3 && Math.abs(point.z - ou.z) <= demiBoite.z + 1e-3
       return dedans ? { x: point.x, y: point.y, z: point.z } : null
@@ -511,7 +515,8 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
       const avant = points[i - 1] ?? entree
       const recul = entree && avant ? 0.3 / (Math.hypot(avant.x - entree.x, avant.z - entree.z) || 1) : 0
       const attaque = traversees.length > 0 && entree && avant ? { x: entree.x + (avant.x - entree.x) * recul, y: entree.y, z: entree.z + (avant.z - entree.z) * recul } : null
-      return { longueur, fermees: traversees, attaque }
+      const la = surfaceDe.get(requete.findNearestPoly(vers, { filter: requete.defaultFilter, halfExtents: BOITE }).nearestRef)
+      return { longueur, fermees: traversees, attaque, ...(la !== undefined && fermees.has(la) && { arrivee: surLeMaillage(vers.x, vers.y, vers.z) }) }
     },
     polygones: () => polygones.filter((p) => !p.surface || !fermees.has(p.surface)).map((p) => p.centre),
     liberer,

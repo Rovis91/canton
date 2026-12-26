@@ -424,7 +424,7 @@ const gong = pave('borne', [58.6, 0, 4.9], [1.6, 2.2, 0.5])
 
 /**
  * Le quartier où le jeu se joue (spec E4, « Ce que le plan ne fixe pas », accord du porteur du 2026-12-25) : le plan retouché,
- * le départ au pied de la grue du quai, sept entrées au bord de la carte, le panier du câble et quatre emplacements de barricade.
+ * le départ au pied de la grue du quai, sept entrées au bord de la carte et le panier du câble. Les barricades se posent où l'on veut (pose.ts).
  */
 export const XIGUAN: Decor = {
   nom: 'Xiguan',

@@ -39,7 +39,7 @@ export interface ImageDuJeu {
   vue: Vue
   /** Secondes de jeu écoulées depuis l'image d'avant : 0 en pause. */
   ecoule: number
-  /** Faux pendant l'ouverture, descente au câble comprise, et pendant un coup de mailloche : pas d'arme à l'écran. */
+  /** Faux pendant l'ouverture, descente au câble comprise, pendant un coup de mailloche et avec une barricade à poser : pas d'arme à l'écran. */
   mains: boolean
 }
 
