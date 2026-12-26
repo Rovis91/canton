@@ -23,6 +23,8 @@ const COTES = [[0], [1, 5], OUEST, [...SUD, 4, 5], [...OUEST, ...SUD], [...EST, 
 const BRUTES_DE_LA_DIXIEME: Record<NomDifficulte, number | null> = { A: null, B: 72, C: 84 }
 const vaguesDuQuartier = (nom: NomDifficulte): Difficulte => ({
   ...DIFFICULTES[nom],
+  // Une pièce posée ferme la moitié d'une porte (pose.ts) : elle coûte la moitié de la barricade de l'arène.
+  barricade: { ...DIFFICULTES[nom].barricade, prix: DIFFICULTES[nom].barricade.prix / 2 },
   vagues: DIFFICULTES[nom].vagues.map((vague, rang) => ({ ...vague, entrees: COTES[rang]!, brutes: (rang === 9 ? BRUTES_DE_LA_DIXIEME[nom] : null) ?? vague.brutes })),
 })
 

@@ -4,6 +4,8 @@ import { DECORS } from './decors.ts'
 import { creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, creerPartie } from './partie.ts'
 import { enPas } from './pas.ts'
+import { HAUTEUR_YEUX, creerPhysique } from './physique.ts'
+import { viserLaPose } from './pose.ts'
 import { articleVoulu, creerRobotJoueur } from './robots.ts'
 import { jouerPartie } from './simulation.ts'
 import { XIGUAN } from './xiguan.ts'
@@ -23,19 +25,18 @@ test('la boucle et les recoins du quartier sont sur le sol des ennemis, cassable
   }
   // Au moins huit recoins, un par lieu au moins, dont le côté abrité de chaque emplacement de barricade.
   expect(recoins.length).toBeGreaterThanOrEqual(8)
-  const barricades = Object.keys(XIGUAN.emplacements!).filter((nom) => !XIGUAN.cassables![nom])
-  expect(new Set(recoins.map((r) => r.barricade))).toEqual(new Set(barricades))
+  const physique = await creerPhysique(XIGUAN.paves, XIGUAN.depart)
   for (const [rang, { ou, devant, barricade }] of recoins.entries()) {
     expect(navigation.sol(ou, pres), `recoin ${rang}`).not.toBeNull()
     expect(navigation.sol(devant, pres), `devant ${rang}`).not.toBeNull()
     // Du pied de la grue au recoin, puis devant sa barricade : un chemin existe.
     expect(navigation.chemin({ x: XIGUAN.depart.x, y: 0, z: XIGUAN.depart.z }, ou), `recoin ${rang}`).not.toBeNull()
     expect(navigation.chemin(ou, devant), `devant ${rang}`).not.toBeNull()
-    // Il pose de moins de 3 m, au niveau de l'emplacement.
-    const { centre, taille } = XIGUAN.emplacements![barricade]!
-    expect(Math.hypot(Math.max(0, Math.abs(devant.x - centre[0]) - taille[0] / 2), Math.max(0, Math.abs(devant.z - centre[2]) - taille[2] / 2)), `devant ${rang}`).toBeLessThan(3)
-    expect(devant.y, `devant ${rang}`).toBeCloseTo(centre[1] - taille[1] / 2, 5)
+    // De là, chacune de ses pièces se pose.
+    if (typeof barricade === 'string') throw new Error('Le quartier n’a plus d’emplacement fixe')
+    for (const { x, z, lacet } of barricade) expect(viserLaPose(physique, XIGUAN, { ...devant, pieds: devant.y }, { lacet: 0, tangage: 0 }, HAUTEUR_YEUX, { lacet, ou: { x, z } }).refus, `pièce en ${x}, ${z}`).toBeNull()
   }
+  physique.liberer()
   navigation.liberer()
 })
 
@@ -61,13 +62,13 @@ test('au panier, un robot ne recommande pas ce qui est déjà sur son ticket, pa
 
 test('le campeur du quartier commande un kit au panier, le prend à l’intermède suivant et pose sa barricade', async () => {
   // La graine 1 lui donne le recoin de rang 1, derrière le pont de l'auberge ; la vague 1 est vide : finie au pas où elle commence.
-  // Il a de quoi payer une armure et deux kits : il n'en commande qu'un, celui de sa barricade.
+  // Il ferme le pont de deux pièces : deux kits.
   const essai = { ...B, argentDeDepart: 350, vagues: [{ goules: 0, brutes: 0, entrees: [0], cadence: 1 }, ...B.vagues] }
   const { etat } = await jouerPartie('campeur', XIGUAN, essai, 1, { vague: 99, pas: enPas(100) })
   const [premiere, deuxieme] = etat.journal.vagues
-  expect(premiere!.achats.filter((a) => a.article === 'kit')).toEqual([{ article: 'kit', point: 'panier', prix: B.barricade.prix }])
-  expect(deuxieme!.constructions).toEqual([{ geste: 'pose', emplacement: 'pontDeLAuberge', prix: 0 }])
-  expect(etat.emplacements.find((e) => e.nom === 'pontDeLAuberge')!.etat).not.toBe('vide')
+  expect(premiere!.achats.filter((a) => a.article === 'kit')).toHaveLength(2)
+  expect(deuxieme!.constructions).toMatchObject([{ geste: 'pose' }, { geste: 'pose' }])
+  expect(etat.emplacements.filter((e) => e.posee && Math.abs(e.volume.centre[0] - 78.4) < 0.1)).toHaveLength(2)
 })
 
 test.for(['econome', 'campeur'] as const)('%s : l’argent manque pour tout prendre ; il paie son ticket et repart, sans un refus', async (nom) => {

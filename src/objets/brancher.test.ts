@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { beforeAll, expect, test, vi } from 'vitest'
 import type { ImageDuJeu, Module, Socle } from '../jeu/modules.ts'
+import type { Volume } from '../partie/decor.ts'
 import { creerPartie, type Etat } from '../partie/partie.ts'
 import { XIGUAN } from '../partie/xiguan.ts'
 import { reglages } from '../style/matiere.ts'
@@ -74,6 +75,40 @@ test('l’arme : absente pendant l’ouverture, en main ensuite, éteinte et ran
   montrer(module, { ...etat, finie: true }, 5, { ecoule: 0 })
   expect(vus(camera)).toBe(0)
   expect(reglages.lampe.value).toBe(0)
+}, 60_000)
+
+test('la barricade en main se voit en blanc, en rouge si elle est refusée ; posée, elle est là, tournée comme elle, et une autre partie l’oublie', async () => {
+  const { scene, monter } = await monde()
+  const module = await monter()
+  const volume: Volume = { centre: [60.5, 1.5, 13.5], taille: [3, 3, 0.4], lacet: Math.PI / 12 }
+  montrer(module, depart, 1)
+  const fantome = scene.getObjectByName('fantome')!
+  const [avant, enPlace] = [vus(scene), () => scene.getObjectsByProperty('name', 'barricade').filter((o) => o.visible && o.parent !== fantome && o.parent!.position.x === 60.5)]
+  expect([fantome.visible, enPlace().length]).toEqual([false, 0])
+  const teinte = () => ((fantome.children[0] as THREE.Mesh).material as THREE.ShaderMaterial).uniforms['teinte']!.value.toArray()
+  montrer(module, { ...depart, apercu: { volume, refus: null } }, 1)
+  expect([fantome.visible, fantome.rotation.y, teinte()]).toEqual([true, Math.PI / 12, [1, 1, 1]])
+  montrer(module, { ...depart, apercu: { volume, refus: 'encombre' } }, 1)
+  expect(teinte()[1]).toBeLessThan(0.5)
+  const posee = { nom: 'pose-1', volume, solidite: 100, etat: 'intacte' as const, touche: false, posee: true as const }
+  montrer(module, { ...depart, emplacements: [...depart.emplacements, posee] }, 2)
+  expect([fantome.visible, enPlace().length, enPlace()[0]!.parent!.rotation.y, enPlace()[0]!.parent!.scale.x]).toEqual([false, 1, Math.PI / 12, 1])
+  module.evenement!({ type: 'chute', emplacement: 'pose-1' }, { ...depart, emplacements: [...depart.emplacements, posee] })
+  // Abattue, elle bascule sur son arête sans s'enfoncer, puis se range.
+  const planches = enPlace()[0]!
+  const abattue = { ...depart, emplacements: [...depart.emplacements, { ...posee, solidite: 0, etat: 'vide' as const }] }
+  montrer(module, abattue, 10)
+  expect([planches.rotation.x > 0, planches.position.y > 0]).toEqual([true, true])
+  montrer(module, abattue, 120)
+  expect([planches.visible, planches.rotation.x, planches.position.y]).toEqual([false, 0, 0])
+  // Détruite, elle laisse ses planches et sa tache d'ombre ; un mur montre un mur.
+  const mur = { ...posee, nom: 'pose-2', volume: { ...volume, centre: [66.5, 1.5, 13.5] as Volume['centre'] }, sorte: 'mur' }
+  montrer(module, { ...depart, emplacements: [...depart.emplacements, { ...posee, solidite: 0, etat: 'vide' as const }, mur] }, 120)
+  const visibles = (x: number) => scene.getObjectsByProperty('visible', true).filter((o) => o.parent?.visible && o.parent.name !== 'fantome' && o.parent.position.x === x && (o as THREE.Mesh).isMesh).map((o) => o.name).sort()
+  expect([visibles(60.5), visibles(66.5)]).toEqual([['', 'barricade-detruite'], ['', 'mur']])
+  module.nouvellePartie!()
+  montrer(module, depart, 1)
+  expect([enPlace().length, vus(scene)]).toEqual([0, avant])
 }, 60_000)
 
 test('les trous de balle partent avec le cassable qui les portait, les autres restent', async () => {

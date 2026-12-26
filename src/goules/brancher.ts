@@ -7,7 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { clone as copier } from 'three/addons/utils/SkeletonUtils.js'
 import type { ImageDuJeu, Module, Socle } from '../jeu/modules.ts'
 import { chargerCommun } from '../objets/quartier.ts'
-import { distanceAuVolume, type Pave } from '../partie/decor.ts'
+import { distanceAuVolume, type Pave, type Volume } from '../partie/decor.ts'
 import type { TypeEnnemi } from '../partie/ennemis.ts'
 import { MAX_ENNEMIS } from '../partie/navigation.ts'
 import type { Etat, Evenement } from '../partie/partie.ts'
@@ -380,16 +380,16 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   // shortcut: ce qui casse ou se dresse après la mort ne change plus sa chute ; à revoir si cela se voit en jeu.
   function autour({ racine: { position, rotation }, individu: { taille } }: Corps, etat: Etat): Solide[] {
     const inverse = new THREE.Quaternion().setFromEuler(rotation).invert()
-    const poses: Pick<Pave, 'centre' | 'taille' | 'pente' | 'penteNord'>[] = [
-      ...etat.emplacements.filter((e) => e.solidite > 0).map((e) => decor.emplacements![e.nom]!),
+    const poses: (Pick<Pave, 'centre' | 'taille' | 'pente' | 'penteNord'> & Volume)[] = [
+      ...etat.emplacements.filter((e) => e.solidite > 0).map((e) => e.volume),
       ...etat.bidons.filter((b) => b.etat !== 'explose').map((b) => decor.bidons![b.nom]!),
     ]
-    return [...decor.paves, ...poses]
+    return [...(decor.paves as typeof poses), ...poses]
       .filter((pave) => distanceAuVolume(position, pave) < PORTEE_AU_SOL + PORTEE_PAR_METRE * Math.max(0, position.y))
-      .map(({ centre, taille: cotes, pente = 0, penteNord = 0 }) => ({
+      .map(({ centre, taille: cotes, pente = 0, penteNord = 0, lacet = 0 }) => ({
         centre: vecteur.set(...centre).sub(position).applyQuaternion(inverse).divideScalar(taille).toArray(),
         demi: cotes.map((c) => c / 2 / taille) as Triplet,
-        rotation: tour.setFromEuler(angles.set(penteNord, 0, pente)).premultiply(inverse).toArray() as Solide['rotation'],
+        rotation: tour.setFromEuler(angles.set(penteNord, lacet, pente)).premultiply(inverse).toArray() as Solide['rotation'],
       }))
   }
 

@@ -7,8 +7,8 @@ test('npm run carte : le panier est joignable de partout, par deux chemins, et l
   expect(stderr).toBe('')
   expect(stdout).toContain('Tous les seuils sont tenus.')
   expect(stdout).not.toContain('CASSÉ')
-  // Les trois états de la carte sont mesurés, et la contre-épreuve coupe bien les douze zones closes de murs.
-  expect(stdout.match(/0 sans chemin jusqu'au panier/g)).toHaveLength(3)
+  // Les deux états de la carte sont mesurés, et la contre-épreuve coupe bien les douze zones closes de murs.
+  expect(stdout.match(/0 sans chemin jusqu'au panier/g)).toHaveLength(2)
   expect(stdout).toContain('12 zones sur 16 sont coupées du panier')
   expect(stdout).toMatch(/35 liaisons du plan .* fermées une à une : 0 zone coupée du panier/)
   expect(status).toBe(0)

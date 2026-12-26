@@ -55,14 +55,12 @@ dire(`Sortie de \`npm run carte\` du ${new Date().toISOString().slice(0, 10)}. L
 {
   const navigation = await creerNavigation(XIGUAN)
   const cassables = Object.keys(XIGUAN.cassables ?? {})
-  const barricades = Object.keys(XIGUAN.emplacements ?? {}).filter((nom) => !cassables.includes(nom))
   dire(`## De partout jusqu'au panier\n`)
   for (const [titre, fermees] of [
-    ['Cassables debout, aucune barricade (le début d’une partie)', cassables],
-    ['Cassables debout, les quatre barricades posées', [...cassables, ...barricades]],
-    ['Tout cassé, aucune barricade', []],
+    ['Cassables debout (le début d’une partie)', cassables],
+    ['Tout cassé', []],
   ] as const) {
-    for (const nom of [...cassables, ...barricades]) navigation.fermer(nom, (fermees as readonly string[]).includes(nom))
+    for (const nom of cassables) navigation.fermer(nom, (fermees as readonly string[]).includes(nom))
     const sols = solsDuPlan(navigation, XIGUAN)
     const trajets = sols.map((p) => ({ p, longueur: navigation.chemin(p, PANIER) }))
     const coupes = trajets.filter((t) => t.longueur === null)

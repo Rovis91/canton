@@ -79,7 +79,7 @@ Un endroit prévu par la carte où le joueur peut poser une construction, et nul
 _Éviter_ : slot, socle (réservé aux tourelles), entrée
 
 **Construction** :
-Ce que le joueur pose sur un emplacement avec son argent : une barricade à E2, un mur ou une tourelle à E5. Elle est intacte, abîmée ou détruite.
+Ce que le joueur pose : une barricade à E2, un mur ou une tourelle à E5. Dans l'arène de E2, sur un emplacement et contre de l'argent ; dans le quartier, où il veut et contre un kit (pose libre). Elle est intacte, abîmée ou détruite.
 _Éviter_ : bâtiment (les bâtiments sont le décor et restent debout), défense, structure
 
 **Barricade** :
@@ -94,7 +94,11 @@ Le point d'achat du quartier, au pied de la grue du quai : le joueur y inscrit s
 _Éviter_ : boutique, magasin
 
 **Kit de barricade** :
-Ce qui se commande au panier pour poser une barricade : un kit par pose, rien à payer sur l'emplacement. Avec le panier, une barricade ne se répare pas.
+Ce qui se commande au panier pour poser une barricade de 3 m de large : un kit par pose. Avec le panier, une barricade ne se répare pas.
+
+**Pose libre** :
+Poser une construction n'importe où sur un sol plat du quartier, entre deux vagues. L'**aperçu** la montre d'abord là où elle irait, en blanc transparent, en rouge si elle ne peut pas s'y poser.
+_Éviter_ : craft, fantôme (dans le jeu)
 
 **Point d'achat** :
 Un endroit de la carte où le joueur dépense son argent, pendant l'intermède, debout dans son carré. Dans l'arène de E2 : l'armurerie et l'infirmerie, où l'on achète armes, munitions, soins, armure et atouts, une construction se payant sur son emplacement. Dans le quartier : le panier, seul, où tout se commande, kits de barricade compris.
@@ -111,7 +115,7 @@ Ce que le joueur demande par le panier : armes, munitions, soins, armure, atouts
 _Éviter_ : courses
 
 **Kit** :
-Une construction livrée par le panier, que le joueur pose ensuite sur un emplacement : barricade, mur, tourelle.
+Une construction livrée par le panier, que le joueur pose ensuite où il veut : barricade, mur, tourelle.
 
 **Carré** :
 Le marquage au sol d'un point d'achat, 4 m de côté autour de sa borne. « Dans le carré » : les pieds du joueur dedans, à son niveau.

@@ -37,15 +37,34 @@ export interface Boite {
 /** « Au même niveau » (spec E2) : 1,5 m au plus entre les pieds du joueur et le sol d'un carré d'achat, d'une boîte ou d'un emplacement. */
 export const MEME_NIVEAU = 1.5
 
-/** Le volume d'une barricade debout, posé sur le sol de son emplacement : un pavé droit. */
-export type Volume = Pick<Pave, 'centre' | 'taille'>
+/** Le volume d'une barricade debout, posé sur son sol : un pavé droit, tourné de `lacet` radians autour de la verticale (0 : aligné sur les axes). */
+export type Volume = Pick<Pave, 'centre' | 'taille'> & { lacet?: number }
 
-/** Distance au sol d'un point au volume d'une barricade : 0 à sa verticale. */
-export function distanceAuVolume({ x, z }: { x: number; z: number }, { centre, taille }: Volume): number {
-  return Math.hypot(Math.max(0, Math.abs(x - centre[0]) - taille[0] / 2), Math.max(0, Math.abs(z - centre[2]) - taille[2] / 2))
+/** Un vecteur au sol tourné de cet angle, dans le sens de `rotation.y` de Three.js. */
+const tourne = (x: number, z: number, angle: number): [number, number] => [Math.cos(angle) * x + Math.sin(angle) * z, Math.cos(angle) * z - Math.sin(angle) * x]
+
+/** Le point d'un volume le plus proche de cet endroit. */
+export function auPlusPres([x, y, z]: readonly number[], { centre, taille, lacet = 0 }: Volume): [number, number, number] {
+  const borne = (v: number, axe: 0 | 1 | 2) => Math.min(Math.max(v, -taille[axe] / 2), taille[axe] / 2)
+  const [lx, lz] = tourne(x! - centre[0], z! - centre[2], -lacet)
+  const [dx, dz] = tourne(borne(lx, 0), borne(lz, 2), lacet)
+  return [centre[0] + dx, centre[1] + borne(y! - centre[1], 1), centre[2] + dz]
 }
 
-/** La distance à laquelle une demi-droite entre dans un volume, ou null si elle le manque ; 0 quand elle part de dedans. */
+/** Les quatre coins au sol d'un volume, grossi de `marge` tout autour, dans l'ordre du tour. */
+export const coins = ({ centre, taille, lacet = 0 }: Volume, marge = 0): [number, number][] =>
+  ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([sx, sz]) => {
+    const [x, z] = tourne(sx * (taille[0] / 2 + marge), sz * (taille[2] / 2 + marge), lacet)
+    return [centre[0] + x, centre[2] + z]
+  })
+
+/** Distance au sol d'un point au volume d'une barricade : 0 à sa verticale. */
+export function distanceAuVolume({ x, z }: { x: number; z: number }, volume: Volume): number {
+  const [px, , pz] = auPlusPres([x, 0, z], volume)
+  return Math.hypot(x - px, z - pz)
+}
+
+/** La distance à laquelle une demi-droite entre dans un volume aligné sur les axes (cassable, bidon), ou null si elle le manque ; 0 quand elle part de dedans. */
 export function distanceAuRayon(origine: readonly number[], direction: readonly number[], { centre, taille }: Volume): number | null {
   let [entree, sortie] = [0, Infinity]
   for (const axe of [0, 1, 2]) {
@@ -134,7 +153,7 @@ export interface Decor {
     /** La boucle que suivent l'économe et le coureur, chaque point à la hauteur de son sol. */
     boucle: Point[]
     /** Les recoins du campeur : où il se tient, ce qu'il regarde, la barricade qu'il entretient et d'où il la pose. Sa graine choisit le sien. */
-    recoins: { ou: Point; regard: { x: number; z: number }; barricade: string; devant: Point }[]
+    recoins: { ou: Point; regard: { x: number; z: number }; /** Un emplacement du décor, ou les pièces qu'il pose lui-même. */ barricade: string | { x: number; z: number; lacet: number }[]; devant: Point }[]
   }
   /** Le circuit du robot de mesure, tour par tour (le premier porte le numéro 0). */
   circuit?: (tour: number) => Jalon[]

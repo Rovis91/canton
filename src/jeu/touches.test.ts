@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { CHIFFRES, TOUCHES, commandeChiffre, commandesClavier, rangDeMolette, tourner } from './touches.ts'
+import { CHIFFRES, TOUCHES, commandeChiffre, commandesClavier, lacetDePose, rangDeMolette, tourner } from './touches.ts'
 
 test('les touches sont lues par position (codes physiques)', () => {
   expect(TOUCHES).toMatchObject({ KeyW: 'avancer', KeyS: 'reculer', KeyA: 'gauche', KeyD: 'droite', ShiftLeft: 'sprint', Space: 'saut', KeyR: 'recharger', KeyF: 'frapper', KeyE: 'interagir' })
@@ -52,4 +52,9 @@ test('la rotation de la vue est proportionnelle à la sensibilité', () => {
     expect(b.tangage).toBeCloseTo(a.tangage * sensibilite, 10)
   }
   expect(a.lacet).toBeCloseTo(-0.24, 10) // 0,002 radian par pixel à la sensibilité 1
+})
+
+test('la barricade en main fait face au joueur, au cran de 15 degrés près, et la molette la tourne d’un cran', () => {
+  const degres = (vue: number, crans: number) => Math.round((lacetDePose((vue * Math.PI) / 180, crans) * 180) / Math.PI)
+  expect([degres(4, 0), degres(8, 0), degres(4, 1), degres(-4, -2)]).toEqual([0, 15, 15, -30])
 })
