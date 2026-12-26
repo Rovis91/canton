@@ -32,6 +32,7 @@ Critères V1 à V8 de `docs/V1.md`, nuit du 2026-12-26. Tout est relevé dans la
 | F tenue | La vague 1 part |
 | Ne plus bouger | Mort vague 1, écran de fin, « Rejouer » ouvre une partie neuve sans repasser l'ouverture |
 | Changer d'arme | Un joueur automatique, qui n’envoie que des touches et des mouvements de souris, a survécu cinq vagues en difficulté A et en accéléré : fusil de chasse commandé, livré à la vague suivante, puis molette, molette, 1, 2 : fusil, pistolet, fusil, pistolet, fusil |
+| 3, E, Maj (par le relecteur, `da16b56`) | Fusil d'assaut en main ; barricade posée devant un cadre orange ; course |
 
 Console : aucune erreur, aucun avertissement.
 
@@ -48,5 +49,5 @@ Robot « coureur », difficulté B, version `760ec1e`, page construite avec le q
 | V4 images en retard | ≤ 5 %, trente goules | Machine au calme : 0,6 à 3,3 % (`mesures-objets.md`), tenu. Machine occupée par d'autres travaux : 9 % puis 3,8 % en image allégée à 06 h 49, jusqu'à 80 % quand une autre page dessine en même temps. L'écran du porteur reste à mesurer |
 | V5 style commun | contrôle vert | `outils/style.test.ts` vert, décor, armes et goules |
 | V6 poids compressé | < 15 Mo | 13,69 Mo sur `da16b56` (15,09 avant l’allègement des images) |
-| V7 licences | chaque fichier de tiers | `licences-autres.txt` porte la source de chaque son, du corps et des mouvements ; un test compare la liste aux registres `SONS.md` et `ASSETS.md` et exige CC0 |
+| V7 licences | chaque fichier de tiers | `licences-autres.txt` porte la source de chaque son, du corps et des mouvements ; un test compare la liste aux registres `SONS.md` et `ASSETS.md` et exige CC0. **Une réserve, à lever avant de publier** : `tir.wav` est affiché CC0 mais d'origine douteuse ; gardé parce que le porteur a refusé son remplacement |
 | V8 mise en ligne | contrôles du flux | Dans une copie propre du commit : tests, construction, deux fichiers de licences présents, `version.txt` égal au commit, chemins relatifs. `npm ci` et l'envoi n'ont pas été lancés ; rien n'est publié |

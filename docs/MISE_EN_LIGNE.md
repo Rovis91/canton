@@ -4,6 +4,8 @@ Pour le porteur. Tout est prêt dans le dépôt, mais **rien n'est en ligne** ta
 
 Une fois en ligne, le jeu est visible par toute personne qui a l'adresse. La page demande aux moteurs de recherche de ne pas la référencer. Le dépôt du projet est déjà public sur GitHub : son code, et le compte rendu de chaque publication, sont visibles de tous.
 
+**À régler avant** : le son du tir du pistolet (`src/jeu/tir.wav`) est d'origine douteuse (`SONS.md`, « Tir actuel du jeu »). Il ne doit pas être publié ; son remplaçant, le « pistolet A », attend l'accord du porteur.
+
 ## 1. Autoriser la mise en ligne (une seule fois)
 
 1. Connecté à ton compte GitHub, ouvre <https://github.com/Rovis91/canton/settings/pages>.

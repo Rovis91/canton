@@ -213,7 +213,8 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
 
   // Les ennemis : des blocs debout créés à la demande, un par ennemi en jeu, à la taille de son type : ce qu'on voit est ce
   // qu'une balle touche. L'habillage vient à E6.
-  const ennemis: THREE.Mesh<THREE.CylinderGeometry, THREE.MeshLambertMaterial>[] = []
+  // Sans ombre : ils se voient encore quand le décor habillé a retiré la lumière et que les goules n'ont pas chargé.
+  const ennemis: THREE.Mesh<THREE.CylinderGeometry, THREE.MeshBasicMaterial>[] = []
   const debout = ({ rayon, hauteur }: (typeof TYPES)[TypeEnnemi]) => new THREE.CylinderGeometry(rayon, rayon, hauteur, 20)
   const formes: Record<TypeEnnemi, THREE.CylinderGeometry> = { goule: debout(TYPES.goule), brute: debout(TYPES.brute) }
 
@@ -323,7 +324,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
       for (let i = 0; !remplacees.has('ennemis') && i < Math.max(ennemis.length, etat.ennemis.length); i++) {
         let bloc = ennemis[i]
         if (!bloc) {
-          bloc = ennemis[i] = new THREE.Mesh(formes.goule, new THREE.MeshLambertMaterial())
+          bloc = ennemis[i] = new THREE.Mesh(formes.goule, new THREE.MeshBasicMaterial())
           scene.add(bloc)
         }
         const ennemi = etat.ennemis[i]

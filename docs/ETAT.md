@@ -14,6 +14,9 @@ Section de la session d'assemblage (celle de E4). Cahier de la nuit : `docs/V1.m
 - **L'échantillon de E3** (`src/echantillon/`) suit les règles d'avant la carte : gardé, sorti de la vérification de types et des tests. Seul `poids.ts` sert encore.
 - **`CLAUDE.md`** : les branches des autres sessions y ajoutaient deux lignes (« et court : une page longue, il la lit en diagonale » ; « Créer un décor, y poser un objet… → `docs/METHODE_DECORS.md` »). Laissées de côté : c'est au porteur de changer ce fichier.
 
+- **Relecture finale (V9)**, sceptique neuf, 2026-12-26 : FAIL sur `d022a3b`, un bloquant de publication : `tir.wav`, origine douteuse, que le porteur a refusé de remplacer. Gardé, et dit en clair dans le mode d'emploi et `MISE_EN_LIGNE.md` comme condition avant de publier. Gênants corrigés : image allégée mise par le jeu et retenue pour toujours, ennemis noirs si les goules ne chargent pas, mesure lancée puis partie reprise. La tête des goules plongeait pendant le signal : corrigé par leur session.
+- **Mineurs laissés** : en fenêtre basse (vers 620 points de haut), le papier de commande recouvre le bandeau de vague ; papier ouvert, un message du bas peut le chevaucher (1280 × 720) ; main gauche des goules rayée de près ; des chemins de la machine du porteur dans les documents du dépôt public.
+
 ### Décisions prises sans le porteur (nuit du 2026-12-26, toutes réversibles)
 
 | Décision | Pourquoi | Pour la défaire |
