@@ -64,6 +64,11 @@ test('avant le premier geste, rien, et aucune sortie ouverte ; le volume est cel
   activation.hasBeenActive = false
   menu.bruit('survol')
   expect([joues, contextes]).toEqual([[], []])
+  // Un navigateur qui ne sait pas le dire : une erreur ici débrancherait tout le son du jeu.
+  vi.stubGlobal('navigator', {})
+  menu.bruit('choix')
+  expect([joues, contextes]).toEqual([[], []])
+  vi.stubGlobal('navigator', { userActivation: activation })
   activation.hasBeenActive = true
   menu.bruit('choix')
   menu.volume(0.5)

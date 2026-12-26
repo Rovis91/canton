@@ -20,8 +20,8 @@ export function creerMenu() {
       void fetch(adresse).then((r) => r.arrayBuffer()).then((b) => decodeur.decodeAudioData(b)).then((tampon) => tampons.set(adresse, tampon), () => console.warn('Son non chargé :', adresse))
 
   function jouer(nom: NomSon, dans = 0) {
-    // Avant un premier clic ou une première touche, le navigateur refuse tout son.
-    if (!navigator.userActivation.hasBeenActive) return
+    // Avant un premier clic ou une première touche, le navigateur refuse tout son. Un vieux Firefox ne sait pas le dire : pas de bruits de menu, mais le jeu garde les siens.
+    if (!navigator.userActivation?.hasBeenActive) return
     const prises = BANQUE[nom].a!
     const { adresse, sonie } = prises[Math.floor(Math.random() * prises.length)]!
     const buffer = tampons.get(adresse)
