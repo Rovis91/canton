@@ -47,7 +47,7 @@ DEFAUT = dict(taille=1.66, maigre=1.0, carrure=1.0, voute=10, plaques=0.45, tabl
               allure=dict(marche=(36, 21, 42, 8, 14, 1.0, .5), course=(16, 32, 78, 30, 30, .45, .2)), marche=(0.7, 1.3), course=(2.3, 4.0))
 GOULES = {
     # un homme du marché : chemise à brandebourgs, tablier, chaussons de toile. Voûté, il traîne la jambe droite.
-    "base": dict(genere=dict(gender=1.0, age=.9, muscle=.3, weight=.22, proportions=.4, height=.42), pied=.72, tris=(8000, 30000), octets=1_500_000),
+    "base": dict(genere=dict(gender=1.0, age=.9, muscle=.3, weight=.22, proportions=.4, height=.42), pied=.72, tris=(8000, 34000), octets=1_500_000),
     # une femme sèche et vive, ramassée sur ses jambes : gilet sans manches, pantalon noué sous le genou, chiffon au cou.
     "rapide": dict(taille=1.6, maigre=.88, carrure=.88, voute=16, plaques=.5, tablier=False, chiffon="cou", graine=11, manches="sans", court=True,
                    bandes=True, cheveux="queue", motif="uni", bras=1.05, peaux={"_g": "plaques", "_d": "plaques"}, hanches=1.06, bouffant=1.18,
@@ -551,15 +551,14 @@ CASES = dict(peau="peau", chemise="chemise", pantalon="pantalon", tablier="lin",
 def generer(c):
     """Le corps du générateur libre, ramené au contrat des goules : à la taille, au repos (bras à 22°, jambes droites, doigts crochus),
     avec leurs 20 os. Le générateur donne 53 os : le dos en trois, les doigts, les orteils ; on les fond dans les nôtres.
-    La mâchoire n'est pas dans son squelette de jeu : on la lit dans son squelette complet. Rend (corps, squelette, atlas)."""
+    La mâchoire n'est pas dans son squelette de jeu : on la lit dans son squelette complet. Rend (corps, squelette, atlas, corps nu)."""
     import importlib
     vl = bpy.context.view_layer
     bpy.ops.preferences.addon_enable(module=MPFB)
     assert MPFB in bpy.context.preferences.addons, "le greffon MPFB 2 manque : blender --online-mode --command extension install mpfb --enable"
     humain, cibles, sortie = (getattr(importlib.import_module(f"{MPFB}.services.{n_.lower()}"), n_) for n_ in ("HumanService", "TargetService", "ExportService"))
     dossier = os.path.join(os.path.dirname(importlib.import_module(MPFB).__file__), "data", "rigs", "standard")
-    corps = humain.create_human(mask_helpers=True, detailed_helpers=True, extra_vertex_groups=True, feet_on_ground=True, scale=0.1,
-                                macro_detail_dict={**c["genere"], "cupsize": .5, "firmness": .5, "race": dict(asian=1.0, caucasian=0.0, african=0.0)})
+    corps = humain.create_human(macro_detail_dict={**c["genere"], "cupsize": .5, "firmness": .5, "race": dict(asian=1.0, caucasian=0.0, african=0.0)})
     cibles.bake_targets(corps)
     humain.add_builtin_rig(corps, "game_engine", import_weights=True)
     ao = corps.parent
@@ -687,6 +686,7 @@ def generer(c):
     ao.name = arm.name = "squelette"
     corps.name = corps.data.name = "corps"
     corps.modifiers.new("squelette", "ARMATURE").object = ao
+    nu = [v.co.copy() for v in V], poids  # le corps nu : c'est lui que la chute mesure, pas ses vêtements
     habiller(corps, arm, c, yeux)
 
     # --- provisoire : une couleur unie par pièce (une case de l'image chacune), en attendant les matières du style commun
@@ -706,7 +706,12 @@ def generer(c):
     image.pack()
     corps.data.materials.clear()
     matiere(corps, image)
-    return corps, ao, atlas
+    for o in (corps, corps.data, ao, arm):  # les réglages que le générateur laisse sur ses objets n'ont rien à faire dans le fichier
+        for k in [pr.identifier for pr in o.bl_rna.properties if pr.identifier.startswith(("MPFB_", "Mh"))]:
+            o.property_unset(k)
+        for k in list(o.keys()):
+            del o[k]
+    return corps, ao, atlas, nu
 
 
 def habiller(corps, arm, c, yeux):
@@ -740,7 +745,7 @@ def habiller(corps, arm, c, yeux):
         d = b - a
         return p - (a + d * max(0.0, min(1.0, (p - a).dot(d) / d.length_squared)))
 
-    def tomber(v, rayon_, ecart):  # le tissu ne colle pas : au moins « ecart » de la peau, et pas plus près de l'axe que « rayon_ »
+    def tomber(rayon_, ecart):  # le tissu ne colle pas : au moins « ecart » de la peau, et pas plus près de l'axe que « rayon_ »
         r = ecart.length
         return ecart * (max(r + .012 * H, rayon_) / r - 1)
 
@@ -784,7 +789,7 @@ def habiller(corps, arm, c, yeux):
         p, s = v.co, 1 if v.co.x > 0 else -1
         a = hanche["_g" if s > 0 else "_d"]
         large = (.094 - .014 * (fourche - p.z) / (fourche - .2 * H)) * H * c["bouffant"]
-        droit = tomber(v, large, Vector((p.x - a.x, p.y - a.y, 0)))
+        droit = tomber(large, Vector((p.x - a.x, p.y - a.y, 0)))
         k = marche_douce(fourche - .02 * H, fourche + .07 * H, p.z)  # au-dessus de la fourche, il suit le bassin
         d = droit * (1 - k) + N[v] * .016 * H * k
         d.x = s * max(s * (p.x + d.x), .004 * H) - p.x  # une jambe ne traverse pas l'autre
@@ -810,26 +815,28 @@ def habiller(corps, arm, c, yeux):
         p, g = v.co, cote(v)
         torse, bras_ = part(v, "ventre", "poitrine", "bassin", "cuisse"), part(v, "bras", "avantbras")
         e = Vector((p.x - dos.x, p.y - dos.y, 0))
-        ample = 1 / math.hypot(e.x / (.178 * H * c["carrure"] * c["maigre"]), e.y / (.128 * H * c["maigre"])) if e.length else 1  # une ellipse autour du dos
+        ample = 1 / math.hypot(e.x / (.178 * H), e.y / (.128 * H)) if e.length else 1  # une ellipse autour du dos
         k = 1 - marche_douce(1.12 * H, 1.26 * H, p.z)  # sous les aisselles elle tombe droit ; aux épaules elle suit le corps
-        d = (tomber(v, e.length * ample, e) * k + N[v] * .012 * H * (1 - k)) * torse
+        d = (tomber(e.length * ample, e) * k + N[v] * .016 * H * (1 - k)) * torse
         e = autour(p, arm.bones["bras" + g].head_local, coude[g]) if (p - coude[g]).dot(arm.bones["avantbras" + g].vector) < 0 else autour(p, coude[g], arm.bones["avantbras" + g].tail_local)
-        d += tomber(v, .05 * H * c["bras"], e) * bras_
+        d += tomber(.05 * H, e) * bras_
         return d + N[v] * .012 * H * max(0.0, 1 - torse - bras_)
 
-    sous_chemise, chemise = piece("chemise", couvre_chemise, pousse_chemise, 4)
+    def plisser(tissu, haut):  # le tissu pend en plis droits sous la poitrine et le long des jambes, et se casse en anneaux sur les manches
+        for n, v in tissu.items():
+            p = n.co
+            a = dos if haut or p.z > fourche else hanche[cote(v)]
+            tour = math.atan2(p.x - a.x, a.y - p.y)
+            pend = .6 * math.sin(tour * 7 + 3 * frange(p, 2.5)) + .4 * math.sin(tour * 13 + 5 * frange(p + Vector((3, 0, 0)), 2))
+            pend *= marche_douce(1.3 * H, 1.1 * H, p.z) if haut else 1  # rien sur les épaules
+            casse = math.sin(p.z / H * 80 + 4 * frange(p, 3))
+            bras_ = part(v, "bras", "avantbras")
+            n.co += N[v] * H * (.008 * pend * (1 - bras_) + .005 * casse * bras_)
+            dehors[v] = n.co.copy()
 
-    # --- les plis : le tissu pend en plis droits sous la poitrine et le long des jambes, et se casse en anneaux sur les manches
-    for n, v in list(pantalon.items()) + list(chemise.items()):
-        p = n.co
-        a = hanche[cote(v)] if n in pantalon and p.z < fourche else dos
-        tour = math.atan2(p.x - a.x, a.y - p.y)
-        pend = .6 * math.sin(tour * 7 + 3 * frange(p, 2.5)) + .4 * math.sin(tour * 13 + 5 * frange(p + Vector((3, 0, 0)), 2))
-        pend *= marche_douce(1.3 * H, 1.1 * H, p.z) if n in chemise else 1  # rien sur les épaules
-        casse = math.sin(p.z / H * 80 + 4 * frange(p, 3))
-        bras_ = part(v, "bras", "avantbras")
-        n.co += N[v] * H * (.008 * pend * (1 - bras_) + .005 * casse * bras_)
-        dehors[v] = n.co.copy()
+    plisser(pantalon, False)  # avant la chemise : elle passe par-dessus le pantalon plissé
+    sous_chemise, chemise = piece("chemise", couvre_chemise, pousse_chemise, 4)
+    plisser(chemise, True)
 
     # --- le tablier des gens du marché : une toile cousue à part, qui pend à plat de la taille aux genoux, déchirée en biais ; son lien fait le tour
     if c["tablier"]:
@@ -844,7 +851,7 @@ def habiller(corps, arm, c, yeux):
 
         for i in range(nx):
             x = (-.135 + .27 * i / (nx - 1)) * H
-            bas = .5 + .17 * i / nx + .02 * frange(Vector((x, 0, 0)), 14)  # le bas, déchiré en biais
+            bas = .5 + .17 * i / (nx - 1) + .02 * frange(Vector((x, 0, 0)), 14)  # le bas, déchiré en biais
             for j in reversed(range(nz)):  # de la taille vers le bas : la toile pend, elle ne revient jamais en arrière
                 z = (bas + (.975 - bas) * j / (nz - 1)) * H
                 pres = sorted(face_, key=lambda vd: (vd[1].x - x) ** 2 + (vd[1].z - z) ** 2)[:4]
@@ -992,14 +999,14 @@ def tubes(nom, c):
     attacher(corps, K.poids)
     corps.parent = ao
     corps.modifiers.new("squelette", "ARMATURE").object = ao
-    return corps, ao, atlas
+    return corps, ao, atlas, None
 
 
 def fabriquer(nom, c):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene, vl = bpy.context.scene, bpy.context.view_layer
     scene.render.fps = IPS
-    corps, ao, atlas = generer(c) if c["genere"] else tubes(nom, c)
+    corps, ao, atlas, nu = generer(c) if c["genere"] else tubes(nom, c)
     arm = ao.data
     OS = [b.name for b in arm.bones]
     PTS = [v.co.copy() for v in corps.data.vertices]  # au repos
@@ -1208,7 +1215,7 @@ def fabriquer(nom, c):
     rayons = {}
     for n_ in OS:
         tete, axe = arm.bones[n_].head_local, arm.bones[n_].tail_local - arm.bones[n_].head_local
-        liste = [((p - tete) - axe * ((p - tete).dot(axe) / axe.length_squared)).length for p, w in zip(PTS, POIDS) if w.get(n_, 0) > .5]
+        liste = [((p - tete) - axe * ((p - tete).dot(axe) / axe.length_squared)).length for p, w in zip(*(nu or (PTS, POIDS))) if w.get(n_, 0) > (.3 if nu else .5)]
         rayons[n_] = round(float(np.percentile(liste, 80)), 3) if liste else 0.03
     ao["rayons"] = json.dumps(rayons)
     utiliser(None)
