@@ -32,9 +32,11 @@ Ce volet refuse le verrou du pointeur et, quand il est caché, ne dessine aucune
    ```
 3. `history.replaceState(null, '', '/')`, ou `'/?robot=20'` pour le robot sur circuit.
 4. Récupère `/` par `fetch`, pose son DOM (`DOMParser`, `document.importNode`, remplacement de `document.documentElement`) et recrée les balises `<script>` pour qu'elles s'exécutent.
-5. Attends que `window.canton` existe et que le bouton `#jouer` soit actif : jusqu'à 30 s ; au-delà, c'est un constat, la page ne démarre pas.
+5. Attends que `window.canton` existe et que le premier bouton de `.menu` porte `aria-disabled="false"` : jusqu'à 30 s ; au-delà, c'est un constat, la page ne démarre pas.
 6. Bouchonne le verrou du pointeur : `document.pointerLockElement` (getter), `canvas#scene.requestPointerLock` (pose le verrou et émet `pointerlockchange` sur `document`), `document.exitPointerLock`.
 7. Fabrique les événements : `KeyboardEvent` sur `window` avec `code` (codes de `src/jeu/touches.ts`), `MouseEvent` `mousedown` et `mouseup` sur `document` (bouton 0 : tir), `mousemove` avec `movementX`.
+
+Chrome piloté hors du volet : règles dans `docs/WORKFLOW.md`, « Outils de la machine ».
 
 `window.canton` est l'objet `diagnostic` de `src/jeu/main.ts`.
 

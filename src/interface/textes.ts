@@ -1,0 +1,58 @@
+// Ce que l'interface écrit. Le chinois, en caractères traditionnels, n'a été relu par personne qui le lise : à faire avant toute publication.
+import type { Article } from '../partie/achats.ts'
+import type { NomArme } from '../partie/arme.ts'
+
+export const NOMS: Record<NomArme | Article, string> = {
+  pistolet: 'Pistolet',
+  chasse: 'Fusil de chasse',
+  assaut: 'Fusil d’assaut',
+  munitions: 'Munitions',
+  soins: 'Soins',
+  armure: 'Armure',
+  mainsSures: 'Mains sûres',
+  cuirEpais: 'Cuir épais',
+  bricoleur: 'Bricoleur',
+  kit: 'Kit de barricade',
+  grenades: 'Grenades',
+}
+export const EFFETS: Record<Article, string> = {
+  chasse: 'arrive chargé',
+  assaut: 'arrive chargé',
+  munitions: 'remplit toutes les armes',
+  soins: 'rend toute la vie',
+  armure: 'armure complète',
+  mainsSures: 'recharger plus vite',
+  cuirEpais: 'plus de vie, pour toute la partie',
+  bricoleur: 'barricades moins chères',
+  kit: 'à poser dans un cadre vide',
+  grenades: 'par deux, quatre au plus sur toi',
+}
+export const PRODUITS: Record<Article, string> = { chasse: '獵槍', assaut: '突擊步槍', munitions: '彈藥', soins: '傷藥', armure: '護甲', mainsSures: '穩手', cuirEpais: '厚皮', bricoleur: '巧匠', kit: '路障木料', grenades: '手榴彈' }
+
+export const TOUCHES = [
+  ['Z Q S D', 'marcher', '行走'],
+  ['Maj', 'courir', '奔跑'],
+  ['Espace', 'sauter', '跳躍'],
+  ['Clic gauche', 'tirer', '射擊'],
+  ['Clic droit', 'viser', '瞄準'],
+  ['R', 'recharger', '裝彈'],
+  ['1 2 3, molette', 'changer d’arme', '換槍'],
+  ['F', 'frapper', '揮槌'],
+  ['G', 'lancer une grenade', '投彈'],
+  ['F, au gong', 'appeler la vague', '敲鑼'],
+  ['E, à la grue', 'commander', '訂貨'],
+  ['E, au cadre vide', 'poser une barricade', '設障'],
+  ['Échap', 'pause', '暫停'],
+] as const
+
+/** « 1 240 » : une espace insécable tous les trois chiffres. */
+export const nombre = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, ' ')
+
+/** Un nombre en chiffres chinois, de 0 à 99 ; au-delà, en chiffres arabes. */
+export function chiffresChinois(n: number) {
+  const chiffre = (c: number) => '零一二三四五六七八九'[c]!
+  if (n > 99) return String(n)
+  if (n < 10) return chiffre(n)
+  const [dizaines, unites] = [Math.floor(n / 10), n % 10]
+  return `${dizaines > 1 ? chiffre(dizaines) : ''}十${unites ? chiffre(unites) : ''}`
+}

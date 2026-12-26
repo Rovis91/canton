@@ -4,8 +4,6 @@
   --pale: #b3b1a3;
   /* L'orange est réservé à ce qui sert : la peinture antirouille du quai (docs/EPOQUE.md). */
   --orange: #e8833a;
-  --papier: #d9cfb4;
-  --sang: #b8322a;
   --fond: rgb(16 19 19 / 80%);
 }
 
@@ -67,13 +65,8 @@ small {
   }
 }
 
-/* --- En jeu --- */
-#jeu > * {
-  position: fixed;
-  pointer-events: none;
-}
-
 #viseur {
+  position: fixed;
   left: 50%;
   top: 50%;
   width: 6px;
@@ -84,438 +77,34 @@ small {
   outline: 1px solid #000;
 }
 
-#vague,
-#message,
-#invite,
-#recit {
-  left: 50%;
-  max-width: min(46rem, 90vw);
-  padding: 0.15rem 0.9rem;
-  transform: translateX(-50%);
-  border-radius: 3px;
-  background: var(--fond);
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-
-#vague {
-  top: 1rem;
-  font-size: 1.15rem;
-  white-space: nowrap;
-}
-
-#vague strong {
-  margin-right: 0.6rem;
-  font-size: 1.35rem;
-}
-
-#message {
-  top: 4.4rem;
-  font-size: 1.2rem;
-}
-
-#invite {
-  top: 60%;
-  border-left: 4px solid var(--orange);
-  font-size: 1.2rem;
-}
-
-/* Une voix, pas une consigne : en bas, en italique, sans couleur d'interaction. */
-#recit {
-  bottom: 7.5rem;
-  font-size: 1.15rem;
-  font-style: italic;
-}
-
-/* Papier de commande ouvert : ces lignes se centrent dans la place qui reste à sa droite. */
-#jeu:has(#achats:not([hidden])) :is(#message, #invite, #recit) {
-  left: calc(50% + 14.1rem);
-  max-width: calc(100vw - 32rem);
-}
-
-#message:empty,
-#invite:empty,
-#recit:empty,
-#commande:empty {
+/* Mesures, journal, version et licences : au bas de l'écran des réglages (src/interface/). */
+#interface[hidden] ~ #outils {
   display: none;
 }
 
-#joueur,
-#chargeur {
-  bottom: 1.2rem;
-  padding: 0.6rem 1rem;
-  border-radius: 3px;
-  background: var(--fond);
-  font-variant-numeric: tabular-nums;
-}
-
-#joueur {
-  left: 1.2rem;
-}
-
-.jauge {
-  display: grid;
-  grid-template-columns: 4rem 11rem 2.6rem;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.jauge i {
-  height: 0.7rem;
-  background: rgb(0 0 0 / 55%);
-}
-
-.jauge b {
-  display: block;
-  height: 100%;
-  background: var(--clair);
-  transform-origin: left;
-}
-
-.jauge output {
-  text-align: right;
-}
-
-#vie.basse b {
-  background: var(--sang);
-}
-
-#armure b {
-  background: #7f949c;
-}
-
-#bourse {
-  margin-top: 0.2rem;
-  font-size: 1.25rem;
-}
-
-#chargeur {
-  right: 1.2rem;
-  text-align: right;
-}
-
-#balles {
-  font-size: 2.1rem;
-  font-weight: 600;
-  line-height: 1.1;
-}
-
-#balles.vide {
-  color: #ff8a7d;
-}
-
-#portees {
-  color: var(--pale);
-  font-size: 0.9rem;
-}
-
-/* La commande : un papier, écrit à l'encre. */
-#achats {
-  left: 1.2rem;
-  top: 46%;
-  width: 27rem;
-  max-width: calc(100vw - 2.4rem);
-  box-sizing: border-box;
-  padding: 0.8rem 1rem 0.7rem;
-  transform: translateY(-50%);
-  border-top: 5px solid var(--orange);
-  background: var(--papier);
-  color: #2a261d;
-  box-shadow: 0 6px 24px rgb(0 0 0 / 45%);
-}
-
-#achats h2 {
-  margin: 0;
-  font-size: 1.15rem;
-}
-
-#achats > p {
-  color: #5a5342;
-  font-size: 0.9rem;
-}
-
-#achats ol {
-  margin: 0.4rem 0;
-  padding: 0;
-  list-style: none;
-}
-
-#achats li {
-  display: grid;
-  grid-template-columns: 1.8rem 1fr auto;
-  gap: 0.1rem 0.5rem;
-  padding: 0.12rem 0;
-  border-bottom: 1px solid rgb(42 38 29 / 18%);
-}
-
-#achats kbd {
-  align-self: start;
-  min-width: 1.1em;
-  border-color: #6d6550;
-  background: none;
-  color: #2a261d;
-  font-weight: 400;
-}
-
-#achats li.non kbd {
-  border-color: transparent;
-  color: inherit;
-}
-
-#achats li > b {
-  font-variant-numeric: tabular-nums;
-}
-
-#achats li small {
-  grid-column: 2 / 4;
-  margin-top: -0.25rem;
-  color: #5a5342;
-  font-size: 0.8rem;
-}
-
-#achats li.non {
-  color: #5c543f;
-}
-
-#achats li.inscrit {
-  background: rgb(232 131 58 / 28%);
-  font-weight: 600;
-}
-
-#achats li.choisi {
-  outline: 2px solid #2a261d;
-}
-
-#achats > p.total {
-  border-top: 2px solid #2a261d;
-  color: #2a261d;
-  font-size: 1.1rem;
-  font-weight: 700;
-  text-align: right;
-}
-
-#achats li.inscrit small {
-  color: #3f3929;
-}
-
-#commande {
-  left: 1.2rem;
-  bottom: 8.8rem;
-  max-width: 24rem;
-  padding: 0.15rem 0.9rem;
-  border-left: 4px solid var(--papier);
-  background: var(--fond);
-  font-size: 0.95rem;
-}
-
-/* --- L'ouverture --- */
-#ouverture {
+#outils {
   position: fixed;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 3rem;
-  background: #000;
-  text-align: center;
-  cursor: none;
-}
-
-#ouverture.descente small {
-  padding: 0.15rem 0.9rem;
+  z-index: 2;
+  left: 1rem;
+  bottom: 1rem;
+  max-width: 34rem;
+  padding: 0.4rem 0.9rem;
   border-radius: 3px;
   background: var(--fond);
-  color: inherit;
-}
-
-#ouverture.descente {
-  background: none;
-  place-content: end center;
-  padding-bottom: 2rem;
-  text-shadow: 0 1px 4px #000;
-  pointer-events: none;
-}
-
-#ligne {
-  max-width: 38rem;
-  padding: 0 1.5rem;
-  font-size: 1.6rem;
-  line-height: 1.6;
-  animation: paraitre 0.9s ease-out;
-}
-
-@keyframes paraitre {
-  from {
-    opacity: 0;
-  }
-}
-
-/* --- Les panneaux : accueil, pause, fin --- */
-#panneau {
-  position: fixed;
-  inset: 0;
-  /* Au-dessus de l'affichage du jeu. */
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: safe center;
-  gap: 0.8rem;
-  padding: 1rem;
-  box-sizing: border-box;
-  overflow-y: auto;
-  background: rgb(14 17 17 / 78%);
-  text-align: center;
-}
-
-#panneau h1 {
-  margin: 0;
-  font-size: 3.4rem;
-  font-weight: 600;
-  line-height: 1.1;
-}
-
-#panneau h1::after {
-  display: block;
-  width: 5.5rem;
-  height: 5px;
-  margin: 0.5rem auto 0;
-  background: var(--orange);
-  content: '';
-}
-
-#sous-titre {
-  max-width: 40rem;
-  font-size: 1.15rem;
-}
-
-#bilan {
-  font-size: 1.4rem;
-  white-space: pre-line;
-}
-
-#bilan:empty,
-#resultat:empty,
-#temps:empty {
-  display: none;
-}
-
-#panneau button {
-  padding: 0.75rem 2.4rem;
-  border: 0;
-  border-radius: 3px;
-  background: var(--orange);
-  color: var(--encre);
-  font: inherit;
-  font-size: 1.15rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-#panneau button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-#panneau :is(button, input, summary, a):focus-visible {
-  outline: 3px solid #fff;
-  outline-offset: 3px;
-}
-
-#panneau .bascule {
-  padding: 0.35rem 0.9rem;
-  background: #2b302e;
-  color: inherit;
-  font-size: 1rem;
-  font-weight: 400;
-}
-
-#reglages {
-  display: grid;
-  gap: 0.35rem;
-  margin-top: 0.4rem;
-}
-
-#reglages > label {
-  display: grid;
-  grid-template-columns: 5rem 14rem 3.5rem;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
-}
-
-#reglages > label.case {
-  display: flex;
-}
-
-#reglages > label > output {
-  text-align: left;
-  font-variant-numeric: tabular-nums;
-}
-
-input[type='range'],
-input[type='radio'],
-input[type='checkbox'] {
-  accent-color: var(--orange);
-}
-
-#difficulte {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-#difficulte label {
-  margin: 0 0.6rem;
-  cursor: pointer;
-}
-
-#touches {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 27rem));
-  gap: 0.15rem 1.5rem;
-  margin: 0.4rem 0 0;
-  padding: 0;
-  list-style: none;
-  text-align: left;
-}
-
-#touches li {
-  display: grid;
-  grid-template-columns: 12.5rem 1fr;
-  gap: 0.6rem;
-}
-
-#touches li > span {
-  text-align: right;
-  white-space: nowrap;
-}
-
-@media (max-width: 900px) {
-  #touches {
-    grid-template-columns: minmax(0, 30rem);
-  }
-}
-
-kbd {
-  display: inline-block;
-  min-width: 1.4em;
-  padding: 0 0.35em;
-  border: 1px solid #8a8f8c;
-  border-radius: 3px;
-  background: #2b302e;
-  font: inherit;
-  text-align: center;
-}
-
-#atelier,
-#pied {
-  color: var(--pale);
   font-size: 0.85rem;
 }
 
-#atelier summary {
+#outils summary {
   cursor: pointer;
+}
+
+#outils a {
+  color: inherit;
+}
+
+#outils :focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 3px;
 }
 
 /* Le résultat de la mesure, lu à l'écran. */
@@ -526,13 +115,9 @@ kbd {
   white-space: pre-wrap;
 }
 
-#pied a {
-  color: inherit;
-}
-
 #bandeau {
   position: fixed;
-  /* Au-dessus du panneau : l'arrêt sur une erreur s'y écrit, et le panneau revient quand la souris est rendue. */
+  /* Au-dessus de l'interface : l'arrêt sur une erreur s'y écrit. */
   z-index: 2;
   left: 0;
   right: 0;
@@ -547,10 +132,4 @@ kbd {
   padding: 0.2rem 0.8rem;
   border-radius: 3px;
   background: rgb(20 24 23 / 75%);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #ligne {
-    animation: none;
-  }
 }

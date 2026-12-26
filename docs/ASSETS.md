@@ -22,6 +22,10 @@ Aucun fichier venu d'ailleurs. Les images de matière (`src/style/images/`), les
 
 Une exception, les affiches : `outils/blender/decor/affiches/*.webp`, 19 images générées par le porteur avec ChatGPT (OpenAI) le 2026-12-26 ; prompts dans `PROMPTS.md`, même dossier. Conditions d'OpenAI lues le même jour (<https://openai.com/policies/terms-of-use/>, version Europe, 16 janvier 2026) : la propriété est à leur auteur, ne pas les présenter comme faites par un humain. Regardées une à une : aucun portrait, slogan ni emblème réel reconnaissable. Mots, usure et marques ajoutés par `papiers.py`.
 
+## Images de l'interface (issue #59)
+
+Aucun fichier venu d'ailleurs. Les papiers, écailles et gravures de `src/interface/images/` sont calculés par les scripts de `outils/blender/` (`tirage.py`, `personnages.py`, `alleger.py`), à partir des modèles du jeu.
+
 ## Animations des goules : sources examinées le 2026-12-26
 
 Demande du porteur : partir d'animations existantes à reporter sur le squelette des goules. Retenu : Mesh2Motion, quinze fichiers (tableau suivant, puis les sources examinées).

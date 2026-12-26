@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { CHIFFRES, TOUCHES, commandeChiffre, commandeDuTicket, commandesClavier, rangDeMolette, tourner } from './touches.ts'
+import { CHIFFRES, TOUCHES, commandeChiffre, commandesClavier, rangDeMolette, tourner } from './touches.ts'
 
 test('les touches sont lues par position (codes physiques)', () => {
   expect(TOUCHES).toMatchObject({ KeyW: 'avancer', KeyS: 'reculer', KeyA: 'gauche', KeyD: 'droite', ShiftLeft: 'sprint', Space: 'saut', KeyR: 'recharger', KeyF: 'frapper', KeyE: 'interagir' })
@@ -52,16 +52,4 @@ test('la rotation de la vue est proportionnelle à la sensibilité', () => {
     expect(b.tangage).toBeCloseTo(a.tangage * sensibilite, 10)
   }
   expect(a.lacet).toBeCloseTo(-0.24, 10) // 0,002 radian par pixel à la sensibilité 1
-})
-
-test('devant le panier : la molette parcourt les lignes en boucle, clic gauche ajoute, clic droit enlève, E paie, et l’arme se tait', () => {
-  const rien = { cran: 0, chiffre: null, ajoute: false, enleve: false, paie: false }
-  const muet = { acheter: null, retirer: null, valider: false, prendre: null, tir: false, viser: false, interagir: false }
-  expect(commandeDuTicket(3, 9, rien)).toEqual({ choisi: 3, commandes: muet })
-  expect(commandeDuTicket(8, 9, { ...rien, cran: 1 }).choisi).toBe(0)
-  expect(commandeDuTicket(0, 9, { ...rien, cran: -1 }).choisi).toBe(8)
-  expect(commandeDuTicket(3, 9, { ...rien, ajoute: true }).commandes).toEqual({ ...muet, acheter: 3 })
-  expect(commandeDuTicket(3, 9, { ...rien, enleve: true }).commandes).toEqual({ ...muet, retirer: 3 })
-  expect(commandeDuTicket(3, 9, { ...rien, paie: true }).commandes).toEqual({ ...muet, valider: true })
-  expect(commandeDuTicket(3, 9, { ...rien, chiffre: 0 })).toEqual({ choisi: 0, commandes: { ...muet, acheter: 0 } })
 })
