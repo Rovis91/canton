@@ -518,7 +518,7 @@ for _arme, _a in ARMES.items():
 
 FICHES = [
     dict(nom='Pistolet', modeles=['pistolet', 'pistolet-ouvert'], lieu='le panier', temps='avant, pendant',
-         pourquoi="L'arme de service d'un officier du poste du quai. Ramassée après les bombes et gardée en face quarante ans : plaquettes retaillées dans du bois, un tour de fil de fer. Le panier l'apporte.", source='décrit'),
+         pourquoi="L'arme de service d'un officier du poste du quai. Ramassée après les bombes et gardée en face quarante ans : plaquettes retaillées dans du bois, un tour de fil de fer. Le panier l'apporte.", source='supposé'),
     dict(nom='Fusil de chasse à deux canons', modeles=['chasse', 'chasse-ouvert'], lieu='le panier', temps='avant',
          pourquoi="L'arme d'un garde des récoltes, pas d'un soldat : il l'avait laissée à l'auberge le matin des bombes. Crosse fendue, serrée au fil de fer par ceux d'en face, qui l'envoient par le panier.", source='décrit'),
     dict(nom="Fusil d'assaut", modeles=['assaut', 'assaut-ouvert'], lieu='le panier', temps='pendant',

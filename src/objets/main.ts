@@ -1,5 +1,5 @@
 // Le catalogue du décor : les fiches par lieu, la liste à revoir, les réglages. Tout ce qui se dessine est dans affichage.ts.
-import { ARMES, creerAffichage, QUARTIER } from './affichage.ts'
+import { ARMES, creerAffichage, MOBILES, QUARTIER } from './affichage.ts'
 import { DEPART, lieuDe, ORDRE_DES_LIEUX, VUES, type Fiche } from './donnees.ts'
 
 declare const VERSION_DU_JEU: string
@@ -48,7 +48,7 @@ try {
 
   // --- Les fiches, dans l'ordre de la visite ---------------------------------------------------------------------------------------
   const armes = Object.keys(ARMES.armes)
-  const fiches: (Omit<Fiche, 'oeil' | 'cible'> & Partial<Fiche>)[] = [...QUARTIER.fiches, ...ARMES.fiches]
+  const fiches: (Omit<Fiche, 'oeil' | 'cible'> & Partial<Fiche>)[] = [...QUARTIER.fiches, ...MOBILES.fiches, ...ARMES.fiches]
   const visite = ORDRE_DES_LIEUX.flatMap((lieu) => fiches.filter((f) => lieuDe(f) === lieu))
   const boutons = new Map<string, HTMLButtonElement>()
   const aRevoir = lireListe()

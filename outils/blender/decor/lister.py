@@ -3,7 +3,7 @@ import json, os
 
 RACINE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
 lire = lambda *p: open(os.path.join(RACINE, *p), encoding='utf8').read()
-fiches = [f for n in ('quartier', 'armes') for f in json.loads(lire('src', 'objets', 'modeles', n + '.json'))['fiches']]
+fiches = [f for n in ('quartier', 'mobiles', 'armes') for f in json.loads(lire('src', 'objets', 'modeles', n + '.json'))['fiches']]
 DEBUT, FIN = '<!-- fiches : écrites par lister.py -->', '<!-- fin des fiches -->'
 texte = lire('docs', 'OBJETS_3D.md')
 avant, _, suite = texte.partition(DEBUT)

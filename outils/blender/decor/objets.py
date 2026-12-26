@@ -809,14 +809,12 @@ def cable(d):
 
 
 def panier(d):
-    """Le panier des tiens, descendu du mât au bout de sa corde, posé à terre dans son bloc de 1 × 0,8 × 1. Neuf."""
+    """Le panier des tiens, au bout de sa corde (corde-panier, dans mobiles.py : elle raccourcit quand il monte). Neuf."""
     o = Objet('panier', 0, NEUF)
     f, v = Rep(o, mat='tole', teinte='acier'), Rep(o, mat='vannerie', teinte='neuf')
     c = Rep(o, mat='ecorce', teinte='corde')
     R = 0.45                                                 # le bord, dans son bloc
-    c.tube([(0, 12.98, 0), (0.01, 6.5, 0.01), (0, 1.3, 0)], 0.014, 5)
     f.tube([(0, 1.36, 0), (0.05, 1.3, 0), (0, 1.22, 0), (-0.05, 1.3, 0), (0, 1.36, 0)], 0.012, 5)
-    f.place(0, 12.9, 0, rz=90).tour([(0.09, -0.02), (0.065, 0), (0.09, 0.02)], 12)
     for k in range(4):
         a = math.pi / 4 + math.pi / 2 * k
         c.tube([(0, 1.24, 0), (0.22 * math.cos(a), 0.86, 0.22 * math.sin(a)), (R * 0.96 * math.cos(a), 0.5, R * 0.96 * math.sin(a))], 0.011, 4)
@@ -830,6 +828,17 @@ def panier(d):
     p = Rep(o, mat='toile', teinte='papier').place(0.05, 0.30, 0.1, rx=-78, ry=20)       # le papier de la commande
     p.rect((-0.09, 0, 0), (0.09, 0, 0), (-0.09, 0.13, 0)); p.rect((0.09, 0, -0.002), (-0.09, 0, -0.002), (0.09, 0.13, -0.002))
     Rep(o, mat='bois', teinte='brut').place(0, 0.06, 0, ry=25).boite(-0.25, 0.25, 0, 0.2, -0.17, 0.17, 'frgdh')      # une caissette
+    return o
+
+
+def appui_panier(d):
+    """La caisse que les sonneurs d'avant ont laissée sous la poulie, pour prendre le panier à hauteur de main : 1 × 0,8 × 1."""
+    o = Objet('appui-panier', d, 0.5)
+    b = Rep(o, mat='bois', teinte='brun', ton=0.5)
+    caisse(b, 0.96, 0.74, 0.96, 0.05, 'ap')
+    for x in (-0.30, 0.02, 0.33):
+        b.avec(ton=0.44 + 0.2 * (x + 0.3)).bloc(x - 0.14, x + 0.14, 0.768, 0.80, -0.49, 0.49, 0.006)
+    Rep(o, mat='tole', teinte='acier').place(0, 12.9, 0, rz=90).tour([(0.09, -0.02), (0.065, 0), (0.09, 0.02)], 12)      # la poulie, en haut
     o.volume((0, 0.4, 0), (1, 0.8, 1))
     return o
 
@@ -1200,7 +1209,7 @@ def bord(d):
 
 OBJETS = {
     'travee-planches': lambda d: travee('travee-planches', d, 'planches'), 'travee-porte': lambda d: travee('travee-porte', d, 'porte'), 'travee-ouverte': lambda d: travee('travee-ouverte', d, 'ouverte', gauche=True),
-    'pilier': pilier, 'auvent': auvent, 'enseigne': enseigne, 'etal': etal, 'caisses': caisses, 'jarres': jarres, 'cuisine': cuisine, 'cyclo': cyclo, 'borne': borne, 'grue': grue, 'cable': cable, 'panier': panier,
+    'pilier': pilier, 'auvent': auvent, 'enseigne': enseigne, 'etal': etal, 'caisses': caisses, 'jarres': jarres, 'cuisine': cuisine, 'cyclo': cyclo, 'borne': borne, 'grue': grue, 'cable': cable, 'panier': panier, 'appui-panier': appui_panier,
     'poteau': poteau, 'fils': lambda d: fils(d, 22.0, 1.0), 'gravats': gravats, 'figuier': figuier, 'arbuste': arbuste, 'arbre': arbre, 'bambou': bambou, 'liane': liane, 'herbe': herbe, 'fougere': fougere, 'bord': bord,
 }
 fiche = lambda nom, modeles, lieu, temps, source, pourquoi, **k: dict(nom=nom, modeles=modeles, lieu=lieu, temps=temps, pourquoi=pourquoi, source=source, **k)
@@ -1216,7 +1225,7 @@ FICHES = [
     fiche('Cuisine ambulante', ['cuisine'], 'la place du marché', 'avant, pendant', 'vu', "Un marchand de soupe la portait sur l'épaule : le fourneau à un bout de la perche, les tiroirs et les bols à l'autre, deux tabourets pour les clients. Posée là ce matin-là."),
     fiche('Cyclo-pousse', ['cyclo'], 'la place du marché', 'avant, pendant', 'vu', "Il attendait un client. Le souffle l'a couché vers l'ouest et a arraché une roue ; personne n'est revenu le relever."),
     fiche("Bornes d'amarrage et bord du quai", ['borne', 'bord'], 'le quai', 'avant', 'supposé', "On y attachait les bateaux. Un reste de cordage a pourri sur place."),
-    fiche('Mât de levage', ['grue'], 'le quai', 'avant, après', 'décrit', "Des troncs et des bambous ligaturés, un treuil à bras : il vidait les bateaux. Ceux d'en face y ont accroché leur câble."),
+    fiche('Mât de levage', ['grue', 'appui-panier'], 'le quai', 'avant, après', 'décrit', "Des troncs et des bambous ligaturés, un treuil à bras : il vidait les bateaux. Ceux d'en face y ont accroché leur câble."),
     fiche('Câble', ['cable'], "le quai, vers l'autre rive", 'après', 'supposé', "Le seul lien avec les tiens, sur l'autre rive. Lui, le panier et ce qu'il apporte sont les seules choses neuves du quartier."),
     fiche("Panier marqué d'orange", ['panier'], 'le quai, au pied du mât', 'après', 'supposé', "Les tiens l'envoient d'en face avec ta commande ; il descend du mât au bout de sa corde. Le chiffon orange se voit de loin."),
     fiche('Poteaux électriques et fils', ['poteau', 'fils'], 'le quai', 'avant, pendant', 'supposé', "Ils portaient le courant le long du quai, vers l'entrepôt et la halle. Le souffle les a penchés vers l'ouest ; des fils ont lâché et traînent au sol, morts depuis quarante ans."),
