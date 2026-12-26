@@ -93,9 +93,11 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
       // Le joueur : ses pas, et ses pieds qui retombent.
       const metres = Math.hypot(x - joueur.x, z - joueur.z)
       const sol = matiere(ici)
+      /** Une image lente couvre plusieurs pas de la partie. */
+      const auPlus = SAUT * Math.max(1, etat.pas - dernier)
       const allure = metres / ((etat.pas - dernier) * PAS || Infinity)
       dernier = etat.pas
-      mesPas(auSol && metres < SAUT ? (metres * FOULEES.joueur) / foulee(allure) : 0, sol)
+      mesPas(auSol && metres < auPlus ? (metres * FOULEES.joueur) / foulee(allure) : 0, sol)
       // Un vrai saut : une marche ou un bord de dalle ne fait perdre le sol que deux ou trois pas.
       if (auSol && etat.pas - auSolAu > EN_LAIR) moteur.jouer(bruitDePas('joueur', sol).nom, { plus: 8, vitesse: 0.9 })
       if (auSol) auSolAu = etat.pas
@@ -181,7 +183,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
         else if (etat.pas >= suivi.souffle && !ennemi.signal && loin < SOUFFLE_AU_PLUS) crier('goule-repos')
         if (ennemi.vie < suivi.avant.vie) moteur.jouer(frappe ? 'mailloche-goule' : 'goule-touchee', lecture)
         const fait = Math.hypot(ennemi.x - suivi.avant.x, ennemi.z - suivi.avant.z)
-        if (fait > 0 && fait < SAUT && loin < PAS_AU_PLUS) suivi.marcher(fait, matiere(la.endroit), lecture)
+        if (fait > 0 && fait < auPlus && loin < PAS_AU_PLUS) suivi.marcher(fait, matiere(la.endroit), lecture)
         suivi.avant = ennemi
       }
       ennemis = vus

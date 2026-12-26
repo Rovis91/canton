@@ -201,6 +201,16 @@ test('le gong frappé sonne une fois, à sa place, même en pleine vague ; sans 
   expect(joues('vague-debut').at(-1)!.position).toBeUndefined()
 })
 
+test('les pas du joueur : rien en l’air, rien quand il est replacé plus loin', () => {
+  const { pas } = suivre()
+  pas({ joueur: a(0, 0) })
+  pas({ joueur: a(0.2, 0.5, { auSol: false }) })
+  pas({ joueur: a(9, 0) })
+  expect(marches.map((m) => m.metres)).toEqual([0, 0, 0])
+  pas({ joueur: a(9.2, 0) })
+  expect(marches.at(-1)!.metres).toBeGreaterThan(0)
+})
+
 test('la mailloche : un geste à chaque coup, le choc sur la goule touchée ou tuée à la place de la balle, le bois sur un objet', () => {
   const partie = partieDePoche()
   const coup = (touche: 'ennemi' | 'cassable' | null): Evenement => ({ type: 'corpsACorps', touche })
@@ -350,7 +360,7 @@ test('le tir du pistolet est le A de la page, demandé par le porteur après sa 
   expect(Object.keys(BANQUE['tir-pistolet'])).toContain('a')
 })
 
-test.each([1, 3])('en courant, les pas s’allongent au lieu de s’affoler, à %i pas de partie par image', (avance) => {
+test.each([1, 3, 6])('en courant, les pas s’allongent au lieu de s’affoler, à %i pas de partie par image', (avance) => {
   const parSeconde = (vitesse: number) => {
     const { pas } = suivre()
     const compter = creerFoulee('joueur')

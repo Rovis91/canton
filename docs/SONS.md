@@ -2,9 +2,6 @@
 
 Chaque son du jeu, avec sa source et sa licence, relue sur la page d'origine avant d'entrer dans le dépôt.
 
-| Fichier | Ce que c'est | Source | Auteur | Licence | Relue le |
-|---|---|---|---|---|---|
-
 ## Tirs candidats de l'échantillon (E3)
 
 Trois enregistrements par arme, entre lesquels le porteur choisit dans l'échantillon. Tous viennent de The Free Firearm Sound Library, pris dans l'archive jointe à sa page OpenGameArt : `Prepared SFX Library.7z`, 193 954 738 octets, SHA-1 `1eed3824b14e23209a2db95c800c7954947ee6c8`, téléchargée le 2026-12-25 depuis <https://opengameart.org/sites/default/files/Prepared%20SFX%20Library.7z>. Les prises d'origine (WAV stéréo 96 kHz 24 bits) ne sont pas dans le dépôt ; `outils/blender/sons.py` refait les six fichiers à partir de l'archive.
