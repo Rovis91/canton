@@ -69,12 +69,12 @@ export function creerConstruction(
     if (!e.posee || auPlan.has(e.nom)) navigation.fermer(e.nom, !debout)
   }
 
-  /** L'invite du pas, pour un emplacement du décor (l'arène ; le quartier n'en a pas, on y pose ses pièces) : l'emplacement le plus proche à moins de 3 m au sol, au même niveau que le joueur, s'il y a quelque chose à y faire. */
+  /** L'invite du pas, pour un emplacement du décor (l'arène ; le quartier n'en a pas, et une pièce posée ne se répare ni ne se relève) : l'emplacement le plus proche à moins de 3 m au sol, au même niveau que le joueur, s'il y a quelque chose à y faire. */
   function inviter(): Invite | null {
     const { pieds } = etat.joueur
     const [proche] = emplacements
       .map(([nom, volume], rang) => ({ nom, rang, distance: distanceAuVolume(etat.joueur, volume), sol: volume.centre[1] - volume.taille[1] / 2 }))
-      .filter((e) => !cassables[e.nom] && e.distance < PORTEE_DE_POSE && Math.abs(pieds - e.sol) <= MEME_NIVEAU)
+      .filter((e) => !cassables[e.nom] && !etat.emplacements[e.rang]!.posee && e.distance < PORTEE_DE_POSE && Math.abs(pieds - e.sol) <= MEME_NIVEAU)
       .sort((a, b) => a.distance - b.distance)
     if (!proche) return null
     const { nom, solidite } = etat.emplacements[proche.rang]!
@@ -134,7 +134,7 @@ export function creerConstruction(
       const [visee] = etat.moment !== 'intermede' ? [] : etat.emplacements
         .flatMap(({ nom, sorte, solidite, volume }) => {
           const distance = sorte && solidite > 0 ? distanceAuRayon(yeux, direction, volume) : null
-          return sorte && distance !== null && distance <= PORTEE_DE_DEMONTAGE ? [{ nom, sorte, distance }] : []
+          return sorte && distance !== null && distance <= PORTEE_DE_DEMONTAGE ? [{ nom, sorte, volume, distance }] : []
         })
         .sort((a, b) => a.distance - b.distance)
       // Un mur du décor devant elle la cache ; un mur posé arrête ce rayon à sa propre surface.
@@ -144,14 +144,14 @@ export function creerConstruction(
         demontage = { emplacement: '', pas: 0 }
         return
       }
-      const { nom, sorte } = visee
+      const { nom, sorte, volume } = visee
       demontage = { emplacement: nom, pas: !tenue ? 0 : demontage.emplacement === nom ? demontage.pas + 1 : 1 }
       etat.demontage = { emplacement: nom, sorte, geste: demontage.pas / PAS_DE_DEMONTAGE }
       if (demontage.pas < PAS_DE_DEMONTAGE) return
       const rang = etat.emplacements.findIndex((e) => e.nom === nom)
       regler(rang, 0)
       for (const liste of [emplacements, marques, rangs, etat.emplacements]) liste.splice(rang, 1)
-      etat.evenements.push({ type: 'demontage', emplacement: nom, sorte })
+      etat.evenements.push({ type: 'demontage', emplacement: nom, sorte, volume })
       etat.demontage = null
     },
     /**

@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest'
 import { creerConstruction } from './construction.ts'
 import { ETAGE } from './arene.ts'
-import { distanceAuVolume, type Decor, type Volume } from './decor.ts'
+import { coins, distanceAuRayon, distanceAuVolume, type Decor, type Volume } from './decor.ts'
 import { DECORS } from './decors.ts'
 import { DIFFICULTES } from './difficulte.ts'
 import { pasPourDetruire } from './ennemis.ts'
@@ -85,7 +85,9 @@ test('refusé sur un escalier, sur le carré du panier, devant le gong, à moins
   expect([en(21, 2.5), en(40, 2), en(60, 3.5), en(50, 0)]).toEqual([null, null, null, null])
 })
 
-test('au plus trente pièces debout', () => {
+test('au plus trente barricades et vingt murs debout : le plan de marche du quartier les porte toutes', () => {
+  expect(POSEES_AU_PLUS).toEqual({ barricade: 30, mur: 20 })
+  expect(Object.keys(XIGUAN.surfaces!).length + 30 + 20).toBeLessThanOrEqual(62)
   const debout = Array.from({ length: POSEES_AU_PLUS.barricade }, (_, n) => ({ nom: `pose-${n}`, solidite: 1, posee: true, sorte: 'barricade' }))
   const etat = { moment: 'intermede', kits: 1, kitsMur: 1, emplacements: debout } as never
   const construction = creerConstruction(etat, [], B, { barricade: () => {}, ajouter: () => 0, lancerRayon: () => null }, { fermer: () => {}, refaire: () => {} }, () => {})
@@ -392,17 +394,87 @@ test.for(['barricade', 'mur'] as const)('S4 : la touche tenue une seconde démon
   jouer(partie, 59, { demonter: true })
   expect(partie.etat.demontage!.geste).toBeCloseTo(59 / 60)
   jouer(partie, 1, { demonter: true })
-  expect(partie.etat.evenements).toEqual([{ type: 'demontage', emplacement: 'pose-1', sorte }])
+  expect(partie.etat.evenements).toMatchObject([{ type: 'demontage', emplacement: 'pose-1', sorte, volume: { lacet: QUART } }])
+  expect(partie.etat.journal.vagues[0]!.constructions).toEqual([{ geste: 'pose', sorte, emplacement: 'pose-1', prix: 0 }, { geste: 'demontage', sorte, emplacement: 'pose-1', prix: 0 }])
   expect(partie.etat.emplacements).toEqual([])
   expect([partie.etat.kits, partie.etat.kitsMur]).toEqual(avant)
+  // Droit devant : devant une pièce restée là, il glisserait de côté.
   jouer(partie, 120, { avant: 1 })
   expect(partie.etat.joueur.z).toBeLessThan(-4)
+  expect(partie.etat.joueur.x).toBeCloseTo(0, 2)
   partie.liberer()
+  const bout = await creer()
+  poser(bout, 0, -3)
+  jouer(bout, 1)
+  expect(bout.etat.demontage).toMatchObject({ geste: 0 })
+  bout.liberer()
   const loin = await creer()
   poser(loin, 0, -3.8)
   jouer(loin, 90, { demonter: true })
   expect([loin.etat.demontage, loin.etat.emplacements.length]).toEqual([null, 1])
   loin.liberer()
+})
+
+test('S4 : passer d’une pièce à l’autre, touche tenue, repart de zéro ; pièce en main, la touche ne démonte rien', async () => {
+  const partie = await creer()
+  poser(partie, 0, -2)
+  poser(partie, 0, 2)
+  jouer(partie, 40, { demonter: true })
+  jouer(partie, 40, { demonter: true, lacet: Math.PI })
+  expect(partie.etat.emplacements).toHaveLength(2)
+  jouer(partie, 1)
+  jouer(partie, 90, { demonter: true, apercu: { lacet: 0 } })
+  expect(partie.etat.emplacements).toHaveLength(2)
+  partie.liberer()
+})
+
+test('une pièce tournée se vise là où elle est, pas à l’image dans un miroir', () => {
+  const volume = { centre: [0, 1, 0] as [number, number, number], taille: [3, 2, 0.4] as [number, number, number], lacet: 2 * QUART }
+  const [, a, b] = coins(volume)
+  const [x, z] = [(0.9 * (a![0] + b![0])) / 2, (0.9 * (a![1] + b![1])) / 2]
+  expect(distanceAuRayon([x, 5, z], [0, -1, 0], volume)).toBeCloseTo(3)
+  expect(distanceAuRayon([x, 5, -z], [0, -1, 0], volume)).toBeNull()
+})
+
+test.for(['barricade', 'mur'] as const)('S10, S13 : dressée devant une grenade, une pièce (%s) protège du souffle ; abîmée, E ne la répare pas', async (sorte) => {
+  // Abîmée au regard de sa solidité, pas de celle de l'autre sorte.
+  const difficulte = { ...B, barricade: { ...B.barricade, solidite: 1 }, mur: { ...B.mur, solidite: 1 }, [sorte]: { ...B[sorte], solidite: 140 } }
+  const pertes: number[] = []
+  for (const kits of [0, 1]) {
+    const partie = await creer({ difficulte, kits, kitsMur: kits })
+    const total = () => partie.etat.vie + partie.etat.armure
+    const avant = total()
+    jouer(partie, 1, { lancer: true, tangage: -0.7 })
+    jouer(partie, enPas(2), { tangage: -0.7 })
+    if (kits) jouer(partie, 1, { apercu: { lacet: 0, sorte, ou: { x: 0, z: -3 } }, poser: true })
+    jouer(partie, enPas(2))
+    pertes.push(avant - total())
+    if (kits) {
+      const [piece] = partie.etat.emplacements
+      expect([piece!.etat, piece!.solidite < 140]).toEqual(['abimee', true])
+      const reste = [piece!.solidite, partie.etat.argent]
+      jouer(partie, 40, { avant: 1 })
+      jouer(partie, 120, { interagir: true })
+      expect(partie.etat.invite).toBeNull()
+      expect([partie.etat.emplacements[0]!.solidite, partie.etat.argent]).toEqual(reste)
+    }
+    partie.liberer()
+  }
+  expect(pertes[0]).toBeGreaterThan(0)
+  expect(pertes[1]).toBe(0)
+})
+
+test('détruite, une pièce posée ne se relève pas : ni par E, ni contre de l’argent', async () => {
+  const partie = await creer({ difficulte: { ...B, mur: { ...B.mur, solidite: 1 } }, kits: 0, kitsMur: 1 })
+  jouer(partie, 1, { lancer: true, tangage: -0.7 })
+  jouer(partie, enPas(2), { tangage: -0.7 })
+  poserUnMur(partie, 0, -2)
+  jouer(partie, enPas(2))
+  const { argent } = partie.etat
+  expect(partie.etat.emplacements).toMatchObject([{ etat: 'vide' }])
+  jouer(partie, 200, { interagir: true })
+  expect([partie.etat.emplacements[0]!.etat, partie.etat.argent]).toEqual(['vide', argent])
+  partie.liberer()
 })
 
 test('S4 : on démonte la plus proche des pièces alignées, jamais à travers un mur du décor, jamais pendant une vague ; les autres gardent leur place', async () => {

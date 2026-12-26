@@ -204,6 +204,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   /** Celle qu'il a en main : blanche et transparente là où elle se pose, rouge ailleurs (porteur, 2026-12-26). */
   const fantome = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.4, depthWrite: false })
   let enMain: THREE.Group | null = null
+  let sorteEnMain: SorteDePiece = 'barricade'
 
   // Un emplacement vide montre son cadre orange ; une barricade debout, ses planches. Un cassable n'a pas de cadre : ses pièces.
   const barricades = Object.entries(decor.emplacements ?? {}).map(([nom, emplacement]) => {
@@ -466,7 +467,10 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
         piece.materiau.color.set(touche ? TEINTE_TOUCHE : TEINTE_BARRICADE)
       }
       const { apercu } = etat
-      if (apercu && !enMain) scene.add((enMain = enTravers(apercu.volume, fantome)))
+      if (apercu && (!enMain || apercu.sorte !== sorteEnMain)) {
+        enMain?.removeFromParent()
+        scene.add((enMain = enTravers(apercu.volume, fantome, (sorteEnMain = apercu.sorte))))
+      }
       if (enMain) enMain.visible = apercu !== null && !remplacees.has('barricades')
       if (apercu) {
         enMain!.position.set(...apercu.volume.centre)

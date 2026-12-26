@@ -113,7 +113,7 @@ export type Evenement =
   | { /** Le ticket est payé et mis dans le panier : ses lignes, `prix` pour un seul article, et le total retiré. */ type: 'commande'; lignes: { nom: Article; quantite: number; prix: number }[]; total: number }
   | { /** Le joueur prend au panier ce qu'il avait commandé. */ type: 'livraison'; articles: Article[] }
   | { /** Une barricade est posée sur cet emplacement, ou réparée : son prix est retiré. */ type: 'pose' | 'reparation'; emplacement: string; prix: number }
-  | { /** Le joueur a démonté cette pièce : elle n'est déjà plus dans `Etat.emplacements`. */ type: 'demontage'; emplacement: string; sorte: SorteDePiece }
+  | { /** Le joueur a démonté cette pièce : elle n'est déjà plus dans `Etat.emplacements`. */ type: 'demontage'; emplacement: string; sorte: SorteDePiece; volume: Volume }
   | { /** Cet ennemi (son `id`) frappe la barricade de cet emplacement : ces points sont retirés à sa solidité. */ type: 'frappe'; emplacement: string; ennemi: number; degats: number }
   | { /** La barricade ou le cassable de cet emplacement est détruit. */ type: 'chute'; emplacement: string }
   | { /** Cet ennemi (son `id`) meurt en ce point, les pieds au sol : pour son animation et son râle. */ type: 'mort'; ennemi: number; sorte: TypeEnnemi; point: Triplet; cause: Exclude<Cause, 'ennemi'>; /** Où il a été touché ; null pour une explosion. */ zone: Zone | null; /** D'où vient ce qui le tue : vecteur unitaire, dans le sens du coup. */ direction: Triplet }
@@ -736,7 +736,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       }
       const construit = construction.construire(interagir)
       if (construit) vagueDuJournal.constructions.push(construit)
-      construction.demonter(demonter, [etat.joueur.x, etat.joueur.pieds + HAUTEUR_YEUX, etat.joueur.z], [-Math.sin(lacet) * Math.cos(tangage), Math.sin(tangage), -Math.cos(lacet) * Math.cos(tangage)])
+      construction.demonter(demonter && !apercu, [etat.joueur.x, etat.joueur.pieds + HAUTEUR_YEUX, etat.joueur.z], [-Math.sin(lacet) * Math.cos(tangage), Math.sin(tangage), -Math.cos(lacet) * Math.cos(tangage)])
+      for (const e of etat.evenements) if (e.type === 'demontage') vagueDuJournal.constructions.push({ geste: 'demontage', sorte: e.sorte, emplacement: e.emplacement, prix: 0 })
       etat.apercu = apercu && viserLaPose(physique, decor, etat.joueur, { lacet, tangage }, HAUTEUR_YEUX, apercu)
       if (etat.apercu) etat.apercu.refus = construction.refuser(etat.apercu.sorte) ?? etat.apercu.refus
       if (poser && etat.apercu?.refus === null) {
@@ -744,7 +745,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         const nom = construction.poser(sorte, volume)
         volumes[nom] = volume
         grenades.ajouter(nom, volume)
-        vagueDuJournal.constructions.push({ geste: 'pose', emplacement: nom, prix: 0 })
+        vagueDuJournal.constructions.push({ geste: 'pose', sorte, emplacement: nom, prix: 0 })
         etat.apercu.refus = construction.refuser(sorte) ?? 'encombre'
       }
 

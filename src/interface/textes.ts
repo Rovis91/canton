@@ -24,7 +24,7 @@ export const EFFETS: Record<Article, string> = {
   armure: 'armure complète',
   mainsSures: 'recharger plus vite',
   cuirEpais: 'plus de vie, pour toute la partie',
-  bricoleur: 'barricades moins chères',
+  bricoleur: 'kits moins chers',
   kit: 'à poser où tu veux',
   kitMur: 'à poser où tu veux',
   grenades: 'par deux, quatre au plus sur toi',

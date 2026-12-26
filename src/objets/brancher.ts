@@ -53,7 +53,7 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
         const { volume } = etat.emplacements.find((x) => x.nom === e.emplacement)!
         effets.bois(volume, e.type === 'chute')
         if (e.type === 'chute') effets.boucher(volume)
-      }
+      } else if (e.type === 'demontage') effets.boucher(e.volume)
     },
     nouvellePartie() {
       main.ranger()
