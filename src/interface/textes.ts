@@ -14,6 +14,7 @@ export const NOMS: Record<NomArme | Article, string> = {
   bricoleur: 'Bricoleur',
   kit: 'Kit de barricade',
   kitMur: 'Kit de mur',
+  kitTourelle: 'Kit de tourelle',
   grenades: 'Grenades',
 }
 export const EFFETS: Record<Article, string> = {
@@ -27,9 +28,10 @@ export const EFFETS: Record<Article, string> = {
   bricoleur: 'kits moins chers',
   kit: 'à poser où tu veux',
   kitMur: 'à poser où tu veux',
+  kitTourelle: 'tire toute seule',
   grenades: 'par deux, quatre au plus sur toi',
 }
-export const PRODUITS: Record<Article, string> = { chasse: '獵槍', assaut: '突擊步槍', munitions: '彈藥', soins: '傷藥', armure: '護甲', mainsSures: '穩手', cuirEpais: '厚皮', bricoleur: '巧匠', kit: '路障木料', kitMur: '牆料', grenades: '手榴彈' }
+export const PRODUITS: Record<Article, string> = { chasse: '獵槍', assaut: '突擊步槍', munitions: '彈藥', soins: '傷藥', armure: '護甲', mainsSures: '穩手', cuirEpais: '厚皮', bricoleur: '巧匠', kit: '路障木料', kitMur: '牆料', kitTourelle: '砲塔', grenades: '手榴彈' }
 
 export const TOUCHES = [
   ['Z Q S D', 'marcher', '行走'],
@@ -44,7 +46,7 @@ export const TOUCHES = [
   ['F, au gong', 'appeler la vague', '敲鑼'],
   ['E, à la grue', 'commander', '訂貨'],
   ['B', 'poser un kit', '設障'],
-  ['X', 'démonter', '拆除'],
+  ['X', 'démonter, déplacer', '拆除'],
   ['Échap', 'pause', '暫停'],
 ] as const
 

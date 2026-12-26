@@ -9,13 +9,13 @@ import { ChargeurDeModeles } from './glb.ts'
 import urlMobiles from './modeles/mobiles.glb?url'
 import donneesMobiles from './modeles/mobiles.json'
 import urlCreux from './modeles/mobiles.webp'
-import { battre, monterVigie, type VisibleDeLaVigie } from './vigie.ts'
+import { battre, monterVigie } from './vigie.ts'
 import { chargerCommun, pasUv, QUARTIER, trouver } from './quartier.ts'
 import { chargerLumiere } from '../style/images.ts'
 import { creerFantome, creerMatiere, creerOmbre, reglages } from '../style/matiere.ts'
 
 export const MOBILES = donneesMobiles as unknown as { objets: Record<string, { triangles: number; volumes: VolumeSimple[] }>; fiches: Fiche[]; vigie: { pieces: Record<string, Trio>; bouche: Trio } }
-/** Les trois états de chaque sorte d'emplacement : intact, abîmé, détruit. La tourelle attend sa règle (#71). */
+/** Les trois états de chaque sorte d'emplacement : intact, abîmé, détruit. */
 export const ETATS = {
   barricade: ['barricade', 'barricade-abimee', 'barricade-detruite'],
   mur: ['mur', 'mur-abime', 'mur-detruit'],
@@ -24,8 +24,6 @@ export const ETATS = {
   palissade: ['palissade', 'palissade-abimee', 'debris'],
   tas: ['tas-caisses', 'tas-caisses-abime', 'debris-caisses'],
 } as const
-/** Ce que le joueur pose lui-même. */
-export type Kit = 'barricade' | 'mur' | 'tourelle'
 /** La largeur d'un modèle, que l'on étire à celle du passage. */
 const largeur = (sorte: keyof typeof ETATS) => MOBILES.objets[ETATS[sorte][0]]!.volumes[0]!.taille[0]
 const [CHUTE, POULIE, CORDE, ANSE] = [0.45, 12.9, 10.8, 1.3] // secondes ; mètres : la poulie, la corde entière (mobiles.py), l'anse du panier
@@ -35,7 +33,7 @@ const RECUL = 0.3 // les aiguilles sont dessinées 30 cm derrière leur origine,
 const DUREE_VOYAGE = 9 // secondes, du pied de la grue à la brume
 
 /** Ce que l'affichage lit de la partie. */
-export type EtatDesObjets = Pick<Etat, 'pas' | 'bidons' | 'boites' | 'moment'> & { emplacements: (Omit<Etat['emplacements'][number], 'sorte'> & { sorte?: Kit } & Partial<VisibleDeLaVigie>)[]; apercu?: (Omit<NonNullable<Etat['apercu']>, 'sorte'> & { sorte: Kit }) | null } & { panier: Pick<Etat['panier'], 'arrivee'> }
+export type EtatDesObjets = Pick<Etat, 'pas' | 'bidons' | 'boites' | 'moment' | 'emplacements'> & Partial<Pick<Etat, 'apercu'>> & { panier: Pick<Etat['panier'], 'arrivee'> }
 
 export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, decor: Pick<Decor, 'emplacements' | 'cassables' | 'bidons' | 'gong'>) {
   const [{ couches, moyennes, sondes }, modeles, lumiere] = await Promise.all([chargerCommun(moteur), new ChargeurDeModeles().loadAsync(urlMobiles), chargerLumiere(urlCreux)])

@@ -2,6 +2,7 @@
 // paiement) est dans la partie ; ici on ne fait que traduire. Logique pure : `interface.ts` la dessine.
 import { GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, type Article } from '../partie/achats.ts'
 import type { Commandes, Etat, EtatArticle } from '../partie/partie.ts'
+import { POSEES_AU_PLUS } from '../partie/pose.ts'
 import { NOMS, nombre } from './textes.ts'
 
 type Liste = NonNullable<Etat['liste']>
@@ -32,6 +33,8 @@ export function refus(article: Article, raison: Exclude<EtatArticle, 'disponible
   const prix = articles.find((a) => a.nom === article)?.prix ?? 0
   // Grenades : la partie compte celles qu'on porte, celles du ticket et celles déjà payées.
   if (article === 'grenades' && raison !== 'tropCher') return `${NOMS.grenades} : ${GRENADES.auPlus} au plus sur toi`
+  // Tourelles : elle compte celles debout, en poche et commandées.
+  if (article === 'kitTourelle' && raison !== 'tropCher') return `${NOMS.kitTourelle} : ${POSEES_AU_PLUS.tourelle} au plus en tout`
   const pourquoi: Record<typeof raison, string> = {
     tropCher: `il manque ${nombre(prix - reste)}`,
     possede: 'tu l’as déjà',

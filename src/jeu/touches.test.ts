@@ -60,12 +60,15 @@ test('la barricade en main fait face au joueur, au cran de 15 degrés près, et 
 })
 
 test('B passe d’un kit porté à l’autre, puis range ; sans kit, elle montre la barricade, pour lire ce qui manque', () => {
-  const suite = (barricade: number, mur: number) => {
-    const premier = kitSuivant(null, { barricade, mur })
-    const second = kitSuivant(premier, { barricade, mur })
-    return [premier, second, second && kitSuivant(second, { barricade, mur })]
+  const suite = (barricade: number, mur: number, tourelle = 0) => {
+    const portes = { barricade, mur, tourelle }
+    const premier = kitSuivant(null, portes)
+    const second = kitSuivant(premier, portes)
+    return [premier, second, second && kitSuivant(second, portes)]
   }
   expect(suite(2, 1)).toEqual(['barricade', 'mur', null])
+  expect(suite(2, 1, 1)).toEqual(['barricade', 'mur', 'tourelle'])
+  expect(suite(0, 0, 1)).toEqual(['tourelle', null, null])
   expect(suite(1, 0)).toEqual(['barricade', null, null])
   expect(suite(0, 1)).toEqual(['mur', null, null])
   expect(suite(0, 0)).toEqual(['barricade', null, null])

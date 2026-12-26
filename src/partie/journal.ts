@@ -5,8 +5,8 @@ import { PAS_SIGNAL } from './ennemis.ts'
 import { PAS } from './pas.ts'
 import type { SorteDePiece } from './pose.ts'
 
-/** Ce qui casse un objet : une balle du joueur, une explosion, le coup d'un ennemi. */
-export type Cause = 'balle' | 'coup' | 'explosion' | 'ennemi'
+/** Ce qui casse un objet ou tue un ennemi : une balle ou un coup du joueur, une explosion, le coup d'un ennemi, une balle de tourelle (elle ne casse rien). */
+export type Cause = 'balle' | 'coup' | 'explosion' | 'ennemi' | 'tourelle'
 
 /** Une vague du journal : l'intermède qui la précède, où le joueur achète et construit pour elle, puis la vague elle-même. */
 export interface JournalVague {
@@ -16,8 +16,10 @@ export interface JournalVague {
   /** Pas entre ses deux derniers ennemis tués ; null tant qu'elle n'est pas finie, et si elle n'avait qu'un ennemi. */
   entreDeuxDerniers: number | null
   achats: { article: Article; point: PointDAchat; prix: number }[]
-  /** Ce que le joueur a posé, réparé (l'arène) et démonté ; `sorte` : pour une pièce sortie d'un kit, payé avec la commande. */
-  constructions: { geste: 'pose' | 'reparation' | 'demontage'; sorte?: SorteDePiece; emplacement: string; prix: number }[]
+  /** Ennemis tués par une tourelle : à part, sur tous ceux de la vague. */
+  tuesParTourelle: number
+  /** Ce que le joueur a posé, réparé (l'arène), démonté et changé de place ; `sorte` : pour une pièce sortie d'un kit, payé avec la commande. */
+  constructions: { geste: 'pose' | 'reparation' | 'demontage' | 'deplacement'; sorte?: SorteDePiece; emplacement: string; prix: number }[]
   /** Les barricades détruites, par leur emplacement. */
   detruites: string[]
   /** Les objets cassés (cahier § 5) : chaque cassable détruit et chaque bidon explosé, par son nom, avec ce qui l'a détruit ou allumé. */

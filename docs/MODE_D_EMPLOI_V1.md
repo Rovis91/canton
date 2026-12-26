@@ -1,6 +1,6 @@
 # Canton, V1 : mode d'emploi
 
-Les tourelles viennent ensuite. L'histoire (`HISTOIRE.md`) est une proposition que tu n'as pas encore validée ; ses trois questions t'attendent en haut de la page. Aucune partie n'a été jouée à la main : seulement par des robots, et par un essai qui appuie sur les touches à ta place.
+La sprinteuse et la radio viennent ensuite. L'histoire (`HISTOIRE.md`) est une proposition que tu n'as pas encore validée ; ses trois questions t'attendent en haut de la page. Aucune partie n'a été jouée à la main : seulement par des robots, et par un essai qui appuie sur les touches à ta place.
 
 **Lancer** : double-clique sur `Lancer Canton V1.cmd` dans `C:\Users\antoi\Documents\Netechoppe\canton\.claude\worktrees\e4-carte-en-blocs-7c2a0b`. Laisse la fenêtre noire ouverte ; le jeu s'ouvre dans ton navigateur en une minute environ. Mets un casque.
 
@@ -11,7 +11,8 @@ Les tourelles viennent ensuite. L'histoire (`HISTOIRE.md`) est une proposition q
 3. **La vague** : les goules arrivent par les bords du quartier. Écarte-toi quand l'une arme son coup.
 4. **Entre deux vagues** : reviens à la grue prendre ta livraison et commander la suite. Pour appeler la vague, frappe le gong (F), à côté de la grue. F frappe aussi une goule au corps à corps. G lance une grenade : elle explose trois secondes et demie après, et te blesse aussi.
 5. **Barricades et murs** : entre deux vagues, avec un kit, B montre la pièce devant toi en blanc transparent ; B encore passe au kit suivant, puis range. La molette la tourne, un clic la pose, un clic droit la range. Rouge : elle ne se pose pas là, et une phrase dit pourquoi. Les goules les contournent ou les cassent. Tes balles traversent la barricade, pas le mur, qui tient plus longtemps. Entre deux vagues, X tenue une seconde démonte la pièce que tu regardes, à moins de 3 m : son kit est perdu. Rien ne se répare.
-6. **La fin** : tiens quinze vagues et la partie est gagnée. Gagnée ou perdue, un écran donne la vague atteinte et la durée, avec « Rejouer ».
+6. **La tourelle** : elle a son kit, au panier, et se pose de la même façon ; deux au plus en tout. Elle tire seule sur la goule la plus proche que rien ne cache : un mur la gêne, une barricade non. Elle ne te vise jamais. Les goules s'en prennent à elle quand elle leur barre la route ou qu'elle est plus près d'elles que toi, même si une barricade la protège. Entre deux vagues, regarde-la de près et appuie sur X : tu la prends en main, puis un clic la repose ailleurs, sans payer, avec les coups qu'elle a déjà reçus. Détruite, elle est perdue.
+7. **La fin** : tiens quinze vagues et la partie est gagnée. Gagnée ou perdue, un écran donne la vague atteinte et la durée, avec « Rejouer ».
 
 Échap met en pause : « Réglages » (volume, souris, image allégée), les touches, « Recommencer ». Si l'image saccade, mets « Image allégée » sur oui ; le jeu la met aussi tout seul.
 

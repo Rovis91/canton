@@ -5,6 +5,8 @@ import type { Triplet } from './physique.ts'
 export type Zone = 'tete' | 'buste' | 'bras' | 'jambes'
 /** Ce que chaque zone fait des dégâts d'un coup. */
 export const FACTEUR: Record<Zone, number> = { tete: 2, buste: 1, bras: 1, jambes: 1 }
+/** Une balle de tourelle : la tête ne compte pas double (spec #68, S12). */
+export const FACTEUR_TOURELLE: typeof FACTEUR = { ...FACTEUR, tete: 1 }
 
 /**
  * Les mesures du corps dessiné de chaque type, en mètres depuis ses pieds, dans sa posture de course : le centre de la tête, qui

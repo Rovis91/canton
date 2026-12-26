@@ -167,7 +167,7 @@ let clicEnAttente = false
 let chiffre: number | null = null
 let molette = 0
 /** La barricade en main : de combien de crans la molette l'a tournée. Null : aucune, l'arme est sortie. */
-let enPose: { crans: number; sorte: SorteDePiece } | null = null
+let enPose: { crans: number; sorte: SorteDePiece; /** La tourelle debout qu'il change de place. */ deplace?: string } | null = null
 /** Au pied de la grue, on regarde le quartier, dos à l'eau. */
 const VUE_DU_DEPART: Vue = { lacet: Math.PI, tangage: 0 }
 let vue: Vue = VUE_DU_DEPART
@@ -178,7 +178,7 @@ let reste = 0
 let message = { texte: '', fin: 0 }
 const PAS_DE_MESSAGE = 3 * 60
 
-/** Ce qui empêche de poser la barricade ou le mur en main. */
+/** Ce qui empêche de poser la pièce en main. */
 const REFUS_DE_POSE: Record<RefusDePose, string> = {
   vague: 'On ne pose qu’entre les vagues',
   sansKit: 'Il te faut un kit, à commander au panier',
@@ -188,9 +188,10 @@ const REFUS_DE_POSE: Record<RefusDePose, string> = {
   panier: 'Laisse la place du panier',
   gong: 'Laisse la place devant le gong',
   entree: 'Trop près d’une entrée des goules',
+  horsDAtteinte: 'Trop bien perchée : les goules doivent pouvoir l’atteindre',
 }
-const PIECES: Record<SorteDePiece, { nom: string; Nom: string; e: string }> = { barricade: { nom: 'la barricade', Nom: 'Barricade', e: 'e' }, mur: { nom: 'le mur', Nom: 'Mur', e: '' } }
-const portes = () => ({ barricade: partie.etat.kits, mur: partie.etat.kitsMur })
+const PIECES: Record<SorteDePiece, { nom: string; Nom: string; e: string }> = { barricade: { nom: 'la barricade', Nom: 'Barricade', e: 'e' }, mur: { nom: 'le mur', Nom: 'Mur', e: '' }, tourelle: { nom: 'la tourelle', Nom: 'Tourelle', e: 'e' } }
+const portes = () => ({ barricade: partie.etat.kits, mur: partie.etat.kitsMur, tourelle: partie.etat.kitsTourelle })
 const emplacementALEcran = (nom: string) => decor.aLEcran?.emplacements[nom] ?? nom
 /** Les articles d'une commande, comptés : « Fusil de chasse, Kit de barricade × 2 ». */
 const enListe = (articles: Article[]) => [...new Set(articles)].map((nom) => `${NOMS[nom]}${articles.filter((a) => a === nom).length > 1 ? ` × ${articles.filter((a) => a === nom).length}` : ''}`).join(', ')
@@ -408,10 +409,10 @@ function afficherEtat() {
   element('viseur').hidden = !joue || ihm.ouverte
   ecrire('bandeau', robot ? `Robot — Tours : ${robot.tours} — Blocages : ${robot.blocages} — Murs traversés : ${compteurs.mursTraverses} — Retours au départ : ${compteurs.sorties}` : '')
   // Une pièce en main : comment la poser, ou ce qui l'empêche. Une pièce posée sous les yeux : comment la démonter.
-  const apres = apercu && kitSuivant(apercu.sorte, portes())
+  const apres = apercu && !apercu.deplace && kitSuivant(apercu.sorte, portes())
   const phrase = apercu
-    ? apercu.refus ? REFUS_DE_POSE[apercu.refus] : `Clic : poser ${PIECES[apercu.sorte].nom} — molette : tourner — B : ${apres ? PIECES[apres].nom : 'ranger'}`
-    : demontage ? (demontage.geste > 0 ? 'Démontage…' : `X tenue : démonter ${PIECES[demontage.sorte].nom}, sans récupérer le kit`) : ''
+    ? apercu.refus ? REFUS_DE_POSE[apercu.refus] : `Clic : poser ${PIECES[apercu.sorte].nom} — molette : tourner — B : ${apres ? PIECES[apres].nom : apercu.deplace ? 'la laisser où elle est' : 'ranger'}`
+    : demontage?.sorte === 'tourelle' ? 'X : changer la tourelle de place' : demontage ? (demontage.geste > 0 ? 'Démontage…' : `X tenue : démonter ${PIECES[demontage.sorte].nom}, sans récupérer le kit`) : ''
   ihm.image(etat, { message: pas < message.fin ? message.texte : '', invite: phrase, recit: remarque }, joue)
 }
 
@@ -470,10 +471,13 @@ function image(instant: number) {
       const lancer = frappees.has('KeyG')
       // B la sort et la range, un clic droit aussi ; la vague ou la commande la rangent.
       if (frappees.has('KeyB')) {
-        const sorte = kitSuivant(enPose?.sorte ?? null, portes())
+        const sorte = enPose?.deplace ? null : kitSuivant(enPose?.sorte ?? null, portes())
         enPose = sorte && { crans: enPose?.crans ?? 0, sorte }
         if (partie.etat.moment !== 'intermede') message = { texte: REFUS_DE_POSE.vague, fin: partie.etat.pas + PAS_DE_MESSAGE }
       }
+      // X prend en main la tourelle qu'on regarde : la vraie reste à sa place jusqu'au clic.
+      const regardee = partie.etat.demontage
+      if (frappees.has('KeyX') && !enPose && regardee?.sorte === 'tourelle') enPose = { crans: 0, sorte: 'tourelle', deplace: regardee.emplacement }
       if (enPose && (souris.viser || ihm.ouverte || partie.etat.moment !== 'intermede')) {
         enPose = null
         souris.viser = false
@@ -494,7 +498,7 @@ function image(instant: number) {
           ? robotJoueur.commandes(partie.etat)
           : ihm.ouverte
             ? { ...COMMANDES_NEUTRES, ...vue, ...ihm.demande() }
-            : { ...COMMANDES_NEUTRES, ...commandesClavier(frappees.size ? new Set([...tenues, ...frappees]) : tenues), ...souris, ...vue, lancer, apercu: enPose && { lacet: lacetDePose(vue.lacet, enPose.crans), sorte: enPose.sorte }, poser, tir: souris.tir || clicEnAttente, acheter, prendre: prendre ?? (molette ? rangDeMolette(partie.etat.arme.enMain, partie.etat.arme.portees.length, molette) : null) }
+            : { ...COMMANDES_NEUTRES, ...commandesClavier(frappees.size ? new Set([...tenues, ...frappees]) : tenues), ...souris, ...vue, lancer, apercu: enPose && { lacet: lacetDePose(vue.lacet, enPose.crans), sorte: enPose.sorte, deplace: enPose.deplace }, poser, tir: souris.tir || clicEnAttente, acheter, prendre: prendre ?? (molette ? rangDeMolette(partie.etat.arme.enMain, partie.etat.arme.portees.length, molette) : null) }
       clicEnAttente = false
       frappees.clear()
       molette = 0
@@ -505,7 +509,8 @@ function image(instant: number) {
       let tetes: Tetes | undefined
       if (commandes.tir || commandes.frapper) chaque((module) => { tetes ??= module.tetes?.() })
       partie.avancer(commandes, tetes)
-      if (poser && enPose && portes()[enPose.sorte] === 0) enPose = null
+      // Plus rien en main : le dernier kit posé, ou la tourelle à sa nouvelle place (ou détruite entre-temps).
+      if (enPose && (enPose.deplace ? !partie.etat.apercu : poser && portes()[enPose.sorte] === 0)) enPose = null
       remarque = remarques.avancer(partie.etat)
       chaque((module) => module.pas?.(partie.etat, vue))
       for (const evenement of partie.etat.evenements) {

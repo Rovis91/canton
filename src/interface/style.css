@@ -183,7 +183,7 @@
   .message { top: calc(400px * var(--e)); }
   .annonce:empty ~ .message { top: calc(60px * var(--e)); }
   .invite { top: 60%; }
-  .recit { bottom: calc(230px * var(--e)); font-family: var(--main); font-size: max(15px, calc(26px * var(--e))); }
+  .recit { bottom: calc(265px * var(--e)); font-family: var(--main); font-size: max(15px, calc(26px * var(--e))); }
 
   /* --- L'ouverture --- */
   .ouverture { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: calc(40px * var(--e)); background: var(--encre); text-align: center; }

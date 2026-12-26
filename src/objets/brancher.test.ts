@@ -134,15 +134,14 @@ test('la vigie : elle regarde où la partie le dit, son claquoir presse quand on
   const { scene, monter } = await monde()
   const module = await monter()
   const volume: Volume = { centre: [60.5, 0.75, 13.5], taille: [1, 1.5, 1], lacet: 0.4 }
-  const posee = { nom: 'pose-1', sorte: 'tourelle', volume, solidite: 100, etat: 'intacte' as const, touche: false, posee: true as const, regard: { lacet: Math.PI / 2, tangage: 0.5 }, proche: null as number | null }
-  // shortcut: la tourelle n'est pas encore dans les types de la partie ; retirer `as unknown` quand #71 y sera
-  const avec = (plus: object) => ({ ...depart, emplacements: [...depart.emplacements, { ...posee, ...plus }] }) as unknown as Etat
+  const posee = { nom: 'pose-1', sorte: 'tourelle' as const, volume, solidite: 100, etat: 'intacte' as const, touche: false, posee: true as const, regard: { lacet: Math.PI / 2, tangage: 0.5 }, proche: null as number | null }
+  const avec = (plus: object) => ({ ...depart, emplacements: [...depart.emplacements, { ...posee, ...plus }] })
   const vues = (nom: string) => scene.getObjectsByProperty('name', nom).filter((o) => {
     let vu = true
     for (let p: THREE.Object3D | null = o; p; p = p.parent) vu &&= p.visible
     return vu && (o as THREE.Mesh).isMesh
   })
-  montrer(module, { ...depart, apercu: { volume, refus: null, sorte: 'tourelle' } as unknown as Etat['apercu'] }, 1)
+  montrer(module, { ...depart, apercu: { volume, refus: null, sorte: 'tourelle' } }, 1)
   expect(['tourelle-pied', 'tourelle-tete', 'barricade'].map((n) => vues(n).some((o) => ((o as THREE.Mesh).material as THREE.Material).transparent))).toEqual([true, true, false])
   montrer(module, avec({}), 2)
   // Le canon est modelé vers -z : un quart de tour à gauche le met vers -x, son pied tourné ou non.
@@ -164,6 +163,13 @@ test('la vigie : elle regarde où la partie le dit, son claquoir presse quand on
   expect(coups(3)).toBeGreaterThan(20)
   montrer(module, avec({ volume: { ...volume, centre: [50, 0.75, 13.5] } }), 1)
   expect(vues('tourelle-pied')[0]!.getWorldPosition(new THREE.Vector3()).x).toBe(50)
+  const eclair = () => vues('tourelle-tete')[0]!.parent!.children.some((o) => (o as THREE.Sprite).isSprite && o.visible)
+  expect(eclair()).toBe(false)
+  module.evenement!({ type: 'tirTourelle', emplacement: 'pose-1' }, avec({}))
+  montrer(module, avec({}), 1)
+  expect(eclair()).toBe(true)
+  montrer(module, avec({}), 30)
+  expect(eclair()).toBe(false)
   montrer(module, avec({ etat: 'abimee' }), 1)
   expect(['tourelle-tete', 'tourelle-tete-abimee', 'tourelle-pied-abime'].map((n) => vues(n).length)).toEqual([0, 1, 1])
   montrer(module, avec({ etat: 'vide', solidite: 0 }), 120)
