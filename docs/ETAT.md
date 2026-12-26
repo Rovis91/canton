@@ -2,6 +2,25 @@
 
 Mis à jour le 2026-12-26.
 
+## Retours du porteur sur la V1 (2026-12-26)
+
+Première partie jouée par le porteur, le matin du 2026-12-26 ; ses mots sont dans les tickets #61 à #66. La branche `v1` reste celle d'assemblage, tenue par la session de E4 ; `main` n'est pas touchée, rien n'est publié.
+
+| Retour | Qui | Où on en est |
+|---|---|---|
+| Une phrase d'ouverture, tyrolienne contre un mur, la vue suit le câble (#61) | E4 | fait. Le texte s'affichait : trois clics suffisaient à le passer sans le voir, c'est la cause la plus probable. Un clic ne compte plus avant 1,5 s, et la phrase reste écrite au début de la descente |
+| | | Relecture de `e9c4924` (#61, #62) : FAIL le 2026-12-26, aucun défaut en jeu ; réglages du corps à corps absents de la difficulté, six règles sans essai. Corrigé au commit suivant. Mineurs laissés : le coup se juge vu de dessus, sans la hauteur du regard ; le cahier § 4 est repris avec la pose libre ; pas de son encore pour le gong ni la mailloche |
+| Un gong à côté de la grue lance la vague ; corps à corps (#62) | E4 | fait, touche F. On frappe avec la mailloche du gong (« Oui, la mailloche ») ; dessin provisoire en attendant celui des objets |
+| Dégâts doublés à la tête, zones de touche (#63) | E4, goules | règle faite (`zones.ts`, événement `touche`) ; la place de la tête (`MESURES`) est provisoire, à caler sur les modèles des goules |
+| De vrais escaliers (#64) | E4, objets | à faire |
+| La commande en ticket (#65) | E4 pour la règle, interface pour le dessin | à faire |
+| Pose libre des barricades, tourelles, objets (#66) | E4 | rien codé : chiffrage et quatre questions envoyés le 2026-12-26 |
+| Son du pistolet, pas de course | son | fusionné (`95e4850`) : pistolet A, `tir.wav` retiré, pas plus lents et moins forts. Sons de la mailloche et de la grenade à venir |
+| Variantes, animations et morts des goules | goules | à fusionner |
+| Lumière, destruction, vie du décor, habillage du gong et des escaliers | objets | à fusionner |
+| Accueil, interface, pause | interface (session neuve) | à fusionner |
+| Grenades | grenades (session neuve) | à fusionner |
+
 ## V1 (nuit du 2026-12-26)
 
 Section de la session d'assemblage (celle de E4). Cahier de la nuit : `docs/V1.md`. Branche : `v1`, faite de la carte (E4), de l'histoire, du son, des objets et des goules ; `main` n'est pas touchée et attend le mot du porteur. À lire d'abord : `docs/MODE_D_EMPLOI_V1.md`.
@@ -21,9 +40,9 @@ Section de la session d'assemblage (celle de E4). Cahier de la nuit : `docs/V1.m
 
 | Décision | Pourquoi | Pour la défaire |
 |---|---|---|
-| L'ouverture (trois lignes, descente au câble) ne passe qu'à la première partie de chaque visite ; un clic ou Espace passe chaque morceau | La revoir à chaque mort lasse | `ouverture` dans `src/jeu/main.ts` |
+| L'ouverture (une phrase, descente au câble) ne passe qu'à la première partie de chaque visite ; un clic ou Espace passe chaque morceau | La revoir à chaque mort lasse | `ouverture` dans `src/jeu/main.ts` |
 | On commence face au quartier, dos à l'eau | On voit où aller ; avant, on regardait le canal | `VUE_DU_DEPART` dans `src/jeu/main.ts` |
-| Sept remarques courtes, une seule fois par visite (grue, panier, goules, cadre orange, fût, ligne de crue, bruit) | Dire l'histoire sans arrêter le jeu | `REMARQUES` dans `src/jeu/histoire.ts` |
+| Huit remarques courtes, une seule fois par visite (grue, panier, gong, goules, cadre orange, fût, ligne de crue, bruit) | Dire l'histoire sans arrêter le jeu | `REMARQUES` dans `src/jeu/histoire.ts` |
 | Volume de départ à 80 % | Assez fort pour l'entendre, de la marge au-dessus | `reglages` dans `src/jeu/main.ts` |
 | Image limitée à 2,3 millions de points | Au-delà, une carte graphique de portable passe sous 60 images par seconde | `ajuster` dans `src/jeu/affichage.ts` |
 | Les trois derniers ennemis d'une vague vont une fois et demie plus vite (goule 6 m/s au lieu de 4, l'allure du joueur qui marche) | Avec les objets solides, un joueur qui tourne attendait le dernier 14,6 s, pour un seuil de 10 s | `DERNIERS`, `HATE` dans `src/partie/ennemis.ts` |
@@ -407,15 +426,15 @@ Mis à jour le 2026-12-26, après son idée d'un écho par zone. Branche `claude
 - Fusil de chasse à deux canons (#55) à la place du fusil à pompe : `tir-chasse` est le tir B ; `recharge-chasse` (ouvrir, deux cartouches, fermer, 2 s) a deux candidats. Des usines chinoises fabriquaient des fusils de chasse dès les années 50 ; des deux-canons avant 1960, c'est probable, pas prouvé (sources dans `SONS.md`).
 - Verre : bruits et sol retirés ; on entend le sol qui est dessous. `DECISIONS.md` cite encore le verre parmi les sols : à corriger à la fusion.
 - Vagues : `vague-debut` (gong, 3 prises), `vague-fin` (nappe, 9 s).
-- Banque : 76 fichiers, 1,3 Mo, tous CC0 et inscrits dans `SONS.md` ; les sons écartés sont dans l'historique (`9f9b7e9`, `9866357`). `outils/blender/banque-son.py` les refait depuis les originaux, qui ne sont pas dans le dépôt.
+- Banque : 77 fichiers, 1,3 Mo, tous CC0 et inscrits dans `SONS.md` ; les sons écartés sont dans l'historique (`9f9b7e9`, `9866357`). `outils/blender/banque-son.py` les refait depuis les originaux, qui ne sont pas dans le dépôt.
 - Moteur : `src/son/moteur.ts` (mode d'emploi en tête du fichier).
-- Son du jeu (#58, V1) : `src/son/brancher.ts`, une seule fonction, au format du contrat `src/jeu/modules.ts` ; `src/son/jeu.ts` lit la partie et en tire tous les bruits. Deux lignes à changer dans `src/jeu/`, données dans `BRANCHER_LE_SON.md`. Suivi par des tests sur une vraie partie de robot. Essayé dans le vrai jeu construit, robot campeur jusqu'à la mort : ouverture, pause, « Rejouer », volume, silence après la mort, console vide. Aucun bidon n'y a explosé ; rien n'a été écouté.
+- Son du jeu (#58, V1) : `src/son/brancher.ts`, une seule fonction, au format du contrat `src/jeu/modules.ts` ; `src/son/jeu.ts` lit la partie et en tire tous les bruits. Deux lignes à changer dans `src/jeu/`, données dans `BRANCHER_LE_SON.md`. Suivi par des tests sur une vraie partie de robot. Essayé dans le vrai jeu construit, robot campeur jusqu'à la mort : ouverture, pause, « Rejouer », volume, silence après la mort, console vide. Puis dans la V1 construite (`734f872` et les derniers sons), à la main par la console : commande, rature, achat refusé, bidon tiré qui explose, vague appelée, rechargement ; trois modules branchés, console vide. Rien n'a été écouté.
 - Page d'écoute : `Lancer Son.cmd`, port 4185, mode d'emploi `MODE_D_EMPLOI_SON.md`.
 
 **Décisions prises sans le porteur** (autonomie laissée le 2026-12-25 ; toutes réversibles sur la page ou en une ligne)
 
-- Choix joués dans la V1 faute de réponse (`CHOIX_DU_JEU`, dans `jeu.ts`, une ligne chacun) : rechargement A du fusil de chasse, gong et nappe gardés, écho comme sur la page. Pistolet : l'enregistrement d'origine, `src/jeu/tir.wav`, puisqu'il a refusé qu'on le remplace ; il a aimé depuis le pistolet A de la page, qui se remet en retirant cette ligne.
-- Bidons (mèche, explosion), palan du panier et crayon de la commande : choisis sur mesures, sans écoute. Rechargements étirés à la durée que donne la partie, celui du pistolet joue donc 1,3 fois plus vite.
+- Choix joués dans la V1 faute de réponse (`CHOIX_DU_JEU`, dans `jeu.ts`, une ligne chacun) : rechargement A du fusil de chasse, gong et nappe gardés, écho comme sur la page.
+- Bidons (mèche, explosion), palan du panier, crayon, rechargement du fusil d'assaut : choisis sur mesures, sans écoute. Boucle de l'eau du canal ramenée de 18 à 12,5 s pour rester sous les 15 Mo du jeu (seconde borne de `fond-eau-a` dans `banque-son.py`). Rechargements étirés à la durée que donne la partie, celui du pistolet joue donc 1,3 fois plus vite.
 - Dans la V1 : planche posée, le bruit d'une barricade frappée, moins fort ; retombée d'un saut, un pas plus fort ; souffle d'une goule à plus de 40 m et ses pas à plus de 30 m, muets, pour garder les douze voix aux bruits proches ; la chute d'un corps passe avant les pas.
 - Tailles et matières de départ (`zones.ts`), d'après les dimensions du plan et `EPOQUE.md` ; le réglage bas de l'écho est gardé, une case de la page le grossit pour comparer.
 - Le cahier (§ 5) dit quatre types d'acoustique : l'idée du porteur en fait six tailles × trois matières, toujours préparées au chargement. Cahier non modifié : à mettre à jour par la session principale.
@@ -442,9 +461,24 @@ Mis à jour le 2026-12-26, après son idée d'un écho par zone. Branche `claude
 - Donner la `zone` du plan à chaque endroit (une ligne dans `decorDuPlan`, demandée à E4) : sans elle, pas d'écho par zone, et deux bâtiments couverts d'un même lieu passent pour une seule salle.
 - Animations des goules (session E3) : elles sont en train de changer ; leurs valeurs se lisent dans le fichier de chaque goule. Premier jet : un pas de 0,4 à 0,8 m, donc bruit calé sur l'animation et non tous les 1,4 m. À cette cadence une horde demande bien plus de voix : à écouter en jeu. Le coup tombe 0,5 s après le signal, `goule-attaque` est fort dès 0,2 s. La chute à la mort est calculée, plusieurs secondes : `chute-corps` part au premier contact avec le sol.
 - Douze voix au plus : sous une rafale continue face à une petite horde, les tirs passent tous, mais le bruit d'une balle qui touche n'est joué que 6 fois sur 20, le souffle d'une goule 2 sur 8 (mesuré par le sceptique). À faire juger au porteur en jeu.
-- Manquent : rechargement du fusil d'assaut (celui du pistolet sert), mitrailleuse lourde, tourelles, achat refusé et menus ; le bambou que l'on frappe pour écourter le calme et les socques sur le granit, qui sont d'époque. Interdits par `EPOQUE.md` : compteur qui crépite, sirène électronique.
+- Manquent : un vrai rechargement de fusil d'assaut (celui-ci est un montage), mitrailleuse lourde, tourelles, menus ; achat refusé et livraison prise, prêts, qui attendent leurs lignes dans `public/licences-autres.txt` ; le bambou que l'on frappe pour écourter le calme et les socques sur le granit, qui sont d'époque. Interdits par `EPOQUE.md` : compteur qui crépite, sirène électronique.
 
 **En attente du porteur**
+
+Première partie du porteur sur la V1 (2026-12-26) :
+
+- « Pour le pistolet, change le tir actuel. Essaye avec le pistolet A. […] ça fait trop bruit de pistolet à bille. » Fait ; `src/jeu/tir.wav` est retiré. Mesuré à force égale : 8 dB de plus entre 125 et 500 Hz, 7 à 10 dB de moins au-dessus de 4 kHz ; mais il est bref, 30 ms contre 100, et peut donc rester sec.
+- « Le bruit de course est bien trop rapide et fort. » Compris comme ses propres pas. Course : 5,5 pas par seconde, maintenant 3,1 ; marche : 3, maintenant 2,4 ; niveau baissé de 7 dB (`foulee`, dans `acoustique.ts`, et `banque.ts`). Pas des ennemis inchangés.
+
+À écouter en jouant, et ce qui a été choisi sans lui :
+
+1. L'écho : change-t-il bien de la rue à une salle, à la halle, et reste-t-il assez léger ? Choisi : le réglage de la page d'écoute.
+2. Les tirs et les rechargements : le pistolet est maintenant le A ; est-il assez lourd ? le rechargement du fusil de chasse est le A ; celui du fusil d'assaut est un montage.
+3. Les goules : les entend-on venir, et leur cri avant le coup, même à plusieurs et derrière un mur ?
+4. Les vagues : gong au début, nappe à la fin, chaîne du panier à chaque fois ; pas de musique.
+5. Les nouveaux, jamais écoutés : mèche et explosion d'un bidon, crayon de la commande, rechargement du fusil d'assaut.
+
+Hors du jeu :
 
 - Quatrième écoute, dix minutes : l'écho de chaque zone (taille, matière), sa force, celui des pas et des goules, tirs, gong et nappe.
 - Ses musiques, s'il en veut ; vérifier alors leurs droits, le dépôt est public.
@@ -458,7 +492,7 @@ Mis à jour le 2026-12-26, après son idée d'un écho par zone. Branche `claude
 - Ticket #51 : FAIL le 2026-12-25 sur `a23afc8`, pour un constat, la notice : pas des goules sans position, fond perdu en rejouant, rechargement trop long. Corrigé ; vérification limitée sur `1ef5506` : PASS, ses trois mineurs corrigés ensuite (tests et notice).
 - Ticket #53 : FAIL le 2026-12-25 sur `8c8a253`, pour un constat, aucune preuve que la pompe sonne plus gros que le pistolet : test et mesure ajoutés. Son premier mineur était le plus grave pour l'oreille : pas et goules avaient jusqu'à 22 dB d'écho de plus qu'avant, l'empreinte étant réglée sur toutes les fréquences alors qu'elle ne rend que les graves. Corrigé, et l'écho se mesure désormais sur de vrais bruits. Vérification limitée sur `b6f6877` : PASS ; refaite par un sceptique neuf sur `d0ef998` : PASS, ses trois mineurs corrigés ensuite (tests et documents).
 - Ticket #57 : FAIL le 2026-12-26 sur `05f396b`, pour des preuves manquantes seulement : force et aigus selon la matière, échos préparés au chargement, zone jouée par chaque bouton. Tests ajoutés, chacun vu rouge sur sa panne ; ses mineurs corrigés (clé des réponses de la page, zones lues dans le décor du quartier, deux phrases d'ici).
-- Ticket #58, et #57 en vérification limitée : FAIL le 2026-12-26 sur `cafe5e5`. Deux défauts, corrigés : le son continuait dans un onglet caché ; un navigateur qui refuse le son empêchait de jouer. Et des preuves manquantes (sol, zone d'écoute, armes, `tir.wav`, volume, eau, écho des goules sur la page) : tests ajoutés, vus rouges sur leur panne. Mineurs corrigés : rechargement d'une arme prise en plein rechargement d'une autre, fausse réception de saut, cris d'arrivée après la mesure. Laissé : un tir et un changement d'arme dans la même image, le tir prend le bruit de la nouvelle. Vérification limitée sur `c0e2b88` : #57 PASS ; #58 FAIL pour un défaut né de la correction (vent et eau allumés si l'on change la difficulté dans les deux secondes qui suivent la mort), corrigé avec son test.
+- Ticket #58, et #57 en vérification limitée : FAIL le 2026-12-26 sur `cafe5e5`. Deux défauts, corrigés : le son continuait dans un onglet caché ; un navigateur qui refuse le son empêchait de jouer. Et des preuves manquantes (sol, zone d'écoute, armes, `tir.wav`, volume, eau, écho des goules sur la page) : tests ajoutés, vus rouges sur leur panne. Mineurs corrigés : rechargement d'une arme prise en plein rechargement d'une autre, fausse réception de saut, cris d'arrivée après la mesure. Laissé : un tir et un changement d'arme dans la même image, le tir prend le bruit de la nouvelle. Vérification limitée sur `c0e2b88` : #57 PASS ; #58 FAIL pour un défaut né de la correction (vent et eau allumés si l'on change la difficulté dans les deux secondes qui suivent la mort), corrigé avec son test. Dernier contrôle sur `59c840a` : #58 PASS, les deux tickets sont fermés. À surveiller : une reprise sur trois encore muette 2,5 s après « Jouer », sur une machine chargée, cause non trouvée, non reproduite ensuite.
 - Ticket #55 : PASS le 2026-12-26 sur `d3a359e` ; ses cinq mineurs corrigés ensuite (textes seulement).
 - Mineurs laissés : trois pannes du vent et du fond sans test (deux côtés au centre, décalage supprimé, `avancer` sans fond) ; réglages de la page sans test (`page.ts`, `mesures.ts`, `situations.ts`) ; sonie mesurée avant l'encodage (0,9 dB d'écart au plus).
 ## Objets 3D

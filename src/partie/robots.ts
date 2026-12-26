@@ -4,9 +4,10 @@
 import { ARTICLES, ATOUTS, type Article, type ArticleAPrix, type PointDAchat } from './achats.ts'
 import { ARMES } from './arme.ts'
 import { prixDuGeste } from './construction.ts'
-import type { Decor } from './decor.ts'
+import { distanceAuVolume, type Decor } from './decor.ts'
 import type { Difficulte } from './difficulte.ts'
 import { TYPES, type EtatEnnemi } from './ennemis.ts'
+import { atteintVolume } from './corpsACorps.ts'
 import { creerNavigation, type Point } from './navigation.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_YEUX, JOUEUR, type Commandes, type Etat } from './partie.ts'
 import { creerHasard, enPas } from './pas.ts'
@@ -72,7 +73,7 @@ export function articleVoulu(nom: NomRobot, etat: Etat, prix: Difficulte['prix']
  * @param graine Celle de la partie : l'erreur de visée du robot en sort, par son propre générateur, et le recoin du campeur.
  * @param decor Celui de la partie : il porte la boucle, les recoins et les points d'achat que le robot connaît.
  */
-export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, graine: number, { paves, depart, robots, pointsDAchat = {}, ...reste }: Decor): Promise<RobotJoueur> {
+export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, graine: number, { paves, depart, robots, pointsDAchat = {}, gong, ...reste }: Decor): Promise<RobotJoueur> {
   if (!robots?.boucle.length || !robots.recoins.length) throw new Error(`Le décor « ${reste.nom ?? 'sans nom'} » n'a ni boucle ni recoin pour les robots`)
   const BOUCLE = robots.boucle
   const { ou: RECOIN, regard: REGARD_DU_RECOIN, barricade: BARRICADE, devant: DEVANT } = robots.recoins[Math.abs(graine) % robots.recoins.length]!
@@ -137,6 +138,8 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
         return point(rang)
       }
 
+      /** Prêt : il va frapper le gong, d'un pas devant lui. */
+      let sonner = false
       if (etat.moment === 'intermede') {
         // À l'intermède : les achats de sa liste, dans l'ordre ; le campeur met ensuite ce qui reste dans sa barricade
         // et revient à son recoin ; qui n'a plus rien à faire écourte.
@@ -160,11 +163,13 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
         else if (nom === 'campeur' && pont && (panier ? pont.solidite <= 0 && etat.kits > 0 : pont.solidite < solidite && aPayer <= etat.argent) && etat.compteARebours >= PAS_DE_RETOUR) {
           if (etat.invite?.emplacement === BARRICADE && etat.invite.refus === null) commandes.interagir = true
           else but ??= DEVANT
-        } else if (nom === 'campeur' && auSol(RECOIN, moi) >= ATTEINT) but ??= RECOIN
+        } else if (nom === 'campeur' && auSol(RECOIN, moi) >= ATTEINT && !(gong && etat.compteARebours >= PAS_DE_RETOUR)) but ??= RECOIN
+        else if (gong) sonner = true
         else {
           commandes.ecourter = true
           if (nom === 'coureur') but ??= courir()
         }
+        if (sonner) but ??= { x: gong!.centre[0], y: 0, z: gong!.centre[2] + 1.2 }
       } else if (nom === 'campeur') but ??= RECOIN
       else if (nom === 'coureur') but ??= courir()
       else {
@@ -188,7 +193,8 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
       const suivant = trajet?.points[0]
 
       // La vue : vers la cible, le recul de l'arme compensé ; sans cible, vers où il va. Elle tourne de 6 degrés par pas au plus.
-      const regard = visee ?? (suivant ? { dx: suivant.x - moi.x, dy: 0, dz: suivant.z - moi.z } : nom === 'campeur' ? { dx: REGARD_DU_RECOIN.x - moi.x, dy: 0, dz: REGARD_DU_RECOIN.z - moi.z } : null)
+      const auGong = sonner && distanceAuVolume(joueur, gong!) < difficulte.corpsACorps.portee
+      const regard = visee ?? (auGong ? { dx: gong!.centre[0] - moi.x, dy: 0, dz: gong!.centre[2] - moi.z } : suivant ? { dx: suivant.x - moi.x, dy: 0, dz: suivant.z - moi.z } : nom === 'campeur' ? { dx: REGARD_DU_RECOIN.x - moi.x, dy: 0, dz: REGARD_DU_RECOIN.z - moi.z } : null)
       let enJoue = false
       if (regard) {
         const lacet = Math.atan2(-regard.dx, -regard.dz) - vue.lacet
@@ -199,6 +205,7 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
         vue = { lacet: vue.lacet + (enJoue ? tour : (tour * ROTATION) / angle), tangage: vue.tangage + (enJoue ? leve : (leve * ROTATION) / angle) }
       }
       Object.assign(commandes, vue)
+      commandes.frapper = auGong && etat.pas % 2 === 0 && atteintVolume(joueur, vue.lacet, gong!, difficulte.corpsACorps.portee)
 
       // L'arme : la dernière arme payante achetée tant qu'il lui reste des munitions, sinon une autre qui en a, sinon le pistolet.
       const chargees = portees.slice(1).filter((payante) => payante.balles + payante.reserve > 0)

@@ -1,0 +1,37 @@
+// Où une balle ou un coup touche un ennemi : tête, buste, bras, jambes. Logique pure. La tête compte double (porteur, 2026-12-26).
+import type { TypeEnnemi } from './ennemis.ts'
+import type { Triplet } from './physique.ts'
+
+export type Zone = 'tete' | 'buste' | 'bras' | 'jambes'
+/** Ce que chaque zone fait des dégâts d'un coup. */
+export const FACTEUR: Record<Zone, number> = { tete: 2, buste: 1, bras: 1, jambes: 1 }
+
+/**
+ * Les mesures du corps de chaque type, en mètres depuis ses pieds, dans sa posture de course : le centre de la tête, qui penche vers
+ * l'avant, et son rayon ; la hauteur du bassin ; la demi-largeur du buste, au-delà de laquelle ce sont les bras.
+ */
+export const MESURES: Record<TypeEnnemi, { tete: { haut: number; avance: number; rayon: number }; bassin: number; buste: number }> = {
+  goule: { tete: { haut: 1.55, avance: 0.25, rayon: 0.17 }, bassin: 0.9, buste: 0.22 },
+  brute: { tete: { haut: 1.9, avance: 0.3, rayon: 0.2 }, bassin: 1.05, buste: 0.4 },
+}
+
+/** Où le rayon (direction unitaire) entre dans la tête d'un ennemi debout sur ces pieds et tourné vers ce cap, ou null s'il la manque. */
+export function distanceTete(origine: Triplet, direction: Triplet, pieds: Triplet, type: TypeEnnemi, cap: number): number | null {
+  const { haut, avance, rayon } = MESURES[type].tete
+  const [x, y, z] = [pieds[0] + Math.sin(cap) * avance - origine[0], pieds[1] + haut - origine[1], pieds[2] + Math.cos(cap) * avance - origine[2]]
+  const devant = x * direction[0] + y * direction[1] + z * direction[2]
+  const ecart2 = x * x + y * y + z * z - devant * devant
+  if (ecart2 > rayon * rayon || devant < 0) return null
+  return Math.max(0, devant - Math.sqrt(rayon * rayon - ecart2))
+}
+
+/** La zone d'un rayon qui touche le corps sans toucher la tête, lue là où il passe au plus près de l'axe du corps. */
+export function zoneDuCorps(origine: Triplet, direction: Triplet, pieds: Triplet, type: TypeEnnemi): Zone {
+  const [x, z] = [pieds[0] - origine[0], pieds[2] - origine[2]]
+  const auSol = direction[0] ** 2 + direction[2] ** 2
+  // Tiré presque à la verticale : par le dessus ou par le dessous, c'est le buste.
+  if (auSol < 1e-6) return 'buste'
+  const t = Math.max(0, (x * direction[0] + z * direction[2]) / auSol)
+  if (origine[1] + direction[1] * t - pieds[1] < MESURES[type].bassin) return 'jambes'
+  return Math.hypot(direction[0] * t - x, direction[2] * t - z) > MESURES[type].buste ? 'bras' : 'buste'
+}

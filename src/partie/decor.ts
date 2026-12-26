@@ -118,6 +118,13 @@ export interface Decor {
   pointsDAchat?: Partial<Record<PointDAchat, Surface>>
   /** Les sols du décor, chacun avec son lieu et sa nature : `endroit` les lit. */
   endroits?: Endroit[]
+  /** Le gong qu'on frappe pour appeler la vague : son volume, solide. Sans lui, seul le compte à rebours la lance. */
+  gong?: Volume
+  /**
+   * La tyrolienne par où l'on arrive : son câble, du point `de` au point `a`, et sa flèche au milieu, en mètres ; où il pose le
+   * joueur. Dessinée et jouée par l'ouverture ; la partie, elle, n'en connaît que le départ qu'on lui donne.
+   */
+  tyrolienne?: { de: [number, number, number]; a: [number, number, number]; fleche: number; arrivee: { x: number; z: number } }
   /** Ce que le jeu écrit de ce décor : son titre à l'écran de départ, son nom dans une phrase (« dans l'arène »), celui de chaque emplacement. */
   aLEcran?: { titre: string; dans: string; emplacements: Record<string, string> }
   /** Ce que les robots joueurs savent du décor (spec E2, « Robots »). */

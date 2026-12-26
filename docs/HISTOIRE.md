@@ -6,11 +6,9 @@ Proposition à valider par le porteur. Il a approuvé l'idée générale le 2026
 
 **L'histoire.** Il y a quarante ans, des bombes nucléaires tombent sur le port. Le souffle éventre le quartier, puis une crue laisse partout une vase grise, irradiée. Ceux qui ont continué à boire l'eau du quartier ont changé : ce sont les goules, les habitants d'avant. Les autres sont passés en face, sur la rive haute, que la crue n'a pas couverte. Les goules vont au bruit, et un canal ne les arrête pas longtemps. Alors, quand elles se rapprochent de l'eau, l'un de vous descend par le câble dans le quartier mort et y fait du bruit, pour qu'elles viennent à lui plutôt qu'à vous : le sonneur. Aujourd'hui, c'est toi. Sous le câble, un panier va et vient : pendant le calme, tu y mets ta commande, écrite sur un papier, et de quoi la payer ; il remonte, et redescend au calme suivant avec ce que tu as demandé.
 
-**L'introduction.** Écran noir, trois lignes, puis huit secondes de descente au câble.
+**L'introduction.** Écran noir, une phrase (porteur, 2026-12-26 ; elle remplace trois lignes), puis six secondes de descente au câble.
 
-> « Les goules sont revenues au bord du canal. Elles nous entendent. »
-> « Va en face et fais du bruit. Tant qu'elles viennent à toi, elles ne viennent pas à nous. »
-> « Écris ce qu'il te faut, mets-le dans le panier : on te l'enverra. Toi, tiens bon. »
+> « Vous avez été désigné comme le sonneur. »
 
 À la première partie de chaque visite, passable d'une touche. Une relance démarre au pied de la grue (ta réponse).
 
@@ -61,6 +59,8 @@ Autre point non réglé : le panier et la relance ramènent le sonneur au quai, 
 ## L'introduction
 
 Demande du porteur : « à la limite on a juste 3 lignes de dialogue en 2D sans rien modéliser, et ensuite le jeu commence, on est sur la tyrolienne ».
+
+**Remplacé le 2026-12-26 par le porteur** : une seule phrase, « Vous avez été désigné comme le sonneur. » ; le câble de la tyrolienne arrive contre le mur de l'entrepôt et non à la grue, qui garde celui du panier ; la vue suit le câble. Ce qui suit, jusqu'à la partie A, décrit la version d'avant.
 
 **Les trois lignes**, mot pour mot. Une voix des tiens, sans nom, sans portrait, sans son de voix : du texte clair sur fond noir, une ligne à la fois, avec un bruit d'eau et de vent.
 
@@ -164,7 +164,7 @@ Lu contre le cahier v0.11 (branche de E3). « Fragile » : une raison existe, ma
 | Élément du jeu | Sa raison dans l'histoire | Plus petite retouche |
 |---|---|---|
 | ▲ Vagues de plus en plus dures | Ton bruit porte de plus en plus loin : chaque groupe vient de plus loin, plus nombreux. Fragile après la vague 10 : un quartier n'a pas d'habitants sans fin | Histoire : au-delà, ce sont celles des quartiers voisins (écart F3). À terme, selon le porteur : un nombre de vagues limité |
-| ▲ Intermède écourtable | Le calme, c'est le temps que le groupe suivant arrive, et celui d'un voyage du panier ; l'écourter, c'est frapper ton bambou, qui porte plus loin qu'un pas. Fragile : un coup de feu pendant le calme n'appelle rien | Rien ; se règle avec « elles suivent le bruit » (V2) |
+| ▲ Intermède écourtable | Le calme, c'est le temps que le groupe suivant arrive, et celui d'un voyage du panier ; l'écourter, c'est frapper le gong du quai, qui porte plus loin qu'un pas (porteur, 2026-12-26 ; avant, un bambou). Fragile : un coup de feu pendant le calme n'appelle rien | Rien ; se règle avec « elles suivent le bruit » (V2) |
 | ▲ Argent, prime | Fragile : l'argent n'a plus cours. Proposition : les chiffons orange des goules tombées, que les tiens comptent (question 3) | Histoire seulement : le chiffre reste un chiffre, aucun geste à l'écran |
 | ▲ Points d'achat | Remplacés, dans la proposition du porteur, par le panier du câble : commande et paiement au calme, livraison au calme suivant. L'achat au calme seulement a maintenant sa raison : le panier ne voyage qu'au calme | Jeu : une règle nouvelle, que E3 chiffre avant de toucher au cahier. Si les points d'achat sont gardés : des caches des sonneurs d'avant |
 | ▲ Atouts | Ce que les tiens envoient dans le panier : un remède, une sangle, des outils. Les trois de l'atelier (E5) restent à nommer | À E5 |
@@ -191,8 +191,8 @@ Des propositions : ni le cahier ni `IDEES.md` ne sont modifiés. Sept idées com
 
 | Idée de jeu | Ce qu'elle apporte au joueur | Classement |
 |---|---|---|
-| ▲ Trois lignes de texte, puis la descente au câble, à la première partie de chaque visite ; une relance démarre au pied de la grue | On sait d'où l'on vient, ce qu'on protège, ce qu'on fait là | Idée pour plus tard : demande du porteur, absente du cahier ; il a confirmé le départ d'une relance. À cadrer contre le pilier 6, « on rejoue en un clic » (partie « L'introduction ») |
-| ▲ Le bambou pour écourter l'intermède | L'intermède s'entend | Déjà au cahier pour la règle (intermède écourtable) ; l'habillage est nouveau (E6) |
+| ▲ Une phrase, puis la descente au câble, à la première partie de chaque visite ; une relance démarre au pied de la grue | On sait d'où l'on vient, ce qu'on protège, ce qu'on fait là | Idée pour plus tard : demande du porteur, absente du cahier ; il a confirmé le départ d'une relance. À cadrer contre le pilier 6, « on rejoue en un clic » (partie « L'introduction ») |
+| ▲ Le gong pour écourter l'intermède (à la place du bambou) | L'intermède s'entend | Déjà au cahier pour la règle (intermède écourtable) ; l'habillage est nouveau (E6) |
 | ▲ À la mort, l'écran de score montre l'autre rive, ses fumées toujours là | Ce que tu as protégé tient encore | Idée pour plus tard (écran de fin, aucune règle nouvelle) |
 | Les entailles du pilier comptent les vagues de tes parties passées | Tes traces durent ; un score à battre | Idée pour plus tard ; un affichage, pas un avantage : à vérifier contre « progression entre parties », hors périmètre (cahier § 4) |
 | Un leurre posé : un bruit qu'on laisse quelque part pour y envoyer la horde | Le vrai métier du sonneur, joué | Idée pour plus tard (porteur : « pour une V2 ») |

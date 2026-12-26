@@ -38,11 +38,14 @@ export interface Difficulte {
   cassables: Record<SorteDeCassable, number>
   /** Le bidon : les secondes de son signal entre la balle qui l'allume et l'explosion, le rayon de celle-ci, ce qu'elle retire à tout ce qu'elle atteint. */
   bidon: { meche: number; rayon: number; degats: number }
+  /** Le corps à corps du joueur : ce qu'un coup retire, sa portée du centre du joueur au bord de ce qu'il frappe, les secondes d'un coup au suivant. */
+  corpsACorps: { degats: number; portee: number; delai: number }
 }
 
 // Valeurs de sensation de E4, les mêmes dans les trois préréglages tant que le porteur ne les a pas essayées : une cloison fine
 // tombe en quatre balles de pistolet, un tas de caisses en sept, une palissade en dix ; un bidon tue une goule et entame une brute.
-const CASSABLES = { cassables: { cloison: 60, tas: 100, palissade: 150 }, bidon: { meche: 1, rayon: 5, degats: 80 } }
+// Au corps à corps, une goule tombe en un coup en A et en B, en deux en C ; la portée passe les 1,6 m d'une goule.
+const COMMUN = { cassables: { cloison: 60, tas: 100, palissade: 150 }, bidon: { meche: 1, rayon: 5, degats: 80 }, corpsACorps: { degats: 30, portee: 1.9, delai: 0.8 } }
 
 const vague = (goules: number, brutes: number, entrees: number[], cadence: number): Vague => ({ goules, brutes, entrees, cadence })
 // Les entrées de l'arène, par leur rang : la rue du canal, l'ouest de la place, le sud de la place, la halle, la mezzanine.
@@ -77,7 +80,7 @@ export const DIFFICULTES = {
     prix: { chasse: 450, assaut: 900, munitions: 50, soins: 80, armure: 120, mainsSures: 600, cuirEpais: 1200, bricoleur: 550 },
     chanceMunitions: 0.2,
     barricade: { prix: 80, solidite: 160, pose: 1.5, partReparation: 0.5 },
-    ...CASSABLES,
+    ...COMMUN,
   },
   B: {
     nom: 'tendu',
@@ -100,7 +103,7 @@ export const DIFFICULTES = {
     prix: { chasse: 500, assaut: 1000, munitions: 60, soins: 100, armure: 150, mainsSures: 700, cuirEpais: 1500, bricoleur: 600 },
     chanceMunitions: 0.15,
     barricade: { prix: 100, solidite: 180, pose: 1.5, partReparation: 0.5 },
-    ...CASSABLES,
+    ...COMMUN,
   },
   C: {
     nom: 'rude',
@@ -123,7 +126,7 @@ export const DIFFICULTES = {
     prix: { chasse: 550, assaut: 1100, munitions: 70, soins: 120, armure: 180, mainsSures: 750, cuirEpais: 1400, bricoleur: 650 },
     chanceMunitions: 0.1,
     barricade: { prix: 100, solidite: 150, pose: 1.5, partReparation: 0.5 },
-    ...CASSABLES,
+    ...COMMUN,
   },
 } satisfies Record<string, Difficulte>
 
