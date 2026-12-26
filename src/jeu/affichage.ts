@@ -289,6 +289,10 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
       souffle.userData.rayon = rayon
       finDuSouffle = performance.now() + DUREE_SOUFFLE
     },
+    /** L'arme en main, montrée ou non ; un module qui l'habille le lit dans `ImageDuJeu.mains`. */
+    montrerArme(oui: boolean) {
+      arme.visible = oui && !remplacees.has('arme')
+    },
     /** Efface les impacts et le souffle de la partie d'avant. */
     nettoyer() {
       for (const m of marques) m.visible = false
