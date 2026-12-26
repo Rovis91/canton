@@ -188,6 +188,7 @@ const REFUS_DE_POSE: Record<RefusDePose, string> = {
   panier: 'Laisse la place du panier',
   gong: 'Laisse la place devant le gong',
   entree: 'Trop près d’une entrée des goules',
+  horsDAtteinte: 'Trop bien perchée : les goules doivent pouvoir l’atteindre',
 }
 const PIECES: Record<SorteDePiece, { nom: string; Nom: string; e: string }> = { barricade: { nom: 'la barricade', Nom: 'Barricade', e: 'e' }, mur: { nom: 'le mur', Nom: 'Mur', e: '' }, tourelle: { nom: 'la tourelle', Nom: 'Tourelle', e: 'e' } }
 const portes = () => ({ barricade: partie.etat.kits, mur: partie.etat.kitsMur, tourelle: partie.etat.kitsTourelle })
@@ -410,7 +411,7 @@ function afficherEtat() {
   // Une pièce en main : comment la poser, ou ce qui l'empêche. Une pièce posée sous les yeux : comment la démonter.
   const apres = apercu && !apercu.deplace && kitSuivant(apercu.sorte, portes())
   const phrase = apercu
-    ? apercu.refus ? REFUS_DE_POSE[apercu.refus] : `Clic : poser ${PIECES[apercu.sorte].nom} — molette : tourner — B : ${apres ? PIECES[apres].nom : 'ranger'}`
+    ? apercu.refus ? REFUS_DE_POSE[apercu.refus] : `Clic : poser ${PIECES[apercu.sorte].nom} — molette : tourner — B : ${apres ? PIECES[apres].nom : apercu.deplace ? 'la laisser où elle est' : 'ranger'}`
     : demontage?.sorte === 'tourelle' ? 'X : changer la tourelle de place' : demontage ? (demontage.geste > 0 ? 'Démontage…' : `X tenue : démonter ${PIECES[demontage.sorte].nom}, sans récupérer le kit`) : ''
   ihm.image(etat, { message: pas < message.fin ? message.texte : '', invite: phrase, recit: remarque }, joue)
 }

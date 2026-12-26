@@ -26,8 +26,8 @@ export interface DemandeDePose {
   deplace?: string
   ou?: { x: number; z: number }
 }
-/** Ce qui empêche de poser : une vague en cours, pas de kit, trop de pièces de cette sorte debout, pas de sol plat dessous, la place prise, le carré du panier, le gong, une entrée des ennemis. Un escalier n'a pas de sol plat. */
-export type RefusDePose = 'vague' | 'sansKit' | 'maximum' | 'vide' | 'encombre' | 'panier' | 'gong' | 'entree'
+/** Ce qui empêche de poser : une vague en cours, pas de kit, trop de pièces de cette sorte debout, pas de sol plat dessous, la place prise, le carré du panier, le gong, une entrée des ennemis. Un escalier n'a pas de sol plat. `horsDAtteinte` : une tourelle là où aucune goule ne pourrait la frapper. */
+export type RefusDePose = 'vague' | 'sansKit' | 'maximum' | 'vide' | 'encombre' | 'panier' | 'gong' | 'entree' | 'horsDAtteinte'
 
 /** L'objet en blanc transparent : son volume, là où il se poserait, et ce qui l'en empêche. */
 export interface Apercu {

@@ -30,7 +30,11 @@ export function creerTourelles(etat: Etat, reglages: Difficulte['tourelle'], voi
   const prets = new Map<string, number>()
   return () => {
     for (const e of etat.emplacements) {
-      if (!e.regard || e.solidite <= 0) continue
+      if (!e.regard) continue
+      if (e.solidite <= 0) {
+        e.proche = null
+        continue
+      }
       const { centre: [x, y, z], taille } = e.volume
       const origine: Triplet = [x, y - taille[1] / 2 + AXE, z]
       const cibles = voir()

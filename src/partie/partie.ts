@@ -764,6 +764,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       const deplacee = apercu?.deplace === undefined ? undefined : construction.tourelleDebout(apercu.deplace)
       const sonde = { lancerRayon: physique.lancerRayon, encombre: (volume: Volume) => physique.encombre(volume, deplacee) }
       etat.apercu = apercu && (apercu.deplace === undefined || deplacee !== undefined) ? viserLaPose(sonde, decor, etat.joueur, { lacet, tangage }, HAUTEUR_YEUX, deplacee === undefined ? apercu : { ...apercu, sorte: 'tourelle' }) : null
+      if (etat.apercu?.sorte === 'tourelle' && !etat.apercu.refus && !ennemis.atteignable(etat.apercu.volume)) etat.apercu.refus = 'horsDAtteinte'
       if (etat.apercu) etat.apercu.refus = construction.refuser(etat.apercu) ?? etat.apercu.refus
       if (poser && etat.apercu?.refus === null) {
         const { sorte, volume, deplace } = etat.apercu

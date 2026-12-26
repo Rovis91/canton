@@ -379,6 +379,52 @@ export function creerEnnemis(
     auPlusPres = candidats.sort((a, b) => a.distance - b.distance).find(({ p }) => teteLibre(p, quitte!) && relie(p))?.p ?? null
   }
 
+  /** Le sol à un mètre de cette pièce, d'abord du côté de `depuis`, puis tout autour : le plus proche peut être un trou entre deux pièces. */
+  function* abords({ centre: [cx, , cz], ...reste }: Volume, depuis: { x: number; z: number }, y: number, demi = ECART_HAUTEUR, aTravers = false) {
+    for (const ecart of [0, 1, -1, 2, -2, 3, -3, 4]) {
+      const angle = Math.atan2(depuis.x - cx, depuis.z - cz) + (ecart * Math.PI) / 4
+      const [dx, dz] = [Math.sin(angle), Math.cos(angle)]
+      const [x, , z] = pointDuVolume([cx + 10 * dx, y, cz + 10 * dz], { centre: [cx, y, cz], ...reste })
+      const sol = navigation.sol({ x: x + dx, y, z: z + dz }, { x: 0.4, y: demi, z: 0.4 }, aTravers)
+      if (sol) yield sol
+    }
+  }
+  /** D'où une goule peut frapper cette tourelle : au niveau de son pied, ou d'en bas si elle est perchée sur un étal, une table, une voiture. */
+  function* abordsDeLaTourelle(volume: Volume, depuis: { x: number; z: number }) {
+    const pied = volume.centre[1] - volume.taille[1] / 2
+    yield* abords(volume, depuis, pied, 0.4, true)
+    yield* abords(volume, depuis, pied - (0.4 + ECART_HAUTEUR) / 2, (ECART_HAUTEUR - 0.4) / 2, true)
+  }
+  /**
+   * La tourelle que cet ennemi rejoint par un trajet plus court que `limite` (S14), et ce qu'il casse pour cela : elle, ou la pièce qui
+   * lui barre le chemin si le détour est plus long à marcher. null : aucune.
+   */
+  function versUneTourelle(p: Ennemi, limite: number, debout: Map<string, Barricade>): Ennemi['cible'] {
+    let choix: Ennemi['cible'] = null
+    for (const { nom, sorte } of debout.values()) {
+      if (sorte !== 'tourelle') continue
+      for (const attaque of abordsDeLaTourelle(emplacements[nom]!, p.corps)) {
+        const percee = navigation.percee(point(p.corps), attaque)
+        if (!percee) continue
+        if (percee.longueur < limite) {
+          limite = percee.longueur
+          const [premiere] = percee.fermees
+          const { arrivee } = percee
+          // Le détour finit au point ouvert le plus proche : il ne compte que si elle s'y frappe, pas de l'autre côté d'une barricade.
+          const touche = arrivee === undefined || (arrivee !== null && aPorteeDuVolume({ x: arrivee.x, z: arrivee.z, pieds: arrivee.y }, TYPES[p.type].rayon, emplacements[nom]!, TYPES[p.type].portee))
+          const detour = touche && premiere && premiere !== nom ? navigation.chemin(point(p.corps), attaque) : null
+          const contourne = detour !== null && detour / TYPES[p.type].vitesse <= tempsDeLaPercee(p, percee, debout)
+          choix = !premiere || contourne ? { barricade: nom, attaque } : percee.attaque && { barricade: premiere, attaque: percee.attaque }
+        }
+        break
+      }
+    }
+    return choix
+  }
+  /** Les secondes que met cet ennemi, seul, à prendre ce chemin en cassant ce qui le ferme. */
+  const tempsDeLaPercee = (p: Ennemi, { longueur, fermees }: { longueur: number; fermees: string[] }, debout: Map<string, Barricade>) =>
+    fermees.reduce((temps, nom) => temps + pasPourDetruire(debout.get(nom)?.solidite ?? 0, degats[p.type]) * PAS, longueur / TYPES[p.type].vitesse)
+
   /**
    * Détour ou destruction (spec E2) : le détour, où toute barricade debout est infranchissable, contre la percée, le plus court
    * chemin à travers elles, alourdie du temps qu'il mettrait seul à casser chacune. Le plus court des deux ; à égalité, le
@@ -393,25 +439,16 @@ export function creerEnnemis(
     if (auPlusPres) joueur = { x: auPlusPres.x, z: auPlusPres.z, pieds: auPlusPres.y }
     const percee = navigation.percee(point(p.corps), point(joueur))
     if (!percee) return
-    // Une tourelle plus près de lui que le joueur, en marchant (S14) : il s'en prend à elle, si rien d'autre ne lui barre le chemin. La brute ne se détourne pas.
-    if (p.type !== 'brute') {
-      const [tourelle] = [...debout.values()]
-        .flatMap(({ nom, sorte }) => {
-          if (sorte !== 'tourelle') return []
-          const { centre: [x, y, z], taille } = emplacements[nom]!
-          const vers = navigation.percee(point(p.corps), { x, y: y - taille[1] / 2, z })
-          return vers?.attaque && vers.fermees.length === 1 && vers.fermees[0] === nom && vers.longueur < percee.longueur ? [{ barricade: nom, attaque: vers.attaque, longueur: vers.longueur }] : []
-        })
-        .sort((a, b) => a.longueur - b.longueur)
-      if (tourelle) return void (p.cible = tourelle)
-    }
+    // Une tourelle plus près de lui que le joueur, en marchant (S14) : il s'en prend à elle. La brute ne se détourne pas.
+    const tourelle = p.type === 'brute' ? null : versUneTourelle(p, percee.longueur, debout)
+    if (tourelle) return void (p.cible = tourelle)
     const [premiere] = percee.fermees
     if (!premiere || !percee.attaque) return void (p.cible = null)
     const { vitesse, rayon, portee } = TYPES[p.type]
     const { arrivee } = percee
     const touche = arrivee === undefined || (arrivee !== null && aPortee({ x: arrivee.x, z: arrivee.z, pieds: arrivee.y }, rayon, joueur, portee, vue))
     const detour = touche ? navigation.chemin(point(p.corps), point(joueur)) : null
-    const casser = percee.fermees.reduce((temps, nom) => temps + pasPourDetruire(debout.get(nom)?.solidite ?? 0, degats[p.type]) * PAS, percee.longueur / vitesse)
+    const casser = tempsDeLaPercee(p, percee, debout)
     p.cible = detour !== null && detour / vitesse <= casser ? null : { barricade: premiere, attaque: percee.attaque }
   }
 
@@ -425,19 +462,12 @@ export function creerEnnemis(
    */
   function buter(p: Ennemi, joueur: Corps, debout: Map<string, Barricade>): boolean {
     const proches = [...debout.keys()].filter((nom) => autour(nom, joueur)).sort((a, b) => distanceAuVolume(p.corps, emplacements[a]!) - distanceAuVolume(p.corps, emplacements[b]!))
-    for (const barricade of proches) {
-      const { centre: [cx, , cz] } = emplacements[barricade]!
-      // À un mètre d'elle, d'abord de son côté, puis tout autour : le sol le plus proche peut être un trou entre deux pièces.
-      for (const ecart of [0, 1, -1, 2, -2, 3, -3, 4]) {
-        const angle = Math.atan2(p.corps.x - cx, p.corps.z - cz) + (ecart * Math.PI) / 4
-        const [dx, dz] = [Math.sin(angle), Math.cos(angle)]
-        const [x, , z] = pointDuVolume([cx + 10 * dx, p.corps.pieds, cz + 10 * dz], emplacements[barricade]!)
-        const attaque = navigation.sol({ x: x + dx, y: p.corps.pieds, z: z + dz }, { x: 0.4, y: ECART_HAUTEUR, z: 0.4 })
-        if (!attaque || navigation.chemin(point(p.corps), attaque) === null) continue
+    for (const barricade of proches)
+      for (const attaque of abords(emplacements[barricade]!, p.corps, p.corps.pieds)) {
+        if (navigation.chemin(point(p.corps), attaque) === null) continue
         ;[p.cible, p.bute] = [{ barricade, attaque }, true]
         return true
       }
-    }
     return false
   }
 
@@ -521,6 +551,8 @@ export function creerEnnemis(
   }
 
   return {
+    /** Une tourelle posée là, une goule pourrait venir la frapper : elle n'est pas perchée hors de leur sol. */
+    atteignable: (volume: Volume) => [...abordsDeLaTourelle(volume, { x: volume.centre[0], z: volume.centre[2] + 1 })].some(relie),
     /** Où apparaît un ennemi de la vague : une place libre de l'entrée que `horsDeVue` lui donne parmi celles-ci, la sienne d'abord ; aucune si elle est encombrée. */
     placeLibre(type: TypeEnnemi, joueur: Regard, preferees: Entree[]) {
       const entree = horsDeVue(joueur, preferees)
