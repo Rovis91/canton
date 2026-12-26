@@ -407,6 +407,25 @@ ECRITS = [
 ]
 
 
+# Les affiches, par mur : (x, z, côté, étage, [(dessin, décalage le long du mur, hauteur du milieu), …]) ; le décalage va vers +x ou +z.
+AFFICHES = [
+    (41, 46.4, O, 0, [('affiche-film', -1.75, 1.75), ('affiche-opera', -.92, 1.70), ('affiche-opera', -.11, 1.74), ('affiche-the', .73, 1.80), ('affiche-savon', 1.55, 1.62)]),
+    (41, 77, O, 0, [('affiche-abri', -1.50, 1.75), ('affiche-abri', -.62, 1.72), ('affiche-veilleur', .36, 1.80), ('affiche-eau', 1.35, 1.70)]),
+    (41, 66.8, O, 0, [('avis-0', .95, 1.88), ('avis-1', 1.36, 1.80), ('avis-2', .98, 1.34), ('avis-3', 1.38, 1.27)]),
+    (31, 27, E, 0, [('affiche-the', -.50, 1.75), ('affiche-baume', .42, 1.68)]),
+    (76, 29.8, E, 0, [('affiche-poisson', -1.15, 1.70), ('affiche-vapeur', .0, 1.78), ('avis-1', .80, 1.86), ('avis-3', 1.20, 1.78), ('avis-0', .83, 1.32)]),
+    (45.3, 81, S, 0, [('affiche-baume', -1.50, 1.72), ('affiche-petards', -.74, 1.98), ('affiche-petards', -.13, 1.95), ('affiche-petards', -.72, 1.57), ('affiche-savon', .85, 1.72)]),
+    (89, 63, O, 0, [('affiche-veilleur', -.46, 1.72), ('affiche-eau', .48, 1.76)]),
+    (34, 103, E, 0, [('affiche-the', -1.50, 1.75), ('affiche-opera', -.62, 1.68), ('affiche-film', .28, 1.74)]),
+    (79, 76, E, 0, [('affiche-abri', -.48, 1.76), ('affiche-sentinelle', .47, 1.62)]),
+    (65.2, 19, N, 0, [('affiche-quai', -1.50, 1.74), ('affiche-quai', -.62, 1.72), ('affiche-sentinelle', .36, 1.72), ('affiche-vapeur', 1.36, 1.80)]),
+    (16.8, 41, N, 0, [('affiche-gardien-miroir', 1.75, 1.62)]), (27, 41, N, 0, [('affiche-gardien', -1.60, 1.62)]),
+    (11.3, 109, N, 0, [('affiche-coq', 1.32, 1.75)]), (99.8, 40, N, 0, [('affiche-poisson', .2, 1.75)]),
+    (10.5, 41, S, 4.5, [('affiche-carpe', .55, 1.70), ('photo-famille', -.45, 1.62)]), (24.2, 41, S, 4.5, [('photo-mariage', -.3, 1.62), ('affiche-coq', .7, 1.66)]),
+    (110, 51.7, O, 4.5, [('photo-famille', -.4, 1.66), ('photo-mariage', .1, 1.60)]), (91, 65, N, 4.5, [('affiche-film', -.45, 1.70), ('affiche-carpe', .55, 1.62)]),
+]
+
+
 # Les enseignes en travers des rues : (mot, x, z du mur, côté où elles s'avancent).
 SUSPENDUES = [
     ('mur-the', 34, 104.6, E), ('mur-riz', 34, 91.4, E), ('mur-auberge', 89, 51.0, O), ('mur-remedes', 41, 47.6, O), ('mur-tissus', 41, 65.4, O), ('mur-poisson', 89, 31.0, O), ('mur-riz', 79, 48.6, E), ('mur-remedes', 79, 64.6, E), ('mur-the', 31, 43.4, E), ('mur-tissus', 47.0, 81, S),
@@ -416,16 +435,18 @@ SUSPENDUES = [
 def ecrits(murs):
     P = []
     pans = [p for p in murs if re.fullmatch(r'(mur|etage)-(brique|enduit|halle)-[24]', p.objet) and p.bloc != 'pourtour']
-    for nom, x, z, h, cap, *y in ECRITS:
-        y = y[0] if y else 0.0
+    # Chaque affiche d'un mur passe 4 mm devant la précédente : elles se recouvrent sans se mêler.
+    colles = [(nom, x, z, h, cap, y, u, 0.004 * k) for x, z, cap, y, L in AFFICHES for k, (nom, u, h) in enumerate(L)]
+    for nom, x, z, h, cap, y, u, devant in [(*e, 0.0, 0, 0) if len(e) == 5 else (*e, 0, 0) for e in ECRITS] + colles:
         a = math.radians(cap)
         nx, nz = round(math.sin(a)), round(math.cos(a))
         # un pan du bon axe, sur ce mur (à 60 cm près), à cet étage
         bons = [p for p in pans if abs(p.y - y) < 0.5 and (p.cap % 180 == 0) == (nz != 0) and abs((p.z - z) if nz else (p.x - x)) < 0.6]
         p = min(bons, key=lambda p: abs(p.x - x) + abs(p.z - z), default=None)
         assert p and abs(p.x - x) + abs(p.z - z) < 4.6, (nom, x, z, p)
-        e = 0.25 if (p.cap - cap) % 360 == 0 else 0.222         # dehors, l'enduit dépasse de la brique
-        P.append(Pose(nom, round(p.x + e * nx, 3), y + h, round(p.z + e * nz, 3), cap, (1, 1, 1), None, None, None))
+        e = devant + (0.25 if (p.cap - cap) % 360 == 0 else 0.222)         # dehors, l'enduit dépasse de la brique
+        assert abs(u) < int(p.objet[-1]) / 2, (nom, x, z, p)
+        P.append(Pose(nom, round(p.x + e * nx + u * abs(nz), 3), y + h, round(p.z + e * nz + u * abs(nx), 3), cap, (1, 1, 1), None, None, None))
     for nom, x, z, cap in SUSPENDUES:                        # le mur est derrière ; la planche s'avance de ce côté
         a = math.radians(cap)
         nx, nz = round(math.sin(a)), round(math.cos(a))
@@ -461,12 +482,13 @@ def dechets(murs, occupe):
             if t > 0.8 or not libre(x, z, p.y) or (p.y > 1 and (lieu is None or sol_sous(x, z, 9) == 0)) or occupe(x, z, 1.1, p.y):
                 continue
             P.append(Pose(SORTES[lieu][t > 0.4], round(x, 2), p.y, round(z, 2), p.cap + (180 if s < 0 else 0) + 24 * (bruit('dc', x, z) - .5), (1, 1, 1), None, None, None))
+    P = [p for p in P if p.y < 1 or all(sol_sous(p.x + a, p.z + b, 9) > 1 for a in (-1.3, 0, 1.3) for b in (-1.3, 0, 1.3))]      # à l'étage, rien ne déborde sur le vide
     for i in range(6, 116, 5):                               # et au milieu, plus rare : ce que les pas et le vent ont dispersé
         for j in range(4, 113, 5):
             for y in (0.0, ETAGE):
                 x, z, t = i + 3 * bruit('mi', i, j, y), j + 3 * bruit('mj', i, j, y), bruit('mt', i, j, y)
                 lieu = next((n for n, ((u, v, l, q), *_) in BATIMENTS.items() if n != 'terrasse' and u + 1.5 < x < u + l - 1.5 and v + 1.5 < z < v + q - 1.5), None)
-                if t > (0.45 if lieu else 0.3) or not libre(x, z, y) or occupe(x, z, 1.0, y) or (y and (lieu not in ('logements', 'auberge', 'marche') or sol_sous(x, z, 9) == 0)):
+                if t > (0.45 if lieu else 0.3) or not libre(x, z, y) or occupe(x, z, 1.0, y) or (y and (lieu not in ('logements', 'auberge', 'marche') or not all(sol_sous(x + a, z + b, 9) > 1 for a in (-1.3, 0, 1.3) for b in (-1.3, 0, 1.3)))):
                     continue
                 P.append(Pose(SORTES[lieu][t > 0.2], round(x, 2), y, round(z, 2), 360 * bruit('mc', i, j), (1, 1, 1), None, None, None))
     return P
