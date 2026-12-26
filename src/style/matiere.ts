@@ -39,7 +39,12 @@ export const reglages = {
   leger: { value: 0 },
   /** Ce que reflètent l'eau et les dalles mouillées ; null pendant qu'on le photographie. */
   reflet: { value: null as THREE.CubeTexture | null },
+  /** Ce que cachent du soleil les pièces debout (src/objets/soleil.ts), et le passage d'un point du monde à cette image. null : rien n'est caché. */
+  ombres: { value: null as THREE.DepthTexture | null },
+  versSoleil: { value: new THREE.Matrix4() },
 }
+/** D'où vient le soleil cuit dans l'image de lumière. */
+export const SOLEIL = new THREE.Vector3(...LUMIERE.soleil.vers).normalize()
 /** La boîte sur laquelle le reflet est ramené : elle suit l'endroit où il a été photographié. */
 export const BOITE_REFLET = { min: new THREE.Vector3(), max: new THREE.Vector3(), oeil: new THREE.Vector3() }
 
@@ -165,6 +170,10 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
       varying vec2 vUv, vLum;
       flat varying ivec2 vMat;
       varying vec3 vCol, vPos, vMasque;
+      #ifndef MOBILE
+        uniform mat4 versSoleil;
+        varying vec3 vSoleil;
+      #endif
       #include <batching_pars_vertex>
       #include <skinning_pars_vertex>
       #ifdef LISSE
@@ -214,6 +223,7 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
           // Le vent : ce qui est souple bouge un peu, chacun à son rythme.
           p.xz += color.a * 0.035 * vec2(sin(temps * 1.3 + p.x * 1.7 + p.y * 2.3), cos(temps * 1.1 + p.z * 1.9 + p.y * 1.4)) * (0.6 + 0.4 * sin(temps * 0.31 + p.x * 0.3));
           vMasque = p.xyz;
+          vSoleil = (versSoleil * p).xyz;
         #endif
         vPos = p.xyz;
         gl_Position = projectionMatrix * viewMatrix * p;
@@ -231,6 +241,10 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
       varying vec2 vUv, vLum;
       flat varying ivec2 vMat;
       varying vec3 vCol, vPos, vMasque;
+      #ifndef MOBILE
+        uniform highp sampler2DShadow ombres;
+        varying vec3 vSoleil;
+      #endif
       #ifdef LISSE
         varying vec3 vNormale;
       #endif
@@ -335,6 +349,14 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
           #else
             l *= mix(${vec3(LUMIERE.sansSondes.bas)}, ${vec3(LUMIERE.sansSondes.haut)}, 0.5 + 0.5 * dot(n, normalize(${vec3(LUMIERE.sansSondes.vers)})));
           #endif
+        #else
+          // Une pièce debout cache le soleil, que l'image cuite compte encore : on l'ôte, mais seulement là où il donnait. Un lieu qui reçoit moins
+          // que le soleil seul est déjà à l'ombre d'un mur.
+          float face = dot(n, ${vec3(SOLEIL.toArray())}) * ${f(LUMIERE.soleil.force / Math.PI)};
+          if (face > 0.0) {
+            float cache = (1.0 - texture(ombres, vSoleil)) * smoothstep(0.88, 1.0, l.g / face);
+            l = max(l - ${vec3(LUMIERE.soleil.couleur)} * face * cache, l * 0.1) * (1.0 - 0.45 * cache); // la pièce cache aussi une part du ciel
+          }
         #endif
         float clarte = max(dot(l, vec3(0.3333)), 1e-4);
 
@@ -523,6 +545,8 @@ export const creerRayon = () =>
     blendDst: THREE.OneMinusSrcColorFactor,
     uniforms: uniformes(),
     vertexShader: /* glsl */ `
+      uniform highp sampler2DShadow ombres;
+      uniform mat4 versSoleil;
       varying vec3 vLa, vOeil;
       varying float vLoin;
       flat varying vec2 vForce;
@@ -534,7 +558,10 @@ export const creerRayon = () =>
         p = place * vec4(vLa, 1.0);
         vOeil = (inverse(place) * vec4(cameraPosition, 1.0)).xyz;
         vLoin = distance(p.xyz, cameraPosition);
-        vForce = instanceColor.rg;
+        // Une pièce debout dans l'ouverture éteint le rayon, d'autant plus qu'elle la remplit : six points, juste derrière elle.
+        float passe = 0.0;
+        for (int k = 0; k < 6; k++) passe += texture(ombres, (versSoleil * place * vec4(vec2(float(k % 3) - 1.0, float(k / 3) - 0.5) * vec2(0.6, 1.0), 0.6, 1.0)).xyz) / 6.0;
+        vForce = instanceColor.rg * vec2(smoothstep(0.3, 1.0, passe), 1.0);
         gl_Position = projectionMatrix * viewMatrix * p;
       }`,
     fragmentShader: /* glsl */ `
