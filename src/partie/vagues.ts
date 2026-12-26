@@ -20,11 +20,11 @@ export function creerVagues(etat: Etat, difficulte: Difficulte, entrees: Entree[
   /** Pas depuis lesquels la touche qui écourte l'intermède est tenue. */
   let tenue = 0
   return {
-    /** Pendant l'intermède : son compte à rebours, que la touche tenue écourte. Rend vrai au pas où la vague suivante commence. */
-    lancer(ecourter: boolean): boolean {
+    /** Pendant l'intermède : son compte à rebours, qu'un coup de gong ou la commande tenue écourtent. Rend vrai au pas où la vague suivante commence. */
+    lancer(ecourter: boolean, gong = false): boolean {
       if (etat.moment !== 'intermede') return false
       tenue = ecourter ? tenue + 1 : 0
-      if (--etat.compteARebours > 0 && tenue < PAS_POUR_ECOURTER) return false
+      if (--etat.compteARebours > 0 && tenue < PAS_POUR_ECOURTER && !gong) return false
       etat.moment = 'vague'
       etat.vague++
       etat.compteARebours = tenue = delai = 0

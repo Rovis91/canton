@@ -6,11 +6,9 @@ Proposition à valider par le porteur. Il a approuvé l'idée générale le 2026
 
 **L'histoire.** Il y a quarante ans, des bombes nucléaires tombent sur le port. Le souffle éventre le quartier, puis une crue laisse partout une vase grise, irradiée. Ceux qui ont continué à boire l'eau du quartier ont changé : ce sont les goules, les habitants d'avant. Les autres sont passés en face, sur la rive haute, que la crue n'a pas couverte. Les goules vont au bruit, et un canal ne les arrête pas longtemps. Alors, quand elles se rapprochent de l'eau, l'un de vous descend par le câble dans le quartier mort et y fait du bruit, pour qu'elles viennent à lui plutôt qu'à vous : le sonneur. Aujourd'hui, c'est toi. Sous le câble, un panier va et vient : pendant le calme, tu y mets ta commande, écrite sur un papier, et de quoi la payer ; il remonte, et redescend au calme suivant avec ce que tu as demandé.
 
-**L'introduction.** Écran noir, trois lignes, puis huit secondes de descente au câble.
+**L'introduction.** Écran noir, une phrase (porteur, 2026-12-26 ; elle remplace trois lignes), puis six secondes de descente au câble.
 
-> « Les goules sont revenues au bord du canal. Elles nous entendent. »
-> « Va en face et fais du bruit. Tant qu'elles viennent à toi, elles ne viennent pas à nous. »
-> « Écris ce qu'il te faut, mets-le dans le panier : on te l'enverra. Toi, tiens bon. »
+> « Vous avez été désigné comme le sonneur. »
 
 À la première partie de chaque visite, passable d'une touche. Une relance démarre au pied de la grue (ta réponse).
 
@@ -61,6 +59,8 @@ Autre point non réglé : le panier et la relance ramènent le sonneur au quai, 
 ## L'introduction
 
 Demande du porteur : « à la limite on a juste 3 lignes de dialogue en 2D sans rien modéliser, et ensuite le jeu commence, on est sur la tyrolienne ».
+
+**Remplacé le 2026-12-26 par le porteur** : une seule phrase, « Vous avez été désigné comme le sonneur. » ; le câble de la tyrolienne arrive contre le mur de l'entrepôt et non à la grue, qui garde celui du panier ; la vue suit le câble. Ce qui suit, jusqu'à la partie A, décrit la version d'avant.
 
 **Les trois lignes**, mot pour mot. Une voix des tiens, sans nom, sans portrait, sans son de voix : du texte clair sur fond noir, une ligne à la fois, avec un bruit d'eau et de vent.
 

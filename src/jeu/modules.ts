@@ -12,9 +12,11 @@ import type { Vue } from './touches.ts'
  * - `lumiere` : la lumière du ciel et du soleil, et le fond uni ;
  * - `cassables`, `barricades` (planches et cadres orange), `bidons`, `boites` (munitions au sol), `marques` (impacts) ;
  * - `arme` : l'arme en main ;
- * - `ennemis` : les cylindres.
+ * - `ennemis` : les cylindres ;
+ * - `gong` : le portique et son disque (`decor.gong`) ; `tyrolienne` : son câble et la poulie tenue en descendant (`decor.tyrolienne`) ;
+ * - `mailloche` : ce qu'on tient pendant un coup au corps à corps (événement `corpsACorps`).
  */
-export const PARTS = ['blocs', 'lumiere', 'cassables', 'barricades', 'bidons', 'boites', 'marques', 'arme', 'ennemis'] as const
+export const PARTS = ['blocs', 'lumiere', 'cassables', 'barricades', 'bidons', 'boites', 'marques', 'arme', 'ennemis', 'gong', 'tyrolienne', 'mailloche'] as const
 export type Part = (typeof PARTS)[number]
 
 /** Ce que le jeu prête à chaque module, une fois, au chargement. La caméra est dans la scène : une arme peut s'y accrocher. */

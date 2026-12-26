@@ -97,6 +97,10 @@ export function creerArme(hasard: () => number) {
       etat.enMain = etat.portees.findIndex((portee) => portee.nom === nom)
       etat.recharge = 0
     },
+    /** Un coup au corps à corps : il interrompt le rechargement. */
+    lacher() {
+      etat.recharge = 0
+    },
     /** Rend à la réserve de chaque arme payante portée cette part de son plein, sans le dépasser. */
     remplir(part: number) {
       for (const portee of etat.portees.slice(1)) portee.reserve = Math.min(ARMES[portee.nom].reserve, portee.reserve + Math.ceil(part * ARMES[portee.nom].reserve))

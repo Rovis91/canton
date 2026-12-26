@@ -1,5 +1,6 @@
 // La partie : toute la logique du jeu, avancée pas à pas, sans affichage (ADR 0001).
 import { ARTICLES, ATOUTS, KITS_PAR_COMMANDE, type Article, type Atout, type PointDAchat } from './achats.ts'
+import { COUP, atteintVolume, creerCorpsACorps } from './corpsACorps.ts'
 import { creerConstruction, prixDuGeste } from './construction.ts'
 import { MEME_NIVEAU, STAND_DE_TIR, distanceAuRayon, horsDuDecor, type Decor, type SorteDeCassable, type Volume } from './decor.ts'
 import { ARMES, PART_BOITE, creerArme, type EtatArme, type NomArme } from './arme.ts'
@@ -37,7 +38,9 @@ export interface Commandes {
   tir: boolean
   viser: boolean
   recharger: boolean
-  /** Touche tenue : au bout d'une demi-seconde, l'intermède finit et la vague commence. */
+  /** Donner un coup au corps à corps, un par appui : à l'ennemi devant soi, sinon au gong, sinon à un cassable. */
+  frapper: boolean
+  /** Tenue une demi-seconde, l'intermède finit et la vague commence : pour les essais et les décors sans gong, aucune touche ne la donne. */
   ecourter: boolean
   /** Touche tenue devant un emplacement, pendant l'intermède : au bout de la durée de pose, la barricade est posée ou réparée. */
   interagir: boolean
@@ -57,6 +60,7 @@ export const COMMANDES_NEUTRES: Commandes = {
   tir: false,
   viser: false,
   recharger: false,
+  frapper: false,
   ecourter: false,
   interagir: false,
   prendre: null,
@@ -73,6 +77,8 @@ export type EtatArticle = 'disponible' | 'possede' | 'plein' | 'tropCher' | 'ins
 export type Evenement =
   | { type: 'tir' }
   | { type: 'impact'; point: Triplet }
+  | { /** Le joueur donne un coup au corps à corps, et ce qu'il touche. */ type: 'corpsACorps'; touche: 'ennemi' | 'gong' | 'cassable' | null }
+  | { /** Le gong sonne, en ce point ; entre deux vagues, la suivante commence. */ type: 'gong'; point: Triplet }
   | { /** Le joueur reçoit un coup de cet ennemi (son `id`) : ces points sont retirés à son armure et à sa vie. */ type: 'coup'; ennemi: number; degats: number; /** Porté à l'allonge, sur un joueur hors d'atteinte (perché, coincé là où les ennemis ne vont pas). */ allonge: boolean }
   | { /** Une vague commence. */ type: 'vague'; numero: number }
   | { /** Une vague est finie : sa prime est versée. */ type: 'prime'; montant: number }
@@ -231,6 +237,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   const ennemis = creerEnnemis(navigation, physique.lancerRayon, entrees, decor.emplacements, { goule: goule.degats, brute: brute.degats })
   const hasard = options.hasard ?? creerHasard(options.graine ?? 1)
   const arme = creerArme(hasard)
+  const corpsACorps = creerCorpsACorps()
   if (options.seconde) arme.porter(options.seconde)
   let vx = 0
   let vy = 0
@@ -364,7 +371,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   for (const rang of bidons.keys()) physique.barricade(emplacements.length + rang, true)
 
   /** Un ennemi tué : son gain, et peut-être une boîte de munitions là où il est mort. */
-  function tuer({ id, type, corps }: { id: number; type: TypeEnnemi; corps: { x: number; z: number; pieds: number } }, cause: 'balle' | 'explosion') {
+  function tuer({ id, type, corps }: { id: number; type: TypeEnnemi; corps: { x: number; z: number; pieds: number } }, cause: Exclude<Cause, 'ennemi'>) {
     etat.compteurs.tues++
     etat.evenements.push({ type: 'mort', ennemi: id, sorte: type, point: [corps.x, corps.pieds, corps.z], cause })
     morts = [...morts.slice(-1), etat.pas]
@@ -487,7 +494,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
 
   return {
     etat,
-    avancer({ avant, droite, lacet, tangage, sprint, saut, tir, viser, recharger, ecourter, interagir, prendre, acheter: rang }) {
+    avancer({ avant, droite, lacet, tangage, sprint, saut, tir: gachette, viser, recharger, frapper, ecourter, interagir, prendre, acheter: rang }) {
       if (etat.finie) return
       etat.evenements = []
       const p = DEPLACEMENT
@@ -495,8 +502,21 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       // L'achat d'abord, dans la liste que le joueur avait sous les yeux : une arme achetée peut tirer à ce pas.
       if (rang !== null) acheter(rang)
 
-      // Le tir part des yeux, avant le déplacement du pas.
-      const balles = arme.avancer({ tir, viser, recharger, prendre, lacet, tangage, rechargement: etat.atouts.includes('mainsSures') ? ATOUTS.mainsSures.rechargement : 1 })
+      // Le coup au corps à corps, puis le tir, avant le déplacement du pas. Pendant le geste, l'arme à feu se tait.
+      let gong = false
+      if (corpsACorps.avancer(frapper)) {
+        arme.lacher()
+        const ennemi = ennemis.cogner({ ...etat.joueur, lacet }, COUP.degats)
+        if (ennemi?.mort) tuer(ennemi, 'coup')
+        gong = !ennemi && !!decor.gong && atteintVolume(etat.joueur, lacet, decor.gong)
+        const objet = ennemi || gong ? undefined : emplacements.find(([nom, volume], rang) => decor.cassables?.[nom] && etat.emplacements[rang]!.solidite > 0 && atteintVolume(etat.joueur, lacet, volume))
+        if (objet && construction.abimer(objet[0], COUP.degats)) tomber(objet[0], 'coup')
+        etat.evenements.push({ type: 'corpsACorps', touche: ennemi ? 'ennemi' : gong ? 'gong' : objet ? 'cassable' : null })
+        if (gong) etat.evenements.push({ type: 'gong', point: [...decor.gong!.centre] })
+      }
+      const tir = gachette && !corpsACorps.occupe()
+      // Le tir part des yeux.
+      const balles = arme.avancer({ tir, viser, recharger: recharger && !corpsACorps.occupe(), prendre, lacet, tangage, rechargement: etat.atouts.includes('mainsSures') ? ATOUTS.mainsSures.rechargement : 1 })
       if (balles) {
         const yeux: Triplet = [etat.joueur.x, etat.joueur.pieds + HAUTEUR_YEUX, etat.joueur.z]
         const { degats } = ARMES[arme.etat.portees[arme.etat.enMain]!.nom]
@@ -566,7 +586,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       // Le déroulement. Des ennemis posés à la création en tiennent lieu : ils apparaissent au premier pas, et rien d'autre.
       if (poses) {
         if (etat.pas === 0) for (const depart of poses) ennemis.ajouter(depart.type, depart, difficulte.ennemis[depart.type].vie)
-      } else if (vagues.lancer(ecourter)) {
+      } else if (vagues.lancer(ecourter, gong)) {
         // La vague commence : le panier remonte avec le papier et l'argent.
         for (const { nom, prix } of etat.panier.papier) noter({ article: nom, point: 'panier', prix })
         etat.panier.enRoute.push(...etat.panier.papier.map((a) => a.nom))
