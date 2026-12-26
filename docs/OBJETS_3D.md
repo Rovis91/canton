@@ -108,6 +108,12 @@
 | Bord de mur soufflé | les grandes ouvertures | pendant | supposé | La boutique s'ouvrait là. Le souffle a emporté le reste du mur : ses briques sont au pied. |
 | Battant arraché | les grandes ouvertures | pendant, après | supposé | La porte à deux battants d'un magasin, forcée puis laissée à plat. |
 | Peintures murales | les rues | avant, pendant, après | supposé | Enseignes peintes, mise en garde du veilleur de nuit, flèche de l'abri ; puis « ne pas boire » au goudron, et la direction de l'autre rive. |
+| Réclames | les rues commerçantes, le quai | avant | supposé | Thé, savon, baume, vapeurs du fleuve : collées bien avant, et jamais décollées. Un métier, jamais une marque. |
+| Affiches de spectacle | la rue du marché, l'auberge | avant | supposé | L'opéra de la semaine et le film du soir. La dernière séance n'a pas eu lieu. |
+| Estampes du nouvel an | les logements, le restaurant, la halle aux poissons | avant | supposé | L'enfant à la carpe, le coq de la cuisine, la bonne pêche, et les deux gardiens de part et d'autre de la porte. |
+| Affiches des consignes | les rues, le quai, près de l'abri | pendant, après | supposé | Prendre garde au feu, courir à l'abri, bouillir l'eau. Des sonneurs ont repassé après : un gong entouré, un bol barré. |
+| Photographies | les logements | avant | supposé | Les gens d'ici, chez le photographe. Personne n'est revenu les chercher. |
+| Avis de recherche | près de l'abri, la halle | pendant | supposé | La semaine des malades, on a collé les visages de ceux qu'on ne trouvait plus. L'eau a emporté l'écriture. |
 | Dessin d'enfant | les logements, la cour au banian | avant | supposé | À la craie, à hauteur d'enfant : la maison, les siens, le bateau. |
 | Mains de vase | les rues, les logements | après | supposé | Des goules se sont appuyées là en remontant du canal. |
 | Comptes des sonneurs | l'entrepôt, le restaurant, l'auberge, les logements | après | supposé | Chaque sonneur a compté ses vagues par cinq, de sa main, et laissé au suivant ce qu'il savait : par où elles entrent, l'eau qu'on ne boit pas. |

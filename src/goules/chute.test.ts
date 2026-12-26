@@ -1,6 +1,7 @@
 import { Quaternion } from 'three'
 import { expect, test } from 'vitest'
 import { DELAI_CHUTE, PAS_CHUTE, creerChute, decrireChute, formeBasse, plusBas, preparerChute, type Chute, type Description, type Os, type Pose, type Triplet } from './chute.ts'
+import { pousser } from './coups.ts'
 
 // Le squelette de la goule de base au repos, arrondi au millimètre (relevé dans goule-base.glb).
 const os = (nom: string, parent: string | null, tete: Triplet, direction: Triplet): Os => ({ nom, parent, tete, direction })
@@ -80,7 +81,7 @@ function pli(chute: Chute, nom: string, parent: string) {
 
 test.each([['de face', [0, 0, -1]], ['de dos', [0, 0, 1]], ['de côté', [-1, 0, 0]]] as [string, Triplet][])('tir %s : le corps tombe, ne passe pas sous le sol, ne plie pas à l’envers, se fige et reste bas', async (_, tir) => {
   await preparerChute()
-  const chute = creerChute(description, debout(description), [0, 0, 0], tir)
+  const chute = creerChute(description, debout(description), [0, 0, 0], pousser('buste', tir, 0))
   let [genou, coude] = [Infinity, -Infinity]
   while (!chute.figee) {
     chute.avancer(1 / 60)

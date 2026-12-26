@@ -6,9 +6,9 @@ import type { TypeEnnemi } from '../partie/ennemis.ts'
 import { creerTirage, entre, parmi } from './tirage.ts'
 
 /** Les corps de chaque ennemi, et combien d'apparences on taille dans chacun. */
-export const CORPS = { goule: ['base', 'femme', 'gros'], brute: ['brute'] } as const satisfies Record<TypeEnnemi, readonly string[]>
+export const CORPS = { goule: ['base', 'femme', 'gros'], brute: ['brute', 'batteur'] } as const satisfies Record<TypeEnnemi, readonly string[]>
 export type NomCorps = (typeof CORPS)[TypeEnnemi][number]
-export const PAR_CORPS: Record<TypeEnnemi, number> = { goule: 8, brute: 8 }
+export const PAR_CORPS: Record<TypeEnnemi, number> = { goule: 8, brute: 6 }
 
 /** L'apparence du n-ième ennemi de son type, parmi `total` : les suivants n'ont ni son corps ni la sienne, et elle ne revient qu'après toutes les autres. */
 export const rangApparence = (n: number, total: number) => (n * 5) % total
@@ -22,8 +22,11 @@ const HABITS = {
   tablier: ['coton-ecru', 'cuir', 'indigo', 'kaki', 'ciment'],
   ceinture: ['corde', 'coton-ecru', 'coton-noir'],
   peau: ['peau-grise', 'peau-plombee', 'pourri'],
-  cheveux: ['cheveux-noirs', 'cheveux-noirs', 'charbon', 'acier'],
+  cheveux: ['cheveux-noirs', 'cheveux-noirs', 'cheveux-noirs', 'acier'],
 } as const
+/** Le bras que les plaques ont pris dans chaque modèle (plaques_bras de outils/blender/goules.py), et de combien elles l'usent. */
+const BRAS_PRIS = { base: 'g', femme: 'd', gros: 'g', brute: 'd', batteur: 'g' } as const satisfies Record<NomCorps, string>
+const PLAQUES = 0.3
 type Piece = keyof typeof HABITS | 'oeil' | 'chiffon'
 
 /** Un corps lu, dont on taille des apparences. */
@@ -46,6 +49,8 @@ export interface Apparence {
   mousse: number
   /** Des brûlures : la peau y tombe en plaques, le tissu en lambeaux. L'os autour duquel elles sont, leur rayon (m). */
   brulures: { os: string; decale: [number, number, number]; rayon: number }[]
+  /** De combien chaque bras a plus de plaques que dans le modèle : elles changent de bras, en prennent deux ou aucun. */
+  plaques: { g: number; d: number }
   /** De combien la chair s'écarte des os (m), et les traits du visage. */
   chair: { ventre: number; poitrine: number; bras: number; jambes: number }
   visage: { machoire: number; nez: number; long: number; joues: number; crane: number }
@@ -56,7 +61,7 @@ const BRULABLES = ['tete', 'epaule_g', 'epaule_d', 'avantbras_g', 'avantbras_d',
 export function tirerApparences(nom: NomCorps, combien: number): Apparence[] {
   const rang = [...CORPS.goule, ...CORPS.brute].indexOf(nom)
   const t = creerTirage(1959 + 31 * rang)
-  const [maigre, epais] = nom === 'gros' || nom === 'brute' ? [-0.006, 0.03] : [-0.008, 0.012]
+  const [maigre, epais] = nom === 'gros' || nom === 'brute' || nom === 'batteur' ? [-0.006, 0.03] : [-0.008, 0.012]
   return Array.from({ length: combien }, (_, i) => {
     const chair = entre(t, maigre, epais)
     const sans = new Set<Piece>()
@@ -66,6 +71,9 @@ export function tirerApparences(nom: NomCorps, combien: number): Apparence[] {
     const teintes: Apparence['teintes'] = {}
     for (const piece of Object.keys(HABITS) as (keyof typeof HABITS)[]) teintes[piece] = teinte(parmi(t, HABITS[piece]))
     teintes.chemise = teinte(HABITS.chemise[(i * 3 + rang * 4) % HABITS.chemise.length]!)
+    const pris = parmi(t, ['g', 'd', 'gd', ''])
+    const plaques = { g: pris.includes('g') ? PLAQUES : 0, d: pris.includes('d') ? PLAQUES : 0 }
+    plaques[BRAS_PRIS[nom]] -= PLAQUES
     return {
       teintes,
       sans,
@@ -73,6 +81,7 @@ export function tirerApparences(nom: NomCorps, combien: number): Apparence[] {
       ton: { chemise: entre(t, -0.2, 0.04), pantalon: entre(t, -0.2, 0.04), peau: entre(t, -0.16, 0.08) },
       mousse: t() < 0.3 ? entre(t, 0.1, 0.25) : 0,
       brulures: Array.from({ length: Math.floor(entre(t, 0, 3.99)) }, () => ({ os: parmi(t, BRULABLES), decale: [entre(t, -0.07, 0.07), entre(t, -0.05, 0.1), entre(t, -0.06, 0.1)], rayon: entre(t, 0.09, 0.2) })),
+      plaques,
       chair: { ventre: chair + entre(t, 0, Math.max(0, epais)), poitrine: chair * 0.6, bras: chair * 0.35, jambes: chair * 0.5 },
       visage: { machoire: entre(t, -0.14, 0.16), nez: entre(t, -0.004, 0.012), long: entre(t, -0.07, 0.08), joues: entre(t, -0.006, 0.007), crane: entre(t, -0.04, 0.06) },
     }
@@ -98,6 +107,7 @@ export function tailler({ geometrie, pieces, os, taille }: Etoffe, a: Apparence)
     if (base === 'bras' || base === 'avantbras') return a.chair.bras
     return base === 'cuisse' || base === 'jambe' ? a.chair.jambes : 0
   })
+  const plaquesDe = os.map(({ nom }) => (/^(epaule|bras|avantbras|main)_/.test(nom) ? a.plaques[nom.endsWith('_g') ? 'g' : 'd'] : 0))
   const deLaTete = os.map(({ nom }) => (nom === 'tete' || nom === 'machoire' ? 1 : 0))
   const foyers = a.brulures.map(({ os: nom, decale, rayon }) => ({ centre: place[nom]!.clone().add(new THREE.Vector3(...decale)), rayon: rayon * taille }))
   const tete = place.tete!
@@ -106,11 +116,12 @@ export function tailler({ geometrie, pieces, os, taille }: Etoffe, a: Apparence)
     const piece = piecesDuFichier.get(Math.round(rangs!.getX(i)) * 256 + Math.round(rangs!.getY(i)))
     if (!piece) throw new Error(`sommet ${i} : sa matière et sa teinte ne sont celles d'aucune pièce`)
     pieceDe[i] = piece
-    let [chair, crane] = [0, 0]
+    let [chair, crane, plaques] = [0, 0, 0]
     for (let k = 0; k < 4; k++) {
       const [ou, part] = [attaches!.getComponent(i, k), poids!.getComponent(i, k)]
       chair += chairDe[ou]! * part
       crane += deLaTete[ou]! * part
+      plaques += plaquesDe[ou]! * part
     }
     v.fromBufferAttribute(position, i)
     const usee = foyers.reduce((s, f) => Math.max(s, 1 - v.distanceTo(f.centre) / f.rayon), 0)
@@ -131,7 +142,7 @@ export function tailler({ geometrie, pieces, os, taille }: Etoffe, a: Apparence)
     P.set([v.x, v.y, v.z], 3 * i)
     const habit = piece !== 'peau' && piece !== 'oeil' && piece !== 'cheveux'
     const ton = piece === 'peau' ? a.ton.peau : piece === 'chemise' ? a.ton.chemise : piece === 'pantalon' ? a.ton.pantalon : 0
-    const enPlus = piece === 'oeil' || piece === 'cheveux' ? 0 : (habit ? a.usure.habits + 0.3 * borne(2 * usee) : a.usure.peau + 0.25 * borne(2 * usee))
+    const enPlus = piece === 'oeil' || piece === 'cheveux' ? 0 : (habit ? a.usure.habits + 0.3 * borne(2 * usee) : a.usure.peau + plaques + 0.25 * borne(2 * usee))
     R.set([rangs!.getX(i), a.teintes[piece] ?? rangs!.getY(i)], 2 * i)
     C.set([255 * borne(couleur!.getX(i) + enPlus), 255 * borne(couleur!.getY(i) + (habit ? a.mousse : 0)), 255 * borne(couleur!.getZ(i) + ton - (habit ? 0.18 : 0.34) * borne(2 * usee)), 0], 4 * i)
   }

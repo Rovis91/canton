@@ -143,20 +143,26 @@ export function plusBas({ a, b, rayon }: Forme): number {
 // --- Le monde physique -------------------------------------------------------------------------------------------------------
 
 export const PAS_CHUTE = 1 / 60
-/** Le corps est figé après ce temps sans bouger, et au plus tard à ce délai : un corps articulé ne s'endort pas seul (§ B.3). */
+/** Le corps est figé après ce temps sans bouger, et au plus tard à `DELAI_CHUTE` : un corps articulé ne s'endort pas seul (§ B.3). Ces délais se comptent depuis qu'il porte sur quelque chose. */
 const CALME = 0.5
 /**
  * À partir de cet instant le corps est freiné de plus en plus : coincé entre le sol et des butées qui se contredisent, un membre
  * gigotait sans fin (16 morts d'essai sur 72 allaient jusqu'au délai). Les butées restent : sans elles, le corps se vrille à terre.
  */
 const FREIN = 1.2
+/** Sans rien toucher pendant ce temps, il tombe : ni frein ni délai avant qu'il porte de nouveau. Un rebond est plus court. */
+const EN_L_AIR = 0.15
 /** À partir de cet instant plus rien ne tourne : le frein a déjà presque tout arrêté, seul un avant-bras roulait encore sur lui-même. */
 const FIN_DES_TOURS = 3
 export const DELAI_CHUTE = 5
-/** La vitesse que le tir donne à la poitrine, en m/s. Valeur de goût. */
+/** Quoi qu'il arrive, même tombé hors du décor, son monde physique ne dure pas plus. */
+const FIN = 15
+/** La vitesse qu'un tir au buste donne à la poitrine, en m/s. Valeur de goût. */
 export const POUSSEE = 4
 // Les membres ne touchent que le sol, pas les autres membres : groupe 2, qui n'accepte que le groupe 1 (le sol).
 const MEMBRE = 0x0002_0001
+/** Ce qui ralentit un corps qui tombe librement : ce qu'il avance, ce qu'il tourne. */
+const LIBRE = [0.2, 1] as const
 const Y = new Vector3(0, 1, 0)
 
 let pret: Promise<void> | undefined
@@ -169,24 +175,33 @@ export interface Pose {
   rotation: [number, number, number, number]
 }
 
+/** Un bloc du décor près du corps, dans les axes du corps : son centre, la moitié de sa taille, son tour. */
+export interface Solide {
+  centre: Triplet
+  demi: Triplet
+  rotation: Pose['rotation']
+}
+
 /**
- * Fait tomber une goule depuis la pose où elle est. `elan` : la vitesse qu'elle avait (m/s) ; `tir` : le sens d'où vient la
- * poussée du tir, de longueur 1.
+ * Fait tomber une goule depuis la pose où elle est. `elan` : la vitesse qu'elle avait (m/s) ; `poussees` : celle que lui
+ * ajoute ce qui la tue, par os meneur (`pousser` de coups.ts) ;
+ * `solides` : le décor où elle tombe, sol compris ; sans eux, un sol plat.
  */
-export function creerChute(description: Description, poses: Record<string, Pose>, elan: Triplet, tir: Triplet) {
+export function creerChute(description: Description, poses: Record<string, Pose>, elan: Triplet, poussees: Record<string, Triplet>, solides: Solide[] = []) {
   const monde = new RAPIER.World({ x: 0, y: -9.81, z: 0 })
   monde.timestep = PAS_CHUTE
   // Huit itérations au lieu de quatre : les articulations s'écartent moins au choc (§ B.3). Quatre itérations internes au lieu
   // d'une : sur 48 chutes d'essai, 3 bougent encore au délai au lieu de 8 (butées et sol se disputent moins un membre).
   monde.numSolverIterations = 8
   monde.numInternalPgsIterations = 4
-  monde.createCollider(RAPIER.ColliderDesc.cuboid(50, 0.5, 50).setTranslation(0, -0.5, 0).setFriction(1))
+  if (!solides.length) solides = [{ centre: [0, -0.5, 0], demi: [50, 0.5, 50], rotation: [0, 0, 0, 1] }]
+  const appuis = solides.map(({ centre, demi, rotation: [x, y, z, w] }) => monde.createCollider(RAPIER.ColliderDesc.cuboid(...demi).setTranslation(...centre).setRotation({ x, y, z, w }).setFriction(1)))
   const corps = new Map<string, RAPIER.RigidBody>()
   for (const { os, formes } of description.corps) {
     const { position, rotation: [x, y, z, w] } = poses[os]!
-    const vitesse = os === 'poitrine' ? elan.map((v, i) => v + tir[i]! * POUSSEE) : elan
+    const vitesse = elan.map((v, i) => v + (poussees[os]?.[i] ?? 0))
     const c = monde.createRigidBody(
-      RAPIER.RigidBodyDesc.dynamic().setTranslation(...position).setRotation({ x, y, z, w }).setLinvel(vitesse[0]!, vitesse[1]!, vitesse[2]!).setLinearDamping(0.2).setAngularDamping(1),
+      RAPIER.RigidBodyDesc.dynamic().setTranslation(...position).setRotation({ x, y, z, w }).setLinvel(vitesse[0]!, vitesse[1]!, vitesse[2]!).setLinearDamping(LIBRE[0]).setAngularDamping(LIBRE[1]),
     )
     for (const { a, b, rayon } of formes) {
       const [va, vb] = [new Vector3(...a), new Vector3(...b)]
@@ -214,6 +229,16 @@ export function creerChute(description: Description, poses: Record<string, Pose>
   }
 
   let [temps, reste, figee] = [0, 0, false]
+  /** Depuis quand il porte sur quelque chose, et depuis quand il ne touche plus rien (s). */
+  let [pose, enLAir] = [0, 0]
+  const porte = () => {
+    let touche = false
+    for (const appui of appuis) monde.contactPairsWith(appui, (membre) => touche || monde.contactPair(appui, membre, (contact) => (touche ||= contact.numContacts() > 0)))
+    return touche
+  }
+  const freiner = (avance: number, tours: number, bloque: boolean) => {
+    for (const c of corps.values()) (c.setLinearDamping(avance), c.setAngularDamping(tours), c.lockRotations(bloque, false))
+  }
   // Immobile : aucun corps n'a bougé de plus de 1,5 cm ni tourné de plus de 2° depuis le repère, pris la dernière fois que l'un
   // d'eux l'a fait. Les vitesses ne disent rien : une butée qui appuie contre le sol les fait trembler sans rien déplacer.
   const releve = () => [...corps.values()].map((c) => [c.translation(), c.rotation()] as const)
@@ -231,12 +256,15 @@ export function creerChute(description: Description, poses: Record<string, Pose>
       for (reste = Math.min(reste + dt, 0.1); reste >= PAS_CHUTE && !figee; reste -= PAS_CHUTE) {
         monde.step()
         temps += PAS_CHUTE
-        if (temps > FREIN) {
-          const frein = Math.exp(3 * (temps - FREIN))
-          for (const c of corps.values()) (c.setLinearDamping(frein), c.setAngularDamping(3 * frein), c.lockRotations(temps > FIN_DES_TOURS, false))
+        enLAir = porte() ? 0 : enLAir + PAS_CHUTE
+        if (enLAir <= EN_L_AIR) pose += PAS_CHUTE
+        else if (pose) (pose = 0), freiner(...LIBRE, false)
+        if (pose > FREIN) {
+          const frein = Math.exp(3 * (pose - FREIN))
+          freiner(frein, 3 * frein, pose > FIN_DES_TOURS)
         }
         if (aBouge()) repere = { instant: temps, poses: releve() }
-        figee = temps - repere.instant >= CALME || temps >= DELAI_CHUTE
+        figee = (!enLAir && temps - repere.instant >= CALME) || pose >= DELAI_CHUTE || temps >= FIN
       }
     },
     /** Vrai quand le corps ne bougera plus : il reste où il est. */

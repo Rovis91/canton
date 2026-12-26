@@ -171,9 +171,11 @@ def emplacements(poses, tables, faits):
         P = P[(P[:, 1] > p.y + 0.12) & (P[:, 1] < p.y + 2.3)]
         v = [x for x in faits[p.objet].volumes if x['centre'][1] - x['taille'][1] / 2 < 2.4]
         if v and p.objet not in Q.CASSABLES:
-            C = np.concatenate([deplacer(np.array([[x['centre'][k] + s[k] * x['taille'][k] / 2 for k in range(3)] for s in np.ndindex(2, 2, 2) for s in [np.array(s) * 2 - 1]], np.float32), p) for x in v])
-            lo, hi = C.min(0), C.max(0)
-            liste.append({'objet': p.objet, 'min': [round(float(t), 2) for t in (lo[0], p.y, lo[2])], 'size': [round(float(t), 2) for t in (hi[0] - lo[0], hi[1] - p.y, hi[2] - lo[2])], 'cap': p.cap})
+            coins = [deplacer(np.array([[x['centre'][k] + s[k] * x['taille'][k] / 2 for k in range(3)] for s in np.ndindex(2, 2, 2) for s in [np.array(s) * 2 - 1]], np.float32), p) for x in v]
+            for C in coins if p.objet == 'poteau' else [np.concatenate(coins)]:      # un poteau penché rend ses blocs un par un
+                lo, hi = C.min(0), C.max(0)
+                bas = lo[1] if p.objet == 'poteau' else p.y
+                liste.append({'objet': p.objet, 'min': [round(float(t), 2) for t in (lo[0], bas, lo[2])], 'size': [round(float(t), 2) for t in (hi[0] - lo[0], hi[1] - bas, hi[2] - lo[2])], 'cap': p.cap})
         if not len(P):
             continue
         a, b = P.min(0), P.max(0)
@@ -216,6 +218,8 @@ def principal():
     noms = sorted({p.objet for p in poses})
     faits = {nom: FABRIQUES[nom](D) for nom in noms}
     tables = {nom: tableaux(o) for nom, o in faits.items()}
+    for o in faits.values():
+        o.tris = range(len(o.tris))                          # seul leur nombre sert encore ; les triangles eux-mêmes pèsent des centaines de Mo
     # La verdure ne sort pas d'un meuble : on ôte celle qui tombe dans l'emprise d'un objet posé au sol.
     emprises = []
     for p in poses:
@@ -242,22 +246,37 @@ def principal():
     part = {nom: sum(l * h for p, (l, h) in zip(poses, tailles) if p.objet == nom) / TAILLE ** 2 for nom in noms}
     print('image remplie a %d %%' % (100 * sum(part.values())))
     print('part de l image : %s' % ', '.join('%s %.1f %%' % (n, 100 * v) for n, v in sorted(part.items(), key=lambda x: -x[1])[:26]))
-    P = np.concatenate([deplacer(tables[p.objet]['P'], p) for p in poses])
+    soudes = {nom: np.unique(t['P'], axis=0, return_inverse=True) for nom, t in tables.items()}
+    def monter(nom, suite, lum):
+        ici = [soudes[p.objet] for p in suite]
+        rangs = np.concatenate([[0], np.cumsum([len(points) for points, _ in ici])])
+        return maillage(nom, np.concatenate([deplacer(points, p) for (points, _), p in zip(ici, suite)]), lum, np.concatenate([coins.ravel() + r for (_, coins), r in zip(ici, rangs)]).astype(np.int32))
     L = np.concatenate([(tables[p.objet]['lum'] + r) / TAILLE for p, r in zip(poses, places)])
     debuts = np.concatenate([[0], np.cumsum([len(tables[p.objet]['P']) // 3 for p in poses])])
     mur = debuts[premier] * 3
-    ob = maillage('quartier', P[:mur], L[:mur])
+    ob = monter('quartier', poses[:premier], L[:mur])
     vues = regarder(scene, tables, poses, debuts)
     print('%d vues, les moins bonnes : %s (%.0f s)' % (len(vues), sorted((v[2], k) for k, v in vues.items())[:8], time.time() - T0), flush=True)
     lumieres = rayons(scene, poses)
     eclairer(scene)
-    if '--sans-sondes' not in ARGS:
-        sonder(scene, SONDES['debut'], SONDES['nombre'], os.path.join(SORTIE, 'sondes.webp'))
+    def alleger():
+        """Le même maillage, neuf : l'ancien garde l'arbre des lancers de rayons, inutile au calcul et très lourd."""
+        neuf, vieux = monter('quartier', poses[:premier], L[:mur]), ob.data
+        ob.data = neuf.data
+        bpy.data.objects.remove(neuf)
+        bpy.data.meshes.remove(vieux)
+        bpy.context.view_layer.update()
+        print('maillage refait (%.0f s)' % (time.time() - T0), flush=True)
+    if '--sans-sondes' not in ARGS and not ('--reprendre' in ARGS and os.path.exists(os.path.join(SORTIE, 'sondes.webp'))):
+        sonder(scene, SONDES['debut'], SONDES['nombre'], os.path.join(SORTIE, 'sondes.webp'), alleger)
+    else:
+        alleger()
     if '--sans-lumiere' not in ARGS:
         neutre = NOMS_TEINTES.index('peinture')
         mats = np.concatenate([np.where(tables[p.objet]['mat'][::3] == (-1, neutre), NOMS_TEINTES.index(p.peinture or 'peinture'), tables[p.objet]['mat'][::3]) if p.peinture else tables[p.objet]['mat'][::3] for p in poses])
         mats[mats[:, 0] == PAPIER] = RANGS['toile'], NOMS_TEINTES.index('papier')
-        papiers = (maillage('papiers', P[mur:], L[mur:]), mats[mur // 3:]) if mur < len(P) else None
+        papiers = (monter('papiers', poses[premier:], L[mur:]), mats[mur // 3:]) if premier < len(poses) else None
+        L = soudes = None                                       # Blender a sa copie
         cuire(scene, ob, mats[:mur // 3], TAILLE, os.path.join(SORTIE, 'lumiere.webp'), lisse=True, papiers=papiers)
 
     glb = os.path.join(SORTIE, 'quartier.glb')
