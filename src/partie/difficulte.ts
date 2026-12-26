@@ -41,7 +41,7 @@ export interface Difficulte {
 }
 
 // Valeurs de sensation de E4, les mêmes dans les trois préréglages tant que le porteur ne les a pas essayées : une cloison fine
-// tombe en six balles de pistolet, un tas de caisses en dix, une palissade en quinze ; un bidon tue une goule et entame une brute.
+// tombe en quatre balles de pistolet, un tas de caisses en sept, une palissade en dix ; un bidon tue une goule et entame une brute.
 const CASSABLES = { cassables: { cloison: 60, tas: 100, palissade: 150 }, bidon: { meche: 1, rayon: 5, degats: 80 } }
 
 const vague = (goules: number, brutes: number, entrees: number[], cadence: number): Vague => ({ goules, brutes, entrees, cadence })

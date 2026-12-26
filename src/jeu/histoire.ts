@@ -41,7 +41,7 @@ export const REMARQUES: Remarque[] = [
   { texte: 'Écris ta commande : le panier remonte quand elles arrivent, et redescend quand elles se taisent.', quand: (etat) => etat.liste?.point === 'panier' && etat.pas > 60 },
   { texte: 'C’étaient les gens d’ici.', quand: (etat) => etat.compteurs.tues > 0 },
   {
-    texte: 'Un chiffon orange sur ce cadre : un sonneur d’avant s’est tenu là. Ses planches ont cédé, le cadre tient encore.',
+    texte: 'Un cadre marqué d’orange : un sonneur d’avant s’est tenu là. Ses planches ont cédé, le cadre tient encore.',
     quand: (etat, decor) => etat.emplacements.some((e) => !e.cassable && e.etat === 'vide' && decor.emplacements?.[e.nom] && pres(etat, decor.emplacements[e.nom]!.centre[0], decor.emplacements[e.nom]!.centre[2], decor.emplacements[e.nom]!.centre[1] - decor.emplacements[e.nom]!.taille[1] / 2, 7)),
   },
   { texte: 'Un fût roulé là depuis le quai, marqué d’orange : le piège d’un autre sonneur.', quand: (etat) => etat.bidons.some((b) => b.etat === 'pose' && pres(etat, b.x, b.z, b.pieds, 7)) },

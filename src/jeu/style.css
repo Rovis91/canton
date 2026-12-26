@@ -6,7 +6,7 @@
   --orange: #e8833a;
   --papier: #d9cfb4;
   --sang: #b8322a;
-  --fond: rgb(16 19 19 / 62%);
+  --fond: rgb(16 19 19 / 80%);
 }
 
 html,
@@ -268,7 +268,7 @@ small {
 }
 
 #achats li.non {
-  color: #756c56;
+  color: #5c543f;
 }
 
 #achats li.inscrit {
@@ -297,6 +297,13 @@ small {
   background: #000;
   text-align: center;
   cursor: none;
+}
+
+#ouverture.descente small {
+  padding: 0.15rem 0.9rem;
+  border-radius: 3px;
+  background: var(--fond);
+  color: inherit;
 }
 
 #ouverture.descente {

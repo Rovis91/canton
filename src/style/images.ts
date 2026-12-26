@@ -6,8 +6,11 @@ import urlReliefs from './images/reliefs.webp'
 import { MASQUES, type Sondes } from './matiere.ts'
 import style from './style.json'
 
-/** Les deux images (couleurs empilées ; reliefs et masques sur deux colonnes) réunies en une texture à étages, mipmaps compris. */
-export async function chargerCouches(anisotropie: number) {
+let uneFois: ReturnType<typeof lireCouches> | undefined
+/** Les deux images (couleurs empilées ; reliefs et masques sur deux colonnes) réunies en une texture à étages, mipmaps compris. Elle pèse
+ *  65 Mo en mémoire : le décor, les armes et les goules reçoivent la même, avec l'anisotropie du premier qui la demande. */
+export const chargerCouches = (anisotropie: number) => (uneFois ??= lireCouches(anisotropie))
+async function lireCouches(anisotropie: number) {
   const N = style.textures.taille
   const pixels = async (url: string, colonnes: number, rangees: number) => {
     const [large, haut] = [N * colonnes, N * rangees]

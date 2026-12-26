@@ -103,6 +103,22 @@ test('une voix finie ne laisse rien de branché', () => {
   expect([...crees(Cote), ...crees(Gain).slice(1)].flatMap((n) => n.vers)).toEqual([])
 })
 
+test('une voix qui a changé de zone ne laisse rien de branché non plus', () => {
+  const moteur = creer()
+  noeuds = []
+  moteur.jouer('goule-repos', { position, endroit: RUE })!.placer(position, HALLE)
+  crees(Source)[0]!.onended!()
+  expect([...crees(Cote), ...crees(Gain).slice(1)].flatMap((n) => n.vers)).toEqual([])
+})
+
+test('au chargement, tous les échos du quartier sont prêts, même si les sons manquent', async () => {
+  vi.stubGlobal('fetch', async () => ({ ok: false, status: 404 }))
+  const moteur = creerMoteur(contexte as unknown as BaseAudioContext)
+  await moteur.charger()
+  const types = new Set([...GROUPES, ...Object.values(NATURES).map((n) => n.echo)].map(nomEcho))
+  expect(new Set(moteur.etat.empreintes)).toEqual(types)
+})
+
 test('replacer une voix coupée ne la rallume pas', () => {
   const voix = creer().jouer('goule-repos', { position })!
   voix.arreter()
@@ -222,6 +238,13 @@ test('chemin de l’écho : après le mur, vers l’empreinte, puis le dosage ; 
   expect(part(40)).toBeGreaterThan(part(4) * 1.5)
 })
 
+test('un rechargement finit avec celui de l’arme : la prise s’étire à la durée demandée', () => {
+  const moteur = creer()
+  for (const tampon of moteur.tampons.keys()) moteur.tampons.set(tampon, { duration: 1.5 } as AudioBuffer)
+  moteur.jouer('recharge-pistolet', { duree: 1.1 })
+  expect(crees(Source)[0]!.playbackRate).toBeCloseTo(1.5 / 1.1)
+})
+
 test('le candidat choisi est celui qui joue', () => {
   const moteur = creer()
   moteur.choisir({ 'recharge-chasse': 'b' })
@@ -273,7 +296,7 @@ function ecouterLeFond(moteur: ReturnType<typeof creer>, debut: number, duree: n
 }
 const combien = (nom: string) => lus().filter((l) => l.includes(`/${nom}-`)).length
 
-test.each(['tir-pistolet', 'tir-chasse', 'tir-assaut', 'goule-repos', 'goule-alerte', 'goule-attaque', 'goule-mort'] as const)('%s remet à zéro le silence des bruits rares, et le temps du menu ne compte pas', (danger) => {
+test.each(['tir-pistolet', 'tir-chasse', 'tir-assaut', 'goule-repos', 'goule-alerte', 'goule-attaque', 'goule-mort', 'bidon-explosion'] as const)('%s remet à zéro le silence des bruits rares, et le temps du menu ne compte pas', (danger) => {
   const moteur = creer()
   // Dix minutes de menu avant de jouer.
   contexte.currentTime = 600

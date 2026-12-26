@@ -2,27 +2,122 @@
 
 Ce fichier complète « licences.txt », écrit à chaque construction du jeu avec les licences des paquets
 (three, @dimforge/rapier3d-compat, recast-navigation). Il porte ce que ces paquets ne disent pas : les licences
-de tout ce qui est compilé dans les deux fichiers WebAssembly du jeu, et celle du son.
+de tout ce qui est compilé dans les deux fichiers WebAssembly du jeu, et celles des sons, du corps et des mouvements des goules.
 
 Inventaire établi pour @dimforge/rapier3d-compat 0.21.0 et recast-navigation 0.44.0.
 À refaire à chaque changement de version de l'un de ces deux paquets : le test « mise-en-ligne » du dépôt le rappelle.
 Méthode et preuves, bibliothèque par bibliothèque : https://github.com/Rovis91/canton/issues/19
 
 Sommaire
-  1. Le son du tir
+  1. Les sons, le corps et les mouvements des goules
   2. WebAssembly de recast-navigation : Recast et Detour, FastLZ, Emscripten, musl, libc++, libc++abi, compiler-rt, dlmalloc
   3. WebAssembly de Rapier : les bibliothèques Rust, et la bibliothèque standard de Rust
   4. Textes des licences communes : Apache-2.0, Unicode-3.0
 
 
 ==============================================================================
-1. LE SON DU TIR
+1. LES SONS, LE CORPS ET LES MOUVEMENTS DES GOULES
 ==============================================================================
 
-Fichier : tir.wav, un coup de feu découpé dans « 22 Magnum.wav » du lot « Gunshots ».
+Tout ce qui suit est sous licence CC0 1.0 (domaine public), https://creativecommons.org/publicdomain/zero/1.0/
+Aucune citation n'est demandée ; les auteurs sont nommés ici par reconnaissance. Les prises ont été découpées,
+assemblées et mises à niveau pour le jeu.
+
+Le son du tir du pistolet : tir.wav, un coup de feu découpé dans « 22 Magnum.wav » du lot « Gunshots ».
 Auteur : kurt. Source : https://opengameart.org/content/gunshots
-Licence : CC0 1.0 (domaine public), https://creativecommons.org/publicdomain/zero/1.0/
 La page d'origine indique « Copyright/Attribution Notice: None needed ».
+
+tir-pistolet-a : tir de pistolet : Colt 1911, et un peu de grave de feu d'artifice
+    Prepared SFX Library/1911/A_42P.wav, The Free Firearm Sound Library — Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney (Still North Media),
+    https://opengameart.org/content/the-free-firearm-sound-library
+    « Firework Explosion 1 », deleted_user_3544904 (fridobeck dans FSD50K), https://freesound.org/people/deleted_user_3544904/sounds/212678/
+tir-assaut-a : tir de fusil d’assaut : AK-47 (le Type 56 en est la copie), et un peu de grave de feu d'artifice
+    Prepared SFX Library/AK-47/C_28P.wav, The Free Firearm Sound Library — Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney (Still North Media),
+    https://opengameart.org/content/the-free-firearm-sound-library
+    « Firework Explosion 1 », deleted_user_3544904 (fridobeck dans FSD50K), https://freesound.org/people/deleted_user_3544904/sounds/212678/
+tir-chasse-a : tir de fusil de chasse à deux canons : SPAS-12, même calibre, et un souffle grave
+    « SPAS-12 », duesto, https://freesound.org/people/duesto/sounds/156904/
+    « Booms.wav », studiomandragore, https://freesound.org/people/studiomandragore/sounds/401630/
+recharge-pistolet-a : rechargement de pistolet (montage)
+    « Ballisong Click », supersound23, https://freesound.org/people/supersound23/sounds/431533/
+    « shotgun sounds », lensflare8642, https://freesound.org/people/lensflare8642/sounds/145209/
+recharge-chasse-a : rechargement de fusil de chasse à deux canons (montage) : ouvrir, deux cartouches, fermer, candidat A
+    Rack.mp3, First Shell.mp3 et Subsequent Shells.mp3, zer0_sol, https://opengameart.org/content/shotgun-reload-sound-effects
+recharge-chasse-b : le même geste, autres prises (montage), candidat B
+    « shotgun sounds », lensflare8642, https://freesound.org/people/lensflare8642/sounds/145209/
+pas-pierre-a : pas, pierre
+    « paving_17c_boots_run.wav », sturmankin, https://freesound.org/people/sturmankin/sounds/273116/
+pas-bois-a : pas, bois
+    « WoodType_1_Footstep_LeatherBoot.wav », monte32, https://freesound.org/people/monte32/sounds/405112/
+pas-eau-a : pas, flaque
+    « running through a puddle », launemax, https://freesound.org/people/launemax/sounds/249930/
+pas-sable-a : pas, sable (en fait de la terre et du gravier)
+    « Footsteps_6_Dirt_shoe.wav », monte32, https://freesound.org/people/monte32/sounds/353799/
+goule-pas-pierre-a : pas de goule, pierre
+    « paving_01c_barefeet_run.wav », sturmankin, https://freesound.org/people/sturmankin/sounds/273102/
+goule-pas-bois-a : pas de goule, bois
+    « Passos arrastados.wav », pollyschambers, https://freesound.org/people/pollyschambers/sounds/428981/
+goule-repos-a : goule au repos
+    « Wheezing », thedapperdan, https://freesound.org/people/thedapperdan/sounds/205012/
+goule-alerte-a : goule qui te voit
+    « screech.wav », Chesshunter, https://freesound.org/people/Chesshunter/sounds/340940/
+goule-attaque-a : goule qui va frapper
+    « SZ_Zombies_02.wav », PaulMorek, https://freesound.org/people/PaulMorek/sounds/196720/
+goule-mort-a : mort d’une goule, dernier souffle (la voix de la goule au repos), ralenti, candidat A
+    « Wheezing », thedapperdan, https://freesound.org/people/thedapperdan/sounds/205012/
+goule-touchee-a : balle dans une goule
+    « Squelch_4.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/148972/
+joueur-touche-a : le joueur prend un coup
+    « human grunts 2 », Halgrimm, https://freesound.org/people/Halgrimm/sounds/218894/
+barricade-coup-a : coup sur une barricade
+    « Door impact 1.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/164566/
+    « Door impact 7.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/164568/
+    « Door impact 9.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/164571/
+barricade-casse-a : barricade qui casse
+    « Wood Crack 1 », utsuru, https://freesound.org/people/utsuru/sounds/183453/
+bidon-meche-a : mèche de bidon qui brûle
+    « fuse_burning_48khz.wav », elonen, https://freesound.org/people/elonen/sounds/45650/
+bidon-explosion-a : bidon qui explose : un claquement de grenade, puis une boule de feu
+    « Fragmentation Grenade Explosion Military M67 1.flac », qubodup, https://freesound.org/people/qubodup/sounds/67469/
+    « oil barrel explosion.wav », Veiler, https://freesound.org/people/Veiler/sounds/265623/
+panier-monte-a : panier qui remonte : chaîne de palan (montage)
+    « Chain pulley 750kg - Pulled up 1 short », ldezem, https://freesound.org/people/ldezem/sounds/386172/
+panier-descend-a : panier qui descend : chaîne de palan (montage)
+    « Chain pulley 750kg - Pulled down 1 short », ldezem, https://freesound.org/people/ldezem/sounds/386173/
+papier-crayon-a : crayon sur le papier de la commande
+    « writing-short-15 », newagesoup, https://freesound.org/people/newagesoup/sounds/335501/
+chute-corps-a : chute d’un corps
+    « Body fall_04.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/346692/
+    « Body fall_03.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/346693/
+    « Body fall_02.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/346694/
+    « Body fall_01.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/346695/
+fond-vent-a : vent (boucle)
+    « Soft Wind Blowing.mp3 », Aeonemi, https://freesound.org/people/Aeonemi/sounds/180328/
+fond-eau-a : eau du canal (boucle)
+    « boat_on_the_dock.wav », suonidigenova, https://freesound.org/people/suonidigenova/sounds/55041/
+travail-bois-a : bois qui travaille
+    « CHAIR,_WOODEN_SQUEAKS2.wav », rightpurdy, https://freesound.org/people/rightpurdy/sounds/159645/
+travail-tole-a : tôle qui travaille
+    « cemeterygate3.aif », celadon_noise, https://freesound.org/people/celadon_noise/sounds/399453/
+rare-choc-a : choc au loin
+    « Door slam far.aiff », kd_jack, https://freesound.org/people/kd_jack/sounds/217796/
+rare-grincement-a : grille au loin
+    « cemeterygate16.aif », celadon_noise, https://freesound.org/people/celadon_noise/sounds/399449/
+rare-animal-a : animal au loin
+    « owl.wav », Anthousai, https://freesound.org/people/Anthousai/sounds/398734/
+rare-orage-a : tonnerre au loin
+    « Distant Thunder isolated.wav », dr19, https://freesound.org/people/dr19/sounds/414064/
+vague-debut-a : début d'une vague, coup de gong grave
+    « Gong_Hits_slow.wav », jcdecha, https://freesound.org/people/jcdecha/sounds/235459/
+vague-fin-a : fin d'une vague, nappe de clavier
+    « Ambient music test, Yamaha CK61 », Wilfredo Rodríguez, https://commons.wikimedia.org/wiki/File:Ambient_music_test,_Yamaha_CK61.flac
+
+goule-base.glb : Le corps de la goule de base : maillage humain de MakeHuman, fabriqué par le greffon de Blender MPFB 2 (version 2.0.18)
+    MakeHuman : Data Collection AB, Joel Palmius, Jonas Hauquier
+    https://extensions.blender.org/add-ons/mpfb/
+    https://github.com/makehumancommunity/mpfb2/blob/master/LICENSE.md
+
+Le reste des images et des modèles (quartier, armes, matières, lumière) est fabriqué pour le jeu, sans fichier de tiers.
 
 
 ==============================================================================

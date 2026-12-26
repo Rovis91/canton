@@ -1,10 +1,16 @@
 import { expect, test } from 'vitest'
+import histoire from '../../docs/HISTOIRE.md?raw'
 import { COMMANDES_NEUTRES, creerPartie } from '../partie/partie.ts'
 import { XIGUAN } from '../partie/xiguan.ts'
 import { OUVERTURE, REMARQUES, creerRemarques, descente } from './histoire.ts'
 
-test('l’histoire ne donne aucune date', () => {
-  for (const texte of [...OUVERTURE, ...REMARQUES.map((r) => r.texte)]) expect(texte).not.toMatch(/\d/)
+test('l’ouverture est mot pour mot celle de docs/HISTOIRE.md', () => {
+  const page = histoire.replaceAll("'", '’')
+  for (const ligne of OUVERTURE) expect(page).toContain(ligne)
+})
+
+test('l’histoire ne donne ni date ni nom de lieu réel', () => {
+  for (const texte of [...OUVERTURE, ...REMARQUES.map((r) => r.texte)]) expect(texte).not.toMatch(/\d|Xiguan|Canton|Guangzhou|Shamian|Chine|japon/i)
 })
 
 test('la descente part au-dessus du canal et finit exactement au départ du joueur, sans jamais remonter', () => {

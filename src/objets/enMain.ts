@@ -1,0 +1,169 @@
+// Les trois armes : leurs pièces, posées à l'instant voulu d'un geste (armes.ts). La page des objets les présente, le jeu les tient en main.
+import * as THREE from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import type { NomArme } from '../partie/arme.ts'
+import type { ImageDuJeu } from '../jeu/modules.ts'
+import { avancer, DUREES, type Geste } from './armes.ts'
+import type { Armes, Trio } from './donnees.ts'
+import urlArmes from './modeles/armes.glb?url'
+import donneesArmes from './modeles/armes.json'
+import urlOmbreArmes from './modeles/armes.webp'
+import { chargerCommun, pasUv, trouver } from './quartier.ts'
+import { chargerLumiere } from '../style/images.ts'
+import { creerMatiere, reglages } from '../style/matiere.ts'
+
+export const ARMES = donneesArmes as unknown as Armes
+const v = (p: readonly number[]) => new THREE.Vector3(...(p as Trio))
+
+/** Une lueur additive toujours tournée vers l'œil : l'éclair d'un tir, la mèche d'un bidon. */
+export function creerLueur() {
+  const lueur = new THREE.Sprite(new THREE.SpriteMaterial({ blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, map: etoile() }))
+  lueur.visible = false
+  return lueur
+}
+let image: THREE.CanvasTexture | undefined
+function etoile() {
+  if (image) return image
+  const toile = document.createElement('canvas')
+  toile.width = toile.height = 128
+  const c = toile.getContext('2d')!
+  c.translate(64, 64)
+  const halo = c.createRadialGradient(0, 0, 0, 0, 0, 62)
+  halo.addColorStop(0, 'rgba(255,246,220,1)')
+  halo.addColorStop(0.16, 'rgba(255,224,160,0.85)')
+  halo.addColorStop(0.45, 'rgba(214,140,60,0.22)')
+  halo.addColorStop(1, 'rgba(120,60,20,0)')
+  c.fillStyle = halo
+  c.fillRect(-64, -64, 128, 128)
+  // Cinq langues de feu inégales : le tour sur lui-même de chaque tir les rend toutes différentes.
+  for (const [angle, long] of [[0.2, 60], [1.4, 44], [2.7, 56], [3.9, 40], [5.1, 52]] as const) {
+    c.save()
+    c.rotate(angle)
+    c.beginPath()
+    c.moveTo(0, -7)
+    c.lineTo(long, 0)
+    c.lineTo(0, 7)
+    c.fillStyle = 'rgba(255,214,140,0.8)'
+    c.fill()
+    c.restore()
+  }
+  return (image = new THREE.CanvasTexture(toile))
+}
+
+export async function creerArmes(moteur: THREE.WebGLRenderer) {
+  const [{ couches, moyennes, sondes }, modeles, lumiere] = await Promise.all([chargerCommun(moteur), new GLTFLoader().loadAsync(urlArmes), chargerLumiere(urlOmbreArmes)])
+  const matiere = creerMatiere(couches, moyennes, { lumiere, pasUv: pasUv(modeles), sondes })
+  const armes = Object.fromEntries(Object.entries(ARMES.armes).map(([nom, arme]) => {
+    const groupe = new THREE.Group()
+    groupe.visible = false
+    const pieces = Object.entries(arme.pieces).map(([cle, piece]) => {
+      const objet = trouver(modeles, cle)
+      objet.material = matiere
+      objet.position.set(...piece.place)
+      return { cle, objet, piece }
+    })
+    groupe.add(...pieces.map((p) => p.objet))
+    return [nom, { arme, groupe, pieces }] as const
+  }))
+  /** Pose les pièces d'une arme à l'instant t (secondes) d'un geste, ou au repos (null). Rend son recul, de 0 à 1. */
+  function poser(nom: string, geste: Geste | null, t = 0) {
+    const { arme, pieces } = armes[nom]!
+    const { course, recul, cartouche } = geste ? avancer(nom, arme, geste, t) : { course: {} as Record<string, number>, recul: 0, cartouche: null }
+    for (const { cle, objet, piece } of pieces) {
+      const k = course[cle] ?? 0
+      objet.position.set(...piece.place).addScaledVector(v(piece.glisse ?? [0, 0, 0]), k)
+      if (piece.pivote) objet.rotation[piece.pivote[0]] = THREE.MathUtils.degToRad(piece.pivote[1] * k)
+      if (cle.endsWith('-cartouches') && cartouche !== null) objet.position.addScaledVector(v(arme.sortie!), cartouche)
+    }
+    return recul
+  }
+  return { armes, poser }
+}
+
+/** Dans le repère de l'œil (x à droite, y en haut, -z devant) : la place de l'arme à la hanche, la distance de sa mire à l'œil en visant,
+ *  la largeur de son éclair, et la force de sa lueur sur ce qui est autour. */
+const TENUE: Record<NomArme, { hanche: Trio; mire: number; eclair: number; lueur: number }> = {
+  pistolet: { hanche: [0.15, -0.15, -0.40], mire: 0.36, eclair: 0.24, lueur: 1.1 },
+  chasse: { hanche: [0.15, -0.19, -0.30], mire: 0.16, eclair: 0.5, lueur: 2 },
+  assaut: { hanche: [0.14, -0.21, -0.26], mire: 0.14, eclair: 0.3, lueur: 1.2 },
+}
+const DUREE_ECLAIR = 0.05
+const LEVER = 0.28 // secondes pour sortir une arme
+const doux = (k: number) => k * k * (3 - 2 * k)
+
+/** L'arme en main, suspendue à la caméra du jeu. Elle suit l'état de la partie et n'en décide rien. */
+export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera) {
+  const { armes, poser } = await creerArmes(moteur)
+  const main = new THREE.Group()
+  const eclair = creerLueur()
+  main.add(...Object.values(armes).map((a) => a.groupe), eclair)
+  camera.add(main)
+  // L'arme se dessine dans le tout premier dixième de la profondeur : elle ne s'enfonce jamais dans un mur, et garde sa taille.
+  const gl = moteur.getContext()
+  main.traverse((o) => {
+    o.onBeforeRender = () => gl.depthRange(0, 0.1)
+    o.onAfterRender = () => gl.depthRange(0, 1)
+  })
+  let [nom, sortie, tir, vise, marche, phase, rechargeEntiere, lacet, tangage]: [NomArme | null, number, number, number, number, number, number, number, number] = [null, 0, 9, 0, 0, 0, 0, 0, 0]
+  const [hanche, mire, place] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]
+  return {
+    /** Un coup part. */
+    tirer() {
+      tir = 0
+      eclair.material.rotation = Math.random() * 7
+    },
+    ranger() {
+      ;[nom, tir, rechargeEntiere] = [null, 9, 0]
+    },
+    image({ avant, etat, part, vue, ecoule: dt }: ImageDuJeu) {
+      const { portees, enMain, recharge, vise: visee } = etat.arme
+      const actuelle = portees[enMain]!.nom
+      if (actuelle !== nom) {
+        for (const [n, { groupe }] of Object.entries(armes)) groupe.visible = n === actuelle
+        ;[nom, sortie, tir, rechargeEntiere] = [actuelle, 0, 9, 0]
+        poser(nom, null)
+      }
+      const { arme, groupe } = armes[nom]!
+      const tenue = TENUE[nom]
+      tir += dt
+      sortie = etat.finie ? Math.max(0, sortie - dt / LEVER) : Math.min(1, sortie + dt / LEVER)
+      // Le geste suit la durée de la partie : la recharge finit quand la partie la finit, quelle qu'elle soit (« Mains sûres » la raccourcit).
+      if (recharge <= 0) rechargeEntiere = 0
+      else rechargeEntiere = Math.max(rechargeEntiere, recharge)
+      const faite = rechargeEntiere ? Math.min(1, Math.max(0, 1 - (recharge + 1 - part) / rechargeEntiere)) : 0
+      const enTir = tir < DUREES[nom]!.tir
+      const recul = rechargeEntiere ? poser(nom, 'recharge', faite * DUREES[nom]!.recharge) : enTir ? poser(nom, 'tir', tir) : poser(nom, null)
+      const penche = rechargeEntiere ? doux(Math.min(1, faite / 0.14, (1 - faite) / 0.12)) : 0
+
+      const lissage = (vitesse: number) => 1 - Math.exp(-vitesse * dt)
+      vise += ((visee && !rechargeEntiere ? 1 : 0) - vise) * lissage(18)
+      // Le pas du joueur la balance ; un regard vif la laisse un instant derrière.
+      const pas = Math.hypot(etat.joueur.x - avant.joueur.x, etat.joueur.z - avant.joueur.z) * 60
+      marche += ((etat.joueur.auSol ? Math.min(1, pas / 6) : 0) - marche) * lissage(8)
+      phase += dt * (1.6 + 8 * marche)
+      const tourne = Math.atan2(Math.sin(vue.lacet - lacet), Math.cos(vue.lacet - lacet))
+      if (dt > 0) {
+        lacet += tourne * lissage(14)
+        tangage += (vue.tangage - tangage) * lissage(14)
+      }
+      const libre = 1 - 0.85 * vise
+      hanche.set(...tenue.hanche)
+      mire.set(-arme.oeil[0], -arme.oeil[1], -arme.oeil[2] - tenue.mire)
+      place.lerpVectors(hanche, mire, doux(vise))
+      place.x += libre * (0.010 * marche * Math.sin(phase) + 0.02 * THREE.MathUtils.clamp(tourne, -1, 1) - 0.05 * penche)
+      place.y += libre * (0.007 * marche * Math.abs(Math.cos(phase)) + 0.0015 * Math.sin(phase * 0.9)) + 0.05 * penche - 0.32 * (1 - doux(sortie))
+      place.z += (0.035 + 0.02 * (1 - vise)) * recul
+      main.position.copy(place)
+      main.rotation.set(
+        (0.05 + 0.03 * (1 - vise)) * recul - 0.9 * (1 - doux(sortie)) + (nom === 'chasse' ? 0.30 : 0.22) * penche + libre * 0.05 * THREE.MathUtils.clamp(vue.tangage - tangage, -1, 1),
+        libre * 0.035 + 0.22 * penche + 0.06 * libre * THREE.MathUtils.clamp(tourne, -1, 1),
+        -(nom === 'chasse' ? 0.12 : 0.38) * penche,
+      )
+      eclair.visible = tir < DUREE_ECLAIR
+      eclair.position.set(...arme.bouche).z -= tenue.eclair * 0.18
+      eclair.scale.setScalar(tenue.eclair * (0.7 + 0.6 * (tir / DUREE_ECLAIR)))
+      reglages.lampe.value = tenue.lueur * Math.max(0, 1 - tir / 0.07)
+      groupe.visible = sortie > 0
+    },
+  }
+}

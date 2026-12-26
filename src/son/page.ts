@@ -9,7 +9,7 @@ import { GROUPES, type Groupe } from './zones.ts'
 
 declare const VERSION_DU_JEU: string
 // Troisième tour : les candidats ont changé, les réponses d'avant ne valent plus.
-const CLE = 'canton-son-reponses-3'
+const CLE = 'canton-son-reponses-4'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const creer = <K extends keyof HTMLElementTagNameMap>(balise: K, proprietes: Partial<HTMLElementTagNameMap[K]> = {}, ...enfants: (Node | string)[]) => {
