@@ -5,11 +5,10 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { clone as copier } from 'three/addons/utils/SkeletonUtils.js'
 import type { ImageDuJeu, Module, Socle } from '../jeu/modules.ts'
-import urlSondes from '../objets/modeles/sondes.webp'
-import QUARTIER from '../objets/modeles/quartier.json'
+import { chargerCommun } from '../objets/quartier.ts'
 import type { TypeEnnemi } from '../partie/ennemis.ts'
 import type { Etat, Evenement } from '../partie/partie.ts'
-import { chargerCouches, chargerLumiere, chargerSondes } from '../style/images.ts'
+import { chargerLumiere } from '../style/images.ts'
 import { creerMatiere, creerOmbre } from '../style/matiere.ts'
 import { creerChute, decrireChute, osAuRepos, preparerChute, type Chute, type Description, type Pose, type Triplet } from './chute.ts'
 import { allure, type Allure } from './jeu.ts'
@@ -53,11 +52,11 @@ interface Corps {
   retard: number
 }
 
-async function lire([url, creux]: [string, string], commun: ReturnType<typeof chargerCouches>, sondes: ReturnType<typeof chargerSondes>): Promise<Modele> {
-  const [{ scene: racine, animations: clips }, lumiere, { couches, moyennes }] = await Promise.all([new GLTFLoader().loadAsync(url), chargerLumiere(creux), commun])
+async function lire([url, creux]: [string, string], commun: ReturnType<typeof chargerCommun>): Promise<Modele> {
+  const [{ scene: racine, animations: clips }, lumiere, { couches, moyennes, sondes }] = await Promise.all([new GLTFLoader().loadAsync(url), chargerLumiere(creux), commun])
   const peau = racine.getObjectByProperty('isSkinnedMesh', true) as THREE.SkinnedMesh
   const donnees = racine.getObjectByName('squelette')!.userData
-  peau.material = creerMatiere(couches, moyennes, { lumiere, pasUv: 1, sondes: await sondes, lisse: true })
+  peau.material = creerMatiere(couches, moyennes, { lumiere, pasUv: 1, sondes, lisse: true })
   // La boîte du modèle ne suit pas ses os : une boule assez grande pour tous ses mouvements et pour un corps couché.
   peau.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 3)
   racine.updateMatrixWorld(true)
@@ -89,9 +88,8 @@ function creerCorps(modele: Modele): Corps {
 }
 
 export async function brancher({ scene, camera, moteur }: Socle): Promise<Module> {
-  const commun = chargerCouches(Math.min(8, moteur.capabilities.getMaxAnisotropy()))
-  const sondes = chargerSondes(urlSondes, QUARTIER.sondes)
-  const [goule, brute] = await Promise.all([lire(FICHIERS.goule, commun, sondes), lire(FICHIERS.brute, commun, sondes), preparerChute()])
+  const commun = chargerCommun(moteur)
+  const [goule, brute] = await Promise.all([lire(FICHIERS.goule, commun), lire(FICHIERS.brute, commun), preparerChute()])
   const reserves: Record<TypeEnnemi, Corps[]> = {
     goule: Array.from({ length: RESERVE.goule }, () => creerCorps(goule)),
     brute: Array.from({ length: RESERVE.brute }, () => creerCorps(brute)),

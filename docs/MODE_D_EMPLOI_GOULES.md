@@ -20,7 +20,7 @@ Tout est dans la colonne de gauche. À droite, la goule : glisse la souris pour 
 | Relever | la remettre debout |
 | Voir les volumes de la chute | en orange, les formes qui tombent ; en bleu, la boîte que le corps laisse au sol |
 | Jour gris, Pénombre | changer la lumière (la goule de base n'y réagit pas encore : seul le fond change) |
-| Une arme du décor à côté | poser le fusil à pompe près d'elle, pour juger qu'ils vont ensemble |
+| Une arme du décor à côté | poser le fusil de chasse près d'elle, pour juger qu'ils vont ensemble |
 | Voir le visage | s'approcher, face à son regard |
 | Trente goules | trente à la fois, la moitié marche, l'autre court |
 
