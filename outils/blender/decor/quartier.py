@@ -233,8 +233,8 @@ MEUBLES = {
         ('camion', 91.6, 7.6, 172), ('valises', 82.6, 16.6, 8), ('valises', 85.9, 17.2, 130),
         ('charrette', 53.4, 15.4, -28), ('filets', 30.4, 4.6, 20), ('filets', 107.6, 22.35, N), ('baquets', 109.6, 22.3, N),
         ('poteau', 10.5, 16.4, S), ('poteau', 32.5, 17.4, S), ('fils', 10.5, 16.4, S), ('poteau', 91.0, 17.0, S), ('poteau', 113.0, 18.0, S), ('fils', 91.0, 17.0, S), ('dechets-rue-a', 24.4, 18.6, 0), ('dechets-rue-b', 40.6, 17.6, 10), ('dechets-rue-a', 50.6, 17.2, 180), ('dechets-rue-b', 69.0, 16.8, 0), ('dechets-rue-a', 95.4, 19.4, 5), ('dechets-rue-b', 8.0, 9.4, 90), ('epave', 27.0, -3.6, 12, -0.85),
-        # les six scènes du quai de la grue (objets_quai.py) ; le départ, le panier, le gong, l'arrivée du câble et le milieu du quai restent libres
-        ('pots-peinture', 48.4, 18.76, N), ('mailloches', 57.0, 4.4, 25), ('refuge-grue', 63.6, 5.0, S, 7.27), ('file-attente', 72.9, 18.76, N), ('porteurs', 51.35, 18.76, N),
+        # les scènes du quai de la grue (objets_quai.py ; `mailloches` attend sa place, elle suit le gong) ; le départ, le panier, le gong, l'arrivée du câble et le milieu du quai restent libres
+        ('pots-peinture', 48.4, 18.76, N), ('refuge-grue', 63.6, 5.0, S, 7.27), ('file-attente', 72.9, 18.76, N), ('porteurs', 51.35, 18.76, N),
         ('amarre-denouee', 61.4, 2.4, S), ('amarre-denouee', 79.4, 2.4, -14), ('amarre-tranchee', 70.4, 2.4, S), ('epave', 67.4, -3.3, -7, -1.25),
     ],
     'les ateliers': [
