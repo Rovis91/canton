@@ -25,4 +25,4 @@ Elles ne sont pas le jeu : elles servent à regarder ou écouter une chose de pr
 
 **Le décor**, `Lancer Objets.cmd`. Promène-toi avec les boutons du haut, puis passe les fiches avec « Suivant ». « À revoir » marque ce qui ne te plaît pas ; à la fin, « Copier la liste » et colle-la-moi. « Éclairer de près » ajoute une lampe qui n'est pas dans le jeu.
 
-**Le son**, `Lancer Son.cmd`, au casque. « Charger les sons », puis choisis une situation. Dans la première, tu entends l'écho de chaque zone et tu peux changer sa taille ou sa matière ; « Grossir l'écho » aide à comparer, décoche-le pour juger. La dernière situation joue les bruits nouveaux : le mur, la sprinteuse, la partie gagnée. À la fin, « Copier mes réponses » et colle-les-moi.
+**Le son**, `Lancer Son.cmd`, au casque. « Charger les sons », puis choisis une situation. Dans la première, tu entends l'écho de chaque zone et tu peux changer sa taille ou sa matière ; « Grossir l'écho » aide à comparer, décoche-le pour juger. La dernière situation joue les bruits nouveaux : le mur, la sprinteuse, la tourelle, la radio, la partie gagnée. À la fin, « Copier mes réponses » et colle-les-moi.

@@ -12,7 +12,7 @@ La **V1** est jouable dans la branche `v1` : le quartier habillé et ses affiche
 |---|---|---|---|
 | Suite de la V1, étape E5 | spec #68, tickets #69 à #78 et #80 | toutes | quinze vagues et victoire, mur et démontage, tourelle, brute, sprinteuse, puis le réglage des vagues et la livraison. Les modèles de la barricade et du mur sont faits, pas celui de la tourelle ; les bruits sont faits et attendent leurs événements |
 | Lampes à braise, horloge et autres objets de l'atome | #81 | `canton-objets-3d` | tout ; un seul calcul complet de la lumière pour ce qui touche au décor fixe |
-| Radio | #82 | `canton-e4-carte`, `canton-son` | attend le poste (#81) ; le souffle est fait |
+| Radio | #82 | `canton-e4-carte`, `canton-son` | attend le poste (#81) ; le souffle est fait : écouter, en le branchant, s'il couvre les pas d'une goule derrière un mur |
 | Budget de poids relevé (cahier § 6) | #82 | `canton-objets-3d`, `canton-son`, `canton-e4-carte` | aligner `src/style/style.json` (`total`), `src/objets/poids.ts` et `outils/banque-son.test.ts`, encore à 15 Mo ; écrire l'essai des deux seuils |
 | Effet de gravure sur le décor, version légère | — | `canton-objets-3d` | l'essai coûtait 3 ms par image sur la machine du porteur : l'alléger, puis le lui montrer en mouvement |
 | Pose libre | #66 | `canton-e4-carte` | la barricade est dans `v1` ; le mur et la tourelle viennent par #70 et #71 |
