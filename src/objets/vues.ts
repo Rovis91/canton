@@ -1,19 +1,32 @@
 // Ce qui se voit de chaque endroit du quartier, calculé une fois pour toutes (vuesCalcul.ts). Le jeu ne dessine que cela : sans lui, il envoyait à la carte
 // graphique tout ce que les murs cachent, et une image prenait 20 ms au pied de la grue (2026-12-26).
-// Le fichier : [empreinte du catalogue, empreinte du modèle et des sols (relue par les essais seulement), poses, listes] en Uint32, le rang de la liste de chaque case en Uint16 (VIDE : aucune), puis un bit par pose et par liste.
+// Le fichier : [empreinte du catalogue, empreinte du modèle, des sols et des réglages (relue par les essais seulement), poses, listes] en Uint32, le rang de la liste de chaque case en Uint16 (VIDE : aucune), puis un bit par pose et par liste.
 import donneesQuartier from './modeles/quartier.json'
 
-/** Les cases de 4 m, à trois hauteurs d'œil : au sol, dans un escalier, à l'étage. */
-export const CASES = { debut: -2, cote: 4, nombre: [32, 31], hauteurs: [-1, 2.9, 5.2, 8.2] } as const
+/**
+ * Les cases de 4 m, en deux couches d'œil : au sol, étals et caisses basses compris, et à l'étage. Ailleurs (escalier, haut perché, en l'air entre les deux,
+ * sur le câble de l'arrivée) tout se dessine. `yeux` : les hauteurs calculées ; `pas` : deux points voisins, en mètres ; `finesse` : points d'image par quart
+ * de tour, autant que l'écran ; `leger` : une pièce d'aussi peu de triangles (mur, toit, sol) se dessine toujours. `version` : à augmenter si le calcul change.
+ */
+export const CASES = {
+  version: 1,
+  debut: -2,
+  cote: 4,
+  nombre: [32, 31],
+  couches: [{ de: -1, a: 3.4, sol: [-0.6, 0.6], yeux: [1.3, 2.2, 3.1] }, { de: 5.2, a: 7.8, sol: [4.4, 4.6], yeux: [5.6, 6.5, 7.5] }],
+  pas: 2,
+  finesse: 1536,
+  leger: 400,
+} as const
 export const VIDE = 0xffff
 const [NX, NZ] = CASES.nombre
-export const NOMBRE = NX * NZ * (CASES.hauteurs.length - 1)
+export const NOMBRE = NX * NZ * CASES.couches.length
 
-/** La case où est l'œil, ou -1 hors du quartier et au-dessus des toits. */
+/** La case où est l'œil, ou -1 là où rien n'est calculé. */
 export function caseDe(x: number, y: number, z: number) {
   const [i, j] = [Math.floor((x - CASES.debut) / CASES.cote), Math.floor((z - CASES.debut) / CASES.cote)]
-  const n = CASES.hauteurs.findLastIndex((h) => y >= h)
-  return i < 0 || j < 0 || i >= NX || j >= NZ || n < 0 || n === CASES.hauteurs.length - 1 ? -1 : (n * NZ + j) * NX + i
+  const n = CASES.couches.findIndex(({ de, a }) => y >= de && y < a)
+  return i < 0 || j < 0 || i >= NX || j >= NZ || n < 0 ? -1 : (n * NZ + j) * NX + i
 }
 
 /** Chaque case voit aussi ce que voient les quatre qui la touchent : ce qu'un calcul par points manque au bout d'une fente. */
@@ -25,8 +38,8 @@ export const avecVoisines = (cases: (Uint8Array | null)[]) =>
     return vus.map((v, p) => +(v || autour.some((a) => a[p])))
   })
 
-/** Ce dont dépend le calcul : la forme du quartier et l'endroit où l'on marche. */
-export const marqueDuModele = (glb: Uint8Array, paves: unknown) => (hacher(glb) ^ hacher(new TextEncoder().encode(JSON.stringify(paves)))) >>> 0
+/** Ce dont dépend le calcul : la forme du quartier, l'endroit où l'on marche, les réglages. */
+export const marqueDuModele = (glb: Uint8Array, paves: unknown) => (hacher(glb) ^ hacher(new TextEncoder().encode(JSON.stringify([paves, CASES])))) >>> 0
 
 export function hacher(octets: Uint8Array) {
   let h = 2166136261

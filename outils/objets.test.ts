@@ -247,6 +247,8 @@ test('la liste de ce qui se voit est celle de ce décor (sinon : node outils/ble
   expect(lu.readUInt32LE(4), 'le modèle du quartier ou les sols ont changé').toBe(marqueDuModele(lire('src/objets/modeles/quartier.glb'), XIGUAN.paves))
   const voit = lireVues(lu.buffer.slice(lu.byteOffset, lu.byteOffset + lu.byteLength) as ArrayBuffer)
   expect(voit).not.toBeNull()
+  // Sauté de la terrasse vers le quai, l'œil est encore haut et déjà dehors : tout se dessine.
+  expect(quartier.poses.every((_, i) => voit!(caseDe(58.5, 5.4, 16.35), i))).toBe(true)
   const { x, z } = XIGUAN.depart
   const fixes = quartier.poses.slice(0, quartier.papiers)
   const vues = fixes.filter((_, i) => voit!(caseDe(x, 1.65, z), i)).length

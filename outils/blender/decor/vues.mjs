@@ -1,5 +1,5 @@
 // Ce qui se voit de chaque endroit du quartier (src/objets/vues.ts), à refaire après fabriquer.py : node outils/blender/decor/vues.mjs
-// Ouvre Chrome sans fenêtre sur la vraie carte graphique, quelques minutes. Écrit src/objets/modeles/vues.bin.
+// Ouvre Chrome sans fenêtre sur la vraie carte graphique, une demi-heure. Écrit src/objets/modeles/vues.bin.
 import { spawn } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -7,10 +7,18 @@ import { join } from 'node:path'
 import { createServer } from 'vite'
 
 const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe'
-const serveur = await createServer({ configFile: 'vite.objets.config.ts', server: { port: 4187, strictPort: true }, logLevel: 'warn' })
+const serveur = await createServer({ appType: 'custom', configFile: 'vite.objets.config.ts', server: { port: 4187, strictPort: true }, logLevel: 'warn' })
+// Une page vide : le jeu ne démarre pas à côté du calcul.
+serveur.middlewares.use('/vide', (_, reponse) => reponse.setHeader('Content-Type', 'text/html').end('<!doctype html>'))
 await serveur.listen()
 const profil = mkdtempSync(join(tmpdir(), 'canton-vues-')), port = 9300 + Math.floor(Math.random() * 500)
 const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profil}`, '--no-first-run', '--no-default-browser-check', '--mute-audio', 'about:blank'], { stdio: 'ignore' })
+let perdu
+const mort = new Promise((_, non) => { perdu = non })
+mort.catch(() => {})
+chrome.on('error', perdu)
+chrome.on('exit', () => perdu(new Error('Chrome s’est arrêté')))
+process.on('SIGINT', () => perdu(new Error('interrompu')))
 const dodo = (ms) => new Promise((r) => setTimeout(r, ms))
 let echec = 1
 try {
@@ -19,6 +27,7 @@ try {
     await dodo(500)
     page = await fetch(`http://127.0.0.1:${port}/json`).then((r) => r.json()).then((l) => l.find((t) => t.type === 'page')).catch(() => null)
   }
+  if (!page) throw new Error('Chrome ne répond pas')
   const ws = new WebSocket(page.webSocketDebuggerUrl)
   await new Promise((r) => (ws.onopen = r))
   const attente = new Map()
@@ -28,13 +37,14 @@ try {
     if (m.id) attente.get(m.id)?.(m)
     else if (m.method === 'Runtime.consoleAPICalled') console.log(m.params.args.map((a) => a.value ?? a.description).join(' ').slice(0, 300))
   }
-  const dire = (method, params = {}) => new Promise((r) => { attente.set(++n, r); ws.send(JSON.stringify({ id: n, method, params })) })
+  const dire = (method, params = {}) => Promise.race([mort, new Promise((r) => { attente.set(++n, r); ws.send(JSON.stringify({ id: n, method, params })) })])
   await dire('Runtime.enable')
-  await dire('Page.navigate', { url: 'http://localhost:4187/version.txt' })
-  await dodo(1500)
-  // Le premier import fait préparer three par Vite, qui recharge alors la page : on le laisse passer avant le vrai calcul.
+  const vide = async () => { await dire('Page.navigate', { url: 'http://localhost:4187/vide' }); await dodo(1500) }
+  await vide()
+  // Le premier import fait préparer three par Vite ; la page est reprise à neuf ensuite.
   await dire('Runtime.evaluate', { awaitPromise: true, expression: "import('/src/objets/vuesCalcul.ts').then(() => 0)" })
   await dodo(4000)
+  await vide()
   const { result, error } = await dire('Runtime.evaluate', { awaitPromise: true, returnByValue: true, expression: "import('/src/objets/vuesCalcul.ts').then((m) => m.fabriquer())" })
   if (error) throw new Error(error.message)
   if (typeof result.result?.value !== 'string') throw new Error(result.exceptionDetails?.exception?.description ?? JSON.stringify(result))
