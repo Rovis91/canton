@@ -233,6 +233,9 @@ MEUBLES = {
         ('camion', 91.6, 7.6, 172), ('valises', 82.6, 16.6, 8), ('valises', 85.9, 17.2, 130),
         ('charrette', 53.4, 15.4, -28), ('filets', 30.4, 4.6, 20), ('filets', 107.6, 22.35, N), ('baquets', 109.6, 22.3, N),
         ('poteau', 10.5, 16.4, S), ('poteau', 32.5, 17.4, S), ('fils', 10.5, 16.4, S), ('poteau', 91.0, 17.0, S), ('poteau', 113.0, 18.0, S), ('fils', 91.0, 17.0, S), ('dechets-rue-a', 24.4, 18.6, 0), ('dechets-rue-b', 40.6, 17.6, 10), ('dechets-rue-a', 50.6, 17.2, 180), ('dechets-rue-b', 69.0, 16.8, 0), ('dechets-rue-a', 95.4, 19.4, 5), ('dechets-rue-b', 8.0, 9.4, 90), ('epave', 27.0, -3.6, 12, -0.85),
+        # les six scènes du quai de la grue (objets_quai.py) ; le départ, le panier, le gong, l'arrivée du câble et le milieu du quai restent libres
+        ('pots-peinture', 48.4, 18.76, N), ('mailloches', 57.0, 4.4, 25), ('refuge-grue', 63.6, 5.0, S, 7.27), ('file-attente', 72.9, 18.76, N), ('porteurs', 51.35, 18.76, N),
+        ('amarre-denouee', 61.4, 2.4, S), ('amarre-denouee', 79.4, 2.4, -14), ('amarre-tranchee', 70.4, 2.4, S), ('epave', 67.4, -3.3, -7, -1.25),
     ],
     'les ateliers': [
         ('cloison-abimee', 31, 32, 90), ('dechets-atelier', 11.4, 25.4, 20), ('dechets-atelier', 25.6, 25.2, 200), ('dechets-atelier', 9.4, 32.4, 100),
@@ -518,7 +521,9 @@ def tout():
     occupe = lambda x, z, r, y: any(abs(h - y) < 1 and math.hypot(x - a, z - b) < r + 0.7 for a, b, h in places)
     P += decombres(P, creves, occupe) + ecrits(P) + dechets(P, occupe)
     V, zones = verdure(creves)
-    return P + V, zones
+    # rien ne pousse devant les coups de hache ni devant les mailloches : ce sont eux qu'il faut voir
+    scenes = [(p.x + dx, p.z + 0.6) for p in P for nom, dx in (('amarre-tranchee', -1.5), ('mailloches', 0)) if p.objet == nom]
+    return P + [p for p in V if not p.objet.startswith(('fougere', 'herbe')) or all(math.hypot(p.x - x, p.z - z) > 1.3 for x, z in scenes)], zones
 
 
 def controle(P):
@@ -531,7 +536,7 @@ def controle(P):
             h = (y[0] if y else 0) + 0.5
             for b in pleins:
                 (bx, by, bz), (l, t, d) = b['min'], b['size']
-                assert objet in ('appui-panier', 'seuil-bol', 'ampoule', 'cage-oiseau', 'crochets') or objet.startswith('vente-') or not (bx < x < bx + l and bz < z < bz + d and by < h < by + t), (lieu, objet, x, z, b['id'])
+                assert objet in ('appui-panier', 'refuge-grue', 'seuil-bol', 'ampoule', 'cage-oiseau', 'crochets') or objet.startswith(('vente-', 'amarre-')) or not (bx < x < bx + l and bz < z < bz + d and by < h < by + t), (lieu, objet, x, z, b['id'])
 
 
 if __name__ == '__main__':
