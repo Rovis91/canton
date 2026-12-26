@@ -127,6 +127,13 @@ small {
   font-style: italic;
 }
 
+/* Papier de commande ouvert : ces deux lignes se centrent dans la place qui reste à sa droite. */
+#achats:not([hidden]) ~ #invite,
+#achats:not([hidden]) ~ #recit {
+  left: calc(50% + 14.1rem);
+  max-width: calc(100vw - 32rem);
+}
+
 #message:empty,
 #invite:empty,
 #recit:empty,

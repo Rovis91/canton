@@ -8,14 +8,14 @@ Section de la session d'assemblage (celle de E4). Cahier de la nuit : `docs/V1.m
 
 - **Comment les morceaux tiennent ensemble** : `src/jeu/modules.ts` (contrat et table `MODULES`). Chaque session livre `src/<dossier>/brancher.ts` ; un module absent ou en erreur laisse les blocs. Interface et histoire : `index.html`, `src/jeu/main.ts`, `src/jeu/histoire.ts` (ticket #59).
 - **Tout est branché** : décor et armes, sons, goules. Limite connue : un module débranché en pleine partie, ou arrivé après le délai de chargement, laisse ses objets dans la scène.
-- **Vérifié** : `docs/recherche/v1-preuves.md` (relevés et captures), `docs/recherche/simulation-v1.md` (300 parties, tous les seuils tenus, préréglage B). 120 parties en A et en C sur `d4ac0b8` : A se finit (74 parties sur 120 passent la vague 10), C tue aux vagues 6, 5 et 3 (médianes économe, campeur, coureur) ; le tableau n'est pas gardé.
+- **Vérifié** : `docs/recherche/v1-preuves.md` (relevés et captures), `docs/recherche/simulation-v1.md` (300 parties, tous les seuils tenus, préréglage B). 120 parties en A et en C sur `a0dbd0d` : A se finit (74 parties sur 120 passent la vague 10), C tue aux vagues 6, 5 et 3 (médianes économe, campeur, coureur) ; le tableau n'est pas gardé.
 - **Images en retard (V4)** : tenu machine au calme (0,6 à 3,3 % pour 5 au plus), pas tenu quand elle fait autre chose ; les relevés plus sombres des goules, plus bas, viennent d'une machine occupée. L'image allégée est le repli.
 - **À refaire par le porteur** : jouer une vraie partie, écouter au casque, mesurer les images en retard sur son écran (`Mesures et journal`).
 - **L'échantillon de E3** (`src/echantillon/`) suit les règles d'avant la carte : gardé, sorti de la vérification de types et des tests. Seul `poids.ts` sert encore.
 - **`CLAUDE.md`** : les branches des autres sessions y ajoutaient deux lignes (« et court : une page longue, il la lit en diagonale » ; « Créer un décor, y poser un objet… → `docs/METHODE_DECORS.md` »). Laissées de côté : c'est au porteur de changer ce fichier.
 
 - **Relecture finale (V9)**, sceptique neuf, 2026-12-26 : FAIL sur `d022a3b`, un bloquant de publication : `tir.wav`, origine douteuse, que le porteur a refusé de remplacer. Gardé, et dit en clair dans le mode d'emploi et `MISE_EN_LIGNE.md` comme condition avant de publier. Gênants corrigés : image allégée mise par le jeu et retenue pour toujours, ennemis noirs si les goules ne chargent pas, mesure lancée puis partie reprise. La tête des goules plongeait pendant le signal : corrigé par leur session.
-- **Mineurs laissés** : en fenêtre basse (vers 620 points de haut), le papier de commande recouvre le bandeau de vague ; papier ouvert, un message du bas peut le chevaucher (1280 × 720) ; main gauche des goules rayée de près ; des chemins de la machine du porteur dans les documents du dépôt public.
+- **Mineurs laissés** : en fenêtre basse (vers 620 points de haut), le papier de commande recouvre le bandeau de vague ; main gauche des goules rayée de près ; des chemins de la machine du porteur dans les documents du dépôt public.
 
 ### Décisions prises sans le porteur (nuit du 2026-12-26, toutes réversibles)
 
