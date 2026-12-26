@@ -148,7 +148,7 @@ Colonnes : `quoi (et sa forme) · où · de quel temps · pourquoi là`, puis la
 | Auvent de toile sur perches de bambou | place du marché | avant | l'ombre des étals de plein air ; pourri | ° |
 | Table et tabourets de pierre | cour au banian | avant (ancien) | les anciens y jouaient aux échecs sous l'arbre | ° |
 | Paniers de bambou tressé, ronds, à deux anses de corde | place du marché, au pied des étals | avant | la charge d'un colporteur venu vendre, deux par perche | ° |
-| Perches de porteur, en bambou | quai, au pied des planches de passerelle | avant ; lâchées pendant | posées là par les porteurs du déchargement, le matin des bombes | C3, ° pour la forme |
+| Perches de porteur, en bambou | quai, au pied des planches de passerelle ; pendues haut au mur de l'entrepôt | avant ; lâchées pendant | posées là par les porteurs du déchargement, le matin des bombes | C3, ° pour la forme |
 | Grande corbeille à ordures en bambou | place du marché | avant ; renversée après | les déchets du marché ; renversées par les pillards | ° |
 | Échafaudage de bambou lié | une façade de la rue du canal | avant | une réfection jamais finie | B (rue), ° |
 | Bûches rangées par essence, billot et hachoir | seuil des logements ; une boutique de la place | avant | on cuisinait au bois, fendu sur la dalle du seuil | B1 |
@@ -215,9 +215,12 @@ Colonnes : `quoi (et sa forme) · où · de quel temps · pourquoi là`, puis la
 | Bornes d'amarrage de granit ou de fonte | bord du quai | avant (ancien) | on y attachait les bateaux | ° |
 | Marches de granit descendant à l'eau | quai | avant (ancien) | on embarquait par là | ° |
 | Planches de passerelle | quai, au bord | avant | du bateau au quai, à dos d'homme | C3, ° |
+| Restes d'amarres de chanvre ; poutre de bois qui protégeait le granit des coques, entaillée à la hache | bornes devant la grue | pendant | la fuite des bateaux | prop. |
+| Porte de bois ficelée, bassine d'émail, couverture | dans la grue, à sept mètres environ | pendant | un refuge, la nuit de la crue ; trop haut pour l'eau et les pillards | prop. |
+| Meule de pierre, marmite de fonte fêlée, grosses pierres ; au mur, un trait de chaux par place | pied du mur de l'entrepôt, vers le poste | pendant | garder sa place dans la file ; trop lourd pour la crue, sans valeur pour les pillards | prop. ; C15 |
 | Bateau-logis : coque plate, toit de nattes cintré | canal ; coques échouées | avant ; épave après | des familles y vivaient | C1, C2 |
 | Jonque de charge à fond plat | canal, une épave | avant ; coulée pendant | sel, grain, charbon | C2 |
-| Flotteur de bois d'enfant | quai, au bord de l'eau | avant | les enfants des bateaux le portaient dans le dos ; tombé là où ils s'amarraient | C1 |
+| Flotteur de bois d'enfant | quai, au bord de l'eau | avant | les enfants des bateaux le portaient dans le dos ; tombé là où ils s'amarraient, jamais près de l'amarre tranchée | C1 |
 | Filets et nasses de bambou | quai, sur les bornes | avant | mis à sécher par les bateliers | ° |
 | Palan à chaîne sur une potence | baie de l'entrepôt | avant | monter les sacs à l'étage | ° |
 | Diable de bois à deux roues | entrepôt | avant | rouler les sacs de la baie au fond du magasin | ° |
@@ -263,10 +266,10 @@ Les goules sont les habitants d'avant, habillés comme ce matin-là. Quarante an
 | Chapeau de bambou tressé | gens du marché et du poisson | avant | soleil et pluie ; porté jusque dans les années 80. Forme non lue à la source | C10, ° |
 | Socques de bois, chaussures de toile, sandales de paille, pieds nus | tout le monde | avant | la chaussure ordinaire ; la sandale de paille n'a pas été trouvée | C10, C11, ° |
 | Chaussure de toile verte à semelle de caoutchouc | miliciens, porteurs | avant (1949-59) | la chaussure de l'armée depuis le début des années 50 | C13 |
-| Coussin d'épaule, corde à la taille, gilet rembourré | porteurs du quai ; la brute | avant | porter à la perche ; `HISTOIRE.md` en fait aussi l'armure envoyée d'en face | ° |
+| Coussin d'épaule, corde à la taille, gilet rembourré | porteurs du quai ; un gilet et une corde pendus haut au mur de l'entrepôt ; la brute | avant | porter à la perche ; `HISTOIRE.md` en fait aussi l'armure envoyée d'en face | ° |
 | Veste à cinq boutons et poches à rabat, grise ou bleue | les employés des bureaux : rares | avant (1949-59) | l'habit de fonction | C11 |
 | Tenue de policier : veste blanche, pantalon bleu foncé, casquette plate blanche | un ou deux, au poste | avant (1949-59), modèle de 1955 | sans insigne dans le jeu | C12 |
-| Chiffon orange noué | sur chaque goule | après | noué par les leurs | prop. |
+| Chiffon orange noué | sur chaque goule | après | noué par les leurs ; la peinture l'a raidi et conservé | prop. |
 
 Non trouvé : la coiffure, l'habit des enfants, le porte-bébé, la tenue des miliciens. Non recherché : l'uniforme de l'armée. Aucune goule ne porte le costume d'un groupe particulier (gens des bateaux, minorité) : ce sont des gens du marché, une coursière, un porteur.
 
@@ -308,9 +311,9 @@ Rien n'a été fabriqué dans le quartier depuis les bombes. Voici qui y a touch
 |---|---|---|---|
 | **Les pillards** | les premières semaines | n'apportent rien : tout ce qui s'ouvre est ouvert, le métal qui se revend a disparu | tiroirs au sol, fermetures forcées, pas un objet de cuivre entier, sauf les lampes, l'horloge et la radio à braise, scellées trop profond dans la brique |
 | **L'armée, en partant** | la première année | n'apporte rien non plus : elle laisse sur place ses objets du « pendant » (§ 4) et emporte ce qui roule ; les armes restées dans ses caisses sont passées en face | caisses vides, numéros au pochoir, aucun emblème |
-| **Les familles** | la première année | portes murées, bol devant ; la pompe condamnée ; le bol barré peint ; la pièce murée à la lampe barrée | de la brique prise aux gravats ; du goudron pour le bol barré (prop.) |
+| **Les familles** | la première année | portes murées, bol devant ; la pompe condamnée ; le bol barré peint ; les pots où elles ont trempé les chiffons ; la pièce murée à la lampe barrée | de la brique prise aux gravats ; du goudron pour le bol barré (prop.) |
 | **Ceux d'en face, par le câble** | de loin en loin, quarante ans | le câble, le panier, sa corde, les kits, ce que tu commandes | **neuf** : le seul bois clair, la seule corde blonde du quartier |
-| **Les sonneurs d'avant** | idem | des entailles sur un pilier, des couchages, des bidons roulés là comme pièges, une lampe de l'entrepôt portée à l'auberge | vieux bois, mais d'après les bombes : pas de vase dessus, pas de ligne de crue |
+| **Les sonneurs d'avant** | idem | des entailles sur un pilier, des couchages, des bidons roulés là comme pièges, une lampe de l'entrepôt portée à l'auberge, des mailloches raccrochées | vieux bois, mais d'après les bombes : pas de vase dessus, pas de ligne de crue |
 | **Le temps** | quarante ans | vase sèche, rouille, mousses, fougères, banians | sous la ligne de crue : vert et sombre ; au-dessus : sec et délavé |
 
 **La règle d'en face.** Sur l'autre rive, on n'a rien inventé. Tout y est refait à la main avec ce qui restait en 1959 : bambou, chanvre, bois, toile, fer de récupération. Donc ni plastique, ni nylon, ni objet d'après 1959 (§ 6). Les piles existaient, mais aucune ne marche après quarante ans sans fabrique, sauf les braises (« L'atome », plus bas), qu'on a gardées sans savoir en refaire.
@@ -322,6 +325,8 @@ Rien n'a été fabriqué dans le quartier depuis les bombes. Voici qui y a touch
 | Panier | au pied de la grue | commande, paiement, livraison | grand panier rond de bambou, comme ceux des porteurs, marqué d'orange (prop.) |
 | Papier de la commande | dans le panier | le porteur : « tu écris sur un petit papier » | un dos de page de vieux livre de comptes, un bout de charbon (prop.) |
 | Gong et sa mailloche | à côté de la grue | il appelle la vague ; la mailloche sert aussi au corps à corps (porteur, 2026-12-26) | un gong de veilleur de nuit, bronze terni ; mailloche de bois à tête entourée de toile (prop.) |
+| Planche aux mailloches | clouée à un piquet, à côté du gong | des sonneurs d'avant y ont raccroché la leur | vieille planche, sept clous, quatre mailloches usées (prop.) |
+| Pots d'antirouille, bâton, corde, lambeaux | mur de l'entrepôt, à droite de la grande porte, vue du quai | `HISTOIRE.md`, « Les scènes du quai de la grue » | pots bruns du magasin, peinture séchée, brunie ; toile raidie, orange (prop.) |
 | Planches d'un kit de barricade | là où le joueur la pose | des planches neuves, donc venues d'en face | planches sciées à la main, espacées, chevilles ou clous forgés (prop.) |
 | Kit de mur | où le joueur le pose | il arrête les corps, les balles et les rayons | deux panneaux de grosses planches chevillées, l'entre-deux rempli de terre et de gravats pris sur place (prop.) |
 | Armes commandées | livrées au panier | il n'y en a pas d'autres | celles qui se trouvaient là en 1959, de l'armée surtout, entretenues quarante ans : bois rafistolé, métal poli par l'usage, aucune pièce moderne |
@@ -534,6 +539,7 @@ Lues par les agents de recherche, sauf mention « résumé » (vue seulement dan
 - C12 — uniformes de police : https://m.thepaper.cn/newsDetail_forward_22746976
 - C13 — https://zh.wikipedia.org/wiki/解放鞋
 - C14 — coopératives d'artisans (résumé) : https://news.ifeng.com/c/7fdI2dz0kEw
+- C15 — garder sa place dans une file avec une brique, un panier ou une tasse ; Shanghai, lu en extrait seulement : https://www.scmp.com/print/article/662342/workers-long-march-middle-class
 
 **Armes** (aucune source propre au Guangdong ; les musées et le Small Arms Survey n'ont pas pu être lus ; plusieurs pages Wikipédia portent un bandeau « sources insuffisantes »)
 - D1 — https://en.wikipedia.org/wiki/Type_54_pistol ; https://zh.wikipedia.org/wiki/54式手槍

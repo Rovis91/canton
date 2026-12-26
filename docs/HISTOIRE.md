@@ -68,14 +68,14 @@ Un ennemi de plus doit d'abord trouver son métier dans le quartier.
 | Sprinteuse | Une coursière | Des plaques aux bras et au cou, des jambes épargnées ; maigre, penchée, rapide |
 | Brute | Un porteur du quai | Corde à la taille, gilet, plaques épaisses sur l'épaule qui portait ; elle encaisse et pousse ce qui barre |
 
-Un chiffon orange à chacune : les leurs le leur ont noué avant de les laisser aller. À savoir sans le montrer : elles ne vieillissent presque plus, et rien ne se transmet. Les vêtements : `EPOQUE.md`, § 4.
+Un chiffon orange à chacune : les leurs le leur ont noué, trempé dans l'antirouille du quai, avant de les laisser aller. À savoir sans le montrer : elles ne vieillissent presque plus, et rien ne se transmet. Les vêtements : `EPOQUE.md`, § 4.
 
 ## Pour les décors
 
 **Les trois temps.**
 
 - **Avant** : un quartier de commerce. Les bateaux livrent le quai, les porteurs approvisionnent la halle, les clients arrivent par la place, les familles vivent au-dessus des boutiques, l'auberge loge les voyageurs. L'État est fier de l'atome ; dans le quartier, on n'en voit que ce qu'il a posé : deux lampes à la halle aux poissons, deux à l'entrepôt, l'horloge et la radio du marché couvert, qui fait parler les haut-parleurs, la balise du canal, puis, la guerre venue, celle du poste. Chez les gens, la lampe à pétrole.
-- **Pendant** : deux ans de guerre au loin, avec un rationnement, des émeutes, et un poste de l'armée sur le quai pour tenir la population. Un matin de marché, les bombes. Le souffle, venu du port en aval, la fuite bloquée au poste, puis la crue et la vase.
+- **Pendant** : deux ans de guerre au loin, avec un rationnement, des émeutes, et un poste de l'armée sur le quai pour tenir la population. On ne quitte plus le quartier sans son accord, et la file s'allonge devant ses barbelés. Un matin de marché, les bombes. Le souffle, venu du port en aval, la fuite bloquée au poste, puis la crue et la vase.
 - **Après** : tout ce qui s'ouvre est pillé. L'armée part avec les braises de son poste ; quelques-unes, perdues en route, ont fini en face. Le premier hiver, une famille descelle une lampe de la halle aux poissons pour se chauffer, et l'ouvre ; ses voisins murent la pièce. Les pillards avaient laissé celles-là, scellées trop profond dans la brique ; depuis, personne n'en a plus ouvert. Des gens changent ; les leurs leur nouent un chiffon orange, les enferment, puis les laissent aller. On condamne la pompe et on passe en face. Ensuite, quarante ans de pluie et de racines, et de loin en loin un sonneur.
 
 **Dix règles pour tout décor.** Le code les cite par leur numéro.
@@ -85,7 +85,7 @@ Un chiffon orange à chacune : les leurs le leur ont noué avant de les laisser 
 3. **Deux âges pour ce qui est tendre** (tissu, corde, bois léger) : pourri, ou neuf. Neuf veut dire venu d'en face : le câble, le panier et sa corde, les planches d'un kit. Exception : la bannière et l'affiche, à l'abri, délavées.
 4. **La radiation ne se voit jamais** : ni lueur, ni flaque, ni fumée, ni fût qui fuit. Seule une lampe éclaire, parce qu'elle a été faite pour ça : jaune pâle, faible, fixe. Le poison se signale par un dessin peint, sans mot : un bol barré, sur la ligne de crue et sur chaque point d'eau.
 5. **Aucun signe de vie dans le quartier.** Une lampe à braise n'en est pas un : poussière et toiles dessus, personne ne l'entretient. La vie est en face : l'autre rive se devine du quai et d'un point haut, au-dessus de la brume, avec des fumées.
-6. **L'orange** est réservé à ce qui sert au joueur ou le menace : le panier, les bidons, le chiffon des goules. Ni les munitions, ni le gong, ni le cadre d'une construction. Rien d'autre dans le décor.
+6. **L'orange** est réservé à ce qui sert au joueur ou le menace : le panier, les bidons, le chiffon des goules. Ni les munitions, ni le gong, ni le cadre d'une construction. Dans le décor, une seule exception : les trois lambeaux du pot de peinture, au quai (porteur, 2026-12-27 : « Oui, orange »).
 7. **Tout ce qui s'ouvre a été ouvert** : tiroirs, caisses, placards. Une règle, pas un récit par lieu.
 8. **Rien dans une issue, rien qui ressemble à ce que le joueur pose.** Une porte condamnée est murée : ni planches ni fer, qui passeraient pour une barricade ou un mur.
 9. **Les bidons** : le carburant de l'armée, laissé au quai ; les sonneurs d'avant en ont roulé quelques-uns plus loin, comme pièges.
@@ -101,6 +101,17 @@ Un chiffon orange à chacune : les leurs le leur ont noué avant de les laisser 
 - **Rue du canal** : un étage éventré, son plancher pendu au-dessus des gravats (pendant) ; l'herboristerie, son meuble à petits tiroirs tous arrachés (après).
 - **Ateliers** : des établis vidés de leurs outils (après).
 - **Restaurant et auberge** : une table quittée d'un coup, chaise renversée (pendant) ; un tableau de clefs et des malles jamais reprises (pendant).
+
+**Les scènes du quai de la grue** (porteur, 2026-12-27 : « Toutes les scenes me vont »). Il voulait un quai plus vivant : comme rien n'y vit (règle 5), ce sont les traces des gens qui le remplissent. Sous la ligne de crue, il ne reste que ce qui pèse, ce qui était attaché, ou ce qui est venu après.
+
+| Scène | Ce qu'on voit | Ce qu'elle raconte |
+|---|---|---|
+| Le pot de peinture (après) | au mur de l'entrepôt, des pots de peinture séchée, bruns et ternes, un bâton, une corde, trois lambeaux orange encore noués, petits, jamais à la forme d'un corps | les familles ont trempé ici les chiffons de leurs malades. Ce que tu abats a été aimé |
+| Les mailloches au clou (après) | à côté du gong, une planche à sept clous : quatre vieilles mailloches, trois clous vides | d'autres ont tenu celle que tu as en main ; tous ne l'ont pas raccrochée. On ne dit jamais pourquoi |
+| Quelqu'un dans la grue (pendant) | en levant les yeux, une porte ficelée en travers des bambous, une bassine, une couverture en lambeaux | la nuit de la crue, quelqu'un s'est réfugié là-haut et a attendu. Aucun corps. N'ajouter aucune corde qui pende : le joueur croirait pouvoir y grimper |
+| La file d'attente (pendant) | le long du mur, une meule, une marmite fêlée, de grosses pierres, à intervalles réguliers jusqu'aux barbelés du poste, un trait peint au mur pour chacune | on attendait des jours le droit de partir ; le soir, on laissait un objet lourd pour garder sa place. Les bombes sont tombées avant |
+| Le coin des porteurs (avant) | pendus haut au mur, un gilet rembourré, une corde de taille, des perches | c'est la tenue de la brute : elle travaillait ici |
+| L'amarre tranchée (pendant) | devant la grue, une épave ; aux bornes, deux restes de cordage dénoués, et un troisième avec, à côté, l'entaille d'une hache dans une poutre du quai | les premiers bateaux sont partis calmement, pas le dernier. L'épave, percée, n'est pas une barque à prendre ; aucun objet d'enfant à côté |
 
 **Les objets de l'atome** (porteur, 2026-12-26 : « Oui, tout »). Deux questions pour chacun : pourquoi est-il là, que raconte-t-il ? S'il en rate une, il n'entre pas. Formes et matières : `EPOQUE.md` § 5. Places exactes : la carte (E4).
 
