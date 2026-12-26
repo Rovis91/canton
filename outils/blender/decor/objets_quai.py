@@ -8,7 +8,7 @@ from objets_maison import bassine, email
 from objets_rue import canne, latte
 
 TAU = 2 * math.pi
-LAMBEAUX = 'laque'                                          # le porteur dira si les lambeaux de la scène 1 sont orange ('orange') ; tant qu'il n'a rien dit, non
+LAMBEAUX = 'orange'                                         # l'accord du porteur, 2026-12-27 : « Oui, orange » ; petits, jamais à la forme d'un corps, et rien d'autre d'orange dans ces scènes
 
 
 def clou(r, x, y, z=0.0, l=0.09, ray=0.007):
