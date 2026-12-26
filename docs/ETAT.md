@@ -32,6 +32,13 @@ Section de la session d'assemblage (celle de E4). Cahier de la nuit : `docs/V1.m
 | Les objets du décor arrêtent comme un bloc droit à leur taille, même posés de biais | Ce qu'on voit arrête ; le contour exact attendra une gêne constatée | `OBJETS` dans `src/partie/xiguan.ts` |
 | L'arcade sud, que le son demandait plus étroite (3,2 m), reste comme le porteur l'a validée | La carte est validée | — |
 
+## Interface : le dessin
+
+Branche `claude/interface-accueil-commande-3a05fe`, coupée de `v1`. `docs/INTERFACE_PROPOSITION.html` (double-clic) montre trois directions, quatre écrans chacune : 1 l’affiche peinte, 2 la gravure, 3 le dossier du sonneur. **Attend le choix du porteur**, qui seul valide ; `src/interface/` s’écrit après.
+
+- Images : `outils/blender/personnages.py` (personnages, depuis `goules.py`), puis `outils/blender/tirage.py` (affiche, gravure, photo). La page est assemblée : son code et ses images sont dedans.
+- Provisoires dans la page : touche G et prix de la grenade, polices de Windows (le jeu voudra des polices libres, à faire accepter), tampons des anciens sonneurs.
+
 ## Où on en est
 
 **E2 (boucle en arène) est validée par le porteur le 2026-12-25 (« C'est bon, validé », après la seconde livraison) : étiquette git `E2-validée`, issue #10 fermée.** Reste de E2 : la mise en ligne, qui attend son mot et son réglage (`docs/MISE_EN_LIGNE.md`) ; ses réponses sur « courir en rond » et les touches d'achat ; le nettoyage du cahier § 8, à faire quand la branche de E3 rejoint `main` (elle modifie le cahier, et toute modification du cahier passe par le sceptique). Historique : **elle a été livrée au porteur le 2026-12-25 ; il a joué et rendu ses retours le jour même ; ils sont traités (section « Retours de livraison de E2 », juste dessous : tickets #21, #22 et #23 fermés sur un PASS) et la version corrigée lui est relivrée le 2026-12-25, à rejouer.** Spec : issue #10 de `Rovis91/canton` (ouverte jusqu'à sa validation) ; tickets #11 à #20, tous fermés sur un PASS. Rien n'est en ligne : la publication attend deux gestes que lui seul peut faire (`docs/MISE_EN_LIGNE.md`).
