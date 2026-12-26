@@ -143,6 +143,8 @@ Colonnes : `quoi (et sa forme) · où · de quel temps · pourquoi là`, puis la
 | Seaux de bois cerclés et palanche de porteur d'eau | cour au banian, près du puits | avant | on payait un porteur pour monter l'eau aux étages | A9 |
 | Poteau de bois, isolateurs de porcelaine, fils | devant les boutiques de la rue du canal | avant (république) ; penché pendant | le courant des boutiques | ° |
 | Haut-parleur à pavillon de tôle, sur un poteau ou au mur | place du marché ; les autres : `HISTOIRE.md`, « Les objets de l'atome » | avant (1949-59) | la voix de l'État, par fil : discours, consignes, musique d'attente ; c'est par lui qu'est venue l'alerte, trop tard | A11 |
+| Bancs de pierre : une dalle sur deux blocs | place du marché, devant le haut-parleur | avant | on s'y asseyait pour écouter ; trop lourds pour la crue | prop. |
+| Clefs de fer, une planche à clous | place du marché, sous le tableau des avis | après | les habitants les ont laissées en partant en face | prop. |
 | Tableau noir des avis, sur un mur | place du marché, mur du marché couvert | avant (1949-59) | les consignes du quartier, dont celles d'alerte | ° |
 | Enseignes de bois encadrées, verticales | sous les arcades, rue du canal | avant (république) | une par boutique ; délavées, certaines tombées | A5, B13 |
 | Auvent de toile sur perches de bambou | place du marché | avant | l'ombre des étals de plein air ; pourri | ° |
@@ -205,7 +207,7 @@ Colonnes : `quoi (et sa forme) · où · de quel temps · pourquoi là`, puis la
 | Cage à oiseau en bambou | restaurant | avant | on amenait son oiseau au thé | ° |
 | Malles de bois et de cuir, valises de carton | auberge ; quai | avant ; pendant | les voyageurs ; la fuite | prop. |
 | Bouteille de verre à capsule, sans forme ni étiquette connue | restaurant, sous le comptoir | avant (république) | une boisson que la maison de thé servait l'été (prop.) ; on fabrique du soda à Canton depuis 1946 | B19 |
-| Bol de faïence | devant une porte murée | après | le signe de `HISTOIRE.md` | prop. |
+| Bol de faïence | devant une porte murée ; à l'envers et en rangs, devant la pompe | après | les signes de `HISTOIRE.md` | prop. |
 
 ### Le port
 
@@ -311,7 +313,7 @@ Rien n'a été fabriqué dans le quartier depuis les bombes. Voici qui y a touch
 |---|---|---|---|
 | **Les pillards** | les premières semaines | n'apportent rien : tout ce qui s'ouvre est ouvert, le métal qui se revend a disparu | tiroirs au sol, fermetures forcées, pas un objet de cuivre entier, sauf les lampes, l'horloge et la radio à braise, scellées trop profond dans la brique |
 | **L'armée, en partant** | la première année | n'apporte rien non plus : elle laisse sur place ses objets du « pendant » (§ 4) et emporte ce qui roule ; les armes restées dans ses caisses sont passées en face | caisses vides, numéros au pochoir, aucun emblème |
-| **Les familles** | la première année | portes murées, bol devant ; la pompe condamnée ; le bol barré peint ; les pots où elles ont trempé les chiffons ; la pièce murée à la lampe barrée | de la brique prise aux gravats ; du goudron pour le bol barré (prop.) |
+| **Les familles** | la première année | portes murées, bol devant ; la pompe condamnée, des bols retournés devant ; leurs clefs pendues ; le bol barré peint ; les pots où elles ont trempé les chiffons ; la pièce murée à la lampe barrée | de la brique prise aux gravats ; du goudron pour le bol barré (prop.) |
 | **Ceux d'en face, par le câble** | de loin en loin, quarante ans | le câble, le panier, sa corde, les kits, ce que tu commandes | **neuf** : le seul bois clair, la seule corde blonde du quartier |
 | **Les sonneurs d'avant** | idem | des entailles sur un pilier, des couchages, des bidons roulés là comme pièges, une lampe de l'entrepôt portée à l'auberge, des mailloches raccrochées | vieux bois, mais d'après les bombes : pas de vase dessus, pas de ligne de crue |
 | **Le temps** | quarante ans | vase sèche, rouille, mousses, fougères, banians | sous la ligne de crue : vert et sombre ; au-dessus : sec et délavé |

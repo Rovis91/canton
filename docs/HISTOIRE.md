@@ -113,6 +113,14 @@ Un chiffon orange à chacune : les leurs le leur ont noué, trempé dans l'antir
 | Le coin des porteurs (avant) | pendus haut au mur, un gilet rembourré, une corde de taille, des perches | c'est la tenue de la brute : elle travaillait ici |
 | L'amarre tranchée (pendant) | devant la grue, une épave ; aux bornes, deux restes de cordage dénoués, et un troisième avec, à côté, l'entaille d'une hache dans une poutre du quai | les premiers bateaux sont partis calmement, pas le dernier. L'épave, percée, n'est pas une barque à prendre ; aucun objet d'enfant à côté |
 
+**Les scènes de la place du marché** (porteur, 2026-12-27 : « Les trois »). Il trouvait qu'elle ne racontait rien. Elles suivent le quartier dans l'ordre : le matin des bombes, l'eau empoisonnée, le départ.
+
+| Scène | Ce qu'on voit | Ce qu'elle raconte |
+|---|---|---|
+| Ceux qui écoutaient (avant, pendant) | devant le haut-parleur muet, des bancs de pierre tournés vers lui ; à leur pied, des socques d'adulte prises dans la vase séchée | le matin des bombes, ils attendaient une consigne. Elle est venue trop tard |
+| Les bols retournés (après) | devant la pompe condamnée, des rangées de bols posés à l'envers, certains cassés ; ni encens, ni signe funéraire | un bol pour chacun de ceux qui ont bu ici. Les goules ont commencé là |
+| Les clefs (après) | au tableau des avis, des dizaines de clefs de fer pendues à des clous, sans nom ni mot | en partant en face, chacun a laissé la sienne. Ils pensaient revenir |
+
 **Les objets de l'atome** (porteur, 2026-12-26 : « Oui, tout »). Deux questions pour chacun : pourquoi est-il là, que raconte-t-il ? S'il en rate une, il n'entre pas. Formes et matières : `EPOQUE.md` § 5. Places exactes : la carte (E4).
 
 | Objet | Où | Pourquoi là | Ce qu'il raconte |

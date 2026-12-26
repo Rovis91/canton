@@ -39,7 +39,7 @@ Ceux qui sont restés humains vivent sur l'autre rive. Tu en viens, seul, par un
 | Commande | armes, munitions, soins, armure, atouts, grenades, kits de barricade | kits de mur et de tourelle | d'autres atouts |
 | Construction | barricades, posées où l'on veut ; objets que le joueur casse : caisses, palissades, bidons qui explosent, cloisons fines qui ouvrent un raccourci | murs ; tourelles déplaçables, deux debout au plus ; démontage | — |
 | Vagues | des vagues de plus en plus dures | quinze vagues et une victoire | — |
-| Carte | Xiguan, « le marché des passerelles » | quatre lampes à braise et les autres objets de l'atome ; des haut-parleurs publics qui jouent seuls la même musique ; six scènes, cinq au quai de la grue et une au gong, sans effet sur les règles (`HISTOIRE.md`) | — |
+| Carte | Xiguan, « le marché des passerelles » | quatre lampes à braise et les autres objets de l'atome ; des haut-parleurs publics qui jouent seuls la même musique ; neuf scènes, cinq au quai de la grue et quatre sur la place, sans effet sur les règles (`HISTOIRE.md`) | — |
 
 **Règles.**
 
