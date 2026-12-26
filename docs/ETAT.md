@@ -423,6 +423,10 @@ Suivis, hors de E3 :
 - Tous les corps ont des dents ivoire, et la brute ouvre moins la bouche : armée tout près du joueur, elle montrait un rond noir net, lu comme une boule posée sur le visage.
 - Une coureuse rapide a sa pose calculée à chaque image plus loin que les autres (36 m à 8 m/s au lieu de 18) : une image sur deux, ses pieds patinaient.
 - `goule-rapide`, l'ancien corps refusé, est retiré.
+- Vu dans le jeu le 2026-12-26 (vraie rue, ennemis placés à la main, sans la règle de la partie) : ses sept apparences, sa course, son coup, ses morts ; la bouche de la brute, qui se lit comme une bouche ; la mort soufflée et la mort à l'étage, corps posés au sol. À 30 m, la brute se reconnaît tout de suite ; la sprinteuse se sépare d'une goule par sa minceur et ses bras pliés qui pompent, sans plus : c'est peu, à juger en mouvement.
+- Corrigé après l'avoir vu : un mort tombé d'un étage restait presque noir dans la rue (il gardait la lumière de l'endroit où il était mort) ; une des courses de la sprinteuse avait les bras tendus de la goule de base.
+- Pas vu : une goule arrêtée qui casse une pièce posée, et la fluidité avec trente ennemis mêlés.
+- Porteur, relayé : « Peut-on semer la sprinteuse ? » « Oui, en courant » (pas en marchant).
 
 ## Suite de la V1 et atome (session `canton-univers`)
 

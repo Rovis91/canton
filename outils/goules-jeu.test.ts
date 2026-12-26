@@ -230,6 +230,10 @@ test('un corps qui tombe de haut va jusqu’au sol, même soufflé d’un étage
     const { bassin } = finir(x, 4.5, null, [-1, 0, 0], 0, 0, 900)
     expect(bassin.y).toBeLessThan(-4)
     expect(bassin.y).toBeGreaterThan(-4.5) // posé sur le sol, pas perdu dessous
+    // Son maillage l'a suivi : il prend la lumière de la rue, pas celle de l'étage, et reste à l'écran.
+    const maillage = scene.children.find((c) => c.visible && c.getObjectByName('bassin'))!.getObjectByProperty('isSkinnedMesh', true)!
+    const [ici, os] = [maillage, maillage.parent!.getObjectByName('ventre')!].map((o) => o.getWorldPosition(new THREE.Vector3())) as [THREE.Vector3, THREE.Vector3]
+    expect(Math.hypot(ici.x - os.x, ici.z - os.z)).toBeLessThan(0.1)
   }
 })
 

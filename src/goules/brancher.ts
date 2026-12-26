@@ -64,7 +64,7 @@ const REPERTOIRE = {
     attente: ['sprinteuse/attente'], alerte: ['sprinteuse/alerte'], casse: [] as string[],
     marche: ['sprinteuse/marche'],
     course: ['sprinteuse/course', 'sprinteuse/course-b'],
-    brasEnCourse: ['sprinteuse/course', 'sprinteuse/course-b', 'base/course'],
+    brasEnCourse: ['sprinteuse/course'], // elle court des bras, jamais tendus : de loin, c'est ce qui la sépare d'une goule
     coups: [['sprinteuse/signal', 'sprinteuse/frappe'], ['sprinteuse/signal-b', 'sprinteuse/frappe-b']],
     touche: ['sprinteuse/touche', 'base/touche-b'],
   },
@@ -298,6 +298,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     dansLOs(corps.tenue.tete, lui.tete, 'tete')
     corps.racine.scale.setScalar(lui.taille)
     corps.racine.visible = true
+    for (const peau of [corps.pres, corps.loin]) peau.position.set(0, 0, 0)
     debout.set(id, corps)
     return corps
   }
@@ -427,6 +428,8 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     }
     const { x, y, z } = corps.chute!.corps.get('ventre')!.translation()
     corps.ombre.position.set(x, y < -0.1 ? y - 0.1 : 0, z) // tombé plus bas que ses pieds, son ombre le suit
+    // La peau suit ses os où que soit son maillage : le déplacer ne change que le lieu dont il prend la lumière, et la boule qui dit s'il est à l'écran.
+    for (const peau of [corps.pres, corps.loin]) peau.position.copy(peau.parent!.worldToLocal(corps.racine.localToWorld(vecteur.set(x, y - 1, z))))
   }
 
   /** Donne tout leur détail aux corps les plus proches, la version de loin aux autres. */
