@@ -169,8 +169,8 @@ test('la vigie : elle regarde où la partie le dit, son claquoir presse quand on
   // Le canon est modelé vers -z : un quart de tour à gauche le met vers -x, son pied tourné ou non.
   const tete = vues('tourelle-tete')[0]!
   tete.updateWorldMatrix(true, false)
-  const devant = new THREE.Vector3(0, 0, -1).transformDirection(tete.matrixWorld)
-  expect(devant.toArray().map((c) => Math.round(c * 100) / 100 + 0)).toEqual([-0.88, 0.48, 0])
+  const vise = (o: THREE.Object3D) => new THREE.Vector3(0, 0, -1).transformDirection(o.matrixWorld).toArray().map((c) => Math.round(c * 100) / 100 + 0)
+  expect(vise(tete)).toEqual([-0.88, 0.48, 0])
   const coups = (proche: number | null) => {
     let [n, avant] = [0, 0]
     for (let i = 0; i < 240; i++) {
@@ -194,6 +194,10 @@ test('la vigie : elle regarde où la partie le dit, son claquoir presse quand on
   expect(eclair()).toBe(false)
   montrer(module, avec({ etat: 'abimee' }), 1)
   expect(['tourelle-tete', 'tourelle-tete-abimee', 'tourelle-pied-abime'].map((n) => vues(n).length)).toEqual([0, 1, 1])
+  const penchee = vues('tourelle-tete-abimee')[0]!
+  penchee.updateWorldMatrix(true, false)
+  expect(vise(penchee)).toEqual([-0.88, 0.48, 0]) // elle penche, mais vise toujours juste
+  expect(new THREE.Vector3(0, 1, 0).transformDirection(penchee.parent!.parent!.matrixWorld).y).toBeLessThan(0.97)
   montrer(module, avec({ etat: 'vide', solidite: 0 }), 120)
   expect(['tourelle-pied-abime', 'tourelle-tete-abimee', 'tourelle-detruite'].map((n) => vues(n).length)).toEqual([0, 0, 1])
 }, 60_000)

@@ -37,7 +37,8 @@ small {
 
 /* Le signal de l'ennemi : le bord de l'écran s'allume, même s'il est dans le dos du joueur. */
 #signal,
-#coup {
+#coup,
+#noir {
   position: fixed;
   inset: 0;
   pointer-events: none;
@@ -52,6 +53,12 @@ small {
 /* Le coup reçu : l'écran rougit un instant. */
 #coup {
   background: #d8261c;
+  opacity: 0;
+}
+
+/* La mort : l'image s'éteint avant l'écran de fin. */
+#noir {
+  background: #000;
   opacity: 0;
 }
 

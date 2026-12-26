@@ -37,9 +37,9 @@ export interface ImageDuJeu {
   etat: Etat
   part: number
   vue: Vue
-  /** Secondes de jeu écoulées depuis l'image d'avant : 0 en pause. */
+  /** Secondes de jeu écoulées depuis l'image d'avant : 0 en pause. Pendant la chute du joueur (mort.ts), le temps passe encore, la partie non. */
   ecoule: number
-  /** Faux pendant l'ouverture, descente au câble comprise, pendant un coup de mailloche et avec une barricade à poser : pas d'arme à l'écran. */
+  /** Faux pendant l'ouverture, descente au câble comprise, pendant un coup de mailloche, avec une barricade à poser et dès la mort : pas d'arme à l'écran. */
   mains: boolean
 }
 
