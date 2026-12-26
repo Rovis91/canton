@@ -1,6 +1,6 @@
 # Canton — l'histoire du quartier
 
-L'histoire du quartier, du joueur et des goules, validée par le porteur le 2026-12-26, l'atome compris (« Oui, tout »). Ce que chaque objet était et d'où il vient : `EPOQUE.md`. Les mots du jeu : `GLOSSARY.md`. Les lieux : `carte/Xiguan.md`.
+L'histoire du quartier, du joueur et des goules, validée par le porteur le 2026-12-26, l'atome compris (« Oui, tout »). Ce que chaque objet était et d'où il vient : `EPOQUE.md`. Les mots du jeu : `GLOSSARY.md`. Les lieux : `carte/Xiguan.md`. La dernière partie garde une idée de suite, avec d'autres zones et d'autres survivants ; elle n'est pas dans le jeu.
 
 ## L'histoire en une page
 
@@ -134,3 +134,79 @@ Création propre : rien n'est repris de Fallout, de Metro ni de The Last of Us. 
 - **Days Gone** : une femme dont le cri fait venir la horde, comme l'idée de la crieuse (`IDEES.md`).
 - **Usages réels** : le veilleur de nuit chinois, au gong ou au bambou, dont vient le sonneur.
 - **Respect du lieu** : au bord du vrai quartier, de l'autre côté d'un canal, se trouve Shamian, où étaient deux concessions étrangères ; en 1925, une fusillade par-dessus ce canal a fait de nombreux morts. Notre autre rive ne doit rien en rappeler : la même architecture que le quartier, aucun bâtiment de concession, aucun drapeau. Aucun pays, parti ni personnage réel. Le rationnement, la bannière des récoltes et la fuite empêchée rappellent une histoire réelle : sobres, sans emblème réel. Les goules sont des habitants, pas des monstres exotiques.
+
+## Plus tard : le monde au-delà du quartier
+
+**Une idée gardée, pas une étape prévue.** Rien de cette partie n'est dans le jeu ni dans le cahier, et rien ne se fabrique d'après elle. Accord du porteur le 2026-12-26, pour y revenir si le projet continue. Les grandes lignes sont de lui ; les détails sont de l'auteur, comme les ficelles du crabe, l'armure de plomb ou le village suspendu. Tout ce qui précède décrit le jeu d'aujourd'hui et reste vrai jusque-là.
+
+**L'histoire explique le gameplay, jamais l'inverse** (porteur). On cherche d'abord ce que la zone a d'amusant, puis qui y vit et pourquoi.
+
+### Le synopsis
+
+Sur l'autre rive, il faut envoyer quelqu'un. On vote, et c'est toi : un condamné, envoyé se racheter. Ta peine, ce sont les quinze vagues ; ensuite, la grue doit te remonter. On ne dit jamais ce que tu as fait.
+
+À la fin de la quinzième vague, un boss défonce un mur et détruit la grue. Tu ne peux plus rentrer par où tu es venu, et l'eau du canal est un poison. Reste le trou dans le mur. Le but tient en trois mots, du début à la fin : rentrer chez toi.
+
+En chemin, tu découvres que les tiens ne sont pas les seuls survivants. Tu trouves aussi les corps d'autres sonneurs. Certains portent quinze entailles à côté d'eux : ils avaient fini leur peine, et personne ne les a remontés.
+
+### Les groupes
+
+Chaque groupe a trouvé sa façon de survivre aux goules, et cette façon devient la règle de sa zone.
+
+| Groupe | Où | Leur façon de survivre |
+|---|---|---|
+| Les tiens | la rive haute | le silence ; ils envoient un condamné faire du bruit ailleurs |
+| Les gens des bateaux | des bateaux amarrés le long du marché flottant | des bateaux qui s'écartent, des passerelles qu'on retire, des affaires descendues au treuil |
+| Les gens du pont (quelques personnes, pas obligatoires) | suspendus sous le morceau de pont encore debout | la hauteur, et une seule entrée |
+
+### Les zones
+
+Un parcours en ligne droite, qui alterne combat et exploration.
+
+| Zone | Ce qu'on y fait | Équipement | Ennemis | Boss | Pour en sortir |
+|---|---|---|---|---|---|
+| 1. Le quartier | tenir quinze vagues et construire : le jeu d'aujourd'hui | le panier | goules | le soldat aux braises | le mur que le boss a défoncé |
+| 2. Le marché flottant | tenir à deux sur des pontons ; retirer des passerelles pour couper le chemin | descendu au treuil depuis les bateaux | les mêmes, et des goules aquatiques qui sortent de l'eau | le crabe du marché | la clé des égouts, donnée sur les bateaux |
+| 3. Les égouts | un couloir court : avancer seul, dans le noir, sans bruit | aucun ; une lampe frontale | des goules endormies | aucun | une sortie, sans plus |
+| 4. Le pont | souffler, parler, voir sa rive au loin ; le pont est coupé | à trancher | aucun | aucun | la suite reste ouverte |
+
+- **Marché flottant.** À l'arrivée, tu aides un homme attaqué. Il tire à tes côtés pendant toute la zone. Le boss battu, il t'emmène chez lui, sur les bateaux ; on t'y donne la clé des égouts et la lampe. Tomber à l'eau blesse et ralentit : on ne nage pas.
+- **Égouts.** L'homme ne vient pas. Le bruit réveille les goules proches, qui vont vers lui : on peut donc les attirer ailleurs. D'anciens canaux de Canton ont été recouverts et ont servi d'égouts ; les sources trouvées sont minces, à vérifier avant de dessiner.
+- **Si tu meurs**, tu reprends au début de la zone, avec l'équipement que tu avais en y entrant.
+- **Les personnages** parlent en quelques phrases courtes, écrites à l'écran.
+
+### Les nouveaux ennemis
+
+| Ennemi | Qui c'était | Ce qu'on voit |
+|---|---|---|
+| Le soldat aux braises (boss) | un soldat du poste du quai, qui portait les braises de l'armée | une armure de plomb, un corps très irradié : les tourelles le visent en premier. Le coffre ouvert et vide du quai l'annonce |
+| Goule aquatique | des gens du quartier | des mains et des pieds palmés, quelques écailles ; les plaques et le chiffon orange des autres |
+| Le crabe du marché (boss) | un crabe vendu vivant, grossi dans l'eau empoisonnée | géant, encore ficelé comme à l'étal ; chaque ficelle qui casse libère une pince et durcit le combat |
+
+### À ne pas oublier
+
+- **Fallout.** Des crabes mutants et des hommes-poissons y existent (de mémoire) : les ficelles du marché et les palmes discrètes nous en séparent. [Arefu](https://fallout-archive.fandom.com/wiki/Arefu), dans Fallout 3, est un village sur un pont détruit : le nôtre est suspendu dessous.
+- **Metro.** Des tunnels et des groupes de survivants : chez nous, un seul couloir, et ce sont d'anciens canaux.
+- **Les gens des bateaux ont existé** à Canton, et ont été méprisés ; [des textes anciens les disaient descendants de serpents d'eau](https://en.wikipedia.org/wiki/Tanka_people). Ils sont ici des vivants qui s'en sortent bien, jamais des goules ni des monstres. Le nom « Tanka » est blessant : ne pas l'employer.
+- **Le vote** se dit, il ne se montre pas : un condamné devant une foule rappellerait les séances d'accusation des années 1950.
+- **Le grand pont de Canton** a été [détruit pour de vrai en 1949](https://en.wikipedia.org/wiki/Haizhu_Bridge), avec des victimes. Le nôtre tombe sous les bombes de l'histoire, sans nom ni rappel.
+
+### Ce que cela changerait à l'histoire d'aujourd'hui
+
+- La quinzième vague ne serait plus la victoire, mais l'arrivée du boss.
+- « Pourquoi tu ne repars pas » : ce ne serait plus un choix, mais une peine, puis une grue détruite.
+- « Ce que l'histoire ne dit pas » : on saurait qui a désigné le sonneur, et comment.
+- « Aucun signe de vie » (règle 5) ne vaudrait que pour le quartier.
+- L'eau du canal deviendrait un poison ; aujourd'hui, il est dans la vase et l'eau du sol.
+- Le soldat : l'armée est partie avec ses braises, il faudrait dire pourquoi lui est resté. Les tourelles, qui visent le plus proche, le viseraient d'abord.
+- La lampe frontale et le noir des égouts : aujourd'hui, quatre lampes et pas une de plus (`EPOQUE.md` § 5), et jamais de noir complet (cahier § 5).
+- « Hunger Games » (« Ressemblances à surveiller ») : on saurait comment le sonneur est choisi.
+- Un mur à défoncer, à préparer dans la carte ; les goules devraient suivre le bruit (`IDEES.md`).
+
+### À trancher le jour venu
+
+- La fin, s'il en faut une. Une piste acceptée, puis laissée ouverte : passer le vide du pont au câble, comme à l'arrivée ; de l'autre côté, une porte blindée, celle de chez toi, avec les corps des sonneurs devant. Elle s'ouvre en plusieurs vagues, dans un bruit terrible ; on achète au guichet.
+- Les tiens comptaient-ils vraiment te remonter ?
+- Combien de vagues au marché flottant, et ce qu'on garde d'une zone à l'autre.
+- Ce que boivent les gens des bateaux et du pont : l'eau de pluie, sans doute.
+- La taille. Le marché flottant est de loin le plus gros morceau : carte, eau, compagnon, ennemi, boss. Conseil de l'auteur : finir la première carte, faire son boss et son mur, puis décider.
