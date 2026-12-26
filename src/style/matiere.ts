@@ -283,6 +283,9 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
         // Coulures sur ce qui est droit, plus nombreuses près du haut des murs ; crasse dans les creux.
         float droit = 1.0 - smoothstep(0.3, 0.7, abs(n.y));
         float coulure = smoothstep(0.62, 0.95, masque(vec2(plan.x * 0.35, plan.y * 0.09)).b) * droit;
+        #ifdef PAPIERS
+          coulure *= 0.35; // un papier est déjà sali dans son image
+        #endif
         c *= 1.0 - age * couche * (0.15 + 0.55 * usure) * coulure * (0.5 + 0.5 * large.g);
         c *= 1.0 - 0.30 * age * couche * usure * smoothstep(0.5, 0.0, haut.a);
         c *= mix(0.45, 1.55, vCol.b);
