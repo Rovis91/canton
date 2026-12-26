@@ -162,6 +162,108 @@ Guide à double-cliquer pour la mise en ligne (`mattpocock-skills:wizard`) : éc
 - Plan de la carte fourni le 2026-12-24 : `docs/carte/Xiguan.md`, images dans `docs/carte/images/` (sur la machine seulement, `plan.png` est le plan). Il remplace la planche manquante.
 - Les autres points ouverts du cahier § 8.
 
+## E3
+
+Section tenue par la session de E3, qui travaille dans la copie de travail `.claude/worktrees/e3-echantillon-de-style-3fe707`, sur la branche `claude/e3-echantillon-de-style-3fe707`, pendant que les retours de E2 se traitent sur `main`. Rien de cette branche n'est dans `main` tant que le porteur ne l'a pas demandé.
+
+E3 (échantillon de style) est ouverte le 2026-12-25. Réponses du porteur à l'ouverture (`DECISIONS.md`, lignes du 2026-12-25) : les ennemis sont des goules ; la barricade reste cassable, en plus solide ; le travail de son commence à E3 ; il ne valide pas la spec, il ne voit que l'échantillon fini.
+
+**Où en est E3 : le premier échantillon est jugé, aucun traitement n'est retenu et les créatures sont refusées ; une page de direction, `docs/DIRECTION_E3.html`, attend la validation du porteur. Rien ne se modélise ni ne se texture avant sa réponse.** Rien n'est poussé dans `main`.
+
+Retours du porteur sur le premier échantillon (2026-12-25, donnés dans la session mère ; mots exacts dans `DECISIONS.md`) :
+
+- L'ambiance n'y est pas : il cherche « très vert, extrêmement détruit, radiation », et « ça manque d'âme ». Diagnostic accepté par lui : une rue propre et intacte aux couleurs neutres ; il y manque la teinte, la destruction, l'usure et les détails qui racontent. Le quartier reste cantonais ; son identité ne se copie sur aucun jeu.
+- Les goules sont trois humains debout, d'après ses trois planches (dossier local `docs/carte/images/ennemis-porteur/` du dossier principal, ignoré par git, à ne pas copier dans le dépôt) : la goule de base, la sprinteuse (plus rapide), la brute (trajet sans tenir compte des barricades, qu'elle détruit). Ses quatre images d'un jeu existant (`goules-reference/`) ne donnent qu'une ambiance.
+- Il valide une page de direction avant toute modélisation et tout texturage ; sa planche d'ambiance (`carte/Xiguan.md`, « 02 / Moodboard ») reste la référence.
+- Il a annoncé une autre image (« un exemple de caractéristique »), pas encore reçue.
+
+- Complément du même jour : l'ambiance est pour lui le point le plus important du jeu ; elle passe aussi par la lumière et l'obscurité (« quelle zone on montre, quelle zone on montre pas »), la lumière qui bouge, la chute physique des corps, l'écho des armes selon le lieu, « tous ces petits détails qui rendent un jeu réaliste ». Sa planche est inchangée ; sa « Recette de rendu » est le point à retravailler avec lui.
+
+Fait depuis ces retours : cahier v0.9 (trois goules, ligne E3, prix au § 8) puis v0.10 (l'ambiance premier pilier ; lumière, corps qui tombent, son par lieu ; prix) ; neuf lignes dans `DECISIONS.md` ; glossaire ; `IDEES.md` ; la page de direction (douze parties, quinze questions fermées) ; deux notes de recherche, `docs/recherche/humains-animes.md` (corps et mouvements libres de Quaternius habillés par script ; repli par un service de 3D depuis ses planches) et `docs/recherche/ambiance-lumiere-corps-son.md` (quatre lumières qui bougent à mesurer, probablement aucune ombre portée des goules, corps articulé simplifié puis cadavre figé, vingt à quarante cadavres, réverbération par lieu fabriquée par code). Rien n'est fabriqué : aucun fichier de tiers téléchargé, aucun essai à l'écran. Le premier échantillon s'ouvre toujours par `Lancer Echantillon.cmd` ; `docs/MODE_D_EMPLOI_E3.md` le décrit.
+
+Ce qui existe sur la branche :
+
+- Spec : issue #24 (ouverte jusqu'au jugement du porteur). Tickets #25 socle, #26 coin de rue en trois traitements, #27 barricade, #28 goules, #29 sons, #30 mesures, #31 mode d'emploi et livraison.
+- Page à part `echantillon.html` (`src/echantillon/`), port 4183, qui lit le moteur de `src/partie/` et `src/jeu/` sans les modifier (`git diff main...HEAD -- src/partie src/jeu index.html` est vide).
+- Modèles sortis de scripts Blender du dépôt : `outils/blender/coin.py` (deux modèles et une image de lumière), `barricade.py` (trois états), `goule.py` (goule et goule blindée, quinze os, cinq mouvements), `sons.py` (découpe des six tirs). Images et sons de tiers : `docs/ASSETS.md`, `docs/SONS.md` (tous CC0).
+- Notes de recherche : `docs/recherche/rendu-echantillon.md`, `animation-creature.md`, `sons-v1.md`, `mesures-e3.md`.
+- Mesures (`mesures-e3.md`) : 3,42 Mo compressés sur 15 (A 18 %, B 21 %, C 22 % du budget) ; avec trente goules, 86 à 98 appels de dessin et 34 000 triangles ; images en retard relevées par l'auteur sur la machine du projet, 1,2 à 1,5 % dans les trois traitements. Le premier traitement C (passe d'écran pour l'étalonnage) tombait à 38 images par seconde : l'étalonnage est maintenant calculé par chaque matériau (`DECISIONS.md`).
+
+En attente du porteur, les quinze questions de la page de direction : les couleurs ; d'où vient le vert (végétation morte ou nature qui reprend) ; la radiation visible ou non ; les listes de ce qui est détruit, usé, raconté, vivant ; la brume ; ce qu'on montre et ce qu'on cache ; une lampe torche ou non (si oui : une ligne de plus au cahier § 4, « Joueur ») ; les corps (physique et cadavres qui restent, ou non) ; le son par lieu ; les trois règles (l'obscurité ne cache jamais une goule, une issue, un point d'achat ni un emplacement ; un cadavre n'arrête rien ; pas de débris qui volent quand une barricade casse) ; la lecture des trois goules (anciens habitants, la goule de base et la brute remplacent les deux ennemis actuels, la brute est le démolisseur, les comportements nouveaux à E5) ; la fabrication des goules (niveau de détail ; corps d'un artiste transformé et mouvements gardés presque tels quels ; une goule de base d'abord) ; deux dépenses possibles (service de 3D, fichiers payants de l'artiste), que « tout oui » ne couvre pas ; un seul traitement ; le prix et ce qui sort en échange (cahier § 8). Restent ouvertes du premier échantillon, sans lien avec le style : la lisibilité des trois états de la barricade, le son du pistolet et du fusil à pompe, ses chiffres d'images en retard.
+
+Quand le porteur a répondu à la page de direction : inscrire ses réponses dans `DECISIONS.md` ; s'il refuse une lecture ou le prix, corriger le cahier et la page ; puis seulement écrire la spec du second échantillon (sous #24, avec les engagements numérotés de la page comme critères), la faire relire, faire les essais courts des deux notes de recherche (d'abord lire la licence dans les archives de Quaternius : si ce n'est pas CC0, la piste tombe ; puis trente humains à l'écran ; le décor éclairé et 0, 2, 4, 8 lumières au bouton de mesure ; vingt chutes, avec et sans butées aux épaules et aux hanches, essai `outils/essais/butee-rapier.mjs` ; deux acoustiques), corriger la page si un chiffre ne tient pas, et fabriquer, la goule de base d'abord, montrée à côté de sa planche. Le volume de jeu des goules debout vient de la session de E4. Au second échantillon : trier ses remarques comme le dit `WORKFLOW.md`, § 6 (Bloquant : ticket sous #24 ; Gênant et Idée : `IDEES.md`) ; à sa validation, fermer #24 et poser l'étiquette git `E3-validée` ; ne fusionner la branche dans `main` qu'à sa demande ; après la fusion, le lanceur est à la racine du projet (corriger le chemin de la section « Ouvrir » du mode d'emploi).
+
+Verdicts de E3 (à recopier dans « Verdicts » à la fusion) :
+
+- Cahier v0.8 : FAIL puis PASS le 2026-12-25 (revue complète de `a4bee12` : un bloquant, le prix du § 8 ne disait pas que E3 habille deux ennemis ni que la goule n'entre dans le jeu qu'à E6 ; vérification limitée n° 1 de `89eabc2` : PASS).
+- Notes de recherche : verdicts en fin de chaque fichier (« Relectures »). `sons-v1.md` : FAIL, FAIL, PASS à la vérification limitée n° 2.
+- Spec #24 : FAIL (quatre bloquants) puis PASS à la vérification limitée ; lot de tickets : FAIL (un bloquant) puis PASS. Détail en commentaires de #24.
+- #25 socle : FAIL (`078b226`), FAIL à la vérification limitée n° 1 (`21742da`), PASS à la n° 2 (`df72eb2`). Fermé.
+- #29 sons : PASS (`ab415f8`). Fermé.
+- #27 barricade : PASS (`e0cbc56`). Fermé.
+- #28 goules : PASS (`e0cbc56`), mineurs corrigés dans `ac8bdfc`. Fermé.
+- #30 mesures : PASS (`e0cbc56`), mineurs corrigés dans `149995b` et `ac8bdfc`. Fermé.
+- #26 coin de rue : FAIL (`e0cbc56` : un bloquant, le diagnostic de l'étalonnage lisait son interrupteur et non la scène ; le rendu, lui, est confirmé), corrigé dans `67b952d` ; vérification limitée n° 1 : PASS. Fermé.
+- #31 et revue de livraison : FAIL (`7f46ef8` : un bloquant, la question 12 du mode d'emploi demandait d'accepter le prix du cahier § 8 sans le montrer), corrigé dans `d9258e8` ; vérification limitée n° 1 : PASS. Fermé. Non vérifié par les relecteurs : le double-clic réel sur le lanceur, le rythme réel des images, le son entendu, la capture réelle de la souris. Mineurs laissés : le mode d'emploi fait près de deux pages ; `licences-autres.txt` ne cite pas les fichiers CC0 de l'échantillon.
+
+- Cahier v0.9 : FAIL le 2026-12-25 (`4dc337a` : un bloquant, entre E4 et E6 le cahier ne disait ni ce qu'on dessine, ni qui valide le volume de jeu des goules, ni qui l'emporte) ; vérification limitée n° 1 (`14c505f`) : PASS. Cahier v0.10 : PASS (`14c505f`), dix-sept mineurs corrigés dans `796f6a8`. Mineurs laissés : la ligne E4 du § 7 parle encore des anciens ennemis (elle appartient à la session de E4) ; l'accord du porteur sur le changement et son prix n'est pas encore obtenu (c'est la question 15 de la page).
+- Page de direction : FAIL (`14c505f` : un bloquant, le son par lieu ne s'engageait sur rien pour les ennemis ; vingt-sept mineurs), corrigé dans `796f6a8` ; vérification limitée n° 1 (`796f6a8`) : PASS, treize mineurs corrigés ensuite. Non vérifié par les relecteurs : l'affichage des trois planches dans le navigateur du porteur, rien d'écouté ni d'essayé à l'écran.
+- Notes de recherche du second échantillon, verdicts en fin de chaque fichier : `humains-animes.md` PASS (`14c505f`) ; `ambiance-lumiere-corps-son.md` FAIL (`14c505f` : un bloquant, « pas de butée sur les articulations sphériques » réfuté par essai), corrigé dans `796f6a8` ; vérification limitée n° 1 (`796f6a8`) : PASS le 2026-12-25, neuf mineurs corrigés ensuite (l'essai ne prouvait que la butée de torsion : un second lancer y ajoute le balancement ; mesures à ±0,8 rad valables à dix corps seulement ; restes de « 30 à 40 » et de « 0 ou 1 projecteur à ombre » ; dispersion du tableau B.3). Non vérifié : les butées dans un navigateur et leur aspect. Non vérifié : le contenu des archives de Quaternius (licence réelle, mouvements du gratuit), tout coût d'affichage, l'aspect des corps ; les détails vivants V1 à V8 de la page ne sont couverts par aucune note.
+
+`npm test` : 413 tests ; 25,7 s au commit `e0cbc56`, 40 à 45 s quand d'autres agents chargent la machine (limite C1 : 30 s machine calme). Les tests lents sont ceux de `src/partie/` (E2) ; ceux de l'échantillon prennent 5 s.
+
+Audit de fin d'étape (`ponytail-audit`, `ponytail-debt`, sur ce que E3 ajoute, 2026-12-25) : aucun raccourci marqué dans les fichiers de E3 ; deux corrections faites (`149995b` : l'étalonnage ne dépend plus de la façon dont un matériau écrit son programme ; une mesure qui ne démarre pas le dit et rend son bouton). Non lus à l'audit : les trois scripts Blender (2 000 lignes d'outillage, contrôlés par les tests qui relisent leurs fichiers).
+
+Mineurs laissés ouverts :
+
+- Le double-clic sur `Lancer Echantillon.cmd` n'a été exécuté par aucun agent (il ouvre le navigateur du porteur) ; ses commandes l'ont été une à une.
+- Rien ne teste que `main.ts` passe par `commandesEchantillon` ni le branchement des sons (le diagnostic `window.echantillon.son.dernier` le montre dans la page).
+- Deux poteaux et dix des onze piliers ne sont couverts par aucune marche du test des murs (obstacles, hors de C5).
+- Joueur immobile encerclé par les goules : il ne peut plus avancer qu'en sprint sauté (dit au mode d'emploi).
+- Les lampes du coin de rue sont peintes dans l'image de lumière de C : elles n'éclairent pas les goules.
+- La teinte de la brume est la même dans les trois traitements ; l'étalonnage de C s'applique avant la brume, qui n'est donc pas étalonnée, ni le fond de ciel (écart de 2 % à cette teinte).
+- Du point de départ, un pilier cache le milieu de l'étiquette « Neuve » (dit au mode d'emploi).
+- Le bandeau de la mesure est réécrit à chaque image (coût dans le chiffre, négligeable au relevé).
+- Relevé d'images en retard pris à 120 Hz, personne devant l'écran : non vérifié à 60 Hz ni sur une machine plus faible.
+
+Suivis, hors de E3 :
+
+- Remplacer `src/jeu/tir.wav` (origine douteuse, déjà dans le dépôt public) par le son que le porteur choisit, avant toute mise en ligne du jeu, au plus tard à E6. `public/licences-autres.txt` ne cite que lui.
+- Arme lourde, pas, coups, ambiance : sources dans `docs/recherche/sons-v1.md` ; aucune source sûre trouvée pour l'arme lourde.
+- À E4 : découper le décor en morceaux que la caméra peut écarter ; trancher si l'occlusion de B se cuit module par module ; remesurer les images en retard dans le quartier.
+- Les goules n'entrent dans le jeu qu'à E6 (cahier § 8) : d'ici là les ennemis du jeu restent des sphères. Leur volume de jeu debout se fixe à E4.
+- À l'ouverture de E5 (cahier § 8) : la vitesse de la sprinteuse face au joueur et le signal d'arrêt « promenade infinie » ; la brute devant un mur ; la règle « détour ou destruction » des autres ennemis, à reposer au porteur.
+- `outils/blender/goule.py`, ses deux modèles et leur test restent dans le dépôt tant que le premier échantillon s'ouvre ; à retirer quand le second le remplace.
+
+À la fusion dans `main` : la session de E4 touche aussi le cahier (carte, règles de E4, volume de jeu des ennemis) et `main` porte E2 validée (`e0d81a6`) ; `DIRECTION_E3.html` affiche les planches du porteur par un chemin relatif qui part de la copie de travail (`../../../../docs/carte/images/`), à remplacer par `carte/images/` ; `DECISIONS.md` porte deux fois la réponse sur la barricade (ici, et la ligne du 2026-12-25 sur la solidité modifiée par `main`) : n'en garder qu'une ; l'en-tête du cahier (v0.8) tient sur une ligne, conflit certain si `main` a touché le cahier ; `GLOSSARY.md`, `package.json` et `.claude/launch.json` sont touchés des deux côtés.
+
+## Histoire et époque
+
+Branche `claude/histoire-du-quartier-36c2fe`, fusionnée nulle part. Deux documents, aucun code : `docs/HISTOIRE.md` (l'histoire du quartier, version « l'autre rive, avec le panier », relue PASS) et `docs/EPOQUE.md` (la référence d'époque demandée par le porteur le 2026-12-25 : d'où vient chaque objet). Les deux sont des propositions à lui faire valider.
+
+**`docs/EPOQUE.md`** : un résumé d'une page pour le porteur, la vie du quartier en trois temps, lieu par lieu d'après `Xiguan.json` de la branche E4, les bâtiments et l'écriture d'alors, un catalogue d'une centaine d'objets par famille (`quoi · où · de quel temps · pourquoi là`), les objets venus après, les interdits en deux listes (ce qu'on ne trouvait pas là, ce qu'on écarte par choix), les cas douteux, les sources. Les sessions objets 3D, E3, son et E4 ont été prévenues par message le 2026-12-25, puis ont reçu un rectificatif après la première relecture.
+
+**Relectures** (verdicts recopiés en fin de `EPOQUE.md`) : revue complète FAIL sur `b938a85` (trois bloquants : des objets donnés à tort pour inexistants, une tour hors plan, deux affirmations sans source dans le résumé), corrigée ; vérification limitée PASS sur `44768c8`, quatorze mineurs corrigés ensuite sans nouvelle relecture.
+
+**Décisions prises sans le porteur** (toutes réversibles ; `EPOQUE.md` § 8) :
+
+1. L'année des bombes : vers 1959, après deux ans de guerre ; l'histoire du jeu quitte la vraie en 1957 ; le jeu, quarante ans après. Aucune date n'apparaît dans le jeu.
+2. Ni emblème, ni portrait, ni slogan réel dans le jeu, même exacts pour l'époque.
+3. Les inscriptions : des mots de métier en caractères traditionnels, à faire relire par quelqu'un qui lit le chinois avant fabrication ; aucune lettre latine.
+4. Le fusil à pompe (douteux pour le lieu : rien trouvé) et le fusil d'assaut (juste comme arme de l'armée) sont gardés : le cahier les prévoit.
+5. L'orange du jeu s'explique par le minium, la peinture antirouille des fers du quai.
+6. Ce qu'était chaque lieu de la carte avant les bombes (ateliers du cuivre, maison de thé, auberge de bateliers, entrepôt de négociant).
+7. Le raid aérien réel du 3 mars 1950 est cité dans `EPOQUE.md` comme un fait ; rien n'en est repris dans le jeu.
+8. Pas de tour de prêteur sur gages, bien qu'elle soit vraie : le plan et `DECISIONS.md` l'écartent.
+
+**En attente du porteur** :
+
+- Les trois questions de `HISTOIRE.md`.
+- Le respect du lieu (`EPOQUE.md` § 7) : le raid réel de 1950 a frappé la berge même où le jeu se passe, et la crue de 1915 a fait plus de dix mille morts. Trois issues proposées : ne rien changer et ne jamais citer ces dates dans le jeu, éloigner l'histoire, ou une ligne de dédicace hors du jeu.
+- Les cas douteux de `EPOQUE.md` § 7. Huit touchent `HISTOIRE.md` sans y être corrigés : rideaux de fer, voiture d'une famille, vélo d'enfant, bottes de la brute, poubelles, pompe de la place, radio, linge sur des fils. D'autres touchent les sessions voisines : fusil à pompe, tourelle qui tire seule, grue du quai, bidons aux ateliers, tags du plan.
+
+**Non vérifié** : les chroniques locales de Canton n'ont pas pu être lues ; près de la moitié des lignes du catalogue (marquées `°`) viennent de la connaissance générale ; aucune source d'armes n'est propre au Guangdong ; personne lisant le chinois n'a relu les caractères ; les quatorze derniers mineurs ont été corrigés sans nouvelle relecture.
+
 ## Mineurs de E1 laissés ouverts
 
 Relevés par les revues, sans effet sur les critères ; à reprendre si le porteur les remarque, ou à E2 :

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Canton — échantillon de style</title>
+    <link rel="stylesheet" href="/src/jeu/style.css" />
+    <link rel="stylesheet" href="/src/echantillon/style.css" />
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+    <div id="signal" aria-hidden="true" hidden></div>
+    <div id="jeu">
+      <div id="viseur" aria-hidden="true"></div>
+      <p id="legende"></p>
+      <p id="chargeur"></p>
+    </div>
+    <p id="bandeau"></p>
+    <main id="panneau">
+      <h1>Canton</h1>
+      <p id="sous-titre">Échantillon de style</p>
+      <button id="jouer" type="button" disabled>Chargement…</button>
+      <ul id="touches">
+        <li><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> changer de traitement, sans bouger <small>(les chiffres du haut du clavier, sans Maj)</small></li>
+        <li><kbd>Z</kbd> <kbd>Q</kbd> <kbd>S</kbd> <kbd>D</kbd> se déplacer — <kbd>Maj</kbd> sprinter — <kbd>Espace</kbd> sauter</li>
+        <li><kbd>Souris</kbd> regarder — <kbd>clic gauche</kbd> tirer — <kbd>clic droit</kbd> tenu : viser — <kbd>R</kbd> recharger</li>
+        <li><kbd>Molette</kbd> changer d’arme : pistolet ou fusil à pompe</li>
+        <li><kbd>V</kbd> changer le son de l’arme en main : A, B ou C</li>
+        <li><kbd>Échap</kbd> pause</li>
+      </ul>
+      <label id="reglage-sensibilite">
+        Sensibilité de la souris
+        <input id="sensibilite" type="range" min="0.2" max="3" step="0.1" />
+        <output id="sensibilite-valeur" for="sensibilite"></output>
+      </label>
+      <button id="mesurer" class="bascule" type="button">Mesurer les images en retard (30 s)</button>
+      <pre id="resultat"></pre>
+      <p id="avis-mesure" role="status"></p>
+      <pre id="poids"></pre>
+      <p id="pied">
+        Version <span id="version"></span> —
+        <a href="licences.txt" target="_blank" rel="noopener">Licences des bibliothèques</a> —
+        <a href="licences-autres.txt" target="_blank" rel="noopener">Autres licences</a>
+      </p>
+    </main>
+    <script type="module" src="/src/echantillon/main.ts"></script>
+  </body>
+</html>

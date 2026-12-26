@@ -28,6 +28,14 @@ Un passage entre deux zones : une porte, un escalier, le pont, le débouché de 
 **Couloir forcé** :
 Un passage entre deux murs, ou entre deux bords que le joueur ne peut pas sauter, où le plus court trajet à pied du milieu d'une issue au milieu de la suivante dépasse 10 m. Le flanc plein d'une rampe compte comme un mur.
 
+**Échantillon** :
+La page à part de l'étape E3, où le porteur juge le style, la barricade, les goules et les sons. Le premier, livré le 2026-12-25, comparait trois traitements ; le second se fabrique après la page de direction. On ne s'y bat pas pour un score : ni vagues, ni achats.
+_Éviter_ : démo, maquette, vitrine
+
+**Traitement** :
+Une des trois façons de rendre le même décor dans le premier échantillon (matières, lumière, brume, pluie). Le porteur devait en choisir une pour tout le jeu ; il n'en a retenu aucune (rapporté par la session mère).
+_Éviter_ : style (le style visé est le « réalisme rétro » du cahier), thème, filtre
+
 **Version de test** :
 Le jeu mis en ligne à partir de E2, que le porteur et un joueur extérieur ouvrent par un lien.
 _Éviter_ : démo, bêta, préprod
@@ -154,6 +162,33 @@ _Éviter_ : boule, ennemi rapide, zombie, monstre, mob
 Le second ennemi : debout, 2,20 m, plus large, plus lente, elle encaisse beaucoup plus de balles. Jusqu'à E4 c'était une « boule blindée ».
 _Éviter_ : boule blindée, tank, boss, élite (réservé à l'extension)
 
+**Goule** :
+Un ennemi tel qu'on le voit : un humain irradié, debout, un ancien habitant du quartier à lire ses vêtements, la peau craquelée en plaques claires, les yeux blancs (planches du porteur, 2026-12-25). Trois goules : la goule de base, la sprinteuse, la brute. Dans le jeu, les goules n'entrent qu'à E6 ; d'ici là l'ennemi est dessiné à son volume de jeu : une sphère jusqu'à E4, puis le volume debout fixé à E4 (cahier § 8). Le code et la spec de E2 disent toujours « boule ».
+_Éviter_ : zombie, mort-vivant, monstre, mutant
+
+**Goule de base** :
+La goule qui prend la place de la boule : lente, dangereuse par le nombre.
+
+**Brute** :
+La goule qui prend la place de la boule blindée : massive, plus lente, elle encaisse. À E5, elle trace son trajet sans tenir compte des barricades et les détruit : c'est le démolisseur du plan.
+_Éviter_ : destructeur, tank, boss ; démolisseur (nom du plan, à ne garder que pour y renvoyer)
+
+**Sprinteuse** :
+La goule plus rapide que les autres ; elle entre à E5.
+_Éviter_ : sprinter, coureuse
+
+**Créature basse** :
+Les deux ennemis du premier échantillon de E3 (« goule » et « goule blindée » dans ses fichiers), refusés par le porteur le 2026-12-25.
+
+**Page de direction** :
+La page que le porteur valide avant toute fabrication du second échantillon : palette, listes de ce qui est détruit, usé, raconté, vivant, lumière et obscurité, ce que l'on verra des trois goules, leur chute, l'acoustique (`docs/DIRECTION_E3.html`).
+
+**Acoustique** :
+La façon dont un endroit fait sonner un tir ou un pas : écho, étouffement. Quatre types (rue ; ruelle ou cour ; petite pièce ; grand volume couvert), un par endroit de la carte. Ne pas la confondre avec les quatre lieux du plan.
+
+**Cadavre** :
+Le corps d'un ennemi tué, tant qu'il reste à l'image. Il ne compte pour aucune règle : il n'arrête ni balle, ni ennemi, ni joueur.
+
 **Horde** :
 Les ennemis en jeu au même moment.
 _Éviter_ : foule
@@ -271,6 +306,7 @@ Un pas où le corps du joueur recoupe un élément du décor ou une construction
 
 **Mesure** :
 Trente secondes avec 30 ennemis, en rendu 1920×1080, pendant lesquelles on compte les images en retard. Elle se lance du panneau de pause et se joue dans l'arène, dans une partie à part : le robot du circuit y parcourt la boucle, vu par ses yeux, au milieu de trente goules qui ne lui retirent rien, et la partie du joueur attend, intacte. Son résultat se lit à l'écran.
+Trente secondes avec 30 ennemis, en rendu 1920×1080, pendant lesquelles on compte les images en retard. Elle se lance du panneau de pause et se joue dans l'arène, dans une partie à part : le robot du circuit y parcourt la boucle, vu par ses yeux, au milieu de trente boules qui ne lui retirent rien, et la partie du joueur attend, intacte. Son résultat se lit à l'écran. Dans l'échantillon de style (E3), la mesure a la même durée, le même rendu et le même compte, mais se regarde d'une caméra fixe au fond de la ruelle, devant trente ennemis qui défilent (les créatures basses du premier échantillon, dans le traitement en cours) ; la partie de mesure et son robot tournent en dessous, sans affichage.
 _Éviter_ : benchmark, test de performance
 
 **Image en retard** :
