@@ -10,7 +10,8 @@ import { DELAI_CHUTE, creerChute, decrireChute, formeBasse, osAuRepos, plusBas, 
 import { controler } from './style.ts'
 
 const DOSSIER = new URL('../src/goules/modeles/', import.meta.url)
-const FICHIERS = readdirSync(DOSSIER).filter((nom) => /^goule-.+\.glb$/.test(nom))
+const TOUS = readdirSync(DOSSIER).filter((nom) => /^goule-.+\.glb$/.test(nom))
+const FICHIERS = TOUS.filter((nom) => !nom.endsWith('-loin.glb'))
 const OS = ['bassin', 'ventre', 'poitrine', 'cou', 'tete', 'machoire', ...['_g', '_d'].flatMap((cote) => ['epaule', 'bras', 'avantbras', 'main', 'cuisse', 'jambe', 'pied'].map((nom) => nom + cote))]
 /** Les mouvements de toutes les goules, et leur durée en secondes quand elle est la même pour toutes (marche et course : son allure). */
 const CLIPS: Record<string, number | null> = { attente: 3, marche: null, course: null, alerte: 0.8, signal: 0.4, frappe: 0.3, touche: 8 / 30 }
@@ -80,6 +81,14 @@ test.each(FICHIERS)('%s : un seul maillage à squelette, au style commun ou avec
   expect(os.pied_d!.direction[2]).toBeGreaterThan(0.5)
   expect(os.bras_g!.tete[0]).toBeGreaterThan(0.05)
   expect(os.bras_d!.tete[0]).toBeLessThan(-0.05)
+})
+
+test.each(TOUS.filter((nom) => !FICHIERS.includes(nom)))('%s : la version de loin, au style commun, sur le squelette de la goule de près', async (nom) => {
+  expect(controler('personnage-loin', fileURLToPath(new URL(nom, DOSSIER))).fautes).toEqual([])
+  const [loin, pres] = await Promise.all([nom, nom.replace('-loin', '')].map(async (n) => osAuRepos((await lire(n)).peaux[0]!.skeleton)))
+  // Le jeu dessine les deux sur les mêmes os : mêmes noms, même rang, même place au millimètre.
+  const table = (os: typeof loin) => os!.map((o) => [o.nom, o.parent, ...o.tete.map((v) => Math.round(v * 1000))])
+  expect(table(loin)).toEqual(table(pres))
 })
 
 test.each(FICHIERS)('%s : vingt os aux noms du contrat, le bassin à la racine, des vitesses et un rayon par os', async (nom) => {

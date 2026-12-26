@@ -15,7 +15,7 @@ import { creerChute, decrireChute, formeBasse, osAuRepos, preparerChute, type Ch
 import { BOUCLES, MORT, cadence, etapeA, fondu, programme, rencontre, type Etape } from './mouvements.ts'
 
 // Tous les fichiers `goule-*.glb` du dossier : en ajouter un l'ajoute à la liste. https://vite.dev/guide/features#glob-import
-const FICHIERS = import.meta.glob<string>('./modeles/goule-*.glb', { query: '?url', import: 'default', eager: true })
+const FICHIERS = import.meta.glob<string>(['./modeles/goule-*.glb', '!./modeles/*-loin.glb'], { query: '?url', import: 'default', eager: true })
 /** L'image des creux d'une goule au style commun (docs/STYLE.md), posée à côté de son fichier sous le même nom. */
 const CREUX = import.meta.glob<string>('./modeles/goule-*.webp', { query: '?url', import: 'default', eager: true })
 const NOMS: Record<string, string> = { attente: 'Attente', marche: 'Marche', course: 'Course', alerte: 'Alerte', signal: 'Signal', frappe: 'Frappe', touche: 'Coup reçu', casse: 'Casse' }
