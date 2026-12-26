@@ -1,0 +1,111 @@
+// Rejoue dans le jeu construit les défauts trouvés à la relecture de l'interface. Une minute environ, dans un Chrome sans fenêtre.
+//   npx vite build && npx vite preview --port 4197    puis    node outils/essais/interface.mjs [adresse] [dossier de captures]
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { SANS_SOURIS } from '../sans-souris.mjs'
+
+const [, , adresse = 'http://localhost:4197/', captures] = process.argv
+const attendre = (ms) => new Promise((r) => setTimeout(r, ms))
+const profil = await mkdtemp(join(tmpdir(), 'canton-interface-'))
+const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profil}`, '--window-size=1366,768', '--mute-audio', '--no-first-run', 'about:blank'], { stdio: 'ignore' })
+const fermeture = new Promise((r) => chrome.on('exit', r))
+// Une page plantée ne répond plus : Chrome se ferme quand même.
+setTimeout(() => { console.error('Interface : plus de deux minutes, abandon.'); chrome.kill(); process.exit(1) }, 120_000).unref()
+let ws
+try {
+  let page
+  for (let i = 0; i < 60 && !page; i++) {
+    await attendre(250)
+    // Le port que ce Chrome-ci a pris : jamais celui d'une autre session.
+    const port = (await readFile(join(profil, 'DevToolsActivePort'), 'utf8').catch(() => '')).split('\n')[0]
+    page = port && await fetch(`http://127.0.0.1:${port}/json`).then((r) => r.json()).then((l) => l.find((p) => p.type === 'page')).catch(() => null)
+  }
+  ws = new WebSocket(page.webSocketDebuggerUrl)
+  await new Promise((r) => (ws.onopen = r))
+  const attentes = new Map()
+  const exceptions = []
+  ws.onmessage = ({ data }) => {
+    const m = JSON.parse(data)
+    if (m.id) attentes.get(m.id)(m)
+    else if (m.method === 'Runtime.exceptionThrown') exceptions.push(m.params.exceptionDetails.exception?.description)
+  }
+  let numero = 0
+  const cmd = (method, params = {}) => new Promise((r) => { attentes.set(++numero, r); ws.send(JSON.stringify({ id: numero, method, params })) })
+  const dire = async (expression) => {
+    const { result } = await cmd('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })
+    if (result.exceptionDetails) throw Error(`${expression} : ${result.exceptionDetails.exception?.description}`)
+    return result.result.value
+  }
+  const TOUCHES = { Enter: ['\r', 13], Space: [' ', 32], ArrowUp: ['ArrowUp', 38], ArrowDown: ['ArrowDown', 40], KeyE: ['e', 69] }
+  const cle = (type, code, autoRepeat = false) => cmd('Input.dispatchKeyEvent', { type, code, key: TOUCHES[code][0], windowsVirtualKeyCode: TOUCHES[code][1], autoRepeat, ...(type === 'keyDown' && TOUCHES[code][0].length === 1 ? { text: TOUCHES[code][0] } : {}) })
+  const touche = async (code) => { await cle('keyDown', code); await cle('keyUp', code); await attendre(90) }
+  const jusqua = async (expression, quoi, essais = 200) => {
+    for (let i = 0; i < essais; i++) { if (await dire(expression).catch(() => false)) return; await attendre(150) }
+    throw Error(`jamais : ${quoi}`)
+  }
+  const photo = async (nom) => captures && writeFile(join(captures, `${nom}.jpg`), Buffer.from((await cmd('Page.captureScreenshot', { format: 'jpeg', quality: 88 })).result.data, 'base64'))
+
+  await cmd('Page.enable')
+  await cmd('Runtime.enable')
+  await cmd('Emulation.setFocusEmulationEnabled', { enabled: true })
+  await cmd('Page.addScriptToEvaluateOnNewDocument', { source: SANS_SOURIS })
+  await cmd('Page.navigate', { url: adresse })
+  await jusqua(`document.querySelector('.menu button').getAttribute('aria-disabled') === 'false'`, 'le jeu est prêt')
+  assert.ok(await dire(`[...document.querySelectorAll('.scene img')].every((i) => i.complete && i.naturalWidth)`), 'une image de l’accueil manque')
+
+  // L'arrivée au câble laisse loin de la grue ; « Recommencer », ensuite, met à son pied.
+  await touche('Enter')
+  for (let i = 0; i < 60 && (await dire('canton.ouverture !== null')); i++) { await attendre(250); await touche('Space') }
+  await dire('document.exitPointerLock()')
+  await attendre(300)
+  await touche('ArrowUp')
+  await touche('Enter')
+  await attendre(1500)
+  await jusqua(`document.querySelector('.menu button')?.getAttribute('aria-disabled') === 'false'`, 'la partie neuve est prête')
+  await touche('Enter')
+  await jusqua(`canton.etat.liste?.point === 'panier'`, 'au pied de la grue')
+
+  await dire('canton.etat.argent = 6000')
+  await touche('KeyE')
+  await cle('keyDown', 'Space')
+  await cle('keyDown', 'Enter')
+  await cle('keyUp', 'Space')
+  await cle('keyUp', 'Enter')
+  await jusqua('canton.etat.panier.paye.length', 'cocher puis payer aussitôt paie', 20)
+  assert.deepEqual(await dire('[...canton.etat.panier.paye]'), ['chasse'])
+  await jusqua(`document.querySelector('.scene').hidden`, 'la commande se referme après l’envoi', 40)
+  await touche('KeyE')
+  assert.match(await dire(`document.querySelector('.liste li').textContent`), /payé, dans le panier/)
+  for (let i = 0; i < 9; i++) { await touche('ArrowDown'); await touche('Space') }
+  await attendre(200)
+  const { fin, largeur, lignes } = await dire(`(() => { const t = document.querySelector('.ticket'), s = t.querySelector('.total span:last-child'); return { fin: s.offsetLeft + s.offsetWidth, largeur: t.clientWidth, lignes: t.querySelectorAll('li').length } })()`)
+  assert.ok(lignes > 5 && fin <= largeur, `total rogné : ${fin} pour ${largeur}, ${lignes} lignes`)
+  await photo('ticket')
+  await touche('KeyE')
+  await jusqua(`document.querySelector('.message').textContent.includes('pas payé')`, 'le ticket non payé est signalé', 60)
+
+  // On meurt en sautant, la touche encore tenue à l'écran de fin.
+  await dire('canton.etat.compteARebours = 1')
+  await dire('canton.etat.vie = 0.001; canton.etat.armure = 0')
+  await jusqua('canton.etat.finie', 'la mort', 400)
+  const graine = await dire('canton.graine')
+  for (let i = 0; i < 3; i++) await touche('Space')
+  for (let i = 0; i < 24; i++) { await cle('keyDown', 'Space', true); await attendre(80) }
+  await cle('keyUp', 'Space')
+  await attendre(400)
+  assert.equal(await dire(`document.querySelector('.scene').className`), 'scene fin', 'l’écran de fin a sauté')
+  assert.equal(await dire('canton.graine'), graine, 'la partie est repartie seule')
+  await photo('fin')
+  await touche('Enter')
+  await jusqua(`canton.graine !== ${JSON.stringify(graine)}`, '« Rejouer » relance', 40)
+  assert.deepEqual(exceptions, [])
+  console.log('Interface : tout passe.')
+} finally {
+  ws?.send(JSON.stringify({ id: 0, method: 'Browser.close' }))
+  setTimeout(() => chrome.kill(), 3000).unref()
+  await fermeture
+  await rm(profil, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => {})
+}
