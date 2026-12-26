@@ -15,10 +15,10 @@ import { creerChute, decrireChute, formeBasse, osAuRepos, preparerChute, type Ch
 import { BOUCLES, MORT, cadence, etapeA, fondu, programme, rencontre, type Etape } from './mouvements.ts'
 
 // Tous les fichiers `goule-*.glb` du dossier : en ajouter un l'ajoute à la liste. https://vite.dev/guide/features#glob-import
-const FICHIERS = import.meta.glob<string>(['./modeles/goule-*.glb', '!./modeles/*-loin.glb'], { query: '?url', import: 'default', eager: true })
+const FICHIERS = import.meta.glob<string>(['./modeles/goule-*.glb', '!./modeles/*-loin.glb', '!./modeles/goule-{femme,gros}.glb'], { query: '?url', import: 'default', eager: true })
 /** L'image des creux d'une goule au style commun (docs/STYLE.md), posée à côté de son fichier sous le même nom. */
 const CREUX = import.meta.glob<string>('./modeles/goule-*.webp', { query: '?url', import: 'default', eager: true })
-const NOMS: Record<string, string> = { attente: 'Attente', marche: 'Marche', course: 'Course', alerte: 'Alerte', signal: 'Signal', frappe: 'Frappe', touche: 'Coup reçu', casse: 'Casse' }
+const NOMS: Record<string, string> = { attente: 'Attente', marche: 'Marche', course: 'Course', alerte: 'Alerte', signal: 'Signal', frappe: 'Frappe', touche: 'Coup reçu', casse: 'Casse', 'marche-b': 'Marche 2', 'marche-c': 'Marche 3', 'course-b': 'Course 2', 'course-c': 'Course 3', 'signal-b': 'Signal 2', 'frappe-b': 'Frappe 2', 'touche-b': 'Coup reçu 2' }
 /** D'où vient le tir, et donc vers où il pousse : la goule regarde vers +z. */
 const TIRS: Record<string, Triplet> = { face: [0, 0, -1], dos: [0, 0, 1], cote: [-1, 0, 0] }
 // Valeurs de goût. Le fond, puis la lumière du ciel (teinte du haut, du bas, force) et celle du soleil ou d'une lampe (teinte, force).
@@ -154,7 +154,7 @@ async function lire(chemin: string): Promise<Modele> {
   const creux = CREUX[chemin.replace(/glb$/, 'webp')]
   if (creux) {
     const [{ couches, moyennes }, lumiere] = await Promise.all([commun(), chargerLumiere(creux)])
-    peau.material = creerMatiere(couches, moyennes, { lumiere, pasUv: 1, lisse: true })
+    peau.material = creerMatiere(couches, moyennes, { lumiere, pasUv: racine.userData.pasUv, lisse: true })
     racine.add(Object.assign(creerOmbre(), { name: 'ombre' }))
   }
   racine.updateMatrixWorld(true)
@@ -171,7 +171,7 @@ async function lire(chemin: string): Promise<Modele> {
     repos: new Map(bones.map((os) => [os.name, os.getWorldQuaternion(new THREE.Quaternion())])),
     clips,
     durees,
-    vitesses: { marche: donnees.vitesse_marche, course: donnees.vitesse_course },
+    vitesses: { ...JSON.parse(donnees.vitesses ?? '{}'), marche: donnees.vitesse_marche, course: donnees.vitesse_course },
     description: decrireChute(osAuRepos(peau.skeleton), JSON.parse(donnees.rayons)),
     chiffres: [
       `Triangles : ${peau.geometry.index!.count / 3} — os : ${bones.length}`,
@@ -199,7 +199,7 @@ let chute: Chute | null = null
 /** Mètres parcourus : le sol recule d'autant. */
 let avance = 0
 const curseurs = { marche: element<HTMLInputElement>('vitesse-marche'), course: element<HTMLInputElement>('vitesse-course') }
-const vitesse = () => (mouvement === 'marche' || mouvement === 'course' ? Number(curseurs[mouvement].value) : 0)
+const vitesse = () => (mouvement === 'marche' || mouvement === 'course' ? Number(curseurs[mouvement].value) : (modele?.vitesses[mouvement ?? ''] ?? 0))
 
 function reglerVitesses() {
   for (const nom of ['marche', 'course'] as const) {

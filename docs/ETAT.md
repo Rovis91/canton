@@ -351,6 +351,15 @@ Suivis, hors de E3 :
 
 À la fusion dans `main` : la session de E4 touche aussi le cahier (carte, règles de E4, volume de jeu des ennemis) et `main` porte E2 validée (`e0d81a6`) ; `DIRECTION_E3.html` affiche les planches du porteur par un chemin relatif qui part de la copie de travail (`../../../../docs/carte/images/`), à remplacer par `carte/images/` ; `DECISIONS.md` porte deux fois la réponse sur la barricade (ici, et la ligne du 2026-12-25 sur la solidité modifiée par `main`) : n'en garder qu'une ; l'en-tête du cahier (v0.8) tient sur une ligne, conflit certain si `main` a touché le cahier ; `GLOSSARY.md`, `package.json` et `.claude/launch.json` sont touchés des deux côtés.
 
+**2026-12-26, matin : des goules toutes différentes** (retour du porteur après sa première partie : « des variantes de goules, de préférence aléatoires, et des animations différentes pour éviter d'avoir devant soi 10 fois le même ennemi »). Refs #24.
+
+- Trois corps de goule au lieu d'un (`goule-base`, `goule-femme`, `goule-gros`) et la brute. À l'ouverture du jeu, huit apparences se taillent dans chacun (`src/goules/variantes.ts`) : corpulence, visage, peau et brûlures, couleurs et usure des habits, tablier, cheveux ou crâne nu. Vingt-quatre goules se suivent sans qu'une apparence revienne ; l'ordre change à chaque partie.
+- Chaque goule a en plus sa taille (de -7 à +6 %), sa façon de se tenir, son pied d'appel, trois marches et trois courses possibles pour les jambes, six pour le haut du corps, trois coups et deux secousses, des deux mains (`tirage.ts`, `clips.ts`, `REPERTOIRE` de `brancher.ts`). Les mouvements ne sont écrits que dans `goule-base` et `goule-brute` : ils se prêtent d'un corps à l'autre.
+- Où un tir touche : `src/goules/zones.ts` (tête, buste, bras, jambes). La tête se juge là où elle est dessinée (`tetes()` du module) : elle se déplace de 50 cm d'une goule et d'un geste à l'autre. Le double dégât à la tête est à brancher par la session de E4.
+- Mesuré le 2026-12-26 : jeu entier 13,70 Mo compressés sur 15 (13,30 avant) ; 0,1 et 0,4 % d'images en retard avec trente goules (seuil 5 %) ; glissade des pieds 0,2 m/s en course. Les fichiers des goules sont écrits en entiers (`goules_tasser.py`), un quart plus légers.
+- Décisions prises seul (réversibles) : pas de couleur orange, rousse ni blanche sur les goules (l'orange reste aux dangers et au chiffon) ; les goules `rapide` et `resistante`, refusées, ne partent plus dans le jeu.
+- À faire : réactions et morts selon la zone touchée.
+
 ## Histoire et époque
 
 Branche `claude/histoire-du-quartier-36c2fe`, fusionnée nulle part. Deux documents, aucun code : `docs/HISTOIRE.md` (l'histoire du quartier, version « l'autre rive, avec le panier », relue PASS) et `docs/EPOQUE.md` (la référence d'époque demandée par le porteur le 2026-12-25 : d'où vient chaque objet). Les deux sont des propositions à lui faire valider.

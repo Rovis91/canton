@@ -17,7 +17,7 @@ const IMAGE = 1 / 60
 const camera = new THREE.PerspectiveCamera()
 const scene = new THREE.Scene()
 /** Ce que le test appelle du contrat de src/jeu/modules.ts, qui a besoin des types du navigateur : `outils/` ne les a pas, d'où le chemin caché à TypeScript. */
-let module: { image(image: object): void; evenement(evenement: object, etat: object): void; nouvellePartie(): void }
+let module: { image(image: object): void; evenement(evenement: object, etat: object): void; nouvellePartie(): void; tetes(): Map<number, { ecart: [number, number, number]; rayon: number }> }
 beforeAll(async () => {
   const chemin = '../src/goules/brancher.ts'
   module = await (await import(chemin)).brancher({ scene, camera, moteur: { compileAsync: async () => {} }, decor: {} })
@@ -43,31 +43,47 @@ function os(nom: string, x: number, z: number) {
   return corps.worldToLocal(corps.getObjectByName(nom)!.getWorldPosition(new THREE.Vector3()))
 }
 
-test('touchée en pleine course, elle garde la foulée d’une goule que rien ne touche, et la reprend en phase', () => {
-  const [touchee, temoin, autre] = [goule(1, 0, 4), goule(9, 3, 4), goule(2, 6, 4)] // 1 et 9 partent du même pied
-  images(40, [touchee, temoin, autre])
-  expect(os('pied_g', 0, touchee.z).distanceTo(os('pied_g', 6, autre.z))).toBeGreaterThan(0.1) // deux goules voisines ne courent pas au pas
-  const ecarts = (nom: string) => os(nom, touchee.x, touchee.z).distanceTo(os(nom, temoin.x, temoin.z))
-  touchee.touche = true
-  images(10, [touchee, temoin])
-  expect(ecarts('pied_g')).toBeLessThan(0.01)
-  expect(ecarts('pied_d')).toBeLessThan(0.01)
-  expect(ecarts('tete')).toBeGreaterThan(0.03)
-  touchee.touche = false
-  images(40, [touchee, temoin])
-  expect(ecarts('main_g')).toBeLessThan(0.01)
+/** Rejoue une partie avec les mêmes tirages : le même ennemi y a le même corps, les mêmes mouvements, le même pied d'appel. */
+function rejouer<T>(partie: () => T): T {
+  const hasard = vi.spyOn(Math, 'random').mockReturnValue(0.4)
+  module.nouvellePartie()
+  hasard.mockRestore()
+  return partie()
+}
+
+test('touchée en pleine course, elle garde la foulée qu’elle aurait eue sans cela, et la reprend en phase', () => {
+  const film = (touchee: boolean) =>
+    rejouer(() => {
+      const [e, autre] = [goule(1, 0, 4), goule(2, 6, 4)]
+      images(40, [e, autre])
+      expect(os('pied_g', 0, e.z).distanceTo(os('pied_g', 6, autre.z))).toBeGreaterThan(0.1) // deux goules voisines ne courent pas au pas
+      e.touche = touchee
+      images(10, [e, autre])
+      const pendant = ['pied_g', 'pied_d', 'tete'].map((nom) => os(nom, 0, e.z))
+      e.touche = false
+      images(40, [e, autre])
+      return [...pendant, os('main_g', 0, e.z)]
+    })
+  const temoin = film(false)
+  const [piedG, piedD, tete, apres] = film(true).map((place, i) => place.distanceTo(temoin[i]!)) as [number, number, number, number]
+  expect(piedG).toBeLessThan(0.01)
+  expect(piedD).toBeLessThan(0.01)
+  expect(tete).toBeGreaterThan(0.03)
+  expect(apres).toBeLessThan(0.01)
 })
 
-test('le coup part à l’instant dit, sans fondu : dès l’image suivante le bras est loin de son armé', () => {
-  const e = goule(1, 0)
-  images(30, [e])
-  e.signal = true
-  images(24, [e])
-  const arme = os('main_d', 0, 0)
-  e.signal = false
-  image([e], [{ type: 'coup', ennemi: 1 }])
-  images(2, [e])
-  expect(os('main_d', 0, 0).distanceTo(arme)).toBeGreaterThan(0.9)
+test('le coup part à l’instant dit, sans fondu : dès l’image suivante la main qui frappe est loin de son armé', () => {
+  // Assez de goules pour voir tous les coups, des deux mains.
+  const vague = Array.from({ length: 16 }, (_, i) => goule(i, 3 * i))
+  images(30, vague)
+  for (const e of vague) e.signal = true
+  images(24, vague)
+  const mains = () => vague.map((e) => ['main_d', 'main_g'].map((nom) => os(nom, e.x, 0)))
+  const armees = mains()
+  for (const e of vague) e.signal = false
+  image(vague, vague.map((e) => ({ type: 'coup', ennemi: e.id })))
+  images(2, vague)
+  for (const [i, apres] of mains().entries()) expect(Math.max(...apres.map((main, k) => main.distanceTo(armees[i]![k]!))), `goule ${i}`).toBeGreaterThan(0.2)
 })
 
 test('touchée en rafale, elle ne reste pas figée', () => {
@@ -95,25 +111,66 @@ test('tuée par un bidon, elle part loin du bidon et non du joueur', () => {
 })
 
 test.each([['goule', 4], ['brute', 2.5]])('%s : arrivée en courant, elle arme son coup sans piquer du nez', (type, vitesse) => {
-  const [courue, posee] = [goule(1, 0, vitesse), goule(9, 5)].map((e) => ({ ...e, type })) as [Goule, Goule]
-  images(40, [courue, posee])
-  courue.vitesse = 0
-  courue.signal = posee.signal = true
-  const depart = os('tete', 0, courue.z)
+  /** Sa tête juste avant le signal, puis à chaque image du signal. */
+  const film = (arrive: number) =>
+    rejouer(() => {
+      const e = { ...goule(1, 0, arrive), type } as Goule
+      images(40, [e])
+      const depart = os('tete', 0, e.z)
+      e.vitesse = 0
+      e.signal = true
+      return [depart, ...Array.from({ length: 24 }, () => (image([e]), os('tete', 0, e.z)))]
+    })
+  const [courue, posee] = [film(vitesse), film(0)]
   for (let i = 1; i <= 24; i++) {
-    image([courue, posee])
-    const [tete, voulue] = [os('tete', 0, courue.z), os('tete', 5, 0)]
     // Jamais plus bas que la course ou le geste lui-même ; au tiers du signal, elle est dans la pose du geste.
-    expect(tete.y).toBeGreaterThan(Math.min(depart.y, voulue.y) - 0.02)
-    if (i >= 10) expect(tete.distanceTo(voulue)).toBeLessThan(0.02)
+    expect(courue[i]!.y).toBeGreaterThan(Math.min(courue[0]!.y, posee[i]!.y) - 0.02)
+    if (i >= 10) expect(courue[i]!.distanceTo(posee[i]!)).toBeLessThan(0.02)
   }
 })
 
 test('armant son coup sans s’arrêter, son buste prend la pente du geste, pas celle du geste et de la course ensemble', () => {
-  const [court, posee] = [goule(1, 0, 4), goule(9, 5)]
-  images(40, [court, posee])
-  court.signal = posee.signal = true
-  const pente = (x: number, z: number) => os('cou', x, z).sub(os('ventre', x, z))
-  images(12, [court, posee])
-  expect(THREE.MathUtils.radToDeg(pente(0, court.z).angleTo(pente(5, 0)))).toBeLessThan(2)
+  const pente = (vitesse: number) =>
+    rejouer(() => {
+      const e = goule(1, 0, vitesse)
+      images(40, [e])
+      e.signal = true
+      images(12, [e])
+      return os('cou', 0, e.z).sub(os('ventre', 0, e.z))
+    })
+  expect(THREE.MathUtils.radToDeg(pente(4).angleTo(pente(0)))).toBeLessThan(2)
+})
+
+test('une vague se lit comme une foule : deux goules qui se suivent n’ont ni la même silhouette ni les mêmes habits, et vingt-quatre passent avant qu’une apparence ne revienne', () => {
+  const vague = Array.from({ length: 30 }, (_, i) => goule(i, 3 * i))
+  images(1, vague)
+  const formes = vague.map((e) => (scene.children.find((c) => c.visible && Math.abs(c.position.x - e.x) < 1e-6)!.getObjectByProperty('isSkinnedMesh', true) as THREE.SkinnedMesh).geometry)
+  expect(new Set(formes.slice(0, 24)).size).toBe(24)
+  for (let i = 1; i < 30; i++) {
+    expect(formes[i]!.getAttribute('normal'), `corps ${i}`).not.toBe(formes[i - 1]!.getAttribute('normal'))
+    expect(formes[i]!.getAttribute('uv2').array, `habits ${i}`).not.toEqual(formes[i - 1]!.getAttribute('uv2').array)
+  }
+})
+
+test('la tête à toucher est celle qui est dessinée : dans la boule, le crâne ; au-dessus d’elle, plus rien', () => {
+  const vague = [0, 1, 2, 3, 4, 5].map((i) => ({ ...goule(i, 3 * i, 4), type: i < 4 ? 'goule' : 'brute' }) as Goule)
+  images(50, vague)
+  const tetes = module.tetes()
+  expect([...tetes.keys()]).toEqual([0, 1, 2, 3, 4, 5])
+  for (const e of vague) {
+    const corps = scene.children.find((c) => c.visible && Math.abs(c.position.x - e.x) < 1e-6)!
+    corps.updateMatrixWorld(true)
+    const peau = corps.getObjectByProperty('isSkinnedMesh', true) as THREE.SkinnedMesh
+    const { ecart, rayon } = tetes.get(e.id)!
+    const centre = new THREE.Vector3(e.x, e.pieds, e.z).add(new THREE.Vector3(...ecart))
+    const crane = peau.skeleton.bones.findIndex((b) => b.name === 'tete')
+    const [ou, part] = [peau.geometry.getAttribute('skinIndex'), peau.geometry.getAttribute('skinWeight')]
+    // Les sommets tenus par la tête seule : le crâne et le visage, sans le cou.
+    const loin: number[] = []
+    for (let i = 0; i < ou.count; i++) if (ou.getX(i) === crane && part.getX(i) > 0.99) loin.push(peau.localToWorld(peau.getVertexPosition(i, new THREE.Vector3())).distanceTo(centre))
+    loin.sort((a, b) => a - b)
+    expect(loin.length).toBeGreaterThan(100)
+    expect(loin[Math.floor(loin.length * 0.9)]! / rayon, `ennemi ${e.id}`).toBeLessThan(1.1)
+    expect(loin.at(-1)! / rayon, `ennemi ${e.id}`).toBeGreaterThan(0.7)
+  }
 })

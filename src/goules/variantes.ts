@@ -1,0 +1,148 @@
+// Ce qui distingue une goule de sa voisine, tiré au hasard : son corps, ses habits, sa peau, ses cheveux, sa taille, sa façon de se tenir.
+// Les fichiers ne portent qu'un exemplaire de chaque corps ; les autres apparences en sont taillées ici, au chargement. Sans affichage.
+import * as THREE from 'three'
+import style from '../style/style.json'
+import type { TypeEnnemi } from '../partie/ennemis.ts'
+import { creerTirage, entre, parmi } from './tirage.ts'
+
+/** Les corps de chaque ennemi, et combien d'apparences on taille dans chacun. */
+export const CORPS = { goule: ['base', 'femme', 'gros'], brute: ['brute'] } as const satisfies Record<TypeEnnemi, readonly string[]>
+export type NomCorps = (typeof CORPS)[TypeEnnemi][number]
+export const PAR_CORPS: Record<TypeEnnemi, number> = { goule: 8, brute: 8 }
+
+/** L'apparence du n-ième ennemi de son type, parmi `total` : les suivants n'ont ni son corps ni la sienne, et elle ne revient qu'après toutes les autres. */
+export const rangApparence = (n: number, total: number) => (n * 5) % total
+
+const TEINTES = Object.keys(style.palette)
+const teinte = (nom: keyof typeof style.palette) => TEINTES.indexOf(nom)
+/** Les couleurs de chaque pièce : du coton et de la toile de tous les jours (docs/EPOQUE.md), déteints. L'orange reste aux dangers et au chiffon. */
+const HABITS = {
+  chemise: ['coton-vert', 'indigo', 'coton-ecru', 'charbon', 'drap', 'brun', 'kaki', 'acier', 'coton-noir', 'pourri'],
+  pantalon: ['coton-noir', 'indigo', 'charbon', 'drap', 'pourri', 'kaki', 'brun'],
+  tablier: ['coton-ecru', 'cuir', 'indigo', 'kaki', 'ciment'],
+  ceinture: ['corde', 'coton-ecru', 'coton-noir'],
+  peau: ['peau-grise', 'peau-plombee', 'pourri'],
+  cheveux: ['cheveux-noirs', 'cheveux-noirs', 'charbon', 'acier'],
+} as const
+type Piece = keyof typeof HABITS | 'oeil' | 'chiffon'
+
+/** Un corps lu, dont on taille des apparences. */
+export interface Etoffe {
+  geometrie: THREE.BufferGeometry
+  /** Le rang de matière et de teinte de chaque pièce dans le fichier : ce qui dit à quelle pièce appartient un sommet. */
+  pieces: Record<Piece, [matiere: number, teinte: number]>
+  /** Les os, dans l'ordre du squelette, et leur place au repos (m). */
+  os: { nom: string; place: THREE.Vector3 }[]
+  taille: number
+}
+/** Ce qui se tire pour une apparence : le même pour le corps de près et celui de loin. */
+export interface Apparence {
+  teintes: Partial<Record<Piece, number>>
+  /** Les pièces qu'elle n'a pas. */
+  sans: Set<Piece>
+  /** Combien ses habits et sa peau sont plus usés, plus sombres que le modèle. */
+  usure: { habits: number; peau: number }
+  ton: { chemise: number; pantalon: number; peau: number }
+  mousse: number
+  /** Des brûlures : la peau y tombe en plaques, le tissu en lambeaux. L'os autour duquel elles sont, leur rayon (m). */
+  brulures: { os: string; decale: [number, number, number]; rayon: number }[]
+  /** De combien la chair s'écarte des os (m), et les traits du visage. */
+  chair: { ventre: number; poitrine: number; bras: number; jambes: number }
+  visage: { machoire: number; nez: number; long: number; joues: number; crane: number }
+}
+const BRULABLES = ['tete', 'epaule_g', 'epaule_d', 'avantbras_g', 'avantbras_d', 'poitrine', 'jambe_g', 'jambe_d']
+
+/** Les apparences d'un corps. Les couleurs de chemise se suivent sans se répéter : c'est ce que l'œil retient d'abord. */
+export function tirerApparences(nom: NomCorps, combien: number): Apparence[] {
+  const rang = [...CORPS.goule, ...CORPS.brute].indexOf(nom)
+  const t = creerTirage(1959 + 31 * rang)
+  const [maigre, epais] = nom === 'gros' || nom === 'brute' ? [-0.006, 0.03] : [-0.008, 0.012]
+  return Array.from({ length: combien }, (_, i) => {
+    const chair = entre(t, maigre, epais)
+    const sans = new Set<Piece>()
+    if (nom === 'femme' ? t() < 0.15 : t() < 0.4) sans.add('cheveux')
+    if (t() < 0.45) sans.add('tablier')
+    if (t() < 0.6) sans.add('chiffon')
+    const teintes: Apparence['teintes'] = {}
+    for (const piece of Object.keys(HABITS) as (keyof typeof HABITS)[]) teintes[piece] = teinte(parmi(t, HABITS[piece]))
+    teintes.chemise = teinte(HABITS.chemise[(i * 3 + rang * 4) % HABITS.chemise.length]!)
+    return {
+      teintes,
+      sans,
+      usure: { habits: entre(t, -0.2, 0.14), peau: entre(t, -0.14, 0.02) },
+      ton: { chemise: entre(t, -0.2, 0.04), pantalon: entre(t, -0.2, 0.04), peau: entre(t, -0.16, 0.08) },
+      mousse: t() < 0.3 ? entre(t, 0.1, 0.25) : 0,
+      brulures: Array.from({ length: Math.floor(entre(t, 0, 3.99)) }, () => ({ os: parmi(t, BRULABLES), decale: [entre(t, -0.07, 0.07), entre(t, -0.05, 0.1), entre(t, -0.06, 0.1)], rayon: entre(t, 0.09, 0.2) })),
+      chair: { ventre: chair + entre(t, 0, Math.max(0, epais)), poitrine: chair * 0.6, bras: chair * 0.35, jambes: chair * 0.5 },
+      visage: { machoire: entre(t, -0.14, 0.16), nez: entre(t, -0.004, 0.012), long: entre(t, -0.07, 0.08), joues: entre(t, -0.006, 0.007), crane: entre(t, -0.04, 0.06) },
+    }
+  })
+}
+
+const cloche = (x: number, largeur: number) => Math.exp(-((x / largeur) ** 2))
+const borne = (v: number) => Math.min(1, Math.max(0, v))
+
+/** Taille une apparence : la forme du corps, ses teintes et son usure changent ; ses uv, ses normales et ses attaches restent partagées avec le modèle. */
+export function tailler({ geometrie, pieces, os, taille }: Etoffe, a: Apparence): THREE.BufferGeometry {
+  const lu = (nom: string) => geometrie.getAttribute(nom) as THREE.BufferAttribute
+  const [position, normale, rangs, couleur, attaches, poids] = ['position', 'normal', 'uv2', 'color', 'skinIndex', 'skinWeight'].map(lu) as [THREE.BufferAttribute, ...THREE.BufferAttribute[]]
+  const n = position.count
+  const [P, R, C] = [new Float32Array(3 * n), new Uint16Array(2 * n), new Uint8Array(4 * n)]
+  const piecesDuFichier = new Map(Object.entries(pieces).map(([nom, [m, t]]) => [m * 256 + t, nom as Piece]))
+  const pieceDe: Piece[] = []
+  const place = Object.fromEntries(os.map((o) => [o.nom, o.place]))
+  const chairDe = os.map(({ nom }) => {
+    const base = nom.split('_')[0]!
+    if (base === 'bassin' || base === 'ventre') return a.chair.ventre
+    if (base === 'poitrine' || base === 'epaule') return a.chair.poitrine
+    if (base === 'bras' || base === 'avantbras') return a.chair.bras
+    return base === 'cuisse' || base === 'jambe' ? a.chair.jambes : 0
+  })
+  const deLaTete = os.map(({ nom }) => (nom === 'tete' || nom === 'machoire' ? 1 : 0))
+  const foyers = a.brulures.map(({ os: nom, decale, rayon }) => ({ centre: place[nom]!.clone().add(new THREE.Vector3(...decale)), rayon: rayon * taille }))
+  const tete = place.tete!
+  const v = new THREE.Vector3()
+  for (let i = 0; i < n; i++) {
+    const piece = piecesDuFichier.get(Math.round(rangs!.getX(i)) * 256 + Math.round(rangs!.getY(i)))
+    if (!piece) throw new Error(`sommet ${i} : sa matière et sa teinte ne sont celles d'aucune pièce`)
+    pieceDe[i] = piece
+    let [chair, crane] = [0, 0]
+    for (let k = 0; k < 4; k++) {
+      const [ou, part] = [attaches!.getComponent(i, k), poids!.getComponent(i, k)]
+      chair += chairDe[ou]! * part
+      crane += deLaTete[ou]! * part
+    }
+    v.fromBufferAttribute(position, i)
+    const usee = foyers.reduce((s, f) => Math.max(s, 1 - v.distanceTo(f.centre) / f.rayon), 0)
+    // La chair pousse le long des normales : les habits suivent d'autant ce qu'ils couvrent.
+    v.x += normale!.getX(i) * chair * taille
+    v.y += normale!.getY(i) * chair * taille * 0.3
+    v.z += normale!.getZ(i) * chair * taille
+    if (crane > 0) {
+      // Le visage, dans des mètres d'une goule de 1,66 m depuis la base du crâne : la mâchoire en bas, le nez à mi-hauteur, devant.
+      const [x, y, z] = [v.x, v.y - tete.y, v.z - tete.z].map((c) => c / taille) as [number, number, number]
+      const bas = 1 - borne((y - 0.005) / 0.07)
+      const devant = borne((z - 0.03) / 0.05)
+      const { machoire, nez, long, joues, crane: gros } = a.visage
+      v.x += crane * taille * (x * (machoire * bas + gros) + Math.sign(x) * joues * cloche(Math.abs(x) - 0.05, 0.02) * cloche(y - 0.05, 0.03) * devant)
+      v.y += crane * taille * y * long
+      v.z += crane * taille * (nez * cloche(x, 0.016) * cloche(y - 0.055, 0.022) * devant + z * gros * 0.6)
+    }
+    P.set([v.x, v.y, v.z], 3 * i)
+    const habit = piece !== 'peau' && piece !== 'oeil' && piece !== 'cheveux'
+    const ton = piece === 'peau' ? a.ton.peau : piece === 'chemise' ? a.ton.chemise : piece === 'pantalon' ? a.ton.pantalon : 0
+    const enPlus = piece === 'oeil' || piece === 'cheveux' ? 0 : (habit ? a.usure.habits + 0.3 * borne(2 * usee) : a.usure.peau + 0.25 * borne(2 * usee))
+    R.set([rangs!.getX(i), a.teintes[piece] ?? rangs!.getY(i)], 2 * i)
+    C.set([255 * borne(couleur!.getX(i) + enPlus), 255 * borne(couleur!.getY(i) + (habit ? a.mousse : 0)), 255 * borne(couleur!.getZ(i) + ton - (habit ? 0.18 : 0.34) * borne(2 * usee)), 0], 4 * i)
+  }
+  const index = geometrie.getIndex()!
+  const triangles: number[] = []
+  for (let i = 0; i < index.count; i += 3) if (!a.sans.has(pieceDe[index.getX(i)]!)) triangles.push(index.getX(i), index.getX(i + 1), index.getX(i + 2))
+  const neuve = new THREE.BufferGeometry()
+  for (const nom of ['normal', 'uv', 'uv1', 'skinIndex', 'skinWeight']) neuve.setAttribute(nom, lu(nom))
+  neuve.setAttribute('position', new THREE.BufferAttribute(P, 3))
+  neuve.setAttribute('uv2', new THREE.BufferAttribute(R, 2))
+  neuve.setAttribute('color', new THREE.BufferAttribute(C, 4, true))
+  neuve.setIndex(new THREE.BufferAttribute(new Uint16Array(triangles), 1))
+  return neuve
+}
