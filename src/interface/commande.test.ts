@@ -8,7 +8,7 @@ import { EFFETS, NOMS, PRODUITS, chiffresChinois, nombre } from './textes.ts'
 const { decor, difficultes } = DECORS.xiguan
 const rang = (nom: (typeof ARTICLES.panier)[number]) => ARTICLES.panier.indexOf(nom)
 
-test('les gestes de la commande, joués dans une vraie partie : cocher, quantités, décocher tout, payer', async () => {
+test('les gestes de la commande, joués dans une vraie partie : cocher, décocher, quantités, payer', async () => {
   const partie = await creerPartie({ decor, difficulte: { ...difficultes.B, argentDeDepart: 1240 } })
   partie.avancer(COMMANDES_NEUTRES)
   const faire = (quoi: Parameters<typeof geste>[0], choisie: number) => {
@@ -16,11 +16,12 @@ test('les gestes de la commande, joués dans une vraie partie : cocher, quantit�
   }
   const inscrits = () => partie.etat.liste!.articles.filter((a) => a.inscrits).map((a) => [a.nom, a.inscrits])
   expect(geste('payer', 0, partie.etat.liste!).demandes).toEqual([])
-  faire('cocher', rang('soins'))
-  for (let n = 0; n < 3; n++) faire('plus', rang('kit'))
+  for (let n = 0; n < 3; n++) faire('cocher', rang('soins'))
+  for (let n = 0; n < 2; n++) faire('cocher', rang('kit'))
+  faire('plus', rang('kit'))
   faire('moins', rang('kit'))
   expect(inscrits()).toEqual([['soins', 1], ['kit', 2]])
-  faire('cocher', rang('kit'))
+  for (let n = 0; n < 2; n++) faire('moins', rang('kit'))
   expect(inscrits()).toEqual([['soins', 1]])
   faire('payer', 0)
   expect(partie.etat.panier.paye).toEqual(['soins'])
@@ -38,6 +39,7 @@ test('les flèches s’arrêtent au premier et au dernier article, et la ligne c
   expect([defiler(0, 7, 8, 9), defiler(0, 8, 8, 9), defiler(1, 0, 8, 9), defiler(1, 4, 8, 9), defiler(0, 2, 8, 3)]).toEqual([0, 1, 0, 1, 0])
   expect(refus('cuirEpais', 'tropCher', { ...liste, reste: 100 })).toBe(`Cuir épais : il manque ${nombre(difficultes.B.prix.cuirEpais - 100)}`)
   expect((['plein', 'inscrit', 'commande'] as const).map((raison) => refus('grenades', raison, liste))).toEqual(Array(3).fill('Grenades : 4 au plus sur toi'))
+  expect((['plein', 'inscrit', 'commande'] as const).map((raison) => refus('kitTourelle', raison, liste))).toEqual(Array(3).fill('Kit de tourelle : 2 au plus en tout'))
   partie.liberer()
 })
 

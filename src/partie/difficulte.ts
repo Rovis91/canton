@@ -27,7 +27,7 @@ export interface Difficulte {
   /** Argent versé à la fin de chaque vague. */
   prime: number
   argentDeDepart: number
-  /** Le prix de chaque article des points d'achat ; ceux des kits sont les prix de la barricade et du mur. */
+  /** Le prix de chaque article des points d'achat ; ceux des kits sont les prix de ce qu'ils posent. */
   prix: Record<ArticleAPrix, number>
   /** Chance, de 0 à 1, qu'un ennemi tué laisse une boîte de munitions pour les armes payantes. */
   chanceMunitions: number
@@ -38,6 +38,8 @@ export interface Difficulte {
   barricade: { prix: number; solidite: number; pose: number; partReparation: number }
   /** Le mur plein du quartier : son prix et sa solidité, toujours plus grande que celle d'une barricade (porteur, 2026-12-26 : la brute le casse « plus lentement »). */
   mur: { prix: number; solidite: number }
+  /** La tourelle : son prix, sa solidité, jusqu'où elle vise (m, de son axe au buste d'un ennemi), les secondes entre deux tirs, et ce qu'une balle retire, tête comprise. */
+  tourelle: { prix: number; solidite: number; portee: number; delai: number; degats: number }
   /** La solidité de chaque sorte de cassable : une balle lui retire ses dégâts, le coup d'un ennemi ceux de son type. */
   cassables: Record<SorteDeCassable, number>
   /** Le bidon : les secondes de son signal entre la balle qui l'allume et l'explosion, le rayon de celle-ci, ce qu'elle retire à tout ce qu'elle atteint. */
@@ -85,6 +87,7 @@ export const DIFFICULTES = {
     chanceMunitions: 0.2,
     barricade: { prix: 80, solidite: 160, pose: 1.5, partReparation: 0.5 },
     mur: { prix: 100, solidite: 400 },
+    tourelle: { prix: 300, solidite: 300, portee: 15, delai: 0.45, degats: 9 },
     ...COMMUN,
   },
   B: {
@@ -109,6 +112,7 @@ export const DIFFICULTES = {
     chanceMunitions: 0.15,
     barricade: { prix: 100, solidite: 180, pose: 1.5, partReparation: 0.5 },
     mur: { prix: 120, solidite: 450 },
+    tourelle: { prix: 350, solidite: 240, portee: 14, delai: 0.5, degats: 8 },
     ...COMMUN,
   },
   C: {
@@ -133,6 +137,7 @@ export const DIFFICULTES = {
     chanceMunitions: 0.1,
     barricade: { prix: 100, solidite: 150, pose: 1.5, partReparation: 0.5 },
     mur: { prix: 120, solidite: 375 },
+    tourelle: { prix: 400, solidite: 210, portee: 13, delai: 0.55, degats: 8 },
     ...COMMUN,
   },
 } satisfies Record<string, Difficulte>

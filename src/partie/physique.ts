@@ -53,7 +53,7 @@ export interface Physique {
   /** Ajoute un volume de barricade, ou de mur s'il est `plein`, éteint, et rend son rang. Les mêmes commandes l'ajoutent au même pas : la partie se rejoue à l'identique. */
   ajouter(volume: Volume, plein?: boolean): number
   /** Vrai si ce volume, à 5 cm au-dessus de son sol, recoupe un pavé du décor, une barricade debout ou le joueur. */
-  encombre(volume: Volume): boolean
+  encombre(volume: Volume, sauf?: number): boolean
   /** Dresse la barricade de ce rang parmi les volumes donnés à la création ou ajoutés, ou la couche : vu dès le pas suivant de la partie. */
   barricade(rang: number, debout: boolean): void
   liberer(): void
@@ -173,10 +173,10 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
       return monde.castRay(rayon, portee, true, undefined, obstacles ? VOIT_OBSTACLES : VOIT_DECOR, capsule)?.timeOfImpact ?? null
     },
     ajouter: (volume, plein) => barricades.push(dresser(volume, plein)) - 1,
-    encombre({ centre: [x, y, z], taille, lacet }) {
+    encombre({ centre: [x, y, z], taille, lacet }, sauf) {
       // 2 cm de jeu au sol : deux pièces se posent bord à bord, ou contre un mur.
       const forme = new RAPIER.Cuboid(taille[0] / 2 - 0.02, taille[1] / 2 - 0.025, taille[2] / 2 - 0.02)
-      return monde.intersectionWithShape({ x, y: y + 0.025, z }, autourDeY(lacet), forme, undefined, VOIT_OBSTACLES) !== null
+      return monde.intersectionWithShape({ x, y: y + 0.025, z }, autourDeY(lacet), forme, undefined, VOIT_OBSTACLES, sauf === undefined ? undefined : barricades[sauf]) !== null
     },
     barricade(rang, debout) {
       barricades[rang]!.setEnabled(debout)

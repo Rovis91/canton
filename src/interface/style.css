@@ -141,14 +141,6 @@
   .feuille:has(.ticket.long, .avis:not(:empty)) .cachet { opacity: .25; }
   .aide { left: 1170px; top: 984px; width: 720px; color: var(--creme); font-size: 20px; line-height: 31px; text-align: center; text-shadow: 0 1px 5px #000; white-space: nowrap; }
   kbd { margin: 0 5px 0 12px; padding: 0 10px; border: 2.5px solid; border-radius: 46% 54% 50% 50% / 54% 48% 52% 46%; background: none; color: inherit; font: inherit; font-weight: 700; }
-  kbd + kbd { margin-left: 0; }
-
-  /* L'envoi : le papier s'écrit, se plie, descend dans le panier, qui remonte. Durée : SECONDES_D_ENVOI. */
-  .envoi { inset: -1000px; background: rgb(10 13 13 / .62); animation: paraitre .25s; }
-  .envoi .mot { left: 1660px; top: 1120px; width: 600px; height: 640px; padding: 44px 60px; background-size: 100% 100%; color: var(--plume); font-size: 32px; line-height: 52px; filter: drop-shadow(0 14px 14px rgb(0 0 0 / .6)); animation: mot 3.8s both; }
-  .envoi li { width: 0; overflow: hidden; white-space: nowrap; }
-  .envoi .crayon { width: 240px; height: 22px; opacity: 0; transform: rotate(-52deg); transform-origin: 0 50%; background: linear-gradient(90deg, #222 0 12px, #d9bf86 12px 34px, #6b3b2e 34px); clip-path: polygon(0 50%, 34px 0, 100% 0, 100% 100%, 34px 100%); }
-  .envoi .panier { left: 1700px; top: 1760px; animation: panier 3.8s both; }
 
   /* --- En jeu --- */
   .coin { position: absolute; bottom: 0; filter: none; transform: scale(var(--e)); }
@@ -183,7 +175,7 @@
   .message { top: calc(400px * var(--e)); }
   .annonce:empty ~ .message { top: calc(60px * var(--e)); }
   .invite { top: 60%; }
-  .recit { bottom: calc(230px * var(--e)); font-family: var(--main); font-size: max(15px, calc(26px * var(--e))); }
+  .recit { bottom: calc(265px * var(--e)); font-family: var(--main); font-size: max(15px, calc(26px * var(--e))); }
 
   /* --- L'ouverture --- */
   .ouverture { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: calc(40px * var(--e)); background: var(--encre); text-align: center; }
@@ -196,9 +188,6 @@
 
 @keyframes paraitre { from { opacity: 0; } }
 @keyframes annonce { 0% { opacity: 0; transform: scale(1.5); } 7%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-20px); } }
-@keyframes mot { 0% { transform: translateY(900px) rotate(4deg); } 8%, 54% { transform: rotate(-2deg); } 63% { transform: rotate(-2deg) scaleY(.5); } 71% { opacity: 1; transform: rotate(-6deg) scale(.42, .3); } 82% { opacity: 1; transform: translateY(470px) rotate(8deg) scale(.36, .2); } 82.1%, 100% { opacity: 0; transform: translateY(470px) scale(.36, .2); } }
-@keyframes panier { 0%, 48% { transform: translateY(420px); } 60%, 84% { transform: none; } 100% { transform: translateY(-1500px); } }
 @media (prefers-reduced-motion: reduce) {
-  .interface .envoi :is(.mot, .panier) { animation-timing-function: step-end; }
   .interface .annonce .use { animation-timing-function: step-end; }
 }
