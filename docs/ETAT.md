@@ -282,7 +282,7 @@ Branche `claude/histoire-du-quartier-36c2fe`, fusionnée nulle part. Deux docume
 **Non vérifié** : les chroniques locales de Canton n'ont pas pu être lues ; près de la moitié des lignes du catalogue (marquées `°`) viennent de la connaissance générale ; aucune source d'armes n'est propre au Guangdong ; personne lisant le chinois n'a relu les caractères ; les quatorze derniers mineurs ont été corrigés sans nouvelle relecture.
 ## Son
 
-Mis à jour le 2026-12-26, après son idée d'un écho par zone. Branche `claude/son-design-sonore-291c5c`, pas fusionnée. Spec : issue #41 ; tickets #42 (banque), #43 (moteur), #44 (page), #49 (retours du porteur), #51 (musiques à juger, branchement), #53 (deuxième écoute) et #55 (fusil de chasse) fermés ; #57 (écho par zone) en cours. Brancher le son dans le jeu : `BRANCHER_LE_SON.md`. La banque est cherchée dès E3 à la demande de la session principale ; les sons n'entrent dans le jeu qu'à E6, comme le dit le cahier (à reporter dans `DECISIONS.md` à la fusion).
+Mis à jour le 2026-12-26, après son idée d'un écho par zone. Branche `claude/son-design-sonore-291c5c`, pas fusionnée. Spec : issue #41 ; tickets #42 (banque), #43 (moteur), #44 (page), #49 (retours du porteur), #51 (musiques à juger, branchement), #53 (deuxième écoute) et #55 (fusil de chasse) fermés ; #57 (écho par zone) et #58 (son du jeu, V1) en cours. Brancher le son dans le jeu : `BRANCHER_LE_SON.md`. La banque est cherchée dès E3 à la demande de la session principale ; les sons n'entrent dans le jeu qu'à E6, comme le dit le cahier (à reporter dans `DECISIONS.md` à la fusion).
 
 **Ce que le porteur a répondu**
 
@@ -302,11 +302,14 @@ Mis à jour le 2026-12-26, après son idée d'un écho par zone. Branche `claude
 - Verre : bruits et sol retirés ; on entend le sol qui est dessous. `DECISIONS.md` cite encore le verre parmi les sols : à corriger à la fusion.
 - Vagues : `vague-debut` (gong, 3 prises), `vague-fin` (nappe, 9 s).
 - Banque : 71 fichiers, 1,2 Mo, tous CC0 et inscrits dans `SONS.md` ; les sons écartés sont dans l'historique (`9f9b7e9`, `9866357`). `outils/blender/banque-son.py` les refait depuis les originaux, qui ne sont pas dans le dépôt.
-- Moteur : `src/son/moteur.ts` (mode d'emploi en tête du fichier). Rien n'est branché dans `src/jeu/` ni `src/echantillon/`.
+- Moteur : `src/son/moteur.ts` (mode d'emploi en tête du fichier).
+- Son du jeu (#58, V1) : `src/son/jeu.ts`, une seule fonction, `creerSonDuJeu`, qui lit l'état de la partie à chaque pas ; quatre lignes à écrire dans `src/jeu/`, données dans `BRANCHER_LE_SON.md`. Suivi par des tests sur une vraie partie de robot. Essayé dans le vrai jeu construit, sur une copie jetable : sept vagues jouées par le robot, tous les bruits partent, console vide.
 - Page d'écoute : `Lancer Son.cmd`, port 4185, mode d'emploi `MODE_D_EMPLOI_SON.md`.
 
 **Décisions prises sans le porteur** (autonomie laissée le 2026-12-25 ; toutes réversibles sur la page ou en une ligne)
 
+- Choix joués dans la V1 faute de réponse (`CHOIX_DU_JEU`, dans `jeu.ts`, une ligne chacun) : rechargement A du fusil de chasse, gong et nappe gardés, écho comme sur la page. Pistolet : l'enregistrement d'origine, `src/jeu/tir.wav`, puisqu'il a refusé qu'on le remplace ; il a aimé depuis le pistolet A de la page, qui se remet en retirant cette ligne.
+- Dans la V1 : planche posée, le bruit d'une barricade frappée, moins fort ; retombée d'un saut, un pas plus fort ; souffle d'une goule à plus de 40 m et ses pas à plus de 30 m, muets, pour garder les douze voix aux bruits proches ; la chute d'un corps passe avant les pas.
 - Tailles et matières de départ (`zones.ts`), d'après les dimensions du plan et `EPOQUE.md` ; le réglage bas de l'écho est gardé, une case de la page le grossit pour comparer.
 - Le cahier (§ 5) dit quatre types d'acoustique : l'idée du porteur en fait six tailles × trois matières, toujours préparées au chargement. Cahier non modifié : à mettre à jour par la session principale.
 - Fusil de chasse chinois à canons côte à côte plutôt qu'une autre arme : le porteur l'a demandée, des fusils de chasse chinois des années 50 sont attestés, et elle garde le rôle du fusil à pompe. Le deux-canons lui-même avant 1960 : probable, pas prouvé. Son tir vient d'un SPAS-12, arme moderne, prise pour le bruit seul.
@@ -327,14 +330,11 @@ Mis à jour le 2026-12-26, après son idée d'un écho par zone. Branche `claude
 - **L'agent n'a rien entendu** : si l'on reconnaît un fusil qu'on ouvre et qu'on recharge, si l'écho est assez bas et le gong bien placé, c'est au porteur de le dire.
 - Safari et Firefox ; le coût du moteur sur une machine faible.
 
-**À savoir au moment de brancher (E6)**
+**À savoir pour la suite**
 
-- Donner la `zone` du plan à chaque endroit (une ligne dans `decorDuPlan`, demandée à E4) : sans elle, pas d'écho par zone, et deux bâtiments couverts d'un même lieu passent pour une seule salle. Le reste des pièges est dans `BRANCHER_LE_SON.md`.
+- Donner la `zone` du plan à chaque endroit (une ligne dans `decorDuPlan`, demandée à E4) : sans elle, pas d'écho par zone, et deux bâtiments couverts d'un même lieu passent pour une seule salle.
 - Animations des goules (session E3) : elles sont en train de changer ; leurs valeurs se lisent dans le fichier de chaque goule. Premier jet : un pas de 0,4 à 0,8 m, donc bruit calé sur l'animation et non tous les 1,4 m. À cette cadence une horde demande bien plus de voix : à écouter en jeu. Le coup tombe 0,5 s après le signal, `goule-attaque` est fort dès 0,2 s. La chute à la mort est calculée, plusieurs secondes : `chute-corps` part au premier contact avec le sol.
-- Donner `endroit` à chaque bruit placé : sans lui, il prend l'écho de la zone du joueur.
-- En pause, appeler `contexte.suspend()` : sinon le silence qui amène un bruit rare continue de compter.
 - Douze voix au plus : sous une rafale continue face à une petite horde, les tirs passent tous, mais le bruit d'une balle qui touche n'est joué que 6 fois sur 20, le souffle d'une goule 2 sur 8 (mesuré par le sceptique). À faire juger au porteur en jeu.
-- Le jeu n'a pas encore ces armes : `src/partie/arme.ts` et le cahier disent toujours fusil à pompe à 6 coups et pistolet à 15 balles en continu. Demande transmise à la session de E4 le 2026-12-26.
 - Manquent : rechargement du fusil d'assaut, mitrailleuse lourde, tourelles, bidons (signal et explosion, dans la carte de E4 depuis `f584fc5`), interface ; la poulie et le câble du panier, le bambou que l'on frappe pour écourter le calme et les socques sur le granit, qui sont d'époque. Interdits par `EPOQUE.md` : compteur qui crépite, sirène électronique.
 
 **En attente du porteur**

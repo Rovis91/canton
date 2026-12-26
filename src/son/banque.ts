@@ -47,7 +47,7 @@ export const SONS = {
   'joueur-touche': { niveau: -28, portee: 3, importance: 6, famille: 'voix' },
   'barricade-coup': { niveau: -27, portee: 5, importance: 4, famille: 'choc' },
   'barricade-casse': { niveau: -23, portee: 6, importance: 5, famille: 'choc' },
-  'chute-corps': { niveau: -32, portee: 3, importance: 1, famille: 'choc' },
+  'chute-corps': { niveau: -32, portee: 3, importance: 3, famille: 'choc' },
   'fond-vent': { niveau: -54, portee: 1, importance: 0 },
   'fond-eau': { niveau: -45, portee: 4, importance: 0 },
   'travail-bois': { niveau: -42, portee: 4, importance: 0, famille: 'choc' },
