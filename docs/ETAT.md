@@ -421,12 +421,13 @@ Branche `claude/univers-et-suite-f99e4f`. Des textes seulement, aucun code.
 
 - **Spec de la suite : #68**, étape E5 resserrée : pose libre, mur, tourelle, sprinteuse, brute qui va tout droit, quinze vagues et une victoire. Critères S1 à S31, lots par session ; un complément est dans #66. Relectures : FAIL, FAIL, puis PASS le 2026-12-26 (commentaires de l'issue). Tickets : #69 à #73, #78 et #80 (E4), #74 (objets), #75 (E3), #76 (interface), #77 (son), #79 (cahier, `canton-univers`).
 - **L'atome** (`HISTOIRE.md`, page à lire et partie E ; `EPOQUE.md` § 5) : les braises, et la tourelle, « la vigie » dans l'histoire. Sa fiche et ses cotes sont dans `EPOQUE.md`. Relectures : FAIL, puis PASS le 2026-12-26. Rendu visible dans le quartier le même jour, avec son accord (« Oui, tout ») : lampes, supports et coffre vides, horloge, radio, consignes, pièce murée. Relectures : FAIL, puis PASS le 2026-12-26. Rien n'en est encore fabriqué : #81 (objets et lumière, `canton-objets-3d`), #82 (radio, `canton-e4-carte` et `canton-son`).
-- **En attente du porteur** : la brute casse-t-elle les murs (Q3) ; sème-t-on la sprinteuse en courant (Q4) ; gagner une fois sur deux en difficulté normale (Q5). Rien de ce qui en dépend ne se code avant.
-- **Ensuite** : le cahier v0.13, en une fois, d'après le tableau de #68.
+- **Ses réponses du 2026-12-26** : la brute casse les murs, plus lentement ; on sème la sprinteuse en courant ; une partie sur deux gagnée en difficulté normale. #68 n'attend plus rien de lui.
+- **Cahier v0.13** (#79) : écrit, avec `GLOSSARY.md`, `DECISIONS.md` et `IDEES.md`. Relectures, radio comprise : FAIL (deux bloquants : des réponses du porteur notées comme choix de l'auteur, l'ancien fusil à pompe), puis PASS le 2026-12-26.
+- **Radio (#82)** : elle joue la musique du porteur, en boucle, prise au hasard. Son album n'est pas libre de droits (à la connaissance de la session mère) : jamais dans le dépôt ni en ligne. En attente du porteur : ce que joue la version en ligne.
 
 ## Histoire et époque
 
-Branche `claude/histoire-du-quartier-36c2fe`, fusionnée nulle part. Deux documents, aucun code : `docs/HISTOIRE.md` (l'histoire du quartier, version « l'autre rive, avec le panier », relue PASS) et `docs/EPOQUE.md` (la référence d'époque demandée par le porteur le 2026-12-25 : d'où vient chaque objet). Les deux sont des propositions à lui faire valider.
+Branche `claude/histoire-du-quartier-36c2fe`, fusionnée nulle part. Deux documents, aucun code : `docs/HISTOIRE.md` (l'histoire du quartier, version « l'autre rive, avec le panier », relue PASS) et `docs/EPOQUE.md` (la référence d'époque demandée par le porteur le 2026-12-25 : d'où vient chaque objet). L'histoire est validée par le porteur le 2026-12-26 ; dans `EPOQUE.md`, seul « L'atome » (§ 5) est accepté par lui.
 
 **`docs/EPOQUE.md`** : un résumé d'une page pour le porteur, la vie du quartier en trois temps, lieu par lieu d'après `Xiguan.json` de la branche E4, les bâtiments et l'écriture d'alors, un catalogue d'une centaine d'objets par famille (`quoi · où · de quel temps · pourquoi là`), les objets venus après, les interdits en deux listes (ce qu'on ne trouvait pas là, ce qu'on écarte par choix), les cas douteux, les sources. Les sessions objets 3D, E3, son et E4 ont été prévenues par message le 2026-12-25, puis ont reçu un rectificatif après la première relecture.
 
