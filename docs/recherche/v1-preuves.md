@@ -43,10 +43,10 @@ Robot « coureur », difficulté B, version `760ec1e`, page construite avec le q
 
 | Critère | Seuil | Relevé |
 |---|---|---|
-| V1 tests | verts | 662 sur 662 |
+| V1 tests | verts | 665 sur 665 |
 | V1 série de 300 parties | seuils C32 et C33 | tous tenus sur `a8e7d34` : `simulation-v1.md` |
 | V4 images en retard | ≤ 5 %, trente goules | Machine au calme : 0,6 à 3,3 % (`mesures-objets.md`), tenu. Machine occupée par d'autres travaux : 9 % puis 3,8 % en image allégée à 06 h 49, jusqu'à 80 % quand une autre page dessine en même temps. L'écran du porteur reste à mesurer |
 | V5 style commun | contrôle vert | `outils/style.test.ts` vert, décor, armes et goules |
-| V6 poids compressé | < 15 Mo | 15,09 Mo : **pas tenu**, allègement des images demandé aux objets |
+| V6 poids compressé | < 15 Mo | 13,69 Mo sur `da16b56` (15,09 avant l’allègement des images) |
 | V7 licences | chaque fichier de tiers | `licences-autres.txt` porte la source de chaque son, du corps et des mouvements ; un test compare la liste aux registres `SONS.md` et `ASSETS.md` et exige CC0 |
 | V8 mise en ligne | contrôles du flux | Dans une copie propre du commit : tests, construction, deux fichiers de licences présents, `version.txt` égal au commit, chemins relatifs. `npm ci` et l'envoi n'ont pas été lancés ; rien n'est publié |
