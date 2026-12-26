@@ -21,7 +21,11 @@ Pages de licence relues : <https://docs.ambientcg.com/license/> et <https://poly
 Aucun fichier venu d'ailleurs. Les images de matière (`src/style/images/`), les modèles et les images de lumière (`src/objets/modeles/`) sont calculés par les scripts de `outils/blender/style/` et `outils/blender/decor/`, sans photo ni modèle de départ. Il en va de même des trois armes (`armes.glb`, `armes.webp`) : formes redessinées d'après des cotes publiées (liens dans `recherche/objets-epoque-canton.md`), sans marque ni emblème.
 ## Animations des goules : sources examinées le 2026-12-26
 
-Demande du porteur : partir d'animations existantes à reporter sur le squelette des goules. Rien n'est encore téléchargé ; une ligne entrera dans le tableau pour chaque fichier retenu.
+Demande du porteur : partir d'animations existantes à reporter sur le squelette des goules. Retenu : Mesh2Motion, neuf fichiers (tableau suivant, puis les sources examinées).
+
+| Fichiers, dans `outils/blender/mouvements/` | Contenu | Adresse | Auteur | Licence, telle qu'affichée | Lue le | Ce qu'on en a fait |
+|---|---|---|---|---|---|---|
+| `zombie-walk.glb`, `zombie-run.glb`, `zombie-walk-3.glb`, `walk-large.glb`, `zombie-idle-2.glb`, `zombie-yell.glb`, `zombie-scratch.glb`, `two-handed-overhead-slam.glb`, `hit-chest.glb` | Mouvements seuls (marche, course, attente, cri, coup de griffe, frappe à deux mains, coup reçu), sans aucun corps | https://github.com/Mesh2Motion/mesh2motion-app, `static/assets/human/animations/`, état `342da14` | projet Mesh2Motion ; aucun auteur n'est nommé pour les mouvements (le code, non repris, est signé Scott Petrovic) ; une partie vient de Quaternius d'après le site | CC0 1.0, fichier `LICENSE-CC0.MD` du dépôt : « All 3d models, blend files, rigs, animations » | 2026-12-26 | reportés par `outils/blender/goules.py` sur notre squelette de 20 os : durées du jeu, pieds calés au sol, mâchoire ajoutée. Ils sont dans `goule-base.glb`, `goule-brute.glb` et leurs versions `-loin` ; les fichiers d'origine ne sont pas livrés avec le jeu |
 
 | Source | Licence, lue où | Ce qu'elle apporte | Peut entrer dans le dépôt |
 |---|---|---|---|
