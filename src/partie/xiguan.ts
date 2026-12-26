@@ -14,6 +14,7 @@
 // shortcut: le pourtour ne ferme que les bords du sol du rez-de-chaussée, et tout mur du plan y compte comme une fermeture quelle
 // que soit sa hauteur ; les bords d'étage restent ceux du plan. À revoir si les mesures de la carte (C11, C37) trouvent une sortie.
 import planDuPorteur from '../../docs/carte/Xiguan.json' with { type: 'json' }
+import objetsDuDecor from '../../outils/blender/decor/emplacements.json' with { type: 'json' }
 import { GRILLE, type Boite, type Decor, type Endroit, type Lieu, type Nature, type Pave, type SorteDeCassable, type Surface, type TypePave, type Volume } from './decor.ts'
 import { RAYON_LARGE } from './navigation.ts'
 
@@ -273,6 +274,13 @@ const AJOUTS: Bloc[] = [
 ]
 
 /**
+ * Les objets du décor (lits, étals, camion…), solides comme des caisses. Leur liste est celle de la session des objets, qui les
+ * dessine à ces places : ce qu'on voit et ce qui arrête restent d'accord.
+ * shortcut: un objet posé de biais compte pour le rectangle droit qui l'entoure, ses coins arrêtent donc dans le vide ; à découper s'il gêne en jeu.
+ */
+export const OBJETS: Bloc[] = objetsDuDecor.map(({ objet, min, size }, i) => piece(`objet_${objet}_${i}`, 'crate', min as Cotes, size as Cotes))
+
+/**
  * Le plan retouché. Le fichier du porteur n'est pas touché : tout se fait ici, au chargement.
  * - L'escalier D (accord du porteur du 2026-12-25, question 4 de `docs/E4_PROPOSITION.html`) : ses 24 marches tiennent en 9 m au
  *   lieu de 10, le haut inchangé, pour que les ennemis passent entre son pied et le mur de l'entrepôt.
@@ -289,6 +297,7 @@ export function retoucher(plan: Plan): Plan {
   const parts = [
     ...plan.parts.flatMap((b) => REFAITS[b.id] ?? [/^D_\d+$/.test(b.id) ? { ...b, min: [b.min[0]!, b.min[1]!, z(b.min[2]!)], size: [b.size[0]!, b.size[1]!, (b.size[2]! * 9) / longueur] } : b]),
     ...AJOUTS,
+    ...OBJETS,
   ]
   // 1 cm plus bas que le plancher : vu d'en dessous, au-dessus d'une porte, le bandeau ne partage aucune face avec lui.
   const bandeaux = parts

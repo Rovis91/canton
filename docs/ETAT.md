@@ -16,7 +16,7 @@ Section de la session d'assemblage (celle de E4). Cahier de la nuit : `docs/V1.m
 |---|---|---|
 | L'ouverture (trois lignes, descente au câble) ne passe qu'à la première partie de chaque visite ; un clic ou Espace passe chaque morceau | La revoir à chaque mort lasse | `ouverture` dans `src/jeu/main.ts` |
 | On commence face au quartier, dos à l'eau | On voit où aller ; avant, on regardait le canal | `VUE_DU_DEPART` dans `src/jeu/main.ts` |
-| Sept remarques courtes, une seule fois par visite (grue, panier, goules, chiffon orange, fût, ligne de crue, bruit) | Dire l'histoire sans arrêter le jeu | `REMARQUES` dans `src/jeu/histoire.ts` |
+| Sept remarques courtes, une seule fois par visite (grue, panier, goules, cadre orange, fût, ligne de crue, bruit) | Dire l'histoire sans arrêter le jeu | `REMARQUES` dans `src/jeu/histoire.ts` |
 | Volume de départ à 80 % | Assez fort pour l'entendre, de la marge au-dessus | `reglages` dans `src/jeu/main.ts` |
 | Image limitée à 2,3 millions de points | Au-delà, une carte graphique de portable passe sous 60 images par seconde | `ajuster` dans `src/jeu/affichage.ts` |
 

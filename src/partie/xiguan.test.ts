@@ -3,7 +3,7 @@ import { GRILLE, endroit, type Pave } from './decor.ts'
 import { creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, PAS, creerPartie } from './partie.ts'
 import { DECORS } from './decors.ts'
-import { LIEUX, PLAN, TEINTE_MARCHE, XIGUAN, decorDuPlan, retoucher, type Plan } from './xiguan.ts'
+import { OBJETS, LIEUX, PLAN, TEINTE_MARCHE, XIGUAN, decorDuPlan, retoucher, type Plan } from './xiguan.ts'
 
 const decor = decorDuPlan(PLAN)
 const min = (p: Pave, axe: 0 | 1 | 2) => p.centre[axe] - p.taille[axe] / 2
@@ -347,7 +347,7 @@ test('retouches : du toit-terrasse et de l’auberge haute, on saute dans la rue
   expect(navigation.chemin({ x: 28, y: 4.5, z: 55.2 }, { x: 44, y: 4.5, z: 55.2 })).toBeLessThan(17)
   navigation.liberer()
   // Ni balcon, ni poteau, ni garde-corps entre les deux façades : rien d'autre que la planche au-dessus de la rue.
-  const dansLaRue = retoucher(PLAN).parts.filter(({ min, size }) => min[0] < 40.7 && min[0] + size[0] > 31.3 && min[2] < 70 && min[2] + size[2] > 42 && min[1] + size[1] > 0.1)
+  const dansLaRue = retoucher(PLAN).parts.filter((b) => !OBJETS.includes(b)).filter(({ min, size }) => min[0] < 40.7 && min[0] + size[0] > 31.3 && min[2] < 70 && min[2] + size[2] > 42 && min[1] + size[1] > 0.1)
   expect(dansLaRue.map((b) => b.id)).toEqual(['Ouest'])
   expect(retoucher(PLAN).parts.filter((b) => /balcon|galerie|palier_|passerelle/.test(b.id))).toEqual([])
   // Le joueur la traverse en marchant.
@@ -355,5 +355,19 @@ test('retouches : du toit-terrasse et de l’auberge haute, on saute dans la rue
   for (let pas = 0; pas < 4 / PAS; pas++) partie.avancer({ ...COMMANDES_NEUTRES, avant: 1, lacet: -Math.PI / 2 })
   expect(partie.etat.joueur.x).toBeGreaterThan(42)
   expect(partie.etat.joueur.pieds).toBeCloseTo(4.5, 1)
+  partie.liberer()
+})
+
+test('objets du décor : solides à la place où ils sont dessinés, et le joueur s’arrête contre le camion du quai', async () => {
+  expect(OBJETS.length).toBeGreaterThan(100)
+  for (const { id, min, size } of OBJETS) {
+    const volume = XIGUAN.paves.filter((p) => p.type === 'caisse' && p.centre.every((c, axe) => c - p.taille[axe]! / 2 > min[axe]! - 1e-6 && c + p.taille[axe]! / 2 < min[axe]! + size[axe]! + 1e-6)).reduce((v, p) => v + p.taille[0] * p.taille[1] * p.taille[2], 0)
+    expect(volume, id).toBeCloseTo(size[0]! * size[1]! * size[2]!, 3)
+  }
+  const camion = OBJETS.find(({ id }) => id.includes('camion'))!
+  const partie = await creerPartie({ decor: XIGUAN, depart: { x: camion.min[0]! - 3, z: camion.min[2]! + camion.size[2]! / 2 }, ennemis: [] })
+  for (let pas = 0; pas < 120; pas++) partie.avancer({ ...COMMANDES_NEUTRES, avant: 1, lacet: -Math.PI / 2 })
+  expect(partie.etat.joueur.x).toBeLessThan(camion.min[0]!)
+  expect(partie.etat.joueur.x).toBeGreaterThan(camion.min[0]! - 1)
   partie.liberer()
 })
