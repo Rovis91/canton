@@ -22,7 +22,7 @@ export type Bruit = Arme | 'pas' | 'goule'
 
 const OREILLES: Ecouteur = { x: 0, y: 1.6, z: 0, lacet: 0 }
 /** Mètres par seconde. */
-const ALLURE: Record<Marcheur, number> = { joueur: 4, goule: 1.5 }
+const ALLURE: Record<Marcheur, number> = { joueur: 6, goule: 1.5 }
 const SOLS: Sol[] = ['pierre', 'bois', 'eau', 'sable']
 const TIC = 0.05
 /** D'où part la goule, et à combien elle frappe, en mètres. */
@@ -148,7 +148,7 @@ export function creerSituations(moteur: Moteur, dire: (texte: string) => void, a
       lancer(async (signal) => {
         await aller('rue', signal)
         const marcher = moteur.creerMarcheur(qui)
-        const metres = qui === 'joueur' ? 12 : 6
+        const metres = qui === 'joueur' ? 18 : 6
         for (const sol of SOLS) {
           dire(`${qui === 'joueur' ? 'Tu marches' : 'Une goule marche, à 4 m de toi,'} sur ${{ pierre: 'la pierre', bois: 'le bois', eau: 'l’eau', sable: 'le sable' }[sol]}`)
           for (let m = 0; m < metres; m += ALLURE[qui] * TIC) {

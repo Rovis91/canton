@@ -44,10 +44,10 @@ def tirs(*prises):
     return [[('couches', prise)] for prise in prises]
 
 
-def couche(source, debut, db=0, garde=0.1, chute=200, bas=None, vitesse=1.0):
+def couche(source, debut, db=0, garde=0.1, chute=200, bas=None, vitesse=1.0, retard=0.0):
     """Un tir ou un souffle : `db` par rapport à la première couche, intact `garde` secondes, puis `chute` dB perdus par seconde ;
-    `bas` : ne garde que ce qui est sous cette fréquence."""
-    return dict(source=source, debut=debut, db=db, garde=garde, chute=chute, bas=bas, vitesse=vitesse)
+    `bas` : ne garde que ce qui est sous cette fréquence ; `retard` : secondes après le début du son."""
+    return dict(source=source, debut=debut, db=db, garde=garde, chute=chute, bas=bas, vitesse=vitesse, retard=retard)
 
 
 SONS = {
@@ -88,8 +88,22 @@ SONS = {
     # Panier : la chaîne du palan, trois brassées en montant, trois en descendant
     'panier-monte-a': [[('fsd/386172', 0, 0.45), (None, 0.12), ('fsd/386172', 0, 0.45, 0.96), (None, 0.15), ('fsd/386172', 0, 0.6, 0.93)]],
     'panier-descend-a': [[('fsd/386173', 0, 0.55), (None, 0.05), ('fsd/386173', 0, 0.55, 0.95), (None, 0.08), ('fsd/386173', 0, 0.7, 0.9)]],
+    # Grenade à manche : cordon tiré, mèche, choc de métal et de bois, tombée dans l'eau, explosion et éclats qui retombent
+    'grenade-cordon-a': [[('couches', [couche('fsd/431533', 0.45, 0, 0.12, 100), couche('fsd/416286', 0.42, -8, 0.2, 60, retard=0.03)], 0.45)]],
+    'grenade-meche-a': [m('fsd/45650', 1.0, 4.9)],
+    'grenade-rebond-a': [[('couches', [couche('fsd/164220', 0.2, 0, 0.1, 60, vitesse=v), couche(bois, 0.0, -4, 0.05, 120, vitesse=w)], 0.35)] for bois, v, w in (('fsd/406272', 1.25, 0.9), ('fsd/406273', 1.4, 0.85), ('fsd/406272', 1.1, 0.75))],
+    'grenade-plouf-a': [[('couches', [couche('fsd/361030', 0.0, 0, 0.1, 30, vitesse=0.9), couche('fsd/364701', 0.0, -8, 0.5, 40)], 0.9)]],
+    'grenade-explosion-a': [[('couches', [couche('fsd/67469', 0.0, 0, 0.2, 40), couche('fsd/265623', 0.6, -1, 0.25, 40), couche('fsd/349267', 0.5, -12, 0.6, 20, retard=0.55, vitesse=1.3), couche('fsd/421154', 0.05, -18, 0.5, 40, retard=0.75)], 1.9)]],
+    # L'ouverture : la poulie qui roule sur son câble, et l'air qui passe
+    'tyrolienne-a': [[('couches', [couche('fsd/421154', 0.05, 0, 5, 20, vitesse=0.55), couche('fsd/180328', 0.05, 0, 5, 20, vitesse=1.5)], 5.6)]],
+    # Mailloche du gong : le geste (qui sert aussi à lancer), puis le coup dans un corps
+    'geste-a': [[('souffle', ('fsd/180328', d, d + 1.3), None, 5)] for d in (1.5, 4.7)],
+    'mailloche-goule-a': [[('couches', [couche('fsd/164585', 0.1, 0, 0.15, 60, vitesse=v), couche('fsd/148972', 0.18, -6, 0.1, 60, vitesse=v)], 0.45)] for v in (1, 1.12)],
     # Commande : un trait de crayon sur le papier du panier
     'papier-crayon-a': [m('fsd/335501', 0.15, 0.55)],
+    # Achat refusé : deux petits coups secs sur du bois. Livraison prise : on fouille le panier
+    'achat-refuse-a': [[('fsd/406274', 0, 0.12), (None, 0.05), ('fsd/406277', 0, 0.2)]],
+    'livraison-prise-a': [m('fsd/416286', 0.38, 1.35)],
     # Chute d'un corps
     'chute-corps-a': [m('fsd/346692', 0.4, 1.2), m('fsd/346693', 0.7, 1.6), m('fsd/346694', 0.35, 1.3), m('fsd/346695', 0.55, 1.2)],
     # Fond du monde : boucles (fin fondue dans le début)
@@ -170,12 +184,19 @@ def superposer(couches, duree=TIR):
         x *= 10 ** (-c['chute'] * np.maximum(0, np.arange(len(x)) / F - c['garde']) / 20)
         energie = np.sqrt((x**2).sum())
         repere = repere or energie
-        total[: len(x)] += x * repere / energie * 10 ** (c['db'] / 20)
+        r = int(c['retard'] * F)
+        x = x[: len(total) - r]
+        total[r : r + len(x)] += x * repere / energie * 10 ** (c['db'] / 20)
     return total
 
 
 def morceau(source, debut, fin=None, vitesse=1.0):
-    if source == 'couches':
+    if source == 'souffle':
+        # Un geste vif : un bout de vent accéléré, qui enfle et retombe.
+        nom, a, b = debut
+        x = lire(nom)[int(a * F) : int(b * F)]
+        x = (x - x.mean()) * np.hanning(len(x)) ** 2
+    elif source == 'couches':
         x = superposer(debut, fin or TIR)
     else:
         x = lire(source)[max(0, int(debut * F)) : int(fin * F)].copy()

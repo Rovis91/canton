@@ -26,7 +26,7 @@ export interface Son {
 /** Une goule plus proche que ça s'entend toujours (cahier, pilier 4 : on l'entend avant qu'elle frappe). */
 export const PRES = 10
 
-// Repères : un tir vers -22 (le fusil de chasse -18, un bidon -16), une goule qui va frapper -25, tes pas -40, le vent -54.
+// Repères : un tir vers -22 (le fusil de chasse -18, un bidon -16), une goule qui va frapper -25, tes pas -47, le vent -54.
 export const SONS = {
   'tir-pistolet': { niveau: -22, portee: 4, importance: 5, famille: 'tir' },
   'tir-chasse': { niveau: -18, portee: 6, importance: 5, famille: 'tir' },
@@ -53,6 +53,16 @@ export const SONS = {
   'panier-monte': { niveau: -34, portee: 6, importance: 5, famille: 'choc' },
   'panier-descend': { niveau: -34, portee: 6, importance: 5, famille: 'choc' },
   'papier-crayon': { niveau: -38, portee: 2, importance: 3, famille: 'pas' },
+  'achat-refuse': { niveau: -36, portee: 2, importance: 4, famille: 'choc' },
+  'livraison-prise': { niveau: -34, portee: 2, importance: 4, famille: 'pas' },
+  'grenade-cordon': { niveau: -38, portee: 2, importance: 5, famille: 'pas' },
+  'grenade-meche': { niveau: -38, portee: 3, importance: 7, famille: 'choc' },
+  'grenade-rebond': { niveau: -31, portee: 4, importance: 4, famille: 'choc' },
+  'grenade-plouf': { niveau: -33, portee: 4, importance: 5, famille: 'choc' },
+  'grenade-explosion': { niveau: -17, portee: 9, importance: 8, famille: 'tir' },
+  tyrolienne: { niveau: -34, portee: 2, importance: 5, famille: 'choc' },
+  geste: { niveau: -38, portee: 2, importance: 3, famille: 'pas' },
+  'mailloche-goule': { niveau: -28, portee: 3, importance: 5, famille: 'choc' },
   'chute-corps': { niveau: -32, portee: 3, importance: 3, famille: 'choc' },
   'fond-vent': { niveau: -54, portee: 1, importance: 0 },
   'fond-eau': { niveau: -45, portee: 4, importance: 0 },
@@ -62,7 +72,7 @@ export const SONS = {
   'rare-grincement': { niveau: -35, portee: 6, importance: 0, famille: 'choc' },
   'rare-animal': { niveau: -35, portee: 6, importance: 0, famille: 'voix' },
   'rare-orage': { niveau: -34, portee: 20, importance: 0 },
-  'vague-debut': { niveau: -30, portee: 1, importance: 8 },
+  'vague-debut': { niveau: -30, portee: 10, importance: 8 },
   'vague-fin': { niveau: -34, portee: 1, importance: 8 },
 } as const satisfies Record<string, Son>
 
