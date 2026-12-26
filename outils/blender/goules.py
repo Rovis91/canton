@@ -9,7 +9,7 @@
 # Options, après « -- » :  --planches <dossier> (images de contrôle)   --seule <nom> (une seule goule)
 #
 # La base suit le style commun à tout le jeu (docs/STYLE.md) : ni matière ni image dans son fichier, ses creux dans goule-base.webp à côté ;
-# contrôle :  node outils/style.ts personnage src/goules/modeles/goule-base.glb . Les trois autres portent encore leur matière et leur image.
+# contrôle :  outils/goules.test.ts, ou node outils/goules-etendre.ts <goule.glb> <nu.glb> puis node outils/style.ts personnage <nu.glb> . Les trois autres portent encore leur matière et leur image.
 #
 # Le fichier : y en haut, avant vers +z, pieds à y = 0 ; un maillage. 20 os : bassin, ventre, poitrine, cou, tete,
 # machoire, puis epaule, bras, avantbras, main, cuisse, jambe, pied en _g et _d. Mouvements : attente, marche, course (en boucle), alerte,
@@ -59,6 +59,9 @@ BRUTAL = {"eyes/*-eye-height1-incr": .8, "eyes/*-eye-height2-incr": .8, "eyes/*-
           "eyebrows/eyebrows-angle-down": 1, "chin/chin-width-incr": 1, "chin/chin-jaw-drop-incr": .8, "head/head-square": .7, "head/head-age-incr": .5,
           "mouth/mouth-angles-down": 1, "mouth/mouth-scale-horiz-incr": 1, "neck/neck-scale-horiz-incr": 1,
           "arms/r-upperarm-muscle-incr": 1, "arms/r-upperarm-shoulder-muscle-incr": 1, "arms/r-upperarm-fat-incr": .8, "arms/r-lowerarm-muscle-incr": 1, "arms/r-lowerarm-fat-incr": 1}
+# Le batteur de cuivre : le même mal, dans l'autre bras, sous un visage empâté et un ventre lourd.
+BATTEUR = {**{k.replace("arms/r-", "arms/l-"): v for k, v in BRUTAL.items() if k != "head/head-square"}, "head/head-round": .8, "head/head-fat-incr": .8, "cheek/*-cheek-volume-incr": .6,
+           "nose/nose-scale-horiz-incr": 1, "stomach/stomach-pregnant-incr": .8, "torso/measure-waist-circ-incr": .7}
 VIEILLE = {"cheek/*-cheek-volume-decr": 1, "cheek/*-cheek-bones-incr": .6, "head/head-age-incr": 1, "head/head-oval": .6, "eyes/*-eye-height1-incr": .9, "eyes/*-eye-height2-incr": .9,
            "eyes/*-eye-height3-incr": .9, "eyes/*-eye-scale-incr": .6, "eyes/*-eye-bag-incr": 1, "mouth/mouth-lowerlip-volume-decr": 1, "mouth/mouth-upperlip-volume-decr": 1,
            "mouth/mouth-angles-down": .8, "chin/chin-width-decr": .8, "nose/nose-scale-vert-incr": .5, "neck/neck-scale-horiz-decr": .8}
@@ -109,6 +112,12 @@ GOULES = {
                   teintes=dict(peau="peau-plombee", chemise="brun", pantalon="coton-noir", ceinture="corde"),
                   tenue=dict(cou=(26, 0, 0), tete=(-16, 6, -4), bras=(-8, 16, 0), avantbras=(-22, 0, 0), epaule_d=(0, 6, 0), epaule_g=(0, -4, 0)),
                   allure=dict(marche=(42,), course=(24,)), marche=(0.6, 1.8), course=(1.8, 3.4)),
+    # un batteur de cuivre des ateliers, la seconde silhouette de la brute : chemise aux manches roulées, tablier de cuir, tous ses cheveux,
+    # le ventre lourd ; les plaques lui ont pris le bras gauche.
+    "batteur": dict(seul=True, mouvements=dict(attente=BASE["attente"]), taille=2.05, coiffe="courte", plaques=.6, plaques_bras="_g", chiffon=None, graine=57, visage=BATTEUR, pied=.72, bouffant=1.0,
+                    genere=dict(gender=1.0, age=.7, muscle=.8, weight=1.0, proportions=.3, height=.58), tris=(6000, 12000), octets=1_500_000, ourlet=.12, plis=.6,
+                    triangles=dict(tete=1500, cheveux=400, main=850, pied=450, peau=1500, chemise=1900, pantalon=1600), affine="pantalon",
+                    teintes=dict(peau="peau-plombee", chemise="coton-ecru", tablier="cuir", pantalon="coton-noir", ceinture="corde")),
 }
 TEINTES = dict(lin="#9C947D", chaussure="#22221F", semelle="#8A8474", orange="#E8833A", plaque="#CFC4A6", cheveux="#1B1A18",
                oeil="#D9D8CC", boue="#5A4B38", tache="#33382B", bouton="#2E2620")
@@ -787,8 +796,17 @@ def generer(nom, c):
     style.habiller(corps, [pieces[list(PIECES)[p.material_index]] for p in me.polygons], usure=np.round(usure * 64) / 64, ton=np.round(ton * 64) / 64)
     for nom_ in ("UVMatiere", "UVLumiere"):
         arrondir(me.uv_layers[nom_].data, "uv", 2)
-    style.cuire_creux(corps, os.path.join(SORTIE, f"goule-{nom}.webp"), "personnage-loin" if c["loin"] else "personnage")
+    # Les creux se cuisent membres écartés : collés, les cuisses et les bras se faisaient des taches noires qui restaient quand elle court.
     corps.modifiers.new("squelette", "ARMATURE").object = ao
+    ecartes = [(ao.pose.bones[n_ + l], s_) for n_, a_ in (("cuisse", 28), ("bras", 35)) for l, s_ in (("_g", -a_), ("_d", a_))]
+    for pb, degres in ecartes:
+        q0 = pb.bone.matrix_local.to_quaternion()
+        pb.rotation_mode = "QUATERNION"
+        pb.rotation_quaternion = q0.conjugated() @ Euler((0, math.radians(degres), 0)).to_quaternion() @ q0
+    vl.update()
+    style.cuire_creux(corps, os.path.join(SORTIE, f"goule-{nom}.webp"), "personnage-loin" if c["loin"] else "personnage")
+    for pb, _ in ecartes:
+        pb.rotation_quaternion = (1, 0, 0, 0)
     for o in (corps, corps.data, ao, arm):  # les réglages que le générateur laisse sur ses objets n'ont rien à faire dans le fichier
         for k in [pr.identifier for pr in o.bl_rna.properties if pr.identifier.startswith(("MPFB_", "Mh"))]:
             o.property_unset(k)

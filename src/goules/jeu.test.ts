@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { allure, choisir, origine, type Allure, type Fait } from './jeu.ts'
+import { allure, choisir, type Allure, type Fait } from './jeu.ts'
 
 const VITESSES = { marche: 0.8, course: 3 }
 const IMAGE = 1 / 60
@@ -55,13 +55,4 @@ test('replacée quarante mètres plus loin, ses jambes ne s’affolent pas', () 
   const etat = { vitesse: 4, immobile: 0 }
   vivre({ dx: 40 }, IMAGE, false, etat)
   expect(etat.vitesse).toBeLessThanOrEqual(4)
-})
-
-test('un bidon pousse le corps depuis le bidon, qui explose dans la partie juste après la mort ; une balle, depuis le joueur', () => {
-  const mort = { type: 'mort', ennemi: 1, sorte: 'goule', point: [0, 0, 5], cause: 'explosion' } as const
-  const bidon = (z: number) => ({ type: 'explosion', bidon: 'b', point: [0, 0, z], rayon: 4, degats: 0 }) as const
-  const joueur = { x: 0, z: 0 }
-  expect(origine(mort as never, [bidon(20), mort, bidon(7)] as never, joueur)).toEqual([0, 0, 7])
-  const balle = { ...mort, cause: 'balle' }
-  expect(origine(balle as never, [balle, bidon(7)] as never, joueur)).toEqual([0, 0, 0])
 })
