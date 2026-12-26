@@ -64,6 +64,7 @@ export type Brancher = (socle: Socle) => Promise<Module>
 const MODULES: Record<string, () => Promise<{ brancher: Brancher }>> = {
   decor: () => import('../objets/brancher.ts'),
   son: () => import('../son/brancher.ts'),
+  goules: () => import('../goules/brancher.ts'),
 }
 
 /** Au-delà, un module qui ne répond pas est laissé de côté : une connexion lente charge les 14 Mo du jeu en moins. */

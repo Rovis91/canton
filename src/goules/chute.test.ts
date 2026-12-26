@@ -95,6 +95,14 @@ test.each([['de face', [0, 0, -1]], ['de dos', [0, 0, 1]], ['de côté', [-1, 0,
   // Une butée cède un instant sous un choc (§ B.2 de la note) : dix degrés de marge.
   expect(genou).toBeGreaterThan(-0.18)
   expect(coude).toBeLessThan(0.18)
+  // À terre, le corps ne se vrille pas : hanches, dos, cou et épaules restent près de ce que leurs butées permettent (30° de marge).
+  for (const { os, parent, butees } of description.articulations) {
+    if (!butees) continue
+    const q = (n: string) => new Quaternion().copy(chute.corps.get(n)!.rotation())
+    const relatif = q(parent).invert().multiply(q(os))
+    const permis = 2 * Math.acos(Math.min(1, butees.reduce((c, b) => c * Math.cos(Math.max(-b[0], b[1]) / 2), 1)))
+    expect(2 * Math.acos(Math.min(1, Math.abs(relatif.w))), os).toBeLessThan(permis + Math.PI / 6)
+  }
   const formes = chute.formes()
   // Aucune forme ne s'enfonce de plus de 5 cm dans le sol.
   for (const forme of formes) expect(plusBas(forme), forme.os).toBeGreaterThan(-0.05)

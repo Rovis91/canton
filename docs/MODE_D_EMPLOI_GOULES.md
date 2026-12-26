@@ -19,7 +19,9 @@ Tout est dans la colonne de gauche. À droite, la goule : glisse la souris pour 
 | Mort | elle tombe, poussée par un tir venu de face, de dos ou de côté (à choisir avant) |
 | Relever | la remettre debout |
 | Voir les volumes de la chute | en orange, les formes qui tombent ; en bleu, la boîte que le corps laisse au sol |
-| Jour gris, Pénombre | changer la lumière |
+| Jour gris, Pénombre | changer la lumière (la goule de base n'y réagit pas encore : seul le fond change) |
+| Une arme du décor à côté | poser le fusil de chasse près d'elle, pour juger qu'ils vont ensemble |
+| Voir le visage | s'approcher, face à son regard |
 | Trente goules | trente à la fois, la moitié marche, l'autre court |
 
 ## Quoi regarder
@@ -45,5 +47,5 @@ Tout est dans la colonne de gauche. À droite, la goule : glisse la souris pour 
 
 - **Les lumières et le fond sont ceux de cette page**, pas ceux du jeu : ils servent à comparer les goules, pas à juger l'ambiance.
 - **Dans une chute, les membres ne se touchent pas entre eux** : un bras peut traverser le torse. Ils ne touchent que le sol.
-- **Le corps est arrêté au bout de cinq secondes au plus**, même s'il bouge encore un peu : environ une chute sur dix.
+- **Seule la goule de base est refaite.** Rapide, résistante et brute sont encore celles que tu as refusées : ne les juge pas.
 - **Je n'ai pas pu juger** la fluidité ni les images par seconde : mon navigateur d'essai tournait au ralenti. Tes chiffres font foi.
