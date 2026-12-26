@@ -28,6 +28,7 @@ Le 2026-12-26, dans le jeu, par son propre bouton « Mesurer les images en retar
 | 6 h 21 à 6 h 24 | travaux d'autres sessions | 1,6 %, 1,5 %, 1,8 %, 24,1 % | 0,5 % |
 | 6 h 30 à 6 h 33 | processeur à 100 % (simulation de parties) | 16,4 %, 64,7 %, 15,6 % | 5,9 % |
 
+- Après l'allègement (`b39229b`), aucune mesure au calme : de 7 h 00 à 7 h 04, un autre navigateur prenait la moitié de la carte graphique. En alternant quatre fois la version d'avant et celle d'après, 41 à 74 % contre 23 à 74 % : pas d'écart net. À refaire au calme.
 - **Le seuil est tenu quand la machine ne fait rien d'autre.** Occupée, elle ne le tient plus : le processeur et sa puce graphique se partagent la même énergie et la même mémoire.
 - Image allégée : 1462 × 822 points, sans pluie, sans lointain, sans nouveaux reflets, matières vues de biais lues une fois. Le jeu la propose en pause et la met seul s'il saccade.
 - 66 appels de dessin au plus, 1,33 million de triangles au plus, 64 formes et 44 images en mémoire de la carte. Côté processeur, une image se prépare en 2 à 3 ms.
