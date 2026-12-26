@@ -1,6 +1,6 @@
 # Chinois à relire
 
-Tous les mots chinois de l'interface, en caractères traditionnels, écrits sans relecteur. **À faire relire par quelqu'un qui lit le chinois, avant toute publication.** Le jeu se passe à Canton : le ton voulu est celui de papiers et d'affiches anciens, pas d'un logiciel.
+Tous les mots chinois de l'interface, en caractères traditionnels, écrits sans relecteur. **Le porteur a décidé de ne pas les faire relire (2026-12-26) ; la liste reste au cas où quelqu'un signale une faute.** Le jeu se passe à Canton : le ton voulu est celui de papiers et d'affiches anciens, pas d'un logiciel.
 
 Pour le relecteur : le mot dit-il bien la même chose que le français ? Est-il naturel ? Y a-t-il un double sens gênant ?
 

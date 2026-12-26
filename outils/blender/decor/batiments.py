@@ -279,7 +279,9 @@ def escalier(nom, long, d, mat, large=2.6, n=24):
 def rampe_a_main(r, nom, s, b, long, d, mat, nez):
     """Un bord d'escalier : des montants d'aplomb et deux lisses dans la pente, à 1,05 m des nez. Bois chez les familles, tube de fer à l'entrepôt,
     dés de granit et bois ailleurs. Une lisse sur trois a cédé ; une a été refaite au bambou."""
-    x, z0, z1 = s * (b - 0.05), long / 2 - 0.95, -long / 2 + 0.06
+    # Le premier montant est là où la rambarde de la carte arrête le corps : un mètre après le pied dans la pente, moins ce que son haut avance.
+    A = math.atan2(ETAGE, long)
+    x, z0, z1 = s * (b - 0.05), long / 2 - math.cos(A) * (1 - 1.05 * math.sin(A)), -long / 2 + 0.06
     m = max(3, round((z0 - z1) / 1.7))
     au = lambda k: z0 + (z1 - z0) * k / m
     fer = mat == 'beton'
