@@ -3,7 +3,7 @@
 Une seule fonction, `brancher` (`src/son/brancher.ts`), au format du contrat `src/jeu/modules.ts`. Elle lit la partie et en tire tout ce qu'on entend.
 
 1. Dans `src/jeu/modules.ts` : `const MODULES = { son: () => import('../son/brancher.ts') }`.
-2. Dans `src/jeu/main.ts`, retirer `creerSon` et ses appels (`demarrer`, `volume`, `tir`), sinon chaque tir s'entend deux fois. `src/jeu/son.ts` peut partir. **Garder `src/jeu/tir.wav`** : le porteur refuse qu'on remplace le tir du pistolet, le module le joue avec l'écho de la zone.
+2. Dans `src/jeu/main.ts`, retirer `creerSon` et ses appels (`demarrer`, `volume`, `tir`), sinon chaque tir s'entend deux fois. `src/jeu/son.ts` peut partir. Le tir du pistolet est `tir-pistolet-a`.
 
 - Pause, « Rejouer », mesure et volume passent par le contrat. Après la mort, le son finit sa phrase deux secondes, puis se tait.
 - En panne, il se tait et laisse passer l'erreur : le jeu le débranche et continue.
@@ -32,12 +32,12 @@ Une seule fonction, `brancher` (`src/son/brancher.ts`), au format du contrat `sr
 - Une ligne libre ou un mur entre la source et le joueur se lisent dans les pavés `mur`, `dalle` et `travee` du décor. Une barricade n'est pas un mur : on entend à travers.
 - La brute a la voix d'une goule, plus grave et plus forte ; la sprinteuse, si elle entre, plus aiguë (`TIMBRES`).
 - Douze voix au plus. Quand tout est pris, le moins important cède, jamais le bruit qui prévient ; le souffle d'un ennemi à plus de 40 m et ses pas à plus de 30 m ne prennent pas de voix.
-- Rien pour un achat refusé, ni pour les boutons du menu.
+- Rien encore pour un achat refusé ni pour la prise d'une livraison. Rien pour les boutons du menu : le son est suspendu tant qu'on ne joue pas.
 - Pas de musique : « jamais » (porteur).
 
 ## Changer un choix
 
-- Candidat joué : `CHOIX_DU_JEU`, dans `jeu.ts`. Pour le pistolet A de la page d'écoute, y retirer `'tir-pistolet': 'jeu'`.
+- Candidat joué : `CHOIX_DU_JEU`, dans `jeu.ts`.
 - Écho plus fort ou plus faible partout : `moteur.doserEcho`, 1 au départ.
 
 ## Le jour où les goules donnent leur animation
