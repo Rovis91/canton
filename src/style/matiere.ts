@@ -28,8 +28,6 @@ export const reglages = {
   usure: { value: SHADER.usure },
   vert: { value: SHADER.vert },
   obscurite: { value: SHADER.obscurite },
-  /** Les tailles de graveur dans les ombres (porteur, 2026-12-26 : « Garder la légère »). 0 : aucune, et rien n'est calculé. */
-  gravure: { value: SHADER.gravure },
   temps: { value: 0 },
   /** L'œil qui s'habitue : par combien toute l'image est éclaircie. 1 dehors, plus dans une salle (`habituer`). */
   oeil: { value: 1 },
@@ -68,29 +66,6 @@ export function habituer(ouvert: number, jour: number, dt: number) {
   const voulu = Math.min(plus, Math.max(1, (plein / Math.max(jour, 1e-3)) ** force))
   return voulu + (ouvert - voulu) * Math.exp(-dt / (voulu > ouvert ? ombre : clair))
 }
-
-/** Des traits de graveur, tracés par la matière elle-même sur la surface : ils ne glissent ni quand on bouge ni quand un corps marche, et ne
- *  demandent pas de seconde passe. Plus épais à l'ombre, croisés dans le noir ; le clair remonte d'autant. */
-const GRAVURE = /* glsl */ `
-uniform float gravure;
-// Des traits le long de c, espacés d'environ 'pas' points à toute distance : un trait sur deux s'efface quand ils se resserrent. 'tremble' ne
-// touche pas à l'écartement : mesuré avec lui, il sautait d'un point à l'autre et l'image scintillait.
-float traits(float c, float tremble, float pas, float noir) {
-  float g = max(length(vec2(dFdx(c), dFdy(c))), 1e-6), n = log2(g * pas), s = exp2(floor(n)), reste = fract(n), k = (c + tremble) / s, rang = floor(k + 0.5); // les traits sur les rangs entiers : ceux qui restent gardent leur place quand s double
-  float large = noir * (mod(rang, 2.0) > 0.5 ? 1.0 - reste : 1.0) * mix(1.0, 2.0, reste) * 0.5, bord = g / s;
-  return min(1.0, large / bord) * (1.0 - smoothstep(large - bord, large + bord, abs(k - rang) * 2.0));
-}
-// p : le point sur la surface, en mètres ; n : son côté ; grain : le relief de la matière, qui fait trembler l'ombre ; rase : 1 au bord d'une forme ronde.
-vec3 graver(vec3 c, vec3 p, vec3 n, float grain, float tremble, float rase, float part) {
-  vec3 e = pow(max(c, 0.0), vec3(1.0 / 2.2));
-  bool sol = abs(n.y) > 0.75;
-  float a = dot(p, sol ? vec3(0.92, 0.0, 0.38) : vec3(0.12, 0.97, 0.12));
-  float b = dot(p, sol ? vec3(-0.38, 0.0, 0.92) : abs(n.x) > abs(n.z) ? vec3(0.0, 0.6, 0.8) : vec3(0.8, 0.6, 0.0));
-  float ombre = 1.0 - smoothstep(0.03, 0.62, dot(e, vec3(0.3, 0.6, 0.1)) + 0.05 * grain);
-  float encre = max(traits(a, tremble, 7.0, ombre * 0.80), traits(b, tremble, 9.0, smoothstep(0.72, 1.0, ombre) * 0.6));
-  encre = max(encre * part, 0.5 * rase) * gravure;
-  return pow(mix(mix(e, mix(e * 1.16 + 0.015, e, smoothstep(0.6, 0.85, e)), gravure), e * 0.55, encre), vec3(2.2));
-}`
 
 const REFLET = /* glsl */ `
 uniform samplerCube reflet;
@@ -238,7 +213,6 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
         varying vec3 vSondes[6];
       #endif
       ${ETALONNAGE}
-      ${GRAVURE}
       ${REFLET}
       // Les pentes sont données : une matière qui ne se verrait pas (dessous intact, pas de mousse) n'est alors pas lue du tout.
       vec2 penteX, penteY;
@@ -380,23 +354,7 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
             image += refleter(vPos, reflect(regard, n), 3.5) * f * (0.35 + 0.65 * haut.a) * clamp(clarte, 0.0, 1.0);
           }
         #endif
-        image = etalonner(image);
-        if (gravure > 0.0) {
-          float rase = 0.0, part = 1.0;
-          #ifdef MOBILE
-            vec3 lieu = vMasque / 3.2, cote = normalize(cross(dFdx(lieu), dFdy(lieu)) + 1e-9); // la pièce au repos : ses traits la suivent
-          #else
-            vec3 lieu = vPos, cote = n;
-          #endif
-          #ifdef LISSE
-            rase = smoothstep(0.70, 0.95, 1.0 - abs(dot(n, regard))); // le trait de contour des corps
-          #endif
-          #ifdef PAPIERS
-            part = 0.5; // une affiche doit rester lisible
-          #endif
-          image = graver(image, lieu, cote, haut.a - 0.5, (fin.r - 0.5) * 0.002, rase, part);
-        }
-        gl_FragColor = vec4(image, 1.0);
+        gl_FragColor = vec4(etalonner(image), 1.0);
         #include <colorspace_fragment>
       }`,
   })
