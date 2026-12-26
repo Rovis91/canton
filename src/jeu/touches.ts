@@ -31,6 +31,12 @@ export function commandeChiffre(rang: number | null, listeAffichee: boolean) {
 /** Le rang de l'arme que donne un cran de molette : la suivante des armes portées vers le bas (cran 1), la précédente vers le haut (-1), en boucle. */
 export const rangDeMolette = (enMain: number, portees: number, cran: number) => (enMain + cran + portees) % portees
 
+/** Un cran de molette, barricade en main. */
+const CRAN = Math.PI / 12
+
+/** L'orientation de la barricade en main : de face pour le joueur, au cran près, tournée de `crans` ; deux pièces s'alignent donc entre elles et avec les murs. */
+export const lacetDePose = (vue: number, crans: number) => (Math.round(vue / CRAN) + crans) * CRAN
+
 /** Commandes du clavier d'après les codes des touches tenues. */
 export function commandesClavier(tenues: ReadonlySet<string>) {
   const tenue = (action: Action) => [...tenues].some((code) => TOUCHES[code] === action)

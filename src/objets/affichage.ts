@@ -17,7 +17,13 @@ const PRESENTOIR = new THREE.Vector3(63.6, 1.45, 7.7)
 const ETAT: EtatDesObjets = {
   pas: 0,
   moment: 'intermede',
-  emplacements: Object.keys(XIGUAN.emplacements!).map((nom, i) => ({ nom, solidite: 1, touche: false, etat: nom === 'porteDeLaHalle' || nom === 'tasDeLaRue' ? 'vide' : i % 2 ? 'abimee' : 'intacte' })),
+  emplacements: [
+    ...Object.keys(XIGUAN.emplacements!).map((nom, i) => ({ nom, volume: XIGUAN.emplacements![nom]!, solidite: 1, touche: false, etat: nom === 'porteDeLaHalle' || nom === 'tasDeLaRue' ? ('vide' as const) : i % 2 ? ('abimee' as const) : ('intacte' as const) })),
+    // Les deux kits, chacun dans ses trois états, sur le quai.
+    ...(['intacte', 'abimee', 'vide'] as const).flatMap((etat, i) =>
+      [{ x: 47 }, { x: 58, sorte: 'mur' as const }].map(({ x, sorte }) => ({ nom: `kit-${x + i}`, volume: { centre: [x + 3.6 * i, 1.5, 13] as Trio, taille: [3, 3, 0.4] as Trio }, solidite: 1, touche: false, etat, posee: true as const, ...(sorte && { sorte }) })),
+    ),
+  ],
   bidons: Object.entries(XIGUAN.bidons!).map(([nom, { centre: [x, , z] }], i) => ({ nom, x, z, pieds: 0, etat: (['pose', 'pose', 'allume', 'explose'] as const)[i]! })),
   boites: [{ x: 61.6, z: 9, pieds: 0 }],
   panier: { arrivee: ['kit'] },

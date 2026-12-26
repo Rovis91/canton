@@ -1,9 +1,10 @@
 // La partie : toute la logique du jeu, avancée pas à pas, sans affichage (ADR 0001).
 import { GRENADE, creerGrenades, type EtatGrenade, type EvenementGrenade } from '../grenade/grenade.ts'
 import { ARTICLES, ATOUTS, GRENADES, KITS_PAR_COMMANDE, type Article, type Atout, type PointDAchat } from './achats.ts'
+import { viserLaPose, type Apercu, type DemandeDePose } from './pose.ts'
 import { atteintVolume, creerCorpsACorps } from './corpsACorps.ts'
 import { creerConstruction, prixDuGeste } from './construction.ts'
-import { MEME_NIVEAU, STAND_DE_TIR, distanceAuRayon, horsDuDecor, type Decor, type SorteDeCassable, type Volume } from './decor.ts'
+import { MEME_NIVEAU, STAND_DE_TIR, auPlusPres, distanceAuRayon, horsDuDecor, type Decor, type SorteDeCassable, type Volume } from './decor.ts'
 import { ARMES, PART_BOITE, creerArme, type EtatArme, type NomArme } from './arme.ts'
 import { DEPLACEMENT, acceleration, versVitesse, vitesseDeSaut } from './deplacement.ts'
 import { DIFFICULTES, type Difficulte } from './difficulte.ts'
@@ -46,6 +47,10 @@ export interface Commandes {
   lancer: boolean
   /** Tenue une demi-seconde, l'intermède finit et la vague commence : pour les essais et les décors sans gong, aucune touche ne la donne. */
   ecourter: boolean
+  /** L'objet qu'il s'apprête à poser, et son orientation ; null : aucun. L'arme à feu se tait tant qu'il l'a en main. */
+  apercu: DemandeDePose | null
+  /** Le poser là où il se voit, si rien ne l'empêche. */
+  poser: boolean
   /** Touche tenue devant un emplacement, pendant l'intermède : au bout de la durée de pose, la barricade est posée ou réparée. */
   interagir: boolean
   /** Prendre en main l'arme portée de ce rang (`Etat.arme.portees`) : 0 le pistolet, puis les armes payantes. Sans effet s'il n'y en a pas. */
@@ -71,6 +76,8 @@ export const COMMANDES_NEUTRES: Commandes = {
   frapper: false,
   lancer: false,
   ecourter: false,
+  apercu: null,
+  poser: false,
   interagir: false,
   prendre: null,
   acheter: null,
@@ -110,6 +117,9 @@ export type Evenement =
 
 /** Ce qui se tient sur un emplacement : rien, ou une barricade et ce qu'il lui reste de solidité. */
 export interface EtatEmplacement extends Barricade {
+  volume: Volume
+  /** Posée par le joueur, là où il a voulu : elle n'est pas dans le décor. */
+  posee?: true
   /** Elle vient de recevoir un coup. */
   touche: boolean
   /** L'emplacement porte un cassable de cette sorte, pas une barricade : debout dès le début, il ne se pose ni ne se répare. */
@@ -120,10 +130,9 @@ export interface EtatEmplacement extends Barricade {
 export interface Invite {
   emplacement: string
   action: 'poser' | 'reparer'
-  /** 0 avec la commande au panier : la pose se paie d'un kit. */
   prix: number
-  /** Ce qui empêche le geste : on ne construit qu'entre les vagues ; le joueur est dans le volume (« Recule pour poser ») ; il n'a pas assez d'argent, ou pas de kit. */
-  refus: 'vague' | 'dedans' | 'tropCher' | 'sansKit' | null
+  /** Ce qui empêche le geste : on ne construit qu'entre les vagues ; le joueur est dans le volume (« Recule pour poser ») ; il n'a pas assez d'argent. */
+  refus: 'vague' | 'dedans' | 'tropCher' | null
   /** La part du geste déjà faite, de 0 à 1, tant que la touche est tenue. */
   geste: number
 }
@@ -170,6 +179,8 @@ export interface Etat {
    * emplacement, et devant une barricade intacte.
    */
   invite: Invite | null
+  /** L'objet que le joueur s'apprête à poser, là où il se poserait ; null : aucun en main. */
+  apercu: Apercu | null
   /** Numéro de la vague en cours, ou de la dernière finie pendant l'intermède qui la suit ; 0 avant la première. */
   vague: number
   /** La partie commence par un intermède, puis alterne vague et intermède. */
@@ -257,7 +268,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     for (const [rang, vague] of difficulte.vagues.entries())
       for (const entree of vague.entrees)
         if (!entrees[entree]) throw new Error(`Le décor « ${decor.nom ?? 'sans nom'} » n'a pas l'entrée de rang ${entree} que cite la vague ${rang + 1} du préréglage « ${difficulte.nom} »`)
-  const ennemis = creerEnnemis(navigation, physique.lancerRayon, entrees, decor.emplacements, { goule: goule.degats, brute: brute.degats })
+  /** Le volume de chaque barricade et cassable, par son nom : ceux du décor, puis les pièces posées. */
+  const volumes = Object.fromEntries(emplacements)
+  const PREMIER_BIDON = emplacements.length
+  const ennemis = creerEnnemis(navigation, physique.lancerRayon, entrees, volumes, { goule: goule.degats, brute: brute.degats })
   const hasard = options.hasard ?? creerHasard(options.graine ?? 1)
   const arme = creerArme(hasard)
   const corpsACorps = creerCorpsACorps(difficulte.corpsACorps.delai)
@@ -309,9 +323,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     kits: options.kits ?? 0,
     reserveDeGrenades: GRENADES.depart,
     grenades: [],
-    emplacements: emplacements.map(([nom]) => ({ nom, solidite: 0, etat: 'vide', touche: false, ...(decor.cassables?.[nom] && { cassable: decor.cassables[nom] }) })),
+    emplacements: emplacements.map(([nom, volume]) => ({ nom, volume, solidite: 0, etat: 'vide', touche: false, ...(decor.cassables?.[nom] && { cassable: decor.cassables[nom] }) })),
     bidons: bidons.map(([nom, { centre, taille }]) => ({ nom, x: centre[0], z: centre[2], pieds: centre[1] - taille[1] / 2, etat: 'pose' })),
     invite: null,
+    apercu: null,
     vague: 0,
     moment: 'intermede',
     compteARebours: PAS_INTERMEDE,
@@ -400,10 +415,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   etat.liste = lister()
 
   const vagues = creerVagues(etat, difficulte, entrees, ennemis)
-  const construction = creerConstruction(etat, emplacements, difficulte, physique, navigation, (prix) => depenser(prix, true), !!decor.pointsDAchat?.panier, decor.cassables)
+  const construction = creerConstruction(etat, emplacements, difficulte, physique, navigation, (prix) => depenser(prix, true), decor.cassables)
   for (const nom of options.barricades ?? []) construction.dresser(nom)
   etat.invite = construction.inviter()
-  for (const rang of bidons.keys()) physique.barricade(emplacements.length + rang, true)
+  for (const rang of bidons.keys()) physique.barricade(PREMIER_BIDON + rang, true)
 
   /** Un ennemi tué : son gain, et peut-être une boîte de munitions là où il est mort. */
   function tuer({ id, type, corps }: { id: number; type: TypeEnnemi; corps: { x: number; z: number; pieds: number } }, cause: Exclude<Cause, 'ennemi'>, zone: Zone | null, direction: Triplet) {
@@ -455,7 +470,6 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
    * toute barricade les points que `retire` donne pour leur place, et allume les bidons qu'elle atteint. Rend ceux du joueur.
    */
   function souffler(centre: Triplet, signal: number, retire: (cible: Triplet) => number) {
-    const auPlusPres = ({ centre: c, taille }: Volume) => c.map((v, axe) => Math.min(Math.max(centre[axe]!, v - taille[axe]! / 2), v + taille[axe]! / 2)) as Triplet
     for (const mort of ennemis.souffler(retire)) {
       const vers: Triplet = [mort.corps.x - centre[0], mort.corps.pieds + TYPES[mort.type].hauteur / 2 - centre[1], mort.corps.z - centre[2]]
       const l = Math.hypot(...vers) || 1
@@ -465,10 +479,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     const recus = retire([etat.joueur.x, etat.joueur.pieds + HAUTEUR_JOUEUR / 2, etat.joueur.z])
     if (recus > 0) blesser(recus, signal)
     for (const [cible, v] of emplacements) {
-      const points = retire(auPlusPres(v))
+      const points = retire(auPlusPres(centre, v))
       if (points > 0 && construction.abimer(cible, points)) tomber(cible, 'explosion')
     }
-    for (const [autre, v] of bidons) if (retire(auPlusPres(v)) > 0) allumer(autre, 'explosion')
+    for (const [autre, v] of bidons) if (retire(auPlusPres(centre, v)) > 0) allumer(autre, 'explosion')
     return recus
   }
   /**
@@ -479,7 +493,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     const [nom, volume] = bidons[rang]!
     const { rayon, degats } = difficulte.bidon
     etat.bidons[rang]!.etat = 'explose'
-    physique.barricade(emplacements.length + rang, false)
+    physique.barricade(PREMIER_BIDON + rang, false)
     vagueDuJournal.casses.push({ nom, cause: meches.get(nom)!.cause })
     meches.delete(nom)
     // Le souffle part de 5 cm au-dessus du bidon : son propre volume, encore là pour les rayons de ce pas, ne l'arrête pas.
@@ -579,7 +593,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
 
   return {
     etat,
-    avancer({ avant, droite, lacet, tangage, sprint, saut, tir: gachette, viser, recharger, frapper, lancer, ecourter, interagir, prendre, acheter: rang, retirer: rangOte, valider: payer }, tetes) {
+    avancer({ avant, droite, lacet, tangage, sprint, saut, tir: gachette, viser, recharger, frapper, lancer, ecourter, apercu, poser, interagir, prendre, acheter: rang, retirer: rangOte, valider: payer }, tetes) {
       if (etat.finie) return
       etat.evenements = []
       const p = DEPLACEMENT
@@ -613,7 +627,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         if (gong) etat.evenements.push({ type: 'gong', point: [...decor.gong!.centre] })
       }
       const prises = corpsACorps.occupe() || enGeste
-      const tir = gachette && !prises
+      const tir = gachette && !prises && !apercu
       // Le tir part des yeux.
       const balles = arme.avancer({ tir, viser, recharger: recharger && !prises, prendre, lacet, tangage, rechargement: etat.atouts.includes('mainsSures') ? ATOUTS.mainsSures.rechargement : 1 })
       if (balles) {
@@ -696,9 +710,20 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         // Les munitions lâchées pendant la vague précédente disparaissent à la fin de l'intermède qui l'a suivie.
         etat.boites = []
         morts = []
+        construction.dresserLePlan()
       }
       const construit = construction.construire(interagir)
       if (construit) vagueDuJournal.constructions.push(construit)
+      etat.apercu = apercu && viserLaPose(physique, decor, etat.joueur, { lacet, tangage }, HAUTEUR_YEUX, apercu)
+      if (etat.apercu) etat.apercu.refus = construction.refuser() ?? etat.apercu.refus
+      if (poser && etat.apercu?.refus === null) {
+        const { volume } = etat.apercu
+        const nom = construction.poser(volume)
+        volumes[nom] = volume
+        grenades.ajouter(nom, volume)
+        vagueDuJournal.constructions.push({ geste: 'pose', emplacement: nom, prix: 0 })
+        etat.apercu.refus = construction.refuser() ?? 'encombre'
+      }
 
       const regard = { ...etat.joueur, lacet }
       vagues.apparaitre(regard)

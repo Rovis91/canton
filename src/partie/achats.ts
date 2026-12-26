@@ -11,7 +11,7 @@ export const ARTICLES = {
   panier: ['chasse', 'assaut', 'munitions', 'soins', 'armure', 'mainsSures', 'cuirEpais', 'bricoleur', 'kit', 'grenades'],
 } as const
 /** Kits de barricade qu'on peut commander pendant un même intermède. */
-export const KITS_PAR_COMMANDE = 4
+export const KITS_PAR_COMMANDE = 8
 /** Les grenades : combien au départ, par article acheté, et au plus sur soi. Deux articles au plus par intermède. */
 export const GRENADES = { depart: 2, lot: 2, auPlus: 4 }
 

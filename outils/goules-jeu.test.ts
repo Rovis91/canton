@@ -35,7 +35,7 @@ const paves = [
 let module: { image(image: object): void; evenement(evenement: object, etat: object): void; nouvellePartie(): void; tetes(): Map<number, { ecart: [number, number, number]; rayon: number }> }
 beforeAll(async () => {
   const chemin = '../src/goules/brancher.ts'
-  module = await (await import(chemin)).brancher({ scene, camera, moteur: { compileAsync: async () => {} }, decor: { paves, emplacements: { barricade: { centre: [-100, 0.7, 0], taille: [0.4, 1.4, 6] } } } })
+  module = await (await import(chemin)).brancher({ scene, camera, moteur: { compileAsync: async () => {} }, decor: { paves } })
 })
 beforeEach(() => module.nouvellePartie())
 
@@ -44,10 +44,11 @@ const goule = (id: number, x: number, vitesse = 0) => ({ id, type: 'goule', x, z
 type Goule = ReturnType<typeof goule>
 const joueur = { x: 0, z: 6, pieds: 0 }
 let solidite = 0
+let volume: object = { centre: [-100, 0.7, 0], taille: [0.4, 1.4, 6] }
 function image(ennemis: Goule[], evenements: object[] = []) {
   const avant = { joueur, ennemis: structuredClone(ennemis) }
   for (const e of ennemis) e.z += e.vitesse * IMAGE
-  const etat = { joueur, ennemis, evenements, emplacements: [{ nom: 'barricade', solidite }], bidons: [] }
+  const etat = { joueur, ennemis, evenements, emplacements: [{ nom: 'barricade', solidite, volume }], bidons: [] }
   for (const evenement of evenements) module.evenement(evenement, etat)
   module.image({ avant, etat, part: 1, ecoule: IMAGE, mains: true })
 }
@@ -251,6 +252,19 @@ test('une barricade debout arrête un corps soufflé, brisée elle le laisse pas
   }
   expect(derriere(50)).toBeGreaterThan(-0.9)
   expect(derriere(0)).toBeLessThan(-2)
+})
+
+test('une barricade posée de biais arrête un corps soufflé là où elle se dresse, pas de l’autre côté', () => {
+  const droite = volume
+  solidite = 50
+  // Son milieu est 2 m à côté du corps : tournée dans un sens elle passe à 90 cm devant lui, dans l'autre à 3 m.
+  const [devant, loin] = [0.5, -0.5].map((lacet) => {
+    volume = { ...droite, centre: [-100, 0.7, -2], lacet }
+    return finir(-98, 0, null, [-1, 0, 0]).bassin.x
+  })
+  ;[solidite, volume] = [0, droite]
+  expect(devant).toBeGreaterThan(-0.9)
+  expect(loin).toBeLessThan(-1.8)
 })
 
 test('tuée au bras, elle tourne du côté touché ; un coup venu droit d’en haut ne casse rien', () => {

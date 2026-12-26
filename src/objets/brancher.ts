@@ -39,7 +39,7 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
       effets.image(i.ecoule)
       quartier.image(camera.position, i.ecoule)
     },
-    evenement(e) {
+    evenement(e, etat) {
       if (e.type === 'tir') main.tirer()
       else if (e.type === 'corpsACorps') main.frapper(e.touche)
       else if (e.type === 'cordon') main.degoupiller()
@@ -50,8 +50,8 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
         effets.explosion(e.point)
         if (e.bidon) effets.boucher(decor.bidons![e.bidon]!)
       } else if (e.type === 'frappe' || e.type === 'chute') {
-        const volume = decor.emplacements![e.emplacement]!
-        effets.bois(volume.centre, [volume.taille[0] / 2, volume.taille[2] / 2], e.type === 'chute')
+        const { volume } = etat.emplacements.find((x) => x.nom === e.emplacement)!
+        effets.bois(volume, e.type === 'chute')
         if (e.type === 'chute') effets.boucher(volume)
       }
     },

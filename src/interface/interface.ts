@@ -425,7 +425,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       const secondes = Math.ceil(compteARebours * PAS)
       const repos = moment !== 'intermede' ? '' : secondes <= SECONDES_D_ALERTE ? `La vague arrive dans ${secondes} s${panier.ticket.length ? ' : ton ticket n’est pas payé' : ''}` : panier.ticket.length ? 'Ton ticket n’est pas payé' : panier.arrivee.length ? 'Ta commande t’attend au pied de la grue' : ''
       phrase('message', message || repos)
-      phrase('invite', liste?.point === 'panier' ? 'E : écrire ta commande' : invite)
+      phrase('invite', liste?.point === 'panier' && !nouvel.apercu ? 'E : écrire ta commande' : invite)
       phrase('recit', recit)
     },
     evenement(evenement, { liste }) {

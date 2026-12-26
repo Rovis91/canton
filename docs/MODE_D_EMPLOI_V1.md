@@ -7,10 +7,11 @@ Murs et tourelles, que ton cahier fait entrer « dans tous les cas », sont repo
 ## Une partie
 
 1. **L'ouverture** : une phrase, puis tu glisses le long du câble jusqu'au mur de l'entrepôt. Un clic passe, une fois la phrase lue.
-2. **Avant la première vague (45 s)** : au pied de la grue, E ouvre le papier de commande. La molette choisit un article, le clic gauche l'ajoute, le clic droit l'enlève ; le total s'écrit sur le compte, à droite. Entrée, ou un clic de molette, paie et met la commande dans le panier ; E referme sans payer. Tant que tu n'as pas payé, rien ne part. Au début, tu n'as de quoi payer qu'une chose : un kit de barricade, des soins ou deux grenades.
+2. **Avant la première vague (45 s)** : au pied de la grue, E ouvre le papier de commande. La molette choisit un article, le clic gauche l'ajoute, le clic droit l'enlève ; le total s'écrit sur le compte, à droite. Entrée, ou un clic de molette, paie et met la commande dans le panier ; E referme sans payer. Tant que tu n'as pas payé, rien ne part. Au début, tu n'as de quoi payer qu'une chose : deux kits de barricade, des soins ou deux grenades.
 3. **La vague** : les goules arrivent par les bords du quartier. Écarte-toi quand l'une arme son coup.
 4. **Entre deux vagues** : reviens à la grue prendre ta livraison et commander la suite. Pour appeler la vague, frappe le gong (F), à côté de la grue. F frappe aussi une goule au corps à corps. G lance une grenade : elle explose trois secondes et demie après, et te blesse aussi.
-5. **À ta mort** : la vague atteinte, la durée, « Rejouer ».
+5. **Une barricade** : entre deux vagues, avec un kit, B la montre devant toi en blanc transparent. La molette la tourne, un clic la pose, B ou un clic droit la range. Rouge : elle ne se pose pas là, et une phrase dit pourquoi. Les goules la contournent ou la cassent ; tes balles passent à travers.
+6. **À ta mort** : la vague atteinte, la durée, « Rejouer ».
 
 Échap met en pause : « Réglages » (volume, souris, image allégée), les touches, « Recommencer ». Si l'image saccade, mets « Image allégée » sur oui ; le jeu la met aussi tout seul.
 
