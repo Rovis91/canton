@@ -76,9 +76,9 @@ uniform float gravure;
 // Des traits le long de c, espacés d'environ 'pas' points à toute distance : un trait sur deux s'efface quand ils se resserrent. 'tremble' ne
 // touche pas à l'écartement : mesuré avec lui, il sautait d'un point à l'autre et l'image scintillait.
 float traits(float c, float tremble, float pas, float noir) {
-  float g = max(length(vec2(dFdx(c), dFdy(c))), 1e-6), n = log2(g * pas), s = exp2(floor(n)), reste = fract(n), k = (c + tremble) / s;
-  float large = noir * (mod(floor(k), 2.0) > 0.5 ? 1.0 - reste : 1.0) * mix(1.0, 2.0, reste) * 0.5, bord = g / s;
-  return large < 0.01 ? 0.0 : 1.0 - smoothstep(large - bord, large + bord, abs(fract(k) - 0.5) * 2.0);
+  float g = max(length(vec2(dFdx(c), dFdy(c))), 1e-6), n = log2(g * pas), s = exp2(floor(n)), reste = fract(n), k = (c + tremble) / s, rang = floor(k + 0.5); // les traits sur les rangs entiers : ceux qui restent gardent leur place quand s double
+  float large = noir * (mod(rang, 2.0) > 0.5 ? 1.0 - reste : 1.0) * mix(1.0, 2.0, reste) * 0.5, bord = g / s;
+  return min(1.0, large / bord) * (1.0 - smoothstep(large - bord, large + bord, abs(k - rang) * 2.0));
 }
 // p : le point sur la surface, en mètres ; n : son côté ; grain : le relief de la matière, qui fait trembler l'ombre ; rase : 1 au bord d'une forme ronde.
 vec3 graver(vec3 c, vec3 p, vec3 n, float grain, float tremble, float rase, float part) {
@@ -89,7 +89,7 @@ vec3 graver(vec3 c, vec3 p, vec3 n, float grain, float tremble, float rase, floa
   float ombre = 1.0 - smoothstep(0.03, 0.62, dot(e, vec3(0.3, 0.6, 0.1)) + 0.05 * grain);
   float encre = max(traits(a, tremble, 7.0, ombre * 0.80), traits(b, tremble, 9.0, smoothstep(0.72, 1.0, ombre) * 0.6));
   encre = max(encre * part, 0.5 * rase) * gravure;
-  return pow(mix(mix(e, e * 1.16 + 0.015, gravure), e * 0.55, encre), vec3(2.2));
+  return pow(mix(mix(e, mix(e * 1.16 + 0.015, e, smoothstep(0.6, 0.85, e)), gravure), e * 0.55, encre), vec3(2.2));
 }`
 
 const REFLET = /* glsl */ `
