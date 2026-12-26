@@ -59,9 +59,10 @@ test('C26, immobile au milieu du rebord de la trémie de D, sur le toit-terrasse
   partie.liberer()
 })
 
-test('marcher sur un étal ne coûte pas trois fois plus qu’au sol : le point au plus près se rejuge à chaque pas', async () => {
+test('marcher sur un étal ne coûte pas cinq fois plus qu’au sol : le point au plus près se rejuge à chaque pas', async () => {
   // Allers-retours d'une seconde dans chaque sens, sur l'étal puis au sol à côté ; la plus courte de trois mesures, en alternance, laisse
-  // de côté les à-coups d'une machine chargée. Mesuré à la relecture : 1,3 avec la recherche depuis le point, 8 à 15 depuis l'entrée.
+  // de côté les à-coups d'une machine chargée. Mesuré : 2 avec la recherche depuis le point
+  // (1,3 avant les objets solides du décor), 8 à 15 depuis l'entrée ; jusqu'à 3,1 sur une machine saturée.
   const duree = async (z: number, pieds: number) => {
     const partie = await creerPartie({ decor: XIGUAN, depart: { x: 46, z, pieds }, ennemis: [{ type: 'goule', x: 48, z: 58 }], difficulte: B })
     for (let pas = 0; pas < 60; pas++) partie.avancer(COMMANDES_NEUTRES)
@@ -76,7 +77,7 @@ test('marcher sur un étal ne coûte pas trois fois plus qu’au sol : le point 
     auSol = Math.min(auSol, await duree(54, 0))
     surLEtal = Math.min(surLEtal, await duree(49.5, 1.3))
   }
-  expect(surLEtal / auSol).toBeLessThan(3)
+  expect(surLEtal / auSol).toBeLessThan(5)
 })
 
 test.for([

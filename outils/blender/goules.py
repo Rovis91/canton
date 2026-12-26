@@ -45,7 +45,7 @@ TAU = 2 * math.pi
 #   Bornes des contrôles : tris (triangles), octets (poids du fichier), marche et course (m/s).
 DEFAUT = dict(taille=1.66, maigre=1.0, carrure=1.0, voute=10, plaques=0.45, tablier=True, chiffon="hanche", graine=7,
               manches="roulees", court=False, bandes=False, bottes=False, cheveux="meches", motif="carreaux", ceinture="lin",
-              genere=None, visage={}, teintes={}, triangles={}, affine=None, plis=1.0, pan=.78, plaques_bras="_g", bras=1.0, peaux={"_g": "plaques", "_d": "peau"}, tete=1.0, pied=1.0, hanches=1.0, bouffant=1.0, casse=False,
+              genere=None, visage={}, teintes={}, triangles={}, affine=None, loin=False, plis=1.0, pan=.78, plaques_bras="_g", bras=1.0, peaux={"_g": "plaques", "_d": "peau"}, tete=1.0, pied=1.0, hanches=1.0, bouffant=1.0, casse=False,
               chemise="#4F5A49", pantalon="#3B3936", peau="#8E8973", tris=(1500, 4500), octets=450_000, tenue={},
               allure=dict(marche=(36, 21, 42, 8, 14, 1.0, .5), course=(16, 32, 78, 30, 30, .45, .2)), marche=(0.7, 1.3), course=(2.3, 4.0))
 # Le visage de la mutation (et le bras droit de la brute), avec les réglages du générateur (fichiers de data/targets ; « * » : les deux côtés) : décharné, les yeux écarquillés.
@@ -57,6 +57,8 @@ BRUTAL = {"eyes/*-eye-height1-incr": .8, "eyes/*-eye-height2-incr": .8, "eyes/*-
           "eyebrows/eyebrows-angle-down": 1, "chin/chin-width-incr": 1, "chin/chin-jaw-drop-incr": .8, "head/head-square": .7, "head/head-age-incr": .5,
           "mouth/mouth-angles-down": 1, "mouth/mouth-scale-horiz-incr": 1, "neck/neck-scale-horiz-incr": 1,
           "arms/r-upperarm-muscle-incr": 1, "arms/r-upperarm-shoulder-muscle-incr": 1, "arms/r-upperarm-fat-incr": .8, "arms/r-lowerarm-muscle-incr": 1, "arms/r-lowerarm-fat-incr": 1}
+# La même goule vue de loin : le corps ramené à ce nombre de triangles, sur le même squelette ; le jeu lui prête les mouvements du corps de près.
+LOIN = dict(tete=400, main=200, pied=100, peau=300, chemise=430, pantalon=400)
 GOULES = {
     # un homme du marché : chemise à brandebourgs, tablier, chaussons de toile. Voûté, il traîne la jambe droite.
     "base": dict(visage=DECHARNE, genere=dict(gender=1.0, age=.9, muscle=.3, weight=.22, proportions=.4, height=.42), pied=.72, tris=(6000, 12000), octets=1_500_000),
@@ -76,7 +78,7 @@ GOULES = {
     "brute": dict(taille=2.12, voute=18, plaques=.7, plaques_bras="_d", tablier=False, graine=31, manches="sans", visage=BRUTAL, pied=.72, bouffant=1.1, casse=True,
                   genere=dict(gender=1.0, age=.62, muscle=1.0, weight=.86, proportions=.3, height=.6), tris=(6000, 12000), octets=1_500_000,
                   triangles=dict(tete=1600, main=850, pied=450, peau=2300, chemise=1300, pantalon=2150), affine="pantalon", plis=.35, pan=.87,
-                  teintes=dict(peau="peau-plombee", chemise="terre", pantalon="coton-noir", ceinture="corde"),
+                  teintes=dict(peau="peau-plombee", chemise="brun", pantalon="coton-noir", ceinture="corde"),
                   tenue=dict(cou=(26, 0, 0), tete=(-16, 6, -4), bras=(-8, 16, 0), avantbras=(-22, 0, 0), epaule_d=(0, 6, 0), epaule_g=(0, -4, 0)),
                   allure=dict(marche=(44, 17, 30, 6, 10, .2, .5), course=(24, 26, 54, 22, 18, .15, .2)), marche=(0.6, 1.4), course=(1.8, 3.4)),
 }
@@ -752,7 +754,7 @@ def generer(nom, c):
     style.habiller(corps, [pieces[list(PIECES)[p.material_index]] for p in me.polygons], usure=np.round(usure * 64) / 64, ton=np.round(ton * 64) / 64)
     for nom_ in ("UVMatiere", "UVLumiere"):
         arrondir(me.uv_layers[nom_].data, "uv", 2)
-    style.cuire_creux(corps, os.path.join(SORTIE, f"goule-{nom}.webp"))
+    style.cuire_creux(corps, os.path.join(SORTIE, f"goule-{nom}.webp"), "personnage-loin" if c["loin"] else "personnage")
     corps.modifiers.new("squelette", "ARMATURE").object = ao
     for o in (corps, corps.data, ao, arm):  # les réglages que le générateur laisse sur ses objets n'ont rien à faire dans le fichier
         for k in [pr.identifier for pr in o.bl_rna.properties if pr.identifier.startswith(("MPFB_", "Mh"))]:
@@ -954,7 +956,7 @@ def vetir(corps, arm, c, yeux):
                 n[dv][noms.index(k_)] = n[dv].get(noms.index(k_), 0) + w / len(pres)
 
     # --- le tablier des gens du marché : une toile cousue à part, qui pend à plat de la taille aux genoux, déchirée en biais
-    grille, nx, nz = {}, 13, 18
+    grille, nx, nz = {}, *((7, 8) if c["loin"] else (13, 18))
     if c["tablier"]:
         face_ = [(v, dehors[v]) for v in peau if N[v].y < -.3 and abs(v.co.x) < .17 * H and .42 * H < v.co.z < 1.02 * H]
         for i in range(nx):
@@ -1006,7 +1008,7 @@ def vetir(corps, arm, c, yeux):
 
     # --- les yeux : deux billes laiteuses, tenues par la tête
     for o in yeux.values():
-        bille = bmesh.ops.create_uvsphere(bm, u_segments=10, v_segments=6, radius=.0122 * H, matrix=Matrix.Translation(o))["verts"]
+        bille = bmesh.ops.create_uvsphere(bm, u_segments=6 if c["loin"] else 10, v_segments=4 if c["loin"] else 6, radius=.0122 * H, matrix=Matrix.Translation(o))["verts"]
         for v in bille:
             v[dv][noms.index("tete")] = 1.0
         teindre({f for v in bille for f in v.link_faces}, "oeil")
@@ -1401,7 +1403,14 @@ def fabriquer(nom, c):
     utiliser(actions["attente"])
     if c["genere"]:  # l'export du style commun : ni image ni matériau dans le fichier
         import corps as style
+        if c["loin"]:  # un seul mouvement : ceux du corps de près lui servent
+            for a in list(bpy.data.actions):
+                if a != actions["attente"]:
+                    bpy.data.actions.remove(a)
         style.exporter(chemin, export_animations=True, export_animation_mode="ACTIONS", export_anim_slide_to_zero=True)
+        if c["loin"]:
+            print(f"RESULTAT {nom} : {os.path.getsize(chemin)} octets")
+            return
     else:
         bpy.ops.export_scene.gltf(filepath=chemin, export_format="GLB", export_yup=True, export_extras=True,
                                   export_animations=True, export_animation_mode="ACTIONS", export_anim_slide_to_zero=True,
@@ -1441,6 +1450,8 @@ for nom_goule, reglages in GOULES.items():
         continue
     try:
         fabriquer(nom_goule, {**DEFAUT, **reglages})
+        if reglages.get("genere"):
+            fabriquer(nom_goule + "-loin", {**DEFAUT, **reglages, "triangles": LOIN, "affine": None, "loin": True})
     except AssertionError as e:  # on fabrique quand même les autres, puis on s'arrête en erreur
         echecs.append((nom_goule, e.args))
 if echecs:

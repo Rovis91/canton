@@ -14,12 +14,23 @@ import { creerChute, decrireChute, osAuRepos, preparerChute, type Chute, type De
 import { allure, type Allure } from './jeu.ts'
 import urlBase from './modeles/goule-base.glb?url'
 import urlCreuxBase from './modeles/goule-base.webp'
+import urlBaseLoin from './modeles/goule-base-loin.glb?url'
+import urlCreuxBaseLoin from './modeles/goule-base-loin.webp'
 import urlBrute from './modeles/goule-brute.glb?url'
 import urlCreuxBrute from './modeles/goule-brute.webp'
+import urlBruteLoin from './modeles/goule-brute-loin.glb?url'
+import urlCreuxBruteLoin from './modeles/goule-brute-loin.webp'
 
 /** Corps gardés par type, vivants et morts ensemble : trente goules au plus sont debout (spec E2). */
 const RESERVE: Record<TypeEnnemi, number> = { goule: 40, brute: 12 }
-const FICHIERS: Record<TypeEnnemi, [modele: string, creux: string]> = { goule: [urlBase, urlCreuxBase], brute: [urlBrute, urlCreuxBrute] }
+type Fichiers = [modele: string, creux: string]
+const FICHIERS: Record<TypeEnnemi, { pres: Fichiers; loin: Fichiers }> = {
+  goule: { pres: [urlBase, urlCreuxBase], loin: [urlBaseLoin, urlCreuxBaseLoin] },
+  brute: { pres: [urlBrute, urlCreuxBrute], loin: [urlBruteLoin, urlCreuxBruteLoin] },
+}
+/** Au plus ce nombre de corps dessinés avec tout leur détail, et jamais au-delà de cette distance (m) : les autres prennent la version de loin (docs/STYLE.md). */
+const DE_PRES = 4
+const PRES = 8
 /** Secondes de fondu entre deux mouvements. */
 const FONDU = 0.15
 /** Au-delà de cette distance (m), la pose d'une goule ne se calcule qu'une image sur deux. */
@@ -28,6 +39,8 @@ const LOIN = 18
 interface Modele {
   racine: THREE.Object3D
   clips: THREE.AnimationClip[]
+  /** Le même corps vu de loin : sa forme et sa matière, sur le même squelette. */
+  loin: THREE.SkinnedMesh
   description: Description
   vitesses: { marche: number; course: number }
 }
@@ -39,6 +52,9 @@ interface Corps {
   /** La place et la rotation de chaque os au repos : la chute déplace les os, un corps réemployé les retrouve. */
   repos: { os: THREE.Bone; position: THREE.Vector3; rotation: THREE.Quaternion }[]
   ombre: THREE.Object3D
+  /** Le corps détaillé et celui de loin : un seul des deux se dessine. */
+  pres: THREE.SkinnedMesh
+  loin: THREE.SkinnedMesh
   mixer: THREE.AnimationMixer
   actions: Map<string, THREE.AnimationAction>
   modele: Modele
@@ -50,23 +66,36 @@ interface Corps {
   cap: number
   /** Temps d'animation en attente, pour une goule lointaine dont la pose ne se calcule pas à chaque image. */
   retard: number
+  /** Sa distance au regard, au carré, à cette image. */
+  eloignement: number
 }
 
-async function lire([url, creux]: [string, string], commun: ReturnType<typeof chargerCommun>): Promise<Modele> {
+const peauDe = (racine: THREE.Object3D) => racine.getObjectByProperty('isSkinnedMesh', true) as THREE.SkinnedMesh
+
+async function habiller([url, creux]: Fichiers, commun: ReturnType<typeof chargerCommun>) {
   const [{ scene: racine, animations: clips }, lumiere, { couches, moyennes, sondes }] = await Promise.all([new GLTFLoader().loadAsync(url), chargerLumiere(creux), commun])
-  const peau = racine.getObjectByProperty('isSkinnedMesh', true) as THREE.SkinnedMesh
-  const donnees = racine.getObjectByName('squelette')!.userData
+  const peau = peauDe(racine)
   peau.material = creerMatiere(couches, moyennes, { lumiere, pasUv: 1, sondes, lisse: true })
-  // La boîte du modèle ne suit pas ses os : une boule assez grande pour tous ses mouvements et pour un corps couché.
-  peau.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 3)
+  return { racine, clips, peau }
+}
+
+async function lire({ pres, loin }: (typeof FICHIERS)[TypeEnnemi], commun: ReturnType<typeof chargerCommun>): Promise<Modele> {
+  const [{ racine, clips, peau }, { peau: peauLoin }] = await Promise.all([habiller(pres, commun), habiller(loin, commun)])
+  const rangs = ({ skeleton }: THREE.SkinnedMesh) => skeleton.bones.map((os) => os.name).join()
+  if (rangs(peau) !== rangs(peauLoin)) throw new Error(`${loin[0]} : son squelette n'est pas celui du corps de près`)
+  const donnees = racine.getObjectByName('squelette')!.userData
   racine.updateMatrixWorld(true)
-  return { racine, clips, description: decrireChute(osAuRepos(peau.skeleton), JSON.parse(donnees.rayons)), vitesses: { marche: donnees.vitesse_marche, course: donnees.vitesse_course } }
+  return { racine, clips, loin: peauLoin, description: decrireChute(osAuRepos(peau.skeleton), JSON.parse(donnees.rayons)), vitesses: { marche: donnees.vitesse_marche, course: donnees.vitesse_course } }
 }
 
 function creerCorps(modele: Modele): Corps {
   const racine = copier(modele.racine)
-  const peau = racine.getObjectByProperty('isSkinnedMesh', true) as THREE.SkinnedMesh
-  peau.boundingSphere = (modele.racine.getObjectByProperty('isSkinnedMesh', true) as THREE.SkinnedMesh).boundingSphere!.clone()
+  const peau = peauDe(racine)
+  const loin = new THREE.SkinnedMesh(modele.loin.geometry, modele.loin.material)
+  loin.bind(peau.skeleton, peau.bindMatrix)
+  peau.parent!.add(loin)
+  // La boîte du modèle ne suit pas ses os : une boule assez grande pour tous ses mouvements et pour un corps couché.
+  peau.boundingSphere = loin.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 3)
   const ombre = creerOmbre()
   racine.add(ombre)
   racine.visible = false
@@ -80,10 +109,10 @@ function creerCorps(modele: Modele): Corps {
   )
   const { bones } = peau.skeleton
   return {
-    racine, ombre, mixer, actions, modele,
+    racine, ombre, pres: peau, loin, mixer, actions, modele,
     os: new Map(bones.map((os) => [os.name, os])),
     repos: bones.map((os) => ({ os, position: os.position.clone(), rotation: os.quaternion.clone() })),
-    ennemi: null, chute: null, mouvement: '', allure: { vitesse: 0, immobile: 0 }, cap: 0, retard: 0,
+    ennemi: null, chute: null, mouvement: '', allure: { vitesse: 0, immobile: 0 }, cap: 0, retard: 0, eloignement: Infinity,
   }
 }
 
@@ -144,11 +173,10 @@ export async function brancher({ scene, camera, moteur }: Socle): Promise<Module
     corps.mouvement = nom
   }
 
-  const avantDuCorps = new THREE.Vector3()
   const [vecteur, tour, parentDuTour] = [new THREE.Vector3(), new THREE.Quaternion(), new THREE.Quaternion()]
   /** Le tour d'un os au repos, dans les axes de la goule : le même pour tous les corps d'un modèle. */
   const reposDuMonde = new Map(
-    [goule, brute].map((modele) => [modele, new Map((modele.racine.getObjectByProperty('isSkinnedMesh', true) as THREE.SkinnedMesh).skeleton.bones.map((os) => [os.name, os.getWorldQuaternion(new THREE.Quaternion())]))]),
+    [goule, brute].map((modele) => [modele, new Map(peauDe(modele.racine).skeleton.bones.map((os) => [os.name, os.getWorldQuaternion(new THREE.Quaternion())]))]),
   )
 
   /** La chute se calcule dans les axes du corps, posé à plat : seuls ses os bougent. */
@@ -184,6 +212,20 @@ export async function brancher({ scene, camera, moteur }: Socle): Promise<Module
     corps.ombre.position.set(x, 0, z)
   }
 
+  /** Donne tout leur détail aux corps les plus proches, la version de loin aux autres. */
+  function detailler() {
+    for (const corps of tous) {
+      corps.eloignement = corps.racine.visible ? corps.racine.position.distanceToSquared(camera.position) : Infinity
+      corps.pres.visible = false
+    }
+    for (let i = 0; i < DE_PRES; i++) {
+      let proche: Corps | undefined
+      for (const corps of tous) if (!corps.pres.visible && corps.eloignement < (proche?.eloignement ?? PRES * PRES)) proche = corps
+      if (proche) proche.pres.visible = true
+    }
+    for (const corps of tous) corps.loin.visible = !corps.pres.visible
+  }
+
   return {
     remplace: ['ennemis'],
 
@@ -207,7 +249,7 @@ export async function brancher({ scene, camera, moteur }: Socle): Promise<Module
         if (!occupe || geste.presse) jouer(corps, geste.nom, geste.depuis)
         if (!occupe || geste.presse) corps.actions.get(geste.nom)!.timeScale = geste.cadence
         corps.retard += ecoule
-        if (avantDuCorps.copy(corps.racine.position).distanceToSquared(camera.position) > LOIN * LOIN && (images + rang) % 2) continue
+        if (corps.racine.position.distanceToSquared(camera.position) > LOIN * LOIN && (images + rang) % 2) continue
         corps.mixer.update(corps.retard)
         corps.retard = 0
       }
@@ -217,6 +259,7 @@ export async function brancher({ scene, camera, moteur }: Socle): Promise<Module
         poserLaChute(corps)
         if (corps.chute.figee) (corps.chute.liberer(), (corps.chute = null)) // immobile pour de bon : son monde physique ne sert plus
       }
+      detailler()
       explosion = null
     },
 
