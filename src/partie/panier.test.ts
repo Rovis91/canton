@@ -25,7 +25,7 @@ const commander = (partie: Partie, ...articles: Article[]) => {
 const ligne = (partie: Partie, article: Article) => partie.etat.liste!.articles.find((a) => a.nom === article)!
 const SUD = Math.PI
 
-test('au départ du quartier le joueur est au panier : onze articles, le kit au prix de la barricade ; le ticket fait la somme et ne coûte rien avant d’être payé', async () => {
+test('au départ du quartier le joueur est au panier : tous les articles, le kit au prix de la barricade ; le ticket fait la somme et ne coûte rien avant d’être payé', async () => {
   const partie = await creer()
   expect(partie.etat.liste!.point).toBe('panier')
   expect(partie.etat.liste!.articles.map((a) => a.nom)).toEqual(ARTICLES.panier)
@@ -107,6 +107,30 @@ test('S8 : quatre kits de mur au plus par commande, à leur prix que Bricoleur b
   avancer(partie, 0.6, { ecourter: true })
   expect(partie.etat).toMatchObject({ vague: 1, moment: 'intermede', kits: 0, kitsMur: 4 })
   expect(ligne(partie, 'kitMur').prix).toBe(Math.round(B.mur.prix * (1 - ATOUTS.bricoleur.rabais)))
+  partie.liberer()
+})
+
+test('S8 : deux tourelles en tout, debout, en poche et commandées ; une de moins debout, le panier en vend de nouveau une', async () => {
+  const partie = await creer({ kitsTourelle: 1, difficulte: { ...ESSAI, tourelle: { ...B.tourelle, solidite: 1 } } })
+  touche(partie, 'kitTourelle')
+  expect(ligne(partie, 'kitTourelle')).toMatchObject({ prix: B.tourelle.prix, inscrits: 1, etat: 'inscrit' })
+  touche(partie, 'kitTourelle')
+  expect(partie.etat.evenements).toEqual([{ type: 'refus', article: 'kitTourelle', raison: 'inscrit' }])
+  paie(partie)
+  expect(partie.etat.journal.partConstructions).toBe(1)
+  expect(ligne(partie, 'kitTourelle').etat).toBe('commande')
+  avancer(partie, 0.6, { ecourter: true })
+  expect(partie.etat).toMatchObject({ vague: 1, moment: 'intermede', kitsTourelle: 2 })
+  expect(ligne(partie, 'kitTourelle').etat).toBe('plein')
+  // Posée, elle compte toujours ; détruite, non.
+  const { x, z } = partie.etat.joueur
+  for (const [dx, dz] of [[2, 0], [-2, 0], [0, 2], [0, -2], [3, 2], [-3, 2], [3, -2], [-3, -2]] as const) partie.avancer({ ...COMMANDES_NEUTRES, apercu: { lacet: 0, sorte: 'tourelle', ou: { x: x + dx, z: z + dz } }, poser: partie.etat.kitsTourelle === 2 })
+  expect(partie.etat.kitsTourelle).toBe(1)
+  avancer(partie, PAS)
+  expect(ligne(partie, 'kitTourelle').etat).toBe('plein')
+  partie.etat.emplacements.find((e) => e.sorte === 'tourelle')!.solidite = 0
+  avancer(partie, PAS)
+  expect(ligne(partie, 'kitTourelle').etat).toBe('disponible')
   partie.liberer()
 })
 

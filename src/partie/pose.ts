@@ -2,15 +2,16 @@
 import { MEME_NIVEAU, coins, distanceAuVolume, type Decor, type Entree, type Volume } from './decor.ts'
 import type { Physique, Triplet } from './physique.ts'
 
-/** Ce que le joueur pose : la barricade laisse passer les balles et la vue, le mur plein les arrête. */
-export const SORTES = ['barricade', 'mur'] as const
+/** Ce que le joueur pose : la barricade laisse passer les balles et la vue, le mur plein les arrête ; la tourelle tire (tourelle.ts). */
+export const SORTES = ['barricade', 'mur', 'tourelle'] as const
 export type SorteDePiece = (typeof SORTES)[number]
-/** Une pièce, barricade ou mur, en mètres : sa largeur, sa hauteur, son épaisseur. Valeurs de départ, à régler en jouant. */
+/** Une barricade ou un mur, en mètres : sa largeur, sa hauteur, son épaisseur. Valeurs de départ, à régler en jouant. */
 export const PIECE: Triplet = [3, 3, 0.4]
+export const TAILLES: Record<SorteDePiece, Triplet> = { barricade: PIECE, mur: PIECE, tourelle: [1, 1.5, 1] }
 /** Jusqu'où le joueur la pose, de lui à son milieu. */
 export const PORTEE_DE_POSE = 4
-/** Pièces de chaque sorte debout en même temps : les surfaces du plan de marche sont comptées (`MAX_SURFACES`, navigation.ts). */
-export const POSEES_AU_PLUS: Record<SorteDePiece, number> = { barricade: 30, mur: 20 }
+/** Pièces de chaque sorte debout en même temps ; pour la tourelle (porteur, 2026-12-26 : « 2 tourelles »), celles en poche et commandées comptent aussi au panier. Les surfaces du plan de marche sont comptées (`MAX_SURFACES`, navigation.ts). */
+export const POSEES_AU_PLUS: Record<SorteDePiece, number> = { barricade: 30, mur: 20, tourelle: 2 }
 /** Un ennemi apparaît à moins de cette distance de son entrée : rien ne s'y pose. */
 const LARGE_D_UNE_ENTREE = 3
 /** Un sol est plat quand il ne varie pas de plus que cela sous la pièce. */
@@ -21,14 +22,18 @@ export interface DemandeDePose {
   lacet: number
   /** Sans elle, une barricade. */
   sorte?: SorteDePiece
+  /** Le nom de la tourelle debout qu'il change de place : sans kit, elle garde ses coups. */
+  deplace?: string
   ou?: { x: number; z: number }
 }
-/** Ce qui empêche de poser : une vague en cours, pas de kit, trop de pièces de cette sorte debout, pas de sol plat dessous, la place prise, le carré du panier, le gong, une entrée des ennemis. Un escalier n'a pas de sol plat. */
-export type RefusDePose = 'vague' | 'sansKit' | 'maximum' | 'vide' | 'encombre' | 'panier' | 'gong' | 'entree'
+/** Ce qui empêche de poser : une vague en cours, pas de kit, trop de pièces de cette sorte debout, pas de sol plat dessous (ni meuble, ni escalier, ni bord), la place prise, le carré du panier, le gong, une entrée des ennemis. `horsDAtteinte` : une tourelle là où aucune goule ne pourrait la frapper. */
+export type RefusDePose = 'vague' | 'sansKit' | 'maximum' | 'vide' | 'encombre' | 'panier' | 'gong' | 'entree' | 'horsDAtteinte'
 
 /** L'objet en blanc transparent : son volume, là où il se poserait, et ce qui l'en empêche. */
 export interface Apercu {
   sorte: SorteDePiece
+  /** La tourelle qu'il change de place, encore debout à la sienne ; sans lui, l'objet sort d'un kit. */
+  deplace?: string
   volume: Volume
   refus: RefusDePose | null
 }
@@ -44,11 +49,11 @@ const solSous = (sonde: Sonde, x: number, z: number, depuis: number, pieds: numb
 /** Où l'objet se poserait, et si la place convient. `yeux` : la hauteur des yeux au-dessus des pieds. */
 export function viserLaPose(
   sonde: Sonde,
-  { pointsDAchat, entrees = [], gong }: Pick<Decor, 'pointsDAchat' | 'entrees' | 'gong'>,
+  { paves = [], pointsDAchat, entrees = [], gong }: Partial<Pick<Decor, 'paves' | 'pointsDAchat' | 'entrees' | 'gong'>>,
   joueur: { x: number; z: number; pieds: number },
   regard: { lacet: number; tangage: number },
   yeux: number,
-  { lacet, sorte = 'barricade', ou }: DemandeDePose,
+  { lacet, sorte = 'barricade', deplace, ou }: DemandeDePose,
 ): Apercu {
   // Là où le regard touche le sol du joueur, ou à bout de bras s'il regarde plus loin.
   const recul = regard.tangage < 0 ? Math.min(PORTEE_DE_POSE, yeux / Math.tan(-regard.tangage)) : PORTEE_DE_POSE
@@ -57,7 +62,8 @@ export function viserLaPose(
   const depuis = joueur.pieds + yeux
   const milieu = solSous(sonde, x, z, depuis, joueur.pieds)
   const pieds = milieu ?? joueur.pieds
-  const volume: Volume = { centre: [x, pieds + PIECE[1] / 2, z], taille: [...PIECE], lacet }
+  const taille = TAILLES[sorte]
+  const volume: Volume = { centre: [x, pieds + taille[1] / 2, z], taille: [...taille], lacet }
 
   const loin = Math.hypot(x - joueur.x, z - joueur.z)
   // Un mur entre le joueur et l'endroit : il ne pose pas de l'autre côté.
@@ -66,10 +72,12 @@ export function viserLaPose(
   // Le long de ses deux grands côtés, un appui tous les 50 cm : elle ne déborde pas dans le vide entre deux.
   const appuis = [[bords[0]!, bords[1]!], [bords[3]!, bords[2]!]].flatMap(([a, b]) => Array.from({ length: 7 }, (_, i): [number, number] => [a![0] + ((b![0] - a![0]) * i) / 6, a![1] + ((b![1] - a![1]) * i) / 6]))
   const plat = milieu !== null && loin <= PORTEE_DE_POSE + 0.01 && appuis.every(([ax, az]) => Math.abs((solSous(sonde, ax, az, pieds + 0.5, pieds) ?? -Infinity) - pieds) <= PLAT)
+  // Un étal, une caisse, une charrette : leur volume est une boîte plus haute que ce qui se dessine, la pièce y flotterait.
+  const surUnMeuble = paves.some(({ type, centre, taille: t }) => (type === 'etal' || type === 'caisse') && Math.abs(centre[1] + t[1] / 2 - pieds) <= PLAT && Math.abs(x - centre[0]) <= t[0] / 2 && Math.abs(z - centre[2]) <= t[2] / 2)
   const carre = pointsDAchat?.panier
   const auPanier = !!carre && Math.abs(pieds - carre.niveau) <= MEME_NIVEAU && distanceAuVolume({ x: (carre.x[0] + carre.x[1]) / 2, z: (carre.z[0] + carre.z[1]) / 2 }, volume) < Math.max(carre.x[1] - carre.x[0], carre.z[1] - carre.z[0]) / 2
   const auGong = !!gong && distanceAuVolume({ x: gong.centre[0], z: gong.centre[2] }, volume) < 1.2
   const aUneEntree = (e: Entree) => Math.abs(e.pieds - pieds) <= MEME_NIVEAU && distanceAuVolume(e, volume) < LARGE_D_UNE_ENTREE
-  const refus = cache || sonde.encombre(volume) ? 'encombre' : !plat ? 'vide' : auPanier ? 'panier' : auGong ? 'gong' : entrees.some(aUneEntree) ? 'entree' : null
-  return { sorte, volume, refus }
+  const refus = cache || sonde.encombre(volume) ? 'encombre' : !plat || surUnMeuble ? 'vide' : auPanier ? 'panier' : auGong ? 'gong' : entrees.some(aUneEntree) ? 'entree' : null
+  return { sorte, volume, refus, ...(deplace && { deplace }) }
 }

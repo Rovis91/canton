@@ -82,7 +82,7 @@ const pres = (etat: Etat, x: number, z: number, niveau: number, distance: number
 
 /** Dans l'ordre où elles passent quand plusieurs attendent. */
 export const REMARQUES: Remarque[] = [
-  { texte: 'La grue du quai tient le câble du panier. Le tien s’arrête au mur de l’entrepôt.', quand: (etat) => etat.pas > 60 },
+  { texte: 'La grue du quai tient le câble du panier.', quand: (etat) => etat.pas > 60 },
   { texte: 'Écris ta commande : le panier remonte quand elles arrivent, et redescend quand elles se taisent.', quand: (etat) => etat.liste?.point === 'panier' && etat.pas > 60 },
   { texte: 'Frappe le gong quand tu es prêt : elles viendront au bruit.', quand: (etat, decor) => !!decor.gong && etat.vague === 0 && etat.pas > 25 * 60 },
   { texte: 'C’étaient les gens d’ici.', quand: (etat) => etat.compteurs.tues > 0 },

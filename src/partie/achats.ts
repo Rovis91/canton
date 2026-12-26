@@ -6,9 +6,9 @@ export const ARTICLES = {
   infirmerie: ['soins', 'armure', 'mainsSures', 'cuirEpais', 'bricoleur'],
   /**
    * La commande au panier : pendant l'intermède, le joueur inscrit des articles sur un ticket, puis le paie d'un coup ; le panier
-   * les rapporte à l'intermède suivant. Les kits de barricade et de mur ne se commandent que là.
+   * les rapporte à l'intermède suivant. Les kits ne se commandent que là.
    */
-  panier: ['chasse', 'assaut', 'munitions', 'soins', 'armure', 'mainsSures', 'cuirEpais', 'bricoleur', 'kit', 'kitMur', 'grenades'],
+  panier: ['chasse', 'assaut', 'munitions', 'soins', 'armure', 'mainsSures', 'cuirEpais', 'bricoleur', 'kit', 'kitMur', 'kitTourelle', 'grenades'],
 } as const
 /** Kits de barricade qu'on peut commander pendant un même intermède. */
 export const KITS_PAR_COMMANDE = 8
@@ -19,8 +19,10 @@ export const GRENADES = { depart: 2, lot: 2, auPlus: 4 }
 
 export type PointDAchat = keyof typeof ARTICLES
 export type Article = (typeof ARTICLES)[PointDAchat][number]
+/** Ce que pose chaque kit. */
+export const SORTE_DU_KIT = { kit: 'barricade', kitMur: 'mur', kitTourelle: 'tourelle' } as const
 /** Un article qui a son prix dans le préréglage : tous, sauf les kits, au prix de ce qu'ils posent. */
-export type ArticleAPrix = Exclude<Article, 'kit' | 'kitMur'>
+export type ArticleAPrix = Exclude<Article, keyof typeof SORTE_DU_KIT>
 
 /** Les atouts, gardés jusqu'à la fin de la partie. Leurs effets sont des valeurs de sensation. */
 export const ATOUTS = {
@@ -28,7 +30,7 @@ export const ATOUTS = {
   mainsSures: { rechargement: 0.6 },
   /** « Cuir épais » : points ajoutés à la vie maximale, sans rendre de vie. */
   cuirEpais: { vie: 50 },
-  /** « Bricoleur » : part du prix retirée à la pose et à la réparation d'une barricade, et au kit de mur. */
+  /** « Bricoleur » : part du prix retirée à la pose et à la réparation d'une barricade, et à chaque kit. */
   bricoleur: { rabais: 0.3 },
 }
 
