@@ -100,6 +100,17 @@ test('ce qui change en jeu : chaque modèle existe, à la bonne taille, et le qu
     expect(boite(nom).max.y, nom).toBeLessThan(0.2)
     expect(Math.max(-boite(nom).min.z, boite(nom).max.z), nom).toBeLessThan(0.75)
   }
+  // La vigie (#74) : 1,50 m, pieds dans un cercle d'un mètre, posée au sol ; ses pièces mobiles tournent autour de l'origine ; des restes qu'on enjambe.
+  for (const nom of ['tourelle-pied', 'tourelle-pied-abime', 'tourelle-detruite']) {
+    const { min, max } = boite(nom)
+    expect(Math.max(-min.x, max.x, -min.z, max.z), nom).toBeLessThan(0.6)
+    expect(Math.abs(min.y), nom).toBeLessThan(0.01)
+  }
+  expect(boite('tourelle-detruite').max.y).toBeLessThan(0.3)
+  const { pieces, bouche } = json<{ vigie: { pieces: Record<string, Trio>; bouche: Trio } }>('src/objets/modeles/mobiles.json').vigie
+  expect(pieces['tourelle-tete']![1] + bouche[1]).toBeCloseTo(1.25)
+  expect(pieces['tourelle-fourche']![1] + boite('tourelle-fourche').max.y).toBeCloseTo(1.5, 1)
+  expect(boite('tourelle-tete').min.z).toBeCloseTo(bouche[2], 1)
 })
 
 test('la liste rendue à la carte ne redit pas ses cassables, et laisse ses entrées libres', () => {

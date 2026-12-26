@@ -9,27 +9,32 @@ import { ChargeurDeModeles } from './glb.ts'
 import urlMobiles from './modeles/mobiles.glb?url'
 import donneesMobiles from './modeles/mobiles.json'
 import urlCreux from './modeles/mobiles.webp'
+import { battre, monterVigie, type VisibleDeLaVigie } from './vigie.ts'
 import { chargerCommun, pasUv, QUARTIER, trouver } from './quartier.ts'
 import { chargerLumiere } from '../style/images.ts'
 import { creerFantome, creerMatiere, creerOmbre, reglages } from '../style/matiere.ts'
 
-export const MOBILES = donneesMobiles as unknown as { objets: Record<string, { triangles: number; volumes: VolumeSimple[] }>; fiches: Fiche[] }
-/** Les trois états de chaque sorte d'emplacement : intact, abîmé, détruit. Le mur attend ses règles (#70). */
+export const MOBILES = donneesMobiles as unknown as { objets: Record<string, { triangles: number; volumes: VolumeSimple[] }>; fiches: Fiche[]; vigie: { pieces: Record<string, Trio>; bouche: Trio } }
+/** Les trois états de chaque sorte d'emplacement : intact, abîmé, détruit. Le mur et la tourelle attendent leurs règles (#70, #71). */
 export const ETATS = {
   barricade: ['barricade', 'barricade-abimee', 'barricade-detruite'],
   mur: ['mur', 'mur-abime', 'mur-detruit'],
+  tourelle: ['tourelle-pied', 'tourelle-pied-abime', 'tourelle-detruite'],
   cloison: ['cloison', 'cloison-abimee', 'debris'],
   palissade: ['palissade', 'palissade-abimee', 'debris'],
   tas: ['tas-caisses', 'tas-caisses-abime', 'debris-caisses'],
 } as const
+/** Ce que le joueur pose lui-même. */
+export type Kit = 'barricade' | 'mur' | 'tourelle'
 /** La largeur d'un modèle, que l'on étire à celle du passage. */
 const largeur = (sorte: keyof typeof ETATS) => MOBILES.objets[ETATS[sorte][0]]!.volumes[0]!.taille[0]
 const [CHUTE, POULIE, CORDE, ANSE] = [0.45, 12.9, 10.8, 1.3] // secondes ; mètres : la poulie, la corde entière (mobiles.py), l'anse du panier
 const [SUSPENSION, DUREE_BALANCE] = [2.02, 4] // mètres : où pend le disque du gong (mobiles.py, GONG) ; secondes
+const [DEPART_DE_L_HEURE, TOUR_DE_L_HEURE] = [7.25 * 3600, 2 * 3600] // l'horloge part de sept heures et quart ; au bout de deux heures elle y revient, bien avant 9 h 47 (HISTOIRE.md, partie G)
 const DUREE_VOYAGE = 9 // secondes, du pied de la grue à la brume
 
 /** Ce que l'affichage lit de la partie. */
-export type EtatDesObjets = Pick<Etat, 'pas' | 'bidons' | 'boites' | 'moment'> & { emplacements: (Etat['emplacements'][number] & { sorte?: 'mur' })[] } & Partial<Pick<Etat, 'apercu'>> & { panier: Pick<Etat['panier'], 'arrivee'> }
+export type EtatDesObjets = Pick<Etat, 'pas' | 'bidons' | 'boites' | 'moment'> & { emplacements: (Etat['emplacements'][number] & { sorte?: Kit } & Partial<VisibleDeLaVigie>)[]; apercu?: (NonNullable<Etat['apercu']> & { sorte?: Kit }) | null } & { panier: Pick<Etat['panier'], 'arrivee'> }
 
 export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, decor: Pick<Decor, 'emplacements' | 'cassables' | 'bidons' | 'gong'>) {
   const [{ couches, moyennes, sondes }, modeles, lumiere] = await Promise.all([chargerCommun(moteur), new ChargeurDeModeles().loadAsync(urlMobiles), chargerLumiere(urlCreux)])
@@ -65,24 +70,27 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
     const groupe = new THREE.Group()
     placer(groupe, volume, sorte)
     if (sorte === 'tas') groupe.rotation.y = (rang * Math.PI) / 2
-    const etats = ETATS[sorte].map((modele) => exemplaire(modele))
+    const vigies = sorte === 'tourelle' ? [monterVigie(exemplaire), monterVigie(exemplaire, true)] : []
+    const etats: THREE.Object3D[] = ETATS[sorte].map((modele, k) => vigies[k]?.groupe ?? exemplaire(modele))
     groupe.add(...etats)
-    if (sorte === 'barricade' || sorte === 'mur') {
+    if (sorte === 'barricade' || sorte === 'mur' || sorte === 'tourelle') {
       const tache = tacheDeKit.clone() // sans elle, un kit posé flotte
-      tache.scale.set(3.8, tache.scale.y, 1.5)
+      if (sorte === 'tourelle') tache.scale.set(1.7, tache.scale.y, 1.7)
+      else tache.scale.set(3.8, tache.scale.y, 1.5)
       groupe.add(tache)
     }
     racine.add(groupe)
-    return { nom, sorte, groupe, etats, montre: -1, chute: null as { quoi: THREE.Mesh; t: number } | null }
+    return { nom, sorte, groupe, etats, vigies, montre: -1, chute: null as { quoi: THREE.Object3D; t: number } | null }
   }
   const emplacements = Object.entries(decor.emplacements ?? {}).map(([nom, volume], rang) => emplacer(nom, volume, rang))
   /** Au-delà : les barricades que le joueur a posées pendant cette partie. */
   const DU_DECOR = emplacements.length
-  /** Celle qu'il a en main, montée d'avance : la sortir ne fige pas l'image. */
+  /** Ce qu'il a en main, monté d'avance : le sortir ne fige pas l'image. */
   const fantome = creerFantome()
   const enMain = new THREE.Group()
   enMain.name = 'fantome'
-  enMain.add(exemplaire('barricade', fantome))
+  const tenus = { barricade: exemplaire('barricade', fantome), mur: exemplaire('mur', fantome), tourelle: monterVigie((nom) => exemplaire(nom, fantome)).groupe }
+  enMain.add(...Object.values(tenus))
   enMain.visible = false
   racine.add(enMain)
   for (const { sorte, groupe: { position: p } } of emplacements) if (sorte === 'tas') ombre(p.x, p.y, p.z, 3.4)
@@ -111,12 +119,23 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
   }
   let sonne = DUREE_BALANCE
 
+  const noms = Object.keys(QUARTIER.objets)
+  const pose = (nom: string) => QUARTIER.poses.find((p) => noms[p[0]!] === nom)!.slice(1, 4) as Trio
+
+  // --- L'horloge du marché couvert : le cadran est dans le décor, ses aiguilles avancent à vue -------------------------------------------------
+  const aiguilles = (['horloge-heures', 'horloge-minutes', 'horloge-secondes'] as const).map((nom) => exemplaire(nom))
+  if (Object.hasOwn(QUARTIER.objets, 'horloge')) {
+    const cadran = new THREE.Group().add(...aiguilles)
+    cadran.position.set(...pose('horloge'))
+    for (const [i, a] of aiguilles.entries()) a.position.z = 0.058 + 0.007 * i // devant l'émail, l'une sur l'autre (objets_atome.py)
+    racine.add(cadran)
+  }
+  let heure = 0
+
   // --- Les boîtes de munitions, à la demande --------------------------------------------------------------------------------------------
   const boites: { boite: THREE.Mesh; ombre: THREE.Mesh }[] = []
 
   // --- Le panier : au calme il attend à hauteur de main ; quand elles arrivent, il remonte à la poulie puis file le long du câble ---------------
-  const noms = Object.keys(QUARTIER.objets)
-  const pose = (nom: string) => QUARTIER.poses.find((p) => noms[p[0]!] === nom)!.slice(1, 4) as Trio
   const [pied, mat] = [pose('appui-panier'), pose('cable')]
   const [panier, corde, livraison] = [exemplaire('panier'), exemplaire('corde-panier'), exemplaire('livraison')]
   const nacelle = new THREE.Group().add(panier, livraison)
@@ -148,6 +167,7 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
   return {
     /** L'état d'avant s'oublie : la prochaine image pose tout à sa place, sans chute ni voyage. */
     remettre() {
+      heure = 0
       voyage = 0
       souffle = 9
       sonne = DUREE_BALANCE
@@ -158,6 +178,10 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
     sonner() {
       sonne = 0
     },
+    /** Une vigie vient de tirer : l'image de l'éclair, sans lumière. */
+    tirer(nom: string) {
+      for (const v of emplacements.find((e) => e.nom === nom)?.vigies ?? []) v.tir = 0
+    },
     /** Une explosion éclaire ce qui est autour, d'autant plus qu'elle est proche de l'œil. */
     exploser(point: Trio, oeil: THREE.Vector3) {
       souffle = 0
@@ -167,11 +191,16 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
       temps += dt
       souffle += dt
       sonne = Math.min(DUREE_BALANCE, sonne + dt)
+      heure = (heure + dt) % TOUR_DE_L_HEURE
+      const secondes = DEPART_DE_L_HEURE + Math.floor(heure) // d'un trait à la fois
+      for (const [i, tour] of [43200, 3600, 60].entries()) aiguilles[i]!.rotation.z = -2 * Math.PI * ((secondes / tour) % 1)
       disque.rotation.x = 0.24 * (1 - sonne / DUREE_BALANCE) ** 2 * Math.sin(sonne * 7) + 0.006 * Math.sin(sonne * 260) * Math.max(0, 1 - sonne)
       for (const { nom, posee, volume, sorte } of etat.emplacements) if (posee && !emplacements.some((e) => e.nom === nom)) emplacements.push(emplacer(nom, volume, 0, sorte))
       enMain.visible = !!etat.apercu
       if (etat.apercu) {
-        placer(enMain, etat.apercu.volume, 'barricade')
+        const sorte = etat.apercu.sorte ?? 'barricade'
+        placer(enMain, etat.apercu.volume, sorte)
+        for (const [nom, m] of Object.entries(tenus)) m.visible = nom === sorte
         fantome.uniforms['teinte']!.value.setRGB(1, etat.apercu.refus ? 0.12 : 1, etat.apercu.refus ? 0.08 : 1)
       }
       for (const e of emplacements) {
@@ -190,6 +219,10 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
           quoi.rotation.x = (Math.PI / 2) * Math.min(1, e.chute.t) ** 2
           quoi.position.y = (MOBILES.objets[quoi.name]!.volumes[0]!.taille[2] / 2) * Math.sin(quoi.rotation.x) // il bascule sur son arête, sans s'enfoncer
           if (e.chute.t >= 1) [quoi.visible, quoi.rotation.x, quoi.position.y, e.chute] = [false, 0, 0, null]
+        }
+        if (lu && e.vigies.length) {
+          placer(e.groupe, lu.volume, e.sorte) // elle se déplace entre deux vagues
+          for (const v of e.vigies) battre(v, lu, e.groupe.rotation.y, dt)
         }
         // Frappé, il tremble.
         const debout = e.etats[rang]

@@ -111,6 +111,45 @@ test('la barricade en main se voit en blanc, en rouge si elle est refusée ; pos
   expect([enPlace().length, vus(scene)]).toEqual([0, avant])
 }, 60_000)
 
+test('la vigie : elle regarde où la partie le dit, son claquoir presse quand on approche, elle se déplace, et détruite elle ne laisse que ses restes', async () => {
+  const { scene, monter } = await monde()
+  const module = await monter()
+  const volume: Volume = { centre: [60.5, 0.75, 13.5], taille: [1, 1.5, 1], lacet: 0.4 }
+  const posee = { nom: 'pose-1', sorte: 'tourelle', volume, solidite: 100, etat: 'intacte' as const, touche: false, posee: true as const, lacet: Math.PI / 2, tangage: 0.5, proche: null as number | null }
+  const avec = (plus: object) => ({ ...depart, emplacements: [...depart.emplacements, { ...posee, ...plus }] })
+  const vues = (nom: string) => scene.getObjectsByProperty('name', nom).filter((o) => {
+    let vu = true
+    for (let p: THREE.Object3D | null = o; p; p = p.parent) vu &&= p.visible
+    return vu && (o as THREE.Mesh).isMesh
+  })
+  montrer(module, { ...depart, apercu: { volume, refus: null, sorte: 'tourelle' } as unknown as Etat['apercu'] }, 1)
+  expect(['tourelle-pied', 'tourelle-tete', 'barricade'].map((n) => vues(n).some((o) => ((o as THREE.Mesh).material as THREE.Material).transparent))).toEqual([true, true, false])
+  montrer(module, avec({}), 2)
+  // Le canon est modelé vers -z : un quart de tour à gauche le met vers -x, son pied tourné ou non.
+  const tete = vues('tourelle-tete')[0]!
+  tete.updateWorldMatrix(true, false)
+  const devant = new THREE.Vector3(0, 0, -1).transformDirection(tete.matrixWorld)
+  expect(devant.toArray().map((c) => Math.round(c * 100) / 100 + 0)).toEqual([-0.88, 0.48, 0])
+  const coups = (proche: number | null) => {
+    let [n, avant] = [0, 0]
+    for (let i = 0; i < 240; i++) {
+      montrer(module, avec({ proche }), 1)
+      const lame = vues('tourelle-claquoir')[0]!.parent!.rotation.x
+      if (lame > 0.01 && avant <= 0.01) n++
+      avant = lame
+    }
+    return n
+  }
+  expect(coups(null)).toBeLessThanOrEqual(3)
+  expect(coups(3)).toBeGreaterThan(20)
+  montrer(module, avec({ volume: { ...volume, centre: [50, 0.75, 13.5] } }), 1)
+  expect(vues('tourelle-pied')[0]!.getWorldPosition(new THREE.Vector3()).x).toBe(50)
+  montrer(module, avec({ etat: 'abimee' }), 1)
+  expect(['tourelle-tete', 'tourelle-tete-abimee', 'tourelle-pied-abime'].map((n) => vues(n).length)).toEqual([0, 1, 1])
+  montrer(module, avec({ etat: 'vide', solidite: 0 }), 120)
+  expect(['tourelle-pied-abime', 'tourelle-tete-abimee', 'tourelle-detruite'].map((n) => vues(n).length)).toEqual([0, 0, 1])
+}, 60_000)
+
 test('les trous de balle partent avec le cassable qui les portait, les autres restent', async () => {
   const { scene, monter } = await monde()
   const module = await monter()

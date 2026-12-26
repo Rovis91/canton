@@ -14,10 +14,11 @@ import fabriquer as F                                           # noqa: E402
 from cuisson import cuire, eclairer, maillage, preparer          # noqa: E402
 from mobiles import FICHES, OBJETS, VUES                         # noqa: E402
 from reglages import LUMIERE                                     # noqa: E402
+from vigie import BOUCHE, OBJETS as VIGIE, PIECES                # noqa: E402
 
 TAILLE = LUMIERE['creux']['taille']['mobiles']
 # Ce qu'on regarde de près a plus de points d'image que ce qu'on traverse.
-F.SECONDAIRE.update({'munitions': 4, 'panier': 2, 'livraison': 2, 'bidon': 2, 'bidon-allume': 2, 'bidon-creve': 1.5, 'corde-panier': 0.3, 'debris': 0.6, 'debris-caisses': 0.7})
+F.SECONDAIRE.update({'munitions': 4, 'panier': 2, 'livraison': 2, 'bidon': 2, 'bidon-allume': 2, 'bidon-creve': 1.5, 'corde-panier': 0.3, 'debris': 0.6, 'debris-caisses': 0.7, **{n: 2 for n in VIGIE}})
 
 
 def principal():
@@ -35,6 +36,7 @@ def principal():
     n = F.ecrire(os.path.join(F.SORTIE, 'mobiles.glb'), {n: {'P': t['P'], 'uv': t['uv'], 'lum': np.array((0, 1)) + t['lum'] * (1, -1), 'mat': t['mat'], 'col': t['col']} for n, t in tables.items()}, F.PAS, F.PAS_UV, tasse=True)
     with open(os.path.join(F.SORTIE, 'mobiles.json'), 'w', encoding='utf8', newline='\n') as f:
         json.dump({'objets': {n: {'triangles': len(o.tris), 'volumes': o.volumes} for n, o in objets.items()},
+                   'vigie': {'pieces': {n: p['place'] for n, p in PIECES.items()}, 'bouche': BOUCHE},
                    'fiches': [{**{k: f[k] for k in ('nom', 'modeles', 'lieu', 'temps', 'pourquoi', 'source')}, 'oeil': VUES[f['nom']][0], 'cible': VUES[f['nom']][1]} for f in FICHES]}, f, ensure_ascii=False, separators=(',', ':'))
     print('mobiles.glb : %d modeles, %d triangles, %d sommets, %.0f pixels par metre' % (len(objets), sum(len(o.tris) for o in objets.values()), n, dens), flush=True)
 

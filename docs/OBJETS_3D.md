@@ -141,6 +141,8 @@
 | Bidon | le quai, la place du marché, la cour au banian, les rues | pendant, après | supposé | Le carburant de l'armée, laissé au quai. Ceux qui sont venus avant toi en ont roulé trois plus loin, comme pièges, et les ont rayés au minium, l'antirouille des coques : orange, donc danger. |
 | Barricade | où le joueur la pose | après | supposé | Un kit venu d'en face par le panier : des planches fraîches, sciées à la main. On les cloue espacées, pour tirer entre deux rangs. Il en faut deux pour fermer une porte. |
 | Mur | où le joueur le pose | après | supposé | Le panier n'apporte que les deux panneaux et leurs chevilles. Le sonneur remplit l'entre-deux avec la terre et les briques des façades tombées : le quartier lui sert de rempart. |
+| Vigie | où le joueur la pose | pendant, après | supposé | Le pivot, la braise et le compteur sont à l'armée ; le pied de bambou est neuf, fait en face. Elle compte la radiation que les goules portent en elles, bat son claquoir et tire. Le sonneur boit l'eau de pluie : elle l'ignore. |
+| Aiguilles de l'horloge | le marché couvert | avant | supposé | La seule chose qui bouge encore dans la salle. Celle des secondes avance d'un trait à la fois, sans un bruit, pour personne. |
 | Gong du quai | le quai | avant, après | supposé | Il annonçait les bacs. Un sonneur l'a pendu entre deux bittes d'amarrage : son coup traverse la brume et les appelle toutes. Une entaille par nuit tenue ; il y en a neuf. |
 | Boîte de munitions | le quai, les rues | pendant, après | supposé | Prise au poste de l'armée le jour où il a été abandonné. Celui qui la portait a changé ; il ne l'a pas lâchée avant de tomber. |
 | Pistolet | le panier | avant, pendant | supposé | L'arme de service d'un officier du poste du quai. Ramassée après les bombes et gardée en face quarante ans : plaquettes retaillées dans du bois, un tour de fil de fer. Le panier l'apporte. |
@@ -153,7 +155,7 @@
 - **Destruction et usure au maximum**, comme demandé ; seuls le panier, ce qu'il apporte et les armes sont entretenus.
 - **Ligne de crue** à 1,1 m, partout pareille : sombre et verte dessous.
 - **Verdure par zones** : le bord du canal, la cour, le pied des arbres, sous les toits crevés, les descentes d'eau. Ailleurs, presque rien.
-- **Le bol barré**, au goudron, est sur la pompe : c'est le seul signe du poison. Rien ne luit.
+- **Le bol barré**, au goudron, est sur la pompe : c'est le signe du poison dans l'eau. La pièce murée a le sien, une lampe barrée. La radiation, elle, ne se voit jamais.
 - **L'orange** ne sert qu'à ce qui compte pour jouer : le chiffon du panier, la bande des bidons.
 - **Le souffle** est venu du port, à l'est : les murs ouverts, les poteaux et les objets renversés suivent ce sens.
 
@@ -161,4 +163,4 @@
 
 - Rien d'écrit sur les enseignes, le tableau des avis ou les sacs : le chinois doit d'abord être relu.
 - Ni plastique, ni palette : on n'en trouvait pas ici. Ni néon, ni marque, ni emblème : ils existaient, on les écarte par choix. Pas de rideau de fer : aucune source n'en montre.
-- Aucune lampe allumée : plus de courant depuis quarante ans.
+- Pas d'autre lumière que quatre lampes à braise : la centrale est morte le matin des bombes. Chez les gens, on s'éclairait à la lampe à pétrole.
