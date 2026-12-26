@@ -6,7 +6,7 @@ Une seule fonction, `brancher` (`src/son/brancher.ts`), au format du contrat `sr
 2. Dans `src/jeu/main.ts`, retirer `creerSon` et ses appels (`demarrer`, `volume`, `tir`), sinon chaque tir s'entend deux fois. `src/jeu/son.ts` peut partir. **Garder `src/jeu/tir.wav`** : le porteur refuse qu'on remplace le tir du pistolet, le module le joue avec l'écho de la zone.
 
 - Pause, « Rejouer », mesure et volume passent par le contrat. Après la mort, le son finit sa phrase deux secondes, puis se tait.
-- Un défaut du son l'arrête, avec une erreur en console ; le jeu continue.
+- En panne, il se tait et laisse passer l'erreur : le jeu le débranche et continue.
 - `etat` : diagnostic (voix en cours, fichiers qui n'ont pas pu être chargés, état du contexte).
 
 ## Ce que la carte peut donner de plus
