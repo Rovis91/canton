@@ -845,6 +845,7 @@ def appui_panier(d):
 
 # --- Poteaux et fils ---------------------------------------------------------------------------------------------------------------
 POTEAU = 8.0
+HAUTEURS = (0, 1.2, 2.4, 5.2, POTEAU)                     # où se coupent ses blocs
 
 
 def penche(d):
@@ -874,7 +875,9 @@ def poteau(d):
             i.place(0, y, z).tour([(0.02, 0), (0.055, 0.03), (0.03, 0.06), (0.055, 0.09), (0.03, 0.13), (0, 0.14)], 8)
     for k in range(9):                                       # échelons de fer
         b.avec(mat='rouille').barre((-0.02, 2.4 + 0.45 * k, 0.1 if k % 2 else -0.1), (-0.02, 2.4 + 0.45 * k, 0.3 if k % 2 else -0.3), 0.022)
-    o.volume((-math.sin(penche(d)) * POTEAU / 2, POTEAU / 2, 0), (0.3 + math.sin(penche(d)) * POTEAU, POTEAU, 0.3))
+    pas = math.sin(penche(d))
+    for bas, haut in zip(HAUTEURS, HAUTEURS[1:]):            # en escalier : un seul bloc arrêterait le joueur et les balles dans un mètre de vide
+        o.volume((-pas * (bas + haut) / 2, (bas + haut) / 2, 0), (0.3 + pas * (haut - bas), haut - bas, 0.3))
     return o
 
 

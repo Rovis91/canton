@@ -102,6 +102,7 @@ test('la liste rendue à la carte ne redit pas ses cassables, et laisse ses entr
   for (const r of rendus) {
     expect(Object.keys(mobiles.objets), r.objet).not.toContain(r.objet)
     expect(Math.min(...r.size), r.objet).toBeGreaterThan(0)
+    if (r.objet === 'poteau') expect(r.size[0], 'un poteau penché n’arrête pas dans le vide').toBeLessThan(0.6)
   }
   // Libres autour des sept entrées des ennemis (2,5 m) : rien de solide.
   for (const { x, z, pieds: y = 0 } of XIGUAN.entrees!)

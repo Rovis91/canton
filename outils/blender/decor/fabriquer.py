@@ -171,9 +171,11 @@ def emplacements(poses, tables, faits):
         P = P[(P[:, 1] > p.y + 0.12) & (P[:, 1] < p.y + 2.3)]
         v = [x for x in faits[p.objet].volumes if x['centre'][1] - x['taille'][1] / 2 < 2.4]
         if v and p.objet not in Q.CASSABLES:
-            C = np.concatenate([deplacer(np.array([[x['centre'][k] + s[k] * x['taille'][k] / 2 for k in range(3)] for s in np.ndindex(2, 2, 2) for s in [np.array(s) * 2 - 1]], np.float32), p) for x in v])
-            lo, hi = C.min(0), C.max(0)
-            liste.append({'objet': p.objet, 'min': [round(float(t), 2) for t in (lo[0], p.y, lo[2])], 'size': [round(float(t), 2) for t in (hi[0] - lo[0], hi[1] - p.y, hi[2] - lo[2])], 'cap': p.cap})
+            coins = [deplacer(np.array([[x['centre'][k] + s[k] * x['taille'][k] / 2 for k in range(3)] for s in np.ndindex(2, 2, 2) for s in [np.array(s) * 2 - 1]], np.float32), p) for x in v]
+            for C in coins if p.objet == 'poteau' else [np.concatenate(coins)]:      # un poteau penché rend ses blocs un par un
+                lo, hi = C.min(0), C.max(0)
+                bas = lo[1] if p.objet == 'poteau' else p.y
+                liste.append({'objet': p.objet, 'min': [round(float(t), 2) for t in (lo[0], bas, lo[2])], 'size': [round(float(t), 2) for t in (hi[0] - lo[0], hi[1] - bas, hi[2] - lo[2])], 'cap': p.cap})
         if not len(P):
             continue
         a, b = P.min(0), P.max(0)

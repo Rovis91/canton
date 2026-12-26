@@ -420,7 +420,7 @@ AFFICHES = [
     (79, 76, E, 0, [('affiche-abri', -.48, 1.76), ('affiche-sentinelle', .47, 1.62)]),
     (65.2, 19, N, 0, [('affiche-quai', -1.50, 1.74), ('affiche-quai', -.62, 1.72), ('affiche-sentinelle', .36, 1.72), ('affiche-vapeur', 1.36, 1.80)]),
     (16.8, 41, N, 0, [('affiche-gardien-miroir', 1.75, 1.62)]), (27, 41, N, 0, [('affiche-gardien', -1.60, 1.62)]),
-    (11.3, 109, N, 0, [('affiche-coq', 1.32, 1.75)]), (99.8, 40, N, 0, [('affiche-poisson', .2, 1.75)]),
+    (11.3, 109, N, 0, [('affiche-coq', 1.32, 1.75)]), (99.8, 40, N, 0, [('affiche-poisson', .2, 1.92)]),
     (10.5, 41, S, 4.5, [('affiche-carpe', .55, 1.70), ('photo-famille', -.45, 1.62)]), (24.2, 41, S, 4.5, [('photo-mariage', -.3, 1.62), ('affiche-coq', .7, 1.66)]),
     (110, 51.7, O, 4.5, [('photo-famille', -.4, 1.66), ('photo-mariage', .1, 1.60)]), (91, 65, N, 4.5, [('affiche-film', -.45, 1.70), ('affiche-carpe', .55, 1.62)]),
 ]
