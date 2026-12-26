@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import histoire from '../../docs/HISTOIRE.md?raw'
 import { COMMANDES_NEUTRES, creerPartie } from '../partie/partie.ts'
 import { XIGUAN } from '../partie/xiguan.ts'
-import { DUREES, OUVERTURE, REMARQUES, creerRemarques, descente, passer, suite } from './histoire.ts'
+import { DUREES, OUVERTURE, PHRASE_SUR_LE_CABLE, REMARQUES, creerRemarques, departDe, descente, passer, suite } from './histoire.ts'
 
 test('l’ouverture est mot pour mot celle de docs/HISTOIRE.md', () => {
   const page = histoire.replaceAll("'", '’')
@@ -18,6 +18,27 @@ test('la phrase ne se passe pas d’un clic de trop : il faut l’avoir eue sous
   expect(passer(phrase)).toBe(phrase)
   expect(passer({ ...phrase, depuis: 2 })).toEqual({ etape: 'cable', depuis: 0 })
   expect(suite({ etape: 'cable', depuis: 9 })).toBeNull()
+  // En cliquant sans arrêt, elle reste écrite trois secondes.
+  const cable = { etape: 'cable', depuis: 1.4 } as const
+  expect(passer(cable)).toBe(cable)
+  expect(PHRASE_SUR_LE_CABLE).toBeGreaterThanOrEqual(1.5)
+})
+
+test('la première partie commence au bout du câble, une relance au pied de la grue', () => {
+  expect(departDe({ etape: 'phrase', depuis: 0 }, XIGUAN)).toEqual(XIGUAN.tyrolienne!.arrivee)
+  expect(departDe(null, XIGUAN)).toEqual(XIGUAN.depart)
+})
+
+test('pendant la glisse, la vue suit le câble : vers le mur, un peu vers le bas, balancée de part et d’autre', () => {
+  const vues = Array.from({ length: 50 }, (_, i) => descente(XIGUAN.tyrolienne!, i / 10, XIGUAN.depart).vue)
+  for (const v of vues) {
+    expect(Math.cos(v.lacet)).toBeLessThan(-0.99) // plein sud, là où va le câble
+    expect(v.tangage).toBeLessThan(0)
+  }
+  // Le regard pique avec le câble, puis se redresse avec sa courbe.
+  expect(vues.at(-1)!.tangage - vues[0]!.tangage).toBeGreaterThan(0.05)
+  expect(Math.max(...vues.map((v) => v.roulis))).toBeGreaterThan(0.05)
+  expect(Math.min(...vues.map((v) => v.roulis))).toBeLessThan(-0.05)
 })
 
 test('la descente part au-dessus du canal, ne remonte jamais, s’arrête au mur et finit au point où la partie commence, tournée vers le gong', async () => {

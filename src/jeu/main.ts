@@ -8,7 +8,7 @@ import { COMMANDES_NEUTRES, PAS, creerPartie, type Etat, type EtatArticle, type 
 import { creerRobot, type Robot } from '../partie/robot.ts'
 import { ROBOTS, creerRobotJoueur, type RobotJoueur } from '../partie/robots.ts'
 import { creerAffichage } from './affichage.ts'
-import { DUREES, OUVERTURE, PHRASE_SUR_LE_CABLE, creerRemarques, descente, passer, suite, type Ouverture } from './histoire.ts'
+import { DUREES, OUVERTURE, PHRASE_SUR_LE_CABLE, creerRemarques, departDe, descente, passer, suite, type Ouverture } from './histoire.ts'
 import { pasAJouer, sousGarde } from './horloge.ts'
 import { journalDuJeu, lireJournaux, rangerJournal, type Images } from './journaux.ts'
 import { RETARD_MS, compterImages, creerVeille, partieDeMesure, texteMesure } from './mesure.ts'
@@ -84,7 +84,7 @@ async function creerLaPartie() {
   robotJoueur?.liberer()
   robotJoueur = nomRobot && (await creerRobotJoueur(nomRobot, DIFFICULTES[reglages.difficulte], graine, decor))
   const identite = { rang: (journaux.at(-1)?.rang ?? 0) + 1, date: new Date().toISOString(), version: VERSION_DU_JEU }
-  return creerPartie(robot ? { decor, ennemis: [] } : { decor, graine, difficulte: DIFFICULTES[reglages.difficulte], ...identite, ...(ouverture && { depart: decor.tyrolienne!.arrivee }) })
+  return creerPartie(robot ? { decor, ennemis: [] } : { decor, graine, difficulte: DIFFICULTES[reglages.difficulte], ...identite, depart: departDe(ouverture, decor) })
 }
 
 // Si le jeu ne peut pas démarrer (pas de WebGL, fichier manquant), l'écran le dit au lieu de rester muet.

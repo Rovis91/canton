@@ -103,7 +103,7 @@ Un endroit de la carte où le joueur dépense son argent en armes, munitions, so
 _Éviter_ : boutique, magasin, shop, marchand
 
 **Câble** :
-La tyrolienne tendue de l'autre rive au pied de la grue du quai : le joueur arrive par elle, le panier y va et vient.
+La tyrolienne tendue de l'autre rive au mur de l'entrepôt, sur le quai : le joueur arrive par elle. Le panier a le sien, qui descend de la grue du quai.
 _Éviter_ : tyrolienne (mot du porteur, à garder pour lui parler), téléphérique
 
 **Commande au panier** :
@@ -230,7 +230,7 @@ L'argent reçu à la fin d'une vague.
 _Éviter_ : bonus, récompense
 
 **Intermède** :
-Le répit avant la première vague puis entre deux vagues, 45 s au plus, que le joueur écourte en tenant une touche une demi-seconde : le seul moment où l'on achète, construit et répare.
+Le répit avant la première vague puis entre deux vagues, 45 s au plus, que le joueur écourte en frappant le gong, à côté de la grue du quai : le seul moment où l'on achète, construit et répare.
 _Éviter_ : pause (c'est autre chose), entracte, phase d'achat
 
 **Arme payante** :
@@ -295,7 +295,7 @@ L'unité de temps de la partie : un soixantième de seconde.
 _Éviter_ : tick, frame, image
 
 **Commandes** :
-Ce que le joueur ou un robot demande à la partie pendant un pas : direction, sprint, saut, tir, visée, rechargement, orientation de la vue, écourter l'intermède, prendre en main une arme portée, acheter un article de la liste affichée, poser ou réparer la construction de l'emplacement devant lui (touche tenue).
+Ce que le joueur ou un robot demande à la partie pendant un pas : direction, sprint, saut, tir, visée, rechargement, coup au corps à corps, orientation de la vue, écourter l'intermède, prendre en main une arme portée, acheter un article de la liste affichée, poser ou réparer la construction de l'emplacement devant lui (touche tenue).
 _Éviter_ : inputs, entrées (réservé au décor)
 
 **Robot** :

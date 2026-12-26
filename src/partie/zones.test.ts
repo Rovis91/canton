@@ -1,6 +1,5 @@
 import { expect, test } from 'vitest'
 import { ARMES } from './arme.ts'
-import { COUP } from './corpsACorps.ts'
 import { DIFFICULTES } from './difficulte.ts'
 import { TYPES, type TypeEnnemi } from './ennemis.ts'
 import { COMMANDES_NEUTRES, creerPartie, type Evenement } from './partie.ts'
@@ -61,6 +60,6 @@ test.for(LES_TYPES)('%s : une balle à la tête retire le double, et l’événe
 })
 
 test('au corps à corps, viser la tête compte double aussi', async () => {
-  expect((await frapper('brute', 'tete', 'frapper')).perdu).toBe(2 * COUP.degats)
-  expect((await frapper('brute', 'buste', 'frapper')).perdu).toBe(COUP.degats)
+  expect((await frapper('brute', 'tete', 'frapper')).perdu).toBe(2 * DIFFICULTES.B.corpsACorps.degats)
+  expect((await frapper('brute', 'buste', 'frapper')).perdu).toBe(DIFFICULTES.B.corpsACorps.degats)
 })

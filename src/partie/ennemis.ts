@@ -2,7 +2,7 @@
 // signal, coup sur le joueur ou sur une barricade, points de vie et mort, replacement, et la règle qui leur fait barrer le
 // passage du joueur. Qui apparaît, quand et par quelles entrées, et ce qu'un coup retire : c'est la partie qui le décide ; ici, la
 // règle qui écarte une entrée que le joueur voit.
-import { COUP, devant } from './corpsACorps.ts'
+import { devant } from './corpsACorps.ts'
 import { distanceAuVolume, type Entree, type Volume } from './decor.ts'
 import { GABARITS, HAUTEUR_HAUTE, RAYON_LARGE, type Agent, type Navigation, type Point } from './navigation.ts'
 import { PAS, enPas } from './pas.ts'
@@ -503,13 +503,13 @@ export function creerEnnemis(
      * Un coup du joueur, au corps à corps : le plus proche des ennemis devant lui, à portée et que rien ne cache, perd ces points
      * de vie. Le reste comme pour une balle ; null si le coup n'atteint personne.
      */
-    cogner(joueur: Corps & { lacet: number; tangage: number }, degats: number) {
+    cogner(joueur: Corps & { lacet: number; tangage: number }, degats: number, portee: number) {
       const yeux: Triplet = [joueur.x, joueur.pieds + HAUTEUR_YEUX, joueur.z]
       const auBord = (p: Ennemi) => Math.hypot(p.corps.x - joueur.x, p.corps.z - joueur.z) - TYPES[p.type].rayon
       const [touche] = horde
         .filter((p) => {
           const { hauteur } = TYPES[p.type]
-          if (auBord(p) > COUP.portee || joueur.pieds >= p.corps.pieds + hauteur || joueur.pieds + HAUTEUR_JOUEUR <= p.corps.pieds || !devant(joueur, joueur.lacet, p.corps)) return false
+          if (auBord(p) > portee || joueur.pieds >= p.corps.pieds + hauteur || joueur.pieds + HAUTEUR_JOUEUR <= p.corps.pieds || !devant(joueur, joueur.lacet, p.corps)) return false
           const v: Triplet = [p.corps.x - yeux[0], p.corps.pieds + hauteur * 0.7 - yeux[1], p.corps.z - yeux[2]]
           const l = Math.hypot(...v)
           return l < 1e-6 || vue(yeux, [v[0] / l, v[1] / l, v[2] / l], l) === null

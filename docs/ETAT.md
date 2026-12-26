@@ -9,6 +9,7 @@ Première partie jouée par le porteur, le matin du 2026-12-26 ; ses mots sont d
 | Retour | Qui | Où on en est |
 |---|---|---|
 | Une phrase d'ouverture, tyrolienne contre un mur, la vue suit le câble (#61) | E4 | fait. Le texte s'affichait : trois clics suffisaient à le passer sans le voir, c'est la cause la plus probable. Un clic ne compte plus avant 1,5 s, et la phrase reste écrite au début de la descente |
+| | | Relecture de `e9c4924` (#61, #62) : FAIL le 2026-12-26, aucun défaut en jeu ; réglages du corps à corps absents de la difficulté, six règles sans essai. Corrigé au commit suivant. Mineurs laissés : le coup se juge vu de dessus, sans la hauteur du regard ; le cahier § 4 est repris avec la pose libre ; pas de son encore pour le gong ni la mailloche |
 | Un gong à côté de la grue lance la vague ; corps à corps (#62) | E4 | fait, touche F. On frappe avec la mailloche du gong (« Oui, la mailloche ») ; dessin provisoire en attendant celui des objets |
 | Dégâts doublés à la tête, zones de touche (#63) | E4, goules | règle faite (`zones.ts`, événement `touche`) ; la place de la tête (`MESURES`) est provisoire, à caler sur les modèles des goules |
 | De vrais escaliers (#64) | E4, objets | à faire |

@@ -1,6 +1,6 @@
 // La partie : toute la logique du jeu, avancée pas à pas, sans affichage (ADR 0001).
 import { ARTICLES, ATOUTS, KITS_PAR_COMMANDE, type Article, type Atout, type PointDAchat } from './achats.ts'
-import { COUP, atteintVolume, creerCorpsACorps } from './corpsACorps.ts'
+import { atteintVolume, creerCorpsACorps } from './corpsACorps.ts'
 import { creerConstruction, prixDuGeste } from './construction.ts'
 import { MEME_NIVEAU, STAND_DE_TIR, distanceAuRayon, horsDuDecor, type Decor, type SorteDeCassable, type Volume } from './decor.ts'
 import { ARMES, PART_BOITE, creerArme, type EtatArme, type NomArme } from './arme.ts'
@@ -239,7 +239,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   const ennemis = creerEnnemis(navigation, physique.lancerRayon, entrees, decor.emplacements, { goule: goule.degats, brute: brute.degats })
   const hasard = options.hasard ?? creerHasard(options.graine ?? 1)
   const arme = creerArme(hasard)
-  const corpsACorps = creerCorpsACorps()
+  const corpsACorps = creerCorpsACorps(difficulte.corpsACorps.delai)
   if (options.seconde) arme.porter(options.seconde)
   let vx = 0
   let vy = 0
@@ -512,16 +512,17 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       let gong = false
       if (corpsACorps.avancer(frapper)) {
         arme.lacher()
-        const ennemi = ennemis.cogner({ ...etat.joueur, lacet, tangage }, COUP.degats)
+        const coup = difficulte.corpsACorps
+        const ennemi = ennemis.cogner({ ...etat.joueur, lacet, tangage }, coup.degats, coup.portee)
         if (ennemi) {
           const { corps } = ennemi
           const sens: Triplet = [-Math.sin(lacet), 0, -Math.cos(lacet)]
           etat.evenements.push({ type: 'touche', ennemi: ennemi.id, sorte: ennemi.type, zone: ennemi.zone, point: [corps.x, corps.pieds + TYPES[ennemi.type].hauteur * 0.7, corps.z], direction: sens, degats: ennemi.degats, cause: 'coup' })
           if (ennemi.mort) tuer(ennemi, 'coup', ennemi.zone, sens)
         }
-        gong = !ennemi && !!decor.gong && atteintVolume(etat.joueur, lacet, decor.gong)
-        const objet = ennemi || gong ? undefined : emplacements.find(([nom, volume], rang) => decor.cassables?.[nom] && etat.emplacements[rang]!.solidite > 0 && atteintVolume(etat.joueur, lacet, volume))
-        if (objet && construction.abimer(objet[0], COUP.degats)) tomber(objet[0], 'coup')
+        gong = !ennemi && !!decor.gong && atteintVolume(etat.joueur, lacet, decor.gong, coup.portee)
+        const objet = ennemi || gong ? undefined : emplacements.find(([nom, volume], rang) => decor.cassables?.[nom] && etat.emplacements[rang]!.solidite > 0 && atteintVolume(etat.joueur, lacet, volume, coup.portee))
+        if (objet && construction.abimer(objet[0], coup.degats)) tomber(objet[0], 'coup')
         etat.evenements.push({ type: 'corpsACorps', touche: ennemi ? 'ennemi' : gong ? 'gong' : objet ? 'cassable' : null })
         if (gong) etat.evenements.push({ type: 'gong', point: [...decor.gong!.centre] })
       }

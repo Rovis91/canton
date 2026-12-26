@@ -17,12 +17,15 @@ const [GLISSE, CHUTE, DEMI_TOUR] = [5.5, 0.35, 0.9]
 export const DUREES = { phrase: 4.5, glisse: GLISSE, cable: GLISSE + Math.max(CHUTE, DEMI_TOUR) }
 /** La phrase reste écrite au début de la descente : même passée vite, elle a été vue. */
 export const PHRASE_SUR_LE_CABLE = 2.5
-/** Avant ce délai un clic ne passe rien : les trois lignes d'avant disparaissaient en trois clics impatients, sans être lues. */
-const AVANT_DE_PASSER = { phrase: 1.5, cable: 0.5 }
+/** Avant ce délai un clic ne passe rien, et la phrase reste écrite trois secondes même en cliquant sans arrêt : les trois lignes d'avant disparaissaient en trois clics impatients, sans être lues. */
+const AVANT_DE_PASSER = { phrase: 1.5, cable: 1.5 }
 
 export const suite = ({ etape }: Ouverture): Ouverture | null => (etape === 'phrase' ? { etape: 'cable', depuis: 0 } : null)
 /** Un clic ou Espace : la suite, ou rien si c'est trop tôt. */
 export const passer = (ouverture: Ouverture): Ouverture | null => (ouverture.depuis < AVANT_DE_PASSER[ouverture.etape] ? ouverture : suite(ouverture))
+
+/** Où commence une partie : à l'arrivée du câble pendant l'ouverture ; une relance, au départ du décor, le pied de la grue. */
+export const departDe = (ouverture: Ouverture | null, decor: Decor) => (ouverture && decor.tyrolienne?.arrivee) ?? decor.depart
 
 type Tyrolienne = NonNullable<Decor['tyrolienne']>
 /** Le point du câble à cette part de sa longueur : une droite, plus la flèche que lui donne son poids. */

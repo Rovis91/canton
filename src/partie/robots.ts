@@ -7,7 +7,7 @@ import { prixDuGeste } from './construction.ts'
 import { distanceAuVolume, type Decor } from './decor.ts'
 import type { Difficulte } from './difficulte.ts'
 import { TYPES, type EtatEnnemi } from './ennemis.ts'
-import { COUP, atteintVolume } from './corpsACorps.ts'
+import { atteintVolume } from './corpsACorps.ts'
 import { creerNavigation, type Point } from './navigation.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_YEUX, JOUEUR, type Commandes, type Etat } from './partie.ts'
 import { creerHasard, enPas } from './pas.ts'
@@ -193,7 +193,7 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
       const suivant = trajet?.points[0]
 
       // La vue : vers la cible, le recul de l'arme compensé ; sans cible, vers où il va. Elle tourne de 6 degrés par pas au plus.
-      const auGong = sonner && distanceAuVolume(joueur, gong!) < COUP.portee
+      const auGong = sonner && distanceAuVolume(joueur, gong!) < difficulte.corpsACorps.portee
       const regard = visee ?? (auGong ? { dx: gong!.centre[0] - moi.x, dy: 0, dz: gong!.centre[2] - moi.z } : suivant ? { dx: suivant.x - moi.x, dy: 0, dz: suivant.z - moi.z } : nom === 'campeur' ? { dx: REGARD_DU_RECOIN.x - moi.x, dy: 0, dz: REGARD_DU_RECOIN.z - moi.z } : null)
       let enJoue = false
       if (regard) {
@@ -205,7 +205,7 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
         vue = { lacet: vue.lacet + (enJoue ? tour : (tour * ROTATION) / angle), tangage: vue.tangage + (enJoue ? leve : (leve * ROTATION) / angle) }
       }
       Object.assign(commandes, vue)
-      commandes.frapper = auGong && etat.pas % 2 === 0 && atteintVolume(joueur, vue.lacet, gong!)
+      commandes.frapper = auGong && etat.pas % 2 === 0 && atteintVolume(joueur, vue.lacet, gong!, difficulte.corpsACorps.portee)
 
       // L'arme : la dernière arme payante achetée tant qu'il lui reste des munitions, sinon une autre qui en a, sinon le pistolet.
       const chargees = portees.slice(1).filter((payante) => payante.balles + payante.reserve > 0)
