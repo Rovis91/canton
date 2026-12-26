@@ -389,7 +389,7 @@ export function creerEnnemis(
       if (sol) yield sol
     }
   }
-  /** Ni décor ni mur entre un ennemi debout là et cette pièce : le rayon est à plat, un mètre au-dessus du pied de la pièce. Plus bas, le bord de ce qui la porte le cacherait. */
+  /** Ni décor ni mur entre un ennemi debout là et cette pièce : le rayon est à plat, un mètre au-dessus du pied de la pièce. */
   const decouverte = (volume: Volume, { x, z }: { x: number; z: number }) => {
     const haut = volume.centre[1] - volume.taille[1] / 2 + 1
     const [a, , c] = pointDuVolume([x, haut, z], volume)
@@ -397,18 +397,15 @@ export function creerEnnemis(
     return l < 1e-6 || lancerRayon([x, haut, z], [(a - x) / l, 0, (c - z) / l], l) === null
   }
   /**
-   * D'où une goule peut frapper cette tourelle, sans mur entre elles : au niveau de son pied, ou d'en bas si elle est perchée sur un étal, une
-   * table, une voiture. Le plan de marche passe une dizaine de centimètres au-dessus du vrai sol : d'en bas, 20 cm de marge sur la portée.
+   * D'où une goule peut frapper cette tourelle, sans mur entre elles, au niveau de son pied.
    */
   function* abordsDeLaTourelle(volume: Volume, depuis: { x: number; z: number }) {
     const pied = volume.centre[1] - volume.taille[1] / 2
-    const bas = ECART_HAUTEUR - 0.2
     // Les huit mêmes points d'où que vienne la goule, ceux que vérifie la pose : au bord du vide, un angle entre deux n'en trouverait aucun.
     const huitieme = Math.PI / 4
     const cap = Math.round(Math.atan2(depuis.x - volume.centre[0], depuis.z - volume.centre[2]) / huitieme) * huitieme
     depuis = { x: volume.centre[0] + Math.sin(cap), z: volume.centre[2] + Math.cos(cap) }
     for (const sol of abords(volume, depuis, pied, 0.4, true)) if (decouverte(volume, sol)) yield sol
-    for (const sol of abords(volume, depuis, pied - (0.4 + bas) / 2, (bas - 0.4) / 2, true)) if (decouverte(volume, sol)) yield sol
   }
   /**
    * La tourelle que cet ennemi rejoint par un trajet plus court que `limite` (S14), et ce qu'il casse pour cela : elle, ou la pièce qui

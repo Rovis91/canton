@@ -248,11 +248,8 @@ test('S14 : une goule plus près d’elle que du joueur s’en prend à elle ; d
 })
 
 const pave = (type: Decor['paves'][number]['type'], centre: [number, number, number], taille: [number, number, number]) => ({ type, centre, taille })
-test('S14 : perchée sur un étal, dans un coin ou derrière une barricade, une goule vient la casser ; là où aucune n’irait, elle ne se pose pas', async () => {
+test('S14 : dans un coin ou derrière une barricade, une goule vient la casser ; là où aucune n’irait, elle ne se pose pas', async () => {
   const cas: [string, Decor['paves'], [number, number], boolean][] = [
-    ['sur un étal', [pave('caisse', [3, 0.46, 2.5], [2.4, 0.92, 1.2])], [3, 2.5], false],
-    ['sur un triporteur', [pave('caisse', [3, 0.52, 2.5], [2.4, 1.04, 1.6])], [3, 2.5], false],
-    ['sur une caisse basse', [pave('caisse', [3, 0.25, 2.5], [1.2, 0.5, 2])], [3, 2.5], false],
     ['dans un coin', [pave('mur', [2.2, 2, 1.8], [4, 4, 0.4]), pave('mur', [3.8, 2, 3.6], [0.4, 4, 4])], [3.07, 2.53], false],
     ['derrière une barricade, au fond d’un cul-de-sac', [pave('mur', [1.3, 2, 1], [0.4, 4, 5]), pave('mur', [4.7, 2, 1], [0.4, 4, 5]), pave('mur', [3, 2, 3.7], [3.8, 4, 0.4])], [3, 2.6], true],
   ]
@@ -279,7 +276,7 @@ test('S14 : perchée sur un étal, dans un coin ou derrière une barricade, une 
     partie.liberer()
   }
   // Un toit où ne mène aucun chemin : le joueur y est, les goules n'y vont pas.
-  const toit = await creerPartie({ decor: { ...COULOIR, paves: [...COULOIR.paves, pave('caisse', [0, 1.5, 10], [10, 3, 8])], depart: { x: 0, z: 10, pieds: 3 } }, difficulte: { ...B, vagues: [{ goules: 1, brutes: 0, entrees: [0], cadence: 1 }] }, kitsTourelle: 1, kits: 1 })
+  const toit = await creerPartie({ decor: { ...COULOIR, paves: [...COULOIR.paves, pave('dalle', [0, 1.5, 10], [10, 3, 8])], depart: { x: 0, z: 10, pieds: 3 } }, difficulte: { ...B, vagues: [{ goules: 1, brutes: 0, entrees: [0], cadence: 1 }] }, kitsTourelle: 1, kits: 1 })
   jouer(toit, 1, { apercu: { lacet: 0, sorte: 'tourelle', ou: { x: 2, z: 10 } }, poser: true })
   expect(toit.etat).toMatchObject({ kitsTourelle: 1, apercu: { refus: 'horsDAtteinte' } })
   jouer(toit, 1, { apercu: { lacet: 0, ou: { x: 2, z: 11 } } })
@@ -305,15 +302,6 @@ test('S14 : un mur la protège des goules : collée à lui, elle n’est frappé
   expect(coups).toBeGreaterThan(0)
   expect(partie.etat.compteurs.replacements).toBe(0)
   partie.liberer()
-})
-
-test('S14 : trop haute pour qu’une goule la frappe d’en bas, elle ne se pose pas', async () => {
-  for (const [haut, refus] of [[0.92, null], [1.58, 'horsDAtteinte']] as const) {
-    const partie = await creerPartie({ decor: { ...COULOIR, paves: [...COULOIR.paves, pave('caisse', [0, haut / 2, 2], [1.4, haut, 1.4])] }, difficulte: { ...B, vagues: [{ goules: 1, brutes: 0, entrees: [0], cadence: 1 }] }, kitsTourelle: 1 })
-    jouer(partie, 1, { apercu: { lacet: 0, sorte: 'tourelle', ou: { x: 0, z: 2 } } })
-    expect(partie.etat.apercu!.refus, `à ${haut} m`).toBe(refus)
-    partie.liberer()
-  }
 })
 
 /** Une goule increvable, une tourelle qui ne fait pas mal : qui est frappé, et ce qui tombe, jusqu'à la tourelle ou au joueur. */

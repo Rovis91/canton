@@ -184,7 +184,7 @@ const REFUS_DE_POSE: Record<RefusDePose, string> = {
   vague: 'On ne pose qu’entre les vagues',
   sansKit: 'Il te faut un kit, à commander au panier',
   maximum: 'Trop de pièces de cette sorte debout',
-  vide: 'Il faut un sol plat, pas un escalier ni un bord',
+  vide: 'Il faut un sol plat : ni meuble, ni escalier, ni bord',
   encombre: 'La place est prise',
   panier: 'Laisse la place du panier',
   gong: 'Laisse la place devant le gong',

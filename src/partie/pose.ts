@@ -26,7 +26,7 @@ export interface DemandeDePose {
   deplace?: string
   ou?: { x: number; z: number }
 }
-/** Ce qui empêche de poser : une vague en cours, pas de kit, trop de pièces de cette sorte debout, pas de sol plat dessous, la place prise, le carré du panier, le gong, une entrée des ennemis. Un escalier n'a pas de sol plat. `horsDAtteinte` : une tourelle là où aucune goule ne pourrait la frapper. */
+/** Ce qui empêche de poser : une vague en cours, pas de kit, trop de pièces de cette sorte debout, pas de sol plat dessous (ni meuble, ni escalier, ni bord), la place prise, le carré du panier, le gong, une entrée des ennemis. `horsDAtteinte` : une tourelle là où aucune goule ne pourrait la frapper. */
 export type RefusDePose = 'vague' | 'sansKit' | 'maximum' | 'vide' | 'encombre' | 'panier' | 'gong' | 'entree' | 'horsDAtteinte'
 
 /** L'objet en blanc transparent : son volume, là où il se poserait, et ce qui l'en empêche. */
@@ -49,7 +49,7 @@ const solSous = (sonde: Sonde, x: number, z: number, depuis: number, pieds: numb
 /** Où l'objet se poserait, et si la place convient. `yeux` : la hauteur des yeux au-dessus des pieds. */
 export function viserLaPose(
   sonde: Sonde,
-  { pointsDAchat, entrees = [], gong }: Pick<Decor, 'pointsDAchat' | 'entrees' | 'gong'>,
+  { paves = [], pointsDAchat, entrees = [], gong }: Partial<Pick<Decor, 'paves' | 'pointsDAchat' | 'entrees' | 'gong'>>,
   joueur: { x: number; z: number; pieds: number },
   regard: { lacet: number; tangage: number },
   yeux: number,
@@ -72,10 +72,12 @@ export function viserLaPose(
   // Le long de ses deux grands côtés, un appui tous les 50 cm : elle ne déborde pas dans le vide entre deux.
   const appuis = [[bords[0]!, bords[1]!], [bords[3]!, bords[2]!]].flatMap(([a, b]) => Array.from({ length: 7 }, (_, i): [number, number] => [a![0] + ((b![0] - a![0]) * i) / 6, a![1] + ((b![1] - a![1]) * i) / 6]))
   const plat = milieu !== null && loin <= PORTEE_DE_POSE + 0.01 && appuis.every(([ax, az]) => Math.abs((solSous(sonde, ax, az, pieds + 0.5, pieds) ?? -Infinity) - pieds) <= PLAT)
+  // Un étal, une caisse, une charrette : leur volume est une boîte plus haute que ce qui se dessine, la pièce y flotterait.
+  const surUnMeuble = paves.some(({ type, centre, taille: t }) => (type === 'etal' || type === 'caisse') && Math.abs(centre[1] + t[1] / 2 - pieds) <= PLAT && Math.abs(x - centre[0]) <= t[0] / 2 && Math.abs(z - centre[2]) <= t[2] / 2)
   const carre = pointsDAchat?.panier
   const auPanier = !!carre && Math.abs(pieds - carre.niveau) <= MEME_NIVEAU && distanceAuVolume({ x: (carre.x[0] + carre.x[1]) / 2, z: (carre.z[0] + carre.z[1]) / 2 }, volume) < Math.max(carre.x[1] - carre.x[0], carre.z[1] - carre.z[0]) / 2
   const auGong = !!gong && distanceAuVolume({ x: gong.centre[0], z: gong.centre[2] }, volume) < 1.2
   const aUneEntree = (e: Entree) => Math.abs(e.pieds - pieds) <= MEME_NIVEAU && distanceAuVolume(e, volume) < LARGE_D_UNE_ENTREE
-  const refus = cache || sonde.encombre(volume) ? 'encombre' : !plat ? 'vide' : auPanier ? 'panier' : auGong ? 'gong' : entrees.some(aUneEntree) ? 'entree' : null
+  const refus = cache || sonde.encombre(volume) ? 'encombre' : !plat || surUnMeuble ? 'vide' : auPanier ? 'panier' : auGong ? 'gong' : entrees.some(aUneEntree) ? 'entree' : null
   return { sorte, volume, refus, ...(deplace && { deplace }) }
 }
