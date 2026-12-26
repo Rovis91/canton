@@ -71,7 +71,7 @@ try {
     await dire(`document.querySelector('.scene .cote').style.visibility = ''`)
     const [g, t, d, b] = [0, 1, 2, 3].map((i) => Math[i < 2 ? 'min' : 'max'](...cadres.map((c) => c[i])))
     const clair = await dire(`(async () => { const i = new Image(); i.src = 'data:image/png;base64,${nue}'; await i.decode(); const x = new OffscreenCanvas(i.width, i.height).getContext('2d'); x.drawImage(i, 0, 0); const p = x.getImageData(${g}, ${t}, ${d - g}, ${b - t}).data; let n = 0; for (let k = 1; k < p.length; k += 4) n += p[k] > 90; return n / (p.length / 4) })()`)
-    assert.ok(clair < 0.01, `la gravure passe sous le menu en ${l} × ${h} : ${(clair * 100).toFixed(1)} %`)
+    assert.ok(clair < 0.001, `la gravure passe sous le menu en ${l} × ${h} : ${(clair * 100).toFixed(2)} %`)
   }
   await cmd('Emulation.clearDeviceMetricsOverride')
   await attendre(300)
