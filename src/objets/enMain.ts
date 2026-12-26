@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import type { NomArme } from '../partie/arme.ts'
 import type { ImageDuJeu } from '../jeu/modules.ts'
+import { COUP } from '../partie/corpsACorps.ts'
 import { avancer, doux, dureeDuGeste, DUREES, LACHER, mainGauche, poserMain, type Geste, type GesteDeMain } from './armes.ts'
 import type { Armes, Trio } from './donnees.ts'
 import { ChargeurDeModeles } from './glb.ts'
@@ -145,7 +146,7 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
     groupe.position.set(...ou)
     groupe.rotation.set(...angles)
     outil.visible = geste.nom !== 'grenade' || geste.t < LACHER
-    return true
+    return geste.nom === 'grenade' || geste.t < COUP.arme // dès que le tir est permis, l'arme remonte pendant que la mailloche sort
   }
   return {
     /** Les grenades en vol : à mettre dans la scène, pas devant l'œil. */
@@ -174,6 +175,8 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
     /** Un coup part. */
     tirer() {
       tir = 0
+      // La partie permet de tirer avant la fin du geste : l'arme qui tire est déjà sortie.
+      if (geste?.nom !== 'grenade') [geste, sortie] = [null, 1]
       eclair.material.rotation = Math.random() * 7
     },
     ranger() {
@@ -192,7 +195,7 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
       // Le jeu ne compte plus le temps après la mort : l'éclair s'éteint et l'arme disparaît tout de suite.
       tir = etat.finie ? 9 : tir + dt
       const prise = bouger(dt, etat.finie)
-      if (prise || !mains) sortie = 0 // elle sera sortie quand l'ouverture ou le geste finira
+      if (prise || !mains) sortie = geste && geste.nom !== 'grenade' ? 0.6 : 0 // après un coup, elle revient vite ; elle sera sortie quand l'ouverture ou le geste finira
       sortie = etat.finie ? 0 : Math.min(1, sortie + dt / LEVER)
       // Le geste suit la durée de la partie : la recharge finit quand la partie la finit, quelle qu'elle soit (« Mains sûres » la raccourcit).
       if (recharge <= 0) rechargeEntiere = 0

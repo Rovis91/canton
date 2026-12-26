@@ -195,6 +195,11 @@ test('un modèle tassé rend exactement ses nombres', () => {
   expect([...new Int16Array(detasser(fichier).slice(28 + pleine.length))]).toEqual([3, -2, 1, 300])
 })
 
+test('le manche de la mailloche finit dans le poing : son bout ne se voit jamais', async () => {
+  const mains = (await glb('src/objets/modeles/mains.glb')).scene
+  expect(new THREE.Box3().setFromObject(mains.getObjectByName('mailloche')!).min.y).toBeGreaterThan(-0.028) // le gant se referme plus bas (mains.py, mailloche_droite)
+})
+
 test('les gestes d’une main : le bout de la manche ne se voit jamais, et la main sort du champ à la fin', () => {
   const COUDES = { coup: [0.15, -0.26, 0.4], gong: [0.15, -0.26, 0.4], grenade: [0.14, -0.3, 0.41] } as const // mains.py, poing
   const camera = new THREE.PerspectiveCamera(75, 16 / 9, 0.05, 10)
