@@ -28,6 +28,6 @@ Jeu de survie à la première personne sous Three.js. Plusieurs décennies aprè
 
 - **Dans le quartier, aucun.** On pose sa barricade où l’on veut (porteur, 2026-12-26 ; `src/partie/pose.ts`). Seule l’arène de E2 garde des emplacements.
 - **Reconnaissables sans aide.** Proposition de l’auteur, à valider par le porteur à E2 : un emplacement vide se voit à son cadre au sol et sur les montants, dans l’orange réservé aux interactions ; une construction montre son état, intacte, abîmée ou détruite.
-- **Jamais une position invincible.** Où que le joueur pose ses barricades, les goules le touchent ou les cassent (`src/partie/pose.test.ts`).
+- **Jamais une position invincible.** Où que le joueur pose ses barricades, les goules le touchent ou les cassent ; bloquée cinq secondes, une goule casse la pièce la plus proche (`src/partie/pose.test.ts`).
 
 **Premier test dans Three.js** — Celui du plan V3 : construire en volumes simples la place, l’escalier A, le pont de l’auberge et l’escalier B ; descendre dans la rue, repasser sous le même pont et revenir au marché sans interface.
