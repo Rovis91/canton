@@ -16,7 +16,7 @@ import { pousser } from './coups.ts'
 import { BOUCLES, MORT, cadence, etapeA, fondu, programme, rencontre, type Etape } from './mouvements.ts'
 
 // Tous les fichiers `goule-*.glb` du dossier : en ajouter un l'ajoute à la liste. https://vite.dev/guide/features#glob-import
-const FICHIERS = import.meta.glob<string>(['./modeles/goule-*.glb', '!./modeles/*-loin.glb', '!./modeles/goule-{femme,gros}.glb'], { query: '?url', import: 'default', eager: true })
+const FICHIERS = import.meta.glob<string>(['./modeles/goule-*.glb', '!./modeles/*-loin.glb', '!./modeles/goule-{femme,gros,batteur}.glb'], { query: '?url', import: 'default', eager: true })
 /** L'image des creux d'une goule au style commun (docs/STYLE.md), posée à côté de son fichier sous le même nom. */
 const CREUX = import.meta.glob<string>('./modeles/goule-*.webp', { query: '?url', import: 'default', eager: true })
 const NOMS: Record<string, string> = { attente: 'Attente', marche: 'Marche', course: 'Course', alerte: 'Alerte', signal: 'Signal', frappe: 'Frappe', touche: 'Coup reçu', casse: 'Casse', 'marche-b': 'Marche 2', 'marche-c': 'Marche 3', 'course-b': 'Course 2', 'course-c': 'Course 3', 'signal-b': 'Signal 2', 'frappe-b': 'Frappe 2', 'touche-b': 'Coup reçu 2' }
