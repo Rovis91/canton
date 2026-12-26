@@ -1,6 +1,6 @@
 # Canton, V1 : mode d'emploi
 
-Murs et tourelles, que ton cahier fait entrer « dans tous les cas », sont reportés après cette V1. L'histoire (`HISTOIRE.md`) est une proposition que tu n'as pas encore validée ; ses trois questions t'attendent en haut de la page. Aucune partie n'a été jouée à la main : seulement par des robots, et par un essai qui appuie sur les touches à ta place.
+Les tourelles viennent ensuite. L'histoire (`HISTOIRE.md`) est une proposition que tu n'as pas encore validée ; ses trois questions t'attendent en haut de la page. Aucune partie n'a été jouée à la main : seulement par des robots, et par un essai qui appuie sur les touches à ta place.
 
 **Lancer** : double-clique sur `Lancer Canton V1.cmd` dans `C:\Users\antoi\Documents\Netechoppe\canton\.claude\worktrees\e4-carte-en-blocs-7c2a0b`. Laisse la fenêtre noire ouverte ; le jeu s'ouvre dans ton navigateur en une minute environ. Mets un casque.
 
@@ -10,7 +10,7 @@ Murs et tourelles, que ton cahier fait entrer « dans tous les cas », sont repo
 2. **Avant la première vague (45 s)** : au pied de la grue, E ouvre le papier de commande. La molette choisit un article, le clic gauche l'ajoute, le clic droit l'enlève ; le total s'écrit sur le compte, à droite. Entrée, ou un clic de molette, paie et met la commande dans le panier ; E referme sans payer. Tant que tu n'as pas payé, rien ne part. Au début, tu n'as de quoi payer qu'une chose : deux kits de barricade, des soins ou deux grenades.
 3. **La vague** : les goules arrivent par les bords du quartier. Écarte-toi quand l'une arme son coup.
 4. **Entre deux vagues** : reviens à la grue prendre ta livraison et commander la suite. Pour appeler la vague, frappe le gong (F), à côté de la grue. F frappe aussi une goule au corps à corps. G lance une grenade : elle explose trois secondes et demie après, et te blesse aussi.
-5. **Une barricade** : entre deux vagues, avec un kit, B la montre devant toi en blanc transparent. La molette la tourne, un clic la pose, B ou un clic droit la range. Rouge : elle ne se pose pas là, et une phrase dit pourquoi. Les goules la contournent ou la cassent ; tes balles passent à travers.
+5. **Barricades et murs** : entre deux vagues, avec un kit, B montre la pièce devant toi en blanc transparent ; B encore passe au kit suivant, puis range. La molette la tourne, un clic la pose, un clic droit la range. Rouge : elle ne se pose pas là, et une phrase dit pourquoi. Les goules les contournent ou les cassent. Tes balles traversent la barricade, pas le mur, qui tient plus longtemps. X tenue une seconde démonte la pièce que tu regardes : son kit est perdu.
 6. **La fin** : tiens quinze vagues et la partie est gagnée. Gagnée ou perdue, un écran donne la vague atteinte et la durée, avec « Rejouer ».
 
 Échap met en pause : « Réglages » (volume, souris, image allégée), les touches, « Recommencer ». Si l'image saccade, mets « Image allégée » sur oui ; le jeu la met aussi tout seul.

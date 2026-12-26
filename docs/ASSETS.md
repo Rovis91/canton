@@ -34,7 +34,7 @@ Trois polices sous SIL Open Font License 1.1, fichiers servis par Google Fonts, 
 |---|---|---|---|---|---|
 | `merienda.woff2` (52 ko) | l'écriture à la main | https://fonts.google.com/specimen/Merienda | The Merienda Project Authors | https://raw.githubusercontent.com/google/fonts/main/ofl/merienda/OFL.txt | le jeu latin de Google. **Nom réservé** : ne pas réduire ni modifier ce fichier sans renommer la police à l'intérieur |
 | `noto-serif.woff2` (37 ko) | titres et menus | https://fonts.google.com/noto/specimen/Noto+Serif | The Noto Project Authors | https://raw.githubusercontent.com/google/fonts/main/ofl/notoserif/OFL.txt | lettres françaises, chiffres, ponctuation |
-| `noto-serif-tc.woff2` (24 ko) | le chinois | https://fonts.google.com/noto/specimen/Noto+Serif+TC | Google Inc., Adobe | https://raw.githubusercontent.com/google/fonts/main/ofl/notoseriftc/OFL.txt | les caractères chinois de l'interface, et eux seuls |
+| `noto-serif-tc.woff2` (25 ko) | le chinois | https://fonts.google.com/noto/specimen/Noto+Serif+TC | Google Inc., Adobe | https://raw.githubusercontent.com/google/fonts/main/ofl/notoseriftc/OFL.txt | les caractères chinois de l'interface, et eux seuls |
 
 Un caractère chinois ajouté à l'interface : reprendre `https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400&text=<tous les caractères>`, remplacer le fichier et recopier `unicode-range` dans `src/interface/style.css`. Un essai signale un caractère absent de `unicode-range` ; il ne voit pas un fichier resté l'ancien. `noto-serif.woff2` est réduit de même : ni espace insécable, ni `€`, ni `æ`. Les signes ← ↑ → ↓ ∞ n'existent dans aucune des trois et viennent de l'ordinateur du joueur.
 

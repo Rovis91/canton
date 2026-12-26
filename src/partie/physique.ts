@@ -45,13 +45,13 @@ export interface Physique {
   /** Vrai si la capsule du joueur recoupe un pavé du décor. */
   joueurDansLeDecor(): boolean
   /**
-   * Distance du premier pavé du décor sur ce rayon (direction unitaire), ou null s'il n'y en a pas avant la portée. Une balle
-   * traverse les barricades et les rambardes ajourées ; avec `obstacles`, le rayon s'arrête à tout ce qui arrête un corps
+   * Distance du premier pavé du décor ou mur plein sur ce rayon (direction unitaire), ou null s'il n'y en a pas avant la portée.
+   * Une balle traverse les barricades et les rambardes ajourées ; avec `obstacles`, le rayon s'arrête à tout ce qui arrête un corps
    * (ligne de vue d'un coup).
    */
   lancerRayon(origine: Triplet, direction: Triplet, portee: number, obstacles?: boolean): number | null
-  /** Ajoute un volume de barricade, éteint, et rend son rang. Les mêmes commandes l'ajoutent au même pas : la partie se rejoue à l'identique. */
-  ajouter(volume: Volume): number
+  /** Ajoute un volume de barricade, ou de mur s'il est `plein`, éteint, et rend son rang. Les mêmes commandes l'ajoutent au même pas : la partie se rejoue à l'identique. */
+  ajouter(volume: Volume, plein?: boolean): number
   /** Vrai si ce volume, à 5 cm au-dessus de son sol, recoupe un pavé du décor, une barricade debout ou le joueur. */
   encombre(volume: Volume): boolean
   /** Dresse la barricade de ce rang parmi les volumes donnés à la création ou ajoutés, ou la couche : vu dès le pas suivant de la partie. */
@@ -76,9 +76,10 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
   }
 
   const autourDeY = (lacet = 0) => ({ x: 0, y: Math.sin(lacet / 2), z: 0, w: Math.cos(lacet / 2) })
-  const dresser = ({ centre, taille, lacet }: Volume) =>
-    monde.createCollider(RAPIER.ColliderDesc.cuboid(taille[0] / 2, taille[1] / 2, taille[2] / 2).setTranslation(...centre).setRotation(autourDeY(lacet)).setCollisionGroups(BARRICADE).setEnabled(false))
-  const barricades = volumes.map(dresser)
+  // Un mur plein arrête ce que le décor arrête : les balles et la vue autant que les corps.
+  const dresser = ({ centre, taille, lacet }: Volume, plein = false) =>
+    monde.createCollider(RAPIER.ColliderDesc.cuboid(taille[0] / 2, taille[1] / 2, taille[2] / 2).setTranslation(...centre).setRotation(autourDeY(lacet)).setCollisionGroups(plein ? DECOR : BARRICADE).setEnabled(false))
+  const barricades = volumes.map((volume) => dresser(volume))
 
   const corps = monde.createRigidBody(
     RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(depart.x, (depart.pieds ?? 0) + DEMI_HAUTEUR + ECART, depart.z),
@@ -171,7 +172,7 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
       // Le joueur lui-même n'arrête pas le rayon.
       return monde.castRay(rayon, portee, true, undefined, obstacles ? VOIT_OBSTACLES : VOIT_DECOR, capsule)?.timeOfImpact ?? null
     },
-    ajouter: (volume) => barricades.push(dresser(volume)) - 1,
+    ajouter: (volume, plein) => barricades.push(dresser(volume, plein)) - 1,
     encombre({ centre: [x, y, z], taille, lacet }) {
       // 2 cm de jeu au sol : deux pièces se posent bord à bord, ou contre un mur.
       const forme = new RAPIER.Cuboid(taille[0] / 2 - 0.02, taille[1] / 2 - 0.025, taille[2] / 2 - 0.02)

@@ -1,18 +1,23 @@
-// La construction (spec E2, « Barricades ») : ce qui se tient sur les emplacements du décor, l'invite, le geste de pose ou de
-// réparation, les coups que les barricades reçoivent. La partie l'appelle à chaque pas et garde l'argent et le journal.
-import { MEME_NIVEAU, distanceAuVolume, type SorteDeCassable, type Volume } from './decor.ts'
+// La construction (spec E2, « Barricades » ; spec #68, pose libre) : ce qui se tient sur les emplacements du décor et ce que le joueur
+// pose, l'invite, les gestes de pose, de réparation et de démontage, les coups reçus. La partie l'appelle à chaque pas et garde l'argent et le journal.
+import { MEME_NIVEAU, distanceAuRayon, distanceAuVolume, type SorteDeCassable, type Volume } from './decor.ts'
 import type { Difficulte } from './difficulte.ts'
 import { PAS_MARQUE, type Ennemis } from './ennemis.ts'
 import type { Navigation } from './navigation.ts'
 import type { Etat, Invite } from './partie.ts'
-import { POSEES_AU_PLUS, type Apercu } from './pose.ts'
+import { POSEES_AU_PLUS, type Apercu, type SorteDePiece } from './pose.ts'
 import { enPas } from './pas.ts'
-import { RAYON_JOUEUR, type Physique } from './physique.ts'
+import { RAYON_JOUEUR, type Physique, type Triplet } from './physique.ts'
 
 // Fixée par la spec : la distance au sol sous laquelle le joueur pose ou répare la barricade d'un emplacement.
 const PORTEE_DE_POSE = 3
 /** L'écart que la physique garde entre le joueur et un obstacle : plus près du volume d'un emplacement, le joueur est « dedans ». */
 const MARGE_VOLUME = 0.05
+/** Le démontage : la touche tenue une seconde, à moins de 3 m de la pièce visée. Son kit est perdu, un appui bref ne suffit donc pas. */
+const PAS_DE_DEMONTAGE = enPas(1)
+const PORTEE_DE_DEMONTAGE = 3
+/** Les kits portés de chaque sorte, dans l'état. */
+const KITS = { barricade: 'kits', mur: 'kitsMur' } as const
 
 /** Ce que coûte la pose d'une barricade, ou sa réparation si elle est debout, rabais de « Bricoleur » compris. */
 export const prixDuGeste = ({ prix, partReparation }: Difficulte['barricade'], debout: boolean, rabais: number) => Math.round(prix * (debout ? partReparation : 1) * (1 - rabais))
@@ -22,7 +27,7 @@ export function creerConstruction(
   etat: Etat,
   emplacements: [string, Volume][],
   difficulte: Difficulte,
-  physique: Pick<Physique, 'barricade' | 'ajouter'>,
+  physique: Pick<Physique, 'barricade' | 'ajouter' | 'lancerRayon'>,
   navigation: Pick<Navigation, 'fermer' | 'refaire'>,
   payer: (prix: number) => void,
   /** Ceux des emplacements qui portent un cassable : debout dès la création, sans invite. */
@@ -40,11 +45,12 @@ export function creerConstruction(
   let perime = false
   /** Le geste de pose ou de réparation en cours : son emplacement, et depuis combien de pas la touche est tenue. */
   let geste = { emplacement: '', pas: 0 }
+  let demontage = { emplacement: '', pas: 0 }
   const PAS_DE_POSE = enPas(difficulte.barricade.pose)
   /** La solidité de ce qui se tient sur l'emplacement de ce rang, quand il est intact. */
   const pleine = (rang: number) => {
     const sorte = cassables[emplacements[rang]![0]]
-    return sorte ? difficulte.cassables[sorte] : difficulte.barricade.solidite
+    return sorte ? difficulte.cassables[sorte] : difficulte[etat.emplacements[rang]!.sorte ?? 'barricade'].solidite
   }
 
   /**
@@ -106,19 +112,47 @@ export function creerConstruction(
     },
     inviter,
     /** Ce qui empêche de poser, hors de la place elle-même : on ne pose qu'entre les vagues, avec un kit, et pas sans fin. */
-    refuser: (): Apercu['refus'] =>
-      etat.moment !== 'intermede' ? 'vague' : etat.kits < 1 ? 'sansKit' : etat.emplacements.filter((e) => e.posee && e.solidite > 0).length >= POSEES_AU_PLUS ? 'maximum' : null,
+    refuser: (sorte: SorteDePiece): Apercu['refus'] =>
+      etat.moment !== 'intermede' ? 'vague' : etat[KITS[sorte]] < 1 ? 'sansKit' : etat.emplacements.filter((e) => e.sorte === sorte && e.solidite > 0).length >= POSEES_AU_PLUS[sorte] ? 'maximum' : null,
     /** Pose une pièce neuve à cet endroit, contre un kit, et rend son nom. */
-    poser(volume: Volume): string {
+    poser(sorte: SorteDePiece, volume: Volume): string {
       const nom = `pose-${++posees}`
-      etat.kits--
+      etat[KITS[sorte]]--
       emplacements.push([nom, volume])
       marques.push(0)
-      rangs.push(physique.ajouter(volume))
-      etat.emplacements.push({ nom, solidite: 0, etat: 'vide', touche: false, posee: true, volume })
-      regler(emplacements.length - 1, difficulte.barricade.solidite)
+      rangs.push(physique.ajouter(volume, sorte === 'mur'))
+      etat.emplacements.push({ nom, solidite: 0, etat: 'vide', touche: false, posee: true, sorte, volume })
+      regler(emplacements.length - 1, difficulte[sorte].solidite)
       etat.evenements.push({ type: 'pose', emplacement: nom, prix: 0 })
       return nom
+    },
+    /**
+     * Démonter : pendant l'intermède, la touche tenue une seconde sur la pièce posée que le regard touche. Elle quitte la partie sans
+     * débris, son kit est perdu. Un joueur enfermé se libère ainsi.
+     */
+    demonter(tenue: boolean, yeux: Triplet, direction: Triplet) {
+      const [visee] = etat.moment !== 'intermede' ? [] : etat.emplacements
+        .flatMap(({ nom, sorte, solidite, volume }) => {
+          const distance = sorte && solidite > 0 ? distanceAuRayon(yeux, direction, volume) : null
+          return sorte && distance !== null && distance <= PORTEE_DE_DEMONTAGE ? [{ nom, sorte, distance }] : []
+        })
+        .sort((a, b) => a.distance - b.distance)
+      // Un mur du décor devant elle la cache ; un mur posé arrête ce rayon à sa propre surface.
+      const cache = visee && (physique.lancerRayon(yeux, direction, visee.distance) ?? Infinity) < visee.distance - MARGE_VOLUME
+      if (!visee || cache) {
+        etat.demontage = null
+        demontage = { emplacement: '', pas: 0 }
+        return
+      }
+      const { nom, sorte } = visee
+      demontage = { emplacement: nom, pas: !tenue ? 0 : demontage.emplacement === nom ? demontage.pas + 1 : 1 }
+      etat.demontage = { emplacement: nom, sorte, geste: demontage.pas / PAS_DE_DEMONTAGE }
+      if (demontage.pas < PAS_DE_DEMONTAGE) return
+      const rang = etat.emplacements.findIndex((e) => e.nom === nom)
+      regler(rang, 0)
+      for (const liste of [emplacements, marques, rangs, etat.emplacements]) liste.splice(rang, 1)
+      etat.evenements.push({ type: 'demontage', emplacement: nom, sorte })
+      etat.demontage = null
     },
     /**
      * Au début d'une vague, avant le premier ennemi : le plan de marche se refait avec les pièces debout, si elles ont changé.

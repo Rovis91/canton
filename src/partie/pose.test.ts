@@ -3,7 +3,9 @@ import { expect, test } from 'vitest'
 import { creerConstruction } from './construction.ts'
 import { ETAGE } from './arene.ts'
 import { distanceAuVolume, type Decor, type Volume } from './decor.ts'
+import { DECORS } from './decors.ts'
 import { DIFFICULTES } from './difficulte.ts'
+import { pasPourDetruire } from './ennemis.ts'
 import { creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, creerPartie, type Commandes, type Options, type Partie } from './partie.ts'
 import { enPas } from './pas.ts'
@@ -84,12 +86,14 @@ test('refusé sur un escalier, sur le carré du panier, devant le gong, à moins
 })
 
 test('au plus trente pièces debout', () => {
-  const debout = Array.from({ length: POSEES_AU_PLUS }, (_, n) => ({ nom: `pose-${n}`, solidite: 1, posee: true }))
-  const etat = { moment: 'intermede', kits: 1, emplacements: debout } as never
-  const construction = creerConstruction(etat, [], B, { barricade: () => {}, ajouter: () => 0 }, { fermer: () => {}, refaire: () => {} }, () => {})
-  expect(construction.refuser()).toBe('maximum')
+  const debout = Array.from({ length: POSEES_AU_PLUS.barricade }, (_, n) => ({ nom: `pose-${n}`, solidite: 1, posee: true, sorte: 'barricade' }))
+  const etat = { moment: 'intermede', kits: 1, kitsMur: 1, emplacements: debout } as never
+  const construction = creerConstruction(etat, [], B, { barricade: () => {}, ajouter: () => 0, lancerRayon: () => null }, { fermer: () => {}, refaire: () => {} }, () => {})
+  expect(construction.refuser('barricade')).toBe('maximum')
+  // Les murs ont leur propre compte.
+  expect(construction.refuser('mur')).toBeNull()
   debout[0]!.solidite = 0
-  expect(construction.refuser()).toBeNull()
+  expect(construction.refuser('barricade')).toBeNull()
 })
 
 test('dans le quartier, elle se pose à terre, à l’étage et sur un pont, sous tous les angles', async () => {
@@ -134,9 +138,9 @@ test('elle n’arrête pas les balles', async () => {
 test('le plan de marche se refait une seule fois, au début de la vague, et seulement si les pièces ont changé', () => {
   let refaits = 0
   const etat = { moment: 'intermede', kits: 3, emplacements: [], evenements: [] } as never
-  const construction = creerConstruction(etat, [], B, { barricade: () => {}, ajouter: () => 0 }, { fermer: () => {}, refaire: () => refaits++ }, () => {})
+  const construction = creerConstruction(etat, [], B, { barricade: () => {}, ajouter: () => 0, lancerRayon: () => null }, { fermer: () => {}, refaire: () => refaits++ }, () => {})
   const volume: Volume = { centre: [0, 1.5, 0], taille: [...PIECE] }
-  for (let n = 0; n < 3; n++) construction.poser(volume)
+  for (let n = 0; n < 3; n++) construction.poser('barricade', volume)
   expect(refaits).toBe(0)
   construction.dresserLePlan()
   construction.dresserLePlan()
@@ -326,4 +330,133 @@ test('deux parties de mêmes graine et commandes sont identiques, poses comprise
   const [une, autre] = [await jeu(), await jeu()]
   expect(une.at(-1)).toContain('pose-2')
   expect(une).toEqual(autre)
+})
+
+// --- Le mur plein et le démontage (ticket #70) ---
+
+const poserUnMur = (partie: Partie, x: number, z: number, lacet = 0) => jouer(partie, 1, { apercu: { lacet, sorte: 'mur', ou: { x, z } }, poser: true })
+
+test('S1, S10, S13 : le mur se pose contre son kit à lui, arrête le joueur et les balles, qui ne l’abîment pas ; une grenade, si', async () => {
+  const partie = await creer({ kits: 0, kitsMur: 2, hasard: () => 0, ennemis: [{ type: 'brute', x: 0, z: -9 }] })
+  expect(refus(partie, 0, -2)).toBe('sansKit')
+  jouer(partie, 1, { apercu: { lacet: 0, sorte: 'mur', ou: { x: 0, z: -3 } } })
+  expect(partie.etat.apercu).toMatchObject({ sorte: 'mur', refus: null, volume: { taille: PIECE, lacet: 0 } })
+  poserUnMur(partie, 0, -3)
+  expect(partie.etat).toMatchObject({ kits: 0, kitsMur: 1, emplacements: [{ sorte: 'mur', posee: true, etat: 'intacte', solidite: B.mur.solidite }] })
+  jouer(partie, 1, { tir: true, tangage: -0.05 })
+  expect(partie.etat.evenements).toMatchObject([{ type: 'tir' }, { type: 'impact' }])
+  expect(partie.etat.ennemis[0]!.touche).toBe(false)
+  jouer(partie, 60, { frapper: true })
+  jouer(partie, 90, { avant: 1 })
+  expect(partie.etat.joueur.z).toBeGreaterThan(-3)
+  jouer(partie, 60, { frapper: true })
+  jouer(partie, 60)
+  expect(partie.etat.emplacements[0]!.solidite).toBe(B.mur.solidite)
+  jouer(partie, 1, { lancer: true })
+  jouer(partie, enPas(2), { avant: -1 })
+  jouer(partie, enPas(3))
+  expect(partie.etat.emplacements[0]!.solidite).toBeLessThan(B.mur.solidite)
+  partie.liberer()
+})
+
+test('S10 : la goule casse le mur qui ferme le seul passage, puis atteint le joueur', async () => {
+  const difficulte = { ...B, mur: { ...B.mur, solidite: 5 * B.ennemis.goule.degats }, vagues: VAGUES }
+  const partie = await creerPartie({ decor: COULOIR, difficulte, kitsMur: 1 })
+  poserUnMur(partie, 0, 1)
+  jouer(partie, 40, { ecourter: true })
+  const suite: string[] = []
+  for (let n = 0; n < enPas(90) && !suite.includes('coup'); n++) {
+    jouer(partie, 1)
+    suite.push(...partie.etat.evenements.map((e) => e.type))
+  }
+  expect(suite.filter((type) => type === 'chute' || type === 'coup')).toEqual(['chute', 'coup'])
+  expect(partie.etat.compteurs.replacements).toBe(0)
+  partie.liberer()
+})
+
+test.for(Object.entries(DECORS.xiguan.difficultes))('préréglage %s : un mur tient plus longtemps qu’une barricade, devant une goule comme devant une brute, et coûte plus cher', ([, { mur, barricade, ennemis }]) => {
+  for (const { degats } of Object.values(ennemis)) expect(pasPourDetruire(mur.solidite, degats)).toBeGreaterThan(pasPourDetruire(barricade.solidite, degats))
+  expect(mur.prix).toBeGreaterThan(barricade.prix)
+})
+
+test.for(['barricade', 'mur'] as const)('S4 : la touche tenue une seconde démonte la pièce qu’on regarde (%s), le kit est perdu et le passage se rouvre ; un appui bref, un regard ailleurs ou une pièce trop loin ne font rien', async (sorte) => {
+  const partie = await creer({ kits: 1, kitsMur: 1 })
+  jouer(partie, 1, { apercu: { lacet: QUART, sorte, ou: { x: 0, z: -2 } }, poser: true })
+  const avant = [partie.etat.kits, partie.etat.kitsMur]
+  jouer(partie, 59, { demonter: true })
+  expect(partie.etat.demontage).toMatchObject({ emplacement: 'pose-1', sorte })
+  jouer(partie, 1)
+  jouer(partie, 59, { demonter: true })
+  jouer(partie, 90, { demonter: true, lacet: Math.PI })
+  expect([partie.etat.demontage, partie.etat.emplacements.length]).toEqual([null, 1])
+  jouer(partie, 59, { demonter: true })
+  expect(partie.etat.demontage!.geste).toBeCloseTo(59 / 60)
+  jouer(partie, 1, { demonter: true })
+  expect(partie.etat.evenements).toEqual([{ type: 'demontage', emplacement: 'pose-1', sorte }])
+  expect(partie.etat.emplacements).toEqual([])
+  expect([partie.etat.kits, partie.etat.kitsMur]).toEqual(avant)
+  jouer(partie, 120, { avant: 1 })
+  expect(partie.etat.joueur.z).toBeLessThan(-4)
+  partie.liberer()
+  const loin = await creer()
+  poser(loin, 0, -3.8)
+  jouer(loin, 90, { demonter: true })
+  expect([loin.etat.demontage, loin.etat.emplacements.length]).toEqual([null, 1])
+  loin.liberer()
+})
+
+test('S4 : on démonte la plus proche des pièces alignées, jamais à travers un mur du décor, jamais pendant une vague ; les autres gardent leur place', async () => {
+  const partie = await creer({ kitsMur: 1 })
+  poserUnMur(partie, 0, -2.5)
+  poser(partie, 0, -1.5)
+  jouer(partie, 60, { demonter: true })
+  expect(partie.etat.emplacements).toMatchObject([{ nom: 'pose-1', sorte: 'mur', etat: 'intacte' }])
+  jouer(partie, 120, { avant: 1 })
+  expect(partie.etat.joueur.z).toBeGreaterThan(-2.5)
+  partie.liberer()
+  // Posée par-dessus le bout du mur du décor, puis cachée par lui : le joueur en a longé l'autre face.
+  const derriere = await creer({ depart: { x: 10.6, z: 7.5 } })
+  poser(derriere, 9, 5.2, Math.PI / 2)
+  expect(derriere.etat.emplacements).toHaveLength(1)
+  jouer(derriere, 28, { avant: 1 })
+  expect(derriere.etat.joueur.z).toBeLessThan(5.5)
+  jouer(derriere, 90, { demonter: true, lacet: Math.PI / 2 })
+  expect([derriere.etat.demontage, derriere.etat.emplacements.length]).toEqual([null, 1])
+  derriere.liberer()
+  const enVague = await creerPartie({ decor: COULOIR, difficulte: { ...B, vagues: VAGUES }, kits: 1 })
+  poser(enVague, 0, 2)
+  jouer(enVague, 40, { ecourter: true })
+  jouer(enVague, 90, { demonter: true })
+  expect(enVague.etat).toMatchObject({ moment: 'vague', demontage: null, emplacements: [{ etat: 'intacte' }] })
+  enVague.liberer()
+})
+
+test('S6 : enfermé entre quatre pièces, le joueur se libère en en démontant une ; démontée après une vague, elle ne ferme plus rien aux ennemis', async () => {
+  const ouvert: Decor = { paves: [COULOIR.paves[0]!], depart: { x: 0, z: 4 }, entrees: COULOIR.entrees! }
+  const partie = await creerPartie({ decor: ouvert, difficulte: { ...B, vagues: [{ goules: 0, brutes: 0, entrees: [0], cadence: 1 }, VAGUES[1]!] }, kits: 2, kitsMur: 2 })
+  poserUnMur(partie, 0, 2.4)
+  poserUnMur(partie, 0, 5.6)
+  poser(partie, -1.75, 4, Math.PI / 2)
+  poser(partie, 1.75, 4, Math.PI / 2)
+  expect(partie.etat.emplacements).toHaveLength(4)
+  jouer(partie, 40, { ecourter: true })
+  expect(partie.etat).toMatchObject({ vague: 1, moment: 'intermede' })
+  jouer(partie, 60, { avant: 1 })
+  expect(partie.etat.joueur.z).toBeGreaterThan(2.4)
+  jouer(partie, 60, { demonter: true })
+  expect(partie.etat.emplacements).toHaveLength(3)
+  // Les autres pièces gardent chacune leur volume : démonter la dernière posée ouvre son côté, pas un autre.
+  jouer(partie, 60, { demonter: true, lacet: -Math.PI / 2 })
+  expect(partie.etat.emplacements.map((e) => e.nom)).toEqual(['pose-2', 'pose-3'])
+  jouer(partie, 40, { avant: 1, lacet: -Math.PI / 2 })
+  expect(partie.etat.joueur.x).toBeGreaterThan(2)
+  jouer(partie, 40, { ecourter: true })
+  let [touche, frappees] = [false, 0]
+  for (let n = 0; n < enPas(30) && !touche; n++) {
+    jouer(partie, 1)
+    touche = partie.etat.evenements.some((e) => e.type === 'coup')
+    frappees += partie.etat.evenements.filter((e) => e.type === 'frappe').length
+  }
+  expect([touche, frappees]).toEqual([true, 0])
+  partie.liberer()
 })
