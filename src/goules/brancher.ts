@@ -195,6 +195,9 @@ export async function brancher({ scene, camera, moteur }: Socle): Promise<Module
     return (pas.time / pas.getClip().duration) * bas.actions.get(nom)!.getClip().duration
   }
 
+  /** Sans fondu du signal à la frappe, qui commence dans la pose où il finit : le coup tombe à l'instant dit. */
+  const fonduVers = (couche: Couche, nom: string) => (couche.nom === 'signal' && nom === 'frappe' ? 0 : FONDU)
+
   function jouer(couche: Couche, nom: string, cadence: number, depuis = 0, fondu = FONDU) {
     const action = couche.actions.get(nom)!
     action.timeScale = cadence
@@ -292,7 +295,7 @@ export async function brancher({ scene, camera, moteur }: Socle): Promise<Module
         const occupe = enCours !== undefined && enCours.loop === THREE.LoopOnce && !enCours.paused && haut.nom !== 'signal'
         if (geste.jambes) jouer(bas, geste.jambes.nom, geste.jambes.cadence, foulee(bas, geste.jambes.nom))
         if (!occupe || geste.presse) jouer(haut, geste.nom, geste.cadence, geste.depuis ?? foulee(bas, geste.nom))
-        if (!geste.jambes) jouer(bas, haut.nom, haut.actions.get(haut.nom)!.timeScale, haut.actions.get(haut.nom)!.time)
+        if (!geste.jambes) jouer(bas, haut.nom, haut.actions.get(haut.nom)!.timeScale, haut.actions.get(haut.nom)!.time, fonduVers(bas, haut.nom))
         corps.retard += ecoule
         if (corps.racine.position.distanceToSquared(camera.position) > LOIN * LOIN && (images + rang) % 2) continue
         for (const couche of [haut, bas]) fondre(couche, corps.retard)
@@ -312,8 +315,7 @@ export async function brancher({ scene, camera, moteur }: Socle): Promise<Module
       if (evenement.type === 'coup' || evenement.type === 'frappe') {
         // Le coup part à la fin du signal. La brute qui casse a un seul geste pour armer et frapper : il continue.
         const corps = debout.get(evenement.ennemi)
-        // Sans fondu après le signal, qui finit dans la pose où la frappe commence : le coup tombe à l'instant dit.
-        if (corps && corps.haut.nom !== 'casse') jouer(corps.haut, 'frappe', 1, 0, corps.haut.nom === 'signal' ? 0 : FONDU)
+        if (corps && corps.haut.nom !== 'casse') jouer(corps.haut, 'frappe', 1, 0, fonduVers(corps.haut, 'frappe'))
       }
       if (evenement.type === 'mort') {
         const corps = debout.get(evenement.ennemi)
