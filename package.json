@@ -8,6 +8,7 @@
     "build": "npm run typecheck && vite build",
     "echantillon": "npm run typecheck && vite build --config vite.echantillon.config.ts",
     "son": "npm run typecheck && vite build --config vite.son.config.ts",
+    "objets": "npm run typecheck && vite build --config vite.objets.config.ts",
     "poids": "vite build --config vite.echantillon.config.ts --logLevel warn",
     "preview": "vite preview",
     "test": "vitest run",

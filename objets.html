@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Canton — catalogue du décor</title>
+    <link rel="stylesheet" href="/src/objets/style.css" />
+  </head>
+  <body>
+    <canvas id="scene" aria-label="Le quartier en trois dimensions"></canvas>
+    <main id="panneau">
+      <h1>Canton, catalogue du décor</h1>
+      <p>Glisse avec la souris pour tourner autour, molette pour approcher, clic droit pour te décaler.</p>
+      <p id="etat" role="status">Chargement…</p>
+      <h2>Se promener</h2>
+      <div id="vues" class="boutons"></div>
+      <h2>À revoir (<span id="compte">0</span>)</h2>
+      <p>Tout ce qui n’est pas dans cette liste est accepté. Bouton « À revoir » sur la fiche pour y mettre un objet.</p>
+      <textarea id="liste" rows="4" readonly aria-label="La liste à revoir"></textarea>
+      <p><button id="copier" type="button">Copier la liste</button> <button id="vider" type="button">Vider la liste</button></p>
+      <h2>Le catalogue</h2>
+      <div id="catalogue"></div>
+      <h2>Régler l’aspect</h2>
+      <label class="reglage">
+        Usure
+        <input id="usure" type="range" min="0" max="1" step="0.01" />
+        <span class="bornes"><span>vieilli</span><span>rongé</span></span>
+      </label>
+      <label class="reglage">
+        Teinte verte
+        <input id="vert" type="range" min="0" max="1" step="0.01" />
+        <span class="bornes"><span>neutre</span><span>très vert</span></span>
+      </label>
+      <label class="reglage">
+        Obscurité
+        <input id="obscurite" type="range" min="0" max="1" step="0.01" />
+        <span class="bornes"><span>clair</span><span>sombre</span></span>
+      </label>
+      <label class="reglage"><input id="lampe" type="checkbox" style="width: auto" /> Éclairer de près, pour juger un objet dans une salle sombre (pas dans le jeu)</label>
+      <p><button id="depart" type="button">Remettre les réglages de départ</button></p>
+      <h2>Chiffres</h2>
+      <pre id="chiffres"></pre>
+      <label class="reglage"><input id="volumes" type="checkbox" style="width: auto" /> Montrer les volumes qui arrêteront balles et goules</label>
+      <p>Version <span id="version"></span> — <a href="licences.txt" target="_blank" rel="noopener">Licences des bibliothèques</a></p>
+    </main>
+    <section id="fiche" aria-label="La fiche de l’objet" hidden>
+      <div aria-live="polite">
+        <h2 id="nom"></h2>
+        <p id="ou"></p>
+        <p id="pourquoi"></p>
+      </div>
+      <div class="boutons">
+        <button id="precedent" type="button">← Précédent</button>
+        <button id="suivant" type="button">Suivant →</button>
+        <button id="revoir" type="button" aria-pressed="false">À revoir</button>
+        <span id="gestes" class="boutons" hidden>
+          <button id="tir" type="button">Tirer</button>
+          <button id="recharge" type="button">Recharger</button>
+        </span>
+      </div>
+    </section>
+    <script type="module" src="/src/objets/main.ts"></script>
+  </body>
+</html>

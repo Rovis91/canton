@@ -352,6 +352,39 @@ Mis à jour le 2026-12-26, après son idée d'un écho par zone. Branche `claude
 - Ticket #53 : FAIL le 2026-12-25 sur `8c8a253`, pour un constat, aucune preuve que la pompe sonne plus gros que le pistolet : test et mesure ajoutés. Son premier mineur était le plus grave pour l'oreille : pas et goules avaient jusqu'à 22 dB d'écho de plus qu'avant, l'empreinte étant réglée sur toutes les fréquences alors qu'elle ne rend que les graves. Corrigé, et l'écho se mesure désormais sur de vrais bruits. Vérification limitée sur `b6f6877` : PASS ; refaite par un sceptique neuf sur `d0ef998` : PASS, ses trois mineurs corrigés ensuite (tests et documents).
 - Ticket #55 : PASS le 2026-12-26 sur `d3a359e` ; ses cinq mineurs corrigés ensuite (textes seulement).
 - Mineurs laissés : trois pannes du vent et du fond sans test (deux côtés au centre, décalage supprimé, `avancer` sans fond) ; réglages de la page sans test (`page.ts`, `mesures.ts`, `situations.ts`) ; sonie mesurée avant l'encodage (0,9 dB d'écart au plus).
+## Objets 3D
+
+Issue #40, branche `claude/objets-3d-textures-fcb9e2`, fusionnée nulle part. **Rien n'entre encore dans le jeu.**
+
+**Fait le 2026-12-26, tout le quartier et les trois armes** : 99 fiches (96 du décor, 3 armes), 151 modèles, 21 matières, tout fabriqué par script. Page `objets.html` devenue catalogue, ouverte par `Lancer Objets.cmd` (port 4186).
+
+- Liste de référence : `OBJETS_3D.md`. Mode d'emploi du porteur : `MODE_D_EMPLOI_OBJETS.md`. Sources : `recherche/objets-epoque-canton.md`. Chiffres : `recherche/mesures-objets.md`.
+- **Style commun à tout le jeu** (demandé par le porteur le 2026-12-26 : les personnages ne collaient pas aux objets) : un fichier de réglages, `src/style/style.json`, une matière, un contrôle, une notice, `STYLE.md`. Cette session seule les modifie ; la session des goules les prend tels quels. Relu : FAIL le 2026-12-26 (le contrôle laissait passer une silhouette anguleuse et un déplié écrasé, la notice conseillait une matière refusée, des réglages sans effet) ; corrigé.
+- Scripts : `outils/blender/style/` (commun à tout le jeu ; `matieres.py` fabrique les images) et `outils/blender/decor/` : `fabriquer.py` (modèles, poses, lumière), `fabriquer_armes.py`, puis `lister.py` (recopie les fiches dans `OBJETS_3D.md`).
+- Rien n'est posé à la main dans Blender : `quartier.py` lit une copie du plan (`quartier.json`, carte E4 à `8926c52`) et place tout. La carte change : recopier le plan, relancer `fabriquer.py` (la cuisson de la lumière est longue).
+- Pour la carte : `emplacements.json`, la place de chaque objet solide sans bloc. Les cassables et les bidons, que la carte donne, n'y sont pas. Un test garde 2,5 m libres autour des sept entrées.
+
+**Avis du porteur, 2026-12-25** : il adore le style et l'ambiance ; destruction et usure au maximum ; verdure par zones (il a dit « peut-être voir » ; retenu par moi) ; objets d'après la Chine des années 50 (`DECISIONS.md`).
+
+**Décisions prises sans le porteur** (il a demandé l'autonomie ; toutes réversibles) :
+
+1. Un seul état de destruction, le plus abîmé : il l'a demandé à fond, et trois états triplaient la fabrication. Le curseur a disparu, celui de l'usure reste.
+2. L'intérieur des bâtiments est éclairci par calcul, comme l'œil s'habitue au noir. Une lampe existe dans la page pour juger, pas dans le jeu.
+3. Une rangée de boutiques sous arcade ferme le sud de la place. Décor seul tant que la carte n'a pas reculé son bord de 3,2 m.
+4. Hors du plan : des maisons closes autour du quartier, pour ne pas voir le vide. Leurs portes sont clouées de planches ; `HISTOIRE.md` (règle 8) les veut murées : à trancher.
+5. Bidons rayés d'orange aux quatre places de la carte et nulle part ailleurs : un faux tromperait le joueur.
+6. Palettes et rideaux de fer retirés : `EPOQUE.md` interdit les premières et n'a rien trouvé sur les seconds ; les boutiques ferment par des planches.
+7. Armes, sans marque gravée : un pistolet Type 54, un Type 56, et un fusil de chasse à deux canons côte à côte. Ce dernier remplace le fusil à pompe : choix du porteur, le 2026-12-26 (« fusil de chasse à deux canons, ou autre arme chinoise d'epoque si c'est plus logique »), transmis par la session du son. Le jeu parle encore de « pompe » : à changer par la session qui tient `src/partie/`.
+8. Style commun : quatre matières de plus (peau, plaques, coton, cheveux) ; un corps vu de près a 6 000 à 12 000 triangles, 2 000 à 3 500 au-delà de 8 m ; ce qui bouge prend la lumière du lieu dans une image de sondes, une par mètre.
+9. Gardés du premier lot : panier au câble, souffle venu de l'est, ligne de crue à 1,1 m, mât de levage en bambou.
+
+**Que le porteur peut juger** : tout l'aspect, avec les cinq questions du mode d'emploi. Sa liste « À revoir » suffit.
+
+**Non vérifié** : la fluidité sur son écran ; un vrai double-clic sur le lanceur ; les passages des ennemis entre les objets ajoutés ; les objets et les armes dans le jeu.
+
+**Forme supposée, faute de photo** : le mot est sur chaque fiche. Le plus gros du mobilier d'intérieur est dans ce cas.
+
+**Reste à faire** : inscriptions chinoises (à faire relire) ; les deux états, intact et abîmé, de chaque objet cassable existent, mais un seul est éclairé à chaque place.
 
 ## Mineurs de E1 laissés ouverts
 

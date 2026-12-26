@@ -1,0 +1,163 @@
+// Le décor du quartier et les armes (issue #40) relus sur le disque, sans navigateur : le catalogue, les modèles, les poses, les volumes, les gestes.
+import { readFileSync } from 'node:fs'
+import { gzipSync } from 'node:zlib'
+import * as THREE from 'three'
+import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
+import { expect, test } from 'vitest'
+import style from '../src/style/style.json'
+import { controler } from './style.ts'
+import { avancer, DUREES } from '../src/objets/armes.ts'
+import { DEPART, lieuDe, ORDRE_DES_LIEUX, type Armes, type Quartier, type Trio } from '../src/objets/donnees.ts'
+import { dessinerZones, ETALONNAGE, MASQUES, TEINTES } from '../src/style/matiere.ts'
+
+const lire = (chemin: string) => readFileSync(new URL(`../${chemin}`, import.meta.url))
+const json = <T>(chemin: string) => JSON.parse(lire(chemin).toString()) as T
+const glb = (chemin: string) => {
+  const o = lire(chemin)
+  return new Promise<GLTF>((ok, echec) => new GLTFLoader().parse(o.buffer.slice(o.byteOffset, o.byteOffset + o.byteLength) as ArrayBuffer, '', ok, echec))
+}
+const quartier = json<Quartier>('src/objets/modeles/quartier.json')
+const armes = json<Armes>('src/objets/modeles/armes.json')
+const noms = Object.keys(quartier.objets)
+const fiches = [...quartier.fiches, ...armes.fiches]
+
+test('O1 : chaque fiche dit quoi, où, de quel temps et pourquoi ; la liste du dépôt est la même', () => {
+  expect(new Set(fiches.map((f) => f.nom)).size).toBe(fiches.length)
+  const liste = lire('docs/OBJETS_3D.md').toString()
+  for (const f of fiches) {
+    expect(f.temps, f.nom).toMatch(/^(avant|pendant|après)(, (pendant|après))*$/)
+    expect(f.source, f.nom).toMatch(/^(vu|décrit|supposé)$/)
+    expect(f.pourquoi.length, f.nom).toBeGreaterThan(20)
+    expect(f.pourquoi.length, f.nom).toBeLessThanOrEqual(240)
+    expect(ORDRE_DES_LIEUX, f.nom).toContain(lieuDe(f))
+    expect(liste, f.nom).toContain(`| ${f.nom} | ${f.lieu} | ${f.temps} | ${f.source} | ${f.pourquoi} |`)
+  }
+  // Aucun modèle sans raison d'être : tout ce qui est posé appartient à une fiche, et toute fiche montre un modèle posé.
+  const montres = new Set(quartier.fiches.flatMap((f) => f.modeles))
+  expect(noms.filter((n) => !montres.has(n))).toEqual([])
+  expect(quartier.fiches.filter((f) => !noms.includes(f.modeles[0]!))).toEqual([])
+})
+
+test('réglages voulus par le porteur : destruction et usure à fond', () => {
+  expect(quartier.destruction).toBeGreaterThanOrEqual(0.9)
+  expect(DEPART.usure).toBe(1)
+})
+
+function verifier(nom: string, g: THREE.BufferGeometry) {
+  for (const a of ['uv', 'uv1', 'uv2', 'color']) expect(g.getAttribute(a), `${nom}.${a}`).toBeDefined()
+  const [lumiere, rangs] = [g.getAttribute('uv1'), g.getAttribute('uv2')]
+  for (let i = 0; i < rangs.count; i++) {
+    if (rangs.getX(i) >= MASQUES || rangs.getY(i) >= TEINTES.length) throw new Error(`${nom} : matière ${rangs.getX(i)}, teinte ${rangs.getY(i)}`)
+    if (Math.min(lumiere.getX(i), lumiere.getY(i)) < 0 || Math.max(lumiere.getX(i), lumiere.getY(i)) > 1) throw new Error(`${nom} : hors de son rectangle de lumière`)
+  }
+}
+
+test('le quartier : chaque modèle est posé et porte ce que la page lit', async () => {
+  const { scene } = await glb('src/objets/modeles/quartier.glb')
+  expect(new Set(quartier.poses.map((p) => p[0])).size).toBe(noms.length)
+  for (const nom of noms) {
+    const g = (scene.getObjectByName(nom) as THREE.Mesh).geometry
+    expect(g.index!.count / 3, nom).toBe(quartier.objets[nom]!.triangles)
+    verifier(nom, g)
+  }
+  expect((scene.userData as { pasUv: number }).pasUv).toBeGreaterThan(0)
+})
+
+test('le quartier : deux poses ne partagent aucun pixel de lumière', () => {
+  const rects = quartier.poses.map((p) => p.slice(9)).sort((a, b) => a[0]! - b[0]!)
+  for (const [i, a] of rects.entries()) {
+    expect(Math.min(a[0]!, a[1]!, 1 - a[0]! - a[2]!, 1 - a[1]! - a[3]!)).toBeGreaterThanOrEqual(-1e-5)
+    for (let j = i + 1; j < rects.length && rects[j]![0]! < a[0]! + a[2]! - 2e-5; j++) {
+      const b = rects[j]!
+      if (a[1]! + a[3]! > b[1]! + 2e-5 && b[1]! + b[3]! > a[1]! + 2e-5) throw new Error(`rectangles ${a} et ${b}`)
+    }
+  }
+})
+
+// Places que la carte E4 donne à ses cassables et à ses bidons (src/partie/xiguan.ts, branche de E4, commit 7d3adcf).
+const A_LA_CARTE: Record<string, [number, number][]> = {
+  cloison: [[89, 55], [31, 32]], palissade: [[98, 23], [31, 51]], 'tas-caisses': [[30, 12], [50, 100], [22, 70], [84, 60]], bidon: [[5.4, 5.5], [60, 112.6], [9.4, 66], [79.6, 66]],
+}
+test('les cassables et les bidons sont aux places de la carte, et la liste rendue à la carte ne les redit pas', () => {
+  const places = (nom: string) => quartier.poses.filter((p) => noms[p[0]!]!.replace(/-(abimee?|allume)$/, '') === nom).map((p) => `${p[1]} ${p[3]}`).sort()
+  for (const [nom, attendues] of Object.entries(A_LA_CARTE)) expect(places(nom), nom).toEqual(attendues.map((a) => a.join(' ')).sort())
+  const rendus = json<{ objet: string; min: Trio; size: Trio }[]>('outils/blender/decor/emplacements.json')
+  expect(rendus.length).toBeGreaterThan(100)
+  expect(rendus.map((r) => r.objet)).toContain('haut-parleur')
+  for (const r of rendus) {
+    expect(Object.keys(A_LA_CARTE).some((nom) => r.objet.startsWith(nom)), r.objet).toBe(false)
+    expect(Math.min(...r.size), r.objet).toBeGreaterThan(0)
+  }
+  // Libres autour des sept entrées des ennemis (2,5 m) : rien de solide.
+  for (const [x, y, z] of [[7, 0, 10], [113, 0, 10], [11, 0, 73], [65, 0, 111], [108, 0, 93], [108, 0, 42.5], [8, 4.5, 52]] as Trio[])
+    for (const { objet, min, size } of rendus) {
+      const loin = Math.hypot(...[0, 2].map((k) => Math.max(min[k]! - [x, y, z][k]!, 0, [x, y, z][k]! - min[k]! - size[k]!)))
+      if (Math.abs(min[1] - y) < 1) expect(loin, `${objet} près de l’entrée ${x} ; ${z}`).toBeGreaterThanOrEqual(2.5)
+    }
+})
+
+test('le décor et les armes tiennent le style commun', () => {
+  expect(controler('decor', 'src/objets/modeles/quartier.glb').fautes).toEqual([])
+  expect(controler('arme', 'src/objets/modeles/armes.glb').fautes).toEqual([])
+  const poids = (...chemins: string[]) => chemins.reduce((s, c) => s + gzipSync(lire(c)).length, 0)
+  expect(poids('src/style/images/couches.webp', 'src/style/images/reliefs.webp')).toBeLessThanOrEqual(style.budgets.matieres)
+  expect(poids('src/objets/modeles/lumiere.webp', 'src/objets/modeles/sondes.webp')).toBeLessThanOrEqual(style.budgets.lumiere)
+})
+
+// Cotes des blocs du plan (carte E4, commit 8926c52) et des objets cassables qu'elle annonce : centre depuis le pied de l'objet, taille.
+const BLOCS: [string, Trio, Trio][] = [
+  ['caisses', [0, 0.85, 0], [4, 1.7, 3]], ['etal', [0, 0.65, 0], [6, 1.3, 3]], ['borne', [0, 0.5, 0], [0.8, 1, 0.8]], ['grue', [0, 7, 0], [1.2, 14, 1.2]], ['panier', [0, 0.4, 0], [1, 0.8, 1]],
+  ['banian', [0, 2.5, 0], [1, 5, 1]], ['arbre', [0, 2.5, 0], [1, 5, 1]],
+  ...['cloison', 'cloison-abimee', 'palissade', 'palissade-abimee'].map((n): [string, Trio, Trio] => [n, [0, 1.5, 0], [6, 3, 0.4]]),
+  ...['tas-caisses', 'tas-caisses-abime'].map((n): [string, Trio, Trio] => [n, [0, 0.6, 0], [2, 1.2, 2]]),
+  ...['bidon', 'bidon-allume'].map((n): [string, Trio, Trio] => [n, [0, 0.45, 0], [0.6, 0.9, 0.6]]),
+]
+test('O3 : les volumes simples sont ceux du plan, à 5 cm près', () => {
+  for (const [nom, centre, taille] of BLOCS) for (const k of [0, 1, 2]) {
+    const v = quartier.objets[nom]!.volumes[0]!
+    expect(Math.abs(v.centre[k]! - centre[k]!), `${nom}, centre ${k}`).toBeLessThanOrEqual(0.05)
+    expect(Math.abs(v.taille[k]! - taille[k]!), `${nom}, taille ${k}`).toBeLessThanOrEqual(0.05)
+  }
+  for (const nom of noms) for (const v of quartier.objets[nom]!.volumes) expect(Math.min(...v.taille), nom).toBeGreaterThan(0)
+})
+
+test('O5 : même sans aucune lumière, le ton final laisse 8 sur 255', () => {
+  // La mesure sur capture est dans docs/recherche/mesures-objets.md ; ici, le voile constant du programme, aux deux bouts de la teinte.
+  const voile = /e \+= mix\(vec3\(([^)]+)\), vec3\(([^)]+)\), vert\)/.exec(ETALONNAGE)!
+  for (const v of voile.slice(1)) {
+    const [r, g, b] = v.split(',').map(Number)
+    expect((0.2126 * r! + 0.7152 * (g ?? r!) + 0.0722 * (b ?? r!)) * 12.92 * 255).toBeGreaterThan(8)
+  }
+})
+
+test('la verdure suit l’eau et les zones ; la pluie connaît les toits', () => {
+  const { data, width } = dessinerZones([[60, 80, 4]], [{ x: [40, 80], z: [40, 60], y: 8 }]).image as { data: Uint8Array; width: number }
+  const lu = (x: number, z: number, canal: number) => data[(Math.floor(((z + 20) / 160) * width) * width + Math.floor(((x + 20) / 160) * width)) * 2 + canal]!
+  expect(lu(30, 2.5, 0)).toBeGreaterThan(lu(30, 9, 0))
+  expect(lu(60, 80, 0)).toBeGreaterThan(220)
+  expect(lu(30, 80, 0)).toBe(0)
+  expect([lu(60, 50, 1), lu(60, 70, 1)]).toEqual([128, 0])
+})
+
+test('les armes : chaque pièce existe, bouge pendant son geste et revient à sa place', async () => {
+  const { scene } = await glb('src/objets/modeles/armes.glb')
+  for (const [nom, arme] of Object.entries(armes.armes)) {
+    for (const piece of Object.keys(arme.pieces)) verifier(piece, (scene.getObjectByName(piece) as THREE.Mesh).geometry)
+    for (const geste of ['tir', 'recharge'] as const) {
+      const duree = DUREES[nom]![geste]
+      const bouge = new Map<string, number>()
+      for (let t = 0; t < duree; t += 1 / 240) for (const [p, k] of Object.entries(avancer(nom, arme, geste, t).course)) {
+        expect(arme.pieces[p], p).toBeDefined()
+        expect(k).toBeGreaterThanOrEqual(0)
+        expect(k).toBeLessThanOrEqual(1)
+        bouge.set(p, Math.max(bouge.get(p) ?? 0, k))
+      }
+      const attendues = nom !== 'chasse' ? (geste === 'tir' ? ['culasse'] : ['culasse', 'chargeur']) : geste === 'tir' ? ['detente'] : ['clef', 'canons', 'cartouches']
+      for (const p of attendues) expect(bouge.get(`${nom}-${p}`), `${nom}, ${geste}, ${p}`).toBeGreaterThan(0.9)
+      const fin = avancer(nom, arme, geste, duree)
+      expect(Object.values(fin.course).every((k) => k < 1e-6), `${nom}, ${geste} : ${JSON.stringify(fin.course)}`).toBe(true)
+      expect(fin.recul).toBeLessThan(1e-6)
+      expect(fin.cartouche ?? 0).toBeLessThan(1e-6)
+    }
+  }
+})

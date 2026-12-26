@@ -1,0 +1,179 @@
+# La lumière cuite d'avance, commune à tout le jeu : la scène de cuisson, le jour du quartier, et l'image des creux de ce qui bouge.
+# Ses réglages sont dans src/style/style.json, « lumiere ». Repère du jeu partout : x vers l'est, y en haut, z vers le sud, en mètres.
+import bpy, json, math, os, time
+import numpy as np
+from mathutils import Vector
+from reglages import ARGS, LUMIERE, NOMS_TEINTES, RACINE, RANGS, TEINTES, lineaire, option
+
+T0 = time.time()
+MOYENNES = json.load(open(os.path.join(RACINE, 'src', 'style', 'images', 'moyennes.json'), encoding='utf8'))
+CIEL, SOLEIL = LUMIERE['ciel'], LUMIERE['soleil']
+BLENDER = np.array(((1, 0, 0), (0, 0, -1), (0, 1, 0)), np.float32)      # (x, y, z) du jeu → (x, -z, y) de Blender
+
+
+def preparer(passes, vider=True):
+    """Une scène prête à cuire sur la carte graphique si elle est là, sinon sur le processeur : même image au grain près."""
+    scene = bpy.context.scene
+    for o in list(scene.objects) if vider else []:
+        bpy.data.objects.remove(o)
+    scene.render.engine = 'CYCLES'
+    scene.cycles.samples, scene.cycles.use_denoising, scene.cycles.seed = passes, True, 7
+    scene.view_settings.view_transform = 'Standard'
+    prefs = bpy.context.preferences.addons['cycles'].preferences
+    for t in ('OPTIX', 'CUDA', 'HIP', 'ONEAPI', 'METAL'):
+        try:
+            prefs.compute_device_type = t
+            prefs.refresh_devices()
+            if any(a.type == t for a in prefs.devices):
+                for a in prefs.devices:
+                    a.use = a.type == t
+                scene.cycles.device = 'GPU'
+                break
+        except TypeError:
+            pass
+    return scene
+
+
+def maillage(nom, P, uv=None):
+    """Triangles séparés → maillage Blender, par blocs (un quartier entier fait des millions de coins)."""
+    me, n = bpy.data.meshes.new(nom), len(P)
+    me.vertices.add(n); me.loops.add(n); me.polygons.add(n // 3)
+    me.vertices.foreach_set('co', (P @ BLENDER.T).astype(np.float32).ravel())
+    me.loops.foreach_set('vertex_index', np.arange(n, dtype=np.int32))
+    me.polygons.foreach_set('loop_start', np.arange(0, n, 3, dtype=np.int32))
+    if uv is not None:
+        me.uv_layers.new(name='UVLumiere').data.foreach_set('uv', uv.astype(np.float32).ravel())
+    me.update()
+    o = bpy.data.objects.new(nom, me)
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+def matiere(nom, c, image):
+    m = bpy.data.materials.new(nom)
+    b = m.node_tree.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value = (*[min(0.8, float(v)) for v in c], 1)
+    b.inputs['Roughness'].default_value = 1.0
+    t = m.node_tree.nodes.new('ShaderNodeTexImage')
+    t.image = image
+    m.node_tree.nodes.active = t
+    return m
+
+
+def eclairer(scene, creux=False):
+    """Le jour du quartier : ciel couvert, soleil voilé, l'eau et le sol au loin. `creux` : un jour blanc, égal de partout, pour ce qui
+    bouge ; il ne reste que l'ombre de ses propres plis, et les sondes disent la lumière du lieu."""
+    fond = scene.world.node_tree.nodes['Background']
+    if creux:
+        fond.inputs[0].default_value, fond.inputs[1].default_value = (1, 1, 1, 1), LUMIERE['creux']['force']
+        return
+    fond.inputs[0].default_value, fond.inputs[1].default_value = (*CIEL['couleur'], 1), CIEL['force'] * LUMIERE['exposition']
+    autour = [('eau', (0.03, 0.05, 0.045), (-60, 180, -100, 1.9, -0.8))] + [('loin', (0.16, 0.17, 0.14), c) for c in ((-60, 4, 2, 180, -0.3), (116, 180, 2, 180, -0.3), (4, 116, 119, 180, -0.3))]
+    for sorte, c, (x0, x1, z0, z1, y) in autour:
+        q = maillage(sorte, np.array([(x0, y, z1), (x1, y, z1), (x1, y, z0), (x0, y, z1), (x1, y, z0), (x0, y, z0)], np.float32))
+        q.data.materials.append(matiere(sorte, c, None))
+    s = bpy.data.lights.new('soleil', 'SUN')
+    s.color, s.energy, s.angle = SOLEIL['couleur'], SOLEIL['force'] * LUMIERE['exposition'], math.radians(SOLEIL['etendue'])
+    so = bpy.data.objects.new('soleil', s)
+    scene.collection.objects.link(so)
+    so.rotation_euler = Vector(BLENDER @ np.array(SOLEIL['vers'])).to_track_quat('Z', 'Y').to_euler()
+
+
+def cuire(scene, ob, mats, taille, chemin, uv='UVLumiere', qualite=None, marge=2):
+    """Cuit la lumière reçue par `ob`, rebonds compris, sans la couleur des matières. mats : (rang de matière, rang de teinte) par face.
+    taille : côté de l'image, ou (large, haut)."""
+    large, haut = taille if isinstance(taille, tuple) else (taille, taille)
+    image = bpy.data.images.new('lumiere', large, haut, alpha=False, float_buffer=True)
+    paires, rang = np.unique(mats, axis=0, return_inverse=True)
+    noms = list(RANGS)
+    ob.data.materials.clear()
+    for a, b in paires:
+        h = TEINTES[NOMS_TEINTES[int(b)]]
+        ob.data.materials.append(matiere('%s.%d' % (noms[int(a)], b), lineaire(h) if h else MOYENNES[noms[int(a)]], image))
+    ob.data.polygons.foreach_set('material_index', rang.ravel().astype(np.int32))
+    bpy.ops.object.select_all(action='DESELECT')
+    ob.select_set(True)
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='IMAGE_TEXTURES', uv_layer=uv, margin=marge, use_clear=True)
+    return enregistrer(scene, image, chemin, qualite)
+
+
+def enregistrer(scene, image, chemin, qualite=None):
+    large, haut = image.size
+    px = np.empty(large * haut * 4, np.float32)
+    image.pixels.foreach_get(px)
+    lum = px.reshape(-1, 4)[:, :3].max(1)
+    r = scene.render.image_settings
+    r.file_format, r.color_mode, r.quality = 'WEBP', 'RGB', qualite or option('--qualite', LUMIERE['image']['qualite'])
+    os.makedirs(os.path.dirname(chemin), exist_ok=True)
+    image.save_render(chemin, scene=scene)
+    if '--brut' in ARGS:                                     # une copie sans perte, pour essayer d'autres compressions sans recuire
+        r.file_format = 'PNG'
+        image.save_render(chemin[:-5] + '.png', scene=scene)
+    print('%s : %d %% des pixels, moyenne %.3f, part >= 1 : %.3f %%, %d octets (%.0f s)' % (os.path.basename(chemin), 100 * (lum > 0).mean(), lum[lum > 0].mean(), 100 * (lum >= 1).mean(), os.path.getsize(chemin), time.time() - T0), flush=True)
+    return px.reshape(haut, large, 4)
+
+
+# --- Les sondes : la lumière d'un lieu, pour ce qui y passe ----------------------------------------------------------------------
+FACES = np.array(((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)), np.float32)
+
+
+def sonder(scene, debut, nombre, chemin):
+    """Un petit cube tous les mètres, à chaque niveau de style.json : ses six faces disent le jour reçu de chaque côté. L'image range, de
+    gauche à droite les six faces (+x, -x, +y, -y, +z, -z), de haut en bas les niveaux ; dans chaque case, x vers la droite et z vers le bas.
+    La scène doit déjà porter le décor et `eclairer`."""
+    pas, niveaux, (nx, nz) = LUMIERE['sondes']['pas'], LUMIERE['sondes']['niveaux'], nombre
+    large, haut, c = nx * 6, nz * len(niveaux), 0.01
+    P, uv = [], []
+    coins = np.array(((-1, -1), (1, -1), (1, 1), (-1, -1), (1, 1), (-1, 1)), np.float32)
+    n, i, j = np.meshgrid(np.arange(len(niveaux)), np.arange(nx), np.arange(nz), indexing='ij')
+    n, i, j = n.ravel(), i.ravel(), j.ravel()
+    centres = np.stack([debut[0] + i * pas, np.array(niveaux, np.float32)[n], debut[1] + j * pas], 1)
+    for f, axe in enumerate(FACES):
+        b = np.roll(np.abs(axe), 1)
+        a = np.cross(b, axe)                                 # a, b, axe : sens direct vu du dehors
+        P.append(centres[:, None] + c * (axe + coins[:, :1] * a + coins[:, 1:] * b)[None])
+        px = np.stack([f * nx + i, haut - 1 - (n * nz + j)], 1)[:, None] + 0.5 + 0.5 * coins[None]
+        uv.append(px / (large, haut))
+    # Prise dans la matière : de quatre côtés sur six, le premier plat rencontré se voit par son envers.
+    dg, dedans = bpy.context.evaluated_depsgraph_get(), np.zeros(len(n), bool)
+    for k, c0 in enumerate(centres @ BLENDER.T):
+        envers = 0
+        for axe in FACES:
+            touche, _, normale, *_ = scene.ray_cast(dg, Vector(c0), Vector(axe), distance=4)
+            envers += touche and normale.dot(Vector(axe)) > 0
+        dedans[k] = envers >= 4
+    ob = maillage('sondes', np.concatenate(P).reshape(-1, 3).astype(np.float32), np.concatenate(uv).reshape(-1, 2))
+    ob.visible_diffuse = ob.visible_shadow = False           # les cubes ne s'éclairent ni ne se cachent entre eux
+    image = bpy.data.images.new('sondes', large, haut, alpha=False, float_buffer=True)
+    ob.data.materials.append(matiere('sondes', (0.5, 0.5, 0.5), image))
+    bpy.ops.object.select_all(action='DESELECT')
+    ob.select_set(True)
+    bpy.context.view_layer.objects.active = ob
+    avant = scene.cycles.samples, scene.cycles.use_denoising
+    scene.cycles.samples, scene.cycles.use_denoising = LUMIERE['sondes']['passes'], False      # un pixel par face : le lissage mélangerait des lieux voisins
+    bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='IMAGE_TEXTURES', uv_layer='UVLumiere', margin=0, use_clear=True)
+    scene.cycles.samples, scene.cycles.use_denoising = avant
+    px = np.empty(large * haut * 4, np.float32)
+    image.pixels.foreach_get(px)
+    T = px.reshape(haut, large, 4)[::-1, :, :3].reshape(len(niveaux), nz, 6, nx, 3)      # niveau, z, face, x
+    # Une sonde prise dans un mur ou un meuble prend la moyenne de ses voisines, de proche en proche.
+    bonne = (T.max((2, 4)) > 0.0008) & ~dedans.reshape(len(niveaux), nx, nz).transpose(0, 2, 1)
+    prises = int((~bonne).sum())
+    for _ in range(60):
+        if bonne.all():
+            break
+        somme, compte = np.zeros_like(T), np.zeros(bonne.shape, np.float32)
+        for dz, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            b = np.roll(bonne, (dz, dx), (1, 2)).astype(np.float32)
+            somme += np.roll(T, (dz, dx), (1, 3)) * b[:, :, None, :, None]
+            compte += b
+        neuf = ~bonne & (compte > 0)
+        T = np.where(neuf[:, :, None, :, None], somme / np.maximum(compte, 1)[:, :, None, :, None], T)
+        bonne |= neuf
+    px = px.reshape(haut, large, 4)
+    px[..., :3] = T.reshape(haut, large, 3)[::-1]
+    image.pixels.foreach_set(px.ravel())
+    bpy.data.objects.remove(ob)
+    print('sondes : %d, dont %d prises dans la matière' % (len(n), prises), flush=True)
+    enregistrer(scene, image, chemin, LUMIERE['sondes']['qualite'])

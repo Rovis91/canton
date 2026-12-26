@@ -1,6 +1,8 @@
 node_modules/
+__pycache__/
 dist/
 dist-echantillon/
 dist-son/
+dist-objets/
 .claude/settings.local.json
 docs/carte/images/
