@@ -126,6 +126,8 @@ La règle est dans le cahier § 7, règle 5. La procédure : noter dans `IDEES.m
 
 - **Blender 5.3** : `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`, absent du PATH. Sans interface : `--background --factory-startup --python <script> -- <arguments>`. Export GLB vérifié le 2026-12-23.
 - **Node 24**, npm.
+- **Chrome piloté** (essais dans la page, mesures) : toujours `--headless=new`, jamais de fenêtre, fermé dès qu'il a servi. **Jamais de vrai verrouillage de souris** : sous Windows, même sans fenêtre, il enferme la souris du porteur dans un coin de son écran. Avant de charger la page, injecter `outils/sans-souris.mjs` par `Page.addScriptToEvaluateOnNewDocument` ; les mouvements simulés passent toujours.
+- **Mémoire comptée** (16 Go pour tout) : une seule tâche lourde à la fois par session (essais, construction, navigateur, série de parties), deux ou trois processus au plus (`--fils 2` pour la simulation), et on arrête ses serveurs, et eux seuls, dès qu'ils ont servi.
 
 ## Fichiers
 

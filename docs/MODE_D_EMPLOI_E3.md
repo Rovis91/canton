@@ -50,7 +50,7 @@ Les lettres A, B, C désignent à la fois les traitements et les sons : réponds
 
 - **Seul le tir des deux armes est fait.** Rechargement, pas, coups des goules, ambiance : la note `docs/recherche/sons-v1.md` dit où les trouver, ils viendront avec le jeu.
 - **Origine des sons proposés.** Les six tirs viennent d'une banque donnée au domaine public par ses auteurs (`docs/SONS.md`). Réserve : le site des auteurs est fermé ; cette licence n'a été lue que sur la page d'OpenGameArt, déposée par un administrateur de ce site, pas dans l'archive elle-même. Les enregistrements saturent un peu à l'origine : écoute si cela te gêne.
-- **Le tir actuel du jeu est à remplacer.** Le son du pistolet de l'étape 1 (`src/jeu/tir.wav`) a une origine douteuse et il est déjà dans le dépôt public. À remplacer par celui que tu choisis ici avant toute mise en ligne du jeu.
+- **Le tir du jeu est remplacé.** L'ancien son du pistolet (`src/jeu/tir.wav`), d'origine douteuse, a quitté le jeu et ses licences ; il reste dans l'historique du dépôt.
 - **Ce qui est du goût, donc à toi.** Teintes, densité de la brume, force des lumières, allure des goules : tout se règle, dis ce qui te gêne.
 - **La pluie de C** tombe sur la rue et la ruelle, pas sous la galerie. Les lampes sont peintes dans le décor, elles n'éclairent pas les goules.
 

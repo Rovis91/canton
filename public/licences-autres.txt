@@ -23,10 +23,6 @@ Tout ce qui suit est sous licence CC0 1.0 (domaine public), https://creativecomm
 Aucune citation n'est demandée ; les auteurs sont nommés ici par reconnaissance. Les prises ont été découpées,
 assemblées et mises à niveau pour le jeu.
 
-Le son du tir du pistolet : tir.wav, un coup de feu découpé dans « 22 Magnum.wav » du lot « Gunshots ».
-Auteur : kurt. Source : https://opengameart.org/content/gunshots
-La page d'origine indique « Copyright/Attribution Notice: None needed ».
-
 tir-pistolet-a : tir de pistolet : Colt 1911, et un peu de grave de feu d'artifice
     Prepared SFX Library/1911/A_42P.wav, The Free Firearm Sound Library — Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney (Still North Media),
     https://opengameart.org/content/the-free-firearm-sound-library

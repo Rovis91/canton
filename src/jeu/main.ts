@@ -553,7 +553,7 @@ function image(instant: number) {
   horloge.update(instant)
   /** Secondes depuis l'image d'avant, bornées comme la partie : après un gel, les modules n'avancent pas plus qu'elle. */
   const delta = Math.min(horloge.getDelta(), 0.1)
-  affichage.montrerArme(mesure !== null || ouverture === null)
+  affichage.montrerArme(mesure !== null || (ouverture === null && !affichage.coupEnCours()))
   affichage.montrerPoulie(!mesure && ouverture?.etape === 'cable' && ouverture.depuis < DUREES.glisse)
   if (mesure) {
     mesure.images.push(instant)
@@ -677,7 +677,7 @@ function image(instant: number) {
   afficherEtat()
   const part = reste / PAS
   const ecoule = joue && !partie.etat.finie ? delta * vitesse : 0
-  affichage.dessiner(avant, partie.etat, part, vue, () => chaque((module) => module.image?.({ avant, etat: partie.etat, part, vue, ecoule, mains: true })))
+  affichage.dessiner(avant, partie.etat, part, vue, () => chaque((module) => module.image?.({ avant, etat: partie.etat, part, vue, ecoule, mains: !affichage.coupEnCours() })))
 }
 // Une erreur pendant une image arrête le jeu et se dit à l'écran : sans cela l'image se fige sans un mot.
 affichage.moteur.setAnimationLoop(
