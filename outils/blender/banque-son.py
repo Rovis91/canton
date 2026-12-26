@@ -96,6 +96,12 @@ SONS = {
     'mur-casse-a': [[('couches', [couche('fsd/183453', 0.07, 0, 0.35, 40), couche('fsd/164472', 0.1, -2, 0.3, 40, vitesse=0.6, retard=0.18), couche('fsd/349267', 0.5, 2, 0.5, 28, vitesse=0.65, retard=0.42), couche('fsd/164585', 0.1, 0, 0.2, 40, vitesse=0.7, retard=0.42), couche('fsd/349268', 0.31, -1, 0.6, 28, vitesse=0.75, retard=0.68), couche('fsd/349267', 0.93, -7, 0.3, 40, vitesse=0.8, retard=1.2), couche('fsd/349268', 0.57, -10, 0.3, 40, vitesse=0.95, retard=1.55)], 2.1)]],
     # Démonter une barricade ou un mur : les planches qu'on arrache, puis qu'on laisse tomber
     'demontage-a': [[('couches', [couche('fsd/400653', 5.88, 0, 0.9, 40), couche('fsd/349268', 0.31, -2, 0.5, 30, vitesse=0.9, retard=1.1)], 2.0)]],
+    # Tourelle : le claquoir de bambou, imité avec de petits coups sur du bois (porteur : « il me va ») ; un coup reçu, bois et métal ;
+    # un pied casse et la tête tombe ; on la replie
+    'tourelle-claquoir-a': [[('couches', [couche('fsd/406272', 0.0, 0, 0.02, 120, vitesse=v), couche('fsd/406270', 0.0, -2, 0.03, 110, vitesse=w, retard=r), couche('fsd/406274', 0.0, -5, 0.04, 90, vitesse=1.7, retard=r)], 0.2)] for v, w, r in ((0.95, 1.5, 0.014), (1.0, 1.42, 0.017), (0.9, 1.56, 0.012), (0.98, 1.46, 0.02))],
+    'tourelle-coup-a': [[('couches', [couche('fsd/164220', 0.2, 0, 0.08, 60, vitesse=v), couche(bois, 0.0, -1, 0.05, 90, vitesse=w), couche('fsd/421154', d, -9, 0.12, 50, vitesse=0.9, retard=0.03)], 0.6)] for v, bois, w, d in ((1.25, 'fsd/406273', 0.9, 0.4), (1.1, 'fsd/406270', 0.85, 5.2), (1.35, 'fsd/406272', 0.8, 9.1))],
+    'tourelle-chute-a': [[('couches', [couche('fsd/144890', 1.12, 0, 0.15, 60, vitesse=1.1), couche('fsd/406273', 0.0, -3, 0.05, 80, vitesse=0.7, retard=0.06), couche('fsd/164220', 0.2, 3, 0.2, 40, vitesse=0.75, retard=0.5), couche('fsd/349268', 0.31, -2, 0.4, 40, retard=0.5), couche('fsd/421154', 5.2, -6, 0.4, 25, vitesse=0.85, retard=0.55), couche('fsd/164220', 0.2, -6, 0.1, 60, vitesse=1.15, retard=0.95), couche('fsd/406270', 0.0, -8, 0.05, 80, vitesse=0.8, retard=1.25)], 1.9)]],
+    'tourelle-reprise-a': [[('couches', [couche('fsd/406272', 0.0, 0, 0.05, 90, vitesse=0.8), couche('fsd/416286', 0.42, -3, 0.7, 40, retard=0.15), couche('fsd/406270', 0.0, -2, 0.05, 90, vitesse=0.85, retard=0.45), couche('fsd/431533', 6.2, 0, 0.2, 60, vitesse=0.75, retard=0.85), couche('fsd/164220', 0.2, -6, 0.08, 70, vitesse=1.3, retard=1.1), couche('fsd/406273', 0.0, -3, 0.05, 90, vitesse=0.75, retard=1.12)], 1.5)]],
     # Bidon : la mèche qui brûle, puis un claquement et la boule de feu, quatre secondes en tout
     'bidon-meche-a': [m('fsd/45650', 0.1, 2.1)],
     'bidon-explosion-a': [[('couches', [couche('fsd/67469', 0.0, 0, 0.1, 40), couche('fsd/265623', 0.6, 3, 1.5, 12)], 4.0)]],
@@ -123,6 +129,8 @@ SONS = {
     # Fond du monde : boucles (fin fondue dans le début)
     'fond-vent-a': [m('fsd/180328', 0, 6.6)],
     'fond-eau-a': [m('fsd/55041', 0, 14)],
+    # La radio sans émission : de l'eau qui coule, très régulière, réduite à la bande d'un petit haut-parleur (`HAUT_PARLEUR`)
+    'fond-radio-a': [m('fsd/184622', 4.6, 12.6)],
     # Fond du monde : le bois et la tôle qui travaillent
     'travail-bois-a': [m('fsd/159645', 0.6, 1.15), m('fsd/159645', 1.2, 2.3), m('fsd/159645', 3.7, 5.0), m('fsd/159645', 5.5, 6.6)],
     'travail-tole-a': [m('fsd/399453', 0.1, 3.4)],
@@ -144,6 +152,9 @@ CIBLE = -20
 
 # Un tir dure TIR secondes au plus.
 TIR = 0.7
+
+# Les fréquences qu'un vieux petit haut-parleur laisse passer.
+HAUT_PARLEUR = 1000, 4000
 
 _lus = {}
 
@@ -269,6 +280,11 @@ if __name__ == '__main__':
             if nom.startswith('fond-'):
                 source, debut, fin = variante[0]
                 brut = lire(source)[int(debut * F) : int(fin * F)]
+                if nom.startswith('fond-radio'):
+                    grave, aigu = HAUT_PARLEUR
+                    brut = passe_bas(brut, aigu)
+                    for _ in range(2):
+                        brut = brut - passe_bas(brut, grave)
                 x = boucler(brut - brut.mean())
             if nom.startswith('vague-'):
                 # Le gong frappe, la nappe monte ; les deux s'éteignent en trois secondes.
