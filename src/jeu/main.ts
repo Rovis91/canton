@@ -97,7 +97,19 @@ const son = creerSon()
 // Le décor, les armes, les goules et le son de la V1, chacun par son module ; ce qui manque garde ses blocs.
 const { modules, echecs } = await chargerModules({ scene: affichage.scene, camera: affichage.camera, moteur: affichage.moteur, decor })
 for (const module of modules) if (module.remplace) affichage.remplacer(module.remplace)
-const chaque = (faire: (module: Module) => void) => modules.forEach(faire)
+/** Appelle chaque module. Celui qui jette en jeu est débranché et rend ses parts aux blocs : la partie continue. */
+function chaque(faire: (module: Module) => void) {
+  for (const module of [...modules]) {
+    try {
+      faire(module)
+    } catch (erreur) {
+      console.error('Module débranché :', erreur)
+      echecs.push('en jeu')
+      modules.splice(modules.indexOf(module), 1)
+      affichage.remplacer(module.remplace ?? [], false)
+    }
+  }
+}
 /** Les remarques du sonneur : une fois chacune par visite. */
 const remarques = creerRemarques(decor)
 let remarque = ''
@@ -566,6 +578,7 @@ function image(instant: number) {
       if (robotJoueur) vue = { lacet: commandes.lacet, tangage: commandes.tangage }
       partie.avancer(commandes)
       remarque = remarques.avancer(partie.etat)
+      chaque((module) => module.pas?.(partie.etat, vue))
       for (const evenement of partie.etat.evenements) {
         chaque((module) => module.evenement?.(evenement, partie.etat))
         if (evenement.type === 'tir') son.tir()
