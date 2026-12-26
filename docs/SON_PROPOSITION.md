@@ -1,22 +1,29 @@
 # Canton : ce qu'on entendra
 
-Une page à lire. **Corrigé le 2026-12-25 après ta deuxième écoute** : l'écho dépend maintenant de l'endroit où naît le bruit et du type de bruit.
+Une page à lire. **Corrigé le 2026-12-26** : chaque zone de la carte a son type d'écho, selon sa taille et la matière de ses murs.
 
 **La règle : le quartier se tait, donc un bruit veut dire danger.** Pas de musique. Un fond très bas, tes pas, et de temps en temps quelque chose d'autre.
 
 ## L'écho, ta règle
 
-Chaque bruit est enregistré sec. Le jeu lui ajoute l'écho de l'endroit **où il naît** : une goule dans la halle sonne comme dans la halle, même si tu es dans la rue. L'écho de chaque endroit est préparé une seule fois, au chargement : pendant le jeu, rien n'est calculé mur par mur.
+Chaque bruit est enregistré sec. Le jeu lui ajoute l'écho de la zone **où il naît** : une goule dans le marché couvert sonne comme dans le marché, même si tu es dans la rue. Chaque type d'écho est préparé une seule fois, au chargement : pendant le jeu, rien n'est calculé mur par mur.
 
-| | Rue | Cour | Halle | Petite pièce |
-|---|---|---|---|---|
-| Il s'éteint en | 0,6 s | 0,5 s | 0,8 s | 0,3 s |
-| Tir | presque rien | presque rien | à peine | à peine |
-| Choc, barricade | à peine | à peine | un peu | un peu |
-| Tes pas, ceux des goules | un peu | un peu | net | net |
-| Voix des goules | un peu | un peu | net | net |
+**La taille** décide combien de temps il dure. **La matière** décide de ce qu'il en reste : la pierre, la brique et les carreaux renvoient tout ; le bois l'abrège ; les sacs et les tissus l'étouffent.
 
-Sur un pont ou une terrasse, presque rien : tu es à découvert.
+| Zone | Taille | Matière | L'écho |
+|---|---|---|---|
+| Marché couvert | halle | dur | le plus long et le plus fort |
+| Mezzanine | halle | bois | long, plus sourd |
+| Ateliers, halle aux poissons | salle | dur | net et court |
+| Logements, restaurant, auberge | salle | bois | court, plus sourd |
+| Entrepôt, chambres de l'auberge | salle | doux | presque étouffé |
+| Rues | rue | dur | léger |
+| Cour au banian | cour | dur | léger, plus court |
+| Quai, place, terrasses, ponts | dehors | dur | presque rien |
+
+**Le type de bruit** décide de sa force : un tir en a le moins, parce qu'il est déjà très fort ; un choc un peu plus ; tes pas et les goules le plus.
+
+C'est ma première version, faite d'après le plan et l'époque : **tu peux changer chaque zone sur la page d'écoute et entendre le résultat.**
 
 ## Lieu par lieu
 

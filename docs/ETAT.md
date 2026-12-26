@@ -249,7 +249,7 @@ Suivis, hors de E3 :
 
 ## Son
 
-Mis à jour le 2026-12-26, après le choix du fusil par le porteur. Branche `claude/son-design-sonore-291c5c`, pas fusionnée. Spec : issue #41 ; tickets #42 (banque), #43 (moteur), #44 (page), #49 (retours du porteur), #51 (musiques à juger, branchement), #53 (deuxième écoute) et #55 (fusil de chasse) fermés. Brancher le son dans le jeu : `BRANCHER_LE_SON.md`. La banque est cherchée dès E3 à la demande de la session principale ; les sons n'entrent dans le jeu qu'à E6, comme le dit le cahier (à reporter dans `DECISIONS.md` à la fusion).
+Mis à jour le 2026-12-26, après son idée d'un écho par zone. Branche `claude/son-design-sonore-291c5c`, pas fusionnée. Spec : issue #41 ; tickets #42 (banque), #43 (moteur), #44 (page), #49 (retours du porteur), #51 (musiques à juger, branchement), #53 (deuxième écoute) et #55 (fusil de chasse) fermés ; #57 (écho par zone) en cours. Brancher le son dans le jeu : `BRANCHER_LE_SON.md`. La banque est cherchée dès E3 à la demande de la session principale ; les sons n'entrent dans le jeu qu'à E6, comme le dit le cahier (à reporter dans `DECISIONS.md` à la fusion).
 
 **Ce que le porteur a répondu**
 
@@ -257,11 +257,13 @@ Mis à jour le 2026-12-26, après le choix du fusil par le porteur. Branche `cla
 - Deuxième écoute : pistolet A, mort de goule A. Fusil à pompe : aucun, « pas ce côté explosion ». Verre : aucun, et faut-il vraiment un bruit pour ça ? Tirs « trop secs ». « Encore trop d'écho », entre dedans et dehors il change « trop ».
 - Sa règle pour l'écho : « dans quelle zone, quel type d'écho et sur quel type de bruit » ; les pas et les goules en ont aussi, selon l'endroit où ils sont ; pas de calcul en temps réel.
 - 2026-12-26 : fusil à pompe « B » ; « fusil de chasse à deux canons, ou autre arme chinoise d'epoque si c'est plus logique » ; pistolet : « on passe a 8, je veux une vraie arme qui a existé ». Les questions sur l'écho, le gong et la nappe restent sans réponse.
+- 2026-12-26, plus tard : « J'ai bien les 2 , a voir ce qui colle avec le modele et l'animation . Pour l'echo je l'ai deja dis il faudrais reflechir en type d'echo par zone ( taille des espace et type de surface) , a voir en testant ». Les deux rechargements du fusil de chasse restent dans la banque jusqu'au modèle animé.
 - Musique dans le jeu : « jamais ». Il apportera lui-même des morceaux, à ne pas produire. Gong et nappe gardés pour des bruitages, « par exemple les lancements de vagues ».
 
 **Fait**
 
-- Écho (#53) : chaque bruit prend l'empreinte de l'endroit où il naît, à la force de sa famille (`ECHOS` : tir, choc, pas, voix × quatre lieux, dans `acoustique.ts`). Les quatre empreintes sont fabriquées au chargement. Durées de 0,3 à 0,8 s (avant : 0,4 à 2,4), plus de retour de façade, 4 à 5 dB d'écart entre les lieux (avant : 11, la petite pièce étant presque muette).
+- Écho par zone (#57) : chaque bruit prend l'écho de la zone où il naît. Trois tables dans `acoustique.ts` : six tailles, trois matières, quatre types de bruit. `src/son/zones.ts` donne taille et matière à toutes les zones du plan de E4. Huit empreintes, fabriquées au chargement. Dans la pierre, mêmes durées (0,3 à 0,8 s) et mêmes forces qu'avant ; le bois et les tissus en enlèvent. Une zone inconnue se rabat sur sa nature.
+- Banc d'essai (#57) : première situation de la page ; chaque zone s'écoute, sa taille et sa matière se changent, le texte renvoyé dit ce qui a changé. À reporter ensuite dans `zones.ts`.
 - Tirs (#53) : le claquement pris de près, plus un corps grave d'autres prises CC0. Le tir B du porteur, mesuré par la page : souffle de 178 ms contre 15 pour le pistolet, 53 % de graves contre 16, 6 dB plus fort.
 - Fusil de chasse à deux canons (#55) à la place du fusil à pompe : `tir-chasse` est le tir B ; `recharge-chasse` (ouvrir, deux cartouches, fermer, 2 s) a deux candidats. Des usines chinoises fabriquaient des fusils de chasse dès les années 50 ; des deux-canons avant 1960, c'est probable, pas prouvé (sources dans `SONS.md`).
 - Verre : bruits et sol retirés ; on entend le sol qui est dessous. `DECISIONS.md` cite encore le verre parmi les sols : à corriger à la fusion.
@@ -272,6 +274,8 @@ Mis à jour le 2026-12-26, après le choix du fusil par le porteur. Branche `cla
 
 **Décisions prises sans le porteur** (autonomie laissée le 2026-12-25 ; toutes réversibles sur la page ou en une ligne)
 
+- Tailles et matières de départ (`zones.ts`), d'après les dimensions du plan et `EPOQUE.md` ; le réglage bas de l'écho est gardé, une case de la page le grossit pour comparer.
+- Le cahier (§ 5) dit quatre types d'acoustique : l'idée du porteur en fait six tailles × trois matières, toujours préparées au chargement. Cahier non modifié : à mettre à jour par la session principale.
 - Fusil de chasse chinois à canons côte à côte plutôt qu'une autre arme : le porteur l'a demandée, des fusils de chasse chinois des années 50 sont attestés, et elle garde le rôle du fusil à pompe. Le deux-canons lui-même avant 1960 : probable, pas prouvé. Son tir vient d'un SPAS-12, arme moderne, prise pour le bruit seul.
 - Rechargement du fusil de chasse : montage de bruits de fusils à pompe, faute de mieux sans compte ; le candidat A sert en attendant.
 - Pas de bruit de verre du tout, plutôt qu'un quatrième essai.
@@ -280,7 +284,7 @@ Mis à jour le 2026-12-26, après le choix du fusil par le porteur. Branche `cla
 
 **Mesuré dans le navigateur, sur la page construite**
 
-- Écho entier sous un vrai bruit, en dB (tir / choc / pas / voix) : petite pièce 30 / 26 / 22 / 23, cour 34 / 29 / 25 / 26, rue 34 / 30 / 25 / 26, halle 30 / 26 / 21 / 22. Avant, version de la deuxième écoute, recalculée par le sceptique avec la même méthode : tir 36 / 27 / 27 / 24, pas 36 / 27 / 27 / 24 (petite pièce, cour, rue, halle). Les tirs ont donc 8 dB d'écho de moins, sauf dans la petite pièce (5 de plus) ; les pas et les goules en ont 1 à 3 de plus, et 11 à 14 dans la petite pièce : c'est sa demande. Partout, l'écho s'éteint au moins deux fois plus vite, sauf dans la petite pièce.
+- Écho entier sous un vrai bruit, en dB (tir / choc / pas / voix), et temps pour s'éteindre (40 dB) : halle de pierre 30 / 25 / 22 / 22, 0,26 s ; halle de bois 32 / 27 / 24 / 26, 0,16 s ; salle de pierre 32 / 26 / 24 / 23, 0,16 s ; salle de bois 34 / 28 / 26 / 27, 0,10 s ; salle douce 38 / 33 / 30 / 31, 0,06 s ; rue 33 / 29 / 26 / 27, 0,16 s ; cour 34 / 28 / 26 / 25, 0,16 s ; dehors 44 / 39 / 36 / 36, 0,08 s ; petite pièce 31 / 26 / 23 / 22, 0,10 s. À la troisième écoute (#53) : petite pièce 30 / 26 / 22 / 23, cour 34 / 29 / 25 / 26, rue 34 / 30 / 25 / 26, halle 30 / 26 / 21 / 22. Avant, version de la deuxième écoute, recalculée par le sceptique avec la même méthode : tir 36 / 27 / 27 / 24, pas 36 / 27 / 27 / 24 (petite pièce, cour, rue, halle). De la deuxième à la troisième, les tirs ont perdu 8 dB d'écho, sauf dans la petite pièce (5 de plus) ; les pas et les goules en ont 1 à 3 de plus, et 11 à 14 dans la petite pièce : c'est sa demande. Partout, l'écho s'éteint au moins deux fois plus vite, sauf dans la petite pièce.
 - Un mur retire 8,5 dB en tout, 23,9 dB dans les aigus.
 - Goule derrière un mur à 3 m, avant de frapper : au moins 20 dB au-dessus du fond ; au repos à 6 m : au moins 12 dB, dans les cinq natures de lieu.
 - Coût : environ 290 s de son calculées en 3 à 6 s sur cette machine, une à deux voix à la fois.
@@ -292,9 +296,9 @@ Mis à jour le 2026-12-26, après le choix du fusil par le porteur. Branche `cla
 
 **À savoir au moment de brancher (E6)**
 
-- Donner `degage` au moteur entre deux salles du même lieu : la carte de E4 nomme pareil deux bâtiments couverts d'un même lieu, le moteur les prendrait pour une seule salle. Le reste des pièges est dans `BRANCHER_LE_SON.md`.
+- Donner la `zone` du plan à chaque endroit (une ligne dans `decorDuPlan`, demandée à E4) : sans elle, pas d'écho par zone, et deux bâtiments couverts d'un même lieu passent pour une seule salle. Le reste des pièges est dans `BRANCHER_LE_SON.md`.
 - Animations des goules (session E3) : elles sont en train de changer ; leurs valeurs se lisent dans le fichier de chaque goule. Premier jet : un pas de 0,4 à 0,8 m, donc bruit calé sur l'animation et non tous les 1,4 m. À cette cadence une horde demande bien plus de voix : à écouter en jeu. Le coup tombe 0,5 s après le signal, `goule-attaque` est fort dès 0,2 s. La chute à la mort est calculée, plusieurs secondes : `chute-corps` part au premier contact avec le sol.
-- Donner `endroit` à chaque bruit placé : sans lui, il prend l'écho du lieu du joueur.
+- Donner `endroit` à chaque bruit placé : sans lui, il prend l'écho de la zone du joueur.
 - En pause, appeler `contexte.suspend()` : sinon le silence qui amène un bruit rare continue de compter.
 - Douze voix au plus : sous une rafale continue face à une petite horde, les tirs passent tous, mais le bruit d'une balle qui touche n'est joué que 6 fois sur 20, le souffle d'une goule 2 sur 8 (mesuré par le sceptique). À faire juger au porteur en jeu.
 - Le jeu n'a pas encore ces armes : `src/partie/arme.ts` et le cahier disent toujours fusil à pompe à 6 coups et pistolet à 15 balles en continu. Demande transmise à la session de E4 le 2026-12-26.
@@ -302,7 +306,7 @@ Mis à jour le 2026-12-26, après le choix du fusil par le porteur. Branche `cla
 
 **En attente du porteur**
 
-- Troisième écoute, cinq minutes : rechargement du fusil de chasse (A, B), force de l'écho, écho des pas et des goules, écart dedans et dehors, tirs, gong et nappe.
+- Quatrième écoute, dix minutes : l'écho de chaque zone (taille, matière), sa force, celui des pas et des goules, tirs, gong et nappe.
 - Ses musiques, s'il en veut ; vérifier alors leurs droits, le dépôt est public.
 - S'il le veut, trois fichiers à télécharger lui-même : rechargement du pistolet TT, rechargement d'un fusil de chasse, rechargement d'AK-47 (adresses dans le mode d'emploi).
 

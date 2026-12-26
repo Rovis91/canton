@@ -1,6 +1,6 @@
-# Écouter les sons de Canton, troisième tour
+# Écouter les sons de Canton, quatrième tour
 
-Compte cinq minutes, **au casque**. Je n'ai pas d'oreilles : j'ai mesuré ces sons, je n'en ai entendu aucun.
+Compte dix minutes, **au casque**. Je n'ai pas d'oreilles : j'ai mesuré ces sons, je n'en ai entendu aucun.
 
 ## Ouvrir la page
 
@@ -12,10 +12,14 @@ Si quelque chose ne marche pas, copie-moi le texte affiché tel quel.
 
 ## Ce que tu as à faire
 
-1. **L'écho.** Il dépend maintenant de l'endroit où naît le bruit et du type de bruit. Première situation : essaie un tir, tes pas, un cri de goule, avec « Les six à la suite ». Les tirs ont moins d'écho qu'avant, sauf dans une petite pièce ; tes pas et les goules en ont un peu plus, surtout dans une petite pièce, puisque tu voulais qu'ils en aient. En haut, tu peux mettre moins ou plus d'écho partout ; laisse coché ce que tu gardes.
-2. **Recharger le fusil de chasse.** Il remplace le fusil à pompe, avec le tir B que tu as choisi. Deux bruits à départager : on ouvre, deux cartouches, on ferme. Je les ai montés avec des bruits d'autres fusils ; si aucun ne va, deux meilleurs sont à télécharger plus bas.
-3. **Le gong et la nappe.** Dernière situation, « Une vague » : l'un quand elle commence, l'autre quand elle est finie.
-4. **Cinq questions courtes**, partie 3 de la page.
+1. **L'écho de chaque zone.** Première situation. Les zones de la carte y sont toutes, chacune avec sa taille et sa matière. Choisis un bruit, puis clique sur une zone pour l'entendre.
+   - L'écho est réglé bas, comme tu l'as demandé : coche « Grossir l'écho » pour bien entendre ce qui sépare deux zones, puis décoche pour juger comme dans le jeu.
+   - Une zone ne colle pas ? Change sa taille ou sa matière : tu entends aussitôt le résultat, et ton changement part avec tes réponses.
+   - En haut de la page, tu mets moins ou plus d'écho partout.
+2. **Le gong et la nappe.** Dernière situation, « Une vague » : l'un quand elle commence, l'autre quand elle est finie.
+3. **Cinq questions courtes**, partie 3 de la page.
+
+Pour le rechargement du fusil de chasse, rien à faire : je garde les deux, on choisira avec le modèle et son animation.
 
 Puis **Copier mes réponses**, et colle-les dans notre conversation.
 

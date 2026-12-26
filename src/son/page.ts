@@ -1,10 +1,11 @@
 // La page d'écoute (son.html) : six situations, le choix entre les candidats, des questions, et le texte à renvoyer.
-import type { Marcheur } from './acoustique.ts'
+import { MATIERES, TAILLES, type Marcheur, type Matiere, type Taille } from './acoustique.ts'
 import { A_CHOISIR, BANQUE, type NomSon } from './banque.ts'
 import { mesurer, texteMesures } from './mesures.ts'
 import { creerMoteur, type BruitRare, type Moteur } from './moteur.ts'
 import { FORCES, QUESTIONS, relire, texteReponses, TITRES } from './reponses.ts'
 import { creerSituations, LIEUX, type Arme, type Bruit, type Lieu } from './situations.ts'
+import { GROUPES, type Groupe } from './zones.ts'
 
 declare const VERSION_DU_JEU: string
 // Troisième tour : les candidats ont changé, les réponses d'avant ne valent plus.
@@ -60,16 +61,37 @@ function monter(moteur: Moteur, contexte: AudioContext) {
   })
   const armes = [['pistolet', 'pistolet'], ['chasse', 'fusil de chasse'], ['assaut', 'fusil d’assaut']] as const
 
-  let quoi: Bruit = 'chasse'
+  // Ses essais s'écrivent dans la table des zones : toutes les situations les suivent.
+  for (const groupe of GROUPES) Object.assign(groupe, reponses.zones[groupe.nom])
+  const liste = <T extends string>(groupe: Groupe, quoi: 'taille' | 'matiere', valeurs: Record<T, unknown>) => {
+    const choix = creer('select', { onchange: () => {
+      Object.assign(groupe, { [quoi]: choix.value })
+      reponses.zones[groupe.nom] = { taille: groupe.taille, matiere: groupe.matiere }
+      garder()
+      void jeu.partout(bruit, [groupe])
+    } }, ...Object.keys(valeurs).map((v) => creer('option', { value: v, textContent: v, selected: v === groupe[quoi] })))
+    choix.setAttribute('aria-label', `${groupe.nom}, ${quoi === 'taille' ? 'taille' : 'matière'}`)
+    return choix
+  }
+  let grossi = 1
+
+  let bruit: Bruit = 'chasse'
   let derriere: Arme | 'goule-alerte' = 'pistolet'
   const lieux = Object.keys(LIEUX) as Lieu[]
 
   $('situations').append(
     situation(
-      'Le même bruit, dans chaque endroit',
-      'Un seul enregistrement : c’est l’endroit où il naît qui change.',
-      reglage('Bruit :', ...radios('quoi', [...armes, ['pas', 'tes pas'], ['goule', 'cri de goule']], quoi, (valeur) => (quoi = valeur))),
-      rangee(...lieux.map((lieu) => bouton(LIEUX[lieu].nom, () => jeu.partout(quoi, [lieu]))), bouton('Les six à la suite', () => jeu.partout(quoi, lieux))),
+      'L’écho de chaque zone',
+      'Chaque zone de la carte a sa taille et sa matière : dur (pierre, brique, carreaux), bois, ou doux (sacs, tissus). Change-les si ça ne colle pas : tu entends aussitôt le résultat.',
+      reglage('Bruit :', ...radios('quoi', [...armes, ['pas', 'tes pas'], ['goule', 'cri de goule']], bruit, (valeur) => (bruit = valeur))),
+      creer('label', { className: 'reglage' }, creer('input', { type: 'checkbox', onchange: (e) => {
+        grossi = (e.target as HTMLInputElement).checked ? 4 : 1
+        doser()
+      } }), ' Grossir l’écho quatre fois, seulement pour mieux entendre les différences'),
+      creer('div', { className: 'zones' }, ...GROUPES.map((groupe) =>
+        creer('div', {}, bouton(groupe.nom, () => jeu.partout(bruit, [groupe])), liste<Taille>(groupe, 'taille', TAILLES), liste<Matiere>(groupe, 'matiere', MATIERES)),
+      )),
+      rangee(bouton('Toutes à la suite', () => jeu.partout(bruit, GROUPES))),
     ),
     situation(
       'Derrière un mur',
@@ -137,7 +159,7 @@ function monter(moteur: Moteur, contexte: AudioContext) {
     )
   }
 
-  const doser = () => moteur.doserEcho(FORCES[reponses.questions.echo!] ?? 1)
+  const doser = () => moteur.doserEcho((FORCES[reponses.questions.echo!] ?? 1) * grossi)
   doser()
   for (const { cle, question, reponses: options } of QUESTIONS)
     // L'écho se règle en haut, sous la main pendant qu'on écoute.

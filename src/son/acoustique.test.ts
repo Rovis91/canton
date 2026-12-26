@@ -1,9 +1,10 @@
 import { expect, test } from 'vitest'
 import {
-  ACOUSTIQUES, acoustique, bruitDePas, creerFoulee, creerRares, ECHOS, etouffement, forceEcho, NATURES, PAS, placer, quiCede, reponse, varier, VOIX_AU_PLUS,
-  type Ecouteur, type Endroit, type Nature,
+  bruitDePas, creerFoulee, creerRares, ECHOS, etouffement, forceEcho, MATIERES, NATURES, PAS, placer, quiCede, reponse, TAILLES, typeEcho, varier, VOIX_AU_PLUS,
+  type Ecouteur, type Matiere, type Nature, type Taille,
 } from './acoustique.ts'
 import { NOMS, SONS } from './banque.ts'
+import { GROUPES, ZONES } from './zones.ts'
 
 // Des endroits de la forme que produit la carte de E4 : un rectangle de sol, un lieu, une nature, et rien d'autre.
 const endroitE4 = (lieu: string, nature: Nature) => ({ x: [0, 4] as [number, number], z: [0, 4] as [number, number], niveau: 0, lieu, nature })
@@ -13,6 +14,8 @@ const RUE = endroitE4('marché et mezzanine', 'rue')
 const COUR = endroitE4('cour au banian', 'ciel ouvert')
 const ICI: Ecouteur = { x: 0, y: 1.6, z: 0, lacet: 0 }
 const SON = { portee: 5, importance: 1 }
+const PETITE = { taille: 'petite pièce', matiere: 'dur' } as const
+const TYPES = (Object.keys(TAILLES) as Taille[]).flatMap((taille) => (Object.keys(MATIERES) as Matiere[]).map((matiere) => ({ taille, matiere })))
 
 /** Une suite de nombres entre 0 et 1, toujours la même. */
 const suite = () => {
@@ -20,24 +23,39 @@ const suite = () => {
   return () => (graine = (graine * 16807) % 2147483647) / 2147483647
 }
 
-test('un endroit de la carte de E4 suffit : acoustique, vent et étouffement pour chacune des cinq natures', () => {
+test('un endroit de la carte de E4 suffit : écho, vent et étouffement pour chacune des cinq natures', () => {
   const natures: Nature[] = ['couvert', 'ciel ouvert', 'rue', 'pont', 'terrasse']
   expect(Object.keys(NATURES).sort()).toEqual([...natures].sort())
   for (const nature of natures) {
     const endroit = endroitE4('place du marché', nature)
-    expect(ACOUSTIQUES[acoustique(endroit)].duree).toBeGreaterThan(0)
+    expect(forceEcho('tir', endroit)).toBeGreaterThan(0)
     expect(NATURES[nature].vent).toBeGreaterThan(0)
     expect(etouffement(endroit, endroit)).toBe(0)
   }
-  expect(acoustique(HALLE)).toBe('grand volume')
-  expect(acoustique({ ...HALLE, acoustique: 'petite pièce' })).toBe('petite pièce')
+  // Sa zone, quand elle est dite, l'emporte sur sa nature ; un écho imposé l'emporte sur tout ; une zone inconnue ne casse rien.
+  expect(typeEcho(HALLE)).toEqual({ taille: 'salle', matiere: 'dur' })
+  expect(typeEcho({ ...HALLE, zone: 'marche' })).toMatchObject({ taille: 'halle', matiere: 'dur' })
+  expect(typeEcho({ ...HALLE, zone: 'marche', echo: PETITE })).toBe(PETITE)
+  expect(typeEcho({ ...HALLE, zone: 'inconnue' })).toEqual(typeEcho(HALLE))
+})
+
+test('zones : toutes celles du plan de E4, une seule fois', () => {
+  const plan = ['quai', 'atelier', 'logis', 'cour', 'resto', 'depot', 'marche', 'poisson', 'hotel', 'place', 'mezz', 'etage', 'toit', 'chambres', 'terrasse', 'balcon', 'Ouest', 'Est', 'Nord']
+  for (let n = 0; n <= 10; n++) plan.push(`street_${n}`)
+  expect(GROUPES.flatMap((g) => g.zones).sort()).toEqual(plan.sort())
+  expect(ZONES['mezz']!.nom).toBe('La mezzanine')
 })
 
 test('étouffement : entier entre dedans et dehors ou entre deux bâtiments, partiel entre deux rues, nul au même endroit', () => {
   expect(etouffement(HALLE, RUE)).toBe(1)
   expect(etouffement(RUE, HALLE)).toBe(1)
   expect(etouffement(HALLE, AUBERGE)).toBe(1)
-  expect(etouffement(HALLE, { ...HALLE, acoustique: 'petite pièce' } as Endroit)).toBe(1)
+  expect(etouffement(HALLE, { ...HALLE, echo: PETITE })).toBe(1)
+  // Deux bâtiments d'un même lieu, que leur zone distingue ; le marché et sa mezzanine ne font qu'un volume.
+  const zone = (nom: string) => ({ ...HALLE, zone: nom })
+  expect(etouffement(zone('atelier'), zone('logis'))).toBe(1)
+  expect(etouffement(zone('marche'), zone('marche'))).toBe(0)
+  expect(etouffement(zone('marche'), zone('mezz'))).toBe(0)
   expect(etouffement(RUE, COUR)).toBe(0.4)
   expect(etouffement(RUE, { ...RUE, nature: 'pont' })).toBe(0)
   // Une ligne dégagée ouvre, une ligne barrée ferme, même dans un seul endroit.
@@ -146,15 +164,20 @@ test('variantes : jamais deux fois la même de suite quand il y en a plusieurs, 
   expect(varier(1, 0, hasard)).toBe(0)
 })
 
-test('réponse d’un lieu : la bonne durée, qui s’éteint, deux canaux différents', () => {
-  for (const echo of Object.values(ACOUSTIQUES)) {
-    const [gauche, droite] = reponse(echo, 48000, suite())
-    expect(gauche.length).toBe(Math.ceil(echo.duree * 48000))
+test('réponse d’un type d’écho : la bonne durée, qui s’éteint, deux canaux différents', () => {
+  for (const type of TYPES) {
+    const duree = TAILLES[type.taille].duree * MATIERES[type.matiere].duree
+    const retard = Math.round(TAILLES[type.taille].retard * 48000)
+    const [tout, droite] = reponse(type, 48000, suite())
+    expect(tout.length).toBe(retard + Math.ceil(duree * 48000))
+    // Rien avant que les premiers murs répondent.
+    expect(tout.slice(0, retard).every((v) => v === 0)).toBe(true)
+    const gauche = tout.slice(retard)
     const energie = (canal: Float32Array, de: number, a: number) => canal.slice(de * canal.length, a * canal.length).reduce((s, v) => s + v * v, 0)
     // La réponse perd 60 dB sur sa durée : le dernier dixième pèse moins d'un dix-millième du premier.
     expect(energie(gauche, 0.9, 1) / energie(gauche, 0, 0.1)).toBeLessThan(1e-4)
-    expect(gauche).not.toEqual(droite)
-    // Un son grave ressort avec la moitié de son énergie de chaque côté, quel que soit le lieu : la table des échos dit seule lequel est fort.
+    expect(tout).not.toEqual(droite)
+    // Un son grave ressort avec la moitié de son énergie de chaque côté, quel que soit le type : les tables disent seules lequel est fort.
     // Moyenne sur les fréquences de 100 à 500 Hz : à une seule fréquence, une réverbération monte et descend de plusieurs décibels.
     let somme = 0
     for (let hertz = 100; hertz < 500; hertz += 5) {
@@ -174,15 +197,21 @@ test('le fusil de chasse est plus fort que le pistolet, et tout a un écho, sauf
   for (const nom of NOMS) expect('famille' in SONS[nom], nom).toBe(!/^(fond-|vague-|rare-orage)/.test(nom))
 })
 
-test('échos : un pas et une voix en ont plus qu’un tir ; dedans et dehors restent proches ; à découvert, presque rien', () => {
-  for (const lieu of Object.keys(ACOUSTIQUES) as (keyof typeof ACOUSTIQUES)[]) {
-    expect(ECHOS.tir[lieu]).toBeGreaterThan(ECHOS.choc[lieu])
-    for (const famille of ['pas', 'voix'] as const) expect(ECHOS[famille][lieu]).toBeLessThan(ECHOS.choc[lieu])
-    // Court partout : une seconde au plus.
-    expect(ACOUSTIQUES[lieu].duree).toBeLessThan(1)
+test('échos : un pas et une voix en ont plus qu’un tir ; plus l’espace est grand, plus il dure ; bois et tissus l’abrègent et le baissent', () => {
+  expect(ECHOS.tir).toBeGreaterThan(ECHOS.choc)
+  for (const famille of ['pas', 'voix'] as const) expect(ECHOS[famille]).toBeLessThan(ECHOS.choc)
+  expect(TAILLES['petite pièce'].duree).toBeLessThan(TAILLES.salle.duree)
+  expect(TAILLES.salle.duree).toBeLessThan(TAILLES.halle.duree)
+  for (const cle of ['duree', 'coupure', 'plus'] as const) {
+    expect(MATIERES.bois[cle]).toBeLessThan(MATIERES.dur[cle])
+    expect(MATIERES.doux[cle]).toBeLessThan(MATIERES.bois[cle])
   }
-  for (const force of Object.values(ECHOS)) expect(Math.max(...Object.values(force)) - Math.min(...Object.values(force))).toBeLessThanOrEqual(5)
-  expect(forceEcho('tir', HALLE)).toBeCloseTo(10 ** (-28 / 20))
+  // Court partout, et aucun type plus fort que la halle d'avant : le porteur trouvait encore trop d'écho (2026-12-25).
+  for (const echo of TYPES) {
+    expect(TAILLES[echo.taille].duree * MATIERES[echo.matiere].duree).toBeLessThan(1)
+    expect(20 * Math.log10(forceEcho('tir', { ...RUE, echo }))).toBeLessThanOrEqual(-27)
+  }
+  // À découvert, presque rien.
   expect(forceEcho('tir', { ...RUE, nature: 'pont' })).toBeLessThan(forceEcho('tir', RUE) / 2)
   expect(forceEcho(undefined, HALLE)).toBe(0)
 })

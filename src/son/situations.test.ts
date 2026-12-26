@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { Moteur } from './moteur.ts'
 import { creerSituations, direction } from './situations.ts'
+import { GROUPES } from './zones.ts'
 
 beforeEach(() => void vi.useFakeTimers())
 afterEach(() => void vi.useRealTimers())
@@ -79,7 +80,7 @@ test.each([300, 1500, 9000])('A, B puis C écoutés à %i ms d’écart jouent b
   // Une situation lancée pendant une écoute reprend le son retenu.
   void jeu.essayer('tir-pistolet', { candidat: 'c', titre: '', retenu: () => retenu })
   await vi.advanceTimersByTimeAsync(100)
-  void jeu.partout('pistolet', ['rue'])
+  void jeu.partout('pistolet', GROUPES.slice(0, 1))
   await vi.advanceTimersByTimeAsync(1000)
   expect(notes.at(-1)).toBe('tir-pistolet-b')
 })

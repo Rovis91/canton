@@ -1,8 +1,9 @@
 // Ce que la page d'écoute mesure à la place des oreilles que l'agent n'a pas (spec #41, critères 1 à 3) : les situations calculées
 // hors temps réel par le vrai moteur, puis lues en chiffres. Les fonctions de lecture sont pures et testées sous Node.
-import { NATURES, type Endroit, type Nature } from './acoustique.ts'
+import { NATURES, nomEcho, type Endroit, type Nature, type TypeEcho } from './acoustique.ts'
 import type { Choix, Famille, NomSon } from './banque.ts'
 import { creerMoteur, type Lecture, type Moteur } from './moteur.ts'
+import { GROUPES } from './zones.ts'
 
 const db = (energie: number) => 10 * Math.log10(energie + 1e-12)
 
@@ -91,14 +92,9 @@ async function rendre(tampons: Map<string, AudioBuffer>, frequence: number, dure
 
 const LIEU = 'marché et mezzanine'
 const endroit = (nature: Nature): Endroit => ({ lieu: LIEU, nature })
-const PETITE: Endroit = { lieu: LIEU, nature: 'couvert', acoustique: 'petite pièce' }
 const OREILLES = { x: 0, y: 1.6, z: 0, lacet: 0 }
-export const LIEUX_MESURES: [string, Endroit][] = [
-  ['petite pièce', PETITE],
-  ['cour', endroit('ciel ouvert')],
-  ['rue', endroit('rue')],
-  ['grand volume', endroit('couvert')],
-]
+/** Chaque type d'écho de la carte, et la petite pièce, qu'aucune zone n'a encore. */
+const types = () => new Map<string, TypeEcho>([{ taille: 'petite pièce', matiere: 'dur' } as const, ...GROUPES].map(({ taille, matiere }) => [nomEcho({ taille, matiere }), { taille, matiere }]))
 
 /** Un bruit de chaque famille. */
 const TEMOINS: Record<Famille, NomSon> = { tir: 'tir-pistolet', choc: 'barricade-coup', pas: 'pas-pierre', voix: 'goule-repos' }
@@ -130,7 +126,8 @@ export async function mesurer(tampons: Map<string, AudioBuffer>, frequence: numb
   const clics = new Map([...tampons.keys()].map((adresse) => [adresse, clic]))
 
   const echos = await Promise.all(
-    LIEUX_MESURES.map(async ([lieu, ici]) => {
+    [...types()].map(async ([lieu, echoDuLieu]) => {
+      const ici: Endroit = { ...endroit('rue'), echo: echoDuLieu }
       const mesures = await Promise.all(
         Object.entries(TEMOINS).map(async ([famille, nom]) => {
           // Le même rendu avec et sans écho : la différence est l'écho seul.

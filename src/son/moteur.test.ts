@@ -1,8 +1,9 @@
 // Le moteur sous Node, avec un faux navigateur qui ne fait que noter : ce que les règles pures décident est bien appliqué.
 import { beforeEach, expect, test, vi } from 'vitest'
-import { ACOUSTIQUES, bruitDePas, ECHOS, NATURES, PAS, VOIX_AU_PLUS, type Endroit } from './acoustique.ts'
+import { bruitDePas, forceEcho, NATURES, nomEcho, PAS, typeEcho, VOIX_AU_PLUS, type Endroit } from './acoustique.ts'
 import { BANQUE } from './banque.ts'
 import { creerMoteur } from './moteur.ts'
+import { GROUPES } from './zones.ts'
 
 interface Reglage {
   value: number
@@ -130,49 +131,70 @@ test('un mur étouffe, et l’étouffement suit la source, le joueur et la ligne
   expect(suivie.value).toBeGreaterThan(10_000)
 })
 
-/** Les parts d'écho de la dernière voix, par lieu. */
-const parts = () => {
-  const lieux = crees(Reverberation).slice(-NOMS.length)
-  return Object.fromEntries(NOMS.map((nom, i) => [nom, crees(Gain).findLast((g) => g.vers.includes(lieux[i]))!.gain.value as number]))
+/** Les empreintes que nourrit la dernière voix jouée, et la part de chacune. */
+const parts = (moteur: ReturnType<typeof creer>) => {
+  const empreintes = crees(Reverberation)
+  const noms = moteur.etat.empreintes
+  const derniere = crees(Filtre).at(-1)!
+  return Object.fromEntries((derniere.vers as Noeud[]).flatMap((g) => empreintes.flatMap((r, i) => (g.vers.includes(r) && g.gain.value > 0 ? [[noms[i]!, g.gain.value]] : []))))
 }
-const NOMS = Object.keys(ACOUSTIQUES) as (keyof typeof ACOUSTIQUES)[]
-const ouverts = () => NOMS.filter((nom) => parts()[nom]! > 0)
 
-test('l’écho est celui du lieu où naît le bruit, où que soit le joueur, et il suit la source', () => {
+test('l’écho est celui de l’endroit où naît le bruit, où que soit le joueur, et il suit la source', () => {
   const moteur = creer()
-  const voix = moteur.jouer('goule-alerte', { position, endroit: HALLE })!
-  expect(ouverts()).toEqual(['grand volume'])
+  const ouverts = () => Object.keys(parts(moteur))
+  const voix = moteur.jouer('goule-alerte', { position, endroit: { ...HALLE, zone: 'marche' } })!
+  expect(ouverts()).toEqual(['halle, dur'])
   // Le joueur change de lieu, pas elle.
   moteur.ecouter(oreilles, { lieu: 'm', nature: 'ciel ouvert' })
-  expect(ouverts()).toEqual(['grand volume'])
+  expect(ouverts()).toEqual(['halle, dur'])
   voix.placer(position, RUE)
-  expect(ouverts()).toEqual(['rue'])
-  voix.placer(position, { ...HALLE, acoustique: 'petite pièce' })
-  expect(ouverts()).toEqual(['petite pièce'])
+  expect(ouverts()).toEqual(['rue, dur'])
+  voix.placer(position, { ...HALLE, zone: 'depot' })
+  expect(ouverts()).toEqual(['salle, doux'])
+  // Revenue sur ses pas, elle reprend l'écho d'avant sans en brancher un second.
+  voix.placer(position, RUE)
+  expect(ouverts()).toEqual(['rue, dur'])
+  expect(crees(Filtre).at(-1)!.vers).toHaveLength(1 + 3)
   voix.arreter()
   expect(ouverts()).toEqual([])
   // Un bruit du joueur naît là où il est.
   for (const nature of Object.keys(NATURES) as Endroit['nature'][]) {
     moteur.ecouter(oreilles, { lieu: 'm', nature })
     moteur.jouer('pas-pierre')
-    expect(ouverts(), nature).toEqual([NATURES[nature].acoustique])
+    expect(ouverts(), nature).toEqual([nomEcho(NATURES[nature].echo)])
   }
 })
 
-test.each([['tir-chasse', 'tir'], ['pas-pierre', 'pas'], ['goule-attaque', 'voix'], ['barricade-coup', 'choc']] as const)('%s a la force d’écho de sa famille, « %s », dans chaque lieu', (nom, famille) => {
+test('un écho par type, jamais deux : les zones de même taille et de même matière partagent le leur', () => {
   const moteur = creer()
-  for (const endroit of [RUE, HALLE, { lieu: 'm', nature: 'pont' } as Endroit]) {
+  for (const { zones } of [...GROUPES, ...GROUPES])
+    for (const zone of zones) {
+      moteur.ecouter(oreilles, { lieu: 'm', nature: 'rue', zone })
+      moteur.jouer('pas-pierre')
+      moteur.taire()
+    }
+  expect(crees(Reverberation)).toHaveLength(new Set(GROUPES.map(nomEcho)).size)
+})
+
+test.each([['tir-chasse', 'tir'], ['pas-pierre', 'pas'], ['goule-attaque', 'voix'], ['barricade-coup', 'choc']] as const)('%s a la force d’écho de sa famille, « %s », dans chaque zone', (nom, famille) => {
+  const moteur = creer()
+  for (const { zones } of GROUPES) {
+    const endroit: Endroit = { lieu: 'm', nature: 'rue', zone: zones[0]! }
     moteur.ecouter(oreilles, endroit)
     moteur.jouer(nom)
-    const direct = crees(Gain).at(-1 - NOMS.length)!.gain.value as number
-    const lieu = NATURES[endroit.nature].acoustique
-    expect(20 * Math.log10(parts()[lieu]! / direct)).toBeCloseTo(-ECHOS[famille][lieu] + 20 * Math.log10(NATURES[endroit.nature].echo))
+    const direct = (crees(Filtre).at(-1)!.vers[0] as Noeud).gain.value
+    expect(parts(moteur)[nomEcho(typeEcho(endroit))]! / direct).toBeCloseTo(forceEcho(famille, endroit))
+    moteur.taire()
   }
 })
 
 test('chemin de l’écho : après le mur, vers l’empreinte, puis le dosage ; le son direct n’y passe pas, le fond et les vagues non plus', () => {
   const moteur = creer()
+  // Deux types d'écho servent : ils passent par le même dosage.
+  moteur.jouer('tir-pistolet', { endroit: HALLE })
+  moteur.jouer('tir-pistolet')
   const empreintes = crees(Reverberation)
+  expect(empreintes).toHaveLength(2)
   const [dosage, ...autres] = [...new Set(empreintes.flatMap((r) => r.vers))] as Noeud[]
   expect(autres).toEqual([])
   expect(dosage!.gain.value).toBe(1)
@@ -180,7 +202,7 @@ test('chemin de l’écho : après le mur, vers l’empreinte, puis le dosage ; 
   moteur.jouer('tir-pistolet')
   const [direct, ...echos] = crees(Gain)
   expect(crees(Filtre)[0]!.vers).toEqual([direct, ...echos])
-  expect(echos.map((e) => e.vers)).toEqual(empreintes.map((r) => [r]))
+  expect(echos.map((e) => e.vers)).toEqual([[empreintes[1]]])
   expect(direct!.vers).toEqual(crees(Cote))
   expect(crees(Cote)[0]!.vers).toEqual(dosage!.vers)
   moteur.doserEcho(0)
@@ -188,7 +210,7 @@ test('chemin de l’écho : après le mur, vers l’empreinte, puis le dosage ; 
   for (const nom of ['fond-eau', 'vague-debut', 'vague-fin'] as const) {
     noeuds = []
     moteur.jouer(nom)
-    expect(crees(Gain).slice(1).map((g) => g.gain.value), nom).toEqual([0, 0, 0, 0])
+    expect(crees(Gain).slice(1).map((g) => g.gain.value), nom).toEqual([])
   }
   // De loin, l'écho baisse moins que le son direct.
   const part = (x: number) => {

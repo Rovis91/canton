@@ -10,15 +10,17 @@
 //   contexte.suspend() / contexte.resume()            // pause : sans cela, le silence des bruits rares continue de compter
 //
 // voix ─ passe-bas (mur) ─┬─ volume ─ gauche-droite ────────────────────────────────────┐
-//                         └─ part d'écho ─ empreinte du lieu où naît le bruit ─ dosage ─┼─ volume général ─ limiteur ─ sortie
+//                         └─ part d'écho ─ empreinte de l'endroit où il naît  ─ dosage ─┼─ volume général ─ limiteur ─ sortie
 // vent (boucle, deux côtés décalés) ─ passe-bas (dedans) ───────────────────────────────┘
 //
-// Rien n'est calculé mur par mur : les quatre empreintes sont préparées une fois, à la création ; chaque bruit en emprunte une.
+// Rien n'est calculé mur par mur : une empreinte par type d'écho (taille de l'espace, matière des surfaces), préparée une seule fois ;
+// chaque bruit emprunte celle de l'endroit où il naît.
 import {
-  ACOUSTIQUES, acoustique, bruitDePas, creerFoulee, creerRares, etouffement, forceEcho, NATURES, placer, quiCede, reponse, varier,
-  type Acoustique, type Ecouteur, type Endroit, type Marcheur, type Position, type Sol,
+  bruitDePas, creerFoulee, creerRares, etouffement, forceEcho, NATURES, nomEcho, placer, quiCede, reponse, typeEcho, varier,
+  type Ecouteur, type Endroit, type Marcheur, type Position, type Sol, type TypeEcho,
 } from './acoustique.ts'
 import { BANQUE, CHOIX_DE_DEPART, SONS, type Choix, type NomSon, type Son } from './banque.ts'
+import { GROUPES } from './zones.ts'
 
 /** Secondes pour faire les deux tiers du chemin vers un nouveau réglage : passage d'un lieu à l'autre, déplacement d'une source. */
 const FONDU_LIEU = 0.15
@@ -48,7 +50,6 @@ export interface Voix {
 
 export const DEHORS: Endroit = { lieu: 'dehors', nature: 'rue' }
 
-const NOMS_ACOUSTIQUES = Object.keys(ACOUSTIQUES) as Acoustique[]
 const TRAVAIL = ['travail-bois', 'travail-tole'] as const
 const RARES = ['rare-choc', 'rare-grincement', 'rare-animal', 'rare-orage'] as const
 export type BruitRare = (typeof RARES)[number]
@@ -66,17 +67,22 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
   const sortie = gain(1, limiteur)
   const dosage = gain(1, sortie)
 
-  const empreintes = Object.fromEntries(
-    NOMS_ACOUSTIQUES.map((nom) => {
-      const [gauche, droite] = reponse(ACOUSTIQUES[nom], contexte.sampleRate, hasard)
+  const empreintes = new Map<string, ConvolverNode>()
+  /** L'empreinte d'un type d'écho, fabriquée la première fois qu'il sert. */
+  function empreinte(type: TypeEcho): ConvolverNode {
+    const nom = nomEcho(type)
+    let reverberation = empreintes.get(nom)
+    if (!reverberation) {
+      const [gauche, droite] = reponse(type, contexte.sampleRate, hasard)
       const buffer = new AudioBuffer({ length: gauche.length, numberOfChannels: 2, sampleRate: contexte.sampleRate })
       buffer.copyToChannel(gauche, 0)
       buffer.copyToChannel(droite, 1)
-      const reverberation = new ConvolverNode(contexte, { buffer, disableNormalization: true })
+      reverberation = new ConvolverNode(contexte, { buffer, disableNormalization: true })
       reverberation.connect(dosage)
-      return [nom, reverberation]
-    }),
-  ) as Record<Acoustique, ConvolverNode>
+      empreintes.set(nom, reverberation)
+    }
+    return reverberation
+  }
 
   const aigusDuVent = new BiquadFilterNode(contexte, { type: 'lowpass', frequency: 4000 })
   const vent = gain(0, sortie)
@@ -121,11 +127,6 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
     const son: Son = SONS[nom]
     const calculer = () => placer(son.niveau - prise.sonie + plus, son, ecouteur, position, position ? etouffement(ici, endroit ?? ici, degage) : 0)
     let place = calculer()
-    /** L'écho est celui du lieu où naît le bruit, où que soit le joueur. */
-    const versLieu = (nom: Acoustique) => {
-      const la = endroit ?? ici
-      return nom === acoustique(la) ? place.echo * forceEcho(son.famille, la) : 0
-    }
     // Ce qu'on entend : deux prises d'un même son ont des gains différents pour la même force.
     const force = () => place.volume * 10 ** (prise.sonie / 20)
     if (!boucle) {
@@ -139,10 +140,23 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
     const source = new AudioBufferSourceNode(contexte, { buffer: tampon, loop: boucle, playbackRate: vitesse })
     const mur = new BiquadFilterNode(contexte, { type: 'lowpass', frequency: place.coupure, Q: 0 })
     const direct = gain(place.volume)
-    const echos = NOMS_ACOUSTIQUES.map((lieu) => [lieu, gain(versLieu(lieu), empreintes[lieu])] as const)
+    const echos = new Map<string, GainNode>()
+    /** L'écho est celui de l'endroit où naît le bruit, où que soit le joueur ; s'il en change, l'ancien s'efface sous le nouveau. */
+    function reglerEcho(fondu: number) {
+      if (!son.famille) return
+      const la = endroit ?? ici
+      const type = typeEcho(la)
+      const force = place.echo * forceEcho(son.famille, la)
+      if (!echos.has(nomEcho(type))) {
+        const echo = gain(echos.size ? 0 : force, empreinte(type))
+        mur.connect(echo)
+        echos.set(nomEcho(type), echo)
+      }
+      for (const [nom, echo] of echos) vers(echo.gain, nom === nomEcho(type) ? force : 0, fondu)
+    }
     const cote = new StereoPannerNode(contexte, { pan: place.cote })
     source.connect(mur).connect(direct).connect(cote).connect(sortie)
-    for (const [, echo] of echos) mur.connect(echo)
+    reglerEcho(0)
 
     const active: Active = {
       nom,
@@ -155,14 +169,14 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
         place = calculer()
         active.volume = force()
         vers(direct.gain, place.volume, fondu)
-        for (const [lieu, echo] of echos) vers(echo.gain, versLieu(lieu), fondu)
+        reglerEcho(fondu)
         vers(cote.pan, place.cote, fondu)
         vers(mur.frequency, place.coupure, fondu)
       },
       couper() {
         voix = voix.filter((v) => v !== active)
         vers(direct.gain, 0, 0.01)
-        for (const [, echo] of echos) vers(echo.gain, 0, 0.01)
+        for (const echo of echos.values()) vers(echo.gain, 0, 0.01)
         source.stop(contexte.currentTime + 0.06)
       },
     }
@@ -170,7 +184,7 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
     source.onended = () => {
       voix = voix.filter((v) => v !== active)
       cote.disconnect()
-      for (const [, echo] of echos) echo.disconnect()
+      for (const echo of echos.values()) echo.disconnect()
     }
     source.start(contexte.currentTime + dans)
     return {
@@ -198,8 +212,9 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
   return {
     tampons,
 
-    /** Télécharge et décode les sons, tous ou ceux du choix en cours. Rend les adresses qui ont échoué : le reste se joue. */
+    /** Télécharge et décode les sons, tous ou ceux du choix en cours, et prépare les échos de la carte. Rend les adresses qui ont échoué : le reste se joue. */
     async charger(lesquels: 'tous' | 'choisis' = 'choisis'): Promise<string[]> {
+      for (const type of [...GROUPES, ...Object.values(NATURES).map((n) => n.echo)]) empreinte(type)
       const adresses = Object.entries(BANQUE)
         .flatMap(([nom, candidats]) => (lesquels === 'tous' ? Object.values(candidats).flat() : (candidats[choix[nom as NomSon]] ?? candidats.a ?? [])))
         .map((prise) => prise.adresse)
@@ -228,7 +243,7 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
     },
 
     ecouter(nouveau: Ecouteur, endroit: Endroit) {
-      const change = endroit.lieu !== ici.lieu || endroit.nature !== ici.nature || endroit.acoustique !== ici.acoustique
+      const change = endroit.lieu !== ici.lieu || endroit.nature !== ici.nature || endroit.zone !== ici.zone || nomEcho(typeEcho(endroit)) !== nomEcho(typeEcho(ici))
       ecouteur = nouveau
       ici = endroit
       if (change) reglerVent(FONDU_LIEU)
@@ -303,14 +318,14 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
       this.fond(false)
     },
 
-    /** Dose tous les échos à la fois : 0 aucun, 1 ceux de `ECHOS`. */
+    /** Dose tous les échos à la fois : 0 aucun, 1 ceux des tables. */
     doserEcho: (part: number) => vers(dosage.gain, part, 0.05),
 
     volumeGeneral: (volume: number) => vers(sortie.gain, volume, 0.05),
 
     /** Pour le diagnostic. */
     get etat() {
-      return { temps: contexte.currentTime, contexte: contexte.state, tampons: tampons.size, voix: voix.map((v) => v.nom), endroit: ici, fond: fondActif, choix }
+      return { temps: contexte.currentTime, contexte: contexte.state, tampons: tampons.size, voix: voix.map((v) => v.nom), endroit: ici, fond: fondActif, choix, empreintes: [...empreintes.keys()] }
     },
   }
 }

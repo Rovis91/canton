@@ -3,16 +3,17 @@
 import type { Ecouteur, Endroit, Marcheur, Position, Sol } from './acoustique.ts'
 import type { NomSon } from './banque.ts'
 import type { Moteur, Voix } from './moteur.ts'
+import type { Groupe } from './zones.ts'
 
-const HALLE: Endroit = { lieu: 'marché et mezzanine', nature: 'couvert' }
-const RUE: Endroit = { lieu: 'marché et mezzanine', nature: 'rue' }
+const HALLE: Endroit = { lieu: 'marché et mezzanine', nature: 'couvert', zone: 'marche' }
+const RUE: Endroit = { lieu: 'marché et mezzanine', nature: 'rue', zone: 'street_6' }
 export const LIEUX = {
   rue: { nom: 'Dans la rue', endroit: RUE },
-  cour: { nom: 'Dans une cour', endroit: { lieu: 'cour au banian', nature: 'ciel ouvert' } },
-  piece: { nom: 'Dans une petite pièce', endroit: { ...HALLE, acoustique: 'petite pièce' } },
+  cour: { nom: 'Dans une cour', endroit: { lieu: 'cour au banian', nature: 'ciel ouvert', zone: 'cour' } },
+  piece: { nom: 'Dans une petite pièce', endroit: { ...HALLE, echo: { taille: 'petite pièce', matiere: 'dur' } } },
   halle: { nom: 'Dans la halle', endroit: HALLE },
-  pont: { nom: 'Sur un pont', endroit: { ...RUE, nature: 'pont' } },
-  terrasse: { nom: 'Sur une terrasse', endroit: { lieu: 'cour au banian', nature: 'terrasse' } },
+  pont: { nom: 'Sur un pont', endroit: { ...RUE, nature: 'pont', zone: 'Est' } },
+  terrasse: { nom: 'Sur une terrasse', endroit: { lieu: 'cour au banian', nature: 'terrasse', zone: 'terrasse' } },
 } satisfies Record<string, { nom: string; endroit: Endroit }>
 export type Lieu = keyof typeof LIEUX
 export type Arme = 'pistolet' | 'chasse' | 'assaut'
@@ -84,8 +85,8 @@ export function creerSituations(moteur: Moteur, dire: (texte: string) => void, a
 
   const { jouer } = moteur
   /** Le joueur est là, et le lieu a le temps de s'installer. */
-  async function aller(lieu: Lieu, signal: AbortSignal) {
-    moteur.ecouter(OREILLES, LIEUX[lieu].endroit)
+  async function aller(lieu: Lieu | Endroit, signal: AbortSignal) {
+    moteur.ecouter(OREILLES, typeof lieu === 'string' ? LIEUX[lieu].endroit : lieu)
     await attendre(0.6, signal)
   }
   async function tirer(arme: Arme, signal: AbortSignal, d_ou?: { position: Position; endroit: Endroit }) {
@@ -112,17 +113,19 @@ export function creerSituations(moteur: Moteur, dire: (texte: string) => void, a
       }
     },
 
-    partout: (quoi: Bruit, lieux: Lieu[]) =>
+    /** Le même bruit dans chaque zone ; seul l'écho compte ici, donc la nature importe peu. */
+    partout: (quoi: Bruit, groupes: Groupe[]) =>
       lancer(async (signal) => {
-        for (const lieu of lieux) {
-          dire(LIEUX[lieu].nom)
-          await aller(lieu, signal)
+        for (const { nom, taille, matiere, zones } of groupes) {
+          dire(`${nom} : ${taille}, ${matiere}`)
+          const endroit: Endroit = { lieu: nom, nature: 'rue', zone: zones[0]! }
+          await aller(endroit, signal)
           if (quoi === 'pas')
             for (let i = 0; i < 4; i++) {
               jouer('pas-pierre')
               await attendre(0.5, signal)
             }
-          else if (quoi === 'goule') jouer('goule-alerte', { position: { x: 3, y: 1.6, z: -3 }, endroit: LIEUX[lieu].endroit })
+          else if (quoi === 'goule') jouer('goule-alerte', { position: { x: 3, y: 1.6, z: -3 }, endroit })
           else await tirer(quoi, signal)
           await attendre(quoi === 'goule' ? 4 : quoi === 'pas' ? 0.8 : 2, signal)
         }

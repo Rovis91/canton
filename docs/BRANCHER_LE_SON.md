@@ -21,12 +21,13 @@ moteur.avancer()
 ```
 
 - Pause et menu : `contexte.suspend()`, puis `resume()`. Fin de partie : `moteur.taire()`, qui coupe aussi le fond et l'eau.
-- L'endroit de `src/partie/decor.ts` convient tel quel : `lieu` et `nature`. Pour une petite pièce, ajouter `acoustique: 'petite pièce'` ; sinon `couvert` sonne comme la halle.
-- Le moteur devine les murs d'après les endroits, et se trompe dans deux cas. Deux bâtiments couverts d'un même lieu passent pour une seule salle : donner `degage: false` si un mur coupe la ligne entre le joueur et la source. Une barricade à une porte passe pour être dedans, donc étouffée depuis la rue : donner `degage: true` si la ligne est libre.
+- L'endroit de `src/partie/decor.ts` convient, avec un champ de plus : `zone`, le nom de la zone sur le plan (`quai`, `resto`, `street_4`, `Ouest`…), que `decorDuPlan` calcule déjà avant de chercher le `lieu`. `src/son/zones.ts` en tire l'écho : la taille de l'espace et la matière de ses surfaces, réglées par le porteur sur la page d'écoute. Sans `zone`, le moteur se rabat sur la `nature` : tout ce qui est `couvert` sonne comme une salle de pierre.
+- Une pièce que le plan ne nomme pas : `echo: { taille: 'petite pièce', matiere: 'bois' }` sur l'endroit. Une zone nouvelle ou renommée : l'ajouter à `zones.ts`.
+- Le moteur devine les murs d'après les endroits, et se trompe dans deux cas. Sans `zone`, deux bâtiments couverts d'un même lieu passent pour une seule salle ; avec elle, seuls les murs à l'intérieur d'une zone lui échappent : donner `degage: false` si un mur coupe la ligne entre le joueur et la source. Une barricade à une porte passe pour être dedans, donc étouffée depuis la rue : donner `degage: true` si la ligne est libre.
 
 ## Quoi jouer, et quand
 
-Un son du joueur : `moteur.jouer(nom)`. Un son placé : `moteur.jouer(nom, { position: { x, y, z }, endroit })`, l'endroit étant celui de la source : `endroit(decor, x, pieds, z) ?? undefined`. **Tout ce qui vient d'un ennemi ou d'une barricade a une position et un endroit** : sans position, le bruit sort de la tête du joueur ; sans endroit, il prend l'écho du lieu du joueur, pas du sien.
+Un son du joueur : `moteur.jouer(nom)`. Un son placé : `moteur.jouer(nom, { position: { x, y, z }, endroit })`, l'endroit étant celui de la source : `endroit(decor, x, pieds, z) ?? undefined`. **Tout ce qui vient d'un ennemi ou d'une barricade a une position et un endroit** : sans position, le bruit sort de la tête du joueur ; sans endroit, il prend l'écho de la zone du joueur, pas de la sienne.
 
 | Dans la partie | Son |
 |---|---|
@@ -75,6 +76,6 @@ Quatre sols : `pierre`, `bois`, `eau`, `sable`. Le verre cassé n'a pas de bruit
 
 ## Ce que le moteur fait seul
 
-Écho du lieu où naît chaque bruit, à la force de son type (`ECHOS`, `acoustique.ts`), étouffement derrière un mur, distance, gauche et droite, douze voix au plus, vent selon la nature, silence de 40 s avant un bruit rare. Réglages : `moteur.doserEcho(part)` (1 au départ, choix du porteur à venir) et `moteur.volumeGeneral(0 à 1)`.
+Écho de la zone où naît chaque bruit : trois tables d'`acoustique.ts`, la taille (`TAILLES`), la matière (`MATIERES`), le type de bruit (`ECHOS`), étouffement derrière un mur, distance, gauche et droite, douze voix au plus, vent selon la nature, silence de 40 s avant un bruit rare. Réglages : `moteur.doserEcho(part)` (1 au départ, choix du porteur à venir) et `moteur.volumeGeneral(0 à 1)`.
 
 Pas de musique dans le jeu : « jamais » (porteur).

@@ -1,5 +1,7 @@
 // Ce que le porteur répond sur la page d'écoute, et le texte qu'il me renvoie.
+import { MATIERES, nomEcho, TAILLES, type TypeEcho } from './acoustique.ts'
 import { A_CHOISIR, type NomSon } from './banque.ts'
+import { GROUPES } from './zones.ts'
 
 export const TITRES: Record<NomSon, string> = {
   'tir-pistolet': 'Tir de pistolet',
@@ -40,7 +42,7 @@ export const ECHO_DE_DEPART = 'comme ça'
 
 export const QUESTIONS: { cle: string; question: string; reponses: string[] }[] = [
   { cle: 'echo', question: 'L’écho que tu gardes :', reponses: Object.keys(FORCES) },
-  { cle: 'dedans', question: 'Entre dedans et dehors, l’écho change :', reponses: ['pas assez', 'juste', 'trop'] },
+  { cle: 'zones', question: 'D’une zone à l’autre, l’écho change :', reponses: ['pas assez', 'juste', 'trop'] },
   { cle: 'tirs', question: 'Les tirs sont :', reponses: ['trop secs', 'justes', 'encore trop longs'] },
   { cle: 'vivants', question: 'L’écho de tes pas et des goules :', reponses: ['pas assez', 'juste', 'trop'] },
   { cle: 'gong', question: 'Le gong au début d’une vague :', reponses: ['oui', 'non'] },
@@ -51,21 +53,31 @@ export interface Reponses {
   /** Le candidat coché, ou « aucun ». */
   sons: Partial<Record<NomSon, string>>
   questions: Record<string, string>
+  /** Les échos qu'il a changés, par nom de zone. */
+  zones: Record<string, TypeEcho>
   remarques: string
 }
-export const VIDE: Reponses = { sons: {}, questions: { echo: ECHO_DE_DEPART }, remarques: '' }
+export const VIDE: Reponses = { sons: {}, questions: { echo: ECHO_DE_DEPART }, zones: {}, remarques: '' }
 
-export function texteReponses({ sons, questions, remarques }: Reponses): string {
+/** L'écho que les tables donnent à chaque zone, avant que la page y touche. */
+const PREVUS = Object.fromEntries(GROUPES.map((g) => [g.nom, nomEcho(g)]))
+
+export function texteReponses({ sons, questions, zones, remarques }: Reponses): string {
   const lignes = A_CHOISIR.map((nom) => `${TITRES[nom]} : ${sons[nom]?.toUpperCase() ?? '—'}`)
   const suite = QUESTIONS.map(({ cle, question }) => `${question} ${questions[cle] ?? '—'}`)
-  return ['Sons de Canton, mes réponses', '', ...lignes, '', ...suite, ...(remarques.trim() ? ['', `Remarques : ${remarques.trim()}`] : [])].join('\n')
+  const changes = GROUPES.flatMap(({ nom }) => {
+    const nouveau = zones[nom] && nomEcho(zones[nom])
+    return nouveau && nouveau !== PREVUS[nom] ? [`${nom} : ${nouveau} (avant : ${PREVUS[nom]})`] : []
+  })
+  return ['Sons de Canton, mes réponses', '', ...lignes, '', ...suite, '', 'Échos changés, par zone :', ...(changes.length ? changes : ['aucun']), ...(remarques.trim() ? ['', `Remarques : ${remarques.trim()}`] : [])].join('\n')
 }
 
 /** Relit ce qui était gardé d'une visite précédente ; ce qui est illisible est oublié. */
 export function relire(texte: string | null): Reponses {
   try {
     const lu = JSON.parse(texte ?? '') as Partial<Reponses> | null
-    return { sons: { ...lu?.sons }, questions: { ...VIDE.questions, ...lu?.questions }, remarques: typeof lu?.remarques === 'string' ? lu.remarques : '' }
+    const zones = Object.fromEntries(Object.entries(lu?.zones ?? {}).filter(([, echo]) => echo?.taille in TAILLES && echo?.matiere in MATIERES))
+    return { sons: { ...lu?.sons }, questions: { ...VIDE.questions, ...lu?.questions }, zones, remarques: typeof lu?.remarques === 'string' ? lu.remarques : '' }
   } catch {
     return structuredClone(VIDE)
   }
