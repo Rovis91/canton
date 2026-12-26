@@ -20,6 +20,8 @@ export interface Difficulte {
   ennemis: Record<TypeEnnemi, { vie: number; degats: number; gain: number }>
   /** Les vagues écrites, dans l'ordre. */
   vagues: Vague[]
+  /** La vague dont la fin gagne la partie ; sans elle, les vagues se suivent sans fin. */
+  derniere?: number
   /** Après la dernière vague écrite, chaque vague la reprend avec ses ennemis et leurs points de vie multipliés une fois de plus par ce facteur. */
   facteur: number
   /** Argent versé à la fin de chaque vague. */

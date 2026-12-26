@@ -9,7 +9,7 @@ import { COMMANDES_NEUTRES, JOUEUR, creerPartie, type Commandes, type Etat, type
 import { enPas } from './pas.ts'
 import { CIRCUIT, creerRobot, type Point } from './robot.ts'
 import { creerRobotJoueur, type NomRobot } from './robots.ts'
-import { LIMITES, jouerPartie } from './simulation.ts'
+import { jouerPartie, limitesDe } from './simulation.ts'
 
 async function parcourir(tours: number, circuit?: Point[], pasMax = 20_000, observer?: (commandes: Commandes, etat: Etat) => void) {
   const partie = await creerPartie({ ennemis: [] })
@@ -154,7 +154,7 @@ async function faireJouer(nom: NomRobot, options: Options, fini: (etat: Etat) =>
 }
 
 test('C8 : deux parties de l’économe, même graine et même préréglage, jusqu’à la fin de la vague 3 ou la mort : même état final, même journal ; une autre graine donne une autre partie', async () => {
-  const limites = { ...LIMITES, vague: 3 }
+  const limites = { ...limitesDe(B), vague: 3 }
   const a = await jouerPartie('econome', ARENE, B, 1, limites)
   const b = await jouerPartie('econome', ARENE, B, 1, limites)
   expect(a.etat.journal).toEqual(b.etat.journal)
@@ -165,6 +165,16 @@ test('C8 : deux parties de l’économe, même graine et même préréglage, jus
   expect(a.etat.compteurs).toMatchObject({ mursTraverses: 0, sorties: 0 })
   const autre = await jouerPartie('econome', ARENE, B, 2, limites)
   expect(autre.etat.joueur).not.toEqual(a.etat.joueur)
+})
+
+test('une partie simulée dit comment elle s’arrête : gagnée quand la difficulté a une dernière vague, arrêtée à la dernière écrite sinon, mort, ou plafond', async () => {
+  const facile: Difficulte = { ...B, vagues: [{ goules: 1, brutes: 0, entrees: [0], cadence: 1 }] }
+  expect((await jouerPartie('campeur', ARENE, { ...facile, derniere: 1 }, 1)).fin).toBe('victoire')
+  expect((await jouerPartie('campeur', ARENE, facile, 1)).fin).toBe('vague')
+  const mortel = { ...facile, derniere: 1, ennemis: { ...B.ennemis, goule: { ...B.ennemis.goule, vie: 1e6, degats: 1000 } } }
+  expect((await jouerPartie('campeur', ARENE, mortel, 1)).fin).toBe('mort')
+  expect((await jouerPartie('campeur', ARENE, facile, 1, { vague: 1, pas: 100 })).fin).toBe('plafond')
+  expect([limitesDe({ ...B, derniere: 15 }).vague, limitesDe(B).vague]).toEqual([15, B.vagues.length])
 })
 
 test('l’économe achète dans l’ordre de la spec : soins sous la moitié de la vie, munitions réserve vide, puis armes et atouts jamais achetés du moins cher au plus cher, puis armure ; il ne construit rien', async () => {

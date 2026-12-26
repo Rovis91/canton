@@ -20,6 +20,8 @@ export { PAS } from './pas.ts'
 export { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR } from './physique.ts'
 
 const PORTEE = 100
+/** Après la victoire : trois secondes où le joueur bouge encore et où rien n'arrive, puis la partie s'arrête (spec #68, S19). */
+export const PAS_DE_VICTOIRE = enPas(3)
 /** Le joueur : sa vie au début de la partie, son armure quand elle est pleine, et la part de chaque coup qu'elle prend tant qu'il lui en reste. */
 export const JOUEUR = { vie: 100, armure: 100, partArmure: 0.5 }
 // Fixée par la spec : la distance au sol sous laquelle une boîte de munitions est ramassée.
@@ -101,6 +103,7 @@ export type Evenement =
   | { /** Le joueur reçoit un coup de cet ennemi (son `id`) : ces points sont retirés à son armure et à sa vie. */ type: 'coup'; ennemi: number; degats: number; /** Porté à l'allonge, sur un joueur hors d'atteinte (perché, coincé là où les ennemis ne vont pas). */ allonge: boolean }
   | { /** Une vague commence. */ type: 'vague'; numero: number }
   | { /** Une vague est finie : sa prime est versée. */ type: 'prime'; montant: number }
+  | { /** La dernière vague est finie : la partie est gagnée. Suit sa `prime`. */ type: 'victoire' }
   | { /** Un article est acheté, son prix est retiré ; au panier il est seulement inscrit sur le ticket, qui se paie à l'événement `commande`. */ type: 'achat'; article: Article; point: PointDAchat; prix: number }
   | { /** Un achat est refusé : rien n'est retiré ni inscrit. */ type: 'refus'; article: Article; raison: Exclude<EtatArticle, 'disponible'> }
   | { /** Un article est ôté du ticket du panier. */ type: 'rature'; article: Article; prix: number }
@@ -193,7 +196,9 @@ export interface Etat {
   ennemis: EtatEnnemi[]
   /** Le bord de l'écran s'allume : un ennemi au moins donne le signal d'un coup au joueur. Un coup destiné à une barricade ne l'allume pas. */
   signal: boolean
-  /** Le joueur est mort : la partie n'avance plus. */
+  /** La dernière vague est finie. Le joueur bouge encore `PAS_DE_VICTOIRE` pas, sans rien craindre ; `moment` reste 'vague'. */
+  victoire: boolean
+  /** Le joueur est mort, ou il a gagné : la partie n'avance plus. */
   finie: boolean
   evenements: Evenement[]
   /** Le journal de la partie, tenu par elle : le jeu et les simulations en tirent le même. */
@@ -289,6 +294,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     difficulte: difficulte.nom,
     graine: options.graine ?? 1,
     vagueDeMort: null,
+    victoire: false,
     duree: 0,
     argentGagne: 0,
     argentDepense: 0,
@@ -299,6 +305,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   /** Ouvre la vague suivante du journal, dès l'intermède qui la précède : les achats et les poses de cet intermède sont pour elle. */
   const ouvrir = (numero: number) => journal.vagues[journal.vagues.push({ numero, duree: 0, entreDeuxDerniers: null, achats: [], constructions: [], detruites: [], casses: [], degats: [], replacements: 0 }) - 1]!
   let vagueDuJournal = ouvrir(1)
+  let resteDeVictoire = PAS_DE_VICTOIRE
   /** Ce que le joueur a dépensé en poses et en réparations. */
   let construit = 0
   /** Les pas où sont morts les deux derniers ennemis tués de la vague en cours. */
@@ -333,6 +340,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     restants: 0,
     ennemis: [],
     signal: false,
+    victoire: false,
     finie: false,
     evenements: [],
     journal,
@@ -476,7 +484,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       tuer(mort, 'explosion', null, [vers[0] / l, vers[1] / l, vers[2] / l])
     }
     etat.ennemis = ennemis.etat()
-    const recus = retire([etat.joueur.x, etat.joueur.pieds + HAUTEUR_JOUEUR / 2, etat.joueur.z])
+    const recus = etat.victoire ? 0 : retire([etat.joueur.x, etat.joueur.pieds + HAUTEUR_JOUEUR / 2, etat.joueur.z])
     if (recus > 0) blesser(recus, signal)
     for (const [cible, v] of emplacements) {
       const points = retire(auPlusPres(centre, v))
@@ -744,9 +752,12 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       // Les bidons dont le signal a duré toute la mèche explosent.
       for (const [rang, [nom]] of bidons.entries()) if (meches.has(nom) && etat.pas >= meches.get(nom)!.pas) exploser(rang)
       signaux = new Map(etat.ennemis.filter((e) => e.signal && e.vise === null).map((e) => [e.id, (signaux.get(e.id) ?? 0) + 1]))
-      etat.finie = etat.vie <= 0
-      if (etat.finie) journal.vagueDeMort = etat.vague
-      if (etat.moment === 'vague') vagueDuJournal.duree++
+      if (etat.victoire) etat.finie = --resteDeVictoire <= 0
+      else if (etat.vie <= 0) {
+        etat.finie = true
+        journal.vagueDeMort = etat.vague
+      }
+      if (etat.moment === 'vague' && !etat.victoire) vagueDuJournal.duree++
       // À la fin de la vague, sa prime est versée.
       if (!etat.finie && vagues.finir()) {
         // Le panier redescend avec la commande de l'intermède précédent : elle attend le joueur au pied de la grue.
@@ -755,7 +766,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         gagner(difficulte.prime)
         etat.evenements.push({ type: 'prime', montant: difficulte.prime })
         vagueDuJournal.entreDeuxDerniers = morts.length === 2 ? morts[1]! - morts[0]! : null
-        vagueDuJournal = ouvrir(etat.vague + 1)
+        if (etat.victoire) {
+          journal.victoire = true
+          etat.evenements.push({ type: 'victoire' })
+        } else vagueDuJournal = ouvrir(etat.vague + 1)
       }
       // Une livraison se prend en passant au panier, à tout moment, même pendant une vague.
       if (etat.panier.arrivee.length && !etat.finie && pointDAchat() === 'panier') {

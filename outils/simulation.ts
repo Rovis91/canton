@@ -16,7 +16,7 @@ import type { NomDifficulte } from '../src/partie/difficulte.ts'
 import { mesurerJournaux, type Journal } from '../src/partie/journal.ts'
 import { PAS, enPas } from '../src/partie/pas.ts'
 import { ROBOTS, type NomRobot } from '../src/partie/robots.ts'
-import { LIMITES, jouerPartie, type Fin } from '../src/partie/simulation.ts'
+import { jouerPartie, limitesDe, type Fin, type Limites } from '../src/partie/simulation.ts'
 
 /**
  * N, le nombre de parties par robot : 1 000, le plafond de la spec. Mesuré le 2026-12-25 sur la machine du projet (Node 24,
@@ -27,12 +27,15 @@ const PARTIES = 1000
 /** Un fil par cœur logique : c'est le plus rapide de la mesure ci-dessus. Le nombre de fils ne change pas les parties. */
 const FILS = availableParallelism()
 
+/** Personne n'a tout acheté avant cette vague (cahier § 6). */
+const VAGUE_SANS_TOUT = 10
+
 interface Tache {
   robot: NomRobot
   graine: number
   decor: NomDecor
   prereglage: NomDifficulte
-  limites: typeof LIMITES
+  limites: Limites
 }
 interface Resultat {
   fin: Fin
@@ -53,7 +56,7 @@ if (!isMainThread) {
   const prereglage = options.prereglage as NomDifficulte
   if (!Object.hasOwn(DIFFICULTES, prereglage)) throw new Error(`Préréglage inconnu : ${prereglage}. Attendu : ${Object.keys(DIFFICULTES).join(', ')}.`)
   const parties = Number(options.parties ?? PARTIES)
-  const limites = { ...LIMITES, pas: options.plafond ? enPas(Number(options.plafond)) : LIMITES.pas }
+  const limites = { ...limitesDe(DIFFICULTES[prereglage]), ...(options.plafond && { pas: enPas(Number(options.plafond)) }) }
   const fils = Number(options.fils ?? FILS)
   const debut = performance.now()
   /** Ce qui est affiché, gardé pour `--sortie`. */
@@ -126,7 +129,7 @@ if (!isMainThread) {
   const franchis: string[] = []
 
   dire(`\nSimulation sur le préréglage ${prereglage} « ${DIFFICULTES[prereglage].nom} » : N = ${parties} parties par robot, graines 1 à ${parties}, ${fils} fils, ${virgule(duree)} s de calcul.`)
-  dire(`Une partie s’arrête à la mort, à la fin de la vague ${limites.vague} ou à ${virgule((limites.pas * PAS) / 60, 1)} min de jeu.`)
+  dire(`Une partie s’arrête à la mort, une fois tenue la vague ${limites.vague} ou à ${virgule((limites.pas * PAS) / 60, 1)} min de jeu.`)
   for (const robot of ROBOTS) {
     const jouees = resultats.filter((_, i) => taches[i]!.robot === robot)
     const journaux = jouees.map((r) => r.journal)
@@ -134,10 +137,10 @@ if (!isMainThread) {
     // Une partie qui ne finit pas par la mort n'a pas de vague de mort : elle compte au-delà de la dernière vague jouée.
     const morts = jouees.map((r) => r.journal.vagueDeMort ?? limites.vague + 1)
     const fautives = (regle: (r: Resultat) => boolean) => jouees.filter(regle).map((r) => r.journal.graine)
-    const finies = fautives((r) => r.fin === 'vague')
+    const finies = fautives((r) => r.fin === 'vague' || r.fin === 'victoire')
     const auPlafond = fautives((r) => r.fin === 'plafond')
     // Un achat se fait à l'intermède : la vague du journal où le dernier article est acheté n'a pas commencé.
-    const toutAchete = fautives((r) => r.journal.toutAchete !== null && r.journal.toutAchete <= limites.vague)
+    const toutAchete = fautives((r) => r.journal.toutAchete !== null && r.journal.toutAchete <= VAGUE_SANS_TOUT)
     const replaces = fautives((r) => r.journal.vagues.some((v) => v.replacements > 0))
     const sansSignal = fautives((r) => mesurerJournaux([r.journal]).degatsSansSignal > 0)
     const medianeDesMorts = quantile(morts, 0.5)
@@ -147,9 +150,9 @@ if (!isMainThread) {
         `- Vague de mort : médiane ${medianeDesMorts}, quartiles ${quantile(morts, 0.25)} et ${quantile(morts, 0.75)}, minimum ${quantile(morts, 0)}, maximum ${quantile(morts, 1)} (${limites.vague + 1} : pas mort)`,
         `- Parties par vague de mort : ${[...new Set(morts)].sort((a, b) => a - b).map((vague) => `${vague} : ${morts.filter((m) => m === vague).length}`).join(' ; ')}`,
         `- Durée d’une partie, médiane : ${virgule((quantile(journaux.map((j) => j.duree), 0.5) * PAS) / 60, 1)} min de jeu`,
-        `- Parties qui finissent la vague ${limites.vague} : ${finies.length}`,
+        `- Parties qui tiennent la vague ${limites.vague}, la dernière écrite : ${finies.length}`,
         `- Parties au plafond de durée : ${auPlafond.length}`,
-        `- Parties où tout est acheté avant la vague ${limites.vague} : ${toutAchete.length}`,
+        `- Parties où tout est acheté avant la vague ${VAGUE_SANS_TOUT} : ${toutAchete.length}`,
         `- Ennemis replacés : ${journaux.reduce((somme, j) => somme + j.vagues.reduce((s, v) => s + v.replacements, 0), 0)}`,
         `- Dégâts reçus sans signal complet : ${mesures.degatsSansSignal} sur ${mesures.degats}`,
         `- Temps entre les deux derniers ennemis tués d’une vague, médiane : ${virgule(mesures.entreDeuxDerniers, 1)} s sur ${mesures.vaguesFinies} vagues finies`,
@@ -157,10 +160,11 @@ if (!isMainThread) {
       ].join('\n'),
     )
     const seuil = (texte: string, graines: number[]) => graines.length > 0 && franchis.push(`${robot} : ${texte} (${graines.length} parties, la première : graine ${graines[0]})`)
-    seuil('tout est acheté avant la vague 10', toutAchete)
+    seuil(`tout est acheté avant la vague ${VAGUE_SANS_TOUT}`, toutAchete)
     seuil('des ennemis sont replacés', replaces)
     seuil('des dégâts arrivent sans signal complet', sansSignal)
-    if (robot !== 'econome') seuil('la vague 10 est finie', finies)
+    // Au préréglage A, un robot peut gagner (spec #68, S20).
+    if (robot !== 'econome' && prereglage !== 'A') seuil(`la vague ${limites.vague}, la dernière écrite, est tenue`, finies)
     if (robot !== 'econome') seuil('la partie atteint le plafond de durée', auPlafond)
     if (mesures.entreDeuxDerniers === null || mesures.entreDeuxDerniers >= 10) franchis.push(`${robot} : la médiane du temps entre les deux derniers ennemis tués n’est pas sous 10 s`)
     if (robot === 'econome' && (medianeDesMorts < 3 || medianeDesMorts > 9)) franchis.push(`${robot} : la vague de mort médiane n’est pas entre 3 et 9`)
