@@ -1,0 +1,49 @@
+# Canton : la page des goules — mode d'emploi
+
+Une page pour regarder chaque goule de près, jouer ses mouvements un par un et la faire tomber. Ce n'est pas le jeu : rien ne t'attaque, rien ne se gagne.
+
+## Ouvrir
+
+Double-clique sur `Lancer Goules.cmd`, dans le dossier `.claude\worktrees\e3-echantillon-de-style-3fe707` du projet. Une fenêtre noire s'ouvre (laisse-la ouverte), prépare la page, puis l'ouvre dans ton navigateur. Si elle affiche un message en français à la place, rapporte-le tel quel. Pour arrêter : ferme la fenêtre noire.
+
+## Les commandes
+
+Tout est dans la colonne de gauche. À droite, la goule : glisse la souris pour tourner autour, molette pour t'approcher. La silhouette claire fait 1,75 m, la taille du joueur.
+
+| Commande | Effet |
+|---|---|
+| Goule | choisir laquelle : base, rapide, résistante, brute |
+| Attente, Marche, Course, Alerte, Signal, Frappe, Coup reçu | jouer ce mouvement (la brute a aussi « Casse ») |
+| Enchaînement | une rencontre entière : elle attend, te voit, court, arme son coup, frappe, reçoit un coup, meurt |
+| Vitesse de marche, de course | la faire aller plus ou moins vite ; le sol défile à la même vitesse |
+| Mort | elle tombe, poussée par un tir venu de face, de dos ou de côté (à choisir avant) |
+| Relever | la remettre debout |
+| Voir les volumes de la chute | en orange, les formes qui tombent ; en bleu, la boîte que le corps laisse au sol |
+| Jour gris, Pénombre | changer la lumière |
+| Trente goules | trente à la fois, la moitié marche, l'autre court |
+
+## Quoi regarder
+
+1. **Chaque goule, sous les deux lumières.** Tourne autour, approche-toi du visage, des mains, des vêtements.
+2. **Chaque mouvement.** Pendant la marche et la course, regarde les pieds sur les carreaux du sol : un pied posé doit reculer avec le carreau, sans glisser dessus.
+3. **L'enchaînement.** Les passages d'un mouvement à l'autre se font-ils sans saut ?
+4. **La mort**, plusieurs fois, des trois côtés, depuis l'attente puis en pleine course. Aucune chute n'est pareille : c'est calculé, pas dessiné. Le corps reste au sol.
+5. **Trente goules.** Sous les boutons, deux lignes : les images par seconde, et la part d'images en retard sur les cinq dernières secondes.
+
+## Ce que tu dois me dire
+
+1. Chaque goule te convient-elle : base, rapide, résistante, brute — oui / non, et ce qui te gêne ?
+2. Les distingues-tu les unes des autres d'un coup d'œil : oui / non ?
+3. En pénombre, la goule reste-t-elle lisible : oui / non ?
+4. Un mouvement te paraît-il faux (lequel, sur quelle goule) ? Les pieds glissent-ils ?
+5. Comprends-tu, au signal, qu'elle va frapper : oui / non ?
+6. La chute est-elle crédible : oui / non ? As-tu vu un membre plié à l'envers, un corps qui tremble au sol, un bras ou une jambe qui traverse le corps ?
+7. La boîte bleue te paraît-elle la bonne taille pour un corps qui gêne le passage : oui / non ?
+8. Avec trente goules : recopie les deux lignes de chiffres (laisse tourner dix secondes, fenêtre du navigateur au premier plan).
+
+## Ce que tu dois savoir
+
+- **Les lumières et le fond sont ceux de cette page**, pas ceux du jeu : ils servent à comparer les goules, pas à juger l'ambiance.
+- **Dans une chute, les membres ne se touchent pas entre eux** : un bras peut traverser le torse. Ils ne touchent que le sol.
+- **Le corps est arrêté au bout de cinq secondes au plus**, même s'il bouge encore un peu : environ une chute sur dix.
+- **Je n'ai pas pu juger** la fluidité ni les images par seconde : mon navigateur d'essai tournait au ralenti. Tes chiffres font foi.

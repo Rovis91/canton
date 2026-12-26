@@ -83,6 +83,8 @@ export type Lieu = 'quai et halle aux poissons' | 'place du marché' | 'cour au 
 export interface Endroit extends Surface {
   lieu: Lieu
   nature: Nature
+  /** Le nom de sa zone sur le plan (« quai », « resto », « street_4 ») : le son en tire son écho. */
+  zone?: string
 }
 
 /** Le centre d'une entrée des ennemis, à la hauteur de son sol. */

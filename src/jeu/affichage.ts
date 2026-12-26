@@ -1,4 +1,5 @@
-// L'affichage : lit le décor et l'état de la partie, ne décide de rien.
+// L'affichage : lit le décor et l'état de la partie, ne décide de rien. Il dessine tout en blocs ; un module de la V1 (modules.ts)
+// prend à sa charge les parts qu'il sait habiller, et `remplacer` les retire d'ici.
 // three 0.188, WebGLRenderer, réglages de couleur par défaut : docs/recherche/three.md.
 import * as THREE from 'three'
 import { GRILLE, type Decor, type Pave, type SorteDeCassable, type Surface, type TypePave, type Volume } from '../partie/decor.ts'
@@ -6,6 +7,7 @@ import { TYPES, type TypeEnnemi } from '../partie/ennemis.ts'
 import type { NomArme } from '../partie/arme.ts'
 import { HAUTEUR_YEUX, type Etat } from '../partie/partie.ts'
 import { nomCarte } from './mesure.ts'
+import type { Part } from './modules.ts'
 import type { Vue } from './touches.ts'
 
 const CHAMP = 75 // champ de vision vertical, en degrés
@@ -158,7 +160,8 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   scene.add(camera)
 
   // Une lumière d'ambiance et une lumière dirigée, pour distinguer les faces. Pas d'ombres portées.
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x555555, 1.5))
+  const ciel = new THREE.HemisphereLight(0xffffff, 0x555555, 1.5)
+  scene.add(ciel)
   const soleil = new THREE.DirectionalLight(0xffffff, 2)
   soleil.position.set(4, 10, 6)
   scene.add(soleil)
@@ -172,28 +175,33 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
     if (!materiaux.has(teinte)) materiaux.set(teinte, new THREE.MeshLambertMaterial({ color: teinte, map: carte }))
     blocs.add(maillePave(pave, materiaux.get(teinte)!))
   }
+  // Ce que les modules laissent ici : les parts qu'ils habillent n'y sont plus dessinées.
+  const remplacees = new Set<Part>()
   scene.add(blocs)
+  /** Barricades, cassables, bidons et carré du panier : à part des blocs, pour survivre à leur remplacement. */
+  const interactif = new THREE.Group()
+  scene.add(interactif)
   const marqueEntree = new THREE.MeshBasicMaterial({ color: TEINTE_ENTREE })
   const interaction = new THREE.MeshBasicMaterial({ color: TEINTE_INTERACTION })
   // Les marques sont dessinées par-dessus le sol qu'elles touchent presque : sans décalage, les deux se mêlent de loin.
   const marqueAchat = new THREE.MeshBasicMaterial({ color: TEINTE_INTERACTION, transparent: true, opacity: 0.45, polygonOffset: true, polygonOffsetFactor: -1 })
   // Une entrée se marque par un carré de la grille autour de son centre.
   for (const { x, z, pieds } of decor.entrees ?? []) blocs.add(carre({ x: [x - GRILLE / 2, x + GRILLE / 2], z: [z - GRILLE / 2, z + GRILLE / 2], niveau: pieds }, marqueEntree))
-  for (const point of Object.values(decor.pointsDAchat ?? {})) blocs.add(carre(point, marqueAchat))
+  for (const point of Object.values(decor.pointsDAchat ?? {})) interactif.add(carre(point, marqueAchat))
   // Un emplacement vide montre son cadre orange ; une barricade debout, ses planches. Un cassable n'a pas de cadre : ses pièces.
   const barricades = Object.entries(decor.emplacements ?? {}).map(([nom, emplacement]) => {
     const sorte = decor.cassables?.[nom]
     const teinte = sorte ? TEINTES_CASSABLES[sorte] : TEINTE_BARRICADE
     const materiau = new THREE.MeshLambertMaterial({ color: teinte })
-    const barricade = { nom, teinte, cadre: sorte ? null : cadre(emplacement, interaction), planches: sorte ? pieces(sorte, emplacement, materiau) : planches(emplacement, materiau), materiau }
-    blocs.add(...(barricade.cadre ? [barricade.cadre] : []), ...barricade.planches)
+    const barricade = { nom, part: (sorte ? 'cassables' : 'barricades') as Part, teinte, cadre: sorte ? null : cadre(emplacement, interaction), planches: sorte ? pieces(sorte, emplacement, materiau) : planches(emplacement, materiau), materiau }
+    interactif.add(...(barricade.cadre ? [barricade.cadre] : []), ...barricade.planches)
     return barricade
   })
   // Les bidons : un fût debout, qui clignote pendant son signal et disparaît à l'explosion ; le souffle, une boule claire d'un instant.
   const bidons = Object.entries(decor.bidons ?? {}).map(([nom, { centre, taille }]) => {
     const fut = new THREE.Mesh(new THREE.CylinderGeometry(taille[0] / 2, taille[0] / 2, taille[1], 16), new THREE.MeshLambertMaterial({ color: TEINTE_BIDON }))
     fut.position.set(...centre)
-    blocs.add(fut)
+    interactif.add(fut)
     return { nom, fut }
   })
   const souffle = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), new THREE.MeshBasicMaterial({ color: TEINTE_SIGNAL, transparent: true, opacity: 0.5, depthWrite: false }))
@@ -232,7 +240,8 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   let derniereImage = performance.now()
   function ajuster() {
     const [largeur, hauteur] = imposee ?? [innerWidth, innerHeight]
-    moteur.setPixelRatio(imposee ? 1 : devicePixelRatio)
+    // 2,3 millions de points au plus : au-delà, une carte graphique de portable passe sous 60 images par seconde (docs/recherche/mesures-objets.md).
+    moteur.setPixelRatio(imposee ? 1 : Math.min(devicePixelRatio, 2, Math.sqrt(2.3e6 / (largeur * hauteur))))
     moteur.setSize(largeur, hauteur, false)
     camera.aspect = largeur / hauteur
     camera.updateProjectionMatrix()
@@ -242,6 +251,18 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
 
   return {
     moteur,
+    scene,
+    camera,
+    /** Un module habille ces parts : elles ne sont plus dessinées ici. */
+    remplacer(parts: readonly Part[]) {
+      for (const part of parts) remplacees.add(part)
+      if (remplacees.has('blocs')) blocs.visible = false
+      if (remplacees.has('arme')) arme.visible = false
+      if (remplacees.has('lumiere')) {
+        ciel.visible = soleil.visible = false
+        scene.background = null
+      }
+    },
     carte: (() => {
       const gl = moteur.getContext()
       const nom = nomCarte(gl.getParameter(gl.RENDERER), null)
@@ -257,6 +278,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
     },
     /** Pose une marque là où une balle a touché le décor. */
     marquer(point: [number, number, number]) {
+      if (remplacees.has('marques')) return
       const marque = marques[marquesPosees++ % marques.length]!
       marque.position.set(...point)
       marque.visible = true
@@ -267,15 +289,23 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
       souffle.userData.rayon = rayon
       finDuSouffle = performance.now() + DUREE_SOUFFLE
     },
-    /** Dessine une image, vue des yeux du joueur : il est placé entre ses deux derniers pas (part de 0 à 1) pour un mouvement fluide. */
-    dessiner(avant: Pick<Etat, 'joueur' | 'ennemis'>, etat: Etat, part: number, vue: Vue) {
+    /** Efface les impacts et le souffle de la partie d'avant. */
+    nettoyer() {
+      for (const m of marques) m.visible = false
+      finDuSouffle = 0
+    },
+    /**
+     * Dessine une image, vue des yeux du joueur : il est placé entre ses deux derniers pas (part de 0 à 1) pour un mouvement fluide.
+     * `habiller` laisse les modules mettre à jour ce qu'ils dessinent, la caméra déjà en place.
+     */
+    dessiner(avant: Pick<Etat, 'joueur' | 'ennemis'>, etat: Etat, part: number, vue: Vue, habiller?: () => void) {
       const entre = (a: Position, b: Position) => ({ x: a.x + (b.x - a.x) * part, pieds: a.pieds + (b.pieds - a.pieds) * part, z: a.z + (b.z - a.z) * part })
       const { x, pieds, z } = entre(avant.joueur, etat.joueur)
       // Viser et recharger s'animent au même rythme quel que soit celui des images (30 % du chemin par soixantième de seconde).
       const maintenant = performance.now()
       const lissage = 1 - 0.7 ** Math.min(6, (maintenant - derniereImage) * 0.06)
       derniereImage = maintenant
-      for (let i = 0; i < Math.max(ennemis.length, etat.ennemis.length); i++) {
+      for (let i = 0; !remplacees.has('ennemis') && i < Math.max(ennemis.length, etat.ennemis.length); i++) {
         let bloc = ennemis[i]
         if (!bloc) {
           bloc = ennemis[i] = new THREE.Mesh(formes.goule, new THREE.MeshLambertMaterial())
@@ -291,7 +321,12 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
         bloc.material.color.set(ennemi.touche ? TEINTE_TOUCHE : ennemi.signal ? TEINTE_SIGNAL : TEINTES_ENNEMIS[ennemi.type])
       }
       // Abîmée, la barricade perd une planche sur deux ; frappée, elle blanchit un instant comme un ennemi touché.
-      for (const { nom, teinte, cadre, planches, materiau } of barricades) {
+      for (const { nom, part: sorte, teinte, cadre, planches, materiau } of barricades) {
+        if (remplacees.has(sorte)) {
+          if (cadre) cadre.visible = false
+          for (const planche of planches) planche.visible = false
+          continue
+        }
         const emplacement = etat.emplacements.find((e) => e.nom === nom)
         const debout = emplacement !== undefined && emplacement.etat !== 'vide'
         if (cadre) cadre.visible = !debout
@@ -300,7 +335,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
       }
       for (const { nom, fut } of bidons) {
         const bidon = etat.bidons.find((b) => b.nom === nom)
-        fut.visible = bidon !== undefined && bidon.etat !== 'explose'
+        fut.visible = !remplacees.has('bidons') && bidon !== undefined && bidon.etat !== 'explose'
         // Allumé, il clignote cinq fois par seconde entre le jaune du signal et le blanc.
         fut.material.color.set(bidon?.etat === 'allume' ? (Math.floor(etat.pas / 6) % 2 ? TEINTE_TOUCHE : TEINTE_SIGNAL) : TEINTE_BIDON)
       }
@@ -310,7 +345,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
         souffle.scale.setScalar((souffle.userData.rayon as number) * (1 - resteDuSouffle * 0.7))
         souffle.material.opacity = 0.5 * resteDuSouffle
       }
-      for (let i = 0; i < Math.max(boites.length, etat.boites.length); i++) {
+      for (let i = 0; !remplacees.has('boites') && i < Math.max(boites.length, etat.boites.length); i++) {
         let bloc = boites[i]
         if (!bloc) {
           bloc = boites[i] = new THREE.Mesh(formeBoite, interaction)
@@ -329,6 +364,8 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
       camera.fov += ((etat.arme.vise ? CHAMP_VISEE : CHAMP) - camera.fov) * lissage
       arme.position.y += ((etat.arme.recharge > 0 ? -0.7 : -0.2) - arme.position.y) * lissage
       camera.updateProjectionMatrix()
+      camera.updateMatrixWorld()
+      habiller?.()
       moteur.render(scene, camera)
     },
   }

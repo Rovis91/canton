@@ -170,7 +170,7 @@ export function decorDuPlan(plan: Plan): Pick<Decor, 'paves' | 'dessin' | 'endro
       const lieu = (Object.keys(LIEUX) as Lieu[]).find((nom) => LIEUX[nom].includes(zone))
       if (!lieu) throw new Error(`Plan : le sol ${bloc.id} n'appartient à aucun lieu.`)
       const [x, y, z] = bloc.min as [number, number, number]
-      endroits.push({ x: [x, x + bloc.size[0]!], z: [z, z + bloc.size[2]!], niveau: y + bloc.size[1]!, lieu, nature })
+      endroits.push({ x: [x, x + bloc.size[0]!], z: [z, z + bloc.size[2]!], niveau: y + bloc.size[1]!, lieu, nature, zone })
     }
     // Une marche est le bloc `<escalier>_<rang>` ; tout autre bloc de la sorte « step » est un palier, un bloc plein.
     const marche = bloc.kind === 'step' ? /^(.+)_(\d+)$/.exec(bloc.id) : null

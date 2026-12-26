@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Canton — les goules</title>
+    <link rel="stylesheet" href="/src/goules/style.css" />
+  </head>
+  <body>
+    <main id="commandes">
+      <h1>Canton — les goules</h1>
+      <label>Goule <select id="goule"></select></label>
+      <fieldset>
+        <legend>Mouvements</legend>
+        <div id="mouvements"></div>
+        <button id="enchainement" class="principal" type="button">Enchaînement</button>
+        <label>
+          Vitesse de marche
+          <input id="vitesse-marche" type="range" step="any" />
+          <output id="vitesse-marche-valeur" for="vitesse-marche"></output>
+        </label>
+        <label>
+          Vitesse de course
+          <input id="vitesse-course" type="range" step="any" />
+          <output id="vitesse-course-valeur" for="vitesse-course"></output>
+        </label>
+      </fieldset>
+      <fieldset>
+        <legend>Mort</legend>
+        <label>
+          Le tir vient
+          <select id="tir">
+            <option value="face">de face</option>
+            <option value="dos">de dos</option>
+            <option value="cote">de côté</option>
+          </select>
+        </label>
+        <button id="mort" class="principal" type="button">Mort</button>
+        <button id="relever" type="button">Relever</button>
+        <label><input id="volumes" type="checkbox" /> Voir les volumes de la chute</label>
+      </fieldset>
+      <fieldset>
+        <legend>Éclairage</legend>
+        <label><input type="radio" name="eclairage" value="jour" checked /> Jour gris</label>
+        <label><input type="radio" name="eclairage" value="penombre" /> Pénombre</label>
+      </fieldset>
+      <button id="trente" type="button" aria-pressed="false">Trente goules</button>
+      <p id="etat" role="status">Chargement…</p>
+      <pre id="images"></pre>
+      <pre id="chiffres"></pre>
+      <p id="aide">Souris : glisser pour tourner autour, molette pour zoomer. La silhouette claire fait 1,75 m : la taille du joueur.</p>
+    </main>
+    <canvas id="scene"></canvas>
+    <script type="module" src="/src/goules/main.ts"></script>
+  </body>
+</html>

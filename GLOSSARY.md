@@ -68,7 +68,7 @@ Le marché couvert à mezzanine du plan, au centre du quartier, avec l'escalier 
 _Éviter_ : marché noyé (ancienne carte)
 
 **Lieu** :
-Un des quatre espaces du plan qui porte un repère : quai et halle aux poissons, place du marché, cour au banian, marché et mezzanine. Les « ateliers » sont un bâtiment du plan ; l'« atelier » est un point d'achat de l'extension.
+Un des quatre espaces du plan qui porte un repère : quai et halle aux poissons, place du marché, cour au banian, marché et mezzanine. Les « ateliers » sont un bâtiment du plan ; l'« atelier » est un point d'achat de l'extension (ancien système, voir Point d'achat).
 
 **Repère** :
 La silhouette propre à un lieu, que le joueur reconnaît de loin : grue du quai, banian de la cour, bannière du marché, linge des logis.
@@ -99,6 +99,7 @@ Ce qui se commande au panier pour poser une barricade : un kit par pose, rien à
 **Point d'achat** :
 Un endroit de la carte où le joueur dépense son argent, pendant l'intermède, debout dans son carré. Dans l'arène de E2 : l'armurerie et l'infirmerie, où l'on achète armes, munitions, soins, armure et atouts, une construction se payant sur son emplacement. Dans le quartier : le panier, seul, où tout se commande, kits de barricade compris.
 Un endroit de la carte où le joueur dépense son argent en armes, munitions, soins, armure et atouts : l'armurerie et l'infirmerie. On y achète pendant l'intermède, debout dans son carré. Une construction, elle, se paie sur son emplacement. Remplacé par la commande au panier (cahier v0.12) ; le code et la spec de E2 le portent encore, comme le carré, la borne et l'article ; les entrées Lieu, Arme payante et Atout citent encore l'armurerie, l'infirmerie et l'atelier, à réécrire avec les règles de la commande.
+Un endroit de la carte où le joueur dépense son argent en armes, munitions, soins, armure et atouts : l'armurerie et l'infirmerie. On y achète pendant l'intermède, debout dans son carré. Une construction, elle, se payait sur son emplacement (depuis la v0.12 : en kit). Remplacé par la commande au panier (cahier v0.12) ; le code et la spec de E2 le portent encore, comme le carré, la borne et l'article ; les entrées Lieu, Arme payante et Atout citent encore l'armurerie, l'infirmerie et l'atelier, à réécrire avec les règles de la commande.
 _Éviter_ : boutique, magasin, shop, marchand
 
 **Câble** :
@@ -106,7 +107,7 @@ La tyrolienne tendue de l'autre rive au pied de la grue du quai : le joueur arri
 _Éviter_ : tyrolienne (mot du porteur, à garder pour lui parler), téléphérique
 
 **Panier** :
-Ce qui monte et descend le long du câble. Le joueur y met sa commande au panier et l'argent pendant un intermède ; il y trouve l'équipement à l'intermède suivant.
+Ce qui monte et descend le long du câble. La commande et l'argent y partent pendant un intermède ; l'équipement en revient à l'intermède suivant. Le joueur commande et reprend sa livraison au panier même, au pied de la grue.
 
 **Commande au panier** :
 Ce que le joueur demande par le panier : armes, munitions, soins, armure, atouts, kits. Elle se paie d'avance et arrive à l'intermède suivant (pour les munitions et les soins, à trancher avec le porteur). À ne pas confondre avec les Commandes, ce que le joueur ou un robot demande à la partie pendant un pas. Ce que le panier rapporte se dit « livraison du panier » ; « livraison » seul reste la remise d'une étape au porteur.
@@ -245,10 +246,11 @@ _Éviter_ : pause (c'est autre chose), entracte, phase d'achat
 
 **Arme payante** :
 Une arme achetée à l'armurerie : le fusil de chasse ou le fusil d'assaut. Le joueur porte le pistolet et toutes les armes payantes qu'il a achetées, rangées dans l'ordre pistolet, fusil de chasse, fusil d'assaut ; en acheter une n'en retire aucune. Leur réserve de munitions est finie, celle du pistolet ne l'est pas.
+Une arme achetée à l'armurerie (ancien système, voir Point d'achat) : le fusil à pompe ou le fusil d'assaut. Le joueur porte le pistolet et toutes les armes payantes qu'il a achetées, rangées dans l'ordre pistolet, fusil à pompe, fusil d'assaut ; en acheter une n'en retire aucune. Leur réserve de munitions est finie, celle du pistolet ne l'est pas.
 _Éviter_ : seconde arme, arme principale, arme secondaire
 
 **Atout** :
-Un avantage acheté à l'infirmerie, une seule fois, gardé jusqu'à la fin de la partie : « Mains sûres » (rechargement plus court), « Cuir épais » (vie maximale plus haute), « Bricoleur » (poser et réparer coûte moins cher).
+Un avantage acheté à l'infirmerie (ancien système, voir Point d'achat), une seule fois, gardé jusqu'à la fin de la partie : « Mains sûres » (rechargement plus court), « Cuir épais » (vie maximale plus haute), « Bricoleur » (poser et réparer coûte moins cher).
 _Éviter_ : perk, bonus, amélioration
 
 **Munitions lâchées** :
