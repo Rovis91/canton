@@ -233,6 +233,9 @@ def radio(d):
     # le fil gainé, jusqu'à la petite braise scellée derrière sa plaque de laiton
     b.avec(mat='toile', teinte='brun', ton=0.4).tube([(0.24, 0.04, 0.06), (0.34, 0.03, 0.03), (0.37, -0.10, 0.015)], 0.006, 4)
     l.boite(0.31, 0.43, -0.26, -0.10, 0.0, 0.03, 'fgdhb')
+    # le fil de fer qui descend du pavillon posé à sa gauche (quartier.py : 1,1 m à côté, 2,15 m plus haut), le long du mur
+    b.avec(mat='tole', teinte='charbon', usure=0.3).tube([(0.95, 2.26, 0.03), (1.00, 2.20, 0.03), (0.98, 1.20, 0.034), (0.90, 0.45, 0.03), (0.55, 0.20, 0.05), (0.25, 0.22, 0.12)], 0.010, 4)
+    b.avec(mat='verre', teinte='porcelaine', usure=0.4).place(0.98, 1.20, 0, rx=90).tour([(0.034, 0), (0.034, 0.02), (0.018, 0.032), (0.034, 0.046), (0, 0.062)], 8)
     for x in (0.325, 0.415):
         for y in (-0.245, -0.115):
             l.avec(ton=0.5).place(x, y, 0.03, rx=90).tour([(0.007, 0), (0, 0.004)], 6)
@@ -300,7 +303,7 @@ FICHES = [
           "L'armée a démonté la sienne proprement en partant. Une famille a arraché la deuxième pour se chauffer, un sonneur la troisième."),
     fiche('Coffre de plomb', ['coffre-plomb'], 'le quai', 'pendant', 'supposé', "Quatre creux en forme de gourde, vides : l'armée a sauvé ses braises avant les gens."),
     fiche('Horloge officielle', ['horloge'], 'le marché couvert', 'avant', 'supposé', "L'heure de l'État, la même pour tous. Elle avance encore ; en quarante ans, elle a pris du retard sur le soleil."),
-    fiche('Poste des consignes', ['radio'], 'le marché couvert', 'avant', 'supposé', "On s'arrêtait dessous pour écouter les consignes. Personne ne l'a éteint, et plus personne ne parle dedans."),
+    fiche('Poste des consignes', ['radio'], 'le marché couvert', 'avant', 'supposé', "Il reçoit la voix de l'État et l'envoie par un fil de fer aux haut-parleurs. Personne ne l'a éteint : une petite braise pour trois pavillons, et plus personne ne parle dedans."),
     fiche("Consignes d'alerte", ['consignes-dessins'], 'la place du marché', 'pendant', 'supposé', "Le ciel, la cloche, l'abri : tout en dessins, pour ceux qui ne lisent pas. On avait tout prévu, sauf de prévenir à temps."),
 ]
 assert all(len(f['pourquoi']) <= 240 for f in FICHES)
