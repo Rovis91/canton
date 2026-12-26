@@ -154,6 +154,7 @@ const diagnostic = {
   get journaux() { return journaux },
   get modules() { return { branches: modules, echecs } },
   get ouverture() { return ouverture },
+  get tyrolienne() { return affichage.tyrolienne },
   robot,
 }
 Object.assign(globalThis, { canton: diagnostic })
@@ -423,7 +424,8 @@ function image(instant: number) {
   /** Secondes depuis l'image d'avant, bornées comme la partie : après un gel, les modules n'avancent pas plus qu'elle. */
   const delta = Math.min(horloge.getDelta(), 0.1)
   affichage.montrerArme(mesure !== null || (ouverture === null && enPose === null && !affichage.coupEnCours()))
-  affichage.montrerPoulie(!mesure && ouverture?.etape === 'cable' && ouverture.depuis < DUREES.glisse)
+  const enDescente = !mesure && ouverture?.etape === 'cable'
+  affichage.montrerTyrolienne(enDescente, enDescente && ouverture!.depuis < DUREES.glisse)
   if (mesure) {
     mesure.images.push(instant)
     const { pas, reste: suite } = pasAJouer(mesure.reste, horloge.getDelta())
@@ -448,7 +450,6 @@ function image(instant: number) {
     // Pendant l'ouverture la partie attend : le premier intermède commence au pied de la grue.
     const ecoule = enJeu && prete ? delta : 0
     ouverture.depuis += ecoule
-    const enDescente = ouverture.etape === 'cable'
     ihm.ouverture(!enJeu ? null : enDescente && ouverture.depuis > PHRASE_SUR_LE_CABLE ? '' : OUVERTURE, enDescente)
     const { vue: regard, ...pieds } = vueDuCable(enDescente ? ouverture.depuis : 0)
     // En pause ou à l'accueil, l'image est celle du pied du mur.
@@ -527,6 +528,7 @@ function image(instant: number) {
           element('coup').classList.add('recu')
         }
         if (evenement.type === 'prime') message = { texte: `Vague finie — prime : +${evenement.montant}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'commande') message = { texte: 'Commande dans le panier : elle redescendra après la vague', fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'livraison') message = { texte: `Livraison prise : ${enListe(evenement.articles)}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         const piece = PIECES[('emplacement' in evenement && partie.etat.emplacements.find((e) => e.nom === evenement.emplacement)?.sorte) || 'barricade']
         if (evenement.type === 'pose')

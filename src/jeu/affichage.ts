@@ -358,7 +358,6 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
       }
       blocs.visible = !remplacees.has('blocs')
       gong.visible = !remplacees.has('gong')
-      cableTendu.visible = !remplacees.has('tyrolienne')
       arme.visible = !remplacees.has('arme')
       if (parts.includes('lumiere')) {
         ciel.visible = soleil.visible = !oui
@@ -397,10 +396,12 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
       souffle.userData.rayon = rayon
       finDuSouffle = performance.now() + DUREE_SOUFFLE
     },
-    /** La poulie au-dessus des yeux, tant qu'on glisse sur le câble. */
-    montrerPoulie(oui: boolean) {
-      poulie.visible = oui && !remplacees.has('tyrolienne')
+    /** Le câble, le temps de la descente : ensuite, un trait noir dans le ciel (porteur, 2026-12-26). La poulie au-dessus des yeux, tant qu'on y glisse. */
+    montrerTyrolienne(enDescente: boolean, glisse: boolean) {
+      cableTendu.visible = enDescente && !remplacees.has('tyrolienne')
+      poulie.visible = glisse && !remplacees.has('tyrolienne')
     },
+    get tyrolienne() { return { cable: cableTendu.visible, poulie: poulie.visible } },
     /** Le joueur donne un coup au corps à corps. */
     cogner() {
       finDuCoup = performance.now() + DUREE_COUP
