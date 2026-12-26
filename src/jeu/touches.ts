@@ -40,7 +40,7 @@ export function kitSuivant(enMain: SorteDePiece | null, portes: Record<SorteDePi
   return (sortes.length || enMain ? sortes : SORTES).slice(enMain ? sortes.indexOf(enMain) + 1 : 0)[0] ?? null
 }
 
-/** Un cran de molette, barricade ou mur en main. */
+/** Un cran de molette, une pièce en main. */
 const CRAN = Math.PI / 12
 
 /** L'orientation de la barricade en main : de face pour le joueur, au cran près, tournée de `crans` ; deux pièces s'alignent donc entre elles et avec les murs. */

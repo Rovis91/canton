@@ -85,17 +85,17 @@ test('refusé sur un escalier, sur le carré du panier, devant le gong, à moins
   expect([en(21, 2.5), en(40, 2), en(60, 3.5), en(50, 0)]).toEqual([null, null, null, null])
 })
 
-test('au plus trente barricades et vingt murs debout : le plan de marche du quartier les porte toutes', () => {
-  expect(POSEES_AU_PLUS).toEqual({ barricade: 30, mur: 20 })
-  expect(Object.keys(XIGUAN.surfaces!).length + 30 + 20).toBeLessThanOrEqual(62)
+test('au plus trente barricades, vingt murs et deux tourelles debout : le plan de marche du quartier les porte toutes', () => {
+  expect(POSEES_AU_PLUS).toEqual({ barricade: 30, mur: 20, tourelle: 2 })
+  expect(Object.keys(XIGUAN.surfaces!).length + 30 + 20 + 2).toBeLessThanOrEqual(62)
   const debout = Array.from({ length: POSEES_AU_PLUS.barricade }, (_, n) => ({ nom: `pose-${n}`, solidite: 1, posee: true, sorte: 'barricade' }))
   const etat = { moment: 'intermede', kits: 1, kitsMur: 1, emplacements: debout } as never
   const construction = creerConstruction(etat, [], B, { barricade: () => {}, ajouter: () => 0, lancerRayon: () => null }, { fermer: () => {}, refaire: () => {} }, () => {})
-  expect(construction.refuser('barricade')).toBe('maximum')
+  expect(construction.refuser({ sorte: 'barricade' })).toBe('maximum')
   // Les murs ont leur propre compte.
-  expect(construction.refuser('mur')).toBeNull()
+  expect(construction.refuser({ sorte: 'mur' })).toBeNull()
   debout[0]!.solidite = 0
-  expect(construction.refuser('barricade')).toBeNull()
+  expect(construction.refuser({ sorte: 'barricade' })).toBeNull()
 })
 
 test('dans le quartier, elle se pose à terre, à l’étage et sur un pont, sous tous les angles', async () => {
@@ -142,7 +142,7 @@ test('le plan de marche se refait une seule fois, au début de la vague, et seul
   const etat = { moment: 'intermede', kits: 3, emplacements: [], evenements: [] } as never
   const construction = creerConstruction(etat, [], B, { barricade: () => {}, ajouter: () => 0, lancerRayon: () => null }, { fermer: () => {}, refaire: () => refaits++ }, () => {})
   const volume: Volume = { centre: [0, 1.5, 0], taille: [...PIECE] }
-  for (let n = 0; n < 3; n++) construction.poser('barricade', volume)
+  for (let n = 0; n < 3; n++) construction.poser({ sorte: 'barricade', volume, refus: null })
   expect(refaits).toBe(0)
   construction.dresserLePlan()
   construction.dresserLePlan()

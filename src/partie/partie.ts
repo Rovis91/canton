@@ -1,7 +1,7 @@
 // La partie : toute la logique du jeu, avancée pas à pas, sans affichage (ADR 0001).
 import { GRENADE, creerGrenades, type EtatGrenade, type EvenementGrenade } from '../grenade/grenade.ts'
-import { ARTICLES, ATOUTS, GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, type Article, type Atout, type PointDAchat } from './achats.ts'
-import { viserLaPose, type Apercu, type DemandeDePose, type SorteDePiece } from './pose.ts'
+import { ARTICLES, ATOUTS, GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, SORTE_DU_KIT, type Article, type ArticleAPrix, type Atout, type PointDAchat } from './achats.ts'
+import { POSEES_AU_PLUS, viserLaPose, type Apercu, type DemandeDePose, type SorteDePiece } from './pose.ts'
 import { atteintVolume, creerCorpsACorps } from './corpsACorps.ts'
 import { creerConstruction } from './construction.ts'
 import { MEME_NIVEAU, STAND_DE_TIR, auPlusPres, distanceAuRayon, horsDuDecor, type Decor, type SorteDeCassable, type Volume } from './decor.ts'
@@ -14,7 +14,8 @@ import { creerNavigation } from './navigation.ts'
 import { PAS, creerHasard, enPas } from './pas.ts'
 import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, creerPhysique, type Triplet } from './physique.ts'
 import { PAS_INTERMEDE, creerVagues } from './vagues.ts'
-import type { Tetes, Zone } from './zones.ts'
+import { creerTourelles } from './tourelle.ts'
+import { FACTEUR_TOURELLE, type Tetes, type Zone } from './zones.ts'
 
 export { PAS } from './pas.ts'
 export { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR } from './physique.ts'
@@ -55,7 +56,7 @@ export interface Commandes {
   poser: boolean
   /** Touche tenue devant un emplacement, pendant l'intermède : au bout de la durée de pose, la barricade est posée ou réparée. */
   interagir: boolean
-  /** Touche tenue une seconde, pendant l'intermède, sur une pièce posée qu'on regarde : elle est démontée, son kit perdu. */
+  /** Touche tenue une seconde, pendant l'intermède, sur une barricade ou un mur posé qu'on regarde : il est démonté, son kit perdu. */
   demonter: boolean
   /** Prendre en main l'arme portée de ce rang (`Etat.arme.portees`) : 0 le pistolet, puis les armes payantes. Sans effet s'il n'y en a pas. */
   prendre: number | null
@@ -100,6 +101,7 @@ export type EtatArticle = 'disponible' | 'possede' | 'plein' | 'tropCher' | 'ins
 /** Ce qui s'est passé pendant le dernier pas, pour l'affichage et le son. */
 export type Evenement =
   | { type: 'tir' }
+  | { /** Cette tourelle tire. Son `touche` suit, au même pas. */ type: 'tirTourelle'; emplacement: string }
   | { type: 'impact'; point: Triplet }
   | { /** Le joueur donne un coup au corps à corps, et ce qu'il touche. */ type: 'corpsACorps'; touche: 'ennemi' | 'gong' | 'cassable' | null }
   | { /** Le gong sonne, en ce point ; entre deux vagues, la suivante commence. */ type: 'gong'; point: Triplet }
@@ -112,12 +114,12 @@ export type Evenement =
   | { /** Un article est ôté du ticket du panier. */ type: 'rature'; article: Article; prix: number }
   | { /** Le ticket est payé et mis dans le panier : ses lignes, `prix` pour un seul article, et le total retiré. */ type: 'commande'; lignes: { nom: Article; quantite: number; prix: number }[]; total: number }
   | { /** Le joueur prend au panier ce qu'il avait commandé. */ type: 'livraison'; articles: Article[] }
-  | { /** Une barricade est posée sur cet emplacement, ou réparée : son prix est retiré. */ type: 'pose' | 'reparation'; emplacement: string; prix: number }
+  | { /** Une pièce est posée sur cet emplacement, ou une barricade réparée : son prix est retiré. Une tourelle qui change de place prend un nouveau nom et son ancien quitte `Etat.emplacements` au même pas. */ type: 'pose' | 'reparation'; emplacement: string; prix: number }
   | { /** Le joueur a démonté cette pièce : elle n'est déjà plus dans `Etat.emplacements`. */ type: 'demontage'; emplacement: string; sorte: SorteDePiece; volume: Volume }
   | { /** Cet ennemi (son `id`) frappe la barricade de cet emplacement : ces points sont retirés à sa solidité. */ type: 'frappe'; emplacement: string; ennemi: number; degats: number }
   | { /** La barricade ou le cassable de cet emplacement est détruit. */ type: 'chute'; emplacement: string }
   | { /** Cet ennemi (son `id`) meurt en ce point, les pieds au sol : pour son animation et son râle. */ type: 'mort'; ennemi: number; sorte: TypeEnnemi; point: Triplet; cause: Exclude<Cause, 'ennemi'>; /** Où il a été touché ; null pour une explosion. */ zone: Zone | null; /** D'où vient ce qui le tue : vecteur unitaire, dans le sens du coup. */ direction: Triplet }
-  | { /** Une balle, un plomb ou un coup atteint cet ennemi (son `id`), mortel ou non : ces points lui sont retirés. Précède son événement `mort`. */ type: 'touche'; ennemi: number; sorte: TypeEnnemi; zone: Zone; point: Triplet; direction: Triplet; degats: number; cause: 'balle' | 'coup' }
+  | { /** Une balle, un plomb, un coup ou une balle de tourelle atteint cet ennemi (son `id`), mortel ou non : ces points lui sont retirés. Précède son événement `mort`. */ type: 'touche'; ennemi: number; sorte: TypeEnnemi; zone: Zone; point: Triplet; direction: Triplet; degats: number; cause: 'balle' | 'coup' | 'tourelle' }
   | { /** Un bidon est allumé : il donne son signal, puis explose. */ type: 'allumage'; bidon: string }
   | { /** Un bidon ou une grenade explose en ce point : ces points sont retirés à l'armure et à la vie du joueur, 0 s'il n'est pas atteint. */ type: 'explosion'; bidon: string | null; /** Son `id`. */ grenade?: number; point: Triplet; rayon: number; degats: number }
   | Exclude<EvenementGrenade, { type: 'explosion' }>
@@ -127,8 +129,10 @@ export interface EtatEmplacement extends Barricade {
   volume: Volume
   /** Posée par le joueur, là où il a voulu : elle n'est pas dans le décor. */
   posee?: true
-  /** Ce qu'il a posé : les pièces posées seulement. */
-  sorte?: SorteDePiece
+  /** Une tourelle seulement : où elle regarde, avec les angles du joueur (lacet 0 vers -z, tangage positif vers le haut)… */
+  regard?: { lacet: number; tangage: number }
+  /** … et à combien de mètres est l'ennemi le plus proche, masqué ou non ; null, aucun en jeu. */
+  proche?: number | null
   /** Elle vient de recevoir un coup. */
   touche: boolean
   /** L'emplacement porte un cassable de cette sorte, pas une barricade : debout dès le début, il ne se pose ni ne se répare. */
@@ -174,9 +178,10 @@ export interface Etat {
    * et part à la prochaine vague ; ce qui est parti et arrive à l'intermède suivant ; ce qui attend le joueur au pied de la grue.
    */
   panier: { ticket: Article[]; paye: Article[]; enRoute: Article[]; arrivee: Article[] }
-  /** Les kits de barricade portés, et ceux de mur plein. */
+  /** Les kits de barricade portés, ceux de mur plein, ceux de tourelle. */
   kits: number
   kitsMur: number
+  kitsTourelle: number
   /** Les grenades portées, et celles qui ont quitté la main. */
   reserveDeGrenades: number
   grenades: EtatGrenade[]
@@ -191,7 +196,7 @@ export interface Etat {
   invite: Invite | null
   /** L'objet que le joueur s'apprête à poser, là où il se poserait ; null : aucun en main. */
   apercu: Apercu | null
-  /** Pendant l'intermède, la pièce posée que le joueur regarde de près : il peut la démonter. `geste` : la part déjà faite, de 0 à 1. */
+  /** Pendant l'intermède, la pièce posée que le joueur regarde de près : il peut la démonter, ou changer une tourelle de place (`DemandeDePose.deplace`). `geste` : la part déjà faite, de 0 à 1. */
   demontage: { emplacement: string; sorte: SorteDePiece; geste: number } | null
   /** Numéro de la vague en cours, ou de la dernière finie pendant l'intermède qui la suit ; 0 avant la première. */
   vague: number
@@ -245,8 +250,9 @@ export interface Options {
   armure?: number
   /** Kits de barricade portés au début de la partie, pour les essais : dans le jeu, ils se commandent au panier. */
   kits?: number
-  /** Kits de mur plein, de même. */
+  /** Kits de mur plein et de tourelle, de même. */
   kitsMur?: number
+  kitsTourelle?: number
   /** Une arme payante portée et en main dès le début, pour les essais : dans le jeu, elle s'achète à l'armurerie. */
   seconde?: NomArme
   /** Des barricades intactes dès le début, par le nom de leur emplacement, pour les essais : dans le jeu, le joueur les pose. */
@@ -314,7 +320,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     vagues: [],
   }
   /** Ouvre la vague suivante du journal, dès l'intermède qui la précède : les achats et les poses de cet intermède sont pour elle. */
-  const ouvrir = (numero: number) => journal.vagues[journal.vagues.push({ numero, duree: 0, entreDeuxDerniers: null, achats: [], constructions: [], detruites: [], casses: [], degats: [], replacements: 0 }) - 1]!
+  const ouvrir = (numero: number) => journal.vagues[journal.vagues.push({ numero, duree: 0, entreDeuxDerniers: null, tuesParTourelle: 0, achats: [], constructions: [], detruites: [], casses: [], degats: [], replacements: 0 }) - 1]!
   let vagueDuJournal = ouvrir(1)
   let resteDeVictoire = PAS_DE_VICTOIRE
   /** Ce que le joueur a dépensé en poses et en réparations. */
@@ -340,6 +346,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     panier: { ticket: [], paye: [], enRoute: [], arrivee: [] },
     kits: options.kits ?? 0,
     kitsMur: options.kitsMur ?? 0,
+    kitsTourelle: options.kitsTourelle ?? 0,
     reserveDeGrenades: GRENADES.depart,
     grenades: [],
     emplacements: emplacements.map(([nom, volume]) => ({ nom, volume, solidite: 0, etat: 'vide', touche: false, ...(decor.cassables?.[nom] && { cassable: decor.cassables[nom] }) })),
@@ -384,7 +391,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       return carre && x >= carre.x[0] && x <= carre.x[1] && z >= carre.z[0] && z <= carre.z[1] && Math.abs(pieds - carre.niveau) <= MEME_NIVEAU
     })
   }
-  const prixDe = (nom: Article) => (nom === 'kit' || nom === 'kitMur' ? Math.round(difficulte[nom === 'kit' ? 'barricade' : 'mur'].prix * (1 - etat.rabais)) : difficulte.prix[nom])
+  const prixDe = (nom: Article) => (nom in SORTE_DU_KIT ? Math.round(difficulte[SORTE_DU_KIT[nom as keyof typeof SORTE_DU_KIT]].prix * (1 - etat.rabais)) : difficulte.prix[nom as ArticleAPrix])
   /** La liste à afficher : pendant l'intermède, les articles du point d'achat où se tient le joueur. */
   function lister(): Etat['liste'] {
     if (etat.moment !== 'intermede') return null
@@ -413,10 +420,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
           const combien = (liste: Article[]) => liste.filter((a) => a === nom).length
           const inscrits = combien(ticket)
           const unique = nom === 'chasse' || nom === 'assaut' || nom in ATOUTS
-          // Un lot de grenades qui ne tiendrait pas sur lui serait payé pour rien : ce qu'il porte déjà compte.
-          const place = nom === 'kit' ? KITS_PAR_COMMANDE : nom === 'kitMur' ? MURS_PAR_COMMANDE : nom === 'grenades' ? Math.floor((GRENADES.auPlus - etat.reserveDeGrenades) / GRENADES.lot) : 1
+          // Un lot de grenades qui ne tiendrait pas sur lui serait payé pour rien : ce qu'il porte déjà compte. Une tourelle de trop aussi : celles debout et en poche comptent.
+          const place = nom === 'kit' ? KITS_PAR_COMMANDE : nom === 'kitMur' ? MURS_PAR_COMMANDE : nom === 'kitTourelle' ? Math.max(0, POSEES_AU_PLUS.tourelle - etat.kitsTourelle - etat.emplacements.filter((e) => e.sorte === 'tourelle' && e.solidite > 0).length) : nom === 'grenades' ? Math.floor((GRENADES.auPlus - etat.reserveDeGrenades) / GRENADES.lot) : 1
           const complet = inscrits + combien(paye) >= place
-          const poches = nom === 'grenades' && !place && !inscrits && !combien(paye)
+          const poches = !place && !inscrits && !combien(paye)
           const etatArticle: EtatArticle =
             unique && possede(nom) ? 'possede' : poches || (nom === 'munitions' && !portees[1]) ? 'plein' : complet ? (inscrits ? 'inscrit' : 'commande') : prix > reste ? 'tropCher' : 'disponible'
           return { nom, prix, etat: etatArticle, inscrits }
@@ -446,9 +453,16 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     etat.compteurs.tues++
     etat.evenements.push({ type: 'mort', ennemi: id, sorte: type, point: [corps.x, corps.pieds, corps.z], cause, zone, direction })
     morts = [...morts.slice(-1), etat.pas]
+    if (cause === 'tourelle') vagueDuJournal.tuesParTourelle++
     gagner(difficulte.ennemis[type].gain)
     // Munitions lâchées : par tirage à graine, et seulement si le joueur porte une arme payante. La boîte reste où l'ennemi est mort.
     if (arme.etat.portees[1] && hasard() < difficulte.chanceMunitions) etat.boites.push({ x: corps.x, z: corps.z, pieds: corps.pieds })
+  }
+  /** Une balle, du joueur ou d'une tourelle, a atteint cet ennemi. */
+  function atteindre(touche: NonNullable<ReturnType<typeof ennemis.tirer>>, origine: Triplet, balle: Triplet, cause: 'balle' | 'tourelle') {
+    const { distance: d } = touche
+    etat.evenements.push({ type: 'touche', ennemi: touche.id, sorte: touche.type, zone: touche.zone, point: [origine[0] + balle[0] * d, origine[1] + balle[1] * d, origine[2] + balle[2] * d], direction: balle, degats: touche.degats, cause })
+    if (touche.mort) tuer(touche, cause, touche.zone, balle)
   }
   /**
    * Le joueur perd ces points : tant qu'il en reste, l'armure prend sa part, dans la limite de ce qu'il en reste ; la vie prend le
@@ -475,6 +489,17 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     for (const [rang, [nom, volume]] of bidons.entries()) if (etat.bidons[rang]!.etat !== 'explose') voir(nom, volume)
     return objet as { nom: string; distance: number } | null
   }
+
+  const tourelles = creerTourelles(
+    etat,
+    difficulte.tourelle,
+    ennemis.etat,
+    (origine, direction, portee) => physique.lancerRayon(origine, direction, portee) === null && obstacle(origine, direction, portee) === null,
+    (origine, direction, portee) => {
+      const touche = ennemis.tirer(origine, direction, portee, difficulte.tourelle.degats, undefined, FACTEUR_TOURELLE)
+      if (touche) atteindre(touche, origine, direction, 'tourelle')
+    },
+  )
 
   const PAS_DE_MECHE = enPas(difficulte.bidon.meche)
   /** Les bidons allumés : le pas où chacun explose, et ce qui l'a allumé. */
@@ -584,7 +609,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     const { articles, total } = etat.liste
     for (const nom of etat.panier.ticket) {
       const prix = prixDe(nom)
-      depenser(prix, nom === 'kit' || nom === 'kitMur')
+      depenser(prix, nom in SORTE_DU_KIT)
       noter({ article: nom, point: 'panier', prix })
     }
     etat.panier.paye.push(...etat.panier.ticket)
@@ -601,6 +626,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   function recevoir(nom: Article) {
     if (nom === 'kit') etat.kits++
     else if (nom === 'kitMur') etat.kitsMur++
+    else if (nom === 'kitTourelle') etat.kitsTourelle++
     else if (nom === 'grenades') etat.reserveDeGrenades = Math.min(GRENADES.auPlus, etat.reserveDeGrenades + GRENADES.lot)
     else if (nom === 'chasse' || nom === 'assaut') arme.porter(nom)
     else if (nom === 'munitions') arme.remplir(1)
@@ -662,11 +688,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
           const distance = objet?.distance ?? mur
           // La balle s'arrête au premier obstacle : un ennemi devant le décor la reçoit, un ennemi derrière un mur non.
           const touche = ennemis.tirer(yeux, balle, distance ?? PORTEE, degats, tetes)
-          if (touche) {
-            const { distance: d } = touche
-            etat.evenements.push({ type: 'touche', ennemi: touche.id, sorte: touche.type, zone: touche.zone, point: [yeux[0] + balle[0] * d, yeux[1] + balle[1] * d, yeux[2] + balle[2] * d], direction: balle, degats: touche.degats, cause: 'balle' })
-            if (touche.mort) tuer(touche, 'balle', touche.zone, balle)
-          }
+          if (touche) atteindre(touche, yeux, balle, 'balle')
           if (touche || distance === null) continue
           etat.evenements.push({ type: 'impact', point: [yeux[0] + balle[0] * distance, yeux[1] + balle[1] * distance, yeux[2] + balle[2] * distance] })
           // Elle allume le bidon, ou retire ses dégâts au cassable.
@@ -738,19 +760,23 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       if (construit) vagueDuJournal.constructions.push(construit)
       construction.demonter(demonter && !apercu, [etat.joueur.x, etat.joueur.pieds + HAUTEUR_YEUX, etat.joueur.z], [-Math.sin(lacet) * Math.cos(tangage), Math.sin(tangage), -Math.cos(lacet) * Math.cos(tangage)])
       for (const e of etat.evenements) if (e.type === 'demontage') vagueDuJournal.constructions.push({ geste: 'demontage', sorte: e.sorte, emplacement: e.emplacement, prix: 0 })
-      etat.apercu = apercu && viserLaPose(physique, decor, etat.joueur, { lacet, tangage }, HAUTEUR_YEUX, apercu)
-      if (etat.apercu) etat.apercu.refus = construction.refuser(etat.apercu.sorte) ?? etat.apercu.refus
+      // Une tourelle qu'on change de place reste debout à la sienne jusqu'au clic : là seulement, elle ne gêne pas son propre aperçu. Détruite entre-temps, il n'y a plus rien en main.
+      const deplacee = apercu?.deplace === undefined ? undefined : construction.tourelleDebout(apercu.deplace)
+      const sonde = { lancerRayon: physique.lancerRayon, encombre: (volume: Volume) => physique.encombre(volume, deplacee) }
+      etat.apercu = apercu && (apercu.deplace === undefined || deplacee !== undefined) ? viserLaPose(sonde, decor, etat.joueur, { lacet, tangage }, HAUTEUR_YEUX, deplacee === undefined ? apercu : { ...apercu, sorte: 'tourelle' }) : null
+      if (etat.apercu) etat.apercu.refus = construction.refuser(etat.apercu) ?? etat.apercu.refus
       if (poser && etat.apercu?.refus === null) {
-        const { sorte, volume } = etat.apercu
-        const nom = construction.poser(sorte, volume)
+        const { sorte, volume, deplace } = etat.apercu
+        const nom = construction.poser(etat.apercu)
         volumes[nom] = volume
         grenades.ajouter(nom, volume)
-        vagueDuJournal.constructions.push({ geste: 'pose', sorte, emplacement: nom, prix: 0 })
-        etat.apercu.refus = construction.refuser(sorte) ?? 'encombre'
+        vagueDuJournal.constructions.push({ geste: deplace ? 'deplacement' : 'pose', sorte, emplacement: nom, prix: 0 })
+        etat.apercu = deplace ? null : { ...etat.apercu, refus: construction.refuser(etat.apercu) ?? 'encombre' }
       }
 
       const regard = { ...etat.joueur, lacet }
       vagues.apparaitre(regard)
+      tourelles()
 
       const { coups, frappes, replacements } = ennemis.avancer(regard, etat.emplacements)
       etat.ennemis = ennemis.etat()

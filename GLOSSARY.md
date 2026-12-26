@@ -110,6 +110,9 @@ Ce qui se commande au panier pour poser une barricade de 3 m de large : un kit p
 **Kit de mur** :
 De même, pour un mur plein de 3 m.
 
+**Kit de tourelle** :
+De même, pour une tourelle. Le panier n'en vend plus quand celles debout, en poche et commandées font deux.
+
 **Pose libre** :
 Poser une construction n'importe où sur un sol plat du quartier, entre deux vagues.
 _Éviter_ : craft

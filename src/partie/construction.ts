@@ -5,7 +5,7 @@ import type { Difficulte } from './difficulte.ts'
 import { PAS_MARQUE, type Ennemis } from './ennemis.ts'
 import type { Navigation } from './navigation.ts'
 import type { Etat, Invite } from './partie.ts'
-import { POSEES_AU_PLUS, type Apercu, type SorteDePiece } from './pose.ts'
+import { POSEES_AU_PLUS, type Apercu } from './pose.ts'
 import { enPas } from './pas.ts'
 import { RAYON_JOUEUR, type Physique, type Triplet } from './physique.ts'
 
@@ -17,7 +17,7 @@ const MARGE_VOLUME = 0.05
 const PAS_DE_DEMONTAGE = enPas(1)
 const PORTEE_DE_DEMONTAGE = 3
 /** Les kits portés de chaque sorte, dans l'état. */
-const KITS = { barricade: 'kits', mur: 'kitsMur' } as const
+const KITS = { barricade: 'kits', mur: 'kitsMur', tourelle: 'kitsTourelle' } as const
 
 /** Ce que coûte la pose d'une barricade, ou sa réparation si elle est debout, rabais de « Bricoleur » compris. */
 export const prixDuGeste = ({ prix, partReparation }: Difficulte['barricade'], debout: boolean, rabais: number) => Math.round(prix * (debout ? partReparation : 1) * (1 - rabais))
@@ -85,6 +85,13 @@ export function creerConstruction(
     return { emplacement: nom, action, prix: aPayer, refus: etat.moment !== 'intermede' ? 'vague' : dedans ? 'dedans' : aPayer > etat.argent ? 'tropCher' : null, geste: 0 }
   }
 
+  /** Une pièce posée quitte la partie, sans chute ni débris. */
+  function enlever(nom: string) {
+    const rang = etat.emplacements.findIndex((e) => e.nom === nom)
+    regler(rang, 0)
+    for (const liste of [emplacements, marques, rangs, etat.emplacements]) liste.splice(rang, 1)
+  }
+
   /**
    * Un coup reçu par ce qui se tient sur l'emplacement de ce nom, barricade ou cassable : ces points sont retirés à sa solidité, et
    * il marque le coup. Rend vrai s'il en tombe ; rien s'il n'y avait rien debout.
@@ -111,24 +118,28 @@ export function creerConstruction(
       regler(rang, pleine(rang))
     },
     inviter,
-    /** Ce qui empêche de poser, hors de la place elle-même : on ne pose qu'entre les vagues, avec un kit, et pas sans fin. */
-    refuser: (sorte: SorteDePiece): Apercu['refus'] =>
-      etat.moment !== 'intermede' ? 'vague' : etat[KITS[sorte]] < 1 ? 'sansKit' : etat.emplacements.filter((e) => e.sorte === sorte && e.solidite > 0).length >= POSEES_AU_PLUS[sorte] ? 'maximum' : null,
-    /** Pose une pièce neuve à cet endroit, contre un kit, et rend son nom. */
-    poser(sorte: SorteDePiece, volume: Volume): string {
+    /** Le rang, dans la physique, de la tourelle debout de ce nom ; undefined s'il n'y en a pas. */
+    tourelleDebout: (nom: string) => rangs[etat.emplacements.findIndex((e) => e.nom === nom && e.sorte === 'tourelle' && e.solidite > 0)],
+    /** Ce qui empêche de poser, hors de la place elle-même : on ne pose qu'entre les vagues, avec un kit, et pas sans fin. Changer une tourelle de place ne demande que le calme. */
+    refuser: ({ sorte, deplace }: Pick<Apercu, 'sorte' | 'deplace'>): Apercu['refus'] =>
+      etat.moment !== 'intermede' ? 'vague' : deplace ? null : etat[KITS[sorte]] < 1 ? 'sansKit' : etat.emplacements.filter((e) => e.sorte === sorte && e.solidite > 0).length >= POSEES_AU_PLUS[sorte] ? 'maximum' : null,
+    /** Pose une pièce à cet endroit et rend son nom : neuve, contre un kit, ou la tourelle `deplace`, qui quitte sa place avec ce qu'il lui reste de solidité. */
+    poser({ sorte, volume, deplace }: Apercu): string {
       const nom = `pose-${++posees}`
-      etat[KITS[sorte]]--
+      const solidite = etat.emplacements.find((e) => e.nom === deplace)?.solidite ?? difficulte[sorte].solidite
+      if (deplace) enlever(deplace)
+      else etat[KITS[sorte]]--
       emplacements.push([nom, volume])
       marques.push(0)
       rangs.push(physique.ajouter(volume, sorte === 'mur'))
-      etat.emplacements.push({ nom, solidite: 0, etat: 'vide', touche: false, posee: true, sorte, volume })
-      regler(emplacements.length - 1, difficulte[sorte].solidite)
+      etat.emplacements.push({ nom, solidite: 0, etat: 'vide', touche: false, posee: true, sorte, volume, ...(sorte === 'tourelle' && { regard: { lacet: volume.lacet ?? 0, tangage: 0 }, proche: null }) })
+      regler(emplacements.length - 1, solidite)
       etat.evenements.push({ type: 'pose', emplacement: nom, prix: 0 })
       return nom
     },
     /**
      * Démonter : pendant l'intermède, la touche tenue une seconde sur la pièce posée que le regard touche. Elle quitte la partie sans
-     * débris, son kit est perdu. Un joueur enfermé se libère ainsi.
+     * débris, son kit est perdu. Un joueur enfermé se libère ainsi. Une tourelle se vise de même, mais ne se démonte pas : elle change de place.
      */
     demonter(tenue: boolean, yeux: Triplet, direction: Triplet) {
       const [visee] = etat.moment !== 'intermede' ? [] : etat.emplacements
@@ -145,12 +156,10 @@ export function creerConstruction(
         return
       }
       const { nom, sorte, volume } = visee
-      demontage = { emplacement: nom, pas: !tenue ? 0 : demontage.emplacement === nom ? demontage.pas + 1 : 1 }
+      demontage = { emplacement: nom, pas: !tenue || sorte === 'tourelle' ? 0 : demontage.emplacement === nom ? demontage.pas + 1 : 1 }
       etat.demontage = { emplacement: nom, sorte, geste: demontage.pas / PAS_DE_DEMONTAGE }
       if (demontage.pas < PAS_DE_DEMONTAGE) return
-      const rang = etat.emplacements.findIndex((e) => e.nom === nom)
-      regler(rang, 0)
-      for (const liste of [emplacements, marques, rangs, etat.emplacements]) liste.splice(rang, 1)
+      enlever(nom)
       etat.evenements.push({ type: 'demontage', emplacement: nom, sorte, volume })
       etat.demontage = null
     },

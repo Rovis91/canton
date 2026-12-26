@@ -7,6 +7,7 @@ import { auPlusPres as pointDuVolume, distanceAuVolume, type Entree, type Volume
 import { GABARITS, HAUTEUR_HAUTE, RAYON_LARGE, type Agent, type Navigation, type Point } from './navigation.ts'
 import { PAS, enPas } from './pas.ts'
 import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR, type Physique, type Triplet } from './physique.ts'
+import type { SorteDePiece } from './pose.ts'
 import { FACTEUR, MESURES, distanceTete, teteSupposee, zoneDuCorps, type Tetes, type Zone } from './zones.ts'
 
 /**
@@ -129,6 +130,8 @@ export interface Barricade {
   nom: string
   solidite: number
   etat: 'vide' | 'intacte' | 'abimee'
+  /** Ce que le joueur a posé là, une pièce sortie d'un kit seulement : une tourelle attire les ennemis plus près d'elle que de lui. */
+  sorte?: SorteDePiece
 }
 
 /** À portée de coup d'une barricade : du bord de l'ennemi à son volume, au sol, et au même niveau qu'elle. */
@@ -390,6 +393,18 @@ export function creerEnnemis(
     if (auPlusPres) joueur = { x: auPlusPres.x, z: auPlusPres.z, pieds: auPlusPres.y }
     const percee = navigation.percee(point(p.corps), point(joueur))
     if (!percee) return
+    // Une tourelle plus près de lui que le joueur, en marchant (S14) : il s'en prend à elle, si rien d'autre ne lui barre le chemin. La brute ne se détourne pas.
+    if (p.type !== 'brute') {
+      const [tourelle] = [...debout.values()]
+        .flatMap(({ nom, sorte }) => {
+          if (sorte !== 'tourelle') return []
+          const { centre: [x, y, z], taille } = emplacements[nom]!
+          const vers = navigation.percee(point(p.corps), { x, y: y - taille[1] / 2, z })
+          return vers?.attaque && vers.fermees.length === 1 && vers.fermees[0] === nom && vers.longueur < percee.longueur ? [{ barricade: nom, attaque: vers.attaque, longueur: vers.longueur }] : []
+        })
+        .sort((a, b) => a.longueur - b.longueur)
+      if (tourelle) return void (p.cible = tourelle)
+    }
     const [premiere] = percee.fermees
     if (!premiere || !percee.attaque) return void (p.cible = null)
     const { vitesse, rayon, portee } = TYPES[p.type]
@@ -427,8 +442,8 @@ export function creerEnnemis(
   }
 
   /** Cet ennemi reçoit ces dégâts sur cette zone, qui les double si c'est la tête ; à zéro point de vie il meurt et sort du jeu. */
-  function blesser(p: Ennemi, zone: Zone, coup: number) {
-    const degats = coup * FACTEUR[zone]
+  function blesser(p: Ennemi, zone: Zone, coup: number, facteur = FACTEUR) {
+    const degats = coup * facteur[zone]
     p.marque = PAS_MARQUE
     p.vie -= degats
     const mort = p.vie <= 0
@@ -526,11 +541,11 @@ export function creerEnnemis(
     },
     /**
      * Une balle tirée : le premier ennemi sur son trajet, avant la distance donnée (celle du décor), la reçoit et perd ces
-     * points de vie, le double à la tête ; elle ne va pas plus loin. À zéro il meurt et sort du jeu. Rend la distance du point touché,
+     * points de vie, le double à la tête sauf `facteur` contraire ; elle ne va pas plus loin. À zéro il meurt et sort du jeu. Rend la distance du point touché,
      * la zone, le type de l'ennemi, où il se tient et s'il en meurt, ou null si elle n'en touche aucun.
      * shortcut: une balle qui traverse le buste puis la tête, tirée d'en dessous ou dans le haut du dos, compte à la tête.
      */
-    tirer(origine: Triplet, direction: Triplet, portee: number, degats: number, tetes?: Tetes) {
+    tirer(origine: Triplet, direction: Triplet, portee: number, degats: number, tetes?: Tetes, facteur?: typeof FACTEUR) {
       let touche: Ennemi | undefined
       let zone: Zone = 'buste'
       let distance = portee
@@ -539,7 +554,7 @@ export function creerEnnemis(
         if (vu && vu.distance < distance) [touche, distance, zone] = [p, vu.distance, vu.zone]
       }
       if (!touche) return null
-      return { distance, ...blesser(touche, zone, degats) }
+      return { distance, ...blesser(touche, zone, degats, facteur) }
     },
     /**
      * Un coup du joueur, au corps à corps : le plus proche des ennemis devant lui, à portée et que rien ne cache, perd ces points
