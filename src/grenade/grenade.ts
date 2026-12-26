@@ -53,14 +53,15 @@ export interface EtatGrenade {
   rotation: [number, number, number, number]
 }
 
+/** `grenade` : son `id`, le même du cordon à l'explosion. */
 export type EvenementGrenade =
-  | { /** Le cordon est tiré : la mèche brûle, le geste commence, la grenade a quitté la réserve. */ type: 'cordon' }
-  | { /** Elle quitte la main. */ type: 'lancer'; id: number }
-  | { /** Elle heurte quelque chose. `force` : de 0 à 1. */ type: 'rebond'; id: number; point: Triplet; force: number }
-  | { /** Elle tombe dans l'eau : perdue. */ type: 'plouf'; id: number; point: Triplet }
+  | { /** Le cordon est tiré : la mèche brûle, le geste commence, la grenade a quitté la réserve. */ type: 'cordon'; grenade: number }
+  | { /** Elle quitte la main. */ type: 'lancer'; grenade: number }
+  | { /** Elle heurte quelque chose. `force` : de 0 à 1. */ type: 'rebond'; grenade: number; point: Triplet; force: number }
+  | { /** Elle tombe dans l'eau : perdue. */ type: 'plouf'; grenade: number; point: Triplet }
   | {
       type: 'explosion'
-      id: number
+      grenade: number
       point: Triplet
       /** Les points que l'explosion retire à ce qui se tient en ce point : 0 hors de portée, ou derrière un mur ou une barricade debout. À lire dans le pas de l'événement. */
       souffle(cible: Triplet): number
@@ -171,13 +172,13 @@ export async function creerGrenades(decor: Decor): Promise<Grenades> {
     return suivante++
   }
 
-  function exploser(id: number, { x, y, z }: RAPIER.Vector): EvenementGrenade {
+  function exploser(grenade: number, { x, y, z }: RAPIER.Vector): EvenementGrenade {
     // Le souffle part un peu au-dessus du sol, pour qu'une marche ou un pavé en saillie ne l'étouffe pas ; jamais à travers un plafond.
     const plafond = monde.castRay(new RAPIER.Ray({ x, y, z }, { x: 0, y: 1, z: 0 }), 0.25, true, undefined, VOIT_SOLIDE)?.timeOfImpact ?? 0.25
     const point: Triplet = [x, y + Math.max(0, plafond - 0.05), z]
     return {
       type: 'explosion',
-      id,
+      grenade,
       point,
       souffle(cible) {
         const vers = { x: cible[0] - point[0], y: cible[1] - point[1], z: cible[2] - point[2] }
@@ -197,12 +198,12 @@ export async function creerGrenades(decor: Decor): Promise<Grenades> {
       const evenements: EvenementGrenade[] = []
       if (pas.lancer && geste === 0) {
         geste = PAS_DE_GESTE + 1
-        evenements.push({ type: 'cordon' })
+        evenements.push({ type: 'cordon', grenade: suivante })
       }
       if (geste === 0 && enVol.length === 0) return evenements
       for (const { nom, solide } of volumes) if (solide.isEnabled() !== pas.debout(nom)) solide.setEnabled(pas.debout(nom))
       suivreLesEnnemis(pas.ennemis)
-      if (geste > 0 && --geste === 0) evenements.push({ type: 'lancer', id: lacher(pas) })
+      if (geste > 0 && --geste === 0) evenements.push({ type: 'lancer', grenade: lacher(pas) })
       monde.step()
 
       for (const g of [...enVol]) {
@@ -214,11 +215,11 @@ export async function creerGrenades(decor: Decor): Promise<Grenades> {
         const point: Triplet = [p.x, p.y, p.z]
         if (choc > CHOC && g.muette <= 0) {
           g.muette = PAS_ENTRE_CHOCS
-          evenements.push({ type: 'rebond', id: g.id, point, force: Math.min(1, choc / CHOC_FORT) })
+          evenements.push({ type: 'rebond', grenade: g.id, point, force: Math.min(1, choc / CHOC_FORT) })
         }
         if (p.y < fond) {
           // Le plan ne dessine que dix mètres du canal : au nord, il va jusqu'à l'autre rive.
-          if (eaux.some(({ centre, taille }) => p.z < centre[2] + taille[2] / 2)) evenements.push({ type: 'plouf', id: g.id, point })
+          if (eaux.some(({ centre, taille }) => p.z < centre[2] + taille[2] / 2)) evenements.push({ type: 'plouf', grenade: g.id, point })
         } else if (--g.reste <= 0) evenements.push(exploser(g.id, p))
         else continue
         monde.removeRigidBody(g.corps)

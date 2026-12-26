@@ -30,6 +30,7 @@ function lancer(grenades: Grenades, plus: Partial<PasDesGrenades> = {}) {
 test('G1 : elle part après le geste, dans la direction du regard, retombe selon la pesanteur, rebondit et finit par s’arrêter au sol', async () => {
   const grenades = await creerGrenades(terrain())
   const { suite, places, tous } = lancer(grenades, { lacet: Math.PI / 2 }) // vers l'ouest
+  expect(new Set(tous.map((e) => e.grenade)).size).toBe(1) // du cordon à l'explosion, le même numéro
   expect(suite.findIndex((s) => s.evenements.some((e) => e.type === 'lancer'))).toBe(enPas(GRENADE.geste))
   const sol = places.findIndex((p) => p[1] < 0.15)
   // Avant de toucher le sol : une parabole, à 3 cm près.
