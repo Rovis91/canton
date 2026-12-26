@@ -70,7 +70,12 @@ test('« Rejouer » montre l’accueil un instant : sa page ne tourne pas ; une 
   menu.ecran(null)
   menu.ecran('fin')
   menu.bruit('choix')
+  // Le temps de préparer la partie : 50 à 63 ms, mesuré dans le jeu.
+  const plusTard = performance.now() + 100
+  const heure = vi.spyOn(performance, 'now').mockReturnValue(plusTard)
   menu.ecran('accueil')
+  heure.mockRestore()
+  expect(joues.at(-1)!.quand).toBeGreaterThan(0)
   menu.ecran(null)
   expect(noms()).toEqual(['menu-tampon', 'menu-page', 'stop'])
   menu.bruit('choix')
