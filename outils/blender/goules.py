@@ -45,7 +45,7 @@ TAU = 2 * math.pi
 #   Bornes des contrôles : tris (triangles), octets (poids du fichier), marche et course (m/s).
 DEFAUT = dict(taille=1.66, maigre=1.0, carrure=1.0, voute=10, plaques=0.45, tablier=True, chiffon="hanche", graine=7,
               manches="roulees", court=False, bandes=False, bottes=False, cheveux="meches", motif="carreaux", ceinture="lin",
-              genere=None, visage={}, teintes={}, triangles={}, affine=None, loin=False, plis=1.0, pan=.78, plaques_bras="_g", bras=1.0, peaux={"_g": "plaques", "_d": "peau"}, tete=1.0, pied=1.0, hanches=1.0, bouffant=1.0, casse=False,
+              genere=None, mouvements=None, visage={}, teintes={}, triangles={}, affine=None, loin=False, plis=1.0, pan=.78, plaques_bras="_g", bras=1.0, peaux={"_g": "plaques", "_d": "peau"}, tete=1.0, pied=1.0, hanches=1.0, bouffant=1.0, casse=False,
               chemise="#4F5A49", pantalon="#3B3936", peau="#8E8973", tris=(1500, 4500), octets=450_000, tenue={},
               allure=dict(marche=(36, 21, 42, 8, 14, 1.0, .5), course=(16, 32, 78, 30, 30, .45, .2)), marche=(0.7, 1.3), course=(2.3, 4.0))
 # Le visage de la mutation (et le bras droit de la brute), avec les réglages du générateur (fichiers de data/targets ; « * » : les deux côtés) : décharné, les yeux écarquillés.
@@ -59,9 +59,17 @@ BRUTAL = {"eyes/*-eye-height1-incr": .8, "eyes/*-eye-height2-incr": .8, "eyes/*-
           "arms/r-upperarm-muscle-incr": 1, "arms/r-upperarm-shoulder-muscle-incr": 1, "arms/r-upperarm-fat-incr": .8, "arms/r-lowerarm-muscle-incr": 1, "arms/r-lowerarm-fat-incr": 1}
 # La même goule vue de loin : le corps ramené à ce nombre de triangles, sur le même squelette ; le jeu lui prête les mouvements du corps de près.
 LOIN = dict(tete=400, main=200, pied=100, peau=300, chemise=430, pantalon=400)
+# D'où vient chaque mouvement d'un corps généré : le fichier de outils/blender/mouvements/, et pour un geste joué une fois, à quelle seconde du
+# fichier correspond chaque image du nôtre (les durées du jeu font foi). Puis l'ouverture de la mâchoire, en degrés, aux mêmes images.
+BASE = dict(attente=("zombie-idle-2", None, 7), marche=("zombie-walk", None, 9), course=("zombie-run", None, 20),
+            alerte=("zombie-yell", ([0, 7, 24], [.85, 1.45, 2.3]), [8, 36, 30]), signal=("zombie-scratch", ([0, 9, 12], [.1, .5, .54]), [8, 26, 28]),
+            frappe=("zombie-scratch", ([0, 3, 9], [.54, .78, 1.45]), [28, 34, 10]), touche=("hit-chest", ([0, 8], [0, .37]), [26, 9]))
+LOURD = dict(BASE, marche=("walk-large", None, 8), course=("zombie-walk-3", None, 16), signal=("two-handed-overhead-slam", ([0, 9, 12], [.05, .5, .54]), [8, 26, 28]),
+             frappe=("two-handed-overhead-slam", ([0, 3, 9], [.54, .77, 1.5]), [28, 34, 10]),
+             casse=("two-handed-overhead-slam", ([0, 12, 16, 30], [0, .54, .77, 1.79]), [8, 28, 34, 8]))
 GOULES = {
     # un homme du marché : chemise à brandebourgs, tablier, chaussons de toile. Voûté, il traîne la jambe droite.
-    "base": dict(visage=DECHARNE, genere=dict(gender=1.0, age=.9, muscle=.3, weight=.22, proportions=.4, height=.42), pied=.72, tris=(6000, 12000), octets=1_500_000),
+    "base": dict(mouvements=BASE, allure=dict(marche=(40,), course=(22,)), course=(2.3, 5.5), visage=DECHARNE, genere=dict(gender=1.0, age=.9, muscle=.3, weight=.22, proportions=.4, height=.42), pied=.72, tris=(6000, 12000), octets=1_500_000),
     # une femme sèche et vive, ramassée sur ses jambes : gilet sans manches, pantalon noué sous le genou, chiffon au cou.
     "rapide": dict(taille=1.6, maigre=.88, carrure=.88, voute=16, plaques=.5, tablier=False, chiffon="cou", graine=11, manches="sans", court=True,
                    bandes=True, cheveux="queue", motif="uni", bras=1.05, peaux={"_g": "plaques", "_d": "plaques"}, hanches=1.06, bouffant=1.18,
@@ -75,12 +83,12 @@ GOULES = {
                        allure=dict(marche=(42, 17, 34, 6, 8, .5, .5), course=(22, 27, 60, 20, 16, .3, .2)), marche=(0.5, 1.0), course=(1.6, 2.8)),
     # un porteur du quai devenu énorme : gilet sans manches en toile sombre, corde à la taille, pieds nus (docs/EPOQUE.md) ; les plaques
     # ont pris l'épaule qui portait et tout le bras droit, celui qui casse les barricades.
-    "brute": dict(taille=2.12, voute=18, plaques=.7, plaques_bras="_d", tablier=False, graine=31, manches="sans", visage=BRUTAL, pied=.72, bouffant=1.1, casse=True,
+    "brute": dict(mouvements=LOURD, taille=2.12, voute=18, plaques=.7, plaques_bras="_d", tablier=False, graine=31, manches="sans", visage=BRUTAL, pied=.72, bouffant=1.1, casse=True,
                   genere=dict(gender=1.0, age=.62, muscle=1.0, weight=.86, proportions=.3, height=.6), tris=(6000, 12000), octets=1_500_000,
-                  triangles=dict(tete=1600, main=850, pied=450, peau=2300, chemise=1300, pantalon=2150), affine="pantalon", plis=.35, pan=.87,
+                  triangles=dict(tete=1600, main=850, pied=450, peau=2300, chemise=1300, pantalon=2000), affine="pantalon", plis=.35, pan=.87,
                   teintes=dict(peau="peau-plombee", chemise="brun", pantalon="coton-noir", ceinture="corde"),
                   tenue=dict(cou=(26, 0, 0), tete=(-16, 6, -4), bras=(-8, 16, 0), avantbras=(-22, 0, 0), epaule_d=(0, 6, 0), epaule_g=(0, -4, 0)),
-                  allure=dict(marche=(44, 17, 30, 6, 10, .2, .5), course=(24, 26, 54, 22, 18, .15, .2)), marche=(0.6, 1.4), course=(1.8, 3.4)),
+                  allure=dict(marche=(42,), course=(24,)), marche=(0.6, 1.8), course=(1.8, 3.4)),
 }
 TEINTES = dict(lin="#9C947D", chaussure="#22221F", semelle="#8A8474", orange="#E8833A", plaque="#CFC4A6", cheveux="#1B1A18",
                oeil="#D9D8CC", boue="#5A4B38", tache="#33382B", bouton="#2E2620")
@@ -1112,6 +1120,51 @@ def tubes(nom, c):
     return corps, ao, atlas, None
 
 
+# Nos os, et ceux du squelette de Mesh2Motion qui les mènent : l'os, puis celui qui dit où il pointe (None : son tour seul compte).
+OS_LUS = dict(bassin=("pelvis", None), ventre=("spine_02", None), poitrine=("spine_03", None), cou=("neck_01", None), tete=("head", None),
+              **{n_ + "_" + g: (a + "_" + l, b and b + "_" + l) for g, l in (("g", "l"), ("d", "r")) for n_, a, b in (
+                  ("epaule", "clavicle", "upperarm"), ("bras", "upperarm", "lowerarm"), ("avantbras", "lowerarm", "hand"), ("main", "hand", "middle_01"),
+                  ("cuisse", "thigh", "calf"), ("jambe", "calf", "foot"), ("pied", "foot", None))})
+
+
+def lire_mouvement(fichier, arm):
+    """Un mouvement libre de Mesh2Motion (CC0, docs/ASSETS.md), reporté sur notre squelette : rend (pose à l'instant t, durée en s).
+    Chaque os tourne dans le monde comme celui qui le mène, après avoir été couché dans la même direction que lui au repos."""
+    avant = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(RACINE, "outils", "blender", "mouvements", fichier + ".glb"))
+    neufs = [o for o in bpy.data.objects if o not in avant]
+    lu = next(o for o in neufs if o.type == "ARMATURE")
+    act = lu.animation_data.action
+    M, B = lu.matrix_world, lu.data.bones
+    lieu = {b.name: M @ b.head_local for b in B}
+    droit = {b.name: (M @ b.matrix_local).to_quaternion() for b in B}
+    couche = {}
+    for n_, (a, b) in OS_LUS.items():
+        nous = arm.bones[n_].tail_local - arm.bones[n_].head_local
+        couche[n_] = nous.rotation_difference(lieu[b] - lieu[a]) if b else Quaternion()
+    echelle = (arm.bones["cuisse_g"].length + arm.bones["jambe_g"].length) / ((lieu["thigh_l"] - lieu["calf_l"]).length + (lieu["calf_l"] - lieu["foot_l"]).length)
+    debut, fin = act.frame_range
+    scene, images = bpy.context.scene, []
+    for i in range(round((fin - debut) * 4) + 1):  # quatre relevés par image, pour ralentir ou presser sans à-coup
+        scene.frame_set(int(debut + i / 4), subframe=(debut + i / 4) % 1)
+        monde = {n_: (M @ lu.pose.bones[a].matrix).to_quaternion() @ droit[a].conjugated() @ couche[n_] for n_, (a, _) in OS_LUS.items()}
+        images.append((monde, (M @ lu.pose.bones["pelvis"].head - lieu["pelvis"]) * echelle))
+    for o in neufs:
+        bpy.data.objects.remove(o, do_unlink=True)
+    bpy.data.actions.remove(act)
+    parents = {n_: arm.bones[n_].parent.name if arm.bones[n_].parent else None for n_ in OS_LUS}
+
+    def pose(t):
+        k = min(max(t * IPS * 4, 0), len(images) - 1)
+        i, j = int(k), min(int(k) + 1, len(images) - 1)
+        q = {n_: images[i][0][n_].slerp(images[j][0][n_], k - i) for n_ in OS_LUS}
+        d = images[i][1].lerp(images[j][1], k - i)
+        rendu = {n_: tuple(math.degrees(a) for a in ((q[parents[n_]].conjugated() @ q[n_]) if parents[n_] else q[n_]).to_euler("XYZ")) for n_ in OS_LUS}
+        return {**rendu, "deplace": tuple(d)}
+
+    return pose, (fin - debut) / IPS
+
+
 def fabriquer(nom, c):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene, vl = bpy.context.scene, bpy.context.view_layer
@@ -1133,7 +1186,7 @@ def fabriquer(nom, c):
             if cle in COTES:
                 tout.setdefault(cle + "_g", tuple(val))
                 tout.setdefault(cle + "_d", (val[0], -val[1], -val[2]))
-        tout.update({k: tuple(v) for k, v in pose.items() if k not in COTES})
+        tout.update({k: v if k == "vol" else tuple(v) for k, v in pose.items() if k not in COTES})
         return tout
 
     def poser(pose):
@@ -1162,7 +1215,7 @@ def fabriquer(nom, c):
         return {n_: tuple(a.get(n_, (0, 0, 0))[i] + b.get(n_, (0, 0, 0))[i] for i in range(3)) for n_ in set(a) | set(b)}
 
     pieds = {g: [i for i, w in enumerate(POIDS) if w.get("pied" + g, 0) > .9] for g in ("_g", "_d")}
-    appuis = {}
+    appuis, reportees = {}, {}  # reportees : vitesse, et part du cycle où le pied droit se pose, des marches venues d'un fichier
 
     def clip(n_, images, f_pose, boucle_=False):  # une clé par image et par os ; le point le plus bas du corps est posé au sol à chaque image
         act = bpy.data.actions.new(n_)
@@ -1174,8 +1227,8 @@ def fabriquer(nom, c):
             poser(pose)
             pts = sommets_poses()
             z = float(pts[:, 2].min())
-            dep = pose.get("deplace", (0, 0, 0))
-            pose["deplace"] = (dep[0], dep[1], dep[2] - z)
+            dep, vol = pose.get("deplace", (0, 0, 0)), pose.pop("vol", 0)  # vol : de combien les deux pieds quittent le sol, dans une course
+            pose["deplace"] = (dep[0], dep[1], dep[2] - z + vol)
             poser(pose)
             pts = sommets_poses()
             trace.append({g: (float(pts[pieds[g], 2].min()), float(pts[pieds[g], 1].mean())) for g in pieds})
@@ -1189,12 +1242,48 @@ def fabriquer(nom, c):
         appuis[n_] = trace
         return act
 
+    def allures(n_, f_pose, images):
+        """Pour une marche reportée : le pied qui porte recule au rythme du sol, sinon il glisserait. Rend (pose corrigée, vitesse en m/s, part du
+        cycle où le pied droit se pose) ; le gauche se pose à l'image 0. Le corps avance ou retarde un peu pour que ce soit exact."""
+        lieux, bas = [], []
+        for f in range(images):
+            poser(f_pose(f))
+            pts = sommets_poses()
+            lieux.append({g: (float(pts[pieds[g], 2].min()), float(pts[pieds[g], 1].mean())) for g in pieds})
+            bas.append(min(z for z, _ in lieux[-1].values()))
+        vol = [max(0.0, z - min(bas) - .03) for z in bas]
+        if max(vol) < .05:  # un balancement du bassin, pas un envol : un pied reste au sol
+            vol = [0.0] * images
+        porte = [min(pieds, key=lambda g: lieux[f][g][0] + lieux[(f + 1) % images][g][0]) for f in range(images)]
+        recul = [lieux[(f + 1) % images][porte[f]][1] - lieux[f][porte[f]][1] for f in range(images)]
+        appui = [max(vol[f], vol[(f + 1) % images]) < .01 for f in range(images)]
+        pas_ = sum(d for d, a in zip(recul, appui) if a) / sum(appui)
+        ecarts_ = [pas_ - d if a else 0.0 for d, a in zip(recul, appui)]
+        avance = [0.0]
+        for e in ecarts_:
+            avance.append(avance[-1] + e)
+        milieu = (max(avance) + min(avance)) / 2
+        debut = {g: next((f for f in range(images) if porte[f] == g and porte[f - 1] != g), 0) for g in pieds}
+
+        def corrigee(f):
+            i = (f + debut["_g"]) % images
+            pose = f_pose(i)
+            x, y, z = pose["deplace"]
+            return {**pose, "deplace": (x, y + avance[i] - milieu, 0), "vol": vol[i]}
+
+        print(f"  {n_} : le corps avance ou retarde de {round(max(avance) - milieu, 3)} m au plus, s'envole de {round(max(vol), 3)} m")
+        return corrigee, pas_ * IPS, ((debut["_d"] - debut["_g"]) % images) / images
+
     def patine(n_):  # le plus grand écart, sur une image, entre le recul du pied qui porte et celui du sol ; en part du recul du sol
-        _, _, part, v = foulee(n_)
         trace, pire = appuis[n_], 0.0
         n = len(trace) - 1
+        _, _, part, v = (0, 0, 0, reportees[n_][0]) if n_ in reportees else foulee(n_)
         for f in range(n):
-            g = "_g" if (f + 1) / n <= part else "_d" if f / n >= part else None
+            if n_ in reportees:  # le pied le plus bas, s'il touche le sol au début et à la fin de l'image
+                g = min(pieds, key=lambda k: trace[f][k][0] + trace[f + 1][k][0])
+                g = g if max(trace[f][g][0], trace[f + 1][g][0]) < .01 else None
+            else:
+                g = "_g" if (f + 1) / n <= part else "_d" if f / n >= part else None
             if g:
                 pire = max(pire, abs(trace[f + 1][g][1] - trace[f][g][1] - v / IPS) / (v / IPS))
         return pire
@@ -1308,6 +1397,20 @@ def fabriquer(nom, c):
 
     poses = dict(attente=attente, marche=lambda f: pas_de("marche", f), course=lambda f: pas_de("course", f),
                  alerte=alerte, signal=signal, frappe=frappe, touche=touche, casse=casse)
+    if c["mouvements"]:
+        lus = {f_: lire_mouvement(f_, arm) for f_ in {m[0] for m in c["mouvements"].values()}}
+
+        def reporter(n_):
+            fichier, quand, gueule = c["mouvements"][n_]
+            p_, duree = lus[fichier]
+            if quand:
+                return lambda f: {**p_(float(np.interp(f, *quand))), "machoire": (float(np.interp(f, quand[0], gueule)), 0, 0)}
+            tours = 2 if n_ == "attente" else 1  # une attente courte se joue deux fois dans ses trois secondes
+            return lambda f: {**p_((f * tours / DUR[n_] % 1) * duree), "machoire": (gueule + 3 * math.sin(TAU * f * tours / DUR[n_]), 0, 0)}
+
+        poses = {n_: reporter(n_) for n_ in DUR}
+        for n_ in ("marche", "course"):
+            poses[n_], *reportees[n_] = allures(n_, poses[n_], DUR[n_])
     actions = {n_: clip(n_, DUR[n_], poses[n_], n_ in ("attente", "marche", "course", "casse")) for n_ in DUR}
 
     def utiliser(act):
@@ -1318,8 +1421,8 @@ def fabriquer(nom, c):
             poser({})
 
     for n_ in ("marche", "course"):
-        ao["vitesse_" + n_] = round(foulee(n_)[3], 3)
-        ao["pose_" + n_] = round(foulee(n_)[2], 3)
+        vitesse, pose_d = reportees.get(n_) or (foulee(n_)[3], foulee(n_)[2])
+        ao["vitesse_" + n_], ao["pose_" + n_] = round(vitesse, 3), round(pose_d, 3)
     glisse = {n_: round(patine(n_), 2) for n_ in ("marche", "course")}
     # ce qu'il faut à la page pour faire tomber le corps : le rayon de chaque os, en mètres
     rayons = {}
