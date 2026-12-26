@@ -11,7 +11,7 @@ import type { Tetes } from '../partie/zones.ts'
 import { creerRobot, type Robot } from '../partie/robot.ts'
 import { ROBOTS, creerRobotJoueur, type RobotJoueur } from '../partie/robots.ts'
 import { creerAffichage } from './affichage.ts'
-import { CHUTE, tomber } from './mort.ts'
+import { CHUTE, figer, tomber } from './mort.ts'
 import { DUREES, OUVERTURE, PHRASE_SUR_LE_CABLE, creerRemarques, departDe, descente, passer, suite, type Ouverture } from './histoire.ts'
 import { pasAJouer, sousGarde } from './horloge.ts'
 import { journalDuJeu, lireJournaux, rangerJournal, type Images } from './journaux.ts'
@@ -406,8 +406,7 @@ document.addEventListener('visibilitychange', () => {
 
 /** N'écrit que ce qui change : l'écran est relu à chaque image. */
 const ecrire = (id: string, texte: string) => { if (element(id).textContent !== texte) element(id).textContent = texte }
-function afficherEtat() {
-  const { etat } = partie
+function afficherEtat(etat = partie.etat) {
   const { compteurs, signal, finie, pas, apercu, demontage } = etat
   element('signal').hidden = !signal || finie
   const joue = (enJeu || nomRobot !== null) && !robot && !ouverture && !mesure && !finie
@@ -427,10 +426,12 @@ function image(instant: number) {
   horloge.update(instant)
   /** Secondes depuis l'image d'avant, bornées comme la partie : après un gel, les modules n'avancent pas plus qu'elle. */
   const delta = Math.min(horloge.getDelta(), 0.1)
-  affichage.montrerArme(mesure !== null || (ouverture === null && enPose === null && !affichage.coupEnCours()))
+  affichage.montrerArme(mesure !== null || (mort === null && ouverture === null && enPose === null && !affichage.coupEnCours()))
   const enDescente = !mesure && ouverture?.etape === 'cable'
   affichage.montrerTyrolienne(enDescente, enDescente && ouverture!.depuis < DUREES.glisse)
   if (mesure) {
+    // Lancée depuis l'écran de fin, elle se regarde sans le noir de la mort.
+    element('noir').style.opacity = '0'
     mesure.images.push(instant)
     const { pas, reste: suite } = pasAJouer(mesure.reste, horloge.getDelta())
     mesure.reste = suite
@@ -553,9 +554,9 @@ function image(instant: number) {
       // Gagnée, elle le dit jusqu'au bout : une livraison ou un bidon n'en prend pas la place.
       if (partie.etat.victoire) message = { texte: 'Tu as tenu', fin: partie.etat.pas + PAS_DE_MESSAGE }
     }
-    // Le journal de chaque vague porte ses images, comptées et en retard : celles qui sont dessinées pendant qu'on la joue.
+    // Le journal de chaque vague porte ses images, comptées et en retard : celles qui sont dessinées pendant qu'on la joue, pas pendant la chute du joueur.
     const vague = (images[partie.etat.journal.vagues.length - 1] ??= { images: 0, imagesEnRetard: 0 })
-    if (imagePrecedente !== null) {
+    if (imagePrecedente !== null && mort === null) {
       vague.images++
       if (instant - imagePrecedente > RETARD_MS) vague.imagesEnRetard++
       if (saccade(instant - imagePrecedente) && !choisie && !nomRobot && !robot) {
@@ -580,14 +581,15 @@ function image(instant: number) {
       if (nomRobot) afficherMenu()
     }
   } else imagePrecedente = null
-  afficherEtat()
+  const etat = mort === null ? partie.etat : figer(partie.etat)
+  afficherEtat(etat)
   const part = reste / PAS
   // Pendant la chute, les goules finissent leur geste ; Échap la passe, et l'écran de fin est là.
   const chute = mort === null ? null : tomber(joue ? mort : CHUTE.ecran, vue)
   const ecoule = !joue ? 0 : !partie.etat.finie ? delta * vitesse : mort !== null && mort < CHUTE.ecran ? delta : 0
   element('noir').style.opacity = String(chute?.noir ?? 0)
   const regard = chute?.vue ?? vue
-  affichage.dessiner(avant, partie.etat, part, regard, () => chaque((module) => module.image?.({ avant, etat: partie.etat, part, vue: regard, ecoule, mains: mort === null && enPose === null && !affichage.coupEnCours() })))
+  affichage.dessiner(avant, etat, part, regard, () => chaque((module) => module.image?.({ avant, etat, part, vue: regard, ecoule, mains: mort === null && enPose === null && !affichage.coupEnCours() })))
 }
 // Une erreur pendant une image arrête le jeu et se dit à l'écran : sans cela l'image se fige sans un mot.
 affichage.moteur.setAnimationLoop(
