@@ -33,6 +33,8 @@
       "runtimeExecutable": "npx",
       "runtimeArgs": ["vite", "preview", "--config", "vite.son.config.ts", "--port", "4185", "--strictPort"],
       "port": 4185
+    },
+    {
       "name": "canton-objets",
       "runtimeExecutable": "npx",
       "runtimeArgs": ["vite", "preview", "--config", "vite.objets.config.ts", "--port", "4186", "--strictPort"],
@@ -43,6 +45,8 @@
       "runtimeExecutable": "npx",
       "runtimeArgs": ["vite", "--config", "vite.objets.config.ts", "--port", "4187", "--strictPort"],
       "port": 4187
+    },
+    {
       "name": "canton-goules",
       "runtimeExecutable": "npx",
       "runtimeArgs": ["vite", "preview", "--config", "vite.goules.config.ts", "--port", "4188", "--strictPort"],
@@ -63,7 +67,7 @@
       "port": 4174
     },
     {
-      "name": "canton-e4",
+      "name": "canton-v1",
       "runtimeExecutable": "npx",
       "runtimeArgs": [
         "vite",
