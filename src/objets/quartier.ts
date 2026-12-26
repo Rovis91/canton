@@ -160,9 +160,10 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
     }
     photographe.updateMatrixWorld()
     const caches = scene.children.filter((o) => o.visible && !fixes.has(o))
-    const [teinte, lampe, ouvert, sortie] = [reglages.vert.value, reglages.lampe.value, reglages.oeil.value, moteur.getRenderTarget()]
+    const [teinte, lampe, ouvert, traits, sortie] = [reglages.vert.value, reglages.lampe.value, reglages.oeil.value, reglages.gravure.value, moteur.getRenderTarget()]
     reglages.lampe.value = 0
     reglages.oeil.value = 1 // comme la teinte : l'œil ne s'ouvre qu'une fois, à l'affichage
+    reglages.gravure.value = 0 // un reflet n'est pas gravé
     reglages.vert.value = 0 // la teinte s'applique une seule fois, à l'affichage
     for (const o of caches) o.visible = false
     derriere.texture.mipmapsAutoUpdate = face === 5 // les étages flous, une fois les six faces faites
@@ -173,6 +174,7 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
     reglages.vert.value = teinte
     reglages.lampe.value = lampe
     reglages.oeil.value = ouvert
+    reglages.gravure.value = traits
     if (++face < 6) return
     face = -1
     ;[devant, derriere] = [derriere, devant]

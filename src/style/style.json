@@ -60,6 +60,7 @@
     "usure": 1,
     "vert": 0.5,
     "obscurite": 0.4,
+    "gravure": 1,
     "crue": 1.1,
     "gain": 1.55,
     "contraste": 0.3,
