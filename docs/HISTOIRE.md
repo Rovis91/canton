@@ -1,10 +1,12 @@
 # Canton — l'histoire du quartier (« l'autre rive », avec le panier)
 
-Proposition à valider par le porteur. Il a approuvé l'idée générale le 2026-12-25, proposé le même jour une variante (les humains vivent sur l'autre rive, le joueur arrive par une tyrolienne et sert de leurre), puis répondu aux questions : ni barque ni niveau d'eau, un canal normal, et les achats par un panier sur le câble. Ce fichier est réécrit avec ses réponses. **Seule la première page est à lire** ; la suite sert à ceux qui fabriqueront les décors et les règles. Les mots du jeu sont ceux de `GLOSSARY.md`, les lieux ceux du plan (`carte/Xiguan.md`).
+Validée par le porteur le 2026-12-26 (« elle est validée »), l'atome ajouté le même jour à sa demande et à lui montrer. Il a approuvé l'idée générale le 2026-12-25, proposé le même jour une variante (les humains vivent sur l'autre rive, le joueur arrive par une tyrolienne et sert de leurre), puis répondu aux questions : ni barque ni niveau d'eau, un canal normal, et les achats par un panier sur le câble. Ce fichier est réécrit avec ses réponses. **Seule la première page est à lire** ; la suite sert à ceux qui fabriqueront les décors et les règles. Les mots du jeu sont ceux de `GLOSSARY.md`, les lieux ceux du plan (`carte/Xiguan.md`).
 
 ## La page à lire
 
 **L'histoire.** Il y a quarante ans, des bombes nucléaires tombent sur le port. Le souffle éventre le quartier, puis une crue laisse partout une vase grise, irradiée. Ceux qui ont continué à boire l'eau du quartier ont changé : ce sont les goules, les habitants d'avant. Les autres sont passés en face, sur la rive haute, que la crue n'a pas couverte. Les goules vont au bruit, et un canal ne les arrête pas longtemps. Alors, quand elles se rapprochent de l'eau, l'un de vous descend par le câble dans le quartier mort et y fait du bruit, pour qu'elles viennent à lui plutôt qu'à vous : le sonneur. Aujourd'hui, c'est toi. Sous le câble, un panier va et vient : pendant le calme, tu y mets ta commande, écrite sur un papier, et de quoi la payer ; il remonte, et redescend au calme suivant avec ce que tu as demandé.
+
+**L'atome.** Avant les bombes, cette ville comptait sur l'énergie atomique. Un institut de l'intérieur enfermait un peu de sa chaleur dans des piles de plomb et de verre, grosses comme une gourde : on les appelait des braises, parce qu'elles restent tièdes sans qu'on les nourrisse. Leur chaleur donne un peu de courant, sans fin. L'armée en mettait là où le fil électrique n'arrivait pas, dans les balises du fleuve et au poste du quai. Le même savoir a fait les bombes. Il reste quelques braises, en face, scellées ; personne ne sait plus en faire, ni en ouvrir. Elles ne donnent pas de quoi éclairer une chambre, mais assez pour faire marcher une tourelle à côté de toi. Elle sent la radiation que les goules portent en elles ; toi, tu n'en portes pas, elle ne te vise jamais.
 
 **L'introduction.** Écran noir, une phrase (porteur, 2026-12-26 ; elle remplace trois lignes), puis six secondes de descente au câble.
 
@@ -19,11 +21,11 @@ Proposition à valider par le porteur. Il a approuvé l'idée générale le 2026
 - Tu ne repars pas : partir, ce serait les laisser se tourner vers les tiens. L'histoire ne dit pas ce que devient le sonneur.
 - À terme (ton idée) : un nombre de vagues limité, la dernière ouvrant une autre zone.
 
-**Dans le jeu** (table C). Sans raison : les ennemis « explosif », « cracheur » et « élite », les munitions lâchées, l'apparition hors de ta vue. Fragiles : ce qui sert d'argent, l'intermède, les tourelles, les vagues sans fin, ton bruit qui ne change rien aux règles.
+**Dans le jeu** (table C). Sans raison : les ennemis « explosif », « cracheur » et « élite », les munitions lâchées, l'apparition hors de ta vue. Fragiles : ce qui sert d'argent, l'intermède, les vagues sans fin, ton bruit qui ne change rien aux règles.
 
-**Trois questions.**
+**Trois questions** (la première a sa réponse).
 
-1. Le panier se commande et se reprend à un seul endroit, au pied de la grue, et non de partout : oui ou non ?
+1. Le panier se commande et se reprend à un seul endroit, au pied de la grue, et non de partout ? « Oui, au panier » (porteur, 2026-12-25).
 2. Les goules portent le chiffon orange de tes planches : oui ou non ?
 3. Si oui, tu paies le panier avec les chiffons des goules tombées, plutôt qu'avec de l'argent comme tu l'as dit : oui ou non ? (Une idée voisine existe dans Fallout 3 et Days Gone.)
 
@@ -36,7 +38,7 @@ Les mots du porteur, le 2026-12-25. Sa variante : « on vient de l'autre côté 
 | Armes et soins, sans personne aux étages | Le panier du câble : une commande sur papier et le paiement pendant le calme, la livraison au calme suivant | Le porteur |
 | L'achat pendant l'intermède seulement | Le panier ne voyage qu'au calme, et son aller-retour dure une vague | Le porteur |
 | L'argent | Fragile : l'argent n'a plus cours depuis quarante ans. Proposition : tu paies avec les chiffons orange des goules tombées. Les leurs les leur avaient noués ; en face, on compte ainsi ses anciens voisins, et on donne en retour (questions 2 et 3). Elle a trois trous : l'argent de départ et la prime de vague arrivent sans goule tombée ; les goules des quartiers voisins ne sont pas d'anciens voisins ; un chiffon de quarante ans serait pourri (règle 3 des décors). Sinon, le chiffre reste un chiffre | L'auteur. Le porteur, lui, a dit « tu donnes de l'argent » |
-| Qui a posé les cadres des barricades | Les sonneurs d'avant. Les goules cassent les planches, le cadre reste ; le kit apporte des planches neuves. Où un kit se pose reste à trancher par la session de E3 | L'auteur ; le kit vient du porteur |
+| Où se pose une barricade | Où le sonneur veut (porteur, 2026-12-26). Le kit apporte des planches neuves ; plus de cadre laissé d'avance | L'auteur ; le kit vient du porteur |
 | Pourquoi l'autre rive n'a pas l'eau du quartier | Elle est plus haute : la crue ne l'a pas couverte. On y boit l'eau de pluie ; le poison est dans la vase et l'eau du sol | L'auteur ; la même hauteur donne sa pente au câble |
 | Pourquoi un leurre, s'il y a un canal | Une seule phrase : les goules vont au bruit, et un canal ne les arrête pas longtemps. Comment elles passeraient n'est pas dit. À force, elles ont appris que le bruit vient du quartier (le porteur : « éduqués ») | L'auteur ; le canal normal vient du porteur |
 | Pourquoi tu ne repars pas | Partir, ce serait les laisser se tourner vers les tiens. Rien ne t'empêche de remonter : c'est un choix, pas un obstacle | L'auteur |
@@ -50,7 +52,7 @@ Les mots du porteur, le 2026-12-25. Sa variante : « on vient de l'autre côté 
 
 - Gardés depuis la première version : la ligne de crue sur tous les murs ; le bol barré peint sur la pompe ; la porte murée avec un bol devant.
 - Retirés : le linge propre en haut, l'échelle remontée (ils supposaient des gens aux étages) ; la cache au chiffon orange (plus de caches).
-- Ceux de la variante : le câble et son panier, qui va et vient ; l'autre rive devinée au-dessus de la brume, avec ses fumées ; les cadres de barricade et les entailles laissés par les sonneurs d'avant.
+- Ceux de la variante : le câble et son panier, qui va et vient ; l'autre rive devinée au-dessus de la brume, avec ses fumées ; les entailles laissées par les sonneurs d'avant.
 
 **Ce que la variante ne règle pas.** Dans les règles, l'ennemi va vers le joueur, qu'il fasse du bruit ou non. L'histoire dit maintenant pourquoi (dans un quartier où rien d'autre ne fait de bruit, tes pas suffisent), mais ton bruit ne se joue toujours pas : tirer plus n'attire pas plus, se taire ne cache pas. C'est l'idée « elles suivent le bruit », que le porteur garde « pour une V2 » (`IDEES.md`).
 
@@ -169,17 +171,17 @@ Lu contre le cahier v0.11 (branche de E3). « Fragile » : une raison existe, ma
 | ▲ Points d'achat | Remplacés, dans la proposition du porteur, par le panier du câble : commande et paiement au calme, livraison au calme suivant. L'achat au calme seulement a maintenant sa raison : le panier ne voyage qu'au calme | Jeu : une règle nouvelle, que E3 chiffre avant de toucher au cahier. Si les points d'achat sont gardés : des caches des sonneurs d'avant |
 | ▲ Atouts | Ce que les tiens envoient dans le panier : un remède, une sangle, des outils. Les trois de l'atelier (E5) restent à nommer | À E5 |
 | ▲ Armure | Le gilet rembourré des porteurs du quai, envoyé d'en face | Rien |
-| ▲ Barricades | Un kit dans le panier : des planches neuves, posées sur les cadres des sonneurs d'avant | Jeu : le kit est une proposition du porteur ; où il se pose reste à trancher par E3 |
-| ▲ Murs (E5) | Un rideau de fer des ateliers | À voir à E5 : en kit lui aussi, ou pris sur place |
-| ▲ Tourelles (E5) | Un kit dans le panier : un fusil sur un affût, envoyé en pièces. Fragile : il tire dans son axe, et son bruit attire les goules sur lui | À juger à l'ouverture de E5 |
-| Objets cassables, bidons | Les caisses du quai ; le pétrole des bateaux et des lampes ; palissades et cloisons fines : les fermetures de fortune des premières années | Carte : des bidons près de ce qui les explique |
+| ▲ Barricades | Un kit dans le panier : des planches neuves, dressées où le sonneur veut | Rien : le kit se pose où l'on veut (porteur, 2026-12-26) |
+| ▲ Murs (E5) | Un kit dans le panier : deux panneaux de planches et de quoi les remplir de terre et de gravats. C'est l'épaisseur qui arrête les balles, et les rayons | Rien : le kit se pose où l'on veut (porteur, 2026-12-26) |
+| ▲ Tourelles (E5) | Un kit dans le panier : la vigie, un fusil de l'armée sur un affût, qu'une braise fait tourner. Elle compte la radiation : les goules la portent en elles, toi non, donc elle ne te vise pas. Elle claque et elle tire : les goules s'en prennent à elle. Peu de braises, donc peu de vigies | Rien. La fiche est dans `EPOQUE.md`, « L'atome » |
+| Objets cassables, bidons | Les caisses du quai ; le carburant de l'armée (règle 9) ; palissades et cloisons fines : les fermetures de fortune des premières années | Carte : des bidons près de ce qui les explique |
 | Munitions lâchées | Sans raison | Une règle de confort, à laisser sans histoire |
 | Règle d'apparition | Où : elles arrivent de la ville, par les rues, attirées par ton bruit. Pourquoi jamais sous tes yeux : sans raison | Carte (E4) : des entrées au sol, au bout des rues, aucune à l'étage. Le reste est une règle de confort |
 | Sprinteuse | Une coursière | Rien |
 | Brute | Un porteur du quai : il pousse ce qui barre | Rien |
 | Explosif, cracheur, élite | Sans raison | À E5 : leur trouver un métier du quartier, ou les sortir |
 | ▲ Mort et relance | L'histoire ne dit pas ce que devient le sonneur. Rejouer : un autre jour, sans dire qui traverse | Rien. À terme, selon le porteur : la dernière vague ouvre une autre zone |
-| Pénombre | Des intérieurs que seules leurs fenêtres éclairent (cahier § 5) : ni lampe ni courant depuis quarante ans. L'ombre cache les goules, pas toi | Rien (cahier : une goule cachée s'entend) |
+| Pénombre | Des intérieurs que seules leurs fenêtres éclairent (cahier § 5) : ni lampe ni courant depuis quarante ans, la centrale est morte le matin des bombes et une braise n'a jamais éclairé une maison. L'ombre cache les goules, pas toi | Rien (cahier : une goule cachée s'entend) |
 | « Bruit voulait dire danger » | Rien d'autre ne fait de bruit dans le quartier : tout bruit est une goule, ou toi. Et ton bruit est ta mission. Fragile : il ne change rien aux règles | Jeu, plus tard : « elles suivent le bruit » (`IDEES.md`) |
 | ▲ Cadavres avec leur volume | Ils restent où ils tombent. D'une partie à l'autre, du temps a passé | Rien |
 | Radio (plus tard) | La voix des tiens, depuis l'autre rive | Rien à décider maintenant |
@@ -199,7 +201,7 @@ Des propositions : ni le cahier ni `IDEES.md` ne sont modifiés. Sept idées com
 | Une quatrième goule, la crieuse, dont le cri fait accourir les autres | Une cible à abattre d'abord | Idée pour plus tard (E5) ; type déjà vu ailleurs |
 | La radio : la voix des tiens, qui annonce ce qui vient | Elle annonce la vague | Idée pour plus tard |
 | ▲ Le panier : un seul menu pendant le calme, on paie, la livraison arrive au calme suivant | On prévoit une vague à l'avance ; un seul endroit où revenir | Proposition du porteur, qui remplacerait les points d'achat du cahier (armurerie, infirmerie, atelier), ainsi que leur carré et leur borne, décrits au glossaire. À chiffrer par E3 avant toute inscription |
-| ▲ Barricades et tourelles en kits, commandés par le panier | La construction suit le même chemin que les achats | Proposition du porteur. Le cahier dit qu'une construction se paie sur son emplacement : à trancher par E3 |
+| ▲ Barricades et tourelles en kits, commandés par le panier | La construction suit le même chemin que les achats | Tranché par le porteur : des kits (2026-12-25), posés où l'on veut (2026-12-26) |
 | ▲ Un nombre de vagues limité, la dernière ouvrant une autre zone | Une fin, et une suite | Proposition du porteur, « à terme ». Le cahier dit aujourd'hui : dix vagues, puis la dixième se répète en plus dur ; « la partie se termine à ta mort » (§ 1) ; « autres cartes » est hors périmètre (§ 4) |
 | Se cacher des goules dans la pénombre | De la furtivité | Contredit la règle d'aujourd'hui, écrite dans `IDEES.md` et le glossaire, pas dans le cahier : l'ennemi va toujours vers le joueur |
 
@@ -209,21 +211,21 @@ Retirées : « la caisse au chiffon orange à la place de la borne » et « l'ea
 
 **Les trois temps** (`METHODE_DECORS.md`).
 
-- **Avant** : un quartier de commerce. Les bateaux livrent le quai, les porteurs approvisionnent la halle, les clients arrivent par la place, les familles vivent au-dessus des boutiques, l'auberge loge les voyageurs.
+- **Avant** : un quartier de commerce. Les bateaux livrent le quai, les porteurs approvisionnent la halle, les clients arrivent par la place, les familles vivent au-dessus des boutiques, l'auberge loge les voyageurs. La ville est fière de l'atome ; dans le quartier, on n'en voit que les braises des balises, puis, la guerre venue, celle du poste.
 - **Pendant** : deux ans de guerre au loin, avec un rationnement, des émeutes, et un poste de l'armée sur le quai pour tenir la population. Un matin de marché, les bombes. Le souffle, venu du port en aval, la fuite bloquée au poste, puis la crue et la vase.
-- **Après** : tout ce qui s'ouvre est pillé. L'armée part. Des gens changent ; les leurs leur nouent un chiffon orange, les enferment, puis les laissent aller. On condamne la pompe et on passe en face. Ensuite, quarante ans de pluie et de racines, et de loin en loin un sonneur.
+- **Après** : tout ce qui s'ouvre est pillé. L'armée part, avec les braises du quartier ; quelques-unes, laissées ou perdues, ont fini en face. Des gens changent ; les leurs leur nouent un chiffon orange, les enferment, puis les laissent aller. On condamne la pompe et on passe en face. Ensuite, quarante ans de pluie et de racines, et de loin en loin un sonneur.
 
 **Dix règles pour tout décor.** Les règles 1, 3 et 6 changent avec les réponses du porteur.
 
 1. **La ligne de crue**, à la même hauteur partout : en dessous, vert, mouillé, vase ; au-dessus, sec et délavé. C'est la trace de la crue d'il y a quarante ans ; le canal, lui, est à son niveau de toujours. Elle se fait par la hauteur dans la matière, pas mur par mur.
 2. **Une façade ouverte regarde l'aval, vers le port.** Le souffle est venu d'un seul côté, le long du canal, pas d'en face : deux variantes par module, éventrée ou entière. Le joueur s'en sert comme d'une boussole.
 3. **Deux âges pour ce qui est tendre** (tissu, corde, bois léger) : pourri, ou neuf. Neuf veut dire venu d'en face : le câble, le panier et sa corde, les planches d'un kit. Le linge, lui, est pourri : une vie interrompue (guide § 3). Exception : la bannière et l'affiche, à l'abri, délavées.
-4. **Rien ne luit.** La radiation ne se voit pas. Elle se signale par un dessin peint, sans mot : un bol barré, sur la ligne de crue et sur chaque point d'eau.
+4. **Rien ne luit**, pas même une braise. La radiation ne se voit pas. Elle se signale par un dessin peint, sans mot : un bol barré, sur la ligne de crue et sur chaque point d'eau.
 5. **Aucun signe de vie dans le quartier.** La vie est en face : l'autre rive se devine du quai et d'un point haut, au-dessus de la brume, avec des fumées.
-6. **L'orange** reste aux interactions et aux dangers (cahier § 1, guide § 4) : cadres des emplacements, bidons. L'histoire y ajoute le panier et le chiffon des goules (question 2). Rien d'autre dans le décor.
+6. **L'orange** reste aux interactions et aux dangers (cahier § 1, guide § 4) : les bidons ; plus de cadres d'emplacement depuis le 2026-12-26. L'histoire y ajoute le panier et le chiffon des goules (question 2). Rien d'autre dans le décor.
 7. **Tout ce qui s'ouvre a été ouvert** : tiroirs, caisses, placards, rideaux de fer. Une règle, pas un récit par lieu.
-8. **Rien dans une issue, rien qui ressemble à un emplacement de construction.** Une porte condamnée est murée : ni planches ni fer, qui passeraient pour une barricade ou un mur.
-9. **Les bidons** sont près de ce qui les explique : le quai, l'entrepôt, les ateliers.
+8. **Rien dans une issue, rien qui ressemble à ce que le joueur pose.** Une porte condamnée est murée : ni planches ni fer, qui passeraient pour une barricade ou un mur.
+9. **Les bidons** : le carburant de l'armée, laissé au quai ; les sonneurs d'avant en ont roulé quelques-uns plus loin, comme pièges (`OBJETS_3D.md`).
 10. **La brume** n'existe que sur le canal (cahier § 1 : « au plus une brume au loin sur l'eau »). Elle laisse deviner l'autre rive sans obliger à la fabriquer.
 
 **Les trois goules.**
@@ -243,11 +245,10 @@ Retirées : « la caisse au chiffon orange à la place de la borne » et « l'ea
 - **Place du marché** : la pompe condamnée, marquée du bol barré (après) ; des étals aux auvents pourris (avant). En plus : un vélo d'enfant (avant) ; des poubelles renversées par le pillage (après).
 - **Cour au banian et logis** : le banian qui avale une fenêtre (après) ; du linge pourri sur ses fils (pendant) ; une porte murée, un bol devant (après). En plus : une table de pierre et ses tabourets (avant) ; l'affiche de la sentinelle, délavée, en haut de l'arcade (pendant).
 - **Halle et mezzanine** : la bannière des récoltes au-dessus de comptoirs vides (pendant) ; la verrière crevée, la pluie, des fougères, du verre qui crisse sous les pas (pendant, puis après) ; en haut de l'escalier A, des entailles sur le pilier (après) ; de la mezzanine, entre deux enseignes, le quai et l'autre rive (le plan le prévoit déjà pour le quai).
-- **Entrepôt, escalier D** : la baie de manutention et son palan, raison du pont D (avant) ; des caisses de l'armée (pendant) ; des bidons de pétrole (avant).
+- **Entrepôt, escalier D** : la baie de manutention et son palan, raison du pont D (avant) ; des caisses de l'armée (pendant).
 - **Rue du canal** : un étage éventré, son plancher pendu au-dessus des gravats (pendant) ; une voiture laissée par une famille qui fuyait, hors de tout passage (pendant) ; l'herboristerie, son meuble à petits tiroirs tous arrachés (après).
 - ▲ **Ateliers** : des rideaux de fer forcés (après) ; des établis vidés de leurs outils (après).
 - **Restaurant et auberge** : une table quittée d'un coup, chaise renversée (pendant) ; un tableau de clefs et des malles jamais reprises (pendant).
-- ▲ **Aux emplacements de construction** : un cadre de barricade vide, ses vieilles planches brisées au sol (après).
 
 ## F. Écarts avec le cahier et la carte
 
@@ -259,7 +260,7 @@ Rien n'est modifié dans ces documents. Lu contre le cahier v0.11.
 4. **« Tu défends seul le quartier »** (cahier § 1). Ici le quartier est mort : en le tenant, tu défends l'autre rive. Seul, oui.
 5. **L'introduction** n'est pas au cahier, et le pilier 6 dit « on rejoue en un clic » : elle ne se voit qu'à la première partie de chaque visite (partie « L'introduction »). Sa troisième ligne annonce le panier : à juger contre le critère « le joueur achète sans qu'on lui explique » (§ 6).
 6. **Cinq objets du plan retirés des signes** : la bâche, la marmite et le tricycle sous le banian, la balance cassée, le plateau fendu. Le panel ne visait que le tricycle (« carte postale », une au plus) ; les quatre autres sont retirés par l'auteur, pour raccourcir. À remettre si le porteur y tient.
-7. **Demandes à la carte (E4)**, qu'elle doit permettre : le départ sur le quai, au pied de la grue ; le câble amarré à la grue, à trois mètres du sol, qui remonte vers l'autre rive ; la place du panier au pied de la grue ; l'autre rive devinée au loin, plus haute que le quartier, avec des fumées, visible aussi d'un point haut ; rien, en face, qui rappelle une architecture de concession (partie G) ; la brume sur l'eau seulement ; un canal normal, qui ferme un côté comme sur le plan ; des entrées au sol, au bout des rues, aucune à l'étage ni dans l'eau ; un seul sens pour le souffle ; des bidons près du quai, de l'entrepôt et des ateliers. Ne sont plus demandés : un gué, une eau basse, un anneau d'amarrage, des caches.
+7. **Demandes à la carte (E4)**, qu'elle doit permettre : le départ sur le quai, au pied de la grue ; le câble amarré à la grue, à trois mètres du sol, qui remonte vers l'autre rive ; la place du panier au pied de la grue ; l'autre rive devinée au loin, plus haute que le quartier, avec des fumées, visible aussi d'un point haut ; rien, en face, qui rappelle une architecture de concession (partie G) ; la brume sur l'eau seulement ; un canal normal, qui ferme un côté comme sur le plan ; des entrées au sol, au bout des rues, aucune à l'étage ni dans l'eau ; un seul sens pour le souffle ; des bidons au quai, et trois roulés plus loin par les sonneurs d'avant. Ne sont plus demandés : un gué, une eau basse, un anneau d'amarrage, des caches.
 
 Respecté : un monde « vidé » où le joueur est seul ; « d'autres sont restés humains » (cahier § 1) : ils sont en face ; la partie se joue de jour, sous un ciel couvert ; pas de brume générale ni de radiation visible ; la brute va vers le joueur sans tenir compte des barricades ; l'eau ne décide pas des trajets et le canal ferme un côté (plan) ; les quatre lieux, leurs repères, les escaliers A à D.
 
@@ -272,6 +273,7 @@ Création propre : rien n'est repris de Fallout, de Metro ni de The Last of Us. 
 - **L'abri derrière l'eau.** « Sans un bruit 2 » (film) : des survivants à l'abri sur une île, parce que les créatures ne nagent pas (confirmé par recherche). The Last of Us Part II a une île tenue par les Séraphites (trouvé par recherche). Depuis les réponses du porteur, la ressemblance est plus faible : chez nous le canal n'arrête pas les goules, c'est le sonneur qui protège.
 - **Le panier sur le câble.** Des livraisons et des tyroliennes existent ensemble dans Death Stranding (de mémoire). Chez nous le panier est le seul lien avec les tiens, et il ne porte qu'une commande à la fois.
 - **Les chiffons comme monnaie** (question 3). C'est la ressemblance la plus proche : dans Fallout 3, on rend contre des capsules un doigt pris sur chaque tué, goules comprises ; dans Days Gone, des oreilles d'infectés contre des crédits (trouvés par recherche du relecteur). Des cartouches servent aussi de monnaie dans Metro, des capsules dans Fallout (de mémoire). Les nôtres ne sont pas une monnaie qui circule : ils comptent des morts, pour ceux qui les ont connus.
+- **L'atome et la tourelle** (porteur, 2026-12-26 : « la vibe énergie et guerre nucléaire »). C'est la direction la plus proche du jeu qu'il cite : l'ambiance seule est gardée. À ne jamais faire : une pile en forme de bloc ou de cylindre à voyants, un appareil au poignet, un robot domestique ou flottant, un personnage souriant qui explique l'atome, une voiture ou un meuble atomique, le trèfle, un liquide ou une lumière verte, des réclames à l'américaine, une tourelle à trois pieds de métal lisse et à œil rouge. À la place : la gourde double, le plomb, le laiton martelé, la laque, l'émail, le bambou, et un claquoir de veilleur de nuit pour alarme. La tourelle s'appelle « la vigie » dans l'histoire, « tourelle » dans les menus ; « veilleur » et « guetteur » sont écartés, trop près d'une créature de Metro (« Watcher », « Watchman »), dont le nom français n'a pas été trouvé. Recherches sur le web le 2026-12-26, sur résumés : Fallout a des tourelles automatiques dans plusieurs jeux, objet courant du genre ; aucune trouvée qui vise par la radiation, ni de pile nommée « braise ». Une recherche vide ne prouve pas l'absence.
 - **Fallout** : le mot « goule » (mot courant, choix du porteur), des goules qui ne vieillissent presque pas, l'idée d'une radio (sa demande). L'eau irradiée contre l'eau pure est un thème de Fallout 3 : chez nous l'eau explique la carte (la rive haute, le quartier bas). La brute ne doit pas tirer vers un géant vert.
 - **Metro** : des survivants à l'abri et un dehors empoisonné, comme ici. Une créature y est nommée « Watchman » ; son nom français n'a pas été trouvé, d'où « sonneur » plutôt que « veilleur ».
 - **The Last of Us** : ici rien ne se transmet, et les trois goules sont trois métiers, pas trois stades. Des ennemis sensibles au bruit et une armée qui rationne y existent aussi ; les nôtres viennent des mots du porteur et du plan. « Brute » y serait aussi un type d'ennemi : c'est un mot courant, choisi par le porteur.
@@ -283,6 +285,8 @@ Création propre : rien n'est repris de Fallout, de Metro ni de The Last of Us. 
 - **Respect du lieu** : dans la ville réelle, au bord de ce quartier, de l'autre côté d'un canal, se trouve Shamian, où étaient deux concessions étrangères, britannique et française ; en 1925, une fusillade par-dessus ce canal a fait de nombreux morts dans une manifestation (trouvé par recherche des relecteurs). Notre autre rive ne doit rien en rappeler : ce sont les anciens voisins du quartier, la même architecture, aucun bâtiment de concession, aucun drapeau. Aucun pays, parti ni personnage réel. Le rationnement, la bannière des récoltes (qui vient du plan) et la fuite empêchée rappellent une histoire réelle : sobres, sans emblème réel. Les goules sont des habitants, pas des monstres exotiques ; leurs vêtements suivent les planches du porteur. Toute inscription chinoise est relue par quelqu'un qui lit le chinois (plan, « Kit modulaire »).
 
 ## Relectures
+
+- L'atome (2026-12-26 : page à lire, table C, partie E, partie G) : FAIL le 2026-12-26 (agent sceptique neuf). Trois bloquants : une bande orange interdite sur la tourelle, la barricade restée sur ses emplacements, l'originalité non recherchée. Corrigés, avec les mineurs ; vérification limitée : PASS le 2026-12-26, mineurs sur les bidons corrigés.
 
 - Revue `docs/HISTOIRE.md` (première version) : FAIL le 2026-12-25 (`b92b199` : deux bloquants, cinq écarts avec le cahier non signalés et une vérification d'originalité incomplète), puis PASS à la vérification limitée n° 1 (`a7ab95c`). Le premier rapport complet est dans le dossier de notes partagé des sessions, `histoire-verdict-1-sceptique.md`.
 - Revue `docs/HISTOIRE.md` (version resserrée, « ceux d'en haut ») : FAIL le 2026-12-25 (revue complète de `3854859` : un bloquant, une idée classée « déjà au cahier » à tort dans la table D, et trente mineurs), puis PASS à la vérification limitée n° 1 (`a432040` : aucun bloquant, douze mineurs corrigés dans `9bb651c` sans nouvelle relecture). Le détail de ces deux verdicts se lit dans le fichier à ce commit-là.

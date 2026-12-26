@@ -401,6 +401,15 @@ Suivis, hors de E3 :
 - Décisions prises seul (réversibles) : pas de couleur orange, rousse ni blanche sur les goules (l'orange reste aux dangers et au chiffon) ; les goules `rapide` et `resistante`, refusées, ne partent plus dans le jeu.
 - À faire : réactions et morts selon la zone touchée.
 
+## Suite de la V1 et atome (session `canton-univers`)
+
+Branche `claude/univers-et-suite-f99e4f`. Des textes seulement, aucun code.
+
+- **Spec de la suite : #68**, étape E5 resserrée : pose libre, mur, tourelle, sprinteuse, brute qui va tout droit, quinze vagues et une victoire. Critères S1 à S31, lots par session ; un complément est dans #66. Relectures : FAIL, FAIL, puis PASS le 2026-12-26 (commentaires de l'issue). Tickets : #69 à #73, #78 et #80 (E4), #74 (objets), #75 (E3), #76 (interface), #77 (son), #79 (cahier, `canton-univers`).
+- **L'atome** (`HISTOIRE.md`, page à lire et partie E ; `EPOQUE.md` § 5) : les braises, et la tourelle, « la vigie » dans l'histoire. Sa fiche et ses cotes sont dans `EPOQUE.md`. Relectures : FAIL, puis PASS le 2026-12-26. Le porteur le veut ensuite plus présent, chaque objet justifié : des choses à braise marchent encore. Huit objets lui sont proposés ; les deux documents se réécrivent après sa réponse.
+- **En attente du porteur** : la brute casse-t-elle les murs (Q3) ; sème-t-on la sprinteuse en courant (Q4) ; gagner une fois sur deux en difficulté normale (Q5) ; l'histoire de la tourelle ; les huit objets liés à l'atome. Rien de ce qui en dépend ne se code avant.
+- **Ensuite** : le cahier v0.13, en une fois, d'après le tableau de #68.
+
 ## Histoire et époque
 
 Branche `claude/histoire-du-quartier-36c2fe`, fusionnée nulle part. Deux documents, aucun code : `docs/HISTOIRE.md` (l'histoire du quartier, version « l'autre rive, avec le panier », relue PASS) et `docs/EPOQUE.md` (la référence d'époque demandée par le porteur le 2026-12-25 : d'où vient chaque objet). Les deux sont des propositions à lui faire valider.
