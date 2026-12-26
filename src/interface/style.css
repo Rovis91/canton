@@ -141,7 +141,6 @@
   .feuille:has(.ticket.long, .avis:not(:empty)) .cachet { opacity: .25; }
   .aide { left: 1170px; top: 984px; width: 720px; color: var(--creme); font-size: 20px; line-height: 31px; text-align: center; text-shadow: 0 1px 5px #000; white-space: nowrap; }
   kbd { margin: 0 5px 0 12px; padding: 0 10px; border: 2.5px solid; border-radius: 46% 54% 50% 50% / 54% 48% 52% 46%; background: none; color: inherit; font: inherit; font-weight: 700; }
-  kbd + kbd { margin-left: 0; }
 
   /* --- En jeu --- */
   .coin { position: absolute; bottom: 0; filter: none; transform: scale(var(--e)); }

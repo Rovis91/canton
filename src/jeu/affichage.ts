@@ -401,6 +401,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
       cableTendu.visible = enDescente && !remplacees.has('tyrolienne')
       poulie.visible = glisse && !remplacees.has('tyrolienne')
     },
+    get tyrolienne() { return { cable: cableTendu.visible, poulie: poulie.visible } },
     /** Le joueur donne un coup au corps à corps. */
     cogner() {
       finDuCoup = performance.now() + DUREE_COUP

@@ -13,7 +13,7 @@ const profil = await mkdtemp(join(tmpdir(), 'canton-interface-'))
 const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profil}`, '--window-size=1366,768', '--mute-audio', '--no-first-run', 'about:blank'], { stdio: 'ignore' })
 const fermeture = new Promise((r) => chrome.on('exit', r))
 // Une page plantée ne répond plus : Chrome se ferme quand même.
-setTimeout(() => { console.error('Interface : plus de deux minutes, abandon.'); chrome.kill(); process.exit(1) }, 120_000).unref()
+setTimeout(() => { console.error('Interface : plus de trois minutes, abandon.'); chrome.kill(); process.exit(1) }, 180_000).unref()
 let ws
 try {
   let page
@@ -58,9 +58,32 @@ try {
   await jusqua(`document.querySelector('.menu button').getAttribute('aria-disabled') === 'false'`, 'le jeu est prêt')
   assert.ok(await dire(`[...document.querySelectorAll('.scene img')].every((i) => i.complete && i.naturalWidth)`), 'une image de l’accueil manque')
 
+  // Un écran s'ouvre sous une souris qui ne bouge plus : la ligne choisie reste la sienne. Dès qu'elle bouge, elle choisit.
+  const ligne = `document.querySelector('.menu .ici').textContent`
+  const pointer = async (texte, clic) => {
+    const [x, y] = await dire(`(() => { const r = [...document.querySelectorAll('.menu button')].find((b) => b.textContent.includes('${texte}')).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] })()`)
+    for (const type of ['mouseMoved', ...(clic ? ['mousePressed', 'mouseReleased'] : [])]) await cmd('Input.dispatchMouseEvent', { type, x, y, ...(type === 'mouseMoved' ? {} : { button: 'left', clickCount: 1 }) })
+    await attendre(600)
+  }
+  await pointer('Réglages', true)
+  assert.match(await dire(ligne), /Volume/, 'la souris immobile a changé la ligne des réglages')
+  await pointer('Retour', true)
+  assert.match(await dire(ligne), /Réglages/, 'la souris immobile a changé la ligne de l’accueil')
+  await pointer('Jouer')
+  assert.match(await dire(ligne), /Jouer/, 'la souris ne choisit plus')
+
   // L'arrivée au câble laisse loin de la grue ; « Recommencer », ensuite, met à son pied.
   await touche('Enter')
-  for (let i = 0; i < 60 && (await dire('canton.ouverture !== null')); i++) { await attendre(250); await touche('Space') }
+  let vus = 0
+  for (let i = 0; i < 60 && (await dire('canton.ouverture !== null')); i++) {
+    await attendre(250)
+    if (await dire(`canton.ouverture?.etape === 'cable' && canton.tyrolienne.cable && canton.tyrolienne.poulie`)) if (!vus++) await photo('descente')
+    await touche('Space')
+  }
+  await attendre(200)
+  assert.ok(vus, 'le câble et la poulie manquent pendant la descente')
+  assert.deepEqual(await dire('canton.tyrolienne'), { cable: false, poulie: false }, 'le câble reste dans le ciel')
+  await photo('ciel')
   await dire('document.exitPointerLock()')
   await jusqua(`!document.querySelector('.scene').hidden && document.querySelector('.menu button')?.textContent.includes('Reprendre')`, 'la pause s’ouvre')
   await touche('ArrowUp')
@@ -79,11 +102,12 @@ try {
   await attendre(200)
   assert.deepEqual(await dire(coin), [true, 1, '2'], 'le kit en main ne se voit pas')
   await photo('kit')
-  const planches = await dire(`document.querySelector('.balles').innerHTML`)
+  const signe = `document.querySelector('.balles').innerHTML`
+  const signes = [await dire(signe)]
   await touche('KeyB')
   await attendre(200)
   assert.deepEqual(await dire(coin), [true, 1, '3'], 'le kit de mur en main ne se voit pas')
-  assert.notEqual(await dire(`document.querySelector('.balles').innerHTML`), planches, 'le mur a le signe de la barricade')
+  signes.push(await dire(signe))
   assert.match(await dire(`document.querySelector('.avoirs').innerHTML`), /Kits de barricade : 2.*Kits de mur : 3/)
   await photo('mur')
   await dire('canton.etat.kitsMur = 4')
@@ -92,6 +116,9 @@ try {
   await touche('KeyB')
   await attendre(200)
   assert.deepEqual(await dire(coin), [true, 1, '1'], 'le kit de tourelle en main ne se voit pas')
+  signes.push(await dire(signe))
+  assert.equal(new Set(signes).size, 3, 'deux kits ont le même signe en main')
+  assert.deepEqual(await dire(`[...document.querySelectorAll('.avoirs .kits svg')].slice(0, 3).map((s) => s.outerHTML)`), signes, 'un kit n’a pas le même signe en poche et en main')
   await photo('tourelle')
   await touche('KeyB')
   await attendre(200)
@@ -106,7 +133,14 @@ try {
   await souris('mousedown', 'button: 1')
   await attendre(200)
   assert.equal(await dire('canton.etat.panier.paye.length'), 0, 'la commande est partie sans un appui sur Espace')
-  await souris('mousedown', 'button: 0')
+  // La molette descend et remonte, le clic droit enlève.
+  const choisie = `[...document.querySelectorAll('.liste li')].findIndex((l) => l.classList.contains('ici'))`
+  await dire(`document.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 100 }))`)
+  await jusqua(`${choisie} === 1`, 'la molette descend', 10)
+  await dire(`document.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: -100 }))`)
+  await jusqua(`${choisie} === 0`, 'la molette remonte', 10)
+  await souris('mousedown', 'button: 2')
+  await jusqua('canton.etat.liste.total === 0', 'le clic droit enlève', 10)
   await souris('mousedown', 'button: 0')
   await cle('keyDown', 'Space')
   await jusqua('canton.etat.panier.paye.length', 'cocher puis payer aussitôt paie', 20)
@@ -171,10 +205,14 @@ try {
   await souris('mouseup', 'button: 0')
   await jusqua('canton.etat.kitsTourelle === 0 && !canton.etat.apercu', 'la tourelle est posée', 20)
   await jusqua(`canton.etat.demontage?.sorte === 'tourelle'`, 'X propose de déplacer la tourelle', 20)
+  const invite = `document.querySelector('.invite').textContent`
+  await jusqua(`${invite} === 'X : changer la tourelle de place'`, 'l’aide dit que X la déplace', 10)
   await touche('KeyX')
   await jusqua('canton.etat.apercu?.deplace', 'X prend la tourelle en main', 20)
   await attendre(200)
   assert.deepEqual(await dire(coin), [true, 1, ''], 'une tourelle déplacée ne compte pas de kit')
+  assert.equal(await dire(signe), signes[2], 'une tourelle déplacée n’a pas son signe')
+  assert.equal(await dire(invite), 'Clic : poser la tourelle — molette : tourner — B : la laisser où elle est')
   await photo('deplace')
   await touche('KeyB')
   await attendre(200)

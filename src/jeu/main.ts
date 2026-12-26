@@ -154,6 +154,7 @@ const diagnostic = {
   get journaux() { return journaux },
   get modules() { return { branches: modules, echecs } },
   get ouverture() { return ouverture },
+  get tyrolienne() { return affichage.tyrolienne },
   robot,
 }
 Object.assign(globalThis, { canton: diagnostic })

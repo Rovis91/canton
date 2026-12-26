@@ -224,7 +224,8 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     boutons = choix.map(({ texte, chinois, va, regle }, i) => {
       const bouton = Object.assign(document.createElement('button'), { type: 'button', innerHTML: `${brosse(parseFloat(menu.style.width), 88, 20 + i)}<b>${texte}${zh(chinois)}</b>${regle ? '<span class="val"></span>' : ''}` })
       bouton.addEventListener('focus', () => aller(i))
-      bouton.addEventListener('pointerenter', () => aller(i))
+      // Au mouvement, pas à l'entrée : un écran qui s'ouvre sous une souris immobile garde sa première ligne.
+      bouton.addEventListener('pointermove', () => i !== ici && aller(i))
       bouton.addEventListener('click', (e) => {
         // On meurt en tirant ou en sautant : ces appuis-là ne doivent pas faire passer l'écran de fin.
         if (nom === 'fin' && avant === null && performance.now() - ouvertA < 1200) return
@@ -261,7 +262,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       <span class="p main suite haut encre" style="right:84px;top:122px" aria-hidden="true">↑</span><span class="p main suite bas encre" style="right:84px;top:958px" aria-hidden="true">↓</span>`, 'main')}
       ${feuille(1236, 44, 560, 800, 1.5, `<div class="p imprime" style="${boite(48, 44, 464, 700)}"></div><div class="p cachet">${SCEAU}</div><div class="p main ticket encre use" style="${boite(74, 62, 412, 700)}"><h3>${zh('賬單', 'font-size:52px;margin-right:22px')}Le compte</h3><ul></ul>${trait('M4 8C130 2 280 12 408 5', 14)}<p class="total"><span>Total ${zh('合計')}</span><span></span></p>${trait('M4 6C150 12 280 1 408 6M30 15C160 19 290 10 400 15', 20)}<p class="reste"><span>En poche ${zh('現有')}</span><span></span></p><p class="reste"><span>Il restera ${zh('剩餘')}</span><span></span></p><p class="avis" role="status"></p></div>`)}
       <div class="p envoyer use" style="${boite(1250, 866, 540, 116)}">${brosse(540, 116, 66)}<b class="p">${zh('放入籃中', 'font-size:32px;margin-right:16px')}Mettre au panier</b></div>
-      <p class="p aide"><kbd>Molette</kbd> choisir <kbd>Clic gauche</kbd> cocher <kbd>Clic droit</kbd> enlever<br><kbd>Espace</kbd> commander <kbd>E</kbd> refermer<br>Au clavier : ↑ ↓ choisir, → ajouter, ← enlever</p><p class="lu" role="status"></p></div>`
+      <p class="p aide"><kbd>Molette</kbd> choisir <kbd>Clic gauche</kbd> cocher, ajouter <kbd>Clic droit</kbd> enlever<br><kbd>Espace</kbd> commander <kbd>E</kbd> refermer<br>Au clavier : ↑ ↓ choisir, → ajouter, ← enlever</p><p class="lu" role="status"></p></div>`
   }
   function fermerCommande() {
     commande = null
@@ -445,7 +446,8 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       const secondes = Math.ceil(compteARebours * PAS)
       const repos = moment !== 'intermede' ? '' : secondes <= SECONDES_D_ALERTE ? `La vague arrive dans ${secondes} s${panier.ticket.length ? ' : ton ticket n’est pas payé' : ''}` : panier.ticket.length ? 'Ton ticket n’est pas payé' : panier.arrivee.length ? 'Ta commande t’attend au pied de la grue' : ''
       phrase('message', message || repos)
-      phrase('invite', liste?.point === 'panier' && !nouvel.apercu ? 'E : écrire ta commande' : invite)
+      // Ce qu'on tient ou ce qu'on vise passe avant la commande.
+      phrase('invite', invite || (liste?.point === 'panier' ? 'E : écrire ta commande' : ''))
       phrase('recit', recit)
     },
     evenement(evenement, { liste }) {
