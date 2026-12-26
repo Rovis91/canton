@@ -8,7 +8,10 @@ import { creerRobotJoueur } from '../partie/robots.ts'
 import type { Lecture, Moteur } from './moteur.ts'
 import type { ImageDuJeu } from '../jeu/modules.ts'
 import { brancher } from './brancher.ts'
-import { creerSuivi } from './jeu.ts'
+import tirDuJeu from '../jeu/tir.wav'
+import { creerArme } from '../partie/arme.ts'
+import { BANQUE } from './banque.ts'
+import { CHOIX_DU_JEU, creerSuivi } from './jeu.ts'
 
 interface Note extends Lecture {
   nom: string
@@ -17,6 +20,8 @@ interface Note extends Lecture {
 let notes: Note[] = []
 let marches: { qui: string; metres: number; sol: string; lecture?: Lecture | undefined }[] = []
 let appels: string[] = []
+let oreilles: { lacet: number; zone: string | undefined }[] = []
+let choisis: unknown[] = []
 const moteur = {
   jouer(nom: string, lecture: Lecture = {}) {
     const note: Note = { nom, ...lecture }
@@ -25,12 +30,14 @@ const moteur = {
   },
   creerMarcheur: (qui: string) => (metres: number, sol: string, lecture?: Lecture) => void marches.push({ qui, metres, sol, lecture }),
   charger: async () => [],
+  ecouter: ({ lacet }: { lacet: number }, { zone }: { zone?: string }) => void oreilles.push({ lacet, zone }),
+  choisir: (choix: unknown) => void choisis.push(choix),
   etat: {},
-  ...Object.fromEntries(['ecouter', 'taire', 'danger', 'avancer', 'choisir'].map((nom) => [nom, () => void appels.push(nom)])),
+  ...Object.fromEntries(['taire', 'danger', 'avancer'].map((nom) => [nom, () => void appels.push(nom)])),
   ...Object.fromEntries(['fond', 'volumeGeneral'].map((nom) => [nom, (valeur: unknown) => void appels.push(`${nom} ${String(valeur)}`)])),
 } as unknown as Moteur
 vi.mock('./moteur.ts', async (vrai) => ({ ...(await vrai<object>()), creerMoteur: () => moteur }))
-beforeEach(() => void ([notes, marches, appels] = [[], [], []]))
+beforeEach(() => void ([notes, marches, appels, oreilles, choisis] = [[], [], [], [], []]))
 const joues = (nom: string) => notes.filter((n) => n.nom === nom)
 
 const { decor, difficultes } = DECORS.xiguan
@@ -213,9 +220,7 @@ async function branche() {
   son.evenement(TIR)
   son.image(image())
   expect(son.etat).toMatchObject({ contexte: 'absent', volume: 0.5 })
-  son.demarrer()
-  son.demarrer()
-  await Promise.resolve()
+  await Promise.all([son.demarrer(), son.demarrer()])
   expect(appels.filter((a) => a.startsWith('volumeGeneral'))).toEqual(['volumeGeneral 0.5'])
   contexte.resume.mockClear()
   return { son, contexte }
@@ -230,46 +235,188 @@ test('branché au jeu : tous les tirs d’une image de plusieurs pas, une seule 
   expect(joues('tir-pistolet')).toHaveLength(2)
 })
 
-test('pause : le son se suspend et reprend ; après la mort il finit sa phrase, puis se tait, et une nouvelle partie le rend', async () => {
+test('pause : le son se suspend aussitôt, même sans image suivante, et reprend', async () => {
   const { son, contexte } = await branche()
   son.image(image())
+  expect(appels).toContain('avancer')
+  // Un onglet caché met en pause, puis ne reçoit plus d'images.
   son.pause(true)
-  marches.length = 0
-  son.image(image({}, 0))
+  expect(contexte.suspend).toHaveBeenCalledTimes(1)
+  marches.length = appels.length = 0
   son.image(image({}, 0))
   expect(contexte.suspend).toHaveBeenCalledTimes(1)
-  expect(marches).toEqual([])
+  expect([...marches, ...appels]).toEqual([])
   son.pause(false)
   son.image(image())
   expect(contexte.resume).toHaveBeenCalledTimes(1)
-  // Le jeu rend la souris à la mort : la pause arrive juste après le dernier coup.
-  son.evenement({ type: 'coup' } as Evenement)
-  son.image(image({ finie: true }, 0))
-  son.pause(true)
-  appels.length = 0
-  contexte.currentTime = 1.9
-  son.image(image({ finie: true }, 0))
-  expect(joues('joueur-touche')).toHaveLength(1)
-  expect(contexte.suspend).toHaveBeenCalledTimes(1)
-  expect(appels).toEqual([])
-  contexte.currentTime = 2.1
-  son.image(image({ finie: true }, 0))
-  expect(appels).toEqual(['taire'])
-  expect(contexte.suspend).toHaveBeenCalledTimes(2)
-  son.pause(false)
-  son.nouvellePartie()
-  son.image(image())
-  expect(contexte.resume).toHaveBeenCalledTimes(2)
-  expect(appels).toContain('fond true')
 })
 
-test('un défaut du son n’arrête pas le jeu', async () => {
+test('après la mort, le son finit sa phrase puis se tait, sans attendre d’image ; une nouvelle partie le rend', async () => {
+  vi.useFakeTimers()
+  try {
+    const { son, contexte } = await branche()
+    son.image(image())
+    // Le jeu rend la souris à la mort : la pause arrive juste après le dernier coup.
+    const mourir = () => {
+      son.evenement({ type: 'coup' } as Evenement)
+      son.image(image({ finie: true }, 0))
+      son.pause(true)
+    }
+    mourir()
+    appels.length = 0
+    vi.advanceTimersByTime(1900)
+    expect(joues('joueur-touche')).toHaveLength(1)
+    expect(contexte.suspend).not.toHaveBeenCalled()
+    expect(appels).toEqual([])
+    vi.advanceTimersByTime(200)
+    expect(appels).toEqual(['taire'])
+    expect(contexte.suspend).toHaveBeenCalledTimes(1)
+    const rejouer = () => {
+      son.pause(false)
+      son.nouvellePartie()
+      son.image(image())
+    }
+    rejouer()
+    expect(contexte.resume).toHaveBeenCalledTimes(1)
+    expect(appels).toContain('fond true')
+    // Rejouer avant la fin de la phrase : le silence prévu ne tombe pas sur la nouvelle partie.
+    mourir()
+    rejouer()
+    vi.advanceTimersByTime(3000)
+    expect(contexte.suspend).toHaveBeenCalledTimes(1)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('un navigateur qui refuse le son n’empêche pas de jouer', async () => {
+  vi.stubGlobal('AudioContext', function () {
+    throw new Error('refusé')
+  })
+  const son = await brancher({ decor: POCHE })
+  let essai: Promise<void> | undefined
+  expect(() => (essai = son.demarrer())).not.toThrow()
+  await expect(essai).rejects.toThrow('refusé')
+  expect(() => (son.evenement(TIR), son.image(image()), son.pause(true), son.nouvellePartie(), son.volume(1))).not.toThrow()
+})
+
+test('le réglage du volume agit aussi pendant la partie, et le regard tourne les oreilles', async () => {
+  const { son } = await branche()
+  appels.length = 0
+  son.volume(0.2)
+  expect(appels).toEqual(['volumeGeneral 0.2'])
+  son.image({ ...image(), vue: { lacet: 1.5, tangage: 0 } })
+  expect(oreilles.at(-1)!.lacet).toBe(1.5)
+})
+
+test('le tir du pistolet reste celui du jeu, que le porteur refuse de remplacer', async () => {
+  await branche()
+  expect(choisis).toEqual([CHOIX_DU_JEU])
+  const candidat = CHOIX_DU_JEU['tir-pistolet']!
+  expect(BANQUE['tir-pistolet'][candidat]!.map((prise) => prise.adresse)).toEqual([tirDuJeu])
+})
+
+test('en panne, le son se tait avant que le jeu ne le débranche', async () => {
   const { son, contexte } = await branche()
-  const erreur = vi.spyOn(console, 'error').mockImplementation(() => {})
   son.evenement({ type: 'frappe', emplacement: 'inconnu' } as unknown as Evenement)
-  expect(() => son.image(image())).not.toThrow()
-  son.image(image())
-  expect(erreur).toHaveBeenCalledTimes(1)
+  expect(() => son.image(image())).toThrow()
   expect(contexte.suspend).toHaveBeenCalled()
-  erreur.mockRestore()
+})
+
+// Deux sols côte à côte : la rue en bas, un étage de bois ; et un canal de part et d'autre.
+const ETAGE = {
+  ...POCHE,
+  paves: [{ type: 'dalle', centre: [5, 2.8, 0], taille: [10, 0.4, 20] }, ...[-8, 8].map((z) => ({ type: 'eau', centre: [0, 0, z], taille: [20, 0.2, 2] }))],
+  endroits: [
+    { x: [-10, 0], z: [-10, 10], niveau: 0, lieu: 'marché', nature: 'rue', zone: 'street_6' },
+    { x: [0, 10], z: [-10, 10], niveau: 3, lieu: 'marché', nature: 'couvert', zone: 'mezz' },
+  ],
+} as unknown as Decor
+function suivre(decor = ETAGE) {
+  const suivi = creerSuivi(moteur, () => 0)
+  let pas = 0
+  return { suivi, pas: (plus: Partial<Etat> = {}, avance = 1) => suivi.pas({ ...image().etat, pas: (pas += avance), ...plus }, decor, 0) }
+}
+const a = (x: number, pieds: number, plus = {}) => ({ x, z: 1, pieds, auSol: true, ...plus }) as unknown as Etat['joueur']
+
+test('l’écho et les pas suivent le sol de chacun : le joueur en haut sur le bois, la goule en bas sur la pierre', () => {
+  const { pas } = suivre()
+  pas({ joueur: a(-3, 0), ennemis: [goule(0, { x: 3, pieds: 3 })] })
+  pas({ joueur: a(-3.1, 0), ennemis: [goule(0, { x: 3.1, pieds: 3 })] })
+  expect(oreilles.at(-1)!.zone).toBe('street_6')
+  expect(marches.at(-2)).toMatchObject({ qui: 'joueur', sol: 'pierre' })
+  expect(marches.at(-1)).toMatchObject({ qui: 'goule', sol: 'bois', lecture: { endroit: { zone: 'mezz' } } })
+  pas({ joueur: a(3, 3), ennemis: [goule(0, { x: -3, pieds: 0 })] })
+  pas({ joueur: a(3.1, 3), ennemis: [goule(0, { x: -3.1, pieds: 0 })] })
+  expect(oreilles.at(-1)!.zone).toBe('mezz')
+  expect(marches.at(-2)).toMatchObject({ qui: 'joueur', sol: 'bois' })
+  expect(marches.at(-1)).toMatchObject({ qui: 'goule', sol: 'pierre' })
+})
+
+test('chaque arme a son tir et son rechargement', () => {
+  const { pas } = suivre()
+  for (const [nom, recharge] of [['pistolet', 'recharge-pistolet'], ['chasse', 'recharge-chasse'], ['assaut', 'recharge-pistolet']] as const) {
+    notes = []
+    const arme = { portees: [{ nom }], enMain: 0, recharge: 0 } as unknown as Etat['arme']
+    pas({ arme, evenements: [TIR] })
+    pas({ arme: { ...arme, recharge: 60 } })
+    expect(notes.filter((n) => /^(tir|recharge)/.test(n.nom)).map((n) => n.nom)).toEqual([`tir-${nom}`, recharge])
+  }
+})
+
+test('une arme vide prise en plein rechargement d’une autre : son propre rechargement remplace le premier', () => {
+  const arme = creerArme(() => 0.5)
+  arme.porter('assaut')
+  arme.porter('chasse')
+  arme.etat.portees[1]!.balles = 1
+  arme.etat.portees[2]!.balles = 0
+  const { pas } = suivre()
+  const commandes = { tir: false, viser: false, recharger: false, prendre: null, rechargement: 1, lacet: 0, tangage: 0 }
+  const avancer = (plus: object) => (arme.avancer({ ...commandes, ...plus }), pas({ arme: structuredClone(arme.etat) }))
+  avancer({ recharger: true })
+  avancer({})
+  avancer({ tir: true, prendre: 2 })
+  expect(arme.etat.recharge).toBeGreaterThan(0)
+  const sons = notes.filter((n) => n.nom.startsWith('recharge-'))
+  expect(sons).toHaveLength(2)
+  expect(sons.map((n) => n.arretee)).toEqual([true, undefined])
+})
+
+test('la réception d’un saut s’entend, pas celle d’une marche', () => {
+  const { pas } = suivre()
+  pas({ joueur: a(-3, 0) })
+  for (let i = 0; i < 3; i++) pas({ joueur: a(-3, 0, { auSol: false }) })
+  pas({ joueur: a(-3, 0) })
+  expect(joues('pas-pierre')).toEqual([])
+  for (let i = 0; i < 30; i++) pas({ joueur: a(-3, 0, { auSol: false }) })
+  pas({ joueur: a(-3, 0) })
+  expect(joues('pas-pierre')).toHaveLength(1)
+})
+
+test('l’eau suit le joueur au bord le plus proche, et revient à la partie suivante', () => {
+  const { suivi, pas } = suivre()
+  pas({ joueur: a(-3, 0) })
+  expect(joues('fond-eau')).toMatchObject([{ boucle: true, position: { x: -3, z: 7 } }])
+  pas({ joueur: { ...a(-4, 0), z: -2 } })
+  expect(joues('fond-eau')).toMatchObject([{ position: { x: -4, z: -7 } }])
+  suivi.recommencer()
+  pas()
+  expect(joues('fond-eau')).toHaveLength(2)
+})
+
+test('une dalle entre deux étages étouffe comme un mur', () => {
+  const { pas } = suivre()
+  pas({ joueur: a(3, 0), ennemis: [goule(0, { x: 8, z: 1, pieds: 3 })] })
+  expect(joues('goule-alerte')[0]!.degage).toBe(false)
+})
+
+test('une partie reprise en cours, après la mesure : ses goules ne crient pas leur arrivée une seconde fois', () => {
+  const { suivi, pas } = suivre()
+  pas({}, 100)
+  suivi.recommencer()
+  notes = []
+  pas({ ennemis: [goule(0), goule(1)] })
+  expect(joues('goule-alerte')).toEqual([])
+  pas({ ennemis: [goule(0), goule(1), goule(2)] })
+  expect(joues('goule-alerte')).toHaveLength(1)
 })

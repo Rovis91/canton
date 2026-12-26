@@ -10,18 +10,19 @@ afterEach(() => void vi.useRealTimers())
 function carnet() {
   const notes: string[] = []
   const la: (string | undefined)[] = []
+  const cris: (string | undefined)[] = []
   const choix: Record<string, string> = {}
   let vient = false
   const moteur = {
     choisir: (nouveau: Record<string, string>) => void Object.assign(choix, nouveau),
-    jouer: (nom: string) => (notes.push(choix[nom] ? `${nom}-${choix[nom]}` : nom), { placer() {}, arreter: () => void notes.push(`fin de ${nom}`) }),
+    jouer: (nom: string, lecture?: { endroit?: { zone?: string } }) => (nom === 'goule-alerte' && cris.push(lecture?.endroit?.zone), notes.push(choix[nom] ? `${nom}-${choix[nom]}` : nom), { placer() {}, arreter: () => void notes.push(`fin de ${nom}`) }),
     ecouter: (_: unknown, endroit?: { zone?: string }) => void la.push(endroit?.zone),
     fond: (actif: boolean) => void notes.push(actif ? 'fond' : 'fin du fond'),
     taire: () => void notes.push('taire'),
     creerMarcheur: () => () => void notes.push('pas'),
   }
   const jeu = creerSituations(moteur as unknown as Moteur, () => {}, (oui) => void (vient = oui))
-  return { notes, la, choix, jeu, vient: () => vient }
+  return { notes, la, cris, choix, jeu, vient: () => vient }
 }
 
 test('lancer une situation fait taire la précédente, l’approche de la goule comprise', async () => {
@@ -115,8 +116,13 @@ test('cocher une autre eau pendant le fond du monde la change aussitôt, et seul
 })
 
 test('partout : chaque groupe s’écoute dans l’une de ses zones, l’un après l’autre', async () => {
-  const { la, jeu } = carnet()
+  const { la, cris, jeu } = carnet()
   void jeu.partout('chasse', GROUPES)
   await vi.advanceTimersByTimeAsync(120_000)
-  expect(la.filter((zone, i) => zone && zone !== la[i - 1])).toEqual(GROUPES.map((g) => g.zones[0]))
+  const zones = GROUPES.map((g) => g.zones[0])
+  expect(la.filter((zone, i) => zone && zone !== la[i - 1])).toEqual(zones)
+  // La goule crie dans la zone, elle aussi : c'est la source qui donne l'écho.
+  void jeu.partout('goule', GROUPES)
+  await vi.advanceTimersByTimeAsync(120_000)
+  expect(cris).toEqual(zones)
 })
