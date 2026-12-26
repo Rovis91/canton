@@ -65,7 +65,7 @@ Construis-la avec `kit.py` et écris-la avec `glb.py`, comme `outils/blender/dec
 node outils/style.ts personnage src/goules/modeles/goule-base.glb
 ```
 
-Genres : `decor`, `arme`, `personnage`, `personnage-loin`. Il échoue et dit pourquoi : trop ou trop peu de triangles, facettes, matière trop grossière ou étirée, uv écrasées ou qui se recouvrent, normales fausses, image ou matériau à soi, matière hors liste, squelette ou mouvement absent, poids. À mettre dans tes tests :
+Genres : `decor`, `arme`, `personnage`, `personnage-loin`. Il échoue et dit pourquoi : trop ou trop peu de triangles, facettes, matière trop grossière ou étirée, uv écrasées ou qui se recouvrent, normales fausses (nulles, ou les mêmes sur les trois coins de trop de triangles : des corps lissés donnent une normale par sommet), silhouette à grands plats (un vêtement droit passe : seule compte la part de surface plate sur plusieurs triangles de suite, réglage `plates`), image ou matériau à soi, matière hors liste, squelette ou mouvement absent, poids. À mettre dans tes tests :
 
 ```ts
 expect(controler('personnage', chemin).fautes).toEqual([])

@@ -127,7 +127,7 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
     ranger() {
       ;[nom, tir, rechargeEntiere] = [null, 9, 0]
     },
-    image({ avant, etat, part, vue, ecoule: dt }: ImageDuJeu) {
+    image({ avant, etat, part, vue, ecoule: dt, mains }: ImageDuJeu) {
       const { portees, enMain, recharge, vise: visee } = etat.arme
       const actuelle = portees[enMain]!.nom
       if (actuelle !== nom) {
@@ -138,6 +138,7 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
       const { arme, groupe, pieces } = armes[nom]!
       const tenue = TENUE[nom]
       tir += dt
+      if (!mains) sortie = 0 // elle sera sortie quand l'ouverture finira
       sortie = etat.finie ? Math.max(0, sortie - dt / LEVER) : Math.min(1, sortie + dt / LEVER)
       // Le geste suit la durée de la partie : la recharge finit quand la partie la finit, quelle qu'elle soit (« Mains sûres » la raccourcit).
       if (recharge <= 0) rechargeEntiere = 0
@@ -179,7 +180,7 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
       eclair.position.set(...arme.bouche).z -= tenue.eclair * 0.18
       eclair.scale.setScalar(tenue.eclair * (0.7 + 0.6 * (tir / DUREE_ECLAIR)))
       reglages.lampe.value = tenue.lueur * Math.max(0, 1 - tir / 0.07)
-      groupe.visible = sortie > 0
+      groupe.visible = mains && sortie > 0
     },
   }
 }

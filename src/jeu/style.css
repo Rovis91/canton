@@ -276,6 +276,10 @@ small {
   font-weight: 600;
 }
 
+#achats li.inscrit small {
+  color: #3f3929;
+}
+
 #commande {
   left: 1.2rem;
   bottom: 8.8rem;
@@ -422,13 +426,18 @@ small {
   gap: 0.6rem;
 }
 
+#reglages > label.case {
+  display: flex;
+}
+
 #reglages > label > output {
   text-align: left;
   font-variant-numeric: tabular-nums;
 }
 
 input[type='range'],
-input[type='radio'] {
+input[type='radio'],
+input[type='checkbox'] {
   accent-color: var(--orange);
 }
 

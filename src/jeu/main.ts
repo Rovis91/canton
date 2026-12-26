@@ -11,7 +11,7 @@ import { creerAffichage } from './affichage.ts'
 import { DUREE_DESCENTE, DUREE_LIGNE, OUVERTURE, creerRemarques, descente } from './histoire.ts'
 import { pasAJouer, sousGarde } from './horloge.ts'
 import { journalDuJeu, lireJournaux, rangerJournal, type Images } from './journaux.ts'
-import { RETARD_MS, compterImages, partieDeMesure, texteMesure } from './mesure.ts'
+import { RETARD_MS, compterImages, creerVeille, partieDeMesure, texteMesure } from './mesure.ts'
 import { chargerModules, creerAppel } from './modules.ts'
 import { CHIFFRES, TOUCHES, commandeChiffre, commandesClavier, rangDeMolette, tourner, type Vue } from './touches.ts'
 
@@ -38,12 +38,13 @@ const robot = parametreRobot === null || nomRobot ? null : creerRobot(decor.circ
 let robotJoueur: RobotJoueur | null = null
 
 // Réglages retenus d'une fois sur l'autre dans le navigateur ; au premier lancement, la difficulté B.
-const reglages: { sensibilite: number; volume: number; difficulte: NomDifficulte } = { sensibilite: 1, volume: 0.8, difficulte: 'B' }
+const reglages: { sensibilite: number; volume: number; difficulte: NomDifficulte; legere: boolean } = { sensibilite: 1, volume: 0.8, difficulte: 'B', legere: false }
 try {
   // Seules les valeurs attendues sont reprises : une valeur abîmée dans le navigateur ne doit pas bloquer le jeu.
   const retenus = JSON.parse(localStorage.getItem('canton') ?? '{}') ?? {}
   if (Number.isFinite(retenus.sensibilite)) reglages.sensibilite = retenus.sensibilite
   if (Number.isFinite(retenus.volume)) reglages.volume = Math.min(1, Math.max(0, retenus.volume))
+  reglages.legere = retenus.legere === true
   if (Object.hasOwn(DIFFICULTES, String(retenus.difficulte))) reglages.difficulte = retenus.difficulte
 } catch {
   // Réglages illisibles : on repart de ceux du premier lancement.
@@ -296,6 +297,22 @@ curseurVolume.addEventListener('input', () => {
 })
 afficherVolume()
 
+// Image allégée : moins de points, ni pluie ni lointain. Elle se met seule si le jeu saccade, tant que le joueur n'a pas choisi lui-même.
+const caseLegere = element<HTMLInputElement>('legere')
+const saccade = creerVeille()
+let choisie = reglages.legere
+function alleger(oui: boolean) {
+  reglages.legere = caseLegere.checked = oui
+  affichage.alleger(oui)
+  import('../objets/brancher.ts').then(({ qualite }) => (qualite.reduite = oui), () => {}) // décor absent : déjà dit au chargement
+}
+caseLegere.addEventListener('change', () => {
+  choisie = true
+  alleger(caseLegere.checked)
+  retenir()
+})
+alleger(reglages.legere)
+
 // Souris : verrou du pointeur géré ici plutôt que par PointerLockControls (docs/recherche/three.md § 5).
 // https://developer.mozilla.org/en-US/docs/Web/API/Pointer_Lock_API
 async function capturerSouris() {
@@ -357,8 +374,8 @@ addEventListener('keydown', (e) => {
     if (TOUCHES[e.code] || e.code in CHIFFRES) e.preventDefault()
     return
   }
-  // Tenue depuis l'ouverture : elle ne compte qu'au prochain appui, sinon l'Espace qui passe la descente ferait sauter.
-  if (e.repeat && !tenues.has(e.code)) return e.preventDefault()
+  // Espace tenue depuis l'ouverture : elle ne compte qu'au prochain appui, sinon passer la descente ferait sauter.
+  if (e.code === 'Space' && e.repeat && !tenues.has(e.code)) return e.preventDefault()
   tenues.add(e.code)
   frappees.add(e.code)
   // Une touche chiffre compte une fois par appui : elle achète ou change d'arme au pas suivant.
@@ -608,6 +625,11 @@ function image(instant: number) {
     if (imagePrecedente !== null) {
       vague.images++
       if (instant - imagePrecedente > RETARD_MS) vague.imagesEnRetard++
+      if (saccade(instant - imagePrecedente) && !choisie && !nomRobot && !robot) {
+        choisie = true
+        alleger(true)
+        message = { texte: 'Image allégée : le jeu saccadait (à régler en pause)', fin: partie.etat.pas + PAS_DE_MESSAGE }
+      }
     }
     imagePrecedente = instant
     // Mort : la partie est finie, la souris est rendue et le panneau montre l'écran de fin.

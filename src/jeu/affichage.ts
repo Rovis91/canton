@@ -238,11 +238,12 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
 
   // Taille de rendu imposée (la mesure : 1920 × 1080 quelle que soit la fenêtre) ; sinon celle de la fenêtre.
   let imposee: [number, number] | null = null
+  // 2,3 millions de points au plus : au-delà, une carte graphique de portable passe sous 60 images par seconde (docs/recherche/mesures-objets.md).
+  let plafond = 2.3e6
   let derniereImage = performance.now()
   function ajuster() {
     const [largeur, hauteur] = imposee ?? [innerWidth, innerHeight]
-    // 2,3 millions de points au plus : au-delà, une carte graphique de portable passe sous 60 images par seconde (docs/recherche/mesures-objets.md).
-    moteur.setPixelRatio(imposee ? 1 : Math.min(devicePixelRatio, 2, Math.sqrt(2.3e6 / (largeur * hauteur))))
+    moteur.setPixelRatio(imposee ? 1 : Math.min(devicePixelRatio, 2, Math.sqrt(plafond / (largeur * hauteur))))
     moteur.setSize(largeur, hauteur, false)
     camera.aspect = largeur / hauteur
     camera.updateProjectionMatrix()
@@ -279,6 +280,11 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
     /** Impose la taille du rendu, ou la rend à la fenêtre (null). */
     imposerTaille(taille: [number, number] | null) {
       imposee = taille
+      ajuster()
+    },
+    /** Image allégée : moitié moins de points à dessiner. */
+    alleger(oui: boolean) {
+      plafond = oui ? 1.15e6 : 2.3e6
       ajuster()
     },
     /** Pose une marque là où une balle a touché le décor. */

@@ -29,7 +29,7 @@ const DUREE_VOYAGE = 9 // secondes, du pied de la grue à la brume
 /** Ce que l'affichage lit de la partie. */
 export type EtatDesObjets = Pick<Etat, 'pas' | 'emplacements' | 'bidons' | 'boites' | 'moment'> & { panier: Pick<Etat['panier'], 'arrivee'> }
 
-export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Scene, decor: Pick<Decor, 'emplacements' | 'cassables' | 'bidons'>) {
+export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, decor: Pick<Decor, 'emplacements' | 'cassables' | 'bidons'>) {
   const [{ couches, moyennes, sondes }, modeles, lumiere] = await Promise.all([chargerCommun(moteur), new GLTFLoader().loadAsync(urlMobiles), chargerLumiere(urlCreux)])
   const matiere = creerMatiere(couches, moyennes, { lumiere, pasUv: pasUv(modeles), sondes })
   const racine = new THREE.Group()
