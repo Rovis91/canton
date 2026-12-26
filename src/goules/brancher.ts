@@ -9,13 +9,13 @@ import { chargerCommun } from '../objets/quartier.ts'
 import type { TypeEnnemi } from '../partie/ennemis.ts'
 import { MAX_ENNEMIS } from '../partie/navigation.ts'
 import type { Etat, Evenement } from '../partie/partie.ts'
+import { MESURES } from '../partie/zones.ts'
 import { chargerLumiere } from '../style/images.ts'
 import { creerMatiere, creerOmbre } from '../style/matiere.ts'
 import { creerChute, decrireChute, osAuRepos, preparerChute, type Chute, type Description, type Pose, type Triplet } from './chute.ts'
 import { BUSTE, REGARD, lireRepos, preter, type Couches, type Repos } from './clips.ts'
 import { allure, choisir, origine, type Allure } from './jeu.ts'
 import { individu, parmi, tirage as numeroTire, type Individu } from './tirage.ts'
-import { rayonTete, type Tete } from './zones.ts'
 import { CORPS, PAR_CORPS, rangApparence, tailler, tirerApparences, type NomCorps } from './variantes.ts'
 
 /** Corps gardés, vivants et morts ensemble : trente ennemis au plus sont debout ; dix morts restent au sol. */
@@ -147,8 +147,13 @@ function mettreEnForme(nom: NomCorps, pres: Lu, loin: Lu, axes: Repos, combien: 
   }
 }
 
-/** Le centre de la tête, au-dessus de la base du crâne dans le prolongement du cou (m, pour une goule de taille 1). */
-const CENTRE_TETE = 0.08
+/** Une boule à toucher : son centre depuis les pieds de l'ennemi, dans les axes de la carte, et son rayon (m). */
+export interface Tete {
+  ecart: Triplet
+  rayon: number
+}
+/** Le centre de la tête, au-dessus de la base du crâne dans le prolongement du cou : une demi-fois son rayon. */
+const CENTRE_TETE = 0.5
 
 export async function brancher({ scene, camera, moteur }: Socle): Promise<Module & { tetes(): Map<number, Tete> }> {
   const commun = chargerCommun(moteur)
@@ -450,13 +455,13 @@ export async function brancher({ scene, camera, moteur }: Socle): Promise<Module
       }
     },
 
-    /** La tête de chaque ennemi debout, là où la dernière image l'a dessinée : ce qu'un tir à la tête doit toucher (zones.ts). */
+    /** La tête de chaque ennemi debout, là où la dernière image l'a dessinée : ce qu'un tir à la tête doit toucher. Elle se déplace de 50 cm d'un ennemi et d'un geste à l'autre. */
     tetes(): Map<number, Tete> {
       return new Map(
         [...debout].map(([id, { os, racine, type, individu: { taille } }]) => {
           const [cou, tete] = ['cou', 'tete'].map((nom) => os.get(nom)!.getWorldPosition(new THREE.Vector3())) as [THREE.Vector3, THREE.Vector3]
-          const rayon = rayonTete(type) * taille
-          const centre = tete.clone().add(tete.clone().sub(cou).setLength((CENTRE_TETE / rayonTete('goule')) * rayon))
+          const rayon = MESURES[type].tete.rayon * taille
+          const centre = tete.clone().add(tete.clone().sub(cou).setLength(CENTRE_TETE * rayon))
           return [id, { ecart: centre.sub(racine.position).toArray(), rayon }]
         }),
       )
