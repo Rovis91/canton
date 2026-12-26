@@ -2,45 +2,40 @@
 #
 #   "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python outils/blender/decor/fabriquer.py
 #   -- --destruction 0.9            de 0 (vieilli) à 1 (ravagé)
-#   -- --sans-lumiere               géométrie seule, sans recuire l'image de lumière
-#   -- --lumiere 4096 --passes 128 --qualite 60   finesse et compression de l'image de lumière
-# matieres.py doit avoir tourné avant (il écrit couches.json). usure, teinte et obscurité ne demandent pas de relancer : la page les règle.
+#   -- --sans-lumiere --sans-sondes géométrie seule, sans recuire l'image de lumière ni les sondes (sondes : la lumière pour ce qui bouge)
+#   -- --lumiere 4096 --passes 64 --qualite 60   finesse et compression de l'image de lumière
+# style/matieres.py doit avoir tourné avant (il écrit moyennes.json). Style : src/style/style.json. usure, teinte et obscurité ne demandent pas de relancer : la page les règle.
 #
 # Produit dans src/objets/modeles/ : quartier.glb (chaque modèle une seule fois, sous son nom ; format : glb.py), lumiere.webp (l'image de
-# lumière de tout le quartier) et quartier.json (chaque pose et son rectangle de lumière, les volumes simples, les fiches et leurs vues).
+# lumière de tout le quartier), sondes.webp et quartier.json (chaque pose et son rectangle de lumière, les volumes simples, les fiches et leurs vues).
 import bpy, importlib, json, math, os, sys, time
 import numpy as np
 from mathutils import Matrix, Vector
 
 T0 = time.time()
 ICI = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, ICI)
+sys.path[:0] = [ICI, os.path.join(ICI, '..', 'style')]
 sys.dont_write_bytecode = True
 import quartier as Q                                            # noqa: E402
+from cuisson import BLENDER, cuire, eclairer, maillage, preparer, sonder  # noqa: E402
 from glb import ecrire                                          # noqa: E402
 from kit import bruit, chartes, plier, ranger                   # noqa: E402
-from teintes import NOMS_TEINTES, TEINTES, lineaire              # noqa: E402
+from reglages import ARGS, COUCHES, LUMIERE, NOMS_TEINTES, RANGS, option  # noqa: E402
 
 RACINE = os.path.normpath(os.path.join(ICI, '..', '..', '..', 'src', 'objets'))
-ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-option = lambda nom, defaut: type(defaut)(ARGS[ARGS.index(nom) + 1]) if nom in ARGS else defaut
 D = option('--destruction', 0.9)
-TAILLE, PASSES, QUALITE = option('--lumiere', 4096), option('--passes', 128), option('--qualite', 60)
+TAILLE, PASSES = option('--lumiere', LUMIERE['image']['taille']), option('--passes', LUMIERE['image']['passes'])
 SORTIE = option('--sortie', os.path.join(RACINE, 'modeles'))
-MATIERES = json.load(open(os.path.join(RACINE, 'images', 'couches.json'), encoding='utf8'))
-RANGS = {c['nom']: i for i, c in enumerate(MATIERES['couches'])}
 MODULES = [importlib.import_module(m) for m in ('objets', 'batiments', 'objets_rue', 'objets_maison')]
 FABRIQUES = {nom: f for m in MODULES for nom, f in m.OBJETS.items()}
 FICHES = [f for m in MODULES for f in m.FICHES]
-# Le ciel couvert, un soleil voilé du sud-est assez bas pour entrer sous l'arcade ; tout est baissé pour ne pas saturer l'image.
-CIEL, SOLEIL, EXPOSITION = ((0.72, 0.80, 0.74), 1.0), ((1.0, 0.95, 0.82), 1.5), 0.62
 PAS, PAS_UV = 1 / 1024, 1 / 512
+# Au milieu des cases d'un mètre : les murs du plan sont sur les mètres ronds, un corps qui les longe ne prend donc pas le jour de l'autre côté.
+SONDES = {'debut': [-0.5, -0.5], 'nombre': [122, 118]}
 # La finesse de lumière de ce qui est loin, haut, mince ou touffu, en part de celle des autres.
 SECONDAIRE = {'herbe': 0.35, 'fougere': 0.35, 'mousse-fougeres': 0.35, 'lierre': 0.4, 'bambou': 0.4, 'liane': 0.4, 'arbuste': 0.5, 'banian': 0.5, 'arbre': 0.5, 'figuier': 0.6, 'cable': 0.2, 'fils': 0.3, 'grue': 0.5, 'bord': 0.6,
               'tour-pret': 0.25, 'toit': 0.3, 'toit-latte': 0.4, 'toit-creve': 0.5, 'terrasse': 0.8, 'poutre-bois': 0.5, 'corniche': 0.6, 'caisses': 0.65, 'maison-planches': 0.7, 'maison-porte': 0.7,
               'maison-muree': 0.7, 'maison-eventree': 0.7, 'plancher-a': 0.8, 'plancher-b': 0.8, 'etage-enduit-verres': 0.85, 'jambage': 0.6, 'linteau-a': 0.6, 'linteau-b': 0.6}
-BLENDER = np.array(((1, 0, 0), (0, 0, -1), (0, 1, 0)), np.float32)      # (x, y, z) du jeu → (x, -z, y) de Blender
-
 
 def tableaux(o):
     """Un objet en tableaux, un rang par coin de triangle : positions (jeu), uv, rangs de matière et de teinte, couleurs."""
@@ -51,7 +46,7 @@ def tableaux(o):
     assert len(P) and np.isfinite(P).all() and np.isfinite(uv).all(), o.nom
     ch, bas, tailles = chartes(o)
     # La matière se répète : une charte loin de l'origine revient près de zéro, d'un nombre entier de répétitions.
-    metres = np.array([c['metres'] for c in MATIERES['couches']])[mat[:, 0]][:, None]
+    metres = np.array([c['metres'] for c in COUCHES.values()])[mat[:, 0]][:, None]
     ch3 = np.repeat(np.array(ch), 3)
     base = np.array(bas, np.float32)[ch3]
     return {'P': P, 'uv': uv - np.round(base / metres) * metres, 'uv0': uv - base, 'mat': mat, 'col': col, 'ch': ch3, 'tailles': tailles}
@@ -61,70 +56,6 @@ def deplacer(P, p):
     a = math.radians(p.cap)
     R = np.array(((math.cos(a), 0, math.sin(a)), (0, 1, 0), (-math.sin(a), 0, math.cos(a))), np.float32)
     return P * np.array(p.etire, np.float32) @ R.T + np.array((p.x, p.y, p.z), np.float32)
-
-
-def maillage(nom, P, uv=None):
-    """Triangles séparés → maillage Blender, par blocs (un quartier entier fait des millions de coins)."""
-    me, n = bpy.data.meshes.new(nom), len(P)
-    me.vertices.add(n); me.loops.add(n); me.polygons.add(n // 3)
-    me.vertices.foreach_set('co', (P @ BLENDER.T).astype(np.float32).ravel())
-    me.loops.foreach_set('vertex_index', np.arange(n, dtype=np.int32))
-    me.polygons.foreach_set('loop_start', np.arange(0, n, 3, dtype=np.int32))
-    if uv is not None:
-        me.uv_layers.new(name='UVLumiere').data.foreach_set('uv', uv.astype(np.float32).ravel())
-    me.update()
-    o = bpy.data.objects.new(nom, me)
-    bpy.context.scene.collection.objects.link(o)
-    return o
-
-
-def matiere_de_cuisson(nom, c, image):
-    m = bpy.data.materials.new(nom)
-    b = m.node_tree.nodes['Principled BSDF']
-    b.inputs['Base Color'].default_value = (*[min(0.8, float(v)) for v in c], 1)
-    b.inputs['Roughness'].default_value = 1.0
-    t = m.node_tree.nodes.new('ShaderNodeTexImage')
-    t.image = image
-    m.node_tree.nodes.active = t
-    return m
-
-
-def cuire(scene, ob, mats, TAILLE=TAILLE, nom='lumiere.webp', creux=False):
-    """Tout le quartier en une seule cuisson : lumière du ciel et du soleil, rebonds compris, sans la couleur des matières. `creux` : un jour
-    égal de partout, pour ce qui tourne dans la main ; il ne reste que l'ombre des recoins."""
-    image = bpy.data.images.new('lumiere', TAILLE, TAILLE, alpha=False, float_buffer=True)
-    paires, rang = np.unique(mats, axis=0, return_inverse=True)
-    noms = list(RANGS)
-    fond = scene.world.node_tree.nodes['Background']
-    for a, b in paires:
-        h = TEINTES[NOMS_TEINTES[int(b)]]
-        ob.data.materials.append(matiere_de_cuisson('%s.%d' % (noms[int(a)], b), lineaire(h) if h else MATIERES['moyennes'][noms[int(a)]], image))
-    ob.data.polygons.foreach_set('material_index', rang.ravel().astype(np.int32))
-    # Autour : l'eau et le sol au loin renvoient un peu de lumière, sans être dans l'image.
-    autour = [('eau', (0.03, 0.05, 0.045), (-60, 180, -100, 1.9, -0.8))] + [('loin', (0.16, 0.17, 0.14), c) for c in ((-60, 4, 2, 180, -0.3), (116, 180, 2, 180, -0.3), (4, 116, 119, 180, -0.3))]
-    for sorte, c, (x0, x1, z0, z1, y) in [] if creux else autour:
-        q = maillage(sorte, np.array([(x0, y, z1), (x1, y, z1), (x1, y, z0), (x0, y, z1), (x1, y, z0), (x0, y, z0)], np.float32))
-        q.data.materials.append(matiere_de_cuisson(sorte, c, image))
-    fond.inputs[0].default_value, fond.inputs[1].default_value = ((1, 1, 1, 1), 0.8) if creux else ((*CIEL[0], 1), CIEL[1] * EXPOSITION)
-    s = bpy.data.lights.new('soleil', 'SUN')
-    s.color, s.energy, s.angle = SOLEIL[0], 0 if creux else SOLEIL[1] * EXPOSITION, math.radians(9)
-    so = bpy.data.objects.new('soleil', s)
-    scene.collection.objects.link(so)
-    so.rotation_euler = Vector(BLENDER @ np.array((0.62, 0.72, -0.60))).to_track_quat('Z', 'Y').to_euler()
-    bpy.ops.object.select_all(action='DESELECT')
-    ob.select_set(True)
-    bpy.context.view_layer.objects.active = ob
-    bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='IMAGE_TEXTURES', uv_layer='UVLumiere', margin=2, use_clear=True)
-    px = np.empty(TAILLE * TAILLE * 4, np.float32)
-    image.pixels.foreach_get(px)
-    lum = px.reshape(-1, 4)[:, :3].max(1)
-    scene.render.image_settings.file_format, scene.render.image_settings.color_mode, scene.render.image_settings.quality = 'WEBP', 'RGB', QUALITE
-    chemin = os.path.join(SORTIE, nom)
-    image.save_render(chemin, scene=scene)
-    if '--brut' in sys.argv:                                 # une copie sans perte, pour essayer d'autres compressions sans recuire
-        scene.render.image_settings.file_format = 'PNG'
-        image.save_render(chemin[:-5] + '.png', scene=scene)
-    print('lumiere : %d %% des pixels, moyenne %.3f, part >= 1 : %.3f %%, %d octets (%.0f s)' % (100 * (lum > 0).mean(), lum[lum > 0].mean(), 100 * (lum >= 1).mean(), os.path.getsize(chemin), time.time() - T0), flush=True)
 
 
 # Là où le calcul choisit mal : l'œil et ce qu'il regarde, à la main.
@@ -225,30 +156,6 @@ def emplacements(poses, tables, faits):
     print('%d emplacements a demander a la carte' % len(liste), flush=True)
 
 
-def preparer(passes):
-    """Une scène vide, prête à cuire sur la carte graphique si elle est là, sinon sur le processeur : même image au grain près."""
-    scene = bpy.context.scene
-    for o in list(scene.objects):
-        bpy.data.objects.remove(o)
-    os.makedirs(SORTIE, exist_ok=True)
-    scene.render.engine = 'CYCLES'
-    scene.cycles.samples, scene.cycles.use_denoising, scene.cycles.seed = passes, True, 7
-    scene.view_settings.view_transform = 'Standard'
-    prefs = bpy.context.preferences.addons['cycles'].preferences
-    for t in ('OPTIX', 'CUDA', 'HIP', 'ONEAPI', 'METAL'):
-        try:
-            prefs.compute_device_type = t
-            prefs.refresh_devices()
-            if any(a.type == t for a in prefs.devices):
-                for a in prefs.devices:
-                    a.use = a.type == t
-                scene.cycles.device = 'GPU'
-                break
-        except TypeError:
-            pass
-    return scene
-
-
 def finesse(tables, noms_poses, taille, bas, haut):
     """La plus grande finesse (pixels par mètre) qui laisse tenir toutes les poses dans le carré : (plis par modèle, places, finesse)."""
     bon = None
@@ -299,10 +206,13 @@ def principal():
     ob = maillage('quartier', P, L)
     vues = regarder(scene, tables, poses, debuts)
     print('%d vues, les moins bonnes : %s (%.0f s)' % (len(vues), sorted((v[2], k) for k, v in vues.items())[:8], time.time() - T0), flush=True)
+    eclairer(scene)
+    if '--sans-sondes' not in ARGS:
+        sonder(scene, SONDES['debut'], SONDES['nombre'], os.path.join(SORTIE, 'sondes.webp'))
     if '--sans-lumiere' not in ARGS:
         neutre = NOMS_TEINTES.index('peinture')
         mats = np.concatenate([np.where(tables[p.objet]['mat'][::3] == (-1, neutre), NOMS_TEINTES.index(p.peinture or 'peinture'), tables[p.objet]['mat'][::3]) if p.peinture else tables[p.objet]['mat'][::3] for p in poses])
-        cuire(scene, ob, mats)
+        cuire(scene, ob, mats, TAILLE, os.path.join(SORTIE, 'lumiere.webp'))
 
     glb = os.path.join(SORTIE, 'quartier.glb')
     taille = lambda nom: np.array(plis[nom][1], np.float32)
@@ -311,8 +221,7 @@ def principal():
     rang = {nom: i for i, nom in enumerate(noms)}
     r4 = lambda v: round(float(v), 4)
     donnees = {
-        'destruction': D, 'exposition': EXPOSITION, 'pixelsParMetre': round(dens, 1),
-        'teintes': [None if h is None else [round(v, 4) for v in lineaire(h)] for h in TEINTES.values()],
+        'destruction': D, 'pixelsParMetre': round(dens, 1), 'sondes': SONDES,
         'zones': zones,
         'objets': {nom: {'triangles': len(o.tris), 'volumes': o.volumes} for nom, o in faits.items()},
         # Une pose : rang de l'objet, x, y, z, cap, étirement (3), rang de la teinte de l'enduit, rectangle de lumière (x, y, large, haut ; origine en haut).

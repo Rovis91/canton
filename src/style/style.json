@@ -1,0 +1,91 @@
+{
+  "lisez": "Le style commun de Canton : ce fichier fixe l'aspect de tout ce qui se voit. Notice : docs/STYLE.md. Une seule session le modifie (décor et armes) ; les autres le lisent. On ajoute une teinte ou une matière à la fin de sa liste, jamais au milieu : les modèles retiennent leur rang.",
+  "formes": {
+    "lisez": "ecart : distance en mm entre une rondeur et les plats qui l'imitent, pour 95 % (ecart) puis la moitié (ecartMedian) des arêtes douces. angleRond : au-delà de cet angle en degrés, l'arête est voulue vive. triangles : par fichier pour un personnage, par arme entière pour une arme, par modèle pour le décor. finesse : points d'image par mètre de surface, au moins ; etirement : combien de fois l'image peut être plus tirée dans un sens que dans l'autre. personnage : vu de près ; personnage-loin : le même corps au-delà de 8 m.",
+    "angleRond": 75,
+    "arete": 0.02,
+    "cotesTube": 6,
+    "cotesTour": 12,
+    "genres": {
+      "decor": { "ecart": 45, "ecartMedian": 15, "triangles": [2, 13000], "finesse": 240, "etirement": 5 },
+      "arme": { "ecart": 2, "ecartMedian": 0.6, "triangles": [2000, 6000], "finesse": 900, "etirement": 2 },
+      "personnage": { "ecart": 1.5, "ecartMedian": 0.8, "triangles": [6000, 12000], "finesse": 700, "etirement": 2 },
+      "personnage-loin": { "ecart": 5, "ecartMedian": 2.5, "triangles": [2000, 3500], "finesse": 500, "etirement": 2.5 }
+    }
+  },
+  "textures": {
+    "lisez": "taille : côté d'une image de matière, en points. metres : largeur du monde couverte par une répétition. dessous : la matière que l'usure met à nu, sur la part nu au plus.",
+    "taille": 768,
+    "qualite": 60,
+    "couches": {
+      "enduit": { "metres": 2.0, "dessous": "brique", "nu": 0.48 },
+      "brique": { "metres": 2.0, "dessous": "vase", "nu": 0.10 },
+      "beton": { "metres": 2.0, "dessous": "dalle", "nu": 0.25 },
+      "bois": { "metres": 1.2, "dessous": "ecorce", "nu": 0.25 },
+      "tole": { "metres": 1.6, "dessous": "rouille", "nu": 0.85 },
+      "tuile": { "metres": 1.2, "dessous": "vase", "nu": 0.15 },
+      "rouille": { "metres": 1.5, "dessous": "rouille", "nu": 0.0 },
+      "dalle": { "metres": 2.0, "dessous": "vase", "nu": 0.25 },
+      "vase": { "metres": 2.4, "dessous": "vase", "nu": 0.0 },
+      "mousse": { "metres": 1.0, "dessous": "mousse", "nu": 0.0 },
+      "toile": { "metres": 1.6, "dessous": "vase", "nu": 0.30 },
+      "verre": { "metres": 1.0, "dessous": "vase", "nu": 0.30 },
+      "feuille": { "metres": 1.0, "dessous": "feuille", "nu": 0.0 },
+      "ecorce": { "metres": 1.0, "dessous": "ecorce", "nu": 0.0 },
+      "vannerie": { "metres": 1.0, "dessous": "vase", "nu": 0.15 },
+      "acier": { "metres": 0.8, "dessous": "rouille", "nu": 0.35 },
+      "faience": { "metres": 1.0, "dessous": "enduit", "nu": 0.22 },
+      "peau": { "metres": 0.7, "dessous": "plaque", "nu": 0.70 },
+      "plaque": { "metres": 0.5, "dessous": "peau", "nu": 0.12 },
+      "coton": { "metres": 0.5, "dessous": "peau", "nu": 0.12 },
+      "cheveux": { "metres": 0.4, "dessous": "cheveux", "nu": 0.0 }
+    }
+  },
+  "lumiere": {
+    "lisez": "Tout est cuit d'avance, sauf l'éclair des tirs. Ce qui ne bouge pas lit l'image de lumière du quartier ; ce qui bouge lit son image de creux (l'ombre de ses propres plis) multipliée par les sondes (la lumière du lieu où il est). Aucune lumière three.js, aucune ombre portée : une tache sombre et floue sous chaque corps (ombreAuSol, en mètres).",
+    "ciel": { "couleur": [0.72, 0.80, 0.74], "force": 1.0 },
+    "soleil": { "couleur": [1.0, 0.95, 0.82], "force": 1.5, "etendue": 9, "vers": [0.62, 0.72, -0.60] },
+    "exposition": 0.62,
+    "image": { "taille": 4096, "passes": 64, "qualite": 60 },
+    "creux": { "force": 0.8, "passes": 256, "taille": { "arme": 1024, "personnage": 512 } },
+    "sondes": { "pas": 1.0, "niveaux": [0.5, 1.7, 5.0, 6.2] },
+    "sansSondes": { "bas": [0.42, 0.46, 0.42], "haut": [1.10, 1.12, 1.0], "vers": [0.35, 1.0, 0.25] },
+    "ombreAuSol": { "rayon": 0.45, "force": 0.6 },
+    "plancher": [0.020, 0.026, 0.022]
+  },
+  "shader": {
+    "lisez": "Une seule matière pour tout (src/style/matiere.ts). usure, vert, obscurite : les réglages choisis par le porteur, les mêmes pour tout ce qui est à l'écran. etalonnage : le ton final, une paire par réglage (vert à 0, vert à 1).",
+    "usure": 1,
+    "vert": 0.5,
+    "obscurite": 0.4,
+    "crue": 1.1,
+    "gain": 1.55,
+    "etalonnage": {
+      "saturation": [0.96, 0.62],
+      "ombre": [0.72, 1.06, 0.86],
+      "clair": [0.90, 1.03, 0.86],
+      "voile": [[0.0028, 0.0028, 0.0028], [0.0012, 0.0045, 0.0028]],
+      "epaule": 0.18
+    }
+  },
+  "palette": {
+    "peinture": "#D0D0B8", "brut": null, "ivoire": "#D0D0B8", "jade": "#587A6B", "ocre": "#B79E74", "charbon": "#39433F", "rouille": "#7D4A36", "acier": "#8E9693",
+    "brun": "#6B5A47", "vert": null, "herbe": "#7F8A4C", "orange": "#E2671F", "corde": "#C9B383", "neuf": "#D9BF86", "pourri": "#6E6A52",
+    "ciment": "#9BA39B", "laque": "#6B3B2E", "bambou": "#9A8A5C", "bambou-vif": "#7F9450", "terre": "#7A5638", "argile": "#7F604C",
+    "verre-bleu": "#41626F", "verre-vert": "#4C6E56", "verre-jaune": "#8F7D48", "verre-rouge": "#6E382F",
+    "cuivre": "#8A5A3C", "vert-de-gris": "#5E8F7E", "email": "#D3D5C8", "laiton": "#8C7440", "bleui": "#2C3236", "noyer": "#553A27", "cuir": "#5B3B28",
+    "papier": "#B3A588", "indigo": "#3B4A5C", "drap": "#5F6858", "porcelaine": "#C6CEC6", "kaki": "#6A6B4C",
+    "peau-grise": "#8E8973", "peau-plombee": "#6F7263", "coton-noir": "#34373C", "coton-ecru": "#A39A82", "coton-vert": "#4F5A49", "cheveux-noirs": "#2B2A27"
+  },
+  "budgets": {
+    "lisez": "En octets compressés (gzip). total : le jeu entier, cahier § 6.",
+    "total": 15000000,
+    "matieres": 4500000,
+    "decor": 3200000,
+    "lumiere": 3200000,
+    "arme": 80000,
+    "personnage": 400000,
+    "personnage-loin": 150000,
+    "image": 120000
+  }
+}

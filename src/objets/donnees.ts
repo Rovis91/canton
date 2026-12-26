@@ -1,12 +1,6 @@
 // Ce que les scripts Blender écrivent à côté des modèles (outils/blender/decor/), et le classement des fiches montrées au porteur.
-export interface Couche {
-  nom: string
-  /** Largeur du monde couverte par une répétition de l'image. */
-  metres: number
-  /** Rang de la matière mise à nu par l'usure, et part de la surface qu'elle peut gagner. */
-  dessous: number
-  nu: number
-}
+import style from '../style/style.json'
+
 export type Trio = [number, number, number]
 export interface Volume {
   centre: Trio
@@ -27,8 +21,8 @@ export interface Fiche {
 }
 export interface Quartier {
   destruction: number
-  exposition: number
-  teintes: (number[] | null)[]
+  /** La grille des sondes : son coin (x, z), et leur nombre sur ces deux axes. */
+  sondes: { debut: number[]; nombre: number[] }
   /** Les trouées de lumière et les points d'eau où la verdure prend : x, z, rayon. */
   zones: Trio[]
   objets: Record<string, { triangles: number; volumes: Volume[] }>
@@ -51,8 +45,6 @@ export interface Arme {
   pieces: Record<string, Piece>
 }
 export interface Armes {
-  exposition: number
-  teintes: (number[] | null)[]
   armes: Record<string, Arme>
   fiches: Omit<Fiche, 'oeil' | 'cible'>[]
 }
@@ -88,4 +80,4 @@ export const VUES: Record<string, { oeil: Trio; cible: Trio }> = {
 }
 
 /** Les réglages de départ voulus par le porteur : usure à fond (la destruction, au maximum aussi, est dans les modèles). */
-export const DEPART = { usure: 1, vert: 0.5, obscurite: 0.4 }
+export const DEPART = { usure: style.shader.usure, vert: style.shader.vert, obscurite: style.shader.obscurite }

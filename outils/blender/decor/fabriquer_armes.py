@@ -7,16 +7,19 @@
 import json, math, os, sys
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+ICI = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [ICI, os.path.join(ICI, '..', 'style')]
 sys.dont_write_bytecode = True
 import fabriquer as F                                           # noqa: E402
 from armes import ARMES, FICHES, OBJETS                          # noqa: E402
+from cuisson import cuire, eclairer, maillage, preparer          # noqa: E402
+from reglages import LUMIERE                                     # noqa: E402
 
-TAILLE, PAS, PAS_UV, CREUX = 1024, 1 / 20000, 1 / 8192, 0.8       # une arme se regarde à 40 cm : cinquante fois plus fin que le décor
+TAILLE, PAS, PAS_UV = LUMIERE['creux']['taille']['arme'], 1 / 20000, 1 / 8192       # une arme se regarde à 40 cm : cinquante fois plus fin que le décor
 
 
 def principal():
-    scene = F.preparer(256)
+    scene = preparer(LUMIERE['creux']['passes'])
     pieces = [n for a in ARMES.values() for n in a['pieces']]
     tables = {n: F.tableaux(OBJETS[n](0)) for n in pieces}
     plis, places, dens = F.finesse(tables, pieces, TAILLE, 60.0, 6000.0)
@@ -27,11 +30,12 @@ def principal():
         for n, p in a['pieces'].items():
             P.append(tables[n]['P'] + np.array(p['place'], np.float32) + np.array((3.0 * k, 0, 0), np.float32))
         k += 1
-    ob = F.maillage('armes', np.concatenate(P), np.concatenate([tables[n]['lum'] for n in pieces]))
-    F.cuire(scene, ob, np.concatenate([tables[n]['mat'][::3] for n in pieces]), TAILLE, 'armes.webp', creux=True)
+    ob = maillage('armes', np.concatenate(P), np.concatenate([tables[n]['lum'] for n in pieces]))
+    eclairer(scene, creux=True)
+    cuire(scene, ob, np.concatenate([tables[n]['mat'][::3] for n in pieces]), TAILLE, os.path.join(F.SORTIE, 'armes.webp'))
     n = F.ecrire(os.path.join(F.SORTIE, 'armes.glb'), {n: {'P': t['P'], 'uv': t['uv'], 'lum': np.array((0, 1)) + t['lum'] * (1, -1), 'mat': t['mat'], 'col': t['col']} for n, t in tables.items()}, PAS, PAS_UV)
     with open(os.path.join(F.SORTIE, 'armes.json'), 'w', encoding='utf8', newline='\n') as f:
-        json.dump({'exposition': CREUX, 'teintes': [None if h is None else [round(v, 4) for v in F.lineaire(h)] for h in F.TEINTES.values()], 'armes': ARMES, 'fiches': FICHES}, f, ensure_ascii=False, separators=(',', ':'))
+        json.dump({'armes': ARMES, 'fiches': FICHES}, f, ensure_ascii=False, separators=(',', ':'))
     print('armes.glb : %d pieces, %d triangles, %d sommets, %.0f pixels par metre' % (len(pieces), sum(len(t['P']) // 3 for t in tables.values()), n, dens), flush=True)
 
 

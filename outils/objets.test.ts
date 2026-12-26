@@ -5,7 +5,7 @@ import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
 import { expect, test } from 'vitest'
 import { avancer, DUREES } from '../src/objets/armes.ts'
 import { DEPART, lieuDe, ORDRE_DES_LIEUX, type Armes, type Quartier, type Trio } from '../src/objets/donnees.ts'
-import { dessinerZones } from '../src/objets/matiere.ts'
+import { dessinerZones, ETALONNAGE, MASQUES, TEINTES } from '../src/style/matiere.ts'
 
 const lire = (chemin: string) => readFileSync(new URL(`../${chemin}`, import.meta.url))
 const json = <T>(chemin: string) => JSON.parse(lire(chemin).toString()) as T
@@ -15,7 +15,6 @@ const glb = (chemin: string) => {
 }
 const quartier = json<Quartier>('src/objets/modeles/quartier.json')
 const armes = json<Armes>('src/objets/modeles/armes.json')
-const couches = json<{ couches: unknown[] }>('src/objets/images/couches.json').couches.length
 const noms = Object.keys(quartier.objets)
 const fiches = [...quartier.fiches, ...armes.fiches]
 
@@ -41,11 +40,11 @@ test('réglages voulus par le porteur : destruction et usure à fond', () => {
   expect(DEPART.usure).toBe(1)
 })
 
-function verifier(nom: string, g: THREE.BufferGeometry, teintes: number) {
+function verifier(nom: string, g: THREE.BufferGeometry) {
   for (const a of ['uv', 'uv1', 'uv2', 'color']) expect(g.getAttribute(a), `${nom}.${a}`).toBeDefined()
   const [lumiere, rangs] = [g.getAttribute('uv1'), g.getAttribute('uv2')]
   for (let i = 0; i < rangs.count; i++) {
-    if (rangs.getX(i) >= couches || rangs.getY(i) >= teintes) throw new Error(`${nom} : matière ${rangs.getX(i)}, teinte ${rangs.getY(i)}`)
+    if (rangs.getX(i) >= MASQUES || rangs.getY(i) >= TEINTES.length) throw new Error(`${nom} : matière ${rangs.getX(i)}, teinte ${rangs.getY(i)}`)
     if (Math.min(lumiere.getX(i), lumiere.getY(i)) < 0 || Math.max(lumiere.getX(i), lumiere.getY(i)) > 1) throw new Error(`${nom} : hors de son rectangle de lumière`)
   }
 }
@@ -56,7 +55,7 @@ test('le quartier : chaque modèle est posé et porte ce que la page lit', async
   for (const nom of noms) {
     const g = (scene.getObjectByName(nom) as THREE.Mesh).geometry
     expect(g.index!.count / 3, nom).toBe(quartier.objets[nom]!.triangles)
-    verifier(nom, g, quartier.teintes.length)
+    verifier(nom, g)
   }
   expect((scene.userData as { pasUv: number }).pasUv).toBeGreaterThan(0)
 })
@@ -91,7 +90,7 @@ test('O3 : les volumes simples sont ceux du plan, à 5 cm près', () => {
 
 test('O5 : même sans aucune lumière, le ton final laisse 8 sur 255', () => {
   // La mesure sur capture est dans docs/recherche/mesures-objets.md ; ici, le voile constant du programme, aux deux bouts de la teinte.
-  const voile = /e \+= mix\(vec3\(([^)]+)\), vec3\(([^)]+)\), vert\)/.exec(lire('src/objets/matiere.ts').toString())!
+  const voile = /e \+= mix\(vec3\(([^)]+)\), vec3\(([^)]+)\), vert\)/.exec(ETALONNAGE)!
   for (const v of voile.slice(1)) {
     const [r, g, b] = v.split(',').map(Number)
     expect((0.2126 * r! + 0.7152 * (g ?? r!) + 0.0722 * (b ?? r!)) * 12.92 * 255).toBeGreaterThan(8)
@@ -110,7 +109,7 @@ test('la verdure suit l’eau et les zones ; la pluie connaît les toits', () =>
 test('les armes : chaque pièce existe, bouge pendant son geste et revient à sa place', async () => {
   const { scene } = await glb('src/objets/modeles/armes.glb')
   for (const [nom, arme] of Object.entries(armes.armes)) {
-    for (const piece of Object.keys(arme.pieces)) verifier(piece, (scene.getObjectByName(piece) as THREE.Mesh).geometry, armes.teintes.length)
+    for (const piece of Object.keys(arme.pieces)) verifier(piece, (scene.getObjectByName(piece) as THREE.Mesh).geometry)
     for (const geste of ['tir', 'recharge'] as const) {
       const duree = DUREES[nom]![geste]
       const bouge = new Map<string, number>()

@@ -1,4 +1,4 @@
-# Le kit de construction du décor : des surfaces rangées en « chartes », chacune dépliée à plat en mètres.
+# Le kit de construction du décor et des armes : des surfaces rangées en « chartes », chacune dépliée à plat en mètres.
 #
 # Repère du jeu partout : x vers l'est, y vers le haut, z vers le sud, en mètres. Un objet est dessiné autour de son pied (0, 0, 0),
 # sa face principale vers +z. Chaque coin de face porte : TEXCOORD_0 (mètres, pour la matière), TEXCOORD_1 (place dans l'image de
@@ -6,6 +6,7 @@
 # la page : 0,5 est neutre ; une usure à 0 veut dire « neuf ».
 import math, random
 from mathutils import Matrix, Vector
+from reglages import FORMES
 
 NEUF = 0.0
 V = Vector
@@ -128,7 +129,7 @@ class Rep:
                 a, b, d = b, b + d - a, a
             self.rect(a, b, d, pas, ton=0.06 if f == 'h' else -0.05 if f == 'b' else 0)
 
-    def bloc(self, u0, u1, y0, y1, w0, w1, c=0.02, faces='frgdhb', pas=None):
+    def bloc(self, u0, u1, y0, y1, w0, w1, c=FORMES['arete'], faces='frgdhb', pas=None):
         """Boîte aux arêtes cassées de c mètres : l'arête prend un liseré clair et usé, elle se lit de loin."""
         x, y, z = (u0, u1), (y0, y1), (w0, w1)
         axes = {'f': (2, 1, 0, 1), 'r': (2, 0, 0, 1), 'd': (0, 1, 2, 1), 'g': (0, 0, 2, 1), 'h': (1, 1, 0, 2), 'b': (1, 0, 0, 2)}
@@ -171,7 +172,7 @@ class Rep:
                 for t in ((P[k], R[k], R[l]), (P[k], R[l], P[l])):
                     self.tri(ch, t, [uv(p) for p in t], (ux,) * 3, ton=0.12)
 
-    def tube(self, pts, r, n=6, bouts=False, souple=None, usure=None):
+    def tube(self, pts, r, n=FORMES['cotesTube'], bouts=False, souple=None, usure=None):
         """Tuyau le long d'une ligne ; r : rayon, ou un rayon par point. Une charte par tuyau, déroulée (v le long)."""
         P = [V(p) for p in pts]
         rs = r if isinstance(r, (list, tuple)) else [r] * len(P)
@@ -202,7 +203,7 @@ class Rep:
             self.poly([pt(0, k) for k in range(n)])
             self.poly([pt(len(P) - 1, n - 1 - k) for k in range(n)])
 
-    def tour(self, profil, n=12, arc=1.0):
+    def tour(self, profil, n=FORMES['cotesTour'], arc=1.0):
         """Forme tournée autour de y : profil = [(rayon, y)] de bas en haut, vue du dehors."""
         ch, L = self.charte(), [0]
         for (a, b), (c, d) in zip(profil, profil[1:]):

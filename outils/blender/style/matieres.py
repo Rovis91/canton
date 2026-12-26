@@ -1,20 +1,22 @@
-# Les matières du décor, fabriquées par calcul (aucune photo) : une image de couleur et un relief par matière, plus trois masques.
+# Les matières de tout le jeu, fabriquées par calcul (aucune photo) : une image de couleur et un relief par matière, plus trois masques.
 #
-#   "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python outils/blender/decor/matieres.py
+#   "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python outils/blender/style/matieres.py
 #   ... -- --taille 1024 --controle <dossier>     autre finesse ; planche de contrôle en PNG
 #
-# Produit dans src/objets/images/ : couches.webp (couleurs empilées, une matière sous l'autre), reliefs.webp (reliefs puis masques,
-# en gris, sur deux colonnes) et couches.json (l'ordre, l'échelle et la couche du dessous de chaque matière). Toute image se répète sans raccord.
+# Produit dans src/style/images/ : couches.webp (couleurs empilées, une matière sous l'autre), reliefs.webp (reliefs puis masques, en
+# gris, sur deux colonnes) et moyennes.json. L'ordre, l'échelle et la couche du dessous sont dans src/style/style.json. Une image WebP ne
+# dépasse pas 16 383 points : 21 matières de 768 est le maximum. Toute image se répète sans raccord.
 # L'usure, la mousse et la ligne de crue ne sont pas peintes ici : la page les calcule en direct à partir des masques.
 import bpy, json, os, sys
 import numpy as np
 
-ICI = os.path.dirname(os.path.abspath(__file__))
-SORTIE = os.path.normpath(os.path.join(ICI, '..', '..', '..', 'src', 'objets', 'images'))
-ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-option = lambda nom, defaut: type(defaut)(ARGS[ARGS.index(nom) + 1]) if nom in ARGS else defaut
-N = option('--taille', 768)
-QUALITE = option('--qualite', 60)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.dont_write_bytecode = True
+from reglages import COUCHES, RACINE, TEXTURES, option          # noqa: E402
+
+SORTIE = os.path.join(RACINE, 'src', 'style', 'images')
+N = option('--taille', TEXTURES['taille'])
+QUALITE = option('--qualite', TEXTURES['qualite'])
 Y, X = np.mgrid[0:N, 0:N] / N                                   # y vers le bas, comme l'image
 
 
@@ -282,15 +284,61 @@ def faience():
     return finir(melange(c, plein('#4C5047'), np.clip(0.8 * joint + 0.7 * f, 0, 1)), h, 0.9)
 
 
-# nom : (fabrique, mètres couverts par l'image, matière du dessous, part mise à nu quand l'usure est à fond)
-COUCHES = {
-    'enduit': (enduit, 2.0, 'brique', 0.48), 'brique': (brique, 2.0, 'vase', 0.10), 'beton': (beton, 2.0, 'dalle', 0.25),
-    'bois': (bois, 1.2, 'ecorce', 0.25), 'tole': (tole, 1.6, 'rouille', 0.85), 'tuile': (tuile, 1.2, 'vase', 0.15),
-    'rouille': (rouille, 1.5, 'rouille', 0.0), 'dalle': (dalle, 2.0, 'vase', 0.25), 'vase': (vase, 2.4, 'vase', 0.0),
-    'mousse': (mousse, 1.0, 'mousse', 0.0), 'toile': (toile, 1.6, 'vase', 0.30), 'verre': (verre, 1.0, 'vase', 0.30),
-    'feuille': (feuille, 1.0, 'feuille', 0.0), 'ecorce': (ecorce, 1.0, 'ecorce', 0.0), 'vannerie': (vannerie, 1.0, 'vase', 0.15),
-    'acier': (acier, 0.8, 'rouille', 0.35), 'faience': (faience, 1.0, 'enduit', 0.22),
-}
+def peau():
+    """Peau grise et tirée, marbrée de veines sombres, pores et ridules, quelques meurtrissures : une vieille peau sans sang."""
+    gros, moyen, fin = spectre(160, 2.2), spectre(161, 1.5, 5), spectre(162, 0.4, 60)
+    d = [(spectre(g, 2.6, 1) - 0.5) * a for g, a in ((163, 2.2), (164, 2.2))]
+    _, v1, _ = cellules(165, 5, 5, deforme=d)
+    _, v2, _ = cellules(169, 11, 11, deforme=(d[1] * 2, d[0] * 2))
+    veine = flou(np.clip((1 - marche(0.0, 0.07, v1)) + 0.6 * (1 - marche(0.0, 0.09, v2)), 0, 1), 2.5 * PX) * marche(0.35, 0.75, spectre(166, 1.8))
+    ride = flou(np.abs(spectre(167, 1.1, 14, etire=(0.35, 1)) - 0.5) * 2, 0.8 * PX)
+    ride = 1 - marche(0.0, 0.22, ride)
+    h = 0.55 + 0.12 * (moyen - 0.5) + 0.06 * (fin - 0.5) - 0.07 * ride + 0.09 * veine
+    c = melange(plein('#77725F'), plein('#A39C85'), 0.5 * gros + 0.35 * moyen + 0.15 * fin)
+    c = melange(c, plein('#55615E'), 0.65 * veine)
+    c = melange(c, plein('#6A4B45'), 0.55 * marche(0.80, 1, spectre(168, 2.2, 2)))
+    return finir(c, h, 0.55, 0.7)
+
+
+def plaque():
+    """Plaques de la mutation : une corne claire, fendue en pans irréguliers, la chair sombre au fond des fentes."""
+    d = [(spectre(g, 2.5, 1) - 0.5) * 1.6 for g in (170, 171)]
+    _, fente, num = cellules(172, 8, 8, deforme=d)
+    _, petite, _ = cellules(173, 24, 24, deforme=(d[1] * 2, d[0] * 2))
+    creux = 1 - marche(0.03, 0.16, fente)
+    fil = (1 - marche(0.0, 0.08, petite)) * marche(0.45, 0.7, spectre(176, 1.6))
+    strie, gros, fin = spectre(177, 1.0, 8, etire=(0.2, 1)), spectre(174, 1.8), spectre(175, 0.6, 24)
+    h = 0.30 + 0.45 * np.sqrt(np.clip(fente, 0, 1)) + 0.10 * (num - 0.5) + 0.06 * (strie - 0.5) + 0.03 * (fin - 0.5) - 0.20 * creux - 0.07 * fil
+    c = melange(plein('#968E75'), plein('#CDC7AF'), 0.35 * gros + 0.30 * num + 0.25 * strie + 0.10 * fin)
+    c = melange(c, plein('#3B302A'), np.clip(0.92 * creux + 0.45 * fil, 0, 1))
+    return finir(c, np.clip(h, 0, 1), 0.7, 0.9)
+
+
+def coton():
+    """Coton tissé serré, lavé cent fois : trame de 2 mm, fils irréguliers, plis marqués, auréoles."""
+    n = 128
+    a, b = X * n, Y * n
+    dessus = (np.floor(a) + np.floor(b)) % 2
+    bx, by = np.abs(a % 1 - 0.5) * 2, np.abs(b % 1 - 0.5) * 2
+    alea = np.random.default_rng(185)
+    chaine, duite = alea.random(n)[np.floor(a).astype(int) % n], alea.random(n)[np.floor(b).astype(int) % n]
+    trame = np.where(dessus == 1, (1 - by ** 2) * (0.7 + 0.3 * duite), (1 - bx ** 2) * (0.7 + 0.3 * chaine))
+    gros, moyen, fin = spectre(180, 1.9), spectre(181, 1.4, 4), spectre(182, 0.4, 60)
+    pli = np.abs(spectre(183, 2.4, 2, etire=(1, 0.4)) - 0.5) * 2
+    pli = flou(1 - marche(0.0, 0.12, pli), 3 * PX) * marche(0.3, 0.7, spectre(186, 1.8))
+    h = 0.45 + 0.13 * trame + 0.10 * (moyen - 0.5) + 0.16 * pli
+    c = plein('#A8A79C') * (0.68 + 0.14 * trame + 0.16 * gros + 0.10 * moyen + 0.05 * fin)[..., None]
+    c = melange(c, plein('#C4C2B4'), 0.35 * pli)
+    c = melange(c, plein('#6B6250'), 0.45 * marche(0.72, 1, spectre(184, 2.1, 2)))
+    return finir(c, h, 0.6, 0.5)
+
+
+def cheveux():
+    """Cheveux gras et ternes, collés en mèches, le fil dans la hauteur de l'image."""
+    meche, fil, gros = spectre(190, 1.0, 5, etire=(0.10, 1)), spectre(191, 0.5, 30, etire=(0.04, 1)), spectre(192, 1.7)
+    h = 0.45 + 0.35 * (meche - 0.5) + 0.20 * (fil - 0.5)
+    c = melange(plein('#2A2825'), plein('#6B675E'), 0.35 * meche + 0.4 * fil + 0.25 * gros)
+    return finir(c, h, 1.0, 0.8)
 
 
 def masques():
@@ -320,20 +368,17 @@ def ecrire(nom, bandes, qualite):
 
 
 if __name__ == '__main__':
-    faites = {nom: f[0]() for nom, f in COUCHES.items()}
+    faites = {nom: globals()[nom]() for nom in COUCHES}         # une fonction par matière, du même nom
     noms = list(COUCHES)
     poids = ecrire('couches.webp', [c for c, _ in faites.values()], QUALITE)
     # Les cases en deux colonnes, deux fois plus petites que les couleurs : à l'œil la même chose, trois fois moins lourd.
     moitie = lambda g: (g[::2, ::2] + g[1::2, ::2] + g[::2, 1::2] + g[1::2, 1::2]) / 4
     gris = [moitie(g) for g in [egaliser(h) for _, h in faites.values()] + masques()]
     poids += ecrire('reliefs.webp', [np.concatenate(gris[i:i + 2], 1) for i in range(0, len(gris), 2)], QUALITE)
-    json.dump({
-        'taille': N,
-        'couches': [{'nom': n, 'metres': f[1], 'dessous': noms.index(f[2]), 'nu': f[3]} for n, f in COUCHES.items()],
-        'moyennes': {n: [round(float(v), 4) for v in (c ** 2.2).mean((0, 1))] for n, (c, _) in faites.items()},
-    }, open(os.path.join(SORTIE, 'couches.json'), 'w', encoding='utf8'), indent=1)
+    # La couleur moyenne de chaque matière : ce par quoi on la divise pour la teinter.
+    json.dump({n: [round(float(v), 4) for v in (c ** 2.2).mean((0, 1))] for n, (c, _) in faites.items()}, open(os.path.join(SORTIE, 'moyennes.json'), 'w', encoding='utf8'), indent=1)
     print('matieres : %d couches de %d px, %d octets' % (len(noms), N, poids))
-    if '--controle' in ARGS:
+    if option('--controle', ''):
         planche = [c for c, _ in faites.values()] + [np.repeat(m[..., None], 3, 2) for m in masques()]
         planche = [p[::2, ::2] for p in planche]
         while len(planche) % 6:

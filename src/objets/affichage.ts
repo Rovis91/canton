@@ -5,23 +5,19 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { avancer, DUREES, type Geste } from './armes.ts'
-import type { Armes, Couche, Quartier, Trio } from './donnees.ts'
-import tableCouches from './images/couches.json'
-import urlCouches from './images/couches.webp'
-import urlReliefs from './images/reliefs.webp'
-import { BOITE_REFLET, creerAplat, creerCiel, creerEau, creerMatiere, creerPluie, dessinerZones, reglages } from './matiere.ts'
+import type { Armes, Quartier, Trio } from './donnees.ts'
 import urlArmes from './modeles/armes.glb?url'
 import donneesArmes from './modeles/armes.json'
 import urlOmbreArmes from './modeles/armes.webp'
 import urlLumiere from './modeles/lumiere.webp'
 import urlQuartier from './modeles/quartier.glb?url'
+import urlSondes from './modeles/sondes.webp'
 import donneesQuartier from './modeles/quartier.json'
+import { chargerCouches, chargerLumiere, chargerSondes } from '../style/images.ts'
+import { BOITE_REFLET, creerAplat, creerCiel, creerEau, creerMatiere, creerPluie, dessinerZones, reglages } from '../style/matiere.ts'
 
 export const QUARTIER = donneesQuartier as unknown as Quartier
 export const ARMES = donneesArmes as unknown as Armes
-const table = tableCouches.couches as Couche[]
-/** La couche des trois masques vient après celles des matières. */
-const MASQUES = table.length
 const HORIZON = new THREE.Color(0.4, 0.44, 0.375)
 /** Un objet n'est plus dessiné au-delà de ce nombre de fois son rayon : il ferait moins de dix points à l'écran. */
 const PORTEE = 90
@@ -29,45 +25,6 @@ const PORTEE = 90
 const PRESENTOIR = new THREE.Vector3(63.6, 1.45, 7.7)
 
 const v = (p: readonly number[]) => new THREE.Vector3(...(p as Trio))
-
-/** Les deux images (couleurs empilées ; reliefs et masques sur deux colonnes) réunies en une texture à étages, mipmaps compris. */
-async function chargerCouches(anisotropie: number) {
-  const N = tableCouches.taille
-  const pixels = async (url: string, colonnes: number, rangees: number) => {
-    const [large, haut] = [N * colonnes, N * rangees]
-    // Pas de `Image.decode()` : il attend son tour quand la page n'est pas au premier plan (7 s relevées).
-    const reponse = await fetch(url)
-    if (!reponse.ok) throw new Error(`${url} : ${reponse.status}`)
-    const image = await createImageBitmap(await reponse.blob())
-    const toile = document.createElement('canvas')
-    ;[toile.width, toile.height] = [large, haut]
-    const dessin = toile.getContext('2d', { willReadFrequently: true })!
-    // Case par case, chacune découpée d'abord : agrandir (les reliefs sont deux fois plus petits) mélange sinon le bord de deux cases
-    // voisines, même avec un rectangle de départ, et le ciel en garde une rayure.
-    const [l, h] = [image.width / colonnes, image.height / rangees]
-    for (let y = 0; y < rangees; y++) for (let x = 0; x < colonnes; x++) dessin.drawImage(await createImageBitmap(image, x * l, y * h, l, h), x * N, y * N, N, N)
-    return dessin.getImageData(0, 0, large, haut).data
-  }
-  const [couleurs, reliefs] = await Promise.all([pixels(urlCouches, 1, MASQUES), pixels(urlReliefs, 2, Math.ceil((MASQUES + 3) / 2))])
-  const etage = N * N * 4
-  const donnees = new Uint8Array(etage * (MASQUES + 1))
-  donnees.set(couleurs)
-  // La case (rang) des reliefs : deux colonnes, de haut en bas.
-  const gris = (rang: number, x: number, y: number) => reliefs[((Math.floor(rang / 2) * N + y) * N * 2 + (rang % 2) * N + x) * 4]!
-  for (let y = 0, i = 0; y < N; y++)
-    for (let x = 0; x < N; x++, i += 4) {
-      for (let c = 0; c < MASQUES; c++) donnees[c * etage + i + 3] = gris(c, x, y)
-      for (let k = 0; k < 3; k++) donnees[MASQUES * etage + i + k] = gris(MASQUES + k, x, y)
-    }
-  const texture = new THREE.DataArrayTexture(donnees, N, N, MASQUES + 1)
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping
-  texture.magFilter = THREE.LinearFilter
-  texture.minFilter = THREE.LinearMipmapLinearFilter
-  texture.generateMipmaps = true
-  texture.anisotropy = anisotropie
-  texture.needsUpdate = true
-  return texture
-}
 
 type Pose = [number, number, number, number, number, number, number, number, number, number, number, number, number]
 
@@ -83,19 +40,8 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
   mains.zoomToCursor = true
 
   const chargeur = new GLTFLoader()
-  const images = new THREE.TextureLoader()
-  const lumiereDe = async (url: string) => {
-    const t = await images.loadAsync(url)
-    t.colorSpace = THREE.SRGBColorSpace
-    t.flipY = false
-    t.anisotropy = 4
-    // Pas d'image réduite : elle mélangerait les rectangles voisins, et l'image n'est presque jamais plus fine que l'écran.
-    t.generateMipmaps = false
-    t.minFilter = THREE.LinearFilter
-    return t
-  }
-  const [couches, decor, lumiere, gltfArmes, ombreArmes] = await Promise.all([
-    chargerCouches(Math.min(8, moteur.capabilities.getMaxAnisotropy())), chargeur.loadAsync(urlQuartier), lumiereDe(urlLumiere), chargeur.loadAsync(urlArmes), lumiereDe(urlOmbreArmes),
+  const [{ couches, moyennes }, decor, lumiere, gltfArmes, ombreArmes, sondes] = await Promise.all([
+    chargerCouches(Math.min(8, moteur.capabilities.getMaxAnisotropy())), chargeur.loadAsync(urlQuartier), chargerLumiere(urlLumiere), chargeur.loadAsync(urlArmes), chargerLumiere(urlOmbreArmes), chargerSondes(urlSondes, QUARTIER.sondes),
   ])
   const pasUv = ({ scene: racine }: { scene: THREE.Object3D }) => (racine.userData as { pasUv: number }).pasUv
 
@@ -131,16 +77,16 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
   }
   tablePoses.needsUpdate = true
   const zones = dessinerZones(QUARTIER.zones, toits)
-  lot.material = creerMatiere(couches, table, tableCouches.moyennes, { ...QUARTIER, lumiere, pasUv: pasUv(decor) }, { poses: tablePoses, zones })
+  lot.material = creerMatiere(couches, moyennes, { lumiere, pasUv: pasUv(decor), decor: { poses: tablePoses, zones } })
   const volumes = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(aretes, 3)), new THREE.LineBasicMaterial({ color: 0xe8833a }))
   volumes.visible = false
   scene.add(lot, volumes)
 
   // --- Autour du quartier : le ciel, le canal, l'autre rive, le reste de la ville ------------------------------------------------------
-  const ciel = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), creerCiel(couches, MASQUES, HORIZON))
+  const ciel = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), creerCiel(couches, HORIZON))
   ciel.frustumCulled = false
   ciel.renderOrder = 1 // après le décor : on ne peint le ciel que là où il se voit
-  const eau = new THREE.Mesh(new THREE.PlaneGeometry(420, 122).rotateX(-Math.PI / 2).translate(60, -0.8, -59), creerEau(couches, MASQUES, HORIZON))
+  const eau = new THREE.Mesh(new THREE.PlaneGeometry(420, 122).rotateX(-Math.PI / 2).translate(60, -0.8, -59), creerEau(couches, HORIZON))
   const terre = new THREE.Mesh(new THREE.PlaneGeometry(420, 210).rotateX(-Math.PI / 2).translate(60, -0.45, 107), creerAplat(new THREE.Color(0.10, 0.115, 0.09), HORIZON, 85, 170))
   const masses = (n: number, debut: number, fin: number, poser: (i: number, h: (k: number) => number) => [Trio, Trio]) => {
     const aplat = creerAplat(new THREE.Color(0.09, 0.115, 0.1), HORIZON, debut, fin)
@@ -182,7 +128,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
   scene.add(pluie)
 
   // --- Les armes, montrées une par une au-dessus du panier ------------------------------------------------------------------------------
-  const matiereArmes = creerMatiere(couches, table, tableCouches.moyennes, { ...ARMES, lumiere: ombreArmes, pasUv: pasUv(gltfArmes) })
+  const matiereArmes = creerMatiere(couches, moyennes, { lumiere: ombreArmes, pasUv: pasUv(gltfArmes), sondes })
   const eclair = new THREE.Mesh(new THREE.IcosahedronGeometry(0.05, 0).scale(1, 1, 2.2), new THREE.MeshBasicMaterial({ color: 0xffd9a0 }))
   const armes = new Map(Object.entries(ARMES.armes).map(([nom, arme]) => {
     const groupe = new THREE.Group()

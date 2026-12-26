@@ -254,7 +254,8 @@ Issue #40, branche `claude/objets-3d-textures-fcb9e2`, fusionnée nulle part. **
 **Fait le 2026-12-26, tout le quartier et les trois armes** : 101 fiches (98 du décor, 3 armes), 153 modèles, 17 matières, tout fabriqué par script. Page `objets.html` devenue catalogue, ouverte par `Lancer Objets.cmd` (port 4186).
 
 - Liste de référence : `OBJETS_3D.md`. Mode d'emploi du porteur : `MODE_D_EMPLOI_OBJETS.md`. Sources : `recherche/objets-epoque-canton.md`. Chiffres : `recherche/mesures-objets.md`.
-- Scripts, dans `outils/blender/decor/` : `matieres.py` (images), `fabriquer.py` (modèles, poses, lumière), `fabriquer_armes.py`, puis `lister.py` (recopie les fiches dans `OBJETS_3D.md`).
+- **Style commun à tout le jeu** (demandé par le porteur le 2026-12-26 : les personnages ne collaient pas aux objets) : un fichier de réglages, `src/style/style.json`, une matière, un contrôle, une notice, `STYLE.md`. Cette session seule les modifie ; la session des goules les prend tels quels.
+- Scripts : `outils/blender/style/` (commun à tout le jeu ; `matieres.py` fabrique les images) et `outils/blender/decor/` : `fabriquer.py` (modèles, poses, lumière), `fabriquer_armes.py`, puis `lister.py` (recopie les fiches dans `OBJETS_3D.md`).
 - Rien n'est posé à la main dans Blender : `quartier.py` lit une copie du plan (`quartier.json`, carte E4 à `8926c52`) et place tout. La carte change : recopier le plan, relancer `fabriquer.py` (la cuisson de la lumière est longue).
 - Pour la carte : `emplacements.json`, 146 places. 12 suivent les cassables et les bidons de E4 (`5e9d30f`) ; 134 objets solides n'ont pas encore de bloc. Demandé à la session E4.
 
@@ -269,7 +270,8 @@ Issue #40, branche `claude/objets-3d-textures-fcb9e2`, fusionnée nulle part. **
 5. Bidons rayés d'orange aux quatre places de la carte et nulle part ailleurs : un faux tromperait le joueur.
 6. Palettes et rideaux de fer retirés : `EPOQUE.md` interdit les premières et n'a rien trouvé sur les seconds ; les boutiques ferment par des planches.
 7. Armes : un pistolet Type 54, un fusil à pompe de 1912, un Type 56, sans marque gravée. Le fusil à pompe reste le plus douteux pour Canton ; gardé parce que le jeu en veut un.
-8. Gardés du premier lot : panier au câble, souffle venu de l'est, ligne de crue à 1,1 m, mât de levage en bambou.
+8. Style commun : quatre matières de plus (peau, plaques, coton, cheveux) ; un corps vu de près a 6 000 à 12 000 triangles, 2 000 à 3 500 au-delà de 8 m ; ce qui bouge prend la lumière du lieu dans une image de sondes, une par mètre.
+9. Gardés du premier lot : panier au câble, souffle venu de l'est, ligne de crue à 1,1 m, mât de levage en bambou.
 
 **Que le porteur peut juger** : tout l'aspect, avec les cinq questions du mode d'emploi. Sa liste « À revoir » suffit.
 

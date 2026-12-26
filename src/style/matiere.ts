@@ -1,19 +1,33 @@
-// La matière unique du décor : un seul programme pour tous les objets, sans aucune lumière en direct. La lumière vient d'une image
-// cuite par Blender ; l'usure, la mousse, la ligne de crue, l'eau au sol et la teinte sont calculées ici, donc réglables tout de suite.
-// Moyens et sources : docs/recherche/objets-3d.md. three 0.188, https://threejs.org/docs/pages/ShaderMaterial.html
+// La matière unique du jeu : un seul programme pour le décor, les armes et les corps, sans aucune lumière en direct. La lumière vient
+// d'images cuites par Blender ; l'usure, la mousse, la ligne de crue, l'eau au sol et la teinte sont calculées ici. Ses réglages sont dans
+// style.json, sa notice dans docs/STYLE.md. three 0.188, https://threejs.org/docs/pages/ShaderMaterial.html
 import * as THREE from 'three'
-import type { Couche, Trio } from './donnees.ts'
+import style from './style.json'
 
+type Trio = readonly number[]
+const { lumiere: LUMIERE, shader: SHADER, textures: TEXTURES } = style
+const COUCHES = Object.entries(TEXTURES.couches)
+const NOMS = COUCHES.map(([nom]) => nom)
+/** La couche des trois masques vient après celles des matières. */
+export const MASQUES = NOMS.length
+export const TEINTES = Object.values(style.palette)
+const lineaire = (hexa: string) => [1, 3, 5].map((i) => {
+  const v = parseInt(hexa.slice(i, i + 2), 16) / 255
+  return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+})
+const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v))
+const vec3 = (v: Trio) => `vec3(${v.map(f).join(', ')})`
+const paire = ([a, b]: Trio) => `mix(${f(a!)}, ${f(b!)}`
 /** Hauteur de la ligne de crue, en mètres : à hauteur de taille, la même partout (docs/OBJETS_3D.md). */
-export const CRUE = 1.1
+export const CRUE = SHADER.crue
 /** Le carré de la carte que couvre l'image des zones (x et z, en mètres) : verdure dans le rouge, hauteur du toit dans le vert. */
 export const ZONES = { debut: -20, cote: 160, haut: 16 }
 
 /** Les réglages, partagés par toutes les matières de la page : changer une valeur ici change l'image suivante. */
 export const reglages = {
-  usure: { value: 1 },
-  vert: { value: 0.5 },
-  obscurite: { value: 0.4 },
+  usure: { value: SHADER.usure },
+  vert: { value: SHADER.vert },
+  obscurite: { value: SHADER.obscurite },
   temps: { value: 0 },
   /** Une lampe tenue à l'œil, pour juger un objet dans une salle sombre ; elle n'est pas dans le jeu. */
   lampe: { value: 0 },
@@ -24,17 +38,18 @@ export const reglages = {
 export const BOITE_REFLET = { min: new THREE.Vector3(), max: new THREE.Vector3(), oeil: new THREE.Vector3() }
 
 /** Le ton de l'image, appliqué en dernier par chaque matériau : noirs verts, hautes lumières éteintes, tout tire vers le jade. */
+const TON = SHADER.etalonnage
 export const ETALONNAGE = /* glsl */ `
 uniform float vert;
 vec3 etalonner(vec3 c) {
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-  vec3 e = mix(vec3(l), c, mix(0.96, 0.62, vert * smoothstep(0.02, 0.6, l)));
-  vec3 ombre = mix(vec3(1.0), vec3(0.72, 1.06, 0.86), vert);
-  vec3 clair = mix(vec3(1.0), vec3(0.90, 1.03, 0.86), vert);
+  vec3 e = mix(vec3(l), c, ${paire(TON.saturation)}, vert * smoothstep(0.02, 0.6, l)));
+  vec3 ombre = mix(vec3(1.0), ${vec3(TON.ombre)}, vert);
+  vec3 clair = mix(vec3(1.0), ${vec3(TON.clair)}, vert);
   e *= mix(ombre, clair, smoothstep(0.0, 0.35, l));
   // Un voile constant : même un recoin sans lumière garde une clarté d'environ 8 sur 255, quels que soient les curseurs.
-  e += mix(vec3(0.0028), vec3(0.0012, 0.0045, 0.0028), vert);
-  return e / (1.0 + 0.18 * e);
+  e += mix(${vec3(TON.voile[0]!)}, ${vec3(TON.voile[1]!)}, vert);
+  return e / (1.0 + ${f(TON.epaule)} * e);
 }`
 
 const REFLET = /* glsl */ `
@@ -47,6 +62,7 @@ vec3 refleter(vec3 p, vec3 r, float flou) {
   return textureLod(reflet, p + r * d - oeilReflet, flou).rgb;
 }`
 
+const NIVEAUX = LUMIERE.sondes.niveaux
 const uniformes = () => ({
   ...reglages,
   boiteMin: { value: BOITE_REFLET.min },
@@ -54,36 +70,49 @@ const uniformes = () => ({
   oeilReflet: { value: BOITE_REFLET.oeil },
 })
 
-interface Cuisson {
-  exposition: number
-  teintes: (readonly number[] | null)[]
-  lumiere: THREE.Texture
-  /** Mètres par unité de l'uv des modèles. */
-  pasUv: number
+/** La lumière des lieux pour ce qui bouge (`chargerSondes`) : une image de petits cubes, posés tous les mètres à quatre hauteurs. */
+export interface Sondes {
+  image: THREE.Texture
+  /** Le coin de la grille (x, z), et le nombre de sondes sur ces deux axes. */
+  debut: readonly number[]
+  nombre: readonly number[]
 }
-/** couches : les matières empilées (couleur, relief dans l'alpha), puis une couche de trois masques. `decor` : le quartier, dessiné par
- *  lots, avec sa table des poses et son image des zones ; sans lui, une arme tenue à la main. */
-export function creerMatiere(couches: THREE.DataArrayTexture, table: Couche[], moyennes: Record<string, number[]>, { exposition, teintes, lumiere, pasUv }: Cuisson, decor?: { poses: THREE.Texture; zones: THREE.Texture }) {
-  const n = table.length
+interface Genre {
+  /** L'image cuite par Blender : la lumière du quartier pour le décor, l'ombre des creux pour ce qui bouge. */
+  lumiere: THREE.Texture
+  /** Mètres par unité de l'uv des modèles : `pasUv` de la scène du fichier, 1 pour un export ordinaire de Blender. */
+  pasUv: number
+  /** Le quartier, dessiné par lots : la table de ses poses et l'image de ses zones. Absent : ce qui bouge (arme, corps). */
+  decor?: { poses: THREE.Texture; zones: THREE.Texture }
+  /** Pour ce qui bouge : la lumière du lieu. Absent : un jour neutre venu d'en haut. */
+  sondes?: Sondes
+  /** Vrai pour un corps : la lumière suit les normales du modèle, donc aucune facette. Faux : chaque plat garde sa lumière. */
+  lisse?: boolean
+}
+/** couches : les matières empilées (couleur, relief dans l'alpha), puis une couche de trois masques ; moyennes : leurs couleurs moyennes.
+ *  Tous deux viennent de `chargerCouches`. Marche aussi sur un `SkinnedMesh`, sans rien ajouter. */
+export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<string, number[]>, { lumiere, pasUv, decor, sondes, lisse }: Genre) {
   // Une matière teintée est divisée par sa couleur moyenne pour retrouver la teinte de la palette.
-  const claires = table.map(({ nom }) => new THREE.Vector3(...moyennes[nom]!.map((v) => 1 / v)))
+  const claires = NOMS.map((nom) => new THREE.Vector3(...moyennes[nom]!.map((v) => 1 / v)))
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
-    defines: { COUCHES: n, TEINTES: teintes.length, ...(decor ? {} : { ARME: 1 }) },
+    defines: { COUCHES: MASQUES, TEINTES: TEINTES.length, NIVEAUX: LUMIERE.sondes.niveaux.length, ...(decor ? {} : { MOBILE: 1 }), ...(sondes ? { SONDES: 1 } : {}), ...(lisse ? { LISSE: 1 } : {}) },
     uniforms: {
       ...uniformes(),
       couches: { value: couches },
       lumiere: { value: lumiere },
-      exposition: { value: 1 / exposition },
+      exposition: { value: 1 / (decor ? LUMIERE.exposition : LUMIERE.creux.force) },
       pasUv: { value: pasUv },
       poses: { value: decor?.poses ?? null },
       zones: { value: decor?.zones ?? null },
-      echelle: { value: table.map((c) => 1 / c.metres) },
-      dessous: { value: table.map((c) => c.dessous) },
-      nu: { value: table.map((c) => c.nu) },
+      sondes: { value: sondes?.image ?? null },
+      grille: { value: new THREE.Vector4(...(sondes?.debut ?? [0, 0]), ...(sondes?.nombre ?? [1, 1])) },
+      echelle: { value: COUCHES.map(([, c]) => 1 / c.metres) },
+      dessous: { value: COUCHES.map(([, c]) => NOMS.indexOf(c.dessous)) },
+      nu: { value: COUCHES.map(([, c]) => c.nu) },
       claire: { value: claires },
-      teintes: { value: teintes.map((t) => (t ? new THREE.Vector4(t[0], t[1], t[2], 1) : new THREE.Vector4(1, 1, 1, 0))) },
-      rangs: { value: ['mousse', 'vase', 'feuille', 'toile', 'dalle', 'acier'].map((nom) => table.findIndex((c) => c.nom === nom)) },
+      teintes: { value: TEINTES.map((t) => (t ? new THREE.Vector4(...lineaire(t), 1) : new THREE.Vector4(1, 1, 1, 0))) },
+      rangs: { value: ['mousse', 'vase', 'feuille', 'toile', 'dalle', 'acier'].map((nom) => NOMS.indexOf(nom)) },
     },
     vertexShader: /* glsl */ `
       attribute vec2 uv1, uv2;
@@ -94,13 +123,41 @@ export function creerMatiere(couches: THREE.DataArrayTexture, table: Couche[], m
       flat varying ivec2 vMat;
       varying vec3 vCol, vPos, vMasque;
       #include <batching_pars_vertex>
+      #include <skinning_pars_vertex>
+      #ifdef LISSE
+        varying vec3 vNormale;
+      #endif
+      #ifdef SONDES
+        uniform sampler2D sondes;
+        uniform vec4 grille; // coin (x, z), nombre (x, z)
+        varying vec3 vSondes[6];
+        vec3 sonder(vec2 ou, float niveau, int face) {
+          // Entre les quatre sondes voisines, sans jamais déborder dans la case d'à côté.
+          vec2 p = clamp(ou, vec2(0.5), grille.zw - 0.5) + vec2(float(face), niveau) * grille.zw;
+          return texture2D(sondes, p / (grille.zw * vec2(6.0, float(NIVEAUX)))).rgb;
+        }
+      #endif
       void main() {
         vUv = uv * pasUv; vMat = ivec2(uv2 + 0.5); vCol = color.rgb;
-        #ifdef ARME
-          // Une arme bouge : l'usure suit la pièce, pas le monde.
-          vec4 p = modelMatrix * vec4(position, 1.0);
+        #ifdef MOBILE
+          vec3 transformed = position, objectNormal = normal;
+          #include <skinbase_vertex>
+          #include <skinnormal_vertex>
+          #include <skinning_vertex>
+          vec4 p = modelMatrix * vec4(transformed, 1.0);
           vLum = uv1;
-          vMasque = position * 1.6e-4;
+          // Ce qui bouge : l'usure suit la pièce au repos, pas le monde. L'échelle du nœud remet en mètres un modèle écrit en entiers.
+          vMasque = position * length(modelMatrix[0].xyz) * 3.2;
+          #ifdef LISSE
+            vNormale = mat3(modelMatrix) * objectNormal;
+          #endif
+          #ifdef SONDES
+            // Deux hauteurs par étage ; on ne passe de l'un à l'autre que dans l'escalier, sous le plancher du haut.
+            float haut = clamp((p.y - ${f(NIVEAUX[0]!)}) / ${f(NIVEAUX[1]! - NIVEAUX[0]!)}, 0.0, 1.0) + smoothstep(3.7, 4.4, p.y) + clamp((p.y - ${f(NIVEAUX[2]!)}) / ${f(NIVEAUX[3]! - NIVEAUX[2]!)}, 0.0, 1.0);
+            // Au pied de l'objet, pas au sommet : un bras qui touche un mur ne prend pas le jour de la rue.
+            vec2 ou = (modelMatrix[3].xz - grille.xy) / ${f(LUMIERE.sondes.pas)} + 0.5;
+            for (int k = 0; k < 6; k++) vSondes[k] = mix(sonder(ou, floor(haut), k), sonder(ou, min(floor(haut) + 1.0, float(NIVEAUX) - 1.0), k), fract(haut));
+          #endif
         #else
           float rang = getIndirectIndex(gl_DrawID);
           vec4 p = modelMatrix * getBatchingMatrix(rang) * vec4(position, 1.0);
@@ -128,6 +185,12 @@ export function creerMatiere(couches: THREE.DataArrayTexture, table: Couche[], m
       varying vec2 vUv, vLum;
       flat varying ivec2 vMat;
       varying vec3 vCol, vPos, vMasque;
+      #ifdef LISSE
+        varying vec3 vNormale;
+      #endif
+      #ifdef SONDES
+        varying vec3 vSondes[6];
+      #endif
       ${ETALONNAGE}
       ${REFLET}
       vec4 lire(int c, vec2 uv) {
@@ -136,7 +199,7 @@ export function creerMatiere(couches: THREE.DataArrayTexture, table: Couche[], m
       }
       // Où la verdure gagne : près de l'eau, et dans les trouées de lumière. 0 : sec, 1 : pris par la mousse. Un bruit casse le bord des zones.
       float humide(vec3 p, float bosse) {
-        #ifdef ARME
+        #ifdef MOBILE
           return 0.0;
         #else
           float loin = (1.0 - texture2D(zones, (p.xz - ${ZONES.debut.toFixed(1)}) / ${ZONES.cote.toFixed(1)}).r) * 1.6;
@@ -149,11 +212,15 @@ export function creerMatiere(couches: THREE.DataArrayTexture, table: Couche[], m
         vec3 regard = normalize(vPos - cameraPosition);
         vec3 n = normalize(cross(dFdx(vPos), dFdy(vPos)));
         if (dot(n, regard) > 0.0) n = -n;
+        #ifdef LISSE
+          vec3 lisse = normalize(vNormale);
+          n = dot(lisse, n) < 0.0 ? -lisse : lisse;
+        #endif
         bool feuille = m == rangs[2], neuf = vCol.r < 0.02;
         float couche = feuille ? 0.0 : 1.0, age = neuf ? 0.0 : 1.0;
 
         // Les masques suivent le monde, pas l'objet : deux caisses voisines ne s'usent pas pareil.
-        #ifdef ARME
+        #ifdef MOBILE
           vec2 plan = vMasque.zy + vMasque.x;
         #else
           vec2 plan = abs(n.y) > 0.6 ? vPos.xz : vec2(abs(n.x) > abs(n.z) ? vPos.z + 3.7 * floor(vPos.x) : vPos.x + 5.3 * floor(vPos.z), vPos.y);
@@ -181,7 +248,7 @@ export function creerMatiere(couches: THREE.DataArrayTexture, table: Couche[], m
         c *= mix(0.45, 1.55, vCol.b);
 
         float sousCrue = 0.0;
-        #ifndef ARME
+        #ifndef MOBILE
         // Ligne de crue : dessous, tout est plus sombre et plus vert, une laisse de vase claire marque le niveau.
         float niveau = vPos.y - ${CRUE.toFixed(2)} + (large.g - 0.5) * 0.16 + (fin.g - 0.5) * 0.05;
         sousCrue = (1.0 - smoothstep(-0.03, 0.05, niveau)) * age * couche * droit;
@@ -191,9 +258,14 @@ export function creerMatiere(couches: THREE.DataArrayTexture, table: Couche[], m
 
         // La lumière cuite.
         vec3 l = texture2D(lumiere, vLum).rgb * exposition;
-        #ifdef ARME
-          // L'arme tourne dans la main : son image ne garde que les creux, le jour vient d'en haut quelle que soit sa pose.
-          l *= mix(vec3(0.42, 0.46, 0.42), vec3(1.10, 1.12, 1.0), 0.5 + 0.5 * dot(n, normalize(vec3(0.35, 1.0, 0.25))));
+        #ifdef MOBILE
+          // Son image ne garde que les creux ; le jour est celui du lieu où elle se trouve, reçu de chaque côté.
+          #ifdef SONDES
+            vec3 part = n * n;
+            l *= (part.x * (n.x > 0.0 ? vSondes[0] : vSondes[1]) + part.y * (n.y > 0.0 ? vSondes[2] : vSondes[3]) + part.z * (n.z > 0.0 ? vSondes[4] : vSondes[5])) / ${f(LUMIERE.exposition)};
+          #else
+            l *= mix(${vec3(LUMIERE.sansSondes.bas)}, ${vec3(LUMIERE.sansSondes.haut)}, 0.5 + 0.5 * dot(n, normalize(${vec3(LUMIERE.sansSondes.vers)})));
+          #endif
         #endif
         float clarte = max(dot(l, vec3(0.3333)), 1e-4);
 
@@ -212,8 +284,8 @@ export function creerMatiere(couches: THREE.DataArrayTexture, table: Couche[], m
         creuse = mix(1.3 * mix(1.3, 0.6, obscurite) * pow(clarte, 0.62), creuse, smoothstep(0.05, 0.45, clarte));
         creuse += lampe * 0.55 / (1.0 + 0.10 * dot(vPos - cameraPosition, vPos - cameraPosition));
         l *= creuse / clarte;
-        l += vec3(0.020, 0.026, 0.022) * mix(1.6, 1.2, obscurite);
-        vec3 image = c * l * 1.55;
+        l += ${vec3(LUMIERE.plancher)} * mix(1.6, 1.2, obscurite);
+        vec3 image = c * l * ${f(SHADER.gain)};
 
         // Le mouillé : ce qui voit le ciel et regarde en haut est lisse ; au sol, l'eau remplit les creux.
         float ciel = smoothstep(0.10, 0.30, clarte);
@@ -232,7 +304,7 @@ export function creerMatiere(couches: THREE.DataArrayTexture, table: Couche[], m
           r.y = abs(r.y) + 1e-3;
           image += refleter(vPos, r, mix(4.0, 0.6, eau)) * f * mix(0.45 * mouille, 1.0, eau);
         }
-        #ifdef ARME
+        #ifdef MOBILE
           if (m == rangs[5]) {
             // Le métal huilé : le même reflet que les flaques, flou.
             float f = 0.10 + 0.70 * pow(1.0 - clamp(dot(n, -regard), 0.0, 1.0), 3.0);
@@ -245,8 +317,24 @@ export function creerMatiere(couches: THREE.DataArrayTexture, table: Couche[], m
   })
 }
 
+/** La tache d'ombre sous un corps : un carré à poser à plat à ses pieds, à l'échelle 1. Sans elle, il a l'air de flotter. */
+export function creerOmbre() {
+  const { rayon, force } = LUMIERE.ombreAuSol
+  const ombre = new THREE.Mesh(
+    new THREE.PlaneGeometry(2 * rayon, 2 * rayon).rotateX(-Math.PI / 2).translate(0, 0.015, 0),
+    new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `varying vec2 vUv; void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, ${f(force)} * pow(max(0.0, 1.0 - length(vUv)), 1.5)); }`,
+    }),
+  )
+  ombre.renderOrder = 1
+  return ombre
+}
+
 /** Le canal : une eau sombre et lente, qui reflète la même photographie que les flaques et se perd dans la brume du large. */
-export const creerEau = (couches: THREE.DataArrayTexture, rangMasques: number, brume: THREE.Color) =>
+export const creerEau = (couches: THREE.DataArrayTexture, brume: THREE.Color) =>
   new THREE.ShaderMaterial({
     uniforms: { ...uniformes(), couches: { value: couches }, brume: { value: brume } },
     vertexShader: 'varying vec3 vPos; void main() { vec4 p = modelMatrix * vec4(position, 1.0); vPos = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
@@ -262,8 +350,8 @@ export const creerEau = (couches: THREE.DataArrayTexture, rangMasques: number, b
         vec3 regard = vPos - cameraPosition;
         float loin = length(regard);
         regard /= loin;
-        vec3 a = texture(couches, vec3(vPos.xz * 0.11 + temps * vec2(0.006, 0.002), ${rangMasques}.0)).rgb;
-        vec3 b = texture(couches, vec3(vPos.zx * 0.23 - temps * vec2(0.003, 0.008), ${rangMasques}.0)).rgb;
+        vec3 a = texture(couches, vec3(vPos.xz * 0.11 + temps * vec2(0.006, 0.002), ${MASQUES}.0)).rgb;
+        vec3 b = texture(couches, vec3(vPos.zx * 0.23 - temps * vec2(0.003, 0.008), ${MASQUES}.0)).rgb;
         vec3 n = normalize(vec3((a.r - 0.5) * 0.10 + (b.r - 0.5) * 0.07, 1.0, (a.b - 0.5) * 0.05 + (b.r - 0.5) * 0.08));
         float f = 0.03 + 0.97 * pow(1.0 - clamp(dot(n, -regard), 0.0, 1.0), 4.0);
         vec3 r = reflect(regard, n);
@@ -277,7 +365,7 @@ export const creerEau = (couches: THREE.DataArrayTexture, rangMasques: number, b
   })
 
 /** Le ciel bouché, et tout ce qui est peint d'une couleur sans lumière (l'autre rive, le sol au loin). */
-export const creerCiel = (couches: THREE.DataArrayTexture, rangMasques: number, horizon: THREE.Color) =>
+export const creerCiel = (couches: THREE.DataArrayTexture, horizon: THREE.Color) =>
   new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -293,7 +381,7 @@ export const creerCiel = (couches: THREE.DataArrayTexture, rangMasques: number, 
       void main() {
         vec3 d = normalize(vDir);
         vec2 p = d.xz / (max(d.y, 0.0) + 0.22);
-        float n = texture(couches, vec3(p * 0.09 + temps * 0.0006, ${rangMasques}.0)).r * 0.65 + texture(couches, vec3(p * 0.21 - temps * 0.0009, ${rangMasques}.0)).r * 0.35;
+        float n = texture(couches, vec3(p * 0.09 + temps * 0.0006, ${MASQUES}.0)).r * 0.65 + texture(couches, vec3(p * 0.21 - temps * 0.0009, ${MASQUES}.0)).r * 0.35;
         vec3 haut = mix(vec3(0.20, 0.235, 0.215), vec3(0.62, 0.64, 0.52), smoothstep(0.15, 0.95, n));
         vec3 c = mix(horizon, haut, smoothstep(0.02, 0.38, d.y)) * mix(1.1, 0.72, obscurite);
         gl_FragColor = vec4(etalonner(c), 1.0);
@@ -349,7 +437,7 @@ export function dessinerZones(zones: readonly Trio[], toits: readonly { x: [numb
     for (let k = 0; k < n; k++, i += 2) {
       const [x, z] = [ZONES.debut + (k + 0.5) * pas, ZONES.debut + (j + 0.5) * pas]
       let loin = 0.55 + ((z - 3.6) / 3.6) * 0.5 // le bord du canal est à z = 2 : la verdure le quitte entre 1,6 et 5,2 m plus loin
-      for (const [zx, zz, r] of zones) loin = Math.min(loin, Math.hypot(x - zx, z - zz) / r)
+      for (const [zx, zz, r] of zones as readonly [number, number, number][]) loin = Math.min(loin, Math.hypot(x - zx, z - zz) / r)
       image[i] = Math.round(255 * Math.min(1, Math.max(0, 1 - loin / 1.6)))
       let haut = 0
       for (const t of toits) if (x > t.x[0] && x < t.x[1] && z > t.z[0] && z < t.z[1]) haut = Math.max(haut, t.y)

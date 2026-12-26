@@ -2,44 +2,40 @@
 #   blender.exe --background --factory-startup --python outils/blender/decor/apercu.py -- --module objets --objets etal,grue --sortie <dossier>
 #   --destruction 0.9   l'état fabriqué ;   --taille 700   côté de chaque vue, en pixels ;   --zoom 1.6   plus près
 # Le module a un dictionnaire OBJETS : nom → fonction(d) qui rend un Objet, ou à défaut une fonction de ce nom.
-import bpy, importlib, json, math, os, sys
+import bpy, importlib, math, os, sys
 import numpy as np
 from mathutils import Vector
 
 ICI = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, ICI)
+sys.path[:0] = [ICI, os.path.join(ICI, '..', 'style')]
 sys.dont_write_bytecode = True
-from teintes import TEINTES, lineaire                           # noqa: E402
+from cuisson import MOYENNES                                   # noqa: E402
+from reglages import ARGS, COUCHES, RACINE, RANGS, TEINTES, TEXTURES, lineaire, option  # noqa: E402
 
-ARGS = sys.argv[sys.argv.index('--') + 1:]
-option = lambda nom, defaut: type(defaut)(ARGS[ARGS.index(nom) + 1]) if nom in ARGS else defaut
 D, N, ZOOM, SORTIE = option('--destruction', 0.9), option('--taille', 600), option('--zoom', 1.0), os.path.abspath(option('--sortie', '.'))
-IMAGES = os.path.normpath(os.path.join(ICI, '..', '..', '..', 'src', 'objets', 'images'))
-TABLE = json.load(open(os.path.join(IMAGES, 'couches.json'), encoding='utf8'))
-bande = bpy.data.images.load(os.path.join(IMAGES, 'couches.webp'))
+bande = bpy.data.images.load(os.path.join(RACINE, 'src', 'style', 'images', 'couches.webp'))
 PX = np.empty(bande.size[0] * bande.size[1] * 4, np.float32)
 bande.pixels.foreach_get(PX)
 PX = PX.reshape(bande.size[1], bande.size[0], 4)[::-1]
-T = TABLE['taille']
-RANG = {c['nom']: i for i, c in enumerate(TABLE['couches'])}
+T = TEXTURES['taille']
 matieres = {}
 
 
 def matiere(mat, teinte):
     if (mat, teinte) in matieres:
         return matieres[mat, teinte]
-    i = RANG[mat]
+    i = RANGS[mat]
     im = bpy.data.images.new(mat + teinte, T, T, float_buffer=True)
     c = np.clip(PX[i * T:(i + 1) * T], 0, 1) ** 2.2
     if TEINTES[teinte]:
-        c = c / np.array([*TABLE['moyennes'][mat], 1]) * np.array([*lineaire(TEINTES[teinte]), 1])
+        c = c / np.array([*MOYENNES[mat], 1]) * np.array([*lineaire(TEINTES[teinte]), 1])
     im.colorspace_settings.name = 'Non-Color'
     im.pixels.foreach_set(c[::-1].astype(np.float32).ravel())
     m = bpy.data.materials.new(mat + teinte)
     n, l = m.node_tree.nodes, m.node_tree.links
     t, uv, e, k = n.new('ShaderNodeTexImage'), n.new('ShaderNodeUVMap'), n.new('ShaderNodeVectorMath'), n.new('ShaderNodeVertexColor')
     t.image, uv.uv_map, e.operation, k.layer_name = im, 'UVMap', 'SCALE', 'Usure'
-    e.inputs['Scale'].default_value = 1 / TABLE['couches'][i]['metres']
+    e.inputs['Scale'].default_value = 1 / COUCHES[mat]['metres']
     x, s = n.new('ShaderNodeMix'), n.new('ShaderNodeSeparateColor')
     x.data_type, x.blend_type = 'RGBA', 'MULTIPLY'
     x.inputs['Factor'].default_value = 1
