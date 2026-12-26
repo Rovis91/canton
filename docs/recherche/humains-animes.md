@@ -6,6 +6,8 @@
 - **Méthode** : recherche documentaire seulement. Pages officielles lues ce jour (liste ci-dessous), code du paquet `three` installé, notes du dépôt. **Rien n'a été téléchargé, aucun script Blender lancé, rien affiché.** Tout ce qui touche à l'aspect et au rythme des images est une supposition tant que les essais de la fin ne sont pas faits.
 - Les planches du porteur ne sont pas dans le dépôt : la ressemblance est jugée d'après leur description (cahier § 8, `DECISIONS.md` du 2026-12-25).
 
+> **Depuis le 2026-12-25 (réponses du porteur à la page de direction)** : rien n'est acheté et aucun modèle 3D tout fait n'est téléchargé. La recommandation de cette note (corps de Quaternius) et son repli (Meshy) tombent donc. Restent utiles : les mesures (os, triangles, poids), ce que three 0.188 permet, la piste MakeHuman / MPFB (un générateur de corps, pas un modèle tout fait : à faire accepter par le porteur, non essayée), et la question des mouvements, qui ne sont pas des modèles. On fabrique d'abord la seule goule de base. Une nouvelle recherche est à faire avant la spec du second échantillon.
+
 ## Sources
 
 Toutes lues le 2026-12-25. **[Lu]** = page ouverte et lue ; **[Second]** = fait rapporté par un tiers, la page d'origine n'ayant pas pu être lue ; **[P]** = fichier du paquet `three@0.188.0` installé ; **[Dépôt]** = note du dépôt.

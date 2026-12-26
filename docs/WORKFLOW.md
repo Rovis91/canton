@@ -79,7 +79,7 @@ Passe sur chaque artefact : note de recherche, spec, lot de tickets, commit d'un
   - *Bloquant* : un critère de la spec non tenu, ou sans preuve qui échoue quand on casse le code qui le tient (test ou commande de vérification ; question au porteur pour ce que l'agent ne peut pas vérifier) ; un défaut que le porteur obtiendrait en jouant au clavier et à la souris dans le jeu construit ; une erreur à l'exécution ou dans la console ; une recommandation de recherche réfutée ; un périmètre dépassé, un univers non original, une version ou une API périmée (section suivante) ; pour une spec, un lot de tickets, le cahier ou un document de méthode : un « Terminé quand » de son point du cycle non rempli, une contradiction avec le cahier ou avec `DECISIONS.md`, une consigne qu'un agent neuf ne peut pas appliquer.
   - *Mineur* : tout le reste, dont un défaut trouvé en posant le joueur par script que le sceptique n'a pas pu rejouer par des commandes depuis un départ normal, un test qui prouve moins que son titre sur autre chose qu'un critère, une citation ou une formulation.
 - **Verdict** : `FAIL` s'il y a un constat bloquant, sinon `PASS` ; pour chaque constat un fichier et une ligne, ou une sortie de commande. L'auteur note les mineurs dans `ETAT.md`, ou les corrige : sans nouvelle revue si la correction ne touche que des tests, des commentaires ou des documents ; avec une vérification limitée (§ 5) dans tous les autres cas.
-- Il contrôle à chaque fois : critères réellement prouvés, périmètre respecté, versions et API à jour (section suivante), univers original, dette notée par un commentaire `shortcut:`. Les valeurs de sensation sont hors de son jugement (§ 2).
+- Il contrôle à chaque fois : critères réellement prouvés, périmètre respecté, versions et API à jour (section suivante), univers original, raison d'être de chaque objet d'un décor (`docs/METHODE_DECORS.md`), dette notée par un commentaire `shortcut:`. Les valeurs de sensation sont hors de son jugement (§ 2).
 
 Le sceptique ne modifie rien. L'auteur recopie son verdict, PASS comme FAIL, sous la forme `Revue <artefact> : <verdict> le <date>` :
 
@@ -135,6 +135,7 @@ La règle est dans le cahier § 7, règle 5. La procédure : noter dans `IDEES.m
 | `docs/DECISIONS.md` | Décisions de produit et de méthode, datées, avec leur raison |
 | `docs/adr/` | Décisions d'architecture, créé à la première |
 | `docs/IDEES.md` | Idées en attente |
+| `docs/METHODE_DECORS.md` | Règle des décors : une raison d'être pour chaque objet, les trois temps du quartier, la fabrication par variables |
 | `docs/recherche/` | Notes de recherche et de documentation |
 | `docs/agents/` | Réglages des skills : suivi des tickets, étiquettes de tri, glossaire ; recettes du sceptique |
 | `GLOSSARY.md` | Vocabulaire du projet, créé à la première spec |

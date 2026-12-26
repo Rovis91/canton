@@ -98,7 +98,22 @@ Ce qui se commande au panier pour poser une barricade : un kit par pose, rien à
 
 **Point d'achat** :
 Un endroit de la carte où le joueur dépense son argent, pendant l'intermède, debout dans son carré. Dans l'arène de E2 : l'armurerie et l'infirmerie, où l'on achète armes, munitions, soins, armure et atouts, une construction se payant sur son emplacement. Dans le quartier : le panier, seul, où tout se commande, kits de barricade compris.
+Un endroit de la carte où le joueur dépense son argent en armes, munitions, soins, armure et atouts : l'armurerie et l'infirmerie. On y achète pendant l'intermède, debout dans son carré. Une construction, elle, se paie sur son emplacement. Remplacé par la commande au panier (cahier v0.12) ; le code et la spec de E2 le portent encore, comme le carré, la borne et l'article ; les entrées Lieu, Arme payante et Atout citent encore l'armurerie, l'infirmerie et l'atelier, à réécrire avec les règles de la commande.
 _Éviter_ : boutique, magasin, shop, marchand
+
+**Câble** :
+La tyrolienne tendue de l'autre rive au pied de la grue du quai : le joueur arrive par elle, le panier y va et vient.
+_Éviter_ : tyrolienne (mot du porteur, à garder pour lui parler), téléphérique
+
+**Panier** :
+Ce qui monte et descend le long du câble. Le joueur y met sa commande au panier et l'argent pendant un intermède ; il y trouve l'équipement à l'intermède suivant.
+
+**Commande au panier** :
+Ce que le joueur demande par le panier : armes, munitions, soins, armure, atouts, kits. Elle se paie d'avance et arrive à l'intermède suivant (pour les munitions et les soins, à trancher avec le porteur). À ne pas confondre avec les Commandes, ce que le joueur ou un robot demande à la partie pendant un pas. Ce que le panier rapporte se dit « livraison du panier » ; « livraison » seul reste la remise d'une étape au porteur.
+_Éviter_ : courses
+
+**Kit** :
+Une construction livrée par le panier, que le joueur pose ensuite sur un emplacement : barricade, mur, tourelle.
 
 **Carré** :
 Le marquage au sol d'un point d'achat, 4 m de côté autour de sa borne. « Dans le carré » : les pieds du joueur dedans, à son niveau.
@@ -163,7 +178,7 @@ Le second ennemi : debout, 2,20 m, plus large, plus lente, elle encaisse beaucou
 _Éviter_ : boule blindée, tank, boss, élite (réservé à l'extension)
 
 **Goule** :
-Un ennemi tel qu'on le voit : un humain irradié, debout, un ancien habitant du quartier à lire ses vêtements, la peau craquelée en plaques claires, les yeux blancs (planches du porteur, 2026-12-25). Trois goules : la goule de base, la sprinteuse, la brute. Dans le jeu, les goules n'entrent qu'à E6 ; d'ici là l'ennemi est dessiné à son volume de jeu : une sphère jusqu'à E4, puis le volume debout fixé à E4 (cahier § 8). Le code et la spec de E2 disent toujours « boule ».
+Un ennemi tel qu'on le voit : un ancien habitant du quartier qui a muté (d'autres sont restés humains), debout, reconnaissable à ses vêtements, la peau craquelée en plaques claires, les yeux blancs (planches du porteur, 2026-12-25). Trois goules : la goule de base, la sprinteuse, la brute. Dans le jeu, les goules n'entrent qu'à E6 ; d'ici là l'ennemi est dessiné à son volume de jeu : une sphère jusqu'à E4, puis le volume debout fixé à E4 (cahier § 8). Le code et la spec de E2 disent toujours « boule ».
 _Éviter_ : zombie, mort-vivant, monstre, mutant
 
 **Goule de base** :
@@ -181,13 +196,24 @@ _Éviter_ : sprinter, coureuse
 Les deux ennemis du premier échantillon de E3 (« goule » et « goule blindée » dans ses fichiers), refusés par le porteur le 2026-12-25.
 
 **Page de direction** :
-La page que le porteur valide avant toute fabrication du second échantillon : palette, listes de ce qui est détruit, usé, raconté, vivant, lumière et obscurité, ce que l'on verra des trois goules, leur chute, l'acoustique (`docs/DIRECTION_E3.html`).
+La page à laquelle le porteur a répondu le 2026-12-25, avant toute fabrication du second échantillon ; ses réponses, en tête de la page, l'emportent sur son texte. Elle décrit : palette, listes de ce qui est détruit, usé, raconté, vivant, lumière et obscurité, ce que l'on verra des trois goules, leur chute, l'acoustique (`docs/DIRECTION_E3.html`).
 
 **Acoustique** :
 La façon dont un endroit fait sonner un tir ou un pas : écho, étouffement. Quatre types (rue ; ruelle ou cour ; petite pièce ; grand volume couvert), un par endroit de la carte. Ne pas la confondre avec les quatre lieux du plan.
 
 **Cadavre** :
-Le corps d'un ennemi tué, tant qu'il reste à l'image. Il ne compte pour aucune règle : il n'arrête ni balle, ni ennemi, ni joueur.
+Le corps d'un ennemi tué. Il reste, avec son volume, et fait partie du décor : il peut arrêter les balles et les goules « s'ils prennent trop d'espace » (porteur, 2026-12-25). La règle exacte reste à écrire (cahier § 5 et § 8).
+
+**Pénombre** :
+Un endroit peu éclairé, jamais noir : un rez-de-chaussée que seules ses fenêtres éclairent, le dessous de l'escalier du marché. On y voit bien ce qui est dans la lumière ; depuis la lumière, on ne voit pas ce qui s'y passe.
+_Éviter_ : obscurité, noir, ombre (pour un endroit)
+
+**Raison d'être** :
+Ce qui explique la présence d'un objet du décor : d'où il vient, pourquoi il est là, et de quel temps (avant, pendant ou après la guerre). Aucun objet n'est posé sans elle (`docs/METHODE_DECORS.md`).
+_Éviter_ : raison diégétique, lore
+
+**Curseur d'aspect** :
+Une variable de fabrication que l'on peut faire varier sans refaire un modèle : à quel point c'est détruit, sombre, de quelle teinte. Outil de direction, pas réglage du joueur.
 
 **Horde** :
 Les ennemis en jeu au même moment.
