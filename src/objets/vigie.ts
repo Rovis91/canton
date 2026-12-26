@@ -46,6 +46,6 @@ export function battre(v: ReturnType<typeof monterVigie>, { regard = { lacet: 0,
   v.coup = (v.coup + dt * rythme) % 1
   v.lame.rotation.x = OUVERT * Math.sin(Math.PI * Math.min(1, v.coup / rythme / CLAP))
   if (v.tir === 0) v.eclair.material.rotation = Math.random() * 7
-  v.eclair.visible = v.tir < DUREE_ECLAIR
+  v.eclair.visible = dt > 0 && v.tir < DUREE_ECLAIR // la partie finie, le temps s'arrête : l'éclair ne reste pas allumé
   v.tir += dt
 }
