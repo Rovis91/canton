@@ -1,0 +1,191 @@
+// Contrôle de style : échoue quand un modèle .glb sort des règles de src/style/style.json. Notice : docs/STYLE.md.
+//   node outils/style.ts <genre> <fichier.glb>...      genres : decor, arme, personnage, personnage-loin
+// Dans un test : import { controler } from './style.ts', puis expect(controler('personnage', chemin).fautes).toEqual([]).
+import { existsSync, readFileSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
+import { gzipSync } from 'node:zlib'
+
+type Nombres = number[]
+interface Noeud { name?: string; mesh?: number; skin?: number; children?: number[]; scale?: Nombres; rotation?: Nombres; translation?: Nombres; matrix?: Nombres }
+interface Glb {
+  nodes: Noeud[]
+  meshes: { primitives: { attributes: Record<string, number>; indices?: number; targets?: unknown }[] }[]
+  accessors: { bufferView?: number; byteOffset?: number; componentType: number; count: number; type: string; normalized?: boolean }[]
+  bufferViews: { byteOffset?: number; byteLength: number; byteStride?: number }[]
+  skins?: { joints: number[] }[]
+  animations?: { name?: string }[]
+  images?: unknown[]
+  textures?: unknown[]
+  materials?: unknown[]
+  scenes?: { extras?: { pasUv?: number } }[]
+}
+const LIRE = { 5120: ['readInt8', 1, 127], 5121: ['readUInt8', 1, 255], 5122: ['readInt16LE', 2, 32767], 5123: ['readUInt16LE', 2, 65535], 5125: ['readUInt32LE', 4, 1], 5126: ['readFloatLE', 4, 1] } as const
+const TAILLES: Record<string, number> = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }
+
+function ouvrir(octets: Buffer) {
+  if (octets.readUInt32LE(0) !== 0x46546c67) throw new Error('ce fichier n’est pas un .glb')
+  const long = octets.readUInt32LE(12)
+  const json = JSON.parse(octets.subarray(20, 20 + long).toString()) as Glb
+  const donnees = octets.subarray(28 + long)
+  const lire = (rang: number): Nombres[] => {
+    const a = json.accessors[rang]!
+    const vue = json.bufferViews[a.bufferView!]!
+    const [methode, pas, plein] = LIRE[a.componentType as keyof typeof LIRE]
+    const n = TAILLES[a.type]!
+    const debut = (vue.byteOffset ?? 0) + (a.byteOffset ?? 0)
+    return Array.from({ length: a.count }, (_, i) => Array.from({ length: n }, (_, k) => donnees[methode](debut + i * (vue.byteStride ?? n * pas) + k * pas) / (a.normalized ? plein : 1)))
+  }
+  return { json, lire }
+}
+const moins = (a: Nombres, b: Nombres) => a.map((v, i) => v - b[i]!)
+const croix = ([a, b, c]: Nombres, [d, e, f]: Nombres) => [b! * f! - c! * e!, c! * d! - a! * f!, a! * e! - b! * d!]
+const long = (a: Nombres) => Math.hypot(...a)
+const point = (a: Nombres, b: Nombres) => a.reduce((s, v, i) => s + v * b[i]!, 0)
+
+/** L'écart entre une surface ronde et les plats qui l'imitent, en mm, à chaque arête douce : ce que l'œil voit comme une facette. */
+export function ecarts(P: Nombres[], index: Nombres, angleRond: number) {
+  const cles = P.map((p) => p.map((v) => Math.round(v * 2e4)).join())
+  const aretes = new Map<string, { n: Nombres; large: number; long: number }[]>()
+  for (let i = 0; i < index.length; i += 3) {
+    const t = [index[i]!, index[i + 1]!, index[i + 2]!]
+    const n = croix(moins(P[t[1]!]!, P[t[0]!]!), moins(P[t[2]!]!, P[t[0]!]!))
+    const double = long(n)
+    if (double < 1e-10) continue
+    for (let k = 0; k < 3; k++) {
+      const [a, b] = [t[k]!, t[(k + 1) % 3]!]
+      const l = long(moins(P[a]!, P[b]!))
+      const cle = [cles[a]!, cles[b]!].sort().join('|')
+      const liste = aretes.get(cle) ?? []
+      liste.push({ n: n.map((v) => v / double), large: double / l, long: l })
+      aretes.set(cle, liste)
+    }
+  }
+  const mesures: { mm: number; long: number }[] = []
+  let vives = 0
+  for (const [a, b] of [...aretes.values()].filter((l) => l.length === 2) as [{ n: Nombres; large: number; long: number }, { n: Nombres; large: number; long: number }][]) {
+    const angle = Math.acos(Math.min(1, Math.max(-1, point(a.n, b.n))))
+    if (angle > (angleRond * Math.PI) / 180) vives += a.long
+    else if (angle > 0.035) mesures.push({ mm: (Math.min(a.large, b.large) / 2) * Math.tan(angle / 4) * 1000, long: a.long })
+  }
+  return { mesures, vives }
+}
+/** La valeur que 95 % de la longueur ne dépasse pas. */
+export function presque(mesures: { mm: number; long: number }[], part = 0.95) {
+  const total = mesures.reduce((s, m) => s + m.long, 0)
+  let cumul = 0
+  for (const m of [...mesures].sort((a, b) => a.mm - b.mm)) if ((cumul += m.long) >= part * total) return m.mm
+  return 0
+}
+
+const STYLE = JSON.parse(readFileSync(new URL('../src/style/style.json', import.meta.url), 'utf8')) as {
+  formes: { angleRond: number; genres: Record<string, { ecart: number; ecartMedian: number; triangles: [number, number]; finesse: number; etirement: number }> }
+  textures: { taille: number; couches: Record<string, { metres: number }> }
+  palette: Record<string, string | null>
+  budgets: Record<string, number>
+}
+export const GENRES = Object.keys(STYLE.formes.genres)
+
+/** Les fautes de style d'un fichier, en clair, et les mesures relevées. Aucune faute : le modèle est dans le style. */
+export function controler(genre: string, chemin: string) {
+  const regle = STYLE.formes.genres[genre]
+  if (!regle) throw new Error(`genre inconnu : ${genre} (${GENRES.join(', ')})`)
+  const octets = readFileSync(chemin)
+  const { json, lire } = ouvrir(octets)
+  const [fautes, mesures]: [string[], string[]] = [[], []]
+  const couches = Object.entries(STYLE.textures.couches)
+  const teintes = Object.keys(STYLE.palette).length
+  const corps = genre.startsWith('personnage')
+  if (json.images?.length || json.textures?.length || json.materials?.length) fautes.push('le fichier embarque sa propre image ou son propre matériau : il doit passer par la matière commune')
+  if (corps) {
+    if (json.skins?.length !== 1) fautes.push(`un squelette attendu, ${json.skins?.length ?? 0} trouvé`)
+    if (json.nodes.filter((n) => n.mesh !== undefined).length !== 1) fautes.push('un seul maillage attendu')
+    if (!json.animations?.length) fautes.push('aucun mouvement')
+  }
+  const pasUv = json.scenes?.[0]?.extras?.pasUv ?? 1
+
+  // Une arme se juge entière (assaut-corps, assaut-culasse…), un décor modèle par modèle.
+  const groupes = new Map<string, Noeud[]>()
+  for (const n of json.nodes) {
+    if (n.mesh === undefined) continue
+    const cle = genre === 'arme' ? (n.name ?? '').split('-')[0]! : (n.name ?? '?')
+    groupes.set(cle, [...(groupes.get(cle) ?? []), n])
+  }
+  if (!groupes.size) fautes.push('aucun maillage')
+  for (const [nom, noeuds] of groupes) {
+    const dire = (texte: string) => fautes.push(`${nom} : ${texte}`)
+    let [triangles, vives] = [0, 0]
+    const rondes: { mm: number; long: number }[] = []
+    const finesses: { mm: number; long: number }[] = []
+    const etires: { mm: number; long: number }[] = []
+    for (const n of noeuds) for (const p of json.meshes[n.mesh!]!.primitives) {
+      const a = p.attributes
+      const manque = ['POSITION', 'TEXCOORD_0', 'TEXCOORD_1', 'TEXCOORD_2', 'COLOR_0', ...(corps ? ['NORMAL', 'JOINTS_0', 'WEIGHTS_0'] : [])].filter((k) => a[k] === undefined)
+      if (p.indices === undefined) manque.push('index')
+      if (manque.length) {
+        dire(`il manque ce que lit la matière commune : ${manque.join(', ')}`)
+        continue
+      }
+      // Le nœud d'un corps à squelette ne compte pas : ce sont ses os qui le placent.
+      const e = corps ? [1, 1, 1] : (n.scale ?? [1, 1, 1])
+      const P = lire(a.POSITION!).map((v) => [v[0]! * e[0]!, v[1]! * e[1]!, v[2]! * e[2]!])
+      const index = lire(p.indices!).flat()
+      const [uv, lum, rangs] = [lire(a.TEXCOORD_0!), lire(a.TEXCOORD_1!), lire(a.TEXCOORD_2!)]
+      triangles += index.length / 3
+      const r = ecarts(P, index, STYLE.formes.angleRond)
+      rondes.push(...r.mesures)
+      vives += r.vives
+      if (lum.some((v) => Math.min(...v) < -1e-3 || Math.max(...v) > 1.001)) dire('TEXCOORD_1 sort de l’image de lumière (0 à 1)')
+      const faux = rangs.find(([m, t]) => !couches[Math.round(m!)] || !(Math.round(t!) >= 0 && Math.round(t!) < teintes) || Math.abs(m! - Math.round(m!)) + Math.abs(t! - Math.round(t!)) > 0.01)
+      if (faux) {
+        dire(`matière ou teinte hors de la liste commune : rangs ${faux.join(' et ')}`)
+        continue
+      }
+      let melange = 0
+      for (let i = 0; i < index.length; i += 3) {
+        const t = [index[i]!, index[i + 1]!, index[i + 2]!]
+        if (t.some((s) => rangs[s]![0] !== rangs[t[0]!]![0] || rangs[s]![1] !== rangs[t[0]!]![1])) melange++
+        const [e1, e2] = [moins(P[t[1]!]!, P[t[0]!]!), moins(P[t[2]!]!, P[t[0]!]!)]
+        const aire = long(croix(e1, e2))
+        const [d1, d2] = [moins(uv[t[1]!]!, uv[t[0]!]!), moins(uv[t[2]!]!, uv[t[0]!]!)].map((d) => d.map((v) => v * pasUv)) as [Nombres, Nombres]
+        const det = d1[0]! * d2[1]! - d1[1]! * d2[0]!
+        const couche = couches[Math.round(rangs[t[0]!]![0]!)]!
+        if (aire < 1e-10 || couche[0] === 'feuille') continue // une feuille porte l'image entière, quelle que soit sa taille
+        const du = long(e1.map((v, k) => (v * d2[1]! - e2[k]! * d1[1]!) / (det || 1e-12)))
+        const dv = long(e1.map((v, k) => (e2[k]! * d1[0]! - v * d2[0]!) / (det || 1e-12)))
+        // Mètres du monde par mètre d'image, sur l'axe le plus étiré : la finesse à l'œil est celle de l'image, divisée par lui.
+        finesses.push({ mm: -STYLE.textures.taille / couche[1].metres / Math.max(du, dv), long: aire })
+        etires.push({ mm: Math.max(du, dv) / Math.max(1e-9, Math.min(du, dv)), long: aire })
+      }
+      if (melange) dire(`${melange} triangles mêlent deux matières ou deux teintes : chaque triangle n’en porte qu’une`)
+    }
+    if (!triangles) continue
+    const [gros, moyen, fin, etire] = [presque(rondes), presque(rondes, 0.5), -presque(finesses), presque(etires)]
+    const mm = (v: number) => v.toFixed(1).replace('.', ',')
+    if (triangles < regle.triangles[0] || triangles > regle.triangles[1]) dire(`${triangles} triangles, attendu entre ${regle.triangles[0]} et ${regle.triangles[1]}`)
+    if (gros > regle.ecart) dire(`facettes visibles : ${mm(gros)} mm d’écart à la rondeur, ${mm(regle.ecart)} au plus`)
+    if (moyen > regle.ecartMedian) dire(`formes trop anguleuses : la moitié des arêtes s’écarte de ${mm(moyen)} mm, ${mm(regle.ecartMedian)} au plus`)
+    if (finesses.length && fin < regle.finesse) dire(`matière trop grossière : ${Math.round(fin)} points par mètre, ${regle.finesse} au moins`)
+    if (etire > regle.etirement) dire(`matière étirée ${mm(etire)} fois plus dans un sens, ${mm(regle.etirement)} au plus`)
+    if (corps && vives > 0.1 * rondes.reduce((t, r) => t + r.long, vives)) dire('plus d’une arête sur dix est vive : la silhouette d’un corps est ronde')
+    mesures.push(`${nom} : ${triangles} triangles, écart ${mm(gros)} mm (moitié : ${mm(moyen)}), ${Math.round(fin)} points par mètre, étirement ${mm(etire)}`)
+  }
+  // L'image des creux, posée à côté du modèle sous le même nom, compte dans son poids.
+  const image = chemin.replace(/\.glb$/, '.webp')
+  const poids = [chemin, ...(existsSync(image) ? [image] : [])].reduce((t, c) => t + gzipSync(readFileSync(c)).length, 0)
+  const budget = STYLE.budgets[genre]! * (genre === 'arme' ? groupes.size : 1)
+  if (poids > budget) fautes.push(`${poids} octets compressés, ${budget} au plus`)
+  mesures.push(`${poids} octets compressés sur ${budget}`)
+  return { fautes, mesures }
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const [genre, ...chemins] = process.argv.slice(2)
+  if (!genre || !chemins.length) throw new Error(`usage : node outils/style.ts <${GENRES.join('|')}> <fichier.glb>...`)
+  for (const chemin of chemins) {
+    const { fautes, mesures } = controler(genre, chemin)
+    console.log(`${fautes.length ? 'HORS STYLE' : 'dans le style'} : ${chemin}`)
+    for (const t of mesures.length > 12 ? mesures.slice(-1) : mesures) console.log(`  ${t}`)
+    for (const t of fautes) console.log(`  FAUTE ${t}`)
+    if (fautes.length) process.exitCode = 1
+  }
+}

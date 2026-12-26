@@ -6,11 +6,18 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { clone as copier } from 'three/addons/utils/SkeletonUtils.js'
 import { compterImages } from '../jeu/mesure.ts'
+import urlArmes from '../objets/modeles/armes.glb?url'
+import ARMES from '../objets/modeles/armes.json'
+import urlCreuxArmes from '../objets/modeles/armes.webp'
+import { chargerCouches, chargerLumiere } from '../style/images.ts'
+import { creerMatiere, creerOmbre } from '../style/matiere.ts'
 import { creerChute, decrireChute, formeBasse, osAuRepos, preparerChute, type Chute, type Description, type Pose, type Triplet } from './chute.ts'
 import { BOUCLES, MORT, cadence, etapeA, fondu, programme, rencontre, type Etape } from './mouvements.ts'
 
 // Tous les fichiers `goule-*.glb` du dossier : en ajouter un l'ajoute à la liste. https://vite.dev/guide/features#glob-import
 const FICHIERS = import.meta.glob<string>('./modeles/goule-*.glb', { query: '?url', import: 'default', eager: true })
+/** L'image des creux d'une goule au style commun (docs/STYLE.md), posée à côté de son fichier sous le même nom. */
+const CREUX = import.meta.glob<string>('./modeles/goule-*.webp', { query: '?url', import: 'default', eager: true })
 const NOMS: Record<string, string> = { attente: 'Attente', marche: 'Marche', course: 'Course', alerte: 'Alerte', signal: 'Signal', frappe: 'Frappe', touche: 'Coup reçu', casse: 'Casse' }
 /** D'où vient le tir, et donc vers où il pousse : la goule regarde vers +z. */
 const TIRS: Record<string, Triplet> = { face: [0, 0, -1], dos: [0, 0, 1], cote: [-1, 0, 0] }
@@ -130,20 +137,32 @@ interface Modele {
 const charges = new Map<string, Promise<Modele>>()
 const charger = (chemin: string) => charges.get(chemin) ?? charges.set(chemin, lire(chemin)).get(chemin)!
 
+/** Les images de la matière commune à tout le jeu, chargées une fois, à la première goule ou au premier objet qui s'en sert. */
+let couchesCommunes: ReturnType<typeof chargerCouches> | undefined
+const commun = () => (couchesCommunes ??= chargerCouches(Math.min(8, moteur.capabilities.getMaxAnisotropy())))
+
 async function lire(chemin: string): Promise<Modele> {
   const octets = await (await fetch(FICHIERS[chemin]!)).arrayBuffer()
   const { scene: racine, animations: clips, parser } = await new GLTFLoader().parseAsync(octets, '')
-  const peau = racine.getObjectByProperty('isSkinnedMesh', true) as THREE.SkinnedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | undefined
+  const peau = racine.getObjectByProperty('isSkinnedMesh', true) as THREE.SkinnedMesh<THREE.BufferGeometry, THREE.Material> | undefined
   const donnees = racine.getObjectByName('squelette')?.userData
   if (!peau || !(donnees?.vitesse_marche > 0) || !(donnees?.vitesse_course > 0) || typeof donnees?.rayons !== 'string') throw new Error(`${chemin} : il manque le maillage, les vitesses ou les rayons`)
   // La boîte du modèle au repos ne suit pas ses os : on ne l'écarte jamais du champ.
   peau.frustumCulled = false
+  // Une goule au style commun n'a pas de matériau à elle : celle de tout le jeu, ses creux dans l'image d'à côté, une tache d'ombre
+  // au sol. Cette matière ne lit aucune lampe de la page : le choix « Pénombre » n'assombrit que le fond et les autres goules.
+  const creux = CREUX[chemin.replace(/glb$/, 'webp')]
+  if (creux) {
+    const [{ couches, moyennes }, lumiere] = await Promise.all([commun(), chargerLumiere(creux)])
+    peau.material = creerMatiere(couches, moyennes, { lumiere, pasUv: 1, lisse: true })
+    racine.add(Object.assign(creerOmbre(), { name: 'ombre' }))
+  }
   racine.updateMatrixWorld(true)
   const { bones } = peau.skeleton
   // Le poids de l'image, lu dans la table du fichier.
   const table = parser.json as { images?: { bufferView: number }[]; bufferViews: { byteLength: number }[] }
   const poidsImage = (table.images ?? []).reduce((somme, i) => somme + table.bufferViews[i.bufferView]!.byteLength, 0)
-  const pixels = peau.material.map?.image as { width: number; height: number } | undefined
+  const pixels = (peau.material as THREE.MeshStandardMaterial).map?.image as { width: number; height: number } | undefined
   const durees = Object.fromEntries(clips.map((clip) => [clip.name, clip.duration]))
   const ko = (n: number) => `${Math.round(n / 1000)} Ko`
   return {
@@ -156,7 +175,7 @@ async function lire(chemin: string): Promise<Modele> {
     description: decrireChute(osAuRepos(peau.skeleton), JSON.parse(donnees.rayons)),
     chiffres: [
       `Triangles : ${peau.geometry.index!.count / 3} — os : ${bones.length}`,
-      `Fichier : ${ko(octets.byteLength)}, dont l’image : ${ko(poidsImage)}${pixels ? ` (${pixels.width} × ${pixels.height})` : ''}`,
+      creux ? `Fichier : ${ko(octets.byteLength)} ; matières communes à tout le jeu` : `Fichier : ${ko(octets.byteLength)}, dont l’image : ${ko(poidsImage)}${pixels ? ` (${pixels.width} × ${pixels.height})` : ''}`,
       `Sans glisser : marche ${virgule(donnees.vitesse_marche)} m/s, course ${virgule(donnees.vitesse_course)} m/s`,
       `Durées : ${ordonner(clips.map((clip) => clip.name)).map((nom) => `${(NOMS[nom] ?? nom).toLowerCase()} ${virgule(durees[nom]!)} s`).join(', ')}`,
     ].join('\n'),
@@ -210,6 +229,7 @@ function lancer(programmeAJouer: Etape[]) {
     chute.liberer()
     chute = null
     mixer.stopAllAction()
+    modele.racine.getObjectByName('ombre')?.position.set(0, 0, 0)
     mouvement = null
   }
   etapes = programmeAJouer
@@ -256,6 +276,8 @@ function suivreLaChute(enCours: Chute) {
     os.quaternion.copy(parent.getWorldQuaternion(tourParent).invert().multiply(tour))
     os.position.copy(parent.worldToLocal(vecteur.copy(corps.translation())))
   }
+  const { x, z } = enCours.corps.get('ventre')!.translation()
+  modele.racine.getObjectByName('ombre')?.position.set(x, 0, z)
 }
 
 /** Les volumes de la chute, si on les demande : les formes pendant qu'elle tombe, puis la forme basse du corps immobile. */
@@ -314,6 +336,37 @@ async function montrer(chemin: string) {
   avance = 0
   lancer(programme('attente', boucle, modele.durees))
 }
+
+// --- Un objet du décor à côté, dans la même matière et le même jour : pour juger que les goules et les objets vont ensemble ---
+let arme: Promise<THREE.Group> | undefined
+async function monterArme() {
+  const [{ couches, moyennes }, { scene: pieces }, lumiere] = await Promise.all([commun(), new GLTFLoader().loadAsync(urlArmes), chargerLumiere(urlCreuxArmes)])
+  const matiere = creerMatiere(couches, moyennes, { lumiere, pasUv: (pieces.userData as { pasUv: number }).pasUv })
+  const fusil = new THREE.Group()
+  for (const [nom, { place }] of Object.entries(ARMES.armes.pompe.pieces)) {
+    const piece = pieces.getObjectByName(nom) as THREE.Mesh
+    piece.material = matiere
+    piece.position.set(...(place as Triplet))
+    fusil.add(piece)
+  }
+  // À hauteur de main, à sa gauche, le canon vers l'extérieur : il ne masque pas la goule depuis la vue de départ.
+  fusil.position.set(0.7, 1.05, 0.3)
+  fusil.rotation.y = 2.2 - Math.PI
+  scene.add(fusil)
+  return fusil
+}
+element<HTMLInputElement>('arme').addEventListener('change', async ({ currentTarget }) => {
+  const case_ = currentTarget as HTMLInputElement
+  ;(await (arme ??= monterArme())).visible = case_.checked
+})
+
+element('visage').addEventListener('click', () => {
+  // Face à son regard à cet instant : elle baisse et tourne la tête.
+  const tete = modele.os.get('tete')!
+  const tourne = tete.getWorldQuaternion(new THREE.Quaternion()).multiply(modele.repos.get('tete')!.clone().invert())
+  const autour = (...ecart: Triplet) => tete.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(...ecart).applyQuaternion(tourne)).toArray()
+  cadrer([autour(0.25, 0.05, 0.75), autour(0, 0.06, 0.05)])
+})
 
 // --- Trente goules : la moitié marche, l'autre court, décalées, et elles traversent la vue en boucle --------------------------
 const LARGEUR_DE_RANG = 6

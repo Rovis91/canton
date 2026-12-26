@@ -2,5 +2,8 @@ node_modules/
 dist/
 dist-echantillon/
 dist-goules/
+__pycache__/
 .claude/settings.local.json
 docs/carte/images/
+# Fichiers tiers de référence, jamais enregistrés (docs/ASSETS.md)
+telechargements/

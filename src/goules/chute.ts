@@ -145,6 +145,13 @@ export function plusBas({ a, b, rayon }: Forme): number {
 export const PAS_CHUTE = 1 / 60
 /** Le corps est figé après ce temps sans bouger, et au plus tard à ce délai : un corps articulé ne s'endort pas seul (§ B.3). */
 const CALME = 0.5
+/**
+ * À partir de cet instant le corps, déjà à terre, est freiné de plus en plus, et seuls ses coudes et ses genoux gardent leurs butées :
+ * coincé entre le sol et trois butées qui se contredisent, un membre gigotait sans fin (16 morts d'essai sur 72 allaient jusqu'au délai).
+ */
+const FREIN = 1.2
+/** À partir de cet instant plus rien ne tourne : le frein a déjà presque tout arrêté, seul un avant-bras roulait encore sur lui-même. */
+const FIN_DES_TOURS = 3
 export const DELAI_CHUTE = 5
 /** La vitesse que le tir donne à la poitrine, en m/s. Valeur de goût. */
 export const POUSSEE = 4
@@ -191,6 +198,8 @@ export function creerChute(description: Description, poses: Record<string, Pose>
     }
     corps.set(os, c)
   }
+  /** Ce qui libère les butées à trois axes : appelé une fois, puis oublié. */
+  const relacher: (() => void)[] = []
   for (const { os, parent, ancre, pivot, butees } of description.articulations) {
     const [a1, a2] = [{ x: ancre[0], y: ancre[1], z: ancre[2] }, { x: 0, y: 0, z: 0 }]
     if (pivot) {
@@ -203,7 +212,10 @@ export function creerChute(description: Description, poses: Record<string, Pose>
       handle: number
       rawSet: { jointSetLimits(poignee: number, axe: RAPIER.JointAxis, min: number, max: number): void }
     }
-    butees!.forEach(([min, max], axe) => joint.rawSet.jointSetLimits(joint.handle, [RAPIER.JointAxis.AngX, RAPIER.JointAxis.AngY, RAPIER.JointAxis.AngZ][axe]!, min, max))
+    const borner = (limites: Butee[]) =>
+      limites.forEach(([min, max], axe) => joint.rawSet.jointSetLimits(joint.handle, [RAPIER.JointAxis.AngX, RAPIER.JointAxis.AngY, RAPIER.JointAxis.AngZ][axe]!, min, max))
+    borner(butees!)
+    relacher.push(() => borner([[-100, 100], [-100, 100], [-100, 100]])) // des angles hors d'atteinte
   }
 
   let [temps, reste, figee] = [0, 0, false]
@@ -224,6 +236,11 @@ export function creerChute(description: Description, poses: Record<string, Pose>
       for (reste = Math.min(reste + dt, 0.1); reste >= PAS_CHUTE && !figee; reste -= PAS_CHUTE) {
         monde.step()
         temps += PAS_CHUTE
+        if (temps > FREIN) {
+          const frein = Math.exp(3 * (temps - FREIN))
+          for (const c of corps.values()) (c.setLinearDamping(frein), c.setAngularDamping(3 * frein), c.lockRotations(temps > FIN_DES_TOURS, false))
+          for (const libere of relacher.splice(0)) libere()
+        }
         if (aBouge()) repere = { instant: temps, poses: releve() }
         figee = temps - repere.instant >= CALME || temps >= DELAI_CHUTE
       }

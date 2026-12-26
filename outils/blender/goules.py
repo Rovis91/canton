@@ -8,7 +8,10 @@
 # Écrit src/goules/modeles/goule-<nom>.glb, puis relit chaque fichier et s'arrête s'il sort des cotes.
 # Options, après « -- » :  --planches <dossier> (images de contrôle)   --seule <nom> (une seule goule)
 #
-# Le fichier : y en haut, avant vers +z, pieds à y = 0 ; un maillage, une matière, une image. 20 os : bassin, ventre, poitrine, cou, tete,
+# La base suit le style commun à tout le jeu (docs/STYLE.md) : ni matière ni image dans son fichier, ses creux dans goule-base.webp à côté ;
+# contrôle :  node outils/style.ts personnage src/goules/modeles/goule-base.glb . Les trois autres portent encore leur matière et leur image.
+#
+# Le fichier : y en haut, avant vers +z, pieds à y = 0 ; un maillage. 20 os : bassin, ventre, poitrine, cou, tete,
 # machoire, puis epaule, bras, avantbras, main, cuisse, jambe, pied en _g et _d. Mouvements : attente, marche, course (en boucle), alerte,
 # signal, frappe, touche ; casse (en boucle) pour la brute. Le nœud « squelette » porte vitesse_marche et vitesse_course (m/s : la vitesse
 # à laquelle les pieds ne patinent pas), pose_marche et pose_course (la part du cycle où le pied droit se pose ; le gauche se pose à 0)
@@ -42,12 +45,17 @@ TAU = 2 * math.pi
 #   Bornes des contrôles : tris (triangles), octets (poids du fichier), marche et course (m/s).
 DEFAUT = dict(taille=1.66, maigre=1.0, carrure=1.0, voute=10, plaques=0.45, tablier=True, chiffon="hanche", graine=7,
               manches="roulees", court=False, bandes=False, bottes=False, cheveux="meches", motif="carreaux", ceinture="lin",
-              genere=None, bras=1.0, peaux={"_g": "plaques", "_d": "peau"}, tete=1.0, pied=1.0, hanches=1.0, bouffant=1.0, casse=False,
+              genere=None, visage={}, bras=1.0, peaux={"_g": "plaques", "_d": "peau"}, tete=1.0, pied=1.0, hanches=1.0, bouffant=1.0, casse=False,
               chemise="#4F5A49", pantalon="#3B3936", peau="#8E8973", tris=(1500, 4500), octets=450_000, tenue={},
               allure=dict(marche=(36, 21, 42, 8, 14, 1.0, .5), course=(16, 32, 78, 30, 30, .45, .2)), marche=(0.7, 1.3), course=(2.3, 4.0))
+# Le visage de la mutation, avec les réglages du générateur (fichiers de data/targets ; « * » : les deux côtés) : décharné, les yeux écarquillés.
+DECHARNE = {"cheek/*-cheek-volume-decr": 1, "cheek/*-cheek-inner-decr": 1, "cheek/*-cheek-bones-incr": 1, "head/head-fat-decr": 1, "head/head-age-incr": .8,
+            "forehead/forehead-temple-decr": 1, "eyes/*-eye-height1-incr": 1, "eyes/*-eye-height2-incr": 1, "eyes/*-eye-height3-incr": 1, "eyes/*-eye-scale-incr": .5,
+            "eyes/*-eye-bag-incr": .8, "eyebrows/eyebrows-trans-forward": .6, "mouth/mouth-scale-horiz-incr": .7, "mouth/mouth-lowerlip-volume-decr": 1,
+            "mouth/mouth-upperlip-volume-decr": 1, "neck/neck-scale-horiz-decr": .6}
 GOULES = {
     # un homme du marché : chemise à brandebourgs, tablier, chaussons de toile. Voûté, il traîne la jambe droite.
-    "base": dict(genere=dict(gender=1.0, age=.9, muscle=.3, weight=.22, proportions=.4, height=.42), pied=.72, tris=(8000, 34000), octets=1_500_000),
+    "base": dict(visage=DECHARNE, genere=dict(gender=1.0, age=.9, muscle=.3, weight=.22, proportions=.4, height=.42), pied=.72, tris=(6000, 12000), octets=1_500_000),
     # une femme sèche et vive, ramassée sur ses jambes : gilet sans manches, pantalon noué sous le genou, chiffon au cou.
     "rapide": dict(taille=1.6, maigre=.88, carrure=.88, voute=16, plaques=.5, tablier=False, chiffon="cou", graine=11, manches="sans", court=True,
                    bandes=True, cheveux="queue", motif="uni", bras=1.05, peaux={"_g": "plaques", "_d": "plaques"}, hanches=1.06, bouffant=1.18,
@@ -545,10 +553,15 @@ OS_MPFB = dict(pelvis="bassin", spine_01="ventre", spine_03="poitrine", neck_01=
                **{a + l: z + g for a, z in (("clavicle", "epaule"), ("upperarm", "bras"), ("lowerarm", "avantbras"), ("hand", "main"), ("thigh", "cuisse"),
                                            ("calf", "jambe"), ("foot", "pied")) for l, g in (("_l", "_g"), ("_r", "_d"))})
 DOIGTS = ("index", "middle", "ring", "pinky", "thumb")
-CASES = dict(peau="peau", chemise="chemise", pantalon="pantalon", tablier="lin", ceinture="lin", oeil="oeil", chiffon="orange")  # pièce : sa teinte
+# Chaque pièce : sa matière et sa teinte du style commun (src/style/style.json, notice docs/STYLE.md), et les triangles qu'on lui laisse.
+# L'orange est réservé aux dangers : le chiffon en est un. L'œil laiteux emprunte la faïence, faute de matière d'œil.
+PIECES = dict(peau=("peau", "peau-grise"), chemise=("coton", "coton-vert"), pantalon=("coton", "coton-noir"), tablier=("coton", "coton-ecru"),
+              ceinture=("coton", "coton-ecru"), oeil=("faience", "porcelaine"), chiffon=("coton", "orange"))
+TRIANGLES = dict(tete=2600, main=1500, pied=700, peau=1300, chemise=1500, pantalon=1000)  # le reste (tablier, lien, yeux, chiffon) est déjà léger
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "style"))
 
 
-def generer(c):
+def generer(nom, c):
     """Le corps du générateur libre, ramené au contrat des goules : à la taille, au repos (bras à 22°, jambes droites, doigts crochus),
     avec leurs 20 os. Le générateur donne 53 os : le dos en trois, les doigts, les orteils ; on les fond dans les nôtres.
     La mâchoire n'est pas dans son squelette de jeu : on la lit dans son squelette complet. Rend (corps, squelette, atlas, corps nu)."""
@@ -559,6 +572,10 @@ def generer(c):
     humain, cibles, sortie = (getattr(importlib.import_module(f"{MPFB}.services.{n_.lower()}"), n_) for n_ in ("HumanService", "TargetService", "ExportService"))
     dossier = os.path.join(os.path.dirname(importlib.import_module(MPFB).__file__), "data", "rigs", "standard")
     corps = humain.create_human(macro_detail_dict={**c["genere"], "cupsize": .5, "firmness": .5, "race": dict(asian=1.0, caucasian=0.0, african=0.0)})
+    donnees = os.path.dirname(os.path.dirname(dossier))
+    for cible, poids_ in c["visage"].items():
+        for chemin_ in sorted({cible.replace("*", l) for l in "lr"}):
+            cibles.load_target(corps, os.path.join(donnees, "targets", chemin_ + ".target.gz"), weight=poids_)
     cibles.bake_targets(corps)
     humain.add_builtin_rig(corps, "game_engine", import_weights=True)
     ao = corps.parent
@@ -685,51 +702,132 @@ def generer(c):
     assert len(arm.bones) == 20 and arm.bones["bassin"].parent is None, [b.name for b in arm.bones]
     ao.name = arm.name = "squelette"
     corps.name = corps.data.name = "corps"
-    corps.modifiers.new("squelette", "ARMATURE").object = ao
     nu = [v.co.copy() for v in V], poids  # le corps nu : c'est lui que la chute mesure, pas ses vêtements
-    habiller(corps, arm, c, yeux)
+    vetir(corps, arm, c, yeux)
 
-    # --- provisoire : une couleur unie par pièce (une case de l'image chacune), en attendant les matières du style commun
+    # --- le style commun : allégé au budget, déplié, habillé de ses matières, ses creux cuits ; le squelette ne se pose qu'après
+    import corps as style
     for p in corps.data.polygons:
         p.use_smooth = True
-    attr = corps.data.color_attributes.new("Ombre", "BYTE_COLOR", "CORNER")
-    for b in attr.data:
-        b.color = (1, 1, 1, 1)
-    corps.data.color_attributes.active_color = attr
-    vl.objects.active = corps
-    bpy.ops.paint.vertex_color_dirt(blur_strength=1.0, blur_iterations=2, clean_angle=math.pi, dirt_angle=0.0, dirt_only=True)  # les creux s'assombrissent
-    atlas = np.ones((64, 64, 4), np.float32)
-    for i, teinte in enumerate(CASES.values()):
-        atlas[:, i * 8:i * 8 + 8, :3] = hexa(c.get(teinte) or TEINTES[teinte])
-    image = bpy.data.images.new("goule", 64, 64)
-    image.pixels.foreach_set(atlas.ravel())
-    image.pack()
-    corps.data.materials.clear()
-    matiere(corps, image)
+    alleger(corps)
+    me = corps.data
+
+    def arrondir(champ, cle, k):  # au huitième de millimètre, sur une grille en puissance de deux : pareil à l'œil, et le fichier se compresse d'un cinquième mieux
+        t = np.empty(len(champ) * k, np.float32)
+        champ.foreach_get(cle, t)
+        champ.foreach_set(cle, np.round(t * 8192) / 8192)
+
+    arrondir(me.vertices, "co", 3)
+    deplier(corps)
+    piece_de = np.zeros(len(me.vertices), np.int32)
+    for p in me.polygons:
+        piece_de[list(p.vertices)] = p.material_index
+    usure = np.zeros(len(me.vertices), np.float32)
+    for v in me.vertices:
+        nom_, w = list(PIECES)[piece_de[v.index]], {corps.vertex_groups[g.group].name: g.weight for g in v.groups}
+        grain = noise.noise(v.co * 5 / c["taille"])  # entre -1 et 1
+        if nom_ == "peau":  # les plaques de la mutation : partout un peu, et le bras gauche pris jusqu'à la main
+            usure[v.index] = .04 + .12 * c["plaques"] + .05 * grain + .3 * sum(w.get(n_, 0) for n_ in ("bras_g", "avantbras_g", "main_g"))
+        elif nom_ in ("chemise", "pantalon", "tablier", "ceinture"):  # quarante ans : sali, râpé, troué par endroits
+            usure[v.index] = .34 + .2 * grain
+    # Le ton : les plis se salissent (creux : de combien les voisins d'un sommet dépassent sa surface), les orbites sont noires, l'œil clair.
+    creux, voisins = np.zeros(len(me.vertices)), np.zeros(len(me.vertices))
+    for e in me.edges:
+        for i, j in (e.vertices, reversed(e.vertices)):
+            creux[i] += me.vertices[i].normal.dot((me.vertices[j].co - me.vertices[i].co).normalized())
+            voisins[i] += 1
+    ton = .5 - np.clip(creux / np.maximum(voisins, 1), -.1, .3) * 1.2
+    for v in me.vertices:
+        if piece_de[v.index] == list(PIECES).index("peau"):
+            ton[v.index] -= .45 * max(math.exp(-((v.co - o).length / (.017 * c["taille"])) ** 4) for o in yeux.values())
+        elif piece_de[v.index] == list(PIECES).index("oeil"):
+            ton[v.index] = .9
+    style.habiller(corps, [PIECES[list(PIECES)[p.material_index]] for p in me.polygons], usure=np.round(usure * 64) / 64, ton=np.round(ton * 64) / 64)
+    for nom_ in ("UVMatiere", "UVLumiere"):
+        arrondir(me.uv_layers[nom_].data, "uv", 2)
+    style.cuire_creux(corps, os.path.join(SORTIE, f"goule-{nom}.webp"))
+    corps.modifiers.new("squelette", "ARMATURE").object = ao
     for o in (corps, corps.data, ao, arm):  # les réglages que le générateur laisse sur ses objets n'ont rien à faire dans le fichier
         for k in [pr.identifier for pr in o.bl_rna.properties if pr.identifier.startswith(("MPFB_", "Mh"))]:
             o.property_unset(k)
         for k in list(o.keys()):
             del o[k]
-    return corps, ao, atlas, nu
+    return corps, ao, None, nu
 
 
-def habiller(corps, arm, c, yeux):
+def partie(corps, p):
+    """La partie du corps d'une face : sa pièce, et pour la peau l'os qui la tient le plus."""
+    nom_ = list(PIECES)[p.material_index]
+    if nom_ != "peau":
+        return nom_
+    w = {}
+    for i in p.vertices:
+        for g in corps.data.vertices[i].groups:
+            n_ = corps.vertex_groups[g.group].name.split("_")[0]
+            w[n_] = w.get(n_, 0) + g.weight
+    return {"tete": "tete", "machoire": "tete", "cou": "tete", "main": "main", "pied": "pied"}.get(max(w, key=w.get), "peau")
+
+
+def alleger(corps):
+    """Ramène chaque partie du corps à son nombre de triangles (TRIANGLES) : le visage et les mains gardent leur détail, le tissu en perd."""
+    bpy.context.view_layer.objects.active = corps
+    for nom_, cible in TRIANGLES.items():
+        choix = [partie(corps, p) == nom_ for p in corps.data.polygons]
+        tris = sum(len(p.vertices) - 2 for p, k in zip(corps.data.polygons, choix) if k)
+        if tris <= cible:
+            continue
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_mode(type="FACE")
+        bpy.ops.mesh.select_all(action="DESELECT")
+        bm = bmesh.from_edit_mesh(corps.data)
+        for f, k in zip(bm.faces, choix):
+            f.select_set(k)
+        bmesh.update_edit_mesh(corps.data)
+        bpy.ops.mesh.decimate(ratio=cible / tris)
+        bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def deplier(corps):
+    """Une seule couche d'uv, dépliée sans recouvrement ni triangle écrasé : des îlots par orientation, puis chaque îlot remis à plat.
+    La tête fait deux îlots, devant et derrière, coupés derrière les oreilles : aucune couture ne traverse le visage."""
+    tete = [partie(corps, p) == "tete" for p in corps.data.polygons]
+    fond = [p.center.y for p, k in zip(corps.data.polygons, tete) if k]
+    coupe = min(fond) + .62 * (max(fond) - min(fond))  # l'avant est vers -y
+    bpy.context.view_layer.objects.active = corps
+    while corps.data.uv_layers:
+        corps.data.uv_layers.remove(corps.data.uv_layers[0])
+    corps.data.uv_layers.new(name="UVMap")
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(89), island_margin=.004)
+    bpy.ops.uv.seams_from_islands()
+    bm = bmesh.from_edit_mesh(corps.data)
+    bm.faces.ensure_lookup_table()
+    cote_ = [(f.calc_center_median().y > coupe) + 1 if k else 0 for f, k in zip(bm.faces, tete)]  # 0 : pas la tête, 1 : devant, 2 : derrière
+    for e in bm.edges:
+        rangs = {cote_[f.index] for f in e.link_faces}
+        if rangs != {0}:
+            e.seam = len(rangs) > 1
+    bmesh.update_edit_mesh(corps.data)
+    bpy.ops.uv.unwrap(method="MINIMUM_STRETCH", iterations=60, margin=.004)
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def vetir(corps, arm, c, yeux):
     """Les vêtements, taillés dans le corps lui-même : les faces couvertes sont recopiées, écartées du corps pour que le tissu tombe droit,
     lissées, plissées ; elles gardent les attaches de la peau qu'elles couvrent, donc elles suivent les mouvements. La peau cachée est ôtée.
     Tenue de la goule de base, d'après docs/EPOQUE.md : chemise et pantalon larges de coton, tablier de toile des gens du marché, pieds nus."""
     H = c["taille"] / 1.66
     bm = bmesh.new()
     bm.from_mesh(corps.data)
-    dv, uv = bm.verts.layers.deform.verify(), bm.loops.layers.uv.verify()
+    dv = bm.verts.layers.deform.verify()
     noms = [g.name for g in corps.vertex_groups]
     peau, faces_peau = list(bm.verts), list(bm.faces)
     dehors = {v: v.co.copy() for v in peau}  # le point le plus dehors au-dessus de chaque sommet de peau : la peau, puis ce qui la couvre
 
-    def teindre(faces, nom):
+    def teindre(faces, nom):  # la pièce d'une face : son rang dans PIECES
         for f in faces:
-            for b in f.loops:
-                b[uv].uv = ((list(CASES).index(nom) * 8 + 4) / 64, .5)
+            f.material_index = list(PIECES).index(nom)
 
     teindre(faces_peau, "peau")
     W = {v: {noms[i]: w for i, w in v[dv].items()} for v in peau}
@@ -841,7 +939,7 @@ def habiller(corps, arm, c, yeux):
     # --- le tablier des gens du marché : une toile cousue à part, qui pend à plat de la taille aux genoux, déchirée en biais ; son lien fait le tour
     if c["tablier"]:
         face_ = [(v, dehors[v]) for v in peau if N[v].y < -.3 and abs(v.co.x) < .17 * H and .42 * H < v.co.z < 1.02 * H]
-        nx, nz = 17, 24
+        nx, nz = 13, 18
         grille = {}
 
         def suit(n, pres):  # un sommet cousu à part suit ce qu'il touche
@@ -1006,7 +1104,7 @@ def fabriquer(nom, c):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene, vl = bpy.context.scene, bpy.context.view_layer
     scene.render.fps = IPS
-    corps, ao, atlas, nu = generer(c) if c["genere"] else tubes(nom, c)
+    corps, ao, atlas, nu = generer(nom, c) if c["genere"] else tubes(nom, c)
     arm = ao.data
     OS = [b.name for b in arm.bones]
     PTS = [v.co.copy() for v in corps.data.vertices]  # au repos
@@ -1229,7 +1327,7 @@ def fabriquer(nom, c):
         scene.render.engine = "BLENDER_WORKBENCH"
         scene.render.image_settings.file_format = "PNG"
         scene.view_settings.view_transform = "Standard"
-        scene.display.shading.light, scene.display.shading.color_type = "STUDIO", "TEXTURE"
+        scene.display.shading.light, scene.display.shading.color_type = "STUDIO", "SINGLE" if c["genere"] else "TEXTURE"
         scene.display.shading.show_specular_highlight = False
         scene.display.shading.show_cavity = bool(c["genere"])
         scene.world = bpy.data.worlds.new("fond")
@@ -1281,18 +1379,23 @@ def fabriquer(nom, c):
                 + [(A["touche"], 2, "profil"), (A["touche"], 2, "face")], 6, (270, 450), 2.3, 1.0)
         if c["casse"]:
             planche(f"{nom}-casse.png", [(A["casse"], f, v_) for v_ in ("profil", "face") for f in (0, 12, 16, 22)], 4, (300, 500), 2.3, 1.0)
-        atl = bpy.data.images.new("atlas", atlas.shape[1], atlas.shape[0])
-        atl.pixels.foreach_set(atlas.ravel())
-        atl.filepath_raw, atl.file_format = os.path.join(PLANCHES, f"{nom}-atlas.png"), "PNG"
-        atl.save()
+        if atlas is not None:
+            atl = bpy.data.images.new("atlas", atlas.shape[1], atlas.shape[0])
+            atl.pixels.foreach_set(atlas.ravel())
+            atl.filepath_raw, atl.file_format = os.path.join(PLANCHES, f"{nom}-atlas.png"), "PNG"
+            atl.save()
 
     # ------------------------------------------------------------------ export, planches, relecture du fichier
     os.makedirs(SORTIE, exist_ok=True)
     chemin = os.path.join(SORTIE, f"goule-{nom}.glb")
     utiliser(actions["attente"])
-    bpy.ops.export_scene.gltf(filepath=chemin, export_format="GLB", export_yup=True, export_extras=True,
-                              export_animations=True, export_animation_mode="ACTIONS", export_anim_slide_to_zero=True,
-                              export_vertex_color="ACTIVE", export_image_format="WEBP", export_image_quality=80)
+    if c["genere"]:  # l'export du style commun : ni image ni matériau dans le fichier
+        import corps as style
+        style.exporter(chemin, export_animations=True, export_animation_mode="ACTIONS", export_anim_slide_to_zero=True)
+    else:
+        bpy.ops.export_scene.gltf(filepath=chemin, export_format="GLB", export_yup=True, export_extras=True,
+                                  export_animations=True, export_animation_mode="ACTIONS", export_anim_slide_to_zero=True,
+                                  export_vertex_color="ACTIVE", export_image_format="WEBP", export_image_quality=80)
     if PLANCHES:
         planches()
     data = open(chemin, "rb").read()
@@ -1307,7 +1410,7 @@ def fabriquer(nom, c):
           f"hauteur {round(bb[2][1], 3)} m, largeur {round(bb[0][1] - bb[0][0], 3)} m, marche {ao['vitesse_marche']} m/s, course {ao['vitesse_course']} m/s, "
           f"clips {({k: round(v_, 3) for k, v_ in clips.items()})}, patinage {glisse}")
     assert len(g["skins"]) == 1 and sorted(g["nodes"][j]["name"] for j in g["skins"][0]["joints"]) == sorted(OS), "squelette"
-    assert len(prims) == 1 and len(g.get("images", [])) == 1, "une seule matière et une seule image"
+    assert len(prims) == 1 and len(g.get("images", [])) == (0 if c["genere"] else 1), "un seul maillage ; une image, ou aucune avec le style commun"
     assert all(k in prims[0]["attributes"] for k in ("COLOR_0", "TEXCOORD_0", "JOINTS_0", "WEIGHTS_0")), prims[0]["attributes"]
     for n_, images in DUR.items():
         assert n_ in clips and abs(clips[n_] - images / IPS) <= .5 / IPS, ("clip", n_, clips.get(n_))
