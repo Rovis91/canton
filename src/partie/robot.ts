@@ -94,6 +94,7 @@ export function creerRobot(parcours: Point[] | ((tour: number) => Point[]) = CIR
         apercu: null,
         poser: false,
         interagir: false,
+        demonter: false,
         prendre: null,
         acheter: null,
         retirer: null,

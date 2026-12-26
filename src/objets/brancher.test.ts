@@ -86,9 +86,10 @@ test('la barricade en main se voit en blanc, en rouge si elle est refusée ; pos
   const [avant, enPlace] = [vus(scene), () => scene.getObjectsByProperty('name', 'barricade').filter((o) => o.visible && o.parent !== fantome && o.parent!.position.x === 60.5)]
   expect([fantome.visible, enPlace().length]).toEqual([false, 0])
   const teinte = () => ((fantome.children[0] as THREE.Mesh).material as THREE.ShaderMaterial).uniforms['teinte']!.value.toArray()
-  montrer(module, { ...depart, apercu: { volume, refus: null } }, 1)
+  montrer(module, { ...depart, apercu: { sorte: 'barricade', volume, refus: null } }, 1)
   expect([fantome.visible, fantome.rotation.y, teinte()]).toEqual([true, Math.PI / 12, [1, 1, 1]])
-  montrer(module, { ...depart, apercu: { volume, refus: 'encombre' } }, 1)
+  montrer(module, { ...depart, apercu: { sorte: 'mur', volume, refus: 'encombre' } }, 1)
+  expect(fantome.children.filter((o) => o.visible).map((o) => o.name)).toEqual(['mur'])
   expect(teinte()[1]).toBeLessThan(0.5)
   const posee = { nom: 'pose-1', volume, solidite: 100, etat: 'intacte' as const, touche: false, posee: true as const }
   montrer(module, { ...depart, emplacements: [...depart.emplacements, posee] }, 2)
@@ -102,10 +103,15 @@ test('la barricade en main se voit en blanc, en rouge si elle est refusée ; pos
   montrer(module, abattue, 120)
   expect([planches.visible, planches.rotation.x, planches.position.y]).toEqual([false, 0, 0])
   // Détruite, elle laisse ses planches et sa tache d'ombre ; un mur montre un mur.
-  const mur = { ...posee, nom: 'pose-2', volume: { ...volume, centre: [66.5, 1.5, 13.5] as Volume['centre'] }, sorte: 'mur' }
+  const mur = { ...posee, nom: 'pose-2', volume: { ...volume, centre: [66.5, 1.5, 13.5] as Volume['centre'] }, sorte: 'mur' as const }
   montrer(module, { ...depart, emplacements: [...depart.emplacements, { ...posee, solidite: 0, etat: 'vide' as const }, mur] }, 120)
   const visibles = (x: number) => scene.getObjectsByProperty('visible', true).filter((o) => o.parent?.visible && o.parent.name !== 'fantome' && o.parent.position.x === x && (o as THREE.Mesh).isMesh).map((o) => o.name).sort()
   expect([visibles(60.5), visibles(66.5)]).toEqual([['', 'barricade-detruite'], ['', 'mur']])
+  // Démonté, le mur quitte l'état : il n'en reste rien, et le remonter le montre à nouveau.
+  montrer(module, { ...depart, emplacements: [...depart.emplacements, { ...posee, solidite: 0, etat: 'vide' as const }] }, 1)
+  expect([visibles(60.5), visibles(66.5)]).toEqual([['', 'barricade-detruite'], []])
+  montrer(module, { ...depart, emplacements: [...depart.emplacements, mur] }, 1)
+  expect([visibles(60.5), visibles(66.5)]).toEqual([[], ['', 'mur']])
   module.nouvellePartie!()
   montrer(module, depart, 1)
   expect([enPlace().length, vus(scene)]).toEqual([0, avant])

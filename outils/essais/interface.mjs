@@ -72,11 +72,18 @@ try {
   const coin = `[!!document.querySelector('.balles.kit'), document.querySelector('.balles').children.length, document.querySelector('[data-c="chargeur"]').textContent.trim()]`
   const arme = await dire(coin)
   assert.equal(arme[0], false)
-  await dire('canton.etat.kits = 2')
+  await dire('canton.etat.kits = 2; canton.etat.kitsMur = 3')
   await touche('KeyB')
   await attendre(200)
   assert.deepEqual(await dire(coin), [true, 1, '2'], 'le kit en main ne se voit pas')
   await photo('kit')
+  const planches = await dire(`document.querySelector('.balles').innerHTML`)
+  await touche('KeyB')
+  await attendre(200)
+  assert.deepEqual(await dire(coin), [true, 1, '3'], 'le kit de mur en main ne se voit pas')
+  assert.notEqual(await dire(`document.querySelector('.balles').innerHTML`), planches, 'le mur a le signe de la barricade')
+  assert.match(await dire(`document.querySelector('.avoirs').innerHTML`), /Kits de barricade : 2.*Kits de mur : 3/)
+  await photo('mur')
   await touche('KeyB')
   await attendre(200)
   assert.deepEqual(await dire(coin), arme, 'l’arme ne revient pas')
@@ -92,10 +99,12 @@ try {
   await jusqua(`document.querySelector('.scene').hidden`, 'la commande se referme après l’envoi', 40)
   await touche('KeyE')
   assert.match(await dire(`document.querySelector('.liste li').textContent`), /payé, dans le panier/)
-  for (let i = 0; i < 9; i++) { await touche('ArrowDown'); await touche('Space') }
+  for (let i = 0; i < 10; i++) { await touche('ArrowDown'); await touche('Space') }
   await attendre(200)
-  const { fin, largeur, lignes } = await dire(`(() => { const t = document.querySelector('.ticket'), s = t.querySelector('.total span:last-child'); return { fin: s.offsetLeft + s.offsetWidth, largeur: t.clientWidth, lignes: t.querySelectorAll('li').length } })()`)
+  const { fin, largeur, lignes, bas } = await dire(`(() => { const t = document.querySelector('.ticket'), s = t.querySelector('.total span:last-child'); return { fin: s.offsetLeft + s.offsetWidth, largeur: t.clientWidth, lignes: t.querySelectorAll('li').length, bas: t.querySelector('.avis').offsetTop + 2 * 36 } })()`)
   assert.ok(lignes > 5 && fin <= largeur, `total rogné : ${fin} pour ${largeur}, ${lignes} lignes`)
+  // Le cadre imprimé finit à 744, le ticket commence à 62 : un avis de deux lignes y tient encore.
+  assert.ok(lignes >= 9 && bas <= 682, `ticket trop long : ${bas} pour 682, ${lignes} lignes`)
   await photo('ticket')
   await touche('KeyE')
   await jusqua(`document.querySelector('.message').textContent.includes('pas payé')`, 'le ticket non payé est signalé', 60)
@@ -119,7 +128,7 @@ try {
   await jusqua(`canton.graine !== ${JSON.stringify(graine)}`, '« Rejouer » relance', 40)
 
   // La victoire : on la déclare, la règle compte elle-même les trois secondes puis finit la partie.
-  await jusqua(`document.querySelector('.scene').hidden && canton.etat.pas > 10`, 'la partie relancée')
+  await jusqua(`document.querySelector('.scene').hidden && !canton.etat.finie && canton.etat.pas > 10`, 'la partie relancée')
   await dire('canton.etat.vague = 15; canton.etat.victoire = true')
   await jusqua(`document.querySelector('.scene').className === 'scene fin' && !document.querySelector('.scene').hidden`, 'l’écran de victoire', 60)
   assert.match(await dire(lu), /Tu as tenu\.[^]*Vague 15 sur 15/)

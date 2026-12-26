@@ -14,7 +14,7 @@ import { chargerLumiere } from '../style/images.ts'
 import { creerFantome, creerMatiere, creerOmbre, reglages } from '../style/matiere.ts'
 
 export const MOBILES = donneesMobiles as unknown as { objets: Record<string, { triangles: number; volumes: VolumeSimple[] }>; fiches: Fiche[] }
-/** Les trois états de chaque sorte d'emplacement : intact, abîmé, détruit. Le mur attend ses règles (#70). */
+/** Les trois états de chaque sorte d'emplacement : intact, abîmé, détruit. */
 export const ETATS = {
   barricade: ['barricade', 'barricade-abimee', 'barricade-detruite'],
   mur: ['mur', 'mur-abime', 'mur-detruit'],
@@ -29,7 +29,7 @@ const [SUSPENSION, DUREE_BALANCE] = [2.02, 4] // mètres : où pend le disque du
 const DUREE_VOYAGE = 9 // secondes, du pied de la grue à la brume
 
 /** Ce que l'affichage lit de la partie. */
-export type EtatDesObjets = Pick<Etat, 'pas' | 'bidons' | 'boites' | 'moment'> & { emplacements: (Etat['emplacements'][number] & { sorte?: 'mur' })[] } & Partial<Pick<Etat, 'apercu'>> & { panier: Pick<Etat['panier'], 'arrivee'> }
+export type EtatDesObjets = Pick<Etat, 'pas' | 'bidons' | 'boites' | 'moment' | 'emplacements'> & Partial<Pick<Etat, 'apercu'>> & { panier: Pick<Etat['panier'], 'arrivee'> }
 
 export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, decor: Pick<Decor, 'emplacements' | 'cassables' | 'bidons' | 'gong'>) {
   const [{ couches, moyennes, sondes }, modeles, lumiere] = await Promise.all([chargerCommun(moteur), new ChargeurDeModeles().loadAsync(urlMobiles), chargerLumiere(urlCreux)])
@@ -82,7 +82,8 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
   const fantome = creerFantome()
   const enMain = new THREE.Group()
   enMain.name = 'fantome'
-  enMain.add(exemplaire('barricade', fantome))
+  const tenus = { barricade: exemplaire('barricade', fantome), mur: exemplaire('mur', fantome) }
+  enMain.add(...Object.values(tenus))
   enMain.visible = false
   racine.add(enMain)
   for (const { sorte, groupe: { position: p } } of emplacements) if (sorte === 'tas') ombre(p.x, p.y, p.z, 3.4)
@@ -169,9 +170,13 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
       sonne = Math.min(DUREE_BALANCE, sonne + dt)
       disque.rotation.x = 0.24 * (1 - sonne / DUREE_BALANCE) ** 2 * Math.sin(sonne * 7) + 0.006 * Math.sin(sonne * 260) * Math.max(0, 1 - sonne)
       for (const { nom, posee, volume, sorte } of etat.emplacements) if (posee && !emplacements.some((e) => e.nom === nom)) emplacements.push(emplacer(nom, volume, 0, sorte))
+      // Démontée, une pièce posée quitte l'état : elle s'en va sans chute ni restes. Détruite, elle y reste, vide.
+      for (let i = emplacements.length - 1; i >= DU_DECOR; i--) if (!etat.emplacements.some((x) => x.nom === emplacements[i]!.nom)) emplacements.splice(i, 1)[0]!.groupe.removeFromParent()
       enMain.visible = !!etat.apercu
       if (etat.apercu) {
-        placer(enMain, etat.apercu.volume, 'barricade')
+        const { sorte, volume } = etat.apercu
+        placer(enMain, volume, sorte)
+        for (const [nom, m] of Object.entries(tenus)) m.visible = nom === sorte
         fantome.uniforms['teinte']!.value.setRGB(1, etat.apercu.refus ? 0.12 : 1, etat.apercu.refus ? 0.08 : 1)
       }
       for (const e of emplacements) {

@@ -3,6 +3,7 @@
 import type { Article, PointDAchat } from './achats.ts'
 import { PAS_SIGNAL } from './ennemis.ts'
 import { PAS } from './pas.ts'
+import type { SorteDePiece } from './pose.ts'
 
 /** Ce qui casse un objet : une balle du joueur, une explosion, le coup d'un ennemi. */
 export type Cause = 'balle' | 'coup' | 'explosion' | 'ennemi'
@@ -15,8 +16,8 @@ export interface JournalVague {
   /** Pas entre ses deux derniers ennemis tués ; null tant qu'elle n'est pas finie, et si elle n'avait qu'un ennemi. */
   entreDeuxDerniers: number | null
   achats: { article: Article; point: PointDAchat; prix: number }[]
-  /** Barricades posées et réparées. */
-  constructions: { geste: 'pose' | 'reparation'; emplacement: string; prix: number }[]
+  /** Ce que le joueur a posé, réparé (l'arène) et démonté ; `sorte` : pour une pièce sortie d'un kit, payé avec la commande. */
+  constructions: { geste: 'pose' | 'reparation' | 'demontage'; sorte?: SorteDePiece; emplacement: string; prix: number }[]
   /** Les barricades détruites, par leur emplacement. */
   detruites: string[]
   /** Les objets cassés (cahier § 5) : chaque cassable détruit et chaque bidon explosé, par son nom, avec ce qui l'a détruit ou allumé. */

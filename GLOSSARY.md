@@ -107,6 +107,9 @@ _Éviter_ : boutique, magasin
 **Kit de barricade** :
 Ce qui se commande au panier pour poser une barricade de 3 m de large : un kit par pose. Avec le panier, une barricade ne se répare pas.
 
+**Kit de mur** :
+De même, pour un mur plein de 3 m.
+
 **Pose libre** :
 Poser une construction n'importe où sur un sol plat du quartier, entre deux vagues.
 _Éviter_ : craft

@@ -1,7 +1,7 @@
 // La commande au panier du câble (cahier v0.12 § 4 ; réponses du porteur du 2026-12-25) : on commande au pied de la grue pendant
 // l'intermède, tout arrive à l'intermède suivant et attend le joueur, la pose d'une barricade demande un kit, rien ne se répare.
 import { expect, test } from 'vitest'
-import { ARTICLES, ATOUTS, KITS_PAR_COMMANDE, type Article } from './achats.ts'
+import { ARTICLES, ATOUTS, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, type Article } from './achats.ts'
 import { ARMES } from './arme.ts'
 import { DECORS } from './decors.ts'
 import { COMMANDES_NEUTRES, PAS, creerPartie, type Commandes, type Etat, type Options, type Partie } from './partie.ts'
@@ -25,7 +25,7 @@ const commander = (partie: Partie, ...articles: Article[]) => {
 const ligne = (partie: Partie, article: Article) => partie.etat.liste!.articles.find((a) => a.nom === article)!
 const SUD = Math.PI
 
-test('au départ du quartier le joueur est au panier : neuf articles, le kit au prix de la barricade ; le ticket fait la somme et ne coûte rien avant d’être payé', async () => {
+test('au départ du quartier le joueur est au panier : onze articles, le kit au prix de la barricade ; le ticket fait la somme et ne coûte rien avant d’être payé', async () => {
   const partie = await creer()
   expect(partie.etat.liste!.point).toBe('panier')
   expect(partie.etat.liste!.articles.map((a) => a.nom)).toEqual(ARTICLES.panier)
@@ -91,6 +91,22 @@ test('une arme portée est « possédée » au panier ; le kit compte comme une 
   expect(partie.etat).toMatchObject({ vague: 1, moment: 'intermede', kits: 1, atouts: ['bricoleur'] })
   expect(ligne(partie, 'bricoleur').etat).toBe('possede')
   expect(ligne(partie, 'kit').prix).toBe(Math.round(B.barricade.prix * (1 - ATOUTS.bricoleur.rabais)))
+  partie.liberer()
+})
+
+test('S8 : quatre kits de mur au plus par commande, à leur prix que Bricoleur baisse, comptés en construction, livrés à part des barricades', async () => {
+  const partie = await creer()
+  commander(partie, 'bricoleur')
+  const { argent } = partie.etat
+  for (let n = 0; n < 5; n++) touche(partie, 'kitMur')
+  expect(MURS_PAR_COMMANDE).toBe(4)
+  expect(partie.etat.evenements).toEqual([{ type: 'refus', article: 'kitMur', raison: 'inscrit' }])
+  paie(partie)
+  expect(partie.etat.argent).toBe(argent - 4 * B.mur.prix)
+  expect(partie.etat.journal.partConstructions).toBeCloseTo((4 * B.mur.prix) / (4 * B.mur.prix + B.prix.bricoleur))
+  avancer(partie, 0.6, { ecourter: true })
+  expect(partie.etat).toMatchObject({ vague: 1, moment: 'intermede', kits: 0, kitsMur: 4 })
+  expect(ligne(partie, 'kitMur').prix).toBe(Math.round(B.mur.prix * (1 - ATOUTS.bricoleur.rabais)))
   partie.liberer()
 })
 
