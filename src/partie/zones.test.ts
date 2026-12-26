@@ -1,17 +1,17 @@
 import { expect, test } from 'vitest'
 import { ARMES } from './arme.ts'
-import { COUP } from './corpsACorps.ts'
+import type { Decor } from './decor.ts'
 import { DIFFICULTES } from './difficulte.ts'
 import { TYPES, type TypeEnnemi } from './ennemis.ts'
 import { COMMANDES_NEUTRES, creerPartie, type Evenement } from './partie.ts'
 import { HAUTEUR_YEUX, type Triplet } from './physique.ts'
-import { MESURES, distanceTete, zoneDuCorps } from './zones.ts'
+import { MESURES, distanceTete, teteSupposee, zoneDuCorps, type Tete } from './zones.ts'
 
 const LES_TYPES: TypeEnnemi[] = ['goule', 'brute']
 /** Ce que touche une balle venue du sud, à dix mètres, à cette hauteur et à cet écart de l'axe d'un ennemi tourné vers ce cap. */
 const zone = (type: TypeEnnemi, haut: number, ecart = 0, cap = 0) => {
   const [origine, direction]: Triplet[] = [[ecart, haut, 10], [0, 0, -1]]
-  return distanceTete(origine!, direction!, [0, 0, 0], type, cap) !== null ? 'tete' : zoneDuCorps(origine!, direction!, [0, 0, 0], type)
+  return distanceTete(origine!, direction!, [0, 0, 0], teteSupposee(type, cap)) !== null ? 'tete' : zoneDuCorps(origine!, direction!, [0, 0, 0], type)
 }
 
 test.for(LES_TYPES)('%s : tête, buste, bras et jambes sont là où le corps les montre', (type) => {
@@ -28,8 +28,8 @@ test.for(LES_TYPES)('%s : tête, buste, bras et jambes sont là où le corps les
 })
 
 test('une balle tirée à l’opposé ou qui part de l’intérieur de la tête ne donne pas de distance négative', () => {
-  expect(distanceTete([0, 1.55, 10], [0, 0, 1], [0, 0, 0], 'goule', 0)).toBeNull()
-  expect(distanceTete([0, 1.55, 0.25], [0, 0, 1], [0, 0, 0], 'goule', 0)).toBe(0)
+  expect(distanceTete([0, 1.55, 10], [0, 0, 1], [0, 0, 0], teteSupposee('goule', 0))).toBeNull()
+  expect(distanceTete([0, 1.55, 0.25], [0, 0, 1], [0, 0, 0], teteSupposee('goule', 0))).toBe(0)
 })
 
 /** Un tir, ou un coup, vers le milieu de la tête ou du buste de l'ennemi, qui court vers le joueur. */
@@ -61,6 +61,67 @@ test.for(LES_TYPES)('%s : une balle à la tête retire le double, et l’événe
 })
 
 test('au corps à corps, viser la tête compte double aussi', async () => {
-  expect((await frapper('brute', 'tete', 'frapper')).perdu).toBe(2 * COUP.degats)
-  expect((await frapper('brute', 'buste', 'frapper')).perdu).toBe(COUP.degats)
+  expect((await frapper('brute', 'tete', 'frapper')).perdu).toBe(2 * DIFFICULTES.B.corpsACorps.degats)
+  expect((await frapper('brute', 'buste', 'frapper')).perdu).toBe(DIFFICULTES.B.corpsACorps.degats)
+})
+
+test.for(['tir', 'frapper'] as const)('%s : la tête qui compte est celle que l’écran montre, pas celle qu’on suppose', async (par) => {
+  // Une brute à l'arrêt dont l'image penche la tête de 30 cm sur le côté.
+  const penchee: Tete = { ecart: [0.3, 1.7, 0.1], rayon: 0.2 }
+  for (const [vers, tetes, zone] of [[penchee.ecart, true, 'tete'], [penchee.ecart, false, 'autre'], [teteSupposee('brute', 0).ecart, true, 'autre']] as const) {
+    const partie = await creerPartie({ depart: { x: 0, z: 8 }, ennemis: [{ type: 'brute', x: 0, z: par === 'tir' ? 0 : 6.4 }], hasard: () => 0 })
+    partie.avancer(COMMANDES_NEUTRES)
+    const { joueur } = partie.etat
+    const e = partie.etat.ennemis[0]!
+    const [x, y, z] = [e.x + vers[0] - joueur.x, e.pieds + vers[1] - HAUTEUR_YEUX - joueur.pieds, e.z + vers[2] - joueur.z]
+    partie.avancer({ ...COMMANDES_NEUTRES, lacet: Math.atan2(-x, -z), tangage: Math.atan2(y, Math.hypot(x, z)), [par]: true }, tetes ? new Map([[e.id, penchee]]) : undefined)
+    const touche = partie.etat.evenements.find((v): v is Extract<Evenement, { type: 'touche' }> => v.type === 'touche')!
+    expect(touche.zone === 'tete' ? 'tete' : 'autre', `${vers} ${tetes}`).toBe(zone)
+    partie.liberer()
+  }
+})
+
+const du = <T extends Evenement['type']>(liste: Evenement[], type: T) => liste.filter((e): e is Extract<Evenement, { type: T }> => e.type === type)
+/** Un muret d'un mètre entre le joueur et la goule : elle le longe, de profil. */
+const MURET: Decor = { nom: 'essai', depart: { x: 10, z: 14 }, paves: [
+  { type: 'sol', centre: [10, -0.5, 10], taille: [30, 1, 30] },
+  { type: 'mur', centre: [10, 0.5, 10], taille: [10, 1, 0.4] },
+] }
+/** La zone que touche un tir vers cette hauteur, à cette avance devant une goule vue de profil. */
+async function deProfil(haut: number, avance: number) {
+  const partie = await creerPartie({ decor: MURET, ennemis: [{ type: 'goule', x: 10, z: 8 }], hasard: () => 0 })
+  for (let n = 0; n < 45; n++) partie.avancer(COMMANDES_NEUTRES)
+  const avant = partie.etat.ennemis[0]!
+  partie.avancer(COMMANDES_NEUTRES)
+  const e = partie.etat.ennemis[0]!
+  const j = partie.etat.joueur
+  const pas = Math.hypot(e.x - avant.x, e.z - avant.z)
+  expect(Math.abs(e.x - avant.x) / pas).toBeGreaterThan(0.9)
+  const x = e.x + ((e.x - avant.x) / pas) * avance - j.x
+  const z = e.z + ((e.z - avant.z) / pas) * avance - j.z
+  partie.avancer({ ...COMMANDES_NEUTRES, lacet: Math.atan2(-x, -z), tangage: Math.atan2(haut - HAUTEUR_YEUX - j.pieds, Math.hypot(x, z)), tir: true })
+  const { evenements } = partie.etat
+  partie.liberer()
+  return du(evenements, 'touche')[0]!.zone
+}
+
+test('de profil, la tête est devant l’ennemi, pas derrière ; le bord du corps est un bras', async () => {
+  const { haut, avance } = MESURES.goule.tete
+  expect(await deProfil(haut, avance)).toBe('tete')
+  expect(await deProfil(haut, -avance)).toBe('bras')
+})
+
+test.for(['tir', 'frapper'] as const)('%s : la mort suit sa touche et dit la même zone et la même direction', async (par) => {
+  const partie = await creerPartie({ depart: { x: 0, z: 8 }, ennemis: [{ type: 'goule', x: 0, z: 6.4 }], hasard: () => 0 })
+  partie.avancer(COMMANDES_NEUTRES)
+  const e = partie.etat.ennemis[0]!
+  const { tete } = MESURES.goule
+  partie.avancer({ ...COMMANDES_NEUTRES, tangage: Math.atan2(tete.haut - HAUTEUR_YEUX, 8 - e.z - tete.avance), [par]: true })
+  const { evenements } = partie.etat
+  partie.liberer()
+  const [touche, mort] = [du(evenements, 'touche')[0]!, du(evenements, 'mort')[0]!]
+  expect(evenements.indexOf(mort)).toBe(evenements.indexOf(touche) + 1)
+  expect(touche).toMatchObject({ zone: 'tete', cause: par === 'tir' ? 'balle' : 'coup' })
+  expect(mort).toMatchObject({ zone: 'tete', direction: touche.direction })
+  expect(mort.direction[2]).toBeLessThan(-0.9)
 })

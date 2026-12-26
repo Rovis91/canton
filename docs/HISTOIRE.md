@@ -164,7 +164,7 @@ Lu contre le cahier v0.11 (branche de E3). « Fragile » : une raison existe, ma
 | Élément du jeu | Sa raison dans l'histoire | Plus petite retouche |
 |---|---|---|
 | ▲ Vagues de plus en plus dures | Ton bruit porte de plus en plus loin : chaque groupe vient de plus loin, plus nombreux. Fragile après la vague 10 : un quartier n'a pas d'habitants sans fin | Histoire : au-delà, ce sont celles des quartiers voisins (écart F3). À terme, selon le porteur : un nombre de vagues limité |
-| ▲ Intermède écourtable | Le calme, c'est le temps que le groupe suivant arrive, et celui d'un voyage du panier ; l'écourter, c'est frapper ton bambou, qui porte plus loin qu'un pas. Fragile : un coup de feu pendant le calme n'appelle rien | Rien ; se règle avec « elles suivent le bruit » (V2) |
+| ▲ Intermède écourtable | Le calme, c'est le temps que le groupe suivant arrive, et celui d'un voyage du panier ; l'écourter, c'est frapper le gong du quai, qui porte plus loin qu'un pas (porteur, 2026-12-26 ; avant, un bambou). Fragile : un coup de feu pendant le calme n'appelle rien | Rien ; se règle avec « elles suivent le bruit » (V2) |
 | ▲ Argent, prime | Fragile : l'argent n'a plus cours. Proposition : les chiffons orange des goules tombées, que les tiens comptent (question 3) | Histoire seulement : le chiffre reste un chiffre, aucun geste à l'écran |
 | ▲ Points d'achat | Remplacés, dans la proposition du porteur, par le panier du câble : commande et paiement au calme, livraison au calme suivant. L'achat au calme seulement a maintenant sa raison : le panier ne voyage qu'au calme | Jeu : une règle nouvelle, que E3 chiffre avant de toucher au cahier. Si les points d'achat sont gardés : des caches des sonneurs d'avant |
 | ▲ Atouts | Ce que les tiens envoient dans le panier : un remède, une sangle, des outils. Les trois de l'atelier (E5) restent à nommer | À E5 |
@@ -191,8 +191,8 @@ Des propositions : ni le cahier ni `IDEES.md` ne sont modifiés. Sept idées com
 
 | Idée de jeu | Ce qu'elle apporte au joueur | Classement |
 |---|---|---|
-| ▲ Trois lignes de texte, puis la descente au câble, à la première partie de chaque visite ; une relance démarre au pied de la grue | On sait d'où l'on vient, ce qu'on protège, ce qu'on fait là | Idée pour plus tard : demande du porteur, absente du cahier ; il a confirmé le départ d'une relance. À cadrer contre le pilier 6, « on rejoue en un clic » (partie « L'introduction ») |
-| ▲ Le bambou pour écourter l'intermède | L'intermède s'entend | Déjà au cahier pour la règle (intermède écourtable) ; l'habillage est nouveau (E6) |
+| ▲ Une phrase, puis la descente au câble, à la première partie de chaque visite ; une relance démarre au pied de la grue | On sait d'où l'on vient, ce qu'on protège, ce qu'on fait là | Idée pour plus tard : demande du porteur, absente du cahier ; il a confirmé le départ d'une relance. À cadrer contre le pilier 6, « on rejoue en un clic » (partie « L'introduction ») |
+| ▲ Le gong pour écourter l'intermède (à la place du bambou) | L'intermède s'entend | Déjà au cahier pour la règle (intermède écourtable) ; l'habillage est nouveau (E6) |
 | ▲ À la mort, l'écran de score montre l'autre rive, ses fumées toujours là | Ce que tu as protégé tient encore | Idée pour plus tard (écran de fin, aucune règle nouvelle) |
 | Les entailles du pilier comptent les vagues de tes parties passées | Tes traces durent ; un score à battre | Idée pour plus tard ; un affichage, pas un avantage : à vérifier contre « progression entre parties », hors périmètre (cahier § 4) |
 | Un leurre posé : un bruit qu'on laisse quelque part pour y envoyer la horde | Le vrai métier du sonneur, joué | Idée pour plus tard (porteur : « pour une V2 ») |

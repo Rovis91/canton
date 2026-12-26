@@ -2,15 +2,15 @@
 // signal, coup sur le joueur ou sur une barricade, points de vie et mort, replacement, et la règle qui leur fait barrer le
 // passage du joueur. Qui apparaît, quand et par quelles entrées, et ce qu'un coup retire : c'est la partie qui le décide ; ici, la
 // règle qui écarte une entrée que le joueur voit.
-import { COUP, devant } from './corpsACorps.ts'
+import { devant } from './corpsACorps.ts'
 import { distanceAuVolume, type Entree, type Volume } from './decor.ts'
 import { GABARITS, HAUTEUR_HAUTE, RAYON_LARGE, type Agent, type Navigation, type Point } from './navigation.ts'
 import { PAS, enPas } from './pas.ts'
 import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR, type Physique, type Triplet } from './physique.ts'
-import { FACTEUR, distanceTete, zoneDuCorps, type Zone } from './zones.ts'
+import { FACTEUR, distanceTete, teteSupposee, zoneDuCorps, type Tetes, type Zone } from './zones.ts'
 
 /**
- * Les deux types d'ennemis, debout : des cylindres droits, des pieds à la tête, sans zone de tête. Rayon et hauteur sont fixés
+ * Les deux types d'ennemis, debout : des cylindres droits, des pieds à la tête (la tête à part : zones.ts). Rayon et hauteur sont fixés
  * par la spec ; le reste est valeur de sensation :
  * vitesse en m/s (la goule à 4 m/s est le choix du porteur, DECISIONS.md du 2026-12-24), puis les deux portées, mesurées au sol
  * du bord de l'ennemi au centre du joueur : celle où il donne le signal, celle où son coup porte. Points de vie et dégâts
@@ -483,15 +483,15 @@ export function creerEnnemis(
      * Une balle tirée : le premier ennemi sur son trajet, avant la distance donnée (celle du décor), la reçoit et perd ces
      * points de vie, le double à la tête ; elle ne va pas plus loin. À zéro il meurt et sort du jeu. Rend la distance du point touché,
      * la zone, le type de l'ennemi, où il se tient et s'il en meurt, ou null si elle n'en touche aucun.
-     * shortcut: une balle qui traverse le buste puis la tête, tirée d'en dessous, compte à la tête.
+     * shortcut: une balle qui traverse le buste puis la tête, tirée d'en dessous ou dans le haut du dos, compte à la tête.
      */
-    tirer(origine: Triplet, direction: Triplet, portee: number, degats: number) {
+    tirer(origine: Triplet, direction: Triplet, portee: number, degats: number, tetes?: Tetes) {
       let touche: Ennemi | undefined
       let zone: Zone = 'buste'
       let distance = portee
       for (const p of horde) {
         const { rayon, hauteur } = TYPES[p.type]
-        const tete = distanceTete(origine, direction, pieds(p), p.type, p.cap)
+        const tete = distanceTete(origine, direction, pieds(p), tetes?.get(p.id) ?? teteSupposee(p.type, p.cap))
         // En courant, la tête dépasse du cylindre du corps : l'un ou l'autre suffit.
         const d = distanceCylindre(origine, direction, pieds(p), rayon, hauteur) ?? tete
         if (d !== null && d < distance) [touche, distance, zone] = [p, d, tete === null ? zoneDuCorps(origine, direction, pieds(p), p.type) : 'tete']
@@ -503,13 +503,13 @@ export function creerEnnemis(
      * Un coup du joueur, au corps à corps : le plus proche des ennemis devant lui, à portée et que rien ne cache, perd ces points
      * de vie. Le reste comme pour une balle ; null si le coup n'atteint personne.
      */
-    cogner(joueur: Corps & { lacet: number; tangage: number }, degats: number) {
+    cogner(joueur: Corps & { lacet: number; tangage: number }, degats: number, portee: number, tetes?: Tetes) {
       const yeux: Triplet = [joueur.x, joueur.pieds + HAUTEUR_YEUX, joueur.z]
       const auBord = (p: Ennemi) => Math.hypot(p.corps.x - joueur.x, p.corps.z - joueur.z) - TYPES[p.type].rayon
       const [touche] = horde
         .filter((p) => {
           const { hauteur } = TYPES[p.type]
-          if (auBord(p) > COUP.portee || joueur.pieds >= p.corps.pieds + hauteur || joueur.pieds + HAUTEUR_JOUEUR <= p.corps.pieds || !devant(joueur, joueur.lacet, p.corps)) return false
+          if (auBord(p) > portee || joueur.pieds >= p.corps.pieds + hauteur || joueur.pieds + HAUTEUR_JOUEUR <= p.corps.pieds || !devant(joueur, joueur.lacet, p.corps)) return false
           const v: Triplet = [p.corps.x - yeux[0], p.corps.pieds + hauteur * 0.7 - yeux[1], p.corps.z - yeux[2]]
           const l = Math.hypot(...v)
           return l < 1e-6 || vue(yeux, [v[0] / l, v[1] / l, v[2] / l], l) === null
@@ -520,7 +520,7 @@ export function creerEnnemis(
       const cos = Math.cos(joueur.tangage)
       const regard: Triplet = [-Math.sin(joueur.lacet) * cos, Math.sin(joueur.tangage), -Math.cos(joueur.lacet) * cos]
       const { rayon, hauteur } = TYPES[touche.type]
-      const zone = distanceTete(yeux, regard, pieds(touche), touche.type, touche.cap) !== null ? 'tete' : distanceCylindre(yeux, regard, pieds(touche), rayon, hauteur) === null ? 'buste' : zoneDuCorps(yeux, regard, pieds(touche), touche.type)
+      const zone = distanceTete(yeux, regard, pieds(touche), tetes?.get(touche.id) ?? teteSupposee(touche.type, touche.cap)) !== null ? 'tete' : distanceCylindre(yeux, regard, pieds(touche), rayon, hauteur) === null ? 'buste' : zoneDuCorps(yeux, regard, pieds(touche), touche.type)
       return blesser(touche, zone, degats)
     },
     /**

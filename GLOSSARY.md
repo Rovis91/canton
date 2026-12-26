@@ -90,7 +90,7 @@ _Éviter_ : barrière, planche, mur (un mur arrête aussi les balles et la vue)
 Remettre intacte une construction encore debout, pour une part de son prix ; détruite, elle se rachète plein prix.
 
 **Panier** :
-Le point d'achat du quartier, au pied de la grue du quai : le joueur y inscrit sa commande sur un papier pendant l'intermède, le panier remonte par le câble quand la vague commence et rapporte la commande quand elle finit ; la livraison attend le joueur dans son carré. Il remplace l'armurerie et l'infirmerie, qui restent celles de l'arène de E2.
+Le point d'achat du quartier, au pied de la grue du quai : le joueur y inscrit sa commande sur un ticket pendant l'intermède et la paie, le panier remonte par le câble quand la vague commence et rapporte la commande quand elle finit ; la livraison attend le joueur dans son carré. Il remplace l'armurerie et l'infirmerie, qui restent celles de l'arène de E2.
 _Éviter_ : boutique, magasin
 
 **Kit de barricade** :
@@ -103,11 +103,11 @@ Un endroit de la carte où le joueur dépense son argent en armes, munitions, so
 _Éviter_ : boutique, magasin, shop, marchand
 
 **Câble** :
-La tyrolienne tendue de l'autre rive au pied de la grue du quai : le joueur arrive par elle, le panier y va et vient.
+La tyrolienne tendue de l'autre rive au mur de l'entrepôt, sur le quai : le joueur arrive par elle. Le panier a le sien, qui descend de la grue du quai.
 _Éviter_ : tyrolienne (mot du porteur, à garder pour lui parler), téléphérique
 
 **Commande au panier** :
-Ce que le joueur demande par le panier : armes, munitions, soins, armure, atouts, kits. Elle se paie d'avance et arrive à l'intermède suivant (pour les munitions et les soins, à trancher avec le porteur). À ne pas confondre avec les Commandes, ce que le joueur ou un robot demande à la partie pendant un pas. Ce que le panier rapporte se dit « livraison du panier » ; « livraison » seul reste la remise d'une étape au porteur.
+Ce que le joueur demande par le panier : armes, munitions, soins, armure, atouts, kits. Elle s'écrit sur un ticket, qui en fait le total, se paie d'un coup et arrive à l'intermède suivant ; un ticket oublié n'est ni payé ni envoyé. À ne pas confondre avec les Commandes, ce que le joueur ou un robot demande à la partie pendant un pas. Ce que le panier rapporte se dit « livraison du panier » ; « livraison » seul reste la remise d'une étape au porteur.
 _Éviter_ : courses
 
 **Kit** :
@@ -230,7 +230,7 @@ L'argent reçu à la fin d'une vague.
 _Éviter_ : bonus, récompense
 
 **Intermède** :
-Le répit avant la première vague puis entre deux vagues, 45 s au plus, que le joueur écourte en tenant une touche une demi-seconde : le seul moment où l'on achète, construit et répare.
+Le répit avant la première vague puis entre deux vagues, 45 s au plus, que le joueur écourte en frappant le gong, à côté de la grue du quai : le seul moment où l'on achète, construit et répare.
 _Éviter_ : pause (c'est autre chose), entracte, phase d'achat
 
 **Arme payante** :
@@ -295,7 +295,7 @@ L'unité de temps de la partie : un soixantième de seconde.
 _Éviter_ : tick, frame, image
 
 **Commandes** :
-Ce que le joueur ou un robot demande à la partie pendant un pas : direction, sprint, saut, tir, visée, rechargement, orientation de la vue, écourter l'intermède, prendre en main une arme portée, acheter un article de la liste affichée, poser ou réparer la construction de l'emplacement devant lui (touche tenue).
+Ce que le joueur ou un robot demande à la partie pendant un pas : direction, sprint, saut, tir, visée, rechargement, coup au corps à corps, orientation de la vue, écourter l'intermède, prendre en main une arme portée, acheter un article de la liste affichée, poser ou réparer la construction de l'emplacement devant lui (touche tenue).
 _Éviter_ : inputs, entrées (réservé au décor)
 
 **Robot** :

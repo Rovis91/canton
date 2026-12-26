@@ -62,3 +62,27 @@ export async function chargerLumiere(url: string) {
 
 /** La lumière des lieux, pour ce qui bouge. grille : `sondes` de quartier.json. */
 export const chargerSondes = async (url: string, grille: Omit<Sondes, 'image'>): Promise<Sondes> => ({ ...grille, image: await chargerLumiere(url) })
+
+/** Le jour qu'il fait en un point (1 : en pleine rue), lu dans les mêmes sondes : c'est lui qui règle l'œil. */
+export function mesurerJour({ image, debut, nombre }: Sondes) {
+  const { niveaux, pas } = style.lumiere.sondes
+  const [nx, nz] = nombre as [number, number]
+  const toile = document.createElement('canvas')
+  ;[toile.width, toile.height] = [nx * 6, nz * niveaux.length]
+  const dessin = toile.getContext('2d')!
+  dessin.drawImage(image.image as HTMLImageElement, 0, 0)
+  const points = dessin.getImageData(0, 0, toile.width, toile.height).data
+  const jour = (n: number, i: number, j: number) => {
+    let somme = 0
+    for (let face = 0; face < 6; face++) somme += (points[((n * nz + j) * nx * 6 + face * nx + i) * 4 + 1]! / 255) ** 2.2
+    return somme / 6 / style.lumiere.exposition
+  }
+  const borne = (v: number, haut: number) => Math.min(haut, Math.max(0, v))
+  return ({ x, y, z }: THREE.Vector3) => {
+    const n = y < 3.4 ? 1 : 3 // à hauteur d'œil, au rez-de-chaussée ou à l'étage
+    const [i, j] = [Math.round((x - debut[0]!) / pas), Math.round((z - debut[1]!) / pas)]
+    let somme = 0
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) somme += jour(n, borne(i + a, nx - 1), borne(j + b, nz - 1))
+    return somme / 9
+  }
+}

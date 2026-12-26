@@ -90,6 +90,40 @@ panier-descend-a : panier qui descend : chaîne de palan (montage)
     « Chain pulley 750kg - Pulled down 1 short », ldezem, https://freesound.org/people/ldezem/sounds/386173/
 papier-crayon-a : crayon sur le papier de la commande
     « writing-short-15 », newagesoup, https://freesound.org/people/newagesoup/sounds/335501/
+recharge-assaut-a : rechargement de fusil d'assaut (montage) : chargeur ôté, chargeur mis, culasse
+    « Ballisong Click », supersound23, https://freesound.org/people/supersound23/sounds/431533/
+    « shotgun sounds », lensflare8642, https://freesound.org/people/lensflare8642/sounds/145209/
+    Rack.mp3, zer0_sol, https://opengameart.org/content/shotgun-reload-sound-effects
+achat-refuse-a : achat refusé : deux coups secs sur du bois (montage)
+    « hit - wooden 08.wav », Anthousai, https://freesound.org/people/Anthousai/sounds/406274/
+    « hit - wooden 05.wav », Anthousai, https://freesound.org/people/Anthousai/sounds/406277/
+livraison-prise-a : livraison prise : on fouille le panier
+    « Rummaging through Pockets.wav », Fugeni, https://freesound.org/people/Fugeni/sounds/416286/
+grenade-cordon-a : grenade : capuchon et cordon tirés (couches)
+    « Ballisong Click », supersound23, https://freesound.org/people/supersound23/sounds/431533/
+    « Rummaging through Pockets.wav », Fugeni, https://freesound.org/people/Fugeni/sounds/416286/
+grenade-meche-a : grenade : la mèche
+    « fuse_burning_48khz.wav », elonen, https://freesound.org/people/elonen/sounds/45650/
+grenade-rebond-a : grenade : choc de métal et de bois (couches)
+    « Thud_metallic_1.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/164220/
+    « hit - wooden 02.wav », Anthousai, https://freesound.org/people/Anthousai/sounds/406272/
+    « hit - wooden 01.wav », Anthousai, https://freesound.org/people/Anthousai/sounds/406273/
+grenade-plouf-a : grenade tombée dans l'eau (couches)
+    « splat2.ogg », gprosser, https://freesound.org/people/gprosser/sounds/361030/
+    « Water Splashes », alegemaate, https://freesound.org/people/alegemaate/sounds/364701/
+grenade-explosion-a : grenade qui explose, éclats qui retombent (couches)
+    « Fragmentation Grenade Explosion Military M67 1.flac », qubodup, https://freesound.org/people/qubodup/sounds/67469/
+    « oil barrel explosion.wav », Veiler, https://freesound.org/people/Veiler/sounds/265623/
+    « Clatter wood_08.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/349267/
+    « Metal_Rattling_Small.wav », GiocoSound, https://freesound.org/people/GiocoSound/sounds/421154/
+tyrolienne-a : poulie sur le câble, pendant l'ouverture (couches)
+    « Metal_Rattling_Small.wav », GiocoSound, https://freesound.org/people/GiocoSound/sounds/421154/
+    « Soft Wind Blowing.mp3 », Aeonemi, https://freesound.org/people/Aeonemi/sounds/180328/
+geste-a : coup dans le vide, lancer (vent accéléré, qui enfle et retombe)
+    « Soft Wind Blowing.mp3 », Aeonemi, https://freesound.org/people/Aeonemi/sounds/180328/
+mailloche-goule-a : mailloche sur une goule (couches)
+    « Thump 1.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/164585/
+    « Squelch_4.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/148972/
 chute-corps-a : chute d’un corps
     « Body fall_04.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/346692/
     « Body fall_03.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/346693/

@@ -4,6 +4,7 @@
 import type { PerspectiveCamera, Scene, WebGLRenderer } from 'three'
 import type { Decor } from '../partie/decor.ts'
 import type { Etat, Evenement } from '../partie/partie.ts'
+import type { Tetes } from '../partie/zones.ts'
 import type { Vue } from './touches.ts'
 
 /**
@@ -50,6 +51,8 @@ export interface Module {
   pas?(etat: Etat, vue: Vue): void
   /** À chaque événement d'un pas, dans l'ordre ; `etat` est celui de ce pas. Peut arriver plusieurs fois par image, ou aucune. */
   evenement?(evenement: Evenement, etat: Etat): void
+  /** Où l'écran montre la tête de chaque ennemi : ce qu'un tir à la tête doit toucher. Lu au pas où le joueur tire ou frappe. */
+  tetes?(): Tetes
   /** Une nouvelle partie commence : oublier corps, voix, impacts. Les `id` des ennemis repartent de 0. */
   nouvellePartie?(): void
   /** Dans un clic du joueur : le navigateur n'autorise le son qu'à partir de là. Appelée à chaque reprise. */

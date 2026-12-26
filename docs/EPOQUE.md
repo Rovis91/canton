@@ -321,7 +321,7 @@ Rien n'a été fabriqué dans le quartier depuis les bombes. Voici qui y a touch
 | Poulie et harnais | sur le câble | tu es arrivé par là | poulie de bois cerclée de fer, sangle de toile (prop.) |
 | Panier | au pied de la grue | commande, paiement, livraison | grand panier rond de bambou, comme ceux des porteurs, marqué d'orange (prop.) |
 | Papier de la commande | dans le panier | le porteur : « tu écris sur un petit papier » | un dos de page de vieux livre de comptes, un bout de charbon (prop.) |
-| Bambou du sonneur | sur toi | `HISTOIRE.md` : le frapper écourte le calme | un claquoir de veilleur de nuit : un tronçon de gros bambou fendu et son bâton (prop.) |
+| Bambou du sonneur | sur toi | Remplacé en jeu par le gong du quai (porteur, 2026-12-26) ; le frapper écourtait le calme | un claquoir de veilleur de nuit : un tronçon de gros bambou fendu et son bâton (prop.) |
 | Planches d'un kit de barricade | aux emplacements | `HISTOIRE.md` : des planches neuves sur les cadres des sonneurs d'avant | planches sciées à la main, chevilles ou clous forgés (prop.) |
 | Kit de mur (E5) | aux emplacements | `HISTOIRE.md` dit « un rideau de fer des ateliers » ; voir § 7 | un panneau de grosses planches, ou une fermeture de boutique prise sur place (prop.) |
 | Armes commandées | livrées au panier | il n'y en a pas d'autres | celles qui se trouvaient là en 1959, de l'armée surtout, entretenues quarante ans : bois rafistolé, métal poli par l'usage, aucune pièce moderne |

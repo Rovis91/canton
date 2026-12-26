@@ -1,6 +1,6 @@
 // La partie : toute la logique du jeu, avancée pas à pas, sans affichage (ADR 0001).
 import { ARTICLES, ATOUTS, KITS_PAR_COMMANDE, type Article, type Atout, type PointDAchat } from './achats.ts'
-import { COUP, atteintVolume, creerCorpsACorps } from './corpsACorps.ts'
+import { atteintVolume, creerCorpsACorps } from './corpsACorps.ts'
 import { creerConstruction, prixDuGeste } from './construction.ts'
 import { MEME_NIVEAU, STAND_DE_TIR, distanceAuRayon, horsDuDecor, type Decor, type SorteDeCassable, type Volume } from './decor.ts'
 import { ARMES, PART_BOITE, creerArme, type EtatArme, type NomArme } from './arme.ts'
@@ -12,7 +12,7 @@ import { creerNavigation } from './navigation.ts'
 import { PAS, creerHasard, enPas } from './pas.ts'
 import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, creerPhysique, type Triplet } from './physique.ts'
 import { PAS_INTERMEDE, creerVagues } from './vagues.ts'
-import type { Zone } from './zones.ts'
+import type { Tetes, Zone } from './zones.ts'
 
 export { PAS } from './pas.ts'
 export { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR } from './physique.ts'
@@ -47,8 +47,12 @@ export interface Commandes {
   interagir: boolean
   /** Prendre en main l'arme portée de ce rang (`Etat.arme.portees`) : 0 le pistolet, puis les armes payantes. Sans effet s'il n'y en a pas. */
   prendre: number | null
-  /** Acheter l'article de ce rang dans la liste affichée (`Etat.liste`). Sans effet sans liste. */
+  /** L'article de ce rang dans la liste affichée (`Etat.liste`) : l'acheter ; au panier, en inscrire un sur le ticket. Sans effet sans liste. */
   acheter: number | null
+  /** Au panier : ôter du ticket un article de ce rang. */
+  retirer: number | null
+  /** Au panier : payer le ticket et le mettre dans le panier. */
+  valider: boolean
 }
 
 export const COMMANDES_NEUTRES: Commandes = {
@@ -66,13 +70,16 @@ export const COMMANDES_NEUTRES: Commandes = {
   interagir: false,
   prendre: null,
   acheter: null,
+  retirer: null,
+  valider: false,
 }
 
 /**
  * Où en est un article de la liste : à acheter, déjà possédé (une arme portée, un atout), sans rien à remplir (soins, armure,
- * munitions), ou trop cher. Au panier : inscrit sur le papier, sa touche le raye et rend son prix.
+ * munitions), ou trop cher. Au panier, trop cher se juge sur ce qui reste une fois le ticket payé ; inscrit : sur le ticket, sans
+ * pouvoir en ajouter ; commande : payé et dans le panier, sans pouvoir en ajouter.
  */
-export type EtatArticle = 'disponible' | 'possede' | 'plein' | 'tropCher' | 'inscrit'
+export type EtatArticle = 'disponible' | 'possede' | 'plein' | 'tropCher' | 'inscrit' | 'commande'
 
 /** Ce qui s'est passé pendant le dernier pas, pour l'affichage et le son. */
 export type Evenement =
@@ -83,9 +90,10 @@ export type Evenement =
   | { /** Le joueur reçoit un coup de cet ennemi (son `id`) : ces points sont retirés à son armure et à sa vie. */ type: 'coup'; ennemi: number; degats: number; /** Porté à l'allonge, sur un joueur hors d'atteinte (perché, coincé là où les ennemis ne vont pas). */ allonge: boolean }
   | { /** Une vague commence. */ type: 'vague'; numero: number }
   | { /** Une vague est finie : sa prime est versée. */ type: 'prime'; montant: number }
-  | { /** Un article est acheté : son prix est retiré. */ type: 'achat'; article: Article; point: PointDAchat; prix: number }
-  | { /** Un achat est refusé : rien n'est retiré. */ type: 'refus'; article: Article; raison: Exclude<EtatArticle, 'disponible' | 'inscrit'> }
-  | { /** Un article inscrit sur le papier du panier est rayé : son prix est rendu. */ type: 'rature'; article: Article; prix: number }
+  | { /** Un article est acheté, son prix est retiré ; au panier il est seulement inscrit sur le ticket, qui se paie à l'événement `commande`. */ type: 'achat'; article: Article; point: PointDAchat; prix: number }
+  | { /** Un achat est refusé : rien n'est retiré ni inscrit. */ type: 'refus'; article: Article; raison: Exclude<EtatArticle, 'disponible'> }
+  | { /** Un article est ôté du ticket du panier. */ type: 'rature'; article: Article; prix: number }
+  | { /** Le ticket est payé et mis dans le panier : ses lignes, `prix` pour un seul article, et le total retiré. */ type: 'commande'; lignes: { nom: Article; quantite: number; prix: number }[]; total: number }
   | { /** Le joueur prend au panier ce qu'il avait commandé. */ type: 'livraison'; articles: Article[] }
   | { /** Une barricade est posée sur cet emplacement, ou réparée : son prix est retiré. */ type: 'pose' | 'reparation'; emplacement: string; prix: number }
   | { /** Cet ennemi (son `id`) frappe la barricade de cet emplacement : ces points sont retirés à sa solidité. */ type: 'frappe'; emplacement: string; ennemi: number; degats: number }
@@ -133,13 +141,16 @@ export interface Etat {
   rabais: number
   /** Les boîtes de munitions au sol, chacune là où son ennemi est mort. */
   boites: { x: number; z: number; /** Hauteur du sol sous la boîte. */ pieds: number }[]
-  /** La liste affichée : pendant l'intermède, celle du point d'achat dans le carré duquel se tient le joueur ; sinon null. */
-  liste: { point: PointDAchat; articles: { nom: Article; prix: number; etat: EtatArticle; /** Combien le papier du panier en porte. */ inscrits: number }[] } | null
   /**
-   * La commande au panier : le papier de cet intermède (chaque article au prix payé), ce qui est parti avec le panier et arrive à
-   * l'intermède suivant, ce qui attend le joueur à son pied.
+   * La liste affichée : pendant l'intermède, celle du point d'achat dans le carré duquel se tient le joueur ; sinon null. Au panier,
+   * `total` est celui du ticket, et `reste` l'argent qui resterait une fois payé.
    */
-  panier: { papier: { nom: Article; prix: number }[]; enRoute: Article[]; arrivee: Article[] }
+  liste: { point: PointDAchat; articles: { nom: Article; prix: number; etat: EtatArticle; /** Combien le ticket en porte. */ inscrits: number }[]; total: number; reste: number } | null
+  /**
+   * La commande au panier : le ticket en cours, pas encore payé, qui attend l'intermède suivant s'il ne l'est pas ; ce qui est payé
+   * et part à la prochaine vague ; ce qui est parti et arrive à l'intermède suivant ; ce qui attend le joueur au pied de la grue.
+   */
+  panier: { ticket: Article[]; paye: Article[]; enRoute: Article[]; arrivee: Article[] }
   /** Les kits de barricade portés. */
   kits: number
   /** Les emplacements du décor, dans son ordre, et ce qui s'y tient. */
@@ -182,7 +193,8 @@ export interface Etat {
 
 export interface Partie {
   readonly etat: Etat
-  avancer(commandes: Commandes): void
+  /** `tetes` : où l'écran montre la tête de chaque ennemi, pour que le tir touche ce qu'on vise. */
+  avancer(commandes: Commandes, tetes?: Tetes): void
   liberer(): void
 }
 
@@ -239,7 +251,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   const ennemis = creerEnnemis(navigation, physique.lancerRayon, entrees, decor.emplacements, { goule: goule.degats, brute: brute.degats })
   const hasard = options.hasard ?? creerHasard(options.graine ?? 1)
   const arme = creerArme(hasard)
-  const corpsACorps = creerCorpsACorps()
+  const corpsACorps = creerCorpsACorps(difficulte.corpsACorps.delai)
   if (options.seconde) arme.porter(options.seconde)
   let vx = 0
   let vy = 0
@@ -284,7 +296,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     rabais: 0,
     boites: [],
     liste: null,
-    panier: { papier: [], enRoute: [], arrivee: [] },
+    panier: { ticket: [], paye: [], enRoute: [], arrivee: [] },
     kits: options.kits ?? 0,
     emplacements: emplacements.map(([nom]) => ({ nom, solidite: 0, etat: 'vide', touche: false, ...(decor.cassables?.[nom] && { cassable: decor.cassables[nom] }) })),
     bidons: bidons.map(([nom, { centre, taille }]) => ({ nom, x: centre[0], z: centre[2], pieds: centre[1] - taille[1] / 2, etat: 'pose' })),
@@ -342,22 +354,29 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       // Au panier tout se commande une vague à l'avance : rien n'est « plein », sauf les munitions de qui ne porte aucune arme
       // payante (une arme commandée arrive réserve pleine). Une livraison se prend en entrant dans le carré, avant la liste, et le
       // panier n'est en route que pendant la vague : la liste ne se lit donc jamais avec une commande en cours.
-      const { papier } = etat.panier
+      const { ticket, paye } = etat.panier
+      const total = ticket.reduce((somme, nom) => somme + prixDe(nom), 0)
+      const reste = etat.argent - total
       return {
         point,
+        total,
+        reste,
         articles: ARTICLES.panier.map((nom) => {
           const prix = prixDe(nom)
-          const inscrits = papier.filter((a) => a.nom === nom).length
+          const combien = (liste: Article[]) => liste.filter((a) => a === nom).length
+          const inscrits = combien(ticket)
           const unique = nom === 'chasse' || nom === 'assaut' || nom in ATOUTS
-          const encore = inscrits < (nom === 'kit' ? KITS_PAR_COMMANDE : 1) && prix <= etat.argent
+          const complet = inscrits + combien(paye) >= (nom === 'kit' ? KITS_PAR_COMMANDE : 1)
           const etatArticle: EtatArticle =
-            unique && possede(nom) ? 'possede' : nom === 'munitions' && !portees[1] ? 'plein' : encore ? 'disponible' : inscrits ? 'inscrit' : 'tropCher'
+            unique && possede(nom) ? 'possede' : nom === 'munitions' && !portees[1] ? 'plein' : complet ? (inscrits ? 'inscrit' : 'commande') : prix > reste ? 'tropCher' : 'disponible'
           return { nom, prix, etat: etatArticle, inscrits }
         }),
       }
     }
     return {
       point,
+      total: 0,
+      reste: etat.argent,
       articles: ARTICLES[point].map((nom) => {
         const prix = prixDe(nom)
         return { nom, prix, etat: possede(nom) ? 'possede' : plein(nom) ? 'plein' : prix > etat.argent ? 'tropCher' : 'disponible', inscrits: 0 }
@@ -459,24 +478,35 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     const article = etat.liste?.articles[rang]
     if (!etat.liste || !article) return
     const { nom, prix } = article
+    if (article.etat !== 'disponible') return void etat.evenements.push({ type: 'refus', article: nom, raison: article.etat })
     if (etat.liste.point === 'panier') {
-      // Inscrit et plus rien à ajouter : la touche raye l'article (tous ses kits) et rend ce qui a été payé.
-      if (article.etat === 'inscrit') {
-        const rendu = etat.panier.papier.filter((a) => a.nom === nom).reduce((somme, a) => somme + a.prix, 0)
-        etat.panier.papier = etat.panier.papier.filter((a) => a.nom !== nom)
-        depenser(-rendu, nom === 'kit')
-        return void etat.evenements.push({ type: 'rature', article: nom, prix: rendu })
-      }
-      if (article.etat !== 'disponible') return void etat.evenements.push({ type: 'refus', article: nom, raison: article.etat })
-      depenser(prix, nom === 'kit')
-      etat.panier.papier.push({ nom, prix })
+      etat.panier.ticket.push(nom)
       return void etat.evenements.push({ type: 'achat', article: nom, point: 'panier', prix })
     }
-    if (article.etat !== 'disponible') return void etat.evenements.push({ type: 'refus', article: nom, raison: article.etat as 'possede' | 'plein' | 'tropCher' })
     depenser(prix, false)
     recevoir(nom)
     etat.evenements.push({ type: 'achat', article: nom, point: etat.liste.point, prix })
     noter({ article: nom, point: etat.liste.point, prix })
+  }
+  /** Ôte du ticket un article de ce rang, le dernier inscrit. */
+  function retirer(rang: number) {
+    const article = etat.liste?.point === 'panier' ? etat.liste.articles[rang] : undefined
+    if (!article?.inscrits) return
+    etat.panier.ticket.splice(etat.panier.ticket.lastIndexOf(article.nom), 1)
+    etat.evenements.push({ type: 'rature', article: article.nom, prix: article.prix })
+  }
+  /** Le ticket se paie d'un coup et entre dans le panier. Rien ne s'y inscrit sans avoir de quoi le payer : il ne se refuse donc pas. */
+  function valider() {
+    if (etat.liste?.point !== 'panier' || !etat.panier.ticket.length) return
+    const { articles, total } = etat.liste
+    for (const nom of etat.panier.ticket) {
+      const prix = prixDe(nom)
+      depenser(prix, nom === 'kit')
+      noter({ article: nom, point: 'panier', prix })
+    }
+    etat.panier.paye.push(...etat.panier.ticket)
+    etat.panier.ticket = []
+    etat.evenements.push({ type: 'commande', lignes: articles.filter((a) => a.inscrits).map(({ nom, inscrits, prix }) => ({ nom, quantite: inscrits, prix })), total })
   }
   /** L'achat entre au journal de la vague qui vient ; tout acheté se note au premier achat qui complète la liste. */
   function noter(achat: (typeof vagueDuJournal.achats)[number]) {
@@ -500,28 +530,31 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
 
   return {
     etat,
-    avancer({ avant, droite, lacet, tangage, sprint, saut, tir: gachette, viser, recharger, frapper, ecourter, interagir, prendre, acheter: rang }) {
+    avancer({ avant, droite, lacet, tangage, sprint, saut, tir: gachette, viser, recharger, frapper, ecourter, interagir, prendre, acheter: rang, retirer: rangOte, valider: payer }, tetes) {
       if (etat.finie) return
       etat.evenements = []
       const p = DEPLACEMENT
       const { auSol } = etat.joueur
       // L'achat d'abord, dans la liste que le joueur avait sous les yeux : une arme achetée peut tirer à ce pas.
       if (rang !== null) acheter(rang)
+      else if (rangOte !== null) retirer(rangOte)
+      else if (payer) valider()
 
       // Le coup au corps à corps, puis le tir, avant le déplacement du pas. Pendant le geste, l'arme à feu se tait.
       let gong = false
       if (corpsACorps.avancer(frapper)) {
         arme.lacher()
-        const ennemi = ennemis.cogner({ ...etat.joueur, lacet, tangage }, COUP.degats)
+        const coup = difficulte.corpsACorps
+        const ennemi = ennemis.cogner({ ...etat.joueur, lacet, tangage }, coup.degats, coup.portee, tetes)
         if (ennemi) {
           const { corps } = ennemi
           const sens: Triplet = [-Math.sin(lacet), 0, -Math.cos(lacet)]
           etat.evenements.push({ type: 'touche', ennemi: ennemi.id, sorte: ennemi.type, zone: ennemi.zone, point: [corps.x, corps.pieds + TYPES[ennemi.type].hauteur * 0.7, corps.z], direction: sens, degats: ennemi.degats, cause: 'coup' })
           if (ennemi.mort) tuer(ennemi, 'coup', ennemi.zone, sens)
         }
-        gong = !ennemi && !!decor.gong && atteintVolume(etat.joueur, lacet, decor.gong)
-        const objet = ennemi || gong ? undefined : emplacements.find(([nom, volume], rang) => decor.cassables?.[nom] && etat.emplacements[rang]!.solidite > 0 && atteintVolume(etat.joueur, lacet, volume))
-        if (objet && construction.abimer(objet[0], COUP.degats)) tomber(objet[0], 'coup')
+        gong = !ennemi && !!decor.gong && atteintVolume(etat.joueur, lacet, decor.gong, coup.portee)
+        const objet = ennemi || gong ? undefined : emplacements.find(([nom, volume], rang) => decor.cassables?.[nom] && etat.emplacements[rang]!.solidite > 0 && atteintVolume(etat.joueur, lacet, volume, coup.portee))
+        if (objet && construction.abimer(objet[0], coup.degats)) tomber(objet[0], 'coup')
         etat.evenements.push({ type: 'corpsACorps', touche: ennemi ? 'ennemi' : gong ? 'gong' : objet ? 'cassable' : null })
         if (gong) etat.evenements.push({ type: 'gong', point: [...decor.gong!.centre] })
       }
@@ -537,7 +570,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
           const objet = obstacle(yeux, balle, mur ?? PORTEE)
           const distance = objet?.distance ?? mur
           // La balle s'arrête au premier obstacle : un ennemi devant le décor la reçoit, un ennemi derrière un mur non.
-          const touche = ennemis.tirer(yeux, balle, distance ?? PORTEE, degats)
+          const touche = ennemis.tirer(yeux, balle, distance ?? PORTEE, degats, tetes)
           if (touche) {
             const { distance: d } = touche
             etat.evenements.push({ type: 'touche', ennemi: touche.id, sorte: touche.type, zone: touche.zone, point: [yeux[0] + balle[0] * d, yeux[1] + balle[1] * d, yeux[2] + balle[2] * d], direction: balle, degats: touche.degats, cause: 'balle' })
@@ -602,10 +635,9 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       if (poses) {
         if (etat.pas === 0) for (const depart of poses) ennemis.ajouter(depart.type, depart, difficulte.ennemis[depart.type].vie)
       } else if (vagues.lancer(ecourter, gong)) {
-        // La vague commence : le panier remonte avec le papier et l'argent.
-        for (const { nom, prix } of etat.panier.papier) noter({ article: nom, point: 'panier', prix })
-        etat.panier.enRoute.push(...etat.panier.papier.map((a) => a.nom))
-        etat.panier.papier = []
+        // La vague commence : le panier remonte avec ce qui est payé. Un ticket oublié reste au joueur.
+        etat.panier.enRoute.push(...etat.panier.paye)
+        etat.panier.paye = []
         // Les munitions lâchées pendant la vague précédente disparaissent à la fin de l'intermède qui l'a suivie.
         etat.boites = []
         morts = []
