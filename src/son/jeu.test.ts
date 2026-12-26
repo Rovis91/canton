@@ -351,6 +351,50 @@ test('l’achat refusé et la livraison prise ; sous la grue, on ne fouille le p
   expect(joues('livraison-prise').map((n) => +n.dans!.toFixed(2))).toEqual([0, 3.5, 2.5])
 })
 
+test('un mur a ses bruits, une barricade et un cassable gardent les leurs ; démontée, une pièce s’entend où elle était', () => {
+  const partie = partieDePoche()
+  const piece = (nom: string, x: number, sorte?: string) => ({ nom, sorte, volume: { centre: [x, 1, 0], taille: [2, 2, 0.4] } })
+  const emplacements = [piece('pose-1', 3, 'mur'), piece('pose-2', 6, 'barricade'), piece('table', 9)] as unknown as Etat['emplacements']
+  const sur = (type: string, emplacement: string) => ({ type, emplacement }) as unknown as Evenement
+  const lieux = () => notes.splice(0).map((n) => `${n.nom} ${n.position?.x}`)
+  notes.length = 0
+  partie.pas({ emplacements, evenements: [sur('pose', 'pose-1'), sur('pose', 'pose-2')] })
+  expect(lieux()).toEqual(['mur-pose 3', 'barricade-coup 6'])
+  partie.pas({ emplacements, evenements: ['pose-1', 'pose-2', 'table'].flatMap((nom) => [sur('frappe', nom), sur('chute', nom)]) })
+  expect(lieux()).toEqual(['mur-coup 3', 'mur-casse 3', 'barricade-coup 6', 'barricade-casse 6', 'barricade-coup 9', 'barricade-casse 9'])
+  // La pièce a quitté l'état au pas de son événement, et sa chute n'est pas annoncée.
+  partie.pas({ emplacements: [], evenements: [{ type: 'demontage', emplacement: 'pose-1', sorte: 'mur', volume: emplacements[0]!.volume }] })
+  expect(lieux()).toEqual(['demontage 3'])
+})
+
+test('une tourelle a ses bruits : posée ou déplacée, frappée, tombée ; elle tire à sa place, et une pièce déjà partie ne coupe pas le son', () => {
+  const partie = partieDePoche()
+  const emplacements = [{ nom: 'pose-1', sorte: 'tourelle', solidite: 0, volume: { centre: [7, 0.75, 0], taille: [1, 1.5, 1] } }] as unknown as Etat['emplacements']
+  notes.length = 0
+  const evenements = ['pose', 'tirTourelle', 'frappe', 'chute'].map((type) => ({ type, emplacement: 'pose-1' }) as unknown as Evenement)
+  partie.pas({ emplacements, evenements: [{ type: 'pose', emplacement: 'partie', prix: 0 }, ...evenements] })
+  expect(notes.map((n) => `${n.nom} ${n.position?.x}`)).toEqual(['tourelle-reprise 7', 'tir-assaut 7', 'tourelle-coup 7', 'tourelle-chute 7'])
+})
+
+test('le claquoir : lent sans ennemi, de plus en plus pressé quand il approche ; muet une fois la tourelle détruite, ou loin du joueur', () => {
+  const partie = partieDePoche(0.5)
+  const coups = (proche: number | null, plus = {}, x = 3) => {
+    const emplacements = [{ nom: 'pose-1', sorte: 'tourelle', solidite: 100, proche, volume: { centre: [x, 0.75, 0], taille: [1, 1.5, 1] }, ...plus }] as unknown as Etat['emplacements']
+    notes.length = 0
+    for (let n = 0; n < 60 * 10; n++) partie.pas({ emplacements })
+    return joues('tourelle-claquoir').length
+  }
+  expect(coups(null)).toBeGreaterThanOrEqual(3)
+  expect(coups(null)).toBeLessThanOrEqual(5)
+  expect(coups(40)).toBeLessThanOrEqual(5)
+  const [loin, moyen, pres] = [coups(15), coups(8), coups(2)]
+  expect(moyen).toBeGreaterThan(loin * 1.5)
+  expect(pres).toBeGreaterThan(moyen * 2)
+  expect(joues('tourelle-claquoir')[0]!.position).toEqual({ x: 3, y: 1, z: 0 })
+  expect(coups(2, { solidite: 0 })).toBe(0)
+  expect(coups(2, {}, 30)).toBe(0)
+})
+
 test('la victoire : le râle finit, un silence, puis le gong ; ni nappe ni panier ; le tir et la mort du même pas s’entendent', () => {
   const partie = partieDePoche()
   const mort = { type: 'mort', ennemi: 0, sorte: 'goule', point: [2, 0, 0], cause: 'joueur' }
@@ -385,7 +429,7 @@ test('rejouer : tout se tait, le fond repart, et la goule 0 de la nouvelle parti
 })
 
 const image = (plus: Partial<Etat> = {}, ecoule = 1 / 60) =>
-  ({ etat: { pas: 1, joueur: { x: 0, z: 0, pieds: 0, auSol: true }, arme: { portees: [{ nom: 'pistolet' }], enMain: 0, recharge: 0 }, ennemis: [], grenades: [], evenements: [], finie: false, ...plus }, vue: { lacet: 0, tangage: 0 }, ecoule, mains: true }) as unknown as ImageDuJeu
+  ({ etat: { pas: 1, joueur: { x: 0, z: 0, pieds: 0, auSol: true }, arme: { portees: [{ nom: 'pistolet' }], enMain: 0, recharge: 0 }, ennemis: [], emplacements: [], grenades: [], evenements: [], finie: false, ...plus }, vue: { lacet: 0, tangage: 0 }, ecoule, mains: true }) as unknown as ImageDuJeu
 const TIR = { type: 'tir' } as Evenement
 async function branche(ou = POCHE) {
   const contexte = { currentTime: 0, state: 'running', suspend: vi.fn(), resume: vi.fn() }
@@ -584,7 +628,7 @@ test('un coup de mailloche en plein saut cache les mains : ni poulie, ni fausse 
 
 test('en panne, le son se tait avant que le jeu ne le débranche', async () => {
   const { son, contexte } = await branche()
-  son.evenement({ type: 'frappe', emplacement: 'inconnu' } as unknown as Evenement)
+  son.evenement({ type: 'allumage', bidon: 'inconnu' } as unknown as Evenement)
   expect(() => son.image(image())).toThrow()
   expect(contexte.suspend).toHaveBeenCalled()
 })

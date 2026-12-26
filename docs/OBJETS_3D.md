@@ -42,6 +42,7 @@
 | Sols des maisons | les rez-de-chaussée | avant, après | supposé | Terre cuite chez les familles et les artisans, carreaux de pierre au marché et à la halle. La vase de la crue a séché là où ils manquent. |
 | Planchers et plafonds | les étages | avant | supposé | Des lames sur des troncs à peine équarris. On voit d'en bas quelles pièces ont pris l'eau. |
 | Toits crevés | tous les bâtiments | avant, pendant, après | supposé | Des tuiles sur des chevrons. Où le souffle les a soufflées, le jour entre, la pluie aussi : c'est là que ça repousse. |
+| Pièce murée | la rue du canal | après | supposé | Une famille y a ouvert une lampe à braise pour se chauffer. Ses voisins ont bouché porte et fenêtre, puis encore, et peint une lampe barrée au goudron. Personne n'en a plus ouvert. |
 | Maisons closes | le tour du quartier | avant, pendant, après | supposé | Celles où l'on n'entre pas. En partant, les familles ont muré portes et boutiques avec la brique des gravats, malades enfermés compris ; d'autres façades sont soufflées. |
 | Sacs de sable | le quai, au poste | pendant | supposé | Le muret du poste de l'armée, tourné vers la ville et non vers le port : on y tenait la foule, pas l'ennemi. La crue et quarante ans de pluie ont crevé la toile. |
 | Chevalets de barbelé | le quai, côté ville | pendant | supposé | Ils fermaient le quai aux habitants. Le matin des bombes, la foule a poussé : l'un s'est ouvert, trop tard pour la plupart. |
@@ -73,7 +74,7 @@
 | Fourneau de terre cuite | le fond des logements | avant | supposé | On cuisinait au bois, tout au fond de la maison étroite. La marmite est encore sur le feu du matin des bombes, les fagots de la semaine à côté. |
 | Autel des ancêtres | les logements | avant, après | supposé | Chaque famille avait le sien, face à la porte. Les pillards ont cherché de l’argent derrière la tablette : un pied a cédé, la cendre s’est répandue. |
 | Machine à coudre à pédale | les logements hauts | avant | supposé | Une couturière travaillait chez elle, à l’étage, près de la fenêtre. Trop lourde pour l’escalier, la machine n’a tenté aucun pillard ; l’ouvrage y pend encore. |
-| Bassine, thermos, lampe | les logements, l’auberge | avant | supposé | Ni robinet ni lumière sûre dans ces maisons : l’eau bouillie se gardait au thermos, la toilette se faisait à la bassine, la lampe servait aux pannes. |
+| Bassine, thermos, lampe | les logements, l’auberge | avant | supposé | Ni robinet ni lumière sûre dans ces maisons : l’eau bouillie se gardait au thermos, la toilette se faisait à la bassine, la lampe à pétrole éclairait le soir. |
 | Socques de bois | le seuil des logements | avant, pendant | décrit | On les laissait à la porte pour entrer. Le matin des bombes, la famille est partie sans les remettre : on ne court pas en socques sur du granit. |
 | Chaises de bambou | les logements, la mezzanine, le toit-terrasse, l’auberge | avant | supposé | Le soir, on les sortait pour chercher l’air du canal. Le bambou a séché quarante ans : un tabouret a lâché tout seul, la chaise ne porterait plus personne. |
 | Buffet à vaisselle | la cuisine des logements, le restaurant | avant, après | supposé | Ses portes à claire-voie laissaient passer l’air et arrêtaient les mouches. Les pillards ont vidé le bas, où l’on cachait le riz, et cassé le reste. |
@@ -134,6 +135,13 @@
 | Meuble de l'herboriste | le marché couvert | avant, pendant | supposé | Un tiroir par plante. Dans la semaine des malades, on les a tous vidés. |
 | Marchandises des étals | le marché couvert | avant | supposé | Chaque étal vendait une chose : cotonnade, bols, poisson séché, parapluies de papier huilé. Les pillards voulaient du riz, ils ont laissé le reste. |
 | Natte de vendeuse | le marché couvert, la place du marché | avant | supposé | Une paysanne vendait à même le sol : ses paniers plats, sa balance, son chapeau. |
+| Lampe à braise | la halle aux poissons, l'entrepôt, l'auberge | avant, après | supposé | L'État les a scellées là où une panne était interdite. Un peu d'atome dans du plomb : elles éclairent encore, pour personne. Un sonneur en a descellé une et l'a portée à l'auberge. |
+| Balise du canal | le quai | avant | supposé | Elle montrait le bord aux bateaux, la nuit, là où aucun fil n'arrivait. Son verre est toujours allumé ; plus rien ne passe. |
+| Support vide | le quai, la halle aux poissons, l'entrepôt | pendant, après | supposé | L'armée a démonté la sienne proprement en partant. Une famille a arraché la deuxième pour se chauffer, un sonneur la troisième. |
+| Coffre de plomb | le quai | pendant | supposé | Quatre creux en forme de gourde, vides : l'armée a sauvé ses braises avant les gens. |
+| Horloge officielle | le marché couvert | avant | supposé | L'heure de l'État, la même pour tous. Elle avance encore ; en quarante ans, elle a pris du retard sur le soleil. |
+| Poste des consignes | le marché couvert | avant | supposé | On s'arrêtait dessous pour écouter les consignes. Personne ne l'a éteint, et plus personne ne parle dedans. |
+| Consignes d'alerte | la place du marché | pendant | supposé | Le ciel, la cloche, l'abri : tout en dessins, pour ceux qui ne lisent pas. On avait tout prévu, sauf de prévenir à temps. |
 | Panier marqué d'orange | le quai, au pied du mât | après | supposé | Les tiens l'envoient d'en face avec ta commande ; il descend du mât au bout de sa corde. Le chiffon orange se voit de loin. |
 | Cloison fine | l'auberge, les ateliers | pendant | supposé | Quelqu'un s'est caché là, les premiers jours, et a fermé l'ouverture avec ce qu'il avait : des planches et des nattes. Assez pour ne pas être vu, pas pour arrêter un corps. |
 | Palissade | la halle aux poissons, les logements | après | supposé | Dressée la première année par les familles restées, avec un vantail, des planches de bateau et une tôle. Elle a tenu tant qu'il y avait quelqu'un derrière. |
@@ -141,6 +149,8 @@
 | Bidon | le quai, la place du marché, la cour au banian, les rues | pendant, après | supposé | Le carburant de l'armée, laissé au quai. Ceux qui sont venus avant toi en ont roulé trois plus loin, comme pièges, et les ont rayés au minium, l'antirouille des coques : orange, donc danger. |
 | Barricade | où le joueur la pose | après | supposé | Un kit venu d'en face par le panier : des planches fraîches, sciées à la main. On les cloue espacées, pour tirer entre deux rangs. Il en faut deux pour fermer une porte. |
 | Mur | où le joueur le pose | après | supposé | Le panier n'apporte que les deux panneaux et leurs chevilles. Le sonneur remplit l'entre-deux avec la terre et les briques des façades tombées : le quartier lui sert de rempart. |
+| Vigie | où le joueur la pose | pendant, après | supposé | Le pivot, la braise et le compteur sont à l'armée ; le pied de bambou est neuf, fait en face. Elle compte la radiation que les goules portent en elles, bat son claquoir et tire. Le sonneur boit l'eau de pluie : elle l'ignore. |
+| Aiguilles de l'horloge | le marché couvert | avant | supposé | La seule chose qui bouge encore dans la salle. Celle des secondes avance d'un trait à la fois, sans un bruit, pour personne. |
 | Gong du quai | le quai | avant, après | supposé | Il annonçait les bacs. Un sonneur l'a pendu entre deux bittes d'amarrage : son coup traverse la brume et les appelle toutes. Une entaille par nuit tenue ; il y en a neuf. |
 | Boîte de munitions | le quai, les rues | pendant, après | supposé | Prise au poste de l'armée le jour où il a été abandonné. Celui qui la portait a changé ; il ne l'a pas lâchée avant de tomber. |
 | Pistolet | le panier | avant, pendant | supposé | L'arme de service d'un officier du poste du quai. Ramassée après les bombes et gardée en face quarante ans : plaquettes retaillées dans du bois, un tour de fil de fer. Le panier l'apporte. |
@@ -153,7 +163,7 @@
 - **Destruction et usure au maximum**, comme demandé ; seuls le panier, ce qu'il apporte et les armes sont entretenus.
 - **Ligne de crue** à 1,1 m, partout pareille : sombre et verte dessous.
 - **Verdure par zones** : le bord du canal, la cour, le pied des arbres, sous les toits crevés, les descentes d'eau. Ailleurs, presque rien.
-- **Le bol barré**, au goudron, est sur la pompe : c'est le seul signe du poison. Rien ne luit.
+- **Le bol barré**, au goudron, est sur la pompe : c'est le signe du poison dans l'eau. La pièce murée a le sien, une lampe barrée. La radiation, elle, ne se voit jamais.
 - **L'orange** ne sert qu'à ce qui compte pour jouer : le chiffon du panier, la bande des bidons.
 - **Le souffle** est venu du port, à l'est : les murs ouverts, les poteaux et les objets renversés suivent ce sens.
 
@@ -161,4 +171,4 @@
 
 - Rien d'écrit sur les enseignes, le tableau des avis ou les sacs : le chinois doit d'abord être relu.
 - Ni plastique, ni palette : on n'en trouvait pas ici. Ni néon, ni marque, ni emblème : ils existaient, on les écarte par choix. Pas de rideau de fer : aucune source n'en montre.
-- Aucune lampe allumée : plus de courant depuis quarante ans.
+- Pas d'autre lumière que quatre lampes à braise : la centrale est morte le matin des bombes. Chez les gens, on s'éclairait à la lampe à pétrole.

@@ -10,6 +10,7 @@ import { ChargeurDeModeles, detasser } from '../src/objets/glb.ts'
 import { avancer, dureeDuGeste, DUREES, mainGauche, poserMain, type GesteDeMain } from '../src/objets/armes.ts'
 import { DEPART, lieuDe, ORDRE_DES_LIEUX, type Armes, type Fiche, type Quartier, type Trio, type Volume } from '../src/objets/donnees.ts'
 import { XIGUAN } from '../src/partie/xiguan.ts'
+import { caseDe, lireVues, marqueDuModele } from '../src/objets/vues.ts'
 import { dessinerZones, ETALONNAGE, MASQUES, TEINTES } from '../src/style/matiere.ts'
 
 const lire = (chemin: string) => readFileSync(new URL(`../${chemin}`, import.meta.url))
@@ -100,6 +101,17 @@ test('ce qui change en jeu : chaque modèle existe, à la bonne taille, et le qu
     expect(boite(nom).max.y, nom).toBeLessThan(0.2)
     expect(Math.max(-boite(nom).min.z, boite(nom).max.z), nom).toBeLessThan(0.75)
   }
+  // La vigie (#74) : 1,50 m, pieds dans un cercle d'un mètre, posée au sol ; ses pièces mobiles tournent autour de l'origine ; des restes qu'on enjambe.
+  for (const nom of ['tourelle-pied', 'tourelle-pied-abime', 'tourelle-detruite']) {
+    const { min, max } = boite(nom)
+    expect(Math.max(-min.x, max.x, -min.z, max.z), nom).toBeLessThan(0.6)
+    expect(Math.abs(min.y), nom).toBeLessThan(0.01)
+  }
+  expect(boite('tourelle-detruite').max.y).toBeLessThan(0.3)
+  const { pieces, bouche } = json<{ vigie: { pieces: Record<string, Trio>; bouche: Trio } }>('src/objets/modeles/mobiles.json').vigie
+  expect(pieces['tourelle-tete']![1] + bouche[1]).toBeCloseTo(1.25)
+  expect(pieces['tourelle-fourche']![1] + boite('tourelle-fourche').max.y).toBeCloseTo(1.5, 1)
+  expect(boite('tourelle-tete').min.z).toBeCloseTo(bouche[2], 1)
 })
 
 test('la liste rendue à la carte ne redit pas ses cassables, et laisse ses entrées libres', () => {
@@ -108,6 +120,7 @@ test('la liste rendue à la carte ne redit pas ses cassables, et laisse ses entr
   expect(rendus.map((r) => r.objet)).toContain('haut-parleur')
   for (const r of rendus) {
     expect(Object.keys(mobiles.objets), r.objet).not.toContain(r.objet)
+    expect(noms, `${r.objet} arrêterait le joueur sans se voir`).toContain(r.objet)
     expect(Math.min(...r.size), r.objet).toBeGreaterThan(0)
     if (r.objet === 'poteau') expect(r.size[0], 'un poteau penché n’arrête pas dans le vide').toBeLessThan(0.6)
   }
@@ -117,6 +130,11 @@ test('la liste rendue à la carte ne redit pas ses cassables, et laisse ses entr
       const loin = Math.hypot(...[0, 2].map((k) => Math.max(min[k]! - [x, y, z][k]!, 0, [x, y, z][k]! - min[k]! - size[k]!)))
       if (Math.abs(min[1] - y) < 1) expect(loin, `${objet} près de l’entrée ${x} ; ${z}`).toBeGreaterThanOrEqual(2.5)
     }
+})
+
+test('quatre lampes allumées dans tout le quartier, pas une de plus', () => {
+  const posees = quartier.poses.map((p) => noms[p[0]!]).filter((nom) => ['lampe-braise', 'balise', 'lampe-posee'].includes(nom!))
+  expect(posees.sort()).toEqual(['balise', 'lampe-braise', 'lampe-braise', 'lampe-posee'])
 })
 
 test('le décor et les armes tiennent le style commun', () => {
@@ -222,4 +240,19 @@ test('les gestes d’une main : le bout de la manche ne se voit jamais, et la ma
     for (let t = 0; t <= dureeDuGeste(geste); t += 0.01) expect(vu(geste, t, COUDES[geste], 0), `${geste} à ${t.toFixed(2)} s`).toBe(false)
     expect(vu(geste, dureeDuGeste(geste), [0, 0, 0], 0), geste).toBe(false)
   }
+})
+
+test('la liste de ce qui se voit est celle de ce décor (sinon : node outils/blender/decor/vues.mjs), et du départ elle écarte une bonne part du quartier', () => {
+  const lu = lire('src/objets/modeles/vues.bin')
+  expect(lu.readUInt32LE(4), 'le modèle du quartier ou les sols ont changé').toBe(marqueDuModele(lire('src/objets/modeles/quartier.glb'), XIGUAN.paves))
+  const voit = lireVues(lu.buffer.slice(lu.byteOffset, lu.byteOffset + lu.byteLength) as ArrayBuffer)
+  expect(voit).not.toBeNull()
+  // Sauté de la terrasse vers le quai, l'œil est encore haut et déjà dehors : tout se dessine.
+  expect(quartier.poses.every((_, i) => voit!(caseDe(58.5, 5.4, 16.35), i))).toBe(true)
+  expect(caseDe(54.72, 5.39, 18.3)).toBe(-1)
+  const { x, z } = XIGUAN.depart
+  const fixes = quartier.poses.slice(0, quartier.papiers)
+  const vues = fixes.filter((_, i) => voit!(caseDe(x, 1.65, z), i)).length
+  expect(vues).toBeGreaterThan(200)
+  expect(vues).toBeLessThan(fixes.length * 0.7)
 })

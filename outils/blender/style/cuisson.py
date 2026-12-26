@@ -83,6 +83,39 @@ def eclairer(scene, creux=False):
     so.rotation_euler = Vector(BLENDER @ np.array(SOLEIL['vers'])).to_track_quat('Z', 'Y').to_euler()
 
 
+BRAISES = []
+
+
+def allumer(scene, places):
+    """Les lampes à braise : jaune pâle, fixes, dans l'image de lumière et les sondes. Quatre points autour de chaque verre plutôt qu'un dedans : le
+    verre reçoit ainsi leur lumière, et se voit allumé sans rien ajouter au programme du jeu."""
+    for x, y, z in places:
+        for a in (45, 135, 225, 315):
+            p = bpy.data.lights.new('braise', 'POINT')
+            p.color, p.energy, p.shadow_soft_size = LUMIERE['braise']['couleur'], LUMIERE['braise']['force'] / 4, 0.01
+            o = bpy.data.objects.new('braise', p)
+            scene.collection.objects.link(o)
+            BRAISES.append(p)
+            o.location = Vector(BLENDER @ np.array((x + 0.135 * math.cos(math.radians(a)), y, z + 0.135 * math.sin(math.radians(a))), np.float32))
+
+
+def eclairages(scene):
+    """Le jour, puis les lampes seules, à additionner. Ensemble, Cycles tire trop rarement la lampe voisine à côté du soleil : des points blancs au
+    lieu d'un halo, ou du grain sur tous les murs."""
+    for p in BRAISES:
+        p.energy = 0
+    yield
+    if not BRAISES:
+        return
+    fond, soleil = scene.world.node_tree.nodes['Background'].inputs[1], bpy.data.lights['soleil']
+    avant = fond.default_value, soleil.energy, scene.cycles.samples
+    fond.default_value, soleil.energy, scene.cycles.samples = 0, 0, scene.cycles.samples // 2
+    for p in BRAISES:
+        p.energy = LUMIERE['braise']['force'] / 4
+    yield
+    fond.default_value, soleil.energy, scene.cycles.samples = avant
+
+
 def lisser(px, rayon=2, seuil=9 / 255):
     """Efface le grain du calcul, qui pèse lourd et ne montre rien, sans toucher aux bords d'ombre. px : haut × large × 3, valeurs d'écran."""
     clair = px @ np.float32([.3, .59, .11])
@@ -120,22 +153,26 @@ def cuire(scene, ob, mats, taille, chemin, uv='UVLumiere', qualite=None, marge=2
             tout[y0:y1] = np.load(garde)
             continue
         image = bpy.data.images.new('bande', large, y1 - y0 + 2 * bord, alpha=False, float_buffer=True)
-        for k, (o, paires, rang, plan) in enumerate(lots):
-            o.data.materials.clear()
-            for a, b in paires:
-                h = TEINTES[NOMS_TEINTES[int(b)]]
-                o.data.materials.append(matiere('%s.%d' % (noms[int(a)], b), lineaire(h) if h else MOYENNES[noms[int(a)]], image))
-            o.data.polygons.foreach_set('material_index', rang)
-            la = plan.copy()
-            la[1::2] = (la[1::2] * haut - y0 + bord) / image.size[1]
-            o.data.uv_layers[uv].data.foreach_set('uv', la)
-            o.visible_diffuse = o.visible_shadow = k == 0
-            bpy.ops.object.select_all(action='DESELECT')
-            o.select_set(True)
-            bpy.context.view_layer.objects.active = o
-            bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='IMAGE_TEXTURES', uv_layer=uv, margin=marge, use_clear=k == 0)
-        px = np.empty(large * image.size[1] * 4, np.float32)
-        image.pixels.foreach_get(px)
+        px = np.zeros(large * image.size[1] * 4, np.float32)
+        for _ in eclairages(scene):
+            for k, (o, paires, rang, plan) in enumerate(lots):
+                o.data.materials.clear()
+                for a, b in paires:
+                    h = TEINTES[NOMS_TEINTES[int(b)]]
+                    o.data.materials.append(matiere('%s.%d' % (noms[int(a)], b), lineaire(h) if h else MOYENNES[noms[int(a)]], image))
+                o.data.polygons.foreach_set('material_index', rang)
+                la = plan.copy()
+                la[1::2] = (la[1::2] * haut - y0 + bord) / image.size[1]
+                o.data.uv_layers[uv].data.foreach_set('uv', la)
+                o.visible_diffuse = o.visible_shadow = k == 0
+                bpy.ops.object.select_all(action='DESELECT')
+                o.select_set(True)
+                bpy.context.view_layer.objects.active = o
+                bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='IMAGE_TEXTURES', uv_layer=uv, margin=marge, use_clear=k == 0)
+            prise = np.empty_like(px)
+            image.pixels.foreach_get(prise)
+            px += prise
+            del prise
         tout[y0:y1] = px.reshape(-1, large, 4)[bord:bord + y1 - y0, :, :3]
         if bandes > 1:
             os.makedirs(os.path.dirname(chemin), exist_ok=True)
@@ -217,10 +254,13 @@ def sonder(scene, debut, nombre, chemin, alleger=lambda: None):
     bpy.context.view_layer.objects.active = ob
     avant = scene.cycles.samples, scene.cycles.use_denoising
     scene.cycles.samples, scene.cycles.use_denoising = LUMIERE['sondes']['passes'], False      # un pixel par face : le lissage mélangerait des lieux voisins
-    bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='IMAGE_TEXTURES', uv_layer='UVLumiere', margin=0, use_clear=True)
+    px = np.zeros(large * haut * 4, np.float32)
+    for _ in eclairages(scene):
+        bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='IMAGE_TEXTURES', uv_layer='UVLumiere', margin=0, use_clear=True)
+        prise = np.empty_like(px)
+        image.pixels.foreach_get(prise)
+        px += prise
     scene.cycles.samples, scene.cycles.use_denoising = avant
-    px = np.empty(large * haut * 4, np.float32)
-    image.pixels.foreach_get(px)
     T = px.reshape(haut, large, 4)[::-1, :, :3].reshape(len(niveaux), nz, 6, nx, 3)      # niveau, z, face, x
     # Une sonde prise dans un mur ou un meuble prend la moyenne de ses voisines, de proche en proche.
     bonne = (T.max((2, 4)) > 0.0008) & ~dedans.reshape(len(niveaux), nx, nz).transpose(0, 2, 1)

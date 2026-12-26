@@ -26,6 +26,8 @@ BAIES = [('x', 22, 14, 20, 0), ('z', 31, 29, 35, 0), ('z', 31, 48, 54, 0), ('x',
 # Les maisons closes du pourtour : (axe, place du nu, début, fin, cap).
 RANGEES = [('z', 5, 2, 24, 90), ('z', 9, 59.2, 86.8, 90), ('z', 34, 109.2, 113, 90), ('z', 96, 97, 121, -90), ('x', 120, 82, 100, 180), ('x', 97, 96, 110, 180), ('z', 110, 65, 97, -90), ('z', 110, 40.2, 44.8, -90), ('z', 115, 2, 23, -90)]
 
+SCELLEE = (110, 79)                                         # rue du canal : la pièce où une famille a ouvert une lampe (place du nu, milieu)
+
 
 def couper(L):
     """Une longueur en pièces de 4, 2 et 1 m, et l'étirement qui les fait tomber juste."""
@@ -205,6 +207,8 @@ def structure():
         for k in range(n):
             s = next(sortes[int(bruit('rg', axe, place, a, k, e) * 5)] for e in range(99) if sortes[int(bruit('rg', axe, place, a, k, e) * 5)] != dernier)
             m, dernier = a + (k + 0.5) * (b - a) / n, s
+            if (place, round(m)) == SCELLEE:
+                s = 'maison-scellee'
             ajoute(s, *((m, 0, place) if axe == 'x' else (place, 0, m)), cap, ((b - a) / n / 4, 1, 1), peintures[int(5 * bruit('pe', place, k))], 'pourtour')
     ajoute('mur-brique-2', 114.1, 0, 23, 180, (0.9, 1, 1), 'ciment', 'pourtour'); ajoute('etage-brique-2', 114.1, 4.18, 23, 180, (0.9, 1.09, 1), 'ciment', 'pourtour')
     suite = ('planches', 'porte', 'planches', 'planches', 'porte', 'planches', 'planches', 'porte', 'planches', 'planches', 'planches', 'porte', 'planches', 'porte', 'ouverte')
@@ -225,6 +229,7 @@ MEUBLES = {
         ('tas-caisses', 30, 12, S), ('bidon', 5.4, 5.5, E),
         ('appui-panier', 63.6, 6.7, S), ('colis', 62.35, 8.0, 25), ('planches-kit', 65.6, 7.6, 70),
         ('sacs-de-sable', 82.2, 13.4, S), ('sacs-de-sable', 85.4, 13.2, 6), ('sacs-de-sable', 79.9, 11.7, -62), ('barbele', 75.8, 15.8, 8), ('barbele', 79.0, 16.9, -6), ('barbele', 88.6, 16.0, -14),
+        ('coffre-plomb', 83.9, 12.2, 8), ('support-poste', 81.5, 12.5, S), ('balise', 47.9, 2.75, S),
         ('camion', 91.6, 7.6, 172), ('valises', 82.6, 16.6, 8), ('valises', 85.9, 17.2, 130),
         ('charrette', 53.4, 15.4, -28), ('filets', 30.4, 4.6, 20), ('filets', 107.6, 22.35, N), ('baquets', 109.6, 22.3, N),
         ('poteau', 10.5, 16.4, S), ('poteau', 32.5, 17.4, S), ('fils', 10.5, 16.4, S), ('poteau', 91.0, 17.0, S), ('poteau', 113.0, 18.0, S), ('fils', 91.0, 17.0, S), ('dechets-rue-a', 24.4, 18.6, 0), ('dechets-rue-b', 40.6, 17.6, 10), ('dechets-rue-a', 50.6, 17.2, 180), ('dechets-rue-b', 69.0, 16.8, 0), ('dechets-rue-a', 95.4, 19.4, 5), ('dechets-rue-b', 8.0, 9.4, 90), ('epave', 27.0, -3.6, 12, -0.85),
@@ -258,12 +263,13 @@ MEUBLES = {
     ],
     'la place du marché': [
         ('tas-caisses-abime', 50, 100, S), ('bidon', 60, 112.6, N),
-        ('pompe-puits', 57.4, 96.6, 0), ('haut-parleur', 45.2, 100.2, S), ('tableau-avis', 51.6, 81.22, S), ('velo', 61.4, 90.0, 34), ('triporteur', 80.8, 96.6, 205), ('corbeilles', 43.4, 82.4, 20), ('corbeilles', 71.0, 111.3, -20),
+        ('pompe-puits', 57.4, 96.6, 0), ('haut-parleur', 45.2, 100.2, S), ('tableau-avis', 51.6, 81.22, S), ('consignes-dessins', 53.9, 81.26, S), ('velo', 61.4, 90.0, 34), ('triporteur', 80.8, 96.6, 205), ('corbeilles', 43.4, 82.4, 20), ('corbeilles', 71.0, 111.3, -20),
         ('cyclo', 55.2, 104.6, 12), ('cuisine', 80.6, 108.4, 190), ('charrette', 39.4, 90.4, 74), ('jarres', 49.6, 112.4, N), ('gravats', 92.2, 111.0, 12), ('figuier', 91.87, 113, N), ('valises', 66.6, 98.6, 60),
         ('natte-vendeur-b', 54.4, 88.8, 20), ('natte-vendeur-a', 69.6, 94.4, 200), ('dechets-marche-a', 56.8, 84.0, 0), ('dechets-marche-b', 66.2, 90.4, 100), ('dechets-rue-a', 43.8, 84.6, 10), ('dechets-rue-b', 71.6, 83.6, 0), ('dechets-rue-a', 40.4, 110.0, 0), ('dechets-rue-b', 57.4, 110.4, 180), ('dechets-rue-a', 77.0, 110.6, 5), ('dechets-rue-b', 90.2, 104.2, 90),
         ('auvent', 44.33, 113, N), ('auvent', 60.87, 113, N), ('auvent', 73.27, 113, N), *(('enseigne', 34 + 62 / 15 * k, 113, N) for k in (1, 3, 6, 8, 11, 13)),
     ],
     'le marché couvert': [
+        ('horloge', 47.5, 42.24, S, 3.05), ('radio', 47.5, 42.24, S, 1.45),
         ('cages', 52.8, 47.4, 0), ('cages', 42.0, 66.4, E), ('cages', 77.9, 62.2, O), ('billot', 53.2, 64.2, 0), ('billot', 67.2, 49.4, 0), ('crochets', 48.0, 46.0, 0), ('crochets', 72.0, 46.0, 0), ('corbeilles', 67.4, 78.2, 50), ('baquets', 76.4, 72.4, 80),
         ('vente-tissus', 48, 49.5, 0), ('vente-vaisselle', 48, 63.5, 0), ('vente-sechoir', 72, 63.5, 180), ('vente-bazar', 72, 75.5, 180), ('remedes', 41.23, 46.6, E), ('natte-vendeur-a', 61.2, 46.2, 15), ('natte-vendeur-b', 55.4, 71.4, 190), ('natte-vendeur-a', 67.0, 58.4, 100),
         ('dechets-marche-a', 51.8, 53.6, 0), ('dechets-marche-b', 46.4, 53.8, 90), ('dechets-marche-a', 48.6, 67.6, 180), ('dechets-marche-b', 68.4, 60.2, 20), ('dechets-marche-a', 73.0, 53.6, 60), ('dechets-marche-b', 60.0, 72.2, 140),
@@ -273,17 +279,20 @@ MEUBLES = {
         ('cages', 45.6, 42.9, S, 4.5), ('valises', 69.6, 78.6, 200, 4.5), ('sacs-jute', 61.6, 79.6, N, 4.5),
     ],
     "l'entrepôt": [
+        ('lampe-braise', 51.0, 19.24, S, 2.80), ('support-arrache', 75.76, 28.9, O, 2.80),
         ('amas-b', 46.2, 31.76, N), ('sacs-jute', 45.0, 20.8, E), ('sacs-jute', 45.0, 23.2, E), ('sacs-jute', 45.0, 25.6, E), ('sacs-jute', 47.4, 31.0, N), ('diable', 65.0, 19.22, S), ('palan', 64.3, 18.78, N), ('estagnons', 62.6, 31.3, N), ('estagnons', 48.6, 19.7, S),
         ('linge', 48.4, 24.6, 8, 4.5), ('chaises-bambou', 53.0, 21.0, 40, 4.5),
         ('estagnons', 69.5, 22.2, S), ('sacs-jute', 69.5, 25.2, E), ('camp-sonneur-a', 73.4, 28.8, -90), ('dechets-marche-b', 48.4, 28.6, 0), ('dechets-rue-b', 58.4, 28.2, 90), ('dechets-marche-a', 60.8, 22.6, 30),
     ],
     'la halle aux poissons': [
+        ('lampe-braise', 98.4, 39.76, N, 2.80), ('support-arrache', 103.6, 23.24, S, 2.80),
         ('palissade', 98, 23, N),
         ('etal-carrele', 92.4, 26.6, S), ('etal-carrele', 105.6, 27.0, S), ('etal-carrele', 109.4, 27.0, S), ('etal-carrele', 105.6, 31.6, N), ('etal-carrele', 109.4, 31.6, N), ('billot', 103.4, 29.2, 0), ('billot', 94.8, 27.4, 0),
         ('baquets', 107.5, 34.6, 8), ('baquets', 90.0, 29.6, E), ('filets', 112.2, 24.0, O), ('crochets', 107.5, 29.3, 0), ('corbeilles', 96.4, 38.4, 30),
         ('dechets-marche-a', 92.4, 31.4, 0), ('dechets-marche-b', 103.4, 32.6, 90), ('dechets-marche-a', 108.0, 37.2, 200),
     ],
     "l'auberge": [
+        ('lampe-posee', 104.9, 45.5, S, 4.5),
         ('cloison', 89, 55, 90), ('amas-a', 109.76, 48.6, O),
         ('tableau-clefs', 93.4, 45.22, S), ('comptoir', 93.4, 47.0, S), ('malles', 104.4, 46.4, 14), ('malles', 90.2, 61.8, E), ('table-ronde', 106.0, 60.6, 20), ('table-ronde', 106.4, 50.2, 70), ('ampoule', 98.8, 50.4, 0), ('ampoule', 106.0, 60.6, 0), ('table-renversee', 93.2, 60.0, 200),
         ('armoire', 92.0, 45.22, S, 4.5), ('lit', 89.95, 49.6, E, 4.5), ('lit', 89.95, 60.6, E, 4.5), ('lit', 109.05, 47.6, O, 4.5), ('lit', 109.05, 55.4, O, 4.5), ('paravent', 92.6, 54.8, 12, 4.5), ('paravent', 106.6, 51.6, 4, 4.5), ('malles', 95.6, 45.9, S, 4.5),

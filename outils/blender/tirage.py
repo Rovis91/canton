@@ -6,13 +6,13 @@ import numpy as np
 
 ENTREE, SORTIE, *DEMANDES = sys.argv[sys.argv.index("--") + 1:]
 os.makedirs(SORTIE, exist_ok=True)
-CODES = dict(peau=(1, 0, 0), chemise=(0, 1, 0), pantalon=(0, 0, 1), toile=(1, 1, 0), oeil=(1, 1, 1), chiffon=(1, 0, 1), cheveux=(0, 0, 0), chapeau=(0, 1, 1), laiton=(1, .73, 0), bois=(0, .73, 1), trait=(.73, 0, 0))
+CODES = dict(peau=(1, 0, 0), chemise=(0, 1, 0), pantalon=(0, 0, 1), toile=(1, 1, 0), oeil=(1, 1, 1), chiffon=(1, 0, 1), cheveux=(0, 0, 0), laiton=(1, .73, 0), bois=(0, .73, 1), trait=(.73, 0, 0))
 hexa = lambda h: np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)], np.float32)
 # Quatre gouaches par matière, de l'ombre à la lumière, tirées des teintes de src/style/style.json.
 VIVANT = dict(peau="#3a2a24 #7a5638 #b98a5c #e2c08c", chemise="#17262a #2b4247 #4a6a68 #8aa394", pantalon="#14191c #23292d #39433f #5f6858", toile="#4a4030 #7d6b4c #b79e74 #e0cfa4", oeil="#8a7a60 #cbbf9f #e8dfc4 #e8dfc4",
-              chiffon="#6e2c10 #b4481a #e2671f #f08a4a", cheveux="#0f1112 #15181a #22272a #39433f", chapeau="#3d3222 #85683c #c9a767 #ecd9a4", laiton="#4a3216 #8c6a34 #cfa04e #f4dc96", bois="#231811 #3a271b #553a27 #7d5a3c", trait="#15181a #1b1f21 #22272a #2a3033")
+              chiffon="#6e2c10 #b4481a #e2671f #f08a4a", cheveux="#0f1112 #15181a #22272a #39433f", laiton="#4a3216 #8c6a34 #cfa04e #f4dc96", bois="#231811 #3a271b #553a27 #7d5a3c", trait="#15181a #1b1f21 #22272a #2a3033")
 MORT = dict(VIVANT, peau="#1f2a26 #46584f #8b9a80 #cfd2b0", chemise="#10201b #1f352c #3a5546 #64806a", pantalon="#0e1517 #182226 #283639 #40524f", toile="#2f332a #5f6450 #97967a #c9c5a2", oeil="#c6cec6 #dfe3d2 #f2f0de #f2f0de", trait="#0e1517 #0e1517 #182226 #182226")
-VALEUR = dict(peau=.95, chemise=.42, pantalon=.2, toile=.9, oeil=1.2, chiffon=.45, cheveux=.05, chapeau=.95, laiton=.85, bois=.35, trait=.04)
+VALEUR = dict(peau=.95, chemise=.42, pantalon=.2, toile=.9, oeil=1.2, chiffon=.45, cheveux=.05, laiton=.85, bois=.35, trait=.04)
 
 
 def lire(chemin, haut):

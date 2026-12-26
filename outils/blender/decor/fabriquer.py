@@ -1,6 +1,7 @@
 # Fabrique le décor du quartier : modèles, volumes simples, lumière précalculée, et l'endroit d'où regarder chaque objet. Blender 5.3.
 #
 #   "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python outils/blender/decor/fabriquer.py
+# Puis, dès que le modèle, les poses ou les sols changent : node outils/blender/decor/vues.mjs (ce qui se voit de chaque endroit ; npm test le rappelle).
 #   -- --destruction 0.9            de 0 (vieilli) à 1 (ravagé)
 #   -- --sans-lumiere --sans-sondes géométrie seule, sans recuire l'image de lumière ni les sondes (sondes : la lumière pour ce qui bouge)
 #   -- --lumiere 4096 --passes 64 --qualite 42   finesse et compression de l'image de lumière
@@ -17,17 +18,18 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [ICI, os.path.join(ICI, '..', 'style')]
 sys.dont_write_bytecode = True
 import quartier as Q                                            # noqa: E402
-from cuisson import BLENDER, cuire, eclairer, maillage, preparer, sonder  # noqa: E402
+from cuisson import BLENDER, allumer, cuire, eclairer, maillage, preparer, sonder  # noqa: E402
 from glb import ecrire                                          # noqa: E402
 from kit import bruit, chartes, plier, ranger                   # noqa: E402
 from mobiles import OBJETS as MOBILES                           # noqa: E402
+from objets_atome import GLOBES                                 # noqa: E402
 from reglages import ARGS, COUCHES, LUMIERE, NOMS_TEINTES, RANGS, option  # noqa: E402
 
 RACINE = os.path.normpath(os.path.join(ICI, '..', '..', '..', 'src', 'objets'))
 D = option('--destruction', 0.9)
 TAILLE, PASSES = option('--lumiere', LUMIERE['image']['taille']), option('--passes', LUMIERE['image']['passes'])
 SORTIE = option('--sortie', os.path.join(RACINE, 'modeles'))
-MODULES = [importlib.import_module(m) for m in ('objets', 'batiments', 'objets_rue', 'objets_maison', 'objets_ruine', 'objets_vie')]
+MODULES = [importlib.import_module(m) for m in ('objets', 'batiments', 'objets_rue', 'objets_maison', 'objets_ruine', 'objets_vie', 'objets_atome')]
 FABRIQUES = {nom: f for m in MODULES for nom, f in m.OBJETS.items()}
 FICHES = [f for m in MODULES for f in m.FICHES if not set(f['modeles']) & set(MOBILES)]      # ce qui bouge a les siennes : mobiles.py
 PAS, PAS_UV = 1 / 1024, 1 / 512
@@ -259,6 +261,7 @@ def principal():
     print('%d vues, les moins bonnes : %s (%.0f s)' % (len(vues), sorted((v[2], k) for k, v in vues.items())[:8], time.time() - T0), flush=True)
     lumieres = rayons(scene, poses)
     eclairer(scene)
+    allumer(scene, [deplacer(np.array([GLOBES[p.objet]], np.float32), p)[0] for p in poses if p.objet in GLOBES])
     def alleger():
         """Le même maillage, neuf : l'ancien garde l'arbre des lancers de rayons, inutile au calcul et très lourd."""
         neuf, vieux = monter('quartier', poses[:premier], L[:mur]), ob.data

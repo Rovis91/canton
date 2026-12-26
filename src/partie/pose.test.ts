@@ -73,6 +73,17 @@ test('refusé sans dépenser de kit : dans un mur ou derrière, sur une autre pi
   enVague.liberer()
 })
 
+test('refusé sur un étal ou une caisse, même en y montant ; à côté, non', async () => {
+  for (const type of ['etal', 'caisse'] as const) {
+    const partie = await creer({ decor: { paves: [{ type: 'sol', centre: [0, -0.5, 0], taille: [20, 1, 20] }, { type, centre: [0, 0.5, 3], taille: [4, 1, 3] }], depart: { x: 0, z: 0 } } })
+    expect([refus(partie, 0, 3), refus(partie, 0, -2)], type).toEqual(['vide', null])
+    partie.liberer()
+    const dessus = await creer({ decor: { paves: [{ type: 'sol', centre: [0, -0.5, 0], taille: [20, 1, 20] }, { type, centre: [0, 0.5, 0], taille: [8, 1, 8] }], depart: { x: 0, z: 0, pieds: 1 } } })
+    expect(refus(dessus, 0, 2.5), type).toBe('vide')
+    dessus.liberer()
+  }
+})
+
 test('refusé sur un escalier, sur le carré du panier, devant le gong, à moins de 3 m d’une arrivée ; un peu plus loin, non', () => {
   // Un sol plat, une pente de x = 70 à 80, plus loin un palier percé d'un trou de 80 cm en x = 90,75.
   const sol = (x: number) => (Math.abs(x - 90.75) < 0.4 ? -3 : Math.max(0, (Math.min(x, 80) - 70) / 2))

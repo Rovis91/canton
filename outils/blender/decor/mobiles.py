@@ -7,6 +7,8 @@ from kit import NEUF, Objet, Rep, bruit
 from objets import FICHES as F1, eclat, panier
 from objets_maison import paquet
 from objets_rue import FICHES as F2, OBJETS as RUE, debout, latte, tas
+from objets_atome import AIGUILLES
+from vigie import OBJETS as VIGIE
 
 TAU = 2 * math.pi
 TON_NEUF = 0.34                                              # du bois frais, déjà mouillé (teinte `sciage`) : plus clair que le quartier, sans jaunir à côté du quai
@@ -81,7 +83,7 @@ def barricade_detruite(d):
     for k in range(11):
         n = lambda q: bruit('bad', k, q)
         l = 0.35 + 1.3 * n('l') ** 1.4
-        q = b.place(-1.0 + 2.0 * n('x'), 0.018 + 0.026 * (k % 4), 0.5 * (n('z') - 0.5), ry=90 + 50 * (n('r') - 0.5), rx=-90 + 2 * n('i'), ton=TON_NEUF - 0.08 + 0.16 * n('t'))
+        q = b.place(-1.0 + 2.0 * n('x'), 0.018 + 0.026 * (k % 4) + 0.0022 * k, 0.5 * (n('z') - 0.5), ry=90 + 50 * (n('r') - 0.5), rx=-90 + 2 * n('i'), ton=TON_NEUF - 0.08 + 0.16 * n('t'))
         debout(q, -0.12, 0.12, -l / 2, l / 2, 0, 0.032, 0.2 * n('h'), 0.14 * n('b'))
     return o
 
@@ -146,7 +148,7 @@ def mur_detruit(d):
     for k in range(10):
         n = lambda q: bruit('mdp', k, q)
         l = 0.5 + 1.2 * n('l')
-        q = b.place(-0.95 + 1.9 * n('x'), 0.07 + 0.022 * (k % 4), 0.4 * (n('z') - 0.5), ry=90 + 50 * (n('r') - 0.5), rx=-90 + 5 * (n('i') - 0.5), ton=TON_NEUF - 0.12 + 0.16 * n('t'))
+        q = b.place(-0.95 + 1.9 * n('x'), 0.07 + 0.019 * (k % 4) + 0.0018 * k, 0.4 * (n('z') - 0.5), ry=90 + 50 * (n('r') - 0.5), rx=-90 + 5 * (n('i') - 0.5), ton=TON_NEUF - 0.12 + 0.16 * n('t'))
         debout(q, -0.13, 0.13, -l / 2, l / 2, 0, 0.05, 0.16 * n('h'), 0.12 * n('b'))
     return o
 
@@ -290,13 +292,13 @@ def gong_disque(d):
 OBJETS = {'barricade': lambda d: une_barricade('barricade', False), 'barricade-abimee': lambda d: une_barricade('barricade-abimee', True), 'barricade-detruite': barricade_detruite,
           'mur': lambda d: un_mur('mur', False), 'mur-abime': lambda d: un_mur('mur-abime', True), 'mur-detruit': mur_detruit,
           **{n: RUE[n] for n in ('cloison', 'cloison-abimee', 'palissade', 'palissade-abimee', 'tas-caisses', 'tas-caisses-abime', 'bidon', 'bidon-allume')},
-          'debris': debris, 'debris-caisses': debris_caisses, 'bidon-creve': bidon_creve, 'munitions': munitions, 'panier': panier, 'corde-panier': corde, 'livraison': livraison, 'gong-portique': gong_portique, 'gong-disque': gong_disque}
+          'debris': debris, 'debris-caisses': debris_caisses, 'bidon-creve': bidon_creve, 'munitions': munitions, 'panier': panier, 'corde-panier': corde, 'livraison': livraison, 'gong-portique': gong_portique, 'gong-disque': gong_disque, **VIGIE, **AIGUILLES}
 
 # Où se met l'œil pour voir chacun à sa place (la page des objets les pose comme le jeu : src/objets/mobiles.ts).
 VUES = {
     'Cloison fine': ((36.2, 1.65, 33.6), (31, 1.4, 32)), 'Palissade': ((35.6, 1.65, 53.4), (31, 1.45, 51)), 'Tas de caisses': ((33.2, 1.65, 14.6), (30, 0.55, 12)),
     'Bidon': ((61.6, 1.3, 110.6), (60, 0.45, 112.6)), "Panier marqué d'orange": ((66.0, 1.75, 9.4), (63.6, 1.35, 6.7)),
-    'Barricade': ((50.6, 1.65, 18.4), (50.6, 1.3, 13)), 'Mur': ((61.6, 1.65, 18.4), (61.6, 1.3, 13)), 'Gong du quai': ((60.4, 1.65, 8.2), (59.4, 1.15, 5.15)), 'Boîte de munitions': ((60.9, 0.95, 9.9), (61.6, 0.12, 9.0)),
+    'Barricade': ((50.6, 1.65, 18.4), (50.6, 1.3, 13)), 'Mur': ((61.6, 1.65, 18.4), (61.6, 1.3, 13)), "Aiguilles de l'horloge": ((47.9, 1.9, 44.2), (47.5, 2.8, 42.3)), 'Vigie': ((43.3, 1.65, 15.9), (42.9, 0.85, 13)), 'Gong du quai': ((60.4, 1.65, 8.2), (59.4, 1.15, 5.15)), 'Boîte de munitions': ((60.9, 0.95, 9.9), (61.6, 0.12, 9.0)),
 }
 fiche = lambda nom, modeles, lieu, temps, source, pourquoi: dict(nom=nom, modeles=modeles, lieu=lieu, temps=temps, pourquoi=pourquoi, source=source)
 _reprises = [f for f in F1 + F2 if set(f['modeles']) & set(OBJETS)]
@@ -306,6 +308,10 @@ FICHES = [{**f, 'modeles': f['modeles'] + _restes.get(f['nom'], [])} for f in _r
           "Un kit venu d'en face par le panier : des planches fraîches, sciées à la main. On les cloue espacées, pour tirer entre deux rangs. Il en faut deux pour fermer une porte."),
     fiche('Mur', ['mur', 'mur-abime', 'mur-detruit'], 'où le joueur le pose', 'après', 'supposé',
           "Le panier n'apporte que les deux panneaux et leurs chevilles. Le sonneur remplit l'entre-deux avec la terre et les briques des façades tombées : le quartier lui sert de rempart."),
+    fiche('Vigie', list(VIGIE), 'où le joueur la pose', 'pendant, après', 'supposé',
+          "Le pivot, la braise et le compteur sont à l'armée ; le pied de bambou est neuf, fait en face. Elle compte la radiation que les goules portent en elles, bat son claquoir et tire. Le sonneur boit l'eau de pluie : elle l'ignore."),
+    fiche("Aiguilles de l'horloge", list(AIGUILLES), 'le marché couvert', 'avant', 'supposé',
+          "La seule chose qui bouge encore dans la salle. Celle des secondes avance d'un trait à la fois, sans un bruit, pour personne."),
     fiche('Gong du quai', ['gong-portique', 'gong-disque'], 'le quai', 'avant, après', 'supposé',
           "Il annonçait les bacs. Un sonneur l'a pendu entre deux bittes d'amarrage : son coup traverse la brume et les appelle toutes. Une entaille par nuit tenue ; il y en a neuf."),
     fiche('Boîte de munitions', ['munitions'], 'le quai, les rues', 'pendant, après', 'supposé',

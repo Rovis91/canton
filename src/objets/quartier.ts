@@ -7,12 +7,14 @@ import type { Quartier, Trio } from './donnees.ts'
 import urlLumiere from './modeles/lumiere.webp'
 import urlPapiers from './modeles/papiers.webp'
 import { ChargeurDeModeles } from './glb.ts'
+import urlVues from './modeles/vues.bin?url'
 import urlQuartier from './modeles/quartier.glb?url'
 import urlSondes from './modeles/sondes.webp'
 import donneesQuartier from './modeles/quartier.json'
 import { chargerCouches, chargerLumiere, chargerPapiers, chargerSondes, mesurerJour } from '../style/images.ts'
 import style from '../style/style.json'
 import { BOITE_REFLET, creerAplat, creerCiel, creerEau, creerMatiere, creerPluie, creerRayon, dessinerZones, habituer, reglages } from '../style/matiere.ts'
+import { caseDe, chargerVues } from './vues.ts'
 
 export const QUARTIER = donneesQuartier as unknown as Quartier
 const HORIZON = new THREE.Color(0.4, 0.44, 0.375)
@@ -43,7 +45,7 @@ type Pose = [number, number, number, number, number, number, number, number, num
 
 /** scene : la scène, ou le groupe qui y entrera ; les reflets ne photographient que ce qu'il contient de fixe. */
 export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Object3D) {
-  const [{ couches, moyennes, sondes }, decor, lumiere, papiers] = await Promise.all([chargerCommun(moteur), new ChargeurDeModeles().loadAsync(urlQuartier), chargerLumiere(urlLumiere), chargerPapiers(urlPapiers)])
+  const [{ couches, moyennes, sondes }, decor, lumiere, papiers, voit] = await Promise.all([chargerCommun(moteur), new ChargeurDeModeles().loadAsync(urlQuartier), chargerLumiere(urlLumiere), chargerPapiers(urlPapiers), chargerVues(urlVues)])
 
   // --- Le quartier : un lot pour tout, un second pour les papiers et les peintures murales ----------------------------------------------------------------------------------------------------
   const noms = Object.keys(QUARTIER.objets)
@@ -160,9 +162,10 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
     }
     photographe.updateMatrixWorld()
     const caches = scene.children.filter((o) => o.visible && !fixes.has(o))
-    const [teinte, lampe, ouvert, sortie] = [reglages.vert.value, reglages.lampe.value, reglages.oeil.value, moteur.getRenderTarget()]
+    const [teinte, lampe, ouvert, traits, sortie] = [reglages.vert.value, reglages.lampe.value, reglages.oeil.value, reglages.gravure.value, moteur.getRenderTarget()]
     reglages.lampe.value = 0
     reglages.oeil.value = 1 // comme la teinte : l'œil ne s'ouvre qu'une fois, à l'affichage
+    reglages.gravure.value = 0 // un reflet n'est pas gravé
     reglages.vert.value = 0 // la teinte s'applique une seule fois, à l'affichage
     for (const o of caches) o.visible = false
     derriere.texture.mipmapsAutoUpdate = face === 5 // les étages flous, une fois les six faces faites
@@ -173,6 +176,7 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
     reglages.vert.value = teinte
     reglages.lampe.value = lampe
     reglages.oeil.value = ouvert
+    reglages.gravure.value = traits
     if (++face < 6) return
     face = -1
     ;[devant, derriere] = [derriere, devant]
@@ -189,15 +193,17 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
     while (toutDeSuite && face >= 0) photographierUneFace()
   }
 
-  /** Ne garde que ce qui se verrait : relu quand l'œil a bougé de deux mètres. */
+  /** Ne garde que ce qui se voit d'ici (vues.ts) et n'est pas trop loin pour sa taille : relu quand l'œil change de case ou a bougé de deux mètres. */
   const vuDe = new THREE.Vector3(1e6, 0, 0)
   let portee = 0
+  let ou = -1
   function trier(oeil: THREE.Vector3) {
     const voulue = qualite.reduite ? PORTEE.reduite : PORTEE.entiere
-    if (portee === voulue && vuDe.distanceToSquared(oeil) < 4) return
-    portee = voulue
+    const ici = caseDe(oeil.x, oeil.y, oeil.z)
+    if (portee === voulue && ici === ou && vuDe.distanceToSquared(oeil) < 4) return
+    ;[portee, ou] = [voulue, ici]
     vuDe.copy(oeil)
-    for (const [i, s] of spheres.entries()) (i < QUARTIER.papiers ? lot : affiches).setVisibleAt(i < QUARTIER.papiers ? i : i - QUARTIER.papiers, vuDe.distanceTo(s.center) < portee * s.radius + 4)
+    for (const [i, s] of spheres.entries()) (i < QUARTIER.papiers ? lot : affiches).setVisibleAt(i < QUARTIER.papiers ? i : i - QUARTIER.papiers, vuDe.distanceTo(s.center) < portee * s.radius + 4 && (i >= QUARTIER.papiers || !voit || voit(ou, i)))
   }
 
   const jour = mesurerJour(sondes)
@@ -205,6 +211,8 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
   return {
     volumes,
     jour,
+    /** Pour vuesCalcul.ts. */
+    lot,
     photographier,
     /** Une nouvelle partie commence : l'œil est tout de suite habitué au lieu où elle commence. */
     rouvrir: () => void (habitue = false),

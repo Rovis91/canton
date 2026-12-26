@@ -28,6 +28,8 @@ export const reglages = {
   usure: { value: SHADER.usure },
   vert: { value: SHADER.vert },
   obscurite: { value: SHADER.obscurite },
+  /** Les tailles de graveur dans les ombres (porteur, 2026-12-26 : « Garder la légère »). 0 : aucune, et rien n'est calculé. */
+  gravure: { value: SHADER.gravure },
   temps: { value: 0 },
   /** L'œil qui s'habitue : par combien toute l'image est éclaircie. 1 dehors, plus dans une salle (`habituer`). */
   oeil: { value: 1 },
@@ -37,7 +39,12 @@ export const reglages = {
   leger: { value: 0 },
   /** Ce que reflètent l'eau et les dalles mouillées ; null pendant qu'on le photographie. */
   reflet: { value: null as THREE.CubeTexture | null },
+  /** Ce que cachent du soleil les pièces debout (src/objets/soleil.ts), et le passage d'un point du monde à cette image. null : rien n'est caché. */
+  ombres: { value: null as THREE.DepthTexture | null },
+  versSoleil: { value: new THREE.Matrix4() },
 }
+/** D'où vient le soleil cuit dans l'image de lumière. */
+export const SOLEIL = new THREE.Vector3(...LUMIERE.soleil.vers).normalize()
 /** La boîte sur laquelle le reflet est ramené : elle suit l'endroit où il a été photographié. */
 export const BOITE_REFLET = { min: new THREE.Vector3(), max: new THREE.Vector3(), oeil: new THREE.Vector3() }
 
@@ -66,6 +73,29 @@ export function habituer(ouvert: number, jour: number, dt: number) {
   const voulu = Math.min(plus, Math.max(1, (plein / Math.max(jour, 1e-3)) ** force))
   return voulu + (ouvert - voulu) * Math.exp(-dt / (voulu > ouvert ? ombre : clair))
 }
+
+/** Des traits de graveur, tracés par la matière elle-même sur la surface : ils ne glissent ni quand on bouge ni quand un corps marche, et ne
+ *  demandent pas de seconde passe. Plus épais à l'ombre, croisés dans le noir ; le clair remonte d'autant. */
+const GRAVURE = /* glsl */ `
+uniform float gravure;
+// Des traits le long de c, espacés d'environ 'pas' points à toute distance : un trait sur deux s'efface quand ils se resserrent. 'tremble' ne
+// touche pas à l'écartement : mesuré avec lui, il sautait d'un point à l'autre et l'image scintillait.
+float traits(float c, float tremble, float pas, float noir) {
+  float g = max(length(vec2(dFdx(c), dFdy(c))), 1e-6), n = log2(g * pas), s = exp2(floor(n)), reste = fract(n), k = (c + tremble) / s, rang = floor(k + 0.5); // les traits sur les rangs entiers : ceux qui restent gardent leur place quand s double
+  float large = noir * (mod(rang, 2.0) > 0.5 ? 1.0 - reste : 1.0) * mix(1.0, 2.0, reste) * 0.5, bord = g / s;
+  return min(1.0, large / bord) * (1.0 - smoothstep(large - bord, large + bord, abs(k - rang) * 2.0));
+}
+// p : le point sur la surface, en mètres ; n : son côté ; grain : le relief de la matière, qui fait trembler l'ombre ; rase : 1 au bord d'une forme ronde.
+vec3 graver(vec3 c, vec3 p, vec3 n, float grain, float tremble, float rase, float part) {
+  vec3 e = pow(max(c, 0.0), vec3(1.0 / 2.2));
+  bool sol = abs(n.y) > 0.75;
+  float a = dot(p, sol ? vec3(0.92, 0.0, 0.38) : vec3(0.12, 0.97, 0.12));
+  float b = dot(p, sol ? vec3(-0.38, 0.0, 0.92) : abs(n.x) > abs(n.z) ? vec3(0.0, 0.6, 0.8) : vec3(0.8, 0.6, 0.0));
+  float ombre = 1.0 - smoothstep(0.03, 0.62, dot(e, vec3(0.3, 0.6, 0.1)) + 0.05 * grain);
+  float encre = max(traits(a, tremble, 7.0, ombre * 0.80), traits(b, tremble, 9.0, smoothstep(0.72, 1.0, ombre) * 0.6));
+  encre = max(encre * part, 0.5 * rase) * gravure;
+  return pow(mix(mix(e, mix(e * 1.16 + 0.015, e, smoothstep(0.6, 0.85, e)), gravure), e * 0.55, encre), vec3(2.2));
+}`
 
 const REFLET = /* glsl */ `
 uniform samplerCube reflet;
@@ -140,6 +170,10 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
       varying vec2 vUv, vLum;
       flat varying ivec2 vMat;
       varying vec3 vCol, vPos, vMasque;
+      #ifndef MOBILE
+        uniform mat4 versSoleil;
+        varying vec3 vSoleil;
+      #endif
       #include <batching_pars_vertex>
       #include <skinning_pars_vertex>
       #ifdef LISSE
@@ -189,6 +223,7 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
           // Le vent : ce qui est souple bouge un peu, chacun à son rythme.
           p.xz += color.a * 0.035 * vec2(sin(temps * 1.3 + p.x * 1.7 + p.y * 2.3), cos(temps * 1.1 + p.z * 1.9 + p.y * 1.4)) * (0.6 + 0.4 * sin(temps * 0.31 + p.x * 0.3));
           vMasque = p.xyz;
+          vSoleil = (versSoleil * p).xyz;
         #endif
         vPos = p.xyz;
         gl_Position = projectionMatrix * viewMatrix * p;
@@ -206,6 +241,10 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
       varying vec2 vUv, vLum;
       flat varying ivec2 vMat;
       varying vec3 vCol, vPos, vMasque;
+      #ifndef MOBILE
+        uniform highp sampler2DShadow ombres;
+        varying vec3 vSoleil;
+      #endif
       #ifdef LISSE
         varying vec3 vNormale;
       #endif
@@ -213,6 +252,7 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
         varying vec3 vSondes[6];
       #endif
       ${ETALONNAGE}
+      ${GRAVURE}
       ${REFLET}
       // Les pentes sont données : une matière qui ne se verrait pas (dessous intact, pas de mousse) n'est alors pas lue du tout.
       vec2 penteX, penteY;
@@ -309,6 +349,14 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
           #else
             l *= mix(${vec3(LUMIERE.sansSondes.bas)}, ${vec3(LUMIERE.sansSondes.haut)}, 0.5 + 0.5 * dot(n, normalize(${vec3(LUMIERE.sansSondes.vers)})));
           #endif
+        #else
+          // Une pièce debout cache le soleil, que l'image cuite compte encore : on l'ôte, mais seulement là où il donnait. Un lieu qui reçoit moins
+          // que le soleil seul est déjà à l'ombre d'un mur.
+          float face = dot(n, ${vec3(SOLEIL.toArray())}) * ${f(LUMIERE.soleil.force / Math.PI)};
+          if (face > 0.0) {
+            float cache = (1.0 - texture(ombres, vSoleil)) * smoothstep(0.88, 1.0, l.g / face);
+            l = max(l - ${vec3(LUMIERE.soleil.couleur)} * face * cache, l * 0.1) * (1.0 - 0.45 * cache); // la pièce cache aussi une part du ciel
+          }
         #endif
         float clarte = max(dot(l, vec3(0.3333)), 1e-4);
 
@@ -354,7 +402,23 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
             image += refleter(vPos, reflect(regard, n), 3.5) * f * (0.35 + 0.65 * haut.a) * clamp(clarte, 0.0, 1.0);
           }
         #endif
-        gl_FragColor = vec4(etalonner(image), 1.0);
+        image = etalonner(image);
+        if (gravure > 0.0) {
+          float rase = 0.0, part = 1.0;
+          #ifdef MOBILE
+            vec3 lieu = vMasque / 3.2, cote = normalize(cross(dFdx(lieu), dFdy(lieu)) + 1e-9); // la pièce au repos : ses traits la suivent
+          #else
+            vec3 lieu = vPos, cote = n;
+          #endif
+          #ifdef LISSE
+            rase = smoothstep(0.70, 0.95, 1.0 - abs(dot(n, regard))); // le trait de contour des corps
+          #endif
+          #ifdef PAPIERS
+            part = 0.5; // une affiche doit rester lisible
+          #endif
+          image = graver(image, lieu, cote, haut.a - 0.5, (fin.r - 0.5) * 0.002, rase, part);
+        }
+        gl_FragColor = vec4(image, 1.0);
         #include <colorspace_fragment>
       }`,
   })
@@ -481,6 +545,8 @@ export const creerRayon = () =>
     blendDst: THREE.OneMinusSrcColorFactor,
     uniforms: uniformes(),
     vertexShader: /* glsl */ `
+      uniform highp sampler2DShadow ombres;
+      uniform mat4 versSoleil;
       varying vec3 vLa, vOeil;
       varying float vLoin;
       flat varying vec2 vForce;
@@ -492,7 +558,10 @@ export const creerRayon = () =>
         p = place * vec4(vLa, 1.0);
         vOeil = (inverse(place) * vec4(cameraPosition, 1.0)).xyz;
         vLoin = distance(p.xyz, cameraPosition);
-        vForce = instanceColor.rg;
+        // Une pièce debout dans l'ouverture éteint le rayon, d'autant plus qu'elle la remplit : six points, juste derrière elle.
+        float passe = 0.0;
+        for (int k = 0; k < 6; k++) passe += texture(ombres, (versSoleil * place * vec4(vec2(float(k % 3) - 1.0, float(k / 3) - 0.5) * vec2(0.6, 1.0), 0.6, 1.0)).xyz) / 6.0;
+        vForce = instanceColor.rg * vec2(smoothstep(0.3, 1.0, passe), 1.0);
         gl_Position = projectionMatrix * viewMatrix * p;
       }`,
     fragmentShader: /* glsl */ `

@@ -31,7 +31,7 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
   scene.add(lieu)
   await moteur.compileAsync(lieu, camera)
   return {
-    remplace: ['blocs', 'lumiere', 'cassables', 'barricades', 'bidons', 'boites', 'marques', 'arme', 'mailloche', 'gong', 'grenades'],
+    remplace: ['blocs', 'lumiere', 'cassables', 'barricades', 'tourelles', 'bidons', 'boites', 'marques', 'arme', 'mailloche', 'gong', 'grenades'],
     image(i) {
       main.image(i)
       main.voler(i.etat.grenades)
@@ -44,6 +44,7 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
       else if (e.type === 'corpsACorps') main.frapper(e.touche)
       else if (e.type === 'cordon') main.degoupiller()
       else if (e.type === 'gong') mobiles.sonner()
+      else if (e.type === 'tirTourelle') mobiles.tirer(e.emplacement)
       else if (e.type === 'impact') effets.impact(e.point, camera.position)
       else if (e.type === 'explosion') {
         mobiles.exploser(e.point, camera.position)

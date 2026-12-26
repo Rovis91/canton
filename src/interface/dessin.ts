@@ -56,8 +56,6 @@ export const PLANCHES = signe(62, '<path d="M4 12L58 6L59 17L5 23Z"/><path d="M5
 export const TOURELLE = signe(62, '<path d="M37 30H45L62 61H53L41 40L29 61H20Z"/><path d="M6 13H34V23H6Z"/><path d="M1 9H9V27H1Z"/><path d="M28 6H58V29H28Z"/><path d="M42 24H53V46H42Z"/><path d="M42 31H53M42 38H53M28 14H58" fill="none"/>')
 export const MUR = signe(62, '<path d="M5 9L16 5L27 8L38 4L49 7L59 5V60H5Z"/><path d="M16 5V60M27 8V60M38 4V60M49 7V60" fill="none"/><path d="M2 18H62V26H2ZM2 42H62V50H2Z"/>')
 
-export const PANIER = `<svg viewBox="0 0 520 900" width="520" fill="#d8cfb6" stroke="${ENCRE}" stroke-width="7"><path d="M260 -900V60" fill="none" stroke-width="9"/><path d="M50 300C80 120 180 60 260 56C340 60 440 120 470 300" fill="none" stroke-width="13"/><path d="M24 292H496L448 560Q260 600 72 560Z"/><path d="${Array.from({ length: 7 }, (_, i) => `M${36 + i * 6} ${326 + i * 34}Q260 ${352 + i * 36} ${484 - i * 6} ${326 + i * 34}`).join('')}${Array.from({ length: 9 }, (_, i) => `M${70 + i * 47} 300L${98 + i * 40} 566`).join('')}" fill="none" stroke-width="5"/><path d="M18 276H502V312H18Z" fill="#e2671f"/></svg>`
-
 /** « Sceau du sonneur de gong », lu de haut en bas et de droite à gauche. */
 export const SCEAU = '<span class="sceau" aria-hidden="true" lang="zh-Hant"><i>之</i><i>敲</i><i>印</i><i>鑼</i></span>'
 

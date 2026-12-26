@@ -5,7 +5,7 @@ import type { Article, Atout } from '../partie/achats.ts'
 import { ARMES } from '../partie/arme.ts'
 import { JOUEUR, PAS, type Etat, type Evenement } from '../partie/partie.ts'
 import { RIEN, defiler, geste, refus, type Demande, type Geste, type Ligne } from './commande.ts'
-import { GILET, GOURDE, PANIER, PIECE, GRENADE, MUR, PLANCHES, SCEAU, TOURELLE, batons, boite, brosse, cadre, cartouche, caseACocher, zh } from './dessin.ts'
+import { GILET, GOURDE, PIECE, GRENADE, MUR, PLANCHES, SCEAU, TOURELLE, batons, boite, brosse, cadre, cartouche, caseACocher, zh } from './dessin.ts'
 import './style.css'
 import { EFFETS, NOMS, PRODUITS, TOUCHES, chiffresChinois, nombre } from './textes.ts'
 
@@ -28,6 +28,10 @@ export interface Prise {
   jouer(): void
   /** Quitter la partie en cours : une neuve attend à l'accueil. */
   quitter(): void
+  /** Un geste dans les menus, pour le son : la ligne change, on la choisit, une valeur bouge, on revient d'un sous-écran, « Jouer » n'est pas prêt. */
+  bruit?(geste: Bruit): void
+  /** L'écran montré, ou null en jeu : pour l'ambiance. */
+  ecran?(nom: Ecran | null): void
   /** Mesures, journal, version et licences : montrés seulement sur l'écran des réglages. */
   outils: HTMLElement
 }
@@ -39,7 +43,8 @@ export interface Bilan {
   tues: number
 }
 export type Racine = 'accueil' | 'pause' | 'fin'
-type Ecran = Racine | 'reglages' | 'touches'
+export type Ecran = Racine | 'reglages' | 'touches'
+export type Bruit = 'survol' | 'choix' | 'cran' | 'retour' | 'refus'
 
 export interface Interface {
   /** Le menu à montrer, ou null pour jouer. */
@@ -63,7 +68,6 @@ const plusProche = (v: number) => VITESSES.reduce((mieux, w, i) => (Math.abs(w -
 /** L'aide du compte à rebours ne se dit qu'à la fin : le porteur ne veut pas de compteur permanent. */
 const SECONDES_D_ALERTE = 10
 const LIGNES_VUES = 8
-const SECONDES_D_ENVOI = 3.8
 const SCEAUX: Record<Atout, string> = { mainsSures: '穩', cuirEpais: '厚', bricoleur: '巧' }
 
 interface Choix {
@@ -139,9 +143,21 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   const jauge = (n: number) => `<span role="img" aria-label="${n} sur 10">${batons(10, n, 44, 24)}</span>`
   const regle = (montrer: () => string, changer: (sens: number) => void, boucle = false) => ({ montrer, changer, boucle })
   const cran = (n: number, sens: number) => Math.max(0, Math.min(10, n + sens))
-  const reglagesEtTouches: Choix[] = [{ texte: 'Réglages', chinois: '設置', va: () => ouvrir('reglages') }, { texte: 'Les touches', chinois: '按鍵', va: () => ouvrir('touches') }]
-  const retour: Choix = { texte: 'Retour', chinois: '返回', va: () => ouvrir(racine) }
-  const jouer = (texte: string, chinois: string): Choix => ({ texte, chinois, va: () => pret.oui && prise.jouer() })
+  const entrer = (nom: Ecran) => {
+    prise.bruit?.('choix')
+    ouvrir(nom)
+  }
+  const revenir = () => {
+    prise.bruit?.('retour')
+    ouvrir(racine)
+  }
+  const reglagesEtTouches: Choix[] = [{ texte: 'Réglages', chinois: '設置', va: () => entrer('reglages') }, { texte: 'Les touches', chinois: '按鍵', va: () => entrer('touches') }]
+  const retour: Choix = { texte: 'Retour', chinois: '返回', va: revenir }
+  const quandPret = (agir: () => void) => () => {
+    prise.bruit?.(pret.oui ? 'choix' : 'refus')
+    if (pret.oui) agir()
+  }
+  const jouer = (texte: string, chinois: string): Choix => ({ texte, chinois, va: quandPret(prise.jouer) })
   const { reglages, difficultes } = prise
   const CHOIX: Record<Ecran, () => Choix[]> = {
     accueil: () => [
@@ -157,8 +173,8 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       },
       ...reglagesEtTouches,
     ],
-    pause: () => [jouer('Reprendre', '繼續'), ...reglagesEtTouches, { texte: 'Recommencer', chinois: '重新開始', va: () => pret.oui && prise.quitter() }],
-    fin: () => [jouer('Rejouer', '再來'), reglagesEtTouches[0]!, { texte: 'Accueil', chinois: '首頁', va: () => pret.oui && prise.quitter() }],
+    pause: () => [jouer('Reprendre', '繼續'), ...reglagesEtTouches, { texte: 'Recommencer', chinois: '重新開始', va: quandPret(prise.quitter) }],
+    fin: () => [jouer('Rejouer', '再來'), reglagesEtTouches[0]!, { texte: 'Accueil', chinois: '首頁', va: quandPret(prise.quitter) }],
     reglages: () => [
       { texte: 'Volume', chinois: '音量', regle: regle(() => jauge(Math.round(reglages.volume * 10)), (sens) => prise.regler('volume', cran(Math.round(reglages.volume * 10), sens) / 10)) },
       { texte: 'Souris', chinois: '鼠標', regle: regle(() => jauge(plusProche(reglages.sensibilite)), (sens) => prise.regler('sensibilite', VITESSES[cran(plusProche(reglages.sensibilite), sens)]!)) },
@@ -179,9 +195,18 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       boutons[0]!.querySelector('b')!.innerHTML = pret.oui ? texte + zh(chinois) : pret.texte
     })
   }
+  /** Une valeur bouge ; au bout de sa jauge, rien n'a changé, rien ne s'entend. */
+  function changer({ changer, montrer }: NonNullable<Choix['regle']>, sens: number) {
+    const avant = montrer()
+    changer(sens)
+    if (montrer() !== avant) prise.bruit?.('cran')
+    rafraichir()
+  }
   const marquer = (rang: number) => boutons.forEach((b, i) => b.classList.toggle('ici', i === (ici = rang)))
   function aller(rang: number) {
+    const avant = ici
     marquer((rang + boutons.length) % boutons.length)
+    if (ici !== avant) prise.bruit?.('survol')
     boutons[ici]!.focus({ preventScroll: true })
   }
   function ouvrir(nom: Ecran | null) {
@@ -191,24 +216,22 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     scene.hidden = nom === null
     scene.className = `scene ${nom ?? ''}`
     prise.outils.hidden = nom !== 'reglages'
+    prise.ecran?.(nom)
     if (nom === null) return scene.replaceChildren()
     scene.innerHTML = DESSINS[nom]()
     choix = CHOIX[nom]()
     const menu = scene.querySelector<HTMLElement>('.menu')!
     boutons = choix.map(({ texte, chinois, va, regle }, i) => {
       const bouton = Object.assign(document.createElement('button'), { type: 'button', innerHTML: `${brosse(parseFloat(menu.style.width), 88, 20 + i)}<b>${texte}${zh(chinois)}</b>${regle ? '<span class="val"></span>' : ''}` })
-      const changer = (sens: number) => {
-        regle!.changer(sens)
-        rafraichir()
-      }
-      bouton.addEventListener('focus', () => marquer(i))
-      bouton.addEventListener('pointerenter', () => aller(i))
+      bouton.addEventListener('focus', () => aller(i))
+      // Au mouvement, pas à l'entrée : un écran qui s'ouvre sous une souris immobile garde sa première ligne.
+      bouton.addEventListener('pointermove', () => i !== ici && aller(i))
       bouton.addEventListener('click', (e) => {
         // On meurt en tirant ou en sautant : ces appuis-là ne doivent pas faire passer l'écran de fin.
         if (nom === 'fin' && avant === null && performance.now() - ouvertA < 1200) return
         if (va) return va()
         const sens = Number((e.target as Element).closest<HTMLElement>('[data-sens]')?.dataset.sens ?? 0)
-        if (sens || regle!.boucle) changer(sens || 1)
+        if (sens || regle!.boucle) changer(regle!, sens || 1)
       })
       return bouton
     })
@@ -216,19 +239,20 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     rafraichir()
     // Au retour d'un sous-écran, la ligne par laquelle on y est entré.
     const dou = choix.findIndex((c) => avant && avant !== racine && c.chinois === { reglages: '設置', touches: '按鍵' }[avant as 'reglages'])
-    aller(Math.max(0, dou))
+    ici = Math.max(0, dou)
+    aller(ici)
   }
 
   // ---- La commande ----
   let etat: Etat | null = null
-  let commande: { choisie: number; haut: number; avis: string; envoi: boolean } | null = null
+  let commande: { choisie: number; haut: number; avis: string } | null = null
   let file: Demande[] = []
   let ecrite = ''
   const lignesDuTicket = (articles: Pick<Ligne, 'nom' | 'inscrits' | 'prix'>[]) => articles.filter((a) => a.inscrits).map((a) => `<li><span>${NOMS[a.nom]}${a.inscrits > 1 ? ` × ${a.inscrits}` : ''}</span><b>${nombre(a.inscrits * a.prix)}</b></li>`)
   const trait = (d: string, h: number) => `<svg width="412" height="${h}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg>`
 
   function ouvrirCommande() {
-    commande = { choisie: 0, haut: 0, avis: '', envoi: false }
+    commande = { choisie: 0, haut: 0, avis: '' }
     ecrite = ''
     scene.hidden = false
     scene.className = 'scene commande'
@@ -238,7 +262,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       <span class="p main suite haut encre" style="right:84px;top:122px" aria-hidden="true">↑</span><span class="p main suite bas encre" style="right:84px;top:958px" aria-hidden="true">↓</span>`, 'main')}
       ${feuille(1236, 44, 560, 800, 1.5, `<div class="p imprime" style="${boite(48, 44, 464, 700)}"></div><div class="p cachet">${SCEAU}</div><div class="p main ticket encre use" style="${boite(74, 62, 412, 700)}"><h3>${zh('賬單', 'font-size:52px;margin-right:22px')}Le compte</h3><ul></ul>${trait('M4 8C130 2 280 12 408 5', 14)}<p class="total"><span>Total ${zh('合計')}</span><span></span></p>${trait('M4 6C150 12 280 1 408 6M30 15C160 19 290 10 400 15', 20)}<p class="reste"><span>En poche ${zh('現有')}</span><span></span></p><p class="reste"><span>Il restera ${zh('剩餘')}</span><span></span></p><p class="avis" role="status"></p></div>`)}
       <div class="p envoyer use" style="${boite(1250, 866, 540, 116)}">${brosse(540, 116, 66)}<b class="p">${zh('放入籃中', 'font-size:32px;margin-right:16px')}Mettre au panier</b></div>
-      <p class="p aide"><kbd>↑</kbd><kbd>↓</kbd> choisir <kbd>Espace</kbd> cocher <kbd>←</kbd><kbd>→</kbd> quantité<br><kbd>Entrée</kbd> payer <kbd>E</kbd> refermer<br>Souris : molette choisir, clics ajouter et enlever, clic molette payer</p><p class="lu" role="status"></p></div>`
+      <p class="p aide"><kbd>Molette</kbd> choisir <kbd>Clic gauche</kbd> cocher, ajouter <kbd>Clic droit</kbd> enlever<br><kbd>Espace</kbd> commander <kbd>E</kbd> refermer<br>Au clavier : ↑ ↓ choisir, → ajouter, ← enlever</p><p class="lu" role="status"></p></div>`
   }
   function fermerCommande() {
     commande = null
@@ -249,7 +273,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     }
   }
   function ecrireCommande({ liste, argent, panier, compteARebours }: Etat) {
-    if (!commande || commande.envoi || !liste) return
+    if (!commande || !liste) return
     const secondes = Math.ceil(compteARebours * PAS)
     const alerte = secondes <= SECONDES_D_ALERTE ? `La vague arrive dans ${secondes} s` : ''
     const avis = commande.avis || alerte || (panier.paye.length && !panier.ticket.length ? 'Commande dans le panier. Elle redescendra après la vague.' : '')
@@ -281,24 +305,8 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     scene.querySelector('.lu')!.textContent = `${NOMS[nom]}, ${prix}${portes ? `, ${portes} sur le ticket` : ''}`
     scene.querySelector('.envoyer')!.classList.toggle('pret', liste.total > 0)
   }
-  /** Le joueur prend un papier, y écrit chaque ligne, le plie et le pose dans le panier, qui remonte. */
-  function envoyer(lignes: { nom: Article; quantite: number }[]) {
-    if (!commande) return
-    commande.envoi = true
-    const envoi = Object.assign(document.createElement('div'), { className: 'p envoi', innerHTML: `<div class="p panier">${PANIER}</div><div class="p mot main" style="background-image:url(${url('feuille-600x640')})"><ul>${lignes.map(({ nom, quantite }) => `<li>${NOMS[nom]}${quantite > 1 ? ` × ${quantite}` : ''}</li>`).join('')}</ul><i class="p crayon"></i></div>` })
-    scene.querySelector('.milieu')!.append(envoi)
-    const crayon = envoi.querySelector('.crayon')!
-    const duree = 1500 / lignes.length
-    envoi.querySelectorAll('li').forEach((li, i) => {
-      const quand = { duration: duree * 0.85, delay: 350 + i * duree }
-      li.animate([{ width: 0 }, { width: '480px' }], { ...quand, fill: 'forwards' })
-      crayon.animate([{ opacity: 1, left: '50px', top: `${66 + i * 52}px` }, { opacity: 1, left: '400px', top: `${66 + i * 52}px` }], quand)
-    })
-    const celleCi = commande
-    setTimeout(() => commande === celleCi && fermerCommande(), SECONDES_D_ENVOI * 1000)
-  }
   function faire(quoi: Geste) {
-    if (!commande || commande.envoi || !etat?.liste) return
+    if (!commande || !etat?.liste) return
     // Une demande encore en file compte déjà : cocher puis payer dans la même image paie.
     const { choisie, demandes } = geste(quoi, commande.choisie, { ...etat.liste, total: etat.liste.total + file.length })
     commande.choisie = choisie
@@ -306,7 +314,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     file.push(...demandes)
   }
 
-  const GESTES: Record<string, Geste> = { ArrowUp: 'haut', ArrowDown: 'bas', Space: 'cocher', ArrowRight: 'plus', ArrowLeft: 'moins', Enter: 'payer', NumpadEnter: 'payer' }
+  const GESTES: Record<string, Geste> = { ArrowUp: 'haut', ArrowDown: 'bas', ArrowRight: 'plus', ArrowLeft: 'moins', Space: 'payer' }
   // À la capture : la commande ouverte passe avant les touches du jeu. Les touches relâchées, elles, arrivent toujours au jeu.
   addEventListener('keydown', (e) => {
     // Cachée le temps d'une mesure, elle ne répond pas.
@@ -319,9 +327,8 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       const horsMenu = !boutons.includes(document.activeElement as HTMLButtonElement)
       if (sens) aller(ici + sens)
       else if (cote && choix[ici]!.regle) {
-        choix[ici]!.regle!.changer(cote)
-        rafraichir()
-      } else if (e.code === 'Escape' && ecran !== racine) ouvrir(racine)
+        changer(choix[ici]!.regle!, cote)
+      } else if (e.code === 'Escape' && ecran !== racine) revenir()
       else if (e.code === 'Enter' && document.activeElement === document.body && horsMenu) boutons[ici]!.click()
       else return
       return e.preventDefault()
@@ -329,7 +336,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     if (commande) {
       e.stopImmediatePropagation()
       const quoi = GESTES[e.code]
-      if (quoi && !(e.repeat && (quoi === 'cocher' || quoi === 'payer'))) faire(quoi)
+      if (quoi && !(e.repeat && quoi === 'payer')) faire(quoi)
       if (e.code === 'KeyE' && !e.repeat) fermerCommande()
       if (quoi || e.code === 'KeyE') e.preventDefault()
       return
@@ -346,8 +353,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       if (e.deltaY) faire(e.deltaY > 0 ? 'bas' : 'haut')
     } else if (e.type === 'mousedown') {
       e.preventDefault()
-      if ((e as MouseEvent).button === 0) faire('plus')
-      if ((e as MouseEvent).button === 1) faire('payer')
+      if ((e as MouseEvent).button === 0) faire('cocher')
       if ((e as MouseEvent).button === 2) faire('moins')
     }
   }
@@ -440,7 +446,8 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       const secondes = Math.ceil(compteARebours * PAS)
       const repos = moment !== 'intermede' ? '' : secondes <= SECONDES_D_ALERTE ? `La vague arrive dans ${secondes} s${panier.ticket.length ? ' : ton ticket n’est pas payé' : ''}` : panier.ticket.length ? 'Ton ticket n’est pas payé' : panier.arrivee.length ? 'Ta commande t’attend au pied de la grue' : ''
       phrase('message', message || repos)
-      phrase('invite', liste?.point === 'panier' && !nouvel.apercu ? 'E : écrire ta commande' : invite)
+      // Ce qu'on tient ou ce qu'on vise passe avant la commande.
+      phrase('invite', invite || (liste?.point === 'panier' ? 'E : écrire ta commande' : ''))
       phrase('recit', recit)
     },
     evenement(evenement, { liste }) {
@@ -449,7 +456,8 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
         annonce.innerHTML = `<div class="use">${brosse(600, 330, 83)}<b class="p encre" aria-label="Vague ${evenement.numero}${surCombien()}">${evenement.numero}<small>${surCombien()}</small></b>${zh(`第${chiffresChinois(evenement.numero)}波`)}</div>`
       }
       if (evenement.type === 'refus' && commande && liste) commande.avis = refus(evenement.article, evenement.raison, liste)
-      if (evenement.type === 'commande') envoyer(evenement.lignes)
+      // Payée, elle est dans le panier : le papier se referme.
+      if (evenement.type === 'commande') fermerCommande()
     },
     get ouverte() {
       return commande !== null

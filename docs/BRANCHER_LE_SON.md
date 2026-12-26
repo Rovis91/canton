@@ -19,10 +19,13 @@ Une seule fonction, `brancher` (`src/son/brancher.ts`), au format du contrat `sr
 | Dans la partie | Ce qu'on entend |
 |---|---|
 | événements `vague`, `prime` | un coup de gong, une nappe |
-| événement `victoire` (branche `claude/v1-quinze-vagues`) | le vent seul, puis trois coups de gong à l'écran de fin, trois secondes après ; ni nappe ni panier pour la `prime` du même pas |
+| événements `pose`, `frappe`, `chute` d'un mur ; `demontage` | `mur-pose`, `mur-coup`, `mur-casse` ; `demontage`, à la place que la pièce vient de quitter |
+| événements `pose` (déplacement compris), `frappe`, `chute` d'une tourelle ; `tirTourelle` | `tourelle-reprise`, `tourelle-coup`, `tourelle-chute` ; `tir-assaut`, à sa place |
+| `proche` d'une tourelle debout | `tourelle-claquoir`, un coup toutes les 2,5 s environ sans ennemi à moins de 20 m, toutes les 0,2 s à 2 m (`CLAQUOIR`, `jeu.ts`) |
+| événement `victoire` | le vent seul, puis trois coups de gong à l'écran de fin, trois secondes après ; ni nappe ni panier pour la `prime` du même pas |
 | événement `tir` | le tir de l'arme en main |
 | `arme.recharge` | le rechargement, étiré à la durée que donne la partie (« Mains sûres » compris), coupé si l'arme change de main |
-| événements `coup`, `frappe`, `chute`, `pose`, `reparation` | le coup reçu ; le bois frappé, cassé, posé, à son emplacement |
+| événements `coup`, `frappe`, `chute`, `pose`, `reparation` | le coup reçu ; le bois d'une barricade ou d'un cassable frappé, cassé, posé, à son emplacement |
 | un ennemi apparaît ; son `signal` ; sa `vie` baisse ; il vit | son cri ; **le bruit qui prévient**, même contre une barricade ; la balle ; son souffle toutes les 4 à 7 s |
 | événements `allumage`, `explosion` | la mèche, coupée par l'explosion, à la place du bidon |
 | événements `cordon`, `lancer`, `rebond`, `plouf`, `explosion` d'une grenade ; `etat.grenades` | le cordon et la mèche dans la main, le geste, chaque choc selon sa force, l'éclaboussure ou l'explosion ; la mèche suit la grenade et se tait quand elle ne vole plus |
@@ -37,7 +40,7 @@ Une seule fonction, `brancher` (`src/son/brancher.ts`), au format du contrat `sr
 
 - Une ligne libre ou un mur entre la source et le joueur se lisent dans les pavés `mur`, `dalle` et `travee` du décor. Une barricade n'est pas un mur : on entend à travers.
 - La brute a la voix d'une goule, plus grave et plus forte (`TIMBRES`). La sprinteuse (type `sprinteuse`) a son halètement, toutes les 3 s environ, ses deux cris et ses pas ; il y a deux voix, chacune garde la sienne ; touchée ou morte, c'est une goule plus aiguë. Un pas tous les 2,2 m (`PAS`, `acoustique.ts`), à caler sur son animation.
-- Prêts, pas encore branchés, faute d'événement : `mur-pose`, `mur-coup`, `mur-casse`, `demontage` ; `tourelle-claquoir` (à répéter, lent au repos, pressé quand une goule approche), `tourelle-coup`, `tourelle-chute`, `tourelle-reprise`, et `tir-assaut` à sa place pour ses tirs ; `fond-radio`, en boucle, entendue de près (#82) : ses 2 dB sous les pas d'une goule à dix mètres ne tiennent pas si un mur étouffe la goule, à écouter en branchant.
+- Prêt, pas encore branché, faute de poste : `fond-radio`, en boucle, entendue de près (#82) : ses 2 dB sous les pas d'une goule à dix mètres ne tiennent pas si un mur étouffe la goule, à écouter en branchant.
 - Douze voix au plus. Quand tout est pris, le moins important cède, jamais le bruit qui prévient ; le souffle d'un ennemi à plus de 40 m et ses pas à plus de 30 m ne prennent pas de voix.
 - Rien pour les boutons du menu : le son est suspendu tant qu'on ne joue pas.
 - Pas de musique : « jamais » (porteur), sauf celle qu'il veut dans la radio qu'on allume (#82).

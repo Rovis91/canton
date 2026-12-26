@@ -1,6 +1,6 @@
 // La commande au pied de la grue, côté écran : la ligne choisie et ce que demande chaque touche. La règle (ticket, total, refus,
 // paiement) est dans la partie ; ici on ne fait que traduire. Logique pure : `interface.ts` la dessine.
-import { GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, type Article } from '../partie/achats.ts'
+import { GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, SORTE_DU_KIT, type Article } from '../partie/achats.ts'
 import type { Commandes, Etat, EtatArticle } from '../partie/partie.ts'
 import { POSEES_AU_PLUS } from '../partie/pose.ts'
 import { NOMS, nombre } from './textes.ts'
@@ -15,12 +15,12 @@ export type Geste = 'haut' | 'bas' | 'cocher' | 'plus' | 'moins' | 'payer'
 
 /** Ce que fait un geste, la ligne `choisie` en cours : la ligne d'après, et les demandes à la partie, une par pas. */
 export function geste(quoi: Geste, choisie: number, { articles, total }: Liste): { choisie: number; demandes: Demande[] } {
-  const inscrits = articles[choisie]!.inscrits
+  const { nom, inscrits } = articles[choisie]!
   const ajouter = { ...RIEN, acheter: choisie }
   const enlever = { ...RIEN, retirer: choisie }
   if (quoi === 'haut' || quoi === 'bas') return { choisie: Math.min(articles.length - 1, Math.max(0, choisie + (quoi === 'bas' ? 1 : -1))), demandes: [] }
-  // Décocher ôte tout ce que la ligne porte.
-  if (quoi === 'cocher') return { choisie, demandes: inscrits ? Array.from({ length: inscrits }, () => enlever) : [ajouter] }
+  // Ce qui ne se prend qu'une fois se coche et se décoche ; un kit ou des grenades s'ajoutent.
+  if (quoi === 'cocher') return { choisie, demandes: [inscrits && nom !== 'grenades' && !(nom in SORTE_DU_KIT) ? enlever : ajouter] }
   if (quoi === 'payer') return { choisie, demandes: total ? [{ ...RIEN, valider: true }] : [] }
   return { choisie, demandes: [quoi === 'plus' ? ajouter : enlever] }
 }

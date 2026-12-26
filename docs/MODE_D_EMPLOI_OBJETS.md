@@ -33,4 +33,4 @@ Réponds par le numéro et la lettre, par exemple « 1a, 2b ».
 
 - Pas de goule, pas de son : ils sont dans le jeu, où ce décor est maintenant en place.
 - Rien d'écrit sur les enseignes : le chinois doit d'abord être relu.
-- Pas de lampe allumée : il n'y a plus de courant.
+- Pas d'autre lampe allumée que les quatre lampes à braise : il n'y a plus de courant.
