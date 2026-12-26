@@ -7,6 +7,10 @@ Mis à jour le 2026-12-26.
 Section de la session d'assemblage (celle de E4). Cahier de la nuit : `docs/V1.md`. Branche : `v1`, faite de la carte (E4), de l'histoire, du son, des objets et des goules ; `main` n'est pas touchée et attend le mot du porteur. À lire d'abord : `docs/MODE_D_EMPLOI_V1.md`.
 
 - **Comment les morceaux tiennent ensemble** : `src/jeu/modules.ts` (contrat et table `MODULES`). Chaque session livre `src/<dossier>/brancher.ts` ; un module absent ou en erreur laisse les blocs. Interface et histoire : `index.html`, `src/jeu/main.ts`, `src/jeu/histoire.ts` (ticket #59).
+- **Tout est branché** : décor et armes, sons, goules. Limite connue : un module débranché en pleine partie, ou arrivé après le délai de chargement, laisse ses objets dans la scène.
+- **Vérifié** : `docs/recherche/v1-preuves.md` (relevés et captures), `docs/recherche/simulation-v1.md` (300 parties, tous les seuils tenus, préréglage B seul). A et C n'ont pas été rejoués sur le quartier avec les objets.
+- **Images en retard (V4)** : tenu machine au calme (0,6 à 3,3 % pour 5 au plus), pas tenu quand elle fait autre chose ; les relevés plus sombres des goules, plus bas, viennent d'une machine occupée. L'image allégée est le repli.
+- **À refaire par le porteur** : jouer une vraie partie, écouter au casque, mesurer les images en retard sur son écran (`Mesures et journal`).
 - **L'échantillon de E3** (`src/echantillon/`) suit les règles d'avant la carte : gardé, sorti de la vérification de types et des tests. Seul `poids.ts` sert encore.
 - **`CLAUDE.md`** : les branches des autres sessions y ajoutaient deux lignes (« et court : une page longue, il la lit en diagonale » ; « Créer un décor, y poser un objet… → `docs/METHODE_DECORS.md` »). Laissées de côté : c'est au porteur de changer ce fichier.
 
