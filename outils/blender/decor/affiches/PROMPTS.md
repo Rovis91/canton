@@ -5,9 +5,9 @@ Pour chaque image : copie le bloc entier, choisis le format indiqué, garde la p
 - **Propre et neuve.** La pluie, les déchirures et la saleté sont ajoutées ensuite, par script.
 - **Sans texte.** Les générateurs écrivent mal le chinois. Les bandes vides servent à poser de vrais caractères, qu'un lecteur du chinois relira.
 - **Aucun vrai emblème, slogan, marque ou visage connu** (`docs/EPOQUE.md`, § 8). Si une image en montre un, relance.
-- **Range les images dans ce dossier**, au nom indiqué (`01-the.png`, `02-savon.png`…). Dis aussi quel outil les a faites : le dépôt est public, l'origine doit y être écrite.
+- **Range les images dans ce dossier**, au nom indiqué.
 
-Pour voir vite si le ton est le bon, commence par **01, 06, 12, 13 et 17**.
+**Origine des images de ce dossier** : générées par le porteur avec ChatGPT (OpenAI) le 2026-12-26, avec les prompts ci-dessous ; la signature des fichiers d'origine le dit. Elles y sont en WebP, à leur taille d'origine. Les conditions d'OpenAI (version Europe, 16 janvier 2026) en laissent la propriété à leur auteur et interdisent de les présenter comme faites par un humain. `papiers.py` y ajoute les mots, l'usure et les marques.
 
 ## Les vieilles réclames
 

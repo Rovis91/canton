@@ -1,0 +1,63 @@
+// Ce qu'un coup fait au corps, selon l'endroit touché et d'où il vient : la secousse d'un ennemi debout, l'élan de la chute d'un mort.
+// Sans affichage. Tout est dit dans les axes de l'ennemi : x vers sa gauche, y en haut, z vers l'avant. Valeurs de goût.
+import type { TypeEnnemi } from '../partie/ennemis.ts'
+import type { Zone } from '../partie/zones.ts'
+import { POUSSEE, type Triplet } from './chute.ts'
+
+/** Un ressort qui revient sans osciller : de combien une partie du corps a tourné autour de chaque axe (radians), et à quelle vitesse. */
+export interface Ressort {
+  angle: Triplet
+  vitesse: Triplet
+}
+export const ressort = (): Ressort => ({ angle: [0, 0, 0], vitesse: [0, 0, 0] })
+/** La secousse est à son plus fort après 1 / RAIDEUR seconde, et finie en trois quarts de seconde. */
+const RAIDEUR = 9
+/** Au plus, de combien une partie tourne sous une rafale (radians). */
+const LIMITE = 0.9
+
+export function detendre(r: Ressort, dt: number) {
+  const amorti = Math.exp(-RAIDEUR * dt)
+  for (const i of [0, 1, 2]) {
+    const pente = r.vitesse[i]! + RAIDEUR * r.angle[i]!
+    r.angle[i] = (r.angle[i]! + pente * dt) * amorti
+    r.vitesse[i] = (r.vitesse[i]! - RAIDEUR * pente * dt) * amorti
+  }
+}
+/** Ajoute à ce ressort de quoi tourner jusqu'à ces angles s'il était au repos. */
+function frapper(r: Ressort, angles: Triplet) {
+  const force = RAIDEUR * Math.E
+  for (const i of [0, 1, 2]) r.vitesse[i] = Math.min((LIMITE - r.angle[i]!) * force, Math.max((-LIMITE - r.angle[i]!) * force, r.vitesse[i]! + angles[i]! * force))
+}
+
+/** De combien, pour une goule : le buste et la tête basculent dans le sens du coup, le buste tourne vers le côté touché, ou plonge en avant (jambe fauchée). */
+const SECOUSSES: Record<Zone, { buste: number; tete: number; tour: number; plonge: number }> = {
+  tete: { buste: 0.45, tete: 0.75, tour: 0, plonge: 0 },
+  buste: { buste: 0.3, tete: -0.15, tour: 0.2, plonge: 0 },
+  bras: { buste: 0.2, tete: 0, tour: 0.85, plonge: 0 },
+  jambes: { buste: 0, tete: -0.15, tour: 0.15, plonge: 0.65 },
+}
+/** Une brute encaisse. */
+const POIDS: Record<TypeEnnemi, number> = { goule: 1, brute: 0.45 }
+
+/** `sens` : où va le coup, de longueur 1 vu de dessus ; `cote` : 1 touché à gauche, -1 à droite, 0 au milieu. */
+export function secouer(buste: Ressort, tete: Ressort, type: TypeEnnemi, zone: Zone, [sx, , sz]: Triplet, cote: number) {
+  const s = SECOUSSES[zone]
+  const p = POIDS[type]
+  // Ce qui est poussé vers `sens` bascule autour de l'axe couché en travers.
+  frapper(buste, [p * (sz * s.buste + s.plonge), -p * cote * sz * s.tour, -p * (sx * s.buste + 0.5 * cote * s.plonge)])
+  frapper(tete, [p * sz * s.tete, 0, -p * sx * s.tete])
+}
+
+/**
+ * L'élan que la mort donne à chaque partie du corps (m/s), par os meneur de la chute. `zone` null : une explosion, qui le soulève.
+ * Tête : elle part en arrière et le corps suit. Bras : il tourne sur lui-même. Jambes : fauchées, il tombe la tête la première.
+ */
+export function pousser(zone: Zone | null, [sx, , sz]: Triplet, cote: number): Record<string, Triplet> {
+  const vers = (force: number, haut = 0): Triplet => [sx * force, haut, sz * force]
+  const bras = cote < 0 ? 'bras_d' : 'bras_g'
+  if (zone === 'tete') return { cou: vers(2 * POUSSEE, 1), poitrine: vers(0.4 * POUSSEE) }
+  if (zone === 'bras') return { [bras]: vers(2.5 * POUSSEE), poitrine: vers(0.4 * POUSSEE) }
+  if (zone === 'jambes') return { jambe_g: vers(cote < 0 ? POUSSEE : 2 * POUSSEE), jambe_d: vers(cote > 0 ? POUSSEE : 2 * POUSSEE), poitrine: vers(-0.4 * POUSSEE) }
+  if (zone === 'buste') return { poitrine: vers(POUSSEE) }
+  return { bassin: vers(4.5, 3.5), ventre: vers(4.5, 3.5), poitrine: vers(6, 4.5), cou: vers(6, 4.5), cuisse_g: vers(3.5, 3), cuisse_d: vers(3.5, 3) }
+}
