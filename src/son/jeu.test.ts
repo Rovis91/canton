@@ -108,8 +108,8 @@ const POCHE = {
   endroits: [{ x: [-10, 10], z: [-10, 10], niveau: 0, lieu: 'cour au banian', nature: 'couvert' }],
 } as unknown as Decor
 const goule = (id: number, plus: Partial<EtatEnnemi> = {}): EtatEnnemi => ({ id, type: 'goule', x: 2, z: 0, pieds: 0, vie: 60, signal: false, vise: null, touche: false, ...plus }) as EtatEnnemi
-function partieDePoche() {
-  const suivi = creerSuivi(moteur, () => 0)
+function partieDePoche(hasard = 0) {
+  const suivi = creerSuivi(moteur, () => hasard)
   const nouvelle = () => ({ pas: 0, joueur: { x: 0, z: 0, pieds: 0, auSol: true }, arme: { portees: [{ nom: 'pistolet' }, { nom: 'chasse' }], enMain: 0, recharge: 0 }, ennemis: [], grenades: [], emplacements: [{ nom: 'porte', volume: POCHE.emplacements!.porte }], evenements: [], finie: false }) as unknown as Etat
   let etat = nouvelle()
   return {
@@ -168,6 +168,36 @@ test('une goule : son cri en arrivant, son coup annoncé même contre une barric
   expect(joues('chute-corps')[0]!.dans).toBeGreaterThan(0)
 })
 
+test('une sprinteuse : sa voix et ses pas à elle, un halètement presque sans arrêt, le coup annoncé ; sa mort est celle d’une goule, plus aiguë', () => {
+  const partie = partieDePoche()
+  const elle = (plus: Partial<EtatEnnemi> = {}) => goule(0, { type: 'sprinteuse' as EtatEnnemi['type'], ...plus })
+  partie.pas({ ennemis: [elle(), goule(1)] })
+  expect(notes.map((n) => n.nom)).toEqual(['sprinteuse-alerte', 'goule-alerte'])
+  expect(notes[0]).toMatchObject({ vitesse: 1, plus: 0, position: { x: 2 } })
+  partie.pas({ ennemis: [elle({ x: 2.1 }), goule(1, { x: 2.1 })] })
+  expect(marches.filter((m) => m.qui !== 'joueur').map((m) => [m.qui, m.lecture!.vitesse])).toEqual([['sprinteuse', 1], ['goule', 1]])
+  for (let i = 0; i < 60 * 9; i++) partie.pas({ ennemis: [elle({ x: 2.1 }), goule(1, { x: 2.1 })] })
+  expect([joues('sprinteuse-repos').length, joues('goule-repos').length]).toEqual([3, 2])
+  partie.pas({ ennemis: [elle({ x: 2.1, signal: true, vie: 40 })] })
+  expect(joues('sprinteuse-repos').at(-1)!.arretee).toBe(true)
+  expect(notes.slice(-2).map((n) => [n.nom, n.vitesse])).toEqual([['sprinteuse-attaque', 1], ['goule-touchee', 1.2]])
+  partie.pas({ ennemis: [], evenements: [{ type: 'mort', ennemi: 0, sorte: 'sprinteuse', point: [2, 0, 0], cause: 'joueur' } as unknown as Evenement] })
+  expect(joues('goule-mort')[0]).toMatchObject({ vitesse: 1.2 })
+})
+
+test('deux sprinteuses : chacune garde sa voix d’un cri à l’autre ; au plus long, une goule souffle toutes les 7 s, une sprinteuse toutes les 3,2 s', () => {
+  const partie = partieDePoche(1)
+  const elles = (plus: Partial<EtatEnnemi> = {}) => [0, 1].map((id) => goule(id, { type: 'sprinteuse' as EtatEnnemi['type'], ...plus }))
+  partie.pas({ ennemis: elles() })
+  partie.pas({ ennemis: elles({ signal: true }) })
+  expect(notes.map((n) => [n.nom, n.prise])).toEqual([['sprinteuse-alerte', 0], ['sprinteuse-alerte', 1], ['sprinteuse-attaque', 0], ['sprinteuse-attaque', 1]])
+  expect(['alerte', 'attaque'].map((cri) => BANQUE[`sprinteuse-${cri}` as 'sprinteuse-alerte'].a!.length)).toEqual([2, 2])
+  for (let i = 0; i < 60 * 7; i++) partie.pas({ ennemis: [...elles(), goule(2)] })
+  expect([joues('sprinteuse-repos').length, joues('goule-repos').length]).toEqual([4, 0])
+  partie.pas({ ennemis: [...elles(), goule(2)] })
+  expect(joues('goule-repos')).toHaveLength(1)
+})
+
 test('un mur entre les deux étouffe, une ligne libre non ; un ennemi replacé ne marche pas', () => {
   const partie = partieDePoche()
   partie.pas({ ennemis: [goule(0, { x: 3 }), goule(1, { x: 8 })] })
@@ -211,7 +241,8 @@ test('la grenade : sa mèche part de la main, la suit, et s’éteint à l’exp
   partie.pas({ evenements: [{ type: 'cordon', grenade: 1 }] })
   expect(notes.map((n) => n.nom)).toEqual(['grenade-cordon', 'grenade-meche'])
   expect(notes[1]!.position).toBeUndefined()
-  partie.pas({ evenements: [{ type: 'lancer', grenade: 1 }, { type: 'cordon', grenade: 2 }], grenades: [vole(1, 3)] })
+  partie.pas({ evenements: [{ type: 'lancer', grenade: 1 }], grenades: [vole(1, 3)] })
+  partie.pas({ evenements: [{ type: 'cordon', grenade: 2 }] })
   const [une, deux] = joues('grenade-meche')
   expect(une).toMatchObject({ position: { x: 3, y: 1, z: 0 }, degage: true })
   expect(deux!.position).toBeUndefined()
@@ -222,9 +253,16 @@ test('la grenade : sa mèche part de la main, la suit, et s’éteint à l’exp
   partie.pas({ evenements: [{ type: 'explosion', bidon: null, grenade: 1, point: [7, 0, 0], rayon: 5, degats: 0 }], grenades: [] })
   expect([une!.arretee, deux!.arretee]).toEqual([true, undefined])
   expect(notes.at(-1)).toMatchObject({ nom: 'grenade-explosion', position: { x: 7 } })
-  partie.pas({ evenements: [{ type: 'plouf', grenade: 2, point: [0, 0, 5] }] })
+  partie.pas({ evenements: [{ type: 'lancer', grenade: 2 }, { type: 'cordon', grenade: 3 }], grenades: [vole(2, 1)] })
+  partie.pas({ evenements: [{ type: 'plouf', grenade: 2, point: [0, 0, 5] }], grenades: [] })
   expect(deux!.arretee).toBe(true)
   expect(notes.at(-1)).toMatchObject({ nom: 'grenade-plouf', position: { x: 0, y: 0, z: 5 } })
+  // Passée par-dessus les murs du pourtour : aucun événement, elle n'est juste plus là.
+  const trois = joues('grenade-meche')[2]!
+  partie.pas({ evenements: [{ type: 'lancer', grenade: 3 }], grenades: [vole(3, 1)] })
+  expect(trois.arretee).toBeUndefined()
+  partie.pas({ grenades: [] })
+  expect(trois.arretee).toBe(true)
 })
 
 test('le gong frappé sonne une fois, à sa place, même en pleine vague ; sans lui, le début de vague sonne partout', () => {
@@ -239,6 +277,9 @@ test('le gong frappé sonne une fois, à sa place, même en pleine vague ; sans 
   expect(SONS['vague-debut'].portee).toBeGreaterThanOrEqual(10)
   partie.pas({ evenements: [{ type: 'vague', numero: 2 }] })
   expect(joues('vague-debut').at(-1)!.position).toBeUndefined()
+  // Frappé juste après le compte à rebours : le premier s'arrête.
+  partie.pas({ evenements: [{ type: 'gong', point: [3, 1, 0] }] })
+  expect(joues('vague-debut').map((n) => !!n.arretee)).toEqual([true, true, true, false])
 })
 
 test('les pas du joueur : rien en l’air, rien quand il est replacé plus loin', () => {
@@ -303,8 +344,19 @@ test('l’achat refusé et la livraison prise ; sous la grue, on ne fouille le p
   partie.pas({ evenements: [{ type: 'refus', article: 'soins', raison: 'tropCher' }] })
   partie.pas({ evenements: [{ type: 'livraison', articles: ['soins'] }] })
   partie.pas({ evenements: [{ type: 'prime', montant: 1 }, { type: 'livraison', articles: ['soins'] }] })
+  // Une seconde après, il descend encore.
+  for (let i = 1; i < 60; i++) partie.pas()
+  partie.pas({ evenements: [{ type: 'livraison', articles: ['soins'] }] })
   expect(joues('achat-refuse')).toHaveLength(1)
-  expect(joues('livraison-prise').map((n) => n.dans)).toEqual([0, 3.5])
+  expect(joues('livraison-prise').map((n) => +n.dans!.toFixed(2))).toEqual([0, 3.5, 2.5])
+})
+
+test('rejouer oublie le panier qui descendait : la livraison de la partie neuve s’entend tout de suite', () => {
+  const partie = partieDePoche()
+  partie.pas({ evenements: [{ type: 'prime', montant: 1 }] })
+  partie.rejouer()
+  partie.pas({ evenements: [{ type: 'livraison', articles: ['soins'] }] })
+  expect(joues('livraison-prise')[0]!.dans).toBe(0)
 })
 
 test('rejouer : tout se tait, le fond repart, et la goule 0 de la nouvelle partie crie à son tour', () => {

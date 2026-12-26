@@ -97,25 +97,38 @@ test('placement : à droite, à gauche, selon le regard ; plus faible de moitié
   const mur = placer(0, SON, ICI, { x: 0, y: 1.6, z: -10 }, 1)
   expect(mur.coupure).toBeCloseTo(900)
   expect(mur.volume).toBeLessThan(pres.volume / 2)
+  expect(mur.echo).toBeLessThan(pres.echo / 2)
   expect(placer(0, SON, ICI, { x: 0, y: 1.6, z: 10 }).coupure).toBeLessThan(pres.coupure)
   // Le joueur lui-même : au milieu, entier.
   expect(placer(0, SON, ICI, undefined)).toEqual({ volume: 1, echo: 1, cote: 0, coupure: 20000 })
 })
 
 test('une goule proche garde un volume plancher, mur ou pas ; de loin, elle le perd', () => {
-  const son = SONS['goule-attaque']
-  expect(placer(0, son, ICI, { x: 9, y: 1.6, z: 0 }, 1).volume).toBeCloseTo(son.plancher)
-  expect(placer(0, son, ICI, { x: 30, y: 1.6, z: 0 }, 1).volume).toBeLessThan(son.plancher * 0.2)
+  for (const son of [SONS['goule-attaque'], SONS['sprinteuse-attaque']]) {
+    expect(son.plancher).toBeGreaterThanOrEqual(0.6)
+    expect(placer(0, son, ICI, { x: 9, y: 1.6, z: 0 }, 1).volume).toBeCloseTo(son.plancher)
+    expect(placer(0, son, ICI, { x: 30, y: 1.6, z: 0 }, 1).volume).toBeLessThan(son.plancher * 0.2)
+  }
+})
+
+test('on entend venir une sprinteuse : souffle à 30 m et pas à 15 m au-dessus du vent de la rue, coup aussi fort que celui d’une goule', () => {
+  const force = (nom: keyof typeof SONS, x: number) => 20 * Math.log10(placer(SONS[nom].niveau, SONS[nom], ICI, { x, y: 1.6, z: 0 }).volume)
+  const vent = SONS['fond-vent'].niveau + 20 * Math.log10(NATURES.rue.vent)
+  expect(force('sprinteuse-repos', 30) - vent).toBeGreaterThan(6)
+  for (const pas of ['sprinteuse-pas-pierre', 'sprinteuse-pas-bois'] as const) expect(force(pas, 15) - vent, pas).toBeGreaterThan(6)
+  for (const x of [2, 9, 30]) expect(force('sprinteuse-attaque', x)).toBeGreaterThanOrEqual(force('goule-attaque', x))
+  // À douze voix prises, son souffle cède aux cris, pas aux pas.
+  expect(SONS['sprinteuse-repos'].importance).toBe(SONS['goule-repos'].importance)
 })
 
 test('voix : une goule qui va frapper passe devant douze tirs, un pas ne coupe pas douze goules au repos', () => {
   const pleines = (nom: keyof typeof SONS) => Array.from({ length: VOIX_AU_PLUS }, () => ({ importance: SONS[nom].importance, volume: 1 }))
   const nouvelle = (nom: keyof typeof SONS, volume = 1) => ({ importance: SONS[nom].importance, volume })
-  expect(quiCede(pleines('tir-assaut'), nouvelle('goule-attaque', 0.1))).toBe(0)
+  for (const coup of ['goule-attaque', 'sprinteuse-attaque'] as const) expect(quiCede(pleines('tir-assaut'), nouvelle(coup, 0.1))).toBe(0)
   expect(quiCede([...pleines('tir-assaut').slice(1), nouvelle('pas-pierre')], nouvelle('goule-attaque'))).toBe(11)
   for (const nom of ['pas-pierre', 'goule-pas-pierre', 'chute-corps', 'rare-choc', 'travail-tole'] as const) expect(quiCede(pleines('goule-repos'), nouvelle(nom))).toBe('aucune')
   // Rien ne prend la place d'une goule qui va frapper.
-  for (const nom of Object.keys(SONS) as (keyof typeof SONS)[]) if (nom !== 'goule-attaque') expect(quiCede(pleines('goule-attaque'), nouvelle(nom))).toBe('aucune')
+  for (const nom of Object.keys(SONS) as (keyof typeof SONS)[]) if (!nom.endsWith('-attaque')) for (const coup of ['goule-attaque', 'sprinteuse-attaque'] as const) expect(quiCede(pleines(coup), nouvelle(nom))).toBe('aucune')
   expect(quiCede(pleines('tir-assaut').slice(1), nouvelle('pas-pierre'))).toBeUndefined()
   // À importance égale : le plus faible cède.
   const melange = pleines('goule-repos')
@@ -210,9 +223,9 @@ test('réponse d’un type d’écho : la bonne durée, qui s’éteint, deux ca
   }
 })
 
-test('le fusil de chasse est plus fort que le pistolet, et tout a un écho, sauf le fond, le tonnerre et les vagues', () => {
+test('le fusil de chasse est plus fort que le pistolet, et tout a un écho, sauf le fond, le tonnerre, les vagues et la victoire', () => {
   expect(SONS['tir-chasse'].niveau - SONS['tir-pistolet'].niveau).toBeGreaterThanOrEqual(3)
-  for (const nom of NOMS) expect('famille' in SONS[nom], nom).toBe(!/^(fond-|vague-|rare-orage)/.test(nom))
+  for (const nom of NOMS) expect('famille' in SONS[nom], nom).toBe(!/^(fond-|vague-|victoire|rare-orage)/.test(nom))
 })
 
 test('les pas du joueur ne couvrent pas ceux des goules, sur aucun sol', () => {
@@ -223,7 +236,7 @@ test('les pas du joueur ne couvrent pas ceux des goules, sur aucun sol', () => {
 })
 
 /** Le niveau de l'écho d'un bruit de près, en décibels, dans chaque dixième de seconde après lui : même échelle que `niveau`. */
-const echoDansLeTemps = (nom: 'tir-pistolet' | 'pas-pierre', zone: string) => {
+const echoDansLeTemps = (nom: 'tir-pistolet' | 'pas-pierre' | 'goule-repos' | 'barricade-coup', zone: string) => {
   const { niveau, famille } = SONS[nom]
   const endroit = { ...RUE, zone }
   const [gauche, droite] = reponse(typeEcho(endroit), 48000, suite())
@@ -242,12 +255,23 @@ test('l’écho d’un tir passe nettement au-dessus du vent dans une rue, une s
   expect(echoDansLeTemps('tir-pistolet', 'marche')[5]! - ventDe('couvert')).toBeGreaterThan(2)
   expect(echoDansLeTemps('tir-pistolet', 'atelier')[5]!).toBeLessThan(ventDe('couvert'))
   for (const zone of ['atelier', 'marche']) expect(echoDansLeTemps('pas-pierre', zone)[0]!, zone).toBeGreaterThan(ventDe('couvert'))
+  // Une goule et un choc sur le bois en ont aussi.
+  for (const nom of ['goule-repos', 'barricade-coup'] as const) for (const zone of ['atelier', 'marche']) expect(echoDansLeTemps(nom, zone)[0]!, `${nom}, ${zone}`).toBeGreaterThan(ventDe('couvert') + 6)
+  // La halle, un peu plus forte à la demande du porteur.
+  expect(TAILLES.halle.plus - TAILLES.salle.plus).toBeGreaterThanOrEqual(5)
 })
 
 test('rue, salle, halle et dehors ne se confondent pas : à un moment au moins, 6 dB séparent deux d’entre eux au-dessus du vent', () => {
   const zones = ['street_4', 'atelier', 'marche', 'quai']
   const niveaux = zones.map((zone) => echoDansLeTemps('tir-pistolet', zone).map((v) => Math.max(v, ventDe('couvert'))))
   for (const [i, a] of niveaux.entries()) for (const [j, b] of niveaux.entries()) if (i < j) expect(Math.max(...a.map((v, k) => Math.abs(v - b[k]!))), `${zones[i]} et ${zones[j]}`).toBeGreaterThan(6)
+})
+
+test('une cour répète plus vite qu’une rue, et dehors la réponse arrive tard', () => {
+  const premier = (taille: 'rue' | 'cour') => TAILLES[taille].rebonds![0]![0]
+  expect(premier('cour')).toBeLessThan(0.7 * premier('rue'))
+  expect(TAILLES.cour.rebonds!.length).toBeGreaterThan(TAILLES.rue.rebonds!.length)
+  expect(TAILLES.dehors.retard).toBeGreaterThan(0.15)
 })
 
 test('une rue et une cour renvoient le bruit coup par coup ; la halle le laisse mourir sans répéter', () => {
