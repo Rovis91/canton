@@ -27,7 +27,9 @@ const HABITS = {
 /** Le bras que les plaques ont pris dans chaque modèle (plaques_bras de outils/blender/goules.py), et de combien elles l'usent. */
 const BRAS_PRIS = { base: 'g', femme: 'd', gros: 'g', brute: 'd', batteur: 'g' } as const satisfies Record<NomCorps, string>
 const PLAQUES = 0.3
-type Piece = keyof typeof HABITS | 'oeil' | 'chiffon'
+type Piece = keyof typeof HABITS | 'oeil' | 'dents' | 'chiffon'
+/** Ni usées ni salies par le tirage. */
+const INTACTES: Piece[] = ['oeil', 'dents', 'cheveux']
 
 /** Un corps lu, dont on taille des apparences. */
 export interface Etoffe {
@@ -140,9 +142,9 @@ export function tailler({ geometrie, pieces, os, taille }: Etoffe, a: Apparence)
       v.z += crane * taille * (nez * cloche(x, 0.016) * cloche(y - 0.055, 0.022) * devant + z * gros * 0.6)
     }
     P.set([v.x, v.y, v.z], 3 * i)
-    const habit = piece !== 'peau' && piece !== 'oeil' && piece !== 'cheveux'
+    const habit = piece !== 'peau' && !INTACTES.includes(piece)
     const ton = piece === 'peau' ? a.ton.peau : piece === 'chemise' ? a.ton.chemise : piece === 'pantalon' ? a.ton.pantalon : 0
-    const enPlus = piece === 'oeil' || piece === 'cheveux' ? 0 : (habit ? a.usure.habits + 0.3 * borne(2 * usee) : a.usure.peau + plaques + 0.25 * borne(2 * usee))
+    const enPlus = INTACTES.includes(piece) ? 0 : (habit ? a.usure.habits + 0.3 * borne(2 * usee) : a.usure.peau + plaques + 0.25 * borne(2 * usee))
     R.set([rangs!.getX(i), a.teintes[piece] ?? rangs!.getY(i)], 2 * i)
     C.set([255 * borne(couleur!.getX(i) + enPlus), 255 * borne(couleur!.getY(i) + (habit ? a.mousse : 0)), 255 * borne(couleur!.getZ(i) + ton - (habit ? 0.18 : 0.34) * borne(2 * usee)), 0], 4 * i)
   }
