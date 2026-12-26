@@ -1,22 +1,18 @@
 // Ce qu'on entend d'une partie : `creerSuivi` lit son état à chaque image et en tire tous les bruits ; la partie n'en sait rien.
 // Le jeu passe par `brancher.ts`.
-import tirDuJeu from '../jeu/tir.wav'
 import type { NomArme } from '../partie/arme.ts'
 import { distanceAuRayon, endroit, type Decor, type Pave } from '../partie/decor.ts'
 import type { EtatEnnemi } from '../partie/ennemis.ts'
 import { PAS } from '../partie/pas.ts'
 import type { Etat } from '../partie/partie.ts'
-import { bruitDePas, type Endroit, type Position, type Sol } from './acoustique.ts'
-import { BANQUE, type Choix, type NomSon } from './banque.ts'
+import { bruitDePas, foulee, PAS as FOULEES, type Endroit, type Position, type Sol } from './acoustique.ts'
+import { type Choix, type NomSon } from './banque.ts'
 import { DEHORS, type Lecture, type Moteur, type Voix } from './moteur.ts'
 
-// Le porteur refuse que l'on remplace le tir du pistolet (2026-12-25) : le fichier d'origine passe par le moteur, avec sa sonie mesurée.
-BANQUE['tir-pistolet'].jeu = [{ adresse: tirDuJeu, sonie: -23.1 }]
 /** Ce que le jeu joue tant que le porteur n'a pas répondu ; « a » pour tout le reste. */
-export const CHOIX_DU_JEU: Partial<Choix> = { 'tir-pistolet': 'jeu', 'recharge-chasse': 'a' }
+export const CHOIX_DU_JEU: Partial<Choix> = { 'recharge-chasse': 'a' }
 
-// Le fusil d'assaut a celui du pistolet, faute de mieux.
-const RECHARGES: Record<NomArme, NomSon> = { pistolet: 'recharge-pistolet', chasse: 'recharge-chasse', assaut: 'recharge-pistolet' }
+const RECHARGES: Record<NomArme, NomSon> = { pistolet: 'recharge-pistolet', chasse: 'recharge-chasse', assaut: 'recharge-assaut' }
 /** La voix de chaque type d'ennemi, par rapport à la goule. */
 const TIMBRES: Record<string, { vitesse: number; plus: number }> = { goule: { vitesse: 1, plus: 0 }, brute: { vitesse: 0.75, plus: 3 }, sprinteuse: { vitesse: 1.2, plus: 0 } }
 const YEUX = 1.6
@@ -44,8 +40,9 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
   let ennemis = new Map<number, Suivi>()
   let mesPas = moteur.creerMarcheur('joueur')
   let joueur = { x: 0, z: 0, auSol: true }
-  /** Le dernier pas de la partie où il touchait le sol. */
+  /** Le dernier pas de la partie où il touchait le sol, et le dernier suivi. */
   let auSolAu = 0
+  let dernier = 0
   let recharge: { reste: number; enMain?: number; voix?: Voix | undefined } = { reste: 0 }
   const meches = new Map<string, Voix | undefined>()
   let eau: Voix | undefined
@@ -59,7 +56,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
     ennemis = new Map()
     mesPas = moteur.creerMarcheur('joueur')
     joueur = etat.joueur
-    auSolAu = etat.pas
+    auSolAu = dernier = etat.pas
     recharge = { reste: 0 }
     eau = undefined
     murs = decor.paves.filter((p) => ['mur', 'dalle', 'travee'].includes(p.type) && !p.pente && !p.penteNord)
@@ -94,9 +91,11 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
       // Le joueur : ses pas, et ses pieds qui retombent.
       const metres = Math.hypot(x - joueur.x, z - joueur.z)
       const sol = matiere(ici)
-      mesPas(auSol && metres < SAUT ? metres : 0, sol)
+      const allure = metres / ((etat.pas - dernier) * PAS || Infinity)
+      dernier = etat.pas
+      mesPas(auSol && metres < SAUT ? (metres * FOULEES.joueur) / foulee(allure) : 0, sol)
       // Un vrai saut : une marche ou un bord de dalle ne fait perdre le sol que deux ou trois pas.
-      if (auSol && etat.pas - auSolAu > EN_LAIR) moteur.jouer(bruitDePas('joueur', sol).nom, { plus: 4, vitesse: 0.9 })
+      if (auSol && etat.pas - auSolAu > EN_LAIR) moteur.jouer(bruitDePas('joueur', sol).nom, { plus: 8, vitesse: 0.9 })
       if (auSol) auSolAu = etat.pas
       joueur = etat.joueur
 
