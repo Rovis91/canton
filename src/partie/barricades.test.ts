@@ -144,8 +144,21 @@ test('S18 : la porte ouverte juste à côté, la goule contourne et la brute cas
     }
 })
 
-test('S18 : le joueur collé à une barricade, du même côté qu’elle, la brute le frappe sans la casser', async () => {
-  const partie = await creerPartie({ decor: SANS_DETOUR, difficulte: B, depart: { x: -(0.2 + RAYON_JOUEUR + 0.06), z: 0 }, barricades: ['porte'], ennemis: [{ type: 'brute', x: -6, z: 2 }] })
+test('S18 : un mur posé devant un détour court, la goule le contourne et la brute le casse', async () => {
+  const { emplacements: _, surfaces: __, ...court } = salle({ detour: 4, largeur: 3.2 })
+  for (const [type, attendu] of [['goule', 'contourne'], ['brute', 'casse']] as const) {
+    const vagues = [{ goules: +(type === 'goule'), brutes: +(type === 'brute'), entrees: [0], cadence: 1 }]
+    const partie = await creerPartie({ decor: { ...court, depart: { x: 3, z: 0 } }, difficulte: { ...B, vagues }, kitsMur: 1 })
+    avancer(partie, 1, { apercu: { lacet: OUEST, sorte: 'mur', ou: { x: 0, z: 0 } }, poser: true })
+    expect(partie.etat.emplacements.map((e) => e.sorte)).toEqual(['mur'])
+    avancer(partie, 40, { ecourter: true })
+    expect(issue(partie, 1200).choix, type).toBe(attendu)
+    partie.liberer()
+  }
+})
+
+test('S18 : la brute arrive le long de la pièce où le joueur est collé, de son côté : elle va le frapper sans la casser', async () => {
+  const partie = await creerPartie({ decor: SANS_DETOUR, difficulte: B, depart: { x: -(0.2 + RAYON_JOUEUR + 0.06), z: 1.6 }, barricades: ['porte'], ennemis: [{ type: 'brute', x: -0.8, z: -3 }] })
   for (let n = 0; n < 900 && partie.etat.compteurs.coupsRecus === 0; n++) avancer(partie, 1)
   expect([partie.etat.compteurs.coupsRecus, emplacement(partie, 'porte').solidite]).toEqual([1, B.barricade.solidite])
   partie.liberer()

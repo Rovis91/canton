@@ -375,6 +375,27 @@ test('S6 : une tourelle juste derrière le joueur, dans un couloir : les goules 
   partie.liberer()
 })
 
+test.for(['brute', 'goule'] as const)('S14, %s : une tourelle posée sous un escalier ne barre pas les marches au-dessus d’elle', async (type) => {
+  const pente = Math.atan(0.5)
+  const paves: Decor['paves'] = [
+    { type: 'rampe', centre: [4, 1.9, 0], taille: [8 / Math.cos(pente), 0.2, 3], pente },
+    pave('dalle', [11, 3.9, 0], [6, 0.2, 3]),
+    pave('sol', [0, -0.5, 0], [40, 1, 20]),
+  ]
+  const difficulte = { ...COSTAUDS, vagues: [{ goules: +(type === 'goule'), brutes: +(type === 'brute'), entrees: [0], cadence: 1 }], tourelle: { ...B.tourelle, solidite: 1e6, degats: 0.001 } }
+  const partie = await creerPartie({ decor: { paves, depart: { x: 4.2, z: 3.5 }, entrees: [{ x: 12, z: 0, pieds: 4 }] }, difficulte, kitsTourelle: 1 })
+  poser(partie, 4.2, 0)
+  // Au pied de l'escalier, à l'ouest : l'ennemi descend et passe au-dessus d'elle.
+  for (const but of [{ x: -4, z: 3.5 }, { x: -6, z: 0 }])
+    for (let n = 0; n < enPas(10) && Math.hypot(but.x - partie.etat.joueur.x, but.z - partie.etat.joueur.z) > 0.3; n++)
+      jouer(partie, 1, { avant: 1, lacet: Math.atan2(partie.etat.joueur.x - but.x, partie.etat.joueur.z - but.z) })
+  jouer(partie, 40, { ecourter: true })
+  const suite = jouer(partie, enPas(20))
+  expect(suite.some((e) => e.type === 'coup' || e.type === 'frappe')).toBe(true)
+  expect(partie.etat.compteurs.replacements).toBe(0)
+  partie.liberer()
+})
+
 test('S14 : une tourelle derrière le joueur ne détourne pas la goule ; la brute, elle, va droit au joueur', async () => {
   for (const [type, ou] of [['goule', [0, 8.5]], ['brute', [3, 2.5]]] as const) {
     const { partie, suite } = await assaut(type, [...ou], 1e6)
