@@ -167,6 +167,16 @@ achat-refuse-a : achat refusé : deux coups secs sur du bois (montage)
     « hit - wooden 05.wav », Anthousai, https://freesound.org/people/Anthousai/sounds/406277/
 livraison-prise-a : livraison prise : on fouille le panier
     « Rummaging through Pockets.wav », Fugeni, https://freesound.org/people/Fugeni/sounds/416286/
+menu-bois-a : menu : la ligne change (couches)
+    « hit - wooden 05.wav », Anthousai, https://freesound.org/people/Anthousai/sounds/406277/
+menu-tampon-a : menu : on choisit, un coup de tampon (couches)
+    « Thump 1.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/164585/
+    « hit - wooden 04.wav », Anthousai, https://freesound.org/people/Anthousai/sounds/406270/
+    « Rummaging through Pockets.wav », Fugeni, https://freesound.org/people/Fugeni/sounds/416286/
+menu-crayon-a : menu : un réglage bouge
+    « writing-short-15 », newagesoup, https://freesound.org/people/newagesoup/sounds/335501/
+menu-page-a : menu : une page tourne
+    « PageRustle », Tomoyo Ichijouji, https://freesound.org/people/Tomoyo%20Ichijouji/sounds/211246/
 grenade-cordon-a : grenade : capuchon et cordon tirés (couches)
     « Ballisong Click », supersound23, https://freesound.org/people/supersound23/sounds/431533/
     « Rummaging through Pockets.wav », Fugeni, https://freesound.org/people/Fugeni/sounds/416286/

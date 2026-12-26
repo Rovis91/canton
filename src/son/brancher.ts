@@ -4,6 +4,7 @@ import { CHUTE } from '../jeu/mort.ts'
 import type { Decor } from '../partie/decor.ts'
 import type { Evenement } from '../partie/partie.ts'
 import { CHOIX_DU_JEU, creerSuivi } from './jeu.ts'
+import { creerMenu } from './menu.ts'
 import { creerMoteur, type Moteur } from './moteur.ts'
 
 /** Millisecondes laissées à ce qui s'éteint avant de suspendre : ce reste sortirait en claquant à la partie suivante. */
@@ -12,6 +13,7 @@ const EXTINCTION = 300
 const DERNIER_GONG = 5.5
 
 export async function brancher({ decor }: { decor: Decor }) {
+  const menu = creerMenu()
   let contexte: AudioContext | undefined
   let moteur: Moteur | undefined
   let suivi: ReturnType<typeof creerSuivi> | undefined
@@ -101,7 +103,10 @@ export async function brancher({ decor }: { decor: Decor }) {
     volume(part: number) {
       volume = part
       moteur?.volumeGeneral(part)
+      menu.volume(part)
     },
+    bruit: menu.bruit,
+    ecran: menu.ecran,
     /** Pour le diagnostic. */
     get etat() {
       return { ...moteur?.etat, contexte: contexte?.state ?? 'absent', echecs, volume }

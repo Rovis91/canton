@@ -127,6 +127,11 @@ SONS = {
     # Achat refusé : deux petits coups secs sur du bois. Livraison prise : on fouille le panier
     'achat-refuse-a': [[('fsd/406274', 0, 0.12), (None, 0.05), ('fsd/406277', 0, 0.2)]],
     'livraison-prise-a': [m('fsd/416286', 0.38, 1.35)],
+    # Menus : un petit bois quand la ligne change, un tampon quand on choisit, un trait de crayon pour un réglage, une page qui tourne
+    'menu-bois-a': [[('couches', [couche('fsd/406277', 0.0, 0, 0.02, 160, vitesse=v)], 0.14)] for v in (1.5, 1.65)],
+    'menu-tampon-a': [[('couches', [couche('fsd/164585', 0.0, 0, 0.05, 90, vitesse=1.15), couche('fsd/406270', 0.0, -1, 0.02, 150, vitesse=1.3, retard=0.012), couche('fsd/416286', 0.42, -13, 0.05, 70, vitesse=1.5, retard=0.13)], 0.32)]],
+    'menu-crayon-a': [m('fsd/335501', 0.17, 0.30, 1.1)],
+    'menu-page-a': [m('fsd/211246', 0.38, 1.08, 1.3), m('fsd/211246', 1.1, 1.62, 1.1)],
     # Chute d'un corps
     'chute-corps-a': [m('fsd/346692', 0.4, 1.2), m('fsd/346693', 0.7, 1.6), m('fsd/346694', 0.35, 1.3), m('fsd/346695', 0.55, 1.2)],
     # Fond du monde : boucles (fin fondue dans le début)

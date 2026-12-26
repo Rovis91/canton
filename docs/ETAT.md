@@ -495,7 +495,7 @@ Mis à jour le 2026-12-26, après son idée d'un écho par zone. Branche `claude
 - Fusil de chasse à deux canons (#55) à la place du fusil à pompe : `tir-chasse` est le tir B ; `recharge-chasse` (ouvrir, deux cartouches, fermer, 2 s) a deux candidats. Des usines chinoises fabriquaient des fusils de chasse dès les années 50 ; des deux-canons avant 1960, c'est probable, pas prouvé (sources dans `SONS.md`).
 - Verre : bruits et sol retirés ; on entend le sol qui est dessous. `DECISIONS.md` cite encore le verre parmi les sols : à corriger à la fusion.
 - Vagues : `vague-debut` (gong, 3 prises), `vague-fin` (nappe, 9 s).
-- Banque : 125 fichiers, 1,9 Mo, part portée de 1,5 à 2 Mo pour E5 (jeu entier avant eux : 13,5 Mo sur 15 selon l'interface, à remesurer à la prochaine construction), tous CC0 et inscrits dans `SONS.md` ; les sons écartés sont dans l'historique (`9f9b7e9`, `9866357`). `outils/blender/banque-son.py` les refait depuis les originaux, qui ne sont pas dans le dépôt.
+- Banque : 131 fichiers, 1,9 Mo, part portée de 1,5 à 2 Mo pour E5 (jeu entier avant eux : 13,5 Mo sur 15 selon l'interface, à remesurer à la prochaine construction), tous CC0 et inscrits dans `SONS.md` ; les sons écartés sont dans l'historique (`9f9b7e9`, `9866357`). `outils/blender/banque-son.py` les refait depuis les originaux, qui ne sont pas dans le dépôt.
 - Moteur : `src/son/moteur.ts` (mode d'emploi en tête du fichier).
 - Son du jeu (#58, V1) : `src/son/brancher.ts`, une seule fonction, au format du contrat `src/jeu/modules.ts` ; `src/son/jeu.ts` lit la partie et en tire tous les bruits. Deux lignes à changer dans `src/jeu/`, données dans `BRANCHER_LE_SON.md`. Suivi par des tests sur une vraie partie de robot. Essayé dans le vrai jeu construit, robot campeur jusqu'à la mort : ouverture, pause, « Rejouer », volume, silence après la mort, console vide. Puis dans la V1 construite (`734f872` et les derniers sons), à la main par la console : commande, rature, achat refusé, bidon tiré qui explose, vague appelée, rechargement ; trois modules branchés, console vide. Rien n'a été écouté.
 - Page d'écoute : `Lancer Son.cmd`, port 4185, mode d'emploi `MODE_D_EMPLOI_SON.md`.
@@ -553,6 +553,8 @@ Première partie du porteur sur la V1 (2026-12-26) :
 5. Les nouveaux, jamais écoutés : mèche et explosion d'un bidon, crayon de la commande, rechargement du fusil d'assaut, achat refusé (deux coups sur du bois), livraison prise, gong à sa place, coup de mailloche dans le vide et sur une goule.
 
 Choisis par le porteur le 2026-12-26 sur trois versions de chaque, « Je prefere la tirolienne 2. et la premiere mort » : la descente au câble (roulement, métal qui siffle et qui crie, à la vitesse de la glisse) et sa propre mort (#83 : coup, cri coupé net, corps au sol, monde étouffé, silence sous l'écran de fin). Branchés, pas encore entendus en jeu ; la descente y est 4 dB plus forte que l'ancienne.
+
+Bruits des menus, écoutés et acceptés par le porteur le 2026-12-27 (« Les bruits de menu me vont ») : bois quand la ligne change, tampon quand on choisit, crayon pour un réglage, page qui tourne à l'ouverture d'un écran. Même jour, pour la radio qui sort désormais de haut-parleurs dans le quartier (#82) : « garde le haut-parleur nasillard ».
 
 Grenade (#67), branchée et jamais écoutée : cordon et mèche dans la main, geste du lancer, mèche qui suit la grenade, chocs selon leur force, plouf ou explosion. Ticket payé : un trait de crayon plus lent, puis les articles mis dans le panier (deux bruits déjà là, aucun fichier de plus).
 

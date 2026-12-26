@@ -39,6 +39,7 @@ const moteur = {
   ...Object.fromEntries(['fond', 'volumeGeneral', 'etouffer'].map((nom) => [nom, (valeur: unknown) => void appels.push(`${nom} ${String(valeur)}`)])),
 } as unknown as Moteur
 vi.mock('./moteur.ts', async (vrai) => ({ ...(await vrai<object>()), creerMoteur: () => moteur }))
+vi.mock('./menu.ts', () => ({ creerMenu: () => Object.fromEntries(['bruit', 'ecran', 'volume'].map((nom) => [nom, (valeur: unknown) => void appels.push(`menu ${nom} ${String(valeur)}`)])) }))
 beforeEach(() => void ([notes, marches, appels, oreilles, choisis] = [[], [], [], [], []]))
 const joues = (nom: string) => notes.filter((n) => n.nom === nom)
 
@@ -621,7 +622,7 @@ test('le réglage du volume agit aussi pendant la partie, et le regard tourne le
   const { son } = await branche()
   appels.length = 0
   son.volume(0.2)
-  expect(appels).toEqual(['volumeGeneral 0.2'])
+  expect(appels).toEqual(['volumeGeneral 0.2', 'menu volume 0.2'])
   son.image({ ...image(), vue: { lacet: 1.5, tangage: 0 } })
   expect(oreilles.at(-1)!.lacet).toBe(1.5)
 })
@@ -691,6 +692,14 @@ test('un coup de mailloche en plein saut cache les mains : ni poulie, ni fausse 
   expect(haut).toBeGreaterThan(0.5)
   expect(joues('tyrolienne')).toEqual([])
   expect(joues('pas-pierre')).toHaveLength(1)
+})
+
+test('les menus : leurs gestes, leurs écrans et le volume passent à leur propre sortie, même sans partie', async () => {
+  const son = await brancher({ decor: POCHE })
+  son.volume(0.3)
+  son.bruit('choix')
+  son.ecran('pause')
+  expect(appels).toEqual(['menu volume 0.3', 'menu bruit choix', 'menu ecran pause'])
 })
 
 test('en panne, le son se tait avant que le jeu ne le débranche', async () => {

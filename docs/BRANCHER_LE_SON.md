@@ -43,7 +43,7 @@ Une seule fonction, `brancher` (`src/son/brancher.ts`), au format du contrat `sr
 - La brute a la voix d'une goule, plus grave et plus forte (`TIMBRES`). La sprinteuse (type `sprinteuse`) a son halètement, toutes les 3 s environ, ses deux cris et ses pas ; il y a deux voix, chacune garde la sienne ; touchée ou morte, c'est une goule plus aiguë. Un pas tous les 2,2 m (`PAS`, `acoustique.ts`), à caler sur son animation.
 - Prêt, pas encore branché, faute de poste : `fond-radio`, en boucle, entendue de près (#82) : ses 2 dB sous les pas d'une goule à dix mètres ne tiennent pas si un mur étouffe la goule, à écouter en branchant.
 - Douze voix au plus. Quand tout est pris, le moins important cède, jamais le bruit qui prévient ; le souffle d'un ennemi à plus de 40 m et ses pas à plus de 30 m, le claquoir d'une tourelle à plus de 20 m et ses tirs à plus de 60 m derrière un mur ne prennent pas de voix.
-- Rien pour les boutons du menu : le son est suspendu tant qu'on ne joue pas.
+- Les menus ont leur propre sortie (`menu.ts`), celle de la partie étant suspendue : `bruit(geste)` et `ecran(nom)`, que l'interface appelle. Rien avant le premier clic ou la première touche ; rien à la fin d'une partie, qui a son silence ou son gong.
 - Pas de musique : « jamais » (porteur), sauf celle qu'il veut dans la radio qu'on allume (#82).
 
 ## Changer un choix

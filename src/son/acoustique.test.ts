@@ -231,9 +231,9 @@ test('réponse d’un type d’écho : la bonne durée, qui s’éteint, deux ca
   }
 })
 
-test('le fusil de chasse est plus fort que le pistolet, et tout a un écho, sauf le fond, le tonnerre, les vagues, la victoire et ce qui est dans la tête du joueur', () => {
+test('le fusil de chasse est plus fort que le pistolet, et tout a un écho, sauf le fond, le tonnerre, les vagues, la victoire et ce qui est dans la tête du joueur ou dans un menu', () => {
   expect(SONS['tir-chasse'].niveau - SONS['tir-pistolet'].niveau).toBeGreaterThanOrEqual(3)
-  for (const nom of NOMS) expect('famille' in SONS[nom], nom).toBe(!/^(fond-|vague-|victoire|rare-orage|joueur-(mort|chute))/.test(nom))
+  for (const nom of NOMS) expect('famille' in SONS[nom], nom).toBe(!/^(fond-|vague-|victoire|rare-orage|joueur-(mort|chute)|menu-)/.test(nom))
 })
 
 test('les pas du joueur ne couvrent pas ceux des goules, sur aucun sol', () => {
