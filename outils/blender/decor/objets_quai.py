@@ -153,10 +153,10 @@ PLACES = 7
 
 
 def file_attente(d):
-    """Sept places le long du mur, un mètre chacune, dos à z = 0, de x = -3 à x = 3 : un trait au goudron, un objet trop lourd pour la crue."""
+    """Sept places le long du mur, un mètre chacune, dos à z = 0, de x = -3 à x = 3 : un trait de chaux, un objet trop lourd pour la crue."""
     o = Objet('file-attente', d, 0.6)
     r = Rep(o, mousse=0.45)
-    g = r.avec(mat='enduit', teinte='charbon', usure=0.35, mousse=0.05, ton=0.18)
+    g = r.avec(mat='enduit', teinte='ivoire', usure=0.1, mousse=0.05, ton=0.85)
     for k in range(PLACES):                                  # un trait par place, peint de la même main, un peu coulé
         x, h, p = k - 2.5 + 0.10 * (bruit('fx', k) - 0.5), 0.36 + 0.05 * bruit('fh', k), 3 * (bruit('fp', k) - 0.5)
         q = g.place(x, 0.18, 0.042, rz=p)                     # sur le pied de granit du mur, entre deux places

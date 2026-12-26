@@ -298,7 +298,7 @@ OBJETS = {'barricade': lambda d: une_barricade('barricade', False), 'barricade-a
 VUES = {
     'Cloison fine': ((36.2, 1.65, 33.6), (31, 1.4, 32)), 'Palissade': ((35.6, 1.65, 53.4), (31, 1.45, 51)), 'Tas de caisses': ((33.2, 1.65, 14.6), (30, 0.55, 12)),
     'Bidon': ((61.6, 1.3, 110.6), (60, 0.45, 112.6)), "Panier marqué d'orange": ((66.0, 1.75, 9.4), (63.6, 1.35, 6.7)),
-    'Barricade': ((50.6, 1.65, 18.4), (50.6, 1.3, 13)), 'Mur': ((61.6, 1.65, 18.4), (61.6, 1.3, 13)), "Aiguilles de l'horloge": ((47.9, 1.9, 44.2), (47.5, 2.8, 42.3)), 'Vigie': ((43.3, 1.65, 15.9), (42.9, 0.85, 13)), 'Gong du quai': ((60.4, 1.65, 8.2), (59.4, 1.15, 5.15)), 'Boîte de munitions': ((60.9, 0.95, 9.9), (61.6, 0.12, 9.0)),
+    'Barricade': ((50.6, 1.65, 18.4), (50.6, 1.3, 13)), 'Mur': ((61.6, 1.65, 18.4), (61.6, 1.3, 13)), "Aiguilles de l'horloge": ((47.9, 1.9, 44.2), (47.5, 2.8, 42.3)), 'Vigie': ((43.3, 1.65, 15.9), (42.9, 0.85, 13)), 'Gong de la place': ((56.8, 1.65, 82.7), (55.8, 1.15, 85.75)), 'Boîte de munitions': ((60.9, 0.95, 9.9), (61.6, 0.12, 9.0)),
 }
 fiche = lambda nom, modeles, lieu, temps, source, pourquoi: dict(nom=nom, modeles=modeles, lieu=lieu, temps=temps, pourquoi=pourquoi, source=source)
 _reprises = [f for f in F1 + F2 if set(f['modeles']) & set(OBJETS)]
@@ -312,8 +312,8 @@ FICHES = [{**f, 'modeles': f['modeles'] + _restes.get(f['nom'], [])} for f in _r
           "Le pivot, la braise et le compteur sont à l'armée ; le pied de bambou est neuf, fait en face. Elle compte la radiation que les goules portent en elles, bat son claquoir et tire. Le sonneur boit l'eau de pluie : elle l'ignore."),
     fiche("Aiguilles de l'horloge", list(AIGUILLES), 'le marché couvert', 'avant', 'supposé',
           "La seule chose qui bouge encore dans la salle. Celle des secondes avance d'un trait à la fois, sans un bruit, pour personne."),
-    fiche('Gong du quai', ['gong-portique', 'gong-disque'], 'le quai', 'avant, après', 'supposé',
-          "Il annonçait les bacs. Un sonneur l'a pendu entre deux bittes d'amarrage : son coup traverse la brume et les appelle toutes. Une entaille par nuit tenue ; il y en a neuf."),
+    fiche('Gong de la place', ['gong-portique', 'gong-disque'], 'la place du marché', 'avant, après', 'supposé',
+          "Il annonçait les bacs, au quai. Un sonneur l'a porté ici, loin de l'eau, pour ne plus les appeler en face des siens. Une entaille par nuit tenue ; il y en a neuf."),
     fiche('Boîte de munitions', ['munitions'], 'le quai, les rues', 'pendant, après', 'supposé',
           "Prise au poste de l'armée le jour où il a été abandonné. Celui qui la portait a changé ; il ne l'a pas lâchée avant de tomber."),
 ]

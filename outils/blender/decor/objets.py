@@ -699,19 +699,21 @@ def cyclo(d):
     return o
 
 
-def borne(d):
+def borne(d, nom='borne'):
     """Borne d'amarrage en fonte, 0,8 × 1 × 0,8, avec un reste de cordage pourri."""
-    o = Objet('borne', d)
+    o = Objet(nom, d)
     f = Rep(o, mat='tole', teinte='charbon', usure=0.72)
     f.tour([(0.4, 0), (0.4, 0.07), (0.33, 0.10), (0.24, 0.16), (0.21, 0.32), (0.21, 0.62), (0.26, 0.70), (0.37, 0.75), (0.39, 0.82), (0.36, 0.9), (0.24, 0.97), (0, 1.0)], 16)
     for k in range(6):
         a = math.pi / 3 * k
         f.place(0.355 * math.cos(a), 0.09, 0.355 * math.sin(a)).tour([(0.03, 0), (0.03, 0.03), (0, 0.032)], 6)
+    o.volume((0, 0.5, 0), (0.8, 1, 0.8))
+    if nom == 'borne-nue':                                   # devant la grue : le cordage, dénoué ou tranché, est un modèle à part (objets_quai.py)
+        return o
     c = Rep(o, mat='ecorce', teinte='brut', usure=0.5, mousse=0.7)
     for k in range(3):
         c.tube([((0.235 + 0.012 * k) * math.cos(a), 0.36 + 0.05 * k + 0.02 * math.sin(2 * a + k), (0.235 + 0.012 * k) * math.sin(a)) for a in (2 * math.pi * i / 12 for i in range(13))], 0.027, 5)
     c.tube([(0.24, 0.38, 0.05), (0.36, 0.2, 0.12), (0.39, 0.03, 0.22), (0.30, 0.03, 0.36)], [0.027, 0.026, 0.024, 0.01], 5)
-    o.volume((0, 0.5, 0), (0.8, 1, 0.8))
     return o
 
 
@@ -1212,7 +1214,7 @@ def bord(d):
 
 OBJETS = {
     'travee-planches': lambda d: travee('travee-planches', d, 'planches'), 'travee-porte': lambda d: travee('travee-porte', d, 'porte'), 'travee-ouverte': lambda d: travee('travee-ouverte', d, 'ouverte', gauche=True),
-    'pilier': pilier, 'auvent': auvent, 'enseigne': enseigne, 'etal': etal, 'caisses': caisses, 'jarres': jarres, 'cuisine': cuisine, 'cyclo': cyclo, 'borne': borne, 'grue': grue, 'cable': cable, 'panier': panier, 'appui-panier': appui_panier,
+    'pilier': pilier, 'auvent': auvent, 'enseigne': enseigne, 'etal': etal, 'caisses': caisses, 'jarres': jarres, 'cuisine': cuisine, 'cyclo': cyclo, 'borne': borne, 'borne-nue': lambda d: borne(d, 'borne-nue'), 'grue': grue, 'cable': cable, 'panier': panier, 'appui-panier': appui_panier,
     'poteau': poteau, 'fils': lambda d: fils(d, 22.0, 1.0), 'gravats': gravats, 'figuier': figuier, 'arbuste': arbuste, 'arbre': arbre, 'bambou': bambou, 'liane': liane, 'herbe': herbe, 'fougere': fougere, 'bord': bord,
 }
 fiche = lambda nom, modeles, lieu, temps, source, pourquoi, **k: dict(nom=nom, modeles=modeles, lieu=lieu, temps=temps, pourquoi=pourquoi, source=source, **k)
@@ -1227,7 +1229,7 @@ FICHES = [
     fiche('Jarres à eau', ['jarres'], 'la place, la cour au banian, une rue, le restaurant', 'avant', 'supposé', "La réserve d'eau, faute de robinet. Dehors, sous la descente du toit, elles se remplissent encore à chaque pluie, d'où la mousse ; celles du restaurant sont à sec."),
     fiche('Cuisine ambulante', ['cuisine'], 'la place du marché', 'avant, pendant', 'vu', "Un marchand de soupe la portait sur l'épaule : le fourneau à un bout de la perche, les tiroirs et les bols à l'autre, deux tabourets pour les clients. Posée là ce matin-là."),
     fiche('Cyclo-pousse', ['cyclo'], 'la place du marché', 'avant, pendant', 'vu', "Il attendait un client. Le souffle l'a couché vers l'ouest et a arraché une roue ; personne n'est revenu le relever."),
-    fiche("Bornes d'amarrage et bord du quai", ['borne', 'bord'], 'le quai', 'avant', 'supposé', "On y attachait les bateaux. Un reste de cordage a pourri sur place."),
+    fiche("Bornes d'amarrage et bord du quai", ['borne', 'borne-nue', 'bord'], 'le quai', 'avant', 'supposé', "On y attachait les bateaux. Loin de la grue, un reste de cordage a pourri sur place."),
     fiche('Mât de levage', ['grue', 'appui-panier'], 'le quai', 'avant, après', 'décrit', "Des troncs et des bambous ligaturés, un treuil à bras : il vidait les bateaux. Ceux d'en face y ont accroché leur câble."),
     fiche('Câble', ['cable'], "le quai, vers l'autre rive", 'après', 'supposé', "Le seul lien avec les tiens, sur l'autre rive. Lui, le panier et ce qu'il apporte sont les seules choses neuves du quartier."),
     fiche("Panier marqué d'orange", ['panier'], 'le quai, au pied du mât', 'après', 'supposé', "Les tiens l'envoient d'en face avec ta commande ; il descend du mât au bout de sa corde. Le chiffon orange se voit de loin."),
