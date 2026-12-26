@@ -97,8 +97,10 @@ interface Genre {
   lumiere: THREE.Texture
   /** Mètres par unité de l'uv des modèles : `pasUv` de la scène du fichier, 1 pour un export ordinaire de Blender. */
   pasUv: number
-  /** Le quartier, dessiné par lots : la table de ses poses et l'image de ses zones. Absent : ce qui bouge (arme, corps). */
-  decor?: { poses: THREE.Texture; zones: THREE.Texture }
+  /** Le quartier, dessiné par lots : la table de ses poses et l'image de ses zones. Absent : ce qui bouge (arme, corps).
+   *  papiers : ce lot est celui des affiches et des peintures murales ; leur image, et le rang de sa première pose. À part, parce qu'elles sont
+   *  découpées, et qu'une matière qui découpe se dessine plus lentement. */
+  decor?: { poses: THREE.Texture; zones: THREE.Texture; papiers?: { image: THREE.Texture; premier: number } }
   /** Pour ce qui bouge : la lumière du lieu. Absent : un jour neutre venu d'en haut. */
   sondes?: Sondes
   /** Vrai pour un corps : la lumière suit les normales du modèle, donc aucune facette. Faux : chaque plat garde sa lumière. */
@@ -111,7 +113,7 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
   const claires = NOMS.map((nom) => new THREE.Vector3(...moyennes[nom]!.map((v) => 1 / v)))
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
-    defines: { COUCHES: MASQUES, TEINTES: TEINTES.length, NIVEAUX: LUMIERE.sondes.niveaux.length, ...(decor ? {} : { MOBILE: 1 }), ...(sondes ? { SONDES: 1 } : {}), ...(lisse ? { LISSE: 1 } : {}) },
+    defines: { COUCHES: MASQUES, TEINTES: TEINTES.length, NIVEAUX: LUMIERE.sondes.niveaux.length, ...(decor ? {} : { MOBILE: 1 }), ...(decor?.papiers ? { PAPIERS: decor.papiers.premier } : {}), ...(sondes ? { SONDES: 1 } : {}), ...(lisse ? { LISSE: 1 } : {}) },
     uniforms: {
       ...uniformes(),
       couches: { value: couches },
@@ -120,6 +122,7 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
       pasUv: { value: pasUv },
       poses: { value: decor?.poses ?? null },
       zones: { value: decor?.zones ?? null },
+      papiers: { value: decor?.papiers?.image ?? null },
       sondes: { value: sondes?.image ?? null },
       grille: { value: new THREE.Vector4(...(sondes?.debut ?? [0, 0]), ...(sondes?.nombre ?? [1, 1])) },
       echelle: { value: COUCHES.map(([, c]) => 1 / c.metres) },
@@ -176,6 +179,9 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
         #else
           float rang = getIndirectIndex(gl_DrawID);
           vec4 p = modelMatrix * getBatchingMatrix(rang) * vec4(position, 1.0);
+          #ifdef PAPIERS
+            rang += float(PAPIERS);
+          #endif
           ivec2 ou = ivec2((int(rang) % 512) * 2, int(rang) / 512);
           vec4 rect = texelFetch(poses, ou, 0);
           vLum = rect.xy + uv1 * rect.zw;
@@ -196,7 +202,7 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
       uniform vec3 claire[COUCHES];
       uniform int dessous[COUCHES], rangs[6];
       uniform vec4 teintes[TEINTES];
-      uniform sampler2D zones;
+      uniform sampler2D zones, papiers;
       varying vec2 vUv, vLum;
       flat varying ivec2 vMat;
       varying vec3 vCol, vPos, vMasque;
@@ -249,12 +255,24 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
           float pente = sqrt(length(penteX) * length(penteY));
           penteX = vec2(pente, 0.0); penteY = vec2(0.0, pente);
         }
+        #ifdef PAPIERS
+          // L'uv est la place dans l'image, fois 8. Hors du dessin, rien : on voit le mur. Le grain est celui de la toile.
+          vec4 dessin = textureGrad(papiers, vUv / 8.0, penteX / 8.0, penteY / 8.0);
+          if (dessin.a < 0.4) discard;
+          m = rangs[3];
+        #endif
         vec4 haut = lire(m, 1.0, vec2(0.0));
         vec4 teinte = teintes[t];
         vec3 c = haut.rgb * mix(vec3(1.0), teinte.rgb * claire[m], teinte.a);
+        #ifdef PAPIERS
+          c = pow(dessin.rgb, vec3(2.2)) * (0.75 + 0.5 * haut.a);
+        #endif
 
         // Usure : la couche du dessus tombe là où le masque dépasse un seuil ; une lèvre sombre borde la cassure.
         float u = clamp(usure * 0.9 + 0.08 + (vCol.r - 0.5) * (0.35 + 1.1 * usure), 0.0, 1.0) * age * couche;
+        #ifdef PAPIERS
+          u = 0.0;
+        #endif
         float bruitUsure = large.r * 0.52 + fin.g * 0.34 + haut.a * 0.14;
         float seuil = 1.0 - 1.05 * nu[m] * u;
         float mis = smoothstep(seuil - 0.008, seuil + 0.012, bruitUsure) * step(0.001, nu[m] * u);
@@ -302,7 +320,8 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
 
         // L'obscurité creuse les ombres sans jamais atteindre le noir ; feuilles et toiles laissent passer un peu de jour.
         float creuse = clarte * pow(min(clarte / 0.75, 1.0), ${f(SHADER.contraste)} * obscurite) * mix(1.35, 0.78, obscurite);
-        creuse += lampe * 0.55 / (1.0 + 0.10 * dot(vPos - cameraPosition, vPos - cameraPosition));
+        // Un éclair ne s'éclaircit pas avec l'œil : sans la division, un tir blanchirait toute une salle.
+        creuse += lampe * 0.55 / oeil / (1.0 + 0.10 * dot(vPos - cameraPosition, vPos - cameraPosition));
         l *= creuse / clarte;
         l += ${vec3(LUMIERE.plancher)} * mix(1.6, 1.2, obscurite);
         vec3 image = c * l * ${f(SHADER.gain)};
@@ -473,11 +492,12 @@ export const creerRayon = () =>
         float devant = r.z > 0.0 ? -vOeil.z / r.z : 0.0; // l'œil est dehors, de l'autre côté de l'ouverture
         float entre = clamp(max(max(m.x, m.y), devant), 0.0, 1.0), somme = 0.0;
         for (int i = 0; i < 6; i++) {
-          vec3 p = vOeil + r * mix(entre, 1.0, (float(i) + 0.5) / 6.0);
+          float t = mix(entre, 1.0, (float(i) + 0.5) / 6.0);
+          vec3 p = vOeil + r * t;
           vec2 bord = 1.0 - p.xy * p.xy;
           // Des filets dans le rayon, qui dérivent à peine : la poussière.
           float filet = 0.75 + 0.25 * sin(p.x * 9.0 + 2.0 * sin(p.y * 5.0 + temps * 0.13)) * sin(p.y * 7.0 - temps * 0.09);
-          somme += bord.x * bord.y * filet * (1.0 - 0.6 * p.z / vForce.y) * smoothstep(0.0, 0.3, p.z);
+          somme += bord.x * bord.y * filet * (1.0 - 0.6 * p.z / vForce.y) * smoothstep(0.0, 0.3, p.z) * smoothstep(0.0, 3.0, t * vLoin); // rien contre l'œil : un voile gris
         }
         float clair = 1.0 - exp(-${f(SHADER.rayons)} * vForce.x * oeil * somme / 6.0 * (1.0 - entre) * vLoin);
         gl_FragColor = vec4(vec3(0.80, 0.84, 0.70) * clair, 1.0);

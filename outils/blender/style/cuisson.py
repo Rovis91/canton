@@ -92,22 +92,25 @@ def lisser(px, rayon=2, seuil=9 / 255):
     return somme / poids[..., None]
 
 
-def cuire(scene, ob, mats, taille, chemin, uv='UVLumiere', qualite=None, marge=2, lisse=False):
+def cuire(scene, ob, mats, taille, chemin, uv='UVLumiere', qualite=None, marge=2, lisse=False, papiers=None):
     """Cuit la lumière reçue par `ob`, rebonds compris, sans la couleur des matières. mats : (rang de matière, rang de teinte) par face.
-    taille : côté de l'image, ou (large, haut)."""
+    taille : côté de l'image, ou (large, haut). papiers : (objet, mats) de ce qui est collé ou peint sur un mur ; il reçoit la lumière sans faire
+    d'ombre, sinon le mur noircirait autour de chaque lettre."""
     large, haut = taille if isinstance(taille, tuple) else (taille, taille)
     image = bpy.data.images.new('lumiere', large, haut, alpha=False, float_buffer=True)
-    paires, rang = np.unique(mats, axis=0, return_inverse=True)
     noms = list(RANGS)
-    ob.data.materials.clear()
-    for a, b in paires:
-        h = TEINTES[NOMS_TEINTES[int(b)]]
-        ob.data.materials.append(matiere('%s.%d' % (noms[int(a)], b), lineaire(h) if h else MOYENNES[noms[int(a)]], image))
-    ob.data.polygons.foreach_set('material_index', rang.ravel().astype(np.int32))
-    bpy.ops.object.select_all(action='DESELECT')
-    ob.select_set(True)
-    bpy.context.view_layer.objects.active = ob
-    bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='IMAGE_TEXTURES', uv_layer=uv, margin=marge, use_clear=True)
+    for k, (o, m) in enumerate([(ob, mats)] + ([papiers] if papiers else [])):
+        paires, rang = np.unique(m, axis=0, return_inverse=True)
+        o.data.materials.clear()
+        for a, b in paires:
+            h = TEINTES[NOMS_TEINTES[int(b)]]
+            o.data.materials.append(matiere('%s.%d' % (noms[int(a)], b), lineaire(h) if h else MOYENNES[noms[int(a)]], image))
+        o.data.polygons.foreach_set('material_index', rang.ravel().astype(np.int32))
+        o.visible_diffuse = o.visible_shadow = k == 0
+        bpy.ops.object.select_all(action='DESELECT')
+        o.select_set(True)
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='IMAGE_TEXTURES', uv_layer=uv, margin=marge, use_clear=k == 0)
     if lisse:
         px = np.empty(large * haut * 4, np.float32)
         image.pixels.foreach_get(px)
