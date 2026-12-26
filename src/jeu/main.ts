@@ -107,6 +107,9 @@ const ihm = creerInterface(element('interface'), {
     if (ouverture) ouverture = { etape: 'phrase', depuis: 0 }
     void recommencer()
   },
+  // Avant la fin du chargement, `chaque` n'existe pas encore.
+  bruit: (geste) => void (charge && chaque((module) => module.bruit?.(geste))),
+  ecran: (nom) => void (charge && chaque((module) => module.ecran?.(nom))),
 })
 ihm.menu(robot || nomRobot ? null : 'accueil')
 

@@ -2,6 +2,7 @@
 // `brancher(socle)` dans `src/<dossier>/brancher.ts` ; le jeu l'appelle ici et nulle part ailleurs. Un module lit la partie,
 // il ne la change jamais. S'il échoue au chargement, il est laissé de côté et ce qu'il devait remplacer reste à l'écran.
 import type { PerspectiveCamera, Scene, WebGLRenderer } from 'three'
+import type { Bruit, Ecran } from '../interface/interface.ts'
 import type { Decor } from '../partie/decor.ts'
 import type { Etat, Evenement } from '../partie/partie.ts'
 import type { Tetes } from '../partie/zones.ts'
@@ -61,6 +62,10 @@ export interface Module {
   pause?(enPause: boolean): void
   /** Le réglage du joueur, de 0 à 1. */
   volume?(volume: number): void
+  /** Un geste dans les menus. Comme `ecran`, muet jusqu'à la fin du chargement : ce qui vient avant est perdu, le premier accueil compris. */
+  bruit?(geste: Bruit): void
+  /** L'écran montré, ou null en jeu. */
+  ecran?(nom: Ecran | null): void
 }
 
 /** N'ajouter à la scène qu'une fois tout chargé : ce qu'un module en échec y a mis y reste. */
