@@ -7,7 +7,7 @@ Pour le relecteur : le mot dit-il bien la même chose que le français ? Est-il 
 | Où | Français | Chinois | Correction |
 |---|---|---|---|
 | Titre | Canton | 廣州 | |
-| Accueil, ouverture | Vous avez été désigné comme le sonneur (celui qui frappe le gong) | 你被選為敲鑼人 | |
+| Ouverture | Vous avez été désigné comme le sonneur (celui qui frappe le gong) | 你被選為敲鑼人 | |
 | Cachet rouge, se lit de droite à gauche | Sceau du sonneur | 敲鑼之印 | |
 | Menus | Jouer | 開始 | |
 | Menus | Difficulté | 難度 | |
@@ -28,7 +28,10 @@ Pour le relecteur : le mot dit-il bien la même chose que le français ? Est-il 
 | Commande | Total | 合計 | |
 | Commande | En poche (l'argent qu'on a) | 現有 | |
 | Commande | Il restera | 剩餘 | |
-| Commande | Mettre au panier (un vrai panier d'osier) | 放入籃中 | |
+| Commande, titre de section | Armes | 槍 | |
+| Commande, titre de section | Soins (remèdes) | 藥 | |
+| Commande, titre de section | Atouts (l'habileté) | 巧 | |
+| Commande, titre de section | À construire (obstacles) | 障 | |
 | Articles | Fusil de chasse | 獵槍 | |
 | Articles | Fusil d'assaut | 突擊步槍 | |
 | Articles | Munitions | 彈藥 | |

@@ -2,8 +2,8 @@ import { expect, test } from 'vitest'
 import { ARTICLES } from '../partie/achats.ts'
 import { DECORS } from '../partie/decors.ts'
 import { COMMANDES_NEUTRES, creerPartie } from '../partie/partie.ts'
-import { RIEN, defiler, geste, refus } from './commande.ts'
-import { EFFETS, NOMS, PRODUITS, chiffresChinois, nombre } from './textes.ts'
+import { RIEN, geste, refus } from './commande.ts'
+import { EFFETS, NOMS, PRODUITS, SECTIONS, chiffresChinois, nombre } from './textes.ts'
 
 const { decor, difficultes } = DECORS.xiguan
 const rang = (nom: (typeof ARTICLES.panier)[number]) => ARTICLES.panier.indexOf(nom)
@@ -28,7 +28,7 @@ test('les gestes de la commande, joués dans une vraie partie : cocher, décoche
   partie.liberer()
 })
 
-test('les flèches s’arrêtent au premier et au dernier article, et la ligne choisie reste dans la fenêtre', async () => {
+test('les flèches s’arrêtent au premier et au dernier article ; les refus se disent en toutes lettres', async () => {
   const partie = await creerPartie({ decor, difficulte: difficultes.B })
   partie.avancer(COMMANDES_NEUTRES)
   const liste = partie.etat.liste!
@@ -36,11 +36,19 @@ test('les flèches s’arrêtent au premier et au dernier article, et la ligne c
   const dernier = liste.articles.length - 1
   expect(geste('bas', dernier, liste).choisie).toBe(dernier)
   expect(geste('plus', 3, liste).demandes).toEqual([{ ...RIEN, acheter: 3 }])
-  expect([defiler(0, 7, 8, 9), defiler(0, 8, 8, 9), defiler(1, 0, 8, 9), defiler(1, 4, 8, 9), defiler(0, 2, 8, 3)]).toEqual([0, 1, 0, 1, 0])
   expect(refus('cuirEpais', 'tropCher', { ...liste, reste: 100 })).toBe(`Cuir épais : il manque ${nombre(difficultes.B.prix.cuirEpais - 100)}`)
   expect((['plein', 'inscrit', 'commande'] as const).map((raison) => refus('grenades', raison, liste))).toEqual(Array(3).fill('Grenades : 4 au plus sur toi'))
   expect((['plein', 'inscrit', 'commande'] as const).map((raison) => refus('kitTourelle', raison, liste))).toEqual(Array(3).fill('Kit de tourelle : 2 au plus en tout'))
   partie.liberer()
+})
+
+test('la commande se lit en quatre sections, chaque article dans la sienne', () => {
+  const sections: string[][] = []
+  for (const nom of ARTICLES.panier) {
+    if (SECTIONS[nom]) sections.push([SECTIONS[nom].nom])
+    sections.at(-1)!.push(nom)
+  }
+  expect(sections).toEqual([['Armes', 'chasse', 'assaut', 'munitions', 'grenades'], ['Soins', 'soins', 'armure'], ['Atouts', 'mainsSures', 'cuirEpais', 'bricoleur'], ['À construire', 'kit', 'kitMur', 'kitTourelle']])
 })
 
 test('chaque article du panier a son nom, son effet et son nom chinois', () => {

@@ -24,7 +24,7 @@ Une exception, les affiches : `outils/blender/decor/affiches/*.webp`, 19 images 
 
 ## Images de l'interface (issue #59)
 
-Aucun fichier venu d'ailleurs. Les papiers, écailles et gravures de `src/interface/images/` sont calculés par les scripts de `outils/blender/` (`tirage.py`, `personnages.py`, `alleger.py`), à partir des modèles du jeu.
+Aucun fichier venu d'ailleurs. Les papiers, écailles et gravures de `src/interface/images/` sont calculés par les scripts de `outils/blender/` (`tirage.py`, `personnages.py`, `alleger.py`, `planche.py`), à partir des modèles du jeu.
 
 ## Polices de l'interface (issue #59)
 

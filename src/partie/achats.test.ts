@@ -48,7 +48,7 @@ test('les articles : à l’armurerie les deux armes payantes et les munitions, 
   expect(new Set(ARTICLES.infirmerie)).toEqual(new Set(['soins', 'armure', ...Object.keys(ATOUTS)]))
   expect(Object.keys(ATOUTS)).toHaveLength(3)
   for (const articles of [ARTICLES.armurerie, ARTICLES.infirmerie]) expect(articles.length).toBeLessThanOrEqual(5)
-  expect(ARTICLES.panier).toEqual([...ARTICLES.armurerie, ...ARTICLES.infirmerie, 'kit', 'kitMur', 'kitTourelle', 'grenades'])
+  expect(ARTICLES.panier).toEqual([...ARTICLES.armurerie, 'grenades', ...ARTICLES.infirmerie, 'kit', 'kitMur', 'kitTourelle'])
 })
 
 test.for(Object.entries(DIFFICULTES))('préréglage %s : avant le premier pas, dans le carré, la liste donne chaque article dans l’ordre de sa touche, avec son prix et son état', async ([, difficulte]) => {
