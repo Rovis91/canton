@@ -24,6 +24,18 @@ Aucun fichier venu d'ailleurs. Les images de matière (`src/style/images/`), les
 
 Aucun fichier venu d'ailleurs. Les papiers, écailles et gravures de `src/interface/images/` sont calculés par les scripts de `outils/blender/` (`tirage.py`, `personnages.py`, `alleger.py`), à partir des modèles du jeu.
 
+## Polices de l'interface (issue #59)
+
+Trois polices sous SIL Open Font License 1.1, fichiers servis par Google Fonts, repris sans retouche. Leur texte de licence est dans `public/licences-autres.txt`, partie 5.
+
+| Fichier, dans `src/interface/polices/` | Usage | Source | Auteur | Licence lue le 2026-12-26 | Contenu |
+|---|---|---|---|---|---|
+| `merienda.woff2` (52 ko) | l'écriture à la main | https://fonts.google.com/specimen/Merienda | The Merienda Project Authors | https://raw.githubusercontent.com/google/fonts/main/ofl/merienda/OFL.txt | le jeu latin de Google. **Nom réservé** : ne pas réduire ni modifier ce fichier sans renommer la police à l'intérieur |
+| `noto-serif.woff2` (37 ko) | titres et menus | https://fonts.google.com/noto/specimen/Noto+Serif | The Noto Project Authors | https://raw.githubusercontent.com/google/fonts/main/ofl/notoserif/OFL.txt | lettres françaises, chiffres, ponctuation |
+| `noto-serif-tc.woff2` (24 ko) | le chinois | https://fonts.google.com/noto/specimen/Noto+Serif+TC | Google Inc. | https://raw.githubusercontent.com/google/fonts/main/ofl/notoseriftc/OFL.txt | les caractères chinois de l'interface, et eux seuls |
+
+Un caractère chinois ajouté à l'interface : reprendre `https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400&text=<tous les caractères>`, remplacer le fichier et recopier `unicode-range` dans `src/interface/style.css`. Un essai signale l'oubli.
+
 ## Animations des goules : sources examinées le 2026-12-26
 
 Demande du porteur : partir d'animations existantes à reporter sur le squelette des goules. Retenu : Mesh2Motion, quinze fichiers (tableau suivant, puis les sources examinées).
