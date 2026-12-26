@@ -7,12 +7,13 @@ export type Zone = 'tete' | 'buste' | 'bras' | 'jambes'
 export const FACTEUR: Record<Zone, number> = { tete: 2, buste: 1, bras: 1, jambes: 1 }
 
 /**
- * Les mesures du corps de chaque type, en mètres depuis ses pieds, dans sa posture de course : le centre de la tête, qui penche vers
- * l'avant, et son rayon ; la hauteur du bassin ; la demi-largeur du buste, au-delà de laquelle ce sont les bras.
+ * Les mesures du corps dessiné de chaque type, en mètres depuis ses pieds, dans sa posture de course : le centre de la tête, qui
+ * penche vers l'avant, et son rayon ; la hauteur du bassin ; la demi-largeur du buste, au-delà de laquelle ce sont les bras ; celle du
+ * corps, bras compris, au-delà de laquelle une balle passe. Le gabarit des déplacements (`GABARITS`), plus gros, n'arrête pas les balles.
  */
-export const MESURES: Record<TypeEnnemi, { tete: { haut: number; avance: number; rayon: number }; bassin: number; buste: number }> = {
-  goule: { tete: { haut: 1.55, avance: 0.25, rayon: 0.17 }, bassin: 0.9, buste: 0.22 },
-  brute: { tete: { haut: 1.9, avance: 0.3, rayon: 0.2 }, bassin: 1.05, buste: 0.4 },
+export const MESURES: Record<TypeEnnemi, { tete: { haut: number; avance: number; rayon: number }; bassin: number; buste: number; corps: number }> = {
+  goule: { tete: { haut: 1.35, avance: 0.2, rayon: 0.17 }, bassin: 0.86, buste: 0.18, corps: 0.3 },
+  brute: { tete: { haut: 1.7, avance: 0.2, rayon: 0.2 }, bassin: 1.12, buste: 0.25, corps: 0.4 },
 }
 
 /** Une tête à toucher : son centre depuis les pieds de l'ennemi, dans les axes de la carte, et son rayon (m). */
