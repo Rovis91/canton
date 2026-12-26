@@ -95,7 +95,7 @@ test('au panier : deux grenades par article, et pas un lot qui ne tiendrait pas 
   // Les poches pleines, plus rien à vendre ; deux lancées, un lot de nouveau.
   jouer(partie, 60)
   const grenades = () => partie.etat.liste!.articles[acheter]!.etat
-  expect([partie.etat.moment, grenades()]).toEqual(['intermede', 'commande'])
+  expect([partie.etat.moment, grenades()]).toEqual(['intermede', 'plein'])
   jouer(partie, enPas(2), { lancer: true, tangage: 0.5 })
   expect(partie.etat.reserveDeGrenades).toBeLessThanOrEqual(GRENADES.auPlus - GRENADES.lot)
   expect(grenades()).toBe('disponible')
@@ -120,6 +120,9 @@ test('l’élan du joueur s’ajoute au lancer ; franchir un rebord n’est pas 
   const immobile = await elan(PLACE, 30, {})
   const course = await elan(PLACE, 60, { avant: 1, sprint: true })
   expect(course[2]! - immobile[2]!).toBeLessThan(-4)
+  // Le saut compte aussi, dans un sens ou dans l'autre.
+  const enSaut = await elan(PLACE, 1, { saut: true })
+  expect(Math.abs(enSaut[1]! - immobile[1]!)).toBeGreaterThan(0.5)
   // Des rebords de 25 cm tous les 40 cm : un au moins se franchit au pas du lâcher.
   const marches: Decor = { ...PLACE, paves: [...PLACE.paves, ...Array.from({ length: 24 }, (_, n) => ({ type: 'estrade' as const, centre: [0, 0.125 * (n + 1), -2 - 0.4 * n] as [number, number, number], taille: [4, 0.25 * (n + 1), 0.4] as [number, number, number] }))] }
   for (let pas = 40; pas < 60; pas++) expect((await elan(marches, pas, { avant: 1 }))[1], String(pas)).toBeLessThan(immobile[1]! + 1)
@@ -131,4 +134,40 @@ test('deux parties de mêmes graine et commandes lancent les mêmes grenades', a
   expect(JSON.stringify(suite(une))).toBe(JSON.stringify(suite(autre)))
   une.liberer()
   autre.liberer()
+})
+
+/** Une porte dans un mur, à 3 m devant le départ, qu'une barricade ferme. */
+const PORTE: Decor = {
+  paves: [{ type: 'sol', centre: [0, -0.5, 0], taille: [40, 1, 60] }, { type: 'mur', centre: [-10.5, 4, -3], taille: [19, 8, 0.4] }, { type: 'mur', centre: [10.5, 4, -3], taille: [19, 8, 0.4] }, { type: 'dalle', centre: [0, 5.5, -3], taille: [2, 5, 0.4] }],
+  depart: { x: 0, z: 0 },
+  emplacements: { porte: { centre: [0, 1.5, -3], taille: [2, 3, 0.4] } },
+  surfaces: { porte: { min: [-1.3, -0.5, -3.7], max: [1.3, 2, -2.3] } },
+}
+/** Le plus loin où va une grenade lancée devant soi ; `enVol` est joué dès qu'elle a quitté la main. */
+async function lancerDevant(options: Parameters<typeof creerPartie>[0], enVol: (partie: Partie) => void = () => {}, tangage = 0) {
+  const partie = await creerPartie({ difficulte: DOUCE, ennemis: [], ...options })
+  jouer(partie, 2)
+  let loin = 0
+  for (let n = 0; n < enPas(GRENADE.geste + GRENADE.delai) + 2; n++) {
+    const avant = partie.etat.grenades.length
+    jouer(partie, 1, { lancer: n === 0, tangage })
+    if (partie.etat.grenades.length > avant) enVol(partie)
+    loin = Math.min(loin, ...partie.etat.grenades.map((g) => g.position[2]))
+  }
+  partie.liberer()
+  return loin
+}
+
+test('une barricade debout arrête la grenade ; tombée pendant le vol, elle laisse passer', async () => {
+  const debout = await lancerDevant({ decor: PORTE, barricades: ['porte'] })
+  expect(debout).toBeGreaterThan(-3)
+  const tombee = await lancerDevant({ decor: PORTE, barricades: ['porte'] }, (partie) => (partie.etat.emplacements[0]!.solidite = 0))
+  expect(tombee).toBeLessThan(-6)
+})
+
+test('une goule sur le chemin arrête la grenade', async () => {
+  const libre = await lancerDevant({ decor: PLACE }, undefined, -0.3)
+  const genee = await lancerDevant({ decor: PLACE, ennemis: [{ type: 'goule', x: 0, z: -5 }] }, undefined, -0.3)
+  expect(libre).toBeLessThan(-10)
+  expect(genee).toBeGreaterThan(-6)
 })
