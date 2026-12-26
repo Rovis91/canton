@@ -18,7 +18,8 @@ Un seul fichier de réglages, une seule matière, un seul contrôle, pour tout c
 - **Usure** : ce n'est pas peint, c'est un nombre par sommet. La couche du dessous sort toute seule : les plaques sous la peau, la peau sous le coton, la rouille sous la tôle.
 - **Dedans et dehors** (porteur, 2026-12-26 : « la luminosité à l'intérieur et à l'extérieur des bâtiments est absolument la même ») : l'image de lumière garde l'écart vrai, une salle reçoit vingt fois moins de jour que la rue. C'est l'œil qui s'habitue (`habituer`, réglage `oeil`) : toute l'image s'éclaircit en 1,4 s quand on entre, jusqu'à 10 fois, et se referme en 0,5 s quand on sort. Aucun matériau ne doit remonter ses propres ombres. Un matériau écrit à part (particules, ciel) prend l'uniforme `oeil` avec `vert`, sinon il est noir. Le soleil qui entre se voit dans la poussière : `creerRayon`, une ouverture par ligne de `rayons` dans `quartier.json`, trouvées par `fabriquer.py`.
 - **Lumière** : rien en direct, sauf l'éclair d'un tir. Ce qui ne bouge pas a sa lumière cuite. Ce qui bouge a une petite image de ses propres creux, multipliée par la lumière du lieu où il se trouve.
-- **Orange** : réservé au panier et aux dangers. Rien ne luit.
+- **Orange** : réservé au panier et aux dangers.
+- **Lampes à braise** (porteur, 2026-12-26 : « Oui, tout ») : quatre dans le quartier, pas une de plus. Jaune pâle, faibles, fixes, calculées d'avance avec le jour (`allumer`, `cuisson.py` ; réglage `braise`). Rien d'autre ne luit : ni objet, ni flaque, ni fumée, jamais de vert, de bleu ou d'orange.
 - **Un objet qu'on va poser** : sa forme en blanc transparent, sans image (`creerFantome`, `matiere.ts`).
 
 ## Un corps qui se déforme (peau, tissu)

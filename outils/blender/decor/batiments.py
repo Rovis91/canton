@@ -454,20 +454,21 @@ def plafond_etage(d):
 
 # --- Le pourtour : des maisons closes qu'on longe sans y entrer ----------------------------------------------------------------------------
 def maison(nom, d, sorte):
-    """Quatre mètres de façade plate, 7,9 m et son toit ; le nu est en z = 0. sorte : 'boutique' et 'muree' (entrée murée, large ou étroite), 'porte', 'eventree'."""
+    """Quatre mètres de façade plate, 7,9 m et son toit ; le nu est en z = 0. sorte : 'boutique' et 'muree' (entrée murée, large ou étroite), 'porte', 'eventree',
+    'scellee' (porte et fenêtre bouchées, en plusieurs épaisseurs : la lampe ouverte, HISTOIRE.md)."""
     o = Objet(nom, d, 0.6)
     casse = sorte == 'eventree'
     b = Rep(o, mat='brique', teinte='brut', mousse=0.52)
     p, bois, granit = b.avec(mat='enduit', teinte='peinture', usure=0.55), b.avec(mat='bois', teinte='brun', usure=0.65), b.avec(mat='dalle')
-    baie = {'boutique': (-1.5, 1.5, 0, 2.9), 'porte': (-1.5, -0.25, 0, 2.6), 'muree': (-0.75, 0.75, 0, 2.6), 'eventree': (-1.5, 1.5, 0, 2.9)}[sorte]
+    baie = {'boutique': (-1.5, 1.5, 0, 2.9), 'porte': (-1.5, -0.25, 0, 2.6), 'muree': (-0.75, 0.75, 0, 2.6), 'scellee': (-1.5, -0.25, 0, 2.6), 'eventree': (-1.5, 1.5, 0, 2.9)}[sorte]
     fen = [(-1.5, -0.5, 5.4, 7.0), (0.5, 1.5, 5.4, 7.0)] if sorte in ('boutique', 'muree') else [(-1.0, 1.0, 5.4, 7.0)]
-    petite = [(0.5, 1.5, 1.4, 2.4)] if sorte == 'porte' else []
+    petite = [(0.5, 1.5, 1.4, 2.4)] if sorte in ('porte', 'scellee') else []
     trous = [baie, *fen, *petite]
     dans = lambda u, y: any(a < u < c and e < y < f for a, c, e, f in trous)
     parti = lambda u, y: casse and math.hypot((u - 1.6) * 0.9, (y - 8.2) * 0.62) < 1.2 + 1.9 * d + 0.9 * (onde(u * 1.7, y * 1.7, 12) - 0.5)
     b.mur(4, 8, 0.3, lambda u, y: 2 if parti(u, y) else 0 if dans(u, y) else 1, u0=-2, cu=0.25, cy=0.1)
     crepi(p.place(0, 0.5, 0.03), 4, 0.5, 8, nom, d, trous=[(a, c, e - 0.5, f - 0.5) for a, c, e, f in trous + ([(-0.3, 2.2, 5.2, 9)] if casse else [])])
-    m = {'porte': 0.14, 'muree': 0.13}.get(sorte, 0)         # le pied s'arrête au montant : deux faces confondues cuisent en noir
+    m = {'porte': 0.14, 'scellee': 0.14, 'muree': 0.13}.get(sorte, 0)         # le pied s'arrête au montant : deux faces confondues cuisent en noir
     for a, c in ((-2, baie[0] - m), (baie[1] + m, 2)):
         granit.bloc(a, c, 0, 0.5, 0, 0.05, 0.014, 'fhgd')
     p.bloc(-2, 2, 4.2, 4.42, 0, 0.12, 0.015, 'fhbgd', pas=2)
@@ -483,6 +484,36 @@ def maison(nom, d, sorte):
         a, c, e, f = petite[0]
         for k in range(6):
             b.avec(mat='rouille').barre((a + 0.09 + k * 0.165, e, -0.1), (a + 0.09 + k * 0.165, f, -0.1), 0.02)
+    elif sorte == 'scellee':                                 # les voisins ont muré, puis encore muré : trois rangs d'épaisseur, le mortier qui bave
+        for a in (-1.62, -0.25):
+            granit.bloc(a, a + 0.12, 0, 2.6, -0.1, 0.05, 0.012, 'fgd')
+        granit.bloc(-1.67, -0.08, 2.6, 2.8, -0.1, 0.05, 0.012, 'fgdhb')
+        def murer(g, dr, y0, h, z, cle, reste):
+            for j in range(round(h / 0.142)):
+                for i in range(round((dr - g) / 0.25)):
+                    if j * 0.142 < h - reste * (0.4 + 0.6 * bruit(cle, 'h', i)):
+                        x = g + 0.25 * i + (0.125 if j % 2 else 0) + 0.125
+                        b.place(min(dr - 0.12, x), y0 + j * 0.142, z + 0.03 * bruit(cle, 'z', i, j), ry=7 * (bruit(cle, 'r', i, j) - 0.5), ton=0.32 + 0.34 * bruit(cle, 't', i, j)).boite(-0.118, 0.118, 0, 0.125, -0.09, 0.04, 'fhgd')
+        p.avec(teinte='ciment', ton=0.42).rect((-1.5, 0, -0.10), (-0.25, 0, -0.10), (-1.5, 2.6, -0.10), pas=1)      # le mortier, derrière les briques
+        p.avec(teinte='ciment', ton=0.42).rect((0.5, 1.4, -0.10), (1.5, 1.4, -0.10), (0.5, 2.4, -0.10), pas=1)
+        murer(-1.5, -0.25, 0, 2.6, -0.06, (nom, 'a'), 0)
+        murer(-1.75, 0.0, 0, 2.15, 0.09, (nom, 'b'), 0.5)
+        murer(-1.75, 0.0, 0, 1.0, 0.22, (nom, 'c'), 0.6)
+        murer(0.5, 1.5, 1.4, 1.0, -0.06, (nom, 'd'), 0)
+        murer(0.375, 1.625, 1.12, 1.42, 0.09, (nom, 'e'), 0.12)
+        # au goudron, entre les deux : une lampe, barrée. Ni mot ni signe connu
+        n = b.avec(mat='enduit', teinte='charbon', usure=0.35, mousse=0.0, ton=0.05).place(0.17, 2.72, 0.0395)
+        # d'abord un enduit de mortier jeté sur le mur, pour que la marque tienne
+        p.avec(teinte='ciment', mousse=0.1, ton=0.50).place(0.17, 3.22, 0.0385).poly([((0.50 + 0.10 * bruit(nom, 'm', k)) * math.cos(t), (0.50 + 0.10 * bruit(nom, 'n', k)) * math.sin(t), 0) for k, t in enumerate(2 * math.pi * k / 15 for k in range(15))])
+        def trait(pts, e):
+            for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+                L = math.hypot(x1 - x0, y1 - y0)
+                q = n.place((x0 + x1) / 2, (y0 + y1) / 2, 0.0005 * bruit(nom, x0, y1), rz=math.degrees(math.atan2(y1 - y0, x1 - x0)))
+                q.boite(-L / 2 - e * 0.3, L / 2 + e * 0.3, -e / 2, e / 2, 0, 0.0008, 'f')
+        trait([(0.20 * math.cos(t), 0.52 + 0.24 * math.sin(t)) for t in (2 * math.pi * k / 14 for k in range(15))], 0.045)
+        trait([(-0.11, 0.27), (-0.10, 0.16), (0.10, 0.16), (0.11, 0.27)], 0.045)
+        trait([(-0.17, 0.12), (0.17, 0.12)], 0.05)
+        trait([(-0.34, 0.86), (0.33, 0.10)], 0.075)
     elif sorte in ('muree', 'boutique'):                     # la famille a muré sa porte avec la brique des gravats : ni planches ni fer (HISTOIRE.md, règle 8)
         g, dr, _, h = baie
         n, rangs = round((dr - g) / 0.25), round(h / 0.142) - 1
@@ -553,7 +584,7 @@ OBJETS.update({
     'sol-terre-a': lambda d: carrelage('sol-terre-a', d, 'tuile', 'argile', 0.4, 1), 'sol-terre-b': lambda d: carrelage('sol-terre-b', d, 'tuile', 'argile', 0.4, 2),
     'sol-carreau-a': lambda d: carrelage('sol-carreau-a', d, 'dalle', 'ciment', 0.5, 3), 'sol-carreau-b': lambda d: carrelage('sol-carreau-b', d, 'dalle', 'ciment', 0.5, 4),
     'plancher-a': lambda d: plancher(d, 'plancher-a'), 'plancher-b': lambda d: plancher(d, 'plancher-b'), 'terrasse': terrasse, 'toit': lambda d: toit('toit', d), 'toit-creve': lambda d: toit('toit-creve', d, True), 'toit-latte': plafond_etage,
-    'maison-boutique': lambda d: maison('maison-boutique', d, 'boutique'), 'maison-porte': lambda d: maison('maison-porte', d, 'porte'), 'maison-muree': lambda d: maison('maison-muree', d, 'muree'), 'maison-eventree': lambda d: maison('maison-eventree', d, 'eventree'),
+    'maison-boutique': lambda d: maison('maison-boutique', d, 'boutique'), 'maison-porte': lambda d: maison('maison-porte', d, 'porte'), 'maison-muree': lambda d: maison('maison-muree', d, 'muree'), 'maison-scellee': lambda d: maison('maison-scellee', d, 'scellee'), 'maison-eventree': lambda d: maison('maison-eventree', d, 'eventree'),
     'rue-a': lambda d: rang('rue-a', d, 1, False, False), 'rue-b': lambda d: rang('rue-b', d, 2, False, False), 'rue-debut': lambda d: rang('rue-debut', d, 3, True, False), 'rue-fin': lambda d: rang('rue-fin', d, 4, False, True), 'rue-seule': lambda d: rang('rue-seule', d, 5, True, True),
 })
 
@@ -599,5 +630,6 @@ FICHES = [
     fiche('Sols des maisons', ['sol-terre-a', 'sol-terre-b', 'sol-carreau-a', 'sol-carreau-b'], 'les rez-de-chaussée', 'avant, après', 'supposé', "Terre cuite chez les familles et les artisans, carreaux de pierre au marché et à la halle. La vase de la crue a séché là où ils manquent."),
     fiche('Planchers et plafonds', ['plancher-a', 'plancher-b', 'poutre-bois'], 'les étages', 'avant', 'supposé', "Des lames sur des troncs à peine équarris. On voit d'en bas quelles pièces ont pris l'eau."),
     fiche('Toits crevés', ['toit-creve', 'toit', 'toit-latte', 'terrasse'], 'tous les bâtiments', 'avant, pendant, après', 'supposé', "Des tuiles sur des chevrons. Où le souffle les a soufflées, le jour entre, la pluie aussi : c'est là que ça repousse."),
-    fiche('Maisons closes', _m('maison-'), 'le tour du quartier', 'avant, pendant, après', 'supposé', "Celles où l'on n'entre pas. En partant, les familles ont muré portes et boutiques avec la brique des gravats, malades enfermés compris ; d'autres façades sont soufflées."),
+    fiche('Pièce murée', ['maison-scellee'], 'la rue du canal', 'après', 'supposé', "Une famille y a ouvert une lampe à braise pour se chauffer. Ses voisins ont bouché porte et fenêtre, puis encore, et peint une lampe barrée au goudron. Personne n'en a plus ouvert."),
+    fiche('Maisons closes', [m for m in _m('maison-') if m != 'maison-scellee'], 'le tour du quartier', 'avant, pendant, après', 'supposé', "Celles où l'on n'entre pas. En partant, les familles ont muré portes et boutiques avec la brique des gravats, malades enfermés compris ; d'autres façades sont soufflées."),
 ]

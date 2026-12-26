@@ -1514,7 +1514,7 @@ FICHES = [
     dict(nom='Machine à coudre à pédale', modeles=['couture'], lieu='les logements hauts', temps='avant', source='supposé',
          pourquoi='Une couturière travaillait chez elle, à l’étage, près de la fenêtre. Trop lourde pour l’escalier, la machine n’a tenté aucun pillard ; l’ouvrage y pend encore.'),
     dict(nom='Bassine, thermos, lampe', modeles=['menage'], lieu='les logements, l’auberge', temps='avant', source='supposé',
-         pourquoi='Ni robinet ni lumière sûre dans ces maisons : l’eau bouillie se gardait au thermos, la toilette se faisait à la bassine, la lampe servait aux pannes.'),
+         pourquoi='Ni robinet ni lumière sûre dans ces maisons : l’eau bouillie se gardait au thermos, la toilette se faisait à la bassine, la lampe à pétrole éclairait le soir.'),
     dict(nom='Socques de bois', modeles=['socques'], lieu='le seuil des logements', temps='avant, pendant', source='décrit',
          pourquoi='On les laissait à la porte pour entrer. Le matin des bombes, la famille est partie sans les remettre : on ne court pas en socques sur du granit.'),
     dict(nom='Chaises de bambou', modeles=['chaises-bambou'], lieu='les logements, la mezzanine, le toit-terrasse, l’auberge', temps='avant', source='supposé',

@@ -83,6 +83,18 @@ def eclairer(scene, creux=False):
     so.rotation_euler = Vector(BLENDER @ np.array(SOLEIL['vers'])).to_track_quat('Z', 'Y').to_euler()
 
 
+def allumer(scene, places):
+    """Les lampes à braise : jaune pâle, fixes, dans l'image de lumière et les sondes. Quatre points autour de chaque verre plutôt qu'un dedans : le
+    verre reçoit ainsi leur lumière, et se voit allumé sans rien ajouter au programme du jeu."""
+    for x, y, z in places:
+        for a in (45, 135, 225, 315):
+            p = bpy.data.lights.new('braise', 'POINT')
+            p.color, p.energy, p.shadow_soft_size = LUMIERE['braise']['couleur'], LUMIERE['braise']['force'] / 4, 0.01
+            o = bpy.data.objects.new('braise', p)
+            scene.collection.objects.link(o)
+            o.location = Vector(BLENDER @ np.array((x + 0.135 * math.cos(math.radians(a)), y, z + 0.135 * math.sin(math.radians(a))), np.float32))
+
+
 def lisser(px, rayon=2, seuil=9 / 255):
     """Efface le grain du calcul, qui pèse lourd et ne montre rien, sans toucher aux bords d'ombre. px : haut × large × 3, valeurs d'écran."""
     clair = px @ np.float32([.3, .59, .11])
