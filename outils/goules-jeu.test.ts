@@ -348,7 +348,7 @@ test('armant son coup sans s’arrêter, son buste prend la pente du geste, pas 
 })
 
 test('la sprinteuse court entre la marche et la course du joueur sans patiner ni s’emballer, penchée, bien plus basse qu’une brute', () => {
-  for (const vitesse of [7, 8, 9]) {
+  for (const vitesse of [6, 7, 7.3, 10.5]) {
     const vague = Array.from({ length: 12 }, (_, i) => ({ ...goule(i, 2 * i, vitesse), type: 'sprinteuse' }) as Goule) // jusqu'à 28 m du regard
     module.nouvellePartie()
     images(60, vague)

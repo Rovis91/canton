@@ -418,7 +418,7 @@ Suivis, hors de E3 :
 **2026-12-26, soir : la sprinteuse a son corps, et les goules ont des dents** (tickets #75 et #24).
 
 - La sprinteuse : une coursière du quartier, maigre et penchée, le crâne rasé d'un côté et le reste noué en queue, chiffon orange au cou, sacoche en bandoulière, chevilles bandées. Plaques aux deux bras et au cou, jambes épargnées. Tête à 1,42 m en course. Fichiers `goule-sprinteuse*` ; réglages dans `GOULES` de `goules.py` ; sept apparences.
-- Deux courses à elle, dont les pieds ne patinent pas à 6,9 et 8,2 m/s ; entre 7 et 9 m/s le jeu étire la foulée sans glissade visible. Ses gestes sont les siens : ceux de la goule de base la redresseraient.
+- Deux courses à elle, dont les pieds ne patinent pas à 6,9 et 8,2 m/s ; essayées à 6, 7, 7,3 et 10,5 m/s, le pied posé glisse de 0,5 m/s au plus, à six pas par seconde au plus. Ses gestes sont les siens : ceux de la goule de base la redresseraient.
 - Elle n'apparaît pas encore dans la partie : sa règle est le ticket #73 (session de E4). Le module des goules sait la dessiner dès que la partie en envoie une de type `sprinteuse`.
 - Tous les corps ont des dents ivoire, et la brute ouvre moins la bouche : armée tout près du joueur, elle montrait un rond noir net, lu comme une boule posée sur le visage.
 - Une coureuse rapide a sa pose calculée à chaque image plus loin que les autres (36 m à 8 m/s au lieu de 18) : une image sur deux, ses pieds patinaient.
