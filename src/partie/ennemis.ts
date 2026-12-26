@@ -7,6 +7,7 @@ import { distanceAuVolume, type Entree, type Volume } from './decor.ts'
 import { GABARITS, HAUTEUR_HAUTE, RAYON_LARGE, type Agent, type Navigation, type Point } from './navigation.ts'
 import { PAS, enPas } from './pas.ts'
 import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR, type Physique, type Triplet } from './physique.ts'
+import { FACTEUR, distanceTete, zoneDuCorps, type Zone } from './zones.ts'
 
 /**
  * Les deux types d'ennemis, debout : des cylindres droits, des pieds à la tête, sans zone de tête. Rayon et hauteur sont fixés
@@ -282,6 +283,8 @@ interface Ennemi {
   corps: Corps
   vie: number
   signal: number
+  /** Vers où il est tourné, en radians autour de y (0 : +z) : là où il avance, ou le joueur quand il s'arrête. Dit où est sa tête. */
+  cap: number
   /** Ce que vise le signal en cours : une barricade, ou le joueur (null). */
   signalSur: string | null
   /** Son signal en cours a commencé au plus près du joueur hors d'atteinte : son coup portera à l'allonge. */
@@ -386,8 +389,9 @@ export function creerEnnemis(
     p.cible = detour !== null && detour / vitesse <= casser ? null : { barricade: premiere, attaque: percee.attaque }
   }
 
-  /** Cet ennemi perd ces points de vie ; à zéro il meurt et sort du jeu. */
-  function blesser(p: Ennemi, degats: number) {
+  /** Cet ennemi reçoit ces dégâts sur cette zone, qui les double si c'est la tête ; à zéro point de vie il meurt et sort du jeu. */
+  function blesser(p: Ennemi, zone: Zone, coup: number) {
+    const degats = coup * FACTEUR[zone]
     p.marque = PAS_MARQUE
     p.vie -= degats
     const mort = p.vie <= 0
@@ -395,8 +399,9 @@ export function creerEnnemis(
       p.agent.retirer()
       horde.splice(horde.indexOf(p), 1)
     }
-    return { mort, id: p.id, type: p.type, corps: p.corps }
+    return { mort, zone, degats, id: p.id, type: p.type, corps: p.corps }
   }
+  const pieds = ({ corps }: Ennemi): Triplet => [corps.x, corps.pieds, corps.z]
 
   function lire(p: Ennemi) {
     const { x, y, z } = p.agent.position()
@@ -465,7 +470,7 @@ export function creerEnnemis(
     ajouter(type: TypeEnnemi, ou: Omit<Depart, 'type'>, vie: number) {
       const { rayon, vitesse, hauteur } = TYPES[type]
       const agent = navigation.ajouter(ou.x, ou.pieds ?? 0, ou.z, rayon, vitesse, hauteur)
-      const p: Ennemi = { id: apparus++, type, agent, corps: { x: 0, z: 0, pieds: 0 }, vie, signal: 0, signalSur: null, allonge: false, repos: 0, marque: 0, repere: { x: 0, z: 0 }, pasSurPlace: 0, cible: null, decision: 0, but: null }
+      const p: Ennemi = { id: apparus++, type, agent, corps: { x: 0, z: 0, pieds: 0 }, vie, cap: 0, signal: 0, signalSur: null, allonge: false, repos: 0, marque: 0, repere: { x: 0, z: 0 }, pasSurPlace: 0, cible: null, decision: 0, but: null }
       lire(p)
       p.repere = { x: p.corps.x, z: p.corps.z }
       horde.push(p)
@@ -476,25 +481,29 @@ export function creerEnnemis(
     },
     /**
      * Une balle tirée : le premier ennemi sur son trajet, avant la distance donnée (celle du décor), la reçoit et perd ces
-     * points de vie ; elle ne va pas plus loin. À zéro il meurt et sort du jeu. Rend la distance du point touché, le type de
-     * l'ennemi, où il se tient et s'il en meurt, ou null si elle n'en touche aucun.
+     * points de vie, le double à la tête ; elle ne va pas plus loin. À zéro il meurt et sort du jeu. Rend la distance du point touché,
+     * la zone, le type de l'ennemi, où il se tient et s'il en meurt, ou null si elle n'en touche aucun.
+     * shortcut: une balle qui traverse le buste puis la tête, tirée d'en dessous, compte à la tête.
      */
     tirer(origine: Triplet, direction: Triplet, portee: number, degats: number) {
       let touche: Ennemi | undefined
+      let zone: Zone = 'buste'
       let distance = portee
       for (const p of horde) {
         const { rayon, hauteur } = TYPES[p.type]
-        const d = distanceCylindre(origine, direction, [p.corps.x, p.corps.pieds, p.corps.z], rayon, hauteur)
-        if (d !== null && d < distance) [touche, distance] = [p, d]
+        const tete = distanceTete(origine, direction, pieds(p), p.type, p.cap)
+        // En courant, la tête dépasse du cylindre du corps : l'un ou l'autre suffit.
+        const d = distanceCylindre(origine, direction, pieds(p), rayon, hauteur) ?? tete
+        if (d !== null && d < distance) [touche, distance, zone] = [p, d, tete === null ? zoneDuCorps(origine, direction, pieds(p), p.type) : 'tete']
       }
       if (!touche) return null
-      return { distance, ...blesser(touche, degats) }
+      return { distance, ...blesser(touche, zone, degats) }
     },
     /**
      * Un coup du joueur, au corps à corps : le plus proche des ennemis devant lui, à portée et que rien ne cache, perd ces points
      * de vie. Le reste comme pour une balle ; null si le coup n'atteint personne.
      */
-    cogner(joueur: Corps & { lacet: number }, degats: number) {
+    cogner(joueur: Corps & { lacet: number; tangage: number }, degats: number) {
       const yeux: Triplet = [joueur.x, joueur.pieds + HAUTEUR_YEUX, joueur.z]
       const auBord = (p: Ennemi) => Math.hypot(p.corps.x - joueur.x, p.corps.z - joueur.z) - TYPES[p.type].rayon
       const [touche] = horde
@@ -507,7 +516,12 @@ export function creerEnnemis(
         })
         .sort((a, b) => auBord(a) - auBord(b))
       if (!touche) return null
-      return blesser(touche, degats)
+      // La zone est celle que croise le regard ; à côté du corps, le coup porte au buste.
+      const cos = Math.cos(joueur.tangage)
+      const regard: Triplet = [-Math.sin(joueur.lacet) * cos, Math.sin(joueur.tangage), -Math.cos(joueur.lacet) * cos]
+      const { rayon, hauteur } = TYPES[touche.type]
+      const zone = distanceTete(yeux, regard, pieds(touche), touche.type, touche.cap) !== null ? 'tete' : distanceCylindre(yeux, regard, pieds(touche), rayon, hauteur) === null ? 'buste' : zoneDuCorps(yeux, regard, pieds(touche), touche.type)
+      return blesser(touche, zone, degats)
     },
     /**
      * Une explosion : chaque ennemi dont elle atteint le milieu du corps perd ces points de vie. Rend ceux qui en meurent, sortis
@@ -567,6 +581,10 @@ export function creerEnnemis(
             lire(p)
           }
         }
+        // Comme le corps à l'écran (src/goules/brancher.ts) : il se tourne en un dixième de seconde vers où il avance.
+        const [dx, dz] = [p.corps.x - avant.x, p.corps.z - avant.z]
+        const vers = p.signal === 0 && Math.hypot(dx, dz) > 0.2 * PAS ? Math.atan2(dx, dz) : p.signalSur !== null ? p.cap : Math.atan2(joueur.x - p.corps.x, joueur.z - p.corps.z)
+        p.cap += Math.atan2(Math.sin(vers - p.cap), Math.cos(vers - p.cap)) * (1 - Math.exp(-10 * PAS))
         if (p.marque > 0) p.marque--
         if (change || --p.decision <= 0) {
           decider(p, joueur, debout)
@@ -596,11 +614,11 @@ export function creerEnnemis(
         else if (p.attaque !== undefined) [p.signal, p.signalSur, p.allonge] = [PAS_SIGNAL, p.attaque, aLAllonge]
 
         // Il va au joueur, ou au point d'où il frappe sa barricade ; celui qui la frappe s'arrête, les autres attendent derrière.
-        const vers = (c: Corps) => (mur ? Math.hypot(mur.attaque.x - c.x, mur.attaque.z - c.z) : auPlusPres ? Math.hypot(auPlusPres.x - c.x, auPlusPres.z - c.z) : duJoueur(c))
+        const reste = (c: Corps) => (mur ? Math.hypot(mur.attaque.x - c.x, mur.attaque.z - c.z) : auPlusPres ? Math.hypot(auPlusPres.x - c.x, auPlusPres.z - c.z) : duJoueur(c))
         // Au même niveau seulement : sous un pont ou une galerie où se tient le joueur, il continue vers l'escalier.
         const auNiveau = Math.abs(joueur.pieds - p.corps.pieds) <= ECART_HAUTEUR
         // Il ne pousse pas : tant qu'il recoupe un ennemi plus proche que lui de là où il va, il cesse d'avancer.
-        const pousse = horde.some((q) => vers(q.corps) < vers(p.corps) && entreCentres(p, q) < (rayon + TYPES[q.type].rayon) * RECOUPEMENT)
+        const pousse = horde.some((q) => reste(q.corps) < reste(p.corps) && entreCentres(p, q) < (rayon + TYPES[q.type].rayon) * RECOUPEMENT)
         const but = mur ? mur.attaque : (auPlusPres ?? point(joueur))
         if (pousse || (mur ? auMur : auNiveau && duJoueur(p.corps) < rayon + DISTANCE_ARRET)) p.agent.arreter()
         else if (p.agent.viser(but.x, but.y, but.z)) p.but = but

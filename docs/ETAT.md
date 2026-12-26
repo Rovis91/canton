@@ -9,12 +9,12 @@ Première partie jouée par le porteur, le matin du 2026-12-26 ; ses mots sont d
 | Retour | Qui | Où on en est |
 |---|---|---|
 | Une phrase d'ouverture, tyrolienne contre un mur, la vue suit le câble (#61) | E4 | fait. Le texte s'affichait : trois clics suffisaient à le passer sans le voir, c'est la cause la plus probable. Un clic ne compte plus avant 1,5 s, et la phrase reste écrite au début de la descente |
-| Un gong à côté de la grue lance la vague ; corps à corps (#62) | E4 | fait, touche F. L'objet tenu (une mailloche, provisoire) attend sa réponse |
-| Dégâts doublés à la tête, zones de touche (#63) | E4, goules | en cours |
+| Un gong à côté de la grue lance la vague ; corps à corps (#62) | E4 | fait, touche F. On frappe avec la mailloche du gong (« Oui, la mailloche ») ; dessin provisoire en attendant celui des objets |
+| Dégâts doublés à la tête, zones de touche (#63) | E4, goules | règle faite (`zones.ts`, événement `touche`) ; la place de la tête (`MESURES`) est provisoire, à caler sur les modèles des goules |
 | De vrais escaliers (#64) | E4, objets | à faire |
 | La commande en ticket (#65) | E4 pour la règle, interface pour le dessin | à faire |
 | Pose libre des barricades, tourelles, objets (#66) | E4 | rien codé : chiffrage et quatre questions envoyés le 2026-12-26 |
-| Son du pistolet, pas de course | son | à fusionner à sa livraison |
+| Son du pistolet, pas de course | son | fusionné (`95e4850`) : pistolet A, `tir.wav` retiré, pas plus lents et moins forts. Sons de la mailloche et de la grenade à venir |
 | Variantes, animations et morts des goules | goules | à fusionner |
 | Lumière, destruction, vie du décor, habillage du gong et des escaliers | objets | à fusionner |
 | Accueil, interface, pause | interface (session neuve) | à fusionner |

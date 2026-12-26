@@ -45,6 +45,10 @@ recharge-chasse-a : rechargement de fusil de chasse à deux canons (montage) : o
     Rack.mp3, First Shell.mp3 et Subsequent Shells.mp3, zer0_sol, https://opengameart.org/content/shotgun-reload-sound-effects
 recharge-chasse-b : le même geste, autres prises (montage), candidat B
     « shotgun sounds », lensflare8642, https://freesound.org/people/lensflare8642/sounds/145209/
+recharge-assaut-a : rechargement de fusil d'assaut (montage) : chargeur ôté, chargeur mis, culasse
+    « Ballisong Click », supersound23, https://freesound.org/people/supersound23/sounds/431533/
+    « shotgun sounds », lensflare8642, https://freesound.org/people/lensflare8642/sounds/145209/
+    Rack.mp3, zer0_sol, https://opengameart.org/content/shotgun-reload-sound-effects
 pas-pierre-a : pas, pierre
     « paving_17c_boots_run.wav », sturmankin, https://freesound.org/people/sturmankin/sounds/273116/
 pas-bois-a : pas, bois

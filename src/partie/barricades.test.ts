@@ -292,7 +292,7 @@ test('C22, C25 : une balle traverse une barricade debout et touche l’ennemi de
   // Le joueur, l'ennemi et la barricade sont alignés : la balle doit la traverser.
   expect(Math.abs(partie.etat.ennemis[0]!.z)).toBeLessThan(0.5)
   avancer(partie, 1, { ...viser(partie), tir: true })
-  expect(partie.etat.evenements.map((e) => e.type)).toEqual(['tir'])
+  expect(partie.etat.evenements.map((e) => e.type)).toEqual(['tir', 'touche'])
   expect(partie.etat.ennemis[0]!).toMatchObject({ touche: true })
   expect(partie.etat.ennemis[0]!.vie).toBeLessThan(vie)
   for (let n = 0; n < 600 && partie.etat.compteurs.tues === 0; n++) avancer(partie, 1, { ...viser(partie), tir: n % 2 === 0 })

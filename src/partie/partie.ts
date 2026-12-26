@@ -7,11 +7,12 @@ import { ARMES, PART_BOITE, creerArme, type EtatArme, type NomArme } from './arm
 import { DEPLACEMENT, acceleration, versVitesse, vitesseDeSaut } from './deplacement.ts'
 import { DIFFICULTES, type Difficulte } from './difficulte.ts'
 import type { Cause, Journal } from './journal.ts'
-import { DERNIERS, barrer, creerEnnemis, type Barricade, type Depart, type EtatEnnemi, type TypeEnnemi } from './ennemis.ts'
+import { DERNIERS, TYPES, barrer, creerEnnemis, type Barricade, type Depart, type EtatEnnemi, type TypeEnnemi } from './ennemis.ts'
 import { creerNavigation } from './navigation.ts'
 import { PAS, creerHasard, enPas } from './pas.ts'
 import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, creerPhysique, type Triplet } from './physique.ts'
 import { PAS_INTERMEDE, creerVagues } from './vagues.ts'
+import type { Zone } from './zones.ts'
 
 export { PAS } from './pas.ts'
 export { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR } from './physique.ts'
@@ -89,7 +90,8 @@ export type Evenement =
   | { /** Une barricade est posée sur cet emplacement, ou réparée : son prix est retiré. */ type: 'pose' | 'reparation'; emplacement: string; prix: number }
   | { /** Cet ennemi (son `id`) frappe la barricade de cet emplacement : ces points sont retirés à sa solidité. */ type: 'frappe'; emplacement: string; ennemi: number; degats: number }
   | { /** La barricade ou le cassable de cet emplacement est détruit. */ type: 'chute'; emplacement: string }
-  | { /** Cet ennemi (son `id`) meurt en ce point, les pieds au sol : pour son animation et son râle. */ type: 'mort'; ennemi: number; sorte: TypeEnnemi; point: Triplet; cause: Exclude<Cause, 'ennemi'> }
+  | { /** Cet ennemi (son `id`) meurt en ce point, les pieds au sol : pour son animation et son râle. */ type: 'mort'; ennemi: number; sorte: TypeEnnemi; point: Triplet; cause: Exclude<Cause, 'ennemi'>; /** Où il a été touché ; null pour une explosion. */ zone: Zone | null; /** D'où vient ce qui le tue : vecteur unitaire, dans le sens du coup. */ direction: Triplet }
+  | { /** Une balle, un plomb ou un coup atteint cet ennemi (son `id`), mortel ou non : ces points lui sont retirés. Précède son événement `mort`. */ type: 'touche'; ennemi: number; sorte: TypeEnnemi; zone: Zone; point: Triplet; direction: Triplet; degats: number; cause: 'balle' | 'coup' }
   | { /** Un bidon est allumé : il donne son signal, puis explose. */ type: 'allumage'; bidon: string }
   | { /** Un bidon explose en ce point : ces points sont retirés à l'armure et à la vie du joueur, 0 s'il n'est pas atteint. */ type: 'explosion'; bidon: string; point: Triplet; rayon: number; degats: number }
 
@@ -371,9 +373,9 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   for (const rang of bidons.keys()) physique.barricade(emplacements.length + rang, true)
 
   /** Un ennemi tué : son gain, et peut-être une boîte de munitions là où il est mort. */
-  function tuer({ id, type, corps }: { id: number; type: TypeEnnemi; corps: { x: number; z: number; pieds: number } }, cause: Exclude<Cause, 'ennemi'>) {
+  function tuer({ id, type, corps }: { id: number; type: TypeEnnemi; corps: { x: number; z: number; pieds: number } }, cause: Exclude<Cause, 'ennemi'>, zone: Zone | null, direction: Triplet) {
     etat.compteurs.tues++
-    etat.evenements.push({ type: 'mort', ennemi: id, sorte: type, point: [corps.x, corps.pieds, corps.z], cause })
+    etat.evenements.push({ type: 'mort', ennemi: id, sorte: type, point: [corps.x, corps.pieds, corps.z], cause, zone, direction })
     morts = [...morts.slice(-1), etat.pas]
     gagner(difficulte.ennemis[type].gain)
     // Munitions lâchées : par tirage à graine, et seulement si le joueur porte une arme payante. La boîte reste où l'ennemi est mort.
@@ -438,7 +440,11 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       return obstacle === null || obstacle >= distance - 0.05
     }
     const auPlusPres = ({ centre: c, taille }: Volume) => c.map((v, axe) => Math.min(Math.max(centre[axe]!, v - taille[axe]! / 2), v + taille[axe]! / 2)) as Triplet
-    for (const mort of ennemis.souffler(degats, atteint)) tuer(mort, 'explosion')
+    for (const mort of ennemis.souffler(degats, atteint)) {
+      const vers: Triplet = [mort.corps.x - centre[0], mort.corps.pieds + TYPES[mort.type].hauteur / 2 - centre[1], mort.corps.z - centre[2]]
+      const l = Math.hypot(...vers) || 1
+      tuer(mort, 'explosion', null, [vers[0] / l, vers[1] / l, vers[2] / l])
+    }
     etat.ennemis = ennemis.etat()
     const touche = atteint([etat.joueur.x, etat.joueur.pieds + HAUTEUR_JOUEUR / 2, etat.joueur.z])
     // Le signal du bidon a duré toute sa mèche : c'est ce que l'écran a montré avant le dégât.
@@ -506,8 +512,13 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       let gong = false
       if (corpsACorps.avancer(frapper)) {
         arme.lacher()
-        const ennemi = ennemis.cogner({ ...etat.joueur, lacet }, COUP.degats)
-        if (ennemi?.mort) tuer(ennemi, 'coup')
+        const ennemi = ennemis.cogner({ ...etat.joueur, lacet, tangage }, COUP.degats)
+        if (ennemi) {
+          const { corps } = ennemi
+          const sens: Triplet = [-Math.sin(lacet), 0, -Math.cos(lacet)]
+          etat.evenements.push({ type: 'touche', ennemi: ennemi.id, sorte: ennemi.type, zone: ennemi.zone, point: [corps.x, corps.pieds + TYPES[ennemi.type].hauteur * 0.7, corps.z], direction: sens, degats: ennemi.degats, cause: 'coup' })
+          if (ennemi.mort) tuer(ennemi, 'coup', ennemi.zone, sens)
+        }
         gong = !ennemi && !!decor.gong && atteintVolume(etat.joueur, lacet, decor.gong)
         const objet = ennemi || gong ? undefined : emplacements.find(([nom, volume], rang) => decor.cassables?.[nom] && etat.emplacements[rang]!.solidite > 0 && atteintVolume(etat.joueur, lacet, volume))
         if (objet && construction.abimer(objet[0], COUP.degats)) tomber(objet[0], 'coup')
@@ -527,7 +538,11 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
           const distance = objet?.distance ?? mur
           // La balle s'arrête au premier obstacle : un ennemi devant le décor la reçoit, un ennemi derrière un mur non.
           const touche = ennemis.tirer(yeux, balle, distance ?? PORTEE, degats)
-          if (touche?.mort) tuer(touche, 'balle')
+          if (touche) {
+            const { distance: d } = touche
+            etat.evenements.push({ type: 'touche', ennemi: touche.id, sorte: touche.type, zone: touche.zone, point: [yeux[0] + balle[0] * d, yeux[1] + balle[1] * d, yeux[2] + balle[2] * d], direction: balle, degats: touche.degats, cause: 'balle' })
+            if (touche.mort) tuer(touche, 'balle', touche.zone, balle)
+          }
           if (touche || distance === null) continue
           etat.evenements.push({ type: 'impact', point: [yeux[0] + balle[0] * distance, yeux[1] + balle[1] * distance, yeux[2] + balle[2] * distance] })
           // Elle allume le bidon, ou retire ses dégâts au cassable.

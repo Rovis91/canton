@@ -277,7 +277,10 @@ test('C29 : l’explosion tue la goule et entame la brute à sa portée, blesse 
   // Sa mort est dite au pas de l'explosion, avec sa cause : l'animation et le râle partent de là.
   // La goule est le second ennemi posé (id 1) : son id et le point de ses pieds, à un pas près, pas ceux d'un autre.
   const morts = du(expose, 'mort') as Extract<Evenement, { type: 'mort' }>[]
-  expect(morts).toEqual([{ type: 'mort', ennemi: 1, sorte: 'goule', point: [expect.any(Number), 0, expect.any(Number)], cause: 'explosion' }])
+  expect(morts).toEqual([{ type: 'mort', ennemi: 1, sorte: 'goule', point: [expect.any(Number), 0, expect.any(Number)], cause: 'explosion', zone: null, direction: expect.any(Array) }])
+  // Le souffle la pousse loin du bidon.
+  const [bx, , bz] = (du(expose, 'explosion')[0] as Extract<Evenement, { type: 'explosion' }>).point
+  expect((goule.x - bx) * morts[0]!.direction[0] + (goule.z - bz) * morts[0]!.direction[2]).toBeGreaterThan(0)
   expect(Math.hypot(morts[0]!.point[0] - goule.x, morts[0]!.point[2] - goule.z)).toBeLessThan(0.1)
   expect(expose.etat.argent).toBe(argent + B.ennemis.goule.gain)
   expect(expose.etat.ennemis).toEqual([expect.objectContaining({ type: 'brute', vie: B.ennemis.brute.vie - B.bidon.degats, touche: true })])

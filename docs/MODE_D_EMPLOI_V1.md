@@ -41,8 +41,7 @@ La liste complète est dans `ETAT.md`, partie « V1 ».
 
 Rien n'est en ligne, et l'envoi lui-même n'a jamais été essayé. Il faut :
 
-1. **Changer le son du pistolet.** Tu as demandé de le garder, je l'ai gardé. Mais son auteur dit avoir retrouvé le fichier sur son ordinateur, sans preuve que l'enregistrement est à lui : le publier est un risque. Le « pistolet A », que tu as aimé, est prêt à le remplacer. D'accord : oui ou non ?
-2. Ton accord, puis ma réunion de cette version dans la branche principale.
-3. Le réglage de ton compte GitHub, pas à pas dans `docs/MISE_EN_LIGNE.md`.
+1. Ton accord, puis ma réunion de cette version dans la branche principale.
+2. Le réglage de ton compte GitHub, pas à pas dans `docs/MISE_EN_LIGNE.md`.
 
 Preuves et mesures : `docs/recherche/v1-preuves.md`.
