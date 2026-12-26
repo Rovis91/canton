@@ -31,6 +31,6 @@ Réponds par le numéro et la lettre, par exemple « 1a, 2b ».
 
 ## Ce qui n'est pas là, exprès
 
-- Pas de goule, pas de son : d'autres sessions s'en occupent. Rien n'est encore dans le jeu.
+- Pas de goule, pas de son : ils sont dans le jeu, où ce décor est maintenant en place.
 - Rien d'écrit sur les enseignes : le chinois doit d'abord être relu.
 - Pas de lampe allumée : il n'y a plus de courant.
