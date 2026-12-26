@@ -30,7 +30,7 @@
   small { color: inherit; }
   button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 
-  /* L'encre tremble, s'écaille ; le chinois est un caractère gravé, plus épais. */
+  /* L'encre tremble, s'écaille ; le chinois est un caractère gravé, un peu renforcé. */
   .encre { overflow: visible; filter: url(#encre); }
   .brosse { left: 0; top: 0; fill: var(--encre); }
   .use { mask: var(--usure); }
