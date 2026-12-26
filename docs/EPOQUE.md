@@ -294,7 +294,17 @@ Dans le jeu, toute arme arrive par le panier (§ 5). La colonne « où » dit o�
 | Pistolet-mitrailleur à crosse de bois (forme du Type 50) | armée, milice | avant (1949-59) | piste pour le « PM » de l'extension du cahier | D4 |
 | Fusil-mitrailleur à chargeur dessus (forme du ZB-26) ou à plateau (forme du DP) | poste de l'armée, quai | pendant | piste pour « l'arme lourde » de l'extension | D4 |
 | Fusil artisanal à poudre noire, un coup | un batelier, un habitant | avant (ancien) | plus nombreux que les vrais fusils dans une milice de district en 1953 | D3 |
-| Grenade à manche de bois | caisses de l'armée, entrepôt | pendant | la grenade chinoise de l'époque | D4 (résumé) |
+| **Grenade à manche de bois** (forme du « modèle 51 ») : tête cylindrique de métal, manche de bois creux, capuchon au bout, cordon à tirer dessous ; environ 25 cm ; retard d'environ 3 s | caisses de l'armée, entrepôt | pendant | fabriquée en masse pendant la guerre de Corée, quatre par soldat ; **juste** (réserves sous le tableau) | D7 |
+
+**La grenade, en détail.** Vérifiée le 2026-12-26, à la demande du porteur.
+
+- **Laquelle.** Après 1949, l'armée chinoise fixe un seul modèle à partir de ses grenades à manche d'avant : le « modèle 51 » (51式), produit en masse et envoyé au front de Corée [D7a, D7b]. Le « modèle 67 », le plus connu, date de 1967 : ses chiffres ne valent pas pour nous, même si des pages le disent « utilisé en Corée ».
+- **Forme.** Longueur : environ 25 cm [D7a]. Tête de tôle mince, manche de bois creux, capuchon de métal au bout, aucune inscription : c'est un exemplaire chinois de vers 1950, au musée australien de la guerre [D7c]. Diamètres et longueur de la tête : non trouvés, ceux du jeu sont estimés (prop.).
+- **Allumage.** On dévisse le capuchon, on tire l'anneau et son cordon, la mèche s'allume par frottement, on lance [D7c, D7d].
+- **Délai.** « Environ 3 secondes » pour le modèle 51 [D7a] ; « 3 à 4 secondes » pour les grenades chinoises et nord-coréennes de Corée [D7d]. Dans le jeu : 3,5 s depuis le cordon, dont une demi-seconde pour le geste.
+- **Effet.** Rayon mortel de 7 à 10 m [D7a], 5 à 10 yards, soit 4,5 à 9 m [D7d]. Dans le jeu : 7 m, de moins en moins fort.
+- **Portées.** Quatre par soldat, dans un sac à quatre poches [D7a] : c'est le nombre proposé pour le joueur.
+- **Réserves.** Longueur, délai et rayon du modèle 51 viennent d'un seul article ; le musée rattache la forme à un modèle russe, Wikipédia à un modèle allemand ; son usage à Canton même vers 1959 n'est pas attesté : c'est une déduction.
 
 ### Ce qui sonnait, et ne sonne plus
 
@@ -329,7 +339,7 @@ Rien n'a été fabriqué dans le quartier depuis les bombes. Voici qui y a touch
 | Soins | livrés au panier | — | bandes de toile bouillie, flacon de verre à bouchon de liège (prop.) |
 | Armure | livrée au panier | `HISTOIRE.md` : le gilet rembourré des porteurs du quai | toile matelassée (prop.) |
 | Atouts | livrés au panier | `HISTOIRE.md` : un remède, une sangle, des outils | flacon de verre, sangle de toile, outils de fer forgé (prop.) |
-| Grenade (idée) | livrée au panier | `HISTOIRE.md` : une bouteille de pétrole | bouteille de verre, pétrole, mèche de chiffon : d'époque |
+| Grenade | livrée au panier | comme les armes : prises en 1959 dans les caisses de l'armée ; le porteur a demandé la vraie grenade chinoise (2026-12-26), elle remplace la bouteille de pétrole de `HISTOIRE.md` | grenade à manche de bois (§ 4, « Les armes ») : manche patiné, tête repeinte et rouillée par endroits, cordon refait en chanvre (prop.) |
 | Tourelle (E5) | en kit | `HISTOIRE.md` : un fusil sur un affût, envoyé en pièces | **à inventer** : ce qui la fait tirer seule (§ 7) |
 | Radio (plus tard) | — | `HISTOIRE.md` : la voix des tiens | **à inventer** : plus de courant ni de piles (§ 7) |
 | L'orange | panier, cadres, bidons, chiffons | une seule couleur pour tout ce qui compte | le minium, la peinture antirouille orange des fers du quai (grue, bornes, garde-corps), dont il restait des pots au magasin (prop.) |
@@ -503,8 +513,9 @@ Lues par les agents de recherche, sauf mention « résumé » (vue seulement dan
 - D1 — https://en.wikipedia.org/wiki/Type_54_pistol ; https://zh.wikipedia.org/wiki/54式手槍
 - D2 — https://modernfirearms.net/en/assault-rifles/china-assault-rifles/type-56-eng/ ; https://modernfirearms.net/en/military-rifles/self-loading-rifles/china-self-loading-rifles/type-56-carbine/ ; https://zh.wikipedia.org/wiki/56式自動步槍 ; https://en.wikipedia.org/wiki/Type_56_assault_rifle ; https://zh.wikipedia.org/wiki/56式半自動步槍 ; https://smallarmsreview.com/?p=29723 ; https://www.awm.gov.au/collection/C236568
 - D3 — chronique d'un district du Shandong, 1953 : https://shandong-chorography.org/database/c34/section/3/article/415/index.txt ; https://en.wikipedia.org/wiki/Gun_control_in_China
-- D4 — https://en.wikipedia.org/wiki/Militia_(China) ; https://chineseposters.net/themes/peoples-militia ; https://shandong-chorography.org/database/c8a/section/1/article/501/index.txt ; https://en.wikipedia.org/wiki/Hanyang_88 ; https://en.wikipedia.org/wiki/Chiang_Kai-shek_rifle ; https://www.americanrifleman.org/content/communist-small-arms-of-the-korean-war ; grenade (résumé) : https://en.wikipedia.org/wiki/Type_67_hand_grenade
+- D4 — https://en.wikipedia.org/wiki/Militia_(China) ; https://chineseposters.net/themes/peoples-militia ; https://shandong-chorography.org/database/c8a/section/1/article/501/index.txt ; https://en.wikipedia.org/wiki/Hanyang_88 ; https://en.wikipedia.org/wiki/Chiang_Kai-shek_rifle ; https://www.americanrifleman.org/content/communist-small-arms-of-the-korean-war
 - D5 — https://chinesemartialstudies.com/2013/03/04/through-a-lens-darkly-8-butterfly-swords-dadaos-and-the-local-militias-of-guangdong-1840-vs-1940/
+- D7 — grenade à manche : (a) article d'un spécialiste militaire, repris du site de l'armée chinoise, sans références : https://news.qq.com/rain/a/20201104A0AXPN00 ; (b) série illustrée : https://photo.sina.cn/album_8_60922_32536.htm?ch=8&vt=4&hd=1 ; (c) Australian War Memorial, exemplaire fait en Chine vers 1950 : https://www.awm.gov.au/collection/C153667 ; (d) https://www.koreanwaronline.com/arms/grenchin.htm ; modèle de 1967, écarté : https://en.wikipedia.org/wiki/Type_67_hand_grenade
 - D6 — raid du 3 mars 1950 (presse, cite la chronique de la ville) : https://news.sohu.com/20060917/n245381714.shtml
 
 **Crues et canaux**
