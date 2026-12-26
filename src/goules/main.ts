@@ -12,6 +12,7 @@ import urlCreuxArmes from '../objets/modeles/armes.webp'
 import { chargerCouches, chargerLumiere } from '../style/images.ts'
 import { creerMatiere, creerOmbre } from '../style/matiere.ts'
 import { creerChute, decrireChute, formeBasse, osAuRepos, preparerChute, type Chute, type Description, type Pose, type Triplet } from './chute.ts'
+import { pousser } from './coups.ts'
 import { BOUCLES, MORT, cadence, etapeA, fondu, programme, rencontre, type Etape } from './mouvements.ts'
 
 // Tous les fichiers `goule-*.glb` du dossier : en ajouter un l'ajoute à la liste. https://vite.dev/guide/features#glob-import
@@ -258,7 +259,7 @@ function tuer() {
       rotation: os.getWorldQuaternion(new THREE.Quaternion()).multiply(modele.repos.get(nom)!.clone().invert()).toArray() as Pose['rotation'],
     }
   }
-  chute = creerChute(modele.description, poses, [0, 0, vitesse()], TIRS[element<HTMLSelectElement>('tir').value]!)
+  chute = creerChute(modele.description, poses, [0, 0, vitesse()], pousser('buste', TIRS[element<HTMLSelectElement>('tir').value]!, 0))
   for (const capsule of capsules.children) (capsule as THREE.Mesh).geometry.dispose()
   capsules.clear()
   for (const { a, b, rayon } of chute.formes()) capsules.add(new THREE.Mesh(new THREE.CapsuleGeometry(rayon, Math.max(0, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) - 2 * rayon), 2, 8), orange))

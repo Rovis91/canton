@@ -153,7 +153,7 @@ const FREIN = 1.2
 /** À partir de cet instant plus rien ne tourne : le frein a déjà presque tout arrêté, seul un avant-bras roulait encore sur lui-même. */
 const FIN_DES_TOURS = 3
 export const DELAI_CHUTE = 5
-/** La vitesse que le tir donne à la poitrine, en m/s. Valeur de goût. */
+/** La vitesse qu'un tir au buste donne à la poitrine, en m/s. Valeur de goût. */
 export const POUSSEE = 4
 // Les membres ne touchent que le sol, pas les autres membres : groupe 2, qui n'accepte que le groupe 1 (le sol).
 const MEMBRE = 0x0002_0001
@@ -170,10 +170,10 @@ export interface Pose {
 }
 
 /**
- * Fait tomber une goule depuis la pose où elle est. `elan` : la vitesse qu'elle avait (m/s) ; `tir` : le sens d'où vient la
- * poussée du tir, de longueur 1.
+ * Fait tomber une goule depuis la pose où elle est. `elan` : la vitesse qu'elle avait (m/s) ; `poussees` : celle que lui
+ * ajoute ce qui la tue, par os meneur (`pousser` de coups.ts).
  */
-export function creerChute(description: Description, poses: Record<string, Pose>, elan: Triplet, tir: Triplet) {
+export function creerChute(description: Description, poses: Record<string, Pose>, elan: Triplet, poussees: Record<string, Triplet>) {
   const monde = new RAPIER.World({ x: 0, y: -9.81, z: 0 })
   monde.timestep = PAS_CHUTE
   // Huit itérations au lieu de quatre : les articulations s'écartent moins au choc (§ B.3). Quatre itérations internes au lieu
@@ -184,7 +184,7 @@ export function creerChute(description: Description, poses: Record<string, Pose>
   const corps = new Map<string, RAPIER.RigidBody>()
   for (const { os, formes } of description.corps) {
     const { position, rotation: [x, y, z, w] } = poses[os]!
-    const vitesse = os === 'poitrine' ? elan.map((v, i) => v + tir[i]! * POUSSEE) : elan
+    const vitesse = elan.map((v, i) => v + (poussees[os]?.[i] ?? 0))
     const c = monde.createRigidBody(
       RAPIER.RigidBodyDesc.dynamic().setTranslation(...position).setRotation({ x, y, z, w }).setLinvel(vitesse[0]!, vitesse[1]!, vitesse[2]!).setLinearDamping(0.2).setAngularDamping(1),
     )

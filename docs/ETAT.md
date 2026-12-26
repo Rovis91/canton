@@ -376,7 +376,13 @@ Suivis, hors de E3 :
 - Où est la tête : le module des goules la donne à chaque image (`tetes()`), car elle se déplace de 50 cm d'une goule et d'un geste à l'autre. Mesuré : avec la place fixe de `src/partie/zones.ts`, seul un tir sur quatre visé au centre de la tête dessinée compte double. À brancher par la session de E4.
 - Mesuré le 2026-12-26 : jeu entier 13,70 Mo compressés sur 15 (13,30 avant) ; 0,1 et 0,4 % d'images en retard avec trente goules (seuil 5 %) ; glissade des pieds 0,2 m/s en course. Les fichiers des goules sont écrits en entiers (`goules_tasser.py`), un quart plus légers.
 - Décisions prises seul (réversibles) : pas de couleur orange, rousse ni blanche sur les goules (l'orange reste aux dangers et au chiffon) ; les goules `rapide` et `resistante`, refusées, ne partent plus dans le jeu.
-- À faire : réactions et morts selon la zone touchée.
+- L'ombre des plis se calcule membres écartés (`goules.py`) : calculée au garde-à-vous, elle laissait des taches noires entre les cuisses et sous les bras.
+
+**2026-12-26, suite : elles réagissent et tombent selon l'endroit touché** (même retour : « des dégâts et animations localisés », « des animations différentes en fonction de comment il meurt »). Refs #24.
+
+- Tout est dans `src/goules/coups.ts`, sans mouvement ni fichier de plus. Vivante : la tête part dans le sens du coup, le buste encaisse et se plie, l'épaule touchée recule, une jambe touchée la fait plonger. La brute bouge deux fois moins. Un tir de chasse compte pour la tête dès qu'un plomb y est.
+- Morte : tête, elle bascule en arrière ; bras, elle tourne ; jambes, elle tombe vers le tireur ; bidon ou grenade, elle est soulevée et jetée au loin. C'est toujours la physique qui fait la chute : ce qui change, c'est la partie du corps poussée.
+- Le jeu lit les événements `touche` et `mort` de la partie (zone, sens du coup). Les forces sont des valeurs de goût, toutes en tête de `coups.ts`.
 
 ## Histoire et époque
 
