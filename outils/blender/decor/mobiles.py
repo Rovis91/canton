@@ -83,7 +83,7 @@ def barricade_detruite(d):
     for k in range(11):
         n = lambda q: bruit('bad', k, q)
         l = 0.35 + 1.3 * n('l') ** 1.4
-        q = b.place(-1.0 + 2.0 * n('x'), 0.018 + 0.026 * (k % 4), 0.5 * (n('z') - 0.5), ry=90 + 50 * (n('r') - 0.5), rx=-90 + 2 * n('i'), ton=TON_NEUF - 0.08 + 0.16 * n('t'))
+        q = b.place(-1.0 + 2.0 * n('x'), 0.018 + 0.026 * (k % 4) + 0.0022 * k, 0.5 * (n('z') - 0.5), ry=90 + 50 * (n('r') - 0.5), rx=-90 + 2 * n('i'), ton=TON_NEUF - 0.08 + 0.16 * n('t'))
         debout(q, -0.12, 0.12, -l / 2, l / 2, 0, 0.032, 0.2 * n('h'), 0.14 * n('b'))
     return o
 
@@ -148,7 +148,7 @@ def mur_detruit(d):
     for k in range(10):
         n = lambda q: bruit('mdp', k, q)
         l = 0.5 + 1.2 * n('l')
-        q = b.place(-0.95 + 1.9 * n('x'), 0.07 + 0.022 * (k % 4), 0.4 * (n('z') - 0.5), ry=90 + 50 * (n('r') - 0.5), rx=-90 + 5 * (n('i') - 0.5), ton=TON_NEUF - 0.12 + 0.16 * n('t'))
+        q = b.place(-0.95 + 1.9 * n('x'), 0.07 + 0.019 * (k % 4) + 0.0018 * k, 0.4 * (n('z') - 0.5), ry=90 + 50 * (n('r') - 0.5), rx=-90 + 5 * (n('i') - 0.5), ton=TON_NEUF - 0.12 + 0.16 * n('t'))
         debout(q, -0.13, 0.13, -l / 2, l / 2, 0, 0.05, 0.16 * n('h'), 0.12 * n('b'))
     return o
 

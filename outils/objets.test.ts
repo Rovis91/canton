@@ -119,6 +119,7 @@ test('la liste rendue à la carte ne redit pas ses cassables, et laisse ses entr
   expect(rendus.map((r) => r.objet)).toContain('haut-parleur')
   for (const r of rendus) {
     expect(Object.keys(mobiles.objets), r.objet).not.toContain(r.objet)
+    expect(noms, `${r.objet} arrêterait le joueur sans se voir`).toContain(r.objet)
     expect(Math.min(...r.size), r.objet).toBeGreaterThan(0)
     if (r.objet === 'poteau') expect(r.size[0], 'un poteau penché n’arrête pas dans le vide').toBeLessThan(0.6)
   }
@@ -128,6 +129,11 @@ test('la liste rendue à la carte ne redit pas ses cassables, et laisse ses entr
       const loin = Math.hypot(...[0, 2].map((k) => Math.max(min[k]! - [x, y, z][k]!, 0, [x, y, z][k]! - min[k]! - size[k]!)))
       if (Math.abs(min[1] - y) < 1) expect(loin, `${objet} près de l’entrée ${x} ; ${z}`).toBeGreaterThanOrEqual(2.5)
     }
+})
+
+test('quatre lampes allumées dans tout le quartier, pas une de plus', () => {
+  const posees = quartier.poses.map((p) => noms[p[0]!]).filter((nom) => ['lampe-braise', 'balise', 'lampe-posee'].includes(nom!))
+  expect(posees.sort()).toEqual(['balise', 'lampe-braise', 'lampe-braise', 'lampe-posee'])
 })
 
 test('le décor et les armes tiennent le style commun', () => {

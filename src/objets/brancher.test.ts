@@ -116,6 +116,19 @@ test('la barricade en main se voit en blanc, en rouge si elle est refusée ; pos
   expect([enPlace().length, vus(scene)]).toEqual([0, avant])
 }, 60_000)
 
+test('l’horloge part de sept heures et quart à chaque partie, et sa grande aiguille des secondes avance dans le bon sens', async () => {
+  const { scene, monter } = await monde()
+  const module = await monter()
+  const tours = () => ['heures', 'minutes', 'secondes'].map((nom) => +(-scene.getObjectByName(`horloge-${nom}`)!.rotation.z / (2 * Math.PI)).toFixed(4) + 0)
+  montrer(module, depart, 1)
+  expect(tours()).toEqual([0.6042, 0.25, 0])
+  montrer(module, depart, 5 * 60)
+  expect(tours()).toEqual([0.6043, 0.2514, 0.0833])
+  module.nouvellePartie!()
+  montrer(module, depart, 1)
+  expect(tours()).toEqual([0.6042, 0.25, 0])
+}, 60_000)
+
 test('la vigie : elle regarde où la partie le dit, son claquoir presse quand on approche, elle se déplace, et détruite elle ne laisse que ses restes', async () => {
   const { scene, monter } = await monde()
   const module = await monter()
