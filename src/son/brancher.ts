@@ -76,6 +76,8 @@ export async function brancher({ decor }: { decor: Decor }) {
       attente = []
       clearTimeout(adieu)
       adieu = undefined
+      // Une difficulté changée ou la mesure lancée juste après la mort : on est toujours en pause.
+      if (enPause) tourner(false)
       suivi?.recommencer()
     },
     pause(oui: boolean) {

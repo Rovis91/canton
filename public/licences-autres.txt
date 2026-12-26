@@ -116,6 +116,9 @@ goule-base.glb : Le corps de la goule de base : maillage humain de MakeHuman, fa
     MakeHuman : Data Collection AB, Joel Palmius, Jonas Hauquier
     https://extensions.blender.org/add-ons/mpfb/
     https://github.com/makehumancommunity/mpfb2/blob/master/LICENSE.md
+Mouvements des goules : Mouvements seuls (marche, course, attente, cri, coup de griffe, frappe à deux mains, coup reçu), sans aucun corps
+    projet Mesh2Motion ; aucun auteur n'est nommé pour les mouvements (le code, non repris, est signé Scott Petrovic) ; une partie vient de Quaternius d'après le site
+    https://github.com/Mesh2Motion/mesh2motion-app, static/assets/human/animations/, état 342da14
 
 Le reste des images et des modèles (quartier, armes, matières, lumière) est fabriqué pour le jeu, sans fichier de tiers.
 

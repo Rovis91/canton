@@ -167,6 +167,8 @@ export function controler(genre: string, chemin: string) {
         continue
       }
       if (corps && lire(a.WEIGHTS_0!).some((w) => !(w.reduce((s, v) => s + v, 0) >= 0.98))) dire('des sommets ne suivent aucun os')
+      if (corps && lire(a.JOINTS_0!).some((o) => Math.max(...o) >= (json.skins?.[0]?.joints.length ?? 0))) dire('des sommets suivent un os qui n’existe pas')
+      if (corps && rangs.some(([m]) => couches[Math.round(m!)]?.[0] === 'feuille')) dire('la matière « feuille » est faite pour les plantes, pas pour un corps')
       const double = corps ? recouvrement(lum, index) : 0
       if (double > 0.02) dire(`l’uv se recouvre sur ${Math.round(100 * double)} % : deux endroits du corps partageraient la même ombre`)
       triangles += index.length / 3

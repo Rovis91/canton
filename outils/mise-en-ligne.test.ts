@@ -38,7 +38,7 @@ test.each(TEXTES)('C43 : le texte de licence de %s est joint au jeu', (_, phrase
 
 test('V7 : chaque son, modèle et mouvement de tiers du jeu a sa source dans le fichier de licences', () => {
   // Une ligne de tableau par fichier (docs/SONS.md, docs/ASSETS.md) ; l'échantillon de E3 n'entre pas dans le jeu.
-  const lignes = ['docs/SONS.md', 'docs/ASSETS.md'].flatMap((doc) => lire(doc).split(/\r?\n/)).filter((ligne) => /^\| `(src\/(jeu|goules|objets|style)\/|[a-z-]+-[a-z]\*)/.test(ligne))
+  const lignes = ['docs/SONS.md', 'docs/ASSETS.md'].flatMap((doc) => lire(doc).split(/\r?\n/)).filter((ligne) => /^\| `(src\/(jeu|goules|objets|style)\/|[a-z0-9-]+\.glb|[a-z-]+-[a-z]\*)/.test(ligne))
   const sources = lignes.flatMap((ligne) => ligne.match(/https:\/\/(freesound|opengameart|commons|extensions|github|quaternius)[^\s>|)]+/g) ?? [])
   expect(sources.length).toBeGreaterThan(40)
   expect(sources.filter((source) => !autres.includes(source))).toEqual([])

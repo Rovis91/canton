@@ -284,6 +284,10 @@ test('après la mort, le son finit sa phrase puis se tait, sans attendre d’ima
     rejouer()
     vi.advanceTimersByTime(3000)
     expect(contexte.suspend).toHaveBeenCalledTimes(1)
+    // Une autre partie préparée depuis l'écran de fin, sans la commencer : le silence vient tout de suite.
+    mourir()
+    son.nouvellePartie()
+    expect(contexte.suspend).toHaveBeenCalledTimes(2)
   } finally {
     vi.useRealTimers()
   }
