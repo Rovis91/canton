@@ -2,7 +2,8 @@
 // Aucune valeur n'est recopiée : les tests ne portent que sur l'ordre entre les valeurs des tables.
 import { expect, test } from 'vitest'
 import { ARENE } from './arene.ts'
-import { DIFFICULTES, composerVague, sansDegat, type Difficulte } from './difficulte.ts'
+import { DECORS } from './decors.ts'
+import { DIFFICULTES, composerVague, sansDegat, type Difficulte, type Vague } from './difficulte.ts'
 
 const PREREGLAGES = Object.entries(DIFFICULTES) as [string, Difficulte][]
 const ECRITES = Array.from({ length: 10 }, (_, i) => i + 1)
@@ -75,6 +76,35 @@ test('C33 : de A à C, pour chaque vague écrite, le total des points de vie des
   }
   expect(B.argentDeDepart).toBeLessThanOrEqual(A.argentDeDepart)
   expect(C.argentDeDepart).toBeLessThanOrEqual(B.argentDeDepart)
+})
+
+const { difficultes: QUARTIER, decor: { entrees } } = DECORS.xiguan
+test.for(Object.entries(QUARTIER) as [string, Difficulte][])('S19, S29, quartier, préréglage %s : quinze vagues écrites, de plus en plus dures et sans saut, et la partie se gagne à la dernière ; personne n’a tout acheté avant la vague 10', ([, d]) => {
+  expect([d.vagues.length, d.derniere]).toEqual([15, 15])
+  const points = d.vagues.map((_, i) => pointsDeVie(d, i + 1))
+  for (const [i, p] of points.entries()) if (i > 0) expect(p / points[i - 1]!, `vague ${i + 1}`).toBeGreaterThanOrEqual(1)
+  // Des vagues 10 à 15, aucune ne demande plus d'une moitié de plus que la précédente.
+  for (let i = 9; i < 15; i++) expect(points[i]! / points[i - 1]!, `vague ${i + 1}`).toBeLessThan(1.5)
+  const gains = d.vagues.slice(0, 9).reduce((s, v) => s + d.prime + v.goules * d.ennemis.goule.gain + v.brutes * d.ennemis.brute.gain, d.argentDeDepart)
+  const { chasse, assaut, mainsSures, cuirEpais, bricoleur } = d.prix
+  expect(gains).toBeLessThan(chasse + assaut + mainsSures + cuirEpais + bricoleur)
+  for (const e of d.vagues.flatMap((v) => v.entrees)) expect(entrees![e]).toBeDefined()
+})
+
+test.for(Object.entries(QUARTIER) as [string, Difficulte][])('S29, quartier, préréglage %s : les cinq dernières vagues ont chacune leur visage', ([, d]) => {
+  const [nuee, brutes, goules, sansReprise, derniere] = d.vagues.slice(10) as [Vague, Vague, Vague, Vague, Vague]
+  const part = (v: Vague) => v.brutes / (v.goules + v.brutes)
+  const arrivee = (v: Vague) => (v.goules + v.brutes) * v.cadence
+  expect(part(nuee)).toBeLessThan(0.03)
+  expect(part(brutes)).toBe(Math.max(...d.vagues.map(part)))
+  // Deux brutes de suite n'arrivent jamais du même côté : les entrées du quai ouest, de la cour et des logements hauts, puis les autres.
+  const cotes = composerVague(d, 12).ennemis.filter((e) => e.type === 'brute').map((e) => [0, 2, 6].includes(e.entree))
+  for (const [i, cote] of cotes.entries()) if (i > 0) expect(cote).not.toBe(cotes[i - 1])
+  expect([goules.brutes, goules.entrees.length]).toEqual([0, entrees!.length])
+  expect(sansReprise.goules * sansReprise.brutes).toBeGreaterThan(0)
+  expect(sansReprise.cadence).toBeLessThanOrEqual(d.vagues[8]!.cadence)
+  expect(arrivee(derniere)).toBe(Math.max(...d.vagues.map(arrivee)))
+  expect(composerVague(d, 15).ennemis.at(-1)!.type).toBe('brute')
 })
 
 test('le préréglage sans dégât ne change que les dégâts des ennemis', () => {

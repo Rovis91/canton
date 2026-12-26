@@ -26,7 +26,7 @@ Murs et tourelles, que ton cahier fait entrer « dans tous les cas », sont repo
 ## Décidé sans toi (tout se défait)
 
 - Les trois dernières goules d'une vague courent plus vite : 6 m/s au lieu des 4 que tu avais choisis. Sinon tu attendais la dernière trop longtemps.
-- La vague 10 compte 72 brutes, trois fois plus que dans l'arène : un robot caché à l'étage de l'auberge la finissait.
+- Tiens quinze vagues et la partie est gagnée. Les cinq dernières ont chacune leur visage : une nuée, des brutes des deux côtés, des goules de partout, tout sans reprise, puis la plus longue.
 - Tu commences face au quartier, dos à l'eau, et l'ouverture ne repasse pas après une mort.
 - Les caisses, charrettes et meubles t'arrêtent, comme un bloc à leur taille.
 

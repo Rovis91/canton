@@ -7,9 +7,11 @@ import { ARENE } from './arene.ts'
 import { PISTOLET } from './arme.ts'
 import { STAND_DE_TIR } from './decor.ts'
 import { DIFFICULTES, composerVague, sansDegat, type Difficulte } from './difficulte.ts'
+import { GRENADE } from '../grenade/grenade.ts'
 import { ANGLE_DE_VUE, DERNIERS, HATE, PAS_SIGNAL, TYPES, entreCentres, type TypeEnnemi } from './ennemis.ts'
 import type { Journal } from './journal.ts'
-import { COMMANDES_NEUTRES, HAUTEUR_YEUX, JOUEUR, RAYON_JOUEUR, creerPartie, type Commandes, type Options, type Partie } from './partie.ts'
+import { COMMANDES_NEUTRES, HAUTEUR_YEUX, JOUEUR, PAS_DE_VICTOIRE, RAYON_JOUEUR, creerPartie, type Commandes, type Options, type Partie } from './partie.ts'
+import { enPas } from './pas.ts'
 import { creerRobot } from './robot.ts'
 
 const { B } = DIFFICULTES
@@ -312,6 +314,71 @@ test('C14, C20 sans armure : tout dégât est précédé du signal complet du m�
   avancer(partie, 120, { avant: 1, tir: true, saut: true, ecourter: true })
   expect(partie.etat).toEqual(fin)
   partie.liberer()
+})
+
+// --- S19 (spec #68) : la victoire ---
+
+/** La partie gagnée au dernier ennemi de sa seconde vague, une goule par vague. */
+const enDeuxVagues: Difficulte = { ...avecVagues({ goules: 1, brutes: 0, entrees: [0], cadence: 1 }, { goules: 1, brutes: 0, entrees: [0], cadence: 1 }), derniere: 2 }
+
+test('S19 : au dernier ennemi de la dernière vague, prime, victoire à l’état, au journal et en événement ; puis trois secondes où l’on bouge et où rien n’arrive, et la partie s’arrête', async () => {
+  const partie = await creerPartie({ decor: ARENE, difficulte: enDeuxVagues })
+  const { etat } = partie
+  ecourter(partie)
+  while (etat.moment === 'vague' && etat.pas < 6000) tirerSurLePlusProche(partie)
+  expect(etat).toMatchObject({ vague: 1, moment: 'intermede', victoire: false, finie: false })
+  ecourter(partie)
+  const { argent } = etat
+  while (!etat.victoire && etat.pas < 12_000) tirerSurLePlusProche(partie)
+  expect(etat).toMatchObject({ vague: 2, victoire: true, finie: false, moment: 'vague', restants: 0, argent: argent + B.ennemis.goule.gain + B.prime })
+  expect(etat.evenements.slice(-2)).toEqual([{ type: 'prime', montant: B.prime }, { type: 'victoire' }])
+  expect(etat.journal).toMatchObject({ victoire: true, vagueDeMort: null })
+  expect(etat.journal.vagues).toHaveLength(2)
+  const { duree } = etat.journal.vagues[1]!
+  const { x, z } = etat.joueur
+  const suite: string[] = []
+  avancer(partie, 1, { avant: 1, ecourter: true, lancer: true })
+  for (let n = 2; n < PAS_DE_VICTOIRE; n++) {
+    avancer(partie, 1, { avant: n < 60 ? 1 : 0, ecourter: true })
+    suite.push(...etat.evenements.map((e) => e.type))
+  }
+  expect(etat).toMatchObject({ victoire: true, finie: false, vague: 2, moment: 'vague', ennemis: [] })
+  expect(Math.hypot(etat.joueur.x - x, etat.joueur.z - z)).toBeGreaterThan(1)
+  expect(suite).not.toContain('vague')
+  expect(suite).not.toContain('victoire')
+  avancer(partie, 1)
+  expect(etat).toMatchObject({ finie: true, vie: JOUEUR.vie })
+  expect(etat.journal.vagues.map((v) => v.duree)).toEqual([etat.journal.vagues[0]!.duree, duree])
+  const { pas } = etat
+  avancer(partie, 60, { avant: 1 })
+  expect(etat.pas).toBe(pas)
+  partie.liberer()
+})
+
+test('S19 : une grenade qui éclate après la victoire ne tue plus ; mourir au pas où tombe le dernier ennemi est une mort', async () => {
+  for (const avantLaFin of [false, true]) {
+    // Un joueur dont la vie tient à un souffle, une goule qui ne le blesse pas : la grenade lancée à ses pieds décide.
+    const partie = await creerPartie({ decor: ARENE, difficulte: { ...enDeuxVagues, derniere: 1 } })
+    const { etat } = partie
+    ecourter(partie)
+    while (!etat.ennemis.some((e) => Math.hypot(e.x - etat.joueur.x, e.z - etat.joueur.z) < 1.2) && etat.pas < 6000) avancer(partie, 1)
+    expect(etat.ennemis).toHaveLength(1)
+    etat.vie = 1
+    avancer(partie, 1, { lancer: true, tangage: -Math.PI / 2 })
+    avancer(partie, enPas(GRENADE.geste) + 1, { tangage: -Math.PI / 2 })
+    const eclate = () => etat.evenements.find((e) => e.type === 'explosion')
+    if (!avantLaFin) {
+      avancer(partie, enPas(GRENADE.delai - GRENADE.geste) - 60)
+      while (!etat.victoire && !eclate()) tirerSurLePlusProche(partie)
+      expect(etat.victoire).toBe(true)
+    }
+    for (let n = 0; n < enPas(GRENADE.delai) + 60 && !eclate(); n++) avancer(partie, 1)
+    const { point, degats } = eclate()!
+    expect(Math.hypot(point[0] - etat.joueur.x, point[2] - etat.joueur.z)).toBeLessThan(GRENADE.rayon / 2)
+    expect(degats > 0).toBe(avantLaFin)
+    expect(etat).toMatchObject(avantLaFin ? { victoire: false, finie: true, vie: 0, ennemis: [], journal: { victoire: false, vagueDeMort: 1 } } : { victoire: true, vie: 1, journal: { victoire: true, vagueDeMort: null } })
+    partie.liberer()
+  }
 })
 
 test('C20 : tant qu’il en reste, l’armure prend sa part de chaque coup, dans la limite de ce qu’il en reste, et la vie prend le reste ; sans armure, la vie prend tout', async () => {

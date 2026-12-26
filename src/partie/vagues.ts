@@ -51,9 +51,10 @@ export function creerVagues(etat: Etat, difficulte: Difficulte, entrees: Entree[
     },
     /** Ennemis de la vague qui attendent encore leur tour aux entrées. */
     enAttente: () => attente.length,
-    /** La vague finit au pas où son dernier ennemi meurt : l'intermède commence. Rend vrai à ce pas. */
+    /** La vague finit au pas où son dernier ennemi meurt : l'intermède commence, ou la partie est gagnée. Rend vrai à ce pas. */
     finir(): boolean {
-      if (etat.moment !== 'vague' || attente.length > 0 || etat.ennemis.length > 0) return false
+      if (etat.moment !== 'vague' || etat.victoire || attente.length > 0 || etat.ennemis.length > 0) return false
+      if (etat.vague === difficulte.derniere) return (etat.victoire = true)
       etat.moment = 'intermede'
       etat.compteARebours = PAS_INTERMEDE
       return true

@@ -103,7 +103,7 @@ export function creerRemarques(decor: Decor) {
       // Une nouvelle partie repart au pas 0 : la remarque de la précédente s'efface.
       if (enCours && etat.pas < enCours.debut) enCours = null
       if (enCours && etat.pas < enCours.debut + PAS_DE_REMARQUE) return enCours.texte
-      if (etat.finie || (enCours && etat.pas < enCours.debut + PAS_DE_REMARQUE + PAS_ENTRE_REMARQUES)) return ''
+      if (etat.finie || etat.victoire || (enCours && etat.pas < enCours.debut + PAS_DE_REMARQUE + PAS_ENTRE_REMARQUES)) return ''
       const suivante = REMARQUES.find((r) => !dites.has(r) && r.quand(etat, decor))
       if (!suivante) return ''
       dites.add(suivante)

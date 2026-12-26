@@ -9,7 +9,7 @@ import { COMMANDES_NEUTRES, JOUEUR, creerPartie, type Commandes, type Etat, type
 import { enPas } from './pas.ts'
 import { CIRCUIT, creerRobot, type Point } from './robot.ts'
 import { creerRobotJoueur, type NomRobot } from './robots.ts'
-import { LIMITES, jouerPartie } from './simulation.ts'
+import { jouerPartie, limitesDe } from './simulation.ts'
 
 async function parcourir(tours: number, circuit?: Point[], pasMax = 20_000, observer?: (commandes: Commandes, etat: Etat) => void) {
   const partie = await creerPartie({ ennemis: [] })
@@ -154,7 +154,7 @@ async function faireJouer(nom: NomRobot, options: Options, fini: (etat: Etat) =>
 }
 
 test('C8 : deux parties de l’économe, même graine et même préréglage, jusqu’à la fin de la vague 3 ou la mort : même état final, même journal ; une autre graine donne une autre partie', async () => {
-  const limites = { ...LIMITES, vague: 3 }
+  const limites = { ...limitesDe(B), vague: 3 }
   const a = await jouerPartie('econome', ARENE, B, 1, limites)
   const b = await jouerPartie('econome', ARENE, B, 1, limites)
   expect(a.etat.journal).toEqual(b.etat.journal)

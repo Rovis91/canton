@@ -516,6 +516,7 @@ function image(instant: number) {
           element('coup').classList.add('recu')
         }
         if (evenement.type === 'prime') message = { texte: `Vague finie — prime : +${evenement.montant}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'victoire') message = { texte: 'Tu as tenu', fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'livraison') message = { texte: `Livraison prise : ${enListe(evenement.articles)}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'pose')
           message = { texte: 'Barricade posée', fin: partie.etat.pas + PAS_DE_MESSAGE }
@@ -544,7 +545,7 @@ function image(instant: number) {
       }
     }
     imagePrecedente = instant
-    // Mort : la partie est finie, la souris est rendue et le panneau montre l'écran de fin.
+    // Mort ou victoire : la partie est finie, la souris est rendue et le panneau montre l'écran de fin.
     if (partie.etat.finie && enJeu) document.exitPointerLock()
     // La partie d'un robot se regarde sans panneau, jusqu'à l'écran de fin.
     if (nomRobot && partie.etat.finie) afficherMenu()
