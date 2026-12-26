@@ -58,6 +58,24 @@ try {
   await jusqua(`document.querySelector('.menu button').getAttribute('aria-disabled') === 'false'`, 'le jeu est prêt')
   assert.ok(await dire(`[...document.querySelectorAll('.scene img')].every((i) => i.complete && i.naturalWidth)`), 'une image de l’accueil manque')
 
+  // À toute forme de fenêtre, le titre et le menu tiennent à l'écran, sur le noir de la planche et jamais sur la gravure.
+  const taille = (width, height) => cmd('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false })
+  for (const [l, h] of [[1366, 768], [1280, 800], [1024, 768], [1720, 720]]) {
+    await taille(l, h)
+    await attendre(300)
+    await photo(`accueil-${l}x${h}`)
+    const cadres = await dire(`[...document.querySelectorAll('.titre, .accueil h1, .menu button, .cachet')].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom] })`)
+    assert.ok(cadres.length === 7 && cadres.every(([g, t, d, b]) => g >= 0 && t >= 0 && d <= l && b <= h), `accueil hors de l’écran en ${l} × ${h} : ${JSON.stringify(cadres)}`)
+    await dire(`document.querySelector('.scene .cote').style.visibility = 'hidden'`)
+    const nue = (await cmd('Page.captureScreenshot', { format: 'png' })).result.data
+    await dire(`document.querySelector('.scene .cote').style.visibility = ''`)
+    const [g, t, d, b] = [0, 1, 2, 3].map((i) => Math[i < 2 ? 'min' : 'max'](...cadres.map((c) => c[i])))
+    const clair = await dire(`(async () => { const i = new Image(); i.src = 'data:image/png;base64,${nue}'; await i.decode(); const x = new OffscreenCanvas(i.width, i.height).getContext('2d'); x.drawImage(i, 0, 0); const p = x.getImageData(${g}, ${t}, ${d - g}, ${b - t}).data; let n = 0; for (let k = 1; k < p.length; k += 4) n += p[k] > 90; return n / (p.length / 4) })()`)
+    assert.ok(clair < 0.01, `la gravure passe sous le menu en ${l} × ${h} : ${(clair * 100).toFixed(1)} %`)
+  }
+  await cmd('Emulation.clearDeviceMetricsOverride')
+  await attendre(300)
+
   // Un écran s'ouvre sous une souris qui ne bouge plus : la ligne choisie reste la sienne. Dès qu'elle bouge, elle choisit.
   const ligne = `document.querySelector('.menu .ici').textContent`
   const pointer = async (texte, clic) => {
@@ -134,7 +152,7 @@ try {
   await attendre(200)
   assert.equal(await dire('canton.etat.panier.paye.length'), 0, 'la commande est partie sans un appui sur Espace')
   // La molette descend et remonte, le clic droit enlève.
-  const choisie = `[...document.querySelectorAll('.liste li')].findIndex((l) => l.classList.contains('ici'))`
+  const choisie = `[...document.querySelectorAll('.liste li:not(.section)')].findIndex((l) => l.classList.contains('ici'))`
   await dire(`document.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 100 }))`)
   await jusqua(`${choisie} === 1`, 'la molette descend', 10)
   await dire(`document.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: -100 }))`)
@@ -151,13 +169,20 @@ try {
   await cle('keyUp', 'Space')
   assert.match(await dire(`document.querySelector('.message').textContent`), /Commande dans le panier/)
   await touche('KeyE')
-  assert.match(await dire(`document.querySelector('.liste li').textContent`), /payé, dans le panier/)
+  assert.match(await dire(`document.querySelector('.liste li:not(.section)').textContent`), /déjà payé/)
   for (let i = 0; i < 11; i++) { await touche('ArrowDown'); await souris('mousedown', 'button: 0') }
   await attendre(200)
   const { fin, largeur, lignes, bas } = await dire(`(() => { const t = document.querySelector('.ticket'), s = t.querySelector('.total span:last-child'); return { fin: s.offsetLeft + s.offsetWidth, largeur: t.clientWidth, lignes: t.querySelectorAll('li').length, bas: t.querySelector('.avis').offsetTop + 2 * 36 + (11 - t.querySelectorAll('li').length) * t.querySelector('li').offsetHeight } })()`)
   assert.ok(lignes > 5 && fin <= largeur, `total rogné : ${fin} pour ${largeur}, ${lignes} lignes`)
   // Le cadre imprimé finit à 744, le ticket commence à 62 : onze articles, le plus possible, et un avis de deux lignes y tiennent.
   assert.ok(lignes >= 10 && bas <= 682, `ticket trop long : ${bas} pour 682, ${lignes} lignes`)
+  // Les quatre sections et les douze articles se voient d'un coup, sans défiler ; aucune ligne ne déborde sur sa voisine.
+  const papier = await dire(`(() => { const l = document.querySelector('.liste'), o = l.querySelector('ol'); return { sections: [...l.querySelectorAll('.section b')].map((b) => b.textContent), articles: l.querySelectorAll('li:not(.section)').length, trop: o.offsetHeight - l.clientHeight, larges: [...l.querySelectorAll('strong')].filter((s) => s.scrollWidth > s.clientWidth).map((s) => s.textContent) } })()`)
+  assert.deepEqual(papier, { sections: ['Armes', 'Soins', 'Atouts', 'À construire'], articles: 12, trop: 0, larges: [] })
+  // Le trait qui entoure suit la ligne choisie, ici la dernière.
+  await attendre(300)
+  const ecart = await dire(`(() => { const [a, b] = ['.tour', '.liste .ici'].map((s) => document.querySelector(s).getBoundingClientRect()); return Math.abs(a.top + a.height / 2 - b.top - b.height / 2) })()`)
+  assert.ok(ecart < 6, `le trait n’entoure pas la ligne choisie : ${ecart}`)
   await photo('ticket')
   await touche('KeyE')
   await jusqua(`document.querySelector('.message').textContent.includes('pas payé')`, 'le ticket non payé est signalé', 60)
