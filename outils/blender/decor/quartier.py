@@ -268,7 +268,7 @@ MEUBLES = {
     ],
 }
 CASSABLES = {'tas-caisses', 'tas-caisses-abime', 'bidon', 'bidon-allume', 'cloison', 'cloison-abimee', 'palissade', 'palissade-abimee'}
-MEUBLES_NOMS = {m[0] for l in MEUBLES.values() for m in l} | {'caisses', 'etal', 'grue', 'borne', 'banian', 'arbre'}
+MEUBLES_NOMS = {m[0] for l in MEUBLES.values() for m in l} | {'breche-a', 'breche-b', 'caisses', 'etal', 'grue', 'borne', 'banian', 'arbre'}
 PLANTES = {'herbe', 'fougere', 'mousse-fougeres', 'arbuste', 'bambou'}
 VIDE = (49, 50, 71, 73)                                         # le vide de la mezzanine
 
@@ -316,6 +316,52 @@ def verdure(creves):
     return P, zones
 
 
+# Les grandes baies que le souffle a élargies : leur rang dans BAIES, et le bout (0 : début, 1 : fin) où le mur s'est effondré. Le reste des baies
+# sont des portes : un battant arraché gît devant. Jamais aux quatre barricades (OUVERTURES, src/partie/xiguan.ts), qui ont besoin de leur largeur.
+SOUFFLEES = {0: 0, 5: 0, 8: 0, 10: 1, 13: 0, 15: 1, 17: 0, 20: 1}
+PORTES = (2, 3, 6, 11, 12, 16, 18, 19)
+
+
+def decombres(murs, creves, occupe):
+    """Rien ne manque sans raison : sous chaque toit crevé sa charpente, dans chaque mur ouvert ses briques, au pied des murs leur enduit.
+    occupe(x, z, rayon, y) : un objet est déjà là."""
+    P = []
+    pose = lambda objet, x, y, z, cap=0, etire=(1, 1, 1), peinture=None: P.append(Pose(objet, round(x, 3), y, round(z, 3), cap, etire, peinture, None, None))
+    for k, (x, z, toit) in enumerate(creves):
+        pose('chute-toit', x - 0.2, sol_sous(x, z, toit), z, 90 * int(4 * bruit('ct', k)))
+    for k, bout in SOUFFLEES.items():
+        axe, place, a, b, y = BAIES[k]
+        u = (a, b)[bout] + (0.1 if bout == 0 else -0.1)
+        # le modèle s'étend vers +x depuis le montant : on le tourne vers l'intérieur de la baie
+        cap = (0 if bout == 0 else 180) + (0 if axe == 'x' else -90)
+        pose('breche-a' if k % 2 else 'breche-b', *((u, y, place) if axe == 'x' else (place, y, u)), cap)
+        if not occupe(*((u, place + 2.2) if axe == 'x' else (place + 2.2, u)), 1.3, y):
+            m = (a + b) / 2 + 0.6 * (1 if bout == 0 else -1)
+            pose('pan-tombe', *((m, y, place + 2.2) if axe == 'x' else (place + 2.2, y, m)), 360 * bruit('pan', k), (1, 1, 1), 'ciment')
+        for e, dist in ((1, 1.9), (-1, 2.3)):                # ce qui a roulé, de part et d'autre du mur
+            w, m = place + e * dist, u + (0.9 if bout == 0 else -0.9)
+            pose('briques-a' if (k + e) % 4 < 2 else 'briques-b', *((m, y, w) if axe == 'x' else (w, y, m)), 90 * int(4 * bruit('br', k, e)))
+    for k in PORTES:
+        axe, place, a, b, y = BAIES[k]
+        s, m = 1 if bruit('po', k) < 0.5 else -1, a + (b - a) * (0.3 + 0.4 * bruit('pm', k))
+        x, z = (m, place + 1.7 * s) if axe == 'x' else (place + 1.7 * s, m)
+        if not occupe(x, z, 1.0, y):
+            pose('vantail', x, y, z, 360 * bruit('pc', k))
+    for p in murs:                                           # au pied des murs pleins, dedans surtout ; dehors la pluie et les pas en ont emporté
+        if not p.objet.startswith(('mur-', 'etage-')) or not p.objet.endswith(('-4', '-jour', '-volets', '-verres')) or p.bloc == 'pourtour':
+            continue
+        a = math.radians(p.cap)
+        for s, part in ((-1, 0.7), (1, 0.3)):
+            if bruit('pi', p.objet, p.x, p.z, s) > part or (s > 0 and p.y > 1):
+                continue
+            x, z = p.x + 0.24 * s * math.sin(a), p.z + 0.24 * s * math.cos(a)
+            pose('pied-mur-a' if bruit('pa', p.x, p.z, s) < 0.5 else 'pied-mur-b', x, p.y, z, p.cap + (0 if s > 0 else 180), (p.etire[0], 1, 1), 'ivoire' if s < 0 else p.peinture)
+    for p in murs:                                           # les plafonds des étages, sous leurs lattes, là où le plancher existe
+        if p.objet == 'toit-latte' and sol_sous(p.x, p.z, p.y) == ETAGE and bruit('pl', p.x, p.z) < 0.55:
+            pose('platras-a' if bruit('pq', p.x, p.z) < 0.5 else 'platras-b', p.x, ETAGE, p.z, 90 * int(4 * bruit('pr', p.x, p.z)))
+    return P
+
+
 def tout():
     """Toutes les poses du quartier, et les zones de verdure."""
     P, creves = structure()
@@ -326,6 +372,9 @@ def tout():
             if objet == 'seuil-bol':
                 x, z = muree.x + 0.32, muree.z + 0.2
             P.append(Pose(objet, x, y[0] if y else 0.0, z, cap, (e, 1, 1) if objet == 'auvent' else (1, 1, 1), None, 'panier' if objet == 'appui-panier' else None, lieu))
+    places = [(p.x, p.z, p.y) for p in P if p.objet in MEUBLES_NOMS]
+    occupe = lambda x, z, r, y: any(abs(h - y) < 1 and math.hypot(x - a, z - b) < r + 0.7 for a, b, h in places)
+    P += decombres(P, creves, occupe)
     V, zones = verdure(creves)
     return P + V, zones
 

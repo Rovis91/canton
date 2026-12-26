@@ -28,6 +28,8 @@ export interface Quartier {
   /** Par où le soleil entre : centre de l'ouverture, ses deux demi-côtés (×3), longueur au plus, force de 0 à 1, hauteur du sol. */
   rayons: number[][]
   objets: Record<string, { triangles: number; volumes: Volume[] }>
+  /** Rang de la première pose des papiers (affiches, avis, peintures murales) : ils sont à la fin, dans un lot à part. */
+  papiers: number
   /** Rang de l'objet ; x, y, z ; cap ; étirement ×3 ; rang de la teinte de l'enduit ; rectangle de lumière (x, y, largeur, hauteur, de 0 à 1). */
   poses: number[][]
   fiches: Fiche[]
