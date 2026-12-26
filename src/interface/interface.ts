@@ -22,7 +22,7 @@ export interface Reglages {
 export interface Prise {
   /** Les réglages en cours, relus à chaque affichage. */
   reglages: Readonly<Reglages>
-  difficultes: Record<string, { nom: string }>
+  difficultes: Record<string, { nom: string; derniere?: number }>
   regler<Nom extends keyof Reglages>(nom: Nom, valeur: Reglages[Nom]): void
   /** « Jouer », « Reprendre » ou « Rejouer », dans le geste du joueur : la souris peut être capturée. */
   jouer(): void
@@ -32,6 +32,8 @@ export interface Prise {
   outils: HTMLElement
 }
 export interface Bilan {
+  /** Toutes les vagues sont tenues : l'écran de fin est celui de la victoire. */
+  victoire: boolean
   vague: number
   secondes: number
   tues: number
@@ -106,7 +108,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   let racine: Racine | null = null
   let ecran: Ecran | null = null
   let ouvertA = 0
-  let bilan: Bilan = { vague: 0, secondes: 0, tues: 0 }
+  let bilan: Bilan = { victoire: false, vague: 0, secondes: 0, tues: 0 }
   let pret = { oui: false, texte: 'Chargement…' }
 
   const img = (nom: string, x: number, y: number, h: number) => `<img class="p" alt="" src="${url(nom)}" style="left:${x}px;top:${y}px;height:${h}px">`
@@ -120,12 +122,17 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   const usure = `<div class="p papier"></div><div class="p ecaille"></div>`
   const composer = (fond: string, gauche: string, droite: string) => `${fond}<div class="p cote">${gauche}</div>${usure}<div class="p cote droite">${droite}</div>`
 
+  /** « sur 15 », quand la partie a une dernière vague. */
+  const surCombien = () => (difficultes[reglages.difficulte]?.derniere ? ` sur ${difficultes[reglages.difficulte]!.derniere}` : '')
+  /** Une goule à terre, couchée sur le côté. */
+  const tombee = (nom: string, x: number, y: number, h: number) => `<div class="p" style="left:${x}px;top:${y}px;transform:rotate(90deg);transform-origin:0 0">${img(nom, 0, 0, h)}</div>`
+
   const DESSINS: Record<Ecran, () => string> = {
     accueil: () => composer(`${lieu('lieu-quartier', 'height:818px')}<div class="p ciel"></div>`, `${img('gravure-goule-traine', 800, 560, 600)}${img('gravure-brute', 690, 420, 700)}${img('gravure-goule-bras', 640, 640, 620)}${img('gravure-sonneur', -190, 110, 1330)}<div class="p encre use colonne" lang="zh-Hant" aria-hidden="true">你被選為敲鑼人</div>`,
       enseigne('廣州', 'CANTON') + panneau(1062, 160, 640, 760, -0.8, `<h1 class="p use" style="${boite(74, 112, 500, 110)}">Vous avez été désigné comme le sonneur.</h1>${menuVide(66, 236, 508)}`)),
     pause: () => composer(`${lieu('lieu-grue', 'height:100%;opacity:.8')}`, img('gravure-sonneur-dos', 80, 110, 1180), enseigne('暫停', 'PAUSE') + panneau(1062, 260, 640, 560, 0.7, menuVide(66, 76, 508))),
-    fin: () => composer(`${lieu('lieu-quartier', 'height:818px')}<div class="p ciel"></div>`, `${img('gravure-goule-bras', 60, 520, 640)}${img('gravure-goule-traine', 640, 540, 620)}${img('gravure-brute', 230, 250, 900)}${img('gravure-goule-griffe', 20, 620, 560)}`,
-      enseigne('廣州', 'CANTON') + panneau(1062, 160, 640, 760, -0.8, `<h1 class="p use" style="${boite(74, 104, 500, 60)}">Le quartier s’est tu.</h1><p class="p encre use bilan" style="${boite(74, 176, 500, 200)}">${zh(`第${chiffresChinois(bilan.vague)}波`)}<b>Vague ${bilan.vague}</b><span class="main">${Math.floor(bilan.secondes / 60)} min ${bilan.secondes % 60} s, ${bilan.tues} goule${bilan.tues > 1 ? 's abattues' : ' abattue'}</span></p>${menuVide(66, 372, 508)}`)),
+    fin: () => composer(`${lieu('lieu-quartier', 'height:818px')}<div class="p ciel"></div>`, bilan.victoire ? `${tombee('gravure-brute', 1010, 800, 620)}${img('gravure-sonneur', -60, 60, 1330)}${tombee('gravure-goule-traine', 520, 900, 480)}` : `${img('gravure-goule-bras', 60, 520, 640)}${img('gravure-goule-traine', 640, 540, 620)}${img('gravure-brute', 230, 250, 900)}${img('gravure-goule-griffe', 20, 620, 560)}`,
+      enseigne('廣州', 'CANTON') + panneau(1062, 160, 640, 760, -0.8, `<h1 class="p use" style="${boite(74, 104, 500, 60)}">${bilan.victoire ? 'Tu as tenu.' : 'Le quartier s’est tu.'}</h1><p class="p encre use bilan" style="${boite(74, 176, 512, 200)}">${zh(`第${chiffresChinois(bilan.vague)}波`)}<b>Vague ${bilan.vague}<small>${surCombien()}</small></b><span class="main">${Math.floor(bilan.secondes / 60)} min ${bilan.secondes % 60} s, ${bilan.tues} goule${bilan.tues > 1 ? 's abattues' : ' abattue'}</span></p>${menuVide(66, 372, 508)}`)),
     reglages: () => composer('', `<div class="p portrait">${img('gravure-portrait-sonneur', -160, 30, 1130)}</div>`, enseigne('廣州', 'CANTON') + panneau(762, 210, 940, 660, -0.6, titre('Réglages', '設置', 66) + menuVide(66, 172, 808))),
     touches: () => composer('', img('gravure-haleuse', -170, 60, 1080), enseigne('廣州', 'CANTON') + panneau(762, 40, 940, 1000, 0.5, `${titre('Les touches', '按鍵', 58)}<ul class="p touches encre use" style="${boite(78, 152, 784, 660)}">${TOUCHES.map(([touche, action, chinois]) => `<li><b>${touche}</b><span class="main">${action}</span>${zh(chinois)}</li>`).join('')}</ul>${menuVide(66, 808, 808)}`)),
   }
@@ -363,7 +370,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   })
   // Finie, elle s’en va : cachée, elle se rejouerait au retour de la pause.
   $('.annonce').addEventListener('animationend', () => $('.annonce').replaceChildren())
-  function dessinerJeu({ vie, vieMax, armure, argent, arme, kits, atouts, reserveDeGrenades }: Etat) {
+  function dessinerJeu({ vie, vieMax, armure, argent, arme, kits, atouts, reserveDeGrenades, apercu }: Etat) {
     const pleins = Math.ceil((vie / vieMax) * 10)
     siChange('batons', String(pleins), () => {
       $('.vie').innerHTML = batons(10, pleins, 72, 26)
@@ -379,14 +386,19 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     const { nom, balles, reserve } = arme.portees[arme.enMain]!
     const recharge = arme.recharge > 0
     const montrees = recharge ? 0 : balles
-    siChange('balles', `${nom} ${montrees}`, () => {
+    // Un kit en main prend la place de l'arme : son signe, et combien il en reste.
+    siChange('balles', apercu ? 'kit' : `${nom} ${montrees}`, () => {
+      $('.balles').classList.toggle('kit', !!apercu)
+      if (apercu) return void ($('.balles').innerHTML = PLANCHES)
       const { chargeur } = ARMES[nom]
       const serre = chargeur > 8
       $('.balles').style.gridTemplateColumns = `repeat(${serre ? 10 : 4},auto)`
       $('.balles').innerHTML = Array.from({ length: chargeur }, (_, i) => cartouche(serre ? 40 : 62, i < montrees)).join('')
     })
-    compteur('chargeur', `${recharge ? '…' : balles}<small> / ${reserve === Infinity ? '∞' : reserve}</small>`, recharge ? 'Rechargement' : `${NOMS[nom]} : ${balles} balles`)
-    siChange('vide', String(!recharge && balles === 0), () => $('.coin.droit').classList.toggle('vide', !recharge && balles === 0))
+    if (apercu) compteur('chargeur', String(kits), `Kit en main, ${kits} en poche`)
+    else compteur('chargeur', `${recharge ? '…' : balles}<small> / ${reserve === Infinity ? '∞' : reserve}</small>`, recharge ? 'Rechargement' : `${NOMS[nom]} : ${balles} balles`)
+    const vide = !apercu && !recharge && balles === 0
+    siChange('vide', String(vide), () => $('.coin.droit').classList.toggle('vide', vide))
     siChange('avoirs', JSON.stringify([kits, atouts, reserveDeGrenades]), () => {
       $('.avoirs').innerHTML = `${atouts.map((a) => `<span class="atout" role="img" aria-label="${NOMS[a]}" title="${NOMS[a]}">${zh(SCEAUX[a])}</span>`).join('')}${kits ? `<span class="kits" role="img" aria-label="Kits : ${kits}">${PLANCHES}<b>${kits}</b></span>` : ''}${reserveDeGrenades ? `<span class="kits" role="img" aria-label="Grenades : ${reserveDeGrenades}">${GRENADE}<b>${reserveDeGrenades}</b></span>` : ''}`
     })
@@ -431,7 +443,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     evenement(evenement, { liste }) {
       if (evenement.type === 'vague') {
         const annonce = $('.annonce')
-        annonce.innerHTML = `<div class="use">${brosse(600, 330, 83)}<b class="p encre" aria-label="Vague ${evenement.numero}">${evenement.numero}</b>${zh(`第${chiffresChinois(evenement.numero)}波`)}</div>`
+        annonce.innerHTML = `<div class="use">${brosse(600, 330, 83)}<b class="p encre" aria-label="Vague ${evenement.numero}${surCombien()}">${evenement.numero}<small>${surCombien()}</small></b>${zh(`第${chiffresChinois(evenement.numero)}波`)}</div>`
       }
       if (evenement.type === 'refus' && commande && liste) commande.avis = refus(evenement.article, evenement.raison, liste)
       if (evenement.type === 'commande') envoyer(evenement.lignes)

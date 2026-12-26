@@ -194,11 +194,11 @@ const emplacementALEcran = (nom: string) => decor.aLEcran?.emplacements[nom] ?? 
 const enListe = (articles: Article[]) => [...new Set(articles)].map((nom) => `${NOMS[nom]}${articles.filter((a) => a === nom).length > 1 ? ` × ${articles.filter((a) => a === nom).length}` : ''}`).join(', ')
 // Le menu : accueil avant le premier pas, écran de fin quand la partie est finie, pause entre les deux.
 function afficherMenu() {
-  const { pas, finie, vague, compteurs } = partie.etat
+  const { pas, finie, victoire, vague, compteurs } = partie.etat
   const secondes = Math.floor(pas * PAS)
   // Échap pendant l'ouverture met en pause : on n'est déjà plus à l'accueil.
   const accueil = pas === 0 && !(ouverture && (ouverture.etape === 'cable' || ouverture.depuis))
-  if (finie) ihm.menu('fin', { vague, secondes, tues: compteurs.tues })
+  if (finie) ihm.menu('fin', { victoire, vague, secondes, tues: compteurs.tues })
   else ihm.menu(accueil ? 'accueil' : 'pause')
   element('temps').textContent = accueil ? '' : `Temps joué : ${secondes} s — Replacements : ${compteurs.replacements} — Retours au départ : ${compteurs.sorties}`
   garder(false)

@@ -74,9 +74,10 @@
 
   h1 { font-size: 42px; line-height: 1.14; font-weight: 700; }
   h2 { font-size: 58px; line-height: 1.14; font-weight: 700; white-space: nowrap; }
-  .bilan { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 24px; align-content: start; }
-  .bilan .zh { font-size: 66px; }
-  .bilan b { font-size: 44px; }
+  .bilan { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 18px; align-content: start; }
+  .bilan .zh { font-size: 52px; }
+  .bilan b { font-size: 40px; white-space: pre; }
+  .bilan small { font-size: .6em; }
   .bilan .main { grid-column: 1 / -1; font-size: 24px; line-height: 52px; }
 
   /* --- Les menus : la ligne en cours est un coup de brosse --- */
@@ -161,6 +162,7 @@
   .hud b { font-weight: 700; white-space: nowrap; }
   .hud b small { font-size: .46em; font-weight: 600; }
   .balles { display: grid; gap: 6px; }
+  .balles.kit svg { width: 136px; height: 136px; }
   .basse b[data-c="vie"], .basse .vie, .vide b { color: #f08a4a; }
   /* Sans armure, l'argent prend sa place. */
   .nue .armure { display: none; }
@@ -172,6 +174,7 @@
   .annonce { position: absolute; left: 50%; top: calc(70px * var(--e)); width: 600px; height: 330px; transform: translateX(-50%) scale(var(--e)); transform-origin: 50% 0; }
   .annonce .use { position: absolute; inset: 0; animation: annonce 4s forwards; }
   .annonce b { inset: 6px 70px auto 0; font-size: 230px; line-height: 230px; text-align: center; }
+  .annonce small { font-size: 56px; white-space: pre; }
   .annonce .zh { position: absolute; inset: 236px 70px auto 0; font-size: 56px; letter-spacing: 14px; text-align: center; }
 
   /* Les phrases du jeu : une bande d'encre aux bouts déchirés. */
