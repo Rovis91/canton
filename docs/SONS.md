@@ -4,7 +4,6 @@ Chaque son du jeu, avec sa source et sa licence, relue sur la page d'origine ava
 
 | Fichier | Ce que c'est | Source | Auteur | Licence | Relue le |
 |---|---|---|---|---|---|
-| `src/jeu/tir.wav` | Un coup de feu, découpé (0,5 s, mono, 48 kHz) dans l'enregistrement « 22 Magnum.wav » du lot « Gunshots » | https://opengameart.org/content/gunshots | kurt | CC0 (domaine public) ; la page indique « Copyright/Attribution Notice: None needed » | 2026-12-23 |
 
 ## Tirs candidats de l'échantillon (E3)
 
@@ -23,13 +22,13 @@ Réserves, à dire au porteur :
 
 - **Origine.** Le site des auteurs (freefirearmsfx.com, puis une page de stillnorthmedia.com) est fermé. La phrase de licence n'a été lue que sur la page OpenGameArt, déposée le 2014-03-09 par un administrateur du site, qui cite la page d'accueil de la bibliothèque et nomme les quatre auteurs. Deux copies d'époque du site d'origine existent peut-être dans la Wayback Machine, qui a refusé les lectures automatiques : `web.archive.org/web/20140918062909/http://freefirearmsfx.com/` et `web.archive.org/web/20160913053631/http://www.stillnorthmedia.com/firearm-sound-library.html`, à ouvrir à la main. La fiche de l'Internet Archive qui porte le même nom est un dépôt d'un particulier d'avril 2026 : elle ne prouve rien.
 - **Saturation.** Dans les six tirs, des échantillons touchent le plafond avant la mise à niveau (colonne « Modifications » ; deux à quatre fois plus dans la prise d'origine en stéréo 96 kHz) : le tir a saturé le micro à l'enregistrement, comme souvent de près. Cela ne se rattrape pas et se juge à l'oreille.
-- **Tir actuel du jeu.** `src/jeu/tir.wav` (première ligne de cette page) vient d'un lot dont l'auteur écrit qu'il a retrouvé les fichiers sur son ordinateur et que les armes n'étaient pas les siennes : la page affiche CC0, l'origine est douteuse (`docs/recherche/sons-v1.md` § 1.3). À remplacer avant toute mise en ligne, au plus tard à E6, par le tir que le porteur aura choisi ici.
+- **Ancien tir du jeu, retiré.** `src/jeu/tir.wav` venait du lot « Gunshots » de kurt : la page affiche CC0, l'origine est douteuse (`docs/recherche/sons-v1.md` § 1.3). Remplacé le 2026-12-26 par `tir-pistolet-a`, à la demande du porteur. L'historique du dépôt le contient encore.
 
 Écarté : le lot « gunshot-sounds » du même site, dont la page annonce CC0 mais dont le fichier joint `creativecommons.txt` dit CC-BY 3.0. Écartés aussi, pour doute sur l'origine malgré une mention CC0 : les bandes « USC Sound Effects Library » de l'Internet Archive (copies d'effets de studios de cinéma) ; détail dans `docs/recherche/sons-v1.md` § 1.3.
 
 ## Banque de sons (page d'écoute, E3)
 
-Les sons retenus par le porteur le 2026-12-25, et les deux candidats du rechargement du fusil de chasse, à trancher sur la page d'écoute (`son.html`). 76 fichiers Ogg Vorbis dans `src/son/sons/`, 1,3 Mo. Bidons, panier et crayon ont été ajoutés le 2026-12-26 pour la V1, pages relues le même jour ; le porteur ne les a pas encore entendus. Les candidats recalés sont dans l'historique de git (commit `9f9b7e9`). `outils/blender/banque-son.py` refait tous les fichiers à partir des originaux et dit, pour chacun, quel passage est pris.
+Les sons retenus par le porteur le 2026-12-25, et les deux candidats du rechargement du fusil de chasse, à trancher sur la page d'écoute (`son.html`). 77 fichiers Ogg Vorbis dans `src/son/sons/`, 1,3 Mo. Bidons, panier, crayon et rechargement du fusil d'assaut ont été ajoutés le 2026-12-26 pour la V1, pages relues le même jour ; le porteur ne les a pas encore entendus. Les candidats recalés sont dans l'historique de git (commit `9f9b7e9`). `outils/blender/banque-son.py` refait tous les fichiers à partir des originaux et dit, pour chacun, quel passage est pris.
 
 - **Licence.** Tout est CC0. Pour chaque son Freesound, la page donnée ci-dessous a été ouverte le 2026-12-25 : elle affiche « Creative Commons 0 » et rien d'autre. Un nom d'auteur `deleted_user_…` est celui d'un compte fermé depuis ; la page et la licence restent.
 - **D'où viennent les fichiers.** Les sons Freesound ont été pris sans compte dans FSD50K (<https://zenodo.org/records/4060432>), le jeu de données publié par Freesound, qui contient ces sons convertis en mono 44,1 kHz. Le jeu, en tant que compilation, est en CC BY 4.0 : Fonseca, Favory, Pons, Font, Serra, « FSD50K: an open dataset of human-labeled sound events », 2020. L'archive de The Free Firearm Sound Library est celle décrite plus haut. Le lot de zer0_sol (`shotgunsounds.zip`) vient de sa page OpenGameArt, qui dit : « Feel free to use these sounds without attribution » ; le zip ne contient aucun fichier de licence.
@@ -43,6 +42,7 @@ Les sons retenus par le porteur le 2026-12-25, et les deux candidats du recharge
 | `recharge-pistolet-a*` | rechargement de pistolet (montage) | 1 | « Ballisong Click », supersound23, <https://freesound.org/people/supersound23/sounds/431533/> ; « shotgun sounds », lensflare8642, <https://freesound.org/people/lensflare8642/sounds/145209/> | CC0 |
 | `recharge-chasse-a*` | rechargement de fusil de chasse à deux canons (montage) : ouvrir, deux cartouches, fermer, candidat A | 1 | `Rack.mp3`, `First Shell.mp3` et `Subsequent Shells.mp3`, zer0_sol, <https://opengameart.org/content/shotgun-reload-sound-effects> | CC0 |
 | `recharge-chasse-b*` | le même geste, autres prises (montage), candidat B | 1 | « shotgun sounds », lensflare8642, <https://freesound.org/people/lensflare8642/sounds/145209/> | CC0 |
+| `recharge-assaut-a*` | rechargement de fusil d'assaut (montage) : chargeur ôté, chargeur mis, culasse | 1 | « Ballisong Click », supersound23, <https://freesound.org/people/supersound23/sounds/431533/> ; « shotgun sounds », lensflare8642, <https://freesound.org/people/lensflare8642/sounds/145209/> ; `Rack.mp3`, zer0_sol, <https://opengameart.org/content/shotgun-reload-sound-effects> | CC0 |
 | `pas-pierre-a*` | pas, pierre | 5 | « paving_17c_boots_run.wav », sturmankin, <https://freesound.org/people/sturmankin/sounds/273116/> | CC0 |
 | `pas-bois-a*` | pas, bois | 5 | « WoodType_1_Footstep_LeatherBoot.wav », monte32, <https://freesound.org/people/monte32/sounds/405112/> | CC0 |
 | `pas-eau-a*` | pas, flaque | 3 | « running through a puddle », launemax, <https://freesound.org/people/launemax/sounds/249930/> | CC0 |

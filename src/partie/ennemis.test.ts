@@ -344,7 +344,7 @@ test.for(LES_TYPES)('%s : chaque balle lui retire les dégâts du pistolet, il m
   expect(partie.etat.compteurs.tues).toBe(1)
   expect(partie.etat.ennemis).toHaveLength(0)
   // Sa mort est dite au pas où il sort du jeu : qui, quoi, où, par quoi.
-  expect(partie.etat.evenements.filter((e) => e.type === 'mort')).toEqual([{ type: 'mort', ennemi: 0, sorte: type, point: [expect.closeTo(0, 1), 0, expect.any(Number)], cause: 'balle' }])
+  expect(partie.etat.evenements.filter((e) => e.type === 'mort')).toEqual([{ type: 'mort', ennemi: 0, sorte: type, point: [expect.closeTo(0, 1), 0, expect.any(Number)], cause: 'balle', zone: expect.stringMatching(/^(buste|jambes)$/), direction: expect.any(Array) }])
   partie.liberer()
 })
 
@@ -360,7 +360,7 @@ test.for(LES_TYPES)('%s : la balle touche son corps, pas au-delà de son rayon',
     const lacet = Math.atan2(joueur.x - cible.x, joueur.z - cible.z)
     const tangage = Math.atan2(ennemis[0]!.pieds + rayon - (joueur.pieds + HAUTEUR_YEUX), auSol(joueur, cible))
     avancer(partie, 1, { lacet, tangage, tir: true })
-    expect(partie.etat.evenements.map((e) => e.type)).toEqual(touche ? ['tir'] : ['tir', 'impact'])
+    expect(partie.etat.evenements.map((e) => e.type)).toEqual(['tir', touche ? 'touche' : 'impact'])
     expect(partie.etat.ennemis[0]!.vie, `à ${part} rayon`).toBe(touche ? vie - PISTOLET.degats : vie)
     partie.liberer()
   }
@@ -374,7 +374,7 @@ test('une balle ne traverse pas un ennemi : de deux goules alignées, seule la p
   const [devant, derriere] = partie.etat.ennemis
   expect(devant).toMatchObject({ touche: true, vie: B.ennemis.goule.vie - PISTOLET.degats })
   expect(derriere).toMatchObject({ touche: false, vie: B.ennemis.goule.vie })
-  expect(partie.etat.evenements.map((e) => e.type)).toEqual(['tir'])
+  expect(partie.etat.evenements.map((e) => e.type)).toEqual(['tir', 'touche'])
   partie.liberer()
 })
 

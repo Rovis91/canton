@@ -6,10 +6,10 @@ Murs et tourelles, que ton cahier fait entrer « dans tous les cas », sont repo
 
 ## Une partie
 
-1. **L'ouverture** : trois lignes, puis tu descends le câble jusqu'au pied de la grue. Un clic passe.
+1. **L'ouverture** : une phrase, puis tu glisses le long du câble jusqu'au mur de l'entrepôt. Un clic passe, une fois la phrase lue.
 2. **Avant la première vague (45 s)** : au pied de la grue, les touches 1 à 9 écrivent ta commande. Au début, tu n'as de quoi payer qu'un kit de barricade ou des soins.
 3. **La vague** : les goules arrivent par les bords du quartier. Écarte-toi quand l'une arme son coup.
-4. **Entre deux vagues** : reviens à la grue prendre ta livraison et commander la suite. F tenue appelle la vague.
+4. **Entre deux vagues** : reviens à la grue prendre ta livraison et commander la suite. Pour appeler la vague, frappe le gong (F), à côté de la grue. F frappe aussi une goule au corps à corps.
 5. **À ta mort** : la vague atteinte, la durée, « Rejouer ».
 
 Échap met en pause : volume, souris, « Recommencer la partie ». Si l'image saccade, coche « Image allégée » ; le jeu la met aussi tout seul.
@@ -41,8 +41,7 @@ La liste complète est dans `ETAT.md`, partie « V1 ».
 
 Rien n'est en ligne, et l'envoi lui-même n'a jamais été essayé. Il faut :
 
-1. **Changer le son du pistolet.** Tu as demandé de le garder, je l'ai gardé. Mais son auteur dit avoir retrouvé le fichier sur son ordinateur, sans preuve que l'enregistrement est à lui : le publier est un risque. Le « pistolet A », que tu as aimé, est prêt à le remplacer. D'accord : oui ou non ?
-2. Ton accord, puis ma réunion de cette version dans la branche principale.
-3. Le réglage de ton compte GitHub, pas à pas dans `docs/MISE_EN_LIGNE.md`.
+1. Ton accord, puis ma réunion de cette version dans la branche principale.
+2. Le réglage de ton compte GitHub, pas à pas dans `docs/MISE_EN_LIGNE.md`.
 
 Preuves et mesures : `docs/recherche/v1-preuves.md`.

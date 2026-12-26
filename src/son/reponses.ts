@@ -9,6 +9,7 @@ export const TITRES: Record<NomSon, string> = {
   'tir-assaut': 'Tir de fusil d’assaut',
   'recharge-pistolet': 'Recharger le pistolet',
   'recharge-chasse': 'Recharger le fusil de chasse',
+  'recharge-assaut': 'Recharger le fusil d’assaut',
   'pas-pierre': 'Tes pas sur la pierre',
   'pas-bois': 'Tes pas sur le bois',
   'pas-eau': 'Tes pas dans l’eau',

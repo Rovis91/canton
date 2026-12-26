@@ -212,6 +212,13 @@ test('le fusil de chasse est plus fort que le pistolet, et tout a un écho, sauf
   for (const nom of NOMS) expect('famille' in SONS[nom], nom).toBe(!/^(fond-|vague-|rare-orage)/.test(nom))
 })
 
+test('les pas du joueur ne couvrent pas ceux des goules, sur aucun sol', () => {
+  for (const sol of ['pierre', 'bois', 'eau', 'sable'] as const) {
+    const [moi, elle] = (['joueur', 'goule'] as const).map((qui) => bruitDePas(qui, sol)).map(({ nom, plus }) => SONS[nom].niveau + plus)
+    expect(elle! - moi!, sol).toBeGreaterThanOrEqual(12)
+  }
+})
+
 test('échos : un pas et une voix en ont plus qu’un tir ; plus l’espace est grand, plus il dure ; bois et tissus l’abrègent et le baissent', () => {
   expect(ECHOS.tir).toBeGreaterThan(ECHOS.choc)
   for (const famille of ['pas', 'voix'] as const) expect(ECHOS[famille]).toBeLessThan(ECHOS.choc)

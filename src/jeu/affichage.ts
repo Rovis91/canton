@@ -8,6 +8,7 @@ import type { NomArme } from '../partie/arme.ts'
 import { HAUTEUR_YEUX, type Etat } from '../partie/partie.ts'
 import { nomCarte } from './mesure.ts'
 import type { Part } from './modules.ts'
+import { surLeCable } from './histoire.ts'
 import type { Vue } from './touches.ts'
 
 const CHAMP = 75 // champ de vision vertical, en degrés
@@ -225,6 +226,65 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   camera.add(arme)
   const PROPORTIONS: Record<NomArme, [number, number, number]> = { pistolet: [1, 1, 1], chasse: [1.5, 1, 1.5], assaut: [1, 1.3, 1.8] }
 
+  // La tyrolienne : son câble, tendu de l'autre rive au mur, et la poulie avec sa barre, tenue pendant la descente. Sans ombre :
+  // ils se voient encore quand le décor habillé a retiré la lumière.
+  const poulie = new THREE.Group()
+  const cableTendu = new THREE.Group()
+  scene.add(cableTendu)
+  if (decor.tyrolienne) {
+    const cable = decor.tyrolienne
+    const points = Array.from({ length: 41 }, (_, i) => new THREE.Vector3(...surLeCable(cable, i / 40)))
+    const acier = new THREE.MeshBasicMaterial({ color: 0x1b1d1c })
+    cableTendu.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 80, 0.025, 5), acier))
+    const scellement = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.12), acier)
+    scellement.position.set(...cable.a)
+    cableTendu.add(scellement)
+    const barre = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.62, 8), new THREE.MeshBasicMaterial({ color: 0x4a3826 }))
+    barre.rotation.z = Math.PI / 2
+    barre.position.set(0, 0.3, -0.55)
+    const etrier = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.4, 0.03), acier)
+    etrier.position.set(0, 0.5, -0.55)
+    poulie.add(barre, etrier)
+  }
+  poulie.visible = false
+  camera.add(poulie)
+
+  // Le corps à corps : une mailloche qui balaie la vue de droite à gauche, le temps du geste.
+  const mailloche = new THREE.Group()
+  const manche = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.55, 8), new THREE.MeshBasicMaterial({ color: 0x5a4630 }))
+  const tete = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.17, 14), new THREE.MeshBasicMaterial({ color: 0x8a7a60 }))
+  manche.position.y = 0.27
+  tete.position.y = 0.58
+  tete.rotation.z = Math.PI / 2
+  mailloche.add(manche, tete)
+  mailloche.visible = false
+  camera.add(mailloche)
+  const DUREE_COUP = 350
+  let finDuCoup = 0
+
+  // Le gong : un portique et un disque face au quartier, qui se balance quand on le frappe.
+  const gong = new THREE.Group()
+  let finDuGong = 0
+  const DUREE_GONG = 2500
+  const disque = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.06, 28), new THREE.MeshBasicMaterial({ color: 0x9c7434 }))
+  if (decor.gong) {
+    const { centre: [x, y, z], taille: [l, h] } = decor.gong
+    const bois = new THREE.MeshBasicMaterial({ color: 0x4a3826 })
+    for (const [large, haut, dx, dy] of [[0.14, h, -l / 2 + 0.07, 0], [0.14, h, l / 2 - 0.07, 0], [l, 0.14, 0, h / 2 - 0.07]] as const) {
+      const poutre = new THREE.Mesh(new THREE.BoxGeometry(large, haut, 0.16), bois)
+      poutre.position.set(x + dx, y + dy, z)
+      gong.add(poutre)
+    }
+    const suspendu = new THREE.Group()
+    suspendu.name = 'suspendu'
+    suspendu.position.set(x, y + h / 2 - 0.14, z)
+    disque.rotation.x = Math.PI / 2
+    disque.position.y = -0.75
+    suspendu.add(disque)
+    gong.add(suspendu)
+  }
+  scene.add(gong)
+
   // Les boîtes de munitions lâchées : des blocs créés à la demande, dans l'orange des interactions.
   const boites: THREE.Mesh[] = []
   const formeBoite = new THREE.BoxGeometry(0.45, 0.3, 0.3)
@@ -263,6 +323,8 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
         else remplacees.delete(part)
       }
       blocs.visible = !remplacees.has('blocs')
+      gong.visible = !remplacees.has('gong')
+      cableTendu.visible = !remplacees.has('tyrolienne')
       arme.visible = !remplacees.has('arme')
       if (parts.includes('lumiere')) {
         ciel.visible = soleil.visible = !oui
@@ -300,6 +362,18 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
       souffle.position.set(...point)
       souffle.userData.rayon = rayon
       finDuSouffle = performance.now() + DUREE_SOUFFLE
+    },
+    /** La poulie au-dessus des yeux, tant qu'on glisse sur le câble. */
+    montrerPoulie(oui: boolean) {
+      poulie.visible = oui && !remplacees.has('tyrolienne')
+    },
+    /** Le joueur donne un coup au corps à corps. */
+    cogner() {
+      finDuCoup = performance.now() + DUREE_COUP
+    },
+    /** Le gong vient d'être frappé : son disque se balance. */
+    sonner() {
+      finDuGong = performance.now() + DUREE_GONG
     },
     /** L'arme en main, montrée ou non ; un module qui l'habille le lit dans `ImageDuJeu.mains`. */
     montrerArme(oui: boolean) {
@@ -355,6 +429,14 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
         // Allumé, il clignote cinq fois par seconde entre le jaune du signal et le blanc.
         fut.material.color.set(bidon?.etat === 'allume' ? (Math.floor(etat.pas / 6) % 2 ? TEINTE_TOUCHE : TEINTE_SIGNAL) : TEINTE_BIDON)
       }
+      const geste = 1 - (finDuCoup - maintenant) / DUREE_COUP
+      mailloche.visible = geste < 1 && !remplacees.has('mailloche')
+      // Levée à droite, elle s'abat au milieu dans le premier tiers du geste, puis finit sa course à gauche.
+      mailloche.position.set(0.38 - 0.6 * geste, -0.42 + 0.12 * Math.sin(Math.PI * geste), -0.55)
+      mailloche.rotation.set(-0.3 - 0.7 * Math.sin(Math.PI * geste), 0, -0.9 + 2 * geste)
+      const resteDuGong = Math.max(0, (finDuGong - maintenant) / DUREE_GONG)
+      const suspendu = gong.getObjectByName('suspendu')
+      if (suspendu) suspendu.rotation.x = -0.3 * resteDuGong ** 2 * Math.sin((1 - resteDuGong) * 22)
       const resteDuSouffle = (finDuSouffle - maintenant) / DUREE_SOUFFLE
       souffle.visible = resteDuSouffle > 0
       if (souffle.visible) {
@@ -376,7 +458,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
       arme.position.z = -0.45 - (proportions[2] - 1) * 0.2
       camera.position.set(x, pieds + HAUTEUR_YEUX, z)
       // Le recul relève la vue ; viser resserre le champ ; recharger fait sortir l'arme du cadre.
-      camera.rotation.set(Math.min(Math.PI / 2, vue.tangage + (etat.arme.recul * Math.PI) / 180), vue.lacet, 0)
+      camera.rotation.set(Math.min(Math.PI / 2, vue.tangage + (etat.arme.recul * Math.PI) / 180), vue.lacet, vue.roulis ?? 0)
       camera.fov += ((etat.arme.vise ? CHAMP_VISEE : CHAMP) - camera.fov) * lissage
       arme.position.y += ((etat.arme.recharge > 0 ? -0.7 : -0.2) - arme.position.y) * lissage
       camera.updateProjectionMatrix()

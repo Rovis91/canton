@@ -2,7 +2,7 @@
 // WASD sur un clavier américain. Jamais KeyboardEvent.key.
 // https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/code
 
-export type Action = 'avancer' | 'reculer' | 'gauche' | 'droite' | 'sprint' | 'saut' | 'recharger' | 'ecourter' | 'interagir'
+export type Action = 'avancer' | 'reculer' | 'gauche' | 'droite' | 'sprint' | 'saut' | 'recharger' | 'frapper' | 'interagir'
 
 /** Touches tenues. */
 export const TOUCHES: Record<string, Action> = {
@@ -13,7 +13,7 @@ export const TOUCHES: Record<string, Action> = {
   ShiftLeft: 'sprint',
   Space: 'saut',
   KeyR: 'recharger',
-  KeyF: 'ecourter',
+  KeyF: 'frapper',
   KeyE: 'interagir',
 }
 
@@ -40,7 +40,7 @@ export function commandesClavier(tenues: ReadonlySet<string>) {
     sprint: tenue('sprint'),
     saut: tenue('saut'),
     recharger: tenue('recharger'),
-    ecourter: tenue('ecourter'),
+    frapper: tenue('frapper'),
     interagir: tenue('interagir'),
   }
 }
@@ -48,6 +48,8 @@ export function commandesClavier(tenues: ReadonlySet<string>) {
 export interface Vue {
   lacet: number
   tangage: number
+  /** La tête penchée, en radians : seulement au bout du câble. */
+  roulis?: number
 }
 
 // Radians par pixel de souris à la sensibilité 1 (spec E1).
