@@ -137,6 +137,7 @@ def poing(r, ray, y, coude):
 
 def mailloche_droite(r):
     poing(r, 0.0165, 0.0, (0.1500, -0.2600, 0.4000))
+    r.avec(**GANT).tour([(0.0, -0.0365), (0.0110, -0.0350), (0.0165, -0.0290), (0.0165, -0.0180)], 12)      # le petit doigt et le talon de la main ferment le dessous
 
 
 def grenade_droite(r):
@@ -144,11 +145,11 @@ def grenade_droite(r):
 
 
 def mailloche(r):
-    """La mailloche du sonneur : un manche de gaïac de cinquante centimètres, une tête de bois cerclée de fer, un côté bourré de chiffon pour le gong."""
+    """La mailloche du sonneur : un manche de gaïac qui finit dans le poing (le porteur : « on n'est pas censé voir le bout du bâton »), une tête de bois cerclée de fer, un côté bourré de chiffon pour le gong."""
     b = r.avec(mat='bois', teinte='noyer', ton=0.40)
-    b.tube([(0, y, 0) for y in (-0.113, -0.104, -0.092, -0.080, 0.0, 0.14, 0.30)], [0.015, 0.0195, 0.0185, 0.0155, 0.0160, 0.0150, 0.0165], 12, bouts=True)
-    for k in range(9):                                       # la prise : une tresse de chanvre, noircie par la main
-        y = -0.062 + 0.0135 * k
+    b.tube([(0, y, 0) for y in (-0.024, -0.020, 0.0, 0.14, 0.30)], [0.013, 0.0150, 0.0160, 0.0150, 0.0165], 12, bouts=True)
+    for k in range(6):                                       # la prise : une tresse de chanvre, noircie par la main
+        y = -0.006 + 0.0135 * k
         r.avec(mat='ecorce', teinte='corde', ton=0.24 + 0.05 * (k % 2)).tour([(0.0160, y - 0.0068), (0.0186, y - 0.003), (0.0186, y + 0.003), (0.0160, y + 0.0068)], 12)
     t = r.place(0, 0.345, 0, rx=90)                          # la tête, en travers : son axe suit z, la face qui frappe vers -z
     t.avec(mat='bois', teinte='noyer', ton=0.30).tour([(0.0, -0.085), (0.044, -0.085), (0.050, -0.078), (0.054, -0.02), (0.054, 0.03)], 18)
