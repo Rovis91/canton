@@ -24,8 +24,9 @@ Une seule fonction, `brancher` (`src/son/brancher.ts`), au format du contrat `sr
 | événements `coup`, `frappe`, `chute`, `pose`, `reparation` | le coup reçu ; le bois frappé, cassé, posé, à son emplacement |
 | un ennemi apparaît ; son `signal` ; sa `vie` baisse ; il vit | son cri ; **le bruit qui prévient**, même contre une barricade ; la balle ; son souffle toutes les 4 à 7 s |
 | événements `allumage`, `explosion` | la mèche, coupée par l'explosion, à la place du bidon |
-| commande au panier : `achat`, `rature` ; début et fin d'une vague | un trait de crayon ; le palan qui remonte, puis redescend, à la place du panier |
-| événements `refus`, `livraison` | deux coups secs sur du bois ; on fouille le panier |
+| événements `cordon`, `lancer`, `rebond`, `plouf`, `explosion` d'une grenade ; `etat.grenades` | le cordon et la mèche dans la main, le geste, chaque choc selon sa force, l'éclaboussure ou l'explosion ; la mèche suit la grenade et se tait quand elle ne vole plus |
+| commande au panier : `achat`, `rature`, `commande` ; début et fin d'une vague | un trait de crayon ; payée, un trait plus lent et les articles mis dans le panier ; le palan qui remonte, puis redescend, à la place du panier |
+| événements `refus`, `livraison` | deux coups secs sur du bois ; on fouille le panier, une fois descendu |
 | événement `gong` | le gong du début de vague, à sa place ; l'événement `vague` du même pas n'en ajoute pas un second |
 | événement `corpsACorps` | le geste, puis le choc sur la goule, à sa place, ou du bois sur un objet |
 | `mains` faux, la partie à son pas 0 et le joueur suspendu | la poulie de l'ouverture, puis ses pieds sur la pierre |

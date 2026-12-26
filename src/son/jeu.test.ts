@@ -211,7 +211,8 @@ test('la grenade : sa mèche part de la main, la suit, et s’éteint à l’exp
   partie.pas({ evenements: [{ type: 'cordon', grenade: 1 }] })
   expect(notes.map((n) => n.nom)).toEqual(['grenade-cordon', 'grenade-meche'])
   expect(notes[1]!.position).toBeUndefined()
-  partie.pas({ evenements: [{ type: 'lancer', grenade: 1 }, { type: 'cordon', grenade: 2 }], grenades: [vole(1, 3)] })
+  partie.pas({ evenements: [{ type: 'lancer', grenade: 1 }], grenades: [vole(1, 3)] })
+  partie.pas({ evenements: [{ type: 'cordon', grenade: 2 }] })
   const [une, deux] = joues('grenade-meche')
   expect(une).toMatchObject({ position: { x: 3, y: 1, z: 0 }, degage: true })
   expect(deux!.position).toBeUndefined()
@@ -222,9 +223,16 @@ test('la grenade : sa mèche part de la main, la suit, et s’éteint à l’exp
   partie.pas({ evenements: [{ type: 'explosion', bidon: null, grenade: 1, point: [7, 0, 0], rayon: 5, degats: 0 }], grenades: [] })
   expect([une!.arretee, deux!.arretee]).toEqual([true, undefined])
   expect(notes.at(-1)).toMatchObject({ nom: 'grenade-explosion', position: { x: 7 } })
-  partie.pas({ evenements: [{ type: 'plouf', grenade: 2, point: [0, 0, 5] }] })
+  partie.pas({ evenements: [{ type: 'lancer', grenade: 2 }, { type: 'cordon', grenade: 3 }], grenades: [vole(2, 1)] })
+  partie.pas({ evenements: [{ type: 'plouf', grenade: 2, point: [0, 0, 5] }], grenades: [] })
   expect(deux!.arretee).toBe(true)
   expect(notes.at(-1)).toMatchObject({ nom: 'grenade-plouf', position: { x: 0, y: 0, z: 5 } })
+  // Passée par-dessus les murs du pourtour : aucun événement, elle n'est juste plus là.
+  const trois = joues('grenade-meche')[2]!
+  partie.pas({ evenements: [{ type: 'lancer', grenade: 3 }], grenades: [vole(3, 1)] })
+  expect(trois.arretee).toBeUndefined()
+  partie.pas({ grenades: [] })
+  expect(trois.arretee).toBe(true)
 })
 
 test('le gong frappé sonne une fois, à sa place, même en pleine vague ; sans lui, le début de vague sonne partout', () => {
@@ -239,6 +247,9 @@ test('le gong frappé sonne une fois, à sa place, même en pleine vague ; sans 
   expect(SONS['vague-debut'].portee).toBeGreaterThanOrEqual(10)
   partie.pas({ evenements: [{ type: 'vague', numero: 2 }] })
   expect(joues('vague-debut').at(-1)!.position).toBeUndefined()
+  // Frappé juste après le compte à rebours : le premier s'arrête.
+  partie.pas({ evenements: [{ type: 'gong', point: [3, 1, 0] }] })
+  expect(joues('vague-debut').map((n) => !!n.arretee)).toEqual([true, true, true, false])
 })
 
 test('les pas du joueur : rien en l’air, rien quand il est replacé plus loin', () => {
@@ -303,8 +314,11 @@ test('l’achat refusé et la livraison prise ; sous la grue, on ne fouille le p
   partie.pas({ evenements: [{ type: 'refus', article: 'soins', raison: 'tropCher' }] })
   partie.pas({ evenements: [{ type: 'livraison', articles: ['soins'] }] })
   partie.pas({ evenements: [{ type: 'prime', montant: 1 }, { type: 'livraison', articles: ['soins'] }] })
+  // Une seconde après, il descend encore.
+  for (let i = 1; i < 60; i++) partie.pas()
+  partie.pas({ evenements: [{ type: 'livraison', articles: ['soins'] }] })
   expect(joues('achat-refuse')).toHaveLength(1)
-  expect(joues('livraison-prise').map((n) => n.dans)).toEqual([0, 3.5])
+  expect(joues('livraison-prise').map((n) => +n.dans!.toFixed(2))).toEqual([0, 3.5, 2.5])
 })
 
 test('rejouer : tout se tait, le fond repart, et la goule 0 de la nouvelle partie crie à son tour', () => {

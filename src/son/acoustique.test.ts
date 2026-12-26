@@ -97,6 +97,7 @@ test('placement : à droite, à gauche, selon le regard ; plus faible de moitié
   const mur = placer(0, SON, ICI, { x: 0, y: 1.6, z: -10 }, 1)
   expect(mur.coupure).toBeCloseTo(900)
   expect(mur.volume).toBeLessThan(pres.volume / 2)
+  expect(mur.echo).toBeLessThan(pres.echo / 2)
   expect(placer(0, SON, ICI, { x: 0, y: 1.6, z: 10 }).coupure).toBeLessThan(pres.coupure)
   // Le joueur lui-même : au milieu, entier.
   expect(placer(0, SON, ICI, undefined)).toEqual({ volume: 1, echo: 1, cote: 0, coupure: 20000 })
@@ -223,7 +224,7 @@ test('les pas du joueur ne couvrent pas ceux des goules, sur aucun sol', () => {
 })
 
 /** Le niveau de l'écho d'un bruit de près, en décibels, dans chaque dixième de seconde après lui : même échelle que `niveau`. */
-const echoDansLeTemps = (nom: 'tir-pistolet' | 'pas-pierre', zone: string) => {
+const echoDansLeTemps = (nom: 'tir-pistolet' | 'pas-pierre' | 'goule-repos' | 'barricade-coup', zone: string) => {
   const { niveau, famille } = SONS[nom]
   const endroit = { ...RUE, zone }
   const [gauche, droite] = reponse(typeEcho(endroit), 48000, suite())
@@ -242,12 +243,23 @@ test('l’écho d’un tir passe nettement au-dessus du vent dans une rue, une s
   expect(echoDansLeTemps('tir-pistolet', 'marche')[5]! - ventDe('couvert')).toBeGreaterThan(2)
   expect(echoDansLeTemps('tir-pistolet', 'atelier')[5]!).toBeLessThan(ventDe('couvert'))
   for (const zone of ['atelier', 'marche']) expect(echoDansLeTemps('pas-pierre', zone)[0]!, zone).toBeGreaterThan(ventDe('couvert'))
+  // Une goule et un choc sur le bois en ont aussi.
+  for (const nom of ['goule-repos', 'barricade-coup'] as const) for (const zone of ['atelier', 'marche']) expect(echoDansLeTemps(nom, zone)[0]!, `${nom}, ${zone}`).toBeGreaterThan(ventDe('couvert') + 6)
+  // La halle, un peu plus forte à la demande du porteur.
+  expect(TAILLES.halle.plus - TAILLES.salle.plus).toBeGreaterThanOrEqual(5)
 })
 
 test('rue, salle, halle et dehors ne se confondent pas : à un moment au moins, 6 dB séparent deux d’entre eux au-dessus du vent', () => {
   const zones = ['street_4', 'atelier', 'marche', 'quai']
   const niveaux = zones.map((zone) => echoDansLeTemps('tir-pistolet', zone).map((v) => Math.max(v, ventDe('couvert'))))
   for (const [i, a] of niveaux.entries()) for (const [j, b] of niveaux.entries()) if (i < j) expect(Math.max(...a.map((v, k) => Math.abs(v - b[k]!))), `${zones[i]} et ${zones[j]}`).toBeGreaterThan(6)
+})
+
+test('une cour répète plus vite qu’une rue, et dehors la réponse arrive tard', () => {
+  const premier = (taille: 'rue' | 'cour') => TAILLES[taille].rebonds![0]![0]
+  expect(premier('cour')).toBeLessThan(0.7 * premier('rue'))
+  expect(TAILLES.cour.rebonds!.length).toBeGreaterThan(TAILLES.rue.rebonds!.length)
+  expect(TAILLES.dehors.retard).toBeGreaterThan(0.15)
 })
 
 test('une rue et une cour renvoient le bruit coup par coup ; la halle le laisse mourir sans répéter', () => {

@@ -85,9 +85,9 @@ function monter(moteur: Moteur, contexte: AudioContext) {
       'Chaque zone de la carte a sa taille et sa matière : dur (pierre, brique, carreaux), bois, ou doux (sacs, tissus). Change-les si ça ne colle pas : tu entends aussitôt le résultat.',
       reglage('Bruit :', ...radios('quoi', [...armes, ['pas', 'tes pas'], ['goule', 'cri de goule']], bruit, (valeur) => (bruit = valeur))),
       creer('label', { className: 'reglage' }, creer('input', { type: 'checkbox', onchange: (e) => {
-        grossi = (e.target as HTMLInputElement).checked ? 4 : 1
+        grossi = (e.target as HTMLInputElement).checked ? 2 : 1
         doser()
-      } }), ' Grossir l’écho quatre fois, seulement pour mieux entendre les différences'),
+      } }), ' Grossir l’écho deux fois, seulement pour mieux entendre les différences'),
       creer('div', { className: 'zones' }, ...GROUPES.map((groupe) =>
         creer('div', {}, bouton(groupe.nom, () => jeu.partout(bruit, [groupe])), liste<Taille>(groupe, 'taille', TAILLES), liste<Matiere>(groupe, 'matiere', MATIERES)),
       )),

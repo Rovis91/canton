@@ -24,6 +24,8 @@ const EN_LAIR = 10
 const [SOUFFLE_AU_PLUS, PAS_AU_PLUS] = [40, 30]
 /** Secondes entre la mort et le bruit du corps, tant que la chute calculée ne donne pas son premier contact. */
 const CHUTE = 0.5
+/** Secondes entre la fin d'une vague et le panier posé : l'attente, puis la chaîne. */
+const DESCENTE = 3.5
 
 const matiere = (la: Endroit & { niveau?: number }): Sol => (la.nature === 'pont' || (la.niveau ?? 0) > 1 ? 'bois' : 'pierre')
 
@@ -49,6 +51,9 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
   let eau: Voix | undefined
   let poulie: Voix | undefined
   let gong: Voix | undefined
+  /** Les grenades qui ont quitté la main, et le pas où le panier touche le sol. */
+  let lancees = new Set<number>()
+  let panierEnBas = 0
   let ici: Endroit = DEHORS
   let murs: Pave[] = []
   let eaux: Pave[] = []
@@ -62,6 +67,8 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
     auSolAu = dernier = etat.pas
     recharge = { reste: 0 }
     eau = poulie = gong = undefined
+    lancees = new Set()
+    panierEnBas = 0
     murs = decor.paves.filter((p) => ['mur', 'dalle', 'travee'].includes(p.type) && !p.pente && !p.penteNord)
     eaux = (decor.dessin ?? decor.paves).filter((p) => p.type === 'eau')
     moteur.fond(true)
@@ -120,7 +127,12 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
       recharge = { reste, enMain, voix: debut ? moteur.jouer(RECHARGES[portees[enMain]!.nom], { duree: reste * PAS }) : recharge.voix }
 
       const frappes = new Set(etat.evenements.flatMap((e) => (e.type === 'touche' && e.cause === 'coup' ? [e.ennemi] : [])))
-      const [gongFrappe, vagueFinie] = (['gong', 'prime'] as const).map((type) => etat.evenements.some((e) => e.type === type))
+      const gongFrappe = etat.evenements.some((e) => e.type === 'gong')
+      if (etat.evenements.some((e) => e.type === 'prime')) panierEnBas = etat.pas + DESCENTE / PAS
+      const sonnerLeGong = (lecture?: Lecture) => {
+        gong?.arreter()
+        gong = moteur.jouer('vague-debut', lecture)
+      }
       for (const e of etat.evenements) {
         // Le palan : le panier remonte avec la commande quand la vague commence, et la rapporte quand elle finit.
         const panier = decor.pointsDAchat?.panier
@@ -131,11 +143,9 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
         else if (e.type === 'coup') moteur.jouer('joueur-touche')
         // Le gong du début de vague : partout quand le compte à rebours la lance, à sa place quand on le frappe.
         // Un seul à la fois : martelé, il prendrait les places des tirs.
-        else if (e.type === 'gong') {
-          gong?.arreter()
-          gong = moteur.jouer('vague-debut', depuis(e.point[0], e.point[1] - 1, e.point[2]))
-        } else if (e.type === 'vague') {
-          if (!gongFrappe) moteur.jouer('vague-debut')
+        else if (e.type === 'gong') sonnerLeGong(depuis(e.point[0], e.point[1] - 1, e.point[2]))
+        else if (e.type === 'vague') {
+          if (!gongFrappe) sonnerLeGong()
         } else if (e.type === 'corpsACorps') {
           moteur.jouer('geste')
           if (e.touche === 'cassable') moteur.jouer('barricade-coup', { plus: -4 })
@@ -149,19 +159,18 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
           const bidon = etat.bidons.find((b) => b.nom === e.bidon)!
           meches.set(e.bidon, moteur.jouer('bidon-meche', depuis(bidon.x, bidon.pieds, bidon.z)))
         } else if (e.type === 'explosion') {
-          meches.get(e.bidon ?? e.grenade!)?.arreter()
+          if (e.bidon) meches.get(e.bidon)?.arreter()
           moteur.jouer(e.bidon ? 'bidon-explosion' : 'grenade-explosion', depuis(e.point[0], e.point[1], e.point[2]))
         }
-        // La grenade : la mèche part de la main et suit la grenade plus bas ; perdue dans l'eau, elle s'éteint.
+        // La grenade : la mèche part de la main et suit la grenade plus bas .
         else if (e.type === 'cordon') {
           moteur.jouer('grenade-cordon')
           meches.set(e.grenade, moteur.jouer('grenade-meche'))
-        } else if (e.type === 'lancer') moteur.jouer('geste', { vitesse: 1.2 })
-        else if (e.type === 'rebond') moteur.jouer('grenade-rebond', { ...depuis(e.point[0], e.point[1] - 1, e.point[2]), plus: 20 * Math.log10(Math.max(e.force, 0.1)) })
-        else if (e.type === 'plouf') {
-          meches.get(e.grenade)?.arreter()
-          moteur.jouer('grenade-plouf', depuis(e.point[0], e.point[1] - 1, e.point[2]))
-        }
+        } else if (e.type === 'lancer') {
+          lancees.add(e.grenade)
+          moteur.jouer('geste', { vitesse: 1.2 })
+        } else if (e.type === 'rebond') moteur.jouer('grenade-rebond', { ...depuis(e.point[0], e.point[1] - 1, e.point[2]), plus: 20 * Math.log10(Math.max(e.force, 0.1)) })
+        else if (e.type === 'plouf') moteur.jouer('grenade-plouf', depuis(e.point[0], e.point[1] - 1, e.point[2]))
         // La commande : un trait de crayon par article écrit ou rayé ; payée, on signe et on met le tout dans le panier.
         else if (e.type === 'commande') {
           moteur.jouer('papier-crayon', { vitesse: 0.8 })
@@ -170,7 +179,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
         else if (e.type === 'rature' || (e.type === 'achat' && e.point === 'panier')) moteur.jouer('papier-crayon')
         else if (e.type === 'refus') moteur.jouer('achat-refuse')
         // Celui qui attend déjà sous la grue : le panier descend d'abord.
-        else if (e.type === 'livraison') moteur.jouer('livraison-prise', { dans: vagueFinie ? 3.5 : 0 })
+        else if (e.type === 'livraison') moteur.jouer('livraison-prise', { dans: Math.max(0, (panierEnBas - etat.pas) * PAS) })
         else if (e.type === 'mort') {
           ennemis.get(e.ennemi)?.voix?.arreter()
           const timbre = TIMBRES[e.sorte] ?? TIMBRES.goule!
@@ -185,6 +194,12 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
         const la = depuis(position[0], position[1] - 1, position[2])
         meches.get(id)?.placer(la.position, la.endroit, la.degage)
       }
+      // Explosée, noyée ou passée par-dessus les murs : elle ne vole plus, sa mèche se tait.
+      for (const id of lancees)
+        if (!etat.grenades.some((g) => g.id === id)) {
+          meches.get(id)?.arreter()
+          lancees.delete(id)
+        }
 
       const vus = new Map<number, Suivi>()
       for (const ennemi of etat.ennemis) {
