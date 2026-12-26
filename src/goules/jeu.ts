@@ -48,3 +48,14 @@ export function allure(etat: Allure, fait: Fait, ecoule: number, vitesses: { mar
   const nom = etat.vitesse / vitesses.marche < vitesses.course / etat.vitesse ? 'marche' : 'course'
   return { nom, cadence: etat.vitesse / vitesses[nom], cap }
 }
+
+/** Le corps d'un ennemi qui apparaît : un corps libre de sa réserve, sinon celui de son plus ancien mort, sinon un neuf. Ne manque jamais. */
+export function choisir<C extends { ennemi: number | null }>(reserve: C[], morts: C[], creer: () => C): C {
+  const libre = reserve.find((corps) => corps.ennemi === null && !morts.includes(corps))
+  if (libre) return libre
+  const rang = morts.findIndex((corps) => reserve.includes(corps))
+  if (rang >= 0) return morts.splice(rang, 1)[0]!
+  const neuf = creer()
+  reserve.push(neuf)
+  return neuf
+}
