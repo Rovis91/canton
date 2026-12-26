@@ -167,6 +167,16 @@ test('C8 : deux parties de l’économe, même graine et même préréglage, jus
   expect(autre.etat.joueur).not.toEqual(a.etat.joueur)
 })
 
+test('une partie simulée dit comment elle s’arrête : gagnée quand la difficulté a une dernière vague, arrêtée à la dernière écrite sinon, mort, ou plafond', async () => {
+  const facile: Difficulte = { ...B, vagues: [{ goules: 1, brutes: 0, entrees: [0], cadence: 1 }] }
+  expect((await jouerPartie('campeur', ARENE, { ...facile, derniere: 1 }, 1)).fin).toBe('victoire')
+  expect((await jouerPartie('campeur', ARENE, facile, 1)).fin).toBe('vague')
+  const mortel = { ...facile, derniere: 1, ennemis: { ...B.ennemis, goule: { ...B.ennemis.goule, vie: 1e6, degats: 1000 } } }
+  expect((await jouerPartie('campeur', ARENE, mortel, 1)).fin).toBe('mort')
+  expect((await jouerPartie('campeur', ARENE, facile, 1, { vague: 1, pas: 100 })).fin).toBe('plafond')
+  expect([limitesDe({ ...B, derniere: 15 }).vague, limitesDe(B).vague]).toEqual([15, B.vagues.length])
+})
+
 test('l’économe achète dans l’ordre de la spec : soins sous la moitié de la vie, munitions réserve vide, puis armes et atouts jamais achetés du moins cher au plus cher, puis armure ; il ne construit rien', async () => {
   // Une vague fabriquée, et de l'argent pour tout : une goule dont le coup retire plus de la moitié de la vie, puis, bien après,
   // une brute qui encaisse plus que tout le fusil d'assaut. Le test joue le début : il lance la vague et attend le coup

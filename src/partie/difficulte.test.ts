@@ -102,9 +102,11 @@ test.for(Object.entries(QUARTIER) as [string, Difficulte][])('S29, quartier, pr�
   for (const [i, cote] of cotes.entries()) if (i > 0) expect(cote).not.toBe(cotes[i - 1])
   expect([goules.brutes, goules.entrees.length]).toEqual([0, entrees!.length])
   expect(sansReprise.goules * sansReprise.brutes).toBeGreaterThan(0)
-  expect(sansReprise.cadence).toBeLessThanOrEqual(d.vagues[8]!.cadence)
+  // Sans temps mort : aucune autre vague n'arrive aussi vite.
+  expect(d.vagues.filter((v) => v.cadence <= sansReprise.cadence)).toEqual([sansReprise])
   expect(arrivee(derniere)).toBe(Math.max(...d.vagues.map(arrivee)))
-  expect(composerVague(d, 15).ennemis.at(-1)!.type).toBe('brute')
+  // Les brutes entrent après les goules (`composerVague`) : la dernière finit sur plus de brutes que celle d'avant.
+  expect(derniere.brutes).toBeGreaterThan(sansReprise.brutes)
 })
 
 test('le préréglage sans dégât ne change que les dégâts des ennemis', () => {

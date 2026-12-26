@@ -26,7 +26,7 @@ Murs et tourelles, que ton cahier fait entrer « dans tous les cas », sont repo
 ## Décidé sans toi (tout se défait)
 
 - Les trois dernières goules d'une vague courent plus vite : 6 m/s au lieu des 4 que tu avais choisis. Sinon tu attendais la dernière trop longtemps.
-- Tiens quinze vagues et la partie est gagnée. Les cinq dernières ont chacune leur visage : une nuée, des brutes des deux côtés, des goules de partout, tout sans reprise, puis la plus longue.
+- Les cinq dernières des quinze vagues que tu as demandées ont chacune leur visage : une nuée, des brutes des deux côtés, des goules de partout, tout sans reprise, puis la plus longue.
 - Tu commences face au quartier, dos à l'eau, et l'ouverture ne repasse pas après une mort.
 - Les caisses, charrettes et meubles t'arrêtent, comme un bloc à leur taille.
 
@@ -34,7 +34,7 @@ La liste complète est dans `ETAT.md`, partie « V1 ».
 
 ## Vérifié, et pas vérifié
 
-- **Vérifié** : le jeu entier par trois robots, 300 parties : en B, ils meurent vers la vague 7 et aucun ne finit la dixième. Sur 120 parties chacune, A se finit un peu plus d'une fois sur deux, et C tue le plus souvent entre les vagues 3 et 6. Chaque touche dans la page finale, et une partie jusqu'à l'écran de fin, sans erreur.
+- **Vérifié** : le jeu entier par trois robots, 300 parties, avant les quinze vagues (la dixième, plus dure, finissait alors la partie) : en B, ils meurent vers la vague 7 et aucun ne finit la dixième. Sur 120 parties chacune, A se finit un peu plus d'une fois sur deux, et C tue le plus souvent entre les vagues 3 et 6. Chaque touche dans la page finale, et une partie jusqu'à l'écran de fin, sans erreur.
 - **Pas vérifié** : le plaisir de jeu ; le son, à l'oreille ; d'autres ordinateurs que le tien.
 - **Fluidité** : fluide quand l'ordinateur ne fait rien d'autre (1 % d'images en retard, pour 5 tolérés). S'il travaille à côté, ça saccade : ferme les autres programmes, ou mets « Image allégée » sur oui dans les réglages.
 
