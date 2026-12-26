@@ -71,7 +71,7 @@ test('C42 : le flux de publication ne se lance qu’à la demande', () => {
   expect(declencheurs).toEqual(['workflow_dispatch:'])
 })
 
-test('la police chinoise du jeu porte chaque caractère chinois écrit dans l’interface', () => {
+test('la plage déclarée de la police chinoise couvre chaque caractère chinois écrit dans l’interface', () => {
   const plage = /"Canton chinois"; src.*unicode-range: ([^;]+);/.exec(lire('src/interface/style.css'))![1]!
   const portes = plage.split(', ').map((p) => p.slice(2).split('-').map((n) => parseInt(n, 16)))
   const textes = readdirSync('src/interface').filter((f) => /(?<!\.test)\.ts$/.test(f)).map((f) => lire(`src/interface/${f}`)).join('')
