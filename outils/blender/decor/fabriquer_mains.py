@@ -28,7 +28,7 @@ def principal():
     ob = maillage('mains', P, np.concatenate([t['lum'] for t in tables.values()]))
     eclairer(scene, creux=True)
     cuire(scene, ob, np.concatenate([t['mat'][::3] for t in tables.values()]), TAILLE, os.path.join(F.SORTIE, 'mains.webp'))
-    n = F.ecrire(os.path.join(F.SORTIE, 'mains.glb'), {n: {'P': t['P'], 'uv': t['uv'], 'lum': np.array((0, 1)) + t['lum'] * (1, -1), 'mat': t['mat'], 'col': t['col']} for n, t in tables.items()}, PAS, PAS_UV)
+    n = F.ecrire(os.path.join(F.SORTIE, 'mains.glb'), {n: {'P': t['P'], 'uv': t['uv'], 'lum': np.array((0, 1)) + t['lum'] * (1, -1), 'mat': t['mat'], 'col': t['col']} for n, t in tables.items()}, PAS, PAS_UV, tasse=True)
     print('mains.glb : %d mains, %d triangles, %d sommets, %.0f pixels par metre' % (len(tables), sum(len(t['P']) // 3 for t in tables.values()), n, dens), flush=True)
 
 

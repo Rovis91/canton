@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { GRILLE, endroit, type Pave } from './decor.ts'
-import { creerNavigation } from './navigation.ts'
+import { RAYON_LARGE, creerNavigation } from './navigation.ts'
+import { creerPhysique } from './physique.ts'
 import { COMMANDES_NEUTRES, PAS, creerPartie } from './partie.ts'
 import { DECORS } from './decors.ts'
 import { OBJETS, LIEUX, PLAN, TEINTE_MARCHE, XIGUAN, decorDuPlan, retoucher, type Plan } from './xiguan.ts'
@@ -61,7 +62,7 @@ test('hors des escaliers et de l’eau, les collisions sont les blocs du plan, d
 })
 
 test('chaque escalier se monte par une rampe posée sur les nez de ses marches, à moins de 30°', () => {
-  const rampes = decor.paves.filter((p) => p.penteNord)
+  const rampes = decor.paves.filter((p) => p.type === 'rampe')
   expect(rampes).toHaveLength(PLAN.stairs.length)
   for (const escalier of PLAN.stairs) {
     const marches = PLAN.parts.filter((b) => new RegExp(`^${escalier.id}_\\d+$`).test(b.id))
@@ -77,9 +78,9 @@ test('chaque escalier se monte par une rampe posée sur les nez de ses marches, 
     const demi = (r.taille[2] / 2) * cos
     expect(dessus(r.centre[2] + (r.taille[1] / 2) * sin + demi), escalier.id).toBeCloseTo(0, 3)
     expect(dessus(r.centre[2] + (r.taille[1] / 2) * sin - demi), escalier.id).toBeCloseTo(escalier.landing[1]!, 3)
-    // Rien de plein n'affleure : aucun pavé droit de l'escalier ne dépasse la rampe, sauf la dernière marche, à l'étage.
-    for (const p of decor.paves.filter((q) => q.type === 'rampe' && !q.penteNord && Math.abs(q.centre[0] - r.centre[0]) < 1e-9 && Math.abs(q.centre[2] - r.centre[2]) < r.taille[2]))
-      expect(p.centre[1] + p.taille[1] / 2).toBeLessThan(dessus(p.centre[2] + p.taille[2] / 2))
+    // Une rambarde de chaque côté, sur les bords de la rampe et de la même pente.
+    const rambardes = decor.paves.filter((p) => p.type === 'garde-corps' && p.penteNord === r.penteNord && Math.abs(p.centre[0] - r.centre[0]) < r.taille[0] / 2)
+    expect(rambardes.map((p) => Math.round((Math.abs(p.centre[0] - r.centre[0]) + p.taille[0] / 2) * 1e6) / 1e6), escalier.id).toEqual([r.taille[0] / 2, r.taille[0] / 2])
   }
 })
 
@@ -222,13 +223,49 @@ test('sur chaque escalier le joueur descend à sa vitesse du plat, à 5 % près,
   }
 })
 
+test('les escaliers sont étroits et ouverts : une brute monte, le joueur passe dessous, et aucun bord du vide autour d’eux n’est sans garde-corps', async () => {
+  const { stairs, parts } = retoucher(PLAN)
+  const navigation = await creerNavigation(XIGUAN)
+  for (const e of stairs) {
+    const [x, nord, large, longueur] = e.rect as [number, number, number, number]
+    expect(large, e.id).toBeGreaterThan(2 * RAYON_LARGE + 0.8)
+    expect(large, e.id).toBeLessThan(3)
+    const milieu = x + large / 2
+    // Le milieu de B compte son palier : on vise les marches.
+    const [zHaut, zBas] = [parts.find((b) => b.id === `${e.id}_23`)!.min[2]!, nord + longueur]
+    const sousLaVolee = zHaut + 0.25 * (zBas - zHaut)
+    expect(navigation.chemin({ x: milieu, y: 0, z: zBas + 0.8 }, { x: milieu, y: 4.5, z: zHaut - 0.6 })!, `${e.id}, du pied au haut`).toBeLessThan(longueur + 4)
+    expect(navigation.sol({ x: milieu, y: 0, z: sousLaVolee }, { x: 0.3, y: 0.3, z: 0.3 }), `${e.id}, dessous`).not.toBeNull()
+    // Le joueur traverse sous la volée, d'un côté à l'autre, au sol.
+    const partie = await creerPartie({ decor: XIGUAN, depart: { x: x - 1, z: sousLaVolee }, ennemis: [] })
+    for (let pas = 0; pas < 1 / PAS; pas++) partie.avancer({ ...COMMANDES_NEUTRES, avant: 1, lacet: -Math.PI / 2 })
+    expect(partie.etat.joueur.x, `${e.id}, dessous`).toBeGreaterThan(x + large)
+    expect(partie.etat.joueur.pieds).toBeCloseTo(0, 1)
+    partie.liberer()
+  }
+  navigation.liberer()
+  // Autour de chaque escalier, à 5 m : chaque bord d'un sol d'étage donne sur un autre sol, un mur, un garde-corps, ou l'escalier.
+  const haut = parts.filter((b) => ['floor', 'deck', 'step'].includes(b.kind) && Math.abs(b.min[1]! + b.size[1]! - 4.5) < 1e-6)
+  const arret = parts.filter((b) => ['wall', 'rail', 'step'].includes(b.kind) && b.min[1]! + b.size[1]! > 4)
+  const couvre = (b: { min: number[]; size: number[] }, px: number, pz: number, marge = 0) => px > b.min[0]! - marge && px < b.min[0]! + b.size[0]! + marge && pz > b.min[2]! - marge && pz < b.min[2]! + b.size[2]! + marge
+  const nus: string[] = []
+  for (const s of haut)
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const)
+      for (let t = 0.05; t < (dx ? s.size[2]! : s.size[0]!); t += 0.1) {
+        const [px, pz] = [dx ? (dx > 0 ? s.min[0]! + s.size[0]! : s.min[0]!) : s.min[0]! + t, dz ? (dz > 0 ? s.min[2]! + s.size[2]! : s.min[2]!) : s.min[2]! + t]
+        const e = stairs.find(({ rect: [x, z, l, p] }) => px > x! - 5 && px < x! + l! + 5 && pz > z! - 5 && pz < z! + p! + 5)
+        if (e && !haut.some((b) => couvre(b, px + dx * 0.05, pz + dz * 0.05)) && !arret.some((b) => couvre(b, px, pz, 0.25))) nus.push(`${e.id} : ${s.id} en ${px.toFixed(1)} ; ${pz.toFixed(1)}`)
+      }
+  expect(nus).toEqual([])
+})
+
 test('la retouche raccourcit l’escalier D à 9 m sans toucher son haut ni le fichier du porteur', () => {
   const marches = (plan: Plan) => plan.parts.filter((b) => /^D_\d+$/.test(b.id))
   const retouche = retoucher(PLAN)
   expect(Math.min(...marches(retouche).map((b) => b.min[2]!))).toBeCloseTo(21)
   expect(Math.max(...marches(retouche).map((b) => b.min[2]! + b.size[2]!))).toBeCloseTo(30)
   expect(Math.max(...marches(PLAN).map((b) => b.min[2]! + b.size[2]!))).toBeCloseTo(31)
-  expect(marches(retouche).map((b) => b.size[1])).toEqual(marches(PLAN).map((b) => b.size[1]))
+  expect(marches(retouche).map((b) => b.min[1]! + b.size[1]!)).toEqual(marches(PLAN).map((b) => b.size[1]))
 })
 
 test('le quartier du jeu : chaque entrée, chaque point d’achat et les deux côtés de chaque barricade sont reliés au départ', async () => {
@@ -370,4 +407,19 @@ test('objets du décor : solides à la place où ils sont dessinés, et le joueu
   expect(partie.etat.joueur.x).toBeLessThan(camion.min[0]!)
   expect(partie.etat.joueur.x).toBeGreaterThan(camion.min[0]! - 1)
   partie.liberer()
+})
+
+test('une balle passe entre les barreaux d’une rambarde, en pente ou droite ; un corps, un coup et un parapet plein ne laissent rien passer', async () => {
+  const physique = await creerPhysique(XIGUAN.paves, XIGUAN.depart)
+  const gardeCorps = XIGUAN.paves.filter((p) => p.type === 'garde-corps')
+  expect(gardeCorps.filter((p) => p.ajoure && p.penteNord)).toHaveLength(2 * PLAN.stairs.length)
+  expect(gardeCorps.filter((p) => p.ajoure && !p.penteNord).length).toBeGreaterThan(5)
+  expect(gardeCorps.filter((p) => !p.ajoure).length).toBeGreaterThan(5)
+  for (const { centre: [x, y, z], taille, ajoure } of gardeCorps) {
+    // En travers, par son milieu, de 30 cm d'un côté à 30 cm de l'autre.
+    const enX = taille[0] < taille[2]
+    const tirer = (obstacles: boolean) => physique.lancerRayon(enX ? [x - 0.3, y, z] : [x, y, z - 0.3], enX ? [1, 0, 0] : [0, 0, 1], 0.6, obstacles) !== null
+    expect([tirer(false), tirer(true)], `${x}, ${y}, ${z}`).toEqual([!ajoure, true])
+  }
+  physique.liberer()
 })

@@ -64,7 +64,7 @@ export async function balayer(decor: Decor, departs: number, graine = 1): Promis
     for (const hauteur of auSol ? HAUTEURS_LIBRE : HAUTEURS_EN_L_AIR)
       for (let angle = -90; angle <= 90; angle += 15) {
         const cap = lacet + (angle * Math.PI) / 180
-        if (sonde.lancerRayon([x, pieds + hauteur, z], [-Math.sin(cap), 0, -Math.cos(cap)], RAYON_JOUEUR + MARGE_LIBRE) !== null) return false
+        if (sonde.lancerRayon([x, pieds + hauteur, z], [-Math.sin(cap), 0, -Math.cos(cap)], RAYON_JOUEUR + MARGE_LIBRE, true) !== null) return false
       }
     return true
   }
@@ -76,7 +76,7 @@ export async function balayer(decor: Decor, departs: number, graine = 1): Promis
    */
   function jouable({ x, pieds, z }: { x: number; pieds: number; z: number }): boolean {
     if (!decor.endroits) return true
-    const chute = sonde.lancerRayon([x, pieds + 0.5, z], [0, -1, 0], 2.5)
+    const chute = sonde.lancerRayon([x, pieds + 0.5, z], [0, -1, 0], 2.5, true)
     if (chute === null) return false
     const dessous = pieds + 0.5 - chute
     const sol = endroit(decor, x, dessous, z)
@@ -110,7 +110,7 @@ export async function balayer(decor: Decor, departs: number, graine = 1): Promis
       const demande = (commandes.sprint ? DEPLACEMENT.sprint : DEPLACEMENT.marche) * PAS
 
       hauteurs.push(joueur.pieds)
-      const sol = sonde.lancerRayon([joueur.x, joueur.pieds + 0.5, joueur.z], [0, -1, 0], 0.5 + SOL_SOUS_LES_PIEDS)
+      const sol = sonde.lancerRayon([joueur.x, joueur.pieds + 0.5, joueur.z], [0, -1, 0], 0.5 + SOL_SOUS_LES_PIEDS, true)
       pasSansSol = sol === null ? pasSansSol + 1 : 0
       const recentes = hauteurs.slice(-PAS_SUSPENDU)
       let invariant: Invariant | null = null

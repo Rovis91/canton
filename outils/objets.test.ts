@@ -2,11 +2,12 @@
 import { readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import * as THREE from 'three'
-import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
+import type { GLTF } from 'three/addons/loaders/GLTFLoader.js'
 import { expect, test } from 'vitest'
 import style from '../src/style/style.json'
 import { controler } from './style.ts'
-import { avancer, DUREES, mainGauche } from '../src/objets/armes.ts'
+import { ChargeurDeModeles, detasser } from '../src/objets/glb.ts'
+import { avancer, dureeDuGeste, DUREES, mainGauche, poserMain, type GesteDeMain } from '../src/objets/armes.ts'
 import { DEPART, lieuDe, ORDRE_DES_LIEUX, type Armes, type Fiche, type Quartier, type Trio, type Volume } from '../src/objets/donnees.ts'
 import { XIGUAN } from '../src/partie/xiguan.ts'
 import { dessinerZones, ETALONNAGE, MASQUES, TEINTES } from '../src/style/matiere.ts'
@@ -15,7 +16,7 @@ const lire = (chemin: string) => readFileSync(new URL(`../${chemin}`, import.met
 const json = <T>(chemin: string) => JSON.parse(lire(chemin).toString()) as T
 const glb = (chemin: string) => {
   const o = lire(chemin)
-  return new Promise<GLTF>((ok, echec) => new GLTFLoader().parse(o.buffer.slice(o.byteOffset, o.byteOffset + o.byteLength) as ArrayBuffer, '', ok, echec))
+  return new Promise<GLTF>((ok, echec) => new ChargeurDeModeles().parse(o.buffer.slice(o.byteOffset, o.byteOffset + o.byteLength) as ArrayBuffer, '', ok, echec))
 }
 const quartier = json<Quartier>('src/objets/modeles/quartier.json')
 const armes = json<Armes>('src/objets/modeles/armes.json')
@@ -49,7 +50,7 @@ function verifier(nom: string, g: THREE.BufferGeometry) {
   for (const a of ['uv', 'uv1', 'uv2', 'color']) expect(g.getAttribute(a), `${nom}.${a}`).toBeDefined()
   const [lumiere, rangs] = [g.getAttribute('uv1'), g.getAttribute('uv2')]
   for (let i = 0; i < rangs.count; i++) {
-    if (rangs.getX(i) >= MASQUES || rangs.getY(i) >= TEINTES.length) throw new Error(`${nom} : matière ${rangs.getX(i)}, teinte ${rangs.getY(i)}`)
+    if (rangs.getX(i) > MASQUES /* le rang de plus : les papiers */ || rangs.getY(i) >= TEINTES.length) throw new Error(`${nom} : matière ${rangs.getX(i)}, teinte ${rangs.getY(i)}`)
     if (Math.min(lumiere.getX(i), lumiere.getY(i)) < 0 || Math.max(lumiere.getX(i), lumiere.getY(i)) > 1) throw new Error(`${nom} : hors de son rectangle de lumière`)
   }
 }
@@ -182,4 +183,30 @@ test('les armes : chaque pièce existe, bouge pendant son geste et revient à sa
   }
   const mains = (await glb('src/objets/modeles/mains.glb')).scene
   for (const nom of Object.keys(armes.armes)) for (const cote of ['droite', 'gauche']) verifier(`${nom}-${cote}`, (mains.getObjectByName(`${nom}-${cote}`) as THREE.Mesh).geometry)
+})
+
+test('un modèle tassé rend exactement ses nombres', () => {
+  // Deux points (3 ; -2) puis (1 ; 300), en écarts : 3, -2 puis -2, +302 ; en zigzag : 6, 3 puis 3, 604 ; octets bas puis hauts, nombre par nombre.
+  const entete = Buffer.from(JSON.stringify({ asset: { extras: { tasse: true } }, accessors: [{ bufferView: 0, componentType: 5122, count: 2, type: 'VEC2' }], bufferViews: [{}] }))
+  const pleine = Buffer.concat([entete, Buffer.alloc(-entete.length & 3, ' ')])
+  const tete = Buffer.alloc(20)
+  tete.writeUInt32LE(pleine.length, 12)
+  const fichier = new Uint8Array(Buffer.concat([tete, pleine, Buffer.alloc(8), Buffer.from([6, 3, 0, 0, 3, 604 & 255, 0, 604 >> 8])])).buffer
+  expect([...new Int16Array(detasser(fichier).slice(28 + pleine.length))]).toEqual([3, -2, 1, 300])
+})
+
+test('les gestes d’une main : le bout de la manche ne se voit jamais, et la main sort du champ à la fin', () => {
+  const COUDES = { coup: [0.15, -0.26, 0.4], gong: [0.15, -0.26, 0.4], grenade: [0.14, -0.3, 0.41] } as const // mains.py, poing
+  const camera = new THREE.PerspectiveCamera(75, 16 / 9, 0.05, 10)
+  const vu = (geste: GesteDeMain, t: number, point: readonly [number, number, number], marge: number) => {
+    const { place, tourne } = poserMain(geste, t)
+    const p = new THREE.Vector3(...point).applyEuler(new THREE.Euler(...tourne)).add(new THREE.Vector3(...place))
+    if (p.z > -0.05) return false
+    p.applyMatrix4(camera.projectionMatrix)
+    return Math.abs(p.x) < 1 + marge && Math.abs(p.y) < 1 + marge
+  }
+  for (const geste of ['coup', 'gong', 'grenade'] as const) {
+    for (let t = 0; t <= dureeDuGeste(geste); t += 0.01) expect(vu(geste, t, COUDES[geste], 0), `${geste} à ${t.toFixed(2)} s`).toBe(false)
+    expect(vu(geste, dureeDuGeste(geste), [0, 0, 0], 0), geste).toBe(false)
+  }
 })

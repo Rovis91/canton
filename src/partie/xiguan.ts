@@ -44,8 +44,9 @@ export const TEINTE_MARCHE = '#c9b68f'
 const TEINTE_TOIT = '#d9d2c2'
 const TEINTE_POURTOUR = '#59656b'
 const EPAISSEUR_POURTOUR = 1
-/** Un bloc plein sous une rampe s'arrête 5 cm sous elle, pour qu'aucune arête n'affleure sous les pieds (arene.ts). */
-const SOUS_LA_RAMPE = 0.05
+/** Un escalier est ouvert dessous (porteur, 2026-12-26) : l'épaisseur de sa volée, à la verticale, et ses deux rambardes, posées sur ses bords.
+ * Elles partent un mètre après le pied : couchées dans la pente, elles en dépasseraient, et fermeraient à D le tour du pied. */
+const [VOLEE, RAMBARDE] = [0.3, { haut: 1.05, epaisseur: 0.1, retrait: 1 }]
 
 const pave = (type: TypePave, min: number[], taille: number[], teinte?: string): Pave => ({
   type,
@@ -68,33 +69,37 @@ function decoupe(p: Pave): Pave[] {
 const proche = (a: number, b: number) => Math.abs(a - b) < 1e-3
 
 /**
- * Les pavés de collision d'un escalier : une rampe posée sur les nez de ses marches, les marches pleines dessous, et sa
- * dernière marche, qui est au niveau de l'étage. Le plan dit que ses escaliers montent vers le nord, marches égales et pleines
- * jusqu'au sol : un escalier fait autrement arrête le chargement.
+ * Les pavés de collision d'un escalier : une rampe posée sur les nez de ses marches, rien dessous, une rambarde inclinée de chaque
+ * côté, et sa dernière marche, qui est au niveau de l'étage. Le plan dit que ses escaliers montent vers le nord, marches égales :
+ * un escalier fait autrement arrête le chargement.
  */
 function rampe(id: string, marches: Bloc[]): Pave[] {
   const [premiere, derniere] = [marches[0]!, marches.at(-1)!]
   const giron = premiere.size[2]!
-  const hauteur = premiere.size[1]!
+  const dessus = (m: Bloc) => m.min[1]! + m.size[1]!
+  const hauteur = dessus(premiere)
   for (const [rang, m] of marches.entries()) {
-    const attendu = proche(m.min[0]!, premiere.min[0]!) && proche(m.size[0]!, premiere.size[0]!) && proche(m.min[1]!, 0)
-      && proche(m.size[1]!, (rang + 1) * hauteur) && proche(m.size[2]!, giron) && proche(m.min[2]!, premiere.min[2]! - rang * giron)
-    if (!attendu) throw new Error(`Plan : la marche ${m.id} de l'escalier ${id} n'est pas une marche pleine, égale aux autres, qui monte vers le nord.`)
+    const attendu = proche(m.min[0]!, premiere.min[0]!) && proche(m.size[0]!, premiere.size[0]!)
+      && proche(dessus(m), (rang + 1) * hauteur) && proche(m.size[2]!, giron) && proche(m.min[2]!, premiere.min[2]! - rang * giron)
+    if (!attendu) throw new Error(`Plan : la marche ${m.id} de l'escalier ${id} n'est pas une marche égale aux autres, qui monte vers le nord.`)
   }
   const angle = Math.atan2(hauteur, giron)
   const [cos, sin] = [Math.cos(angle), Math.sin(angle)]
   // La ligne des nez : du sol, un giron avant la première marche, au nez de la dernière, qui est à l'étage.
-  const [zBas, zHaut, haut] = [premiere.min[2]! + 2 * giron, derniere.min[2]! + giron, derniere.size[1]!]
-  // 0,5 m d'épaisseur à la verticale, sous la ligne.
-  const epaisseur = 0.5 * cos
+  const [zBas, zHaut, haut] = [premiere.min[2]! + 2 * giron, derniere.min[2]! + giron, dessus(derniere)]
+  const [ouest, largeur] = [premiere.min[0]!, premiere.size[0]!]
+  /** Un pavé couché sur la ligne des nez, son milieu `ecart` mètres au-dessus d'elle à l'équerre, et qui part `retrait` mètres après son pied. */
+  const incline = (type: TypePave, x: number, large: number, epaisseur: number, ecart: number, retrait = 0): Pave => ({
+    type,
+    centre: [x, haut / 2 + ecart * cos + (retrait / 2) * sin, (zBas + zHaut) / 2 + ecart * sin - (retrait / 2) * cos],
+    taille: [large, epaisseur, (zBas - zHaut) / cos - retrait],
+    penteNord: angle,
+    ...(type === 'garde-corps' && { ajoure: true }),
+  })
+  const bord = RAMBARDE.epaisseur / 2
   return [
-    {
-      type: 'rampe',
-      centre: [premiere.min[0]! + premiere.size[0]! / 2, haut / 2 - (epaisseur / 2) * cos, (zBas + zHaut) / 2 - (epaisseur / 2) * sin],
-      taille: [premiere.size[0]!, epaisseur, (zBas - zHaut) / cos],
-      penteNord: angle,
-    },
-    ...marches.slice(0, -1).map((m) => pave('rampe', m.min, [m.size[0]!, m.size[1]! - SOUS_LA_RAMPE, m.size[2]!])),
+    incline('rampe', ouest + largeur / 2, largeur, VOLEE * cos, (-VOLEE * cos) / 2),
+    ...[ouest + bord, ouest + largeur - bord].map((x) => incline('garde-corps', x, RAMBARDE.epaisseur, RAMBARDE.haut * cos, (RAMBARDE.haut * cos) / 2, RAMBARDE.retrait)),
     ...decoupe(pave('dalle', derniere.min, derniere.size)),
   ]
 }
@@ -156,6 +161,7 @@ export function decorDuPlan(plan: Plan): Pick<Decor, 'paves' | 'dessin' | 'endro
   const paves: Pave[] = []
   const dessin: Pave[] = []
   const endroits: Endroit[] = []
+  const rambardes: Pave[] = []
   const escaliers = new Map(plan.stairs.map((e) => [e.id, [] as Bloc[]]))
   for (const bloc of plan.parts) {
     if ([...bloc.min, ...bloc.size].filter(Number.isFinite).length !== 6) throw new Error(`Plan : le bloc ${bloc.id} n'a pas ses six cotes.`)
@@ -164,6 +170,8 @@ export function decorDuPlan(plan: Plan): Pick<Decor, 'paves' | 'dessin' | 'endro
     const type = bloc.kind === 'floor' && bloc.level > 0 ? 'dalle' : sorte.type
     const teinte = bloc.kind === 'step' ? TEINTE_MARCHE : bloc.kind === 'roof' ? TEINTE_TOIT : (plan.colors as Record<string, string>)[bloc.kind]
     const p = pave(type, bloc.min, bloc.size, teinte)
+    // Dessinée en deux lisses de bois (outils/blender/decor/quartier.py) ; plus haut que 1,1 m, un parapet maçonné, plein.
+    if (bloc.kind === 'rail' && bloc.size[1]! <= 1.1) p.ajoure = true
     dessin.push(p)
     const nature = NATURES[bloc.kind]
     if (nature) {
@@ -180,11 +188,13 @@ export function decorDuPlan(plan: Plan): Pick<Decor, 'paves' | 'dessin' | 'endro
   }
   for (const [id, marches] of escaliers) {
     if (marches.length !== plan.stairs.find((e) => e.id === id)!.steps || marches.includes(undefined as never)) throw new Error(`Plan : l'escalier ${id} n'a pas ses ${plan.stairs.find((e) => e.id === id)!.steps} marches, numérotées de 0 sans trou.`)
-    paves.push(...rampe(id, marches))
+    const volee = rampe(id, marches)
+    paves.push(...volee)
+    rambardes.push(...volee.filter((p) => p.type === 'garde-corps'))
   }
   // Aussi haut que le plus haut mur du plan : de l'étage, un saut passe par-dessus un mur du rez-de-chaussée.
   const bords = pourtour(plan.parts, Math.max(...plan.parts.filter((b) => b.kind === 'wall').map((b) => b.min[1]! + b.size[1]!)))
-  return { paves: [...paves, ...bords.paves], dessin: [...dessin, ...bords.dessin], endroits }
+  return { paves: [...paves, ...bords.paves], dessin: [...dessin, ...rambardes, ...bords.dessin], endroits }
 }
 
 export const PLAN: Plan = planDuPorteur
@@ -211,6 +221,15 @@ const seuil = (id: string, x: number, z: number, large: number, long: number) =>
 const PLANCHE = { z: 54.4, large: 1.6, epaisseur: 0.12 }
 
 /**
+ * Les escaliers du plan font 5 à 8 m de large : « beaucoup trop larges, ça fait des blocs de béton » (porteur, 2026-12-26). Chacun garde
+ * son milieu et prend cette largeur, rambardes comprises : deux ennemis s'y croisent, une brute y passe. Ses bords ouest et est.
+ */
+const LARGEUR_ESCALIER = 2.6
+const BORDS = Object.fromEntries(PLAN.stairs.map((e) => [e.id, [e.rect[0]! + (e.rect[2]! - LARGEUR_ESCALIER) / 2, e.rect[0]! + (e.rect[2]! + LARGEUR_ESCALIER) / 2]])) as Record<'A' | 'B' | 'C' | 'D', [number, number]>
+/** Ce qu'une marche dépasse sous celle d'avant : l'épaisseur de la volée qu'on voit. */
+const SOUS_LA_MARCHE = 0.06
+
+/**
  * Les retouches du plan, après l'essai du porteur du 2026-12-25 (« réfléchis d'un point de vue architectural sur pourquoi les
  * choses sont là ») : les blocs du plan qu'elles remplacent, par leur nom (une liste vide : le bloc est retiré)…
  */
@@ -231,7 +250,15 @@ const REFAITS: Record<string, Bloc[]> = {
   // La terrasse de l'auberge : ses murs sans rien dessous deviennent des garde-corps.
   wall_259: [murHaut('wall_259', 88.79, 45, 0.42, 20), gardeCorps('rail_259', 88.79, 65, 0.42, 4, 1.15)],
   wall_260: [gardeCorps('rail_260', 88.79, 75, 0.42, 2, 1.15)],
-  wall_265: [gardeCorps('rail_265', 101.79, 72, 0.42, 5, 1.15)],
+  wall_265: [gardeCorps('rail_265', 101.79, 70, 0.42, 7, 1.15)],
+  // Le palier de la terrasse était un cube de béton de 4,5 m : c'est un plancher sur poteaux, on passe dessous (porteur, 2026-12-26).
+  B_landing: [piece('B_landing', 'step', [102, SOUS_PLANCHER, 65], [6, PLANCHER, 5])],
+  // L'étage se referme autour des escaliers étroits, dans les logements et sur le toit-terrasse.
+  etage_2: [piece('etage_2', 'floor', [6, SOUS_PLANCHER, 45], [BORDS.C[0] - 6, PLANCHER, 11])],
+  etage_3: [piece('etage_3', 'floor', [BORDS.C[1], SOUS_PLANCHER, 45], [31 - BORDS.C[1], PLANCHER, 11])],
+  toit_1: [piece('toit_1', 'deck', [44, SOUS_PLANCHER, 29], [32, PLANCHER, 3])],
+  toit_2: [piece('toit_2', 'deck', [44, SOUS_PLANCHER, 21], [BORDS.D[0] - 44, PLANCHER, 8])],
+  toit_3: [piece('toit_3', 'deck', [BORDS.D[1], SOUS_PLANCHER, 21], [76 - BORDS.D[1], PLANCHER, 8])],
   // Deux culs-de-sac ouverts : une brèche de 3 m par où sauter dans la rue, au toit-terrasse (côté opposé à l'escalier D) et
   // à l'auberge haute (mur nord, côté de l'eau).
   wall_256: [murHaut('wall_256', 43.79, 19, 0.42, 9), murHaut('wall_256_1', 43.79, 31, 0.42, 1)],
@@ -239,6 +266,21 @@ const REFAITS: Record<string, Bloc[]> = {
 }
 /** … et les blocs qu'elles ajoutent. */
 const AJOUTS: Bloc[] = [
+  // Les bords du vide autour des escaliers (« il n'y a pas de rambarde », porteur, 2026-12-26) : la mezzanine de part et d'autre de
+  // A, le palier de B, les trémies de C et de D.
+  gardeCorps('rail_A_ouest', 56, 49.79, BORDS.A[0] - 56, 0.42, 1.15),
+  gardeCorps('rail_A_est', BORDS.A[1], 49.79, 64 - BORDS.A[1], 0.42, 1.15),
+  gardeCorps('rail_B_ouest', 102.21, 69.8, BORDS.B[0] - 102.21, 0.2),
+  gardeCorps('rail_B_est', BORDS.B[1], 69.8, 108 - BORDS.B[1], 0.2),
+  gardeCorps('rail_palier', 107.8, 65, 0.2, 4.8),
+  gardeCorps('rail_chambres', 108, 64.9, 1.81, 0.2),
+  ...[102.3, 107.5].map((x, i) => poteau(`post_B_${i}`, x, 69.4, 0.4)),
+  gardeCorps('rail_C_ouest', BORDS.C[0] - 0.2, 45, 0.2, 11.2),
+  gardeCorps('rail_C_est', BORDS.C[1], 45, 0.2, 11.2),
+  gardeCorps('rail_C_sud', BORDS.C[0], 56, BORDS.C[1] - BORDS.C[0], 0.2),
+  gardeCorps('rail_D_ouest', BORDS.D[0] - 0.2, 21, 0.2, 8.2),
+  gardeCorps('rail_D_est', BORDS.D[1], 21, 0.2, 8.2),
+  gardeCorps('rail_D_sud', BORDS.D[0], 29, BORDS.D[1] - BORDS.D[0], 0.2),
   // La baie sud des logements hauts, qui donnait sur le balcon : un garde-corps, par-dessus lequel on saute dans la cour.
   gardeCorps('rail_logis_sud', 21, 58.8, 6, 0.2),
   seuil('seuil_logis_sud', 21, 58.79, 6, 0.42),
@@ -284,18 +326,28 @@ export const OBJETS: Bloc[] = objetsDuDecor.map(({ objet, min, size }, i) => pie
  * Le plan retouché. Le fichier du porteur n'est pas touché : tout se fait ici, au chargement.
  * - L'escalier D (accord du porteur du 2026-12-25, question 4 de `docs/E4_PROPOSITION.html`) : ses 24 marches tiennent en 9 m au
  *   lieu de 10, le haut inchangé, pour que les ennemis passent entre son pied et le mur de l'entrepôt.
+ * - Chaque escalier à `LARGEUR_ESCALIER`, ses marches minces au lieu de pleines jusqu'au sol.
  * - `REFAITS` et `AJOUTS`, ci-dessus.
  * - Le sillon : le plan arrête ses planchers au milieu des murs, ce qui laisse voir leur tranche en façade entre le mur du bas
  *   et celui du haut. Sous chaque mur d'étage et chaque garde-corps épais, un bandeau de mur remplit l'épaisseur du plancher.
  */
 export function retoucher(plan: Plan): Plan {
   const d = plan.stairs.find((e) => e.id === 'D')!
-  const [x, nord, largeur, longueur] = d.rect as [number, number, number, number]
+  const [, nord, , longueur] = d.rect as [number, number, number, number]
   const z = (cote: number) => nord + ((cote - nord) * 9) / longueur
+  const marches = Math.max(...plan.stairs.map((e) => e.steps))
+  const marche = (b: Bloc): Bloc => {
+    const [ouest, est] = BORDS[b.id[0] as keyof typeof BORDS]
+    const enD = b.id[0] === 'D'
+    const haut = b.size[1]!
+    // La dernière est au niveau de l'étage, dont elle a l'épaisseur.
+    const epais = haut > ETAGE - 0.01 ? PLANCHER : Math.min(haut, ETAGE / marches + SOUS_LA_MARCHE)
+    return { ...b, min: [ouest, haut - epais, enD ? z(b.min[2]!) : b.min[2]!], size: [est - ouest, epais, enD ? (b.size[2]! * 9) / longueur : b.size[2]!] }
+  }
   const absent = Object.keys(REFAITS).find((id) => !plan.parts.some((b) => b.id === id))
   if (absent) throw new Error(`Retouche : le plan n'a plus le bloc ${absent}.`)
   const parts = [
-    ...plan.parts.flatMap((b) => REFAITS[b.id] ?? [/^D_\d+$/.test(b.id) ? { ...b, min: [b.min[0]!, b.min[1]!, z(b.min[2]!)], size: [b.size[0]!, b.size[1]!, (b.size[2]! * 9) / longueur] } : b]),
+    ...plan.parts.flatMap((b) => REFAITS[b.id] ?? [/^[A-D]_\d+$/.test(b.id) ? marche(b) : b]),
     ...AJOUTS,
     ...OBJETS,
   ]
@@ -305,7 +357,7 @@ export function retoucher(plan: Plan): Plan {
     .map((b) => piece(`bandeau_${b.id}`, 'wall', [b.min[0]!, SOUS_PLANCHER - 0.01, b.min[2]!], [b.size[0]!, PLANCHER + 0.01, b.size[2]!]))
   return {
     ...plan,
-    stairs: plan.stairs.map((e) => (e === d ? { ...e, rect: [x, nord, largeur, 9], foot: [e.foot[0]!, e.foot[1]!, z(e.foot[2]!)] } : e)),
+    stairs: plan.stairs.map((e) => ({ ...e, rect: [BORDS[e.id as keyof typeof BORDS][0], e.rect[1]!, LARGEUR_ESCALIER, e === d ? 9 : e.rect[3]!], ...(e === d && { foot: [e.foot[0]!, e.foot[1]!, z(e.foot[2]!)] }) })),
     parts: [...parts, ...bandeaux],
   }
 }

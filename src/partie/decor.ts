@@ -24,6 +24,8 @@ export interface Pave {
   penteNord?: number
   /** Sa couleur à l'écran, quand le plan d'un décor la donne : « #rrvvbb ». Sans elle, la teinte de son type. */
   teinte?: string
+  /** Une rambarde à barreaux : elle arrête les corps et les coups, pas les balles ni le regard. */
+  ajoure?: true
 }
 
 /** Une boîte alignée sur les axes : ses deux coins opposés, [x, y, z]. */

@@ -212,3 +212,25 @@ test('avec le panier une barricade abîmée ne se répare pas ; tombée, elle se
   emplacement.solidite = 0
   expect(construction(true).inviter()).toMatchObject({ action: 'poser', prix: 0, refus: null })
 })
+
+test('le ticket gardé suit le prix du jour : le Bricoleur livré entre-temps baisse le kit, et le total affiché est ce qui se paie', async () => {
+  const partie = await creer()
+  commander(partie, 'bricoleur')
+  touche(partie, 'kit')
+  touche(partie, 'kit')
+  avancer(partie, 0.6, { ecourter: true })
+  const { argent, liste } = partie.etat
+  expect(liste!.total).toBe(2 * Math.round(B.barricade.prix * (1 - ATOUTS.bricoleur.rabais)))
+  paie(partie)
+  expect(partie.etat.evenements).toMatchObject([{ type: 'commande', total: liste!.total }])
+  expect(partie.etat.argent).toBe(argent - liste!.total)
+  partie.liberer()
+})
+
+test('ajouter et payer au même pas : l’article ajouté est payé avec le reste', async () => {
+  const partie = await creer()
+  partie.avancer({ ...COMMANDES_NEUTRES, acheter: ARTICLES.panier.indexOf('kit'), valider: true })
+  expect(partie.etat.panier).toMatchObject({ ticket: [], paye: ['kit'] })
+  expect(partie.etat.argent).toBe(5000 - B.barricade.prix)
+  partie.liberer()
+})

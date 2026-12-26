@@ -8,10 +8,12 @@ export const ARTICLES = {
    * La commande au panier : pendant l'intermède, le joueur inscrit des articles sur un ticket, puis le paie d'un coup ; le panier
    * les rapporte à l'intermède suivant. Le kit de barricade ne se commande que là.
    */
-  panier: ['chasse', 'assaut', 'munitions', 'soins', 'armure', 'mainsSures', 'cuirEpais', 'bricoleur', 'kit'],
+  panier: ['chasse', 'assaut', 'munitions', 'soins', 'armure', 'mainsSures', 'cuirEpais', 'bricoleur', 'kit', 'grenades'],
 } as const
 /** Kits de barricade qu'on peut commander pendant un même intermède. */
 export const KITS_PAR_COMMANDE = 4
+/** Les grenades : combien au départ, par article acheté, et au plus sur soi. Deux articles au plus par intermède. */
+export const GRENADES = { depart: 2, lot: 2, auPlus: 4 }
 
 export type PointDAchat = keyof typeof ARTICLES
 export type Article = (typeof ARTICLES)[PointDAchat][number]
