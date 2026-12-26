@@ -33,7 +33,7 @@ const SOL_SOUS_LES_PIEDS = 0.1
 const PART_IMMOBILE = 0.1
 /**
  * Terrain libre : aucun pavé à moins de 0,4 m du corps, du côté où il va. Les rayons partent de l'axe du corps, tous les 15°,
- * du dessus de la plus haute marche franchie sans sauter (0,36 m, docs/recherche/rapier-constructions.md § 4) au-dessus de la tête.
+ * du dessus de la plus haute marche franchie sans sauter (0,36 m, docs/recherche/bibliotheques.md, « Rapier ») au-dessus de la tête.
  * En l'air, rien n'est franchi sans sauter : le bas du corps bute aussi, et se sonde.
  * shortcut: quatre hauteurs sondées (six en l'air) ; un obstacle plus fin que leur écart passe pour un pas perdu en terrain
  * libre. À resserrer si un décor porte des barres ou des rebords de moins de 0,5 m d'épaisseur.

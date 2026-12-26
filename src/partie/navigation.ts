@@ -1,5 +1,5 @@
-// La navigation des ennemis : le seul module qui appelle recast-navigation (ADR 0001).
-// API vérifiée sur les types 0.44.0 et par exécution : docs/recherche/navigation-constructions.md.
+// La navigation des ennemis : le seul module qui appelle recast-navigation (docs/DECISIONS.md, « Architecture »).
+// API vérifiée sur les types 0.44.0 et par exécution : docs/recherche/bibliotheques.md, « recast-navigation ».
 // https://github.com/isaac-mason/recast-navigation-js
 import {
   Crowd, Detour, NavMesh, NavMeshCreateParams, NavMeshQuery, QueryFilter, Raw, Recast, RecastBuildContext, TriangleAreasArray, TrianglesArray, VerticesArray,
@@ -23,7 +23,7 @@ export const GABARITS = { goule: { rayon: 0.4, hauteur: 1.8 }, brute: { rayon: 0
 export const RAYON_ETROIT = Math.min(...Object.values(GABARITS).map((g) => g.rayon))
 export const RAYON_LARGE = Math.max(...Object.values(GABARITS).map((g) => g.rayon))
 export const HAUTEUR_HAUTE = Math.max(...Object.values(GABARITS).map((g) => g.hauteur))
-/** Jamais plus d'ennemis en jeu (spec E2) : au-delà, des ennemis se fondent les uns dans les autres (note de recherche, § 5). */
+/** Jamais plus d'ennemis en jeu (spec E2) : au-delà, des ennemis se fondent les uns dans les autres (bibliotheques.md). */
 export const MAX_ENNEMIS = 30
 
 const CELLULE = 0.15
@@ -274,7 +274,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
   // Les drapeaux vivent dans le maillage, gardé d'une partie à l'autre et commun aux parties d'un même décor ; les surfaces
   // fermées, elles, sont propres à chaque partie. Avant de lire le maillage, chaque navigation y inscrit donc les siennes si
   // une autre y a écrit depuis : une partie neuve repart de surfaces ouvertes, sinon elle ne se rejoue pas à l'identique
-  // (note de recherche, § 7), et la partie du joueur, qui attend pendant la mesure, retrouve ses barricades.
+  // (bibliotheques.md), et la partie du joueur, qui attend pendant la mesure, retrouve ses barricades.
   const inscrire = () => {
     if (partage.inscrites === fermees) return
     for (const { ref, surface } of polygones) maillage.setPolyFlags(ref, surface !== undefined && fermees.has(surface) ? PRATICABLE | FERME : PRATICABLE)
@@ -302,7 +302,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
     // Au plus deux points par polygone traversé : son entrée et, s'il change de surface, ce changement.
     const droit = requete.findStraightPath(depart.nearestPoint, arrivee.nearestPoint, trouve.polys, { straightPathOptions: Detour.DT_STRAIGHTPATH_AREA_CROSSINGS, maxStraightPathPoints: 2 * plafond + 2 })
     // Sans passage, la recherche réussit quand même et s'arrête au plus près : « pas de chemin » se lit dans son statut,
-    // résultat partiel ou tampon trop court (note de recherche, § 2).
+    // résultat partiel ou tampon trop court (bibliotheques.md).
     const complet = trouve.success && droit.success && !statusDetail(trouve.status, Detour.DT_PARTIAL_RESULT) && !statusDetail(trouve.status, Detour.DT_BUFFER_TOO_SMALL) && !statusDetail(droit.status, Detour.DT_BUFFER_TOO_SMALL)
     const points: (Point & { surface?: string })[] = []
     for (let i = 0; i < droit.straightPathCount; i++) {
@@ -335,7 +335,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
     },
     ajouter(x, y, z, rayon, vitesse, hauteur) {
       const point = surLeMaillage(x, y, z)
-      // Hors du maillage, ou groupe plein, recast rend sans erreur un agent qui ne bouge pas ou qui n'existe pas (note de recherche, § 3 et § 5).
+      // Hors du maillage, ou groupe plein, recast rend sans erreur un agent qui ne bouge pas ou qui n'existe pas (bibliotheques.md).
       if (!point) throw new Error(`Apparition refusée : aucun sol praticable en (${x} ; ${y} ; ${z})`)
       const agent = groupe.addAgent(point, {
         radius: rayon,
@@ -395,7 +395,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
           // Par étapes aussi, la réponse dit si la cible est sur le maillage : l'appelant garde sinon le dernier point visé.
           if (parEtapes) return surLeMaillage(cx, cy, cz) !== null
           // Un nouveau trajet n'est demandé que si la cible a bougé de 20 cm : le demander à chaque pas le recalcule pour rien.
-          // Sauf après une surface fermée ou rouverte : un agent ne revient pas seul vers un passage rouvert (note de recherche, § 2).
+          // Sauf après une surface fermée ou rouverte : un agent ne revient pas seul vers un passage rouvert (bibliotheques.md).
           // Un trajet court est trouvé au pas même de la demande. Un long ne l'est qu'après quelques pas, pendant lesquels l'agent
           // va au point le plus proche à vol d'oiseau, et une nouvelle demande le fait repartir de zéro : redemandé tous les deux
           // pas, il restait sous un joueur qui marche à l'étage, sans jamais monter. Un trajet long n'est donc pas redemandé tant

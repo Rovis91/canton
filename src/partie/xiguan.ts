@@ -3,12 +3,12 @@
 // l'arrête par une erreur. Le repère du plan est celui de decor.ts : origine au nord-ouest, x vers l'est, z vers le sud, en mètres.
 //
 // Les écarts que ce fichier impose au plan (spec E4, « Écarts » ; ceux qui attendent une réponse du porteur n'y sont pas encore) :
-// - un escalier se dessine avec ses marches, et se monte par une rampe posée sur leurs nez (docs/recherche/rapier-constructions.md § 4) ;
-// - les sols, dalles, caisses et étals sont découpés en pavés de 4 m au plus, sans changer de forme (docs/recherche/rapier.md) ;
+// - un escalier se dessine avec ses marches, et se monte par une rampe posée sur leurs nez (docs/recherche/bibliotheques.md, « Rapier ») ;
+// - les sols, dalles, caisses et étals sont découpés en pavés de 4 m au plus, sans changer de forme (docs/recherche/bibliotheques.md, « Rapier ») ;
 //   les rampes restent d'une pièce (mesuré : le joueur ne s'y enfonce pas) ;
 // - le sol du plan n'a pas de bord : un mur de pourtour d'un mètre d'épaisseur, aussi haut que le plus haut mur du plan, ferme
 //   chaque bord que le plan laisse ouvert ; il est dessiné en sombre, sauf le long du canal, où il ne se dessine pas ;
-// - les marches ne sont pas orange mais beiges : l'orange est réservé aux interactions (docs/GUIDE_NIVEAUX.md).
+// - les marches ne sont pas orange mais beiges : l'orange est réservé aux interactions (cahier § 1).
 // shortcut: un escalier ne se lit que s'il monte vers le nord, et une marche se reconnaît à son nom `<escalier>_<rang>` ; un plan
 // qui fait autrement est refusé par une erreur, à étendre le jour où le porteur en dessine un.
 // shortcut: le pourtour ne ferme que les bords du sol du rez-de-chaussée, et tout mur du plan y compte comme une fermeture quelle
@@ -308,7 +308,7 @@ const AJOUTS: Bloc[] = [
   seuil('seuil_palier', 102, 64.79, 8.21, 0.42),
   poteau('post_chambres', 109.81, 64.81, 0.4, MUR_HAUT, ETAGE),
   // La grue du quai, repère du lieu, devant la porte de l'entrepôt : un mât et une flèche tendue vers l'autre rive. Le joueur
-  // arrive à son pied par le câble (cahier v0.12 § 4).
+  // arrive à son pied par le câble (cahier § 4).
   poteau('grue_mat', 63, 4.4, 1.2, 14),
   piece('grue_fleche', 'post', [63.2, 13, -6], [0.8, 1, 14]),
   // Le toit de la mezzanine porte, côté place, sur six poteaux posés sur le mur du marché.
@@ -324,7 +324,7 @@ export const OBJETS: Bloc[] = objetsDuDecor.map(({ objet, min, size }, i) => pie
 
 /**
  * Le plan retouché. Le fichier du porteur n'est pas touché : tout se fait ici, au chargement.
- * - L'escalier D (accord du porteur du 2026-12-25, question 4 de `docs/E4_PROPOSITION.html`) : ses 24 marches tiennent en 9 m au
+ * - L'escalier D (accord du porteur du 2026-12-25, issue #45) : ses 24 marches tiennent en 9 m au
  *   lieu de 10, le haut inchangé, pour que les ennemis passent entre son pied et le mur de l'entrepôt.
  * - Chaque escalier à `LARGEUR_ESCALIER`, ses marches minces au lieu de pleines jusqu'au sol.
  * - `REFAITS` et `AJOUTS`, ci-dessus.
@@ -431,7 +431,7 @@ export const XIGUAN: Decor = {
   ...bati,
   paves: [...bati.paves, panier, gong],
   dessin: [...bati.dessin!, panier, cable],
-  // Au pied de la grue : la partie et chaque relance y démarrent (porteur, 2026-12-25, cahier v0.12 § 4).
+  // Au pied de la grue : la partie et chaque relance y démarrent (porteur, 2026-12-25, cahier § 4).
   depart: { x: 61, z: 8.5 },
   // Du pylône de l'autre rive au mur nord de l'entrepôt, à l'est de la grue, que le câble ne touche plus (porteur, 2026-12-26).
   gong,
@@ -459,7 +459,7 @@ export const XIGUAN: Decor = {
   },
   cassables: { ...Object.fromEntries(Object.entries(FERMETURES).map(([nom, { sorte }]) => [nom, sorte])), ...Object.fromEntries(Object.keys(TAS).map((nom) => [nom, 'tas' as const])) },
   bidons: Object.fromEntries(Object.entries(BIDONS).map(([nom, [x, z]]) => [nom, { centre: [x, 0.45, z], taille: [0.6, 0.9, 0.6] }])),
-  // La commande au panier remplace l'armurerie et l'infirmerie (porteur, 2026-12-25, cahier v0.12 § 4) : son carré est au pied
+  // La commande au panier remplace l'armurerie et l'infirmerie (porteur, 2026-12-25, cahier § 4) : son carré est au pied
   // de la grue, le joueur y commence.
   pointsDAchat: { panier: carre(62, 8) },
   aLEcran: {

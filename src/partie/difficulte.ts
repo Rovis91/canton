@@ -51,7 +51,7 @@ const vague = (goules: number, brutes: number, entrees: number[], cadence: numbe
 // Les entrées de l'arène, par leur rang : la rue du canal, l'ouest de la place, le sud de la place, la halle, la mezzanine.
 const [RUE, OUEST, SUD, HALLE, MEZZANINE] = [0, 1, 2, 3, 4]
 
-// Valeurs réglées par la simulation du ticket #18 sur B (docs/recherche/simulation-e2.md), A plus clément, C plus rude. Deux
+// Valeurs réglées par la simulation du ticket #18 sur B, A plus clément, C plus rude. Deux
 // règles tiennent les trois tables, à garder quand on change une valeur :
 // - l'argent de départ, les gains et les primes des vagues 1 à 9 ne paient pas ensemble les deux armes et les trois atouts :
 //   personne n'a tout acheté avant la vague 10 (cahier § 6) ;

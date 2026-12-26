@@ -1,6 +1,6 @@
 # Met le jeu construit en ligne sur GitHub Pages, à https://rovis91.github.io/canton/.
 # Ne se lance qu'à la main (docs/MISE_EN_LIGNE.md) : un envoi de commits ne publie rien.
-# Marche et sources : docs/recherche/hebergement.md, § 3. Chaque action est épinglée sur le commit de sa dernière version.
+# Chaque action est épinglée sur le commit de sa dernière version.
 name: Version de test en ligne
 
 on:

@@ -1,4 +1,4 @@
-// La commande au panier du câble (cahier v0.12 § 4 ; réponses du porteur du 2026-12-25) : on commande au pied de la grue pendant
+// La commande au panier du câble (cahier § 4 ; réponses du porteur du 2026-12-25) : on commande au pied de la grue pendant
 // l'intermède, tout arrive à l'intermède suivant et attend le joueur, la pose d'une barricade demande un kit, rien ne se répare.
 import { expect, test } from 'vitest'
 import { ARTICLES, ATOUTS, KITS_PAR_COMMANDE, type Article } from './achats.ts'

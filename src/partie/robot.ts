@@ -1,4 +1,4 @@
-// Le robot : il parcourt un circuit en donnant à la partie les mêmes commandes qu'un clavier (ADR 0001).
+// Le robot : il parcourt un circuit en donnant à la partie les mêmes commandes qu'un clavier (docs/DECISIONS.md, « Architecture »).
 import type { Jalon } from './decor.ts'
 import type { Commandes, Etat } from './partie.ts'
 

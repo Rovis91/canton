@@ -1,10 +1,10 @@
 # Le décor du quartier et les armes
 
 - Tout le quartier de la carte est habillé : bâtiments, rues, objets, plantes, et les trois armes. Tout est dans le jeu depuis la nuit du 2026-12-26.
-- Pour regarder et juger, ouvre la page, pas ce fichier : [`MODE_D_EMPLOI_OBJETS.md`](MODE_D_EMPLOI_OBJETS.md).
+- Pour regarder et juger, ouvre la page, pas ce fichier : [`MODE_D_EMPLOI.md`](MODE_D_EMPLOI.md), « Le décor ».
 - Ici, la liste de référence : une ligne par objet, avec sa raison d'être.
 
-« Source » dit d'où vient la forme : **vu** sur une photo d'époque, **décrit** par un texte, **supposé** faute de mieux. Détail et liens : [`recherche/objets-epoque-canton.md`](recherche/objets-epoque-canton.md) et `EPOQUE.md` (branche `claude/histoire-du-quartier-36c2fe`, pas encore réunie à celle-ci).
+« Source » dit d'où vient la forme : **vu** sur une photo d'époque, **décrit** par un texte, **supposé** faute de mieux. Détail et liens : [`recherche/objets-epoque-canton.md`](recherche/objets-epoque-canton.md) et `EPOQUE.md`.
 
 ## Les fiches
 
@@ -152,6 +152,6 @@
 
 ## Ce qui n'y est pas, exprès
 
-- Rien d'écrit sur les enseignes, le tableau des avis ou les sacs : le chinois doit d'abord être relu.
+- Rien d'écrit sur les enseignes, le tableau des avis ou les sacs : le chinois n'est pas relu (`DECISIONS.md`).
 - Ni plastique, ni palette : on n'en trouvait pas ici. Ni néon, ni marque, ni emblème : ils existaient, on les écarte par choix. Pas de rideau de fer : aucune source n'en montre.
 - Aucune lampe allumée : plus de courant depuis quarante ans.

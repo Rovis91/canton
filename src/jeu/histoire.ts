@@ -1,5 +1,5 @@
 // L'histoire à l'écran : une phrase, la descente au câble, puis une remarque la première fois que le joueur voit chaque chose.
-// Textes d'après docs/HISTOIRE.md et docs/EPOQUE.md ; aucune date (docs/V1.md). Logique pure : main.ts l'écrit à l'écran.
+// Textes d'après docs/HISTOIRE.md et docs/EPOQUE.md ; aucune date (docs/DECISIONS.md). Logique pure : main.ts l'écrit à l'écran.
 import type { Decor } from '../partie/decor.ts'
 import type { Etat } from '../partie/partie.ts'
 import type { Vue } from './touches.ts'

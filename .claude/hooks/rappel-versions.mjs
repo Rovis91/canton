@@ -9,7 +9,7 @@ export const INSTALLE =
 
 const RAPPEL =
   "Installation ou mise à jour de paquet détectée. Applique docs/WORKFLOW.md, section « Technologies à jour » : " +
-  "dernière version stable, notes de version lues, décision notée avant d'installer ; verdict du sceptique avant de s'en servir. " +
+  "dernière version stable, notes de version lues, résumé en commentaire de l'issue (aucun nouveau document) avant d'installer ; verdict du sceptique avant de s'en servir. " +
   "Si c'est déjà fait pour ce paquet dans cette session, continue.";
 
 if (process.argv.includes('--selftest')) {

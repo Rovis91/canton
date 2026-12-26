@@ -1,6 +1,6 @@
-// `npm run carte` : les mesures « Bonne carte » du quartier autour du panier (cahier v0.12 § 6 ; spec E4, C33 et C34 ramenés au
-// panier, qui a remplacé l'armurerie et l'infirmerie). Sans affichage ; sort en erreur si un seuil casse. Le relevé du dépôt se
-// régénère par `npm run carte -- --sortie docs/recherche/mesures-carte-e4.md`. Trois mesures, sur le maillage de navigation, qui est le sol où l'on marche :
+// `npm run carte` : les mesures « Bonne carte » du quartier autour du panier (cahier § 6 ; spec E4, C33 et C34 ramenés au
+// panier, qui a remplacé l'armurerie et l'infirmerie). Sans affichage ; sort en erreur si un seuil casse. Le relevé
+// va en commentaire de l'issue (`-- --sortie <fichier>` l'écrit aussi dans un fichier). Trois mesures, sur le maillage de navigation, qui est le sol où l'on marche :
 // - de partout : chaque endroit du plan où l'on marche a un chemin jusqu'au panier, barricades posées et cassables debout compris ;
 // - deux chemins : chaque liaison du plan (porte, escalier, pont) fermée seule, chaque zone garde un chemin jusqu'au panier ;
 // - le trajet : du point le plus éloigné jusqu'au panier, au sprint, dans le temps que laisse l'intermède.
@@ -19,7 +19,7 @@ const ETAGE = 4.5
 const carre = XIGUAN.pointsDAchat!.panier!
 const PANIER: Point = { x: (carre.x[0] + carre.x[1]) / 2, y: carre.niveau, z: (carre.z[0] + carre.z[1]) / 2 }
 /**
- * Le seuil du trajet, proposé au porteur (cahier v0.12 § 6 : « se tire des 45 s de l'intermède ») : du point le plus éloigné,
+ * Le seuil du trajet, proposé au porteur (cahier § 6 : « se tire des 45 s de l'intermède ») : du point le plus éloigné,
  * l'aller au sprint tient dans le tiers de l'intermède. Il reste un tiers pour commander et un tiers pour revenir.
  */
 const SEUIL_TRAJET = (PAS_INTERMEDE * PAS) / 3

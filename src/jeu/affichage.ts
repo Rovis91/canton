@@ -1,6 +1,6 @@
 // L'affichage : lit le décor et l'état de la partie, ne décide de rien. Il dessine tout en blocs ; un module de la V1 (modules.ts)
 // prend à sa charge les parts qu'il sait habiller, et `remplacer` les retire d'ici.
-// three 0.188, WebGLRenderer, réglages de couleur par défaut : docs/recherche/three.md.
+// three 0.188, WebGLRenderer, réglages de couleur par défaut : docs/recherche/bibliotheques.md, « three ».
 import * as THREE from 'three'
 import { GRILLE, type Decor, type Pave, type SorteDeCassable, type Surface, type TypePave, type Volume } from '../partie/decor.ts'
 import { TYPES, type TypeEnnemi } from '../partie/ennemis.ts'
@@ -31,7 +31,7 @@ const TEINTES: Record<TypePave, number> = {
   feuillage: 0x4c8761,
   eau: 0x428e99,
 }
-// L'orange est réservé aux interactions (docs/GUIDE_NIVEAUX.md) : bornes et carrés des points d'achat, cadres des emplacements.
+// L'orange est réservé aux interactions (cahier § 1) : bornes et carrés des points d'achat, cadres des emplacements.
 const TEINTE_INTERACTION = 0xe8833a
 const TEINTE_ENTREE = 0xb23a3a
 // Les ennemis : une teinte par type, une autre pendant le signal, une troisième quand une balle les touche.

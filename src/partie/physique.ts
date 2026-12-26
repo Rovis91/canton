@@ -1,4 +1,4 @@
-// Seul module qui appelle Rapier (ADR 0001). API vérifiée sur les types 0.21.0 : docs/recherche/rapier.md.
+// Seul module qui appelle Rapier (docs/DECISIONS.md, « Architecture »). API vérifiée sur les types 0.21.0 : docs/recherche/bibliotheques.md.
 import RAPIER from '@dimforge/rapier3d-compat'
 import type { Pave, Volume } from './decor.ts'
 import { PAS } from './pas.ts'
@@ -20,7 +20,7 @@ const PENTE_DE_GLISSADE = Math.PI / 6
 // ticket #12) ; aucun décor n'en a (rampes à 26,6°). À revoir si une telle pente entre dans le jeu.
 const COS_APPUI = Math.sqrt(1 - ((Math.sin(PENTE_DE_GLISSADE) * (RAYON_JOUEUR + ECART)) / RAYON_JOUEUR) ** 2)
 
-// Groupes de collision (docs/recherche/rapier-constructions.md § 1) : qui est le volume dans les 16 bits hauts, ce qu'il accepte
+// Groupes de collision (docs/recherche/bibliotheques.md) : qui est le volume dans les 16 bits hauts, ce qu'il accepte
 // dans les 16 bits bas. Une requête voit un volume si chacun accepte l'autre.
 const DECOR = 0x0001_ffff
 const BARRICADE = 0x0002_ffff
@@ -66,7 +66,7 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
       RAPIER.ColliderDesc.cuboid(taille[0] / 2, taille[1] / 2, taille[2] / 2)
         .setTranslation(...centre)
         .setCollisionGroups(ajoure ? AJOURE : DECOR)
-        // Un pavé n'a qu'une pente : autour de z, ou autour de x (docs/recherche/rapier-constructions.md § 4, « Rotation autour de x »).
+        // Un pavé n'a qu'une pente : autour de z, ou autour de x (docs/recherche/bibliotheques.md, « Escaliers et étages »).
         .setRotation(penteNord ? { x: Math.sin(penteNord / 2), y: 0, z: 0, w: Math.cos(penteNord / 2) } : { x: 0, y: 0, z: Math.sin(pente / 2), w: Math.cos(pente / 2) }),
     )
   }

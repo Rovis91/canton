@@ -1,6 +1,6 @@
 // L'interface du jeu, gravée et imprimée comme une vieille affiche : accueil, pause, fin, réglages, touches, affichage en jeu,
 // commande au pied de la grue. Elle lit l'état de la partie et ne le change jamais : `src/jeu/main.ts` lui prête de quoi agir
-// (`Prise`) et reprend d'elle les demandes de la commande. Dessin validé par le porteur : docs/INTERFACE_PROPOSITION.html.
+// (`Prise`) et reprend d'elle les demandes de la commande. Dessin validé par le porteur (docs/DECISIONS.md, 2026-12-26).
 import type { Article, Atout } from '../partie/achats.ts'
 import { ARMES } from '../partie/arme.ts'
 import { JOUEUR, PAS, type Etat, type Evenement } from '../partie/partie.ts'

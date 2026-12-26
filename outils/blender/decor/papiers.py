@@ -4,7 +4,7 @@
 #
 # Produit src/objets/modeles/papiers.webp (une image de 2048 × 2048, le vide est transparent) et outils/blender/decor/papiers.json (la case de
 # chaque dessin : x, y, large, haut, de 0 à 1 ; puis sa largeur en mètres), que lit objets_vie.py. Tous les dessins sont originaux.
-# LES MOTS CHINOIS SONT À FAIRE RELIRE par quelqu'un qui lit le chinois avant toute mise en ligne : la liste est dans MOTS.
+# Les mots chinois (MOTS) n'ont été relus par personne qui les lise : choix du porteur (docs/DECISIONS.md).
 import json, math, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont

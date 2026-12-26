@@ -296,7 +296,7 @@ test.for(CHUTES)('chute %s : le joueur saute le garde-corps et se pose dessous, 
   avancer(partie, 120)
   const { joueur, compteurs } = partie.etat
   expect(joueur.auSol).toBe(true)
-  // Sur une rampe, les pieds se lisent 5 cm au-dessus du pavé : le bas arrondi du corps (docs/recherche/rapier-constructions.md § 4).
+  // Sur une rampe, les pieds se lisent 5 cm au-dessus du pavé : le bas arrondi du corps (docs/recherche/bibliotheques.md, « Rapier »).
   expect(Math.abs(joueur.pieds - dessous(joueur.x))).toBeLessThan(0.1)
   expect(compteurs).toMatchObject({ mursTraverses: 0, sorties: 0, coupsRecus: 0 })
   partie.liberer()

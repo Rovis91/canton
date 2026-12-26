@@ -27,7 +27,7 @@ export interface Compte {
   seuilTenu: boolean
   /** Fréquence de l'écran en Hz, estimée par la médiane des intervalles ; 0 si rien n'a été mesuré. */
   frequence: number
-  /** Sous 55 Hz, chaque image frôle les 20 ms : le chiffre n'est pas fiable (docs/recherche/three.md § 11). */
+  /** Sous 55 Hz, chaque image frôle les 20 ms : le chiffre n'est pas fiable (docs/recherche/bibliotheques.md, « three »). */
   peuFiable: boolean
 }
 

@@ -1,6 +1,6 @@
 // La chute d'une goule morte : des corps rigides reliés par des articulations, tirés de son squelette, qui tombent dans un monde
-// physique à part. Ce monde n'est créé que par l'affichage : la partie n'en sait rien (docs/recherche/ambiance-lumiere-corps-son.md,
-// § B.5). Rapier 0.21.0, API lue dans ses types ; butées : § B.2 de la même note et outils/essais/butee-rapier.mjs.
+// physique à part. Ce monde n'est créé que par l'affichage : la partie n'en sait rien (docs/recherche/bibliotheques.md,
+// « Corps qui tombent »). Rapier 0.21.0, API lue dans ses types ; butées : même note et outils/essais/butee-rapier.mjs.
 import RAPIER from '@dimforge/rapier3d-compat'
 import { Quaternion, Vector3, type Bone, type Skeleton } from 'three'
 
