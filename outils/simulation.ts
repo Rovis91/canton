@@ -150,7 +150,7 @@ if (!isMainThread) {
         `- Vague de mort : médiane ${medianeDesMorts}, quartiles ${quantile(morts, 0.25)} et ${quantile(morts, 0.75)}, minimum ${quantile(morts, 0)}, maximum ${quantile(morts, 1)} (${limites.vague + 1} : pas mort)`,
         `- Parties par vague de mort : ${[...new Set(morts)].sort((a, b) => a - b).map((vague) => `${vague} : ${morts.filter((m) => m === vague).length}`).join(' ; ')}`,
         `- Durée d’une partie, médiane : ${virgule((quantile(journaux.map((j) => j.duree), 0.5) * PAS) / 60, 1)} min de jeu`,
-        `- Parties qui tiennent la vague ${limites.vague}, la dernière : ${finies.length}`,
+        `- Parties qui tiennent la vague ${limites.vague}, la dernière écrite : ${finies.length}`,
         `- Parties au plafond de durée : ${auPlafond.length}`,
         `- Parties où tout est acheté avant la vague ${VAGUE_SANS_TOUT} : ${toutAchete.length}`,
         `- Ennemis replacés : ${journaux.reduce((somme, j) => somme + j.vagues.reduce((s, v) => s + v.replacements, 0), 0)}`,
@@ -163,7 +163,8 @@ if (!isMainThread) {
     seuil(`tout est acheté avant la vague ${VAGUE_SANS_TOUT}`, toutAchete)
     seuil('des ennemis sont replacés', replaces)
     seuil('des dégâts arrivent sans signal complet', sansSignal)
-    if (robot !== 'econome') seuil(`la vague ${limites.vague}, la dernière, est tenue`, finies)
+    // Au préréglage A, un robot peut gagner (spec #68, S20).
+    if (robot !== 'econome' && prereglage !== 'A') seuil(`la vague ${limites.vague}, la dernière écrite, est tenue`, finies)
     if (robot !== 'econome') seuil('la partie atteint le plafond de durée', auPlafond)
     if (mesures.entreDeuxDerniers === null || mesures.entreDeuxDerniers >= 10) franchis.push(`${robot} : la médiane du temps entre les deux derniers ennemis tués n’est pas sous 10 s`)
     if (robot === 'econome' && (medianeDesMorts < 3 || medianeDesMorts > 9)) franchis.push(`${robot} : la vague de mort médiane n’est pas entre 3 et 9`)

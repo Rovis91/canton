@@ -22,7 +22,7 @@ export type Bruit = Arme | 'pas' | 'goule'
 
 const OREILLES: Ecouteur = { x: 0, y: 1.6, z: 0, lacet: 0 }
 /** Mètres par seconde. */
-const ALLURE: Record<Marcheur, number> = { joueur: 6, goule: 1.5 }
+const ALLURE: Record<Marcheur, number> = { joueur: 6, goule: 1.5, sprinteuse: 8 }
 const SOLS: Sol[] = ['pierre', 'bois', 'eau', 'sable']
 const TIC = 0.05
 /** D'où part la goule, et à combien elle frappe, en mètres. */
@@ -148,11 +148,11 @@ export function creerSituations(moteur: Moteur, dire: (texte: string) => void, a
       lancer(async (signal) => {
         await aller('rue', signal)
         const marcher = moteur.creerMarcheur(qui)
-        const metres = qui === 'joueur' ? 18 : 6
+        const metres = { joueur: 18, goule: 6, sprinteuse: 20 }[qui]
         for (const sol of SOLS) {
-          dire(`${qui === 'joueur' ? 'Tu marches' : 'Une goule marche, à 4 m de toi,'} sur ${{ pierre: 'la pierre', bois: 'le bois', eau: 'l’eau', sable: 'le sable' }[sol]}`)
+          dire(`${{ joueur: 'Tu marches', goule: 'Une goule marche, à 4 m de toi,', sprinteuse: 'Une sprinteuse court, à 4 m de toi,' }[qui]} sur ${{ pierre: 'la pierre', bois: 'le bois', eau: 'l’eau', sable: 'le sable' }[sol]}`)
           for (let m = 0; m < metres; m += ALLURE[qui] * TIC) {
-            marcher(ALLURE[qui] * TIC, sol, qui === 'goule' ? { position: { x: -3 + (6 * m) / metres, y: 0, z: -3 } } : undefined)
+            marcher(ALLURE[qui] * TIC, sol, qui === 'joueur' ? undefined : { position: { x: -3 + (6 * m) / metres, y: 0, z: -3 } })
             await attendre(TIC, signal)
           }
         }
@@ -228,10 +228,11 @@ export function creerSituations(moteur: Moteur, dire: (texte: string) => void, a
         await aller('rue', signal)
         if (nom === 'fond-vent') moteur.fond(true)
         else if (nom === 'fond-eau') eau()
+        else if (nom === 'fond-radio') coule = jouer(nom, { boucle: true })
         else
           for (let i = 0; i < (nom.includes('pas-') ? 4 : 1); i++) {
             jouer(nom)
-            await attendre(nom.startsWith('goule-pas') ? 0.95 : 0.5, signal)
+            await attendre(nom.startsWith('goule-pas') ? 0.95 : nom.startsWith('sprinteuse-pas') ? 0.28 : 0.5, signal)
           }
         // Le tonnerre dure treize secondes.
         await attendre(nom === 'rare-orage' ? 13 : nom.startsWith('fond-') ? 8 : 5, signal)

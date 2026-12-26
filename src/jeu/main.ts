@@ -516,7 +516,6 @@ function image(instant: number) {
           element('coup').classList.add('recu')
         }
         if (evenement.type === 'prime') message = { texte: `Vague finie — prime : +${evenement.montant}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'victoire') message = { texte: 'Tu as tenu', fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'livraison') message = { texte: `Livraison prise : ${enListe(evenement.articles)}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'pose')
           message = { texte: 'Barricade posée', fin: partie.etat.pas + PAS_DE_MESSAGE }
@@ -532,6 +531,8 @@ function image(instant: number) {
           if (evenement.bidon || evenement.degats) message = { texte: evenement.degats ? `${quoi} : −${evenement.degats}` : quoi, fin: partie.etat.pas + PAS_DE_MESSAGE }
         }
       }
+      // Gagnée, elle le dit jusqu'au bout : une livraison ou un bidon n'en prend pas la place.
+      if (partie.etat.victoire) message = { texte: 'Tu as tenu', fin: partie.etat.pas + PAS_DE_MESSAGE }
     }
     // Le journal de chaque vague porte ses images, comptées et en retard : celles qui sont dessinées pendant qu'on la joue.
     const vague = (images[partie.etat.journal.vagues.length - 1] ??= { images: 0, imagesEnRetard: 0 })

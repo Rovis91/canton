@@ -75,11 +75,11 @@ La silhouette propre à un lieu, que le joueur reconnaît de loin : grue du quai
 _Éviter_ : landmark, point d'intérêt
 
 **Emplacement** :
-Un endroit prévu par la carte où le joueur peut poser une construction, et nulle part ailleurs.
-_Éviter_ : slot, socle (réservé aux tourelles), entrée
+Dans l'arène de E2, un endroit prévu où le joueur peut poser une barricade, et nulle part ailleurs. Le quartier n'en a plus : on y pose où l'on veut (voir Pose libre).
+_Éviter_ : slot, socle, entrée ; ce mot pour le quartier
 
 **Construction** :
-Ce que le joueur pose : une barricade à E2, un mur ou une tourelle à E5. Dans l'arène de E2, sur un emplacement et contre de l'argent ; dans le quartier, où il veut et contre un kit (pose libre). Elle est intacte, abîmée ou détruite.
+Ce que le joueur pose : une barricade, un mur ou une tourelle. Dans le quartier, où il veut et contre un kit (pose libre) ; dans l'arène de E2, sur un emplacement et contre de l'argent. Elle est intacte, abîmée ou détruite.
 _Éviter_ : bâtiment (les bâtiments sont le décor et restent debout), défense, structure
 
 **Barricade** :
@@ -87,7 +87,18 @@ La construction qui laisse passer les balles et arrête les corps : ceux des enn
 _Éviter_ : barrière, planche, mur (un mur arrête aussi les balles et la vue)
 
 **Réparation** :
-Remettre intacte une construction encore debout, pour une part de son prix ; détruite, elle se rachète plein prix.
+Dans l'arène de E2 seulement : remettre intacte une construction encore debout, pour une part de son prix. Dans le quartier, rien ne se répare.
+
+**Mur** :
+La construction qui arrête les corps, les balles, les souffles et la vue : deux panneaux de planches remplis de terre. La brute le casse, plus lentement qu'une barricade.
+_Éviter_ : mur plein (sauf pour parler au porteur) ; mur seul quand le texte parle aussi d'un mur du décor (dire « mur posé »)
+
+**Tourelle** :
+La construction qui tire seule sur les ennemis, jamais sur le joueur, jusqu'à sa destruction. Deux debout au plus. Dans l'histoire : « la vigie ».
+_Éviter_ : robot, sentinelle
+
+**Démonter** :
+Retirer une barricade ou un mur pendant l'intermède ; le kit est perdu. Une tourelle, elle, se **déplace** : elle se repose ailleurs, gratuitement, avec les coups déjà reçus.
 
 **Panier** :
 Le point d'achat du quartier, au pied de la grue du quai : le joueur y inscrit sa commande sur un ticket pendant l'intermède et la paie, le panier remonte par le câble quand la vague commence et rapporte la commande quand elle finit ; la livraison attend le joueur dans son carré. Il remplace l'armurerie et l'infirmerie, qui restent celles de l'arène de E2.
@@ -97,13 +108,15 @@ _Éviter_ : boutique, magasin
 Ce qui se commande au panier pour poser une barricade de 3 m de large : un kit par pose. Avec le panier, une barricade ne se répare pas.
 
 **Pose libre** :
-Poser une construction n'importe où sur un sol plat du quartier, entre deux vagues. L'**aperçu** la montre d'abord là où elle irait, en blanc transparent, en rouge si elle ne peut pas s'y poser.
-_Éviter_ : craft, fantôme (dans le jeu)
+Poser une construction n'importe où sur un sol plat du quartier, entre deux vagues.
+_Éviter_ : craft
+
+**Aperçu** :
+La construction montrée avant la pose, là où elle irait, à sa vraie taille : en blanc transparent, ou en rouge avec sa raison si elle ne peut pas s'y poser.
+_Éviter_ : fantôme (dans le jeu)
 
 **Point d'achat** :
-Un endroit de la carte où le joueur dépense son argent, pendant l'intermède, debout dans son carré. Dans l'arène de E2 : l'armurerie et l'infirmerie, où l'on achète armes, munitions, soins, armure et atouts, une construction se payant sur son emplacement. Dans le quartier : le panier, seul, où tout se commande, kits de barricade compris.
-Un endroit de la carte où le joueur dépense son argent en armes, munitions, soins, armure et atouts : l'armurerie et l'infirmerie. On y achète pendant l'intermède, debout dans son carré. Une construction, elle, se paie sur son emplacement. Remplacé par la commande au panier (cahier v0.12) ; le code et la spec de E2 le portent encore, comme le carré, la borne et l'article ; les entrées Lieu, Arme payante et Atout citent encore l'armurerie, l'infirmerie et l'atelier, à réécrire avec les règles de la commande.
-Un endroit de la carte où le joueur dépense son argent en armes, munitions, soins, armure et atouts : l'armurerie et l'infirmerie. On y achète pendant l'intermède, debout dans son carré. Une construction, elle, se payait sur son emplacement (depuis la v0.12 : en kit). Remplacé par la commande au panier (cahier v0.12) ; le code et la spec de E2 le portent encore, comme le carré, la borne et l'article ; les entrées Lieu, Arme payante et Atout citent encore l'armurerie, l'infirmerie et l'atelier, à réécrire avec les règles de la commande.
+Un endroit de la carte où le joueur dépense son argent, pendant l'intermède, debout dans son carré. Dans l'arène de E2 : l'armurerie et l'infirmerie, une construction se payant sur son emplacement. Dans le quartier : le panier, seul, où tout se commande, kits compris.
 _Éviter_ : boutique, magasin, shop, marchand
 
 **Câble** :
@@ -115,7 +128,7 @@ Ce que le joueur demande par le panier : armes, munitions, soins, armure, atouts
 _Éviter_ : courses
 
 **Kit** :
-Une construction livrée par le panier, que le joueur pose ensuite où il veut : barricade, mur, tourelle.
+Une construction livrée par le panier, que le joueur pose ensuite où il veut : barricade, mur, tourelle. Un kit par pose ; un kit non posé se garde.
 
 **Carré** :
 Le marquage au sol d'un point d'achat, 4 m de côté autour de sa borne. « Dans le carré » : les pieds du joueur dedans, à son niveau.
@@ -176,14 +189,14 @@ L'ennemi de base : debout, 1,80 m, moins rapide que la marche du joueur, dangere
 _Éviter_ : boule, ennemi rapide, zombie, mort-vivant, monstre, mutant, mob
 
 **Brute** :
-Le second ennemi : debout, 2,20 m, plus large, plus lente, elle encaisse beaucoup plus de balles. Jusqu'à E4 c'était une « boule blindée ». Prévu à E5 : elle trace son trajet sans tenir compte des barricades et les détruit, c'est le démolisseur du plan.
+Le second ennemi : debout, 2,20 m, plus large, plus lente, elle encaisse beaucoup plus de balles. Jusqu'à E4 c'était une « boule blindée ». À partir de E5, elle va tout droit, comme si rien de cassable n'existait, et détruit ce qu'elle trouve : barricade, mur, tourelle, objets cassables. C'est le démolisseur du plan.
 _Éviter_ : boule blindée, tank, boss, destructeur, démolisseur (nom du plan, à ne garder que pour y renvoyer), élite (réservé à l'extension)
 
 **Goule de base** :
 La goule qui prend la place de la boule : lente, dangereuse par le nombre.
 
 **Sprinteuse** :
-La goule plus rapide que les autres ; elle entre à E5.
+La goule la plus rapide, à partir de la vague 4 : plus que le joueur qui marche, moins que le joueur qui court. Elle a moins de vie qu'une goule de base. Elle entre à E5.
 _Éviter_ : sprinter, coureuse
 
 **Créature basse** :
@@ -199,8 +212,15 @@ La façon dont un endroit fait sonner un tir ou un pas : écho, étouffement. Qu
 Le corps d'un ennemi tué. Il reste, avec son volume, et fait partie du décor : il peut arrêter les balles et les goules « s'ils prennent trop d'espace » (porteur, 2026-12-25). La règle exacte reste à écrire (cahier § 5 et § 8).
 
 **Pénombre** :
-Un endroit peu éclairé, jamais noir : un rez-de-chaussée que seules ses fenêtres éclairent, le dessous de l'escalier du marché. On y voit bien ce qui est dans la lumière ; depuis la lumière, on ne voit pas ce qui s'y passe.
+Un endroit peu éclairé, jamais noir : un rez-de-chaussée que seules ses fenêtres éclairent, le dessous de l'escalier du marché, le coin sombre d'une salle à lampe. On y voit bien ce qui est dans la lumière ; depuis la lumière, on ne voit pas ce qui s'y passe.
 _Éviter_ : obscurité, noir, ombre (pour un endroit)
+
+**Braise** :
+La pile atomique de l'histoire, qui donne un peu de courant pendant plus d'une vie. Elle fait marcher la tourelle, quatre **lampes à braise**, l'horloge et la radio (`docs/EPOQUE.md` § 5).
+_Éviter_ : pile, batterie, réacteur
+
+**Radio** :
+Le poste fixe du marché couvert, que le joueur allume ou éteint. Elle joue une musique en boucle, découpée en morceaux et prise à un moment au hasard ; sans fichier de musique, elle souffle.
 
 **Raison d'être** :
 Ce qui explique la présence d'un objet du décor : d'où il vient, pourquoi il est là, et de quel temps (avant, pendant ou après la guerre). Aucun objet n'est posé sans elle (`docs/METHODE_DECORS.md`).
@@ -226,7 +246,7 @@ La règle d'un ennemi devant une construction debout : il compare le temps du d�
 Le plus court trajet d'un ennemi vers le joueur à travers les constructions debout, qu'il doit casser pour passer : l'autre branche de « détour ou destruction ».
 
 **Vague** :
-Un groupe d'ennemis annoncé par son numéro ; elle finit quand le dernier est tué. Ses ennemis apparaissent un à un à ses entrées, à sa cadence, jamais à une entrée que le joueur voit tant qu'une autre est hors de sa vue, les goules avant les brutes ; au-delà de 30 en jeu, les suivants attendent leur tour. Les dix premières sont écrites, les suivantes répètent la dixième en plus dur. Son numéro monte quand elle commence.
+Un groupe d'ennemis annoncé par son numéro ; elle finit quand le dernier est tué. Ses ennemis apparaissent un à un à ses entrées, à sa cadence, jamais à une entrée que le joueur voit tant qu'une autre est hors de sa vue, les goules avant les brutes ; au-delà de 30 en jeu, les suivants attendent leur tour. Le quartier en a quinze, toutes écrites ; dans l'arène de E2, dix, puis la dixième se répète en plus dur. Son numéro monte quand elle commence.
 _Éviter_ : round, manche, niveau
 
 **Prime** :
@@ -234,15 +254,15 @@ L'argent reçu à la fin d'une vague.
 _Éviter_ : bonus, récompense
 
 **Intermède** :
-Le répit avant la première vague puis entre deux vagues, 45 s au plus, que le joueur écourte en frappant le gong, à côté de la grue du quai : le seul moment où l'on achète, construit et répare.
+Le répit avant la première vague puis entre deux vagues, 45 s au plus, que le joueur écourte en frappant le gong, à côté de la grue du quai : le seul moment où l'on achète, construit, démonte et déplace.
 _Éviter_ : pause (c'est autre chose), entracte, phase d'achat
 
 **Arme payante** :
-Une arme achetée à l'armurerie : le fusil de chasse ou le fusil d'assaut. Le joueur porte le pistolet et toutes les armes payantes qu'il a achetées, rangées dans l'ordre pistolet, fusil de chasse, fusil d'assaut ; en acheter une n'en retire aucune. Leur réserve de munitions est finie, celle du pistolet ne l'est pas.
+Une arme qui s'achète, au panier dans le quartier, à l'armurerie dans l'arène de E2 : le fusil de chasse ou le fusil d'assaut. Le joueur porte le pistolet et toutes les armes payantes qu'il a achetées, rangées dans l'ordre pistolet, fusil de chasse, fusil d'assaut ; en acheter une n'en retire aucune. Leur réserve de munitions est finie, celle du pistolet ne l'est pas.
 _Éviter_ : seconde arme, arme principale, arme secondaire
 
 **Atout** :
-Un avantage acheté à l'infirmerie (ancien système, voir Point d'achat), une seule fois, gardé jusqu'à la fin de la partie : « Mains sûres » (rechargement plus court), « Cuir épais » (vie maximale plus haute), « Bricoleur » (poser et réparer coûte moins cher).
+Un avantage acheté une seule fois, au panier dans le quartier, à l'infirmerie dans l'arène de E2, gardé jusqu'à la fin de la partie : « Mains sûres » (rechargement plus court), « Cuir épais » (vie maximale plus haute), « Bricoleur » (les kits coûtent moins cher ; dans l'arène, poser et réparer).
 _Éviter_ : perk, bonus, amélioration
 
 **Munitions lâchées** :
@@ -274,8 +294,11 @@ L'état du jeu quand le joueur joue et que le jeu n'a plus la souris : le temps 
 ### Vérification
 
 **Partie** :
-Le jeu en cours, avancé pas à pas, qui tourne à l'identique avec ou sans affichage. Depuis E2 elle va du premier intermède à la mort du joueur ; son score est la vague atteinte.
+Le jeu en cours, avancé pas à pas, qui tourne à l'identique avec ou sans affichage. Elle va du premier intermède à la mort du joueur ou, dans le quartier, à la victoire ; son score est la vague atteinte.
 _Éviter_ : session, monde, simulation (réservé aux séries de parties automatiques)
+
+**Victoire** :
+La fin d'une partie dont la quinzième vague est tenue. Mourir au même instant compte comme une mort.
 
 **Relance** :
 Une nouvelle partie commencée depuis l'écran de fin, en un clic : même difficulté, nouvelle graine. Le journal de la partie finie la note.
@@ -289,7 +312,7 @@ _Éviter_ : log, statistiques, replay
 Une série de parties automatiques jouées par des robots, sans affichage, pour mesurer les seuils du cahier. `npm run simulation` la joue sur plusieurs fils d'exécution : elle commence par rejouer la graine 1 de chaque robot, affiche un tableau par robot et sort en erreur, en nommant la graine de la première partie fautive, si un seuil est franchi.
 
 **Série** :
-Les parties d'une simulation : un nombre égal de parties par robot (1 000, graines 1 à 1 000), sur un seul préréglage de difficulté, B sauf demande. Chaque partie s'arrête à la mort du robot, à la fin de la vague 10 ou au plafond de durée.
+Les parties d'une simulation : un nombre égal de parties par robot (1 000, graines 1 à 1 000), sur un seul préréglage de difficulté, B sauf demande. Chaque partie s'arrête à la mort du robot, à la fin de la dernière vague écrite (la quinzième dans le quartier, la dixième dans l'arène) ou au plafond de durée.
 
 **Plafond de durée** :
 Les 30 minutes de jeu au bout desquelles une partie de simulation est arrêtée. Une partie qui l'atteint compte comme un échec : le robot survit sans fin.
@@ -299,7 +322,7 @@ L'unité de temps de la partie : un soixantième de seconde.
 _Éviter_ : tick, frame, image
 
 **Commandes** :
-Ce que le joueur ou un robot demande à la partie pendant un pas : direction, sprint, saut, tir, visée, rechargement, coup au corps à corps, orientation de la vue, écourter l'intermède, prendre en main une arme portée, acheter un article de la liste affichée, poser ou réparer la construction de l'emplacement devant lui (touche tenue).
+Ce que le joueur ou un robot demande à la partie pendant un pas : direction, sprint, saut, tir, visée, rechargement, coup au corps à corps, orientation de la vue, écourter l'intermède, prendre en main une arme portée, lancer une grenade ; au panier, ajouter un article au ticket, l'en ôter, payer ; montrer l'aperçu d'une construction et la poser. Dans l'arène de E2, acheter un article de la liste, et poser ou réparer la barricade de l'emplacement devant lui (touche tenue).
 _Éviter_ : inputs, entrées (réservé au décor)
 
 **Robot** :
@@ -325,8 +348,7 @@ Des centaines de départs et de directions tirés à graine sur un décor, sans 
 Un pas où le corps du joueur recoupe un élément du décor ou une construction debout, ou sort de la salle ou de l'arène.
 
 **Mesure** :
-Trente secondes avec 30 ennemis, en rendu 1920×1080, pendant lesquelles on compte les images en retard. Elle se lance du panneau de pause et se joue dans l'arène, dans une partie à part : le robot du circuit y parcourt la boucle, vu par ses yeux, au milieu de trente goules qui ne lui retirent rien, et la partie du joueur attend, intacte. Son résultat se lit à l'écran.
-Trente secondes avec 30 ennemis, en rendu 1920×1080, pendant lesquelles on compte les images en retard. Elle se lance du panneau de pause et se joue dans l'arène, dans une partie à part : le robot du circuit y parcourt la boucle, vu par ses yeux, au milieu de trente boules qui ne lui retirent rien, et la partie du joueur attend, intacte. Son résultat se lit à l'écran. Dans l'échantillon de style (E3), la mesure a la même durée, le même rendu et le même compte, mais se regarde d'une caméra fixe au fond de la ruelle, devant trente ennemis qui défilent (les créatures basses du premier échantillon, dans le traitement en cours) ; la partie de mesure et son robot tournent en dessous, sans affichage.
+Trente secondes avec 30 ennemis, en rendu 1920×1080, pendant lesquelles on compte les images en retard. Elle se lance du panneau de pause et se joue dans l'arène, dans une partie à part : le robot du circuit y parcourt la boucle, vu par ses yeux, au milieu de trente goules qui ne lui retirent rien, et la partie du joueur attend, intacte. Son résultat se lit à l'écran. Dans l'échantillon de style (E3), la mesure a la même durée, le même rendu et le même compte, mais se regarde d'une caméra fixe au fond de la ruelle, devant trente ennemis qui défilent (les créatures basses du premier échantillon, dans le traitement en cours) ; la partie de mesure et son robot tournent en dessous, sans affichage.
 _Éviter_ : benchmark, test de performance
 
 **Image en retard** :

@@ -12,8 +12,8 @@ import { XIGUAN } from './xiguan.ts'
 // - les vagues 1 à 3 viennent d'un côté (ouest, est, ouest), les vagues 4 à 6 de deux côtés voisins, la 7 de trois (cinq
 //   entrées), et les sept entrées servent à partir de la vague 8. Dans un quartier de
 //   120 m, une vague partie des deux bouts à la fois laisse son dernier ennemi à trente secondes de marche du joueur ;
-// - quinze vagues, et la partie est gagnée (spec #68, S19 et S29). Les brutes qui fermaient la dixième (72 en B, 84 en C) sont
-//   réparties jusqu'à la dernière. Les vagues 1 à 9 gardent leurs ennemis : plus nombreux, leurs gains paieraient tout avant
+// - quinze vagues, et la partie est gagnée (spec #68, S19 et S29). Les brutes qui fermaient la dixième (72 en B, 84 en C)
+//   passent aux vagues suivantes, avec d'autres. Les vagues 1 à 9 gardent leurs ennemis : plus nombreux, leurs gains paieraient tout avant
 //   la vague 10 (la règle des tables, difficulte.ts).
 // Première écriture des vagues 11 à 15 (#69) : à régler sur la série de parties (#78), sprinteuses comprises (#73).
 const [OUEST, EST, SUD] = [[0, 6, 2], [1, 5, 4], [3]]
@@ -23,9 +23,9 @@ const COTES = [[0], [1, 5], OUEST, [...SUD, 4, 5], [...OUEST, ...SUD], [...EST, 
 const DEUX_COTES = [0, 1, 6, 5, 2, 4]
 /** Les cinq dernières vagues, chacune avec son visage : goules, brutes, cadence. */
 const FIN: Record<NomDifficulte, [nuee: Troupe, brutes: Troupe, goules: Troupe, sansReprise: Troupe, derniere: Troupe]> = {
-  A: [[84, 2, 0.5], [30, 15, 0.9], [106, 0, 0.6], [60, 11, 0.6], [70, 14, 0.9]],
-  B: [[180, 4, 0.3], [60, 30, 0.7], [215, 0, 0.35], [110, 24, 0.4], [120, 32, 0.6]],
-  C: [[215, 4, 0.25], [60, 36, 0.6], [250, 0, 0.3], [130, 26, 0.35], [130, 38, 0.5]],
+  A: [[84, 2, 0.5], [30, 15, 0.9], [106, 0, 0.6], [60, 11, 0.45], [70, 14, 0.9]],
+  B: [[180, 4, 0.3], [60, 30, 0.7], [215, 0, 0.35], [110, 24, 0.25], [120, 32, 0.6]],
+  C: [[215, 4, 0.25], [60, 36, 0.6], [250, 0, 0.3], [130, 26, 0.2], [130, 38, 0.5]],
 }
 type Troupe = [goules: number, brutes: number, cadence: number]
 /** Le nombre de vagues à tenir pour gagner : ici, et nulle part ailleurs. */

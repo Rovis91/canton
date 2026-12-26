@@ -338,6 +338,7 @@ test('S19 : au dernier ennemi de la dernière vague, prime, victoire à l’éta
   const { x, z } = etat.joueur
   const suite: string[] = []
   avancer(partie, 1, { avant: 1, ecourter: true, lancer: true })
+  expect(PAS_DE_VICTOIRE).toBe(180)
   for (let n = 2; n < PAS_DE_VICTOIRE; n++) {
     avancer(partie, 1, { avant: n < 60 ? 1 : 0, ecourter: true })
     suite.push(...etat.evenements.map((e) => e.type))

@@ -46,7 +46,8 @@ test('des Ogg Vorbis mono à 48 kHz', () => {
   }
 })
 
-test('poids : 3 Mo au plus pour tous les candidats, 1,5 Mo au plus avec un seul par son, même les plus lourds', () => {
+// La part du son dans les 15 Mo du jeu : 1,5 Mo pour la V1, 2 depuis E5 (mur, sprinteuse, victoire, tourelle).
+test('poids : 3 Mo au plus pour tous les candidats, 2 Mo au plus avec un seul par son, même les plus lourds', () => {
   const poids = (liste: string[]) => liste.reduce((s, nom) => s + octets.get(nom)!.length, 0)
   const parSon = new Map<string, Map<string, string[]>>()
   for (const nom of fichiers) {
@@ -57,5 +58,5 @@ test('poids : 3 Mo au plus pour tous les candidats, 1,5 Mo au plus avec un seul 
   }
   const pire = [...parSon.values()].reduce((s, candidats) => s + Math.max(...[...candidats.values()].map(poids)), 0)
   expect(poids(fichiers)).toBeLessThan(3_000_000)
-  expect(pire).toBeLessThan(1_500_000)
+  expect(pire).toBeLessThan(2_000_000)
 })

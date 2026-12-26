@@ -5,8 +5,9 @@ import type { Evenement } from '../partie/partie.ts'
 import { CHOIX_DU_JEU, creerSuivi } from './jeu.ts'
 import { creerMoteur, type Moteur } from './moteur.ts'
 
-/** Secondes entre la mort du joueur et le silence : le dernier coup s'entend jusqu'au bout. */
+/** Secondes entre la fin de la partie et le silence : le dernier coup, ou le gong de la victoire, s'entend jusqu'au bout. */
 const DERNIER_COUP = 2
+const DERNIER_GONG = 5.5
 
 export async function brancher({ decor }: { decor: Decor }) {
   let contexte: AudioContext | undefined
@@ -16,7 +17,7 @@ export async function brancher({ decor }: { decor: Decor }) {
   let volume = 1
   let enPause = false
   let joue = true
-  /** Le silence qui suit la mort. */
+  /** Le silence qui suit la fin de la partie. */
   let adieu: ReturnType<typeof setTimeout> | undefined
   /** Les événements des pas joués depuis la dernière image. */
   let attente: Evenement[] = []
@@ -35,14 +36,14 @@ export async function brancher({ decor }: { decor: Decor }) {
       // Les mains quittent aussi l'image pendant un coup de mailloche : au câble, la partie n'a pas commencé.
       suivi.pas({ ...etat, evenements: attente }, decor, vue.lacet, !mains && etat.pas === 0)
       attente = []
-      // Une minuterie, pas les images : un onglet caché n'en reçoit plus.
-      if (etat.finie)
-        adieu ??= setTimeout(() => {
-          adieu = undefined
-          moteur!.taire()
-          tourner(false)
-        }, DERNIER_COUP * 1000)
     }
+    // Une minuterie, pas les images : un onglet caché n'en reçoit plus. L'image où la partie est gagnée n'a ni durée ni événement.
+    if (etat.finie && joue)
+      adieu ??= setTimeout(() => {
+        adieu = undefined
+        moteur!.taire()
+        tourner(false)
+      }, ((etat as { victoire?: boolean }).victoire ? DERNIER_GONG : DERNIER_COUP) * 1000)
     if (enPause || etat.finie) return
     tourner(true)
     moteur.avancer()
