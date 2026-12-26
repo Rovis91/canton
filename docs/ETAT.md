@@ -13,6 +13,8 @@ La **V1** est jouable dans la branche `v1` : le quartier habillé et ses affiche
 | Suite de la V1, étape E5 | spec #68, tickets #69 à #78 et #80 | toutes | quinze vagues et victoire, mur et démontage, tourelle, brute, sprinteuse, puis le réglage des vagues et la livraison. Les modèles de la barricade et du mur sont faits, pas celui de la tourelle ; les bruits sont faits et attendent leurs événements |
 | Lampes à braise, horloge et autres objets de l'atome | #81 | `canton-objets-3d` | tout ; un seul calcul complet de la lumière pour ce qui touche au décor fixe |
 | Radio | #82 | `canton-e4-carte`, `canton-son` | attend le poste (#81) ; le souffle est fait |
+| Budget de poids relevé (cahier § 6) | #82 | `canton-objets-3d`, `canton-son`, `canton-e4-carte` | aligner `src/style/style.json` (`total`), `src/objets/poids.ts` et `outils/banque-son.test.ts`, encore à 15 Mo ; écrire l'essai des deux seuils |
+| Effet de gravure sur le décor, version légère | — | `canton-objets-3d` | l'essai coûtait 3 ms par image sur la machine du porteur : l'alléger, puis le lui montrer en mouvement |
 | Pose libre | #66 | `canton-e4-carte` | la barricade est dans `v1` ; le mur et la tourelle viennent par #70 et #71 |
 | Zones de touche | #63 | `canton-e4-carte` | relancer la simulation avant de fermer : nouvelles armes, et robots qui posent des barricades |
 | Interface | #59 | `canton-e4-carte` | rejouer `outils/essais/interface.mjs` dans la page construite |
@@ -38,7 +40,7 @@ La **V1** est jouable dans la branche `v1` : le quartier habillé et ses affiche
 1. Ce que joue la radio dans la version en ligne, puisque sa musique ne peut pas y entrer ; sans réponse, du souffle.
 2. L'ancien échantillon de style de l'étape 3 (`echantillon.html`, `src/echantillon/`, `Lancer Echantillon.cmd`, issue #24) peut-il disparaître ? Seul `src/echantillon/poids.ts` sert encore.
 3. La goule de base et la brute lui conviennent-elles ?
-4. Le son, au casque, en jeu : tirs, goules à plusieurs, bruits jamais écoutés (bidon, crayon, panier, gong, mailloche, poulie, grenade), coup sur le mur et sa chute, refaits ; pendant une rafale dans la halle, entend-il encore la goule avant son coup ?
+4. Le son, au casque, en jeu : tirs, goules à plusieurs, bruits jamais écoutés (bidon, crayon, panier, gong, mailloche, poulie, grenade), coup sur le mur et sa chute, refaits, souffle de la radio, pose du mur, qui garde un peu de la terre refusée ailleurs ; pendant une rafale dans la halle, entend-il encore la goule avant son coup ?
 5. La mise en ligne : son accord, et le réglage de GitHub Pages (`MISE_EN_LIGNE.md`).
 6. S'il le veut, trois enregistrements à télécharger lui-même (`SONS.md`, « À télécharger à la main »).
 7. Combien de corps bouchent un passage ; une entrée dans la pénombre compte-t-elle comme vue.

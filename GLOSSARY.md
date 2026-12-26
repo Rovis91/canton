@@ -127,7 +127,7 @@ _Éviter_ : boutique, magasin, shop, marchand
 
 **Article** : ce qui s'achète à un point d'achat.
 
-**Construction** : ce que le joueur pose : barricade, mur, tourelle. Elle est intacte, abîmée ou détruite.
+**Construction** : ce que le joueur pose : barricade, mur, tourelle (ces deux-là : pas encore dans le jeu, ni le démontage). Elle est intacte, abîmée ou détruite.
 _Éviter_ : bâtiment (le décor, qui reste debout), défense, structure
 
 **Barricade** : la construction qui laisse passer les balles et arrête les corps, ceux des ennemis et celui du joueur.
@@ -185,7 +185,7 @@ _Éviter_ : abri, planque
 
 **Allonge** : ce qu'un ennemi au plus près ajoute à sa portée. Jamais à travers un mur.
 
-**Détour ou destruction** : la règle d'un ennemi devant une construction debout : il compare le temps du détour au temps de la casser, et prend le plus court.
+**Détour ou destruction** : la règle d'un ennemi devant une construction debout : il compare le temps du détour au temps de la casser, et prend le plus court. La brute fera exception : elle ira tout droit.
 
 **Percée** : le plus court trajet d'un ennemi vers le joueur à travers les constructions debout, qu'il doit casser.
 
@@ -208,7 +208,7 @@ _Éviter_ : loot, drop, butin
 **Partie** : le jeu en cours, avancé pas à pas, à l'identique avec ou sans affichage. Elle va du premier intermède à la mort du joueur ou à la victoire ; son score est la vague atteinte.
 _Éviter_ : session, monde, simulation
 
-**Victoire** : la fin d'une partie dont la dernière vague est tenue. Mourir au même instant compte comme une mort.
+**Victoire** : la fin d'une partie dont la dernière vague est tenue. Mourir au même instant compte comme une mort. Pas encore dans le jeu.
 
 **Vague** : un groupe d'ennemis annoncé par son numéro ; elle finit quand le dernier est tué.
 _Éviter_ : round, manche, niveau

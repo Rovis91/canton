@@ -18,7 +18,7 @@ Ceux qui sont restés humains vivent sur l'autre rive. Tu en viens, seul, par un
 
 ## 2. Piliers
 
-1. **L'ambiance d'abord.** Quand deux choix se valent, celui qui sert l'ambiance l'emporte ; elle ne passe ni devant le pilier 4 ni devant le pilier 5. Chaque objet du décor a une raison d'être (`EPOQUE.md`). Lumière et pénombre comptent dans le jeu, comme large et étroit, haut et bas : de la pénombre on voit bien ce qui est dans la lumière, mais on peut y être surpris ; de la lumière on ne voit pas dans la pénombre. Jamais de noir complet. Une goule cachée s'entend.
+1. **L'ambiance d'abord.** Quand deux choix se valent, celui qui sert l'ambiance l'emporte ; elle ne passe ni devant le pilier 4 ni devant le pilier 5. Chaque objet du décor a une raison d'être (`EPOQUE.md`). Lumière et pénombre comptent dans le jeu, comme large et étroit, haut et bas : de la pénombre on voit bien ce qui est dans la lumière, mais on peut y être surpris ; de la lumière on ne voit pas dans la pénombre. Jamais de noir complet. Une goule cachée s'entend ; une issue et le panier restent visibles.
 2. **Le tir est satisfaisant** dès la première balle, son compris.
 3. **Chaque intermède est un dilemme** : quoi commander une vague à l'avance, quoi construire et où, et le trajet jusqu'au panier.
 4. **La pression monte sans tricher** : aucun dégât sans signal.
@@ -71,7 +71,7 @@ Ceux qui sont restés humains vivent sur l'autre rive. Tu en viens, seul, par un
 - **Assets** : fabriqués par scripts Blender, modulaires, pilotés par des variables, d'après des références qui inspirent sans être copiées. Rien n'est acheté. Aucun modèle tout fait. Bibliothèques libres (CC0 d'abord) pour les matières, les mouvements et les sons ; chaque licence est lue et inscrite avant l'intégration (`ASSETS.md`, `SONS.md`).
 - **Lumière** : tout est précalculé, sauf l'éclair des tirs. Quatre lampes à braise éclairent encore, faibles et fixes ; une salle à lampe garde au moins un coin sombre. Vu de dehors, un intérieur en pénombre est trop sombre pour y voir ; dedans, on y voit. Ce qui bouge reçoit la lumière de l'endroit où il est. Pas de brume, sauf au loin sur l'eau.
 - **Son** : pas de musique, hors la radio ; le silence, un bruit du monde, de rares bruits inquiétants ; des pas selon le sol, pour le joueur et les goules ; la voix des goules ; un écho léger selon la taille et la matière de l'endroit. Enregistrements libres, pas de synthèse.
-- **Radio** : un poste fixe au marché couvert, éteint au départ, que le joueur allume et éteint d'une touche. Elle joue une musique en boucle, prise à un moment tiré au hasard ; rallumée, elle reprend là où l'émission en est. Elle s'entend de près, ne couvre ni les pas ni la voix des goules, et ne les attire pas pour l'instant. La musique du porteur n'est pas libre de droits : elle se lit sur sa machine, dans un dossier que git ignore, et n'entre ni dans le dépôt ni en ligne. Sans fichier, la radio souffle.
+- **Radio** : un poste fixe au marché couvert, éteint au départ, que le joueur allume et éteint d'une touche. Elle joue une musique en boucle, découpée aux silences en petits fichiers : un morceau et un instant sont tirés au hasard à chaque partie, puis les morceaux se suivent. Rien ne s'en télécharge avant que le joueur allume le poste, puis un morceau à la fois. Rallumée, elle reprend là où l'émission en est. Elle s'entend de près, ne couvre ni les pas ni la voix des goules, et ne les attire pas pour l'instant. La musique du porteur n'est pas libre de droits, à la connaissance de la session mère : elle se lit sur sa machine, dans un dossier que git ignore, et n'entre ni dans le dépôt ni en ligne, même découpée. Sans fichier, la radio souffle.
 - **Goules** : des humains debout, animés, toutes différentes. On valide la goule de base avant d'en dériver les autres.
 
 ## 6. Critères de succès
@@ -93,7 +93,8 @@ Ceux qui sont restés humains vivent sur l'autre rive. Tu en viens, seul, par un
 | Temps entre les deux derniers ennemis tués d'une vague, médiane | < 10 s | journal, toutes parties | E5 |
 | Ennemis replacés pour blocage | 0 par partie | simulation | E5 |
 | Images en retard sur ta machine | ≤ 5 % | bouton de mesure | chaque livraison |
-| Poids total téléchargé, compression comprise | < 15 Mo | construction | chaque livraison |
+| Poids téléchargé avant de pouvoir jouer, sans la musique de la radio, compression comprise | < 20 Mo | construction | chaque livraison |
+| Poids total du jeu publié, compression comprise, musique de la radio en ligne incluse | < 35 Mo | construction | chaque livraison |
 | Le joueur achète sans qu'on lui explique ; il relance sans qu'on le lui propose | 4 sur 5 ; 3 sur 5 | toi, en regardant jouer ; journal pour la relance | E7 |
 
 ### Bonne carte (testée en combat, sans mini-carte)

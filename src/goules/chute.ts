@@ -143,7 +143,7 @@ export function plusBas({ a, b, rayon }: Forme): number {
 // --- Le monde physique -------------------------------------------------------------------------------------------------------
 
 export const PAS_CHUTE = 1 / 60
-/** Le corps est figé après ce temps sans bouger, et au plus tard à `DELAI_CHUTE` : un corps articulé ne s'endort pas seul (§ B.3). Ces délais se comptent depuis qu'il porte sur quelque chose. */
+/** Le corps est figé après ce temps sans bouger, et au plus tard à `DELAI_CHUTE` : un corps articulé ne s'endort pas seul (docs/recherche/bibliotheques.md, « Corps qui tombent »). Ces délais se comptent depuis qu'il porte sur quelque chose. */
 const CALME = 0.5
 /**
  * À partir de cet instant le corps est freiné de plus en plus : coincé entre le sol et des butées qui se contredisent, un membre
@@ -190,7 +190,7 @@ export interface Solide {
 export function creerChute(description: Description, poses: Record<string, Pose>, elan: Triplet, poussees: Record<string, Triplet>, solides: Solide[] = []) {
   const monde = new RAPIER.World({ x: 0, y: -9.81, z: 0 })
   monde.timestep = PAS_CHUTE
-  // Huit itérations au lieu de quatre : les articulations s'écartent moins au choc (§ B.3). Quatre itérations internes au lieu
+  // Huit itérations au lieu de quatre : les articulations s'écartent moins au choc. Quatre itérations internes au lieu
   // d'une : sur 48 chutes d'essai, 3 bougent encore au délai au lieu de 8 (butées et sol se disputent moins un membre).
   monde.numSolverIterations = 8
   monde.numInternalPgsIterations = 4

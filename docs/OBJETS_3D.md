@@ -159,6 +159,5 @@
 
 ## Ce qui n'y est pas, exprès
 
-- Rien d'écrit sur les enseignes, le tableau des avis ou les sacs : le chinois n'est pas relu (`DECISIONS.md`).
 - Ni plastique, ni palette : on n'en trouvait pas ici. Ni néon, ni marque, ni emblème : ils existaient, on les écarte par choix. Pas de rideau de fer : aucune source n'en montre.
-- Aucune lampe allumée : plus de courant depuis quarante ans.
+- Aucune lampe allumée : plus de courant depuis quarante ans. Les quatre lampes à braise ne sont pas encore faites (#81).

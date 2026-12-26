@@ -121,6 +121,14 @@ test('on entend venir une sprinteuse : souffle à 30 m et pas à 15 m au-dessus 
   expect(SONS['sprinteuse-repos'].importance).toBe(SONS['goule-repos'].importance)
 })
 
+test('le nez sur la radio, on entend les pas et la voix d’une goule à dix mètres ; le claquoir, à trois mètres, ne couvre pas les voix', () => {
+  const force = (nom: keyof typeof SONS, x: number) => 20 * Math.log10(placer(SONS[nom].niveau, SONS[nom], ICI, { x, y: 1.6, z: 0 }).volume)
+  for (const goule of ['goule-pas-pierre', 'goule-pas-bois', 'goule-repos', 'goule-attaque', 'sprinteuse-repos'] as const) expect(force('fond-radio', 0.5), goule).toBeLessThan(force(goule, 10) - 2)
+  for (const goule of ['goule-repos', 'goule-attaque', 'sprinteuse-repos'] as const) expect(force('tourelle-claquoir', 3), goule).toBeLessThan(force(goule, 10))
+  // De loin, la radio passe sous le vent de la halle.
+  expect(force('fond-radio', 25)).toBeLessThan(SONS['fond-vent'].niveau + 20 * Math.log10(NATURES.couvert.vent))
+})
+
 test('voix : une goule qui va frapper passe devant douze tirs, un pas ne coupe pas douze goules au repos', () => {
   const pleines = (nom: keyof typeof SONS) => Array.from({ length: VOIX_AU_PLUS }, () => ({ importance: SONS[nom].importance, volume: 1 }))
   const nouvelle = (nom: keyof typeof SONS, volume = 1) => ({ importance: SONS[nom].importance, volume })
