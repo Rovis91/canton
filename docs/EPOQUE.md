@@ -219,7 +219,7 @@ Colonnes : `quoi (et sa forme) · où · de quel temps · pourquoi là`, puis la
 | Planches de passerelle | quai, au bord | avant | du bateau au quai, à dos d'homme | C3, ° |
 | Restes d'amarres de chanvre ; poutre de bois qui protégeait le granit des coques, entaillée à la hache | bornes devant la grue | pendant | la fuite des bateaux | prop. |
 | Porte de bois ficelée, bassine d'émail, couverture | dans la grue, à sept mètres environ | pendant | un refuge, la nuit de la crue ; trop haut pour l'eau et les pillards | prop. |
-| Meule de pierre, marmite de fonte fêlée, grosses pierres ; au mur, un trait de chaux par place | pied du mur de l'entrepôt, vers le poste | pendant | garder sa place dans la file ; trop lourd pour la crue, sans valeur pour les pillards | prop. ; C15 |
+| Meule de pierre, marmite de fonte fêlée, grosses pierres, grappin de jonque, poids de portefaix, briques liées ; au mur, un trait de chaux par place | pied du mur de l'entrepôt, vers le poste | pendant | garder sa place dans la file ; trop lourd pour la crue, sans valeur pour les pillards | prop. ; C15 |
 | Bateau-logis : coque plate, toit de nattes cintré | canal ; coques échouées | avant ; épave après | des familles y vivaient | C1, C2 |
 | Jonque de charge à fond plat | canal, une épave | avant ; coulée pendant | sel, grain, charbon | C2 |
 | Flotteur de bois d'enfant | quai, au bord de l'eau | avant | les enfants des bateaux le portaient dans le dos ; tombé là où ils s'amarraient, jamais près de l'amarre tranchée | C1 |
