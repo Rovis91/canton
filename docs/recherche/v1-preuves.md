@@ -24,9 +24,9 @@ Critères V1 à V8 de `docs/V1.md`, nuit du 2026-12-26. Tout est relevé dans la
 | Échap pendant l'ouverture | « Reprendre » ; l'ouverture reprend au même endroit |
 | 9 au pied de la grue | Kit de barricade inscrit, argent de 120 à 20 ; 9 de nouveau : rayé, argent rendu |
 | Deux clics | Deux balles parties ; bouton tenu : une seule |
-| R | Le rechargement part et remplit le chargeur (8 balles) |
+| R | Le rechargement part (1 s) et remplit le chargeur (8 balles) |
 | Clic droit | L'arme vise |
-| Z tenu 1,5 s | 8,1 m parcourus |
+| Z tenu 1,5 s | 8,9 m parcourus |
 | Espace, plus court qu'une image | Saut de 1,4 m |
 | Échap | Panneau « pause », la partie n'avance plus ; Reprendre la relance |
 | F tenue | La vague 1 part |
@@ -34,7 +34,7 @@ Critères V1 à V8 de `docs/V1.md`, nuit du 2026-12-26. Tout est relevé dans la
 | Changer d'arme | Un joueur automatique, qui n’envoie que des touches et des mouvements de souris, a survécu cinq vagues en difficulté A et en accéléré : fusil de chasse commandé, livré à la vague suivante, puis molette, molette, 1, 2 : fusil, pistolet, fusil, pistolet, fusil |
 | 3, E, Maj (par le relecteur, `da16b56`) | Fusil d'assaut en main ; barricade posée devant un cadre orange ; course |
 
-Console : aucune erreur, aucun avertissement.
+Essai rejoué en entier sur la version finale, `76f6c63`. Console : aucune erreur, aucun avertissement.
 
 ## Partie entière
 
@@ -46,8 +46,8 @@ Robot « coureur », difficulté B, version `760ec1e`, page construite avec le q
 |---|---|---|
 | V1 tests | verts | 672 sur 672 |
 | V1 série de 300 parties | seuils C32 et C33 | tous tenus sur `a8e7d34` : `simulation-v1.md` ; aucune règle de la partie n'a changé depuis |
-| V4 images en retard | ≤ 5 %, trente goules | Machine au calme : 0,6 à 3,3 % (`mesures-objets.md`), tenu. Machine occupée par d'autres travaux : 9 % puis 3,8 % en image allégée à 06 h 49, jusqu'à 80 % quand une autre page dessine en même temps. L'écran du porteur reste à mesurer |
+| V4 images en retard | ≤ 5 %, trente goules | **Tenu, machine au calme** : 0,8 %, 0,6 % et 1,1 % sur `76f6c63`, 0,5 % en image allégée (bouton du jeu, Chrome sans fenêtre, 1920 × 1080, Intel Arc 140T, 07 h 31). Machine occupée par d'autres travaux : 9 %, et jusqu'à 80 % quand une autre page dessine en même temps. L'écran du porteur reste à mesurer |
 | V5 style commun | contrôle vert | `outils/style.test.ts` vert, décor, armes et goules |
-| V6 poids compressé | < 15 Mo | 13,69 Mo sur `da16b56` (15,09 avant l’allègement des images) |
+| V6 poids compressé | < 15 Mo | 13,69 Mo sur `76f6c63` (15,09 avant l’allègement des images) |
 | V7 licences | chaque fichier de tiers | `licences-autres.txt` porte la source de chaque son, du corps et des mouvements ; un test compare la liste aux registres `SONS.md` et `ASSETS.md` et exige CC0. **Une réserve, à lever avant de publier** : `tir.wav` est affiché CC0 mais d'origine douteuse ; gardé parce que le porteur a refusé son remplacement |
 | V8 mise en ligne | contrôles du flux | Dans une copie propre du commit : tests, construction, deux fichiers de licences présents, `version.txt` égal au commit, chemins relatifs. `npm ci` et l'envoi n'ont pas été lancés ; rien n'est publié |
