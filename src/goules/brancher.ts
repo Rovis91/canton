@@ -188,11 +188,12 @@ export async function brancher({ scene, camera, moteur }: Socle): Promise<Module
     return corps
   }
 
-  /** L'instant où entrer dans ce mouvement : dans une marche ou une course, là où les jambes en sont de leur pas ; sinon au début. */
-  function foulee(bas: Couche, nom: string) {
-    if (!ALLURES.includes(nom) || !ALLURES.includes(bas.nom)) return 0
-    const pas = bas.actions.get(bas.nom)!
-    return (pas.time / pas.getClip().duration) * bas.actions.get(nom)!.getClip().duration
+  /** L'instant où entrer dans ce mouvement : dans une marche ou une course, là où les jambes en sont de leur pas, ou à une part du pas propre à chacune, sans quoi la horde courrait au pas cadencé ; sinon au début. */
+  function foulee({ bas, ennemi }: Corps, nom: string) {
+    if (!ALLURES.includes(nom)) return 0
+    const pas = bas.actions.get(bas.nom)
+    const part = pas && ALLURES.includes(bas.nom) ? pas.time / pas.getClip().duration : ((ennemi! * 3) % 8) / 8
+    return part * bas.actions.get(nom)!.getClip().duration
   }
 
   /** Sans fondu du signal à la frappe, qui commence dans la pose où il finit : le coup tombe à l'instant dit. */
@@ -293,8 +294,8 @@ export async function brancher({ scene, camera, moteur }: Socle): Promise<Module
         const { haut, bas } = corps
         const enCours = haut.actions.get(haut.nom)
         const occupe = enCours !== undefined && enCours.loop === THREE.LoopOnce && !enCours.paused && haut.nom !== 'signal'
-        if (geste.jambes) jouer(bas, geste.jambes.nom, geste.jambes.cadence, foulee(bas, geste.jambes.nom))
-        if (!occupe || geste.presse) jouer(haut, geste.nom, geste.cadence, geste.depuis ?? foulee(bas, geste.nom))
+        if (geste.jambes) jouer(bas, geste.jambes.nom, geste.jambes.cadence, foulee(corps, geste.jambes.nom))
+        if (!occupe || geste.presse) jouer(haut, geste.nom, geste.cadence, geste.depuis ?? foulee(corps, geste.nom))
         if (!geste.jambes) jouer(bas, haut.nom, haut.actions.get(haut.nom)!.timeScale, haut.actions.get(haut.nom)!.time, fonduVers(bas, haut.nom))
         corps.retard += ecoule
         if (corps.racine.position.distanceToSquared(camera.position) > LOIN * LOIN && (images + rang) % 2) continue

@@ -44,8 +44,9 @@ function os(nom: string, x: number, z: number) {
 }
 
 test('touchée en pleine course, elle garde la foulée d’une goule que rien ne touche, et la reprend en phase', () => {
-  const [touchee, temoin] = [goule(1, 0, 4), goule(2, 3, 4)]
-  images(40, [touchee, temoin])
+  const [touchee, temoin, autre] = [goule(1, 0, 4), goule(9, 3, 4), goule(2, 6, 4)] // 1 et 9 partent du même pied
+  images(40, [touchee, temoin, autre])
+  expect(os('pied_g', 0, touchee.z).distanceTo(os('pied_g', 6, autre.z))).toBeGreaterThan(0.1) // deux goules voisines ne courent pas au pas
   const ecarts = (nom: string) => os(nom, touchee.x, touchee.z).distanceTo(os(nom, temoin.x, temoin.z))
   touchee.touche = true
   images(10, [touchee, temoin])
@@ -66,7 +67,7 @@ test('le coup part à l’instant dit, sans fondu : dès l’image suivante le b
   e.signal = false
   image([e], [{ type: 'coup', ennemi: 1 }])
   images(2, [e])
-    expect(os('main_d', 0, 0).distanceTo(arme)).toBeGreaterThan(0.9)
+  expect(os('main_d', 0, 0).distanceTo(arme)).toBeGreaterThan(0.9)
 })
 
 test('touchée en rafale, elle ne reste pas figée', () => {
