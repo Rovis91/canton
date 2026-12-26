@@ -64,6 +64,7 @@ LOIN = dict(tete=400, main=200, pied=100, peau=300, chemise=430, pantalon=400)
 BASE = dict(attente=("zombie-idle-2", None, 7), marche=("zombie-walk", None, 9), course=("zombie-run", None, 20),
             alerte=("zombie-yell", ([0, 7, 24], [.85, 1.45, 2.3]), [8, 36, 30]), signal=("zombie-scratch", ([0, 9, 12], [.1, .5, .54]), [8, 26, 28]),
             frappe=("zombie-scratch", ([0, 3, 9], [.54, .78, 1.45]), [28, 34, 10]), touche=("hit-chest", ([0, 8], [0, .37]), [26, 9]))
+SECOUSSE = 2.0  # combien de fois la secousse d'origine, trop petite à dix mètres
 LOURD = dict(BASE, marche=("walk-large", None, 8), course=("zombie-walk-3", None, 16), signal=("two-handed-overhead-slam", ([0, 9, 12], [.05, .5, .54]), [8, 26, 28]),
              frappe=("two-handed-overhead-slam", ([0, 3, 9], [.54, .77, 1.5]), [28, 34, 10]),
              casse=("two-handed-overhead-slam", ([0, 12, 16, 30], [0, .54, .77, 1.79]), [8, 28, 34, 8]))
@@ -1400,13 +1401,24 @@ def fabriquer(nom, c):
     if c["mouvements"]:
         lus = {f_: lire_mouvement(f_, arm) for f_ in {m[0] for m in c["mouvements"].values()}}
 
+        def tenir(pose, k):
+            """Les mouvements d'origine la courbent trop : sa tête sortirait du volume que les tirs touchent. Redressée d'autant que k, et reculée."""
+            x, y, z = pose["deplace"]
+            return {**ajoute(pose, dict(ventre=(-10 * k, 0, 0), poitrine=(-8 * k, 0, 0))), "deplace": (x, y + .1 * c["taille"] / 1.66, z)}
+
         def reporter(n_):
             fichier, quand, gueule = c["mouvements"][n_]
             p_, duree = lus[fichier]
+            if n_ == "touche":  # la secousse du coup, prise dans sa propre tenue : reportée telle quelle, elle la remettrait debout d'un bloc
+                calme, repos = p_(duree), reporter("attente")(0)
+                return lambda f: {**repos, **{o: tuple(a + SECOUSSE * (b - z) for a, b, z in zip(repos[o], p_(float(np.interp(f, *quand)))[o], calme[o]))
+                                             for o in ("ventre", "poitrine", "cou", "tete", "bras_g", "bras_d")},
+                                  "machoire": (float(np.interp(f, quand[0], gueule)), 0, 0)}
+            droite = {"signal": lambda f: 1 - f / DUR["signal"], "frappe": lambda f: f / DUR["frappe"], "casse": lambda f: 0}.get(n_, lambda f: 1)
             if quand:
-                return lambda f: {**p_(float(np.interp(f, *quand))), "machoire": (float(np.interp(f, quand[0], gueule)), 0, 0)}
+                return lambda f: {**tenir(p_(float(np.interp(f, *quand))), droite(f)), "machoire": (float(np.interp(f, quand[0], gueule)), 0, 0)}
             tours = 2 if n_ == "attente" else 1  # une attente courte se joue deux fois dans ses trois secondes
-            return lambda f: {**p_((f * tours / DUR[n_] % 1) * duree), "machoire": (gueule + 3 * math.sin(TAU * f * tours / DUR[n_]), 0, 0)}
+            return lambda f: {**tenir(p_((f * tours / DUR[n_] % 1) * duree), 1), "machoire": (gueule + 3 * math.sin(TAU * f * tours / DUR[n_]), 0, 0)}
 
         poses = {n_: reporter(n_) for n_ in DUR}
         for n_ in ("marche", "course"):

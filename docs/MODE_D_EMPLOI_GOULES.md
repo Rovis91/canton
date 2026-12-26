@@ -19,14 +19,14 @@ Tout est dans la colonne de gauche. À droite, la goule : glisse la souris pour 
 | Mort | elle tombe, poussée par un tir venu de face, de dos ou de côté (à choisir avant) |
 | Relever | la remettre debout |
 | Voir les volumes de la chute | en orange, les formes qui tombent ; en bleu, la boîte que le corps laisse au sol |
-| Jour gris, Pénombre | changer la lumière (la goule de base n'y réagit pas encore : seul le fond change) |
+| Jour gris, Pénombre | changer la lumière (base et brute n'y réagissent pas ici : seul le fond change ; dans le jeu, elles prennent la lumière du quartier) |
 | Une arme du décor à côté | poser le fusil de chasse près d'elle, pour juger qu'ils vont ensemble |
 | Voir le visage | s'approcher, face à son regard |
 | Trente goules | trente à la fois, la moitié marche, l'autre court |
 
 ## Quoi regarder
 
-1. **Chaque goule, sous les deux lumières.** Tourne autour, approche-toi du visage, des mains, des vêtements.
+1. **La goule de base et la brute.** Tourne autour, approche-toi du visage, des mains, des vêtements.
 2. **Chaque mouvement.** Pendant la marche et la course, regarde les pieds sur les carreaux du sol : un pied posé doit reculer avec le carreau, sans glisser dessus.
 3. **L'enchaînement.** Les passages d'un mouvement à l'autre se font-ils sans saut ?
 4. **La mort**, plusieurs fois, des trois côtés, depuis l'attente puis en pleine course. Aucune chute n'est pareille : c'est calculé, pas dessiné. Le corps reste au sol.
@@ -34,9 +34,9 @@ Tout est dans la colonne de gauche. À droite, la goule : glisse la souris pour 
 
 ## Ce que tu dois me dire
 
-1. Chaque goule te convient-elle : base, rapide, résistante, brute — oui / non, et ce qui te gêne ?
-2. Les distingues-tu les unes des autres d'un coup d'œil : oui / non ?
-3. En pénombre, la goule reste-t-elle lisible : oui / non ?
+1. La goule de base te convient-elle : oui / non, et ce qui te gêne ?
+2. La brute te convient-elle : oui / non, et ce qui te gêne ?
+3. Les distingues-tu l'une de l'autre d'un coup d'œil : oui / non ?
 4. Un mouvement te paraît-il faux (lequel, sur quelle goule) ? Les pieds glissent-ils ?
 5. Comprends-tu, au signal, qu'elle va frapper : oui / non ?
 6. La chute est-elle crédible : oui / non ? As-tu vu un membre plié à l'envers, un corps qui tremble au sol, un bras ou une jambe qui traverse le corps ?
@@ -47,5 +47,6 @@ Tout est dans la colonne de gauche. À droite, la goule : glisse la souris pour 
 
 - **Les lumières et le fond sont ceux de cette page**, pas ceux du jeu : ils servent à comparer les goules, pas à juger l'ambiance.
 - **Dans une chute, les membres ne se touchent pas entre eux** : un bras peut traverser le torse. Ils ne touchent que le sol.
-- **Seule la goule de base est refaite.** Rapide, résistante et brute sont encore celles que tu as refusées : ne les juge pas.
+- **La goule de base et la brute sont refaites, et ce sont les seules du jeu.** Rapide et résistante sont encore celles que tu as refusées : ne les juge pas.
+- **Leurs mouvements viennent d'une bibliothèque libre**, comme tu l'avais demandé, adaptés à leurs corps et aux durées du jeu. La mort, elle, est calculée.
 - **Je n'ai pas pu juger** la fluidité ni les images par seconde : mon navigateur d'essai tournait au ralenti. Tes chiffres font foi.
