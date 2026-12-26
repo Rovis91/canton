@@ -95,7 +95,7 @@ test('au panier : deux grenades par article, et pas un lot qui ne tiendrait pas 
   // Les poches pleines, plus rien à vendre ; deux lancées, un lot de nouveau.
   jouer(partie, 60)
   const grenades = () => partie.etat.liste!.articles[acheter]!.etat
-  expect([partie.etat.moment, grenades()]).toEqual(['intermede', 'commande'])
+  expect([partie.etat.moment, grenades()]).toEqual(['intermede', 'plein'])
   jouer(partie, enPas(2), { lancer: true, tangage: 0.5 })
   expect(partie.etat.reserveDeGrenades).toBeLessThanOrEqual(GRENADES.auPlus - GRENADES.lot)
   expect(grenades()).toBe('disponible')
@@ -120,6 +120,9 @@ test('l’élan du joueur s’ajoute au lancer ; franchir un rebord n’est pas 
   const immobile = await elan(PLACE, 30, {})
   const course = await elan(PLACE, 60, { avant: 1, sprint: true })
   expect(course[2]! - immobile[2]!).toBeLessThan(-4)
+  // Le saut compte aussi, dans un sens ou dans l'autre.
+  const enSaut = await elan(PLACE, 1, { saut: true })
+  expect(Math.abs(enSaut[1]! - immobile[1]!)).toBeGreaterThan(0.5)
   // Des rebords de 25 cm tous les 40 cm : un au moins se franchit au pas du lâcher.
   const marches: Decor = { ...PLACE, paves: [...PLACE.paves, ...Array.from({ length: 24 }, (_, n) => ({ type: 'estrade' as const, centre: [0, 0.125 * (n + 1), -2 - 0.4 * n] as [number, number, number], taille: [4, 0.25 * (n + 1), 0.4] as [number, number, number] }))] }
   for (let pas = 40; pas < 60; pas++) expect((await elan(marches, pas, { avant: 1 }))[1], String(pas)).toBeLessThan(immobile[1]! + 1)
