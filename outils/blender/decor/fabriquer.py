@@ -3,7 +3,7 @@
 #   "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python outils/blender/decor/fabriquer.py
 #   -- --destruction 0.9            de 0 (vieilli) à 1 (ravagé)
 #   -- --sans-lumiere --sans-sondes géométrie seule, sans recuire l'image de lumière ni les sondes (sondes : la lumière pour ce qui bouge)
-#   -- --lumiere 4096 --passes 64 --qualite 60   finesse et compression de l'image de lumière
+#   -- --lumiere 4096 --passes 64 --qualite 42   finesse et compression de l'image de lumière
 # style/matieres.py doit avoir tourné avant (il écrit moyennes.json). Style : src/style/style.json. usure, teinte et obscurité ne demandent pas de relancer : la page les règle.
 #
 # Produit dans src/objets/modeles/ : quartier.glb (chaque modèle une seule fois, sous son nom ; format : glb.py), lumiere.webp (l'image de
@@ -219,12 +219,12 @@ def principal():
     if '--sans-lumiere' not in ARGS:
         neutre = NOMS_TEINTES.index('peinture')
         mats = np.concatenate([np.where(tables[p.objet]['mat'][::3] == (-1, neutre), NOMS_TEINTES.index(p.peinture or 'peinture'), tables[p.objet]['mat'][::3]) if p.peinture else tables[p.objet]['mat'][::3] for p in poses])
-        cuire(scene, ob, mats, TAILLE, os.path.join(SORTIE, 'lumiere.webp'))
+        cuire(scene, ob, mats, TAILLE, os.path.join(SORTIE, 'lumiere.webp'), lisse=True)
 
     glb = os.path.join(SORTIE, 'quartier.glb')
     taille = lambda nom: np.array(plis[nom][1], np.float32)
     # Le repère glTF part du haut de l'image : le second nombre de lumière est retourné ici, une fois pour toutes.
-    n = ecrire(glb, {nom: {'P': t['P'], 'uv': t['uv'], 'lum': np.array((0, 1)) + t['lum'] / taille(nom) * (1, -1), 'mat': t['mat'], 'col': t['col']} for nom, t in tables.items()}, PAS, PAS_UV)
+    n = ecrire(glb, {nom: {'P': t['P'], 'uv': t['uv'], 'lum': np.array((0, 1)) + t['lum'] / taille(nom) * (1, -1), 'mat': t['mat'], 'col': t['col']} for nom, t in tables.items()}, PAS, PAS_UV, pas_lum=32)  # un quinzième de point de l'image de lumière
     rang = {nom: i for i, nom in enumerate(noms)}
     r4 = lambda v: round(float(v), 4)
     donnees = {

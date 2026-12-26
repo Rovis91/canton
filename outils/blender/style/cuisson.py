@@ -79,7 +79,20 @@ def eclairer(scene, creux=False):
     so.rotation_euler = Vector(BLENDER @ np.array(SOLEIL['vers'])).to_track_quat('Z', 'Y').to_euler()
 
 
-def cuire(scene, ob, mats, taille, chemin, uv='UVLumiere', qualite=None, marge=2):
+def lisser(px, rayon=2, seuil=9 / 255):
+    """Efface le grain du calcul, qui pèse lourd et ne montre rien, sans toucher aux bords d'ombre. px : haut × large × 3, valeurs d'écran."""
+    clair = px @ np.float32([.3, .59, .11])
+    somme, poids = np.zeros_like(px), np.zeros_like(clair)
+    for dy in range(-rayon, rayon + 1):
+        for dx in range(-rayon, rayon + 1):
+            ecart = np.roll(clair, (dy, dx), (0, 1)) - clair
+            w = np.exp(-(dx * dx + dy * dy) / (2 * (rayon * .7) ** 2) - ecart * ecart / (2 * seuil * seuil))
+            somme += np.roll(px, (dy, dx), (0, 1)) * w[..., None]
+            poids += w
+    return somme / poids[..., None]
+
+
+def cuire(scene, ob, mats, taille, chemin, uv='UVLumiere', qualite=None, marge=2, lisse=False):
     """Cuit la lumière reçue par `ob`, rebonds compris, sans la couleur des matières. mats : (rang de matière, rang de teinte) par face.
     taille : côté de l'image, ou (large, haut)."""
     large, haut = taille if isinstance(taille, tuple) else (taille, taille)
@@ -95,6 +108,12 @@ def cuire(scene, ob, mats, taille, chemin, uv='UVLumiere', qualite=None, marge=2
     ob.select_set(True)
     bpy.context.view_layer.objects.active = ob
     bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='IMAGE_TEXTURES', uv_layer=uv, margin=marge, use_clear=True)
+    if lisse:
+        px = np.empty(large * haut * 4, np.float32)
+        image.pixels.foreach_get(px)
+        px = px.reshape(haut, large, 4)
+        px[..., :3] = lisser(np.clip(px[..., :3], 0, 1) ** (1 / 2.2)) ** 2.2
+        image.pixels.foreach_set(px.ravel())
     return enregistrer(scene, image, chemin, qualite)
 
 

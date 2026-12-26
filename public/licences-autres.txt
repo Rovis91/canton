@@ -112,7 +112,7 @@ vague-debut-a : début d'une vague, coup de gong grave
 vague-fin-a : fin d'une vague, nappe de clavier
     « Ambient music test, Yamaha CK61 », Wilfredo Rodríguez, https://commons.wikimedia.org/wiki/File:Ambient_music_test,_Yamaha_CK61.flac
 
-goule-base.glb : Le corps de la goule de base : maillage humain de MakeHuman, fabriqué par le greffon de Blender MPFB 2 (version 2.0.18)
+goule-base.glb, goule-brute.glb et leurs versions -loin : Le corps de la goule de base et de la brute : maillage humain de MakeHuman, fabriqué par le greffon de Blender MPFB 2 (version 2.0.18)
     MakeHuman : Data Collection AB, Joel Palmius, Jonas Hauquier
     https://extensions.blender.org/add-ons/mpfb/
     https://github.com/makehumancommunity/mpfb2/blob/master/LICENSE.md

@@ -7,11 +7,11 @@ Critères V1 à V8 de `docs/V1.md`, nuit du 2026-12-26. Tout est relevé dans la
 | Point | Preuve | Résultat |
 |---|---|---|
 | 1. Quartier habillé | `v1/descente.jpg`, `v1/auberge.jpg` | Décor, ciel, pluie et lumière à la place des blocs ; aucun bloc gris visible |
-| 2. Trois armes | `v1/auberge.jpg`, `v1/fusil-de-chasse.jpg`, `v1/fusil-d-assaut.jpg` | Pistolet, fusil de chasse et fusil d’assaut en main, gants compris ; captures du fusil de chasse prises avant l’arrivée des mains |
+| 2. Trois armes | `v1/auberge.jpg`, `v1/fusil-de-chasse.jpg`, `v1/fusil-d-assaut.jpg` | Pistolet, fusil de chasse (en plein rechargement) et fusil d’assaut, tenus par des mains gantées |
 | 3. Goules animées | `v1/goule-course.jpg`, `v1/goule-signal.jpg`, `v1/goule-morte.jpg` | Course, coup armé et corps au sol, dans le jeu ; les autres mouvements se voient dans la page des goules |
 | 4. Son | relevé `canton.modules` pendant la partie | Moteur audio en marche, 74 sons chargés, aucun en échec, écho « quai » au départ, volume 0,8 |
 | 5. Histoire | `v1/descente.jpg`, relevé ci-dessous | Trois lignes, descente, remarques, aucune date |
-| 6. Système de jeu | `v1/commande.jpg`, relevé ci-dessous | Accueil, commande, pause, fin, rejouer |
+| 6. Système de jeu | `v1/commande.jpg`, `v1/fin.jpg`, relevé ci-dessous | Accueil, commande, pause, fin, rejouer |
 
 ## Vraies commandes (V2)
 
@@ -37,16 +37,16 @@ Console : aucune erreur, aucun avertissement.
 
 ## Partie entière
 
-@@PARTIE@@
+Robot « coureur », difficulté B, version `760ec1e`, page construite avec le quartier, les armes, les sons et les goules : mort à la vague 7, 147 goules abattues, 5 min 46 s de jeu, écran de fin et « Rejouer » (`v1/fin.jpg`). Aucun module débranché, console vide. Le robot « campeur » a tenu jusqu'à la vague 12 en difficulté A sur la version d'avant, sans erreur non plus, et sa barricade se voit dans `v1/barricade.jpg`.
 
 ## Mesures
 
 | Critère | Seuil | Relevé |
 |---|---|---|
-| V1 tests | verts | @@TESTS@@ |
+| V1 tests | verts | 665 sur 665 |
 | V1 série de 300 parties | seuils C32 et C33 | tous tenus sur `a8e7d34` : `simulation-v1.md` |
-| V4 images en retard | ≤ 5 %, trente goules | @@IMAGES@@ |
+| V4 images en retard | ≤ 5 %, trente goules | Machine au calme : 0,6 à 3,3 % (`mesures-objets.md`), tenu. Machine occupée par d'autres travaux : 9 % puis 3,8 % en image allégée à 06 h 49, jusqu'à 80 % quand une autre page dessine en même temps. L'écran du porteur reste à mesurer |
 | V5 style commun | contrôle vert | `outils/style.test.ts` vert, décor, armes et goules |
-| V6 poids compressé | < 15 Mo | @@POIDS@@ |
+| V6 poids compressé | < 15 Mo | 13,69 Mo sur `da16b56` (15,09 avant l’allègement des images) |
 | V7 licences | chaque fichier de tiers | `licences-autres.txt` porte la source de chaque son, du corps et des mouvements ; un test compare la liste aux registres `SONS.md` et `ASSETS.md` et exige CC0 |
-| V8 mise en ligne | contrôles du flux | @@FLUX@@ |
+| V8 mise en ligne | contrôles du flux | Dans une copie propre du commit : tests, construction, deux fichiers de licences présents, `version.txt` égal au commit, chemins relatifs. `npm ci` et l'envoi n'ont pas été lancés ; rien n'est publié |
