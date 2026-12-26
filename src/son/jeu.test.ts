@@ -351,14 +351,16 @@ test('l’achat refusé et la livraison prise ; sous la grue, on ne fouille le p
   expect(joues('livraison-prise').map((n) => +n.dans!.toFixed(2))).toEqual([0, 3.5, 2.5])
 })
 
-test('la victoire : un silence, trois coups de gong, ni nappe ni panier ; le tir et la mort du même pas s’entendent', () => {
+test('la victoire : le râle finit, un silence, puis le gong ; ni nappe ni panier ; le tir et la mort du même pas s’entendent', () => {
   const partie = partieDePoche()
   const mort = { type: 'mort', ennemi: 0, sorte: 'goule', point: [2, 0, 0], cause: 'joueur' }
   partie.pas({ evenements: [{ type: 'tir' }, mort, { type: 'prime', montant: 1 }, { type: 'victoire' }] as unknown as Evenement[] })
   expect(notes.map((n) => n.nom).sort()).toEqual(['chute-corps', 'goule-mort', 'tir-pistolet', 'victoire'])
-  // Assez tard pour un silence, assez tôt pour que les trois coups tombent avant l'écran, trois secondes après.
-  expect(joues('victoire')[0]!.dans).toBeGreaterThan(0.5)
-  expect(joues('victoire')[0]!.dans! + 1.6).toBeLessThan(3)
+  // Le râle dure 2,1 s ; l'écran de fin vient au bout de trois secondes.
+  expect(joues('victoire')[0]!.dans).toBe(3)
+  // Le panier ne redescend pas : ce qu'on y prend encore n'attend pas sa chaîne.
+  partie.pas({ evenements: [{ type: 'livraison', articles: ['soins'] }] as unknown as Evenement[] })
+  expect(joues('livraison-prise')[0]!.dans ?? 0).toBe(0)
   // Une vague ordinaire garde sa nappe et son panier.
   partie.pas({ evenements: [{ type: 'prime', montant: 1 }] })
   expect([joues('vague-fin').length, joues('panier-descend').length, joues('victoire').length]).toEqual([1, 1, 1])
@@ -462,6 +464,32 @@ test('après la mort, le son finit sa phrase puis se tait, sans attendre d’ima
     mourir()
     son.nouvellePartie()
     expect(contexte.suspend).toHaveBeenCalledTimes(2)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('gagné : le gong finit sur l’écran de fin, puis tout se tait, une seule fois, même sans pause', async () => {
+  vi.useFakeTimers()
+  try {
+    for (const enPause of [true, false]) {
+      const { son, contexte } = await branche()
+      son.image(image())
+      // L'image où la partie s'arrête n'a ni durée ni événement.
+      const fin = image({ finie: true, victoire: true } as Partial<Etat>, 0)
+      son.image(fin)
+      if (enPause) son.pause(true)
+      vi.advanceTimersByTime(5400)
+      expect(contexte.suspend).not.toHaveBeenCalled()
+      appels.length = 0
+      vi.advanceTimersByTime(200)
+      expect(appels).toEqual(['taire'])
+      // L'écran de fin reste affiché : ses images ne relancent rien.
+      son.image(fin)
+      vi.advanceTimersByTime(20_000)
+      expect(contexte.suspend).toHaveBeenCalledTimes(1)
+      expect(appels).toEqual(['taire'])
+    }
   } finally {
     vi.useRealTimers()
   }

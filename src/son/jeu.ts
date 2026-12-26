@@ -29,8 +29,8 @@ const [SOUFFLE_AU_PLUS, PAS_AU_PLUS] = [40, 30]
 const CHUTE = 0.5
 /** Secondes entre la fin d'une vague et le panier posé : l'attente, puis la chaîne. */
 const DESCENTE = 3.5
-/** Secondes de vent seul entre le dernier ennemi et le gong de la victoire ; la partie s'arrête trois secondes après lui. */
-const SILENCE = 0.8
+/** Secondes entre le dernier ennemi et le gong de la victoire : son râle finit, le vent reste seul, et le gong ouvre l'écran de fin (S19). */
+const SILENCE = 3
 
 const matiere = (la: Endroit & { niveau?: number }): Sol => (la.nature === 'pont' || (la.niveau ?? 0) > 1 ? 'bois' : 'pierre')
 
@@ -133,7 +133,6 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
 
       const frappes = new Set(etat.evenements.flatMap((e) => (e.type === 'touche' && e.cause === 'coup' ? [e.ennemi] : [])))
       const gongFrappe = etat.evenements.some((e) => e.type === 'gong')
-      if (etat.evenements.some((e) => e.type === 'prime')) panierEnBas = etat.pas + DESCENTE / PAS
       const sonnerLeGong = (lecture?: Lecture) => {
         gong?.arreter()
         gong = moteur.jouer('vague-debut', lecture)
@@ -142,6 +141,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
       const estVictoire = (e: { type: string }) => e.type === 'victoire'
       const gagnee = etat.evenements.some(estVictoire)
       if (gagnee) moteur.jouer('victoire', { dans: SILENCE })
+      else if (etat.evenements.some((e) => e.type === 'prime')) panierEnBas = etat.pas + DESCENTE / PAS
       for (const e of etat.evenements) {
         // Gagné : ni nappe ni panier, il n'y a plus de calme à annoncer.
         if (gagnee && e.type === 'prime') continue
