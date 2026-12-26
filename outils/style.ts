@@ -9,11 +9,11 @@ type Nombres = number[]
 interface Noeud { name?: string; mesh?: number; skin?: number; children?: number[]; scale?: Nombres; rotation?: Nombres; translation?: Nombres; matrix?: Nombres }
 interface Glb {
   nodes: Noeud[]
-  meshes: { primitives: { attributes: Record<string, number>; indices?: number; targets?: unknown }[] }[]
+  meshes: { primitives: { attributes: Record<string, number>; indices?: number; mode?: number }[] }[]
   accessors: { bufferView?: number; byteOffset?: number; componentType: number; count: number; type: string; normalized?: boolean }[]
   bufferViews: { byteOffset?: number; byteLength: number; byteStride?: number }[]
   skins?: { joints: number[] }[]
-  animations?: { name?: string }[]
+  animations?: { name?: string; channels: unknown[] }[]
   images?: unknown[]
   textures?: unknown[]
   materials?: unknown[]
@@ -29,7 +29,8 @@ function ouvrir(octets: Buffer) {
   const donnees = octets.subarray(28 + long)
   const lire = (rang: number): Nombres[] => {
     const a = json.accessors[rang]!
-    const vue = json.bufferViews[a.bufferView!]!
+    const vue = json.bufferViews[a.bufferView ?? -1]
+    if (!vue) throw new Error('données compressées ou absentes : exporter sans compression')
     const [methode, pas, plein] = LIRE[a.componentType as keyof typeof LIRE]
     const n = TAILLES[a.type]!
     const debut = (vue.byteOffset ?? 0) + (a.byteOffset ?? 0)
@@ -61,13 +62,33 @@ export function ecarts(P: Nombres[], index: Nombres, angleRond: number) {
     }
   }
   const mesures: { mm: number; long: number }[] = []
-  let vives = 0
+  let [vives, plates] = [0, 0]
   for (const [a, b] of [...aretes.values()].filter((l) => l.length === 2) as [{ n: Nombres; large: number; long: number }, { n: Nombres; large: number; long: number }][]) {
     const angle = Math.acos(Math.min(1, Math.max(-1, point(a.n, b.n))))
     if (angle > (angleRond * Math.PI) / 180) vives += a.long
     else if (angle > 0.035) mesures.push({ mm: (Math.min(a.large, b.large) / 2) * Math.tan(angle / 4) * 1000, long: a.long })
+    else plates += a.long
   }
-  return { mesures, vives }
+  return { mesures, vives, plates }
+}
+/** Part de l'image couverte par deux triangles à la fois : leur ombre serait la même. */
+export function recouvrement(uv: Nombres[], index: Nombres, cote = 512) {
+  const vus = new Uint8Array(cote * cote)
+  let [pleins, doubles] = [0, 0]
+  for (let i = 0; i < index.length; i += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => uv[index[i + k]!]!.map((v) => v * cote)) as [Nombres, Nombres, Nombres]
+    const aire = (b[0]! - a[0]!) * (c[1]! - a[1]!) - (b[1]! - a[1]!) * (c[0]! - a[0]!)
+    if (!aire) continue
+    const cotes = (x: number, y: number) => [[a, b], [b, c], [c, a]].map(([p, q]) => ((q![0]! - p![0]!) * (y - p![1]!) - (q![1]! - p![1]!) * (x - p![0]!)) / aire)
+    const borne = (k: number, f: (...v: Nombres) => number) => Math.min(cote - 1, Math.max(0, Math.floor(f(a[k]!, b[k]!, c[k]!))))
+    for (let y = borne(1, Math.min); y <= borne(1, Math.max); y++) for (let x = borne(0, Math.min); x <= borne(0, Math.max); x++)
+      if (cotes(x + 0.5, y + 0.5).every((v) => v > 1e-6)) {
+        if (vus[y * cote + x] === 0) pleins++
+        else if (vus[y * cote + x] === 1) doubles++
+        vus[y * cote + x]!++
+      }
+  }
+  return pleins ? doubles / pleins : 0
 }
 /** La valeur que 95 % de la longueur ne dépasse pas. */
 export function presque(mesures: { mm: number; long: number }[], part = 0.95) {
@@ -78,7 +99,7 @@ export function presque(mesures: { mm: number; long: number }[], part = 0.95) {
 }
 
 const STYLE = JSON.parse(readFileSync(new URL('../src/style/style.json', import.meta.url), 'utf8')) as {
-  formes: { angleRond: number; genres: Record<string, { ecart: number; ecartMedian: number; triangles: [number, number]; finesse: number; etirement: number }> }
+  formes: { angleRond: number; vives: number; plates: number; genres: Record<string, { ecart: number; ecartMedian: number; triangles: [number, number]; finesse: number; etirement: number }> }
   textures: { taille: number; couches: Record<string, { metres: number }> }
   palette: Record<string, string | null>
   budgets: Record<string, number>
@@ -99,7 +120,8 @@ export function controler(genre: string, chemin: string) {
   if (corps) {
     if (json.skins?.length !== 1) fautes.push(`un squelette attendu, ${json.skins?.length ?? 0} trouvé`)
     if (json.nodes.filter((n) => n.mesh !== undefined).length !== 1) fautes.push('un seul maillage attendu')
-    if (!json.animations?.length) fautes.push('aucun mouvement')
+    if (!json.animations?.some((a) => a.channels.length)) fautes.push('aucun mouvement')
+    if (json.meshes.some((m) => m.primitives.length > 1)) fautes.push('une seule matière attendue : le maillage est coupé en plusieurs morceaux')
   }
   const pasUv = json.scenes?.[0]?.extras?.pasUv ?? 1
 
@@ -113,7 +135,7 @@ export function controler(genre: string, chemin: string) {
   if (!groupes.size) fautes.push('aucun maillage')
   for (const [nom, noeuds] of groupes) {
     const dire = (texte: string) => fautes.push(`${nom} : ${texte}`)
-    let [triangles, vives] = [0, 0]
+    let [triangles, vives, plates, aireTotale, aireEcrasee, aireFacettes, aireRetournee] = [0, 0, 0, 0, 0, 0, 0]
     const rondes: { mm: number; long: number }[] = []
     const finesses: { mm: number; long: number }[] = []
     const etires: { mm: number; long: number }[] = []
@@ -126,14 +148,27 @@ export function controler(genre: string, chemin: string) {
         continue
       }
       // Le nœud d'un corps à squelette ne compte pas : ce sont ses os qui le placent.
+      if ((p.mode ?? 4) !== 4) {
+        dire('triangles en bande ou en éventail : exporter de simples triangles')
+        continue
+      }
       const e = corps ? [1, 1, 1] : (n.scale ?? [1, 1, 1])
       const P = lire(a.POSITION!).map((v) => [v[0]! * e[0]!, v[1]! * e[1]!, v[2]! * e[2]!])
       const index = lire(p.indices!).flat()
       const [uv, lum, rangs] = [lire(a.TEXCOORD_0!), lire(a.TEXCOORD_1!), lire(a.TEXCOORD_2!)]
+      if ([P, uv, lum, rangs].some((t) => t.some((v) => !v.every(Number.isFinite)))) {
+        dire('des nombres invalides dans les positions ou les uv')
+        continue
+      }
+      const N = corps ? lire(a.NORMAL!) : null
+      if (corps && lire(a.WEIGHTS_0!).some((w) => w.reduce((s, v) => s + v, 0) < 0.98)) dire('des sommets ne suivent aucun os')
+      const double = corps ? recouvrement(lum, index) : 0
+      if (double > 0.02) dire(`l’uv se recouvre sur ${Math.round(100 * double)} % : deux endroits du corps partageraient la même ombre`)
       triangles += index.length / 3
       const r = ecarts(P, index, STYLE.formes.angleRond)
       rondes.push(...r.mesures)
       vives += r.vives
+      plates += r.plates
       if (lum.some((v) => Math.min(...v) < -1e-3 || Math.max(...v) > 1.001)) dire('TEXCOORD_1 sort de l’image de lumière (0 à 1)')
       const faux = rangs.find(([m, t]) => !couches[Math.round(m!)] || !(Math.round(t!) >= 0 && Math.round(t!) < teintes) || Math.abs(m! - Math.round(m!)) + Math.abs(t! - Math.round(t!)) > 0.01)
       if (faux) {
@@ -145,11 +180,21 @@ export function controler(genre: string, chemin: string) {
         const t = [index[i]!, index[i + 1]!, index[i + 2]!]
         if (t.some((s) => rangs[s]![0] !== rangs[t[0]!]![0] || rangs[s]![1] !== rangs[t[0]!]![1])) melange++
         const [e1, e2] = [moins(P[t[1]!]!, P[t[0]!]!), moins(P[t[2]!]!, P[t[0]!]!)]
-        const aire = long(croix(e1, e2))
+        const normale = croix(e1, e2)
+        const aire = long(normale)
+        aireTotale += aire
+        if (N && aire > 1e-10) {
+          const c = t.map((s) => point(N[s]!, normale) / aire)
+          if (!(Math.min(...c) > -0.2)) aireRetournee += aire
+          else if (Math.min(...c) > 0.99999) aireFacettes += aire
+        }
         const [d1, d2] = [moins(uv[t[1]!]!, uv[t[0]!]!), moins(uv[t[2]!]!, uv[t[0]!]!)].map((d) => d.map((v) => v * pasUv)) as [Nombres, Nombres]
         const det = d1[0]! * d2[1]! - d1[1]! * d2[0]!
         const couche = couches[Math.round(rangs[t[0]!]![0]!)]!
+        const [l1, l2] = [moins(lum[t[1]!]!, lum[t[0]!]!), moins(lum[t[2]!]!, lum[t[0]!]!)]
         if (aire < 1e-10 || couche[0] === 'feuille') continue // une feuille porte l'image entière, quelle que soit sa taille
+        // L'image de lumière du décor et des armes est rangée par nos scripts, où un détail peut tenir dans un point : seul un corps se vérifie.
+        if (Math.abs(det) < 1e-12 || (corps && Math.abs(l1[0]! * l2[1]! - l1[1]! * l2[0]!) < 1e-12)) aireEcrasee += aire
         const du = long(e1.map((v, k) => (v * d2[1]! - e2[k]! * d1[1]!) / (det || 1e-12)))
         const dv = long(e1.map((v, k) => (e2[k]! * d1[0]! - v * d2[0]!) / (det || 1e-12)))
         // Mètres du monde par mètre d'image, sur l'axe le plus étiré : la finesse à l'œil est celle de l'image, divisée par lui.
@@ -166,7 +211,15 @@ export function controler(genre: string, chemin: string) {
     if (moyen > regle.ecartMedian) dire(`formes trop anguleuses : la moitié des arêtes s’écarte de ${mm(moyen)} mm, ${mm(regle.ecartMedian)} au plus`)
     if (finesses.length && fin < regle.finesse) dire(`matière trop grossière : ${Math.round(fin)} points par mètre, ${regle.finesse} au moins`)
     if (etire > regle.etirement) dire(`matière étirée ${mm(etire)} fois plus dans un sens, ${mm(regle.etirement)} au plus`)
-    if (corps && vives > 0.1 * rondes.reduce((t, r) => t + r.long, vives)) dire('plus d’une arête sur dix est vive : la silhouette d’un corps est ronde')
+    if (aireEcrasee > 0.03 * aireTotale) dire(`uv écrasées sur ${Math.round((100 * aireEcrasee) / aireTotale)} % de la surface : la matière ou l’ombre y bavent`)
+    if (corps) {
+      const toutes = rondes.reduce((t, r) => t + r.long, vives + plates)
+      if (vives > STYLE.formes.vives * (toutes - plates)) dire(`trop d’arêtes vives (${Math.round((100 * vives) / (toutes - plates))} %) : la silhouette d’un corps est ronde`)
+      if (plates > STYLE.formes.plates * toutes) dire(`trop d’arêtes à plat (${Math.round((100 * plates) / toutes)} %) : redécouper un plat ne l’arrondit pas`)
+      if (aireRetournee > 0.02 * aireTotale) dire('normales nulles ou retournées')
+      if (aireFacettes > 0.8 * aireTotale) dire('normales à plat : exporter des normales lisses')
+      if (fin > 5 * regle.finesse) dire(`matière trop serrée : ${Math.round(fin)} points par mètre, ${5 * regle.finesse} au plus`)
+    }
     mesures.push(`${nom} : ${triangles} triangles, écart ${mm(gros)} mm (moitié : ${mm(moyen)}), ${Math.round(fin)} points par mètre, étirement ${mm(etire)}`)
   }
   // L'image des creux, posée à côté du modèle sous le même nom, compte dans son poids.

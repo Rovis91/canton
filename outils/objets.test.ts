@@ -1,8 +1,10 @@
 // Le décor du quartier et les armes (issue #40) relus sur le disque, sans navigateur : le catalogue, les modèles, les poses, les volumes, les gestes.
 import { readFileSync } from 'node:fs'
+import { gzipSync } from 'node:zlib'
 import * as THREE from 'three'
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
 import { expect, test } from 'vitest'
+import style from '../src/style/style.json'
 import { controler } from './style.ts'
 import { avancer, DUREES } from '../src/objets/armes.ts'
 import { DEPART, lieuDe, ORDRE_DES_LIEUX, type Armes, type Quartier, type Trio } from '../src/objets/donnees.ts'
@@ -97,6 +99,9 @@ test('les cassables et les bidons sont aux places de la carte, et la liste rendu
 test('le décor et les armes tiennent le style commun', () => {
   expect(controler('decor', 'src/objets/modeles/quartier.glb').fautes).toEqual([])
   expect(controler('arme', 'src/objets/modeles/armes.glb').fautes).toEqual([])
+  const poids = (...chemins: string[]) => chemins.reduce((s, c) => s + gzipSync(lire(c)).length, 0)
+  expect(poids('src/style/images/couches.webp', 'src/style/images/reliefs.webp')).toBeLessThanOrEqual(style.budgets.matieres)
+  expect(poids('src/objets/modeles/lumiere.webp', 'src/objets/modeles/sondes.webp')).toBeLessThanOrEqual(style.budgets.lumiere)
 })
 
 // Cotes des blocs du plan (carte E4, commit 8926c52) et des objets cassables qu'elle annonce : centre depuis le pied de l'objet, taille.

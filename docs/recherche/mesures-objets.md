@@ -6,21 +6,23 @@ Relevées le 2026-12-26 par l'auteur, page construite par `npm run objets`. Comp
 
 | Famille | Compressé |
 |---|---|
-| Images de matière (17 matières, reliefs, 3 masques) | 3,36 Mo |
-| Modèles (153, posés environ 2 700 fois) | 2,93 Mo |
-| Lumière précalculée (une image de 4096 px, 10 points par mètre) | 2,68 Mo |
+| Images de matière (21 matières, reliefs, 3 masques) | 4,26 Mo |
+| Modèles (151, posés 2 693 fois) | 2,83 Mo |
+| Lumière précalculée (une image de 4096 px, 10 points par mètre) et sondes pour ce qui bouge | 2,70 Mo |
 | Armes (17 pièces, leur ombre) | 0,17 Mo |
-| **Total** | **9,14 Mo**, pour 11 visés |
+| **Total** | **9,97 Mo**, pour 11 visés |
 
 Compté par Vite, dont le gzip compresse un peu moins que celui d'un hébergeur : au niveau le plus fort, les modèles tombent à 2,64 Mo.
 
-**Face aux 15 Mo du cahier** : avec le moteur et le code (2,1 Mo, mesure de E3) et les goules et la barricade (0,1 Mo, même source), 11,3 Mo. Il reste 3,7 Mo pour les sons, les nouvelles goules et l'interface.
+**Face aux 15 Mo du cahier** : avec le moteur et le code (2,1 Mo, mesure de E3) et les goules et la barricade (0,1 Mo, même source), 12,2 Mo. Il reste 2,8 Mo pour les sons, les nouvelles goules et l'interface.
 
 La projection de la version précédente (14,4 Mo au mieux) est remplacée par cette mesure. Ce qui a fait la différence : des modèles en nombres courts, un seul état de destruction, une lumière à 10 points par mètre au lieu de 28 et plus compressée (qualité 60).
 
 **Encore possible sans toucher aux modèles** : la même lumière en qualité 40 pèse 1,94 Mo (mesuré sur la cuisson précédente, 2,68 Mo en qualité 60). Non fait : le grain se voit de près.
 
 ## 2. À l'écran
+
+Relevé avant le style commun et ses sondes ; non repris depuis.
 
 Navigateur intégré, image de 1751 × 1313, puce graphique Intel Arc 140T (celle du processeur, pas la RTX 4050), réglages de départ. Temps d'une image, attente de la carte comprise, 70 images par vue.
 
@@ -47,4 +49,4 @@ Deux fabrications de suite : `quartier.glb` et `quartier.json` identiques à l'o
 
 ## 5. Temps de fabrication
 
-Six à neuf minutes pour tout le quartier, presque tout pour la lumière (64 passes) ; quatorze secondes pour les armes. Machine de l'auteur, carte graphique bridée à 15 W.
+Six à treize minutes pour tout le quartier selon la charge de la machine, presque tout pour la lumière (64 passes) et les sondes ; quatorze secondes pour les armes. Machine de l'auteur, carte graphique bridée à 15 W.

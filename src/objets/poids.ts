@@ -1,5 +1,6 @@
 // Ce que pèse le décor, compressé, face au budget du jeu entier (cahier § 6 : 15 Mo).
-import { BUDGET, type Fichier } from '../echantillon/poids.ts'
+import type { Fichier } from '../echantillon/poids.ts'
+import style from '../style/style.json' with { type: 'json' }
 
 const mo = (octets: number) => `${(octets / 1e6).toFixed(2).replace('.', ',')} Mo`
 
@@ -10,6 +11,6 @@ export function peserObjets(fichiers: Fichier[]) {
   return {
     ...lot,
     total,
-    texte: `Le quartier et les armes, compressés : ${mo(total)} (matières ${mo(lot.matieres)}, modèles ${mo(lot.modeles)}, lumière ${mo(lot.lumiere)}, armes ${mo(lot.armes)}), sur ${mo(BUDGET)} pour le jeu entier`,
+    texte: `Le quartier et les armes, compressés : ${mo(total)} (matières ${mo(lot.matieres)}, modèles ${mo(lot.modeles)}, lumière ${mo(lot.lumiere)}, armes ${mo(lot.armes)}), sur ${mo(style.budgets.total)} pour le jeu entier`,
   }
 }

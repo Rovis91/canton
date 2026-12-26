@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from 'vitest'
 import style from '../src/style/style.json'
-import { controler, ecarts, presque } from './style.ts'
+import { controler, ecarts, presque, recouvrement } from './style.ts'
 
 const chemin = (c: string) => fileURLToPath(new URL(`../${c}`, import.meta.url))
 
@@ -15,6 +15,14 @@ test('le facettage mesuré est la flèche entre la rondeur et ses plats', () => 
   const P = Array.from({ length: 2 * n }, (_, i) => [r * Math.cos((2 * Math.PI * (i % n)) / n), i < n ? 0 : 1, r * Math.sin((2 * Math.PI * (i % n)) / n)])
   const index = Array.from({ length: n }, (_, i) => [i, (i + 1) % n, n + i, (i + 1) % n, n + ((i + 1) % n), n + i]).flat()
   expect(presque(ecarts(P, index, 75).mesures)).toBeCloseTo(r * 1000 * (1 - Math.cos(Math.PI / n)), 2)
+})
+
+test('un plat redécoupé compte à plat ; deux triangles au même endroit de l’image se voient', () => {
+  const carre = [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]]
+  expect(ecarts(carre, [0, 1, 2, 0, 2, 3], 75).plates).toBeCloseTo(Math.SQRT2, 5)
+  const uv = [[0, 0], [1, 0], [1, 1], [0, 1]]
+  expect(recouvrement(uv, [0, 1, 2, 0, 2, 3])).toBe(0)
+  expect(recouvrement(uv, [0, 1, 2, 0, 1, 2])).toBe(1)
 })
 
 test('les armes sont dans le style ; prises pour un corps, elles en sortent, et on sait pourquoi', () => {

@@ -151,7 +151,7 @@ def sonder(scene, debut, nombre, chemin):
     ob.select_set(True)
     bpy.context.view_layer.objects.active = ob
     avant = scene.cycles.samples, scene.cycles.use_denoising
-    scene.cycles.samples, scene.cycles.use_denoising = 1024, False      # un pixel par face : le lissage mélangerait des lieux voisins
+    scene.cycles.samples, scene.cycles.use_denoising = LUMIERE['sondes']['passes'], False      # un pixel par face : le lissage mélangerait des lieux voisins
     bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='IMAGE_TEXTURES', uv_layer='UVLumiere', margin=0, use_clear=True)
     scene.cycles.samples, scene.cycles.use_denoising = avant
     px = np.empty(large * haut * 4, np.float32)
@@ -176,4 +176,4 @@ def sonder(scene, debut, nombre, chemin):
     image.pixels.foreach_set(px.ravel())
     bpy.data.objects.remove(ob)
     print('sondes : %d, dont %d prises dans la matière' % (len(n), prises), flush=True)
-    enregistrer(scene, image, chemin, 90)
+    enregistrer(scene, image, chemin, LUMIERE['sondes']['qualite'])
