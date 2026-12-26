@@ -390,3 +390,22 @@ test('un bruit qui se déplace change de côté, de force et d’écho', () => {
   expect(echo.value).toBeGreaterThan(0)
   expect(echo.value).not.toBe(avant.echo)
 })
+
+test('à la mort, le monde passe par le filtre sourd ; ce qui est dans la tête du joueur, non, et tout revient', () => {
+  const moteur = creer()
+  // Ce qui entre dans le son général, le plus près de la sortie : le clair, puis le sourd.
+  const general = crees(Gain)[0]!
+  const [clair, sourd] = crees(Gain).filter((g) => g.vers.includes(general)) as [Noeud, Noeud]
+  const monde = crees(Gain).find((g) => g.vers.includes(clair))!
+  const sorties = () => crees(Cote).at(-1)!.vers
+  moteur.jouer('goule-repos', { position })
+  expect(sorties()).toEqual([monde])
+  moteur.jouer('joueur-mort')
+  expect(sorties()).toEqual([general])
+  expect([clair.gain.value, sourd.gain.value]).toEqual([1, 0])
+  moteur.etouffer(true)
+  expect(clair.gain.value).toBe(0)
+  expect(sourd.gain.value).toBeGreaterThan(1)
+  moteur.etouffer(false)
+  expect([clair.gain.value, sourd.gain.value]).toEqual([1, 0])
+})

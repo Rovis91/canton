@@ -27,6 +27,8 @@ export const TITRES: Record<NomSon, string> = {
   'sprinteuse-attaque': 'Sprinteuse qui va frapper',
   'goule-touchee': 'Balle dans une goule',
   'joueur-touche': 'Tu prends un coup',
+  'joueur-mort': 'Ta mort : le coup et le cri',
+  'joueur-chute': 'Ta mort : ton corps au sol',
   'barricade-coup': 'Coup sur une barricade',
   'barricade-casse': 'Barricade qui casse',
   'mur-pose': 'Mur qu’on pose',

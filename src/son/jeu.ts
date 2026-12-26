@@ -1,5 +1,6 @@
 // Ce qu'on entend d'une partie : `creerSuivi` lit son état à chaque image et en tire tous les bruits ; la partie n'en sait rien.
 // Le jeu passe par `brancher.ts`.
+import { CHUTE as MORT } from '../jeu/mort.ts'
 import type { NomArme } from '../partie/arme.ts'
 import { distanceAuRayon, endroit, type Decor, type Pave, type Volume } from '../partie/decor.ts'
 import type { EtatEnnemi } from '../partie/ennemis.ts'
@@ -32,6 +33,8 @@ const SAUT = 1
 const EN_LAIR = 10
 /** Mètres au-delà desquels le souffle et les pas d'un ennemi, et le claquoir d'une tourelle, passent sous le vent : ils prendraient pour rien une des douze voix. */
 const [SOUFFLE_AU_PLUS, PAS_AU_PLUS, CLAQUOIR_AU_PLUS] = [40, 30, 20]
+/** De même pour les tirs d'une tourelle derrière un mur ; à découvert, ils portent partout. */
+const TIR_ETOUFFE_AU_PLUS = 60
 /** Secondes entre la mort et le bruit du corps, tant que la chute calculée ne donne pas son premier contact. */
 const CHUTE = 0.5
 /** Secondes entre la fin d'une vague et le panier posé : l'attente, puis la chaîne. */
@@ -51,6 +54,8 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
     souffle: number
   }
   let commencee = false
+  /** Le joueur est mort : son bruit est parti, une seule fois. */
+  let mort = false
   let ennemis = new Map<number, Suivi>()
   let mesPas = moteur.creerMarcheur('joueur')
   let joueur = { x: 0, z: 0, auSol: true }
@@ -75,6 +80,8 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
   function commencer(etat: Etat, decor: Decor) {
     moteur.taire()
     commencee = true
+    // Le son arrivé après sa mort, le temps de se charger, ne la raconte pas.
+    mort = etat.finie
     ennemis = new Map()
     mesPas = moteur.creerMarcheur('joueur')
     joueur = etat.joueur
@@ -87,6 +94,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
     murs = decor.paves.filter((p) => ['mur', 'dalle', 'travee'].includes(p.type) && !p.pente && !p.penteNord)
     eaux = (decor.dessin ?? decor.paves).filter((p) => p.type === 'eau')
     moteur.fond(true)
+    moteur.etouffer(false)
   }
 
   return {
@@ -132,6 +140,18 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
       }
       joueur = etat.joueur
 
+      const meurt = etat.finie && !etat.victoire && !mort
+      if (meurt) {
+        mort = true
+        moteur.etouffer(true)
+        moteur.jouer('joueur-mort')
+        moteur.jouer('joueur-chute', { dans: MORT.auSol })
+        // Celle qui est sur lui, sourde et plus grave, par-dessus son corps.
+        const loin = ({ x: ex, z: ez }: EtatEnnemi) => Math.hypot(ex - x, ez - z)
+        const elle = etat.ennemis.toSorted((a, b) => loin(a) - loin(b))[0]
+        if (elle) moteur.jouer('goule-attaque', { ...depuis(elle.x, elle.pieds, elle.z), vitesse: 0.85, dans: MORT.auSol + 0.1 })
+      }
+
       // Le rechargement dure ce que la partie dit (« Mains sûres »), et se tait si l'arme change de main.
       const { recharge: reste, enMain, portees } = etat.arme
       const debut = reste > 0 && (reste > recharge.reste || enMain !== recharge.enMain)
@@ -158,7 +178,10 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
         if (auPanier && e.type === 'vague') moteur.jouer('panier-monte', { ...auPanier, dans: 1.5 })
         if (auPanier && e.type === 'prime') moteur.jouer('panier-descend', { ...auPanier, dans: 1.5 })
         if (e.type === 'tir') moteur.jouer(`tir-${etat.arme.portees[etat.arme.enMain]!.nom}`)
-        else if (e.type === 'coup') moteur.jouer('joueur-touche')
+        else if (e.type === 'coup') {
+          // Le coup mortel a le sien.
+          if (!meurt) moteur.jouer('joueur-touche')
+        }
         // Le gong du début de vague : partout quand le compte à rebours la lance, à sa place quand on le frappe.
         // Un seul à la fois : martelé, il prendrait les places des tirs.
         else if (e.type === 'gong') sonnerLeGong(depuis(e.point[0], e.point[1] - 1, e.point[2]))
@@ -176,7 +199,9 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
           if (!piece) continue
           const la = auVolume(piece.volume)
           const sien = e.type === 'reparation' || e.type === 'tirTourelle' ? undefined : SIENS[piece.sorte ?? '']?.[e.type]
-          if (e.type === 'tirTourelle') moteur.jouer('tir-assaut', la)
+          if (e.type === 'tirTourelle') {
+            if (la.degage || Math.hypot(la.position.x - x, la.position.z - z) < TIR_ETOUFFE_AU_PLUS) moteur.jouer('tir-assaut', la)
+          }
           else if (sien) moteur.jouer(sien, la)
           else if (e.type === 'frappe') moteur.jouer('barricade-coup', la)
           else if (e.type === 'chute') moteur.jouer('barricade-casse', la)
@@ -259,9 +284,9 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
       }
       ennemis = vus
 
-      // Le claquoir des tourelles debout : lent au repos, pressé quand un ennemi approche.
+      // Le claquoir des tourelles debout : lent au repos, pressé quand un ennemi approche ; muet dans le silence de la victoire.
       for (const { nom, sorte, solidite, proche, volume } of etat.emplacements) {
-        if (sorte !== 'tourelle' || solidite <= 0) continue
+        if (sorte !== 'tourelle' || solidite <= 0 || etat.victoire) continue
         const { presse, lent } = CLAQUOIR
         const part = Math.min(Math.max(((proche ?? Infinity) - presse.metres) / (lent.metres - presse.metres), 0), 1)
         const claquoir = claquoirs.get(nom) ?? { au: etat.pas, ecart: 1 }

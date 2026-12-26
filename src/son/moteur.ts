@@ -12,6 +12,7 @@
 // voix ─ passe-bas (mur) ─┬─ volume ─ gauche-droite ────────────────────────────────────┐
 //                         └─ part d'écho ─ empreinte de l'endroit où il naît  ─ dosage ─┼─ volume général ─ limiteur ─ sortie
 // vent (boucle, deux côtés décalés) ─ passe-bas (dedans) ───────────────────────────────┘
+// À la mort du joueur, tout cela passe par un filtre sourd avant le volume général, sauf ce qui est `aSoi` (`etouffer`).
 //
 // Rien n'est calculé mur par mur : une empreinte par type d'écho (taille de l'espace, matière des surfaces), préparée une seule fois ;
 // chaque bruit emprunte celle de l'endroit où il naît.
@@ -69,7 +70,13 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
   const limiteur = new DynamicsCompressorNode(contexte, { threshold: -3, knee: 0, ratio: 20, attack: 0.001, release: 0.1 })
   limiteur.connect(contexte.destination)
   const sortie = gain(1, limiteur)
-  const dosage = gain(1, sortie)
+  /** Tout ce qui n'est pas dans la tête du joueur ; à sa mort, `clair` se ferme et `sourd` s'ouvre. */
+  const clair = gain(1, sortie)
+  const sourd = gain(0, sortie)
+  const aigusDuMonde = new BiquadFilterNode(contexte, { type: 'lowpass', frequency: 900, Q: 0 })
+  aigusDuMonde.connect(new BiquadFilterNode(contexte, { type: 'lowpass', frequency: 1100, Q: 0 })).connect(sourd)
+  const monde = gain(1, clair, aigusDuMonde)
+  const dosage = gain(1, monde)
 
   const empreintes = new Map<string, ConvolverNode>()
   /** L'empreinte d'un type d'écho, fabriquée la première fois qu'il sert. */
@@ -89,7 +96,7 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
   }
 
   const aigusDuVent = new BiquadFilterNode(contexte, { type: 'lowpass', frequency: 4000 })
-  const vent = gain(0, sortie)
+  const vent = gain(0, monde)
   aigusDuVent.connect(vent)
 
   let ecouteur: Ecouteur = { x: 0, y: 0, z: 0, lacet: 0 }
@@ -159,7 +166,7 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
       for (const [nom, echo] of echos) vers(echo.gain, nom === nomEcho(type) ? force : 0, fondu)
     }
     const cote = new StereoPannerNode(contexte, { pan: place.cote })
-    source.connect(mur).connect(direct).connect(cote).connect(sortie)
+    source.connect(mur).connect(direct).connect(cote).connect(son.aSoi ? sortie : monde)
     reglerEcho(0)
 
     const active: Active = {
@@ -315,6 +322,12 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
 
     /** Un danger que le moteur ne joue pas lui-même : le silence qui amène un bruit rare repart de zéro. */
     danger: () => rares.danger(contexte.currentTime),
+
+    /** Le monde s'étouffe, comme quand on perd connaissance, ou redevient clair. Plus fort, sans quoi il disparaîtrait avec ses aigus. */
+    etouffer(oui: boolean) {
+      vers(clair.gain, oui ? 0 : 1, 0.05)
+      vers(sourd.gain, oui ? 3.2 : 0, 0.05)
+    },
 
     /** Tout se tait : le fond, et chaque bruit en cours. */
     taire() {

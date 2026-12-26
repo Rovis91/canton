@@ -5,7 +5,7 @@ Une seule fonction, `brancher` (`src/son/brancher.ts`), au format du contrat `sr
 1. Dans `src/jeu/modules.ts` : `const MODULES = { son: () => import('../son/brancher.ts') }`.
 2. Dans `src/jeu/main.ts`, retirer `creerSon` et ses appels (`demarrer`, `volume`, `tir`), sinon chaque tir s'entend deux fois. `src/jeu/son.ts` peut partir. Le tir du pistolet est `tir-pistolet-a`.
 
-- Pause, « Rejouer », mesure et volume passent par le contrat. Après la mort, le son finit sa phrase deux secondes, puis se tait.
+- Pause, « Rejouer », mesure et volume passent par le contrat. À la mort, il se tait quand l'écran de fin s'affiche (`CHUTE.ecran`, `src/jeu/mort.ts`), ou tout de suite si Échap coupe la chute ; gagné, il attend la fin du gong.
 - En panne, il se tait et laisse passer l'erreur : le jeu le débranche et continue.
 - `etat` : diagnostic (voix en cours, fichiers qui n'ont pas pu être chargés, état du contexte).
 
@@ -23,6 +23,7 @@ Une seule fonction, `brancher` (`src/son/brancher.ts`), au format du contrat `sr
 | événements `pose` (déplacement compris), `frappe`, `chute` d'une tourelle ; `tirTourelle` | `tourelle-reprise`, `tourelle-coup`, `tourelle-chute` ; `tir-assaut`, à sa place |
 | `proche` d'une tourelle debout | `tourelle-claquoir`, un coup toutes les 2,5 s environ sans ennemi à moins de 20 m, toutes les 0,2 s à 2 m (`CLAQUOIR`, `jeu.ts`) |
 | événement `victoire` | le vent seul, puis trois coups de gong à l'écran de fin, trois secondes après ; ni nappe ni panier pour la `prime` du même pas |
+| `finie` sans `victoire` | le coup mortel et un cri coupé net, à la place de `joueur-touche` ; le corps et l'arme quand la vue touche le sol (`CHUTE.auSol`) ; tout le reste s'étouffe (`etouffer`, `moteur.ts`), la goule la plus proche comprise |
 | événement `tir` | le tir de l'arme en main |
 | `arme.recharge` | le rechargement, étiré à la durée que donne la partie (« Mains sûres » compris), coupé si l'arme change de main |
 | événements `coup`, `frappe`, `chute`, `pose`, `reparation` | le coup reçu ; le bois d'une barricade ou d'un cassable frappé, cassé, posé, à son emplacement |
@@ -41,7 +42,7 @@ Une seule fonction, `brancher` (`src/son/brancher.ts`), au format du contrat `sr
 - Une ligne libre ou un mur entre la source et le joueur se lisent dans les pavés `mur`, `dalle` et `travee` du décor. Une barricade n'est pas un mur : on entend à travers.
 - La brute a la voix d'une goule, plus grave et plus forte (`TIMBRES`). La sprinteuse (type `sprinteuse`) a son halètement, toutes les 3 s environ, ses deux cris et ses pas ; il y a deux voix, chacune garde la sienne ; touchée ou morte, c'est une goule plus aiguë. Un pas tous les 2,2 m (`PAS`, `acoustique.ts`), à caler sur son animation.
 - Prêt, pas encore branché, faute de poste : `fond-radio`, en boucle, entendue de près (#82) : ses 2 dB sous les pas d'une goule à dix mètres ne tiennent pas si un mur étouffe la goule, à écouter en branchant.
-- Douze voix au plus. Quand tout est pris, le moins important cède, jamais le bruit qui prévient ; le souffle d'un ennemi à plus de 40 m et ses pas à plus de 30 m ne prennent pas de voix.
+- Douze voix au plus. Quand tout est pris, le moins important cède, jamais le bruit qui prévient ; le souffle d'un ennemi à plus de 40 m et ses pas à plus de 30 m, le claquoir d'une tourelle à plus de 20 m et ses tirs à plus de 60 m derrière un mur ne prennent pas de voix.
 - Rien pour les boutons du menu : le son est suspendu tant qu'on ne joue pas.
 - Pas de musique : « jamais » (porteur), sauf celle qu'il veut dans la radio qu'on allume (#82).
 

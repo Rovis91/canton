@@ -21,6 +21,8 @@ export interface Son {
   plancher?: number
   /** Sans elle, le son n'a pas d'écho. */
   famille?: Famille
+  /** Dans la tête du joueur : le monde qui s'étouffe à sa mort ne l'étouffe pas. */
+  aSoi?: true
 }
 
 /** Une goule plus proche que ça s'entend toujours (cahier, pilier 4 : on l'entend avant qu'elle frappe). */
@@ -51,6 +53,8 @@ export const SONS = {
   'sprinteuse-attaque': { niveau: -25, portee: 5, importance: 9, plancher: 0.6, famille: 'voix' },
   'goule-touchee': { niveau: -32, portee: 4, importance: 3, famille: 'choc' },
   'joueur-touche': { niveau: -28, portee: 3, importance: 6, famille: 'voix' },
+  'joueur-mort': { niveau: -18, portee: 1, importance: 8, aSoi: true },
+  'joueur-chute': { niveau: -18, portee: 1, importance: 8, aSoi: true },
   'barricade-coup': { niveau: -27, portee: 5, importance: 4, famille: 'choc' },
   'barricade-casse': { niveau: -23, portee: 6, importance: 5, famille: 'choc' },
   'mur-pose': { niveau: -32, portee: 3, importance: 4, famille: 'choc' },
@@ -73,7 +77,7 @@ export const SONS = {
   'grenade-rebond': { niveau: -31, portee: 4, importance: 4, famille: 'choc' },
   'grenade-plouf': { niveau: -33, portee: 4, importance: 5, famille: 'choc' },
   'grenade-explosion': { niveau: -17, portee: 9, importance: 8, famille: 'tir' },
-  tyrolienne: { niveau: -34, portee: 2, importance: 5, famille: 'choc' },
+  tyrolienne: { niveau: -30, portee: 2, importance: 5, famille: 'choc' },
   geste: { niveau: -38, portee: 2, importance: 3, famille: 'pas' },
   'mailloche-goule': { niveau: -28, portee: 3, importance: 5, famille: 'choc' },
   'chute-corps': { niveau: -32, portee: 3, importance: 3, famille: 'choc' },

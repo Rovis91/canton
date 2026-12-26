@@ -71,6 +71,15 @@ goule-touchee-a : balle dans une goule
     « Squelch_4.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/148972/
 joueur-touche-a : le joueur prend un coup
     « human grunts 2 », Halgrimm, https://freesound.org/people/Halgrimm/sounds/218894/
+joueur-mort-a : la mort du joueur : le coup, un os, un cri coupé net (couches)
+    « PUNCH-BOXING-01.wav », newagesoup, https://freesound.org/people/newagesoup/sounds/348244/
+    « KleAudio_CrackingBone_msST.wav », kleanthism, https://freesound.org/people/kleanthism/sounds/145361/
+    « Male Death 2 », scorpion67890, https://freesound.org/people/scorpion67890/sounds/396799/
+joueur-chute-a : la mort du joueur : son corps et son arme au sol (couches)
+    « Body fall_04.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/346692/
+    « BodyFall.wav », 000600, https://freesound.org/people/000600/sounds/187136/
+    « Clatter wood_08.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/349267/
+    « Thud_metallic_1.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/164220/
 mur-pose-a : mur posé : les planches, puis deux pelletées de terre (couches)
     « Clatter wood_07.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/349268/
     « Thump 1.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/164585/
@@ -175,9 +184,12 @@ grenade-explosion-a : grenade qui explose, éclats qui retombent (couches)
     « oil barrel explosion.wav », Veiler, https://freesound.org/people/Veiler/sounds/265623/
     « Clatter wood_08.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/349267/
     « Metal_Rattling_Small.wav », GiocoSound, https://freesound.org/people/GiocoSound/sounds/421154/
-tyrolienne-a : poulie sur le câble, pendant l'ouverture (couches)
-    « Metal_Rattling_Small.wav », GiocoSound, https://freesound.org/people/GiocoSound/sounds/421154/
+tyrolienne-a : la descente au câble : poulie qui roule, métal qui siffle et qui crie, vent, freinage, arrêt au mur (couches)
+    « Revolver Chamber Spin (Ratchet Sound) », jhka, https://freesound.org/people/jhka/sounds/139001/
+    « creaky hinge on the USS North Carolina », ChrisReierson, https://freesound.org/people/ChrisReierson/sounds/433749/
+    « painful_squeek_rust.wav », j1987, https://freesound.org/people/j1987/sounds/335752/
     « Soft Wind Blowing.mp3 », Aeonemi, https://freesound.org/people/Aeonemi/sounds/180328/
+    « Chain pulley 750kg - Pulled up 1 short », ldezem, https://freesound.org/people/ldezem/sounds/386172/
 geste-a : coup dans le vide, lancer (vent accéléré, qui enfle et retombe)
     « Soft Wind Blowing.mp3 », Aeonemi, https://freesound.org/people/Aeonemi/sounds/180328/
 mailloche-goule-a : mailloche sur une goule (couches)

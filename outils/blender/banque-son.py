@@ -86,6 +86,9 @@ SONS = {
     # Coups
     'goule-touchee-a': [m('fsd/148972', 0.1, 0.6)],
     'joueur-touche-a': [m('fsd/218894', 2.3, 2.9), m('fsd/218894', 4.0, 4.7), m('fsd/218894', 8.0, 8.5), m('fsd/218894', 9.2, 9.7)],
+    # Sa propre mort : le coup, un os, un cri coupé net ; puis le corps et l'arme au sol
+    'joueur-mort-a': [[('pose', [('fsd/348244', 0, 0.6, 1, 0, 0), ('fsd/145361', 0.1, 0.55, 1, 0.02, -9), ('fsd/396799', 0, 0.95, 1, 0.08, -4)], 1.1)]],
+    'joueur-chute-a': [[('pose', [('fsd/346692', 0.4, 1.2, 0.8, 0, 0), ('fsd/187136', 0.2, 0.9, 0.9, 0, -6), ('fsd/349267', 0.1, 0.9, 1, 0.14, -14), ('fsd/164220', 0, 0.4, 1, 0.2, -16)], 1.6)]],
     # Barricade
     'barricade-coup-a': [m('fsd/164566', 0.08, 1.1), m('fsd/164568', 0.08, 0.8), m('fsd/164571', 0.08, 0.95)],
     'barricade-casse-a': [m('fsd/183453', 0, 1.6)],
@@ -114,8 +117,8 @@ SONS = {
     'grenade-rebond-a': [[('couches', [couche('fsd/164220', 0.2, 0, 0.1, 60, vitesse=v), couche(bois, 0.0, -4, 0.05, 120, vitesse=w)], 0.35)] for bois, v, w in (('fsd/406272', 1.25, 0.9), ('fsd/406273', 1.4, 0.85), ('fsd/406272', 1.1, 0.75))],
     'grenade-plouf-a': [[('couches', [couche('fsd/361030', 0.0, 0, 0.1, 30, vitesse=0.9), couche('fsd/364701', 0.0, -8, 0.5, 40)], 0.9)]],
     'grenade-explosion-a': [[('couches', [couche('fsd/67469', 0.0, 0, 0.2, 40), couche('fsd/265623', 0.6, -1, 0.25, 40), couche('fsd/349267', 0.5, -12, 0.6, 20, retard=0.55, vitesse=1.3), couche('fsd/421154', 0.05, -18, 0.5, 40, retard=0.75)], 1.9)]],
-    # L'ouverture : la poulie qui roule sur son câble, et l'air qui passe
-    'tyrolienne-a': [[('couches', [couche('fsd/421154', 0.05, 0, 5, 20, vitesse=0.55), couche('fsd/180328', 0.05, 0, 5, 20, vitesse=1.5)], 5.6)]],
+    # L'ouverture : la poulie sur son câble, à la vitesse de la glisse (`glisser`). Porteur, sur la première : « beaucoup trop lents », « pas ce bruit aigu de métal »
+    'tyrolienne-a': [[('glisse', ('fsd/139001', 'fsd/433749', 'fsd/335752', 'fsd/180328', 'fsd/386172'))]],
     # Mailloche du gong : le geste (qui sert aussi à lancer), puis le coup dans un corps
     'geste-a': [[('souffle', ('fsd/180328', d, d + 1.3), None, 5)] for d in (1.5, 4.7)],
     'mailloche-goule-a': [[('couches', [couche('fsd/164585', 0.1, 0, 0.15, 60, vitesse=v), couche('fsd/148972', 0.18, -6, 0.1, 60, vitesse=v)], 0.45)] for v in (1, 1.12)],
@@ -217,6 +220,52 @@ def superposer(couches, duree=TIR):
     return total
 
 
+def poser(prises, duree):
+    """Des bouts posés à leur instant : (source, début, fin, vitesse, quand, LUFS par rapport aux autres)."""
+    total = np.zeros(int(duree * F))
+    for source, debut, fin, vitesse, quand, lufs in prises:
+        x = morceau(source, debut, fin, vitesse)
+        x *= 10 ** ((lufs - 20 - niveau(x)) / 20)
+        r = int(quand * F)
+        x = x[: len(total) - r]
+        total[r : r + len(x)] += x
+    return total
+
+
+def glisser(barillet, sifflement, cri, vent, chaine):
+    """La descente au câble : des bouts tenus en boucle, lus d'autant plus vite que le joueur glisse vite, un freinage, l'arrêt au mur."""
+    n = int(5.6 * F)  # la glisse du jeu dure 5,5 s (`DUREES`, src/jeu/histoire.ts)
+    t = np.arange(n) / F
+    freine = np.clip((t / 5.5 - 0.8) / 0.2, 0, 1)
+    allure = (0.3 + 0.7 * np.minimum(1, t / 5.5 / 0.55)) * (1 - 0.8 * freine**2 * (3 - 2 * freine))
+
+    def tenu(nom, a, b, lente, rapide, db, fondu, tremble=1.0):
+        """Le bout de a à b, à force égale, à `lente` à l'arrêt et à `rapide` à pleine vitesse, à `db`."""
+        x = lire(nom)[int(a * F) : int(b * F)]
+        x = x - x.mean()
+        force = np.sqrt(np.maximum(passe_bas(np.pad(x**2, 4800, 'edge'), 12)[4800:-4800], 0))
+        x = boucler(x / (force + 0.15 * x.std()), fondu)
+        y = np.interp(np.cumsum(lente + (rapide - lente) * allure) % (len(x) - 1), np.arange(len(x)), x)
+        return y / y.std() * 10 ** (db / 20) * tremble
+
+    # Le câble n'est pas lisse.
+    grain = passe_bas(np.random.default_rng(3).standard_normal(n), 14)
+    grain = 1 + 0.35 * grain / grain.std()
+    x = tenu(barillet, 0.12, 0.55, 0.28, 0.7, -10, 0.05, grain) + tenu(sifflement, 0.22, 0.72, 0.45, 1.0, -10, 0.12, grain)
+    x += tenu(cri, 1.0, 1.75, 0.6, 1.25, -9, 0.1, grain) + tenu(vent, 1, 6, 1.2, 3.2, -14, 0.5)
+    x *= (0.45 + 0.55 * allure) * np.minimum(1, t / 0.06)
+    frein = lire(cri)[int(0.3 * F) : int(1.6 * F)][: n - int(4.45 * F)]
+    y = np.zeros(n)
+    y[int(4.45 * F) :][: len(frein)] = frein * np.hanning(len(frein))
+    x += y / y.std() * 10 ** (-16 / 20)
+    x *= 0.09 / x.std()
+    x[-F // 4 :] *= np.linspace(1, 0, F // 4)
+    arret = lire(chaine)[int(0.05 * F) : int(0.5 * F)]
+    arret = np.interp(np.arange(0, len(arret) - 1, 0.9), np.arange(len(arret)), arret)[: n - int(5.32 * F)]
+    x[int(5.32 * F) :][: len(arret)] += arret / np.abs(arret).max() * 0.32 * np.linspace(1, 0, len(arret))
+    return x
+
+
 def morceau(source, debut, fin=None, vitesse=1.0):
     if source == 'souffle':
         # Un geste vif : un bout de vent accéléré, qui enfle et retombe.
@@ -225,6 +274,10 @@ def morceau(source, debut, fin=None, vitesse=1.0):
         x = (x - x.mean()) * np.hanning(len(x)) ** 2
     elif source == 'couches':
         x = superposer(debut, fin or TIR)
+    elif source == 'pose':
+        x = poser(debut, fin)
+    elif source == 'glisse':
+        x = glisser(*debut)
     else:
         x = lire(source)[max(0, int(debut * F)) : int(fin * F)].copy()
         x -= x.mean()

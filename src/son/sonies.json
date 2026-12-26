@@ -38,6 +38,8 @@
   "grenade-rebond-a1": -25.2,
   "grenade-rebond-a2": -26.8,
   "grenade-rebond-a3": -25.6,
+  "joueur-chute-a1": -20.0,
+  "joueur-mort-a1": -20.0,
   "joueur-touche-a1": -20.0,
   "joueur-touche-a2": -20.0,
   "joueur-touche-a3": -20.0,
