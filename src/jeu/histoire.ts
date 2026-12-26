@@ -87,10 +87,10 @@ export const REMARQUES: Remarque[] = [
   { texte: 'Frappe le gong quand tu es prêt : elles viendront au bruit.', quand: (etat, decor) => !!decor.gong && etat.vague === 0 && etat.pas > 25 * 60 },
   { texte: 'C’étaient les gens d’ici.', quand: (etat) => etat.compteurs.tues > 0 },
   {
-    texte: 'Un cadre marqué d’orange : un sonneur d’avant s’est tenu là. Ses planches ont cédé, le cadre tient encore.',
+    texte: 'Un cadre vide : un sonneur d’avant s’est tenu là. Ses planches ont cédé, le cadre tient encore.',
     quand: (etat, decor) => etat.emplacements.some((e) => !e.cassable && e.etat === 'vide' && decor.emplacements?.[e.nom] && pres(etat, decor.emplacements[e.nom]!.centre[0], decor.emplacements[e.nom]!.centre[2], decor.emplacements[e.nom]!.centre[1] - decor.emplacements[e.nom]!.taille[1] / 2, 7)),
   },
-  { texte: 'Un fût roulé là depuis le quai, marqué d’orange : le piège d’un autre sonneur.', quand: (etat) => etat.bidons.some((b) => b.etat === 'pose' && pres(etat, b.x, b.z, b.pieds, 7)) },
+  { texte: 'Un fût roulé là depuis le quai : le piège d’un autre sonneur.', quand: (etat) => etat.bidons.some((b) => b.etat === 'pose' && pres(etat, b.x, b.z, b.pieds, 7)) },
   { texte: 'La ligne sombre sur les murs : l’eau est montée jusque-là. La vase, elle, est restée.', quand: (etat) => etat.vague >= 1 && etat.moment === 'intermede' && etat.joueur.z > 16 },
   { texte: 'Ton bruit porte de plus en plus loin. Il en vient d’autres.', quand: (etat) => etat.vague >= 3 && etat.moment === 'vague' },
 ]

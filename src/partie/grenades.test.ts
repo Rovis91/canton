@@ -81,17 +81,54 @@ test('l’explosion tue la goule, blesse le joueur, entame le cassable et allume
   partie.liberer()
 })
 
-test('au panier : deux grenades par article, deux articles au plus, et jamais plus de quatre sur soi', async () => {
+test('au panier : deux grenades par article, et pas un lot qui ne tiendrait pas sur soi', async () => {
   const vague = { goules: 0, brutes: 0, entrees: [0], cadence: 1 }
   const partie = await creerPartie({ decor: XIGUAN, difficulte: { ...B, argentDeDepart: 5000, vagues: [vague, vague] } })
   const acheter = ARTICLES.panier.indexOf('grenades')
   jouer(partie, 1, { acheter })
-  jouer(partie, 1, { acheter })
-  expect(partie.etat.liste!.total).toBe(2 * B.prix.grenades)
+  expect(partie.etat.liste!.total).toBe(B.prix.grenades)
   expect(jouer(partie, 1, { acheter })).toMatchObject([{ type: 'refus', article: 'grenades', raison: 'inscrit' }])
   jouer(partie, 1, { valider: true })
   expect(partie.etat.reserveDeGrenades).toBe(GRENADES.depart)
   jouer(partie, 40, { ecourter: true })
   expect(partie.etat).toMatchObject({ vague: 1, reserveDeGrenades: GRENADES.auPlus })
+  // Les poches pleines, plus rien à vendre ; deux lancées, un lot de nouveau.
+  jouer(partie, 60)
+  const grenades = () => partie.etat.liste!.articles[acheter]!.etat
+  expect([partie.etat.moment, grenades()]).toEqual(['intermede', 'commande'])
+  jouer(partie, enPas(2), { lancer: true, tangage: 0.5 })
+  expect(partie.etat.reserveDeGrenades).toBeLessThanOrEqual(GRENADES.auPlus - GRENADES.lot)
+  expect(grenades()).toBe('disponible')
   partie.liberer()
+})
+
+/** La vitesse de la grenade au premier pas où elle vole, lancée après ces pas de marche. */
+async function elan(decor: Decor, pas: number, commandes: Partial<Commandes>) {
+  const partie = await creerPartie({ decor, ennemis: [] })
+  jouer(partie, pas, commandes)
+  const [premier, second] = [0, 0].map((_, n) => {
+    if (n === 0) jouer(partie, 1, { ...commandes, lancer: true })
+    while (!partie.etat.grenades.length) jouer(partie, 1, commandes)
+    if (n === 1) jouer(partie, 1, commandes)
+    return partie.etat.grenades[0]!.position
+  })
+  partie.liberer()
+  return [0, 1, 2].map((axe) => (second![axe]! - premier![axe]!) * enPas(1))
+}
+
+test('l’élan du joueur s’ajoute au lancer ; franchir un rebord n’est pas un saut', async () => {
+  const immobile = await elan(PLACE, 30, {})
+  const course = await elan(PLACE, 60, { avant: 1, sprint: true })
+  expect(course[2]! - immobile[2]!).toBeLessThan(-4)
+  // Des rebords de 25 cm tous les 40 cm : un au moins se franchit au pas du lâcher.
+  const marches: Decor = { ...PLACE, paves: [...PLACE.paves, ...Array.from({ length: 24 }, (_, n) => ({ type: 'estrade' as const, centre: [0, 0.125 * (n + 1), -2 - 0.4 * n] as [number, number, number], taille: [4, 0.25 * (n + 1), 0.4] as [number, number, number] }))] }
+  for (let pas = 40; pas < 60; pas++) expect((await elan(marches, pas, { avant: 1 }))[1], String(pas)).toBeLessThan(immobile[1]! + 1)
+})
+
+test('deux parties de mêmes graine et commandes lancent les mêmes grenades', async () => {
+  const [une, autre] = [await creerPartie({ decor: PLACE, difficulte: DOUCE, ennemis: [{ type: 'goule', x: 0, z: -9 }], graine: 3 }), await creerPartie({ decor: PLACE, difficulte: DOUCE, ennemis: [{ type: 'goule', x: 0, z: -9 }], graine: 3 })]
+  const suite = (partie: Partie) => [jouer(partie, 200, { avant: 0.3, lancer: true, lacet: 0.4, tangage: 0.2 }), partie.etat]
+  expect(JSON.stringify(suite(une))).toBe(JSON.stringify(suite(autre)))
+  une.liberer()
+  autre.liberer()
 })
