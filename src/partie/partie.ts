@@ -6,7 +6,7 @@ import { ARMES, PART_BOITE, creerArme, type EtatArme, type NomArme } from './arm
 import { DEPLACEMENT, acceleration, versVitesse, vitesseDeSaut } from './deplacement.ts'
 import { DIFFICULTES, type Difficulte } from './difficulte.ts'
 import type { Cause, Journal } from './journal.ts'
-import { barrer, creerEnnemis, type Barricade, type Depart, type EtatEnnemi, type TypeEnnemi } from './ennemis.ts'
+import { DERNIERS, barrer, creerEnnemis, type Barricade, type Depart, type EtatEnnemi, type TypeEnnemi } from './ennemis.ts'
 import { creerNavigation } from './navigation.ts'
 import { PAS, creerHasard, enPas } from './pas.ts'
 import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, creerPhysique, type Triplet } from './physique.ts'
@@ -617,6 +617,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         etat.panier.arrivee = []
       }
       etat.restants = vagues.enAttente() + etat.ennemis.length
+      if (etat.vague > 0 && etat.moment === 'vague' && etat.restants <= DERNIERS) ennemis.presser()
       etat.liste = lister()
       journal.duree = ++etat.pas
     },

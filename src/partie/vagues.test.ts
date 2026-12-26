@@ -7,7 +7,7 @@ import { ARENE } from './arene.ts'
 import { PISTOLET } from './arme.ts'
 import { STAND_DE_TIR } from './decor.ts'
 import { DIFFICULTES, composerVague, sansDegat, type Difficulte } from './difficulte.ts'
-import { ANGLE_DE_VUE, PAS_SIGNAL, TYPES, entreCentres, type TypeEnnemi } from './ennemis.ts'
+import { ANGLE_DE_VUE, DERNIERS, HATE, PAS_SIGNAL, TYPES, entreCentres, type TypeEnnemi } from './ennemis.ts'
 import type { Journal } from './journal.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_YEUX, JOUEUR, RAYON_JOUEUR, creerPartie, type Commandes, type Options, type Partie } from './partie.ts'
 import { creerRobot } from './robot.ts'
@@ -389,4 +389,22 @@ test('une table de vagues qui cite une entrée que le décor n’a pas arrête l
   await expect(creerPartie({ decor: quatreEntrees, difficulte: B })).rejects.toThrow('Le décor « arène » n\'a pas l\'entrée de rang 4 que cite la vague 4 du préréglage « tendu »')
   // Des ennemis posés tiennent lieu de vagues : la table n'est pas lue.
   ;(await creerPartie({ decor: quatreEntrees, difficulte: B, ennemis: [] })).liberer()
+})
+
+test('les trois derniers ennemis d’une vague pressent le pas, pas avant', async () => {
+  const plusVite = async (goules: number) => {
+    const vagues = DIFFICULTES.B.vagues.map((v) => ({ ...v, goules, brutes: 0, cadence: 0.1 }))
+    const partie = await creerPartie({ decor: ARENE, difficulte: { ...DIFFICULTES.B, vagues } })
+    let vitesse = 0
+    for (let pas = 0; pas < 60 * 12 && !partie.etat.finie; pas++) {
+      const avant = new Map(partie.etat.ennemis.map((e) => [e.id, e]))
+      const complete = partie.etat.moment === 'vague' && partie.etat.ennemis.length === goules
+      partie.avancer({ ...COMMANDES_NEUTRES, ecourter: true })
+      if (complete) for (const e of partie.etat.ennemis) vitesse = Math.max(vitesse, Math.hypot(e.x - avant.get(e.id)!.x, e.z - avant.get(e.id)!.z) * 60)
+    }
+    partie.liberer()
+    return vitesse
+  }
+  expect(await plusVite(DERNIERS)).toBeCloseTo(TYPES.goule.vitesse * HATE, 0)
+  expect(await plusVite(DERNIERS + 1)).toBeCloseTo(TYPES.goule.vitesse, 0)
 })

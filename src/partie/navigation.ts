@@ -57,6 +57,8 @@ export interface Agent {
   /** Va vers ce point, par le plus court chemin praticable. Faux si le point est hors du maillage : il garde sa cible précédente. */
   viser(x: number, y: number, z: number): boolean
   arreter(): void
+  /** Change sa vitesse, en m/s. */
+  presser(vitesse: number): void
   /** Pose l'agent au point du maillage le plus proche de cet endroit, sans trajet. Sans sol praticable autour, c'est une erreur. */
   placer(x: number, y: number, z: number): void
   retirer(): void
@@ -427,6 +429,9 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
         arreter() {
           oublier()
           agent.resetMoveTarget()
+        },
+        presser(nouvelle) {
+          agent.updateParameters({ maxSpeed: nouvelle, maxAcceleration: nouvelle * 20 })
         },
         placer(px, py, pz) {
           const point = surLeMaillage(px, py, pz)

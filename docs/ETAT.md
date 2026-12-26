@@ -19,6 +19,11 @@ Section de la session d'assemblage (celle de E4). Cahier de la nuit : `docs/V1.m
 | Sept remarques courtes, une seule fois par visite (grue, panier, goules, cadre orange, fût, ligne de crue, bruit) | Dire l'histoire sans arrêter le jeu | `REMARQUES` dans `src/jeu/histoire.ts` |
 | Volume de départ à 80 % | Assez fort pour l'entendre, de la marge au-dessus | `reglages` dans `src/jeu/main.ts` |
 | Image limitée à 2,3 millions de points | Au-delà, une carte graphique de portable passe sous 60 images par seconde | `ajuster` dans `src/jeu/affichage.ts` |
+| Les trois derniers ennemis d'une vague vont une fois et demie plus vite (goule 6 m/s au lieu de 4, l'allure du joueur qui marche) | Avec les objets solides, un joueur qui tourne attendait le dernier 14,6 s, pour un seuil de 10 s | `DERNIERS`, `HATE` dans `src/partie/ennemis.ts` |
+| La vague 10 a 72 brutes au lieu de 48 (B), 84 au lieu de 56 (C) | Un robot retranché à l'étage de l'auberge la finissait avec les nouvelles armes | `BRUTES_DE_LA_DIXIEME` dans `src/partie/decors.ts` |
+| Image allégée : une case en pause, et un passage seul si plus du quart de 300 images sont en retard | Que le jeu reste jouable sur une carte graphique lente | `creerVeille` dans `src/jeu/mesure.ts` |
+| Les objets du décor arrêtent comme un bloc droit à leur taille, même posés de biais | Ce qu'on voit arrête ; le contour exact attendra une gêne constatée | `OBJETS` dans `src/partie/xiguan.ts` |
+| L'arcade sud, que le son demandait plus étroite (3,2 m), reste comme le porteur l'a validée | La carte est validée | — |
 
 ## Où on en est
 

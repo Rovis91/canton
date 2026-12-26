@@ -19,6 +19,11 @@ export const TYPES = {
   brute: { ...GABARITS.brute, vitesse: 2.5, portee: 1.2, frappe: 1.6 },
 }
 export type TypeEnnemi = keyof typeof TYPES
+/**
+ * Quand il ne reste que ce nombre d'ennemis dans la vague, ils vont tant de fois plus vite : 6 m/s pour une goule, l'allure du joueur qui
+ * marche, loin de son sprint (11 m/s). Valeurs de sensation, réglées par la simulation.
+ */
+export const [DERNIERS, HATE] = [3, 1.5]
 
 /**
  * Hors d'atteinte (spec E4) : là où les ennemis ne vont pas (sur une caisse, un étal, entre deux caisses serrées), le joueur
@@ -496,6 +501,10 @@ export function creerEnnemis(
         morts.push({ id: p.id, type: p.type, corps: p.corps })
       }
       return morts
+    },
+    /** Les derniers d'une vague pressent le pas : trop lents pour rejoindre un joueur qui tourne en rond, ils se faisaient attendre. */
+    presser() {
+      for (const p of horde) p.agent.presser(TYPES[p.type].vitesse * HATE)
     },
     /**
      * Un pas : poursuite, détour ou destruction, signaux, coups, replacements. Rend les coups portés au joueur et ceux portés à
