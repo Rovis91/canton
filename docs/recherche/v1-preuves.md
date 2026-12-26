@@ -7,7 +7,7 @@ Critères V1 à V8 de `docs/V1.md`, nuit du 2026-12-26. Tout est relevé dans la
 | Point | Preuve | Résultat |
 |---|---|---|
 | 1. Quartier habillé | `v1/descente.jpg`, `v1/auberge.jpg` | Décor, ciel, pluie et lumière à la place des blocs ; aucun bloc gris visible |
-| 2. Trois armes | `v1/auberge.jpg`, `v1/fusil-de-chasse.jpg`, `v1/fusil-d-assaut.jpg` | Pistolet, fusil de chasse et fusil d’assaut en main, gants compris ; captures du fusil de chasse prises avant l’arrivée des mains |
+| 2. Trois armes | `v1/auberge.jpg`, `v1/fusil-de-chasse.jpg`, `v1/fusil-d-assaut.jpg` | Pistolet, fusil de chasse (en plein rechargement) et fusil d’assaut, tenus par des mains gantées |
 | 3. Goules animées | `v1/goule-course.jpg`, `v1/goule-signal.jpg`, `v1/goule-morte.jpg` | Course, coup armé et corps au sol, dans le jeu ; les autres mouvements se voient dans la page des goules |
 | 4. Son | relevé `canton.modules` pendant la partie | Moteur audio en marche, 74 sons chargés, aucun en échec, écho « quai » au départ, volume 0,8 |
 | 5. Histoire | `v1/descente.jpg`, relevé ci-dessous | Trois lignes, descente, remarques, aucune date |
