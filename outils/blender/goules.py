@@ -1250,8 +1250,8 @@ def fabriquer(nom, c):
         for f in range(images):
             poser(f_pose(f))
             pts = sommets_poses()
-            lieux.append({g: (float(pts[pieds[g], 2].min()), float(pts[pieds[g], 1].mean())) for g in pieds})
-            bas.append(min(z for z, _ in lieux[-1].values()))
+            lieux.append({g: (float(pts[pieds[g], 2].min()), float(pts[pieds[g], 1].mean()), float(pts[pieds[g], 0].mean())) for g in pieds})
+            bas.append(min(z for z, _, _ in lieux[-1].values()))
         vol = [max(0.0, z - min(bas) - .03) for z in bas]
         if max(vol) < .05:  # un balancement du bassin, pas un envol : un pied reste au sol
             vol = [0.0] * images
@@ -1259,20 +1259,27 @@ def fabriquer(nom, c):
         recul = [lieux[(f + 1) % images][porte[f]][1] - lieux[f][porte[f]][1] for f in range(images)]
         appui = [max(vol[f], vol[(f + 1) % images]) < .01 for f in range(images)]
         pas_ = sum(d for d, a in zip(recul, appui) if a) / sum(appui)
-        ecarts_ = [pas_ - d if a else 0.0 for d, a in zip(recul, appui)]
-        avance = [0.0]
-        for e in ecarts_:
-            avance.append(avance[-1] + e)
-        milieu = (max(avance) + min(avance)) / 2
+
+        def suivre(ecarts_):  # de combien déplacer le corps à chaque image, autour de sa place
+            place = [0.0]
+            for e in ecarts_:
+                place.append(place[-1] + e)
+            milieu = (max(place) + min(place)) / 2
+            return [p - milieu for p in place]
+
+        avance = suivre([pas_ - d if a else 0.0 for d, a in zip(recul, appui)])
+        # de côté, le pied qui porte ne bouge pas ; ce qui en resterait au bout du cycle se partage entre toutes les images
+        cote = [lieux[f][porte[f]][2] - lieux[(f + 1) % images][porte[f]][2] if appui[f] else 0.0 for f in range(images)]
+        cote = suivre([d - sum(cote) / images for d in cote])
         debut = {g: next((f for f in range(images) if porte[f] == g and porte[f - 1] != g), 0) for g in pieds}
 
         def corrigee(f):
             i = (f + debut["_g"]) % images
             pose = f_pose(i)
             x, y, z = pose["deplace"]
-            return {**pose, "deplace": (x, y + avance[i] - milieu, 0), "vol": vol[i]}
+            return {**pose, "deplace": (x + cote[i], y + avance[i], 0), "vol": vol[i]}
 
-        print(f"  {n_} : le corps avance ou retarde de {round(max(avance) - milieu, 3)} m au plus, s'envole de {round(max(vol), 3)} m")
+        print(f"  {n_} : le corps avance ou retarde de {round(max(avance), 3)} m au plus, penche de {round(max(cote), 3)} m, s'envole de {round(max(vol), 3)} m")
         return corrigee, pas_ * IPS, ((debut["_d"] - debut["_g"]) % images) / images
 
     def patine(n_):  # le plus grand écart, sur une image, entre le recul du pied qui porte et celui du sol ; en part du recul du sol
