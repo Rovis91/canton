@@ -109,7 +109,7 @@ function issue(partie: Partie, limite: number) {
 
 // --- C16 : détour ou destruction ---
 
-test.for(LES_TYPES)('C16, %s : il contourne quand le temps du détour est inférieur ou égal à celui de la percée, et casse sinon ; seule la longueur du détour change', async (type) => {
+test.for(LES_TYPES.filter((type) => type !== 'brute'))('C16, %s : il contourne quand le temps du détour est inférieur ou égal à celui de la percée, et casse sinon ; seule la longueur du détour change', async (type) => {
   const { vitesse } = TYPES[type]
   const casser = tempsDeDestruction(type, B.barricade.solidite)
   const { percee } = await trajets(SANS_DETOUR)
@@ -130,6 +130,25 @@ test.for(LES_TYPES)('C16, %s : il contourne quand le temps du détour est infér
     else expect(emplacement(partie, 'porte')).toMatchObject({ solidite: B.barricade.solidite, etat: 'intacte' })
     partie.liberer()
   }
+})
+
+test('S18 : la porte ouverte juste à côté, la goule contourne et la brute casse, une barricade comme une cloison du décor', async () => {
+  const court = salle({ detour: 4 })
+  const { detour, percee } = await trajets(court)
+  expect(detour! - percee).toBeLessThan(6)
+  for (const decor of [court, { ...court, cassables: { porte: 'cloison' } } satisfies Decor])
+    for (const [type, attendu] of [['goule', 'contourne'], ['brute', 'casse']] as const) {
+      const partie = await creerPartie({ decor, difficulte: B, barricades: 'cassables' in decor ? [] : ['porte'], ennemis: [{ type, ...ENNEMI }] })
+      expect(issue(partie, 1200).choix, type).toBe(attendu)
+      partie.liberer()
+    }
+})
+
+test('S18 : le joueur collé à une barricade, du même côté qu’elle, la brute le frappe sans la casser', async () => {
+  const partie = await creerPartie({ decor: SANS_DETOUR, difficulte: B, depart: { x: -(0.2 + RAYON_JOUEUR + 0.06), z: 0 }, barricades: ['porte'], ennemis: [{ type: 'brute', x: -6, z: 2 }] })
+  for (let n = 0; n < 900 && partie.etat.compteurs.coupsRecus === 0; n++) avancer(partie, 1)
+  expect([partie.etat.compteurs.coupsRecus, emplacement(partie, 'porte').solidite]).toEqual([1, B.barricade.solidite])
+  partie.liberer()
 })
 
 test('C16 : les deux cas se rejouent dans le même décor en changeant seulement la solidité de la barricade', async () => {

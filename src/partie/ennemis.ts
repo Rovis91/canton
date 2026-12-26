@@ -45,6 +45,8 @@ const SUR_LE_SOL = { x: 1, y: 0.5, z: 1 }
 const RECHERCHE = { plan: 4, dessous: 5, dessus: 2.5, maille: 0.5 }
 /** Un ennemi bloqué casse une barricade debout à moins de cette distance du joueur : celle qui peut l'en séparer. */
 const AUTOUR_DU_JOUEUR = 4
+/** Le joueur collé à une pièce : à moins de cet écart entre le détour et la percée, la brute est du même côté que lui. */
+const MEME_COTE = 1
 /** Le point se rejuge quand le joueur a bougé de cette distance, et au moins deux fois par seconde : une barricade a pu fermer son sol. */
 const REJUGER = { distance: 0.1, pas: 30 }
 
@@ -431,6 +433,8 @@ export function creerEnnemis(
    * détour ; sans détour, il casse. Le joueur collé à une barricade, le détour finit au point ouvert le plus proche de lui : il ne
    * compte que si l'ennemi l'y touche, sinon une barricade en travers d'un coin rendrait le joueur intouchable. Sans chemin du
    * tout (joueur en l'air, hors du maillage), il garde sa dernière cible.
+   * La brute ne compare pas (spec #68, S18) : elle prend la percée et casse tout ce qu'elle y trouve. Une seule exception : le joueur collé à
+   * une pièce, du même côté qu'elle, qui l'atteint donc sans rien traverser.
    */
   function decider(p: Ennemi, joueur: Corps, debout: Map<string, Barricade>) {
     if (p.bute && p.cible && debout.has(p.cible.barricade) && autour(p.cible.barricade, joueur)) return
@@ -448,8 +452,9 @@ export function creerEnnemis(
     const { arrivee } = percee
     const touche = arrivee === undefined || (arrivee !== null && aPortee({ x: arrivee.x, z: arrivee.z, pieds: arrivee.y }, rayon, joueur, portee, vue))
     const detour = touche ? navigation.chemin(point(p.corps), point(joueur)) : null
-    const casser = tempsDeLaPercee(p, percee, debout)
-    p.cible = detour !== null && detour / vitesse <= casser ? null : { barricade: premiere, attaque: percee.attaque }
+    const memeCote = arrivee !== undefined && percee.fermees.length === 1 && detour !== null && detour <= percee.longueur + MEME_COTE
+    const contourne = p.type === 'brute' ? memeCote : detour !== null && detour / vitesse <= tempsDeLaPercee(p, percee, debout)
+    p.cible = contourne ? null : { barricade: premiere, attaque: percee.attaque }
   }
 
   const autour = (barricade: string, { x, z, pieds }: Corps) => {

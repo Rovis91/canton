@@ -381,6 +381,26 @@ test.for(Object.entries(DECORS.xiguan.difficultes))('préréglage %s : un mur ti
   expect(mur.prix).toBeGreaterThan(barricade.prix)
 })
 
+test('S18 : la brute met plus de temps à casser un mur qu’une barricade, dans les trois difficultés', async () => {
+  for (const [nom, d] of Object.entries(DECORS.xiguan.difficultes)) {
+    const temps: number[] = []
+    for (const sorte of ['barricade', 'mur'] as const) {
+      const partie = await creerPartie({ decor: COULOIR, difficulte: { ...d, vagues: [{ goules: 0, brutes: 1, entrees: [0], cadence: 1 }] }, kits: 1, kitsMur: 1 })
+      jouer(partie, 1, { apercu: { lacet: 0, sorte, ou: { x: 0, z: 1 } }, poser: true })
+      jouer(partie, 40, { ecourter: true })
+      let [debut, n] = [0, 0]
+      for (; n < enPas(60) && partie.etat.emplacements[0]!.solidite > 0; n++) {
+        jouer(partie, 1)
+        if (!debut && partie.etat.evenements.some((e) => e.type === 'frappe')) debut = n
+      }
+      expect(partie.etat.emplacements[0]!.solidite, `${nom}, ${sorte}`).toBe(0)
+      temps.push(n - debut)
+      partie.liberer()
+    }
+    expect(temps[1], nom).toBeGreaterThan(1.5 * temps[0]!)
+  }
+})
+
 test.for(['barricade', 'mur'] as const)('S4 : la touche tenue une seconde démonte la pièce qu’on regarde (%s), le kit est perdu et le passage se rouvre ; un appui bref, un regard ailleurs ou une pièce trop loin ne font rien', async (sorte) => {
   const partie = await creer({ kits: 1, kitsMur: 1 })
   jouer(partie, 1, { apercu: { lacet: QUART, sorte, ou: { x: 0, z: -2 } }, poser: true })
