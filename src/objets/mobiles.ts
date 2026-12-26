@@ -31,6 +31,7 @@ const largeur = (sorte: keyof typeof ETATS) => MOBILES.objets[ETATS[sorte][0]]!.
 const [CHUTE, POULIE, CORDE, ANSE] = [0.45, 12.9, 10.8, 1.3] // secondes ; mètres : la poulie, la corde entière (mobiles.py), l'anse du panier
 const [SUSPENSION, DUREE_BALANCE] = [2.02, 4] // mètres : où pend le disque du gong (mobiles.py, GONG) ; secondes
 const [DEPART_DE_L_HEURE, TOUR_DE_L_HEURE] = [7.25 * 3600, 2 * 3600] // l'horloge part de sept heures et quart ; au bout de deux heures elle y revient, bien avant 9 h 47 (HISTOIRE.md, partie G)
+const RECUL = 0.3 // les aiguilles sont dessinées 30 cm derrière leur origine, pour prendre la lumière de la salle et pas celle de la rue (objets_atome.py)
 const DUREE_VOYAGE = 9 // secondes, du pied de la grue à la brume
 
 /** Ce que l'affichage lit de la partie. */
@@ -127,7 +128,7 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
   if (Object.hasOwn(QUARTIER.objets, 'horloge')) {
     const cadran = new THREE.Group().add(...aiguilles)
     cadran.position.set(...pose('horloge'))
-    for (const [i, a] of aiguilles.entries()) a.position.z = 0.058 + 0.007 * i // devant l'émail, l'une sur l'autre (objets_atome.py)
+    for (const [i, a] of aiguilles.entries()) a.position.z = RECUL + 0.058 + 0.007 * i // devant l'émail, l'une sur l'autre (objets_atome.py)
     racine.add(cadran)
   }
   let heure = 0

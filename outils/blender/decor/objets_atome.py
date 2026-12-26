@@ -191,10 +191,11 @@ def horloge(d):
 
 
 def aiguille(nom, long, large):
-    """Une aiguille autour de son axe, la pointe en haut, face à +z."""
+    """Une aiguille autour de son axe, la pointe en haut, face à +z. Dessinée 30 cm derrière son origine (RECUL, mobiles.ts) : elle prend la lumière
+    à cette origine, qui doit être dans la salle et non dans le mur, où celle de la rue se mêle."""
     def f(d):
         o = Objet(nom, 0, 0.2)
-        r = Rep(o, mat='acier', teinte='charbon', ton=0.16, mousse=0.0)
+        r = Rep(o, mat='tole', teinte='charbon', ton=0.10, mousse=0.0).place(0, 0, -0.30)
         r.poly([(-large, -0.18 * long, 0.004), (large, -0.18 * long, 0.004), (large * 0.45, long, 0.004), (-large * 0.45, long, 0.004)])
         r.boite(-large, large, -0.18 * long, 0.02, 0.0, 0.0038, 'gdb')
         r.place(0, 0, 0, rx=90).tour([(large * 1.7, 0), (large * 1.7, 0.006), (0, 0.007)], 8)
