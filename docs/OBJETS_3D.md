@@ -1,6 +1,6 @@
 # Le décor du quartier et les armes
 
-- Tout le quartier de la carte est habillé : bâtiments, rues, objets, plantes, et les trois armes. Rien n'est encore dans le jeu.
+- Tout le quartier de la carte est habillé : bâtiments, rues, objets, plantes, et les trois armes. Tout est dans le jeu depuis la nuit du 2026-12-26.
 - Pour regarder et juger, ouvre la page, pas ce fichier : [`MODE_D_EMPLOI_OBJETS.md`](MODE_D_EMPLOI_OBJETS.md).
 - Ici, la liste de référence : une ligne par objet, avec sa raison d'être.
 
