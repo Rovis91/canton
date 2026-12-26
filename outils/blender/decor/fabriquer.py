@@ -1,6 +1,7 @@
 # Fabrique le décor du quartier : modèles, volumes simples, lumière précalculée, et l'endroit d'où regarder chaque objet. Blender 5.3.
 #
 #   "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python outils/blender/decor/fabriquer.py
+# Puis, dès que le modèle, les poses ou les sols changent : node outils/blender/decor/vues.mjs (ce qui se voit de chaque endroit ; npm test le rappelle).
 #   -- --destruction 0.9            de 0 (vieilli) à 1 (ravagé)
 #   -- --sans-lumiere --sans-sondes géométrie seule, sans recuire l'image de lumière ni les sondes (sondes : la lumière pour ce qui bouge)
 #   -- --lumiere 4096 --passes 64 --qualite 42   finesse et compression de l'image de lumière

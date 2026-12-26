@@ -10,6 +10,7 @@ import { ChargeurDeModeles, detasser } from '../src/objets/glb.ts'
 import { avancer, dureeDuGeste, DUREES, mainGauche, poserMain, type GesteDeMain } from '../src/objets/armes.ts'
 import { DEPART, lieuDe, ORDRE_DES_LIEUX, type Armes, type Fiche, type Quartier, type Trio, type Volume } from '../src/objets/donnees.ts'
 import { XIGUAN } from '../src/partie/xiguan.ts'
+import { caseDe, lireVues, marqueDuModele } from '../src/objets/vues.ts'
 import { dessinerZones, ETALONNAGE, MASQUES, TEINTES } from '../src/style/matiere.ts'
 
 const lire = (chemin: string) => readFileSync(new URL(`../${chemin}`, import.meta.url))
@@ -239,4 +240,16 @@ test('les gestes d’une main : le bout de la manche ne se voit jamais, et la ma
     for (let t = 0; t <= dureeDuGeste(geste); t += 0.01) expect(vu(geste, t, COUDES[geste], 0), `${geste} à ${t.toFixed(2)} s`).toBe(false)
     expect(vu(geste, dureeDuGeste(geste), [0, 0, 0], 0), geste).toBe(false)
   }
+})
+
+test('la liste de ce qui se voit est celle de ce décor (sinon : node outils/blender/decor/vues.mjs), et du départ elle écarte une bonne part du quartier', () => {
+  const lu = lire('src/objets/modeles/vues.bin')
+  expect(lu.readUInt32LE(4), 'le modèle du quartier ou les sols ont changé').toBe(marqueDuModele(lire('src/objets/modeles/quartier.glb'), XIGUAN.paves))
+  const voit = lireVues(lu.buffer.slice(lu.byteOffset, lu.byteOffset + lu.byteLength) as ArrayBuffer)
+  expect(voit).not.toBeNull()
+  const { x, z } = XIGUAN.depart
+  const fixes = quartier.poses.slice(0, quartier.papiers)
+  const vues = fixes.filter((_, i) => voit!(caseDe(x, 1.65, z), i)).length
+  expect(vues).toBeGreaterThan(200)
+  expect(vues).toBeLessThan(fixes.length * 0.7)
 })
