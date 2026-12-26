@@ -17,6 +17,7 @@ BOUCHE = (0, AXE_A - 0.05, -0.60 + AVANCE)                  # la sortie des ball
 # Dans le repère de l'objet, ou de la pièce qui la porte : la tête et la lame sont tenues par la fourche.
 PIECES = {'tourelle-pied': dict(place=(0, 0, 0)), 'tourelle-fourche': dict(place=(0, PLATEAU, 0)),
           'tourelle-tete': dict(place=(0, TOURILLON, 0)), 'tourelle-claquoir': dict(place=CHARNIERE)}
+PENCHE = dict(rx=8.5, rz=14.7)                                # abîmée, tout ce que porte le trépied penche de 17° vers la jambe rompue (JAMBES[1])
 JAMBES = [math.radians(a) for a in (180, 300, 60)]          # une jambe devant (-z), deux derrière
 
 
@@ -59,28 +60,38 @@ def pied(nom, casse):
     o = Objet(nom, 0, 0.12)
     b, c, l, f, bois = matieres(o)
     haut, R = PLATEAU - 0.05, 0.44
+    droit = lambda q: q.place(**PENCHE) if casse else q      # le repère de ce qui penche ; les bouts des jambes restent au sol
+    glisse = droit(b).M @ V((0, haut, 0)) - V((0, haut, 0))
     for i, a in enumerate(JAMBES):
         sx, sz = math.sin(a), math.cos(a)
-        h, s = V((0.055 * sx, haut, 0.055 * sz)), V((R * sx, 0.07, R * sz))
-        canne(b.avec(ton=0.46 + 0.05 * i), h, s, 0.033, 8, 0.24)
+        h, s = droit(b).M @ V((0.055 * sx, haut, 0.055 * sz)), V((R * sx, 0.07, R * sz))
+        if casse and i == 1:                                  # la jambe rompue au genou : elle plie en dehors, et tient par trois éclisses claires
+            genou = h + (s - h) * 0.52 + V((sx, 0.10, sz)) * 0.17
+            canne(b.avec(ton=0.51), h, genou, 0.033, 8, 0.24)
+            canne(b.avec(ton=0.51), genou, s, 0.033, 8, 0.24)
+            for e in (-1, 0, 1):
+                q = (s - h).cross(V((0, 1, 0))).normalized() * 0.042 * e + V((sx, 0, sz)) * (0.045 if e == 0 else 0)
+                latte(bois, genou + (h - genou) * 0.42 + q, genou + (s - genou) * 0.42 + q, 0.04, 0.016)
+            for k in (-0.26, 0.26):
+                lien(c, genou + ((h if k < 0 else s) - genou) * abs(k), (h if k < 0 else s) - genou, 0.060, 5)
+        else:
+            canne(b.avec(ton=0.46 + 0.05 * i), h, s, 0.033, 8, 0.24)
         f.tube([V((R * sx, 0.10, R * sz)), V(((R + 0.012) * sx, 0.05, (R + 0.012) * sz)), V(((R + 0.03) * sx, 0.0, (R + 0.03) * sz))], [0.040, 0.030, 0.004], 8, bouts=True)
         d = s - h
         lien(c, h + d * 0.09, d, 0.041, 5)
-        lien(c, h + d * 0.62, d, 0.040, 4)
-        if casse and i == 1:                                  # la jambe fendue, reprise avec deux éclisses
-            for e in (-1, 1):
-                q = d.cross(V((0, 1, 0))).normalized() * 0.040 * e
-                latte(bois, h + d * 0.34 + q, h + d * 0.58 + q, 0.03, 0.014)
-            lien(c, h + d * 0.39, d, 0.054, 4)
-            lien(c, h + d * 0.53, d, 0.054, 4)
+        if not (casse and i == 1):
+            lien(c, h + d * 0.62, d, 0.040, 4)
     for i in range(3):                                        # les trois traverses, qui empêchent les jambes de s'ouvrir
-        p = [V((0.62 * R * 0.98 * math.sin(a), 0.396, 0.62 * R * 0.98 * math.cos(a))) for a in (JAMBES[i], JAMBES[(i + 1) % 3])]
-        if casse and i == 0:                                  # une a lâché : elle pend
-            p[1] = V((p[1].x * 0.72, 0.13, p[1].z * 0.72))
+        p = [V((0.62 * R * 0.98 * math.sin(a), 0.396, 0.62 * R * 0.98 * math.cos(a))) + glisse * 0.38 for a in (JAMBES[i], JAMBES[(i + 1) % 3])]
+        if casse and i == 0:                                  # une a lâché : elle traîne au sol
+            p[1] = V((p[1].x * 1.5, 0.03, p[1].z * 1.5))
+        elif casse and i == 1:                                # une manque
+            continue
         t = (p[1] - p[0]) * 0.07
         canne(b.avec(ton=0.58), p[0] - t, p[1] + t, 0.017, 6, 0.21)
+    b, c, l, f, bois = [droit(q) for q in (b, c, l, f, bois)]
     # le berceau : un plateau de bois pendu au moyeu par trois cordes, et la braise calée dedans
-    g = b.place(0, 0.505, 0, rz=9 if casse else 0)
+    g = b.place(0, 0.505, 0, rz=16 if casse else 0)
     g.avec(mat='bois', teinte='brun', ton=0.36).tour([(0, 0), (0.105, 0), (0.112, 0.008), (0.112, 0.020), (0.100, 0.024), (0, 0.024)], 10)
     for a in JAMBES:
         x, z = 0.106 * math.sin(a + 1.05), 0.106 * math.cos(a + 1.05)
@@ -155,7 +166,7 @@ def fusil(o, r):
     o.tris[n:] = [(ch, pts, [(u * GRAIN, v * GRAIN) for u, v in uvs], *suite) for ch, pts, uvs, *suite in o.tris[n:]]
 
 
-def tete_dans(o, r, casse):
+def tete_dans(o, r, casse, dresse=False):
     """La tête autour de l'axe d'inclinaison : le fusil, sa boîte à cartouches, le compteur couché le long du canon."""
     b, c, l, f, bois = [x.avec() for x in matieres(o)]
     for x in (b, c, l, f, bois):
@@ -177,12 +188,13 @@ def tete_dans(o, r, casse):
     c.tube([(-0.030, 0.000, 0.142), (-0.034, 0.020, 0.150), (0.034, 0.020, 0.150), (0.030, 0.000, 0.142)], 0.006, 5)
     # le compteur : un tube de cuivre à bout de verre, bagué de laiton, au-dessus et à gauche du canon
     x, y = -0.044, 0.078
-    k = f.avec(teinte='cuivre', usure=0.3, ton=0.44).place(x, y, 0.090, rx=-90, ry=0)
+    au_tube = lambda q, h=0: q.place(x, y, 0.090, **(dict(rx=52, ry=28) if dresse else {})).place(0, 0, -h, rx=-90)   # dressé : sa patte avant a lâché
+    k = au_tube(f.avec(teinte='cuivre', usure=0.3, ton=0.44))
     long = 0.40
     k.tour([(0, 0), (0.016, 0), (0.021, 0.006), (0.021, long)], 14)
     for h in (0.05, 0.20, 0.36):
-        l.place(x, y, 0.090 - h, rx=-90).avec(ton=0.42).tour([(0.021, -0.010), (0.025, -0.008), (0.025, 0.008), (0.021, 0.010)], 14)
-    bout = l.place(x, y, 0.090 - long, rx=-90)
+        au_tube(l, h).avec(ton=0.42).tour([(0.021, -0.010), (0.025, -0.008), (0.025, 0.008), (0.021, 0.010)], 14)
+    bout = au_tube(l, long)
     bout.avec(ton=0.48).tour([(0.021, -0.004), (0.025, 0.0), (0.025, 0.012), (0.019, 0.014)], 14)
     if casse:                                                 # le verre a sauté : deux éclats restent dans la bague
         bout.avec(mat='acier', teinte='charbon', ton=0.08).tour([(0.019, 0.006), (0, 0.006)], 12)
@@ -197,7 +209,7 @@ def tete_dans(o, r, casse):
 
 def tete(nom, casse):
     o = Objet(nom, 0, 0.12)
-    tete_dans(o, Rep(o, mousse=0.0), casse)
+    tete_dans(o, Rep(o, mousse=0.0), casse, dresse=casse)
     return o
 
 

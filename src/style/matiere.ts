@@ -450,6 +450,21 @@ export const creerFantome = () =>
     fragmentShader: 'uniform float force; uniform vec3 teinte; varying vec3 vPos; void main() { vec3 n = normalize(cross(dFdx(vPos), dFdy(vPos))); gl_FragColor = vec4(teinte, force * (0.75 + 0.9 * (1.0 - abs(dot(n, normalize(vPos)))))); }',
   })
 
+/** Le liseré sombre de l'aperçu, sans lequel le blanc se perd sur les dalles claires : quatre copies décalées de deux points d'écran, un peu en retrait, que la forme
+ *  blanche, dessinée avant, cache partout sauf au bord. */
+export function creerLisere(forme: THREE.BufferGeometry) {
+  const lisere = new THREE.InstancedMesh(forme, LISERE, 4)
+  lisere.renderOrder = 2
+  return lisere
+}
+const LISERE = new THREE.ShaderMaterial({
+  transparent: true,
+  vertexShader: `void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    gl_Position.z -= 0.01 * projectionMatrix[3][2]; // la profondeur seule, d'un centième de la distance ; sans diviser par w : le haut d'un mur tenu tout près passe derrière l'œil
+    vec2 cote = vec2(gl_InstanceID < 2 ? -1.0 : 1.0, gl_InstanceID % 2 == 0 ? -1.0 : 1.0); gl_Position.xy += cote * vec2(projectionMatrix[0][0] / projectionMatrix[1][1], 1.0) * 0.0034 * gl_Position.w; }`,
+  fragmentShader: 'void main() { gl_FragColor = vec4(0.02, 0.03, 0.03, 0.7); }',
+})
+
 /** Le canal : une eau sombre et lente, qui reflète la même photographie que les flaques et se perd dans la brume du large. */
 export const creerEau = (couches: THREE.DataArrayTexture, brume: THREE.Color) =>
   new THREE.ShaderMaterial({

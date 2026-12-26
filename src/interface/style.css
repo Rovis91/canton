@@ -70,7 +70,22 @@
   .cachet { left: 1770px; top: 936px; width: 124px; height: 124px; background: var(--rouille); clip-path: polygon(0 4%, 20% 1%, 42% 4%, 66% 0, 88% 3%, 99% 1%, 96% 24%, 100% 48%, 97% 72%, 100% 97%, 78% 100%, 54% 96%, 30% 100%, 9% 97%, 1% 100%, 4% 74%, 0 50%, 3% 26%); }
   .sceau { position: absolute; inset: 11%; display: grid; grid-template-columns: 1fr 1fr; border: 4px solid; color: #f4e6c6; }
   .sceau i { display: grid; place-items: center; font: 400 41px/1 var(--song); -webkit-text-stroke: 2.5px currentColor; }
-  .colonne { left: 900px; top: 46px; writing-mode: vertical-rl; font: 400 58px/1.1 var(--song); -webkit-text-stroke: 2.5px currentColor; letter-spacing: 6px; }
+
+  /* --- L'accueil : une planche gravée, qui finit dans le noir où s'écrit le menu --- */
+  .scene.accueil { background: var(--encre); color: var(--creme); }
+  /* Fenêtre plus haute que 16:9 : la planche grandit autour du bord du noir, qui reste à gauche du menu. */
+  .planche { left: 0; bottom: 0; width: 1920px; height: 100%; object-fit: cover; object-position: 65% 100%; }
+  .titre { left: 1290px; top: 70px; width: 560px; display: flex; align-items: center; justify-content: space-between; color: var(--papier-clair); }
+  .titre .zh { font-size: 168px; line-height: 176px; }
+  .titre b { width: 170px; font-size: 62px; line-height: 70px; letter-spacing: .12em; word-break: break-all; }
+  .accueil .menu button { border-color: rgb(240 230 202 / .28); }
+  .accueil .menu button:is(.ici, :last-child) { border-color: transparent; }
+  .accueil .menu .brosse { fill: var(--rouille); }
+  .accueil .menu .val u { color: #f08a4a; }
+  .accueil .menu .ici .val u { color: var(--encre); }
+  .accueil .cachet { left: 1300px; top: 940px; width: 92px; height: 92px; }
+  .accueil .sceau { border-width: 3px; }
+  .accueil .sceau i { font-size: 29px; -webkit-text-stroke-width: 1.6px; }
 
   h1 { font-size: 42px; line-height: 1.14; font-weight: 700; }
   h2 { font-size: 58px; line-height: 1.14; font-weight: 700; white-space: nowrap; }
@@ -103,24 +118,24 @@
   .rouge, .ticket .zh, .liste .zh { color: var(--cinabre); }
   .commande h2 { font-size: 54px; line-height: 74px; font-weight: 400; }
   .imprime { border: 5px double rgb(150 48 24 / .75); }
-  .imprime :is(i, u) { position: absolute; background: rgb(150 48 24 / .5); }
-  .imprime i { top: 0; bottom: 0; width: 2px; }
-  .imprime u { left: 0; right: 0; height: 3px; }
+  .imprime u { position: absolute; left: 0; right: 0; height: 3px; background: rgb(150 48 24 / .5); }
   .liste { overflow: hidden; }
-  .liste ol { transition: transform .16s; }
-  .liste li { display: grid; grid-template-columns: 86px 480px 196px 1fr; align-items: center; height: 100px; padding: 0 22px 0 8px; border-bottom: 2px solid rgb(150 48 24 / .5); }
-  .liste .zh { font-size: 33px; text-align: center; }
-  .liste strong { padding-left: 10px; font-size: 37px; line-height: 46px; font-weight: 400; white-space: nowrap; }
-  .liste small { display: block; font-size: 23px; line-height: 30px; opacity: .82; }
-  .liste li > b { font-size: 37px; font-weight: 400; text-align: right; }
+  .liste li { display: grid; grid-template-columns: 76px minmax(0, 1fr) 124px 118px; align-items: center; height: 56px; padding: 0 22px 0 8px; border-bottom: 1.5px solid rgb(150 48 24 / .5); }
+  .liste .case { margin: -6px 0; transform: scale(.72); }
+  .liste .zh { font-size: 28px; text-align: center; }
+  .liste strong { padding-left: 6px; font-size: 32px; line-height: 40px; font-weight: 400; white-space: nowrap; }
+  .liste small { margin-left: 14px; font-size: 21px; word-spacing: .05em; opacity: .82; }
+  .liste li > b { font-size: 33px; font-weight: 400; text-align: right; }
+  .liste .section { grid-template-columns: 76px 1fr; height: 44px; border: 0; background: rgb(148 48 26 / .86); color: #f1e4c4; }
+  .liste .section .zh { color: inherit; font-size: 32px; }
+  .liste .section b { padding-left: 6px; font-size: 28px; text-align: left; }
   .liste .v { display: none; }
   .liste .coche .v { display: block; }
   .liste .non { opacity: .45; }
   .liste .non.ici { opacity: .75; }
   .liste .non:has(.paye) { opacity: .85; }
   .liste .paye { color: #8f1f16; opacity: 1; }
-  .tour { left: 0; top: 0; transition: transform .16s; }
-  .suite { font-size: 24px; line-height: 30px; }
+  .tour { transition: transform .16s; }
   .ticket h3 { margin-bottom: 12px; font-size: 44px; line-height: 60px; font-weight: 400; white-space: nowrap; }
   .ticket h3 .zh { font-size: 52px; }
   .ticket .zh { font-size: .8em; }
@@ -136,7 +151,8 @@
   .commande .cachet { left: 368px; top: 590px; width: 118px; height: 118px; background: #a8391a; opacity: .82; transform: rotate(-7deg); }
   .envoyer { color: var(--creme); }
   .envoyer.pret .brosse { fill: var(--rouille); }
-  .envoyer b { inset: 0 9% 0 0; font-size: 37px; line-height: 108px; text-align: center; white-space: nowrap; }
+  .envoyer b { inset: 0 9% 0 0; font-size: 34px; line-height: 108px; text-align: center; white-space: nowrap; }
+  .envoyer kbd { margin: 0 16px 0 0; font-size: 28px; }
   /* Sous l'écriture, le cachet pâlit : il ne doit rien cacher. */
   .feuille:has(.ticket.long, .avis:not(:empty)) .cachet { opacity: .25; }
   .aide { left: 1170px; top: 984px; width: 720px; color: var(--creme); font-size: 20px; line-height: 31px; text-align: center; text-shadow: 0 1px 5px #000; white-space: nowrap; }

@@ -4,7 +4,7 @@ import { avecVoisines, caseDe, ecrireVues, lireVues, NOMBRE } from './vues.ts'
 test('une liste écrite se relit ; une case jamais calculée, un œil hors du quartier : tout se voit ; un autre décor : pas de liste', () => {
   const [a, b] = [caseDe(61, 1.65, 8.5), caseDe(61, 6.15, 8.5)]
   expect(new Set([a, b, caseDe(66, 1.65, 8.5)]).size).toBe(3)
-  expect([caseDe(-9, 1.65, 8), caseDe(61, 1.65, 300), caseDe(61, 14, 8), caseDe(61, 4.5, 8)]).toEqual([-1, -1, -1, -1])
+  expect([caseDe(-9, 1.65, 8), caseDe(61, 1.65, 300), caseDe(61, 14, 8), caseDe(61, 4.5, 8), caseDe(61, 0.25, 8)]).toEqual([-1, -1, -1, -1, -1])
   const cases: (Uint8Array | null)[] = Array(NOMBRE).fill(null)
   cases[a] = Uint8Array.from({ length: 19 }, (_, p) => +(p % 3 === 0))
   const [cote, bord] = [caseDe(65, 1.65, 8.5), caseDe(-1, 1.65, 8.5)]
