@@ -84,6 +84,9 @@ try {
   assert.notEqual(await dire(`document.querySelector('.balles').innerHTML`), planches, 'le mur a le signe de la barricade')
   assert.match(await dire(`document.querySelector('.avoirs').innerHTML`), /Kits de barricade : 2.*Kits de mur : 3/)
   await photo('mur')
+  await dire('canton.etat.kitsMur = 4')
+  await attendre(100)
+  assert.match(await dire(`document.querySelector('.avoirs').innerHTML`), /Kits de mur : 4/)
   await touche('KeyB')
   await attendre(200)
   assert.deepEqual(await dire(coin), arme, 'l’arme ne revient pas')
@@ -101,9 +104,9 @@ try {
   assert.match(await dire(`document.querySelector('.liste li').textContent`), /payé, dans le panier/)
   for (let i = 0; i < 10; i++) { await touche('ArrowDown'); await touche('Space') }
   await attendre(200)
-  const { fin, largeur, lignes, bas } = await dire(`(() => { const t = document.querySelector('.ticket'), s = t.querySelector('.total span:last-child'); return { fin: s.offsetLeft + s.offsetWidth, largeur: t.clientWidth, lignes: t.querySelectorAll('li').length, bas: t.querySelector('.avis').offsetTop + 2 * 36 } })()`)
+  const { fin, largeur, lignes, bas } = await dire(`(() => { const t = document.querySelector('.ticket'), s = t.querySelector('.total span:last-child'); return { fin: s.offsetLeft + s.offsetWidth, largeur: t.clientWidth, lignes: t.querySelectorAll('li').length, bas: t.querySelector('.avis').offsetTop + 2 * 36 + (10 - t.querySelectorAll('li').length) * t.querySelector('li').offsetHeight } })()`)
   assert.ok(lignes > 5 && fin <= largeur, `total rogné : ${fin} pour ${largeur}, ${lignes} lignes`)
-  // Le cadre imprimé finit à 744, le ticket commence à 62 : un avis de deux lignes y tient encore.
+  // Le cadre imprimé finit à 744, le ticket commence à 62 : dix articles, le plus possible, et un avis de deux lignes y tiennent.
   assert.ok(lignes >= 9 && bas <= 682, `ticket trop long : ${bas} pour 682, ${lignes} lignes`)
   await photo('ticket')
   await touche('KeyE')

@@ -363,7 +363,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     refaire()
   }
   const phrase = (nom: string, texte: string) => siChange(nom, texte, () => ($(`.${nom}`).textContent = texte))
-  const compteur = (nom: string, html: string, dit: string) => siChange(nom, html, () => {
+  const compteur = (nom: string, html: string, dit: string) => siChange(nom, html + dit, () => {
     const b = $(`[data-c="${nom}"]`)
     b.innerHTML = html
     b.setAttribute('aria-label', dit)
@@ -387,7 +387,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     const recharge = arme.recharge > 0
     const montrees = recharge ? 0 : balles
     // Un kit en main prend la place de l'arme : son signe, et combien il en reste.
-    const enMain = apercu && (apercu.sorte === 'mur' ? { signe: MUR, reste: kitsMur } : { signe: PLANCHES, reste: kits })
+    const enMain = apercu && (apercu.sorte === 'mur' ? { nom: NOMS.kitMur, signe: MUR, reste: kitsMur } : { nom: NOMS.kit, signe: PLANCHES, reste: kits })
     siChange('balles', apercu ? apercu.sorte : `${nom} ${montrees}`, () => {
       $('.balles').classList.toggle('kit', !!enMain)
       if (enMain) return void ($('.balles').innerHTML = enMain.signe)
@@ -396,7 +396,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       $('.balles').style.gridTemplateColumns = `repeat(${serre ? 10 : 4},auto)`
       $('.balles').innerHTML = Array.from({ length: chargeur }, (_, i) => cartouche(serre ? 40 : 62, i < montrees)).join('')
     })
-    if (enMain) compteur('chargeur', String(enMain.reste), `Kit en main, ${enMain.reste} en poche`)
+    if (enMain) compteur('chargeur', String(enMain.reste), `${enMain.nom} en main, ${enMain.reste} en poche`)
     else compteur('chargeur', `${recharge ? '…' : balles}<small> / ${reserve === Infinity ? '∞' : reserve}</small>`, recharge ? 'Rechargement' : `${NOMS[nom]} : ${balles} balles`)
     const vide = !apercu && !recharge && balles === 0
     siChange('vide', String(vide), () => $('.coin.droit').classList.toggle('vide', vide))
