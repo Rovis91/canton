@@ -11,6 +11,7 @@ import type { Tetes } from '../partie/zones.ts'
 import { creerRobot, type Robot } from '../partie/robot.ts'
 import { ROBOTS, creerRobotJoueur, type RobotJoueur } from '../partie/robots.ts'
 import { creerAffichage } from './affichage.ts'
+import { CHUTE, tomber } from './mort.ts'
 import { DUREES, OUVERTURE, PHRASE_SUR_LE_CABLE, creerRemarques, departDe, descente, passer, suite, type Ouverture } from './histoire.ts'
 import { pasAJouer, sousGarde } from './horloge.ts'
 import { journalDuJeu, lireJournaux, rangerJournal, type Images } from './journaux.ts'
@@ -173,6 +174,8 @@ const VUE_DU_DEPART: Vue = { lacet: Math.PI, tangage: 0 }
 let vue: Vue = VUE_DU_DEPART
 let enJeu = false
 let avant = { joueur: partie.etat.joueur, ennemis: partie.etat.ennemis }
+/** Secondes depuis la mort du joueur ; null tant qu'il vit, ou s'il a gagné. */
+let mort: number | null = null
 let reste = 0
 /** Le dernier message (vague qui commence, prime reçue, achat fait ou refusé), montré jusqu'à ce pas de la partie. */
 let message = { texte: '', fin: 0 }
@@ -225,6 +228,7 @@ async function recommencer() {
   images = []
   avant = { joueur: partie.etat.joueur, ennemis: partie.etat.ennemis }
   vue = VUE_DU_DEPART
+  mort = null
   affichage.nettoyer()
   chaque((module) => module.nouvellePartie?.())
   reste = 0
@@ -320,7 +324,7 @@ addEventListener('keydown', (e) => {
 document.addEventListener('wheel', (e) => { if (enJeu) molette = Math.sign(e.deltaY) }, { passive: true })
 addEventListener('keyup', (e) => tenues.delete(e.code))
 document.addEventListener('mousemove', (e) => {
-  if (enJeu) vue = tourner(vue, e.movementX, e.movementY, reglages.sensibilite)
+  if (enJeu && mort === null) vue = tourner(vue, e.movementX, e.movementY, reglages.sensibilite)
   if (ouverture) vue = { lacet: borner(vue.lacet, VUE_DU_DEPART.lacet), tangage: borner(vue.tangage, 0) }
 })
 // Clic gauche : tirer. Clic droit tenu : viser. En jeu, ni menu du clic droit ni boutons latéraux (page précédente).
@@ -554,15 +558,29 @@ function image(instant: number) {
       }
     }
     imagePrecedente = instant
-    // Mort ou victoire : la partie est finie, la souris est rendue et le panneau montre l'écran de fin.
-    if (partie.etat.finie && enJeu) document.exitPointerLock()
-    // La partie d'un robot se regarde sans panneau, jusqu'à l'écran de fin.
-    if (nomRobot && partie.etat.finie) afficherMenu()
+    if (partie.etat.finie && !partie.etat.victoire) {
+      if (mort === null) {
+        // La partie est arrêtée : les goules restent où elles sont, et le journal est à l'abri avant l'écran de fin.
+        mort = 0
+        avant = { joueur: partie.etat.joueur, ennemis: partie.etat.ennemis }
+        garder(false)
+      } else mort += delta
+    }
+    // La chute ou la victoire passée, la souris est rendue et le panneau montre l'écran de fin.
+    if (partie.etat.finie && (mort === null || mort >= CHUTE.ecran)) {
+      if (enJeu) document.exitPointerLock()
+      // La partie d'un robot se regarde sans panneau, jusqu'à l'écran de fin.
+      if (nomRobot) afficherMenu()
+    }
   } else imagePrecedente = null
   afficherEtat()
   const part = reste / PAS
-  const ecoule = joue && !partie.etat.finie ? delta * vitesse : 0
-  affichage.dessiner(avant, partie.etat, part, vue, () => chaque((module) => module.image?.({ avant, etat: partie.etat, part, vue, ecoule, mains: enPose === null && !affichage.coupEnCours() })))
+  // Pendant la chute, les goules finissent leur geste ; Échap la passe, et l'écran de fin est là.
+  const chute = mort === null ? null : tomber(joue ? mort : CHUTE.ecran, vue)
+  const ecoule = !joue ? 0 : !partie.etat.finie ? delta * vitesse : mort !== null && mort < CHUTE.ecran ? delta : 0
+  element('noir').style.opacity = String(chute?.noir ?? 0)
+  const regard = chute?.vue ?? vue
+  affichage.dessiner(avant, partie.etat, part, regard, () => chaque((module) => module.image?.({ avant, etat: partie.etat, part, vue: regard, ecoule, mains: mort === null && enPose === null && !affichage.coupEnCours() })))
 }
 // Une erreur pendant une image arrête le jeu et se dit à l'écran : sans cela l'image se fige sans un mot.
 affichage.moteur.setAnimationLoop(

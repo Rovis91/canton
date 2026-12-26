@@ -1,0 +1,20 @@
+// La mort du joueur, vue par ses yeux (#83) : la partie est arrêtée, seule la caméra tombe, puis vient l'écran de fin.
+import { HAUTEUR_YEUX } from '../partie/partie.ts'
+import type { Vue } from './touches.ts'
+
+/** Secondes depuis la mort : la vue touche le sol, l'image commence à s'assombrir, l'écran de fin s'affiche. Le son les lit aussi. */
+export const CHUTE = { auSol: 0.8, noir: 1.2, ecran: 2 }
+/** Les yeux au sol, couché sur le côté, le regard un peu relevé vers les goules. */
+const COUCHE = { yeux: 0.25, roulis: 1.25, tangage: 0.12 }
+
+const part = (t: number, de: number, a: number) => Math.max(0, Math.min(1, (t - de) / (a - de)))
+
+/** Ce que voit le joueur `depuis` secondes après sa mort, lui qui regardait `vue` : la caméra baissée de `baisse` mètres, et le noir de 0 à 1. */
+export function tomber(depuis: number, { lacet, tangage }: Vue): { vue: Vue; noir: number } {
+  // Il s'effondre de plus en plus vite, comme ce qui tombe.
+  const p = part(depuis, 0, CHUTE.auSol) ** 2
+  return {
+    vue: { lacet, tangage: tangage + (COUCHE.tangage - tangage) * p, roulis: COUCHE.roulis * p, baisse: (HAUTEUR_YEUX - COUCHE.yeux) * p },
+    noir: part(depuis, CHUTE.noir, CHUTE.ecran),
+  }
+}

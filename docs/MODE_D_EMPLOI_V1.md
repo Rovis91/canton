@@ -11,7 +11,7 @@ Les tourelles viennent ensuite. L'histoire (`HISTOIRE.md`) est une proposition q
 3. **La vague** : les goules arrivent par les bords du quartier. Écarte-toi quand l'une arme son coup.
 4. **Entre deux vagues** : reviens à la grue prendre ta livraison et commander la suite. Pour appeler la vague, frappe le gong (F), à côté de la grue. F frappe aussi une goule au corps à corps. G lance une grenade : elle explose trois secondes et demie après, et te blesse aussi.
 5. **Barricades et murs** : entre deux vagues, avec un kit, B montre la pièce devant toi en blanc transparent ; B encore passe au kit suivant, puis range. La molette la tourne, un clic la pose, un clic droit la range. Rouge : elle ne se pose pas là, et une phrase dit pourquoi. Les goules les contournent ou les cassent. Tes balles traversent la barricade, pas le mur, qui tient plus longtemps. Entre deux vagues, X tenue une seconde démonte la pièce que tu regardes, à moins de 3 m : son kit est perdu. Rien ne se répare.
-6. **La fin** : tiens quinze vagues et la partie est gagnée. Gagnée ou perdue, un écran donne la vague atteinte et la durée, avec « Rejouer ».
+6. **La fin** : tiens quinze vagues et la partie est gagnée. Si tu meurs, tu tombes et l'image s'éteint ; Échap passe tout de suite à la suite. Gagnée ou perdue, un écran donne la vague atteinte et la durée, avec « Rejouer ».
 
 Échap met en pause : « Réglages » (volume, souris, image allégée), les touches, « Recommencer ». Si l'image saccade, mets « Image allégée » sur oui ; le jeu la met aussi tout seul.
 

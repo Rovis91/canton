@@ -518,7 +518,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
       const proportions = PROPORTIONS[etat.arme.portees[etat.arme.enMain]!.nom]
       arme.scale.set(...proportions)
       arme.position.z = -0.45 - (proportions[2] - 1) * 0.2
-      camera.position.set(x, pieds + HAUTEUR_YEUX, z)
+      camera.position.set(x, pieds + HAUTEUR_YEUX - (vue.baisse ?? 0), z)
       // Le recul relève la vue ; viser resserre le champ ; recharger fait sortir l'arme du cadre.
       camera.rotation.set(Math.min(Math.PI / 2, vue.tangage + (etat.arme.recul * Math.PI) / 180), vue.lacet, vue.roulis ?? 0)
       camera.fov += ((etat.arme.vise ? CHAMP_VISEE : CHAMP) - camera.fov) * lissage

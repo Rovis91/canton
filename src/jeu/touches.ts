@@ -64,8 +64,10 @@ export function commandesClavier(tenues: ReadonlySet<string>) {
 export interface Vue {
   lacet: number
   tangage: number
-  /** La tête penchée, en radians : seulement au bout du câble. */
+  /** La tête penchée, en radians : au bout du câble et à la mort. */
   roulis?: number
+  /** De combien les yeux descendent, en mètres : à la mort (mort.ts). */
+  baisse?: number
 }
 
 // Radians par pixel de souris à la sensibilité 1 (spec E1).
