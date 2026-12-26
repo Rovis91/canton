@@ -22,6 +22,8 @@ const TIMBRES: Record<string, { vitesse: number; plus: number }> = { goule: { vi
 const YEUX = 1.6
 /** Au-delà, en un pas, on n'a pas marché : on a été replacé. */
 const SAUT = 1
+/** Pas sans toucher le sol à partir desquels la réception s'entend. */
+const EN_LAIR = 10
 /** Mètres au-delà desquels le souffle et les pas d'un ennemi passent sous le vent : ils prendraient pour rien une des douze voix. */
 const [SOUFFLE_AU_PLUS, PAS_AU_PLUS] = [40, 30]
 /** Secondes entre la mort et le bruit du corps, tant que la chute calculée ne donne pas son premier contact. */
@@ -42,7 +44,9 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
   let ennemis = new Map<number, Suivi>()
   let mesPas = moteur.creerMarcheur('joueur')
   let joueur = { x: 0, z: 0, auSol: true }
-  let recharge: { reste: number; voix?: Voix | undefined } = { reste: 0 }
+  /** Le dernier pas de la partie où il touchait le sol. */
+  let auSolAu = 0
+  let recharge: { reste: number; enMain?: number; voix?: Voix | undefined } = { reste: 0 }
   const meches = new Map<string, Voix | undefined>()
   let eau: Voix | undefined
   let ici: Endroit = DEHORS
@@ -55,6 +59,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
     ennemis = new Map()
     mesPas = moteur.creerMarcheur('joueur')
     joueur = etat.joueur
+    auSolAu = etat.pas
     recharge = { reste: 0 }
     eau = undefined
     murs = decor.paves.filter((p) => ['mur', 'dalle', 'travee'].includes(p.type) && !p.pente && !p.penteNord)
@@ -66,6 +71,8 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
     /** Une autre partie arrive : au prochain pas, tout se tait et repart. */
     recommencer: () => void (commencee = false),
     pas(etat: Etat, decor: Decor, lacet: number) {
+      // Une partie reprise en cours de route, après la mesure : ses goules sont déjà là, elles n'arrivent pas.
+      const reprise = !commencee && etat.pas > 1
       if (!commencee) commencer(etat, decor)
       const { x, z, pieds, auSol } = etat.joueur
       const oreilles: Position = { x, y: pieds + YEUX, z }
@@ -88,17 +95,16 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
       const metres = Math.hypot(x - joueur.x, z - joueur.z)
       const sol = matiere(ici)
       mesPas(auSol && metres < SAUT ? metres : 0, sol)
-      if (auSol && !joueur.auSol && etat.pas > 1) moteur.jouer(bruitDePas('joueur', sol).nom, { plus: 4, vitesse: 0.9 })
+      // Un vrai saut : une marche ou un bord de dalle ne fait perdre le sol que deux ou trois pas.
+      if (auSol && etat.pas - auSolAu > EN_LAIR) moteur.jouer(bruitDePas('joueur', sol).nom, { plus: 4, vitesse: 0.9 })
+      if (auSol) auSolAu = etat.pas
       joueur = etat.joueur
 
       // Le rechargement dure ce que la partie dit (« Mains sûres »), et se tait si l'arme change de main.
-      const reste = etat.arme.recharge
-      if (reste > recharge.reste) {
-        const { nom } = etat.arme.portees[etat.arme.enMain]!
-        recharge.voix?.arreter()
-        recharge.voix = moteur.jouer(RECHARGES[nom], { duree: reste * PAS })
-      } else if (reste === 0 && recharge.reste > 1) recharge.voix?.arreter()
-      recharge.reste = reste
+      const { recharge: reste, enMain, portees } = etat.arme
+      const debut = reste > 0 && (reste > recharge.reste || enMain !== recharge.enMain)
+      if (debut || enMain !== recharge.enMain || (reste === 0 && recharge.reste > 1)) recharge.voix?.arreter()
+      recharge = { reste, enMain, voix: debut ? moteur.jouer(RECHARGES[portees[enMain]!.nom], { duree: reste * PAS }) : recharge.voix }
 
       for (const e of etat.evenements) {
         // Le palan : le panier remonte avec la commande quand la vague commence, et la rapporte quand elle finit.
@@ -135,7 +141,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
       const vus = new Map<number, Suivi>()
       for (const ennemi of etat.ennemis) {
         const nouveau = !ennemis.has(ennemi.id)
-        const suivi = ennemis.get(ennemi.id) ?? { avant: ennemi, marcher: moteur.creerMarcheur('goule'), souffle: 0 }
+        const suivi = ennemis.get(ennemi.id) ?? { avant: ennemi, marcher: moteur.creerMarcheur('goule'), souffle: etat.pas + (4 * hasard()) / PAS }
         vus.set(ennemi.id, suivi)
         const timbre = TIMBRES[ennemi.type] ?? TIMBRES.goule!
         const la = depuis(ennemi.x, ennemi.pieds, ennemi.z)
@@ -150,7 +156,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
         suivi.voix?.placer(la.position, la.endroit, la.degage)
         // Le signal d'un coup passe avant tout : c'est le bruit qui prévient.
         if (ennemi.signal && (nouveau || !suivi.avant.signal)) crier('goule-attaque')
-        else if (nouveau) crier('goule-alerte')
+        else if (nouveau && !reprise) crier('goule-alerte')
         else if (etat.pas >= suivi.souffle && !ennemi.signal && loin < SOUFFLE_AU_PLUS) crier('goule-repos')
         if (ennemi.vie < suivi.avant.vie) moteur.jouer('goule-touchee', lecture)
         const fait = Math.hypot(ennemi.x - suivi.avant.x, ennemi.z - suivi.avant.z)

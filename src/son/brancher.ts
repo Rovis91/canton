@@ -15,69 +15,73 @@ export async function brancher({ decor }: { decor: Decor }) {
   let echecs: string[] = []
   let volume = 1
   let enPause = false
-  let enPanne = false
-  /** Le contexte tourne : en pause on le suspend, ce qui arrête aussi le silence qui amène un bruit rare. */
   let joue = true
-  let silence = Infinity
+  /** Le silence qui suit la mort. */
+  let adieu: ReturnType<typeof setTimeout> | undefined
   /** Les événements des pas joués depuis la dernière image. */
   let attente: Evenement[] = []
 
+  /** Suspendre le contexte arrête aussi le silence qui amène un bruit rare. */
+  function tourner(oui: boolean) {
+    if (!contexte || oui === joue) return
+    joue = oui
+    void (oui ? contexte.resume() : contexte.suspend())
+  }
+
   function suivre({ etat, vue, ecoule }: ImageDuJeu) {
-    if (!contexte || !moteur) return
+    if (!moteur) return
     // Le pas où le joueur meurt n'a plus de durée, mais il a ses événements.
     if (suivi && (attente.length || (ecoule > 0 && !enPause))) {
       suivi.pas({ ...etat, evenements: attente }, decor, vue.lacet)
       attente = []
-      silence = etat.finie ? contexte.currentTime + DERNIER_COUP : Infinity
+      // Une minuterie, pas les images : un onglet caché n'en reçoit plus.
+      if (etat.finie)
+        adieu ??= setTimeout(() => {
+          adieu = undefined
+          moteur!.taire()
+          tourner(false)
+        }, DERNIER_COUP * 1000)
     }
-    const enJeu = !enPause && !etat.finie
-    if (enJeu) moteur.avancer()
-    if (contexte.currentTime > silence) {
-      moteur.taire()
-      silence = Infinity
-    }
-    const veut = enJeu || silence < Infinity
-    if (veut === joue) return
-    joue = veut
-    void (veut ? contexte.resume() : contexte.suspend())
+    if (enPause || etat.finie) return
+    tourner(true)
+    moteur.avancer()
   }
 
   return {
-    /** Le jeu n'attend pas : le son arrive quand il est chargé. */
-    demarrer() {
+    /** Le jeu n'attend pas : le son arrive quand il est chargé, et un navigateur qui le refuse n'empêche pas de jouer. */
+    async demarrer() {
       if (contexte) return
       contexte = new AudioContext()
       void contexte.resume()
       const pret = (moteur = creerMoteur(contexte))
       pret.choisir(CHOIX_DU_JEU)
       pret.volumeGeneral(volume)
-      void pret.charger().then((manques) => {
-        echecs = manques
-        if (manques.length) console.warn('Sons non chargés :', manques)
-        suivi = creerSuivi(pret)
-      })
+      echecs = await pret.charger()
+      if (echecs.length) console.warn('Sons non chargés :', echecs)
+      suivi = creerSuivi(pret)
     },
     evenement(evenement: Evenement) {
       if (suivi) attente.push(evenement)
     },
     image(image: ImageDuJeu) {
-      if (enPanne) return
       try {
         suivre(image)
       } catch (erreur) {
-        // Un défaut du son ne doit pas arrêter le jeu : on continue sans lui.
-        enPanne = true
-        void contexte?.suspend()
-        console.error('Le son s’arrête :', erreur)
+        // Le jeu débranche un module en panne : l'eau et le vent, eux, tourneraient toujours.
+        tourner(false)
+        throw erreur
       }
     },
     nouvellePartie() {
       attente = []
-      silence = Infinity
+      clearTimeout(adieu)
+      adieu = undefined
       suivi?.recommencer()
     },
     pause(oui: boolean) {
       enPause = oui
+      // Ici et pas à l'image suivante : changer d'onglet met en pause et arrête les images. Après la mort, le dernier cri finit.
+      if (oui && !adieu) tourner(false)
     },
     volume(part: number) {
       volume = part

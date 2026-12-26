@@ -77,6 +77,7 @@ Les sons retenus par le porteur le 2026-12-25, et les deux candidats du recharge
 Réserves :
 
 - **Écartés pour les bidons et le fusil d'assaut**, malgré leur mention CC0 : « Explosion and Rubble/Debris » (132929), fait avec les sons d'un autre auteur ; « AK47 SFX.mp3 » (351778), rechargement dont l'auteur ne dit pas l'origine.
+- **Bidon qui explose** : la page de 67469 porte bien CC0 ; sa description parle aussi d'une demande de citation (CC BY) pour les images de l'armée américaine, domaine public, dont vient le son. L'auteur est cité ici dans tous les cas. L'auteur de 265623, « Veiler », s'appelle maintenant Logicogonist.
 - **Sable.** Les pas dans du vrai sable trouvés en CC0 ont la mer ou le vent derrière eux : le son retenu est de la terre et du gravier.
 - **Rechargement de pistolet.** Aucun enregistrement libre d'un vrai rechargement n'a pu être pris sans compte : le son retenu est composé avec un couteau papillon et une culasse de fusil à pompe. De meilleurs existent en CC0, à télécharger à la main : tableau ci-dessous.
 - **Goule qui va frapper** (`goule-attaque-a`) : l'auteur écrit en plaisantant « Recorded from a live zombie » ; il ne dit donc pas comment le son a été fait. Gardé : rien n'y désigne une autre œuvre. Un doute de plus les écarterait.
