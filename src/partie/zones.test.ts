@@ -28,8 +28,9 @@ test.for(LES_TYPES)('%s : tête, buste, bras et jambes sont là où le corps les
 })
 
 test('une balle tirée à l’opposé ou qui part de l’intérieur de la tête ne donne pas de distance négative', () => {
-  expect(distanceTete([0, 1.55, 10], [0, 0, 1], [0, 0, 0], teteSupposee('goule', 0))).toBeNull()
-  expect(distanceTete([0, 1.55, 0.25], [0, 0, 1], [0, 0, 0], teteSupposee('goule', 0))).toBe(0)
+  const { haut, avance } = MESURES.goule.tete
+  expect(distanceTete([0, haut, 10], [0, 0, 1], [0, 0, 0], teteSupposee('goule', 0))).toBeNull()
+  expect(distanceTete([0, haut, avance], [0, 0, 1], [0, 0, 0], teteSupposee('goule', 0))).toBe(0)
 })
 
 /** Un tir, ou un coup, vers le milieu de la tête ou du buste de l'ennemi, qui court vers le joueur. */
@@ -61,8 +62,11 @@ test.for(LES_TYPES)('%s : une balle à la tête retire le double, et l’événe
 })
 
 test('au corps à corps, viser la tête compte double aussi', async () => {
-  expect((await frapper('brute', 'tete', 'frapper')).perdu).toBe(2 * DIFFICULTES.B.corpsACorps.degats)
-  expect((await frapper('brute', 'buste', 'frapper')).perdu).toBe(DIFFICULTES.B.corpsACorps.degats)
+  const { degats } = DIFFICULTES.B.corpsACorps
+  for (const [vise, attendu] of [['tete', 2 * degats], ['buste', degats]] as const) {
+    const { perdu, touche } = await frapper('brute', vise, 'frapper')
+    expect([perdu, touche.degats], vise).toEqual([attendu, attendu])
+  }
 })
 
 test.for(['tir', 'frapper'] as const)('%s : la tête qui compte est celle que l’écran montre, pas celle qu’on suppose', async (par) => {
@@ -108,7 +112,22 @@ async function deProfil(haut: number, avance: number) {
 test('de profil, la tête est devant l’ennemi, pas derrière ; le bord du corps est un bras', async () => {
   const { haut, avance } = MESURES.goule.tete
   expect(await deProfil(haut, avance)).toBe('tete')
-  expect(await deProfil(haut, -avance)).toBe('bras')
+  expect(await deProfil(haut, 0)).not.toBe('tete')
+  expect(await deProfil(MESURES.goule.bassin + 0.1, -(MESURES.goule.corps + MESURES.goule.buste) / 2)).toBe('bras')
+})
+
+test.for(LES_TYPES)('%s : une balle ne touche que le corps vu, ni au-dessus de la tête, ni à côté des bras', async (type) => {
+  const { tete, bassin, corps } = MESURES[type]
+  for (const [haut, ecart, touche] of [[tete.haut + tete.rayon - 0.05, 0, true], [tete.haut + tete.rayon + 0.05, 0, false], [bassin + 0.1, corps - 0.05, true], [bassin + 0.1, corps + 0.05, false]] as const) {
+    const partie = await creerPartie({ depart: { x: 0, z: 8 }, ennemis: [{ type, x: 0, z: 4 }], hasard: () => 0 })
+    partie.avancer(COMMANDES_NEUTRES)
+    const { joueur } = partie.etat
+    const e = partie.etat.ennemis[0]!
+    const loin = joueur.z - e.z - (ecart ? 0 : tete.avance)
+    partie.avancer({ ...COMMANDES_NEUTRES, lacet: Math.atan2(joueur.x - e.x - ecart, loin), tangage: Math.atan2(e.pieds + haut - HAUTEUR_YEUX - joueur.pieds, Math.hypot(loin, ecart)), tir: true })
+    expect(du(partie.etat.evenements, 'touche').length, `${haut} ${ecart}`).toBe(touche ? 1 : 0)
+    partie.liberer()
+  }
 })
 
 test.for(['tir', 'frapper'] as const)('%s : la mort suit sa touche et dit la même zone et la même direction', async (par) => {

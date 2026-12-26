@@ -13,6 +13,7 @@ import { DIFFICULTES, sansDegat } from './difficulte.ts'
 import { DISTANCE_ARRET, GRILLE_VUE, PAS_REPOS, PAS_SIGNAL, TYPES, aPortee, barrer, creerEnnemis, departsAuxEntrees, entreCentres, entreeLaPlusEloignee, type TypeEnnemi } from './ennemis.ts'
 import { MAX_ENNEMIS, creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_JOUEUR, HAUTEUR_YEUX, JOUEUR, RAYON_JOUEUR, creerPartie as creerPartieDuJeu, type Commandes, type Options, type Partie } from './partie.ts'
+import { MESURES } from './zones.ts'
 import { creerHasard } from './pas.ts'
 import { creerPhysique } from './physique.ts'
 
@@ -348,20 +349,20 @@ test.for(LES_TYPES)('%s : chaque balle lui retire les dégâts du pistolet, il m
   partie.liberer()
 })
 
-test.for(LES_TYPES)('%s : la balle touche son corps, pas au-delà de son rayon', async (type) => {
-  const { rayon } = TYPES[type]
+test.for(LES_TYPES)('%s : la balle touche son corps, pas au-delà de sa largeur', async (type) => {
+  const { corps: rayon } = MESURES[type]
   const { vie } = B.ennemis[type]
   for (const [part, touche] of [[0.9, true], [1.1, false]] as const) {
     const partie = await creerPartie({ depart: { x: 0, z: 8 }, ennemis: [{ type, x: 0, z: 2 }], hasard: () => 0 })
     avancer(partie, 1)
-    // Visée à un rayon du sol, décalée sur le côté de cette part de son rayon.
+    // Visée basse, décalée sur le côté de cette part de sa demi-largeur.
     const { joueur, ennemis } = partie.etat
     const cible = { x: ennemis[0]!.x + part * rayon, z: ennemis[0]!.z }
     const lacet = Math.atan2(joueur.x - cible.x, joueur.z - cible.z)
     const tangage = Math.atan2(ennemis[0]!.pieds + rayon - (joueur.pieds + HAUTEUR_YEUX), auSol(joueur, cible))
     avancer(partie, 1, { lacet, tangage, tir: true })
     expect(partie.etat.evenements.map((e) => e.type)).toEqual(['tir', touche ? 'touche' : 'impact'])
-    expect(partie.etat.ennemis[0]!.vie, `à ${part} rayon`).toBe(touche ? vie - PISTOLET.degats : vie)
+    expect(partie.etat.ennemis[0]!.vie, `à ${part} de sa largeur`).toBe(touche ? vie - PISTOLET.degats : vie)
     partie.liberer()
   }
 })

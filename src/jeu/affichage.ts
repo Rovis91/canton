@@ -371,6 +371,8 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
     cogner() {
       finDuCoup = performance.now() + DUREE_COUP
     },
+    /** Le geste du corps à corps dure encore : les deux mains sont à la mailloche, l'arme à feu ne se voit pas. */
+    coupEnCours: () => performance.now() < finDuCoup,
     /** Le gong vient d'être frappé : son disque se balance. */
     sonner() {
       finDuGong = performance.now() + DUREE_GONG
