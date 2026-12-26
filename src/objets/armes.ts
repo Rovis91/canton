@@ -38,3 +38,7 @@ export function avancer(nom: string, arme: Arme, geste: Geste, t: number) {
   mettre('culasse', allerRetour(t, fin - 0.4, fin - 0.2, fin - 0.05))
   return { course, recul: 0, cartouche: null }
 }
+
+/** La main gauche pendant la recharge : 0, à sa place sous l'arme ; 1, sur le chargeur ou les cartouches. */
+export const mainGauche = (nom: string, t: number) =>
+  nom === 'chasse' ? doux(entre(t, 0.4, 0.65)) * (1 - doux(entre(t, 1.8, 2.1))) : doux(entre(t, 0, 0.14)) * (1 - doux(entre(t, 1.2, 1.4)))

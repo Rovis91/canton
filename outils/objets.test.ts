@@ -6,7 +6,7 @@ import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
 import { expect, test } from 'vitest'
 import style from '../src/style/style.json'
 import { controler } from './style.ts'
-import { avancer, DUREES } from '../src/objets/armes.ts'
+import { avancer, DUREES, mainGauche } from '../src/objets/armes.ts'
 import { DEPART, lieuDe, ORDRE_DES_LIEUX, type Armes, type Fiche, type Quartier, type Trio, type Volume } from '../src/objets/donnees.ts'
 import { XIGUAN } from '../src/partie/xiguan.ts'
 import { dessinerZones, ETALONNAGE, MASQUES, TEINTES } from '../src/style/matiere.ts'
@@ -114,6 +114,7 @@ test('le décor et les armes tiennent le style commun', () => {
   expect(controler('decor', 'src/objets/modeles/quartier.glb').fautes).toEqual([])
   expect(controler('decor', 'src/objets/modeles/mobiles.glb').fautes).toEqual([])
   expect(controler('arme', 'src/objets/modeles/armes.glb').fautes).toEqual([])
+  expect(controler('decor', 'src/objets/modeles/mains.glb').fautes).toEqual([])
   const poids = (...chemins: string[]) => chemins.reduce((s, c) => s + gzipSync(lire(c)).length, 0)
   expect(poids('src/style/images/couches.webp', 'src/style/images/reliefs.webp')).toBeLessThanOrEqual(style.budgets.matieres)
   expect(poids('src/objets/modeles/lumiere.webp', 'src/objets/modeles/sondes.webp')).toBeLessThanOrEqual(style.budgets.lumiere)
@@ -174,5 +175,11 @@ test('les armes : chaque pièce existe, bouge pendant son geste et revient à sa
       expect(fin.recul).toBeLessThan(1e-6)
       expect(fin.cartouche ?? 0).toBeLessThan(1e-6)
     }
+    // La main gauche part, puis revient à sa place avant la fin de la recharge.
+    const { recharge } = DUREES[nom]!
+    expect(Math.max(...Array.from({ length: 100 }, (_, i) => mainGauche(nom, (i / 100) * recharge))), nom).toBe(1)
+    for (const t of [0, recharge]) expect(mainGauche(nom, t), nom).toBe(0)
   }
+  const mains = (await glb('src/objets/modeles/mains.glb')).scene
+  for (const nom of Object.keys(armes.armes)) for (const cote of ['droite', 'gauche']) verifier(`${nom}-${cote}`, (mains.getObjectByName(`${nom}-${cote}`) as THREE.Mesh).geometry)
 })
