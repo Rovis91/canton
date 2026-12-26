@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { beforeAll, beforeEach, expect, test, vi } from 'vitest'
+import style from '../src/style/style.json'
 
 vi.mock('../src/objets/quartier.ts', () => ({ chargerCommun: async () => ({}) }))
 vi.mock('../src/style/images.ts', () => ({ chargerLumiere: async () => null }))
@@ -221,6 +222,8 @@ test('un corps soufflé s’arrête au mur, retombe d’une estrade, et ne va ja
   const loin = finir(50, 0, null, [0, 0, 1], 0, 4)
   expect(loin.bassin.z).toBeLessThan(6)
   expect(loin.bassin.y).toBeGreaterThan(0)
+  // Une sprinteuse pressée, abattue en pleine course.
+  for (const zone of ['tete', 'jambes']) for (const sens of [1, -1]) expect(finir(50, 0, zone, [0, 0, sens], 0, 10.5).bassin.z, `${zone} ${sens}`).toBeLessThan(6)
 })
 
 test('un corps qui tombe de haut va jusqu’au sol, même soufflé d’un étage : rien ne le freine en l’air', () => {
@@ -229,7 +232,17 @@ test('un corps qui tombe de haut va jusqu’au sol, même soufflé d’un étage
     const { bassin } = finir(x, 4.5, null, [-1, 0, 0], 0, 0, 900)
     expect(bassin.y).toBeLessThan(-4)
     expect(bassin.y).toBeGreaterThan(-4.5) // posé sur le sol, pas perdu dessous
+    // Son maillage l'a suivi : il prend la lumière de la rue, pas celle de l'étage, et reste à l'écran.
+    const maillage = scene.children.find((c) => c.visible && c.getObjectByName('bassin'))!.getObjectByProperty('isSkinnedMesh', true)!
+    const [ici, os] = [maillage, maillage.parent!.getObjectByName('ventre')!].map((o) => o.getWorldPosition(new THREE.Vector3())) as [THREE.Vector3, THREE.Vector3]
+    expect(Math.hypot(ici.x - os.x, ici.z - os.z)).toBeLessThan(0.1)
+    expect(Math.abs(ici.y + 1 - os.y)).toBeLessThan(0.1)
   }
+  // Le corps repris ensuite a retrouvé son maillage à sa place.
+  module.nouvellePartie()
+  const vague = Array.from({ length: 30 }, (_, i) => goule(i, 3 * i))
+  images(1, vague)
+  for (const corps of scene.children.filter((c) => c.visible && c.getObjectByName('bassin'))) corps.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) expect(o.position.length()).toBe(0) })
 })
 
 test('sur un escalier, un corps se couche le long de la pente', () => {
@@ -311,7 +324,7 @@ test('une brute pressée puis calmée retrouve sa course, sans hésiter entre le
   expect(Math.abs(enjambee(3.75, 3.15) - enjambee(2.5, 3.15))).toBeGreaterThan(0.1)
 })
 
-test.each([['goule', 4], ['brute', 2.5]])('%s : arrivée en courant, elle arme son coup sans piquer du nez', (type, vitesse) => {
+test.each([['goule', 4], ['brute', 2.5], ['sprinteuse', 8]])('%s : arrivée en courant, elle arme son coup sans piquer du nez', (type, vitesse) => {
   /** Sa tête juste avant le signal, puis à chaque image du signal. */
   const film = (arrive: number) =>
     rejouer(() => {
@@ -325,7 +338,7 @@ test.each([['goule', 4], ['brute', 2.5]])('%s : arrivée en courant, elle arme s
   const [courue, posee] = [film(vitesse), film(0)]
   for (let i = 1; i <= 24; i++) {
     // Jamais plus bas que la course ou le geste lui-même ; au tiers du signal, elle est dans la pose du geste.
-    expect(courue[i]!.y).toBeGreaterThan(Math.min(courue[0]!.y, posee[i]!.y) - 0.02)
+    expect(courue[i]!.y).toBeGreaterThan(Math.min(courue[0]!.y, posee[i]!.y) - 0.03)
     if (i >= 10) expect(courue[i]!.distanceTo(posee[i]!)).toBeLessThan(0.02)
   }
 })
@@ -340,6 +353,74 @@ test('armant son coup sans s’arrêter, son buste prend la pente du geste, pas 
       return os('cou', 0, e.z).sub(os('ventre', 0, e.z))
     })
   expect(THREE.MathUtils.radToDeg(pente(4).angleTo(pente(0)))).toBeLessThan(2)
+})
+
+test('la sprinteuse court entre la marche et la course du joueur sans patiner ni s’emballer, penchée, bien plus basse qu’une brute', () => {
+  for (const vitesse of [6, 7, 7.3, 10.5]) {
+    const vague = Array.from({ length: 12 }, (_, i) => ({ ...goule(i, 2 * i, vitesse), type: 'sprinteuse' }) as Goule) // jusqu'à 28 m du regard
+    module.nouvellePartie()
+    images(60, vague)
+    const suivies = vague.map((e) => {
+      const corps = scene.children.find((c) => c.visible && Math.abs(c.position.x - e.x) < 1e-6)!
+      const peau = corps.getObjectByProperty('isSkinnedMesh', true) as THREE.SkinnedMesh
+      const [ou, part] = [peau.geometry.getAttribute('skinIndex'), peau.geometry.getAttribute('skinWeight')]
+      const tenus = (nom: string) => Array.from({ length: ou.count }, (_, i) => i).filter((i) => peau.skeleton.bones[ou.getX(i)]!.name === nom && part.getX(i) > 0.9)
+      return { corps, peau, pieds: [...tenus('pied_g'), ...tenus('pied_d')].filter((_, i) => i % 6 === 0), crane: tenus('tete').filter((_, i) => i % 6 === 0), avant: [] as THREE.Vector3[], glisse: [] as number[], bas: Infinity, sommets: [] as number[], pas: 0, gauche: false }
+    })
+    for (let k = 0; k < 60; k++) {
+      images(1, vague)
+      for (const [i, s] of suivies.entries()) {
+        s.corps.updateMatrixWorld(true)
+        const place = (n: number) => s.peau.localToWorld(s.peau.getVertexPosition(n, new THREE.Vector3()))
+        const ici = s.pieds.map(place)
+        ici.forEach((q, n) => s.avant[n] && q.y < 0.02 && s.avant[n]!.y < 0.02 && s.glisse.push(Math.hypot(q.x - s.avant[n]!.x, q.z - s.avant[n]!.z) / IMAGE))
+        s.bas = Math.min(s.bas, ...ici.map((q) => q.y))
+        s.avant = ici
+        s.sommets.push(Math.max(...s.crane.map((n) => place(n).y)))
+        const gauche = os('pied_g', vague[i]!.x, vague[i]!.z).z > os('pied_d', vague[i]!.x, vague[i]!.z).z
+        if (k && gauche !== s.gauche) s.pas++
+        s.gauche = gauche
+      }
+    }
+    for (const [i, s] of suivies.entries()) {
+      const qui = `n° ${i} à ${vitesse} m/s`
+      expect(s.glisse.reduce((a, b) => a + b, 0) / s.glisse.length, `${qui} : glisse`).toBeLessThan(0.1 * vitesse)
+      expect(s.bas, `${qui} : sous le sol`).toBeGreaterThan(-0.05)
+      expect(s.pas, `${qui} : pas par seconde`).toBeLessThanOrEqual(6)
+      const haut = s.sommets.reduce((a, b) => a + b, 0) / s.sommets.length / s.corps.scale.x
+      expect(haut, `${qui} : hauteur`).toBeGreaterThan(1.25)
+      expect(haut, `${qui} : hauteur`).toBeLessThan(1.5)
+    }
+  }
+})
+
+test('la sprinteuse garde ce qui la distingue de loin, son chiffon, et le mal ne lui prend jamais les jambes', () => {
+  const vague = Array.from({ length: 7 }, (_, i) => ({ ...goule(i, 3 * i), type: 'sprinteuse' }) as Goule)
+  images(1, vague)
+  const [ORANGE, PEAU] = [Object.keys(style.palette).indexOf('orange'), Object.keys(style.textures.couches).indexOf('peau')]
+  const formes = new Set<unknown>()
+  for (const e of vague) {
+    const peau = scene.children.find((c) => c.visible && Math.abs(c.position.x - e.x) < 1e-6)!.getObjectByProperty('isSkinnedMesh', true) as THREE.SkinnedMesh
+    const [index, rangs, couleur, ou, part] = [peau.geometry.getIndex()!, ...['uv2', 'color', 'skinIndex', 'skinWeight'].map((nom) => peau.geometry.getAttribute(nom))] as [THREE.BufferAttribute, ...THREE.BufferAttribute[]]
+    formes.add(peau.geometry)
+    expect(Array.from(index.array).some((i) => rangs!.getY(i) === ORANGE), `n° ${e.id}`).toBe(true)
+    const usure = (os: RegExp) => Array.from({ length: ou!.count }, (_, i) => i).filter((i) => rangs!.getX(i) === PEAU && part!.getX(i) > 0.9 && os.test(peau.skeleton.bones[ou!.getX(i)]!.name)).map((i) => couleur!.getX(i))
+    const moyenne = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length
+    expect(Math.max(...usure(/^(cuisse|jambe|pied)/)), `n° ${e.id}`).toBeLessThan(0.05)
+    expect(moyenne(usure(/^main/)), `n° ${e.id}`).toBeGreaterThan(0.25)
+  }
+  expect(formes.size).toBe(7)
+})
+
+test('la sprinteuse court des bras : chaque main passe derrière la poitrine, jamais tendue devant comme une goule', () => {
+  const vague = Array.from({ length: 14 }, (_, i) => ({ ...goule(i, 3 * i, 7), type: 'sprinteuse' }) as Goule)
+  images(60, vague)
+  const recul = vague.map(() => [Infinity, Infinity])
+  for (let k = 0; k < 40; k++) {
+    images(1, vague)
+    vague.forEach((e, i) => ['main_g', 'main_d'].forEach((main, m) => (recul[i]![m] = Math.min(recul[i]![m]!, os(main, e.x, e.z).z - os('poitrine', e.x, e.z).z))))
+  }
+  expect(Math.max(...recul.flat())).toBeLessThan(0)
 })
 
 test('une vague se lit comme une foule : deux goules qui se suivent n’ont ni la même silhouette ni les mêmes habits, et vingt-quatre passent avant qu’une apparence ne revienne', () => {

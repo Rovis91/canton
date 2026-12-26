@@ -140,7 +140,7 @@ test.each(MENEURS)('%s : ses mouvements, leurs durées, des boucles qui se refer
   expect(clips.course!.duration).toBeLessThan(clips.marche!.duration)
   /** La pose d'un clip à sa première ou à sa dernière clé : la rotation de chaque os. */
   const pose = (clip: THREE.AnimationClip, fin: boolean) =>
-    Object.fromEntries(clip.tracks.filter((piste) => piste.name.endsWith('.quaternion')).map((piste) => [piste.name, new THREE.Quaternion().fromArray(piste.values, fin ? piste.values.length - 4 : 0)]))
+    Object.fromEntries(clip.tracks.filter((piste) => piste.name.endsWith('.quaternion')).map((piste) => [piste.name, new THREE.Quaternion().fromArray(piste.values, fin ? piste.values.length - 4 : 0).normalize()]))
   const memePose = (a: Record<string, THREE.Quaternion>, b: Record<string, THREE.Quaternion>, quoi: string) => {
     expect(Object.keys(a)).toHaveLength(OS.length)
     // Moins d'un degré d'écart sur chaque os.

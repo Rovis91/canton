@@ -1,8 +1,8 @@
 // Ce qu'un coup fait au corps, selon l'endroit touché et d'où il vient : la secousse d'un ennemi debout, l'élan de la chute d'un mort.
 // Sans affichage. Tout est dit dans les axes de l'ennemi : x vers sa gauche, y en haut, z vers l'avant. Valeurs de goût.
-import type { TypeEnnemi } from '../partie/ennemis.ts'
 import type { Zone } from '../partie/zones.ts'
 import { POUSSEE, type Triplet } from './chute.ts'
+import type { Sorte } from './variantes.ts'
 
 /** Un ressort qui revient sans osciller : de combien une partie du corps a tourné autour de chaque axe (radians), et à quelle vitesse. */
 export interface Ressort {
@@ -36,11 +36,11 @@ const SECOUSSES: Record<Zone, { buste: number; tete: number; tour: number; plong
   bras: { buste: 0.2, tete: 0, tour: 0.85, plonge: 0 },
   jambes: { buste: 0, tete: -0.15, tour: 0.15, plonge: 0.65 },
 }
-/** Une brute encaisse. */
-const POIDS: Record<TypeEnnemi, number> = { goule: 1, brute: 0.45 }
+/** Une brute encaisse, une sprinteuse vole. */
+const POIDS: Record<Sorte, number> = { goule: 1, brute: 0.45, sprinteuse: 1.25 }
 
 /** `sens` : où va le coup, de longueur 1 vu de dessus ; `cote` : 1 touché à gauche, -1 à droite, 0 au milieu. */
-export function secouer(buste: Ressort, tete: Ressort, type: TypeEnnemi, zone: Zone, [sx, , sz]: Triplet, cote: number) {
+export function secouer(buste: Ressort, tete: Ressort, type: Sorte, zone: Zone, [sx, , sz]: Triplet, cote: number) {
   const s = SECOUSSES[zone]
   const p = POIDS[type]
   // Ce qui est poussé vers `sens` bascule autour de l'axe couché en travers.
