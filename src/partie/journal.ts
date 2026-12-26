@@ -5,7 +5,7 @@ import { PAS_SIGNAL } from './ennemis.ts'
 import { PAS } from './pas.ts'
 
 /** Ce qui casse un objet : une balle du joueur, une explosion, le coup d'un ennemi. */
-export type Cause = 'balle' | 'explosion' | 'ennemi'
+export type Cause = 'balle' | 'coup' | 'explosion' | 'ennemi'
 
 /** Une vague du journal : l'intermède qui la précède, où le joueur achète et construit pour elle, puis la vague elle-même. */
 export interface JournalVague {

@@ -2,6 +2,24 @@
 
 Mis à jour le 2026-12-26.
 
+## Retours du porteur sur la V1 (2026-12-26)
+
+Première partie jouée par le porteur, le matin du 2026-12-26 ; ses mots sont dans les tickets #61 à #66. La branche `v1` reste celle d'assemblage, tenue par la session de E4 ; `main` n'est pas touchée, rien n'est publié.
+
+| Retour | Qui | Où on en est |
+|---|---|---|
+| Une phrase d'ouverture, tyrolienne contre un mur, la vue suit le câble (#61) | E4 | fait. Le texte s'affichait : trois clics suffisaient à le passer sans le voir, c'est la cause la plus probable. Un clic ne compte plus avant 1,5 s, et la phrase reste écrite au début de la descente |
+| Un gong à côté de la grue lance la vague ; corps à corps (#62) | E4 | fait, touche F. L'objet tenu (une mailloche, provisoire) attend sa réponse |
+| Dégâts doublés à la tête, zones de touche (#63) | E4, goules | en cours |
+| De vrais escaliers (#64) | E4, objets | à faire |
+| La commande en ticket (#65) | E4 pour la règle, interface pour le dessin | à faire |
+| Pose libre des barricades, tourelles, objets (#66) | E4 | rien codé : chiffrage et quatre questions envoyés le 2026-12-26 |
+| Son du pistolet, pas de course | son | à fusionner à sa livraison |
+| Variantes, animations et morts des goules | goules | à fusionner |
+| Lumière, destruction, vie du décor, habillage du gong et des escaliers | objets | à fusionner |
+| Accueil, interface, pause | interface (session neuve) | à fusionner |
+| Grenades | grenades (session neuve) | à fusionner |
+
 ## V1 (nuit du 2026-12-26)
 
 Section de la session d'assemblage (celle de E4). Cahier de la nuit : `docs/V1.md`. Branche : `v1`, faite de la carte (E4), de l'histoire, du son, des objets et des goules ; `main` n'est pas touchée et attend le mot du porteur. À lire d'abord : `docs/MODE_D_EMPLOI_V1.md`.
@@ -21,9 +39,9 @@ Section de la session d'assemblage (celle de E4). Cahier de la nuit : `docs/V1.m
 
 | Décision | Pourquoi | Pour la défaire |
 |---|---|---|
-| L'ouverture (trois lignes, descente au câble) ne passe qu'à la première partie de chaque visite ; un clic ou Espace passe chaque morceau | La revoir à chaque mort lasse | `ouverture` dans `src/jeu/main.ts` |
+| L'ouverture (une phrase, descente au câble) ne passe qu'à la première partie de chaque visite ; un clic ou Espace passe chaque morceau | La revoir à chaque mort lasse | `ouverture` dans `src/jeu/main.ts` |
 | On commence face au quartier, dos à l'eau | On voit où aller ; avant, on regardait le canal | `VUE_DU_DEPART` dans `src/jeu/main.ts` |
-| Sept remarques courtes, une seule fois par visite (grue, panier, goules, cadre orange, fût, ligne de crue, bruit) | Dire l'histoire sans arrêter le jeu | `REMARQUES` dans `src/jeu/histoire.ts` |
+| Huit remarques courtes, une seule fois par visite (grue, panier, gong, goules, cadre orange, fût, ligne de crue, bruit) | Dire l'histoire sans arrêter le jeu | `REMARQUES` dans `src/jeu/histoire.ts` |
 | Volume de départ à 80 % | Assez fort pour l'entendre, de la marge au-dessus | `reglages` dans `src/jeu/main.ts` |
 | Image limitée à 2,3 millions de points | Au-delà, une carte graphique de portable passe sous 60 images par seconde | `ajuster` dans `src/jeu/affichage.ts` |
 | Les trois derniers ennemis d'une vague vont une fois et demie plus vite (goule 6 m/s au lieu de 4, l'allure du joueur qui marche) | Avec les objets solides, un joueur qui tourne attendait le dernier 14,6 s, pour un seuil de 10 s | `DERNIERS`, `HATE` dans `src/partie/ennemis.ts` |

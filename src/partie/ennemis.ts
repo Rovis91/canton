@@ -2,6 +2,7 @@
 // signal, coup sur le joueur ou sur une barricade, points de vie et mort, replacement, et la règle qui leur fait barrer le
 // passage du joueur. Qui apparaît, quand et par quelles entrées, et ce qu'un coup retire : c'est la partie qui le décide ; ici, la
 // règle qui écarte une entrée que le joueur voit.
+import { COUP, devant } from './corpsACorps.ts'
 import { distanceAuVolume, type Entree, type Volume } from './decor.ts'
 import { GABARITS, HAUTEUR_HAUTE, RAYON_LARGE, type Agent, type Navigation, type Point } from './navigation.ts'
 import { PAS, enPas } from './pas.ts'
@@ -385,6 +386,18 @@ export function creerEnnemis(
     p.cible = detour !== null && detour / vitesse <= casser ? null : { barricade: premiere, attaque: percee.attaque }
   }
 
+  /** Cet ennemi perd ces points de vie ; à zéro il meurt et sort du jeu. */
+  function blesser(p: Ennemi, degats: number) {
+    p.marque = PAS_MARQUE
+    p.vie -= degats
+    const mort = p.vie <= 0
+    if (mort) {
+      p.agent.retirer()
+      horde.splice(horde.indexOf(p), 1)
+    }
+    return { mort, id: p.id, type: p.type, corps: p.corps }
+  }
+
   function lire(p: Ennemi) {
     const { x, y, z } = p.agent.position()
     // Le maillage de navigation arrondit les hauteurs : les pieds exacts se lisent sur le décor, par un rayon vers le bas.
@@ -475,14 +488,26 @@ export function creerEnnemis(
         if (d !== null && d < distance) [touche, distance] = [p, d]
       }
       if (!touche) return null
-      touche.marque = PAS_MARQUE
-      touche.vie -= degats
-      const mort = touche.vie <= 0
-      if (mort) {
-        touche.agent.retirer()
-        horde.splice(horde.indexOf(touche), 1)
-      }
-      return { distance, mort, id: touche.id, type: touche.type, corps: touche.corps }
+      return { distance, ...blesser(touche, degats) }
+    },
+    /**
+     * Un coup du joueur, au corps à corps : le plus proche des ennemis devant lui, à portée et que rien ne cache, perd ces points
+     * de vie. Le reste comme pour une balle ; null si le coup n'atteint personne.
+     */
+    cogner(joueur: Corps & { lacet: number }, degats: number) {
+      const yeux: Triplet = [joueur.x, joueur.pieds + HAUTEUR_YEUX, joueur.z]
+      const auBord = (p: Ennemi) => Math.hypot(p.corps.x - joueur.x, p.corps.z - joueur.z) - TYPES[p.type].rayon
+      const [touche] = horde
+        .filter((p) => {
+          const { hauteur } = TYPES[p.type]
+          if (auBord(p) > COUP.portee || joueur.pieds >= p.corps.pieds + hauteur || joueur.pieds + HAUTEUR_JOUEUR <= p.corps.pieds || !devant(joueur, joueur.lacet, p.corps)) return false
+          const v: Triplet = [p.corps.x - yeux[0], p.corps.pieds + hauteur * 0.7 - yeux[1], p.corps.z - yeux[2]]
+          const l = Math.hypot(...v)
+          return l < 1e-6 || vue(yeux, [v[0] / l, v[1] / l, v[2] / l], l) === null
+        })
+        .sort((a, b) => auBord(a) - auBord(b))
+      if (!touche) return null
+      return blesser(touche, degats)
     },
     /**
      * Une explosion : chaque ennemi dont elle atteint le milieu du corps perd ces points de vie. Rend ceux qui en meurent, sortis
