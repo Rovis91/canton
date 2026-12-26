@@ -12,8 +12,8 @@ Première partie jouée par le porteur, le matin du 2026-12-26 ; ses mots sont d
 | | | Relecture de `e9c4924` (#61, #62) : FAIL le 2026-12-26, aucun défaut en jeu ; réglages du corps à corps absents de la difficulté, six règles sans essai. Corrigé au commit suivant. Mineurs laissés : le coup se juge vu de dessus, sans la hauteur du regard ; le cahier § 4 est repris avec la pose libre ; pas de son encore pour le gong ni la mailloche |
 | Un gong à côté de la grue lance la vague ; corps à corps (#62) | E4 | fait, touche F. On frappe avec la mailloche du gong (« Oui, la mailloche ») ; dessin provisoire en attendant celui des objets |
 | Dégâts doublés à la tête, zones de touche (#63) | E4, goules | règle faite (`zones.ts`, événement `touche`) ; la place de la tête (`MESURES`) est provisoire, à caler sur les modèles des goules |
-| De vrais escaliers (#64) | E4, objets | à faire |
-| La commande en ticket (#65) | E4 pour la règle, interface pour le dessin | à faire |
+| De vrais escaliers (#64) | E4, objets | formes faites sur `claude/v1-escaliers` (`19b3870`), à fusionner avec l'habillage des objets, pas avant |
+| La commande en ticket (#65) | E4 pour la règle, interface pour le dessin | règle faite : `acheter`, `retirer`, `valider` dans les commandes, événement `commande`, `total` et `reste` dans `Etat.liste` ; la page actuelle la suit (molette, clics, E). Le dessin et l'animation du papier viennent de l'interface |
 | Pose libre des barricades, tourelles, objets (#66) | E4 | rien codé : chiffrage et quatre questions envoyés le 2026-12-26 |
 | Son du pistolet, pas de course | son | fusionné (`95e4850`) : pistolet A, `tir.wav` retiré, pas plus lents et moins forts. Sons de la mailloche et de la grenade à venir |
 | Variantes, animations et morts des goules | goules | à fusionner |

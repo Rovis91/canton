@@ -28,6 +28,15 @@ export function commandeChiffre(rang: number | null, listeAffichee: boolean) {
   return { acheter: listeAffichee ? rang : null, prendre: listeAffichee ? null : rang }
 }
 
+/**
+ * Devant le panier, la souris tient le ticket au lieu de l'arme : la molette change de ligne, clic gauche ajoute, clic droit enlève,
+ * E paie. Une touche chiffre ajoute l'article de son rang et y amène la ligne choisie.
+ */
+export function commandeDuTicket(choisi: number, articles: number, { cran, chiffre, ajoute, enleve, paie }: { cran: number; chiffre: number | null; ajoute: boolean; enleve: boolean; paie: boolean }) {
+  const ligne = chiffre !== null && chiffre < articles ? chiffre : (choisi + cran + articles) % articles
+  return { choisi: ligne, commandes: { acheter: ajoute || ligne === chiffre ? ligne : null, retirer: enleve ? ligne : null, valider: paie, prendre: null, tir: false, viser: false, interagir: false } }
+}
+
 /** Le rang de l'arme que donne un cran de molette : la suivante des armes portées vers le bas (cran 1), la précédente vers le haut (-1), en boucle. */
 export const rangDeMolette = (enMain: number, portees: number, cran: number) => (enMain + cran + portees) % portees
 
