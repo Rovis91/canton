@@ -7,7 +7,7 @@ import { XIGUAN } from './xiguan.ts'
 
 // Les entrées du quartier par leur rang (xiguan.ts) : 0 quai ouest, 1 quai est, 2 cour, 3 sud de la place, 4 rue de l'auberge,
 // 5 ruelle de la halle aux poissons, 6 logements hauts.
-// Les vagues du quartier, réglées sur B par la simulation de référence (docs/recherche/simulation-e4.md, spec E4, C38) : prix,
+// Les vagues du quartier, réglées sur B par la simulation (spec E4, C38 ; dernier relevé : docs/recherche/simulation-v1.md) : prix,
 // gains, vie et dégâts sont ceux de l'arène, ainsi que les nombres et les cadences des vagues 1 à 9. Deux réglages propres :
 // - les vagues 1 à 3 viennent d'un côté (ouest, est, ouest), les vagues 4 à 6 de deux côtés voisins, la 7 de trois (cinq
 //   entrées), et les sept entrées servent à partir de la vague 8. Dans un quartier de
@@ -15,7 +15,7 @@ import { XIGUAN } from './xiguan.ts'
 // - la vague 10 a trois fois plus de brutes en B et en C : sur de si longs trajets les ennemis arrivent un à un, et un joueur
 //   retranché à l'étage la finissait. Les vagues 1 à 9 gardent leurs ennemis : plus nombreux, leurs gains paieraient tout
 //   avant la vague 10 (la règle des tables, difficulte.ts).
-// 120 parties en A et en C le 2026-12-26 (docs/recherche/v1-preuves.md) : A se finit plus d'une fois sur deux, C jamais.
+// 120 parties en A et en C le 2026-12-26 : A se finit plus d'une fois sur deux, C jamais.
 const [OUEST, EST, SUD] = [[0, 6, 2], [1, 5, 4], [3]]
 const TOUTES = [0, 1, 2, 3, 4, 5, 6]
 const COTES = [[0], [1, 5], OUEST, [...SUD, 4, 5], [...OUEST, ...SUD], [...EST, ...SUD], [...OUEST, ...SUD, 4], TOUTES, TOUTES, TOUTES]

@@ -1,10 +1,10 @@
 // `npm run simulation` : la série de la spec E2 (« Simulation »). Les trois robots jouent chacun N parties, graines 1 à N, dans
 // le décor du jeu (`-- --decor <nom>` pour un autre décor de src/partie/decors.ts), sur un préréglage de difficulté (B ;
 // `-- --prereglage A` ou `C` pour un autre), réparties sur des fils d'exécution qui se servent
-// dans une file commune (docs/recherche/simulation.md). Elle commence par rejouer la graine 1 de chaque robot, affiche le
+// dans une file commune. Elle commence par rejouer la graine 1 de chaque robot, affiche le
 // tableau, et sort en erreur si un seuil des critères C32 et C33 est franchi. Hors du hook pre-commit : elle dure.
-// `-- --sortie <fichier>` écrit aussi ce qu'elle affiche dans ce fichier : la série de référence se régénère par
-// `npm run simulation -- --sortie docs/recherche/simulation-e2.md`.
+// `-- --sortie <fichier>` écrit aussi ce qu'elle affiche dans ce fichier : le dernier relevé du quartier se régénère
+// par `npm run simulation -- --sortie docs/recherche/simulation-v1.md` ; les autres vont en commentaire de l'issue.
 // Pour mesurer et pour l'essai de `npm test` : `--parties`, `--plafond` (secondes de jeu par partie) et `--fils`.
 import { execFileSync } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
@@ -21,7 +21,7 @@ import { LIMITES, jouerPartie, type Fin } from '../src/partie/simulation.ts'
 /**
  * N, le nombre de parties par robot : 1 000, le plafond de la spec. Mesuré le 2026-12-25 sur la machine du projet (Node 24,
  * 16 cœurs logiques), sur 231 parties du préréglage B : 42 parties par minute sur un fil, 200 sur huit, 277 sur seize. La
- * série entière, 3 006 parties sur seize fils, a duré de 522 à 1 384 s selon la charge de la machine : loin sous l'heure de la spec (docs/recherche/simulation-e2.md).
+ * série entière, 3 006 parties sur seize fils, a duré de 522 à 1 384 s selon la charge de la machine : loin sous l'heure de la spec.
  */
 const PARTIES = 1000
 /** Un fil par cœur logique : c'est le plus rapide de la mesure ci-dessus. Le nombre de fils ne change pas les parties. */

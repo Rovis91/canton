@@ -261,7 +261,7 @@ function alleger(oui: boolean) {
 }
 alleger(reglages.legere)
 
-// Souris : verrou du pointeur géré ici plutôt que par PointerLockControls (docs/recherche/three.md § 5).
+// Souris : verrou du pointeur géré ici plutôt que par PointerLockControls (docs/recherche/bibliotheques.md, « three »).
 // https://developer.mozilla.org/en-US/docs/Web/API/Pointer_Lock_API
 async function capturerSouris() {
   // Dans le clic : le navigateur n'autorise le son qu'après un geste.
@@ -275,7 +275,7 @@ async function capturerSouris() {
   }
 }
 // « Exporter le journal » : le fichier JSON est fabriqué dans la page et proposé en téléchargement, sans serveur ni envoi
-// (docs/recherche/hebergement.md § 5). L'adresse du fichier précédent n'est libérée qu'à l'export suivant.
+// (docs/recherche/bibliotheques.md, « Vite »). L'adresse du fichier précédent n'est libérée qu'à l'export suivant.
 let fichier = ''
 element('exporter').addEventListener('click', () => {
   URL.revokeObjectURL(fichier)

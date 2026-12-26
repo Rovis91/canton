@@ -1,4 +1,4 @@
-// Ce que l'interface écrit. Le chinois, en caractères traditionnels, n'a été relu par personne qui le lise : choix du porteur, liste dans `docs/CHINOIS_A_RELIRE.md`.
+// Ce que l'interface écrit. Le chinois, en caractères traditionnels, n'a été relu par personne qui le lise : choix du porteur (docs/DECISIONS.md).
 import type { Article } from '../partie/achats.ts'
 import type { NomArme } from '../partie/arme.ts'
 

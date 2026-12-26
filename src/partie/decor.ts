@@ -2,7 +2,7 @@
 // l'arène de E2 est dans arene.ts.
 // Repère : x vers l'est, y vers le haut, z vers le sud ; 1 unité = 1 m ; sol à y = 0.
 
-// L'attribut de type : sans lui, Node ne charge pas la partie hors de Vite (docs/recherche/simulation.md).
+// L'attribut de type : sans lui, Node ne charge pas la partie hors de Vite (docs/recherche/bibliotheques.md, « Vite, TypeScript, Vitest, Node »).
 import arcade from './module-arcade.json' with { type: 'json' }
 import type { PointDAchat } from './achats.ts'
 import type { Point } from './navigation.ts'
@@ -193,7 +193,7 @@ const LONGUEUR_RAMPE = Math.hypot(GRILLE, 1)
 const ANGLE_RAMPE = Math.atan2(1, GRILLE)
 
 function sol(): Pave[] {
-  // Dalles de 4 m, jamais une dalle unique : le contrôleur de Rapier s'enfonce au centre d'un grand pavé (docs/recherche/rapier.md).
+  // Dalles de 4 m, jamais une dalle unique : le contrôleur de Rapier s'enfonce au centre d'un grand pavé (docs/recherche/bibliotheques.md, « Rapier »).
   const dalles: Pave[] = []
   for (let x = -DEMI_SALLE + GRILLE / 2; x < DEMI_SALLE; x += GRILLE)
     for (let z = -DEMI_SALLE + GRILLE / 2; z < DEMI_SALLE; z += GRILLE)

@@ -44,4 +44,8 @@ L'adresse ne répond plus. Rien n'est effacé dans le dépôt ; pour remettre le
 - Le flux refuse de publier si un test échoue, si l'un des deux fichiers de licences manque, ou si le numéro de version du jeu construit n'est pas celui du commit.
 - Le numéro de version vient de `vite.config.ts` : l'empreinte courte du commit, suivie de « + » si des fichiers suivis ont été modifiés depuis, ou « inconnue » sans git. Le lanceur local l'affiche de la même façon.
 - Licences : `dist/licences.txt` est écrit par la construction ; `public/licences-autres.txt` est tenu à la main et gardé par `outils/mise-en-ligne.test.ts`. L'inventaire qui le fonde est en commentaire de l'issue #19 ; il est à refaire quand Rapier ou recast-navigation changent de version.
-- Marche, sources et ce qui n'a jamais été exécuté : `docs/recherche/hebergement.md`.
+- À l'étape E7, retirer `noindex` de `index.html` et l'essai qui l'exige (`outils/mise-en-ligne.test.ts`). Un `robots.txt` ne servirait à rien : il doit être à la racine du domaine, qui n'est pas celle du dépôt.
+- Les journaux gardés par le navigateur (`localStorage`) sont partagés entre tous les sites de `rovis91.github.io`.
+- Pousser un changement de `.github/workflows/` demande la portée `workflow` : le jeton de `gh` ne l'a pas, `git push` passe par un autre.
+- GitHub Pages : 1 Go par site, 100 Go par mois, dix minutes de cache. Écartés : Cloudflare et Netlify (un compte de plus), itch.io (envoi à la main).
+- La publication n'a jamais tourné sur GitHub.

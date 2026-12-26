@@ -1,36 +1,24 @@
 # Canton — l'époque : d'où vient chaque objet
 
-À lire avant de fabriquer quoi que ce soit : décor, objet, arme, vêtement de goule, son. Ce fichier prolonge `docs/HISTOIRE.md` (l'histoire du quartier) et `docs/METHODE_DECORS.md` (branche `claude/e3-echantillon-de-style-3fe707` : chaque chose a une raison d'être). Il dit ce qui existait à Canton à la fin des années 50, ce qui n'existait pas, et ce qui est arrivé depuis.
+À lire avant de fabriquer quoi que ce soit : décor, objet, arme, vêtement de goule, son. Ce fichier dit la règle des décors, ce qui existait à Canton à la fin des années 50, ce qui n'existait pas, et ce qui est arrivé depuis. L'histoire elle-même : `HISTOIRE.md`. La fiche des objets déjà fabriqués : `OBJETS_3D.md`.
 
-Accompagne l'histoire, validée par le porteur le 2026-12-26 ; « L'atome » (§ 5) l'est le même jour (« Oui, tout »). Demande du 2026-12-25, ses mots : « tous les objets doivent avoir une histoire. Pourquoi ils sont là ? Est-ce qu'ils datent avant la guerre ? […] après la guerre ? Quand je dis la guerre, c'est les bombardements. […] je ne veux pas voir un AR-15 comme arme […] une bouteille de coca ou une voiture Ford. Il faut réfléchir à l'ambiance qu'il y avait dans les années 50 en Chine ».
+## La règle des décors
 
-**Comment s'en servir.** (1) Cherche l'objet dans le catalogue (§ 4) ou dans les objets venus après (§ 5). (2) S'il y est, recopie sa ligne `quoi · où · de quel temps · pourquoi là` dans ta spec, en l'adaptant au lieu. (3) S'il n'y est pas, vérifie qu'il n'est pas interdit (§ 6), donne-lui sa ligne, et dis-le à la session « histoire et époque ». (4) Un nom, une marque, une inscription : § 3 « L'écriture » et § 6. (5) Les modèles réels cités ici donnent une forme et une époque, jamais un nom dans le jeu.
+**Chaque chose a une raison d'être.** Objet, trace, dégât, plante, lumière, brume : avant de la poser, on sait d'où elle vient et pourquoi elle est là. Sinon, on ne la pose pas. Les mots du porteur : « il faut réfléchir à d'où vient cet objet et pourquoi il est là. Que ce soit des raisons d'avant la guerre ou après la guerre ».
 
-**Ce que valent les sources.** Chaque fait porte une clef (liste en fin de fichier). `°` : connaissance générale, non vérifiée dans cette recherche ; une ligne `°` est une piste, pas une preuve. `prop.` : invention proposée par l'auteur. « Non trouvé » : cherché, rien pour ni contre. Les chroniques locales (《广州市志》, 《荔湾区志》) n'ont pas pu être lues en ligne ; plusieurs sources sont des articles de presse qui les citent.
-
-## Résumé pour le porteur (une page)
-
-**Le repère.** « La guerre », ce sont les bombardements : je les place vers 1959, après deux ans de guerre au loin. Le jeu se passe quarante ans plus tard, mais le quartier s'est arrêté ce matin-là. Aucune date n'est écrite dans le jeu.
-
-**Le quartier d'avant.** Un faubourg marchand, bas, au bord de l'eau : des maisons étroites de brique grise sur un pied de granit, des rues dallées de granit, des boutiques sous arcade, des familles vivant sur des bateaux. On portait tout à l'épaule, on tirait l'eau au puits, on cuisinait au bois. Presque pas de voitures : des vélos-taxis et des charrettes à bras.
-
-**Un point sensible.** Ce quartier a vraiment connu une grande crue (1915) et des bombes, dont un raid en mars 1950 sur ce bord du fleuve, précisément. Le jeu raconte autre chose, mais tout près d'un deuil réel. Je n'en reprends rien ; le § 7 te propose trois issues, à toi de choisir.
-
-**Tes trois exemples.** L'AR-15 venait à peine d'être dessiné aux États-Unis : il n'a pas pu arriver là. La bouteille de soda et la voiture américaine, elles, existaient à Canton : je les écarte parce que tu le demandes et que le jeu ne montre aucune marque, pas parce que l'histoire les exclut. Le § 6 sépare donc ce qu'on ne trouvait pas dans le quartier en 1959 (plastique, canettes, nylon) de ce qui s'y trouvait et qu'on écarte par choix.
-
-**Le catalogue.** Une centaine d'objets par famille (§ 4), chacun avec son lieu sur la carte, son temps et sa raison. Près de la moitié des lignes vient de la connaissance générale et porte un petit rond : à vérifier avant de s'y fier. Ce qui est neuf dans le quartier vient d'en face (§ 5), où l'on n'a rien inventé en quarante ans : on répare et on refait à la main.
-
-**Les armes des autres sessions.**
-
-| Arme du jeu | Modèle de référence | Juste pour le lieu et l'époque ? |
+| Temps | Question | Ses exemples |
 |---|---|---|
-| Pistolet | Type 54 | **Oui.** Le pistolet de l'armée et de la police depuis 1954 |
-| Fusil d'assaut | Type 56 | **Oui, comme arme de l'armée.** Adopté en 1956, tout neuf le jour des bombes ; jamais chez un habitant |
-| Fusil à pompe | Winchester Model 12 | **Douteux.** Rien trouvé qui en montre un dans des mains chinoises. Gardé parce que le cahier le prévoit |
+| **Avant** | Comment le quartier fonctionnait ? Qui vivait et travaillait ici ? | Des couteaux par terre : l'étal d'un poissonnier |
+| **Pendant** | Que s'est-il passé ici pendant la guerre et les bombardements ? | Une voiture : quelqu'un s'est garé là pour fuir |
+| **Après** | Qu'ont fait les survivants, puis le temps et la nature ? | La végétation : elle a muté et repris ses droits |
 
-**Ce qui cloche** (§ 7). Prévu, et qui cloche avec l'époque : la voiture d'une famille (rien trouvé sur des voitures de famille), le vélo d'enfant, les bottes de la brute, les poubelles, le fusil à pompe. À vérifier, faute de source : la grue du quai, les rideaux de fer des boutiques, la pompe de la place. La tourelle et la radio ont leur raison depuis le 2026-12-26 : § 5, « L'atome ».
+**Une ligne par objet**, ou par groupe d'objets de même raison, dans la spec ou le ticket : `quoi · où · de quel temps · pourquoi là`. Exemple : `couteaux par terre · halle aux poissons, au pied d'un étal · avant · l'étal d'un poissonnier`. Le sceptique refuse un décor dont un objet n'a pas sa ligne, ou dont la raison vaudrait pour n'importe quel endroit (« c'est la guerre »).
 
-**Décidé sans toi, et réversible** (§ 8) : l'année des bombes ; ni emblème, ni portrait, ni slogan réel ; des inscriptions limitées à des mots de métier (« riz », « thé ») en caractères d'époque, à faire relire par quelqu'un qui lit le chinois ; l'orange du jeu expliqué par la peinture antirouille du quai.
+**Comment s'en servir.** (1) Cherche l'objet dans le catalogue (§ 4) ou dans les objets venus après (§ 5). (2) S'il y est, recopie sa ligne en l'adaptant au lieu. (3) S'il n'y est pas, vérifie qu'il n'est pas interdit (§ 6) et donne-lui sa ligne. (4) Un nom, une marque, une inscription : § 3 « L'écriture » et § 6. (5) Les modèles réels cités ici donnent une forme et une époque, jamais un nom dans le jeu.
+
+**Fabriquer pour pouvoir changer d'avis.** Modèles et matières sortent de scripts pilotés par des variables : changer l'aspect, c'est bouger une variable et relancer le script.
+
+**Ce que valent les sources.** Chaque fait porte une clef (liste en fin de fichier). `°` : connaissance générale, non vérifiée ; une ligne `°` est une piste, pas une preuve. `prop.` : invention proposée par l'auteur. « Non trouvé » : cherché, rien pour ni contre. Les chroniques locales (《广州市志》, 《荔湾区志》) n'ont pas pu être lues en ligne ; plusieurs sources sont des articles de presse qui les citent.
 
 ## 0. Les repères
 
@@ -59,21 +47,21 @@ Accompagne l'histoire, validée par le porteur le 2026-12-26 ; « L'atome » (§
 - **Le feu.** On cuisine au bois : une boutique de bois toutes les quelques rues, les bûches rangées par essence, fendues sur la dalle du seuil ; le bois est rationné de 1954 à 1958, le charbon poussé à partir de 1957, en boulettes roulées à la main [B1]. En 1949, beaucoup de logements s'éclairent encore au pétrole [B3].
 - **La rue.** 6 782 vélos-taxis en 1949, le principal transport de personnes ; la grande charrette à bras ne sera interdite qu'en 1966 [C4]. Des autobus à caisse de bois sur châssis de camion américain, certains au charbon de bois [C5]. Les compagnies de taxis sont supprimées après 1949 ; en 1956 il reste deux parcs officiels de quelques dizaines de voitures, surtout des restes d'avant 1949 [C6]. Un vélo coûte deux mois de salaire [C7].
 - **Depuis 1949.** Les prêteurs sur gages sont interdits ou passent en gestion mixte entre 1951 et 1954, selon les sources [A7, B14]. En janvier 1956, plus de 16 200 établissements de commerce, de services et de transport de Canton passent en gestion mixte, État et patron [B17] ; les artisans entrent en coopérative vers 1955-1956 [C14]. Les tickets de grain arrivent dans la province le 1ᵉʳ octobre 1955 ; à Canton, le ticket d'achat des habitants est d'abord différé [B7]. Un réseau de haut-parleurs à fil se monte dans tout le pays [A11]. En 1958 tout le monde est versé dans la milice, qui s'exerce souvent avec des fusils de bois [D4].
-- **Les bombes, déjà.** Les arcades cessent de se construire avec les bombardements japonais de 1937 [A1] ; la ville est occupée de 1938 à 1945 `°`. Puis, le 3 mars 1950, un raid aérien frappe Huangsha et le fleuve : 259 morts, 347 blessés, 564 bâtiments détruits, près de cent bateaux coulés, selon la chronique de la ville citée par la presse [D6]. Huangsha est la berge de Xiguan : **le lieu réel du raid est celui du jeu**. Après lui viennent les consignes d'alerte [B16], des exercices en 1951 [D6], des caves réparées et des tranchées-abris [B16]. Le jeu n'en reprend ni les chiffres ni les circonstances ; la proximité est signalée au porteur (§ 7).
+- **Les bombes, déjà.** Les arcades cessent de se construire avec les bombardements japonais de 1937 [A1] ; la ville est occupée de 1938 à 1945 `°`. Puis, le 3 mars 1950, un raid aérien frappe Huangsha et le fleuve : 259 morts, 347 blessés, 564 bâtiments détruits, près de cent bateaux coulés, selon la chronique de la ville citée par la presse [D6]. Huangsha est la berge de Xiguan : **le lieu réel du raid est celui du jeu**. Après lui viennent les consignes d'alerte [B16], des exercices en 1951 [D6], des caves réparées et des tranchées-abris [B16]. Le jeu n'en reprend ni les chiffres ni les circonstances (§ 7).
 
-### Pendant (d'après `HISTOIRE.md`, § E)
+### Pendant
 
 Deux ans de guerre au loin : rationnement, émeutes, un poste de l'armée sur le quai pour tenir la population. Un matin de marché, les bombes sur le port, en aval. Le souffle arrive le long du canal ; la fuite se bloque au poste ; puis la crue, qui laisse une vase grise, irradiée.
 
 Ce que ce temps laisse comme objets : sacs de sable, fil barbelé, caisses de l'armée, un camion, des affiches et une bannière, des tickets, des valises et des ballots, des vitres tombées, des tuiles soufflées, tout ce qui flottait déposé par la crue contre les murs.
 
-### Après (d'après `HISTOIRE.md`, § E)
+### Après
 
 Tout ce qui s'ouvre est pillé dans les premières semaines. L'armée part. Des gens changent ; les leurs leur nouent un chiffon orange, puis les laissent aller. On condamne la pompe et on passe en face. Ensuite, quarante ans : le bois tendre pourrit, le fer rouille, les tuiles glissent, les banians prennent les murs. Et de loin en loin un sonneur descend par le câble.
 
 ## 2. Lieu par lieu
 
-Les lieux sont ceux de `docs/carte/Xiguan.json` (branche `refs/heads/claude/e4-carte-en-blocs-7c2a0b`). Ce qu'était chaque lieu est une proposition de l'auteur, bâtie sur le § 1 : le plan ne donne que les noms. Rien ici ne demande de changer la forme de la carte.
+Les lieux sont ceux de `carte/Xiguan.json`. Ce qu'était chaque lieu est une proposition de l'auteur, bâtie sur le § 1 : le plan ne donne que les noms. Rien ici ne demande de changer la forme de la carte.
 
 | Lieu (plan) | Avant | Ce qui lui est arrivé | Ce qu'on y trouve maintenant |
 |---|---|---|---|
@@ -92,7 +80,7 @@ Les lieux sont ceux de `docs/carte/Xiguan.json` (branche `refs/heads/claude/e4-c
 | **Auberge** et **auberge haute** | Une auberge de bateliers et de marchands de passage | Les voyageurs sont partis sans leurs malles | Tableau de clefs, malles de bois et de cuir, lits de planches, thermos |
 | **Terrasse** (sur la rue du canal) | Le séchoir de l'auberge et son coin frais du soir | Le souffle a tordu le garde-corps du côté du port | Perches à linge, chaises de bambou effondrées |
 | **Rue du canal** | Une rue à arcades : herboristerie, ancienne boutique de prêteur sur gages, marchand de riz | Un étage éventré ; une voiture laissée là | Gravats de brique grise, enseignes pendantes, le meuble à tiroirs de l'herboriste |
-| **Balcon** | Zone encore listée dans le plan ; la note d'état de la session E4 dit l'avoir remplacée par une planche de 1,6 m vers la mezzanine (ticket #48) | — | Si la planche est gardée : une planche neuve, donc venue d'en face (§ 5) |
+| **Balcon** | Remplacé par une planche vers la mezzanine | — | Une planche neuve, donc venue d'en face (§ 5) |
 
 Ce que les braises y font encore marcher, ou n'y font plus marcher, est au § 5, « L'atome ».
 
@@ -124,7 +112,7 @@ Le vrai quartier avait aussi des **tours de prêteur sur gages**, hautes de 20 �
 - **Caractères traditionnels sur toutes les enseignes.** Le premier lot de caractères simplifiés entre en usage le 1ᵉʳ février 1956 [A10]. Le texte qui range les caractères variants, en vigueur le même jour, vaut pour les journaux, les revues et les livres, et dit que les noms de boutique existants ne sont pas concernés [A12]. À quelle vitesse les enseignes ont changé : non trouvé. Règle pour le jeu : traditionnel partout.
 - **Sens de lecture.** Vertical, de haut en bas ; ou horizontal **de droite à gauche**, qui persiste sur les enseignes `°`. L'horizontal de gauche à droite arrive par les journaux en 1955-1956 [A13] : le réserver à ce qui date du régime nouveau (bannière, plaque de coopérative).
 - **Chiffres.** Sur une enseigne ou un prix, des chiffres chinois. Les chiffres arabes existaient (monnaie, plaques de véhicules) : ils sont permis sur le matériel de l'armée, peints au pochoir, et nulle part ailleurs.
-- **Ce qu'on écrit.** Des mots de métier, jamais un nom de maison. Liste à faire relire par quelqu'un qui lit le chinois avant toute fabrication. Sur une enseigne horizontale, on **peint** la troisième colonne ; elle se **lit** de droite à gauche, comme la première.
+- **Ce qu'on écrit.** Des mots de métier, jamais un nom de maison. Le chinois du jeu n'est pas relu (`DECISIONS.md`) : s'en tenir à cette liste. Sur une enseigne horizontale, on **peint** la troisième colonne ; elle se **lit** de droite à gauche, comme la première.
 
 | Mot (sens moderne, ou vertical de haut en bas) | Sens | Peint sur une enseigne horizontale | Où |
 |---|---|---|---|
@@ -151,7 +139,7 @@ Colonnes : `quoi (et sa forme) · où · de quel temps · pourquoi là`, puis la
 |---|---|---|---|---|
 | Dalles de granit en long, 3, 5 ou 11 de large | les rues, le quai | avant (ancien) ; fendues pendant | le pavage du quartier ; fendues là où le souffle a jeté un mur | A3 |
 | Puits commun à margelle de granit | cour au banian | avant (ancien) | l'eau de la cour : peu de robinets | A9 |
-| Point d'eau de la place : « la pompe » de `HISTOIRE.md` | place du marché | avant (république) ; condamné après | l'eau du marché ; porte le bol barré. Forme à trancher (§ 7) | A9, B2 |
+| Point d'eau de la place : « la pompe » de `HISTOIRE.md` | place du marché | avant (république) ; condamné après | l'eau du marché ; porte le bol barré. Forme : une borne-fontaine de fonte | A9, B2 |
 | Seaux de bois cerclés et palanche de porteur d'eau | cour au banian, près du puits | avant | on payait un porteur pour monter l'eau aux étages | A9 |
 | Poteau de bois, isolateurs de porcelaine, fils | devant les boutiques de la rue du canal | avant (république) ; penché pendant | le courant des boutiques | ° |
 | Haut-parleur à pavillon de tôle sur un poteau | place du marché | avant (1949-59) | la radio de tous, par fil ; c'est par lui qu'est venue l'alerte, trop tard | A11 |
@@ -278,7 +266,7 @@ Les goules sont les habitants d'avant, habillés comme ce matin-là. Quarante an
 | Coussin d'épaule, corde à la taille, gilet rembourré | porteurs du quai ; la brute | avant | porter à la perche ; `HISTOIRE.md` en fait aussi l'armure envoyée d'en face | ° |
 | Veste à cinq boutons et poches à rabat, grise ou bleue | les employés des bureaux : rares | avant (1949-59) | l'habit de fonction | C11 |
 | Tenue de policier : veste blanche, pantalon bleu foncé, casquette plate blanche | un ou deux, au poste | avant (1949-59), modèle de 1955 | sans insigne dans le jeu | C12 |
-| Chiffon orange noué | à trancher par le porteur (`HISTOIRE.md`, question 2) | après | noué par les leurs | prop. |
+| Chiffon orange noué | sur chaque goule | après | noué par les leurs | prop. |
 
 Non trouvé : la coiffure, l'habit des enfants, le porte-bébé, la tenue des miliciens. Non recherché : l'uniforme de l'armée. Aucune goule ne porte le costume d'un groupe particulier (gens des bateaux, minorité) : ce sont des gens du marché, une coursière, un porteur.
 
@@ -290,11 +278,11 @@ Dans le jeu, toute arme arrive par le panier (§ 5). La colonne « où » dit o�
 |---|---|---|---|---|
 | **Pistolet** (forme du Type 54) : plat, mince, chien court, 7 ou 8 coups | officiers et policiers du poste, quai | avant (1949-59) | l'arme de service depuis 1954 ; **juste** | D1 |
 | **Fusil d'assaut** (forme du Type 56) : boîtier usiné, bois plein, chargeur courbe | soldats du poste ; caisses de l'entrepôt | pendant | adopté en 1956, il arrive dans les régiments à partir de 1959 selon la page chinoise de Wikipédia, qui porte un bandeau de réserve ; **juste, comme arme de l'armée** | D2 |
-| **Fusil à pompe** (forme du Winchester Model 12) | un garde de l'entrepôt (raison la moins fausse) | avant (république) | **douteux** : rien trouvé en Chine (§ 7) | D3 |
+| **Fusil de chasse à deux canons** côte à côte, deux coups puis rechargement | un garde de l'entrepôt | avant (république) | une arme de chasse importée, d'avant 1949 ; choisi par le porteur le 2026-12-26 à la place d'un fusil à pompe, dont rien ne montre l'usage en Chine | ° |
 | Carabine semi-automatique à magasin fixe, baïonnette-lame repliable (l'autre « Type 56 ») | soldats du poste | pendant | le fusil du soldat ordinaire à partir de 1956 | D2 |
 | Vieux fusils à verrou, de plusieurs modèles | milice du quartier, cour au banian | avant | les restes de l'armée passaient à la milice | D4 |
-| Pistolet-mitrailleur à crosse de bois (forme du Type 50) | armée, milice | avant (1949-59) | piste pour le « PM » de l'extension du cahier | D4 |
-| Fusil-mitrailleur à chargeur dessus (forme du ZB-26) ou à plateau (forme du DP) | poste de l'armée, quai | pendant | piste pour « l'arme lourde » de l'extension | D4 |
+| Pistolet-mitrailleur à crosse de bois (forme du Type 50) | armée, milice | avant (1949-59) | piste pour le pistolet-mitrailleur en option au cahier | D4 |
+| Fusil-mitrailleur à chargeur dessus (forme du ZB-26) ou à plateau (forme du DP) | poste de l'armée, quai | pendant | piste pour l'arme lourde en option au cahier | D4 |
 | Fusil artisanal à poudre noire, un coup | un batelier, un habitant | avant (ancien) | plus nombreux que les vrais fusils dans une milice de district en 1953 | D3 |
 | **Grenade à manche de bois** (forme du « modèle 51 ») : tête cylindrique de métal, manche de bois creux, capuchon au bout, cordon à tirer dessous ; environ 25 cm ; retard d'environ 3 s | caisses de l'armée, entrepôt | pendant | fabriquée en masse pendant la guerre de Corée, quatre par soldat ; **juste** (réserves sous le tableau) | D7 |
 
@@ -310,7 +298,7 @@ Dans le jeu, toute arme arrive par le panier (§ 5). La colonne « où » dit o�
 
 ### Ce qui sonnait, et ne sonne plus
 
-Pour la session du son : le quartier est silencieux, mais ses matières sont d'époque. Granit sous les pas, socques de bois, bambou, tuile, verre, émail, cuivre, fer, eau. Ni moteur, ni courant, sauf ce qui marche à braise : la radio quand le joueur l'allume, le claquoir de la tourelle. Lampes et horloge sont muettes. Ce qui faisait le bruit du quartier s'est tu : le haut-parleur de la place [A11], les cris des colporteurs `°`, le maillet des batteurs de cuivre [C9], le claquoir de bambou du veilleur de nuit `°`. Ce dernier est la meilleure origine pour « le bambou du sonneur » de `HISTOIRE.md` (prop.).
+Pour le son : le quartier est silencieux, mais ses matières sont d'époque. Granit sous les pas, socques de bois, bambou, tuile, verre, émail, cuivre, fer, eau. Ni moteur, ni courant, sauf ce qui marche à braise : la radio quand le joueur l'allume, le claquoir de la tourelle. Lampes et horloge sont muettes. Ce qui faisait le bruit du quartier s'est tu : le haut-parleur de la place [A11], les cris des colporteurs `°`, le maillet des batteurs de cuivre [C9], le claquoir de bambou du veilleur de nuit `°`.
 
 ## 5. Les objets venus après
 
@@ -322,28 +310,28 @@ Rien n'a été fabriqué dans le quartier depuis les bombes. Voici qui y a touch
 | **L'armée, en partant** | la première année | n'apporte rien non plus : elle laisse sur place ses objets du « pendant » (§ 4) et emporte ce qui roule ; les armes restées dans ses caisses sont passées en face | caisses vides, numéros au pochoir, aucun emblème |
 | **Les familles** | la première année | portes murées, bol devant ; la pompe condamnée ; le bol barré peint ; la pièce murée à la lampe barrée | de la brique prise aux gravats ; du goudron pour le bol barré (prop.) |
 | **Ceux d'en face, par le câble** | de loin en loin, quarante ans | le câble, le panier, sa corde, les kits, ce que tu commandes | **neuf** : le seul bois clair, la seule corde blonde du quartier |
-| **Les sonneurs d'avant** | idem | des entailles sur un pilier, des bidons roulés comme pièges, une lampe de l'entrepôt portée à l'auberge | vieux bois, mais d'après les bombes : pas de vase dessus, pas de ligne de crue |
+| **Les sonneurs d'avant** | idem | des entailles sur un pilier, des couchages, des bidons roulés là comme pièges, une lampe de l'entrepôt portée à l'auberge | vieux bois, mais d'après les bombes : pas de vase dessus, pas de ligne de crue |
 | **Le temps** | quarante ans | vase sèche, rouille, mousses, fougères, banians | sous la ligne de crue : vert et sombre ; au-dessus : sec et délavé |
 
 **La règle d'en face.** Sur l'autre rive, on n'a rien inventé. Tout y est refait à la main avec ce qui restait en 1959 : bambou, chanvre, bois, toile, fer de récupération. Donc ni plastique, ni nylon, ni objet d'après 1959 (§ 6). Les piles existaient, mais aucune ne marche après quarante ans sans fabrique, sauf les braises (« L'atome », plus bas), qu'on a gardées sans savoir en refaire.
 
 | Quoi | Où | Pourquoi là | Fait de |
 |---|---|---|---|
-| Câble | de l'autre rive à la grue du quai | le seul lien avec les tiens | câble d'acier d'un treuil de bateau, récupéré ; rouillé en surface, graissé (prop.) |
+| Câble | celui du panier va à la grue du quai, celui du sonneur au mur de l'entrepôt | le seul lien avec les tiens | câble d'acier d'un treuil de bateau, récupéré ; rouillé en surface, graissé (prop.) |
 | Poulie et harnais | sur le câble | tu es arrivé par là | poulie de bois cerclée de fer, sangle de toile (prop.) |
 | Panier | au pied de la grue | commande, paiement, livraison | grand panier rond de bambou, comme ceux des porteurs, marqué d'orange (prop.) |
 | Papier de la commande | dans le panier | le porteur : « tu écris sur un petit papier » | un dos de page de vieux livre de comptes, un bout de charbon (prop.) |
-| Bambou du sonneur | sur toi | Remplacé en jeu par le gong du quai (porteur, 2026-12-26) ; le frapper écourtait le calme | un claquoir de veilleur de nuit : un tronçon de gros bambou fendu et son bâton (prop.) |
-| Planches d'un kit de barricade | où le joueur la pose | `HISTOIRE.md` : des planches neuves, venues d'en face | planches sciées à la main, espacées, chevilles ou clous forgés (prop.) |
-| Kit de mur (E5) | où le joueur le pose | il arrête les corps, les balles et les rayons | deux panneaux de grosses planches chevillées, l'entre-deux rempli de terre et de gravats pris sur place (prop.) |
+| Gong et sa mailloche | à côté de la grue | il appelle la vague ; la mailloche sert aussi au corps à corps (porteur, 2026-12-26) | un gong de veilleur de nuit, bronze terni ; mailloche de bois à tête entourée de toile (prop.) |
+| Planches d'un kit de barricade | là où le joueur la pose | des planches neuves, donc venues d'en face | planches sciées à la main, espacées, chevilles ou clous forgés (prop.) |
+| Kit de mur | où le joueur le pose | il arrête les corps, les balles et les rayons | deux panneaux de grosses planches chevillées, l'entre-deux rempli de terre et de gravats pris sur place (prop.) |
 | Armes commandées | livrées au panier | il n'y en a pas d'autres | celles qui se trouvaient là en 1959, de l'armée surtout, entretenues quarante ans : bois rafistolé, métal poli par l'usage, aucune pièce moderne |
 | Munitions | livrées au panier | — | douilles de laiton rechargées, ternes, en paquets de papier ficelés (prop.) |
 | Soins | livrés au panier | — | bandes de toile bouillie, flacon de verre à bouchon de liège (prop.) |
 | Armure | livrée au panier | `HISTOIRE.md` : le gilet rembourré des porteurs du quai | toile matelassée (prop.) |
 | Atouts | livrés au panier | `HISTOIRE.md` : un remède, une sangle, des outils | flacon de verre, sangle de toile, outils de fer forgé (prop.) |
-| Grenade | livrée au panier | comme les armes : prises en 1959 dans les caisses de l'armée ; le porteur a demandé la vraie grenade chinoise (2026-12-26), elle remplace la bouteille de pétrole de `HISTOIRE.md` | grenade à manche de bois (§ 4, « Les armes ») : manche patiné, tête repeinte et rouillée par endroits, cordon refait en chanvre (prop.) |
-| Tourelle (E5), « la vigie » | en kit, où le joueur la pose | `HISTOIRE.md` : elle monte la garde à côté du sonneur | bambou neuf, laiton et plomb de 1959, une braise (« L'atome ») |
-| L'orange | panier, bidons, chiffons | une seule couleur pour tout ce qui compte | le minium, la peinture antirouille orange des fers du quai (grue, bornes, garde-corps), dont il restait des pots au magasin (prop.) |
+| Grenade | livrée au panier | comme les armes : prises en 1959 dans les caisses de l'armée ; le porteur a demandé la vraie grenade chinoise (2026-12-26) | grenade à manche de bois (§ 4, « Les armes ») : manche patiné, tête repeinte et rouillée par endroits, cordon refait en chanvre (prop.) |
+| Tourelle, « la vigie » | en kit, où le joueur la pose | `HISTOIRE.md` : elle monte la garde à côté du sonneur | bambou neuf, laiton et plomb de 1959, une braise (« L'atome ») |
+| L'orange | sa liste : `HISTOIRE.md`, règle 6 | une seule couleur pour tout ce qui compte | le minium, la peinture antirouille orange des fers du quai (grue, bornes, garde-corps), dont il restait des pots au magasin (prop.) |
 
 ### L'atome : les braises et la vigie
 
@@ -359,7 +347,7 @@ Choix du porteur, 2026-12-26 : « L'atome, je veux garder la vibe énergie et gu
 - **Quarante ans après.** Tiède, affaiblie, mais vivante. Personne ne sait en faire ni en recharger une, et l'ouvrir tue. L'armée a emporté celles de son poste ; les petites sont restées scellées aux murs, et depuis la pièce murée personne n'en a plus ouvert. Ceux d'en face ont quelques grosses.
 - **Ce qu'elle fait.** Tourner une petite machine, bouger une aiguille, éclairer à peine une salle, faire marcher un poste de radio ou son émetteur. Ni chauffer une pièce, ni penser, ni exploser.
 
-**Ce que les braises font encore marcher.** Accord du porteur le 2026-12-26 (« Oui, tout ») ; les places et ce que chacun raconte sont dans `HISTOIRE.md`, partie E. Tout est prop.
+**Ce que les braises font encore marcher.** Accord du porteur le 2026-12-26 (« Oui, tout ») ; les places et ce que chacun raconte sont dans `HISTOIRE.md`, « Les objets de l'atome ». Tout est prop.
 
 | Objet | Forme et matière | Temps |
 |---|---|---|
@@ -368,7 +356,7 @@ Choix du porteur, 2026-12-26 : « L'atome, je veux garder la vibe énergie et gu
 | Balise du canal | mât de fer et de bois au bord de l'eau, la même lampe en haut ; en plein jour, seul son verre se voit éclairé | avant |
 | Support vide | le même socle, la cage ouverte, plus de globe ; quatre trous propres si l'armée l'a démonté, la brique arrachée sinon | pendant ou après |
 | Coffre du poste | caisse de bois laqué doublée de plomb, le couvercle ouvert, des creux vides en forme de gourde | pendant ; vidé par l'armée |
-| Horloge officielle | cadran d'émail blanc, traits sans chiffres, trois aiguilles, cercle de laiton ; celle des secondes avance à vue ; vers sept heures et quart au départ de chaque partie, jamais vers neuf heures quarante-sept (`HISTOIRE.md`, partie G) ; muette | avant |
+| Horloge officielle | cadran d'émail blanc, traits sans chiffres, trois aiguilles, cercle de laiton ; celle des secondes avance à vue ; vers sept heures et quart au départ de chaque partie, jamais vers neuf heures quarante-sept (`HISTOIRE.md`, « Ressemblances à surveiller ») ; muette | avant |
 | Radio | sur une console de fonte scellée au mur, au-dessus de la ligne de crue ; coffret de bois laqué brun, toile de jute devant le haut-parleur, un seul bouton de laiton, un cadran sans mot ni chiffre. Un son étroit et usé, du souffle entre les chansons ; ni annonce, ni réclame, ni nom de station | avant |
 | Émetteur de secours | jamais vu : loin en amont, une machine seule, à grosses braises. Les chansons sont gravées sur un fil d'acier en boucle `°`, qui s'use moins qu'un disque | avant |
 | Consignes d'alerte | dessins peints sur bois, sans un mot, de la famille des affiches de consignes déjà faites : un ciel, une cloche, des gens qui courent vers un abri | pendant |
@@ -385,8 +373,8 @@ Choix du porteur, 2026-12-26 : « L'atome, je veux garder la vibe énergie et gu
 | Le claquoir | un petit bambou fendu que le compteur fait battre : lent au repos, pressé quand une goule approche | après |
 | L'arme | le fusil d'assaut du jeu, sans crosse, avec une boîte à cartouches en bois | pendant, rafistolée après |
 
-- **Cotes de départ** (prop., à ajuster en jouant) : 1,50 m de haut, pieds dans un cercle de 1 m ; bouche du canon à 1,25 m du sol, à hauteur de buste ; la tête fait un tour entier et s'incline de 40 degrés vers le haut comme vers le bas. Mur : 3 m de large, 3 m de haut, 40 cm d'épaisseur, comme la barricade.
-- **Pas d'orange** : il ne va qu'aux bidons, au panier et au chiffon. La vigie se reconnaît à sa forme et à son claquoir.
+- **Cotes de départ** (prop., à ajuster en jouant) : 1,50 m de haut, pieds dans un cercle de 1 m ; bouche du canon à 1,25 m du sol, à hauteur de buste ; la tête fait un tour entier et s'incline de 40 degrés vers le haut comme vers le bas.
+- **Pas d'orange** (`HISTOIRE.md`, règle 6). La vigie se reconnaît à sa forme et à son claquoir.
 - **Comment elle vise.** Elle compte la radiation, elle ne voit ni n'entend. Les goules la portent en elles depuis la vase ; le sonneur, qui boit l'eau de pluie, non. La vase au sol, les corps tombés et sa propre braise comptent toujours pareil : elle ne suit que ce qui change, donc ce qui bouge. Une barricade est à claire-voie, les rayons et les balles y passent ; la brique, la terre et les tas du décor les arrêtent.
 - **Pourquoi deux au plus.** Chaque vigie prend une grosse braise, celles des lampes sont trop faibles ; en face, on n'en risque que deux à la fois. Détruite, elle laisse sa braise intacte : elle repart en face et revient dans un autre kit. Cela ne se montre pas.
 - **Détruite** : un pied cassé, la tête au sol, l'arme tordue ; la braise scellée. Ni explosion, ni fumée verte, ni lueur.
@@ -424,14 +412,14 @@ Certaines de ces choses existaient déjà ailleurs dans le monde (le nylon, le r
 | Chiffres arabes | Monnaie, plaques | Permis seulement sur le matériel de l'armée (§ 3) |
 | Le trèfle de la radioactivité | Dessiné en 1946, aux États-Unis `°` | La radiation ne se voit pas ; les seuls signes sont le bol barré, et la lampe barrée sur la pièce murée (`HISTOIRE.md`) |
 | Baïonnette pointue repliable du fusil d'assaut | Date non établie : « plus tard » selon une source, un exemplaire de musée daté « vers 1960 » [D2] | Plus sûr sans |
-| Tour du prêteur sur gages | Réelle, 20 à 30 m [A7] | Hors plan ; le projet a sorti « la tour » |
+| Tour du prêteur sur gages | Réelle, 20 à 30 m [A7] | Hors plan |
 
 ### Ce qui n'est pas de ce lieu
 
 - Les clichés de décor « chinois » : toits à pointes relevées partout, lanternes rouges en guirlandes, dragons, portiques, caractères décoratifs sans sens. Le quartier est gris, de brique et de granit.
 - La natte des hommes (abandonnée en 1911), les costumes d'opéra, les fumeries.
 - Tout élément japonais, ou d'un quartier chinois d'Occident.
-- Sur l'autre rive : rien qui rappelle l'architecture des concessions (`HISTOIRE.md`, § G).
+- Sur l'autre rive : rien qui rappelle l'architecture des concessions (`HISTOIRE.md`, « Respect du lieu »).
 
 ### Noms, marques, personnes réelles
 
@@ -443,52 +431,38 @@ Certaines de ces choses existaient déjà ailleurs dans le monde (le nylon, le r
 
 ### Tout objet sans raison
 
-- Ce que la méthode a déjà écarté : le fût qui luit, la brume générale. Et toute lampe allumée autre que les quatre à braise (§ 5).
+- Déjà écartés : le fût qui luit (« pourquoi il est là ? »), la brume générale (« une solution de facilité »), toute lampe allumée autre que les quatre à braise (§ 5).
 - Un objet dont la ligne vaudrait partout (« c'est la guerre », « c'est abandonné »).
 - Un signe de vie dans le quartier (`HISTOIRE.md`, règle 5) : feu récent, linge propre, nourriture fraîche.
-- De l'orange ailleurs que sur le panier, les bidons, et le chiffon s'il est retenu (`HISTOIRE.md`, règle 6).
+- De l'orange ailleurs que là où la règle 6 de `HISTOIRE.md` le permet.
 - Du bois neuf ou de la corde neuve qui ne viendrait pas d'en face.
 - Des crânes en tas, des pendus : rien dans l'histoire ne les explique.
 
 ## 7. Cas douteux
 
-### Ce qui cloche avec l'époque
+### Ce qui clochait avec l'époque, et ce qui a été fait
 
-| Quoi | Où c'est prévu | Ce que dit l'époque | Ce que je recommande |
-|---|---|---|---|
-| **Fusil à pompe**, forme du Winchester Model 12 | cahier § 4 ; sessions son et objets 3D | Rien trouvé sur un usage par des Chinois, en anglais ni en chinois : une absence de preuve, pas une preuve. L'arme non militaire attestée est le fusil artisanal à poudre [D3] | Le garder comme le cahier le dit, en le sachant le moins juste : le fusil importé d'un garde d'entrepôt d'avant 1949. Si le porteur accepte de perdre la pompe : un fusil de chasse à deux canons `°` |
-| **Voiture** d'une famille qui fuit | `HISTOIRE.md` § E ; exemple du porteur | Plus de taxis ; deux parcs officiels de quelques dizaines de voitures en 1956 [C6]. Rien trouvé sur des voitures de famille | Une voiture de l'administration, berline ronde sans marque, prise par un employé pour fuir avec les siens |
-| **Vélo d'enfant** | `HISTOIRE.md` § E ; exemple du porteur | Le vélo est un bien d'adulte : deux mois de salaire [C7] | Un vélo d'adulte, sur lequel les enfants apprenaient |
-| **Bottes** de la brute | `HISTOIRE.md` § E | Socques, chaussures de toile [C10, C13] | Chaussures de toile à semelle de caoutchouc, ou pieds nus |
-| **Poubelles** renversées | `HISTOIRE.md` § E ; exemple du porteur | Pas de poubelle de rue trouvée | De grandes corbeilles de bambou `°` |
-| **Tags** sur les affiches | plan du porteur (`carte/Xiguan.md` : « tags ajoutés après coup ») | Pas de peinture en bombe | Des marques au pinceau ou au charbon, et seulement si l'histoire dit qui les a faites : le bol barré, les entailles des sonneurs |
+| Quoi | Ce que dit l'époque | Dans le jeu |
+|---|---|---|
+| **Voiture** | Plus de taxis ; deux parcs officiels de quelques dizaines de voitures en 1956 [C6]. Rien trouvé sur des voitures de famille | Une voiture de bureau, ronde et sans marque, prise par un cadre pour fuir avec les siens |
+| **Vélo** | Un bien d'adulte : deux mois de salaire [C7] | Un vélo d'adulte, pas d'enfant |
+| **Chaussures** de la brute | Socques, chaussures de toile [C10, C13] ; pas de bottes | Pieds nus |
+| **Poubelles** | Pas de poubelle de rue trouvée | De grandes corbeilles de bambou `°` |
+| **Tags** du plan | Pas de peinture en bombe | Le bol barré, les traces des sonneurs, au pinceau ou au charbon |
+| **Pompe** de la place | Puits, seaux, porteurs d'eau [A9] ; bornes-fontaines publiques [B2] ; aucune pompe à bras trouvée | Une borne-fontaine de fonte ; on garde le mot « pompe » |
 
 ### Ce qui reste à vérifier, faute de source
 
-| Quoi | Où c'est prévu | Ce qu'on sait | Ce que je recommande |
-|---|---|---|---|
-| **Grue** du quai | plan ; objets 3D (déjà modélisée) | Le port travaille « en tirant et en portant » ; les grands portiques datent des années 60 [C3]. Rien sur les petits quais | Ne rien refaire sur cette seule base. Si le modèle a un moteur ou une cabine : les retirer, garder mât, flèche et treuil |
-| **Rideaux de fer** des boutiques | `HISTOIRE.md` § E ; objets 3D | Rien trouvé, ni pour ni contre | Ne rien refaire. Pour un modèle neuf : planches de devanture ou grille pliante `°` |
-| **La pompe** de la place | `HISTOIRE.md` (le bol barré) | Puits, seaux, porteurs d'eau [A9] ; bornes-fontaines publiques [B2] ; aucune pompe à bras trouvée | Garder le mot « pompe » ; lui donner la forme d'une borne-fontaine de fonte, ou d'un puits à margelle |
-| **Bidons** qui explosent | cahier § 4 ; `HISTOIRE.md`, règle 9 | Fût de 200 litres en Chine vers 1959 : rien trouvé | Réglé : le carburant de l'armée au quai, et trois roulés plus loin par les sonneurs d'avant, comme pièges |
-| **Épaves** de bateaux dans le canal | ce fichier | Des milliers de bateaux-logis [C1, C2] | Les montrer hors d'usage, pour ne pas suggérer qu'on traverse (porteur : « pas de barque ») |
-
-### Ce qui demande une invention
-
-| Quoi | Où c'est prévu | Le problème | Piste |
-|---|---|---|---|
-| **Tourelle** qui tire seule | cahier § 4 ; `HISTOIRE.md` § C | Rien de tel à l'époque. Une milice pouvait avoir une mitrailleuse sur trépied [D4] | **Tranché** le 2026-12-26 : la vigie, à braise (§ 5, « L'atome ») |
-| **Radio** | `HISTOIRE.md` § C et § E | Ni courant ni piles ordinaires | **Tranché** le 2026-12-26 : un poste officiel à braise, qui reçoit les chansons d'un émetteur sans personne (§ 5, « L'atome ») |
+| Quoi | Ce qu'on sait | Ce que je recommande |
+|---|---|---|
+| **Grue** du quai | Le port travaille « en tirant et en portant » ; les grands portiques datent des années 60 [C3]. Rien sur les petits quais | Ne rien refaire sur cette seule base ; ni moteur ni cabine |
+| **Rideaux de fer** des boutiques | Rien trouvé, ni pour ni contre | Ne pas en fabriquer : planches de devanture ou grille pliante `°` |
+| **Bidons** qui explosent | Fût de 200 litres en Chine vers 1959 : rien trouvé | Leur place et leur raison : `HISTOIRE.md`, règle 9 |
+| **Épaves** de bateaux dans le canal | Des milliers de bateaux-logis [C1, C2] | Les montrer hors d'usage, pour ne pas suggérer qu'on traverse (porteur : « pas de barque ») |
 
 ### Le respect du lieu
 
-Le raid réel du 3 mars 1950 a frappé la berge même où le jeu se passe, un matin, avec des bateaux coulés. L'histoire du jeu a été écrite sans le connaître, et elle y ressemble. Trois issues, au choix du porteur : ne rien changer et ne jamais citer 1950 dans le jeu (ce que fait ce fichier) ; éloigner l'histoire (bombes de nuit, ou sur une autre rive) ; ou assumer, par une ligne de dédicace hors du jeu.
-
-Même question pour la crue : celle de 1915 a fait plus de dix mille morts dans la région, et le jeu a aussi la sienne.
-
-### Ce que `HISTOIRE.md` devra suivre
-
-Rien n'y est corrigé avant l'avis du porteur : rideaux de fer (§ E), voiture, vélo d'enfant, bottes, poubelles, pompe, et le linge, que ce fichier met sur des perches de bambou `°` plutôt que sur des fils.
+Le raid réel du 3 mars 1950 a frappé la berge même où le jeu se passe, un matin, avec des bateaux coulés ; la crue de 1915 a fait plus de dix mille morts dans la région. L'histoire du jeu leur ressemble. Choix du porteur : la garder, « sans date ». Ni l'un ni l'autre n'est cité dans le jeu.
 
 ## 8. Décisions prises sans le porteur
 
@@ -496,16 +470,16 @@ Toutes réversibles : chacune tient en une ligne de ce fichier.
 
 1. **L'année des bombes** : vers 1959, après deux ans de guerre ; l'histoire du jeu quitte la vraie en 1957. Le porteur a dit « les années 50 » ; il fallait une année au plus tard pour trier les objets, et le fusil d'assaut demande 1956 au plus tôt.
 2. **Ni emblème, ni portrait, ni slogan réel**, pas même ceux qui seraient exacts pour l'époque : par respect du lieu, et parce que le jeu ne raconte pas un régime.
-3. **Les inscriptions** : des mots de métier en caractères traditionnels, relus avant fabrication ; aucune lettre latine.
-4. **Le fusil à pompe et le fusil d'assaut sont gardés**, avec leurs réserves (§ 7) : le cahier les prévoit, et ce fichier ne touche pas au cahier.
+3. **Les inscriptions** : des mots de métier en caractères traditionnels ; aucune lettre latine.
+4. **Le fusil d'assaut est gardé** comme arme de l'armée, tout neuf le jour des bombes, jamais chez un habitant.
 5. **L'orange vient du minium**, la peinture antirouille des fers du quai.
 6. **Ce qu'était chaque lieu** (§ 2) : ateliers du cuivre, maison de thé, auberge de bateliers, entrepôt de négociant.
-7. **Le raid de 1950** est cité ici comme un fait, et rien n'en est repris dans le jeu ; la proximité avec l'histoire est laissée au porteur (§ 7).
+7. **Le raid de 1950** est cité ici comme un fait, et rien n'en est repris dans le jeu ; le porteur a gardé l'histoire en le sachant (§ 7).
 8. **Pas de tour de prêteur**, bien qu'elle soit vraie : le plan et les décisions du projet l'écartent.
 
 ## Sources
 
-Lues par les agents de recherche, sauf mention « résumé » (vue seulement dans un résumé de recherche, page non ouverte). Le sceptique en a rouvert 32 (voir « Relectures »).
+Lues par les agents de recherche, sauf mention « résumé » (vue seulement dans un résumé de recherche, page non ouverte).
 
 **Bâtiments et écriture**
 - A1 — Ville de Canton, portail officiel, d'après le Guangzhou Daily, sur les arcades : https://www.gz.gov.cn/zlgz/whgz/content/post_8564096.html
@@ -576,33 +550,4 @@ Lues par les agents de recherche, sauf mention « résumé » (vue seulement dan
 **L'atome** (résumés de recherche du 2026-12-26, pages non ouvertes)
 - G1 — première pile à chaleur radioactive, laboratoire Mound, 1954, 1,8 milliwatt : https://nuke.fas.org/space/first.pdf ; https://www.osti.gov/scitech/servlets/purl/4488871
 - G2 — programme chinois, aide soviétique, réacteur de Pékin : https://ahf.nuclearmuseum.org/ahf/history/chinese-nuclear-program ; https://nuclearweaponsedproj.mit.edu/1954-1959-soviet-union-aids-china-development-its-nuclear-weapons-program
-
 - G3 — accident de Lia, Géorgie, 2001, deux sources de strontium abandonnées, sans marque : https://www-pub.iaea.org/MTCD/publications/PDF/Pub1660web-81061875.pdf ; https://en.wikipedia.org/wiki/Lia_radiological_accident
-
-## Relectures
-
-Ce que les braises font encore marcher (§ 5, 2026-12-26) : FAIL, puis PASS le même jour (détail dans `HISTOIRE.md`, « Relectures »).
-
-« L'atome » (§ 5, 2026-12-26) et les lignes qui y renvoient : FAIL le 2026-12-26, trois bloquants (détail dans `HISTOIRE.md`, « Relectures »), corrigés ; vérification limitée : PASS le 2026-12-26, mineurs sur les bidons corrigés.
-
-### Relecture 1, agent sceptique neuf, sur `b938a85` : FAIL (2026-12-25)
-
-Trois bloquants, vingt mineurs. Le sceptique a ouvert 32 adresses de la liste et lu 31 pages. Il confirme les trois temps, les 17 lieux du plan, les dates et les verdicts sur le pistolet et le fusil d'assaut.
-
-Bloquants, tous corrigés dans cette version :
-
-- **B1.** Le résumé et le § 6 donnaient pour inexistants des objets qui existaient à Canton, dont deux des trois exemples du porteur (soda, véhicules américains), ainsi que le néon, la pile, les chiffres arabes. Corrigé : § 6 coupé en deux listes, résumé réécrit, bouteille anonyme permise.
-- **B2.** Une tour de prêteur sur gages entrait dans la carte, absente du plan et contraire à une décision du projet. Corrigé : une boutique sous arcade ; la tour est écartée au § 6.
-- **B3.** Le résumé donnait pour acquis la grue à manivelle et l'absence de rideaux de fer, que le corps du texte disait non trouvés. Corrigé : rangés dans « à vérifier », avec la consigne de ne rien refaire sur cette seule base.
-
-Mineurs, corrigés : le raid de 1950 a frappé la berge même du jeu (dit, et laissé au porteur) ; la règle des enseignes attribuée au bon texte ; chiffres arabes permis sur le matériel de l'armée ; la part non sourcée du catalogue dite dans le résumé ; douze clefs de source ramenées à ce que la page dit ; la réserve sur le fusil d'assaut adoucie ; « rien trouvé » pour le fusil à pompe ; comptes internes ; la règle « un seul temps » assouplie ; dix lignes dont la raison valait partout, réécrites ou retirées ; les tags du plan, la pompe, la radio, le bambou, les atouts, le kit de mur ajoutés ; les caractères complétés (colonne « peint sur l'enseigne », 魚欄) ; la brute détachée des gens des bateaux ; les bombardements de 1937 et la divergence de 1957 ajoutés ; interdits de son ; la crue de 1915 précisée ; le minium rattaché aux fers du quai.
-
-Non vérifié par le sceptique : 18 sources non ouvertes ; les lignes `°` autres que la pompe, la torche, la pile, le néon et le soda ; la relecture des caractères par quelqu'un qui lit le chinois ; le goût (l'orange, la tourelle), qui revient au porteur.
-
-### Relecture 2, vérification limitée par un agent sceptique neuf, sur `44768c8` : PASS (2026-12-25)
-
-Les trois bloquants sont corrigés ; aucun nouveau bloquant. Vingt pages de sources nouvelles ouvertes, sept anciennes rouvertes ; les 17 lieux, les clefs de source et une trentaine de renvois contrôlés sans défaut.
-
-Quatorze mineurs nouveaux et trois restes des anciens, corrigés dans cette version sans nouvelle relecture (`WORKFLOW.md` le permet pour un document) : le résumé ne dit plus « faux » là où le corps dit « rien trouvé » ; « ce qui n'existait pas encore » devient « ce qu'on ne trouvait pas dans le quartier en 1959 », la date de la canette est corrigée ; la section de `docs/ETAT.md` alignée ; les tickets de grain différés à Canton ; le sens de lecture des enseignes marqué `°` ; les exercices de 1951 rendus à leur source ; quatre lignes ramenées à leur page (paniers à vapeur, socques, urnes, gestion mixte) ; la ligne de l'abri retirée (elle reprenait le raid réel, et le plan n'a pas de sous-sol) ; la boutique du prêteur datée de la république ; les armes de l'armée passées en face ; le bol barré sorti de l'orange (`HISTOIRE.md`, règle 6) ; le linge sur perches signalé ; la lampe allumée rendue à la session des objets ; le néon sans source marqué `°` ; la crue de 1915 soumise au porteur comme le raid.
-
-Non vérifié par ce sceptique : cinq des six pages sur le fusil d'assaut ; les lignes `°` ; les caractères par quelqu'un qui lit le chinois ; la date de la télévision à Canton ; le goût, qui revient au porteur.

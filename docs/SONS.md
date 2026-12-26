@@ -2,6 +2,15 @@
 
 Chaque son du jeu, avec sa source et sa licence, relue sur la page d'origine avant d'entrer dans le dépôt.
 
+## Règle de tri
+
+- **CC0 par défaut.** CC-BY seulement par exception, acceptée par le porteur son par son, avec une ligne de crédit dans le jeu. Jamais de licence « non commercial », « partage à l'identique » ni maison.
+- **Un doute sur l'origine écarte le son**, même affiché CC0. Préférer ceux dont l'auteur dit les avoir enregistrés ; écarter les extraits de vidéo, les sons faits à partir de ceux d'un autre et ceux dont la page a disparu. Une licence jointe à l'archive qui contredit la page l'écarte aussi.
+- **Un son n'entre que dans le même commit que sa ligne ici.** `outils/banque-son.test.ts` et `outils/mise-en-ligne.test.ts` lisent ces tableaux : ne pas en changer la forme.
+- **Banques retenues** : The Free Firearm Sound Library, OpenGameArt et Freesound en CC0. **Écartées** : Sonniss, Pixabay, ZapSplat, 99Sounds (le fichier seul ne se redistribue pas), BBC (non commercial), Mixkit (licence non lue), « The Designer's Choice » (la page et l'archive se contredisent), YouTube.
+- **Sons Freesound écartés**, page disparue : 402402, 350578, 182898, 182904, 182915.
+- **Si le jeu devient commercial**, relire la page de FSD50K : elle demande d'écrire à ses auteurs pour un usage commercial du jeu de données. Nous n'en prenons que des sons CC0.
+
 ## Tirs candidats de l'échantillon (E3)
 
 Trois enregistrements par arme, entre lesquels le porteur choisit dans l'échantillon. Tous viennent de The Free Firearm Sound Library, pris dans l'archive jointe à sa page OpenGameArt : `Prepared SFX Library.7z`, 193 954 738 octets, SHA-1 `1eed3824b14e23209a2db95c800c7954947ee6c8`, téléchargée le 2026-12-25 depuis <https://opengameart.org/sites/default/files/Prepared%20SFX%20Library.7z>. Les prises d'origine (WAV stéréo 96 kHz 24 bits) ne sont pas dans le dépôt ; `outils/blender/sons.py` refait les six fichiers à partir de l'archive.
@@ -19,9 +28,9 @@ Réserves, à dire au porteur :
 
 - **Origine.** Le site des auteurs (freefirearmsfx.com, puis une page de stillnorthmedia.com) est fermé. La phrase de licence n'a été lue que sur la page OpenGameArt, déposée le 2014-03-09 par un administrateur du site, qui cite la page d'accueil de la bibliothèque et nomme les quatre auteurs. Deux copies d'époque du site d'origine existent peut-être dans la Wayback Machine, qui a refusé les lectures automatiques : `web.archive.org/web/20140918062909/http://freefirearmsfx.com/` et `web.archive.org/web/20160913053631/http://www.stillnorthmedia.com/firearm-sound-library.html`, à ouvrir à la main. La fiche de l'Internet Archive qui porte le même nom est un dépôt d'un particulier d'avril 2026 : elle ne prouve rien.
 - **Saturation.** Dans les six tirs, des échantillons touchent le plafond avant la mise à niveau (colonne « Modifications » ; deux à quatre fois plus dans la prise d'origine en stéréo 96 kHz) : le tir a saturé le micro à l'enregistrement, comme souvent de près. Cela ne se rattrape pas et se juge à l'oreille.
-- **Ancien tir du jeu, retiré.** `src/jeu/tir.wav` venait du lot « Gunshots » de kurt : la page affiche CC0, l'origine est douteuse (`docs/recherche/sons-v1.md` § 1.3). Remplacé le 2026-12-26 par `tir-pistolet-a`, à la demande du porteur. L'historique du dépôt le contient encore.
+- **Ancien tir du jeu, retiré.** `src/jeu/tir.wav` venait du lot « Gunshots » de kurt : la page affiche CC0, l'origine est douteuse : l'auteur écrit qu'il a « trouvé » ces fichiers sur son ordinateur. Remplacé le 2026-12-26 par `tir-pistolet-a`, à la demande du porteur. L'historique du dépôt le contient encore.
 
-Écarté : le lot « gunshot-sounds » du même site, dont la page annonce CC0 mais dont le fichier joint `creativecommons.txt` dit CC-BY 3.0. Écartés aussi, pour doute sur l'origine malgré une mention CC0 : les bandes « USC Sound Effects Library » de l'Internet Archive (copies d'effets de studios de cinéma) ; détail dans `docs/recherche/sons-v1.md` § 1.3.
+Écarté : le lot « gunshot-sounds » du même site, dont la page annonce CC0 mais dont le fichier joint `creativecommons.txt` dit CC-BY 3.0. Écartés aussi, pour doute sur l'origine malgré une mention CC0 : les bandes « USC Sound Effects Library » de l'Internet Archive (copies d'effets de studios de cinéma).
 
 ## Banque de sons (page d'écoute, E3)
 
@@ -119,7 +128,9 @@ Sources, lues le 2026-12-25 : [Type 54](https://en.wikipedia.org/wiki/Type_54_pi
 
 Fusil de chasse, lu le 2026-12-26 : [article d'un connaisseur sur les fusils de chasse chinois](https://www.toutiao.com/article/6707956761887769100/), sans références ; il dit aussi que les premiers modèles copiaient des armes soviétiques et allemandes. La [chronique officielle de la province du Heilongjiang](https://www.hljszw.org.cn/home/book/info/get_id/306987.html) dirait la même chose de Qiqihar (atelier ouvert en mars 1954, 260 fusils par an, un deux-canons côte à côte abandonné en 1964) : connue par un résumé de recherche seulement, le site n'a pas répondu. Aucune des deux ne date le premier deux-canons d'avant 1960 : c'est probable, pas prouvé. Et rien ne dit qu'il s'en trouvait à Canton.
 
-À télécharger à la main (compte Freesound gratuit ; CC0 lu sur chaque page le 2026-12-25) :
+#### À télécharger à la main
+
+Il faut un compte Freesound gratuit ; CC0 lu sur chaque page le 2026-12-25.
 
 | Bruit | Page | Ce que l'auteur en dit |
 |---|---|---|

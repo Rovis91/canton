@@ -3,6 +3,7 @@
 #   "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python outils/blender/decor/fabriquer.py
 #   -- --destruction 0.9            de 0 (vieilli) à 1 (ravagé)
 #   -- --sans-lumiere --sans-sondes géométrie seule, sans recuire l'image de lumière ni les sondes (sondes : la lumière pour ce qui bouge)
+#   -- --reprendre               après un arrêt, si ni les modèles ni les poses n'ont changé. Avec --threads 4 avant --background, tient sur 16 Go
 #   -- --lumiere 4096 --passes 64 --qualite 42   finesse et compression de l'image de lumière
 # style/matieres.py doit avoir tourné avant (il écrit moyennes.json). Style : src/style/style.json. usure, teinte et obscurité ne demandent pas de relancer : la page les règle.
 #

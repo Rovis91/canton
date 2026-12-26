@@ -1,6 +1,6 @@
 // Le quartier dans une scène : il charge ce que Blender a fabriqué et le pose. Chaque modèle n'est téléchargé qu'une fois ; tout le quartier
 // part en un seul lot, où la carte graphique ne reçoit que ce qui est dans l'image. Il ne crée ni moteur, ni caméra, ni boucle : la page des
-// objets (affichage.ts) et le jeu (brancher.ts) s'en servent de la même façon. Sources : docs/recherche/objets-3d.md.
+// objets (affichage.ts) et le jeu (brancher.ts) s'en servent de la même façon. Sources : docs/recherche/bibliotheques.md, « three ».
 // three 0.188, https://threejs.org/docs/pages/BatchedMesh.html
 import * as THREE from 'three'
 import type { Quartier, Trio } from './donnees.ts'

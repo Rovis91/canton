@@ -98,7 +98,7 @@ const bloc = (type: TypePave, x: Bornes, y: Bornes, z: Bornes): Pave => ({
   taille: [x[1] - x[0], y[1] - y[0], z[1] - z[0]],
 })
 
-/** Des pavés de 4 m de côté, jamais un grand pavé d'un seul tenant sous les pieds du joueur (docs/recherche/rapier.md). */
+/** Des pavés de 4 m de côté, jamais un grand pavé d'un seul tenant sous les pieds du joueur (docs/recherche/bibliotheques.md, « Rapier »). */
 function pavage(type: TypePave, x: Bornes, y: Bornes, z: Bornes, sauf: (x: number, z: number) => boolean = () => false): Pave[] {
   const paves: Pave[] = []
   for (let a = x[0]; a < x[1]; a += GRILLE)
@@ -110,7 +110,7 @@ const DALLE: Bornes = [ETAGE - EPAISSEUR, ETAGE]
 const mur = (x: Bornes, z: Bornes, y: Bornes = [0, HAUTEUR_MUR]) => bloc('mur', x, y, z)
 const gardeCorps = (x: Bornes, z: Bornes) => bloc('garde-corps', x, [ETAGE, ETAGE + HAUTEUR_GARDE_CORPS], z)
 
-/** 26,6° : 4 m de montée sur 8 m de long (docs/recherche/rapier-constructions.md § 4). */
+/** 26,6° : 4 m de montée sur 8 m de long (docs/recherche/bibliotheques.md, « Rapier »). */
 const PENTE = Math.atan2(ETAGE, 2 * GRILLE)
 
 /** Un escalier en rampe, qui monte vers l'est du sol à l'étage, plein dessous, avec son garde-corps incliné le long du bord `bord`. */

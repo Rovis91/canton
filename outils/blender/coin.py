@@ -10,7 +10,7 @@
 #   coin.glb           traitements B et C : positions, normales, TEXCOORD_0 (au mètre), TEXCOORD_1 (lumière), COLOR_0 (occlusion)
 #   coin-lumiere.webp  lightmap 1024 × 1024 sur TEXCOORD_1
 #
-# Les cotes font foi dans src/echantillon/coin.ts ; la recette de cuisson et d'export dans docs/recherche/rendu-echantillon.md.
+# Les cotes font foi dans src/echantillon/coin.ts ; la recette de cuisson et d'export dans docs/recherche/bibliotheques.md, « Blender ».
 # Tout est écrit en cotes du jeu (x est, y haut, z sud, mètres) et converti par vers_blender() à la création des maillages.
 # Le script se contrôle lui-même à la fin (relecture des GLB, cotes des piliers, des portes et des poteaux) et s'arrête sur une erreur.
 import bpy, bmesh, json, os, random, struct, sys, time
