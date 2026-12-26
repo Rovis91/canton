@@ -367,6 +367,34 @@ test('un mur a ses bruits, une barricade et un cassable gardent les leurs ; dém
   expect(lieux()).toEqual(['demontage 3'])
 })
 
+test('une tourelle a ses bruits : posée ou déplacée, frappée, tombée ; elle tire à sa place, et une pièce déjà partie ne coupe pas le son', () => {
+  const partie = partieDePoche()
+  const emplacements = [{ nom: 'pose-1', sorte: 'tourelle', solidite: 0, volume: { centre: [7, 0.75, 0], taille: [1, 1.5, 1] } }] as unknown as Etat['emplacements']
+  notes.length = 0
+  const evenements = ['pose', 'tirTourelle', 'frappe', 'chute'].map((type) => ({ type, emplacement: 'pose-1' }) as unknown as Evenement)
+  partie.pas({ emplacements, evenements: [{ type: 'pose', emplacement: 'partie', prix: 0 }, ...evenements] })
+  expect(notes.map((n) => `${n.nom} ${n.position?.x}`)).toEqual(['tourelle-reprise 7', 'tir-assaut 7', 'tourelle-coup 7', 'tourelle-chute 7'])
+})
+
+test('le claquoir : lent sans ennemi, de plus en plus pressé quand il approche ; muet une fois la tourelle détruite, ou loin du joueur', () => {
+  const partie = partieDePoche(0.5)
+  const coups = (proche: number | null, plus = {}, x = 3) => {
+    const emplacements = [{ nom: 'pose-1', sorte: 'tourelle', solidite: 100, proche, volume: { centre: [x, 0.75, 0], taille: [1, 1.5, 1] }, ...plus }] as unknown as Etat['emplacements']
+    notes.length = 0
+    for (let n = 0; n < 60 * 10; n++) partie.pas({ emplacements })
+    return joues('tourelle-claquoir').length
+  }
+  expect(coups(null)).toBeGreaterThanOrEqual(3)
+  expect(coups(null)).toBeLessThanOrEqual(5)
+  expect(coups(40)).toBeLessThanOrEqual(5)
+  const [loin, moyen, pres] = [coups(15), coups(8), coups(2)]
+  expect(moyen).toBeGreaterThan(loin * 1.5)
+  expect(pres).toBeGreaterThan(moyen * 2)
+  expect(joues('tourelle-claquoir')[0]!.position).toEqual({ x: 3, y: 1, z: 0 })
+  expect(coups(2, { solidite: 0 })).toBe(0)
+  expect(coups(2, {}, 30)).toBe(0)
+})
+
 test('la victoire : le râle finit, un silence, puis le gong ; ni nappe ni panier ; le tir et la mort du même pas s’entendent', () => {
   const partie = partieDePoche()
   const mort = { type: 'mort', ennemi: 0, sorte: 'goule', point: [2, 0, 0], cause: 'joueur' }
@@ -600,7 +628,7 @@ test('un coup de mailloche en plein saut cache les mains : ni poulie, ni fausse 
 
 test('en panne, le son se tait avant que le jeu ne le débranche', async () => {
   const { son, contexte } = await branche()
-  son.evenement({ type: 'frappe', emplacement: 'inconnu' } as unknown as Evenement)
+  son.evenement({ type: 'allumage', bidon: 'inconnu' } as unknown as Evenement)
   expect(() => son.image(image())).toThrow()
   expect(contexte.suspend).toHaveBeenCalled()
 })

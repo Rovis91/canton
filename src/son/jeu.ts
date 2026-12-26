@@ -17,14 +17,21 @@ const RECHARGES: Record<NomArme, NomSon> = { pistolet: 'recharge-pistolet', chas
 const TIMBRES: Record<string, { vitesse: number; plus: number }> = { goule: { vitesse: 1, plus: 0 }, brute: { vitesse: 0.75, plus: 3 }, sprinteuse: { vitesse: 1.2, plus: 0 } }
 /** Secondes entre deux souffles, au moins et au plus. La sprinteuse halète presque sans arrêt : elle est sur toi en trois secondes. */
 const REPIT = { goule: [4, 7], sprinteuse: [2.6, 3.2] } as const
+/** Ce qu'on pose et qui n'a pas le bruit du bois d'une barricade ou d'un cassable. */
+const SIENS: Partial<Record<string, Record<'frappe' | 'chute' | 'pose', NomSon>>> = {
+  mur: { frappe: 'mur-coup', chute: 'mur-casse', pose: 'mur-pose' },
+  tourelle: { frappe: 'tourelle-coup', chute: 'tourelle-chute', pose: 'tourelle-reprise' },
+}
+/** Le claquoir d'une tourelle : secondes entre deux coups, l'ennemi le plus proche à ces mètres ou moins, et à ces mètres ou plus. Entre les deux, en proportion. */
+const CLAQUOIR = { presse: { secondes: 0.2, metres: 2 }, lent: { secondes: 2.5, metres: 20 } }
 const TEL_QUEL = { vitesse: 1, plus: 0 }
 const YEUX = 1.6
 /** Au-delà, en un pas, on n'a pas marché : on a été replacé. */
 const SAUT = 1
 /** Pas sans toucher le sol à partir desquels la réception s'entend. */
 const EN_LAIR = 10
-/** Mètres au-delà desquels le souffle et les pas d'un ennemi passent sous le vent : ils prendraient pour rien une des douze voix. */
-const [SOUFFLE_AU_PLUS, PAS_AU_PLUS] = [40, 30]
+/** Mètres au-delà desquels le souffle et les pas d'un ennemi, et le claquoir d'une tourelle, passent sous le vent : ils prendraient pour rien une des douze voix. */
+const [SOUFFLE_AU_PLUS, PAS_AU_PLUS, CLAQUOIR_AU_PLUS] = [40, 30, 20]
 /** Secondes entre la mort et le bruit du corps, tant que la chute calculée ne donne pas son premier contact. */
 const CHUTE = 0.5
 /** Secondes entre la fin d'une vague et le panier posé : l'attente, puis la chaîne. */
@@ -59,6 +66,8 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
   /** Les grenades qui ont quitté la main, et le pas où le panier touche le sol. */
   let lancees = new Set<number>()
   let panierEnBas = 0
+  /** Par tourelle : le pas de son dernier coup de claquoir, et l'écart du prochain à la cadence, qui n'est pas celle d'une horloge. */
+  let claquoirs = new Map<string, { au: number; ecart: number }>()
   let ici: Endroit = DEHORS
   let murs: Pave[] = []
   let eaux: Pave[] = []
@@ -74,6 +83,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
     eau = poulie = gong = undefined
     lancees = new Set()
     panierEnBas = 0
+    claquoirs = new Map()
     murs = decor.paves.filter((p) => ['mur', 'dalle', 'travee'].includes(p.type) && !p.pente && !p.penteNord)
     eaux = (decor.dessin ?? decor.paves).filter((p) => p.type === 'eau')
     moteur.fond(true)
@@ -99,9 +109,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
         const degage = !murs.some((mur) => (distanceAuRayon([oreilles.x, oreilles.y, oreilles.z], ligne, mur) ?? 1) < 1)
         return { position, endroit: endroit(decor, sx, sp, sz) ?? ici, degage } satisfies Lecture
       }
-      const estMur = (nom: string) => etat.emplacements.find((e) => e.nom === nom)?.sorte === 'mur'
       const auVolume = ({ centre, taille }: Volume) => depuis(centre[0], centre[1] - taille[1] / 2, centre[2])
-      const surEmplacement = (nom: string) => auVolume(etat.emplacements.find((e) => e.nom === nom)!.volume)
 
       // Le joueur : ses pas, et ses pieds qui retombent.
       const metres = Math.hypot(x - joueur.x, z - joueur.z)
@@ -161,12 +169,20 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
           if (e.touche === 'cassable') moteur.jouer('barricade-coup', { plus: -4 })
         }
         else if (e.type === 'prime') moteur.jouer('vague-fin')
-        else if (e.type === 'frappe') moteur.jouer(estMur(e.emplacement) ? 'mur-coup' : 'barricade-coup', surEmplacement(e.emplacement))
-        else if (e.type === 'chute') moteur.jouer(estMur(e.emplacement) ? 'mur-casse' : 'barricade-casse', surEmplacement(e.emplacement))
         else if (e.type === 'demontage') moteur.jouer('demontage', auVolume(e.volume))
-        else if (e.type === 'pose' && estMur(e.emplacement)) moteur.jouer('mur-pose', surEmplacement(e.emplacement))
-        // Une planche qu'on met en place : le même bois, moins fort.
-        else if (e.type === 'pose' || e.type === 'reparation') moteur.jouer('barricade-coup', { ...surEmplacement(e.emplacement), plus: -6, vitesse: 1.2 })
+        else if (e.type === 'frappe' || e.type === 'chute' || e.type === 'pose' || e.type === 'reparation' || e.type === 'tirTourelle') {
+          const piece = etat.emplacements.find((p) => p.nom === e.emplacement)
+          // Posée puis enlevée dans la même image : on ne sait plus où.
+          if (!piece) continue
+          const la = auVolume(piece.volume)
+          const sien = e.type === 'reparation' || e.type === 'tirTourelle' ? undefined : SIENS[piece.sorte ?? '']?.[e.type]
+          if (e.type === 'tirTourelle') moteur.jouer('tir-assaut', la)
+          else if (sien) moteur.jouer(sien, la)
+          else if (e.type === 'frappe') moteur.jouer('barricade-coup', la)
+          else if (e.type === 'chute') moteur.jouer('barricade-casse', la)
+          // Une planche qu'on met en place : le même bois, moins fort.
+          else moteur.jouer('barricade-coup', { ...la, plus: -6, vitesse: 1.2 })
+        }
         else if (e.type === 'allumage') {
           const bidon = etat.bidons.find((b) => b.nom === e.bidon)!
           meches.set(e.bidon, moteur.jouer('bidon-meche', depuis(bidon.x, bidon.pieds, bidon.z)))
@@ -242,6 +258,18 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
         suivi.avant = ennemi
       }
       ennemis = vus
+
+      // Le claquoir des tourelles debout : lent au repos, pressé quand un ennemi approche.
+      for (const { nom, sorte, solidite, proche, volume } of etat.emplacements) {
+        if (sorte !== 'tourelle' || solidite <= 0) continue
+        const { presse, lent } = CLAQUOIR
+        const part = Math.min(Math.max(((proche ?? Infinity) - presse.metres) / (lent.metres - presse.metres), 0), 1)
+        const claquoir = claquoirs.get(nom) ?? { au: etat.pas, ecart: 1 }
+        claquoirs.set(nom, claquoir)
+        if ((etat.pas - claquoir.au) * PAS < (presse.secondes + part * (lent.secondes - presse.secondes)) * claquoir.ecart) continue
+        claquoirs.set(nom, { au: etat.pas, ecart: 0.6 + 0.8 * hasard() })
+        if (Math.hypot(volume.centre[0] - x, volume.centre[2] - z) < CLAQUOIR_AU_PLUS) moteur.jouer('tourelle-claquoir', auVolume(volume))
+      }
 
       // L'eau : une seule voix, au bord le plus proche.
       if (eaux.length) {
