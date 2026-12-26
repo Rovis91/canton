@@ -52,6 +52,8 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
     return m
   }
 
+  const tacheDeKit = creerOmbre()
+
   // --- Les emplacements ------------------------------------------------------------------------------------------------------------
   /** Met un groupe à la place d'un volume, étiré à sa largeur. */
   const placer = (groupe: THREE.Group, { centre, taille, lacet = 0 }: Volume, sorte: keyof typeof ETATS) => {
@@ -66,7 +68,7 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
     const etats = ETATS[sorte].map((modele) => exemplaire(modele))
     groupe.add(...etats)
     if (sorte === 'barricade' || sorte === 'mur') {
-      const tache = creerOmbre() // sans elle, un kit posé flotte
+      const tache = tacheDeKit.clone() // sans elle, un kit posé flotte
       tache.scale.set(3.8, tache.scale.y, 1.5)
       groupe.add(tache)
     }
@@ -180,12 +182,14 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
           const quoi = rang === 2 && e.montre >= 0 && e.sorte !== 'tas' ? e.etats[e.montre]! : null
           e.chute = quoi ? { quoi, t: 0 } : null
           e.montre = rang
-          for (const [k, m] of e.etats.entries()) [m.visible, m.rotation.x] = [k === rang || m === quoi, 0]
+          for (const [k, m] of e.etats.entries()) [m.visible, m.rotation.x, m.position.y] = [k === rang || m === quoi, 0, 0]
         }
         if (e.chute) {
           e.chute.t += dt / CHUTE
-          e.chute.quoi.rotation.x = (Math.PI / 2) * Math.min(1, e.chute.t) ** 2
-          if (e.chute.t >= 1) [e.chute.quoi.visible, e.chute.quoi.rotation.x, e.chute] = [false, 0, null]
+          const { quoi } = e.chute
+          quoi.rotation.x = (Math.PI / 2) * Math.min(1, e.chute.t) ** 2
+          quoi.position.y = (MOBILES.objets[quoi.name]!.volumes[0]!.taille[2] / 2) * Math.sin(quoi.rotation.x) // il bascule sur son arête, sans s'enfoncer
+          if (e.chute.t >= 1) [quoi.visible, quoi.rotation.x, quoi.position.y, e.chute] = [false, 0, 0, null]
         }
         // Frappé, il tremble.
         const debout = e.etats[rang]

@@ -18,9 +18,10 @@ def planche(r, x0, x1, y, z, l, e, cle, dy=0.0):
     latte(r.avec(ton=r.ton + 0.34 * (bruit(cle, 't') - 0.5)), (x0, y - dy, z), (x1, y + dy, z), l, e)
 
 
-def rompue(r, x0, x1, y, z, l, e, cle):
-    """Ce qui reste d'une planche cassée : le moignon part de x0 vers x1, le bois a filé en échardes inégales."""
-    q = r.place(x0, y, z, rz=(4 * bruit(cle, 'i') - 2) + (-90 if x1 > x0 else 90), ton=r.ton + 0.34 * (bruit(cle, 't') - 0.5))
+def rompue(r, x0, x1, y, z, l, e, cle, jeu=4):
+    """Ce qui reste d'une planche cassée : le moignon part de x0 vers x1, le bois a filé en échardes inégales.
+    jeu : ce qu'il penche, en degrés ; 0 là où il mordrait dans le plan de la planche voisine."""
+    q = r.place(x0, y, z, rz=jeu * (bruit(cle, 'i') - 0.5) + (-90 if x1 > x0 else 90), ton=r.ton + 0.34 * (bruit(cle, 't') - 0.5))
     L, h, n = abs(x1 - x0), e / 2, 4
     q.boite(-l / 2, l / 2, 0, L, -h, h, 'frgdb', long='y')
     for k in range(n):
@@ -41,7 +42,7 @@ def une_barricade(nom, casse):
         b.place(x, 0.09, 0, rz=0.8 * (bruit('po', s) - 0.5), ton=TON_NEUF - 0.05).boite(-0.06, 0.06, 0, 2.86, -0.06, 0.06, 'frgdh', long='y')
         b.place(x).bloc(-0.07, 0.07, 0, 0.10, -0.20, 0.20, 0.01, 'frgdh')
         for w in (-1, 1):                                    # les jambes, de la semelle au poteau
-            latte(b, (x + 0.085 * s, 0.10, w * 0.17), (x + 0.085 * s, 0.62, w * 0.02), 0.08, 0.035)
+            latte(b, (x + 0.085 * w, 0.10, w * 0.17), (x + 0.085 * w, 0.62, w * 0.02), 0.08, 0.035)
     for j in range(7):
         n = lambda q: bruit('barricade', j, q)
         y, z, l, dy = 0.30 + 0.405 * j, 0.077 * (1 if j % 2 else -1), 0.235 + 0.05 * n('l'), 0.045 * (n('d') - 0.5)
@@ -76,11 +77,11 @@ def barricade_detruite(d):
         q = b.place(s * 1.02, 0, 0, ry=14 * s)
         q.bloc(-0.07, 0.07, 0, 0.10, -0.20, 0.20, 0.01, 'frgdh')
     for s in (-1, 1):                                        # les poteaux, couchés l'un sur l'autre
-        b.place(-0.75 + 0.5 * s, 0.06 + 0.05 * (s > 0), 0.18 * s, ry=24 * s - 8, ton=TON_NEUF - 0.05).boite(0, 1.5, -0.06, 0.06, -0.06, 0.06, 'frgdhb')
+        b.place(-0.75 + 0.5 * s, 0.06 + 0.05 * (s > 0), 0.14 * s, ry=9 * s - 3, ton=TON_NEUF - 0.05).boite(0, 1.5, -0.06, 0.06, -0.06, 0.06, 'frgdhb')
     for k in range(11):
         n = lambda q: bruit('bad', k, q)
         l = 0.35 + 1.3 * n('l') ** 1.4
-        q = b.place(-1.0 + 2.0 * n('x'), 0.018 + 0.026 * (k % 4), 0.9 * (n('z') - 0.5), ry=180 * n('r'), rx=-90 + 2 * n('i'), ton=TON_NEUF - 0.08 + 0.16 * n('t'))
+        q = b.place(-1.0 + 2.0 * n('x'), 0.018 + 0.026 * (k % 4), 0.5 * (n('z') - 0.5), ry=90 + 50 * (n('r') - 0.5), rx=-90 + 2 * n('i'), ton=TON_NEUF - 0.08 + 0.16 * n('t'))
         debout(q, -0.12, 0.12, -l / 2, l / 2, 0, 0.032, 0.2 * n('h'), 0.14 * n('b'))
     return o
 
@@ -110,17 +111,17 @@ def un_mur(nom, casse):
             y, l, e = h * (j + 0.5), h - 0.012 - 0.012 * bruit(nom[:3], s, j, 'l'), 0.05
             cotes = [c for r, c in trous[s] if r == j]
             if not cotes:
-                planche(b, -1.495 + 0.02 * bruit(s, j, 'a'), 1.495 - 0.02 * bruit(s, j, 'c'), y, s * 0.125, l, e, ('mur', s, j))
+                planche(b, -1.5, 1.5, y, s * 0.125, l, e, ('mur', s, j))
             for c in cotes:                                  # elle a cédé d'un côté du montant : un moignon au bout, le reste tient
-                rompue(b, -c * 1.49, c * 0.12, y, s * 0.125, l, e, ('mr', s, j))
-                rompue(b, c * 1.49, c * 1.12, y, s * 0.125, l, e, ('mm', s, j))
+                rompue(b, -c * 1.5, c * 0.12, y, s * 0.125, l, e, ('mr', s, j), 0)
+                rompue(b, c * 1.5, c * 1.12, y, s * 0.125, l, e, ('mm', s, j), 0)
                 remblai(b, min(c * 0.10, c * 1.2), max(c * 0.10, c * 1.2), y - h / 2, y + h / 2, s * 0.09, ('re', s, j))
         for x in (-1.24, 0, 1.24):                           # les montants, et leurs chevilles
             b.place(x, 0, s * 0.169, ton=TON_NEUF - 0.10).boite(-0.075, 0.075, 0, 2.97, -0.019, 0.019, 'frgdh', long='y')
             for j in range(N):
                 b.place(x + 0.03 * (-1) ** j, h * (j + 0.5), s * 0.188, rx=90 * s, ton=TON_NEUF - 0.16).tour([(0.017, 0), (0.015, 0.012), (0, 0.013)], 6)
-    for s in (-1, 1):                                        # les bouts, fermés par des planches debout
-        b.place(s * 1.475, ton=TON_NEUF - 0.07).boite(-0.02, 0.02, 0, 2.90, -0.10, 0.10, 'gdh', long='y')
+    for s in (-1, 1):                                        # les bouts, fermés par des planches debout : deux murs côte à côte se touchent, sans jour
+        b.place(s * 1.478, ton=TON_NEUF - 0.07).boite(-0.022, 0.022, 0, 2.92, -0.098, 0.098, 'frgdh', long='y')
     t = b.avec(mat='vase', teinte='brun', ton=0.34, usure=0.5)      # le dessus : la terre tassée, des briques prises dedans
     t.nappe(lambda a, c: (-1.455 + 2.91 * a, 2.87 + 0.07 * bruit('cr', round(a * 14), round(c * 2)) * (0 < a < 1), 0.105 - 0.21 * c), 14, 2, 2.91, 0.21)
     for k in range(9):
@@ -138,14 +139,14 @@ def mur_detruit(d):
     """La terre étalée, les briques et les planches tombées dessus : on y marche."""
     o = Objet('mur-detruit', d, NEUF)
     b = Rep(o, mat='bois', teinte='sciage', mousse=0.0, ton=TON_NEUF - 0.04)
-    tas(b.avec(mat='vase', teinte='brun', ton=0.34, usure=0.5), 3.0, 1.5, 0.17, 'md', 20, 5)
+    tas(b.avec(mat='vase', teinte='brun', ton=0.34, usure=0.5), 3.0, 1.4, 0.17, 'md', 20, 5)
     for k in range(22):
         a, r = TAU * bruit('ma', k), math.sqrt(bruit('mr', k))
-        eclat(b.avec(**BRIQUE).place(1.4 * r * math.cos(a), 0.03 + 0.10 * (1 - r), 0.72 * r * math.sin(a), ry=180 * bruit('mb', k), rz=16 * (bruit('mc', k) - 0.5)), 0.15 + 0.09 * bruit('me', k), 0.07, 0.11, ('md', k))
+        eclat(b.avec(**BRIQUE).place(1.4 * r * math.cos(a), 0.03 + 0.10 * (1 - r), 0.48 * r * math.sin(a), ry=180 * bruit('mb', k), rz=16 * (bruit('mc', k) - 0.5)), 0.15 + 0.09 * bruit('me', k), 0.07, 0.11, ('md', k))
     for k in range(10):
         n = lambda q: bruit('mdp', k, q)
         l = 0.5 + 1.2 * n('l')
-        q = b.place(-0.95 + 1.9 * n('x'), 0.07 + 0.022 * (k % 4), 0.7 * (n('z') - 0.5), ry=180 * n('r'), rx=-90 + 5 * (n('i') - 0.5), ton=TON_NEUF - 0.12 + 0.16 * n('t'))
+        q = b.place(-0.95 + 1.9 * n('x'), 0.07 + 0.022 * (k % 4), 0.4 * (n('z') - 0.5), ry=90 + 50 * (n('r') - 0.5), rx=-90 + 5 * (n('i') - 0.5), ton=TON_NEUF - 0.12 + 0.16 * n('t'))
         debout(q, -0.13, 0.13, -l / 2, l / 2, 0, 0.05, 0.16 * n('h'), 0.12 * n('b'))
     return o
 
