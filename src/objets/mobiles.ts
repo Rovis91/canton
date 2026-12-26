@@ -12,6 +12,7 @@ import urlCreux from './modeles/mobiles.webp'
 import { battre, monterVigie } from './vigie.ts'
 import { chargerCommun, pasUv, QUARTIER, trouver } from './quartier.ts'
 import { chargerLumiere } from '../style/images.ts'
+import { creerOmbresAuSoleil } from './soleil.ts'
 import { creerFantome, creerMatiere, creerOmbre, reglages } from '../style/matiere.ts'
 
 export const MOBILES = donneesMobiles as unknown as { objets: Record<string, { triangles: number; volumes: VolumeSimple[] }>; fiches: Fiche[]; vigie: { pieces: Record<string, Trio>; bouche: Trio } }
@@ -84,6 +85,11 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
   const emplacements = Object.entries(decor.emplacements ?? {}).map(([nom, volume], rang) => emplacer(nom, volume, rang))
   /** Au-delà : les barricades que le joueur a posées pendant cette partie. */
   const DU_DECOR = emplacements.length
+  const ombrer = creerOmbresAuSoleil(moteur)
+  ombrer(emplacements.map((e) => e.etats[0]!)) // le programme et l'image sont prêts avant la partie
+  /** Une pièce est arrivée, partie, abîmée ou déplacée : son ombre au soleil est à refaire. */
+  let aOmbrer = true
+  moteur.domElement.addEventListener('webglcontextrestored', () => void (aOmbrer = true)) // l'image revient vide : tout serait à l'ombre
   /** Ce qu'il a en main, monté d'avance : le sortir ne fige pas l'image. */
   const fantome = creerFantome()
   const enMain = new THREE.Group()
@@ -172,6 +178,7 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
       sonne = DUREE_BALANCE
       for (const { groupe } of emplacements.splice(DU_DECOR)) groupe.removeFromParent()
       for (const e of emplacements) [e.montre, e.chute] = [-1, null]
+      aOmbrer = true
     },
     /** On vient de frapper le gong : son disque recule et se balance. */
     sonner() {
@@ -194,9 +201,12 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
       const secondes = DEPART_DE_L_HEURE + Math.floor(heure) // d'un trait à la fois
       for (const [i, tour] of [43200, 3600, 60].entries()) aiguilles[i]!.rotation.z = -2 * Math.PI * ((secondes / tour) % 1)
       disque.rotation.x = 0.24 * (1 - sonne / DUREE_BALANCE) ** 2 * Math.sin(sonne * 7) + 0.006 * Math.sin(sonne * 260) * Math.max(0, 1 - sonne)
-      for (const { nom, posee, volume, sorte } of etat.emplacements) if (posee && !emplacements.some((e) => e.nom === nom)) emplacements.push(emplacer(nom, volume, 0, sorte))
+      for (const { nom, posee, volume, sorte } of etat.emplacements) if (posee && !emplacements.some((e) => e.nom === nom)) emplacements.push(emplacer(nom, volume, 0, sorte)) // son premier état la fera ombrer
       // Démontée, une pièce posée quitte l'état : elle s'en va sans chute ni restes. Détruite, elle y reste, vide.
-      for (let i = emplacements.length - 1; i >= DU_DECOR; i--) if (!etat.emplacements.some((x) => x.nom === emplacements[i]!.nom)) emplacements.splice(i, 1)[0]!.groupe.removeFromParent()
+      for (let i = emplacements.length - 1; i >= DU_DECOR; i--) if (!etat.emplacements.some((x) => x.nom === emplacements[i]!.nom)) {
+        emplacements.splice(i, 1)[0]!.groupe.removeFromParent()
+        aOmbrer = true
+      }
       enMain.visible = !!etat.apercu
       if (etat.apercu) {
         const { sorte, volume } = etat.apercu
@@ -212,6 +222,7 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
           const quoi = rang === 2 && e.montre >= 0 && e.sorte !== 'tas' ? e.etats[e.montre]! : null
           e.chute = quoi ? { quoi, t: 0 } : null
           e.montre = rang
+          aOmbrer = true
           for (const [k, m] of e.etats.entries()) [m.visible, m.rotation.x, m.position.y] = [k === rang || m === quoi, 0, 0]
         }
         if (e.chute) {
@@ -222,13 +233,18 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
           if (e.chute.t >= 1) [quoi.visible, quoi.rotation.x, quoi.position.y, e.chute] = [false, 0, 0, null]
         }
         if (lu && e.vigies.length) {
+          const { position: { x, y, z }, rotation } = e.groupe, cap = rotation.y
           placer(e.groupe, lu.volume, e.sorte) // elle se déplace entre deux vagues
+          const { position: ici } = e.groupe
+          aOmbrer ||= ici.x !== x || ici.y !== y || ici.z !== z || rotation.y !== cap
           for (const v of e.vigies) battre(v, lu, e.groupe.rotation.y, dt)
         }
         // Frappé, il tremble.
         const debout = e.etats[rang]
         if (debout && rang < 2) debout.position.z = lu?.touche ? 0.035 * Math.sin(temps * 90) : 0
       }
+      if (aOmbrer) ombrer(emplacements.flatMap((e) => (e.montre < 2 ? [e.etats[e.montre]!] : [])))
+      aOmbrer = false
       for (const b of bidons) {
         const lu = etat.bidons.find((x) => x.nom === b.nom)?.etat ?? 'explose'
         for (const [nom, m] of Object.entries(b.etats)) m.visible = nom === lu

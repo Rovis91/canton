@@ -25,7 +25,7 @@ const dessin = new Proxy({}, { get: (_, k) => (k === 'createRadialGradient' ? ()
 vi.stubGlobal('document', { createElement: () => ({ getContext: () => dessin }) })
 const moteur = {
   capabilities: { getMaxAnisotropy: () => 4 }, coordinateSystem: THREE.WebGLCoordinateSystem, compileAsync: async () => {}, getContext: () => ({ depthRange() {} }),
-  render() {}, getRenderTarget: () => null, setRenderTarget() {}, getDrawingBufferSize: (v: THREE.Vector2) => v.set(1000, 800),
+  domElement: { addEventListener() {} }, render() {}, getRenderTarget: () => null, setRenderTarget() {}, getDrawingBufferSize: (v: THREE.Vector2) => v.set(1000, 800),
 } as unknown as THREE.WebGLRenderer
 
 let depart: Etat
@@ -128,6 +128,28 @@ test('l’horloge part de sept heures et quart à chaque partie, et sa grande ai
   module.nouvellePartie!()
   montrer(module, depart, 1)
   expect(tours()).toEqual([0.6042, 0.25, 0])
+}, 60_000)
+
+test('l’ombre au soleil : refaite quand une pièce arrive, se pose, tombe ou s’en va, et jamais autrement', async () => {
+  const { monter } = await monde()
+  const module = await monter()
+  const prises: number[] = []
+  const dessiner = vi.spyOn(moteur, 'render').mockImplementation((scene) => {
+    if ((scene as THREE.Scene).overrideMaterial) prises.push(scene.children.length)
+  })
+  const mur = { nom: 'pose-1', sorte: 'mur' as const, volume: { centre: [60, 1.5, 12], taille: [3, 3, 0.4], lacet: 0.4 } satisfies Volume, solidite: 100, etat: 'intacte' as const, touche: false, posee: true as const }
+  const avec = (etat: 'intacte' | 'abimee' | 'vide'): Etat => ({ ...depart, emplacements: [...depart.emplacements, { ...mur, etat }] })
+  const n = depart.emplacements.length
+  const faites = () => prises.splice(0)
+  for (const etat of [depart, avec('intacte'), avec('abimee'), avec('vide'), depart]) montrer(module, etat, 30)
+  expect(faites()).toEqual([n, n + 1, n + 1, n, n])
+  module.nouvellePartie!()
+  montrer(module, depart, 30)
+  expect(faites()).toEqual([n])
+  // La tourelle compte plusieurs morceaux ; déplacée, haussée ou tournée, son ombre la suit.
+  for (const [y, lacet] of [[0.75, 0], [1.65, 0], [1.65, 0.4]] as const) montrer(module, { ...depart, emplacements: [...depart.emplacements, { ...mur, sorte: 'tourelle', volume: { centre: [60, y, 12], taille: [1, 1.5, 1], lacet } }] } as unknown as Etat, 30)
+  expect(faites()).toEqual(Array(3).fill(n + 4))
+  dessiner.mockRestore()
 }, 60_000)
 
 test('la vigie : elle regarde où la partie le dit, son claquoir presse quand on approche, elle se déplace, et détruite elle ne laisse que ses restes', async () => {
