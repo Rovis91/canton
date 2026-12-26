@@ -5,7 +5,7 @@ import type { Article, Atout } from '../partie/achats.ts'
 import { ARMES } from '../partie/arme.ts'
 import { JOUEUR, PAS, type Etat, type Evenement } from '../partie/partie.ts'
 import { RIEN, defiler, geste, refus, type Demande, type Geste, type Ligne } from './commande.ts'
-import { GILET, GOURDE, PANIER, PIECE, PLANCHES, SCEAU, batons, boite, brosse, cadre, cartouche, caseACocher, zh } from './dessin.ts'
+import { GILET, GOURDE, PANIER, PIECE, GRENADE, PLANCHES, SCEAU, batons, boite, brosse, cadre, cartouche, caseACocher, zh } from './dessin.ts'
 import './style.css'
 import { EFFETS, NOMS, PRODUITS, TOUCHES, chiffresChinois, nombre } from './textes.ts'
 
@@ -363,7 +363,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   })
   // Finie, elle s’en va : cachée, elle se rejouerait au retour de la pause.
   $('.annonce').addEventListener('animationend', () => $('.annonce').replaceChildren())
-  function dessinerJeu({ vie, vieMax, armure, argent, arme, kits, atouts }: Etat) {
+  function dessinerJeu({ vie, vieMax, armure, argent, arme, kits, atouts, reserveDeGrenades }: Etat & { /** Absente tant que les grenades ne sont pas dans la partie (#67). */ reserveDeGrenades?: number }) {
     const pleins = Math.ceil((vie / vieMax) * 10)
     siChange('batons', String(pleins), () => {
       $('.vie').innerHTML = batons(10, pleins, 72, 26)
@@ -387,8 +387,8 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     })
     compteur('chargeur', `${recharge ? '…' : balles}<small> / ${reserve === Infinity ? '∞' : reserve}</small>`, recharge ? 'Rechargement' : `${NOMS[nom]} : ${balles} balles`)
     siChange('vide', String(!recharge && balles === 0), () => $('.coin.droit').classList.toggle('vide', !recharge && balles === 0))
-    siChange('avoirs', JSON.stringify([kits, atouts]), () => {
-      $('.avoirs').innerHTML = `${atouts.map((a) => `<span class="atout" role="img" aria-label="${NOMS[a]}" title="${NOMS[a]}">${zh(SCEAUX[a])}</span>`).join('')}${kits ? `<span class="kits" role="img" aria-label="Kits : ${kits}">${PLANCHES}<b>${kits}</b></span>` : ''}`
+    siChange('avoirs', JSON.stringify([kits, atouts, reserveDeGrenades]), () => {
+      $('.avoirs').innerHTML = `${atouts.map((a) => `<span class="atout" role="img" aria-label="${NOMS[a]}" title="${NOMS[a]}">${zh(SCEAUX[a])}</span>`).join('')}${kits ? `<span class="kits" role="img" aria-label="Kits : ${kits}">${PLANCHES}<b>${kits}</b></span>` : ''}${reserveDeGrenades ? `<span class="kits" role="img" aria-label="Grenades : ${reserveDeGrenades}">${GRENADE}<b>${reserveDeGrenades}</b></span>` : ''}`
     })
   }
 
