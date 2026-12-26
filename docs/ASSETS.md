@@ -19,6 +19,11 @@ Pages de licence relues : <https://docs.ambientcg.com/license/> et <https://poly
 ## Objets 3D (issue #40)
 
 Aucun fichier venu d'ailleurs. Les images de matière (`src/style/images/`), les modèles et les images de lumière (`src/objets/modeles/`) sont calculés par les scripts de `outils/blender/style/` et `outils/blender/decor/`, sans photo ni modèle de départ. Il en va de même des trois armes (`armes.glb`, `armes.webp`) : formes redessinées d'après des cotes publiées (liens dans `recherche/objets-epoque-canton.md`), sans marque ni emblème. Il en va de même de ce qui change en jeu (`mobiles.glb`, `mobiles.webp`), des mains du joueur (`mains.glb`, `mains.webp`) et des enseignes, avis et marques murales (`papiers.webp`) : `mobiles.py`, `mains.py` et `papiers.py`, création propre. Les caractères de `papiers.webp` sont tracés avec des polices de Windows (Microsoft JhengHei, SimSun), dont aucune n'est dans le dépôt ; mots à faire relire par quelqu'un qui lit le chinois avant publication.
+
+## Images de l'interface (issue #59)
+
+Aucun fichier venu d'ailleurs. Les papiers, écailles et gravures de `src/interface/images/` sont calculés par les scripts de `outils/blender/` (`tirage.py`, `personnages.py`, `alleger.py`), à partir des modèles du jeu.
+
 ## Animations des goules : sources examinées le 2026-12-26
 
 Demande du porteur : partir d'animations existantes à reporter sur le squelette des goules. Retenu : Mesh2Motion, quinze fichiers (tableau suivant, puis les sources examinées).

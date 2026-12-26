@@ -1,10 +1,11 @@
 // Le jeu dans le navigateur : donne les commandes du clavier et de la souris à la partie, et l'affiche.
 import { Timer } from 'three'
-import { type Article, type PointDAchat } from '../partie/achats.ts'
-import type { NomArme } from '../partie/arme.ts'
+import { creerInterface, type Reglages } from '../interface/interface.ts'
+import { NOMS } from '../interface/textes.ts'
+import type { Article } from '../partie/achats.ts'
 import { DECORS, DECOR_DU_JEU } from '../partie/decors.ts'
 import type { NomDifficulte } from '../partie/difficulte.ts'
-import { COMMANDES_NEUTRES, PAS, creerPartie, type Etat, type EtatArticle, type Partie } from '../partie/partie.ts'
+import { COMMANDES_NEUTRES, PAS, creerPartie, type Etat, type Partie } from '../partie/partie.ts'
 import type { Tetes } from '../partie/zones.ts'
 import { creerRobot, type Robot } from '../partie/robot.ts'
 import { ROBOTS, creerRobotJoueur, type RobotJoueur } from '../partie/robots.ts'
@@ -14,19 +15,13 @@ import { pasAJouer, sousGarde } from './horloge.ts'
 import { journalDuJeu, lireJournaux, rangerJournal, type Images } from './journaux.ts'
 import { RETARD_MS, compterImages, creerVeille, partieDeMesure, texteMesure } from './mesure.ts'
 import { chargerModules, creerAppel } from './modules.ts'
-import { CHIFFRES, TOUCHES, commandeChiffre, commandeDuTicket, commandesClavier, rangDeMolette, tourner, type Vue } from './touches.ts'
+import { CHIFFRES, TOUCHES, commandeChiffre, commandesClavier, rangDeMolette, tourner, type Vue } from './touches.ts'
 
 /** Le décor où le jeu se joue, et ses préréglages de difficulté. */
 const { decor, difficultes: DIFFICULTES } = DECORS[DECOR_DU_JEU]
 const DANS = decor.aLEcran?.dans ?? decor.nom ?? 'le décor'
 const element = <T extends HTMLElement>(id: string) => document.querySelector<T>(`#${id}`)!
 const canvas = element<HTMLCanvasElement>('scene')
-const panneau = element('panneau')
-const bouton = element<HTMLButtonElement>('jouer')
-const curseur = element<HTMLInputElement>('sensibilite')
-const curseurVolume = element<HTMLInputElement>('volume')
-const choix = element<HTMLFieldSetElement>('difficulte')
-
 // `?robot` dans l'adresse : le robot joue le circuit du décor, vu par ses yeux, sans la souris. `?robot=econome`, `campeur`
 // ou `coureur` : ce robot joue une partie entière, celle de graine 1, jusqu'à l'écran de fin. `&vitesse=8` (ou `?robot=8` pour
 // le circuit) le fait jouer huit fois plus vite, pour les vérifications de l'agent.
@@ -39,7 +34,7 @@ const robot = parametreRobot === null || nomRobot ? null : creerRobot(decor.circ
 let robotJoueur: RobotJoueur | null = null
 
 // Réglages retenus d'une fois sur l'autre dans le navigateur ; au premier lancement, la difficulté B.
-const reglages: { sensibilite: number; volume: number; difficulte: NomDifficulte; legere: boolean } = { sensibilite: 1, volume: 0.8, difficulte: 'B', legere: false }
+const reglages: Reglages & { difficulte: NomDifficulte } = { sensibilite: 1, volume: 0.8, difficulte: 'B', legere: false }
 try {
   // Seules les valeurs attendues sont reprises : une valeur abîmée dans le navigateur ne doit pas bloquer le jeu.
   const retenus = JSON.parse(localStorage.getItem('canton') ?? '{}') ?? {}
@@ -88,10 +83,35 @@ async function creerLaPartie() {
   return creerPartie(robot ? { decor, ennemis: [] } : { decor, graine, difficulte: DIFFICULTES[reglages.difficulte], ...identite, depart: departDe(ouverture, decor) })
 }
 
+/** Le décor et les modules sont chargés : un réglage changé avant attend la fin du chargement. */
+let charge = false
+const ihm = creerInterface(element('interface'), {
+  reglages,
+  difficultes: DIFFICULTES,
+  regler,
+  outils: element('outils'),
+  jouer() {
+    // La souris d'abord, dans le geste ; « Rejouer » prépare ensuite la nouvelle partie, même difficulté, nouvelle graine.
+    // Un robot joue sans la souris.
+    if (!nomRobot) void capturerSouris()
+    if (!partie.etat.finie) return
+    // Le journal de la partie finie note qu'elle a été suivie d'une relance.
+    garder(true)
+    void recommencer()
+  },
+  // La partie quittée garde son journal ; quittée pendant l'ouverture, elle la reprend au début.
+  quitter() {
+    garder(true)
+    if (ouverture) ouverture = { etape: 'phrase', depuis: 0 }
+    void recommencer()
+  },
+})
+ihm.menu(robot || nomRobot ? null : 'accueil')
+
 // Si le jeu ne peut pas démarrer (pas de WebGL, fichier manquant), l'écran le dit au lieu de rester muet.
 const [premiere, affichage] = await Promise.all([creerLaPartie(), creerAffichage(canvas, decor)]).catch((erreur: unknown) => {
-  element('sous-titre').textContent = `Le jeu n’a pas pu démarrer. À rapporter tel quel : ${erreur instanceof Error ? erreur.message : String(erreur)}`
-  bouton.textContent = 'Indisponible'
+  element('bandeau').textContent = `Le jeu n’a pas pu démarrer. À rapporter tel quel : ${erreur instanceof Error ? erreur.message : String(erreur)}`
+  ihm.pret(false, 'Indisponible')
   throw erreur
 })
 let partie = premiere
@@ -143,8 +163,6 @@ const frappees = new Set<string>()
 const souris = { tir: false, viser: false }
 /** Un clic de tir attend son pas : relâché avant le pas suivant, il compte quand même. De même une touche chiffre (son rang) et un cran de molette (son sens). */
 let clicEnAttente = false
-/** Un clic droit, pour le ticket : il compte une fois. */
-let clicDroit = false
 let chiffre: number | null = null
 let molette = 0
 /** Au pied de la grue, on regarde le quartier, dos à l'eau. */
@@ -157,90 +175,19 @@ let reste = 0
 let message = { texte: '', fin: 0 }
 const PAS_DE_MESSAGE = 3 * 60
 
-// Ce que l'écran écrit pour les armes, les articles et leur état dans la liste d'un point d'achat.
-const NOMS: Record<NomArme | Article, string> = {
-  pistolet: 'Pistolet',
-  chasse: 'Fusil de chasse',
-  assaut: 'Fusil d’assaut',
-  munitions: 'Munitions',
-  soins: 'Soins',
-  armure: 'Armure',
-  mainsSures: 'Mains sûres',
-  cuirEpais: 'Cuir épais',
-  bricoleur: 'Bricoleur',
-  kit: 'Kit de barricade',
-  grenades: 'Grenades',
-}
-const EFFETS: Partial<Record<Article, string>> = {
-  munitions: 'remplit la réserve de chaque arme',
-  soins: 'rend toute la vie',
-  armure: 'armure complète',
-  mainsSures: 'recharger plus vite',
-  cuirEpais: 'vie maximale plus haute',
-  bricoleur: 'barricades moins chères',
-  kit: 'à poser dans un cadre vide',
-  grenades: 'deux à la fois, quatre au plus sur toi',
-}
-const POINTS: Record<PointDAchat, string> = { armurerie: 'Armurerie', infirmerie: 'Infirmerie', panier: 'Panier' }
 // Les emplacements de barricade, et ce que l'invite dit quand le geste est refusé.
 const REFUS_DE_POSE = { vague: 'entre les vagues seulement', dedans: 'Recule pour poser', tropCher: 'pas assez d’argent', sansKit: 'il te faut un kit, à commander au panier' }
 const emplacementALEcran = (nom: string) => decor.aLEcran?.emplacements[nom] ?? nom
-const ETATS: Record<EtatArticle, string> = { disponible: '', possede: ' — possédé', plein: ' — déjà au maximum', tropCher: ' — trop cher', inscrit: ' — pas plus à la fois', commande: ' — déjà dans le panier' }
 /** Les articles d'une commande, comptés : « Fusil de chasse, Kit de barricade × 2 ». */
 const enListe = (articles: Article[]) => [...new Set(articles)].map((nom) => `${NOMS[nom]}${articles.filter((a) => a === nom).length > 1 ? ` × ${articles.filter((a) => a === nom).length}` : ''}`).join(', ')
-/** Ce que l'écran dit de l'état d'un article ; les munitions sans arme payante ont leur phrase. */
-const etatALEcran = (article: Article, etat: EtatArticle) => (article === 'munitions' && etat === 'plein' && !partie.etat.arme.portees[1] ? ' — aucune arme achetée' : ETATS[etat])
-/** Ce que le papier dit sous un article : son effet, puis ce qui empêche d'en ajouter. */
-const noteDuPapier = (a: NonNullable<Etat['liste']>['articles'][number]) =>
-  [EFFETS[a.nom], a.nom === 'munitions' && a.etat === 'plein' ? 'il te faut déjà une arme achetée en main ; une arme commandée arrive pleine' : etatALEcran(a.nom, a.etat).replace(' — ', '')].filter(Boolean).join(' — ')
-const balise = (nom: string, texte: string, classe = '') => Object.assign(document.createElement(nom), { textContent: texte, className: classe })
-/** Le papier déjà à l'écran : il n'est réécrit que s'il change. */
-let papierEcrit = ''
-/** La ligne du ticket que la molette a choisie. */
-let choisi = 0
-function ecrirePapier(liste: Etat['liste'], paye: Article[]) {
-  element('achats').hidden = !liste
-  const cle = JSON.stringify([liste, paye, choisi])
-  if (cle === papierEcrit) return
-  papierEcrit = cle
-  if (!liste) return
-  const panier = liste.point === 'panier'
-  const lignes = document.createElement('ol')
-  for (const [rang, a] of liste.articles.entries()) {
-    const ligne = balise('li', '', `${a.inscrits ? 'inscrit' : a.etat === 'disponible' ? '' : 'non'}${panier && rang === choisi ? ' choisi' : ''}`)
-    ligne.append(balise('kbd', String((rang + 1) % 10)), balise('span', `${NOMS[a.nom]}${a.inscrits ? ` × ${a.inscrits}` : ''}`), balise('b', String(a.prix * (a.inscrits || 1))))
-    const note = noteDuPapier(a)
-    // Au panier, la seule ligne choisie s'explique : le papier tient ainsi à l'écran.
-    if (note && (!panier || rang === choisi)) ligne.append(balise('small', note))
-    lignes.append(ligne)
-  }
-  element('achats').replaceChildren(
-    balise('h2', panier ? 'Ta commande' : POINTS[liste.point]),
-    balise('p', panier ? 'Molette : choisir. Clic gauche : ajouter. Clic droit : enlever.' : 'Une touche pour acheter.'),
-    lignes,
-    ...(panier ? [balise('p', `Total : ${liste.total}`, 'total'), balise('p', liste.total ? 'E : payer et mettre dans le panier.' : paye.length ? `Dans le panier : ${enListe(paye)}.` : 'La commande part quand la vague commence, et t’attend ici après.')] : []),
-    balise('p', `${liste.total ? 'Il te restera' : 'Il te reste'} ${liste.reste}.`),
-  )
-}
-
-// Le panneau : accueil avant le premier pas, écran de fin quand la partie est finie, pause entre les deux.
-function afficherPanneau() {
+// Le menu : accueil avant le premier pas, écran de fin quand la partie est finie, pause entre les deux.
+function afficherMenu() {
   const { pas, finie, vague, compteurs } = partie.etat
   const secondes = Math.floor(pas * PAS)
   // Échap pendant l'ouverture met en pause : on n'est déjà plus à l'accueil.
   const accueil = pas === 0 && !(ouverture && (ouverture.etape === 'cable' || ouverture.depuis))
-  panneau.dataset.etat = finie ? 'fin' : accueil ? 'accueil' : 'pause'
-  element('sous-titre').textContent = finie
-    ? 'Le quartier s’est tu.'
-    : accueil
-      ? 'Quand les goules approchent de l’eau, l’un de vous descend au quartier et fait du bruit, pour qu’elles viennent à lui. Aujourd’hui, c’est toi.'
-      : 'Pause'
-  bouton.textContent = finie ? 'Rejouer' : accueil ? 'Jouer' : 'Reprendre'
-  element('abandonner').hidden = finie || accueil || nomRobot !== null
-  element('bilan').textContent = finie
-    ? `Vague atteinte : ${vague}\nDurée : ${Math.floor(secondes / 60)} min ${secondes % 60} s — Goules abattues : ${compteurs.tues}`
-    : ''
-  element('touches').hidden = finie
+  if (finie) ihm.menu('fin', { vague, secondes, tues: compteurs.tues })
+  else ihm.menu(accueil ? 'accueil' : 'pause')
   element('temps').textContent = accueil ? '' : `Temps joué : ${secondes} s — Replacements : ${compteurs.replacements} — Retours au départ : ${compteurs.sorties}`
   garder(false)
 }
@@ -257,7 +204,7 @@ function garder(relance: boolean) {
 /** Une nouvelle partie, à la difficulté retenue, avec une nouvelle graine. L'ancienne est libérée d'abord : le groupe de navigation du décor ne sert qu'une partie à la fois. */
 async function recommencer() {
   prete = false
-  choix.disabled = bouton.disabled = true
+  ihm.pret(false)
   partie.liberer()
   partie = await creerLaPartie()
   images = []
@@ -267,67 +214,38 @@ async function recommencer() {
   chaque((module) => module.nouvellePartie?.())
   reste = 0
   message = { texte: '', fin: 0 }
-  choix.disabled = bouton.disabled = arrete
   prete = true
-  afficherPanneau()
+  ihm.pret(!arrete)
+  // « Rejouer » a déjà la souris : la partie s'enchaîne sans repasser par l'accueil.
+  if (enJeu || nomRobot) ihm.menu(null)
+  else afficherMenu()
 }
 
-// Difficulté : en changer commence une nouvelle partie.
-for (const [lettre, { nom }] of Object.entries(DIFFICULTES) as [NomDifficulte, { nom: string }][]) {
-  const bascule = Object.assign(document.createElement('input'), { type: 'radio', name: 'difficulte', value: lettre, checked: lettre === reglages.difficulte })
-  bascule.addEventListener('change', () => {
-    reglages.difficulte = lettre
-    retenir()
-    void recommencer()
-  })
-  const etiquette = document.createElement('label')
-  etiquette.append(bascule, ` ${lettre} — ${nom}`)
-  choix.append(etiquette)
-}
-
-// Sensibilité de la souris, de 0,2 à 3.
-function afficherSensibilite() {
-  reglages.sensibilite = Math.min(3, Math.max(0.2, Number(reglages.sensibilite) || 1))
-  curseur.value = String(reglages.sensibilite)
-  element('sensibilite-valeur').textContent = reglages.sensibilite.toFixed(1).replace('.', ',')
-}
-curseur.addEventListener('input', () => {
-  reglages.sensibilite = Number(curseur.value)
-  afficherSensibilite()
+/** Un réglage changé à l'écran : il prend effet tout de suite et se retient. En changer la difficulté commence une nouvelle partie. */
+function regler<Nom extends keyof Reglages>(nom: Nom, valeur: Reglages[Nom]) {
+  if (!charge) return void Object.assign(reglages, { [nom]: valeur })
+  if (nom === 'legere') {
+    choisie = true
+    allegeeSeule = false
+    alleger(valeur as boolean)
+  } else Object.assign(reglages, { [nom]: valeur })
+  if (nom === 'volume') chaque((module) => module.volume?.(reglages.volume))
   retenir()
-})
-afficherSensibilite()
-
-// Volume, de 0 à 1, pour le son du jeu et ses modules.
-function afficherVolume() {
-  curseurVolume.value = String(reglages.volume)
-  element('volume-valeur').textContent = `${Math.round(reglages.volume * 100)} %`
-  chaque((module) => module.volume?.(reglages.volume))
+  if (nom === 'difficulte') void recommencer()
 }
-curseurVolume.addEventListener('input', () => {
-  reglages.volume = Number(curseurVolume.value)
-  afficherVolume()
-  retenir()
-})
-afficherVolume()
+reglages.sensibilite = Math.min(3, Math.max(0.2, reglages.sensibilite))
+chaque((module) => module.volume?.(reglages.volume))
 
 // Image allégée : moins de points, ni pluie ni lointain. Elle se met seule si le jeu saccade, tant que le joueur n'a pas choisi lui-même.
-const caseLegere = element<HTMLInputElement>('legere')
 const saccade = creerVeille()
 let choisie = reglages.legere
 /** Allégée par le jeu et non par le joueur : pour cette visite seulement, un ralentissement passager ne doit pas lui gâcher les suivantes. */
 let allegeeSeule = false
 function alleger(oui: boolean) {
-  reglages.legere = caseLegere.checked = oui
+  reglages.legere = oui
   affichage.alleger(oui)
   import('../objets/brancher.ts').then(({ qualite }) => (qualite.reduite = oui), () => {}) // décor absent : déjà dit au chargement
 }
-caseLegere.addEventListener('change', () => {
-  choisie = true
-  allegeeSeule = false
-  alleger(caseLegere.checked)
-  retenir()
-})
 alleger(reglages.legere)
 
 // Souris : verrou du pointeur géré ici plutôt que par PointerLockControls (docs/recherche/three.md § 5).
@@ -343,23 +261,6 @@ async function capturerSouris() {
       await canvas.requestPointerLock().catch(() => {})
   }
 }
-bouton.addEventListener('click', () => {
-  // La souris d'abord, dans le clic ; « Rejouer » prépare ensuite la nouvelle partie, même difficulté, nouvelle graine.
-  // Un robot joue sans la souris.
-  if (!nomRobot) void capturerSouris()
-  if (!partie.etat.finie) return
-  // Le journal de la partie finie note qu'elle a été suivie d'une relance.
-  garder(true)
-  void recommencer()
-})
-
-// « Recommencer la partie », depuis la pause : la partie quittée garde son journal.
-element('abandonner').addEventListener('click', () => {
-  void capturerSouris()
-  garder(true)
-  void recommencer()
-})
-
 // « Exporter le journal » : le fichier JSON est fabriqué dans la page et proposé en téléchargement, sans serveur ni envoi
 // (docs/recherche/hebergement.md § 5). L'adresse du fichier précédent n'est libérée qu'à l'export suivant.
 let fichier = ''
@@ -372,16 +273,15 @@ element('exporter').addEventListener('click', () => {
 
 document.addEventListener('pointerlockchange', () => {
   enJeu = document.pointerLockElement === canvas
-  panneau.hidden = enJeu
   chaque((module) => module.pause?.(!enJeu))
-  if (enJeu) return
+  if (enJeu) return ihm.menu(null)
   // Le jeu n'a plus la souris : pause, ou fin de la partie.
   tenues.clear()
   frappees.clear()
-  souris.tir = souris.viser = clicEnAttente = clicDroit = false
+  souris.tir = souris.viser = clicEnAttente = false
   molette = 0
   chiffre = null
-  afficherPanneau()
+  afficherMenu()
 })
 
 addEventListener('keydown', (e) => {
@@ -396,7 +296,7 @@ addEventListener('keydown', (e) => {
   tenues.add(e.code)
   // Tenue, la touche se répète : un appui, une grenade.
   if (!e.repeat) frappees.add(e.code)
-  // Une touche chiffre compte une fois par appui : elle achète ou change d'arme au pas suivant.
+  // Une touche chiffre compte une fois par appui : elle change d'arme au pas suivant.
   if (!e.repeat) chiffre = CHIFFRES[e.code] ?? chiffre
   // Les touches du jeu ne doivent pas agir sur la page (Espace la fait défiler ou reclique un bouton) ; les autres, comme F5, restent au navigateur.
   if (TOUCHES[e.code] || e.code in CHIFFRES) e.preventDefault()
@@ -418,7 +318,6 @@ for (const type of ['mousedown', 'mouseup'] as const)
     }
     if (e.button === 0) souris.tir = type === 'mousedown'
     if (e.button === 0 && type === 'mousedown') clicEnAttente = true
-    if (e.button === 2 && type === 'mousedown') clicDroit = true
     if (e.button === 2) souris.viser = type === 'mousedown'
     e.preventDefault()
   })
@@ -426,8 +325,6 @@ for (const type of ['contextmenu', 'auxclick'] as const)
   document.addEventListener(type, (e) => {
     if (enJeu) e.preventDefault()
   })
-
-if (robot) panneau.hidden = element('jeu').hidden = true
 
 // Mesure des images en retard (spec E2, « Mesure ») : 30 s d'horloge dans le décor, où le robot du circuit parcourt la boucle au
 // milieu de trente goules, vu par ses yeux, en 1920 × 1080 quelle que soit la fenêtre. Elle joue sa propre partie : celle du
@@ -454,7 +351,7 @@ async function mesurer() {
     return partieMesure.liberer()
   }
   affichage.imposerTaille(RENDU_MESURE)
-  panneau.hidden = element('jeu').hidden = true
+  element('interface').hidden = true
   element('avis-mesure').textContent = ''
   chaque((module) => module.nouvellePartie?.())
   mesure = { partie: partieMesure, robot: creerRobot(decor.circuit), avant: partieMesure.etat, reste: 0, images: [], jeu, lacet: 0 }
@@ -468,7 +365,7 @@ function finirMesure(texte: string | null) {
   chaque((module) => module.nouvellePartie?.())
   element<HTMLButtonElement>('mesurer').disabled = arrete
   affichage.imposerTaille(null)
-  panneau.hidden = element('jeu').hidden = false
+  element('interface').hidden = false
   if (texte === null) {
     element('avis-mesure').textContent = 'Mesure annulée : l’onglet a été caché. Relance-la sans changer d’onglet.'
     return
@@ -488,66 +385,25 @@ document.addEventListener('visibilitychange', () => {
 
 /** N'écrit que ce qui change : l'écran est relu à chaque image. */
 const ecrire = (id: string, texte: string) => { if (element(id).textContent !== texte) element(id).textContent = texte }
-function jauge(id: string, valeur: number, max: number) {
-  element(id).querySelector<HTMLElement>('b')!.style.transform = `scaleX(${Math.min(1, Math.max(0, valeur / max))})`
-  const chiffre = element(id).querySelector('output')!
-  if (chiffre.textContent !== String(Math.ceil(valeur))) chiffre.textContent = String(Math.ceil(valeur))
-}
 function afficherEtat() {
-  const { arme, compteurs, vie, vieMax, armure, argent, atouts, vague, moment, compteARebours, restants, signal, finie, pas, liste, invite, panier, kits } = partie.etat
-  const { nom, balles, reserve } = arme.portees[arme.enMain]!
+  const { etat } = partie
+  const { compteurs, signal, finie, pas, invite } = etat
   element('signal').hidden = !signal || finie
-  element('jeu').hidden = robot !== null || ouverture !== null || !panneau.hidden
-  element('ouverture').hidden = !ouverture || !enJeu
-  if (robot) {
-    ecrire('bandeau', `Robot — Tours : ${robot.tours} — Blocages : ${robot.blocages} — Murs traversés : ${compteurs.mursTraverses} — Retours au départ : ${compteurs.sorties}`)
-    return
-  }
-  ecrire('bandeau', '')
-  const recharge = arme.recharge > 0
-  ecrire('balles', recharge ? '…' : `${balles} / ${reserve === Infinity ? '∞' : reserve}`)
-  element('balles').classList.toggle('vide', !recharge && balles === 0)
-  ecrire('arme', `${NOMS[nom]}${recharge ? ' — rechargement' : ''}`)
-  ecrire('portees', arme.portees.length > 1 ? arme.portees.map((p, rang) => `${rang + 1} ${NOMS[p.nom]}`).join(' · ') : '')
-  jauge('vie', vie, vieMax)
-  element('vie').classList.toggle('basse', vie < vieMax * 0.35)
-  element('armure').hidden = armure <= 0
-  jauge('armure', armure, 100)
-  ecrire('bourse', [`Argent ${argent}`, `Grenades ${partie.etat.reserveDeGrenades}`, kits ? `Kits ${kits}` : '', ...atouts.map((a) => NOMS[a])].filter(Boolean).join(' · '))
-  // La liste du point d'achat où se tient le joueur ; loin du panier, où en est la commande.
-  ecrirePapier(liste, panier.paye)
-  ecrire(
-    'commande',
-    liste
-      ? ''
-      : panier.arrivee.length
-        ? `Au pied de la grue, ta livraison t’attend : ${enListe(panier.arrivee)}`
-        : panier.enRoute.length
-          ? `Commandé, livré après cette vague : ${enListe(panier.enRoute)}`
-          : panier.ticket.length
-            ? `Ton ticket n’est pas payé : ${enListe(panier.ticket)}`
-            : panier.paye.length
-              ? `Dans le panier, part avec la prochaine vague : ${enListe(panier.paye)}`
-            : '',
-  )
+  const joue = (enJeu || nomRobot !== null) && !robot && !ouverture && !mesure && !finie
+  element('viseur').hidden = !joue || ihm.ouverte
+  ecrire('bandeau', robot ? `Robot — Tours : ${robot.tours} — Blocages : ${robot.blocages} — Murs traversés : ${compteurs.mursTraverses} — Retours au départ : ${compteurs.sorties}` : '')
   // Devant un emplacement : ce qu'on peut y faire, le prix, et ce qui l'empêche ; pendant le geste, sa part faite.
   const geste = invite ? `${invite.action === 'poser' ? 'Poser' : 'Réparer'} la barricade — ${decor.pointsDAchat?.panier ? 'un kit' : invite.prix}` : ''
-  ecrire(
-    'invite',
-    !invite
-      ? ''
-      : invite.refus === 'dedans'
-        ? REFUS_DE_POSE.dedans
-        : invite.refus
-          ? `${geste} — ${REFUS_DE_POSE[invite.refus]}`
-          : invite.geste > 0
-            ? `${geste} — ${Math.round(invite.geste * 100)} %`
-            : `E tenue : ${geste[0]!.toLowerCase()}${geste.slice(1)}`,
-  )
-  ecrire('vague-titre', moment === 'vague' ? `Vague ${vague}` : 'Accalmie')
-  ecrire('vague-detail', moment === 'vague' ? `Goules restantes : ${restants}` : `Vague ${vague + 1} dans ${Math.ceil(compteARebours * PAS)} s — frappe le gong pour l’appeler`)
-  ecrire('message', pas < message.fin ? message.texte : '')
-  ecrire('recit', remarque)
+  const phrase = !invite
+    ? ''
+    : invite.refus === 'dedans'
+      ? REFUS_DE_POSE.dedans
+      : invite.refus
+        ? `${geste} — ${REFUS_DE_POSE[invite.refus]}`
+        : invite.geste > 0
+          ? `${geste} — ${Math.round(invite.geste * 100)} %`
+          : `E tenue : ${geste[0]!.toLowerCase()}${geste.slice(1)}`
+  ihm.image(etat, { message: pas < message.fin ? message.texte : '', invite: phrase, recit: remarque }, joue)
 }
 
 const horloge = new Timer()
@@ -583,8 +439,7 @@ function image(instant: number) {
     const ecoule = enJeu && prete ? delta : 0
     ouverture.depuis += ecoule
     const enDescente = ouverture.etape === 'cable'
-    element('ouverture').classList.toggle('descente', enDescente)
-    ecrire('ligne', enDescente && ouverture.depuis > PHRASE_SUR_LE_CABLE ? '' : OUVERTURE)
+    ihm.ouverture(!enJeu ? null : enDescente && ouverture.depuis > PHRASE_SUR_LE_CABLE ? '' : OUVERTURE, enDescente)
     const { vue: regard, ...pieds } = vueDuCable(enDescente ? ouverture.depuis : 0)
     // En pause ou à l'accueil, l'image est celle du pied du mur.
     const joueur = { ...partie.etat.joueur, ...(ouverture.depuis > 0 ? pieds : {}), auSol: false }
@@ -595,6 +450,7 @@ function image(instant: number) {
     affichage.dessiner(image.avant, etat, 1, regard, () => chaque((module) => module.image?.(image)))
     return
   }
+  ihm.ouverture(null, false)
   const joue = (enJeu || robot !== null || nomRobot !== null) && prete
   if (joue) {
     // Pas fixe : la partie avance par pas entiers, quel que soit le rythme des images.
@@ -602,22 +458,18 @@ function image(instant: number) {
     reste = suite
     for (let n = 0; n < pas && !partie.etat.finie; n++) {
       avant = { joueur: partie.etat.joueur, ennemis: partie.etat.ennemis }
-      // Une touche chiffre achète tant que la liste d'un point d'achat est affichée, et sinon change d'arme, comme la molette.
-      const { liste } = partie.etat
       const lancer = frappees.has('KeyG')
-      const { acheter, prendre } = commandeChiffre(chiffre, liste !== null)
-      const ticket = liste?.point === 'panier' ? commandeDuTicket(choisi, liste.articles.length, { cran: molette, chiffre, ajoute: clicEnAttente, enleve: clicDroit, paie: frappees.has('KeyE') }) : null
-      if (ticket) {
-        choisi = ticket.choisi
-        // Un bouton encore tenu en quittant le panier ne tire pas et ne vise pas.
-        souris.tir = souris.viser = false
-      }
+      const { acheter, prendre } = commandeChiffre(chiffre, false)
+      // Un bouton encore tenu en refermant la commande ne tire pas et ne vise pas.
+      if (ihm.ouverte) souris.tir = souris.viser = false
       const commandes = robot
         ? robot.commandes(partie.etat)
         : robotJoueur
           ? robotJoueur.commandes(partie.etat)
-          : { ...COMMANDES_NEUTRES, ...commandesClavier(frappees.size ? new Set([...tenues, ...frappees]) : tenues), ...souris, ...vue, lancer, tir: souris.tir || clicEnAttente, acheter, prendre: prendre ?? (molette ? rangDeMolette(partie.etat.arme.enMain, partie.etat.arme.portees.length, molette) : null), ...ticket?.commandes }
-      clicEnAttente = clicDroit = false
+          : ihm.ouverte
+            ? { ...COMMANDES_NEUTRES, ...vue, ...ihm.demande() }
+            : { ...COMMANDES_NEUTRES, ...commandesClavier(frappees.size ? new Set([...tenues, ...frappees]) : tenues), ...souris, ...vue, lancer, tir: souris.tir || clicEnAttente, acheter, prendre: prendre ?? (molette ? rangDeMolette(partie.etat.arme.enMain, partie.etat.arme.portees.length, molette) : null) }
+      clicEnAttente = false
       frappees.clear()
       molette = 0
       chiffre = null
@@ -631,6 +483,7 @@ function image(instant: number) {
       chaque((module) => module.pas?.(partie.etat, vue))
       for (const evenement of partie.etat.evenements) {
         chaque((module) => module.evenement?.(evenement, partie.etat))
+        ihm.evenement(evenement, partie.etat)
         if (evenement.type === 'impact') affichage.marquer(evenement.point)
         if (evenement.type === 'gong') affichage.sonner()
         if (evenement.type === 'corpsACorps') affichage.cogner()
@@ -641,12 +494,8 @@ function image(instant: number) {
           void element('coup').offsetWidth
           element('coup').classList.add('recu')
         }
-        if (evenement.type === 'vague') message = { texte: `Vague ${evenement.numero}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'prime') message = { texte: `Vague finie — prime : +${evenement.montant}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'rature') message = { texte: `Enlevé du ticket : ${NOMS[evenement.article]}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'livraison') message = { texte: `Livraison prise : ${enListe(evenement.articles)}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'achat') message = { texte: evenement.point === 'panier' ? `Sur le ticket : ${NOMS[evenement.article]}` : `Acheté : ${NOMS[evenement.article]} (−${evenement.prix})`, fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'commande') message = { texte: `Commande payée : −${evenement.total}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'pose' || evenement.type === 'reparation')
           message = { texte: `Barricade ${evenement.type === 'pose' ? 'posée' : 'réparée'} : ${emplacementALEcran(evenement.emplacement)} (${evenement.prix ? `−${evenement.prix}` : 'un kit'})`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         // La chute suit la dernière frappe dans le même pas : son message remplace « attaquée ».
@@ -660,7 +509,6 @@ function image(instant: number) {
           const quoi = evenement.bidon ? 'Bidon explosé' : 'Grenade'
           if (evenement.bidon || evenement.degats) message = { texte: evenement.degats ? `${quoi} : −${evenement.degats}` : quoi, fin: partie.etat.pas + PAS_DE_MESSAGE }
         }
-        if (evenement.type === 'refus') message = { texte: `Refusé : ${NOMS[evenement.article]}${etatALEcran(evenement.article, evenement.raison)}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
       }
     }
     // Le journal de chaque vague porte ses images, comptées et en retard : celles qui sont dessinées pendant qu'on la joue.
@@ -671,17 +519,14 @@ function image(instant: number) {
       if (saccade(instant - imagePrecedente) && !choisie && !nomRobot && !robot) {
         choisie = allegeeSeule = true
         alleger(true)
-        message = { texte: 'Image allégée : le jeu saccadait (à régler en pause)', fin: partie.etat.pas + PAS_DE_MESSAGE }
+        message = { texte: 'Image allégée : le jeu saccadait (à changer dans les réglages)', fin: partie.etat.pas + PAS_DE_MESSAGE }
       }
     }
     imagePrecedente = instant
     // Mort : la partie est finie, la souris est rendue et le panneau montre l'écran de fin.
     if (partie.etat.finie && enJeu) document.exitPointerLock()
     // La partie d'un robot se regarde sans panneau, jusqu'à l'écran de fin.
-    if (nomRobot && panneau.hidden !== !partie.etat.finie) {
-      afficherPanneau()
-      panneau.hidden = !partie.etat.finie
-    }
+    if (nomRobot && partie.etat.finie) afficherMenu()
   } else imagePrecedente = null
   afficherEtat()
   const part = reste / PAS
@@ -696,12 +541,13 @@ affichage.moteur.setAnimationLoop(
     document.exitPointerLock()
     // Plus rien ne relance une partie ni une mesure : la boucle des images est arrêtée.
     arrete = true
-    bouton.disabled = choix.disabled = element<HTMLButtonElement>('mesurer').disabled = element<HTMLButtonElement>('abandonner').disabled = true
+    element<HTMLButtonElement>('mesurer').disabled = true
+    ihm.pret(false, 'Arrêté')
     element('bandeau').textContent = `Le jeu s’est arrêté sur une erreur : ${erreur instanceof Error ? erreur.message : String(erreur)} — recharge la page (F5) pour rejouer`
   }),
 )
 
-// L'arme, le chargeur, la vie et l'argent se lisent derrière l'écran de départ : ils sont écrits avant qu'on puisse jouer, sans attendre la première image.
-afficherEtat()
-bouton.disabled = false
-afficherPanneau()
+charge = true
+retenir()
+ihm.pret(true)
+if (!robot && !nomRobot) garder(false)
