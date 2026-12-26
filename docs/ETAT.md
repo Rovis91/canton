@@ -47,7 +47,7 @@ Section de la session d'assemblage (celle de E4). Cahier de la nuit : `docs/V1.m
 | Image limitée à 2,3 millions de points | Au-delà, une carte graphique de portable passe sous 60 images par seconde | `ajuster` dans `src/jeu/affichage.ts` |
 | Les trois derniers ennemis d'une vague vont une fois et demie plus vite (goule 6 m/s au lieu de 4, l'allure du joueur qui marche) | Avec les objets solides, un joueur qui tourne attendait le dernier 14,6 s, pour un seuil de 10 s | `DERNIERS`, `HATE` dans `src/partie/ennemis.ts` |
 | La vague 10 a 72 brutes au lieu de 48 (B), 84 au lieu de 56 (C) | Un robot retranché à l'étage de l'auberge la finissait avec les nouvelles armes | `BRUTES_DE_LA_DIXIEME` dans `src/partie/decors.ts` |
-| Image allégée : une case en pause, et un passage seul si plus du quart de 300 images sont en retard | Que le jeu reste jouable sur une carte graphique lente | `creerVeille` dans `src/jeu/mesure.ts` |
+| Image allégée : une ligne des réglages, et un passage seul si plus du quart de 300 images sont en retard | Que le jeu reste jouable sur une carte graphique lente | `creerVeille` dans `src/jeu/mesure.ts` |
 | Les objets du décor arrêtent comme un bloc droit à leur taille, même posés de biais | Ce qu'on voit arrête ; le contour exact attendra une gêne constatée | `OBJETS` dans `src/partie/xiguan.ts` |
 | L'arcade sud, que le son demandait plus étroite (3,2 m), reste comme le porteur l'a validée | La carte est validée | — |
 
@@ -57,8 +57,9 @@ Branche `claude/interface-accueil-commande-3a05fe`, coupée de `v1`. **Le porteu
 
 - Images : `outils/blender/personnages.py` (personnages, depuis `goules.py`), puis `outils/blender/tirage.py`, style `gravure` ; papiers et usure : styles `feuille`, `encre_usee`, `ecaille`. La page est assemblée : son code et ses images sont dedans.
 - Reste à faire : la grenade dans l’affichage et la commande (quand elle entre dans la partie) ; les polices, celles de Windows pour l’instant (une écriture à la plume, une police à empattements et un chinois gravé, libres, à faire accepter) : sans elles, un autre ordinateur que Windows montre d’autres lettres.
+- **Disparus avec l’ancienne page**, à faire accepter : le nom de l’arme et la liste des armes portées ; la commande en route pendant la vague.
 - **Ajouts à montrer au porteur**, absents de la page validée : l’écran de fin ; le compte à rebours, seulement les dix dernières secondes avant une vague ; « E : écrire ta commande » au pied de la grue ; les atouts en sceaux rouges et les kits en planches au-dessus de la vie ; la version, les licences et les mesures au bas des réglages.
-- **Chinois des menus** (caractères traditionnels, `src/interface/`) : écrit sans relecture ; à faire relire par quelqu’un qui le lit avant d’entrer dans le jeu.
+- **Chinois des menus** (caractères traditionnels, `src/interface/`) : écrit sans relecture ; à faire relire par quelqu’un qui le lit avant d’entrer dans le jeu. Liste mot à mot : `docs/CHINOIS_A_RELIRE.md`.
 - Son idée d’un rendu gravé pour le jeu lui-même est passée à la session mère, à étudier.
 
 ## Où on en est

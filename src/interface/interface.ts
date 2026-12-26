@@ -9,8 +9,8 @@ import { GILET, GOURDE, PANIER, PIECE, PLANCHES, SCEAU, batons, boite, brosse, c
 import './style.css'
 import { EFFETS, NOMS, PRODUITS, TOUCHES, chiffresChinois, nombre } from './textes.ts'
 
-const images = import.meta.glob<string>('./images/*.webp', { eager: true, query: '?url', import: 'default' })
-const url = (nom: string) => images[`./images/${nom}.webp`]!
+const images = import.meta.glob<string>('./images/*.avif', { eager: true, query: '?url', import: 'default' })
+const url = (nom: string) => images[`./images/${nom}.avif`]!
 
 export interface Reglages {
   sensibilite: number
@@ -105,6 +105,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   // ---- Les menus ----
   let racine: Racine | null = null
   let ecran: Ecran | null = null
+  let ouvertA = 0
   let bilan: Bilan = { vague: 0, secondes: 0, tues: 0 }
   let pret = { oui: false, texte: 'Chargement…' }
 
@@ -128,7 +129,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     reglages: () => composer('', `<div class="p portrait">${img('gravure-portrait-sonneur', -160, 30, 1130)}</div>`, enseigne('廣州', 'CANTON') + panneau(762, 210, 940, 660, -0.6, titre('Réglages', '設置', 66) + menuVide(66, 172, 808))),
     touches: () => composer('', img('gravure-haleuse', -170, 60, 1080), enseigne('廣州', 'CANTON') + panneau(762, 40, 940, 1000, 0.5, `${titre('Les touches', '按鍵', 58)}<ul class="p touches encre use" style="${boite(78, 152, 784, 660)}">${TOUCHES.map(([touche, action, chinois]) => `<li><b>${touche}</b><span class="main">${action}</span>${zh(chinois)}</li>`).join('')}</ul>${menuVide(66, 808, 808)}`)),
   }
-  const jauge = (n: number) => batons(10, n, 44, 24)
+  const jauge = (n: number) => `<span role="img" aria-label="${n} sur 10">${batons(10, n, 44, 24)}</span>`
   const regle = (montrer: () => string, changer: (sens: number) => void, boucle = false) => ({ montrer, changer, boucle })
   const cran = (n: number, sens: number) => Math.max(0, Math.min(10, n + sens))
   const reglagesEtTouches: Choix[] = [{ texte: 'Réglages', chinois: '設置', va: () => ouvrir('reglages') }, { texte: 'Les touches', chinois: '按鍵', va: () => ouvrir('touches') }]
@@ -179,6 +180,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   function ouvrir(nom: Ecran | null) {
     const avant = ecran
     ecran = nom
+    ouvertA = performance.now()
     scene.hidden = nom === null
     scene.className = `scene ${nom ?? ''}`
     prise.outils.hidden = nom !== 'reglages'
@@ -195,6 +197,8 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       bouton.addEventListener('focus', () => marquer(i))
       bouton.addEventListener('pointerenter', () => aller(i))
       bouton.addEventListener('click', (e) => {
+        // On meurt en tirant ou en sautant : ces appuis-là ne doivent pas faire passer l'écran de fin.
+        if (nom === 'fin' && avant === null && performance.now() - ouvertA < 1200) return
         if (va) return va()
         const sens = Number((e.target as Element).closest<HTMLElement>('[data-sens]')?.dataset.sens ?? 0)
         if (sens || regle!.boucle) changer(sens || 1)
@@ -227,7 +231,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       <span class="p main suite haut encre" style="right:84px;top:122px" aria-hidden="true">↑</span><span class="p main suite bas encre" style="right:84px;top:958px" aria-hidden="true">↓</span>`, 'main')}
       ${feuille(1236, 44, 560, 800, 1.5, `<div class="p imprime" style="${boite(48, 44, 464, 700)}"></div><div class="p cachet">${SCEAU}</div><div class="p main ticket encre use" style="${boite(74, 62, 412, 700)}"><h3>${zh('賬單', 'font-size:52px;margin-right:22px')}Le compte</h3><ul></ul>${trait('M4 8C130 2 280 12 408 5', 14)}<p class="total"><span>Total ${zh('合計')}</span><span></span></p>${trait('M4 6C150 12 280 1 408 6M30 15C160 19 290 10 400 15', 20)}<p class="reste"><span>En poche ${zh('現有')}</span><span></span></p><p class="reste"><span>Il restera ${zh('剩餘')}</span><span></span></p><p class="avis" role="status"></p></div>`)}
       <div class="p envoyer use" style="${boite(1250, 866, 540, 116)}">${brosse(540, 116, 66)}<b class="p">${zh('放入籃中', 'font-size:32px;margin-right:16px')}Mettre au panier</b></div>
-      <p class="p aide"><kbd>↑</kbd><kbd>↓</kbd> choisir <kbd>Espace</kbd> cocher <kbd>←</kbd><kbd>→</kbd> quantité<br><kbd>Entrée</kbd> payer <kbd>E</kbd> refermer</p></div>`
+      <p class="p aide"><kbd>↑</kbd><kbd>↓</kbd> choisir <kbd>Espace</kbd> cocher <kbd>←</kbd><kbd>→</kbd> quantité<br><kbd>Entrée</kbd> payer <kbd>E</kbd> refermer<br>Souris : molette choisir, clics ajouter et enlever, clic molette payer</p><p class="lu" role="status"></p></div>`
   }
   function fermerCommande() {
     commande = null
@@ -241,7 +245,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     if (!commande || commande.envoi || !liste) return
     const secondes = Math.ceil(compteARebours * PAS)
     const alerte = secondes <= SECONDES_D_ALERTE ? `La vague arrive dans ${secondes} s` : ''
-    const avis = alerte || commande.avis || (panier.paye.length && !panier.ticket.length ? 'Commande dans le panier. Elle redescendra après la vague.' : '')
+    const avis = commande.avis || alerte || (panier.paye.length && !panier.ticket.length ? 'Commande dans le panier. Elle redescendra après la vague.' : '')
     commande.haut = defiler(commande.haut, commande.choisie, LIGNES_VUES, liste.articles.length)
     const cle = JSON.stringify([liste, argent, avis, commande.choisie])
     if (cle === ecrite) return
@@ -261,6 +265,8 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     poche!.textContent = nombre(argent)
     solde!.textContent = nombre(liste.reste)
     scene.querySelector('.avis')!.textContent = avis
+    const { nom, prix, inscrits: portes } = liste.articles[choisie]!
+    scene.querySelector('.lu')!.textContent = `${NOMS[nom]}, ${prix}${portes ? `, ${portes} sur le ticket` : ''}`
     scene.querySelector('.envoyer')!.classList.toggle('pret', liste.total > 0)
   }
   /** Le joueur prend un papier, y écrit chaque ligne, le plie et le pose dans le panier, qui remonte. */
@@ -281,7 +287,8 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   }
   function faire(quoi: Geste) {
     if (!commande || commande.envoi || !etat?.liste) return
-    const { choisie, demandes } = geste(quoi, commande.choisie, etat.liste)
+    // Une demande encore en file compte déjà : cocher puis payer dans la même image paie.
+    const { choisie, demandes } = geste(quoi, commande.choisie, { ...etat.liste, total: etat.liste.total + file.length })
     commande.choisie = choisie
     commande.avis = ''
     file.push(...demandes)
@@ -321,10 +328,12 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   const sourisDeLaCommande = (e: Event) => {
     if (!commande) return
     e.stopImmediatePropagation()
-    if (e instanceof WheelEvent) faire(e.deltaY > 0 ? 'bas' : 'haut')
-    else if (e.type === 'mousedown') {
+    if (e instanceof WheelEvent) {
+      if (e.deltaY) faire(e.deltaY > 0 ? 'bas' : 'haut')
+    } else if (e.type === 'mousedown') {
       e.preventDefault()
       if ((e as MouseEvent).button === 0) faire('plus')
+      if ((e as MouseEvent).button === 1) faire('payer')
       if ((e as MouseEvent).button === 2) faire('moins')
     }
   }
@@ -400,14 +409,14 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     image(nouvel, { message, invite, recit }, joue) {
       etat = nouvel
       visible = joue
-      if (commande && !commande.envoi && !etat.liste) fermerCommande()
+      if (commande && !etat.liste) fermerCommande()
       siChange('hud', String(joue && !commande), () => ($('.hud').hidden = !joue || !!commande))
       if (commande) return ecrireCommande(etat)
       if (!joue) return
       dessinerJeu(etat)
       const { moment, compteARebours, panier, liste } = etat
       const secondes = Math.ceil(compteARebours * PAS)
-      const repos = moment !== 'intermede' ? '' : secondes <= SECONDES_D_ALERTE ? `La vague arrive dans ${secondes} s` : panier.arrivee.length ? 'Ta commande t’attend au pied de la grue' : ''
+      const repos = moment !== 'intermede' ? '' : secondes <= SECONDES_D_ALERTE ? `La vague arrive dans ${secondes} s` : panier.ticket.length ? 'Ton ticket n’est pas payé' : panier.arrivee.length ? 'Ta commande t’attend au pied de la grue' : ''
       phrase('message', message || repos)
       phrase('invite', liste?.point === 'panier' ? 'E : écrire ta commande' : invite)
       phrase('recit', recit)

@@ -36,6 +36,8 @@ Ce volet refuse le verrou du pointeur et, quand il est caché, ne dessine aucune
 6. Bouchonne le verrou du pointeur : `document.pointerLockElement` (getter), `canvas#scene.requestPointerLock` (pose le verrou et émet `pointerlockchange` sur `document`), `document.exitPointerLock`.
 7. Fabrique les événements : `KeyboardEvent` sur `window` avec `code` (codes de `src/jeu/touches.ts`), `MouseEvent` `mousedown` et `mouseup` sur `document` (bouton 0 : tir), `mousemove` avec `movementX`.
 
+Un Chrome piloté hors du volet se lance sans fenêtre, reçoit le bouchon de l'étape 6 avant le chargement de la page (`Page.addScriptToEvaluateOnNewDocument`) et se ferme dès l'essai fini : sous Windows, le vrai verrou enferme la souris du porteur dans le coin de son écran.
+
 `window.canton` est l'objet `diagnostic` de `src/jeu/main.ts`.
 
 Pour l'échantillon de E3, même recette avec trois changements, vérifiés le 2026-12-25 : le serveur est `npx vite preview --config vite.echantillon.config.ts --port <port libre>` après `npm run echantillon` ; la ressource non-HTML de l'étape 1 est `/version.txt` et la page des étapes 3 et 4 est `/echantillon.html` ; l'objet attendu à l'étape 5 est `window.echantillon` (`diagnostic` de `src/echantillon/main.ts`).

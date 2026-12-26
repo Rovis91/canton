@@ -19,9 +19,10 @@ Pages de licence relues : <https://docs.ambientcg.com/license/> et <https://poly
 ## Objets 3D (issue #40)
 
 Aucun fichier venu d'ailleurs. Les images de matière (`src/style/images/`), les modèles et les images de lumière (`src/objets/modeles/`) sont calculés par les scripts de `outils/blender/style/` et `outils/blender/decor/`, sans photo ni modèle de départ. Il en va de même des trois armes (`armes.glb`, `armes.webp`) : formes redessinées d'après des cotes publiées (liens dans `recherche/objets-epoque-canton.md`), sans marque ni emblème.
+
 ## Images de l'interface (issue #59)
 
-Aucun fichier venu d'ailleurs. Les papiers, écailles et gravures de `src/interface/images/` sont calculés par les scripts de `outils/blender/` (`tirage.py`, `personnages.py`), à partir des modèles du jeu.
+Aucun fichier venu d'ailleurs. Les papiers, écailles et gravures de `src/interface/images/` sont calculés par les scripts de `outils/blender/` (`tirage.py`, `personnages.py`, `alleger.py`), à partir des modèles du jeu.
 
 ## Animations des goules : sources examinées le 2026-12-26
 
