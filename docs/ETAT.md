@@ -345,7 +345,7 @@ Branche `claude/histoire-du-quartier-36c2fe`, fusionnée nulle part. Deux docume
 **Non vérifié** : les chroniques locales de Canton n'ont pas pu être lues ; près de la moitié des lignes du catalogue (marquées `°`) viennent de la connaissance générale ; aucune source d'armes n'est propre au Guangdong ; personne lisant le chinois n'a relu les caractères ; les quatorze derniers mineurs ont été corrigés sans nouvelle relecture.
 ## Son
 
-Mis à jour le 2026-12-26, après son idée d'un écho par zone. Branche `claude/son-design-sonore-291c5c`, pas fusionnée. Spec : issue #41 ; tickets #42 (banque), #43 (moteur), #44 (page), #49 (retours du porteur), #51 (musiques à juger, branchement), #53 (deuxième écoute) et #55 (fusil de chasse) fermés ; #57 (écho par zone) en cours. Brancher le son dans le jeu : `BRANCHER_LE_SON.md`. La banque est cherchée dès E3 à la demande de la session principale ; les sons n'entrent dans le jeu qu'à E6, comme le dit le cahier (à reporter dans `DECISIONS.md` à la fusion).
+Mis à jour le 2026-12-26, après son idée d'un écho par zone. Branche `claude/son-design-sonore-291c5c`, pas fusionnée. Spec : issue #41 ; tickets #42 (banque), #43 (moteur), #44 (page), #49 (retours du porteur), #51 (musiques à juger, branchement), #53 (deuxième écoute) et #55 (fusil de chasse) fermés ; #57 (écho par zone) et #58 (son du jeu, V1) en cours. Brancher le son dans le jeu : `BRANCHER_LE_SON.md`. La banque est cherchée dès E3 à la demande de la session principale ; les sons n'entrent dans le jeu qu'à E6, comme le dit le cahier (à reporter dans `DECISIONS.md` à la fusion).
 
 **Ce que le porteur a répondu**
 
@@ -358,18 +358,22 @@ Mis à jour le 2026-12-26, après son idée d'un écho par zone. Branche `claude
 
 **Fait**
 
-- Écho par zone (#57) : chaque bruit prend l'écho de la zone où il naît. Trois tables dans `acoustique.ts` : six tailles, trois matières, quatre types de bruit. `src/son/zones.ts` donne taille et matière à toutes les zones du plan de E4. Huit empreintes, fabriquées au chargement. Dans la pierre, mêmes durées (0,3 à 0,8 s) et mêmes forces qu'avant ; le bois et les tissus en enlèvent. Une zone inconnue se rabat sur sa nature.
+- Écho par zone (#57) : chaque bruit prend l'écho de la zone où il naît. Trois tables dans `acoustique.ts` : six tailles, trois matières, quatre types de bruit. `src/son/zones.ts` donne taille et matière à toutes les zones du plan de E4. Huit empreintes, fabriquées au chargement. Dans la pierre, mêmes durées (0,3 à 0,8 s) et mêmes forces qu'avant à 1 dB près ; le bois et les tissus en enlèvent. Une zone inconnue se rabat sur sa nature.
 - Banc d'essai (#57) : première situation de la page ; chaque zone s'écoute, sa taille et sa matière se changent, le texte renvoyé dit ce qui a changé. À reporter ensuite dans `zones.ts`.
 - Tirs (#53) : le claquement pris de près, plus un corps grave d'autres prises CC0. Le tir B du porteur, mesuré par la page : souffle de 178 ms contre 15 pour le pistolet, 53 % de graves contre 16, 6 dB plus fort.
 - Fusil de chasse à deux canons (#55) à la place du fusil à pompe : `tir-chasse` est le tir B ; `recharge-chasse` (ouvrir, deux cartouches, fermer, 2 s) a deux candidats. Des usines chinoises fabriquaient des fusils de chasse dès les années 50 ; des deux-canons avant 1960, c'est probable, pas prouvé (sources dans `SONS.md`).
 - Verre : bruits et sol retirés ; on entend le sol qui est dessous. `DECISIONS.md` cite encore le verre parmi les sols : à corriger à la fusion.
 - Vagues : `vague-debut` (gong, 3 prises), `vague-fin` (nappe, 9 s).
-- Banque : 71 fichiers, 1,2 Mo, tous CC0 et inscrits dans `SONS.md` ; les sons écartés sont dans l'historique (`9f9b7e9`, `9866357`). `outils/blender/banque-son.py` les refait depuis les originaux, qui ne sont pas dans le dépôt.
-- Moteur : `src/son/moteur.ts` (mode d'emploi en tête du fichier). Rien n'est branché dans `src/jeu/` ni `src/echantillon/`.
+- Banque : 76 fichiers, 1,3 Mo, tous CC0 et inscrits dans `SONS.md` ; les sons écartés sont dans l'historique (`9f9b7e9`, `9866357`). `outils/blender/banque-son.py` les refait depuis les originaux, qui ne sont pas dans le dépôt.
+- Moteur : `src/son/moteur.ts` (mode d'emploi en tête du fichier).
+- Son du jeu (#58, V1) : `src/son/brancher.ts`, une seule fonction, au format du contrat `src/jeu/modules.ts` ; `src/son/jeu.ts` lit la partie et en tire tous les bruits. Deux lignes à changer dans `src/jeu/`, données dans `BRANCHER_LE_SON.md`. Suivi par des tests sur une vraie partie de robot.
 - Page d'écoute : `Lancer Son.cmd`, port 4185, mode d'emploi `MODE_D_EMPLOI_SON.md`.
 
 **Décisions prises sans le porteur** (autonomie laissée le 2026-12-25 ; toutes réversibles sur la page ou en une ligne)
 
+- Choix joués dans la V1 faute de réponse (`CHOIX_DU_JEU`, dans `jeu.ts`, une ligne chacun) : rechargement A du fusil de chasse, gong et nappe gardés, écho comme sur la page. Pistolet : l'enregistrement d'origine, `src/jeu/tir.wav`, puisqu'il a refusé qu'on le remplace ; il a aimé depuis le pistolet A de la page, qui se remet en retirant cette ligne.
+- Bidons (mèche, explosion), palan du panier et crayon de la commande : choisis sur mesures, sans écoute. Rechargements étirés à la durée que donne la partie, celui du pistolet joue donc 1,3 fois plus vite.
+- Dans la V1 : planche posée, le bruit d'une barricade frappée, moins fort ; retombée d'un saut, un pas plus fort ; souffle d'une goule à plus de 40 m et ses pas à plus de 30 m, muets, pour garder les douze voix aux bruits proches ; la chute d'un corps passe avant les pas.
 - Tailles et matières de départ (`zones.ts`), d'après les dimensions du plan et `EPOQUE.md` ; le réglage bas de l'écho est gardé, une case de la page le grossit pour comparer.
 - Le cahier (§ 5) dit quatre types d'acoustique : l'idée du porteur en fait six tailles × trois matières, toujours préparées au chargement. Cahier non modifié : à mettre à jour par la session principale.
 - Fusil de chasse chinois à canons côte à côte plutôt qu'une autre arme : le porteur l'a demandée, des fusils de chasse chinois des années 50 sont attestés, et elle garde le rôle du fusil à pompe. Le deux-canons lui-même avant 1960 : probable, pas prouvé. Son tir vient d'un SPAS-12, arme moderne, prise pour le bruit seul.
@@ -383,22 +387,19 @@ Mis à jour le 2026-12-26, après son idée d'un écho par zone. Branche `claude
 - Écho entier sous un vrai bruit, en dB (tir / choc / pas / voix), et temps pour s'éteindre (40 dB) : halle de pierre 30 / 25 / 22 / 22, 0,26 s ; halle de bois 32 / 27 / 24 / 26, 0,16 s ; salle de pierre 32 / 26 / 24 / 23, 0,16 s ; salle de bois 34 / 28 / 26 / 27, 0,10 s ; salle douce 38 / 33 / 30 / 31, 0,06 s ; rue 33 / 29 / 26 / 27, 0,16 s ; cour 34 / 28 / 26 / 25, 0,16 s ; dehors 44 / 39 / 36 / 36, 0,08 s ; petite pièce 31 / 26 / 23 / 22, 0,10 s. À la troisième écoute (#53) : petite pièce 30 / 26 / 22 / 23, cour 34 / 29 / 25 / 26, rue 34 / 30 / 25 / 26, halle 30 / 26 / 21 / 22. Avant, version de la deuxième écoute, recalculée par le sceptique avec la même méthode : tir 36 / 27 / 27 / 24, pas 36 / 27 / 27 / 24 (petite pièce, cour, rue, halle). De la deuxième à la troisième, les tirs ont perdu 8 dB d'écho, sauf dans la petite pièce (5 de plus) ; les pas et les goules en ont 1 à 3 de plus, et 11 à 14 dans la petite pièce : c'est sa demande. Partout, l'écho s'éteint au moins deux fois plus vite, sauf dans la petite pièce.
 - Un mur retire 8,5 dB en tout, 23,9 dB dans les aigus.
 - Goule derrière un mur à 3 m, avant de frapper : au moins 20 dB au-dessus du fond ; au repos à 6 m : au moins 12 dB, dans les cinq natures de lieu.
-- Coût : environ 290 s de son calculées en 3 à 6 s sur cette machine, une à deux voix à la fois.
+- Coût : environ 500 s de son calculées en 3 à 6 s sur cette machine, une à deux voix à la fois.
 
 **Pas vérifié**
 
 - **L'agent n'a rien entendu** : si l'on reconnaît un fusil qu'on ouvre et qu'on recharge, si l'écho est assez bas et le gong bien placé, c'est au porteur de le dire.
 - Safari et Firefox ; le coût du moteur sur une machine faible.
 
-**À savoir au moment de brancher (E6)**
+**À savoir pour la suite**
 
-- Donner la `zone` du plan à chaque endroit (une ligne dans `decorDuPlan`, demandée à E4) : sans elle, pas d'écho par zone, et deux bâtiments couverts d'un même lieu passent pour une seule salle. Le reste des pièges est dans `BRANCHER_LE_SON.md`.
+- Donner la `zone` du plan à chaque endroit (une ligne dans `decorDuPlan`, demandée à E4) : sans elle, pas d'écho par zone, et deux bâtiments couverts d'un même lieu passent pour une seule salle.
 - Animations des goules (session E3) : elles sont en train de changer ; leurs valeurs se lisent dans le fichier de chaque goule. Premier jet : un pas de 0,4 à 0,8 m, donc bruit calé sur l'animation et non tous les 1,4 m. À cette cadence une horde demande bien plus de voix : à écouter en jeu. Le coup tombe 0,5 s après le signal, `goule-attaque` est fort dès 0,2 s. La chute à la mort est calculée, plusieurs secondes : `chute-corps` part au premier contact avec le sol.
-- Donner `endroit` à chaque bruit placé : sans lui, il prend l'écho de la zone du joueur.
-- En pause, appeler `contexte.suspend()` : sinon le silence qui amène un bruit rare continue de compter.
 - Douze voix au plus : sous une rafale continue face à une petite horde, les tirs passent tous, mais le bruit d'une balle qui touche n'est joué que 6 fois sur 20, le souffle d'une goule 2 sur 8 (mesuré par le sceptique). À faire juger au porteur en jeu.
-- Le jeu n'a pas encore ces armes : `src/partie/arme.ts` et le cahier disent toujours fusil à pompe à 6 coups et pistolet à 15 balles en continu. Demande transmise à la session de E4 le 2026-12-26.
-- Manquent : rechargement du fusil d'assaut, mitrailleuse lourde, tourelles, bidons (signal et explosion, dans la carte de E4 depuis `f584fc5`), interface ; la poulie et le câble du panier, le bambou que l'on frappe pour écourter le calme et les socques sur le granit, qui sont d'époque. Interdits par `EPOQUE.md` : compteur qui crépite, sirène électronique.
+- Manquent : rechargement du fusil d'assaut (celui du pistolet sert), mitrailleuse lourde, tourelles, achat refusé et menus ; le bambou que l'on frappe pour écourter le calme et les socques sur le granit, qui sont d'époque. Interdits par `EPOQUE.md` : compteur qui crépite, sirène électronique.
 
 **En attente du porteur**
 
@@ -413,6 +414,7 @@ Mis à jour le 2026-12-26, après son idée d'un écho par zone. Branche `claude
 - Ticket #49 et #43 : FAIL le 2026-12-25 sur `c40b24a`, pour un seul constat, l'écho sans test qui rougisse ; test ajouté. Vérification limitée sur `5091714` : PASS.
 - Ticket #51 : FAIL le 2026-12-25 sur `a23afc8`, pour un constat, la notice : pas des goules sans position, fond perdu en rejouant, rechargement trop long. Corrigé ; vérification limitée sur `1ef5506` : PASS, ses trois mineurs corrigés ensuite (tests et notice).
 - Ticket #53 : FAIL le 2026-12-25 sur `8c8a253`, pour un constat, aucune preuve que la pompe sonne plus gros que le pistolet : test et mesure ajoutés. Son premier mineur était le plus grave pour l'oreille : pas et goules avaient jusqu'à 22 dB d'écho de plus qu'avant, l'empreinte étant réglée sur toutes les fréquences alors qu'elle ne rend que les graves. Corrigé, et l'écho se mesure désormais sur de vrais bruits. Vérification limitée sur `b6f6877` : PASS ; refaite par un sceptique neuf sur `d0ef998` : PASS, ses trois mineurs corrigés ensuite (tests et documents).
+- Ticket #57 : FAIL le 2026-12-26 sur `05f396b`, pour des preuves manquantes seulement : force et aigus selon la matière, échos préparés au chargement, zone jouée par chaque bouton. Tests ajoutés, chacun vu rouge sur sa panne ; ses mineurs corrigés (clé des réponses de la page, zones lues dans le décor du quartier, deux phrases d'ici).
 - Ticket #55 : PASS le 2026-12-26 sur `d3a359e` ; ses cinq mineurs corrigés ensuite (textes seulement).
 - Mineurs laissés : trois pannes du vent et du fond sans test (deux côtés au centre, décalage supprimé, `avancer` sans fond) ; réglages de la page sans test (`page.ts`, `mesures.ts`, `situations.ts`) ; sonie mesurée avant l'encodage (0,9 dB d'écart au plus).
 ## Objets 3D

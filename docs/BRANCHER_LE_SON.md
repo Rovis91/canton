@@ -1,81 +1,45 @@
 # Brancher le son dans le jeu
 
-Pour qui tient `src/jeu/`. Le moteur est `src/son/moteur.ts` : Web Audio seul, sans three. Il remplace `src/jeu/son.ts`, sauf pour le tir du pistolet si le porteur maintient son refus de remplacer `tir.wav` (jouer alors l'ancien fichier et rien d'autre). Il se fusionne depuis `claude/son-design-sonore-291c5c`.
+Une seule fonction, `brancher` (`src/son/brancher.ts`), au format du contrat `src/jeu/modules.ts`. Elle lit la partie et en tire tout ce qu'on entend.
 
-## Démarrer, et à chaque image
+1. Dans `src/jeu/modules.ts` : `const MODULES = { son: () => import('../son/brancher.ts') }`.
+2. Dans `src/jeu/main.ts`, retirer `creerSon` et ses appels (`demarrer`, `volume`, `tir`), sinon chaque tir s'entend deux fois. `src/jeu/son.ts` peut partir. **Garder `src/jeu/tir.wav`** : le porteur refuse qu'on remplace le tir du pistolet, le module le joue avec l'écho de la zone.
 
-```ts
-const contexte = new AudioContext()            // dans le clic qui lance la partie
-const moteur = creerMoteur(contexte)
-await moteur.charger()                         // 1 Mo ; rend les fichiers qui ont échoué, le reste joue
-let dernierEndroit: Endroit = DEHORS           // `Endroit` d'acoustique.ts, `DEHORS` de moteur.ts
+- Pause, « Rejouer », mesure et volume passent par le contrat. Après la mort, le son finit sa phrase deux secondes, puis se tait.
+- Un défaut du son l'arrête, avec une erreur en console ; le jeu continue.
+- `etat` : diagnostic (voix en cours, fichiers qui n'ont pas pu être chargés, état du contexte).
 
-// à chaque nouvelle partie : « Rejouer », changement de difficulté
-moteur.taire()                                 // et oublier les voix et marcheurs des ennemis : leurs `id` repartent de 0
-moteur.fond(true)                              // vent, bois, tôle, bruits rares ; puis relancer l'eau du canal
+## Ce que la carte peut donner de plus
 
-// à chaque image
-dernierEndroit = endroit(decor, joueur.x, joueur.pieds, joueur.z) ?? dernierEndroit   // null hors de tout sol
-moteur.ecouter({ x: joueur.x, y: joueur.pieds + 1.6, z: joueur.z, lacet: vue.lacet }, dernierEndroit)
-moteur.avancer()
-```
+- **`zone` dans chaque endroit** (faite) : le nom de la zone sur le plan (`quai`, `resto`, `street_4`, `Ouest`…). `src/son/zones.ts` en tire l'écho, taille de l'espace et matière des murs. Une zone nouvelle ou renommée s'ajoute à `zones.ts` : un test échoue si elle y manque. Un type d'écho qui n'est dans aucune zone n'est fabriqué qu'au premier bruit.
+- **La matière du sol** : la carte ne la dit pas. `pont` et tout sol au-dessus de 1 m sont en `bois`, le reste en `pierre` (`matiere`, dans `jeu.ts`). `eau` et `sable` existent et attendent les flaques et les sacs crevés.
 
-- Pause et menu : `contexte.suspend()`, puis `resume()`. Fin de partie : `moteur.taire()`, qui coupe aussi le fond et l'eau.
-- L'endroit de `src/partie/decor.ts` convient, avec un champ de plus : `zone`, le nom de la zone sur le plan (`quai`, `resto`, `street_4`, `Ouest`…), que `decorDuPlan` calcule déjà avant de chercher le `lieu`. `src/son/zones.ts` en tire l'écho : la taille de l'espace et la matière de ses surfaces, réglées par le porteur sur la page d'écoute. Sans `zone`, le moteur se rabat sur la `nature` : tout ce qui est `couvert` sonne comme une salle de pierre.
-- Une pièce que le plan ne nomme pas : `echo: { taille: 'petite pièce', matiere: 'bois' }` sur l'endroit. Une zone nouvelle ou renommée : l'ajouter à `zones.ts`.
-- Le moteur devine les murs d'après les endroits, et se trompe dans deux cas. Sans `zone`, deux bâtiments couverts d'un même lieu passent pour une seule salle ; avec elle, seuls les murs à l'intérieur d'une zone lui échappent : donner `degage: false` si un mur coupe la ligne entre le joueur et la source. Une barricade à une porte passe pour être dedans, donc étouffée depuis la rue : donner `degage: true` si la ligne est libre.
+## Ce que le module règle seul
 
-## Quoi jouer, et quand
-
-Un son du joueur : `moteur.jouer(nom)`. Un son placé : `moteur.jouer(nom, { position: { x, y, z }, endroit })`, l'endroit étant celui de la source : `endroit(decor, x, pieds, z) ?? undefined`. **Tout ce qui vient d'un ennemi ou d'une barricade a une position et un endroit** : sans position, le bruit sort de la tête du joueur ; sans endroit, il prend l'écho de la zone du joueur, pas de la sienne.
-
-| Dans la partie | Son |
+| Dans la partie | Ce qu'on entend |
 |---|---|
-| événement `vague` | `vague-debut`, un coup de gong |
-| événement `prime` (vague finie) | `vague-fin`, une nappe de 9 s |
-| événement `tir` | `tir-pistolet`, `tir-chasse`, `tir-assaut` ; `tir-chasse` est celui du fusil à deux canons qui remplace le fusil à pompe (porteur, 2026-12-26), l'arme `pompe` de `arme.ts` tant qu'elle n'est pas renommée |
-| `arme.recharge` quitte 0 | `recharge-pistolet`, `recharge-chasse` ; fusil d'assaut : `recharge-pistolet` avec `vitesse: 0.85`, faute de mieux. Garder la voix et l'arrêter (`voix.arreter()`) quand `arme.recharge` revient à 0 : l'arme peut changer de main avant la fin. Avec l'atout « mains sûres », diviser aussi la durée du son : `vitesse: 1 / 0.6` (fusil d'assaut : `0.85 / 0.6`) |
-| événement `coup` | `joueur-touche` |
-| événement `frappe`, barricade ou objet cassable | `barricade-coup`, placé sur l'emplacement |
-| événement `chute`, barricade ou objet cassable | `barricade-casse` (du bois), placé sur l'emplacement |
-| événements `allumage`, `explosion` | rien encore dans la banque ; appeler `moteur.danger()` |
-| un ennemi apparaît dans `ennemis` | `goule-alerte` |
-| son `signal` passe à vrai | `goule-attaque` : **le bruit qui prévient, à ne jamais omettre**, même quand elle vise une barricade |
-| son `touche` passe à vrai | `goule-touchee` |
-| événement `mort` | `goule-mort`, placé sur son `point` ; puis `chute-corps` au premier contact du corps avec le sol, donné par la chute calculée (jamais deux fois la même). Tant que cette chute n'est pas dans le jeu : `dans: 0.5` |
-| il vit, loin de tout cri | `goule-repos` toutes les 4 à 7 s, tirées au hasard pour chaque ennemi |
+| événements `vague`, `prime` | un coup de gong, une nappe |
+| événement `tir` | le tir de l'arme en main |
+| `arme.recharge` | le rechargement, étiré à la durée que donne la partie (« Mains sûres » compris), coupé si l'arme change de main |
+| événements `coup`, `frappe`, `chute`, `pose`, `reparation` | le coup reçu ; le bois frappé, cassé, posé, à son emplacement |
+| un ennemi apparaît ; son `signal` ; sa `vie` baisse ; il vit | son cri ; **le bruit qui prévient**, même contre une barricade ; la balle ; son souffle toutes les 4 à 7 s |
+| événements `allumage`, `explosion` | la mèche, coupée par l'explosion, à la place du bidon |
+| commande au panier : `achat`, `rature` ; début et fin d'une vague | un trait de crayon ; le palan qui remonte, puis redescend, à la place du panier |
+| événement `mort` | son râle, puis le corps qui tombe une demi-seconde après |
+| déplacements | les pas du joueur et de chaque ennemi, selon le sol ; les pieds qui retombent après un saut |
+| pavés `eau` du décor | l'eau du canal, au bord le plus proche |
 
-La brute : les mêmes sons, pas compris, avec `vitesse: 0.75, plus: 3`.
+- Une ligne libre ou un mur entre la source et le joueur se lisent dans les pavés `mur`, `dalle` et `travee` du décor. Une barricade n'est pas un mur : on entend à travers.
+- La brute a la voix d'une goule, plus grave et plus forte ; la sprinteuse, si elle entre, plus aiguë (`TIMBRES`).
+- Douze voix au plus. Quand tout est pris, le moins important cède, jamais le bruit qui prévient ; le souffle d'un ennemi à plus de 40 m et ses pas à plus de 30 m ne prennent pas de voix.
+- Rien pour un achat refusé, ni pour les boutons du menu.
+- Pas de musique : « jamais » (porteur).
 
-Tant que l'ancien `tir.wav` sert au pistolet : appeler `moteur.danger()` à chaque tir, sinon un bruit rare peut tomber en pleine fusillade. Son volume se règle à part.
+## Changer un choix
 
-Garder la voix rendue par `goule-repos`, `goule-alerte` et `goule-attaque`, et appeler `voix.placer(position, endroit)` tant que l'ennemi bouge.
+- Candidat joué : `CHOIX_DU_JEU`, dans `jeu.ts`. Pour le pistolet A de la page d'écoute, y retirer `'tir-pistolet': 'jeu'`.
+- Écho plus fort ou plus faible partout : `moteur.doserEcho`, 1 au départ.
 
-L'eau du canal : une voix `fond-eau` par canal, `boucle: true`, placée sur le bord le plus proche du joueur.
+## Le jour où les goules donnent leur animation
 
-## Les pas
-
-```ts
-const mesPas = moteur.creerMarcheur('joueur')
-mesPas(metresParcourusAuSol, sol)                      // à chaque image ; 0 en l'air
-
-const sesPas = moteur.creerMarcheur('goule')           // un par ennemi, brute comprise
-sesPas(PAS.goule, sol, { position, endroit })          // à chaque pied posé ; toujours avec sa position
-```
-
-Les goules animées posent le pied gauche au début du cycle, le droit à la part du cycle écrite dans leur fichier, sur le nœud `squelette` : `pose_marche` ou `pose_course`. Lire ces valeurs dans le fichier, ne pas les recopier : les animations vont changer. Appeler `sesPas` à ces deux instants du cycle joué, avec `PAS.goule` (`acoustique.ts`), qui vaut un bruit par appel. Tant qu'elles n'ont pas d'animation : `sesPas(metresParcourusAuSol, …)` à chaque image, comme le joueur.
-
-Quatre sols : `pierre`, `bois`, `eau`, `sable`. Le verre cassé n'a pas de bruit à lui (porteur, 2026-12-25) : donner le sol qui est dessous. La carte ne dit pas encore la matière ; en attendant :
-
-| Endroit | Sol |
-|---|---|
-| `pont`, planche, mezzanine et étages (`niveau` au-dessus de 1 m) | `bois` |
-| tout le reste | `pierre` |
-
-`eau` et `sable` viendront avec les flaques et les sacs crevés du décor.
-
-## Ce que le moteur fait seul
-
-Écho de la zone où naît chaque bruit : trois tables d'`acoustique.ts`, la taille (`TAILLES`), la matière (`MATIERES`), le type de bruit (`ECHOS`), étouffement derrière un mur, distance, gauche et droite, douze voix au plus, vent selon la nature, silence de 40 s avant un bruit rare. Réglages : `moteur.doserEcho(part)` (1 au départ, choix du porteur à venir) et `moteur.volumeGeneral(0 à 1)`.
-
-Pas de musique dans le jeu : « jamais » (porteur).
+Leurs pas et la chute de leur corps se calent aujourd'hui sur la distance et sur une demi-seconde. Le module des goules sait mieux : l'instant où chaque pied se pose (nœud `squelette`, `pose_marche` et `pose_course` du fichier) et le premier contact du corps avec le sol. Les brancher demandera deux entrées de plus ici.

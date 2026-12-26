@@ -80,6 +80,14 @@ SONS = {
     # Barricade
     'barricade-coup-a': [m('fsd/164566', 0.08, 1.1), m('fsd/164568', 0.08, 0.8), m('fsd/164571', 0.08, 0.95)],
     'barricade-casse-a': [m('fsd/183453', 0, 1.6)],
+    # Bidon : la mèche qui brûle, puis un claquement et la boule de feu, quatre secondes en tout
+    'bidon-meche-a': [m('fsd/45650', 0.1, 2.1)],
+    'bidon-explosion-a': [[('couches', [couche('fsd/67469', 0.0, 0, 0.1, 40), couche('fsd/265623', 0.6, 3, 1.5, 12)], 4.0)]],
+    # Panier : la chaîne du palan, trois brassées en montant, trois en descendant
+    'panier-monte-a': [[('fsd/386172', 0, 0.45), (None, 0.12), ('fsd/386172', 0, 0.45, 0.96), (None, 0.15), ('fsd/386172', 0, 0.6, 0.93)]],
+    'panier-descend-a': [[('fsd/386173', 0, 0.55), (None, 0.05), ('fsd/386173', 0, 0.55, 0.95), (None, 0.08), ('fsd/386173', 0, 0.7, 0.9)]],
+    # Commande : un trait de crayon sur le papier du panier
+    'papier-crayon-a': [m('fsd/335501', 0.15, 0.55)],
     # Chute d'un corps
     'chute-corps-a': [m('fsd/346692', 0.4, 1.2), m('fsd/346693', 0.7, 1.6), m('fsd/346694', 0.35, 1.3), m('fsd/346695', 0.55, 1.2)],
     # Fond du monde : boucles (fin fondue dans le début)
@@ -147,12 +155,12 @@ def passe_bas(x, coupure):
     return np.fft.irfft(np.fft.rfft(x, n) * h, n)[: len(x)]
 
 
-def superposer(couches):
-    """Un tir : ses couches, chacune ramenée à l'énergie de la première plus ses décibels."""
-    total, repere = np.zeros(int(TIR * F)), None
+def superposer(couches, duree=TIR):
+    """Un tir, une explosion : ses couches, chacune ramenée à l'énergie de la première plus ses décibels."""
+    total, repere = np.zeros(int(duree * F)), None
     for c in couches:
         x = lire(c['source'])
-        x = x[attaque(x, c['debut']) :][: int(TIR * F * c['vitesse']) + 2]
+        x = x[attaque(x, c['debut']) :][: int(duree * F * c['vitesse']) + 2]
         x = np.interp(np.arange(0, len(x) - 1, c['vitesse']), np.arange(len(x)), x)[: len(total)]
         x = x - x.mean()
         if c['bas']:
@@ -166,7 +174,7 @@ def superposer(couches):
 
 def morceau(source, debut, fin=None, vitesse=1.0):
     if source == 'couches':
-        x = superposer(debut)
+        x = superposer(debut, fin or TIR)
     else:
         x = lire(source)[max(0, int(debut * F)) : int(fin * F)].copy()
         x -= x.mean()

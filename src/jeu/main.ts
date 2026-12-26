@@ -13,7 +13,6 @@ import { pasAJouer, sousGarde } from './horloge.ts'
 import { journalDuJeu, lireJournaux, rangerJournal, type Images } from './journaux.ts'
 import { RETARD_MS, compterImages, partieDeMesure, texteMesure } from './mesure.ts'
 import { chargerModules, type Module } from './modules.ts'
-import { creerSon } from './son.ts'
 import { CHIFFRES, TOUCHES, commandeChiffre, commandesClavier, rangDeMolette, tourner, type Vue } from './touches.ts'
 
 /** Le décor où le jeu se joue, et ses préréglages de difficulté. */
@@ -93,7 +92,6 @@ let partie = premiere
 let prete = true
 /** La boucle des images s'est arrêtée sur une erreur : plus aucune commande ne se réactive. */
 let arrete = false
-const son = creerSon()
 // Le décor, les armes, les goules et le son de la V1, chacun par son module ; ce qui manque garde ses blocs.
 const { modules, echecs } = await chargerModules({ scene: affichage.scene, camera: affichage.camera, moteur: affichage.moteur, decor })
 for (const module of modules) if (module.remplace) affichage.remplacer(module.remplace)
@@ -127,11 +125,10 @@ const diagnostic = {
   get etat() { return partie.etat },
   get graine() { return graine },
   get reglages() { return reglages },
-  get son() { return son.etat },
   get vue() { return vue },
   get mesure() { return mesure && { images: mesure.images.length, etat: mesure.partie.etat } },
   get journaux() { return journaux },
-  get modules() { return { branches: modules.length, echecs } },
+  get modules() { return { branches: modules, echecs } },
   get ouverture() { return ouverture },
   robot,
 }
@@ -299,7 +296,6 @@ afficherSensibilite()
 function afficherVolume() {
   curseurVolume.value = String(reglages.volume)
   element('volume-valeur').textContent = `${Math.round(reglages.volume * 100)} %`
-  son.volume(reglages.volume)
   chaque((module) => module.volume?.(reglages.volume))
 }
 curseurVolume.addEventListener('input', () => {
@@ -312,7 +308,7 @@ afficherVolume()
 // Souris : verrou du pointeur géré ici plutôt que par PointerLockControls (docs/recherche/three.md § 5).
 // https://developer.mozilla.org/en-US/docs/Web/API/Pointer_Lock_API
 async function capturerSouris() {
-  void son.demarrer() // dans le clic : le navigateur n'autorise le son qu'après un geste
+  // Dans le clic : le navigateur n'autorise le son qu'après un geste.
   chaque((module) => module.demarrer?.())
   try {
     await canvas.requestPointerLock({ unadjustedMovement: true })
@@ -581,7 +577,6 @@ function image(instant: number) {
       chaque((module) => module.pas?.(partie.etat, vue))
       for (const evenement of partie.etat.evenements) {
         chaque((module) => module.evenement?.(evenement, partie.etat))
-        if (evenement.type === 'tir') son.tir()
         if (evenement.type === 'impact') affichage.marquer(evenement.point)
         // Le voile rouge : un coup reçu, ou une explosion qui blesse.
         if (evenement.type === 'coup' || (evenement.type === 'explosion' && evenement.degats > 0)) {

@@ -1,0 +1,175 @@
+// Ce qu'on entend d'une partie : `creerSuivi` lit son état à chaque image et en tire tous les bruits ; la partie n'en sait rien.
+// Le jeu passe par `brancher.ts`.
+import tirDuJeu from '../jeu/tir.wav'
+import type { NomArme } from '../partie/arme.ts'
+import { distanceAuRayon, endroit, type Decor, type Pave } from '../partie/decor.ts'
+import type { EtatEnnemi } from '../partie/ennemis.ts'
+import { PAS } from '../partie/pas.ts'
+import type { Etat } from '../partie/partie.ts'
+import { bruitDePas, type Endroit, type Position, type Sol } from './acoustique.ts'
+import { BANQUE, type Choix, type NomSon } from './banque.ts'
+import { DEHORS, type Lecture, type Moteur, type Voix } from './moteur.ts'
+
+// Le porteur refuse que l'on remplace le tir du pistolet (2026-12-25) : le fichier d'origine passe par le moteur, avec sa sonie mesurée.
+BANQUE['tir-pistolet'].jeu = [{ adresse: tirDuJeu, sonie: -23.1 }]
+/** Ce que le jeu joue tant que le porteur n'a pas répondu ; « a » pour tout le reste. */
+export const CHOIX_DU_JEU: Partial<Choix> = { 'tir-pistolet': 'jeu', 'recharge-chasse': 'a' }
+
+// Le fusil d'assaut a celui du pistolet, faute de mieux.
+const RECHARGES: Record<NomArme, NomSon> = { pistolet: 'recharge-pistolet', chasse: 'recharge-chasse', assaut: 'recharge-pistolet' }
+/** La voix de chaque type d'ennemi, par rapport à la goule. */
+const TIMBRES: Record<string, { vitesse: number; plus: number }> = { goule: { vitesse: 1, plus: 0 }, brute: { vitesse: 0.75, plus: 3 }, sprinteuse: { vitesse: 1.2, plus: 0 } }
+const YEUX = 1.6
+/** Au-delà, en un pas, on n'a pas marché : on a été replacé. */
+const SAUT = 1
+/** Mètres au-delà desquels le souffle et les pas d'un ennemi passent sous le vent : ils prendraient pour rien une des douze voix. */
+const [SOUFFLE_AU_PLUS, PAS_AU_PLUS] = [40, 30]
+/** Secondes entre la mort et le bruit du corps, tant que la chute calculée ne donne pas son premier contact. */
+const CHUTE = 0.5
+
+const matiere = (la: Endroit & { niveau?: number }): Sol => (la.nature === 'pont' || (la.niveau ?? 0) > 1 ? 'bois' : 'pierre')
+
+/** Suit une partie, puis la suivante : il suffit de lui donner son état, avec les événements des pas joués depuis la fois d'avant. */
+export function creerSuivi(moteur: Moteur, hasard = Math.random) {
+  interface Suivi {
+    avant: EtatEnnemi
+    marcher: ReturnType<Moteur['creerMarcheur']>
+    voix?: Voix | undefined
+    /** Le pas de la partie où il souffle de nouveau. */
+    souffle: number
+  }
+  let commencee = false
+  let ennemis = new Map<number, Suivi>()
+  let mesPas = moteur.creerMarcheur('joueur')
+  let joueur = { x: 0, z: 0, auSol: true }
+  let recharge: { reste: number; voix?: Voix | undefined } = { reste: 0 }
+  const meches = new Map<string, Voix | undefined>()
+  let eau: Voix | undefined
+  let ici: Endroit = DEHORS
+  let murs: Pave[] = []
+  let eaux: Pave[] = []
+
+  function commencer(etat: Etat, decor: Decor) {
+    moteur.taire()
+    commencee = true
+    ennemis = new Map()
+    mesPas = moteur.creerMarcheur('joueur')
+    joueur = etat.joueur
+    recharge = { reste: 0 }
+    eau = undefined
+    murs = decor.paves.filter((p) => ['mur', 'dalle', 'travee'].includes(p.type) && !p.pente && !p.penteNord)
+    eaux = (decor.dessin ?? decor.paves).filter((p) => p.type === 'eau')
+    moteur.fond(true)
+  }
+
+  return {
+    /** Une autre partie arrive : au prochain pas, tout se tait et repart. */
+    recommencer: () => void (commencee = false),
+    pas(etat: Etat, decor: Decor, lacet: number) {
+      if (!commencee) commencer(etat, decor)
+      const { x, z, pieds, auSol } = etat.joueur
+      const oreilles: Position = { x, y: pieds + YEUX, z }
+      ici = endroit(decor, x, pieds, z) ?? ici
+      moteur.ecouter({ ...oreilles, lacet }, ici)
+
+      /** D'où vient un bruit, un mètre au-dessus de ces pieds : sa place, son endroit, et si un mur coupe la ligne jusqu'au joueur. */
+      const depuis = (sx: number, sp: number, sz: number) => {
+        const position = { x: sx, y: sp + 1, z: sz }
+        const ligne = [position.x - oreilles.x, position.y - oreilles.y, position.z - oreilles.z]
+        const degage = !murs.some((mur) => (distanceAuRayon([oreilles.x, oreilles.y, oreilles.z], ligne, mur) ?? 1) < 1)
+        return { position, endroit: endroit(decor, sx, sp, sz) ?? ici, degage } satisfies Lecture
+      }
+      const surEmplacement = (nom: string) => {
+        const { centre, taille } = decor.emplacements![nom]!
+        return depuis(centre[0], centre[1] - taille[1] / 2, centre[2])
+      }
+
+      // Le joueur : ses pas, et ses pieds qui retombent.
+      const metres = Math.hypot(x - joueur.x, z - joueur.z)
+      const sol = matiere(ici)
+      mesPas(auSol && metres < SAUT ? metres : 0, sol)
+      if (auSol && !joueur.auSol && etat.pas > 1) moteur.jouer(bruitDePas('joueur', sol).nom, { plus: 4, vitesse: 0.9 })
+      joueur = etat.joueur
+
+      // Le rechargement dure ce que la partie dit (« Mains sûres »), et se tait si l'arme change de main.
+      const reste = etat.arme.recharge
+      if (reste > recharge.reste) {
+        const { nom } = etat.arme.portees[etat.arme.enMain]!
+        recharge.voix?.arreter()
+        recharge.voix = moteur.jouer(RECHARGES[nom], { duree: reste * PAS })
+      } else if (reste === 0 && recharge.reste > 1) recharge.voix?.arreter()
+      recharge.reste = reste
+
+      for (const e of etat.evenements) {
+        // Le palan : le panier remonte avec la commande quand la vague commence, et la rapporte quand elle finit.
+        const panier = decor.pointsDAchat?.panier
+        const auPanier = panier && depuis((panier.x[0] + panier.x[1]) / 2, panier.niveau, (panier.z[0] + panier.z[1]) / 2)
+        if (auPanier && e.type === 'vague') moteur.jouer('panier-monte', { ...auPanier, dans: 1.5 })
+        if (auPanier && e.type === 'prime') moteur.jouer('panier-descend', { ...auPanier, dans: 1.5 })
+        if (e.type === 'tir') moteur.jouer(`tir-${etat.arme.portees[etat.arme.enMain]!.nom}`)
+        else if (e.type === 'coup') moteur.jouer('joueur-touche')
+        else if (e.type === 'vague') moteur.jouer('vague-debut')
+        else if (e.type === 'prime') moteur.jouer('vague-fin')
+        else if (e.type === 'frappe') moteur.jouer('barricade-coup', surEmplacement(e.emplacement))
+        else if (e.type === 'chute') moteur.jouer('barricade-casse', surEmplacement(e.emplacement))
+        // Une planche qu'on met en place : le même bois, moins fort.
+        else if (e.type === 'pose' || e.type === 'reparation') moteur.jouer('barricade-coup', { ...surEmplacement(e.emplacement), plus: -6, vitesse: 1.2 })
+        else if (e.type === 'allumage') {
+          const bidon = etat.bidons.find((b) => b.nom === e.bidon)!
+          meches.set(e.bidon, moteur.jouer('bidon-meche', depuis(bidon.x, bidon.pieds, bidon.z)))
+        } else if (e.type === 'explosion') {
+          meches.get(e.bidon)?.arreter()
+          moteur.jouer('bidon-explosion', depuis(e.point[0], e.point[1], e.point[2]))
+        }
+        // La commande : un trait de crayon par article écrit ou rayé.
+        else if (e.type === 'rature' || (e.type === 'achat' && e.point === 'panier')) moteur.jouer('papier-crayon')
+        else if (e.type === 'mort') {
+          ennemis.get(e.ennemi)?.voix?.arreter()
+          const timbre = TIMBRES[e.sorte] ?? TIMBRES.goule!
+          const la = depuis(e.point[0], e.point[1], e.point[2])
+          moteur.jouer('goule-mort', { ...la, ...timbre })
+          moteur.jouer('chute-corps', { ...la, ...timbre, dans: CHUTE })
+        }
+      }
+
+      const vus = new Map<number, Suivi>()
+      for (const ennemi of etat.ennemis) {
+        const nouveau = !ennemis.has(ennemi.id)
+        const suivi = ennemis.get(ennemi.id) ?? { avant: ennemi, marcher: moteur.creerMarcheur('goule'), souffle: 0 }
+        vus.set(ennemi.id, suivi)
+        const timbre = TIMBRES[ennemi.type] ?? TIMBRES.goule!
+        const la = depuis(ennemi.x, ennemi.pieds, ennemi.z)
+        const lecture = { ...la, ...timbre }
+        const loin = Math.hypot(ennemi.x - x, ennemi.z - z)
+        /** Une bouche : un cri fait taire le souffle. */
+        const crier = (nom: 'goule-alerte' | 'goule-attaque' | 'goule-repos') => {
+          suivi.voix?.arreter()
+          suivi.voix = moteur.jouer(nom, lecture)
+          suivi.souffle = etat.pas + (4 + 3 * hasard()) / PAS
+        }
+        suivi.voix?.placer(la.position, la.endroit, la.degage)
+        // Le signal d'un coup passe avant tout : c'est le bruit qui prévient.
+        if (ennemi.signal && (nouveau || !suivi.avant.signal)) crier('goule-attaque')
+        else if (nouveau) crier('goule-alerte')
+        else if (etat.pas >= suivi.souffle && !ennemi.signal && loin < SOUFFLE_AU_PLUS) crier('goule-repos')
+        if (ennemi.vie < suivi.avant.vie) moteur.jouer('goule-touchee', lecture)
+        const fait = Math.hypot(ennemi.x - suivi.avant.x, ennemi.z - suivi.avant.z)
+        if (fait > 0 && fait < SAUT && loin < PAS_AU_PLUS) suivi.marcher(fait, matiere(la.endroit), lecture)
+        suivi.avant = ennemi
+      }
+      ennemis = vus
+
+      // L'eau : une seule voix, au bord le plus proche.
+      if (eaux.length) {
+        const bords = eaux.map(({ centre, taille }) => {
+          const [bx, bz] = ([0, 2] as const).map((axe) => Math.min(Math.max(axe ? z : x, centre[axe] - taille[axe] / 2), centre[axe] + taille[axe] / 2)) as [number, number]
+          return { x: bx, y: centre[1] + taille[1] / 2, z: bz }
+        })
+        const bord = bords.reduce((a, b) => (Math.hypot(a.x - x, a.z - z) <= Math.hypot(b.x - x, b.z - z) ? a : b))
+        const dehors: Endroit = { lieu: ici.lieu, nature: 'rue' }
+        if (eau) eau.placer(bord, dehors)
+        else eau = moteur.jouer('fond-eau', { position: bord, endroit: dehors, boucle: true })
+      }
+    },
+  }
+}

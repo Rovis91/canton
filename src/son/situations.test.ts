@@ -9,18 +9,19 @@ afterEach(() => void vi.useRealTimers())
 /** Un moteur muet qui note ce qu'on lui demande. */
 function carnet() {
   const notes: string[] = []
+  const la: (string | undefined)[] = []
   const choix: Record<string, string> = {}
   let vient = false
   const moteur = {
     choisir: (nouveau: Record<string, string>) => void Object.assign(choix, nouveau),
     jouer: (nom: string) => (notes.push(choix[nom] ? `${nom}-${choix[nom]}` : nom), { placer() {}, arreter: () => void notes.push(`fin de ${nom}`) }),
-    ecouter() {},
+    ecouter: (_: unknown, endroit?: { zone?: string }) => void la.push(endroit?.zone),
     fond: (actif: boolean) => void notes.push(actif ? 'fond' : 'fin du fond'),
     taire: () => void notes.push('taire'),
     creerMarcheur: () => () => void notes.push('pas'),
   }
   const jeu = creerSituations(moteur as unknown as Moteur, () => {}, (oui) => void (vient = oui))
-  return { notes, choix, jeu, vient: () => vient }
+  return { notes, la, choix, jeu, vient: () => vient }
 }
 
 test('lancer une situation fait taire la précédente, l’approche de la goule comprise', async () => {
@@ -111,4 +112,11 @@ test('cocher une autre eau pendant le fond du monde la change aussitôt, et seul
   notes.length = 0
   jeu.retenir('fond-eau', 'c')
   expect(notes).toEqual([])
+})
+
+test('partout : chaque groupe s’écoute dans l’une de ses zones, l’un après l’autre', async () => {
+  const { la, jeu } = carnet()
+  void jeu.partout('chasse', GROUPES)
+  await vi.advanceTimersByTimeAsync(120_000)
+  expect(la.filter((zone, i) => zone && zone !== la[i - 1])).toEqual(GROUPES.map((g) => g.zones[0]))
 })

@@ -60,7 +60,9 @@ export interface Module {
 export type Brancher = (socle: Socle) => Promise<Module>
 
 /** Les modules branchés, par leur nom. Une ligne par module, à son arrivée. */
-const MODULES: Record<string, () => Promise<{ brancher: Brancher }>> = {}
+const MODULES: Record<string, () => Promise<{ brancher: Brancher }>> = {
+  son: () => import('../son/brancher.ts'),
+}
 
 /** Charge les modules et les rend, avec le nom de ceux qui ont échoué (leur erreur est écrite dans la console). */
 export async function chargerModules(socle: Socle, table = MODULES): Promise<{ modules: Module[]; echecs: string[] }> {
