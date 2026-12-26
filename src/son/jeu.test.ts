@@ -7,6 +7,7 @@ import { COMMANDES_NEUTRES, creerPartie, type Etat, type Evenement } from '../pa
 import { creerRobotJoueur } from '../partie/robots.ts'
 import type { Lecture, Moteur } from './moteur.ts'
 import type { ImageDuJeu } from '../jeu/modules.ts'
+import { CHUTE } from '../jeu/mort.ts'
 import { brancher } from './brancher.ts'
 import { creerArme } from '../partie/arme.ts'
 import { BANQUE, SONS } from './banque.ts'
@@ -35,9 +36,10 @@ const moteur = {
   choisir: (choix: unknown) => void choisis.push(choix),
   etat: {},
   ...Object.fromEntries(['taire', 'danger', 'avancer'].map((nom) => [nom, () => void appels.push(nom)])),
-  ...Object.fromEntries(['fond', 'volumeGeneral'].map((nom) => [nom, (valeur: unknown) => void appels.push(`${nom} ${String(valeur)}`)])),
+  ...Object.fromEntries(['fond', 'volumeGeneral', 'etouffer'].map((nom) => [nom, (valeur: unknown) => void appels.push(`${nom} ${String(valeur)}`)])),
 } as unknown as Moteur
 vi.mock('./moteur.ts', async (vrai) => ({ ...(await vrai<object>()), creerMoteur: () => moteur }))
+vi.mock('./menu.ts', () => ({ creerMenu: () => Object.fromEntries(['bruit', 'ecran', 'volume'].map((nom) => [nom, (valeur: unknown) => void appels.push(`menu ${nom} ${String(valeur)}`)])) }))
 beforeEach(() => void ([notes, marches, appels, oreilles, choisis] = [[], [], [], [], []]))
 const joues = (nom: string) => notes.filter((n) => n.nom === nom)
 
@@ -367,21 +369,37 @@ test('un mur a ses bruits, une barricade et un cassable gardent les leurs ; dém
   expect(lieux()).toEqual(['demontage 3'])
 })
 
+const tourelleEn = (x: number, plus = {}) => [{ nom: 'pose-1', sorte: 'tourelle', solidite: 0, volume: { centre: [x, 0.75, 0], taille: [1, 1.5, 1] }, ...plus }] as unknown as Etat['emplacements']
 test('une tourelle a ses bruits : posée ou déplacée, frappée, tombée ; elle tire à sa place, et une pièce déjà partie ne coupe pas le son', () => {
   const partie = partieDePoche()
-  const emplacements = [{ nom: 'pose-1', sorte: 'tourelle', solidite: 0, volume: { centre: [7, 0.75, 0], taille: [1, 1.5, 1] } }] as unknown as Etat['emplacements']
+  const emplacements = tourelleEn(7)
   notes.length = 0
   const evenements = ['pose', 'tirTourelle', 'frappe', 'chute'].map((type) => ({ type, emplacement: 'pose-1' }) as unknown as Evenement)
   partie.pas({ emplacements, evenements: [{ type: 'pose', emplacement: 'partie', prix: 0 }, ...evenements] })
   expect(notes.map((n) => `${n.nom} ${n.position?.x}`)).toEqual(['tourelle-reprise 7', 'tir-assaut 7', 'tourelle-coup 7', 'tourelle-chute 7'])
+  // Déplacée : un autre nom, et l'ancienne pièce n'est plus là.
+  notes.length = 0
+  partie.pas({ emplacements: tourelleEn(-4, { nom: 'pose-2' }), evenements: [{ type: 'pose', emplacement: 'pose-2', prix: 0 }] })
+  expect(notes.map((n) => `${n.nom} ${n.position?.x}`)).toEqual(['tourelle-reprise -4'])
+})
+
+test('un tir de tourelle porte partout à découvert ; derrière un mur, à plus de 60 m, il ne prend la voix de personne', () => {
+  const partie = partieDePoche()
+  const tire = (x: number) => {
+    notes.length = 0
+    partie.pas({ emplacements: tourelleEn(x), evenements: [{ type: 'tirTourelle', emplacement: 'pose-1' }] })
+    return joues('tir-assaut').length
+  }
+  // Le mur du banc est en x = 5.
+  expect([tire(-90), tire(55), tire(65)]).toEqual([1, 1, 0])
 })
 
 test('le claquoir : lent sans ennemi, de plus en plus pressé quand il approche ; muet une fois la tourelle détruite, ou loin du joueur', () => {
   const partie = partieDePoche(0.5)
-  const coups = (proche: number | null, plus = {}, x = 3) => {
-    const emplacements = [{ nom: 'pose-1', sorte: 'tourelle', solidite: 100, proche, volume: { centre: [x, 0.75, 0], taille: [1, 1.5, 1] }, ...plus }] as unknown as Etat['emplacements']
+  const coups = (proche: number | null, plus = {}, x = 3, victoire = false) => {
+    const emplacements = tourelleEn(x, { solidite: 100, proche, ...plus })
     notes.length = 0
-    for (let n = 0; n < 60 * 10; n++) partie.pas({ emplacements })
+    for (let n = 0; n < 60 * 10; n++) partie.pas({ emplacements, victoire })
     return joues('tourelle-claquoir').length
   }
   expect(coups(null)).toBeGreaterThanOrEqual(3)
@@ -393,6 +411,11 @@ test('le claquoir : lent sans ennemi, de plus en plus pressé quand il approche 
   expect(joues('tourelle-claquoir')[0]!.position).toEqual({ x: 3, y: 1, z: 0 })
   expect(coups(2, { solidite: 0 })).toBe(0)
   expect(coups(2, {}, 30)).toBe(0)
+  // Le silence qui précède le gong de la victoire.
+  expect(coups(null, {}, 3, true)).toBe(0)
+  // Rejouer repart du pas 0 : une tourelle du même nom n'attend pas la durée de la partie d'avant.
+  partie.rejouer()
+  expect(coups(2, {}, 3, false)).toBeGreaterThan(moyen * 2)
 })
 
 test('la victoire : le râle finit, un silence, puis le gong ; ni nappe ni panier ; le tir et la mort du même pas s’entendent', () => {
@@ -471,25 +494,28 @@ test('pause : le son se suspend aussitôt, même sans image suivante, et reprend
   expect(contexte.resume).toHaveBeenCalledTimes(1)
 })
 
-test('après la mort, le son finit sa phrase puis se tait, sans attendre d’image ; une nouvelle partie le rend', async () => {
+test('à la mort, le son va jusqu’à l’écran de fin puis se tait, sans attendre d’image ; une nouvelle partie le rend', async () => {
   vi.useFakeTimers()
   try {
     const { son, contexte } = await branche()
     son.image(image())
-    // Le jeu rend la souris à la mort : la pause arrive juste après le dernier coup.
+    // La vue tombe : le temps passe encore, la partie est arrêtée. La pause arrive avec l'écran de fin.
     const mourir = () => {
       son.evenement({ type: 'coup' } as Evenement)
-      son.image(image({ finie: true }, 0))
-      son.pause(true)
+      for (let i = 0; i < 3; i++) son.image(image({ finie: true }))
     }
     mourir()
     appels.length = 0
-    vi.advanceTimersByTime(1900)
-    expect(joues('joueur-touche')).toHaveLength(1)
+    vi.advanceTimersByTime(CHUTE.ecran * 1000 - 100)
+    expect(joues('joueur-mort')).toHaveLength(1)
     expect(contexte.suspend).not.toHaveBeenCalled()
     expect(appels).toEqual([])
     vi.advanceTimersByTime(200)
-    expect(appels).toEqual(['taire'])
+    son.pause(true)
+    son.image(image({ finie: true }, 0))
+    vi.advanceTimersByTime(20_000)
+    // Le silence tombe deux fois, de l'écran de fin et de la pause : cela ne s'entend pas.
+    expect(new Set(appels)).toEqual(new Set(['taire']))
     expect(contexte.suspend).toHaveBeenCalledTimes(1)
     const rejouer = () => {
       son.pause(false)
@@ -504,13 +530,55 @@ test('après la mort, le son finit sa phrase puis se tait, sans attendre d’ima
     rejouer()
     vi.advanceTimersByTime(3000)
     expect(contexte.suspend).toHaveBeenCalledTimes(1)
-    // Une autre partie préparée depuis l'écran de fin, sans la commencer : le silence vient tout de suite.
+    // Échap pendant la chute : l'écran de fin est là aussitôt, le silence aussi, une seule fois.
     mourir()
+    appels.length = 0
+    son.pause(true)
+    expect(appels).toEqual(['taire'])
+    // Ce qui s'éteint a le temps de finir avant que la sortie soit suspendue.
+    vi.advanceTimersByTime(100)
+    expect(contexte.suspend).toHaveBeenCalledTimes(1)
+    vi.advanceTimersByTime(5000)
+    expect(appels).toEqual(['taire'])
+    expect(contexte.suspend).toHaveBeenCalledTimes(2)
+    // Une autre partie préparée depuis l'écran de fin, sans la commencer : toujours rien.
     son.nouvellePartie()
     expect(contexte.suspend).toHaveBeenCalledTimes(2)
   } finally {
     vi.useRealTimers()
   }
+})
+
+test('la mort du joueur : le coup et le cri, le corps quand la vue touche le sol, la goule la plus proche dans un monde étouffé, une seule fois', () => {
+  const suivi = creerSuivi(moteur, () => 0.5)
+  const etat = (plus: Partial<Etat>) => ({ ...image().etat, ennemis: [goule(1, { x: 9 }), goule(2, { x: -3 })], ...plus }) as Etat
+  const pas = (plus: Partial<Etat> = {}) => suivi.pas(etat(plus), POCHE, 0)
+  const coup = { type: 'coup' } as Evenement
+  pas({ evenements: [coup] })
+  expect(joues('joueur-touche')).toHaveLength(1)
+  notes.length = appels.length = 0
+  // Gagné n'est pas mort.
+  pas({ finie: true, victoire: true })
+  expect(notes.filter((n) => n.nom.startsWith('joueur-'))).toEqual([])
+  pas({ finie: true, victoire: false, evenements: [coup] })
+  pas({ finie: true, victoire: false })
+  expect(notes.filter((n) => /^joueur-|attaque/.test(n.nom))).toEqual([
+    { nom: 'joueur-mort' },
+    { nom: 'joueur-chute', dans: CHUTE.auSol },
+    expect.objectContaining({ nom: 'goule-attaque', position: { x: -3, y: 1, z: 0 }, dans: expect.any(Number) }),
+  ])
+  expect(appels).toEqual(['etouffer true'])
+  // Rejouer : le monde redevient clair, et on peut mourir de nouveau, même seul, de sa propre grenade.
+  suivi.recommencer()
+  pas({ ennemis: [] })
+  expect(appels).toContain('etouffer false')
+  pas({ finie: true, victoire: false, ennemis: [] })
+  expect(joues('joueur-mort')).toHaveLength(2)
+  expect(joues('goule-attaque')).toHaveLength(1)
+  // Le son chargé après la mort ne la raconte pas.
+  suivi.recommencer()
+  pas({ pas: 900, finie: true, victoire: false })
+  expect(joues('joueur-mort')).toHaveLength(2)
 })
 
 test('gagné : le gong finit sur l’écran de fin, puis tout se tait, une seule fois, même sans pause', async () => {
@@ -554,7 +622,7 @@ test('le réglage du volume agit aussi pendant la partie, et le regard tourne le
   const { son } = await branche()
   appels.length = 0
   son.volume(0.2)
-  expect(appels).toEqual(['volumeGeneral 0.2'])
+  expect(appels).toEqual(['volumeGeneral 0.2', 'menu volume 0.2'])
   son.image({ ...image(), vue: { lacet: 1.5, tangage: 0 } })
   expect(oreilles.at(-1)!.lacet).toBe(1.5)
 })
@@ -624,6 +692,14 @@ test('un coup de mailloche en plein saut cache les mains : ni poulie, ni fausse 
   expect(haut).toBeGreaterThan(0.5)
   expect(joues('tyrolienne')).toEqual([])
   expect(joues('pas-pierre')).toHaveLength(1)
+})
+
+test('les menus : leurs gestes, leurs écrans et le volume passent à leur propre sortie, même sans partie', async () => {
+  const son = await brancher({ decor: POCHE })
+  son.volume(0.3)
+  son.bruit('choix')
+  son.ecran('pause')
+  expect(appels).toEqual(['menu volume 0.3', 'menu bruit choix', 'menu ecran pause'])
 })
 
 test('en panne, le son se tait avant que le jeu ne le débranche', async () => {
