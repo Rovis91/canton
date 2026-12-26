@@ -35,7 +35,7 @@ type Commun = Awaited<ReturnType<typeof chargerCouches>> & { sondes: Awaited<Ret
 let commun: Promise<Commun> | undefined
 /** Les matières et la lumière des lieux, chargées une seule fois pour le décor, les armes et les goules : tout ce que demande `creerMatiere`. */
 export const chargerCommun = (moteur: THREE.WebGLRenderer) =>
-  (commun ??= Promise.all([chargerCouches(Math.min(8, moteur.capabilities.getMaxAnisotropy())), chargerSondes(urlSondes, QUARTIER.sondes)]).then(([c, sondes]) => ({ ...c, sondes })))
+  (commun ??= Promise.all([chargerCouches(Math.min(4, moteur.capabilities.getMaxAnisotropy())), chargerSondes(urlSondes, QUARTIER.sondes)]).then(([c, sondes]) => ({ ...c, sondes })))
 
 type Pose = [number, number, number, number, number, number, number, number, number, number, number, number, number]
 

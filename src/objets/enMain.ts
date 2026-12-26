@@ -3,11 +3,13 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { NomArme } from '../partie/arme.ts'
 import type { ImageDuJeu } from '../jeu/modules.ts'
-import { avancer, DUREES, type Geste } from './armes.ts'
+import { avancer, DUREES, mainGauche, type Geste } from './armes.ts'
 import type { Armes, Trio } from './donnees.ts'
 import urlArmes from './modeles/armes.glb?url'
 import donneesArmes from './modeles/armes.json'
 import urlOmbreArmes from './modeles/armes.webp'
+import urlMains from './modeles/mains.glb?url'
+import urlOmbreMains from './modeles/mains.webp'
 import { chargerCommun, pasUv, trouver } from './quartier.ts'
 import { chargerLumiere } from '../style/images.ts'
 import { creerMatiere, reglages } from '../style/matiere.ts'
@@ -80,20 +82,29 @@ export async function creerArmes(moteur: THREE.WebGLRenderer) {
   return { armes, poser }
 }
 
-/** Dans le repère de l'œil (x à droite, y en haut, -z devant) : la place de l'arme à la hanche, la distance de sa mire à l'œil en visant,
- *  la largeur de son éclair, et la force de sa lueur sur ce qui est autour. */
-const TENUE: Record<NomArme, { hanche: Trio; mire: number; eclair: number; lueur: number }> = {
-  pistolet: { hanche: [0.15, -0.15, -0.40], mire: 0.36, eclair: 0.24, lueur: 1.1 },
-  chasse: { hanche: [0.15, -0.19, -0.30], mire: 0.16, eclair: 0.5, lueur: 2 },
-  assaut: { hanche: [0.14, -0.21, -0.26], mire: 0.14, eclair: 0.3, lueur: 1.2 },
+/** Dans le repère de l'œil (x à droite, y en haut, -z devant) : la place de l'arme à la hanche ; en visant, la distance de sa mire à
+ *  l'œil et de combien l'œil passe au-dessus ; la largeur de son éclair, et la force de sa lueur sur ce qui est autour. */
+const TENUE: Record<NomArme, { hanche: Trio; mire: number; dessus: number; eclair: number; lueur: number }> = {
+  pistolet: { hanche: [0.15, -0.15, -0.40], mire: 0.36, dessus: 0, eclair: 0.24, lueur: 1.1 },
+  chasse: { hanche: [0.15, -0.19, -0.30], mire: 0.24, dessus: 0.012, eclair: 0.5, lueur: 2 },
+  assaut: { hanche: [0.14, -0.21, -0.26], mire: 0.24, dessus: 0.002, eclair: 0.3, lueur: 1.2 },
 }
+/** Le chemin de la main gauche, de sa place sous l'arme jusqu'au chargeur ou aux cartouches. */
+const GAUCHE: Record<NomArme, Trio> = { pistolet: [0, -0.03, 0.02], chasse: [-0.03, 0, 0.14], assaut: [0, -0.11, 0.185] }
 const DUREE_ECLAIR = 0.05
 const LEVER = 0.28 // secondes pour sortir une arme
 const doux = (k: number) => k * k * (3 - 2 * k)
 
 /** L'arme en main, suspendue à la caméra du jeu. Elle suit l'état de la partie et n'en décide rien. */
 export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera) {
-  const { armes, poser } = await creerArmes(moteur)
+  const [{ armes, poser }, { couches, moyennes, sondes }, modeles, lumiere] = await Promise.all([creerArmes(moteur), chargerCommun(moteur), new GLTFLoader().loadAsync(urlMains), chargerLumiere(urlOmbreMains)])
+  const peau = creerMatiere(couches, moyennes, { lumiere, pasUv: pasUv(modeles), sondes })
+  const gauches = Object.fromEntries(Object.entries(armes).map(([n, { groupe }]) => {
+    const [droite, gauche] = ['droite', 'gauche'].map((cote) => trouver(modeles, `${n}-${cote}`)) as [THREE.Mesh, THREE.Mesh]
+    droite.material = gauche.material = peau
+    groupe.add(droite, gauche)
+    return [n, gauche] as const
+  }))
   const main = new THREE.Group()
   const eclair = creerLueur()
   main.add(...Object.values(armes).map((a) => a.groupe), eclair)
@@ -105,7 +116,8 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
     o.onAfterRender = () => gl.depthRange(0, 1)
   })
   let [nom, sortie, tir, vise, marche, phase, rechargeEntiere, lacet, tangage]: [NomArme | null, number, number, number, number, number, number, number, number] = [null, 0, 9, 0, 0, 0, 0, 0, 0]
-  const [hanche, mire, place] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]
+  const [hanche, mire, place] = // trois vecteurs de travail
+    [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]
   return {
     /** Un coup part. */
     tirer() {
@@ -123,7 +135,7 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
         ;[nom, sortie, tir, rechargeEntiere] = [actuelle, 0, 9, 0]
         poser(nom, null)
       }
-      const { arme, groupe } = armes[nom]!
+      const { arme, groupe, pieces } = armes[nom]!
       const tenue = TENUE[nom]
       tir += dt
       sortie = etat.finie ? Math.max(0, sortie - dt / LEVER) : Math.min(1, sortie + dt / LEVER)
@@ -133,6 +145,10 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
       const faite = rechargeEntiere ? Math.min(1, Math.max(0, 1 - (recharge + 1 - part) / rechargeEntiere)) : 0
       const enTir = tir < DUREES[nom]!.tir
       const recul = rechargeEntiere ? poser(nom, 'recharge', faite * DUREES[nom]!.recharge) : enTir ? poser(nom, 'tir', tir) : poser(nom, null)
+      // La main gauche quitte l'arme pour le chargeur et l'accompagne.
+      const suivie = pieces.find((p) => p.cle.endsWith(nom === 'chasse' ? '-cartouches' : '-chargeur'))!
+      place.copy(suivie.objet.position).sub(hanche.set(...suivie.piece.place)).add(mire.set(...GAUCHE[nom]))
+      gauches[nom]!.position.copy(place).multiplyScalar(rechargeEntiere ? mainGauche(nom, faite * DUREES[nom]!.recharge) : 0)
       const penche = rechargeEntiere ? doux(Math.min(1, faite / 0.14, (1 - faite) / 0.12)) : 0
 
       const lissage = (vitesse: number) => 1 - Math.exp(-vitesse * dt)
@@ -148,7 +164,7 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
       }
       const libre = 1 - 0.85 * vise
       hanche.set(...tenue.hanche)
-      mire.set(-arme.oeil[0], -arme.oeil[1], -arme.oeil[2] - tenue.mire)
+      mire.set(-arme.oeil[0], -arme.oeil[1] - tenue.dessus, -arme.oeil[2] - tenue.mire)
       place.lerpVectors(hanche, mire, doux(vise))
       place.x += libre * (0.010 * marche * Math.sin(phase) + 0.02 * THREE.MathUtils.clamp(tourne, -1, 1) - 0.05 * penche)
       place.y += libre * (0.007 * marche * Math.abs(Math.cos(phase)) + 0.0015 * Math.sin(phase * 0.9)) + 0.05 * penche - 0.32 * (1 - doux(sortie))
