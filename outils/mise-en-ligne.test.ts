@@ -9,7 +9,7 @@ const autres = lire('public/licences-autres.txt')
 // Une phrase propre au texte de chaque licence jointe, et le nombre de fois où elle doit se lire : chercher le nom de la
 // bibliothèque ne suffirait pas (le texte d'Emscripten cite musl, celui de compiler_builtins reprend la licence Apache).
 const TEXTES: [bibliotheque: string, phrase: string, fois?: number][] = [
-  ['le son du tir', 'https://opengameart.org/content/gunshots'],
+  ['le son du tir', 'Prepared SFX Library/1911/A_42P.wav'],
   ['Recast et Detour', 'Copyright (c) 2009 Mikko Mononen memon@inside.org'],
   ['FastLZ', 'FastLZ - lightning-fast lossless compression library'],
   ['Emscripten', 'Emscripten is available under 2 licenses, the MIT license and the'],
