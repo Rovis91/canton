@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { allure, choisir, type Allure, type Fait } from './jeu.ts'
+import { allure, choisir, origine, type Allure, type Fait } from './jeu.ts'
 
 const VITESSES = { marche: 0.8, course: 3 }
 const IMAGE = 1 / 60
@@ -39,4 +39,29 @@ test('trente brutes debout : chacune a son corps, même quand la réserve est tr
   expect(pris.slice(10, 12)).toEqual([ancien, recent])
   expect(pris).not.toContain(goule)
   expect(morts).toEqual([goule])
+})
+
+test('touchée ou armant son coup en pleine course, ses jambes courent toujours ; arrêtée, le corps entier fait le geste', () => {
+  for (const fait of [{ touche: true }, { signal: true }]) {
+    const { dernier } = vivre({ dx: 4 / 60, ...fait }, 1)
+    expect(dernier.nom).toBe(fait.touche ? 'touche' : 'signal')
+    expect(dernier.jambes).toMatchObject({ nom: 'course' })
+    expect(dernier.jambes!.cadence).toBeCloseTo(4 / 3, 1)
+    expect(vivre(fait, 1).dernier.jambes).toBeNull()
+  }
+})
+
+test('replacée quarante mètres plus loin, ses jambes ne s’affolent pas', () => {
+  const etat = { vitesse: 4, immobile: 0 }
+  vivre({ dx: 40 }, IMAGE, false, etat)
+  expect(etat.vitesse).toBeLessThanOrEqual(4)
+})
+
+test('un bidon pousse le corps depuis le bidon, qui explose dans la partie juste après la mort ; une balle, depuis le joueur', () => {
+  const mort = { type: 'mort', ennemi: 1, sorte: 'goule', point: [0, 0, 5], cause: 'explosion' } as const
+  const bidon = (z: number) => ({ type: 'explosion', bidon: 'b', point: [0, 0, z], rayon: 4, degats: 0 }) as const
+  const joueur = { x: 0, z: 0 }
+  expect(origine(mort as never, [bidon(20), mort, bidon(7)] as never, joueur)).toEqual([0, 0, 7])
+  const balle = { ...mort, cause: 'balle' }
+  expect(origine(balle as never, [balle, bidon(7)] as never, joueur)).toEqual([0, 0, 0])
 })
