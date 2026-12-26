@@ -36,6 +36,7 @@ export const TITRES: Record<NomSon, string> = {
   'grenade-rebond': 'Grenade : rebond',
   'grenade-plouf': 'Grenade dans l’eau',
   'grenade-explosion': 'Grenade qui explose',
+  tyrolienne: 'Poulie sur le câble',
   geste: 'Coup dans le vide, lancer',
   'mailloche-goule': 'Mailloche sur une goule',
   'chute-corps': 'Corps qui tombe',

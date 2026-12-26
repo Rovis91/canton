@@ -75,7 +75,7 @@ test('une vraie partie : chaque événement a son bruit, et tout ce qui n’est 
   expect(joues('goule-attaque')).toHaveLength(signaux)
   expect(notes.filter((n) => n.nom.startsWith('recharge-')).length).toBeGreaterThan(0)
   for (const n of notes.filter(({ nom }) => /^(goule|barricade|chute|fond|panier|bidon)/.test(nom))) expect(n, n.nom).toMatchObject({ position: { x: expect.any(Number) }, endroit: { lieu: expect.any(String) } })
-  for (const n of notes.filter(({ nom }) => /^(tir|recharge|pas|joueur|vague)/.test(nom))) expect(n.position, n.nom).toBeUndefined()
+  for (const n of notes.filter(({ nom }) => /^(tir|recharge|pas|joueur|vague-fin)/.test(nom))) expect(n.position, n.nom).toBeUndefined()
   // Les pas : le joueur et les goules, ces dernières toujours placées.
   expect(marches.filter((m) => m.qui === 'joueur' && m.metres > 0).length).toBeGreaterThan(60)
   expect(marches.filter((m) => m.qui === 'goule').length).toBeGreaterThan(60)
@@ -190,6 +190,35 @@ test('un bidon : sa mèche là où il est, coupée par l’explosion', () => {
   expect(notes[1]).toMatchObject({ nom: 'bidon-explosion', position: { x: 3 } })
 })
 
+test('le gong frappé sonne une fois, à sa place, même en pleine vague ; sans lui, le début de vague sonne partout', () => {
+  const partie = partieDePoche()
+  partie.pas({ evenements: [{ type: 'corpsACorps', touche: 'gong' }, { type: 'gong', point: [3, 1, 0] }, { type: 'vague', numero: 1 }] })
+  expect(joues('vague-debut')).toHaveLength(1)
+  expect(joues('vague-debut')[0]).toMatchObject({ position: { x: 3, y: 1, z: 0 } })
+  partie.pas({ evenements: [{ type: 'corpsACorps', touche: 'gong' }, { type: 'gong', point: [3, 1, 0] }] })
+  expect(joues('vague-debut')).toHaveLength(2)
+  partie.pas({ evenements: [{ type: 'vague', numero: 2 }] })
+  expect(joues('vague-debut').at(-1)!.position).toBeUndefined()
+})
+
+test('la mailloche : un geste à chaque coup, le choc sur la goule touchée ou tuée à la place de la balle, le bois sur un objet', () => {
+  const partie = partieDePoche()
+  const coup = (touche: 'ennemi' | 'cassable' | null): Evenement => ({ type: 'corpsACorps', touche })
+  partie.pas({ ennemis: [goule(0)] })
+  partie.pas({ ennemis: [goule(0)], evenements: [coup(null)] })
+  expect([joues('geste').length, joues('mailloche-goule').length]).toEqual([1, 0])
+  partie.pas({ ennemis: [goule(0, { vie: 20 })], evenements: [coup('ennemi')] })
+  expect(joues('mailloche-goule')[0]).toMatchObject({ position: { x: 2, z: 0 } })
+  expect(joues('goule-touchee')).toEqual([])
+  partie.pas({ ennemis: [], evenements: [{ type: 'mort', ennemi: 0, sorte: 'goule', point: [2, 0, 0], cause: 'coup' }, coup('ennemi')] })
+  expect(joues('mailloche-goule')).toHaveLength(2)
+  partie.pas({ evenements: [coup('cassable')] })
+  expect(joues('geste')).toHaveLength(4)
+  expect(joues('barricade-coup')).toHaveLength(1)
+  partie.pas({ evenements: [{ type: 'mort', ennemi: 1, sorte: 'goule', point: [2, 0, 0], cause: 'balle' }] })
+  expect(joues('mailloche-goule')).toHaveLength(2)
+})
+
 test('le panier : le crayon à la commande et à la rature, le palan à chaque bout de la vague, à sa place', () => {
   const partie = partieDePoche()
   partie.pas({ evenements: [{ type: 'achat', article: 'soins', point: 'panier', prix: 1 }, { type: 'rature', article: 'soins', prix: 1 }, { type: 'achat', article: 'soins', point: 'infirmerie', prix: 1 }] })
@@ -210,7 +239,7 @@ test('rejouer : tout se tait, le fond repart, et la goule 0 de la nouvelle parti
 })
 
 const image = (plus: Partial<Etat> = {}, ecoule = 1 / 60) =>
-  ({ etat: { pas: 1, joueur: { x: 0, z: 0, pieds: 0, auSol: true }, arme: { portees: [{ nom: 'pistolet' }], enMain: 0, recharge: 0 }, ennemis: [], evenements: [], finie: false, ...plus }, vue: { lacet: 0, tangage: 0 }, ecoule }) as unknown as ImageDuJeu
+  ({ etat: { pas: 1, joueur: { x: 0, z: 0, pieds: 0, auSol: true }, arme: { portees: [{ nom: 'pistolet' }], enMain: 0, recharge: 0 }, ennemis: [], evenements: [], finie: false, ...plus }, vue: { lacet: 0, tangage: 0 }, ecoule, mains: true }) as unknown as ImageDuJeu
 const TIR = { type: 'tir' } as Evenement
 async function branche() {
   const contexte = { currentTime: 0, state: 'running', suspend: vi.fn(), resume: vi.fn() }
@@ -331,6 +360,27 @@ test.each([1, 3])('en courant, les pas s’allongent au lieu de s’affoler, à 
   }
   expect(Math.abs(parSeconde(DEPLACEMENT.marche) - 2.4)).toBeLessThan(0.15)
   expect(Math.abs(parSeconde(DEPLACEMENT.sprint) - 3.1)).toBeLessThan(0.15)
+})
+
+test('l’ouverture : la poulie roule pendant la descente, s’arrête quand les pieds touchent ou quand on la passe', async () => {
+  const { son } = await branche()
+  const vue = (pieds: number, z: number, mains = false) => son.image({ ...image({ pas: 0, joueur: a(0, pieds, { z, auSol: false }) }), mains })
+  vue(5, 0)
+  expect(joues('tyrolienne')).toEqual([])
+  for (const z of [0.1, 0.2, 0.3]) vue(5, z)
+  expect(joues('tyrolienne')).toHaveLength(1)
+  expect(joues('tyrolienne')[0]!.arretee).toBeUndefined()
+  vue(0, 0.3)
+  expect(joues('tyrolienne')[0]!.arretee).toBe(true)
+  expect(joues('pas-pierre')).toHaveLength(1)
+  vue(0, 0.3, true)
+  expect(joues('pas-pierre')).toHaveLength(1)
+  // Passée d'un clic en pleine descente.
+  son.nouvellePartie()
+  vue(5, 0)
+  vue(5, 0.1)
+  vue(0, 9, true)
+  expect(joues('tyrolienne')[1]!.arretee).toBe(true)
 })
 
 test('en panne, le son se tait avant que le jeu ne le débranche', async () => {

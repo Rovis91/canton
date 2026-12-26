@@ -112,6 +112,9 @@ grenade-explosion-a : grenade qui explose, éclats qui retombent (couches)
     « oil barrel explosion.wav », Veiler, https://freesound.org/people/Veiler/sounds/265623/
     « Clatter wood_08.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/349267/
     « Metal_Rattling_Small.wav », GiocoSound, https://freesound.org/people/GiocoSound/sounds/421154/
+tyrolienne-a : poulie sur le câble, pendant l'ouverture (couches)
+    « Metal_Rattling_Small.wav », GiocoSound, https://freesound.org/people/GiocoSound/sounds/421154/
+    « Soft Wind Blowing.mp3 », Aeonemi, https://freesound.org/people/Aeonemi/sounds/180328/
 geste-a : coup dans le vide, lancer (vent accéléré, qui enfle et retombe)
     « Soft Wind Blowing.mp3 », Aeonemi, https://freesound.org/people/Aeonemi/sounds/180328/
 mailloche-goule-a : mailloche sur une goule (couches)

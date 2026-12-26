@@ -60,6 +60,7 @@ export const SONS = {
   'grenade-rebond': { niveau: -31, portee: 4, importance: 4, famille: 'choc' },
   'grenade-plouf': { niveau: -33, portee: 4, importance: 5, famille: 'choc' },
   'grenade-explosion': { niveau: -17, portee: 9, importance: 8, famille: 'tir' },
+  tyrolienne: { niveau: -34, portee: 2, importance: 5, famille: 'choc' },
   geste: { niveau: -38, portee: 2, importance: 3, famille: 'pas' },
   'mailloche-goule': { niveau: -28, portee: 3, importance: 5, famille: 'choc' },
   'chute-corps': { niveau: -32, portee: 3, importance: 3, famille: 'choc' },
@@ -71,7 +72,7 @@ export const SONS = {
   'rare-grincement': { niveau: -35, portee: 6, importance: 0, famille: 'choc' },
   'rare-animal': { niveau: -35, portee: 6, importance: 0, famille: 'voix' },
   'rare-orage': { niveau: -34, portee: 20, importance: 0 },
-  'vague-debut': { niveau: -30, portee: 1, importance: 8 },
+  'vague-debut': { niveau: -30, portee: 10, importance: 8 },
   'vague-fin': { niveau: -34, portee: 1, importance: 8 },
 } as const satisfies Record<string, Son>
 

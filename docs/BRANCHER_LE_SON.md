@@ -26,6 +26,9 @@ Une seule fonction, `brancher` (`src/son/brancher.ts`), au format du contrat `sr
 | événements `allumage`, `explosion` | la mèche, coupée par l'explosion, à la place du bidon |
 | commande au panier : `achat`, `rature` ; début et fin d'une vague | un trait de crayon ; le palan qui remonte, puis redescend, à la place du panier |
 | événements `refus`, `livraison` | deux coups secs sur du bois ; on fouille le panier |
+| événement `gong` | le gong du début de vague, à sa place ; l'événement `vague` du même pas n'en ajoute pas un second |
+| événement `corpsACorps` | le geste, puis le choc sur la goule, à sa place, ou du bois sur un objet |
+| `mains` faux et le joueur suspendu | la poulie de l'ouverture, puis ses pieds sur la pierre |
 | événement `mort` | son râle, puis le corps qui tombe une demi-seconde après |
 | déplacements | les pas du joueur et de chaque ennemi, selon le sol ; les pieds qui retombent après un saut |
 | pavés `eau` du décor | l'eau du canal, au bord le plus proche |

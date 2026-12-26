@@ -94,6 +94,8 @@ SONS = {
     'grenade-rebond-a': [[('couches', [couche('fsd/164220', 0.2, 0, 0.1, 60, vitesse=v), couche(bois, 0.0, -4, 0.05, 120, vitesse=w)], 0.35)] for bois, v, w in (('fsd/406272', 1.25, 0.9), ('fsd/406273', 1.4, 0.85), ('fsd/406272', 1.1, 0.75))],
     'grenade-plouf-a': [[('couches', [couche('fsd/361030', 0.0, 0, 0.1, 30, vitesse=0.9), couche('fsd/364701', 0.0, -8, 0.5, 40)], 0.9)]],
     'grenade-explosion-a': [[('couches', [couche('fsd/67469', 0.0, 0, 0.2, 40), couche('fsd/265623', 0.6, -1, 0.25, 40), couche('fsd/349267', 0.5, -12, 0.6, 20, retard=0.55, vitesse=1.3), couche('fsd/421154', 0.05, -18, 0.5, 40, retard=0.75)], 1.9)]],
+    # L'ouverture : la poulie qui roule sur son câble, et l'air qui passe
+    'tyrolienne-a': [[('couches', [couche('fsd/421154', 0.05, 0, 5, 20, vitesse=0.55), couche('fsd/180328', 0.05, 0, 5, 20, vitesse=1.5)], 5.6)]],
     # Mailloche du gong : le geste (qui sert aussi à lancer), puis le coup dans un corps
     'geste-a': [[('souffle', ('fsd/180328', d, d + 1.3), None, 5)] for d in (1.5, 4.7)],
     'mailloche-goule-a': [[('couches', [couche('fsd/164585', 0.1, 0, 0.15, 60, vitesse=v), couche('fsd/148972', 0.18, -6, 0.1, 60, vitesse=v)], 0.45)] for v in (1, 1.12)],
