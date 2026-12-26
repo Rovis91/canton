@@ -4,11 +4,11 @@ import { KITS_PAR_COMMANDE, type Article, type PointDAchat } from '../partie/ach
 import type { NomArme } from '../partie/arme.ts'
 import { DECORS, DECOR_DU_JEU } from '../partie/decors.ts'
 import type { NomDifficulte } from '../partie/difficulte.ts'
-import { PAS, creerPartie, type Etat, type EtatArticle, type Partie } from '../partie/partie.ts'
+import { COMMANDES_NEUTRES, PAS, creerPartie, type Etat, type EtatArticle, type Partie } from '../partie/partie.ts'
 import { creerRobot, type Robot } from '../partie/robot.ts'
 import { ROBOTS, creerRobotJoueur, type RobotJoueur } from '../partie/robots.ts'
 import { creerAffichage } from './affichage.ts'
-import { DUREE_DESCENTE, DUREE_LIGNE, OUVERTURE, creerRemarques, descente } from './histoire.ts'
+import { DUREES, OUVERTURE, PHRASE_SUR_LE_CABLE, creerRemarques, descente, passer, suite, type Ouverture } from './histoire.ts'
 import { pasAJouer, sousGarde } from './horloge.ts'
 import { journalDuJeu, lireJournaux, rangerJournal, type Images } from './journaux.ts'
 import { RETARD_MS, compterImages, creerVeille, partieDeMesure, texteMesure } from './mesure.ts'
@@ -67,6 +67,11 @@ let journaux = lireJournaux(stockage)
 let images: Images[] = []
 let imagePrecedente: number | null = null
 
+/**
+ * L'ouverture, à la première partie de chaque visite : la phrase, puis la descente au câble. Un clic ou Espace passe à la suite.
+ * Un robot n'en a pas. Null : on joue, ou elle est finie.
+ */
+let ouverture: Ouverture | null = parametreRobot === null && decor.tyrolienne ? { etape: 'phrase', depuis: 0 } : null
 /** La graine de la partie en cours : tirée ici à chaque partie, jamais par la partie. */
 let graine = 0
 /**
@@ -79,7 +84,7 @@ async function creerLaPartie() {
   robotJoueur?.liberer()
   robotJoueur = nomRobot && (await creerRobotJoueur(nomRobot, DIFFICULTES[reglages.difficulte], graine, decor))
   const identite = { rang: (journaux.at(-1)?.rang ?? 0) + 1, date: new Date().toISOString(), version: VERSION_DU_JEU }
-  return creerPartie(robot ? { decor, ennemis: [] } : { decor, graine, difficulte: DIFFICULTES[reglages.difficulte], ...identite })
+  return creerPartie(robot ? { decor, ennemis: [] } : { decor, graine, difficulte: DIFFICULTES[reglages.difficulte], ...identite, ...(ouverture && { depart: decor.tyrolienne!.arrivee }) })
 }
 
 // Si le jeu ne peut pas démarrer (pas de WebGL, fichier manquant), l'écran le dit au lieu de rester muet.
@@ -100,13 +105,21 @@ const chaque = creerAppel(modules, (parts) => affichage.remplacer(parts, false))
 /** Les remarques du sonneur : une fois chacune par visite. */
 const remarques = creerRemarques(decor)
 let remarque = ''
-/**
- * L'ouverture, à la première partie de chaque visite : les trois lignes, puis la descente au câble. Un clic ou Espace passe la
- * ligne, puis la descente. Un robot n'en a pas. Null : on joue, ou elle est finie.
- */
-let ouverture: { ligne: number; depuis: number } | null = parametreRobot === null ? { ligne: 0, depuis: 0 } : null
-const passerLOuverture = () => {
-  if (ouverture) ouverture = ouverture.ligne < OUVERTURE.length ? { ligne: ouverture.ligne + 1, depuis: 0 } : null
+/** Pendant l'ouverture, la vue ne s'écarte de celle du câble que d'un coup d'œil, en radians. */
+const COUP_D_OEIL = 0.6
+const borner = (v: number, milieu: number) => Math.max(milieu - COUP_D_OEIL, Math.min(milieu + COUP_D_OEIL, v))
+/** La descente à cette seconde, le regard du joueur ajouté à celui du câble. */
+const vueDuCable = (secondes: number) => {
+  const place = descente(decor.tyrolienne!, secondes, decor.gong ? { x: decor.gong.centre[0], z: decor.gong.centre[2] } : decor.depart)
+  return { ...place, vue: { lacet: place.vue.lacet + vue.lacet - VUE_DU_DEPART.lacet, tangage: place.vue.tangage + vue.tangage, roulis: place.vue.roulis } }
+}
+/** Change d'étape ; à la fin, le joueur garde le regard qu'il avait en touchant le sol. */
+const passerA = (etape: Ouverture | null) => {
+  if (!etape && ouverture) {
+    const { lacet, tangage } = vueDuCable(DUREES.cable).vue
+    vue = { lacet, tangage }
+  }
+  ouverture = etape
 }
 
 // Diagnostic en lecture, pour les vérifications de l'agent dans la console (spec E1, « Diagnostic »).
@@ -214,7 +227,7 @@ function afficherPanneau() {
   const { pas, finie, vague, compteurs } = partie.etat
   const secondes = Math.floor(pas * PAS)
   // Échap pendant l'ouverture met en pause : on n'est déjà plus à l'accueil.
-  const accueil = pas === 0 && !(ouverture && (ouverture.ligne || ouverture.depuis))
+  const accueil = pas === 0 && !(ouverture && (ouverture.etape === 'cable' || ouverture.depuis))
   panneau.dataset.etat = finie ? 'fin' : accueil ? 'accueil' : 'pause'
   element('sous-titre').textContent = finie
     ? 'Le quartier s’est tu.'
@@ -373,7 +386,7 @@ document.addEventListener('pointerlockchange', () => {
 addEventListener('keydown', (e) => {
   if (!enJeu) return
   if (ouverture) {
-    if (e.code === 'Space' && !e.repeat) passerLOuverture()
+    if (e.code === 'Space' && !e.repeat) passerA(passer(ouverture))
     if (TOUCHES[e.code] || e.code in CHIFFRES) e.preventDefault()
     return
   }
@@ -391,13 +404,14 @@ document.addEventListener('wheel', (e) => { if (enJeu) molette = Math.sign(e.del
 addEventListener('keyup', (e) => tenues.delete(e.code))
 document.addEventListener('mousemove', (e) => {
   if (enJeu) vue = tourner(vue, e.movementX, e.movementY, reglages.sensibilite)
+  if (ouverture) vue = { lacet: borner(vue.lacet, VUE_DU_DEPART.lacet), tangage: borner(vue.tangage, 0) }
 })
 // Clic gauche : tirer. Clic droit tenu : viser. En jeu, ni menu du clic droit ni boutons latéraux (page précédente).
 for (const type of ['mousedown', 'mouseup'] as const)
   document.addEventListener(type, (e) => {
     if (!enJeu) return
     if (ouverture) {
-      if (type === 'mousedown') passerLOuverture()
+      if (type === 'mousedown') passerA(passer(ouverture))
       return e.preventDefault()
     }
     if (e.button === 0) souris.tir = type === 'mousedown'
@@ -526,7 +540,7 @@ function afficherEtat() {
             : `E tenue : ${geste[0]!.toLowerCase()}${geste.slice(1)}`,
   )
   ecrire('vague-titre', moment === 'vague' ? `Vague ${vague}` : 'Accalmie')
-  ecrire('vague-detail', moment === 'vague' ? `Goules restantes : ${restants}` : `Vague ${vague + 1} dans ${Math.ceil(compteARebours * PAS)} s — F tenue pour l’appeler`)
+  ecrire('vague-detail', moment === 'vague' ? `Goules restantes : ${restants}` : `Vague ${vague + 1} dans ${Math.ceil(compteARebours * PAS)} s — frappe le gong pour l’appeler`)
   ecrire('message', pas < message.fin ? message.texte : '')
   ecrire('recit', remarque)
 }
@@ -538,6 +552,7 @@ function image(instant: number) {
   /** Secondes depuis l'image d'avant, bornées comme la partie : après un gel, les modules n'avancent pas plus qu'elle. */
   const delta = Math.min(horloge.getDelta(), 0.1)
   affichage.montrerArme(mesure !== null || ouverture === null)
+  affichage.montrerPoulie(!mesure && ouverture?.etape === 'cable' && ouverture.depuis < DUREES.glisse)
   if (mesure) {
     mesure.images.push(instant)
     const { pas, reste: suite } = pasAJouer(mesure.reste, horloge.getDelta())
@@ -562,16 +577,17 @@ function image(instant: number) {
     // Pendant l'ouverture la partie attend : le premier intermède commence au pied de la grue.
     const ecoule = enJeu && prete ? delta : 0
     ouverture.depuis += ecoule
-    const enDescente = ouverture.ligne >= OUVERTURE.length
+    const enDescente = ouverture.etape === 'cable'
     element('ouverture').classList.toggle('descente', enDescente)
-    ecrire('ligne', enDescente ? '' : OUVERTURE[ouverture.ligne]!)
-    const depart = partie.etat.joueur
-    const joueur = { ...depart, ...(enJeu ? descente(enDescente ? ouverture.depuis / DUREE_DESCENTE : 0, depart) : {}), auSol: false }
-    if (ouverture.depuis >= (enDescente ? DUREE_DESCENTE : DUREE_LIGNE)) passerLOuverture()
+    ecrire('ligne', enDescente && ouverture.depuis > PHRASE_SUR_LE_CABLE ? '' : OUVERTURE)
+    const { vue: regard, ...pieds } = vueDuCable(enDescente ? ouverture.depuis : 0)
+    // En pause ou à l'accueil, l'image est celle du pied du mur.
+    const joueur = { ...partie.etat.joueur, ...(ouverture.depuis > 0 ? pieds : {}), auSol: false }
+    if (ouverture.depuis >= DUREES[ouverture.etape]) passerA(suite(ouverture))
     afficherEtat()
     const etat = { ...partie.etat, joueur }
-    const vueDuCable = { avant: { joueur, ennemis: [] }, etat, part: 1, vue, ecoule, mains: false }
-    affichage.dessiner(vueDuCable.avant, etat, 1, vue, () => chaque((module) => module.image?.(vueDuCable)))
+    const image = { avant: { joueur, ennemis: [] }, etat, part: 1, vue: regard, ecoule, mains: false }
+    affichage.dessiner(image.avant, etat, 1, regard, () => chaque((module) => module.image?.(image)))
     return
   }
   const joue = (enJeu || robot !== null || nomRobot !== null) && prete
@@ -587,7 +603,7 @@ function image(instant: number) {
         ? robot.commandes(partie.etat)
         : robotJoueur
           ? robotJoueur.commandes(partie.etat)
-          : { ...commandesClavier(frappees.size ? new Set([...tenues, ...frappees]) : tenues), ...souris, ...vue, tir: souris.tir || clicEnAttente, acheter, prendre: prendre ?? (molette ? rangDeMolette(partie.etat.arme.enMain, partie.etat.arme.portees.length, molette) : null) }
+          : { ...COMMANDES_NEUTRES, ...commandesClavier(frappees.size ? new Set([...tenues, ...frappees]) : tenues), ...souris, ...vue, tir: souris.tir || clicEnAttente, acheter, prendre: prendre ?? (molette ? rangDeMolette(partie.etat.arme.enMain, partie.etat.arme.portees.length, molette) : null) }
       clicEnAttente = false
       frappees.clear()
       molette = 0
@@ -601,6 +617,8 @@ function image(instant: number) {
       for (const evenement of partie.etat.evenements) {
         chaque((module) => module.evenement?.(evenement, partie.etat))
         if (evenement.type === 'impact') affichage.marquer(evenement.point)
+        if (evenement.type === 'gong') affichage.sonner()
+        if (evenement.type === 'corpsACorps') affichage.cogner()
         // Le voile rouge : un coup reçu, ou une explosion qui blesse.
         if (evenement.type === 'coup' || (evenement.type === 'explosion' && evenement.degats > 0)) {
           // Relance l'animation même si la précédente n'est pas finie.

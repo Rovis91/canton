@@ -1,31 +1,73 @@
-// L'histoire à l'écran : trois lignes, la descente au câble, puis une remarque la première fois que le joueur voit chaque chose.
+// L'histoire à l'écran : une phrase, la descente au câble, puis une remarque la première fois que le joueur voit chaque chose.
 // Textes d'après docs/HISTOIRE.md et docs/EPOQUE.md ; aucune date (docs/V1.md). Logique pure : main.ts l'écrit à l'écran.
 import type { Decor } from '../partie/decor.ts'
 import type { Etat } from '../partie/partie.ts'
+import type { Vue } from './touches.ts'
 
-/** L'ouverture, mot pour mot celle de docs/HISTOIRE.md : une voix des tiens, une ligne à la fois sur fond noir. */
-export const OUVERTURE = [
-  'Les goules sont revenues au bord du canal. Elles nous entendent.',
-  'Va en face et fais du bruit. Tant qu’elles viennent à toi, elles ne viennent pas à nous.',
-  'Écris ce qu’il te faut, mets-le dans le panier : on te l’enverra. Toi, tiens bon.',
-]
-/** Durée d'une ligne, puis de la descente, en secondes. */
-export const DUREE_LIGNE = 5
-export const DUREE_DESCENTE = 8
+/** La phrase d'ouverture, mot pour mot celle du porteur (2026-12-26). */
+export const OUVERTURE = 'Vous avez été désigné comme le sonneur.'
 
-type Place = { x: number; pieds: number; z: number }
-/** La part de la descente passée sur le câble ; le reste, on lâche la poulie et on tombe au pied de la grue. */
-const SUR_LE_CABLE = 0.9
-/** Du milieu du canal, haut sur l'eau, jusque sous la flèche de la grue. */
-const [DEBUT, LACHER]: [Place, Place] = [{ x: 63.6, pieds: 12, z: -36 }, { x: 62.2, pieds: 3, z: 6 }]
-const entre = (a: Place, b: Place, k: number): Place => ({ x: a.x + (b.x - a.x) * k, pieds: a.pieds + (b.pieds - a.pieds) * k, z: a.z + (b.z - a.z) * k })
+/** Où en est l'ouverture : la phrase sur fond noir, puis le câble ; depuis combien de secondes. */
+export interface Ouverture {
+  etape: 'phrase' | 'cable'
+  depuis: number
+}
+/** Secondes de glisse, du milieu du canal au mur ; puis on lâche la poulie, on tombe au pied du mur et on se tourne vers la grue. */
+const [GLISSE, CHUTE, DEMI_TOUR] = [5.5, 0.35, 0.9]
+export const DUREES = { phrase: 4.5, glisse: GLISSE, cable: GLISSE + Math.max(CHUTE, DEMI_TOUR) }
+/** La phrase reste écrite au début de la descente : même passée vite, elle a été vue. */
+export const PHRASE_SUR_LE_CABLE = 2.5
+/** Avant ce délai un clic ne passe rien : les trois lignes d'avant disparaissaient en trois clics impatients, sans être lues. */
+const AVANT_DE_PASSER = { phrase: 1.5, cable: 0.5 }
 
-/** Où est le joueur à cette part (0 à 1) de la descente, qui finit à son départ. */
-export function descente(part: number, depart: Place): Place {
-  const k = Math.min(1, Math.max(0, part))
-  if (k < SUR_LE_CABLE) return entre(DEBUT, LACHER, 1 - (1 - k / SUR_LE_CABLE) ** 1.5)
-  const chute = (k - SUR_LE_CABLE) / (1 - SUR_LE_CABLE)
-  return { ...entre(LACHER, depart, chute), pieds: LACHER.pieds + (depart.pieds - LACHER.pieds) * chute ** 2 }
+export const suite = ({ etape }: Ouverture): Ouverture | null => (etape === 'phrase' ? { etape: 'cable', depuis: 0 } : null)
+/** Un clic ou Espace : la suite, ou rien si c'est trop tôt. */
+export const passer = (ouverture: Ouverture): Ouverture | null => (ouverture.depuis < AVANT_DE_PASSER[ouverture.etape] ? ouverture : suite(ouverture))
+
+type Tyrolienne = NonNullable<Decor['tyrolienne']>
+/** Le point du câble à cette part de sa longueur : une droite, plus la flèche que lui donne son poids. */
+export function surLeCable({ de, a, fleche }: Tyrolienne, part: number): [number, number, number] {
+  return [0, 1, 2].map((i) => de[i]! + (a[i]! - de[i]!) * part - (i === 1 ? 4 * fleche * part * (1 - part) : 0)) as [number, number, number]
+}
+/** Les pieds du joueur pendent à cette distance sous le câble ; il part à cette part du câble, au-dessus de l'eau. */
+const PENDU = 2.35
+const DEPART_DU_CABLE = 0.4
+/** Où le joueur s'arrête, à un bras du mur. */
+const A_UN_BRAS = 0.99
+const doux = (t: number) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k) }
+/** La part de la glisse déjà faite à chaque centième de sa durée : on prend de la vitesse, puis on freine sur le dernier cinquième. */
+const AVANCEE = (() => {
+  const vitesses = Array.from({ length: 101 }, (_, i) => (0.3 + 0.7 * Math.min(1, i / 55)) * (1 - 0.8 * doux((i - 80) / 20)))
+  const total = vitesses.reduce((s, v) => s + v, 0)
+  let somme = 0
+  return [0, ...vitesses.map((v) => (somme += v) / total)]
+})()
+
+/**
+ * La descente, vue par le joueur, à cette seconde : ses pieds, et le regard qui suit le câble, balancé par la glisse. À la fin il
+ * est au point d'arrivée, tourné vers `vers`.
+ */
+export function descente(cable: Tyrolienne, secondes: number, vers: { x: number; z: number }): { x: number; pieds: number; z: number; vue: Vue & { roulis: number } } {
+  const t = Math.min(1, Math.max(0, secondes / GLISSE)) * 100
+  const rang = Math.min(100, Math.floor(t))
+  const avancee = AVANCEE[rang]! + (AVANCEE[rang + 1]! - AVANCEE[rang]!) * (t - rang)
+  const part = DEPART_DU_CABLE + (A_UN_BRAS - DEPART_DU_CABLE) * avancee
+  const [x, y, z] = surLeCable(cable, part)
+  const [x1, y1, z1] = surLeCable(cable, part + 0.01)
+  // Le balancement : large dans la glisse, il meurt au mur.
+  const balance = Math.sin(secondes * 2.6) * (1 - doux((secondes - GLISSE + 1) / 1))
+  const lacetDuCable = Math.atan2(-(x1 - x), -(z1 - z)) + 0.04 * balance
+  const { arrivee } = cable
+  const chute = Math.min(1, Math.max(0, (secondes - GLISSE) / CHUTE))
+  const tour = doux((secondes - GLISSE) / DEMI_TOUR)
+  const lacetFinal = Math.atan2(-(vers.x - arrivee.x), -(vers.z - arrivee.z))
+  const ecart = Math.atan2(Math.sin(lacetFinal - lacetDuCable), Math.cos(lacetFinal - lacetDuCable))
+  return {
+    x: x + 0.22 * balance + (arrivee.x - x - 0.22 * balance) * chute,
+    pieds: (y - PENDU) * (1 - chute ** 2),
+    z: z + (arrivee.z - z) * chute,
+    vue: { lacet: lacetDuCable + ecart * tour, tangage: Math.atan2(y1 - y, Math.hypot(x1 - x, z1 - z)) * (1 - tour) - 0.06 * (1 - tour), roulis: -0.07 * balance },
+  }
 }
 
 interface Remarque {
@@ -37,8 +79,9 @@ const pres = (etat: Etat, x: number, z: number, niveau: number, distance: number
 
 /** Dans l'ordre où elles passent quand plusieurs attendent. */
 export const REMARQUES: Remarque[] = [
-  { texte: 'La grue du quai tient le câble. Par lui on descend, par lui descend le panier.', quand: (etat) => etat.pas > 60 },
+  { texte: 'La grue du quai tient le câble du panier. Le tien s’arrête au mur de l’entrepôt.', quand: (etat) => etat.pas > 60 },
   { texte: 'Écris ta commande : le panier remonte quand elles arrivent, et redescend quand elles se taisent.', quand: (etat) => etat.liste?.point === 'panier' && etat.pas > 60 },
+  { texte: 'Frappe le gong quand tu es prêt : elles viendront au bruit.', quand: (etat, decor) => !!decor.gong && etat.vague === 0 && etat.pas > 25 * 60 },
   { texte: 'C’étaient les gens d’ici.', quand: (etat) => etat.compteurs.tues > 0 },
   {
     texte: 'Un cadre marqué d’orange : un sonneur d’avant s’est tenu là. Ses planches ont cédé, le cadre tient encore.',

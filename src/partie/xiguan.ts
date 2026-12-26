@@ -367,6 +367,8 @@ const bati = decorDuPlan(retoucher(PLAN))
 /** Le panier du câble, posé au pied de la grue sous sa flèche, et le câble qui l'y descend (dessiné seulement). */
 const panier = pave('borne', [63.1, 0, 6.2], [1, 0.8, 1])
 const cable = pave('pilier', [63.56, 0.8, 6.66], [0.08, 12.2, 0.08])
+/** Le gong, sur son portique, de l'autre côté de la grue : on commence à trois pas de lui, le disque face au quartier. */
+const gong = pave('borne', [58.6, 0, 4.9], [1.6, 2.2, 0.5])
 
 /**
  * Le quartier où le jeu se joue (spec E4, « Ce que le plan ne fixe pas », accord du porteur du 2026-12-25) : le plan retouché,
@@ -375,10 +377,13 @@ const cable = pave('pilier', [63.56, 0.8, 6.66], [0.08, 12.2, 0.08])
 export const XIGUAN: Decor = {
   nom: 'Xiguan',
   ...bati,
-  paves: [...bati.paves, panier],
+  paves: [...bati.paves, panier, gong],
   dessin: [...bati.dessin!, panier, cable],
   // Au pied de la grue : la partie et chaque relance y démarrent (porteur, 2026-12-25, cahier v0.12 § 4).
   depart: { x: 61, z: 8.5 },
+  // Du pylône de l'autre rive au mur nord de l'entrepôt, à l'est de la grue, que le câble ne touche plus (porteur, 2026-12-26).
+  gong,
+  tyrolienne: { de: [64, 14.6, -72], a: [67, 3.75, 18.75], fleche: 2, arrivee: { x: 67, z: 17.7 } },
   // Dans l'ordre : quai ouest, quai est, fond de la cour, sud de la place, rue de l'auberge, ruelle de la halle aux poissons, logements hauts.
   entrees: [
     { x: 7, z: 10, pieds: 0 },
