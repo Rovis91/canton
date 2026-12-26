@@ -270,10 +270,10 @@ test('échos : un pas en a plus qu’un tir, une voix moins ; plus l’espace es
     expect(MATIERES.bois[cle]).toBeLessThan(MATIERES.dur[cle])
     expect(MATIERES.doux[cle]).toBeLessThan(MATIERES.bois[cle])
   }
-  // À 2,4 s, le porteur trouvait trop d'écho ; et aucun ne monte à moins de 10 dB du bruit.
+  // À 2,4 s, le porteur trouvait trop d'écho ; et aucun ne monte à moins de 7 dB du bruit : la halle a été renforcée à sa demande.
   for (const echo of TYPES) {
     expect(TAILLES[echo.taille].duree * MATIERES[echo.matiere].duree).toBeLessThan(1.7)
-    for (const famille of ['tir', 'choc', 'pas', 'voix'] as const) expect(20 * Math.log10(forceEcho(famille, { ...RUE, echo }))).toBeLessThan(-10)
+    for (const famille of ['tir', 'choc', 'pas', 'voix'] as const) expect(20 * Math.log10(forceEcho(famille, { ...RUE, echo }))).toBeLessThan(-7)
   }
   // À découvert, presque rien.
   expect(forceEcho('tir', { ...RUE, nature: 'pont' })).toBeLessThan(forceEcho('tir', RUE) / 2)

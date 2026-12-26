@@ -41,10 +41,11 @@ export const TAILLES: Record<Taille, { duree: number; retard: number; coupure: n
   // `coupure` : les aigus que l'écho garde, en hertz. `plus` : décibels ajoutés à la force de `ECHOS`.
   // `rebonds` : les façades qui renvoient le bruit une par une, en secondes après le retard, et leur force à côté du reste de l'écho.
   // Chaque taille a son allure, pas seulement sa force : une salle claque court, la halle traîne, une rue répète, une cour plus vite, dehors une seule
-  // réponse arrive de loin. Le porteur : trop d'écho à 2,4 s (2026-12-25), « inexistants » 30 dB sous un tir (2026-12-26).
+  // réponse arrive de loin. Le porteur : trop d'écho à 2,4 s (2026-12-25), « inexistants » 30 dB sous un tir, puis « super » ainsi, la
+  // halle un peu plus forte (2026-12-26).
   'petite pièce': { duree: 0.3, retard: 0.003, coupure: 5000, plus: 3 },
   salle: { duree: 0.6, retard: 0.008, coupure: 4500, plus: 3 },
-  halle: { duree: 1.6, retard: 0.035, coupure: 3000, plus: 5 },
+  halle: { duree: 1.6, retard: 0.035, coupure: 3000, plus: 8 },
   cour: { duree: 0.6, retard: 0.03, coupure: 4000, plus: 1, rebonds: [[0.06, 6], [0.12, 4], [0.18, 2.5]] },
   rue: { duree: 0.8, retard: 0.02, coupure: 3500, plus: 1, rebonds: [[0.1, 5], [0.2, 2.5]] },
   dehors: { duree: 0.4, retard: 0.22, coupure: 3000, plus: -7 },
