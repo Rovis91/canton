@@ -26,8 +26,8 @@ Jeu de survie à la première personne sous Three.js. Plusieurs décennies aprè
 
 ## 4. Emplacements de construction
 
-- **Prévus par la carte.** On ne construit que sur un emplacement : une fenêtre, un passage, une baie, un socle. Le plan V3 en propose trois pour le quartier : tourelle sur la terrasse B, fenêtre barricadable des logis C, mur à la baie de livraison D. Ceux de l’arène de E2 sont dans sa spec.
+- **Dans le quartier, aucun.** On pose sa barricade où l’on veut (porteur, 2026-12-26 ; `src/partie/pose.ts`). Seule l’arène de E2 garde des emplacements.
 - **Reconnaissables sans aide.** Proposition de l’auteur, à valider par le porteur à E2 : un emplacement vide se voit à son cadre au sol et sur les montants, dans l’orange réservé aux interactions ; une construction montre son état, intacte, abîmée ou détruite.
-- **Jamais une position invincible.** Chaque emplacement a son risque après rupture, comme dans le tableau du plan ; aucun ne ferme le seul accès d’un lieu.
+- **Jamais une position invincible.** Où que le joueur pose ses barricades, les goules le touchent ou les cassent (`src/partie/pose.test.ts`).
 
 **Premier test dans Three.js** — Celui du plan V3 : construire en volumes simples la place, l’escalier A, le pont de l’auberge et l’escalier B ; descendre dans la rue, repasser sous le même pont et revenir au marché sans interface.

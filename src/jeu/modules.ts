@@ -11,7 +11,7 @@ import type { Vue } from './touches.ts'
  * Ce que l'affichage de secours dessine, et qu'un module peut prendre à sa charge :
  * - `blocs` : les murs, sols, toits et objets gris du plan, le panier et son câble, les carrés rouges des entrées ;
  * - `lumiere` : la lumière du ciel et du soleil, et le fond uni ;
- * - `cassables`, `barricades` (planches et cadres orange), `bidons`, `boites` (munitions au sol), `marques` (impacts) ;
+ * - `cassables`, `barricades` (celles que le joueur pose, et celle qu'il a en main : `etat.apercu`), `bidons`, `boites` (munitions au sol), `marques` (impacts) ;
  * - `arme` : l'arme en main ;
  * - `ennemis` : les cylindres ;
  * - `gong` : le portique et son disque (`decor.gong`) ; `tyrolienne` : son câble et la poulie tenue en descendant (`decor.tyrolienne`) ;
@@ -39,7 +39,7 @@ export interface ImageDuJeu {
   vue: Vue
   /** Secondes de jeu écoulées depuis l'image d'avant : 0 en pause. */
   ecoule: number
-  /** Faux pendant l'ouverture, descente au câble comprise, et pendant un coup de mailloche : pas d'arme à l'écran. */
+  /** Faux pendant l'ouverture, descente au câble comprise, pendant un coup de mailloche et avec une barricade à poser : pas d'arme à l'écran. */
   mains: boolean
 }
 

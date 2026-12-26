@@ -1,4 +1,4 @@
-// Ce qui change dans le quartier pendant la partie : barricades et leurs cadres, cassables, bidons, boîtes de munitions, panier du câble.
+// Ce qui change dans le quartier pendant la partie : barricades posées et celle qu'on a en main, cassables, bidons, boîtes de munitions, panier du câble.
 // Leur place vient du décor de la partie, leur état de l'état de la partie ; la page des objets leur donne un état figé.
 import * as THREE from 'three'
 import type { Decor, Volume } from '../partie/decor.ts'
@@ -11,24 +11,25 @@ import donneesMobiles from './modeles/mobiles.json'
 import urlCreux from './modeles/mobiles.webp'
 import { chargerCommun, pasUv, QUARTIER, trouver } from './quartier.ts'
 import { chargerLumiere } from '../style/images.ts'
-import { creerMatiere, creerOmbre, reglages } from '../style/matiere.ts'
+import { creerFantome, creerMatiere, creerOmbre, reglages } from '../style/matiere.ts'
 
 export const MOBILES = donneesMobiles as unknown as { objets: Record<string, { triangles: number; volumes: VolumeSimple[] }>; fiches: Fiche[] }
-/** Les trois états de chaque sorte d'emplacement : intact, abîmé, détruit. Une barricade détruite laisse son cadre. */
+/** Les trois états de chaque sorte d'emplacement : intact, abîmé, détruit. Le mur attend ses règles (#70). */
 export const ETATS = {
-  barricade: ['barricade', 'barricade-abimee', null],
+  barricade: ['barricade', 'barricade-abimee', 'barricade-detruite'],
+  mur: ['mur', 'mur-abime', 'mur-detruit'],
   cloison: ['cloison', 'cloison-abimee', 'debris'],
   palissade: ['palissade', 'palissade-abimee', 'debris'],
   tas: ['tas-caisses', 'tas-caisses-abime', 'debris-caisses'],
 } as const
-/** La largeur des modèles, que l'on étire à celle du passage. */
-const LARGEUR = { barricade: 6, cloison: 6, palissade: 6, tas: 2 }
+/** La largeur d'un modèle, que l'on étire à celle du passage. */
+const largeur = (sorte: keyof typeof ETATS) => MOBILES.objets[ETATS[sorte][0]]!.volumes[0]!.taille[0]
 const [CHUTE, POULIE, CORDE, ANSE] = [0.45, 12.9, 10.8, 1.3] // secondes ; mètres : la poulie, la corde entière (mobiles.py), l'anse du panier
 const [SUSPENSION, DUREE_BALANCE] = [2.02, 4] // mètres : où pend le disque du gong (mobiles.py, GONG) ; secondes
 const DUREE_VOYAGE = 9 // secondes, du pied de la grue à la brume
 
 /** Ce que l'affichage lit de la partie. */
-export type EtatDesObjets = Pick<Etat, 'pas' | 'emplacements' | 'bidons' | 'boites' | 'moment'> & { panier: Pick<Etat['panier'], 'arrivee'> }
+export type EtatDesObjets = Pick<Etat, 'pas' | 'bidons' | 'boites' | 'moment'> & { emplacements: (Etat['emplacements'][number] & { sorte?: 'mur' })[] } & Partial<Pick<Etat, 'apercu'>> & { panier: Pick<Etat['panier'], 'arrivee'> }
 
 export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, decor: Pick<Decor, 'emplacements' | 'cassables' | 'bidons' | 'gong'>) {
   const [{ couches, moyennes, sondes }, modeles, lumiere] = await Promise.all([chargerCommun(moteur), new ChargeurDeModeles().loadAsync(urlMobiles), chargerLumiere(urlCreux)])
@@ -43,27 +44,45 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
     return o
   }
   /** Un exemplaire d'un modèle. L'échelle du maillage le remet en mètres : l'étirement est donc porté par le groupe. */
-  const exemplaire = (nom: string) => {
+  const exemplaire = (nom: string, habit: THREE.Material = matiere) => {
     const source = trouver(modeles, nom)
-    const m = new THREE.Mesh(source.geometry, matiere)
+    const m = new THREE.Mesh(source.geometry, habit)
     m.scale.copy(source.scale)
     m.name = nom
     return m
   }
 
   // --- Les emplacements ------------------------------------------------------------------------------------------------------------
-  const emplacements = Object.entries(decor.emplacements ?? {}).map(([nom, { centre, taille }]: [string, Volume], rang) => {
-    const sorte = decor.cassables?.[nom] ?? 'barricade'
-    const enX = taille[0] >= taille[2]
-    const groupe = new THREE.Group()
+  /** Met un groupe à la place d'un volume, étiré à sa largeur. */
+  const placer = (groupe: THREE.Group, { centre, taille, lacet = 0 }: Volume, sorte: keyof typeof ETATS) => {
     groupe.position.set(centre[0], centre[1] - taille[1] / 2, centre[2])
-    groupe.rotation.y = sorte === 'tas' ? (rang * Math.PI) / 2 : enX ? 0 : Math.PI / 2
-    groupe.scale.x = Math.max(taille[0], taille[2]) / LARGEUR[sorte]
-    const etats = ETATS[sorte].map((modele) => modele && exemplaire(modele))
-    groupe.add(...etats.filter((m) => m !== null), ...(sorte === 'barricade' ? [exemplaire('cadre')] : []))
+    groupe.rotation.y = lacet + (taille[0] >= taille[2] ? 0 : Math.PI / 2)
+    groupe.scale.x = Math.max(taille[0], taille[2]) / largeur(sorte)
+  }
+  const emplacer = (nom: string, volume: Volume, rang: number, sorte: keyof typeof ETATS = decor.cassables?.[nom] ?? 'barricade') => {
+    const groupe = new THREE.Group()
+    placer(groupe, volume, sorte)
+    if (sorte === 'tas') groupe.rotation.y = (rang * Math.PI) / 2
+    const etats = ETATS[sorte].map((modele) => exemplaire(modele))
+    groupe.add(...etats)
+    if (sorte === 'barricade' || sorte === 'mur') {
+      const tache = creerOmbre() // sans elle, un kit posé flotte
+      tache.scale.set(3.8, tache.scale.y, 1.5)
+      groupe.add(tache)
+    }
     racine.add(groupe)
     return { nom, sorte, groupe, etats, montre: -1, chute: null as { quoi: THREE.Mesh; t: number } | null }
-  })
+  }
+  const emplacements = Object.entries(decor.emplacements ?? {}).map(([nom, volume], rang) => emplacer(nom, volume, rang))
+  /** Au-delà : les barricades que le joueur a posées pendant cette partie. */
+  const DU_DECOR = emplacements.length
+  /** Celle qu'il a en main, montée d'avance : la sortir ne fige pas l'image. */
+  const fantome = creerFantome()
+  const enMain = new THREE.Group()
+  enMain.name = 'fantome'
+  enMain.add(exemplaire('barricade', fantome))
+  enMain.visible = false
+  racine.add(enMain)
   for (const { sorte, groupe: { position: p } } of emplacements) if (sorte === 'tas') ombre(p.x, p.y, p.z, 3.4)
 
   // --- Les bidons --------------------------------------------------------------------------------------------------------------------
@@ -130,6 +149,7 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
       voyage = 0
       souffle = 9
       sonne = DUREE_BALANCE
+      for (const { groupe } of emplacements.splice(DU_DECOR)) groupe.removeFromParent()
       for (const e of emplacements) [e.montre, e.chute] = [-1, null]
     },
     /** On vient de frapper le gong : son disque recule et se balance. */
@@ -146,15 +166,21 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
       souffle += dt
       sonne = Math.min(DUREE_BALANCE, sonne + dt)
       disque.rotation.x = 0.24 * (1 - sonne / DUREE_BALANCE) ** 2 * Math.sin(sonne * 7) + 0.006 * Math.sin(sonne * 260) * Math.max(0, 1 - sonne)
+      for (const { nom, posee, volume, sorte } of etat.emplacements) if (posee && !emplacements.some((e) => e.nom === nom)) emplacements.push(emplacer(nom, volume, 0, sorte))
+      enMain.visible = !!etat.apercu
+      if (etat.apercu) {
+        placer(enMain, etat.apercu.volume, 'barricade')
+        fantome.uniforms['teinte']!.value.setRGB(1, etat.apercu.refus ? 0.12 : 1, etat.apercu.refus ? 0.08 : 1)
+      }
       for (const e of emplacements) {
         const lu = etat.emplacements.find((x) => x.nom === e.nom)
         const rang = !lu || lu.etat === 'vide' ? 2 : lu.etat === 'abimee' ? 1 : 0
         if (rang !== e.montre) {
           // Abattu sous les yeux du joueur : le dernier état bascule au sol pendant que ses débris apparaissent.
-          const quoi = rang === 2 && e.montre >= 0 && e.sorte !== 'tas' ? e.etats[e.montre] : null
+          const quoi = rang === 2 && e.montre >= 0 && e.sorte !== 'tas' ? e.etats[e.montre]! : null
           e.chute = quoi ? { quoi, t: 0 } : null
           e.montre = rang
-          for (const [k, m] of e.etats.entries()) if (m) [m.visible, m.rotation.x] = [k === rang || m === quoi, 0]
+          for (const [k, m] of e.etats.entries()) [m.visible, m.rotation.x] = [k === rang || m === quoi, 0]
         }
         if (e.chute) {
           e.chute.t += dt / CHUTE

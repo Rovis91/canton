@@ -50,8 +50,8 @@ test('le quartier a huit cassables debout et quatre bidons posés ; une nouvelle
     const partie = await creerPartie({ decor: XIGUAN, ennemis: [] })
     for (const [nom, sorte] of CASSABLES) expect(emplacement(partie, nom), `${nom}, partie ${essai}`).toMatchObject({ cassable: sorte, etat: 'intacte', solidite: B.cassables[sorte] })
     expect(partie.etat.bidons.map((b) => b.etat)).toEqual(['pose', 'pose', 'pose', 'pose'])
-    // Les quatre emplacements de barricade restent vides, et eux seuls s'offrent à la pose.
-    expect(partie.etat.emplacements.filter((e) => !e.cassable).map((e) => e.etat)).toEqual(['vide', 'vide', 'vide', 'vide'])
+    // Aucun emplacement fixe : le joueur pose ses barricades où il veut.
+    expect(partie.etat.emplacements.filter((e) => !e.cassable)).toEqual([])
     // La première partie casse un tas et fait exploser un bidon : la seconde n'en garde rien.
     if (essai === 1) {
       const quai = await creerPartie({ decor: XIGUAN, depart: { x: 30, z: 16 }, ennemis: [], ...DROIT })
