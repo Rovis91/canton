@@ -3,6 +3,7 @@
 // three 0.188 : GLTFLoader (EXT_texture_webp), AnimationMixer et ses fondus, OrbitControls, SkeletonUtils.clone.
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { clone as copier } from 'three/addons/utils/SkeletonUtils.js'
 import { compterImages } from '../jeu/mesure.ts'
@@ -12,10 +13,11 @@ import urlCreuxArmes from '../objets/modeles/armes.webp'
 import { chargerCouches, chargerLumiere } from '../style/images.ts'
 import { creerMatiere, creerOmbre } from '../style/matiere.ts'
 import { creerChute, decrireChute, formeBasse, osAuRepos, preparerChute, type Chute, type Description, type Pose, type Triplet } from './chute.ts'
+import { pousser } from './coups.ts'
 import { BOUCLES, MORT, cadence, etapeA, fondu, programme, rencontre, type Etape } from './mouvements.ts'
 
 // Tous les fichiers `goule-*.glb` du dossier : en ajouter un l'ajoute à la liste. https://vite.dev/guide/features#glob-import
-const FICHIERS = import.meta.glob<string>(['./modeles/goule-*.glb', '!./modeles/*-loin.glb', '!./modeles/goule-{femme,gros}.glb'], { query: '?url', import: 'default', eager: true })
+const FICHIERS = import.meta.glob<string>(['./modeles/goule-*.glb', '!./modeles/*-loin.glb', '!./modeles/goule-{femme,gros,batteur}.glb'], { query: '?url', import: 'default', eager: true })
 /** L'image des creux d'une goule au style commun (docs/STYLE.md), posée à côté de son fichier sous le même nom. */
 const CREUX = import.meta.glob<string>('./modeles/goule-*.webp', { query: '?url', import: 'default', eager: true })
 const NOMS: Record<string, string> = { attente: 'Attente', marche: 'Marche', course: 'Course', alerte: 'Alerte', signal: 'Signal', frappe: 'Frappe', touche: 'Coup reçu', casse: 'Casse', 'marche-b': 'Marche 2', 'marche-c': 'Marche 3', 'course-b': 'Course 2', 'course-c': 'Course 3', 'signal-b': 'Signal 2', 'frappe-b': 'Frappe 2', 'touche-b': 'Coup reçu 2' }
@@ -143,7 +145,7 @@ const commun = () => (couchesCommunes ??= chargerCouches(Math.min(8, moteur.capa
 
 async function lire(chemin: string): Promise<Modele> {
   const octets = await (await fetch(FICHIERS[chemin]!)).arrayBuffer()
-  const { scene: racine, animations: clips, parser } = await new GLTFLoader().parseAsync(octets, '')
+  const { scene: racine, animations: clips, parser } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(octets, '')
   const peau = racine.getObjectByProperty('isSkinnedMesh', true) as THREE.SkinnedMesh<THREE.BufferGeometry, THREE.Material> | undefined
   const donnees = racine.getObjectByName('squelette')?.userData
   if (!peau || !(donnees?.vitesse_marche > 0) || !(donnees?.vitesse_course > 0) || typeof donnees?.rayons !== 'string') throw new Error(`${chemin} : il manque le maillage, les vitesses ou les rayons`)
@@ -258,7 +260,7 @@ function tuer() {
       rotation: os.getWorldQuaternion(new THREE.Quaternion()).multiply(modele.repos.get(nom)!.clone().invert()).toArray() as Pose['rotation'],
     }
   }
-  chute = creerChute(modele.description, poses, [0, 0, vitesse()], TIRS[element<HTMLSelectElement>('tir').value]!)
+  chute = creerChute(modele.description, poses, [0, 0, vitesse()], pousser('buste', TIRS[element<HTMLSelectElement>('tir').value]!, 0))
   for (const capsule of capsules.children) (capsule as THREE.Mesh).geometry.dispose()
   capsules.clear()
   for (const { a, b, rayon } of chute.formes()) capsules.add(new THREE.Mesh(new THREE.CapsuleGeometry(rayon, Math.max(0, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) - 2 * rayon), 2, 8), orange))

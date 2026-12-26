@@ -13,7 +13,7 @@ Si quelque chose ne marche pas, copie-moi le texte affiché tel quel.
 ## Ce que tu as à faire
 
 1. **L'écho de chaque zone.** Première situation. Les zones de la carte y sont toutes, chacune avec sa taille et sa matière. Choisis un bruit, puis clique sur une zone pour l'entendre.
-   - L'écho est réglé bas, comme tu l'as demandé : coche « Grossir l'écho » pour bien entendre ce qui sépare deux zones, puis décoche pour juger comme dans le jeu.
+   - L'écho est remonté depuis que tu l'as trouvé inexistant en jouant : une salle claque court, la halle traîne, une rue répète le bruit, dehors une seule réponse arrive de loin. « Grossir l'écho » les accentue encore ; décoche pour juger comme dans le jeu.
    - Une zone ne colle pas ? Change sa taille ou sa matière : tu entends aussitôt le résultat, et ton changement part avec tes réponses.
    - En haut de la page, tu mets moins ou plus d'écho partout.
 2. **Le gong et la nappe.** Dernière situation, « Une vague » : l'un quand elle commence, l'autre quand elle est finie.

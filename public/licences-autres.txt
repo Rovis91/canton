@@ -2,7 +2,7 @@
 
 Ce fichier complète « licences.txt », écrit à chaque construction du jeu avec les licences des paquets
 (three, @dimforge/rapier3d-compat, recast-navigation). Il porte ce que ces paquets ne disent pas : les licences
-de tout ce qui est compilé dans les deux fichiers WebAssembly du jeu, et celles des sons, du corps et des mouvements des goules, et des polices.
+de tout ce qui est compilé dans les fichiers WebAssembly du jeu, et celles des sons, du corps et des mouvements des goules, et des polices.
 
 Inventaire établi pour @dimforge/rapier3d-compat 0.21.0 et recast-navigation 0.44.0.
 À refaire à chaque changement de version de l'un de ces deux paquets : le test « mise-en-ligne » du dépôt le rappelle.
@@ -13,7 +13,8 @@ Sommaire
   2. WebAssembly de recast-navigation : Recast et Detour, FastLZ, Emscripten, musl, libc++, libc++abi, compiler-rt, dlmalloc
   3. WebAssembly de Rapier : les bibliothèques Rust, et la bibliothèque standard de Rust
   4. Textes des licences communes : Apache-2.0, Unicode-3.0
-  5. Les polices de l'interface : Merienda, Noto Serif, Noto Serif TC
+  5. meshoptimizer, qui décode les corps des goules (fourni par le paquet three)
+  6. Les polices de l'interface : Merienda, Noto Serif, Noto Serif TC
 
 
 ==============================================================================
@@ -147,7 +148,7 @@ vague-debut-a : début d'une vague, coup de gong grave
 vague-fin-a : fin d'une vague, nappe de clavier
     « Ambient music test, Yamaha CK61 », Wilfredo Rodríguez, https://commons.wikimedia.org/wiki/File:Ambient_music_test,_Yamaha_CK61.flac
 
-goule-base.glb, goule-femme.glb, goule-gros.glb, goule-brute.glb et leurs versions -loin : Les corps des goules et de la brute : maillage humain de MakeHuman, fabriqué par le greffon de Blender MPFB 2 (version 2.0.18)
+goule-base.glb, goule-femme.glb, goule-gros.glb, goule-brute.glb, goule-batteur.glb et leurs versions -loin : Les corps des goules et des brutes : maillage humain de MakeHuman, fabriqué par le greffon de Blender MPFB 2 (version 2.0.18)
     MakeHuman : Data Collection AB, Joel Palmius, Jonas Hauquier
     https://extensions.blender.org/add-ons/mpfb/
     https://github.com/makehumancommunity/mpfb2/blob/master/LICENSE.md
@@ -2628,7 +2629,37 @@ dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
 
 ==============================================================================
-5. LES POLICES DE L'INTERFACE
+5. MESHOPTIMIZER
+==============================================================================
+
+Le décodeur de meshoptimizer 1.3 (https://github.com/zeux/meshoptimizer), tel que le paquet three le fournit.
+
+MIT License
+
+Copyright (c) 2016-2026 Arseny Kapoulkine
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+=======================================================================
+
+==============================================================================
+6. LES POLICES DE L'INTERFACE
 ==============================================================================
 
 Trois polices sous licence SIL Open Font License 1.1, prises sur Google Fonts et réduites par lui aux caractères utiles :

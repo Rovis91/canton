@@ -14,16 +14,19 @@ with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'papiers.json
 # --- Collé, peint, griffonné ---------------------------------------------------------------------------------------------------------
 def feuille(r, nom, large=None, nu=1, nv=1, f=lambda s, t: (0, 0, 0)):
     """Le dessin `nom`, centré, tourné vers +z ; f(s, t) : de combien un point s'écarte du plat. L'uv est la place dans l'image, fois 8."""
-    x, y, l, h, m = CASES[nom]
+    x, y, l, h, m = CASES[nom.removesuffix('-miroir')]
     L = large or m
     H = L * h / l
+    if nom.endswith('-miroir'):
+        x, l = x + l, -l
     r.avec(mat='papier', teinte='papier').nappe(lambda s, t: tuple(a + b for a, b in zip(((s - .5) * L, (t - .5) * H, 0), f(s, t))), nu, nv, 8 * l, -8 * h, dec=(8 * x, 8 * (y + h)))
 
 
 def colle(nom):
     def f(d):
         o = Objet(nom, d, 0.5)
-        r = Rep(o, mousse=0.35, usure=0.4)
+        propre = nom.startswith(('affiche', 'photo', 'avis'))      # déjà salie dans son image
+        r = Rep(o, mousse=0.0 if propre else 0.35, usure=0.1 if propre else 0.4)
         if nom.startswith('affiche') or nom.startswith('avis'):    # le papier rebique : un coin du bas, un peu le haut
             g, e = bruit(nom, 'g') < 0.5, 0.05 + 0.06 * bruit(nom, 'e')
             feuille(r.place(rz=5 * (bruit(nom, 'p') - 0.5)), nom, None, 4, 5, lambda s, t: (0, 0, e * max(0, (s if g else 1 - s) + (1 - t) - 1.35) / .65 + 0.012 * max(0, t - .8) / .2))
@@ -459,7 +462,7 @@ def camp(nom, d, graine):
     return o
 
 
-COLLES = [n for n in CASES if not n.startswith('menu-')]
+COLLES = [n for n in CASES if not n.startswith('menu-')] + ['affiche-gardien-miroir']
 OBJETS = {
     **{n: colle(n) for n in COLLES}, **SOLS, 'menus': menus,
     'cloison-lattes-a': lambda d: cloison('cloison-lattes-a', d, 0), 'cloison-lattes-b': lambda d: cloison('cloison-lattes-b', d, 1),
@@ -473,6 +476,12 @@ fiche = lambda nom, modeles, lieu, temps, source, pourquoi: dict(nom=nom, modele
 _c = lambda *p: [n for n in COLLES if n.startswith(p)]
 FICHES = [
     fiche('Peintures murales', _c('mur-'), 'les rues', 'avant, pendant, après', 'supposé', "Enseignes peintes, mise en garde du veilleur de nuit, flèche de l'abri ; puis « ne pas boire » au goudron, et la direction de l'autre rive."),
+    fiche('Réclames', ['affiche-the', 'affiche-savon', 'affiche-baume', 'affiche-vapeur', 'affiche-petards'], 'les rues commerçantes, le quai', 'avant', 'supposé', "Thé, savon, baume, vapeurs du fleuve : collées bien avant, et jamais décollées. Un métier, jamais une marque."),
+    fiche('Affiches de spectacle', ['affiche-opera', 'affiche-film'], "la rue du marché, l'auberge", 'avant', 'supposé', "L'opéra de la semaine et le film du soir. La dernière séance n'a pas eu lieu."),
+    fiche('Estampes du nouvel an', ['affiche-carpe', 'affiche-coq', 'affiche-poisson', 'affiche-gardien', 'affiche-gardien-miroir'], 'les logements, le restaurant, la halle aux poissons', 'avant', 'supposé', "L'enfant à la carpe, le coq de la cuisine, la bonne pêche, et les deux gardiens de part et d'autre de la porte."),
+    fiche('Affiches des consignes', ['affiche-veilleur', 'affiche-abri', 'affiche-eau', 'affiche-quai', 'affiche-sentinelle'], "les rues, le quai, près de l'abri", 'pendant, après', 'supposé', "Prendre garde au feu, courir à l'abri, bouillir l'eau. Des sonneurs ont repassé après : un gong entouré, un bol barré."),
+    fiche('Photographies', ['photo-famille', 'photo-mariage'], 'les logements', 'avant', 'supposé', "Les gens d'ici, chez le photographe. Personne n'est revenu les chercher."),
+    fiche('Avis de recherche', ['avis-0', 'avis-1', 'avis-2', 'avis-3'], "près de l'abri, la halle", 'pendant', 'supposé', "La semaine des malades, on a collé les visages de ceux qu'on ne trouvait plus. L'eau a emporté l'écriture."),
     fiche("Dessin d'enfant", ['enfants'], 'les logements, la cour au banian', 'avant', 'supposé', "À la craie, à hauteur d'enfant : la maison, les siens, le bateau."),
     fiche('Mains de vase', ['mains'], 'les rues, les logements', 'après', 'supposé', "Des goules se sont appuyées là en remontant du canal."),
     fiche('Comptes des sonneurs', ['comptes-a', 'comptes-b', 'comptes-c', 'gong', 'plan', 'bol', 'fleche'], "l'entrepôt, le restaurant, l'auberge, les logements", 'après', 'supposé', "Chaque sonneur a compté ses vagues par cinq, de sa main, et laissé au suivant ce qu'il savait : par où elles entrent, l'eau qu'on ne boit pas."),

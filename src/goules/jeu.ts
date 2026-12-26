@@ -1,7 +1,5 @@
 // Le mouvement d'une goule en jeu, tiré de ce que la partie dit d'elle à chaque image. Sans affichage : jeu.test.ts l'essaie seul.
-import type { Evenement } from '../partie/partie.ts'
 import { PAS } from '../partie/pas.ts'
-import type { Triplet } from './chute.ts'
 
 /** Ce qu'on retient d'une goule d'une image à l'autre : sa vitesse lissée (m/s) et depuis combien de secondes elle est arrêtée. */
 export interface Allure {
@@ -67,10 +65,4 @@ export function choisir<C extends { ennemi: number | null }>(reserve: C[], morts
   const neuf = creer()
   reserve.push(neuf)
   return neuf
-}
-
-/** D'où vient ce qui la tue : le bidon qui explose, que la partie annonce juste après la mort, sinon le joueur. */
-export function origine(mort: Evenement & { type: 'mort' }, evenements: Evenement[], joueur: { x: number; z: number }): Triplet {
-  const bidon = mort.cause === 'explosion' ? evenements.slice(evenements.indexOf(mort)).find((e) => e.type === 'explosion') : undefined
-  return bidon?.point ?? [joueur.x, 0, joueur.z]
 }

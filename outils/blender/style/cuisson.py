@@ -18,6 +18,7 @@ def preparer(passes, vider=True):
         bpy.data.objects.remove(o)
     scene.render.engine = 'CYCLES'
     scene.cycles.samples, scene.cycles.use_denoising, scene.cycles.seed = passes, True, 7
+    scene.cycles.debug_use_compact_bvh, scene.cycles.debug_bvh_type = True, 'STATIC_BVH'     # la scène prend moins de mémoire, pour la même image
     scene.view_settings.view_transform = 'Standard'
     prefs = bpy.context.preferences.addons['cycles'].preferences
     for t in ('OPTIX', 'CUDA', 'HIP', 'ONEAPI', 'METAL'):
@@ -34,16 +35,19 @@ def preparer(passes, vider=True):
     return scene
 
 
-def maillage(nom, P, uv=None):
-    """Triangles séparés → maillage Blender, par blocs (un quartier entier fait des millions de coins)."""
-    me, n = bpy.data.meshes.new(nom), len(P)
-    me.vertices.add(n); me.loops.add(n); me.polygons.add(n // 3)
+def maillage(nom, P, uv=None, coins=None):
+    """Triangles → maillage Blender, par blocs (un quartier entier fait des millions de coins). coins : le rang du point de chaque coin ;
+    sans lui, P donne les coins l'un après l'autre. Des coins qui partagent leurs points prennent moins de mémoire."""
+    me, n = bpy.data.meshes.new(nom), len(P) if coins is None else len(coins)
+    me.vertices.add(len(P)); me.loops.add(n); me.polygons.add(n // 3)
     me.vertices.foreach_set('co', (P @ BLENDER.T).astype(np.float32).ravel())
-    me.loops.foreach_set('vertex_index', np.arange(n, dtype=np.int32))
+    me.loops.foreach_set('vertex_index', np.arange(n, dtype=np.int32) if coins is None else coins)
     me.polygons.foreach_set('loop_start', np.arange(0, n, 3, dtype=np.int32))
     if uv is not None:
         me.uv_layers.new(name='UVLumiere').data.foreach_set('uv', uv.astype(np.float32).ravel())
     me.update()
+    if coins is not None:
+        me.shade_flat()                                      # sinon les faces voisines s'arrondissent
     o = bpy.data.objects.new(nom, me)
     bpy.context.scene.collection.objects.link(o)
     return o
@@ -97,26 +101,63 @@ def cuire(scene, ob, mats, taille, chemin, uv='UVLumiere', qualite=None, marge=2
     taille : côté de l'image, ou (large, haut). papiers : (objet, mats) de ce qui est collé ou peint sur un mur ; il reçoit la lumière sans faire
     d'ombre, sinon le mur noircirait autour de chaque lettre."""
     large, haut = taille if isinstance(taille, tuple) else (taille, taille)
-    image = bpy.data.images.new('lumiere', large, haut, alpha=False, float_buffer=True)
+    # Bande par bande : d'un seul tenant, l'image du quartier demande plus de 6 Go. Chaque bande déborde un peu sur ses voisines, sans couture.
+    bandes, bord = (haut // 200, 24) if haut > 2048 else (1, 0)
+    tout = np.empty((haut, large, 3), np.float16)
     noms = list(RANGS)
-    for k, (o, m) in enumerate([(ob, mats)] + ([papiers] if papiers else [])):
+    if papiers:                                              # avant le tour des murs, pas après
+        papiers[0].visible_diffuse = papiers[0].visible_shadow = False
+    lots = []
+    for o, m in [(ob, mats)] + ([papiers] if papiers else []):
         paires, rang = np.unique(m, axis=0, return_inverse=True)
-        o.data.materials.clear()
-        for a, b in paires:
-            h = TEINTES[NOMS_TEINTES[int(b)]]
-            o.data.materials.append(matiere('%s.%d' % (noms[int(a)], b), lineaire(h) if h else MOYENNES[noms[int(a)]], image))
-        o.data.polygons.foreach_set('material_index', rang.ravel().astype(np.int32))
-        o.visible_diffuse = o.visible_shadow = k == 0
-        bpy.ops.object.select_all(action='DESELECT')
-        o.select_set(True)
-        bpy.context.view_layer.objects.active = o
-        bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='IMAGE_TEXTURES', uv_layer=uv, margin=marge, use_clear=k == 0)
-    if lisse:
-        px = np.empty(large * haut * 4, np.float32)
+        plan = np.empty(len(o.data.loops) * 2, np.float32)
+        o.data.uv_layers[uv].data.foreach_get('uv', plan)
+        lots.append((o, paires, rang.ravel().astype(np.int32), plan))
+    for q in range(bandes):
+        y0, y1 = haut * q // bandes, haut * (q + 1) // bandes
+        garde = '%s.%d-%d.npy' % (chemin[:-5], large, q)     # `--reprendre` : après un arrêt, sur les mêmes modèles et les mêmes poses seulement
+        if '--reprendre' in ARGS and os.path.exists(garde):
+            tout[y0:y1] = np.load(garde)
+            continue
+        image = bpy.data.images.new('bande', large, y1 - y0 + 2 * bord, alpha=False, float_buffer=True)
+        for k, (o, paires, rang, plan) in enumerate(lots):
+            o.data.materials.clear()
+            for a, b in paires:
+                h = TEINTES[NOMS_TEINTES[int(b)]]
+                o.data.materials.append(matiere('%s.%d' % (noms[int(a)], b), lineaire(h) if h else MOYENNES[noms[int(a)]], image))
+            o.data.polygons.foreach_set('material_index', rang)
+            la = plan.copy()
+            la[1::2] = (la[1::2] * haut - y0 + bord) / image.size[1]
+            o.data.uv_layers[uv].data.foreach_set('uv', la)
+            o.visible_diffuse = o.visible_shadow = k == 0
+            bpy.ops.object.select_all(action='DESELECT')
+            o.select_set(True)
+            bpy.context.view_layer.objects.active = o
+            bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='IMAGE_TEXTURES', uv_layer=uv, margin=marge, use_clear=k == 0)
+        px = np.empty(large * image.size[1] * 4, np.float32)
         image.pixels.foreach_get(px)
-        px = px.reshape(haut, large, 4)
-        px[..., :3] = lisser(np.clip(px[..., :3], 0, 1) ** (1 / 2.2)) ** 2.2
-        image.pixels.foreach_set(px.ravel())
+        tout[y0:y1] = px.reshape(-1, large, 4)[bord:bord + y1 - y0, :, :3]
+        if bandes > 1:
+            os.makedirs(os.path.dirname(chemin), exist_ok=True)
+            np.save(garde + '.tmp.npy', tout[y0:y1])
+            os.replace(garde + '.tmp.npy', garde)
+        for o, *_ in lots:
+            o.data.materials.clear()
+        for m in [m for m in bpy.data.materials if not m.users]:
+            bpy.data.materials.remove(m)
+        bpy.data.images.remove(image)
+        print('bande %d sur %d (%.0f s)' % (q + 1, bandes, time.time() - T0), flush=True)
+    px = np.ones((haut, large, 4), np.float32)
+    for r in range(0, haut, 512):                            # par tranches, avec les deux rangs voisins que `lisser` regarde
+        if lisse:
+            tranche = tout[np.arange(r - 2, min(r + 512, haut) + 2) % haut].astype(np.float32)
+            px[r:r + 512, :, :3] = lisser(np.clip(tranche, 0, 1) ** (1 / 2.2))[2:-2] ** 2.2
+        else:
+            px[r:r + 512, :, :3] = tout[r:r + 512]
+    del tout
+    image = bpy.data.images.new('lumiere', large, haut, alpha=False, float_buffer=True)
+    image.pixels.foreach_set(px.ravel())
+    del px
     return enregistrer(scene, image, chemin, qualite)
 
 
@@ -140,10 +181,10 @@ def enregistrer(scene, image, chemin, qualite=None):
 FACES = np.array(((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)), np.float32)
 
 
-def sonder(scene, debut, nombre, chemin):
+def sonder(scene, debut, nombre, chemin, alleger=lambda: None):
     """Un petit cube tous les mètres, à chaque niveau de style.json : ses six faces disent le jour reçu de chaque côté. L'image range, de
     gauche à droite les six faces (+x, -x, +y, -y, +z, -z), de haut en bas les niveaux ; dans chaque case, x vers la droite et z vers le bas.
-    La scène doit déjà porter le décor et `eclairer`."""
+    La scène doit déjà porter le décor et `eclairer`. `alleger` est appelé entre les lancers de rayons et le calcul."""
     pas, niveaux, (nx, nz) = LUMIERE['sondes']['pas'], LUMIERE['sondes']['niveaux'], nombre
     large, haut, c = nx * 6, nz * len(niveaux), 0.01
     P, uv = [], []
@@ -165,6 +206,8 @@ def sonder(scene, debut, nombre, chemin):
             touche, _, normale, *_ = scene.ray_cast(dg, Vector(c0), Vector(axe), distance=4)
             envers += touche and normale.dot(Vector(axe)) > 0
         dedans[k] = envers >= 4
+    del dg
+    alleger()
     ob = maillage('sondes', np.concatenate(P).reshape(-1, 3).astype(np.float32), np.concatenate(uv).reshape(-1, 2))
     ob.visible_diffuse = ob.visible_shadow = False           # les cubes ne s'éclairent ni ne se cachent entre eux
     image = bpy.data.images.new('sondes', large, haut, alpha=False, float_buffer=True)

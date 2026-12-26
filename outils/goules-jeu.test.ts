@@ -8,19 +8,33 @@ import { beforeAll, beforeEach, expect, test, vi } from 'vitest'
 vi.mock('../src/objets/quartier.ts', () => ({ chargerCommun: async () => ({}) }))
 vi.mock('../src/style/images.ts', () => ({ chargerLumiere: async () => null }))
 vi.mock('../src/style/matiere.ts', () => ({ creerMatiere: () => new THREE.MeshBasicMaterial(), creerOmbre: () => new THREE.Object3D() }))
-vi.spyOn(GLTFLoader.prototype, 'loadAsync').mockImplementation((url) => {
+vi.spyOn(GLTFLoader.prototype, 'loadAsync').mockImplementation(function (this: GLTFLoader, url) {
   const octets = readFileSync(new URL(`../src/goules/modeles/${url.split('/').pop()!.split('?')[0]}`, import.meta.url))
-  return new GLTFLoader().parseAsync(octets.buffer.slice(octets.byteOffset, octets.byteOffset + octets.byteLength), '')
+  return this.parseAsync(octets.buffer.slice(octets.byteOffset, octets.byteOffset + octets.byteLength), '')
 })
 
 const IMAGE = 1 / 60
 const camera = new THREE.PerspectiveCamera()
 const scene = new THREE.Scene()
 /** Ce que le test appelle du contrat de src/jeu/modules.ts, qui a besoin des types du navigateur : `outils/` ne les a pas, d'où le chemin caché à TypeScript. */
+/**
+ * Un grand sol, et loin des autres essais : un mur de 3 m en x = 100, une estrade d'un mètre de haut entre x = 119 et 121, un étage
+ * à 4,5 m entre x = 138 et 142 sur un sol en dalles, deux volées d'escalier en x = 170 et 190, une barricade en x = -100.
+ */
+const paves = [
+  { type: 'sol', centre: [-35, -0.5, 0], taille: [330, 1, 400] },
+  { type: 'sol', centre: [175, -0.5, 0], taille: [50, 1, 400] },
+  ...Array.from({ length: 10 }, (_, i) => ({ type: 'sol', centre: [131 + 2 * i, -0.5, 0], taille: [2, 1, 20] })),
+  { type: 'dalle', centre: [140, 4.4, 0], taille: [4, 0.2, 4] },
+  { type: 'rampe', centre: [170, 2, 0], taille: [8, 0.2, 4], pente: 0.46 },
+  { type: 'rampe', centre: [190, 2, 0], taille: [4, 0.2, 8], penteNord: 0.46 },
+  { type: 'mur', centre: [100, 1.5, 0], taille: [0.4, 3, 20] },
+  { type: 'dalle', centre: [120, 0.5, 0], taille: [2, 1, 20] },
+]
 let module: { image(image: object): void; evenement(evenement: object, etat: object): void; nouvellePartie(): void; tetes(): Map<number, { ecart: [number, number, number]; rayon: number }> }
 beforeAll(async () => {
   const chemin = '../src/goules/brancher.ts'
-  module = await (await import(chemin)).brancher({ scene, camera, moteur: { compileAsync: async () => {} }, decor: {} })
+  module = await (await import(chemin)).brancher({ scene, camera, moteur: { compileAsync: async () => {} }, decor: { paves, emplacements: { barricade: { centre: [-100, 0.7, 0], taille: [0.4, 1.4, 6] } } } })
 })
 beforeEach(() => module.nouvellePartie())
 
@@ -28,10 +42,11 @@ beforeEach(() => module.nouvellePartie())
 const goule = (id: number, x: number, vitesse = 0) => ({ id, type: 'goule', x, z: 0, pieds: 0, signal: false, touche: false, vise: null, vitesse })
 type Goule = ReturnType<typeof goule>
 const joueur = { x: 0, z: 6, pieds: 0 }
+let solidite = 0
 function image(ennemis: Goule[], evenements: object[] = []) {
   const avant = { joueur, ennemis: structuredClone(ennemis) }
   for (const e of ennemis) e.z += e.vitesse * IMAGE
-  const etat = { joueur, ennemis, evenements }
+  const etat = { joueur, ennemis, evenements, emplacements: [{ nom: 'barricade', solidite }], bidons: [] }
   for (const evenement of evenements) module.evenement(evenement, etat)
   module.image({ avant, etat, part: 1, ecoule: IMAGE, mains: true })
 }
@@ -95,19 +110,191 @@ test('touchée en rafale, elle ne reste pas figée', () => {
   expect(Math.max(...tetes.map((t) => t.distanceTo(tetes[0]!)))).toBeGreaterThan(0.02)
 })
 
-test('tuée par un bidon, elle part loin du bidon et non du joueur', () => {
-  const chuteVers = (cause: string) => {
-    module.nouvellePartie()
-    const e = goule(1, 0)
-    images(20, [e])
-    image([], [{ type: 'mort', ennemi: 1, sorte: 'goule', point: [0, 0, 0], cause }, { type: 'explosion', bidon: 'b', point: [0, 0, -2], rayon: 4, degats: 0 }])
-    images(60, [])
+/** Un coup venu du joueur (vers les z négatifs) à cet endroit de l'ennemi 1, posé en (0, 0). */
+const coup = (type: 'touche' | 'mort', zone: string | null, x = 0) => ({ type, ennemi: 1, sorte: 'goule', zone, point: type === 'mort' ? [0, 0, 0] : [x, 1, 0.4], direction: [0, 0, -1], cause: zone ? 'balle' : 'explosion' })
+
+test('touchée, elle réagit selon l’endroit : la tête part en arrière, l’épaule touchée recule, une jambe fauchée la plie en avant', () => {
+  /** De combien la tête s'écarte, au pire, de là où elle serait sans la secousse : vers l'arrière, et l'épaule droite. */
+  const film = (zone: string | null, x = 0) =>
+    rejouer(() => {
+      const e = goule(1, 0)
+      images(30, [e])
+      if (zone) image([e], [coup('touche', zone, x)])
+      else image([e])
+      return Array.from({ length: 8 }, () => (image([e]), [os('tete', 0, 0), os('bras_g', 0, 0)] as const))
+    })
+  const temoin = film(null)
+  const pire = (zone: string, k: number, x = 0) => film(zone, x).reduce((p, places, i) => { const d = places[k]!.z - temoin[i]![k]!.z; return Math.abs(d) > Math.abs(p) ? d : p }, 0)
+  expect(pire('buste', 0)).toBeLessThan(-0.08)
+  expect(pire('jambes', 0)).toBeGreaterThan(0.12)
+  expect(pire('bras', 1, 0.3)).toBeLessThan(-0.05)
+  expect(pire('bras', 1, 0.3)).toBeLessThan(pire('bras', 1, -0.3) - 0.05) // touchée de l’autre côté, cette épaule-ci recule bien moins
+})
+
+test('une goule tournée ailleurs réagit et meurt de même : c’est à elle que se rapporte le sens du coup', () => {
+  // La même, une fois face aux z positifs, une fois face aux x négatifs, touchée puis tuée de face.
+  const film = (x: number, z: number, direction: number[], point: number[]) =>
+    rejouer(() => {
+      const e = { ...goule(1, x), z }
+      images(30, [e])
+      image([e], [{ ...coup('touche', 'bras'), point, direction }])
+      images(4, [e])
+      const pendant = ['tete', 'bras_g'].map((nom) => os(nom, x, z))
+      image([], [{ ...coup('mort', 'buste'), point: [x, 0, z], direction }])
+      images(12, [])
+      return [...pendant, os('tete', x, z), os('bassin', x, z)]
+    })
+  const [deFace, tournee] = [film(0, 0, [0, 0, -1], [0.3, 1, 0.4]), film(4, 6, [1, 0, 0], [3.6, 1, 6.3])]
+  deFace.forEach((place, i) => expect(place.distanceTo(tournee[i]!), `relevé ${i}`).toBeLessThan(0.02))
+})
+
+test('touchée ailleurs qu’au buste, elle ne se plie pas en deux', () => {
+  const film = (touche: boolean) =>
+    rejouer(() => {
+      const e = goule(1, 0)
+      images(30, [e])
+      e.touche = touche
+      image([e], [coup('touche', 'tete')])
+      images(8, [e])
+      return os('tete', 0, 0)
+    })
+  expect(film(true).distanceTo(film(false))).toBeLessThan(1e-6)
+})
+
+test('un tir de chasse compte à la tête dès qu’un plomb y est, et une rafale la laisse debout, entière', () => {
+  const e = goule(1, 0)
+  images(30, [e])
+  const depart = os('tete', 0, 0)
+  for (let i = 0; i < 40; i++) image([e], [coup('touche', 'jambes'), coup('touche', 'tete'), coup('touche', 'buste')])
+  expect(os('tete', 0, 0).y).toBeGreaterThan(depart.y - 0.45)
+  images(60, [e])
+  expect(os('tete', 0, 0).distanceTo(depart)).toBeLessThan(0.12)
+})
+
+test('elle tombe selon ce qui la tue : balle à la tête, au buste, au bras, dans les jambes, explosion', () => {
+  const chute = (zone: string | null) =>
+    rejouer(() => {
+      const e = goule(1, 0)
+      images(20, [e])
+      image([], [...(zone ? [coup('touche', zone, zone === 'bras' ? 0.3 : 0)] : []), coup('mort', zone)])
+      const corps = scene.children.find((c) => c.visible)!
+      const os_ = (nom: string) => (corps.updateMatrixWorld(true), corps.getObjectByName(nom)!.getWorldPosition(new THREE.Vector3()))
+      images(12, [])
+      const tot = os_('tete')
+      let haut = 0
+      for (let i = 0; i < 100; i++) (images(1, []), (haut = Math.max(haut, os_('bassin').y)))
+      return { tot, fin: os_('tete'), bassin: os_('bassin'), haut }
+    })
+  const [tete, buste, bras, jambes, souffle] = [chute('tete'), chute('buste'), chute('bras'), chute('jambes'), chute(null)]
+  // La tête touchée part la première vers l'arrière ; fauchée, elle tombe vers le tireur.
+  expect(tete.tot.z).toBeLessThan(buste.tot.z - 0.05)
+  expect(jambes.fin.z).toBeGreaterThan(buste.fin.z + 0.3)
+  // Une explosion la soulève et la jette au loin.
+  expect(souffle.haut).toBeGreaterThan(buste.haut + 0.1)
+  expect(souffle.bassin.z).toBeLessThan(buste.bassin.z - 0.5)
+  const fins = [tete, buste, bras, jambes, souffle].map((c) => c.fin)
+  for (const [i, a] of fins.entries()) for (const b of fins.slice(i + 1)) expect(a.distanceTo(b)).toBeGreaterThan(0.1)
+})
+
+/** Où finit le corps de l'ennemi 1, tué là où il est ; `course` : ce qu'il faisait avant. */
+function finir(x: number, pieds: number, zone: string | null, direction: number[], cote = 0, vitesse = 0, n = 300) {
+  return rejouer(() => {
+    const e = { ...goule(1, x, vitesse), pieds }
+    images(30, [e])
+    const depart = new THREE.Vector3(x, pieds, e.z)
+    image([], [...(zone ? [coup('touche', zone, x + cote)] : []), { ...coup('mort', zone), point: depart.toArray(), direction }])
+    images(n, [])
     const corps = scene.children.find((c) => c.visible)!
     corps.updateMatrixWorld(true)
-    return corps.getObjectByName('poitrine')!.getWorldPosition(new THREE.Vector3()).z
+    return Object.fromEntries(['bassin', 'tete', 'bras_g', 'bras_d'].map((nom) => [nom, corps.getObjectByName(nom)!.getWorldPosition(new THREE.Vector3()).sub(depart)])) as Record<'bassin' | 'tete' | 'bras_g' | 'bras_d', THREE.Vector3>
+  })
+}
+
+test('un corps soufflé s’arrête au mur, retombe d’une estrade, et ne va jamais au-delà du décor que sa chute connaît', () => {
+  const [libre, mur] = [finir(50, 0, null, [-1, 0, 0]), finir(101.2, 0, null, [-1, 0, 0])]
+  expect(libre.bassin.x).toBeLessThan(-2)
+  expect(mur.bassin.x).toBeGreaterThan(-1)
+  expect(mur.tete.x).toBeGreaterThan(-1.1)
+  expect(finir(120, 1, null, [-1, 0, 0]).bassin.y).toBeLessThan(-0.7)
+  // Soufflée dans le sens de sa course : le plus loin qu'elle puisse aller.
+  const loin = finir(50, 0, null, [0, 0, 1], 0, 4)
+  expect(loin.bassin.z).toBeLessThan(6)
+  expect(loin.bassin.y).toBeGreaterThan(0)
+})
+
+test('un corps qui tombe de haut va jusqu’au sol, même soufflé d’un étage : rien ne le freine en l’air', () => {
+  expect(finir(50, 20, 'tete', [0, 0, -1], 0, 0, 900).bassin.y).toBeLessThan(-19.4)
+  for (const x of [138.1, 138.4, 138.7, 139]) {
+    const { bassin } = finir(x, 4.5, null, [-1, 0, 0], 0, 0, 900)
+    expect(bassin.y).toBeLessThan(-4)
+    expect(bassin.y).toBeGreaterThan(-4.5) // posé sur le sol, pas perdu dessous
   }
-  // Le joueur est en z = 6 et le bidon en z = -2 : la balle la pousse vers les z négatifs, le bidon vers les z positifs.
-  expect(chuteVers('explosion')).toBeGreaterThan(chuteVers('balle') + 0.5)
+})
+
+test('sur un escalier, un corps se couche le long de la pente', () => {
+  const [haut, pente] = [0.1 / Math.cos(0.46), Math.tan(0.46)]
+  // Une volée monte vers les x, l'autre descend vers les z.
+  const versX = finir(171, 2 + haut + pente, 'buste', [1, 0, 0]).bassin
+  expect(Math.abs(versX.y - versX.x * pente - 0.15)).toBeLessThan(0.2)
+  const versZ = finir(190, 2 + haut, 'buste', [0, 0, -1]).bassin
+  expect(versZ.z).toBeGreaterThan(0.3) // elle glisse vers le bas
+  expect(Math.abs(versZ.y + versZ.z * pente - 0.15)).toBeLessThan(0.2)
+})
+
+test('une barricade debout arrête un corps soufflé, brisée elle le laisse passer', () => {
+  const derriere = (points: number) => {
+    solidite = points
+    const { bassin } = finir(-99, 0, null, [-1, 0, 0])
+    solidite = 0
+    return bassin.x
+  }
+  expect(derriere(50)).toBeGreaterThan(-0.9)
+  expect(derriere(0)).toBeLessThan(-2)
+})
+
+test('tuée au bras, elle tourne du côté touché ; un coup venu droit d’en haut ne casse rien', () => {
+  const [gauche, droite] = [0.3, -0.3].map((cote) => finir(0, 0, 'bras', [0, 0, -1], cote, 0, 12))
+  const torsion = ({ bras_g, bras_d }: NonNullable<typeof gauche>) => bras_g.z - bras_d.z
+  expect(torsion(gauche!)).toBeLessThan(torsion(droite!) - 0.1)
+  expect(finir(0, 0, 'tete', [0, -1, 0]).tete.y).toBeLessThan(0.7) // elle tombe
+  module.nouvellePartie()
+  const e = goule(1, 0)
+  images(10, [e])
+  image([e], [{ ...coup('touche', 'tete'), direction: [0, -1, 0] }])
+  images(5, [e])
+  expect(os('tete', 0, 0).y).toBeGreaterThan(1)
+})
+
+test('une brute pressée court à grands pas : ses jambes ne s’emballent pas', () => {
+  rejouer(() => {
+    const vague = Array.from({ length: 12 }, (_, i) => ({ ...goule(i, 3 * i, 3.75), type: 'brute' }) as Goule)
+    images(60, vague)
+    const devant = () => vague.map((e) => os('pied_g', e.x, e.z).z > os('pied_d', e.x, e.z).z)
+    const appuis = vague.map(() => 0)
+    for (let k = 0, avant = devant(); k < 120; k++) {
+      images(1, vague)
+      const la = devant()
+      la.forEach((g, i) => (appuis[i]! += g === avant[i] ? 0 : 1))
+      avant = la
+    }
+    for (const n of appuis) expect(n / 2).toBeLessThanOrEqual(3.5) // pas par seconde
+  })
+})
+
+test('une brute pressée puis calmée retrouve sa course, sans hésiter entre les deux', () => {
+  /** L'écart de ses pieds, au plus large, à la seconde vitesse, après avoir couru à la première. */
+  const enjambee = (avant: number, apres: number) =>
+    rejouer(() => {
+      const e = { ...goule(1, 0, avant), type: 'brute' } as Goule
+      images(90, [e])
+      e.vitesse = apres
+      images(90, [e])
+      let large = 0
+      for (let k = 0; k < 90; k++) (images(1, [e]), (large = Math.max(large, Math.abs(os('pied_g', 0, e.z).z - os('pied_d', 0, e.z).z))))
+      return large
+    })
+  expect(enjambee(3.75, 2.5)).toBeCloseTo(enjambee(2.5, 2.5), 1)
+  expect(Math.abs(enjambee(3.75, 3.15) - enjambee(2.5, 3.15))).toBeGreaterThan(0.1)
 })
 
 test.each([['goule', 4], ['brute', 2.5]])('%s : arrivée en courant, elle arme son coup sans piquer du nez', (type, vitesse) => {
@@ -173,4 +360,62 @@ test('la tête à toucher est celle qui est dessinée : dans la boule, le crâne
     expect(loin[Math.floor(loin.length * 0.9)]! / rayon, `ennemi ${e.id}`).toBeLessThan(1.1)
     expect(loin.at(-1)! / rayon, `ennemi ${e.id}`).toBeGreaterThan(0.7)
   }
+})
+
+test.each([['goule', 4], ['brute', 2.5]])('%s : dans un même corps, elles ne courent pas toutes pareil, et chacune a sa taille', (type, vitesse) => {
+  // D'une partie à l'autre, les tirages changent : on fixe la partie pour que ce test dise toujours la même chose.
+  rejouer(() => {
+    const vague = Array.from({ length: 24 }, (_, i) => ({ ...goule(i, 3 * i, vitesse), type }) as Goule)
+    images(30, vague)
+    const recul = vague.map(() => 0)
+    const mains = vague.map(() => [Infinity, -Infinity] as [number, number])
+    for (let k = 0; k < 90; k++) {
+      images(1, vague)
+      vague.forEach((e, i) => (recul[i] = Math.min(recul[i]!, os('pied_g', e.x, e.z).z, os('pied_d', e.x, e.z).z)))
+      vague.forEach((e, i) => { const { z } = os('main_g', e.x, e.z); mains[i] = [Math.min(mains[i]![0], z), Math.max(mains[i]![1], z)] })
+    }
+    // Jusqu'où un pied part en arrière, à sa taille : le même pour une même course, de quelque pied qu'elle parte.
+    const parCorps = new Map<unknown, Set<number>>()
+    const bras = new Map<string, Set<string>>()
+    const tailles = new Set<number>()
+    vague.forEach((e, i) => {
+      const corps = scene.children.find((c) => c.visible && Math.abs(c.position.x - e.x) < 1e-6)!
+      const forme = (corps.getObjectByProperty('isSkinnedMesh', true) as THREE.SkinnedMesh).geometry.getAttribute('normal')
+      parCorps.set(forme, (parCorps.get(forme) ?? new Set()).add(Math.round(recul[i]! * 10)))
+      const jambes = `${(forme as THREE.BufferAttribute).count} ${Math.round(recul[i]! * 10)}`
+      bras.set(jambes, (bras.get(jambes) ?? new Set()).add(mains[i]!.map((z) => Math.round(z * 5)).join()))
+      tailles.add(corps.scale.x)
+      expect(module.tetes().get(e.id)!.rayon / corps.scale.x).toBeCloseTo(type === 'goule' ? 0.17 : 0.2)
+    })
+    expect(parCorps.size).toBeGreaterThan(1)
+    for (const courses of parCorps.values()) expect(courses.size).toBeGreaterThan(1)
+    expect(Math.max(...[...bras.values()].map((b) => b.size))).toBeGreaterThan(2) // sur les mêmes jambes, les bras diffèrent
+    expect(tailles.size).toBe(24)
+  })
+})
+
+test('un corps réemployé ne garde rien du précédent : ni os, ni cap', () => {
+  const film = (avant: string) => {
+    module.nouvellePartie()
+    const autre = { ...goule(1, 0, 3), type: avant, z: 40 } as Goule
+    images(30, [autre])
+    image([], [coup('mort', null)])
+    images(20, [])
+    return rejouer(() => {
+      const e = goule(1, 0, 4)
+      images(12, [e])
+      return ['pied_g', 'main_d', 'tete', 'bassin'].map((nom) => os(nom, 0, e.z))
+    })
+  }
+  const [apresGoule, apresBrute] = [film('goule'), film('brute')]
+  apresGoule.forEach((place, i) => expect(place.distanceTo(apresBrute[i]!)).toBeLessThan(1e-4))
+})
+
+test('un coup dont le signal n’a pas été dessiné se joue quand même', () => {
+  const e = goule(1, 0)
+  images(5, [e])
+  const repos = os('main_d', 0, 0).distanceTo(os('main_g', 0, 0))
+  image([e], [{ type: 'coup', ennemi: 1 }])
+  images(3, [e])
+  expect(os('main_d', 0, 0).distanceTo(os('main_g', 0, 0))).not.toBeCloseTo(repos, 2)
 })

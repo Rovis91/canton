@@ -1,12 +1,17 @@
 // Les goules (`src/goules/modeles/goule-*.glb`, écrites par outils/blender/goules.py) relues sur le disque, sans navigateur :
 // le contrat que la page des goules et le jeu attendent de chaque fichier. Ici plutôt que dans `src/`, dont les tests n'ont pas
 // les types de Node.
-import { readFileSync, readdirSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { expect, test } from 'vitest'
 import { DELAI_CHUTE, creerChute, decrireChute, formeBasse, osAuRepos, plusBas, preparerChute } from '../src/goules/chute.ts'
+import type { Zone } from '../src/partie/zones.ts'
+import { lireRepos, preter } from '../src/goules/clips.ts'
+import { pousser } from '../src/goules/coups.ts'
+import { etendre } from './goules-etendre.ts'
 import { controler } from './style.ts'
 
 const DOSSIER = new URL('../src/goules/modeles/', import.meta.url)
@@ -18,7 +23,7 @@ const CLIPS: Record<string, number | null> = { attente: 3, marche: null, course:
 /** Ceux qu'une goule peut avoir en plus : la brute casse, et la goule de base a de quoi varier ses allures et ses coups. */
 const EN_PLUS = ['casse', 'course-b', 'course-c', 'marche-b', 'marche-c', 'signal-b', 'frappe-b', 'touche-b']
 /** Les corps qui n'ont que leur pose d'attente : le jeu leur prête les mouvements des autres (src/goules/clips.ts). */
-const EMPRUNTEURS = ['goule-femme.glb', 'goule-gros.glb']
+const EMPRUNTEURS = ['goule-batteur.glb', 'goule-femme.glb', 'goule-gros.glb']
 const MENEURS = FICHIERS.filter((nom) => !EMPRUNTEURS.includes(nom))
 
 /**
@@ -26,7 +31,7 @@ const MENEURS = FICHIERS.filter((nom) => !EMPRUNTEURS.includes(nom))
  * fichier avant de le lui donner, et on rend à part ce que le fichier en disait.
  */
 async function lire(nom: string) {
-  const octets = readFileSync(new URL(nom, DOSSIER))
+  const octets = await etendre(readFileSync(new URL(nom, DOSSIER)))
   // Un GLB : 12 octets d'en-tête, puis un bloc JSON (longueur, type, texte) et un bloc binaire.
   const longueur = octets.readUInt32LE(12)
   const table = JSON.parse(octets.toString('utf8', 20, 20 + longueur))
@@ -48,6 +53,17 @@ async function lire(nom: string) {
   return { scene, animations, peaux, images: images ?? [], matieres: materials ?? [], donnees: scene.getObjectByName('squelette')?.userData ?? {} }
 }
 
+/** Le contrôle de style, sur le fichier rendu à ses octets nus. */
+async function juger(genre: string, nom: string) {
+  const nu = join(tmpdir(), `canton-${process.pid}-${nom}`)
+  writeFileSync(nu, await etendre(readFileSync(new URL(nom, DOSSIER))))
+  try {
+    return controler(genre, nu)
+  } finally {
+    rmSync(nu)
+  }
+}
+
 test('le dossier des modèles contient au moins la goule de base', () => {
   expect(FICHIERS).toContain('goule-base.glb')
 })
@@ -59,7 +75,7 @@ test.each(FICHIERS)('%s : un seul maillage à squelette, au style commun ou avec
   expect(peau!.isSkinnedMesh).toBe(true)
   if (!matieres.length) {
     // Au style commun (docs/STYLE.md) : ni matériau ni image dans le fichier ; formes, matières et poids, c'est son contrôle qui les juge.
-    expect(controler('personnage', fileURLToPath(new URL(nom, DOSSIER))).fautes).toEqual([])
+    expect((await juger('personnage', nom)).fautes).toEqual([])
   } else {
     // Les goules du premier lot, refusées, en attendant d'être refaites sur le corps de la base.
     expect(Object.keys(peau!.geometry.attributes).sort()).toEqual(['color', 'normal', 'position', 'skinIndex', 'skinWeight', 'uv'])
@@ -87,7 +103,7 @@ test.each(FICHIERS)('%s : un seul maillage à squelette, au style commun ou avec
 })
 
 test.each(TOUS.filter((nom) => !FICHIERS.includes(nom)))('%s : la version de loin, au style commun, sur le squelette de la goule de près', async (nom) => {
-  expect(controler('personnage-loin', fileURLToPath(new URL(nom, DOSSIER))).fautes).toEqual([])
+  expect((await juger('personnage-loin', nom)).fautes).toEqual([])
   const [loin, pres] = await Promise.all([nom, nom.replace('-loin', '')].map(async (n) => osAuRepos((await lire(n)).peaux[0]!.skeleton)))
   // Le jeu dessine les deux sur les mêmes os : mêmes noms, même rang, même place au millimètre.
   const table = (os: typeof loin) => os!.map((o) => [o.nom, o.parent, ...o.tete.map((v) => Math.round(v * 1000))])
@@ -136,6 +152,30 @@ test.each(MENEURS)('%s : ses mouvements, leurs durées, des boucles qui se refer
   if (clips['signal-b']) memePose(pose(clips['signal-b'], true), pose(clips['frappe-b']!, false), 'signal puis frappe, le second')
 })
 
+test('un mouvement mis à l’envers est bien son reflet : le pied gauche fait ce que faisait le droit', async () => {
+  const { scene, peaux, animations } = await lire('goule-base.glb')
+  const repos = lireRepos(peaux[0]!.skeleton)
+  const course = animations.find((clip) => clip.name === 'course')!
+  const pieds = (miroir: boolean) => {
+    const mixer = new THREE.AnimationMixer(scene)
+    mixer.clipAction(preter(course, repos, repos, miroir).bas).play()
+    const places = [0.1, 0.3, 0.5].map((t) => {
+      mixer.setTime(t)
+      scene.updateMatrixWorld(true)
+      return ['pied_g', 'pied_d'].map((nom) => scene.getObjectByName(nom)!.getWorldPosition(new THREE.Vector3()))
+    })
+    mixer.stopAllAction()
+    return places
+  }
+  const [endroit, envers] = [pieds(false), pieds(true)]
+  endroit.forEach(([g, d], i) => {
+    const reflet = (p: THREE.Vector3) => p.clone().setX(-p.x)
+    // À deux centimètres : le modèle n'est pas tout à fait symétrique.
+    expect(envers[i]![0]!.distanceTo(reflet(d!)), `gauche ${i}`).toBeLessThan(0.02)
+    expect(envers[i]![1]!.distanceTo(reflet(g!)), `droit ${i}`).toBeLessThan(0.02)
+  })
+})
+
 test.each(FICHIERS)('%s : sa chute se décrit (douze corps, onze articulations) et un tir de face la couche au sol', async (nom) => {
   const { peaux, donnees } = await lire(nom)
   const os = osAuRepos(peaux[0]!.skeleton)
@@ -143,15 +183,15 @@ test.each(FICHIERS)('%s : sa chute se décrit (douze corps, onze articulations) 
   expect(description.corps).toHaveLength(12)
   expect(description.articulations).toHaveLength(11)
   await preparerChute()
-  const chute = creerChute(description, Object.fromEntries(description.corps.map((corps) => [corps.os, { position: os.find((o) => o.nom === corps.os)!.tete, rotation: [0, 0, 0, 1] as [number, number, number, number] }])), [0, 0, 0], [0, 0, -1])
+  const chute = creerChute(description, Object.fromEntries(description.corps.map((corps) => [corps.os, { position: os.find((o) => o.nom === corps.os)!.tete, rotation: [0, 0, 0, 1] as [number, number, number, number] }])), [0, 0, 0], pousser('buste', [0, 0, -1], 0))
   while (!chute.figee) chute.avancer(1 / 60)
   const formes = chute.formes()
   for (const forme of formes) expect(plusBas(forme), forme.os).toBeGreaterThan(-0.05)
-  expect(formeBasse(formes).taille[1]).toBeLessThan(0.7)
+  expect(formeBasse(formes).taille[1]).toBeLessThan(0.75)
   chute.liberer()
 })
 
-test.each(MENEURS)('%s : tuée en pleine marche ou en pleine course, de face, de dos ou de côté, elle s’immobilise avant le délai', async (nom) => {
+test.each(MENEURS)('%s : tuée en pleine marche ou en pleine course, de face, de dos ou de côté, touchée n’importe où ou soufflée, elle s’immobilise avant le délai', async (nom) => {
   const { scene, animations, peaux, donnees } = await lire(nom)
   const description = decrireChute(osAuRepos(peaux[0]!.skeleton), JSON.parse(donnees.rayons))
   const os = new Map(peaux[0]!.skeleton.bones.map((b) => [b.name, b]))
@@ -160,7 +200,7 @@ test.each(MENEURS)('%s : tuée en pleine marche ou en pleine course, de face, de
   const temps: string[] = []
   for (const mouvement of ['marche', 'course'])
     for (const part of [0, 0.3, 0.6])
-      for (const tir of [[0, 0, -1], [0, 0, 1], [-1, 0, 0]] as [number, number, number][]) {
+      for (const [zone, tir] of [...[[0, 0, -1], [0, 0, 1], [-1, 0, 0]].map((tir) => ['buste', tir]), ...['tete', 'bras', 'jambes', null].map((zone) => [zone, [0, 0, -1]])] as [Zone | null, [number, number, number]][]) {
         const mixer = new THREE.AnimationMixer(scene)
         const clip = animations.find((a) => a.name === mouvement)!
         mixer.clipAction(clip).play()
@@ -172,9 +212,9 @@ test.each(MENEURS)('%s : tuée en pleine marche ou en pleine course, de face, de
             { position: os.get(cle)!.getWorldPosition(new THREE.Vector3()).toArray(), rotation: os.get(cle)!.getWorldQuaternion(new THREE.Quaternion()).multiply(repos.get(cle)!).toArray() as [number, number, number, number] },
           ]),
         )
-        const chute = creerChute(description, poses, [0, 0, donnees[`vitesse_${mouvement}`]], tir)
+        const chute = creerChute(description, poses, [0, 0, donnees[`vitesse_${mouvement}`]], pousser(zone, tir, 1))
         while (!chute.figee) chute.avancer(1 / 60)
-        if (chute.temps >= DELAI_CHUTE) temps.push(`${mouvement} ${part} ${tir}`)
+        if (chute.temps >= DELAI_CHUTE) temps.push(`${mouvement} ${part} ${zone} ${tir}`)
         chute.liberer()
       }
   expect(temps).toEqual([])

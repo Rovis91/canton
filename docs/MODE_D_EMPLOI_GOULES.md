@@ -48,6 +48,7 @@ Tout est dans la colonne de gauche. À droite, la goule : glisse la souris pour 
 - **Les lumières et le fond sont ceux de cette page**, pas ceux du jeu : ils servent à comparer les goules, pas à juger l'ambiance.
 - **Dans une chute, les membres ne se touchent pas entre eux** : un bras peut traverser le torse. Ils ne touchent que le sol.
 - **La goule de base et la brute sont refaites, et ce sont les seules du jeu.** Rapide et résistante sont encore celles que tu as refusées : ne les juge pas.
-- **Dans le jeu, il n'y en a pas deux pareilles.** Cette page montre le modèle de départ ; en partie, chaque goule tire au hasard son corps (trois possibles), son visage, sa peau, ses habits, sa démarche et ses coups.
+- **Dans le jeu, il n'y en a pas deux pareilles.** Cette page montre le modèle de départ ; en partie, chaque goule tire au hasard son corps (trois possibles, deux pour la brute), son visage, sa peau, ses habits, sa démarche et ses coups.
+- **Dans le jeu, elles réagissent à l'endroit touché** (tête, buste, bras, jambes) et ne tombent pas pareil selon ce qui les tue. Cette page ne montre que la mort d'un tir au buste.
 - **Leurs mouvements viennent d'une bibliothèque libre**, comme tu l'avais demandé, adaptés à leurs corps et aux durées du jeu. La mort, elle, est calculée.
 - **Je n'ai pas pu juger** la fluidité ni les images par seconde : mon navigateur d'essai tournait au ralenti. Tes chiffres font foi.
