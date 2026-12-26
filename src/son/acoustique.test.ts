@@ -104,19 +104,31 @@ test('placement : à droite, à gauche, selon le regard ; plus faible de moitié
 })
 
 test('une goule proche garde un volume plancher, mur ou pas ; de loin, elle le perd', () => {
-  const son = SONS['goule-attaque']
-  expect(placer(0, son, ICI, { x: 9, y: 1.6, z: 0 }, 1).volume).toBeCloseTo(son.plancher)
-  expect(placer(0, son, ICI, { x: 30, y: 1.6, z: 0 }, 1).volume).toBeLessThan(son.plancher * 0.2)
+  for (const son of [SONS['goule-attaque'], SONS['sprinteuse-attaque']]) {
+    expect(son.plancher).toBeGreaterThanOrEqual(0.6)
+    expect(placer(0, son, ICI, { x: 9, y: 1.6, z: 0 }, 1).volume).toBeCloseTo(son.plancher)
+    expect(placer(0, son, ICI, { x: 30, y: 1.6, z: 0 }, 1).volume).toBeLessThan(son.plancher * 0.2)
+  }
+})
+
+test('on entend venir une sprinteuse : souffle à 30 m et pas à 15 m au-dessus du vent de la rue, coup aussi fort que celui d’une goule', () => {
+  const force = (nom: keyof typeof SONS, x: number) => 20 * Math.log10(placer(SONS[nom].niveau, SONS[nom], ICI, { x, y: 1.6, z: 0 }).volume)
+  const vent = SONS['fond-vent'].niveau + 20 * Math.log10(NATURES.rue.vent)
+  expect(force('sprinteuse-repos', 30) - vent).toBeGreaterThan(6)
+  for (const pas of ['sprinteuse-pas-pierre', 'sprinteuse-pas-bois'] as const) expect(force(pas, 15) - vent, pas).toBeGreaterThan(6)
+  for (const x of [2, 9, 30]) expect(force('sprinteuse-attaque', x)).toBeGreaterThanOrEqual(force('goule-attaque', x))
+  // À douze voix prises, son souffle cède aux cris, pas aux pas.
+  expect(SONS['sprinteuse-repos'].importance).toBe(SONS['goule-repos'].importance)
 })
 
 test('voix : une goule qui va frapper passe devant douze tirs, un pas ne coupe pas douze goules au repos', () => {
   const pleines = (nom: keyof typeof SONS) => Array.from({ length: VOIX_AU_PLUS }, () => ({ importance: SONS[nom].importance, volume: 1 }))
   const nouvelle = (nom: keyof typeof SONS, volume = 1) => ({ importance: SONS[nom].importance, volume })
-  expect(quiCede(pleines('tir-assaut'), nouvelle('goule-attaque', 0.1))).toBe(0)
+  for (const coup of ['goule-attaque', 'sprinteuse-attaque'] as const) expect(quiCede(pleines('tir-assaut'), nouvelle(coup, 0.1))).toBe(0)
   expect(quiCede([...pleines('tir-assaut').slice(1), nouvelle('pas-pierre')], nouvelle('goule-attaque'))).toBe(11)
   for (const nom of ['pas-pierre', 'goule-pas-pierre', 'chute-corps', 'rare-choc', 'travail-tole'] as const) expect(quiCede(pleines('goule-repos'), nouvelle(nom))).toBe('aucune')
   // Rien ne prend la place d'une goule qui va frapper.
-  for (const nom of Object.keys(SONS) as (keyof typeof SONS)[]) if (!nom.endsWith('-attaque')) expect(quiCede(pleines('goule-attaque'), nouvelle(nom))).toBe('aucune')
+  for (const nom of Object.keys(SONS) as (keyof typeof SONS)[]) if (!nom.endsWith('-attaque')) for (const coup of ['goule-attaque', 'sprinteuse-attaque'] as const) expect(quiCede(pleines(coup), nouvelle(nom))).toBe('aucune')
   expect(quiCede(pleines('tir-assaut').slice(1), nouvelle('pas-pierre'))).toBeUndefined()
   // À importance égale : le plus faible cède.
   const melange = pleines('goule-repos')

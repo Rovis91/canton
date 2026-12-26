@@ -17,7 +17,7 @@ Si quelque chose ne marche pas, copie-moi le texte affiché tel quel.
    - Une zone ne colle pas ? Change sa taille ou sa matière : tu entends aussitôt le résultat, et ton changement part avec tes réponses.
    - En haut de la page, tu mets moins ou plus d'écho partout.
 2. **Le gong et la nappe.** Situation « Une vague » : l'un quand elle commence, l'autre quand elle est finie.
-3. **Les bruits nouveaux.** Dernière situation : le mur, la sprinteuse, la partie gagnée. Puis choisis A ou B pour les deux cris de la sprinteuse.
+3. **Les bruits nouveaux.** Dernière situation : le mur, la sprinteuse, la partie gagnée. La sprinteuse a deux voix : relance un cri pour entendre l'autre.
 4. **Cinq questions courtes**, partie 3 de la page.
 
 Pour le rechargement du fusil de chasse, rien à faire : je garde les deux, on choisira avec le modèle et son animation.

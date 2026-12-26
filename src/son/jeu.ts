@@ -165,7 +165,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
           if (e.bidon) meches.get(e.bidon)?.arreter()
           moteur.jouer(e.bidon ? 'bidon-explosion' : 'grenade-explosion', depuis(e.point[0], e.point[1], e.point[2]))
         }
-        // La grenade : la mèche part de la main et suit la grenade plus bas .
+        // La grenade : la mèche part de la main et suit la grenade plus bas.
         else if (e.type === 'cordon') {
           moteur.jouer('grenade-cordon')
           meches.set(e.grenade, moteur.jouer('grenade-meche'))
@@ -216,10 +216,10 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
         const lecture = { ...la, ...timbre }
         const sienne = voix === 'sprinteuse' ? { ...la, ...TEL_QUEL } : lecture
         const loin = Math.hypot(ennemi.x - x, ennemi.z - z)
-        /** Une bouche : un cri fait taire le souffle. */
+        /** Une bouche : un cri fait taire le souffle. Chacun garde sa voix d'un cri à l'autre. */
         const crier = (nom: 'alerte' | 'attaque' | 'repos') => {
           suivi.voix?.arreter()
-          suivi.voix = moteur.jouer(`${voix}-${nom}`, sienne)
+          suivi.voix = moteur.jouer(`${voix}-${nom}`, nom === 'repos' ? sienne : { ...sienne, prise: ennemi.id })
           suivi.souffle = etat.pas + (REPIT[voix][0] + (REPIT[voix][1] - REPIT[voix][0]) * hasard()) / PAS
         }
         suivi.voix?.placer(la.position, la.endroit, la.degage)

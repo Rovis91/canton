@@ -273,6 +273,13 @@ test.each(['joueur', 'goule', 'sprinteuse'] as const)('%s : marche sur la matiè
   }
 })
 
+test('une prise demandée est jouée, à chaque fois la même', () => {
+  const moteur = creer()
+  noeuds = []
+  for (const prise of [0, 1, 1, 2, 3]) moteur.jouer('sprinteuse-alerte', { position, prise })
+  expect(crees(Source).map(({ buffer }) => /-a(\d)/.exec(String(buffer))![1])).toEqual(['1', '2', '2', '1', '2'])
+})
+
 test('dans l’eau, une goule marche plus fort que le joueur', () => {
   const force = (jouer: (moteur: ReturnType<typeof creer>) => void) => {
     const moteur = creer(() => 0)

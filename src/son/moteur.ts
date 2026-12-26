@@ -42,6 +42,8 @@ export interface Lecture {
   plus?: number
   /** Secondes à attendre avant de jouer. */
   dans?: number
+  /** La variante à jouer, au nombre de variantes près ; sans elle, au hasard. */
+  prise?: number
 }
 
 export interface Voix {
@@ -118,9 +120,9 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
     vers(aigusDuVent.frequency, aigus, FONDU_LIEU)
   }
 
-  function jouer(nom: NomSon, { position, endroit, degage, boucle = false, vitesse = 1, duree, plus = 0, dans = 0 }: Lecture = {}): Voix | undefined {
+  function jouer(nom: NomSon, { position, endroit, degage, boucle = false, vitesse = 1, duree, plus = 0, dans = 0, prise: voulue }: Lecture = {}): Voix | undefined {
     const variantes = BANQUE[nom][choix[nom]] ?? BANQUE[nom].a ?? []
-    const rang = varier(variantes.length, dernieres.get(nom), hasard)
+    const rang = voulue === undefined ? varier(variantes.length, dernieres.get(nom), hasard) : voulue % variantes.length
     const prise = variantes[rang]
     const tampon = prise && tampons.get(prise.adresse)
     if (!tampon) return undefined

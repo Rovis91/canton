@@ -126,8 +126,8 @@ function monter(moteur: Moteur, contexte: AudioContext) {
     ),
     situation(
       'Les bruits nouveaux',
-      'Le mur, la sprinteuse et la partie gagnée. Pour les deux cris de la sprinteuse, choisis A ou B plus bas.',
-      rangee(...(['mur-pose', 'mur-coup', 'mur-casse', 'demontage', 'sprinteuse-repos', 'sprinteuse-pas-pierre', 'victoire'] as const).map((nom) => bouton(TITRES[nom], () => jeu.essayer(nom, { candidat: 'a', titre: TITRES[nom], retenu: () => 'a' })))),
+      'Le mur, la sprinteuse et la partie gagnée. La sprinteuse a deux voix : relance un cri pour entendre l’autre.',
+      rangee(...(['mur-pose', 'mur-coup', 'mur-casse', 'demontage', 'sprinteuse-alerte', 'sprinteuse-attaque', 'sprinteuse-repos', 'sprinteuse-pas-pierre', 'victoire'] as const).map((nom) => bouton(TITRES[nom], () => jeu.essayer(nom, { candidat: 'a', titre: TITRES[nom], retenu: () => 'a' })))),
     ),
   )
 
