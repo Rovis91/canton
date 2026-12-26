@@ -154,8 +154,9 @@ function pieces(sorte: SorteDeCassable, { centre, taille }: Volume, materiau: TH
 export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   const moteur = new THREE.WebGLRenderer({ canvas, antialias: true })
   const scene = new THREE.Scene()
-  scene.background = new THREE.Color(0xcdd3cf)
-  const camera = new THREE.PerspectiveCamera(CHAMP, 1, 0.05, 260)
+  const fond = new THREE.Color(0xcdd3cf)
+  scene.background = fond
+  const camera = new THREE.PerspectiveCamera(CHAMP, 1, 0.05, 420)
   camera.rotation.order = 'YXZ'
   scene.add(camera)
 
@@ -253,14 +254,18 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
     moteur,
     scene,
     camera,
-    /** Un module habille ces parts : elles ne sont plus dessinées ici. */
-    remplacer(parts: readonly Part[]) {
-      for (const part of parts) remplacees.add(part)
-      if (remplacees.has('blocs')) blocs.visible = false
-      if (remplacees.has('arme')) arme.visible = false
-      if (remplacees.has('lumiere')) {
-        ciel.visible = soleil.visible = false
-        scene.background = null
+    /** Un module habille ces parts : elles ne sont plus dessinées ici, jusqu'à ce qu'il les rende (`oui` faux). */
+    remplacer(parts: readonly Part[], oui = true) {
+      for (const part of parts) {
+        if (oui) remplacees.add(part)
+        else remplacees.delete(part)
+      }
+      blocs.visible = !remplacees.has('blocs')
+      arme.visible = !remplacees.has('arme')
+      if (parts.includes('lumiere')) {
+        ciel.visible = soleil.visible = !oui
+        if (!oui) scene.background = fond
+        else if (scene.background === fond) scene.background = null // un ciel posé par le module reste
       }
     },
     carte: (() => {

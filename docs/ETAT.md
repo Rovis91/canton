@@ -1,6 +1,24 @@
 # État du projet
 
-Mis à jour le 2026-12-25.
+Mis à jour le 2026-12-26.
+
+## V1 (nuit du 2026-12-26)
+
+Section de la session d'assemblage (celle de E4). Cahier de la nuit : `docs/V1.md`. Branche : `v1`, faite de la carte (E4), de l'histoire, du son, des objets et des goules ; `main` n'est pas touchée et attend le mot du porteur. À lire d'abord : `docs/MODE_D_EMPLOI_V1.md`.
+
+- **Comment les morceaux tiennent ensemble** : `src/jeu/modules.ts` (contrat et table `MODULES`). Chaque session livre `src/<dossier>/brancher.ts` ; un module absent ou en erreur laisse les blocs. Interface et histoire : `index.html`, `src/jeu/main.ts`, `src/jeu/histoire.ts` (ticket #59).
+- **L'échantillon de E3** (`src/echantillon/`) suit les règles d'avant la carte : gardé, sorti de la vérification de types et des tests. Seul `poids.ts` sert encore.
+- **`CLAUDE.md`** : les branches des autres sessions y ajoutaient deux lignes (« et court : une page longue, il la lit en diagonale » ; « Créer un décor, y poser un objet… → `docs/METHODE_DECORS.md` »). Laissées de côté : c'est au porteur de changer ce fichier.
+
+### Décisions prises sans le porteur (nuit du 2026-12-26, toutes réversibles)
+
+| Décision | Pourquoi | Pour la défaire |
+|---|---|---|
+| L'ouverture (trois lignes, descente au câble) ne passe qu'à la première partie de chaque visite ; un clic ou Espace passe chaque morceau | La revoir à chaque mort lasse | `ouverture` dans `src/jeu/main.ts` |
+| On commence face au quartier, dos à l'eau | On voit où aller ; avant, on regardait le canal | `VUE_DU_DEPART` dans `src/jeu/main.ts` |
+| Sept remarques courtes, une seule fois par visite (grue, panier, goules, chiffon orange, fût, ligne de crue, bruit) | Dire l'histoire sans arrêter le jeu | `REMARQUES` dans `src/jeu/histoire.ts` |
+| Volume de départ à 80 % | Assez fort pour l'entendre, de la marge au-dessus | `reglages` dans `src/jeu/main.ts` |
+| Image limitée à 2,3 millions de points | Au-delà, une carte graphique de portable passe sous 60 images par seconde | `ajuster` dans `src/jeu/affichage.ts` |
 
 ## Où on en est
 

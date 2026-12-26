@@ -44,6 +44,8 @@ export interface Module {
   remplace?: Part[]
   /** À chaque image, juste avant le rendu, pause comprise (`ecoule` vaut alors 0). */
   image?(image: ImageDuJeu): void
+  /** Après chaque pas de la partie (60 par seconde de jeu, plusieurs par image ou aucun), avant ses événements. */
+  pas?(etat: Etat, vue: Vue): void
   /** À chaque événement d'un pas, dans l'ordre ; `etat` est celui de ce pas. Peut arriver plusieurs fois par image, ou aucune. */
   evenement?(evenement: Evenement, etat: Etat): void
   /** Une nouvelle partie commence : oublier corps, voix, impacts. Les `id` des ennemis repartent de 0. */
