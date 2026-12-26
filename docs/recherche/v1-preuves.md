@@ -45,7 +45,7 @@ Robot « coureur », difficulté B, version `760ec1e`, page construite avec le q
 | Critère | Seuil | Relevé |
 |---|---|---|
 | V1 tests | verts | 672 sur 672 |
-| V1 série de 300 parties | seuils C32 et C33 | tous tenus sur `a8e7d34` : `simulation-v1.md` ; aucune règle de la partie n'a changé depuis |
+| V1 série de 300 parties | seuils C32 et C33 | tous tenus sur `a8e7d34` : `simulation-v1.md` ; aucune règle de la partie n'a changé depuis. 120 parties en A et en C sur `a0dbd0d` : 74 finissent la vague 10 en A, aucune en C (mort aux vagues 6, 5 et 3, médianes des trois robots) |
 | V4 images en retard | ≤ 5 %, trente goules | **Tenu, machine au calme** : 0,8 %, 0,6 % et 1,1 % sur `76f6c63`, 0,5 % en image allégée (bouton du jeu, Chrome sans fenêtre, 1920 × 1080, Intel Arc 140T, 07 h 31). Machine occupée par d'autres travaux : 9 %, et jusqu'à 80 % quand une autre page dessine en même temps. L'écran du porteur reste à mesurer |
 | V5 style commun | contrôle vert | `outils/style.test.ts` vert, décor, armes et goules |
 | V6 poids compressé | < 15 Mo | 13,69 Mo sur `76f6c63` (15,09 avant l’allègement des images) |

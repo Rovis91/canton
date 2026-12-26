@@ -127,9 +127,8 @@ small {
   font-style: italic;
 }
 
-/* Papier de commande ouvert : ces deux lignes se centrent dans la place qui reste à sa droite. */
-#achats:not([hidden]) ~ #invite,
-#achats:not([hidden]) ~ #recit {
+/* Papier de commande ouvert : ces lignes se centrent dans la place qui reste à sa droite. */
+#jeu:has(#achats:not([hidden])) :is(#message, #invite, #recit) {
   left: calc(50% + 14.1rem);
   max-width: calc(100vw - 32rem);
 }

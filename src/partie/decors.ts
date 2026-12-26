@@ -15,7 +15,7 @@ import { XIGUAN } from './xiguan.ts'
 // - la vague 10 a trois fois plus de brutes en B et en C : sur de si longs trajets les ennemis arrivent un à un, et un joueur
 //   retranché à l'étage la finissait. Les vagues 1 à 9 gardent leurs ennemis : plus nombreux, leurs gains paieraient tout
 //   avant la vague 10 (la règle des tables, difficulte.ts).
-// shortcut: A et C n'ont pas été rejoués par la simulation, seulement B ; à rejouer si le porteur retient A ou C.
+// 120 parties en A et en C le 2026-12-26 (docs/recherche/v1-preuves.md) : A se finit plus d'une fois sur deux, C jamais.
 const [OUEST, EST, SUD] = [[0, 6, 2], [1, 5, 4], [3]]
 const TOUTES = [0, 1, 2, 3, 4, 5, 6]
 const COTES = [[0], [1, 5], OUEST, [...SUD, 4, 5], [...OUEST, ...SUD], [...EST, ...SUD], [...OUEST, ...SUD, 4], TOUTES, TOUTES, TOUTES]

@@ -33,7 +33,7 @@ La liste complète est dans `ETAT.md`, partie « V1 ».
 
 ## Vérifié, et pas vérifié
 
-- **Vérifié** : le jeu entier par trois robots, 300 parties : en B, ils meurent vers la vague 7 et aucun ne finit la dixième. Sur 120 parties chacune, A se finit et C tue entre les vagues 3 et 6. Chaque touche dans la page finale, et une partie jusqu'à l'écran de fin, sans erreur.
+- **Vérifié** : le jeu entier par trois robots, 300 parties : en B, ils meurent vers la vague 7 et aucun ne finit la dixième. Sur 120 parties chacune, A se finit un peu plus d'une fois sur deux, et C tue le plus souvent entre les vagues 3 et 6. Chaque touche dans la page finale, et une partie jusqu'à l'écran de fin, sans erreur.
 - **Pas vérifié** : le plaisir de jeu ; le son, à l'oreille ; d'autres ordinateurs que le tien.
 - **Fluidité** : fluide quand l'ordinateur ne fait rien d'autre (1 % d'images en retard, pour 5 tolérés). S'il travaille à côté, ça saccade : ferme les autres programmes, ou coche « Image allégée ».
 

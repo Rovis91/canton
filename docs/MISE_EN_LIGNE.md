@@ -1,6 +1,6 @@
 # Mettre la version de test en ligne
 
-Pour le porteur. Tout est prêt dans le dépôt, mais **rien n'est en ligne** tant que tu n'as pas fait les étapes 1 et 2. Ce sont les seules choses que toi seul peux faire : elles touchent aux réglages de ton compte GitHub.
+Pour le porteur. Le dépôt est prêt, à un son près (ci-dessous), mais **rien n'est en ligne** tant que tu n'as pas fait les étapes 1 et 2. Ce sont les seules choses que toi seul peux faire : elles touchent aux réglages de ton compte GitHub.
 
 Une fois en ligne, le jeu est visible par toute personne qui a l'adresse. La page demande aux moteurs de recherche de ne pas la référencer. Le dépôt du projet est déjà public sur GitHub : son code, et le compte rendu de chaque publication, sont visibles de tous.
 
