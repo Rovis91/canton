@@ -29,6 +29,8 @@ const [SOUFFLE_AU_PLUS, PAS_AU_PLUS] = [40, 30]
 const CHUTE = 0.5
 /** Secondes entre la fin d'une vague et le panier posé : l'attente, puis la chaîne. */
 const DESCENTE = 3.5
+/** Secondes de vent seul entre le dernier ennemi et le gong de la victoire ; la partie s'arrête trois secondes après lui. */
+const SILENCE = 0.8
 
 const matiere = (la: Endroit & { niveau?: number }): Sol => (la.nature === 'pont' || (la.niveau ?? 0) > 1 ? 'bois' : 'pierre')
 
@@ -136,7 +138,13 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
         gong?.arreter()
         gong = moteur.jouer('vague-debut', lecture)
       }
+      // Du même pas que la dernière prime. L'événement entre dans la partie avec son ticket.
+      const estVictoire = (e: { type: string }) => e.type === 'victoire'
+      const gagnee = etat.evenements.some(estVictoire)
+      if (gagnee) moteur.jouer('victoire', { dans: SILENCE })
       for (const e of etat.evenements) {
+        // Gagné : ni nappe ni panier, il n'y a plus de calme à annoncer.
+        if (gagnee && e.type === 'prime') continue
         // Le palan : le panier remonte avec la commande quand la vague commence, et la rapporte quand elle finit.
         const panier = decor.pointsDAchat?.panier
         const auPanier = panier && depuis((panier.x[0] + panier.x[1]) / 2, panier.niveau, (panier.z[0] + panier.z[1]) / 2)

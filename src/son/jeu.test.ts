@@ -351,6 +351,19 @@ test('l’achat refusé et la livraison prise ; sous la grue, on ne fouille le p
   expect(joues('livraison-prise').map((n) => +n.dans!.toFixed(2))).toEqual([0, 3.5, 2.5])
 })
 
+test('la victoire : un silence, trois coups de gong, ni nappe ni panier ; le tir et la mort du même pas s’entendent', () => {
+  const partie = partieDePoche()
+  const mort = { type: 'mort', ennemi: 0, sorte: 'goule', point: [2, 0, 0], cause: 'joueur' }
+  partie.pas({ evenements: [{ type: 'tir' }, mort, { type: 'prime', montant: 1 }, { type: 'victoire' }] as unknown as Evenement[] })
+  expect(notes.map((n) => n.nom).sort()).toEqual(['chute-corps', 'goule-mort', 'tir-pistolet', 'victoire'])
+  // Assez tard pour un silence, assez tôt pour que les trois coups tombent avant l'écran, trois secondes après.
+  expect(joues('victoire')[0]!.dans).toBeGreaterThan(0.5)
+  expect(joues('victoire')[0]!.dans! + 1.6).toBeLessThan(3)
+  // Une vague ordinaire garde sa nappe et son panier.
+  partie.pas({ evenements: [{ type: 'prime', montant: 1 }] })
+  expect([joues('vague-fin').length, joues('panier-descend').length, joues('victoire').length]).toEqual([1, 1, 1])
+})
+
 test('rejouer oublie le panier qui descendait : la livraison de la partie neuve s’entend tout de suite', () => {
   const partie = partieDePoche()
   partie.pas({ evenements: [{ type: 'prime', montant: 1 }] })
