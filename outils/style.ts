@@ -43,33 +43,38 @@ const croix = ([a, b, c]: Nombres, [d, e, f]: Nombres) => [b! * f! - c! * e!, c!
 const long = (a: Nombres) => Math.hypot(...a)
 const point = (a: Nombres, b: Nombres) => a.reduce((s, v, i) => s + v * b[i]!, 0)
 
-/** L'écart entre une surface ronde et les plats qui l'imitent, en mm, à chaque arête douce : ce que l'œil voit comme une facette. */
+/** L'écart entre une surface ronde et les plats qui l'imitent, en mm, à chaque arête douce : ce que l'œil voit comme une facette. `plates` :
+ *  l'aire (doublée) des triangles dont les trois arêtes sont à plat, un plat redécoupé ; `vives` : la longueur des arêtes vives. */
 export function ecarts(P: Nombres[], index: Nombres, angleRond: number) {
   const cles = P.map((p) => p.map((v) => Math.round(v * 2e4)).join())
-  const aretes = new Map<string, { n: Nombres; large: number; long: number }[]>()
+  interface Bord { n: Nombres; large: number; long: number; tri: number }
+  const aretes = new Map<string, Bord[]>()
+  const [aires, aPlat]: [Nombres, Nombres] = [[], []]
   for (let i = 0; i < index.length; i += 3) {
     const t = [index[i]!, index[i + 1]!, index[i + 2]!]
     const n = croix(moins(P[t[1]!]!, P[t[0]!]!), moins(P[t[2]!]!, P[t[0]!]!))
     const double = long(n)
     if (double < 1e-10) continue
+    aires[i] = double
+    aPlat[i] = 0
     for (let k = 0; k < 3; k++) {
       const [a, b] = [t[k]!, t[(k + 1) % 3]!]
       const l = long(moins(P[a]!, P[b]!))
       const cle = [cles[a]!, cles[b]!].sort().join('|')
       const liste = aretes.get(cle) ?? []
-      liste.push({ n: n.map((v) => v / double), large: double / l, long: l })
+      liste.push({ n: n.map((v) => v / double), large: double / l, long: l, tri: i })
       aretes.set(cle, liste)
     }
   }
   const mesures: { mm: number; long: number }[] = []
-  let [vives, plates] = [0, 0]
-  for (const [a, b] of [...aretes.values()].filter((l) => l.length === 2) as [{ n: Nombres; large: number; long: number }, { n: Nombres; large: number; long: number }][]) {
+  let vives = 0
+  for (const [a, b] of [...aretes.values()].filter((l) => l.length === 2) as [Bord, Bord][]) {
     const angle = Math.acos(Math.min(1, Math.max(-1, point(a.n, b.n))))
     if (angle > (angleRond * Math.PI) / 180) vives += a.long
     else if (angle > 0.035) mesures.push({ mm: (Math.min(a.large, b.large) / 2) * Math.tan(angle / 4) * 1000, long: a.long })
-    else plates += a.long
+    else for (const { tri } of [a, b]) aPlat[tri]!++
   }
-  return { mesures, vives, plates }
+  return { mesures, vives, plates: aires.reduce((s, v, i) => s + (aPlat[i] === 3 ? v : 0), 0) }
 }
 /** Part de l'image couverte par deux triangles à la fois : leur ombre serait la même. */
 export function recouvrement(uv: Nombres[], index: Nombres, cote = 512) {
@@ -156,12 +161,12 @@ export function controler(genre: string, chemin: string) {
       const P = lire(a.POSITION!).map((v) => [v[0]! * e[0]!, v[1]! * e[1]!, v[2]! * e[2]!])
       const index = lire(p.indices!).flat()
       const [uv, lum, rangs] = [lire(a.TEXCOORD_0!), lire(a.TEXCOORD_1!), lire(a.TEXCOORD_2!)]
-      if ([P, uv, lum, rangs].some((t) => t.some((v) => !v.every(Number.isFinite)))) {
-        dire('des nombres invalides dans les positions ou les uv')
+      const N = corps ? lire(a.NORMAL!) : null
+      if ([P, uv, lum, rangs, N ?? []].some((t) => t.some((v) => !v.every(Number.isFinite)))) {
+        dire('des nombres invalides dans les positions, les uv ou les normales')
         continue
       }
-      const N = corps ? lire(a.NORMAL!) : null
-      if (corps && lire(a.WEIGHTS_0!).some((w) => w.reduce((s, v) => s + v, 0) < 0.98)) dire('des sommets ne suivent aucun os')
+      if (corps && lire(a.WEIGHTS_0!).some((w) => !(w.reduce((s, v) => s + v, 0) >= 0.98))) dire('des sommets ne suivent aucun os')
       const double = corps ? recouvrement(lum, index) : 0
       if (double > 0.02) dire(`l’uv se recouvre sur ${Math.round(100 * double)} % : deux endroits du corps partageraient la même ombre`)
       triangles += index.length / 3
@@ -185,8 +190,8 @@ export function controler(genre: string, chemin: string) {
         aireTotale += aire
         if (N && aire > 1e-10) {
           const c = t.map((s) => point(N[s]!, normale) / aire)
-          if (!(Math.min(...c) > -0.2)) aireRetournee += aire
-          else if (Math.min(...c) > 0.99999) aireFacettes += aire
+          if (!(Math.min(...c) > -0.2) || t.some((s) => Math.abs(long(N[s]!) - 1) > 0.05)) aireRetournee += aire
+          else if (t.every((s) => long(moins(N[s]!, N[t[0]!]!)) < 1e-3)) aireFacettes += aire
         }
         const [d1, d2] = [moins(uv[t[1]!]!, uv[t[0]!]!), moins(uv[t[2]!]!, uv[t[0]!]!)].map((d) => d.map((v) => v * pasUv)) as [Nombres, Nombres]
         const det = d1[0]! * d2[1]! - d1[1]! * d2[0]!
@@ -213,9 +218,9 @@ export function controler(genre: string, chemin: string) {
     if (etire > regle.etirement) dire(`matière étirée ${mm(etire)} fois plus dans un sens, ${mm(regle.etirement)} au plus`)
     if (aireEcrasee > 0.03 * aireTotale) dire(`uv écrasées sur ${Math.round((100 * aireEcrasee) / aireTotale)} % de la surface : la matière ou l’ombre y bavent`)
     if (corps) {
-      const toutes = rondes.reduce((t, r) => t + r.long, vives + plates)
-      if (vives > STYLE.formes.vives * (toutes - plates)) dire(`trop d’arêtes vives (${Math.round((100 * vives) / (toutes - plates))} %) : la silhouette d’un corps est ronde`)
-      if (plates > STYLE.formes.plates * toutes) dire(`trop d’arêtes à plat (${Math.round((100 * plates) / toutes)} %) : redécouper un plat ne l’arrondit pas`)
+      const toutes = rondes.reduce((t, r) => t + r.long, vives)
+      if (vives > STYLE.formes.vives * toutes) dire(`trop d’arêtes vives (${Math.round((100 * vives) / toutes)} %) : la silhouette d’un corps est ronde`)
+      if (plates > STYLE.formes.plates * aireTotale) dire(`trop de plats (${Math.round((100 * plates) / aireTotale)} % de la surface) : redécouper un plat ne l’arrondit pas`)
       if (aireRetournee > 0.02 * aireTotale) dire('normales nulles ou retournées')
       if (aireFacettes > 0.8 * aireTotale) dire('normales à plat : exporter des normales lisses')
       if (fin > 5 * regle.finesse) dire(`matière trop serrée : ${Math.round(fin)} points par mètre, ${5 * regle.finesse} au plus`)

@@ -61,6 +61,7 @@ export type Brancher = (socle: Socle) => Promise<Module>
 
 /** Les modules branchés, par leur nom. Une ligne par module, à son arrivée. */
 const MODULES: Record<string, () => Promise<{ brancher: Brancher }>> = {
+  decor: () => import('../objets/brancher.ts'),
   son: () => import('../son/brancher.ts'),
 }
 
