@@ -31,6 +31,8 @@ export const reglages = {
   temps: { value: 0 },
   /** Une lampe tenue à l'œil, pour juger un objet dans une salle sombre ; elle n'est pas dans le jeu. */
   lampe: { value: 0 },
+  /** 1 : les matières vues de biais sont lues une fois au lieu de quatre, un peu plus floues (image allégée). */
+  leger: { value: 0 },
   /** Ce que reflètent l'eau et les dalles mouillées ; null pendant qu'on le photographie. */
   reflet: { value: null as THREE.CubeTexture | null },
 }
@@ -176,7 +178,7 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
       precision highp sampler2DArray;
       uniform sampler2DArray couches;
       uniform sampler2D lumiere;
-      uniform float usure, obscurite, exposition, temps, lampe;
+      uniform float usure, obscurite, exposition, temps, lampe, leger;
       uniform float echelle[COUCHES], nu[COUCHES];
       uniform vec3 claire[COUCHES];
       uniform int dessous[COUCHES], rangs[6];
@@ -230,6 +232,10 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
         vec3 large = masque(plan * vec2(0.17, 0.19)), fin = masque(plan * 0.61 + 0.37);
 
         penteX = dFdx(vUv); penteY = dFdy(vUv);
+        if (leger > 0.5) {
+          float pente = sqrt(length(penteX) * length(penteY));
+          penteX = vec2(pente, 0.0); penteY = vec2(0.0, pente);
+        }
         vec4 haut = lire(m, 1.0, vec2(0.0));
         vec4 teinte = teintes[t];
         vec3 c = haut.rgb * mix(vec3(1.0), teinte.rgb * claire[m], teinte.a);

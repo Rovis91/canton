@@ -137,9 +137,10 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
       }
       const { arme, groupe, pieces } = armes[nom]!
       const tenue = TENUE[nom]
-      tir += dt
+      // Le jeu ne compte plus le temps après la mort : l'éclair s'éteint et l'arme disparaît tout de suite.
+      tir = etat.finie ? 9 : tir + dt
       if (!mains) sortie = 0 // elle sera sortie quand l'ouverture finira
-      sortie = etat.finie ? Math.max(0, sortie - dt / LEVER) : Math.min(1, sortie + dt / LEVER)
+      sortie = etat.finie ? 0 : Math.min(1, sortie + dt / LEVER)
       // Le geste suit la durée de la partie : la recharge finit quand la partie la finit, quelle qu'elle soit (« Mains sûres » la raccourcit).
       if (recharge <= 0) rechargeEntiere = 0
       else rechargeEntiere = Math.max(rechargeEntiere, recharge)

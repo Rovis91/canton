@@ -19,7 +19,7 @@ const PORTEE = { entiere: 90, reduite: 45 }
 /** On refait la photographie des reflets à cette distance de la précédente, en mètres. */
 const PAS_REFLET = 14
 
-/** Le réglage de l'image, lu à chaque image : `reduite` allège le lointain, la pluie et les reflets pour une carte graphique lente. */
+/** Le réglage de l'image, lu à chaque image : `reduite` allège le lointain, la pluie, les reflets et les matières vues de biais pour une carte graphique lente. */
 export const qualite = { reduite: false }
 
 const v = (p: readonly number[]) => new THREE.Vector3(...(p as Trio))
@@ -187,6 +187,7 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
     image(oeil: THREE.Vector3, dt: number, sujet = oeil) {
       reglages.temps.value += dt
       pluie.visible = !qualite.reduite
+      reglages.leger.value = qualite.reduite ? 1 : 0
       trier(oeil)
       if (face < 0 && !qualite.reduite && sujet.distanceTo(photographe.position) > PAS_REFLET) photographier(sujet)
       if (face >= 0) photographierUneFace()

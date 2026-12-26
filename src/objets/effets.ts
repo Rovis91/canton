@@ -2,6 +2,7 @@
 // un anneau de points, les plus vieux réemployés. Aucun calcul par point ici : chacun naît avec sa vitesse, la carte graphique le déplace.
 // three 0.188, https://threejs.org/docs/pages/Points.html
 import * as THREE from 'three'
+import type { Volume } from '../partie/decor.ts'
 import type { Trio } from './donnees.ts'
 import { ETALONNAGE, reglages } from '../style/matiere.ts'
 
@@ -111,6 +112,12 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D) 
       for (let i = 0; i < 16; i++) lancer(FUMEE, [x + h(0.6), y + 0.3 + h(0.5), z + h(0.6)], [h(3.4), 1.6 + h(1.6), h(3.4)])
       for (let i = 0; i < 18; i++) lancer(FEU, [x + h(0.4), y + h(0.4), z + h(0.4)], [h(8), 2.4 + h(3.6), h(8)])
       for (let i = 0; i < 30; i++) lancer(ETINCELLE, [x, y, z], [h(14), 5 + h(5), h(14)])
+    },
+    /** Ce qui portait ces trous a disparu : ils partent avec, au lieu de rester en l'air. */
+    boucher({ centre, taille }: Volume) {
+      for (let i = 0; i < NOMBRE; i++)
+        if (cours.getY(i) === TROU.vie && [0, 1, 2].every((k) => Math.abs(position.getComponent(i, k) - centre[k]!) < taille[k]! / 2 + 0.15)) cours.setY(i, 0)
+      cours.needsUpdate = true
     },
     effacer() {
       ;(cours.array as Float32Array).fill(0)
