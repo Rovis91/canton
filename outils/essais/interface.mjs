@@ -2,7 +2,7 @@
 //   npx vite build && npx vite preview --port 4197    puis    node outils/essais/interface.mjs [adresse] [dossier de captures]
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { SANS_SOURIS } from '../sans-souris.mjs'
@@ -10,14 +10,18 @@ import { SANS_SOURIS } from '../sans-souris.mjs'
 const [, , adresse = 'http://localhost:4197/', captures] = process.argv
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms))
 const profil = await mkdtemp(join(tmpdir(), 'canton-interface-'))
-const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', '--remote-debugging-port=9371', `--user-data-dir=${profil}`, '--window-size=1366,768', '--mute-audio', '--no-first-run', 'about:blank'], { stdio: 'ignore' })
+const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profil}`, '--window-size=1366,768', '--mute-audio', '--no-first-run', 'about:blank'], { stdio: 'ignore' })
 const fermeture = new Promise((r) => chrome.on('exit', r))
+// Une page plantée ne répond plus : Chrome se ferme quand même.
+setTimeout(() => { console.error('Interface : plus de deux minutes, abandon.'); chrome.kill(); process.exit(1) }, 120_000).unref()
 let ws
 try {
   let page
   for (let i = 0; i < 60 && !page; i++) {
     await attendre(250)
-    page = await fetch('http://127.0.0.1:9371/json').then((r) => r.json()).then((l) => l.find((p) => p.type === 'page')).catch(() => null)
+    // Le port que ce Chrome-ci a pris : jamais celui d'une autre session.
+    const port = (await readFile(join(profil, 'DevToolsActivePort'), 'utf8').catch(() => '')).split('\n')[0]
+    page = port && await fetch(`http://127.0.0.1:${port}/json`).then((r) => r.json()).then((l) => l.find((p) => p.type === 'page')).catch(() => null)
   }
   ws = new WebSocket(page.webSocketDebuggerUrl)
   await new Promise((r) => (ws.onopen = r))

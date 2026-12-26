@@ -30,11 +30,13 @@ export const defiler = (haut: number, choisie: number, vus: number, total: numbe
 /** Pourquoi la partie a refusé un article, en toutes lettres. */
 export function refus(article: Article, raison: Exclude<EtatArticle, 'disponible'>, { articles, reste }: Liste) {
   const prix = articles.find((a) => a.nom === article)?.prix ?? 0
+  // Grenades : la partie compte celles qu'on porte, celles du ticket et celles déjà payées.
+  if (article === 'grenades' && raison !== 'tropCher') return `${NOMS.grenades} : ${GRENADES.auPlus} au plus sur toi`
   const pourquoi: Record<typeof raison, string> = {
     tropCher: `il manque ${nombre(prix - reste)}`,
     possede: 'tu l’as déjà',
     plein: article === 'munitions' ? 'il te faut d’abord une arme achetée' : 'déjà au maximum',
-    inscrit: article === 'kit' ? `${KITS_PAR_COMMANDE} au plus` : article === 'grenades' ? `${GRENADES.auPlus / GRENADES.lot} fois au plus` : 'un seul suffit',
+    inscrit: article === 'kit' ? `${KITS_PAR_COMMANDE} au plus` : 'un seul suffit',
     commande: 'déjà dans le panier',
   }
   return `${NOMS[article]} : ${pourquoi[raison]}`
