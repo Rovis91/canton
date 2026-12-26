@@ -36,7 +36,7 @@
   .use { mask: var(--usure); }
   .main { font-family: var(--main); word-spacing: .18em; }
   :is(.main.encre, .main .encre, .touches.encre) { filter: url(#plume); }
-  .zh { font: 400 40px/1.1 var(--song); -webkit-text-stroke: .045em currentColor; white-space: nowrap; }
+  .zh { font: 400 40px/1.1 var(--song); -webkit-text-stroke: .02em currentColor; white-space: nowrap; }
 
   /* --- Les écrans --- */
   .scene {
@@ -77,7 +77,7 @@
   .bilan { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 18px; align-content: start; }
   .bilan .zh { font-size: 52px; }
   .bilan b { font-size: 40px; white-space: pre; }
-  .bilan small { font-size: .6em; }
+  .bilan small { font-size: .7em; }
   .bilan .main { grid-column: 1 / -1; font-size: 24px; line-height: 52px; }
 
   /* --- Les menus : la ligne en cours est un coup de brosse --- */
@@ -174,7 +174,7 @@
   .annonce { position: absolute; left: 50%; top: calc(70px * var(--e)); width: 600px; height: 330px; transform: translateX(-50%) scale(var(--e)); transform-origin: 50% 0; }
   .annonce .use { position: absolute; inset: 0; animation: annonce 4s forwards; }
   .annonce b { inset: 6px 70px auto 0; font-size: 230px; line-height: 230px; text-align: center; }
-  .annonce small { font-size: 56px; white-space: pre; }
+  .annonce b small { font-size: 48px; white-space: pre; }
   .annonce .zh { position: absolute; inset: 236px 70px auto 0; font-size: 56px; letter-spacing: 14px; text-align: center; }
 
   /* Les phrases du jeu : une bande d'encre aux bouts déchirés. */
