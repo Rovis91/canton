@@ -24,14 +24,17 @@ export const EFFETS: Record<Article, string> = {
   soins: 'rend toute la vie',
   armure: 'armure complète',
   mainsSures: 'recharger plus vite',
-  cuirEpais: 'plus de vie, pour toute la partie',
+  cuirEpais: 'plus de vie, toute la partie',
   bricoleur: 'kits moins chers',
-  kit: 'à poser où tu veux',
-  kitMur: 'à poser où tu veux',
+  kit: 'où tu veux',
+  kitMur: 'où tu veux',
   kitTourelle: 'tire toute seule',
-  grenades: 'par deux, quatre au plus sur toi',
+  grenades: 'par deux, quatre au plus',
 }
 export const PRODUITS: Record<Article, string> = { chasse: '獵槍', assaut: '突擊步槍', munitions: '彈藥', soins: '傷藥', armure: '護甲', mainsSures: '穩手', cuirEpais: '厚皮', bricoleur: '巧匠', kit: '路障木料', kitMur: '牆料', kitTourelle: '砲塔', grenades: '手榴彈' }
+
+/** Les sections de la commande : chacune commence à cet article, dans l'ordre de `ARTICLES.panier`. */
+export const SECTIONS: Partial<Record<Article, { nom: string; chinois: string }>> = { chasse: { nom: 'Armes', chinois: '槍' }, soins: { nom: 'Soins', chinois: '藥' }, mainsSures: { nom: 'Atouts', chinois: '巧' }, kit: { nom: 'À construire', chinois: '障' } }
 
 export const TOUCHES = [
   ['Z Q S D', 'marcher', '行走'],

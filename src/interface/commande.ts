@@ -25,9 +25,6 @@ export function geste(quoi: Geste, choisie: number, { articles, total }: Liste):
   return { choisie, demandes: [quoi === 'plus' ? ajouter : enlever] }
 }
 
-/** Le premier rang affiché, pour que la ligne choisie soit toujours dans la fenêtre. */
-export const defiler = (haut: number, choisie: number, vus: number, total: number) => Math.max(0, Math.min(Math.max(haut, choisie - vus + 1), choisie, total - vus))
-
 /** Pourquoi la partie a refusé un article, en toutes lettres. */
 export function refus(article: Article, raison: Exclude<EtatArticle, 'disponible'>, { articles, reste }: Liste) {
   const prix = articles.find((a) => a.nom === article)?.prix ?? 0
