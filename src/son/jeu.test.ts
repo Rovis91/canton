@@ -95,7 +95,7 @@ const POCHE = {
 const goule = (id: number, plus: Partial<EtatEnnemi> = {}): EtatEnnemi => ({ id, type: 'goule', x: 2, z: 0, pieds: 0, vie: 60, signal: false, vise: null, touche: false, ...plus }) as EtatEnnemi
 function partieDePoche() {
   const suivi = creerSuivi(moteur, () => 0)
-  const nouvelle = () => ({ pas: 0, joueur: { x: 0, z: 0, pieds: 0, auSol: true }, arme: { portees: [{ nom: 'pistolet' }, { nom: 'chasse' }], enMain: 0, recharge: 0 }, ennemis: [], evenements: [], finie: false }) as unknown as Etat
+  const nouvelle = () => ({ pas: 0, joueur: { x: 0, z: 0, pieds: 0, auSol: true }, arme: { portees: [{ nom: 'pistolet' }, { nom: 'chasse' }], enMain: 0, recharge: 0 }, ennemis: [], emplacements: [{ nom: 'porte', volume: POCHE.emplacements!.porte }], evenements: [], finie: false }) as unknown as Etat
   let etat = nouvelle()
   return {
     /** Un pas de la partie, avec ce qui change. */

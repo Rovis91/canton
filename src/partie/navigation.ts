@@ -2,16 +2,16 @@
 // API vérifiée sur les types 0.44.0 et par exécution : docs/recherche/navigation-constructions.md.
 // https://github.com/isaac-mason/recast-navigation-js
 import {
-  Crowd, Detour, NavMesh, NavMeshCreateParams, NavMeshQuery, QueryFilter, Raw, Recast, RecastBuildContext, TriangleAreasArray, TrianglesArray, VerticesArray,
+  Crowd, Detour, FloatArray, NavMesh, NavMeshCreateParams, NavMeshQuery, QueryFilter, Raw, Recast, RecastBuildContext, TriangleAreasArray, TrianglesArray, VerticesArray,
   allocCompactHeightfield, allocContourSet, allocHeightfield, allocPolyMesh, allocPolyMeshDetail,
   buildCompactHeightfield, buildContours, buildDistanceField, buildPolyMesh, buildPolyMeshDetail, buildRegions,
   calcGridSize, createHeightfield, createNavMeshData, createRcConfig, erodeWalkableArea,
   filterLedgeSpans, filterLowHangingWalkableObstacles, filterWalkableLowHeightSpans,
   freeCompactHeightfield, freeContourSet, freeHeightfield, freePolyMesh, freePolyMeshDetail,
-  init, markBoxArea, markWalkableTriangles, rasterizeTriangles, statusDetail,
+  init, markBoxArea, markConvexPolyArea, markWalkableTriangles, rasterizeTriangles, statusDetail,
   type Vector3Tuple,
 } from 'recast-navigation'
-import type { Boite, Decor, Pave } from './decor.ts'
+import { coins, type Boite, type Decor, type Pave, type Volume } from './decor.ts'
 import { PAS } from './pas.ts'
 
 /** Le gabarit de chaque type d'ennemi, fixé par la spec : son rayon et sa hauteur, en mètres. */
@@ -72,6 +72,11 @@ export interface Navigation {
   /** Ferme aux ennemis une surface marquée du décor, ou la rouvre, sans régénérer le maillage. Tous les agents redemandent leur chemin. */
   fermer(surface: string, fermee: boolean): void
   /**
+   * Refait le maillage avec les barricades posées par le joueur, en plus des surfaces du décor : environ 0,3 s dans le quartier.
+   * Sans ennemi en jeu : leur groupe est remplacé. Elles sont fermées aussitôt ; `fermer` les rouvre ensuite par leur nom.
+   */
+  refaire(posees: Record<string, Volume>): void
+  /**
    * Longueur du plus court chemin entre deux points, ou null s'il n'y en a pas de complet.
    * Le détour évite les surfaces fermées ; à travers, elles comptent comme ouvertes.
    */
@@ -117,8 +122,8 @@ function triangles(paves: Pave[]) {
  * `surfaces[i]` porte l'aire i + 1.
  * 62 surfaces au plus : l'aire tient sur 6 bits, 0 et 63 sont prises.
  */
-function generer(paves: Pave[], surfaces: Boite[]): NavMesh {
-  if (surfaces.length > MAX_SURFACES) throw new Error(`Maillage de navigation : ${surfaces.length} surfaces marquées, ${MAX_SURFACES} au plus`)
+function generer(paves: Pave[], surfaces: Boite[], posees: Volume[] = []): NavMesh {
+  if (surfaces.length + posees.length > MAX_SURFACES) throw new Error(`Maillage de navigation : ${surfaces.length + posees.length} surfaces marquées, ${MAX_SURFACES} au plus`)
   const { positions, indices } = triangles(paves)
   const ctx = new RecastBuildContext()
   const rc = createRcConfig({
@@ -173,6 +178,17 @@ function generer(paves: Pave[], surfaces: Boite[]): NavMesh {
   exiger(buildCompactHeightfield(ctx, rc.walkableHeight, rc.walkableClimb, champ, compact), 'champ compact')
   exiger(erodeWalkableArea(ctx, rc.walkableRadius, compact), 'érosion')
   for (const [i, { min, max }] of surfaces.entries()) markBoxArea(ctx, min, max, i + 1, compact)
+  // Une barricade posée se ferme jusqu'où le centre d'une brute peut l'approcher, sur ses quatre côtés ; puis chacune reprend son bois
+  // aux abords de sa voisine : l'une tombée, on ne passe pas à travers l'autre.
+  // shortcut: un ennemi mord encore de 30 cm sur le bout de la voisine, marquer chaque pièce sur sa propre couche si cela se voit.
+  for (const marge of [RAYON_LARGE, CELLULE])
+    for (const [i, volume] of posees.entries()) {
+      const sol = volume.centre[1] - volume.taille[1] / 2
+      const tour = new FloatArray()
+      tour.copy(coins(volume, marge).flatMap(([x, z]) => [x, sol, z]))
+      markConvexPolyArea(ctx, tour, 4, sol - 0.5, sol + 2, surfaces.length + i + 1, compact)
+      tour.destroy()
+    }
   exiger(buildDistanceField(ctx, compact), 'distances')
   exiger(buildRegions(ctx, compact, rc.borderSize, rc.minRegionArea, rc.mergeRegionArea), 'régions')
 
@@ -224,9 +240,9 @@ interface Maillage {
   inscrites?: Set<string>
 }
 
-function mailler({ paves, surfaces = {} }: Decor): Maillage {
-  const noms = Object.keys(surfaces)
-  const maillage = generer(paves, Object.values(surfaces))
+function mailler({ paves, surfaces = {} }: Decor, posees: Record<string, Volume> = {}): Maillage {
+  const noms = [...Object.keys(surfaces), ...Object.keys(posees)]
+  const maillage = generer(paves, Object.values(surfaces), Object.values(posees))
   const detour = new QueryFilter()
   detour.excludeFlags = FERME
   const polygones: Maillage['polygones'] = []
@@ -242,7 +258,8 @@ function mailler({ paves, surfaces = {} }: Decor): Maillage {
     }
     polygones.push({ ref: base + i, centre, surface: noms[maillage.getPolyArea(base + i).area - 1] })
   }
-  for (const nom of noms) if (!polygones.some((p) => p.surface === nom)) throw new Error(`Maillage de navigation : la surface « ${nom} » ne recouvre aucun polygone`)
+  // Une barricade posée là où aucun ennemi ne va (une caisse, un recoin) ne marque rien : c'est permis.
+  for (const nom of Object.keys(surfaces)) if (!polygones.some((p) => p.surface === nom)) throw new Error(`Maillage de navigation : la surface « ${nom} » ne recouvre aucun polygone`)
   // Les plafonds par défaut du paquet (2 048 nœuds de recherche, 256 polygones par chemin) rendaient « pas de chemin » au-delà
   // de 300 m environ sur un grand décor. Un chemin ne passe qu'une fois par polygone : leur nombre est le plafond exact.
   return { maillage, requete: new NavMeshQuery(maillage, { maxNodes: Math.max(2048, polygones.length) }), detour, polygones }
@@ -267,10 +284,12 @@ const maillages = new WeakMap<Decor, Maillage>()
 export async function creerNavigation(decor: Decor): Promise<Navigation> {
   await (recastPret ??= init())
   if (!maillages.has(decor)) maillages.set(decor, mailler(decor))
-  const partage = maillages.get(decor)!
-  const { maillage, requete, detour, polygones } = partage
-  const surfaceDe = new Map(polygones.map((p) => [p.ref, p.surface]))
+  let partage = maillages.get(decor)!
+  let { maillage, requete, detour, polygones } = partage
+  let surfaceDe = new Map(polygones.map((p) => [p.ref, p.surface]))
   const fermees = new Set<string>()
+  /** Les surfaces que `fermer` connaît : celles du décor, puis les barricades posées. */
+  let posees: string[] = []
   // Les drapeaux vivent dans le maillage, gardé d'une partie à l'autre et commun aux parties d'un même décor ; les surfaces
   // fermées, elles, sont propres à chaque partie. Avant de lire le maillage, chaque navigation y inscrit donc les siennes si
   // une autre y a écrit depuis : une partie neuve repart de surfaces ouvertes, sinon elle ne se rejoue pas à l'identique
@@ -285,8 +304,19 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
   /** Le numéro du pas en cours. */
   let tour = 0
   // Un groupe de navigation neuf par partie, prévu pour le nombre réel d'ennemis ; son filtre 0 est celui de tous les agents.
-  const groupe = new Crowd(maillage, { maxAgents: MAX_ENNEMIS, maxAgentRadius: RAYON_LARGE })
-  groupe.getFilter(0).excludeFlags = FERME
+  const grouper = () => {
+    const neuf = new Crowd(maillage, { maxAgents: MAX_ENNEMIS, maxAgentRadius: RAYON_LARGE })
+    neuf.getFilter(0).excludeFlags = FERME
+    return neuf
+  }
+  let groupe = grouper()
+  /** Libère le maillage propre à cette partie, s'il y en a un : celui du décor est gardé pour les suivantes. */
+  const liberer = () => {
+    groupe.destroy()
+    if (partage === maillages.get(decor)) return
+    requete.destroy()
+    maillage.destroy()
+  }
   /**
    * Le plus court chemin entre deux points : sa longueur et ses points, un à chaque changement de surface, chacun avec la
    * surface marquée où l'on entre à ce point. null s'il n'y en a pas de complet.
@@ -449,10 +479,22 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
       groupe.update(PAS)
     },
     fermer(surface, fermee) {
-      if (!polygones.some((p) => p.surface === surface)) throw new Error(`Surface de navigation inconnue : ${surface}`)
+      if (!posees.includes(surface) && !polygones.some((p) => p.surface === surface)) throw new Error(`Surface de navigation inconnue : ${surface}`)
       if (fermee) fermees.add(surface)
       else fermees.delete(surface)
       // Les drapeaux sont à réinscrire avant la prochaine lecture du maillage.
+      partage.inscrites = undefined
+      changements++
+    },
+    refaire(volumes) {
+      liberer()
+      for (const nom of posees) fermees.delete(nom)
+      posees = Object.keys(volumes)
+      for (const nom of posees) fermees.add(nom)
+      partage = posees.length ? mailler(decor, volumes) : maillages.get(decor)!
+      ;({ maillage, requete, detour, polygones } = partage)
+      surfaceDe = new Map(polygones.map((p) => [p.ref, p.surface]))
+      groupe = grouper()
       partage.inscrites = undefined
       changements++
     },
@@ -472,8 +514,6 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
       return { longueur, fermees: traversees, attaque }
     },
     polygones: () => polygones.filter((p) => !p.surface || !fermees.has(p.surface)).map((p) => p.centre),
-    liberer() {
-      groupe.destroy()
-    },
+    liberer,
   }
 }

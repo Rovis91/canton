@@ -3,7 +3,6 @@
 import { expect, test } from 'vitest'
 import { ARTICLES, ATOUTS, KITS_PAR_COMMANDE, type Article } from './achats.ts'
 import { ARMES } from './arme.ts'
-import { creerConstruction } from './construction.ts'
 import { DECORS } from './decors.ts'
 import { COMMANDES_NEUTRES, PAS, creerPartie, type Commandes, type Etat, type Options, type Partie } from './partie.ts'
 import { XIGUAN } from './xiguan.ts'
@@ -95,10 +94,10 @@ test('une arme portée est « possédée » au panier ; le kit compte comme une 
   partie.liberer()
 })
 
-test('quatre kits au plus par intermède, ticket et panier ensemble ; un article que le reste ne paie pas se refuse', async () => {
+test('huit kits au plus par intermède, ticket et panier ensemble ; un article que le reste ne paie pas se refuse', async () => {
   const partie = await creer()
-  expect(KITS_PAR_COMMANDE).toBe(4)
-  commander(partie, 'kit', 'kit')
+  expect(KITS_PAR_COMMANDE).toBe(8)
+  commander(partie, 'kit', 'kit', 'kit', 'kit', 'kit', 'kit')
   for (let n = 1; n <= 2; n++) {
     touche(partie, 'kit')
     expect(ligne(partie, 'kit').inscrits).toBe(n)
@@ -187,30 +186,6 @@ test('soins et Cuir épais sur le même papier, dans cet ordre : la livraison re
   expect(partie.etat.vieMax).toBeGreaterThan(100)
   expect(partie.etat.vie).toBe(partie.etat.vieMax)
   partie.liberer()
-})
-
-test('poser une barricade demande un kit et ne coûte rien sur place', async () => {
-  const devant = { x: 23, z: 61.5 }
-  const sans = await creer({ depart: devant })
-  expect(sans.etat.invite).toMatchObject({ emplacement: 'fenetreDesLogis', action: 'poser', prix: 0, refus: 'sansKit' })
-  sans.liberer()
-  const partie = await creer({ depart: devant, kits: 1 })
-  expect(partie.etat.invite).toMatchObject({ action: 'poser', prix: 0, refus: null })
-  avancer(partie, B.barricade.pose + 0.1, { interagir: true })
-  expect(partie.etat.emplacements.find((e) => e.nom === 'fenetreDesLogis')!.etat).toBe('intacte')
-  expect(partie.etat).toMatchObject({ kits: 0, argent: 5000 })
-  partie.liberer()
-})
-
-test('avec le panier une barricade abîmée ne se répare pas ; tombée, elle se repose avec un kit', () => {
-  const emplacement = { nom: 'porte', solidite: B.barricade.solidite / 4, etat: 'abimee', touche: false }
-  const etat = { joueur: { x: 0, z: 2, pieds: 0, auSol: true }, moment: 'intermede', kits: 1, argent: 5000, rabais: 0, emplacements: [emplacement], evenements: [], invite: null } as unknown as Etat
-  const volume = { centre: [0, 1.5, 0], taille: [4, 3, 0.4] } as const
-  const construction = (enKit: boolean) => creerConstruction(etat, [['porte', { centre: [...volume.centre], taille: [...volume.taille] }]], B, { barricade: () => {} }, { fermer: () => {} }, () => {}, enKit)
-  expect(construction(false).inviter()).toMatchObject({ action: 'reparer' })
-  expect(construction(true).inviter()).toBeNull()
-  emplacement.solidite = 0
-  expect(construction(true).inviter()).toMatchObject({ action: 'poser', prix: 0, refus: null })
 })
 
 test('le ticket gardé suit le prix du jour : le Bricoleur livré entre-temps baisse le kit, et le total affiché est ce qui se paie', async () => {

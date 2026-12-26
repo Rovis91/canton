@@ -86,7 +86,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
         return { position, endroit: endroit(decor, sx, sp, sz) ?? ici, degage } satisfies Lecture
       }
       const surEmplacement = (nom: string) => {
-        const { centre, taille } = decor.emplacements![nom]!
+        const { centre, taille } = etat.emplacements.find((e) => e.nom === nom)!.volume
         return depuis(centre[0], centre[1] - taille[1] / 2, centre[2])
       }
 

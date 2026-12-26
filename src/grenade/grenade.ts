@@ -3,7 +3,7 @@
 // joueur : il n'avance que lorsqu'une grenade est dehors, et la partie sans grenade reste au bit près la même.
 // API : types 0.21.0 et https://rapier.rs/docs/user_guides/javascript/rigid_bodies (corps dynamiques).
 import RAPIER from '@dimforge/rapier3d-compat'
-import type { Decor } from '../partie/decor.ts'
+import type { Decor, Volume } from '../partie/decor.ts'
 import { TYPES, type EtatEnnemi } from '../partie/ennemis.ts'
 import { PAS, enPas } from '../partie/pas.ts'
 import type { Triplet } from '../partie/physique.ts'
@@ -81,6 +81,8 @@ export interface PasDesGrenades {
 }
 
 export interface Grenades {
+  /** Une barricade que le joueur vient de poser : elle arrête la grenade tant que `debout` le dit de son nom. */
+  ajouter(nom: string, volume: Volume): void
   avancer(pas: PasDesGrenades): EvenementGrenade[]
   /** Les grenades qui ont quitté la main. */
   etat(): EtatGrenade[]
@@ -109,10 +111,17 @@ export async function creerGrenades(decor: Decor): Promise<Grenades> {
         .setRotation(penteNord ? { x: Math.sin(penteNord / 2), y: 0, z: 0, w: Math.cos(penteNord / 2) } : { x: 0, y: 0, z: Math.sin(pente / 2), w: Math.cos(pente / 2) }),
     )
   }
-  const volumes = Object.entries({ ...decor.emplacements, ...decor.bidons }).map(([nom, { centre, taille }]) => ({
+  const volume = (nom: string, { centre, taille, lacet = 0 }: Volume) => ({
     nom,
-    solide: monde.createCollider(RAPIER.ColliderDesc.cuboid(taille[0] / 2, taille[1] / 2, taille[2] / 2).setTranslation(...centre).setCollisionGroups(SOLIDE).setEnabled(false)),
-  }))
+    solide: monde.createCollider(
+      RAPIER.ColliderDesc.cuboid(taille[0] / 2, taille[1] / 2, taille[2] / 2)
+        .setTranslation(...centre)
+        .setRotation({ x: 0, y: Math.sin(lacet / 2), z: 0, w: Math.cos(lacet / 2) })
+        .setCollisionGroups(SOLIDE)
+        .setEnabled(false),
+    ),
+  })
+  const volumes = Object.entries({ ...decor.emplacements, ...decor.bidons }).map(([nom, v]) => volume(nom, v))
 
   // Le premier pas range tout le décor, 5 à 10 ms : ici, au chargement, plutôt qu'au premier lancer.
   monde.step()
@@ -194,6 +203,7 @@ export async function creerGrenades(decor: Decor): Promise<Grenades> {
   }
 
   return {
+    ajouter: (nom, v) => void volumes.push(volume(nom, v)),
     avancer(pas) {
       const evenements: EvenementGrenade[] = []
       if (pas.lancer && geste === 0) {

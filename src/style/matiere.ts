@@ -373,14 +373,14 @@ export function creerOmbre() {
   return ombre
 }
 
-/** Un objet qu'on s'apprête à poser : sa forme seule, en blanc transparent, sans image (porteur, 2026-12-26). Les bords, vus de biais,
+/** Un objet qu'on s'apprête à poser : sa forme seule, en blanc transparent (`teinte` le rougit s'il est refusé), sans image (porteur, 2026-12-26). Les bords, vus de biais,
  *  sont plus marqués. */
 export const creerFantome = () =>
   new THREE.ShaderMaterial({
     transparent: true,
-    uniforms: { force: { value: 0.34 } },
+    uniforms: { force: { value: 0.34 }, teinte: { value: new THREE.Color(1, 1, 1) } },
     vertexShader: 'varying vec3 vPos; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); vPos = p.xyz; gl_Position = projectionMatrix * p; }',
-    fragmentShader: 'uniform float force; varying vec3 vPos; void main() { vec3 n = normalize(cross(dFdx(vPos), dFdy(vPos))); gl_FragColor = vec4(1.0, 1.0, 1.0, force * (0.75 + 0.9 * (1.0 - abs(dot(n, normalize(vPos)))))); }',
+    fragmentShader: 'uniform float force; uniform vec3 teinte; varying vec3 vPos; void main() { vec3 n = normalize(cross(dFdx(vPos), dFdy(vPos))); gl_FragColor = vec4(teinte, force * (0.75 + 0.9 * (1.0 - abs(dot(n, normalize(vPos)))))); }',
   })
 
 /** Le canal : une eau sombre et lente, qui reflète la même photographie que les flaques et se perd dans la brume du large. */

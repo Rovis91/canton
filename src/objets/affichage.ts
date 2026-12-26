@@ -17,7 +17,7 @@ const PRESENTOIR = new THREE.Vector3(63.6, 1.45, 7.7)
 const ETAT: EtatDesObjets = {
   pas: 0,
   moment: 'intermede',
-  emplacements: Object.keys(XIGUAN.emplacements!).map((nom, i) => ({ nom, solidite: 1, touche: false, etat: nom === 'porteDeLaHalle' || nom === 'tasDeLaRue' ? 'vide' : i % 2 ? 'abimee' : 'intacte' })),
+  emplacements: Object.keys(XIGUAN.emplacements!).map((nom, i) => ({ nom, volume: XIGUAN.emplacements![nom]!, solidite: 1, touche: false, etat: nom === 'porteDeLaHalle' || nom === 'tasDeLaRue' ? 'vide' : i % 2 ? 'abimee' : 'intacte' })),
   bidons: Object.entries(XIGUAN.bidons!).map(([nom, { centre: [x, , z] }], i) => ({ nom, x, z, pieds: 0, etat: (['pose', 'pose', 'allume', 'explose'] as const)[i]! })),
   boites: [{ x: 61.6, z: 9, pieds: 0 }],
   panier: { arrivee: ['kit'] },

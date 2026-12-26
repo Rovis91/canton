@@ -166,7 +166,7 @@ test.for(LES_TYPES)('C17, C14, %s : à portée de la barricade, sa teinte change
   // Le joueur est collé à la barricade, de l'autre côté : sans elle, il serait à portée de coup.
   const partie = await creerPartie({ decor: SANS_DETOUR, difficulte: riche(solidite), depart: { x: 0.2 + RAYON_JOUEUR + 0.06, z: 0 }, barricades: ['porte'], ennemis: [{ type, ...ENNEMI }] })
   const porte = () => emplacement(partie, 'porte')
-  expect(porte()).toEqual({ nom: 'porte', solidite, etat: 'intacte', touche: false })
+  expect(porte()).toMatchObject({ nom: 'porte', solidite, etat: 'intacte', touche: false })
   let reste = solidite
   let signal = 0
   let coups = 0
@@ -181,7 +181,7 @@ test.for(LES_TYPES)('C17, C14, %s : à portée de la barricade, sa teinte change
       expect(frappes).toEqual([{ type: 'frappe', emplacement: 'porte', ennemi: e.id, degats }])
       reste = Math.max(0, reste - degats)
       coups++
-      expect(porte()).toEqual({ nom: 'porte', solidite: reste, etat: reste <= 0 ? 'vide' : reste <= solidite / 2 ? 'abimee' : 'intacte', touche: true })
+      expect(porte()).toMatchObject({ nom: 'porte', solidite: reste, etat: reste <= 0 ? 'vide' : reste <= solidite / 2 ? 'abimee' : 'intacte', touche: true })
       expect(du(partie, 'chute')).toEqual(reste <= 0 ? [{ type: 'chute', emplacement: 'porte' }] : [])
     } else expect(porte().solidite).toBe(reste)
     signal = e.signal ? signal + 1 : 0
@@ -367,7 +367,7 @@ test.for(Object.entries(DIFFICULTES))('C26, préréglage %s : pendant l’interm
   const pose = enPas(difficulte.barricade.pose)
   const partie = await creerPartie({ decor: ARENE, difficulte, depart: DEVANT_LA_PORTE })
   expect(partie.etat.moment).toBe('intermede')
-  expect(partie.etat.emplacements).toEqual(Object.keys(EMPLACEMENTS).map((nom) => ({ nom, solidite: 0, etat: 'vide', touche: false })))
+  expect(partie.etat.emplacements).toEqual(Object.entries(EMPLACEMENTS).map(([nom, volume]) => ({ nom, volume, solidite: 0, etat: 'vide', touche: false })))
   expect(partie.etat.invite).toEqual({ emplacement: 'porteSudOuest', action: 'poser', prix: difficulte.barricade.prix, refus: null, geste: 0 })
   avancer(partie, pose - 1, { interagir: true })
   expect(partie.etat.invite).toMatchObject({ action: 'poser', geste: (pose - 1) / pose })
@@ -376,7 +376,7 @@ test.for(Object.entries(DIFFICULTES))('C26, préréglage %s : pendant l’interm
   avancer(partie, 1, { interagir: true })
   expect(du(partie, 'pose')).toEqual([{ type: 'pose', emplacement: 'porteSudOuest', prix: difficulte.barricade.prix }])
   expect(partie.etat.argent).toBe(difficulte.argentDeDepart - difficulte.barricade.prix)
-  expect(emplacement(partie, 'porteSudOuest')).toEqual({ nom: 'porteSudOuest', solidite: difficulte.barricade.solidite, etat: 'intacte', touche: false })
+  expect(emplacement(partie, 'porteSudOuest')).toMatchObject({ nom: 'porteSudOuest', solidite: difficulte.barricade.solidite, etat: 'intacte', touche: false })
   // Intacte, il n'y a plus rien à y faire : plus d'invite, et la touche encore tenue ne retire rien.
   expect(partie.etat.invite).toBeNull()
   avancer(partie, 2 * pose, { interagir: true })

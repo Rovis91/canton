@@ -364,17 +364,17 @@ export function retoucher(plan: Plan): Plan {
 
 /** Une barricade du quartier : 3 m de haut, 0,4 m d'épaisseur, de la largeur de son ouverture. */
 const [HAUTEUR_BARRICADE, EPAISSEUR_BARRICADE] = [3, 0.4]
-/** Les quatre emplacements de barricade, un par lieu, chacun dans une ouverture du plan : ses deux bouts [x, z] et son niveau. */
-const OUVERTURES = {
-  fenetreDesLogis: { de: [20, 59], a: [26, 59], niveau: 0 },
-  pontDeLAuberge: { de: [79, 69], a: [79, 75], niveau: ETAGE },
-  porteDuRestaurant: { de: [34, 95], a: [34, 101], niveau: 0 },
-  porteDeLaHalle: { de: [89, 33], a: [89, 38], niveau: 0 },
+/** Les quatre ouvertures que le robot campeur ferme, de deux pièces côte à côte, posées juste devant leur mur. Le joueur, lui, pose où il veut. */
+const EN_TRAVERS = Math.PI / 2
+const BARRAGES = {
+  fenetreDesLogis: [{ x: 21.5, z: 58.5, lacet: 0 }, { x: 24.5, z: 58.5, lacet: 0 }],
+  pontDeLAuberge: [{ x: 78.4, z: 70.5, lacet: EN_TRAVERS }, { x: 78.4, z: 73.5, lacet: EN_TRAVERS }],
+  porteDuRestaurant: [{ x: 33.4, z: 96.5, lacet: EN_TRAVERS }, { x: 33.4, z: 99.5, lacet: EN_TRAVERS }],
+  porteDeLaHalle: [{ x: 89.6, z: 34, lacet: EN_TRAVERS }, { x: 89.6, z: 37, lacet: EN_TRAVERS }],
 }
-const noms = Object.keys(OUVERTURES) as (keyof typeof OUVERTURES)[]
 const dansLEpaisseur = (de: number, a: number, marge: number): [number, number] => (de === a ? [de - marge, a + marge] : [de, a])
 /** Le volume d'une barricade, ou la surface marquée de son passage : l'ouverture grossie de `marge` dans son épaisseur. */
-const boite = ({ de, a, niveau }: (typeof OUVERTURES)[keyof typeof OUVERTURES], marge: number, bas: number, haut: number) => ({
+const boite = ({ de, a, niveau }: { de: [number, number]; a: [number, number]; niveau: number }, marge: number, bas: number, haut: number) => ({
   min: [dansLEpaisseur(de[0]!, a[0]!, marge)[0], niveau + bas, dansLEpaisseur(de[1]!, a[1]!, marge)[0]] as [number, number, number],
   max: [dansLEpaisseur(de[0]!, a[0]!, marge)[1], niveau + haut, dansLEpaisseur(de[1]!, a[1]!, marge)[1]] as [number, number, number],
 })
@@ -385,7 +385,7 @@ const volume = ({ min, max }: Boite): Volume => ({ centre: [(min[0] + max[0]) / 
  * deux cloisons fines et deux palissades, chacune dans une porte du plan, à la taille d'une barricade ; cassées, la carte est
  * celle du plan. Quatre tas de caisses de 2 m sur 2 m et 1,2 m de haut, en terrain ouvert : leur centre [x, z].
  */
-const FERMETURES: Record<string, { sorte: SorteDeCassable; aLEcran: string } & (typeof OUVERTURES)[keyof typeof OUVERTURES]> = {
+const FERMETURES: Record<string, { sorte: SorteDeCassable; aLEcran: string } & { de: [number, number]; a: [number, number]; niveau: number }> = {
   cloisonDeLAuberge: { sorte: 'cloison', aLEcran: 'cloison de l’auberge', de: [89, 52], a: [89, 58], niveau: 0 },
   cloisonDesAteliers: { sorte: 'cloison', aLEcran: 'cloison des ateliers', de: [31, 29], a: [31, 35], niveau: 0 },
   palissadeDeLaHalle: { sorte: 'palissade', aLEcran: 'palissade de la halle aux poissons', de: [95, 23], a: [101, 23], niveau: 0 },
@@ -448,12 +448,10 @@ export const XIGUAN: Decor = {
   ],
   // La surface marquée déborde du passage de la demi-épaisseur d'une barricade et du rayon du plus large des ennemis.
   surfaces: {
-    ...Object.fromEntries(noms.map((nom) => [nom, boite(OUVERTURES[nom], EPAISSEUR_BARRICADE / 2 + RAYON_LARGE, -0.5, 2)])),
     ...Object.fromEntries(Object.entries(FERMETURES).map(([nom, ouverture]) => [nom, boite(ouverture, EPAISSEUR_BARRICADE / 2 + RAYON_LARGE, -0.5, 2)])),
     ...Object.fromEntries(Object.entries(TAS).map(([nom, { centre }]) => [nom, tas(centre, RAYON_LARGE, -0.5, 2)])),
   },
   emplacements: {
-    ...Object.fromEntries(noms.map((nom) => [nom, volume(boite(OUVERTURES[nom], EPAISSEUR_BARRICADE / 2, 0, HAUTEUR_BARRICADE))])),
     ...Object.fromEntries(Object.entries(FERMETURES).map(([nom, ouverture]) => [nom, volume(boite(ouverture, EPAISSEUR_BARRICADE / 2, 0, HAUTEUR_BARRICADE))])),
     ...Object.fromEntries(Object.entries(TAS).map(([nom, { centre }]) => [nom, volume(tas(centre, 0, 0, HAUTEUR_TAS))])),
   },
@@ -465,13 +463,7 @@ export const XIGUAN: Decor = {
   aLEcran: {
     titre: 'Xiguan',
     dans: 'le quartier',
-    emplacements: {
-      fenetreDesLogis: 'fenêtre des logis',
-      pontDeLAuberge: 'pont de l’auberge',
-      porteDuRestaurant: 'porte du restaurant',
-      porteDeLaHalle: 'porte de la halle aux poissons',
-      ...Object.fromEntries([...Object.entries(FERMETURES), ...Object.entries(TAS)].map(([nom, { aLEcran }]) => [nom, aLEcran])),
-    },
+    emplacements: Object.fromEntries([...Object.entries(FERMETURES), ...Object.entries(TAS)].map(([nom, { aLEcran }]) => [nom, aLEcran])),
   },
   // Ce que les robots savent du quartier (spec E4, « Simulation de référence »). La boucle fait le tour du marché couvert par
   // les quatre rues qui le bordent. Les recoins du campeur : le côté abrité de chaque emplacement de barricade, puis le
@@ -479,14 +471,14 @@ export const XIGUAN: Decor = {
   robots: {
     boucle: [[36, 37], [60, 37], [84, 37], [86.5, 60], [84, 86], [60, 92], [37, 86], [36, 60]].map(([x, z]) => ({ x: x!, y: 0, z: z! })),
     recoins: [
-      { ou: { x: 23, y: 0, z: 52 }, regard: { x: 23, z: 59 }, barricade: 'fenetreDesLogis', devant: { x: 23, y: 0, z: 57 } },
-      { ou: { x: 72, y: ETAGE, z: 72 }, regard: { x: 79, z: 72 }, barricade: 'pontDeLAuberge', devant: { x: 77, y: ETAGE, z: 72 } },
-      { ou: { x: 22, y: 0, z: 98 }, regard: { x: 34, z: 98 }, barricade: 'porteDuRestaurant', devant: { x: 32, y: 0, z: 98 } },
-      { ou: { x: 104, y: 0, z: 36 }, regard: { x: 89, z: 35.5 }, barricade: 'porteDeLaHalle', devant: { x: 91, y: 0, z: 35.5 } },
-      { ou: { x: 55, y: ETAGE, z: 26 }, regard: { x: 60, z: 32 }, barricade: 'porteDeLaHalle', devant: { x: 87, y: 0, z: 35.5 } },
-      { ou: { x: 95, y: ETAGE, z: 71 }, regard: { x: 89, z: 72 }, barricade: 'pontDeLAuberge', devant: { x: 81, y: ETAGE, z: 72 } },
-      { ou: { x: 20, y: ETAGE, z: 50 }, regard: { x: 12.5, z: 46 }, barricade: 'fenetreDesLogis', devant: { x: 23, y: 0, z: 57 } },
-      { ou: { x: 100, y: 0, z: 9 }, regard: { x: 60, z: 10 }, barricade: 'porteDeLaHalle', devant: { x: 87, y: 0, z: 35.5 } },
+      { ou: { x: 23, y: 0, z: 52 }, regard: { x: 23, z: 59 }, barricade: BARRAGES.fenetreDesLogis, devant: { x: 23, y: 0, z: 57 } },
+      { ou: { x: 72, y: ETAGE, z: 72 }, regard: { x: 79, z: 72 }, barricade: BARRAGES.pontDeLAuberge, devant: { x: 77, y: ETAGE, z: 72 } },
+      { ou: { x: 22, y: 0, z: 98 }, regard: { x: 34, z: 98 }, barricade: BARRAGES.porteDuRestaurant, devant: { x: 32, y: 0, z: 98 } },
+      { ou: { x: 104, y: 0, z: 36 }, regard: { x: 89, z: 35.5 }, barricade: BARRAGES.porteDeLaHalle, devant: { x: 91, y: 0, z: 35.5 } },
+      { ou: { x: 55, y: ETAGE, z: 26 }, regard: { x: 60, z: 32 }, barricade: BARRAGES.porteDeLaHalle, devant: { x: 87, y: 0, z: 35.5 } },
+      { ou: { x: 95, y: ETAGE, z: 71 }, regard: { x: 89, z: 72 }, barricade: BARRAGES.pontDeLAuberge, devant: { x: 81, y: ETAGE, z: 72 } },
+      { ou: { x: 20, y: ETAGE, z: 50 }, regard: { x: 12.5, z: 46 }, barricade: BARRAGES.fenetreDesLogis, devant: { x: 23, y: 0, z: 57 } },
+      { ou: { x: 100, y: 0, z: 9 }, regard: { x: 60, z: 10 }, barricade: BARRAGES.porteDeLaHalle, devant: { x: 87, y: 0, z: 35.5 } },
     ],
   },
   // Le circuit du robot de mesure : un tour du quai, devant l'entrepôt.

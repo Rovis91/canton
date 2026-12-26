@@ -1,0 +1,217 @@
+// La pose libre (ticket #66, lot 1) : les critères P1 à P6. Les règles de combat des barricades sont essayées dans barricades.test.ts.
+import { expect, test } from 'vitest'
+import { creerConstruction } from './construction.ts'
+import { ETAGE } from './arene.ts'
+import type { Decor } from './decor.ts'
+import { DIFFICULTES } from './difficulte.ts'
+import { creerNavigation } from './navigation.ts'
+import { COMMANDES_NEUTRES, creerPartie, type Commandes, type Options, type Partie } from './partie.ts'
+import { enPas } from './pas.ts'
+import { PIECE, POSEES_AU_PLUS, viserLaPose, type RefusDePose } from './pose.ts'
+import { XIGUAN } from './xiguan.ts'
+
+const { B } = DIFFICULTES
+const QUART = Math.PI / 12
+const PLACE: Decor = {
+  paves: [{ type: 'sol', centre: [0, -0.5, 0], taille: [40, 1, 40] }, { type: 'mur', centre: [10, 2, 0], taille: [0.4, 4, 12] }],
+  depart: { x: 0, z: 0 },
+}
+/** Regarde le sol à 3 m devant soi. */
+const DEVANT = { tangage: -Math.atan(1.65 / 3) }
+const creer = (options: Options = {}) => creerPartie({ decor: PLACE, difficulte: B, ennemis: [], kits: 5, ...options })
+function jouer(partie: Partie, pas: number, commandes: Partial<Commandes> = {}) {
+  for (let n = 0; n < pas; n++) partie.avancer({ ...COMMANDES_NEUTRES, ...commandes })
+}
+const poser = (partie: Partie, x: number, z: number, lacet = 0) => jouer(partie, 1, { apercu: { lacet, ou: { x, z } }, poser: true })
+const refus = (partie: Partie, x: number, z: number, lacet = 0): RefusDePose | null => {
+  jouer(partie, 1, { apercu: { lacet, ou: { x, z } } })
+  return partie.etat.apercu!.refus
+}
+
+test('l’objet se voit là où l’on regarde ; un clic le pose contre un kit, tourné comme on l’a voulu', async () => {
+  const partie = await creer({ kits: 1 })
+  jouer(partie, 1, { ...DEVANT, apercu: { lacet: QUART } })
+  const { volume } = partie.etat.apercu!
+  expect(partie.etat.apercu!.refus).toBeNull()
+  expect(volume.centre[2]).toBeCloseTo(-3, 1)
+  expect(volume).toMatchObject({ taille: PIECE, lacet: QUART })
+  expect([partie.etat.kits, partie.etat.emplacements]).toEqual([1, []])
+  jouer(partie, 1, { ...DEVANT, apercu: { lacet: QUART }, poser: true })
+  expect(partie.etat.kits).toBe(0)
+  expect(partie.etat.emplacements).toMatchObject([{ etat: 'intacte', posee: true, volume: { lacet: QUART } }])
+  expect(partie.etat.evenements).toMatchObject([{ type: 'pose' }])
+  // Rangé, plus rien ne se voit.
+  jouer(partie, 1)
+  expect(partie.etat.apercu).toBeNull()
+  partie.liberer()
+})
+
+test('refusé sans dépenser de kit : dans un mur ou derrière, sur une autre pièce, sur soi, au bord du vide, sans kit, pendant une vague', async () => {
+  const partie = await creer({ depart: { x: 7, z: 0 } })
+  expect(refus(partie, 9.5, 0)).toBe('encombre')
+  expect(refus(partie, 10.9, 0)).toBe('encombre')
+  expect(refus(partie, 7, 0.2)).toBe('encombre')
+  expect(refus(partie, 7, 3)).toBeNull()
+  poser(partie, 7, 3)
+  expect(refus(partie, 7, 3.2, 3 * QUART)).toBe('encombre')
+  poser(partie, 7, 3.2)
+  expect([partie.etat.kits, partie.etat.emplacements.length]).toEqual([4, 1])
+  partie.liberer()
+  const auBord = await creer({ depart: { x: -18.5, z: 0 } })
+  expect(refus(auBord, -19, 2)).toBe('vide')
+  auBord.liberer()
+  const sans = await creer({ kits: 0 })
+  expect(refus(sans, 0, 3)).toBe('sansKit')
+  sans.liberer()
+  const vague = { goules: 1, brutes: 0, entrees: [0], cadence: 1 }
+  const enVague = await creerPartie({ decor: XIGUAN, difficulte: { ...B, vagues: [vague] }, kits: 1 })
+  expect(refus(enVague, XIGUAN.depart.x, XIGUAN.depart.z)).not.toBe('vague')
+  jouer(enVague, 40, { ecourter: true })
+  expect([enVague.etat.moment, refus(enVague, XIGUAN.depart.x, XIGUAN.depart.z)]).toEqual(['vague', 'vague'])
+  enVague.liberer()
+})
+
+test('refusé sur un escalier, sur le carré du panier, devant le gong, à moins de 3 m d’une arrivée ; un peu plus loin, non', () => {
+  // Un sol plat, sauf une pente au-delà de x = 70.
+  const sol = (x: number) => Math.max(0, (x - 70) / 2)
+  const sonde = { lancerRayon: ([x, y]: readonly number[], [, dy]: readonly number[]) => (dy === -1 ? y! - sol(x!) : null), encombre: () => false }
+  const lieux = { pointsDAchat: { panier: { x: [20, 22] as [number, number], z: [-1, 1] as [number, number], niveau: 0 } }, gong: { centre: [40, 1.5, 0] as [number, number, number], taille: [2, 3, 0.2] as [number, number, number] }, entrees: [{ x: 60, z: 0, pieds: 0 }] }
+  const en = (x: number, z: number) => viserLaPose(sonde, lieux, { x, z: z + 3, pieds: sol(x) }, { lacet: 0, tangage: 0 }, 1.65, { lacet: 0, ou: { x, z } }).refus
+  expect([en(80, 0), en(21, 1), en(40, 1), en(60, 2.5)]).toEqual(['vide', 'panier', 'gong', 'entree'])
+  expect([en(21, 2.5), en(40, 2), en(60, 3.5), en(50, 0)]).toEqual([null, null, null, null])
+})
+
+test('au plus trente pièces debout', () => {
+  const debout = Array.from({ length: POSEES_AU_PLUS }, (_, n) => ({ nom: `pose-${n}`, solidite: 1, posee: true }))
+  const etat = { moment: 'intermede', kits: 1, emplacements: debout } as never
+  const construction = creerConstruction(etat, [], B, { barricade: () => {}, ajouter: () => 0 }, { fermer: () => {}, refaire: () => {} }, () => {})
+  expect(construction.refuser()).toBe('maximum')
+  debout[0]!.solidite = 0
+  expect(construction.refuser()).toBeNull()
+})
+
+test('dans le quartier, elle se pose à terre, à l’étage et sur un pont, sous tous les angles', async () => {
+  for (const [ou, depart, [x, z]] of [
+    ['la rue', { x: 60.5, z: 10.5, pieds: 0 }, [60.5, 13.5]],
+    ['le pont', { x: 85, z: 72, pieds: ETAGE }, [87.5, 72]],
+    ['la terrasse', { x: 60.5, z: 25.5, pieds: ETAGE }, [63.5, 25.5]],
+  ] as const) {
+    const partie = await creerPartie({ decor: XIGUAN, difficulte: B, ennemis: [], kits: 1, depart })
+    jouer(partie, 5)
+    for (let k = 0; k < 12; k++) expect(refus(partie, x, z, k * QUART), `${ou}, ${k * 15} degrés`).toBeNull()
+    partie.liberer()
+  }
+})
+
+test('posée, elle arrête le joueur, pas les balles, et la grenade rebondit dessus', async () => {
+  const partie = await creer()
+  poser(partie, 0, -3)
+  jouer(partie, 120, { avant: 1 })
+  expect(partie.etat.joueur.z).toBeGreaterThan(-3)
+  partie.liberer()
+  const lancee = await creer()
+  poser(lancee, 0, -3, QUART)
+  jouer(lancee, 1, { lancer: true })
+  let loin = 0
+  for (let n = 0; n < enPas(4); n++) {
+    jouer(lancee, 1)
+    loin = Math.min(loin, ...lancee.etat.grenades.map((g) => g.position[2]))
+  }
+  expect(loin).toBeLessThan(-1)
+  expect(loin).toBeGreaterThan(-3.5)
+  expect(lancee.etat.emplacements[0]!.solidite).toBeLessThan(B.barricade.solidite)
+  lancee.liberer()
+})
+
+test('le plan de marche refait ferme la pièce : le chemin la contourne, la percée la nomme, et la tombée se rouvre', async () => {
+  const navigation = await creerNavigation(PLACE)
+  const [de, vers] = [{ x: 0, y: 0, z: 8 }, { x: 0, y: 0, z: -8 }]
+  const droit = navigation.chemin(de, vers)!
+  navigation.refaire({ 'pose-1': { centre: [0, 1.5, 0], taille: [...PIECE], lacet: QUART } })
+  expect(navigation.chemin(de, vers)!).toBeGreaterThan(droit + 0.3)
+  expect(navigation.percee(de, vers)).toMatchObject({ fermees: ['pose-1'] })
+  navigation.fermer('pose-1', false)
+  expect(navigation.chemin(de, vers)!).toBeCloseTo(droit, 0)
+  // Le maillage du décor n'a pas bougé : une autre partie ne voit pas la pièce.
+  const autre = await creerNavigation(PLACE)
+  expect(autre.chemin(de, vers)!).toBeCloseTo(droit, 5)
+  autre.liberer()
+  navigation.liberer()
+})
+
+test('de deux pièces côte à côte, l’une tombée, on passe par sa moitié et jamais à travers l’autre', async () => {
+  const decor: Decor = { ...PLACE, paves: [PLACE.paves[0]!, { type: 'mur', centre: [-11.5, 2, 0], taille: [17, 4, 0.4] }, { type: 'mur', centre: [11.5, 2, 0], taille: [17, 4, 0.4] }] }
+  const navigation = await creerNavigation(decor)
+  navigation.refaire({ gauche: { centre: [-1.5, 1.5, 0], taille: [...PIECE] }, droite: { centre: [1.5, 1.5, 0], taille: [...PIECE] } })
+  for (const [tombee, cote] of [['gauche', -1], ['droite', 1]] as const) {
+    navigation.fermer(tombee, false)
+    // Il part et arrive en face de celle qui tient : droit devant lui, il la traverserait.
+    const points = navigation.trajet({ x: -cote * 0.4, y: 0, z: 6 }, { x: -cote * 0.4, y: 0, z: -6 })!
+    const rang = points.findIndex((p) => p.z <= 0)
+    const [a, b] = [points[rang - 1]!, points[rang]!]
+    const x = b.z === a.z ? b.x : a.x + ((b.x - a.x) * a.z) / (a.z - b.z)
+    expect(x * cote, `${tombee} tombée, passage en ${x}`).toBeGreaterThan(-0.3)
+    navigation.fermer(tombee, true)
+  }
+  navigation.liberer()
+})
+
+/** Un couloir de 3 m, seul passage entre le joueur et l'entrée. */
+const COULOIR: Decor = {
+  paves: [{ type: 'sol', centre: [0, -0.5, 0], taille: [20, 1, 40] }, { type: 'mur', centre: [-5.75, 2, 0], taille: [8.5, 4, 0.4] }, { type: 'mur', centre: [5.75, 2, 0], taille: [8.5, 4, 0.4] }],
+  depart: { x: 0, z: 4 },
+  entrees: [{ x: 0, z: -15, pieds: 0 }],
+}
+const VAGUES = [{ goules: 3, brutes: 0, entrees: [0], cadence: 1 }, { goules: 1, brutes: 0, entrees: [0], cadence: 1 }]
+
+test('la pièce qui ferme le seul passage est cassée par la vague, qui atteint ensuite le joueur ; tombée, elle reste dans l’état, vide', async () => {
+  const partie = await creerPartie({ decor: COULOIR, difficulte: { ...B, vagues: VAGUES }, kits: 1 })
+  jouer(partie, 1, { apercu: { lacet: 0, ou: { x: 0, z: 1 } }, poser: true })
+  expect(partie.etat.emplacements).toHaveLength(1)
+  jouer(partie, 40, { ecourter: true })
+  expect(partie.etat.moment).toBe('vague')
+  let [tombee, touche] = [false, false]
+  for (let n = 0; n < enPas(120) && !touche; n++) {
+    jouer(partie, 1)
+    tombee ||= partie.etat.evenements.some((e) => e.type === 'chute')
+    touche ||= partie.etat.evenements.some((e) => e.type === 'coup')
+    if (!tombee) expect(touche).toBe(false)
+  }
+  expect([tombee, touche, partie.etat.compteurs.replacements]).toEqual([true, true, 0])
+  expect(partie.etat.journal.vagues[0]!.detruites).toEqual(['pose-1'])
+  expect(partie.etat.emplacements).toMatchObject([{ nom: 'pose-1', etat: 'vide' }])
+  partie.liberer()
+})
+
+test('posée puis soufflée avant la vague, elle ne ferme rien : la vague part et passe', async () => {
+  const fragile = { ...B, barricade: { ...B.barricade, solidite: 1 }, vagues: VAGUES }
+  const partie = await creerPartie({ decor: COULOIR, difficulte: fragile, kits: 1 })
+  jouer(partie, 1, { apercu: { lacet: 0, ou: { x: 0, z: 1 } }, poser: true })
+  // La grenade rebondit sur elle : il recule avant l'explosion.
+  jouer(partie, 1, { lancer: true })
+  jouer(partie, enPas(2), { avant: -1 })
+  jouer(partie, enPas(3))
+  expect([partie.etat.finie, partie.etat.moment, partie.etat.emplacements[0]!.etat]).toEqual([false, 'intermede', 'vide'])
+  jouer(partie, 40, { ecourter: true })
+  expect(partie.etat.moment).toBe('vague')
+  partie.liberer()
+})
+
+test('deux parties de mêmes graine et commandes sont identiques, poses comprises', async () => {
+  const jeu = async () => {
+    const partie = await creerPartie({ decor: COULOIR, difficulte: { ...B, vagues: VAGUES }, kits: 3, graine: 5 })
+    poser(partie, 1.5, 1, QUART)
+    poser(partie, -1.5, 2.5, -QUART)
+    jouer(partie, 40, { ecourter: true })
+    const suite: string[] = []
+    for (let n = 0; n < enPas(20); n++) {
+      jouer(partie, 1, { tir: n % 30 === 0 })
+      suite.push(JSON.stringify([partie.etat.ennemis, partie.etat.emplacements, partie.etat.vie]))
+    }
+    partie.liberer()
+    return suite
+  }
+  const [une, autre] = [await jeu(), await jeu()]
+  expect(une.at(-1)).toContain('pose-2')
+  expect(une).toEqual(autre)
+})

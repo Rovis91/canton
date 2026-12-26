@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { beforeAll, expect, test, vi } from 'vitest'
 import type { ImageDuJeu, Module, Socle } from '../jeu/modules.ts'
+import type { Volume } from '../partie/decor.ts'
 import { creerPartie, type Etat } from '../partie/partie.ts'
 import { XIGUAN } from '../partie/xiguan.ts'
 import { reglages } from '../style/matiere.ts'
@@ -74,6 +75,28 @@ test('l’arme : absente pendant l’ouverture, en main ensuite, éteinte et ran
   montrer(module, { ...etat, finie: true }, 5, { ecoule: 0 })
   expect(vus(camera)).toBe(0)
   expect(reglages.lampe.value).toBe(0)
+}, 60_000)
+
+test('la barricade en main se voit en blanc, en rouge si elle est refusée ; posée, elle est là, tournée comme elle, et une autre partie l’oublie', async () => {
+  const { scene, monter } = await monde()
+  const module = await monter()
+  const volume: Volume = { centre: [60.5, 1.5, 13.5], taille: [3, 3, 0.4], lacet: Math.PI / 12 }
+  montrer(module, depart, 1)
+  const fantome = scene.getObjectByName('fantome')!
+  const [avant, enPlace] = [vus(scene), () => scene.getObjectsByProperty('name', 'barricade').filter((o) => o.visible && o.parent !== fantome && o.parent!.position.x === 60.5)]
+  expect([fantome.visible, enPlace().length]).toEqual([false, 0])
+  const teinte = () => ((fantome.children[0] as THREE.Mesh).material as THREE.ShaderMaterial).uniforms['teinte']!.value.toArray()
+  montrer(module, { ...depart, apercu: { volume, refus: null } }, 1)
+  expect([fantome.visible, fantome.rotation.y, teinte()]).toEqual([true, Math.PI / 12, [1, 1, 1]])
+  montrer(module, { ...depart, apercu: { volume, refus: 'encombre' } }, 1)
+  expect(teinte()[1]).toBeLessThan(0.5)
+  const posee = { nom: 'pose-1', volume, solidite: 100, etat: 'intacte' as const, touche: false, posee: true as const }
+  montrer(module, { ...depart, emplacements: [...depart.emplacements, posee] }, 2)
+  expect([fantome.visible, enPlace().length, enPlace()[0]!.parent!.rotation.y, enPlace()[0]!.parent!.scale.x]).toEqual([false, 1, Math.PI / 12, 0.5])
+  module.evenement!({ type: 'chute', emplacement: 'pose-1' }, { ...depart, emplacements: [...depart.emplacements, posee] })
+  module.nouvellePartie!()
+  montrer(module, depart, 1)
+  expect([enPlace().length, vus(scene)]).toEqual([0, avant])
 }, 60_000)
 
 test('les trous de balle partent avec le cassable qui les portait, les autres restent', async () => {
