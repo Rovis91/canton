@@ -29,7 +29,7 @@ Réserves, à dire au porteur :
 
 ## Banque de sons (page d'écoute, E3)
 
-Les sons retenus par le porteur le 2026-12-25, et les deux candidats du rechargement du fusil de chasse, à trancher sur la page d'écoute (`son.html`). 71 fichiers Ogg Vorbis dans `src/son/sons/`, 1,2 Mo. Les candidats recalés sont dans l'historique de git (commit `9f9b7e9`). `outils/blender/banque-son.py` refait tous les fichiers à partir des originaux et dit, pour chacun, quel passage est pris.
+Les sons retenus par le porteur le 2026-12-25, et les deux candidats du rechargement du fusil de chasse, à trancher sur la page d'écoute (`son.html`). 76 fichiers Ogg Vorbis dans `src/son/sons/`, 1,3 Mo. Bidons, panier et crayon ont été ajoutés le 2026-12-26 pour la V1, pages relues le même jour ; le porteur ne les a pas encore entendus. Les candidats recalés sont dans l'historique de git (commit `9f9b7e9`). `outils/blender/banque-son.py` refait tous les fichiers à partir des originaux et dit, pour chacun, quel passage est pris.
 
 - **Licence.** Tout est CC0. Pour chaque son Freesound, la page donnée ci-dessous a été ouverte le 2026-12-25 : elle affiche « Creative Commons 0 » et rien d'autre. Un nom d'auteur `deleted_user_…` est celui d'un compte fermé depuis ; la page et la licence restent.
 - **D'où viennent les fichiers.** Les sons Freesound ont été pris sans compte dans FSD50K (<https://zenodo.org/records/4060432>), le jeu de données publié par Freesound, qui contient ces sons convertis en mono 44,1 kHz. Le jeu, en tant que compilation, est en CC BY 4.0 : Fonseca, Favory, Pons, Font, Serra, « FSD50K: an open dataset of human-labeled sound events », 2020. L'archive de The Free Firearm Sound Library est celle décrite plus haut. Le lot de zer0_sol (`shotgunsounds.zip`) vient de sa page OpenGameArt, qui dit : « Feel free to use these sounds without attribution » ; le zip ne contient aucun fichier de licence.
@@ -57,6 +57,11 @@ Les sons retenus par le porteur le 2026-12-25, et les deux candidats du recharge
 | `joueur-touche-a*` | le joueur prend un coup | 4 | « human grunts 2 », Halgrimm, <https://freesound.org/people/Halgrimm/sounds/218894/> | CC0 |
 | `barricade-coup-a*` | coup sur une barricade | 3 | « Door impact 1.wav », deleted_user_2104797, <https://freesound.org/people/deleted_user_2104797/sounds/164566/> ; « Door impact 7.wav », deleted_user_2104797, <https://freesound.org/people/deleted_user_2104797/sounds/164568/> ; « Door impact 9.wav », deleted_user_2104797, <https://freesound.org/people/deleted_user_2104797/sounds/164571/> | CC0 |
 | `barricade-casse-a*` | barricade qui casse | 1 | « Wood Crack 1 », utsuru, <https://freesound.org/people/utsuru/sounds/183453/> | CC0 |
+| `bidon-meche-a*` | mèche de bidon qui brûle | 1 | « fuse_burning_48khz.wav », elonen, <https://freesound.org/people/elonen/sounds/45650/> | CC0 |
+| `bidon-explosion-a*` | bidon qui explose : un claquement de grenade, puis une boule de feu | 1 | « Fragmentation Grenade Explosion Military M67 1.flac », qubodup, <https://freesound.org/people/qubodup/sounds/67469/> ; « oil barrel explosion.wav », Veiler, <https://freesound.org/people/Veiler/sounds/265623/> | CC0 |
+| `panier-monte-a*` | panier qui remonte : chaîne de palan (montage) | 1 | « Chain pulley 750kg - Pulled up 1 short », ldezem, <https://freesound.org/people/ldezem/sounds/386172/> | CC0 |
+| `panier-descend-a*` | panier qui descend : chaîne de palan (montage) | 1 | « Chain pulley 750kg - Pulled down 1 short », ldezem, <https://freesound.org/people/ldezem/sounds/386173/> | CC0 |
+| `papier-crayon-a*` | crayon sur le papier de la commande | 1 | « writing-short-15 », newagesoup, <https://freesound.org/people/newagesoup/sounds/335501/> | CC0 |
 | `chute-corps-a*` | chute d’un corps | 4 | « Body fall_04.wav », deleted_user_2104797, <https://freesound.org/people/deleted_user_2104797/sounds/346692/> ; « Body fall_03.wav », deleted_user_2104797, <https://freesound.org/people/deleted_user_2104797/sounds/346693/> ; « Body fall_02.wav », deleted_user_2104797, <https://freesound.org/people/deleted_user_2104797/sounds/346694/> ; « Body fall_01.wav », deleted_user_2104797, <https://freesound.org/people/deleted_user_2104797/sounds/346695/> | CC0 |
 | `fond-vent-a*` | vent (boucle) | 1 | « Soft Wind Blowing.mp3 », Aeonemi, <https://freesound.org/people/Aeonemi/sounds/180328/> | CC0 |
 | `fond-eau-a*` | eau du canal (boucle) | 1 | « boat_on_the_dock.wav », suonidigenova, <https://freesound.org/people/suonidigenova/sounds/55041/> | CC0 |
@@ -71,6 +76,7 @@ Les sons retenus par le porteur le 2026-12-25, et les deux candidats du recharge
 
 Réserves :
 
+- **Écartés pour les bidons et le fusil d'assaut**, malgré leur mention CC0 : « Explosion and Rubble/Debris » (132929), fait avec les sons d'un autre auteur ; « AK47 SFX.mp3 » (351778), rechargement dont l'auteur ne dit pas l'origine.
 - **Sable.** Les pas dans du vrai sable trouvés en CC0 ont la mer ou le vent derrière eux : le son retenu est de la terre et du gravier.
 - **Rechargement de pistolet.** Aucun enregistrement libre d'un vrai rechargement n'a pu être pris sans compte : le son retenu est composé avec un couteau papillon et une culasse de fusil à pompe. De meilleurs existent en CC0, à télécharger à la main : tableau ci-dessous.
 - **Goule qui va frapper** (`goule-attaque-a`) : l'auteur écrit en plaisantant « Recorded from a live zombie » ; il ne dit donc pas comment le son a été fait. Gardé : rien n'y désigne une autre œuvre. Un doute de plus les écarterait.

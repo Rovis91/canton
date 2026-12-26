@@ -106,9 +106,6 @@ _Éviter_ : boutique, magasin, shop, marchand
 La tyrolienne tendue de l'autre rive au pied de la grue du quai : le joueur arrive par elle, le panier y va et vient.
 _Éviter_ : tyrolienne (mot du porteur, à garder pour lui parler), téléphérique
 
-**Panier** :
-Ce qui monte et descend le long du câble. La commande et l'argent y partent pendant un intermède ; l'équipement en revient à l'intermède suivant. Le joueur commande et reprend sa livraison au panier même, au pied de la grue.
-
 **Commande au panier** :
 Ce que le joueur demande par le panier : armes, munitions, soins, armure, atouts, kits. Elle se paie d'avance et arrive à l'intermède suivant (pour les munitions et les soins, à trancher avec le porteur). À ne pas confondre avec les Commandes, ce que le joueur ou un robot demande à la partie pendant un pas. Ce que le panier rapporte se dit « livraison du panier » ; « livraison » seul reste la remise d'une étape au porteur.
 _Éviter_ : courses
@@ -171,23 +168,15 @@ Un mur ajouté par le jeu au bord du sol que le plan laisse ouvert sur le vide, 
 La personne qui joue, et son corps dans le jeu.
 
 **Goule** :
-L'ennemi de base : debout, 1,80 m, moins rapide que la marche du joueur, dangereuse par le nombre. Elle frappe au corps à corps et casse les constructions. Jusqu'à E4 c'était une « boule », de même rayon et de même comportement ; les documents de E1 disent « ennemi rapide ».
-_Éviter_ : boule, ennemi rapide, zombie, monstre, mob
+L'ennemi de base : debout, 1,80 m, moins rapide que la marche du joueur, dangereuse par le nombre. Elle frappe au corps à corps et casse les constructions. Jusqu'à E4 c'était une « boule », de même rayon et de même comportement ; les documents de E1 disent « ennemi rapide ». À l'écran : un ancien habitant du quartier qui a muté (d'autres sont restés humains), reconnaissable à ses vêtements, la peau craquelée en plaques claires, les yeux blancs (planches du porteur, 2026-12-25).
+_Éviter_ : boule, ennemi rapide, zombie, mort-vivant, monstre, mutant, mob
 
 **Brute** :
-Le second ennemi : debout, 2,20 m, plus large, plus lente, elle encaisse beaucoup plus de balles. Jusqu'à E4 c'était une « boule blindée ».
-_Éviter_ : boule blindée, tank, boss, élite (réservé à l'extension)
-
-**Goule** :
-Un ennemi tel qu'on le voit : un ancien habitant du quartier qui a muté (d'autres sont restés humains), debout, reconnaissable à ses vêtements, la peau craquelée en plaques claires, les yeux blancs (planches du porteur, 2026-12-25). Trois goules : la goule de base, la sprinteuse, la brute. Dans le jeu, les goules n'entrent qu'à E6 ; d'ici là l'ennemi est dessiné à son volume de jeu : une sphère jusqu'à E4, puis le volume debout fixé à E4 (cahier § 8). Le code et la spec de E2 disent toujours « boule ».
-_Éviter_ : zombie, mort-vivant, monstre, mutant
+Le second ennemi : debout, 2,20 m, plus large, plus lente, elle encaisse beaucoup plus de balles. Jusqu'à E4 c'était une « boule blindée ». Prévu à E5 : elle trace son trajet sans tenir compte des barricades et les détruit, c'est le démolisseur du plan.
+_Éviter_ : boule blindée, tank, boss, destructeur, démolisseur (nom du plan, à ne garder que pour y renvoyer), élite (réservé à l'extension)
 
 **Goule de base** :
 La goule qui prend la place de la boule : lente, dangereuse par le nombre.
-
-**Brute** :
-La goule qui prend la place de la boule blindée : massive, plus lente, elle encaisse. À E5, elle trace son trajet sans tenir compte des barricades et les détruit : c'est le démolisseur du plan.
-_Éviter_ : destructeur, tank, boss ; démolisseur (nom du plan, à ne garder que pour y renvoyer)
 
 **Sprinteuse** :
 La goule plus rapide que les autres ; elle entre à E5.
@@ -246,7 +235,6 @@ _Éviter_ : pause (c'est autre chose), entracte, phase d'achat
 
 **Arme payante** :
 Une arme achetée à l'armurerie : le fusil de chasse ou le fusil d'assaut. Le joueur porte le pistolet et toutes les armes payantes qu'il a achetées, rangées dans l'ordre pistolet, fusil de chasse, fusil d'assaut ; en acheter une n'en retire aucune. Leur réserve de munitions est finie, celle du pistolet ne l'est pas.
-Une arme achetée à l'armurerie (ancien système, voir Point d'achat) : le fusil à pompe ou le fusil d'assaut. Le joueur porte le pistolet et toutes les armes payantes qu'il a achetées, rangées dans l'ordre pistolet, fusil à pompe, fusil d'assaut ; en acheter une n'en retire aucune. Leur réserve de munitions est finie, celle du pistolet ne l'est pas.
 _Éviter_ : seconde arme, arme principale, arme secondaire
 
 **Atout** :

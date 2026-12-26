@@ -6,7 +6,7 @@
   --orange: #e8833a;
   --papier: #d9cfb4;
   --sang: #b8322a;
-  --fond: rgb(16 19 19 / 62%);
+  --fond: rgb(16 19 19 / 80%);
 }
 
 html,
@@ -236,10 +236,24 @@ small {
 
 #achats li {
   display: grid;
-  grid-template-columns: 1.5rem 1fr auto;
+  grid-template-columns: 1.8rem 1fr auto;
   gap: 0.1rem 0.5rem;
   padding: 0.12rem 0;
   border-bottom: 1px solid rgb(42 38 29 / 18%);
+}
+
+#achats kbd {
+  align-self: start;
+  min-width: 1.1em;
+  border-color: #6d6550;
+  background: none;
+  color: #2a261d;
+  font-weight: 400;
+}
+
+#achats li.non kbd {
+  border-color: transparent;
+  color: inherit;
 }
 
 #achats li > b {
@@ -254,7 +268,7 @@ small {
 }
 
 #achats li.non {
-  color: #8d846d;
+  color: #5c543f;
 }
 
 #achats li.inscrit {
@@ -285,10 +299,18 @@ small {
   cursor: none;
 }
 
+#ouverture.descente small {
+  padding: 0.15rem 0.9rem;
+  border-radius: 3px;
+  background: var(--fond);
+  color: inherit;
+}
+
 #ouverture.descente {
   background: none;
   place-content: end center;
   padding-bottom: 2rem;
+  text-shadow: 0 1px 4px #000;
   pointer-events: none;
 }
 
@@ -433,16 +455,13 @@ input[type='radio'] {
 
 #touches li {
   display: grid;
-  grid-template-columns: 9.5rem 1fr;
+  grid-template-columns: 12.5rem 1fr;
   gap: 0.6rem;
-}
-
-#touches li small {
-  grid-column: 2;
 }
 
 #touches li > span {
   text-align: right;
+  white-space: nowrap;
 }
 
 @media (max-width: 900px) {

@@ -36,6 +36,8 @@ export interface Lecture {
   /** Tourne sans fin, hors de la limite des voix : l'eau du canal. */
   boucle?: boolean
   vitesse?: number
+  /** Secondes que le son doit durer, à la place de `vitesse` : un rechargement finit avec celui de l'arme. */
+  duree?: number
   /** Décibels de plus. */
   plus?: number
   /** Secondes à attendre avant de jouer. */
@@ -116,13 +118,13 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
     vers(aigusDuVent.frequency, aigus, FONDU_LIEU)
   }
 
-  function jouer(nom: NomSon, { position, endroit, degage, boucle = false, vitesse = 1, plus = 0, dans = 0 }: Lecture = {}): Voix | undefined {
+  function jouer(nom: NomSon, { position, endroit, degage, boucle = false, vitesse = 1, duree, plus = 0, dans = 0 }: Lecture = {}): Voix | undefined {
     const variantes = BANQUE[nom][choix[nom]] ?? BANQUE[nom].a ?? []
     const rang = varier(variantes.length, dernieres.get(nom), hasard)
     const prise = variantes[rang]
     const tampon = prise && tampons.get(prise.adresse)
     if (!tampon) return undefined
-    if (nom.startsWith('tir-') || nom.startsWith('goule-')) rares.danger(contexte.currentTime + dans)
+    if (/^(tir|goule|bidon)-/.test(nom)) rares.danger(contexte.currentTime + dans)
 
     const son: Son = SONS[nom]
     const calculer = () => placer(son.niveau - prise.sonie + plus, son, ecouteur, position, position ? etouffement(ici, endroit ?? ici, degage) : 0)
@@ -137,7 +139,7 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
     }
     dernieres.set(nom, rang)
 
-    const source = new AudioBufferSourceNode(contexte, { buffer: tampon, loop: boucle, playbackRate: vitesse })
+    const source = new AudioBufferSourceNode(contexte, { buffer: tampon, loop: boucle, playbackRate: duree ? tampon.duration / duree : vitesse })
     const mur = new BiquadFilterNode(contexte, { type: 'lowpass', frequency: place.coupure, Q: 0 })
     const direct = gain(place.volume)
     const echos = new Map<string, GainNode>()

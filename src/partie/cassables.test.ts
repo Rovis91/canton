@@ -38,7 +38,7 @@ const CASSABLES = [
   ['tasDuQuai', 'tas', { x: 30, z: 16 }, NORD],
   ['tasDeLaPlace', 'tas', { x: 50, z: 104 }, NORD],
   ['tasDeLaCour', 'tas', { x: 22, z: 74 }, NORD],
-  ['tasDeLaRue', 'tas', { x: 84, z: 64 }, NORD],
+  ['tasDeLaRue', 'tas', { x: 80, z: 60 }, EST],
 ] as const
 const versLAvant = (lacet: number) => ({ x: -Math.sin(lacet), z: -Math.cos(lacet) })
 /** De combien le joueur a avancé depuis ce point, dans cette direction. */

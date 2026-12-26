@@ -6,7 +6,7 @@ Ton quartier entier, en blocs de couleur unie, avec le jeu complet dedans. Les d
 
 ## Une partie, du début à la fin
 
-1. **Départ au pied de la grue**, sur le quai, face à l'eau ; le quartier est dans ton dos. Un pistolet de 8 balles (un clic, une balle), un peu d'argent.
+1. **Départ au pied de la grue**, sur le quai, face au quartier, dos à l’eau. Un pistolet de 8 balles (un clic, une balle), un peu d'argent.
 2. **Avant la première vague (45 s)**, dans le carré orange : les touches 1 à 9 inscrivent un article sur ta commande (la même touche le raye et te rembourse ; pour le kit, elle en ajoute jusqu'à quatre avant de tout rayer). Au début tu n'as de quoi payer qu'un kit de barricade ou des soins.
 3. **La vague** : les ennemis sortent des carrés rouges au bord de la carte, d'un seul côté aux vagues 1 à 3 (ouest, est, ouest), de deux côtés voisins ensuite (trois à la vague 7), de partout à partir de la vague 8. Goule violette, brute plus grande et bleu sombre. Un ennemi devient jaune juste avant de frapper : écarte-toi.
 4. **Entre deux vagues**, reviens à la grue : ta commande précédente t'y attend, et tu commandes pour la suite. Tout attend une vague, même les soins.
@@ -17,7 +17,7 @@ Ton quartier entier, en blocs de couleur unie, avec le jeu complet dedans. Les d
 
 - **Deux armes changées (ta demande du 26)** : le pistolet a 8 balles et tire coup par coup, chaque balle plus forte qu'avant (deux pour une goule au début). Le fusil à pompe devient un **fusil de chasse à deux canons** : deux coups rapprochés, puis 2 s pour recharger.
 - **La planche** entre l'appartement et le marché remplace le balcon et le pont (ta demande).
-- **Objets cassables**, en tirant dessus (les ennemis les cassent aussi, rien ne se répare) : deux **cloisons fines** claires (porte de l'auberge, porte des ateliers : six balles ouvrent un raccourci), deux **palissades** de pieux sombres (halle aux poissons, logements), quatre **tas de caisses** (quai, place, cour, rue entre le marché et l'auberge).
+- **Objets cassables**, en tirant dessus (les ennemis les cassent aussi, rien ne se répare) : deux **cloisons fines** claires (porte de l'auberge, porte des ateliers : quatre balles ouvrent un raccourci), deux **palissades** de pieux sombres (halle aux poissons, logements), quatre **tas de caisses** (quai, place, cour, rue entre le marché et l'auberge).
 - **Quatre bidons rouges** contre des murs. Une balle l'allume : il clignote une seconde puis explose à 5 m à la ronde. Il tue une goule, entame une brute, casse les cassables, et te blesse si tu restes près.
 - **Perché ou coincé, tu n'es plus à l'abri** : les ennemis viennent au plus près et te frappent quand même.
 

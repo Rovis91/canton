@@ -12,8 +12,7 @@ import { DUREE_DESCENTE, DUREE_LIGNE, OUVERTURE, creerRemarques, descente } from
 import { pasAJouer, sousGarde } from './horloge.ts'
 import { journalDuJeu, lireJournaux, rangerJournal, type Images } from './journaux.ts'
 import { RETARD_MS, compterImages, partieDeMesure, texteMesure } from './mesure.ts'
-import { chargerModules, type Module } from './modules.ts'
-import { creerSon } from './son.ts'
+import { chargerModules, creerAppel } from './modules.ts'
 import { CHIFFRES, TOUCHES, commandeChiffre, commandesClavier, rangDeMolette, tourner, type Vue } from './touches.ts'
 
 /** Le décor où le jeu se joue, et ses préréglages de difficulté. */
@@ -93,11 +92,10 @@ let partie = premiere
 let prete = true
 /** La boucle des images s'est arrêtée sur une erreur : plus aucune commande ne se réactive. */
 let arrete = false
-const son = creerSon()
 // Le décor, les armes, les goules et le son de la V1, chacun par son module ; ce qui manque garde ses blocs.
 const { modules, echecs } = await chargerModules({ scene: affichage.scene, camera: affichage.camera, moteur: affichage.moteur, decor })
 for (const module of modules) if (module.remplace) affichage.remplacer(module.remplace)
-const chaque = (faire: (module: Module) => void) => modules.forEach(faire)
+const chaque = creerAppel(modules, (parts) => affichage.remplacer(parts, false))
 /** Les remarques du sonneur : une fois chacune par visite. */
 const remarques = creerRemarques(decor)
 let remarque = ''
@@ -115,17 +113,18 @@ const diagnostic = {
   get etat() { return partie.etat },
   get graine() { return graine },
   get reglages() { return reglages },
-  get son() { return son.etat },
   get vue() { return vue },
   get mesure() { return mesure && { images: mesure.images.length, etat: mesure.partie.etat } },
   get journaux() { return journaux },
-  get modules() { return { branches: modules.length, echecs } },
+  get modules() { return { branches: modules, echecs } },
   get ouverture() { return ouverture },
   robot,
 }
 Object.assign(globalThis, { canton: diagnostic })
 
 const tenues = new Set<string>()
+/** Les touches enfoncées depuis le dernier pas, même déjà relâchées : une frappe plus courte qu'une image compte. */
+const frappees = new Set<string>()
 const souris = { tir: false, viser: false }
 /** Un clic de tir attend son pas : relâché avant le pas suivant, il compte quand même. De même une touche chiffre (son rang) et un cran de molette (son sens). */
 let clicEnAttente = false
@@ -213,7 +212,8 @@ function ecrirePapier(liste: Etat['liste'], argent: number) {
 function afficherPanneau() {
   const { pas, finie, vague, compteurs } = partie.etat
   const secondes = Math.floor(pas * PAS)
-  const accueil = pas === 0
+  // Échap pendant l'ouverture met en pause : on n'est déjà plus à l'accueil.
+  const accueil = pas === 0 && !(ouverture && (ouverture.ligne || ouverture.depuis))
   panneau.dataset.etat = finie ? 'fin' : accueil ? 'accueil' : 'pause'
   element('sous-titre').textContent = finie
     ? 'Le quartier s’est tu.'
@@ -287,7 +287,6 @@ afficherSensibilite()
 function afficherVolume() {
   curseurVolume.value = String(reglages.volume)
   element('volume-valeur').textContent = `${Math.round(reglages.volume * 100)} %`
-  son.volume(reglages.volume)
   chaque((module) => module.volume?.(reglages.volume))
 }
 curseurVolume.addEventListener('input', () => {
@@ -300,7 +299,7 @@ afficherVolume()
 // Souris : verrou du pointeur géré ici plutôt que par PointerLockControls (docs/recherche/three.md § 5).
 // https://developer.mozilla.org/en-US/docs/Web/API/Pointer_Lock_API
 async function capturerSouris() {
-  void son.demarrer() // dans le clic : le navigateur n'autorise le son qu'après un geste
+  // Dans le clic : le navigateur n'autorise le son qu'après un geste.
   chaque((module) => module.demarrer?.())
   try {
     await canvas.requestPointerLock({ unadjustedMovement: true })
@@ -344,6 +343,7 @@ document.addEventListener('pointerlockchange', () => {
   if (enJeu) return
   // Le jeu n'a plus la souris : pause, ou fin de la partie.
   tenues.clear()
+  frappees.clear()
   souris.tir = souris.viser = clicEnAttente = false
   molette = 0
   chiffre = null
@@ -354,9 +354,13 @@ addEventListener('keydown', (e) => {
   if (!enJeu) return
   if (ouverture) {
     if (e.code === 'Space' && !e.repeat) passerLOuverture()
-    return e.preventDefault()
+    if (TOUCHES[e.code] || e.code in CHIFFRES) e.preventDefault()
+    return
   }
+  // Tenue depuis l'ouverture : elle ne compte qu'au prochain appui, sinon l'Espace qui passe la descente ferait sauter.
+  if (e.repeat && !tenues.has(e.code)) return e.preventDefault()
   tenues.add(e.code)
+  frappees.add(e.code)
   // Une touche chiffre compte une fois par appui : elle achète ou change d'arme au pas suivant.
   if (!e.repeat) chiffre = CHIFFRES[e.code] ?? chiffre
   // Les touches du jeu ne doivent pas agir sur la page (Espace la fait défiler ou reclique un bouton) ; les autres, comme F5, restent au navigateur.
@@ -506,6 +510,9 @@ const horloge = new Timer()
 horloge.connect(document)
 function image(instant: number) {
   horloge.update(instant)
+  /** Secondes depuis l'image d'avant, bornées comme la partie : après un gel, les modules n'avancent pas plus qu'elle. */
+  const delta = Math.min(horloge.getDelta(), 0.1)
+  affichage.montrerArme(mesure !== null || ouverture === null)
   if (mesure) {
     mesure.images.push(instant)
     const { pas, reste: suite } = pasAJouer(mesure.reste, horloge.getDelta())
@@ -521,14 +528,14 @@ function image(instant: number) {
     element('signal').hidden = true
     const { avant, partie: { etat }, reste, lacet } = mesure
     const vueMesure = { lacet, tangage: 0 }
-    affichage.dessiner(avant, etat, reste / PAS, vueMesure, () => chaque((module) => module.image?.({ avant, etat, part: reste / PAS, vue: vueMesure, ecoule: horloge.getDelta() })))
+    affichage.dessiner(avant, etat, reste / PAS, vueMesure, () => chaque((module) => module.image?.({ avant, etat, part: reste / PAS, vue: vueMesure, ecoule: delta, mains: true })))
     if (ecoule >= DUREE_MESURE)
       finirMesure(texteMesure(DANS, compterImages(mesure.images), affichage.carte, RENDU_MESURE, mesure.jeu, partie.etat.pas * PAS, new Date()))
     return
   }
   if (ouverture) {
     // Pendant l'ouverture la partie attend : le premier intermède commence au pied de la grue.
-    const ecoule = enJeu && prete ? horloge.getDelta() : 0
+    const ecoule = enJeu && prete ? delta : 0
     ouverture.depuis += ecoule
     const enDescente = ouverture.ligne >= OUVERTURE.length
     element('ouverture').classList.toggle('descente', enDescente)
@@ -538,7 +545,7 @@ function image(instant: number) {
     if (ouverture.depuis >= (enDescente ? DUREE_DESCENTE : DUREE_LIGNE)) passerLOuverture()
     afficherEtat()
     const etat = { ...partie.etat, joueur }
-    const vueDuCable = { avant: { joueur, ennemis: [] }, etat, part: 1, vue, ecoule }
+    const vueDuCable = { avant: { joueur, ennemis: [] }, etat, part: 1, vue, ecoule, mains: false }
     affichage.dessiner(vueDuCable.avant, etat, 1, vue, () => chaque((module) => module.image?.(vueDuCable)))
     return
   }
@@ -555,8 +562,9 @@ function image(instant: number) {
         ? robot.commandes(partie.etat)
         : robotJoueur
           ? robotJoueur.commandes(partie.etat)
-          : { ...commandesClavier(tenues), ...souris, ...vue, tir: souris.tir || clicEnAttente, acheter, prendre: prendre ?? (molette ? rangDeMolette(partie.etat.arme.enMain, partie.etat.arme.portees.length, molette) : null) }
+          : { ...commandesClavier(frappees.size ? new Set([...tenues, ...frappees]) : tenues), ...souris, ...vue, tir: souris.tir || clicEnAttente, acheter, prendre: prendre ?? (molette ? rangDeMolette(partie.etat.arme.enMain, partie.etat.arme.portees.length, molette) : null) }
       clicEnAttente = false
+      frappees.clear()
       molette = 0
       chiffre = null
       // Le robot se regarde de ses yeux : aucune caméra fixe ne voit tout le décor par-dessus ses murs.
@@ -564,9 +572,9 @@ function image(instant: number) {
       if (robotJoueur) vue = { lacet: commandes.lacet, tangage: commandes.tangage }
       partie.avancer(commandes)
       remarque = remarques.avancer(partie.etat)
+      chaque((module) => module.pas?.(partie.etat, vue))
       for (const evenement of partie.etat.evenements) {
         chaque((module) => module.evenement?.(evenement, partie.etat))
-        if (evenement.type === 'tir') son.tir()
         if (evenement.type === 'impact') affichage.marquer(evenement.point)
         // Le voile rouge : un coup reçu, ou une explosion qui blesse.
         if (evenement.type === 'coup' || (evenement.type === 'explosion' && evenement.degats > 0)) {
@@ -612,8 +620,8 @@ function image(instant: number) {
   } else imagePrecedente = null
   afficherEtat()
   const part = reste / PAS
-  const ecoule = joue && !partie.etat.finie ? horloge.getDelta() * vitesse : 0
-  affichage.dessiner(avant, partie.etat, part, vue, () => chaque((module) => module.image?.({ avant, etat: partie.etat, part, vue, ecoule })))
+  const ecoule = joue && !partie.etat.finie ? delta * vitesse : 0
+  affichage.dessiner(avant, partie.etat, part, vue, () => chaque((module) => module.image?.({ avant, etat: partie.etat, part, vue, ecoule, mains: true })))
 }
 // Une erreur pendant une image arrête le jeu et se dit à l'écran : sans cela l'image se fige sans un mot.
 affichage.moteur.setAnimationLoop(
@@ -623,7 +631,7 @@ affichage.moteur.setAnimationLoop(
     document.exitPointerLock()
     // Plus rien ne relance une partie ni une mesure : la boucle des images est arrêtée.
     arrete = true
-    bouton.disabled = choix.disabled = element<HTMLButtonElement>('mesurer').disabled = true
+    bouton.disabled = choix.disabled = element<HTMLButtonElement>('mesurer').disabled = element<HTMLButtonElement>('abandonner').disabled = true
     element('bandeau').textContent = `Le jeu s’est arrêté sur une erreur : ${erreur instanceof Error ? erreur.message : String(erreur)} — recharge la page (F5) pour rejouer`
   }),
 )

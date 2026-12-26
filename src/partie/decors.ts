@@ -20,7 +20,7 @@ const [OUEST, EST, SUD] = [[0, 6, 2], [1, 5, 4], [3]]
 const TOUTES = [0, 1, 2, 3, 4, 5, 6]
 const COTES = [[0], [1, 5], OUEST, [...SUD, 4, 5], [...OUEST, ...SUD], [...EST, ...SUD], [...OUEST, ...SUD, 4], TOUTES, TOUTES, TOUTES]
 /** Les brutes de la vague 10 ; null : celles de l'arène. */
-const BRUTES_DE_LA_DIXIEME: Record<NomDifficulte, number | null> = { A: null, B: 48, C: 56 }
+const BRUTES_DE_LA_DIXIEME: Record<NomDifficulte, number | null> = { A: null, B: 72, C: 84 }
 const vaguesDuQuartier = (nom: NomDifficulte): Difficulte => ({
   ...DIFFICULTES[nom],
   vagues: DIFFICULTES[nom].vagues.map((vague, rang) => ({ ...vague, entrees: COTES[rang]!, brutes: (rang === 9 ? BRUTES_DE_LA_DIXIEME[nom] : null) ?? vague.brutes })),
