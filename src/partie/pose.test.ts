@@ -72,12 +72,14 @@ test('refusé sans dépenser de kit : dans un mur ou derrière, sur une autre pi
 })
 
 test('refusé sur un escalier, sur le carré du panier, devant le gong, à moins de 3 m d’une arrivée ; un peu plus loin, non', () => {
-  // Un sol plat, sauf une pente au-delà de x = 70.
-  const sol = (x: number) => Math.max(0, (x - 70) / 2)
+  // Un sol plat, une pente de x = 70 à 80, plus loin un palier percé d'un trou de 80 cm en x = 90,75.
+  const sol = (x: number) => (Math.abs(x - 90.75) < 0.4 ? -3 : Math.max(0, (Math.min(x, 80) - 70) / 2))
   const sonde = { lancerRayon: ([x, y]: readonly number[], [, dy]: readonly number[]) => (dy === -1 ? y! - sol(x!) : null), encombre: () => false }
   const lieux = { pointsDAchat: { panier: { x: [20, 22] as [number, number], z: [-1, 1] as [number, number], niveau: 0 } }, gong: { centre: [40, 1.5, 0] as [number, number, number], taille: [2, 3, 0.2] as [number, number, number] }, entrees: [{ x: 60, z: 0, pieds: 0 }] }
   const en = (x: number, z: number) => viserLaPose(sonde, lieux, { x, z: z + 3, pieds: sol(x) }, { lacet: 0, tangage: 0 }, 1.65, { lacet: 0, ou: { x, z } }).refus
-  expect([en(80, 0), en(21, 1), en(40, 1), en(60, 2.5)]).toEqual(['vide', 'panier', 'gong', 'entree'])
+  expect(en(90, 0)).toBe('vide')
+  expect(en(94, 0)).toBeNull()
+  expect([en(78, 0), en(21, 1), en(40, 1), en(60, 2.5)]).toEqual(['vide', 'panier', 'gong', 'entree'])
   expect([en(21, 2.5), en(40, 2), en(60, 3.5), en(50, 0)]).toEqual([null, null, null, null])
 })
 
@@ -267,6 +269,31 @@ test('nulle part intouchable : ni dans un coin de mur derrière une pièce, ni e
     partie.liberer()
   }
 })
+
+test('à la limite de portée d’une pièce, ou debout sur un objet, la goule arrêtée la casse au lieu d’attendre', async () => {
+  // Places du quartier trouvées à la relecture : trois goules y restaient plantées, puis repartaient, sans rien frapper.
+  for (const [ou, depart, pieces] of [
+    ['à terre', { x: 39.67, z: 66.97, pieds: 0 }, [[40.52, 67.62, -6 * QUART], [38.82, 67.62, 6 * QUART]]],
+    ['sur les sacs', { x: 45, z: 23.2, pieds: 0.85 }, [[45.86, 23.2, 6 * QUART]]],
+    ['derrière trois pièces de front, celle du milieu tombée la première', { x: 45, z: 20.8, pieds: 0.85 }, [[45.86, 20.8, 6 * QUART], [46.26, 20.8, 6 * QUART], [46.77, 20.8, 6 * QUART]]],
+    ['sur les jarres', { x: 107.2, z: 66.5, pieds: 0.9 }, [[108.48, 66.99, -7 * QUART], [106.24, 66.9, 8 * QUART], [109.04, 67.32, -7 * QUART]]],
+  ] as [string, { x: number; z: number; pieds: number }, [number, number, number][]][]) {
+    const loin = (e: { x: number; z: number }) => Math.hypot(e.x - depart.x, e.z - depart.z)
+    const entree = XIGUAN.entrees!.reduce((a, e, i, t) => (loin(e) < loin(t[a]!) ? i : a), 0)
+    const partie = await creerPartie({ decor: XIGUAN, difficulte: { ...B, vagues: [{ goules: 3, brutes: 0, entrees: [entree], cadence: 1 }] }, kits: 3, depart })
+    jouer(partie, 30)
+    for (const [x, z, lacet] of pieces) poser(partie, x, z, lacet)
+    expect(partie.etat.emplacements.filter((e) => e.posee), ou).toHaveLength(pieces.length)
+    jouer(partie, 40, { ecourter: true })
+    let touche = false
+    for (let n = 0; n < enPas(70) && !touche; n++) {
+      jouer(partie, 1)
+      touche = partie.etat.evenements.some((e) => e.type === 'coup')
+    }
+    expect([touche, partie.etat.compteurs.replacements], ou).toEqual([true, 0])
+    partie.liberer()
+  }
+}, 30_000)
 
 test('posée puis soufflée avant la vague, elle ne ferme rien : la vague part et passe', async () => {
   const fragile = { ...B, barricade: { ...B.barricade, solidite: 1 }, vagues: VAGUES }

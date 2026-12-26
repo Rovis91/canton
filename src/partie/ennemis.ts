@@ -3,7 +3,7 @@
 // passage du joueur. Qui apparaît, quand et par quelles entrées, et ce qu'un coup retire : c'est la partie qui le décide ; ici, la
 // règle qui écarte une entrée que le joueur voit.
 import { devant } from './corpsACorps.ts'
-import { distanceAuVolume, type Entree, type Volume } from './decor.ts'
+import { auPlusPres as pointDuVolume, distanceAuVolume, type Entree, type Volume } from './decor.ts'
 import { GABARITS, HAUTEUR_HAUTE, RAYON_LARGE, type Agent, type Navigation, type Point } from './navigation.ts'
 import { PAS, enPas } from './pas.ts'
 import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR, type Physique, type Triplet } from './physique.ts'
@@ -42,6 +42,8 @@ const TETE = 1.8
 const SUR_LE_SOL = { x: 1, y: 0.5, z: 1 }
 /** Où le point au plus près se cherche : jusqu'à 4 m en plan, de 5 m sous les pieds du joueur à 2,5 m au-dessus, tous les 50 cm. */
 const RECHERCHE = { plan: 4, dessous: 5, dessus: 2.5, maille: 0.5 }
+/** Un ennemi bloqué casse une barricade debout à moins de cette distance du joueur : celle qui peut l'en séparer. */
+const AUTOUR_DU_JOUEUR = 4
 /** Le point se rejuge quand le joueur a bougé de cette distance, et au moins deux fois par seconde : une barricade a pu fermer son sol. */
 const REJUGER = { distance: 0.1, pas: 30 }
 
@@ -296,6 +298,8 @@ interface Ennemi {
   pasSurPlace: number
   /** Détour ou destruction : la barricade qu'il a choisi de casser et le point d'où il la frappe ; null, il va au joueur. */
   cible: { barricade: string; attaque: Point } | null
+  /** Bloqué, il casse sa cible jusqu'à ce qu'elle tombe, sans plus comparer le détour. */
+  bute: boolean
   /** Pas avant sa prochaine comparaison du détour et de la percée. */
   decision: number
   /** Ce qu'il attaque à ce pas : une barricade par son nom, le joueur (null), ou rien (undefined). */
@@ -380,6 +384,8 @@ export function creerEnnemis(
    * tout (joueur en l'air, hors du maillage), il garde sa dernière cible.
    */
   function decider(p: Ennemi, joueur: Corps, debout: Map<string, Barricade>) {
+    if (p.bute && p.cible && debout.has(p.cible.barricade) && autour(p.cible.barricade, joueur)) return
+    p.bute = false
     // Le joueur hors de leur sol, c'est au point au plus près qu'ils vont.
     if (auPlusPres) joueur = { x: auPlusPres.x, z: auPlusPres.z, pieds: auPlusPres.y }
     const percee = navigation.percee(point(p.corps), point(joueur))
@@ -392,6 +398,32 @@ export function creerEnnemis(
     const detour = touche ? navigation.chemin(point(p.corps), point(joueur)) : null
     const casser = percee.fermees.reduce((temps, nom) => temps + pasPourDetruire(debout.get(nom)?.solidite ?? 0, degats[p.type]) * PAS, percee.longueur / vitesse)
     p.cible = detour !== null && detour / vitesse <= casser ? null : { barricade: premiere, attaque: percee.attaque }
+  }
+
+  const autour = (barricade: string, { x, z, pieds }: Corps) => {
+    const [a, b, c] = pointDuVolume([x, pieds, z], emplacements[barricade]!)
+    return Math.hypot(a - x, b - pieds, c - z) <= AUTOUR_DU_JOUEUR
+  }
+  /**
+   * La barricade que casse un ennemi arrêté sans rien pouvoir frapper : la plus proche de lui, près du joueur et qu'il peut
+   * rejoindre. Le détour ou la percée peuvent finir à quelques centimètres de la portée, ou manquer : il ne reste pas planté là.
+   */
+  function buter(p: Ennemi, joueur: Corps, debout: Map<string, Barricade>): boolean {
+    const proches = [...debout.keys()].filter((nom) => autour(nom, joueur)).sort((a, b) => distanceAuVolume(p.corps, emplacements[a]!) - distanceAuVolume(p.corps, emplacements[b]!))
+    for (const barricade of proches) {
+      const { centre: [cx, , cz] } = emplacements[barricade]!
+      // À un mètre d'elle, d'abord de son côté, puis tout autour : le sol le plus proche peut être un trou entre deux pièces.
+      for (const ecart of [0, 1, -1, 2, -2, 3, -3, 4]) {
+        const angle = Math.atan2(p.corps.x - cx, p.corps.z - cz) + (ecart * Math.PI) / 4
+        const [dx, dz] = [Math.sin(angle), Math.cos(angle)]
+        const [x, , z] = pointDuVolume([cx + 10 * dx, p.corps.pieds, cz + 10 * dz], emplacements[barricade]!)
+        const attaque = navigation.sol({ x: x + dx, y: p.corps.pieds, z: z + dz }, { x: 0.4, y: ECART_HAUTEUR, z: 0.4 })
+        if (!attaque || navigation.chemin(point(p.corps), attaque) === null) continue
+        ;[p.cible, p.bute] = [{ barricade, attaque }, true]
+        return true
+      }
+    }
+    return false
   }
 
   /** Cet ennemi reçoit ces dégâts sur cette zone, qui les double si c'est la tête ; à zéro point de vie il meurt et sort du jeu. */
@@ -483,7 +515,7 @@ export function creerEnnemis(
     ajouter(type: TypeEnnemi, ou: Omit<Depart, 'type'>, vie: number) {
       const { rayon, vitesse, hauteur } = TYPES[type]
       const agent = navigation.ajouter(ou.x, ou.pieds ?? 0, ou.z, rayon, vitesse, hauteur)
-      const p: Ennemi = { id: apparus++, type, agent, corps: { x: 0, z: 0, pieds: 0 }, vie, cap: 0, signal: 0, signalSur: null, allonge: false, repos: 0, marque: 0, repere: { x: 0, z: 0 }, pasSurPlace: 0, cible: null, decision: 0, but: null }
+      const p: Ennemi = { id: apparus++, type, agent, corps: { x: 0, z: 0, pieds: 0 }, vie, cap: 0, signal: 0, signalSur: null, allonge: false, repos: 0, marque: 0, repere: { x: 0, z: 0 }, pasSurPlace: 0, cible: null, bute: false, decision: 0, but: null }
       lire(p)
       p.repere = { x: p.corps.x, z: p.corps.z }
       horde.push(p)
@@ -651,6 +683,9 @@ export function creerEnnemis(
         const mur = p.cible && debout.has(p.cible.barricade) ? p.cible : null
         const cibles = mur ? [mur.attaque] : [point(joueur), p.but]
         if (pas - (attaquee.get(mur ? mur.barricade : null) ?? -Infinity) < PAS_REPLACEMENT && cibles.some((c) => c && navigation.chemin(point(p.corps), c) !== null)) continue
+        // Une barricade le retient peut-être : il la casse. Déjà buté et toujours bloqué, il repart.
+        if (!p.bute && buter(p, joueur, debout)) continue
+        p.bute = false
         // Il repart de l'entrée la plus éloignée du joueur parmi celles qu'il ne voit pas, à une place libre ou, si elle est
         // encombrée, en son centre.
         const entree = horsDeVue(joueur)
