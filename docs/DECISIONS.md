@@ -31,6 +31,9 @@ Les choix encore valables, par sujet, avec leur raison. Une décision remplacée
 | 2026-12-26 | La tête compte double, pour une balle comme pour un coup ; un ennemi touché dit sa zone (tête, buste, bras, jambes) | « dégât ×2 à la tête, obligatoire » (#63) |
 | 2026-12-26 | Une balle ne touche que le corps dessiné, pas le gabarit des déplacements | #63, « là où le corps se voit » : une voisine prenait les tirs à la tête |
 | 2026-12-26 | La commande est un ticket de caisse : molette, on ajoute, on enlève, total en bas, l'argent part en payant. Le ticket oublié attend l'intermède suivant (auteur) | « ça mette une somme totale à la fin, comme un ticket de caisse » (#65) |
+| 2026-12-26 | Le panier vend à poser : barricade, mur plein, tourelle. Pas de bidon : ceux de la carte restent s'ils ont une raison d'y être | « pour les barricades et les murs pleins, oui. Par contre pour les bidons explosifs, non » |
+| 2026-12-26 | Deux tourelles debout à la fois au plus | « 2 tourelles » |
+| 2026-12-26 | Quinze vagues à tenir pour gagner ; cinq restent à écrire, l'équilibrage est à refaire (#68) | « 15 vagues » |
 | 2026-12-26 | Pose libre : les kits se posent où l'on veut, entre les vagues ; l'objet à poser se montre en blanc transparent ; une tourelle posée se déplace. Les emplacements prévus par la carte sortent | « Fais un système de craft complet où on peut poser les barricades, les tourelles et tous les objets absolument là où on veut » ; « on peut les déplacer une fois qu'elles sont posées » (#66) |
 | 2026-12-26 | La sprinteuse, les tourelles et les murs, le trajet propre à la brute se font sans attendre d'autre accord | « je te laisse les faire, au moins les 3 premiers points » |
 
@@ -82,7 +85,7 @@ Les choix encore valables, par sujet, avec leur raison. Une décision remplacée
 | 2026-12-25 | Des pas selon le sol, pour le joueur et les goules ; la voix des goules. Pas de bruit de verre | « sur quelle texture on marche » ; aucun bruit de verre ne lui a plu |
 | 2026-12-25 | Bruitages de bibliothèques gratuites, pas de synthèse ; armes de l'armée chinoise des années 50 | « il faut qu'on utilise des bibliothèques de bruitage gratuites » |
 | 2026-12-25 | La goule au repos souffle de temps en temps ; quand il tire, les bruits rares se taisent jusqu'au prochain long silence ; au loin, un seul animal, le hibou | Ses trois réponses après la première écoute |
-| 2026-12-26 | L'écho se règle par zone, selon la taille et la matière, et par type de bruit, pas et goules compris ; il reste léger, sans calcul en temps réel | « 100 fois trop d'écho » ; « dans quelle zone, quel type d'écho et sur quel type de bruit » ; « type d'echo par zone ( taille des espace et type de surface) » |
+| 2026-12-26 | L'écho se règle par zone, selon la taille et la matière, et par type de bruit, pas et goules compris, sans calcul en temps réel. Ni noyé, ni absent : chaque zone doit se reconnaître | Sur la page d'écoute, « 100 fois trop d'écho » ; puis en jeu, des échos « que je trouve inexistants pour l'instant » ; « dans quelle zone, quel type d'écho et sur quel type de bruit » ; « type d'echo par zone ( taille des espace et type de surface) » |
 | 2026-12-26 | Pistolet A ; ses propres pas plus lents et moins forts | « trop bruit de pistolet à bille » ; « bien trop rapide et fort » |
 
 ## Histoire, textes, interface

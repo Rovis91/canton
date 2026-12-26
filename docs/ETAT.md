@@ -10,12 +10,12 @@ La **V1** est jouable dans la branche `v1` : le quartier habillé, trois armes, 
 
 | En cours | Issue | Qui | Reste à faire |
 |---|---|---|---|
-| Pose libre | #66 | `canton-e4-carte` | lot 1, la barricade posée n'importe où ; puis tourelles et murs. La tourelle attend sa fiche (rétro-futurisme) |
+| Pose libre | #66 | `canton-e4-carte` | lot 1, la barricade posée n'importe où, écrit sur `claude/v1-pose-libre`, ni relu ni fusionné |
+| Suite de la V1 : murs, tourelles, sprinteuse, brute, quinze vagues et une victoire | spec #68, tickets #69 à #80 | toutes | rien de ce qui dépend des questions 3 à 5 de la spec avant ses réponses ; le cahier suit par #79 |
 | Rétro-futurisme : l'atome | — | `canton-univers` | attendre sa réponse sur les objets proposés, puis l'écrire dans `HISTOIRE.md` et `EPOQUE.md` ; rien ne se fabrique avant |
-| Zones de touche | #63 | `canton-e4-carte`, `canton-e3-style` | relancer la simulation avant de fermer ; réactions et morts selon la zone touchée |
-| Grenades | #67 | `canton-son`, `canton-e3-style` | brancher les bruits du cordon, de la mèche et des rebonds ; corps projetés |
-| Sprinteuse, trajet propre à la brute | à ouvrir | — | accordés, après la pose libre |
-| Affiches | — | `canton-objets-3d` | vieillir et coller les images que le porteur génère |
+| Zones de touche | #63 | `canton-e4-carte`, `canton-e3-style` | relancer la simulation avant de fermer ; fusionner les réactions et morts selon la zone touchée, seconde brute comprise (branche des goules) |
+| Grenades, échos remontés | #67, #57 | `canton-son` | relire puis fusionner la branche du son : bruits de la grenade, échos que l'on reconnaît |
+| Affiches | — | `canton-objets-3d` | vieillir et coller les 19 images reçues du porteur |
 
 ## Qui écrit où
 
@@ -35,14 +35,13 @@ La **V1** est jouable dans la branche `v1` : le quartier habillé, trois armes, 
 
 À lui poser une par une.
 
-1. Pose libre : quels autres objets veut-il poser, et combien de tourelles au plus ?
+1. Les questions 3 à 5 de la spec #68 : la brute casse-t-elle aussi les murs ; peut-on semer la sprinteuse en courant ; à quel point gagner doit être rare en difficulté normale.
 2. L'ancien échantillon de style de l'étape 3 (`echantillon.html`, `src/echantillon/`, `Lancer Echantillon.cmd`, issue #24) peut-il disparaître ? Seul `src/echantillon/poids.ts` sert encore.
 3. La goule de base et la brute lui conviennent-elles ?
 4. Le son, au casque, en jeu : écho, tirs, goules à plusieurs, bruits jamais écoutés (bidon, crayon, panier, gong, mailloche, poulie).
 5. La mise en ligne : son accord, et le réglage de GitHub Pages (`MISE_EN_LIGNE.md`).
 6. S'il le veut, trois enregistrements à télécharger lui-même (`SONS.md`, « À télécharger à la main »).
-
-7. À l'ouverture de l'étape 5, une question à la fois : que fait la brute devant un mur ; la sprinteuse va-t-elle plus vite que ta marche, que ton sprint ; les autres ennemis gardent-ils « détour ou destruction » ; un ennemi choisit-il le joueur ou la tourelle ; combien de corps bouchent un passage ; une entrée dans la pénombre compte-t-elle comme vue.
+7. Avec la spec #68, si elle ne le dit pas : les autres ennemis gardent-ils « détour ou destruction » ; un ennemi choisit-il le joueur ou la tourelle ; combien de corps bouchent un passage ; une entrée dans la pénombre compte-t-elle comme vue.
 
 Ce qui a été décidé sans lui : `DECISIONS.md`, dernière partie.
 
