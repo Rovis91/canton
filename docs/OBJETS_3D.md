@@ -33,8 +33,8 @@
 | Murs de la halle | la halle aux poissons | avant, après | supposé | Dedans, de la faïence à hauteur de taille, pour laver à grande eau. Le cadre du fronton portait le nom de la halle : il attend un mot relu. |
 | Étages | le marché couvert, l'auberge, les logements | avant, pendant | décrit | Des fenêtres à petits verres de couleur, comme dans les maisons aisées du quartier. Le souffle en a cassé plus de la moitié. |
 | Grandes baies | toutes les entrées | avant, après | supposé | Un encadrement de granit et une imposte de bois. Les planches de fermeture ont brûlé dans les fourneaux le premier hiver. |
-| Escalier du marché | le marché couvert | avant | supposé | Huit mètres de large : les porteurs montaient et descendaient sans se croiser. Les marches sont creusées au milieu. |
-| Escaliers des maisons | les logements, la terrasse, l'entrepôt | avant, pendant | supposé | Bois chez les familles, granit pour la terrasse, béton à l'entrepôt. Ce qui est tombé des murs a roulé dessus. |
+| Escalier du marché | le marché couvert | avant | supposé | Une volée de béton et de granit, sur des piles de brique. Les marches sont creusées au milieu ; dessous, un vendeur avait sa natte. |
+| Escaliers des maisons | les logements, la terrasse, l'entrepôt | avant, pendant | supposé | Bois chez les familles, granit pour la terrasse, béton et tube de fer à l'entrepôt. Une lisse a cédé, un sonneur l'a refaite au bambou. |
 | Ponts et garde-corps | les rues, entre les étages | avant, pendant | supposé | Le chemin des porteurs, au-dessus des charrettes. Des dés de granit, des lisses de bois ; les plus abîmées ont été refaites au bambou. |
 | Planche des logements | les logements, vers la mezzanine | après | supposé | Deux madriers liés à la corde, jetés d'une fenêtre à l'autre par les familles restées : elles ne voulaient plus descendre dans la rue. |
 | Parapets | la mezzanine, les terrasses | avant, pendant | supposé | Des claustras de terre vernissée, pour l'air ; un couronnement de granit dont les pierres ont glissé. |
@@ -107,12 +107,34 @@
 | Plafond tombé | les étages | pendant, après | supposé | Un plafond de lattes et de chaux ne tient pas sans toit au-dessus : il est par terre. |
 | Bord de mur soufflé | les grandes ouvertures | pendant | supposé | La boutique s'ouvrait là. Le souffle a emporté le reste du mur : ses briques sont au pied. |
 | Battant arraché | les grandes ouvertures | pendant, après | supposé | La porte à deux battants d'un magasin, forcée puis laissée à plat. |
+| Peintures murales | les rues | avant, pendant, après | supposé | Enseignes peintes, mise en garde du veilleur de nuit, flèche de l'abri ; puis « ne pas boire » au goudron, et la direction de l'autre rive. |
+| Dessin d'enfant | les logements, la cour au banian | avant | supposé | À la craie, à hauteur d'enfant : la maison, les siens, le bateau. |
+| Mains de vase | les rues, les logements | après | supposé | Des goules se sont appuyées là en remontant du canal. |
+| Comptes des sonneurs | l'entrepôt, le restaurant, l'auberge, les logements | après | supposé | Chaque sonneur a compté ses vagues par cinq, de sa main, et laissé au suivant ce qu'il savait : par où elles entrent, l'eau qu'on ne boit pas. |
+| Campement de sonneur | l'entrepôt, l'auberge, le marché couvert | après | supposé | Une natte, un feu dans une bassine, les papiers des colis. L'un a roulé sa couverture avant de partir. L'autre non. |
+| Déchets des maisons | les logements, l'auberge, le restaurant | pendant, après | supposé | Ce que les pillards ont jeté en cherchant du riz : bols, linge, socques, bouteilles. |
+| Déchets du marché | le marché couvert, la halle aux poissons | pendant, après | supposé | Paille, paniers écrasés, planches de caisses : un marché quitté en courant, que personne n'a balayé. |
+| Chutes d'atelier | les ateliers | avant, après | supposé | Charbon, rognures de cuivre et de fer, un marteau tombé. |
+| Déchets des rues | les rues, le quai, la cour au banian | après | supposé | L'eau les a poussés contre les murs et dans les coins ; les feuilles du banian par-dessus. |
+| Amas contre un mur | les rues, les salles | pendant, après | supposé | La crue de la première nuit a poussé là tout ce qui flottait : volets, chaises, paniers, linge. Rien n'a bougé depuis. |
+| Enseignes suspendues | les rues | avant | supposé | Une planche peinte sur ses deux faces, en travers du trottoir : le métier, jamais un nom. |
+| Cloison de chambre | les logements, l'auberge | avant, après | supposé | Les étages étaient coupés en chambres par des cloisons de lattes et de chaux. L'eau du toit les a défaites par le haut. |
+| Menus de la maison de thé | le restaurant | avant | supposé | Un plat par bande de papier, au mur près du fourneau. |
+| Bonheur de porte | les logements | avant | supposé | Le caractère du nouvel an sur son losange rouge. Personne ne l'a changé depuis. |
+| Cadres | les logements | avant | supposé | Trois cadres de bois au mur, de travers. Les photographies ont pâli les premières. |
+| Jouets | les logements | avant | supposé | Un cheval à roulettes, un tambourin, une toupie, un cerf-volant sans papier. |
+| Berceau | les logements | avant, pendant | supposé | Versé, vide : on a pris l'enfant et laissé le reste. |
+| Étagère de cuisine | les logements, le restaurant | avant, après | supposé | Saumure, sauces, bols en pile. Une planche a lâché. |
+| Meuble de l'herboriste | le marché couvert | avant, pendant | supposé | Un tiroir par plante. Dans la semaine des malades, on les a tous vidés. |
+| Marchandises des étals | le marché couvert | avant | supposé | Chaque étal vendait une chose : cotonnade, bols, poisson séché, parapluies de papier huilé. Les pillards voulaient du riz, ils ont laissé le reste. |
+| Natte de vendeuse | le marché couvert, la place du marché | avant | supposé | Une paysanne vendait à même le sol : ses paniers plats, sa balance, son chapeau. |
 | Panier marqué d'orange | le quai, au pied du mât | après | supposé | Les tiens l'envoient d'en face avec ta commande ; il descend du mât au bout de sa corde. Le chiffon orange se voit de loin. |
 | Cloison fine | l'auberge, les ateliers | pendant | supposé | Quelqu'un s'est caché là, les premiers jours, et a fermé l'ouverture avec ce qu'il avait : des planches et des nattes. Assez pour ne pas être vu, pas pour arrêter un corps. |
 | Palissade | la halle aux poissons, les logements | après | supposé | Dressée la première année par les familles restées, avec un vantail, des planches de bateau et une tôle. Elle a tenu tant qu'il y avait quelqu'un derrière. |
 | Tas de caisses | le quai, la cour au banian, la place du marché, les rues | avant, pendant | supposé | Débarquées la veille, bloquées par le poste du quai. Les familles en ont traîné jusqu'à la place et à la cour, pour y prendre le riz. |
 | Bidon | le quai, la place du marché, la cour au banian, les rues | pendant, après | supposé | Le carburant de l'armée, laissé au quai. Ceux qui sont venus avant toi en ont roulé trois plus loin, comme pièges, et les ont rayés au minium, l'antirouille des coques : orange, donc danger. |
-| Barricade | le restaurant, les logements, l'auberge, la halle | après | supposé | Les sonneurs d'avant ont laissé leurs cadres, passés au minium pour les retrouver. Les goules ont brisé les planches ; le panier en apporte des neuves. |
+| Barricade | le restaurant, les logements, l'auberge, la halle | après | supposé | Les sonneurs d'avant ont laissé leurs cadres de poutres, scellés dans les baies. Les goules ont brisé les planches ; le panier en apporte des neuves. |
+| Gong du quai | le quai | avant, après | supposé | Il annonçait les bacs. Un sonneur l'a pendu entre deux bittes d'amarrage : son coup traverse la brume et les appelle toutes. Une entaille par nuit tenue ; il y en a neuf. |
 | Boîte de munitions | le quai, les rues | pendant, après | supposé | Prise au poste de l'armée le jour où il a été abandonné. Celui qui la portait a changé ; il ne l'a pas lâchée avant de tomber. |
 | Pistolet | le panier | avant, pendant | supposé | L'arme de service d'un officier du poste du quai. Ramassée après les bombes et gardée en face quarante ans : plaquettes retaillées dans du bois, un tour de fil de fer. Le panier l'apporte. |
 | Fusil de chasse à deux canons | le panier | avant | décrit | L'arme d'un garde des récoltes, pas d'un soldat : il l'avait laissée à l'auberge le matin des bombes. Crosse fendue, serrée au fil de fer par ceux d'en face, qui l'envoient par le panier. |

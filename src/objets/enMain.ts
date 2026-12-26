@@ -1,10 +1,10 @@
 // Les trois armes : leurs pièces, posées à l'instant voulu d'un geste (armes.ts). La page des objets les présente, le jeu les tient en main.
 import * as THREE from 'three'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { NomArme } from '../partie/arme.ts'
 import type { ImageDuJeu } from '../jeu/modules.ts'
-import { avancer, DUREES, mainGauche, type Geste } from './armes.ts'
+import { avancer, doux, dureeDuGeste, DUREES, LACHER, mainGauche, poserMain, type Geste, type GesteDeMain } from './armes.ts'
 import type { Armes, Trio } from './donnees.ts'
+import { ChargeurDeModeles } from './glb.ts'
 import urlArmes from './modeles/armes.glb?url'
 import donneesArmes from './modeles/armes.json'
 import urlOmbreArmes from './modeles/armes.webp'
@@ -53,7 +53,7 @@ function etoile() {
 }
 
 export async function creerArmes(moteur: THREE.WebGLRenderer) {
-  const [{ couches, moyennes, sondes }, modeles, lumiere] = await Promise.all([chargerCommun(moteur), new GLTFLoader().loadAsync(urlArmes), chargerLumiere(urlOmbreArmes)])
+  const [{ couches, moyennes, sondes }, modeles, lumiere] = await Promise.all([chargerCommun(moteur), new ChargeurDeModeles().loadAsync(urlArmes), chargerLumiere(urlOmbreArmes)])
   const matiere = creerMatiere(couches, moyennes, { lumiere, pasUv: pasUv(modeles), sondes })
   const armes = Object.fromEntries(Object.entries(ARMES.armes).map(([nom, arme]) => {
     const groupe = new THREE.Group()
@@ -91,13 +91,15 @@ const TENUE: Record<NomArme, { hanche: Trio; mire: number; dessus: number; eclai
 }
 /** Le chemin de la main gauche, de sa place sous l'arme jusqu'au chargeur ou aux cartouches. */
 const GAUCHE: Record<NomArme, Trio> = { pistolet: [0, -0.03, 0.02], chasse: [-0.03, 0, 0.14], assaut: [0, -0.11, 0.185] }
+/** Une grenade en vol, telle que la partie la donne (docs du module src/grenade). */
+export interface GrenadeEnVol { id: number; position: Trio; rotation: [number, number, number, number] }
+
 const DUREE_ECLAIR = 0.05
 const LEVER = 0.28 // secondes pour sortir une arme
-const doux = (k: number) => k * k * (3 - 2 * k)
 
 /** L'arme en main, suspendue à la caméra du jeu. Elle suit l'état de la partie et n'en décide rien. */
 export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera) {
-  const [{ armes, poser }, { couches, moyennes, sondes }, modeles, lumiere] = await Promise.all([creerArmes(moteur), chargerCommun(moteur), new GLTFLoader().loadAsync(urlMains), chargerLumiere(urlOmbreMains)])
+  const [{ armes, poser }, { couches, moyennes, sondes }, modeles, lumiere] = await Promise.all([creerArmes(moteur), chargerCommun(moteur), new ChargeurDeModeles().loadAsync(urlMains), chargerLumiere(urlOmbreMains)])
   const peau = creerMatiere(couches, moyennes, { lumiere, pasUv: pasUv(modeles), sondes })
   const gauches = Object.fromEntries(Object.entries(armes).map(([n, { groupe }]) => {
     const [droite, gauche] = ['droite', 'gauche'].map((cote) => trouver(modeles, `${n}-${cote}`)) as [THREE.Mesh, THREE.Mesh]
@@ -105,27 +107,77 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
     groupe.add(droite, gauche)
     return [n, gauche] as const
   }))
+  // Ce qu'une main tient seule, le temps d'un geste ; et les grenades parties, à la place que leur donne la partie.
+  const outils = Object.fromEntries((['mailloche', 'grenade'] as const).map((n) => {
+    const groupe = new THREE.Group()
+    const [outil, gant] = [trouver(modeles, n), trouver(modeles, `${n}-droite`)]
+    outil.material = gant.material = peau
+    groupe.add(outil, gant)
+    groupe.visible = false
+    camera.add(groupe)
+    return [n, { groupe, outil }] as const
+  })) as Record<'mailloche' | 'grenade', { groupe: THREE.Group; outil: THREE.Mesh }>
+  const envol = new THREE.Group()
+  const volees: THREE.Mesh[] = []
+  let geste: { nom: GesteDeMain; t: number } | null = null
   const main = new THREE.Group()
   const eclair = creerLueur()
   main.add(...Object.values(armes).map((a) => a.groupe), eclair)
   camera.add(main)
   // L'arme se dessine dans le tout premier dixième de la profondeur : elle ne s'enfonce jamais dans un mur, et garde sa taille.
   const gl = moteur.getContext()
-  main.traverse((o) => {
+  for (const g of [main, outils.mailloche.groupe, outils.grenade.groupe]) g.traverse((o) => {
     o.onBeforeRender = () => gl.depthRange(0, 0.1)
     o.onAfterRender = () => gl.depthRange(0, 1)
   })
   let [nom, sortie, tir, vise, marche, phase, rechargeEntiere, lacet, tangage]: [NomArme | null, number, number, number, number, number, number, number, number] = [null, 0, 9, 0, 0, 0, 0, 0, 0]
   const [hanche, mire, place] = // trois vecteurs de travail
     [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]
+  /** Rend vrai tant que la main droite est prise. */
+  function bouger(dt: number, finie: boolean): boolean {
+    if (geste) geste.t += dt
+    if (geste && (finie || geste.t >= dureeDuGeste(geste.nom))) geste = null
+    outils.mailloche.groupe.visible = geste !== null && geste.nom !== 'grenade'
+    outils.grenade.groupe.visible = geste?.nom === 'grenade'
+    if (!geste) return false
+    const { groupe, outil } = outils[geste.nom === 'grenade' ? 'grenade' : 'mailloche']
+    const { place: ou, tourne: angles } = poserMain(geste.nom, geste.t)
+    groupe.position.set(...ou)
+    groupe.rotation.set(...angles)
+    outil.visible = geste.nom !== 'grenade' || geste.t < LACHER
+    return true
+  }
   return {
+    /** Les grenades en vol : à mettre dans la scène, pas devant l'œil. */
+    envol,
+    /** Un coup de mailloche : sur le gong elle rebondit, ailleurs elle traverse. */
+    frapper(touche: string | null) {
+      geste = { nom: touche === 'gong' ? 'gong' : 'coup', t: 0 }
+    },
+    /** Le cordon d'une grenade est tiré : elle quitte la main une demi-seconde après. */
+    degoupiller() {
+      geste = { nom: 'grenade', t: 0 }
+    },
+    voler(grenades: readonly GrenadeEnVol[]) {
+      while (volees.length < grenades.length) {
+        const m = new THREE.Mesh(outils.grenade.outil.geometry, peau)
+        m.scale.copy(outils.grenade.outil.scale)
+        envol.add(m)
+        volees.push(m)
+      }
+      for (const [i, m] of volees.entries()) {
+        const g = grenades[i]
+        m.visible = g !== undefined
+        if (g) [m.position.set(...g.position), m.quaternion.set(...g.rotation)]
+      }
+    },
     /** Un coup part. */
     tirer() {
       tir = 0
       eclair.material.rotation = Math.random() * 7
     },
     ranger() {
-      ;[nom, tir, rechargeEntiere] = [null, 9, 0]
+      ;[nom, tir, rechargeEntiere, geste] = [null, 9, 0, null]
     },
     image({ avant, etat, part, vue, ecoule: dt, mains }: ImageDuJeu) {
       const { portees, enMain, recharge, vise: visee } = etat.arme
@@ -139,7 +191,8 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
       const tenue = TENUE[nom]
       // Le jeu ne compte plus le temps après la mort : l'éclair s'éteint et l'arme disparaît tout de suite.
       tir = etat.finie ? 9 : tir + dt
-      if (!mains) sortie = 0 // elle sera sortie quand l'ouverture finira
+      const prise = bouger(dt, etat.finie)
+      if (prise || !mains) sortie = 0 // elle sera sortie quand l'ouverture ou le geste finira
       sortie = etat.finie ? 0 : Math.min(1, sortie + dt / LEVER)
       // Le geste suit la durée de la partie : la recharge finit quand la partie la finit, quelle qu'elle soit (« Mains sûres » la raccourcit).
       if (recharge <= 0) rechargeEntiere = 0
@@ -181,7 +234,7 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
       eclair.position.set(...arme.bouche).z -= tenue.eclair * 0.18
       eclair.scale.setScalar(tenue.eclair * (0.7 + 0.6 * (tir / DUREE_ECLAIR)))
       reglages.lampe.value = tenue.lueur * Math.max(0, 1 - tir / 0.07)
-      groupe.visible = mains && sortie > 0
+      groupe.visible = mains && !prise && sortie > 0
     },
   }
 }

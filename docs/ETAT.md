@@ -503,16 +503,16 @@ Hors du jeu :
 
 Issue #40, branche `claude/objets-3d-textures-fcb9e2`, fusionnée par l'assemblage dans `v1`. **Le décor et les armes sont dans le jeu depuis la nuit du 2026-12-26.**
 
-**Fait, tout le quartier, ce qui y change et les trois armes** : 106 fiches, 154 modèles figés posés 2932 fois, 18 modèles qui changent en jeu, trois armes et les mains qui les tiennent, 21 matières, tout fabriqué par script. Page `objets.html`, le catalogue, ouverte par `Lancer Objets.cmd` (port 4186) : elle montre les mêmes modules que le jeu.
+**Fait, tout le quartier, ce qui y change et les trois armes** : 128 fiches, 205 modèles figés posés 3351 fois, 20 modèles qui changent en jeu, trois armes, la mailloche, la grenade et les mains qui les tiennent, 21 matières, tout fabriqué par script. Page `objets.html`, le catalogue, ouverte par `Lancer Objets.cmd` (port 4186) : elle montre les mêmes modules que le jeu.
 
-- **Dans le jeu** : une seule entrée, `src/objets/brancher.ts`, qui suit le contrat de `src/jeu/modules.ts`. Derrière : `quartier.ts` (le lieu, sa lumière cuite, le ciel, l'eau, la pluie, les reflets), `mobiles.ts` (barricades et cadres, cassables, bidons, munitions, panier), `enMain.ts` (les armes). Tout suit l'état de la partie ; les durées de recharge sont les siennes.
+- **Dans le jeu** : une seule entrée, `src/objets/brancher.ts`, qui suit le contrat de `src/jeu/modules.ts`. Derrière : `quartier.ts` (le lieu, sa lumière cuite, le ciel, l'eau, la pluie, les reflets), `mobiles.ts` (barricades et cadres, cassables, bidons, munitions, panier, gong), `enMain.ts` (les armes, les gestes de la mailloche et de la grenade), `glb.ts` (lit les modèles tassés). Tout suit l'état de la partie ; les durées de recharge sont les siennes.
 - Les goules prennent les mêmes images par `chargerCommun(moteur)`. `qualite.reduite = true` allège l'image pour une carte graphique lente.
 - Liste de référence : `OBJETS_3D.md`. Mode d'emploi du porteur : `MODE_D_EMPLOI_OBJETS.md`. Sources : `recherche/objets-epoque-canton.md`. Chiffres : `recherche/mesures-objets.md`.
 - **Style commun à tout le jeu** (demandé par le porteur le 2026-12-26 : les personnages ne collaient pas aux objets) : un fichier de réglages, `src/style/style.json`, une matière, un contrôle, une notice, `STYLE.md`. Cette session seule les modifie. Relu : FAIL le 2026-12-26 (normales nulles acceptées, vêtement droit refusé), corrigé ensuite ; décor et armes : PASS le même jour, sur `2c5a683`.
-- **Lumière des salles, relue par un sceptique neuf** : FAIL le 2026-12-26 sur `61a06b1` (un tir près d'un mur blanchissait l'écran d'une salle ; l'œil se refermait contre un mur), corrigé dans la livraison des gravats, sans nouvelle relecture ; `src/style/oeil.test.ts` garde le second. Reste chez l'assemblage : mailloche, poulie et gong de secours (`src/jeu/affichage.ts`) ne suivent pas l'œil.
+- **Lumière des salles, relue par un sceptique neuf** : FAIL le 2026-12-26 sur `61a06b1` (un tir près d'un mur blanchissait l'écran d'une salle ; l'œil se refermait contre un mur), corrigé dans la livraison des gravats. **Relue de nouveau : FAIL** sur `5cdddcd` (un tir en salle sombre allumait des carreaux verts et roses ; l'œil se refermait encore dans les coins ; deux toits crevés au-dessus du grand escalier, débris invisibles), corrigé dans la livraison suivante, sans nouvelle relecture ; `src/style/oeil.test.ts` garde les murs et les coins. Reste chez l'assemblage : la poulie de secours (`src/jeu/affichage.ts`) ne suit pas l'œil.
 - **Module du jeu, relu par un sceptique neuf** : FAIL le 2026-12-26 sur `afd59de` (armes visibles pendant l'ouverture ; décor laissé dans la scène par un chargement raté), corrigé dans `ccbf6fa` et vérifié par lui. Ses mineurs visibles en jeu (trous de balle en l'air, éclair figé à la mort) : `bd60b0b`, sans nouvelle relecture ; `src/objets/brancher.test.ts` les garde. Restent, côté assemblage : un module arrivé après le délai de chargement, ou débranché en pleine partie, laisse ses objets dans la scène.
 - Scripts : `outils/blender/style/` (commun à tout le jeu ; `matieres.py` fabrique les images) et `outils/blender/decor/` : `fabriquer.py` (modèles, poses, lumière), `fabriquer_mobiles.py`, `fabriquer_armes.py`, `fabriquer_mains.py`, puis `lister.py` (recopie les fiches dans `OBJETS_3D.md`).
-- Rien n'est posé à la main dans Blender : `quartier.py` lit une copie du plan (`quartier.json`, carte E4 à `8926c52`) et place tout. La carte change : recopier le plan, relancer `fabriquer.py` (douze minutes, presque tout pour la lumière).
+- Rien n'est posé à la main dans Blender : `quartier.py` lit une copie du plan (`quartier.json`, carte des vrais escaliers, `d66ca9f`) et place tout. La carte change : recopier le plan, relancer `fabriquer.py` (vingt minutes, presque tout pour la lumière).
 - Pour la carte : `emplacements.json`, la place de chaque objet solide sans bloc. Un test garde 2,5 m libres autour des entrées.
 
 **Avis du porteur, 2026-12-25** : il adore le style et l'ambiance ; destruction et usure au maximum ; verdure par zones (il a dit « peut-être voir » ; retenu par moi) ; objets d'après la Chine des années 50 (`DECISIONS.md`).
@@ -528,14 +528,19 @@ Issue #40, branche `claude/objets-3d-textures-fcb9e2`, fusionnée par l'assembla
 7. Armes, sans marque gravée : un pistolet Type 54, un Type 56, et un fusil de chasse à deux canons côte à côte. Ce dernier remplace le fusil à pompe : choix du porteur, le 2026-12-26 (« fusil de chasse à deux canons, ou autre arme chinoise d'epoque si c'est plus logique »), transmis par la session du son.
 8. Style commun : quatre matières de plus (peau, plaques, coton, cheveux) ; un corps vu de près a 6 000 à 12 000 triangles, 2 000 à 3 500 au-delà de 8 m ; ce qui bouge prend la lumière du lieu dans une image de sondes, une par mètre.
 9. Le panier attend au calme sur une caisse, à hauteur de main ; quand la vague arrive, il remonte à la grue et s'en va par le câble, puis revient. La commande livrée se voit dedans.
-10. Un cadre orange reste toujours visible à chaque emplacement ; la barricade abattue tombe et disparaît, un cassable laisse ses débris. Les boîtes de munitions sont kaki, pas orange : l'orange ne dit que cadres, bidons et panier.
+10. Un cadre de vieilles poutres reste visible à chaque emplacement. Il n'est plus orange (porteur, 2026-12-26 : « plutôt que les murs orange […] juste en blanc transparent ») ; la matière « blanc transparent » d'un objet à poser est prête (`creerFantome`, `matiere.ts`), l'assemblage la branche. La barricade abattue tombe et disparaît, un cassable laisse ses débris. Les boîtes de munitions sont kaki, pas orange : l'orange ne dit que bidons et panier.
 11. Le joueur a des gants de travail en coton et les manches d'une veste bleue. `HISTOIRE.md` n'en dit rien ; le porteur peut les refuser sans rien changer d'autre.
 12. Gardés du premier lot : panier au câble, souffle venu de l'est, ligne de crue à 1,1 m, mât de levage en bambou.
-13. Rien ne manque sans raison (avis du porteur sur la V1 : « il manque un mur, mais il est passé où le mur ? ») : sous chaque toit crevé sa charpente et ses tuiles, dans huit grandes baies un bout de mur effondré avec ses briques, dans neuf autres un battant arraché, au pied des murs leur enduit (`decombres`, dans `quartier.py`).
+13. Rien ne manque sans raison (avis du porteur sur la V1 : « il manque un mur, mais il est passé où le mur ? ») : sous chaque toit crevé sa charpente et ses tuiles, dans huit grandes baies un bout de mur effondré avec ses briques, dans douze autres un battant arraché, au pied des murs leur enduit (`decombres`, dans `quartier.py`).
+14. Chaque pièce dit ce qu'elle était (avis du porteur : « ça manque d'âme ») : lits et berceaux, tables et chaises, nattes et marchandises de vendeurs, déchets propres à chaque lieu poussés contre les murs, enseignes et avis peints. Et ce que d'anciens sonneurs ont laissé : couchages, comptes de nuits, plan de tour, flèches vers le gong (`objets_vie.py`, `papiers.py`).
+15. Les affiches illustrées dessinées par script sont retirées : le porteur les juge « pas du tout dans le look de l'époque ». Il génère les images avec les textes de `outils/blender/decor/affiches/PROMPTS.md` ; les vieillir et les coller reste à faire.
+16. Escaliers de 2,6 m, ouverts dessous, à rambarde : granit au marché, bois aux logements, tube de fer à l'entrepôt. Sous chacun, ce que les gens y rangeaient. Pas de toit crevé au-dessus.
+17. Le gong du quai pend entre deux bittes d'amarrage ; la mailloche a une tête de bois cerclée de fer, un côté bourré de chiffon. La grenade suit le modèle vérifié d'`EPOQUE.md` ; son geste et son vol attendent la partie (`degoupiller`, `voler`, dans `enMain.ts`).
+18. Les modèles sont « tassés » : mêmes nombres, rangés autrement, 2,5 Mo de moins à télécharger. Un modèle tassé ne s'ouvre pas dans Blender ni dans une visionneuse ; `glb.py` sait l'écrire sans tasser.
 
 **Que le porteur peut juger** : tout l'aspect, avec les cinq questions du mode d'emploi. Sa liste « À revoir » suffit.
 
-**Mesuré** : 0,6 à 3,3 % d'images en retard avec trente goules en 1920 × 1080, machine au calme (seuil 5 %) ; 0,1 % en image allégée. Machine occupée par autre chose, le seuil n'est plus tenu. Jeu entier : environ 13,43 Mo compressés pour 15.
+**Mesuré** : 0,6 à 3,3 % d'images en retard avec trente goules en 1920 × 1080, machine au calme (seuil 5 %) ; 0,1 % en image allégée. Machine occupée par autre chose, le seuil n'est plus tenu. Jeu entier : 12,7 Mo compressés pour 15.
 
 **Vu à l'écran, module du jeu** : trois armes et leur visée, recharge, éclair, bidon posé, allumé, explosé, cloison, palissade et caisses qui tombent, barricade posée, abîmée, abattue, munitions, panier qui repart, fusil livré, trente goules, mort du joueur.
 
@@ -543,7 +548,7 @@ Issue #40, branche `claude/objets-3d-textures-fcb9e2`, fusionnée par l'assembla
 
 **Forme supposée, faute de photo** : le mot est sur chaque fiche. Le plus gros du mobilier d'intérieur est dans ce cas.
 
-**Reste à faire** : inscriptions chinoises (à faire relire).
+**Reste à faire** : les affiches du porteur ; faire relire les mots chinois (`MOTS`, `papiers.py`) par quelqu'un qui lit le chinois, avant toute publication.
 
 ## Mineurs de E1 laissés ouverts
 

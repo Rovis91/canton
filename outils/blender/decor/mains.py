@@ -1,4 +1,4 @@
-# Les mains du sonneur autour de chaque arme : gants de travail en coton tricoté, manches d'une veste de toile bleue. Même repère que armes.py.
+# Les mains du sonneur autour de chaque arme, et ce qu'elles seules tiennent (la mailloche, la grenade) : gants de travail en coton tricoté, manches d'une veste de toile bleue. Même repère que armes.py.
 #
 # Un doigt suit le tour de ce qu'il serre : `tour` donne un point à l'angle voulu autour d'une coupe du bois (0 = son bord A, 90 = le côté
 # droit, 180 = son bord B). Les os du dos de la main sont des tubes gras qui se recouvrent : de près, un gant.
@@ -121,6 +121,62 @@ def assaut_gauche(r):
     fut_gauche(r, FUT_A, -0.3450)
 
 
+# --- Ce que la main tient d'un bout à l'autre : la mailloche du gong et la grenade. Repère : le manche est vertical, la tête en haut -------------
+def rond(ray, y0, y1):
+    return [((-ray, y0), (ray, y0), ray), ((-ray, y1), (ray, y1), ray)]
+
+
+def poing(r, ray, y, coude):
+    """La main droite fermée sur un manche rond : quatre doigts qui en font le tour, le pouce par-dessus."""
+    main(r, serrer(rond(ray, y - 0.2, y + 0.2), 1, [y + d for d in (0.033, 0.012, -0.009, -0.029)], (100, 55, 10, -35, -80, -120)),
+         [(-0.0020, y + 0.0060, ray + 0.030), (-ray - 0.004, y + 0.026, ray + 0.010), (-ray - 0.013, y + 0.040, -0.006), (-ray + 0.002, y + 0.042, -ray - 0.018)],
+         (0.0130, y - 0.026, ray + 0.060), coude, (ray + 0.010, y - 0.006, ray + 0.022))
+    # la paume, pleine, entre le manche et les os du dos de la main
+    r.avec(**GANT).tube([(0.004, y + 0.036, ray + 0.012), (0.006, y + 0.012, ray + 0.016), (0.008, y - 0.014, ray + 0.020), (0.010, y - 0.034, ray + 0.026)], [0.012, 0.0165, 0.0170, 0.0130], 10, bouts=True)
+
+
+def mailloche_droite(r):
+    poing(r, 0.0165, 0.0, (0.1500, -0.2600, 0.4000))
+
+
+def grenade_droite(r):
+    poing(r, 0.0165, -0.055, (0.1400, -0.3000, 0.4100))
+
+
+def mailloche(r):
+    """La mailloche du sonneur : un manche de gaïac de cinquante centimètres, une tête de bois cerclée de fer, un côté bourré de chiffon pour le gong."""
+    b = r.avec(mat='bois', teinte='noyer', ton=0.40)
+    b.tube([(0, y, 0) for y in (-0.113, -0.104, -0.092, -0.080, 0.0, 0.14, 0.30)], [0.015, 0.0195, 0.0185, 0.0155, 0.0160, 0.0150, 0.0165], 12, bouts=True)
+    for k in range(9):                                       # la prise : une tresse de chanvre, noircie par la main
+        y = -0.062 + 0.0135 * k
+        r.avec(mat='ecorce', teinte='corde', ton=0.24 + 0.05 * (k % 2)).tour([(0.0160, y - 0.0068), (0.0186, y - 0.003), (0.0186, y + 0.003), (0.0160, y + 0.0068)], 12)
+    t = r.place(0, 0.345, 0, rx=90)                          # la tête, en travers : son axe suit z, la face qui frappe vers -z
+    t.avec(mat='bois', teinte='noyer', ton=0.30).tour([(0.0, -0.085), (0.044, -0.085), (0.050, -0.078), (0.054, -0.02), (0.054, 0.03)], 18)
+    for y in (-0.066, 0.004):
+        t.avec(mat='acier', teinte='charbon', ton=0.40).tour([(0.0535, y), (0.0565, y + 0.001), (0.0565, y + 0.019), (0.0535, y + 0.020)], 18)
+    t.avec(mat='coton', teinte='coton-ecru', ton=0.26).tour([(0.054, 0.028), (0.061, 0.040), (0.063, 0.060), (0.056, 0.079), (0.036, 0.091), (0.0, 0.095)], 18)
+    for k in range(3):                                       # le chiffon est ficelé
+        y = 0.034 + 0.011 * k
+        t.avec(mat='ecorce', teinte='corde', ton=0.34).tour([(0.0585 + 0.0008 * k, y - 0.0035), (0.0635, y), (0.0585 + 0.0008 * k, y + 0.0035)], 18)
+    for a in range(4):                                       # les plis noués par-dessus
+        q = t.place(0, 0, 0, ry=90 * a + 20)
+        q.avec(mat='coton', teinte='coton-ecru', ton=0.18).tube([(0.0, 0.0955, 0.0), (0.034, 0.0925, 0.004), (0.057, 0.078, 0.002), (0.0635, 0.056, -0.004)], 0.0032, 4)
+    b.avec(ton=0.55).place(0, 0.398, 0).tour([(0.0125, -0.004), (0.0120, 0.006), (0.0, 0.0085)], 10)      # le bout du manche, coincé d'une cale
+
+
+def grenade(r):
+    """La grenade à manche, 25 cm (docs/EPOQUE.md, D7) : tête de tôle repeinte, manche de bois creux, capuchon, cordon refait en chanvre."""
+    f = r.avec(mat='acier', teinte='charbon')
+    f.avec(ton=0.42).tour([(0.0170, 0.037), (0.0190, 0.041), (0.0245, 0.046), (0.0250, 0.050)], 20)
+    f.avec(ton=0.50).tour([(0.0250, 0.050), (0.0250, 0.112)], 20)
+    f.avec(ton=0.38).tour([(0.0250, 0.112), (0.0262, 0.1135), (0.0262, 0.1165), (0.0240, 0.119), (0.0225, 0.1235), (0.0, 0.125)], 20)
+    f.avec(mat='rouille', teinte='brut', ton=0.45).tour([(0.0252, 0.0555), (0.0256, 0.057), (0.0252, 0.0585)], 20)
+    b = r.avec(mat='bois', teinte='noyer', ton=0.48)
+    b.tube([(0, y, 0) for y in (-0.106, -0.095, -0.055, 0.0, 0.039)], [0.0150, 0.0158, 0.0165, 0.0160, 0.0172], 14)
+    r.avec(mat='acier', teinte='acier', ton=0.36).tour([(0.0, -0.125), (0.0135, -0.125), (0.0160, -0.122), (0.0162, -0.107), (0.0150, -0.105)], 14)
+    r.avec(mat='ecorce', teinte='corde', ton=0.5).tube([(0.010, -0.124, 0.004), (0.016, -0.137, 0.007), (0.013, -0.152, 0.002), (0.017, -0.166, 0.006)], 0.0018, 5)
+
+
 def objet(nom, f):
     def fabriquer(d):
         o = Objet(nom, d, usure=NEUF)
@@ -129,7 +185,7 @@ def objet(nom, f):
     return fabriquer
 
 
-OBJETS = {n.replace('_', '-'): objet(n, globals()[n]) for n in ('pistolet_droite', 'pistolet_gauche', 'chasse_droite', 'chasse_gauche', 'assaut_droite', 'assaut_gauche')}
+OBJETS = {n.replace('_', '-'): objet(n, globals()[n]) for n in ('pistolet_droite', 'pistolet_gauche', 'chasse_droite', 'chasse_gauche', 'assaut_droite', 'assaut_gauche', 'mailloche_droite', 'mailloche', 'grenade_droite', 'grenade')}
 
 
 # Pour l'aperçu seulement : l'arme et ses deux mains.

@@ -14,18 +14,24 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
   // Le décor est celui de Xiguan ; ailleurs (l'arène d'essai), seules les armes sont habillées.
   if (decor.nom !== 'Xiguan') {
     const main = await creerArmeEnMain(moteur, camera)
-    return { remplace: ['arme'], image: (i) => main.image(i), evenement: (e) => e.type === 'tir' && main.tirer(), nouvellePartie: main.ranger }
+    return {
+      remplace: ['arme', 'mailloche'],
+      image: (i) => main.image(i),
+      evenement: (e) => (e.type === 'tir' ? main.tirer() : e.type === 'corpsACorps' && main.frapper(e.touche)),
+      nouvellePartie: main.ranger,
+    }
   }
   // Tout se monte à part et n'entre dans la scène qu'à la fin : un chargement raté n'y laisse rien.
   const lieu = new Group()
   const [quartier, mobiles, main] = await Promise.all([creerQuartier(moteur, lieu), creerMobiles(moteur, lieu, decor), creerArmeEnMain(moteur, camera)])
   const effets = creerEffets(moteur, lieu, quartier.jour)
+  lieu.add(main.envol)
   const { x, z, pieds = 0 } = decor.depart
   quartier.photographier(camera.position.clone().set(x, pieds + 1.8, z), true)
   scene.add(lieu)
   await moteur.compileAsync(lieu, camera)
   return {
-    remplace: ['blocs', 'lumiere', 'cassables', 'barricades', 'bidons', 'boites', 'marques', 'arme'],
+    remplace: ['blocs', 'lumiere', 'cassables', 'barricades', 'bidons', 'boites', 'marques', 'arme', 'mailloche', 'gong'],
     image(i) {
       main.image(i)
       mobiles.image(i.etat, i.ecoule)
@@ -34,6 +40,8 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
     },
     evenement(e) {
       if (e.type === 'tir') main.tirer()
+      else if (e.type === 'corpsACorps') main.frapper(e.touche)
+      else if (e.type === 'gong') mobiles.sonner()
       else if (e.type === 'impact') effets.impact(e.point, camera.position)
       else if (e.type === 'explosion') {
         mobiles.exploser(e.point, camera.position)

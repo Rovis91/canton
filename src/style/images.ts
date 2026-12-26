@@ -94,10 +94,12 @@ export function mesurerJour({ image, debut, nombre }: Sondes) {
   }
 }
 
-/** Le jour des neuf sondes voisines, au milieu du classement : contre un mur, celles de la rue ne comptent pas. */
+/** Le jour des quatre sondes les plus semblables à celle où l'on est, parmi ses neuf voisines : contre un mur ou dans un coin, celles de la rue ne comptent pas. */
 export function jourAutour(lire: (i: number, j: number) => number, i: number, j: number, nx: number, nz: number) {
   const borne = (v: number, haut: number) => Math.min(haut, Math.max(0, v))
   const neuf: number[] = []
   for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) neuf.push(lire(borne(i + a, nx - 1), borne(j + b, nz - 1)))
-  return neuf.sort((a, b) => a - b)[4]!
+  const ici = Math.log(neuf[4]! + 1e-3)
+  const ecart = (v: number) => Math.abs(Math.log(v + 1e-3) - ici)
+  return neuf.sort((a, b) => ecart(a) - ecart(b)).slice(0, 4).sort((a, b) => a - b)[1]!
 }

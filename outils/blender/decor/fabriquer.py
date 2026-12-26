@@ -27,7 +27,7 @@ RACINE = os.path.normpath(os.path.join(ICI, '..', '..', '..', 'src', 'objets'))
 D = option('--destruction', 0.9)
 TAILLE, PASSES = option('--lumiere', LUMIERE['image']['taille']), option('--passes', LUMIERE['image']['passes'])
 SORTIE = option('--sortie', os.path.join(RACINE, 'modeles'))
-MODULES = [importlib.import_module(m) for m in ('objets', 'batiments', 'objets_rue', 'objets_maison', 'objets_ruine')]
+MODULES = [importlib.import_module(m) for m in ('objets', 'batiments', 'objets_rue', 'objets_maison', 'objets_ruine', 'objets_vie')]
 FABRIQUES = {nom: f for m in MODULES for nom, f in m.OBJETS.items()}
 FICHES = [f for m in MODULES for f in m.FICHES if not set(f['modeles']) & set(MOBILES)]      # ce qui bouge a les siennes : mobiles.py
 PAS, PAS_UV = 1 / 1024, 1 / 512
@@ -263,7 +263,7 @@ def principal():
     glb = os.path.join(SORTIE, 'quartier.glb')
     taille = lambda nom: np.array(plis[nom][1], np.float32)
     # Le repère glTF part du haut de l'image : le second nombre de lumière est retourné ici, une fois pour toutes.
-    n = ecrire(glb, {nom: {'P': t['P'], 'uv': t['uv'], 'lum': np.array((0, 1)) + t['lum'] / taille(nom) * (1, -1), 'mat': t['mat'], 'col': t['col']} for nom, t in tables.items()}, PAS, PAS_UV, pas_lum=32)  # un quinzième de point de l'image de lumière
+    n = ecrire(glb, {nom: {'P': t['P'], 'uv': t['uv'], 'lum': np.array((0, 1)) + t['lum'] / taille(nom) * (1, -1), 'mat': t['mat'], 'col': t['col']} for nom, t in tables.items()}, PAS, PAS_UV, pas_lum=32, tasse=True)  # un quinzième de point de l'image de lumière
     rang = {nom: i for i, nom in enumerate(noms)}
     r4 = lambda v: round(float(v), 4)
     donnees = {

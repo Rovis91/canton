@@ -64,7 +64,7 @@
     "gain": 1.55,
     "contraste": 0.3,
     "rayons": 0.16,
-    "oeil": { "jour": 0.5, "force": 0.55, "plus": 3.6, "ombre": 1.4, "clair": 0.5 },
+    "oeil": { "jour": 0.5, "force": 0.84, "plus": 10, "ombre": 1.4, "clair": 0.5 },
     "etalonnage": {
       "saturation": [0.96, 0.62],
       "ombre": [0.72, 1.06, 0.86],
