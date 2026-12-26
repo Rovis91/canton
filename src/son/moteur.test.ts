@@ -405,7 +405,9 @@ test('à la mort, le monde passe par le filtre sourd ; ce qui est dans la tête 
   expect([clair.gain.value, sourd.gain.value]).toEqual([1, 0])
   moteur.etouffer(true)
   expect(clair.gain.value).toBe(0)
-  expect(sourd.gain.value).toBeGreaterThan(1)
+  // Jamais plus fort qu'avant : il couvrirait le coup et le cri du joueur.
+  expect(sourd.gain.value).toBeGreaterThan(0)
+  expect(sourd.gain.value).toBeLessThan(1)
   moteur.etouffer(false)
   expect([clair.gain.value, sourd.gain.value]).toEqual([1, 0])
 })

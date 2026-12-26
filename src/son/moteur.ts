@@ -323,10 +323,10 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
     /** Un danger que le moteur ne joue pas lui-même : le silence qui amène un bruit rare repart de zéro. */
     danger: () => rares.danger(contexte.currentTime),
 
-    /** Le monde s'étouffe, comme quand on perd connaissance, ou redevient clair. Plus fort, sans quoi il disparaîtrait avec ses aigus. */
+    /** Le monde s'étouffe, comme quand on perd connaissance, ou redevient clair. Plus faible aussi : les cris sont graves, le filtre seul ne les baisserait pas. */
     etouffer(oui: boolean) {
       vers(clair.gain, oui ? 0 : 1, 0.05)
-      vers(sourd.gain, oui ? 3.2 : 0, 0.05)
+      vers(sourd.gain, oui ? 0.6 : 0, 0.05)
     },
 
     /** Tout se tait : le fond, et chaque bruit en cours. */

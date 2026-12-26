@@ -6,6 +6,8 @@ import type { Evenement } from '../partie/partie.ts'
 import { CHOIX_DU_JEU, creerSuivi } from './jeu.ts'
 import { creerMoteur, type Moteur } from './moteur.ts'
 
+/** Millisecondes laissées à ce qui s'éteint avant de suspendre : ce reste sortirait en claquant à la partie suivante. */
+const EXTINCTION = 300
 /** Secondes entre la victoire et le silence : le gong s'entend jusqu'au bout. Mort, le silence vient avec l'écran de fin. */
 const DERNIER_GONG = 5.5
 
@@ -32,14 +34,16 @@ export async function brancher({ decor }: { decor: Decor }) {
 
   function seTaire() {
     clearTimeout(adieu)
-    adieu = undefined
     moteur!.taire()
-    tourner(false)
+    adieu = setTimeout(() => {
+      adieu = undefined
+      tourner(false)
+    }, EXTINCTION)
   }
 
   function suivre({ etat, vue, ecoule, mains }: ImageDuJeu) {
     if (!moteur) return
-    // Le pas où le joueur meurt n'a plus de durée, mais il a ses événements.
+    // Une image sans durée peut encore porter des événements.
     if (suivi && (attente.length || (ecoule > 0 && !enPause))) {
       // Les mains quittent aussi l'image pendant un coup de mailloche : au câble, la partie n'a pas commencé.
       suivi.pas({ ...etat, evenements: attente }, decor, vue.lacet, !mains && etat.pas === 0)

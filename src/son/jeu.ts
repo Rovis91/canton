@@ -146,10 +146,10 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
         moteur.etouffer(true)
         moteur.jouer('joueur-mort')
         moteur.jouer('joueur-chute', { dans: MORT.auSol })
-        // Celle qui est sur lui, sourde et plus grave, par-dessus son corps.
+        // Celle qui est sur lui, sourde et plus grave, aussi forte que son corps malgré l'étouffement.
         const loin = ({ x: ex, z: ez }: EtatEnnemi) => Math.hypot(ex - x, ez - z)
         const elle = etat.ennemis.toSorted((a, b) => loin(a) - loin(b))[0]
-        if (elle) moteur.jouer('goule-attaque', { ...depuis(elle.x, elle.pieds, elle.z), vitesse: 0.85, dans: MORT.auSol + 0.1 })
+        if (elle) moteur.jouer('goule-attaque', { ...depuis(elle.x, elle.pieds, elle.z), vitesse: 0.85, plus: 11, dans: MORT.auSol + 0.1 })
       }
 
       // Le rechargement dure ce que la partie dit (« Mains sûres »), et se tait si l'arme change de main.

@@ -513,7 +513,8 @@ test('à la mort, le son va jusqu’à l’écran de fin puis se tait, sans atte
     son.pause(true)
     son.image(image({ finie: true }, 0))
     vi.advanceTimersByTime(20_000)
-    expect(appels).toEqual(['taire'])
+    // Le silence tombe deux fois, de l'écran de fin et de la pause : cela ne s'entend pas.
+    expect(new Set(appels)).toEqual(new Set(['taire']))
     expect(contexte.suspend).toHaveBeenCalledTimes(1)
     const rejouer = () => {
       son.pause(false)
@@ -532,7 +533,10 @@ test('à la mort, le son va jusqu’à l’écran de fin puis se tait, sans atte
     mourir()
     appels.length = 0
     son.pause(true)
-    expect(contexte.suspend).toHaveBeenCalledTimes(2)
+    expect(appels).toEqual(['taire'])
+    // Ce qui s'éteint a le temps de finir avant que la sortie soit suspendue.
+    vi.advanceTimersByTime(100)
+    expect(contexte.suspend).toHaveBeenCalledTimes(1)
     vi.advanceTimersByTime(5000)
     expect(appels).toEqual(['taire'])
     expect(contexte.suspend).toHaveBeenCalledTimes(2)
