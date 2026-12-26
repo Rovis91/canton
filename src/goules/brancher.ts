@@ -7,11 +7,12 @@ import { clone as copier } from 'three/addons/utils/SkeletonUtils.js'
 import type { ImageDuJeu, Module, Socle } from '../jeu/modules.ts'
 import { chargerCommun } from '../objets/quartier.ts'
 import type { TypeEnnemi } from '../partie/ennemis.ts'
+import { MAX_ENNEMIS } from '../partie/navigation.ts'
 import type { Etat, Evenement } from '../partie/partie.ts'
 import { chargerLumiere } from '../style/images.ts'
 import { creerMatiere, creerOmbre } from '../style/matiere.ts'
 import { creerChute, decrireChute, osAuRepos, preparerChute, type Chute, type Description, type Pose, type Triplet } from './chute.ts'
-import { allure, type Allure } from './jeu.ts'
+import { allure, choisir, type Allure } from './jeu.ts'
 import urlBase from './modeles/goule-base.glb?url'
 import urlCreuxBase from './modeles/goule-base.webp'
 import urlBaseLoin from './modeles/goule-base-loin.glb?url'
@@ -21,8 +22,8 @@ import urlCreuxBrute from './modeles/goule-brute.webp'
 import urlBruteLoin from './modeles/goule-brute-loin.glb?url'
 import urlCreuxBruteLoin from './modeles/goule-brute-loin.webp'
 
-/** Corps gardés par type, vivants et morts ensemble : trente goules au plus sont debout (spec E2). */
-const RESERVE: Record<TypeEnnemi, number> = { goule: 40, brute: 12 }
+/** Corps gardés par type, vivants et morts ensemble : trente ennemis au plus sont debout, et une vague peut n'avoir que des brutes ; dix morts restent au sol. */
+const RESERVE = MAX_ENNEMIS + 10
 type Fichiers = [modele: string, creux: string]
 const FICHIERS: Record<TypeEnnemi, { pres: Fichiers; loin: Fichiers }> = {
   goule: { pres: [urlBase, urlCreuxBase], loin: [urlBaseLoin, urlCreuxBaseLoin] },
@@ -120,8 +121,8 @@ export async function brancher({ scene, camera, moteur }: Socle): Promise<Module
   const commun = chargerCommun(moteur)
   const [goule, brute] = await Promise.all([lire(FICHIERS.goule, commun), lire(FICHIERS.brute, commun), preparerChute()])
   const reserves: Record<TypeEnnemi, Corps[]> = {
-    goule: Array.from({ length: RESERVE.goule }, () => creerCorps(goule)),
-    brute: Array.from({ length: RESERVE.brute }, () => creerCorps(brute)),
+    goule: Array.from({ length: RESERVE }, () => creerCorps(goule)),
+    brute: Array.from({ length: RESERVE }, () => creerCorps(brute)),
   }
   const tous = [...reserves.goule, ...reserves.brute]
   for (const { racine } of tous) scene.add(racine)
@@ -151,12 +152,13 @@ export async function brancher({ scene, camera, moteur }: Socle): Promise<Module
   }
 
   function prendre(type: TypeEnnemi, id: number): Corps {
-    let corps = reserves[type].find((c) => c.ennemi === null && !morts.includes(c))
-    if (!corps) {
-      // Trente debout au plus par type : s'il n'y a plus de corps libre, c'est qu'un mort en tient un.
-      corps = morts.splice(morts.findIndex((c) => reserves[type].includes(c)), 1)[0]!
-      liberer(corps)
-    }
+    const corps = choisir(reserves[type], morts, () => {
+      const neuf = creerCorps(type === 'brute' ? brute : goule)
+      tous.push(neuf)
+      scene.add(neuf.racine)
+      return neuf
+    })
+    liberer(corps)
     corps.ennemi = id
     corps.allure = { vitesse: 0, immobile: 0 }
     corps.racine.visible = true
