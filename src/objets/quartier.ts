@@ -3,10 +3,10 @@
 // objets (affichage.ts) et le jeu (brancher.ts) s'en servent de la même façon. Sources : docs/recherche/objets-3d.md.
 // three 0.188, https://threejs.org/docs/pages/BatchedMesh.html
 import * as THREE from 'three'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { Quartier, Trio } from './donnees.ts'
 import urlLumiere from './modeles/lumiere.webp'
 import urlPapiers from './modeles/papiers.webp'
+import { ChargeurDeModeles } from './glb.ts'
 import urlQuartier from './modeles/quartier.glb?url'
 import urlSondes from './modeles/sondes.webp'
 import donneesQuartier from './modeles/quartier.json'
@@ -43,7 +43,7 @@ type Pose = [number, number, number, number, number, number, number, number, num
 
 /** scene : la scène, ou le groupe qui y entrera ; les reflets ne photographient que ce qu'il contient de fixe. */
 export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Object3D) {
-  const [{ couches, moyennes, sondes }, decor, lumiere, papiers] = await Promise.all([chargerCommun(moteur), new GLTFLoader().loadAsync(urlQuartier), chargerLumiere(urlLumiere), chargerPapiers(urlPapiers)])
+  const [{ couches, moyennes, sondes }, decor, lumiere, papiers] = await Promise.all([chargerCommun(moteur), new ChargeurDeModeles().loadAsync(urlQuartier), chargerLumiere(urlLumiere), chargerPapiers(urlPapiers)])
 
   // --- Le quartier : un lot pour tout, un second pour les papiers et les peintures murales ----------------------------------------------------------------------------------------------------
   const noms = Object.keys(QUARTIER.objets)

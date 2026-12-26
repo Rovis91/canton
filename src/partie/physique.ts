@@ -88,6 +88,8 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
   // Capsule témoin, 1 cm plus fine que celle du joueur : elle ne recoupe le décor que si le joueur y est entré.
   const temoin = new RAPIER.Capsule(DEMI_HAUTEUR - RAYON_JOUEUR, RAYON_JOUEUR - 0.01)
   let auSol = false
+  /** Pas de suite où il tombe sans descendre : coincé dans une fente plus étroite que lui, rien ne le porte et il ne tombe plus. */
+  let suspendu = 0
   const recoupe = (position: { x: number; y: number; z: number }) =>
     monde.intersectionWithShape(position, SANS_ROTATION, temoin, undefined, VOIT_OBSTACLES, capsule) !== null
   // « Au sol » : le corps, descendu tout droit, se pose à moins de 5 cm sur une surface où le contrôleur le retient.
@@ -132,8 +134,10 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
 
   return {
     deplacerJoueur(dx, dy, dz) {
-      const { cible } = viserJoueur(dx, dy, dz)
-      auSol = porte(cible)
+      const { depuis, cible } = viserJoueur(dx, dy, dz)
+      suspendu = dy < 0 && Math.abs(cible.y - depuis.y) < 1e-3 ? suspendu + 1 : 0
+      // Un dixième de seconde ainsi vaut un appui : il peut sauter pour en sortir.
+      auSol = porte(cible) || suspendu >= 6
       corps.setNextKinematicTranslation(cible)
       monde.step()
     },
@@ -149,6 +153,7 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
     placerJoueur(x, z, pieds = 0) {
       corps.setTranslation({ x, y: pieds + DEMI_HAUTEUR + ECART, z }, true)
       auSol = false
+      suspendu = 0
       monde.step()
     },
     joueurDansLeDecor() {

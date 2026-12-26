@@ -18,7 +18,7 @@ test('les touches tenues donnent les commandes du clavier', () => {
 })
 
 test('les chiffres du haut du clavier sont lus par position : la touche « 1 » a le rang 0, jusqu’à « 9 » pour les neuf articles du panier', () => {
-  expect(CHIFFRES).toEqual({ Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, Digit6: 5, Digit7: 6, Digit8: 7, Digit9: 8 })
+  expect(CHIFFRES).toEqual({ Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, Digit6: 5, Digit7: 6, Digit8: 7, Digit9: 8, Digit0: 9 })
 })
 
 test('une touche chiffre achète tant que la liste d’un point d’achat est affichée, et sinon change d’arme', () => {

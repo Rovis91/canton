@@ -13,6 +13,7 @@ export const NOMS: Record<NomArme | Article, string> = {
   cuirEpais: 'Cuir épais',
   bricoleur: 'Bricoleur',
   kit: 'Kit de barricade',
+  grenades: 'Grenades',
 }
 export const EFFETS: Record<Article, string> = {
   chasse: 'arrive chargé',
@@ -24,8 +25,9 @@ export const EFFETS: Record<Article, string> = {
   cuirEpais: 'plus de vie, pour toute la partie',
   bricoleur: 'barricades moins chères',
   kit: 'à poser dans un cadre orange',
+  grenades: 'par deux ; explose en 3 s',
 }
-export const PRODUITS: Record<Article, string> = { chasse: '獵槍', assaut: '突擊步槍', munitions: '彈藥', soins: '傷藥', armure: '護甲', mainsSures: '穩手', cuirEpais: '厚皮', bricoleur: '巧匠', kit: '路障木料' }
+export const PRODUITS: Record<Article, string> = { chasse: '獵槍', assaut: '突擊步槍', munitions: '彈藥', soins: '傷藥', armure: '護甲', mainsSures: '穩手', cuirEpais: '厚皮', bricoleur: '巧匠', kit: '路障木料', grenades: '手榴彈' }
 
 export const TOUCHES = [
   ['Z Q S D', 'marcher', '行走'],
@@ -36,6 +38,7 @@ export const TOUCHES = [
   ['R', 'recharger', '裝彈'],
   ['1 2 3, molette', 'changer d’arme', '換槍'],
   ['F', 'frapper', '揮槌'],
+  ['G', 'lancer une grenade', '投彈'],
   ['F, au gong', 'appeler la vague', '敲鑼'],
   ['E, à la grue', 'commander', '訂貨'],
   ['E, au cadre orange', 'poser une barricade', '設障'],

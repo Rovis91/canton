@@ -363,7 +363,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   })
   // Finie, elle s’en va : cachée, elle se rejouerait au retour de la pause.
   $('.annonce').addEventListener('animationend', () => $('.annonce').replaceChildren())
-  function dessinerJeu({ vie, vieMax, armure, argent, arme, kits, atouts, reserveDeGrenades }: Etat & { /** Absente tant que les grenades ne sont pas dans la partie (#67). */ reserveDeGrenades?: number }) {
+  function dessinerJeu({ vie, vieMax, armure, argent, arme, kits, atouts, reserveDeGrenades }: Etat) {
     const pleins = Math.ceil((vie / vieMax) * 10)
     siChange('batons', String(pleins), () => {
       $('.vie').innerHTML = batons(10, pleins, 72, 26)

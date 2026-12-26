@@ -87,7 +87,7 @@
   .menu .val u { padding: 0 4px; font-size: 46px; line-height: 60px; text-decoration: none; }
   .menu .ici .val u { color: #f08a4a; }
   .menu [aria-disabled="true"] { cursor: default; }
-  .touches li { display: grid; grid-template-columns: 330px 1fr 90px; align-items: center; height: 53px; border-bottom: 2px solid rgb(22 25 26 / .25); font-size: 31px; }
+  .touches li { display: grid; grid-template-columns: 330px 1fr 90px; align-items: center; height: 50px; border-bottom: 2px solid rgb(22 25 26 / .25); font-size: 31px; }
   .touches .main { font-size: 28px; }
 
   /* --- La commande : un vieux formulaire imprimé, rempli à la main --- */

@@ -38,6 +38,7 @@ Pour le relecteur : le mot dit-il bien la même chose que le français ? Est-il 
 | Articles | Cuir épais (plus de vie) | 厚皮 | |
 | Articles | Bricoleur | 巧匠 | |
 | Articles | Kit de barricade (des planches) | 路障木料 | |
+| Articles | Grenades | 手榴彈 | |
 | Sceaux en jeu | Mains sûres, Cuir épais, Bricoleur, en un caractère | 穩, 厚, 巧 | |
 | Touches | marcher | 行走 | |
 | Touches | courir | 奔跑 | |
@@ -47,6 +48,7 @@ Pour le relecteur : le mot dit-il bien la même chose que le français ? Est-il 
 | Touches | recharger | 裝彈 | |
 | Touches | changer d'arme | 換槍 | |
 | Touches | frapper (avec la mailloche du gong) | 揮槌 | |
+| Touches | lancer une grenade | 投彈 | |
 | Touches | appeler la vague, en frappant le gong | 敲鑼 | |
 | Touches | commander (des marchandises) | 訂貨 | |
 | Touches | poser une barricade | 設障 | |

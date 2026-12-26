@@ -320,9 +320,10 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
 
         // L'obscurité creuse les ombres sans jamais atteindre le noir ; feuilles et toiles laissent passer un peu de jour.
         float creuse = clarte * pow(min(clarte / 0.75, 1.0), ${f(SHADER.contraste)} * obscurite) * mix(1.35, 0.78, obscurite);
-        // Un éclair ne s'éclaircit pas avec l'œil : sans la division, un tir blanchirait toute une salle.
-        creuse += lampe * 0.55 / oeil / (1.0 + 0.10 * dot(vPos - cameraPosition, vPos - cameraPosition));
-        l *= creuse / clarte;
+        // Presque noir, l'image compressée n'a plus de teinte sûre : sans ce gris, un tir y allumait des carreaux verts et bleus.
+        l = mix(vec3(clarte), l, smoothstep(0.0, 0.03, clarte)) * creuse / clarte;
+        // Un éclair est blanc, et ne s'éclaircit pas avec l'œil : sans la division, un tir blanchirait toute une salle.
+        l += lampe * 0.55 / oeil / (1.0 + 0.10 * dot(vPos - cameraPosition, vPos - cameraPosition));
         l += ${vec3(LUMIERE.plancher)} * mix(1.6, 1.2, obscurite);
         vec3 image = c * l * ${f(SHADER.gain)};
 
@@ -371,6 +372,16 @@ export function creerOmbre() {
   ombre.renderOrder = 1
   return ombre
 }
+
+/** Un objet qu'on s'apprête à poser : sa forme seule, en blanc transparent, sans image (porteur, 2026-12-26). Les bords, vus de biais,
+ *  sont plus marqués. */
+export const creerFantome = () =>
+  new THREE.ShaderMaterial({
+    transparent: true,
+    uniforms: { force: { value: 0.34 } },
+    vertexShader: 'varying vec3 vPos; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); vPos = p.xyz; gl_Position = projectionMatrix * p; }',
+    fragmentShader: 'uniform float force; varying vec3 vPos; void main() { vec3 n = normalize(cross(dFdx(vPos), dFdy(vPos))); gl_FragColor = vec4(1.0, 1.0, 1.0, force * (0.75 + 0.9 * (1.0 - abs(dot(n, normalize(vPos)))))); }',
+  })
 
 /** Le canal : une eau sombre et lente, qui reflète la même photographie que les flaques et se perd dans la brume du large. */
 export const creerEau = (couches: THREE.DataArrayTexture, brume: THREE.Color) =>

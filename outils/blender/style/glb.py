@@ -1,4 +1,4 @@
-# Écrit des modèles dans un GLB compact, lisible tel quel par GLTFLoader (extension KHR_mesh_quantization, permise par le format).
+# Écrit des modèles dans un GLB compact, lisible tel quel par GLTFLoader (extension KHR_mesh_quantization, permise par le format), sauf s'il est tassé.
 # https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_mesh_quantization
 #   POSITION    entiers courts, multiples de `pas` mètres (l'échelle du nœud les remet en mètres)
 #   TEXCOORD_0  entiers courts, multiples de `pas_uv` mètres : la matière
@@ -9,9 +9,10 @@ import json, struct
 import numpy as np
 
 
-def ecrire(chemin, modeles, pas, pas_uv, extras=None, pas_lum=1):
+def ecrire(chemin, modeles, pas, pas_uv, extras=None, pas_lum=1, tasse=False):
     """modeles : nom → dict(P, uv, lum, mat, col), des tableaux d'un rang par coin de triangle. Rend le nombre de sommets.
-    pas_lum : TEXCOORD_1 en multiples de tant de 65 535es ; plus grossier, le fichier se compresse mieux."""
+    pas_lum : TEXCOORD_1 en multiples de tant de 65 535es ; plus grossier, le fichier se compresse mieux.
+    tasse : voir tasser ; le fichier ne se lit alors que par src/objets/glb.ts."""
     morceaux, vues, acces, mailles, noeuds, taille, sommets = [], [], [], [], [], 0, 0
 
     def ajouter(t, cible, pas_octets=None):
@@ -56,4 +57,34 @@ def ecrire(chemin, modeles, pas, pas_uv, extras=None, pas_lum=1):
     corps = b''.join(morceaux)
     with open(chemin, 'wb') as f:
         f.write(struct.pack('<4sII', b'glTF', 2, 28 + len(entete) + len(corps)) + struct.pack('<I4s', len(entete), b'JSON') + entete + struct.pack('<I4s', len(corps), b'BIN\0') + corps)
+    if tasse:
+        tasser(chemin)
     return sommets
+
+
+def tasser(chemin):
+    """Range autrement les nombres d'un fichier d'ecrire, sans rien perdre : l'écart au sommet d'avant (en zigzag, pour qu'un petit écart négatif
+    reste petit), puis tous les octets de même rang ensemble. La compression du serveur en gagne plus de la moitié. Défait par src/objets/glb.ts."""
+    b = open(chemin, 'rb').read()
+    n = struct.unpack('<I', b[12:16])[0]
+    entete, d = json.loads(b[20:20 + n]), bytearray(b[28 + n:])
+    if entete['asset'].get('extras', {}).get('tasse'):
+        return
+    for a in entete['accessors']:
+        t = {5121: 'u1', 5122: '<u2', 5123: '<u2'}.get(a['componentType'])
+        if not t:
+            continue
+        v, o = entete['bufferViews'][a['bufferView']], np.dtype(t).itemsize
+        k = v.get('byteStride', o * {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[a['type']]) // o
+        x = np.frombuffer(d, t, a['count'] * k, v['byteOffset']).reshape(-1, k)
+        e = np.diff(x, axis=0, prepend=np.zeros((1, k), t)).astype(t)
+        if o == 2:
+            i = e.view('<i2').astype(np.int32)
+            e = ((i << 1) ^ (i >> 15)).astype('<u2')
+        r = np.ascontiguousarray(e.T).view('u1').reshape(k, -1, o).transpose(0, 2, 1).tobytes()
+        d[v['byteOffset']:v['byteOffset'] + len(r)] = r
+    entete['asset']['extras'] = {'tasse': True}
+    tete = json.dumps(entete, ensure_ascii=False, separators=(',', ':')).encode()
+    tete += b' ' * (-len(tete) % 4)
+    with open(chemin, 'wb') as f:
+        f.write(struct.pack('<4sII', b'glTF', 2, 28 + len(tete) + len(d)) + struct.pack('<I4s', len(tete), b'JSON') + tete + struct.pack('<I4s', len(d), b'BIN\0') + d)

@@ -7,7 +7,7 @@ import { distanceAuVolume, type Entree, type Volume } from './decor.ts'
 import { GABARITS, HAUTEUR_HAUTE, RAYON_LARGE, type Agent, type Navigation, type Point } from './navigation.ts'
 import { PAS, enPas } from './pas.ts'
 import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR, type Physique, type Triplet } from './physique.ts'
-import { FACTEUR, distanceTete, teteSupposee, zoneDuCorps, type Tetes, type Zone } from './zones.ts'
+import { FACTEUR, MESURES, distanceTete, teteSupposee, zoneDuCorps, type Tetes, type Zone } from './zones.ts'
 
 /**
  * Les deux types d'ennemis, debout : des cylindres droits, des pieds à la tête (la tête à part : zones.ts). Rayon et hauteur sont fixés
@@ -402,6 +402,14 @@ export function creerEnnemis(
     return { mort, zone, degats, id: p.id, type: p.type, corps: p.corps }
   }
   const pieds = ({ corps }: Ennemi): Triplet => [corps.x, corps.pieds, corps.z]
+  /** Où ce rayon entre dans le corps vu de cet ennemi, et la zone ; null s'il passe à côté. Le corps s'arrête à la tête, montrée ou supposée. */
+  function croiser(p: Ennemi, origine: Triplet, direction: Triplet, tetes?: Tetes): { distance: number; zone: Zone } | null {
+    const tete = tetes?.get(p.id) ?? teteSupposee(p.type, p.cap)
+    const alaTete = distanceTete(origine, direction, pieds(p), tete)
+    const auCorps = distanceCylindre(origine, direction, pieds(p), MESURES[p.type].corps, tete.ecart[1])
+    if (alaTete !== null) return { distance: Math.min(alaTete, auCorps ?? Infinity), zone: 'tete' }
+    return auCorps === null ? null : { distance: auCorps, zone: zoneDuCorps(origine, direction, pieds(p), p.type) }
+  }
 
   function lire(p: Ennemi) {
     const { x, y, z } = p.agent.position()
@@ -490,11 +498,8 @@ export function creerEnnemis(
       let zone: Zone = 'buste'
       let distance = portee
       for (const p of horde) {
-        const { rayon, hauteur } = TYPES[p.type]
-        const tete = distanceTete(origine, direction, pieds(p), tetes?.get(p.id) ?? teteSupposee(p.type, p.cap))
-        // En courant, la tête dépasse du cylindre du corps : l'un ou l'autre suffit.
-        const d = distanceCylindre(origine, direction, pieds(p), rayon, hauteur) ?? tete
-        if (d !== null && d < distance) [touche, distance, zone] = [p, d, tete === null ? zoneDuCorps(origine, direction, pieds(p), p.type) : 'tete']
+        const vu = croiser(p, origine, direction, tetes)
+        if (vu && vu.distance < distance) [touche, distance, zone] = [p, vu.distance, vu.zone]
       }
       if (!touche) return null
       return { distance, ...blesser(touche, zone, degats) }
@@ -519,19 +524,18 @@ export function creerEnnemis(
       // La zone est celle que croise le regard ; à côté du corps, le coup porte au buste.
       const cos = Math.cos(joueur.tangage)
       const regard: Triplet = [-Math.sin(joueur.lacet) * cos, Math.sin(joueur.tangage), -Math.cos(joueur.lacet) * cos]
-      const { rayon, hauteur } = TYPES[touche.type]
-      const zone = distanceTete(yeux, regard, pieds(touche), tetes?.get(touche.id) ?? teteSupposee(touche.type, touche.cap)) !== null ? 'tete' : distanceCylindre(yeux, regard, pieds(touche), rayon, hauteur) === null ? 'buste' : zoneDuCorps(yeux, regard, pieds(touche), touche.type)
-      return blesser(touche, zone, degats)
+      return blesser(touche, croiser(touche, yeux, regard, tetes)?.zone ?? 'buste', degats)
     },
     /**
-     * Une explosion : chaque ennemi dont elle atteint le milieu du corps perd ces points de vie. Rend ceux qui en meurent, sortis
+     * Une explosion : chaque ennemi perd les points de vie qu'elle retire au milieu de son corps. Rend ceux qui en meurent, sortis
      * du jeu.
      */
-    souffler(degats: number, atteint: (cible: Triplet) => boolean) {
+    souffler(retire: (cible: Triplet) => number) {
       const morts: { id: number; type: TypeEnnemi; corps: Corps }[] = []
       for (const p of [...horde]) {
         const milieu: Triplet = [p.corps.x, p.corps.pieds + TYPES[p.type].hauteur / 2, p.corps.z]
-        if (!atteint(milieu)) continue
+        const degats = retire(milieu)
+        if (degats <= 0) continue
         p.marque = PAS_MARQUE
         p.vie -= degats
         if (p.vie > 0) continue

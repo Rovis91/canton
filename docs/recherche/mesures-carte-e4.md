@@ -1,23 +1,23 @@
 # Mesures de la carte de Xiguan autour du panier
 
-Sortie de `npm run carte` du 2026-12-25. Le panier est au pied de la grue, en (62,0 ; 8,0).
+Sortie de `npm run carte` du 2026-12-26. Le panier est au pied de la grue, en (62,0 ; 8,0).
 
 ## De partout jusqu'au panier
 
 ### Cassables debout, aucune barricade (le début d’une partie)
 
-- Tenu : 1372 endroits du plan où l'on marche, 0 sans chemin jusqu'au panier.
-- Tenu : le plus loin est (90,6 ; 46,3, étage), à 127 m de marche : 11,5 s au sprint, 21,1 s en marchant (seuil proposé : 15 s au sprint, le tiers de l'intermède de 45 s).
+- Tenu : 1811 endroits du plan où l'on marche, 0 sans chemin jusqu'au panier.
+- Tenu : le plus loin est (90,4 ; 46,3, étage), à 126 m de marche : 11,4 s au sprint, 20,9 s en marchant (seuil proposé : 15 s au sprint, le tiers de l'intermède de 45 s).
 
 ### Cassables debout, les quatre barricades posées
 
-- Tenu : 1356 endroits du plan où l'on marche, 0 sans chemin jusqu'au panier.
-- Tenu : le plus loin est (90,6 ; 46,3, étage), à 124 m de marche : 11,2 s au sprint, 20,6 s en marchant (seuil proposé : 15 s au sprint, le tiers de l'intermède de 45 s).
+- Tenu : 1794 endroits du plan où l'on marche, 0 sans chemin jusqu'au panier.
+- Tenu : le plus loin est (90,4 ; 46,3, étage), à 126 m de marche : 11,4 s au sprint, 20,9 s en marchant (seuil proposé : 15 s au sprint, le tiers de l'intermède de 45 s).
 
 ### Tout cassé, aucune barricade
 
-- Tenu : 1404 endroits du plan où l'on marche, 0 sans chemin jusqu'au panier.
-- Tenu : le plus loin est (90,6 ; 46,3, étage), à 121 m de marche : 11,0 s au sprint, 20,2 s en marchant (seuil proposé : 15 s au sprint, le tiers de l'intermède de 45 s).
+- Tenu : 1838 endroits du plan où l'on marche, 0 sans chemin jusqu'au panier.
+- Tenu : le plus loin est (90,4 ; 46,3, étage), à 125 m de marche : 11,4 s au sprint, 20,9 s en marchant (seuil proposé : 15 s au sprint, le tiers de l'intermède de 45 s).
 
 ## Deux chemins jusqu'au panier
 

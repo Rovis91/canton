@@ -4,7 +4,7 @@ import { DECORS } from './decors.ts'
 import { creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, creerPartie } from './partie.ts'
 import { enPas } from './pas.ts'
-import { articleVoulu } from './robots.ts'
+import { articleVoulu, creerRobotJoueur } from './robots.ts'
 import { jouerPartie } from './simulation.ts'
 import { XIGUAN } from './xiguan.ts'
 
@@ -68,4 +68,21 @@ test('le campeur du quartier commande un kit au panier, le prend à l’intermè
   expect(premiere!.achats.filter((a) => a.article === 'kit')).toEqual([{ article: 'kit', point: 'panier', prix: B.barricade.prix }])
   expect(deuxieme!.constructions).toEqual([{ geste: 'pose', emplacement: 'pontDeLAuberge', prix: 0 }])
   expect(etat.emplacements.find((e) => e.nom === 'pontDeLAuberge')!.etat).not.toBe('vide')
+})
+
+test.for(['econome', 'campeur'] as const)('%s : l’argent manque pour tout prendre ; il paie son ticket et repart, sans un refus', async (nom) => {
+  const vague = { goules: 0, brutes: 0, entrees: [0], cadence: 1 }
+  const difficulte = { ...B, argentDeDepart: 700, vagues: [vague, vague, vague] }
+  const partie = await creerPartie({ decor: XIGUAN, difficulte })
+  const robot = await creerRobotJoueur(nom, difficulte, 1, XIGUAN)
+  const vus: string[] = []
+  for (let pas = 0; pas < enPas(30); pas++) {
+    partie.avancer(robot.commandes(partie.etat))
+    vus.push(...partie.etat.evenements.map((e) => e.type))
+  }
+  expect(vus).toContain('commande')
+  expect(vus).not.toContain('refus')
+  expect(partie.etat.panier.ticket).toEqual([])
+  robot.liberer()
+  partie.liberer()
 })

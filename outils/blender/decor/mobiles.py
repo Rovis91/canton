@@ -1,6 +1,6 @@
 # Ce qui change pendant la partie, donc hors de la lumière du quartier : barricades et leur cadre, cassables, bidons, boîte de munitions,
 # panier du câble. Chaque modèle est autour de son pied ; un passage fait 6 m de large le long de x (le jeu l'étire à la largeur de sa baie).
-# Fabrication : fabriquer_mobiles.py. Règle 6 de docs/HISTOIRE.md : l'orange ne va qu'aux cadres, aux bidons et au panier.
+# Fabrication : fabriquer_mobiles.py. L'orange ne va qu'aux bidons et au panier.
 import math
 from kit import NEUF, Objet, Rep, bruit
 from objets import FICHES as F1, panier
@@ -11,9 +11,9 @@ TAU = 2 * math.pi
 
 
 def cadre(d):
-    """Le cadre des sonneurs d'avant : seuil, montants et linteau de poutres passées au minium, vieilles planches brisées au pied."""
+    """Le cadre des sonneurs d'avant : seuil, montants et linteau de poutres, vieilles planches brisées au pied. Plus d'orange (porteur, 2026-12-26)."""
     o = Objet('cadre', d, 0.42)
-    b = Rep(o, mat='bois', teinte='orange', ton=0.46, mousse=0.3)
+    b = Rep(o, mat='bois', teinte='brun', ton=0.40, mousse=0.3)
     for s in (-1, 1):
         b.place(s * 2.90, 0, 0, rz=0.4 * s).boite(-0.085, 0.085, 0, 2.98, -0.21, 0.21, 'frgd', long='y')
     b.bloc(-2.98, 2.98, 2.82, 3.0, -0.23, 0.23, 0.016, 'frhbgd', pas=2)
@@ -152,22 +152,74 @@ def livraison(d):
     return o
 
 
+GONG = 2.02                                                  # la traverse où pend le disque : src/objets/mobiles.ts, SUSPENSION
+
+
+def gong_portique(d):
+    """Le portique du gong, 1,6 × 2,2 × 0,5 m : deux bittes d'amarrage dressées, une vergue de jonque en travers, tenues au cordage par un sonneur."""
+    o = Objet('gong-portique', d, 0.45)
+    b = Rep(o, mat='bois', teinte='brun', mousse=0.25)
+    c = Rep(o, mat='ecorce', teinte='corde', mousse=0.1)
+    for s in (-1, 1):
+        p = b.place(s * 0.70, 0, 0, rz=1.0 * s, ton=0.36 + 0.06 * s)
+        p.boite(-0.075, 0.075, 0, 2.10, -0.075, 0.075, 'frgdh', long='y')
+        p.avec(ton=0.30).bloc(-0.06, 0.06, 0, 0.13, -0.25, 0.25, 0.014, 'frgdh', pas=1)      # la semelle, et ses deux jambes de force
+        for e in (-1, 1):
+            latte(b.avec(ton=0.42), (s * 0.70, 0.10, 0.22 * e), (s * 0.70, 0.62, 0.05 * e), 0.07, 0.045)
+        for k in range(6):                                   # la ligature : le tour du poteau, par-dessus la vergue
+            y, r = 1.965 + 0.024 * k, 0.108
+            c.tube([(s * 0.71 + r * math.cos(a), y + 0.010 * math.sin(2 * a + k), r * math.sin(a)) for a in (TAU * i / 8 for i in range(9))], 0.011, 5)
+        c.tube([(s * 0.64, 1.99, 0.095), (s * 0.63, 1.84, 0.092), (s * 0.645, 1.70, 0.088)], 0.009, 4)
+    b.avec(teinte='pourri', ton=0.46).tube([(-0.80, GONG + 0.04, 0.0), (-0.30, GONG + 0.055, 0.0), (0.30, GONG + 0.055, 0.0), (0.80, GONG + 0.035, 0.0)], [0.045, 0.055, 0.055, 0.042], 9, bouts=True)
+    b.avec(ton=0.33).bloc(-0.66, 0.66, 0.42, 0.50, -0.028, 0.028, 0.012, 'frhb', pas=1)
+    for u in (-0.27, 0.27):                                  # les deux tours de corde où pend le disque
+        for k in range(3):
+            c.tube([(u + 0.016 * (k - 1), GONG + 0.05 + 0.066 * math.cos(a), 0.066 * math.sin(a)) for a in (TAU * i / 8 for i in range(9))], 0.008, 4)
+    for k in range(9):                                       # les entailles d'un sonneur, une par nuit tenue
+        b.avec(teinte='neuf', ton=0.42).place(0.70 - 0.02, 1.42 - 0.042 * k, 0.0765, rz=6 * (bruit('en', k) - 0.5)).boite(-0.035, 0.035 - 0.02 * bruit('el', k), -0.005, 0.005, -0.002, 0.002, 'fhb')
+    o.volume((0, 1.1, 0), (1.6, 2.2, 0.5))
+    return o
+
+
+def gong_disque(d):
+    """Le gong, autour de sa suspension : un mètre de bronze battu, le bord rabattu vers l'arrière, noirci, poli au milieu par les coups."""
+    o = Objet('gong-disque', d, 0.35)
+    R, y = 0.50, -0.80
+    g = Rep(o, mat='acier', teinte='laiton', mousse=0.0).place(0, y, 0, rx=90)       # tourné autour de y, puis couché : la face regarde +z
+    n = 40
+    g.avec(ton=0.62, usure=0.9).tour([(0.115, 0.040), (0.075, 0.049), (0.0, 0.052)], n)           # le mamelon, poli
+    g.avec(ton=0.40).tour([(0.24, 0.026), (0.13, 0.028), (0.115, 0.040)], n)
+    g.avec(ton=0.27).tour([(0.43, 0.020), (0.41, 0.026), (0.33, 0.021), (0.24, 0.026)], n)     # les cernes du marteau
+    g.avec(ton=0.20).tour([(R, -0.055), (R + 0.004, -0.02), (R - 0.012, 0.006), (0.43, 0.020)], n)
+    g.avec(ton=0.12).tour([(0.0, 0.040), (0.11, 0.030), (0.24, 0.014), (0.42, 0.008), (R - 0.02, -0.004), (R - 0.012, -0.055), (R, -0.055)], n)
+    c = Rep(o, mat='ecorce', teinte='corde', mousse=0.0)
+    for s in (-1, 1):                                        # les deux cordes : percées dans le bord, nouées
+        x = s * 0.27
+        haut = y + math.sqrt((R - 0.01) ** 2 - x * x)
+        c.tube([(x, -0.02, 0.0), (x * 0.99, (haut - 0.02) / 2, -0.012), (x, haut + 0.01, -0.012), (x * 0.985, haut - 0.045, -0.035)], 0.011, 5)
+        c.tube([(x, haut + 0.012, -0.004), (x + 0.012, haut - 0.03, 0.016), (x * 0.985, haut - 0.045, -0.02)], 0.009, 4)
+        c.place(x, haut + 0.035, -0.012).tour([(0.012, -0.022), (0.021, 0.0), (0.012, 0.022)], 7)
+    return o
+
+
 OBJETS = {'cadre': cadre, 'barricade': lambda d: une_barricade('barricade', False), 'barricade-abimee': lambda d: une_barricade('barricade-abimee', True),
           **{n: RUE[n] for n in ('cloison', 'cloison-abimee', 'palissade', 'palissade-abimee', 'tas-caisses', 'tas-caisses-abime', 'bidon', 'bidon-allume')},
-          'debris': debris, 'debris-caisses': debris_caisses, 'bidon-creve': bidon_creve, 'munitions': munitions, 'panier': panier, 'corde-panier': corde, 'livraison': livraison}
+          'debris': debris, 'debris-caisses': debris_caisses, 'bidon-creve': bidon_creve, 'munitions': munitions, 'panier': panier, 'corde-panier': corde, 'livraison': livraison, 'gong-portique': gong_portique, 'gong-disque': gong_disque}
 
 # Où se met l'œil pour voir chacun à sa place (la page des objets les pose comme le jeu : src/objets/mobiles.ts).
 VUES = {
     'Cloison fine': ((36.2, 1.65, 33.6), (31, 1.4, 32)), 'Palissade': ((35.6, 1.65, 53.4), (31, 1.45, 51)), 'Tas de caisses': ((33.2, 1.65, 14.6), (30, 0.55, 12)),
     'Bidon': ((61.6, 1.3, 110.6), (60, 0.45, 112.6)), "Panier marqué d'orange": ((66.0, 1.75, 9.4), (63.6, 1.35, 6.7)),
-    'Barricade': ((37.8, 1.65, 100.6), (34, 1.45, 98)), 'Boîte de munitions': ((60.9, 0.95, 9.9), (61.6, 0.12, 9.0)),
+    'Barricade': ((37.8, 1.65, 100.6), (34, 1.45, 98)), 'Gong du quai': ((60.4, 1.65, 8.2), (59.4, 1.15, 5.15)), 'Boîte de munitions': ((60.9, 0.95, 9.9), (61.6, 0.12, 9.0)),
 }
 fiche = lambda nom, modeles, lieu, temps, source, pourquoi: dict(nom=nom, modeles=modeles, lieu=lieu, temps=temps, pourquoi=pourquoi, source=source)
 _reprises = [f for f in F1 + F2 if set(f['modeles']) & set(OBJETS)]
 _restes = {'Cloison fine': ['debris'], 'Tas de caisses': ['debris-caisses'], 'Bidon': ['bidon-creve'], "Panier marqué d'orange": ['corde-panier', 'livraison']}
 FICHES = [{**f, 'modeles': f['modeles'] + _restes.get(f['nom'], [])} for f in _reprises] + [
     fiche('Barricade', ['cadre', 'barricade', 'barricade-abimee'], "le restaurant, les logements, l'auberge, la halle", 'après', 'supposé',
-          "Les sonneurs d'avant ont laissé leurs cadres, passés au minium pour les retrouver. Les goules ont brisé les planches ; le panier en apporte des neuves."),
+          "Les sonneurs d'avant ont laissé leurs cadres de poutres, scellés dans les baies. Les goules ont brisé les planches ; le panier en apporte des neuves."),
+    fiche('Gong du quai', ['gong-portique', 'gong-disque'], 'le quai', 'avant, après', 'supposé',
+          "Il annonçait les bacs. Un sonneur l'a pendu entre deux bittes d'amarrage : son coup traverse la brume et les appelle toutes. Une entaille par nuit tenue ; il y en a neuf."),
     fiche('Boîte de munitions', ['munitions'], 'le quai, les rues', 'pendant, après', 'supposé',
           "Prise au poste de l'armée le jour où il a été abandonné. Celui qui la portait a changé ; il ne l'a pas lâchée avant de tomber."),
 ]

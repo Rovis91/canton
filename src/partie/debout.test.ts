@@ -6,6 +6,7 @@ import { DIFFICULTES } from './difficulte.ts'
 import { GRILLE_VUE, TYPES } from './ennemis.ts'
 import { creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_YEUX, creerPartie } from './partie.ts'
+import { MESURES } from './zones.ts'
 
 const { goule, brute } = TYPES
 const { B } = DIFFICULTES
@@ -15,12 +16,14 @@ test('les gabarits : la goule fait 1,80 m, la brute 2,20 m, leurs rayons sont ce
   expect([goule.rayon, brute.rayon]).toEqual([0.4, 0.7])
 })
 
+/** Le haut du corps vu, pas celui du gabarit : une balle ne touche que ce que l'écran montre (#63, après C21). */
+const sommet = (type: 'goule' | 'brute') => MESURES[type].tete.haut + MESURES[type].tete.rayon
+
 test.for([
-  ['15 cm sous le sommet de la goule (les yeux du joueur au sol)', HAUTEUR_YEUX, 'goule'],
-  ['10 cm au-dessus de la goule', goule.hauteur + 0.1, 'brute'],
-  ['10 cm au-dessus de la brute', brute.hauteur + 0.1, null],
+  ['au-dessus de la goule courbée (les yeux du joueur au sol)', HAUTEUR_YEUX, 'brute'],
+  ['10 cm au-dessus de la brute', sommet('brute') + 0.1, null],
 ] as const)('C21 : une balle tirée à l’horizontale %s touche : %s', async ([, hauteur, touchee]) => {
-  expect(HAUTEUR_YEUX).toBeLessThan(goule.hauteur)
+  expect(HAUTEUR_YEUX).toBeGreaterThan(sommet('goule'))
   // Le joueur tire vers le nord, d'une estrade qui met ses yeux à cette hauteur ; la goule devant lui, la brute derrière elle.
   const pieds = hauteur - HAUTEUR_YEUX
   const estrade: Pave[] = pieds > 0 ? [{ type: 'estrade', centre: [0, pieds / 2, 8], taille: [2, pieds, 2] }] : []
@@ -39,7 +42,7 @@ test.for([
 })
 
 test('un tir en biais qui passe 15 cm au-dessus de la tête d’une goule la manque ; un tir qui lui tourne le dos aussi', async () => {
-  for (const [lacet, vise] of [[0, goule.hauteur + 0.15], [Math.PI, goule.hauteur / 2]] as const) {
+  for (const [lacet, vise] of [[0, sommet('goule') + 0.15], [Math.PI, goule.hauteur / 2]] as const) {
     const partie = await creerPartie({ depart: { x: 0, z: 8 }, ennemis: [{ type: 'goule', x: 0, z: 4 }], hasard: () => 0 })
     partie.avancer(COMMANDES_NEUTRES)
     const { joueur, ennemis } = partie.etat

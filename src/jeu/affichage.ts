@@ -289,6 +289,11 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   const boites: THREE.Mesh[] = []
   const formeBoite = new THREE.BoxGeometry(0.45, 0.3, 0.3)
 
+  // Les grenades en vol : un cylindre de leur longueur, l'axe sur y.
+  const grenades: THREE.Mesh[] = []
+  const formeGrenade = new THREE.CylinderGeometry(0.025, 0.02, 0.25, 8)
+  const matiereGrenade = new THREE.MeshStandardMaterial({ color: 0x4a4436 })
+
   // Les marques d'impact : un petit nombre de points sombres, réemployés tour à tour.
   const marques = Array.from({ length: 40 }, () => new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), new THREE.MeshBasicMaterial({ color: 0x1a1a1a })))
   let marquesPosees = 0
@@ -440,7 +445,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
       const suspendu = gong.getObjectByName('suspendu')
       if (suspendu) suspendu.rotation.x = -0.3 * resteDuGong ** 2 * Math.sin((1 - resteDuGong) * 22)
       const resteDuSouffle = (finDuSouffle - maintenant) / DUREE_SOUFFLE
-      souffle.visible = resteDuSouffle > 0
+      souffle.visible = resteDuSouffle > 0 && !remplacees.has('bidons')
       if (souffle.visible) {
         souffle.scale.setScalar((souffle.userData.rayon as number) * (1 - resteDuSouffle * 0.7))
         souffle.material.opacity = 0.5 * resteDuSouffle
@@ -454,6 +459,14 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
         const boite = etat.boites[i]
         bloc.visible = boite !== undefined
         if (boite) bloc.position.set(boite.x, boite.pieds + 0.15, boite.z)
+      }
+      for (let i = 0; !remplacees.has('grenades') && i < Math.max(grenades.length, etat.grenades.length); i++) {
+        const mobile = (grenades[i] ??= scene.add(new THREE.Mesh(formeGrenade, matiereGrenade)).children.at(-1) as THREE.Mesh)
+        const grenade = etat.grenades[i]
+        mobile.visible = grenade !== undefined
+        if (!grenade) continue
+        mobile.position.set(...grenade.position)
+        mobile.quaternion.set(...grenade.rotation)
       }
       const proportions = PROPORTIONS[etat.arme.portees[etat.arme.enMain]!.nom]
       arme.scale.set(...proportions)

@@ -4,6 +4,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { gzipSync } from 'node:zlib'
+import { detasser } from '../src/objets/glb.ts'
 
 type Nombres = number[]
 interface Noeud { name?: string; mesh?: number; skin?: number; children?: number[]; scale?: Nombres; rotation?: Nombres; translation?: Nombres; matrix?: Nombres }
@@ -22,8 +23,9 @@ interface Glb {
 const LIRE = { 5120: ['readInt8', 1, 127], 5121: ['readUInt8', 1, 255], 5122: ['readInt16LE', 2, 32767], 5123: ['readUInt16LE', 2, 65535], 5125: ['readUInt32LE', 4, 1], 5126: ['readFloatLE', 4, 1] } as const
 const TAILLES: Record<string, number> = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }
 
-function ouvrir(octets: Buffer) {
-  if (octets.readUInt32LE(0) !== 0x46546c67) throw new Error('ce fichier n’est pas un .glb')
+function ouvrir(brut: Buffer) {
+  if (brut.readUInt32LE(0) !== 0x46546c67) throw new Error('ce fichier n’est pas un .glb')
+  const octets = Buffer.from(detasser(new Uint8Array(brut).buffer))
   const long = octets.readUInt32LE(12)
   const json = JSON.parse(octets.subarray(20, 20 + long).toString()) as Glb
   const donnees = octets.subarray(28 + long)
@@ -119,6 +121,8 @@ export function controler(genre: string, chemin: string) {
   const { json, lire } = ouvrir(octets)
   const [fautes, mesures]: [string[], string[]] = [[], []]
   const couches = Object.entries(STYLE.textures.couches)
+  // Peint ou collé au mur : une matière de plus, au quartier seulement (outils/blender/decor/papiers.py).
+  if (genre === 'decor') couches.push(['papier', { metres: 8 }])
   const teintes = Object.keys(STYLE.palette).length
   const corps = genre.startsWith('personnage')
   if (json.images?.length || json.textures?.length || json.materials?.length) fautes.push('le fichier embarque sa propre image ou son propre matériau : il doit passer par la matière commune')
@@ -199,7 +203,7 @@ export function controler(genre: string, chemin: string) {
         const det = d1[0]! * d2[1]! - d1[1]! * d2[0]!
         const couche = couches[Math.round(rangs[t[0]!]![0]!)]!
         const [l1, l2] = [moins(lum[t[1]!]!, lum[t[0]!]!), moins(lum[t[2]!]!, lum[t[0]!]!)]
-        if (aire < 1e-10 || couche[0] === 'feuille') continue // une feuille porte l'image entière, quelle que soit sa taille
+        if (aire < 1e-10 || couche[0] === 'feuille' || couche[0] === 'papier') continue // l'image entière, quelle que soit sa taille
         // L'image de lumière du décor et des armes est rangée par nos scripts, où un détail peut tenir dans un point : seul un corps se vérifie.
         if (Math.abs(det) < 1e-12 || (corps && Math.abs(l1[0]! * l2[1]! - l1[1]! * l2[0]!) < 1e-12)) aireEcrasee += aire
         const du = long(e1.map((v, k) => (v * d2[1]! - e2[k]! * d1[1]!) / (det || 1e-12)))
