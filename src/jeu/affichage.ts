@@ -7,6 +7,7 @@ import { TYPES, type TypeEnnemi } from '../partie/ennemis.ts'
 import type { NomArme } from '../partie/arme.ts'
 import { HAUTEUR_YEUX, type Etat } from '../partie/partie.ts'
 import type { SorteDePiece } from '../partie/pose.ts'
+import { AXE } from '../partie/tourelle.ts'
 import { nomCarte } from './mesure.ts'
 import type { Part } from './modules.ts'
 import { surLeCable } from './histoire.ts'
@@ -193,12 +194,24 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   for (const point of Object.values(decor.pointsDAchat ?? {})) interactif.add(carre(point, marqueAchat))
   // Les barricades que le joueur pose : leurs planches, créées à leur première image et retirées à la partie suivante.
   const posees = new Map<string, { groupe: THREE.Group; materiau: THREE.MeshLambertMaterial }>()
+  /** Une tourelle sans modèle : un pied, et une tête dont le canon montre où elle regarde. */
+  const tourelle = (taille: Volume['taille'], materiau: THREE.Material) => {
+    const pied = new THREE.Mesh(new THREE.CylinderGeometry(0.12, taille[0] / 2, AXE, 8), materiau)
+    pied.position.y = (AXE - taille[1]) / 2
+    const tete = new THREE.Group()
+    tete.position.y = AXE - taille[1] / 2
+    tete.rotation.order = 'YXZ'
+    const canon = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.6), materiau)
+    canon.position.z = -0.4
+    tete.add(new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.3, 0.44), materiau), canon)
+    return [pied, tete]
+  }
   /** Un mur plein : un bloc, sans jour entre les planches. */
   const enTravers = ({ centre, taille, lacet = 0 }: Volume, materiau: THREE.Material, sorte: SorteDePiece = 'barricade') => {
     const groupe = new THREE.Group()
     groupe.position.set(...centre)
     groupe.rotation.y = lacet
-    groupe.add(...(sorte === 'mur' ? [new THREE.Mesh(new THREE.BoxGeometry(...taille), materiau)] : planches({ centre: [0, 0, 0], taille }, materiau)))
+    groupe.add(...(sorte === 'tourelle' ? tourelle(taille, materiau) : sorte === 'mur' ? [new THREE.Mesh(new THREE.BoxGeometry(...taille), materiau)] : planches({ centre: [0, 0, 0], taille }, materiau)))
     return groupe
   }
   /** Celle qu'il a en main : blanche et transparente là où elle se pose, rouge ailleurs (porteur, 2026-12-26). */
@@ -451,7 +464,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
           groupe.removeFromParent()
           posees.delete(nom)
         }
-      for (const { nom, posee, sorte, volume, etat: tenue, touche } of etat.emplacements) {
+      for (const { nom, posee, sorte, volume, etat: tenue, touche, regard } of etat.emplacements) {
         if (!posee) continue
         let piece = posees.get(nom)
         if (!piece) {
@@ -462,8 +475,9 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
         // Une nouvelle partie reprend les mêmes noms, ailleurs.
         piece.groupe.position.set(...volume.centre)
         piece.groupe.rotation.y = volume.lacet ?? 0
-        piece.groupe.visible = !remplacees.has('barricades')
-        for (const [rang, planche] of piece.groupe.children.entries()) planche.visible = tenue === 'intacte' || (tenue === 'abimee' && rang % 2 === 0)
+        piece.groupe.visible = !remplacees.has(sorte === 'tourelle' ? 'tourelles' : 'barricades')
+        for (const [rang, planche] of piece.groupe.children.entries()) planche.visible = tenue === 'intacte' || (tenue === 'abimee' && (rang % 2 === 0 || !!regard))
+        if (regard) piece.groupe.children[1]!.rotation.set(regard.tangage, regard.lacet - (volume.lacet ?? 0), 0)
         piece.materiau.color.set(touche ? TEINTE_TOUCHE : TEINTE_BARRICADE)
       }
       const { apercu } = etat
@@ -471,7 +485,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
         enMain?.removeFromParent()
         scene.add((enMain = enTravers(apercu.volume, fantome, (sorteEnMain = apercu.sorte))))
       }
-      if (enMain) enMain.visible = apercu !== null && !remplacees.has('barricades')
+      if (enMain) enMain.visible = apercu !== null && !remplacees.has(apercu.sorte === 'tourelle' ? 'tourelles' : 'barricades')
       if (apercu) {
         enMain!.position.set(...apercu.volume.centre)
         enMain!.rotation.y = apercu.volume.lacet ?? 0

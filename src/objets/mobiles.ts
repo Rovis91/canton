@@ -169,11 +169,11 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
       souffle += dt
       sonne = Math.min(DUREE_BALANCE, sonne + dt)
       disque.rotation.x = 0.24 * (1 - sonne / DUREE_BALANCE) ** 2 * Math.sin(sonne * 7) + 0.006 * Math.sin(sonne * 260) * Math.max(0, 1 - sonne)
-      for (const { nom, posee, volume, sorte } of etat.emplacements) if (posee && !emplacements.some((e) => e.nom === nom)) emplacements.push(emplacer(nom, volume, 0, sorte))
+      for (const { nom, posee, volume, sorte } of etat.emplacements) if (posee && sorte !== 'tourelle' && !emplacements.some((e) => e.nom === nom)) emplacements.push(emplacer(nom, volume, 0, sorte))
       // Démontée, une pièce posée quitte l'état : elle s'en va sans chute ni restes. Détruite, elle y reste, vide.
       for (let i = emplacements.length - 1; i >= DU_DECOR; i--) if (!etat.emplacements.some((x) => x.nom === emplacements[i]!.nom)) emplacements.splice(i, 1)[0]!.groupe.removeFromParent()
-      enMain.visible = !!etat.apercu
-      if (etat.apercu) {
+      enMain.visible = !!etat.apercu && etat.apercu.sorte !== 'tourelle'
+      if (etat.apercu && etat.apercu.sorte !== 'tourelle') {
         const { sorte, volume } = etat.apercu
         placer(enMain, volume, sorte)
         for (const [nom, m] of Object.entries(tenus)) m.visible = nom === sorte
