@@ -42,6 +42,19 @@ export function compterImages(horodatagesMs: number[]): Compte {
   return { images, enRetard, part: enRetard / images, seuilTenu: enRetard * 20 <= images, frequence, peuFiable: Math.round(10_000 / mediane) < 550 } // au dixième de hertz : 54,6 Hz s'affiche « 55 » mais reste sous le seuil
 }
 
+/** Guette un jeu qui saccade : rend vrai quand plus du quart des 300 dernières images jouées sont en retard, par paquets de 300. */
+export function creerVeille() {
+  let [images, enRetard] = [0, 0]
+  return (ecartMs: number) => {
+    images++
+    if (ecartMs > RETARD_MS) enRetard++
+    if (images < 300) return false
+    const saccade = enRetard > images / 4
+    images = enRetard = 0
+    return saccade
+  }
+}
+
 /**
  * Nom de la carte graphique : le paramètre RENDERER du contexte WebGL s'il nomme une carte, sinon ce que donne
  * l'extension WEBGL_debug_renderer_info (en voie de retrait dans Firefox), sinon « inconnue ».
