@@ -20,7 +20,7 @@ Un seul fichier de réglages, une seule matière, un seul contrôle, pour tout c
 - **L'ombre de ce qui casse ou se pose** (porteur, 2026-12-26 : « La lumiere pré calculé passe a travers les barrieres ») : barricades, murs, tourelles, palissades, cloisons et caisses ne sont pas dans l'image de lumière. `src/objets/soleil.ts` dessine leur profondeur vue du soleil, seulement quand l'une change ; le décor et les rayons de soleil y lisent ce qu'elles cachent. On n'ôte que la part du soleil, là où il donnait, et un peu de ciel. Ce qui bouge (goules, armes, bidons) ne la reçoit pas.
 - **Gravure** : dans les ombres, des traits de graveur sur le décor, les objets et les corps, plus fins et plus pâles dans le noir ; le clair remonte d'autant. Les corps ont en plus un trait de contour. Tout tient à la surface et ne glisse pas quand on bouge, sauf un peu sur ce que le vent balance (feuilles, linge). Moitié moins forts sur les affiches, absents des reflets. Une seule force pour tous, `gravure` dans `style.json` ; 0 : rien n'est calculé.
 - **Lumière** : rien en direct, sauf l'éclair d'un tir. Ce qui ne bouge pas a sa lumière cuite. Ce qui bouge a une petite image de ses propres creux, multipliée par la lumière du lieu où il se trouve.
-- **Orange** : réservé au panier et aux dangers.
+- **Orange** : réservé à la liste de `HISTOIRE.md`, règle 6.
 - **Lampes à braise** (porteur, 2026-12-26 : « Oui, tout ») : quatre dans le quartier, pas une de plus. Jaune pâle, faibles, fixes, calculées d'avance avec le jour (`allumer`, `cuisson.py` ; réglage `braise`). Rien d'autre ne luit : ni objet, ni flaque, ni fumée, jamais de vert, de bleu ou d'orange.
 - **Un objet qu'on va poser** : sa forme en blanc transparent, sans image (`creerFantome`, `matiere.ts`).
 

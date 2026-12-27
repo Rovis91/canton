@@ -1,4 +1,4 @@
-// Essai de recherche (docs/recherche/ambiance-lumiere-corps-son.md, § B.2) : une butée par axe tient-elle
+// Essai de recherche (docs/recherche/bibliotheques.md, « Corps qui tombent ») : une butée par axe tient-elle
 // sur une articulation sphérique de Rapier ? Premier lancer : torsion ; second : balancement.
 // node outils/essais/butee-rapier.mjs <chemin complet de node_modules/@dimforge/rapier3d-compat/dist/rapier.mjs>
 import { pathToFileURL } from 'node:url'

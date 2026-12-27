@@ -1,20 +1,37 @@
 // Rejoue dans le jeu construit les défauts trouvés à la relecture de l'interface. Une minute environ, dans un Chrome sans fenêtre.
-//   npx vite build && npx vite preview --port 4197    puis    node outils/essais/interface.mjs [adresse] [dossier de captures]
+//   npm run essai                                    construit le jeu à part, le sert, l'essaie, ferme tout
+//   npm run essai -- <adresse> [dossier de captures]  sur un jeu déjà servi
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
+import { rmSync } from 'node:fs'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { build, preview } from 'vite'
 import { XIGUAN } from '../../src/partie/xiguan.ts'
 import { SANS_SOURIS } from '../sans-souris.mjs'
 
-const [, , adresse = 'http://localhost:4197/', captures] = process.argv
+const [, , adresseDonnee, captures] = process.argv
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms))
 const profil = await mkdtemp(join(tmpdir(), 'canton-interface-'))
+let serveur
+let adresse = adresseDonnee
+if (!adresse) {
+  // Hors de `dist/` : le lanceur du porteur peut être en train de le servir.
+  const dossier = { build: { outDir: join(profil, 'jeu') }, logLevel: 'error' }
+  try {
+    await build(dossier)
+    serveur = await preview({ ...dossier, preview: { port: 4197 } })
+  } catch (erreur) {
+    rmSync(profil, { recursive: true, force: true })
+    throw erreur
+  }
+  adresse = serveur.resolvedUrls.local[0]
+}
 const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profil}`, '--window-size=1366,768', '--mute-audio', '--no-first-run', 'about:blank'], { stdio: 'ignore' })
-const fermeture = new Promise((r) => chrome.on('exit', r))
+const fermeture = new Promise((r) => chrome.on('exit', r).on('error', r))
 // Une page plantée ne répond plus : Chrome se ferme quand même.
-setTimeout(() => { console.error('Interface : plus de trois minutes, abandon.'); chrome.kill(); process.exit(1) }, 180_000).unref()
+setTimeout(() => { console.error('Interface : plus de trois minutes, abandon.'); chrome.kill(); try { rmSync(profil, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }) } finally { process.exit(1) } }, 180_000).unref()
 let ws
 try {
   let page
@@ -163,7 +180,7 @@ try {
   await touche('Enter')
   await souris('mousedown', 'button: 1')
   await attendre(200)
-  assert.equal(await dire('canton.etat.panier.paye.length'), 0, 'la commande est partie sans un appui sur Espace')
+  assert.equal(await dire('canton.etat.panier.enRoute.length'), 0, 'la commande est partie sans un appui sur Espace')
   // La molette descend et remonte, le clic droit enlève.
   const choisie = `[...document.querySelectorAll('.liste li:not(.section)')].findIndex((l) => l.classList.contains('ici'))`
   await dire(`document.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 100 }))`)
@@ -174,13 +191,13 @@ try {
   await jusqua('canton.etat.liste.total === 0', 'le clic droit enlève', 10)
   await souris('mousedown', 'button: 0')
   await cle('keyDown', 'Space')
-  await jusqua('canton.etat.panier.paye.length', 'cocher puis payer aussitôt paie', 20)
-  assert.deepEqual(await dire('[...canton.etat.panier.paye]'), ['chasse'])
+  await jusqua('canton.etat.panier.enRoute.length', 'cocher puis payer aussitôt paie', 20)
+  assert.deepEqual(await dire('[...canton.etat.panier.enRoute]'), ['chasse'])
   await jusqua(`document.querySelector('.scene').hidden`, 'la commande se referme dès qu’elle est payée', 5)
   // Espace encore tenue : elle a payé, elle ne fait pas sauter.
   for (let i = 0; i < 6; i++) { await cle('keyDown', 'Space', true); await attendre(80); assert.ok(await dire('canton.etat.joueur.auSol'), 'payer fait sauter') }
   await cle('keyUp', 'Space')
-  assert.match(await dire(`document.querySelector('.message').textContent`), /Commande dans le panier/)
+  assert.match(await dire(`document.querySelector('.message').textContent`), /Commande partie/)
   await touche('KeyE')
   assert.match(await dire(`document.querySelector('.liste li:not(.section)').textContent`), /déjà payé/)
   for (let i = 0; i < 11; i++) { await touche('ArrowDown'); await souris('mousedown', 'button: 0') }
@@ -286,5 +303,6 @@ try {
   ws?.send(JSON.stringify({ id: 0, method: 'Browser.close' }))
   setTimeout(() => chrome.kill(), 3000).unref()
   await fermeture
+  await serveur?.close()
   await rm(profil, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => {})
 }

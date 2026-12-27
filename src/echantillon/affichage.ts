@@ -1,5 +1,5 @@
 // L'affichage de l'échantillon : le coin de rue dans ses trois traitements, les trois barricades, les goules. Il lit, il ne décide de rien.
-// Moyens et pièges : docs/recherche/rendu-echantillon.md (traitements) et docs/recherche/animation-creature.md (goules). three 0.188.
+// Moyens et pièges : docs/recherche/bibliotheques.md. three 0.188.
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { clone as copier } from 'three/addons/utils/SkeletonUtils.js'
@@ -47,7 +47,7 @@ const ETIQUETTES = { neuve: ['intacte', 'Neuve'], abimee: ['abimee', 'Abîmée']
 
 // Étalonnage du traitement C : noirs un peu verts, hautes lumières peu saturées. Chaque matériau l'applique lui-même, en
 // linéaire, juste avant sa sortie, et un seul interrupteur partagé l'allume. Une passe d'écran en plus (`EffectComposer`) faisait
-// tomber C à 38 images par seconde en 1920 × 1080 sur la carte intégrée de la machine du projet (docs/recherche/mesures-e3.md).
+// tomber C à 38 images par seconde en 1920 × 1080 sur la carte intégrée de la machine du projet.
 // https://threejs.org/docs/#api/en/materials/Material.onBeforeCompile
 const etalonnage = { value: 0 }
 THREE.Material.prototype.onBeforeCompile = (programme) => {

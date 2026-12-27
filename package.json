@@ -15,7 +15,9 @@
     "test": "vitest run",
     "balayage": "node outils/balayage.ts",
     "carte": "node outils/carte.ts",
+    "essai": "node outils/essais/interface.mjs",
     "journal": "node outils/journal.ts",
+    "libre": "node outils/libre.mjs",
     "simulation": "node outils/simulation.ts",
     "typecheck": "tsc && tsc --project tsconfig.node.json"
   },

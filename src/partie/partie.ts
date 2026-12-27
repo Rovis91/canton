@@ -1,4 +1,4 @@
-// La partie : toute la logique du jeu, avancée pas à pas, sans affichage (ADR 0001).
+// La partie : toute la logique du jeu, avancée pas à pas, sans affichage (docs/DECISIONS.md, « Architecture »).
 import { GRENADE, creerGrenades, type EtatGrenade, type EvenementGrenade } from '../grenade/grenade.ts'
 import { ARTICLES, ATOUTS, GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, SORTE_DU_KIT, prixDuKit, type Article, type ArticleAPrix, type Atout, type PointDAchat } from './achats.ts'
 import { POSEES_AU_PLUS, viserLaPose, type Apercu, type DemandeDePose, type SorteDePiece } from './pose.ts'

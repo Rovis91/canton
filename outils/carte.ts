@@ -1,6 +1,6 @@
-// `npm run carte` : les mesures « Bonne carte » du quartier autour du panier (cahier v0.12 § 6 ; spec E4, C33 et C34 ramenés au
-// panier, qui a remplacé l'armurerie et l'infirmerie). Sans affichage ; sort en erreur si un seuil casse. Le relevé du dépôt se
-// régénère par `npm run carte -- --sortie docs/recherche/mesures-carte-e4.md`. Trois mesures, sur le maillage de navigation, qui est le sol où l'on marche :
+// `npm run carte` : les mesures « Bonne carte » du quartier autour du panier (cahier § 6 ; spec E4, C33 et C34 ramenés au
+// panier, qui a remplacé l'armurerie et l'infirmerie). Sans affichage ; sort en erreur si un seuil casse. Le relevé
+// va en commentaire de l'issue (`-- --sortie <fichier>` l'écrit aussi dans un fichier). Trois mesures, sur le maillage de navigation, qui est le sol où l'on marche :
 // - de partout : chaque endroit du plan où l'on marche a un chemin jusqu'au panier, barricades posées et cassables debout compris ;
 // - deux chemins : chaque liaison du plan (porte, escalier, pont) fermée seule, chaque zone garde un chemin jusqu'au panier ;
 // - le trajet : du point le plus éloigné jusqu'au panier, au sprint, en quinze secondes au plus. Le gong aussi se rejoint de partout.

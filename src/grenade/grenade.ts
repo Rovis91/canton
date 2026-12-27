@@ -1,5 +1,5 @@
 // Les grenades à manche (docs/EPOQUE.md, « La grenade, en détail ») : lancées de la main, elles volent, rebondissent, roulent et explosent.
-// Logique de la partie, sans affichage (ADR 0001). Elles ont leur propre monde Rapier, fait des mêmes pavés et volumes que celui du
+// Logique de la partie, sans affichage (docs/DECISIONS.md, « Architecture »). Elles ont leur propre monde Rapier, fait des mêmes pavés et volumes que celui du
 // joueur : il n'avance que lorsqu'une grenade est dehors, et la partie sans grenade reste au bit près la même.
 // API : types 0.21.0 et https://rapier.rs/docs/user_guides/javascript/rigid_bodies (corps dynamiques).
 import RAPIER from '@dimforge/rapier3d-compat'

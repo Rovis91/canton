@@ -9,7 +9,7 @@ import { beforeAll, expect, test, vi } from 'vitest'
 /** Mo. */
 const AVANT_DE_JOUER = 20
 const EN_TOUT = 35
-/** Ce que GitHub Pages sert compressé (docs/recherche/hebergement.md) ; le reste compte pour sa taille. */
+/** Ce que GitHub Pages sert compressé (relevé le 2026-12-24) ; le reste compte pour sa taille. */
 const COMPRESSES = /\.(js|css|html|txt|glb)$/
 /** Celle des haut-parleurs, et tout son posé dans `public/` : ceux du jeu sont dans `src/son/sons/`. */
 const estMusique = (chemin: string) => /^radio\/|^public\/.*(radio\/|\.(ogg|opus|mp3|m4a|wav|flac)$)/i.test(chemin)

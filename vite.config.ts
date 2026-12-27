@@ -25,7 +25,7 @@ export default defineConfig({
     // Le jeu tient en un seul fichier de 5 Mo, moteur physique compris : pas d'avertissement de taille dans la fenêtre du lanceur.
     chunkSizeWarningLimit: 6000,
     // Les licences des paquets embarqués, rassemblées à chaque construction. Nom sans point initial : la mise en ligne écarte
-    // les fichiers cachés (docs/recherche/hebergement.md, § 4). https://vite.dev/config/build-options#build-license
+    // les fichiers cachés (docs/recherche/bibliotheques.md, « Vite »). https://vite.dev/config/build-options#build-license
     license: { fileName: 'licences.txt' },
   },
   // L'échantillon de l'étape 3 suit les règles d'avant la carte : gardé pour mémoire, plus contrôlé (seul son calcul de poids sert encore).

@@ -93,7 +93,7 @@ test.each([['de face', [0, 0, -1]], ['de dos', [0, 0, 1]], ['de côté', [-1, 0,
   }
   // Figée au plus tard au délai, à un pas près.
   expect(chute.temps).toBeLessThanOrEqual(DELAI_CHUTE + 2 * PAS_CHUTE)
-  // Une butée cède un instant sous un choc (§ B.2 de la note) : dix degrés de marge.
+  // Une butée cède un instant sous un choc : dix degrés de marge.
   expect(genou).toBeGreaterThan(-0.18)
   expect(coude).toBeLessThan(0.18)
   // À terre, le corps ne se vrille pas : hanches, dos, cou et épaules restent près de ce que leurs butées permettent (30° de marge).

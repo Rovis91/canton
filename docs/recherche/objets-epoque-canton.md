@@ -4,7 +4,7 @@ Demande du porteur, 2026-12-25 : partir d'images de la Chine des années 50, en 
 
 Degré de certitude, ici : **vu** = sur une photo de Canton ; **voisin** = photo ou texte d'une ville proche (Hong Kong, Wuhan, Shanghai) ou d'une autre date ; **texte** = décrit, sans image ; **supposé** = aucune source trouvée, à confirmer. Les fiches de la page n'ont que trois mots : `vu` (vu ou voisin), `décrit` (texte), `supposé`.
 
-Cette page couvre les premiers objets, façades et outils des porteurs. Les autres (quai, ateliers, auberge, restaurant, armes) s'appuient sur `EPOQUE.md`, la référence de la session d'histoire (branche `claude/histoire-du-quartier-36c2fe`) ; leurs pages regardées sont listées à la fin.
+Cette page couvre les premiers objets, façades et outils des porteurs. Les autres (quai, ateliers, auberge, restaurant, armes) s'appuient sur `EPOQUE.md`, la référence ; leurs pages regardées sont listées à la fin.
 
 ## Photos regardées
 

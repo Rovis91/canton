@@ -1,5 +1,5 @@
 // La goule telle que l'échantillon la montre : quel mouvement elle joue, vers où elle est tournée, à quelle cadence elle court.
-// Rien ici n'affiche ni ne décide du jeu : on lit les ennemis de la partie, pas après pas (docs/recherche/animation-creature.md).
+// Rien ici n'affiche ni ne décide du jeu : on lit les ennemis de la partie, pas après pas (docs/recherche/bibliotheques.md).
 import { PAS_SIGNAL, TYPES, type EtatEnnemi, type TypeEnnemi } from '../partie/ennemis.ts'
 import { PAS } from '../partie/pas.ts'
 
