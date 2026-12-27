@@ -139,7 +139,7 @@ tourelle-reprise-a : tourelle repliée (couches)
     « Ballisong Click », supersound23, https://freesound.org/people/supersound23/sounds/431533/
     « Thud_metallic_1.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/164220/
     « hit - wooden 01.wav », Anthousai, https://freesound.org/people/Anthousai/sounds/406273/
-fond-radio-a : radio allumée : souffle sans émission (boucle ; eau d'un canal, réduite à la bande d'un petit haut-parleur)
+fond-radio-a : haut-parleurs du quartier sans musique : leur souffle (boucle ; eau d'un canal, réduite à la bande d'un petit haut-parleur)
     « canalloop.wav », kim.headlee, https://freesound.org/people/kim.headlee/sounds/184622/
 barricade-coup-a : coup sur une barricade
     « Door impact 1.wav », deleted_user_2104797, https://freesound.org/people/deleted_user_2104797/sounds/164566/

@@ -87,8 +87,8 @@ export const SONS = {
   'chute-corps': { niveau: -32, portee: 3, importance: 3, famille: 'choc' },
   'fond-vent': { niveau: -54, portee: 1, importance: 0 },
   'fond-eau': { niveau: -45, portee: 4, importance: 0 },
-  // Les haut-parleurs du quartier, musique ou souffle.
-  'fond-radio': { niveau: -47, portee: 7, importance: 0 },
+  // Les haut-parleurs du quartier, musique ou souffle : faibles et de longue portée, pour rester sous les pas d'une goule derrière un mur et s'entendre de la grue.
+  'fond-radio': { niveau: -53.5, portee: 14, importance: 0 },
   'travail-bois': { niveau: -42, portee: 4, importance: 0, famille: 'choc' },
   'travail-tole': { niveau: -44, portee: 4, importance: 0, famille: 'choc' },
   'rare-choc': { niveau: -33, portee: 6, importance: 0, famille: 'choc' },
