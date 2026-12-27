@@ -64,10 +64,10 @@ def toile_tendue(r, u0, u1, A, B, n, d, cle, pendues=()):
         r.nappe(f, 3, 7, l, La, souple=lambda s, t, q=q: max(0, t - q))
 
 
-def ficelle(r, c, ray):
+def ficelle(r, c, ray, teinte='corde'):
     """Deux tours de rotin autour d'un assemblage."""
     for k in (-1, 1):
-        r.avec(mat='ecorce', teinte='corde').tube([(c[0] + ray * math.cos(a), c[1] + k * 0.014, c[2] + ray * math.sin(a)) for a in (2 * math.pi * i / 6 for i in range(7))], 0.014, 3)
+        r.avec(mat='ecorce', teinte=teinte).tube([(c[0] + ray * math.cos(a), c[1] + k * 0.014, c[2] + ray * math.sin(a)) for a in (2 * math.pi * i / 6 for i in range(7))], 0.014, 3)
 
 
 # --- La façade : un morceau de 4 m, sa boutique sous l'arcade, son logement au-dessus -------------------------------------------------
@@ -360,7 +360,7 @@ def pile(p, g):
 
 
 def pilier(d):
-    """Le bout de la rangée, côté passerelle : dernier pilier, et le pignon de l'étage avec sa porte."""
+    """Le bout ouest de la rangée : dernier pilier, le mur qui ferme l'arcade derrière lui, et le pignon de l'étage, sa porte murée."""
     o = Objet('pilier', d)
     m = Rep(o, mat='enduit', teinte='ivoire')
     pile(m, m.avec(mat='dalle', teinte='brut'))
@@ -370,7 +370,17 @@ def pilier(d):
     porte = lambda a, y: -0.5 < a < 0.5 and DALLE < y < 2.4
     g.mur(3.5, 3.75, 0.3, lambda a, y: 0 if porte(a, y) else 2 if onde(a * 1.3, y * 1.3, 77) > 1.2 - 0.3 * d else 1, u0=-1.75, cy=0.15, dos=dict(usure=0.7))
     fronton(m, 0.02, 1, L)
+    m.avec(mat='brique', teinte='brut', usure=0.6).boite(-0.24, -0.06, ETAGE, ETAGE - DALLE + 2.4, -L / 2 - 0.5, -L / 2 + 0.5, 'gdh', pas=0.5)      # la porte de l'étage, murée en retrait
+    # Le mur du bout, du pilier au mur des boutiques, sa face vers l'arcade ; l'enduit est tombé par plaques, le pied est de granit.
+    f = m.place(0, 0, -PROF / 2 - 0.3, ry=-90)
+    f.mur(2.5, HAUT, 0.3, lambda a, y: 1, u0=-1.25, cy=HAUT / 32, dos=dict(mat='brique', teinte='brut'))
+    m.avec(mat='dalle', teinte='brut').place(0, 0, -PROF / 2 - 0.3, ry=-90).bloc(-1.25, 1.25, 0, 0.7, -0.02, 0.04, 0.03, 'frh', pas=1)
+    f = f.avec(mat='brique', teinte='brut')
+    trou = lambda i, j: 1 + 0.30 * (bruit('pgn', i, j) - 0.5)
+    for i, (a, y, R) in enumerate(((-0.55, 2.55, 0.52), (0.62, 1.55, 0.40), (0.30, 3.45, 0.34))):      # la brique mise à nu
+        f.poly([(a + R * trou(i, j) * math.cos(t), y + 0.8 * R * trou(i, j) * math.sin(t), 0.004) for j, t in enumerate(2 * math.pi * k / 13 for k in range(13))])
     o.volume((0, HAUT / 2, -0.3), (0.6, HAUT, 0.6))
+    o.volume((0.15, HAUT / 2, -PROF / 2 - 0.3), (0.3, HAUT, 2.5))
     for z in (-0.6, -L + 0.6):
         o.volume((-0.13, ETAGE + HAUT_ETAGE / 2, z), (0.3, HAUT_ETAGE, 1.2))
     return o

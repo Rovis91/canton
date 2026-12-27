@@ -871,7 +871,7 @@ def pavillon(p):
 
 
 def haut_parleur_mural(d):
-    """Le même pavillon sur une façade : dos à z = 0, vers +z, l'origine à la platine, à poser à 3,6 m au moins. Son fil part vers +x sur deux isolateurs."""
+    """Le même pavillon sur une façade : dos à z = 0, vers +z, l'origine à la platine, à poser à 3,6 m au moins. Son fil part vers +x sur deux isolateurs, puis entre dans le mur."""
     o = Objet('haut-parleur-mural', d, 0.6)
     f = fer_de(Rep(o, mat='bois', teinte='brun', usure=0.6))
     f.boite(-0.07, 0.07, -0.30, 0.10, 0, 0.012, 'frgdhb', long='y')
@@ -886,7 +886,8 @@ def haut_parleur_mural(d):
     for x, y in ((0.55, 0.16), (1.75, 0.10)):
         i.place(x, y, 0, rx=90).tour([(0.034, 0), (0.034, 0.02), (0.018, 0.032), (0.034, 0.046), (0.030, 0.062), (0, 0.066)], 8)
     w = Rep(o, mat='tole', teinte='charbon', usure=0.3)
-    w.tube([(0, -0.15, 0.31), (0.10, -0.26, 0.20), (0.32, -0.10, 0.08), (0.55, 0.16, 0.034), (0.95, 0.02 - 0.10 * d, 0.03), (1.35, -0.02 - 0.10 * d, 0.03), (1.75, 0.10, 0.034), (2.05, 0.11, 0.03)], 0.010, 4)
+    w.tube([(0, -0.15, 0.31), (0.10, -0.26, 0.20), (0.32, -0.10, 0.08), (0.55, 0.16, 0.034), (0.95, 0.02 - 0.10 * d, 0.03), (1.35, -0.02 - 0.10 * d, 0.03), (1.75, 0.10, 0.034), (1.98, 0.10, 0.05), (2.06, 0.10, 0.02), (2.06, 0.10, -0.02)], 0.010, 4)
+    i.place(2.06, 0.10, 0, rx=90).tour([(0.030, 0), (0.030, 0.014), (0.012, 0.022)], 8)      # il entre dans le mur par une pipe de porcelaine
     return o
 
 
@@ -1355,7 +1356,7 @@ FICHES = [
     fiche('Bateau-logis échoué', ['epave'], 'le canal', 'avant, pendant', 'vu', "Des familles vivaient sous ces toits de nattes. Les premiers bateaux sont partis dans le calme, le dernier à la hache ; ceux-là, déjà percés, sont restés dans la vase."),
     fiche('Pile de sacs de jute', ['sacs-jute'], "l'entrepôt, le restaurant, la mezzanine", 'avant, après', 'supposé', "Le riz et le sel du négociant, sur des rondins à cause de l'humidité du canal. Les sacs ont été vidés sur place, les premières semaines."),
     fiche('Diable', ['diable'], "l'entrepôt", 'avant', 'supposé', "Il roulait les sacs de la baie jusqu'au fond du magasin. Les porteurs le rangeaient toujours contre ce mur, le soir."),
-    fiche('Potence et palan', ['palan'], "l'entrepôt, à la baie", 'avant', 'supposé', "Il montait les sacs du quai à l'étage. Trop haut et trop lourd pour les pillards, qui n'ont eu que le bout de la chaîne."),
+    fiche('Potence et palan', ['palan'], "l'entrepôt, côté quai", 'avant', 'supposé', "Il montait les sacs du quai à l'étage. Trop haut et trop lourd pour les pillards, qui n'ont eu que le bout de la chaîne."),
     fiche('Estagnons de pétrole', ['estagnons'], "l'entrepôt", 'avant, après', 'supposé', "Le pétrole des lampes, livré par deux en caisse et vendu au détail aux gens des bateaux. Tous ont été vidés pour s'éclairer."),
     fiche('Étal carrelé', ['etal-carrele'], 'la halle aux poissons, le marché couvert', 'avant, pendant', 'supposé', "La faïence se lavait à grande eau après la vente. Le souffle est venu du port : c'est le coin de ce côté qui est arraché."),
     fiche('Billot et couperet', ['billot'], 'la halle aux poissons, le marché couvert', 'avant, pendant', 'supposé', "Creusé au milieu par des années de coups. Le poissonnier a planté sa lame et il est parti ; le bois s'est fendu en séchant."),

@@ -26,6 +26,11 @@ BAIES = [('x', 22, 14, 20, 0), ('z', 31, 29, 35, 0), ('z', 31, 48, 54, 0), ('x',
 # Les maisons closes du pourtour : (axe, place du nu, début, fin, cap).
 RANGEES = [('z', 5, 2, 24, 90), ('z', 9, 59.2, 86.8, 90), ('z', 34, 109.2, 113, 90), ('z', 96, 97, 121, -90), ('x', 120, 82, 100, 180), ('x', 97, 96, 110, 180), ('z', 110, 65, 97, -90), ('z', 110, 40.2, 44.8, -90), ('z', 115, 2, 23, -90)]
 
+# Les piliers du marché couvert, sous le bord du vide et, au-dessus, dans son garde-corps jusqu'au toit : (x, z, cap de leurs corbeaux).
+# Aucun dans un étal, devant une porte à moins de 7 m, ni sur l'axe des portes nord et sud, où passe l'escalier.
+COLONNES = (49, 53.2, 57.7, 62.3, 66.8, 71)
+PILIERS = [(x, z, 90) for x in (49, 71) for z in (51.3, 56.5, 61.7, 67.3, 73)] + [(x, z, 0) for z in (50, 73) for x in COLONNES[1:-1]]
+
 SCELLEE = (110, 79)                                         # rue du canal : la pièce où une famille a ouvert une lampe (place du nu, milieu)
 
 
@@ -194,10 +199,15 @@ def structure():
     for nom, y in (('ateliers', 0), ('restaurant', 0), ('halle', 0), ('logements', 0), ('logements', ETAGE), ('auberge', 0), ('auberge', ETAGE), ('marche', ETAGE)):
         (x, z, l, p), haut = BATIMENTS[nom][0], 4.18 if y == 0 else 3.4
         n, m = round(l / 6.5), round(p / 4)
-        for i in range(1, n):
+        for u in COLONNES if nom == 'marche' else [x + l * i / n for i in range(1, n)]:
             for j in range(m):
-                ajoute('poutre-bois', x + l * i / n, y + haut - 0.36, z + p * (j + 0.5) / m, 90, (p / m / 4, 1, 1))
+                ajoute('poutre-bois', u, y + haut - 0.36, z + p * (j + 0.5) / m, 90, (p / m / 4, 1, 1))
 
+    # Sous le bord de la mezzanine, les poutres que portent les piliers du marché : deux d'un mur à l'autre dans chaque sens.
+    for axe, places, a, b in (('z', (49, 71), 42, 81), ('x', (50, 73), 41, 79)):
+        for place in places:
+            for k, L, u, w, e in rangee(axe, place, a, b, True):
+                ajoute('poutre-bois', u, 3.82 if axe == 'z' else 3.81, w, 0 if axe == 'x' else 90, (L * e / 4, 1, 1))
     # Le pourtour : des maisons closes, et au sud de la place une rangée de boutiques sous arcade.
     sortes = ('maison-boutique', 'maison-porte', 'maison-muree', 'maison-boutique', 'maison-eventree')
     peintures = ('ivoire', 'ocre', 'ciment', 'jade', 'argile')
@@ -272,18 +282,23 @@ MEUBLES = {
         ('auvent', 44.33, 113, N), ('auvent', 60.87, 113, N), ('auvent', 73.27, 113, N), *(('enseigne', 34 + 62 / 15 * k, 113, N) for k in (1, 3, 6, 8, 11, 13)),
     ],
     'le marché couvert': [
+        *(('pilier-crues' if (x, z) == (62.3, 73) else 'pilier-marche-b' if (x, z) in ((71, 56.5), (53.2, 73), (49, 67.3)) else 'pilier-marche-a', x, z, cap) for x, z, cap in PILIERS),
+        *(('pilier-entailles' if (x, z) == (57.7, 50) else 'pilier-mezzanine', x, z, cap + (180 if (x, z) == (57.7, 50) else 0), ETAGE) for x, z, cap in PILIERS),
+        # les huit scènes (objets_marche.py)
+        ('banniere', 64.55, 50.36, S), ('soupe', 66.6, 42.21, S), ('balance-cassee', 65.6, 46.9, S), ('jarre-brisee', 66.6, 80.79, N), ('pas-nus', 60.0, 76.4, S), ('chassis-verriere', 52.2, 61.5, 6), ('chaise-petit', 48.5, 59.4, O, 4.5),
+        ('paniers-hisses', 46.4, 46.6, 8), ('paniers-hisses', 72.6, 78.6, 172), *(('abat-jour', x, z, 40 * x) for x, z in ((45, 54), (45, 59.2), (45, 70.2), (55.4, 46), (75, 54), (75, 64.4), (75, 70.2), (55.4, 77.2), (64.6, 77.2))), ('abat-jour-tombe', 46.2, 75.4, 20, 0.92),
         ('horloge', 47.5, 42.24, S, 3.05), ('radio', 47.5, 42.24, S, 1.45), ('haut-parleur-mural', 46.4, 42.24, S, 3.6),
-        ('cages', 52.8, 47.4, 0), ('cages', 42.0, 66.4, E), ('cages', 77.9, 62.2, O), ('billot', 53.2, 64.2, 0), ('billot', 67.2, 49.4, 0), ('crochets', 48.0, 46.0, 0), ('crochets', 72.0, 46.0, 0), ('corbeilles', 67.4, 78.2, 50), ('baquets', 76.4, 72.4, 80),
+        ('cages', 52.8, 47.4, 0), ('cages', 42.0, 66.4, E), ('cages', 77.9, 62.2, O), ('billot', 53.2, 64.2, 0), ('billot', 67.2, 49.4, 0), ('crochets', 48.0, 46.0, 0), ('crochets', 72.0, 46.0, 0), ('corbeilles', 75.8, 79.7, 50), ('baquets', 76.4, 72.4, 80),
         ('vente-tissus', 48, 49.5, 0), ('vente-vaisselle', 48, 63.5, 0), ('vente-sechoir', 72, 63.5, 180), ('vente-bazar', 72, 75.5, 180), ('remedes', 41.23, 46.6, E), ('natte-vendeur-a', 61.2, 46.2, 15), ('natte-vendeur-b', 55.4, 71.4, 190), ('natte-vendeur-a', 67.0, 58.4, 100),
-        ('dechets-marche-a', 51.8, 53.6, 0), ('dechets-marche-b', 46.4, 53.8, 90), ('dechets-marche-a', 48.6, 67.6, 180), ('dechets-marche-b', 68.4, 60.2, 20), ('dechets-marche-a', 73.0, 53.6, 60), ('dechets-marche-b', 60.0, 72.2, 140),
-        ('natte-vendeur-a', 60.0, 52.4, 90), ('corbeilles', 60.0, 60.6, 0), ('sacs-jute', 60.0, 59.2, E), ('dechets-marche-a', 73.4, 70.6, 200), ('dechets-marche-b', 44.6, 77.8, 10), ('dechets-marche-a', 61.6, 76.6, 90),
-        ('camp-sonneur-b', 43.0, 57.8, 90, 4.5), ('natte-vendeur-b', 75.4, 52.8, 90, 4.5), ('dechets-marche-b', 46.6, 57.4, 30, 4.5), ('dechets-marche-a', 74.6, 56.8, 100, 4.5), ('dechets-marche-b', 53.6, 77.0, 0, 4.5), ('dechets-marche-a', 66.4, 44.8, 190, 4.5),
+        ('dechets-marche-a', 51.8, 53.6, 0), ('dechets-marche-a', 48.6, 67.6, 180), ('dechets-marche-b', 68.4, 60.2, 20),
+        ('natte-vendeur-a', 60.0, 52.4, 90), ('corbeilles', 60.0, 60.6, 0), ('sacs-jute', 60.0, 59.2, E), ('dechets-marche-b', 44.6, 77.8, 10),
+        ('camp-sonneur-b', 43.0, 57.8, 90, 4.5), ('natte-vendeur-b', 75.4, 52.8, 90, 4.5), ('dechets-marche-a', 74.6, 56.8, 100, 4.5), ('dechets-marche-a', 66.4, 44.8, 190, 4.5),
         ('amas-a', 41.24, 77.2, E), ('amas-b', 50.4, 80.76, N), ('coffre-riz', 41.8, 45.6, E, 4.5), ('coffre-riz', 41.8, 48.0, E, 4.5), ('coffre-riz', 78.2, 60.4, O, 4.5), ('sacs-jute', 42.2, 64.6, E, 4.5), ('cages', 74.6, 42.8, S, 4.5), ('chaises-bambou', 52.4, 79.0, 190, 4.5), ('malles', 77.4, 47.0, O, 4.5),
         ('cages', 45.6, 42.9, S, 4.5), ('valises', 69.6, 78.6, 200, 4.5), ('sacs-jute', 61.6, 79.6, N, 4.5),
     ],
     "l'entrepôt": [
         ('lampe-braise', 51.0, 19.24, S, 2.80), ('support-arrache', 75.76, 28.9, O, 2.80),
-        ('amas-b', 46.2, 31.76, N), ('sacs-jute', 45.0, 20.8, E), ('sacs-jute', 45.0, 23.2, E), ('sacs-jute', 45.0, 25.6, E), ('sacs-jute', 47.4, 31.0, N), ('diable', 65.0, 19.22, S), ('palan', 64.3, 18.78, N), ('estagnons', 62.6, 31.3, N), ('estagnons', 48.6, 19.7, S),
+        ('amas-b', 46.2, 31.76, N), ('sacs-jute', 45.0, 20.8, E), ('sacs-jute', 45.0, 23.2, E), ('sacs-jute', 45.0, 25.6, E), ('sacs-jute', 47.4, 31.0, N), ('diable', 65.0, 19.22, S), ('palan', 70.3, 18.78, N), ('estagnons', 62.6, 31.3, N), ('estagnons', 48.6, 19.7, S),
         ('linge', 48.4, 24.6, 8, 4.5), ('chaises-bambou', 53.0, 21.0, 40, 4.5),
         ('estagnons', 69.5, 22.2, S), ('sacs-jute', 69.5, 25.2, E), ('camp-sonneur-a', 73.4, 28.8, -90), ('dechets-marche-b', 48.4, 28.6, 0), ('dechets-rue-b', 58.4, 28.2, 90), ('dechets-marche-a', 60.8, 22.6, 30),
     ],
@@ -355,6 +370,8 @@ def verdure(creves):
         a = 90 * int(4 * bruit('cl', k))
         for s in ((1, -1) if bruit('c2', k) < 0.5 else (1,)):
             pose('lierre', x + 1.55 * s * math.sin(math.radians(a)), toit + 0.05, z + 1.55 * s * math.cos(math.radians(a)), a)
+    for k, (u, w) in enumerate(((-0.68, -1.12), (0.22, -0.22), (-0.23, 0.68), (0.68, 1.12), (-0.68, 0.23))):      # une fougère par case du châssis tombé
+        pose('fougere', 52.2 + u, 0.0, 61.5 + w, 70 * k, 0.6)
     for k in range(46):                                      # ailleurs, des brins secs, contre les murs
         q = PLAN['blocs'][int(len(PLAN['blocs']) * bruit('sec', k))]
         if q['kind'] == 'wall' and q['min'][1] == 0 and max(q['size'][0], q['size'][2]) > 5:
@@ -415,7 +432,7 @@ def decombres(murs, creves, occupe):
 ECRITS = [
     ('mur-feu', 31, 45.8, 2.3, E), ('mur-eau', 25.2, 87, 1.9, N), ('mur-abri', 41, 66.8, 2.0, O), ('mur-rive', 50, 19, 2.1, N), ('mur-poisson', 89, 26.3, 2.3, O), ('fleche', 41, 50.8, 1.6, O),
     ('enfants', 12.5, 59, 0.95, N), ('enfants', 19.6, 41, 0.95, S, 4.5), ('mains', 31, 24, 1.2, E), ('mains', 89, 39, 1.3, O), ('mains', 34, 107, 1.2, E), ('mains', 33.2, 22, 1.3, N),
-    ('comptes-a', 76, 29.8, 1.5, O), ('gong', 68.2, 32, 1.6, N), ('fleche', 68.2, 32, 0.98, N), ('comptes-b', 32.9, 87, 1.4, S), ('bol', 34, 89, 1.6, O), ('comptes-c', 110, 47.2, 1.5, O, 4.5), ('plan', 95, 45, 1.6, S, 4.5), ('comptes-a', 41, 58.2, 1.4, E, 4.5), ('bol', 14, 87, 1.6, N),
+    ('comptes-a', 76, 29.8, 1.5, O), ('gong', 68.2, 32, 1.6, N), ('fleche', 68.2, 32, 0.98, N), ('comptes-b', 32.9, 87, 1.4, S), ('bol', 34, 89, 1.6, O), ('comptes-c', 110, 47.2, 1.5, O, 4.5), ('plan', 95, 45, 1.6, S, 4.5), ('comptes-a', 41, 58.2, 1.4, E, 4.5), ('bol', 14, 87, 1.6, N), ('bol', 65.2, 81, 1.75, N),
     ('menus', 11.3, 109, 1.9, N), ('bonheur', 31, 47.7, 1.8, O, 4.5), ('cadres', 28.7, 41, 1.6, S, 4.5), ('cadres', 6, 51.2, 1.6, E),
 ]
 
@@ -492,18 +509,18 @@ def dechets(murs, occupe):
         for s in (1, -1):
             x, z, t = p.x + 1.6 * s * math.sin(a), p.z + 1.6 * s * math.cos(a), bruit('de', p.x, p.z, p.y, s)
             lieu = next((n for n, ((u, v, l, q), *_) in BATIMENTS.items() if n != 'terrasse' and u < x < u + l and v < z < v + q), None)
-            if t > 0.8 or not libre(x, z, p.y) or (p.y > 1 and (lieu is None or sol_sous(x, z, 9) == 0)) or occupe(x, z, 1.1, p.y):
+            if t > (0.4 if lieu == 'marche' else 0.8) or not libre(x, z, p.y) or (p.y > 1 and (lieu is None or sol_sous(x, z, 9) == 0)) or occupe(x, z, 1.1, p.y):
                 continue
-            P.append(Pose(SORTES[lieu][t > 0.4], round(x, 2), p.y, round(z, 2), p.cap + (180 if s < 0 else 0) + 24 * (bruit('dc', x, z) - .5), (1, 1, 1), None, None, None))
+            P.append(Pose(SORTES[lieu][t > (0.2 if lieu == 'marche' else 0.4)], round(x, 2), p.y, round(z, 2), p.cap + (180 if s < 0 else 0) + 24 * (bruit('dc', x, z) - .5), (1, 1, 1), None, None, None))
     P = [p for p in P if p.y < 1 or all(sol_sous(p.x + a, p.z + b, 9) > 1 for a in (-1.3, 0, 1.3) for b in (-1.3, 0, 1.3))]      # à l'étage, rien ne déborde sur le vide
     for i in range(6, 116, 5):                               # et au milieu, plus rare : ce que les pas et le vent ont dispersé
         for j in range(4, 113, 5):
             for y in (0.0, ETAGE):
                 x, z, t = i + 3 * bruit('mi', i, j, y), j + 3 * bruit('mj', i, j, y), bruit('mt', i, j, y)
                 lieu = next((n for n, ((u, v, l, q), *_) in BATIMENTS.items() if n != 'terrasse' and u + 1.5 < x < u + l - 1.5 and v + 1.5 < z < v + q - 1.5), None)
-                if t > (0.45 if lieu else 0.3) or not libre(x, z, y) or occupe(x, z, 1.0, y) or (y and (lieu not in ('logements', 'auberge', 'marche') or not all(sol_sous(x + a, z + b, 9) > 1 for a in (-1.3, 0, 1.3) for b in (-1.3, 0, 1.3)))):
+                if t > (0.2 if lieu == 'marche' else 0.45 if lieu else 0.3) or not libre(x, z, y) or occupe(x, z, 1.0, y) or (y and (lieu not in ('logements', 'auberge', 'marche') or not all(sol_sous(x + a, z + b, 9) > 1 for a in (-1.3, 0, 1.3) for b in (-1.3, 0, 1.3)))):
                     continue
-                P.append(Pose(SORTES[lieu][t > 0.2], round(x, 2), y, round(z, 2), 360 * bruit('mc', i, j), (1, 1, 1), None, None, None))
+                P.append(Pose(SORTES[lieu][t > (0.1 if lieu == 'marche' else 0.2)], round(x, 2), y, round(z, 2), 360 * bruit('mc', i, j), (1, 1, 1), None, None, None))
     return P
 
 
@@ -518,8 +535,8 @@ def tout():
                 x, z = muree.x + 0.32, muree.z + 0.2
             P.append(Pose(objet, x, y[0] if y else 0.0, z, cap, (e, 1, 1) if objet == 'auvent' else (1, 1, 1), None, 'panier' if objet == 'appui-panier' else None, lieu))
     places = [(p.x, p.z, p.y) for p in P if p.objet in MEUBLES_NOMS]
-    # le cœur de la place, du gong aux bancs, reste sans déchets : ses scènes doivent ressortir (#85)
-    occupe = lambda x, z, r, y: (y < 1 and 41 < x < 68 and 83 < z < 108) or any(abs(h - y) < 1 and math.hypot(x - a, z - b) < r + 0.7 for a, b, h in places)
+    # le cœur de la place, du gong aux bancs, reste sans déchets : ses scènes doivent ressortir (#85) ; la file des pas vers l'eau, au marché, aussi
+    occupe = lambda x, z, r, y: (y < 1 and (41 < x < 68 and 83 < z < 108 or 58 < x < 62 and 72 < z < 81)) or any(abs(h - y) < 1 and math.hypot(x - a, z - b) < r + 0.7 for a, b, h in places)
     P += decombres(P, creves, occupe) + ecrits(P) + dechets(P, occupe)
     V, zones = verdure(creves)
     # rien ne pousse devant les coups de hache : ce sont eux qu'il faut voir
@@ -537,7 +554,7 @@ def controle(P):
             h = (y[0] if y else 0) + 0.5
             for b in pleins:
                 (bx, by, bz), (l, t, d) = b['min'], b['size']
-                assert objet in ('appui-panier', 'refuge-grue', 'seuil-bol', 'ampoule', 'cage-oiseau', 'crochets') or objet.startswith(('vente-', 'amarre-')) or not (bx < x < bx + l and bz < z < bz + d and by < h < by + t), (lieu, objet, x, z, b['id'])
+                assert objet in ('appui-panier', 'refuge-grue', 'seuil-bol', 'ampoule', 'cage-oiseau', 'crochets') or objet.startswith(('vente-', 'amarre-', 'paniers-', 'abat-jour')) or not (bx < x < bx + l and bz < z < bz + d and by < h < by + t), (lieu, objet, x, z, b['id'])
 
 
 if __name__ == '__main__':

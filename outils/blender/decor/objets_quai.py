@@ -82,7 +82,7 @@ def mailloche(r, k):
     b = r.avec(mat='bois', teinte=('noyer', 'brun', 'pourri', 'sciage')[k], usure=0.5)
     b.tube([(0, -0.06, 0), (0, -0.06 - long * 0.5, 0), (0, -0.06 - long, 0)], [0.015, 0.0135, 0.0155], 7, bouts=True)
     if k in (0, 3):                                          # la prise, tressée ou bandée
-        c.avec(mat='toile' if k else 'ecorce', teinte='coton-ecru' if k else 'corde', ton=0.35).tour([(0.0155, -0.19), (0.021, -0.18), (0.021, -0.09), (0.0155, -0.08)], 8)
+        c.avec(mat='toile' if k else 'ecorce', teinte='coton-ecru' if k else VIEILLE_CORDE, ton=0.35).tour([(0.0155, -0.19), (0.021, -0.18), (0.021, -0.09), (0.0155, -0.08)], 8)
     t = r.place(0, -0.06 - long - 0.03, 0, ry=(24, -30, 12, -16)[k]).place(0, 0, 0, rx=90)
     if k == 2:                                               # la tête a éclaté : il en reste la moitié et un cercle de fer
         t.avec(mat='bois', teinte='pourri', usure=0.8).tour([(0, -0.075), (0.045, -0.072), (0.050, -0.01), (0.030, 0.012), (0, 0.004)], 9)
@@ -258,7 +258,7 @@ def tours_de_borne(c, n, y0):
 def amarre_tranchee(d):
     """Autour d'une borne, l'origine à son pied, l'eau vers -z : le cordage file sur la poutre du bord et s'arrête net à l'entaille."""
     o = Objet('amarre-tranchee', d, 0.6)
-    c = Rep(o, mat='ecorce', teinte=VIEILLE_CORDE, usure=0.2, mousse=0.2, ton=0.54)
+    c = Rep(o, mat='ecorce', teinte=VIEILLE_CORDE, usure=0.2, mousse=0.1, ton=0.64)
     tours_de_borne(c, 2, 0.47)
     toron(c, [(-0.20, 0.52, 0.16), (-0.42, 0.46, 0.05), (-0.85, 0.33, -0.10), (-1.16, 0.285, -0.17), (-1.33, 0.29, -0.20)], effiloche=True)
     b = Rep(o, mat='bois', teinte='pourri', usure=0.6, mousse=0.35, ton=0.42)
@@ -285,17 +285,19 @@ def amarre_tranchee(d):
 
 
 def amarre_denouee(d):
-    """Un cordage défait sans hâte au pied d'une borne : deux tours lâches, la boucle épissée intacte, posée à plat."""
+    """Un cordage défait sans hâte : encore un tour lâche autour de la borne, le bout libre au sol, entier, le reste lové, la boucle épissée posée à plat."""
     o = Objet('amarre-denouee', d, 0.6)
     c = Rep(o, mat='ecorce', teinte=VIEILLE_CORDE, usure=0.2, mousse=0.2, ton=0.54)
     pts = []
     for i in range(27):                                      # lové à plat, comme on range
         a, R = TAU * i / 11, 0.62 - 0.0125 * i
         pts.append((R * math.cos(a) - 0.12, 0.032 + 0.052 * (i // 11), 0.95 + R * 0.82 * math.sin(a)))
-    toron(c, [(0.30, 0.03, 0.10), (0.46, 0.03, 0.34), (0.55, 0.032, 0.68)] + pts)
+    tour = [(0.248 * math.cos(a), 0.41 + 0.068 * (a - 2.8) / TAU, 0.248 * math.sin(a)) for a in (2.8 + 1.5 * TAU * i / 18 for i in range(19))]
+    toron(c, [(-0.80, 0.03, -0.10), (-0.74, 0.03, 0.10), (-0.56, 0.05, 0.25), (-0.38, 0.20, 0.26)] + tour + [(0.37, 0.30, 0.17), (0.47, 0.06, 0.40), (0.55, 0.032, 0.68)] + pts)
+    ficelle(c, (-0.79, 0.03, -0.05), 0.034, VIEILLE_CORDE)   # la surliure du bout libre
     boucle = [(-0.78 + 0.17 * math.cos(a), 0.032, 0.55 + 0.24 * math.sin(a)) for a in (TAU * i / 12 for i in range(13))]
     toron(c, boucle); toron(c, [pts[8], (-0.80, 0.09, 0.86), (-0.78, 0.034, 0.76)])
-    ficelle(c, (-0.78, 0.04, 0.79), 0.042)
+    ficelle(c, (-0.78, 0.04, 0.79), 0.042, VIEILLE_CORDE)
     return o
 
 
@@ -320,7 +322,8 @@ def banc(nom, casse, paires):
         for k, (x, z, a, teinte, deux) in enumerate(paires):  # à demi enfoncées, la pointe devant
             for s in (-1, 1) if deux else (1,):
                 socque(Rep(o, mat='bois', teinte=teinte, usure=0.65, ton=0.42 + 0.12 * bruit(nom, k)).place(x + 0.062 * s, -0.002 - 0.012 * bruit(nom, k, s), z + 0.03 * (bruit(nom, k, s, 'z') - 0.5), ry=-90 + a + 5 * s, rx=4 * s), 0.25, s, True)
-        o.volume((0, 0.22, 0), (1.72, 0.44, 0.42))
+        for k in (-1, 0, 1):                                 # en trois : posé de biais, un seul bloc droit déborderait aux coins
+            o.volume((1.72 / 3 * k, 0.22, 0), (1.72 / 3, 0.44, 0.42))
         return o
     return f
 
