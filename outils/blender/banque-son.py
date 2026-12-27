@@ -148,7 +148,7 @@ SONS = {
     'rare-animal-a': [m('fsd/398734', 0.9, 3.6)],
     'rare-orage-a': [m('fsd/414064', 0.2, 13.0)],
     # Les vagues : un coup de gong au début, une nappe à la fin
-    'vague-debut-a': [m('fsd/235459', 0, 6.8), m('fsd/235459', 7.4, 14.6), m('fsd/235459', 15.4, 21.8)],
+    'vague-debut-a': [[('gong', ('fsd/235459', 0, 6.8))], [('gong', ('fsd/235459', 7.4, 14.6))], [('gong', ('fsd/235459', 15.4, 21.8))]],
     'vague-fin-a': [m('musique/yamaha.flac', 0, 9)],
     # La partie gagnée : le même gong, trois coups pressés, le dernier sonne
     'victoire-a': [[('couches', [couche('fsd/235459', 15.6, 0, 0.8, 25), couche('fsd/235459', 7.58, -4, 0.8, 25, retard=0.8), couche('fsd/235459', 0.11, -3, 1.5, 14, retard=1.6)], 5.5)]],
@@ -271,6 +271,21 @@ def glisser(barillet, sifflement, cri, vent, chaine):
     return x
 
 
+def sonner(source, debut, fin):
+    """Le gong de la place : la résonance tenue après le coup, plus claire, et une seule réponse de la place, qui vient de loin."""
+    x = lire(source)[int(debut * F) : int(fin * F)].copy()
+    x[-int(0.8 * F) :] *= np.linspace(1, 0, int(0.8 * F)) ** 2
+    x *= 10 ** (9 * np.clip((np.arange(len(x)) / F - 0.05) / 1.2, 0, 1) / 20)
+    n = len(x) * 2
+    q = np.fft.rfftfreq(n, 1 / F)
+    x = np.fft.irfft(np.fft.rfft(x, n) * 10 ** (16 * np.clip(np.log2(np.maximum(q, 1) / 200), 0, 1) / 20), n)[: len(x)]
+    x = np.pad(x, (0, F))
+    place = np.random.default_rng(3).standard_normal(int(1.6 * F)) * np.exp(-4.3 * np.arange(int(1.6 * F)) / F)
+    place = passe_bas(place / np.sqrt((place**2).sum()), 2000)
+    tard = np.pad(x, (int(0.22 * F), 0))[: len(x)] * 10 ** (-13 / 20)
+    return x + np.fft.irfft(np.fft.rfft(tard, 2 * n) * np.fft.rfft(place, 2 * n), 2 * n)[: len(x)]
+
+
 def morceau(source, debut, fin=None, vitesse=1.0):
     if source == 'souffle':
         # Un geste vif : un bout de vent accéléré, qui enfle et retombe.
@@ -283,6 +298,8 @@ def morceau(source, debut, fin=None, vitesse=1.0):
         x = poser(debut, fin)
     elif source == 'glisse':
         x = glisser(*debut)
+    elif source == 'gong':
+        x = sonner(*debut)
     else:
         x = lire(source)[max(0, int(debut * F)) : int(fin * F)].copy()
         x -= x.mean()
@@ -344,11 +361,10 @@ if __name__ == '__main__':
                     for _ in range(2):
                         brut = brut - passe_bas(brut, grave)
                 x = boucler(brut - brut.mean())
-            if nom.startswith('vague-'):
-                # Le gong frappe, la nappe monte ; les deux s'éteignent en trois secondes.
-                monte, fin = F if nom.startswith('vague-fin') else 1, 3 * F
-                x[:monte] *= np.linspace(0, 1, monte)
-                x[-fin:] *= np.linspace(1, 0, fin) ** 2
+            if nom.startswith('vague-fin'):
+                # La nappe monte, puis s'éteint en trois secondes.
+                x[:F] *= np.linspace(0, 1, F)
+                x[-3 * F :] *= np.linspace(1, 0, 3 * F) ** 2
             gain = min(10 ** ((CIBLE - niveau(x)) / 20), CRETE / np.abs(x).max())
             x *= gain
             chemin = os.path.join(sortie, f'{nom}{rang}.ogg')
