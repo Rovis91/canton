@@ -1,0 +1,46 @@
+// Le jeu tel qu'il sera publié, construit en mémoire : son poids (cahier § 6) et les droits de la musique des haut-parleurs (#82).
+import { execFileSync } from 'node:child_process'
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { gzipSync } from 'node:zlib'
+import { build } from 'vite'
+import { beforeAll, expect, test, vi } from 'vitest'
+
+/** Mo. */
+const AVANT_DE_JOUER = 20
+const EN_TOUT = 35
+/** Ce que GitHub Pages sert compressé (docs/recherche/hebergement.md) ; le reste compte pour sa taille. */
+const COMPRESSES = /\.(js|css|html|txt|glb)$/
+const estMusique = (chemin: string) => /(^|\/)radio\//.test(chemin)
+
+let fichiers: { nom: string; origine: string; mo: number }[]
+beforeAll(async () => {
+  // Sans cela, la construction croit servir aux essais et n'est plus celle qu'on publie.
+  vi.stubEnv('NODE_ENV', 'production')
+  const construit = (await build({ logLevel: 'error', build: { write: false } })) as { output: ({ fileName: string } & ({ type: 'chunk'; code: string } | { type: 'asset'; source: string | Uint8Array; originalFileNames: string[] }))[] }
+  vi.unstubAllEnvs()
+  const mo = (nom: string, contenu: string | Uint8Array) => (COMPRESSES.test(nom) ? gzipSync(contenu).length : Buffer.byteLength(contenu)) / 1e6
+  fichiers = [
+    ...construit.output.map((f) => ({ nom: f.fileName, origine: f.type === 'asset' ? (f.originalFileNames[0] ?? '') : '', mo: mo(f.fileName, f.type === 'asset' ? f.source : f.code) })),
+    // Vite recopie `public/` tel quel, même ce que git ignore.
+    ...readdirSync('public', { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => {
+      const chemin = join(f.parentPath, f.name).replaceAll('\\', '/')
+      return { nom: f.name, origine: chemin, mo: mo(f.name, readFileSync(chemin)) }
+    }),
+  ]
+})
+
+test('moins de 20 Mo avant de pouvoir jouer, moins de 35 Mo pour tout le jeu publié', () => {
+  const poids = (lesquels: typeof fichiers) => lesquels.reduce((somme, f) => somme + f.mo, 0)
+  // La construction a bien rendu le jeu entier.
+  expect(fichiers.map((f) => f.nom)).toEqual(expect.arrayContaining(['index.html', 'licences-autres.txt', expect.stringMatching(/quartier.*\.glb$/)]))
+  expect(poids(fichiers.filter((f) => !estMusique(f.origine)))).toBeLessThan(AVANT_DE_JOUER)
+  expect(poids(fichiers)).toBeLessThan(EN_TOUT)
+})
+
+test('aucune musique suivie par git ni présente dans le jeu construit sans sa ligne dans SONS.md, avec sa source et sa licence', () => {
+  const suivis = execFileSync('git', ['ls-files', '-z', 'radio', 'public/radio'], { encoding: 'utf8' }).split('\0').filter(Boolean)
+  const presents = [...suivis, ...fichiers.map((f) => f.origine).filter(estMusique)]
+  const inscrite = /^\| `radio\/.*\| .*https:\/\/.*\| *[^|\s][^|]*\|\s*$/m.test(readFileSync('docs/SONS.md', 'utf8'))
+  expect(inscrite ? [] : presents).toEqual([])
+})

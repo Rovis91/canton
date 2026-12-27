@@ -10,3 +10,5 @@ __pycache__/
 docs/carte/images/
 # Fichiers tiers de référence, jamais enregistrés (docs/ASSETS.md)
 telechargements/
+# La musique des haut-parleurs, tant que sa source et sa licence ne sont pas dans docs/SONS.md (#82)
+/radio/
