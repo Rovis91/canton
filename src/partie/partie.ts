@@ -314,6 +314,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   const arme = creerArme(hasard, decor.pointsDAchat?.panier && ballesPourLaVague(difficulte, 1))
   const corpsACorps = creerCorpsACorps(difficulte.corpsACorps.delai)
   const caisses = creerCaisses(decor.caisses, options.graine ?? 1)
+  /** Les coups reçus, explosions comprises, quand le joueur a forcé une caisse pour la dernière fois. */
+  let coupsVus = 0
   if (options.seconde) arme.porter(options.seconde)
   let vx = 0
   let vy = 0
@@ -879,10 +881,11 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         // Le journal note ce que l'état a montré avant ce coup : les pas de signal de cet ennemi, comptés jusqu'au pas précédent.
         blesser(degats, signaux.get(ennemi) ?? 0)
       }
-      // Une caisse scellée se force à tout moment, sans rien faire d'autre de ses mains ; un coup reçu fait recommencer. Ouverte, ce qui rentre se prend en passant.
+      // Une caisse scellée se force à tout moment, sans tirer, frapper, lancer ni poser ; blessé, on recommence. Ouverte, ce qui rentre se prend en passant.
       const caisse = caisses.devant(etat.joueur)
       etat.caisseDevant = caisse?.nom ?? null
-      const force = caisses.forcer(caisse, interagir && !gachette && !frapper && !lancer && !prises && !apercu && !coups.length)
+      const force = caisses.forcer(caisse, interagir && !gachette && !frapper && !lancer && !prises && !apercu && etat.compteurs.coupsRecus === coupsVus)
+      coupsVus = etat.compteurs.coupsRecus
       if (force) etat.evenements.push({ type: force === 'debut' ? 'force' : 'descelle', caisse: caisse!.nom })
       if (caisse?.ouverte && caisse.reste > 0 && etat.vie > 0) {
         const combien = prendreDansLaCaisse(caisse.contenu, caisse.reste)

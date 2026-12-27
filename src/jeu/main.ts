@@ -555,7 +555,7 @@ function image(instant: number) {
         if (evenement.type === 'pose')
           message = { texte: `${piece.Nom} posé${piece.e}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'mine') message = { texte: 'Mine posée', fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'butin') message = { texte: `Dans la caisse : ${{ munitions: 'des munitions', grenades: 'une grenade', soins: `des soins, +${evenement.combien}`, mine: 'une mine' }[evenement.contenu]}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'butin') message = { texte: `Dans la caisse : ${{ munitions: 'des munitions', grenades: 'une grenade', soins: `des soins, +${Math.ceil(evenement.combien)}`, mine: 'une mine' }[evenement.contenu]}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'demontage') message = { texte: `${PIECES[evenement.sorte].Nom} démonté${PIECES[evenement.sorte].e}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         // La chute suit la dernière frappe dans le même pas : son message remplace « attaquée ».
         // Un cassable se nomme (« cloison des ateliers ») ; une barricade est là où le joueur l'a voulue.
