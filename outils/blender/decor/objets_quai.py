@@ -8,6 +8,7 @@ from objets_maison import bassine, email, socque
 from objets_rue import canne, latte
 
 TAU = 2 * math.pi
+VIEILLE_CORDE = 'pourri'                                    # quarante ans : gris terne ; la corde blonde est à ceux d'en face (EPOQUE.md)
 LAMBEAUX = 'orange'                                         # l'accord du porteur, 2026-12-27 : « Oui, orange » ; petits, jamais à la forme d'un corps, et rien d'autre d'orange dans ces scènes
 
 
@@ -58,7 +59,7 @@ def pots_minium(d):
     for k, (x, z, R) in enumerate(((-0.72, 0.13, 0.13), (0.02, 0.12, 0.17), (0.74, 0.14, 0.12), (-0.40, 0.74, 0.20), (0.20, 0.62, 0.10), (0.92, 0.62, 0.15))):
         sec.place(x, 0.006 + 0.001 * k, z).poly([(R * goutte(k, i) * math.cos(a), 0, -R * goutte(k, i) * math.sin(a)) for i, a in enumerate(TAU * j / 17 for j in range(17))])
     # la corde, à deux mètres ; elle creuse sous les nœuds
-    c = Rep(o, mat='ecorce', teinte='corde', usure=0.5, mousse=0.1, ton=0.36)
+    c = Rep(o, mat='ecorce', teinte=VIEILLE_CORDE, usure=0.5, mousse=0.1, ton=0.36)
     clou(r, -1.10, 2.06); clou(r, 1.12, 2.10)
     fil = lambda x: 2.10 - 0.13 * (1 - (x / 1.12) ** 2)
     c.tube([(x, fil(x), 0.075) for x in (-1.10, -0.72, -0.35, 0.02, 0.38, 0.74, 1.12)], 0.011, 5)
@@ -76,7 +77,7 @@ def pots_minium(d):
 def mailloche(r, k):
     """Une vieille mailloche pendue par la boucle de son manche, la tête en bas. Quatre mains, quatre façons de la faire."""
     long = (0.36, 0.31, 0.38, 0.33)[k]
-    c = r.avec(mat='ecorce', teinte='corde', usure=0.5)
+    c = r.avec(mat='ecorce', teinte=VIEILLE_CORDE, usure=0.5)
     c.tube([(0, 0.0, 0.0), (0.014, -0.045, 0.0), (0, -0.085, 0.004), (-0.014, -0.045, 0.0), (0, 0.0, 0.0)], 0.004, 4)
     b = r.avec(mat='bois', teinte=('noyer', 'brun', 'pourri', 'sciage')[k], usure=0.5)
     b.tube([(0, -0.06, 0), (0, -0.06 - long * 0.5, 0), (0, -0.06 - long, 0)], [0.015, 0.0135, 0.0155], 7, bouts=True)
@@ -133,7 +134,7 @@ def refuge(d):
     for z in (-0.20, 0.20):                                  # ses deux gonds arrachés, à un bout
         f.boite(L - 0.02, L + 0.09, 0.004, 0.012, z - 0.03, z + 0.03, 'frgdhb')
     f.place(-L + 0.16, -0.018, 0.0, rx=180).tour([(0.035, 0), (0.030, 0.014), (0, 0.018)], 8)      # l'anneau d'en bas
-    c = Rep(o, mat='ecorce', teinte='corde', usure=0.55)
+    c = Rep(o, mat='ecorce', teinte=VIEILLE_CORDE, usure=0.55)
     pied = lambda x, z, k: (x * 0.913 + 0.03 * math.sin(7.27 + k) + 0.07, z * 0.913 + 0.03 * math.cos(1.3 * 7.27 + k))      # les quatre troncs à cette hauteur (objets.py, grue)
     for s, avant, arriere in ((-1, pied(-0.46, -0.46, 0), pied(-0.46, 0.46, 3)), (1, pied(0.46, -0.46, 1), pied(0.46, 0.46, 2))):
         for x, z in (avant, arriere):                        # serrée contre chaque tronc, d'un tronc à l'autre par-dessus la porte ; aucun bout ne pend
@@ -227,7 +228,7 @@ def porteurs(d):
     for y in (2.03, 1.88, 1.73):                             # les brides de toile
         f.tube([(-0.36, y, 0.125), (-0.28, y - 0.006, 0.140), (-0.20, y, 0.125)], 0.008, 5)
     # la corde de taille, lovée à sa cheville
-    c = Rep(o, mat='ecorce', teinte='corde', usure=0.5, mousse=0.1, ton=0.36)
+    c = Rep(o, mat='ecorce', teinte=VIEILLE_CORDE, usure=0.5, mousse=0.1, ton=0.36)
     for k in range(5):
         c.tube([(0.16 + (0.085 + 0.012 * k) * math.sin(a), 2.18 - 0.022 * k + (0.21 + 0.014 * k) * math.cos(a), 0.045 + 0.016 * k + 0.01 * math.sin(2 * a + k)) for a in (TAU * i / 12 for i in range(13))], 0.014, 5)
     c.tube([(0.07, 2.12, 0.135), (0.16, 2.09, 0.150), (0.25, 2.12, 0.135)], 0.015, 5)
@@ -257,7 +258,7 @@ def tours_de_borne(c, n, y0):
 def amarre_tranchee(d):
     """Autour d'une borne, l'origine à son pied, l'eau vers -z : le cordage file sur la poutre du bord et s'arrête net à l'entaille."""
     o = Objet('amarre-tranchee', d, 0.6)
-    c = Rep(o, mat='ecorce', teinte='corde', usure=0.2, mousse=0.0, ton=0.56)
+    c = Rep(o, mat='ecorce', teinte=VIEILLE_CORDE, usure=0.2, mousse=0.2, ton=0.54)
     tours_de_borne(c, 2, 0.47)
     toron(c, [(-0.20, 0.52, 0.16), (-0.42, 0.46, 0.05), (-0.85, 0.33, -0.10), (-1.16, 0.285, -0.17), (-1.33, 0.29, -0.20)], effiloche=True)
     b = Rep(o, mat='bois', teinte='pourri', usure=0.6, mousse=0.35, ton=0.42)
@@ -286,7 +287,7 @@ def amarre_tranchee(d):
 def amarre_denouee(d):
     """Un cordage défait sans hâte au pied d'une borne : deux tours lâches, la boucle épissée intacte, posée à plat."""
     o = Objet('amarre-denouee', d, 0.6)
-    c = Rep(o, mat='ecorce', teinte='corde', usure=0.2, mousse=0.0, ton=0.54)
+    c = Rep(o, mat='ecorce', teinte=VIEILLE_CORDE, usure=0.2, mousse=0.2, ton=0.54)
     pts = []
     for i in range(27):                                      # lové à plat, comme on range
         a, R = TAU * i / 11, 0.62 - 0.0125 * i
