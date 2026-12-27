@@ -229,7 +229,7 @@ def enfants(d, l, h):
 
 
 def plan(d, l, h):
-    """Le quartier vu par un sonneur, au charbon : les îlots, le canal, une croix là où elles entrent."""
+    """Le quartier vu par un sonneur, au charbon : les îlots, le canal, une croix là où elles entrent, le panier, le gong."""
     c, e = (40, 38, 36), 8
     for k in range(3):
         d.arc([l * (-.1 + .4 * k), h * .01, l * (.32 + .4 * k), h * .14], 0, 180, fill=c, width=e)
@@ -238,6 +238,7 @@ def plan(d, l, h):
     for x, y in ((.33, .12), (.99, .45), (.52, .93), (.03, .70)):
         d.line([(l * x - 22, h * y - 22), (l * x + 22, h * y + 22)], fill=ROUGE, width=11); d.line([(l * x - 22, h * y + 22), (l * x + 22, h * y - 22)], fill=ROUGE, width=11)
     d.ellipse([l * .55, h * .13, l * .62, h * .13 + l * .07], outline=ROUGE, width=9)
+    d.ellipse([l * .44, h * .78, l * .54, h * .78 + l * .10], outline=c, width=e); d.ellipse([l * .47, h * .78 + l * .03, l * .51, h * .78 + l * .07], fill=c)      # le gong, sur la place : le même signe qu'au mur de l'entrepôt
 
 
 def mains(d, l, h):

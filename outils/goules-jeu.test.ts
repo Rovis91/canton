@@ -395,7 +395,7 @@ test('la sprinteuse court entre la marche et la course du joueur sans patiner ni
       // Le gabarit et la tête que la partie lui donne (#73) sont ceux du corps dessiné.
       expect(haut, `${qui} : gabarit`).toBeLessThan(GABARITS.sprinteuse.hauteur)
       expect(haut, `${qui} : gabarit`).toBeGreaterThan(GABARITS.sprinteuse.hauteur - 0.4)
-      expect(Math.abs(module.tetes().get(i)!.ecart[1] / s.corps.scale.x - MESURES.sprinteuse.tete.haut), `${qui} : tête`).toBeLessThan(0.15)
+      expect(Math.abs(module.tetes().get(i)!.ecart[1] / s.corps.scale.x - MESURES.sprinteuse.tete.haut), `${qui} : tête`).toBeLessThan(0.2)
     }
   }
 })

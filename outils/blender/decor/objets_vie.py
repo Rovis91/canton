@@ -424,8 +424,11 @@ def natte_vendeur(nom, d, graine):
     tabouret_bambou(Rep(o, mat='ecorce', teinte='bambou', usure=.5).place(.35 - .8 * graine, .08, -.95, rz=84, ry=25), .2, .13)
     b = Rep(o, mat='bois', teinte='brun')
     b.tube([(.5, .05, .2), (1.15, .03, .55)], [.012, .006], 5); Rep(o, mat='tole', teinte='laiton', usure=.6).place(.55, .035, .42, rz=8).tour([(.02, 0), (.12, .015), (.115, .02), (0, .006)], 10)
-    chapeau = n.avec(teinte='corde', usure=.5).place(-1.0 + 1.6 * graine, .02, -.55, rx=8)
-    chapeau.tour([(.24, 0), (.10, .09), (0, .16)], 12)
+    e = n.avec(mat='ecorce', teinte='sciage', usure=.4, mousse=.2).place(-.2 + .7 * graine, .05, -.44, ry=75, rx=-86)      # son éventail de palme, posé là : une feuille plissée, son manche
+    bord = [(.18 * math.cos(a), .16 * math.sin(a), .012 * (k % 2)) for k, a in enumerate(math.radians(-70 + 320 * i / 14) for i in range(15))]
+    for p, q in zip(bord, bord[1:]):
+        e.poly([(0, -.15, .004), p, q])
+    e.avec(mat='ecorce', teinte='bambou').tube([(0, -.34, .004), (0, -.10, .012)], .009, 5)
     return o
 
 
@@ -501,5 +504,5 @@ FICHES = [
     fiche('Étagère de cuisine', ['etagere'], "les logements, le restaurant", 'avant, après', 'supposé', "Saumure, sauces, bols en pile. Une planche a lâché."),
     fiche("Meuble de l'herboriste", ['remedes'], 'le marché couvert', 'avant, pendant', 'supposé', "Un tiroir par plante. Dans la semaine des malades, on les a tous vidés."),
     fiche('Marchandises des étals', ['vente-tissus', 'vente-vaisselle', 'vente-sechoir', 'vente-bazar'], 'le marché couvert', 'avant', 'supposé', "Chaque étal vendait une chose : cotonnade, bols, poisson séché, parapluies de papier huilé. Les pillards voulaient du riz, ils ont laissé le reste."),
-    fiche('Natte de vendeuse', ['natte-vendeur-a', 'natte-vendeur-b'], 'le marché couvert, la place du marché', 'avant', 'supposé', "Une paysanne vendait à même le sol : ses paniers plats, sa balance, son chapeau."),
+    fiche('Natte de vendeuse', ['natte-vendeur-a', 'natte-vendeur-b'], 'le marché couvert, la place du marché', 'avant', 'supposé', "Une paysanne vendait à même le sol : ses paniers plats, sa balance, son éventail de palme."),
 ]
