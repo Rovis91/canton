@@ -87,3 +87,20 @@ test.for(['econome', 'campeur'] as const)('%s : l’argent manque pour tout pren
   robot.liberer()
   partie.liberer()
 })
+
+test.for(['campeur', 'econome', 'coureur'] as const)('%s : entre deux vagues, une boîte hors d’atteinte ne le retient pas ; à bout de patience, il va sonner', async (nom) => {
+  const partie = await creerPartie({ decor: XIGUAN, difficulte: B, ennemis: [] })
+  const robot = await creerRobotJoueur(nom, B, 1, XIGUAN)
+  const { joueur, arme } = partie.etat
+  // Il n'avance pas : la boîte reste deux mètres au nord, le gong est au sud.
+  const etat = { ...partie.etat, argent: 0, boites: [{ x: joueur.x, z: joueur.z - 2, pieds: joueur.pieds }], arme: { ...arme, portees: [...arme.portees, { ...arme.portees[0]!, nom: 'chasse' as const, reserve: 1 }] } }
+  const versLeSud = () => {
+    const { lacet, avant, droite } = robot.commandes(etat)
+    return -Math.cos(lacet) * avant - Math.sin(lacet) * droite
+  }
+  expect(versLeSud()).toBeLessThan(-0.9)
+  for (let i = 0; i < enPas(46); i++) robot.commandes(etat)
+  expect(versLeSud()).toBeGreaterThan(0)
+  robot.liberer()
+  partie.liberer()
+})

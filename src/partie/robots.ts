@@ -141,9 +141,10 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
       if ((visee?.e.id ?? null) !== cible) [cible, reaction] = [visee?.e.id ?? null, PAS_DE_REACTION]
       else if (reaction > 0) reaction--
 
-      // Où aller. Une boîte de munitions à moins de 5 m, quand la réserve d'une arme portée n'est pas pleine, passe d'abord.
+      // Où aller. Une boîte de munitions à moins de 5 m, quand la réserve d'une arme portée n'est pas pleine, passe d'abord ; à bout de
+      // patience il la laisse, sinon une boîte hors d'atteinte (derrière sa barricade, au-dessus d'un escalier) le retiendrait sans fin.
       const { portees } = etat.arme
-      const boite = portees.some((portee) => portee.reserve < ARMES[portee.nom].reserve) ? etat.boites.find((b) => memeNiveau(b.pieds) && auSol(b, moi) < RAYON_DES_BOITES) : undefined
+      const boite = calme <= PATIENCE[nom] && portees.some((portee) => portee.reserve < ARMES[portee.nom].reserve) ? etat.boites.find((b) => memeNiveau(b.pieds) && auSol(b, moi) < RAYON_DES_BOITES) : undefined
       let but: Point | null = boite ? { x: boite.x, y: boite.pieds, z: boite.z } : null
       const commandes: Commandes = { ...COMMANDES_NEUTRES }
       const debutDeVague = etat.moment === 'vague' && !enVague
