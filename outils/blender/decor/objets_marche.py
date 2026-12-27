@@ -292,7 +292,7 @@ FICHES = [
     fiche('Paniers hissés', ['paniers-hisses'], 'le marché couvert', 'pendant', 'supposé', "Quand l'eau est montée, des marchands ont mis leur marchandise au sec sous le plafond. Ils ne sont pas revenus ; les fonds ont cédé bien après."),
     fiche('Lampes de la centrale', ['abat-jour', 'abat-jour-tombe'], 'le marché couvert', 'avant', 'supposé', "Toute la salle était branchée sur la centrale, morte le matin des bombes. Le cuivre des fils a été volé ; les abat-jour, eux, ne valaient rien."),
     fiche("Pas vers l'eau", ['pas-nus'], 'le marché couvert', 'après', 'supposé', "Après la crue, ceux qui restaient sont sortis chercher à boire. Ils allaient pieds nus à la pompe de la place ; un petit trottait entre deux grands."),
-    fiche('Verrière tombée', ['chassis-verriere'], 'le marché couvert', 'pendant, après', 'supposé', "Le souffle a fait tomber le châssis d'une pièce. Le jour et la pluie entrent par le trou : une fougère par case, un jardin sans personne."),
+    fiche('Verrière tombée', ['chassis-verriere'], 'le marché couvert', 'pendant, après', 'supposé', "Le souffle a fait tomber le châssis d'une pièce. Le jour et la pluie entrent par le trou : des fougères dans ses cases, un jardin sans personne."),
     fiche('Chaise du petit', ['chaise-petit'], 'le marché couvert', 'avant', 'supposé', "Une marchande de la mezzanine gardait son enfant près d'elle. Elle a eu le temps de l'emporter : la barre est relevée."),
 ]
 assert sorted(m for f in FICHES for m in f['modeles']) == sorted(OBJETS)

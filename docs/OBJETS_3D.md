@@ -160,7 +160,7 @@
 | Paniers hissés | le marché couvert | pendant | supposé | Quand l'eau est montée, des marchands ont mis leur marchandise au sec sous le plafond. Ils ne sont pas revenus ; les fonds ont cédé bien après. |
 | Lampes de la centrale | le marché couvert | avant | supposé | Toute la salle était branchée sur la centrale, morte le matin des bombes. Le cuivre des fils a été volé ; les abat-jour, eux, ne valaient rien. |
 | Pas vers l'eau | le marché couvert | après | supposé | Après la crue, ceux qui restaient sont sortis chercher à boire. Ils allaient pieds nus à la pompe de la place ; un petit trottait entre deux grands. |
-| Verrière tombée | le marché couvert | pendant, après | supposé | Le souffle a fait tomber le châssis d'une pièce. Le jour et la pluie entrent par le trou : une fougère par case, un jardin sans personne. |
+| Verrière tombée | le marché couvert | pendant, après | supposé | Le souffle a fait tomber le châssis d'une pièce. Le jour et la pluie entrent par le trou : des fougères dans ses cases, un jardin sans personne. |
 | Chaise du petit | le marché couvert | avant | supposé | Une marchande de la mezzanine gardait son enfant près d'elle. Elle a eu le temps de l'emporter : la barre est relevée. |
 | Panier marqué d'orange | le quai, au pied du mât | après | supposé | Les tiens l'envoient d'en face avec ta commande ; il descend du mât au bout de sa corde. Le chiffon orange se voit de loin. |
 | Cloison fine | l'auberge, les ateliers | pendant | supposé | Quelqu'un s'est caché là, les premiers jours, et a fermé l'ouverture avec ce qu'il avait : des planches et des nattes. Assez pour ne pas être vu, pas pour arrêter un corps. |

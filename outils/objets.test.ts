@@ -137,7 +137,7 @@ test('la liste rendue à la carte ne redit pas ses cassables, et laisse ses entr
     }
 })
 
-test('une fougère pousse dans chaque case de la verrière tombée du marché', () => {
+test('des fougères poussent dans les cases de la verrière tombée du marché', () => {
   const [, x, , z] = quartier.poses.find((p) => noms[p[0]!] === 'chassis-verriere')!
   expect(quartier.poses.filter((p) => noms[p[0]!] === 'fougere' && Math.abs(p[1]! - x!) < 1 && Math.abs(p[3]! - z!) < 1.7).length).toBeGreaterThanOrEqual(5)
 })
