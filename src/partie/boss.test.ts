@@ -130,6 +130,20 @@ test('les tourelles le visent avant un ennemi plus proche ; il va droit à la to
   place.liberer()
 })
 
+test.for([8, 14])('un mur ferme le seul passage, %i goules y sont avant lui : il fend la foule et le casse en peu de coups', async (goules) => {
+  const mur = (x: number, z: number, l: number, p: number): Pave => ({ type: 'mur', centre: [x, 5, z], taille: [l, 10, p] })
+  // Une porte de 3 m, puis un couloir de 3 m de large.
+  for (const paves of [[SOL, mur(-15.75, 0, 28.5, 1), mur(15.75, 0, 28.5, 1)], [SOL, mur(-2, 0, 1, 60), mur(2, 0, 1, 60)]]) {
+    const difficulte = { ...DIFFICULTES.B, vagues: [{ goules, brutes: 0, entrees: [0], cadence: 0.3, boss: true }] }
+    const partie = await creerPartie({ decor: { paves, depart: { x: 0, z: 3 }, entrees: [{ x: 0, z: -25, pieds: 0 }] }, difficulte, kitsMur: 1 })
+    jouer(partie, PAS, () => ({ apercu: { lacet: 0, ou: { x: 0, z: 0 }, sorte: 'mur' }, poser: true }))
+    expect(partie.etat.emplacements).toHaveLength(1)
+    const { fini, vus } = jouer(partie, 40, () => ({ ecourter: true }), () => partie.etat.emplacements[0]!.solidite <= 0)
+    expect([fini, vus.filter((e) => e.type === 'frappe' && e.degats > 100).length <= 5]).toEqual([true, true])
+    partie.liberer()
+  }
+})
+
 test('quinzième vague : lui seul, par le quai, avec ses dernières goules ; on ne gagne pas avant qu’il tombe', async () => {
   for (const d of Object.values(DECORS.xiguan.difficultes)) {
     for (const numero of d.vagues.keys()) {
