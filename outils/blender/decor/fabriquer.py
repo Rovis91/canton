@@ -4,7 +4,7 @@
 # Puis, dès que le modèle, les poses ou les sols changent : node outils/blender/decor/vues.mjs (ce qui se voit de chaque endroit ; npm test le rappelle).
 #   -- --destruction 0.9            de 0 (vieilli) à 1 (ravagé)
 #   -- --sans-lumiere --sans-sondes géométrie seule, sans recuire l'image de lumière ni les sondes (sondes : la lumière pour ce qui bouge)
-#   -- --reprendre               après un arrêt, si ni les modèles ni les poses n'ont changé. Avec --threads 4 avant --background, tient sur 16 Go
+#   -- --reprendre               après un arrêt, si ni les modèles ni les poses n'ont changé. Avec --threads 4 avant --background : 25 minutes, 4 Go libres au départ
 #   -- --lumiere 4096 --passes 64 --qualite 42   finesse et compression de l'image de lumière
 # style/matieres.py doit avoir tourné avant (il écrit moyennes.json). Style : src/style/style.json. usure, teinte et obscurité ne demandent pas de relancer : la page les règle.
 #
@@ -19,18 +19,18 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [ICI, os.path.join(ICI, '..', 'style')]
 sys.dont_write_bytecode = True
 import quartier as Q                                            # noqa: E402
-from cuisson import BLENDER, allumer, cuire, eclairer, maillage, preparer, sonder  # noqa: E402
+from cuisson import BLENDER, MOYENNES, allumer, couvrir, cuire, eclairer, maillage, matiere, preparer, sonder  # noqa: E402
 from glb import ecrire                                          # noqa: E402
 from kit import bruit, chartes, plier, ranger                   # noqa: E402
 from mobiles import OBJETS as MOBILES                           # noqa: E402
 from objets_atome import GLOBES                                 # noqa: E402
-from reglages import ARGS, COUCHES, LUMIERE, NOMS_TEINTES, RANGS, option  # noqa: E402
+from reglages import ARGS, COUCHES, LUMIERE, NOMS_TEINTES, RANGS, TEINTES, lineaire, option  # noqa: E402
 
 RACINE = os.path.normpath(os.path.join(ICI, '..', '..', '..', 'src', 'objets'))
 D = option('--destruction', 0.9)
 TAILLE, PASSES = option('--lumiere', LUMIERE['image']['taille']), option('--passes', LUMIERE['image']['passes'])
 SORTIE = option('--sortie', os.path.join(RACINE, 'modeles'))
-MODULES = [importlib.import_module(m) for m in ('objets', 'batiments', 'objets_rue', 'objets_maison', 'objets_ruine', 'objets_vie', 'objets_atome', 'objets_quai')]
+MODULES = [importlib.import_module(m) for m in ('objets', 'batiments', 'objets_rue', 'objets_maison', 'objets_ruine', 'objets_vie', 'objets_atome', 'objets_quai', 'objets_marche')]
 FABRIQUES = {nom: f for m in MODULES for nom, f in m.OBJETS.items()}
 FICHES = [f for m in MODULES for f in m.FICHES if not set(f['modeles']) & set(MOBILES)]      # ce qui bouge a les siennes : mobiles.py
 PAS, PAS_UV = 1 / 1024, 1 / 512
@@ -57,7 +57,7 @@ def tableaux(o):
     metres = np.array([c['metres'] for c in COUCHES.values()] + [8.0])[mat[:, 0]][:, None]
     ch3 = np.repeat(np.array(ch), 3)
     base = np.array(bas, np.float32)[ch3]
-    return {'P': P, 'uv': uv - np.round(base / metres) * metres, 'uv0': uv - base, 'mat': mat, 'col': col, 'ch': ch3, 'tailles': tailles}
+    return {'P': P, 'uv': (uv - np.round(base / metres) * metres) * o.trame, 'uv0': uv - base, 'mat': mat, 'col': col, 'ch': ch3, 'tailles': tailles}
 
 
 def deplacer(P, p):
@@ -162,7 +162,7 @@ def rayons(scene, poses):
     return liste
 
 
-PAR_MORCEAUX = ('poteau', 'mailloches')                      # penché ou ajouré : un seul bloc arrêterait les balles dans le vide
+PAR_MORCEAUX = ('poteau', 'mailloches', 'banc-ecoute', 'banc-casse')                      # penché ou ajouré : un seul bloc arrêterait les balles dans le vide
 
 
 def emplacements(poses, tables, faits):
@@ -222,10 +222,11 @@ def principal():
     scene = preparer(PASSES)
     poses, zones = Q.tout()
     noms = sorted({p.objet for p in poses})
-    faits = {nom: FABRIQUES[nom](D) for nom in noms}
-    tables = {nom: tableaux(o) for nom, o in faits.items()}
-    for o in faits.values():
-        o.tris = range(len(o.tris))                          # seul leur nombre sert encore ; les triangles eux-mêmes pèsent des centaines de Mo
+    faits, tables = {}, {}
+    for nom in noms:                                         # un à la fois : tous ensemble, leurs triangles pèsent des centaines de Mo, que Python ne rend plus
+        faits[nom] = o = FABRIQUES[nom](D)
+        tables[nom] = tableaux(o)
+        o.tris = range(len(o.tris))                          # seul leur nombre sert encore
     # La verdure ne sort pas d'un meuble : on ôte celle qui tombe dans l'emprise d'un objet posé au sol.
     emprises = []
     for p in poses:
@@ -257,34 +258,87 @@ def principal():
         ici = [soudes[p.objet] for p in suite]
         rangs = np.concatenate([[0], np.cumsum([len(points) for points, _ in ici])])
         return maillage(nom, np.concatenate([deplacer(points, p) for (points, _), p in zip(ici, suite)]), lum, np.concatenate([coins.ravel() + r for (_, coins), r in zip(ici, rangs)]).astype(np.int32))
-    L = np.concatenate([(tables[p.objet]['lum'] + r) / TAILLE for p, r in zip(poses, places)])
     debuts = np.concatenate([[0], np.cumsum([len(tables[p.objet]['P']) // 3 for p in poses])])
-    mur = debuts[premier] * 3
-    ob = monter('quartier', poses[:premier], L[:mur])
+    ob = monter('quartier', poses[:premier], None)
     vues = regarder(scene, tables, poses, debuts)
     print('%d vues, les moins bonnes : %s (%.0f s)' % (len(vues), sorted((v[2], k) for k, v in vues.items())[:8], time.time() - T0), flush=True)
     lumieres = rayons(scene, poses)
     eclairer(scene)
     allumer(scene, [deplacer(np.array([GLOBES[p.objet]], np.float32), p)[0] for p in poses if p.objet in GLOBES])
+    seuls = []
     def alleger():
-        """Le même maillage, neuf : l'ancien garde l'arbre des lancers de rayons, inutile au calcul et très lourd."""
-        neuf, vieux = monter('quartier', poses[:premier], L[:mur]), ob.data
-        ob.data = neuf.data
-        bpy.data.objects.remove(neuf)
+        """Chaque modèle une fois, répété à ses places : d'un seul bloc, les millions de triangles du quartier et leur arbre de rayons demandent
+        plus d'un Go au calcul. Chaque exemplaire est rétréci de 0,1 mm par côté : deux pièces collées ne tombent plus juste au même endroit une
+        fois répétées, et leurs faces cachées l'une contre l'autre prenaient le jour."""
+        vieux, formes, serre = ob.data, {}, {}
+        bpy.data.objects.remove(ob)
         bpy.data.meshes.remove(vieux)
+        C = Matrix(BLENDER.tolist()).to_4x4()
+        for p in poses[:premier]:
+            cle = p.objet, p.peinture
+            if cle not in formes:
+                points, coins = soudes[p.objet]
+                o = maillage('.'.join(map(str, cle)), points, None, coins.ravel().astype(np.int32))
+                bas, haut = points.min(0), points.max(0)
+                centre, moins = Matrix.Translation(((bas + haut) / 2).tolist()), 1 - 0.0002 / np.maximum(haut - bas, 0.004)
+                serre[cle] = centre @ Matrix.Diagonal((*moins.tolist(), 1)) @ centre.inverted()
+            else:
+                o = bpy.data.objects.new(p.objet, formes[cle])
+                scene.collection.objects.link(o)
+            formes[cle] = o.data
+            o.matrix_world = C @ Matrix.Translation((p.x, p.y, p.z)) @ Matrix.Rotation(math.radians(p.cap), 4, 'Y') @ Matrix.Diagonal((*p.etire, 1)) @ serre[cle] @ C.inverted()
+            seuls.append(o)
         bpy.context.view_layer.update()
-        print('maillage refait (%.0f s)' % (time.time() - T0), flush=True)
+        print('%d formes a leurs places (%.0f s)' % (len(formes), time.time() - T0), flush=True)
     if '--sans-sondes' not in ARGS and not ('--reprendre' in ARGS and os.path.exists(os.path.join(SORTIE, 'sondes.webp'))):
         sonder(scene, SONDES['debut'], SONDES['nombre'], os.path.join(SORTIE, 'sondes.webp'), alleger)
     else:
         alleger()
     if '--sans-lumiere' not in ARGS:
         neutre = NOMS_TEINTES.index('peinture')
-        mats = np.concatenate([np.where(tables[p.objet]['mat'][::3] == (-1, neutre), NOMS_TEINTES.index(p.peinture or 'peinture'), tables[p.objet]['mat'][::3]) if p.peinture else tables[p.objet]['mat'][::3] for p in poses])
-        mats[mats[:, 0] == PAPIER] = RANGS['toile'], NOMS_TEINTES.index('papier')
-        papiers = (monter('papiers', poses[premier:], L[mur:]), mats[mur // 3:]) if premier < len(poses) else None
-        L = soudes = None                                       # Blender a sa copie
-        cuire(scene, ob, mats[:mur // 3], TAILLE, os.path.join(SORTIE, 'lumiere.webp'), lisse=True, papiers=papiers)
+        def mats(p):
+            m = tables[p.objet]['mat'][::3].copy()
+            if p.peinture:
+                m[m[:, 1] == neutre, 1] = NOMS_TEINTES.index(p.peinture)
+            m[m[:, 0] == PAPIER] = RANGS['toile'], NOMS_TEINTES.index('papier')
+            return m
+        couleurs, sortes, faites, prises, montes = {}, list(RANGS), set(), [], []
+        for p, o in zip(poses, seuls):
+            if o.data.name in faites:
+                continue
+            faites.add(o.data.name)
+            paires, rang = np.unique(mats(p), axis=0, return_inverse=True)
+            for a, b in paires.tolist():
+                h = TEINTES[NOMS_TEINTES[b]]
+                if (a, b) not in couleurs:
+                    couleurs[a, b] = matiere('seul.%d.%d' % (a, b), lineaire(h) if h else MOYENNES[sortes[a]], None)
+                o.data.materials.append(couleurs[a, b])
+            o.data.polygons.foreach_set('material_index', rang.ravel().astype(np.int32))
+        def a_la_bande(y0, y1):
+            """Ce qui reçoit sa lumière dans cette bande, d'un bloc et à la place de ses exemplaires répétés."""
+            while montes:
+                o = montes.pop()
+                vieux = o.data
+                bpy.data.objects.remove(o)
+                bpy.data.meshes.remove(vieux)
+            while prises:
+                scene.collection.objects.link(prises.pop())
+            ici = [i for i, (_, y) in enumerate(places) if y < y1 and y + tailles[i][1] > y0]
+            lots = []
+            for nom, suite in ('quartier', [i for i in ici if i < premier]), ('papiers', [i for i in ici if i >= premier]):
+                if suite:
+                    montes.append(monter(nom, [poses[i] for i in suite], np.concatenate([(tables[poses[i].objet]['lum'] + np.float32(places[i])) / TAILLE for i in suite])))
+                    lots.append((montes[-1], np.concatenate([mats(poses[i]) for i in suite])))
+            for i in ici:
+                if i < premier:
+                    scene.collection.objects.unlink(seuls[i])
+                    prises.append(seuls[i])
+            return lots
+        plein = np.zeros((TAILLE, TAILLE), bool)
+        pans = {nom: couvrir(t['lum'].reshape(-1, 3, 2), *plis[nom][1]) for nom, t in tables.items()}
+        for p, (x, y), (l, h) in zip(poses, places, tailles):
+            plein[y:y + h, x:x + l] |= pans[p.objet]
+        cuire(scene, None, None, TAILLE, os.path.join(SORTIE, 'lumiere.webp'), lisse=True, a_la_bande=a_la_bande, plein=plein)
 
     glb = os.path.join(SORTIE, 'quartier.glb')
     taille = lambda nom: np.array(plis[nom][1], np.float32)

@@ -34,6 +34,7 @@ class Objet:
         self.tris = []          # (charte, [3 points], [3 uv], matière, teinte, souplesse, [3 couleurs])
         self.chartes = 0
         self.volumes = []       # {centre, taille, cap}
+        self.trame = 1          # le dessin de la matière, serré d'autant ; sa place dans l'image de lumière n'en dépend pas
         self.alea = random.Random(nom)
 
     def volume(self, centre, taille, cap=0):

@@ -10,7 +10,6 @@ Le porteur a joué sur `main` le matin du 2026-12-27. Ses retours y sont, sauf c
 
 | En cours | Issue | Qui | Reste à faire |
 |---|---|---|---|
-| Marché couvert : piliers, huit scènes ; mur manquant au bout ouest de l'arcade sud ; crochet du palan hors de la vue d'arrivée ; amarres et fil des haut-parleurs | #85 | `canton-objets-3d` | un seul calcul de lumière pour le tout, puis le voir en jeu |
 | L'eau et le sol changent d'un coup quand on se déplace | — | `canton-objets-3d` | le reflet est refait tous les 14 m (`PAS_REFLET`, `src/objets/quartier.ts`) : fondre l'ancien dans le nouveau |
 | Tourelle refaite | #86 | session mère | son signe à l'écran, s'il ne ressemble plus au modèle |
 | Ajouts choisis par le porteur : échafaudeur, pêcheur au filet, boss, caisses scellées, petits trous | #87 à #91 | session mère | les confier ; le boss en dernier, les petits trous (#91) comptent aussi l'accroupissement, et attendent le prochain calcul de lumière |
@@ -63,6 +62,7 @@ En jeu :
 - Les images en retard tiennent le seuil machine au calme, plus quand elle travaille à côté (`recherche/mesures-objets.md`). Jamais mesuré avec des explosions de grenades, ni sur l'écran du porteur.
 - Poser une pièce en pleine vague fige l'image 0,25 à 0,55 s avec trente ennemis ; une goule serrée contre la pièce peut ressortir de l'autre côté.
 - Enfermé entre quatre murs, ou au milieu d'un passage de 6 m et de moins d'1,2 m de large, le joueur peut faire durer la vague une demi-heure s'il ne reste qu'une goule.
+- Accroupi, l'œil passe sous la hauteur calculée par la liste du visible (`src/objets/vues.ts`) : tout le quartier se dessine, l'image peut ralentir. Rien ne manque à l'écran. À reprendre au prochain calcul.
 - Une tourelle déplacée à chaque coup annoncé contre elle ne prend rien.
 - Pressée, la sprinteuse gagne un peu sur le joueur qui monte un escalier en courant.
 - Les affiches se devinent à peine dans les salles sombres : à reprendre au prochain calcul de lumière.
