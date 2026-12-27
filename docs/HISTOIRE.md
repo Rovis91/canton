@@ -68,6 +68,7 @@ Un ennemi de plus doit d'abord trouver son métier dans le quartier.
 | Sprinteuse | Une coursière | Des plaques aux bras et au cou, des jambes épargnées ; maigre, penchée, rapide |
 | Brute | Un porteur du quai | Corde à la taille, gilet, plaques épaisses sur l'épaule qui portait ; elle encaisse et pousse ce qui barre |
 | Échafaudeur (pas encore dans le jeu) | Un monteur d'échafaudages de bambou ; celui de la rue du canal n'a jamais été fini | Un adulte sec et voûté, à quatre pattes, à hauteur de taille ; pieds nus, des liens de bambou à la ceinture, les plaques aux mains et aux avant-bras. Il grimpe où il travaillait, sur les façades, et entre par les fenêtres |
+| Pêcheur au filet (pas encore dans le jeu) | Un homme du quartier, qui pêchait du bord du quai ; pas un homme des bateaux | Un filet rond à petits plombs, gris et rapiécé, porté sur l'épaule ; les plaques au dos et aux bras. Il reste à distance et répète son geste : le filet s'ouvre en tournant |
 
 Un chiffon orange à chacune : les leurs le leur ont noué, trempé dans l'antirouille du quai, avant de les laisser aller. À savoir sans le montrer : elles ne vieillissent presque plus, et rien ne se transmet. Les vêtements : `EPOQUE.md`, § 4.
 
@@ -165,7 +166,7 @@ Création propre : rien n'est repris de Fallout, de Metro ni de The Last of Us. 
 - **The Last of Us** : ici rien ne se transmet, et les goules sont des métiers, pas des stades.
 - **« Sans un bruit »** : un père fait du bruit pour éloigner les créatures. Chez nous c'est un métier qui dure depuis quarante ans.
 - **« The Crazies »** : une eau qui change ceux qui la boivent. **« Hunger Games »** : un jeune désigné ; ici rien ne dit comment on est choisi.
-- **Days Gone** : une femme dont le cri fait venir la horde, comme l'idée de la crieuse (`IDEES.md`).
+- **Le pêcheur au filet** : un zombie pêcheur lance des filets dans une version de [Plants vs. Zombies](https://plantsvszombies.wiki.gg/wiki/Fisherman_Zombie_(PvZ:_EE)) ; aucun trouvé dans un jeu de tir (recherche rapide, 2026-12-27).
 - **Usages réels** : le veilleur de nuit chinois, au gong ou au bambou, dont vient le sonneur.
 - **Respect du lieu** : au bord du vrai quartier, de l'autre côté d'un canal, se trouve Shamian, où étaient deux concessions étrangères ; en 1925, une fusillade par-dessus ce canal a fait de nombreux morts. Notre autre rive ne doit rien en rappeler : la même architecture que le quartier, aucun bâtiment de concession, aucun drapeau. Aucun pays, parti ni personnage réel. Le rationnement, la bannière des récoltes et la fuite empêchée rappellent une histoire réelle : sobres, sans emblème réel. Les goules sont des habitants, pas des monstres exotiques.
 

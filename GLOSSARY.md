@@ -174,6 +174,8 @@ _Éviter_ : sprinter, coureuse
 
 **Échafaudeur** : la goule qui grimpe aux murs, petite et fragile (pas encore dans le jeu).
 
+**Pêcheur au filet** : la goule qui reste à distance et lance un filet qui ralentit (pas encore dans le jeu).
+
 **Horde** : les ennemis en jeu au même moment.
 _Éviter_ : foule
 
