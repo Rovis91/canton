@@ -67,7 +67,7 @@ Les lieux sont ceux de `carte/Xiguan.json`. Ce qu'était chaque lieu est une pro
 |---|---|---|---|
 | **Canal** (bord nord) | Un bras d'eau bordé de granit, des marches qui descendent à l'eau, des bateaux-logis serrés bord à bord | Les bateaux sont partis les premiers ; le souffle a remonté le canal ; la crue en est sortie | L'eau à son niveau de toujours, la brume, l'autre rive ; quelques coques pourries prises dans la vase, hors d'usage |
 | **Quai** | Le déchargement des jonques : planches de passerelle, porteurs à la perche, une grue, des bornes d'amarrage | Le poste de l'armée s'y installe ; le matin des bombes, la foule y reste bloquée avec ses bagages | La grue, qui tient le câble ; le panier ; les sacs de sable crevés du poste ; des valises ; des caisses jamais rentrées |
-| **Entrepôt** | Le magasin d'un négociant, devenu magasin d'État : riz, sel, sucre, tourteaux, pétrole lampant | Réquisitionné pendant la guerre, puis pillé | Baie de manutention et son palan ; caisses de l'armée ouvertes ; fûts ; sacs de jute réduits à leur trace |
+| **Entrepôt** | Le magasin d'un négociant, devenu magasin d'État : riz, sel, sucre, tourteaux, pétrole lampant | Réquisitionné pendant la guerre, puis pillé | Baie de manutention ; palan au quai ; caisses de l'armée ouvertes ; fûts ; sacs de jute réduits à leur trace |
 | **Toit-terrasse** (sur l'entrepôt) | Une aire de séchage : nattes, claies, jarres | Le souffle a balayé ce qui était léger | Jarres cassées, claies pourries, herbes ; la vue sur le canal |
 | **Halle aux poissons** | La vente en gros du poisson débarqué : baquets de bois, balances à fléau, billots, carreaux de faïence | Quittée en plein marché ; la crue y a laissé le plus de vase | Étals carrelés, couteaux dans la vase sèche, baquets disjoints, paniers pourris |
 | **Ateliers** | Des artisans du cuivre battu, réunis en coopérative : enclumes, maillets, feuilles de cuivre | Vidés par les pillards : le métal se revend | Établis nus, fermetures forcées, chutes de cuivre vert-de-grisées, une forge froide |
@@ -225,7 +225,7 @@ Colonnes : `quoi (et sa forme) · où · de quel temps · pourquoi là`, puis la
 | Jonque de charge à fond plat | canal, une épave | avant ; coulée pendant | sel, grain, charbon | C2 |
 | Flotteur de bois d'enfant | quai, au bord de l'eau | avant | les enfants des bateaux le portaient dans le dos ; tombé là où ils s'amarraient, jamais près de l'amarre tranchée | C1 |
 | Filets et nasses de bambou | quai, sur les bornes | avant | mis à sécher par les bateliers | ° |
-| Palan à chaîne sur une potence | baie de l'entrepôt | avant | monter les sacs à l'étage | ° |
+| Palan à chaîne sur une potence | entrepôt, côté quai | avant | monter les sacs à l'étage | ° |
 | Diable de bois à deux roues | entrepôt | avant | rouler les sacs de la baie au fond du magasin | ° |
 | Crochet à sacs | entrepôt, planté dans une caisse | avant | saisir un sac de jute | ° |
 | Fût d'acier de 200 litres | quai | avant et pendant | le gazole des vedettes à moteur, le carburant de l'armée. Présence en Chine vers 1959 non trouvée (§ 7) | C2, ° |

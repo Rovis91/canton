@@ -102,7 +102,7 @@ Un chiffon orange à chacune : les leurs le leur ont noué, trempé dans l'antir
 - **Place du marché** : le gong du quai, porté là par un sonneur (après) ; la pompe condamnée, marquée du bol barré (après) ; des étals aux auvents pourris (avant) ; des paniers renversés par le pillage (après).
 - **Cour au banian et logis** : le banian qui avale une fenêtre (après) ; du linge pourri sur ses fils (pendant) ; une porte murée, un bol devant (après) ; une table de pierre et ses tabourets (avant) ; l'affiche de la sentinelle, délavée (pendant).
 - **Halle et mezzanine** : les huit scènes du marché couvert, plus bas ; en haut de l'escalier A, vingt-trois entailles sur le pilier, par cinq, laissées par les sonneurs d'avant (après) ; entre deux enseignes, le quai et l'autre rive.
-- **Entrepôt, escalier D** : la baie de manutention et son palan, raison du pont D (avant) ; des caisses de l'armée (pendant).
+- **Entrepôt, escalier D** : la baie de manutention, raison du pont D ; côté quai, le palan qui montait les sacs à la terrasse (avant) ; des caisses de l'armée (pendant).
 - **Rue du canal** : un étage éventré, son plancher pendu au-dessus des gravats (pendant) ; l'herboristerie, son meuble à petits tiroirs tous arrachés (après).
 - **Ateliers** : des établis vidés de leurs outils (après).
 - **Restaurant et auberge** : une table quittée d'un coup, chaise renversée (pendant) ; un tableau de clefs et des malles jamais reprises (pendant).
