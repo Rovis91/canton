@@ -12,6 +12,14 @@ export const DEPLACEMENT = {
   saut: 1.4,
   /** En m/s². */
   gravite: 25,
+  /** Sauts enchaînés : ce que chaque rebond ajoute à l'allure, la plus haute allure atteinte ainsi, et le temps au sol qui les rompt. */
+  rebond: 1.06,
+  elan: 14,
+  tempsDeRebond: 0.1,
+  /** Accroupi : l'allure au sol, la hauteur des yeux, et leur vitesse pour y descendre ou en remonter. */
+  accroupi: 3,
+  yeuxAccroupi: 0.75,
+  flexion: 5,
 }
 
 /** Accélération horizontale, en m/s² ; infinie si le départ est immédiat. */

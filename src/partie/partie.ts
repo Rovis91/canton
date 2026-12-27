@@ -39,7 +39,9 @@ export interface Commandes {
   /** Orientation de la vue vers le haut, en radians ; 0 = à l'horizontale. */
   tangage: number
   sprint: boolean
+  /** Tenu, il repart à chaque retombée : les sauts s'enchaînent. */
   saut: boolean
+  accroupi: boolean
   /** Clic de tir tenu. */
   tir: boolean
   viser: boolean
@@ -75,6 +77,7 @@ export const COMMANDES_NEUTRES: Commandes = {
   tangage: 0,
   sprint: false,
   saut: false,
+  accroupi: false,
   tir: false,
   viser: false,
   recharger: false,
@@ -153,7 +156,7 @@ export interface Invite {
 export interface Etat {
   /** Nombre de pas joués. */
   pas: number
-  joueur: { x: number; z: number; /** Hauteur des pieds. */ pieds: number; auSol: boolean }
+  joueur: { x: number; z: number; /** Hauteur des pieds. */ pieds: number; auSol: boolean; /** Hauteur des yeux au-dessus des pieds : plus bas accroupi. */ yeux: number }
   /** À zéro, la partie est finie. */
   vie: number
   /** La vie que rendent les soins : celle du début, plus celle de « Cuir épais ». */
@@ -301,6 +304,9 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   let vx = 0
   let vy = 0
   let vz = 0
+  /** L'allure que les sauts enchaînés gardent, en m/s ; 0 : aucun élan. */
+  let elan = 0
+  let auSolDepuis = 0
   /** Axes sur lesquels le dernier pas a été arrêté par le décor. */
   let bloque = { x: false, z: false }
   const journal: Journal = {
@@ -333,7 +339,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   const TOUT: string[] = [...Object.keys(ARMES).filter((nom) => nom !== 'pistolet'), ...Object.keys(ATOUTS)]
   const etat: Etat = {
     pas: 0,
-    joueur: { x: 0, z: 0, pieds: 0, auSol: false },
+    joueur: { x: 0, z: 0, pieds: 0, auSol: false, yeux: HAUTEUR_YEUX },
     vie: JOUEUR.vie,
     vieMax: JOUEUR.vie,
     armure: options.armure ?? 0,
@@ -379,7 +385,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
 
   function lireJoueur() {
     const j = physique.joueur()
-    etat.joueur = { x: j.x, z: j.z, pieds: j.y, auSol: j.auSol }
+    etat.joueur = { x: j.x, z: j.z, pieds: j.y, auSol: j.auSol, yeux: etat.joueur.yeux }
   }
   lireJoueur()
 
@@ -568,8 +574,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
 
   /** Le pas des grenades. La réserve se vide au cordon ; l'élan est celui du joueur depuis `avant`, sans la hauteur d'un rebord franchi ni un saut qu'un plafond arrête ; `libre` : il en demande une, les mains libres. */
   function lancerEtExploser(avant: Etat['joueur'], lacet: number, tangage: number, libre: boolean) {
-    const { x, z, pieds, auSol } = etat.joueur
-    for (const e of grenades.avancer({ lancer: libre && etat.reserveDeGrenades > 0, yeux: [x, pieds + HAUTEUR_YEUX, z], lacet, tangage, vitesse: [(x - avant.x) / PAS, auSol ? 0 : Math.min(vy, (pieds - avant.pieds) / PAS), (z - avant.z) / PAS], ennemis: etat.ennemis, debout })) {
+    const { x, z, pieds, auSol, yeux } = etat.joueur
+    for (const e of grenades.avancer({ lancer: libre && etat.reserveDeGrenades > 0, yeux: [x, pieds + yeux, z], lacet, tangage, vitesse: [(x - avant.x) / PAS, auSol ? 0 : Math.min(vy, (pieds - avant.pieds) / PAS), (z - avant.z) / PAS], ennemis: etat.ennemis, debout })) {
       if (e.type === 'explosion') {
         const recus = souffler(e.point, enPas(GRENADE.delai), (cible) => Math.round(e.souffle(cible)), GRENADE.auLanceur)
         etat.evenements.push({ type: 'explosion', bidon: null, grenade: e.grenade, point: e.point, rayon: GRENADE.rayon, degats: recus })
@@ -645,7 +651,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
 
   return {
     etat,
-    avancer({ avant, droite, lacet, tangage, sprint, saut, tir: gachette, viser, recharger, frapper, lancer, ecourter, apercu, poser, interagir, demonter, prendre, acheter: rang, retirer: rangOte, valider: payer }, tetes) {
+    avancer({ avant, droite, lacet, tangage, sprint, saut, accroupi, tir: gachette, viser, recharger, frapper, lancer, ecourter, apercu, poser, interagir, demonter, prendre, acheter: rang, retirer: rangOte, valider: payer }, tetes) {
       if (etat.finie) return
       etat.evenements = []
       const p = DEPLACEMENT
@@ -683,7 +689,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       // Le tir part des yeux.
       const balles = arme.avancer({ tir, viser, recharger: recharger && !prises, prendre, lacet, tangage, rechargement: etat.atouts.includes('mainsSures') ? ATOUTS.mainsSures.rechargement : 1 })
       if (balles) {
-        const yeux: Triplet = [etat.joueur.x, etat.joueur.pieds + HAUTEUR_YEUX, etat.joueur.z]
+        const yeux: Triplet = [etat.joueur.x, etat.joueur.pieds + etat.joueur.yeux, etat.joueur.z]
         const { degats } = ARMES[arme.etat.portees[arme.etat.enMain]!.nom]
         etat.evenements.push({ type: 'tir' })
         for (const balle of balles) {
@@ -703,7 +709,12 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
 
       // Le sprint n'agit qu'en avançant ; tirer, viser ou recharger le coupe.
       const occupe = tir || viser || arme.etat.recharge > 0
-      const allure = sprint && avant > 0 && !occupe ? p.sprint : p.marche
+      const baisse = physique.accroupir(accroupi)
+      const pied = baisse && auSol ? p.accroupi : sprint && avant > 0 && !occupe ? p.sprint : p.marche
+      // En l'air, et le temps d'un rebond, il garde l'allure du départ, même en tirant ; un arrêt, un obstacle ou un vrai pas au sol la rompt.
+      auSolDepuis = auSol && vy <= 0 ? auSolDepuis + 1 : 0
+      if (avant <= 0 || auSolDepuis > enPas(p.tempsDeRebond)) elan = 0
+      const allure = Math.max(pied, elan)
       const norme = Math.max(1, Math.hypot(avant, droite))
       const sin = Math.sin(lacet)
       const cos = Math.cos(lacet)
@@ -718,7 +729,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       // La vitesse verticale n'est remise à zéro au sol que si elle descend : sinon un saut pris collé à l'estrade est annulé.
       if (auSol && vy <= 0) vy = 0
       // Pas de nouveau saut tant que le joueur monte : le long d'une arête, la physique le dit encore « au sol ».
-      if (auSol && saut && vy <= 0) vy = vitesseDeSaut(PAS)
+      if (auSol && saut && vy <= 0) {
+        vy = vitesseDeSaut(PAS)
+        if (avant > 0) elan = elan ? Math.min(p.elan, allure * p.rebond) : allure
+      }
       vy -= p.gravite * PAS
       const { x: x0, z: z0 } = etat.joueur
       // Les ennemis barrent le passage, par cette règle et sans corps physique : là où ils étaient à la fin du pas précédent.
@@ -730,14 +744,17 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         x: Math.abs(etat.joueur.x - x0) < Math.abs(vx * PAS) / 2,
         z: Math.abs(etat.joueur.z - z0) < Math.abs(vz * PAS) / 2,
       }
+      if (Math.hypot(etat.joueur.x - x0, etat.joueur.z - z0) < (Math.hypot(vx, vz) * PAS) / 2) elan = 0
 
+      const yeuxVoulus = baisse ? p.yeuxAccroupi : HAUTEUR_YEUX
+      etat.joueur.yeux += Math.max(-p.flexion * PAS, Math.min(p.flexion * PAS, yeuxVoulus - etat.joueur.yeux))
       const { x, z, pieds } = etat.joueur
       const sorti = horsDuDecor(decor, x, pieds, z)
       if (sorti || physique.joueurDansLeDecor()) etat.compteurs.mursTraverses++
       if (sorti) {
         etat.compteurs.sorties++
         physique.placerJoueur(decor.depart.x, decor.depart.z, decor.depart.pieds)
-        vx = vy = vz = 0
+        vx = vy = vz = elan = 0
         bloque = { x: false, z: false }
         lireJoueur()
       }
@@ -759,12 +776,12 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       }
       const construit = construction.construire(interagir)
       if (construit) vagueDuJournal.constructions.push(construit)
-      construction.demonter(demonter && !apercu, [etat.joueur.x, etat.joueur.pieds + HAUTEUR_YEUX, etat.joueur.z], [-Math.sin(lacet) * Math.cos(tangage), Math.sin(tangage), -Math.cos(lacet) * Math.cos(tangage)])
+      construction.demonter(demonter && !apercu, [etat.joueur.x, etat.joueur.pieds + etat.joueur.yeux, etat.joueur.z], [-Math.sin(lacet) * Math.cos(tangage), Math.sin(tangage), -Math.cos(lacet) * Math.cos(tangage)])
       for (const e of etat.evenements) if (e.type === 'demontage') vagueDuJournal.constructions.push({ geste: 'demontage', sorte: e.sorte, emplacement: e.emplacement, prix: 0 })
       // Une tourelle qu'on change de place reste debout à la sienne jusqu'au clic : là seulement, elle ne gêne pas son propre aperçu. Détruite entre-temps, il n'y a plus rien en main.
       const deplacee = apercu?.deplace === undefined ? undefined : construction.tourelleDebout(apercu.deplace)
       const sonde = { lancerRayon: physique.lancerRayon, encombre: (volume: Volume) => physique.encombre(volume, deplacee) }
-      etat.apercu = apercu && (apercu.deplace === undefined || deplacee !== undefined) ? viserLaPose(sonde, decor, etat.joueur, { lacet, tangage }, HAUTEUR_YEUX, deplacee === undefined ? apercu : { ...apercu, sorte: 'tourelle' }) : null
+      etat.apercu = apercu && (apercu.deplace === undefined || deplacee !== undefined) ? viserLaPose(sonde, decor, etat.joueur, { lacet, tangage }, etat.joueur.yeux, deplacee === undefined ? apercu : { ...apercu, sorte: 'tourelle' }) : null
       if (etat.apercu?.sorte === 'tourelle' && !etat.apercu.refus && !ennemis.atteignable(etat.apercu.volume)) etat.apercu.refus = 'horsDAtteinte'
       if (etat.apercu) etat.apercu.refus = construction.refuser(etat.apercu) ?? etat.apercu.refus ?? (surUnEnnemi(etat.apercu.volume) ? 'encombre' : null)
       if (poser && etat.apercu?.refus === null) {

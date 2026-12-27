@@ -588,7 +588,7 @@ function image(instant: number) {
   afficherEtat(etat)
   const part = reste / PAS
   // Pendant la chute, les goules finissent leur geste ; Échap la passe, et l'écran de fin est là.
-  const chute = mort === null ? null : tomber(joue ? mort : CHUTE.ecran, vue)
+  const chute = mort === null ? null : tomber(joue ? mort : CHUTE.ecran, vue, partie.etat.joueur.yeux)
   const ecoule = !joue ? 0 : !partie.etat.finie ? delta * vitesse : mort !== null && mort < CHUTE.ecran ? delta : 0
   element('noir').style.opacity = String(chute?.noir ?? 0)
   const regard = chute?.vue ?? vue

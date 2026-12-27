@@ -33,7 +33,7 @@ Ceux qui sont restés humains vivent sur l'autre rive. Tu en viens, seul, par un
 
 | | Dans le jeu | À faire, déjà accordé | En option, sur décision du porteur |
 |---|---|---|---|
-| Joueur | marche, sprint, saut, visée, rechargement ; porte le pistolet et toutes les armes qu'il a achetées ; vie et armure ; corps à corps à la mailloche | s'accroupir, pour passer par les petits trous | — |
+| Joueur | marche, sprint, saut (enchaîné, il prend de l'élan), accroupi, visée, rechargement ; porte le pistolet et toutes les armes qu'il a achetées ; vie et armure ; corps à corps à la mailloche | — | — |
 | Armes | pistolet, fusil de chasse à deux canons, fusil d'assaut, grenades | — | pistolet-mitrailleur, fusil de précision, arme lourde |
 | Ennemis | goule de base, lente et nombreuse ; brute, plus grosse, plus lente, qui encaisse et va tout droit ; sprinteuse | échafaudeur, qui grimpe aux murs ; pêcheur au filet, qui ralentit de loin ; un boss à la quinzième vague, le soldat aux braises | explosif, cracheur à projectile lent et visible, élite |
 | Commande | armes, munitions, soins, armure, atouts, grenades, kits de barricade, de mur et de tourelle | — | d'autres atouts |

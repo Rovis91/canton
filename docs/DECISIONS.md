@@ -57,6 +57,7 @@ Les choix encore valables, par sujet, avec leur raison. Une décision remplacée
 | 2026-12-27 | Barricades, murs et tourelles se posent, se démontent et se déplacent à tout moment, pendant une vague aussi | « Je vois pas pourquoi on pourrait pas poser pendant une vague » |
 | 2026-12-27 | Barricades dix fois plus solides | « Ajoute 10 fois plus de vie aux barricades. […] Parce qu’en fait, les barricades, elles se cassent en 2 secondes » |
 | 2026-12-27 | Plus de recul sur toutes les armes, surtout le fusil de chasse | « Ajouter du recul sur les armes. Sur le fusil de chasse, surtout » |
+| 2026-12-27 | Les sauts enchaînés prennent de l'élan, et le joueur peut s'accroupir | « Ajouter du bunny hop, ajouter le fait de pouvoir s'accroupir » |
 
 ## La carte
 
@@ -178,6 +179,7 @@ Tout est réversible. Une ligne sort quand il l'accepte (elle passe plus haut) o
 | Armes | Dégâts, cadence, réserve et recharge du pistolet et du fusil de chasse, choisis pour garder la puissance d'avant | `src/partie/arme.ts`, `ARMES` |
 | Pose libre | Sol plat seulement ; kits par commande et pièces debout limités ; une goule arrêtée cinq secondes casse la pièce la plus proche d'elle, pour qu'aucune place ne soit intouchable | `src/partie/pose.ts`, `src/partie/achats.ts` |
 | Enclos fermé | La goule et la sprinteuse cassent d'abord la barricade qui le ferme, même de l'autre côté ; un mur seulement s'il n'y a que des murs, et il finit par céder : aucune vague ne reste bloquée sans fin. Un passage étroit ouvert aux deux bouts abrite à peine plus : s’il fait plus de 3 m et moins d’1,2 m de large, elles s’en prennent au mur ; une tourelle murée n’attire personne | `src/partie/ennemis.ts`, `contreUnMur` |
+| Sauts, accroupi | Espace tenue suffit à enchaîner ; en l'air, tirer ne ralentit pas. C, tenue, accroupit : Ctrl fermerait l'onglet avec W. Accroupi, on marche plus lentement et le corps tient sous un mètre ; il ne se relève pas sous un obstacle | `src/partie/deplacement.ts`, `DEPLACEMENT` ; `src/jeu/touches.ts` |
 | Suite de la V1 | Kit perdu au démontage ; les balles de la tourelle ne comptent pas double à la tête ; règle du détour gardée pour la goule et la sprinteuse ; sprinteuse à partir de la vague 4 ; la mesure d'« une fois sur deux » | cahier § 4 et § 6, spec #68 |
 | Haut-parleurs | Leur nombre et leurs places, celui de la place laissé muet ; un tirage par partie ; ils n'attirent pas les goules | `HISTOIRE.md`, « Les objets de l'atome » ; cahier § 5 |
 | Objets | Ils arrêtent comme un bloc droit à leur taille, même posés de biais | `src/partie/xiguan.ts`, `OBJETS` |

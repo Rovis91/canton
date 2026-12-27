@@ -113,7 +113,7 @@ interface Corps {
 }
 
 /** Le joueur et l'axe horizontal de sa vue : le lacet de ses commandes du pas. Le tangage ne compte pas. */
-type Regard = Corps & { lacet: number; /** Faux : il est en l'air. Sans lui : au sol. */ auSol?: boolean }
+type Regard = Corps & { lacet: number; /** Faux : il est en l'air. Sans lui : au sol. */ auSol?: boolean; /** Hauteur de ses yeux, plus bas accroupi. Sans elle : debout. */ yeux?: number }
 
 /** Où et sous quel type un ennemi est posé. */
 export interface Depart extends Omit<Corps, 'pieds'> {
@@ -554,7 +554,7 @@ export function creerEnnemis(
    * vue ; à revoir à E4 si le quartier a de telles fentes devant une entrée.
    */
   function voit(joueur: Regard, entree: Entree): boolean {
-    const yeux: Triplet = [joueur.x, joueur.pieds + HAUTEUR_YEUX, joueur.z]
+    const yeux: Triplet = [joueur.x, joueur.pieds + (joueur.yeux ?? HAUTEUR_YEUX), joueur.z]
     const axe = [-Math.sin(joueur.lacet), -Math.cos(joueur.lacet)] as const
     const vu = (x: number, y: number, z: number) => {
       const v: Triplet = [x - yeux[0], y - yeux[1], z - yeux[2]]
@@ -624,8 +624,8 @@ export function creerEnnemis(
      * Un coup du joueur, au corps à corps : le plus proche des ennemis devant lui, à portée et que rien ne cache, perd ces points
      * de vie. Le reste comme pour une balle ; null si le coup n'atteint personne.
      */
-    cogner(joueur: Corps & { lacet: number; tangage: number }, degats: number, portee: number, tetes?: Tetes) {
-      const yeux: Triplet = [joueur.x, joueur.pieds + HAUTEUR_YEUX, joueur.z]
+    cogner(joueur: Regard & { tangage: number }, degats: number, portee: number, tetes?: Tetes) {
+      const yeux: Triplet = [joueur.x, joueur.pieds + (joueur.yeux ?? HAUTEUR_YEUX), joueur.z]
       const auBord = (p: Ennemi) => Math.hypot(p.corps.x - joueur.x, p.corps.z - joueur.z) - TYPES[p.type].rayon
       const [touche] = horde
         .filter((p) => {
