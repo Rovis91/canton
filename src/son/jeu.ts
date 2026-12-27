@@ -224,8 +224,12 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         else if (e.type === 'allumage') {
           const bidon = etat.bidons.find((b) => b.nom === e.bidon)!
           meches.set(e.bidon, moteur.jouer('bidon-meche', depuis(bidon.x, bidon.pieds, bidon.z)))
-        } else if (e.type === 'explosion') {
-          if (e.bidon) meches.get(e.bidon)?.arreter()
+        }
+        // La mine n'a pas encore son bruit : la mèche du bidon, plus vive.
+        else if (e.type === 'declic') meches.set(e.mine, moteur.jouer('bidon-meche', { ...depuis(e.point[0], e.point[1], e.point[2]), vitesse: 1.5 }))
+        else if (e.type === 'explosion') {
+          const allumee = e.bidon ?? e.mine
+          if (allumee) meches.get(allumee)?.arreter()
           moteur.jouer(e.bidon ? 'bidon-explosion' : 'grenade-explosion', depuis(e.point[0], e.point[1], e.point[2]))
         }
         // La grenade : la mèche part de la main et suit la grenade plus bas.

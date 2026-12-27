@@ -3,7 +3,7 @@
 import type { Article, PointDAchat } from './achats.ts'
 import { PAS_SIGNAL } from './ennemis.ts'
 import { PAS } from './pas.ts'
-import type { SorteDePiece } from './pose.ts'
+import type { SorteDeKit } from './pose.ts'
 
 /** Ce qui casse un objet ou tue un ennemi : une balle ou un coup du joueur, une explosion, le coup d'un ennemi, une balle de tourelle (elle ne casse rien). */
 export type Cause = 'balle' | 'coup' | 'explosion' | 'ennemi' | 'tourelle'
@@ -19,7 +19,7 @@ export interface JournalVague {
   /** Ennemis tués par une tourelle : à part, sur tous ceux de la vague. */
   tuesParTourelle: number
   /** Ce que le joueur a posé, réparé (l'arène), démonté et changé de place ; `sorte` : pour une pièce sortie d'un kit, payé avec la commande. */
-  constructions: { geste: 'pose' | 'reparation' | 'demontage' | 'deplacement'; sorte?: SorteDePiece; emplacement: string; prix: number }[]
+  constructions: { geste: 'pose' | 'reparation' | 'demontage' | 'deplacement'; sorte?: SorteDeKit; emplacement: string; prix: number }[]
   /** Les barricades détruites, par leur emplacement. */
   detruites: string[]
   /** Les objets cassés (cahier § 5) : chaque cassable détruit et chaque bidon explosé, par son nom, avec ce qui l'a détruit ou allumé. */

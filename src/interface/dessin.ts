@@ -54,6 +54,7 @@ export const GILET = signe(62, '<path d="M20 5L25 9Q32 15 39 9L44 5L57 13L53 29Q
 export const PIECE = signe(62, `<circle cx="32" cy="32" r="29"/><circle cx="32" cy="32" r="24" fill="none"/><path d="M24 24H40V40H24Z" fill="${ENCRE}"/><path d="M28 13H36M32 11V19M28 17L36 19M28 46H36M28 51H36M32 45V54M12 28V36M16 28V36M12 32H18M46 28L52 36M52 28L46 36" fill="none"/>`)
 export const PLANCHES = signe(62, '<path d="M4 12L58 6L59 17L5 23Z"/><path d="M5 28L60 25L60 36L5 39Z"/><path d="M4 45L58 47L57 58L4 55Z"/><path d="M17 8L21 58M45 6L42 60" fill="none" stroke-width="4"/>')
 export const TOURELLE = signe(62, '<path d="M37 30H45L62 61H53L41 40L29 61H20Z"/><path d="M6 13H34V23H6Z"/><path d="M1 9H9V27H1Z"/><path d="M28 6H58V29H28Z"/><path d="M42 24H53V46H42Z"/><path d="M42 31H53M42 38H53M28 14H58" fill="none"/>')
+export const MINE = signe(62, '<path d="M4 46L14 32H50L60 46V54H4Z"/><path d="M24 32L27 24H37L40 32Z"/><path d="M32 24V12M22 26L16 16M42 26L48 16" fill="none"/>')
 export const MUR = signe(62, '<path d="M5 9L16 5L27 8L38 4L49 7L59 5V60H5Z"/><path d="M16 5V60M27 8V60M38 4V60M49 7V60" fill="none"/><path d="M2 18H62V26H2ZM2 42H62V50H2Z"/>')
 
 /** « Sceau du sonneur de gong », lu de haut en bas et de droite à gauche. */

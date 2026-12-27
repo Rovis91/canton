@@ -2,7 +2,7 @@
 // WASD sur un clavier américain. Jamais KeyboardEvent.key.
 // https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/code
 
-import { SORTES, type SorteDePiece } from '../partie/pose.ts'
+import { SORTES, type SorteDeKit } from '../partie/pose.ts'
 
 export type Action = 'avancer' | 'reculer' | 'gauche' | 'droite' | 'sprint' | 'saut' | 'accroupi' | 'recharger' | 'frapper' | 'interagir' | 'demonter'
 
@@ -37,7 +37,7 @@ export function commandeChiffre(rang: number | null, listeAffichee: boolean) {
 export const rangDeMolette = (enMain: number, portees: number, cran: number) => (enMain + cran + portees) % portees
 
 /** Ce que B met en main : le kit suivant parmi ceux qu'on porte, puis rien. Sans aucun kit, la barricade, pour lire ce qui manque. */
-export function kitSuivant(enMain: SorteDePiece | null, portes: Record<SorteDePiece, number>): SorteDePiece | null {
+export function kitSuivant(enMain: SorteDeKit | null, portes: Record<SorteDeKit, number>): SorteDeKit | null {
   const sortes = SORTES.filter((sorte) => portes[sorte] > 0)
   return (sortes.length || enMain ? sortes : SORTES).slice(enMain ? sortes.indexOf(enMain) + 1 : 0)[0] ?? null
 }
