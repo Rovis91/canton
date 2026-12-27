@@ -145,7 +145,7 @@ try {
   const coin = `[!!document.querySelector('.balles.kit'), document.querySelector('.balles').children.length, document.querySelector('[data-c="chargeur"]').textContent.trim()]`
   const arme = await dire(coin)
   assert.equal(arme[0], false)
-  await dire('canton.etat.kits = 2; canton.etat.kitsMur = 3; canton.etat.kitsTourelle = 1')
+  await dire('canton.etat.kits = 2; canton.etat.kitsMur = 3; canton.etat.kitsTourelle = 1; canton.etat.kitsMine = 6')
   await touche('KeyB')
   await attendre(200)
   assert.deepEqual(await dire(coin), [true, 1, '2'], 'le kit en main ne se voit pas')
@@ -165,9 +165,14 @@ try {
   await attendre(200)
   assert.deepEqual(await dire(coin), [true, 1, '1'], 'le kit de tourelle en main ne se voit pas')
   signes.push(await dire(signe))
-  assert.equal(new Set(signes).size, 3, 'deux kits ont le même signe en main')
-  assert.deepEqual(await dire(`[...document.querySelectorAll('.avoirs .kits svg')].slice(0, 3).map((s) => s.outerHTML)`), signes, 'un kit n’a pas le même signe en poche et en main')
   await photo('tourelle')
+  await touche('KeyB')
+  await attendre(200)
+  assert.deepEqual(await dire(coin), [true, 1, '6'], 'la mine en main ne se voit pas')
+  signes.push(await dire(signe))
+  assert.equal(new Set(signes).size, 4, 'deux kits ont le même signe en main')
+  assert.deepEqual(await dire(`[...document.querySelectorAll('.avoirs .kits svg')].slice(0, 4).map((s) => s.outerHTML)`), signes, 'un kit n’a pas le même signe en poche et en main')
+  await photo('mine')
   await touche('KeyB')
   await attendre(200)
   assert.deepEqual(await dire(coin), arme, 'l’arme ne revient pas')
@@ -200,15 +205,15 @@ try {
   assert.match(await dire(`document.querySelector('.message').textContent`), /Commande partie/)
   await touche('KeyE')
   assert.match(await dire(`document.querySelector('.liste li:not(.section)').textContent`), /déjà payé/)
-  for (let i = 0; i < 11; i++) { await touche('ArrowDown'); await souris('mousedown', 'button: 0') }
+  for (let i = 0; i < 12; i++) { await touche('ArrowDown'); await souris('mousedown', 'button: 0') }
   await attendre(200)
-  const { fin, largeur, lignes, bas } = await dire(`(() => { const t = document.querySelector('.ticket'), s = t.querySelector('.total span:last-child'); return { fin: s.offsetLeft + s.offsetWidth, largeur: t.clientWidth, lignes: t.querySelectorAll('li').length, bas: t.querySelector('.avis').offsetTop + 2 * 36 + (11 - t.querySelectorAll('li').length) * t.querySelector('li').offsetHeight } })()`)
+  const { fin, largeur, lignes, bas } = await dire(`(() => { const t = document.querySelector('.ticket'), s = t.querySelector('.total span:last-child'); return { fin: s.offsetLeft + s.offsetWidth, largeur: t.clientWidth, lignes: t.querySelectorAll('li').length, bas: t.querySelector('.avis').offsetTop + 2 * 36 + (12 - t.querySelectorAll('li').length) * t.querySelector('li').offsetHeight } })()`)
   assert.ok(lignes > 5 && fin <= largeur, `total rogné : ${fin} pour ${largeur}, ${lignes} lignes`)
-  // Le cadre imprimé finit à 744, le ticket commence à 62 : onze articles, le plus possible, et un avis de deux lignes y tiennent.
+  // Le cadre imprimé finit à 744, le ticket commence à 62 : douze articles, le plus possible, et un avis de deux lignes y tiennent.
   assert.ok(lignes >= 10 && bas <= 682, `ticket trop long : ${bas} pour 682, ${lignes} lignes`)
-  // Les quatre sections et les douze articles se voient d'un coup, sans défiler ; aucune ligne ne déborde sur sa voisine.
+  // Les quatre sections et les treize articles se voient d'un coup, sans défiler ; aucune ligne ne déborde sur sa voisine.
   const papier = await dire(`(() => { const l = document.querySelector('.liste'), o = l.querySelector('ol'); return { sections: [...l.querySelectorAll('.section b')].map((b) => b.textContent), articles: l.querySelectorAll('li:not(.section)').length, trop: o.offsetHeight - l.clientHeight, larges: [...l.querySelectorAll('strong')].filter((s) => s.scrollWidth > s.clientWidth).map((s) => s.textContent) } })()`)
-  assert.deepEqual(papier, { sections: ['Armes', 'Soins', 'Atouts', 'À construire'], articles: 12, trop: 0, larges: [] })
+  assert.deepEqual(papier, { sections: ['Armes', 'Soins', 'Atouts', 'À construire'], articles: 13, trop: 0, larges: [] })
   // Le trait qui entoure suit la ligne choisie, ici la dernière.
   await attendre(300)
   const ecart = await dire(`(() => { const [a, b] = ['.tour', '.liste .ici'].map((s) => document.querySelector(s).getBoundingClientRect()); return Math.abs(a.top + a.height / 2 - b.top - b.height / 2) })()`)

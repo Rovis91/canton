@@ -1,10 +1,10 @@
-// Les ennemis : la goule, la brute et la sprinteuse, debout (spec E2, « Ennemis » et « Joueur » ; spec E4, « Ennemis debout »). Poursuite, détour ou destruction,
+// Les ennemis : la goule, la brute, la sprinteuse et l'échafaudeur (spec E2, « Ennemis » et « Joueur » ; spec E4, « Ennemis debout »). Poursuite, détour ou destruction,
 // signal, coup sur le joueur ou sur une barricade, points de vie et mort, replacement, et la règle qui leur fait barrer le
 // passage du joueur. Qui apparaît, quand et par quelles entrées, et ce qu'un coup retire : c'est la partie qui le décide ; ici, la
 // règle qui écarte une entrée que le joueur voit.
 import { devant } from './corpsACorps.ts'
 import { auPlusPres as pointDuVolume, distanceAuVolume, type Entree, type Volume } from './decor.ts'
-import { GABARITS, HAUTEUR_HAUTE, RAYON_LARGE, type Agent, type Navigation, type Point } from './navigation.ts'
+import { GABARITS, HAUTEUR_HAUTE, RAYON_LARGE, type Agent, type Allure, type Navigation, type Point } from './navigation.ts'
 import { PAS, enPas } from './pas.ts'
 import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR, type Physique, type Triplet } from './physique.ts'
 import type { SorteDePiece } from './pose.ts'
@@ -16,14 +16,16 @@ import { FACTEUR, MESURES, distanceTete, teteSupposee, zoneDuCorps, type Tetes, 
  * vitesse en m/s (la goule à 4 m/s est le choix du porteur, DECISIONS.md du 2026-12-24 ; la sprinteuse, plus vite que lui quand il marche,
  * se sème « en courant », même pressée par `HATE` : jamais 7,3 ou plus, 2026-12-26), puis les deux portées, mesurées au sol
  * du bord de l'ennemi au centre du joueur : celle où il donne le signal, celle où son coup porte. `contreUnMur` : la part de son coup
- * qu'un mur plein reçoit (porteur, 2026-12-27 : « quasi indestructibles, sauf pour certains types d'ennemis »). Points de vie et dégâts
+ * qu'un mur plein reçoit (porteur, 2026-12-27 : « quasi indestructibles, sauf pour certains types d'ennemis »). `allure` : tous sautent
+ * d'un étage plutôt que d'en redescendre par l'escalier (porteur, 2026-12-27), l'échafaudeur grimpe en plus (#87). Points de vie et dégâts
  * dépendent du préréglage de difficulté : difficulte.ts.
  */
 export const TYPES = {
-  goule: { ...GABARITS.goule, vitesse: 4, portee: 1.2, frappe: 1.6, contreUnMur: 0.1 },
-  brute: { ...GABARITS.brute, vitesse: 2.5, portee: 1.2, frappe: 1.6, contreUnMur: 1 },
-  sprinteuse: { ...GABARITS.sprinteuse, vitesse: 7, portee: 1.2, frappe: 1.6, contreUnMur: 0.1 },
-}
+  goule: { ...GABARITS.goule, vitesse: 4, portee: 1.2, frappe: 1.6, contreUnMur: 0.1, allure: 'saut' },
+  brute: { ...GABARITS.brute, vitesse: 2.5, portee: 1.2, frappe: 1.6, contreUnMur: 1, allure: 'saut' },
+  sprinteuse: { ...GABARITS.sprinteuse, vitesse: 7, portee: 1.2, frappe: 1.6, contreUnMur: 0.1, allure: 'saut' },
+  echafaudeur: { ...GABARITS.echafaudeur, vitesse: 6.5, portee: 1.2, frappe: 1.6, contreUnMur: 0.1, allure: 'grimpe' },
+} satisfies Record<string, { allure: Allure } & Record<string, unknown>>
 export type TypeEnnemi = keyof typeof TYPES
 /** Ce que le coup d'un ennemi de ce type retire à une pièce de cette sorte. */
 export const coupSur = (sorte: SorteDePiece | undefined, type: TypeEnnemi, degats: number) => degats * (sorte === 'mur' ? TYPES[type].contreUnMur : 1)
@@ -134,6 +136,8 @@ export interface EtatEnnemi extends Corps {
   vise: string | null
   /** Il vient d'être touché par une balle. */
   touche: boolean
+  /** Il saute d'un étage, ou grimpe (et tombe, s'il y est touché) : pour son mouvement. null : au sol. */
+  passage: 'saut' | 'grimpe' | null
 }
 
 /** Une barricade telle que la partie la donne aux ennemis à chaque pas : son emplacement, sa solidité (0 : l'emplacement est vide) et son état. */
@@ -334,7 +338,7 @@ export function creerEnnemis(
   lancerRayon: Physique['lancerRayon'],
   entrees: Entree[],
   emplacements: Record<string, Volume> = {},
-  degats: Record<TypeEnnemi, number> = { goule: 0, brute: 0, sprinteuse: 0 },
+  degats: Record<TypeEnnemi, number> = { goule: 0, brute: 0, sprinteuse: 0, echafaudeur: 0 },
 ) {
   /** Les ennemis en jeu, dans l'ordre de leur apparition. */
   const horde: Ennemi[] = []
@@ -429,7 +433,7 @@ export function creerEnnemis(
     for (const { nom, sorte } of debout.values()) {
       if (sorte !== 'tourelle') continue
       for (const attaque of abordsDeLaTourelle(emplacements[nom]!, p.corps)) {
-        const percee = navigation.percee(point(p.corps), attaque, true)
+        const percee = navigation.percee(point(p.corps), attaque, true, TYPES[p.type].allure)
         if (!percee) continue
         // Murée, elle ne les attire pas : ils passeraient la vague sur le mur, le dos au joueur.
         if (percee.fermees.some((ferme) => debout.get(ferme)?.sorte === 'mur')) break
@@ -439,7 +443,7 @@ export function creerEnnemis(
           const { arrivee } = percee
           // Le détour finit au point ouvert le plus proche : il ne compte que si elle s'y frappe, pas de l'autre côté d'une barricade.
           const touche = arrivee === undefined || (arrivee !== null && aPorteeDuVolume({ x: arrivee.x, z: arrivee.z, pieds: arrivee.y }, TYPES[p.type].rayon, emplacements[nom]!, TYPES[p.type].portee))
-          const detour = touche && premiere && premiere !== nom ? navigation.chemin(point(p.corps), attaque) : null
+          const detour = touche && premiere && premiere !== nom ? navigation.chemin(point(p.corps), attaque, false, TYPES[p.type].allure) : null
           const contourne = detour !== null && detour / TYPES[p.type].vitesse <= tempsDeLaPercee(p, percee, debout)
           choix = !premiere || contourne ? { barricade: nom, attaque } : percee.attaque && { barricade: premiere, attaque: percee.attaque }
         }
@@ -467,7 +471,7 @@ export function creerEnnemis(
     p.bute = null
     // Le joueur hors de leur sol, c'est au point au plus près qu'ils vont.
     if (auPlusPres) joueur = { x: auPlusPres.x, z: auPlusPres.z, pieds: auPlusPres.y }
-    const percee = navigation.percee(point(p.corps), point(joueur), TYPES[p.type].contreUnMur < 1)
+    const percee = navigation.percee(point(p.corps), point(joueur), TYPES[p.type].contreUnMur < 1, TYPES[p.type].allure)
     if (!percee) return
     // Une tourelle plus près de lui que le joueur, en marchant (S14) : il s'en prend à elle. La brute ne se détourne pas.
     const tourelle = p.type === 'brute' ? null : versUneTourelle(p, percee.longueur, debout)
@@ -477,7 +481,7 @@ export function creerEnnemis(
     const { vitesse, rayon, portee } = TYPES[p.type]
     const { arrivee } = percee
     const touche = arrivee === undefined || (arrivee !== null && aPortee({ x: arrivee.x, z: arrivee.z, pieds: arrivee.y }, rayon, joueur, portee, vue))
-    const detour = touche ? navigation.chemin(point(p.corps), point(joueur)) : null
+    const detour = touche ? navigation.chemin(point(p.corps), point(joueur), false, TYPES[p.type].allure) : null
     const memeCote = arrivee !== undefined && percee.fermees.length === 1 && detour !== null && detour <= percee.longueur + MEME_COTE
     const contourne = p.type === 'brute' ? memeCote : detour !== null && detour / vitesse <= tempsDeLaPercee(p, percee, debout)
     p.cible = contourne ? null : { barricade: premiere, attaque: percee.attaque }
@@ -496,7 +500,7 @@ export function creerEnnemis(
     const proches = [...debout.keys()].filter((nom) => autour(nom, joueur)).sort((a, b) => dure(a) - dure(b) || distanceAuVolume(p.corps, emplacements[a]!) - distanceAuVolume(p.corps, emplacements[b]!))
     for (const barricade of proches)
       for (const attaque of abords(emplacements[barricade]!, p.corps, p.corps.pieds)) {
-        if (navigation.chemin(point(p.corps), attaque) === null) continue
+        if (navigation.chemin(point(p.corps), attaque, false, TYPES[p.type].allure) === null) continue
         ;[p.cible, p.bute] = [{ barricade, attaque }, { x: joueur.x, z: joueur.z }]
         return true
       }
@@ -509,7 +513,8 @@ export function creerEnnemis(
     p.marque = PAS_MARQUE
     p.vie -= degats
     const mort = p.vie <= 0
-    if (mort) {
+    if (!mort) p.agent.tomber()
+    else {
       p.agent.retirer()
       horde.splice(horde.indexOf(p), 1)
     }
@@ -527,6 +532,7 @@ export function creerEnnemis(
 
   function lire(p: Ennemi) {
     const { x, y, z } = p.agent.position()
+    if (p.agent.passage()) return void (p.corps = { x, z, pieds: y })
     // Le maillage de navigation arrondit les hauteurs : les pieds exacts se lisent sur le décor, par un rayon vers le bas.
     const sol = lancerRayon([x, y + 1, z], [0, -1, 0], 3)
     p.corps = { x, z, pieds: sol === null ? y : y + 1 - sol }
@@ -592,8 +598,8 @@ export function creerEnnemis(
     },
     /** Un ennemi de plus en jeu, à cet endroit, avec ces points de vie. Que la navigation le refuse (hors du maillage, groupe plein) est une erreur. */
     ajouter(type: TypeEnnemi, ou: Omit<Depart, 'type'>, vie: number) {
-      const { rayon, vitesse, hauteur } = TYPES[type]
-      const agent = navigation.ajouter(ou.x, ou.pieds ?? 0, ou.z, rayon, vitesse, hauteur)
+      const { rayon, vitesse, hauteur, allure } = TYPES[type]
+      const agent = navigation.ajouter(ou.x, ou.pieds ?? 0, ou.z, rayon, vitesse, hauteur, allure)
       const p: Ennemi = { id: apparus++, type, agent, corps: { x: 0, z: 0, pieds: 0 }, vie, cap: 0, signal: 0, signalSur: null, allonge: false, repos: 0, marque: 0, repere: { x: 0, z: 0 }, pasSurPlace: 0, cible: null, bute: null, decision: 0, but: null }
       lire(p)
       p.repere = { x: p.corps.x, z: p.corps.z }
@@ -601,7 +607,7 @@ export function creerEnnemis(
     },
     /** Les ennemis en jeu, pour l'état de la partie. */
     etat(): EtatEnnemi[] {
-      return horde.map((p) => ({ ...p.corps, id: p.id, type: p.type, vie: p.vie, signal: p.signal > 0, vise: p.signal > 0 ? p.signalSur : (p.cible?.barricade ?? null), touche: p.marque > 0 }))
+      return horde.map((p) => ({ ...p.corps, id: p.id, type: p.type, vie: p.vie, signal: p.signal > 0, vise: p.signal > 0 ? p.signalSur : (p.cible?.barricade ?? null), touche: p.marque > 0, passage: p.agent.passage() }))
     },
     /**
      * Une balle tirée : le premier ennemi sur son trajet, avant la distance donnée (celle du décor), la reçoit et perd ces
@@ -654,7 +660,10 @@ export function creerEnnemis(
         if (degats <= 0) continue
         p.marque = PAS_MARQUE
         p.vie -= degats
-        if (p.vie > 0) continue
+        if (p.vie > 0) {
+          p.agent.tomber()
+          continue
+        }
         p.agent.retirer()
         horde.splice(horde.indexOf(p), 1)
         morts.push({ id: p.id, type: p.type, corps: p.corps })
@@ -684,6 +693,14 @@ export function creerEnnemis(
         const duJoueur = (c: Corps) => Math.hypot(joueur.x - c.x, joueur.z - c.z)
         const avant = p.corps
         lire(p)
+        // En l'air ou sur un mur : ni signal ni coup, et rien à décider avant d'être au sol. Son coup commencé au bord est perdu.
+        if (p.agent.passage()) {
+          const [dx, dz] = [p.corps.x - avant.x, p.corps.z - avant.z]
+          if (Math.hypot(dx, dz) > 0.2 * PAS) p.cap = Math.atan2(dx, dz)
+          if (p.marque > 0) p.marque--
+          Object.assign(p, { signal: 0, attaque: undefined, decision: 0, repere: { x: p.corps.x, z: p.corps.z }, pasSurPlace: 0 })
+          continue
+        }
         // Le groupe de navigation ne connaît pas le joueur : pressé par les autres, un ennemi glisserait dans son corps. Comme le joueur est
         // barré par lui, ce qui rapproche l'ennemi de l'axe du joueur en deçà de la somme de leurs rayons est retiré.
         // Déjà dans le joueur (il est retombé dans l'ennemi), il ne s'en rapproche pas davantage. À moins d'un millimètre, l'écart
@@ -765,7 +782,7 @@ export function creerEnnemis(
         const attaqueDe = (cible: string | null) => attaquee.get(cible) ?? -Infinity
         // Celui qui va à une tourelle attend aussi derrière ceux qui frappent le joueur, en travers de son chemin.
         const derniere = Math.max(attaqueDe(mur ? mur.barricade : null), mur && debout.get(mur.barricade)!.sorte === 'tourelle' ? attaqueDe(null) : -Infinity)
-        if (pas - derniere < PAS_REPLACEMENT && cibles.some((c) => c && navigation.chemin(point(p.corps), c) !== null)) continue
+        if (pas - derniere < PAS_REPLACEMENT && cibles.some((c) => c && navigation.chemin(point(p.corps), c, false, TYPES[p.type].allure) !== null)) continue
         // Une barricade le retient peut-être : il la casse. Déjà buté et toujours bloqué, il repart.
         if (!p.bute && buter(p, joueur, debout)) continue
         p.bute = null

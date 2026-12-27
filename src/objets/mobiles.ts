@@ -209,9 +209,9 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
         emplacements.splice(i, 1)[0]!.groupe.removeFromParent()
         aOmbrer = true
       }
-      enMain.visible = !!etat.apercu
-      if (etat.apercu) {
-        const { sorte, volume } = etat.apercu
+      const { sorte, volume } = etat.apercu ?? {}
+      enMain.visible = !!sorte && sorte !== 'mine' // la mine n'a pas encore de modèle : `src/jeu/affichage.ts` la montre
+      if (etat.apercu && volume && sorte && sorte !== 'mine') {
         placer(enMain, volume, sorte)
         for (const [nom, m] of Object.entries(tenus)) m.visible = nom === sorte
         fantome.uniforms['teinte']!.value.setRGB(1, etat.apercu.refus ? 0.12 : 1, etat.apercu.refus ? 0.08 : 1)

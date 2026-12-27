@@ -1,7 +1,7 @@
 // La partie : toute la logique du jeu, avancée pas à pas, sans affichage (docs/DECISIONS.md, « Architecture »).
 import { GRENADE, creerGrenades, type EtatGrenade, type EvenementGrenade } from '../grenade/grenade.ts'
-import { ARTICLES, ATOUTS, GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, SORTE_DU_KIT, prixDuKit, type Article, type ArticleAPrix, type Atout, type PointDAchat } from './achats.ts'
-import { POSEES_AU_PLUS, viserLaPose, type Apercu, type DemandeDePose, type SorteDePiece } from './pose.ts'
+import { ARTICLES, ATOUTS, GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, MINES_PAR_COMMANDE, SORTE_DU_KIT, prixDuKit, type Article, type ArticleAPrix, type Atout, type PointDAchat } from './achats.ts'
+import { MINE, POSEES_AU_PLUS, viserLaPose, type Apercu, type DemandeDePose, type SorteDePiece } from './pose.ts'
 import { atteintVolume, creerCorpsACorps } from './corpsACorps.ts'
 import { creerConstruction } from './construction.ts'
 import { MEME_NIVEAU, STAND_DE_TIR, auPlusPres, distanceAuRayon, distanceAuVolume, horsDuDecor, type Decor, type SorteDeCassable, type Volume } from './decor.ts'
@@ -118,13 +118,15 @@ export type Evenement =
   | { /** Le ticket est payé et part aussitôt avec le panier : ses lignes, `prix` pour un seul article, et le total retiré. */ type: 'commande'; lignes: { nom: Article; quantite: number; prix: number }[]; total: number }
   | { /** Le joueur prend au panier ce qu'il avait commandé, et les balles de pistolet que le panier apporte à chaque vague. */ type: 'livraison'; articles: Article[]; balles?: number }
   | { /** Une pièce est posée sur cet emplacement, ou une barricade réparée : son prix est retiré. Une tourelle qui change de place prend un nouveau nom et son ancien quitte `Etat.emplacements` au même pas. */ type: 'pose' | 'reparation'; emplacement: string; prix: number }
+  | { /** Une mine est posée en ce point : elle s'arme un peu après (`Etat.mines`). */ type: 'mine'; mine: string; point: Triplet }
+  | { /** Un ennemi a marché sur cette mine : elle donne son signal, puis saute. */ type: 'declic'; mine: string; point: Triplet }
   | { /** Le joueur a démonté cette pièce : elle n'est déjà plus dans `Etat.emplacements`. */ type: 'demontage'; emplacement: string; sorte: SorteDePiece; volume: Volume }
   | { /** Cet ennemi (son `id`) frappe la barricade de cet emplacement : ces points sont retirés à sa solidité. */ type: 'frappe'; emplacement: string; ennemi: number; degats: number }
   | { /** La barricade ou le cassable de cet emplacement est détruit. */ type: 'chute'; emplacement: string }
-  | { /** Cet ennemi (son `id`) meurt en ce point, les pieds au sol : pour son animation et son râle. */ type: 'mort'; ennemi: number; sorte: TypeEnnemi; point: Triplet; cause: Exclude<Cause, 'ennemi'>; /** Où il a été touché ; null pour une explosion. */ zone: Zone | null; /** D'où vient ce qui le tue : vecteur unitaire, dans le sens du coup. */ direction: Triplet }
+  | { /** Cet ennemi (son `id`) meurt, les pieds en ce point, en l'air s'il sautait ou grimpait : pour son animation et son râle. */ type: 'mort'; ennemi: number; sorte: TypeEnnemi; point: Triplet; cause: Exclude<Cause, 'ennemi'>; /** Où il a été touché ; null pour une explosion. */ zone: Zone | null; /** D'où vient ce qui le tue : vecteur unitaire, dans le sens du coup. */ direction: Triplet }
   | { /** Une balle, un plomb, un coup ou une balle de tourelle atteint cet ennemi (son `id`), mortel ou non : ces points lui sont retirés. Précède son événement `mort`. */ type: 'touche'; ennemi: number; sorte: TypeEnnemi; zone: Zone; point: Triplet; direction: Triplet; degats: number; cause: 'balle' | 'coup' | 'tourelle' }
   | { /** Un bidon est allumé : il donne son signal, puis explose. */ type: 'allumage'; bidon: string }
-  | { /** Un bidon ou une grenade explose en ce point : ces points sont retirés à l'armure et à la vie du joueur, 0 s'il n'est pas atteint. */ type: 'explosion'; bidon: string | null; /** Son `id`. */ grenade?: number; point: Triplet; rayon: number; degats: number }
+  | { /** Un bidon, une grenade ou une mine explose en ce point : ces points sont retirés à l'armure et à la vie du joueur, 0 s'il n'est pas atteint. */ type: 'explosion'; bidon: string | null; /** Son `id`. */ grenade?: number; /** Son `nom`. */ mine?: string; point: Triplet; rayon: number; degats: number }
   | Exclude<EvenementGrenade, { type: 'explosion' }>
 
 /** Ce qui se tient sur un emplacement : rien, ou une barricade, un mur, et ce qu'il lui reste de solidité. */
@@ -181,10 +183,13 @@ export interface Etat {
    * parti aussitôt, et arrive à l'intermède suivant ; ce qui attend le joueur au pied de la grue.
    */
   panier: { ticket: Article[]; enRoute: Article[]; arrivee: Article[]; /** Des balles de pistolet l'y attendent. */ balles: boolean }
-  /** Les kits de barricade portés, ceux de mur plein, ceux de tourelle. */
+  /** Les kits de barricade portés, ceux de mur plein, ceux de tourelle, les mines. */
   kits: number
   kitsMur: number
   kitsTourelle: number
+  kitsMine: number
+  /** Les mines posées, là jusqu'à ce qu'un ennemi marche dessus ; armées à partir du pas `armee`, elles sautent au pas `saute` une fois déclenchées. */
+  mines: { nom: string; x: number; z: number; pieds: number; armee: number; saute: number | null }[]
   /** Les grenades portées, et celles qui ont quitté la main. */
   reserveDeGrenades: number
   grenades: EtatGrenade[]
@@ -253,9 +258,10 @@ export interface Options {
   armure?: number
   /** Kits de barricade portés au début de la partie, pour les essais : dans le jeu, ils se commandent au panier. */
   kits?: number
-  /** Kits de mur plein et de tourelle, de même. */
+  /** Kits de mur plein, de tourelle, et mines, de même. */
   kitsMur?: number
   kitsTourelle?: number
+  kitsMine?: number
   /** Une arme payante portée et en main dès le début, pour les essais : dans le jeu, elle s'achète à l'armurerie. */
   seconde?: NomArme
   /** Des barricades intactes dès le début, par le nom de leur emplacement, pour les essais : dans le jeu, le joueur les pose. */
@@ -284,7 +290,6 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   const grenades = await creerGrenades(decor)
   const navigation = await creerNavigation(decor)
   const difficulte = options.difficulte ?? DIFFICULTES.B
-  const { goule, brute, sprinteuse } = difficulte.ennemis
   const entrees = decor.entrees ?? []
   // Sans décor donné, la partie se joue au stand de tir, sans vagues : les tables de vagues sont écrites pour un décor.
   const poses = options.ennemis ?? (options.decor ? undefined : [])
@@ -296,7 +301,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   /** Le volume de chaque barricade et cassable, par son nom : ceux du décor, puis les pièces posées. */
   const volumes = Object.fromEntries(emplacements)
   const PREMIER_BIDON = emplacements.length
-  const ennemis = creerEnnemis(navigation, physique.lancerRayon, entrees, volumes, { goule: goule.degats, brute: brute.degats, sprinteuse: sprinteuse.degats })
+  const { goule, brute, sprinteuse, echafaudeur } = difficulte.ennemis
+  const ennemis = creerEnnemis(navigation, physique.lancerRayon, entrees, volumes, { goule: goule.degats, brute: brute.degats, sprinteuse: sprinteuse.degats, echafaudeur: echafaudeur.degats })
   const hasard = options.hasard ?? creerHasard(options.graine ?? 1)
   const arme = creerArme(hasard, decor.pointsDAchat?.panier && ballesPourLaVague(difficulte, 1))
   const corpsACorps = creerCorpsACorps(difficulte.corpsACorps.delai)
@@ -353,6 +359,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     kits: options.kits ?? 0,
     kitsMur: options.kitsMur ?? 0,
     kitsTourelle: options.kitsTourelle ?? 0,
+    kitsMine: options.kitsMine ?? 0,
+    mines: [],
     reserveDeGrenades: GRENADES.depart,
     grenades: [],
     emplacements: emplacements.map(([nom, volume]) => ({ nom, volume, solidite: 0, etat: 'vide', touche: false, ...(decor.cassables?.[nom] && { cassable: decor.cassables[nom] }) })),
@@ -427,7 +435,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
           const inscrits = combien(ticket)
           const unique = nom === 'chasse' || nom === 'assaut' || nom in ATOUTS
           // Un lot de grenades qui ne tiendrait pas sur lui serait payé pour rien : ce qu'il porte déjà compte. Une tourelle de trop aussi : celles debout et en poche comptent.
-          const place = nom === 'kit' ? KITS_PAR_COMMANDE : nom === 'kitMur' ? MURS_PAR_COMMANDE : nom === 'kitTourelle' ? Math.max(0, POSEES_AU_PLUS.tourelle - etat.kitsTourelle - etat.emplacements.filter((e) => e.sorte === 'tourelle' && e.solidite > 0).length) : nom === 'grenades' ? Math.floor((GRENADES.auPlus - etat.reserveDeGrenades) / GRENADES.lot) : 1
+          const place = nom === 'kit' ? KITS_PAR_COMMANDE : nom === 'kitMur' ? MURS_PAR_COMMANDE : nom === 'kitMine' ? MINES_PAR_COMMANDE : nom === 'kitTourelle' ? Math.max(0, POSEES_AU_PLUS.tourelle - etat.kitsTourelle - etat.emplacements.filter((e) => e.sorte === 'tourelle' && e.solidite > 0).length) : nom === 'grenades' ? Math.floor((GRENADES.auPlus - etat.reserveDeGrenades) / GRENADES.lot) : 1
           const complet = inscrits + combien(enRoute) >= place
           const poches = !place && !inscrits && !combien(enRoute)
           const etatArticle: EtatArticle =
@@ -461,8 +469,11 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     morts = [...morts.slice(-1), etat.pas]
     if (cause === 'tourelle') vagueDuJournal.tuesParTourelle++
     gagner(difficulte.ennemis[type].gain)
-    // Munitions lâchées : par tirage à graine, et seulement si le joueur a une réserve à remplir. La boîte reste où l'ennemi est mort.
-    if (arme.etat.portees.some((portee) => portee.reserve < Infinity) && hasard() < difficulte.chanceMunitions) etat.boites.push({ x: corps.x, z: corps.z, pieds: corps.pieds })
+    // Munitions lâchées : par tirage à graine, et seulement si le joueur a une réserve à remplir. La boîte reste où l'ennemi est mort ; tué en l'air ou sur un mur, elle tombe au sol dessous.
+    if (arme.etat.portees.some((portee) => portee.reserve < Infinity) && hasard() < difficulte.chanceMunitions) {
+      const vide = (physique.lancerRayon([corps.x, corps.pieds + 0.5, corps.z], [0, -1, 0], 50) ?? 0.5) - 0.5
+      etat.boites.push({ x: corps.x, z: corps.z, pieds: corps.pieds - (vide > 0.05 ? vide : 0) })
+    }
   }
   /** Une balle, du joueur ou d'une tourelle, a atteint cet ennemi. */
   function atteindre(touche: NonNullable<ReturnType<typeof ennemis.tirer>>, origine: Triplet, balle: Triplet, cause: 'balle' | 'tourelle') {
@@ -537,6 +548,14 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     for (const [autre, v] of bidons) if (retire(auPlusPres(centre, v)) > 0) allumer(autre, 'explosion')
     return recus
   }
+  /** À combien de mètres ce point est de l'explosion ; Infinity si un pavé ou une barricade debout l'en protège. */
+  function aDecouvert(centre: Triplet, cible: Triplet) {
+    const vers: Triplet = [cible[0] - centre[0], cible[1] - centre[1], cible[2] - centre[2]]
+    const distance = Math.hypot(...vers)
+    if (distance < 1e-6) return 0
+    const obstacle = physique.lancerRayon(centre, [vers[0] / distance, vers[1] / distance, vers[2] / distance], distance, true)
+    return obstacle === null || obstacle >= distance - 0.05 ? distance : Infinity
+  }
   /**
    * L'explosion du bidon de ce rang. Elle atteint un point à moins de son rayon, s'il n'y a ni pavé ni barricade debout entre eux ; pour
    * un volume, le point qu'il a de plus près d'elle. Le journal la porte parmi les objets cassés, avec ce qui a allumé le bidon.
@@ -550,22 +569,37 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     meches.delete(nom)
     // Le souffle part de 5 cm au-dessus du bidon : son propre volume, encore là pour les rayons de ce pas, ne l'arrête pas.
     const centre: Triplet = [volume.centre[0], volume.centre[1] + volume.taille[1] / 2 + 0.05, volume.centre[2]]
-    const atteint = (cible: Triplet) => {
-      const vers: Triplet = [cible[0] - centre[0], cible[1] - centre[1], cible[2] - centre[2]]
-      const distance = Math.hypot(...vers)
-      if (distance > rayon) return false
-      if (distance < 1e-6) return true
-      const obstacle = physique.lancerRayon(centre, [vers[0] / distance, vers[1] / distance, vers[2] / distance], distance, true)
-      return obstacle === null || obstacle >= distance - 0.05
-    }
     // Le signal du bidon a duré toute sa mèche : c'est ce que l'écran a montré avant le dégât.
-    const recus = souffler(centre, PAS_DE_MECHE, (cible) => (atteint(cible) ? degats : 0))
+    const recus = souffler(centre, PAS_DE_MECHE, (cible) => (aDecouvert(centre, cible) <= rayon ? degats : 0))
     etat.evenements.push({ type: 'explosion', bidon: nom, point: centre, rayon, degats: recus })
+  }
+
+  /** La mine de ce rang saute, son signal donné. */
+  function sauter(rang: number) {
+    const [{ nom, x, z, pieds }] = etat.mines.splice(rang, 1) as [Etat['mines'][number]]
+    // Un peu au-dessus du sol, pour qu'une marche ou un pavé en saillie ne l'étouffe pas.
+    const centre: Triplet = [x, pieds + 0.3, z]
+    const { rayon, degats, plein, auPoseur } = MINE
+    const recus = souffler(centre, enPas(MINE.meche), (cible) => Math.round(degats * Math.max(0, Math.min(1, (rayon - aDecouvert(centre, cible)) / (rayon - plein)))), auPoseur)
+    etat.evenements.push({ type: 'explosion', bidon: null, mine: nom, point: centre, rayon, degats: recus })
   }
 
   /** Un ennemi se tient dans ce volume : rien ne s'y pose. */
   const surUnEnnemi = (volume: Volume) =>
     etat.ennemis.some((e) => distanceAuVolume(e, volume) < TYPES[e.type].rayon && e.pieds < volume.centre[1] + volume.taille[1] / 2 && e.pieds + TYPES[e.type].hauteur > volume.centre[1] - volume.taille[1] / 2)
+
+  /** Rien ne se pose sur une mine : une pièce dressée dessus étoufferait son explosion. */
+  const surUneMine = (volume: Volume) => etat.mines.some((m) => distanceAuVolume(m, volume) < 0.3 && Math.abs(m.pieds - (volume.centre[1] - volume.taille[1] / 2)) < MEME_NIVEAU)
+  let minees = 0
+  function miner({ centre: [x, y, z], taille }: Volume) {
+    const [nom, pieds] = [`mine-${++minees}`, y - taille[1] / 2]
+    etat.kitsMine--
+    etat.mines.push({ nom, x, z, pieds, armee: etat.pas + enPas(MINE.armement), saute: null })
+    etat.evenements.push({ type: 'mine', mine: nom, point: [x, pieds, z] })
+    return nom
+  }
+  /** Un ennemi marche dessus. */
+  const foulee = (m: Etat['mines'][number]) => etat.ennemis.some((e) => Math.hypot(e.x - m.x, e.z - m.z) < TYPES[e.type].rayon + MINE.declic && Math.abs(e.pieds - m.pieds) < 0.6)
 
   /** Le pas où finit le geste du dernier lancer. */
   let finDuGeste = 0
@@ -637,6 +671,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     if (nom === 'kit') etat.kits++
     else if (nom === 'kitMur') etat.kitsMur++
     else if (nom === 'kitTourelle') etat.kitsTourelle++
+    else if (nom === 'kitMine') etat.kitsMine++
     else if (nom === 'grenades') etat.reserveDeGrenades = Math.min(GRENADES.auPlus, etat.reserveDeGrenades + GRENADES.lot)
     else if (nom === 'chasse' || nom === 'assaut') arme.porter(nom)
     else if (nom === 'munitions') arme.remplir(1)
@@ -783,15 +818,17 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       const sonde = { lancerRayon: physique.lancerRayon, encombre: (volume: Volume) => physique.encombre(volume, deplacee) }
       etat.apercu = apercu && (apercu.deplace === undefined || deplacee !== undefined) ? viserLaPose(sonde, decor, etat.joueur, { lacet, tangage }, etat.joueur.yeux, deplacee === undefined ? apercu : { ...apercu, sorte: 'tourelle' }) : null
       if (etat.apercu?.sorte === 'tourelle' && !etat.apercu.refus && !ennemis.atteignable(etat.apercu.volume)) etat.apercu.refus = 'horsDAtteinte'
-      if (etat.apercu) etat.apercu.refus = construction.refuser(etat.apercu) ?? etat.apercu.refus ?? (surUnEnnemi(etat.apercu.volume) ? 'encombre' : null)
+      if (etat.apercu) etat.apercu.refus = construction.refuser(etat.apercu) ?? etat.apercu.refus ?? (surUnEnnemi(etat.apercu.volume) || surUneMine(etat.apercu.volume) ? 'encombre' : null)
       if (poser && etat.apercu?.refus === null) {
         const { sorte, volume, deplace } = etat.apercu
-        const nom = construction.poser(etat.apercu)
-        volumes[nom] = volume
-        grenades.ajouter(nom, volume)
+        const nom = sorte === 'mine' ? miner(volume) : construction.poser({ ...etat.apercu, sorte })
+        if (sorte !== 'mine') {
+          volumes[nom] = volume
+          grenades.ajouter(nom, volume)
+        }
         // Entre deux vagues, le plan de marche attend la suivante. Ici, les ennemis en jeu doivent la voir tout de suite.
         // shortcut: 0,25 à 0,55 s de calcul dans le quartier avec trente ennemis, l'image se fige d'autant ; à découper si le porteur le sent.
-        if (etat.moment === 'vague') construction.dresserLePlan()
+        if (etat.moment === 'vague' && sorte !== 'mine') construction.dresserLePlan()
         vagueDuJournal.constructions.push({ geste: deplace ? 'deplacement' : 'pose', sorte, emplacement: nom, prix: 0 })
         etat.apercu = deplace ? null : { ...etat.apercu, refus: construction.refuser(etat.apercu) ?? 'encombre' }
       }
@@ -813,6 +850,13 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         blesser(degats, signaux.get(ennemi) ?? 0)
       }
       lancerEtExploser(avantLePas, lacet, tangage, lancer && !enGeste && !corpsACorps.occupe())
+      for (let rang = etat.mines.length - 1; rang >= 0; rang--) {
+        const mine = etat.mines[rang]!
+        if (mine.saute === null && etat.pas >= mine.armee && foulee(mine)) {
+          mine.saute = etat.pas + enPas(MINE.meche)
+          etat.evenements.push({ type: 'declic', mine: mine.nom, point: [mine.x, mine.pieds, mine.z] })
+        } else if (etat.pas === mine.saute) sauter(rang)
+      }
       // Les bidons dont le signal a duré toute la mèche explosent.
       for (const [rang, [nom]] of bidons.entries()) if (meches.has(nom) && etat.pas >= meches.get(nom)!.pas) exploser(rang)
       signaux = new Map(etat.ennemis.filter((e) => e.signal && e.vise === null).map((e) => [e.id, (signaux.get(e.id) ?? 0) + 1]))

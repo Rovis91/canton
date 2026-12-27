@@ -120,13 +120,13 @@
   .imprime { border: 5px double rgb(150 48 24 / .75); }
   .imprime u { position: absolute; left: 0; right: 0; height: 3px; background: rgb(150 48 24 / .5); }
   .liste { overflow: hidden; }
-  .liste li { display: grid; grid-template-columns: 76px minmax(0, 1fr) 124px 118px; align-items: center; height: 56px; padding: 0 22px 0 8px; border-bottom: 1.5px solid rgb(150 48 24 / .5); }
+  .liste li { display: grid; grid-template-columns: 76px minmax(0, 1fr) 124px 118px; align-items: center; height: 52px; padding: 0 22px 0 8px; border-bottom: 1.5px solid rgb(150 48 24 / .5); }
   .liste .case { margin: -6px 0; transform: scale(.72); }
   .liste .zh { font-size: 28px; text-align: center; }
   .liste strong { padding-left: 6px; font-size: 32px; line-height: 40px; font-weight: 400; white-space: nowrap; }
   .liste small { margin-left: 14px; font-size: 21px; word-spacing: .05em; opacity: .82; }
   .liste li > b { font-size: 33px; font-weight: 400; text-align: right; }
-  .liste .section { grid-template-columns: 76px 1fr; height: 44px; border: 0; background: rgb(148 48 26 / .86); color: #f1e4c4; }
+  .liste .section { grid-template-columns: 76px 1fr; height: 43px; border: 0; background: rgb(148 48 26 / .86); color: #f1e4c4; }
   .liste .section .zh { color: inherit; font-size: 32px; }
   .liste .section b { padding-left: 6px; font-size: 28px; text-align: left; }
   .liste .v { display: none; }
@@ -142,7 +142,7 @@
   .ticket svg { display: block; overflow: visible; }
   .ticket :is(li, .total, .reste) { display: flex; justify-content: space-between; white-space: nowrap; }
   .ticket li { font-size: 26px; line-height: 48px; }
-  .ticket.long li { font-size: 23px; line-height: 28px; }
+  .ticket.long li { font-size: 23px; line-height: 26px; }
   .ticket li b { font-weight: 400; }
   .lu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .ticket .total { font-size: 44px; line-height: 84px; font-weight: 700; }

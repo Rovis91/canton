@@ -2,16 +2,23 @@
 import { MEME_NIVEAU, coins, distanceAuVolume, type Decor, type Entree, type Volume } from './decor.ts'
 import type { Physique, Triplet } from './physique.ts'
 
-/** Ce que le joueur pose : la barricade laisse passer les balles et la vue, le mur plein les arrête ; la tourelle tire (tourelle.ts). */
-export const SORTES = ['barricade', 'mur', 'tourelle'] as const
-export type SorteDePiece = (typeof SORTES)[number]
+/** Ce que le joueur pose : la barricade laisse passer les balles et la vue, le mur plein les arrête ; la tourelle tire (tourelle.ts) ; la mine attend sous les pas. */
+export const SORTES = ['barricade', 'mur', 'tourelle', 'mine'] as const
+export type SorteDeKit = (typeof SORTES)[number]
+/** Celles qui se dressent et arrêtent les corps. */
+export type SorteDePiece = Exclude<SorteDeKit, 'mine'>
 /** Une barricade ou un mur, en mètres : sa largeur, sa hauteur, son épaisseur. Valeurs de départ, à régler en jouant. */
 export const PIECE: Triplet = [3, 3, 0.4]
-export const TAILLES: Record<SorteDePiece, Triplet> = { barricade: PIECE, mur: PIECE, tourelle: [1, 1.5, 1] }
+export const TAILLES: Record<SorteDeKit, Triplet> = { barricade: PIECE, mur: PIECE, tourelle: [1, 1.5, 1], mine: [0.4, 0.12, 0.4] }
+/**
+ * La mine : les secondes avant qu'elle soit armée, à quelle distance du bord d'un ennemi elle se déclenche (m), les secondes de son signal avant de sauter, le rayon de l'explosion, ce qu'elle
+ * retire de près, jusqu'où en entier (au-delà, la perte baisse en ligne droite jusqu'à 0 au bord), et la part qu'en prend le joueur. Il marche dessus sans risque.
+ */
+export const MINE = { armement: 1, declic: 0.3, meche: 0.4, rayon: 5, degats: 200, plein: 2, auPoseur: 0.5 }
 /** Jusqu'où le joueur la pose, de lui à son milieu. */
 export const PORTEE_DE_POSE = 4
 /** Pièces de chaque sorte debout en même temps ; pour la tourelle (porteur, 2026-12-26 : « 2 tourelles »), celles en poche et commandées comptent aussi au panier. Les surfaces du plan de marche sont comptées (`MAX_SURFACES`, navigation.ts). */
-export const POSEES_AU_PLUS: Record<SorteDePiece, number> = { barricade: 30, mur: 20, tourelle: 2 }
+export const POSEES_AU_PLUS: Record<SorteDeKit, number> = { barricade: 30, mur: 20, tourelle: 2, mine: 12 }
 /** Un ennemi apparaît à moins de cette distance de son entrée : rien ne s'y pose. */
 const LARGE_D_UNE_ENTREE = 3
 /** Un sol est plat quand il ne varie pas de plus que cela sous la pièce. */
@@ -21,7 +28,7 @@ const PLAT = 0.06
 export interface DemandeDePose {
   lacet: number
   /** Sans elle, une barricade. */
-  sorte?: SorteDePiece
+  sorte?: SorteDeKit
   /** Le nom de la tourelle debout qu'il change de place : sans kit, elle garde ses coups. */
   deplace?: string
   ou?: { x: number; z: number }
@@ -31,7 +38,7 @@ export type RefusDePose = 'sansKit' | 'maximum' | 'vide' | 'encombre' | 'panier'
 
 /** L'objet en blanc transparent : son volume, là où il se poserait, et ce qui l'en empêche. */
 export interface Apercu {
-  sorte: SorteDePiece
+  sorte: SorteDeKit
   /** La tourelle qu'il change de place, encore debout à la sienne ; sans lui, l'objet sort d'un kit. */
   deplace?: string
   volume: Volume

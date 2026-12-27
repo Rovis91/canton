@@ -5,7 +5,7 @@ import type { Difficulte } from './difficulte.ts'
 import { PAS_MARQUE, coupSur, type Ennemis } from './ennemis.ts'
 import type { Navigation } from './navigation.ts'
 import type { Etat, Invite } from './partie.ts'
-import { POSEES_AU_PLUS, type Apercu } from './pose.ts'
+import { POSEES_AU_PLUS, type Apercu, type SorteDePiece } from './pose.ts'
 import { enPas } from './pas.ts'
 import { RAYON_JOUEUR, type Physique, type Triplet } from './physique.ts'
 
@@ -17,7 +17,7 @@ const MARGE_VOLUME = 0.05
 const PAS_DE_DEMONTAGE = enPas(1)
 const PORTEE_DE_DEMONTAGE = 3
 /** Les kits portés de chaque sorte, dans l'état. */
-const KITS = { barricade: 'kits', mur: 'kitsMur', tourelle: 'kitsTourelle' } as const
+export const KITS = { barricade: 'kits', mur: 'kitsMur', tourelle: 'kitsTourelle', mine: 'kitsMine' } as const
 
 /** Ce que coûte la pose d'une barricade, ou sa réparation si elle est debout, rabais de « Bricoleur » compris. */
 export const prixDuGeste = ({ prix, partReparation }: Difficulte['barricade'], debout: boolean, rabais: number) => Math.round(prix * (debout ? partReparation : 1) * (1 - rabais))
@@ -122,9 +122,9 @@ export function creerConstruction(
     tourelleDebout: (nom: string) => rangs[etat.emplacements.findIndex((e) => e.nom === nom && e.sorte === 'tourelle' && e.solidite > 0)],
     /** Ce qui empêche de poser, hors de la place elle-même : on ne pose qu'avec un kit, et pas sans fin, à tout moment (porteur, 2026-12-27). */
     refuser: ({ sorte, deplace }: Pick<Apercu, 'sorte' | 'deplace'>): Apercu['refus'] =>
-      deplace ? null : etat[KITS[sorte]] < 1 ? 'sansKit' : etat.emplacements.filter((e) => e.sorte === sorte && e.solidite > 0).length >= POSEES_AU_PLUS[sorte] ? 'maximum' : null,
+      deplace ? null : etat[KITS[sorte]] < 1 ? 'sansKit' : (sorte === 'mine' ? etat.mines : etat.emplacements.filter((e) => e.sorte === sorte && e.solidite > 0)).length >= POSEES_AU_PLUS[sorte] ? 'maximum' : null,
     /** Pose une pièce à cet endroit et rend son nom : neuve, contre un kit, ou la tourelle `deplace`, qui quitte sa place avec ce qu'il lui reste de solidité. */
-    poser({ sorte, volume, deplace }: Apercu): string {
+    poser({ sorte, volume, deplace }: Omit<Apercu, 'sorte'> & { sorte: SorteDePiece }): string {
       const nom = `pose-${++posees}`
       const solidite = etat.emplacements.find((e) => e.nom === deplace)?.solidite ?? difficulte[sorte].solidite
       if (deplace) enlever(deplace)

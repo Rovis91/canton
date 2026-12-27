@@ -6,7 +6,7 @@ import { GRILLE, type Decor, type Pave, type SorteDeCassable, type Surface, type
 import { TYPES, type TypeEnnemi } from '../partie/ennemis.ts'
 import type { NomArme } from '../partie/arme.ts'
 import { type Etat } from '../partie/partie.ts'
-import type { SorteDePiece } from '../partie/pose.ts'
+import { TAILLES, type SorteDeKit } from '../partie/pose.ts'
 import { AXE } from '../partie/tourelle.ts'
 import { nomCarte } from './mesure.ts'
 import type { Part } from './modules.ts'
@@ -36,7 +36,7 @@ const TEINTES: Record<TypePave, number> = {
 const TEINTE_INTERACTION = 0xe8833a
 const TEINTE_ENTREE = 0xb23a3a
 // Les ennemis : une teinte par type, une autre pendant le signal, une troisième quand une balle les touche.
-const TEINTES_ENNEMIS: Record<TypeEnnemi, number> = { goule: 0x7a2e8c, brute: 0x2e4a6b, sprinteuse: 0x7a2e8c }
+const TEINTES_ENNEMIS: Record<TypeEnnemi, number> = { goule: 0x7a2e8c, brute: 0x2e4a6b, sprinteuse: 0x7a2e8c, echafaudeur: 0xb5651d }
 const TEINTE_SIGNAL = 0xffc83a
 const TEINTE_TOUCHE = 0xffffff
 const TEINTE_BARRICADE = 0x8a6a3f
@@ -206,17 +206,17 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
     return [pied, tete]
   }
   /** Un mur plein : un bloc, sans jour entre les planches. */
-  const enTravers = ({ centre, taille, lacet = 0 }: Volume, materiau: THREE.Material, sorte: SorteDePiece = 'barricade') => {
+  const enTravers = ({ centre, taille, lacet = 0 }: Volume, materiau: THREE.Material, sorte: SorteDeKit = 'barricade') => {
     const groupe = new THREE.Group()
     groupe.position.set(...centre)
     groupe.rotation.y = lacet
-    groupe.add(...(sorte === 'tourelle' ? tourelle(taille, materiau) : sorte === 'mur' ? [new THREE.Mesh(new THREE.BoxGeometry(...taille), materiau)] : planches({ centre: [0, 0, 0], taille }, materiau)))
+    groupe.add(...(sorte === 'tourelle' ? tourelle(taille, materiau) : sorte === 'mur' || sorte === 'mine' ? [new THREE.Mesh(new THREE.BoxGeometry(...taille), materiau)] : planches({ centre: [0, 0, 0], taille }, materiau)))
     return groupe
   }
   /** Celle qu'il a en main : blanche et transparente là où elle se pose, rouge ailleurs (porteur, 2026-12-26). */
   const fantome = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.4, depthWrite: false })
   let enMain: THREE.Group | null = null
-  let sorteEnMain: SorteDePiece = 'barricade'
+  let sorteEnMain: SorteDeKit = 'barricade'
 
   // Un emplacement vide montre son cadre orange ; une barricade debout, ses planches. Un cassable n'a pas de cadre : ses pièces.
   const barricades = Object.entries(decor.emplacements ?? {}).map(([nom, emplacement]) => {
@@ -246,7 +246,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   const ennemis: THREE.Mesh<THREE.CylinderGeometry, THREE.MeshBasicMaterial>[] = []
   const debout = ({ rayon, hauteur }: (typeof TYPES)[TypeEnnemi]) => new THREE.CylinderGeometry(rayon, rayon, hauteur, 20)
   // Sans modèle, la sprinteuse est une goule amincie.
-  const formes: Record<TypeEnnemi, THREE.CylinderGeometry> = { goule: debout(TYPES.goule), brute: debout(TYPES.brute), sprinteuse: debout({ ...TYPES.sprinteuse, rayon: 0.22 }) }
+  const formes: Record<TypeEnnemi, THREE.CylinderGeometry> = { goule: debout(TYPES.goule), brute: debout(TYPES.brute), sprinteuse: debout({ ...TYPES.sprinteuse, rayon: 0.22 }), echafaudeur: debout(TYPES.echafaudeur) }
 
   // L'arme : un bloc en bas à droite de la vue, qui sort du cadre pendant le rechargement. Chaque arme a ses proportions
   // (largeur, hauteur, longueur du bloc du pistolet), pour voir laquelle on a en main ; plus long, le bloc s'allonge vers l'avant.
@@ -298,6 +298,11 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   // Les grenades en vol : un cylindre de leur longueur, l'axe sur y.
   const grenades: THREE.Mesh[] = []
   const formeGrenade = new THREE.CylinderGeometry(0.025, 0.02, 0.25, 8)
+  // shortcut: un disque de tôle rouge, en attendant le modèle de la session des objets.
+  const formeMine = new THREE.CylinderGeometry(TAILLES.mine[0] * 0.4, TAILLES.mine[0] / 2, TAILLES.mine[1], 12)
+  const matiereMine = new THREE.MeshStandardMaterial({ color: 0x8a2a1a, roughness: 0.6 })
+  const matiereDeclic = new THREE.MeshBasicMaterial({ color: TEINTE_SIGNAL })
+  const mines: THREE.Mesh[] = []
   const matiereGrenade = new THREE.MeshStandardMaterial({ color: 0x4a4436 })
 
   // Les marques d'impact : un petit nombre de points sombres, réemployés tour à tour.
@@ -403,15 +408,16 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
       const maintenant = performance.now()
       const lissage = 1 - 0.7 ** Math.min(6, (maintenant - derniereImage) * 0.06)
       derniereImage = maintenant
-      for (let i = 0; !remplacees.has('ennemis') && i < Math.max(ennemis.length, etat.ennemis.length); i++) {
+      for (let i = 0; i < Math.max(ennemis.length, etat.ennemis.length); i++) {
         let bloc = ennemis[i]
         if (!bloc) {
           bloc = ennemis[i] = new THREE.Mesh(formes.goule, new THREE.MeshBasicMaterial())
           scene.add(bloc)
         }
         const ennemi = etat.ennemis[i]
-        bloc.visible = ennemi !== undefined
-        if (!ennemi) continue
+        // Les corps des goules remplacent les blocs, sauf celui de l'échafaudeur, qui n'a pas encore le sien (src/goules/variantes.ts).
+        bloc.visible = ennemi !== undefined && (!remplacees.has('ennemis') || ennemi.type === 'echafaudeur')
+        if (!ennemi || !bloc.visible) continue
         // Placé entre ses deux derniers pas, comme le joueur ; à l'image où il apparaît, à sa position du pas.
         const place = entre(avant.ennemis.find((a) => a.id === ennemi.id) ?? ennemi, ennemi)
         bloc.geometry = formes[ennemi.type]
@@ -457,7 +463,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
         enMain?.removeFromParent()
         scene.add((enMain = enTravers(apercu.volume, fantome, (sorteEnMain = apercu.sorte))))
       }
-      if (enMain) enMain.visible = apercu !== null && !remplacees.has(apercu.sorte === 'tourelle' ? 'tourelles' : 'barricades')
+      if (enMain) enMain.visible = apercu !== null && (apercu.sorte === 'mine' || !remplacees.has(apercu.sorte === 'tourelle' ? 'tourelles' : 'barricades'))
       if (apercu) {
         enMain!.position.set(...apercu.volume.centre)
         enMain!.rotation.y = apercu.volume.lacet ?? 0
@@ -492,6 +498,14 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
         const boite = etat.boites[i]
         bloc.visible = boite !== undefined
         if (boite) bloc.position.set(boite.x, boite.pieds + 0.15, boite.z)
+      }
+      for (let i = 0; i < Math.max(mines.length, etat.mines.length); i++) {
+        const mobile = (mines[i] ??= scene.add(new THREE.Mesh(formeMine, matiereMine)).children.at(-1) as THREE.Mesh)
+        const mine = etat.mines[i]
+        mobile.visible = mine !== undefined
+        if (!mine) continue
+        mobile.position.set(mine.x, mine.pieds + TAILLES.mine[1] / 2, mine.z)
+        mobile.material = mine.saute !== null && Math.floor(etat.pas / 4) % 2 ? matiereDeclic : matiereMine
       }
       for (let i = 0; !remplacees.has('grenades') && i < Math.max(grenades.length, etat.grenades.length); i++) {
         const mobile = (grenades[i] ??= scene.add(new THREE.Mesh(formeGrenade, matiereGrenade)).children.at(-1) as THREE.Mesh)

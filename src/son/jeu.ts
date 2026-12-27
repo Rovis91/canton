@@ -15,7 +15,7 @@ export const CHOIX_DU_JEU: Partial<Choix> = { 'recharge-chasse': 'a' }
 
 const RECHARGES: Record<NomArme, NomSon> = { pistolet: 'recharge-pistolet', chasse: 'recharge-chasse', assaut: 'recharge-assaut' }
 /** La voix de chaque type d'ennemi, par rapport à la goule. La sprinteuse a son souffle, ses cris et ses pas ; le reste est celui d'une goule, plus aigu. */
-const TIMBRES: Record<string, { vitesse: number; plus: number }> = { goule: { vitesse: 1, plus: 0 }, brute: { vitesse: 0.75, plus: 3 }, sprinteuse: { vitesse: 1.2, plus: 0 } }
+const TIMBRES: Record<string, { vitesse: number; plus: number }> = { goule: { vitesse: 1, plus: 0 }, brute: { vitesse: 0.75, plus: 3 }, sprinteuse: { vitesse: 1.2, plus: 0 }, echafaudeur: { vitesse: 1.35, plus: 0 } }
 /** Secondes entre deux souffles, au moins et au plus. La sprinteuse halète presque sans arrêt : elle est sur toi en trois secondes. */
 const REPIT = { goule: [4, 7], sprinteuse: [2.6, 3.2] } as const
 /** Ce qu'on pose et qui n'a pas le bruit du bois d'une barricade ou d'un cassable. */
@@ -224,8 +224,12 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         else if (e.type === 'allumage') {
           const bidon = etat.bidons.find((b) => b.nom === e.bidon)!
           meches.set(e.bidon, moteur.jouer('bidon-meche', depuis(bidon.x, bidon.pieds, bidon.z)))
-        } else if (e.type === 'explosion') {
-          if (e.bidon) meches.get(e.bidon)?.arreter()
+        }
+        // La mine n'a pas encore son bruit : la mèche du bidon, plus vive.
+        else if (e.type === 'declic') meches.set(e.mine, moteur.jouer('bidon-meche', { ...depuis(e.point[0], e.point[1], e.point[2]), vitesse: 1.5 }))
+        else if (e.type === 'explosion') {
+          const allumee = e.bidon ?? e.mine
+          if (allumee) meches.get(allumee)?.arreter()
           moteur.jouer(e.bidon ? 'bidon-explosion' : 'grenade-explosion', depuis(e.point[0], e.point[1], e.point[2]))
         }
         // La grenade : la mèche part de la main et suit la grenade plus bas.
