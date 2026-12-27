@@ -41,7 +41,9 @@ test('moins de 20 Mo avant de pouvoir jouer, moins de 35 Mo pour tout le jeu pub
   expect(poids(fichiers)).toBeLessThan(EN_TOUT)
 })
 
-test('chaque musique suivie par git ou présente dans le jeu construit a sa ligne dans SONS.md, avec une licence qui permet de la publier et sa source, reprise dans le fichier de licences', () => {
+// La mise en ligne part de ce que git suit (`.github/workflows/en-ligne.yml`) : la musique posée dans `radio/`, que git ignore, ne joue que
+// sur cette machine et n'est pas contrôlée. Elle compte dans le poids.
+test('chaque musique suivie par git ou posée dans `public/` a sa ligne dans SONS.md, avec une licence qui permet de la publier et sa source, reprise dans le fichier de licences', () => {
   const suivis = execFileSync('git', ['ls-files', '-z', 'radio', 'public'], { encoding: 'utf8' }).split('\0')
   const lignes = readFileSync('docs/SONS.md', 'utf8').split(/\r?\n/)
   const licences = readFileSync('public/licences-autres.txt', 'utf8')
@@ -50,5 +52,5 @@ test('chaque musique suivie par git ou présente dans le jeu construit a sa lign
       const source = /https:\/\/[^\s>|)]+/.exec(ligne)?.[0]
       return ligne.startsWith(`| \`${chemin}\` |`) && LIBRE.test(ligne.split('|').at(-2)!) && source && licences.includes(source)
     })
-  expect([...suivis, ...fichiers.map((f) => f.origine)].filter((chemin) => estMusique(chemin) && !inscrite(chemin))).toEqual([])
+  expect([...suivis, ...fichiers.map((f) => f.origine).filter((o) => o.startsWith('public/'))].filter((chemin) => estMusique(chemin) && !inscrite(chemin))).toEqual([])
 })
