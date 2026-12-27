@@ -268,7 +268,7 @@ MEUBLES = {
         ('tas-caisses-abime', 50, 100, S), ('bidon', 60, 112.6, N),
         ('pompe-puits', 57.4, 96.6, 0), ('haut-parleur', 45.2, 100.2, S), ('tableau-avis', 51.6, 81.22, S), ('consignes-dessins', 53.9, 81.26, S), ('velo', 74.4, 83.2, 6), ('triporteur', 80.8, 96.6, 205), ('corbeilles', 43.4, 82.4, 20), ('corbeilles', 71.0, 111.3, -20),
         ('cyclo', 55.2, 104.6, 12), ('cuisine', 80.6, 108.4, 190), ('charrette', 39.4, 90.4, 74), ('jarres', 49.6, 112.4, N), ('gravats', 92.2, 111.0, 12), ('figuier', 91.87, 113, N), ('valises', 66.6, 98.6, 60),
-        ('natte-vendeur-b', 46.4, 88.6, 20), ('mailloches', 52.0, 84.8, N), ('banc-ecoute', 43.6, 102.9, 172), ('banc-ecoute', 46.9, 103.0, 190), ('banc-casse', 45.3, 105.2, N), ('bols-retournes', 57.4, 98.3, S), ('clefs', 51.6, 81.22, S), ('natte-vendeur-a', 69.6, 94.4, 200), ('dechets-rue-a', 43.8, 84.6, 10), ('dechets-rue-b', 71.6, 83.6, 0), ('dechets-rue-a', 40.4, 110.0, 0), ('dechets-rue-b', 57.4, 110.4, 180), ('dechets-rue-a', 77.0, 110.6, 5), ('dechets-rue-b', 90.2, 104.2, 90),
+        ('natte-vendeur-b', 46.4, 88.6, 20), ('mailloches', 52.0, 84.8, N), ('banc-ecoute', 41.2, 102.9, 170), ('banc-casse', 45.3, 103.1, N), ('banc-ecoute', 49.4, 103.0, 190), ('bols-retournes', 57.4, 98.3, S), ('clefs', 51.6, 81.22, S), ('natte-vendeur-a', 69.6, 94.4, 200), ('dechets-rue-a', 43.8, 84.6, 10), ('dechets-rue-b', 71.6, 83.6, 0), ('dechets-rue-a', 40.4, 110.0, 0), ('dechets-rue-b', 57.4, 110.4, 180), ('dechets-rue-a', 77.0, 110.6, 5), ('dechets-rue-b', 90.2, 104.2, 90),
         ('auvent', 44.33, 113, N), ('auvent', 60.87, 113, N), ('auvent', 73.27, 113, N), *(('enseigne', 34 + 62 / 15 * k, 113, N) for k in (1, 3, 6, 8, 11, 13)),
     ],
     'le marché couvert': [
