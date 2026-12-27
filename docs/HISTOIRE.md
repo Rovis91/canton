@@ -49,7 +49,7 @@ D'après Don Carson, [« Environmental Storytelling »](https://www.gamedevelope
 | Atouts, armure | Ce que les tiens envoient : un remède, une sangle, des outils ; le gilet rembourré des porteurs du quai |
 | Barricades | Un kit dans le panier : des planches neuves, dressées où le sonneur veut |
 | Murs | Un kit dans le panier : deux panneaux de planches et de quoi les remplir de terre et de gravats. C'est l'épaisseur qui arrête les balles, et les rayons |
-| Tourelles | Un kit dans le panier : la vigie, un fusil de l'armée sur un affût, qu'une braise fait tourner. Elle compte la radiation : les goules la portent en elles, toi non, donc elle ne te vise pas. Elle claque et elle tire : les goules s'en prennent à elle. Peu de braises, donc peu de vigies |
+| Tourelles | Un kit dans le panier : la vigie, de vieilles machines d'avant montées sur une charpente de bambou, qu'une braise fait tourner. On ne sait plus les fabriquer, alors on les fait tenir avec ce qui pousse encore. Elle compte la radiation : les goules la portent en elles, toi non, donc elle ne te vise pas. Elle claque et elle tire : les goules s'en prennent à elle. Peu de braises, donc peu de vigies |
 | Objets cassables, bidons | Les caisses du quai ; le carburant de l'armée (règle 9) ; palissades et cloisons fines : les fermetures de fortune des premières années |
 | Munitions lâchées ; jamais une apparition sous tes yeux | Sans raison : des règles de confort, à laisser sans histoire |
 | D'où viennent les ennemis | De la ville, par les rues, attirés par ton bruit |

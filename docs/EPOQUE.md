@@ -337,7 +337,7 @@ Rien n'a été fabriqué dans le quartier depuis les bombes. Voici qui y a touch
 | Armure | livrée au panier | `HISTOIRE.md` : le gilet rembourré des porteurs du quai | toile matelassée (prop.) |
 | Atouts | livrés au panier | `HISTOIRE.md` : un remède, une sangle, des outils | flacon de verre, sangle de toile, outils de fer forgé (prop.) |
 | Grenade | livrée au panier | comme les armes : prises en 1959 dans les caisses de l'armée ; le porteur a demandé la vraie grenade chinoise (2026-12-26) | grenade à manche de bois (§ 4, « Les armes ») : manche patiné, tête repeinte et rouillée par endroits, cordon refait en chanvre (prop.) |
-| Tourelle, « la vigie » | en kit, où le joueur la pose | `HISTOIRE.md` : elle monte la garde à côté du sonneur | bambou neuf, laiton et plomb de 1959, une braise (« L'atome ») |
+| Tourelle, « la vigie » | en kit, où le joueur la pose | `HISTOIRE.md` : elle monte la garde à côté du sonneur | bambou neuf, machines de 1959, une braise (« L'atome ») |
 | L'orange | sa liste : `HISTOIRE.md`, règle 6 | une seule couleur pour tout ce qui compte | le minium, la peinture antirouille orange des fers du quai (grue, bornes, garde-corps), dont il restait des pots au magasin (prop.) |
 
 ### L'atome : les braises et la vigie
@@ -370,22 +370,24 @@ Choix du porteur, 2026-12-26 : « L'atome, je veux garder la vibe énergie et gu
 | Consignes d'alerte | dessins peints sur bois, sans un mot, de la famille des affiches de consignes déjà faites : un ciel, une cloche, des gens qui courent vers un abri | pendant |
 | Pièce murée | porte et fenêtre bouchées de brique de récupération, en plusieurs épaisseurs ; une lampe barrée peinte au goudron. Ni bol, ni encens, ni trèfle, ni lueur | après |
 
-**La vigie (la tourelle).** Une machine de garde de l'armée, remontée en face sur un affût neuf.
+**La vigie (la tourelle).** Une machine bricolée : la charpente est faite en face, en bambou ; ce qui compte, calcule, tourne et donne l'énergie est récupéré du monde d'avant (porteur, 2026-12-27).
 
 | Partie | Forme et matière | De quel temps |
 |---|---|---|
-| Le pied | trépied de gros bambou, lié de chanvre, pointes de fer | après : fait en face |
-| Le pivot | plateau et engrenage de laiton : la tête tourne sur un tour entier et s'incline de 40 degrés | pendant : pièce de l'armée |
-| La braise | sous le plateau, entre les pieds, dans un berceau de bois | pendant |
-| Le compteur | un tube de cuivre à bout de verre, couché le long du canon | pendant |
-| Le claquoir | un petit bambou fendu que le compteur fait battre : lent au repos, pressé quand une goule approche | après |
-| L'arme | le fusil d'assaut du jeu, sans crosse, avec une boîte à cartouches en bois | pendant, rafistolée après |
+| La charpente | quatre jambes de bambou et deux ceintures, liées à la corde comme un échafaudage ; un plancher | après : fait en face |
+| La sphère | quatre lames de bambou fendu, courbées autour de l'arme ; elle tourne avec elle | après |
+| Le claquoir | un petit bambou fendu que les compteurs font battre : lent au repos, pressé quand une goule approche | après |
+| La couronne | grand cercle d'acier à grosses dents de laiton, pris à un canon ; un moteur à bobine de cuivre l'entraîne | pendant : pièce de l'armée |
+| La braise | pendue au milieu, sous la couronne | pendant |
+| Le poste | radio de bois laqué, dessus arraché, quatre grosses lampes de verre à l'air, éteintes à l'œil ; un cadran sans chiffre | avant |
+| Les compteurs | quatre tubes de verre à bouts de laiton, un par lame | pendant |
+| L'arme | une arme de l'armée réduite au mécanisme : boîtier, canon, refroidisseur à anneaux d'acier ; derrière, un calculateur à cames | pendant, remontée après |
 
 - **Cotes de départ** (prop., à ajuster en jouant) : 1,50 m de haut, pieds dans un cercle de 1 m ; bouche du canon à 1,25 m du sol, à hauteur de buste ; la tête fait un tour entier et s'incline de 40 degrés vers le haut comme vers le bas.
 - **Pas d'orange** (`HISTOIRE.md`, règle 6). La vigie se reconnaît à sa forme et à son claquoir.
 - **Comment elle vise.** Elle compte la radiation, elle ne voit ni n'entend. Les goules la portent en elles depuis la vase ; le sonneur, qui boit l'eau de pluie, non. La vase au sol, les corps tombés et sa propre braise comptent toujours pareil : elle ne suit que ce qui change, donc ce qui bouge. Une barricade est à claire-voie, les rayons et les balles y passent ; la brique, la terre et les tas du décor les arrêtent.
 - **Pourquoi deux au plus.** Chaque vigie prend une grosse braise, celles des lampes sont trop faibles ; en face, on n'en risque que deux à la fois. Détruite, elle laisse sa braise intacte : elle repart en face et revient dans un autre kit. Cela ne se montre pas.
-- **Détruite** : un pied cassé, la tête au sol, l'arme tordue ; la braise scellée. Ni explosion, ni fumée verte, ni lueur.
+- **Détruite** : les jambes cassées, la sphère crevée, l'arme tordue ; la braise scellée. Ni explosion, ni fumée verte, ni lueur.
 
 **Ce que l'atome n'autorise pas.** Une arme à rayons ; un écran ; une voix de machine ; une machine qui pense ; une flaque ou un fût qui fuit, une fumée, un objet qui luit sans être une lampe ; une lumière verte, bleue ou orange, ou qui clignote ; une cinquième lampe ; une enseigne éclairée ; une braise dans un logement ou une boutique, sauf celle de la pièce murée, qu'on y a apportée, et celle du sonneur à l'auberge ; une autre machine en marche que celles du tableau et la vigie. La musique du porteur est des années 60, un peu après l'arrêt du quartier (vers 1959) : écart connu, sans date dans le jeu. Les armes à feu restent celles du § 4.
 
