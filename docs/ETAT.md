@@ -13,6 +13,8 @@ Le porteur a joué sur `main` le matin du 2026-12-27. Ses retours y sont, sauf c
 | Marché couvert : piliers, huit scènes ; mur manquant au bout ouest de l'arcade sud ; crochet du palan hors de la vue d'arrivée ; amarres et fil des haut-parleurs | #85 | `canton-objets-3d` | un seul calcul de lumière pour le tout, puis le voir en jeu |
 | L'eau et le sol changent d'un coup quand on se déplace | — | `canton-objets-3d` | le reflet est refait tous les 14 m (`PAS_REFLET`, `src/objets/quartier.ts`) : fondre l'ancien dans le nouveau |
 | Tourelle refaite | #86 | session mère | son signe à l'écran, s'il ne ressemble plus au modèle |
+| Ajouts choisis par le porteur : échafaudeur, pêcheur au filet, boss, caisses scellées, petits trous | #87 à #91 | session mère | les confier ; le boss en dernier, les petits trous (#91) comptent aussi l'accroupissement, et attendent le prochain calcul de lumière |
+| Murs quasi indestructibles, barricades dix fois plus solides | #66, #70 | `canton-e4-carte` | faits sur `claude/barricades-solides`, à réunir ; le boss s'y ajoutera avec #89 |
 | Difficulté des vagues refaites | #78 | — | la partie du porteur juge ; aucune série de robots sans sa demande |
 | Musique des haut-parleurs en ligne | #82 | le porteur | la source et la licence de l'album ; d'ici là, il joue sur la machine du porteur (`radio/`, ignoré par git) et la version en ligne souffle |
 | Gravure à alléger | — | `canton-objets-3d` | 3,9 % d'images en retard avec, 1,7 % sans ; la couper en image allégée, aucun trait au loin |
