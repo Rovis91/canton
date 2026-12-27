@@ -18,7 +18,7 @@ let serveur
 let adresse = adresseDonnee
 if (!adresse) {
   // Hors de `dist/` : le lanceur du porteur peut être en train de le servir.
-  const dossier = { build: { outDir: join(profil, 'jeu') }, logLevel: 'warn' }
+  const dossier = { build: { outDir: join(profil, 'jeu') }, logLevel: 'error' }
   try {
     await build(dossier)
     serveur = await preview({ ...dossier, preview: { port: 4197 } })
@@ -180,7 +180,7 @@ try {
   await touche('Enter')
   await souris('mousedown', 'button: 1')
   await attendre(200)
-  assert.equal(await dire('canton.etat.panier.paye.length'), 0, 'la commande est partie sans un appui sur Espace')
+  assert.equal(await dire('canton.etat.panier.enRoute.length'), 0, 'la commande est partie sans un appui sur Espace')
   // La molette descend et remonte, le clic droit enlève.
   const choisie = `[...document.querySelectorAll('.liste li:not(.section)')].findIndex((l) => l.classList.contains('ici'))`
   await dire(`document.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 100 }))`)
@@ -191,13 +191,13 @@ try {
   await jusqua('canton.etat.liste.total === 0', 'le clic droit enlève', 10)
   await souris('mousedown', 'button: 0')
   await cle('keyDown', 'Space')
-  await jusqua('canton.etat.panier.paye.length', 'cocher puis payer aussitôt paie', 20)
-  assert.deepEqual(await dire('[...canton.etat.panier.paye]'), ['chasse'])
+  await jusqua('canton.etat.panier.enRoute.length', 'cocher puis payer aussitôt paie', 20)
+  assert.deepEqual(await dire('[...canton.etat.panier.enRoute]'), ['chasse'])
   await jusqua(`document.querySelector('.scene').hidden`, 'la commande se referme dès qu’elle est payée', 5)
   // Espace encore tenue : elle a payé, elle ne fait pas sauter.
   for (let i = 0; i < 6; i++) { await cle('keyDown', 'Space', true); await attendre(80); assert.ok(await dire('canton.etat.joueur.auSol'), 'payer fait sauter') }
   await cle('keyUp', 'Space')
-  assert.match(await dire(`document.querySelector('.message').textContent`), /Commande dans le panier/)
+  assert.match(await dire(`document.querySelector('.message').textContent`), /Commande partie/)
   await touche('KeyE')
   assert.match(await dire(`document.querySelector('.liste li:not(.section)').textContent`), /déjà payé/)
   for (let i = 0; i < 11; i++) { await touche('ArrowDown'); await souris('mousedown', 'button: 0') }
