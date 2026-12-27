@@ -1,20 +1,37 @@
 // Rejoue dans le jeu construit les défauts trouvés à la relecture de l'interface. Une minute environ, dans un Chrome sans fenêtre.
-//   npx vite build && npx vite preview --port 4197    puis    node outils/essais/interface.mjs [adresse] [dossier de captures]
+//   npm run essai                                    construit le jeu à part, le sert, l'essaie, ferme tout
+//   npm run essai -- <adresse> [dossier de captures]  sur un jeu déjà servi
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
+import { rmSync } from 'node:fs'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { build, preview } from 'vite'
 import { XIGUAN } from '../../src/partie/xiguan.ts'
 import { SANS_SOURIS } from '../sans-souris.mjs'
 
-const [, , adresse = 'http://localhost:4197/', captures] = process.argv
+const [, , adresseDonnee, captures] = process.argv
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms))
 const profil = await mkdtemp(join(tmpdir(), 'canton-interface-'))
+let serveur
+let adresse = adresseDonnee
+if (!adresse) {
+  // Hors de `dist/` : le lanceur du porteur peut être en train de le servir.
+  const dossier = { build: { outDir: join(profil, 'jeu') }, logLevel: 'warn' }
+  try {
+    await build(dossier)
+    serveur = await preview({ ...dossier, preview: { port: 4197 } })
+  } catch (erreur) {
+    rmSync(profil, { recursive: true, force: true })
+    throw erreur
+  }
+  adresse = serveur.resolvedUrls.local[0]
+}
 const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profil}`, '--window-size=1366,768', '--mute-audio', '--no-first-run', 'about:blank'], { stdio: 'ignore' })
-const fermeture = new Promise((r) => chrome.on('exit', r))
+const fermeture = new Promise((r) => chrome.on('exit', r).on('error', r))
 // Une page plantée ne répond plus : Chrome se ferme quand même.
-setTimeout(() => { console.error('Interface : plus de trois minutes, abandon.'); chrome.kill(); process.exit(1) }, 180_000).unref()
+setTimeout(() => { console.error('Interface : plus de trois minutes, abandon.'); chrome.kill(); try { rmSync(profil, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }) } finally { process.exit(1) } }, 180_000).unref()
 let ws
 try {
   let page
@@ -286,5 +303,6 @@ try {
   ws?.send(JSON.stringify({ id: 0, method: 'Browser.close' }))
   setTimeout(() => chrome.kill(), 3000).unref()
   await fermeture
+  await serveur?.close()
   await rm(profil, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => {})
 }

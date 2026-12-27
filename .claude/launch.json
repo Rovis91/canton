@@ -65,17 +65,6 @@
         "/canton/"
       ],
       "port": 4174
-    },
-    {
-      "name": "canton-v1",
-      "runtimeExecutable": "npx",
-      "runtimeArgs": [
-        "vite",
-        "--port",
-        "4193",
-        "--strictPort"
-      ],
-      "port": 4193
     }
   ]
 }

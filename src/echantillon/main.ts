@@ -109,7 +109,7 @@ curseur.addEventListener('input', () => {
 })
 afficherSensibilite()
 
-// Souris : verrou du pointeur, comme dans le jeu (docs/recherche/three.md § 5).
+// Souris : verrou du pointeur, comme dans le jeu (docs/recherche/bibliotheques.md, « three »).
 bouton.addEventListener('click', async () => {
   // Le navigateur n'autorise le son qu'après un geste : ce clic.
   son.demarrer().catch(() => (element('avis-mesure').textContent = 'Les sons n’ont pas pu être chargés : les tirs seront muets. Recharge la page.'))

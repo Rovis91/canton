@@ -13,7 +13,7 @@
 #
 # Le fichier contient, par sommet : position, normale, TEXCOORD_0 (1 unité = 2 m, fil du bois
 # le long de U) et COLOR_0 (occlusion ambiante cuite état par état, chacun seul dans la scène).
-# Pièges d'export de COLOR_0 : docs/recherche/rendu-echantillon.md, § 1.
+# Pièges d'export de COLOR_0 : docs/recherche/bibliotheques.md, « Blender ».
 
 import json
 import math

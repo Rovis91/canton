@@ -1,4 +1,4 @@
-// Le pas fixe de la partie (ADR 0001) et la règle d'arrondi des durées (spec E1, « Durées et pas »).
+// Le pas fixe de la partie (docs/DECISIONS.md, « Architecture ») et la règle d'arrondi des durées (spec E1, « Durées et pas »).
 
 export const PAS = 1 / 60
 

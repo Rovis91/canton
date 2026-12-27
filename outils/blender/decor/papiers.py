@@ -5,7 +5,7 @@
 # Produit src/objets/modeles/papiers.webp (une image de 2048 × 2048, le vide est transparent) et outils/blender/decor/papiers.json (la case de
 # chaque dessin : x, y, large, haut, de 0 à 1 ; puis sa largeur en mètres), que lit objets_vie.py. Les images du dossier affiches/
 # viennent du porteur (ChatGPT, prompts dans affiches/PROMPTS.md) ; les mots, l'usure et les marques sont ajoutés ici. Le reste est dessiné ici.
-# Mots chinois : la liste est dans MOTS. Personne qui lit le chinois ne les a relus ; le porteur y a renoncé.
+# Mots chinois : la liste est dans MOTS. Personne qui lit le chinois ne les a relus : choix du porteur (docs/DECISIONS.md).
 import json, math, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont

@@ -1,4 +1,4 @@
-// Le moteur de son par lieu, en Web Audio (docs/recherche/son-banque-et-moteur.md). Il ne connaît ni la partie ni three : le jeu lui
+// Le moteur de son par lieu, en Web Audio (docs/recherche/bibliotheques.md, « Son du navigateur »). Il ne connaît ni la partie ni three : le jeu lui
 // dit où sont les oreilles, dans quel endroit, et ce qui fait du bruit. Il marche aussi hors temps réel (mesures.ts).
 //
 //   const moteur = creerMoteur(new AudioContext())   // dans un clic : le navigateur l'exige
