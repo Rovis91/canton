@@ -5,10 +5,12 @@ import style from '../style/style.json'
 import type { TypeEnnemi } from '../partie/ennemis.ts'
 import { creerTirage, entre, parmi } from './tirage.ts'
 
+// shortcut: l'échafaudeur n'a pas encore de corps, src/jeu/affichage.ts le montre en bloc ; à retirer quand son modèle arrive (#87).
+export type TypeAvecCorps = Exclude<TypeEnnemi, 'echafaudeur'>
 /** Les corps de chaque ennemi, et combien d'apparences on taille dans chacun. */
-export const CORPS = { goule: ['base', 'femme', 'gros'], brute: ['brute', 'batteur'], sprinteuse: ['sprinteuse'] } as const satisfies Record<TypeEnnemi, readonly string[]>
-export type NomCorps = (typeof CORPS)[TypeEnnemi][number]
-export const PAR_CORPS: Record<TypeEnnemi, number> = { goule: 8, brute: 6, sprinteuse: 7 }
+export const CORPS = { goule: ['base', 'femme', 'gros'], brute: ['brute', 'batteur'], sprinteuse: ['sprinteuse'] } as const satisfies Record<TypeAvecCorps, readonly string[]>
+export type NomCorps = (typeof CORPS)[TypeAvecCorps][number]
+export const PAR_CORPS: Record<TypeAvecCorps, number> = { goule: 8, brute: 6, sprinteuse: 7 }
 
 /** L'apparence du n-ième ennemi de son type, parmi `total` : les suivants n'ont ni son corps ni la sienne, et elle ne revient qu'après toutes les autres. */
 export const rangApparence = (n: number, total: number) => (n * 5) % total

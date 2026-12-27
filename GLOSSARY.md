@@ -170,6 +170,10 @@ _Éviter_ : boule, ennemi rapide, zombie, mort-vivant, monstre, mutant, mob
 _Éviter_ : boule blindée, tank, boss, démolisseur (nom du plan), élite (un ennemi en option)
 
 **Sprinteuse** : la goule la plus rapide, qu'on ne sème qu'en courant.
+
+**Échafaudeur** : l'ennemi petit et fragile qui grimpe aux murs, entre par les fenêtres et passe par-dessus une construction.
+
+**Passage** : ce qu'un ennemi fait hors du sol : un saut d'un étage, ou une escalade de l'échafaudeur. Il ne frappe pas tant qu'il dure.
 _Éviter_ : sprinter, coureuse
 
 **Échafaudeur** : la goule qui grimpe aux murs, petite et fragile (pas encore dans le jeu).

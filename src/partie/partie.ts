@@ -290,7 +290,6 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   const grenades = await creerGrenades(decor)
   const navigation = await creerNavigation(decor)
   const difficulte = options.difficulte ?? DIFFICULTES.B
-  const { goule, brute, sprinteuse } = difficulte.ennemis
   const entrees = decor.entrees ?? []
   // Sans décor donné, la partie se joue au stand de tir, sans vagues : les tables de vagues sont écrites pour un décor.
   const poses = options.ennemis ?? (options.decor ? undefined : [])
@@ -302,7 +301,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   /** Le volume de chaque barricade et cassable, par son nom : ceux du décor, puis les pièces posées. */
   const volumes = Object.fromEntries(emplacements)
   const PREMIER_BIDON = emplacements.length
-  const ennemis = creerEnnemis(navigation, physique.lancerRayon, entrees, volumes, { goule: goule.degats, brute: brute.degats, sprinteuse: sprinteuse.degats })
+  const { goule, brute, sprinteuse, echafaudeur } = difficulte.ennemis
+  const ennemis = creerEnnemis(navigation, physique.lancerRayon, entrees, volumes, { goule: goule.degats, brute: brute.degats, sprinteuse: sprinteuse.degats, echafaudeur: echafaudeur.degats })
   const hasard = options.hasard ?? creerHasard(options.graine ?? 1)
   const arme = creerArme(hasard, decor.pointsDAchat?.panier && ballesPourLaVague(difficulte, 1))
   const corpsACorps = creerCorpsACorps(difficulte.corpsACorps.delai)

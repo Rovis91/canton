@@ -36,7 +36,7 @@ const TEINTES: Record<TypePave, number> = {
 const TEINTE_INTERACTION = 0xe8833a
 const TEINTE_ENTREE = 0xb23a3a
 // Les ennemis : une teinte par type, une autre pendant le signal, une troisième quand une balle les touche.
-const TEINTES_ENNEMIS: Record<TypeEnnemi, number> = { goule: 0x7a2e8c, brute: 0x2e4a6b, sprinteuse: 0x7a2e8c }
+const TEINTES_ENNEMIS: Record<TypeEnnemi, number> = { goule: 0x7a2e8c, brute: 0x2e4a6b, sprinteuse: 0x7a2e8c, echafaudeur: 0xb5651d }
 const TEINTE_SIGNAL = 0xffc83a
 const TEINTE_TOUCHE = 0xffffff
 const TEINTE_BARRICADE = 0x8a6a3f
@@ -246,7 +246,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   const ennemis: THREE.Mesh<THREE.CylinderGeometry, THREE.MeshBasicMaterial>[] = []
   const debout = ({ rayon, hauteur }: (typeof TYPES)[TypeEnnemi]) => new THREE.CylinderGeometry(rayon, rayon, hauteur, 20)
   // Sans modèle, la sprinteuse est une goule amincie.
-  const formes: Record<TypeEnnemi, THREE.CylinderGeometry> = { goule: debout(TYPES.goule), brute: debout(TYPES.brute), sprinteuse: debout({ ...TYPES.sprinteuse, rayon: 0.22 }) }
+  const formes: Record<TypeEnnemi, THREE.CylinderGeometry> = { goule: debout(TYPES.goule), brute: debout(TYPES.brute), sprinteuse: debout({ ...TYPES.sprinteuse, rayon: 0.22 }), echafaudeur: debout(TYPES.echafaudeur) }
 
   // L'arme : un bloc en bas à droite de la vue, qui sort du cadre pendant le rechargement. Chaque arme a ses proportions
   // (largeur, hauteur, longueur du bloc du pistolet), pour voir laquelle on a en main ; plus long, le bloc s'allonge vers l'avant.
@@ -408,15 +408,16 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
       const maintenant = performance.now()
       const lissage = 1 - 0.7 ** Math.min(6, (maintenant - derniereImage) * 0.06)
       derniereImage = maintenant
-      for (let i = 0; !remplacees.has('ennemis') && i < Math.max(ennemis.length, etat.ennemis.length); i++) {
+      for (let i = 0; i < Math.max(ennemis.length, etat.ennemis.length); i++) {
         let bloc = ennemis[i]
         if (!bloc) {
           bloc = ennemis[i] = new THREE.Mesh(formes.goule, new THREE.MeshBasicMaterial())
           scene.add(bloc)
         }
         const ennemi = etat.ennemis[i]
-        bloc.visible = ennemi !== undefined
-        if (!ennemi) continue
+        // Les corps des goules remplacent les blocs, sauf celui de l'échafaudeur, qui n'a pas encore le sien (src/goules/variantes.ts).
+        bloc.visible = ennemi !== undefined && (!remplacees.has('ennemis') || ennemi.type === 'echafaudeur')
+        if (!ennemi || !bloc.visible) continue
         // Placé entre ses deux derniers pas, comme le joueur ; à l'image où il apparaît, à sa position du pas.
         const place = entre(avant.ennemis.find((a) => a.id === ennemi.id) ?? ennemi, ennemi)
         bloc.geometry = formes[ennemi.type]

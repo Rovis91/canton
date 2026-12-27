@@ -1,0 +1,146 @@
+// Par où un ennemi quitte le sol : les sauts d'un étage à l'autre, que tous font, et ce que l'échafaudeur grimpe (murs, fenêtres,
+// pièces posées). Géométrie pure, sur les pavés du décor ; la navigation y fait passer ses chemins.
+import { coins, distanceAuVolume, type Pave, type Volume } from './decor.ts'
+import type { Point } from './navigation.ts'
+
+/** Un passage hors du sol, de `de` à `vers`, par-dessus la hauteur `par`. */
+export interface Lien {
+  sorte: 'saut' | 'grimpe'
+  de: Point
+  vers: Point
+  par: number
+}
+/** Un endroit d'où partir, et la direction (unitaire, au sol) où regarder : un bord du sol des ennemis, ou un côté d'une pièce posée. */
+export interface Bord extends Point {
+  dx: number
+  dz: number
+  /** Le premier écart à essayer, au lieu d'`ECARTS` : l'autre côté de la pièce, hors de ce qu'elle ferme aux ennemis. */
+  ecart?: number
+}
+
+/**
+ * La place que prend le corps qui passe (rayon, hauteur), de combien il descend et jusqu'où il s'élève au-dessus de son départ. Tous
+ * sautent un garde-corps (1,05 m) et un étage (4,5 m), la brute comprise ; l'échafaudeur monte plus haut qu'un étage et son mur.
+ */
+export const PASSAGES = {
+  saut: { rayon: 0.5, hauteur: 2.2, chute: [1.5, 6], monte: 1.2 },
+  grimpe: { rayon: 0.35, hauteur: 1.1, chute: [-0.3, 7], monte: 7 },
+} as const
+/** Ce qu'un passage enjambe au sol, de son départ à son arrivée : le premier de ces écarts où il y a la place. */
+const ECARTS = [1, 1.2, 1.4, 1.6, 1.8, 2, 2.2, 2.4]
+/** Un grimpeur touche ce qu'il escalade : à cette distance au plus de l'axe de son corps, le sol des ennemis s'arrêtant à 60 cm des murs. */
+const PRISE = 0.95
+/** Deux passages de même sorte ne partent pas de plus près que cela. */
+const ESPACEMENT = 2
+/** Ce que des pieds passent sans que ce soit un obstacle. */
+const MARCHE = 0.35
+
+interface Obstacle {
+  volume: Volume
+  bas: number
+  haut: number
+}
+const CASE = 4
+
+/** Les pavés rangés par cases de 4 m : chercher un passage ne regarde que ceux d'alentour. */
+function ranger(volumes: Volume[]) {
+  const cases = new Map<string, Obstacle[]>()
+  for (const volume of volumes as (Volume & Partial<Pave>)[]) {
+    const { centre: [, y], taille: [l, h, p], pente = 0, penteNord = 0 } = volume
+    // Une rampe compte pour le bloc qui la contient.
+    const [demiL, demiP] = [(Math.abs(Math.cos(pente)) * l + Math.abs(Math.sin(pente)) * h) / 2, (Math.abs(Math.cos(penteNord)) * p + Math.abs(Math.sin(penteNord)) * h) / 2]
+    const demiH = (pente ? Math.abs(Math.sin(pente)) * l + Math.cos(pente) * h : Math.abs(Math.sin(penteNord)) * p + Math.cos(penteNord) * h) / 2
+    const obstacle = { volume: { centre: volume.centre, taille: [2 * demiL, 2 * demiH, 2 * demiP], lacet: volume.lacet ?? 0 } satisfies Volume, bas: y - demiH, haut: y + demiH }
+    const tour = coins(obstacle.volume, 1)
+    const [xs, zs] = [tour.map(([a]) => a), tour.map(([, b]) => b)]
+    for (let i = Math.floor(Math.min(...xs) / CASE); i <= Math.floor(Math.max(...xs) / CASE); i++)
+      for (let k = Math.floor(Math.min(...zs) / CASE); k <= Math.floor(Math.max(...zs) / CASE); k++) {
+        const cle = `${i} ${k}`
+        cases.get(cle)?.push(obstacle) ?? cases.set(cle, [obstacle])
+      }
+  }
+  return (x: number, z: number, rayon: number) => (cases.get(`${Math.floor(x / CASE)} ${Math.floor(z / CASE)}`) ?? []).filter((o) => distanceAuVolume({ x, z }, o.volume) < rayon)
+}
+type Autour = ReturnType<typeof ranger>
+
+/** Le passage de cette sorte qui part de ce bord : par-dessus quoi, et où il retombe ; null s'il n'y a pas la place. */
+function passer(sorte: Lien['sorte'], { x, y, z, dx, dz, ecart: premier }: Bord, autour: Autour): { par: number; vers: Point } | null {
+  const { rayon, hauteur, chute, monte } = PASSAGES[sorte]
+  const auDepart = autour(x, z, rayon)
+  suivant: for (const ecart of premier ? [premier, premier + 0.3, premier + 0.6] : ECARTS) {
+    const pas = Math.ceil(ecart / 0.2)
+    const colonnes = Array.from({ length: pas + 1 }, (_, i) => autour(x + (dx * ecart * i) / pas, z + (dz * ecart * i) / pas, rayon))
+    // Le plus bas passage au-dessus de tout ce qui barre d'un bout à l'autre.
+    let par = y + 0.05
+    for (let trop = true; trop; ) {
+      trop = false
+      for (const colonne of colonnes)
+        for (const { bas, haut } of colonne)
+          if (haut > par + 1e-6 && bas < par + hauteur) {
+            par = haut
+            trop = true
+          }
+      if (par - y > monte) continue suivant
+    }
+    // Rien au-dessus de sa tête au départ, puis la chute jusqu'au premier sol.
+    if (auDepart.some(({ bas, haut }) => haut > y + MARCHE && bas < par + hauteur)) continue
+    const bout = { x: x + dx * ecart, z: z + dz * ecart }
+    const sol = Math.max(-Infinity, ...autour(bout.x, bout.z, 0.05).filter(({ haut }) => haut <= par + 1e-6).map(({ haut }) => haut))
+    if (!(y - sol >= chute[0] && y - sol <= chute[1])) continue
+    const aLArrivee = autour(bout.x, bout.z, rayon)
+    if (aLArrivee.some(({ bas, haut }) => haut > sol + MARCHE && bas < par + hauteur)) continue
+    if (sorte === 'grimpe') {
+      const tient = (cx: number, cz: number, de: number) => {
+        const prises = autour(cx, cz, PRISE)
+        for (let h = de + 1; h < par - 0.5; h += 0.5) if (!prises.some(({ bas, haut }) => bas < h + 0.5 && haut > h - 0.5)) return false
+        return true
+      }
+      if (!tient(x + dx * 0.3, z + dz * 0.3, y) || !tient(bout.x - dx * 0.3, bout.z - dz * 0.3, sol)) continue
+    }
+    return { par, vers: { ...bout, y: sol } }
+  }
+  return null
+}
+
+const loin = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
+
+/**
+ * Les passages qui partent de ces bords. `sol` pose un point sur le sol des ennemis, ou rend null : ni toit ni dessus de caisse, donc
+ * aucun passage ne mène où un ennemi resterait. Un saut ne se fait que vers le bas ; ce qui se grimpe se prend dans les deux sens.
+ */
+export function chercherLiens(bords: Bord[], volumes: Volume[], sol: (p: Point) => Point | null, sortes: Lien['sorte'][] = ['saut', 'grimpe']): Lien[] {
+  const autour = ranger(volumes)
+  const liens: Lien[] = []
+  for (const sorte of sortes)
+    for (const bord of bords) {
+      const memes = liens.filter((l) => l.sorte === sorte)
+      if (memes.some((l) => loin(l.de, bord) < ESPACEMENT || (sorte === 'grimpe' && loin(l.vers, bord) < ESPACEMENT))) continue
+      const trouve = passer(sorte, bord, autour)
+      if (!trouve) continue
+      const [de, vers] = [sol(bord), sol(trouve.vers)]
+      if (de && vers) liens.push({ sorte, de, vers, par: trouve.par })
+    }
+  return liens
+}
+
+/** Les bords d'une pièce posée : le milieu de ses deux longs côtés, là où le sol des ennemis reprend. */
+export function bordsDUnePiece({ centre: [x, y, z], taille: [l, h, p], lacet = 0 }: Volume): Bord[] {
+  const [demi, angle] = l >= p ? [p / 2, lacet] : [l / 2, lacet + Math.PI / 2]
+  const recul = demi + 0.75
+  return [1, -1].map((sens) => {
+    const [dx, dz] = [-sens * Math.sin(angle), -sens * Math.cos(angle)]
+    return { x: x - dx * recul, y: y - h / 2, z: z - dz * recul, dx, dz, ecart: 2 * recul }
+  })
+}
+
+/** Ce passage reste libre une fois ces pièces posées. */
+export function resteLibre({ sorte, de, vers, par }: Lien, pieces: Volume[]): boolean {
+  const { rayon, hauteur } = PASSAGES[sorte]
+  return pieces.every((piece) => {
+    const [bas, haut] = [piece.centre[1] - piece.taille[1] / 2, piece.centre[1] + piece.taille[1] / 2]
+    return [0, 0.25, 0.5, 0.75, 1].every((t) => {
+      const pied = t === 0 ? de.y : t === 1 ? vers.y : par
+      return distanceAuVolume({ x: de.x + (vers.x - de.x) * t, z: de.z + (vers.z - de.z) * t }, piece) >= rayon || haut <= pied + 0.05 || bas >= par + hauteur
+    })
+  })
+}

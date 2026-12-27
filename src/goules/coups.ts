@@ -1,6 +1,6 @@
 // Ce qu'un coup fait au corps, selon l'endroit touché et d'où il vient : la secousse d'un ennemi debout, l'élan de la chute d'un mort.
 // Sans affichage. Tout est dit dans les axes de l'ennemi : x vers sa gauche, y en haut, z vers l'avant. Valeurs de goût.
-import type { TypeEnnemi } from '../partie/ennemis.ts'
+import type { TypeAvecCorps } from './variantes.ts'
 import type { Zone } from '../partie/zones.ts'
 import { POUSSEE, type Triplet } from './chute.ts'
 
@@ -37,10 +37,10 @@ const SECOUSSES: Record<Zone, { buste: number; tete: number; tour: number; plong
   jambes: { buste: 0, tete: -0.15, tour: 0.15, plonge: 0.65 },
 }
 /** Une brute encaisse, une sprinteuse vole. */
-const POIDS: Record<TypeEnnemi, number> = { goule: 1, brute: 0.45, sprinteuse: 1.25 }
+const POIDS: Record<TypeAvecCorps, number> = { goule: 1, brute: 0.45, sprinteuse: 1.25 }
 
 /** `sens` : où va le coup, de longueur 1 vu de dessus ; `cote` : 1 touché à gauche, -1 à droite, 0 au milieu. */
-export function secouer(buste: Ressort, tete: Ressort, type: TypeEnnemi, zone: Zone, [sx, , sz]: Triplet, cote: number) {
+export function secouer(buste: Ressort, tete: Ressort, type: TypeAvecCorps, zone: Zone, [sx, , sz]: Triplet, cote: number) {
   const s = SECOUSSES[zone]
   const p = POIDS[type]
   // Ce qui est poussé vers `sens` bascule autour de l'axe couché en travers.
