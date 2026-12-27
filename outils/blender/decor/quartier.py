@@ -31,12 +31,27 @@ RANGEES = [('z', 5, 2, 24, 90), ('z', 9, 59.2, 86.8, 90), ('z', 34, 109.2, 113, 
 COLONNES = (49, 53.2, 57.7, 62.3, 66.8, 71)
 PILIERS = [(x, z, 90) for x in (49, 71) for z in (51.3, 56.5, 61.7, 67.3, 73)] + [(x, z, 0) for z in (50, 73) for x in COLONNES[1:-1]]
 
+# Les petits trous (trous.py) : la carte coupe leur mur en trois, `<mur>`, `<mur>_1` et, par-dessus le vide, `<mur>_trou`.
+TROUS = [b for b in PLAN['blocs'] if b['id'].endswith('_trou')]
+COUPES = {b['id'][:-5] + bout for b in TROUS for bout in ('_trou', '_1')}
+
+
+def devant_un_trou(x, z):
+    """Le passage reste net : ni déchet, ni plante, ni enduit tombé dedans ou devant."""
+    for b in TROUS:
+        (bx, _, bz), (l, _, p) = b['min'], b['size']
+        a, c = (0.4, 1.3) if l > p else (1.3, 0.4)
+        if bx - a < x < bx + l + a and bz - c < z < bz + p + c:
+            return True
+    return False
+
+
 SCELLEE = (110, 79)                                         # rue du canal : la pièce où une famille a ouvert une lampe (place du nu, milieu)
 
 
 def couper(L):
     """Une longueur en pièces de 4, 2 et 1 m, et l'étirement qui les fait tomber juste."""
-    p = min(([4] * n + q for n in range(int(L / 4) + 2) for q in ([], [1], [2], [2, 1]) if n or q), key=lambda p: (abs(math.log(L / sum(p))) > 0.13, abs(math.log(L / sum(p))) if L < 3 else len(p)))
+    p = min(([4] * n + q for n in range(int(L / 4) + 2) for q in ([], [1], [2], [2, 1]) if n or q), key=lambda p: (abs(math.log(L / sum(p))) > 0.13, abs(math.log(L / sum(p))) if L < 3.6 else len(p)))
     return p, L / sum(p)
 
 
@@ -98,7 +113,10 @@ def structure():
         (x, y, z), (l, h, p), id_, kind = b['min'], b['size'], b['id'], b['kind']
         cx, cz, axe = x + l / 2, z + p / 2, 'x' if l > p else 'z'
         place, a, c = (cz, x, x + l) if axe == 'x' else (cx, z, z + p)
-        if kind == 'wall':
+        if b in TROUS:
+            _, style, peinture, cap = batiment(axe, place, a, c, 0)
+            ajoute('trou-%s-%s' % ('contrebande' if c - a < 1.5 else 'tombe', style), cx, 0, cz, cap, (1, 1, 1), peinture, id_)
+        elif kind == 'wall':
             if id_.startswith('bandeau_rail_A'):
                 cap, peinture = 0, 'jade'
             elif id_.startswith('bandeau_rail_24'):
@@ -117,7 +135,8 @@ def structure():
                     ajoute('fronton-halle', u, y, w, cap, (L * e / 4, 1, 1), peinture, id_)
                     continue
                 if h > 4:
-                    v = '' if L < 4 or aveugle or mitoyen else 'jour' if t < 0.42 else 'volets' if t < 0.68 and style != 'halle' else ''
+                    affiches = id_ == 'wall_37' and k == 1   # le seul pan plein de l'entrepôt sur la rue, le trou ayant pris l'autre
+                    v = '' if L < 4 or aveugle or mitoyen or affiches else 'jour' if t < 0.42 else 'volets' if t < 0.68 and style != 'halle' else ''
                     objet = 'mur-%s-%s' % (style, v or L)
                 else:
                     v = '' if L < 4 or aveugle or mitoyen else 'verres' if t < 0.62 else ''
@@ -265,7 +284,7 @@ MEUBLES = {
     ],
     'la cour au banian': [
         ('tas-caisses', 22, 70, 90), ('bidon', 9.4, 66, E),
-        ('puits', 23.4, 73.2, 20), ('table-pierre', 19.9, 78.2, 10), ('ratelier', 12.0, 86.78, N), ('linge', 26.4, 64.6, 12), ('palanche', 25.0, 74.6, 40), ('jarres', 28.9, 59.9, S), ('dechets-rue-b', 20.6, 61.6, 0), ('dechets-rue-a', 11.4, 71.4, 90), ('dechets-rue-b', 28.4, 83.6, 20), ('dechets-rue-a', 18.0, 84.8, 180), ('racines-mur', 13.2, 59.24, S), ('racines-mur', 28.6, 86.77, N),
+        ('puits', 23.4, 73.2, 20), ('table-pierre', 19.9, 78.2, 10), ('ratelier', 12.0, 86.78, N), ('linge', 26.4, 64.6, 12), ('palanche', 25.0, 74.6, 40), ('jarres', 28.9, 59.9, S), ('dechets-rue-b', 20.6, 61.6, 0), ('dechets-rue-a', 11.4, 71.4, 90), ('dechets-rue-b', 28.4, 83.6, 20), ('dechets-rue-a', 18.0, 84.8, 180), ('racines-mur', 13.2, 59.24, S), ('racines-mur', 31.4, 86.77, N),
     ],
     'le restaurant': [
         ('table-ronde', 12.6, 91.6, 10), ('table-ronde', 27.75, 91.8, 50), ('table-ronde', 27.75, 105.0, 80), ('table-ronde', 21.5, 103.6, 20), ('table-ronde', 12.2, 100.8, 65), ('table-renversee', 28.6, 98.4, 110), ('table-renversee', 21.6, 91.0, 15),
@@ -373,7 +392,8 @@ def verdure(creves):
     for k, (u, w) in enumerate(((-0.68, -1.12), (0.22, -0.22), (-0.23, 0.68), (0.68, 1.12), (-0.68, 0.23))):      # une fougère par case du châssis tombé
         pose('fougere', 52.2 + u, 0.0, 61.5 + w, 70 * k, 0.6)
     for k in range(46):                                      # ailleurs, des brins secs, contre les murs
-        q = PLAN['blocs'][int(len(PLAN['blocs']) * bruit('sec', k))]
+        entiers = [b for b in PLAN['blocs'] if b['id'] not in COUPES]
+        q = entiers[int(len(entiers) * bruit('sec', k))]
         if q['kind'] == 'wall' and q['min'][1] == 0 and max(q['size'][0], q['size'][2]) > 5:
             long, t = q['size'][0] > q['size'][2], bruit('st', k)
             x, z = q['min'][0] + (t * q['size'][0] if long else 0.62), q['min'][2] + (0.62 if long else t * q['size'][2])
@@ -432,7 +452,7 @@ def decombres(murs, creves, occupe):
 ECRITS = [
     ('mur-feu', 31, 45.8, 2.3, E), ('mur-eau', 25.2, 87, 1.9, N), ('mur-abri', 41, 66.8, 2.0, O), ('mur-rive', 50, 19, 2.1, N), ('mur-poisson', 89, 26.3, 2.3, O), ('fleche', 41, 50.8, 1.6, O),
     ('enfants', 12.5, 59, 0.95, N), ('enfants', 19.6, 41, 0.95, S, 4.5), ('mains', 31, 24, 1.2, E), ('mains', 89, 39, 1.3, O), ('mains', 34, 107, 1.2, E), ('mains', 33.2, 22, 1.3, N),
-    ('comptes-a', 76, 29.8, 1.5, O), ('gong', 68.2, 32, 1.6, N), ('fleche', 68.2, 32, 0.98, N), ('comptes-b', 32.9, 87, 1.4, S), ('bol', 34, 89, 1.6, O), ('comptes-c', 110, 47.2, 1.5, O, 4.5), ('plan', 95, 45, 1.6, S, 4.5), ('comptes-a', 41, 58.2, 1.4, E, 4.5), ('bol', 14, 87, 1.6, N), ('bol', 65.2, 81, 1.75, N),
+    ('comptes-a', 76, 25, 1.5, O), ('gong', 68.2, 32, 1.6, N), ('fleche', 68.2, 32, 0.98, N), ('comptes-b', 32.9, 87, 1.4, S), ('bol', 34, 89, 1.6, O), ('comptes-c', 110, 47.2, 1.5, O, 4.5), ('plan', 95, 45, 1.6, S, 4.5), ('comptes-a', 41, 58.2, 1.4, E, 4.5), ('bol', 14, 87, 1.6, N), ('bol', 65.2, 81, 1.75, N),
     ('menus', 11.3, 109, 1.9, N), ('bonheur', 31, 47.7, 1.8, O, 4.5), ('cadres', 28.7, 41, 1.6, S, 4.5), ('cadres', 6, 51.2, 1.6, E),
 ]
 
@@ -443,7 +463,7 @@ AFFICHES = [
     (41, 77, O, 0, [('affiche-abri', -1.50, 1.75), ('affiche-abri', -.62, 1.72), ('affiche-veilleur', .36, 1.80), ('affiche-eau', 1.35, 1.70)]),
     (41, 66.8, O, 0, [('avis-0', .95, 1.88), ('avis-1', 1.36, 1.80), ('avis-2', .98, 1.34), ('avis-3', 1.38, 1.27)]),
     (31, 27, E, 0, [('affiche-the', -.50, 1.75), ('affiche-baume', .42, 1.68)]),
-    (76, 29.8, E, 0, [('affiche-poisson', -1.15, 1.70), ('affiche-vapeur', .0, 1.78), ('avis-1', .80, 1.86), ('avis-3', 1.20, 1.78), ('avis-0', .83, 1.32)]),
+    (76, 25, E, 0, [('affiche-poisson', -1.15, 1.70), ('affiche-vapeur', .0, 1.78), ('avis-1', .80, 1.86), ('avis-3', 1.20, 1.78), ('avis-0', .83, 1.32)]),
     (45.3, 81, S, 0, [('affiche-baume', -1.50, 1.72), ('affiche-petards', -.74, 1.98), ('affiche-petards', -.13, 1.95), ('affiche-petards', -.72, 1.57), ('affiche-savon', .85, 1.72)]),
     (89, 63, O, 0, [('affiche-veilleur', -.46, 1.72), ('affiche-eau', .48, 1.76)]),
     (34, 103, E, 0, [('affiche-the', -1.50, 1.75), ('affiche-opera', -.62, 1.68), ('affiche-film', .28, 1.74)]),
@@ -537,8 +557,9 @@ def tout():
     places = [(p.x, p.z, p.y) for p in P if p.objet in MEUBLES_NOMS]
     # le cœur de la place, du gong aux bancs, reste sans déchets : ses scènes doivent ressortir (#85) ; la file des pas vers l'eau, au marché, aussi
     occupe = lambda x, z, r, y: (y < 1 and (41 < x < 68 and 83 < z < 108 or 58 < x < 62 and 72 < z < 81)) or any(abs(h - y) < 1 and math.hypot(x - a, z - b) < r + 0.7 for a, b, h in places)
-    P += decombres(P, creves, occupe) + ecrits(P) + dechets(P, occupe)
+    P += [p for p in decombres(P, creves, occupe) + ecrits(P) + dechets(P, occupe) if p.y > 1 or not devant_un_trou(p.x, p.z)]
     V, zones = verdure(creves)
+    V = [p for p in V if p.y > 1 or not devant_un_trou(p.x, p.z)]
     # rien ne pousse devant les coups de hache : ce sont eux qu'il faut voir
     scenes = [(p.x - 1.5, p.z + 0.6) for p in P if p.objet == 'amarre-tranchee']
     return P + [p for p in V if not p.objet.startswith(('fougere', 'herbe')) or all(math.hypot(p.x - x, p.z - z) > 1.3 for x, z in scenes)], zones
