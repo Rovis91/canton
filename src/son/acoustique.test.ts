@@ -121,12 +121,13 @@ test('on entend venir une sprinteuse : souffle à 30 m et pas à 15 m au-dessus 
   expect(SONS['sprinteuse-repos'].importance).toBe(SONS['goule-repos'].importance)
 })
 
-test('le nez sur la radio, on entend les pas et la voix d’une goule à dix mètres ; le claquoir, à trois mètres, ne couvre pas les voix', () => {
-  const force = (nom: keyof typeof SONS, x: number) => 20 * Math.log10(placer(SONS[nom].niveau, SONS[nom], ICI, { x, y: 1.6, z: 0 }).volume)
+test('sous un haut-parleur, on entend les pas et la voix d’une goule à dix mètres ; du pied de la grue, il s’entend, sans couvrir ces pas derrière un mur ; le claquoir, à trois mètres, ne couvre pas les voix', () => {
+  const force = (nom: keyof typeof SONS, x: number, mur = 0) => 20 * Math.log10(placer(SONS[nom].niveau, SONS[nom], ICI, { x, y: 1.6, z: 0 }, mur).volume)
   for (const goule of ['goule-pas-pierre', 'goule-pas-bois', 'goule-repos', 'goule-attaque', 'sprinteuse-repos'] as const) expect(force('fond-radio', 0.5), goule).toBeLessThan(force(goule, 10) - 2)
   for (const goule of ['goule-repos', 'goule-attaque', 'sprinteuse-repos'] as const) expect(force('tourelle-claquoir', 3), goule).toBeLessThan(force(goule, 10))
-  // De loin, la radio passe sous le vent de la halle.
-  expect(force('fond-radio', 25)).toBeLessThan(SONS['fond-vent'].niveau + 20 * Math.log10(NATURES.couvert.vent))
+  // La grue est à dix-sept mètres du haut-parleur du quai.
+  expect(force('fond-radio', 17)).toBeGreaterThan(SONS['fond-vent'].niveau + 20 * Math.log10(NATURES['ciel ouvert'].vent))
+  for (const goule of ['goule-pas-pierre', 'goule-pas-bois', 'goule-repos'] as const) expect(force('fond-radio', 17), goule).toBeLessThan(force(goule, 10, 1))
 })
 
 test('voix : une goule qui va frapper passe devant douze tirs, un pas ne coupe pas douze goules au repos', () => {

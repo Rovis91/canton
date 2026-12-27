@@ -26,6 +26,10 @@ import { GROUPES } from './zones.ts'
 /** Secondes pour faire les deux tiers du chemin vers un nouveau réglage : passage d'un lieu à l'autre, déplacement d'une source. */
 const FONDU_LIEU = 0.15
 const FONDU_SOURCE = 0.04
+/** Un haut-parleur perd ses aigus avec la distance : en hertz tout près, et ce qu'il en reste à soixante mètres. */
+const AIGUS_DU_PAVILLON = { pres: 4000, a60m: 0.4 }
+/** Mètres par seconde : les haut-parleurs les plus lointains s'entendent un peu en retard. */
+const VITESSE_DU_SON = 340
 
 export interface Lecture {
   /** D'où vient le son ; sans position, du joueur. */
@@ -98,6 +102,8 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
   const aigusDuVent = new BiquadFilterNode(contexte, { type: 'lowpass', frequency: 4000 })
   const vent = gain(0, monde)
   aigusDuVent.connect(vent)
+  /** Les haut-parleurs du quartier se taisent avec le fond. */
+  const pavillons = gain(0, monde)
 
   let ecouteur: Ecouteur = { x: 0, y: 0, z: 0, lacet: 0 }
   let ici: Endroit = DEHORS
@@ -280,6 +286,7 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
     fond(actif: boolean) {
       if (actif === fondActif) return
       fondActif = actif
+      vers(pavillons.gain, actif ? 1 : 0, FONDU_LIEU / 3)
       if (actif) {
         const tampon = tampons.get(priseDuVent()?.adresse ?? '')
         // La même boucle de chaque côté, décalée de moitié : le vent entoure, sans fichier stéréo.
@@ -318,6 +325,28 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
         prochainTravail = temps + 8 + 17 * hasard()
       }
       if (rares.tour(temps)) jouerRare()
+    },
+
+    /**
+     * Un haut-parleur de plus, qui joue `entree`, un son à -20 LUFS qui tourne ailleurs : tous le donnent en même temps, hors de la limite des voix.
+     * Rend de quoi le placer, à chaque image ; sans lecture, il se tait.
+     */
+    pavillon(entree: AudioNode) {
+      const retard = new DelayNode(contexte, { maxDelayTime: 1 })
+      const mur = new BiquadFilterNode(contexte, { type: 'lowpass', frequency: AIGUS_DU_PAVILLON.pres, Q: 0 })
+      const direct = gain(0)
+      const cote = new StereoPannerNode(contexte, { pan: 0 })
+      entree.connect(retard).connect(mur).connect(direct).connect(cote).connect(pavillons)
+      return ({ position, endroit, degage }: Lecture = {}) => {
+        if (!position) return vers(direct.gain, 0, 0.3)
+        const son = SONS['fond-radio']
+        const place = placer(son.niveau + 20, son, ecouteur, position, etouffement(ici, endroit ?? ici, degage))
+        const metres = Math.hypot(position.x - ecouteur.x, position.y - ecouteur.y, position.z - ecouteur.z)
+        vers(retard.delayTime, metres / VITESSE_DU_SON, FONDU_LIEU)
+        vers(mur.frequency, Math.min(place.coupure, AIGUS_DU_PAVILLON.pres * AIGUS_DU_PAVILLON.a60m ** (metres / 60)), FONDU_LIEU)
+        vers(direct.gain, place.volume, FONDU_LIEU)
+        vers(cote.pan, place.cote, FONDU_SOURCE)
+      }
     },
 
     /** Un danger que le moteur ne joue pas lui-même : le silence qui amène un bruit rare repart de zéro. */

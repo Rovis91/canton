@@ -61,7 +61,7 @@ export const TITRES: Record<NomSon, string> = {
   'chute-corps': 'Corps qui tombe',
   'fond-vent': 'Vent',
   'fond-eau': 'Eau du canal',
-  'fond-radio': 'Radio allumée : son souffle',
+  'fond-radio': 'Haut-parleurs : leur souffle',
   'travail-bois': 'Bois qui travaille',
   'travail-tole': 'Tôle qui travaille',
   'rare-choc': 'Rare : choc au loin',

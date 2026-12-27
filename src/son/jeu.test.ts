@@ -24,6 +24,8 @@ let marches: { qui: string; metres: number; sol: string; lecture?: Lecture | und
 let appels: string[] = []
 let oreilles: { lacet: number; zone: string | undefined }[] = []
 let choisis: unknown[] = []
+/** Où chaque haut-parleur a été placé en dernier. */
+let pavillons: (Lecture | undefined)[] = []
 const moteur = {
   jouer(nom: string, lecture: Lecture = {}) {
     const note: Note = { nom, ...lecture }
@@ -32,6 +34,11 @@ const moteur = {
   },
   creerMarcheur: (qui: string) => (metres: number, sol: string, lecture?: Lecture) => void marches.push({ qui, metres, sol, lecture }),
   charger: async () => [],
+  tampons: new Map(),
+  pavillon: () => {
+    const rang = pavillons.push(undefined) - 1
+    return (lecture?: Lecture) => void (pavillons[rang] = lecture)
+  },
   ecouter: ({ lacet }: { lacet: number }, { zone }: { zone?: string }) => void oreilles.push({ lacet, zone }),
   choisir: (choix: unknown) => void choisis.push(choix),
   etat: {},
@@ -39,8 +46,10 @@ const moteur = {
   ...Object.fromEntries(['fond', 'volumeGeneral', 'etouffer'].map((nom) => [nom, (valeur: unknown) => void appels.push(`${nom} ${String(valeur)}`)])),
 } as unknown as Moteur
 vi.mock('./moteur.ts', async (vrai) => ({ ...(await vrai<object>()), creerMoteur: () => moteur }))
+vi.mock('./nasillard.ts', () => ({ nasillard: () => ({}) }))
+vi.mock('../jeu/radio.ts', () => ({ creerRadio: () => (appels.push('radio'), Object.fromEntries(['avancer', 'recommencer'].map((nom) => [nom, () => void appels.push(`radio ${nom}`)]))) }))
 vi.mock('./menu.ts', () => ({ creerMenu: () => Object.fromEntries(['bruit', 'ecran', 'volume'].map((nom) => [nom, (valeur: unknown) => void appels.push(`menu ${nom} ${String(valeur)}`)])) }))
-beforeEach(() => void ([notes, marches, appels, oreilles, choisis] = [[], [], [], [], []]))
+beforeEach(() => void ([notes, marches, appels, oreilles, choisis, pavillons] = [[], [], [], [], [], []]))
 const joues = (nom: string) => notes.filter((n) => n.nom === nom)
 
 const { decor, difficultes } = DECORS.xiguan
@@ -700,6 +709,32 @@ test('les menus : leurs gestes, leurs écrans et le volume passent à leur propr
   son.bruit('choix')
   son.ecran('pause')
   expect(appels).toEqual(['menu volume 0.3', 'menu bruit choix', 'menu ecran pause'])
+})
+
+test('les trois haut-parleurs du quartier : à leur place, muets une fois gagné ; leur musique attend que la partie commence, et change avec elle', async () => {
+  const { son } = await branche(decor)
+  const radio = () => appels.filter((a) => a.startsWith('radio'))
+  expect(radio()).toEqual(['radio'])
+  son.image(image({ pas: 0 }))
+  expect(radio()).toEqual(['radio'])
+  expect(pavillons.map((p) => p?.endroit)).toMatchObject([{ zone: 'quai' }, { zone: 'marche' }, { zone: 'street_6' }])
+  expect(pavillons.map((p) => p!.position!.y)).toEqual([3.26, 3.26, 3.26].map((y) => expect.closeTo(y, 1)))
+  son.image(image())
+  son.pause(true)
+  son.image(image({}, 0))
+  son.pause(false)
+  son.image(image({ finie: true }))
+  expect(radio()).toEqual(['radio', 'radio avancer'])
+  son.nouvellePartie()
+  expect(radio().at(-1)).toBe('radio recommencer')
+  son.image(image({ victoire: true } as Partial<Etat>))
+  expect(pavillons).toEqual([undefined, undefined, undefined])
+})
+
+test('un autre décor que le quartier n’a pas de haut-parleurs', async () => {
+  await branche()
+  expect(appels).not.toContain('radio')
+  expect(pavillons).toEqual([])
 })
 
 test('en panne, le son se tait avant que le jeu ne le débranche', async () => {

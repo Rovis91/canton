@@ -1,11 +1,15 @@
 // Le son du jeu, branché selon le contrat des modules (`src/jeu/modules.ts`). Il lit la partie et ne la change jamais.
 import type { ImageDuJeu, Module } from '../jeu/modules.ts'
 import { CHUTE } from '../jeu/mort.ts'
-import type { Decor } from '../partie/decor.ts'
+import { creerRadio } from '../jeu/radio.ts'
+import { HAUT_PARLEURS } from '../objets/hautParleurs.ts'
+import { endroit, type Decor } from '../partie/decor.ts'
 import type { Evenement } from '../partie/partie.ts'
-import { CHOIX_DU_JEU, creerSuivi } from './jeu.ts'
+import { BANQUE } from './banque.ts'
+import { CHOIX_DU_JEU, creerSuivi, type Pavillon } from './jeu.ts'
 import { creerMenu } from './menu.ts'
 import { creerMoteur, type Moteur } from './moteur.ts'
+import { nasillard } from './nasillard.ts'
 
 /** Millisecondes laissées à ce qui s'éteint avant de suspendre : ce reste sortirait en claquant à la partie suivante. */
 const EXTINCTION = 300
@@ -17,6 +21,9 @@ export async function brancher({ decor }: { decor: Decor }) {
   let contexte: AudioContext | undefined
   let moteur: Moteur | undefined
   let suivi: ReturnType<typeof creerSuivi> | undefined
+  let radio: ReturnType<typeof creerRadio> | undefined
+  /** Les haut-parleurs sont ceux du quartier : un autre décor n'a pas de sol sous eux. */
+  const places = HAUT_PARLEURS.filter(([x, y, z]) => endroit(decor, x, y, z))
   let echecs: string[] = []
   let volume = 1
   let enPause = false
@@ -57,6 +64,8 @@ export async function brancher({ decor }: { decor: Decor }) {
     if (enPause || etat.finie) return
     tourner(true)
     moteur.avancer()
+    // Sa musique ne se télécharge qu'une fois la partie commencée.
+    if (etat.pas > 0) radio?.avancer()
   }
 
   return {
@@ -70,7 +79,13 @@ export async function brancher({ decor }: { decor: Decor }) {
       pret.volumeGeneral(volume)
       echecs = await pret.charger()
       if (echecs.length) console.warn('Sons non chargés :', echecs)
-      suivi = creerSuivi(pret)
+      let pavillons: Pavillon[] = []
+      if (places.length) {
+        radio = creerRadio(contexte, { souffle: pret.tampons.get(BANQUE['fond-radio'].a![0]!.adresse) })
+        const son = nasillard(contexte, radio.sortie)
+        pavillons = places.map((point) => ({ point, placer: pret.pavillon(son) }))
+      }
+      suivi = creerSuivi(pret, Math.random, pavillons)
     },
     evenement(evenement: Evenement) {
       if (suivi) attente.push(evenement)
@@ -91,6 +106,7 @@ export async function brancher({ decor }: { decor: Decor }) {
       // Une difficulté changée ou la mesure lancée juste après la mort : on est toujours en pause.
       if (enPause) tourner(false)
       suivi?.recommencer()
+      radio?.recommencer()
     },
     pause(oui: boolean) {
       enPause = oui

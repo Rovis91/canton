@@ -3,6 +3,7 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import { bruitDePas, forceEcho, NATURES, nomEcho, PAS, typeEcho, VOIX_AU_PLUS, type Endroit } from './acoustique.ts'
 import { BANQUE } from './banque.ts'
 import { creerMoteur } from './moteur.ts'
+import { nasillard } from './nasillard.ts'
 import { GROUPES } from './zones.ts'
 
 interface Reglage {
@@ -13,13 +14,15 @@ class Noeud {
   declare gain: Reglage
   declare frequency: Reglage
   declare pan: Reglage
+  declare delayTime: Reglage
+  declare curve: Float32Array
   declare playbackRate: number
   declare onended?: () => void
   vers: unknown[] = []
   partie = false
   constructor(_: unknown, options: Record<string, unknown> = {}) {
     Object.assign(this, options)
-    for (const nom of ['gain', 'frequency', 'pan']) {
+    for (const nom of ['gain', 'frequency', 'pan', 'delayTime']) {
       const reglage = { value: options[nom], setTargetAtTime: (v: number) => (reglages++, (reglage.value = v)), setValueAtTime: (v: number) => (reglage.value = v) }
       Object.assign(this, { [nom]: reglage })
     }
@@ -43,8 +46,10 @@ class Reverberation extends Noeud {}
 class Filtre extends Noeud {}
 class Cote extends Noeud {}
 class Source extends Noeud {}
+class Retard extends Noeud {}
+class Courbe extends Noeud {}
 for (const [nom, classe] of Object.entries({
-  GainNode: Gain, ConvolverNode: Reverberation, BiquadFilterNode: Filtre, StereoPannerNode: Cote, AudioBufferSourceNode: Source,
+  GainNode: Gain, ConvolverNode: Reverberation, BiquadFilterNode: Filtre, StereoPannerNode: Cote, AudioBufferSourceNode: Source, DelayNode: Retard, WaveShaperNode: Courbe,
   DynamicsCompressorNode: Noeud, AudioBuffer: Noeud,
 })) vi.stubGlobal(nom, classe)
 
@@ -389,6 +394,59 @@ test('un bruit qui se déplace change de côté, de force et d’écho', () => {
   expect(direct.value).toBeLessThan(avant.direct)
   expect(echo.value).toBeGreaterThan(0)
   expect(echo.value).not.toBe(avant.echo)
+})
+
+test('les haut-parleurs jouent la même source, chacun de sa place ; le plus lointain, plus faible, plus sourd et plus tard ; ils se taisent avec le fond', () => {
+  const moteur = creer()
+  noeuds = []
+  const entree = new Noeud(contexte)
+  const [pres, loin] = [moteur.pavillon(entree as unknown as AudioNode), moteur.pavillon(entree as unknown as AudioNode)]
+  expect(entree.vers).toEqual(crees(Retard))
+  const lire = () => [0, 1].map((i) => ({ volume: crees(Gain)[i]!.gain.value, retard: crees(Retard)[i]!.delayTime.value, aigus: crees(Filtre)[i]!.frequency.value, cote: crees(Cote)[i]!.pan.value }))
+  expect(lire().map((p) => p.volume)).toEqual([0, 0])
+  pres({ position: { x: 5, y: 1.6, z: 0 }, endroit: RUE, degage: true })
+  loin({ position: { x: -68, y: 1.6, z: 0 }, endroit: RUE, degage: true })
+  const [a, b] = lire() as [ReturnType<typeof lire>[number], ReturnType<typeof lire>[number]]
+  expect(b.volume).toBeGreaterThan(0)
+  expect(b.volume).toBeLessThan(a.volume / 5)
+  expect(b.aigus).toBeLessThan(a.aigus / 2)
+  expect(b.retard).toBeCloseTo(0.2)
+  expect(a.retard).toBeLessThan(0.02)
+  expect([a.cote > 0.5, b.cote < -0.5]).toEqual([true, true])
+  // Un mur l'étouffe ; sans lecture, il se tait, et lui seul.
+  pres({ position: { x: 5, y: 1.6, z: 0 }, endroit: HALLE, degage: false })
+  expect(lire()[0]!.volume).toBeLessThan(a.volume / 2)
+  expect(lire()[0]!.aigus).toBeLessThan(1000)
+  pres()
+  expect(lire().map((p) => p.volume)).toEqual([0, b.volume])
+  // Leur sortie commune s'ouvre et se ferme avec le fond.
+  const [ensemble, ...autres] = [...new Set(crees(Cote).flatMap((c) => c.vers))] as Noeud[]
+  expect(autres).toEqual([])
+  expect(ensemble!.gain.value).toBe(0)
+  moteur.fond(true)
+  expect(ensemble!.gain.value).toBe(1)
+  moteur.taire()
+  expect(ensemble!.gain.value).toBe(0)
+})
+
+test('le timbre nasillard : un silence reste un silence, et la membrane bute au lieu de déborder', () => {
+  noeuds = []
+  const entree = new Noeud(contexte)
+  const fin = nasillard(contexte as unknown as BaseAudioContext, entree as unknown as AudioNode)
+  const { curve } = crees(Courbe)[0]!
+  expect(curve[512]).toBeCloseTo(0)
+  expect(curve.every((v, i) => i === 0 || v >= curve[i - 1]!)).toBe(true)
+  expect(Math.max(...curve.map(Math.abs))).toBeLessThan(1.1)
+  // De l'entrée à la sortie, une seule file : rien ne contourne le timbre.
+  let noeud = entree
+  let pas = 0
+  while (noeud.vers.length) {
+    expect(noeud.vers).toHaveLength(1)
+    noeud = noeud.vers[0] as Noeud
+    pas++
+  }
+  expect(noeud).toBe(fin)
+  expect(pas).toBe(noeuds.length - 1)
 })
 
 test('à la mort, le monde passe par le filtre sourd ; ce qui est dans la tête du joueur, non, et tout revient', () => {

@@ -44,8 +44,14 @@ const SILENCE = 3
 
 const matiere = (la: Endroit & { niveau?: number }): Sol => (la.nature === 'pont' || (la.niveau ?? 0) > 1 ? 'bois' : 'pierre')
 
+/** Un haut-parleur du quartier : le bout de son pavillon, et de quoi le placer dans le moteur. */
+export interface Pavillon {
+  point: readonly [x: number, y: number, z: number]
+  placer: ReturnType<Moteur['pavillon']>
+}
+
 /** Suit une partie, puis la suivante : il suffit de lui donner son état, avec les événements des pas joués depuis la fois d'avant. */
-export function creerSuivi(moteur: Moteur, hasard = Math.random) {
+export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavillon[] = []) {
   interface Suivi {
     avant: EtatEnnemi
     marcher: ReturnType<Moteur['creerMarcheur']>
@@ -294,6 +300,9 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
         claquoirs.set(nom, { au: etat.pas, ecart: 0.6 + 0.8 * hasard() })
         if (Math.hypot(volume.centre[0] - x, volume.centre[2] - z) < CLAQUOIR_AU_PLUS) moteur.jouer('tourelle-claquoir', auVolume(volume))
       }
+
+      // Les haut-parleurs se taisent aussi dans le silence de la victoire.
+      for (const { point: [hx, hy, hz], placer } of pavillons) placer(etat.victoire ? undefined : depuis(hx, hy - 1, hz))
 
       // L'eau : une seule voix, au bord le plus proche.
       if (eaux.length) {
