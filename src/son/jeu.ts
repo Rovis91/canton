@@ -257,8 +257,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random) {
       const vus = new Map<number, Suivi>()
       for (const ennemi of etat.ennemis) {
         const nouveau = !ennemis.has(ennemi.id)
-        // Le type entre dans la partie avec son ticket.
-        const voix = (ennemi.type as string) === 'sprinteuse' ? 'sprinteuse' : 'goule'
+        const voix = ennemi.type === 'sprinteuse' ? 'sprinteuse' : 'goule'
         const suivi = ennemis.get(ennemi.id) ?? { avant: ennemi, marcher: moteur.creerMarcheur(voix), souffle: etat.pas + (REPIT[voix][0] * hasard()) / PAS }
         vus.set(ennemi.id, suivi)
         const timbre = TIMBRES[ennemi.type] ?? TIMBRES.goule!
