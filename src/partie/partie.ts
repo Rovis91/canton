@@ -710,7 +710,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       // Le sprint n'agit qu'en avançant ; tirer, viser ou recharger le coupe.
       const occupe = tir || viser || arme.etat.recharge > 0
       const baisse = physique.accroupir(accroupi)
-      const pied = baisse && auSol ? p.accroupi : sprint && avant > 0 && !occupe ? p.sprint : p.marche
+      const pied = baisse ? p.accroupi : sprint && avant > 0 && !occupe ? p.sprint : p.marche
       // En l'air, et le temps d'un rebond, il garde l'allure du départ, même en tirant ; un arrêt, un obstacle ou un vrai pas au sol la rompt.
       auSolDepuis = auSol && vy <= 0 ? auSolDepuis + 1 : 0
       if (avant <= 0 || auSolDepuis > enPas(p.tempsDeRebond)) elan = 0
@@ -731,7 +731,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       // Pas de nouveau saut tant que le joueur monte : le long d'une arête, la physique le dit encore « au sol ».
       if (auSol && saut && vy <= 0) {
         vy = vitesseDeSaut(PAS)
-        if (avant > 0) elan = elan ? Math.min(p.elan, allure * p.rebond) : allure
+        if (avant > 0 && !baisse) elan = elan ? Math.min(p.elan, allure * p.rebond) : allure
       }
       vy -= p.gravite * PAS
       const { x: x0, z: z0 } = etat.joueur

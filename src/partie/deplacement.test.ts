@@ -270,8 +270,8 @@ test('tombé dans une fente un peu plus étroite que lui, le joueur en ressort e
 })
 
 /** Une course de `pas` pas vers l'ouest, sur un sol nu, et la vitesse à chaque pas. */
-async function courir(commandes: (n: number) => Partial<Commandes>, pas: number) {
-  const partie = await creerPartie({ decor: { nom: 'essai', depart: { x: 0, z: 0 }, paves: [{ type: 'sol', centre: [0, -0.5, 0], taille: [300, 1, 300] }] }, ennemis: [], hasard: () => 0 })
+async function courir(commandes: (n: number) => Partial<Commandes>, pas: number, murs: Decor['paves'] = []) {
+  const partie = await creerPartie({ decor: { nom: 'essai', depart: { x: 0, z: 0 }, paves: [{ type: 'sol', centre: [0, -0.5, 0], taille: [300, 1, 300] }, ...murs] }, ennemis: [], hasard: () => 0 })
   for (let n = 0; n < 30; n++) partie.avancer(COMMANDES_NEUTRES)
   const vitesses = Array.from({ length: pas }, (_, n) => vitesse(partie, { avant: 1, lacet: Math.PI / 2, ...commandes(n) }))
   return { partie, vitesses }
@@ -289,6 +289,11 @@ test('les sauts enchaînés prennent de l’élan jusqu’à la limite ; un pas 
   vitesse(partie, {})
   expect(vitesse(partie, { avant: 1, lacet: Math.PI / 2, sprint: true })).toBeCloseTo(p.sprint, 1)
   partie.liberer()
+  // Contre un mur, puis le long de lui.
+  const face = await courir((n) => ({ sprint: true, saut: true, lacet: n < 200 ? Math.PI / 2 : 0 }), 201, [{ type: 'mur', centre: [-30, 5, 0], taille: [1, 10, 200] }])
+  expect(Math.max(...face.vitesses.slice(0, 150))).toBeGreaterThan(p.sprint * 1.05)
+  expect(face.vitesses[200]).toBeCloseTo(p.sprint, 1)
+  face.partie.liberer()
 })
 
 test('tirer en plein saut ne coupe pas la course', async () => {
@@ -303,6 +308,20 @@ test('accroupi, il marche lentement et ses yeux descendent ; relevé, ils remont
   expect(partie.etat.joueur.yeux).toBeCloseTo(p.yeuxAccroupi, 5)
   for (let n = 0; n < 30; n++) partie.avancer(COMMANDES_NEUTRES)
   expect(partie.etat.joueur.yeux).toBeCloseTo(HAUTEUR_YEUX, 5)
+  partie.liberer()
+  // Sauter accroupi ne va pas plus vite.
+  const saute = await courir(() => ({ sprint: true, saut: true, accroupi: true }), 200)
+  expect(Math.max(...saute.vitesses)).toBeLessThan(p.accroupi * 1.05)
+  saute.partie.liberer()
+})
+
+test.for([1.84, 1.87, 1.89, 1.92])('sous un plafond à %s m, le joueur qui se relève n’y reste pas coincé', async (haut) => {
+  const partie = await creerPartie({ decor: { nom: 'essai', depart: { x: 0, z: 5 }, paves: [{ type: 'sol', centre: [0, -0.5, 0], taille: [40, 1, 40] }, { type: 'mur', centre: [0, haut + 1, 0], taille: [40, 2, 6] }] }, ennemis: [] })
+  for (let n = 0; n < 100; n++) partie.avancer({ ...COMMANDES_NEUTRES, avant: 1, accroupi: true })
+  const { z } = partie.etat.joueur
+  expect(Math.abs(z)).toBeLessThan(2)
+  for (let n = 0; n < 30; n++) partie.avancer({ ...COMMANDES_NEUTRES, avant: 1 })
+  expect(z - partie.etat.joueur.z).toBeGreaterThan(1)
   partie.liberer()
 })
 

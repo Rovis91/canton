@@ -171,7 +171,8 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
       const { x, y, z } = corps.translation()
       const centre = { x, y: y + voulue - demi, z }
       const forme = temoinDe(voulue)
-      if (!voulu && monde.intersectionWithShape(centre, SANS_ROTATION, forme, undefined, VOIT_OBSTACLES, capsule)) return true
+      // Relevé, il lui faut encore sous le plafond l'écart du contrôleur, et le centimètre du témoin : sans eux, il serait debout et coincé.
+      if (!voulu && monde.intersectionWithShape({ ...centre, y: centre.y + ECART + 0.01 }, SANS_ROTATION, forme, undefined, VOIT_OBSTACLES, capsule)) return true
       demi = voulue
       temoin = forme
       corpsEntier = new RAPIER.Capsule(demi - RAYON_JOUEUR, RAYON_JOUEUR)
