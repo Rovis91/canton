@@ -14,7 +14,7 @@ export interface Ouverture {
 }
 /** Secondes de glisse, du milieu du canal au mur ; puis on lâche la poulie, on tombe au pied du mur et on se tourne vers la grue. */
 const [GLISSE, CHUTE, DEMI_TOUR] = [5.5, 0.35, 0.9]
-export const DUREES = { phrase: 4.5, glisse: GLISSE, cable: GLISSE + Math.max(CHUTE, DEMI_TOUR) }
+export const DUREES = { phrase: 4.5, cable: GLISSE + Math.max(CHUTE, DEMI_TOUR) }
 /** La phrase reste écrite au début de la descente : même passée vite, elle a été vue. */
 export const PHRASE_SUR_LE_CABLE = 2.5
 /** Avant ce délai un clic ne passe rien, et la phrase reste écrite trois secondes même en cliquant sans arrêt : les trois lignes d'avant disparaissaient en trois clics impatients, sans être lues. */

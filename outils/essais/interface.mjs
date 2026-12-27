@@ -102,9 +102,9 @@ try {
   for (let i = 0; i < 60 && (await dire('canton.ouverture !== null')); i++) {
     await attendre(250)
     if ((await dire(`canton.ouverture?.etape === 'cable'`)) && !vus++) {
-      await photo('descente')
       // Ni barre, ni attache, ni câble en noir uni devant le ciel (porteur, 2026-12-26 et 27).
       const sombre = await dire('[innerWidth, innerHeight]').then(([l, h]) => partDesPoints([l * 0.3, 0, l * 0.4, h * 0.15].map(Math.round), '< 60'))
+      await photo('descente')
       assert.ok(sombre < 0.005, `un dessin sombre en haut de l’écran pendant la descente : ${(sombre * 100).toFixed(1)} %`)
     }
     await touche('Space')
