@@ -206,6 +206,15 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         }
         else if (e.type === 'prime') moteur.jouer('vague-fin')
         else if (e.type === 'demontage') moteur.jouer('demontage', auVolume(e.volume))
+        // Une caisse scellée : le bois grince sous la main ; ouverte, le plomb casse et on fouille.
+        else if (e.type === 'force' || e.type === 'descelle') {
+          const la = auVolume(etat.caisses.find((c) => c.nom === e.caisse)!.volume)
+          if (e.type === 'force') moteur.jouer('rare-grincement', la)
+          else {
+            moteur.jouer('grenade-cordon', { ...la, plus: 8, vitesse: 0.7 })
+            moteur.jouer('demontage', { ...la, vitesse: 0.8 })
+          }
+        } else if (e.type === 'butin') moteur.jouer('livraison-prise', { dans: 0.3 })
         else if (e.type === 'frappe' || e.type === 'chute' || e.type === 'pose' || e.type === 'reparation' || e.type === 'tirTourelle') {
           const piece = etat.emplacements.find((p) => p.nom === e.emplacement)
           // Posée puis enlevée dans la même image : on ne sait plus où.

@@ -183,7 +183,7 @@ _Éviter_ : sprinter, coureuse
 
 **Boss** : l'ennemi unique de la dernière vague, le soldat aux braises (pas encore dans le jeu).
 
-**Caisse scellée** : une caisse de l'armée, à l'étage, qu'on ouvre une fois pour son contenu (pas encore dans le jeu).
+**Caisse scellée** : une caisse de l'armée, à l'étage, qu'on ouvre une fois pour son contenu.
 
 **Horde** : les ennemis en jeu au même moment.
 _Éviter_ : foule

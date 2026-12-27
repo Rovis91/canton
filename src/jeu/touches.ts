@@ -14,8 +14,8 @@ export const TOUCHES: Record<string, Action> = {
   KeyD: 'droite',
   ShiftLeft: 'sprint',
   Space: 'saut',
-  // Pas Ctrl : avec W, il ferme l'onglet.
-  KeyC: 'accroupi',
+  // Le choix du porteur : avec W, sur un clavier américain, il ferme l'onglet, d'où la confirmation de main.ts.
+  ControlLeft: 'accroupi',
   KeyR: 'recharger',
   KeyF: 'frapper',
   KeyE: 'interagir',

@@ -35,41 +35,43 @@ small {
   height: 100vh;
 }
 
-/* Le signal de l'ennemi : le bord de l'écran s'allume, même s'il est dans le dos du joueur. */
-#signal,
-#coup,
+#marques,
 #noir {
   position: fixed;
   inset: 0;
   pointer-events: none;
 }
 
-#signal {
-  box-shadow:
-    inset 0 0 0 10px #ffc83a,
-    inset 0 0 90px 30px rgb(255 200 58 / 55%);
+/* D'où vient le mal (marques.ts) : un arc autour du viseur, épais en son milieu, effilé aux bouts. */
+#marques svg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 56vmin;
+  height: 56vmin;
+  margin: -28vmin 0 0 -28vmin;
+  overflow: visible;
 }
 
-/* Le coup reçu : l'écran rougit un instant. */
-#coup {
-  background: #d8261c;
-  opacity: 0;
+#marques path {
+  stroke: rgb(16 19 19 / 70%);
+  stroke-width: 1.5;
+}
+
+/* Il arme son coup. */
+#marques .signal path {
+  fill: #ffc83a;
+}
+
+/* Le coup est reçu. */
+#marques .coup path {
+  fill: #d8261c;
 }
 
 /* La mort : l'image s'éteint avant l'écran de fin. */
 #noir {
   background: #000;
   opacity: 0;
-}
-
-#coup.recu {
-  animation: coup 0.35s ease-out;
-}
-
-@keyframes coup {
-  from {
-    opacity: 0.55;
-  }
 }
 
 #viseur {

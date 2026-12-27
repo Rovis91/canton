@@ -1,0 +1,171 @@
+import { expect, test } from 'vitest'
+import { CONTENUS, OUVERTURE, garnir, remplirLesCaisses } from './caisses.ts'
+import { distanceAuVolume } from './decor.ts'
+import { DIFFICULTES } from './difficulte.ts'
+import { creerNavigation } from './navigation.ts'
+import { COMMANDES_NEUTRES, PAS, creerPartie, type Commandes, type Evenement, type Options, type Partie } from './partie.ts'
+import { creerHasard } from './pas.ts'
+import { creerPhysique } from './physique.ts'
+import { XIGUAN } from './xiguan.ts'
+
+const CAISSES = Object.entries(XIGUAN.caisses!)
+/** Un mètre devant la caisse, là où l'on se tient pour l'ouvrir. */
+const devant = ({ centre: [x, y, z], taille, lacet = 0 }: (typeof CAISSES)[number][1]['volume'], recul = 0.9) => ({ x: x + Math.sin(lacet) * (taille[2] / 2 + recul), z: z + Math.cos(lacet) * (taille[2] / 2 + recul), pieds: y - taille[1] / 2 })
+
+/** Joue tant de secondes et rend tout ce qui s'est passé. */
+function jouer(partie: Partie, secondes: number, commandes: Partial<Commandes> = {}) {
+  const vus: Evenement[] = []
+  for (let n = 0; n < Math.round(secondes / PAS); n++) {
+    partie.avancer({ ...COMMANDES_NEUTRES, ...commandes })
+    vus.push(...partie.etat.evenements)
+  }
+  return vus
+}
+/** Une partie dans le quartier, au pied de la première caisse qui contient cela. */
+async function auPiedDe(contenu: string, options: Options = {}) {
+  for (let graine = 1; ; graine++) {
+    const sorts = remplirLesCaisses(XIGUAN.caisses!, creerHasard(graine ^ 0x5ce11e))
+    const nom = Object.keys(sorts).find((n) => sorts[n] === contenu)
+    if (!nom) continue
+    const partie = await creerPartie({ decor: XIGUAN, ennemis: [], graine, depart: devant(XIGUAN.caisses![nom]!.volume), ...options })
+    jouer(partie, 0.2)
+    return { partie, caisse: partie.etat.caisses.find((c) => c.nom === nom)! }
+  }
+}
+
+test('contenu : six caisses dans trois postes, deux de munitions au moins, une mine au plus par poste, différent d’une graine à l’autre, le même pour la même', () => {
+  expect(CAISSES).toHaveLength(6)
+  const postes = [...new Set(CAISSES.map(([, { poste }]) => poste))]
+  expect(postes).toHaveLength(3)
+  const vus = new Set<string>()
+  const sortis = new Set<string>()
+  for (let graine = 1; graine <= 400; graine++) {
+    const sorts = remplirLesCaisses(XIGUAN.caisses!, creerHasard(graine))
+    expect(remplirLesCaisses(XIGUAN.caisses!, creerHasard(graine))).toEqual(sorts)
+    expect(Object.values(sorts).filter((c) => c === 'munitions').length).toBeGreaterThanOrEqual(2)
+    for (const poste of postes) expect(CAISSES.filter(([nom, c]) => c.poste === poste && sorts[nom] === 'mine').length).toBeLessThanOrEqual(1)
+    vus.add(JSON.stringify(sorts))
+    for (const c of Object.values(sorts)) sortis.add(c)
+  }
+  expect(vus.size).toBeGreaterThan(100)
+  expect([...sortis].sort()).toEqual(['grenades', 'mine', 'munitions', 'soins'])
+})
+
+test('ce que valent les six caisses ne remplace pas une commande : moins que ce que rapporte une vague du milieu de partie', () => {
+  for (const { prix, prime, ennemis, vagues } of Object.values(DIFFICULTES)) {
+    // Au plus cher, aux prix du panier : une part d'article pour chacune.
+    const valeur = Math.max(prix.munitions / 2, (prix.grenades / 2) * CONTENUS.grenades, (prix.soins * CONTENUS.soins) / 100)
+    const { goules, brutes = 0 } = vagues[6]!
+    expect(6 * valeur).toBeLessThan(goules * ennemis.goule.gain + brutes * ennemis.brute.gain + prime)
+  }
+})
+
+test('chaque caisse tient dos au mur, sur son sol, sans rien toucher ; un ennemi et le joueur arrivent devant', async () => {
+  const physique = await creerPhysique(XIGUAN.paves, XIGUAN.depart)
+  const navigation = await creerNavigation(garnir(XIGUAN))
+  const { x, z } = XIGUAN.depart
+  for (const [nom, { volume }] of CAISSES) {
+    const { centre: [cx, cy, cz], taille, lacet = 0 } = volume
+    expect(physique.encombre({ ...volume, centre: [cx, cy + 0.02, cz] }), nom).toBe(false)
+    expect(physique.lancerRayon([cx, cy, cz], [0, -1, 0], 1), nom).toBeCloseTo(taille[1] / 2, 2)
+    // Le jour derrière elle : celui du couvercle rabattu, pas davantage.
+    const dos = physique.lancerRayon([cx, cy, cz], [-Math.sin(lacet), 0, -Math.cos(lacet)], 3)! - taille[2] / 2
+    expect(dos, nom).toBeGreaterThan(0.11)
+    expect(dos, nom).toBeLessThan(0.15)
+    const la = devant(volume)
+    expect(navigation.chemin({ x, y: 0, z }, { x: la.x, y: la.pieds, z: la.z }), nom).toBeLessThan(400)
+    for (const e of XIGUAN.entrees!) if (Math.abs(e.pieds - la.pieds) < 1) expect(distanceAuVolume(e, volume), nom).toBeGreaterThan(3)
+  }
+  navigation.liberer()
+  physique.liberer()
+})
+
+test('la touche tenue trois secondes l’ouvre une fois ; munitions prises, elle ne se remplit plus', async () => {
+  const { partie, caisse } = await auPiedDe('munitions')
+  expect(partie.etat.caisseDevant).toBe(caisse.nom)
+  const avant = partie.etat.arme.portees[0]!.reserve
+  const debut = jouer(partie, OUVERTURE.duree - 0.1, { interagir: true })
+  expect(debut.filter((e) => e.type === 'force')).toHaveLength(1)
+  expect([caisse.ouverte, caisse.force > 0.9]).toEqual([false, true])
+  const fin = jouer(partie, 0.2, { interagir: true }).filter((e) => e.type === 'descelle' || e.type === 'butin')
+  expect(fin).toEqual([{ type: 'descelle', caisse: caisse.nom }, { type: 'butin', caisse: caisse.nom, contenu: 'munitions', combien: 1 }])
+  const apres = partie.etat.arme.portees[0]!.reserve
+  expect(apres).toBeGreaterThan(avant)
+  jouer(partie, 4, { interagir: true })
+  expect(partie.etat.arme.portees[0]!.reserve).toBe(apres)
+  expect(caisse).toMatchObject({ ouverte: true, reste: 0 })
+  partie.liberer()
+})
+
+test('relâcher, s’éloigner, tirer, frapper, poser ou recevoir un coup fait reprendre du début, sans rien perdre', async () => {
+  const { partie, caisse } = await auPiedDe('soins', { kits: 1, seconde: 'assaut' })
+  for (const geste of [{}, { interagir: true, tir: true }, { interagir: true, frapper: true }, { interagir: true, lancer: true }, { interagir: true, apercu: { lacet: 0 } }] satisfies Partial<Commandes>[]) {
+    jouer(partie, 2, { interagir: true })
+    expect(caisse.force).toBeGreaterThan(0.3)
+    jouer(partie, PAS, geste)
+    expect(caisse, JSON.stringify(geste)).toMatchObject({ force: 0, ouverte: false })
+    jouer(partie, 1.5)
+  }
+  // Il s'éloigne, dos à elle, la touche toujours tenue.
+  const lacet = caisse.volume.lacet! + Math.PI
+  jouer(partie, 1, { interagir: true, avant: 1, lacet })
+  expect([partie.etat.caisseDevant, caisse.force, caisse.ouverte]).toEqual([null, 0, false])
+  partie.liberer()
+
+  // Une goule au contact : chaque coup reçu fait recommencer, et la caisse reste scellée.
+  const { volume } = caisse
+  const { x, z, pieds } = devant(volume)
+  const attaque = await creerPartie({ decor: XIGUAN, depart: { x, z, pieds }, ennemis: [{ type: 'goule', x: x + Math.cos(volume.lacet!), z: z - Math.sin(volume.lacet!), pieds }] })
+  const la = attaque.etat.caisses.find((c) => c.nom === caisse.nom)!
+  let coups = 0
+  for (let n = 0; n < 20 / PAS && coups < 2 && !la.ouverte; n++) {
+    attaque.avancer({ ...COMMANDES_NEUTRES, interagir: true })
+    if (!attaque.etat.evenements.some((e) => e.type === 'coup')) continue
+    coups++
+    expect(la.force).toBe(0)
+  }
+  expect(coups).toBe(2)
+  attaque.liberer()
+})
+
+test('ce qui ne rentre pas y reste : la vie pleine laisse les soins, blessé on les prend en revenant ; de même une grenade', async () => {
+  const soins = await auPiedDe('soins')
+  jouer(soins.partie, 3.2, { interagir: true })
+  expect(soins.caisse).toMatchObject({ ouverte: true, reste: CONTENUS.soins })
+  soins.partie.etat.vie -= 10
+  jouer(soins.partie, PAS)
+  expect([soins.partie.etat.vie, soins.caisse.reste]).toEqual([soins.partie.etat.vieMax, CONTENUS.soins - 10])
+  soins.partie.etat.vie -= 60
+  jouer(soins.partie, 1)
+  expect([soins.partie.etat.vieMax - soins.partie.etat.vie, soins.caisse.reste]).toEqual([30, 0])
+  soins.partie.liberer()
+
+  const grenades = await auPiedDe('grenades')
+  grenades.partie.etat.reserveDeGrenades = 4
+  jouer(grenades.partie, 3.2, { interagir: true })
+  expect([grenades.partie.etat.reserveDeGrenades, grenades.caisse.reste]).toEqual([4, 1])
+  grenades.partie.etat.reserveDeGrenades = 3
+  jouer(grenades.partie, PAS)
+  expect([grenades.partie.etat.reserveDeGrenades, grenades.caisse.reste]).toEqual([4, 0])
+  grenades.partie.liberer()
+
+  const mine = await auPiedDe('mine')
+  jouer(mine.partie, 3.2, { interagir: true })
+  expect(mine.partie.etat.kitsMine).toBe(1)
+  mine.partie.liberer()
+})
+
+test('elle arrête le joueur et les balles, sans barrer le passage ni faire un perchoir imprenable', async () => {
+  const [, { volume }] = CAISSES[0]!
+  const depart = devant(volume)
+  const partie = await creerPartie({ decor: XIGUAN, depart, ennemis: [] })
+  jouer(partie, 1, { avant: 1, lacet: volume.lacet! })
+  expect(distanceAuVolume(partie.etat.joueur, volume)).toBeGreaterThan(0.2)
+  partie.liberer()
+  // Perché dessus, le joueur se fait frapper.
+  const [x, , z] = volume.centre
+  const perche = await creerPartie({ decor: XIGUAN, depart: { x, z, pieds: volume.centre[1] + volume.taille[1] / 2 }, ennemis: [{ type: 'goule', x: 24, z: 56, pieds: 4.5 }] })
+  expect(jouer(perche, 12).some((e) => e.type === 'coup')).toBe(true)
+  expect(perche.etat.joueur.pieds).toBeCloseTo(5.1, 1)
+  perche.liberer()
+})

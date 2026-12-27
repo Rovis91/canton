@@ -1,0 +1,77 @@
+// Les caisses scellées des anciens postes de l'armée (#90) : on tient la touche sans tirer, elle s'ouvre une fois, et ce qui ne rentre pas y reste.
+import { MEME_NIVEAU, distanceAuVolume, type Decor, type Volume } from './decor.ts'
+import { creerHasard, enPas } from './pas.ts'
+
+export type Contenu = 'munitions' | 'grenades' | 'soins' | 'mine'
+/** Ce qu'une caisse contient : une part des réserves et des balles de pistolet (partie.ts), des grenades, des points de vie, une mine. Valeurs de départ, à régler en jouant. */
+export const CONTENUS: Record<Contenu, number> = { munitions: 1, grenades: 1, soins: 40, mine: 1 }
+/** Les secondes à tenir la touche, et jusqu'où du bord de la caisse. */
+export const OUVERTURE = { duree: 3, portee: 1.3 }
+/** Au moins autant de caisses de munitions. */
+const MUNITIONS_AU_MOINS = 2
+
+export interface Caisse {
+  nom: string
+  volume: Volume
+  ouverte: boolean
+  /** Où en est celui qui l'ouvre, de 0 à 1. */
+  force: number
+  contenu: Contenu
+  /** Ce qui y reste, dans l'unité de `CONTENUS`. */
+  reste: number
+}
+
+/** Ce que contient chaque caisse, tiré à la graine : deux de munitions au moins, une mine au plus par poste. */
+export function remplirLesCaisses(caisses: NonNullable<Decor['caisses']>, hasard: () => number): Record<string, Contenu> {
+  const ordre = Object.keys(caisses).map((nom) => ({ nom, sort: hasard() })).sort((a, b) => a.sort - b.sort)
+  const mines = new Set<string>()
+  return Object.fromEntries(ordre.map(({ nom }, rang) => {
+    const { poste } = caisses[nom]!
+    const sort = hasard()
+    let contenu: Contenu = rang < MUNITIONS_AU_MOINS || sort < 0.2 ? 'munitions' : sort < 0.5 ? 'grenades' : sort < 0.8 ? 'soins' : 'mine'
+    if (contenu === 'mine' && mines.has(poste)) contenu = 'grenades'
+    if (contenu === 'mine') mines.add(poste)
+    return [nom, contenu]
+  }))
+}
+
+const garnis = new WeakMap<Decor, Decor>()
+/** Le décor et ses caisses, solides pour tous. À part de `paves` : le calcul de lumière ne les connaît pas. Un seul par décor, le plan de marche se garde d'une partie à l'autre. */
+export function garnir(decor: Decor): Decor {
+  if (!decor.caisses) return decor
+  let garni = garnis.get(decor)
+  if (!garni) {
+    const paves = Object.values(decor.caisses).map(({ volume: { centre, taille: [large, haut, profond], lacet = 0 } }) => ({ type: 'caisse' as const, centre, taille: (Math.abs(Math.sin(lacet)) > 0.5 ? [profond, haut, large] : [large, haut, profond]) as [number, number, number] }))
+    garnis.set(decor, (garni = { ...decor, paves: [...decor.paves, ...paves] }))
+  }
+  return garni
+}
+
+export function creerCaisses(caisses: Decor['caisses'] = {}, graine: number) {
+  // Son propre tirage : les autres hasards de la partie ne changent pas.
+  const contenus = remplirLesCaisses(caisses, creerHasard(graine ^ 0x5ce11e))
+  const etat: Caisse[] = Object.entries(caisses).map(([nom, { volume }]) => ({ nom, volume, ouverte: false, force: 0, contenu: contenus[nom]!, reste: CONTENUS[contenus[nom]!] }))
+  let tenus = 0
+  return {
+    etat,
+    /** La caisse à portée de main, ou undefined. */
+    devant: ({ x, z, pieds }: { x: number; z: number; pieds: number }) =>
+      etat.find(({ volume }) => distanceAuVolume({ x, z }, volume) <= OUVERTURE.portee && Math.abs(pieds - (volume.centre[1] - volume.taille[1] / 2)) <= MEME_NIVEAU),
+    /** Un pas à tenir la touche devant cette caisse, ou non : tout arrêt fait reprendre du début. Rend ce qui vient de se passer. */
+    forcer(caisse: Caisse | undefined, tient: boolean): 'debut' | 'ouverte' | null {
+      const continue_ = tient && caisse && !caisse.ouverte
+      for (const c of etat) if (c !== caisse || !continue_) c.force = 0
+      if (!continue_) {
+        tenus = 0
+        return null
+      }
+      // D'une caisse à l'autre, on reprend du début.
+      tenus = caisse.force ? tenus + 1 : 1
+      caisse.force = Math.min(1, tenus / enPas(OUVERTURE.duree))
+      if (caisse.force < 1) return tenus === 1 ? 'debut' : null
+      caisse.ouverte = true
+      caisse.force = 0
+      return 'ouverte'
+    },
+  }
+}

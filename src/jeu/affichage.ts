@@ -304,6 +304,10 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   const matiereDeclic = new THREE.MeshBasicMaterial({ color: TEINTE_SIGNAL })
   const mines: THREE.Mesh[] = []
   const matiereGrenade = new THREE.MeshStandardMaterial({ color: 0x4a4436 })
+  // Le secours des caisses scellées : une boîte brune, noire une fois ouverte.
+  const formeCaisse = new THREE.BoxGeometry()
+  const [matiereCaisse, matiereOuverte] = [0x6b5636, 0x14110c].map((color) => new THREE.MeshStandardMaterial({ color, roughness: 0.8 }))
+  const caisses: THREE.Mesh[] = []
 
   // Les marques d'impact : un petit nombre de points sombres, réemployés tour à tour.
   const marques = Array.from({ length: 40 }, () => new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), new THREE.MeshBasicMaterial({ color: 0x1a1a1a })))
@@ -506,6 +510,13 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
         if (!mine) continue
         mobile.position.set(mine.x, mine.pieds + TAILLES.mine[1] / 2, mine.z)
         mobile.material = mine.saute !== null && Math.floor(etat.pas / 4) % 2 ? matiereDeclic : matiereMine
+      }
+      for (const [i, { volume: { centre, taille, lacet = 0 }, ouverte }] of remplacees.has('caisses') ? [] : etat.caisses.entries()) {
+        const mobile = (caisses[i] ??= scene.add(new THREE.Mesh(formeCaisse, matiereCaisse)).children.at(-1) as THREE.Mesh)
+        mobile.position.set(...centre)
+        mobile.scale.set(...taille)
+        mobile.rotation.y = lacet
+        mobile.material = ouverte ? matiereOuverte! : matiereCaisse!
       }
       for (let i = 0; !remplacees.has('grenades') && i < Math.max(grenades.length, etat.grenades.length); i++) {
         const mobile = (grenades[i] ??= scene.add(new THREE.Mesh(formeGrenade, matiereGrenade)).children.at(-1) as THREE.Mesh)
