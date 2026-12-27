@@ -1,5 +1,6 @@
 // Ce qui s'achète (spec E2, « Argent et achats ») : les articles de chaque point d'achat, dans l'ordre de leurs touches, et
 // l'effet des trois atouts. Un décor a soit l'armurerie et l'infirmerie de E2, soit le panier du câble (cahier v0.12 § 4). Des données seulement : les prix sont dans les préréglages de difficulté, l'achat dans la partie.
+import type { Difficulte } from './difficulte.ts'
 
 export const ARTICLES = {
   armurerie: ['chasse', 'assaut', 'munitions'],
@@ -23,6 +24,8 @@ export type Article = (typeof ARTICLES)[PointDAchat][number]
 export const SORTE_DU_KIT = { kit: 'barricade', kitMur: 'mur', kitTourelle: 'tourelle' } as const
 /** Un article qui a son prix dans le préréglage : tous, sauf les kits, au prix de ce qu'ils posent. */
 export type ArticleAPrix = Exclude<Article, keyof typeof SORTE_DU_KIT>
+/** Ce que coûte un kit au panier, rabais de « Bricoleur » compris. */
+export const prixDuKit = (kit: keyof typeof SORTE_DU_KIT, difficulte: Difficulte, rabais: number) => Math.round(difficulte[SORTE_DU_KIT[kit]].prix * (1 - rabais))
 
 /** Les atouts, gardés jusqu'à la fin de la partie. Leurs effets sont des valeurs de sensation. */
 export const ATOUTS = {

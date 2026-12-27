@@ -62,13 +62,38 @@ test('au panier, un robot ne recommande pas ce qui est déjà sur son ticket, pa
 
 test('le campeur du quartier commande un kit au panier, le prend à l’intermède suivant et pose sa barricade', async () => {
   // La graine 1 lui donne le recoin de rang 1, derrière le pont de l'auberge ; la vague 1 est vide : finie au pas où elle commence.
-  // Il ferme le pont de deux pièces : deux kits.
+  // Il ferme le pont de deux pièces, une barricade et un mur : un kit de chaque.
   const essai = { ...B, argentDeDepart: 350, vagues: [{ goules: 0, brutes: 0, entrees: [0], cadence: 1 }, ...B.vagues] }
   const { etat } = await jouerPartie('campeur', XIGUAN, essai, 1, { vague: 99, pas: enPas(100) })
   const [premiere, deuxieme] = etat.journal.vagues
-  expect(premiere!.achats.filter((a) => a.article === 'kit')).toHaveLength(2)
-  expect(deuxieme!.constructions).toMatchObject([{ geste: 'pose' }, { geste: 'pose' }])
+  expect(premiere!.achats.map((a) => a.article).filter((a) => a.startsWith('kit'))).toEqual(['kit', 'kitMur'])
+  expect(deuxieme!.constructions).toMatchObject([{ geste: 'pose', sorte: 'barricade' }, { geste: 'pose', sorte: 'mur' }])
   expect(etat.emplacements.filter((e) => e.posee && Math.abs(e.volume.centre[0] - 78.4) < 0.1)).toHaveLength(2)
+})
+
+test('le campeur riche commande une fois chacun de ses kits, après ses armes, et pose ses deux tourelles', async () => {
+  // Une goule par vague : il a de quoi tout payer, rien ne casse ce qu'il pose.
+  const essai = { ...B, argentDeDepart: 20_000, vagues: [{ goules: 1, brutes: 0, entrees: [0], cadence: 1 }] }
+  const { etat } = await jouerPartie('campeur', XIGUAN, essai, 1, { vague: 4, pas: enPas(400) })
+  expect(etat.vague).toBe(4)
+  const articles = etat.journal.vagues.flatMap((v) => v.achats.map((a): string => a.article))
+  expect(articles.filter((a) => a.startsWith('kit'))).toEqual(['kit', 'kitMur', 'kitTourelle', 'kitTourelle'])
+  expect(articles.indexOf('assaut')).toBeLessThan(articles.indexOf('kit'))
+  expect(etat.emplacements.filter((e) => e.sorte === 'tourelle' && e.solidite > 0)).toHaveLength(2)
+})
+
+test.for(XIGUAN.robots!.recoins.map((_, rang) => rang))('le campeur du recoin %i ferme sa porte et pose deux tourelles autour de lui, sans emplacement prévu', async (rang) => {
+  // Une vague vide, puis il pose ce qu'il porte.
+  const partie = await creerPartie({ decor: XIGUAN, difficulte: { ...B, argentDeDepart: 0, vagues: [{ goules: 0, brutes: 0, entrees: [0], cadence: 1 }, ...B.vagues] }, kits: 1, kitsMur: 1, kitsTourelle: 2 })
+  const robot = await creerRobotJoueur('campeur', B, rang, XIGUAN)
+  const { etat } = partie
+  while (etat.vague === 0 && etat.pas < enPas(70)) partie.avancer(robot.commandes(etat))
+  const { ou } = XIGUAN.robots!.recoins[rang]!
+  const debout = etat.emplacements.filter((e) => e.posee && e.solidite > 0)
+  expect(debout.map((e) => e.sorte)).toEqual(['barricade', 'mur', 'tourelle', 'tourelle'])
+  for (const { volume } of debout.slice(2)) expect(Math.hypot(volume.centre[0] - ou.x, volume.centre[2] - ou.z)).toBeLessThan(4)
+  robot.liberer()
+  partie.liberer()
 })
 
 test.for(['econome', 'campeur'] as const)('%s : l’argent manque pour tout prendre ; il paie son ticket et repart, sans un refus', async (nom) => {
@@ -84,6 +109,23 @@ test.for(['econome', 'campeur'] as const)('%s : l’argent manque pour tout pren
   expect(vus).toContain('commande')
   expect(vus).not.toContain('refus')
   expect(partie.etat.panier.ticket).toEqual([])
+  robot.liberer()
+  partie.liberer()
+})
+
+test.for(['campeur', 'econome', 'coureur'] as const)('%s : entre deux vagues, une boîte hors d’atteinte ne le retient pas ; à bout de patience, il va sonner', async (nom) => {
+  const partie = await creerPartie({ decor: XIGUAN, difficulte: B, ennemis: [] })
+  const robot = await creerRobotJoueur(nom, B, 1, XIGUAN)
+  const { joueur, arme } = partie.etat
+  // Il n'avance pas : la boîte reste deux mètres au nord, le gong est au sud.
+  const etat = { ...partie.etat, argent: 0, boites: [{ x: joueur.x, z: joueur.z - 2, pieds: joueur.pieds }], arme: { ...arme, portees: [...arme.portees, { ...arme.portees[0]!, nom: 'chasse' as const, reserve: 1 }] } }
+  const versLeSud = () => {
+    const { lacet, avant, droite } = robot.commandes(etat)
+    return -Math.cos(lacet) * avant - Math.sin(lacet) * droite
+  }
+  expect(versLeSud()).toBeLessThan(-0.9)
+  for (let i = 0; i < enPas(46); i++) robot.commandes(etat)
+  expect(versLeSud()).toBeGreaterThan(0)
   robot.liberer()
   partie.liberer()
 })
