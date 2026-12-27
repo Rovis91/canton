@@ -1,13 +1,16 @@
-// Ce qui vole un instant : poussière et trou d'une balle, éclats d'une barricade, feu et fumée d'un bidon. Tout part en un seul dessin :
+// Ce qui vole un instant : poussière et trou d'une balle, sang d'un ennemi touché, éclats d'une barricade, feu et fumée d'un bidon. Tout part en un seul dessin :
 // un anneau de points, les plus vieux réemployés. Aucun calcul par point ici : chacun naît avec sa vitesse, la carte graphique le déplace.
 // three 0.188, https://threejs.org/docs/pages/Points.html
 import * as THREE from 'three'
-import { auPlusPres, type Volume } from '../partie/decor.ts'
+import { auPlusPres, type Decor, type Volume } from '../partie/decor.ts'
+import type { Evenement } from '../partie/partie.ts'
 import type { Trio } from './donnees.ts'
 import { ETALONNAGE, reglages } from '../style/matiere.ts'
+import { appui, creerTraces, surfaces } from './traces.ts'
 
-const NOMBRE = 512
-/** Un point : [vitesse (m/s), chute (m/s²), vie (s), tailles de départ et de fin (m), couleur, opacité, part de lumière propre]. */
+/** Points en l'air au plus, trous de balle compris. */
+export const NOMBRE = 1024
+/** Un point : chute (m/s²), vie (s), tailles de départ et de fin (m), couleur, opacité, part de lumière propre ; `net` : un éclat au bord franc, ou une gerbe de traits ; sinon une bouffée. */
 interface Sorte {
   chute: number
   vie: number
@@ -15,6 +18,7 @@ interface Sorte {
   couleur: Trio
   opacite: number
   lueur: number
+  net?: 'eclat' | 'gerbe'
 }
 const TROU: Sorte = { chute: 0, vie: 20, tailles: [0.07, 0.07], couleur: [0.012, 0.014, 0.012], opacite: 0.9, lueur: 0 }
 const POUSSIERE: Sorte = { chute: 0.6, vie: 0.7, tailles: [0.12, 0.7], couleur: [0.36, 0.37, 0.3], opacite: 0.5, lueur: 0 }
@@ -22,16 +26,22 @@ const ECLAT: Sorte = { chute: 9.8, vie: 0.8, tailles: [0.13, 0.09], couleur: [0.
 const FEU: Sorte = { chute: -3, vie: 0.45, tailles: [0.7, 2.6], couleur: [0.95, 0.26, 0.04], opacite: 0.55, lueur: 0.6 }
 const FUMEE: Sorte = { chute: -0.8, vie: 2.6, tailles: [1.0, 4.4], couleur: [0.045, 0.048, 0.04], opacite: 0.42, lueur: 0 }
 const ETINCELLE: Sorte = { chute: 9.8, vie: 0.9, tailles: [0.07, 0.03], couleur: [2.4, 1.2, 0.35], opacite: 1, lueur: 1 }
+const GOUTTE: Sorte = { chute: 9.8, vie: 0.6, tailles: [0.085, 0.045], couleur: [0.15, 0.008, 0.007], opacite: 1, lueur: 0, net: 'eclat' }
+const GICLEE: Sorte = { chute: 2, vie: 0.26, tailles: [0.2, 0.8], couleur: [0.17, 0.01, 0.009], opacite: 1, lueur: 0, net: 'gerbe' }
+/** Où la tache se cherche : un mur derrière l'ennemi, sinon le sol sous lui (m). */
+const [VERS_UN_MUR, VERS_LE_SOL] = [2.5, 4]
+/** Rayon d'une tache, au plus petit et au plus grand (m). */
+const TACHE = [0.3, 0.55] as const
 
 /** jour : la lumière qu'il fait en un point (`quartier.jour`) ; la poussière d'une salle sombre est sombre, le feu non. */
-export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, jour: (p: THREE.Vector3) => number) {
+export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, jour: (p: THREE.Vector3) => number, decor: Decor) {
   const forme = new THREE.BufferGeometry()
   const champ = (nom: string, n: number) => {
     const a = new THREE.BufferAttribute(new Float32Array(NOMBRE * n), n).setUsage(THREE.DynamicDrawUsage)
     forme.setAttribute(nom, a)
     return a
   }
-  const champs = [champ('position', 3), champ('elan', 4), champ('cours', 4), champ('teinte', 4), champ('lueur', 1)] as const
+  const champs = [champ('position', 3), champ('elan', 4), champ('cours', 4), champ('teinte', 4), champ('lueur', 2)] as const
   const [position, elan, cours, teinte, lueur] = champs
   const temps = { value: 0 }
   const haut = { value: 1 }
@@ -46,14 +56,16 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
       uniforms: { vert: reglages.vert, oeil: reglages.oeil, instant: temps, haut },
       vertexShader: /* glsl */ `
         attribute vec4 elan, cours, teinte; // vitesse et chute ; naissance, vie, tailles ; couleur et opacité
-        attribute float lueur;
+        attribute vec2 lueur; // part de lumière propre ; 1 : bord franc, 2 : gerbe de traits
         uniform float instant, haut;
         varying vec4 vTeinte;
-        varying float vLueur, vGraine;
+        varying float vGraine, vAge;
+        varying vec2 vLueur;
         void main() {
           float age = instant - cours.x, k = age / cours.y;
           vTeinte = teinte; vLueur = lueur; vGraine = cours.x * 91.7 + position.x * 13.0;
-          vTeinte.a *= min(1.0, (1.0 - k) * 3.0) * (1.0 - k * (1.0 - step(10.0, cours.y)));
+          vAge = k;
+          if (lueur.y < 0.5) vTeinte.a *= min(1.0, (1.0 - k) * 3.0) * (1.0 - k * (1.0 - step(10.0, cours.y)));
           // L'air freine : l'élan se perd, la chute reste.
           vec3 p = position + elan.xyz * (1.0 - exp(-3.0 * age)) / 3.0 - vec3(0.0, elan.w * 0.5 * age * age, 0.0);
           gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
@@ -62,35 +74,52 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
         }`,
       fragmentShader: /* glsl */ `
         varying vec4 vTeinte;
-        varying float vLueur, vGraine;
+        varying float vGraine, vAge;
+        varying vec2 vLueur;
         ${ETALONNAGE}
         void main() {
           vec2 q = gl_PointCoord * 2.0 - 1.0;
           float angle = atan(q.y, q.x), r = length(q) * (1.0 + 0.14 * sin(angle * 3.0 + vGraine) + 0.10 * sin(angle * 5.0 - vGraine * 1.7));
-          float a = vTeinte.a * (1.0 - smoothstep(0.25, 0.95, r));
+          float a = 1.0 - smoothstep(0.25, 0.95, r);
+          if (vLueur.y > 0.5) {
+            // Rien ne pâlit : l'éclat rétrécit, la gerbe se défait en traits de graveur, du centre vers le bord.
+            float net = fwidth(length(q)) * 1.5 + 0.02, loin = length(q);
+            a = 1.0 - smoothstep(0.8 - net, 0.8, loin * (1.0 + 0.10 * sin(angle * 2.0 + vGraine)));
+            if (vLueur.y > 1.5) {
+              // Dix-neuf traits de longueur et d'épaisseur inégales, tordus d'un tirage à l'autre : jamais une étoile.
+              float sens = angle + vGraine * 2.4, tour = (sens + 0.35 * sin(sens * 2.0 + vGraine) + 0.16 * sin(sens * 5.0)) / 6.28318 * 19.0;
+              float hasard = fract(sin(mod(floor(tour), 19.0) * 12.9898 + floor(vGraine * 7.0)) * 43758.5453), bout = 0.24 + 0.74 * hasard * hasard;
+              a = smoothstep(0.0, 0.2, 1.25 - 1.2 * loin / bout - abs(fract(tour) - 0.5) * 2.0) * smoothstep(vAge * 2.0 - 1.35, vAge * 2.0 - 1.2, loin);
+            }
+          }
+          a *= vTeinte.a;
           if (a < 0.004) discard;
           gl_FragColor = vec4(etalonner(vTeinte.rgb), 1.0);
           #include <colorspace_fragment>
-          gl_FragColor = vec4(gl_FragColor.rgb * a, a * (1.0 - vLueur));
+          gl_FragColor = vec4(gl_FragColor.rgb * a, a * (1.0 - vLueur.x));
         }`,
     }),
   )
   points.frustumCulled = false
   points.renderOrder = 3
   scene.add(points)
+  const traces = creerTraces(scene, jour, temps)
+  const porteuses = surfaces(decor)
+  /** Le dernier ennemi qui a taché, et quand : les plombs d'un même tir ne font qu'une tache. */
+  let tache = { ennemi: -1, instant: -1 }
 
   let rang = 0
   const taille = new THREE.Vector2()
   const ici = new THREE.Vector3()
   const h = (etendue: number) => (Math.random() - 0.5) * 2 * etendue
-  function lancer({ chute, vie, tailles: [t0, t1], couleur, opacite, lueur: l }: Sorte, [x, y, z]: Trio, [vx, vy, vz]: Trio, echelle = 1) {
+  function lancer({ chute, vie, tailles: [t0, t1], couleur, opacite, lueur: l, net }: Sorte, [x, y, z]: Trio, [vx, vy, vz]: Trio, echelle = 1) {
     const duree = vie > 5 ? vie : vie * (0.7 + 0.6 * Math.random())
     position.setXYZ(rang, x, y, z)
     elan.setXYZW(rang, vx, vy, vz, chute)
     cours.setXYZW(rang, temps.value, duree, t0 * echelle, t1 * echelle)
     const clair = l > 0 ? 1 : Math.min(1, jour(ici.set(x, y, z)) / 0.6)
     teinte.setXYZW(rang, couleur[0] * clair, couleur[1] * clair, couleur[2] * clair, opacite)
-    lueur.setX(rang, l)
+    lueur.setXY(rang, l, net === 'gerbe' ? 2 : net ? 1 : 0)
     rang = (rang + 1) % NOMBRE
     for (const c of champs) c.needsUpdate = true
   }
@@ -102,6 +131,26 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
       const p: Trio = [point[0] + vers.x * 0.02, point[1] + vers.y * 0.02, point[2] + vers.z * 0.02]
       lancer(TROU, p, [0, 0, 0])
       for (let i = 0; i < 2; i++) lancer(POUSSIERE, p, [vers.x + h(0.6), vers.y + 0.4 + h(0.5), vers.z + h(0.6)])
+    },
+    /** Une balle, un plomb ou un coup atteint un ennemi, quel qu'il soit : du sang jaillit, et retombe derrière lui. */
+    saigner({ ennemi, point: [x, y, z], direction: [dx, dy, dz], zone }: Extract<Evenement, { type: 'touche' }>) {
+      // Un peu vers le tireur : le point est au bord du corps, ou en son milieu pour un coup, et la giclée doit se voir devant.
+      const p: Trio = [x - dx * 0.12, y - dy * 0.12, z - dz * 0.12]
+      const premier = tache.ennemi !== ennemi || tache.instant !== temps.value
+      if (premier) lancer(GICLEE, p, [h(0.4), 0.5, h(0.4)], zone === 'tete' ? 1.4 : 1)
+      for (let i = 0; i < (premier ? 7 : 3); i++) {
+        const force = i % 3 ? 2.4 : -1.4 // une goutte sur trois revient vers le tireur
+        lancer(GOUTTE, p, [dx * force + h(1.7), 1.4 + h(1.6), dz * force + h(1.7)], 0.6 + 0.8 * Math.random())
+      }
+      if (!premier) return
+      tache = { ennemi, instant: temps.value }
+      const rayon = TACHE[0] + (TACHE[1] - TACHE[0]) * Math.random()
+      const plat = Math.hypot(dx, dz) || 1
+      const mur = appui(porteuses, [x, y, z], [dx / plat, 0, dz / plat], VERS_UN_MUR, rayon)
+      if (mur) return traces.poser(mur, [0, -1, 0])
+      const loin = 0.4 + 0.8 * Math.random()
+      const sol = appui(porteuses, [x + (dx / plat) * loin, y, z + (dz / plat) * loin], [0, -1, 0], VERS_LE_SOL, rayon)
+      if (sol) traces.poser(sol, [dx, 0, dz])
     },
     /** Du bois vole : barricade ou cassable frappé, ou abattu. */
     bois({ centre: [x, y, z], taille, lacet = 0 }: Volume, fort: boolean) {
@@ -129,6 +178,7 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
     effacer() {
       ;(cours.array as Float32Array).fill(0)
       cours.needsUpdate = true
+      traces.effacer()
     },
     image(dt: number) {
       temps.value += dt

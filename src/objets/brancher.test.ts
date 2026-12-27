@@ -6,6 +6,8 @@ import type { ImageDuJeu, Module, Socle } from '../jeu/modules.ts'
 import type { Volume } from '../partie/decor.ts'
 import { creerPartie, type Etat } from '../partie/partie.ts'
 import { XIGUAN } from '../partie/xiguan.ts'
+import { NOMBRE } from './effets.ts'
+import { NOMBRE_TRACES } from './traces.ts'
 import { reglages } from '../style/matiere.ts'
 
 vi.mock('../style/images.ts', () => {
@@ -210,8 +212,26 @@ test('les trous de balle partent avec le cassable qui les portait, les autres re
   module.evenement!({ type: 'impact', point: centre }, depart)
   module.evenement!({ type: 'impact', point: [centre[0] + 9, 1, centre[2]] }, depart)
   const points = scene.getObjectsByProperty('isPoints', true)[0] as THREE.Points
-  const trous = () => Array.from({ length: 512 }, (_, i) => points.geometry.getAttribute('cours').getY(i)).filter((vie) => vie === 20).length
+  const trous = () => Array.from({ length: NOMBRE }, (_, i) => points.geometry.getAttribute('cours').getY(i)).filter((vie) => vie === 20).length
   expect(trous()).toBe(2)
   module.evenement!({ type: 'chute', emplacement: nom }, depart)
   expect(trous()).toBe(1)
+}, 60_000)
+
+test('un ennemi touché saigne : une tache par tir et non par plomb, un nombre borné, et une autre partie les efface', async () => {
+  const { scene, monter } = await monde()
+  const module = await monter()
+  const { x, z } = XIGUAN.depart
+  const touche = (ennemi: number) => module.evenement!({ type: 'touche', ennemi, sorte: 'goule', zone: 'buste', point: [x, 1.2, z], direction: [0, 0, 1], degats: 15, cause: 'balle' }, depart)
+  const taches = () => {
+    const trace = (scene.getObjectByName('traces') as THREE.InstancedMesh).geometry.getAttribute('trace')
+    return Array.from({ length: trace.count }, (_, i) => trace.getW(i)).filter((rayon) => rayon > 0).length
+  }
+  montrer(module, depart, 1)
+  for (let i = 0; i < 8; i++) touche(1)
+  expect(taches()).toBe(1)
+  for (let i = 0; i < 2 * NOMBRE_TRACES; i++) touche(i)
+  expect(taches()).toBe(NOMBRE_TRACES)
+  module.nouvellePartie!()
+  expect(taches()).toBe(0)
 }, 60_000)
