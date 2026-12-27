@@ -9,6 +9,7 @@ import { XIGUAN } from '../partie/xiguan.ts'
 import { NOMBRE } from './effets.ts'
 import { NOMBRE_BRULURES, NOMBRE_TRACES } from './traces.ts'
 import { reglages } from '../style/matiere.ts'
+import { qualite } from './quartier.ts'
 
 vi.mock('../style/images.ts', () => {
   const image = {}
@@ -117,6 +118,30 @@ test('la barricade en main se voit en blanc, en rouge si elle est refusée ; pos
   module.nouvellePartie!()
   montrer(module, depart, 1)
   expect([enPlace().length, vus(scene)]).toEqual([0, avant])
+}, 60_000)
+
+test('la mine : en main, posée, son signal avant de sauter, puis plus rien ; une autre partie l’oublie', async () => {
+  const { scene, monter } = await monde()
+  const module = await monter()
+  expect(module.remplace).toContain('mines') // sinon le disque de secours reste à la même place
+  const fantome = scene.getObjectByName('fantome')!
+  const vues = () => scene.getObjectsByProperty('name', 'mine').filter((o) => o.parent !== fantome && o.parent!.visible).map((o) => o.parent!)
+  const mine = { nom: 'mine-1', x: 60, z: 12, pieds: 4.5, armee: 60, saute: null as number | null }
+  const signale = (g: THREE.Object3D) => g.children.some((o) => (o as THREE.Sprite).isSprite && o.visible)
+  montrer(module, { ...depart, apercu: { sorte: 'mine', volume: { centre: [60, 0.06, 12], taille: [0.4, 0.12, 0.4] }, refus: null } }, 1)
+  expect([fantome.visible, fantome.scale.x, fantome.children.filter((o) => o.visible).map((o) => o.name), vues().length]).toEqual([true, 1, ['mine'], 0])
+  montrer(module, { ...depart, mines: [mine, { ...mine, nom: 'mine-2', x: 63 }] }, 1)
+  expect([fantome.visible, vues().map((g) => [g.position.toArray(), signale(g)])]).toEqual([false, [[[60, 4.5, 12], false], [[63, 4.5, 12], false]]])
+  montrer(module, { ...depart, mines: [mine, { ...mine, nom: 'mine-2', x: 63, saute: 90 }] }, 1)
+  expect(vues().map(signale)).toEqual([false, true])
+  montrer(module, { ...depart, mines: [{ ...mine, saute: 90 }, { ...mine, nom: 'mine-2', x: 63 }] }, 1)
+  expect(vues().map(signale)).toEqual([true, false])
+  // La première partie, la seconde prend son rang : elle garde sa place et son signal à elle.
+  montrer(module, { ...depart, mines: [{ ...mine, nom: 'mine-2', x: 63 }] }, 1)
+  expect(vues().map((g) => [g.position.x, signale(g)])).toEqual([[63, false]])
+  module.nouvellePartie!()
+  montrer(module, depart, 1)
+  expect(vues().length).toBe(0)
 }, 60_000)
 
 test('l’horloge part de sept heures et quart à chaque partie, et sa grande aiguille des secondes avance dans le bon sens', async () => {
@@ -261,4 +286,48 @@ test('une explosion marque le sol sans effacer le sang, neuf n’y laissent que 
   expect(marques()).toEqual([NOMBRE_BRULURES])
   for (let i = 0; i < 9; i++) exploser(0.3)
   expect(marques()).toEqual(Array.from({ length: NOMBRE_BRULURES + 1 }, (_, i) => i))
+}, 60_000)
+
+test('le reflet du sol se fond dans le suivant sans qu’on dessine dans une image lue ; loin d’un coup, il change net ; l’image allégée n’a ni reflet refait ni gravure', async () => {
+  const { camera, monter } = await monde()
+  let cible: THREE.WebGLRenderTarget | null = null
+  let [faces, fautes] = [0, 0]
+  const viser = vi.spyOn(moteur, 'setRenderTarget').mockImplementation((c) => void (cible = c as typeof cible))
+  const dessiner = vi.spyOn(moteur, 'render').mockImplementation(() => {
+    if (!cible || !(cible.texture as THREE.CubeTexture).isCubeTexture) return
+    faces++
+    if ([reglages.reflet.value, reglages.refletAvant.value].includes(cible.texture as THREE.CubeTexture)) fautes++
+  })
+  const module = await monter()
+  const aller = (x: number, images: number, ecoule = 1 / 60) => {
+    camera.position.set(x, 1.65, 12)
+    const fondus: number[] = []
+    for (let i = 0; i < images; i++) {
+      montrer(module, { ...depart, joueur: { ...depart.joueur, x, z: 12, pieds: 0 } }, 1, { ecoule })
+      fondus.push(reglages.fonduReflet.value)
+    }
+    return fondus
+  }
+  aller(40, 200)
+  faces = 0
+  const pres = aller(56, 200)
+  expect([faces, Math.min(...pres) < 0.1, pres.at(-1), reglages.refletAvant.value]).toEqual([6, true, 1, null])
+  aller(72, 20) // en plein fondu, on repart
+  expect(aller(88, 200)[0]).toBeLessThan(1) // il se finit d'abord
+  expect(faces).toBe(18)
+  expect([Math.min(...aller(40, 200)), faces]).toEqual([1, 24])
+  aller(110, 200)
+  qualite.reduite = true
+  aller(94, 200)
+  expect([faces, reglages.gravure.value]).toEqual([30, 0])
+  qualite.reduite = false
+  aller(94, 200)
+  expect([faces, reglages.gravure.value, fautes]).toEqual([36, 1, 0])
+  // Une pause en plein fondu, puis « Recommencer » ailleurs : rien ne reste du lieu quitté.
+  aller(110, 10)
+  expect(aller(110, 60, 0).at(-1)).toBeLessThan(1)
+  module.nouvellePartie!()
+  expect(Math.min(...aller(40, 200))).toBe(1)
+  viser.mockRestore()
+  dessiner.mockRestore()
 }, 60_000)

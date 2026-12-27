@@ -13,7 +13,7 @@ import urlSondes from './modeles/sondes.webp'
 import donneesQuartier from './modeles/quartier.json'
 import { chargerCouches, chargerLumiere, chargerPapiers, chargerSondes, mesurerJour } from '../style/images.ts'
 import style from '../style/style.json'
-import { BOITE_REFLET, creerAplat, creerCiel, creerEau, creerMatiere, creerPluie, creerRayon, dessinerZones, habituer, reglages } from '../style/matiere.ts'
+import { BOITE_AVANT, BOITE_REFLET, creerAplat, creerCiel, creerEau, creerMatiere, creerPluie, creerRayon, dessinerZones, habituer, reglages } from '../style/matiere.ts'
 import { caseDe, chargerVues } from './vues.ts'
 
 export const QUARTIER = donneesQuartier as unknown as Quartier
@@ -22,8 +22,10 @@ const HORIZON = new THREE.Color(0.4, 0.44, 0.375)
 const PORTEE = { entiere: 90, reduite: 45 }
 /** On refait la photographie des reflets à cette distance de la précédente, en mètres. */
 const PAS_REFLET = 14
+/** Le temps que la nouvelle photographie met à remplacer l'ancienne, en secondes : d'un coup, l'eau et le sol changeaient sous les yeux du porteur. */
+const FONDU_REFLET = 1.2
 
-/** Le réglage de l'image, lu à chaque image : `reduite` allège le lointain, la pluie, les reflets et les matières vues de biais pour une carte graphique lente. */
+/** Le réglage de l'image, lu à chaque image : `reduite` allège le lointain, la pluie, les reflets, la gravure et les matières vues de biais pour une carte graphique lente. */
 export const qualite = { reduite: false }
 
 const v = (p: readonly number[]) => new THREE.Vector3(...(p as Trio))
@@ -181,16 +183,30 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
     face = -1
     ;[devant, derriere] = [derriere, devant]
     const { oeil, min, max } = BOITE_REFLET
+    BOITE_AVANT.oeil.copy(oeil)
+    BOITE_AVANT.min.copy(min)
+    BOITE_AVANT.max.copy(max)
+    reglages.refletAvant.value = reglages.reflet.value
+    // Après un saut (« Rejouer »), l'ancienne montre un autre bout du quartier : on ne la fond pas.
+    reglages.fonduReflet.value = reglages.reflet.value && BOITE_AVANT.oeil.distanceTo(photographe.position) < 2 * PAS_REFLET ? 0 : 1
+    if (reglages.fonduReflet.value) reglages.refletAvant.value = null
     oeil.copy(photographe.position)
     min.set(oeil.x - 18, -1.5, oeil.z - 18)
     max.set(oeil.x + 18, Math.max(13, oeil.y + 6), oeil.z + 18)
     reglages.reflet.value = devant.texture as THREE.CubeTexture
   }
+  function finirFondu() {
+    reglages.fonduReflet.value = 1
+    reglages.refletAvant.value = null
+  }
   /** Prend la photographie depuis ce point, tout de suite (une seule fois, au chargement) ou une face par image. */
   function photographier(oeil: THREE.Vector3, toutDeSuite = false) {
+    finirFondu() // on dessine dans l'ancienne : rien ne doit plus la lire
     photographe.position.copy(oeil)
     face = 0
-    while (toutDeSuite && face >= 0) photographierUneFace()
+    if (!toutDeSuite) return
+    while (face >= 0) photographierUneFace()
+    finirFondu()
   }
 
   /** Ne garde que ce qui se voit d'ici (vues.ts) et n'est pas trop loin pour sa taille : relu quand l'œil change de case ou a bougé de deux mètres. */
@@ -214,8 +230,11 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
     /** Pour vuesCalcul.ts. */
     lot,
     photographier,
-    /** Une nouvelle partie commence : l'œil est tout de suite habitué au lieu où elle commence. */
-    rouvrir: () => void (habitue = false),
+    /** Une nouvelle partie commence : l'œil est tout de suite habitué au lieu où elle commence, et un fondu arrêté par la pause ne reprend pas. */
+    rouvrir() {
+      habitue = false
+      finirFondu()
+    },
     /** À chaque image, juste avant le rendu. oeil : où est la caméra ; sujet : d'où prendre les reflets ; dt : secondes écoulées, 0 en pause. */
     image(oeil: THREE.Vector3, dt: number, sujet = oeil) {
       reglages.temps.value += dt
@@ -223,8 +242,11 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
       habitue = true
       pluie.visible = !qualite.reduite
       reglages.leger.value = qualite.reduite ? 1 : 0
+      reglages.gravure.value = qualite.reduite ? 0 : style.shader.gravure
       trier(oeil)
-      if (face < 0 && !qualite.reduite && sujet.distanceTo(photographe.position) > PAS_REFLET) photographier(sujet)
+      const { fonduReflet } = reglages
+      if (fonduReflet.value < 1 && (fonduReflet.value += dt / FONDU_REFLET) >= 1) finirFondu()
+      if (face < 0 && fonduReflet.value === 1 && !qualite.reduite && sujet.distanceTo(photographe.position) > PAS_REFLET) photographier(sujet)
       if (face >= 0) photographierUneFace()
     },
   }

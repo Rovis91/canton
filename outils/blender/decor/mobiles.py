@@ -221,6 +221,29 @@ def munitions(d):
     return o
 
 
+def mine(d):
+    """La mine, 40 cm sur 12, posée à même le sol : une boîte de tôle ronde, son plateau repeint en rouge pour que le joueur la retrouve."""
+    o = Objet('mine', d, 0.1)                                # à peine usée : la rouille du jeu couvrirait le kaki et le rouge
+    t = Rep(o, mat='tole', teinte='kaki', mousse=0.15, ton=0.42)
+    n = 24
+    t.tour([(0.172, 0.0), (0.186, 0.008), (0.186, 0.030), (0.179, 0.036), (0.179, 0.050), (0.186, 0.056), (0.186, 0.074), (0.176, 0.086), (0.150, 0.088)], n)
+    t.avec(ton=0.10, mousse=0.0).tour([(0.150, 0.088), (0.146, 0.074), (0.134, 0.074)], n)                  # la fente où le plateau s'enfonce
+    r = t.avec(teinte='chair', ton=0.36, mousse=0.0, usure=0.2)                                              # le seul rouge franc de la palette ; l'orange est aux bidons
+    r.tour([(0.134, 0.074), (0.134, 0.098), (0.126, 0.104), (0.050, 0.104)], n)
+    for k in range(6):                                       # les nervures du plateau
+        r.place(0, 0.103, 0, ry=60 * k, ton=0.46).bloc(-0.008, 0.008, 0, 0.007, 0.056, 0.118, 0.003, 'frgdh')
+    f = t.avec(mat='acier', teinte='charbon', mousse=0.0, ton=0.4)
+    f.tour([(0.050, 0.104), (0.046, 0.113), (0.034, 0.113)], 12)                                             # le bouchon, et sa fente de tournevis
+    f.avec(teinte='laiton', ton=0.6, usure=0.3).tour([(0.034, 0.113), (0.030, 0.118), (0, 0.118)], 12)
+    f.avec(ton=0.05).place(0, 0.118, 0, ry=25).boite(-0.024, 0.024, 0, 0.001, -0.003, 0.003, 'h')
+    for k in range(4):                                       # les agrafes qui ferment la boîte
+        f.place(0, 0, 0, ry=45 + 90 * k).bloc(-0.012, 0.012, 0.022, 0.084, 0.182, 0.192, 0.003, 'frgdh')
+    c = Rep(o, mat='ecorce', teinte='pourri', mousse=0.1, ton=0.4)                                           # l'anse de corde, retombée sur le flanc
+    c.tube([(-0.060, 0.062, 0.172), (-0.052, 0.040, 0.190), (-0.020, 0.014, 0.193), (0.024, 0.012, 0.193), (0.054, 0.038, 0.190), (0.060, 0.062, 0.172)], 0.006, 5)
+    o.volume((0, 0.06, 0), (0.4, 0.12, 0.4))
+    return o
+
+
 def corde(d):
     """La corde du panier, de son crochet à la poulie : le jeu la raccourcit quand il monte."""
     o = Objet('corde-panier', 0, NEUF)
@@ -292,13 +315,13 @@ def gong_disque(d):
 OBJETS = {'barricade': lambda d: une_barricade('barricade', False), 'barricade-abimee': lambda d: une_barricade('barricade-abimee', True), 'barricade-detruite': barricade_detruite,
           'mur': lambda d: un_mur('mur', False), 'mur-abime': lambda d: un_mur('mur-abime', True), 'mur-detruit': mur_detruit,
           **{n: RUE[n] for n in ('cloison', 'cloison-abimee', 'palissade', 'palissade-abimee', 'tas-caisses', 'tas-caisses-abime', 'bidon', 'bidon-allume')},
-          'debris': debris, 'debris-caisses': debris_caisses, 'bidon-creve': bidon_creve, 'munitions': munitions, 'panier': panier, 'corde-panier': corde, 'livraison': livraison, 'gong-portique': gong_portique, 'gong-disque': gong_disque, **VIGIE, **AIGUILLES}
+          'debris': debris, 'debris-caisses': debris_caisses, 'bidon-creve': bidon_creve, 'munitions': munitions, 'mine': mine, 'panier': panier, 'corde-panier': corde, 'livraison': livraison, 'gong-portique': gong_portique, 'gong-disque': gong_disque, **VIGIE, **AIGUILLES}
 
 # Où se met l'œil pour voir chacun à sa place (la page des objets les pose comme le jeu : src/objets/mobiles.ts).
 VUES = {
     'Cloison fine': ((36.2, 1.65, 33.6), (31, 1.4, 32)), 'Palissade': ((35.6, 1.65, 53.4), (31, 1.45, 51)), 'Tas de caisses': ((33.2, 1.65, 14.6), (30, 0.55, 12)),
     'Bidon': ((61.6, 1.3, 110.6), (60, 0.45, 112.6)), "Panier marqué d'orange": ((66.0, 1.75, 9.4), (63.6, 1.35, 6.7)),
-    'Barricade': ((50.6, 1.65, 18.4), (50.6, 1.3, 13)), 'Mur': ((61.6, 1.65, 18.4), (61.6, 1.3, 13)), "Aiguilles de l'horloge": ((47.9, 1.9, 44.2), (47.5, 2.8, 42.3)), 'Vigie': ((43.3, 1.65, 15.9), (42.9, 0.85, 13)), 'Gong de la place': ((56.8, 1.65, 82.7), (55.8, 1.15, 85.75)), 'Boîte de munitions': ((60.9, 0.95, 9.9), (61.6, 0.12, 9.0)),
+    'Barricade': ((50.6, 1.65, 18.4), (50.6, 1.3, 13)), 'Mur': ((61.6, 1.65, 18.4), (61.6, 1.3, 13)), "Aiguilles de l'horloge": ((47.9, 1.9, 44.2), (47.5, 2.8, 42.3)), 'Mine': ((59.8, 1.0, 10.1), (60.4, 0.06, 9)), 'Vigie': ((43.3, 1.65, 15.9), (42.9, 0.85, 13)), 'Gong de la place': ((56.8, 1.65, 82.7), (55.8, 1.15, 85.75)), 'Boîte de munitions': ((60.9, 0.95, 9.9), (61.6, 0.12, 9.0)),
 }
 fiche = lambda nom, modeles, lieu, temps, source, pourquoi: dict(nom=nom, modeles=modeles, lieu=lieu, temps=temps, pourquoi=pourquoi, source=source)
 _reprises = [f for f in F1 + F2 if set(f['modeles']) & set(OBJETS)]
@@ -314,6 +337,8 @@ FICHES = [{**f, 'modeles': f['modeles'] + _restes.get(f['nom'], [])} for f in _r
           "La seule chose qui bouge encore dans la salle. Celle des secondes avance d'un trait à la fois, sans un bruit, pour personne."),
     fiche('Gong de la place', ['gong-portique', 'gong-disque'], 'la place du marché', 'avant, après', 'supposé',
           "Il annonçait les bacs, au quai. Un sonneur l'a porté ici, loin de l'eau, pour ne plus les appeler en face des siens. Une entaille par nuit tenue ; il y en a neuf."),
+    fiche('Mine', ['mine'], 'où le joueur la pose', 'après', 'supposé',
+          "Les soldats en avaient semé autour de leurs réserves, aux étages. Un sonneur les a sorties une à une et a repeint les plateaux en rouge : il voulait se souvenir de l'endroit où il les remettait."),
     fiche('Boîte de munitions', ['munitions'], 'le quai, les rues', 'pendant, après', 'supposé',
           "Prise au poste de l'armée le jour où il a été abandonné. Celui qui la portait a changé ; il ne l'a pas lâchée avant de tomber."),
 ]

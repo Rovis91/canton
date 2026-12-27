@@ -24,6 +24,7 @@ export const ETATS = {
   cloison: ['cloison', 'cloison-abimee', 'debris'],
   palissade: ['palissade', 'palissade-abimee', 'debris'],
   tas: ['tas-caisses', 'tas-caisses-abime', 'debris-caisses'],
+  mine: ['mine'],
 } as const
 /** La largeur d'un modèle, que l'on étire à celle du passage. */
 const largeur = (sorte: keyof typeof ETATS) => MOBILES.objets[ETATS[sorte][0]]!.volumes[0]!.taille[0]
@@ -34,7 +35,7 @@ const RECUL = 0.3 // les aiguilles sont dessinées 30 cm derrière leur origine,
 const DUREE_VOYAGE = 9 // secondes, du pied de la grue à la brume
 
 /** Ce que l'affichage lit de la partie. */
-export type EtatDesObjets = Pick<Etat, 'pas' | 'bidons' | 'boites' | 'moment' | 'emplacements'> & Partial<Pick<Etat, 'apercu'>> & { panier: Pick<Etat['panier'], 'arrivee' | 'enRoute' | 'balles'> }
+export type EtatDesObjets = Pick<Etat, 'pas' | 'bidons' | 'boites' | 'moment' | 'emplacements'> & Partial<Pick<Etat, 'apercu' | 'mines'>> & { panier: Pick<Etat['panier'], 'arrivee' | 'enRoute' | 'balles'> }
 
 export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, decor: Pick<Decor, 'emplacements' | 'cassables' | 'bidons' | 'gong'>) {
   const [{ couches, moyennes, sondes }, modeles, lumiere] = await Promise.all([chargerCommun(moteur), new ChargeurDeModeles().loadAsync(urlMobiles), chargerLumiere(urlCreux)])
@@ -94,7 +95,7 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
   const fantome = creerFantome()
   const enMain = new THREE.Group()
   enMain.name = 'fantome'
-  const tenus = { barricade: exemplaire('barricade', fantome), mur: exemplaire('mur', fantome), tourelle: monterVigie((nom) => exemplaire(nom, fantome)).groupe }
+  const tenus = { barricade: exemplaire('barricade', fantome), mur: exemplaire('mur', fantome), tourelle: monterVigie((nom) => exemplaire(nom, fantome)).groupe, mine: exemplaire('mine', fantome) }
   enMain.add(...Object.values(tenus))
   for (const m of enMain.getObjectsByProperty('isMesh', true)) m.add(creerLisere((m as THREE.Mesh).geometry))
   enMain.visible = false
@@ -141,6 +142,9 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
 
   // --- Les boîtes de munitions, à la demande --------------------------------------------------------------------------------------------
   const boites: { boite: THREE.Mesh; ombre: THREE.Mesh }[] = []
+
+  // --- Les mines, à la demande : douze au plus (pose.ts) --------------------------------------------------------------------------------
+  const mines: { groupe: THREE.Group; corps: THREE.Mesh; signal: THREE.Sprite }[] = []
 
   // --- Le panier : au calme il attend à hauteur de main ; quand elles arrivent, il remonte à la poulie puis file le long du câble ---------------
   const [pied, mat] = [pose('appui-panier'), pose('cable')]
@@ -210,8 +214,8 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
         aOmbrer = true
       }
       const { sorte, volume } = etat.apercu ?? {}
-      enMain.visible = !!sorte && sorte !== 'mine' // la mine n'a pas encore de modèle : `src/jeu/affichage.ts` la montre
-      if (etat.apercu && volume && sorte && sorte !== 'mine') {
+      enMain.visible = !!sorte
+      if (etat.apercu && volume && sorte) {
         placer(enMain, volume, sorte)
         for (const [nom, m] of Object.entries(tenus)) m.visible = nom === sorte
         fantome.uniforms['teinte']!.value.setRGB(1, etat.apercu.refus ? 0.12 : 1, etat.apercu.refus ? 0.08 : 1)
@@ -272,6 +276,30 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
         boite.position.set(lu.x, lu.pieds, lu.z)
         tache.position.copy(boite.position)
         boite.rotation.y = lu.x * 7.3 + lu.z * 3.1
+      }
+      const minees = etat.mines ?? []
+      for (let i = 0; i < Math.max(mines.length, minees.length); i++) {
+        const lu = minees[i]
+        if (lu && !mines[i]) {
+          const [corps, signal, tache] = [exemplaire('mine'), creerLueur(), tacheDeKit.clone()]
+          tache.scale.setScalar(0.6)
+          const groupe = new THREE.Group().add(corps, signal, tache)
+          racine.add(groupe)
+          mines[i] = { groupe, corps, signal }
+        }
+        const { groupe, corps, signal } = mines[i]!
+        groupe.visible = lu !== undefined
+        if (!lu) continue
+        groupe.position.set(lu.x, lu.pieds, lu.z)
+        groupe.rotation.y = lu.x * 7.3 + lu.z * 3.1
+        // Le signal, avant qu'elle saute : elle saute sur place et son plateau crache une lueur qui bat.
+        const signale = lu.saute !== null
+        signal.visible = signale
+        corps.position.y = signale ? 0.02 * Math.abs(Math.sin(temps * 60)) : 0
+        if (!signale) continue
+        signal.position.y = 0.2
+        signal.scale.setScalar(0.5 + 0.7 * Math.abs(Math.sin(temps * 25)))
+        signal.material.rotation = Math.floor(temps * 20) * 1.7
       }
       // Il part avec la commande, ou au plus tard à l'arrivée de la vague ; il revient quand elle est finie.
       voyage = Math.min(1, Math.max(0, voyage + (etat.moment === 'vague' || etat.panier.enRoute.length ? dt : -dt) / DUREE_VOYAGE))
