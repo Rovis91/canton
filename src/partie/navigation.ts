@@ -187,7 +187,8 @@ function generer(paves: Pave[], surfaces: Boite[], posees: Volume[] = [], bois: 
     const sol = volume.centre[1] - volume.taille[1] / 2
     const tour = new FloatArray()
     tour.copy(coins(volume, marge).flatMap(([x, z]) => [x, sol, z]))
-    markConvexPolyArea(ctx, tour, 4, sol - 0.5, sol + 2, aire, compact)
+    // Pas plus haut que ce qu'un coup atteint (`ECART_HAUTEUR`, ennemis.ts) : des marches au-dessus, on ne pourrait pas la casser.
+    markConvexPolyArea(ctx, tour, 4, sol - 0.5, sol + 1.2, aire, compact)
     tour.destroy()
   }
   for (const marge of [RAYON_LARGE, CELLULE]) for (const [i, volume] of posees.entries()) marquer(volume, marge, surfaces.length + i + 1)
