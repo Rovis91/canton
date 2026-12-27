@@ -648,7 +648,7 @@ test('C28, pont : des sauts pris du dessus des deux garde-corps, à cinq endroit
 })
 
 test('C28 : tombée, la barricade ne gêne plus personne : le joueur passe la porte', async () => {
-  const partie = await creerPartie({ decor: SANS_DETOUR, difficulte: B, depart: { x: 3, z: 0 }, barricades: ['porte'], ennemis: [{ type: 'goule', ...ENNEMI }], hasard: () => 0 })
+  const partie = await creerPartie({ decor: SANS_DETOUR, difficulte: riche(15 * B.ennemis.goule.degats), depart: { x: 3, z: 0 }, barricades: ['porte'], ennemis: [{ type: 'goule', ...ENNEMI }], hasard: () => 0 })
   // Debout, elle l'arrête.
   for (let n = 0; n < 120; n++) avancer(partie, 1, { avant: 1, lacet: OUEST })
   expect(partie.etat.joueur.x).toBeGreaterThan(0.2 + RAYON_JOUEUR)

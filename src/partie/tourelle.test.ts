@@ -352,7 +352,7 @@ test('S14 : derrière une barricade, la goule fait un petit détour, et la casse
     poser(partie, 3, 5.6)
     poser(partie, 3, 1.6, 'barricade')
     jouer(partie, 60, { droite: -1 })
-    jouer(partie, 300, { avant: -1 })
+    jouer(partie, 180, { avant: -1 })
   })
   expect(await court).toEqual(['frappe tourelle'])
   // Un mur dans la longueur, une porte que la barricade ferme, le passage au bout.

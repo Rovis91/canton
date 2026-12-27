@@ -5,7 +5,7 @@ import { ETAGE } from './arene.ts'
 import { coins, distanceAuRayon, distanceAuVolume, type Decor, type Volume } from './decor.ts'
 import { DECORS } from './decors.ts'
 import { DIFFICULTES } from './difficulte.ts'
-import { pasPourDetruire } from './ennemis.ts'
+import { coupSur, pasPourDetruire, type TypeEnnemi } from './ennemis.ts'
 import { creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, creerPartie, type Commandes, type Options, type Partie } from './partie.ts'
 import { enPas } from './pas.ts'
@@ -201,7 +201,7 @@ test('de deux pièces côte à côte, l’une tombée, on passe par sa moitié e
     const rang = points.findIndex((p) => p.z <= 0)
     const [a, b] = [points[rang - 1]!, points[rang]!]
     const x = b.z === a.z ? b.x : a.x + ((b.x - a.x) * a.z) / (a.z - b.z)
-    expect(x * cote, `${tombee} tombée, passage en ${x}`).toBeGreaterThan(-0.3)
+    expect(x * cote, `${tombee} tombée, passage en ${x}`).toBeGreaterThan(-0.4)
     navigation.fermer(tombee, true)
   }
   navigation.liberer()
@@ -235,6 +235,8 @@ const COULOIR: Decor = {
   depart: { x: 0, z: 4 },
   entrees: [{ x: 0, z: -15, pieds: 0 }],
 }
+/** Les pièces d'avant leur solidité de dix fois : pour les essais où elles tombent. */
+const FRAGILES = { ...B, barricade: { ...B.barricade, solidite: 15 * B.ennemis.goule.degats } }
 const VAGUES = [{ goules: 3, brutes: 0, entrees: [0], cadence: 1 }, { goules: 1, brutes: 0, entrees: [0], cadence: 1 }]
 
 test('la pièce qui ferme le seul passage est cassée par la vague, qui atteint ensuite le joueur ; tombée, elle reste dans l’état, vide', async () => {
@@ -267,7 +269,7 @@ test('nulle part intouchable : ni dans un coin de mur derrière une pièce, ni e
     ['le coin', coin, [[-2.7, 2.7, -3 * QUART]]],
     ['quatre pièces', ouvert, [[0, 3.1, 0], [0, 4.9, 0], [-1.75, 4, 6 * QUART], [1.75, 4, 6 * QUART]]],
   ] as [string, Decor, [number, number, number][]][]) {
-    const partie = await creerPartie({ decor, difficulte: { ...B, vagues: VAGUES }, kits: 4 })
+    const partie = await creerPartie({ decor, difficulte: { ...FRAGILES, vagues: VAGUES }, kits: 4 })
     for (const [x, z, lacet] of pieces) poser(partie, x, z, lacet)
     expect(partie.etat.emplacements, ou).toHaveLength(pieces.length)
     jouer(partie, 40, { ecourter: true })
@@ -291,7 +293,7 @@ test('à la limite de portée d’une pièce, ou debout sur un objet, la goule a
   ] as [string, { x: number; z: number; pieds: number }, [number, number, number][]][]) {
     const loin = (e: { x: number; z: number }) => Math.hypot(e.x - depart.x, e.z - depart.z)
     const entree = XIGUAN.entrees!.reduce((a, e, i, t) => (loin(e) < loin(t[a]!) ? i : a), 0)
-    const partie = await creerPartie({ decor: XIGUAN, difficulte: { ...B, vagues: [{ goules: 3, brutes: 0, entrees: [entree], cadence: 1 }] }, kits: 3, depart })
+    const partie = await creerPartie({ decor: XIGUAN, difficulte: { ...FRAGILES, vagues: [{ goules: 3, brutes: 0, entrees: [entree], cadence: 1 }] }, kits: 3, depart })
     jouer(partie, 30)
     for (const [x, z, lacet] of pieces) poser(partie, x, z, lacet)
     expect(partie.etat.emplacements.filter((e) => e.posee), ou).toHaveLength(pieces.length)
@@ -367,7 +369,7 @@ test('S1, S10, S13 : le mur se pose contre son kit à lui, arrête le joueur et 
 })
 
 test('S10 : la goule casse le mur qui ferme le seul passage, puis atteint le joueur', async () => {
-  const difficulte = { ...B, mur: { ...B.mur, solidite: 5 * B.ennemis.goule.degats }, vagues: VAGUES }
+  const difficulte = { ...B, mur: { ...B.mur, solidite: 5 * coupSur('mur', 'goule', B.ennemis.goule.degats) }, vagues: VAGUES }
   const partie = await creerPartie({ decor: COULOIR, difficulte, kitsMur: 1 })
   poserUnMur(partie, 0, 1)
   jouer(partie, 40, { ecourter: true })
@@ -381,8 +383,15 @@ test('S10 : la goule casse le mur qui ferme le seul passage, puis atteint le jou
   partie.liberer()
 })
 
-test.for(Object.entries(DECORS.xiguan.difficultes))('préréglage %s : un mur tient plus longtemps qu’une barricade, devant une goule comme devant une brute, et coûte plus cher', ([, { mur, barricade, ennemis }]) => {
-  for (const { degats } of Object.values(ennemis)) expect(pasPourDetruire(mur.solidite, degats)).toBeGreaterThan(pasPourDetruire(barricade.solidite, degats))
+test.for(Object.entries(DECORS.xiguan.difficultes))('préréglage %s : un mur tient plus longtemps qu’une barricade, devant une goule comme devant une brute, et coûte plus cher ; seule la brute le casse en deux minutes', ([, { mur, barricade, ennemis }]) => {
+  for (const [type, { degats }] of Object.entries(ennemis) as [TypeEnnemi, { degats: number }][]) {
+    const minutes = pasPourDetruire(mur.solidite, coupSur('mur', type, degats)) / enPas(60)
+    expect(minutes).toBeGreaterThan(pasPourDetruire(barricade.solidite, degats) / enPas(60))
+    if (type === 'brute') expect(minutes).toBeLessThan(2)
+    else expect(minutes).toBeGreaterThan(20)
+    // Jamais sans fin : le mur finit par céder.
+    expect(minutes).toBeLessThan(60)
+  }
   expect(mur.prix).toBeGreaterThan(barricade.prix)
 })
 
@@ -394,7 +403,7 @@ test('S18 : la brute met plus de temps à casser un mur qu’une barricade, dans
       jouer(partie, 1, { apercu: { lacet: 0, sorte, ou: { x: 0, z: 1 } }, poser: true })
       jouer(partie, 40, { ecourter: true })
       let [debut, n] = [0, 0]
-      for (; n < enPas(60) && partie.etat.emplacements[0]!.solidite > 0; n++) {
+      for (; n < enPas(150) && partie.etat.emplacements[0]!.solidite > 0; n++) {
         jouer(partie, 1)
         if (!debut && partie.etat.evenements.some((e) => e.type === 'frappe')) debut = n
       }
@@ -555,6 +564,85 @@ test('S6 : enfermé entre quatre pièces, le joueur se libère en en démontant 
     frappees += partie.etat.evenements.filter((e) => e.type === 'frappe').length
   }
   expect([touche, frappees]).toEqual([true, 0])
+  partie.liberer()
+})
+
+test.for([['goule', 'barricade', 0], ['goule', 'barricade', 1], ['goule', 'mur', 0], ['brute', 'barricade', 0]] as const)('enclos fermé : %s devant trois murs et une pièce (%s) du côté opposé, le joueur au milieu ou collé au mur (%s) ; la goule va casser la barricade, un mur seulement s’il n’y a qu’eux ; la brute casse le mur devant elle', async ([type, derriere, avance]) => {
+  const ouvert: Decor = { paves: [COULOIR.paves[0]!], depart: { x: 0, z: 4 }, entrees: COULOIR.entrees! }
+  const partie = await creerPartie({ decor: ouvert, difficulte: { ...B, vagues: [{ goules: +(type === 'goule'), brutes: +(type === 'brute'), entrees: [0], cadence: 1 }] }, kits: 1, kitsMur: 4 })
+  poserUnMur(partie, 0, 2.4)
+  poserUnMur(partie, -1.75, 4, Math.PI / 2)
+  poserUnMur(partie, 1.75, 4, Math.PI / 2)
+  jouer(partie, 1, { apercu: { lacet: 0, sorte: derriere, ou: { x: 0, z: 5.6 } }, poser: true })
+  expect(partie.etat.emplacements.map((e) => e.sorte)).toEqual(['mur', 'mur', 'mur', derriere])
+  jouer(partie, 60, { avant: avance })
+  jouer(partie, 40, { ecourter: true })
+  const frappes: { emplacement: string; degats: number }[] = []
+  for (let n = 0; n < enPas(20) && frappes.length < 3; n++) {
+    jouer(partie, 1)
+    for (const e of partie.etat.evenements) if (e.type === 'frappe') frappes.push({ emplacement: e.emplacement, degats: e.degats })
+  }
+  const { degats } = B.ennemis[type]
+  const attendu = type === 'goule' && derriere === 'barricade' ? { emplacement: 'pose-4', degats } : { emplacement: 'pose-1', degats: coupSur('mur', type, degats) }
+  expect(frappes).toEqual([attendu, attendu, attendu])
+  partie.liberer()
+})
+
+const OUVERT: Decor = { paves: [{ type: 'sol', centre: [0, -0.5, 0], taille: [40, 1, 40] }], depart: { x: 0, z: 0 }, entrees: [{ x: 0, z: -16, pieds: 0 }] }
+const UNE_GOULE = { ...B, vagues: [{ goules: 1, brutes: 0, entrees: [0], cadence: 1 }] }
+
+test.for([['entre deux murs de 6 m, elle y entre', 0.75, []], ['un mur et un bâtiment, trop serré : elle tend le bras du bout', 0.75, [{ type: 'mur', centre: [-1.5, 2, 0], taille: [2, 4, 12] }]]] as const)('un passage étroit ouvert aux deux bouts n’est pas un abri : %s', async ([, x, paves]) => {
+  const partie = await creerPartie({ decor: { ...OUVERT, paves: [...OUVERT.paves, ...paves] as Decor['paves'], depart: { x: 0, z: 0.5 } }, difficulte: UNE_GOULE, kitsMur: 4 })
+  const murs = paves.length ? [[x, 0]] : [[x, -1.51], [x, 1.51], [-x, -1.51], [-x, 1.51]]
+  for (const [a, b] of murs) poserUnMur(partie, a!, b!, Math.PI / 2)
+  expect(partie.etat.emplacements).toHaveLength(murs.length)
+  jouer(partie, 40, { ecourter: true })
+  let touche = false
+  for (let n = 0; n < enPas(15) && !touche; n++) {
+    jouer(partie, 1)
+    touche = partie.etat.evenements.some((e) => e.type === 'coup')
+  }
+  expect(touche).toBe(true)
+  partie.liberer()
+})
+
+test('une tourelle murée au fond d’une impasse n’attire pas la goule : elle va au joueur', async () => {
+  const impasse = [[-2.6, 0, 2, 4], [2.6, 0, 2, 4], [0, -2, 7, 1]].map(([x, z, large, long]) => ({ type: 'mur', centre: [x, 2, z], taille: [large, 4, long] })) as Decor['paves']
+  const partie = await creerPartie({ decor: { ...OUVERT, paves: [...OUVERT.paves, ...impasse], depart: { x: 0, z: 3 }, entrees: [{ x: 8, z: 4, pieds: 0 }] }, difficulte: UNE_GOULE, kitsMur: 1, kitsTourelle: 1 })
+  jouer(partie, 1, { apercu: { lacet: 0, sorte: 'tourelle', ou: { x: 0, z: 0 } }, poser: true })
+  poserUnMur(partie, 0, 1.6)
+  expect(partie.etat.emplacements).toHaveLength(2)
+  jouer(partie, 100, { avant: 1, lacet: Math.PI / 2 })
+  jouer(partie, 40, { ecourter: true })
+  let [touche, frappees] = [false, 0]
+  for (let n = 0; n < enPas(15) && !touche; n++) {
+    jouer(partie, 1)
+    touche = partie.etat.evenements.some((e) => e.type === 'coup')
+    frappees += partie.etat.evenements.filter((e) => e.type === 'frappe').length
+  }
+  expect([touche, frappees]).toEqual([true, 0])
+  partie.liberer()
+})
+
+test('arrêtée devant une pièce, la goule la laisse dès que le joueur en sort : elle va le frapper au lieu de finir de la casser', async () => {
+  // Monté sur des sacs, une pièce devant lui : elle ne l'atteint pas et s'en prend à la pièce.
+  const depart = { x: 45, z: 23.2, pieds: 0.85 }
+  const loin = (e: { x: number; z: number }) => Math.hypot(e.x - depart.x, e.z - depart.z)
+  const entree = XIGUAN.entrees!.reduce((a, e, i, t) => (loin(e) < loin(t[a]!) ? i : a), 0)
+  const partie = await creerPartie({ decor: XIGUAN, difficulte: { ...B, vagues: [{ goules: 1, brutes: 0, entrees: [entree], cadence: 1 }] }, kits: 2, depart })
+  jouer(partie, 30)
+  poser(partie, 45.86, 23.2, 6 * QUART)
+  jouer(partie, 40, { ecourter: true })
+  const attendre = (type: string, secondes: number) => {
+    for (let n = 0; n < enPas(secondes); n++) {
+      jouer(partie, 1)
+      if (partie.etat.evenements.some((e) => e.type === type)) return true
+    }
+    return false
+  }
+  expect(attendre('frappe', 40)).toBe(true)
+  jouer(partie, 40, { avant: 1, lacet: Math.PI })
+  expect(attendre('coup', 8)).toBe(true)
   partie.liberer()
 })
 

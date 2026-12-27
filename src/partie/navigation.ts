@@ -45,6 +45,8 @@ const ETAPE = 20
 const LOIN = 30
 const PAS_DE_ROUTE = 30
 const MAX_SURFACES = 62
+/** Ce que coûte un mètre dans un mur à qui l'évite : plus que tout détour du quartier. */
+const COUT_D_UN_MUR = 1000
 
 export interface Point {
   x: number
@@ -74,8 +76,9 @@ export interface Navigation {
   /**
    * Refait le maillage avec les barricades posées par le joueur, en plus des surfaces du décor : environ 0,15 s dans le quartier.
    * Les ennemis en jeu passent au nouveau plan, là où ils sont, ou au point ouvert le plus proche. Elles sont fermées aussitôt ; `fermer` les rouvre ensuite par leur nom.
+   * `murs` : les noms de celles qu'une percée peut éviter.
    */
-  refaire(posees: Record<string, Volume>): void
+  refaire(posees: Record<string, Volume>, murs?: string[]): void
   /**
    * Longueur du plus court chemin entre deux points, ou null s'il n'y en a pas de complet.
    * Le détour évite les surfaces fermées ; à travers, elles comptent comme ouvertes.
@@ -88,8 +91,9 @@ export interface Navigation {
    * l'ordre, et le point où il entre dans la première, reculé de 0,3 m ; null s'il n'y a pas de chemin complet.
    * `arrivee` : le but lui-même est dans une surface fermée, et voici le point ouvert le plus proche, où finit le détour (null
    * s'il n'y en a pas). Il peut être de l'autre côté d'un mur ou de la barricade : à l'appelant de voir s'il lui convient.
+   * `eviteLesMurs` : elle ne traverse un mur que si aucun autre chemin n'existe, à travers les barricades compris.
    */
-  percee(de: Point, vers: Point): { longueur: number; fermees: string[]; attaque: Point | null; arrivee?: Point | null } | null
+  percee(de: Point, vers: Point, eviteLesMurs?: boolean): { longueur: number; fermees: string[]; attaque: Point | null; arrivee?: Point | null } | null
   /** Le point du maillage le plus proche de cet endroit, hors des surfaces fermées sauf `aTravers`, cherché dans cette demi-boîte ; null s'il n'y en a pas. */
   sol(ou: Point, demiBoite: Point, aTravers?: boolean): Point | null
   /** Le centre de chaque polygone du maillage hors des surfaces fermées, pour vérifier le graphe d'un décor. */
@@ -191,9 +195,10 @@ function generer(paves: Pave[], surfaces: Boite[], posees: Volume[] = [], bois: 
   exiger(buildCompactHeightfield(ctx, rc.walkableHeight, rc.walkableClimb, champ, compact), 'champ compact')
   exiger(erodeWalkableArea(ctx, rc.walkableRadius, compact), 'érosion')
   for (const [i, { min, max }] of surfaces.entries()) markBoxArea(ctx, min, max, i + 1, compact)
-  // Une barricade posée se ferme jusqu'où le centre d'une brute peut l'approcher, sur ses quatre côtés ; puis chacune reprend son bois
+  // Une pièce posée se ferme jusqu'où le centre d'une goule peut l'approcher, sur ses quatre côtés : fermée pour la brute, plus large
+  // qu'elle, elle laisserait entre deux murs un couloir où le joueur entre et pas les goules. Puis chacune reprend son bois
   // aux abords de sa voisine, et une cloison ou un tas du décor le sien : l'une tombée, on ne passe pas à travers l'autre.
-  // shortcut: un ennemi mord encore de 30 cm sur le bout de la voisine, marquer chaque pièce sur sa propre couche si cela se voit.
+  // shortcut: un ennemi mord encore de 35 cm sur le bout de la voisine, marquer chaque pièce sur sa propre couche si cela se voit.
   const marquer = (volume: Volume, marge: number, aire: number) => {
     const sol = volume.centre[1] - volume.taille[1] / 2
     const tour = new FloatArray()
@@ -202,7 +207,7 @@ function generer(paves: Pave[], surfaces: Boite[], posees: Volume[] = [], bois: 
     markConvexPolyArea(ctx, tour, 4, sol - 0.5, sol + 1.2, aire, compact)
     tour.destroy()
   }
-  for (const marge of [RAYON_LARGE, CELLULE]) for (const [i, volume] of posees.entries()) marquer(volume, marge, surfaces.length + i + 1)
+  for (const marge of [RAYON_ETROIT, CELLULE]) for (const [i, volume] of posees.entries()) marquer(volume, marge, surfaces.length + i + 1)
   if (posees.length) for (const [i, volume] of bois.entries()) if (volume) marquer(volume, CELLULE, i + 1)
   exiger(buildDistanceField(ctx, compact), 'distances')
   exiger(buildRegions(ctx, compact, rc.borderSize, rc.minRegionArea, rc.mergeRegionArea), 'régions')
@@ -305,6 +310,9 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
   const fermees = new Set<string>()
   /** Les surfaces que `fermer` connaît : celles du décor, puis les barricades posées. */
   let posees: string[] = []
+  let murs: string[] = []
+  /** Traverse les surfaces fermées comme le filtre par défaut, les murs en dernier. */
+  const sansMur = new QueryFilter()
   // Les drapeaux vivent dans le maillage, gardé d'une partie à l'autre et commun aux parties d'un même décor ; les surfaces
   // fermées, elles, sont propres à chaque partie. Avant de lire le maillage, chaque navigation y inscrit donc les siennes si
   // une autre y a écrit depuis : une partie neuve repart de surfaces ouvertes, sinon elle ne se rejoue pas à l'identique
@@ -339,9 +347,8 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
    * Le plus court chemin entre deux points : sa longueur et ses points, un à chaque changement de surface, chacun avec la
    * surface marquée où l'on entre à ce point. null s'il n'y en a pas de complet.
    */
-  const trajet = (de: Point, vers: Point, aTravers: boolean) => {
+  const trajet = (de: Point, vers: Point, filter: QueryFilter) => {
     inscrire()
-    const filter = aTravers ? requete.defaultFilter : detour
     const depart = requete.findNearestPoly(de, { filter, halfExtents: BOITE })
     const arrivee = requete.findNearestPoly(vers, { filter, halfExtents: BOITE })
     if (!depart.nearestRef || !arrivee.nearestRef) return null
@@ -435,7 +442,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
           // l'agent vise le point de cette route qui est à `ETAPE` devant lui.
           if (vu !== changements || tour - route >= PAS_DE_ROUTE) {
             route = tour
-            const entier = trajet(agent.position(), { x: cx, y: cy, z: cz }, false)
+            const entier = trajet(agent.position(), { x: cx, y: cy, z: cz }, detour)
             const etape = entier && entier.longueur > LOIN ? surLeMaillage(...aLaDistance(entier.points, ETAPE)) : null
             if (etape) {
               oublier()
@@ -519,11 +526,12 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
       partage.inscrites = undefined
       changements++
     },
-    refaire(volumes) {
+    refaire(volumes, mursPoses = []) {
       const entrer = [...vivants].map((passer) => passer())
       liberer()
       for (const nom of posees) fermees.delete(nom)
       posees = Object.keys(volumes)
+      murs = mursPoses
       for (const nom of posees) fermees.add(nom)
       partage = posees.length ? mailler(decor, volumes) : maillages.get(decor)!
       ;({ maillage, requete, detour, polygones } = partage)
@@ -533,23 +541,42 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
       changements++
       for (const e of entrer) e()
     },
-    chemin: (de, vers, aTravers = false) => trajet(de, vers, aTravers)?.longueur ?? null,
-    trajet: (de, vers) => trajet(de, vers, false)?.points ?? null,
-    percee(de, vers) {
-      const direct = trajet(de, vers, true)
+    chemin: (de, vers, aTravers = false) => trajet(de, vers, aTravers ? requete.defaultFilter : detour)?.longueur ?? null,
+    trajet: (de, vers) => trajet(de, vers, detour)?.points ?? null,
+    percee(de, vers, eviteLesMurs = false) {
+      inscrire()
+      const la = surfaceDe.get(requete.findNearestPoly(vers, { filter: requete.defaultFilter, halfExtents: BOITE }).nearestRef)
+      const arrivee = la !== undefined && fermees.has(la) ? surLeMaillage(vers.x, vers.y, vers.z) : undefined
+      const mur = (nom: string) => murs.includes(nom) && fermees.has(nom)
+      const traverser = (but: Point, filtre: QueryFilter) => {
+        const direct = trajet(de, but, filtre)
+        return direct && { ...direct, traversees: [...new Set(direct.points.flatMap((p) => (p.surface && fermees.has(p.surface) ? [p.surface] : [])))] }
+      }
+      let direct: ReturnType<typeof traverser> = null
+      if (eviteLesMurs && murs.some(mur)) {
+        // Les aires des pièces posées suivent celles du décor (`mailler`).
+        const rang = Object.keys(decor.surfaces ?? {}).length + 1
+        for (const [i, nom] of posees.entries()) sansMur.setAreaCost(rang + i, mur(nom) ? COUT_D_UN_MUR : 1)
+        // Le joueur collé à un mur est dans sa surface : c'est le point ouvert à côté de lui qu'on cherche à atteindre.
+        direct = traverser(la !== undefined && mur(la) && arrivee ? arrivee : vers, sansMur)
+        // Que des murs : autant prendre au plus court.
+        if (direct?.traversees.some(mur)) direct = null
+      }
+      direct ??= traverser(vers, requete.defaultFilter)
       if (!direct) return null
-      const { longueur, points } = direct
-      const traversees = [...new Set(points.flatMap((p) => (p.surface && fermees.has(p.surface) ? [p.surface] : [])))]
+      const { longueur, points, traversees } = direct
       // Le point où le chemin entre dans la première surface fermée, reculé de 0,3 m vers celui d'avant : hors de la surface.
       const i = points.findIndex((p) => p.surface === traversees[0])
       const entree = points[i]
       const avant = points[i - 1] ?? entree
       const recul = entree && avant ? 0.3 / (Math.hypot(avant.x - entree.x, avant.z - entree.z) || 1) : 0
       const attaque = traversees.length > 0 && entree && avant ? { x: entree.x + (avant.x - entree.x) * recul, y: entree.y, z: entree.z + (avant.z - entree.z) * recul } : null
-      const la = surfaceDe.get(requete.findNearestPoly(vers, { filter: requete.defaultFilter, halfExtents: BOITE }).nearestRef)
-      return { longueur, fermees: traversees, attaque, ...(la !== undefined && fermees.has(la) && { arrivee: surLeMaillage(vers.x, vers.y, vers.z) }) }
+      return { longueur, fermees: traversees, attaque, ...(arrivee !== undefined && { arrivee }) }
     },
     polygones: () => polygones.filter((p) => !p.surface || !fermees.has(p.surface)).map((p) => p.centre),
-    liberer,
+    liberer() {
+      liberer()
+      Raw.destroy(sansMur.raw)
+    },
   }
 }

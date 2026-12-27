@@ -16,4 +16,3 @@ Relues avec le porteur à chaque fin d'étape. Une idée acceptée passe au cahi
 | 2026-12-27 | **Les ennemis sautent des étages** plutôt que de redescendre par les escaliers. | Porteur, après sa partie sur main |
 | 2026-12-27 | **Bunny hop** : enchaîner les sauts pour garder sa vitesse. | Porteur, après sa partie sur main |
 | 2026-12-27 | **Des mines.** | Porteur, après sa partie sur main |
-| 2026-12-27 | **Barricades** : gardées (« au pire il sert à rien », utiles pour combler un passage), avec **dix fois plus de vie** : « les barricades, elles se cassent en 2 secondes », cher pour ce que ça tient. | Porteur, après sa partie sur main |

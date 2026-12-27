@@ -15,15 +15,18 @@ import { FACTEUR, MESURES, distanceTete, teteSupposee, zoneDuCorps, type Tetes, 
  * par la spec ; le reste est valeur de sensation :
  * vitesse en m/s (la goule à 4 m/s est le choix du porteur, DECISIONS.md du 2026-12-24 ; la sprinteuse, plus vite que lui quand il marche,
  * se sème « en courant », même pressée par `HATE` : jamais 7,3 ou plus, 2026-12-26), puis les deux portées, mesurées au sol
- * du bord de l'ennemi au centre du joueur : celle où il donne le signal, celle où son coup porte. Points de vie et dégâts
+ * du bord de l'ennemi au centre du joueur : celle où il donne le signal, celle où son coup porte. `contreUnMur` : la part de son coup
+ * qu'un mur plein reçoit (porteur, 2026-12-27 : « quasi indestructibles, sauf pour certains types d'ennemis »). Points de vie et dégâts
  * dépendent du préréglage de difficulté : difficulte.ts.
  */
 export const TYPES = {
-  goule: { ...GABARITS.goule, vitesse: 4, portee: 1.2, frappe: 1.6 },
-  brute: { ...GABARITS.brute, vitesse: 2.5, portee: 1.2, frappe: 1.6 },
-  sprinteuse: { ...GABARITS.sprinteuse, vitesse: 7, portee: 1.2, frappe: 1.6 },
+  goule: { ...GABARITS.goule, vitesse: 4, portee: 1.2, frappe: 1.6, contreUnMur: 0.1 },
+  brute: { ...GABARITS.brute, vitesse: 2.5, portee: 1.2, frappe: 1.6, contreUnMur: 1 },
+  sprinteuse: { ...GABARITS.sprinteuse, vitesse: 7, portee: 1.2, frappe: 1.6, contreUnMur: 0.1 },
 }
 export type TypeEnnemi = keyof typeof TYPES
+/** Ce que le coup d'un ennemi de ce type retire à une pièce de cette sorte. */
+export const coupSur = (sorte: SorteDePiece | undefined, type: TypeEnnemi, degats: number) => degats * (sorte === 'mur' ? TYPES[type].contreUnMur : 1)
 /**
  * Quand il ne reste que ce nombre d'ennemis dans la vague, ils vont tant de fois plus vite : 6 m/s pour une goule, l'allure du joueur qui
  * marche, loin de son sprint (11 m/s). Valeurs de sensation, réglées par la simulation.
@@ -47,8 +50,12 @@ const SUR_LE_SOL = { x: 1, y: 0.5, z: 1 }
 const RECHERCHE = { plan: 4, dessous: 5, dessus: 2.5, maille: 0.5 }
 /** Un ennemi bloqué casse une barricade debout à moins de cette distance du joueur : celle qui peut l'en séparer. */
 const AUTOUR_DU_JOUEUR = 4
+/** Le joueur qui s'est déplacé de plus que cela, un ennemi buté compare de nouveau. */
+const BOUGE = 1.5
 /** Le joueur collé à une pièce : à moins de cet écart entre le détour et la percée, la brute est du même côté que lui. */
 const MEME_COTE = 1
+/** Le joueur dans un passage trop étroit pour eux : d'aussi loin, le bras de tous les types l'atteint encore. Plus loin, ils cassent. */
+const AU_BOUT_DU_PASSAGE = 3
 /** Le point se rejuge quand le joueur a bougé de cette distance, et au moins deux fois par seconde : une barricade a pu fermer son sol. */
 const REJUGER = { distance: 0.1, pas: 30 }
 
@@ -305,8 +312,8 @@ interface Ennemi {
   pasSurPlace: number
   /** Détour ou destruction : la barricade qu'il a choisi de casser et le point d'où il la frappe ; null, il va au joueur. */
   cible: { barricade: string; attaque: Point } | null
-  /** Bloqué, il casse sa cible jusqu'à ce qu'elle tombe, sans plus comparer le détour. */
-  bute: boolean
+  /** Bloqué, il casse sa cible sans plus comparer le détour, tant que le joueur reste où il était alors ; null : pas bloqué. */
+  bute: { x: number; z: number } | null
   /** Pas avant sa prochaine comparaison du détour et de la percée. */
   decision: number
   /** Ce qu'il attaque à ce pas : une barricade par son nom, le joueur (null), ou rien (undefined). */
@@ -366,7 +373,9 @@ export function creerEnnemis(
     const ici = point(quitte)
     // Le sol au pied d'une barricade debout, fermé aux ennemis, reste leur sol : `decider` dit s'ils l'y atteignent.
     const dessous = navigation.sol(ici, SUR_LE_SOL, true)
-    if (dessous && relie(dessous)) return void (auPlusPres = null)
+    const surLeSien = dessous !== null && relie(dessous)
+    // Sauf entre deux pièces, ou une pièce et un mur, trop serrées pour eux : rien d'ouvert à un mètre. D'un bout du passage, ils tendent le bras.
+    if (surLeSien && navigation.sol(ici, SUR_LE_SOL)) return void (auPlusPres = null)
     // Les points du sol des ennemis autour de lui, sur deux tranches de hauteur : son niveau, puis celui d'en dessous.
     const { plan, dessous: bas, dessus, maille } = RECHERCHE
     const tranches = [{ y: ici.y + (dessus - 1.5) / 2, demi: (dessus + 1.5) / 2 }, { y: ici.y - (bas + 1.5) / 2, demi: (bas - 1.5) / 2 }]
@@ -380,7 +389,7 @@ export function creerEnnemis(
         }
       }
     // Le plus proche d'où la tête d'un ennemi le voit : jamais un point derrière un mur. Sans aucun, la règle de E2 reste seule.
-    auPlusPres = candidats.sort((a, b) => a.distance - b.distance).find(({ p }) => teteLibre(p, quitte!) && relie(p))?.p ?? null
+    auPlusPres = candidats.sort((a, b) => a.distance - b.distance).find(({ p, distance }) => (!surLeSien || distance <= AU_BOUT_DU_PASSAGE) && teteLibre(p, quitte!) && relie(p))?.p ?? null
   }
 
   /** Le sol à un mètre de cette pièce, d'abord du côté de `depuis`, puis tout autour : le plus proche peut être un trou entre deux pièces. */
@@ -420,8 +429,10 @@ export function creerEnnemis(
     for (const { nom, sorte } of debout.values()) {
       if (sorte !== 'tourelle') continue
       for (const attaque of abordsDeLaTourelle(emplacements[nom]!, p.corps)) {
-        const percee = navigation.percee(point(p.corps), attaque)
+        const percee = navigation.percee(point(p.corps), attaque, true)
         if (!percee) continue
+        // Murée, elle ne les attire pas : ils passeraient la vague sur le mur, le dos au joueur.
+        if (percee.fermees.some((ferme) => debout.get(ferme)?.sorte === 'mur')) break
         if (percee.longueur < limite) {
           limite = percee.longueur
           const [premiere] = percee.fermees
@@ -439,7 +450,7 @@ export function creerEnnemis(
   }
   /** Les secondes que met cet ennemi, seul, à prendre ce chemin en cassant ce qui le ferme. */
   const tempsDeLaPercee = (p: Ennemi, { longueur, fermees }: { longueur: number; fermees: string[] }, debout: Map<string, Barricade>) =>
-    fermees.reduce((temps, nom) => temps + pasPourDetruire(debout.get(nom)?.solidite ?? 0, degats[p.type]) * PAS, longueur / TYPES[p.type].vitesse)
+    fermees.reduce((temps, nom) => temps + pasPourDetruire(debout.get(nom)?.solidite ?? 0, coupSur(debout.get(nom)?.sorte, p.type, degats[p.type])) * PAS, longueur / TYPES[p.type].vitesse)
 
   /**
    * Détour ou destruction (spec E2) : le détour, où toute barricade debout est infranchissable, contre la percée, le plus court
@@ -447,15 +458,16 @@ export function creerEnnemis(
    * détour ; sans détour, il casse. Le joueur collé à une barricade, le détour finit au point ouvert le plus proche de lui : il ne
    * compte que si l'ennemi l'y touche, sinon une barricade en travers d'un coin rendrait le joueur intouchable. Sans chemin du
    * tout (joueur en l'air, hors du maillage), il garde sa dernière cible.
+   * Un mur ne se perce qu'en dernier : tant qu'une barricade ferme un autre passage, si loin soit-il, c'est elle que casse la goule.
    * La brute ne compare pas (spec #68, S18) : elle prend la percée et casse tout ce qu'elle y trouve. Une seule exception : le joueur collé à
    * une pièce, du même côté qu'elle, qui l'atteint donc sans rien traverser.
    */
   function decider(p: Ennemi, joueur: Corps, debout: Map<string, Barricade>) {
-    if (p.bute && p.cible && debout.has(p.cible.barricade) && autour(p.cible.barricade, joueur)) return
-    p.bute = false
+    if (p.bute && Math.hypot(joueur.x - p.bute.x, joueur.z - p.bute.z) < BOUGE && p.cible && debout.has(p.cible.barricade) && autour(p.cible.barricade, joueur)) return
+    p.bute = null
     // Le joueur hors de leur sol, c'est au point au plus près qu'ils vont.
     if (auPlusPres) joueur = { x: auPlusPres.x, z: auPlusPres.z, pieds: auPlusPres.y }
-    const percee = navigation.percee(point(p.corps), point(joueur))
+    const percee = navigation.percee(point(p.corps), point(joueur), TYPES[p.type].contreUnMur < 1)
     if (!percee) return
     // Une tourelle plus près de lui que le joueur, en marchant (S14) : il s'en prend à elle. La brute ne se détourne pas.
     const tourelle = p.type === 'brute' ? null : versUneTourelle(p, percee.longueur, debout)
@@ -480,11 +492,12 @@ export function creerEnnemis(
    * rejoindre. Le détour ou la percée peuvent finir à quelques centimètres de la portée, ou manquer : il ne reste pas planté là.
    */
   function buter(p: Ennemi, joueur: Corps, debout: Map<string, Barricade>): boolean {
-    const proches = [...debout.keys()].filter((nom) => autour(nom, joueur)).sort((a, b) => distanceAuVolume(p.corps, emplacements[a]!) - distanceAuVolume(p.corps, emplacements[b]!))
+    const dure = (nom: string) => +(debout.get(nom)!.sorte === 'mur' && TYPES[p.type].contreUnMur < 1)
+    const proches = [...debout.keys()].filter((nom) => autour(nom, joueur)).sort((a, b) => dure(a) - dure(b) || distanceAuVolume(p.corps, emplacements[a]!) - distanceAuVolume(p.corps, emplacements[b]!))
     for (const barricade of proches)
       for (const attaque of abords(emplacements[barricade]!, p.corps, p.corps.pieds)) {
         if (navigation.chemin(point(p.corps), attaque) === null) continue
-        ;[p.cible, p.bute] = [{ barricade, attaque }, true]
+        ;[p.cible, p.bute] = [{ barricade, attaque }, { x: joueur.x, z: joueur.z }]
         return true
       }
     return false
@@ -581,7 +594,7 @@ export function creerEnnemis(
     ajouter(type: TypeEnnemi, ou: Omit<Depart, 'type'>, vie: number) {
       const { rayon, vitesse, hauteur } = TYPES[type]
       const agent = navigation.ajouter(ou.x, ou.pieds ?? 0, ou.z, rayon, vitesse, hauteur)
-      const p: Ennemi = { id: apparus++, type, agent, corps: { x: 0, z: 0, pieds: 0 }, vie, cap: 0, signal: 0, signalSur: null, allonge: false, repos: 0, marque: 0, repere: { x: 0, z: 0 }, pasSurPlace: 0, cible: null, bute: false, decision: 0, but: null }
+      const p: Ennemi = { id: apparus++, type, agent, corps: { x: 0, z: 0, pieds: 0 }, vie, cap: 0, signal: 0, signalSur: null, allonge: false, repos: 0, marque: 0, repere: { x: 0, z: 0 }, pasSurPlace: 0, cible: null, bute: null, decision: 0, but: null }
       lire(p)
       p.repere = { x: p.corps.x, z: p.corps.z }
       horde.push(p)
@@ -755,7 +768,7 @@ export function creerEnnemis(
         if (pas - derniere < PAS_REPLACEMENT && cibles.some((c) => c && navigation.chemin(point(p.corps), c) !== null)) continue
         // Une barricade le retient peut-être : il la casse. Déjà buté et toujours bloqué, il repart.
         if (!p.bute && buter(p, joueur, debout)) continue
-        p.bute = false
+        p.bute = null
         // Il repart de l'entrée la plus éloignée du joueur parmi celles qu'il ne voit pas, à une place libre ou, si elle est
         // encombrée, en son centre.
         const entree = horsDeVue(joueur)

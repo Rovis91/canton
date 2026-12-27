@@ -39,7 +39,7 @@ export interface Difficulte {
    * les secondes de touche tenue pour la poser ou la réparer, et la part du prix que coûte une réparation.
    */
   barricade: { prix: number; solidite: number; pose: number; partReparation: number }
-  /** Le mur plein du quartier : son prix et sa solidité, toujours plus grande que celle d'une barricade (porteur, 2026-12-26 : la brute le casse « plus lentement »). */
+  /** Le mur plein du quartier : son prix et sa solidité, toujours plus grande que celle d'une barricade (porteur, 2026-12-26 : la brute le casse « plus lentement »). Les autres ne l'entament presque pas : `contreUnMur`, ennemis.ts. */
   mur: { prix: number; solidite: number }
   /** La tourelle : son prix, sa solidité, jusqu'où elle vise (m, de son axe au buste d'un ennemi), les secondes entre deux tirs, et ce qu'une balle retire, tête comprise. */
   tourelle: { prix: number; solidite: number; portee: number; delai: number; degats: number }
@@ -89,8 +89,8 @@ export const DIFFICULTES = {
     argentDeDepart: 150,
     prix: { chasse: 450, assaut: 900, munitions: 50, soins: 80, armure: 120, mainsSures: 600, cuirEpais: 1200, bricoleur: 550, grenades: 60 },
     chanceMunitions: 0.2,
-    barricade: { prix: 80, solidite: 160, pose: 1.5, partReparation: 0.5 },
-    mur: { prix: 100, solidite: 400 },
+    barricade: { prix: 80, solidite: 1600, pose: 1.5, partReparation: 0.5 },
+    mur: { prix: 100, solidite: 2400 },
     tourelle: { prix: 300, solidite: 300, portee: 15, delai: 0.45, degats: 9 },
     ...COMMUN,
   },
@@ -114,8 +114,8 @@ export const DIFFICULTES = {
     argentDeDepart: 120,
     prix: { chasse: 500, assaut: 1000, munitions: 60, soins: 100, armure: 150, mainsSures: 700, cuirEpais: 1500, bricoleur: 600, grenades: 80 },
     chanceMunitions: 0.15,
-    barricade: { prix: 100, solidite: 180, pose: 1.5, partReparation: 0.5 },
-    mur: { prix: 120, solidite: 450 },
+    barricade: { prix: 100, solidite: 1800, pose: 1.5, partReparation: 0.5 },
+    mur: { prix: 120, solidite: 2700 },
     tourelle: { prix: 350, solidite: 240, portee: 14, delai: 0.5, degats: 8 },
     ...COMMUN,
   },
@@ -139,8 +139,8 @@ export const DIFFICULTES = {
     argentDeDepart: 100,
     prix: { chasse: 550, assaut: 1100, munitions: 70, soins: 120, armure: 180, mainsSures: 750, cuirEpais: 1400, bricoleur: 650, grenades: 100 },
     chanceMunitions: 0.1,
-    barricade: { prix: 100, solidite: 150, pose: 1.5, partReparation: 0.5 },
-    mur: { prix: 120, solidite: 375 },
+    barricade: { prix: 100, solidite: 1500, pose: 1.5, partReparation: 0.5 },
+    mur: { prix: 120, solidite: 2250 },
     tourelle: { prix: 400, solidite: 210, portee: 13, delai: 0.55, degats: 8 },
     ...COMMUN,
   },
