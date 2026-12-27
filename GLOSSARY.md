@@ -176,6 +176,8 @@ _Éviter_ : sprinter, coureuse
 
 **Pêcheur au filet** : la goule qui reste à distance et lance un filet qui ralentit (pas encore dans le jeu).
 
+**Boss** : l'ennemi unique de la dernière vague, le soldat aux braises (pas encore dans le jeu).
+
 **Horde** : les ennemis en jeu au même moment.
 _Éviter_ : foule
 
