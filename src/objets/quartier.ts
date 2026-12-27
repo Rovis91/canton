@@ -25,7 +25,7 @@ const PAS_REFLET = 14
 /** Le temps que la nouvelle photographie met à remplacer l'ancienne, en secondes : d'un coup, l'eau et le sol changeaient sous les yeux du porteur. */
 const FONDU_REFLET = 1.2
 
-/** Le réglage de l'image, lu à chaque image : `reduite` allège le lointain, la pluie, les reflets et les matières vues de biais pour une carte graphique lente. */
+/** Le réglage de l'image, lu à chaque image : `reduite` allège le lointain, la pluie, les reflets, la gravure et les matières vues de biais pour une carte graphique lente. */
 export const qualite = { reduite: false }
 
 const v = (p: readonly number[]) => new THREE.Vector3(...(p as Trio))
@@ -187,7 +187,9 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
     BOITE_AVANT.min.copy(min)
     BOITE_AVANT.max.copy(max)
     reglages.refletAvant.value = reglages.reflet.value
-    reglages.fonduReflet.value = reglages.reflet.value ? 0 : 1
+    // Après un saut (« Rejouer »), l'ancienne montre un autre bout du quartier : on ne la fond pas.
+    reglages.fonduReflet.value = reglages.reflet.value && BOITE_AVANT.oeil.distanceTo(photographe.position) < 2 * PAS_REFLET ? 0 : 1
+    if (reglages.fonduReflet.value) reglages.refletAvant.value = null
     oeil.copy(photographe.position)
     min.set(oeil.x - 18, -1.5, oeil.z - 18)
     max.set(oeil.x + 18, Math.max(13, oeil.y + 6), oeil.z + 18)
@@ -237,6 +239,7 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
       habitue = true
       pluie.visible = !qualite.reduite
       reglages.leger.value = qualite.reduite ? 1 : 0
+      reglages.gravure.value = qualite.reduite ? 0 : style.shader.gravure
       trier(oeil)
       const { fonduReflet } = reglages
       if (fonduReflet.value < 1 && (fonduReflet.value += dt / FONDU_REFLET) >= 1) finirFondu()

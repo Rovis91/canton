@@ -90,7 +90,7 @@ Les choix encore valables, par sujet, avec leur raison. Une décision remplacée
 | 2026-12-26 | Un fichier de réglages de style commun à tout ce qui se voit, tenu par la session des objets (`STYLE.md`) | « Le style des personnage vs des objets ne colle pas » ; « un fichier de token » pour « qu'on reste uniforme » |
 | 2026-12-26 | Pas de lampe torche | « oublie-la » |
 | 2026-12-26 | Les affiches dessinées par script sont retirées ; celles du jeu sont les images qu'il a générées, vieillies par script | « pas du tout dans le look de l'époque » |
-| 2026-12-26 | L'effet de gravure, en version légère, est dans le jeu bien qu'il dépasse parfois la limite d'images en retard ; à alléger ensuite. Adouci dans le noir le 2026-12-27 | « Garder la légère » ; « Mets-le quand même, on pourra faire des optimisations internes » ; « trop fort sur les texture sombre » |
+| 2026-12-26 | L'effet de gravure, en version légère, est dans le jeu bien qu'il dépasse parfois la limite d'images en retard ; coupé en image allégée. Adouci dans le noir le 2026-12-27 | « Garder la légère » ; « Mets-le quand même, on pourra faire des optimisations internes » ; « trop fort sur les texture sombre » |
 | 2026-12-26 | La lumière calculée d'avance ne traverse plus les barrières | « il faut trouver une solution » |
 
 ## Les goules

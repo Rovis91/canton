@@ -37,7 +37,7 @@ export const reglages = {
   lampe: { value: 0 },
   /** 1 : les matières vues de biais sont lues une fois au lieu de quatre, un peu plus floues (image allégée). */
   leger: { value: 0 },
-  /** Ce que reflètent l'eau et les dalles mouillées ; null pendant qu'on le photographie. */
+  /** Ce que reflètent l'eau et les dalles mouillées ; null jusqu'à la première photographie. */
   reflet: { value: null as THREE.CubeTexture | null },
   /** La photographie d'avant, le temps que la nouvelle la remplace : `fonduReflet` va de 0 à 1. Jamais celle où l'on est en train de dessiner. */
   refletAvant: { value: null as THREE.CubeTexture | null },

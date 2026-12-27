@@ -9,6 +9,7 @@ import { XIGUAN } from '../partie/xiguan.ts'
 import { NOMBRE } from './effets.ts'
 import { NOMBRE_BRULURES, NOMBRE_TRACES } from './traces.ts'
 import { reglages } from '../style/matiere.ts'
+import { qualite } from './quartier.ts'
 
 vi.mock('../style/images.ts', () => {
   const image = {}
@@ -261,4 +262,43 @@ test('une explosion marque le sol sans effacer le sang, neuf n’y laissent que 
   expect(marques()).toEqual([NOMBRE_BRULURES])
   for (let i = 0; i < 9; i++) exploser(0.3)
   expect(marques()).toEqual(Array.from({ length: NOMBRE_BRULURES + 1 }, (_, i) => i))
+}, 60_000)
+
+test('le reflet du sol se fond dans le suivant sans qu’on dessine dans une image lue ; loin d’un coup, il change net ; l’image allégée n’a ni reflet refait ni gravure', async () => {
+  const { camera, monter } = await monde()
+  let cible: THREE.WebGLRenderTarget | null = null
+  let [faces, fautes] = [0, 0]
+  const viser = vi.spyOn(moteur, 'setRenderTarget').mockImplementation((c) => void (cible = c as typeof cible))
+  const dessiner = vi.spyOn(moteur, 'render').mockImplementation(() => {
+    if (!cible || !(cible.texture as THREE.CubeTexture).isCubeTexture) return
+    faces++
+    if ([reglages.reflet.value, reglages.refletAvant.value].includes(cible.texture as THREE.CubeTexture)) fautes++
+  })
+  const module = await monter()
+  const aller = (x: number, images: number) => {
+    camera.position.set(x, 1.65, 12)
+    const fondus: number[] = []
+    for (let i = 0; i < images; i++) {
+      montrer(module, { ...depart, joueur: { ...depart.joueur, x, z: 12, pieds: 0 } }, 1)
+      fondus.push(reglages.fonduReflet.value)
+    }
+    return fondus
+  }
+  aller(40, 200)
+  faces = 0
+  const pres = aller(56, 200)
+  expect([faces, Math.min(...pres) < 0.1, pres.at(-1), reglages.refletAvant.value]).toEqual([6, true, 1, null])
+  aller(72, 20) // en plein fondu, on repart
+  aller(88, 200)
+  expect(faces).toBe(18)
+  expect([Math.min(...aller(40, 200)), faces]).toEqual([1, 24])
+  aller(110, 200)
+  qualite.reduite = true
+  aller(94, 200)
+  expect([faces, reglages.gravure.value]).toEqual([30, 0])
+  qualite.reduite = false
+  aller(94, 200)
+  expect([faces, reglages.gravure.value, fautes]).toEqual([36, 1, 0])
+  viser.mockRestore()
+  dessiner.mockRestore()
 }, 60_000)
