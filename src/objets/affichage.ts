@@ -29,6 +29,7 @@ const ETAT: EtatDesObjets = {
   ],
   bidons: Object.entries(XIGUAN.bidons!).map(([nom, { centre: [x, , z] }], i) => ({ nom, x, z, pieds: 0, etat: (['pose', 'pose', 'allume', 'explose'] as const)[i]! })),
   boites: [{ x: 61.6, z: 9, pieds: 0 }],
+  mines: [{ nom: 'mine', x: 60.4, z: 9, pieds: 0, armee: 0, saute: null }],
   panier: { enRoute: [], arrivee: ['kit'], balles: false },
 }
 const v = (p: readonly number[]) => new THREE.Vector3(...(p as Trio))

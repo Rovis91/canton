@@ -120,6 +120,27 @@ test('la barricade en main se voit en blanc, en rouge si elle est refusée ; pos
   expect([enPlace().length, vus(scene)]).toEqual([0, avant])
 }, 60_000)
 
+test('la mine : en main, posée, son signal avant de sauter, puis plus rien ; une autre partie l’oublie', async () => {
+  const { scene, monter } = await monde()
+  const module = await monter()
+  const fantome = scene.getObjectByName('fantome')!
+  const vues = () => scene.getObjectsByProperty('name', 'mine').filter((o) => o.parent !== fantome && o.parent!.visible).map((o) => o.parent!)
+  const mine = { nom: 'mine-1', x: 60, z: 12, pieds: 4.5, armee: 60, saute: null as number | null }
+  const signale = (g: THREE.Object3D) => g.children.some((o) => (o as THREE.Sprite).isSprite && o.visible)
+  montrer(module, { ...depart, apercu: { sorte: 'mine', volume: { centre: [60, 0.06, 12], taille: [0.4, 0.12, 0.4] }, refus: null } }, 1)
+  expect([fantome.visible, fantome.scale.x, fantome.children.filter((o) => o.visible).map((o) => o.name), vues().length]).toEqual([true, 1, ['mine'], 0])
+  montrer(module, { ...depart, mines: [mine, { ...mine, nom: 'mine-2', x: 63 }] }, 1)
+  expect([fantome.visible, vues().map((g) => [g.position.toArray(), signale(g)])]).toEqual([false, [[[60, 4.5, 12], false], [[63, 4.5, 12], false]]])
+  montrer(module, { ...depart, mines: [mine, { ...mine, nom: 'mine-2', x: 63, saute: 90 }] }, 1)
+  expect(vues().map(signale)).toEqual([false, true])
+  // La première partie, la seconde prend son rang : elle garde sa place et son signal à elle.
+  montrer(module, { ...depart, mines: [{ ...mine, nom: 'mine-2', x: 63 }] }, 1)
+  expect(vues().map((g) => [g.position.x, signale(g)])).toEqual([[63, false]])
+  module.nouvellePartie!()
+  montrer(module, depart, 1)
+  expect(vues().length).toBe(0)
+}, 60_000)
+
 test('l’horloge part de sept heures et quart à chaque partie, et sa grande aiguille des secondes avance dans le bon sens', async () => {
   const { scene, monter } = await monde()
   const module = await monter()

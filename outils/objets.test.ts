@@ -10,6 +10,7 @@ import { ChargeurDeModeles, detasser } from '../src/objets/glb.ts'
 import { avancer, dureeDuGeste, DUREES, mainGauche, poserMain, type GesteDeMain } from '../src/objets/armes.ts'
 import { DEPART, lieuDe, ORDRE_DES_LIEUX, type Armes, type Fiche, type Quartier, type Trio, type Volume } from '../src/objets/donnees.ts'
 import { HAUT_PARLEURS } from '../src/objets/hautParleurs.ts'
+import { TAILLES } from '../src/partie/pose.ts'
 import { XIGUAN } from '../src/partie/xiguan.ts'
 import { caseDe, lireVues, marqueDuModele } from '../src/objets/vues.ts'
 import { dessinerZones, ETALONNAGE, MASQUES, TEINTES } from '../src/style/matiere.ts'
@@ -95,6 +96,7 @@ test('ce qui change en jeu : chaque modèle existe, à la bonne taille, et le qu
     expect([taille[1], Math.min(taille[0], taille[2])].map((c) => Math.round(c * 1000) / 1000), nom).toEqual([v.taille[1], v.taille[2]])
   }
   for (const [nom, { taille }] of Object.entries(XIGUAN.bidons!)) expect(taille, nom).toEqual(mobiles.objets.bidon!.volumes[0]!.taille)
+  expect(mobiles.objets.mine!.volumes[0]!.taille).toEqual(TAILLES.mine)
   // Deux murs côte à côte se touchent ; les restes d'un kit gardent les pieds du joueur à découvert et débordent peu.
   const boite = (nom: string) => new THREE.Box3().setFromObject(scene.getObjectByName(nom)!, true)
   for (const nom of ['mur', 'mur-abime']) expect([boite(nom).min.x, boite(nom).max.x].map((x) => Math.round(x * 100) / 100), nom).toEqual([-1.5, 1.5])

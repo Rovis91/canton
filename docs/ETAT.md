@@ -13,7 +13,6 @@ Le porteur a joué sur `main` le matin du 2026-12-27. Ses retours y sont, sauf c
 | Tourelle refaite | #86 | session mère | son signe à l'écran, s'il ne ressemble plus au modèle |
 | Échafaudeur | #87 | session mère | sa règle est dans le jeu ; confier son corps et son bruit : c'est encore un bloc, avec la voix d'une goule |
 | Ajouts choisis par le porteur : pêcheur au filet, boss, caisses scellées, petits trous | #88 à #91 | session mère | les confier ; le boss en dernier, les petits trous (#91) attendent le prochain calcul de lumière |
-| Mines : leur modèle | #56 | `canton-objets-3d` | un disque rouge en tient lieu |
 | Difficulté des vagues refaites | #78 | — | la partie du porteur juge ; aucune série de robots sans sa demande |
 | Musique des haut-parleurs en ligne | #82 | le porteur | la source et la licence de l'album ; d'ici là, il joue sur la machine du porteur (`radio/`, ignoré par git) et la version en ligne souffle |
 | Tickets livrés à fermer | #59, #62, #63, #66, #67, #69 à #77, #81, #83, #84 | session mère | relire ce qui reste ouvert dans l'issue, fermer |
