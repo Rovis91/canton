@@ -430,6 +430,7 @@ function afficherEtat(etat = partie.etat) {
   const { compteurs, finie, pas, apercu, demontage } = etat
   element('marques').hidden = (finie && etat.victoire) || ouverture !== null
   marques.dessiner(marques.lister(etat, vue.lacet))
+  element('mailles').style.opacity = etat.entrave > 0 && !finie ? '0.8' : '0'
   const joue = (enJeu || nomRobot !== null) && !robot && !ouverture && !mesure && !finie
   element('viseur').hidden = !joue || ihm.ouverte
   ecrire('bandeau', robot ? `Robot — Tours : ${robot.tours} — Blocages : ${robot.blocages} — Murs traversés : ${compteurs.mursTraverses} — Retours au départ : ${compteurs.sorties}` : '')

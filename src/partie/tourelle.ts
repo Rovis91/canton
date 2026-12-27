@@ -41,11 +41,13 @@ export function creerTourelles(etat: Etat, reglages: Difficulte['tourelle'], voi
         .map((ennemi) => {
           const [dx, dy, dz] = [ennemi.x - origine[0], ennemi.pieds + MESURES[ennemi.type].bassin + AU_BUSTE - origine[1], ennemi.z - origine[2]]
           const distance = Math.hypot(dx, dy, dz) || 1e-6
-          return { distance, direction: [dx / distance, dy / distance, dz / distance] as Triplet, lacet: Math.atan2(-dx, -dz), tangage: Math.asin(dy / distance) }
+          return { boss: ennemi.type === 'boss', distance, direction: [dx / distance, dy / distance, dz / distance] as Triplet, lacet: Math.atan2(-dx, -dz), tangage: Math.asin(dy / distance) }
         })
         .sort((a, b) => a.distance - b.distance)
       e.proche = cibles[0]?.distance ?? null
-      const cible = cibles.find((c) => c.distance <= reglages.portee && Math.abs(c.tangage) <= TANGAGE_MAX && libre(origine, c.direction, c.distance))
+      // Le boss avant tous les autres : il porte plus de braises qu'eux (#89).
+      const enVue = (c: (typeof cibles)[number]) => c.distance <= reglages.portee && Math.abs(c.tangage) <= TANGAGE_MAX && libre(origine, c.direction, c.distance)
+      const cible = cibles.find((c) => c.boss && enVue(c)) ?? cibles.find(enVue)
       if (!cible) continue
       e.regard = { lacet: versLAngle(e.regard.lacet, cible.lacet), tangage: versLAngle(e.regard.tangage, cible.tangage) }
       const alignee = Math.abs(ecart(e.regard.lacet, cible.lacet)) < 1e-6 && Math.abs(e.regard.tangage - cible.tangage) < 1e-6

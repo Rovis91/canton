@@ -10,7 +10,8 @@ import { PISTOLET } from './arme.ts'
 import { STAND_DE_TIR, type Decor, type Pave } from './decor.ts'
 import { DEPLACEMENT } from './deplacement.ts'
 import { DIFFICULTES, sansDegat } from './difficulte.ts'
-import { DISTANCE_ARRET, GRILLE_VUE, HATE, PAS_REPOS, PAS_SIGNAL, TYPES, aPortee, barrer, creerEnnemis, departsAuxEntrees, entreCentres, entreeLaPlusEloignee, type TypeEnnemi } from './ennemis.ts'
+import { DISTANCE_ARRET, GRILLE_VUE, HATE, PAS_REPOS, PAS_SIGNAL, TYPES, aPortee, barrer, creerEnnemis, departsAuxEntrees, entreCentres, entreeLaPlusEloignee, type EtatEnnemi, type TypeEnnemi } from './ennemis.ts'
+import { FILET } from './filet.ts'
 import { MAX_ENNEMIS, creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_JOUEUR, HAUTEUR_YEUX, JOUEUR, RAYON_JOUEUR, creerPartie as creerPartieDuJeu, type Commandes, type Options, type Partie } from './partie.ts'
 import { MESURES } from './zones.ts'
@@ -24,6 +25,8 @@ const creerPartie = (options: Options = {}) => creerPartieDuJeu({ difficulte: sa
 const MELEE: TypeEnnemi[] = ['goule', 'goule', 'goule', 'brute', 'goule', 'goule', 'goule', 'brute']
 
 const LES_TYPES = Object.keys(TYPES) as TypeEnnemi[]
+/** Sans le boss, que son plomb couvre et dont le signal est plus long : boss.test.ts. */
+const SANS_PLOMB = LES_TYPES.filter((type) => type !== 'boss')
 const ENTREES = STAND_DE_TIR.entrees!
 const auSol = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z)
 const avancer = (partie: Partie, pas: number, commandes: Partial<Commandes> = {}) => {
@@ -128,11 +131,13 @@ test.for(CAS_ARENE)('C13, %s : depuis chacune des cinq entrées, l’ennemi le r
     const { x, z } = partie.etat.ennemis[0]!
     // Le plus long trajet de l'arène fait moins de 80 m : le temps de le parcourir à la vitesse du type, et une marge.
     const limite = Math.ceil((80 / TYPES[type].vitesse) * 60) + 600
-    while (!partie.etat.ennemis[0]!.signal && partie.etat.pas < limite) avancer(partie, 1)
+    // Le pêcheur s'arrête avant, d'où il peut lancer son filet.
+    const pret = ({ signal, geste }: EtatEnnemi) => signal || geste === 'balance'
+    while (!pret(partie.etat.ennemis[0]!) && partie.etat.pas < limite) avancer(partie, 1)
     const ennemi = partie.etat.ennemis[0]!
-    expect(ennemi.signal, `depuis (${x} ; ${z}), arrêté en (${ennemi.x.toFixed(1)} ; ${ennemi.z.toFixed(1)})`).toBe(true)
-    expect(auSol(ennemi, partie.etat.joueur)).toBeLessThanOrEqual(signalA(type))
-    expect(Math.abs(ennemi.pieds - partie.etat.joueur.pieds)).toBeLessThan(1.5)
+    expect(pret(ennemi), `depuis (${x} ; ${z}), arrêté en (${ennemi.x.toFixed(1)} ; ${ennemi.z.toFixed(1)})`).toBe(true)
+    expect(auSol(ennemi, partie.etat.joueur)).toBeLessThanOrEqual(type === 'pecheur' ? FILET.portee : signalA(type))
+    if (type !== 'pecheur') expect(Math.abs(ennemi.pieds - partie.etat.joueur.pieds)).toBeLessThan(1.5)
     expect(partie.etat.compteurs.replacements).toBe(0)
     partie.liberer()
   }
@@ -201,7 +206,8 @@ test.for(LES_TYPES)('à portée, %s : la portée va du bord de l’ennemi au cen
   }
 })
 
-test.for(LES_TYPES)('%s : tout coup est précédé du signal complet ; deux coups sont séparés du signal, du repos et d’un pas ; arrêté à portée, pas de replacement', async (type) => {
+// Le pêcheur recule de qui l'approche et lance son filet : filet.test.ts.
+test.for(SANS_PLOMB.filter((type) => type !== 'pecheur'))('%s : tout coup est précédé du signal complet ; deux coups sont séparés du signal, du repos et d’un pas ; arrêté à portée, pas de replacement', async (type) => {
   const partie = await creerPartie({ ennemis: [{ type, x: 3, z: 0 }] })
   const signaux: boolean[] = []
   const coups: number[] = []
@@ -345,7 +351,7 @@ test('derrière un mur, à portée de signal : ni signal, ni balle reçue ; l’
 
 // --- Balles et points de vie (C22, sans barricade) ---
 
-test.for(LES_TYPES)('%s : chaque balle lui retire les dégâts du pistolet, il marque le coup, et meurt à zéro point de vie', async (type) => {
+test.for(SANS_PLOMB)('%s : chaque balle lui retire les dégâts du pistolet, il marque le coup, et meurt à zéro point de vie', async (type) => {
   const partie = await creerPartie({ ennemis: [{ type, x: 0, z: -6 }], hasard: () => 0 })
   avancer(partie, 30)
   let tirs = 0
@@ -361,12 +367,13 @@ test.for(LES_TYPES)('%s : chaque balle lui retire les dégâts du pistolet, il m
   expect(tirs).toBe(Math.ceil(B.ennemis[type].vie / PISTOLET.degats))
   expect(partie.etat.compteurs.tues).toBe(1)
   expect(partie.etat.ennemis).toHaveLength(0)
+  // De face, la tête de l'échafaudeur, qui va à quatre pattes, cache son corps.
   // Sa mort est dite au pas où il sort du jeu : qui, quoi, où, par quoi.
-  expect(partie.etat.evenements.filter((e) => e.type === 'mort')).toEqual([{ type: 'mort', ennemi: 0, sorte: type, point: [expect.closeTo(0, 1), 0, expect.any(Number)], cause: 'balle', zone: expect.stringMatching(/^(buste|jambes)$/), direction: expect.any(Array) }])
+  expect(partie.etat.evenements.filter((e) => e.type === 'mort')).toEqual([{ type: 'mort', ennemi: 0, sorte: type, point: [expect.closeTo(0, 1), 0, expect.any(Number)], cause: 'balle', zone: expect.stringMatching(/^(buste|jambes|tete)$/), direction: expect.any(Array) }])
   partie.liberer()
 })
 
-test.for(LES_TYPES)('%s : la balle touche son corps, pas au-delà de sa largeur', async (type) => {
+test.for(SANS_PLOMB)('%s : la balle touche son corps, pas au-delà de sa largeur', async (type) => {
   const { corps: rayon } = MESURES[type]
   // De quoi survivre à la balle, quel que soit son type.
   const vie = 2 * PISTOLET.degats

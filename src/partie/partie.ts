@@ -5,18 +5,20 @@ import { MINE, viserLaPose, type Apercu, type DemandeDePose, type SorteDePiece }
 import { atteintVolume, creerCorpsACorps } from './corpsACorps.ts'
 import { creerConstruction } from './construction.ts'
 import { MEME_NIVEAU, STAND_DE_TIR, auPlusPres, distanceAuRayon, distanceAuVolume, horsDuDecor, type Decor, type SorteDeCassable, type Volume } from './decor.ts'
+import { BOSS, type Plaque } from './boss.ts'
 import { creerCaisses, garnir, type Caisse, type Contenu } from './caisses.ts'
 import { ARMES, BALLES_BOITE, PART_BOITE, creerArme, type EtatArme, type NomArme } from './arme.ts'
 import { DEPLACEMENT, acceleration, versVitesse, vitesseDeSaut } from './deplacement.ts'
 import { DIFFICULTES, ballesPourLaVague, type Difficulte } from './difficulte.ts'
 import type { Cause, Journal } from './journal.ts'
 import { DERNIERS, TYPES, barrer, creerEnnemis, type Barricade, type Depart, type EtatEnnemi, type TypeEnnemi } from './ennemis.ts'
+import { FILET, creerFilets, type EtatFilet } from './filet.ts'
 import { creerNavigation } from './navigation.ts'
 import { PAS, creerHasard, enPas } from './pas.ts'
 import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, creerPhysique, type Triplet } from './physique.ts'
 import { PAS_INTERMEDE, creerVagues } from './vagues.ts'
 import { creerTourelles } from './tourelle.ts'
-import { FACTEUR_TOURELLE, type Tetes, type Zone } from './zones.ts'
+import { FACTEUR_TOURELLE, MESURES, type Tetes, type Zone } from './zones.ts'
 
 export { PAS } from './pas.ts'
 export { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR } from './physique.ts'
@@ -128,6 +130,8 @@ export type Evenement =
   | { /** La barricade ou le cassable de cet emplacement est détruit. */ type: 'chute'; emplacement: string }
   | { /** Cet ennemi (son `id`) meurt, les pieds en ce point, en l'air s'il sautait ou grimpait : pour son animation et son râle. */ type: 'mort'; ennemi: number; sorte: TypeEnnemi; point: Triplet; cause: Exclude<Cause, 'ennemi'>; /** Où il a été touché ; null pour une explosion. */ zone: Zone | null; /** D'où vient ce qui le tue : vecteur unitaire, dans le sens du coup. */ direction: Triplet }
   | { /** Une balle, un plomb, un coup ou une balle de tourelle atteint cet ennemi (son `id`), mortel ou non : ces points lui sont retirés. Précède son événement `mort`. */ type: 'touche'; ennemi: number; sorte: TypeEnnemi; zone: Zone; point: Triplet; direction: Triplet; degats: number; cause: 'balle' | 'coup' | 'tourelle' }
+  | { /** Une plaque de plomb du boss prend ce coup à sa place, et saute s'il était de trop. En tient lieu de `touche`. */ type: 'plomb'; ennemi: number; plaque: Plaque; tombe: boolean; point: Triplet; direction: Triplet }
+  | { /** Un pêcheur lance ce filet (son `id`) ; il prend le joueur, qui va moins vite tant que dure `Etat.entrave` ; ou il retombe là sans l'avoir pris. */ type: 'filet'; etape: 'lance' | 'prise' | 'retombe'; filet: number; point: Triplet }
   | { /** Un bidon est allumé : il donne son signal, puis explose. */ type: 'allumage'; bidon: string }
   | { /** Un bidon, une grenade ou une mine explose en ce point : ces points sont retirés à l'armure et à la vie du joueur, 0 s'il n'est pas atteint. */ type: 'explosion'; bidon: string | null; /** Son `id`. */ grenade?: number; /** Son `nom`. */ mine?: string; point: Triplet; rayon: number; degats: number }
   | Exclude<EvenementGrenade, { type: 'explosion' }>
@@ -196,6 +200,10 @@ export interface Etat {
   /** Les grenades portées, et celles qui ont quitté la main. */
   reserveDeGrenades: number
   grenades: EtatGrenade[]
+  /** Les filets en l'air. */
+  filets: EtatFilet[]
+  /** Les pas qu'il reste au joueur pris dans un filet ; 0 : il est libre. */
+  entrave: number
   /** Les emplacements du décor, dans son ordre, et ce qui s'y tient. */
   emplacements: EtatEmplacement[]
   /** Les caisses scellées du décor, dans son ordre, toute la partie. */
@@ -308,8 +316,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   /** Le volume de chaque barricade et cassable, par son nom : ceux du décor, puis les pièces posées. */
   const volumes = Object.fromEntries(emplacements)
   const PREMIER_BIDON = emplacements.length
-  const { goule, brute, sprinteuse, echafaudeur } = difficulte.ennemis
-  const ennemis = creerEnnemis(navigation, physique.lancerRayon, entrees, volumes, { goule: goule.degats, brute: brute.degats, sprinteuse: sprinteuse.degats, echafaudeur: echafaudeur.degats })
+  const ennemis = creerEnnemis(navigation, physique.lancerRayon, entrees, volumes, difficulte.ennemis)
+  const filets = creerFilets((origine, direction, portee) => physique.lancerRayon(origine, direction, portee, true))
   const hasard = options.hasard ?? creerHasard(options.graine ?? 1)
   const arme = creerArme(hasard, decor.pointsDAchat?.panier && ballesPourLaVague(difficulte, 1))
   const corpsACorps = creerCorpsACorps(difficulte.corpsACorps.delai)
@@ -373,6 +381,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     mines: [],
     reserveDeGrenades: GRENADES.depart,
     grenades: [],
+    filets: [],
+    entrave: 0,
     emplacements: emplacements.map(([nom, volume]) => ({ nom, volume, solidite: 0, etat: 'vide', touche: false, ...(decor.cassables?.[nom] && { cassable: decor.cassables[nom] }) })),
     bidons: bidons.map(([nom, { centre, taille }]) => ({ nom, x: centre[0], z: centre[2], pieds: centre[1] - taille[1] / 2, etat: 'pose' })),
     caisses: caisses.etat,
@@ -492,7 +502,9 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   /** Une balle, du joueur ou d'une tourelle, a atteint cet ennemi. */
   function atteindre(touche: NonNullable<ReturnType<typeof ennemis.tirer>>, origine: Triplet, balle: Triplet, cause: 'balle' | 'tourelle') {
     const { distance: d } = touche
-    etat.evenements.push({ type: 'touche', ennemi: touche.id, sorte: touche.type, zone: touche.zone, point: [origine[0] + balle[0] * d, origine[1] + balle[1] * d, origine[2] + balle[2] * d], direction: balle, degats: touche.degats, cause })
+    const point: Triplet = [origine[0] + balle[0] * d, origine[1] + balle[1] * d, origine[2] + balle[2] * d]
+    if (touche.plomb) return void etat.evenements.push({ type: 'plomb', ennemi: touche.id, ...touche.plomb, point, direction: balle })
+    etat.evenements.push({ type: 'touche', ennemi: touche.id, sorte: touche.type, zone: touche.zone, point, direction: balle, degats: touche.degats, cause })
     if (touche.mort) tuer(touche, cause, touche.zone, balle)
   }
   /**
@@ -547,7 +559,13 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
    * toute barricade les points que `retire` donne pour leur place (le joueur n'en prend que cette `part`), et allume les bidons qu'elle atteint. Rend ceux du joueur.
    */
   function souffler(centre: Triplet, signal: number, retire: (cible: Triplet) => number, part = 1) {
-    for (const mort of ennemis.souffler(retire)) {
+    const { morts: souffles, plombs } = ennemis.souffler(retire, centre)
+    for (const { id, corps, plaque, tombe } of plombs) {
+      const vers: Triplet = [corps.x - centre[0], 0, corps.z - centre[2]]
+      const l = Math.hypot(...vers) || 1
+      etat.evenements.push({ type: 'plomb', ennemi: id, plaque, tombe, point: [corps.x, corps.pieds + MESURES.boss.bassin, corps.z], direction: [vers[0] / l, 0, vers[2] / l] })
+    }
+    for (const mort of souffles) {
       const vers: Triplet = [mort.corps.x - centre[0], mort.corps.pieds + TYPES[mort.type].hauteur / 2 - centre[1], mort.corps.z - centre[2]]
       const l = Math.hypot(...vers) || 1
       tuer(mort, 'explosion', null, [vers[0] / l, vers[1] / l, vers[2] / l])
@@ -742,7 +760,9 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         if (ennemi) {
           const { corps } = ennemi
           const sens: Triplet = [-Math.sin(lacet), 0, -Math.cos(lacet)]
-          etat.evenements.push({ type: 'touche', ennemi: ennemi.id, sorte: ennemi.type, zone: ennemi.zone, point: [corps.x, corps.pieds + TYPES[ennemi.type].hauteur * 0.7, corps.z], direction: sens, degats: ennemi.degats, cause: 'coup' })
+          const point: Triplet = [corps.x, corps.pieds + TYPES[ennemi.type].hauteur * 0.7, corps.z]
+          if (ennemi.plomb) etat.evenements.push({ type: 'plomb', ennemi: ennemi.id, ...ennemi.plomb, point, direction: sens })
+          else etat.evenements.push({ type: 'touche', ennemi: ennemi.id, sorte: ennemi.type, zone: ennemi.zone, point, direction: sens, degats: ennemi.degats, cause: 'coup' })
           if (ennemi.mort) tuer(ennemi, 'coup', ennemi.zone, sens)
         }
         gong = !ennemi && !!decor.gong && atteintVolume(etat.joueur, lacet, decor.gong, coup.portee)
@@ -757,14 +777,14 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       const balles = arme.avancer({ tir, viser, recharger: recharger && !prises, prendre, lacet, tangage, rechargement: etat.atouts.includes('mainsSures') ? ATOUTS.mainsSures.rechargement : 1 })
       if (balles) {
         const yeux: Triplet = [etat.joueur.x, etat.joueur.pieds + etat.joueur.yeux, etat.joueur.z]
-        const { degats } = ARMES[arme.etat.portees[arme.etat.enMain]!.nom]
+        const { degats, plombs } = ARMES[arme.etat.portees[arme.etat.enMain]!.nom]
         etat.evenements.push({ type: 'tir' })
         for (const balle of balles) {
           const mur = physique.lancerRayon(yeux, balle, PORTEE)
           const objet = obstacle(yeux, balle, mur ?? PORTEE)
           const distance = objet?.distance ?? mur
           // La balle s'arrête au premier obstacle : un ennemi devant le décor la reçoit, un ennemi derrière un mur non.
-          const touche = ennemis.tirer(yeux, balle, distance ?? PORTEE, degats, tetes)
+          const touche = ennemis.tirer(yeux, balle, distance ?? PORTEE, degats, tetes, undefined, plombs > 1 ? BOSS.chasse : BOSS.balle)
           if (touche) atteindre(touche, yeux, balle, 'balle')
           if (touche || distance === null) continue
           etat.evenements.push({ type: 'impact', point: [yeux[0] + balle[0] * distance, yeux[1] + balle[1] * distance, yeux[2] + balle[2] * distance] })
@@ -777,10 +797,13 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       // Le sprint n'agit qu'en avançant ; tirer, viser ou recharger le coupe.
       const occupe = tir || viser || arme.etat.recharge > 0
       const baisse = physique.accroupir(accroupi)
-      const pied = baisse ? p.accroupi : sprint && avant > 0 && !occupe ? p.sprint : p.marche
+      // Pris dans un filet : ni sprint, ni saut, ni élan ; jamais arrêté (#88).
+      const pris = etat.entrave > 0
+      if (pris) etat.entrave--
+      const pied = Math.min(pris ? FILET.allure : Infinity, baisse ? p.accroupi : sprint && avant > 0 && !occupe ? p.sprint : p.marche)
       // En l'air, et le temps d'un rebond, il garde l'allure du départ, même en tirant ; un arrêt, un obstacle ou un vrai pas au sol la rompt.
       auSolDepuis = auSol && vy <= 0 ? auSolDepuis + 1 : 0
-      if (avant <= 0 || auSolDepuis > enPas(p.tempsDeRebond)) elan = 0
+      if (pris || avant <= 0 || auSolDepuis > enPas(p.tempsDeRebond)) elan = 0
       const allure = Math.max(pied, elan)
       const norme = Math.max(1, Math.hypot(avant, droite))
       const sin = Math.sin(lacet)
@@ -796,7 +819,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       // La vitesse verticale n'est remise à zéro au sol que si elle descend : sinon un saut pris collé à l'estrade est annulé.
       if (auSol && vy <= 0) vy = 0
       // Pas de nouveau saut tant que le joueur monte : le long d'une arête, la physique le dit encore « au sol ».
-      if (auSol && saut && vy <= 0) {
+      if (auSol && saut && vy <= 0 && !pris) {
         vy = vitesseDeSaut(PAS)
         if (avant > 0 && !baisse) elan = elan ? Math.min(p.elan, allure * p.rebond) : allure
       }
@@ -865,11 +888,18 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         etat.apercu = deplace ? null : { ...etat.apercu, refus: construction.refuser(etat.apercu) ?? 'encombre' }
       }
 
-      const regard = { ...etat.joueur, lacet }
+      const regard = { ...etat.joueur, lacet, pris: etat.entrave > 0 }
       vagues.apparaitre(regard)
       tourelles()
 
-      const { coups, frappes, replacements } = ennemis.avancer(regard, etat.emplacements)
+      const { coups, frappes, lancers, replacements } = ennemis.avancer(regard, etat.emplacements)
+      for (const { de, vers } of lancers) etat.evenements.push({ type: 'filet', etape: 'lance', filet: filets.lancer(de, vers), point: de })
+      for (const fini of filets.avancer(etat.joueur)) {
+        // Un second filet ne rallonge pas le premier.
+        if (fini.etape === 'prise' && !etat.entrave && !etat.victoire) etat.entrave = enPas(FILET.prise)
+        etat.evenements.push({ type: 'filet', ...fini })
+      }
+      etat.filets = filets.etat()
       etat.ennemis = ennemis.etat()
       etat.signal = etat.ennemis.some((e) => e.signal && e.vise === null)
       etat.compteurs.replacements += replacements

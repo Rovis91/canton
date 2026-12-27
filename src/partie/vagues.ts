@@ -3,6 +3,7 @@
 import type { Entree } from './decor.ts'
 import { composerVague, type Difficulte } from './difficulte.ts'
 import type { Ennemis } from './ennemis.ts'
+import { FILET } from './filet.ts'
 import { MAX_ENNEMIS } from './navigation.ts'
 import type { Etat } from './partie.ts'
 import { enPas } from './pas.ts'
@@ -36,10 +37,13 @@ export function creerVagues(etat: Etat, difficulte: Difficulte, entrees: Entree[
     /**
      * La vague fait apparaître ses ennemis un à un, à sa cadence, chacun à une place libre de son entrée. Tant qu'il y a 30 ennemis
      * en jeu ou que l'entrée est encombrée, le suivant attend son tour, et tous ceux d'après derrière lui : aucun n'est perdu.
+     * Un pêcheur de trop laisse passer ceux d'après.
      * Jamais à une entrée que le joueur voit (amendement 1 de la spec E2) : l'ennemi prend alors la suivante de sa vague.
      */
     apparaitre(regard: Parameters<Ennemis['placeLibre']>[1]) {
-      const [suivant] = attente
+      const assez = etat.ennemis.filter((e) => e.type === 'pecheur').length >= FILET.enJeu
+      const tour = attente.findIndex((e) => !assez || e.type !== 'pecheur')
+      const suivant = attente[tour]
       if (--delai > 0 || !suivant || etat.ennemis.length >= MAX_ENNEMIS) return
       const rang = deLaVague.indexOf(suivant.entree)
       // La partie a vérifié à sa création que chaque entrée citée existe.
@@ -47,7 +51,7 @@ export function creerVagues(etat: Etat, difficulte: Difficulte, entrees: Entree[
       const place = ennemis.placeLibre(suivant.type, regard, aPartirDeLaSienne)
       if (!place) return
       ennemis.ajouter(suivant.type, place, suivant.vie)
-      attente.shift()
+      attente.splice(tour, 1)
       delai = enPas(cadence)
     },
     /** Ennemis de la vague qui attendent encore leur tour aux entrées. */

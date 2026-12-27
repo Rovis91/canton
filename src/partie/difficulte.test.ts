@@ -8,8 +8,8 @@ import { creerNavigation } from './navigation.ts'
 
 const PREREGLAGES = Object.entries(DIFFICULTES) as [string, Difficulte][]
 const ECRITES = Array.from({ length: 10 }, (_, i) => i + 1)
-/** La résistance d'une vague ; une sprinteuse y pèse la goule qu'elle remplace : moins de vie, mais plus vite. */
-const pointsDeVie = (d: Difficulte, numero: number) => composerVague(d, numero).ennemis.reduce((somme, e) => somme + (e.type === 'sprinteuse' ? d.ennemis.goule.vie : e.vie), 0)
+/** La résistance d'une vague, sans son boss, qui vient seul à la fin (boss.test.ts) ; une sprinteuse y pèse la goule qu'elle remplace : moins de vie, mais plus vite. */
+const pointsDeVie = (d: Difficulte, numero: number) => composerVague(d, numero).ennemis.filter((e) => e.type !== 'boss').reduce((somme, e) => somme + (e.type === 'sprinteuse' ? d.ennemis.goule.vie : e.vie), 0)
 const compte = (d: Difficulte, numero: number, type: string) => composerVague(d, numero).ennemis.filter((e) => e.type === type).length
 
 test('trois préréglages : A « clément », B « tendu », C « rude »', () => {
@@ -126,7 +126,7 @@ test.for(Object.entries(QUARTIER) as [string, Difficulte][])('S17, quartier, pr�
     const grimpeurs = compte(d, numero, 'echafaudeur')
     if (numero < 6 || numero === 11) expect(grimpeurs, `vague ${numero}`).toBe(0)
     else expect(grimpeurs, `vague ${numero}`).toBeGreaterThan(0)
-    expect(compte(d, numero, 'goule') + vives + grimpeurs).toBe(v.goules)
+    expect(compte(d, numero, 'goule') + vives + grimpeurs + compte(d, numero, 'pecheur')).toBe(v.goules)
     expect(argent(numero, v)).toBeLessThanOrEqual(argent(numero, { ...v, sprinteuses: 0, echafaudeurs: 0 }))
     // Réparties : chaque moitié des goules en a sa part, à une près.
     const troupe = composerVague(d, numero).ennemis.slice(0, v.goules).map((e) => +(e.type === 'sprinteuse'))
