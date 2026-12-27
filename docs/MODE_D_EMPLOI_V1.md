@@ -1,6 +1,6 @@
 # Canton, V1 : mode d'emploi
 
-La radio vient ensuite. L'histoire (`HISTOIRE.md`) est une proposition que tu n'as pas encore validée ; ses trois questions t'attendent en haut de la page. Aucune partie n'a été jouée à la main : seulement par des robots, et par un essai qui appuie sur les touches à ta place.
+Trois vieux haut-parleurs, au quai, au marché couvert et dans la rue de l'auberge, donnent un souffle de radio ; leur musique attend de savoir d'où vient ton album et ce que sa licence permet. L'histoire (`HISTOIRE.md`) est une proposition que tu n'as pas encore validée ; ses trois questions t'attendent en haut de la page. Aucune partie n'a été jouée à la main : seulement par des robots, et par un essai qui appuie sur les touches à ta place.
 
 **Lancer** : double-clique sur `Lancer Canton V1.cmd` dans `C:\Users\antoi\Documents\Netechoppe\canton\.claude\worktrees\e4-carte-en-blocs-7c2a0b`. Laisse la fenêtre noire ouverte ; le jeu s'ouvre dans ton navigateur en une minute environ. Mets un casque.
 
