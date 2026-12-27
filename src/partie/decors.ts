@@ -15,9 +15,9 @@ import { XIGUAN } from './xiguan.ts'
 // - quinze vagues, et la partie est gagnée (spec #68, S19 et S29). Les brutes qui fermaient la dixième (72 en B, 84 en C)
 //   passent aux vagues suivantes, avec d'autres. Les vagues 1 à 9 gardent leurs ennemis : plus nombreux, leurs gains paieraient tout avant
 //   la vague 10 (la règle des tables, difficulte.ts).
-// - en B, les vagues 8 et 15 arrivent moins vite : à elles seules elles coûtaient cinq et sept fois la vie du joueur, contre une à deux
-//   et demie aux vagues voisines (docs/recherche/equilibrage-v1.md). Mêmes ennemis, donc mêmes gains.
-// Vagues 11 à 14, et tout A et C : première écriture (#69, #73).
+// - en B, la vague 8 arrive moins vite : elle coûtait au robot économe près de cinq fois la vie du joueur, contre une à deux et demie aux
+//   vagues voisines (docs/recherche/equilibrage-v1.md). Mêmes ennemis, donc mêmes gains.
+// Première écriture, à régler encore (#78) : les vagues 11 à 15 et les sprinteuses (#69, #73).
 const [OUEST, EST, SUD] = [[0, 6, 2], [1, 5, 4], [3]]
 const TOUTES = [0, 1, 2, 3, 4, 5, 6]
 const COTES = [[0], [1, 5], OUEST, [...SUD, 4, 5], [...OUEST, ...SUD], [...EST, ...SUD], [...OUEST, ...SUD, 4], TOUTES, TOUTES, TOUTES]
@@ -26,7 +26,7 @@ const DEUX_COTES = [0, 1, 6, 5, 2, 4]
 /** Les cinq dernières vagues, chacune avec son visage : goules, brutes, cadence. */
 const FIN: Record<NomDifficulte, [nuee: Troupe, brutes: Troupe, goules: Troupe, sansReprise: Troupe, derniere: Troupe]> = {
   A: [[84, 2, 0.5], [30, 15, 0.9], [106, 0, 0.6], [60, 11, 0.45], [70, 14, 0.9]],
-  B: [[180, 4, 0.3], [60, 30, 0.7], [215, 0, 0.35], [110, 24, 0.25], [120, 32, 0.75]],
+  B: [[180, 4, 0.3], [60, 30, 0.7], [215, 0, 0.35], [110, 24, 0.25], [120, 32, 0.6]],
   C: [[215, 4, 0.25], [60, 36, 0.6], [250, 0, 0.3], [130, 26, 0.2], [130, 38, 0.5]],
 }
 type Troupe = [goules: number, brutes: number, cadence: number]
