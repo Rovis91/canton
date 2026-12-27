@@ -50,7 +50,7 @@ Après, parties ordinaires en B, 30 par robot, jouées avec la vague 15 à 0,75 
 
 ## Le campeur qui construit
 
-Depuis `b45c241`, le campeur achète et pose une barricade, un mur et deux tourelles, avec l'argent qui reste quand aucune arme n'est payable tout de suite. En B, vague 8 à 0,9, 40 parties, cinq par recoin :
+Depuis `b45c241`, le campeur achète et pose une barricade, un mur et deux tourelles, avec l'argent qui reste quand rien d'autre de sa liste (soins, munitions, armes, atouts, armure) n'est payable tout de suite. En B, vague 8 à 0,9 et vague 15 à 0,6, 40 parties, cinq par recoin :
 
 | | Gagnées | Vague de mort médiane | Part de l'argent |
 |---|---|---|---|
@@ -72,9 +72,9 @@ Pour chercher la recette la plus forte, une copie du robot, hors du dépôt, ach
 | Puissance 5 | 4 et 6 | 3 | 8 perdues, 1 nouvelle |
 | Puissance 4 | 4 et 6 | 1 | 9 perdues, 0 nouvelle |
 
-Avec le campeur ordinaire, la puissance 5 fait passer de 5 à 1 partie gagnée sur 40. Seule la puissance a un effet visible ; même à 4, il reste une victoire, alors que le cahier en demande 0 sur 1 000. Les parties d'un même recoin se ressemblent beaucoup : 24 parties valent moins que 24 tirages indépendants.
+Avec le campeur ordinaire, la puissance 5 fait passer de 5 à 1 partie gagnée sur 40. Sur les victoires, seule la puissance a un effet visible (la solidité 120 fait seulement mourir plus tôt dans 6 parties) ; même à 4, il reste une victoire, alors que le cahier en demande 0 sur 1 000. Les parties d'un même recoin se ressemblent beaucoup : 24 parties valent moins que 24 tirages indépendants.
 
-Rien n'est changé : ces robots voient tout autour d'eux. Une copie limitée au champ de l'écran gagne encore souvent, et presque plus avec des réflexes plus lents en plus (relecture du 2026-12-27, 8 parties chacune). Une tourelle plus faible durcirait aussi la partie d'un vrai joueur.
+Rien n'est changé : ces robots voient tout autour d'eux. La relecture du 2026-12-27 a bridé des copies (champ de l'écran, ouïe à 10 m). « Tourelles d'abord », recoins 2, 3, 5 et 6 : 7 gagnées sur 8, puis 1 sur 8 avec des réflexes plus lents en plus. Achats ordinaires, recoin 1 : 2 sur 6 dans les deux cas. Une tourelle plus faible durcirait aussi la partie d'un vrai joueur.
 
 ## Ce que cela ne dit pas
 

@@ -16,7 +16,7 @@ interface Arme {
   /** Balles ou plombs qui partent à chaque tir, chacun avec sa dispersion. */
   plombs: number
   chargeur: number
-  /** Munitions portées hors du chargeur, au plus ; sans fin pour le pistolet. */
+  /** Munitions portées hors du chargeur, au plus ; sans fin pour le pistolet, sauf là où le panier le fournit (`ballesDuPanier`). */
   reserve: number
   /** Durée du rechargement, en secondes. */
   rechargement: number
@@ -29,7 +29,8 @@ interface Arme {
 
 export const ARMES = {
   pistolet: { continu: false, delai: 0.16, degats: 15, plombs: 1, chargeur: 8, reserve: Infinity, rechargement: 1.1, recul: 1.5, dispersion: 2, dispersionVisee: 0.6 },
-  chasse: { continu: false, delai: 0.25, degats: 15, plombs: 8, chargeur: 2, reserve: 56, rechargement: 2, recul: 4, dispersion: 5, dispersionVisee: 3 },
+  // Ses huit plombs tuent une brute d'un seul coup de près, dans les trois difficultés, et il se recharge vite (porteur, 2026-12-27).
+  chasse: { continu: false, delai: 0.25, degats: 24, plombs: 8, chargeur: 2, reserve: 56, rechargement: 1.3, recul: 4, dispersion: 5, dispersionVisee: 3 },
   assaut: { continu: true, delai: 0.09, degats: 15, plombs: 1, chargeur: 30, reserve: 240, rechargement: 1.8, recul: 0.9, dispersion: 2.5, dispersionVisee: 1 },
 } satisfies Record<string, Arme>
 
@@ -44,6 +45,8 @@ export const RESORPTION = 6
 export const RECUL_MAX = 8
 /** Part de sa réserve pleine qu'une boîte de munitions lâchée par un ennemi rend à chaque arme payante portée. */
 export const PART_BOITE = 0.25
+/** Et ce qu'elle rend de balles au pistolet, là où elles se comptent. */
+export const BALLES_BOITE = 2 * PISTOLET.chargeur
 
 const RADIANS = Math.PI / 180
 
@@ -52,7 +55,7 @@ export interface Portee {
   nom: NomArme
   /** Balles dans le chargeur. */
   balles: number
-  /** Munitions hors du chargeur ; sans fin (`Infinity`) pour le pistolet. */
+  /** Munitions hors du chargeur ; sans fin (`Infinity`) pour le pistolet d'un décor sans panier. */
   reserve: number
 }
 
@@ -82,11 +85,12 @@ export interface CommandesArme {
 
 const neuve = (nom: NomArme): Portee => ({ nom, balles: ARMES[nom].chargeur, reserve: ARMES[nom].reserve })
 
-export function creerArme(hasard: () => number) {
+/** @param balles La réserve du pistolet au départ : sans fin, sauf dans un décor où le panier la remplit. */
+export function creerArme(hasard: () => number, balles = Infinity) {
   /** Pas avant le prochain tir permis, par arme : un aller-retour d'une arme à l'autre ne raccourcit pas son délai. */
   const attentes = Object.fromEntries(ORDRE.map((nom) => [nom, 0])) as Record<NomArme, number>
   let tirTenu = false
-  const etat: EtatArme = { portees: [neuve('pistolet')], enMain: 0, recul: 0, recharge: 0, vise: false }
+  const etat: EtatArme = { portees: [{ ...neuve('pistolet'), reserve: balles }], enMain: 0, recul: 0, recharge: 0, vise: false }
 
   return {
     etat,
@@ -104,6 +108,10 @@ export function creerArme(hasard: () => number) {
     /** Rend à la réserve de chaque arme payante portée cette part de son plein, sans le dépasser. */
     remplir(part: number) {
       for (const portee of etat.portees.slice(1)) portee.reserve = Math.min(ARMES[portee.nom].reserve, portee.reserve + Math.ceil(part * ARMES[portee.nom].reserve))
+    },
+    /** Donne ces balles au pistolet. */
+    fournir(combien: number) {
+      etat.portees[0]!.reserve += combien
     },
     /** Avance d'un pas ; si un tir part, rend la direction (vecteur unitaire) de chacune de ses balles ou de ses plombs. */
     avancer({ tir, viser, recharger, prendre, rechargement, lacet, tangage }: CommandesArme): [number, number, number][] | null {

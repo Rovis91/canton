@@ -37,7 +37,7 @@ export function refus(article: Article, raison: Exclude<EtatArticle, 'disponible
     possede: 'tu l’as déjà',
     plein: article === 'munitions' ? 'il te faut d’abord une arme achetée' : 'déjà au maximum',
     inscrit: article === 'kit' ? `${KITS_PAR_COMMANDE} au plus` : article === 'kitMur' ? `${MURS_PAR_COMMANDE} au plus` : 'un seul suffit',
-    commande: 'déjà dans le panier',
+    commande: 'déjà commandé',
   }
   return `${NOMS[article]} : ${pourquoi[raison]}`
 }

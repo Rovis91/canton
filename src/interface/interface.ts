@@ -271,14 +271,14 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   }
   function ecrireCommande({ liste, argent, panier }: Etat) {
     if (!commande || !liste) return
-    const avis = commande.avis || (panier.paye.length && !panier.ticket.length ? 'Commande dans le panier. Elle redescendra après la vague.' : '')
-    const cle = JSON.stringify([liste, argent, avis, panier.paye, commande.choisie])
+    const avis = commande.avis || (panier.enRoute.length && !panier.ticket.length ? 'Commande partie. Elle redescendra après la vague.' : '')
+    const cle = JSON.stringify([liste, argent, avis, panier.enRoute, commande.choisie])
     if (cle === ecrite) return
     ecrite = cle
     const { choisie } = commande
     /** Un article payé reste visible quand un nouveau ticket s'ouvre. */
     const effet = (nom: Article) => {
-      const payes = panier.paye.filter((paye) => paye === nom).length
+      const payes = panier.enRoute.filter((paye) => paye === nom).length
       return payes ? `<small class="paye">déjà payé${payes > 1 ? ` × ${payes}` : ''}</small>` : `<small>${EFFETS[nom]}</small>`
     }
     const section = (premier: Article) => {
@@ -438,7 +438,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       if (!joue) return
       dessinerJeu(etat)
       const { moment, panier, liste } = etat
-      const repos = moment !== 'intermede' ? '' : panier.ticket.length ? 'Ton ticket n’est pas payé' : panier.arrivee.length ? 'Ta commande t’attend au pied de la grue' : ''
+      const repos = moment !== 'intermede' ? '' : panier.ticket.length ? 'Ton ticket n’est pas payé' : panier.arrivee.length ? 'Ta commande t’attend au pied de la grue' : panier.balles ? 'Des balles t’attendent au pied de la grue' : ''
       phrase('message', message || repos)
       // Ce qu'on tient ou ce qu'on vise passe avant la commande.
       phrase('invite', invite || (liste?.point === 'panier' ? 'E : écrire ta commande' : ''))
@@ -450,7 +450,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
         annonce.innerHTML = `<div class="use">${brosse(600, 330, 83)}<b class="p encre" aria-label="Vague ${evenement.numero}${surCombien()}">${evenement.numero}<small>${surCombien()}</small></b>${zh(`第${chiffresChinois(evenement.numero)}波`)}</div>`
       }
       if (evenement.type === 'refus' && commande && liste) commande.avis = refus(evenement.article, evenement.raison, liste)
-      // Payée, elle est dans le panier : le papier se referme.
+      // Payée, elle part : le papier se referme.
       if (evenement.type === 'commande') fermerCommande()
     },
     get ouverte() {

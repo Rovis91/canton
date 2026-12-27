@@ -77,6 +77,8 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
   /** Les grenades qui ont quitté la main, et le pas où le panier touche le sol. */
   let lancees = new Set<number>()
   let panierEnBas = 0
+  /** Il est remonté avec une commande, avant la vague. */
+  let panierParti = false
   /** Par tourelle : le pas de son dernier coup de claquoir, et l'écart du prochain à la cadence, qui n'est pas celle d'une horloge. */
   let claquoirs = new Map<string, { au: number; ecart: number }>()
   let ici: Endroit = DEHORS
@@ -96,6 +98,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
     eau = poulie = gong = undefined
     lancees = new Set()
     panierEnBas = 0
+    panierParti = false
     claquoirs = new Map()
     murs = decor.paves.filter((p) => ['mur', 'dalle', 'travee'].includes(p.type) && !p.pente && !p.penteNord)
     eaux = (decor.dessin ?? decor.paves).filter((p) => p.type === 'eau')
@@ -181,7 +184,11 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         // Le palan : le panier remonte avec la commande quand la vague commence, et la rapporte quand elle finit.
         const panier = decor.pointsDAchat?.panier
         const auPanier = panier && depuis((panier.x[0] + panier.x[1]) / 2, panier.niveau, (panier.z[0] + panier.z[1]) / 2)
-        if (auPanier && e.type === 'vague') moteur.jouer('panier-monte', { ...auPanier, dans: 1.5 })
+        if (e.type === 'prime') panierParti = false
+        if (!panierParti && (e.type === 'vague' || e.type === 'commande')) {
+          panierParti = true
+          if (auPanier) moteur.jouer('panier-monte', { ...auPanier, dans: 1.5 })
+        }
         if (auPanier && e.type === 'prime') moteur.jouer('panier-descend', { ...auPanier, dans: 1.5 })
         if (e.type === 'tir') moteur.jouer(`tir-${etat.arme.portees[etat.arme.enMain]!.nom}`)
         else if (e.type === 'coup') {

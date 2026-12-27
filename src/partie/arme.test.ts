@@ -399,3 +399,14 @@ test('les armes voulues par le porteur (#56) : un pistolet de 8 coups et un fusi
   expect(ARMES.pistolet).toMatchObject({ chargeur: 8, continu: false })
   expect(ARMES.chasse).toMatchObject({ chargeur: 2, continu: false })
 })
+
+test.for(['A', 'B', 'C'] as const)('de près, un seul coup de fusil de chasse tue une brute, sans viser la tête ni épauler (difficulté %s)', async (nom) => {
+  const partie = await creerPartie({ depart: { x: 2, z: 8 }, seconde: 'chasse', difficulte: DIFFICULTES[nom], ennemis: [{ type: 'brute', x: 2, z: 4 }] })
+  partie.avancer(COMMANDES_NEUTRES)
+  const { joueur, ennemis: [brute] } = partie.etat
+  const tangage = Math.atan2(brute!.pieds + 1 - joueur.pieds - HAUTEUR_YEUX, Math.hypot(brute!.x - joueur.x, brute!.z - joueur.z))
+  partie.avancer({ ...COMMANDES_NEUTRES, tir: true, lacet: Math.atan2(joueur.x - brute!.x, joueur.z - brute!.z), tangage })
+  expect(partie.etat.evenements.filter((e) => e.type === 'mort')).toHaveLength(1)
+  expect(partie.etat.ennemis).toEqual([])
+  partie.liberer()
+})

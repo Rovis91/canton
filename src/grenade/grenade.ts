@@ -8,19 +8,21 @@ import { TYPES, type EtatEnnemi } from '../partie/ennemis.ts'
 import { PAS, enPas } from '../partie/pas.ts'
 import type { Triplet } from '../partie/physique.ts'
 
-/** Valeurs de sensation, sauf le délai, le rayon et la longueur, tirés du modèle d'époque. */
+/** Valeurs de sensation, sauf la longueur, tirée du modèle d'époque, et le rayon, dans ce qu'on en dit (7 à 10 m, docs/EPOQUE.md). Le porteur, le 2026-12-27 : « plus de zone d'effet et qu'elle explose un peu plus vite ». */
 export const GRENADE = {
   /** Secondes entre le cordon tiré et l'explosion. */
-  delai: 3.5,
+  delai: 2.5,
   /** Secondes entre le cordon tiré et le lâcher : le geste du bras. */
   geste: 0.5,
   /** Vitesse au lâcher dans la direction du regard, et ce que le bras y ajoute vers le haut (m/s). L'élan du joueur s'ajoute aux deux. */
   vitesse: 16,
   levee: 2.5,
   /** Rayon de l'explosion (m), ce qu'elle retire de près, et jusqu'où elle le retire en entier ; au-delà, la perte baisse en ligne droite jusqu'à 0 au bord. */
-  rayon: 7,
+  rayon: 9,
   degats: 120,
-  plein: 1.5,
+  plein: 3,
+  /** La part que le joueur en prend : le rayon a grandi pour les ennemis, pas pour lui. */
+  auLanceur: 0.5,
   /** Mètres. L'axe long est y, la tête vers +y, l'origine au milieu de la longueur. */
   longueur: 0.25,
 }
