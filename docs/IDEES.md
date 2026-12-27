@@ -14,7 +14,6 @@ Relues avec le porteur à chaque fin d'étape. Une idée acceptée passe au cahi
 | 2026-12-27 | **Recul des armes**, surtout le fusil de chasse. | Porteur, après sa partie sur main |
 | 2026-12-27 | **Sang, explosions, démembrements** : effets de sang quand on tire sur les ennemis, effets d'explosion, membres arrachés. | Porteur, après sa partie sur main |
 | 2026-12-27 | **Les ennemis sautent des étages** plutôt que de redescendre par les escaliers. | Porteur, après sa partie sur main |
-| 2026-12-27 | **Du butin aux étages**, avec une raison dans l'histoire : d'anciennes bases militaires d'après les bombardements, « ou un truc comme ça ». | Porteur, après sa partie sur main |
 | 2026-12-27 | **Bunny hop** (enchaîner les sauts pour garder sa vitesse) et **s'accroupir**. | Porteur, après sa partie sur main |
 | 2026-12-27 | **De petits trous** : le joueur y passe accroupi, les petits ennemis aussi et vite, les gros n'y passent pas. | Porteur, après sa partie sur main |
 | 2026-12-27 | **Des mines.** | Porteur, après sa partie sur main |
