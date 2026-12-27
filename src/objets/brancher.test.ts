@@ -296,11 +296,11 @@ test('le reflet du sol se fond dans le suivant sans qu’on dessine dans une ima
     if ([reglages.reflet.value, reglages.refletAvant.value].includes(cible.texture as THREE.CubeTexture)) fautes++
   })
   const module = await monter()
-  const aller = (x: number, images: number) => {
+  const aller = (x: number, images: number, ecoule = 1 / 60) => {
     camera.position.set(x, 1.65, 12)
     const fondus: number[] = []
     for (let i = 0; i < images; i++) {
-      montrer(module, { ...depart, joueur: { ...depart.joueur, x, z: 12, pieds: 0 } }, 1)
+      montrer(module, { ...depart, joueur: { ...depart.joueur, x, z: 12, pieds: 0 } }, 1, { ecoule })
       fondus.push(reglages.fonduReflet.value)
     }
     return fondus
@@ -310,7 +310,7 @@ test('le reflet du sol se fond dans le suivant sans qu’on dessine dans une ima
   const pres = aller(56, 200)
   expect([faces, Math.min(...pres) < 0.1, pres.at(-1), reglages.refletAvant.value]).toEqual([6, true, 1, null])
   aller(72, 20) // en plein fondu, on repart
-  aller(88, 200)
+  expect(aller(88, 200)[0]).toBeLessThan(1) // il se finit d'abord
   expect(faces).toBe(18)
   expect([Math.min(...aller(40, 200)), faces]).toEqual([1, 24])
   aller(110, 200)
@@ -320,6 +320,11 @@ test('le reflet du sol se fond dans le suivant sans qu’on dessine dans une ima
   qualite.reduite = false
   aller(94, 200)
   expect([faces, reglages.gravure.value, fautes]).toEqual([36, 1, 0])
+  // Une pause en plein fondu, puis « Recommencer » ailleurs : rien ne reste du lieu quitté.
+  aller(110, 10)
+  expect(aller(110, 60, 0).at(-1)).toBeLessThan(1)
+  module.nouvellePartie!()
+  expect(Math.min(...aller(40, 200))).toBe(1)
   viser.mockRestore()
   dessiner.mockRestore()
 }, 60_000)

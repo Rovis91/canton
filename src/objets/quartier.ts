@@ -230,8 +230,11 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
     /** Pour vuesCalcul.ts. */
     lot,
     photographier,
-    /** Une nouvelle partie commence : l'œil est tout de suite habitué au lieu où elle commence. */
-    rouvrir: () => void (habitue = false),
+    /** Une nouvelle partie commence : l'œil est tout de suite habitué au lieu où elle commence, et un fondu arrêté par la pause ne reprend pas. */
+    rouvrir() {
+      habitue = false
+      finirFondu()
+    },
     /** À chaque image, juste avant le rendu. oeil : où est la caméra ; sujet : d'où prendre les reflets ; dt : secondes écoulées, 0 en pause. */
     image(oeil: THREE.Vector3, dt: number, sujet = oeil) {
       reglages.temps.value += dt
