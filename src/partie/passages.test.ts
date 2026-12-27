@@ -171,6 +171,25 @@ test.for([2, 5.2])('touché sur un mur, à %s m, l’échafaudeur en tombe, au p
   navigation.liberer()
 })
 
+test('tué en l’air, sa boîte de munitions tombe au sol, dessous', async () => {
+  const partie = await creerPartie({ decor: XIGUAN, difficulte: { ...DIFFICULTES.B, chanceMunitions: 1 }, hasard: () => 0, seconde: 'chasse', depart: RUE, ennemis: [{ type: 'goule', ...HAUT }] })
+  partie.avancer(COMMANDES_NEUTRES)
+  let mort: Point | undefined
+  for (let n = 0; n < 900 && !mort; n++) {
+    const [e] = partie.etat.ennemis
+    const { x, z, yeux } = partie.etat.joueur
+    const v = [e!.x - x, e!.pieds + 0.7 - (partie.etat.joueur.pieds + yeux), e!.z - z] as const
+    const enLAir = e!.passage !== null && e!.pieds > 1.5 && e!.pieds < 3.8
+    partie.avancer({ ...COMMANDES_NEUTRES, lacet: Math.atan2(-v[0], -v[2]), tangage: Math.atan2(v[1], Math.hypot(v[0], v[2])), tir: enLAir })
+    for (const f of partie.etat.evenements) if (f.type === 'mort') mort = { x: f.point[0], y: f.point[1], z: f.point[2] }
+  }
+  expect(mort!.y).toBeGreaterThan(1.5)
+  expect(partie.etat.boites).toHaveLength(1)
+  expect(partie.etat.boites[0]).toMatchObject({ x: mort!.x, z: mort!.z })
+  expect(partie.etat.boites[0]!.pieds).toBeCloseTo(0, 1)
+  partie.liberer()
+})
+
 test('tué au pas même où il s’engage, il ne laisse pas son passage à celui qui prend sa place', async () => {
   const navigation = await creerNavigation(XIGUAN)
   const { de, vers } = navigation.liens().find((l) => l.sorte === 'saut')!
