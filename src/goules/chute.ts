@@ -186,6 +186,8 @@ export interface Solide {
  * Fait tomber une goule depuis la pose où elle est. `elan` : la vitesse qu'elle avait (m/s) ; `poussees` : celle que lui
  * ajoute ce qui la tue, par os meneur (`pousser` de coups.ts) ;
  * `solides` : le décor où elle tombe, sol compris ; sans eux, un sol plat.
+ * Un corps auquel il manque des articulations tombe en morceaux : chacun a son appui, son frein et son repos, sans quoi un bras
+ * déjà posé au bord d'un étage arrêterait le tronc en l'air.
  */
 export function creerChute(description: Description, poses: Record<string, Pose>, elan: Triplet, poussees: Record<string, Triplet>, solides: Solide[] = []) {
   const monde = new RAPIER.World({ x: 0, y: -9.81, z: 0 })
@@ -229,22 +231,36 @@ export function creerChute(description: Description, poses: Record<string, Pose>
   }
 
   let [temps, reste, figee] = [0, 0, false]
-  /** Depuis quand il porte sur quelque chose, et depuis quand il ne touche plus rien (s). */
-  let [pose, enLAir] = [0, 0]
-  const porte = () => {
-    let touche = false
-    for (const appui of appuis) monde.contactPairsWith(appui, (membre) => touche || monde.contactPair(appui, membre, (contact) => (touche ||= contact.numContacts() > 0)))
-    return touche
-  }
-  const freiner = (avance: number, tours: number, bloque: boolean) => {
-    for (const c of corps.values()) (c.setLinearDamping(avance), c.setAngularDamping(tours), c.lockRotations(bloque, false))
+  /** Les os que des articulations tiennent ensemble : un seul morceau, sauf membre arraché. Les parents d'abord. */
+  const meneurs = new Map<string, string>()
+  for (const { os } of description.corps) {
+    const lien = description.articulations.find((a) => a.os === os)
+    meneurs.set(os, lien ? meneurs.get(lien.parent)! : os)
   }
   // Immobile : aucun corps n'a bougé de plus de 1,5 cm ni tourné de plus de 2° depuis le repère, pris la dernière fois que l'un
   // d'eux l'a fait. Les vitesses ne disent rien : une butée qui appuie contre le sol les fait trembler sans rien déplacer.
-  const releve = () => [...corps.values()].map((c) => [c.translation(), c.rotation()] as const)
-  let repere = { instant: 0, poses: releve() }
-  const aBouge = () =>
-    releve().some(([t, r], rang) => {
+  const releve = (membres: RAPIER.RigidBody[]) => membres.map((c) => [c.translation(), c.rotation()] as const)
+  const morceaux = [...new Set(meneurs.values())].map((meneur) => {
+    const membres = [...corps].filter(([os]) => meneurs.get(os) === meneur).map(([, c]) => c)
+    // `pose` : depuis quand il porte sur quelque chose ; `enLAir` : depuis quand il ne touche plus rien (s).
+    return { membres, pose: 0, enLAir: 0, repos: false, repere: { instant: 0, poses: releve(membres) } }
+  })
+  type Morceau = (typeof morceaux)[number]
+  const duMembre = new Map(morceaux.flatMap((m) => m.membres.map((c) => [c.handle, m] as const)))
+  const portes = () => {
+    const touchent = new Set<Morceau>()
+    for (const appui of appuis)
+      monde.contactPairsWith(appui, (forme) => {
+        const morceau = duMembre.get(forme.parent()!.handle)!
+        if (!touchent.has(morceau)) monde.contactPair(appui, forme, (contact) => void (contact.numContacts() > 0 && touchent.add(morceau)))
+      })
+    return touchent
+  }
+  const freiner = ({ membres }: Morceau, avance: number, tours: number, bloque: boolean) => {
+    for (const c of membres) (c.setLinearDamping(avance), c.setAngularDamping(tours), c.lockRotations(bloque, false))
+  }
+  const aBouge = ({ membres, repere }: Morceau) =>
+    releve(membres).some(([t, r], rang) => {
       const [t0, r0] = repere.poses[rang]!
       return Math.hypot(t.x - t0.x, t.y - t0.y, t.z - t0.z) > 0.015 || Math.abs(r.x * r0.x + r.y * r0.y + r.z * r0.z + r.w * r0.w) < Math.cos(RAD)
     })
@@ -256,15 +272,21 @@ export function creerChute(description: Description, poses: Record<string, Pose>
       for (reste = Math.min(reste + dt, 0.1); reste >= PAS_CHUTE && !figee; reste -= PAS_CHUTE) {
         monde.step()
         temps += PAS_CHUTE
-        enLAir = porte() ? 0 : enLAir + PAS_CHUTE
-        if (enLAir <= EN_L_AIR) pose += PAS_CHUTE
-        else if (pose) (pose = 0), freiner(...LIBRE, false)
-        if (pose > FREIN) {
-          const frein = Math.exp(3 * (pose - FREIN))
-          freiner(frein, 3 * frein, pose > FIN_DES_TOURS)
+        const touchent = portes()
+        for (const m of morceaux) {
+          if (m.repos) continue
+          m.enLAir = touchent.has(m) ? 0 : m.enLAir + PAS_CHUTE
+          if (m.enLAir <= EN_L_AIR) m.pose += PAS_CHUTE
+          else if (m.pose) (m.pose = 0), freiner(m, ...LIBRE, false)
+          if (m.pose > FREIN) {
+            const frein = Math.exp(3 * (m.pose - FREIN))
+            freiner(m, frein, 3 * frein, m.pose > FIN_DES_TOURS)
+          }
+          if (aBouge(m)) m.repere = { instant: temps, poses: releve(m.membres) }
+          m.repos = (!m.enLAir && temps - m.repere.instant >= CALME) || m.pose >= DELAI_CHUTE
+          if (m.repos) for (const c of m.membres) c.setEnabled(false) // il reste où il est pendant que les autres tombent
         }
-        if (aBouge()) repere = { instant: temps, poses: releve() }
-        figee = (!enLAir && temps - repere.instant >= CALME) || pose >= DELAI_CHUTE || temps >= FIN
+        figee = morceaux.every((m) => m.repos) || temps >= FIN
       }
     },
     /** Vrai quand le corps ne bougera plus : il reste où il est. */
