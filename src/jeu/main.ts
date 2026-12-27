@@ -261,7 +261,7 @@ function regler<Nom extends keyof Reglages>(nom: Nom, valeur: Reglages[Nom]) {
 reglages.sensibilite = Math.min(3, Math.max(0.2, reglages.sensibilite))
 chaque((module) => module.volume?.(reglages.volume))
 
-// Image allégée : moins de points, ni pluie ni lointain. Elle se met seule si le jeu saccade, tant que le joueur n'a pas choisi lui-même.
+// Image allégée : moins de points, ni pluie, ni lointain, ni gravure. Elle se met seule si le jeu saccade, tant que le joueur n'a pas choisi lui-même.
 const saccade = creerVeille()
 let choisie = reglages.legere
 /** Allégée par le jeu et non par le joueur : pour cette visite seulement, un ralentissement passager ne doit pas lui gâcher les suivantes. */

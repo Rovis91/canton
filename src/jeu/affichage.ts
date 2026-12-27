@@ -298,7 +298,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   // Les grenades en vol : un cylindre de leur longueur, l'axe sur y.
   const grenades: THREE.Mesh[] = []
   const formeGrenade = new THREE.CylinderGeometry(0.025, 0.02, 0.25, 8)
-  // shortcut: un disque de tôle rouge, en attendant le modèle de la session des objets.
+  // Le secours du modèle de la mine : un disque de tôle rouge.
   const formeMine = new THREE.CylinderGeometry(TAILLES.mine[0] * 0.4, TAILLES.mine[0] / 2, TAILLES.mine[1], 12)
   const matiereMine = new THREE.MeshStandardMaterial({ color: 0x8a2a1a, roughness: 0.6 })
   const matiereDeclic = new THREE.MeshBasicMaterial({ color: TEINTE_SIGNAL })
