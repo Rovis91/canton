@@ -95,6 +95,20 @@ test('dans le quartier, rien ne vient tant qu’on ne sonne pas : dix minutes sa
   expect(partie.etat).toMatchObject({ moment: 'intermede', vague: 0, compteARebours, vie, argent, panier, ennemis: [] })
 }, 30_000)
 
+test('après une vague non plus : dix minutes de calme, puis le coup de gong ; sonner ne rapporte rien', async () => {
+  const [x, , z] = XIGUAN.gong!.centre
+  const vide = { goules: 0, brutes: 0, entrees: [0], cadence: 1 }
+  partie = await creerPartie({ decor: XIGUAN, depart: { x, z: z - 1.4 }, difficulte: { ...DIFFICULTES.B, vagues: [vide, { ...vide, goules: 1 }] } })
+  const { compteARebours, argent } = partie.etat
+  pas({ lacet: Math.PI, frapper: true })
+  pas({}, enPas(600))
+  // La vague 1, sans personne, n'a versé que sa prime.
+  const calme = { vague: 1, argent: argent + DIFFICULTES.B.prime }
+  expect(partie.etat).toMatchObject({ ...calme, moment: 'intermede', compteARebours })
+  pas({ lacet: Math.PI, frapper: true })
+  expect(partie.etat).toMatchObject({ ...calme, vague: 2, moment: 'vague' })
+}, 30_000)
+
 test('le gong ne cache pas l’arrivée du sud : aucune goule n’y naît sous les yeux de celui qui vient de sonner', async () => {
   const [x, , z] = XIGUAN.gong!.centre
   const sud = XIGUAN.entrees!.findIndex((e) => e.z === 111)

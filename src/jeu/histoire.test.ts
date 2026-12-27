@@ -66,6 +66,18 @@ test('la descente part au-dessus du canal, ne remonte jamais, s’arrête au mur
   }
 })
 
+test('la remarque du gong passe juste après celle de la grue, même loin du panier', async () => {
+  const partie = await creerPartie({ decor: XIGUAN, depart: XIGUAN.tyrolienne!.arrivee })
+  const remarques = creerRemarques(XIGUAN)
+  const dites = new Set<string>()
+  for (let pas = 0; pas < 15 * 60; pas++) {
+    partie.avancer(COMMANDES_NEUTRES)
+    dites.add(remarques.avancer(partie.etat))
+  }
+  expect([...dites].filter(Boolean)).toEqual([REMARQUES[0]!.texte, expect.stringMatching(/^Le gong est sur la place/)])
+  partie.liberer()
+})
+
 test('la partie gagnée, plus aucune remarque ne commence', async () => {
   const partie = await creerPartie({ decor: XIGUAN })
   for (let pas = 0; pas < 600; pas++) partie.avancer(COMMANDES_NEUTRES)
