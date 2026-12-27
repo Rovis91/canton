@@ -560,7 +560,7 @@ Choisis par le porteur le 2026-12-26 sur trois versions de chaque, « Je prefere
 
 Bruits des menus, écoutés et acceptés par le porteur le 2026-12-27 (« Les bruits de menu me vont ») : bois quand la ligne change, tampon quand on choisit, crayon pour un réglage, page qui tourne à l'ouverture d'un écran. Même jour, pour la radio qui sort désormais de haut-parleurs dans le quartier (#82) : « garde le haut-parleur nasillard ».
 
-Haut-parleurs du quartier (#82), côté écoute : les trois pavillons (`HAUT_PARLEURS`) donnent la lecture de `src/jeu/radio.ts` en même temps, avec le timbre nasillard (`nasillard.ts`), selon la distance, les murs et l'heure du son. Niveau du timbre mesuré par calcul sur neuf morceaux et sur le souffle ; rien d'écouté en jeu. Limite connue : sous un pavillon, la musique passe devant les pas d'une goule derrière un mur.
+Haut-parleurs du quartier (#82), côté écoute : les trois pavillons (`HAUT_PARLEURS`) donnent la lecture de `src/jeu/radio.ts` en même temps, avec le timbre nasillard (`nasillard.ts`), selon la distance, les murs et l'heure du son. Niveau du timbre mesuré par calcul sur neuf morceaux et sur le souffle ; rien d'écouté en jeu. Même sous un pavillon, la musique passe sous les pas d'une goule à dix mètres derrière un mur ; en échange, son volume ne varie pas dans les quatorze premiers mètres. À écouter d'abord au quai : l'eau y est plus forte qu'elle.
 
 Grenade (#67), branchée et jamais écoutée : cordon et mèche dans la main, geste du lancer, mèche qui suit la grenade, chocs selon leur force, plouf ou explosion. Ticket payé : un trait de crayon plus lent, puis les articles mis dans le panier (deux bruits déjà là, aucun fichier de plus).
 

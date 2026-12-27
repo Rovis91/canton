@@ -26,6 +26,9 @@ let oreilles: { lacet: number; zone: string | undefined }[] = []
 let choisis: unknown[] = []
 /** Où chaque haut-parleur a été placé en dernier. */
 let pavillons: (Lecture | undefined)[] = []
+/** Ce que chacun joue, et ce que la lecture a reçu. */
+let sources: unknown[] = []
+let recu: unknown
 const moteur = {
   jouer(nom: string, lecture: Lecture = {}) {
     const note: Note = { nom, ...lecture }
@@ -34,8 +37,9 @@ const moteur = {
   },
   creerMarcheur: (qui: string) => (metres: number, sol: string, lecture?: Lecture) => void marches.push({ qui, metres, sol, lecture }),
   charger: async () => [],
-  tampons: new Map(),
-  pavillon: () => {
+  tampons: new Map([[BANQUE['fond-radio'].a![0]!.adresse, 'le souffle']]),
+  pavillon: (entree: unknown) => {
+    sources.push(entree)
     const rang = pavillons.push(undefined) - 1
     return (lecture?: Lecture) => void (pavillons[rang] = lecture)
   },
@@ -46,10 +50,10 @@ const moteur = {
   ...Object.fromEntries(['fond', 'volumeGeneral', 'etouffer'].map((nom) => [nom, (valeur: unknown) => void appels.push(`${nom} ${String(valeur)}`)])),
 } as unknown as Moteur
 vi.mock('./moteur.ts', async (vrai) => ({ ...(await vrai<object>()), creerMoteur: () => moteur }))
-vi.mock('./nasillard.ts', () => ({ nasillard: () => ({}) }))
-vi.mock('../jeu/radio.ts', () => ({ creerRadio: () => (appels.push('radio'), Object.fromEntries(['avancer', 'recommencer'].map((nom) => [nom, () => void appels.push(`radio ${nom}`)]))) }))
+vi.mock('./nasillard.ts', () => ({ nasillard: (_: unknown, entree: unknown) => `${String(entree)}, nasillard` }))
+vi.mock('../jeu/radio.ts', () => ({ creerRadio: (_: unknown, options: unknown) => (appels.push('radio'), (recu = options), { sortie: 'la lecture', ...Object.fromEntries(['avancer', 'recommencer'].map((nom) => [nom, () => void appels.push(`radio ${nom}`)])) }) }))
 vi.mock('./menu.ts', () => ({ creerMenu: () => Object.fromEntries(['bruit', 'ecran', 'volume'].map((nom) => [nom, (valeur: unknown) => void appels.push(`menu ${nom} ${String(valeur)}`)])) }))
-beforeEach(() => void ([notes, marches, appels, oreilles, choisis, pavillons] = [[], [], [], [], [], []]))
+beforeEach(() => void ([notes, marches, appels, oreilles, choisis, pavillons, sources] = [[], [], [], [], [], [], []]))
 const joues = (nom: string) => notes.filter((n) => n.nom === nom)
 
 const { decor, difficultes } = DECORS.xiguan
@@ -715,6 +719,9 @@ test('les trois haut-parleurs du quartier : à leur place, muets une fois gagné
   const { son } = await branche(decor)
   const radio = () => appels.filter((a) => a.startsWith('radio'))
   expect(radio()).toEqual(['radio'])
+  // Une seule lecture, qui a le souffle de la banque ; le timbre est entre elle et chaque pavillon.
+  expect(recu).toEqual({ souffle: 'le souffle' })
+  expect(sources).toEqual(['la lecture, nasillard', 'la lecture, nasillard', 'la lecture, nasillard'])
   son.image(image({ pas: 0 }))
   expect(radio()).toEqual(['radio'])
   expect(pavillons.map((p) => p?.endroit)).toMatchObject([{ zone: 'quai' }, { zone: 'marche' }, { zone: 'street_6' }])
@@ -729,6 +736,15 @@ test('les trois haut-parleurs du quartier : à leur place, muets une fois gagné
   expect(radio().at(-1)).toBe('radio recommencer')
   son.image(image({ victoire: true } as Partial<Etat>))
   expect(pavillons).toEqual([undefined, undefined, undefined])
+})
+
+test('les haut-parleurs n’attirent pas les goules : le son lit la partie, il n’y change rien', async () => {
+  const { son } = await branche(decor)
+  const vue = image({ ennemis: [goule(1, { x: 60, z: 50 }), goule(2, { x: 80, z: 60 })] })
+  const avant = structuredClone(vue)
+  for (let i = 0; i < 3; i++) son.image(vue)
+  expect(pavillons).toHaveLength(3)
+  expect(vue).toEqual(avant)
 })
 
 test('un autre décor que le quartier n’a pas de haut-parleurs', async () => {
