@@ -316,7 +316,8 @@ test('retouches : aucun mur d’étage ne vole, chacun porte sur un mur du bas o
       min: [Math.min(o.fromXZ[0]!, o.toXZ[0]!) - 0.21, 0, Math.min(o.fromXZ[1]!, o.toXZ[1]!) - 0.21],
       size: [Math.abs(o.toXZ[0]! - o.fromXZ[0]!) + 0.42, 0, Math.abs(o.toXZ[1]! - o.fromXZ[1]!) + 0.42],
     })) as BlocDuPlan[]
-    const appuis = [...mursDuBas(plan), ...portes]
+    const linteaux = plan.parts.filter((b) => b.id.endsWith('_trou'))
+    const appuis = [...mursDuBas(plan), ...portes, ...linteaux]
     return plan.parts.filter((b) => b.kind === 'wall' && b.min[1] === 4.5 && lelong(b).some(([x, z]) => !appuis.some((a) => sur(a, x, z)))).map((b) => b.id)
   }
   expect(volants(PLAN)).toEqual(expect.arrayContaining(['wall_248', 'wall_252', 'wall_260', 'wall_265']))
@@ -393,6 +394,24 @@ test('retouches : du toit-terrasse et de l’auberge haute, on saute dans la rue
   expect(partie.etat.joueur.x).toBeGreaterThan(42)
   expect(partie.etat.joueur.pieds).toBeCloseTo(4.5, 1)
   partie.liberer()
+})
+
+test('petits trous : accroupi, on passe les six murs dans les deux sens ; debout, aucun', async () => {
+  const trous = retoucher(PLAN).parts.filter((b) => b.id.endsWith('_trou'))
+  expect(trous).toHaveLength(6)
+  for (const { id, min, size } of trous) {
+    const enX = size[0]! < size[2]!
+    const [x, z] = [min[0]! + size[0]! / 2, min[2]! + size[2]! / 2]
+    for (const sens of [-1, 1]) for (const accroupi of [true, false]) {
+      const depart = enX ? { x: x - sens * 1.2, z } : { x, z: z - sens * 1.2 }
+      const partie = await creerPartie({ decor: XIGUAN, depart, ennemis: [] })
+      const lacet = enX ? -sens * Math.PI / 2 : sens < 0 ? 0 : Math.PI
+      for (let pas = 0; pas < 1.2 / PAS; pas++) partie.avancer({ ...COMMANDES_NEUTRES, avant: 1, lacet, accroupi })
+      const { joueur } = partie.etat
+      expect(((enX ? joueur.x - x : joueur.z - z) * sens) > 0.5, `${id} sens ${sens} accroupi ${accroupi}`).toBe(accroupi)
+      partie.liberer()
+    }
+  }
 })
 
 test('objets du décor : solides à la place où ils sont dessinés, et le joueur s’arrête contre le camion du quai', async () => {

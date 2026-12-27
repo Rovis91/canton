@@ -230,6 +230,37 @@ const BORDS = Object.fromEntries(PLAN.stairs.map((e) => [e.id, [e.rect[0]! + (e.
 const SOUS_LA_MARCHE = 0.06
 
 /**
+ * Les petits trous (#91), au bas de six murs du plan : où est leur milieu, le long du mur, leur largeur et leur hauteur. On y passe accroupi.
+ * Trois passages de contrebande mènent du quai aux maisons, un quatrième à la halle ; les deux larges sont des pans de mur tombés.
+ */
+const CONTREBANDE = { large: 1, haut: 1 }
+const MUR_TOMBE = { large: 2, haut: 1.1 }
+const TROUS: Record<string, { au: number; large: number; haut: number }> = {
+  wall_22: { au: 8, ...CONTREBANDE },
+  wall_28: { au: 10, ...CONTREBANDE },
+  wall_53: { au: 29, ...CONTREBANDE },
+  wall_40: { au: 92, ...CONTREBANDE },
+  wall_37: { au: 29, ...MUR_TOMBE },
+  wall_66: { au: 60, ...MUR_TOMBE },
+}
+/** Un mur percé : `<mur>` avant le trou, `<mur>_1` après, et `<mur>_trou`, le linteau au-dessus, d'après lequel le décor dessine le trou. */
+function percer(mur: Bloc): Bloc[] {
+  const trou = TROUS[mur.id]
+  if (!trou) return [mur]
+  const long = mur.size[0]! > mur.size[2]! ? 0 : 2
+  const [de, a] = [trou.au - trou.large / 2, trou.au + trou.large / 2]
+  const morceau = (id: string, debut: number, fin: number, bas = 0): Bloc => {
+    const [min, size] = [[...mur.min], [...mur.size]]
+    min[long] = debut
+    size[long] = fin - debut
+    min[1]! += bas
+    size[1]! -= bas
+    return { ...mur, id, min, size }
+  }
+  return [morceau(mur.id, mur.min[long]!, de), morceau(`${mur.id}_1`, a, mur.min[long]! + mur.size[long]!), morceau(`${mur.id}_trou`, de, a, trou.haut)]
+}
+
+/**
  * Les retouches du plan, après l'essai du porteur du 2026-12-25 (« réfléchis d'un point de vue architectural sur pourquoi les
  * choses sont là ») : les blocs du plan qu'elles remplacent, par leur nom (une liste vide : le bloc est retiré)…
  */
@@ -344,10 +375,10 @@ export function retoucher(plan: Plan): Plan {
     const epais = haut > ETAGE - 0.01 ? PLANCHER : Math.min(haut, ETAGE / marches + SOUS_LA_MARCHE)
     return { ...b, min: [ouest, haut - epais, enD ? z(b.min[2]!) : b.min[2]!], size: [est - ouest, epais, enD ? (b.size[2]! * 9) / longueur : b.size[2]!] }
   }
-  const absent = Object.keys(REFAITS).find((id) => !plan.parts.some((b) => b.id === id))
+  const absent = Object.keys({ ...REFAITS, ...TROUS }).find((id) => !plan.parts.some((b) => b.id === id))
   if (absent) throw new Error(`Retouche : le plan n'a plus le bloc ${absent}.`)
   const parts = [
-    ...plan.parts.flatMap((b) => REFAITS[b.id] ?? [/^[A-D]_\d+$/.test(b.id) ? marche(b) : b]),
+    ...plan.parts.flatMap((b) => REFAITS[b.id] ?? [/^[A-D]_\d+$/.test(b.id) ? marche(b) : b]).flatMap(percer),
     ...AJOUTS,
     ...OBJETS,
   ]
