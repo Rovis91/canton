@@ -10,11 +10,12 @@ La **V1** est jouable dans la branche `v1` : le quartier habillé et ses affiche
 
 | En cours | Issue | Qui | Reste à faire |
 |---|---|---|---|
-| Suite de la V1, étape E5 | spec #68, tickets #69 à #78 et #80 | toutes | quinze vagues et victoire, mur et démontage, tourelle, brute, sprinteuse, puis le réglage des vagues et la livraison. Les modèles de la barricade et du mur sont faits, pas celui de la tourelle ; les bruits sont faits et attendent leurs événements |
+| Suite de la V1, étape E5 | spec #68, tickets #69 à #78 et #80 | toutes | quinze vagues et victoire, mur et démontage, tourelle, brute, sprinteuse, puis le réglage des vagues et la livraison. Les modèles de la barricade et du mur sont faits ; celui de la tourelle : #86 ; les bruits sont faits et attendent leurs événements |
 | Lampes à braise, horloge et autres objets de l'atome | #81 | `canton-objets-3d` | tout ; un seul calcul complet de la lumière pour ce qui touche au décor fixe |
 | Musique des haut-parleurs | #82 | `canton-e4-carte`, `canton-son`, `canton-objets-3d` | trois pavillons à poser, places proposées dans l'issue ; brancher la boucle ; le souffle est fait : écouter, en le branchant, s'il couvre les pas d'une goule derrière un mur |
 | Neuf scènes, cinq au quai de la grue et quatre sur la place (`HISTOIRE.md`) | #85 | `canton-objets-3d` | tout, en une seule fabrication avec les haut-parleurs et le gong déplacé ; d'abord rendre le jeu plus fluide au pied de la grue |
-| Tourelle refaite : sphère de bambou, machines d'avant, version légère | #86 | `canton-objets-3d`, puis `canton-interface` | le modèle, plus léger que l'actuel, puis son signe à l'écran |
+| Tourelle refaite : sphère de bambou, machines d'avant | #86 | `canton-objets-3d`, puis `canton-interface` | le modèle est fait, en relecture ; ensuite son signe à l'écran |
+| Huit scènes au marché couvert (`HISTOIRE.md`) | — | `canton-objets-3d` | dessinées ; le calcul de la lumière, puis les voir en jeu |
 | Le gong sur la place, plus de vague automatique | #84 | `canton-e4-carte`, `canton-objets-3d`, `canton-son`, `canton-interface` | la règle, la place du gong, les textes ; puis le réglage des vagues (#78). |
 | Budget de poids relevé (cahier § 6) | #82 | `canton-objets-3d`, `canton-son`, `canton-e4-carte` | aligner `src/style/style.json` (`total`), `src/objets/poids.ts` et `outils/banque-son.test.ts`, encore à 15 Mo ; écrire l'essai des deux seuils |
 | Effet de gravure sur le décor, version légère | — | `canton-objets-3d` | l'essai coûtait 3 ms par image sur la machine du porteur : l'alléger, puis le lui montrer en mouvement |

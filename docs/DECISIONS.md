@@ -165,6 +165,7 @@ Tout est réversible. Une ligne sort quand il l'accepte (elle passe plus haut) o
 | Mains du joueur | Gants de travail en coton, manches d'une veste bleue | `outils/blender/decor/mains.py` |
 | Goules | Pieds nus, crâne parfois nu, bras gauche pris par les plaques, gilet brun de la brute, ni orange, ni roux, ni blanc sur elles hors le chiffon ; mort calculée et non animée ; quatre corps détaillés au plus | `outils/blender/goules.py`, `src/goules/brancher.ts` |
 | Chiffon orange | Les goules le portent : il est sur ses planches et fait reconnaître une goule de loin. On ne paie pas avec | `outils/blender/goules.py` |
+| Marché couvert | Les huit scènes, écrites pour répondre à « ajouter plus de décors » ; il ne les a pas choisies une par une | `HISTOIRE.md` |
 | Atome | La fiction des braises et de la vigie, la place des objets, l'horloge, l'émetteur sans personne qui repasse la même musique d'attente | `HISTOIRE.md`, `EPOQUE.md` § 5 |
 | Son | Rechargement A du fusil de chasse, gong au début d'une vague et nappe à la fin, rechargement du fusil d'assaut monté faute de mieux ; bidons, panier, crayon, gong, mailloche, poulie et grenade choisis sur mesures, sans écoute | `src/son/jeu.ts`, `CHOIX_DU_JEU` |
 | Échos | Taille et matière de chaque zone d'après le plan | `src/son/zones.ts` |

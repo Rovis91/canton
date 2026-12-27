@@ -156,6 +156,7 @@ Colonnes : `quoi (et sa forme) · où · de quel temps · pourquoi là`, puis la
 | Bûches rangées par essence, billot et hachoir | seuil des logements ; une boutique de la place | avant | on cuisinait au bois, fendu sur la dalle du seuil | B1 |
 | Sacs de sable en jute | quai, au poste | pendant | le poste de l'armée ; crevés, le sable en tas | prop. |
 | Fil barbelé sur piquets de bois | quai, côté ville | pendant | fermer le quai à la foule | prop. |
+| Jarre d'eau à boire et son bol d'émail à chaîne, marmite de cantine en fonte, balance de bois à fléau, abat-jour de tôle émaillée, traits de crue gravés dans le granit, chaise haute de bambou | marché couvert | avant, pendant ; jarre brisée après | `HISTOIRE.md`, « Les scènes du marché couvert » | ° |
 | Affiche de la sentinelle, bannière des récoltes | arcade de la cour ; marché couvert | pendant | `HISTOIRE.md` et le plan ; dessins inventés, sans slogan réel | prop. |
 | Gravats de brique grise, d'enduit et de poutres | sous chaque façade ouverte | pendant | le mur qui manque au-dessus | A2 |
 
@@ -376,7 +377,7 @@ Choix du porteur, 2026-12-26 : « L'atome, je veux garder la vibe énergie et gu
 |---|---|---|
 | La charpente | quatre jambes de bambou et deux ceintures, liées à la corde comme un échafaudage ; un plancher | après : fait en face |
 | La sphère | quatre lames de bambou fendu, courbées autour de l'arme ; elle tourne avec elle | après |
-| Le claquoir | un petit bambou fendu que les compteurs font battre : lent au repos, pressé quand une goule approche | après |
+| Le claquoir | un petit bambou fendu, sur un bras qui tourne avec la sphère ; les compteurs le font battre : lent au repos, pressé quand une goule approche | après |
 | La couronne | grand cercle d'acier à grosses dents de laiton, pris à un canon ; un moteur à bobine de cuivre l'entraîne | pendant : pièce de l'armée |
 | La braise | pendue au milieu, sous la couronne | pendant |
 | Le poste | radio de bois laqué, dessus arraché, quatre grosses lampes de verre à l'air, éteintes à l'œil ; un cadran sans chiffre | avant |
@@ -384,14 +385,11 @@ Choix du porteur, 2026-12-26 : « L'atome, je veux garder la vibe énergie et gu
 | L'arme | une arme de l'armée réduite au mécanisme : boîtier, canon, refroidisseur à anneaux d'acier ; derrière, un calculateur à cames | pendant, remontée après |
 
 - **Cotes de départ** (prop., à ajuster en jouant) : 1,50 m de haut, pieds dans un cercle de 1 m ; bouche du canon à 1,25 m du sol, à hauteur de buste ; la tête fait un tour entier et s'incline de 40 degrés vers le haut comme vers le bas.
-- **Pas d'orange** (`HISTOIRE.md`, règle 6). La vigie se reconnaît à sa forme et à son claquoir.
 - **Comment elle vise.** Elle compte la radiation, elle ne voit ni n'entend. Les goules la portent en elles depuis la vase ; le sonneur, qui boit l'eau de pluie, non. La vase au sol, les corps tombés et sa propre braise comptent toujours pareil : elle ne suit que ce qui change, donc ce qui bouge. Une barricade est à claire-voie, les rayons et les balles y passent ; la brique, la terre et les tas du décor les arrêtent.
 - **Pourquoi deux au plus.** Chaque vigie prend une grosse braise, celles des lampes sont trop faibles ; en face, on n'en risque que deux à la fois. Détruite, elle laisse sa braise intacte : elle repart en face et revient dans un autre kit. Cela ne se montre pas.
 - **Détruite** : les jambes cassées, la sphère crevée, l'arme tordue ; la braise scellée. Ni explosion, ni fumée verte, ni lueur.
 
 **Ce que l'atome n'autorise pas.** Une arme à rayons ; un écran ; une voix de machine ; une machine qui pense ; une flaque ou un fût qui fuit, une fumée, un objet qui luit sans être une lampe ; une lumière verte, bleue ou orange, ou qui clignote ; une cinquième lampe ; une enseigne éclairée ; une braise dans un logement ou une boutique, sauf celle de la pièce murée, qu'on y a apportée, et celle du sonneur à l'auberge ; une autre machine en marche que celles du tableau et la vigie. La musique du porteur est des années 60, un peu après l'arrêt du quartier (vers 1959) : écart connu, sans date dans le jeu. Les armes à feu restent celles du § 4.
-
-**Plus tard, sans rien promettre** : un claquoir de poche, qui avertit le joueur ; une machine de portage du port ; un boss né du plus gros coffre du poste.
 
 ## 6. Interdits
 
