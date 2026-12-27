@@ -1,4 +1,4 @@
-// Ce qui reste un moment sur un sol ou un mur : les taches de sang. Un seul dessin, un nombre borné, les plus vieilles réemployées.
+// Ce qui reste un moment sur un sol ou un mur : les taches de sang, la brûlure d'une explosion. Un seul dessin, un nombre borné, les plus vieilles réemployées.
 // three 0.188, https://threejs.org/docs/pages/InstancedMesh.html
 import * as THREE from 'three'
 import { distanceAuRayon, type Decor, type Pave } from '../partie/decor.ts'
@@ -7,8 +7,12 @@ import type { Trio } from './donnees.ts'
 
 /** Taches gardées au plus. */
 export const NOMBRE_TRACES = 56
-/** Secondes avant qu'une tache ait disparu ; elle pâlit au dernier quart. */
+/** Brûlures gardées au plus, en plus des taches : une rafale n'en efface aucune. */
+export const NOMBRE_BRULURES = 8
+const TOTAL = NOMBRE_TRACES + NOMBRE_BRULURES
+/** Secondes avant qu'une tache, ou une brûlure, ait disparu ; elle pâlit au dernier quart. */
 const VIE = 20
+const VIE_BRULURE = 60
 /** Au-dessus de sa surface (m) : le modèle dessiné n'est pas tout à fait le volume simple. Un mur porte 3 cm d'enduit et un pied de granit de 5 cm. */
 const [DECOLLE, DECOLLE_MUR] = [0.02, 0.055]
 /** Plus petite, elle ne se verrait pas : un chant de planche, un bord de marche (m). */
@@ -53,7 +57,7 @@ export function appui(paves: Pave[], origine: readonly number[], direction: read
 
 export function creerTraces(scene: THREE.Object3D, jour: (p: THREE.Vector3) => number, instant: { value: number }) {
   const forme = new THREE.PlaneGeometry(2, 2)
-  const trace = new THREE.InstancedBufferAttribute(new Float32Array(NOMBRE_TRACES * 4), 4).setUsage(THREE.DynamicDrawUsage)
+  const trace = new THREE.InstancedBufferAttribute(new Float32Array(TOTAL * 4), 4).setUsage(THREE.DynamicDrawUsage)
   forme.setAttribute('trace', trace)
   const matiere = new THREE.ShaderMaterial({
     transparent: true,
@@ -61,6 +65,7 @@ export function creerTraces(scene: THREE.Object3D, jour: (p: THREE.Vector3) => n
     uniforms: { vert: reglages.vert, oeil: reglages.oeil, instant },
     vertexShader: /* glsl */ `
       attribute vec4 trace; // naissance, graine, jour, rayon (0 : aucune)
+      flat varying int brulure;
       uniform float instant;
       varying vec2 q;
       flat varying vec4 vTrace;
@@ -69,16 +74,32 @@ export function creerTraces(scene: THREE.Object3D, jour: (p: THREE.Vector3) => n
         vTrace = trace;
         vAge = instant - trace.x;
         q = position.xy;
+        brulure = gl_InstanceID < ${NOMBRE_TRACES} ? 0 : 1;
         gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
-        if (trace.w <= 0.0 || vAge >= ${VIE.toFixed(1)}) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+        if (trace.w <= 0.0 || vAge >= (brulure == 1 ? ${VIE_BRULURE.toFixed(1)} : ${VIE.toFixed(1)})) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       }`,
     fragmentShader: /* glsl */ `
       varying vec2 q;
       flat varying vec4 vTrace;
       varying float vAge;
+      flat varying int brulure;
       ${ETALONNAGE}
       float h(float n) { return fract(sin(n * 12.9898 + vTrace.y * 78.233) * 43758.5453); }
       void main() {
+        if (brulure == 1) {
+          // Un cœur noirci, et des traits de suie jetés tout autour, chacun de sa longueur, plus fins vers le bout.
+          float r = length(q), tour = atan(q.y, q.x) / 6.28318 * 72.0, rayon = mod(floor(tour), 72.0);
+          float bout = 0.45 + 0.5 * h(rayon) * h(rayon + 100.0) + 0.1 * h(floor(rayon / 6.0) + 200.0);
+          float large = 0.95 * (1.0 - smoothstep(0.25, bout, r)), ecart = abs(fract(tour) - 0.5) * 2.0;
+          float pas = 11.46 * fwidth(r) / max(r, 0.01), flou = max(2.0 * pas, 0.03); // traits par pixel, sans la couture de l'angle
+          float suie = pas > 1.0 ? large * 0.6 : 1.0 - smoothstep(large - flou, large + flou, ecart);
+          float a = max(suie * step(r, bout), 1.0 - smoothstep(0.24, 0.40, r + 0.05 * sin(tour * 0.52 + vTrace.y)));
+          a *= 0.86 * (1.0 - smoothstep(${(VIE_BRULURE * 0.75).toFixed(1)}, ${VIE_BRULURE.toFixed(1)}, vAge));
+          if (a < 0.01) discard;
+          gl_FragColor = vec4(etalonner(vec3(0.016, 0.017, 0.015) * vTrace.z), a);
+          #include <colorspace_fragment>
+          return;
+        }
         // Une flaque aux bords ronds et inégaux, et neuf gouttes jetées vers +y : là où allait le coup, ou vers le bas d'un mur.
         vec2 c = q - vec2(0.0, -0.35);
         float angle = atan(c.y, c.x);
@@ -103,18 +124,19 @@ export function creerTraces(scene: THREE.Object3D, jour: (p: THREE.Vector3) => n
         #include <colorspace_fragment>
       }`,
   })
-  const lot = new THREE.InstancedMesh(forme, matiere, NOMBRE_TRACES)
+  const lot = new THREE.InstancedMesh(forme, matiere, TOTAL)
   lot.name = 'traces'
   lot.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
   lot.frustumCulled = false
   lot.renderOrder = 1
   scene.add(lot)
 
-  let rang = 0
+  let [taches, brulures] = [0, 0]
   const [x, y, z, ou, m4] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Matrix4()]
   return {
     /** Pose une tache ; `vers` : où ses gouttes sont jetées, ramené dans le plan de la surface. */
-    poser({ centre, normale, rayon }: Appui, vers: readonly number[]) {
+    poser({ centre, normale, rayon }: Appui, vers: readonly number[], brulure = false) {
+      const rang = brulure ? NOMBRE_TRACES + (brulures++ % NOMBRE_BRULURES) : taches++ % NOMBRE_TRACES
       z.set(...normale)
       y.set(vers[0]!, vers[1]!, vers[2]!).projectOnPlane(z)
       if (y.lengthSq() < 1e-6) y.set(z.y, z.z, z.x) // un coup droit dans la surface : n'importe quel sens, pourvu qu'il soit dans son plan
@@ -124,7 +146,6 @@ export function creerTraces(scene: THREE.Object3D, jour: (p: THREE.Vector3) => n
       const clair = Math.min(1, jour(ou.set(...centre).addScaledVector(z, 0.3)) / 0.6)
       lot.setMatrixAt(rang, m4.makeBasis(x.multiplyScalar(rayon), y.multiplyScalar(rayon), z).setPosition(...centre))
       trace.setXYZW(rang, instant.value, Math.random() * 100, clair, rayon)
-      rang = (rang + 1) % NOMBRE_TRACES
       lot.instanceMatrix.needsUpdate = trace.needsUpdate = true
     },
     effacer() {

@@ -1,4 +1,4 @@
-// Ce qui vole un instant : poussière et trou d'une balle, sang d'un ennemi touché, éclats d'une barricade, feu et fumée d'un bidon. Tout part en un seul dessin :
+// Ce qui vole un instant : poussière et trou d'une balle, sang d'un ennemi touché, éclats d'une barricade, éclair, feu, fumée et débris d'une explosion. Tout part en un seul dessin :
 // un anneau de points, les plus vieux réemployés. Aucun calcul par point ici : chacun naît avec sa vitesse, la carte graphique le déplace.
 // three 0.188, https://threejs.org/docs/pages/Points.html
 import * as THREE from 'three'
@@ -10,7 +10,7 @@ import { appui, creerTraces, surfaces } from './traces.ts'
 
 /** Points en l'air au plus, trous de balle compris. */
 export const NOMBRE = 1024
-/** Un point : chute (m/s²), vie (s), tailles de départ et de fin (m), couleur, opacité, part de lumière propre ; `net` : un éclat au bord franc, ou une gerbe de traits ; sinon une bouffée. */
+/** Un point : chute (m/s²), vie (s), tailles de départ et de fin (m), couleur, opacité, part de lumière propre ; `net` : un éclat au bord franc, une gerbe de traits, ou un morceau anguleux ; sinon une bouffée. */
 interface Sorte {
   chute: number
   vie: number
@@ -18,7 +18,7 @@ interface Sorte {
   couleur: Trio
   opacite: number
   lueur: number
-  net?: 'eclat' | 'gerbe'
+  net?: 'eclat' | 'gerbe' | 'debris'
 }
 const TROU: Sorte = { chute: 0, vie: 20, tailles: [0.07, 0.07], couleur: [0.012, 0.014, 0.012], opacite: 0.9, lueur: 0 }
 const POUSSIERE: Sorte = { chute: 0.6, vie: 0.7, tailles: [0.12, 0.7], couleur: [0.36, 0.37, 0.3], opacite: 0.5, lueur: 0 }
@@ -26,12 +26,17 @@ const ECLAT: Sorte = { chute: 9.8, vie: 0.8, tailles: [0.13, 0.09], couleur: [0.
 const FEU: Sorte = { chute: -3, vie: 0.45, tailles: [0.7, 2.6], couleur: [0.95, 0.26, 0.04], opacite: 0.55, lueur: 0.6 }
 const FUMEE: Sorte = { chute: -0.8, vie: 2.6, tailles: [1.0, 4.4], couleur: [0.045, 0.048, 0.04], opacite: 0.42, lueur: 0 }
 const ETINCELLE: Sorte = { chute: 9.8, vie: 0.9, tailles: [0.07, 0.03], couleur: [2.4, 1.2, 0.35], opacite: 1, lueur: 1 }
+const ECLAIR: Sorte = { chute: 0, vie: 0.13, tailles: [2.6, 4.2], couleur: [3, 2.5, 1.6], opacite: 0.9, lueur: 1 }
+const PANACHE: Sorte = { chute: -0.9, vie: 3.4, tailles: [0.8, 3.0], couleur: [0.055, 0.058, 0.05], opacite: 0.8, lueur: 0 }
+const DEBRIS: Sorte = { chute: 9.8, vie: 1.3, tailles: [0.24, 0.2], couleur: [0.07, 0.065, 0.055], opacite: 1, lueur: 0, net: 'debris' }
 const GOUTTE: Sorte = { chute: 9.8, vie: 0.6, tailles: [0.085, 0.045], couleur: [0.15, 0.008, 0.007], opacite: 1, lueur: 0, net: 'eclat' }
 const GICLEE: Sorte = { chute: 2, vie: 0.26, tailles: [0.2, 0.8], couleur: [0.17, 0.01, 0.009], opacite: 1, lueur: 0, net: 'gerbe' }
 /** Où la tache se cherche : un mur derrière l'ennemi, sinon le sol sous lui (m). */
 const [VERS_UN_MUR, VERS_LE_SOL] = [2.5, 4]
 /** Rayon d'une tache, au plus petit et au plus grand (m). */
 const TACHE = [0.3, 0.55] as const
+/** Le rayon d'explosion (m) auquel les valeurs ci-dessus sont dites, et la part de ce rayon que la brûlure couvre au sol. */
+const [RAYON_DIT, BRULURE] = [7, 0.28]
 
 /** jour : la lumière qu'il fait en un point (`quartier.jour`) ; la poussière d'une salle sombre est sombre, le feu non. */
 export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, jour: (p: THREE.Vector3) => number, decor: Decor) {
@@ -56,7 +61,7 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
       uniforms: { vert: reglages.vert, oeil: reglages.oeil, instant: temps, haut },
       vertexShader: /* glsl */ `
         attribute vec4 elan, cours, teinte; // vitesse et chute ; naissance, vie, tailles ; couleur et opacité
-        attribute vec2 lueur; // part de lumière propre ; 1 : bord franc, 2 : gerbe de traits
+        attribute vec2 lueur; // part de lumière propre ; 1 : bord franc, 2 : gerbe de traits, 3 : morceau anguleux
         uniform float instant, haut;
         varying vec4 vTeinte;
         flat varying float vGraine;
@@ -87,7 +92,15 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
             // Rien ne pâlit : l'éclat rétrécit, la gerbe se défait en traits de graveur, du centre vers le bord.
             float net = fwidth(length(q)) * 1.5 + 0.02, loin = length(q);
             a = 1.0 - smoothstep(0.8 - net, 0.8, loin * (1.0 + 0.10 * sin(angle * 2.0 + vGraine)));
-            if (vLueur.y > 1.5) {
+            if (vLueur.y > 2.5) {
+              // Un morceau à quatre pans inégaux, qui tourne en vol.
+              float pan = 0.0;
+              for (float i = 0.0; i < 4.0; i++) {
+                float vers = vGraine + vAge * 9.0 * sign(sin(vGraine * 3.0)) + i * 1.571 + 0.5 * sin(vGraine * 5.0 + i * 2.4);
+                pan = max(pan, dot(q, vec2(cos(vers), sin(vers))) / (0.42 + 0.24 * sin(vGraine * 9.0 + i * 4.1)));
+              }
+              a = 1.0 - smoothstep(1.0 - net * 2.0, 1.0, pan);
+            } else if (vLueur.y > 1.5) {
               // Dix-neuf traits de longueur et d'épaisseur inégales, tordus d'un tirage à l'autre : jamais une étoile.
               float sens = angle + vGraine * 2.4, tour = (sens + 0.35 * sin(sens * 2.0 + vGraine) + 0.16 * sin(sens * 5.0)) / 6.28318 * 19.0;
               float hasard = fract(sin(mod(floor(tour), 19.0) * 12.9898 + floor(vGraine * 7.0)) * 43758.5453), bout = 0.24 + 0.74 * hasard * hasard;
@@ -121,7 +134,7 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
     cours.setXYZW(rang, temps.value, duree, t0 * echelle, t1 * echelle)
     const clair = l > 0 ? 1 : Math.min(1, jour(ici.set(x, y, z)) / 0.6)
     teinte.setXYZW(rang, couleur[0] * clair, couleur[1] * clair, couleur[2] * clair, opacite)
-    lueur.setXY(rang, l, net === 'gerbe' ? 2 : net ? 1 : 0)
+    lueur.setXY(rang, l, net ? { eclat: 1, gerbe: 2, debris: 3 }[net] : 0)
     rang = (rang + 1) % NOMBRE
     for (const c of champs) c.needsUpdate = true
   }
@@ -154,7 +167,8 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
       const mur = appui(porteuses, [x, y, z], [dx / plat, 0, dz / plat], VERS_UN_MUR, rayon)
       if (mur) return traces.poser(mur, [0, -1, 0])
       const loin = 0.4 + 0.8 * Math.random()
-      const sol = appui(porteuses, [x + (dx / plat) * loin, y, z + (dz / plat) * loin], [0, -1, 0], VERS_LE_SOL, rayon)
+      // Derrière lui ; contre une façade qui ne porte pas de tache, il n'y a pas de sol derrière : à ses pieds.
+      const sol = appui(porteuses, [x + (dx / plat) * loin, y, z + (dz / plat) * loin], [0, -1, 0], VERS_LE_SOL, rayon) ?? appui(porteuses, [x, y, z], [0, -1, 0], VERS_LE_SOL, rayon)
       if (sol) traces.poser(sol, [dx, 0, dz])
     },
     /** Du bois vole : barricade ou cassable frappé, ou abattu. */
@@ -167,10 +181,23 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
         if (fort && i % 2) lancer(POUSSIERE, [ou[0], y - 1.3, ou[2]], [h(1), 0.6, h(1)], 3)
       }
     },
-    explosion([x, y, z]: Trio) {
-      for (let i = 0; i < 16; i++) lancer(FUMEE, [x + h(0.6), y + 0.3 + h(0.5), z + h(0.6)], [h(3.4), 1.6 + h(1.6), h(3.4)])
-      for (let i = 0; i < 18; i++) lancer(FEU, [x + h(0.4), y + h(0.4), z + h(0.4)], [h(8), 2.4 + h(3.6), h(8)])
-      for (let i = 0; i < 30; i++) lancer(ETINCELLE, [x, y, z], [h(14), 5 + h(5), h(14)])
+    /** Une explosion en ce point, à l'échelle de son rayon (m) : bidon, grenade, mine, tout ce qui souffle passe par ici. */
+    explosion([x, y, z]: Trio, rayon: number) {
+      const k = Math.sqrt(rayon / RAYON_DIT) // deux fois plus de rayon ne fait pas deux fois plus gros à l'écran
+      lancer(ECLAIR, [x, y + 0.3, z], [0, 0, 0], k)
+      for (let i = 0; i < 12; i++) lancer(FUMEE, [x + h(0.6), y + 0.3 + h(0.5), z + h(0.6)], [h(3.4) * k, 1.6 + h(1.6), h(3.4) * k], k)
+      for (let i = 0; i < 10; i++) lancer(PANACHE, [x + h(0.4), y + 0.4 + 0.18 * i * k, z + h(0.4)], [h(0.9), (1.2 + 0.55 * i) * k, h(0.9)], k)
+      for (let i = 0; i < 18; i++) lancer(FEU, [x + h(0.4), y + h(0.4), z + h(0.4)], [h(8) * k, 2.4 + h(3.6), h(8) * k], k)
+      for (let i = 0; i < 26; i++) lancer(ETINCELLE, [x, y, z], [h(14) * k, 5 + h(5), h(14) * k])
+      for (let i = 0; i < 24; i++) lancer(DEBRIS, [x + h(0.3), y + 0.1, z + h(0.3)], [h(9) * k, 5.5 + h(3.5), h(9) * k], 0.5 + Math.random())
+      // Un anneau de poussière chassée au ras du sol, et la brûlure ; en l'air ou sur un escalier, ni l'un ni l'autre.
+      const sol = appui(porteuses, [x, y + 0.05, z], [0, -1, 0], 1.6, rayon * BRULURE)
+      if (!sol) return
+      for (let i = 0; i < 16; i++) {
+        const angle = ((i + Math.random()) / 16) * 2 * Math.PI
+        lancer(POUSSIERE, [x, sol.centre[1] + 0.2, z], [Math.cos(angle) * 9 * k, 0.5, Math.sin(angle) * 9 * k], 2.2 * k)
+      }
+      traces.poser(sol, [h(1), 0, h(1)], true)
     },
     /** Ce qui portait ces trous a disparu : ils partent avec, au lieu de rester en l'air. */
     boucher(volume: Volume) {

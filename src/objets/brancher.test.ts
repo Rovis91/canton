@@ -7,7 +7,7 @@ import type { Volume } from '../partie/decor.ts'
 import { creerPartie, type Etat } from '../partie/partie.ts'
 import { XIGUAN } from '../partie/xiguan.ts'
 import { NOMBRE } from './effets.ts'
-import { NOMBRE_TRACES } from './traces.ts'
+import { NOMBRE_BRULURES, NOMBRE_TRACES } from './traces.ts'
 import { reglages } from '../style/matiere.ts'
 
 vi.mock('../style/images.ts', () => {
@@ -241,4 +241,24 @@ test('un ennemi touché saigne : une tache par ennemi et par tir, non par plomb,
   expect(taches()).toBe(NOMBRE_TRACES)
   module.nouvellePartie!()
   expect(taches()).toBe(0)
+  // Collé à une façade du pourtour, qui ne porte pas de tache : elle tombe à ses pieds.
+  module.evenement!({ type: 'touche', ennemi: 999, sorte: 'goule', zone: 'buste', point: [60, 1.2, 112.6], direction: [0, 0, 1], degats: 15, cause: 'balle' }, depart)
+  expect(taches()).toBe(1)
+}, 60_000)
+
+test('une explosion marque le sol sans effacer le sang, neuf n’y laissent que huit brûlures ; en l’air, aucune', async () => {
+  const { scene, monter } = await monde()
+  const module = await monter()
+  const { x, z } = XIGUAN.depart
+  const marques = () => {
+    const trace = (scene.getObjectByName('traces') as THREE.InstancedMesh).geometry.getAttribute('trace')
+    return Array.from({ length: trace.count }, (_, i) => i).filter((i) => trace.getW(i) > 0)
+  }
+  montrer(module, depart, 1)
+  module.evenement!({ type: 'touche', ennemi: 1, sorte: 'goule', zone: 'buste', point: [x, 1.2, z], direction: [0, 0, 1], degats: 15, cause: 'balle' }, depart)
+  const exploser = (y: number) => module.evenement!({ type: 'explosion', bidon: null, point: [x, y, z], rayon: 9, degats: 0 }, depart)
+  exploser(6)
+  expect(marques()).toEqual([0])
+  for (let i = 0; i < 9; i++) exploser(0.3)
+  expect(marques()).toEqual([0, ...Array.from({ length: NOMBRE_BRULURES }, (_, i) => NOMBRE_TRACES + i)])
 }, 60_000)
