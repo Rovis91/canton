@@ -233,7 +233,7 @@ def _bois_d_armee(o):
 
 
 def caisse_scellee(d):
-    """Le bas : planches peintes, deux cerclages d'acier, poignées de corde, deux patins ; dedans, la paille claire se lit de loin une fois ouverte."""
+    """Le bas : planches peintes, deux cerclages d'acier, poignées de corde, deux patins ; dedans, de la paille, creusée là où l'on a pris."""
     o = Objet('caisse-scellee', d, 0.25)
     b, f = _bois_d_armee(o)
     e, y0, h = 0.022, 0.045, (_CH - 0.045) / 3
@@ -277,7 +277,7 @@ def caisse_couvercle(d):
 def caisse_scelles(d):
     """Les scellés : deux bandes de toile pâle en travers du couvercle, un plomb large comme la paume sur chacune, le fil torsadé entre les deux."""
     o = Objet('caisse-scelles', d, 0.15)
-    t = Rep(o, mat='toile', teinte='peinture', usure=0.05, mousse=0.0, ton=0.80)
+    t = Rep(o, mat='toile', teinte='coton-ecru', usure=0.3, mousse=0.0, ton=0.80)
     pb = Rep(o, mat='acier', teinte='acier', usure=0.1, mousse=0.0, ton=0.62)
     z, y = _CZ + 0.004, _CH + 0.072
     for s in (-1, 1):

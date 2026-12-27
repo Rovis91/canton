@@ -151,12 +151,13 @@ test('la caisse scellée : ses scellés partent et son couvercle se rabat quand 
   const avec = (plus: object) => ({ ...depart, caisses: [{ ...caisse, ...plus }] })
   const lire = () => {
     const [couvercle, scelles] = ['caisse-couvercle', 'caisse-scelles'].map((nom) => scene.getObjectsByProperty('name', nom)) as [THREE.Object3D[], THREE.Object3D[]]
-    return { combien: couvercle.length, groupe: couvercle[0]!.parent!, leve: -couvercle[0]!.rotation.x, scellee: scelles[0]!.visible }
+    return { combien: couvercle.length, groupe: couvercle[0]!.parent!.parent!, leve: -couvercle[0]!.parent!.rotation.x, scellee: scelles[0]!.visible, scelles: scelles[0]!.getWorldPosition(new THREE.Vector3()) }
   }
   montrer(module, avec({}), 2)
   expect(lire()).toMatchObject({ combien: 1, scellee: true })
   expect(lire().leve).toBeCloseTo(0)
   expect([lire().groupe.position.toArray(), lire().groupe.rotation.y]).toEqual([[12, 4.5, 50], 0.5])
+  expect(lire().scelles.distanceTo(new THREE.Vector3(12, 4.5, 50))).toBeLessThan(1e-6) // les bandes, faites dans le repère de la caisse
   montrer(module, avec({ force: 0.8 }), 5)
   expect(lire().leve).toBeGreaterThan(0)
   expect(lire().leve).toBeLessThan(0.05)
@@ -164,8 +165,10 @@ test('la caisse scellée : ses scellés partent et son couvercle se rabat quand 
   expect(lire().scellee).toBe(false)
   expect(lire().leve).toBeLessThan(1.5)
   montrer(module, avec({ ouverte: true }), 60)
-  expect(lire().leve).toBeCloseTo(1.75)
+  expect(lire().leve).toBeCloseTo(1.6)
   module.nouvellePartie!()
+  montrer(module, depart, 1)
+  expect(scene.getObjectsByProperty('name', 'caisse-couvercle')).toEqual([])
   montrer(module, avec({}), 1)
   expect(lire()).toMatchObject({ combien: 1, scellee: true })
   expect(lire().leve).toBeCloseTo(0)
