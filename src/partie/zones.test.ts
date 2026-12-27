@@ -7,7 +7,7 @@ import { COMMANDES_NEUTRES, creerPartie, type Evenement } from './partie.ts'
 import { HAUTEUR_YEUX, type Triplet } from './physique.ts'
 import { MESURES, distanceTete, teteSupposee, zoneDuCorps, type Tete } from './zones.ts'
 
-const LES_TYPES: TypeEnnemi[] = ['goule', 'brute']
+const LES_TYPES = Object.keys(TYPES) as TypeEnnemi[]
 /** Ce que touche une balle venue du sud, à dix mètres, à cette hauteur et à cet écart de l'axe d'un ennemi tourné vers ce cap. */
 const zone = (type: TypeEnnemi, haut: number, ecart = 0, cap = 0) => {
   const [origine, direction]: Triplet[] = [[ecart, haut, 10], [0, 0, -1]]
@@ -15,7 +15,7 @@ const zone = (type: TypeEnnemi, haut: number, ecart = 0, cap = 0) => {
 }
 
 test.for(LES_TYPES)('%s : tête, buste, bras et jambes sont là où le corps les montre', (type) => {
-  const { tete, bassin, buste } = MESURES[type]
+  const { tete, bassin, buste, corps } = MESURES[type]
   expect(zone(type, tete.haut)).toBe('tete')
   expect(zone(type, tete.haut, tete.rayon * 1.1)).not.toBe('tete')
   expect(zone(type, bassin + 0.1)).toBe('buste')
@@ -24,7 +24,9 @@ test.for(LES_TYPES)('%s : tête, buste, bras et jambes sont là où le corps les
   // La tête penche vers où l'ennemi va : vue de côté, elle est devant l'axe du corps, et plus dessus.
   expect(zone(type, tete.haut, tete.avance, Math.PI / 2)).toBe('tete')
   expect(zone(type, tete.haut, -tete.avance, Math.PI / 2)).not.toBe('tete')
+  // Son gabarit enveloppe ce corps : il ne passe ni par le haut ni par les côtés.
   expect(tete.haut + tete.rayon).toBeLessThanOrEqual(TYPES[type].hauteur)
+  expect(corps).toBeLessThanOrEqual(TYPES[type].rayon)
 })
 
 test('une balle tirée à l’opposé ou qui part de l’intérieur de la tête ne donne pas de distance négative', () => {
@@ -35,7 +37,11 @@ test('une balle tirée à l’opposé ou qui part de l’intérieur de la tête 
 
 /** Un tir, ou un coup, vers le milieu de la tête ou du buste de l'ennemi, qui court vers le joueur. */
 async function frapper(type: TypeEnnemi, vise: 'tete' | 'buste', par: 'tir' | 'frapper') {
-  const partie = await creerPartie({ depart: { x: 0, z: 8 }, ennemis: [{ type, x: 0, z: par === 'tir' ? 0 : 6.4 }], hasard: () => 0 })
+  // De quoi survivre au coup, quel que soit son type.
+  const vie = 1000
+  const { B } = DIFFICULTES
+  const difficulte = { ...B, ennemis: { ...B.ennemis, [type]: { ...B.ennemis[type], vie } } }
+  const partie = await creerPartie({ depart: { x: 0, z: 8 }, ennemis: [{ type, x: 0, z: par === 'tir' ? 0 : 6.4 }], difficulte, hasard: () => 0 })
   for (let pas = 0; pas < (par === 'tir' ? 30 : 1); pas++) partie.avancer(COMMANDES_NEUTRES)
   const { joueur } = partie.etat
   const e = partie.etat.ennemis[0]!
@@ -44,7 +50,7 @@ async function frapper(type: TypeEnnemi, vise: 'tete' | 'buste', par: 'tir' | 'f
   const loin = Math.hypot(joueur.x - e.x, joueur.z - e.z)
   partie.avancer({ ...COMMANDES_NEUTRES, lacet: Math.atan2(joueur.x - e.x, joueur.z - e.z), tangage: Math.atan2(haut - HAUTEUR_YEUX - joueur.pieds, loin - avance), [par]: true })
   const touche = partie.etat.evenements.find((x): x is Extract<Evenement, { type: 'touche' }> => x.type === 'touche')!
-  const perdu = DIFFICULTES.B.ennemis[type].vie - (partie.etat.ennemis[0]?.vie ?? 0)
+  const perdu = vie - partie.etat.ennemis[0]!.vie
   partie.liberer()
   return { touche, perdu }
 }

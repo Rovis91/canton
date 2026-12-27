@@ -3,6 +3,7 @@ import { expect, test } from 'vitest'
 import type { Decor } from './decor.ts'
 import { DECORS } from './decors.ts'
 import { DIFFICULTES } from './difficulte.ts'
+import type { TypeEnnemi } from './ennemis.ts'
 import { COMMANDES_NEUTRES, creerPartie, type Commandes, type Evenement, type Options, type Partie } from './partie.ts'
 import { enPas } from './pas.ts'
 import { TAILLES } from './pose.ts'
@@ -31,7 +32,7 @@ const poser = (partie: Partie, x: number, z: number, sorte: 'tourelle' | 'mur' |
 const tourelle = (partie: Partie) => partie.etat.emplacements.find((e) => e.sorte === 'tourelle')!
 const tirs = (suite: Evenement[]) => suite.filter((e) => e.type === 'tirTourelle').length
 /** Des ennemis qui ne meurent pas : ce qu'on essaie est la visée. */
-const COSTAUDS = { ...B, ennemis: { ...B.ennemis, goule: { ...B.ennemis.goule, vie: 1e6 }, brute: { ...B.ennemis.brute, vie: 1e6 } } }
+const COSTAUDS = { ...B, ennemis: { ...B.ennemis, goule: { ...B.ennemis.goule, vie: 1e6 }, brute: { ...B.ennemis.brute, vie: 1e6 }, sprinteuse: { ...B.ennemis.sprinteuse, vie: 1e6 } } }
 
 test('S1, S2, S3 : elle se pose comme une barricade, contre son kit, avec un aperçu à sa taille ; la troisième est refusée', async () => {
   const partie = await creer({ kitsTourelle: 3 })
@@ -226,8 +227,8 @@ const COULOIR: Decor = {
   entrees: [{ x: 0, z: -20, pieds: 0 }],
 }
 /** Une vague d'un seul ennemi, une tourelle qui ne fait pas mal : qui frappe quoi, et dans quel ordre. */
-async function assaut(type: 'goule' | 'brute', ou: [number, number], solidite: number) {
-  const vagues = [{ goules: +(type === 'goule'), brutes: +(type === 'brute'), entrees: [0], cadence: 1 }]
+async function assaut(type: TypeEnnemi, ou: [number, number], solidite: number) {
+  const vagues = [{ goules: +(type !== 'brute'), sprinteuses: +(type === 'sprinteuse'), brutes: +(type === 'brute'), entrees: [0], cadence: 1 }]
   const partie = await creerPartie({ decor: COULOIR, difficulte: { ...COSTAUDS, vagues, tourelle: { ...B.tourelle, solidite, degats: 0.001 } }, kitsTourelle: 1 })
   poser(partie, ...ou)
   jouer(partie, 40, { ecourter: true })
@@ -236,8 +237,8 @@ async function assaut(type: 'goule' | 'brute', ou: [number, number], solidite: n
   return { partie, suite }
 }
 
-test('S14 : une goule plus près d’elle que du joueur s’en prend à elle ; détruite, elle s’arrête, tombe et ne revient pas', async () => {
-  const { partie, suite } = await assaut('goule', [3, 2.5], 3 * B.ennemis.goule.degats)
+test.for(['goule', 'sprinteuse'] as const)('S14 : une %s plus près d’elle que du joueur s’en prend à elle ; détruite, elle s’arrête, tombe et ne revient pas', async (type) => {
+  const { partie, suite } = await assaut(type, [3, 2.5], 3 * B.ennemis.goule.degats)
   expect(suite.filter((e) => ['frappe', 'chute', 'coup', 'explosion'].includes(e.type)).map((e) => e.type)).toEqual(['frappe', 'frappe', 'frappe', 'chute', 'coup'])
   expect(tourelle(partie)).toMatchObject({ etat: 'vide', solidite: 0 })
   expect(tirs(suite)).toBeGreaterThan(0)

@@ -113,6 +113,7 @@ test.for(Object.entries(QUARTIER) as [string, Difficulte][])('S29, quartier, pr�
 test.for(Object.entries(QUARTIER) as [string, Difficulte][])('S17, quartier, préréglage %s : des sprinteuses dès la vague 4, réparties, à la place de goules ; ni le nombre d’ennemis ni l’argent d’une vague ne montent', ([, d]) => {
   const { goule, sprinteuse } = d.ennemis
   expect(sprinteuse.vie).toBeLessThan(goule.vie)
+  expect(sprinteuse.degats).toBe(goule.degats)
   const argent = (numero: number, v: Vague) => composerVague({ ...d, vagues: d.vagues.map((w, i) => (i === numero - 1 ? v : w)) }, numero).ennemis.map((e) => d.ennemis[e.type].gain).reduce((s, g) => s + g, 0)
   for (const [i, v] of d.vagues.entries()) {
     const numero = i + 1

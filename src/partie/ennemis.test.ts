@@ -152,6 +152,7 @@ test.for(LES_TYPES)('C15, %s : il avance à la vitesse du code', async (type) =>
 test('C15, S16 : la goule et la brute vont moins vite que la marche du joueur ; la sprinteuse, plus vite que sa marche et moins vite que sa course, même pressée parmi les derniers', () => {
   for (const type of LES_TYPES.filter((t) => t !== 'sprinteuse')) expect(TYPES[type].vitesse, type).toBeLessThan(DEPLACEMENT.marche)
   expect(TYPES.sprinteuse.vitesse).toBeGreaterThan(DEPLACEMENT.marche)
+  expect(TYPES.sprinteuse.vitesse).toBeLessThan(7.3) // S16
   expect(TYPES.sprinteuse.vitesse * HATE).toBeLessThan(DEPLACEMENT.sprint)
 })
 

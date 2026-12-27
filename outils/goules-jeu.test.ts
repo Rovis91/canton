@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { beforeAll, beforeEach, expect, test, vi } from 'vitest'
+import { GABARITS } from '../src/partie/navigation.ts'
+import { MESURES } from '../src/partie/zones.ts'
 import style from '../src/style/style.json'
 
 vi.mock('../src/objets/quartier.ts', () => ({ chargerCommun: async () => ({}) }))
@@ -390,6 +392,10 @@ test('la sprinteuse court entre la marche et la course du joueur sans patiner ni
       const haut = s.sommets.reduce((a, b) => a + b, 0) / s.sommets.length / s.corps.scale.x
       expect(haut, `${qui} : hauteur`).toBeGreaterThan(1.25)
       expect(haut, `${qui} : hauteur`).toBeLessThan(1.5)
+      // Le gabarit et la tête que la partie lui donne (#73) sont ceux du corps dessiné.
+      expect(haut, `${qui} : gabarit`).toBeLessThan(GABARITS.sprinteuse.hauteur)
+      expect(haut, `${qui} : gabarit`).toBeGreaterThan(GABARITS.sprinteuse.hauteur - 0.4)
+      expect(Math.abs(module.tetes().get(i)!.ecart[1] / s.corps.scale.x - MESURES.sprinteuse.tete.haut), `${qui} : tête`).toBeLessThan(0.15)
     }
   }
 })
