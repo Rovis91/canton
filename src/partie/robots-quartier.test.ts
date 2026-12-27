@@ -62,13 +62,27 @@ test('au panier, un robot ne recommande pas ce qui est déjà sur son ticket, pa
 
 test('le campeur du quartier commande un kit au panier, le prend à l’intermède suivant et pose sa barricade', async () => {
   // La graine 1 lui donne le recoin de rang 1, derrière le pont de l'auberge ; la vague 1 est vide : finie au pas où elle commence.
-  // Il ferme le pont de deux pièces : deux kits.
+  // Il ferme le pont de deux pièces, une barricade et un mur : un kit de chaque.
   const essai = { ...B, argentDeDepart: 350, vagues: [{ goules: 0, brutes: 0, entrees: [0], cadence: 1 }, ...B.vagues] }
   const { etat } = await jouerPartie('campeur', XIGUAN, essai, 1, { vague: 99, pas: enPas(100) })
   const [premiere, deuxieme] = etat.journal.vagues
-  expect(premiere!.achats.filter((a) => a.article === 'kit')).toHaveLength(2)
-  expect(deuxieme!.constructions).toMatchObject([{ geste: 'pose' }, { geste: 'pose' }])
+  expect(premiere!.achats.map((a) => a.article).filter((a) => a.startsWith('kit'))).toEqual(['kit', 'kitMur'])
+  expect(deuxieme!.constructions).toMatchObject([{ geste: 'pose', sorte: 'barricade' }, { geste: 'pose', sorte: 'mur' }])
   expect(etat.emplacements.filter((e) => e.posee && Math.abs(e.volume.centre[0] - 78.4) < 0.1)).toHaveLength(2)
+})
+
+test.for(XIGUAN.robots!.recoins.map((_, rang) => rang))('le campeur du recoin %i ferme sa porte et pose deux tourelles autour de lui, sans emplacement prévu', async (rang) => {
+  // Une vague vide, puis il pose ce qu'il porte.
+  const partie = await creerPartie({ decor: XIGUAN, difficulte: { ...B, argentDeDepart: 0, vagues: [{ goules: 0, brutes: 0, entrees: [0], cadence: 1 }, ...B.vagues] }, kits: 1, kitsMur: 1, kitsTourelle: 2 })
+  const robot = await creerRobotJoueur('campeur', B, rang, XIGUAN)
+  const { etat } = partie
+  while (etat.vague === 0 && etat.pas < enPas(70)) partie.avancer(robot.commandes(etat))
+  const { ou } = XIGUAN.robots!.recoins[rang]!
+  const debout = etat.emplacements.filter((e) => e.posee && e.solidite > 0)
+  expect(debout.map((e) => e.sorte)).toEqual(['barricade', 'mur', 'tourelle', 'tourelle'])
+  for (const { volume } of debout.slice(2)) expect(Math.hypot(volume.centre[0] - ou.x, volume.centre[2] - ou.z)).toBeLessThan(4)
+  robot.liberer()
+  partie.liberer()
 })
 
 test.for(['econome', 'campeur'] as const)('%s : l’argent manque pour tout prendre ; il paie son ticket et repart, sans un refus', async (nom) => {
@@ -99,7 +113,7 @@ test.for(['campeur', 'econome', 'coureur'] as const)('%s : entre deux vagues, un
     return -Math.cos(lacet) * avant - Math.sin(lacet) * droite
   }
   expect(versLeSud()).toBeLessThan(-0.9)
-  for (let i = 0; i < enPas(46); i++) robot.commandes(etat)
+  for (let i = 0; i < enPas(61); i++) robot.commandes(etat)
   expect(versLeSud()).toBeGreaterThan(0)
   robot.liberer()
   partie.liberer()
