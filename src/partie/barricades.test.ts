@@ -15,7 +15,7 @@ import { PAS, enPas } from './pas.ts'
 
 const { B } = DIFFICULTES
 // L'échafaudeur ne contourne ni ne casse : il passe par-dessus (passages.test.ts).
-const LES_TYPES = (Object.keys(TYPES) as TypeEnnemi[]).filter((type) => type !== 'echafaudeur')
+const LES_TYPES = (Object.keys(TYPES) as TypeEnnemi[]).filter((type) => type !== 'echafaudeur' && type !== 'boss')
 const PAS_DE_POSE = enPas(B.barricade.pose)
 const NORD = 0
 const SUD = Math.PI
@@ -229,7 +229,13 @@ test.for(LES_TYPES)('C17, C14, %s : à portée de la barricade, sa teinte change
   expect(partie.etat.compteurs.coupsRecus).toBe(0)
   // Il s'est arrêté devant elle, à portée de frappe d'elle, sans venir à portée de coup du joueur.
   expect(auPlusPres).toBeGreaterThan(TYPES[type].rayon + TYPES[type].portee)
-  // Tombée, elle ne l'arrête plus : il donne le signal au joueur, bord d'écran allumé, et le frappe.
+  // Tombée, elle ne l'arrête plus. Le pêcheur lance son filet par le passage ouvert.
+  if (type === 'pecheur') {
+    for (let n = 0; n < 300 && !partie.etat.entrave; n++) avancer(partie, 1)
+    expect(partie.etat.entrave).toBeGreaterThan(0)
+    return partie.liberer()
+  }
+  // Les autres : il donne le signal au joueur, bord d'écran allumé, et le frappe.
   let allume = false
   for (let n = 0; n < 300 && partie.etat.compteurs.coupsRecus === 0; n++) {
     avancer(partie, 1)

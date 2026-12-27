@@ -47,6 +47,8 @@ export function garnir(decor: Decor): Decor {
   return garni
 }
 
+const auDos = ({ centre, taille, lacet = 0 }: Volume, x: number, z: number) => (x - centre[0]) * Math.sin(lacet) + (z - centre[2]) * Math.cos(lacet) < -taille[2] / 2
+
 export function creerCaisses(caisses: Decor['caisses'] = {}, graine: number) {
   // Son propre tirage : les autres hasards de la partie ne changent pas.
   const contenus = remplirLesCaisses(caisses, creerHasard(graine ^ 0x5ce11e))
@@ -54,9 +56,9 @@ export function creerCaisses(caisses: Decor['caisses'] = {}, graine: number) {
   let tenus = 0
   return {
     etat,
-    /** La caisse à portée de main, ou undefined. */
+    /** La caisse à portée de main, ou undefined. Jamais par son dos : il est contre un mur, et le joueur serait de l'autre côté. */
     devant: ({ x, z, pieds }: { x: number; z: number; pieds: number }) =>
-      etat.find(({ volume }) => distanceAuVolume({ x, z }, volume) <= OUVERTURE.portee && Math.abs(pieds - (volume.centre[1] - volume.taille[1] / 2)) <= MEME_NIVEAU),
+      etat.find(({ volume }) => distanceAuVolume({ x, z }, volume) <= OUVERTURE.portee && !auDos(volume, x, z) && Math.abs(pieds - (volume.centre[1] - volume.taille[1] / 2)) <= MEME_NIVEAU),
     /** Un pas à tenir la touche devant cette caisse, ou non : tout arrêt fait reprendre du début. Rend ce qui vient de se passer. */
     forcer(caisse: Caisse | undefined, tient: boolean): 'debut' | 'ouverte' | null {
       const continue_ = tient && caisse && !caisse.ouverte

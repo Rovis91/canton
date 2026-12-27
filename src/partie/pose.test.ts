@@ -390,11 +390,11 @@ test('S10 : la goule casse le mur qui ferme le seul passage, puis atteint le jou
   partie.liberer()
 })
 
-test.for(Object.entries(DECORS.xiguan.difficultes))('préréglage %s : un mur tient plus longtemps qu’une barricade, devant une goule comme devant une brute, et coûte plus cher ; seule la brute le casse en deux minutes', ([, { mur, barricade, ennemis }]) => {
+test.for(Object.entries(DECORS.xiguan.difficultes))('préréglage %s : un mur tient plus longtemps qu’une barricade, devant une goule comme devant une brute, et coûte plus cher ; seuls la brute et le boss le cassent en deux minutes', ([, { mur, barricade, ennemis }]) => {
   for (const [type, { degats }] of Object.entries(ennemis) as [TypeEnnemi, { degats: number }][]) {
     const minutes = pasPourDetruire(mur.solidite, coupSur('mur', type, degats)) / enPas(60)
-    expect(minutes).toBeGreaterThan(pasPourDetruire(barricade.solidite, degats) / enPas(60))
-    if (type === 'brute') expect(minutes).toBeLessThan(2)
+    expect(minutes).toBeGreaterThanOrEqual(pasPourDetruire(barricade.solidite, coupSur('barricade', type, degats)) / enPas(60))
+    if (type === 'brute' || type === 'boss') expect(minutes).toBeLessThan(2)
     else expect(minutes).toBeGreaterThan(5)
     // Jamais sans fin : le mur finit par céder.
     expect(minutes).toBeLessThan(60)

@@ -8,6 +8,8 @@ import { HAUTEUR_YEUX, type Triplet } from './physique.ts'
 import { MESURES, distanceTete, teteSupposee, zoneDuCorps, type Tete } from './zones.ts'
 
 const LES_TYPES = Object.keys(TYPES) as TypeEnnemi[]
+/** Sans le boss, que son plomb couvre : boss.test.ts. */
+const SANS_PLOMB = LES_TYPES.filter((type) => type !== 'boss')
 /** Ce que touche une balle venue du sud, à dix mètres, à cette hauteur et à cet écart de l'axe d'un ennemi tourné vers ce cap. */
 const zone = (type: TypeEnnemi, haut: number, ecart = 0, cap = 0) => {
   const [origine, direction]: Triplet[] = [[ecart, haut, 10], [0, 0, -1]]
@@ -46,16 +48,17 @@ async function frapper(type: TypeEnnemi, vise: 'tete' | 'buste', par: 'tir' | 'f
   const { joueur } = partie.etat
   const e = partie.etat.ennemis[0]!
   const { tete, bassin } = MESURES[type]
-  const [haut, avance] = vise === 'tete' ? [tete.haut, tete.avance] : [bassin + 0.1, 0]
+  // Le buste se vise un peu à côté : de face, la tête de celui qui va à quatre pattes le cache.
+  const [haut, avance, cote] = vise === 'tete' ? [tete.haut, tete.avance, 0] : [bassin + 0.03, 0, 0.13]
   const loin = Math.hypot(joueur.x - e.x, joueur.z - e.z)
-  partie.avancer({ ...COMMANDES_NEUTRES, lacet: Math.atan2(joueur.x - e.x, joueur.z - e.z), tangage: Math.atan2(haut - HAUTEUR_YEUX - joueur.pieds, loin - avance), [par]: true })
+  partie.avancer({ ...COMMANDES_NEUTRES, lacet: Math.atan2(joueur.x - e.x - cote, joueur.z - e.z), tangage: Math.atan2(haut - HAUTEUR_YEUX - joueur.pieds, loin - avance), [par]: true })
   const touche = partie.etat.evenements.find((x): x is Extract<Evenement, { type: 'touche' }> => x.type === 'touche')!
   const perdu = vie - partie.etat.ennemis[0]!.vie
   partie.liberer()
   return { touche, perdu }
 }
 
-test.for(LES_TYPES)('%s : une balle à la tête retire le double, et l’événement dit où, combien, dans quel sens', async (type) => {
+test.for(SANS_PLOMB)('%s : une balle à la tête retire le double, et l’événement dit où, combien, dans quel sens', async (type) => {
   const { degats } = ARMES.pistolet
   const tete = await frapper(type, 'tete', 'tir')
   expect(tete.touche).toMatchObject({ zone: 'tete', degats: 2 * degats, cause: 'balle', sorte: type })
@@ -122,7 +125,7 @@ test('de profil, la tête est devant l’ennemi, pas derrière ; le bord du corp
   expect(await deProfil(MESURES.goule.bassin + 0.1, -(MESURES.goule.corps + MESURES.goule.buste) / 2)).toBe('bras')
 })
 
-test.for(LES_TYPES)('%s : une balle ne touche que le corps vu, ni au-dessus de la tête, ni à côté des bras', async (type) => {
+test.for(SANS_PLOMB)('%s : une balle ne touche que le corps vu, ni au-dessus de la tête, ni à côté des bras', async (type) => {
   const { tete, bassin, corps } = MESURES[type]
   for (const [haut, ecart, touche] of [[tete.haut + tete.rayon - 0.05, 0, true], [tete.haut + tete.rayon + 0.05, 0, false], [bassin + 0.1, corps - 0.05, true], [bassin + 0.1, corps + 0.05, false]] as const) {
     const partie = await creerPartie({ depart: { x: 0, z: 8 }, ennemis: [{ type, x: 0, z: 4 }], hasard: () => 0 })

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { CONTENUS, OUVERTURE, garnir, remplirLesCaisses } from './caisses.ts'
+import { CONTENUS, OUVERTURE, creerCaisses, garnir, remplirLesCaisses } from './caisses.ts'
 import { distanceAuVolume } from './decor.ts'
 import { DIFFICULTES } from './difficulte.ts'
 import { creerNavigation } from './navigation.ts'
@@ -126,6 +126,20 @@ test('relâcher, s’éloigner, tirer, frapper, poser ou recevoir un coup fait r
   }
   expect(coups).toBe(2)
   attaque.liberer()
+
+  // Sa propre grenade à ses pieds aussi : la touche tenue sans arrêt, il ne l'ouvre que trois secondes après l'explosion.
+  const souffle = await creerPartie({ decor: XIGUAN, depart: { x, z, pieds }, ennemis: [] })
+  const elle = souffle.etat.caisses.find((c) => c.nom === caisse.nom)!
+  jouer(souffle, PAS, { lancer: true, tangage: -1.5 })
+  let depuis: number | null = null
+  for (let n = 0; n < 12 / PAS && !elle.ouverte; n++) {
+    souffle.avancer({ ...COMMANDES_NEUTRES, interagir: true, tangage: -1.5 })
+    if (depuis !== null) depuis++
+    if (souffle.etat.evenements.some((e) => e.type === 'explosion' && e.degats > 0)) depuis = 0
+  }
+  expect(depuis).toBeGreaterThanOrEqual(OUVERTURE.duree / PAS - 1)
+  expect(elle.ouverte).toBe(true)
+  souffle.liberer()
 })
 
 test('ce qui ne rentre pas y reste : la vie pleine laisse les soins, blessé on les prend en revenant ; de même une grenade', async () => {
@@ -153,6 +167,26 @@ test('ce qui ne rentre pas y reste : la vie pleine laisse les soins, blessé on 
   jouer(mine.partie, 3.2, { interagir: true })
   expect(mine.partie.etat.kitsMine).toBe(1)
   mine.partie.liberer()
+})
+
+test('aucune ne s’ouvre à travers un mur : de partout où elle est à portée de main, rien n’est entre elle et le joueur', async () => {
+  const physique = await creerPhysique(XIGUAN.paves, XIGUAN.depart)
+  const { devant: aPortee } = creerCaisses(XIGUAN.caisses, 1)
+  for (const [nom, { volume: { centre: [cx, , cz], taille, lacet = 0 } }] of CAISSES) {
+    let vues = 0
+    for (let x = cx - 2; x <= cx + 2; x += 0.1) for (let z = cz - 2; z <= cz + 2; z += 0.1) {
+      if (aPortee({ x, z, pieds: 4.5 })?.nom !== nom || physique.encombre({ centre: [x, 5.5, z], taille: [0.6, 1.8, 0.6] })) continue
+      // Vers le devant du couvercle.
+      const v = [cx + (Math.sin(lacet) * taille[2]) / 2 - x, cz + (Math.cos(lacet) * taille[2]) / 2 - z] as const
+      const loin = Math.hypot(...v)
+      expect(physique.lancerRayon([x, 5.2, z], [v[0] / loin, 0, v[1] / loin], loin), `${nom} depuis ${x.toFixed(1)} ; ${z.toFixed(1)}`).toBeNull()
+      vues++
+    }
+    expect(vues, nom).toBeGreaterThan(100)
+  }
+  // De la terrasse de l'auberge, collé au mur derrière elle.
+  expect(aPortee({ x: 91.88, z: 65.61, pieds: 4.5 })).toBeUndefined()
+  physique.liberer()
 })
 
 test('elle arrête le joueur et les balles, sans barrer le passage ni faire un perchoir imprenable', async () => {

@@ -5,8 +5,8 @@ import style from '../style/style.json'
 import type { TypeEnnemi } from '../partie/ennemis.ts'
 import { creerTirage, entre, parmi } from './tirage.ts'
 
-// shortcut: l'échafaudeur n'a pas encore de corps, src/jeu/affichage.ts le montre en bloc ; à retirer quand son modèle arrive (#87).
-export type TypeAvecCorps = Exclude<TypeEnnemi, 'echafaudeur'>
+// shortcut: l'échafaudeur, le pêcheur et le boss n'ont pas encore de corps, src/jeu/affichage.ts les montre en blocs ; à retirer quand leurs modèles arrivent (#87, #88, #89).
+export type TypeAvecCorps = Exclude<TypeEnnemi, 'echafaudeur' | 'pecheur' | 'boss'>
 /** Les corps de chaque ennemi, et combien d'apparences on taille dans chacun. */
 export const CORPS = { goule: ['base', 'femme', 'gros'], brute: ['brute', 'batteur'], sprinteuse: ['sprinteuse'] } as const satisfies Record<TypeAvecCorps, readonly string[]>
 export type NomCorps = (typeof CORPS)[TypeAvecCorps][number]

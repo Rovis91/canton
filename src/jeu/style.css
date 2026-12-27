@@ -35,11 +35,22 @@ small {
   height: 100vh;
 }
 
+#mailles,
 #marques,
 #noir {
   position: fixed;
   inset: 0;
   pointer-events: none;
+}
+
+/* Pris dans un filet (#88) : ses mailles au bord de l'image, rien autour du viseur. */
+#mailles {
+  opacity: 0;
+  transition: opacity 0.15s;
+  background:
+    repeating-linear-gradient(52deg, #d9d2ba 0 2px, transparent 2px 34px),
+    repeating-linear-gradient(-52deg, #d9d2ba 0 2px, transparent 2px 34px);
+  mask-image: radial-gradient(ellipse at center, transparent 45%, #000 85%);
 }
 
 /* D'où vient le mal (marques.ts) : un arc autour du viseur, épais en son milieu, effilé aux bouts. */
