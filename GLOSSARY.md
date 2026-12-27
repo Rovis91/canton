@@ -172,6 +172,8 @@ _Éviter_ : boule blindée, tank, boss, démolisseur (nom du plan), élite (un e
 **Sprinteuse** : la goule la plus rapide, qu'on ne sème qu'en courant.
 _Éviter_ : sprinter, coureuse
 
+**Échafaudeur** : la goule qui grimpe aux murs, petite et fragile (pas encore dans le jeu).
+
 **Horde** : les ennemis en jeu au même moment.
 _Éviter_ : foule
 
