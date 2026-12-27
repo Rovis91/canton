@@ -324,10 +324,17 @@ addEventListener('keydown', (e) => {
   // Une touche chiffre compte une fois par appui : elle change d'arme au pas suivant.
   if (!e.repeat) chiffre = CHIFFRES[e.code] ?? chiffre
   // Les touches du jeu ne doivent pas agir sur la page (Espace la fait défiler ou reclique un bouton) ; les autres, comme F5, restent au navigateur.
-  if (TOUCHES[e.code] || e.code in CHIFFRES) e.preventDefault()
+  // Accroupi, Ctrl est tenue : aucune touche ne doit devenir un raccourci (chercher, enregistrer, recharger).
+  if (TOUCHES[e.code] || e.code in CHIFFRES || e.ctrlKey) e.preventDefault()
 })
 // La molette parcourt les armes portées : un cran vers le bas donne la suivante, vers le haut la précédente.
-document.addEventListener('wheel', (e) => { if (enJeu) molette = Math.sign(e.deltaY) }, { passive: true })
+document.addEventListener('wheel', (e) => {
+  if (!enJeu) return
+  molette = Math.sign(e.deltaY)
+  e.preventDefault() // avec Ctrl, elle changerait la taille de la page
+}, { passive: false })
+// Ctrl et W ferment l'onglet, sans qu'une page puisse l'empêcher : en jeu, le navigateur demande d'abord.
+addEventListener('beforeunload', (e) => { if (enJeu) e.preventDefault() })
 addEventListener('keyup', (e) => tenues.delete(e.code))
 document.addEventListener('mousemove', (e) => {
   if (enJeu && mort === null) vue = tourner(vue, e.movementX, e.movementY, reglages.sensibilite)

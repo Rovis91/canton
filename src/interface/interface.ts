@@ -245,7 +245,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   let commande: { choisie: number; avis: string } | null = null
   let file: Demande[] = []
   let ecrite = ''
-  const lignesDuTicket = (articles: Pick<Ligne, 'nom' | 'inscrits' | 'prix'>[]) => articles.filter((a) => a.inscrits).map((a) => `<li><span>${NOMS[a.nom]}${a.inscrits > 1 ? ` × ${a.inscrits}` : ''}</span><b>${nombre(a.inscrits * a.prix)}</b></li>`)
+  const lignesDuTicket = (articles: Pick<Ligne, 'nom' | 'inscrits' | 'somme'>[]) => articles.filter((a) => a.inscrits).map((a) => `<li><span>${NOMS[a.nom]}${a.inscrits > 1 ? ` × ${a.inscrits}` : ''}</span><b>${nombre(a.somme)}</b></li>`)
   const trait = (d: string, h: number) => `<svg width="412" height="${h}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg>`
 
   function ouvrirCommande() {

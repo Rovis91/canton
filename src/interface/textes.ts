@@ -44,7 +44,7 @@ export const TOUCHES = [
   ['Maj', 'courir', '奔跑'],
   ['Espace', 'sauter', '跳躍'],
   // shortcut: sans son chinois (« dūn xià »), absent de la police : à remettre quand elle est reprise (docs/ASSETS.md).
-  ['C', 's’accroupir', ''],
+  ['Ctrl', 's’accroupir', ''],
   ['Clic gauche', 'tirer', '射擊'],
   ['Clic droit', 'viser', '瞄準'],
   ['R', 'recharger', '裝彈'],

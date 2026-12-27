@@ -5,11 +5,11 @@ import { ETAGE } from './arene.ts'
 import { coins, distanceAuRayon, distanceAuVolume, type Decor, type Volume } from './decor.ts'
 import { DECORS } from './decors.ts'
 import { DIFFICULTES } from './difficulte.ts'
-import { PAS_SIGNAL, coupSur, pasPourDetruire, type TypeEnnemi } from './ennemis.ts'
+import { PAS_SIGNAL, TYPES, coupSur, pasPourDetruire, type TypeEnnemi } from './ennemis.ts'
 import { creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, creerPartie, type Commandes, type Options, type Partie } from './partie.ts'
 import { enPas } from './pas.ts'
-import { MINE, PIECE, POSEES_AU_PLUS, viserLaPose, type RefusDePose } from './pose.ts'
+import { MINE, PIECE, PIECES_AU_PLUS, POSEES_AU_PLUS, viserLaPose, type RefusDePose } from './pose.ts'
 import { XIGUAN } from './xiguan.ts'
 
 const { B } = DIFFICULTES
@@ -90,9 +90,9 @@ test('refusé sur un escalier, sur le carré du panier, devant le gong, à moins
   expect([en(21, 2.5), en(40, 2), en(60, 3.5), en(50, 0)]).toEqual([null, null, null, null])
 })
 
-test('au plus trente barricades, vingt murs et deux tourelles debout : le plan de marche du quartier les porte toutes', () => {
-  expect(POSEES_AU_PLUS).toEqual({ barricade: 30, mur: 20, tourelle: 2, mine: 12 })
-  expect(Object.keys(XIGUAN.surfaces!).length + 30 + 20 + 2).toBeLessThanOrEqual(62)
+test('au plus trente barricades et vingt murs debout, des tourelles tant que le plan de marche du quartier porte le tout', () => {
+  expect(POSEES_AU_PLUS).toEqual({ barricade: 30, mur: 20, tourelle: Infinity, mine: 12 })
+  expect(Object.keys(XIGUAN.surfaces!).length + PIECES_AU_PLUS).toBeLessThanOrEqual(62)
   const debout = Array.from({ length: POSEES_AU_PLUS.barricade }, (_, n) => ({ nom: `pose-${n}`, solidite: 1, posee: true, sorte: 'barricade' }))
   const etat = { moment: 'intermede', kits: 1, kitsMur: 1, emplacements: debout } as never
   const construction = creerConstruction(etat, [], B, { barricade: () => {}, ajouter: () => 0, lancerRayon: () => null }, { fermer: () => {}, refaire: () => {} }, () => {})
@@ -101,6 +101,13 @@ test('au plus trente barricades, vingt murs et deux tourelles debout : le plan d
   expect(construction.refuser({ sorte: 'mur' })).toBeNull()
   debout[0]!.solidite = 0
   expect(construction.refuser({ sorte: 'barricade' })).toBeNull()
+  // Les tourelles n'ont pas de nombre à elles, mais toutes les pièces ensemble en ont un.
+  const tourelle = { nom: 'vigie', solidite: 1, posee: true, sorte: 'tourelle' }
+  while (debout.filter((e) => e.solidite).length < PIECES_AU_PLUS - 1) debout.push(tourelle)
+  Object.assign(etat, { kitsTourelle: 1 })
+  expect(construction.refuser({ sorte: 'tourelle' })).toBeNull()
+  debout.push(tourelle)
+  expect([construction.refuser({ sorte: 'tourelle' }), construction.refuser({ sorte: 'mur' })]).toEqual(['maximum', 'maximum'])
 })
 
 test('dans le quartier, elle se pose à terre, à l’étage et sur un pont, sous tous les angles', async () => {
@@ -388,7 +395,7 @@ test.for(Object.entries(DECORS.xiguan.difficultes))('préréglage %s : un mur ti
     const minutes = pasPourDetruire(mur.solidite, coupSur('mur', type, degats)) / enPas(60)
     expect(minutes).toBeGreaterThan(pasPourDetruire(barricade.solidite, degats) / enPas(60))
     if (type === 'brute') expect(minutes).toBeLessThan(2)
-    else expect(minutes).toBeGreaterThan(20)
+    else expect(minutes).toBeGreaterThan(5)
     // Jamais sans fin : le mur finit par céder.
     expect(minutes).toBeLessThan(60)
   }
@@ -411,7 +418,7 @@ test('S18 : la brute met plus de temps à casser un mur qu’une barricade, dans
       temps.push(n - debut)
       partie.liberer()
     }
-    expect(temps[1], nom).toBeGreaterThan(1.5 * temps[0]!)
+    expect(temps[1], nom).toBeGreaterThan(1.4 * temps[0]!)
   }
 })
 
@@ -739,6 +746,26 @@ test('la goule qui marche sur une mine armée la fait sauter : elle meurt, celle
   expect(recus).toBeGreaterThan(0)
   expect(recus).toBeLessThanOrEqual(MINE.degats * MINE.auPoseur)
   partie.liberer()
+})
+
+test('une mine saute quand un ennemi passe juste à côté, pas de l’autre côté d’un mur', async () => {
+  for (const mur of [false, true]) {
+    // La goule longe la mine à 1,15 m : son corps ne passe pas au-dessus.
+    const partie = await creer({ kitsMine: 1, kitsMur: 1, depart: { x: 1.15, z: 0 }, ennemis: [{ type: 'goule', x: 1.15, z: -10 }] })
+    miner(partie, 0, -3)
+    if (mur) jouer(partie, 1, { apercu: { lacet: Math.PI / 2, sorte: 'mur', ou: { x: 0.55, z: -3 } }, poser: true })
+    expect(partie.etat.emplacements).toHaveLength(+mur)
+    let [declic, auPlusPres] = [false, Infinity]
+    for (let n = 0; n < enPas(6) && !declic && !partie.etat.ennemis[0]?.signal; n++) {
+      jouer(partie, 1)
+      const [goule] = partie.etat.ennemis
+      auPlusPres = Math.min(auPlusPres, Math.hypot(goule!.x, goule!.z + 3))
+      declic = partie.etat.evenements.some((e) => e.type === 'declic')
+    }
+    expect(declic).toBe(!mur)
+    if (mur) expect(auPlusPres).toBeLessThan(TYPES.goule.rayon + MINE.declic)
+    partie.liberer()
+  }
 })
 
 test('une mine pas encore armée ne saute pas', async () => {

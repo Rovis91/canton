@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { CHIFFRES, TOUCHES, commandeChiffre, commandesClavier, kitSuivant, lacetDePose, rangDeMolette, tourner } from './touches.ts'
 
 test('les touches sont lues par position (codes physiques)', () => {
-  expect(TOUCHES).toMatchObject({ KeyW: 'avancer', KeyS: 'reculer', KeyA: 'gauche', KeyD: 'droite', ShiftLeft: 'sprint', Space: 'saut', KeyC: 'accroupi', KeyR: 'recharger', KeyF: 'frapper', KeyE: 'interagir', KeyX: 'demonter' })
+  expect(TOUCHES).toMatchObject({ KeyW: 'avancer', KeyS: 'reculer', KeyA: 'gauche', KeyD: 'droite', ShiftLeft: 'sprint', Space: 'saut', ControlLeft: 'accroupi', KeyR: 'recharger', KeyF: 'frapper', KeyE: 'interagir', KeyX: 'demonter' })
 })
 
 test('les touches tenues donnent les commandes du clavier', () => {
@@ -12,7 +12,7 @@ test('les touches tenues donnent les commandes du clavier', () => {
   expect(commandesClavier(new Set(['KeyW', 'KeyS', 'KeyA']))).toEqual({ avant: 0, droite: -1, ...repos })
   expect(commandesClavier(new Set(['KeyZ']))).toEqual({ avant: 0, droite: 0, ...repos })
   expect(commandesClavier(new Set(['KeyW', 'ShiftLeft', 'Space']))).toEqual({ avant: 1, droite: 0, ...repos, sprint: true, saut: true })
-  expect(commandesClavier(new Set(['KeyC']))).toEqual({ avant: 0, droite: 0, ...repos, accroupi: true })
+  expect(commandesClavier(new Set(['ControlLeft']))).toEqual({ avant: 0, droite: 0, ...repos, accroupi: true })
   expect(commandesClavier(new Set(['KeyR'])).recharger).toBe(true)
   expect(commandesClavier(new Set(['KeyF']))).toEqual({ avant: 0, droite: 0, ...repos, frapper: true })
   expect(commandesClavier(new Set(['KeyE']))).toEqual({ avant: 0, droite: 0, ...repos, interagir: true })

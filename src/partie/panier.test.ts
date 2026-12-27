@@ -49,7 +49,7 @@ test('au départ du quartier le joueur est au panier : tous les articles, le kit
   expect(partie.etat.evenements).toEqual([])
   touche(partie, 'kit')
   paie(partie)
-  expect(partie.etat.evenements).toEqual([{ type: 'commande', lignes: [{ nom: 'chasse', quantite: 1, prix: B.prix.chasse }, { nom: 'kit', quantite: 2, prix: B.barricade.prix }], total }])
+  expect(partie.etat.evenements).toEqual([{ type: 'commande', lignes: [{ nom: 'chasse', quantite: 1, prix: B.prix.chasse }, { nom: 'kit', quantite: 2, prix: 2 * B.barricade.prix }], total }])
   expect(partie.etat.argent).toBe(5000 - total)
   expect(partie.etat.panier).toEqual({ ticket: [], enRoute: ['chasse', 'kit', 'kit'], arrivee: [], balles: false })
   expect(partie.etat.arme.portees).toHaveLength(1)
@@ -111,27 +111,27 @@ test('S8 : quatre kits de mur au plus par commande, à leur prix que Bricoleur b
   partie.liberer()
 })
 
-test('S8 : deux tourelles en tout, debout, en poche et commandées ; une de moins debout, le panier en vend de nouveau une', async () => {
-  const partie = await creer({ kitsTourelle: 1, difficulte: { ...ESSAI, tourelle: { ...B.tourelle, solidite: 1 } } })
-  touche(partie, 'kitTourelle')
-  expect(ligne(partie, 'kitTourelle')).toMatchObject({ prix: B.tourelle.prix, inscrits: 1, etat: 'inscrit' })
-  touche(partie, 'kitTourelle')
-  expect(partie.etat.evenements).toEqual([{ type: 'refus', article: 'kitTourelle', raison: 'inscrit' }])
+test('S8 : autant de tourelles qu’on veut, chacune plus chère que celle d’avant, même détruite entre-temps', async () => {
+  const partie = await creer({ difficulte: { ...ESSAI, argentDeDepart: 100_000 } })
+  const { prix } = B.tourelle
+  const cout = (rang: number) => Math.round(prix * (1 + rang / 2))
+  for (let rang = 0; rang < 3; rang++) {
+    expect(ligne(partie, 'kitTourelle')).toMatchObject({ prix: cout(rang), inscrits: rang, etat: 'disponible' })
+    touche(partie, 'kitTourelle')
+  }
+  expect(partie.etat.liste!.total).toBe(cout(0) + cout(1) + cout(2))
+  // Ôtée du ticket, c'est la dernière, la plus chère.
+  enleve(partie, 'kitTourelle')
+  expect(partie.etat.evenements).toEqual([{ type: 'rature', article: 'kitTourelle', prix: cout(2) }])
   paie(partie)
-  expect(partie.etat.journal.partConstructions).toBe(1)
-  expect(ligne(partie, 'kitTourelle').etat).toBe('commande')
+  expect(partie.etat.evenements).toMatchObject([{ type: 'commande', lignes: [{ quantite: 2, prix: cout(0) + cout(1) }], total: cout(0) + cout(1) }])
+  expect(partie.etat.argent).toBe(100_000 - cout(0) - cout(1))
+  expect(partie.etat.journal.vagues[0]!.achats.map((a) => a.prix)).toEqual([cout(0), cout(1)])
+  // Payées, elles comptent pour la suite, à l'intermède d'après aussi, sans aucune debout.
+  expect(ligne(partie, 'kitTourelle')).toMatchObject({ prix: cout(2), inscrits: 0, etat: 'disponible' })
   avancer(partie, 0.6, { ecourter: true })
   expect(partie.etat).toMatchObject({ vague: 1, moment: 'intermede', kitsTourelle: 2 })
-  expect(ligne(partie, 'kitTourelle').etat).toBe('plein')
-  // Posée, elle compte toujours ; détruite, non.
-  const { x, z } = partie.etat.joueur
-  for (const [dx, dz] of [[2, 0], [-2, 0], [0, 2], [0, -2], [3, 2], [-3, 2], [3, -2], [-3, -2]] as const) partie.avancer({ ...COMMANDES_NEUTRES, apercu: { lacet: 0, sorte: 'tourelle', ou: { x: x + dx, z: z + dz } }, poser: partie.etat.kitsTourelle === 2 })
-  expect(partie.etat.kitsTourelle).toBe(1)
-  avancer(partie, PAS)
-  expect(ligne(partie, 'kitTourelle').etat).toBe('plein')
-  partie.etat.emplacements.find((e) => e.sorte === 'tourelle')!.solidite = 0
-  avancer(partie, PAS)
-  expect(ligne(partie, 'kitTourelle').etat).toBe('disponible')
+  expect(ligne(partie, 'kitTourelle').prix).toBe(cout(2))
   partie.liberer()
 })
 
