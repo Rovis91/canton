@@ -823,7 +823,10 @@ export function creerEnnemis(
         // Au même niveau seulement : sous un pont ou une galerie où se tient le joueur, il continue vers l'escalier.
         const auNiveau = Math.abs(joueur.pieds - p.corps.pieds) <= ECART_HAUTEUR
         // Il ne pousse pas : tant qu'il recoupe un ennemi plus proche que lui de là où il va, il cesse d'avancer.
-        const pousse = horde.some((q) => !q.enPlace && reste(q.corps) < reste(p.corps) && entreCentres(p, q) < (rayon + TYPES[q.type].rayon) * RECOUPEMENT)
+        // Sauf le boss qui marche sur une pièce à casser : des goules arrivées avant lui le tiendraient hors de portée.
+        const fend = p.type === 'boss' && mur !== null
+        p.agent.fendre(fend)
+        const pousse = !fend && horde.some((q) => !q.enPlace && reste(q.corps) < reste(p.corps) && entreCentres(p, q) < (rayon + TYPES[q.type].rayon) * RECOUPEMENT)
         const but = mur ? mur.attaque : (auPlusPres ?? point(joueur))
         if (p.enPlace) {
           const d = duJoueur(p.corps)

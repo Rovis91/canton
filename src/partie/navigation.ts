@@ -81,6 +81,8 @@ export interface Agent {
   arreter(): void
   /** Change sa vitesse, en m/s. */
   presser(vitesse: number): void
+  /** Vrai : il fend la foule, sans éviter les autres ni s'arrêter contre eux ; ils s'écartent comme ils peuvent. */
+  fendre(oui: boolean): void
   /** Pose l'agent au point du maillage le plus proche de cet endroit, sans trajet. Sans sol praticable autour, c'est une erreur. */
   placer(x: number, y: number, z: number): void
   retirer(): void
@@ -682,6 +684,12 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
           Object.assign(reglages, { maxSpeed: nouvelle, maxAcceleration: nouvelle * 20 })
           if (passage) return
           agent.updateParameters({ maxSpeed: nouvelle, maxAcceleration: nouvelle * 20 })
+        },
+        fendre(oui) {
+          const nouveaux = { radius: oui ? 0.1 : rayon, updateFlags: oui ? 1 | 16 : 7 | 16 }
+          if (reglages.radius === nouveaux.radius) return
+          Object.assign(reglages, nouveaux)
+          if (!passage) agent.updateParameters(nouveaux)
         },
         placer(px, py, pz) {
           const point = surLeMaillage(px, py, pz)
