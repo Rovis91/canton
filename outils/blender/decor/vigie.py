@@ -30,11 +30,12 @@ class Mat:
         self.bambou = r.avec(mat='ecorce', teinte='bambou', usure=0.12, mousse=0.0, ton=0.62)
         self.fendu = self.bambou.avec(teinte='neuf', ton=0.52)
         self.corde = self.bambou.avec(mat='toile', teinte='corde', usure=0.4, ton=0.34)
-        self.sombre, self.clair = acier.avec(teinte='charbon', ton=0.36), acier.avec(teinte='acier', ton=0.38)
-        self.laiton, self.cuivre = acier.avec(teinte='laiton', ton=0.44), acier.avec(teinte='cuivre', ton=0.25)
+        self.sombre, self.clair = acier.avec(teinte='charbon', ton=0.36), acier.avec(teinte='acier', ton=0.22)
+        self.laiton, self.cuivre = acier.avec(teinte='laiton', ton=0.24), acier.avec(teinte='cuivre', ton=0.25)
         self.noir = acier.avec(teinte='charbon', ton=0.14)
         self.laque = r.avec(mat='bois', teinte='laque', usure=0.2, mousse=0.0, ton=0.40)
-        self.verre, self.jaune = (r.avec(mat='verre', teinte=t, usure=0.15, mousse=0.0, ton=0.42) for t in ('verre-bleu', 'verre-jaune'))
+        # gris et terne : bleu, on croirait les lampes allumées ; le laiton et le col, bruns, pour ne pas passer pour du bambou
+        self.verre, self.jaune = (r.avec(mat='verre', teinte=t, usure=0.15, mousse=0.0, ton=c) for t, c in (('acier', 0.30), ('verre-jaune', 0.22)))
 
     def place(self, *a, **k):
         m = Mat.__new__(Mat)
@@ -43,13 +44,18 @@ class Mat:
 
 
 def tige(b, a, z, ray, n=6, noeuds=(0.3, 0.7)):
-    """Un bambou droit ; chaque nœud n'est qu'une bague sombre."""
+    """Un bambou droit ; un nœud n'est qu'un cerne sombre dans la matière, sans relief (#86)."""
     a, z = V(a), V(z)
-    b.tube([a, z], ray, n, bouts=True)
-    e = (z - a).normalized() * 0.006
+    e, d = (z - a).normalized() * 0.007, a
     for k in noeuds:
         p = a + (z - a) * k
-        b.avec(ton=b.ton - 0.24).tube([p - e, p + e], ray * 1.07, n)
+        b.tube([d, p - e], ray, n)
+        b.avec(ton=b.ton - 0.24).tube([p - e, p + e], ray, n)
+        d = p + e
+    b.tube([d, z], ray, n)
+    i = len(b.o.tris)                                       # les deux bouts, sans le tube qui les relie
+    b.tube([a, z], ray, n, bouts=True)
+    del b.o.tris[i:i + 2 * n]
 
 
 def ligature(c, p, dir, ray, long=0.075):
@@ -108,7 +114,7 @@ def poste(m, lampes=4):
 def pied(nom, casse):
     o = Objet(nom, 0, 0.12)
     m = Mat(Rep(o))
-    haut = 0.985
+    haut = 0.965                                            # sous le canon baissé à 40°
     d = m.place(**PENCHE) if casse else m                    # le repère de ce qui penche ; les bouts des jambes restent au sol
     lignes = []
     for i, a in enumerate(COINS):
@@ -146,7 +152,7 @@ def pied(nom, casse):
     bas.fendu.avec(mat='bois', ton=0.46).boite(-0.272, 0.272, 0.196, 0.208, -0.272, 0.272, 'frgdhb')
     poste(bas.place(0, 0.208, 0.02), 3 if casse else 4)
     couronne(d.place(0, 0.900, 0))
-    moteur(d.place(-0.105, 0.688, 0.185))
+    moteur(d.place(-0.104, 0.688, 0.212))
     braise(d.place(0.030, 0.584, 0))
     for a in (0.5, 2.6, 4.7):                                 # la braise pend au moyeu par trois tiges
         d.sombre.tube([(0.030 + 0.088 * math.sin(a), 0.69, 0.088 * math.cos(a)), (0.045 * math.sin(a), 0.875, 0.045 * math.cos(a))], 0.005, 4)
