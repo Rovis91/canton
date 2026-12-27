@@ -21,7 +21,7 @@
 | Jarres à eau | la place, la cour au banian, une rue, le restaurant | avant | supposé | La réserve d'eau, faute de robinet. Dehors, sous la descente du toit, elles se remplissent encore à chaque pluie, d'où la mousse ; celles du restaurant sont à sec. |
 | Cuisine ambulante | la place du marché | avant, pendant | vu | Un marchand de soupe la portait sur l'épaule : le fourneau à un bout de la perche, les tiroirs et les bols à l'autre, deux tabourets pour les clients. Posée là ce matin-là. |
 | Cyclo-pousse | la place du marché | avant, pendant | vu | Il attendait un client. Le souffle l'a couché vers l'ouest et a arraché une roue ; personne n'est revenu le relever. |
-| Bornes d'amarrage et bord du quai | le quai | avant | supposé | On y attachait les bateaux. Un reste de cordage a pourri sur place. |
+| Bornes d'amarrage et bord du quai | le quai | avant | supposé | On y attachait les bateaux. Loin de la grue, un reste de cordage a pourri sur place. |
 | Mât de levage | le quai | avant, après | décrit | Des troncs et des bambous ligaturés, un treuil à bras : il vidait les bateaux. Ceux d'en face y ont accroché leur câble. |
 | Câble | le quai, vers l'autre rive | après | supposé | Le seul lien avec les tiens, sur l'autre rive. Lui, le panier et ce qu'il apporte sont les seules choses neuves du quartier. |
 | Poteaux électriques et fils | le quai | avant, pendant | supposé | Ils portaient le courant le long du quai, vers l'entrepôt et la halle. Le souffle les a penchés vers l'ouest ; des fils ont lâché et traînent au sol, morts depuis quarante ans. |
@@ -50,7 +50,7 @@
 | Charrette à bras | le quai, devant l'entrepôt ; la place, les rues | avant, pendant | vu | Elle menait à l'entrepôt ce qu'une perche ne porte pas. Une famille l'a prise pour fuir ; un brancard a cassé dans la bousculade. |
 | Camion | le quai, au poste | pendant, après | décrit | Le camion qui ravitaillait le poste. L'armée est repartie sans lui : la crue avait noyé le moteur. Les pillards ont pris le chargement. |
 | Nasses et filets | la halle aux poissons, le quai | avant | supposé | Le matériel d'une famille des bateaux, mis à sécher contre la halle le matin des bombes. Personne n'est revenu le ramasser. |
-| Bateau-logis échoué | le canal | avant, pendant | vu | Une famille vivait sous ce toit de nattes. Les autres bateaux sont partis chargés à couler ; celui-ci, déjà percé, est resté dans la vase. |
+| Bateau-logis échoué | le canal | avant, pendant | vu | Des familles vivaient sous ces toits de nattes. Les premiers bateaux sont partis dans le calme, le dernier à la hache ; ceux-là, déjà percés, sont restés dans la vase. |
 | Pile de sacs de jute | l'entrepôt, le restaurant, la mezzanine | avant, après | supposé | Le riz et le sel du négociant, sur des rondins à cause de l'humidité du canal. Les sacs ont été vidés sur place, les premières semaines. |
 | Diable | l'entrepôt | avant | supposé | Il roulait les sacs de la baie jusqu'au fond du magasin. Les porteurs le rangeaient toujours contre ce mur, le soir. |
 | Potence et palan | l'entrepôt, à la baie | avant | supposé | Il montait les sacs du quai à l'étage. Trop haut et trop lourd pour les pillards, qui n'ont eu que le bout de la chaîne. |
@@ -63,7 +63,8 @@
 | Coffres à riz | la mezzanine | avant, après | supposé | Le marchand se tenait à l'étage, loin de l'humidité. La crue n'est pas montée jusque-là, les pillards si : la mesure est restée sur le couvercle. |
 | Corbeilles renversées | la place du marché, le marché couvert, la halle, les rues | avant, après | supposé | Les ordures du marché, ramassées chaque soir. Quand le riz a manqué, on les a renversées pour y chercher de quoi manger. |
 | Pompe condamnée | la place du marché | avant, après | décrit | Une borne-fontaine de fonte : toute la place y prenait son eau, faute de robinets. Quand elle a rendu malade, les familles ont cloué des planches et peint au goudron un bol barré : ne bois pas. |
-| Haut-parleur | la place du marché | avant, pendant | décrit | La radio de tous, par un fil, au-dessus des étals. Le souffle, venu du port, a couché le poteau vers l'ouest et arraché la ligne. |
+| Haut-parleur de la place | la place du marché | avant, pendant | décrit | La voix de l'État, par un fil, au-dessus des étals. Le souffle, venu du port, a penché le poteau vers l'ouest et arraché la ligne : il est muet. |
+| Haut-parleurs des façades | le quai, le marché couvert, la rue de l'auberge | avant | supposé | L'État les a mis là où les gens s'arrêtaient, hors de portée des mains. Leur fil est en fer : les pillards ne prenaient que le cuivre. Ils jouent encore la musique d'attente. |
 | Tableau des avis | la place, mur du marché couvert | avant, pendant | supposé | On y lisait les nouvelles et les rations de la semaine. Les papiers ont été arrachés un à un ; la pluie a lavé la craie. |
 | Vélo | la place du marché, les rues | avant, pendant | vu | Il coûtait deux mois de salaire : on ne l'abandonnait pas. Son propriétaire l'a lâché en pleine place, le matin des bombes. |
 | Triporteur | la place du marché, les ateliers | avant | décrit | Il livrait les bassines et les louches de la coopérative du cuivre. Le chargement a disparu, la corde est restée sur le plateau. |
@@ -134,14 +135,23 @@
 | Étagère de cuisine | les logements, le restaurant | avant, après | supposé | Saumure, sauces, bols en pile. Une planche a lâché. |
 | Meuble de l'herboriste | le marché couvert | avant, pendant | supposé | Un tiroir par plante. Dans la semaine des malades, on les a tous vidés. |
 | Marchandises des étals | le marché couvert | avant | supposé | Chaque étal vendait une chose : cotonnade, bols, poisson séché, parapluies de papier huilé. Les pillards voulaient du riz, ils ont laissé le reste. |
-| Natte de vendeuse | le marché couvert, la place du marché | avant | supposé | Une paysanne vendait à même le sol : ses paniers plats, sa balance, son chapeau. |
+| Natte de vendeuse | le marché couvert, la place du marché | avant | supposé | Une paysanne vendait à même le sol : ses paniers plats, sa balance, son éventail de palme. |
 | Lampe à braise | la halle aux poissons, l'entrepôt, l'auberge | avant, après | supposé | L'État les a scellées là où une panne était interdite. Un peu d'atome dans du plomb : elles éclairent encore, pour personne. Un sonneur en a descellé une et l'a portée à l'auberge. |
 | Balise du canal | le quai | avant | supposé | Elle montrait le bord aux bateaux, la nuit, là où aucun fil n'arrivait. Son verre est toujours allumé ; plus rien ne passe. |
 | Support vide | le quai, la halle aux poissons, l'entrepôt | pendant, après | supposé | L'armée a démonté la sienne proprement en partant. Une famille a arraché la deuxième pour se chauffer, un sonneur la troisième. |
 | Coffre de plomb | le quai | pendant | supposé | Quatre creux en forme de gourde, vides : l'armée a sauvé ses braises avant les gens. |
 | Horloge officielle | le marché couvert | avant | supposé | L'heure de l'État, la même pour tous. Elle avance encore ; en quarante ans, elle a pris du retard sur le soleil. |
-| Poste des consignes | le marché couvert | avant | supposé | On s'arrêtait dessous pour écouter les consignes. Personne ne l'a éteint, et plus personne ne parle dedans. |
+| Poste des consignes | le marché couvert | avant | supposé | Il reçoit la voix de l'État et l'envoie par un fil de fer aux haut-parleurs. Personne ne l'a éteint : une petite braise pour trois pavillons, et plus personne ne parle dedans. |
 | Consignes d'alerte | la place du marché | pendant | supposé | Le ciel, la cloche, l'abri : tout en dessins, pour ceux qui ne lisent pas. On avait tout prévu, sauf de prévenir à temps. |
+| Pots de peinture | le quai | après | supposé | La peinture antirouille des fers du quai. Les familles y ont trempé les chiffons de leurs malades, avant de passer en face : le tissu a raidi, il a tenu. Trois n'ont pas servi. |
+| Mailloches au clou | la place du marché | après | supposé | Chaque sonneur a eu la sienne. Quatre l'ont raccrochée ; il reste trois clous vides. |
+| Refuge dans la grue | le quai | pendant | supposé | La nuit de la crue, quelqu'un a hissé une porte là-haut et l'a ficelée aux bambous. Il a gardé une bassine pour la pluie, une couverture, et il a attendu. |
+| File d'attente | le quai | pendant | supposé | On faisait la queue pour avoir le droit de partir. Le soir, chacun laissait un objet lourd pour garder sa place, sous son trait. Les bombes sont tombées avant leur tour. |
+| Coin des porteurs | le quai | avant | décrit | Le gilet rembourré, la corde de taille et les perches de ceux qui déchargeaient les jonques. L'équipe rentrait le lendemain. |
+| Amarres | le quai | pendant | supposé | Les premiers bateaux ont été détachés calmement, le cordage rangé. Le dernier a été libéré à la hache : trois coups dans la poutre du bord. |
+| Ceux qui écoutaient | la place du marché | avant, pendant | supposé | Des bancs de pierre tournés vers le haut-parleur. Le matin des bombes, on y attendait une consigne ; elle est venue trop tard. Les socques sont restées dans la vase. |
+| Bols retournés | la place du marché | après | supposé | Un bol pour chacun de ceux qui ont bu à la pompe. Les familles les ont posés à l'envers, en rangs, une fois l'eau partie. |
+| Clefs | la place du marché | après | supposé | En partant en face, chacun a laissé la sienne au tableau des avis. Ils pensaient revenir. |
 | Panier marqué d'orange | le quai, au pied du mât | après | supposé | Les tiens l'envoient d'en face avec ta commande ; il descend du mât au bout de sa corde. Le chiffon orange se voit de loin. |
 | Cloison fine | l'auberge, les ateliers | pendant | supposé | Quelqu'un s'est caché là, les premiers jours, et a fermé l'ouverture avec ce qu'il avait : des planches et des nattes. Assez pour ne pas être vu, pas pour arrêter un corps. |
 | Palissade | la halle aux poissons, les logements | après | supposé | Dressée la première année par les familles restées, avec un vantail, des planches de bateau et une tôle. Elle a tenu tant qu'il y avait quelqu'un derrière. |
@@ -151,7 +161,7 @@
 | Mur | où le joueur le pose | après | supposé | Le panier n'apporte que les deux panneaux et leurs chevilles. Le sonneur remplit l'entre-deux avec la terre et les briques des façades tombées : le quartier lui sert de rempart. |
 | Vigie | où le joueur la pose | pendant, après | supposé | Le pivot, la braise et le compteur sont à l'armée ; le pied de bambou est neuf, fait en face. Elle compte la radiation que les goules portent en elles, bat son claquoir et tire. Le sonneur boit l'eau de pluie : elle l'ignore. |
 | Aiguilles de l'horloge | le marché couvert | avant | supposé | La seule chose qui bouge encore dans la salle. Celle des secondes avance d'un trait à la fois, sans un bruit, pour personne. |
-| Gong du quai | le quai | avant, après | supposé | Il annonçait les bacs. Un sonneur l'a pendu entre deux bittes d'amarrage : son coup traverse la brume et les appelle toutes. Une entaille par nuit tenue ; il y en a neuf. |
+| Gong de la place | la place du marché | avant, après | supposé | Il annonçait les bacs, au quai. Un sonneur l'a porté ici, loin de l'eau, pour ne plus les appeler en face des siens. Une entaille par nuit tenue ; il y en a neuf. |
 | Boîte de munitions | le quai, les rues | pendant, après | supposé | Prise au poste de l'armée le jour où il a été abandonné. Celui qui la portait a changé ; il ne l'a pas lâchée avant de tomber. |
 | Pistolet | le panier | avant, pendant | supposé | L'arme de service d'un officier du poste du quai. Ramassée après les bombes et gardée en face quarante ans : plaquettes retaillées dans du bois, un tour de fil de fer. Le panier l'apporte. |
 | Fusil de chasse à deux canons | le panier | avant | décrit | L'arme d'un garde des récoltes, pas d'un soldat : il l'avait laissée à l'auberge le matin des bombes. Crosse fendue, serrée au fil de fer par ceux d'en face, qui l'envoient par le panier. |

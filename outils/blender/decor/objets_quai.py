@@ -64,7 +64,7 @@ def pots_minium(d):
     c.tube([(x, fil(x), 0.075) for x in (-1.10, -0.72, -0.35, 0.02, 0.38, 0.74, 1.12)], 0.011, 5)
     c.tube([(1.12, 2.10, 0.075), (1.16, 1.98, 0.05), (1.14, 1.86, 0.045)], [0.011, 0.010, 0.006], 5)
     for k, (x, l, h) in enumerate(((-0.72, 0.13, 0.46), (0.02, 0.17, 0.58), (0.74, 0.11, 0.34))):      # des bandes nouées : jamais la forme d'un corps
-        e = Rep(o, mat='toile', teinte=LAMBEAUX, usure=0.35, mousse=0.05, ton=0.46)
+        e = Rep(o, mat='coton', teinte=LAMBEAUX, usure=0.08, mousse=0, ton=0.5)      # la matière et la teinte du chiffon des goules (goules.py, PIECES) ; usé, l'orange tournait au brique
         n = e.place(x, fil(x), 0.075)
         n.tour([(0.0, -0.045), (0.030, -0.030), (0.036, 0.0), (0.028, 0.026), (0, 0.036)], 7)
         etoffe(n.place(-0.02, -0.02, 0.012, rz=4), l, h, ('lb', k), 3, 5, 0.022, 0.35)
@@ -257,7 +257,7 @@ def tours_de_borne(c, n, y0):
 def amarre_tranchee(d):
     """Autour d'une borne, l'origine à son pied, l'eau vers -z : le cordage file sur la poutre du bord et s'arrête net à l'entaille."""
     o = Objet('amarre-tranchee', d, 0.6)
-    c = Rep(o, mat='ecorce', teinte='pourri', usure=0.5, mousse=0.45, ton=0.52)
+    c = Rep(o, mat='ecorce', teinte='corde', usure=0.2, mousse=0.0, ton=0.56)
     tours_de_borne(c, 2, 0.47)
     toron(c, [(-0.20, 0.52, 0.16), (-0.42, 0.46, 0.05), (-0.85, 0.33, -0.10), (-1.16, 0.285, -0.17), (-1.33, 0.29, -0.20)], effiloche=True)
     b = Rep(o, mat='bois', teinte='pourri', usure=0.6, mousse=0.35, ton=0.42)
@@ -286,7 +286,7 @@ def amarre_tranchee(d):
 def amarre_denouee(d):
     """Un cordage défait sans hâte au pied d'une borne : deux tours lâches, la boucle épissée intacte, posée à plat."""
     o = Objet('amarre-denouee', d, 0.6)
-    c = Rep(o, mat='ecorce', teinte='pourri', usure=0.5, mousse=0.5, ton=0.48)
+    c = Rep(o, mat='ecorce', teinte='corde', usure=0.2, mousse=0.0, ton=0.54)
     pts = []
     for i in range(27):                                      # lové à plat, comme on range
         a, R = TAU * i / 11, 0.62 - 0.0125 * i
@@ -341,16 +341,16 @@ def bols(d):
 
 
 def clefs(d):
-    """Trois planches claires clouées sur le tableau des avis et dessous, même origine que lui : à chaque clou, une clef de fer. Aucun clou vide, aucun nom."""
+    """Trois planches sombres clouées sur le tableau des avis et dessous, même origine que lui : à chaque clou, une clef de fer. Aucun clou vide, aucun nom."""
     o = Objet('clefs', d, 0.5)
-    b = Rep(o, mat='bois', teinte='sciage', usure=0.35, ton=0.62)
+    b = Rep(o, mat='bois', teinte='brun', usure=0.2, mousse=0.0, ton=0.30)      # sombres, pour que les clefs ressortent à l'ombre du mur
     for j, (y, z, x0, x1) in enumerate(((1.66, 0.078, -0.90, 0.84), (1.30, 0.078, -0.86, 0.90), (0.76, 0.01, -0.92, 0.88))):
-        q = b.place(0, y, z, rz=(0.7, -0.9, 0.5)[j], ton=0.56 + 0.06 * j)
+        q = b.place(0, y, z, rz=(0.7, -0.9, 0.5)[j], ton=0.28 + 0.04 * j)
         q.boite(x0, x1, -0.095, 0.095, 0, 0.022, 'frgdhb', pas=1)
         n = 16
         for i in range(n):
             x, l = x0 + (x1 - x0) * (i + 0.5) / n + 0.025 * (bruit('kx', i, j) - 0.5), 0.095 + 0.05 * bruit('kl', i, j)
-            f = q.avec(mat='rouille', teinte=('charbon', 'charbon', 'brut')[int(3 * bruit('kt', i, j))], usure=0.5, ton=0.28)
+            f = q.avec(mat='tole', teinte=('ciment', 'ivoire', 'ciment', 'acier')[int(4 * bruit('kt', i, j))], usure=0.12, ton=0.80)
             f.barre((x, 0.066, 0.02), (x, 0.072, 0.062), 0.008)
             c = f.place(x, 0.064, 0.048, rz=9 * (bruit('kr', i, j) - 0.5), ry=30 * (bruit('ks', i, j) - 0.5))
             R = 0.019 + 0.005 * bruit('kR', i, j)

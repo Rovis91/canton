@@ -36,7 +36,7 @@ const CASSABLES = [
   ['palissadeDeLaHalle', 'palissade', { x: 98, z: 20 }, SUD],
   ['palissadeDesLogis', 'palissade', { x: 34, z: 51 }, OUEST],
   ['tasDuQuai', 'tas', { x: 30, z: 16 }, NORD],
-  ['tasDeLaPlace', 'tas', { x: 50, z: 104 }, NORD],
+  ['tasDeLaPlace', 'tas', { x: 54, z: 100 }, OUEST],
   ['tasDeLaCour', 'tas', { x: 22, z: 74 }, NORD],
   ['tasDeLaRue', 'tas', { x: 80, z: 60 }, EST],
 ] as const

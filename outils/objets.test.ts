@@ -9,6 +9,7 @@ import { controler } from './style.ts'
 import { ChargeurDeModeles, detasser } from '../src/objets/glb.ts'
 import { avancer, dureeDuGeste, DUREES, mainGauche, poserMain, type GesteDeMain } from '../src/objets/armes.ts'
 import { DEPART, lieuDe, ORDRE_DES_LIEUX, type Armes, type Fiche, type Quartier, type Trio, type Volume } from '../src/objets/donnees.ts'
+import { HAUT_PARLEURS } from '../src/objets/hautParleurs.ts'
 import { XIGUAN } from '../src/partie/xiguan.ts'
 import { caseDe, lireVues, marqueDuModele } from '../src/objets/vues.ts'
 import { dessinerZones, ETALONNAGE, MASQUES, TEINTES } from '../src/style/matiere.ts'
@@ -240,6 +241,11 @@ test('les gestes d’une main : le bout de la manche ne se voit jamais, et la ma
     for (let t = 0; t <= dureeDuGeste(geste); t += 0.01) expect(vu(geste, t, COUDES[geste], 0), `${geste} à ${t.toFixed(2)} s`).toBe(false)
     expect(vu(geste, dureeDuGeste(geste), [0, 0, 0], 0), geste).toBe(false)
   }
+})
+
+test('le son des haut-parleurs sort du bout des trois pavillons muraux, là où la session du son les attend (#82)', () => {
+  const attendus = [[72.89, 3.26, 17.81], [46.51, 3.26, 43.19], [87.81, 3.26, 62.11]]
+  expect(HAUT_PARLEURS.map((p) => p.map((v) => +v.toFixed(2)))).toEqual(attendus)
 })
 
 test('la liste de ce qui se voit est celle de ce décor (sinon : node outils/blender/decor/vues.mjs), et du départ elle écarte une bonne part du quartier', () => {
