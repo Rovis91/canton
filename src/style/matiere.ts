@@ -75,7 +75,7 @@ export function habituer(ouvert: number, jour: number, dt: number) {
 }
 
 /** Des traits de graveur, tracés par la matière elle-même sur la surface : ils ne glissent ni quand on bouge ni quand un corps marche, et ne
- *  demandent pas de seconde passe. Plus épais à l'ombre, croisés dans le noir ; le clair remonte d'autant. */
+ *  demandent pas de seconde passe. Plus épais à l'ombre, puis plus fins et plus pâles dans le noir ; le clair remonte d'autant. */
 const GRAVURE = /* glsl */ `
 uniform float gravure;
 // Des traits le long de c, espacés d'environ 'pas' points à toute distance : un trait sur deux s'efface quand ils se resserrent. 'tremble' ne
@@ -90,9 +90,9 @@ vec3 graver(vec3 c, vec3 p, vec3 n, float grain, float tremble, float rase, floa
   vec3 e = pow(max(c, 0.0), vec3(1.0 / 2.2));
   bool sol = abs(n.y) > 0.75;
   float a = dot(p, sol ? vec3(0.92, 0.0, 0.38) : vec3(0.12, 0.97, 0.12));
-  float b = dot(p, sol ? vec3(-0.38, 0.0, 0.92) : abs(n.x) > abs(n.z) ? vec3(0.0, 0.6, 0.8) : vec3(0.8, 0.6, 0.0));
-  float ombre = 1.0 - smoothstep(0.03, 0.62, dot(e, vec3(0.3, 0.6, 0.1)) + 0.05 * grain);
-  float encre = max(traits(a, tremble, 7.0, ombre * 0.80), traits(b, tremble, 9.0, smoothstep(0.72, 1.0, ombre) * 0.6));
+  float gris = dot(e, vec3(0.3, 0.6, 0.1)), ombre = 1.0 - smoothstep(0.03, 0.62, gris + 0.05 * grain);
+  float doux = mix(0.5, 1.0, smoothstep(0.05, 0.45, gris)); // sans lui, le noir n'est plus qu'un quadrillage (porteur, 2026-12-27)
+  float encre = traits(a, tremble, 7.0, ombre * 0.80 * doux) * doux;
   encre = max(encre * part, 0.5 * rase) * gravure;
   return pow(mix(mix(e, mix(e * 1.16 + 0.015, e, smoothstep(0.6, 0.85, e)), gravure), e * 0.55, encre), vec3(2.2));
 }`
