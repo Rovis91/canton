@@ -577,10 +577,10 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         // Elle tombe selon ce qui la tue : l'endroit touché et le sens du coup, ou le souffle.
         const coup = evenement.zone && leCoup(corps)
         // Le souffle arrête sa course au lieu de s'y ajouter : elle volerait à huit mètres.
-        const [sens, cote] = [dansSesAxes(evenement.direction, corps.cap), coup ? coup.cote : 0]
-        const coupes = arrache(evenement, etat, cote)
+        const [zone, sens, cote] = [coup ? coup.zone : evenement.zone, dansSesAxes(evenement.direction, corps.cap), coup ? coup.cote : 0]
+        const coupes = arrache({ ...evenement, zone }, etat, cote)
         if (coupes.length) arracher(corps, coupes)
-        tomber(corps, evenement.zone ? Math.min(corps.allure.vitesse, ELAN) : 0, { ...pousser(coup ? coup.zone : evenement.zone, sens, cote), ...elancer(coupes, sens) }, etat, coupes)
+        tomber(corps, evenement.zone ? Math.min(corps.allure.vitesse, ELAN) : 0, { ...pousser(zone, sens, cote), ...elancer(coupes, sens) }, etat, coupes)
       }
     },
 
