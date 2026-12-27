@@ -130,7 +130,7 @@ test('C10, C23 : chaque ennemi tué verse le gain de son type ; la vague finit a
 /** Le préréglage B avec cette seule vague écrite, où une balle suffit à tuer et où les coups ne retirent rien : pour vider vite une grosse vague. */
 const fragiles = (vague: Difficulte['vagues'][number]): Difficulte => ({
   ...B,
-  ennemis: { goule: { ...B.ennemis.goule, vie: PISTOLET.degats, degats: 0 }, brute: { ...B.ennemis.brute, vie: PISTOLET.degats, degats: 0 } },
+  ennemis: { ...B.ennemis, goule: { ...B.ennemis.goule, vie: PISTOLET.degats, degats: 0 }, brute: { ...B.ennemis.brute, vie: PISTOLET.degats, degats: 0 } },
   vagues: [vague],
 })
 

@@ -49,7 +49,7 @@ const SALLE: Decor = {
 const essai = (solidite: number, ...goules: number[]): Difficulte => ({
   ...B,
   argentDeDepart: 10 * Object.values(B.prix).reduce((somme, prix) => somme + prix),
-  ennemis: { goule: { ...B.ennemis.goule, vie: PISTOLET.degats }, brute: { ...B.ennemis.brute, vie: PISTOLET.degats } },
+  ennemis: { ...B.ennemis, goule: { ...B.ennemis.goule, vie: PISTOLET.degats }, brute: { ...B.ennemis.brute, vie: PISTOLET.degats } },
   barricade: { ...B.barricade, solidite },
   vagues: goules.map((nombre) => ({ goules: nombre, brutes: 0, entrees: [0], cadence: 0.2 })),
 })

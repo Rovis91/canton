@@ -1,4 +1,4 @@
-// Les ennemis : la goule et la brute, debout (spec E2, « Ennemis » et « Joueur » ; spec E4, « Ennemis debout »). Poursuite, détour ou destruction,
+// Les ennemis : la goule, la brute et la sprinteuse, debout (spec E2, « Ennemis » et « Joueur » ; spec E4, « Ennemis debout »). Poursuite, détour ou destruction,
 // signal, coup sur le joueur ou sur une barricade, points de vie et mort, replacement, et la règle qui leur fait barrer le
 // passage du joueur. Qui apparaît, quand et par quelles entrées, et ce qu'un coup retire : c'est la partie qui le décide ; ici, la
 // règle qui écarte une entrée que le joueur voit.
@@ -11,15 +11,17 @@ import type { SorteDePiece } from './pose.ts'
 import { FACTEUR, MESURES, distanceTete, teteSupposee, zoneDuCorps, type Tetes, type Zone } from './zones.ts'
 
 /**
- * Les deux types d'ennemis, debout : des cylindres droits, des pieds à la tête (la tête à part : zones.ts). Rayon et hauteur sont fixés
+ * Les types d'ennemis, debout : des cylindres droits, des pieds à la tête (la tête à part : zones.ts). Rayon et hauteur sont fixés
  * par la spec ; le reste est valeur de sensation :
- * vitesse en m/s (la goule à 4 m/s est le choix du porteur, DECISIONS.md du 2026-12-24), puis les deux portées, mesurées au sol
+ * vitesse en m/s (la goule à 4 m/s est le choix du porteur, DECISIONS.md du 2026-12-24 ; la sprinteuse, plus vite que lui quand il marche,
+ * se sème « en courant », même pressée par `HATE` : jamais 7,3 ou plus, 2026-12-26), puis les deux portées, mesurées au sol
  * du bord de l'ennemi au centre du joueur : celle où il donne le signal, celle où son coup porte. Points de vie et dégâts
  * dépendent du préréglage de difficulté : difficulte.ts.
  */
 export const TYPES = {
   goule: { ...GABARITS.goule, vitesse: 4, portee: 1.2, frappe: 1.6 },
   brute: { ...GABARITS.brute, vitesse: 2.5, portee: 1.2, frappe: 1.6 },
+  sprinteuse: { ...GABARITS.sprinteuse, vitesse: 7, portee: 1.2, frappe: 1.6 },
 }
 export type TypeEnnemi = keyof typeof TYPES
 /**
@@ -325,7 +327,7 @@ export function creerEnnemis(
   lancerRayon: Physique['lancerRayon'],
   entrees: Entree[],
   emplacements: Record<string, Volume> = {},
-  degats: Record<TypeEnnemi, number> = { goule: 0, brute: 0 },
+  degats: Record<TypeEnnemi, number> = { goule: 0, brute: 0, sprinteuse: 0 },
 ) {
   /** Les ennemis en jeu, dans l'ordre de leur apparition. */
   const horde: Ennemi[] = []

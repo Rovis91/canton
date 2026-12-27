@@ -15,7 +15,7 @@ import { coins, type Boite, type Decor, type Pave, type Volume } from './decor.t
 import { PAS } from './pas.ts'
 
 /** Le gabarit de chaque type d'ennemi, fixé par la spec : son rayon et sa hauteur, en mètres. */
-export const GABARITS = { goule: { rayon: 0.4, hauteur: 1.8 }, brute: { rayon: 0.7, hauteur: 2.2 } }
+export const GABARITS = { goule: { rayon: 0.4, hauteur: 1.8 }, brute: { rayon: 0.7, hauteur: 2.2 }, sprinteuse: { rayon: 0.4, hauteur: 1.6 } }
 /**
  * Ce que les réglages lisent des gabarits, sans nommer un type : le maillage est calculé pour le plus étroit, et les plus
  * gros s'en servent aussi ; la hauteur libre, les débords et la vue sur une entrée se règlent sur le plus large et le plus haut.

@@ -15,7 +15,7 @@ import { XIGUAN } from './xiguan.ts'
 // - quinze vagues, et la partie est gagnée (spec #68, S19 et S29). Les brutes qui fermaient la dixième (72 en B, 84 en C)
 //   passent aux vagues suivantes, avec d'autres. Les vagues 1 à 9 gardent leurs ennemis : plus nombreux, leurs gains paieraient tout avant
 //   la vague 10 (la règle des tables, difficulte.ts).
-// Première écriture des vagues 11 à 15 (#69) : à régler sur la série de parties (#78), sprinteuses comprises (#73).
+// Première écriture des vagues 11 à 15 (#69) et des sprinteuses (#73) : à régler sur la série de parties (#78).
 const [OUEST, EST, SUD] = [[0, 6, 2], [1, 5, 4], [3]]
 const TOUTES = [0, 1, 2, 3, 4, 5, 6]
 const COTES = [[0], [1, 5], OUEST, [...SUD, 4, 5], [...OUEST, ...SUD], [...EST, ...SUD], [...OUEST, ...SUD, 4], TOUTES, TOUTES, TOUTES]
@@ -28,6 +28,8 @@ const FIN: Record<NomDifficulte, [nuee: Troupe, brutes: Troupe, goules: Troupe, 
   C: [[215, 4, 0.25], [60, 36, 0.6], [250, 0, 0.3], [130, 26, 0.2], [130, 38, 0.5]],
 }
 type Troupe = [goules: number, brutes: number, cadence: number]
+/** La part des goules que les sprinteuses remplacent : aucune avant la vague 4, quelques-unes ensuite, le plus grand nombre à la 11, leur nuée. */
+const partDesSprinteuses = (numero: number) => (numero < 4 ? 0 : numero === 11 ? 0.6 : 0.15)
 /** Le nombre de vagues à tenir pour gagner : ici, et nulle part ailleurs. */
 const VAGUES = 15
 const vaguesDuQuartier = (nom: NomDifficulte): Difficulte => ({
@@ -37,7 +39,7 @@ const vaguesDuQuartier = (nom: NomDifficulte): Difficulte => ({
   vagues: [
     ...DIFFICULTES[nom].vagues.map((vague, rang) => ({ ...vague, entrees: COTES[rang]! })),
     ...FIN[nom].map(([goules, brutes, cadence], rang) => ({ goules, brutes, cadence, entrees: rang === 1 ? DEUX_COTES : TOUTES })),
-  ],
+  ].map((vague, rang) => ({ ...vague, sprinteuses: Math.round(vague.goules * partDesSprinteuses(rang + 1)) })),
   derniere: VAGUES,
 })
 

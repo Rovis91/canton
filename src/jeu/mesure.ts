@@ -7,15 +7,17 @@ import { MAX_ENNEMIS } from '../partie/navigation.ts'
 import type { Options } from '../partie/partie.ts'
 
 export const RETARD_MS = 20
+/** Autant de sprinteuses que de brutes, le reste de goules, comme aux grosses vagues. */
+const SORTES = ['goule', 'goule', 'brute', 'goule', 'goule', 'sprinteuse'] as const
 
 /**
- * La partie de la mesure (spec E2, « Mesure ») : le décor du jeu, les 30 ennemis qu'un jeu peut porter, tous des goules, posés aux
+ * La partie de la mesure (spec E2, « Mesure ») : le décor du jeu, les 30 ennemis qu'un jeu peut porter, des trois sortes, posés aux
  * entrées dès le premier pas, et dont les coups ne retirent rien au robot du circuit : mort, il ne ferait plus rien bouger.
  */
 export const partieDeMesure = (decor: Decor, difficulte: Difficulte): Options => ({
   decor,
   difficulte: sansDegat(difficulte),
-  ennemis: departsAuxEntrees(decor.entrees ?? [], Array<TypeEnnemi>(MAX_ENNEMIS).fill('goule')),
+  ennemis: departsAuxEntrees(decor.entrees ?? [], Array.from({ length: MAX_ENNEMIS }, (_, i): TypeEnnemi => SORTES[i % SORTES.length]!)),
 })
 
 export interface Compte {

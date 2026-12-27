@@ -16,6 +16,7 @@ export const FACTEUR_TOURELLE: typeof FACTEUR = { ...FACTEUR, tete: 1 }
 export const MESURES: Record<TypeEnnemi, { tete: { haut: number; avance: number; rayon: number }; bassin: number; buste: number; corps: number }> = {
   goule: { tete: { haut: 1.35, avance: 0.2, rayon: 0.17 }, bassin: 0.86, buste: 0.18, corps: 0.3 },
   brute: { tete: { haut: 1.7, avance: 0.2, rayon: 0.2 }, bassin: 1.12, buste: 0.25, corps: 0.4 },
+  sprinteuse: { tete: { haut: 1.33, avance: 0.2, rayon: 0.17 }, bassin: 0.73, buste: 0.17, corps: 0.3 },
 }
 
 /** Une tête à toucher : son centre depuis les pieds de l'ennemi, dans les axes de la carte, et son rayon (m). */

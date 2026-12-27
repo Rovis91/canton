@@ -31,7 +31,7 @@ const poser = (partie: Partie, x: number, z: number, sorte: 'tourelle' | 'mur' |
 const tourelle = (partie: Partie) => partie.etat.emplacements.find((e) => e.sorte === 'tourelle')!
 const tirs = (suite: Evenement[]) => suite.filter((e) => e.type === 'tirTourelle').length
 /** Des ennemis qui ne meurent pas : ce qu'on essaie est la visée. */
-const COSTAUDS = { ...B, ennemis: { goule: { ...B.ennemis.goule, vie: 1e6 }, brute: { ...B.ennemis.brute, vie: 1e6 } } }
+const COSTAUDS = { ...B, ennemis: { ...B.ennemis, goule: { ...B.ennemis.goule, vie: 1e6 }, brute: { ...B.ennemis.brute, vie: 1e6 } } }
 
 test('S1, S2, S3 : elle se pose comme une barricade, contre son kit, avec un aperçu à sa taille ; la troisième est refusée', async () => {
   const partie = await creer({ kitsTourelle: 3 })

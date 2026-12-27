@@ -111,7 +111,7 @@ function tirerSurLePlusProche(partie: Partie) {
 /** Le préréglage B avec ces vagues, où une balle de cette arme suffit à tuer et où les coups ne retirent rien. */
 const fragiles = (arme: NomArme, vagues: Difficulte['vagues'], chanceMunitions: number = B.chanceMunitions): Difficulte => ({
   ...B,
-  ennemis: { goule: { ...B.ennemis.goule, vie: ARMES[arme].degats, degats: 0 }, brute: { ...B.ennemis.brute, vie: ARMES[arme].degats, degats: 0 } },
+  ennemis: { ...B.ennemis, goule: { ...B.ennemis.goule, vie: ARMES[arme].degats, degats: 0 }, brute: { ...B.ennemis.brute, vie: ARMES[arme].degats, degats: 0 } },
   vagues,
   chanceMunitions,
 })

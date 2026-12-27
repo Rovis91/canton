@@ -77,7 +77,7 @@ test('le résultat dit la part, le nombre, le seuil, la carte, la fréquence, le
 
 // --- La partie de la mesure (ticket #17, spec E2, « Mesure ») ---
 
-test('la partie de la mesure : 30 s dans l’arène, trente goules en jeu, le robot du circuit avance au milieu d’elles sans recevoir de dégât ni traverser de mur', async () => {
+test('la partie de la mesure : 30 s dans l’arène, trente ennemis des trois sortes en jeu, le robot du circuit avance au milieu d’elles sans recevoir de dégât ni traverser de mur', async () => {
   const partie = await creerPartie(PARTIE_DE_MESURE)
   const robot = creerRobot(circuitArene)
   const depart = { ...partie.etat.joueur }
@@ -88,8 +88,8 @@ test('la partie de la mesure : 30 s dans l’arène, trente goules en jeu, le ro
     auPlusLoin = Math.max(auPlusLoin, Math.hypot(partie.etat.joueur.x - depart.x, partie.etat.joueur.z - depart.z))
   }
   expect(partie.etat.journal.decor).toBe(ARENE.nom)
-  expect(partie.etat.ennemis.every((e) => e.type === 'goule')).toBe(true)
-  // Les goules le rejoignent et le frappent, sans rien lui retirer : il est encore en vie à la fin, et la partie n'a pas lancé de vague.
+  expect(new Set(partie.etat.ennemis.map((e) => e.type))).toEqual(new Set(['goule', 'brute', 'sprinteuse']))
+  // Les ennemis le rejoignent et le frappent, sans rien lui retirer : il est encore en vie à la fin, et la partie n'a pas lancé de vague.
   expect(partie.etat.compteurs.coupsRecus).toBeGreaterThan(0)
   expect(partie.etat).toMatchObject({ vie: JOUEUR.vie, finie: false, vague: 0 })
   expect(partie.etat.compteurs).toMatchObject({ mursTraverses: 0, sorties: 0 })

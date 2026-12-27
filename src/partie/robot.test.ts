@@ -185,7 +185,7 @@ test('l’économe achète dans l’ordre de la spec : soins sous la moitié de 
     ...B,
     argentDeDepart: 100_000,
     chanceMunitions: 0,
-    ennemis: { goule: { vie: 1, degats: JOUEUR.vie / 2 + 10, gain: 0 }, brute: { vie: 2 * (ARMES.assaut.chargeur + ARMES.assaut.reserve) * ARMES.assaut.degats, degats: 0, gain: 0 } },
+    ennemis: { ...B.ennemis, goule: { vie: 1, degats: JOUEUR.vie / 2 + 10, gain: 0 }, brute: { vie: 2 * (ARMES.assaut.chargeur + ARMES.assaut.reserve) * ARMES.assaut.degats, degats: 0, gain: 0 } },
     vagues: [{ goules: 1, brutes: 1, entrees: [1], cadence: 20 }],
   }
   const partie = await creerPartie({ decor: ARENE, graine: 1, difficulte: riche, seconde: 'assaut' })

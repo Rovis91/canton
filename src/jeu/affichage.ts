@@ -37,7 +37,7 @@ const TEINTES: Record<TypePave, number> = {
 const TEINTE_INTERACTION = 0xe8833a
 const TEINTE_ENTREE = 0xb23a3a
 // Les ennemis : une teinte par type, une autre pendant le signal, une troisième quand une balle les touche.
-const TEINTES_ENNEMIS: Record<TypeEnnemi, number> = { goule: 0x7a2e8c, brute: 0x2e4a6b }
+const TEINTES_ENNEMIS: Record<TypeEnnemi, number> = { goule: 0x7a2e8c, brute: 0x2e4a6b, sprinteuse: 0x7a2e8c }
 const TEINTE_SIGNAL = 0xffc83a
 const TEINTE_TOUCHE = 0xffffff
 const TEINTE_BARRICADE = 0x8a6a3f
@@ -246,7 +246,8 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   // Sans ombre : ils se voient encore quand le décor habillé a retiré la lumière et que les goules n'ont pas chargé.
   const ennemis: THREE.Mesh<THREE.CylinderGeometry, THREE.MeshBasicMaterial>[] = []
   const debout = ({ rayon, hauteur }: (typeof TYPES)[TypeEnnemi]) => new THREE.CylinderGeometry(rayon, rayon, hauteur, 20)
-  const formes: Record<TypeEnnemi, THREE.CylinderGeometry> = { goule: debout(TYPES.goule), brute: debout(TYPES.brute) }
+  // Sans modèle, la sprinteuse est une goule amincie.
+  const formes: Record<TypeEnnemi, THREE.CylinderGeometry> = { goule: debout(TYPES.goule), brute: debout(TYPES.brute), sprinteuse: debout({ ...TYPES.goule, rayon: 0.22 }) }
 
   // L'arme : un bloc en bas à droite de la vue, qui sort du cadre pendant le rechargement. Chaque arme a ses proportions
   // (largeur, hauteur, longueur du bloc du pistolet), pour voir laquelle on a en main ; plus long, le bloc s'allonge vers l'avant.

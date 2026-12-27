@@ -7,7 +7,8 @@ import { DIFFICULTES, composerVague, sansDegat, type Difficulte, type Vague } fr
 
 const PREREGLAGES = Object.entries(DIFFICULTES) as [string, Difficulte][]
 const ECRITES = Array.from({ length: 10 }, (_, i) => i + 1)
-const pointsDeVie = (d: Difficulte, numero: number) => composerVague(d, numero).ennemis.reduce((somme, e) => somme + e.vie, 0)
+/** La résistance d'une vague ; une sprinteuse y pèse la goule qu'elle remplace : moins de vie, mais plus vite. */
+const pointsDeVie = (d: Difficulte, numero: number) => composerVague(d, numero).ennemis.reduce((somme, e) => somme + (e.type === 'sprinteuse' ? d.ennemis.goule.vie : e.vie), 0)
 const compte = (d: Difficulte, numero: number, type: string) => composerVague(d, numero).ennemis.filter((e) => e.type === type).length
 
 test('trois préréglages : A « clément », B « tendu », C « rude »', () => {
@@ -109,10 +110,31 @@ test.for(Object.entries(QUARTIER) as [string, Difficulte][])('S29, quartier, pr�
   expect(derniere.brutes).toBeGreaterThan(sansReprise.brutes)
 })
 
+test.for(Object.entries(QUARTIER) as [string, Difficulte][])('S17, quartier, préréglage %s : des sprinteuses dès la vague 4, réparties, à la place de goules ; ni le nombre d’ennemis ni l’argent d’une vague ne montent', ([, d]) => {
+  const { goule, sprinteuse } = d.ennemis
+  expect(sprinteuse.vie).toBeLessThan(goule.vie)
+  const argent = (numero: number, v: Vague) => composerVague({ ...d, vagues: d.vagues.map((w, i) => (i === numero - 1 ? v : w)) }, numero).ennemis.map((e) => d.ennemis[e.type].gain).reduce((s, g) => s + g, 0)
+  for (const [i, v] of d.vagues.entries()) {
+    const numero = i + 1
+    const vives = compte(d, numero, 'sprinteuse')
+    if (numero < 4) expect(vives, `vague ${numero}`).toBe(0)
+    else expect(vives, `vague ${numero}`).toBeGreaterThan(0)
+    expect(compte(d, numero, 'goule') + vives).toBe(v.goules)
+    expect(argent(numero, v)).toBeLessThanOrEqual(argent(numero, { ...v, sprinteuses: 0 }))
+    // Réparties : chaque moitié des goules en a sa part, à une près.
+    const troupe = composerVague(d, numero).ennemis.slice(0, v.goules).map((e) => +(e.type === 'sprinteuse'))
+    const debut = troupe.slice(0, Math.floor(v.goules / 2)).reduce((s, n) => s + n, 0)
+    expect(Math.abs(2 * debut - vives)).toBeLessThanOrEqual(2)
+  }
+  // La onzième est leur nuée : plus de la moitié de la vague.
+  expect(compte(d, 11, 'sprinteuse')).toBeGreaterThan(composerVague(d, 11).ennemis.length / 2)
+})
+
 test('le préréglage sans dégât ne change que les dégâts des ennemis', () => {
   const { B } = DIFFICULTES
   const inoffensif = sansDegat(B)
   expect(inoffensif.ennemis.goule).toEqual({ ...B.ennemis.goule, degats: 0 })
   expect(inoffensif.ennemis.brute).toEqual({ ...B.ennemis.brute, degats: 0 })
+  expect(inoffensif.ennemis.sprinteuse).toEqual({ ...B.ennemis.sprinteuse, degats: 0 })
   expect({ ...inoffensif, ennemis: B.ennemis }).toEqual(B)
 })

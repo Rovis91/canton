@@ -10,7 +10,7 @@ import { PISTOLET } from './arme.ts'
 import { STAND_DE_TIR, type Decor, type Pave } from './decor.ts'
 import { DEPLACEMENT } from './deplacement.ts'
 import { DIFFICULTES, sansDegat } from './difficulte.ts'
-import { DISTANCE_ARRET, GRILLE_VUE, PAS_REPOS, PAS_SIGNAL, TYPES, aPortee, barrer, creerEnnemis, departsAuxEntrees, entreCentres, entreeLaPlusEloignee, type TypeEnnemi } from './ennemis.ts'
+import { DISTANCE_ARRET, GRILLE_VUE, HATE, PAS_REPOS, PAS_SIGNAL, TYPES, aPortee, barrer, creerEnnemis, departsAuxEntrees, entreCentres, entreeLaPlusEloignee, type TypeEnnemi } from './ennemis.ts'
 import { MAX_ENNEMIS, creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_JOUEUR, HAUTEUR_YEUX, JOUEUR, RAYON_JOUEUR, creerPartie as creerPartieDuJeu, type Commandes, type Options, type Partie } from './partie.ts'
 import { MESURES } from './zones.ts'
@@ -140,14 +140,19 @@ test.for(CAS_ARENE)('C13, %s : depuis chacune des cinq entrées, l’ennemi le r
 
 // --- C15 : vitesses et résistance ---
 
-test.for(LES_TYPES)('C15, %s : il avance à la vitesse du code, moins vite que la marche du joueur', async (type) => {
+test.for(LES_TYPES)('C15, %s : il avance à la vitesse du code', async (type) => {
   const partie = await creerPartie({ depart: { x: 10, z: -2 }, ennemis: [{ type, x: -11, z: -2 }] })
   avancer(partie, 20)
   const depart = { ...partie.etat.ennemis[0]! }
   avancer(partie, 60)
   expect(auSol(depart, partie.etat.ennemis[0]!)).toBeCloseTo(TYPES[type].vitesse, 2)
-  expect(TYPES[type].vitesse).toBeLessThan(DEPLACEMENT.marche)
   partie.liberer()
+})
+
+test('C15, S16 : la goule et la brute vont moins vite que la marche du joueur ; la sprinteuse, plus vite que sa marche et moins vite que sa course, même pressée parmi les derniers', () => {
+  for (const type of LES_TYPES.filter((t) => t !== 'sprinteuse')) expect(TYPES[type].vitesse, type).toBeLessThan(DEPLACEMENT.marche)
+  expect(TYPES.sprinteuse.vitesse).toBeGreaterThan(DEPLACEMENT.marche)
+  expect(TYPES.sprinteuse.vitesse * HATE).toBeLessThan(DEPLACEMENT.sprint)
 })
 
 test('C15 : la brute est plus lente et plus résistante que la goule ; les tailles sont celles de la spec', () => {
@@ -157,14 +162,23 @@ test('C15 : la brute est plus lente et plus résistante que la goule ; les taill
   expect([TYPES.goule.rayon, TYPES.brute.rayon]).toEqual([0.4, 0.7])
 })
 
-test.for(LES_TYPES)('%s : un joueur qui marche en ligne droite devant lui le distance sans recevoir de coup', async (type) => {
+test.for([...LES_TYPES.map((type) => [type, type === 'sprinteuse' ? 'court' : 'marche'] as const)])('%s : un joueur qui %s en ligne droite devant lui le distance sans recevoir de coup', async ([type, comment]) => {
   // L'ennemi part derrière lui, juste hors de portée de signal.
   const partie = await creerPartie({ depart: { x: -8, z: -2 }, ennemis: [{ type, x: -8.5 - signalA(type), z: -2 }] })
   avancer(partie, 1)
   const ecart = auSol(partie.etat.ennemis[0]!, partie.etat.joueur)
-  avancer(partie, 120, { avant: 1, lacet: EST })
+  avancer(partie, 80, { avant: 1, lacet: EST, sprint: comment === 'court' })
   expect(auSol(partie.etat.ennemis[0]!, partie.etat.joueur)).toBeGreaterThan(ecart)
   expect(partie.etat.compteurs.coupsRecus).toBe(0)
+  partie.liberer()
+})
+
+test('S16 : la sprinteuse gagne sur un joueur qui ne fait que marcher', async () => {
+  const partie = await creerPartie({ depart: { x: -8, z: -2 }, ennemis: [{ type: 'sprinteuse', x: -8.5 - signalA('sprinteuse'), z: -2 }] })
+  avancer(partie, 1)
+  const ecart = auSol(partie.etat.ennemis[0]!, partie.etat.joueur)
+  avancer(partie, 60, { avant: 1, lacet: EST })
+  expect(auSol(partie.etat.ennemis[0]!, partie.etat.joueur)).toBeLessThan(ecart)
   partie.liberer()
 })
 
@@ -351,9 +365,11 @@ test.for(LES_TYPES)('%s : chaque balle lui retire les dégâts du pistolet, il m
 
 test.for(LES_TYPES)('%s : la balle touche son corps, pas au-delà de sa largeur', async (type) => {
   const { corps: rayon } = MESURES[type]
-  const { vie } = B.ennemis[type]
+  // De quoi survivre à la balle, quel que soit son type.
+  const vie = 2 * PISTOLET.degats
+  const difficulte = { ...B, ennemis: { ...B.ennemis, [type]: { ...B.ennemis[type], vie } } }
   for (const [part, touche] of [[0.9, true], [1.1, false]] as const) {
-    const partie = await creerPartie({ depart: { x: 0, z: 8 }, ennemis: [{ type, x: 0, z: 2 }], hasard: () => 0 })
+    const partie = await creerPartie({ depart: { x: 0, z: 8 }, ennemis: [{ type, x: 0, z: 2 }], difficulte, hasard: () => 0 })
     avancer(partie, 1)
     // Visée basse, décalée sur le côté de cette part de sa demi-largeur.
     const { joueur, ennemis } = partie.etat

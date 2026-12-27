@@ -8,7 +8,6 @@ import { clone as copier } from 'three/addons/utils/SkeletonUtils.js'
 import type { ImageDuJeu, Module, Socle } from '../jeu/modules.ts'
 import { chargerCommun } from '../objets/quartier.ts'
 import { distanceAuVolume, type Pave, type Volume } from '../partie/decor.ts'
-import type { TypeEnnemi } from '../partie/ennemis.ts'
 import { MAX_ENNEMIS } from '../partie/navigation.ts'
 import type { Etat, Evenement } from '../partie/partie.ts'
 import { MESURES, type Zone } from '../partie/zones.ts'
@@ -544,7 +543,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
       return new Map(
         [...debout].map(([id, { os, racine, type, individu: { taille } }]) => {
           const [cou, tete] = ['cou', 'tete'].map((nom) => os.get(nom)!.getWorldPosition(new THREE.Vector3())) as [THREE.Vector3, THREE.Vector3]
-          const rayon = MESURES[type as TypeEnnemi].tete.rayon * taille // celles de la sprinteuse arrivent avec elle (#73)
+          const rayon = MESURES[type].tete.rayon * taille
           const centre = tete.clone().add(tete.clone().sub(cou).setLength(CENTRE_TETE * rayon))
           return [id, { ecart: centre.sub(racine.position).toArray(), rayon }]
         }),
