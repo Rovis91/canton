@@ -6,7 +6,7 @@ Mis à jour le 2026-12-27. **Ce fichier ne dit que le présent** : une ligne qui
 
 La **V1** est jouable sur `main` : le quartier habillé, trois armes, les grenades, goules, brutes, sprinteuses et échafaudeurs, barricades, murs et tourelles posés à tout moment, le gong sur la place, quinze vagues et une victoire, la mort vue par les yeux du joueur, les bruits et la musique des haut-parleurs, l'interface gravée. Lancement : `Lancer Canton.cmd`, dans le dossier principal (`MODE_D_EMPLOI.md`).
 
-Le porteur a joué sur `main` le matin du 2026-12-27. Ses retours y sont, sauf ceux du tableau ; il n'a pas encore rejoué ni écouté depuis (pistolet et panier, fusil et grenades, vagues refaites, douze arrivées, pose en pleine vague, gong, tourelle). Rien n'est publié : la mise en ligne attend son mot.
+Le porteur a joué sur `main` le matin du 2026-12-27. Ses retours y sont, sauf ceux du tableau ; il n'a pas encore rejoué ni écouté depuis (pistolet et panier, fusil et grenades, vagues refaites, douze arrivées, pose en pleine vague, gong, tourelle), ni joué les lots du soir : recul, barricades et murs durcis, mines, sauts enchaînés et accroupi, sauts d'étage, sang, explosions, démembrements, marché couvert. Rien n'est publié : la mise en ligne attend son mot.
 
 | En cours | Issue | Qui | Reste à faire |
 |---|---|---|---|
@@ -44,6 +44,7 @@ Son, interface, goules et leur style, grenades : sessions archivées. Un retour 
 5. La mise en ligne : son accord, et le réglage de GitHub Pages (`MISE_EN_LIGNE.md`).
 6. S'il le veut, trois enregistrements à télécharger lui-même (`SONS.md`, « À télécharger à la main »).
 7. Combien de corps bouchent un passage ; une entrée dans la pénombre compte-t-elle comme vue.
+8. Son accord pour télécharger une police chinoise libre (Google Fonts) : sans elle, 蹲下 et 地雷 ne s'écrivent pas dans le trait du reste.
 
 Ce qui a été décidé sans lui : `DECISIONS.md`, dernière partie.
 
