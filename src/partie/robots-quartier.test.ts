@@ -71,6 +71,17 @@ test('le campeur du quartier commande un kit au panier, le prend à l’intermè
   expect(etat.emplacements.filter((e) => e.posee && Math.abs(e.volume.centre[0] - 78.4) < 0.1)).toHaveLength(2)
 })
 
+test('le campeur riche commande une fois chacun de ses kits, après ses armes, et pose ses deux tourelles', async () => {
+  // Une goule par vague : il a de quoi tout payer, rien ne casse ce qu'il pose.
+  const essai = { ...B, argentDeDepart: 20_000, vagues: [{ goules: 1, brutes: 0, entrees: [0], cadence: 1 }] }
+  const { etat } = await jouerPartie('campeur', XIGUAN, essai, 1, { vague: 4, pas: enPas(400) })
+  expect(etat.vague).toBe(4)
+  const articles = etat.journal.vagues.flatMap((v) => v.achats.map((a): string => a.article))
+  expect(articles.filter((a) => a.startsWith('kit'))).toEqual(['kit', 'kitMur', 'kitTourelle', 'kitTourelle'])
+  expect(articles.indexOf('assaut')).toBeLessThan(articles.indexOf('kit'))
+  expect(etat.emplacements.filter((e) => e.sorte === 'tourelle' && e.solidite > 0)).toHaveLength(2)
+})
+
 test.for(XIGUAN.robots!.recoins.map((_, rang) => rang))('le campeur du recoin %i ferme sa porte et pose deux tourelles autour de lui, sans emplacement prévu', async (rang) => {
   // Une vague vide, puis il pose ce qu'il porte.
   const partie = await creerPartie({ decor: XIGUAN, difficulte: { ...B, argentDeDepart: 0, vagues: [{ goules: 0, brutes: 0, entrees: [0], cadence: 1 }, ...B.vagues] }, kits: 1, kitsMur: 1, kitsTourelle: 2 })
@@ -113,7 +124,7 @@ test.for(['campeur', 'econome', 'coureur'] as const)('%s : entre deux vagues, un
     return -Math.cos(lacet) * avant - Math.sin(lacet) * droite
   }
   expect(versLeSud()).toBeLessThan(-0.9)
-  for (let i = 0; i < enPas(61); i++) robot.commandes(etat)
+  for (let i = 0; i < enPas(46); i++) robot.commandes(etat)
   expect(versLeSud()).toBeGreaterThan(0)
   robot.liberer()
   partie.liberer()

@@ -1,7 +1,7 @@
 // Les trois robots qui jouent des parties entières dans un décor (spec E2, « Robots ») : l'économe, le campeur et le coureur.
 // Chacun lit l'état de la partie et ne donne que des commandes, comme le clavier (ADR 0001). Ses trajets viennent de la
 // navigation, sa vue du décor de la physique : il a les siennes, celles de la partie ne lui sont pas ouvertes.
-import { ARTICLES, ATOUTS, SORTE_DU_KIT, type Article, type ArticleAPrix, type PointDAchat } from './achats.ts'
+import { ARTICLES, ATOUTS, SORTE_DU_KIT, prixDuKit, type Article, type ArticleAPrix, type PointDAchat } from './achats.ts'
 import { ARMES } from './arme.ts'
 import { prixDuGeste } from './construction.ts'
 import { distanceAuVolume, type Decor } from './decor.ts'
@@ -44,8 +44,6 @@ const PAS_DE_SENS = enPas(0.5)
  */
 const PATIENCE = { campeur: enPas(30), econome: PAS_INTERMEDE, coureur: PAS_INTERMEDE }
 
-/** Avec un gong, le campeur a le temps d'aller au panier, à sa porte et à son recoin. */
-const PATIENCE_DU_CAMPEUR = enPas(60)
 /** Les places que le campeur essaie pour une tourelle, de son recoin : à ces mètres de lui, tournées de ces degrés par rapport à ce qu'il regarde. */
 const PLACES_DE_TOURELLE = [2, 3, 1.5].flatMap((loin) => [40, -40, 80, -80, 0, 130, -130].map((degres) => ({ loin, degres })))
 
@@ -90,7 +88,6 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
   const { ou: RECOIN, regard: REGARD_DU_RECOIN, barricade: BARRICADE, devant: DEVANT } = robots.recoins[Math.abs(graine) % robots.recoins.length]!
   /** Ce qui ferme sa porte dans le quartier : une barricade, où il tire au travers, puis un mur plein, et ainsi de suite. */
   const PORTE = typeof BARRICADE === 'string' ? [] : BARRICADE.map((p, i) => ({ ...p, sorte: i % 2 ? ('mur' as const) : ('barricade' as const) }))
-  const patience = nom === 'campeur' && gong ? PATIENCE_DU_CAMPEUR : PATIENCE[nom]
   /** La place de tourelle qu'il essaie. */
   let place = 0
   const navigation = await creerNavigation({ paves, depart, ...reste })
@@ -154,7 +151,7 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
       // Où aller. Une boîte de munitions à moins de 5 m, quand la réserve d'une arme portée n'est pas pleine, passe d'abord ; à bout de
       // patience il la laisse, sinon une boîte hors d'atteinte (derrière sa barricade, au-dessus d'un escalier) le retiendrait sans fin.
       const { portees } = etat.arme
-      const boite = calme <= patience && portees.some((portee) => portee.reserve < ARMES[portee.nom].reserve) ? etat.boites.find((b) => memeNiveau(b.pieds) && auSol(b, moi) < RAYON_DES_BOITES) : undefined
+      const boite = calme <= PATIENCE[nom] && portees.some((portee) => portee.reserve < ARMES[portee.nom].reserve) ? etat.boites.find((b) => memeNiveau(b.pieds) && auSol(b, moi) < RAYON_DES_BOITES) : undefined
       let but: Point | null = boite ? { x: boite.x, y: boite.pieds, z: boite.z } : null
       const commandes: Commandes = { ...COMMANDES_NEUTRES }
       const debutDeVague = etat.moment === 'vague' && !enVague
@@ -173,7 +170,7 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
       if (etat.moment === 'intermede') {
         // À l'intermède : les achats de sa liste, dans l'ordre ; le campeur met ensuite ce qui reste dans sa barricade
         // et revient à son recoin, ou y revient après avoir sonné ; qui n'a plus rien à faire écourte.
-        const tard = calme > patience
+        const tard = calme > PATIENCE[nom]
         const article = tard ? null : articleVoulu(nom, etat, difficulte.prix)
         const aPoser = PORTE.filter((p) => !posees.some(({ volume }) => Math.abs(volume.centre[1] - PIECE[1] / 2 - DEVANT.y) < 1 && auSol({ x: volume.centre[0], z: volume.centre[2] }, p) < 0.5))
         const pont = etat.emplacements.find((e) => e.nom === BARRICADE)
@@ -192,7 +189,7 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
         const kit = panier && nom === 'campeur' && (Object.keys(SORTE_DU_KIT) as (keyof typeof SORTE_DU_KIT)[]).find((article) => {
           const sorte = SORTE_DU_KIT[article]
           const manque = sorte === 'tourelle' ? tourelles : aPoser.filter((p) => p.sorte === sorte).length
-          return enPoche[article] + commande(etat).filter((a) => a === article).length < manque && Math.round(difficulte[sorte].prix * (1 - etat.rabais)) <= (etat.liste?.reste ?? etat.argent)
+          return enPoche[article] + commande(etat).filter((a) => a === article).length < manque && prixDuKit(article, difficulte, etat.rabais) <= (etat.liste?.reste ?? etat.argent)
         })
         const piece = aPoser.find((p) => (p.sorte === 'mur' ? etat.kitsMur : etat.kits) > 0)
         if (tard && gong) sonner = true
@@ -205,7 +202,7 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
           if (auSol(piece, moi) < PORTEE_DE_POSE && memeNiveau(DEVANT.y)) Object.assign(commandes, { apercu: { lacet: piece.lacet, sorte: piece.sorte, ou: piece }, poser: true })
           else but ??= DEVANT
         } else if (nom === 'campeur' && tourelles > 0 && etat.kitsTourelle > 0 && !tard) {
-          // Autour de lui, à la première place que le jeu ne refuse pas.
+          // Autour de lui, à la première place que le jeu ne refuse pas ; les places passées ne se réessaient pas.
           if (auSol(RECOIN, moi) < ATTEINT && memeNiveau(RECOIN.y)) {
             if (etat.apercu?.sorte === 'tourelle' && etat.apercu.refus) place++
             const { loin, degres } = PLACES_DE_TOURELLE[place] ?? PLACES_DE_TOURELLE[0]!

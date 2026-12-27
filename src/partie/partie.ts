@@ -1,6 +1,6 @@
 // La partie : toute la logique du jeu, avancée pas à pas, sans affichage (ADR 0001).
 import { GRENADE, creerGrenades, type EtatGrenade, type EvenementGrenade } from '../grenade/grenade.ts'
-import { ARTICLES, ATOUTS, GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, SORTE_DU_KIT, type Article, type ArticleAPrix, type Atout, type PointDAchat } from './achats.ts'
+import { ARTICLES, ATOUTS, GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, SORTE_DU_KIT, prixDuKit, type Article, type ArticleAPrix, type Atout, type PointDAchat } from './achats.ts'
 import { POSEES_AU_PLUS, viserLaPose, type Apercu, type DemandeDePose, type SorteDePiece } from './pose.ts'
 import { atteintVolume, creerCorpsACorps } from './corpsACorps.ts'
 import { creerConstruction } from './construction.ts'
@@ -391,7 +391,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       return carre && x >= carre.x[0] && x <= carre.x[1] && z >= carre.z[0] && z <= carre.z[1] && Math.abs(pieds - carre.niveau) <= MEME_NIVEAU
     })
   }
-  const prixDe = (nom: Article) => (nom in SORTE_DU_KIT ? Math.round(difficulte[SORTE_DU_KIT[nom as keyof typeof SORTE_DU_KIT]].prix * (1 - etat.rabais)) : difficulte.prix[nom as ArticleAPrix])
+  const prixDe = (nom: Article) => (nom in SORTE_DU_KIT ? prixDuKit(nom as keyof typeof SORTE_DU_KIT, difficulte, etat.rabais) : difficulte.prix[nom as ArticleAPrix])
   /** La liste à afficher : pendant l'intermède, les articles du point d'achat où se tient le joueur. */
   function lister(): Etat['liste'] {
     if (etat.moment !== 'intermede') return null
