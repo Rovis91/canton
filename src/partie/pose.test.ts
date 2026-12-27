@@ -5,7 +5,7 @@ import { ETAGE } from './arene.ts'
 import { coins, distanceAuRayon, distanceAuVolume, type Decor, type Volume } from './decor.ts'
 import { DECORS } from './decors.ts'
 import { DIFFICULTES } from './difficulte.ts'
-import { coupSur, pasPourDetruire, type TypeEnnemi } from './ennemis.ts'
+import { PAS_SIGNAL, coupSur, pasPourDetruire, type TypeEnnemi } from './ennemis.ts'
 import { creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, creerPartie, type Commandes, type Options, type Partie } from './partie.ts'
 import { enPas } from './pas.ts'
@@ -694,12 +694,17 @@ test('pendant une vague aussi : les goules déjà en jeu gardent leur place, voi
 const miner = (partie: Partie, x: number, z: number) => jouer(partie, 1, { apercu: { lacet: 0, sorte: 'mine', ou: { x, z } }, poser: true })
 
 test('une mine se pose contre un kit, pas sur une autre, n’arrête personne et ne saute pas sous le joueur', async () => {
-  const partie = await creer({ kitsMine: 3 })
+  const partie = await creer({ kitsMine: 3, kitsMur: 1, kitsTourelle: 1 })
   miner(partie, 0, -2)
   expect(partie.etat).toMatchObject({ kitsMine: 2, emplacements: [], mines: [{ x: 0, z: -2, pieds: expect.closeTo(0, 2) }] })
   miner(partie, 0.3, -2)
   expect(partie.etat.apercu!.refus).toBe('encombre')
   expect(partie.etat.kitsMine).toBe(2)
+  // Rien ne se dresse dessus : la pièce étoufferait l'explosion.
+  for (const sorte of ['barricade', 'mur', 'tourelle'] as const) {
+    jouer(partie, 1, { apercu: { lacet: 0, sorte, ou: { x: 0, z: -2.2 } }, poser: true })
+    expect(partie.etat.apercu!.refus, sorte).toBe('encombre')
+  }
   jouer(partie, enPas(MINE.armement))
   jouer(partie, 60, { avant: 1 })
   expect(partie.etat.joueur.z).toBeLessThan(-4)
@@ -713,15 +718,17 @@ test('la goule qui marche sur une mine armée la fait sauter : elle meurt, celle
   const partie = await creer({ kitsMine: 1, depart: { x: 8, z: 0 }, ennemis: [goule(8, 9), goule(8, 10), { type: 'brute', x: 12, z: 0 }] })
   miner(partie, 8, 3)
   const { vie } = partie.etat.ennemis[2]!
-  const pas: number[] = []
   let explosion
+  const declics: number[] = []
   for (let n = 0; n < enPas(20) && !explosion; n++) {
     jouer(partie, 1)
+    if (partie.etat.evenements.some((e) => e.type === 'declic')) declics.push(partie.etat.pas)
     explosion = partie.etat.evenements.find((e) => e.type === 'explosion')
-    pas.push(partie.etat.mines.length)
   }
   expect(explosion).toMatchObject({ bidon: null, mine: 'mine-1', rayon: MINE.rayon })
-  expect(pas.length).toBeGreaterThan(enPas(MINE.armement))
+  // Un seul déclic, et son signal entier avant le dégât : le cahier n'en veut aucun sans signal.
+  expect(declics).toEqual([partie.etat.pas - enPas(MINE.meche)])
+  expect(partie.etat.journal.vagues.flatMap((v) => v.degats).map((d) => d.signal >= PAS_SIGNAL)).toEqual([true])
   expect(partie.etat.mines).toEqual([])
   expect(partie.etat.evenements.filter((e) => e.type === 'mort')).toHaveLength(2)
   const [brute, ...autres] = partie.etat.ennemis
@@ -738,8 +745,13 @@ test('une mine pas encore armée ne saute pas', async () => {
   const partie = await creer({ kitsMine: 1, ennemis: [{ type: 'goule', x: 0, z: -4 }] })
   jouer(partie, 1)
   miner(partie, 0, -3)
-  const sautee = () => partie.etat.mines.length === 0
-  jouer(partie, enPas(MINE.armement) - 2)
-  expect(sautee()).toBe(false)
+  const declic = () => partie.etat.evenements.some((e) => e.type === 'declic')
+  let auPlusPres = Infinity
+  for (let n = 0; n < enPas(MINE.armement) - 1; n++) {
+    jouer(partie, 1)
+    auPlusPres = Math.min(auPlusPres, Math.hypot(partie.etat.ennemis[0]!.x, partie.etat.ennemis[0]!.z + 3))
+    expect(declic()).toBe(false)
+  }
+  expect(auPlusPres).toBeLessThan(0.3)
   partie.liberer()
 })

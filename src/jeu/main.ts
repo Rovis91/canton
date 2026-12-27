@@ -549,9 +549,10 @@ function image(instant: number) {
         if (evenement.type === 'frappe') message = { texte: cassable ? `Attaqué : ${emplacementALEcran(evenement.emplacement)}` : `${piece.Nom} attaqué${piece.e}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'chute') message = { texte: cassable ? `Cassé : ${emplacementALEcran(evenement.emplacement)}` : `${piece.Nom} détruit${piece.e}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'allumage') message = { texte: 'Bidon allumé : écarte-toi', fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'declic') message = { texte: 'Mine déclenchée : écarte-toi', fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'explosion') {
           affichage.souffler(evenement.point, evenement.rayon)
-          const quoi = evenement.bidon ? 'Bidon explosé' : 'Grenade'
+          const quoi = evenement.bidon ? 'Bidon explosé' : evenement.mine ? 'Mine' : 'Grenade'
           if (evenement.bidon || evenement.degats) message = { texte: evenement.degats ? `${quoi} : −${evenement.degats}` : quoi, fin: partie.etat.pas + PAS_DE_MESSAGE }
         }
       }

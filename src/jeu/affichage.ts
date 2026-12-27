@@ -301,6 +301,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   // shortcut: un disque de tôle rouge, en attendant le modèle de la session des objets.
   const formeMine = new THREE.CylinderGeometry(TAILLES.mine[0] * 0.4, TAILLES.mine[0] / 2, TAILLES.mine[1], 12)
   const matiereMine = new THREE.MeshStandardMaterial({ color: 0x8a2a1a, roughness: 0.6 })
+  const matiereDeclic = new THREE.MeshBasicMaterial({ color: TEINTE_SIGNAL })
   const mines: THREE.Mesh[] = []
   const matiereGrenade = new THREE.MeshStandardMaterial({ color: 0x4a4436 })
 
@@ -501,7 +502,9 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
         const mobile = (mines[i] ??= scene.add(new THREE.Mesh(formeMine, matiereMine)).children.at(-1) as THREE.Mesh)
         const mine = etat.mines[i]
         mobile.visible = mine !== undefined
-        if (mine) mobile.position.set(mine.x, mine.pieds + TAILLES.mine[1] / 2, mine.z)
+        if (!mine) continue
+        mobile.position.set(mine.x, mine.pieds + TAILLES.mine[1] / 2, mine.z)
+        mobile.material = mine.saute !== null && Math.floor(etat.pas / 4) % 2 ? matiereDeclic : matiereMine
       }
       for (let i = 0; !remplacees.has('grenades') && i < Math.max(grenades.length, etat.grenades.length); i++) {
         const mobile = (grenades[i] ??= scene.add(new THREE.Mesh(formeGrenade, matiereGrenade)).children.at(-1) as THREE.Mesh)

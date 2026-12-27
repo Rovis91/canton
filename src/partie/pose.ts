@@ -11,10 +11,10 @@ export type SorteDePiece = Exclude<SorteDeKit, 'mine'>
 export const PIECE: Triplet = [3, 3, 0.4]
 export const TAILLES: Record<SorteDeKit, Triplet> = { barricade: PIECE, mur: PIECE, tourelle: [1, 1.5, 1], mine: [0.4, 0.12, 0.4] }
 /**
- * La mine : les secondes avant qu'elle soit armée, à quelle distance du bord d'un ennemi elle saute (m), le rayon de l'explosion, ce qu'elle
+ * La mine : les secondes avant qu'elle soit armée, à quelle distance du bord d'un ennemi elle se déclenche (m), les secondes de son signal avant de sauter, le rayon de l'explosion, ce qu'elle
  * retire de près, jusqu'où en entier (au-delà, la perte baisse en ligne droite jusqu'à 0 au bord), et la part qu'en prend le joueur. Il marche dessus sans risque.
  */
-export const MINE = { armement: 1, declic: 0.3, rayon: 5, degats: 200, plein: 2, auPoseur: 0.5 }
+export const MINE = { armement: 1, declic: 0.3, meche: 0.4, rayon: 5, degats: 200, plein: 2, auPoseur: 0.5 }
 /** Jusqu'où le joueur la pose, de lui à son milieu. */
 export const PORTEE_DE_POSE = 4
 /** Pièces de chaque sorte debout en même temps ; pour la tourelle (porteur, 2026-12-26 : « 2 tourelles »), celles en poche et commandées comptent aussi au panier. Les surfaces du plan de marche sont comptées (`MAX_SURFACES`, navigation.ts). */
