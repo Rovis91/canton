@@ -417,11 +417,18 @@ document.addEventListener('visibilitychange', () => {
 })
 
 const marques = creerMarques(element('marques'))
+/** Devant une caisse scellée : la touche, puis ce qui y reste faute de place. */
+function caisseDevant({ caisses, caisseDevant }: typeof partie.etat) {
+  const caisse = caisses.find((c) => c.nom === caisseDevant)
+  if (!caisse || (caisse.ouverte && !caisse.reste)) return ''
+  if (caisse.ouverte) return caisse.contenu === 'soins' ? 'Des soins y restent : ta vie est pleine' : 'Une grenade y reste : tu n’as plus de place'
+  return caisse.force ? 'Ouverture…' : 'E tenue : ouvrir la caisse'
+}
 /** N'écrit que ce qui change : l'écran est relu à chaque image. */
 const ecrire = (id: string, texte: string) => { if (element(id).textContent !== texte) element(id).textContent = texte }
 function afficherEtat(etat = partie.etat) {
   const { compteurs, finie, pas, apercu, demontage } = etat
-  element('marques').hidden = finie || ouverture !== null
+  element('marques').hidden = (finie && etat.victoire) || ouverture !== null
   marques.dessiner(marques.lister(etat, vue.lacet))
   const joue = (enJeu || nomRobot !== null) && !robot && !ouverture && !mesure && !finie
   element('viseur').hidden = !joue || ihm.ouverte
@@ -431,7 +438,8 @@ function afficherEtat(etat = partie.etat) {
   const phrase = apercu
     ? apercu.refus ? REFUS_DE_POSE[apercu.refus] : `Clic : poser ${PIECES[apercu.sorte].nom} — molette : tourner — B : ${apres ? PIECES[apres].nom : apercu.deplace ? 'la laisser où elle est' : 'ranger'}`
     : demontage?.sorte === 'tourelle' ? 'X : changer la tourelle de place' : demontage ? (demontage.geste > 0 ? 'Démontage…' : `X tenue : démonter ${PIECES[demontage.sorte].nom}, sans récupérer le kit`)
-    : etat.moment === 'intermede' && decor.gong && atteintVolume(etat.joueur, vue.lacet, decor.gong, DIFFICULTES[reglages.difficulte].corpsACorps.portee) ? 'F : frapper' : ''
+    : etat.moment === 'intermede' && decor.gong && atteintVolume(etat.joueur, vue.lacet, decor.gong, DIFFICULTES[reglages.difficulte].corpsACorps.portee) ? 'F : frapper'
+    : caisseDevant(etat)
   ihm.image(etat, { message: pas < message.fin ? message.texte : '', invite: phrase, recit: remarque }, joue)
 }
 
@@ -527,12 +535,13 @@ function image(instant: number) {
       if (robotJoueur) vue = { lacet: commandes.lacet, tangage: commandes.tangage }
       let tetes: Tetes | undefined
       if (commandes.tir || commandes.frapper) chaque((module) => { tetes ??= module.tetes?.() })
+      const enJeuAvant = partie.etat.ennemis
       partie.avancer(commandes, tetes)
       // Plus rien en main : le dernier kit posé, ou la tourelle à sa nouvelle place (ou détruite entre-temps).
       if (enPose && (enPose.deplace ? !partie.etat.apercu : poser && portes()[enPose.sorte] === 0)) enPose = null
       remarque = remarques.avancer(partie.etat)
       chaque((module) => module.pas?.(partie.etat, vue))
-      marques.pas(partie.etat)
+      marques.pas(partie.etat, enJeuAvant)
       for (const evenement of partie.etat.evenements) {
         chaque((module) => module.evenement?.(evenement, partie.etat))
         ihm.evenement(evenement, partie.etat)
@@ -546,6 +555,7 @@ function image(instant: number) {
         if (evenement.type === 'pose')
           message = { texte: `${piece.Nom} posé${piece.e}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'mine') message = { texte: 'Mine posée', fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'butin') message = { texte: `Dans la caisse : ${{ munitions: 'des munitions', grenades: 'une grenade', soins: `des soins, +${evenement.combien}`, mine: 'une mine' }[evenement.contenu]}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'demontage') message = { texte: `${PIECES[evenement.sorte].Nom} démonté${PIECES[evenement.sorte].e}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         // La chute suit la dernière frappe dans le même pas : son message remplace « attaquée ».
         // Un cassable se nomme (« cloison des ateliers ») ; une barricade est là où le joueur l'a voulue.

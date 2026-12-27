@@ -23,19 +23,20 @@ export function cote(lacet: number, joueur: Lieu, point: Lieu) {
 export function creerMarques(racine: HTMLElement) {
   let recus: (Lieu & { pas: number })[] = []
   return {
-    /** Un pas de la partie vient d'être joué : ses coups et ses explosions qui blessent. */
-    pas({ evenements, ennemis, pas }: Pick<Etat, 'evenements' | 'ennemis' | 'pas'>) {
+    /** Un pas de la partie vient d'être joué : ses coups et ses explosions qui blessent. `avant` : les ennemis d'avant ce pas, l'auteur d'un coup a pu y mourir. */
+    pas({ evenements, pas }: Pick<Etat, 'evenements' | 'pas'>, avant: Etat['ennemis']) {
       // Une nouvelle partie repart du pas 0 : les coups de l'ancienne s'en vont.
       recus = recus.filter((r) => r.pas < pas && pas - r.pas < DUREE)
       for (const e of evenements) {
-        const de = e.type === 'coup' ? ennemis.find(({ id }) => id === e.ennemi) : e.type === 'explosion' && e.degats > 0 ? { x: e.point[0], z: e.point[2] } : undefined
+        const de = e.type === 'coup' ? avant.find(({ id }) => id === e.ennemi) : e.type === 'explosion' && e.degats > 0 ? { x: e.point[0], z: e.point[2] } : undefined
         if (de) recus.push({ x: de.x, z: de.z, pas })
       }
     },
     /** Les arcs de cette image : ils tournent avec le regard. */
-    lister: ({ ennemis, joueur, pas }: Pick<Etat, 'ennemis' | 'joueur' | 'pas'>, lacet: number): Marque[] => [
-      ...ennemis.filter((e) => e.signal && e.vise === null).map((e) => ({ sorte: 'signal' as const, angle: cote(lacet, joueur, e), reste: 1 })),
-      ...recus.map((r) => ({ sorte: 'coup' as const, angle: cote(lacet, joueur, r), reste: 1 - (pas - r.pas) / DUREE })),
+    lister: ({ ennemis, joueur, pas, finie }: Pick<Etat, 'ennemis' | 'joueur' | 'pas' | 'finie'>, lacet: number): Marque[] => [
+      // Mort, il ne voit plus que d'où est venu le dernier coup.
+      ...ennemis.filter((e) => e.signal && e.vise === null && !finie).map((e) => ({ sorte: 'signal' as const, angle: cote(lacet, joueur, e), reste: 1 })),
+      ...recus.filter((r) => r.pas <= pas).map((r) => ({ sorte: 'coup' as const, angle: cote(lacet, joueur, r), reste: 1 - (pas - r.pas) / DUREE })),
     ],
     dessiner(marques: Marque[]) {
       while (racine.childElementCount < marques.length) racine.insertAdjacentHTML('beforeend', '<svg viewBox="-120 -120 240 240"><path/></svg>')

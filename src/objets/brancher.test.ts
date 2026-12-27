@@ -147,7 +147,7 @@ test('la mine : en main, posée, son signal avant de sauter, puis plus rien ; un
 test('la caisse scellée : ses scellés partent et son couvercle se rabat quand elle s’ouvre ; à la partie suivante, elle est scellée de nouveau', async () => {
   const { scene, monter } = await monde()
   const module = await monter()
-  const caisse = { nom: 'caisse-1', volume: { centre: [12, 4.8, 50], taille: [1.1, 0.6, 0.6], lacet: 0.5 } satisfies Volume, ouverte: false, force: 0 }
+  const caisse = { nom: 'caisse-1', volume: { centre: [12, 4.8, 50], taille: [1.1, 0.6, 0.6], lacet: 0.5 } satisfies Volume, ouverte: false, force: 0, contenu: 'soins' as const, reste: 40 }
   const avec = (plus: object) => ({ ...depart, caisses: [{ ...caisse, ...plus }] })
   const lire = () => {
     const [couvercle, scelles] = ['caisse-couvercle', 'caisse-scelles'].map((nom) => scene.getObjectsByProperty('name', nom)) as [THREE.Object3D[], THREE.Object3D[]]
@@ -167,7 +167,7 @@ test('la caisse scellée : ses scellés partent et son couvercle se rabat quand 
   montrer(module, avec({ ouverte: true }), 60)
   expect(lire().leve).toBeCloseTo(1.6)
   module.nouvellePartie!()
-  montrer(module, depart, 1)
+  montrer(module, { ...depart, caisses: [] }, 1)
   expect(scene.getObjectsByProperty('name', 'caisse-couvercle')).toEqual([])
   montrer(module, avec({}), 1)
   expect(lire()).toMatchObject({ combien: 1, scellee: true })

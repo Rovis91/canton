@@ -3,6 +3,16 @@
 #scene {
   object-fit: contain;
 }
+/* Le signal de la goule : le bord de l'écran s'allume. */
+#signal {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 10px #ffc83a,
+    inset 0 0 90px 30px rgb(255 200 58 / 55%);
+}
+
 #legende {
   position: fixed;
   left: 1.5rem;

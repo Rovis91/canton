@@ -5,6 +5,7 @@ import { MINE, viserLaPose, type Apercu, type DemandeDePose, type SorteDePiece }
 import { atteintVolume, creerCorpsACorps } from './corpsACorps.ts'
 import { creerConstruction } from './construction.ts'
 import { MEME_NIVEAU, STAND_DE_TIR, auPlusPres, distanceAuRayon, distanceAuVolume, horsDuDecor, type Decor, type SorteDeCassable, type Volume } from './decor.ts'
+import { creerCaisses, garnir, type Caisse, type Contenu } from './caisses.ts'
 import { ARMES, BALLES_BOITE, PART_BOITE, creerArme, type EtatArme, type NomArme } from './arme.ts'
 import { DEPLACEMENT, acceleration, versVitesse, vitesseDeSaut } from './deplacement.ts'
 import { DIFFICULTES, ballesPourLaVague, type Difficulte } from './difficulte.ts'
@@ -118,6 +119,8 @@ export type Evenement =
   | { /** Le ticket est payé et part aussitôt avec le panier : ses lignes, `prix` pour la ligne entière, et le total retiré. */ type: 'commande'; lignes: { nom: Article; quantite: number; prix: number }[]; total: number }
   | { /** Le joueur prend au panier ce qu'il avait commandé, et les balles de pistolet que le panier apporte à chaque vague. */ type: 'livraison'; articles: Article[]; balles?: number }
   | { /** Une pièce est posée sur cet emplacement, ou une barricade réparée : son prix est retiré. Une tourelle qui change de place prend un nouveau nom et son ancien quitte `Etat.emplacements` au même pas. */ type: 'pose' | 'reparation'; emplacement: string; prix: number }
+  | { /** Le joueur commence à forcer cette caisse scellée, puis elle s'ouvre. */ type: 'force' | 'descelle'; caisse: string }
+  | { /** Il prend dans cette caisse ce qui rentre sur lui : autant de ce contenu (`CONTENUS`). */ type: 'butin'; caisse: string; contenu: Contenu; combien: number }
   | { /** Une mine est posée en ce point : elle s'arme un peu après (`Etat.mines`). */ type: 'mine'; mine: string; point: Triplet }
   | { /** Un ennemi a marché sur cette mine : elle donne son signal, puis saute. */ type: 'declic'; mine: string; point: Triplet }
   | { /** Le joueur a démonté cette pièce : elle n'est déjà plus dans `Etat.emplacements`. */ type: 'demontage'; emplacement: string; sorte: SorteDePiece; volume: Volume }
@@ -195,6 +198,10 @@ export interface Etat {
   grenades: EtatGrenade[]
   /** Les emplacements du décor, dans son ordre, et ce qui s'y tient. */
   emplacements: EtatEmplacement[]
+  /** Les caisses scellées du décor, dans son ordre, toute la partie. */
+  caisses: Caisse[]
+  /** Celle qui est à portée de main, son nom ; null : aucune. */
+  caisseDevant: string | null
   /** Les bidons du décor : posé, allumé pendant son signal, explosé (il ne revient pas). */
   bidons: { nom: string; x: number; z: number; pieds: number; etat: 'pose' | 'allume' | 'explose' }[]
   /**
@@ -282,7 +289,7 @@ export interface Options {
 }
 
 export async function creerPartie(options: Options = {}): Promise<Partie> {
-  const decor = options.decor ?? STAND_DE_TIR
+  const decor = garnir(options.decor ?? STAND_DE_TIR)
   const emplacements = Object.entries(decor.emplacements ?? {})
   const bidons = Object.entries(decor.bidons ?? {})
   // Un bidon arrête le joueur comme une barricade debout : son volume suit ceux des emplacements, et s'éteint quand il explose.
@@ -306,6 +313,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   const hasard = options.hasard ?? creerHasard(options.graine ?? 1)
   const arme = creerArme(hasard, decor.pointsDAchat?.panier && ballesPourLaVague(difficulte, 1))
   const corpsACorps = creerCorpsACorps(difficulte.corpsACorps.delai)
+  const caisses = creerCaisses(decor.caisses, options.graine ?? 1)
   if (options.seconde) arme.porter(options.seconde)
   let vx = 0
   let vy = 0
@@ -365,6 +373,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     grenades: [],
     emplacements: emplacements.map(([nom, volume]) => ({ nom, volume, solidite: 0, etat: 'vide', touche: false, ...(decor.cassables?.[nom] && { cassable: decor.cassables[nom] }) })),
     bidons: bidons.map(([nom, { centre, taille }]) => ({ nom, x: centre[0], z: centre[2], pieds: centre[1] - taille[1] / 2, etat: 'pose' })),
+    caisses: caisses.etat,
+    caisseDevant: null,
     invite: null,
     apercu: null,
     demontage: null,
@@ -687,6 +697,23 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     }
   }
 
+  /** Ce que le joueur peut prendre de ce contenu, au plus `reste`. */
+  function prendreDansLaCaisse(contenu: Contenu, reste: number) {
+    if (contenu === 'munitions') {
+      // Le pistolet n'a pas de réserve pleine : elles rentrent toujours. Le double d'une boîte laissée par une goule.
+      arme.remplir(2 * PART_BOITE)
+      arme.fournir(2 * BALLES_BOITE)
+    } else if (contenu === 'mine') etat.kitsMine += reste
+    else if (contenu === 'grenades') {
+      reste = Math.min(reste, GRENADES.auPlus - etat.reserveDeGrenades)
+      etat.reserveDeGrenades += reste
+    } else {
+      reste = Math.min(reste, etat.vieMax - etat.vie)
+      etat.vie += reste
+    }
+    return reste
+  }
+
   return {
     etat,
     avancer({ avant, droite, lacet, tangage, sprint, saut, accroupi, tir: gachette, viser, recharger, frapper, lancer, ecourter, apercu, poser, interagir, demonter, prendre, acheter: rang, retirer: rangOte, valider: payer }, tetes) {
@@ -851,6 +878,16 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         etat.evenements.push({ type: 'coup', ennemi, degats, allonge })
         // Le journal note ce que l'état a montré avant ce coup : les pas de signal de cet ennemi, comptés jusqu'au pas précédent.
         blesser(degats, signaux.get(ennemi) ?? 0)
+      }
+      // Une caisse scellée se force à tout moment, sans rien faire d'autre de ses mains ; un coup reçu fait recommencer. Ouverte, ce qui rentre se prend en passant.
+      const caisse = caisses.devant(etat.joueur)
+      etat.caisseDevant = caisse?.nom ?? null
+      const force = caisses.forcer(caisse, interagir && !gachette && !frapper && !lancer && !prises && !apercu && !coups.length)
+      if (force) etat.evenements.push({ type: force === 'debut' ? 'force' : 'descelle', caisse: caisse!.nom })
+      if (caisse?.ouverte && caisse.reste > 0 && etat.vie > 0) {
+        const combien = prendreDansLaCaisse(caisse.contenu, caisse.reste)
+        caisse.reste -= combien
+        if (combien > 0) etat.evenements.push({ type: 'butin', caisse: caisse.nom, contenu: caisse.contenu, combien })
       }
       lancerEtExploser(avantLePas, lacet, tangage, lancer && !enGeste && !corpsACorps.occupe())
       for (let rang = etat.mines.length - 1; rang >= 0; rang--) {

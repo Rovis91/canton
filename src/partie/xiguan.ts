@@ -403,6 +403,18 @@ const tas = ([x, z]: [number, number], marge: number, bas: number, haut: number)
   max: [x + COTE_TAS / 2 + marge, haut, z + COTE_TAS / 2 + marge],
 })
 /**
+ * Les six caisses scellées (#90), deux par ancien poste de l'armée, dos au mur, 12 cm de jour derrière pour le couvercle rabattu : le milieu
+ * au sol [x, z], et où elles s'ouvrent (0 : le sud).
+ */
+const CAISSES = Object.fromEntries(
+  Object.entries({
+    logements: [[28.2, 58.37, Math.PI], [21, 41.63, 0]],
+    auberge: [[101.2, 45.63, 0], [92, 64.37, Math.PI]],
+    toit: [[44.63, 21.5, Math.PI / 2], [75.37, 24, -Math.PI / 2]],
+  }).flatMap(([poste, places]) => places.map(([x, z, lacet], i) => [`caisse_${poste}_${i + 1}`, { poste, volume: { centre: [x!, ETAGE + 0.3, z!] as [number, number, number], taille: [1.1, 0.6, 0.6] as [number, number, number], lacet: lacet! } }])),
+)
+
+/**
  * Les bidons explosifs : 0,6 m sur 0,6 m au sol, 0,9 m de haut, le centre [x, z] à 0,4 m de la face d'un mur. Là, dans la marge
  * que les ennemis gardent aux murs, un bidon n'est pas un obstacle pour eux.
  */
@@ -466,6 +478,7 @@ export const XIGUAN: Decor = {
   },
   cassables: { ...Object.fromEntries(Object.entries(FERMETURES).map(([nom, { sorte }]) => [nom, sorte])), ...Object.fromEntries(Object.keys(TAS).map((nom) => [nom, 'tas' as const])) },
   bidons: Object.fromEntries(Object.entries(BIDONS).map(([nom, [x, z]]) => [nom, { centre: [x, 0.45, z], taille: [0.6, 0.9, 0.6] }])),
+  caisses: CAISSES,
   // La commande au panier remplace l'armurerie et l'infirmerie (porteur, 2026-12-25, cahier § 4) : son carré est au pied
   // de la grue, le joueur y commence.
   pointsDAchat: { panier: carre(62, 8) },

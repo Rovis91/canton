@@ -39,7 +39,7 @@ Ceux qui sont restés humains vivent sur l'autre rive. Tu en viens, seul, par un
 | Commande | armes, munitions, soins, armure, atouts, grenades, kits de barricade, de mur, de tourelle, mines | — | d'autres atouts |
 | Construction | barricades, murs, tourelles et mines, posés où l'on veut, démontés ou déplacés ; objets que le joueur casse : caisses, palissades, bidons qui explosent, cloisons fines qui ouvrent un raccourci | — | — |
 | Vagues | quinze vagues et une victoire | — | — |
-| Carte | Xiguan, « le marché des passerelles » ; quatre lampes à braise et les autres objets de l'atome ; des haut-parleurs publics qui jouent seuls la même musique ; neuf scènes au quai et sur la place (`HISTOIRE.md`) | huit scènes au marché couvert ; du butin aux étages, dans des caisses scellées ; de petits trous au bas des murs | — |
+| Carte | Xiguan, « le marché des passerelles » ; quatre lampes à braise et les autres objets de l'atome ; des haut-parleurs publics qui jouent seuls la même musique ; neuf scènes au quai et sur la place (`HISTOIRE.md`) ; six caisses scellées aux étages | huit scènes au marché couvert ; de petits trous au bas des murs | — |
 
 **Règles.**
 
@@ -60,7 +60,7 @@ Ceux qui sont restés humains vivent sur l'autre rive. Tu en viens, seul, par un
 - **Échafaudeur (à faire, #87).** Petit, rapide et fragile. Il grimpe aux murs, entre par les fenêtres, et passe par-dessus une construction s'il y a la place au-dessus. Il descend avant de frapper.
 - **Pêcheur au filet (à faire, #88).** Il reste à distance et lance un filet qu'on voit venir et qu'on esquive. Pris dedans, le joueur est ralenti un court moment : jamais immobilisé, jamais blessé, il tire toujours.
 - **Boss (à faire, #89).** Le soldat aux braises arrive à la fin de la quinzième vague ; il doit tomber pour gagner. Des plaques de plomb arrêtent les balles : on les fait sauter une à une, plus vite à la grenade ou au fusil de chasse, et il accélère à chaque plaque perdue. Toute arme en vient à bout. Il casse tout ce qui est construit ; les tourelles le visent avant les autres, même plus proches.
-- **Caisses scellées (à faire, #90).** Six, dans trois anciens postes de l'armée, à l'étage. Chacune s'ouvre une fois, en quelques secondes sans tirer ; leur contenu change à chaque partie.
+- **Caisses scellées.** Six, dans trois anciens postes de l'armée, à l'étage. Chacune s'ouvre une fois, touche tenue quelques secondes sans tirer, à tout moment ; un coup reçu fait recommencer. Munitions, grenade, soins ou mine : le contenu change à chaque partie, et ce qui ne rentre pas y reste.
 - **Petits trous (à faire, #91).** Le joueur y passe accroupi, l'échafaudeur et la sprinteuse aussi ; les autres n'y passent pas.
 - **Tir.** Une balle touche le corps que l'on voit. La tête compte double, pour une balle comme pour un coup.
 - **Corps.** Une goule tuée tombe par la physique et son corps reste, avec son volume. À faire : qu'il puisse arrêter les balles et les goules quand il prend trop de place. Les débris et les objets du décor ont eux aussi un volume et une physique.

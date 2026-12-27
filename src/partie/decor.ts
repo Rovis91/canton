@@ -140,6 +140,8 @@ export interface Decor {
   cassables?: Record<string, SorteDeCassable>
   /** Les bidons explosifs, par leur nom : le volume de chacun, posé contre un mur, hors du sol des ennemis. */
   bidons?: Record<string, Volume>
+  /** Les caisses scellées, par leur nom : leur volume, solide, et l'ancien poste de l'armée où elles sont (caisses.ts). */
+  caisses?: Record<string, { volume: Volume; poste: string }>
   /** Les carrés des points d'achat : le joueur y achète quand ses pieds sont dedans, au niveau du carré. */
   pointsDAchat?: Partial<Record<PointDAchat, Surface>>
   /** Les sols du décor, chacun avec son lieu et sa nature : `endroit` les lit. */
