@@ -156,6 +156,7 @@ Colonnes : `quoi (et sa forme) · où · de quel temps · pourquoi là`, puis la
 | Bûches rangées par essence, billot et hachoir | seuil des logements ; une boutique de la place | avant | on cuisinait au bois, fendu sur la dalle du seuil | B1 |
 | Sacs de sable en jute | quai, au poste | pendant | le poste de l'armée ; crevés, le sable en tas | prop. |
 | Fil barbelé sur piquets de bois | quai, côté ville | pendant | fermer le quai à la foule | prop. |
+| Caisse scellée de l'armée : bois kaki, cerclages, deux bandes de toile plombées, paille | logements, auberge, toit de l'entrepôt | pendant ; montée après | réserves mises au sec ; minées, donc jamais pillées | prop. |
 | Jarre d'eau à boire et son bol d'émail à chaîne, marmite de cantine en fonte, balance de bois à fléau, abat-jour de tôle émaillée, traits de crue gravés dans le granit, chaise haute de bambou | marché couvert | avant, pendant ; jarre brisée après | `HISTOIRE.md`, « Les scènes du marché couvert » | ° |
 | Affiche de la sentinelle, bannière des récoltes | arcade de la cour ; marché couvert | pendant | `HISTOIRE.md` et le plan ; dessins inventés, sans slogan réel | prop. |
 | Gravats de brique grise, d'enduit et de poutres | sous chaque façade ouverte | pendant | le mur qui manque au-dessus | A2 |
@@ -313,7 +314,7 @@ Rien n'a été fabriqué dans le quartier depuis les bombes. Voici qui y a touch
 
 | Qui | Quand | Ce qu'ils changent | Comment on le reconnaît |
 |---|---|---|---|
-| **Les pillards** | les premières semaines | n'apportent rien : tout ce qui s'ouvre est ouvert, le métal qui se revend a disparu | tiroirs au sol, fermetures forcées, pas un objet de cuivre entier, sauf les lampes, l'horloge et la radio à braise, scellées trop profond dans la brique |
+| **Les pillards** | les premières semaines | n'apportent rien : tout ce qui s'ouvre est ouvert, sauf les caisses minées, le métal qui se revend a disparu | tiroirs au sol, fermetures forcées, pas un objet de cuivre entier, sauf les lampes, l'horloge et la radio à braise, scellées trop profond dans la brique |
 | **L'armée, en partant** | la première année | n'apporte rien non plus : elle laisse sur place ses objets du « pendant » (§ 4) et emporte ce qui roule ; les armes restées dans ses caisses sont passées en face | caisses vides, numéros au pochoir, aucun emblème |
 | **Les familles** | la première année | portes murées, bol devant ; la pompe condamnée, des bols retournés devant ; leurs clefs pendues ; le bol barré peint ; les pots où elles ont trempé les chiffons ; la pièce murée à la lampe barrée | de la brique prise aux gravats ; du goudron pour le bol barré (prop.) |
 | **Ceux d'en face, par le câble** | de loin en loin, quarante ans | le câble, le panier, sa corde, les kits, ce que tu commandes | **neuf** : le seul bois clair, la seule corde blonde du quartier |
@@ -422,7 +423,6 @@ Certaines de ces choses existaient déjà ailleurs dans le monde (le nylon, le r
 | Chiffres arabes | Monnaie, plaques | Permis seulement sur le matériel de l'armée (§ 3) |
 | Le trèfle de la radioactivité | Dessiné en 1946, aux États-Unis `°` | La radiation ne se voit pas ; les seuls signes sont le bol barré, et la lampe barrée sur la pièce murée (`HISTOIRE.md`) |
 | Baïonnette pointue repliable du fusil d'assaut | Date non établie : « plus tard » selon une source, un exemplaire de musée daté « vers 1960 » [D2] | Plus sûr sans |
-| Tour du prêteur sur gages | Réelle, 20 à 30 m [A7] | Hors plan |
 
 ### Ce qui n'est pas de ce lieu
 
@@ -482,9 +482,7 @@ Toutes réversibles : chacune tient en une ligne de ce fichier.
 2. **Ni emblème, ni portrait, ni slogan réel**, pas même ceux qui seraient exacts pour l'époque : par respect du lieu, et parce que le jeu ne raconte pas un régime.
 3. **Les inscriptions** : des mots de métier en caractères traditionnels ; aucune lettre latine.
 4. **Le fusil d'assaut est gardé** comme arme de l'armée, tout neuf le jour des bombes, jamais chez un habitant.
-5. **L'orange vient du minium**, la peinture antirouille des fers du quai.
-6. **Ce qu'était chaque lieu** (§ 2) : ateliers du cuivre, maison de thé, auberge de bateliers, entrepôt de négociant.
-7. **Pas de tour de prêteur**, bien qu'elle soit vraie : le plan et les décisions du projet l'écartent.
+5. **Ce qu'était chaque lieu** (§ 2) : ateliers du cuivre, maison de thé, auberge de bateliers, entrepôt de négociant.
 
 ## Sources
 

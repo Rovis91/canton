@@ -4,15 +4,16 @@ Mis à jour le 2026-12-27. **Ce fichier ne dit que le présent** : une ligne qui
 
 ## Où on en est
 
-La **V1** est jouable sur `main` : le quartier habillé, trois armes, les grenades, goules, brutes, sprinteuses et échafaudeurs, barricades, murs et tourelles posés à tout moment, le gong sur la place, quinze vagues et une victoire, la mort vue par les yeux du joueur, les bruits et la musique des haut-parleurs, l'interface gravée. Lancement : `Lancer Canton.cmd`, dans le dossier principal (`MODE_D_EMPLOI.md`).
+La **V1** est jouable sur `main` : le quartier habillé, trois armes, les grenades, goules, brutes, sprinteuses, échafaudeurs, pêcheurs au filet et un boss, barricades, murs et tourelles posés à tout moment, le gong sur la place, quinze vagues et une victoire, la mort vue par les yeux du joueur, les bruits et la musique des haut-parleurs, l'interface gravée. Lancement : `Lancer Canton.cmd`, dans le dossier principal (`MODE_D_EMPLOI.md`).
 
 Le porteur a joué sur `main` le matin du 2026-12-27. Ses retours y sont, sauf ceux du tableau ; il n'a pas encore rejoué ni écouté depuis (pistolet et panier, fusil et grenades, vagues refaites, douze arrivées, pose en pleine vague, gong, tourelle), ni joué les lots du soir : recul, barricades et murs durcis, mines, sauts enchaînés et accroupi, sauts d'étage, sang, explosions, démembrements, marché couvert. Rien n'est publié : la mise en ligne attend son mot.
 
 | En cours | Issue | Qui | Reste à faire |
 |---|---|---|---|
 | Tourelle refaite | #86 | session mère | son signe à l'écran, s'il ne ressemble plus au modèle |
-| Échafaudeur | #87 | `canton-e4-carte` | son corps et sa voix sont faits, à voir et à écouter par le porteur ; reprendre ses mesures de tir sur le modèle (`src/partie/zones.ts`) |
-| Ajouts choisis par le porteur : pêcheur au filet, boss, caisses scellées, petits trous | #88 à #91 | session mère | les confier ; le boss en dernier, les petits trous (#91) attendent le prochain calcul de lumière |
+| Échafaudeur | #87 | le porteur | le voir et l'écouter en jouant |
+| Pêcheur au filet, boss | #88, #89 | `canton-effets` | leurs règles sont dans le jeu ; leurs corps, le filet, les plaques et leurs bruits : ce sont des blocs |
+| Petits trous | #91 | `canton-e4-carte` pour les règles ; `canton-objets-3d` pour leur décor | les murs percés sont sur `claude/petits-trous`, à réunir avec leur décor et leur calcul de lumière |
 | Difficulté des vagues refaites | #78 | — | la partie du porteur juge ; aucune série de robots sans sa demande |
 | Musique des haut-parleurs en ligne | #82 | le porteur | la source et la licence de l'album ; d'ici là, il joue sur la machine du porteur (`radio/`, ignoré par git) et la version en ligne souffle |
 | Tickets livrés à fermer | #59, #62, #63, #66, #67, #69 à #77, #81, #83, #84 | session mère | relire ce qui reste ouvert dans l'issue, fermer |

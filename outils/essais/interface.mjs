@@ -230,7 +230,7 @@ try {
   // La vague part d'un coup sur le gong : le joueur y est mis le temps de frapper, où que soit le gong.
   const [x, , z] = XIGUAN.gong.centre
   const aide = `document.querySelector('.invite').textContent`
-  await dire(`{ const ici = { x: ${x}, z: ${z - 4}, pieds: 0, auSol: true }; globalThis.ici = ici; Object.defineProperty(canton.etat, 'joueur', { get: () => ici, set() {}, configurable: true, enumerable: true }); canton.vue.lacet = Math.PI }`)
+  await dire(`{ const ici = { x: ${x}, z: ${z - 4}, pieds: 0, auSol: true, yeux: 1.65 }; globalThis.ici = ici; Object.defineProperty(canton.etat, 'joueur', { get: () => ici, set() {}, configurable: true, enumerable: true }); canton.vue.lacet = Math.PI }`)
   await attendre(300)
   assert.deepEqual([await dire(aide), await dire(recit)], ['', sonneur], 'à quatre mètres du gong')
   await dire(`ici.z = ${z - 1.2}`)
@@ -248,6 +248,10 @@ try {
   await jusqua(`document.querySelector('.annonce b')?.textContent === '1 sur 15'`, 'le gong lance la vague, annoncée « 1 sur 15 »', 20)
   assert.deepEqual([await dire(aide), await dire(recit)], ['', ''], 'la vague partie, ni invite ni phrase, toujours devant le gong')
   await dire(`Object.defineProperty(canton.etat, 'joueur', { value: canton.etat.joueur, writable: true, configurable: true, enumerable: true })`)
+  // Un coup reçu se marque d'un arc rouge, du côté d'où il vient.
+  await dire('canton.etat.vie = 1e6')
+  await jusqua(`[...document.querySelectorAll('#marques .coup')].some((arc) => arc.checkVisibility() && arc.style.opacity > 0.5)`, 'l’arc du coup reçu', 400)
+  await photo('coup')
   await dire('canton.etat.vie = 0.001; canton.etat.armure = 0')
   await jusqua('canton.etat.finie', 'la mort', 400)
   const graine = await dire('canton.graine')

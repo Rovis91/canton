@@ -18,7 +18,7 @@ from vigie import BOUCHE, OBJETS as VIGIE, PENCHE, PIECES                # noqa:
 
 TAILLE = LUMIERE['creux']['taille']['mobiles']
 # Ce qu'on regarde de près a plus de points d'image que ce qu'on traverse.
-F.SECONDAIRE.update({'munitions': 4, 'mine': 3, 'panier': 2, 'livraison': 2, 'bidon': 2, 'bidon-allume': 2, 'bidon-creve': 1.5, 'corde-panier': 0.3, 'debris': 0.6, 'debris-caisses': 0.7, **{n: 2 for n in VIGIE}})
+F.SECONDAIRE.update({'munitions': 4, 'mine': 3, 'caisse-scellee': 1.5, 'caisse-couvercle': 1.5, 'caisse-scelles': 2, 'panier': 2, 'livraison': 2, 'bidon': 2, 'bidon-allume': 2, 'bidon-creve': 1.5, 'corde-panier': 0.3, 'debris': 0.6, 'debris-caisses': 0.7, **{n: 2 for n in VIGIE}})
 
 
 def principal():

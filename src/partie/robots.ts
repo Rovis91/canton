@@ -1,14 +1,14 @@
 // Les trois robots qui jouent des parties entières dans un décor (spec E2, « Robots ») : l'économe, le campeur et le coureur.
 // Chacun lit l'état de la partie et ne donne que des commandes, comme le clavier (docs/DECISIONS.md, « Architecture »). Ses trajets viennent de la
 // navigation, sa vue du décor de la physique : il a les siennes, celles de la partie ne lui sont pas ouvertes.
-import { ARTICLES, ATOUTS, SORTE_DU_KIT, prixDuKit, type Article, type ArticleAPrix, type PointDAchat } from './achats.ts'
+import { ARTICLES, ATOUTS, SORTE_DU_KIT, prixDuKit, tourellesPayees, type Article, type ArticleAPrix, type PointDAchat } from './achats.ts'
 import { ARMES } from './arme.ts'
 import { prixDuGeste } from './construction.ts'
 import { distanceAuVolume, type Decor } from './decor.ts'
 import type { Difficulte } from './difficulte.ts'
 import { TYPES, type EtatEnnemi } from './ennemis.ts'
 import { atteintVolume } from './corpsACorps.ts'
-import { PIECE, PORTEE_DE_POSE, POSEES_AU_PLUS } from './pose.ts'
+import { PIECE, PORTEE_DE_POSE } from './pose.ts'
 import { creerNavigation, type Point } from './navigation.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_YEUX, JOUEUR, type Commandes, type Etat } from './partie.ts'
 import { creerHasard, enPas } from './pas.ts'
@@ -44,6 +44,7 @@ const PAS_DE_SENS = enPas(0.5)
  */
 const PATIENCE = { campeur: enPas(30), econome: PAS_INTERMEDE, coureur: PAS_INTERMEDE }
 
+const TOURELLES_DU_CAMPEUR = 2
 /** Les places que le campeur essaie pour une tourelle, de son recoin : à ces mètres de lui, tournées de ces degrés par rapport à ce qu'il regarde. */
 const PLACES_DE_TOURELLE = [2, 3, 1.5].flatMap((loin) => [40, -40, 80, -80, 0, 130, -130].map((degres) => ({ loin, degres })))
 
@@ -184,12 +185,12 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
         }
         const { panier } = pointsDAchat
         // Sans emplacement dans le décor, il ferme sa porte de pièces posées et garde son recoin de tourelles : celles qui n'y sont pas, ou plus. Un kit chacune, à commander une vague à l'avance.
-        const tourelles = PORTE.length && place < PLACES_DE_TOURELLE.length ? POSEES_AU_PLUS.tourelle - posees.filter((e) => e.sorte === 'tourelle').length : 0
+        const tourelles = PORTE.length && place < PLACES_DE_TOURELLE.length ? TOURELLES_DU_CAMPEUR - posees.filter((e) => e.sorte === 'tourelle').length : 0
         const enPoche = { kit: etat.kits, kitMur: etat.kitsMur, kitTourelle: etat.kitsTourelle, kitMine: etat.kitsMine }
         const kit = panier && nom === 'campeur' && (Object.keys(SORTE_DU_KIT) as (keyof typeof SORTE_DU_KIT)[]).find((article) => {
           const sorte = SORTE_DU_KIT[article]
           const manque = sorte === 'tourelle' ? tourelles : aPoser.filter((p) => p.sorte === sorte).length
-          return enPoche[article] + commande(etat).filter((a) => a === article).length < manque && prixDuKit(article, difficulte, etat.rabais) <= (etat.liste?.reste ?? etat.argent)
+          return enPoche[article] + commande(etat).filter((a) => a === article).length < manque && prixDuKit(article, difficulte, etat.rabais, tourellesPayees(etat.journal) + etat.panier.ticket.filter((a) => a === 'kitTourelle').length) <= (etat.liste?.reste ?? etat.argent)
         })
         const piece = aPoser.find((p) => (p.sorte === 'mur' ? etat.kitsMur : etat.kits) > 0)
         if (tard && gong) sonner = true

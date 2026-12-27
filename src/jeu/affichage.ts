@@ -3,8 +3,11 @@
 // three 0.188, WebGLRenderer, réglages de couleur par défaut : docs/recherche/bibliotheques.md, « three ».
 import * as THREE from 'three'
 import { GRILLE, type Decor, type Pave, type SorteDeCassable, type Surface, type TypePave, type Volume } from '../partie/decor.ts'
+import type { Plaque } from '../partie/boss.ts'
 import { TYPES, type TypeEnnemi } from '../partie/ennemis.ts'
 import type { NomArme } from '../partie/arme.ts'
+import { FILET } from '../partie/filet.ts'
+import { PAS } from '../partie/pas.ts'
 import { type Etat } from '../partie/partie.ts'
 import { TAILLES, type SorteDeKit } from '../partie/pose.ts'
 import { AXE } from '../partie/tourelle.ts'
@@ -36,7 +39,7 @@ const TEINTES: Record<TypePave, number> = {
 const TEINTE_INTERACTION = 0xe8833a
 const TEINTE_ENTREE = 0xb23a3a
 // Les ennemis : une teinte par type, une autre pendant le signal, une troisième quand une balle les touche.
-const TEINTES_ENNEMIS: Record<TypeEnnemi, number> = { goule: 0x7a2e8c, brute: 0x2e4a6b, sprinteuse: 0x7a2e8c, echafaudeur: 0xb5651d }
+const TEINTES_ENNEMIS: Record<TypeEnnemi, number> = { goule: 0x7a2e8c, brute: 0x2e4a6b, sprinteuse: 0x7a2e8c, echafaudeur: 0xb5651d, pecheur: 0x5f6b70, boss: 0x4a3d33 }
 const TEINTE_SIGNAL = 0xffc83a
 const TEINTE_TOUCHE = 0xffffff
 const TEINTE_BARRICADE = 0x8a6a3f
@@ -246,7 +249,24 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   const ennemis: THREE.Mesh<THREE.CylinderGeometry, THREE.MeshBasicMaterial>[] = []
   const debout = ({ rayon, hauteur }: (typeof TYPES)[TypeEnnemi]) => new THREE.CylinderGeometry(rayon, rayon, hauteur, 20)
   // Sans modèle, la sprinteuse est une goule amincie.
-  const formes: Record<TypeEnnemi, THREE.CylinderGeometry> = { goule: debout(TYPES.goule), brute: debout(TYPES.brute), sprinteuse: debout({ ...TYPES.sprinteuse, rayon: 0.22 }), echafaudeur: debout(TYPES.echafaudeur) }
+  const formes: Record<TypeEnnemi, THREE.CylinderGeometry> = { goule: debout(TYPES.goule), brute: debout(TYPES.brute), sprinteuse: debout({ ...TYPES.sprinteuse, rayon: 0.22 }), echafaudeur: debout(TYPES.echafaudeur), pecheur: debout(TYPES.pecheur), boss: debout({ ...TYPES.boss, rayon: 0.4 }) }
+  // Les plaques du boss, à leur place autour de son bloc : [largeur, hauteur, épaisseur, à sa gauche, au-dessus des pieds, devant]. Leur vraie forme vient avec son corps (#89).
+  const plomb = new THREE.Group()
+  const PLAQUES_DU_BLOC: Record<Plaque, [number, number, number, number, number, number]> = {
+    tete: [0.5, 0.4, 0.5, 0, 2.05, 0.1], torse: [0.75, 0.7, 0.12, 0, 1.45, 0.42], dos: [0.75, 0.7, 0.12, 0, 1.45, -0.42],
+    epauleGauche: [0.16, 0.6, 0.5, 0.5, 1.5, 0], epauleDroite: [0.16, 0.6, 0.5, -0.5, 1.5, 0], jambes: [0.85, 0.75, 0.85, 0, 0.6, 0],
+  }
+  for (const [nom, [large, haut, profond, x, y, z]] of Object.entries(PLAQUES_DU_BLOC)) {
+    const plaque = new THREE.Mesh(new THREE.BoxGeometry(large, haut, profond), new THREE.MeshBasicMaterial({ color: nom.startsWith('epaule') || nom === 'tete' ? 0x8b9094 : 0x7b8084 }))
+    plaque.name = nom
+    plaque.position.set(x, y, z)
+    plomb.add(plaque)
+  }
+  scene.add(plomb)
+  // Le filet du pêcheur en l'air : un cône de mailles pâles qui tourne, sa pointe en arrière. L'étoffe et les plombs viennent avec son corps (#88).
+  const mailles = new THREE.WireframeGeometry(new THREE.ConeGeometry(1, 0.5, 18, 5, true))
+  const filets: THREE.LineSegments[] = []
+  const [sensDuFilet, DEBOUT] = [new THREE.Vector3(), new THREE.Vector3(0, 1, 0)]
 
   // L'arme : un bloc en bas à droite de la vue, qui sort du cadre pendant le rechargement. Chaque arme a ses proportions
   // (largeur, hauteur, longueur du bloc du pistolet), pour voir laquelle on a en main ; plus long, le bloc s'allonge vers l'avant.
@@ -304,6 +324,10 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   const matiereDeclic = new THREE.MeshBasicMaterial({ color: TEINTE_SIGNAL })
   const mines: THREE.Mesh[] = []
   const matiereGrenade = new THREE.MeshStandardMaterial({ color: 0x4a4436 })
+  // Le secours des caisses scellées : une boîte brune, noire une fois ouverte.
+  const formeCaisse = new THREE.BoxGeometry()
+  const [matiereCaisse, matiereOuverte] = [0x6b5636, 0x14110c].map((color) => new THREE.MeshStandardMaterial({ color, roughness: 0.8 }))
+  const caisses: THREE.Mesh[] = []
 
   // Les marques d'impact : un petit nombre de points sombres, réemployés tour à tour.
   const marques = Array.from({ length: 40 }, () => new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), new THREE.MeshBasicMaterial({ color: 0x1a1a1a })))
@@ -408,6 +432,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
       const maintenant = performance.now()
       const lissage = 1 - 0.7 ** Math.min(6, (maintenant - derniereImage) * 0.06)
       derniereImage = maintenant
+      plomb.visible = false
       for (let i = 0; i < Math.max(ennemis.length, etat.ennemis.length); i++) {
         let bloc = ennemis[i]
         if (!bloc) {
@@ -415,13 +440,36 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
           scene.add(bloc)
         }
         const ennemi = etat.ennemis[i]
-        bloc.visible = ennemi !== undefined && !remplacees.has('ennemis')
+        // Les corps des goules remplacent les blocs, sauf ceux du pêcheur et du boss, qui n'ont pas encore le leur (src/goules/variantes.ts).
+        bloc.visible = ennemi !== undefined && (!remplacees.has('ennemis') || ennemi.type === 'pecheur' || ennemi.type === 'boss')
         if (!ennemi || !bloc.visible) continue
         // Placé entre ses deux derniers pas, comme le joueur ; à l'image où il apparaît, à sa position du pas.
         const place = entre(avant.ennemis.find((a) => a.id === ennemi.id) ?? ennemi, ennemi)
+        if (ennemi.plaques) {
+          plomb.visible = true
+          plomb.position.set(place.x, place.pieds, place.z)
+          plomb.rotation.y = ennemi.cap!
+          for (const plaque of plomb.children) plaque.visible = ennemi.plaques.includes(plaque.name as Plaque)
+        }
         bloc.geometry = formes[ennemi.type]
         bloc.position.set(place.x, place.pieds + TYPES[ennemi.type].hauteur / 2, place.z)
-        bloc.material.color.set(ennemi.touche ? TEINTE_TOUCHE : ennemi.signal ? TEINTE_SIGNAL : TEINTES_ENNEMIS[ennemi.type])
+        bloc.material.color.set(ennemi.touche ? TEINTE_TOUCHE : ennemi.signal || ennemi.geste === 'balance' ? TEINTE_SIGNAL : TEINTES_ENNEMIS[ennemi.type])
+      }
+      for (let i = 0; i < Math.max(filets.length, etat.filets.length); i++) {
+        const vole = etat.filets[i]
+        let filet = filets[i]
+        if (!filet) {
+          filet = filets[i] = new THREE.LineSegments(mailles, new THREE.LineBasicMaterial({ color: 0xe6dfc8 }))
+          scene.add(filet)
+        }
+        filet.visible = vole !== undefined
+        if (!vole) continue
+        // Il est entre ses deux derniers pas, comme ce qui l'entoure.
+        const retard = (1 - part) * FILET.vitesse * PAS
+        filet.position.set(...vole.position).addScaledVector(sensDuFilet.set(...vole.sens), -retard)
+        filet.scale.set(vole.rayon, 1, vole.rayon)
+        filet.quaternion.setFromUnitVectors(DEBOUT, sensDuFilet.negate())
+        filet.rotateY(maintenant * 0.012)
       }
       // Abîmée, la barricade perd une planche sur deux ; frappée, elle blanchit un instant comme un ennemi touché.
       for (const { nom, part: sorte, teinte, cadre, planches, materiau } of barricades) {
@@ -505,6 +553,13 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
         if (!mine) continue
         mobile.position.set(mine.x, mine.pieds + TAILLES.mine[1] / 2, mine.z)
         mobile.material = mine.saute !== null && Math.floor(etat.pas / 4) % 2 ? matiereDeclic : matiereMine
+      }
+      for (const [i, { volume: { centre, taille, lacet = 0 }, ouverte }] of remplacees.has('caisses') ? [] : etat.caisses.entries()) {
+        const mobile = (caisses[i] ??= scene.add(new THREE.Mesh(formeCaisse, matiereCaisse)).children.at(-1) as THREE.Mesh)
+        mobile.position.set(...centre)
+        mobile.scale.set(...taille)
+        mobile.rotation.y = lacet
+        mobile.material = ouverte ? matiereOuverte! : matiereCaisse!
       }
       for (let i = 0; !remplacees.has('grenades') && i < Math.max(grenades.length, etat.grenades.length); i++) {
         const mobile = (grenades[i] ??= scene.add(new THREE.Mesh(formeGrenade, matiereGrenade)).children.at(-1) as THREE.Mesh)

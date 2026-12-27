@@ -1,6 +1,7 @@
 // Les trois préréglages de difficulté (spec E2, « Préréglages de difficulté » et « Vagues ») : des tables, que le porteur compare
 // en jeu. Tout ce qui s'y trouve est valeur de sensation : les tests le lisent ici, jamais dans une copie.
 import type { ArticleAPrix } from './achats.ts'
+import { BOSS } from './boss.ts'
 import { PISTOLET } from './arme.ts'
 import type { SorteDeCassable } from './decor.ts'
 import type { TypeEnnemi } from './ennemis.ts'
@@ -11,8 +12,11 @@ export interface Vague {
   brutes: number
   /** Parmi ses goules, celles qui sont des sprinteuses, réparties d'un bout à l'autre ; aucune si rien n'est dit. */
   sprinteuses?: number
-  /** De même, celles qui sont des échafaudeurs. */
+  /** De même, celles qui sont des échafaudeurs, des pêcheurs au filet. */
   echafaudeurs?: number
+  pecheurs?: number
+  /** Le boss y entre par la première de ses entrées, avec ses dernières goules (#89). */
+  boss?: boolean
   /** Les entrées par où elle arrive : leur rang dans celles du décor (dans l'arène, 0 pour E1, jusqu'à 4 pour E5). */
   entrees: number[]
   /** Secondes entre deux apparitions. */
@@ -70,12 +74,12 @@ const [RUE, OUEST, SUD, HALLE, MEZZANINE] = [0, 1, 2, 3, 4]
 // - l'argent de départ paie une barricade, et une goule seule la casse en quinze coups en B (vingt en A, dix en C), soit
 //   14 s en B, 19 s en A, 9 s en C : elle contourne plus souvent qu'elle ne casse. Une brute la casse en six coups en
 //   B (5 s) : la barricade du pont, au détour de 60 m, tombe encore (retour du porteur à la livraison de E2, DECISIONS.md) ;
-// - une sprinteuse et un échafaudeur frappent et rapportent comme une goule, à qui ils prennent la place, avec moins de vie : une balle
+// - un pêcheur au filet vaut une goule en tout ; une sprinteuse et un échafaudeur frappent et rapportent comme une goule, à qui ils prennent la place, avec moins de vie : une balle
 //   de pistolet en A et en B, deux en C.
 export const DIFFICULTES = {
   A: {
     nom: 'clément',
-    ennemis: { goule: { vie: 25, degats: 8, gain: 12 }, brute: { vie: 120, degats: 20, gain: 40 }, sprinteuse: { vie: 15, degats: 8, gain: 12 }, echafaudeur: { vie: 15, degats: 8, gain: 12 } },
+    ennemis: { goule: { vie: 25, degats: 8, gain: 12 }, brute: { vie: 120, degats: 20, gain: 40 }, sprinteuse: { vie: 15, degats: 8, gain: 12 }, echafaudeur: { vie: 15, degats: 8, gain: 12 }, pecheur: { vie: 25, degats: 8, gain: 12 }, boss: { vie: 700, degats: 35, gain: 0 } },
     vagues: [
       vague(6, 0, [OUEST], 2),
       vague(9, 0, [OUEST, SUD], 1.8),
@@ -93,15 +97,15 @@ export const DIFFICULTES = {
     argentDeDepart: 150,
     prix: { chasse: 450, assaut: 900, munitions: 50, soins: 80, armure: 120, mainsSures: 600, cuirEpais: 1200, bricoleur: 550, grenades: 60 },
     chanceMunitions: 0.2,
-    barricade: { prix: 80, solidite: 1600, pose: 1.5, partReparation: 0.5 },
-    mur: { prix: 100, solidite: 2400 },
+    barricade: { prix: 80, solidite: 530, pose: 1.5, partReparation: 0.5 },
+    mur: { prix: 100, solidite: 800 },
     tourelle: { prix: 300, solidite: 300, portee: 15, delai: 0.45, degats: 9 },
     mine: { prix: 30 },
     ...COMMUN,
   },
   B: {
     nom: 'tendu',
-    ennemis: { goule: { vie: 30, degats: 12, gain: 10 }, brute: { vie: 150, degats: 30, gain: 30 }, sprinteuse: { vie: 15, degats: 12, gain: 10 }, echafaudeur: { vie: 15, degats: 12, gain: 10 } },
+    ennemis: { goule: { vie: 30, degats: 12, gain: 10 }, brute: { vie: 150, degats: 30, gain: 30 }, sprinteuse: { vie: 15, degats: 12, gain: 10 }, echafaudeur: { vie: 15, degats: 12, gain: 10 }, pecheur: { vie: 30, degats: 12, gain: 10 }, boss: { vie: 1000, degats: 45, gain: 0 } },
     vagues: [
       vague(8, 0, [OUEST], 1.8),
       vague(12, 0, [OUEST, SUD], 1.5),
@@ -119,15 +123,15 @@ export const DIFFICULTES = {
     argentDeDepart: 120,
     prix: { chasse: 500, assaut: 1000, munitions: 60, soins: 100, armure: 150, mainsSures: 700, cuirEpais: 1500, bricoleur: 600, grenades: 80 },
     chanceMunitions: 0.15,
-    barricade: { prix: 100, solidite: 1800, pose: 1.5, partReparation: 0.5 },
-    mur: { prix: 120, solidite: 2700 },
+    barricade: { prix: 100, solidite: 600, pose: 1.5, partReparation: 0.5 },
+    mur: { prix: 120, solidite: 900 },
     tourelle: { prix: 350, solidite: 240, portee: 14, delai: 0.5, degats: 8 },
     mine: { prix: 40 },
     ...COMMUN,
   },
   C: {
     nom: 'rude',
-    ennemis: { goule: { vie: 35, degats: 15, gain: 8 }, brute: { vie: 180, degats: 35, gain: 25 }, sprinteuse: { vie: 20, degats: 15, gain: 8 }, echafaudeur: { vie: 20, degats: 15, gain: 8 } },
+    ennemis: { goule: { vie: 35, degats: 15, gain: 8 }, brute: { vie: 180, degats: 35, gain: 25 }, sprinteuse: { vie: 20, degats: 15, gain: 8 }, echafaudeur: { vie: 20, degats: 15, gain: 8 }, pecheur: { vie: 35, degats: 15, gain: 8 }, boss: { vie: 1300, degats: 55, gain: 0 } },
     vagues: [
       vague(10, 0, [OUEST, SUD], 1.5),
       vague(15, 0, [OUEST, SUD, RUE], 1.3),
@@ -145,8 +149,8 @@ export const DIFFICULTES = {
     argentDeDepart: 100,
     prix: { chasse: 550, assaut: 1100, munitions: 70, soins: 120, armure: 180, mainsSures: 750, cuirEpais: 1400, bricoleur: 650, grenades: 100 },
     chanceMunitions: 0.1,
-    barricade: { prix: 100, solidite: 1500, pose: 1.5, partReparation: 0.5 },
-    mur: { prix: 120, solidite: 2250 },
+    barricade: { prix: 100, solidite: 500, pose: 1.5, partReparation: 0.5 },
+    mur: { prix: 120, solidite: 750 },
     tourelle: { prix: 400, solidite: 210, portee: 13, delai: 0.55, degats: 8 },
     mine: { prix: 50 },
     ...COMMUN,
@@ -160,10 +164,10 @@ export type NomDifficulte = keyof typeof DIFFICULTES
  * avec ses points de vie et le rang de son entrée. Passé la dernière vague écrite, elle revient, plus nombreuse et plus résistante.
  */
 export function composerVague(difficulte: Difficulte, numero: number) {
-  const { goules, brutes, sprinteuses = 0, echafaudeurs = 0, entrees, cadence } = difficulte.vagues[Math.min(numero, difficulte.vagues.length) - 1]!
+  const { goules, brutes, sprinteuses = 0, echafaudeurs = 0, pecheurs = 0, boss, entrees, cadence } = difficulte.vagues[Math.min(numero, difficulte.vagues.length) - 1]!
   const plus = difficulte.facteur ** Math.max(0, numero - difficulte.vagues.length)
   const nombre = Math.round(goules * plus)
-  // Réparties d'un bout à l'autre : les sprinteuses parmi toutes, puis les échafaudeurs parmi les goules qui restent.
+  // Réparties d'un bout à l'autre : les sprinteuses parmi toutes, puis les échafaudeurs et les pêcheurs parmi les goules qui restent.
   const remplacer = (types: TypeEnnemi[], type: TypeEnnemi, combien: number) => {
     const total = types.filter((t) => t === 'goule').length
     const rang = (i: number) => Math.floor((i * Math.min(combien, total)) / total)
@@ -171,11 +175,14 @@ export function composerVague(difficulte: Difficulte, numero: number) {
     return types.map((t) => (t === 'goule' && rang(++i) > rang(i - 1) ? type : t))
   }
   const communes = remplacer(Array<TypeEnnemi>(nombre).fill('goule'), 'sprinteuse', Math.round(sprinteuses * plus))
-  const types = [...remplacer(communes, 'echafaudeur', Math.round(echafaudeurs * plus)), ...Array<TypeEnnemi>(Math.round(brutes * plus)).fill('brute')]
+  const grimpeuses = remplacer(communes, 'echafaudeur', Math.round(echafaudeurs * plus))
+  const petites = remplacer(grimpeuses, 'pecheur', Math.round(pecheurs * plus))
+  const escorte = boss ? petites.splice(-BOSS.escorte) : []
+  const types: TypeEnnemi[] = [...petites, ...Array<TypeEnnemi>(Math.round(brutes * plus)).fill('brute'), ...(boss ? (['boss'] as const) : []), ...escorte]
   return {
     cadence,
     entrees,
-    ennemis: types.map((type, i) => ({ type, vie: Math.round(difficulte.ennemis[type].vie * plus), entree: entrees[i % entrees.length]! })),
+    ennemis: types.map((type, i) => ({ type, vie: Math.round(difficulte.ennemis[type].vie * plus), entree: entrees[type === 'boss' ? 0 : i % entrees.length]! })),
   }
 }
 
@@ -192,6 +199,7 @@ export function ballesPourLaVague(difficulte: Difficulte, numero: number) {
 
 /** Le même préréglage, dont les coups ne retirent rien : pour la mesure, où le robot ne reçoit pas de dégât, et les essais où le joueur doit tenir. */
 export function sansDegat(difficulte: Difficulte): Difficulte {
-  const { goule, brute, sprinteuse, echafaudeur } = difficulte.ennemis
-  return { ...difficulte, ennemis: { goule: { ...goule, degats: 0 }, brute: { ...brute, degats: 0 }, sprinteuse: { ...sprinteuse, degats: 0 }, echafaudeur: { ...echafaudeur, degats: 0 } } }
+  const ennemis = { ...difficulte.ennemis }
+  for (const type of Object.keys(ennemis) as TypeEnnemi[]) ennemis[type] = { ...ennemis[type], degats: 0 }
+  return { ...difficulte, ennemis }
 }

@@ -179,11 +179,13 @@ _Éviter_ : sprinter, coureuse
 
 **Passage** : ce qu'un ennemi fait hors du sol : un saut d'un étage, ou une escalade de l'échafaudeur. Il ne frappe pas tant qu'il dure.
 
-**Pêcheur au filet** : la goule qui reste à distance et lance un filet qui ralentit (pas encore dans le jeu).
+**Pêcheur au filet** : la goule qui reste à distance et lance un filet qui ralentit.
 
-**Boss** : l'ennemi unique de la dernière vague, le soldat aux braises (pas encore dans le jeu).
+**Boss** : l'ennemi unique de la dernière vague, le soldat aux braises.
 
-**Caisse scellée** : une caisse de l'armée, à l'étage, qu'on ouvre une fois pour son contenu (pas encore dans le jeu).
+**Plaque** : l'une des six pièces de plomb du boss ; entière, elle arrête tout ce qui la touche.
+
+**Caisse scellée** : une caisse de l'armée, à l'étage, qu'on ouvre une fois pour son contenu.
 
 **Horde** : les ennemis en jeu au même moment.
 _Éviter_ : foule
