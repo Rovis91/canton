@@ -427,7 +427,7 @@ const gong = { ...pave('borne', [54.2, 0, 85.75], [1.6, 2.2, 0.5]), ajoure: true
 
 /**
  * Le quartier où le jeu se joue (spec E4, « Ce que le plan ne fixe pas », accord du porteur du 2026-12-25) : le plan retouché,
- * le départ au pied de la grue du quai, sept entrées au bord de la carte et le panier du câble. Les barricades se posent où l'on veut (pose.ts).
+ * le départ au pied de la grue du quai, douze entrées au bord de la carte et le panier du câble. Les barricades se posent où l'on veut (pose.ts).
  */
 export const XIGUAN: Decor = {
   nom: 'Xiguan',
@@ -439,7 +439,8 @@ export const XIGUAN: Decor = {
   // Du pylône de l'autre rive au mur nord de l'entrepôt, à l'est de la grue, que le câble ne touche plus (porteur, 2026-12-26).
   gong,
   tyrolienne: { de: [64, 14.6, -72], a: [67, 3.75, 18.75], fleche: 2, arrivee: { x: 67, z: 17.7 } },
-  // Dans l'ordre : quai ouest, quai est, fond de la cour, sud de la place, rue de l'auberge, ruelle de la halle aux poissons, logements hauts.
+  // Dans l'ordre : quai ouest, quai est, fond de la cour, sud de la place, rue de l'auberge, ruelle de la halle aux poissons, logements hauts ;
+  // puis (porteur, 2026-12-27 : « plus de zones d'apparitons ») ateliers, restaurant, sud-est de la place, rue de l'est, chambres de l'auberge.
   entrees: [
     { x: 7, z: 10, pieds: 0 },
     { x: 113, z: 10, pieds: 0 },
@@ -448,6 +449,11 @@ export const XIGUAN: Decor = {
     { x: 108, z: 93, pieds: 0 },
     { x: 108, z: 42.5, pieds: 0 },
     { x: 8, z: 52, pieds: ETAGE },
+    { x: 9, z: 36, pieds: 0 },
+    { x: 13, z: 105, pieds: 0 },
+    { x: 87, z: 110, pieds: 0 },
+    { x: 104, z: 80, pieds: 0 },
+    { x: 105, z: 60, pieds: ETAGE },
   ],
   // La surface marquée déborde du passage de la demi-épaisseur d'une barricade et du rayon du plus large des ennemis.
   surfaces: {

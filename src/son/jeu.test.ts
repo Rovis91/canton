@@ -342,7 +342,7 @@ test('la mailloche : un geste à chaque coup, le choc sur la goule touchée ou t
   expect([joues('goule-touchee'), joues('mailloche-goule')].map((liste) => liste.map((n) => n.position!.x))).toEqual([[2], [1]])
 })
 
-test('le panier : le crayon à la commande et à la rature, le palan à chaque bout de la vague, à sa place', () => {
+test('le panier : le crayon à la commande et à la rature ; le palan monte une fois, à la commande ou à la vague, et redescend à sa fin, à sa place', () => {
   const partie = partieDePoche()
   partie.pas({ evenements: [{ type: 'achat', article: 'soins', point: 'panier', prix: 1 }, { type: 'rature', article: 'soins', prix: 1 }, { type: 'achat', article: 'soins', point: 'infirmerie', prix: 1 }] })
   expect(joues('papier-crayon')).toHaveLength(2)
@@ -352,6 +352,10 @@ test('le panier : le crayon à la commande et à la rature, le palan à chaque b
   partie.pas({ evenements: [{ type: 'vague', numero: 1 }] })
   partie.pas({ evenements: [{ type: 'prime', montant: 1 }] })
   for (const nom of ['panier-monte', 'panier-descend']) expect(joues(nom)[0]).toMatchObject({ position: { x: 7, z: 7 }, endroit: { lieu: 'cour au banian' } })
+  // Il est parti avec la commande : la vague ne le fait pas remonter. Sans commande, c'est elle.
+  expect(joues('panier-monte')).toHaveLength(1)
+  partie.pas({ evenements: [{ type: 'vague', numero: 2 }] })
+  expect(joues('panier-monte')).toHaveLength(2)
 })
 
 test('l’achat refusé et la livraison prise ; sous la grue, on ne fouille le panier qu’une fois descendu', () => {

@@ -303,8 +303,8 @@ Dans le jeu, toute arme arrive par le panier (§ 5). La colonne « où » dit o�
 - **Laquelle.** Après 1949, l'armée chinoise fixe un seul modèle à partir de ses grenades à manche d'avant : le « modèle 51 » (51式), produit en masse et envoyé au front de Corée [D7a, D7b]. Le « modèle 67 », le plus connu, date de 1967 : ses chiffres ne valent pas pour nous, même si des pages le disent « utilisé en Corée ».
 - **Forme.** Longueur : environ 25 cm [D7a]. Tête de tôle mince, manche de bois creux, capuchon de métal au bout, aucune inscription : c'est un exemplaire chinois de vers 1950, au musée australien de la guerre [D7c]. Diamètres et longueur de la tête : non trouvés, ceux du jeu sont estimés (prop.).
 - **Allumage.** On dévisse le capuchon, on tire l'anneau et son cordon, la mèche s'allume par frottement, on lance [D7c, D7d].
-- **Délai.** « Environ 3 secondes » pour le modèle 51 [D7a] ; « 3 à 4 secondes » pour les grenades chinoises et nord-coréennes de Corée [D7d]. Dans le jeu : 3,5 s depuis le cordon, dont une demi-seconde pour le geste.
-- **Effet.** Rayon mortel de 7 à 10 m [D7a], 5 à 10 yards, soit 4,5 à 9 m [D7d]. Dans le jeu : 7 m, de moins en moins fort.
+- **Délai.** « Environ 3 secondes » pour le modèle 51 [D7a] ; « 3 à 4 secondes » pour les grenades chinoises et nord-coréennes de Corée [D7d]. Dans le jeu : 2,5 s depuis le cordon, plus court que le modèle (porteur, 2026-12-27), dont une demi-seconde pour le geste.
+- **Effet.** Rayon mortel de 7 à 10 m [D7a], 5 à 10 yards, soit 4,5 à 9 m [D7d]. Dans le jeu : 9 m, de moins en moins fort au-delà de 3 m.
 - **Portées.** Quatre par soldat, dans un sac à quatre poches [D7a] : c'est le nombre proposé pour le joueur.
 - **Réserves.** Longueur, délai et rayon du modèle 51 viennent d'un seul article ; le musée rattache la forme à un modèle russe, Wikipédia à un modèle allemand ; son usage à Canton même vers 1959 n'est pas attesté : c'est une déduction.
 

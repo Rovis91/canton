@@ -98,10 +98,10 @@ La construction qui tire seule sur les ennemis, jamais sur le joueur, jusqu'à s
 _Éviter_ : robot, sentinelle
 
 **Démonter** :
-Retirer une barricade ou un mur pendant l'intermède ; le kit est perdu. Une tourelle, elle, se **déplace** : elle se repose ailleurs, gratuitement, avec les coups déjà reçus.
+Retirer une barricade ou un mur, à tout moment ; le kit est perdu. Une tourelle, elle, se **déplace** : elle se repose ailleurs, gratuitement, avec les coups déjà reçus.
 
 **Panier** :
-Le point d'achat du quartier, au pied de la grue du quai : le joueur y inscrit sa commande sur un ticket pendant l'intermède et la paie, le panier remonte par le câble quand la vague commence et rapporte la commande quand elle finit ; la livraison attend le joueur dans son carré. Il remplace l'armurerie et l'infirmerie, qui restent celles de l'arène de E2.
+Le point d'achat du quartier, au pied de la grue du quai : le joueur y inscrit sa commande sur un ticket pendant l'intermède et la paie, le panier remonte aussitôt par le câble, au plus tard quand la vague commence, et rapporte la commande quand elle finit, avec des balles de pistolet selon la vague qui vient ; la livraison attend le joueur dans son carré. Il remplace l'armurerie et l'infirmerie, qui restent celles de l'arène de E2.
 _Éviter_ : boutique, magasin
 
 **Kit de barricade** :
@@ -114,7 +114,7 @@ De même, pour un mur plein de 3 m.
 De même, pour une tourelle. Le panier n'en vend plus quand celles debout, en poche et commandées font deux.
 
 **Pose libre** :
-Poser une construction n'importe où sur un sol plat du quartier, entre deux vagues.
+Poser une construction n'importe où sur un sol plat du quartier, à tout moment.
 _Éviter_ : craft
 
 **Aperçu** :
@@ -260,11 +260,11 @@ L'argent reçu à la fin d'une vague.
 _Éviter_ : bonus, récompense
 
 **Intermède** :
-Le répit avant la première vague puis entre deux vagues, 45 s au plus, que le joueur écourte en frappant le gong, à côté de la grue du quai : le seul moment où l'on achète, construit, démonte et déplace.
+Le répit avant la première vague puis entre deux vagues, 45 s au plus, que le joueur écourte en frappant le gong, à côté de la grue du quai : le seul moment où l'on achète.
 _Éviter_ : pause (c'est autre chose), entracte, phase d'achat
 
 **Arme payante** :
-Une arme qui s'achète, au panier dans le quartier, à l'armurerie dans l'arène de E2 : le fusil de chasse ou le fusil d'assaut. Le joueur porte le pistolet et toutes les armes payantes qu'il a achetées, rangées dans l'ordre pistolet, fusil de chasse, fusil d'assaut ; en acheter une n'en retire aucune. Leur réserve de munitions est finie, celle du pistolet ne l'est pas.
+Une arme qui s'achète, au panier dans le quartier, à l'armurerie dans l'arène de E2 : le fusil de chasse ou le fusil d'assaut. Le joueur porte le pistolet et toutes les armes payantes qu'il a achetées, rangées dans l'ordre pistolet, fusil de chasse, fusil d'assaut ; en acheter une n'en retire aucune. Leur réserve de munitions est finie ; celle du pistolet l'est dans le quartier, où le panier la complète, pas dans l'arène.
 _Éviter_ : seconde arme, arme principale, arme secondaire
 
 **Atout** :
@@ -272,7 +272,7 @@ Un avantage acheté une seule fois, au panier dans le quartier, à l'infirmerie 
 _Éviter_ : perk, bonus, amélioration
 
 **Munitions lâchées** :
-La boîte de munitions qu'un ennemi tué laisse parfois au sol, par tirage à graine, et seulement si le joueur porte une arme payante. Elle se ramasse en passant à moins d'un mètre, au même niveau, rend une part de sa réserve à chaque arme payante portée, et disparaît à la fin de l'intermède suivant.
+La boîte de munitions qu'un ennemi tué laisse parfois au sol, par tirage à graine, dans l'arène seulement si le joueur porte une arme payante. Elle se ramasse en passant à moins d'un mètre, au même niveau, rend une part de sa réserve à chaque arme payante portée et deux chargeurs au pistolet, et disparaît à la fin de l'intermède suivant.
 _Éviter_ : loot, drop, butin
 
 **À portée de coup** :

@@ -1,6 +1,7 @@
 // Les trois préréglages de difficulté (spec E2, « Préréglages de difficulté » et « Vagues ») : des tables, que le porteur compare
 // en jeu. Tout ce qui s'y trouve est valeur de sensation : les tests le lisent ici, jamais dans une copie.
 import type { ArticleAPrix } from './achats.ts'
+import { PISTOLET } from './arme.ts'
 import type { SorteDeCassable } from './decor.ts'
 import type { TypeEnnemi } from './ennemis.ts'
 
@@ -163,6 +164,17 @@ export function composerVague(difficulte: Difficulte, numero: number) {
     entrees,
     ennemis: types.map((type, i) => ({ type, vie: Math.round(difficulte.ennemis[type].vie * plus), entree: entrees[i % entrees.length]! })),
   }
+}
+
+/** Trente chargeurs : au-delà, ce sont les armes payantes qui tiennent la vague. */
+const BALLES_AU_PLUS = 30 * PISTOLET.chargeur
+/**
+ * Les balles de pistolet avec lesquelles le joueur doit pouvoir commencer cette vague : le panier complète sa réserve jusque-là, sans rien
+ * lui faire payer (porteur, 2026-12-27). De quoi abattre toute la vague en manquant un tir sur deux, par chargeurs entiers.
+ */
+export function ballesPourLaVague(difficulte: Difficulte, numero: number) {
+  const vie = composerVague(difficulte, numero).ennemis.reduce((somme, ennemi) => somme + ennemi.vie, 0)
+  return Math.min(BALLES_AU_PLUS, Math.ceil((2 * vie) / PISTOLET.degats / PISTOLET.chargeur) * PISTOLET.chargeur)
 }
 
 /** Le même préréglage, dont les coups ne retirent rien : pour la mesure, où le robot ne reçoit pas de dégât, et les essais où le joueur doit tenir. */

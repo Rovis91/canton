@@ -20,7 +20,7 @@ export const NOMS: Record<NomArme | Article, string> = {
 export const EFFETS: Record<Article, string> = {
   chasse: 'arrive chargé',
   assaut: 'arrive chargé',
-  munitions: 'remplit toutes les armes',
+  munitions: 'remplit tes fusils',
   soins: 'rend toute la vie',
   armure: 'armure complète',
   mainsSures: 'recharger plus vite',

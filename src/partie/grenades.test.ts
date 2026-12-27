@@ -62,8 +62,10 @@ test('le lancer interrompt le rechargement ; le temps du geste, ni tir ni coup ;
   partie.liberer()
 })
 
-test('l’explosion tue la goule, blesse le joueur, entame le cassable et allume le bidon', async () => {
-  const partie = await creerPartie({ decor: PLACE, difficulte: DOUCE, ennemis: [{ type: 'goule', x: 0, z: -4 }], armure: 100 })
+test('l’explosion tue la goule, blesse le joueur de la moitié, entame le cassable et allume le bidon', async () => {
+  // Des caisses assez solides pour rester debout.
+  const tasSolide = 2 * GRENADE.degats
+  const partie = await creerPartie({ decor: PLACE, difficulte: { ...DOUCE, cassables: { ...B.cassables, tas: tasSolide } }, ennemis: [{ type: 'goule', x: 0, z: -4 }], armure: 100 })
   // Lâchée à ses pieds ; la goule vient au contact.
   jouer(partie, 1, { lancer: true, tangage: -1.5 })
   const tous = jouer(partie, enPas(GRENADE.delai), { tangage: -1.5 })
@@ -72,11 +74,13 @@ test('l’explosion tue la goule, blesse le joueur, entame le cassable et allume
   expect(tous.indexOf(explosion)).toBeGreaterThan(tous.indexOf(mort))
   if (explosion.type !== 'explosion') throw new Error()
   expect(explosion).toMatchObject({ bidon: null, grenade: 0, rayon: GRENADE.rayon })
+  // À ses pieds, il en prend sa part, pas plus.
   expect(explosion.degats).toBeGreaterThan(0)
+  expect(explosion.degats).toBeLessThanOrEqual(GRENADE.degats * GRENADE.auLanceur)
   expect(100 - partie.etat.vie + 100 - partie.etat.armure).toBeCloseTo(explosion.degats)
   const tas = partie.etat.emplacements[0]!
   expect(tas.solidite).toBeGreaterThan(0)
-  expect(tas.solidite).toBeLessThan(B.cassables.tas)
+  expect(tas.solidite).toBeLessThan(tasSolide)
   expect(partie.etat.bidons[0]!.etat).toBe('allume')
   partie.liberer()
 })

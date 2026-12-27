@@ -48,7 +48,7 @@ test('l’objet se voit là où l’on regarde ; un clic le pose contre un kit, 
   partie.liberer()
 })
 
-test('refusé sans dépenser de kit : dans un mur ou derrière, sur une autre pièce, sur soi, au bord du vide, sans kit, pendant une vague', async () => {
+test('refusé sans dépenser de kit : dans un mur ou derrière, sur une autre pièce, sur soi, au bord du vide, sans kit', async () => {
   const partie = await creer({ depart: { x: 7, z: 0 } })
   expect(refus(partie, 9.5, 0)).toBe('encombre')
   expect(refus(partie, 10.9, 0)).toBe('encombre')
@@ -65,12 +65,6 @@ test('refusé sans dépenser de kit : dans un mur ou derrière, sur une autre pi
   const sans = await creer({ kits: 0 })
   expect(refus(sans, 0, 3)).toBe('sansKit')
   sans.liberer()
-  const vague = { goules: 1, brutes: 0, entrees: [0], cadence: 1 }
-  const enVague = await creerPartie({ decor: XIGUAN, difficulte: { ...B, vagues: [vague] }, kits: 1 })
-  expect(refus(enVague, XIGUAN.depart.x, XIGUAN.depart.z)).not.toBe('vague')
-  jouer(enVague, 40, { ecourter: true })
-  expect([enVague.etat.moment, refus(enVague, XIGUAN.depart.x, XIGUAN.depart.z)]).toEqual(['vague', 'vague'])
-  enVague.liberer()
 })
 
 test('refusé sur un étal ou une caisse, même en y montant ; à côté, non', async () => {
@@ -508,7 +502,7 @@ test('détruite, une pièce posée ne se relève pas : ni par E, ni contre de l�
   partie.liberer()
 })
 
-test('S4 : on démonte la plus proche des pièces alignées, jamais à travers un mur du décor, jamais pendant une vague ; les autres gardent leur place', async () => {
+test('S4 : on démonte la plus proche des pièces alignées, jamais à travers un mur du décor, et pendant une vague aussi ; les autres gardent leur place', async () => {
   const partie = await creer({ kitsMur: 1 })
   poserUnMur(partie, 0, -2.5)
   poser(partie, 0, -1.5)
@@ -530,7 +524,7 @@ test('S4 : on démonte la plus proche des pièces alignées, jamais à travers u
   poser(enVague, 0, 2)
   jouer(enVague, 40, { ecourter: true })
   jouer(enVague, 90, { demonter: true })
-  expect(enVague.etat).toMatchObject({ moment: 'vague', demontage: null, emplacements: [{ etat: 'intacte' }] })
+  expect(enVague.etat).toMatchObject({ moment: 'vague', demontage: null, emplacements: [] })
   enVague.liberer()
 })
 
@@ -561,5 +555,50 @@ test('S6 : enfermé entre quatre pièces, le joueur se libère en en démontant 
     frappees += partie.etat.evenements.filter((e) => e.type === 'frappe').length
   }
   expect([touche, frappees]).toEqual([true, 0])
+  partie.liberer()
+})
+
+/** Un couloir de 6 m de large, fermé aux deux bouts : deux pièces côte à côte le barrent. */
+const GALERIE: Decor = {
+  paves: [
+    { type: 'sol', centre: [0, -0.5, 0], taille: [6, 1, 40] },
+    { type: 'mur', centre: [-3.2, 2, 0], taille: [0.4, 4, 40] },
+    { type: 'mur', centre: [3.2, 2, 0], taille: [0.4, 4, 40] },
+  ],
+  depart: { x: 0, z: 8 },
+  entrees: [{ x: 0, z: -16, pieds: 0 }],
+}
+
+test('pendant une vague aussi : les goules déjà en jeu gardent leur place, voient les pièces et les attaquent ; démontées, elles repassent', async () => {
+  const difficulte = { ...B, vagues: [{ goules: 3, brutes: 0, entrees: [0], cadence: 0.5 }] }
+  const partie = await creerPartie({ decor: GALERIE, difficulte, kits: 4 })
+  const types = (commandes: Partial<Commandes> = {}) => (jouer(partie, 1, commandes), partie.etat.evenements.map((e) => e.type))
+  jouer(partie, 40, { ecourter: true })
+  jouer(partie, enPas(3))
+  expect([partie.etat.moment, partie.etat.ennemis.length]).toEqual(['vague', 3])
+  const partieDe = (e: { x: number; z: number }) => ({ apercu: { lacet: 0, ou: e } })
+  const avant = partie.etat.ennemis.map((e) => ({ ...e }))
+  for (const x of [-1.5, 1.5]) jouer(partie, 1, { ...partieDe({ x, z: 5 }), poser: true })
+  expect(partie.etat.emplacements.map((e) => e.etat)).toEqual(['intacte', 'intacte'])
+  // Deux pas de marche au plus : aucune n'a sauté ailleurs.
+  for (const [i, e] of partie.etat.ennemis.entries()) expect([e.id, Math.hypot(e.x - avant[i]!.x, e.z - avant[i]!.z) < 0.3]).toEqual([avant[i]!.id, true])
+  const coups: string[] = []
+  for (let n = 0; n < enPas(12) && !coups.includes('frappe'); n++) coups.push(...types())
+  expect(coups).toContain('frappe')
+  expect(coups).not.toContain('coup')
+  expect(Math.max(...partie.etat.ennemis.map((e) => e.z))).toBeLessThan(5)
+  // Là où se tient une goule, la place est prise.
+  jouer(partie, 15, { avant: 1 })
+  const devant = partie.etat.ennemis.toSorted((a, b) => b.z - a.z)[0]!
+  expect(partie.etat.joueur.z - devant.z).toBeLessThan(3.9)
+  expect(refus(partie, devant.x, devant.z)).toBe('encombre')
+  expect(refus(partie, devant.x, devant.z + 0.9)).toBeNull()
+  // Une pièce de moins : la voie est libre, elles atteignent le joueur.
+  const vers = { lacet: Math.atan2(partie.etat.joueur.x + 1.5, partie.etat.joueur.z - 5), tangage: -0.1 }
+  const suite: string[] = []
+  for (let n = 0; n < enPas(2.5); n++) suite.push(...types({ ...vers, avant: n < 20 ? 1 : 0, demonter: true }))
+  expect(suite).toContain('demontage')
+  for (let n = 0; n < enPas(8) && !suite.includes('coup'); n++) suite.push(...types())
+  expect(suite).toContain('coup')
   partie.liberer()
 })

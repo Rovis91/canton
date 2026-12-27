@@ -95,7 +95,8 @@ export const SONS = {
   'rare-grincement': { niveau: -35, portee: 6, importance: 0, famille: 'choc' },
   'rare-animal': { niveau: -35, portee: 6, importance: 0, famille: 'voix' },
   'rare-orage': { niveau: -34, portee: 20, importance: 0 },
-  'vague-debut': { niveau: -30, portee: 10, importance: 8 },
+  // L'écho de la place est dans le fichier : le même d'où qu'on l'entende.
+  'vague-debut': { niveau: -23, portee: 10, importance: 8 },
   'vague-fin': { niveau: -34, portee: 1, importance: 8 },
   victoire: { niveau: -28, portee: 10, importance: 8 },
 } as const satisfies Record<string, Son>

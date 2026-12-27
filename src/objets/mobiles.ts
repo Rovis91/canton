@@ -34,7 +34,7 @@ const RECUL = 0.3 // les aiguilles sont dessinées 30 cm derrière leur origine,
 const DUREE_VOYAGE = 9 // secondes, du pied de la grue à la brume
 
 /** Ce que l'affichage lit de la partie. */
-export type EtatDesObjets = Pick<Etat, 'pas' | 'bidons' | 'boites' | 'moment' | 'emplacements'> & Partial<Pick<Etat, 'apercu'>> & { panier: Pick<Etat['panier'], 'arrivee'> }
+export type EtatDesObjets = Pick<Etat, 'pas' | 'bidons' | 'boites' | 'moment' | 'emplacements'> & Partial<Pick<Etat, 'apercu'>> & { panier: Pick<Etat['panier'], 'arrivee' | 'enRoute' | 'balles'> }
 
 export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, decor: Pick<Decor, 'emplacements' | 'cassables' | 'bidons' | 'gong'>) {
   const [{ couches, moyennes, sondes }, modeles, lumiere] = await Promise.all([chargerCommun(moteur), new ChargeurDeModeles().loadAsync(urlMobiles), chargerLumiere(urlCreux)])
@@ -236,7 +236,7 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
         }
         if (lu && e.vigies.length) {
           const { position: { x, y, z }, rotation } = e.groupe, cap = rotation.y
-          placer(e.groupe, lu.volume, e.sorte) // elle se déplace entre deux vagues
+          placer(e.groupe, lu.volume, e.sorte) // elle peut changer de place
           const { position: ici } = e.groupe
           aOmbrer ||= ici.x !== x || ici.y !== y || ici.z !== z || rotation.y !== cap
           for (const v of e.vigies) battre(v, lu, e.groupe.rotation.y, dt)
@@ -273,10 +273,10 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
         tache.position.copy(boite.position)
         boite.rotation.y = lu.x * 7.3 + lu.z * 3.1
       }
-      // Il part à l'arrivée d'une vague, il est revenu quand elle est finie.
-      voyage = Math.min(1, Math.max(0, voyage + (etat.moment === 'vague' ? dt : -dt) / DUREE_VOYAGE))
+      // Il part avec la commande, ou au plus tard à l'arrivée de la vague ; il revient quand elle est finie.
+      voyage = Math.min(1, Math.max(0, voyage + (etat.moment === 'vague' || etat.panier.enRoute.length ? dt : -dt) / DUREE_VOYAGE))
       placerPanier(temps)
-      livraison.visible = etat.panier.arrivee.length > 0
+      livraison.visible = etat.panier.arrivee.length > 0 || etat.panier.balles
       if (souffle < 0.35) reglages.lampe.value = Math.max(reglages.lampe.value, force * (1 - souffle / 0.35))
     },
   }

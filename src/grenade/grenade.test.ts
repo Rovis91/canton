@@ -27,7 +27,7 @@ function lancer(grenades: Grenades, plus: Partial<PasDesGrenades> = {}) {
   return { suite, tous, places: suite.flatMap((s) => (s.position ? [s.position] : [])), explosion: tous.find((e) => e.type === 'explosion') }
 }
 
-test('G1 : elle part après le geste, dans la direction du regard, retombe selon la pesanteur, rebondit et finit par s’arrêter au sol', async () => {
+test('G1 : elle part après le geste, dans la direction du regard, retombe selon la pesanteur, rebondit et explose près du sol, presque arrêtée', async () => {
   const grenades = await creerGrenades(terrain())
   const { suite, places, tous } = lancer(grenades, { lacet: Math.PI / 2 }) // vers l'ouest
   expect(new Set(tous.map((e) => e.grenade)).size).toBe(1) // du cordon à l'explosion, le même numéro
@@ -44,10 +44,11 @@ test('G1 : elle part après le geste, dans la direction du regard, retombe selon
   }
   expect(tous.filter((e) => e.type === 'rebond').length).toBeGreaterThan(1)
   expect(Math.max(...places.slice(sol + 2).map((p) => p[1]))).toBeGreaterThan(0.2) // elle a rebondi
+  // Quand elle explose, elle avance encore, bien plus lentement qu'au lâcher.
   const [avant, fin] = [places.at(-20)!, places.at(-1)!]
-  expect(Math.hypot(fin[0] - avant[0], fin[2] - avant[2])).toBeLessThan(0.5)
+  expect(Math.hypot(fin[0] - avant[0], fin[2] - avant[2])).toBeLessThan((GRENADE.vitesse * 19 * PAS) / 3)
   expect(fin[1]).toBeGreaterThan(0)
-  expect(fin[1]).toBeLessThan(0.05)
+  expect(fin[1]).toBeLessThan(1)
   grenades.liberer()
 })
 

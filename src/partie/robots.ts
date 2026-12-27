@@ -56,8 +56,8 @@ export interface RobotJoueur {
   liberer(): void
 }
 
-/** Ce que le joueur a déjà commandé au panier et pas encore en main : sur son ticket, payé, en route, ou qui l'attend au pied de la grue. */
-const commande = ({ panier }: Etat): Article[] => [...panier.ticket, ...panier.paye, ...panier.enRoute, ...panier.arrivee]
+/** Ce que le joueur a déjà commandé au panier et pas encore en main : sur son ticket, en route, ou qui l'attend au pied de la grue. */
+const commande = ({ panier }: Etat): Article[] => [...panier.ticket, ...panier.enRoute, ...panier.arrivee]
 
 /**
  * L'article que la liste de la spec fait acheter à ce robot dans cet état, ou null s'il n'a plus rien à acheter. Au panier, un
@@ -69,7 +69,7 @@ export function articleVoulu(nom: NomRobot, etat: Etat, prix: Difficulte['prix']
   const argent = etat.liste?.reste ?? etat.argent
   const libre = (article: ArticleAPrix) => !attendu.includes(article) && prix[article] <= argent
   if (etat.vie < etat.vieMax / 2 && libre('soins')) return 'soins'
-  if (portees.some((portee) => portee.reserve === 0) && libre('munitions')) return 'munitions'
+  if (portees.slice(1).some((portee) => portee.reserve === 0) && libre('munitions')) return 'munitions'
   if (nom === 'coureur') return null
   // Jamais achetés : une arme achetée reste portée, un atout acheté reste possédé.
   const acquis: string[] = [...portees.map((portee) => portee.nom), ...etat.atouts, ...attendu]
@@ -194,7 +194,7 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
         const piece = aPoser.find((p) => (p.sorte === 'mur' ? etat.kitsMur : etat.kits) > 0)
         if (tard && gong) sonner = true
         // Ce qui l'attend au pied de la grue se prend d'abord.
-        else if (panier && etat.panier.arrivee.length) but ??= milieu(panier)
+        else if (panier && (etat.panier.arrivee.length || etat.panier.balles)) but ??= milieu(panier)
         else if (article) acheter(article)
         else if (kit && !tard) acheter(kit)
         else if (etat.panier.ticket.length && etat.liste?.point === 'panier') commandes.valider = true

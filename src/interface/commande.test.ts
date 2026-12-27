@@ -24,7 +24,7 @@ test('les gestes de la commande, joués dans une vraie partie : cocher, décoche
   for (let n = 0; n < 2; n++) faire('moins', rang('kit'))
   expect(inscrits()).toEqual([['soins', 1]])
   faire('payer', 0)
-  expect(partie.etat.panier.paye).toEqual(['soins'])
+  expect(partie.etat.panier.enRoute).toEqual(['soins'])
   partie.liberer()
 })
 

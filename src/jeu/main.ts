@@ -4,6 +4,7 @@ import { creerInterface, type Reglages } from '../interface/interface.ts'
 import { NOMS } from '../interface/textes.ts'
 import type { Article } from '../partie/achats.ts'
 import { DECORS, DECOR_DU_JEU } from '../partie/decors.ts'
+import { atteintVolume } from '../partie/corpsACorps.ts'
 import type { NomDifficulte } from '../partie/difficulte.ts'
 import { COMMANDES_NEUTRES, PAS, creerPartie, type Etat, type Partie } from '../partie/partie.ts'
 import type { RefusDePose, SorteDePiece } from '../partie/pose.ts'
@@ -160,7 +161,6 @@ const diagnostic = {
   get journaux() { return journaux },
   get modules() { return { branches: modules, echecs } },
   get ouverture() { return ouverture },
-  get tyrolienne() { return affichage.tyrolienne },
   robot,
 }
 Object.assign(globalThis, { canton: diagnostic })
@@ -189,7 +189,6 @@ const PAS_DE_MESSAGE = 3 * 60
 
 /** Ce qui empêche de poser la pièce en main. */
 const REFUS_DE_POSE: Record<RefusDePose, string> = {
-  vague: 'On ne pose qu’entre les vagues',
   sansKit: 'Il te faut un kit, à commander au panier',
   maximum: 'Trop de pièces de cette sorte debout',
   vide: 'Il faut un sol plat : ni meuble, ni escalier, ni bord',
@@ -421,7 +420,8 @@ function afficherEtat(etat = partie.etat) {
   const apres = apercu && !apercu.deplace && kitSuivant(apercu.sorte, portes())
   const phrase = apercu
     ? apercu.refus ? REFUS_DE_POSE[apercu.refus] : `Clic : poser ${PIECES[apercu.sorte].nom} — molette : tourner — B : ${apres ? PIECES[apres].nom : apercu.deplace ? 'la laisser où elle est' : 'ranger'}`
-    : demontage?.sorte === 'tourelle' ? 'X : changer la tourelle de place' : demontage ? (demontage.geste > 0 ? 'Démontage…' : `X tenue : démonter ${PIECES[demontage.sorte].nom}, sans récupérer le kit`) : ''
+    : demontage?.sorte === 'tourelle' ? 'X : changer la tourelle de place' : demontage ? (demontage.geste > 0 ? 'Démontage…' : `X tenue : démonter ${PIECES[demontage.sorte].nom}, sans récupérer le kit`)
+    : etat.moment === 'intermede' && decor.gong && atteintVolume(etat.joueur, vue.lacet, decor.gong, DIFFICULTES[reglages.difficulte].corpsACorps.portee) ? 'F : frapper' : ''
   ihm.image(etat, { message: pas < message.fin ? message.texte : '', invite: phrase, recit: remarque }, joue)
 }
 
@@ -433,7 +433,6 @@ function image(instant: number) {
   const delta = Math.min(horloge.getDelta(), 0.1)
   affichage.montrerArme(mesure !== null || (mort === null && ouverture === null && enPose === null && !affichage.coupEnCours()))
   const enDescente = !mesure && ouverture?.etape === 'cable'
-  affichage.montrerTyrolienne(enDescente, enDescente && ouverture!.depuis < DUREES.glisse)
   if (mesure) {
     // Lancée depuis l'écran de fin, elle se regarde sans le noir de la mort.
     element('noir').style.opacity = '0'
@@ -480,16 +479,15 @@ function image(instant: number) {
     for (let n = 0; n < pas && !partie.etat.finie; n++) {
       avant = { joueur: partie.etat.joueur, ennemis: partie.etat.ennemis }
       const lancer = frappees.has('KeyG')
-      // B la sort et la range, un clic droit aussi ; la vague ou la commande la rangent.
+      // B la sort et la range, un clic droit aussi ; la commande la range.
       if (frappees.has('KeyB')) {
         const sorte = enPose?.deplace ? null : kitSuivant(enPose?.sorte ?? null, portes())
         enPose = sorte && { crans: enPose?.crans ?? 0, sorte }
-        if (partie.etat.moment !== 'intermede') message = { texte: REFUS_DE_POSE.vague, fin: partie.etat.pas + PAS_DE_MESSAGE }
       }
       // X prend en main la tourelle qu'on regarde : la vraie reste à sa place jusqu'au clic.
       const regardee = partie.etat.demontage
       if (frappees.has('KeyX') && !enPose && regardee?.sorte === 'tourelle') enPose = { crans: 0, sorte: 'tourelle', deplace: regardee.emplacement }
-      if (enPose && (souris.viser || ihm.ouverte || partie.etat.moment !== 'intermede')) {
+      if (enPose && (souris.viser || ihm.ouverte)) {
         enPose = null
         souris.viser = false
       }
@@ -538,8 +536,8 @@ function image(instant: number) {
           element('coup').classList.add('recu')
         }
         if (evenement.type === 'prime') message = { texte: `Vague finie — prime : +${evenement.montant}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'commande') message = { texte: 'Commande dans le panier : elle redescendra après la vague', fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'livraison') message = { texte: `Livraison prise : ${enListe(evenement.articles)}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'commande') message = { texte: 'Commande partie : elle redescendra après la vague', fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'livraison') message = { texte: `Livraison prise : ${[enListe(evenement.articles), evenement.balles ? `${evenement.balles} balles de pistolet` : ''].filter(Boolean).join(', ')}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         const piece = PIECES[('emplacement' in evenement && partie.etat.emplacements.find((e) => e.nom === evenement.emplacement)?.sorte) || 'barricade']
         if (evenement.type === 'pose')
           message = { texte: `${piece.Nom} posé${piece.e}`, fin: partie.etat.pas + PAS_DE_MESSAGE }

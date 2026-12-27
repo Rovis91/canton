@@ -65,7 +65,7 @@ export function creerConstruction(
     if (debout === e.solidite > 0) return
     physique.barricade(rangs[rang]!, !debout)
     if (e.posee) perime = true
-    // Une pièce qu'on pose entre au plan de marche au début de la vague (`dresserLePlan`) ; tombée avant, il ne l'a jamais connue.
+    // Une pièce qu'on pose entre au plan de marche avec `dresserLePlan` ; tombée avant, il ne l'a jamais connue.
     if (!e.posee || auPlan.has(e.nom)) navigation.fermer(e.nom, !debout)
   }
 
@@ -120,9 +120,9 @@ export function creerConstruction(
     inviter,
     /** Le rang, dans la physique, de la tourelle debout de ce nom ; undefined s'il n'y en a pas. */
     tourelleDebout: (nom: string) => rangs[etat.emplacements.findIndex((e) => e.nom === nom && e.sorte === 'tourelle' && e.solidite > 0)],
-    /** Ce qui empêche de poser, hors de la place elle-même : on ne pose qu'entre les vagues, avec un kit, et pas sans fin. Changer une tourelle de place ne demande que le calme. */
+    /** Ce qui empêche de poser, hors de la place elle-même : on ne pose qu'avec un kit, et pas sans fin, à tout moment (porteur, 2026-12-27). */
     refuser: ({ sorte, deplace }: Pick<Apercu, 'sorte' | 'deplace'>): Apercu['refus'] =>
-      etat.moment !== 'intermede' ? 'vague' : deplace ? null : etat[KITS[sorte]] < 1 ? 'sansKit' : etat.emplacements.filter((e) => e.sorte === sorte && e.solidite > 0).length >= POSEES_AU_PLUS[sorte] ? 'maximum' : null,
+      deplace ? null : etat[KITS[sorte]] < 1 ? 'sansKit' : etat.emplacements.filter((e) => e.sorte === sorte && e.solidite > 0).length >= POSEES_AU_PLUS[sorte] ? 'maximum' : null,
     /** Pose une pièce à cet endroit et rend son nom : neuve, contre un kit, ou la tourelle `deplace`, qui quitte sa place avec ce qu'il lui reste de solidité. */
     poser({ sorte, volume, deplace }: Apercu): string {
       const nom = `pose-${++posees}`
@@ -138,11 +138,11 @@ export function creerConstruction(
       return nom
     },
     /**
-     * Démonter : pendant l'intermède, la touche tenue une seconde sur la pièce posée que le regard touche. Elle quitte la partie sans
+     * Démonter : la touche tenue une seconde sur la pièce posée que le regard touche. Elle quitte la partie sans
      * débris, son kit est perdu. Un joueur enfermé se libère ainsi. Une tourelle se vise de même, mais ne se démonte pas : elle change de place.
      */
     demonter(tenue: boolean, yeux: Triplet, direction: Triplet) {
-      const [visee] = etat.moment !== 'intermede' ? [] : etat.emplacements
+      const [visee] = etat.emplacements
         .flatMap(({ nom, sorte, solidite, volume }) => {
           const distance = sorte && solidite > 0 ? distanceAuRayon(yeux, direction, volume) : null
           return sorte && distance !== null && distance <= PORTEE_DE_DEMONTAGE ? [{ nom, sorte, volume, distance }] : []
@@ -164,7 +164,7 @@ export function creerConstruction(
       etat.demontage = null
     },
     /**
-     * Au début d'une vague, avant le premier ennemi : le plan de marche se refait avec les pièces debout, si elles ont changé.
+     * Au début d'une vague, et à chaque pièce posée pendant qu'elle dure : le plan de marche se refait avec les pièces debout, si elles ont changé.
      * Les pièces tombées restent dans l'état, vides : le son et l'image y lisent encore la place de leur chute.
      */
     dresserLePlan() {
@@ -179,7 +179,7 @@ export function creerConstruction(
      * Relâcher, s'éloigner, entrer dans le volume ou la fin de l'intermède l'annulent : rien n'est retiré. Rend ce qui vient
      * d'être fait, au pas où le geste finit.
      */
-    // shortcut: la pose ne regarde pas si un ennemi se tient dans le volume, il n'y en a aucun pendant l'intermède ; à revoir si l'on construit un jour pendant la vague.
+    // shortcut: la pose ne regarde pas si un ennemi se tient dans le volume, il n'y en a aucun pendant l'intermède, le seul moment où l'arène construit ; la pose libre, elle, le regarde (partie.ts).
     construire(interagir: boolean): { geste: 'pose' | 'reparation'; emplacement: string; prix: number } | null {
       let construit = null
       etat.invite = inviter()
