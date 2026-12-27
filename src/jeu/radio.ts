@@ -5,6 +5,8 @@
 const AVANCE = 30
 /** Secondes avant de redemander après un échec. */
 const PATIENCE = 20
+/** Millisecondes laissées à un morceau pour arriver : une demande sans réponse bloquerait les suivantes. */
+const DELAI = 60_000
 /** Le timbre des pavillons s'arrête à 3500 Hz : à cette cadence, cinq minutes tiennent en mémoire dans 19 Mo au lieu de 58. */
 const CADENCE = 16_000
 /** Le souffle s'efface sous la musique, ou revient, en trois fois ces secondes. */
@@ -16,7 +18,7 @@ const ADOUCI = 0.05
 const MORCEAUX = Object.values(import.meta.glob<string>('../../radio/*.ogg', { query: '?url', import: 'default', eager: true }))
 
 async function telecharger(adresse: string): Promise<AudioBuffer> {
-  const reponse = await fetch(adresse)
+  const reponse = await fetch(adresse, { signal: AbortSignal.timeout(DELAI) })
   if (!reponse.ok) throw new Error(`${reponse.status}`)
   return new OfflineAudioContext(1, 1, CADENCE).decodeAudioData(await reponse.arrayBuffer())
 }
@@ -41,7 +43,9 @@ export function creerRadio(contexte: BaseAudioContext, { souffle, morceaux = MOR
   }
 
   /** Le prochain morceau à demander, où y entrer (part de sa durée), quand finit le dernier posé, et quand on peut redemander. */
-  const tirer = () => ({ rang: Math.floor(hasard() * morceaux.length), part: hasard(), fin: 0, enCharge: false, essai: 0 })
+  const tirer = () => ({ rang: Math.floor(hasard() * morceaux.length), part: hasard(), fin: 0, essai: 0 })
+  /** Un seul à la fois, même d'une partie à l'autre : « Rejouer » plusieurs fois de suite n'empile pas les téléchargements. */
+  let enCharge = false
   let lecture = tirer()
   let posees: { source: AudioBufferSourceNode; volume: GainNode }[] = []
 
@@ -76,13 +80,13 @@ export function creerRadio(contexte: BaseAudioContext, { souffle, morceaux = MOR
     avancer() {
       const celle = lecture
       const temps = contexte.currentTime
-      if (!morceaux.length || celle.enCharge || temps < celle.essai || celle.fin - temps > AVANCE) return
-      celle.enCharge = true
+      if (!morceaux.length || enCharge || temps < celle.essai || celle.fin - temps > AVANCE) return
+      enCharge = true
       charger(morceaux[celle.rang]!)
         // Une autre partie a commencé pendant le chargement : son tirage n'est plus celui-ci.
         .then((tampon) => void (celle === lecture && poser(tampon)))
         .catch(() => void (celle.essai = contexte.currentTime + PATIENCE))
-        .finally(() => void (celle.enCharge = false))
+        .finally(() => void (enCharge = false))
       // Le suivant même après un échec : un fichier abîmé ne fait pas taire les autres.
       celle.rang = (celle.rang + 1) % morceaux.length
     },

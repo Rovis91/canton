@@ -24,7 +24,10 @@ class Noeud {
   connect(cible: Noeud) {
     return (this.vers = cible)
   }
-  disconnect() {}
+  debranche = false
+  disconnect() {
+    this.debranche = true
+  }
   start(quand = 0, ou = 0) {
     this.depart = { quand, ou }
   }
@@ -44,10 +47,11 @@ beforeEach(() => ((noeuds = []), (contexte.currentTime = 0)))
 const DUREES: Record<string, number> = { a: 100, b: 200, c: 60 }
 /** Le nom, le moment et l'endroit de chaque morceau posé. */
 const poses = () => noeuds.filter((n) => n.depart && !n.loop).map((n) => [n.buffer.nom, n.depart!.quand, n.depart!.ou])
-function creer({ tirages = [0], morceaux = Object.keys(DUREES), panne = () => false }: { tirages?: number[]; morceaux?: string[]; panne?: () => boolean } = {}) {
+function creer({ tirages = [0], morceaux = Object.keys(DUREES), panne = () => false, reseau }: { tirages?: number[]; morceaux?: string[]; panne?: () => boolean; reseau?: Promise<void> } = {}) {
   const demandes: string[] = []
   const charger = async (nom: string) => {
     demandes.push(nom)
+    await reseau
     if (panne()) throw new Error('réseau')
     return { nom, duration: DUREES[nom]! } as unknown as AudioBuffer
   }
@@ -95,8 +99,9 @@ test('deux parties n’entrent pas au même endroit ; ce que l’ancienne attend
   radio.avancer()
   radio.recommencer()
   await image(10)
+  await image(11)
   expect(demandes).toEqual(['a', 'c', 'a'])
-  expect(poses()).toEqual([['a', 0, 0], ['a', 10, 0]])
+  expect(poses()).toEqual([['a', 0, 0], ['a', 11, 0]])
 })
 
 test('une nouvelle partie pendant qu’un morceau attend son tour : son fondu est annulé, le souffle revient', async () => {
@@ -118,6 +123,34 @@ test('entré ou coupé au milieu d’une onde, le son monte et descend au lieu d
   radio.recommencer()
   expect(entre!.vers!.fondus).toEqual([[0, 30]])
   expect(entre!.arret).toBeCloseTo(30.05)
+})
+
+test('réseau lent : une seule demande à la fois, même en relançant la partie', async () => {
+  let arriver = () => {}
+  const { radio, demandes, image } = creer({ reseau: new Promise((suite) => (arriver = suite)) })
+  for (let t = 0; t < 10; t++) {
+    await image(t)
+    if (t % 3 === 2) radio.recommencer()
+  }
+  expect(demandes).toEqual(['a'])
+  arriver()
+  await image(10)
+  await image(11)
+  expect(demandes).toEqual(['a', 'a'])
+  expect(poses()).toEqual([['a', 11, 0]])
+})
+
+test('la sortie est mono, et un morceau fini se débranche', async () => {
+  const { image } = creer()
+  expect(noeuds[0]).toMatchObject({ channelCount: 1, channelCountMode: 'explicit' })
+  for (const t of [0, 70, 100]) await image(t)
+  expect(noeuds.filter((n) => n.depart && !n.loop).map((n) => n.vers!.debranche)).toEqual([true, false])
+})
+
+test('la partie ne connaît ni la musique ni les haut-parleurs : rien ne peut y attirer une goule', () => {
+  const sources = Object.entries(import.meta.glob<string>(['../{partie,grenade}/*.ts', '!../**/*.test.ts'], { query: '?raw', import: 'default', eager: true }))
+  expect(sources.length).toBeGreaterThan(20)
+  expect(sources.filter(([, texte]) => /from '[^']*\/(son|jeu|objets)\/|parleur/i.test(texte)).map(([nom]) => nom)).toEqual([])
 })
 
 test('réseau tombé : le souffle, sans erreur, une demande toutes les vingt secondes au plus, et la musique revient avec lui', async () => {
