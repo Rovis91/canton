@@ -16,38 +16,37 @@ Mesuré le 2026-12-27, quartier, robots de `src/partie/robots.ts`, code de `0f2d
 | B | 0 sur 30, vague 8 | 0 sur 30, vague 6 | 0 sur 30, vague 6 |
 | C | 0 sur 30, vague 7 | 0 sur 30, vague 5 | 0 sur 30, vague 3 |
 
-Vie perdue par vague en B, avant puis après le réglage (16 graines ; coureur : 8, avant seulement ; la vague 15 « après » est mesurée à 0,65, les autres colonnes viennent de la série à 0,75, identique jusqu'à la vague 14) :
+Vie perdue par vague en B, avant puis après le réglage (graines 1 à 16 ; coureur : 1 à 8, avant seulement) :
 
 | Vague | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Économe, avant | 0 | 120 | **477** | 252 | 174 | 30 | 75 | 12 | 150 | **657** |
-| Économe, après | 0 | 120 | 237 | 165 | 138 | 90 | 75 | 24 | 108 | **297** |
+| Économe, avant | 0 | 120 | **477** | 252 | 174 | 30 | 75 | 12 | 150 | 657 |
+| Économe, après | 0 | 120 | 237 | 165 | 138 | 90 | 75 | 24 | 108 | 261 |
 | Campeur, avant | 489 | 1011 | **2325** | 345 | 918 | 24 | 252 | 24 | 42 | 672 |
-| Campeur, après | 489 | 1011 | 1290 | 339 | 1815 | 42 | 360 | 24 | 96 | 792 |
+| Campeur, après | 489 | 1011 | 1290 | 339 | 1815 | 42 | 360 | 24 | 96 | 735 |
 | Coureur, avant | 84 | 99 | 111 | 153 | 219 | 78 | 267 | 72 | 219 | 312 |
 
-Ce que ces chiffres prouvent : graine par graine, la vague 8 baisse 15 fois sur 16 pour l'économe et pour le campeur. À la vague 15, à 0,65, l'économe perd moins 13 fois sur 16. Le campeur, lui, perd plus 13 fois sur 16, sans explication trouvée ; à 0,7 et 0,75, ses baisses et ses hausses s'équilibrent à peu près. Ralentir la dernière vague n'aide donc pas qui reste dans son coin. De la vague 9 à la 14, tous les écarts le sont aussi. Le campeur garde de grands sauts entre les vagues 8 et 11 : S29 n'est pas acquis.
+Ce que ces chiffres prouvent : graine par graine, la vague 8 coûte moins 15 fois sur 16, à l'économe comme au campeur. De la vague 9 à la 15, les écarts peuvent tous venir du hasard. Le campeur garde de grands sauts entre les vagues 8 et 11 : S29 n'est pas acquis.
 
 En A, l'économe et le campeur ne perdent presque rien d'un bout à l'autre (5 graines). En C, l'économe perd 465 à la vague 7, 1050 à la 8, 2145 à la 9, et de 595 à 2685 ensuite (5 graines).
 
 ## Réglage
 
-En B seulement, secondes entre deux apparitions : vague 8, de 0,6 à 0,9 ; vague 15, de 0,6 à 0,65. Mêmes ennemis, mêmes gains.
+En B seulement, vague 8 : de 0,6 à 0,9 seconde entre deux apparitions. Mêmes ennemis, mêmes gains.
 
-La vague 15 selon son rythme, 16 graines (vague 8 à 0,9, sauf la première ligne) :
+La vague 15 ne change pas. Une fois la huitième ralentie, elle redevient d'elle-même la plus dure pour l'économe : 396 contre 237 (40 graines). Son rythme, essayé à part, sur des parties identiques jusqu'à la vague 14 :
 
-| Secondes entre deux apparitions | Économe | Campeur |
-|---|---|---|
-| 0,6 (avant) | 657 | 672 |
-| **0,65** | 297 | 792 |
-| 0,7 | 195 | 585 |
-| 0,75 | 198 | 438 |
+| Secondes entre deux apparitions, vague 15 | Économe, 40 graines | Contre 0,6, graine par graine | Campeur | Contre 0,6 |
+|---|---|---|---|---|
+| **0,6 (gardé)** | 396 | | 645 (40 graines) | |
+| 0,65 | 285 | 25 baisses, 15 hausses : pas prouvé | 822 (40 graines) | 16 baisses, 21 hausses : du hasard |
+| 0,75 | 198 | 30 baisses, 10 hausses : net | 438 (16 graines) | 10 baisses, 6 hausses : du hasard |
 
-0,65 est le seul des trois où la dernière vague coûte à l'économe plus que la huitième (237).
+À 0,75, la dernière vague coûterait moins que la huitième. Une première comparaison annonçait 657 puis 297 à 0,65 : elle changeait aussi la vague 8, donc l'état du joueur en arrivant. Elle ne prouvait rien.
 
 Écartés, sur 8 graines, chiffres de l'économe : moins d'ennemis, avec un rythme de 0,7 à la vague 8 (il achète le fusil d'assaut une vague plus tard) ; cinq entrées au lieu de sept à la vague 8 (n'aide pas : 573 contre 483) ; 0,9 à la vague 15 (120, trop peu pour une dernière vague).
 
-Après, parties ordinaires en B, 30 par robot, jouées à 0,75 (aucune n'atteint la vague 15) : aucune gagnée ; vague de mort médiane 8 pour l'économe, 6 pour le campeur et le coureur. S22 et la première moitié de S24 (l'économe meurt vers la 7, à une près) tiennent sur ces 90 parties ; la spec en demande 300. L'économe est à la limite haute : adoucir encore les vagues 7 à 9 la ferait sans doute passer. L'autre moitié de S24, les tourelles, n'est pas mesurée.
+Après, parties ordinaires en B, 30 par robot, jouées avec la vague 15 à 0,75 (aucune ne l'atteint) : aucune gagnée ; vague de mort médiane 8 pour l'économe, 6 pour le campeur et le coureur. S22 et la première moitié de S24 (l'économe meurt vers la 7, à une près) tiennent sur ces 90 parties ; la spec en demande 300. L'économe est à la limite haute : adoucir encore les vagues 7 à 9 la ferait sans doute passer. L'autre moitié de S24, les tourelles, n'est pas mesurée.
 
 ## Ce que cela ne dit pas
 
