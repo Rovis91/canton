@@ -140,6 +140,8 @@ export interface Decor {
   cassables?: Record<string, SorteDeCassable>
   /** Les bidons explosifs, par leur nom : le volume de chacun, posé contre un mur, hors du sol des ennemis. */
   bidons?: Record<string, Volume>
+  /** Les petits trous au bas des murs, où l'on passe accroupi : leur milieu au sol, l'axe où on les traverse et l'épaisseur du mur. */
+  trous?: { x: number; z: number; axe: 'x' | 'z'; epaisseur: number }[]
   /** Les caisses scellées, par leur nom : leur volume, solide, et l'ancien poste de l'armée où elles sont (caisses.ts). */
   caisses?: Record<string, { volume: Volume; poste: string }>
   /** Les carrés des points d'achat : le joueur y achète quand ses pieds sont dedans, au niveau du carré. */

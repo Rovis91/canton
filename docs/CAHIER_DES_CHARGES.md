@@ -39,7 +39,7 @@ Ceux qui sont restés humains vivent sur l'autre rive. Tu en viens, seul, par un
 | Commande | armes, munitions, soins, armure, atouts, grenades, kits de barricade, de mur, de tourelle, mines | — | d'autres atouts |
 | Construction | barricades, murs, tourelles et mines, posés où l'on veut, démontés ou déplacés ; objets que le joueur casse : caisses, palissades, bidons qui explosent, cloisons fines qui ouvrent un raccourci | — | — |
 | Vagues | quinze vagues et une victoire | — | — |
-| Carte | Xiguan, « le marché des passerelles » ; quatre lampes à braise et les autres objets de l'atome ; des haut-parleurs publics qui jouent seuls la même musique ; neuf scènes au quai et sur la place (`HISTOIRE.md`) ; six caisses scellées aux étages | huit scènes au marché couvert ; de petits trous au bas des murs | — |
+| Carte | Xiguan, « le marché des passerelles » ; quatre lampes à braise et les autres objets de l'atome ; des haut-parleurs publics qui jouent seuls la même musique ; neuf scènes au quai et sur la place (`HISTOIRE.md`) ; six caisses scellées aux étages ; de petits trous au bas des murs | huit scènes au marché couvert | — |
 
 **Règles.**
 
@@ -60,7 +60,7 @@ Ceux qui sont restés humains vivent sur l'autre rive. Tu en viens, seul, par un
 - **Pêcheur au filet.** Il s'arrête à portée, balance son filet, puis le lance là où est le joueur : bouger l'évite, un mur ou une construction l'arrête. Pris dedans, le joueur va moins vite un court moment, sans sprint ni saut : jamais immobilisé, jamais blessé, il tire toujours. Un second filet ne rallonge pas le premier, et ils ne sont jamais plus de deux pêcheurs. Il recule si on l'approche ; au contact, il frappe comme une goule.
 - **Boss.** Le soldat aux braises doit tomber pour gagner. Six plaques de plomb, tête, torse, dos, épaules et jambes, arrêtent les balles : on les fait sauter une à une, plus vite à la grenade ou au fusil de chasse, et il accélère à chaque plaque perdue, sans jamais rattraper le joueur qui court. Toute arme en vient à bout. Il va droit à la tourelle debout la plus proche, sinon au joueur, et casse tout ce qui est construit, un mur en quelques coups ; les tourelles le visent avant les autres, même plus proches. Son signal dure deux fois celui d'une goule, et aucun de ses coups ne tue un joueur en pleine vie.
 - **Caisses scellées.** Six, dans trois anciens postes de l'armée, à l'étage. Chacune s'ouvre une fois, touche tenue quelques secondes sans tirer, à tout moment ; un coup reçu fait recommencer. Munitions, grenade, soins ou mine : le contenu change à chaque partie, et ce qui ne rentre pas y reste.
-- **Petits trous (à faire, #91).** Le joueur y passe accroupi, l'échafaudeur et la sprinteuse aussi ; les autres n'y passent pas.
+- **Petits trous.** Au bas de six murs. Le joueur y passe accroupi, l'échafaudeur sans ralentir, la sprinteuse un peu ralentie ; les autres font le tour. On n'y est pas à l'abri, et un kit posé devant le bouche.
 - **Tir.** Une balle touche le corps que l'on voit. La tête compte double, pour une balle comme pour un coup.
 - **Corps.** Une goule tuée tombe par la physique et son corps reste, avec son volume. À faire : qu'il puisse arrêter les balles et les goules quand il prend trop de place. Les débris et les objets du décor ont eux aussi un volume et une physique.
 - **Confort.** Sensibilité de la souris et volume réglables ; touches lues par position (ZQSD comme WASD) ; pause quand le jeu perd la souris ; image allégée si l'ordinateur ne suit pas.

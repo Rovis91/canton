@@ -12,7 +12,7 @@ import {
   type CrowdAgent, type Vector3Tuple,
 } from 'recast-navigation'
 import { coins, type Boite, type Decor, type Pave, type Volume } from './decor.ts'
-import { bordsDUnePiece, chercherLiens, resteLibre, type Bord, type Lien } from './liens.ts'
+import { bordsDUnePiece, chercherLiens, liensDesTrous, resteLibre, type Bord, type Lien } from './liens.ts'
 import { PAS } from './pas.ts'
 
 /** Le gabarit de chaque type d'ennemi, fixé par la spec : son rayon et sa hauteur, en mètres. */
@@ -33,13 +33,15 @@ const HAUTEUR_CELLULE = 0.1
 const PRATICABLE = 1
 const FERME = 2
 // Les passages hors du sol portent le leur, et rien d'autre : seul un filtre qui le demande les emprunte.
-const DRAPEAUX = { saut: 4, grimpe: 8 }
+const DRAPEAUX = { saut: 4, grimpe: 8, trou: 16 }
 /** L'aire de ce qui se grimpe, hors de celles des surfaces marquées, et ce qu'un mètre y coûte : autant de fois le temps d'un mètre couru. */
 const [AIRE_GRIMPE, COUT_GRIMPE] = [63, 2.5]
 /** À quelle distance du départ d'un passage un ennemi s'y engage : 2,25 fois ce rayon (DetourCrowd.cpp). */
 const RAYON_LIEN = 0.35
 /** En m/s : l'échafaudeur sur un mur, « moins rapide en grimpant » (#87). En m/s² : ce qui ramène au sol celui qui saute. */
 const [VITESSE_GRIMPE, PESANTEUR] = [2.8, 14]
+/** Dans un petit trou, celui qui est plus haut que cela (m) se baisse, et va à cette part de son allure (#91). */
+const [BAS, BAISSE] = [1, 0.6]
 /** Celui qui saute s'élève au moins d'autant. */
 const ELAN = 0.3
 /** Demi-boîte où l'on cherche le maillage autour d'un point : 2 m au sol, 1,5 m en hauteur (un saut ne change pas de niveau). */
@@ -65,8 +67,8 @@ export interface Point {
   z: number
 }
 
-/** Où va un ennemi : au sol seulement, en sautant aussi d'un étage, ou en grimpant en plus aux murs. */
-export type Allure = 'marche' | 'saut' | 'grimpe'
+/** Où va un ennemi : au sol seulement, en sautant aussi d'un étage, en se glissant en plus dans les petits trous, ou en grimpant en plus aux murs. */
+export type Allure = 'marche' | 'saut' | 'glisse' | 'grimpe'
 
 export interface Agent {
   position(): Point
@@ -271,7 +273,7 @@ function generer(paves: Pave[], surfaces: Boite[], posees: Volume[] = [], bois: 
   let maillage = monter()
   const liens = passages(maillage)
   if (liens.length) {
-    params.setOffMeshConnections(liens.map(({ sorte, de, vers }) => ({ startPosition: de, endPosition: vers, radius: RAYON_LIEN, bidirectional: sorte === 'grimpe', area: sorte === 'grimpe' ? AIRE_GRIMPE : 0, flags: DRAPEAUX[sorte] })))
+    params.setOffMeshConnections(liens.map(({ sorte, de, vers }) => ({ startPosition: de, endPosition: vers, radius: RAYON_LIEN, bidirectional: sorte !== 'saut', area: sorte === 'grimpe' ? AIRE_GRIMPE : 0, flags: DRAPEAUX[sorte] })))
     maillage.destroy()
     maillage = monter()
   }
@@ -347,7 +349,7 @@ function mailler(decor: Decor, posees: Record<string, Volume> = {}, duDecor?: Li
     const pieces = Object.values(posees)
     // Un cassable debout ferme les passages qui le traversent, et se grimpe comme une pièce posée.
     const dresses = Object.values(emplacements)
-    duDecor ??= [...chercherLiens(bords, [...paves, ...dresses], sol), ...chercherLiens(dresses.flatMap(bordsDUnePiece), [...paves, ...dresses], sol, ['grimpe'])]
+    duDecor ??= [...chercherLiens(bords, [...paves, ...dresses], sol), ...chercherLiens(dresses.flatMap(bordsDUnePiece), [...paves, ...dresses], sol, ['grimpe']), ...liensDesTrous(decor.trous, sol)]
     return [...duDecor.filter((l) => resteLibre(l, pieces)), ...(pieces.length ? chercherLiens(pieces.flatMap(bordsDUnePiece), [...paves, ...dresses, ...pieces], sol, ['grimpe']) : [])]
   })
   const polygones: Maillage['polygones'] = []
@@ -412,6 +414,12 @@ function grimper(ici: Point, { de, vers, par, contre: [monte, descend] = [de, ve
   return { ou, duree: temps.reduce((somme, d) => somme + d, 0) }
 }
 
+/** Un petit trou : tout droit, d'un côté du mur à l'autre. */
+function glisser(ici: Point, { de, vers }: Lien, vitesse: number) {
+  const [elan, dedans] = [Math.hypot(de.x - ici.x, de.z - ici.z) / vitesse, Math.hypot(vers.x - de.x, vers.z - de.z) / vitesse]
+  return { ou: (t: number) => (t < elan ? entreDeux(ici, de, t / elan) : entreDeux(de, vers, Math.min(1, (t - elan) / dedans))), duree: elan + dedans }
+}
+
 let recastPret: Promise<void> | undefined
 // Un maillage par décor, calculé une fois et gardé pour toute la durée du programme : les parties n'en créent que le groupe de navigation.
 const maillages = new WeakMap<Decor, Maillage>()
@@ -434,7 +442,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
     return filtre
   }
   const filtres = (drapeaux: number) => ({ detour: filtrer(drapeaux, FERME), traverse: filtrer(drapeaux), sansMur: filtrer(drapeaux) })
-  const ALLURES: Record<Allure, ReturnType<typeof filtres>> = { marche: filtres(0), saut: filtres(DRAPEAUX.saut), grimpe: filtres(DRAPEAUX.saut | DRAPEAUX.grimpe) }
+  const ALLURES: Record<Allure, ReturnType<typeof filtres>> = { marche: filtres(0), saut: filtres(DRAPEAUX.saut), glisse: filtres(DRAPEAUX.saut | DRAPEAUX.trou), grimpe: filtres(DRAPEAUX.saut | DRAPEAUX.trou | DRAPEAUX.grimpe) }
   const { detour } = ALLURES.marche
   // Les drapeaux vivent dans le maillage, gardé d'une partie à l'autre et commun aux parties d'un même décor ; les surfaces
   // fermées, elles, sont propres à chaque partie. Avant de lire le maillage, chaque navigation y inscrit donc les siennes si
@@ -579,10 +587,10 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
         if (agent.state() !== Detour.DT_CROWDAGENT_STATE_OFFMESH) return
         // Lequel : celui dont un bout est au coin où le groupe l'a engagé.
         const coins = [0, 1, 2, 3].filter((i) => agent.raw.get_cornerFlags(i) & Detour.DT_STRAIGHTPATH_OFFMESH_CONNECTION).map((i) => ({ x: agent.raw.get_cornerVerts(3 * i), y: agent.raw.get_cornerVerts(3 * i + 1), z: agent.raw.get_cornerVerts(3 * i + 2) }))
-        const bouts = partage.liens.flatMap((l) => (l.sorte === 'saut' ? [{ ...l }] : allure === 'grimpe' ? [{ ...l }, { ...l, de: l.vers, vers: l.de, ...(l.contre && { contre: [l.contre[1], l.contre[0]] satisfies Lien['contre'] }) }] : []))
+        const bouts = partage.liens.flatMap((l) => (l.sorte === 'saut' ? [{ ...l }] : ALLURES[allure].detour.includeFlags & DRAPEAUX[l.sorte] ? [{ ...l }, { ...l, de: l.vers, vers: l.de, ...(l.contre && { contre: [l.contre[1], l.contre[0]] satisfies Lien['contre'] }) }] : []))
         const ecart = ({ de }: Lien) => Math.hypot(de.x - la.x, de.y - la.y, de.z - la.z) + 10 * Math.min(...coins.map((c) => Math.hypot(de.x - c.x, de.z - c.z)))
         const lien = bouts.reduce((a, b) => (ecart(b) < ecart(a) ? b : a))
-        passage = { sorte: lien.sorte, t: 0, ...(lien.sorte === 'saut' ? sauter : grimper)(ici, lien, reglages.maxSpeed) }
+        passage = { sorte: lien.sorte, t: 0, ...(lien.sorte === 'trou' ? glisser(ici, lien, reglages.maxSpeed * (hauteur > BAS ? BAISSE : 1)) : (lien.sorte === 'saut' ? sauter : grimper)(ici, lien, reglages.maxSpeed)) }
         partants.add(agent)
       }
       const poursuivre = () => {

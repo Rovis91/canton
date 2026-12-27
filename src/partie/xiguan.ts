@@ -509,6 +509,10 @@ export const XIGUAN: Decor = {
   },
   cassables: { ...Object.fromEntries(Object.entries(FERMETURES).map(([nom, { sorte }]) => [nom, sorte])), ...Object.fromEntries(Object.keys(TAS).map((nom) => [nom, 'tas' as const])) },
   bidons: Object.fromEntries(Object.entries(BIDONS).map(([nom, [x, z]]) => [nom, { centre: [x, 0.45, z], taille: [0.6, 0.9, 0.6] }])),
+  trous: retoucher(PLAN).parts.filter((b) => b.id.endsWith('_trou')).map(({ min, size }) => {
+    const enX = size[0]! < size[2]!
+    return { x: min[0]! + size[0]! / 2, z: min[2]! + size[2]! / 2, axe: enX ? ('x' as const) : ('z' as const), epaisseur: size[enX ? 0 : 2]! }
+  }),
   caisses: CAISSES,
   // La commande au panier remplace l'armurerie et l'infirmerie (porteur, 2026-12-25, cahier § 4) : son carré est au pied
   // de la grue, le joueur y commence.
