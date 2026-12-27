@@ -14,10 +14,10 @@ import { DEHORS, type Lecture, type Moteur, type Voix } from './moteur.ts'
 export const CHOIX_DU_JEU: Partial<Choix> = { 'recharge-chasse': 'a' }
 
 const RECHARGES: Record<NomArme, NomSon> = { pistolet: 'recharge-pistolet', chasse: 'recharge-chasse', assaut: 'recharge-assaut' }
-/** La voix de chaque type d'ennemi, par rapport à la goule. La sprinteuse a son souffle, ses cris et ses pas ; le reste est celui d'une goule, plus aigu. */
+/** La voix de chaque type d'ennemi, par rapport à la goule. La sprinteuse et l'échafaudeur ont leur souffle, leurs cris et leurs pas ; le reste est celui d'une goule, plus aigu. */
 const TIMBRES: Record<string, { vitesse: number; plus: number }> = { goule: { vitesse: 1, plus: 0 }, brute: { vitesse: 0.75, plus: 3 }, sprinteuse: { vitesse: 1.2, plus: 0 }, echafaudeur: { vitesse: 1.35, plus: 0 } }
-/** Secondes entre deux souffles, au moins et au plus. La sprinteuse halète presque sans arrêt : elle est sur toi en trois secondes. */
-const REPIT = { goule: [4, 7], sprinteuse: [2.6, 3.2] } as const
+/** Secondes entre deux souffles, au moins et au plus. La sprinteuse halète presque sans arrêt : elle est sur toi en trois secondes. L'échafaudeur cliquette. */
+const REPIT = { goule: [4, 7], sprinteuse: [2.6, 3.2], echafaudeur: [2.5, 4.5] } as const
 /** Ce qu'on pose et qui n'a pas le bruit du bois d'une barricade ou d'un cassable. */
 const SIENS: Partial<Record<string, Record<'frappe' | 'chute' | 'pose', NomSon>>> = {
   mur: { frappe: 'mur-coup', chute: 'mur-casse', pose: 'mur-pose' },
@@ -26,6 +26,8 @@ const SIENS: Partial<Record<string, Record<'frappe' | 'chute' | 'pose', NomSon>>
 /** Le claquoir d'une tourelle : secondes entre deux coups, l'ennemi le plus proche à ces mètres ou moins, et à ces mètres ou plus. Entre les deux, en proportion. */
 const CLAQUOIR = { presse: { secondes: 0.2, metres: 2 }, lent: { secondes: 2.5, metres: 20 } }
 const TEL_QUEL = { vitesse: 1, plus: 0 }
+/** Ce que gagne le grattement de l'échafaudeur au mur (dB) : là-haut, on l'entend avant de le voir. */
+const AU_MUR = 4
 const YEUX = 1.6
 /** Au-delà, en un pas, on n'a pas marché : on a été replacé. */
 const SAUT = 1
@@ -274,13 +276,13 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
       const vus = new Map<number, Suivi>()
       for (const ennemi of etat.ennemis) {
         const nouveau = !ennemis.has(ennemi.id)
-        const voix = ennemi.type === 'sprinteuse' ? 'sprinteuse' : 'goule'
+        const voix = ennemi.type === 'sprinteuse' || ennemi.type === 'echafaudeur' ? ennemi.type : 'goule'
         const suivi = ennemis.get(ennemi.id) ?? { avant: ennemi, marcher: moteur.creerMarcheur(voix), souffle: etat.pas + (REPIT[voix][0] * hasard()) / PAS }
         vus.set(ennemi.id, suivi)
         const timbre = TIMBRES[ennemi.type] ?? TIMBRES.goule!
         const la = depuis(ennemi.x, ennemi.pieds, ennemi.z)
         const lecture = { ...la, ...timbre }
-        const sienne = voix === 'sprinteuse' ? { ...la, ...TEL_QUEL } : lecture
+        const sienne = voix === 'goule' ? lecture : { ...la, ...TEL_QUEL }
         const loin = Math.hypot(ennemi.x - x, ennemi.z - z)
         /** Une bouche : un cri fait taire le souffle. Chacun garde sa voix d'un cri à l'autre. */
         const crier = (nom: 'alerte' | 'attaque' | 'repos') => {
@@ -294,8 +296,9 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         else if (nouveau && !reprise) crier('alerte')
         else if (etat.pas >= suivi.souffle && !ennemi.signal && loin < SOUFFLE_AU_PLUS) crier('repos')
         if (ennemi.vie < suivi.avant.vie) moteur.jouer(frappes.has(ennemi.id) ? 'mailloche-goule' : 'goule-touchee', lecture)
-        const fait = Math.hypot(ennemi.x - suivi.avant.x, ennemi.z - suivi.avant.z)
-        if (fait > 0 && fait < auPlus && loin < PAS_AU_PLUS) suivi.marcher(fait, matiere(la.endroit), sienne)
+        const auMur = ennemi.passage === 'grimpe'
+        const fait = Math.hypot(ennemi.x - suivi.avant.x, ennemi.z - suivi.avant.z, auMur ? ennemi.pieds - suivi.avant.pieds : 0)
+        if (fait > 0 && fait < auPlus && loin < PAS_AU_PLUS) suivi.marcher(fait, auMur ? 'pierre' : matiere(la.endroit), auMur ? { ...sienne, plus: AU_MUR } : sienne)
         suivi.avant = ennemi
       }
       ennemis = vus

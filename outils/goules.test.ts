@@ -20,8 +20,8 @@ const FICHIERS = TOUS.filter((nom) => !nom.endsWith('-loin.glb'))
 const OS = ['bassin', 'ventre', 'poitrine', 'cou', 'tete', 'machoire', ...['_g', '_d'].flatMap((cote) => ['epaule', 'bras', 'avantbras', 'main', 'cuisse', 'jambe', 'pied'].map((nom) => nom + cote))]
 /** Les mouvements de toutes les goules, et leur durée en secondes quand elle est la même pour toutes (marche et course : son allure). */
 const CLIPS: Record<string, number | null> = { attente: 3, marche: null, course: null, alerte: 0.8, signal: 0.4, frappe: 0.3, touche: 8 / 30 }
-/** Ceux qu'une goule peut avoir en plus : la brute casse, et la goule de base a de quoi varier ses allures et ses coups. */
-const EN_PLUS = ['casse', 'course-b', 'course-c', 'marche-b', 'marche-c', 'signal-b', 'frappe-b', 'touche-b']
+/** Ceux qu'une goule peut avoir en plus : la brute casse, et la goule de base a de quoi varier ses allures et ses coups, l'échafaudeur grimpe et tombe. */
+const EN_PLUS = ['casse', 'grimpe', 'tombe', 'course-b', 'course-c', 'marche-b', 'marche-c', 'signal-b', 'frappe-b', 'touche-b']
 /** Les corps qui n'ont que leur pose d'attente : le jeu leur prête les mouvements des autres (src/goules/clips.ts). */
 const EMPRUNTEURS = ['goule-batteur.glb', 'goule-femme.glb', 'goule-gros.glb']
 const MENEURS = FICHIERS.filter((nom) => !EMPRUNTEURS.includes(nom))
@@ -148,7 +148,7 @@ test.each(MENEURS)('%s : ses mouvements, leurs durées, des boucles qui se refer
   }
   for (const boucle of ['attente', 'marche', 'course']) memePose(pose(clips[boucle]!, false), pose(clips[boucle]!, true), boucle)
   memePose(pose(clips.signal!, true), pose(clips.frappe!, false), 'signal puis frappe')
-  for (const boucle of ['course-b', 'course-c', 'marche-b', 'marche-c']) if (clips[boucle]) memePose(pose(clips[boucle], false), pose(clips[boucle], true), boucle)
+  for (const boucle of ['grimpe', 'tombe', 'course-b', 'course-c', 'marche-b', 'marche-c']) if (clips[boucle]) memePose(pose(clips[boucle], false), pose(clips[boucle], true), boucle)
   if (clips['signal-b']) memePose(pose(clips['signal-b'], true), pose(clips['frappe-b']!, false), 'signal puis frappe, le second')
 })
 

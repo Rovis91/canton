@@ -200,6 +200,20 @@ test('une sprinteuse : sa voix et ses pas à elle, un halètement presque sans a
   expect(joues('goule-mort')[0]).toMatchObject({ vitesse: 1.2 })
 })
 
+test('un échafaudeur : sa voix à lui, et le même grattement au sol et au mur, plus fort là-haut ; sa mort est celle d’une goule, plus aiguë', () => {
+  const partie = partieDePoche()
+  const lui = (plus: Partial<EtatEnnemi> = {}) => goule(0, { type: 'echafaudeur', passage: null, ...plus })
+  partie.pas({ ennemis: [lui()] })
+  partie.pas({ ennemis: [lui({ x: 2.1 })] })
+  partie.pas({ ennemis: [lui({ x: 2.1, pieds: 0.05, passage: 'grimpe' })] })
+  partie.pas({ ennemis: [lui({ x: 2.1, pieds: 0.05, passage: 'grimpe' })] })
+  expect(marches.filter((m) => m.qui !== 'joueur').map((m) => [m.qui, Number(m.metres.toFixed(2)), m.lecture!.plus])).toEqual([['echafaudeur', 0.1, 0], ['echafaudeur', 0.05, 4]])
+  partie.pas({ ennemis: [lui({ x: 2.1, signal: true, vie: 5 })] })
+  expect(notes.map((n) => n.nom)).toEqual(['echafaudeur-alerte', 'echafaudeur-attaque', 'goule-touchee'])
+  partie.pas({ ennemis: [], evenements: [{ type: 'mort', ennemi: 0, sorte: 'echafaudeur', point: [2, 0, 0], cause: 'joueur' } as unknown as Evenement] })
+  expect(joues('goule-mort')[0]).toMatchObject({ vitesse: 1.35 })
+})
+
 test('deux sprinteuses : chacune garde sa voix d’un cri à l’autre ; au plus long, une goule souffle toutes les 7 s, une sprinteuse toutes les 3,2 s', () => {
   const partie = partieDePoche(1)
   const elles = (plus: Partial<EtatEnnemi> = {}) => [0, 1].map((id) => goule(id, { type: 'sprinteuse' as EtatEnnemi['type'], ...plus }))

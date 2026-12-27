@@ -51,6 +51,11 @@ export const SONS = {
   'sprinteuse-repos': { niveau: -29, portee: 4, importance: 4, plancher: 0.3, famille: 'voix' },
   'sprinteuse-alerte': { niveau: -26, portee: 5, importance: 5, plancher: 0.4, famille: 'voix' },
   'sprinteuse-attaque': { niveau: -25, portee: 5, importance: 9, plancher: 0.6, famille: 'voix' },
+  // Le même grattement au sol et au mur : c'est lui qui dit où il est.
+  'echafaudeur-gratte': { niveau: -32, portee: 4, importance: 2, famille: 'pas' },
+  'echafaudeur-repos': { niveau: -29, portee: 4, importance: 4, plancher: 0.3, famille: 'voix' },
+  'echafaudeur-alerte': { niveau: -26, portee: 5, importance: 5, plancher: 0.4, famille: 'voix' },
+  'echafaudeur-attaque': { niveau: -25, portee: 5, importance: 9, plancher: 0.6, famille: 'voix' },
   'goule-touchee': { niveau: -32, portee: 4, importance: 3, famille: 'choc' },
   'joueur-touche': { niveau: -28, portee: 3, importance: 6, famille: 'voix' },
   'joueur-mort': { niveau: -18, portee: 1, importance: 8, aSoi: true },

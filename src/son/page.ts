@@ -102,7 +102,7 @@ function monter(moteur: Moteur, contexte: AudioContext) {
     situation(
       'Les pas changent de sol',
       'Pierre, bois, eau, sable, sans s’arrêter.',
-      rangee(...([['joueur', 'Tes pas'], ['goule', 'Les pas d’une goule'], ['sprinteuse', 'Les pas d’une sprinteuse']] as [Marcheur, string][]).map(([qui, texte]) => bouton(texte, () => jeu.pas(qui)))),
+      rangee(...([['joueur', 'Tes pas'], ['goule', 'Les pas d’une goule'], ['sprinteuse', 'Les pas d’une sprinteuse'], ['echafaudeur', 'Un échafaudeur']] as [Marcheur, string][]).map(([qui, texte]) => bouton(texte, () => jeu.pas(qui)))),
     ),
     situation(
       'Une goule approche',
@@ -126,8 +126,8 @@ function monter(moteur: Moteur, contexte: AudioContext) {
     ),
     situation(
       'Les bruits nouveaux',
-      'Le mur, la tourelle, la sprinteuse, les haut-parleurs et la partie gagnée. La sprinteuse a deux voix : relance un cri pour entendre l’autre.',
-      rangee(...(['joueur-mort', 'joueur-chute', 'tyrolienne', 'menu-bois', 'menu-tampon', 'menu-crayon', 'menu-page', 'mur-pose', 'mur-coup', 'mur-casse', 'demontage', 'tourelle-claquoir', 'tourelle-coup', 'tourelle-chute', 'tourelle-reprise', 'fond-radio', 'sprinteuse-alerte', 'sprinteuse-attaque', 'sprinteuse-repos', 'sprinteuse-pas-pierre', 'victoire'] as const).map((nom) => bouton(TITRES[nom], () => jeu.essayer(nom, { candidat: 'a', titre: TITRES[nom], retenu: () => 'a' })))),
+      'Le mur, la tourelle, la sprinteuse, l’échafaudeur, les haut-parleurs et la partie gagnée. La sprinteuse a deux voix : relance un cri pour entendre l’autre.',
+      rangee(...(['joueur-mort', 'joueur-chute', 'tyrolienne', 'menu-bois', 'menu-tampon', 'menu-crayon', 'menu-page', 'mur-pose', 'mur-coup', 'mur-casse', 'demontage', 'tourelle-claquoir', 'tourelle-coup', 'tourelle-chute', 'tourelle-reprise', 'fond-radio', 'sprinteuse-alerte', 'sprinteuse-attaque', 'sprinteuse-repos', 'sprinteuse-pas-pierre', 'echafaudeur-gratte', 'echafaudeur-repos', 'echafaudeur-alerte', 'echafaudeur-attaque', 'victoire'] as const).map((nom) => bouton(TITRES[nom], () => jeu.essayer(nom, { candidat: 'a', titre: TITRES[nom], retenu: () => 'a' })))),
     ),
   )
 

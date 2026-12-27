@@ -415,8 +415,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
           scene.add(bloc)
         }
         const ennemi = etat.ennemis[i]
-        // Les corps des goules remplacent les blocs, sauf celui de l'échafaudeur, qui n'a pas encore le sien (src/goules/variantes.ts).
-        bloc.visible = ennemi !== undefined && (!remplacees.has('ennemis') || ennemi.type === 'echafaudeur')
+        bloc.visible = ennemi !== undefined && !remplacees.has('ennemis')
         if (!ennemi || !bloc.visible) continue
         // Placé entre ses deux derniers pas, comme le joueur ; à l'image où il apparaît, à sa position du pas.
         const place = entre(avant.ennemis.find((a) => a.id === ennemi.id) ?? ennemi, ennemi)

@@ -262,7 +262,7 @@ Les goules sont les habitants d'avant, habillés comme ce matin-là. Quarante an
 
 | Quoi | Qui | Temps | Pourquoi | Src |
 |---|---|---|---|---|
-| Chemise et pantalon larges de coton sombre, boutonnés devant | les hommes ; la goule de base | avant | l'habit de tous les jours. Couleurs (bleu, gris, noir) et pantalon sans poche : non lus à la source | C10, ° |
+| Chemise et pantalon larges de coton sombre, boutonnés devant | les hommes ; la goule de base ; sans manches, l'échafaudeur | avant | l'habit courant. Couleurs et pantalon sans poche : non lus à la source | C10, ° |
 | Chemise de femme fermée sur le côté | les femmes ; la sprinteuse | avant | l'habit de femme | C10 |
 | Toile sombre et raide teinte au jus d'igname | beaucoup d'habitants du delta, dont les porteurs du quai `°` ; la brute | avant | elle ne craint ni l'eau ni la sueur et ne colle pas à la peau | C10 |
 | Tablier de toile | gens du marché ; la goule de base | avant | `HISTOIRE.md` ; non trouvé | ° |
@@ -274,7 +274,7 @@ Les goules sont les habitants d'avant, habillés comme ce matin-là. Quarante an
 | Tenue de policier : veste blanche, pantalon bleu foncé, casquette plate blanche | un ou deux, au poste | avant (1949-59), modèle de 1955 | sans insigne dans le jeu | C12 |
 | Chiffon orange noué | sur chaque goule | après | noué par les leurs ; la peinture l'a raidi et conservé | prop. |
 
-Non trouvé : la coiffure, l'habit des enfants, le porte-bébé, la tenue des miliciens. Non recherché : l'uniforme de l'armée. Aucune goule ne porte le costume d'un groupe particulier (gens des bateaux, minorité) : ce sont des gens du marché, une coursière, un porteur.
+Non trouvé : la coiffure, l'habit des enfants, le porte-bébé, la tenue des miliciens. Non recherché : l'uniforme de l'armée. Aucune goule ne porte le costume d'un groupe particulier (gens des bateaux, minorité) : ce sont des gens du marché, une coursière, un porteur, un monteur.
 
 ### Les armes
 

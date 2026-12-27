@@ -5,12 +5,10 @@ import style from '../style/style.json'
 import type { TypeEnnemi } from '../partie/ennemis.ts'
 import { creerTirage, entre, parmi } from './tirage.ts'
 
-// shortcut: l'échafaudeur n'a pas encore de corps, src/jeu/affichage.ts le montre en bloc ; à retirer quand son modèle arrive (#87).
-export type TypeAvecCorps = Exclude<TypeEnnemi, 'echafaudeur'>
 /** Les corps de chaque ennemi, et combien d'apparences on taille dans chacun. */
-export const CORPS = { goule: ['base', 'femme', 'gros'], brute: ['brute', 'batteur'], sprinteuse: ['sprinteuse'] } as const satisfies Record<TypeAvecCorps, readonly string[]>
-export type NomCorps = (typeof CORPS)[TypeAvecCorps][number]
-export const PAR_CORPS: Record<TypeAvecCorps, number> = { goule: 8, brute: 6, sprinteuse: 7 }
+export const CORPS = { goule: ['base', 'femme', 'gros'], brute: ['brute', 'batteur'], sprinteuse: ['sprinteuse'], echafaudeur: ['echafaudeur'] } as const satisfies Record<TypeEnnemi, readonly string[]>
+export type NomCorps = (typeof CORPS)[TypeEnnemi][number]
+export const PAR_CORPS: Record<TypeEnnemi, number> = { goule: 8, brute: 6, sprinteuse: 7, echafaudeur: 6 }
 
 /** L'apparence du n-ième ennemi de son type, parmi `total` : les suivants n'ont ni son corps ni la sienne, et elle ne revient qu'après toutes les autres. */
 export const rangApparence = (n: number, total: number) => (n * 5) % total
@@ -26,8 +24,8 @@ const HABITS = {
   peau: ['peau-grise', 'peau-plombee', 'pourri'],
   cheveux: ['cheveux-noirs', 'cheveux-noirs', 'cheveux-noirs', 'acier'],
 } as const
-/** Le bras que les plaques ont pris dans chaque modèle (plaques_bras de outils/blender/goules.py), et de combien elles l'usent. La sprinteuse les a aux deux, et les garde. */
-const BRAS_PRIS = { base: 'g', femme: 'd', gros: 'g', brute: 'd', batteur: 'g' } as const satisfies Record<Exclude<NomCorps, 'sprinteuse'>, string>
+/** Le bras que les plaques ont pris dans chaque modèle (plaques_bras de outils/blender/goules.py), et de combien elles l'usent. La sprinteuse et l'échafaudeur les ont aux deux, et les gardent. */
+const BRAS_PRIS = { base: 'g', femme: 'd', gros: 'g', brute: 'd', batteur: 'g' } as const satisfies Record<Exclude<NomCorps, 'sprinteuse' | 'echafaudeur'>, string>
 const PLAQUES = 0.3
 type Piece = keyof typeof HABITS | 'oeil' | 'dents' | 'chiffon'
 /** Ni usées ni salies par le tirage. */
@@ -65,21 +63,23 @@ const BRULABLES = ['tete', 'epaule_g', 'epaule_d', 'avantbras_g', 'avantbras_d',
 export function tirerApparences(nom: NomCorps, combien: number): Apparence[] {
   const rang = Object.values(CORPS).flat().indexOf(nom)
   const coursiere = nom === 'sprinteuse'
+  const grimpeur = nom === 'echafaudeur'
   const brulables = coursiere ? BRULABLES.filter((os) => !os.startsWith('jambe')) : BRULABLES // le mal lui a laissé ses jambes
   const t = creerTirage(1959 + 31 * rang)
-  const [maigre, epais] = coursiere ? [-0.006, 0.003] : nom === 'gros' || nom === 'brute' || nom === 'batteur' ? [-0.006, 0.03] : [-0.008, 0.012]
+  const [maigre, epais] = coursiere || grimpeur ? [-0.006, 0.003] : nom === 'gros' || nom === 'brute' || nom === 'batteur' ? [-0.006, 0.03] : [-0.008, 0.012]
   return Array.from({ length: combien }, (_, i) => {
     const chair = entre(t, maigre, epais)
     const sans = new Set<Piece>()
     if (nom === 'femme' ? t() < 0.15 : t() < 0.4) sans.add('cheveux')
-    if (t() < 0.45) sans.add('tablier')
-    if (t() < 0.6 && !coursiere) sans.add('chiffon') // le sien se voit de loin : on la reconnaît à lui
+    if (t() < 0.45 && !grimpeur) sans.add('tablier') // le sien : ses lames de bambou, qui disent son métier
+    if (t() < 0.6 && !coursiere && !grimpeur) sans.add('chiffon') // les leurs se voient de loin : on les reconnaît à lui
     const teintes: Apparence['teintes'] = {}
     for (const piece of Object.keys(HABITS) as (keyof typeof HABITS)[]) teintes[piece] = teinte(parmi(t, HABITS[piece]))
     teintes.chemise = teinte(HABITS.chemise[(i * 3 + rang * 4) % HABITS.chemise.length]!)
+    if (grimpeur) delete teintes.tablier
     const pris = parmi(t, ['g', 'd', 'gd', ''])
     const plaques = { g: pris.includes('g') ? PLAQUES : 0, d: pris.includes('d') ? PLAQUES : 0 }
-    if (coursiere) plaques.g = plaques.d = 0
+    if (nom === 'sprinteuse' || nom === 'echafaudeur') plaques.g = plaques.d = 0
     else plaques[BRAS_PRIS[nom]] -= PLAQUES
     return {
       teintes,

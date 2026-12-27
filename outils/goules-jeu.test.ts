@@ -327,7 +327,7 @@ test('une brute pressée puis calmée retrouve sa course, sans hésiter entre le
   expect(Math.abs(enjambee(3.75, 3.15) - enjambee(2.5, 3.15))).toBeGreaterThan(0.1)
 })
 
-test.each([['goule', 4], ['brute', 2.5], ['sprinteuse', 8]])('%s : arrivée en courant, elle arme son coup sans piquer du nez', (type, vitesse) => {
+test.each([['goule', 4], ['brute', 2.5], ['sprinteuse', 8], ['echafaudeur', 6]])('%s : arrivée en courant, elle arme son coup sans piquer du nez', (type, vitesse) => {
   /** Sa tête juste avant le signal, puis à chaque image du signal. */
   const film = (arrive: number) =>
     rejouer(() => {
@@ -428,6 +428,118 @@ test('la sprinteuse court des bras : chaque main passe derrière la poitrine, ja
     vague.forEach((e, i) => ['main_g', 'main_d'].forEach((main, m) => (recul[i]![m] = Math.min(recul[i]![m]!, os(main, e.x, e.z).z - os('poitrine', e.x, e.z).z))))
   }
   expect(Math.max(...recul.flat())).toBeLessThan(0)
+})
+
+/** Les sommets de la peau d'un ennemi que cet os tient presque seul, et leur place dans le monde. */
+function sommets(e: Goule, noms: RegExp) {
+  const corps = scene.children.find((c) => c.visible && c.getObjectByName('bassin'))!
+  const peau = corps.getObjectByProperty('isSkinnedMesh', true) as THREE.SkinnedMesh
+  const [ou, part] = [peau.geometry.getAttribute('skinIndex'), peau.geometry.getAttribute('skinWeight')]
+  const tenus = Array.from({ length: ou.count }, (_, i) => i).filter((i) => part.getX(i) > 0.9 && noms.test(peau.skeleton.bones[ou.getX(i)]!.name))
+  return () => (corps.updateMatrixWorld(true), tenus.map((i) => peau.localToWorld(peau.getVertexPosition(i, new THREE.Vector3())).sub(new THREE.Vector3(e.x, e.pieds, e.z))))
+}
+const echafaudeur = (x: number, vitesse = 0) => ({ ...goule(1, x, vitesse), type: 'echafaudeur', passage: null as string | null })
+
+test.each([0.9, 5, 6.5])('l’échafaudeur va à quatre pattes à %s m/s : mains et pieds au sol sans glisser, à hauteur de ceinture, la tête où la partie la dit', (vitesse) => {
+  rejouer(() => {
+    const e = echafaudeur(0, vitesse)
+    images(60, [e])
+    const [membres, tout] = [sommets(e, /^(main|pied)/), sommets(e, /./)]
+    let avant: THREE.Vector3[] = []
+    const [glisse, hauts, tetes]: number[][] = [[], [], []]
+    let [bas, mains] = [Infinity, Infinity]
+    for (let k = 0; k < 60; k++) {
+      images(1, [e])
+      const ici = membres()
+      ici.forEach((q, n) => avant[n] && q.y < 0.02 && avant[n].y < 0.02 && glisse!.push(Math.hypot(q.x - avant[n].x, q.z - avant[n].z + vitesse * IMAGE) / IMAGE))
+      avant = ici
+      bas = Math.min(bas, ...ici.map((q) => q.y))
+      mains = Math.min(mains, ...sommets(e, /^main/)().map((q) => q.y))
+      hauts!.push(Math.max(...tout().map((q) => q.y)))
+      tetes!.push(module.tetes().get(1)!.ecart[1])
+    }
+    const moyenne = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length
+    expect(moyenne(glisse!), 'glisse').toBeLessThan(0.12 * vitesse)
+    expect(bas, 'sous le sol').toBeGreaterThan(-0.05)
+    expect(mains, 'ses mains touchent le sol').toBeLessThan(0.03)
+    expect(moyenne(hauts!), 'hauteur').toBeLessThan(GABARITS.echafaudeur.hauteur + 0.1)
+    expect(moyenne(hauts!), 'hauteur').toBeGreaterThan(GABARITS.echafaudeur.hauteur - 0.35)
+    expect(Math.abs(moyenne(tetes!) - MESURES.echafaudeur.tete.haut), 'tête').toBeLessThan(0.2)
+  })
+})
+
+/** Il monte de 1,5 m contre le mur en x = 100, à `ecart` m de sa face, et rend l'ennemi, encore au mur. */
+function grimpeur(ecart: number) {
+  const e = echafaudeur(99.8 - ecart)
+  images(10, [e])
+  e.passage = 'grimpe'
+  for (let k = 0; k < 36; k++) bouger(e, 2.8)
+  return e
+}
+/** Une image où il monte (ou descend) à cette vitesse. */
+function bouger(e: ReturnType<typeof echafaudeur>, vitesse: number, evenements: object[] = []) {
+  const avant = { joueur, ennemis: structuredClone([e]) }
+  e.pieds += vitesse * IMAGE
+  module.image({ avant, etat: { joueur, arme: { portees: [{ nom: arme }], enMain: 0 }, ennemis: [e], evenements, emplacements: [], bidons: [] }, part: 1, ecoule: IMAGE, mains: true })
+}
+
+test.each([0.37, 0.67, 0.85])('au mur, à %s m de lui, l’échafaudeur y pose les mains et les pieds, sans y entrer, et sa tête à toucher reste où la partie la mesure', (ecart) => {
+  rejouer(() => {
+    const e = grimpeur(ecart)
+    const [membres, tout] = [sommets(e, /^(main|pied)/), sommets(e, /./)]
+    let [touche, entre] = [-Infinity, -Infinity]
+    for (let k = 0; k < 28; k++) {
+      bouger(e, 2.8)
+      touche = Math.max(touche, ...membres().map((q) => q.x))
+      entre = Math.max(entre, ...tout().map((q) => q.x))
+      const crane = sommets(e, /^tete/)()
+      const milieu = crane.reduce((s, q) => s.add(q), new THREE.Vector3()).divideScalar(crane.length)
+      expect(new THREE.Vector3(...module.tetes().get(1)!.ecart).distanceTo(milieu)).toBeLessThan(0.12)
+    }
+    expect(touche).toBeGreaterThan(ecart - 0.06)
+    expect(entre).toBeLessThan(ecart + 0.09)
+  })
+})
+
+test('touché au mur, l’échafaudeur lâche prise, bras et jambes en l’air ; tué là, il en tombe jusqu’au sol sans traverser le mur ; un autre reprend son corps droit', () => {
+  rejouer(() => {
+    const e = grimpeur(0.6)
+    e.touche = true
+    for (let k = 1; k < 14; k++) bouger(e, -14 * k * IMAGE)
+    const corps = scene.children.find((c) => c.visible && c.getObjectByName('bassin'))!
+    corps.updateMatrixWorld(true)
+    const place = (nom: string) => corps.getObjectByName(nom)!.getWorldPosition(new THREE.Vector3())
+    expect(place('pied_g').y - place('bassin').y, 'les jambes en l’air').toBeGreaterThan(-0.15)
+  })
+  rejouer(() => {
+    const e = grimpeur(0.6)
+    const corps = scene.children.find((c) => c.visible && c.getObjectByName('bassin'))!
+    const avant = corps.position.x
+    image([], [coup('touche', 'buste', e.x), { ...coup('mort', 'buste'), point: [e.x, e.pieds, 0], direction: [1, 0, 0] }])
+    expect(corps.position.x).toBeCloseTo(avant, 2)
+    images(300, [])
+    corps.updateMatrixWorld(true)
+    const bassin = corps.getObjectByName('bassin')!.getWorldPosition(new THREE.Vector3())
+    expect(bassin.y).toBeLessThan(0.5)
+    expect(bassin.x).toBeLessThan(99.8)
+  })
+})
+
+test('l’échafaudeur se reconnaît : son chiffon, ses lames de bambou, les plaques sur les mains', () => {
+  const vague = Array.from({ length: 6 }, (_, i) => ({ ...echafaudeur(3 * i), id: i }))
+  images(1, vague)
+  const [ORANGE, BAMBOU, PEAU] = [Object.keys(style.palette).indexOf('orange'), Object.keys(style.palette).indexOf('bambou'), Object.keys(style.textures.couches).indexOf('peau')]
+  const formes = new Set<unknown>()
+  for (const e of vague) {
+    const peau = scene.children.find((c) => c.visible && Math.abs(c.position.x - e.x) < 1e-6)!.getObjectByProperty('isSkinnedMesh', true) as THREE.SkinnedMesh
+    const [rangs, couleur, ou, part] = ['uv2', 'color', 'skinIndex', 'skinWeight'].map((nom) => peau.geometry.getAttribute(nom)) as THREE.BufferAttribute[]
+    formes.add(peau.geometry)
+    const teintes = new Set(Array.from(peau.geometry.getIndex()!.array, (i) => rangs!.getY(i)))
+    expect([teintes.has(ORANGE), teintes.has(BAMBOU)], `n° ${e.id}`).toEqual([true, true])
+    const usure = Array.from({ length: ou!.count }, (_, i) => i).filter((i) => rangs!.getX(i) === PEAU && part!.getX(i) > 0.9 && /^main/.test(peau.skeleton.bones[ou!.getX(i)]!.name)).map((i) => couleur!.getX(i))
+    expect(usure.reduce((a, b) => a + b, 0) / usure.length, `n° ${e.id}`).toBeGreaterThan(0.25)
+  }
+  expect(formes.size).toBe(6)
 })
 
 test('une vague se lit comme une foule : deux goules qui se suivent n’ont ni la même silhouette ni les mêmes habits, et vingt-quatre passent avant qu’une apparence ne revienne', () => {
