@@ -1,5 +1,5 @@
 # Les scènes du quai de la grue et de la place du marché (#85). Le quai, choisi par le porteur (2026-12-27 : « Toutes les scenes me vont ») : le pot de peinture, les mailloches
-# au clou, quelqu'un dans la grue, la file d'attente, le coin des porteurs, l'amarre tranchée. Poses : quartier.py. Seuls les bancs de la place arrêtent le corps.
+# au clou, quelqu'un dans la grue, la file d'attente, le coin des porteurs, l'amarre tranchée. Poses : quartier.py. Seuls les bancs et les mailloches, sur la place, arrêtent le corps.
 # Ce qui date d'avant la crue pèse, était attaché, ou pend au-dessus de 1,1 m. Aucun corps, aucun objet d'enfant, aucune corde où grimper.
 import math
 from kit import Objet, Rep, V, bruit
@@ -114,6 +114,7 @@ def mailloches(d):
             mailloche(q.place(x, 0.022, 0.082, rz=3 * (bruit('ml', k) - 0.5)), pris[k])
         else:                                                # le bois frotté là où une autre pendait
             q.avec(teinte='sciage', usure=0.2, ton=0.62).rect((x - 0.018, -0.082, 0.0225), (x + 0.018, -0.082, 0.0225), (x - 0.018, 0.0, 0.0225))
+    o.volume((0, 0.93, 0.03), (1.2, 1.86, 0.32))
     return o
 
 
