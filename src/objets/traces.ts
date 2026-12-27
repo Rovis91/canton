@@ -9,18 +9,20 @@ import type { Trio } from './donnees.ts'
 export const NOMBRE_TRACES = 56
 /** Secondes avant qu'une tache ait disparu ; elle pâlit au dernier quart. */
 const VIE = 20
-/** Au-dessus de sa surface (m) : le modèle dessiné n'est pas tout à fait le volume simple. */
-const DECOLLE = 0.02
+/** Au-dessus de sa surface (m) : le modèle dessiné n'est pas tout à fait le volume simple. Un mur porte 3 cm d'enduit et un pied de granit de 5 cm. */
+const [DECOLLE, DECOLLE_MUR] = [0.02, 0.055]
 /** Plus petite, elle ne se verrait pas : un chant de planche, un bord de marche (m). */
 const RAYON_MIN = 0.08
 /** Les seules surfaces dont le volume simple est aussi ce qu'on voit : une tache sur un étal ou un feuillage flotterait. */
 const PORTEUSES = ['sol', 'dalle', 'marche', 'mur', 'estrade']
 /** Un mur plus court est un pilier, dessiné plus fin que son volume (m). */
 const LONGUEUR_MUR = 1.5
+/** Un mur plus épais est le pourtour du quartier : un volume plein, dessiné en galeries dont les portes sont en retrait (m). */
+const EPAISSEUR_MUR = 0.8
 
 /** Les pavés dessinés qui peuvent porter une tache. */
 // shortcut: ni pente ni pièce posée par le joueur : une tache y passe derrière ; à revoir si le porteur le remarque.
-export const surfaces = ({ dessin, paves }: Pick<Decor, 'dessin' | 'paves'>) => (dessin ?? paves).filter((p) => PORTEUSES.includes(p.type) && !p.pente && !p.penteNord && (p.type !== 'mur' || Math.max(p.taille[0], p.taille[2]) >= LONGUEUR_MUR))
+export const surfaces = ({ dessin, paves }: Pick<Decor, 'dessin' | 'paves'>) => (dessin ?? paves).filter((p) => PORTEUSES.includes(p.type) && !p.pente && !p.penteNord && (p.type !== 'mur' || (Math.max(p.taille[0], p.taille[2]) >= LONGUEUR_MUR && Math.min(p.taille[0], p.taille[2]) <= EPAISSEUR_MUR)))
 
 export interface Appui {
   centre: Trio
@@ -43,7 +45,7 @@ export function appui(paves: Pave[], origine: readonly number[], direction: read
   if (r < RAYON_MIN) return null
   const cote = Math.sign(ecart[axe]!)
   return {
-    centre: centre.map((c, i) => c + (i === axe ? cote * (taille[i]! / 2 + DECOLLE) : THREE.MathUtils.clamp(ecart[i]!, r - taille[i]! / 2, taille[i]! / 2 - r))) as Trio,
+    centre: centre.map((c, i) => c + (i === axe ? cote * (taille[i]! / 2 + (axe === 1 ? DECOLLE : DECOLLE_MUR)) : THREE.MathUtils.clamp(ecart[i]!, r - taille[i]! / 2, taille[i]! / 2 - r))) as Trio,
     normale: [0, 1, 2].map((i) => (i === axe ? cote : 0)) as Trio,
     rayon: r,
   }
@@ -61,7 +63,7 @@ export function creerTraces(scene: THREE.Object3D, jour: (p: THREE.Vector3) => n
       attribute vec4 trace; // naissance, graine, jour, rayon (0 : aucune)
       uniform float instant;
       varying vec2 q;
-      varying vec4 vTrace;
+      flat varying vec4 vTrace;
       varying float vAge;
       void main() {
         vTrace = trace;
@@ -72,7 +74,7 @@ export function creerTraces(scene: THREE.Object3D, jour: (p: THREE.Vector3) => n
       }`,
     fragmentShader: /* glsl */ `
       varying vec2 q;
-      varying vec4 vTrace;
+      flat varying vec4 vTrace;
       varying float vAge;
       ${ETALONNAGE}
       float h(float n) { return fract(sin(n * 12.9898 + vTrace.y * 78.233) * 43758.5453); }
@@ -94,7 +96,7 @@ export function creerTraces(scene: THREE.Object3D, jour: (p: THREE.Vector3) => n
         float rang = (q.x * 0.6 + q.y) * vTrace.w / 0.022, fin = fwidth(rang);
         float trait = mix(smoothstep(0.30, 0.30 + max(fin, 0.05), abs(fract(rang) - 0.5) * 2.0), 0.7, smoothstep(0.4, 0.9, fin));
         a *= mix(trait, 1.0, smoothstep(0.03, 0.12, -d));
-        a *= 0.92 * smoothstep(${VIE.toFixed(1)}, ${(VIE * 0.75).toFixed(1)}, vAge);
+        a *= 0.92 * (1.0 - smoothstep(${(VIE * 0.75).toFixed(1)}, ${VIE.toFixed(1)}, vAge));
         if (a < 0.01) discard;
         // Frais il est rouge, en séchant il brunit.
         gl_FragColor = vec4(etalonner(mix(vec3(0.150, 0.008, 0.007), vec3(0.060, 0.010, 0.007), smoothstep(0.0, 8.0, vAge)) * vTrace.z), a);

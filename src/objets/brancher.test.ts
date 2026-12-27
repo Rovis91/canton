@@ -218,7 +218,7 @@ test('les trous de balle partent avec le cassable qui les portait, les autres re
   expect(trous()).toBe(1)
 }, 60_000)
 
-test('un ennemi touché saigne : une tache par tir et non par plomb, un nombre borné, et une autre partie les efface', async () => {
+test('un ennemi touché saigne : une tache par ennemi et par tir, non par plomb, devant lui même d’un coup, un nombre borné, et une autre partie les efface', async () => {
   const { scene, monter } = await monde()
   const module = await monter()
   const { x, z } = XIGUAN.depart
@@ -228,8 +228,15 @@ test('un ennemi touché saigne : une tache par tir et non par plomb, un nombre b
     return Array.from({ length: trace.count }, (_, i) => trace.getW(i)).filter((rayon) => rayon > 0).length
   }
   montrer(module, depart, 1)
-  for (let i = 0; i < 8; i++) touche(1)
-  expect(taches()).toBe(1)
+  for (let i = 0; i < 8; i++) touche(1 + (i % 2))
+  expect(taches()).toBe(2)
+  // Un coup est dit au milieu du corps : le sang naît devant le plus gros torse (0,32 m), du côté du joueur.
+  const position = (scene.getObjectsByProperty('isPoints', true)[0] as THREE.Points).geometry.getAttribute('position')
+  const avant = Array.from({ length: position.count }, (_, i) => position.getZ(i))
+  module.evenement!({ type: 'touche', ennemi: 3, sorte: 'brute', zone: 'buste', point: [x, 1.2, z + 5], direction: [0, 0, 1], degats: 30, cause: 'coup' }, depart)
+  const nes = avant.map((_, i) => position.getZ(i)).filter((ici, i) => ici !== avant[i])
+  expect(nes.length).toBeGreaterThan(0)
+  expect(Math.max(...nes)).toBeLessThan(z + 5 - 0.35)
   for (let i = 0; i < 2 * NOMBRE_TRACES; i++) touche(i)
   expect(taches()).toBe(NOMBRE_TRACES)
   module.nouvellePartie!()

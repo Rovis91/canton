@@ -59,11 +59,12 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
         attribute vec2 lueur; // part de lumière propre ; 1 : bord franc, 2 : gerbe de traits
         uniform float instant, haut;
         varying vec4 vTeinte;
-        varying float vGraine, vAge;
+        flat varying float vGraine;
+        varying float vAge;
         varying vec2 vLueur;
         void main() {
           float age = instant - cours.x, k = age / cours.y;
-          vTeinte = teinte; vLueur = lueur; vGraine = cours.x * 91.7 + position.x * 13.0;
+          vTeinte = teinte; vLueur = lueur; vGraine = mod(cours.x * 91.7 + position.x * 13.0, 62.83); // bornée : après une heure de jeu, les traits perdraient leur finesse
           vAge = k;
           if (lueur.y < 0.5) vTeinte.a *= min(1.0, (1.0 - k) * 3.0) * (1.0 - k * (1.0 - step(10.0, cours.y)));
           // L'air freine : l'élan se perd, la chute reste.
@@ -74,7 +75,8 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
         }`,
       fragmentShader: /* glsl */ `
         varying vec4 vTeinte;
-        varying float vGraine, vAge;
+        flat varying float vGraine;
+        varying float vAge;
         varying vec2 vLueur;
         ${ETALONNAGE}
         void main() {
@@ -105,8 +107,8 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
   scene.add(points)
   const traces = creerTraces(scene, jour, temps)
   const porteuses = surfaces(decor)
-  /** Le dernier ennemi qui a taché, et quand : les plombs d'un même tir ne font qu'une tache. */
-  let tache = { ennemi: -1, instant: -1 }
+  /** Les ennemis qui ont taché à cette image : les plombs d'un même tir ne font qu'une tache par ennemi. */
+  const taches = { instant: -1, ennemis: new Set<number>() }
 
   let rang = 0
   const taille = new THREE.Vector2()
@@ -133,17 +135,20 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
       for (let i = 0; i < 2; i++) lancer(POUSSIERE, p, [vers.x + h(0.6), vers.y + 0.4 + h(0.5), vers.z + h(0.6)])
     },
     /** Une balle, un plomb ou un coup atteint un ennemi, quel qu'il soit : du sang jaillit, et retombe derrière lui. */
-    saigner({ ennemi, point: [x, y, z], direction: [dx, dy, dz], zone }: Extract<Evenement, { type: 'touche' }>) {
-      // Un peu vers le tireur : le point est au bord du corps, ou en son milieu pour un coup, et la giclée doit se voir devant.
-      const p: Trio = [x - dx * 0.12, y - dy * 0.12, z - dz * 0.12]
-      const premier = tache.ennemi !== ennemi || tache.instant !== temps.value
+    saigner({ ennemi, point: [x, y, z], direction: [dx, dy, dz], zone, cause }: Extract<Evenement, { type: 'touche' }>) {
+      // Vers le tireur, pour que la giclée se voie devant : une balle s'arrête au bord du corps, un coup est dit en son milieu.
+      const devant = cause === 'coup' ? 0.42 : 0.12
+      const p: Trio = [x - dx * devant, y - dy * devant, z - dz * devant]
+      if (taches.instant !== temps.value) taches.ennemis.clear()
+      taches.instant = temps.value
+      const premier = !taches.ennemis.has(ennemi)
+      taches.ennemis.add(ennemi)
       if (premier) lancer(GICLEE, p, [h(0.4), 0.5, h(0.4)], zone === 'tete' ? 1.4 : 1)
       for (let i = 0; i < (premier ? 7 : 3); i++) {
         const force = i % 3 ? 2.4 : -1.4 // une goutte sur trois revient vers le tireur
         lancer(GOUTTE, p, [dx * force + h(1.7), 1.4 + h(1.6), dz * force + h(1.7)], 0.6 + 0.8 * Math.random())
       }
       if (!premier) return
-      tache = { ennemi, instant: temps.value }
       const rayon = TACHE[0] + (TACHE[1] - TACHE[0]) * Math.random()
       const plat = Math.hypot(dx, dz) || 1
       const mur = appui(porteuses, [x, y, z], [dx / plat, 0, dz / plat], VERS_UN_MUR, rayon)

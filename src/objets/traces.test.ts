@@ -13,7 +13,7 @@ test('le sol sous un point, la face du mur devant lui, rien hors de portée', ()
   expect(dessous.centre[1]).toBeCloseTo(0.02)
   const devant = appui([sol, mur], [1, 1.2, 1], [0, 0, 1], 2.5, 0.5)!
   expect(devant.normale).toEqual([0, 0, -1])
-  expect(devant.centre[2]).toBeCloseTo(2.78)
+  expect(devant.centre[2]).toBeCloseTo(2.745, 3)
   expect(appui([sol, mur], [1, 1.2, 1], [0, 0, -1], 2.5, 0.5)).toBeNull()
 })
 
@@ -27,4 +27,9 @@ test('au bord, la tache rentre dans la face ; trop étroite, elle ne se pose pas
 test('le quartier : une tache trouve le sol du départ', () => {
   const { x, z, pieds = 0 } = XIGUAN.depart
   expect(appui(surfaces(XIGUAN), [x, pieds + 1.2, z], [0, -1, 0], 4, 0.5)!.centre[1]).toBeCloseTo(pieds + 0.02)
+})
+
+test('un mur porte une tache ; ni un pilier, ni les galeries du pourtour, où elle flotterait', () => {
+  const porte = (taille: Pave['taille']) => surfaces({ paves: [{ ...mur, taille }] }).length
+  expect([porte([4, 4, 0.42]), porte([0.42, 4, 4]), porte([1, 4, 1]), porte([4, 7.9, 1])]).toEqual([1, 1, 0, 0])
 })
