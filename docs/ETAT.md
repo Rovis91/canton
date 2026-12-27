@@ -63,7 +63,6 @@ En jeu :
 - Accroupi à l'étage, tout le quartier se dessine (`src/objets/vues.ts`) : rien ne manque à l'écran, l'image peut ralentir.
 - Une tourelle déplacée à chaque coup annoncé contre elle ne prend rien.
 - Pressée, la sprinteuse gagne un peu sur le joueur qui monte un escalier en courant.
-- Les affiches se devinent à peine dans les salles sombres : à reprendre au prochain calcul de lumière.
 - Au bord d'un toit, les restes d'une barricade dépassent au-dessus du vide.
 - Quelques corps poussés d'un étage restent accrochés au flanc d'un mur ; une brute soufflée pendant qu'elle arme son coup peut traverser le sol (très rare).
 
