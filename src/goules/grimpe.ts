@@ -19,7 +19,7 @@ export interface Prise {
   distance: number | null
 }
 
-/** Jusqu'où un mur est le sien (m) : ses mains y vont, son corps se rapproche d'autant. */
+/** Jusqu'où un mur est le sien (m) : il se tourne vers lui et s'en approche un peu (`RAPPROCHE`, brancher.ts). */
 const PORTEE = 1.2
 /** Plus vite que cela vers le bas (m/s), au-dessus de `VITESSE_GRIMPE` de src/partie/navigation.ts, il ne descend pas : il tombe. */
 const CHUTE = 3.5

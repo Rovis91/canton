@@ -151,7 +151,7 @@ interface Corps {
   /** Sa course à elle, et si elle va trop vite pour la garder (`presser`, les brutes seulement). */
   course: string
   pressee: boolean
-  /** Un grimpeur : le mur qu'il tient, et de combien on le dessine à côté de sa place dans la partie, pour que ses mains y touchent (m). */
+  /** Un grimpeur : le mur qu'il tient, et de combien on le dessine à côté de sa place dans la partie, vers ce mur (m). */
   escalade: Escalade
   decale: THREE.Vector3
   /** Faux : sa dernière touche se lit dans sa secousse seule. Au buste, elle se plie en plus sur le coup (le mouvement `touche`). */

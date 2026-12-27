@@ -8,7 +8,7 @@ from mathutils import Matrix, Quaternion, Vector
 
 TAU = 2 * math.pi
 IPS = 30
-MUR = .42  # le mur, devant lui, quand il grimpe : src/goules/brancher.ts l'y amène
+MUR = .42  # le mur, devant lui, quand il grimpe : src/goules/brancher.ts l'en approche, sans toujours l'y amener
 DUREES = dict(grimpe=14, tombe=16)
 AVANT, BAS, HAUT = Vector((0, -1, 0)), Vector((0, 0, -1)), Vector((0, 0, 1))
 
