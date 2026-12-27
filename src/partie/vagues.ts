@@ -11,7 +11,7 @@ import { enPas } from './pas.ts'
 export const PAS_INTERMEDE = enPas(45)
 const PAS_POUR_ECOURTER = enPas(0.5)
 
-export function creerVagues(etat: Etat, difficulte: Difficulte, entrees: Entree[], ennemis: Ennemis) {
+export function creerVagues(etat: Etat, difficulte: Difficulte, entrees: Entree[], ennemis: Ennemis, avecGong: boolean) {
   /** Les ennemis de la vague en cours qui ne sont pas encore apparus, dans l'ordre ; ses entrées ; le délai avant le suivant, en pas. */
   let attente: ReturnType<typeof composerVague>['ennemis'] = []
   let deLaVague: number[] = []
@@ -20,11 +20,12 @@ export function creerVagues(etat: Etat, difficulte: Difficulte, entrees: Entree[
   /** Pas depuis lesquels la touche qui écourte l'intermède est tenue. */
   let tenue = 0
   return {
-    /** Pendant l'intermède : son compte à rebours, qu'un coup de gong ou la commande tenue écourtent. Rend vrai au pas où la vague suivante commence. */
+    /** Pendant l'intermède : avec un gong, rien ne part avant qu'on le frappe et le compte à rebours reste plein ; sans gong, il descend. La commande tenue (essais) l'écourte. Rend vrai au pas où la vague suivante commence. */
     lancer(ecourter: boolean, gong = false): boolean {
       if (etat.moment !== 'intermede') return false
       tenue = ecourter ? tenue + 1 : 0
-      if (--etat.compteARebours > 0 && tenue < PAS_POUR_ECOURTER && !gong) return false
+      if (!avecGong) etat.compteARebours--
+      if (etat.compteARebours > 0 && tenue < PAS_POUR_ECOURTER && !gong) return false
       etat.moment = 'vague'
       etat.vague++
       etat.compteARebours = tenue = delai = 0

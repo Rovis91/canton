@@ -4,20 +4,17 @@ Sortie de `npm run carte` du 2026-12-26. Le panier est au pied de la grue, en (6
 
 ## De partout jusqu'au panier
 
-### Cassables debout, aucune barricade (le début d’une partie)
+### Cassables debout (le début d’une partie)
 
-- Tenu : 1811 endroits du plan où l'on marche, 0 sans chemin jusqu'au panier.
-- Tenu : le plus loin est (90,4 ; 46,3, étage), à 126 m de marche : 11,4 s au sprint, 20,9 s en marchant (seuil proposé : 15 s au sprint, le tiers de l'intermède de 45 s).
+- Tenu : 1923 endroits du plan où l'on marche, 0 sans chemin jusqu'au panier.
+- Tenu : le plus loin est (90,4 ; 46,3, étage), à 126 m de marche : 11,5 s au sprint, 21,0 s en marchant (seuil proposé : 15 s au sprint).
+- Tenu : 0 endroit sans chemin jusqu'au gong, en (55,0 ; 84,8).
 
-### Cassables debout, les quatre barricades posées
+### Tout cassé
 
-- Tenu : 1794 endroits du plan où l'on marche, 0 sans chemin jusqu'au panier.
-- Tenu : le plus loin est (90,4 ; 46,3, étage), à 126 m de marche : 11,4 s au sprint, 20,9 s en marchant (seuil proposé : 15 s au sprint, le tiers de l'intermède de 45 s).
-
-### Tout cassé, aucune barricade
-
-- Tenu : 1838 endroits du plan où l'on marche, 0 sans chemin jusqu'au panier.
-- Tenu : le plus loin est (90,4 ; 46,3, étage), à 125 m de marche : 11,4 s au sprint, 20,9 s en marchant (seuil proposé : 15 s au sprint, le tiers de l'intermède de 45 s).
+- Tenu : 1950 endroits du plan où l'on marche, 0 sans chemin jusqu'au panier.
+- Tenu : le plus loin est (90,4 ; 46,3, étage), à 126 m de marche : 11,5 s au sprint, 21,0 s en marchant (seuil proposé : 15 s au sprint).
+- Tenu : 0 endroit sans chemin jusqu'au gong, en (55,0 ; 84,8).
 
 ## Deux chemins jusqu'au panier
 

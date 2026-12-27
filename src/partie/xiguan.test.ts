@@ -290,7 +290,7 @@ test('une partie s’ouvre dans le quartier avec chaque préréglage, et la prem
   for (const difficulte of Object.values(DECORS.xiguan.difficultes)) {
     const partie = await creerPartie({ decor: XIGUAN, difficulte })
     let vieMin = partie.etat.vie
-    for (let pas = 0; pas < 90 / PAS && partie.etat.vie === vieMin; pas++) partie.avancer(COMMANDES_NEUTRES)
+    for (let pas = 0; pas < 90 / PAS && partie.etat.vie === vieMin; pas++) partie.avancer({ ...COMMANDES_NEUTRES, ecourter: pas < 60 })
     expect(partie.etat.vague, difficulte.nom).toBe(1)
     expect(partie.etat.vie, `${difficulte.nom} : un ennemi a frappé le joueur immobile`).toBeLessThan(vieMin)
     partie.liberer()

@@ -3,7 +3,7 @@
 // régénère par `npm run carte -- --sortie docs/recherche/mesures-carte-e4.md`. Trois mesures, sur le maillage de navigation, qui est le sol où l'on marche :
 // - de partout : chaque endroit du plan où l'on marche a un chemin jusqu'au panier, barricades posées et cassables debout compris ;
 // - deux chemins : chaque liaison du plan (porte, escalier, pont) fermée seule, chaque zone garde un chemin jusqu'au panier ;
-// - le trajet : du point le plus éloigné jusqu'au panier, au sprint, dans le temps que laisse l'intermède.
+// - le trajet : du point le plus éloigné jusqu'au panier, au sprint, en quinze secondes au plus. Le gong aussi se rejoint de partout.
 // shortcut: C35 (passages sans issue de côté), C36 (repères en vue) et C37 (abris) de la spec ne sont pas mesurés ici ; les
 // abris l'ont été à la main par les relectures du ticket #47. À ajouter si le porteur demande la mesure complète.
 import { writeFileSync } from 'node:fs'
@@ -11,18 +11,15 @@ import { parseArgs } from 'node:util'
 import { endroit, type Boite, type Decor } from '../src/partie/decor.ts'
 import { DEPLACEMENT } from '../src/partie/deplacement.ts'
 import { RAYON_LARGE, creerNavigation, type Navigation, type Point } from '../src/partie/navigation.ts'
-import { PAS_INTERMEDE } from '../src/partie/vagues.ts'
-import { PAS } from '../src/partie/pas.ts'
 import { PLAN, XIGUAN, retoucher } from '../src/partie/xiguan.ts'
 
 const ETAGE = 4.5
 const carre = XIGUAN.pointsDAchat!.panier!
 const PANIER: Point = { x: (carre.x[0] + carre.x[1]) / 2, y: carre.niveau, z: (carre.z[0] + carre.z[1]) / 2 }
-/**
- * Le seuil du trajet, proposé au porteur (cahier v0.12 § 6 : « se tire des 45 s de l'intermède ») : du point le plus éloigné,
- * l'aller au sprint tient dans le tiers de l'intermède. Il reste un tiers pour commander et un tiers pour revenir.
- */
-const SEUIL_TRAJET = (PAS_INTERMEDE * PAS) / 3
+const [gongX, , gongZ] = XIGUAN.gong!.centre
+const GONG: Point = { x: gongX, y: 0, z: gongZ - 1.2 }
+/** Du point le plus éloigné, l'aller au sprint, en secondes. Il se tirait des 45 s de l'intermède, qui n'a plus de fin (#84). */
+const SEUIL_TRAJET = 15
 
 const lignes: string[] = []
 const dire = (texte: string) => {
@@ -70,8 +67,10 @@ dire(`Sortie de \`npm run carte\` du ${new Date().toISOString().slice(0, 10)}. L
     seuil(coupes.length === 0, `${sols.length} endroits du plan où l'on marche, ${coupes.length} sans chemin jusqu'au panier${coupes.length ? ` : ${coupes.slice(0, 8).map((t) => ou(t.p)).join(', ')}` : ''}.`)
     seuil(
       secondes <= SEUIL_TRAJET,
-      `le plus loin est ${ou(loin.p)}, à ${virgule(loin.longueur!, 0)} m de marche : ${virgule(secondes)} s au sprint, ${virgule(loin.longueur! / DEPLACEMENT.marche)} s en marchant (seuil proposé : ${virgule(SEUIL_TRAJET, 0)} s au sprint, le tiers de l'intermède de ${virgule(PAS_INTERMEDE * PAS, 0)} s).\n`,
+      `le plus loin est ${ou(loin.p)}, à ${virgule(loin.longueur!, 0)} m de marche : ${virgule(secondes)} s au sprint, ${virgule(loin.longueur! / DEPLACEMENT.marche)} s en marchant (seuil proposé : ${virgule(SEUIL_TRAJET, 0)} s au sprint).`,
     )
+    const sansGong = sols.filter((p) => navigation.chemin(p, GONG) === null)
+    seuil(sansGong.length === 0, `${sansGong.length} endroit sans chemin jusqu'au gong, en ${ou(GONG)}${sansGong.length ? ` : ${sansGong.slice(0, 8).map(ou).join(', ')}` : ''}.\n`)
   }
   navigation.liberer()
 }
