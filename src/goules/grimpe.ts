@@ -3,13 +3,14 @@
 import { auPlusPres, type Volume } from '../partie/decor.ts'
 import { PAS } from '../partie/pas.ts'
 
-/** Ce qu'on retient d'un grimpeur d'une image à l'autre : le mur qu'il tient, de quel côté il est (unitaire, au sol), et s'il en est tombé. */
+/** Ce qu'on retient d'un grimpeur d'une image à l'autre : le mur qu'il tient, de quel côté il est (unitaire, au sol), s'il en a trouvé un, et s'il en est tombé. */
 export interface Escalade {
   mur: Volume | null
   vers: [x: number, z: number]
+  trouve: boolean
   tombe: boolean
 }
-export const escalade = (): Escalade => ({ mur: null, vers: [0, 1], tombe: false })
+export const escalade = (): Escalade => ({ mur: null, vers: [0, 1], trouve: false, tombe: false })
 export interface Prise {
   nom: 'grimpe' | 'tombe'
   /** Vers le haut, positif ; vers le bas, négatif (m/s). */
@@ -40,6 +41,6 @@ export function grimper(e: Escalade, [x, y, z]: [number, number, number], [dx, d
     return enFace && loin < PORTEE && loin > 1e-3 ? { mur, loin, vers: [(px - x) / loin, (pz - z) / loin] as [number, number] } : null
   }
   const tenu = (e.mur && tenir(e.mur)) ?? volumes.reduce<ReturnType<typeof tenir>>((pres, mur) => { const la = tenir(mur); return la && la.loin < (pres?.loin ?? Infinity) ? la : pres }, null)
-  if (tenu) Object.assign(e, { mur: tenu.mur, vers: tenu.vers })
+  if (tenu) Object.assign(e, { mur: tenu.mur, vers: tenu.vers, trouve: true })
   return { nom: 'grimpe', vitesse, distance: tenu?.loin ?? null }
 }

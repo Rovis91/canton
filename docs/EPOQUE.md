@@ -258,23 +258,24 @@ Un tour à pédale est attesté pour la taille du jade [C8], pas pour le cuivre 
 
 ### Les vêtements des habitants (les goules)
 
-Les goules sont les habitants d'avant, habillés comme ce matin-là. Quarante ans : le tissu est en lambeaux, déteint, pris dans les plaques.
+Les goules sont les habitants d'avant, habillés comme ce matin-là ; le tissu est en lambeaux, déteint, pris dans les plaques.
 
 | Quoi | Qui | Temps | Pourquoi | Src |
 |---|---|---|---|---|
-| Chemise et pantalon larges de coton sombre, boutonnés devant | les hommes ; la goule de base ; sans manches, l'échafaudeur | avant | l'habit courant. Couleurs et pantalon sans poche : non lus à la source | C10, ° |
+| Chemise et pantalon larges de coton sombre, boutonnés devant | les hommes ; la goule de base ; sans manches, l'échafaudeur | avant | l'habit courant. Couleurs (bleu, gris, noir) et pantalon sans poche : non lus à la source | C10, ° |
 | Chemise de femme fermée sur le côté | les femmes ; la sprinteuse | avant | l'habit de femme | C10 |
 | Toile sombre et raide teinte au jus d'igname | beaucoup d'habitants du delta, dont les porteurs du quai `°` ; la brute | avant | elle ne craint ni l'eau ni la sueur et ne colle pas à la peau | C10 |
 | Tablier de toile | gens du marché ; la goule de base | avant | `HISTOIRE.md` ; non trouvé | ° |
 | Chapeau de bambou tressé | gens du marché et du poisson | avant | soleil et pluie ; porté jusque dans les années 80. Forme non lue à la source | C10, ° |
-| Socques de bois, chaussures de toile, sandales de paille, pieds nus | tout le monde | avant | la chaussure ordinaire ; la sandale de paille n'a pas été trouvée | C10, C11, ° |
+| Socques de bois, chaussures de toile, sandales de paille, pieds nus | tout le monde | avant | la sandale de paille n'a pas été trouvée | C10, C11, ° |
 | Chaussure de toile verte à semelle de caoutchouc | miliciens, porteurs | avant (1949-59) | la chaussure de l'armée depuis le début des années 50 | C13 |
 | Coussin d'épaule, corde à la taille, gilet rembourré | porteurs du quai ; un gilet et une corde pendus haut au mur de l'entrepôt ; la brute | avant | porter à la perche ; `HISTOIRE.md` en fait aussi l'armure envoyée d'en face | ° |
+| Lames de bambou à lier, corde | l'échafaudeur | avant | son métier | prop. |
 | Veste à cinq boutons et poches à rabat, grise ou bleue | les employés des bureaux : rares | avant (1949-59) | l'habit de fonction | C11 |
 | Tenue de policier : veste blanche, pantalon bleu foncé, casquette plate blanche | un ou deux, au poste | avant (1949-59), modèle de 1955 | sans insigne dans le jeu | C12 |
 | Chiffon orange noué | sur chaque goule | après | noué par les leurs ; la peinture l'a raidi et conservé | prop. |
 
-Non trouvé : la coiffure, l'habit des enfants, le porte-bébé, la tenue des miliciens. Non recherché : l'uniforme de l'armée. Aucune goule ne porte le costume d'un groupe particulier (gens des bateaux, minorité) : ce sont des gens du marché, une coursière, un porteur, un monteur.
+Non trouvé : la coiffure, l'habit des enfants, le porte-bébé, la tenue des miliciens. Non recherché : l'uniforme de l'armée. Aucune goule ne porte le costume d'un groupe particulier (gens des bateaux, minorité).
 
 ### Les armes
 

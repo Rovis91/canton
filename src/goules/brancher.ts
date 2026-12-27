@@ -43,8 +43,8 @@ const [PORTEE_AU_SOL, PORTEE_PAR_METRE] = [6, 2]
 const ELAN = 6
 /** Au-delà de cette vitesse (m/s), quand la partie presse les dernières, une brute prend une course de goule ; en deçà de l'autre, elle retrouve la sienne, dont les petits pas s'emballeraient. */
 const [PRESSEE, CALMEE] = [3.3, 3]
-/** De combien un grimpeur se dessine plus près du mur, ou plus loin, que là où la partie le met (m) : plus, une balle passerait à côté de ce qu'on voit. */
-const [RECULE, RAPPROCHE] = [-0.15, 0.45]
+/** De combien un grimpeur se dessine plus près du mur, ou plus loin, que là où la partie le met (m) : plus, son tronc sortirait de ce que les balles touchent (`MESURES`), quitte à ce que ses mains n'atteignent pas un mur éloigné. */
+const [RECULE, RAPPROCHE] = [-0.15, 0.12]
 
 /**
  * Les mouvements où chaque ennemi puise, par geste : le corps dont ils viennent, puis leur nom dans son fichier. Il tire ses allures en
@@ -541,9 +541,10 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         const auMur = ennemi.passage === 'grimpe' && d ? grimper(corps.escalade, [x, y, z], [ennemi.x - a.x, ennemi.pieds - a.pieds, ennemi.z - a.z], ennemi.touche, volumes(etat)) : null
         if (!ennemi.passage) corps.escalade = escalade()
         const [versX, versZ] = corps.escalade.vers
-        if (auMur) geste = { nom: auMur.nom, cadence: auMur.nom === 'tombe' ? 1 : auMur.vitesse / (vitesses.get('echafaudeur/grimpe')! * corps.forme.repos.jambe * corps.individu.taille), jambes: null, presse: true, cap: Math.atan2(versX, versZ) }
+        if (auMur) geste = { nom: auMur.nom, cadence: auMur.nom === 'tombe' ? 1 : auMur.vitesse / (vitesses.get('echafaudeur/grimpe')! * corps.forme.repos.jambe * corps.individu.taille), jambes: null, presse: true, cap: corps.escalade.trouve ? Math.atan2(versX, versZ) : null }
         const approche = auMur && auMur.distance !== null ? Math.min(RAPPROCHE, Math.max(RECULE, auMur.distance - corps.forme.mur * corps.individu.taille)) : 0
         corps.decale.lerp(vecteur.set(versX * approche, 0, versZ * approche), 1 - Math.exp(-10 * ecoule))
+        corps.racine.position.set(x, y, z).add(corps.decale)
         corps.ombre.visible = !auMur
         const cible = geste.cap === 'joueur' || !d ? Math.atan2(etat.joueur.x - ennemi.x, etat.joueur.z - ennemi.z) : (geste.cap ?? corps.cap)
         const ecart = Math.atan2(Math.sin(cible - corps.cap), Math.cos(cible - corps.cap))

@@ -16,7 +16,9 @@ test('il tient le mur le plus proche, tourné vers lui, et le garde tant qu’il
 })
 
 test('sans mur à hauteur de ses mains, il grimpe où il est ; sur la crête, il court', () => {
-  expect(grimper(escalade(), [0, 4.2, 0], monte, false, [MUR])).toMatchObject({ nom: 'grimpe', distance: null })
+  const e = escalade()
+  expect(grimper(e, [0, 4.2, 0], monte, false, [MUR])).toMatchObject({ nom: 'grimpe', distance: null })
+  expect(e.trouve).toBe(false) // il garde son cap
   expect(grimper(escalade(), [0, 4, 0], [0.05, 0, 0], false, [MUR])).toBeNull()
 })
 

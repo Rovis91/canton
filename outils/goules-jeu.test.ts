@@ -483,10 +483,10 @@ function bouger(e: ReturnType<typeof echafaudeur>, vitesse: number, evenements: 
   module.image({ avant, etat: { joueur, arme: { portees: [{ nom: arme }], enMain: 0 }, ennemis: [e], evenements, emplacements: [], bidons: [] }, part: 1, ecoule: IMAGE, mains: true })
 }
 
-test.each([0.37, 0.67, 0.85])('au mur, à %s m de lui, l’échafaudeur y pose les mains et les pieds, sans y entrer, et sa tête à toucher reste où la partie la mesure', (ecart) => {
+test.each([0.37, 0.5, 0.67, 0.85])('au mur, à %s m de lui, l’échafaudeur y pose les mains et les pieds s’il est à portée, sans y entrer ; ce qu’on voit de lui, tête et tronc, est ce qu’une balle touche', (ecart) => {
   rejouer(() => {
     const e = grimpeur(ecart)
-    const [membres, tout] = [sommets(e, /^(main|pied)/), sommets(e, /./)]
+    const [membres, tout, tronc] = [sommets(e, /^(main|pied)/), sommets(e, /./), sommets(e, /^(bassin|ventre|poitrine)/)]
     let [touche, entre] = [-Infinity, -Infinity]
     for (let k = 0; k < 28; k++) {
       bouger(e, 2.8)
@@ -495,8 +495,10 @@ test.each([0.37, 0.67, 0.85])('au mur, à %s m de lui, l’échafaudeur y pose l
       const crane = sommets(e, /^tete/)()
       const milieu = crane.reduce((s, q) => s.add(q), new THREE.Vector3()).divideScalar(crane.length)
       expect(new THREE.Vector3(...module.tetes().get(1)!.ecart).distanceTo(milieu)).toBeLessThan(0.12)
+      const places = tronc()
+      expect(places.filter((q) => Math.hypot(q.x, q.z) > MESURES.echafaudeur.corps).length / places.length, 'tronc hors de portée des balles').toBeLessThan(0.1)
     }
-    expect(touche).toBeGreaterThan(ecart - 0.06)
+    if (ecart <= 0.5) expect(touche).toBeGreaterThan(ecart - 0.06)
     expect(entre).toBeLessThan(ecart + 0.09)
   })
 })
