@@ -4,6 +4,7 @@ import { creerInterface, type Reglages } from '../interface/interface.ts'
 import { NOMS } from '../interface/textes.ts'
 import type { Article } from '../partie/achats.ts'
 import { DECORS, DECOR_DU_JEU } from '../partie/decors.ts'
+import { atteintVolume } from '../partie/corpsACorps.ts'
 import type { NomDifficulte } from '../partie/difficulte.ts'
 import { COMMANDES_NEUTRES, PAS, creerPartie, type Etat, type Partie } from '../partie/partie.ts'
 import type { RefusDePose, SorteDePiece } from '../partie/pose.ts'
@@ -160,7 +161,6 @@ const diagnostic = {
   get journaux() { return journaux },
   get modules() { return { branches: modules, echecs } },
   get ouverture() { return ouverture },
-  get tyrolienne() { return affichage.tyrolienne },
   robot,
 }
 Object.assign(globalThis, { canton: diagnostic })
@@ -421,7 +421,8 @@ function afficherEtat(etat = partie.etat) {
   const apres = apercu && !apercu.deplace && kitSuivant(apercu.sorte, portes())
   const phrase = apercu
     ? apercu.refus ? REFUS_DE_POSE[apercu.refus] : `Clic : poser ${PIECES[apercu.sorte].nom} — molette : tourner — B : ${apres ? PIECES[apres].nom : apercu.deplace ? 'la laisser où elle est' : 'ranger'}`
-    : demontage?.sorte === 'tourelle' ? 'X : changer la tourelle de place' : demontage ? (demontage.geste > 0 ? 'Démontage…' : `X tenue : démonter ${PIECES[demontage.sorte].nom}, sans récupérer le kit`) : ''
+    : demontage?.sorte === 'tourelle' ? 'X : changer la tourelle de place' : demontage ? (demontage.geste > 0 ? 'Démontage…' : `X tenue : démonter ${PIECES[demontage.sorte].nom}, sans récupérer le kit`)
+    : etat.moment === 'intermede' && decor.gong && atteintVolume(etat.joueur, vue.lacet, decor.gong, DIFFICULTES[reglages.difficulte].corpsACorps.portee) ? 'F : frapper' : ''
   ihm.image(etat, { message: pas < message.fin ? message.texte : '', invite: phrase, recit: remarque }, joue)
 }
 
@@ -433,7 +434,6 @@ function image(instant: number) {
   const delta = Math.min(horloge.getDelta(), 0.1)
   affichage.montrerArme(mesure !== null || (mort === null && ouverture === null && enPose === null && !affichage.coupEnCours()))
   const enDescente = !mesure && ouverture?.etape === 'cable'
-  affichage.montrerTyrolienne(enDescente, enDescente && ouverture!.depuis < DUREES.glisse)
   if (mesure) {
     // Lancée depuis l'écran de fin, elle se regarde sans le noir de la mort.
     element('noir').style.opacity = '0'
