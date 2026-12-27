@@ -1,6 +1,18 @@
 # État du projet
 
-Mis à jour le 2026-12-26.
+Mis à jour le 2026-12-27.
+
+## Tout est sur `main` (2026-12-27, vers 10 h)
+
+Ordre du porteur, mot pour mot : « Arrête de faire des tests. Merge tout sur une seule branche, sur main, que je teste avec toutes les fonctionnalités, tous les changements qui ont été faits. Et là, s'il y aura des changements à faire, on fera des tests, etc. Mais arrête de faire des tests en boucle. […] Mets tout sur main. Point final. »
+
+- `main` = `v1` = `de6bc31`, poussée, en avance rapide depuis `e0d81a6` (rien de réécrit). Rien n'est publié : la mise en ligne ne se lance qu'à la main.
+- Elle contient tout ce qui était relu : quartier refabriqué et ses neuf scènes, gong sur la place, brute, sprinteuse, tourelle, mort, accueil gravé, commande en sections, sons, haut-parleurs (souffle seul, sans musique), et la vague 8 ralentie en normal (0,9 s entre deux arrivées au lieu de 0,6), entrée sur cet ordre sans oui séparé du porteur : une ligne à défaire s'il n'en veut pas.
+- Séries de robots et mesures arrêtées (#78). Ne relancer aucun test en série sans demande du porteur : il joue d'abord, les corrections viendront de ses retours.
+- Dernière vérification complète par la session mère : `0f2d86c` (964 essais, robot jusqu'à la victoire). `de6bc31` : 976 essais verts chez l'assemblage, construite ici, pas rejouée par un robot.
+- Hors de `main`, en attente d'un mot du porteur : le nettoyage des documents (`claude/nettoyage-docs-533c30`, change `CLAUDE.md`), la version du gong à garder (`gong-place.ogg`, chez le son), l'album des haut-parleurs (source et licence). Jamais mesurée : la fluidité avec le nouveau décor.
+- Lanceur : `Lancer Canton.cmd` à la racine du dépôt principal, jeu construit sur `de6bc31`.
+- Notes détaillées de la session mère du 27 (contrôles tête par tête, mesures d'équilibrage) : `etat-session-mere-27-dec.diff` dans les notes partagées.
 
 ## Retours du porteur sur la V1 (2026-12-26)
 
