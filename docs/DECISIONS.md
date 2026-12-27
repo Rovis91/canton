@@ -14,7 +14,7 @@ Les choix encore valables, par sujet, avec leur raison. Une décision remplacée
 | 2026-12-24 | Devant une construction, l'ennemi compare le temps du détour au temps de destruction et prend le plus court | Son plan V3, « Règle d'IA à prototyper » ; remplace la règle qui faisait casser même quand un détour existait |
 | 2026-12-24 | Un ennemi ne frappe pas à travers une barricade debout ; le joueur, lui, tire à travers | Sa réponse à l'ouverture de E2 |
 | 2026-12-24 | Les ennemis barrent le passage du joueur, qui ne monte pas dessus | « Oui ». Écartés : monter dessus, les traverser |
-| 2026-12-25 | La barricade reste cassable, en cinq fois plus solide qu'à la première livraison ; trois états, intacte, abîmée, détruite | « tiennent 3 secondes » ; « Cassable, plus solide » |
+| 2026-12-25 | La barricade reste cassable ; trois états, intacte, abîmée, détruite | « Cassable, plus solide » |
 | 2026-12-25 | Réserves de munitions doublées | « il faudrait au moins les doubler » |
 | 2026-12-25 | Le joueur porte toutes les armes qu'il a achetées. Lecture de l'auteur : un achat de munitions les sert toutes | « On doit pouvoir avoir plusieurs armes sur nous » |
 | 2026-12-25 | Un ennemi n'apparaît pas à une entrée que le joueur voit ; s'il les voit toutes, la plus éloignée sert (lecture de l'auteur) | « les ennemis ne devraient pas apparaître si la zone d'apparition est dans la vision du joueur » |
@@ -49,6 +49,7 @@ Les choix encore valables, par sujet, avec leur raison. Une décision remplacée
 | 2026-12-27 | Vagues refaites : goules seules aux vagues 1 à 3, sprinteuses dès la 4, brutes dès la 7, quelques ennemis de plus par vague. Sans série de robots : sa partie juge | « les 3 premières vagues, avoir que des normaux, et ensuite avoir les brutes qu'à partir de la 6e ou 8e » ; il a « l'impression que la quantité d'ennemis double à toutes les vagues » |
 | 2026-12-27 | Douze arrivées de goules au lieu de sept ; les premières vagues viennent encore d'un seul côté (endroits choisis par l'auteur) | « Ajoute plus de zones d'apparitons pour les goules » |
 | 2026-12-27 | Barricades, murs et tourelles se posent, se démontent et se déplacent à tout moment, pendant une vague aussi | « Je vois pas pourquoi on pourrait pas poser pendant une vague » |
+| 2026-12-27 | Barricades dix fois plus solides. Murs quasi indestructibles, sauf pour les ennemis qu'il choisira ; d'ici là, la brute | « Ajoute 10 fois plus de vie aux barricades. Et pour les murs, fais-les quasi indestructibles, sauf pour certains types d'ennemis qu'on définira plus tard » |
 
 ## La carte
 
@@ -169,6 +170,7 @@ Tout est réversible. Une ligne sort quand il l'accepte (elle passe plus haut) o
 | Fin de vague | Les trois derniers ennemis courent plus vite : sinon on attendait le dernier trop longtemps | `src/partie/ennemis.ts`, `DERNIERS`, `HATE` |
 | Armes | Dégâts, cadence, réserve et recharge du pistolet et du fusil de chasse, choisis pour garder la puissance d'avant | `src/partie/arme.ts`, `ARMES` |
 | Pose libre | Sol plat seulement ; kits par commande et pièces debout limités ; une goule arrêtée cinq secondes casse la pièce la plus proche d'elle, pour qu'aucune place ne soit intouchable | `src/partie/pose.ts`, `src/partie/achats.ts` |
+| Enclos fermé | La goule et la sprinteuse cassent d'abord la barricade qui le ferme, même de l'autre côté ; un mur seulement s'il n'y a que des murs, et il finit par céder : aucune vague ne reste bloquée sans fin | `src/partie/ennemis.ts`, `contreUnMur` |
 | Suite de la V1 | Kit perdu au démontage ; les balles de la tourelle ne comptent pas double à la tête ; règle du détour gardée pour la goule et la sprinteuse ; sprinteuse à partir de la vague 4 ; la mesure d'« une fois sur deux » | cahier § 4 et § 6, spec #68 |
 | Haut-parleurs | Leur nombre et leurs places, celui de la place laissé muet ; un tirage par partie ; ils n'attirent pas les goules | `HISTOIRE.md`, « Les objets de l'atome » ; cahier § 5 |
 | Objets | Ils arrêtent comme un bloc droit à leur taille, même posés de biais | `src/partie/xiguan.ts`, `OBJETS` |

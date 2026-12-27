@@ -2,7 +2,7 @@
 // pose, l'invite, les gestes de pose, de réparation et de démontage, les coups reçus. La partie l'appelle à chaque pas et garde l'argent et le journal.
 import { MEME_NIVEAU, distanceAuRayon, distanceAuVolume, type SorteDeCassable, type Volume } from './decor.ts'
 import type { Difficulte } from './difficulte.ts'
-import { PAS_MARQUE, type Ennemis } from './ennemis.ts'
+import { PAS_MARQUE, coupSur, type Ennemis } from './ennemis.ts'
 import type { Navigation } from './navigation.ts'
 import type { Etat, Invite } from './partie.ts'
 import { POSEES_AU_PLUS, type Apercu } from './pose.ts'
@@ -170,7 +170,7 @@ export function creerConstruction(
     dresserLePlan() {
       if (!perime) return
       const debout = emplacements.filter((_, rang) => etat.emplacements[rang]!.posee && etat.emplacements[rang]!.solidite > 0)
-      navigation.refaire(Object.fromEntries(debout))
+      navigation.refaire(Object.fromEntries(debout), etat.emplacements.filter((e) => e.sorte === 'mur').map((e) => e.nom))
       auPlan = new Set(debout.map(([nom]) => nom))
       perime = false
     },
@@ -200,15 +200,16 @@ export function creerConstruction(
       return construit
     },
     /**
-     * Les coups des ennemis du pas : chacun retire à la barricade les dégâts de son type ; à zéro elle tombe, et les coups
+     * Les coups des ennemis du pas : chacun retire à la barricade les dégâts de son type, à un mur une part seulement (`contreUnMur`) ; à zéro elle tombe, et les coups
      * suivants du pas sont perdus. Rend les emplacements dont la barricade vient de tomber.
      */
     frapper(frappes: ReturnType<Ennemis['avancer']>['frappes']): string[] {
       const tombees: string[] = []
       for (const [rang, e] of etat.emplacements.entries()) e.touche = --marques[rang]! > 0
       for (const { ennemi, type, barricade } of frappes) {
-        if (!etat.emplacements.some((e) => e.nom === barricade && e.solidite > 0)) continue
-        const { degats } = difficulte.ennemis[type]
+        const piece = etat.emplacements.find((e) => e.nom === barricade && e.solidite > 0)
+        if (!piece) continue
+        const degats = coupSur(piece.sorte, type, difficulte.ennemis[type].degats)
         etat.evenements.push({ type: 'frappe', emplacement: barricade, ennemi, degats })
         if (abimer(barricade, degats)) tombees.push(barricade)
       }
