@@ -11,5 +11,5 @@ Relues avec le porteur à chaque fin d'étape. Une idée acceptée passe au cahi
 | 2026-12-25 | À la mort, l'écran montre l'autre rive, ses fumées toujours là ; les entailles d'un pilier comptent les vagues des parties passées | Auteur de l'histoire |
 | 2026-12-26 | Suites de l'atome : un claquoir de poche, qui avertit le joueur ; une machine de portage du port | Auteur de l'histoire |
 | 2026-12-26 | Deux modes : « un mode un peu arcade avec un nombre de séries absolument illimité et un mode histoire où il y a un boss sur chaque zone et ensuite on passe à la zone suivante » ; la quinzième vague ouvrirait une autre zone. Synopsis, zones, groupes et boss : `HISTOIRE.md`, « Plus tard : le monde au-delà du quartier ». Touche « d'autres cartes », hors périmètre au cahier § 4 | Porteur, « à terme ». La spec vient de `canton-univers` ; rien à coder avant |
-| 2026-12-27 | **Explosions, démembrements** : effets d'explosion, membres arrachés. | Porteur, après sa partie sur main |
+| 2026-12-27 | **Démembrements** : membres arrachés. | Porteur, après sa partie sur main |
 | 2026-12-27 | **Les ennemis sautent des étages** plutôt que de redescendre par les escaliers. | Porteur, après sa partie sur main |
