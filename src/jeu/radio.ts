@@ -9,6 +9,8 @@ const PATIENCE = 20
 const CADENCE = 16_000
 /** Le souffle s'efface sous la musique, ou revient, en trois fois ces secondes. */
 const FONDU = 0.3
+/** Secondes pour monter ou descendre quand on coupe au milieu d’une onde : un arrêt net claquerait. */
+const ADOUCI = 0.05
 
 /** Dans l'ordre des noms. Le dossier est ignoré par git tant que les droits ne sont pas inscrits dans `docs/SONS.md`. */
 const MORCEAUX = Object.values(import.meta.glob<string>('../../radio/*.ogg', { query: '?url', import: 'default', eager: true }))
@@ -28,7 +30,8 @@ interface Options {
 }
 
 export function creerRadio(contexte: BaseAudioContext, { souffle, morceaux = MORCEAUX, charger = telecharger, hasard = Math.random }: Options = {}) {
-  const sortie = new GainNode(contexte)
+  // Un fichier stéréo resterait à deux canaux : on le mélange ici.
+  const sortie = new GainNode(contexte, { channelCount: 1, channelCountMode: 'explicit' })
   const fond = new GainNode(contexte)
   fond.connect(sortie)
   if (souffle) {
@@ -40,7 +43,7 @@ export function creerRadio(contexte: BaseAudioContext, { souffle, morceaux = MOR
   /** Le prochain morceau à demander, où y entrer (part de sa durée), quand finit le dernier posé, et quand on peut redemander. */
   const tirer = () => ({ rang: Math.floor(hasard() * morceaux.length), part: hasard(), fin: 0, enCharge: false, essai: 0 })
   let lecture = tirer()
-  let sources: AudioBufferSourceNode[] = []
+  let posees: { source: AudioBufferSourceNode; volume: GainNode }[] = []
 
   function poser(tampon: AudioBuffer) {
     const debut = lecture.part * tampon.duration
@@ -48,12 +51,19 @@ export function creerRadio(contexte: BaseAudioContext, { souffle, morceaux = MOR
     lecture.part = 0
     lecture.fin = quand + tampon.duration - debut
     const source = new AudioBufferSourceNode(contexte, { buffer: tampon })
-    source.connect(sortie)
+    const volume = new GainNode(contexte)
+    // Entre deux morceaux, rien à adoucir : ils sont coupés aux silences.
+    if (debut > 0) {
+      volume.gain.setValueAtTime(0, quand)
+      volume.gain.linearRampToValueAtTime(1, quand + ADOUCI)
+    }
+    source.connect(volume).connect(sortie)
     source.start(quand, debut)
-    sources.push(source)
+    posees.push({ source, volume })
     source.onended = () => {
-      sources = sources.filter((s) => s !== source)
-      if (!sources.length) fond.gain.setTargetAtTime(1, contexte.currentTime, FONDU)
+      volume.disconnect()
+      posees = posees.filter((p) => p.source !== source)
+      if (!posees.length) fond.gain.setTargetAtTime(1, contexte.currentTime, FONDU)
     }
     fond.gain.setTargetAtTime(0, quand, FONDU)
   }
@@ -79,8 +89,12 @@ export function creerRadio(contexte: BaseAudioContext, { souffle, morceaux = MOR
 
     /** Nouvelle partie : un autre morceau, un autre instant. */
     recommencer() {
-      for (const source of sources) source.stop()
-      sources = []
+      for (const { source, volume } of posees) {
+        volume.gain.cancelScheduledValues(contexte.currentTime)
+        volume.gain.setTargetAtTime(0, contexte.currentTime, ADOUCI / 5)
+        source.stop(contexte.currentTime + ADOUCI)
+      }
+      posees = []
       // Le morceau suivant était peut-être déjà posé, et son fondu programmé.
       fond.gain.cancelScheduledValues(contexte.currentTime)
       fond.gain.setTargetAtTime(1, contexte.currentTime, FONDU)
