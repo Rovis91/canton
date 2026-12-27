@@ -263,7 +263,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
     plomb.add(plaque)
   }
   scene.add(plomb)
-  // Le filet du pêcheur en l'air : un cône de mailles pâles qui tourne, sa pointe en arrière. L'étoffe et les plombs viennent avec son corps (#88).
+  // Le filet du pêcheur en l'air : un cône de mailles pâles qui tourne, sa pointe en arrière.
   const mailles = new THREE.WireframeGeometry(new THREE.ConeGeometry(1, 0.5, 18, 5, true))
   const filets: THREE.LineSegments[] = []
   const [sensDuFilet, DEBOUT] = [new THREE.Vector3(), new THREE.Vector3(0, 1, 0)]
@@ -440,8 +440,8 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
           scene.add(bloc)
         }
         const ennemi = etat.ennemis[i]
-        // Les corps des goules remplacent les blocs, sauf ceux du pêcheur et du boss, qui n'ont pas encore le leur (src/goules/variantes.ts).
-        bloc.visible = ennemi !== undefined && (!remplacees.has('ennemis') || ennemi.type === 'pecheur' || ennemi.type === 'boss')
+        // Les corps des goules remplacent les blocs, sauf celui du boss, qui n'a pas encore le sien (src/goules/variantes.ts).
+        bloc.visible = ennemi !== undefined && (!remplacees.has('ennemis') || ennemi.type === 'boss')
         if (!ennemi || !bloc.visible) continue
         // Placé entre ses deux derniers pas, comme le joueur ; à l'image où il apparaît, à sa position du pas.
         const place = entre(avant.ennemis.find((a) => a.id === ennemi.id) ?? ennemi, ennemi)
@@ -462,7 +462,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
           filet = filets[i] = new THREE.LineSegments(mailles, new THREE.LineBasicMaterial({ color: 0xe6dfc8 }))
           scene.add(filet)
         }
-        filet.visible = vole !== undefined
+        filet.visible = vole !== undefined && !remplacees.has('filets')
         if (!vole) continue
         // Il est entre ses deux derniers pas, comme ce qui l'entoure.
         const retard = (1 - part) * FILET.vitesse * PAS

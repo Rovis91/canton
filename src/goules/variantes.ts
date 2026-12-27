@@ -3,14 +3,15 @@
 import * as THREE from 'three'
 import style from '../style/style.json'
 import type { TypeEnnemi } from '../partie/ennemis.ts'
+import type { Porte } from './filet.ts'
 import { creerTirage, entre, parmi } from './tirage.ts'
 
-// shortcut: le pêcheur et le boss n'ont pas encore de corps, src/jeu/affichage.ts les montre en blocs ; à retirer quand leurs modèles arrivent (#88, #89).
-export type TypeAvecCorps = Exclude<TypeEnnemi, 'pecheur' | 'boss'>
+// shortcut: le boss n'a pas encore de corps, src/jeu/affichage.ts le montre en blocs ; à retirer quand son modèle arrive (#89).
+export type TypeAvecCorps = Exclude<TypeEnnemi, 'boss'>
 /** Les corps de chaque ennemi, et combien d'apparences on taille dans chacun. */
-export const CORPS = { goule: ['base', 'femme', 'gros'], brute: ['brute', 'batteur'], sprinteuse: ['sprinteuse'], echafaudeur: ['echafaudeur'] } as const satisfies Record<TypeAvecCorps, readonly string[]>
+export const CORPS = { goule: ['base', 'femme', 'gros'], brute: ['brute', 'batteur'], sprinteuse: ['sprinteuse'], echafaudeur: ['echafaudeur'], pecheur: ['pecheur'] } as const satisfies Record<TypeAvecCorps, readonly string[]>
 export type NomCorps = (typeof CORPS)[TypeAvecCorps][number]
-export const PAR_CORPS: Record<TypeAvecCorps, number> = { goule: 8, brute: 6, sprinteuse: 7, echafaudeur: 6 }
+export const PAR_CORPS: Record<TypeAvecCorps, number> = { goule: 8, brute: 6, sprinteuse: 7, echafaudeur: 6, pecheur: 6 }
 
 /** L'apparence du n-ième ennemi de son type, parmi `total` : les suivants n'ont ni son corps ni la sienne, et elle ne revient qu'après toutes les autres. */
 export const rangApparence = (n: number, total: number) => (n * 5) % total
@@ -27,9 +28,11 @@ const HABITS = {
   cheveux: ['cheveux-noirs', 'cheveux-noirs', 'cheveux-noirs', 'acier'],
 } as const
 /** Le bras que les plaques ont pris dans chaque modèle (plaques_bras de outils/blender/goules.py), et de combien elles l'usent. La sprinteuse et l'échafaudeur les ont aux deux, et les gardent. */
-const BRAS_PRIS = { base: 'g', femme: 'd', gros: 'g', brute: 'd', batteur: 'g' } as const satisfies Record<Exclude<NomCorps, 'sprinteuse' | 'echafaudeur'>, string>
+const BRAS_PRIS = { base: 'g', femme: 'd', gros: 'g', brute: 'd', batteur: 'g' } as const satisfies Record<Exclude<NomCorps, 'sprinteuse' | 'echafaudeur' | 'pecheur'>, string>
 const PLAQUES = 0.3
-type Piece = keyof typeof HABITS | 'oeil' | 'dents' | 'chiffon'
+/** Le filet du pêcheur, que son modèle porte deux fois, et la teinte de chaque morceau : le jeu n'en montre qu'un, ou aucun. Dans le fichier, leurs teintes ne servent qu'à les distinguer. */
+const FILETS = { epaule_fond: 'charbon', epaule_mailles: 'ciment', main_fond: 'charbon', main_mailles: 'ciment' } as const
+type Piece = keyof typeof HABITS | 'oeil' | 'dents' | 'chiffon' | keyof typeof FILETS
 /** Ni usées ni salies par le tirage. */
 const INTACTES: Piece[] = ['oeil', 'dents', 'cheveux']
 
@@ -65,6 +68,7 @@ const BRULABLES = ['tete', 'epaule_g', 'epaule_d', 'avantbras_g', 'avantbras_d',
 export function tirerApparences(nom: NomCorps, combien: number): Apparence[] {
   const rang = Object.values(CORPS).flat().indexOf(nom)
   const coursiere = nom === 'sprinteuse'
+  const pecheur = nom === 'pecheur'
   const grimpeur = nom === 'echafaudeur'
   const brulables = coursiere ? BRULABLES.filter((os) => !os.startsWith('jambe')) : BRULABLES // le mal lui a laissé ses jambes
   const t = creerTirage(1959 + 31 * rang)
@@ -74,14 +78,15 @@ export function tirerApparences(nom: NomCorps, combien: number): Apparence[] {
     const sans = new Set<Piece>()
     if (nom === 'femme' ? t() < 0.15 : t() < 0.4) sans.add('cheveux')
     if (t() < 0.45 && !grimpeur) sans.add('tablier') // le sien : ses lames de bambou, qui disent son métier
-    if (t() < 0.6 && !coursiere && !grimpeur) sans.add('chiffon') // les leurs se voient de loin : on les reconnaît à lui
+    if (t() < 0.6 && !coursiere && !grimpeur && !pecheur) sans.add('chiffon') // les leurs se voient de loin : on les reconnaît à lui
     const teintes: Apparence['teintes'] = {}
     for (const piece of Object.keys(HABITS) as (keyof typeof HABITS)[]) teintes[piece] = teinte(parmi(t, HABITS[piece]))
     teintes.chemise = teinte(HABITS.chemise[(i * 3 + rang * 4) % HABITS.chemise.length]!)
     if (grimpeur) delete teintes.tablier
+    if (pecheur) for (const [piece, nomDeTeinte] of Object.entries(FILETS)) teintes[piece as Piece] = teinte(nomDeTeinte)
     const pris = parmi(t, ['g', 'd', 'gd', ''])
     const plaques = { g: pris.includes('g') ? PLAQUES : 0, d: pris.includes('d') ? PLAQUES : 0 }
-    if (nom === 'sprinteuse' || nom === 'echafaudeur') plaques.g = plaques.d = 0
+    if (nom === 'sprinteuse' || nom === 'echafaudeur' || nom === 'pecheur') plaques.g = plaques.d = 0
     else plaques[BRAS_PRIS[nom]] -= PLAQUES
     return {
       teintes,
@@ -156,13 +161,26 @@ export function tailler({ geometrie, pieces, os, taille }: Etoffe, a: Apparence)
     C.set([255 * borne(couleur!.getX(i) + enPlus), 255 * borne(couleur!.getY(i) + (habit ? a.mousse : 0)), 255 * borne(couleur!.getZ(i) + ton - (habit ? 0.18 : 0.34) * borne(2 * usee)), 0], 4 * i)
   }
   const index = geometrie.getIndex()!
-  const triangles: number[] = []
-  for (let i = 0; i < index.count; i += 3) if (!a.sans.has(pieceDe[index.getX(i)]!)) triangles.push(index.getX(i), index.getX(i + 1), index.getX(i + 2))
+  /** Les triangles de cette apparence, avec son filet à cet endroit. */
+  const garder = (porte: string) => {
+    const triangles: number[] = []
+    for (let i = 0; i < index.count; i += 3) {
+      const piece = pieceDe[index.getX(i)]!
+      if (!a.sans.has(piece) && (!(piece in FILETS) || piece.startsWith(porte))) triangles.push(index.getX(i), index.getX(i + 1), index.getX(i + 2))
+    }
+    return new THREE.BufferAttribute(new Uint16Array(triangles), 1)
+  }
   const neuve = new THREE.BufferGeometry()
   for (const nom of ['normal', 'uv', 'uv1', 'skinIndex', 'skinWeight']) neuve.setAttribute(nom, lu(nom))
   neuve.setAttribute('position', new THREE.BufferAttribute(P, 3))
   neuve.setAttribute('uv2', new THREE.BufferAttribute(R, 2))
   neuve.setAttribute('color', new THREE.BufferAttribute(C, 4, true))
-  neuve.setIndex(new THREE.BufferAttribute(new Uint16Array(triangles), 1))
+  if (!('main_fond' in pieces)) return neuve.setIndex(garder(''))
+  // Trois peaux aux mêmes sommets, qui se connaissent (`porter`).
+  const portes: Record<Porte, THREE.BufferGeometry> = { epaule: neuve, main: new THREE.BufferGeometry(), rien: new THREE.BufferGeometry() }
+  for (const [porte, peau] of Object.entries(portes)) {
+    for (const [nom, valeurs] of Object.entries(neuve.attributes)) peau.setAttribute(nom, valeurs)
+    peau.setIndex(garder(porte)).userData.portes = portes
+  }
   return neuve
 }

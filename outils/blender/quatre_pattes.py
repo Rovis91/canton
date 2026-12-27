@@ -28,9 +28,8 @@ def mener(de, vers):  # ce qui tourne le repère « de » sur le repère « vers
     return (vers @ de.transposed()).to_quaternion()
 
 
-def quatre_pattes(arm, points, poids, taille, images):
-    """Rend (poses par mouvement, vitesses et parts du cycle des allures). « images » : la durée de la marche et de la course."""
-    H = taille / 1.66
+def articuler(arm, points, poids, H):
+    """De quoi dire une pose par la place du bassin, des mains et des pieds : rend (poser, main, pied, deplier, mixer). Sert aussi au pêcheur (lanceur.py)."""
     B = arm.bones
     P = {b.name: b.head_local.copy() for b in B}
     sens = {b.name: (b.tail_local - b.head_local).normalized() for b in B}
@@ -111,6 +110,15 @@ def quatre_pattes(arm, points, poids, taille, images):
             return tuple(u * (1 - k) + v * k for u, v in zip(x, y))
         zero = (0.0, 0.0, 0.0)
         return {n_: un(a.get(n_, zero), b.get(n_, zero)) for n_ in {**a, **b}}
+
+    return poser, main, pied, deplier, mixer
+
+
+def quatre_pattes(arm, points, poids, taille, images):
+    """Rend (poses par mouvement, vitesses et parts du cycle des allures). « images » : la durée de la marche et de la course."""
+    H = taille / 1.66
+    X = Vector((1, 0, 0))
+    poser, main, pied, deplier, mixer = articuler(arm, points, poids, H)
 
     # ------------------------------------------------------------------ les allures : chaque membre porte, puis revient
     def cycle(t, porte, demi, leve):  # (de combien il est devant son milieu, sa hauteur, 0 à 1 dans l'appui ou None) à la part t de son cycle

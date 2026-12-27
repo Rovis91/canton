@@ -47,11 +47,12 @@ type Goule = ReturnType<typeof goule>
 const joueur = { x: 0, z: 6, pieds: 0 }
 let arme = 'pistolet'
 let solidite = 0
+let filets: object[] = []
 let volume: object = { centre: [-100, 0.7, 0], taille: [0.4, 1.4, 6] }
 function image(ennemis: Goule[], evenements: object[] = []) {
   const avant = { joueur, ennemis: structuredClone(ennemis) }
   for (const e of ennemis) e.z += e.vitesse * IMAGE
-  const etat = { joueur, arme: { portees: [{ nom: arme }], enMain: 0 }, ennemis, evenements, emplacements: [{ nom: 'barricade', solidite, volume }], bidons: [] }
+  const etat = { joueur, arme: { portees: [{ nom: arme }], enMain: 0 }, ennemis, evenements, emplacements: [{ nom: 'barricade', solidite, volume }], bidons: [], filets, entrave: 0 }
   for (const evenement of evenements) module.evenement(evenement, etat)
   module.image({ avant, etat, part: 1, ecoule: IMAGE, mains: true })
 }
@@ -327,7 +328,7 @@ test('une brute pressée puis calmée retrouve sa course, sans hésiter entre le
   expect(Math.abs(enjambee(3.75, 3.15) - enjambee(2.5, 3.15))).toBeGreaterThan(0.1)
 })
 
-test.each([['goule', 4], ['brute', 2.5], ['sprinteuse', 8], ['echafaudeur', 6]])('%s : arrivée en courant, elle arme son coup sans piquer du nez', (type, vitesse) => {
+test.each([['goule', 4], ['brute', 2.5], ['sprinteuse', 8], ['echafaudeur', 6], ['pecheur', 3.5]])('%s : arrivée en courant, elle arme son coup sans piquer du nez', (type, vitesse) => {
   /** Sa tête juste avant le signal, puis à chaque image du signal. */
   const film = (arrive: number) =>
     rejouer(() => {
@@ -480,7 +481,7 @@ function grimpeur(ecart: number) {
 function bouger(e: ReturnType<typeof echafaudeur>, vitesse: number, evenements: object[] = []) {
   const avant = { joueur, ennemis: structuredClone([e]) }
   e.pieds += vitesse * IMAGE
-  module.image({ avant, etat: { joueur, arme: { portees: [{ nom: arme }], enMain: 0 }, ennemis: [e], evenements, emplacements: [], bidons: [] }, part: 1, ecoule: IMAGE, mains: true })
+  module.image({ avant, etat: { joueur, arme: { portees: [{ nom: arme }], enMain: 0 }, ennemis: [e], evenements, emplacements: [], bidons: [], filets: [], entrave: 0 }, part: 1, ecoule: IMAGE, mains: true })
 }
 
 test.each([0.37, 0.5, 0.67, 0.85])('au mur, à %s m de lui, l’échafaudeur y pose les mains et les pieds s’il est à portée, sans y entrer ; ce qu’on voit de lui, tête et tronc, est ce qu’une balle touche', (ecart) => {
@@ -542,6 +543,62 @@ test('l’échafaudeur se reconnaît : son chiffon, ses lames de bambou, les pla
     expect(usure.reduce((a, b) => a + b, 0) / usure.length, `n° ${e.id}`).toBeGreaterThan(0.25)
   }
   expect(formes.size).toBe(6)
+})
+
+/** Le filet qu'il porte, à ses teintes et à ses os : sur l'épaule, à la main, ou aucun. */
+function filetPorte(x: number) {
+  const peau = scene.children.find((c) => c.visible && c.getObjectByName('bassin') && Math.abs(c.position.x - x) < 1e-6)!.getObjectByProperty('isSkinnedMesh', true) as THREE.SkinnedMesh
+  const [rangs, ou] = ['uv2', 'skinIndex'].map((nom) => peau.geometry.getAttribute(nom)) as THREE.BufferAttribute[]
+  const CIMENT = Object.keys(style.palette).indexOf('ciment')
+  const os = new Set(Array.from(peau.geometry.getIndex()!.array).filter((i) => rangs!.getY(i) === CIMENT).map((i) => peau.skeleton.bones[ou!.getX(i)]!.name))
+  return os.size === 0 ? 'rien' : os.has('main_d') ? 'main' : 'epaule'
+}
+const enVue = () => scene.children.filter((c) => c instanceof THREE.Mesh && c.visible && (c.material as THREE.Material).depthTest)
+
+test('le pêcheur : son filet va de l’épaule à la main, part, revient au sol jusqu’à lui, et remonte sur l’épaule ; touché, il continue ; mort, il le laisse là', () => {
+  const e = { ...goule(1, 0), type: 'pecheur', geste: null as string | null } as Goule & { geste: string | null }
+  images(20, [e])
+  expect(filetPorte(0)).toBe('epaule')
+  e.geste = 'balance'
+  images(60, [e])
+  expect(filetPorte(0)).toBe('main')
+  images(12, [e])
+  e.geste = 'reprise'
+  filets = [{ id: 7, position: [0, 1.4, 2], sens: [0, 0, 1], rayon: 0.8 }]
+  image([e], [{ type: 'filet', etape: 'lance', filet: 7, point: [0, 1.4, 0] }])
+  expect(filetPorte(0)).toBe('rien')
+  expect(enVue()).toHaveLength(2) // le filet et sa corde
+  filets = []
+  image([e], [{ type: 'filet', etape: 'retombe', filet: 7, point: [0, 0, 5] }])
+  const loin = enVue()[0]!.position.z
+  e.touche = true
+  images(60, [e])
+  expect(enVue()[0]!.position.z).toBeLessThan(loin - 0.5)
+  images(60, [e])
+  expect([filetPorte(0), enVue().length]).toEqual(['main', 0])
+  images(110, [e])
+  expect(filetPorte(0)).toBe('epaule')
+  e.geste = null
+  image([e])
+  e.geste = 'reprise'
+  image([e])
+  image([e], [{ type: 'filet', etape: 'lance', filet: 8, point: [0, 1.4, 0] }, { type: 'filet', etape: 'retombe', filet: 8, point: [0, 0, 5] }])
+  image([], [{ type: 'mort', ennemi: 1, sorte: 'pecheur', cause: 'balle', zone: 'buste', point: [0, 0, 0], direction: [0, 0, -1] }])
+  images(30, [])
+  expect(enVue()).toHaveLength(1)
+  expect(enVue()[0]!.position.z).toBeCloseTo(5)
+  module.nouvellePartie()
+  images(1, [])
+  expect(enVue()).toHaveLength(0)
+})
+
+test('le pêcheur : sa tête et son bassin sont, en marche, où la partie les dit à un tir', () => {
+  const e = { ...goule(1, 0, 3.5), type: 'pecheur', geste: null } as Goule
+  images(40, [e])
+  const hauts = Array.from({ length: 90 }, () => (image([e]), [module.tetes().get(1)!.ecart[1], os('bassin', 0, e.z).y] as const))
+  const moyenne = (k: 0 | 1) => hauts.reduce((s, h) => s + h[k], 0) / hauts.length
+  expect(Math.abs(moyenne(0) - MESURES.pecheur.tete.haut)).toBeLessThan(0.12)
+  expect(Math.abs(moyenne(1) - MESURES.pecheur.bassin)).toBeLessThan(0.15)
 })
 
 test('une vague se lit comme une foule : deux goules qui se suivent n’ont ni la même silhouette ni les mêmes habits, et vingt-quatre passent avant qu’une apparence ne revienne', () => {

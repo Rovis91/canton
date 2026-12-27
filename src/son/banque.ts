@@ -56,6 +56,10 @@ export const SONS = {
   'echafaudeur-repos': { niveau: -29, portee: 4, importance: 4, plancher: 0.3, famille: 'voix' },
   'echafaudeur-alerte': { niveau: -26, portee: 5, importance: 5, plancher: 0.4, famille: 'voix' },
   'echafaudeur-attaque': { niveau: -25, portee: 5, importance: 9, plancher: 0.6, famille: 'voix' },
+  // Le pêcheur a la voix d'une goule ; son filet prévient avant de partir, même dans le dos : il passe devant tout, sauf un coup.
+  'filet-balance': { niveau: -25, portee: 7, importance: 8, plancher: 0.6, famille: 'choc' },
+  'filet-lance': { niveau: -25, portee: 6, importance: 7, famille: 'choc' },
+  'filet-tombe': { niveau: -29, portee: 4, importance: 5, famille: 'choc' },
   'goule-touchee': { niveau: -32, portee: 4, importance: 3, famille: 'choc' },
   'joueur-touche': { niveau: -28, portee: 3, importance: 6, famille: 'voix' },
   'joueur-mort': { niveau: -18, portee: 1, importance: 8, aSoi: true },

@@ -214,6 +214,19 @@ test('un échafaudeur : sa voix à lui, et le même grattement au sol et au mur,
   expect(joues('goule-mort')[0]).toMatchObject({ vitesse: 1.35 })
 })
 
+test('un pêcheur : ses plombs préviennent dès qu’il balance, une fois, et se taisent s’il meurt ; puis le filet part, et retombe', () => {
+  const partie = partieDePoche()
+  const lui = (geste: string | null) => ({ ennemis: [goule(0, { type: 'pecheur', geste } as Partial<EtatEnnemi>)] })
+  partie.pas(lui(null))
+  partie.pas(lui('balance'))
+  partie.pas(lui('balance'))
+  expect(joues('filet-balance')).toHaveLength(1)
+  const filet = (etape: string) => ({ evenements: [{ type: 'filet', etape, filet: 1, point: [3, 1, 0] } as unknown as Evenement] })
+  partie.pas({ ...lui('reprise'), ...filet('lance') })
+  partie.pas({ ...lui('reprise'), ...filet('retombe') })
+  expect(notes.map((n) => n.nom).filter((nom) => nom.startsWith('filet'))).toEqual(['filet-balance', 'filet-lance', 'filet-tombe'])
+})
+
 test('deux sprinteuses : chacune garde sa voix d’un cri à l’autre ; au plus long, une goule souffle toutes les 7 s, une sprinteuse toutes les 3,2 s', () => {
   const partie = partieDePoche(1)
   const elles = (plus: Partial<EtatEnnemi> = {}) => [0, 1].map((id) => goule(id, { type: 'sprinteuse' as EtatEnnemi['type'], ...plus }))

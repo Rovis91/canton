@@ -7,9 +7,12 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { clone as copier } from 'three/addons/utils/SkeletonUtils.js'
 import type { ImageDuJeu, Module, Socle } from '../jeu/modules.ts'
 import { chargerCommun } from '../objets/quartier.ts'
+import { garnir } from '../partie/caisses.ts'
 import { distanceAuVolume, type Pave, type Volume } from '../partie/decor.ts'
+import { FILET } from '../partie/filet.ts'
 import { MAX_ENNEMIS } from '../partie/navigation.ts'
 import type { Etat, Evenement } from '../partie/partie.ts'
+import { PAS } from '../partie/pas.ts'
 import { MESURES, type Zone } from '../partie/zones.ts'
 import { chargerLumiere } from '../style/images.ts'
 import style from '../style/style.json'
@@ -17,6 +20,7 @@ import { creerMatiere, creerOmbre } from '../style/matiere.ts'
 import { creerChute, decrireChute, osAuRepos, preparerChute, type Chute, type Description, type Pose, type Solide, type Triplet } from './chute.ts'
 import { BUSTE, REGARD, lireRepos, preter, type Couches, type Repos } from './clips.ts'
 import { detendre, pousser, ressort, secouer, type Ressort } from './coups.ts'
+import { auFilet, RAMENE, tresser, type Porte } from './filet.ts'
 import { escalade, grimper, type Escalade } from './grimpe.ts'
 import { allure, choisir, type Allure } from './jeu.ts'
 import { arrache, couper, elancer, fendre, moignons, type Coupe, type Fendu } from './membres.ts'
@@ -26,7 +30,7 @@ import { CORPS, PAR_CORPS, rangApparence, tailler, tirerApparences, type NomCorp
 /** Corps gardés, vivants et morts ensemble : trente ennemis au plus sont debout ; dix morts restent au sol. */
 const RESERVE = MAX_ENNEMIS + 10
 /** Les modèles des corps de variantes.ts et l'image des creux de chacun : `goule-<corps>` vu de près, `goule-<corps>-loin`. https://vite.dev/guide/features#glob-import */
-const MODELES = import.meta.glob<string>('./modeles/goule-{base,femme,gros,brute,batteur,sprinteuse,echafaudeur}*.glb', { query: '?url', import: 'default', eager: true })
+const MODELES = import.meta.glob<string>('./modeles/goule-{base,femme,gros,brute,batteur,sprinteuse,echafaudeur,pecheur}*.glb', { query: '?url', import: 'default', eager: true })
 const CREUX = import.meta.glob<string>('./modeles/goule-*.webp', { import: 'default', eager: true })
 /** Au plus ce nombre de corps dessinés avec tout leur détail, et jamais au-delà de cette distance (m) : les autres prennent la version de loin (docs/STYLE.md). */
 const DE_PRES = 4
@@ -83,10 +87,25 @@ const REPERTOIRE = {
     coups: [['echafaudeur/signal', 'echafaudeur/frappe']],
     touche: ['echafaudeur/touche'],
   },
+  // Le bras gauche retient toujours son filet : jamais à l'envers, et rien des autres, dont les bras le traverseraient.
+  pecheur: {
+    attente: ['pecheur/attente'], alerte: ['pecheur/alerte'], casse: [] as string[],
+    marche: ['pecheur/marche'],
+    course: ['pecheur/course'],
+    brasEnCourse: ['pecheur/marche'],
+    coups: [['pecheur/signal', 'pecheur/frappe']],
+    touche: ['pecheur/touche'],
+  },
 } satisfies Record<TypeAvecCorps, object>
 
 /** La chair à vif d'une coupe : le rang de sa matière et de sa teinte dans style.json. */
 const CHAIR: [number, number] = [Object.keys(style.textures.couches).indexOf('plaque'), Object.keys(style.palette).indexOf('chair')]
+/** Le filet lancé a les couleurs de celui qu'il porte : sa masse sombre, ses mailles claires. */
+const [CORDE, BORD] = ([['coton', 'charbon'], ['coton', 'ciment']] as const).map(([matiere, teinte]) => [Object.keys(style.textures.couches).indexOf(matiere), Object.keys(style.palette).indexOf(teinte)]) as [[number, number], [number, number]]
+/** Il s'ouvre en tournant (radians par seconde). */
+const TOURNE = 5
+/** Un filet au sol se ramasse sur lui-même à mesure qu'il le ramène : son rayon quand il y tombe et quand il le reprend en main (m). */
+const [ETALE, RAMASSE] = [FILET.rayon[1], 0.25]
 /** Jusqu'où (m) un mort s'étend autour de son ventre : entier, ou ses membres arrachés. */
 const [ENTIER, EN_MORCEAUX] = [3, 9]
 
@@ -103,6 +122,8 @@ interface Forme {
   fendus: { pres: Fendu; loin: Fendu }
   /** Pour un grimpeur, jusqu'au mur depuis l'axe de son corps (m). */
   mur: number
+  /** Un point clair de son image des creux, au visage. */
+  creux: [number, number]
   /** La chair à vif de ces coupes. */
   chair(coupes: Coupe[]): THREE.BufferGeometry
   pres: THREE.Material
@@ -150,6 +171,8 @@ interface Corps {
   /** Sa course à elle, et si elle va trop vite pour la garder (`presser`, les brutes seulement). */
   course: string
   pressee: boolean
+  /** Un pêcheur : son geste en cours, et depuis combien de secondes. */
+  geste: { nom: 'balance' | 'reprise' | null; depuis: number }
   /** Un grimpeur : le mur qu'il tient, et de combien on le dessine à côté de sa place dans la partie, vers ce mur (m). */
   escalade: Escalade
   decale: THREE.Vector3
@@ -198,13 +221,15 @@ function mettreEnForme(nom: NomCorps, pres: Lu, loin: Lu, axes: Repos, combien: 
   // Un point du visage : ailleurs, l'ombre des habits noircirait la chair.
   const [attaches, creux] = [pres.peau.geometry.getAttribute('skinIndex'), pres.peau.geometry.getAttribute('uv1')]
   const visage = Array.from({ length: attaches.count }, (_, i) => i).find((i) => attaches.getX(i) === repos.noms.indexOf('tete')) ?? 0
+  const clair: [number, number] = [creux.getX(visage), creux.getY(visage)]
   const etoffe = (lu: Lu, { geometrie }: Fendu) => ({ geometrie, pieces: JSON.parse(lu.donnees.pieces), os, taille: repos.jambe / 0.79 })
   return {
     nom, repos, places, inverses,
     description: decrireChute(osAuRepos(pres.peau.skeleton), rayons),
     fendus,
     mur: pres.donnees.mur ?? 0,
-    chair: (coupes) => moignons(coupes, repos.noms, repos.parent, repos.place, rayons, CHAIR, [creux.getX(visage), creux.getY(visage)]),
+    chair: (coupes) => moignons(coupes, repos.noms, repos.parent, repos.place, rayons, CHAIR, clair),
+    creux: clair,
     apparences: tirerApparences(nom, combien).map((a) => ({ pres: tailler(etoffe(pres, fendus.pres), a), loin: tailler(etoffe(loin, fendus.loin), a) })),
     pres: pres.matiere, loin: loin.matiere,
   }
@@ -230,7 +255,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   /** Tous les mouvements, à l'endroit et (suivis de « ! ») à l'envers, et la vitesse des allures, en longueurs de jambe par seconde. */
   const clips = new Map<string, Couches>()
   const vitesses = new Map<string, number>()
-  for (const nom of ['base', 'brute', 'sprinteuse', 'echafaudeur'] as const) {
+  for (const nom of ['base', 'brute', 'sprinteuse', 'echafaudeur', 'pecheur'] as const) {
     const [{ clips: siens, donnees, peau }] = lus[noms.indexOf(nom)]!
     const repos = lireRepos(peau.skeleton)
     for (const clip of siens) for (const miroir of [false, true]) clips.set(`${nom}/${clip.name}${miroir ? '!' : ''}`, preter(clip, repos, axes, miroir))
@@ -246,6 +271,15 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   racine.visible = true
   await moteur.compileAsync(racine, camera, scene)
   racine.visible = false
+
+  /** Les filets qui ont quitté l'épaule : chacun sa peau et la corde qui le tient à la main de son pêcheur. */
+  const { pres: matiereDuFilet, creux } = formes.pecheur[0]!
+  const formesDuFilet = [tresser(CORDE, BORD, creux), tresser(CORDE, BORD, creux, true)] as const
+  const filets: { peau: THREE.Mesh; corde: THREE.Mesh }[] = []
+  /** Ceux qui sont retombés, le dernier de chaque pêcheur, et où il en était de sa reprise : il le ramène à lui ; mort, il le laisse là. */
+  const auSol = new Map<number, { point: Triplet; debut: number }>()
+  /** Qui a lancé chaque filet en l'air. */
+  const lanceurs = new Map<number, number>()
 
   function creerCorps(): Corps {
     const racine = copier(modele.racine)
@@ -270,7 +304,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
       os: new Map(bones.map((os) => [os.name, os])),
       repos: bones.map((os) => ({ os, rotation: os.quaternion.clone() })),
       type: 'goule', forme, individu: individu(0), choix: {}, vitesses: { marche: 1, course: 1 }, tenue: { buste: new THREE.Quaternion(), tete: new THREE.Quaternion() },
-      secousses: { buste: ressort(), tete: ressort() }, coups: [], sePlie: true, course: '', pressee: false, escalade: escalade(), decale: new THREE.Vector3(),
+      secousses: { buste: ressort(), tete: ressort() }, coups: [], sePlie: true, course: '', pressee: false, geste: { nom: null, depuis: 0 }, escalade: escalade(), decale: new THREE.Vector3(),
       ennemi: null, chute: null, allure: { vitesse: 0, immobile: 0 }, cap: 0, retard: 0, eloignement: Infinity,
     }
   }
@@ -281,7 +315,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   const morts: Corps[] = []
   let images = 0
   /** Les apparences sortent dans un ordre où deux qui se suivent n'ont ni le même corps ni les mêmes habits ; chaque partie le prend ailleurs. */
-  const apparus: Record<TypeAvecCorps, number> = { goule: 0, brute: 0, sprinteuse: 0, echafaudeur: 0 }
+  const apparus: Record<TypeAvecCorps, number> = { goule: 0, brute: 0, sprinteuse: 0, echafaudeur: 0, pecheur: 0 }
   let numeroDePartie = 0
   function melanger() {
     numeroDePartie = Math.floor(Math.random() * 2 ** 32)
@@ -332,11 +366,11 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     corps.pres.skeleton.boneInverses = forme.inverses
     const lui = individu(numeroTire(numeroDePartie, id))
     const { tirage } = lui
-    const cote = lui.miroir ? '!' : ''
+    const cote = lui.miroir && type !== 'pecheur' ? '!' : ''
     const liste = REPERTOIRE[type]
     const [marche, course] = [parmi(tirage, liste.marche), parmi(tirage, liste.course)]
-    Object.assign(corps, { type, individu: lui, secousses: { buste: ressort(), tete: ressort() }, coups: [], sePlie: true, ennemi: id, allure: { vitesse: 0, immobile: 0 }, retard: 0, course, pressee: false, escalade: escalade() })
-    corps.choix = { attente: liste.attente[0]! + cote, alerte: liste.alerte[0]! + cote, casse: liste.casse[0]!, marche: marche + cote, course: course + cote, brasEnMarche: marche + cote, brasEnCourse: parmi(tirage, liste.brasEnCourse) + cote, grimpe: `echafaudeur/grimpe${cote}`, tombe: `echafaudeur/tombe${cote}` }
+    Object.assign(corps, { type, individu: lui, secousses: { buste: ressort(), tete: ressort() }, coups: [], sePlie: true, ennemi: id, allure: { vitesse: 0, immobile: 0 }, retard: 0, course, pressee: false, geste: { nom: null, depuis: 0 }, escalade: escalade() })
+    corps.choix = { attente: liste.attente[0]! + cote, alerte: liste.alerte[0]! + cote, casse: liste.casse[0]!, marche: marche + cote, course: course + cote, brasEnMarche: marche + cote, brasEnCourse: parmi(tirage, liste.brasEnCourse) + cote, grimpe: `echafaudeur/grimpe${cote}`, tombe: `echafaudeur/tombe${cote}`, balance: 'pecheur/balance', reprise: 'pecheur/reprise' }
     const pas = forme.repos.jambe * lui.taille
     corps.vitesses = { marche: vitesses.get(marche)! * pas, course: vitesses.get(course)! * pas }
     // Penché au hasard, celui qui va à quatre pattes aurait les mains sous le sol ou en l'air.
@@ -357,9 +391,14 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     corps.vitesses.course = vitesses.get(course)! * corps.forme.repos.jambe * corps.individu.taille
   }
 
+  /** Le filet du pêcheur est là : la même peau, d'autres triangles. */
+  function porter({ pres, loin }: Corps, ou: Porte) {
+    for (const peau of [pres, loin]) peau.geometry = (peau.geometry.userData.portes as Record<Porte, THREE.BufferGeometry> | undefined)?.[ou] ?? peau.geometry
+  }
+
   /** Un nouveau coup, ou une nouvelle secousse, d'un côté ou de l'autre. */
   function tirerGeste({ type, individu: { tirage }, choix }: Corps, geste: string) {
-    const cote = tirage() < 0.5 ? '!' : ''
+    const cote = tirage() < 0.5 && type !== 'pecheur' ? '!' : ''
     if (geste === 'signal' || geste === 'frappe') [choix.signal, choix.frappe] = parmi(tirage, REPERTOIRE[type].coups).map((nom) => nom + cote) as [string, string]
     if (geste === 'touche') choix.touche = parmi(tirage, REPERTOIRE[type].touche) + cote
   }
@@ -431,7 +470,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   }
 
   const [vecteur, tour, parentDuTour] = [new THREE.Vector3(), new THREE.Quaternion(), new THREE.Quaternion()]
-  /** Le décor autour d'un corps, dans ses axes et à son échelle : un mort s'arrête aux murs, aux barricades et aux cassables debout, et dévale les marches. */
+  /** Le décor autour d'un corps, dans ses axes et à son échelle : un mort s'arrête aux murs, aux caisses scellées, aux barricades et aux cassables debout, et dévale les marches. */
   // shortcut: ce qui casse ou se dresse après la mort ne change plus sa chute ; à revoir si cela se voit en jeu.
   function autour({ racine: { position, rotation }, individu: { taille } }: Corps, etat: Etat): Solide[] {
     const inverse = new THREE.Quaternion().setFromEuler(rotation).invert()
@@ -439,7 +478,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
       ...etat.emplacements.filter((e) => e.solidite > 0).map((e) => e.volume),
       ...etat.bidons.filter((b) => b.etat !== 'explose').map((b) => decor.bidons![b.nom]!),
     ]
-    return [...(decor.paves as typeof poses), ...poses]
+    return [...(garnir(decor).paves as typeof poses), ...poses]
       .filter((pave) => distanceAuVolume(position, pave) < PORTEE_AU_SOL + PORTEE_PAR_METRE * Math.max(0, position.y))
       .map(({ centre, taille: cotes, pente = 0, penteNord = 0, lacet = 0 }) => ({
         centre: vecteur.set(...centre).sub(position).applyQuaternion(inverse).divideScalar(taille).toArray(),
@@ -500,6 +539,41 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     for (const peau of [corps.pres, corps.loin, corps.plaies]) peau.position.copy(peau.parent!.worldToLocal(corps.racine.localToWorld(vecteur.set(x, y - 1, z))))
   }
 
+  const [main, versLui] = [new THREE.Vector3(), new THREE.Vector3()]
+  /** Pose un filet : son centre, vers où il s'ouvre, son rayon, et sa corde jusqu'à la main qui le tient. */
+  function tendre(rang: number, position: Triplet, vers: THREE.Vector3, rayon: number, epaisseur: number, tourne: number, tenu: Corps | undefined) {
+    const { peau, corde } = (filets[rang] ??= { peau: new THREE.Mesh(formesDuFilet[0], matiereDuFilet), corde: new THREE.Mesh(formesDuFilet[1], matiereDuFilet) })
+    if (!peau.parent) scene.add(peau, corde)
+    peau.visible = true
+    peau.position.set(...position)
+    peau.lookAt(vers.add(peau.position))
+    peau.rotateZ(tourne)
+    peau.scale.set(rayon, rayon, epaisseur)
+    corde.visible = tenu !== undefined
+    if (!tenu) return
+    tenu.os.get('main_d')!.getWorldPosition(main)
+    corde.position.copy(peau.localToWorld(vecteur.set(0, 0, -0.5)))
+    corde.lookAt(main)
+    corde.scale.set(1, 1, corde.position.distanceTo(main))
+  }
+  function dessinerFilets(etat: Etat, part: number) {
+    let n = 0
+    // Entre ses deux derniers pas, comme ce qui l'entoure.
+    const retard = (1 - part) * FILET.vitesse * PAS
+    for (const { id, position, sens, rayon } of etat.filets) tendre(n++, position.map((v, i) => v - sens[i]! * retard) as Triplet, versLui.set(...sens), rayon, rayon, TOURNE * etat.pas * PAS, debout.get(lanceurs.get(id) ?? -1))
+    for (const [ennemi, { point: [x, y, z], debut }] of auSol) {
+      const lui = debout.get(ennemi)
+      const fait = lui?.geste.nom === 'reprise' ? Math.min(1, (lui.geste.depuis - debut) / Math.max(RAMENE - debut, 1e-6)) : 0
+      if (fait === 1) auSol.delete(ennemi)
+      if (fait === 1 || etat.entrave) continue // sur lui, pas encore au sol
+      if (lui) lui.os.get('main_d')!.getWorldPosition(main)
+      const avance = fait ** 1.5 // la corde se tend d'abord
+      const rayon = ETALE + (RAMASSE - ETALE) * avance
+      tendre(n++, [x + (main.x - x) * (lui ? avance : 0), y + 0.05, z + (main.z - z) * (lui ? avance : 0)], versLui.set(0, -1, 0.001), rayon, 0.15 + 0.3 * avance, 0, lui)
+    }
+    for (const { peau, corde } of filets.slice(n)) peau.visible = corde.visible = false
+  }
+
   /** Donne tout leur détail aux corps les plus proches, la version de loin aux autres. */
   function detailler() {
     for (const corps of tous) {
@@ -515,12 +589,12 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   }
 
   return {
-    remplace: ['ennemis'],
+    remplace: ['ennemis', 'filets'],
 
     image({ avant, etat, part, ecoule }: ImageDuJeu) {
       images++
       for (const [rang, ennemi] of etat.ennemis.entries()) {
-        if (ennemi.type === 'pecheur' || ennemi.type === 'boss') continue
+        if (ennemi.type === 'boss') continue
         const deja = debout.get(ennemi.id)
         const corps = deja ?? prendre(ennemi.type, ennemi.id)
         const d = avant.ennemis.find((a) => a.id === ennemi.id)
@@ -538,6 +612,16 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         if (corps.type === 'brute' && corps.allure.vitesse > PRESSEE !== corps.pressee && (corps.allure.vitesse > PRESSEE || corps.allure.vitesse < CALMEE)) presser(corps)
         // Ce qu'elle fait, tiré de ce qu'elle parcourt : la partie ne dit ni son cap ni son allure.
         let geste = allure(corps.allure, { dx: ennemi.x - a.x, dz: ennemi.z - a.z, signal: ennemi.signal, touche: ennemi.touche && corps.sePlie, casse: ennemi.vise !== null }, ecoule, corps.vitesses, corps.type === 'brute')
+        if (corps.type === 'pecheur') {
+          corps.geste = corps.geste.nom === ennemi.geste ? { nom: corps.geste.nom, depuis: corps.geste.depuis + ecoule } : { nom: ennemi.geste ?? null, depuis: 0 }
+          const auSien = corps.geste.nom && auFilet(corps.geste.nom, corps.geste.depuis)
+          porter(corps, auSien ? auSien.filet : 'epaule')
+          if (auSien && !ennemi.signal) {
+            // Il recule sans quitter le joueur des yeux : ses jambes marchent à l'envers.
+            const recule = (ennemi.x - a.x) * (etat.joueur.x - ennemi.x) + (ennemi.z - a.z) * (etat.joueur.z - ennemi.z) < 0
+            geste = { nom: auSien.nom, cadence: auSien.cadence, depuis: auSien.depuis, jambes: geste.jambes && { ...geste.jambes, cadence: geste.jambes.cadence * (recule ? -1 : 1) }, presse: true, cap: 'joueur' }
+          }
+        }
         const auMur = ennemi.passage === 'grimpe' && d ? grimper(corps.escalade, [x, y, z], [ennemi.x - a.x, ennemi.pieds - a.pieds, ennemi.z - a.z], ennemi.touche, volumes(etat)) : null
         if (!ennemi.passage) corps.escalade = escalade()
         const [versX, versZ] = corps.escalade.vers
@@ -583,10 +667,24 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         poserLaChute(corps)
         if (corps.chute.figee) (corps.chute.liberer(), (corps.chute = null)) // immobile pour de bon : son monde physique ne sert plus
       }
+      dessinerFilets(etat, part)
       detailler()
     },
 
     evenement(evenement: Evenement, etat: Etat) {
+      if (evenement.type === 'filet') {
+        const { filet, etape, point: [x, , z] } = evenement
+        if (etape === 'lance') {
+          // La partie ne dit pas qui : c'est le pêcheur qui se tient là.
+          const loin = (e: { x: number; z: number }) => Math.hypot(e.x - x, e.z - z)
+          const lui = etat.ennemis.filter((e) => e.type === 'pecheur').sort((a, b) => loin(a) - loin(b))[0]
+          if (lui) lanceurs.set(filet, lui.id)
+        } else {
+          const lui = lanceurs.get(filet)
+          lanceurs.delete(filet)
+          if (lui !== undefined) auSol.set(lui, { point: evenement.point, debut: debout.get(lui)?.geste.depuis ?? 0 })
+        }
+      }
       if (evenement.type === 'touche') {
         const corps = debout.get(evenement.ennemi)
         if (!corps) return // touchée avant d'avoir été dessinée
@@ -636,6 +734,8 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
       for (const corps of tous) liberer(corps)
       debout.clear()
       morts.length = 0
+      auSol.clear()
+      lanceurs.clear()
       melanger()
     },
   }

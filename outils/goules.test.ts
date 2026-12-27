@@ -20,8 +20,8 @@ const FICHIERS = TOUS.filter((nom) => !nom.endsWith('-loin.glb'))
 const OS = ['bassin', 'ventre', 'poitrine', 'cou', 'tete', 'machoire', ...['_g', '_d'].flatMap((cote) => ['epaule', 'bras', 'avantbras', 'main', 'cuisse', 'jambe', 'pied'].map((nom) => nom + cote))]
 /** Les mouvements de toutes les goules, et leur durée en secondes quand elle est la même pour toutes (marche et course : son allure). */
 const CLIPS: Record<string, number | null> = { attente: 3, marche: null, course: null, alerte: 0.8, signal: 0.4, frappe: 0.3, touche: 8 / 30 }
-/** Ceux qu'une goule peut avoir en plus : la brute casse, et la goule de base a de quoi varier ses allures et ses coups, l'échafaudeur grimpe et tombe. */
-const EN_PLUS = ['casse', 'grimpe', 'tombe', 'course-b', 'course-c', 'marche-b', 'marche-c', 'signal-b', 'frappe-b', 'touche-b']
+/** Ceux qu'une goule peut avoir en plus : la brute casse, et la goule de base a de quoi varier ses allures et ses coups, l'échafaudeur grimpe et tombe, le pêcheur balance son filet et le reprend. */
+const EN_PLUS = ['casse', 'grimpe', 'tombe', 'balance', 'reprise', 'course-b', 'course-c', 'marche-b', 'marche-c', 'signal-b', 'frappe-b', 'touche-b']
 /** Les corps qui n'ont que leur pose d'attente : le jeu leur prête les mouvements des autres (src/goules/clips.ts). */
 const EMPRUNTEURS = ['goule-batteur.glb', 'goule-femme.glb', 'goule-gros.glb']
 const MENEURS = FICHIERS.filter((nom) => !EMPRUNTEURS.includes(nom))
@@ -93,7 +93,7 @@ test.each(FICHIERS)('%s : un seul maillage à squelette, au style commun ou avec
   expect(max.y).toBeGreaterThan(1.2)
   expect(max.y).toBeLessThan(2.4)
   if (nom === 'goule-base.glb') expect(max.y).toBeCloseTo(1.66, 1)
-  expect(Math.abs(min.x + max.x)).toBeLessThan(0.05)
+  expect(Math.abs(min.x + max.x)).toBeLessThan(nom === 'goule-pecheur.glb' ? 0.25 : 0.05) // lui a son filet pendu à la main droite
   // L'avant vers +z : les pieds pointent vers +z ; sa gauche vers +x.
   const os = Object.fromEntries(osAuRepos(peau!.skeleton).map((o) => [o.nom, o]))
   expect(os.pied_g!.direction[2]).toBeGreaterThan(0.5)

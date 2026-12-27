@@ -89,6 +89,10 @@ SONS = {
     'echafaudeur-repos-a': [[p for k in range(8) for p in (('banque/goule-repos-a3', 1.1 + 0.075 * k, 1.17 + 0.075 * k, 1.35 + 0.03 * k), (None, 0.034 - 0.003 * k))]],  # fsd/205012
     'echafaudeur-alerte-a': [[p for k in range(4) for p in (('banque/goule-alerte-a1', 0.3 + 0.1 * k, 0.4 + 0.1 * k, 1.5), (None, 0.03 - 0.007 * k))] + [('banque/goule-alerte-a1', 0.9, 1.17, 1.7)]],  # fsd/340940
     'echafaudeur-attaque-a': [[p for k in range(3) for p in (('banque/goule-attaque-a1', 0.2 + 0.04 * k, 0.28 + 0.04 * k, 1.6), (None, 0.022))] + [('banque/goule-attaque-a1', 0.22, 0.7, 1.75)]],  # fsd/196720
+    # Le filet du pêcheur : ses petits plombs (une chaîne, plus aiguë) tintent à chaque bout du balancement, de plus en plus fort ; puis il s'ouvre dans un souffle ; puis il retombe
+    'filet-balance-a': [[('pose', [p for quand, fort, v in ((0.1, -6, 1.7), (0.45, -3, 1.8), (0.82, 0, 1.95)) for p in (('banque/geste-a1', 0, 0.26, 0.7, quand - 0.08, fort - 1), ('banque/panier-descend-a1', 0.02, 0.5, v, quand, fort))], 1.2)]],  # fsd/180328 fsd/386173
+    'filet-lance-a': [[('pose', [('banque/geste-a2', 0, 0.26, 0.5, 0.0, 0), ('banque/geste-a1', 0, 0.26, 0.42, 0.14, -3), ('banque/panier-descend-a1', 0.02, 0.5, 2.3, 0.05, -5), ('banque/livraison-prise-a1', 0.05, 0.6, 1.6, 0.1, -6)], 0.75)]],  # fsd/180328 fsd/386173 fsd/416286
+    'filet-tombe-a': [[('pose', [('banque/pas-sable-a1', 0, 0.3, 0.8, 0.0, 0), ('banque/livraison-prise-a1', 0.05, 0.5, 1.3, 0.0, -2), ('banque/panier-descend-a1', 0.02, 0.4, 2.1, 0.02, -3), ('banque/panier-descend-a1', 0.6, 0.9, 2.5, 0.16, -8)], 0.5)]],  # fsd/353799 fsd/416286 fsd/386173
     # Coups
     'goule-touchee-a': [m('fsd/148972', 0.1, 0.6)],
     'joueur-touche-a': [m('fsd/218894', 2.3, 2.9), m('fsd/218894', 4.0, 4.7), m('fsd/218894', 8.0, 8.5), m('fsd/218894', 9.2, 9.7)],
