@@ -216,7 +216,7 @@ export interface Etat {
   restants: number
   /** Les ennemis en jeu. */
   ennemis: EtatEnnemi[]
-  /** Le bord de l'écran s'allume : un ennemi au moins donne le signal d'un coup au joueur. Un coup destiné à une barricade ne l'allume pas. */
+  /** Un ennemi au moins donne le signal d'un coup au joueur. Un coup destiné à une barricade ne compte pas. */
   signal: boolean
   /** La dernière vague est finie. Le joueur bouge encore `PAS_DE_VICTOIRE` pas, sans rien craindre ; `moment` reste 'vague'. */
   victoire: boolean

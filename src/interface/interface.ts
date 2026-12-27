@@ -332,7 +332,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       const quoi = GESTES[e.code]
       if (quoi && !(e.repeat && quoi === 'payer')) faire(quoi)
       if (e.code === 'KeyE' && !e.repeat) fermerCommande()
-      if (quoi || e.code === 'KeyE') e.preventDefault()
+      if (quoi || e.code === 'KeyE' || e.ctrlKey) e.preventDefault() // Ctrl, qui accroupit, ferait un raccourci du navigateur
       return
     }
     if (e.code !== 'KeyE' || e.repeat || !visible || etat?.liste?.point !== 'panier') return
@@ -344,6 +344,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     if (!commande) return
     e.stopImmediatePropagation()
     if (e instanceof WheelEvent) {
+      e.preventDefault() // avec Ctrl, elle changerait la taille de la page
       if (e.deltaY) faire(e.deltaY > 0 ? 'bas' : 'haut')
     } else if (e.type === 'mousedown') {
       e.preventDefault()

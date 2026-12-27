@@ -12,6 +12,7 @@ import type { Tetes } from '../partie/zones.ts'
 import { creerRobot, type Robot } from '../partie/robot.ts'
 import { ROBOTS, creerRobotJoueur, type RobotJoueur } from '../partie/robots.ts'
 import { creerAffichage } from './affichage.ts'
+import { creerMarques } from './marques.ts'
 import { CHUTE, figer, tomber } from './mort.ts'
 import { DUREES, OUVERTURE, PHRASE_SUR_LE_CABLE, creerRemarques, departDe, descente, passer, suite, type Ouverture } from './histoire.ts'
 import { pasAJouer, sousGarde } from './horloge.ts'
@@ -190,7 +191,7 @@ const PAS_DE_MESSAGE = 3 * 60
 /** Ce qui empêche de poser la pièce en main. */
 const REFUS_DE_POSE: Record<RefusDePose, string> = {
   sansKit: 'Il te faut un kit, à commander au panier',
-  maximum: 'Trop de pièces de cette sorte debout',
+  maximum: 'Trop de pièces debout',
   vide: 'Il faut un sol plat : ni meuble, ni escalier, ni bord',
   encombre: 'La place est prise',
   panier: 'Laisse la place du panier',
@@ -313,7 +314,7 @@ addEventListener('keydown', (e) => {
   if (!enJeu) return
   if (ouverture) {
     if (e.code === 'Space' && !e.repeat) passerA(passer(ouverture))
-    if (TOUCHES[e.code] || e.code in CHIFFRES) e.preventDefault()
+    if (TOUCHES[e.code] || e.code in CHIFFRES || e.ctrlKey) e.preventDefault()
     return
   }
   // Espace tenue depuis l'ouverture : elle ne compte qu'au prochain appui, sinon passer la descente ferait sauter.
@@ -415,11 +416,13 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) finirMesure(null)
 })
 
+const marques = creerMarques(element('marques'))
 /** N'écrit que ce qui change : l'écran est relu à chaque image. */
 const ecrire = (id: string, texte: string) => { if (element(id).textContent !== texte) element(id).textContent = texte }
 function afficherEtat(etat = partie.etat) {
-  const { compteurs, signal, finie, pas, apercu, demontage } = etat
-  element('signal').hidden = !signal || finie
+  const { compteurs, finie, pas, apercu, demontage } = etat
+  element('marques').hidden = finie || ouverture !== null
+  marques.dessiner(marques.lister(etat, vue.lacet))
   const joue = (enJeu || nomRobot !== null) && !robot && !ouverture && !mesure && !finie
   element('viseur').hidden = !joue || ihm.ouverte
   ecrire('bandeau', robot ? `Robot — Tours : ${robot.tours} — Blocages : ${robot.blocages} — Murs traversés : ${compteurs.mursTraverses} — Retours au départ : ${compteurs.sorties}` : '')
@@ -454,7 +457,7 @@ function image(instant: number) {
     }
     const ecoule = instant - mesure.images[0]!
     element('bandeau').textContent = `Mesure en cours : ${Math.floor(ecoule / 1000)} s sur 30 — ne change pas d’onglet`
-    element('signal').hidden = true
+    element('marques').hidden = true
     const { avant, partie: { etat }, reste, lacet } = mesure
     const vueMesure = { lacet, tangage: 0 }
     affichage.dessiner(avant, etat, reste / PAS, vueMesure, () => chaque((module) => module.image?.({ avant, etat, part: reste / PAS, vue: vueMesure, ecoule: delta, mains: true })))
@@ -529,19 +532,13 @@ function image(instant: number) {
       if (enPose && (enPose.deplace ? !partie.etat.apercu : poser && portes()[enPose.sorte] === 0)) enPose = null
       remarque = remarques.avancer(partie.etat)
       chaque((module) => module.pas?.(partie.etat, vue))
+      marques.pas(partie.etat)
       for (const evenement of partie.etat.evenements) {
         chaque((module) => module.evenement?.(evenement, partie.etat))
         ihm.evenement(evenement, partie.etat)
         if (evenement.type === 'impact') affichage.marquer(evenement.point)
         if (evenement.type === 'gong') affichage.sonner()
         if (evenement.type === 'corpsACorps') affichage.cogner()
-        // Le voile rouge : un coup reçu, ou une explosion qui blesse.
-        if (evenement.type === 'coup' || (evenement.type === 'explosion' && evenement.degats > 0)) {
-          // Relance l'animation même si la précédente n'est pas finie.
-          element('coup').classList.remove('recu')
-          void element('coup').offsetWidth
-          element('coup').classList.add('recu')
-        }
         if (evenement.type === 'prime') message = { texte: `Vague finie — prime : +${evenement.montant}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'commande') message = { texte: 'Commande partie : elle redescendra après la vague', fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'livraison') message = { texte: `Livraison prise : ${[enListe(evenement.articles), evenement.balles ? `${evenement.balles} balles de pistolet` : ''].filter(Boolean).join(', ')}`, fin: partie.etat.pas + PAS_DE_MESSAGE }

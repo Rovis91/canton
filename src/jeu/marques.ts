@@ -1,0 +1,55 @@
+// D'où vient le mal (porteur, 2026-12-27) : autour du viseur, un arc du côté de l'ennemi qui arme son coup, un autre du côté du coup reçu.
+import type { Etat } from '../partie/partie.ts'
+import { enPas } from '../partie/pas.ts'
+
+type Lieu = { x: number; z: number }
+/** Un arc : son angle depuis le haut de l'écran, dans le sens des aiguilles (radians), et ce qu'il en reste, de 1 à 0. */
+export interface Marque {
+  sorte: 'signal' | 'coup'
+  angle: number
+  reste: number
+}
+/** Le temps qu'un coup reçu reste marqué. */
+const DUREE = enPas(1.2)
+/** Leur tracé, en haut du cercle : épais en leur milieu, effilés aux bouts ; le coup reçu, plus large et plus épais, passe autour du signal. */
+const TRACES = { signal: 'M-37.5 -92.7A59.5 59.5 0 0 1 37.5 -92.7A100 100 0 0 0 -37.5 -92.7Z', coup: 'M-61.9 -88.5A78.1 78.1 0 0 1 61.9 -88.5A108 108 0 0 0 -61.9 -88.5Z' }
+
+/** De quel côté de l'écran est ce point, pour qui regarde vers `lacet` : 0 devant, un quart de tour à droite, un demi-tour derrière. */
+export function cote(lacet: number, joueur: Lieu, point: Lieu) {
+  const [dx, dz] = [point.x - joueur.x, point.z - joueur.z]
+  return Math.atan2(dx * Math.cos(lacet) - dz * Math.sin(lacet), -dx * Math.sin(lacet) - dz * Math.cos(lacet))
+}
+
+export function creerMarques(racine: HTMLElement) {
+  let recus: (Lieu & { pas: number })[] = []
+  return {
+    /** Un pas de la partie vient d'être joué : ses coups et ses explosions qui blessent. */
+    pas({ evenements, ennemis, pas }: Pick<Etat, 'evenements' | 'ennemis' | 'pas'>) {
+      // Une nouvelle partie repart du pas 0 : les coups de l'ancienne s'en vont.
+      recus = recus.filter((r) => r.pas < pas && pas - r.pas < DUREE)
+      for (const e of evenements) {
+        const de = e.type === 'coup' ? ennemis.find(({ id }) => id === e.ennemi) : e.type === 'explosion' && e.degats > 0 ? { x: e.point[0], z: e.point[2] } : undefined
+        if (de) recus.push({ x: de.x, z: de.z, pas })
+      }
+    },
+    /** Les arcs de cette image : ils tournent avec le regard. */
+    lister: ({ ennemis, joueur, pas }: Pick<Etat, 'ennemis' | 'joueur' | 'pas'>, lacet: number): Marque[] => [
+      ...ennemis.filter((e) => e.signal && e.vise === null).map((e) => ({ sorte: 'signal' as const, angle: cote(lacet, joueur, e), reste: 1 })),
+      ...recus.map((r) => ({ sorte: 'coup' as const, angle: cote(lacet, joueur, r), reste: 1 - (pas - r.pas) / DUREE })),
+    ],
+    dessiner(marques: Marque[]) {
+      while (racine.childElementCount < marques.length) racine.insertAdjacentHTML('beforeend', '<svg viewBox="-120 -120 240 240"><path/></svg>')
+      for (const [i, arc] of ([...racine.children] as SVGElement[]).entries()) {
+        const marque = marques[i]
+        arc.style.display = marque ? '' : 'none'
+        if (!marque) continue
+        if (arc.getAttribute('class') !== marque.sorte) {
+          arc.setAttribute('class', marque.sorte)
+          arc.firstElementChild!.setAttribute('d', TRACES[marque.sorte])
+        }
+        arc.style.transform = `rotate(${marque.angle}rad)`
+        arc.style.opacity = String(marque.reste)
+      }
+    },
+  }
+}

@@ -57,6 +57,7 @@ Les choix encore valables, par sujet, avec leur raison. Une décision remplacée
 | 2026-12-27 | Barricades, murs et tourelles se posent, se démontent et se déplacent à tout moment, pendant une vague aussi | « Je vois pas pourquoi on pourrait pas poser pendant une vague » |
 | 2026-12-27 | Barricades et murs trois fois moins solides qu'au premier essai, où les barricades avaient dix fois leur vie de départ | « elles se cassent en 2 secondes », puis, après avoir joué : « Les murs sont trop solide ( et les baricades) » |
 | 2026-12-27 | Ctrl accroupit | « la touche s'accroupir, c'est contrôle » |
+| 2026-12-27 | Le danger se marque d'un arc autour du viseur, du côté d'où il vient : jaune, un coup se prépare ; rouge, il est reçu. Remplace le contour jaune et le voile rouge | « Plutôt que faire tout le contour de l'écran, [en avoir] un qui montre la direction du dégât » |
 | 2026-12-27 | Plus de recul sur toutes les armes, surtout le fusil de chasse | « Ajouter du recul sur les armes. Sur le fusil de chasse, surtout » |
 | 2026-12-27 | Les sauts enchaînés prennent de l'élan, et le joueur peut s'accroupir | « Ajouter du bunny hop, ajouter le fait de pouvoir s'accroupir » |
 | 2026-12-27 | Les mines, au panier avec les autres kits ; elles partent aussi quand un ennemi passe tout près | « Ajouter les mines » ; « plus généreux sur le périmètre d'activation » |
