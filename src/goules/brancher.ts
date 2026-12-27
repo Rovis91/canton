@@ -13,11 +13,13 @@ import { MAX_ENNEMIS } from '../partie/navigation.ts'
 import type { Etat, Evenement } from '../partie/partie.ts'
 import { MESURES, type Zone } from '../partie/zones.ts'
 import { chargerLumiere } from '../style/images.ts'
+import style from '../style/style.json'
 import { creerMatiere, creerOmbre } from '../style/matiere.ts'
 import { creerChute, decrireChute, osAuRepos, preparerChute, type Chute, type Description, type Pose, type Solide, type Triplet } from './chute.ts'
 import { BUSTE, REGARD, lireRepos, preter, type Couches, type Repos } from './clips.ts'
 import { detendre, pousser, ressort, secouer, type Ressort } from './coups.ts'
 import { allure, choisir, type Allure } from './jeu.ts'
+import { arrache, couper, elancer, fendre, moignons, type Coupe, type Fendu } from './membres.ts'
 import { individu, parmi, tirage as numeroTire, type Individu } from './tirage.ts'
 import { CORPS, PAR_CORPS, rangApparence, tailler, tirerApparences, type NomCorps } from './variantes.ts'
 
@@ -72,6 +74,11 @@ const REPERTOIRE = {
   },
 } satisfies Record<TypeEnnemi, object>
 
+/** La chair à vif d'une coupe : le rang de sa matière et de sa teinte dans style.json. */
+const CHAIR: [number, number] = [Object.keys(style.textures.couches).indexOf('plaque'), Object.keys(style.palette).indexOf('chair')]
+/** Jusqu'où (m) un mort s'étend autour de son ventre : entier, ou ses membres arrachés. */
+const [ENTIER, EN_MORCEAUX] = [3, 9]
+
 /** Un corps du générateur, posé sur les axes communs à tous, et les apparences qu'on y a taillées. */
 interface Forme {
   nom: NomCorps
@@ -81,6 +88,10 @@ interface Forme {
   inverses: THREE.Matrix4[]
   description: Description
   apparences: { pres: THREE.BufferGeometry; loin: THREE.BufferGeometry }[]
+  /** Les deux corps, fendus là où un membre s'arrache. */
+  fendus: { pres: Fendu; loin: Fendu }
+  /** La chair à vif de ces coupes. */
+  chair(coupes: Coupe[]): THREE.BufferGeometry
   pres: THREE.Material
   loin: THREE.Material
 }
@@ -104,6 +115,8 @@ interface Corps {
   /** Le corps détaillé et celui de loin : un seul des deux se dessine. */
   pres: THREE.SkinnedMesh
   loin: THREE.SkinnedMesh
+  /** La chair à vif d'un mort qui a perdu un membre. */
+  plaies: THREE.SkinnedMesh
   mixer: THREE.AnimationMixer
   haut: Couche
   bas: Couche
@@ -164,11 +177,18 @@ function mettreEnForme(nom: NomCorps, pres: Lu, loin: Lu, axes: Repos, combien: 
     return parent ? repos.place.get(os)!.clone().sub(repos.place.get(parent)!).applyQuaternion(axes.tour.get(parent)!.clone().invert()) : repos.place.get(os)!.clone()
   })
   const os = repos.noms.map((nomOs) => ({ nom: nomOs, place: repos.place.get(nomOs)! }))
-  const etoffe = (lu: Lu) => ({ geometrie: lu.peau.geometry, pieces: JSON.parse(lu.donnees.pieces), os, taille: repos.jambe / 0.79 })
+  const fendus = { pres: fendre(pres.peau.geometry, repos.noms, repos.parent), loin: fendre(loin.peau.geometry, repos.noms, repos.parent) }
+  const rayons: Record<string, number> = JSON.parse(pres.donnees.rayons)
+  // Un point du visage : ailleurs, l'ombre des habits noircirait la chair.
+  const [attaches, creux] = [pres.peau.geometry.getAttribute('skinIndex'), pres.peau.geometry.getAttribute('uv1')]
+  const visage = Array.from({ length: attaches.count }, (_, i) => i).find((i) => attaches.getX(i) === repos.noms.indexOf('tete')) ?? 0
+  const etoffe = (lu: Lu, { geometrie }: Fendu) => ({ geometrie, pieces: JSON.parse(lu.donnees.pieces), os, taille: repos.jambe / 0.79 })
   return {
     nom, repos, places, inverses,
-    description: decrireChute(osAuRepos(pres.peau.skeleton), JSON.parse(pres.donnees.rayons)),
-    apparences: tirerApparences(nom, combien).map((a) => ({ pres: tailler(etoffe(pres), a), loin: tailler(etoffe(loin), a) })),
+    description: decrireChute(osAuRepos(pres.peau.skeleton), rayons),
+    fendus,
+    chair: (coupes) => moignons(coupes, repos.noms, repos.parent, repos.place, rayons, CHAIR, [creux.getX(visage), creux.getY(visage)]),
+    apparences: tirerApparences(nom, combien).map((a) => ({ pres: tailler(etoffe(pres, fendus.pres), a), loin: tailler(etoffe(loin, fendus.loin), a) })),
     pres: pres.matiere, loin: loin.matiere,
   }
 }
@@ -217,16 +237,19 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     pres.material = forme.pres
     const loin = new THREE.SkinnedMesh(forme.apparences[0]!.loin, forme.loin)
     loin.bind(pres.skeleton, pres.bindMatrix)
-    pres.parent!.add(loin)
+    const plaies = new THREE.SkinnedMesh(forme.apparences[0]!.loin, forme.pres)
+    plaies.bind(pres.skeleton, pres.bindMatrix)
+    plaies.visible = false
+    pres.parent!.add(loin, plaies)
     // La boîte du modèle ne suit pas ses os : une boule assez grande pour tous ses mouvements et pour un corps couché.
-    pres.boundingSphere = loin.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 3)
+    pres.boundingSphere = loin.boundingSphere = plaies.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), ENTIER)
     const ombre = creerOmbre()
     racine.add(ombre)
     racine.visible = false
     const { bones } = pres.skeleton
     const couche = (part: Couche['part']): Couche => ({ part, actions: new Map(), nom: '', clip: '', reste: null })
     return {
-      racine, ombre, pres, loin, mixer: new THREE.AnimationMixer(racine), haut: couche('haut'), bas: couche('bas'), buste: racine.getObjectByName(BUSTE)!, regard: racine.getObjectByName(REGARD)!,
+      racine, ombre, pres, loin, plaies, mixer: new THREE.AnimationMixer(racine), haut: couche('haut'), bas: couche('bas'), buste: racine.getObjectByName(BUSTE)!, regard: racine.getObjectByName(REGARD)!,
       os: new Map(bones.map((os) => [os.name, os])),
       repos: bones.map((os) => ({ os, rotation: os.quaternion.clone() })),
       type: 'goule', forme, individu: individu(0), choix: {}, vitesses: { marche: 1, course: 1 }, tenue: { buste: new THREE.Quaternion(), tete: new THREE.Quaternion() },
@@ -261,7 +284,8 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     corps.chute?.liberer()
     corps.chute = null
     corps.ennemi = null
-    corps.racine.visible = false
+    corps.racine.visible = corps.plaies.visible = false
+    corps.pres.boundingSphere!.radius = ENTIER
     arreter(corps)
     corps.ombre.position.set(0, 0, 0)
     for (const [i, { os, rotation }] of corps.repos.entries()) (os.position.copy(corps.forme.places[i]!), os.quaternion.copy(rotation))
@@ -300,7 +324,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     dansLOs(corps.tenue.tete, lui.tete, 'tete')
     corps.racine.scale.setScalar(lui.taille)
     corps.racine.visible = true
-    for (const peau of [corps.pres, corps.loin]) peau.position.set(0, 0, 0)
+    for (const peau of [corps.pres, corps.loin, corps.plaies]) peau.position.set(0, 0, 0)
     debout.set(id, corps)
     return corps
   }
@@ -404,8 +428,26 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
       }))
   }
 
-  /** La chute se calcule dans les axes du corps, posé à plat : seuls ses os bougent. `vitesse` : celle de sa course, qu'il garde en tombant. */
-  function tomber(corps: Corps, vitesse: number, poussees: Record<string, Triplet>, etat: Etat) {
+  /** Ce qui a déjà été coupé : quelques membres, sur quelques corps. Gardé, car deux corps en partagent les données. */
+  const [attachees, coupees, chairs] = [new Map<string, ReturnType<typeof couper>>(), new Map<string, THREE.BufferGeometry>(), new Map<string, THREE.BufferGeometry>()]
+  const garder = <V>(table: Map<string, V>, cle: string, faire: () => V) => table.get(cle) ?? table.set(cle, faire()).get(cle)!
+  /** Le corps perd ces membres : la même peau, attachée autrement, et la chair à vif. */
+  function arracher({ forme, pres, loin, plaies }: Corps, coupes: Coupe[]) {
+    const quoi = coupes.join()
+    for (const [sorte, peau] of [['pres', pres], ['loin', loin]] as const) {
+      const entiere = peau.geometry
+      peau.geometry = garder(coupees, `${entiere.uuid} ${quoi}`, () => {
+        const coupee = new THREE.BufferGeometry().setIndex(entiere.getIndex())
+        for (const [nom, valeurs] of Object.entries({ ...entiere.attributes, ...garder(attachees, `${forme.nom} ${sorte} ${quoi}`, () => couper(forme.fendus[sorte], coupes)) })) coupee.setAttribute(nom, valeurs)
+        return coupee
+      })
+    }
+    Object.assign(plaies, { geometry: garder(chairs, `${forme.nom} ${quoi}`, () => forme.chair(coupes)), material: forme.pres, visible: true })
+    pres.boundingSphere!.radius = EN_MORCEAUX
+  }
+
+  /** La chute se calcule dans les axes du corps, posé à plat : seuls ses os bougent. `vitesse` : celle de sa course, qu'il garde en tombant ; `coupes` : ce qui n'y tient plus. */
+  function tomber(corps: Corps, vitesse: number, poussees: Record<string, Triplet>, etat: Etat, coupes: string[]) {
     corps.racine.updateMatrixWorld(true)
     const inverse = corps.racine.getWorldQuaternion(parentDuTour).invert().clone()
     const poses: Record<string, Pose> = {}
@@ -415,7 +457,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
       const rotation = os.getWorldQuaternion(tour).premultiply(inverse).multiply(axes.tour.get(nom)!.clone().invert()).toArray() as Pose['rotation']
       poses[nom] = { position, rotation }
     }
-    corps.chute = creerChute(corps.forme.description, poses, [0, 0, vitesse / corps.individu.taille], poussees, autour(corps, etat))
+    corps.chute = creerChute({ ...corps.forme.description, articulations: corps.forme.description.articulations.filter(({ os }) => !coupes.includes(os)) }, poses, [0, 0, vitesse / corps.individu.taille], poussees, autour(corps, etat))
     arreter(corps)
   }
 
@@ -431,7 +473,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     const { x, y, z } = corps.chute!.corps.get('ventre')!.translation()
     corps.ombre.position.set(x, y < -0.1 ? y - 0.1 : 0, z) // tombé plus bas que ses pieds, son ombre le suit
     // La peau suit ses os où que soit son maillage : le déplacer ne change que le lieu dont il prend la lumière, et la boule qui dit s'il est à l'écran.
-    for (const peau of [corps.pres, corps.loin]) peau.position.copy(peau.parent!.worldToLocal(corps.racine.localToWorld(vecteur.set(x, y - 1, z))))
+    for (const peau of [corps.pres, corps.loin, corps.plaies]) peau.position.copy(peau.parent!.worldToLocal(corps.racine.localToWorld(vecteur.set(x, y - 1, z))))
   }
 
   /** Donne tout leur détail aux corps les plus proches, la version de loin aux autres. */
@@ -535,7 +577,10 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         // Elle tombe selon ce qui la tue : l'endroit touché et le sens du coup, ou le souffle.
         const coup = evenement.zone && leCoup(corps)
         // Le souffle arrête sa course au lieu de s'y ajouter : elle volerait à huit mètres.
-        tomber(corps, evenement.zone ? Math.min(corps.allure.vitesse, ELAN) : 0, pousser(coup ? coup.zone : evenement.zone, dansSesAxes(evenement.direction, corps.cap), coup ? coup.cote : 0), etat)
+        const [sens, cote] = [dansSesAxes(evenement.direction, corps.cap), coup ? coup.cote : 0]
+        const coupes = arrache(evenement, etat, cote)
+        if (coupes.length) arracher(corps, coupes)
+        tomber(corps, evenement.zone ? Math.min(corps.allure.vitesse, ELAN) : 0, { ...pousser(coup ? coup.zone : evenement.zone, sens, cote), ...elancer(coupes, sens) }, etat, coupes)
       }
     },
 

@@ -45,12 +45,13 @@ beforeEach(() => module.nouvellePartie())
 const goule = (id: number, x: number, vitesse = 0) => ({ id, type: 'goule', x, z: 0, pieds: 0, signal: false, touche: false, vise: null, vitesse })
 type Goule = ReturnType<typeof goule>
 const joueur = { x: 0, z: 6, pieds: 0 }
+let arme = 'pistolet'
 let solidite = 0
 let volume: object = { centre: [-100, 0.7, 0], taille: [0.4, 1.4, 6] }
 function image(ennemis: Goule[], evenements: object[] = []) {
   const avant = { joueur, ennemis: structuredClone(ennemis) }
   for (const e of ennemis) e.z += e.vitesse * IMAGE
-  const etat = { joueur, ennemis, evenements, emplacements: [{ nom: 'barricade', solidite, volume }], bidons: [] }
+  const etat = { joueur, arme: { portees: [{ nom: arme }], enMain: 0 }, ennemis, evenements, emplacements: [{ nom: 'barricade', solidite, volume }], bidons: [] }
   for (const evenement of evenements) module.evenement(evenement, etat)
   module.image({ avant, etat, part: 1, ecoule: IMAGE, mains: true })
 }
@@ -519,4 +520,45 @@ test('un coup dont le signal n’a pas été dessiné se joue quand même', () =
   image([e], [{ type: 'coup', ennemi: 1 }])
   images(3, [e])
   expect(os('main_d', 0, 0).distanceTo(os('main_g', 0, 0))).not.toBeCloseTo(repos, 2)
+})
+
+test('le fusil de chasse arrache un bras de près, pas de loin ; une grenade, plusieurs membres ; le corps réemployé est entier', () => {
+  /** Écart au pire (m) entre chaque membre et ce qui le portait, une fois le corps au sol. */
+  const ecarts = (zone: string | null, avec: string, z = 0) =>
+    rejouer(() => {
+      arme = avec
+      const e = { ...goule(1, 0), z }
+      images(20, [e])
+      image([], [...(zone ? [coup('touche', zone, 0.3)] : []), { ...coup('mort', zone), point: [0, 0, z] }])
+      images(200, [])
+      arme = 'pistolet'
+      const corps = scene.children.find((c) => c.visible)!
+      corps.updateMatrixWorld(true)
+      const [pres, loin, plaies] = corps.getObjectsByProperty('isSkinnedMesh', true) as THREE.SkinnedMesh[]
+      const place = (nom: string) => corps.getObjectByName(nom)!.getWorldPosition(new THREE.Vector3())
+      const longueur = (os: string, parent: string) => place(os).distanceTo(place(parent))
+      // Aucun triangle étiré entre le corps et le membre parti : c'est ce que la fente évite.
+      let etire = 0
+      for (const peau of [pres!, loin!]) {
+        peau.skeleton.update()
+        const index = peau.geometry.getIndex()!
+        const v = [0, 1, 2].map(() => new THREE.Vector3())
+        for (let i = 0; i < index.count; i += 3) {
+          for (const k of [0, 1, 2]) peau.getVertexPosition(index.getX(i + k), v[k]!)
+          etire = Math.max(etire, v[0]!.distanceTo(v[1]!), v[1]!.distanceTo(v[2]!), v[2]!.distanceTo(v[0]!))
+        }
+      }
+      return { bras: longueur('bras_g', 'epaule_g'), jambe: longueur('jambe_g', 'cuisse_g'), tete: longueur('cou', 'poitrine'), etire, plaies: plaies!.visible }
+    })
+  const entier = ecarts('bras', 'pistolet')
+  const [pres, loin, souffle] = [ecarts('bras', 'chasse', 3), ecarts('bras', 'chasse', -20), ecarts(null, 'pistolet')]
+  expect([entier.plaies, loin.plaies, pres.plaies, souffle.plaies]).toEqual([false, false, true, true])
+  expect(pres.bras).toBeGreaterThan(entier.bras + 0.3)
+  expect(loin.bras).toBeLessThan(entier.bras + 0.05)
+  expect(pres.jambe).toBeLessThan(entier.jambe + 0.05)
+  expect(souffle.jambe).toBeGreaterThan(entier.jambe + 0.3)
+  expect(souffle.tete).toBeGreaterThan(entier.tete + 0.3)
+  for (const e of [pres, souffle]) expect(e.etire).toBeLessThan(entier.etire + 0.08)
+  // La partie suivante reprend les mêmes corps : plus de plaie, et le bras tient.
+  expect(ecarts('bras', 'pistolet')).toEqual(entier)
 })

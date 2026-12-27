@@ -171,6 +171,17 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
       const sol = appui(porteuses, [x + (dx / plat) * loin, y, z + (dz / plat) * loin], [0, -1, 0], VERS_LE_SOL, rayon) ?? appui(porteuses, [x, y, z], [0, -1, 0], VERS_LE_SOL, rayon)
       if (sol) traces.poser(sol, [dx, 0, dz])
     },
+    /** Un ennemi mort sur ces pieds perd un membre : une gerbe, et du sang tout autour. */
+    eclabousser([x, y, z]: Trio) {
+      for (let i = 0; i < 3; i++) lancer(GICLEE, [x + h(0.35), y + 0.7 + 0.35 * i, z + h(0.35)], [h(1.5), 1, h(1.5)], 0.7 + 0.4 * Math.random())
+      for (let i = 0; i < 24; i++) lancer(GOUTTE, [x + h(0.2), y + 1 + h(0.4), z + h(0.2)], [h(4), 2.5 + h(2.5), h(4)], 0.6 + 0.7 * Math.random())
+      for (let i = 0; i < 3; i++) {
+        const angle = ((i + Math.random()) / 3) * 2 * Math.PI
+        const vers = [Math.cos(angle), 0, Math.sin(angle)]
+        const sol = appui(porteuses, [x + 0.7 * vers[0]!, y + 1, z + 0.7 * vers[2]!], [0, -1, 0], VERS_LE_SOL, TACHE[1] * 1.3)
+        if (sol) traces.poser(sol, vers)
+      }
+    },
     /** Du bois vole : barricade ou cassable frappé, ou abattu. */
     bois({ centre: [x, y, z], taille, lacet = 0 }: Volume, fort: boolean) {
       const [cos, sin] = [Math.cos(lacet), Math.sin(lacet)]
