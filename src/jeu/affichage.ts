@@ -6,7 +6,7 @@ import { GRILLE, type Decor, type Pave, type SorteDeCassable, type Surface, type
 import { TYPES, type TypeEnnemi } from '../partie/ennemis.ts'
 import type { NomArme } from '../partie/arme.ts'
 import { type Etat } from '../partie/partie.ts'
-import type { SorteDePiece } from '../partie/pose.ts'
+import { TAILLES, type SorteDeKit } from '../partie/pose.ts'
 import { AXE } from '../partie/tourelle.ts'
 import { nomCarte } from './mesure.ts'
 import type { Part } from './modules.ts'
@@ -206,17 +206,17 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
     return [pied, tete]
   }
   /** Un mur plein : un bloc, sans jour entre les planches. */
-  const enTravers = ({ centre, taille, lacet = 0 }: Volume, materiau: THREE.Material, sorte: SorteDePiece = 'barricade') => {
+  const enTravers = ({ centre, taille, lacet = 0 }: Volume, materiau: THREE.Material, sorte: SorteDeKit = 'barricade') => {
     const groupe = new THREE.Group()
     groupe.position.set(...centre)
     groupe.rotation.y = lacet
-    groupe.add(...(sorte === 'tourelle' ? tourelle(taille, materiau) : sorte === 'mur' ? [new THREE.Mesh(new THREE.BoxGeometry(...taille), materiau)] : planches({ centre: [0, 0, 0], taille }, materiau)))
+    groupe.add(...(sorte === 'tourelle' ? tourelle(taille, materiau) : sorte === 'mur' || sorte === 'mine' ? [new THREE.Mesh(new THREE.BoxGeometry(...taille), materiau)] : planches({ centre: [0, 0, 0], taille }, materiau)))
     return groupe
   }
   /** Celle qu'il a en main : blanche et transparente là où elle se pose, rouge ailleurs (porteur, 2026-12-26). */
   const fantome = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.4, depthWrite: false })
   let enMain: THREE.Group | null = null
-  let sorteEnMain: SorteDePiece = 'barricade'
+  let sorteEnMain: SorteDeKit = 'barricade'
 
   // Un emplacement vide montre son cadre orange ; une barricade debout, ses planches. Un cassable n'a pas de cadre : ses pièces.
   const barricades = Object.entries(decor.emplacements ?? {}).map(([nom, emplacement]) => {
@@ -298,6 +298,10 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   // Les grenades en vol : un cylindre de leur longueur, l'axe sur y.
   const grenades: THREE.Mesh[] = []
   const formeGrenade = new THREE.CylinderGeometry(0.025, 0.02, 0.25, 8)
+  // shortcut: un disque de tôle rouge, en attendant le modèle de la session des objets.
+  const formeMine = new THREE.CylinderGeometry(TAILLES.mine[0] * 0.4, TAILLES.mine[0] / 2, TAILLES.mine[1], 12)
+  const matiereMine = new THREE.MeshStandardMaterial({ color: 0x8a2a1a, roughness: 0.6 })
+  const mines: THREE.Mesh[] = []
   const matiereGrenade = new THREE.MeshStandardMaterial({ color: 0x4a4436 })
 
   // Les marques d'impact : un petit nombre de points sombres, réemployés tour à tour.
@@ -457,7 +461,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
         enMain?.removeFromParent()
         scene.add((enMain = enTravers(apercu.volume, fantome, (sorteEnMain = apercu.sorte))))
       }
-      if (enMain) enMain.visible = apercu !== null && !remplacees.has(apercu.sorte === 'tourelle' ? 'tourelles' : 'barricades')
+      if (enMain) enMain.visible = apercu !== null && (apercu.sorte === 'mine' || !remplacees.has(apercu.sorte === 'tourelle' ? 'tourelles' : 'barricades'))
       if (apercu) {
         enMain!.position.set(...apercu.volume.centre)
         enMain!.rotation.y = apercu.volume.lacet ?? 0
@@ -492,6 +496,12 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
         const boite = etat.boites[i]
         bloc.visible = boite !== undefined
         if (boite) bloc.position.set(boite.x, boite.pieds + 0.15, boite.z)
+      }
+      for (let i = 0; i < Math.max(mines.length, etat.mines.length); i++) {
+        const mobile = (mines[i] ??= scene.add(new THREE.Mesh(formeMine, matiereMine)).children.at(-1) as THREE.Mesh)
+        const mine = etat.mines[i]
+        mobile.visible = mine !== undefined
+        if (mine) mobile.position.set(mine.x, mine.pieds + TAILLES.mine[1] / 2, mine.z)
       }
       for (let i = 0; !remplacees.has('grenades') && i < Math.max(grenades.length, etat.grenades.length); i++) {
         const mobile = (grenades[i] ??= scene.add(new THREE.Mesh(formeGrenade, matiereGrenade)).children.at(-1) as THREE.Mesh)

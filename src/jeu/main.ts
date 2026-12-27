@@ -7,7 +7,7 @@ import { DECORS, DECOR_DU_JEU } from '../partie/decors.ts'
 import { atteintVolume } from '../partie/corpsACorps.ts'
 import type { NomDifficulte } from '../partie/difficulte.ts'
 import { COMMANDES_NEUTRES, PAS, creerPartie, type Etat, type Partie } from '../partie/partie.ts'
-import type { RefusDePose, SorteDePiece } from '../partie/pose.ts'
+import type { RefusDePose, SorteDeKit } from '../partie/pose.ts'
 import type { Tetes } from '../partie/zones.ts'
 import { creerRobot, type Robot } from '../partie/robot.ts'
 import { ROBOTS, creerRobotJoueur, type RobotJoueur } from '../partie/robots.ts'
@@ -174,7 +174,7 @@ let clicEnAttente = false
 let chiffre: number | null = null
 let molette = 0
 /** La barricade en main : de combien de crans la molette l'a tournée. Null : aucune, l'arme est sortie. */
-let enPose: { crans: number; sorte: SorteDePiece; /** La tourelle debout qu'il change de place. */ deplace?: string } | null = null
+let enPose: { crans: number; sorte: SorteDeKit; /** La tourelle debout qu'il change de place. */ deplace?: string } | null = null
 /** Au pied de la grue, on regarde le quartier, dos à l'eau. */
 const VUE_DU_DEPART: Vue = { lacet: Math.PI, tangage: 0 }
 let vue: Vue = VUE_DU_DEPART
@@ -198,8 +198,8 @@ const REFUS_DE_POSE: Record<RefusDePose, string> = {
   entree: 'Trop près d’une entrée des goules',
   horsDAtteinte: 'Trop bien perchée : les goules doivent pouvoir l’atteindre',
 }
-const PIECES: Record<SorteDePiece, { nom: string; Nom: string; e: string }> = { barricade: { nom: 'la barricade', Nom: 'Barricade', e: 'e' }, mur: { nom: 'le mur', Nom: 'Mur', e: '' }, tourelle: { nom: 'la tourelle', Nom: 'Tourelle', e: 'e' } }
-const portes = () => ({ barricade: partie.etat.kits, mur: partie.etat.kitsMur, tourelle: partie.etat.kitsTourelle })
+const PIECES: Record<SorteDeKit, { nom: string; Nom: string; e: string }> = { barricade: { nom: 'la barricade', Nom: 'Barricade', e: 'e' }, mur: { nom: 'le mur', Nom: 'Mur', e: '' }, tourelle: { nom: 'la tourelle', Nom: 'Tourelle', e: 'e' }, mine: { nom: 'la mine', Nom: 'Mine', e: 'e' } }
+const portes = () => ({ barricade: partie.etat.kits, mur: partie.etat.kitsMur, tourelle: partie.etat.kitsTourelle, mine: partie.etat.kitsMine })
 const emplacementALEcran = (nom: string) => decor.aLEcran?.emplacements[nom] ?? nom
 /** Les articles d'une commande, comptés : « Fusil de chasse, Kit de barricade × 2 ». */
 const enListe = (articles: Article[]) => [...new Set(articles)].map((nom) => `${NOMS[nom]}${articles.filter((a) => a === nom).length > 1 ? ` × ${articles.filter((a) => a === nom).length}` : ''}`).join(', ')
@@ -541,6 +541,7 @@ function image(instant: number) {
         const piece = PIECES[('emplacement' in evenement && partie.etat.emplacements.find((e) => e.nom === evenement.emplacement)?.sorte) || 'barricade']
         if (evenement.type === 'pose')
           message = { texte: `${piece.Nom} posé${piece.e}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'mine') message = { texte: 'Mine posée', fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'demontage') message = { texte: `${PIECES[evenement.sorte].Nom} démonté${PIECES[evenement.sorte].e}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         // La chute suit la dernière frappe dans le même pas : son message remplace « attaquée ».
         // Un cassable se nomme (« cloison des ateliers ») ; une barricade est là où le joueur l'a voulue.

@@ -36,8 +36,8 @@ Ceux qui sont restés humains vivent sur l'autre rive. Tu en viens, seul, par un
 | Joueur | marche, sprint, saut (enchaîné, il prend de l'élan), accroupi, visée, rechargement ; porte le pistolet et toutes les armes qu'il a achetées ; vie et armure ; corps à corps à la mailloche | — | — |
 | Armes | pistolet, fusil de chasse à deux canons, fusil d'assaut, grenades | — | pistolet-mitrailleur, fusil de précision, arme lourde |
 | Ennemis | goule de base, lente et nombreuse ; brute, plus grosse, plus lente, qui encaisse et va tout droit ; sprinteuse | échafaudeur, qui grimpe aux murs ; pêcheur au filet, qui ralentit de loin ; un boss à la quinzième vague, le soldat aux braises | explosif, cracheur à projectile lent et visible, élite |
-| Commande | armes, munitions, soins, armure, atouts, grenades, kits de barricade, de mur et de tourelle | — | d'autres atouts |
-| Construction | barricades, murs et tourelles (deux debout au plus), posés où l'on veut, démontés ou déplacés ; objets que le joueur casse : caisses, palissades, bidons qui explosent, cloisons fines qui ouvrent un raccourci | des murs quasi indestructibles, sauf pour la brute et le boss (#70) | — |
+| Commande | armes, munitions, soins, armure, atouts, grenades, kits de barricade, de mur, de tourelle, mines | — | d'autres atouts |
+| Construction | barricades, murs, tourelles (deux debout au plus) et mines, posés où l'on veut, démontés ou déplacés ; objets que le joueur casse : caisses, palissades, bidons qui explosent, cloisons fines qui ouvrent un raccourci | — | — |
 | Vagues | quinze vagues et une victoire | — | — |
 | Carte | Xiguan, « le marché des passerelles » ; quatre lampes à braise et les autres objets de l'atome ; des haut-parleurs publics qui jouent seuls la même musique ; neuf scènes au quai et sur la place (`HISTOIRE.md`) | huit scènes au marché couvert ; du butin aux étages, dans des caisses scellées ; de petits trous au bas des murs | — |
 
@@ -50,6 +50,7 @@ Ceux qui sont restés humains vivent sur l'autre rive. Tu en viens, seul, par un
 - **Construire.** À tout moment, pendant une vague aussi, avec un kit acheté au panier, posé où l'on veut sur un sol plat, jamais sur un ennemi. L'objet se montre d'abord là où il irait, en blanc transparent, ou en rouge avec sa raison s'il ne peut pas s'y poser. Un kit non posé se garde, sans limite. Rien ne se répare. Une barricade ou un mur se démonte, et le kit est perdu ; une tourelle se déplace gratuitement.
 - **Ce qui arrête quoi.** Une barricade laisse passer les balles, pas les corps : ni les ennemis ni toi. Un ennemi ne frappe pas à travers une barricade debout ; toi, tu tires à travers. Un mur arrête les corps, les balles, les souffles et la vue.
 - **Tourelle.** Elle tire seule sur l'ennemi le plus proche que rien ne masque, jusqu'à ce que les ennemis la détruisent. Elle ne blesse pas le joueur, et ses balles ne comptent pas double à la tête.
+- **Mine.** Les ennemis ne la voient pas. Elle saute quand l'un d'eux marche dessus et blesse tout ce qui est près d'elle ; le joueur ne la déclenche pas, mais il est blessé s'il reste à côté.
 - **Détour ou destruction.** Devant une construction, la goule et la sprinteuse comparent le temps du détour au temps de la casser, et prennent le plus court ; elles n'entament presque pas un mur, et ne s'y attaquent que si rien d'autre ne ferme le passage ; elles s'en prennent aussi aux tourelles. La brute ne compare pas : elle va tout droit, comme si rien de cassable n'existait, et détruit ce qu'elle trouve, un mur plus lentement qu'une barricade. Les bâtiments restent debout.
 - **Sprinteuse.** Plus rapide que le joueur qui marche, moins que le joueur qui court : on ne la sème qu'en courant, donc sans tirer. Elle tombe vite.
 - **Ennemis.** Ils frappent au corps à corps, après un signal. Ils barrent le passage du joueur, qui ne monte pas dessus. Là où ils ne peuvent pas aller, le joueur n'est pas à l'abri : ils viennent au plus près et frappent de plus loin. Un ennemi n'apparaît pas à une entrée que le joueur voit, tant qu'une autre est hors de sa vue ; il peut lâcher des munitions.
@@ -63,7 +64,7 @@ Ceux qui sont restés humains vivent sur l'autre rive. Tu en viens, seul, par un
 - **Corps.** Une goule tuée tombe par la physique et son corps reste, avec son volume. À faire : qu'il puisse arrêter les balles et les goules quand il prend trop de place. Les débris et les objets du décor ont eux aussi un volume et une physique.
 - **Confort.** Sensibilité de la souris et volume réglables ; touches lues par position (ZQSD comme WASD) ; pause quand le jeu perd la souris ; image allégée si l'ordinateur ne suit pas.
 
-**Retiré** : tireur à tir instantané, mines, frappe d'artillerie, musique de fond, lampe torche, points d'achat répartis dans la carte, emplacements de construction, réparation. L'arène de E2, qui ne sert plus qu'aux essais, garde les trois derniers.
+**Retiré** : tireur à tir instantané, frappe d'artillerie, musique de fond, lampe torche, points d'achat répartis dans la carte, emplacements de construction, réparation. L'arène de E2, qui ne sert plus qu'aux essais, garde les trois derniers.
 
 **Hors périmètre** : multijoueur, classement en ligne, mobile, comptes, missions, progression entre parties, manette. D'autres cartes et d'autres modes sont des idées pour plus tard (`IDEES.md`).
 
