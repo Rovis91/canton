@@ -113,6 +113,9 @@ test('ce qui change en jeu : chaque modèle existe, à la bonne taille, et le qu
   expect(pieces['tourelle-tete']![1] + bouche[1]).toBeCloseTo(1.25)
   expect(pieces['tourelle-fourche']![1] + boite('tourelle-fourche').max.y).toBeCloseTo(1.5, 1)
   expect(boite('tourelle-tete').min.z).toBeCloseTo(bouche[2], 1)
+  // Son poids, montée (#86) : le porteur la veut plus légère que la première (8 738).
+  for (const etat of [['tourelle-pied', 'tourelle-fourche', 'tourelle-tete', 'tourelle-claquoir'], ['tourelle-pied-abime', 'tourelle-fourche-abimee', 'tourelle-tete', 'tourelle-claquoir'], ['tourelle-detruite']])
+    expect(etat.reduce((n, nom) => n + mobiles.objets[nom]!.triangles, 0), etat[0]).toBeLessThanOrEqual(5000)
 })
 
 test('la liste rendue à la carte ne redit pas ses cassables, et laisse ses entrées libres', () => {

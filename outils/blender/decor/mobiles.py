@@ -309,7 +309,7 @@ FICHES = [{**f, 'modeles': f['modeles'] + _restes.get(f['nom'], [])} for f in _r
     fiche('Mur', ['mur', 'mur-abime', 'mur-detruit'], 'où le joueur le pose', 'après', 'supposé',
           "Le panier n'apporte que les deux panneaux et leurs chevilles. Le sonneur remplit l'entre-deux avec la terre et les briques des façades tombées : le quartier lui sert de rempart."),
     fiche('Vigie', list(VIGIE), 'où le joueur la pose', 'pendant, après', 'supposé',
-          "Le pivot, la braise et le compteur sont à l'armée ; le pied de bambou est neuf, fait en face. Elle compte la radiation que les goules portent en elles, bat son claquoir et tire. Le sonneur boit l'eau de pluie : elle l'ignore."),
+          "Le bambou est taillé en face. Dedans, des machines d'avant que plus personne ne sait faire : braise, poste de radio, compteurs. Elle sent la radiation des goules, bat son claquoir et tire. Le sonneur boit l'eau de pluie : elle l'ignore."),
     fiche("Aiguilles de l'horloge", list(AIGUILLES), 'le marché couvert', 'avant', 'supposé',
           "La seule chose qui bouge encore dans la salle. Celle des secondes avance d'un trait à la fois, sans un bruit, pour personne."),
     fiche('Gong de la place', ['gong-portique', 'gong-disque'], 'la place du marché', 'avant, après', 'supposé',

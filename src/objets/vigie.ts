@@ -1,5 +1,5 @@
 // La vigie, la tourelle du sonneur (docs/EPOQUE.md, « L'atome ») : ses quatre pièces montées l'une sur l'autre, et ce qui bouge dessus.
-// Le pied ne bouge pas ; la fourche fait le tour, la tête s'incline dedans, la lame du claquoir bat. Places et bouche : outils/blender/decor/vigie.py.
+// Le pied ne bouge pas ; la fourche fait le tour avec sa sphère de bambou, la tête s'incline dedans, la lame du claquoir bat. Places et bouche : outils/blender/decor/vigie.py.
 import * as THREE from 'three'
 import type { Trio } from './donnees.ts'
 import { creerLueur } from './enMain.ts'
@@ -27,12 +27,12 @@ export function monterVigie(exemplaire: (nom: string) => THREE.Object3D, abimee 
     return g
   }
   const tour = new THREE.Group()
-  const [tete, lame, eclair] = [piece('tourelle-tete', abimee ? 'tourelle-tete-abimee' : undefined), piece('tourelle-claquoir'), creerLueur()]
+  const [tete, lame, eclair] = [piece('tourelle-tete'), piece('tourelle-claquoir'), creerLueur()]
   eclair.position.set(...bouche).z -= 0.05
   eclair.scale.setScalar(0.3)
   eclair.visible = false
   tete.add(eclair)
-  tour.add(piece('tourelle-fourche'), tete, lame)
+  tour.add(piece('tourelle-fourche', abimee ? 'tourelle-fourche-abimee' : undefined), tete, lame)
   const support = new THREE.Group().add(tour)
   if (abimee) support.rotation.set(...(penche.map(THREE.MathUtils.degToRad) as Trio), 'ZXY') // même ordre que `place`, dans Blender
   const groupe = new THREE.Group().add(piece('tourelle-pied', abimee ? 'tourelle-pied-abime' : undefined), support)

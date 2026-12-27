@@ -193,13 +193,13 @@ test('la vigie : elle regarde où la partie le dit, son claquoir presse quand on
   montrer(module, avec({}), 30)
   expect(eclair()).toBe(false)
   montrer(module, avec({ etat: 'abimee' }), 1)
-  expect(['tourelle-tete', 'tourelle-tete-abimee', 'tourelle-pied-abime'].map((n) => vues(n).length)).toEqual([0, 1, 1])
-  const penchee = vues('tourelle-tete-abimee')[0]!
+  expect(['tourelle-fourche', 'tourelle-fourche-abimee', 'tourelle-pied-abime'].map((n) => vues(n).length)).toEqual([0, 1, 1])
+  const penchee = vues('tourelle-tete')[0]!
   penchee.updateWorldMatrix(true, false)
   expect(vise(penchee)).toEqual([-0.88, 0.48, 0]) // elle penche, mais vise toujours juste
   expect(new THREE.Vector3(0, 1, 0).transformDirection(penchee.parent!.parent!.matrixWorld).y).toBeLessThan(0.97)
   montrer(module, avec({ etat: 'vide', solidite: 0 }), 120)
-  expect(['tourelle-pied-abime', 'tourelle-tete-abimee', 'tourelle-detruite'].map((n) => vues(n).length)).toEqual([0, 0, 1])
+  expect(['tourelle-pied-abime', 'tourelle-fourche-abimee', 'tourelle-detruite'].map((n) => vues(n).length)).toEqual([0, 0, 1])
 }, 60_000)
 
 test('les trous de balle partent avec le cassable qui les portait, les autres restent', async () => {
