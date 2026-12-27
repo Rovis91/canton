@@ -34,15 +34,15 @@ En A, l'économe et le campeur ne perdent presque rien d'un bout à l'autre (5 g
 
 En B seulement, vague 8 : de 0,6 à 0,9 seconde entre deux apparitions. Mêmes ennemis, mêmes gains.
 
-La vague 15 ne change pas. Une fois la huitième ralentie, elle redevient d'elle-même la plus dure pour l'économe : 396 contre 237 (40 graines). Son rythme, essayé à part, sur des parties identiques jusqu'à la vague 14 :
+La vague 15 ne change pas. Une fois la huitième ralentie, elle reste la plus dure pour l'économe : 396 contre 237, plus chère que la huitième dans 28 parties sur 40. Son rythme, essayé à part, sur des parties identiques jusqu'à la vague 14 :
 
 | Secondes entre deux apparitions, vague 15 | Économe, 40 graines | Contre 0,6, graine par graine | Campeur | Contre 0,6 |
 |---|---|---|---|---|
 | **0,6 (gardé)** | 396 | | 645 (40 graines) | |
-| 0,65 | 285 | 25 baisses, 15 hausses : pas prouvé | 822 (40 graines) | 16 baisses, 21 hausses : du hasard |
-| 0,75 | 198 | 30 baisses, 10 hausses : net | 438 (16 graines) | 10 baisses, 6 hausses : du hasard |
+| 0,65 | 285 | 25 baisses, 15 hausses : pas prouvé | 822 (40 graines) | 16 baisses, 21 hausses : rien de visible |
+| 0,75 | 198 | 30 baisses, 10 hausses : net | 438 (16 graines, contre 735 à 0,6 sur les mêmes) | 10 baisses, 6 hausses : rien de visible |
 
-À 0,75, la dernière vague coûterait moins que la huitième. Une première comparaison annonçait 657 puis 297 à 0,65 : elle changeait aussi la vague 8, donc l'état du joueur en arrivant. Elle ne prouvait rien.
+À 0,75, la dernière vague ne serait plus nettement la plus dure (198 contre 237, pas prouvé). Une première comparaison annonçait 657 puis 297 à 0,65 : elle changeait aussi la vague 8, donc l'état du joueur en arrivant. Elle ne prouvait rien.
 
 Écartés, sur 8 graines, chiffres de l'économe : moins d'ennemis, avec un rythme de 0,7 à la vague 8 (il achète le fusil d'assaut une vague plus tard) ; cinq entrées au lieu de sept à la vague 8 (n'aide pas : 573 contre 483) ; 0,9 à la vague 15 (120, trop peu pour une dernière vague).
 
