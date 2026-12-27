@@ -102,7 +102,7 @@ Un chiffon orange à chacune : les leurs le leur ont noué, trempé dans l'antir
 - **Place du marché** : le gong du quai, porté là par un sonneur (après) ; la pompe condamnée, marquée du bol barré (après) ; des étals aux auvents pourris (avant) ; des paniers renversés par le pillage (après).
 - **Cour au banian et logis** : le banian qui avale une fenêtre (après) ; du linge pourri sur ses fils (pendant) ; une porte murée, un bol devant (après) ; une table de pierre et ses tabourets (avant) ; l'affiche de la sentinelle, délavée (pendant).
 - **Halle et mezzanine** : les huit scènes du marché couvert, plus bas ; en haut de l'escalier A, vingt-trois entailles sur le pilier, par cinq, laissées par les sonneurs d'avant (après) ; entre deux enseignes, le quai et l'autre rive.
-- **Entrepôt, escalier D** : la baie de manutention et son palan, raison du pont D (avant) ; des caisses de l'armée (pendant).
+- **Entrepôt, escalier D** : la baie de manutention, raison du pont D ; côté quai, le palan qui montait les sacs à la terrasse (avant) ; des caisses de l'armée (pendant).
 - **Rue du canal** : un étage éventré, son plancher pendu au-dessus des gravats (pendant) ; l'herboristerie, son meuble à petits tiroirs tous arrachés (après).
 - **Ateliers** : des établis vidés de leurs outils (après).
 - **Restaurant et auberge** : une table quittée d'un coup, chaise renversée (pendant) ; un tableau de clefs et des malles jamais reprises (pendant).
@@ -136,7 +136,7 @@ Un chiffon orange à chacune : les leurs le leur ont noué, trempé dans l'antir
 | Les paniers hissés (pendant) | sous les poutres, des paniers pendus, le fond crevé ; dessous, un petit tas durci | des marchands ont mis leur marchandise au sec quand l'eau est montée. Ils ne sont pas revenus |
 | Les lampes de la centrale (avant, pendant) | neuf abat-jour d'émail aux ampoules mortes, un dixième tombé sur un étal, le fil arraché | tout s'est éteint le matin des bombes ; au mur, l'horloge à braise tourne encore |
 | Les pas vers l'eau (après) | dans la vase séchée, des pieds nus qui vont vers la sortie sud : deux grands, un petit au milieu | après la crue, ils sont sortis boire à la pompe. Au bout de ces pas, il y a les bols retournés |
-| La verrière tombée (pendant, après) | à plat, un châssis de fer à petits carreaux ; des fougères y poussent, une par case | le souffle l'a jetée là ; la pluie en a fait un jardin sans personne |
+| La verrière tombée (pendant, après) | à plat, un châssis de fer à petits carreaux ; des fougères poussent dans quelques cases | le souffle l'a jetée là ; la pluie en a fait un jardin sans personne |
 | La chaise du petit (avant, pendant) | à l'étage, une chaise haute de bambou, la barre relevée, un hochet dessous | sa mère a eu le temps de l'emporter : c'est la seule bonne nouvelle de la salle |
 
 **Les objets de l'atome** (porteur, 2026-12-26 : « Oui, tout »). Deux questions pour chacun : pourquoi est-il là, que raconte-t-il ? S'il en rate une, il n'entre pas. Formes et matières : `EPOQUE.md` § 5. Places exactes : la carte (E4).
