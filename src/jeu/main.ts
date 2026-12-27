@@ -160,7 +160,6 @@ const diagnostic = {
   get journaux() { return journaux },
   get modules() { return { branches: modules, echecs } },
   get ouverture() { return ouverture },
-  get tyrolienne() { return affichage.tyrolienne },
   robot,
 }
 Object.assign(globalThis, { canton: diagnostic })
@@ -433,7 +432,6 @@ function image(instant: number) {
   const delta = Math.min(horloge.getDelta(), 0.1)
   affichage.montrerArme(mesure !== null || (mort === null && ouverture === null && enPose === null && !affichage.coupEnCours()))
   const enDescente = !mesure && ouverture?.etape === 'cable'
-  affichage.montrerTyrolienne(enDescente, enDescente && ouverture!.depuis < DUREES.glisse)
   if (mesure) {
     // Lancée depuis l'écran de fin, elle se regarde sans le noir de la mort.
     element('noir').style.opacity = '0'

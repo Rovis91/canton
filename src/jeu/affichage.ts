@@ -10,7 +10,6 @@ import type { SorteDePiece } from '../partie/pose.ts'
 import { AXE } from '../partie/tourelle.ts'
 import { nomCarte } from './mesure.ts'
 import type { Part } from './modules.ts'
-import { surLeCable } from './histoire.ts'
 import type { Vue } from './touches.ts'
 
 const CHAMP = 75 // champ de vision vertical, en degrés
@@ -256,29 +255,6 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   camera.add(arme)
   const PROPORTIONS: Record<NomArme, [number, number, number]> = { pistolet: [1, 1, 1], chasse: [1.5, 1, 1.5], assaut: [1, 1.3, 1.8] }
 
-  // La tyrolienne : son câble, tendu de l'autre rive au mur, et la poulie avec sa barre, tenue pendant la descente. Sans ombre :
-  // ils se voient encore quand le décor habillé a retiré la lumière.
-  const poulie = new THREE.Group()
-  const cableTendu = new THREE.Group()
-  scene.add(cableTendu)
-  if (decor.tyrolienne) {
-    const cable = decor.tyrolienne
-    const points = Array.from({ length: 41 }, (_, i) => new THREE.Vector3(...surLeCable(cable, i / 40)))
-    const acier = new THREE.MeshBasicMaterial({ color: 0x1b1d1c })
-    cableTendu.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 80, 0.025, 5), acier))
-    const scellement = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.12), acier)
-    scellement.position.set(...cable.a)
-    cableTendu.add(scellement)
-    const barre = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.62, 8), new THREE.MeshBasicMaterial({ color: 0x4a3826 }))
-    barre.rotation.z = Math.PI / 2
-    barre.position.set(0, 0.3, -0.55)
-    const etrier = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.4, 0.03), acier)
-    etrier.position.set(0, 0.5, -0.55)
-    poulie.add(barre, etrier)
-  }
-  poulie.visible = false
-  camera.add(poulie)
-
   // Le corps à corps : une mailloche qui balaie la vue de droite à gauche, le temps du geste.
   const mailloche = new THREE.Group()
   const manche = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.55, 8), new THREE.MeshBasicMaterial({ color: 0x5a4630 }))
@@ -397,12 +373,6 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
       souffle.userData.rayon = rayon
       finDuSouffle = performance.now() + DUREE_SOUFFLE
     },
-    /** Le câble, le temps de la descente : ensuite, un trait noir dans le ciel (porteur, 2026-12-26). La poulie au-dessus des yeux, tant qu'on y glisse. */
-    montrerTyrolienne(enDescente: boolean, glisse: boolean) {
-      cableTendu.visible = enDescente && !remplacees.has('tyrolienne')
-      poulie.visible = glisse && !remplacees.has('tyrolienne')
-    },
-    get tyrolienne() { return { cable: cableTendu.visible, poulie: poulie.visible } },
     /** Le joueur donne un coup au corps à corps. */
     cogner() {
       finDuCoup = performance.now() + DUREE_COUP

@@ -29,7 +29,7 @@ export const departDe = (ouverture: Ouverture | null, decor: Decor) => (ouvertur
 
 type Tyrolienne = NonNullable<Decor['tyrolienne']>
 /** Le point du câble à cette part de sa longueur : une droite, plus la flèche que lui donne son poids. */
-export function surLeCable({ de, a, fleche }: Tyrolienne, part: number): [number, number, number] {
+function surLeCable({ de, a, fleche }: Tyrolienne, part: number): [number, number, number] {
   return [0, 1, 2].map((i) => de[i]! + (a[i]! - de[i]!) * part - (i === 1 ? 4 * fleche * part * (1 - part) : 0)) as [number, number, number]
 }
 /** Les pieds du joueur pendent à cette distance sous le câble ; il part à cette part du câble, au-dessus de l'eau. */
