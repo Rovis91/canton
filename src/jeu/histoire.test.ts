@@ -10,7 +10,7 @@ test('l’ouverture est mot pour mot celle de docs/HISTOIRE.md', () => {
 })
 
 test('l’histoire ne donne ni date ni nom de lieu réel', () => {
-  for (const texte of [OUVERTURE, ...REMARQUES.map((r) => r.texte)]) expect(texte).not.toMatch(/\d|Xiguan|Canton|Guangzhou|Shamian|Chine|japon/i)
+  for (const texte of [OUVERTURE, LE_SONNEUR, ...REMARQUES.map((r) => r.texte)]) expect(texte).not.toMatch(/\d|Xiguan|Canton|Guangzhou|Shamian|Chine|japon/i)
 })
 
 test('la phrase ne se passe pas d’un clic de trop : il faut l’avoir eue sous les yeux', () => {
@@ -80,9 +80,12 @@ test('la phrase du sonneur est là dès le premier pas et reste, seule, jusqu’
   expect(jouer(60)).toEqual([LE_SONNEUR])
   // Pendant la vague, rien sur la grue ; au calme d'après, elle a sa remarque.
   expect(jouer(10, { vague: 1, moment: 'vague' })).toEqual([''])
+  expect(creerRemarques(XIGUAN).avancer({ ...partie.etat, vague: 1, joueur: { ...partie.etat.joueur, x: 56, z: 84 } })).not.toBe(REMARQUES[0]!.texte) // sur la place, loin d'elle
   expect(jouer(5, { vague: 1 })).toEqual([REMARQUES[0]!.texte])
   // « Rejouer » : il sait où est le gong.
   expect(remarques.avancer({ ...partie.etat, pas: 1, vague: 0 })).not.toBe(LE_SONNEUR)
+  // Un décor sans gong n'y envoie personne.
+  expect(creerRemarques({ ...XIGUAN, gong: undefined }).avancer(partie.etat)).not.toBe(LE_SONNEUR)
   partie.liberer()
 })
 

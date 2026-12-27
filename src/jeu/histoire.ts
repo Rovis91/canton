@@ -1,4 +1,4 @@
-// L'histoire à l'écran : une phrase, la descente au câble, puis une remarque la première fois que le joueur voit chaque chose.
+// L'histoire à l'écran : une phrase, la descente au câble, l'envoi vers le gong, puis une remarque la première fois que le joueur voit chaque chose.
 // Textes d'après docs/HISTOIRE.md et docs/EPOQUE.md ; aucune date (docs/V1.md). Logique pure : main.ts l'écrit à l'écran.
 import type { Decor } from '../partie/decor.ts'
 import type { Etat } from '../partie/partie.ts'
@@ -76,16 +76,16 @@ export function descente(cable: Tyrolienne, secondes: number, vers: { x: number;
 interface Remarque {
   texte: string
   /** Vrai quand le joueur a la chose sous les yeux. */
-  quand(etat: Etat): boolean
+  quand(etat: Etat, decor: Decor): boolean
 }
 const pres = (etat: Etat, x: number, z: number, niveau: number, distance: number) => Math.hypot(etat.joueur.x - x, etat.joueur.z - z) < distance && Math.abs(etat.joueur.pieds - niveau) < 1.5
 
-/** Ce que le joueur doit faire, écrit dès qu'il est au sol et jusqu'à son premier coup de gong (porteur, 2026-12-27) : tant qu'elle est là, aucune remarque ne passe. */
+/** Ce que le joueur doit faire, écrit dès la fin de la descente et jusqu'à son premier coup de gong (porteur, 2026-12-27) : tant qu'elle est là, aucune remarque ne passe. */
 export const LE_SONNEUR = 'Tu es le sonneur. Le gong t’attend sur la place.'
 
 /** Dans l'ordre où elles passent quand plusieurs attendent. */
 export const REMARQUES: Remarque[] = [
-  { texte: 'La grue du quai tient le câble du panier.', quand: (etat) => etat.moment === 'intermede' && etat.pas > 60 },
+  { texte: 'La grue du quai tient le câble du panier.', quand: (etat, { depart }) => etat.moment === 'intermede' && etat.pas > 60 && pres(etat, depart.x, depart.z, 0, 15) },
   { texte: 'Écris ta commande : le panier remonte quand elles arrivent, et redescend quand elles se taisent.', quand: (etat) => etat.liste?.point === 'panier' && etat.pas > 60 },
   { texte: 'C’étaient les gens d’ici.', quand: (etat) => etat.compteurs.tues > 0 },
   { texte: 'Un fût roulé là depuis le quai : le piège d’un autre sonneur.', quand: (etat) => etat.bidons.some((b) => b.etat === 'pose' && pres(etat, b.x, b.z, b.pieds, 7)) },
@@ -96,7 +96,7 @@ export const REMARQUES: Remarque[] = [
 const PAS_DE_REMARQUE = 7 * 60
 const PAS_ENTRE_REMARQUES = 2 * 60
 
-/** Les remarques d'une visite : chacune une seule fois, même après « Rejouer ». `avancer` rend celle à écrire, ou une chaîne vide. */
+/** La phrase du sonneur, puis les remarques d'une visite : chacune une seule fois, même après « Rejouer ». `avancer` rend celle à écrire, ou une chaîne vide. */
 export function creerRemarques(decor: Decor) {
   const dites = new Set<Remarque>()
   let enCours: { texte: string; debut: number } | null = null
@@ -109,7 +109,7 @@ export function creerRemarques(decor: Decor) {
       if (enCours && etat.pas < enCours.debut) enCours = null
       if (enCours && etat.pas < enCours.debut + PAS_DE_REMARQUE) return enCours.texte
       if (etat.finie || etat.victoire || (enCours && etat.pas < enCours.debut + PAS_DE_REMARQUE + PAS_ENTRE_REMARQUES)) return ''
-      const suivante = REMARQUES.find((r) => !dites.has(r) && r.quand(etat))
+      const suivante = REMARQUES.find((r) => !dites.has(r) && r.quand(etat, decor))
       if (!suivante) return ''
       dites.add(suivante)
       enCours = { texte: suivante.texte, debut: etat.pas }
