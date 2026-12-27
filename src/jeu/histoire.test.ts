@@ -41,10 +41,9 @@ test('pendant la glisse, la vue suit le câble : vers le mur, un peu vers le bas
   expect(Math.min(...vues.map((v) => v.roulis))).toBeLessThan(-0.05)
 })
 
-test('la descente part au-dessus du canal, ne remonte jamais, s’arrête au mur et finit au point où la partie commence, tournée vers le gong', async () => {
+test('la descente part au-dessus du canal, ne remonte jamais, s’arrête au mur et finit au point où la partie commence, tournée vers la grue', async () => {
   const cable = XIGUAN.tyrolienne!
-  const gong = { x: XIGUAN.gong!.centre[0], z: XIGUAN.gong!.centre[2] }
-  const a = (s: number) => descente(cable, s, gong)
+  const a = (s: number) => descente(cable, s, XIGUAN.depart)
   expect(a(0).z).toBeLessThan(-30)
   const partie = await creerPartie({ decor: XIGUAN, depart: cable.arrivee })
   const { x, z, pieds } = partie.etat.joueur
@@ -56,8 +55,9 @@ test('la descente part au-dessus du canal, ne remonte jamais, s’arrête au mur
   expect(partie.etat.compteurs.mursTraverses).toBe(0)
   partie.liberer()
   const fin = a(DUREES.cable).vue
-  expect(Math.sin(fin.lacet) * (gong.x - x)).toBeLessThan(0)
-  expect(-Math.cos(fin.lacet) * (gong.z - z)).toBeGreaterThan(0)
+  // Le mât de la grue, en (63 ; 4,4), est à moins de 20 degrés du regard.
+  const [versX, versZ] = [63 - x, 4.4 - z]
+  expect((-Math.sin(fin.lacet) * versX - Math.cos(fin.lacet) * versZ) / Math.hypot(versX, versZ)).toBeGreaterThan(Math.cos(Math.PI / 9))
   for (let s = 0.1; s <= DUREES.cable; s += 0.1) {
     expect(a(s).pieds).toBeLessThanOrEqual(a(s - 0.1).pieds + 1e-9)
     // Jamais dans le mur, et jamais plus d'un sixième de tour d'une image à l'autre.

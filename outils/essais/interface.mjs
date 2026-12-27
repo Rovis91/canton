@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { XIGUAN } from '../../src/partie/xiguan.ts'
 import { SANS_SOURIS } from '../sans-souris.mjs'
 
 const [, , adresse = 'http://localhost:4197/', captures] = process.argv
@@ -39,7 +40,7 @@ try {
     if (result.exceptionDetails) throw Error(`${expression} : ${result.exceptionDetails.exception?.description}`)
     return result.result.value
   }
-  const TOUCHES = { Enter: ['\r', 13], Space: [' ', 32], ArrowUp: ['ArrowUp', 38], ArrowDown: ['ArrowDown', 40], KeyE: ['e', 69], KeyB: ['b', 66], KeyX: ['x', 88] }
+  const TOUCHES = { Enter: ['\r', 13], Space: [' ', 32], ArrowUp: ['ArrowUp', 38], ArrowDown: ['ArrowDown', 40], KeyE: ['e', 69], KeyB: ['b', 66], KeyF: ['f', 70], KeyX: ['x', 88] }
   const cle = (type, code, autoRepeat = false) => cmd('Input.dispatchKeyEvent', { type, code, key: TOUCHES[code][0], windowsVirtualKeyCode: TOUCHES[code][1], autoRepeat, ...(type === 'keyDown' && TOUCHES[code][0].length === 1 ? { text: TOUCHES[code][0] } : {}) })
   const touche = async (code) => { await cle('keyDown', code); await cle('keyUp', code); await attendre(90) }
   const souris = (type, quoi) => dire(`document.dispatchEvent(new MouseEvent('${type}', { bubbles: true, ${quoi} }))`)
@@ -184,12 +185,20 @@ try {
   const ecart = await dire(`(() => { const [a, b] = ['.tour', '.liste .ici'].map((s) => document.querySelector(s).getBoundingClientRect()); return Math.abs(a.top + a.height / 2 - b.top - b.height / 2) })()`)
   assert.ok(ecart < 6, `le trait n’entoure pas la ligne choisie : ${ecart}`)
   await photo('ticket')
+  // Rien n'annonce la vague : elle attend le gong. Le compte de la partie, même presque fini, ne se lit nulle part.
+  await dire('canton.etat.compteARebours = 400')
+  await attendre(200)
+  assert.doesNotMatch(await dire(`document.querySelector('.avis').textContent`), /vague arrive/)
   await touche('KeyE')
-  await jusqua(`document.querySelector('.message').textContent.includes('pas payé')`, 'le ticket non payé est signalé', 60)
+  await jusqua(`document.querySelector('.message').textContent === 'Ton ticket n’est pas payé'`, 'le ticket non payé est signalé, sans compte à rebours', 10)
 
   // On meurt en sautant, la touche encore tenue à l'écran de fin.
-  await dire('canton.etat.compteARebours = 1')
-  await jusqua(`document.querySelector('.annonce b')?.textContent === '1 sur 15'`, 'l’annonce « 1 sur 15 »', 20)
+  // La vague part d'un coup sur le gong : le joueur y est mis le temps de frapper, où que soit le gong.
+  const [x, , z] = XIGUAN.gong.centre
+  await dire(`{ const ici = { x: ${x}, z: ${z - 1.2}, pieds: 0, auSol: true }; Object.defineProperty(canton.etat, 'joueur', { get: () => ici, set() {}, configurable: true, enumerable: true }); canton.vue.lacet = Math.PI }`)
+  await touche('KeyF')
+  await jusqua(`document.querySelector('.annonce b')?.textContent === '1 sur 15'`, 'le gong lance la vague, annoncée « 1 sur 15 »', 20)
+  await dire(`Object.defineProperty(canton.etat, 'joueur', { value: canton.etat.joueur, writable: true, configurable: true, enumerable: true })`)
   await dire('canton.etat.vie = 0.001; canton.etat.armure = 0')
   await jusqua('canton.etat.finie', 'la mort', 400)
   const graine = await dire('canton.graine')

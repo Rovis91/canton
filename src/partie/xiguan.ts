@@ -419,8 +419,11 @@ const bati = decorDuPlan(retoucher(PLAN))
 /** Le panier du câble, posé au pied de la grue sous sa flèche, et le câble qui l'y descend (dessiné seulement). */
 const panier = pave('borne', [63.1, 0, 6.2], [1, 0.8, 1])
 const cable = pave('pilier', [63.56, 0.8, 6.66], [0.08, 12.2, 0.08])
-/** Le gong, sur son portique, de l'autre côté de la grue : on commence à trois pas de lui, le disque face au quartier. */
-const gong = pave('borne', [58.6, 0, 4.9], [1.6, 2.2, 0.5])
+/**
+ * Le gong (#84), sur son portique : sur la place, à la sortie sud du marché, à côté du passage, le disque face au nord, d'où l'on vient.
+ * Ajouré : on voit à travers le portique, donc aucune goule ne naît derrière lui sous les yeux du joueur. Les balles passent aussi.
+ */
+const gong = { ...pave('borne', [54.2, 0, 85.75], [1.6, 2.2, 0.5]), ajoure: true as const, lacet: Math.PI }
 
 /**
  * Le quartier où le jeu se joue (spec E4, « Ce que le plan ne fixe pas », accord du porteur du 2026-12-25) : le plan retouché,

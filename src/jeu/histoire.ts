@@ -84,7 +84,7 @@ const pres = (etat: Etat, x: number, z: number, niveau: number, distance: number
 export const REMARQUES: Remarque[] = [
   { texte: 'La grue du quai tient le câble du panier.', quand: (etat) => etat.pas > 60 },
   { texte: 'Écris ta commande : le panier remonte quand elles arrivent, et redescend quand elles se taisent.', quand: (etat) => etat.liste?.point === 'panier' && etat.pas > 60 },
-  { texte: 'Frappe le gong quand tu es prêt : elles viendront au bruit.', quand: (etat, decor) => !!decor.gong && etat.vague === 0 && etat.pas > 25 * 60 },
+  { texte: 'Le gong est sur la place, de l’autre côté du marché. Frappe-le quand tu es prêt : elles viendront au bruit.', quand: (etat, decor) => !!decor.gong && etat.vague === 0 && etat.pas > 60 },
   { texte: 'C’étaient les gens d’ici.', quand: (etat) => etat.compteurs.tues > 0 },
   { texte: 'Un fût roulé là depuis le quai : le piège d’un autre sonneur.', quand: (etat) => etat.bidons.some((b) => b.etat === 'pose' && pres(etat, b.x, b.z, b.pieds, 7)) },
   { texte: 'La ligne sombre sur les murs : l’eau est montée jusque-là. La vase, elle, est restée.', quand: (etat) => etat.vague >= 1 && etat.moment === 'intermede' && etat.joueur.z > 16 },

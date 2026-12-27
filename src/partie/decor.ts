@@ -144,7 +144,7 @@ export interface Decor {
   pointsDAchat?: Partial<Record<PointDAchat, Surface>>
   /** Les sols du décor, chacun avec son lieu et sa nature : `endroit` les lit. */
   endroits?: Endroit[]
-  /** Le gong qu'on frappe pour appeler la vague : son volume, solide. Sans lui, seul le compte à rebours la lance. */
+  /** Le gong qu'on frappe pour appeler la vague, son volume, solide ; son `lacet` dit où regarde le disque (0 : le sud). Avec lui, rien d'autre ne la lance ; sans lui, c'est le compte à rebours. */
   gong?: Volume
   /**
    * La tyrolienne par où l'on arrive : son câble, du point `de` au point `a`, et sa flèche au milieu, en mètres ; où il pose le

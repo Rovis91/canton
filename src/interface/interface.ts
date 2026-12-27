@@ -4,7 +4,7 @@
 // deux maquettes pour l'accueil et la commande (docs/ETAT.md, « Interface : le dessin »).
 import type { Article, Atout } from '../partie/achats.ts'
 import { ARMES } from '../partie/arme.ts'
-import { JOUEUR, PAS, type Etat, type Evenement } from '../partie/partie.ts'
+import { JOUEUR, type Etat, type Evenement } from '../partie/partie.ts'
 import { RIEN, geste, refus, type Demande, type Geste, type Ligne } from './commande.ts'
 import { GILET, GOURDE, PIECE, GRENADE, MUR, PLANCHES, SCEAU, TOURELLE, batons, boite, brosse, cadre, cartouche, caseACocher, zh } from './dessin.ts'
 import './style.css'
@@ -66,8 +66,6 @@ export interface Interface {
 /** Les crans de la souris : dix pas de plus en plus larges, le quatrième est la vitesse normale. */
 const VITESSES = [0.2, 0.4, 0.6, 0.8, 1, 1.3, 1.6, 2, 2.3, 2.6, 3]
 const plusProche = (v: number) => VITESSES.reduce((mieux, w, i) => (Math.abs(w - v) < Math.abs(VITESSES[mieux]! - v) ? i : mieux), 0)
-/** L'aide du compte à rebours ne se dit qu'à la fin : le porteur ne veut pas de compteur permanent. */
-const SECONDES_D_ALERTE = 10
 const SCEAUX: Record<Atout, string> = { mainsSures: '穩', cuirEpais: '厚', bricoleur: '巧' }
 
 interface Choix {
@@ -271,11 +269,9 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       scene.replaceChildren()
     }
   }
-  function ecrireCommande({ liste, argent, panier, compteARebours }: Etat) {
+  function ecrireCommande({ liste, argent, panier }: Etat) {
     if (!commande || !liste) return
-    const secondes = Math.ceil(compteARebours * PAS)
-    const alerte = secondes <= SECONDES_D_ALERTE ? `La vague arrive dans ${secondes} s` : ''
-    const avis = commande.avis || alerte || (panier.paye.length && !panier.ticket.length ? 'Commande dans le panier. Elle redescendra après la vague.' : '')
+    const avis = commande.avis || (panier.paye.length && !panier.ticket.length ? 'Commande dans le panier. Elle redescendra après la vague.' : '')
     const cle = JSON.stringify([liste, argent, avis, panier.paye, commande.choisie])
     if (cle === ecrite) return
     ecrite = cle
@@ -441,9 +437,8 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       if (commande) return ecrireCommande(etat)
       if (!joue) return
       dessinerJeu(etat)
-      const { moment, compteARebours, panier, liste } = etat
-      const secondes = Math.ceil(compteARebours * PAS)
-      const repos = moment !== 'intermede' ? '' : secondes <= SECONDES_D_ALERTE ? `La vague arrive dans ${secondes} s${panier.ticket.length ? ' : ton ticket n’est pas payé' : ''}` : panier.ticket.length ? 'Ton ticket n’est pas payé' : panier.arrivee.length ? 'Ta commande t’attend au pied de la grue' : ''
+      const { moment, panier, liste } = etat
+      const repos = moment !== 'intermede' ? '' : panier.ticket.length ? 'Ton ticket n’est pas payé' : panier.arrivee.length ? 'Ta commande t’attend au pied de la grue' : ''
       phrase('message', message || repos)
       // Ce qu'on tient ou ce qu'on vise passe avant la commande.
       phrase('invite', invite || (liste?.point === 'panier' ? 'E : écrire ta commande' : ''))

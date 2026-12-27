@@ -13,6 +13,7 @@ import { creerNavigation, type Point } from './navigation.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_YEUX, JOUEUR, type Commandes, type Etat } from './partie.ts'
 import { creerHasard, enPas } from './pas.ts'
 import { creerPhysique } from './physique.ts'
+import { PAS_INTERMEDE } from './vagues.ts'
 
 export const ROBOTS = ['econome', 'campeur', 'coureur'] as const
 export type NomRobot = (typeof ROBOTS)[number]
@@ -37,8 +38,11 @@ const ATTEINT = 1
 const PAS_DE_TRAJET = 20
 /** L'économe ne change de sens sur la boucle qu'au bout de ce temps : sinon il hésite sur place entre deux ennemis. */
 const PAS_DE_SENS = enPas(0.5)
-/** Le campeur ne part plus faire d'achats quand il reste moins que ce temps à l'intermède : il doit être revenu avant la vague. */
-const PAS_DE_RETOUR = enPas(15)
+/**
+ * Passé ce temps d'intermède, un robot laisse ses achats et ses pièces. Avec un gong il va sonner, sinon un achat ou une pose toujours
+ * refusés le retiendraient sans fin ; sans gong, le campeur rentre à son recoin avant la fin du compte à rebours.
+ */
+const PATIENCE = { campeur: enPas(30), econome: PAS_INTERMEDE, coureur: PAS_INTERMEDE }
 
 /** Les armes et les atouts, que l'économe achète une fois chacun, du moins cher au plus cher. */
 const A_ACHETER_UNE_FOIS: ArticleAPrix[] = ['chasse', 'assaut', ...(Object.keys(ATOUTS) as ArticleAPrix[])]
@@ -97,6 +101,8 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
   let pasDeSens = 0
   let pasSurLePoint = 0
   let enVague = false
+  /** Pas écoulés depuis le début de l'intermède. */
+  let calme = 0
 
   const auSol = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z)
   const point = (i: number) => BOUCLE[((i % BOUCLE.length) + BOUCLE.length) % BOUCLE.length]!
@@ -142,6 +148,7 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
       const commandes: Commandes = { ...COMMANDES_NEUTRES }
       const debutDeVague = etat.moment === 'vague' && !enVague
       enVague = etat.moment === 'vague'
+      calme = enVague ? 0 : calme + 1
       // La boucle se reprend au point le plus proche quand la vague commence : l'intermède l'a mené aux points d'achat.
       if (debutDeVague && nom === 'econome') rang = BOUCLE.reduce((pres, p, i) => (Math.hypot(p.x - moi.x, p.y - moi.y, p.z - moi.z) < Math.hypot(point(pres).x - moi.x, point(pres).y - moi.y, point(pres).z - moi.z) ? i : pres), 0)
       /** Le coureur parcourt la boucle sans s'arrêter ; un point non atteint en 10 s est passé. */
@@ -154,8 +161,9 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
       let sonner = false
       if (etat.moment === 'intermede') {
         // À l'intermède : les achats de sa liste, dans l'ordre ; le campeur met ensuite ce qui reste dans sa barricade
-        // et revient à son recoin ; qui n'a plus rien à faire écourte.
-        const article = nom === 'campeur' && etat.compteARebours < PAS_DE_RETOUR ? null : articleVoulu(nom, etat, difficulte.prix)
+        // et revient à son recoin, ou y revient après avoir sonné ; qui n'a plus rien à faire écourte.
+        const tard = calme > PATIENCE[nom]
+        const article = tard ? null : articleVoulu(nom, etat, difficulte.prix)
         const aPoser = typeof BARRICADE === 'string' ? [] : BARRICADE.filter((p) => !posees.some(({ volume }) => Math.abs(volume.centre[1] - PIECE[1] / 2 - DEVANT.y) < 1 && auSol({ x: volume.centre[0], z: volume.centre[2] }, p) < 0.5))
         const pont = etat.emplacements.find((e) => e.nom === BARRICADE)
         const { solidite } = difficulte.barricade
@@ -169,24 +177,26 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
         const { panier } = pointsDAchat
         // Sans emplacement dans le décor, il ferme son recoin de pièces posées : celles qui n'y sont pas, ou plus. Un kit chacune, à commander une vague à l'avance.
         const kit = panier && nom === 'campeur' && etat.kits + commande(etat).filter((a) => a === 'kit').length < aPoser.length && aPayer <= (etat.liste?.reste ?? etat.argent)
+        if (tard && gong) sonner = true
         // Ce qui l'attend au pied de la grue se prend d'abord.
-        if (panier && etat.panier.arrivee.length) but ??= milieu(panier)
+        else if (panier && etat.panier.arrivee.length) but ??= milieu(panier)
         else if (article) acheter(article)
-        else if (kit && etat.compteARebours >= PAS_DE_RETOUR) acheter('kit')
+        else if (kit && !tard) acheter('kit')
         else if (etat.panier.ticket.length && etat.liste?.point === 'panier') commandes.valider = true
-        else if (nom === 'campeur' && aPoser[0] && etat.kits > 0 && etat.compteARebours >= PAS_DE_RETOUR) {
+        else if (nom === 'campeur' && aPoser[0] && etat.kits > 0 && !tard) {
           if (auSol(aPoser[0], moi) < PORTEE_DE_POSE && memeNiveau(DEVANT.y)) Object.assign(commandes, { apercu: { lacet: aPoser[0].lacet, ou: aPoser[0] }, poser: true })
           else but ??= DEVANT
-        } else if (nom === 'campeur' && pont && pont.solidite < solidite && aPayer <= etat.argent && etat.compteARebours >= PAS_DE_RETOUR) {
+        } else if (nom === 'campeur' && pont && pont.solidite < solidite && aPayer <= etat.argent && !tard) {
           if (etat.invite?.emplacement === BARRICADE && etat.invite.refus === null) commandes.interagir = true
           else but ??= DEVANT
-        } else if (nom === 'campeur' && auSol(RECOIN, moi) >= ATTEINT && !(gong && etat.compteARebours >= PAS_DE_RETOUR)) but ??= RECOIN
+        } else if (nom === 'campeur' && auSol(RECOIN, moi) >= ATTEINT && !gong) but ??= RECOIN
         else if (gong) sonner = true
         else {
           commandes.ecourter = true
           if (nom === 'coureur') but ??= courir()
         }
-        if (sonner) but ??= { x: gong!.centre[0], y: 0, z: gong!.centre[2] + 1.2 }
+        // Devant le disque, du côté où il regarde.
+        if (sonner) but ??= { x: gong!.centre[0] + 1.2 * Math.sin(gong!.lacet ?? 0), y: 0, z: gong!.centre[2] + 1.2 * Math.cos(gong!.lacet ?? 0) }
       } else if (nom === 'campeur') but ??= RECOIN
       else if (nom === 'coureur') but ??= courir()
       else {

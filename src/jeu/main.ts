@@ -87,6 +87,8 @@ async function creerLaPartie() {
 
 /** Le décor et les modules sont chargés : un réglage changé avant attend la fin du chargement. */
 let charge = false
+/** La dernière demande de la souris : « Rejouer » attend sa réponse, sinon l'accueil passerait un instant. */
+let capture = Promise.resolve()
 const ihm = creerInterface(element('interface'), {
   reglages,
   difficultes: DIFFICULTES,
@@ -95,7 +97,7 @@ const ihm = creerInterface(element('interface'), {
   jouer() {
     // La souris d'abord, dans le geste ; « Rejouer » prépare ensuite la nouvelle partie, même difficulté, nouvelle graine.
     // Un robot joue sans la souris.
-    if (!nomRobot) void capturerSouris()
+    if (!nomRobot) capture = capturerSouris()
     if (!partie.etat.finie) return
     // Le journal de la partie finie note qu'elle a été suivie d'une relance.
     garder(true)
@@ -136,7 +138,7 @@ const COUP_D_OEIL = 0.6
 const borner = (v: number, milieu: number) => Math.max(milieu - COUP_D_OEIL, Math.min(milieu + COUP_D_OEIL, v))
 /** La descente à cette seconde, le regard du joueur ajouté à celui du câble. */
 const vueDuCable = (secondes: number) => {
-  const place = descente(decor.tyrolienne!, secondes, decor.gong ? { x: decor.gong.centre[0], z: decor.gong.centre[2] } : decor.depart)
+  const place = descente(decor.tyrolienne!, secondes, decor.depart)
   return { ...place, vue: { lacet: place.vue.lacet + vue.lacet - VUE_DU_DEPART.lacet, tangage: place.vue.tangage + vue.tangage, roulis: place.vue.roulis } }
 }
 /** Change d'étape ; à la fin, le joueur garde le regard qu'il avait en touchant le sol. */
@@ -229,7 +231,7 @@ async function recommencer() {
   enPose = null
   ihm.pret(false)
   partie.liberer()
-  partie = await creerLaPartie()
+  ;[partie] = await Promise.all([creerLaPartie(), capture])
   images = []
   avant = { joueur: partie.etat.joueur, ennemis: partie.etat.ennemis }
   vue = VUE_DU_DEPART
@@ -241,7 +243,7 @@ async function recommencer() {
   prete = true
   ihm.pret(!arrete)
   // « Rejouer » a déjà la souris : la partie s'enchaîne sans repasser par l'accueil.
-  if (enJeu || nomRobot) ihm.menu(null)
+  if (document.pointerLockElement === canvas || nomRobot) ihm.menu(null)
   else afficherMenu()
 }
 

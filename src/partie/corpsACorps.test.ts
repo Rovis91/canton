@@ -75,17 +75,41 @@ test('tuer au corps à corps paie comme une balle et se dit dans l’événement
 
 test('dans le quartier, un coup sur le gong appelle la vague ; à côté, rien, et pendant la vague il ne fait que sonner', async () => {
   const [x, , z] = XIGUAN.gong!.centre
-  partie = await creerPartie({ decor: XIGUAN, depart: { x, z: z + 1.4 } })
+  partie = await creerPartie({ decor: XIGUAN, depart: { x, z: z - 1.4 } })
   pas({}, 5)
   // Dos au gong.
-  expect(pas({ frapper: true, lacet: Math.PI }).map((e) => e.type)).toEqual(['corpsACorps'])
+  expect(pas({ frapper: true }).map((e) => e.type)).toEqual(['corpsACorps'])
   expect(partie.etat.moment).toBe('intermede')
   pas({}, 60)
-  expect(pas({ frapper: true }).map((e) => e.type)).toEqual(['corpsACorps', 'gong', 'vague'])
+  expect(pas({ frapper: true, lacet: Math.PI }).map((e) => e.type)).toEqual(['corpsACorps', 'gong', 'vague'])
   expect(partie.etat).toMatchObject({ moment: 'vague', vague: 1 })
   pas({}, 60)
-  expect(pas({ frapper: true }).map((e) => e.type)).toEqual(['corpsACorps', 'gong'])
+  expect(pas({ frapper: true, lacet: Math.PI }).map((e) => e.type)).toEqual(['corpsACorps', 'gong'])
   expect(partie.etat.vague).toBe(1)
+})
+
+test('dans le quartier, rien ne vient tant qu’on ne sonne pas : dix minutes sans toucher à rien ne changent ni la vie, ni l’argent, ni le panier', async () => {
+  partie = await creerPartie({ decor: XIGUAN })
+  const { compteARebours, vie, argent, panier } = structuredClone(partie.etat)
+  pas({}, enPas(600))
+  expect(partie.etat).toMatchObject({ moment: 'intermede', vague: 0, compteARebours, vie, argent, panier, ennemis: [] })
+}, 30_000)
+
+test('le gong ne cache pas l’arrivée du sud : aucune goule n’y naît sous les yeux de celui qui vient de sonner', async () => {
+  const [x, , z] = XIGUAN.gong!.centre
+  const sud = XIGUAN.entrees!.findIndex((e) => e.z === 111)
+  for (const [lacet, attendu] of [[Math.PI, false], [0, true]] as const) {
+    partie = await creerPartie({ decor: XIGUAN, depart: { x, z: z - 1.4 }, difficulte: { ...DIFFICULTES.B, vagues: [{ goules: 4, brutes: 0, entrees: [sud, 0], cadence: 0.5 }] } })
+    pas({ lacet: Math.PI, frapper: true })
+    const nees = new Map<number, number>()
+    for (let n = 0; n < enPas(4); n++) {
+      pas({ lacet })
+      for (const e of partie.etat.ennemis) if (!nees.has(e.id)) nees.set(e.id, e.z)
+    }
+    expect(nees.size).toBe(4)
+    expect([...nees.values()].some((ou) => ou > 105), `regard ${lacet}`).toBe(attendu)
+    if (!attendu) partie.liberer()
+  }
 })
 
 test('un cassable tombe sous les coups, et le journal dit par quoi', async () => {
@@ -128,7 +152,7 @@ test('le robot économe appelle la première vague au gong', async () => {
   const robot = await creerRobotJoueur('econome', DIFFICULTES.B, 1, XIGUAN)
   partie = await creerPartie({ decor: XIGUAN, graine: 1 })
   const vus: string[] = []
-  for (let n = 0; n < 600 && !partie.etat.vague; n++) {
+  for (let n = 0; n < enPas(60) && !partie.etat.vague; n++) {
     partie.avancer(robot.commandes(partie.etat))
     vus.push(...partie.etat.evenements.map((e) => e.type))
   }
@@ -136,6 +160,18 @@ test('le robot économe appelle la première vague au gong', async () => {
   expect(vus).toContain('gong')
   expect(partie.etat.vague).toBe(1)
 })
+
+test('de chacun de ses recoins, le campeur sonne avant une minute et demie, même si le panier refuse tout', async () => {
+  for (let graine = 0; graine < XIGUAN.robots!.recoins.length; graine++) {
+    // Tout lui est offert et rien ne se vend : sans patience, il commanderait sans fin.
+    const robot = await creerRobotJoueur('campeur', { ...DIFFICULTES.B, prix: { ...DIFFICULTES.B.prix, chasse: 0 } }, graine, XIGUAN)
+    partie = await creerPartie({ decor: XIGUAN, graine, difficulte: { ...DIFFICULTES.B, argentDeDepart: 0 } })
+    for (let n = 0; n < enPas(90) && !partie.etat.vague; n++) partie.avancer(robot.commandes(partie.etat))
+    expect(partie.etat.vague, `recoin ${graine}`).toBe(1)
+    robot.liberer()
+    if (graine < XIGUAN.robots!.recoins.length - 1) partie.liberer()
+  }
+}, 60_000)
 
 test('le gong arrête le joueur qui marche dessus', async () => {
   const [x, , z] = XIGUAN.gong!.centre
