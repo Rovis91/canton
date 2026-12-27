@@ -195,9 +195,10 @@ function generer(paves: Pave[], surfaces: Boite[], posees: Volume[] = [], bois: 
   exiger(buildCompactHeightfield(ctx, rc.walkableHeight, rc.walkableClimb, champ, compact), 'champ compact')
   exiger(erodeWalkableArea(ctx, rc.walkableRadius, compact), 'érosion')
   for (const [i, { min, max }] of surfaces.entries()) markBoxArea(ctx, min, max, i + 1, compact)
-  // Une barricade posée se ferme jusqu'où le centre d'une brute peut l'approcher, sur ses quatre côtés ; puis chacune reprend son bois
+  // Une pièce posée se ferme jusqu'où le centre d'une goule peut l'approcher, sur ses quatre côtés : fermée pour la brute, plus large
+  // qu'elle, elle laisserait entre deux murs un couloir où le joueur entre et pas les goules. Puis chacune reprend son bois
   // aux abords de sa voisine, et une cloison ou un tas du décor le sien : l'une tombée, on ne passe pas à travers l'autre.
-  // shortcut: un ennemi mord encore de 30 cm sur le bout de la voisine, marquer chaque pièce sur sa propre couche si cela se voit.
+  // shortcut: un ennemi mord encore de 35 cm sur le bout de la voisine, marquer chaque pièce sur sa propre couche si cela se voit.
   const marquer = (volume: Volume, marge: number, aire: number) => {
     const sol = volume.centre[1] - volume.taille[1] / 2
     const tour = new FloatArray()
@@ -206,7 +207,7 @@ function generer(paves: Pave[], surfaces: Boite[], posees: Volume[] = [], bois: 
     markConvexPolyArea(ctx, tour, 4, sol - 0.5, sol + 1.2, aire, compact)
     tour.destroy()
   }
-  for (const marge of [RAYON_LARGE, CELLULE]) for (const [i, volume] of posees.entries()) marquer(volume, marge, surfaces.length + i + 1)
+  for (const marge of [RAYON_ETROIT, CELLULE]) for (const [i, volume] of posees.entries()) marquer(volume, marge, surfaces.length + i + 1)
   if (posees.length) for (const [i, volume] of bois.entries()) if (volume) marquer(volume, CELLULE, i + 1)
   exiger(buildDistanceField(ctx, compact), 'distances')
   exiger(buildRegions(ctx, compact, rc.borderSize, rc.minRegionArea, rc.mergeRegionArea), 'régions')

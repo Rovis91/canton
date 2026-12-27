@@ -54,6 +54,8 @@ const AUTOUR_DU_JOUEUR = 4
 const BOUGE = 1.5
 /** Le joueur collé à une pièce : à moins de cet écart entre le détour et la percée, la brute est du même côté que lui. */
 const MEME_COTE = 1
+/** Le joueur dans un passage trop étroit pour eux : d'aussi loin, le bras de tous les types l'atteint encore. Plus loin, ils cassent. */
+const AU_BOUT_DU_PASSAGE = 3
 /** Le point se rejuge quand le joueur a bougé de cette distance, et au moins deux fois par seconde : une barricade a pu fermer son sol. */
 const REJUGER = { distance: 0.1, pas: 30 }
 
@@ -371,7 +373,9 @@ export function creerEnnemis(
     const ici = point(quitte)
     // Le sol au pied d'une barricade debout, fermé aux ennemis, reste leur sol : `decider` dit s'ils l'y atteignent.
     const dessous = navigation.sol(ici, SUR_LE_SOL, true)
-    if (dessous && relie(dessous)) return void (auPlusPres = null)
+    const surLeSien = dessous !== null && relie(dessous)
+    // Sauf entre deux pièces, ou une pièce et un mur, trop serrées pour eux : rien d'ouvert à un mètre. D'un bout du passage, ils tendent le bras.
+    if (surLeSien && navigation.sol(ici, SUR_LE_SOL)) return void (auPlusPres = null)
     // Les points du sol des ennemis autour de lui, sur deux tranches de hauteur : son niveau, puis celui d'en dessous.
     const { plan, dessous: bas, dessus, maille } = RECHERCHE
     const tranches = [{ y: ici.y + (dessus - 1.5) / 2, demi: (dessus + 1.5) / 2 }, { y: ici.y - (bas + 1.5) / 2, demi: (bas - 1.5) / 2 }]
@@ -385,7 +389,7 @@ export function creerEnnemis(
         }
       }
     // Le plus proche d'où la tête d'un ennemi le voit : jamais un point derrière un mur. Sans aucun, la règle de E2 reste seule.
-    auPlusPres = candidats.sort((a, b) => a.distance - b.distance).find(({ p }) => teteLibre(p, quitte!) && relie(p))?.p ?? null
+    auPlusPres = candidats.sort((a, b) => a.distance - b.distance).find(({ p, distance }) => (!surLeSien || distance <= AU_BOUT_DU_PASSAGE) && teteLibre(p, quitte!) && relie(p))?.p ?? null
   }
 
   /** Le sol à un mètre de cette pièce, d'abord du côté de `depuis`, puis tout autour : le plus proche peut être un trou entre deux pièces. */
@@ -427,6 +431,8 @@ export function creerEnnemis(
       for (const attaque of abordsDeLaTourelle(emplacements[nom]!, p.corps)) {
         const percee = navigation.percee(point(p.corps), attaque, true)
         if (!percee) continue
+        // Murée, elle ne les attire pas : ils passeraient la vague sur le mur, le dos au joueur.
+        if (percee.fermees.some((ferme) => debout.get(ferme)?.sorte === 'mur')) break
         if (percee.longueur < limite) {
           limite = percee.longueur
           const [premiere] = percee.fermees

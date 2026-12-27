@@ -201,7 +201,7 @@ test('de deux pièces côte à côte, l’une tombée, on passe par sa moitié e
     const rang = points.findIndex((p) => p.z <= 0)
     const [a, b] = [points[rang - 1]!, points[rang]!]
     const x = b.z === a.z ? b.x : a.x + ((b.x - a.x) * a.z) / (a.z - b.z)
-    expect(x * cote, `${tombee} tombée, passage en ${x}`).toBeGreaterThan(-0.3)
+    expect(x * cote, `${tombee} tombée, passage en ${x}`).toBeGreaterThan(-0.4)
     navigation.fermer(tombee, true)
   }
   navigation.liberer()
@@ -588,14 +588,50 @@ test.for([['goule', 'barricade', 0], ['goule', 'barricade', 1], ['goule', 'mur',
   partie.liberer()
 })
 
+const OUVERT: Decor = { paves: [{ type: 'sol', centre: [0, -0.5, 0], taille: [40, 1, 40] }], depart: { x: 0, z: 0 }, entrees: [{ x: 0, z: -16, pieds: 0 }] }
+const UNE_GOULE = { ...B, vagues: [{ goules: 1, brutes: 0, entrees: [0], cadence: 1 }] }
+
+test.for([['deux murs, elle y entre', 0.7, []], ['un mur et un bâtiment, trop serré : elle tend le bras du bout', 0.75, [{ type: 'mur', centre: [-1.5, 2, 0], taille: [2, 4, 12] }]]] as const)('un passage étroit ouvert aux deux bouts n’est pas un abri : %s', async ([, x, paves]) => {
+  const partie = await creerPartie({ decor: { ...OUVERT, paves: [...OUVERT.paves, ...paves] as Decor['paves'] }, difficulte: UNE_GOULE, kitsMur: 2 })
+  poserUnMur(partie, x, 0, Math.PI / 2)
+  if (!paves.length) poserUnMur(partie, -x, 0, Math.PI / 2)
+  expect(partie.etat.emplacements).toHaveLength(2 - paves.length)
+  jouer(partie, 40, { ecourter: true })
+  let touche = false
+  for (let n = 0; n < enPas(15) && !touche; n++) {
+    jouer(partie, 1)
+    touche = partie.etat.evenements.some((e) => e.type === 'coup')
+  }
+  expect(touche).toBe(true)
+  partie.liberer()
+})
+
+test('une tourelle murée au fond d’une impasse n’attire pas la goule : elle va au joueur', async () => {
+  const impasse = [[-2.6, 0, 2, 4], [2.6, 0, 2, 4], [0, -2, 7, 1]].map(([x, z, large, long]) => ({ type: 'mur', centre: [x, 2, z], taille: [large, 4, long] })) as Decor['paves']
+  const partie = await creerPartie({ decor: { ...OUVERT, paves: [...OUVERT.paves, ...impasse], depart: { x: 0, z: 3 }, entrees: [{ x: 8, z: 4, pieds: 0 }] }, difficulte: UNE_GOULE, kitsMur: 1, kitsTourelle: 1 })
+  jouer(partie, 1, { apercu: { lacet: 0, sorte: 'tourelle', ou: { x: 0, z: 0 } }, poser: true })
+  poserUnMur(partie, 0, 1.6)
+  expect(partie.etat.emplacements).toHaveLength(2)
+  jouer(partie, 100, { avant: 1, lacet: Math.PI / 2 })
+  jouer(partie, 40, { ecourter: true })
+  let [touche, frappees] = [false, 0]
+  for (let n = 0; n < enPas(15) && !touche; n++) {
+    jouer(partie, 1)
+    touche = partie.etat.evenements.some((e) => e.type === 'coup')
+    frappees += partie.etat.evenements.filter((e) => e.type === 'frappe').length
+  }
+  expect([touche, frappees]).toEqual([true, 0])
+  partie.liberer()
+})
+
 test('arrêtée devant une pièce, la goule la laisse dès que le joueur en sort : elle va le frapper au lieu de finir de la casser', async () => {
-  const depart = { x: 39.67, z: 66.97, pieds: 0 }
+  // Monté sur des sacs, une pièce devant lui : elle ne l'atteint pas et s'en prend à la pièce.
+  const depart = { x: 45, z: 23.2, pieds: 0.85 }
   const loin = (e: { x: number; z: number }) => Math.hypot(e.x - depart.x, e.z - depart.z)
   const entree = XIGUAN.entrees!.reduce((a, e, i, t) => (loin(e) < loin(t[a]!) ? i : a), 0)
   const partie = await creerPartie({ decor: XIGUAN, difficulte: { ...B, vagues: [{ goules: 1, brutes: 0, entrees: [entree], cadence: 1 }] }, kits: 2, depart })
   jouer(partie, 30)
-  poser(partie, 40.52, 67.62, -6 * QUART)
-  poser(partie, 38.82, 67.62, 6 * QUART)
+  poser(partie, 45.86, 23.2, 6 * QUART)
   jouer(partie, 40, { ecourter: true })
   const attendre = (type: string, secondes: number) => {
     for (let n = 0; n < enPas(secondes); n++) {
