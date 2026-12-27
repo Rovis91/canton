@@ -56,6 +56,7 @@ Les choix encore valables, par sujet, avec leur raison. Une décision remplacée
 | 2026-12-27 | Douze arrivées de goules au lieu de sept ; les premières vagues viennent encore d'un seul côté (endroits choisis par l'auteur) | « Ajoute plus de zones d'apparitons pour les goules » |
 | 2026-12-27 | Barricades, murs et tourelles se posent, se démontent et se déplacent à tout moment, pendant une vague aussi | « Je vois pas pourquoi on pourrait pas poser pendant une vague » |
 | 2026-12-27 | Barricades dix fois plus solides | « Ajoute 10 fois plus de vie aux barricades. […] Parce qu’en fait, les barricades, elles se cassent en 2 secondes » |
+| 2026-12-27 | Plus de recul sur toutes les armes, surtout le fusil de chasse | « Ajouter du recul sur les armes. Sur le fusil de chasse, surtout » |
 
 ## La carte
 

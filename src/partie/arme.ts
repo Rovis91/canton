@@ -28,10 +28,10 @@ interface Arme {
 }
 
 export const ARMES = {
-  pistolet: { continu: false, delai: 0.16, degats: 15, plombs: 1, chargeur: 8, reserve: Infinity, rechargement: 1.1, recul: 1.5, dispersion: 2, dispersionVisee: 0.6 },
+  pistolet: { continu: false, delai: 0.16, degats: 15, plombs: 1, chargeur: 8, reserve: Infinity, rechargement: 1.1, recul: 3, dispersion: 2, dispersionVisee: 0.6 },
   // Ses huit plombs tuent une brute d'un seul coup de près, dans les trois difficultés, et il se recharge vite (porteur, 2026-12-27).
-  chasse: { continu: false, delai: 0.25, degats: 24, plombs: 8, chargeur: 2, reserve: 56, rechargement: 1.3, recul: 4, dispersion: 5, dispersionVisee: 3 },
-  assaut: { continu: true, delai: 0.09, degats: 15, plombs: 1, chargeur: 30, reserve: 240, rechargement: 1.8, recul: 0.9, dispersion: 2.5, dispersionVisee: 1 },
+  chasse: { continu: false, delai: 0.25, degats: 24, plombs: 8, chargeur: 2, reserve: 56, rechargement: 1.3, recul: 11, dispersion: 5, dispersionVisee: 3 },
+  assaut: { continu: true, delai: 0.09, degats: 15, plombs: 1, chargeur: 30, reserve: 240, rechargement: 1.8, recul: 1.8, dispersion: 2.5, dispersionVisee: 1 },
 } satisfies Record<string, Arme>
 
 export type NomArme = keyof typeof ARMES
@@ -40,9 +40,9 @@ const ORDRE = Object.keys(ARMES) as NomArme[]
 export const PISTOLET = ARMES.pistolet
 
 /** Le relèvement de la vue se résorbe à cette vitesse, en degrés par seconde. */
-export const RESORPTION = 6
+export const RESORPTION = 14
 /** Le relèvement cumulé ne dépasse jamais cet angle, en degrés. */
-export const RECUL_MAX = 8
+export const RECUL_MAX = 16
 /** Part de sa réserve pleine qu'une boîte de munitions lâchée par un ennemi rend à chaque arme payante portée. */
 export const PART_BOITE = 0.25
 /** Et ce qu'elle rend de balles au pistolet, là où elles se comptent. */
