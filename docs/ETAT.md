@@ -62,7 +62,7 @@ En jeu :
 - Les images en retard tiennent le seuil machine au calme, plus quand elle travaille à côté (`recherche/mesures-objets.md`). Jamais mesuré avec des explosions de grenades, ni sur l'écran du porteur.
 - Poser une pièce en pleine vague fige l'image 0,25 à 0,55 s avec trente ennemis ; une goule serrée contre la pièce peut ressortir de l'autre côté.
 - Enfermé entre quatre murs, ou au milieu d'un passage de 6 m et de moins d'1,2 m de large, le joueur peut faire durer la vague une demi-heure s'il ne reste qu'une goule.
-- Accroupi, l'œil passe sous la hauteur calculée par la liste du visible (`src/objets/vues.ts`) : tout le quartier se dessine, l'image peut ralentir. Rien ne manque à l'écran. À reprendre au prochain calcul.
+- Accroupi à l'étage, tout le quartier se dessine (`src/objets/vues.ts`) : rien ne manque à l'écran, l'image peut ralentir.
 - Une tourelle déplacée à chaque coup annoncé contre elle ne prend rien.
 - Pressée, la sprinteuse gagne un peu sur le joueur qui monte un escalier en courant.
 - Les affiches se devinent à peine dans les salles sombres : à reprendre au prochain calcul de lumière.

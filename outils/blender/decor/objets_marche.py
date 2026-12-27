@@ -202,6 +202,7 @@ def lampe_tombee(d):
 def pas_nus(d):
     """Des pieds nus dans la vase séchée, vers +z, cinq mètres : deux grands, un petit qui trottait entre eux. L'origine au milieu."""
     o = Objet('pas-nus', d, 0.4)
+    o.trame = 2.5                                            # des craquelures plus petites qu'un pied : à leur taille d'origine, les pas s'y perdaient
     v = Rep(o, mat='vase', teinte='brut', usure=0.35, mousse=0.0)
     for k in range(6):                                       # la vase, par plaques qui se chevauchent
         x, z, a, b = 0.35 * (bruit('vx', k) - 0.5), -2.15 + 0.86 * k, 0.78 + 0.25 * bruit('va', k), 0.66 + 0.2 * bruit('vb', k)

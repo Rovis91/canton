@@ -67,6 +67,7 @@ export async function fabriquer() {
             if (r & 0xffff) vus[(r & 0xffff) - 1] = 1
           }
         }
+        if (moteur.getContext().isContextLost()) throw new Error('la carte graphique a lâché : relancer, le calcul reprend à la dernière sauvegarde')
         prises++
         // Ce point compte pour sa case et pour celles qu'il touche à deux mètres et demi près : ce qui ne se voit que par une fente, entre deux points, y est aussi.
         for (const autre of new Set([-2.5, 0, 2.5].flatMap((a) => [-2.5, 0, 2.5].map((b) => caseDe(x + a, y, z + b))))) {

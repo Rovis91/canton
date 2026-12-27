@@ -162,7 +162,7 @@ def rayons(scene, poses):
     return liste
 
 
-PAR_MORCEAUX = ('poteau', 'mailloches', 'banc-ecoute', 'banc-casse')                      # penché ou ajouré : un seul bloc arrêterait les balles dans le vide
+PAR_MORCEAUX = ('poteau', 'mailloches', 'banc-ecoute', 'banc-casse', 'soupe')                      # penché ou ajouré : un seul bloc arrêterait les balles dans le vide
 
 
 def emplacements(poses, tables, faits):
@@ -230,7 +230,7 @@ def principal():
     # La verdure ne sort pas d'un meuble : on ôte celle qui tombe dans l'emprise d'un objet posé au sol.
     emprises = []
     for p in poses:
-        if p.objet in Q.MEUBLES_NOMS:
+        if p.objet in Q.MEUBLES_NOMS and p.objet != 'chassis-verriere':      # des fougères poussent dans ses cases
             A = deplacer(tables[p.objet]['P'], p)
             A = A[A[:, 1] < p.y + 1.2]
             if len(A):
