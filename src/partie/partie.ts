@@ -56,7 +56,7 @@ export interface Commandes {
   poser: boolean
   /** Touche tenue devant un emplacement, pendant l'intermède : au bout de la durée de pose, la barricade est posée ou réparée. */
   interagir: boolean
-  /** Touche tenue une seconde, pendant l'intermède, sur une barricade ou un mur posé qu'on regarde : il est démonté, son kit perdu. */
+  /** Touche tenue une seconde sur une barricade ou un mur posé qu'on regarde : il est démonté, son kit perdu. */
   demonter: boolean
   /** Prendre en main l'arme portée de ce rang (`Etat.arme.portees`) : 0 le pistolet, puis les armes payantes. Sans effet s'il n'y en a pas. */
   prendre: number | null
@@ -196,7 +196,7 @@ export interface Etat {
   invite: Invite | null
   /** L'objet que le joueur s'apprête à poser, là où il se poserait ; null : aucun en main. */
   apercu: Apercu | null
-  /** Pendant l'intermède, la pièce posée que le joueur regarde de près : il peut la démonter, ou changer une tourelle de place (`DemandeDePose.deplace`). `geste` : la part déjà faite, de 0 à 1. */
+  /** La pièce posée que le joueur regarde de près : il peut la démonter, ou changer une tourelle de place (`DemandeDePose.deplace`). `geste` : la part déjà faite, de 0 à 1. */
   demontage: { emplacement: string; sorte: SorteDePiece; geste: number } | null
   /** Numéro de la vague en cours, ou de la dernière finie pendant l'intermède qui la suit ; 0 avant la première. */
   vague: number
@@ -773,7 +773,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         volumes[nom] = volume
         grenades.ajouter(nom, volume)
         // Entre deux vagues, le plan de marche attend la suivante. Ici, les ennemis en jeu doivent la voir tout de suite.
-        // shortcut: 0,15 s de calcul, donc un léger à-coup à l'image ; à découper si le porteur le sent.
+        // shortcut: 0,25 à 0,55 s de calcul dans le quartier avec trente ennemis, l'image se fige d'autant ; à découper si le porteur le sent.
         if (etat.moment === 'vague') construction.dresserLePlan()
         vagueDuJournal.constructions.push({ geste: deplace ? 'deplacement' : 'pose', sorte, emplacement: nom, prix: 0 })
         etat.apercu = deplace ? null : { ...etat.apercu, refus: construction.refuser(etat.apercu) ?? 'encombre' }

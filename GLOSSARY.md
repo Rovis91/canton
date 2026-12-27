@@ -98,7 +98,7 @@ La construction qui tire seule sur les ennemis, jamais sur le joueur, jusqu'à s
 _Éviter_ : robot, sentinelle
 
 **Démonter** :
-Retirer une barricade ou un mur pendant l'intermède ; le kit est perdu. Une tourelle, elle, se **déplace** : elle se repose ailleurs, gratuitement, avec les coups déjà reçus.
+Retirer une barricade ou un mur, à tout moment ; le kit est perdu. Une tourelle, elle, se **déplace** : elle se repose ailleurs, gratuitement, avec les coups déjà reçus.
 
 **Panier** :
 Le point d'achat du quartier, au pied de la grue du quai : le joueur y inscrit sa commande sur un ticket pendant l'intermède et la paie, le panier remonte aussitôt par le câble, au plus tard quand la vague commence, et rapporte la commande quand elle finit, avec des balles de pistolet selon la vague qui vient ; la livraison attend le joueur dans son carré. Il remplace l'armurerie et l'infirmerie, qui restent celles de l'arène de E2.
@@ -114,7 +114,7 @@ De même, pour un mur plein de 3 m.
 De même, pour une tourelle. Le panier n'en vend plus quand celles debout, en poche et commandées font deux.
 
 **Pose libre** :
-Poser une construction n'importe où sur un sol plat du quartier, entre deux vagues.
+Poser une construction n'importe où sur un sol plat du quartier, à tout moment.
 _Éviter_ : craft
 
 **Aperçu** :
@@ -260,7 +260,7 @@ L'argent reçu à la fin d'une vague.
 _Éviter_ : bonus, récompense
 
 **Intermède** :
-Le répit avant la première vague puis entre deux vagues, 45 s au plus, que le joueur écourte en frappant le gong, à côté de la grue du quai : le seul moment où l'on achète, construit, démonte et déplace.
+Le répit avant la première vague puis entre deux vagues, 45 s au plus, que le joueur écourte en frappant le gong, à côté de la grue du quai : le seul moment où l'on achète.
 _Éviter_ : pause (c'est autre chose), entracte, phase d'achat
 
 **Arme payante** :

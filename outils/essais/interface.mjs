@@ -51,6 +51,12 @@ try {
   }
   const photo = async (nom) => captures && writeFile(join(captures, `${nom}.jpg`), Buffer.from((await cmd('Page.captureScreenshot', { format: 'jpeg', quality: 88 })).result.data, 'base64'))
 
+  /** La part des points de ce cadre de l'écran dont le vert passe le test. */
+  const partDesPoints = async ([g, t, l, h], test) => {
+    const png = (await cmd('Page.captureScreenshot', { format: 'png' })).result.data
+    return dire(`(async () => { const i = new Image(); i.src = 'data:image/png;base64,${png}'; await i.decode(); const x = new OffscreenCanvas(i.width, i.height).getContext('2d'); x.drawImage(i, 0, 0); const p = x.getImageData(${g}, ${t}, ${l}, ${h}).data; let n = 0; for (let k = 1; k < p.length; k += 4) n += p[k] ${test}; return n / (p.length / 4) })()`)
+  }
+
   await cmd('Page.enable')
   await cmd('Runtime.enable')
   await cmd('Emulation.setFocusEmulationEnabled', { enabled: true })
@@ -68,10 +74,9 @@ try {
     const cadres = await dire(`[...document.querySelectorAll('.titre, .accueil h1, .menu button, .cachet')].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom] })`)
     assert.ok(cadres.length === 7 && cadres.every(([g, t, d, b]) => g >= 0 && t >= 0 && d <= l && b <= h), `accueil hors de l’écran en ${l} × ${h} : ${JSON.stringify(cadres)}`)
     await dire(`document.querySelector('.scene .cote').style.visibility = 'hidden'`)
-    const nue = (await cmd('Page.captureScreenshot', { format: 'png' })).result.data
-    await dire(`document.querySelector('.scene .cote').style.visibility = ''`)
     const [g, t, d, b] = [0, 1, 2, 3].map((i) => Math[i < 2 ? 'min' : 'max'](...cadres.map((c) => c[i])))
-    const clair = await dire(`(async () => { const i = new Image(); i.src = 'data:image/png;base64,${nue}'; await i.decode(); const x = new OffscreenCanvas(i.width, i.height).getContext('2d'); x.drawImage(i, 0, 0); const p = x.getImageData(${g}, ${t}, ${d - g}, ${b - t}).data; let n = 0; for (let k = 1; k < p.length; k += 4) n += p[k] > 90; return n / (p.length / 4) })()`)
+    const clair = await partDesPoints([g, t, d - g, b - t], '> 90')
+    await dire(`document.querySelector('.scene .cote').style.visibility = ''`)
     assert.ok(clair < 0.001, `la gravure passe sous le menu en ${l} × ${h} : ${(clair * 100).toFixed(2)} %`)
   }
   await cmd('Emulation.clearDeviceMetricsOverride')
@@ -96,12 +101,19 @@ try {
   let vus = 0
   for (let i = 0; i < 60 && (await dire('canton.ouverture !== null')); i++) {
     await attendre(250)
-    if (await dire(`canton.ouverture?.etape === 'cable' && canton.tyrolienne.cable && canton.tyrolienne.poulie`)) if (!vus++) await photo('descente')
+    if ((await dire(`canton.ouverture?.etape === 'cable'`)) && !vus++) {
+      // Ni barre, ni attache, ni câble en noir uni devant le ciel (porteur, 2026-12-26 et 27).
+      const sombre = await dire('[innerWidth, innerHeight]').then(([l, h]) => partDesPoints([l * 0.3, 0, l * 0.4, h * 0.15].map(Math.round), '< 60'))
+      await photo('descente')
+      assert.ok(sombre < 0.005, `un dessin sombre en haut de l’écran pendant la descente : ${(sombre * 100).toFixed(1)} %`)
+    }
     await touche('Space')
   }
   await attendre(200)
-  assert.ok(vus, 'le câble et la poulie manquent pendant la descente')
-  assert.deepEqual(await dire('canton.tyrolienne'), { cable: false, poulie: false }, 'le câble reste dans le ciel')
+  assert.ok(vus, 'la descente n’a pas été vue')
+  const recit = `document.querySelector('.recit').textContent`
+  const sonneur = 'Tu es le sonneur. Le gong t’attend sur la place.'
+  await jusqua(`${recit} === '${sonneur}' && !document.querySelector('.hud').hidden`, 'la phrase du sonneur, dès l’arrivée', 5)
   await photo('ciel')
   await dire('document.exitPointerLock()')
   await jusqua(`!document.querySelector('.scene').hidden && document.querySelector('.menu button')?.textContent.includes('Reprendre')`, 'la pause s’ouvre')
@@ -195,9 +207,24 @@ try {
   // On meurt en sautant, la touche encore tenue à l'écran de fin.
   // La vague part d'un coup sur le gong : le joueur y est mis le temps de frapper, où que soit le gong.
   const [x, , z] = XIGUAN.gong.centre
-  await dire(`{ const ici = { x: ${x}, z: ${z - 1.2}, pieds: 0, auSol: true }; Object.defineProperty(canton.etat, 'joueur', { get: () => ici, set() {}, configurable: true, enumerable: true }); canton.vue.lacet = Math.PI }`)
+  const aide = `document.querySelector('.invite').textContent`
+  await dire(`{ const ici = { x: ${x}, z: ${z - 4}, pieds: 0, auSol: true }; globalThis.ici = ici; Object.defineProperty(canton.etat, 'joueur', { get: () => ici, set() {}, configurable: true, enumerable: true }); canton.vue.lacet = Math.PI }`)
+  await attendre(300)
+  assert.deepEqual([await dire(aide), await dire(recit)], ['', sonneur], 'à quatre mètres du gong')
+  await dire(`ici.z = ${z - 1.2}`)
+  await jusqua(`${aide} === 'F : frapper'`, 'l’invite devant le gong', 10)
+  await photo('gong')
+  // Le dos tourné, F ne le toucherait pas ; en s'éloignant non plus.
+  await dire('canton.vue.lacet = 0')
+  await jusqua(`${aide} === ''`, 'l’invite s’efface le dos tourné au gong', 10)
+  await dire(`canton.vue.lacet = Math.PI; ici.z = ${z - 4}`)
+  await attendre(300)
+  assert.equal(await dire(aide), '', 'l’invite reste en s’éloignant')
+  await dire(`ici.z = ${z - 1.2}`)
+  await jusqua(`${aide} === 'F : frapper'`, 'l’invite revient', 10)
   await touche('KeyF')
   await jusqua(`document.querySelector('.annonce b')?.textContent === '1 sur 15'`, 'le gong lance la vague, annoncée « 1 sur 15 »', 20)
+  assert.deepEqual([await dire(aide), await dire(recit)], ['', ''], 'la vague partie, ni invite ni phrase, toujours devant le gong')
   await dire(`Object.defineProperty(canton.etat, 'joueur', { value: canton.etat.joueur, writable: true, configurable: true, enumerable: true })`)
   await dire('canton.etat.vie = 0.001; canton.etat.armure = 0')
   await jusqua('canton.etat.finie', 'la mort', 400)
@@ -213,6 +240,8 @@ try {
   const lu = `document.querySelector('.scene').innerText`
   assert.match(await dire(lu), /Le quartier s’est tu\.[^]*Vague 1 sur 15/)
   await photo('fin')
+  // L'écran de fin ne prend aucune touche pendant 1,2 seconde.
+  await attendre(1200)
   await touche('Enter')
   await jusqua(`canton.graine !== ${JSON.stringify(graine)}`, '« Rejouer » relance', 40)
 

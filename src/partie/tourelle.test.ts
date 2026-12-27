@@ -193,7 +193,7 @@ test('S5 : entre deux vagues, elle change de place sans kit et garde ses coups ;
   partie.liberer()
 })
 
-test('S5 : on ne déplace ni une barricade, ni une tourelle détruite, ni rien pendant une vague', async () => {
+test('S5 : on ne déplace ni une barricade, ni une tourelle détruite ; pendant une vague, une tourelle change de place aussi', async () => {
   const partie = await creer({ kits: 1, difficulte: { ...B, tourelle: { ...B.tourelle, solidite: 1 } } })
   poser(partie, 2, -2, 'barricade')
   jouer(partie, 1, { apercu: { lacet: 0, deplace: 'pose-1', ou: { x: 0, z: 3 } }, poser: true })
