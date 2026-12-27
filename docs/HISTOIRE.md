@@ -69,6 +69,7 @@ Un ennemi de plus doit d'abord trouver son métier dans le quartier.
 | Brute | Un porteur du quai | Corde à la taille, gilet, plaques épaisses sur l'épaule qui portait ; elle encaisse et pousse ce qui barre |
 | Échafaudeur (pas encore dans le jeu) | Un monteur d'échafaudages de bambou ; celui de la rue du canal n'a jamais été fini | Un adulte sec et voûté, à quatre pattes, à hauteur de taille ; pieds nus, des liens de bambou à la ceinture, les plaques aux mains et aux avant-bras. Il grimpe où il travaillait, sur les façades, et entre par les fenêtres |
 | Pêcheur au filet (pas encore dans le jeu) | Un homme du quartier, qui pêchait du bord du quai ; pas un homme des bateaux | Un filet rond à petits plombs, gris et rapiécé, porté sur l'épaule ; les plaques au dos et aux bras. Il reste à distance et répète son geste : le filet s'ouvre en tournant |
+| Le soldat aux braises, le boss (pas encore dans le jeu) | Un soldat du poste du quai. Quand l'armée est partie, il portait ses braises, dans une armure de plomb faite pour ça ; il n'est jamais arrivé. Celles qu'il a perdues en route sont passées en face | Une silhouette énorme : des plaques de plomb cousues sur de la toile, qui tombent une à une ; dessous, un homme très irradié. Il cherche encore ses braises : il va aux vigies, qui en portent une, et elles le visent avant les autres. Le coffre ouvert et vide du quai l'annonce |
 
 Un chiffon orange à chacune : les leurs le leur ont noué, trempé dans l'antirouille du quai, avant de les laisser aller. À savoir sans le montrer : elles ne vieillissent presque plus, et rien ne se transmet. Les vêtements : `EPOQUE.md`, § 4.
 
@@ -162,6 +163,7 @@ Création propre : rien n'est repris de Fallout, de Metro ni de The Last of Us. 
 - **Payer avec des chiffons** : écarté. Fallout 3 et Days Gone paient des morceaux pris sur les morts.
 - **Fallout** : le mot « goule », courant, choisi par le porteur ; l'eau irradiée. La brute ne doit pas tirer vers un géant vert.
 - **L'atome et la tourelle** (porteur, 2026-12-26 : « la vibe énergie et guerre nucléaire »). C'est la direction la plus proche du jeu qu'il cite : l'ambiance seule est gardée. À ne jamais faire : une pile en forme de bloc ou de cylindre à voyants, un appareil au poignet, un robot domestique ou flottant, un personnage souriant qui explique l'atome, une voiture ou un meuble atomique, le trèfle, un liquide ou une lumière verte, une flaque ou un fût qui fuit, des réclames à l'américaine, une tourelle à trois pieds de métal lisse et à œil rouge. À la place : la gourde double, le plomb, le laiton martelé, la laque, l'émail, le bambou, et un claquoir de veilleur de nuit pour alarme. La tourelle s'appelle « la vigie » dans l'histoire, « tourelle » dans les menus ; « veilleur » et « guetteur » sont écartés, trop près d'une créature de Metro. Recherches sur le web le 2026-12-26, sur résumés : Fallout a des tourelles automatiques dans plusieurs jeux, objet courant du genre ; aucune trouvée qui vise par la radiation, ni de pile nommée « braise ». L'horloge n'est jamais arrêtée, et jamais vers neuf heures quarante-sept : c'est l'heure des bombes sur toutes les horloges de Fallout 3 (trouvé par le relecteur). La vieille musique est, elle, une ressemblance assumée : le porteur l'a demandée (2026-12-26 et 27), et Fallout est connu pour les siennes. Ce qui la sépare : des chansons chinoises, aucun animateur, aucune réclame, aucun nom de station, rien à allumer ni à régler, des haut-parleurs publics posés pour la propagande, et une machine seule au bout. Une recherche vide ne prouve pas l'absence.
+- **Le soldat aux braises** : Fallout est connu pour ses armures à moteur. La sienne est du plomb mou et de la toile, cousus à la main : ni moteur, ni casque à visière, ni tuyaux, ni lampe, rien qui brille.
 - **Metro** : des survivants à l'abri, un dehors empoisonné. Une créature y est nommée « Watchman », d'où « sonneur » plutôt que « veilleur ».
 - **The Last of Us** : ici rien ne se transmet, et les goules sont des métiers, pas des stades.
 - **« Sans un bruit »** : un père fait du bruit pour éloigner les créatures. Chez nous c'est un métier qui dure depuis quarante ans.
@@ -214,7 +216,6 @@ Un parcours en ligne droite, qui alterne combat et exploration.
 
 | Ennemi | Qui c'était | Ce qu'on voit |
 |---|---|---|
-| Le soldat aux braises (boss) | un soldat du poste du quai, qui portait les braises de l'armée | une armure de plomb, un corps très irradié : les tourelles le visent en premier. Le coffre ouvert et vide du quai l'annonce |
 | Goule aquatique | des gens du quartier | des mains et des pieds palmés, quelques écailles ; les plaques et le chiffon orange des autres |
 | Le crabe du marché (boss) | un crabe vendu vivant, grossi dans l'eau empoisonnée | géant, encore ficelé comme à l'étal ; chaque ficelle qui casse libère une pince et durcit le combat |
 
@@ -228,12 +229,11 @@ Un parcours en ligne droite, qui alterne combat et exploration.
 
 ### Ce que cela changerait à l'histoire d'aujourd'hui
 
-- La quinzième vague ne serait plus la victoire, mais l'arrivée du boss.
+- Le boss abattu ne serait plus la victoire : il aurait d'abord détruit la grue.
 - « Pourquoi tu ne repars pas » : ce ne serait plus un choix, mais une peine, puis une grue détruite.
 - « Ce que l'histoire ne dit pas » : on saurait qui a désigné le sonneur, et comment.
 - « Aucun signe de vie » (règle 5) ne vaudrait que pour le quartier.
 - L'eau du canal deviendrait un poison ; aujourd'hui, il est dans la vase et l'eau du sol.
-- Le soldat : l'armée est partie avec ses braises, il faudrait dire pourquoi lui est resté. Les tourelles, qui visent le plus proche, le viseraient d'abord.
 - La lampe frontale et le noir des égouts : aujourd'hui, quatre lampes et pas une de plus (`EPOQUE.md` § 5), et jamais de noir complet (cahier § 5).
 - « Hunger Games » (« Ressemblances à surveiller ») : on saurait comment le sonneur est choisi.
 - Un mur à défoncer, à préparer dans la carte ; les goules devraient suivre le bruit (`IDEES.md`).
