@@ -1,6 +1,6 @@
 import { Quaternion } from 'three'
 import { expect, test } from 'vitest'
-import { DELAI_CHUTE, PAS_CHUTE, creerChute, decrireChute, formeBasse, plusBas, preparerChute, type Chute, type Description, type Os, type Pose, type Triplet } from './chute.ts'
+import { DELAI_CHUTE, PAS_CHUTE, creerChute, decrireChute, formeBasse, plusBas, preparerChute, type Chute, type Description, type Os, type Pose, type Solide, type Triplet } from './chute.ts'
 import { pousser } from './coups.ts'
 
 // Le squelette de la goule de base au repos, arrondi au millimètre (relevé dans goule-base.glb).
@@ -131,4 +131,19 @@ test('la forme basse : une boîte posée au sol, tournée dans la longueur du co
   expect(cap).toBeCloseTo(Math.PI / 4)
   expect(centre.map((v) => +v.toFixed(3))).toEqual([0.5, 0.15, 0.5])
   expect(taille.map((v) => +v.toFixed(3))).toEqual([+(Math.SQRT2 + 0.2).toFixed(3), 0.3, 0.2])
+})
+
+test('un membre arraché, posé au bord d’un étage, n’arrête pas le tronc qui tombe', async () => {
+  await preparerChute()
+  const solides = [
+    { centre: [1.05, -0.5, 0], demi: [1, 0.5, 2], rotation: [0, 0, 0, 1] },
+    { centre: [0, -35, 0], demi: [50, 5, 50], rotation: [0, 0, 0, 1] },
+  ] as Solide[]
+  const coupee = { ...description, articulations: description.articulations.filter(({ os }) => os !== 'jambe_g') }
+  const chute = creerChute(coupee, debout(description), [-3, 0, 0], { jambe_g: [4, 0, 0] }, solides)
+  while (!chute.figee) chute.avancer(1 / 60)
+  expect(chute.corps.get('jambe_g')!.translation().y).toBeGreaterThan(-0.1)
+  const tronc = chute.corps.get('ventre')!.translation().y
+  expect([tronc > -30.1, tronc < -29]).toEqual([true, true])
+  chute.liberer()
 })
