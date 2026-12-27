@@ -55,6 +55,31 @@ export function appui(paves: Pave[], origine: readonly number[], direction: read
   }
 }
 
+/** Au pied d'un mur la brûlure garde au moins ce rayon, son bord caché dans le mur ; plus petite au bord du vide, elle ne se pose pas (m). */
+const [PIED_DU_MUR, BRULURE_MIN] = [0.9, 0.4]
+/** La brûlure d'une explosion : toujours centrée sous elle, et trop large pour tenir dans un seul pavé. Elle rétrécit au premier bord où le sol s'arrête ou change de niveau. */
+export function brulure(paves: Pave[], [x, y, z]: Trio, portee: number, rayon: number): Appui | null {
+  const pres = paves.filter((p) => Math.abs(p.centre[0] - x) < p.taille[0] / 2 + rayon && Math.abs(p.centre[2] - z) < p.taille[2] / 2 + rayon)
+  const dessous = appui(surfaces({ paves: pres }), [x, y, z], [0, -1, 0], portee, RAYON_MIN)
+  if (!dessous) return null
+  const niveau = dessous.centre[1] - DECOLLE
+  const sur = (p: Pave, a: number, b: number) => Math.abs(p.centre[0] - a) <= p.taille[0] / 2 && Math.abs(p.centre[2] - b) <= p.taille[2] / 2
+  const sols = surfaces({ paves: pres }).filter((p) => p.type !== 'mur' && Math.abs(p.centre[1] + p.taille[1] / 2 - niveau) < 0.03)
+  const murs = pres.filter((p) => p.type === 'mur' && Math.abs(p.centre[1] - niveau - 0.5) < p.taille[1] / 2)
+  let r = rayon
+  for (let i = 0; i < 16; i++) {
+    const [dx, dz] = [Math.cos((i * Math.PI) / 8), Math.sin((i * Math.PI) / 8)]
+    for (let d = 0.1; d < r; d += 0.1) {
+      const [a, b] = [x + dx * d, z + dz * d]
+      if (murs.some((p) => sur(p, a, b))) r = Math.min(r, Math.max(d, PIED_DU_MUR))
+      else if (!sols.some((p) => sur(p, a, b))) r = d - 0.1
+      else continue
+      break
+    }
+  }
+  return r < BRULURE_MIN ? null : { centre: [x, dessous.centre[1], z], normale: [0, 1, 0], rayon: r }
+}
+
 export function creerTraces(scene: THREE.Object3D, jour: (p: THREE.Vector3) => number, instant: { value: number }) {
   const forme = new THREE.PlaneGeometry(2, 2)
   const trace = new THREE.InstancedBufferAttribute(new Float32Array(TOTAL * 4), 4).setUsage(THREE.DynamicDrawUsage)
@@ -74,7 +99,7 @@ export function creerTraces(scene: THREE.Object3D, jour: (p: THREE.Vector3) => n
         vTrace = trace;
         vAge = instant - trace.x;
         q = position.xy;
-        brulure = gl_InstanceID < ${NOMBRE_TRACES} ? 0 : 1;
+        brulure = gl_InstanceID < ${NOMBRE_BRULURES} ? 1 : 0;
         gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
         if (trace.w <= 0.0 || vAge >= (brulure == 1 ? ${VIE_BRULURE.toFixed(1)} : ${VIE.toFixed(1)})) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       }`,
@@ -136,7 +161,8 @@ export function creerTraces(scene: THREE.Object3D, jour: (p: THREE.Vector3) => n
   return {
     /** Pose une tache ; `vers` : où ses gouttes sont jetées, ramené dans le plan de la surface. */
     poser({ centre, normale, rayon }: Appui, vers: readonly number[], brulure = false) {
-      const rang = brulure ? NOMBRE_TRACES + (brulures++ % NOMBRE_BRULURES) : taches++ % NOMBRE_TRACES
+      // Les brûlures d'abord : le sang se voit par-dessus.
+      const rang = brulure ? brulures++ % NOMBRE_BRULURES : NOMBRE_BRULURES + (taches++ % NOMBRE_TRACES)
       z.set(...normale)
       y.set(vers[0]!, vers[1]!, vers[2]!).projectOnPlane(z)
       if (y.lengthSq() < 1e-6) y.set(z.y, z.z, z.x) // un coup droit dans la surface : n'importe quel sens, pourvu qu'il soit dans son plan

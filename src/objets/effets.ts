@@ -6,7 +6,7 @@ import { auPlusPres, type Decor, type Volume } from '../partie/decor.ts'
 import type { Evenement } from '../partie/partie.ts'
 import type { Trio } from './donnees.ts'
 import { ETALONNAGE, reglages } from '../style/matiere.ts'
-import { appui, creerTraces, surfaces } from './traces.ts'
+import { appui, brulure, creerTraces, surfaces } from './traces.ts'
 
 /** Points en l'air au plus, trous de balle compris. */
 export const NOMBRE = 1024
@@ -36,7 +36,7 @@ const [VERS_UN_MUR, VERS_LE_SOL] = [2.5, 4]
 /** Rayon d'une tache, au plus petit et au plus grand (m). */
 const TACHE = [0.3, 0.55] as const
 /** Le rayon d'explosion (m) auquel les valeurs ci-dessus sont dites, et la part de ce rayon que la brûlure couvre au sol. */
-const [RAYON_DIT, BRULURE] = [7, 0.28]
+const [RAYON_DIT, BRULURE] = [5, 0.28]
 
 /** jour : la lumière qu'il fait en un point (`quartier.jour`) ; la poussière d'une salle sombre est sombre, le feu non. */
 export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, jour: (p: THREE.Vector3) => number, decor: Decor) {
@@ -184,14 +184,14 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
     /** Une explosion en ce point, à l'échelle de son rayon (m) : bidon, grenade, mine, tout ce qui souffle passe par ici. */
     explosion([x, y, z]: Trio, rayon: number) {
       const k = Math.sqrt(rayon / RAYON_DIT) // deux fois plus de rayon ne fait pas deux fois plus gros à l'écran
-      lancer(ECLAIR, [x, y + 0.3, z], [0, 0, 0], k)
       for (let i = 0; i < 12; i++) lancer(FUMEE, [x + h(0.6), y + 0.3 + h(0.5), z + h(0.6)], [h(3.4) * k, 1.6 + h(1.6), h(3.4) * k], k)
       for (let i = 0; i < 10; i++) lancer(PANACHE, [x + h(0.4), y + 0.4 + 0.18 * i * k, z + h(0.4)], [h(0.9), (1.2 + 0.55 * i) * k, h(0.9)], k)
       for (let i = 0; i < 18; i++) lancer(FEU, [x + h(0.4), y + h(0.4), z + h(0.4)], [h(8) * k, 2.4 + h(3.6), h(8) * k], k)
+      lancer(ECLAIR, [x, y + 0.3, z], [0, 0, 0], k) // après la fumée, qui sinon le cache
       for (let i = 0; i < 26; i++) lancer(ETINCELLE, [x, y, z], [h(14) * k, 5 + h(5), h(14) * k])
       for (let i = 0; i < 24; i++) lancer(DEBRIS, [x + h(0.3), y + 0.1, z + h(0.3)], [h(9) * k, 5.5 + h(3.5), h(9) * k], 0.5 + Math.random())
-      // Un anneau de poussière chassée au ras du sol, et la brûlure ; en l'air ou sur un escalier, ni l'un ni l'autre.
-      const sol = appui(porteuses, [x, y + 0.05, z], [0, -1, 0], 1.6, rayon * BRULURE)
+      // Un anneau de poussière chassée au ras du sol, et la brûlure ; en l'air, sur un escalier ou au bord du vide, ni l'un ni l'autre.
+      const sol = brulure(decor.dessin ?? decor.paves, [x, y + 0.05, z], 1.6, rayon * BRULURE)
       if (!sol) return
       for (let i = 0; i < 16; i++) {
         const angle = ((i + Math.random()) / 16) * 2 * Math.PI
