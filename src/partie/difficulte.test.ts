@@ -111,8 +111,9 @@ test.for(Object.entries(QUARTIER) as [string, Difficulte][])('S29, quartier, pr�
   expect(derniere.brutes).toBeGreaterThan(sansReprise.brutes)
 })
 
-test.for(Object.entries(QUARTIER) as [string, Difficulte][])('S17, quartier, préréglage %s : des sprinteuses dès la vague 4, réparties, à la place de goules ; ni le nombre d’ennemis ni l’argent d’une vague ne montent', ([, d]) => {
-  const { goule, sprinteuse } = d.ennemis
+test.for(Object.entries(QUARTIER) as [string, Difficulte][])('S17, quartier, préréglage %s : des sprinteuses dès la vague 4, des échafaudeurs dès la 6, à la place de goules ; ni le nombre d’ennemis ni l’argent d’une vague ne montent', ([, d]) => {
+  const { goule, sprinteuse, echafaudeur } = d.ennemis
+  expect(echafaudeur).toEqual(sprinteuse)
   expect(sprinteuse.vie).toBeLessThan(goule.vie)
   expect(sprinteuse.degats).toBe(goule.degats)
   const argent = (numero: number, v: Vague) => composerVague({ ...d, vagues: d.vagues.map((w, i) => (i === numero - 1 ? v : w)) }, numero).ennemis.map((e) => d.ennemis[e.type].gain).reduce((s, g) => s + g, 0)
@@ -121,8 +122,12 @@ test.for(Object.entries(QUARTIER) as [string, Difficulte][])('S17, quartier, pr�
     const vives = compte(d, numero, 'sprinteuse')
     if (numero < 4) expect(vives, `vague ${numero}`).toBe(0)
     else expect(vives, `vague ${numero}`).toBeGreaterThan(0)
-    expect(compte(d, numero, 'goule') + vives).toBe(v.goules)
-    expect(argent(numero, v)).toBeLessThanOrEqual(argent(numero, { ...v, sprinteuses: 0 }))
+    // Les échafaudeurs (#87), après elles, sauf à leur nuée : une petite part des goules, au même prix.
+    const grimpeurs = compte(d, numero, 'echafaudeur')
+    if (numero < 6 || numero === 11) expect(grimpeurs, `vague ${numero}`).toBe(0)
+    else expect(grimpeurs, `vague ${numero}`).toBeGreaterThan(0)
+    expect(compte(d, numero, 'goule') + vives + grimpeurs).toBe(v.goules)
+    expect(argent(numero, v)).toBeLessThanOrEqual(argent(numero, { ...v, sprinteuses: 0, echafaudeurs: 0 }))
     // Réparties : chaque moitié des goules en a sa part, à une près.
     const troupe = composerVague(d, numero).ennemis.slice(0, v.goules).map((e) => +(e.type === 'sprinteuse'))
     const debut = troupe.slice(0, Math.floor(v.goules / 2)).reduce((s, n) => s + n, 0)

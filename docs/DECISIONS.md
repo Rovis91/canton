@@ -59,6 +59,7 @@ Les choix encore valables, par sujet, avec leur raison. Une décision remplacée
 | 2026-12-27 | Plus de recul sur toutes les armes, surtout le fusil de chasse | « Ajouter du recul sur les armes. Sur le fusil de chasse, surtout » |
 | 2026-12-27 | Les sauts enchaînés prennent de l'élan, et le joueur peut s'accroupir | « Ajouter du bunny hop, ajouter le fait de pouvoir s'accroupir » |
 | 2026-12-27 | Les mines, au panier avec les autres kits | « Ajouter les mines » |
+| 2026-12-27 | Tous les ennemis sautent d'un étage, garde-corps compris, quand c'est plus court que l'escalier ; ils ne remontent que par l'escalier, sauf l'échafaudeur | « Ajouter le fait que les ennemis puissent sauter des étages plutôt que redescendre par les escaliers » |
 
 ## La carte
 
@@ -182,6 +183,8 @@ Tout est réversible. Une ligne sort quand il l'accepte (elle passe plus haut) o
 | Enclos fermé | La goule et la sprinteuse cassent d'abord la barricade qui le ferme, même de l'autre côté ; un mur seulement s'il n'y a que des murs, et il finit par céder : aucune vague ne reste bloquée sans fin. Un passage étroit ouvert aux deux bouts abrite à peine plus : s’il fait plus de 3 m et moins d’1,2 m de large, elles s’en prennent au mur ; une tourelle murée n’attire personne | `src/partie/ennemis.ts`, `contreUnMur` |
 | Sauts, accroupi | Espace tenue suffit à enchaîner ; en l'air, tirer ne ralentit pas. C, tenue, accroupit : Ctrl fermerait l'onglet avec W. Accroupi, on marche plus lentement et le corps tient sous un mètre ; il ne se relève pas sous un obstacle | `src/partie/deplacement.ts`, `DEPLACEMENT` ; `src/jeu/touches.ts` |
 | Mines | Elle s'arme en une seconde, ne saute que sous un ennemi, et ne se reprend pas ; douze au sol au plus, six par commande ; un disque de tôle rouge en attendant son modèle | `src/partie/pose.ts`, `MINE` ; `src/partie/achats.ts` |
+| Sauts d'étage | La brute saute aussi ; pas de dégât à l'atterrissage ; personne ne saute ni ne grimpe vers un toit ou un dessus de caisse d'où l'on ne revient pas à pied | `src/partie/liens.ts`, `PASSAGES` |
+| Échafaudeur | Dès la vague 6, à la place d'une goule sur huit, aucun à la nuée des sprinteuses ; il court un peu moins vite qu'une sprinteuse, grimpe à moins de la moitié de cette allure, frappe et rapporte comme une goule, et meurt d'une balle de pistolet, de deux en difficile ; un bloc en attendant son corps | `src/partie/ennemis.ts`, `TYPES` ; `src/partie/navigation.ts`, `VITESSE_GRIMPE` ; `src/partie/decors.ts`, `partDesEchafaudeurs` |
 | Suite de la V1 | Kit perdu au démontage ; les balles de la tourelle ne comptent pas double à la tête ; règle du détour gardée pour la goule et la sprinteuse ; sprinteuse à partir de la vague 4 ; la mesure d'« une fois sur deux » | cahier § 4 et § 6, spec #68 |
 | Haut-parleurs | Leur nombre et leurs places, celui de la place laissé muet ; un tirage par partie ; ils n'attirent pas les goules | `HISTOIRE.md`, « Les objets de l'atome » ; cahier § 5 |
 | Objets | Ils arrêtent comme un bloc droit à leur taille, même posés de biais | `src/partie/xiguan.ts`, `OBJETS` |

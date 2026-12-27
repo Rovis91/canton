@@ -8,7 +8,6 @@ import { clone as copier } from 'three/addons/utils/SkeletonUtils.js'
 import type { ImageDuJeu, Module, Socle } from '../jeu/modules.ts'
 import { chargerCommun } from '../objets/quartier.ts'
 import { distanceAuVolume, type Pave, type Volume } from '../partie/decor.ts'
-import type { TypeEnnemi } from '../partie/ennemis.ts'
 import { MAX_ENNEMIS } from '../partie/navigation.ts'
 import type { Etat, Evenement } from '../partie/partie.ts'
 import { MESURES, type Zone } from '../partie/zones.ts'
@@ -21,7 +20,7 @@ import { detendre, pousser, ressort, secouer, type Ressort } from './coups.ts'
 import { allure, choisir, type Allure } from './jeu.ts'
 import { arrache, couper, elancer, fendre, moignons, type Coupe, type Fendu } from './membres.ts'
 import { individu, parmi, tirage as numeroTire, type Individu } from './tirage.ts'
-import { CORPS, PAR_CORPS, rangApparence, tailler, tirerApparences, type NomCorps } from './variantes.ts'
+import { CORPS, PAR_CORPS, rangApparence, tailler, tirerApparences, type NomCorps, type TypeAvecCorps } from './variantes.ts'
 
 /** Corps gardés, vivants et morts ensemble : trente ennemis au plus sont debout ; dix morts restent au sol. */
 const RESERVE = MAX_ENNEMIS + 10
@@ -72,7 +71,7 @@ const REPERTOIRE = {
     coups: [['sprinteuse/signal', 'sprinteuse/frappe'], ['sprinteuse/signal-b', 'sprinteuse/frappe-b']],
     touche: ['sprinteuse/touche', 'base/touche-b'],
   },
-} satisfies Record<TypeEnnemi, object>
+} satisfies Record<TypeAvecCorps, object>
 
 /** La chair à vif d'une coupe : le rang de sa matière et de sa teinte dans style.json. */
 const CHAIR: [number, number] = [Object.keys(style.textures.couches).indexOf('plaque'), Object.keys(style.palette).indexOf('chair')]
@@ -122,7 +121,7 @@ interface Corps {
   bas: Couche
   buste: THREE.Object3D
   regard: THREE.Object3D
-  type: TypeEnnemi
+  type: TypeAvecCorps
   forme: Forme
   individu: Individu
   /** Le mouvement qu'il a tiré pour chaque geste, et la vitesse où ses pieds ne glissent pas dans ses deux allures (m/s). */
@@ -208,8 +207,8 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   const modele = lus[0]![0]
   const axes = lireRepos(modele.peau.skeleton)
   const formes = Object.fromEntries(
-    (Object.keys(CORPS) as TypeEnnemi[]).map((type) => [type, CORPS[type].map((nom) => mettreEnForme(nom, ...lus[noms.indexOf(nom)]!, axes, PAR_CORPS[type]))]),
-  ) as Record<TypeEnnemi, Forme[]>
+    (Object.keys(CORPS) as TypeAvecCorps[]).map((type) => [type, CORPS[type].map((nom) => mettreEnForme(nom, ...lus[noms.indexOf(nom)]!, axes, PAR_CORPS[type]))]),
+  ) as Record<TypeAvecCorps, Forme[]>
   /** Tous les mouvements, à l'endroit et (suivis de « ! ») à l'envers, et la vitesse des allures, en longueurs de jambe par seconde. */
   const clips = new Map<string, Couches>()
   const vitesses = new Map<string, number>()
@@ -264,11 +263,11 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   const morts: Corps[] = []
   let images = 0
   /** Les apparences sortent dans un ordre où deux qui se suivent n'ont ni le même corps ni les mêmes habits ; chaque partie le prend ailleurs. */
-  const apparus: Record<TypeEnnemi, number> = { goule: 0, brute: 0, sprinteuse: 0 }
+  const apparus: Record<TypeAvecCorps, number> = { goule: 0, brute: 0, sprinteuse: 0 }
   let numeroDePartie = 0
   function melanger() {
     numeroDePartie = Math.floor(Math.random() * 2 ** 32)
-    for (const type of Object.keys(apparus) as TypeEnnemi[]) apparus[type] = Math.floor(Math.random() * 1000)
+    for (const type of Object.keys(apparus) as TypeAvecCorps[]) apparus[type] = Math.floor(Math.random() * 1000)
   }
   melanger()
 
@@ -295,7 +294,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   /** Un tour dit dans les axes de la goule, porté dans ceux d'un os. */
   const dansLOs = (sortie: THREE.Quaternion, [x, y, z]: Triplet, os: string) => sortie.setFromEuler(angles.set(x, y, z)).multiply(axes.tour.get(os)!).premultiply(tour.copy(axes.tour.get(os)!).invert())
 
-  function prendre(type: TypeEnnemi, id: number): Corps {
+  function prendre(type: TypeAvecCorps, id: number): Corps {
     const corps = choisir(reserve, morts, () => {
       const neuf = creerCorps()
       tous.push(neuf)
@@ -496,6 +495,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     image({ avant, etat, part, ecoule }: ImageDuJeu) {
       images++
       for (const [rang, ennemi] of etat.ennemis.entries()) {
+        if (ennemi.type === 'echafaudeur') continue
         const deja = debout.get(ennemi.id)
         const corps = deja ?? prendre(ennemi.type, ennemi.id)
         const d = avant.ennemis.find((a) => a.id === ennemi.id)

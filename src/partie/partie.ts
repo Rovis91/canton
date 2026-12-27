@@ -123,7 +123,7 @@ export type Evenement =
   | { /** Le joueur a démonté cette pièce : elle n'est déjà plus dans `Etat.emplacements`. */ type: 'demontage'; emplacement: string; sorte: SorteDePiece; volume: Volume }
   | { /** Cet ennemi (son `id`) frappe la barricade de cet emplacement : ces points sont retirés à sa solidité. */ type: 'frappe'; emplacement: string; ennemi: number; degats: number }
   | { /** La barricade ou le cassable de cet emplacement est détruit. */ type: 'chute'; emplacement: string }
-  | { /** Cet ennemi (son `id`) meurt en ce point, les pieds au sol : pour son animation et son râle. */ type: 'mort'; ennemi: number; sorte: TypeEnnemi; point: Triplet; cause: Exclude<Cause, 'ennemi'>; /** Où il a été touché ; null pour une explosion. */ zone: Zone | null; /** D'où vient ce qui le tue : vecteur unitaire, dans le sens du coup. */ direction: Triplet }
+  | { /** Cet ennemi (son `id`) meurt, les pieds en ce point, en l'air s'il sautait ou grimpait : pour son animation et son râle. */ type: 'mort'; ennemi: number; sorte: TypeEnnemi; point: Triplet; cause: Exclude<Cause, 'ennemi'>; /** Où il a été touché ; null pour une explosion. */ zone: Zone | null; /** D'où vient ce qui le tue : vecteur unitaire, dans le sens du coup. */ direction: Triplet }
   | { /** Une balle, un plomb, un coup ou une balle de tourelle atteint cet ennemi (son `id`), mortel ou non : ces points lui sont retirés. Précède son événement `mort`. */ type: 'touche'; ennemi: number; sorte: TypeEnnemi; zone: Zone; point: Triplet; direction: Triplet; degats: number; cause: 'balle' | 'coup' | 'tourelle' }
   | { /** Un bidon est allumé : il donne son signal, puis explose. */ type: 'allumage'; bidon: string }
   | { /** Un bidon, une grenade ou une mine explose en ce point : ces points sont retirés à l'armure et à la vie du joueur, 0 s'il n'est pas atteint. */ type: 'explosion'; bidon: string | null; /** Son `id`. */ grenade?: number; /** Son `nom`. */ mine?: string; point: Triplet; rayon: number; degats: number }
@@ -290,7 +290,6 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   const grenades = await creerGrenades(decor)
   const navigation = await creerNavigation(decor)
   const difficulte = options.difficulte ?? DIFFICULTES.B
-  const { goule, brute, sprinteuse } = difficulte.ennemis
   const entrees = decor.entrees ?? []
   // Sans décor donné, la partie se joue au stand de tir, sans vagues : les tables de vagues sont écrites pour un décor.
   const poses = options.ennemis ?? (options.decor ? undefined : [])
@@ -302,7 +301,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   /** Le volume de chaque barricade et cassable, par son nom : ceux du décor, puis les pièces posées. */
   const volumes = Object.fromEntries(emplacements)
   const PREMIER_BIDON = emplacements.length
-  const ennemis = creerEnnemis(navigation, physique.lancerRayon, entrees, volumes, { goule: goule.degats, brute: brute.degats, sprinteuse: sprinteuse.degats })
+  const { goule, brute, sprinteuse, echafaudeur } = difficulte.ennemis
+  const ennemis = creerEnnemis(navigation, physique.lancerRayon, entrees, volumes, { goule: goule.degats, brute: brute.degats, sprinteuse: sprinteuse.degats, echafaudeur: echafaudeur.degats })
   const hasard = options.hasard ?? creerHasard(options.graine ?? 1)
   const arme = creerArme(hasard, decor.pointsDAchat?.panier && ballesPourLaVague(difficulte, 1))
   const corpsACorps = creerCorpsACorps(difficulte.corpsACorps.delai)
@@ -469,8 +469,11 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     morts = [...morts.slice(-1), etat.pas]
     if (cause === 'tourelle') vagueDuJournal.tuesParTourelle++
     gagner(difficulte.ennemis[type].gain)
-    // Munitions lâchées : par tirage à graine, et seulement si le joueur a une réserve à remplir. La boîte reste où l'ennemi est mort.
-    if (arme.etat.portees.some((portee) => portee.reserve < Infinity) && hasard() < difficulte.chanceMunitions) etat.boites.push({ x: corps.x, z: corps.z, pieds: corps.pieds })
+    // Munitions lâchées : par tirage à graine, et seulement si le joueur a une réserve à remplir. La boîte reste où l'ennemi est mort ; tué en l'air ou sur un mur, elle tombe au sol dessous.
+    if (arme.etat.portees.some((portee) => portee.reserve < Infinity) && hasard() < difficulte.chanceMunitions) {
+      const vide = (physique.lancerRayon([corps.x, corps.pieds + 0.5, corps.z], [0, -1, 0], 50) ?? 0.5) - 0.5
+      etat.boites.push({ x: corps.x, z: corps.z, pieds: corps.pieds - (vide > 0.05 ? vide : 0) })
+    }
   }
   /** Une balle, du joueur ou d'une tourelle, a atteint cet ennemi. */
   function atteindre(touche: NonNullable<ReturnType<typeof ennemis.tirer>>, origine: Triplet, balle: Triplet, cause: 'balle' | 'tourelle') {

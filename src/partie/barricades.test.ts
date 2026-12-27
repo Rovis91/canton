@@ -14,7 +14,8 @@ import { COMMANDES_NEUTRES, HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR, creerPar
 import { PAS, enPas } from './pas.ts'
 
 const { B } = DIFFICULTES
-const LES_TYPES = Object.keys(TYPES) as TypeEnnemi[]
+// L'échafaudeur ne contourne ni ne casse : il passe par-dessus (passages.test.ts).
+const LES_TYPES = (Object.keys(TYPES) as TypeEnnemi[]).filter((type) => type !== 'echafaudeur')
 const PAS_DE_POSE = enPas(B.barricade.pose)
 const NORD = 0
 const SUD = Math.PI

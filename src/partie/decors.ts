@@ -10,7 +10,7 @@ import { XIGUAN } from './xiguan.ts'
 // 11 chambres de l'auberge.
 // Les prix, les gains, la vie et les dégâts sont ceux de l'arène ; les vagues sont celles du quartier, refaites d'après la partie du
 // porteur du 2026-12-27 (il tombait avant la dixième ; « la quantité d'ennemis double à toutes les vagues ») :
-// - des goules seules aux vagues 1 à 3, des sprinteuses dès la 4, des brutes dès la 7 ;
+// - des goules seules aux vagues 1 à 3, des sprinteuses dès la 4, des échafaudeurs dès la 6, des brutes dès la 7 ;
 // - trois goules de plus par vague environ jusqu'à la dixième ; jamais moitié plus de points de vie d'une vague à la suivante ;
 // - un seul côté aux vagues 1 à 3, davantage ensuite, toutes les entrées à partir de la 8. Dans un quartier de 120 m, une vague partie
 //   des deux bouts à la fois laisse son dernier ennemi à trente secondes de marche du joueur ;
@@ -38,6 +38,8 @@ const VAGUES: Record<NomDifficulte, Troupe[]> = {
 }
 /** La part des goules que les sprinteuses remplacent : aucune avant la vague 4, quelques-unes ensuite, le plus grand nombre à la 11, leur nuée. */
 const partDesSprinteuses = (numero: number) => (numero < 4 ? 0 : numero === 11 ? 0.6 : 0.15)
+/** Celle des échafaudeurs : après la sprinteuse et avant les dernières vagues (#87) ; aucun à la nuée des sprinteuses. */
+const partDesEchafaudeurs = (numero: number) => (numero < 6 || numero === 11 ? 0 : 0.12)
 const vaguesDuQuartier = (nom: NomDifficulte): Difficulte => ({
   ...DIFFICULTES[nom],
   // Une pièce posée ferme la moitié d'une porte (pose.ts) : elle coûte la moitié de la barricade de l'arène.
@@ -45,6 +47,7 @@ const vaguesDuQuartier = (nom: NomDifficulte): Difficulte => ({
   vagues: VAGUES[nom].map(([goules, brutes, cadence], rang) => ({
     goules, brutes, cadence,
     sprinteuses: Math.round(goules * partDesSprinteuses(rang + 1)),
+    echafaudeurs: Math.round(goules * partDesEchafaudeurs(rang + 1)),
     entrees: rang === 11 ? DEUX_COTES : (COTES[rang] ?? TOUTES),
   })),
   derniere: VAGUES[nom].length,
