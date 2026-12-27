@@ -76,15 +76,17 @@ export function descente(cable: Tyrolienne, secondes: number, vers: { x: number;
 interface Remarque {
   texte: string
   /** Vrai quand le joueur a la chose sous les yeux. */
-  quand(etat: Etat, decor: Decor): boolean
+  quand(etat: Etat): boolean
 }
 const pres = (etat: Etat, x: number, z: number, niveau: number, distance: number) => Math.hypot(etat.joueur.x - x, etat.joueur.z - z) < distance && Math.abs(etat.joueur.pieds - niveau) < 1.5
 
+/** Ce que le joueur doit faire, écrit dès qu'il est au sol et jusqu'à son premier coup de gong (porteur, 2026-12-27) : tant qu'elle est là, aucune remarque ne passe. */
+export const LE_SONNEUR = 'Tu es le sonneur. Le gong t’attend sur la place.'
+
 /** Dans l'ordre où elles passent quand plusieurs attendent. */
 export const REMARQUES: Remarque[] = [
-  { texte: 'La grue du quai tient le câble du panier.', quand: (etat) => etat.pas > 60 },
+  { texte: 'La grue du quai tient le câble du panier.', quand: (etat) => etat.moment === 'intermede' && etat.pas > 60 },
   { texte: 'Écris ta commande : le panier remonte quand elles arrivent, et redescend quand elles se taisent.', quand: (etat) => etat.liste?.point === 'panier' && etat.pas > 60 },
-  { texte: 'Le gong est sur la place, de l’autre côté du marché. Frappe-le quand tu es prêt : elles viendront au bruit.', quand: (etat, decor) => !!decor.gong && etat.vague === 0 && etat.pas > 60 },
   { texte: 'C’étaient les gens d’ici.', quand: (etat) => etat.compteurs.tues > 0 },
   { texte: 'Un fût roulé là depuis le quai : le piège d’un autre sonneur.', quand: (etat) => etat.bidons.some((b) => b.etat === 'pose' && pres(etat, b.x, b.z, b.pieds, 7)) },
   { texte: 'La ligne sombre sur les murs : l’eau est montée jusque-là. La vase, elle, est restée.', quand: (etat) => etat.vague >= 1 && etat.moment === 'intermede' && etat.joueur.z > 16 },
@@ -98,13 +100,16 @@ const PAS_ENTRE_REMARQUES = 2 * 60
 export function creerRemarques(decor: Decor) {
   const dites = new Set<Remarque>()
   let enCours: { texte: string; debut: number } | null = null
+  let sonne = !decor.gong
   return {
     avancer(etat: Etat): string {
+      sonne ||= etat.vague > 0
+      if (!sonne) return LE_SONNEUR
       // Une nouvelle partie repart au pas 0 : la remarque de la précédente s'efface.
       if (enCours && etat.pas < enCours.debut) enCours = null
       if (enCours && etat.pas < enCours.debut + PAS_DE_REMARQUE) return enCours.texte
       if (etat.finie || etat.victoire || (enCours && etat.pas < enCours.debut + PAS_DE_REMARQUE + PAS_ENTRE_REMARQUES)) return ''
-      const suivante = REMARQUES.find((r) => !dites.has(r) && r.quand(etat, decor))
+      const suivante = REMARQUES.find((r) => !dites.has(r) && r.quand(etat))
       if (!suivante) return ''
       dites.add(suivante)
       enCours = { texte: suivante.texte, debut: etat.pas }

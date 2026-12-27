@@ -66,7 +66,8 @@ Section de la session d'assemblage (celle de E4). Cahier de la nuit : `docs/V1.m
 |---|---|---|
 | L'ouverture (une phrase, descente au câble) ne passe qu'à la première partie de chaque visite ; un clic ou Espace passe chaque morceau | La revoir à chaque mort lasse | `ouverture` dans `src/jeu/main.ts` |
 | On commence face au quartier, dos à l'eau | On voit où aller ; avant, on regardait le canal | `VUE_DU_DEPART` dans `src/jeu/main.ts` |
-| Sept remarques courtes, une seule fois par visite (grue, panier, gong, goules, fût, ligne de crue, bruit) | Dire l'histoire sans arrêter le jeu | `REMARQUES` dans `src/jeu/histoire.ts` |
+| « Tu es le sonneur. Le gong t'attend sur la place. », dès l'arrivée au sol et jusqu'au premier coup de gong ; « F : frapper » à part, devant le gong seulement | Porteur, 2026-12-27 : il n'était pas clair qu'il faut trouver le gong | `LE_SONNEUR` dans `src/jeu/histoire.ts` ; l'invite dans `src/jeu/main.ts` |
+| Six remarques courtes, une seule fois par visite et après le premier coup de gong (grue, panier, goules, fût, ligne de crue, bruit) | Dire l'histoire sans arrêter le jeu | `REMARQUES` dans `src/jeu/histoire.ts` |
 | Volume de départ à 80 % | Assez fort pour l'entendre, de la marge au-dessus | `reglages` dans `src/jeu/main.ts` |
 | Image limitée à 2,3 millions de points | Au-delà, une carte graphique de portable passe sous 60 images par seconde | `ajuster` dans `src/jeu/affichage.ts` |
 | Les trois derniers ennemis d'une vague vont une fois et demie plus vite (goule 6 m/s au lieu de 4, l'allure du joueur qui marche) | Avec les objets solides, un joueur qui tourne attendait le dernier 14,6 s, pour un seuil de 10 s | `DERNIERS`, `HATE` dans `src/partie/ennemis.ts` |

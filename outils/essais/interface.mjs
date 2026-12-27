@@ -111,6 +111,9 @@ try {
   }
   await attendre(200)
   assert.ok(vus, 'la descente n’a pas été vue')
+  const recit = `document.querySelector('.recit').textContent`
+  const sonneur = 'Tu es le sonneur. Le gong t’attend sur la place.'
+  await jusqua(`${recit} === '${sonneur}' && !document.querySelector('.hud').hidden`, 'la phrase du sonneur, dès l’arrivée', 5)
   await photo('ciel')
   await dire('document.exitPointerLock()')
   await jusqua(`!document.querySelector('.scene').hidden && document.querySelector('.menu button')?.textContent.includes('Reprendre')`, 'la pause s’ouvre')
@@ -204,9 +207,16 @@ try {
   // On meurt en sautant, la touche encore tenue à l'écran de fin.
   // La vague part d'un coup sur le gong : le joueur y est mis le temps de frapper, où que soit le gong.
   const [x, , z] = XIGUAN.gong.centre
-  await dire(`{ const ici = { x: ${x}, z: ${z - 1.2}, pieds: 0, auSol: true }; Object.defineProperty(canton.etat, 'joueur', { get: () => ici, set() {}, configurable: true, enumerable: true }); canton.vue.lacet = Math.PI }`)
+  const aide = `document.querySelector('.invite').textContent`
+  await dire(`{ const ici = { x: ${x}, z: ${z - 4}, pieds: 0, auSol: true }; globalThis.ici = ici; Object.defineProperty(canton.etat, 'joueur', { get: () => ici, set() {}, configurable: true, enumerable: true }); canton.vue.lacet = Math.PI }`)
+  await attendre(300)
+  assert.deepEqual([await dire(aide), await dire(recit)], ['', sonneur], 'à quatre mètres du gong')
+  await dire(`ici.z = ${z - 1.2}`)
+  await jusqua(`${aide} === 'F : frapper'`, 'l’invite devant le gong', 10)
+  await photo('gong')
   await touche('KeyF')
   await jusqua(`document.querySelector('.annonce b')?.textContent === '1 sur 15'`, 'le gong lance la vague, annoncée « 1 sur 15 »', 20)
+  assert.deepEqual([await dire(aide), await dire(recit)], ['', ''], 'la vague partie, ni invite ni phrase, toujours devant le gong')
   await dire(`Object.defineProperty(canton.etat, 'joueur', { value: canton.etat.joueur, writable: true, configurable: true, enumerable: true })`)
   await dire('canton.etat.vie = 0.001; canton.etat.armure = 0')
   await jusqua('canton.etat.finie', 'la mort', 400)
