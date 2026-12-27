@@ -144,6 +144,33 @@ test('la mine : en main, posée, son signal avant de sauter, puis plus rien ; un
   expect(vues().length).toBe(0)
 }, 60_000)
 
+test('la caisse scellée : ses scellés partent et son couvercle se rabat quand elle s’ouvre ; à la partie suivante, elle est scellée de nouveau', async () => {
+  const { scene, monter } = await monde()
+  const module = await monter()
+  const caisse = { nom: 'caisse-1', volume: { centre: [12, 4.8, 50], taille: [1.1, 0.6, 0.6], lacet: 0.5 } satisfies Volume, ouverte: false, force: 0 }
+  const avec = (plus: object) => ({ ...depart, caisses: [{ ...caisse, ...plus }] })
+  const lire = () => {
+    const [couvercle, scelles] = ['caisse-couvercle', 'caisse-scelles'].map((nom) => scene.getObjectsByProperty('name', nom)) as [THREE.Object3D[], THREE.Object3D[]]
+    return { combien: couvercle.length, groupe: couvercle[0]!.parent!, leve: -couvercle[0]!.rotation.x, scellee: scelles[0]!.visible }
+  }
+  montrer(module, avec({}), 2)
+  expect(lire()).toMatchObject({ combien: 1, scellee: true })
+  expect(lire().leve).toBeCloseTo(0)
+  expect([lire().groupe.position.toArray(), lire().groupe.rotation.y]).toEqual([[12, 4.5, 50], 0.5])
+  montrer(module, avec({ force: 0.8 }), 5)
+  expect(lire().leve).toBeGreaterThan(0)
+  expect(lire().leve).toBeLessThan(0.05)
+  montrer(module, avec({ ouverte: true }), 6)
+  expect(lire().scellee).toBe(false)
+  expect(lire().leve).toBeLessThan(1.5)
+  montrer(module, avec({ ouverte: true }), 60)
+  expect(lire().leve).toBeCloseTo(1.75)
+  module.nouvellePartie!()
+  montrer(module, avec({}), 1)
+  expect(lire()).toMatchObject({ combien: 1, scellee: true })
+  expect(lire().leve).toBeCloseTo(0)
+}, 60_000)
+
 test('l’horloge part de sept heures et quart à chaque partie, et sa grande aiguille des secondes avance dans le bon sens', async () => {
   const { scene, monter } = await monde()
   const module = await monter()

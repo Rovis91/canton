@@ -34,8 +34,13 @@ const [DEPART_DE_L_HEURE, TOUR_DE_L_HEURE] = [7.25 * 3600, 2 * 3600] // l'horlog
 const RECUL = 0.3 // les aiguilles sont dessinées 30 cm derrière leur origine, pour prendre la lumière de la salle et pas celle de la rue (objets_atome.py)
 const DUREE_VOYAGE = 9 // secondes, du pied de la grue à la brume
 
+/** Une caisse scellée d'un ancien poste (#90) ; force : où en est celui qui l'ouvre, de 0 à 1. */
+export interface CaisseScellee { nom: string; volume: Volume; ouverte: boolean; force?: number }
+const CHARNIERE: Trio = [0, 0.485, -0.275] // celle du couvercle (mobiles.py, CHARNIERE_CAISSE)
+const [RABAT, DUREE_RABAT] = [-1.75, 0.45] // radians, secondes : le couvercle rejeté en arrière
+
 /** Ce que l'affichage lit de la partie. */
-export type EtatDesObjets = Pick<Etat, 'pas' | 'bidons' | 'boites' | 'moment' | 'emplacements'> & Partial<Pick<Etat, 'apercu' | 'mines'>> & { panier: Pick<Etat['panier'], 'arrivee' | 'enRoute' | 'balles'> }
+export type EtatDesObjets = Pick<Etat, 'pas' | 'bidons' | 'boites' | 'moment' | 'emplacements'> & Partial<Pick<Etat, 'apercu' | 'mines'>> & { caisses?: CaisseScellee[] } & { panier: Pick<Etat['panier'], 'arrivee' | 'enRoute' | 'balles'> }
 
 export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, decor: Pick<Decor, 'emplacements' | 'cassables' | 'bidons' | 'gong'>) {
   const [{ couches, moyennes, sondes }, modeles, lumiere] = await Promise.all([chargerCommun(moteur), new ChargeurDeModeles().loadAsync(urlMobiles), chargerLumiere(urlCreux)])
@@ -146,6 +151,9 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
   // --- Les mines, à la demande : douze au plus (pose.ts) --------------------------------------------------------------------------------
   const mines: { groupe: THREE.Group; corps: THREE.Mesh; signal: THREE.Sprite }[] = []
 
+  // --- Les caisses scellées, à la demande -----------------------------------------------------------------------------------------------
+  const caisses: { nom: string; groupe: THREE.Group; couvercle: THREE.Mesh; scelles: THREE.Mesh; part: number }[] = []
+
   // --- Le panier : au calme il attend à hauteur de main ; quand elles arrivent, il remonte à la poulie puis file le long du câble ---------------
   const [pied, mat] = [pose('appui-panier'), pose('cable')]
   const [panier, corde, livraison] = [exemplaire('panier'), exemplaire('corde-panier'), exemplaire('livraison')]
@@ -183,6 +191,7 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
       souffle = 9
       sonne = DUREE_BALANCE
       for (const { groupe } of emplacements.splice(DU_DECOR)) groupe.removeFromParent()
+      for (const { groupe } of caisses.splice(0)) groupe.removeFromParent()
       for (const e of emplacements) [e.montre, e.chute] = [-1, null]
       aOmbrer = true
     },
@@ -300,6 +309,23 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
         signal.position.y = 0.2
         signal.scale.setScalar(0.5 + 0.7 * Math.abs(Math.sin(temps * 25)))
         signal.material.rotation = Math.floor(temps * 20) * 1.7
+      }
+      for (const { nom, volume: { centre, taille, lacet = 0 }, ouverte, force = 0 } of etat.caisses ?? []) {
+        let c = caisses.find((x) => x.nom === nom)
+        if (!c) {
+          const [couvercle, scelles, tache] = [exemplaire('caisse-couvercle'), exemplaire('caisse-scelles'), tacheDeKit.clone()]
+          couvercle.position.set(...CHARNIERE)
+          tache.scale.set(1.5, 1, 1)
+          c = { nom, groupe: new THREE.Group().add(exemplaire('caisse-scellee'), couvercle, scelles, tache), couvercle, scelles, part: ouverte ? 1 : 0 }
+          racine.add(c.groupe)
+          caisses.push(c)
+        }
+        c.groupe.position.set(centre[0], centre[1] - taille[1] / 2, centre[2])
+        c.groupe.rotation.y = lacet
+        c.part = ouverte ? Math.min(1, c.part + dt / DUREE_RABAT) : 0
+        c.scelles.visible = !ouverte
+        // Forcé, le couvercle bâille et retombe, de plus en plus fort ; ouvert, il se rabat d'un coup.
+        c.couvercle.rotation.x = ouverte ? RABAT * (1 - (1 - c.part) ** 2) : -0.05 * force * Math.abs(Math.sin(temps * 14))
       }
       // Il part avec la commande, ou au plus tard à l'arrivée de la vague ; il revient quand elle est finie.
       voyage = Math.min(1, Math.max(0, voyage + (etat.moment === 'vague' || etat.panier.enRoute.length ? dt : -dt) / DUREE_VOYAGE))
