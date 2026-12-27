@@ -85,6 +85,7 @@ export function creerRobot(parcours: Point[] | ((tour: number) => Point[]) = CIR
         tangage: 0,
         sprint: point.sprint ?? false,
         saut: point.saut ?? false,
+        accroupi: false,
         tir: false,
         viser: false,
         recharger: false,

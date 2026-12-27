@@ -1,8 +1,10 @@
 // Critères C6 (sortie de salle) et C7 de la spec E1 : le déplacement, mesuré par l'interface de la partie.
 // Les valeurs de sensation se lisent dans le code (`p`) : aucune n'est recopiée ici.
 import { expect, test } from 'vitest'
+import type { Decor } from './decor.ts'
 import { DEPLACEMENT as p } from './deplacement.ts'
-import { COMMANDES_NEUTRES, PAS, creerPartie, type Commandes, type Partie } from './partie.ts'
+import type { Depart } from './ennemis.ts'
+import { COMMANDES_NEUTRES, HAUTEUR_YEUX, PAS, creerPartie, type Commandes, type Partie } from './partie.ts'
 
 /** Avance d'un pas et rend la vitesse horizontale du joueur, en m/s. */
 function vitesse(partie: Partie, commandes: Partial<Commandes>) {
@@ -265,4 +267,88 @@ test('tombé dans une fente un peu plus étroite que lui, le joueur en ressort e
   for (let pas = 0; pas < 120; pas++) partie.avancer({ ...COMMANDES_NEUTRES, lacet: Math.PI, avant: 1, saut: true })
   expect(partie.etat.joueur.z).toBeGreaterThan(1.5)
   partie.liberer()
+})
+
+/** Une course de `pas` pas vers l'ouest, sur un sol nu, et la vitesse à chaque pas. */
+async function courir(commandes: (n: number) => Partial<Commandes>, pas: number, murs: Decor['paves'] = []) {
+  const partie = await creerPartie({ decor: { nom: 'essai', depart: { x: 0, z: 0 }, paves: [{ type: 'sol', centre: [0, -0.5, 0], taille: [300, 1, 300] }, ...murs] }, ennemis: [], hasard: () => 0 })
+  for (let n = 0; n < 30; n++) partie.avancer(COMMANDES_NEUTRES)
+  const vitesses = Array.from({ length: pas }, (_, n) => vitesse(partie, { avant: 1, lacet: Math.PI / 2, ...commandes(n) }))
+  return { partie, vitesses }
+}
+
+test('les sauts enchaînés prennent de l’élan jusqu’à la limite ; un pas au sol, un arrêt ou un mur le rompt', async () => {
+  const { partie, vitesses } = await courir((n) => ({ sprint: true, saut: n < 400 }), 440)
+  expect(vitesses[10]).toBeCloseTo(p.sprint, 1)
+  expect(vitesses[399]).toBeCloseTo(p.elan, 1)
+  expect(Math.max(...vitesses)).toBeLessThan(p.elan * 1.02)
+  expect(vitesses[439]).toBeCloseTo(p.sprint, 1)
+  // Relancé, puis la touche d'avance lâchée en l'air : à la reprise, plus d'élan.
+  for (let n = 0; n < 400; n++) vitesse(partie, { avant: 1, lacet: Math.PI / 2, sprint: true, saut: true })
+  while (partie.etat.joueur.auSol) vitesse(partie, { avant: 1, lacet: Math.PI / 2, sprint: true, saut: true })
+  vitesse(partie, {})
+  expect(vitesse(partie, { avant: 1, lacet: Math.PI / 2, sprint: true })).toBeCloseTo(p.sprint, 1)
+  partie.liberer()
+  // Contre un mur, puis le long de lui.
+  const face = await courir((n) => ({ sprint: true, saut: true, lacet: n < 200 ? Math.PI / 2 : 0 }), 201, [{ type: 'mur', centre: [-30, 5, 0], taille: [1, 10, 200] }])
+  expect(Math.max(...face.vitesses.slice(0, 150))).toBeGreaterThan(p.sprint * 1.05)
+  expect(face.vitesses[200]).toBeCloseTo(p.sprint, 1)
+  face.partie.liberer()
+})
+
+test('tirer en plein saut ne coupe pas la course', async () => {
+  const { partie, vitesses } = await courir((n) => ({ sprint: true, saut: n === 20, tir: n > 25 && n < 35 }), 36)
+  expect(vitesses[30]).toBeCloseTo(p.sprint, 1)
+  partie.liberer()
+})
+
+test('accroupi, il marche lentement et ses yeux descendent ; relevé, ils remontent', async () => {
+  const { partie, vitesses } = await courir(() => ({ sprint: true, accroupi: true }), 60)
+  expect(vitesses[59]).toBeCloseTo(p.accroupi, 1)
+  expect(partie.etat.joueur.yeux).toBeCloseTo(p.yeuxAccroupi, 5)
+  for (let n = 0; n < 30; n++) partie.avancer(COMMANDES_NEUTRES)
+  expect(partie.etat.joueur.yeux).toBeCloseTo(HAUTEUR_YEUX, 5)
+  partie.liberer()
+  // Sauter accroupi ne va pas plus vite.
+  const saute = await courir(() => ({ sprint: true, saut: true, accroupi: true }), 200)
+  expect(Math.max(...saute.vitesses)).toBeLessThan(p.accroupi * 1.05)
+  saute.partie.liberer()
+})
+
+test.for([1.84, 1.87, 1.89, 1.92])('sous un plafond à %s m, le joueur qui se relève n’y reste pas coincé', async (haut) => {
+  const partie = await creerPartie({ decor: { nom: 'essai', depart: { x: 0, z: 5 }, paves: [{ type: 'sol', centre: [0, -0.5, 0], taille: [40, 1, 40] }, { type: 'mur', centre: [0, haut + 1, 0], taille: [40, 2, 6] }] }, ennemis: [] })
+  for (let n = 0; n < 100; n++) partie.avancer({ ...COMMANDES_NEUTRES, avant: 1, accroupi: true })
+  const { z } = partie.etat.joueur
+  expect(Math.abs(z)).toBeLessThan(2)
+  for (let n = 0; n < 30; n++) partie.avancer({ ...COMMANDES_NEUTRES, avant: 1 })
+  expect(z - partie.etat.joueur.z).toBeGreaterThan(1)
+  partie.liberer()
+})
+
+test('accroupi, le joueur passe sous un mètre, ne s’y relève pas, et une goule l’y frappe ; debout, il bute', async () => {
+  // Un mur de 2 m d'épaisseur en travers, percé d'un trou d'un mètre de haut.
+  const paves: Decor['paves'] = [{ type: 'sol', centre: [0, -0.5, 0], taille: [40, 1, 40] }, { type: 'mur', centre: [0, 2.5, 0], taille: [40, 3, 2] }]
+  const creer = (ennemis: Depart[]) => creerPartie({ decor: { nom: 'essai', depart: { x: 0, z: 3 }, paves }, ennemis, hasard: () => 0 })
+  const partie = await creer([])
+  for (let n = 0; n < 120; n++) partie.avancer({ ...COMMANDES_NEUTRES, avant: 1 })
+  expect(partie.etat.joueur.z).toBeGreaterThan(1.3)
+  const dessous = () => Math.abs(partie.etat.joueur.z) < 0.9
+  for (let n = 0; n < 300 && !(dessous() && partie.etat.joueur.z < 0.1); n++) partie.avancer({ ...COMMANDES_NEUTRES, avant: 1, accroupi: true })
+  expect(dessous()).toBe(true)
+  // La touche lâchée, un saut : il reste baissé tant que le mur est au-dessus de lui, puis se relève.
+  for (let n = 0; n < 60; n++) partie.avancer({ ...COMMANDES_NEUTRES, saut: true })
+  expect(dessous()).toBe(true)
+  expect(partie.etat.joueur.yeux).toBeCloseTo(p.yeuxAccroupi, 5)
+  for (let n = 0; n < 120; n++) partie.avancer({ ...COMMANDES_NEUTRES, avant: 1 })
+  expect(partie.etat.joueur.z).toBeLessThan(-1.3)
+  expect(partie.etat.joueur.yeux).toBe(HAUTEUR_YEUX)
+  expect(partie.etat.compteurs.mursTraverses).toBe(0)
+  partie.liberer()
+
+  const chasse = await creer([{ type: 'goule', x: 0, z: 12 }])
+  for (let n = 0; n < 130; n++) chasse.avancer({ ...COMMANDES_NEUTRES, avant: 1, accroupi: true, ...(chasse.etat.joueur.z < 0.5 && { avant: 0 }) })
+  for (let n = 0; n < 900 && chasse.etat.vie === chasse.etat.vieMax; n++) chasse.avancer({ ...COMMANDES_NEUTRES, accroupi: true })
+  expect(Math.abs(chasse.etat.joueur.z)).toBeLessThan(0.9)
+  expect(chasse.etat.vie).toBeLessThan(chasse.etat.vieMax)
+  chasse.liberer()
 })

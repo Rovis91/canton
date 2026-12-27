@@ -4,7 +4,7 @@
 
 import { SORTES, type SorteDePiece } from '../partie/pose.ts'
 
-export type Action = 'avancer' | 'reculer' | 'gauche' | 'droite' | 'sprint' | 'saut' | 'recharger' | 'frapper' | 'interagir' | 'demonter'
+export type Action = 'avancer' | 'reculer' | 'gauche' | 'droite' | 'sprint' | 'saut' | 'accroupi' | 'recharger' | 'frapper' | 'interagir' | 'demonter'
 
 /** Touches tenues. */
 export const TOUCHES: Record<string, Action> = {
@@ -14,6 +14,8 @@ export const TOUCHES: Record<string, Action> = {
   KeyD: 'droite',
   ShiftLeft: 'sprint',
   Space: 'saut',
+  // Pas Ctrl : avec W, il ferme l'onglet.
+  KeyC: 'accroupi',
   KeyR: 'recharger',
   KeyF: 'frapper',
   KeyE: 'interagir',
@@ -54,6 +56,7 @@ export function commandesClavier(tenues: ReadonlySet<string>) {
     droite: Number(tenue('droite')) - Number(tenue('gauche')),
     sprint: tenue('sprint'),
     saut: tenue('saut'),
+    accroupi: tenue('accroupi'),
     recharger: tenue('recharger'),
     frapper: tenue('frapper'),
     interagir: tenue('interagir'),

@@ -8,6 +8,9 @@ export const HAUTEUR_JOUEUR = 1.8
 /** Hauteur des yeux du joueur au-dessus de ses pieds : c'est de là que part la balle, et de là qu'il voit une entrée. */
 export const HAUTEUR_YEUX = 1.65
 
+/** Accroupi : avec l'écart que le contrôleur garde en bas et en haut, il passe un trou d'un mètre (#91). */
+export const HAUTEUR_ACCROUPI = 0.85
+
 const DEMI_HAUTEUR = HAUTEUR_JOUEUR / 2
 // Écart que le contrôleur garde avec le décor : 0,05 et pas moins, voir l'issue 1066 de dimforge/rapier.
 const ECART = 0.05
@@ -40,6 +43,8 @@ export interface Physique {
   /** Le déplacement au sol que `deplacerJoueur` donnerait au joueur pour cette demande, sans le déplacer : le décor l'arrête ou le dévie. */
   prevoirJoueur(dx: number, dy: number, dz: number): { x: number; z: number }
   joueur(): { x: number; y: number; z: number; auSol: boolean }
+  /** Baisse ou relève le corps du joueur, les pieds en place ; rend vrai s'il est baissé : sous un obstacle, il le reste. */
+  accroupir(voulu: boolean): boolean
   /** Pose le joueur au sol à cet endroit, sans buter sur rien. */
   placerJoueur(x: number, z: number, pieds?: number): void
   /** Vrai si la capsule du joueur recoupe un pavé du décor. */
@@ -84,7 +89,8 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
   const corps = monde.createRigidBody(
     RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(depart.x, (depart.pieds ?? 0) + DEMI_HAUTEUR + ECART, depart.z),
   )
-  const capsule = monde.createCollider(RAPIER.ColliderDesc.capsule(DEMI_HAUTEUR - RAYON_JOUEUR, RAYON_JOUEUR), corps)
+  let demi = DEMI_HAUTEUR
+  const capsule = monde.createCollider(RAPIER.ColliderDesc.capsule(demi - RAYON_JOUEUR, RAYON_JOUEUR), corps)
   const controleur = monde.createCharacterController(ECART)
   controleur.setMaxSlopeClimbAngle(Math.PI / 4)
   controleur.setMinSlopeSlideAngle(PENTE_DE_GLISSADE)
@@ -94,7 +100,9 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
   monde.step()
 
   // Capsule témoin, 1 cm plus fine que celle du joueur : elle ne recoupe le décor que si le joueur y est entré.
-  const temoin = new RAPIER.Capsule(DEMI_HAUTEUR - RAYON_JOUEUR, RAYON_JOUEUR - 0.01)
+  const temoinDe = (demi: number) => new RAPIER.Capsule(demi - RAYON_JOUEUR, RAYON_JOUEUR - 0.01)
+  let temoin = temoinDe(demi)
+  let corpsEntier = new RAPIER.Capsule(demi - RAYON_JOUEUR, RAYON_JOUEUR)
   let auSol = false
   /** Pas de suite où il tombe sans descendre : coincé dans une fente plus étroite que lui, rien ne le porte et il ne tombe plus. */
   let suspendu = 0
@@ -105,7 +113,6 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
   // tant soit peu vers le haut (89,94° de la verticale), fût-ce une arête touchée par le côté ou un pavé caché derrière un autre
   // (source du moteur 0.36.0, `character_controller.rs`, `is_grounded_at_contact_manifold`). Le joueur ressautait alors en l'air
   // contre le flanc d'une rampe, et glissait d'une arête au ralenti, sa chute remise à zéro à chaque pas (revue du ticket #12).
-  const corpsEntier = new RAPIER.Capsule(DEMI_HAUTEUR - RAYON_JOUEUR, RAYON_JOUEUR)
   const porte = (position: { x: number; y: number; z: number }) => {
     // Lancer sans écart : avec l'écart du contrôleur, la normale rendue est fausse au centre d'une dalle (0,57 au lieu de 1 ;
     // même famille que l'issue 1066). `normal2` : la normale du corps là où il touche, vers le bas quand l'appui est à plat.
@@ -120,7 +127,7 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
     // fois sur soixante environ (revue du ticket #3) ; l'accroche au sol du contrôleur suffit à descendre la rampe.
     // La poussée reste dans deux cas, où c'est elle qui fait glisser de l'arête d'un pavé un joueur que seul le bord de sa
     // capsule retient : à l'arrêt, et quand il n'y a pas de sol à moins de 5 cm sous son centre.
-    const solDessous = () => monde.castRay(new RAPIER.Ray(p, { x: 0, y: -1, z: 0 }), DEMI_HAUTEUR + ECART + 0.05, true, undefined, VOIT_OBSTACLES, capsule)
+    const solDessous = () => monde.castRay(new RAPIER.Ray(p, { x: 0, y: -1, z: 0 }), demi + ECART + 0.05, true, undefined, VOIT_OBSTACLES, capsule)
     if (auSol && dy < 0 && (dx !== 0 || dz !== 0) && solDessous()) dy = 0
     // Position visée par le contrôleur pour ce déplacement, et si elle recoupe le décor.
     const viser = (x: number, z: number) => {
@@ -156,10 +163,26 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
     joueur() {
       const p = corps.translation()
       // Le contrôleur tient la capsule à l'écart du sol : les pieds du joueur, eux, touchent le sol.
-      return { x: p.x, y: p.y - DEMI_HAUTEUR - ECART, z: p.z, auSol }
+      return { x: p.x, y: p.y - demi - ECART, z: p.z, auSol }
+    },
+    accroupir(voulu) {
+      const voulue = (voulu ? HAUTEUR_ACCROUPI : HAUTEUR_JOUEUR) / 2
+      if (voulue === demi) return voulu
+      const { x, y, z } = corps.translation()
+      const centre = { x, y: y + voulue - demi, z }
+      const forme = temoinDe(voulue)
+      // Relevé, il lui faut encore sous le plafond l'écart du contrôleur, et le centimètre du témoin : sans eux, il serait debout et coincé.
+      if (!voulu && monde.intersectionWithShape({ ...centre, y: centre.y + ECART + 0.01 }, SANS_ROTATION, forme, undefined, VOIT_OBSTACLES, capsule)) return true
+      demi = voulue
+      temoin = forme
+      corpsEntier = new RAPIER.Capsule(demi - RAYON_JOUEUR, RAYON_JOUEUR)
+      capsule.setShape(corpsEntier)
+      corps.setTranslation(centre, true)
+      monde.step()
+      return voulu
     },
     placerJoueur(x, z, pieds = 0) {
-      corps.setTranslation({ x, y: pieds + DEMI_HAUTEUR + ECART, z }, true)
+      corps.setTranslation({ x, y: pieds + demi + ECART, z }, true)
       auSol = false
       suspendu = 0
       monde.step()
