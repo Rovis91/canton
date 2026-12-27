@@ -9,13 +9,14 @@ import {
   filterLedgeSpans, filterLowHangingWalkableObstacles, filterWalkableLowHeightSpans,
   freeCompactHeightfield, freeContourSet, freeHeightfield, freePolyMesh, freePolyMeshDetail,
   init, markBoxArea, markConvexPolyArea, markWalkableTriangles, rasterizeTriangles, statusDetail,
-  type Vector3Tuple,
+  type CrowdAgent, type Vector3Tuple,
 } from 'recast-navigation'
 import { coins, type Boite, type Decor, type Pave, type Volume } from './decor.ts'
+import { bordsDUnePiece, chercherLiens, resteLibre, type Bord, type Lien } from './liens.ts'
 import { PAS } from './pas.ts'
 
 /** Le gabarit de chaque type d'ennemi, fixé par la spec : son rayon et sa hauteur, en mètres. */
-export const GABARITS = { goule: { rayon: 0.4, hauteur: 1.8 }, brute: { rayon: 0.7, hauteur: 2.2 }, sprinteuse: { rayon: 0.4, hauteur: 1.6 } }
+export const GABARITS = { goule: { rayon: 0.4, hauteur: 1.8 }, brute: { rayon: 0.7, hauteur: 2.2 }, sprinteuse: { rayon: 0.4, hauteur: 1.6 }, echafaudeur: { rayon: 0.4, hauteur: 1 } }
 /**
  * Ce que les réglages lisent des gabarits, sans nommer un type : le maillage est calculé pour le plus étroit, et les plus
  * gros s'en servent aussi ; la hauteur libre, les débords et la vue sur une entrée se règlent sur le plus large et le plus haut.
@@ -31,6 +32,16 @@ const HAUTEUR_CELLULE = 0.1
 // Drapeaux des polygones. Un filtre refuse tout polygone sans drapeau : tous portent PRATICABLE. FERME s'ajoute à ceux d'une surface fermée.
 const PRATICABLE = 1
 const FERME = 2
+// Les passages hors du sol portent le leur, et rien d'autre : seul un filtre qui le demande les emprunte.
+const DRAPEAUX = { saut: 4, grimpe: 8 }
+/** L'aire de ce qui se grimpe, hors de celles des surfaces marquées, et ce qu'un mètre y coûte : autant de fois le temps d'un mètre couru. */
+const [AIRE_GRIMPE, COUT_GRIMPE] = [63, 2.5]
+/** À quelle distance du départ d'un passage un ennemi s'y engage : 2,25 fois ce rayon (DetourCrowd.cpp). */
+const RAYON_LIEN = 0.35
+/** En m/s : l'échafaudeur sur un mur, « moins rapide en grimpant » (#87). En m/s² : ce qui ramène au sol celui qui saute. */
+const [VITESSE_GRIMPE, PESANTEUR] = [2.8, 14]
+/** Celui qui saute s'élève au moins d'autant. */
+const ELAN = 0.3
 /** Demi-boîte où l'on cherche le maillage autour d'un point : 2 m au sol, 1,5 m en hauteur (un saut ne change pas de niveau). */
 const BOITE = { x: 2, y: 1.5, z: 2 }
 /**
@@ -54,8 +65,15 @@ export interface Point {
   z: number
 }
 
+/** Où va un ennemi : au sol seulement, en sautant aussi d'un étage, ou en grimpant en plus aux murs. */
+export type Allure = 'marche' | 'saut' | 'grimpe'
+
 export interface Agent {
   position(): Point
+  /** Le passage hors du sol où il est en ce moment ; null : il est au sol. */
+  passage(): Lien['sorte'] | null
+  /** Il lâche le mur qu'il grimpe et tombe du côté où il est. */
+  tomber(): void
   /** Va vers ce point, par le plus court chemin praticable. Faux si le point est hors du maillage : il garde sa cible précédente. */
   viser(x: number, y: number, z: number): boolean
   arreter(): void
@@ -68,7 +86,7 @@ export interface Agent {
 
 export interface Navigation {
   /** Un ennemi de plus, posé sur le maillage à cette hauteur. Une apparition refusée est une erreur, jamais un ennemi fantôme. */
-  ajouter(x: number, y: number, z: number, rayon: number, vitesse: number, hauteur: number): Agent
+  ajouter(x: number, y: number, z: number, rayon: number, vitesse: number, hauteur: number, allure?: Allure): Agent
   /** Avance tous les agents d'un pas. */
   avancer(): void
   /** Ferme aux ennemis une surface marquée du décor, ou la rouvre, sans régénérer le maillage. Tous les agents redemandent leur chemin. */
@@ -81,9 +99,9 @@ export interface Navigation {
   refaire(posees: Record<string, Volume>, murs?: string[]): void
   /**
    * Longueur du plus court chemin entre deux points, ou null s'il n'y en a pas de complet.
-   * Le détour évite les surfaces fermées ; à travers, elles comptent comme ouvertes.
+   * Le détour évite les surfaces fermées ; à travers, elles comptent comme ouvertes. Sans allure dite, au sol seulement.
    */
-  chemin(de: Point, vers: Point, aTravers?: boolean): number | null
+  chemin(de: Point, vers: Point, aTravers?: boolean, allure?: Allure): number | null
   /** Les points du plus court chemin praticable entre deux points, surfaces fermées exclues, ou null s'il n'y en a pas de complet : le trajet d'un robot. */
   trajet(de: Point, vers: Point): Point[] | null
   /**
@@ -93,11 +111,13 @@ export interface Navigation {
    * s'il n'y en a pas). Il peut être de l'autre côté d'un mur ou de la barricade : à l'appelant de voir s'il lui convient.
    * `eviteLesMurs` : elle ne traverse un mur que si aucun autre chemin n'existe, à travers les barricades compris.
    */
-  percee(de: Point, vers: Point, eviteLesMurs?: boolean): { longueur: number; fermees: string[]; attaque: Point | null; arrivee?: Point | null } | null
+  percee(de: Point, vers: Point, eviteLesMurs?: boolean, allure?: Allure): { longueur: number; fermees: string[]; attaque: Point | null; arrivee?: Point | null } | null
   /** Le point du maillage le plus proche de cet endroit, hors des surfaces fermées sauf `aTravers`, cherché dans cette demi-boîte ; null s'il n'y en a pas. */
   sol(ou: Point, demiBoite: Point, aTravers?: boolean): Point | null
   /** Le centre de chaque polygone du maillage hors des surfaces fermées, pour vérifier le graphe d'un décor. */
   polygones(): Point[]
+  /** Les passages hors du sol, ceux des pièces posées compris. */
+  liens(): Lien[]
   liberer(): void
 }
 
@@ -130,8 +150,9 @@ const reliefs = new WeakMap<Pave[], ReturnType<typeof allocHeightfield>>()
  * ajouts : chaque surface marquée reçoit son numéro d'aire (markBoxArea, après l'érosion), et tout polygone reçoit un drapeau.
  * `surfaces[i]` porte l'aire i + 1 ; `bois[i]` est ce qui s'y dresse.
  * 62 surfaces au plus : l'aire tient sur 6 bits, 0 et 63 sont prises.
+ * `passages` rend les passages hors du sol, cherchés sur le maillage qui ne les a pas encore.
  */
-function generer(paves: Pave[], surfaces: Boite[], posees: Volume[] = [], bois: (Volume | undefined)[] = []): NavMesh {
+function generer(paves: Pave[], surfaces: Boite[], posees: Volume[] = [], bois: (Volume | undefined)[] = [], passages: (sol: NavMesh) => Lien[] = () => []): { maillage: NavMesh; liens: Lien[] } {
   if (surfaces.length + posees.length > MAX_SURFACES) throw new Error(`Maillage de navigation : ${surfaces.length + posees.length} surfaces marquées, ${MAX_SURFACES} au plus`)
   const { positions, indices } = triangles(paves)
   const ctx = new RecastBuildContext()
@@ -236,40 +257,105 @@ function generer(paves: Pave[], surfaces: Boite[], posees: Volume[] = [], bois: 
   params.setCellSize(rc.cs)
   params.setCellHeight(rc.ch)
   params.setBuildBvTree(true)
-  const donnees = createNavMeshData(params)
-  exiger(donnees.success, 'données Detour')
-  const maillage = new NavMesh()
-  if (!maillage.initSolo(donnees.navMeshData)) {
-    donnees.navMeshData.destroy()
+  const monter = () => {
+    const donnees = createNavMeshData(params)
+    exiger(donnees.success, 'données Detour')
+    const maillage = new NavMesh()
+    if (!maillage.initSolo(donnees.navMeshData)) {
+      donnees.navMeshData.destroy()
+      maillage.destroy()
+      exiger(false, 'initSolo')
+    }
+    return maillage
+  }
+  let maillage = monter()
+  const liens = passages(maillage)
+  if (liens.length) {
+    params.setOffMeshConnections(liens.map(({ sorte, de, vers }) => ({ startPosition: de, endPosition: vers, radius: RAYON_LIEN, bidirectional: sorte === 'grimpe', area: sorte === 'grimpe' ? AIRE_GRIMPE : 0, flags: DRAPEAUX[sorte] })))
     maillage.destroy()
-    exiger(false, 'initSolo')
+    maillage = monter()
   }
   for (const liberer of aLiberer) liberer()
-  return maillage
+  return { maillage, liens }
+}
+
+/**
+ * Le bord du sol des ennemis, et de quoi y poser un point : les polygones reliés à une entrée (ou au départ du joueur) en marchant,
+ * surfaces marquées ouvertes. Un toit, un dessus de caisse n'en sont pas : aucun passage n'y mène, aucun ennemi n'y reste.
+ */
+function borner(maillage: NavMesh, { depart, entrees = [] }: Decor): { bords: Bord[]; sol: (p: Point) => Point | null } {
+  const tuile = maillage.getTile(0)
+  const base = maillage.getPolyRefBase(tuile)
+  const requete = new NavMeshQuery(maillage)
+  const relies = new Set<number>()
+  const aVoir: number[] = []
+  for (const { x, z, pieds = 0 } of [...entrees, depart]) {
+    const { nearestRef } = requete.findNearestPoly({ x, y: pieds, z }, { halfExtents: BOITE })
+    if (nearestRef) aVoir.push(nearestRef - base)
+  }
+  for (let i = aVoir.pop(); i !== undefined; i = aVoir.pop()) {
+    if (relies.has(i)) continue
+    relies.add(i)
+    const poly = tuile.polys(i)
+    for (let s = 0; s < poly.vertCount(); s++) if (poly.neis(s)) aVoir.push(poly.neis(s) - 1)
+  }
+  const sol = (p: Point) => {
+    const { success, point, polyRef } = requete.findClosestPoint(p, { halfExtents: { x: 0.2, y: 0.4, z: 0.2 } })
+    return success && relies.has(polyRef - base) && Math.hypot(point.x - p.x, point.z - p.z) < 0.2 ? { x: point.x, y: point.y, z: point.z } : null
+  }
+  const bords: Bord[] = []
+  for (const i of [...relies].sort((a, b) => a - b)) {
+    const poly = tuile.polys(i)
+    const sommets = Array.from({ length: poly.vertCount() }, (_, s) => [0, 1, 2].map((axe) => tuile.verts(poly.verts(s) * 3 + axe)))
+    const [mx, mz] = [0, 2].map((axe) => sommets.reduce((somme, v) => somme + v[axe]!, 0) / sommets.length)
+    for (const [s, a] of sommets.entries()) {
+      if (poly.neis(s)) continue
+      const b = sommets[(s + 1) % sommets.length]!
+      const long = Math.hypot(b[0]! - a[0]!, b[2]! - a[2]!)
+      if (long < 0.3) continue
+      let [dx, dz] = [(b[2]! - a[2]!) / long, (a[0]! - b[0]!) / long]
+      if ((a[0]! - mx!) * dx + (a[2]! - mz!) * dz < 0) [dx, dz] = [-dx, -dz]
+      const combien = Math.max(1, Math.round(long / 2))
+      for (let k = 0; k < combien; k++) {
+        const t = (k + 0.5) / combien
+        const p = sol({ x: a[0]! + (b[0]! - a[0]!) * t - dx * 0.02, y: a[1]! + (b[1]! - a[1]!) * t, z: a[2]! + (b[2]! - a[2]!) * t - dz * 0.02 })
+        if (p) bords.push({ ...p, dx, dz })
+      }
+    }
+  }
+  return { bords, sol }
 }
 
 /** Le maillage de navigation d'un décor, et ce qui sert à l'interroger. */
 interface Maillage {
   maillage: NavMesh
   requete: NavMeshQuery
-  /** Le filtre des ennemis et des détours : il refuse les surfaces fermées. Le filtre par défaut de la requête les traverse. */
-  detour: QueryFilter
+  /** Les passages hors du sol, et ceux du décor seul. */
+  liens: Lien[]
   /** Chaque polygone : sa référence, son centre et, s'il est dans une surface marquée, le nom de celle-ci. */
   polygones: { ref: number; centre: Point; surface?: string }[]
   /** Les surfaces fermées que portent en ce moment les drapeaux des polygones : celles de la dernière navigation qui s'en est servie. */
   inscrites?: Set<string>
 }
 
-function mailler({ paves, surfaces = {}, emplacements = {} }: Decor, posees: Record<string, Volume> = {}): Maillage {
+/** `duDecor` : les passages du décor, déjà cherchés ; un décor n'en change pas, seules les pièces posées en ferment ou en ajoutent. */
+function mailler(decor: Decor, posees: Record<string, Volume> = {}, duDecor?: Lien[]): Maillage {
+  const { paves, surfaces = {}, emplacements = {} } = decor
   const noms = [...Object.keys(surfaces), ...Object.keys(posees)]
-  const maillage = generer(paves, Object.values(surfaces), Object.values(posees), Object.keys(surfaces).map((nom) => emplacements[nom]))
-  const detour = new QueryFilter()
-  detour.excludeFlags = FERME
+  const { maillage, liens } = generer(paves, Object.values(surfaces), Object.values(posees), Object.keys(surfaces).map((nom) => emplacements[nom]), (sans) => {
+    const { bords, sol } = borner(sans, decor)
+    const pieces = Object.values(posees)
+    // Un cassable debout ferme les passages qui le traversent, et se grimpe comme une pièce posée.
+    const dresses = Object.values(emplacements)
+    duDecor ??= [...chercherLiens(bords, [...paves, ...dresses], sol), ...chercherLiens(dresses.flatMap(bordsDUnePiece), [...paves, ...dresses], sol, ['grimpe'])]
+    return [...duDecor.filter((l) => resteLibre(l, pieces)), ...(pieces.length ? chercherLiens(pieces.flatMap(bordsDUnePiece), [...paves, ...dresses, ...pieces], sol, ['grimpe']) : [])]
+  })
   const polygones: Maillage['polygones'] = []
   const tuile = maillage.getTile(0) // le maillage tient en une seule tuile
   const base = maillage.getPolyRefBase(tuile)
   for (let i = 0; i < (tuile.header()?.polyCount() ?? 0); i++) {
     const poly = tuile.polys(i)
+    if (poly.getType() === 1) continue // un passage hors du sol (DT_POLYTYPE_OFFMESH_CONNECTION, absent du paquet)
     const centre = { x: 0, y: 0, z: 0 }
     for (let s = 0; s < poly.vertCount(); s++) {
       centre.x += tuile.verts(poly.verts(s) * 3) / poly.vertCount()
@@ -282,19 +368,48 @@ function mailler({ paves, surfaces = {}, emplacements = {} }: Decor, posees: Rec
   for (const nom of Object.keys(surfaces)) if (!polygones.some((p) => p.surface === nom)) throw new Error(`Maillage de navigation : la surface « ${nom} » ne recouvre aucun polygone`)
   // Les plafonds par défaut du paquet (2 048 nœuds de recherche, 256 polygones par chemin) rendaient « pas de chemin » au-delà
   // de 300 m environ sur un grand décor. Un chemin ne passe qu'une fois par polygone : leur nombre est le plafond exact.
-  return { maillage, requete: new NavMeshQuery(maillage, { maxNodes: Math.max(2048, polygones.length) }), detour, polygones }
+  return { maillage, requete: new NavMeshQuery(maillage, { maxNodes: Math.max(2048, polygones.length + liens.length) }), liens, polygones }
 }
 
-/** Le point d'une route qui est à cette distance de son départ, ou son bout si elle est plus courte. */
-function aLaDistance(points: Point[], distance: number): [number, number, number] {
+/** Le point d'une route qui est à cette distance de son départ, ou son bout si elle est plus courte ; jamais en l'air : au bout d'un passage. */
+function aLaDistance(points: (Point & { lien?: boolean })[], distance: number): [number, number, number] {
   for (const [i, p] of points.entries()) {
     const q = points[i + 1]
     if (!q) return [p.x, p.y, p.z]
     const pas = Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z)
-    if (pas >= distance) return [p.x + ((q.x - p.x) * distance) / pas, p.y + ((q.y - p.y) * distance) / pas, p.z + ((q.z - p.z) * distance) / pas]
+    if (pas >= distance) return p.lien ? [q.x, q.y, q.z] : [p.x + ((q.x - p.x) * distance) / pas, p.y + ((q.y - p.y) * distance) / pas, p.z + ((q.z - p.z) * distance) / pas]
     distance -= pas
   }
   throw new Error('Route vide')
+}
+
+const entreDeux = (a: Point, b: Point, part: number): Point => ({ x: a.x + (b.x - a.x) * part, y: a.y + (b.y - a.y) * part, z: a.z + (b.z - a.z) * part })
+/** Un saut : il gagne le bord, s'élève juste assez, puis retombe. */
+function sauter(ici: Point, { de, vers, par }: Lien, vitesse: number) {
+  const elan = Math.hypot(de.x - ici.x, de.z - ici.z) / vitesse
+  const sommet = Math.max(par, de.y) + (par - de.y < ELAN ? ELAN : 0.1)
+  const vol = Math.sqrt((2 * (sommet - de.y)) / PESANTEUR)
+  const duree = elan + vol + Math.sqrt((2 * (sommet - vers.y)) / PESANTEUR)
+  const ou = (t: number): Point => {
+    if (t < elan) return entreDeux(ici, de, t / elan)
+    t -= elan
+    // Par-dessus le garde-corps au plus haut, et de l'autre côté du bord quand il repasse à la hauteur d'où il est parti.
+    return { ...entreDeux(de, vers, Math.min(1, t / (2 * vol))), y: Math.max(sommet - (PESANTEUR / 2) * (t - vol) ** 2, t < vol ? de.y : vers.y) }
+  }
+  return { ou, duree }
+}
+/** Une montée : au pied, tout droit jusqu'au passage, de l'autre côté, puis en bas. */
+function grimper(ici: Point, { de, vers, par }: Lien, vitesse: number) {
+  const points = [ici, de, { ...de, y: Math.max(par, de.y) }, { ...vers, y: Math.max(par, vers.y) }, vers]
+  const temps = points.slice(1).map((p, i) => Math.hypot(p.x - points[i]!.x, p.y - points[i]!.y, p.z - points[i]!.z) / (i === 0 ? vitesse : VITESSE_GRIMPE))
+  const ou = (t: number): Point => {
+    for (const [i, d] of temps.entries()) {
+      if (t < d) return entreDeux(points[i]!, points[i + 1]!, t / d)
+      t -= d
+    }
+    return vers
+  }
+  return { ou, duree: temps.reduce((somme, d) => somme + d, 0) }
 }
 
 let recastPret: Promise<void> | undefined
@@ -305,14 +420,22 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
   await (recastPret ??= init())
   if (!maillages.has(decor)) maillages.set(decor, mailler(decor))
   let partage = maillages.get(decor)!
-  let { maillage, requete, detour, polygones } = partage
+  let { maillage, requete, polygones } = partage
   let surfaceDe = new Map(polygones.map((p) => [p.ref, p.surface]))
   const fermees = new Set<string>()
   /** Les surfaces que `fermer` connaît : celles du décor, puis les barricades posées. */
   let posees: string[] = []
   let murs: string[] = []
-  /** Traverse les surfaces fermées comme le filtre par défaut, les murs en dernier. */
-  const sansMur = new QueryFilter()
+  // Trois filtres par allure : le détour refuse les surfaces fermées, le deuxième les traverse, le dernier les traverse aussi, les murs en dernier.
+  const filtrer = (drapeaux: number, exclus = 0) => {
+    const filtre = new QueryFilter()
+    Object.assign(filtre, { includeFlags: PRATICABLE | drapeaux, excludeFlags: exclus })
+    filtre.setAreaCost(AIRE_GRIMPE, COUT_GRIMPE)
+    return filtre
+  }
+  const filtres = (drapeaux: number) => ({ detour: filtrer(drapeaux, FERME), traverse: filtrer(drapeaux), sansMur: filtrer(drapeaux) })
+  const ALLURES: Record<Allure, ReturnType<typeof filtres>> = { marche: filtres(0), saut: filtres(DRAPEAUX.saut), grimpe: filtres(DRAPEAUX.saut | DRAPEAUX.grimpe) }
+  const { detour } = ALLURES.marche
   // Les drapeaux vivent dans le maillage, gardé d'une partie à l'autre et commun aux parties d'un même décor ; les surfaces
   // fermées, elles, sont propres à chaque partie. Avant de lire le maillage, chaque navigation y inscrit donc les siennes si
   // une autre y a écrit depuis : une partie neuve repart de surfaces ouvertes, sinon elle ne se rejoue pas à l'identique
@@ -326,28 +449,35 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
   let changements = 0
   /** Le numéro du pas en cours. */
   let tour = 0
-  // Un groupe de navigation neuf par partie, prévu pour le nombre réel d'ennemis ; son filtre 0 est celui de tous les agents.
+  // Un groupe de navigation neuf par partie, avec de la place pour ceux qui le quittent (`partants`) ; il a un filtre par allure, dans l'ordre d'ALLURES.
   const grouper = () => {
-    const neuf = new Crowd(maillage, { maxAgents: MAX_ENNEMIS, maxAgentRadius: RAYON_LARGE })
-    neuf.getFilter(0).excludeFlags = FERME
+    const neuf = new Crowd(maillage, { maxAgents: 2 * MAX_ENNEMIS, maxAgentRadius: RAYON_LARGE })
+    for (const [rang, { detour: sien }] of Object.values(ALLURES).entries()) {
+      Object.assign(neuf.getFilter(rang), { includeFlags: sien.includeFlags, excludeFlags: FERME })
+      neuf.getFilter(rang).setAreaCost(AIRE_GRIMPE, COUT_GRIMPE)
+    }
     return neuf
   }
   let groupe = grouper()
   /** Les ennemis en jeu, dans l'ordre : chacun quitte son groupe en rendant de quoi entrer dans le suivant. */
   const vivants = new Set<() => () => void>()
+  /** Ceux qui sautent ou grimpent, et ce qui les y engage ou les y avance d'un pas. */
+  const passants = new Set<() => void>()
+  /** Ceux qui quittent le groupe : retiré au milieu du passage que Detour lui fait faire (une demi-seconde au plus), un agent laisserait ce passage à qui prend sa place. */
+  const partants = new Set<CrowdAgent>()
   /** Libère le maillage propre à cette partie, s'il y en a un : celui du décor est gardé pour les suivantes. */
   const liberer = () => {
     groupe.destroy()
     if (partage === maillages.get(decor)) return
     requete.destroy()
     maillage.destroy()
-    Raw.destroy(detour.raw)
   }
   /**
    * Le plus court chemin entre deux points : sa longueur et ses points, un à chaque changement de surface, chacun avec la
-   * surface marquée où l'on entre à ce point. null s'il n'y en a pas de complet.
+   * surface marquée où l'on entre à ce point. null s'il n'y en a pas de complet. `fin` : un point à chaque polygone, pour lire sa
+   * hauteur en route : d'un bout à l'autre d'un escalier et de son palier, la ligne droite passe sous le palier.
    */
-  const trajet = (de: Point, vers: Point, filter: QueryFilter) => {
+  const trajet = (de: Point, vers: Point, filter: QueryFilter, fin = false) => {
     inscrire()
     const depart = requete.findNearestPoly(de, { filter, halfExtents: BOITE })
     const arrivee = requete.findNearestPoly(vers, { filter, halfExtents: BOITE })
@@ -355,14 +485,14 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
     const plafond = polygones.length
     const trouve = requete.findPath(depart.nearestRef, arrivee.nearestRef, depart.nearestPoint, arrivee.nearestPoint, { filter, maxPathPolys: plafond })
     // Au plus deux points par polygone traversé : son entrée et, s'il change de surface, ce changement.
-    const droit = requete.findStraightPath(depart.nearestPoint, arrivee.nearestPoint, trouve.polys, { straightPathOptions: Detour.DT_STRAIGHTPATH_AREA_CROSSINGS, maxStraightPathPoints: 2 * plafond + 2 })
+    const droit = requete.findStraightPath(depart.nearestPoint, arrivee.nearestPoint, trouve.polys, { straightPathOptions: fin ? Detour.DT_STRAIGHTPATH_ALL_CROSSINGS : Detour.DT_STRAIGHTPATH_AREA_CROSSINGS, maxStraightPathPoints: 2 * plafond + 2 })
     // Sans passage, la recherche réussit quand même et s'arrête au plus près : « pas de chemin » se lit dans son statut,
     // résultat partiel ou tampon trop court (bibliotheques.md).
     const complet = trouve.success && droit.success && !statusDetail(trouve.status, Detour.DT_PARTIAL_RESULT) && !statusDetail(trouve.status, Detour.DT_BUFFER_TOO_SMALL) && !statusDetail(droit.status, Detour.DT_BUFFER_TOO_SMALL)
-    const points: (Point & { surface?: string })[] = []
+    const points: (Point & { surface?: string; lien?: boolean })[] = []
     for (let i = 0; i < droit.straightPathCount; i++) {
       const ref = droit.straightPathRefs.get(i)
-      points.push({ x: droit.straightPath.get(i * 3), y: droit.straightPath.get(i * 3 + 1), z: droit.straightPath.get(i * 3 + 2), surface: surfaceDe.get(ref) })
+      points.push({ x: droit.straightPath.get(i * 3), y: droit.straightPath.get(i * 3 + 1), z: droit.straightPath.get(i * 3 + 2), surface: surfaceDe.get(ref), lien: (droit.straightPathFlags.get(i) & Detour.DT_STRAIGHTPATH_OFFMESH_CONNECTION) !== 0 })
     }
     let longueur = 0
     for (const [i, p] of points.entries()) if (i > 0) longueur += Math.hypot(p.x - points[i - 1]!.x, p.y - points[i - 1]!.y, p.z - points[i - 1]!.z)
@@ -374,7 +504,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
     return complet ? { longueur, points } : null
   }
   // Le point du maillage le plus proche, hors des surfaces fermées, ou null s'il n'y en a pas dans la boîte : joueur en pleine chute.
-  const surLeMaillage = (x: number, y: number, z: number) => {
+  const surLeMaillage = (x: number, y: number, z: number): Point | null => {
     inscrire()
     const { success, point } = requete.findClosestPoint({ x, y, z }, { filter: detour, halfExtents: BOITE })
     return success ? point : null
@@ -383,12 +513,12 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
   return {
     sol(ou, demiBoite, aTravers = false) {
       inscrire()
-      const { success, point } = requete.findClosestPoint(ou, { filter: aTravers ? requete.defaultFilter : detour, halfExtents: demiBoite })
+      const { success, point } = requete.findClosestPoint(ou, { filter: aTravers ? ALLURES.marche.traverse : detour, halfExtents: demiBoite })
       // La boîte ne choisit que les polygones qui la recoupent : le point rendu peut en sortir de plusieurs mètres, il est écarté.
       const dedans = success && Math.abs(point.x - ou.x) <= demiBoite.x + 1e-3 && Math.abs(point.y - ou.y) <= demiBoite.y + 1e-3 && Math.abs(point.z - ou.z) <= demiBoite.z + 1e-3
       return dedans ? { x: point.x, y: point.y, z: point.z } : null
     },
-    ajouter(x, y, z, rayon, vitesse, hauteur) {
+    ajouter(x, y, z, rayon, vitesse, hauteur, allure = 'marche') {
       const point = surLeMaillage(x, y, z)
       // Hors du maillage, ou groupe plein, recast rend sans erreur un agent qui ne bouge pas ou qui n'existe pas (bibliotheques.md).
       if (!point) throw new Error(`Apparition refusée : aucun sol praticable en (${x} ; ${y} ; ${z})`)
@@ -404,9 +534,10 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
         // demandé : trois goules se sont ainsi bloquées au pied de l'escalier B jusqu'au replacement (simulation du ticket #18,
         // économe, graine 85).
         updateFlags: 7 | 16,
+        queryFilterType: Object.keys(ALLURES).indexOf(allure),
       }
+      if (vivants.size >= MAX_ENNEMIS) throw new Error(`Apparition refusée : il y a déjà ${MAX_ENNEMIS} ennemis en jeu`)
       let agent = groupe.addAgent(point, reglages)
-      if (agent.agentIndex < 0) throw new Error(`Apparition refusée : il y a déjà ${MAX_ENNEMIS} ennemis en jeu`)
       let cible = { x: NaN, y: NaN, z: NaN }
       let vu = changements
       let demande = -Infinity
@@ -425,24 +556,66 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
         long = parEtapes = suite = false
         trouve = NaN
       }
+      /** Son passage en cours, le temps qu'il y a passé et ce qu'il dure ; hors du groupe tant qu'il dure, il n'est au sol pour personne. */
+      let passage: { sorte: Lien['sorte']; ou: (t: number) => Point; t: number; duree: number; tombe?: true } | null = null
       const passer = () => {
+        if (passage) return () => {}
         const ici = agent.position()
         return () => {
           // Enfermé dans des surfaces closes, il ressort au plus près, même à quelques mètres.
           const { x, y, z } = surLeMaillage(ici.x, ici.y, ici.z) ?? requete.findClosestPoint(ici, { filter: detour, halfExtents: { x: 10, y: 2, z: 10 } }).point
           oublier()
           agent = groupe.addAgent({ x, y, z }, reglages)
+          au = agent.position()
         }
       }
+      /** Où il était au pas d'avant. */
+      let au: Point = point
+      /** Le groupe vient de l'engager dans un passage : il en sort, et le prend à son allure. */
+      const engager = () => {
+        // Le groupe l'a déjà tiré vers le départ du passage : il reprend de là où il était au pas d'avant.
+        const [ici, la] = [au, agent.position()]
+        au = la
+        if (agent.state() !== Detour.DT_CROWDAGENT_STATE_OFFMESH) return
+        // Lequel : celui dont un bout est au coin où le groupe l'a engagé.
+        const coins = [0, 1, 2, 3].filter((i) => agent.raw.get_cornerFlags(i) & Detour.DT_STRAIGHTPATH_OFFMESH_CONNECTION).map((i) => ({ x: agent.raw.get_cornerVerts(3 * i), y: agent.raw.get_cornerVerts(3 * i + 1), z: agent.raw.get_cornerVerts(3 * i + 2) }))
+        const bouts = partage.liens.flatMap((l) => (l.sorte === 'saut' ? [{ ...l }] : allure === 'grimpe' ? [{ ...l }, { ...l, de: l.vers, vers: l.de }] : []))
+        const ecart = ({ de }: Lien) => Math.hypot(de.x - la.x, de.y - la.y, de.z - la.z) + 10 * Math.min(...coins.map((c) => Math.hypot(de.x - c.x, de.z - c.z)))
+        const lien = bouts.reduce((a, b) => (ecart(b) < ecart(a) ? b : a))
+        passage = { sorte: lien.sorte, t: 0, ...(lien.sorte === 'saut' ? sauter : grimper)(ici, lien, reglages.maxSpeed) }
+        partants.add(agent)
+      }
+      const poursuivre = () => {
+        if (!passage) return engager()
+        passage.t += PAS
+        if (passage.t >= passage.duree) atterrir(passage.ou(passage.duree))
+      }
+      const atterrir = (ou: Point) => {
+        passage = null
+        oublier()
+        // Une pièce posée entre-temps là où il arrive : il se pose à côté.
+        agent = groupe.addAgent(surLeMaillage(ou.x, ou.y, ou.z) ?? requete.findClosestPoint(ou, { filter: detour, halfExtents: { x: 10, y: 2, z: 10 } }).point, reglages)
+        au = agent.position()
+      }
       vivants.add(passer)
+      passants.add(poursuivre)
       return {
-        position: () => agent.position(),
+        position: () => (passage ? passage.ou(passage.t) : agent.position()),
+        passage: () => passage?.sorte ?? null,
+        tomber() {
+          if (passage?.sorte !== 'grimpe' || passage.tombe) return
+          const la = passage.ou(passage.t)
+          const [pied] = [passage.ou(0), passage.ou(passage.duree)].sort((a, b) => Math.hypot(a.x - la.x, a.z - la.z) - Math.hypot(b.x - la.x, b.z - la.z)) as [Point, Point]
+          const duree = Math.sqrt((2 * Math.max(0.05, la.y - pied.y)) / PESANTEUR)
+          passage = { sorte: 'grimpe', tombe: true, t: 0, duree, ou: (t) => ({ ...entreDeux(la, pied, Math.min(1, t / duree)), y: Math.max(pied.y, la.y - (PESANTEUR / 2) * t * t) }) }
+        },
         viser(cx, cy, cz) {
+          if (passage) return false // il finit d'abord son passage
           // Au-delà de `LOIN` de route, le trajet se fait par étapes : la route entière est recalculée deux fois par seconde, et
           // l'agent vise le point de cette route qui est à `ETAPE` devant lui.
           if (vu !== changements || tour - route >= PAS_DE_ROUTE) {
             route = tour
-            const entier = trajet(agent.position(), { x: cx, y: cy, z: cz }, detour)
+            const entier = trajet(agent.position(), { x: cx, y: cy, z: cz }, ALLURES[allure].detour, true)
             const etape = entier && entier.longueur > LOIN ? surLeMaillage(...aLaDistance(entier.points, ETAPE)) : null
             if (etape) {
               oublier()
@@ -493,22 +666,27 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
           return true
         },
         arreter() {
+          if (passage) return
           oublier()
           agent.resetMoveTarget()
         },
         presser(nouvelle) {
           Object.assign(reglages, { maxSpeed: nouvelle, maxAcceleration: nouvelle * 20 })
+          if (passage) return
           agent.updateParameters({ maxSpeed: nouvelle, maxAcceleration: nouvelle * 20 })
         },
         placer(px, py, pz) {
           const point = surLeMaillage(px, py, pz)
           if (!point) throw new Error(`Placement refusé : aucun sol praticable en (${px} ; ${py} ; ${pz})`)
+          if (passage) return atterrir(point)
           oublier()
           agent.teleport(point)
+          au = point
         },
         retirer() {
           vivants.delete(passer)
-          groupe.removeAgent(agent)
+          passants.delete(poursuivre)
+          if (!passage) groupe.removeAgent(agent)
         },
       }
     },
@@ -517,6 +695,12 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
       // Toujours le pas fixe : avec le temps écoulé depuis la dernière image, le groupe n'est plus rejouable à l'identique.
       tour++
       groupe.update(PAS)
+      for (const poursuivre of passants) poursuivre()
+      for (const partant of partants)
+        if (partant.state() !== Detour.DT_CROWDAGENT_STATE_OFFMESH) {
+          partants.delete(partant)
+          groupe.removeAgent(partant)
+        }
     },
     fermer(surface, fermee) {
       if (!posees.includes(surface) && !polygones.some((p) => p.surface === surface)) throw new Error(`Surface de navigation inconnue : ${surface}`)
@@ -533,19 +717,22 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
       posees = Object.keys(volumes)
       murs = mursPoses
       for (const nom of posees) fermees.add(nom)
-      partage = posees.length ? mailler(decor, volumes) : maillages.get(decor)!
-      ;({ maillage, requete, detour, polygones } = partage)
+      const duDecor = maillages.get(decor)!
+      partage = posees.length ? mailler(decor, volumes, duDecor.liens) : duDecor
+      ;({ maillage, requete, polygones } = partage)
       surfaceDe = new Map(polygones.map((p) => [p.ref, p.surface]))
       groupe = grouper()
+      partants.clear()
       partage.inscrites = undefined
       changements++
       for (const e of entrer) e()
     },
-    chemin: (de, vers, aTravers = false) => trajet(de, vers, aTravers ? requete.defaultFilter : detour)?.longueur ?? null,
+    chemin: (de, vers, aTravers = false, allure = 'marche') => trajet(de, vers, ALLURES[allure][aTravers ? 'traverse' : 'detour'])?.longueur ?? null,
     trajet: (de, vers) => trajet(de, vers, detour)?.points ?? null,
-    percee(de, vers, eviteLesMurs = false) {
+    percee(de, vers, eviteLesMurs = false, allure = 'marche') {
       inscrire()
-      const la = surfaceDe.get(requete.findNearestPoly(vers, { filter: requete.defaultFilter, halfExtents: BOITE }).nearestRef)
+      const { traverse, sansMur } = ALLURES[allure]
+      const la = surfaceDe.get(requete.findNearestPoly(vers, { filter: traverse, halfExtents: BOITE }).nearestRef)
       const arrivee = la !== undefined && fermees.has(la) ? surLeMaillage(vers.x, vers.y, vers.z) : undefined
       const mur = (nom: string) => murs.includes(nom) && fermees.has(nom)
       const traverser = (but: Point, filtre: QueryFilter) => {
@@ -562,7 +749,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
         // Que des murs : autant prendre au plus court.
         if (direct?.traversees.some(mur)) direct = null
       }
-      direct ??= traverser(vers, requete.defaultFilter)
+      direct ??= traverser(vers, traverse)
       if (!direct) return null
       const { longueur, points, traversees } = direct
       // Le point où le chemin entre dans la première surface fermée, reculé de 0,3 m vers celui d'avant : hors de la surface.
@@ -574,9 +761,10 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
       return { longueur, fermees: traversees, attaque, ...(arrivee !== undefined && { arrivee }) }
     },
     polygones: () => polygones.filter((p) => !p.surface || !fermees.has(p.surface)).map((p) => p.centre),
+    liens: () => partage.liens,
     liberer() {
       liberer()
-      Raw.destroy(sansMur.raw)
+      for (const trois of Object.values(ALLURES)) for (const filtre of Object.values(trois)) Raw.destroy(filtre.raw)
     },
   }
 }

@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { XIGUAN } from '../partie/xiguan.ts'
 import urlQuartier from './modeles/quartier.glb?url'
 import { creerQuartier, QUARTIER } from './quartier.ts'
-import { avecVoisines, CASES, caseDe, ecrireVues, marqueDuModele, NOMBRE } from './vues.ts'
+import { avecVoisines, CASES, caseDe, ecrireVues, empreinte, marqueDuModele, NOMBRE } from './vues.ts'
 
 const { pas: PAS, finesse: COTE } = CASES
 
@@ -40,7 +40,14 @@ export async function fabriquer() {
     const [cx, cz, couche] = [CASES.debut + CASES.cote * (c % NX) + demi, CASES.debut + CASES.cote * (Math.floor(c / NX) % NZ) + demi, CASES.couches[Math.floor(c / NX / NZ)]!]
     if (XIGUAN.paves.some(({ centre: p, taille: t }) => Math.abs(cx - p[0]) < t[0] / 2 + demi && Math.abs(cz - p[2]) < t[2] / 2 + demi && p[1] + t[1] / 2 > couche.sol[0] && p[1] + t[1] / 2 < couche.sol[1])) cases[c] = new Uint8Array(poses)
   }
+  // Arrêté en route, il reprend où il en était : la case à faire, puis les listes déjà commencées (vues.mjs les garde), pour ce décor-ci seulement.
+  const reprise = `/reprise/${modele}-${empreinte()}`, listes = cases.filter((l) => l !== null)
+  const garde = new Uint8Array(await (await fetch(reprise)).arrayBuffer()), depart = garde.length ? new Uint32Array(garde.buffer, 0, 1)[0]! : 0
+  if (depart) listes.forEach((l, i) => l.set(garde.subarray(4 + i * poses, 4 + (i + 1) * poses)))
   for (const [c, siens] of cases.entries()) {
+    if (c < depart) continue
+    if (c % 50 === 0 && c > depart) await fetch(reprise, { method: 'POST', body: new Blob([new Uint32Array([c]), ...listes as Uint8Array<ArrayBuffer>[]]) })
+    if (c % 50 === 0) console.log(`case ${c} sur ${NOMBRE} : ${prises} points de vue, ${Math.round((performance.now() - debut) / 1000)} s`)
     if (!siens) continue
     const [x0, z0, couche] = [CASES.debut + CASES.cote * (c % NX), CASES.debut + CASES.cote * (Math.floor(c / NX) % NZ), CASES.couches[Math.floor(c / NX / NZ)]!]
     for (const y of couche.yeux) for (let i = 0; i < CASES.cote; i++) for (let j = i % 2; j < CASES.cote; j += PAS) {
@@ -60,6 +67,7 @@ export async function fabriquer() {
             if (r & 0xffff) vus[(r & 0xffff) - 1] = 1
           }
         }
+        if (moteur.getContext().isContextLost()) throw new Error('la carte graphique a lâché : relancer, le calcul reprend à la dernière sauvegarde')
         prises++
         // Ce point compte pour sa case et pour celles qu'il touche à deux mètres et demi près : ce qui ne se voit que par une fente, entre deux points, y est aussi.
         for (const autre of new Set([-2.5, 0, 2.5].flatMap((a) => [-2.5, 0, 2.5].map((b) => caseDe(x + a, y, z + b))))) {
@@ -67,7 +75,6 @@ export async function fabriquer() {
           if (siennes) for (let p = 0; p < poses; p++) siennes[p]! |= vus[p]!
         }
     }
-    if (c % 50 === 0) console.log(`case ${c} sur ${NOMBRE} : ${prises} points de vue, ${Math.round((performance.now() - debut) / 1000)} s`)
     await new Promise((r) => setTimeout(r))
   }
   const octets = ecrireVues(avecVoisines(cases), poses, modele)

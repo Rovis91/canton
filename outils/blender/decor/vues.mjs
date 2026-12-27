@@ -1,15 +1,27 @@
 // Ce qui se voit de chaque endroit du quartier (src/objets/vues.ts), à refaire après fabriquer.py : node outils/blender/decor/vues.mjs
-// Ouvre Chrome sans fenêtre sur la vraie carte graphique, trois quarts d'heure. Écrit src/objets/modeles/vues.bin.
+// Ouvre Chrome sans fenêtre sur la vraie carte graphique, trois quarts d'heure. Écrit src/objets/modeles/vues.bin. Arrêté en route, il reprend à la relance.
 import { spawn } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { createServer } from 'vite'
 
 const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 const serveur = await createServer({ appType: 'custom', configFile: 'vite.objets.config.ts', server: { port: 4187, strictPort: true }, logLevel: 'warn' })
 // Une page vide : le jeu ne démarre pas à côté du calcul.
 serveur.middlewares.use('/vide', (_, reponse) => reponse.setHeader('Content-Type', 'text/html').end('<!doctype html>'))
+// Le calcul en cours, gardé toutes les cinquante cases ; écrit à côté puis renommé, pour n'être jamais lu à moitié.
+let reprise
+serveur.middlewares.use('/reprise', async (demande, reponse) => {
+  reprise = join(tmpdir(), `canton-vues-${basename(demande.url)}.bin`)
+  if (demande.method === 'POST') {
+    const morceaux = []
+    for await (const m of demande) morceaux.push(m)
+    writeFileSync(reprise + '.tmp', Buffer.concat(morceaux))
+    renameSync(reprise + '.tmp', reprise)
+    reponse.end()
+  } else reponse.end(existsSync(reprise) ? readFileSync(reprise) : undefined)
+})
 await serveur.listen()
 const profil = mkdtempSync(join(tmpdir(), 'canton-vues-')), port = 9300 + Math.floor(Math.random() * 500)
 const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profil}`, '--no-first-run', '--no-default-browser-check', '--mute-audio', 'about:blank'], { stdio: 'ignore' })
@@ -51,6 +63,7 @@ try {
   const octets = Buffer.from(result.result.value, 'base64')
   writeFileSync('src/objets/modeles/vues.bin', octets)
   console.log(`vues.bin : ${octets.length} octets`)
+  if (reprise) rmSync(reprise, { force: true })
   echec = 0
   await dire('Browser.close').catch(() => {})
 } catch (e) {

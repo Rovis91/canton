@@ -4,17 +4,17 @@ Mis à jour le 2026-12-27. **Ce fichier ne dit que le présent** : une ligne qui
 
 ## Où on en est
 
-La **V1** est jouable sur `main` : le quartier habillé, trois armes, les grenades, goules, brutes et sprinteuses, barricades, murs et tourelles posés à tout moment, le gong sur la place, quinze vagues et une victoire, la mort vue par les yeux du joueur, les bruits et la musique des haut-parleurs, l'interface gravée. Lancement : `Lancer Canton.cmd`, dans le dossier principal (`MODE_D_EMPLOI.md`).
+La **V1** est jouable sur `main` : le quartier habillé, trois armes, les grenades, goules, brutes, sprinteuses et échafaudeurs, barricades, murs et tourelles posés à tout moment, le gong sur la place, quinze vagues et une victoire, la mort vue par les yeux du joueur, les bruits et la musique des haut-parleurs, l'interface gravée. Lancement : `Lancer Canton.cmd`, dans le dossier principal (`MODE_D_EMPLOI.md`).
 
 Le porteur a joué sur `main` le matin du 2026-12-27. Ses retours y sont, sauf ceux du tableau ; il n'a pas encore rejoué ni écouté depuis (pistolet et panier, fusil et grenades, vagues refaites, douze arrivées, pose en pleine vague, gong, tourelle). Rien n'est publié : la mise en ligne attend son mot.
 
 | En cours | Issue | Qui | Reste à faire |
 |---|---|---|---|
-| Marché couvert : piliers, huit scènes ; mur manquant au bout ouest de l'arcade sud ; crochet du palan hors de la vue d'arrivée ; amarres et fil des haut-parleurs | #85 | `canton-objets-3d` | un seul calcul de lumière pour le tout, puis le voir en jeu |
 | L'eau et le sol changent d'un coup quand on se déplace | — | `canton-objets-3d` | le reflet est refait tous les 14 m (`PAS_REFLET`, `src/objets/quartier.ts`) : fondre l'ancien dans le nouveau |
 | Tourelle refaite | #86 | session mère | son signe à l'écran, s'il ne ressemble plus au modèle |
-| Ajouts choisis par le porteur : échafaudeur, pêcheur au filet, boss, caisses scellées, petits trous | #87 à #91 | session mère | les confier ; le boss en dernier, les petits trous (#91) comptent aussi l'accroupissement, et attendent le prochain calcul de lumière |
-| Murs quasi indestructibles, barricades dix fois plus solides | #66, #70 | `canton-e4-carte` | faits sur `claude/barricades-solides`, à réunir ; le boss s'y ajoutera avec #89 |
+| Échafaudeur | #87 | session mère | sa règle est dans le jeu ; confier son corps et son bruit : c'est encore un bloc, avec la voix d'une goule |
+| Ajouts choisis par le porteur : pêcheur au filet, boss, caisses scellées, petits trous | #88 à #91 | session mère | les confier ; le boss en dernier, les petits trous (#91) attendent le prochain calcul de lumière |
+| Mines : leur modèle | #56 | `canton-objets-3d` | un disque rouge en tient lieu |
 | Difficulté des vagues refaites | #78 | — | la partie du porteur juge ; aucune série de robots sans sa demande |
 | Musique des haut-parleurs en ligne | #82 | le porteur | la source et la licence de l'album ; d'ici là, il joue sur la machine du porteur (`radio/`, ignoré par git) et la version en ligne souffle |
 | Gravure à alléger | — | `canton-objets-3d` | 3,9 % d'images en retard avec, 1,7 % sans ; la couper en image allégée, aucun trait au loin |
@@ -63,6 +63,7 @@ En jeu :
 - Les images en retard tiennent le seuil machine au calme, plus quand elle travaille à côté (`recherche/mesures-objets.md`). Jamais mesuré avec des explosions de grenades, ni sur l'écran du porteur.
 - Poser une pièce en pleine vague fige l'image 0,25 à 0,55 s avec trente ennemis ; une goule serrée contre la pièce peut ressortir de l'autre côté.
 - Enfermé entre quatre murs, ou au milieu d'un passage de 6 m et de moins d'1,2 m de large, le joueur peut faire durer la vague une demi-heure s'il ne reste qu'une goule.
+- Accroupi à l'étage, tout le quartier se dessine (`src/objets/vues.ts`) : rien ne manque à l'écran, l'image peut ralentir.
 - Une tourelle déplacée à chaque coup annoncé contre elle ne prend rien.
 - Pressée, la sprinteuse gagne un peu sur le joueur qui monte un escalier en courant.
 - Les affiches se devinent à peine dans les salles sombres : à reprendre au prochain calcul de lumière.

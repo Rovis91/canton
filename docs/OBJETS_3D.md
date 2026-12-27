@@ -41,6 +41,9 @@
 | Sols de rue | le quai, les rues, la place | avant, après | décrit | De longues dalles de granit, dans le sens de la marche. La crue les a soulevées ; la vase est restée dans les creux. |
 | Sols des maisons | les rez-de-chaussée | avant, après | supposé | Terre cuite chez les familles et les artisans, carreaux de pierre au marché et à la halle. La vase de la crue a séché là où ils manquent. |
 | Planchers et plafonds | les étages | avant | supposé | Des lames sur des troncs à peine équarris. On voit d'en bas quelles pièces ont pris l'eau. |
+| Piliers du marché | le marché couvert | avant, pendant | supposé | Du bois laqué sur des dés de granit : la halle savait que le fleuve monterait. La laque s'arrête où l'eau s'est arrêtée. Le fût fendu, on l'a cerclé et on a rouvert le lendemain. |
+| Crues d'avant | le marché couvert | avant | supposé | Le marché gravait ses crues dans la pierre : l'une à la cheville, l'autre au genou. Celle des bombes a passé deux fois plus haut ; personne n'est revenu graver son trait. |
+| Compte au couteau | la mezzanine du marché, en haut du grand escalier | après | supposé | Un sonneur d'avant a tenu là vingt-trois nuits, une entaille par nuit. Le pilier garde le compte, pas la suite. |
 | Toits crevés | tous les bâtiments | avant, pendant, après | supposé | Des tuiles sur des chevrons. Où le souffle les a soufflées, le jour entre, la pluie aussi : c'est là que ça repousse. |
 | Pièce murée | la rue du canal | après | supposé | Une famille y a ouvert une lampe à braise pour se chauffer. Ses voisins ont bouché porte et fenêtre, puis encore, et peint une lampe barrée au goudron. Personne n'en a plus ouvert. |
 | Maisons closes | le tour du quartier | avant, pendant, après | supposé | Celles où l'on n'entre pas. En partant, les familles ont muré portes et boutiques avec la brique des gravats, malades enfermés compris ; d'autres façades sont soufflées. |
@@ -53,7 +56,7 @@
 | Bateau-logis échoué | le canal | avant, pendant | vu | Des familles vivaient sous ces toits de nattes. Les premiers bateaux sont partis dans le calme, le dernier à la hache ; ceux-là, déjà percés, sont restés dans la vase. |
 | Pile de sacs de jute | l'entrepôt, le restaurant, la mezzanine | avant, après | supposé | Le riz et le sel du négociant, sur des rondins à cause de l'humidité du canal. Les sacs ont été vidés sur place, les premières semaines. |
 | Diable | l'entrepôt | avant | supposé | Il roulait les sacs de la baie jusqu'au fond du magasin. Les porteurs le rangeaient toujours contre ce mur, le soir. |
-| Potence et palan | l'entrepôt, à la baie | avant | supposé | Il montait les sacs du quai à l'étage. Trop haut et trop lourd pour les pillards, qui n'ont eu que le bout de la chaîne. |
+| Potence et palan | l'entrepôt, côté quai | avant | supposé | Il montait les sacs du quai à l'étage. Trop haut et trop lourd pour les pillards, qui n'ont eu que le bout de la chaîne. |
 | Estagnons de pétrole | l'entrepôt | avant, après | supposé | Le pétrole des lampes, livré par deux en caisse et vendu au détail aux gens des bateaux. Tous ont été vidés pour s'éclairer. |
 | Étal carrelé | la halle aux poissons, le marché couvert | avant, pendant | supposé | La faïence se lavait à grande eau après la vente. Le souffle est venu du port : c'est le coin de ce côté qui est arraché. |
 | Billot et couperet | la halle aux poissons, le marché couvert | avant, pendant | supposé | Creusé au milieu par des années de coups. Le poissonnier a planté sa lame et il est parti ; le bois s'est fendu en séchant. |
@@ -152,6 +155,13 @@
 | Ceux qui écoutaient | la place du marché | avant, pendant | supposé | Des bancs de pierre tournés vers le haut-parleur. Le matin des bombes, on y attendait une consigne ; elle est venue trop tard. Les socques sont restées dans la vase. |
 | Bols retournés | la place du marché | après | supposé | Un bol pour chacun de ceux qui ont bu à la pompe. Les familles les ont posés à l'envers, en rangs, une fois l'eau partie. |
 | Clefs | la place du marché | après | supposé | En partant en face, chacun a laissé la sienne au tableau des avis. Ils pensaient revenir. |
+| Bannière et soupe | le marché couvert | pendant | supposé | La toile promettait la récolte. Dessous, pendant les deux ans de guerre, on servait de la soupe claire. La grande balance n'avait plus rien à peser. |
+| Jarre brisée | le marché couvert | après | supposé | L'eau à boire des porteurs, la même pour tous. Avant de passer en face, les familles l'ont cassée exprès, pour que plus personne n'y boive. |
+| Paniers hissés | le marché couvert | pendant | supposé | Quand l'eau est montée, des marchands ont mis leur marchandise au sec sous le plafond. Ils ne sont pas revenus ; les fonds ont cédé bien après. |
+| Lampes de la centrale | le marché couvert | avant | supposé | Toute la salle était branchée sur la centrale, morte le matin des bombes. Le cuivre des fils a été volé ; les abat-jour, eux, ne valaient rien. |
+| Pas vers l'eau | le marché couvert | après | supposé | Après la crue, ceux qui restaient sont sortis chercher à boire. Ils allaient pieds nus à la pompe de la place ; un petit trottait entre deux grands. |
+| Verrière tombée | le marché couvert | pendant, après | supposé | Le souffle a fait tomber le châssis d'une pièce. Le jour et la pluie entrent par le trou : des fougères dans ses cases, un jardin sans personne. |
+| Chaise du petit | le marché couvert | avant | supposé | Une marchande de la mezzanine gardait son enfant près d'elle. Elle a eu le temps de l'emporter : la barre est relevée. |
 | Panier marqué d'orange | le quai, au pied du mât | après | supposé | Les tiens l'envoient d'en face avec ta commande ; il descend du mât au bout de sa corde. Le chiffon orange se voit de loin. |
 | Cloison fine | l'auberge, les ateliers | pendant | supposé | Quelqu'un s'est caché là, les premiers jours, et a fermé l'ouverture avec ce qu'il avait : des planches et des nattes. Assez pour ne pas être vu, pas pour arrêter un corps. |
 | Palissade | la halle aux poissons, les logements | après | supposé | Dressée la première année par les familles restées, avec un vantail, des planches de bateau et une tôle. Elle a tenu tant qu'il y avait quelqu'un derrière. |

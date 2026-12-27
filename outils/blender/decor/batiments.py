@@ -607,11 +607,72 @@ def palier(d):
 def poutre_bois(d):
     """Quatre mètres de poutre maîtresse, 0,24 × 0,34, sous un toit : un tronc équarri."""
     o = Objet('poutre-bois', d, 0.6)
-    Rep(o, mat='bois', teinte='brun', usure=0.6).bloc(-2, 2, 0, 0.34, -0.12, 0.12, 0.03, 'frb', pas=1.4)
+    Rep(o, mat='bois', teinte='brun', usure=0.6).bloc(-2.03, 2.03, 0, 0.34, -0.12, 0.12, 0.03, 'frb', pas=1.4)      # ses bouts cassés entrent dans la poutre voisine
     return o
 
 
-OBJETS.update({'palier-B': palier, 'poutre-bois': poutre_bois})
+def pilier_marche(nom, H, repare=False, signe=None):
+    """Un pilier du marché, sous une poutre maîtresse (hauteur H) : un fût de bois laqué, écaillé, sur un dé de granit pour les crues, un corbeau
+    sculpté de chaque côté en tête. La laque a gardé la ligne de la crue. repare : un fût fendu, cerclé de fer, une planche clouée en attelle.
+    signe : 'crues', deux traits d'anciennes crues gravés dans le granit, face à +z ; 'entailles', le compte d'un sonneur au couteau."""
+    def f(d):
+        o = Objet(nom, d, 0.6)
+        b = Rep(o, mat='bois', teinte='laque', usure=0.72, mousse=0.25)
+        n = b.avec(teinte='brun', usure=0.6)
+        bas = 0.0
+        if H > 3.5:
+            g = b.avec(mat='dalle', teinte='brut', mousse=0.4)
+            g.bloc(-0.25, 0.25, 0, 0.12, -0.25, 0.25, 0.02, 'frgdh')
+            if signe == 'crues':                             # un dé haut et droit, pour porter les deux traits, à 25 et 50 cm
+                g.tour([(0.215, 0.12), (0.215, 0.62), (0.19, 0.66), (0, 0.66)], 16)
+                for y, l in ((0.25, 0.25), (0.50, 0.21)):
+                    q = g.place(0, y, 0, ry=-180 * l)
+                    q.avec(teinte='charbon', ton=0.08, usure=0.1, mousse=0.0).tour([(0.2155, -0.012), (0.2180, 0.0), (0.2155, 0.012)], 8, l)      # le creux, sombre
+                    q.avec(teinte='peinture', ton=0.55, usure=0.0, mousse=0.0).tour([(0.2155, -0.026), (0.2185, -0.012)], 8, l)      # sa lèvre, usée claire
+                bas = 0.66
+            else:
+                g.tour([(0.225, 0.12), (0.245, 0.20), (0.245, 0.32), (0.205, 0.42), (0, 0.42)], 14)
+                bas = 0.42
+        eau = 1.1 if H > 3.5 else bas                       # sous la ligne de la crue, le bois est nu et gris
+        debut = len(o.tris)
+        if eau > bas:
+            b.avec(teinte='pourri', usure=0.6, mousse=0.35).tube([(0, bas, 0), (0, eau, 0)], [0.168, 0.170], 12)
+        b.tube([(0, eau, 0), (0, H - 0.16, 0)], [0.170, 0.162], 12)
+        o.tris[debut:] = [(ch, pts, [(v, u) for u, v in uvs], *suite) for ch, pts, uvs, *suite in o.tris[debut:]]      # le fil du bois monte
+        n.bloc(-0.21, 0.21, H - 0.16, H, -0.21, 0.21, 0.015, 'frgdb')
+        for s in (-1, 1):                                    # les corbeaux, sous la poutre, le long de x
+            c = [(0.14, -0.62), (0.22, -0.50), (0.27, -0.30), (0.42, -0.22), (0.50, -0.09), (0.66, -0.07), (0.66, 0.0), (0.14, 0.0)]
+            for w in (1, -1):
+                q = [(s * u, H + y, 0.045 * w) for u, y in c]
+                for i in range(len(q) - 2):                  # en éventail depuis l'angle du haut : le contour est creux
+                    t = [q[-1], q[i], q[i + 1]]
+                    n.poly(t if s * w > 0 else t[::-1])
+            for (u, y), (v, z) in zip(c[:5], c[1:6]):
+                p = [(s * u, H + y, 0.045), (s * u, H + y, -0.045), (s * v, H + z, -0.045), (s * v, H + z, 0.045)]
+                n.poly(p if s > 0 else p[::-1])
+        fer = b.avec(mat='rouille', teinte='brut', usure=0.6)
+        if repare:
+            for y in (1.62, 2.55):
+                fer.tour([(0.170, y), (0.182, y + 0.004), (0.182, y + 0.056), (0.170, y + 0.06)], 12)
+                fer.boite(-0.03, 0.03, y - 0.005, y + 0.065, 0.17, 0.215, 'frgdhb')
+            n.avec(teinte='pourri', ton=0.62).place(0, 0, 0, ry=70).boite(-0.07, 0.07, 1.45, 2.80, 0.162, 0.192, 'fgdhb', long='y')
+        elif H > 3.5:                                        # les clous où pendaient les balances, un bout de fil de fer
+            for a, y in ((20, 1.92), (200, 1.86), (65, 2.10)):
+                fer.place(0, y, 0, ry=a).tube([(0, 0, 0.15), (0, 0.01, 0.23)], 0.007, 5)
+            fer.place(0, 1.92, 0, ry=20).tube([(0, 0, 0.22), (0.01, -0.10, 0.20), (-0.01, -0.27, 0.205), (0.02, -0.33, 0.21)], 0.004, 3)
+        if signe == 'entailles':                             # par cinq, à hauteur de main, du côté où l'on arrive de l'escalier
+            t = b.avec(teinte='sciage', usure=0.1, mousse=0.0, ton=0.70)
+            for k in range(23):
+                j, i = divmod(k, 5)
+                q = t.place(0, 1.62 - 0.085 * j, 0, ry=-24 + 8.5 * i + 3 * (bruit('ent', k) - 0.5), rz=8 * (bruit('enr', k) - 0.5))
+                q.boite(-0.0035, 0.0035, -0.028, 0.028, 0.160, 0.1665, 'f') if i < 4 else t.place(0, 1.62 - 0.085 * j, 0, ry=-11).boite(-0.050, 0.050, -0.0035, 0.0035, 0.150, 0.1670, 'f')
+        o.volume((0, H / 2, 0), (0.36, H, 0.36))
+        return o
+    return f
+
+
+OBJETS.update({'palier-B': palier, 'poutre-bois': poutre_bois, 'pilier-marche-a': pilier_marche('pilier-marche-a', 3.82), 'pilier-marche-b': pilier_marche('pilier-marche-b', 3.82, True), 'pilier-crues': pilier_marche('pilier-crues', 3.82, signe='crues'),
+                 'pilier-mezzanine': pilier_marche('pilier-mezzanine', 3.04), 'pilier-entailles': pilier_marche('pilier-entailles', 3.04, signe='entailles')})
 
 fiche = lambda nom, modeles, lieu, temps, source, pourquoi: dict(nom=nom, modeles=modeles, lieu=lieu, temps=temps, pourquoi=pourquoi, source=source)
 _m = lambda s: [n for n in OBJETS if n.startswith(s)]
@@ -629,6 +690,9 @@ FICHES = [
     fiche('Sols de rue', ['rue-a', 'rue-b', 'rue-debut', 'rue-fin', 'rue-seule'], 'le quai, les rues, la place', 'avant, après', 'décrit', "De longues dalles de granit, dans le sens de la marche. La crue les a soulevées ; la vase est restée dans les creux."),
     fiche('Sols des maisons', ['sol-terre-a', 'sol-terre-b', 'sol-carreau-a', 'sol-carreau-b'], 'les rez-de-chaussée', 'avant, après', 'supposé', "Terre cuite chez les familles et les artisans, carreaux de pierre au marché et à la halle. La vase de la crue a séché là où ils manquent."),
     fiche('Planchers et plafonds', ['plancher-a', 'plancher-b', 'poutre-bois'], 'les étages', 'avant', 'supposé', "Des lames sur des troncs à peine équarris. On voit d'en bas quelles pièces ont pris l'eau."),
+    fiche('Piliers du marché', ['pilier-marche-a', 'pilier-marche-b', 'pilier-mezzanine'], 'le marché couvert', 'avant, pendant', 'supposé', "Du bois laqué sur des dés de granit : la halle savait que le fleuve monterait. La laque s'arrête où l'eau s'est arrêtée. Le fût fendu, on l'a cerclé et on a rouvert le lendemain."),
+    fiche("Crues d'avant", ['pilier-crues'], 'le marché couvert', 'avant', 'supposé', "Le marché gravait ses crues dans la pierre : l'une à la cheville, l'autre au genou. Celle des bombes a passé deux fois plus haut ; personne n'est revenu graver son trait."),
+    fiche('Compte au couteau', ['pilier-entailles'], 'la mezzanine du marché, en haut du grand escalier', 'après', 'supposé', "Un sonneur d'avant a tenu là vingt-trois nuits, une entaille par nuit. Le pilier garde le compte, pas la suite."),
     fiche('Toits crevés', ['toit-creve', 'toit', 'toit-latte', 'terrasse'], 'tous les bâtiments', 'avant, pendant, après', 'supposé', "Des tuiles sur des chevrons. Où le souffle les a soufflées, le jour entre, la pluie aussi : c'est là que ça repousse."),
     fiche('Pièce murée', ['maison-scellee'], 'la rue du canal', 'après', 'supposé', "Une famille y a ouvert une lampe à braise pour se chauffer. Ses voisins ont bouché porte et fenêtre, puis encore, et peint une lampe barrée au goudron. Personne n'en a plus ouvert."),
     fiche('Maisons closes', [m for m in _m('maison-') if m != 'maison-scellee'], 'le tour du quartier', 'avant, pendant, après', 'supposé', "Celles où l'on n'entre pas. En partant, les familles ont muré portes et boutiques avec la brique des gravats, malades enfermés compris ; d'autres façades sont soufflées."),

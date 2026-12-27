@@ -149,11 +149,13 @@ test.for(LES_TYPES)('C15, %s : il avance à la vitesse du code', async (type) =>
   partie.liberer()
 })
 
-test('C15, S16 : la goule et la brute vont moins vite que la marche du joueur ; la sprinteuse, plus vite que sa marche et moins vite que sa course, même pressée parmi les derniers', () => {
-  for (const type of LES_TYPES.filter((t) => t !== 'sprinteuse')) expect(TYPES[type].vitesse, type).toBeLessThan(DEPLACEMENT.marche)
-  expect(TYPES.sprinteuse.vitesse).toBeGreaterThan(DEPLACEMENT.marche)
-  expect(TYPES.sprinteuse.vitesse).toBeLessThan(7.3) // S16
-  expect(TYPES.sprinteuse.vitesse * HATE).toBeLessThan(DEPLACEMENT.sprint)
+test('C15, S16 : la goule et la brute vont moins vite que la marche du joueur ; la sprinteuse et l’échafaudeur, plus vite que sa marche et moins vite que sa course, même pressés parmi les derniers', () => {
+  for (const type of ['goule', 'brute'] as const) expect(TYPES[type].vitesse, type).toBeLessThan(DEPLACEMENT.marche)
+  for (const type of ['sprinteuse', 'echafaudeur'] as const) {
+    expect(TYPES[type].vitesse, type).toBeGreaterThan(DEPLACEMENT.marche)
+    expect(TYPES[type].vitesse, type).toBeLessThan(7.3) // S16
+    expect(TYPES[type].vitesse * HATE, type).toBeLessThan(DEPLACEMENT.sprint)
+  }
 })
 
 test('C15 : la brute est plus lente et plus résistante que la goule ; les tailles sont celles de la spec', () => {
@@ -163,7 +165,7 @@ test('C15 : la brute est plus lente et plus résistante que la goule ; les taill
   expect([TYPES.goule.rayon, TYPES.brute.rayon]).toEqual([0.4, 0.7])
 })
 
-test.for([...LES_TYPES.map((type) => [type, type === 'sprinteuse' ? 'court' : 'marche'] as const)])('%s : un joueur qui %s en ligne droite devant lui le distance sans recevoir de coup', async ([type, comment]) => {
+test.for([...LES_TYPES.map((type) => [type, type === 'sprinteuse' || type === 'echafaudeur' ? 'court' : 'marche'] as const)])('%s : un joueur qui %s en ligne droite devant lui le distance sans recevoir de coup', async ([type, comment]) => {
   // L'ennemi part derrière lui, juste hors de portée de signal.
   const partie = await creerPartie({ depart: { x: -8, z: -2 }, ennemis: [{ type, x: -8.5 - signalA(type), z: -2 }] })
   avancer(partie, 1)
@@ -626,7 +628,7 @@ test('C19 : au sol sous le pont, le joueur n’est pas barré par une goule qui 
   }
   expect(auPlusPres).toBeLessThan(contact('goule')) // il est passé sous elle
   expect(auSol(partie.etat.ennemis[0]!, depart)).toBeGreaterThan(0.5) // et elle marchait
-  expect(partie.etat.ennemis[0]!.pieds).toBeCloseTo(ETAGE, 1)
+  expect(partie.etat.ennemis[0]!.pieds).toBeGreaterThan(ETAGE - 0.1) // elle s'apprête à sauter vers lui
   partie.liberer()
 })
 

@@ -129,29 +129,60 @@ def lisser(px, rayon=2, seuil=9 / 255):
     return somme / poids[..., None]
 
 
-def cuire(scene, ob, mats, taille, chemin, uv='UVLumiere', qualite=None, marge=2, lisse=False, papiers=None):
+def couvrir(tris, large, haut):
+    """Les points de l'image dont le milieu est dans un des triangles. tris : n × 3 × 2, en points."""
+    plein = np.zeros((haut, large), bool)
+    for t in np.asarray(tris, np.float64):
+        (a, b), (c, d) = t[1] - t[0], t[2] - t[0]
+        det = a * d - b * c
+        if abs(det) < 1e-9:
+            continue
+        x0, y0 = np.maximum(np.ceil(t.min(0) - 0.5), 0).astype(int)
+        x1, y1 = np.floor(t.max(0) - 0.5).astype(int) + 1
+        if x1 > x0 and y1 > y0:
+            x, y = np.arange(x0, x1) + 0.5 - t[0, 0], np.arange(y0, y1)[:, None] + 0.5 - t[0, 1]
+            u, v = (x * d - y * c) / det, (y * a - x * b) / det
+            plein[y0:y1, x0:x1] |= ((u >= -1e-6) & (v >= -1e-6) & (u + v <= 1 + 1e-6))[:plein[y0:y1].shape[0], :plein[:, x0:x1].shape[1]]
+    return plein
+
+
+def border(tout, plein):
+    """Le point qui borde chaque pan prend la lumière de ce pan : le jeu le lit à moitié au ras du bord. Blender y laissait parfois celle du pan d'à
+    côté dans l'image, en plein jour, d'où un trait clair à la jonction des murs."""
+    haut = len(tout)
+    for r in range(0, haut, 512):
+        rangs = np.arange(r - 1, min(r + 512, haut) + 1) % haut
+        la = plein[rangs]
+        px = np.where(la[..., None], tout[rangs], 0).astype(np.float32)
+        voisins = [(dy, dx) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx]
+        somme, compte = sum(np.roll(px, v, (0, 1)) for v in voisins), sum(np.roll(la, v, (0, 1)).astype(np.float32) for v in voisins)
+        bord = (~la & (compte > 0))[1:-1]
+        tout[r:r + 512][bord] = somme[1:-1][bord] / compte[1:-1][bord][:, None]
+
+
+def cuire(scene, ob, mats, taille, chemin, uv='UVLumiere', qualite=None, marge=2, lisse=False, a_la_bande=None, plein=None):
     """Cuit la lumière reçue par `ob`, rebonds compris, sans la couleur des matières. mats : (rang de matière, rang de teinte) par face.
-    taille : côté de l'image, ou (large, haut). papiers : (objet, mats) de ce qui est collé ou peint sur un mur ; il reçoit la lumière sans faire
-    d'ombre, sinon le mur noircirait autour de chaque lettre."""
+    taille : côté de l'image, ou (large, haut). a_la_bande(y0, y1), à la place de `ob` et `mats`, monte les [(objet, mats)] qui ont une place entre
+    ces deux rangs de l'image, et range ceux de la bande d'avant. Le premier porte ombre ; les suivants, ce qui est collé ou peint sur un mur, non :
+    le mur noircirait autour de chaque lettre. plein : les points qui portent une face (`couvrir`), pour refaire les bordures."""
     large, haut = taille if isinstance(taille, tuple) else (taille, taille)
     # Bande par bande : d'un seul tenant, l'image du quartier demande plus de 6 Go. Chaque bande déborde un peu sur ses voisines, sans couture.
     bandes, bord = (haut // 200, 24) if haut > 2048 else (1, 0)
     tout = np.empty((haut, large, 3), np.float16)
     noms = list(RANGS)
-    if papiers:                                              # avant le tour des murs, pas après
-        papiers[0].visible_diffuse = papiers[0].visible_shadow = False
-    lots = []
-    for o, m in [(ob, mats)] + ([papiers] if papiers else []):
-        paires, rang = np.unique(m, axis=0, return_inverse=True)
-        plan = np.empty(len(o.data.loops) * 2, np.float32)
-        o.data.uv_layers[uv].data.foreach_get('uv', plan)
-        lots.append((o, paires, rang.ravel().astype(np.int32), plan))
     for q in range(bandes):
         y0, y1 = haut * q // bandes, haut * (q + 1) // bandes
         garde = '%s.%d-%d.npy' % (chemin[:-5], large, q)     # `--reprendre` : après un arrêt, sur les mêmes modèles et les mêmes poses seulement
         if '--reprendre' in ARGS and os.path.exists(garde):
             tout[y0:y1] = np.load(garde)
             continue
+        lots = []
+        for o, m in a_la_bande(y0 - bord, y1 + bord) if a_la_bande else [(ob, mats)]:
+            o.visible_diffuse = o.visible_shadow = not lots  # avant le tour des murs, pas après
+            paires, rang = np.unique(m, axis=0, return_inverse=True)
+            plan = np.empty(len(o.data.loops) * 2, np.float32)
+            o.data.uv_layers[uv].data.foreach_get('uv', plan)
+            lots.append((o, paires, rang.ravel().astype(np.int32), plan))
         image = bpy.data.images.new('bande', large, y1 - y0 + 2 * bord, alpha=False, float_buffer=True)
         px = np.zeros(large * image.size[1] * 4, np.float32)
         for _ in eclairages(scene):
@@ -164,7 +195,6 @@ def cuire(scene, ob, mats, taille, chemin, uv='UVLumiere', qualite=None, marge=2
                 la = plan.copy()
                 la[1::2] = (la[1::2] * haut - y0 + bord) / image.size[1]
                 o.data.uv_layers[uv].data.foreach_set('uv', la)
-                o.visible_diffuse = o.visible_shadow = k == 0
                 bpy.ops.object.select_all(action='DESELECT')
                 o.select_set(True)
                 bpy.context.view_layer.objects.active = o
@@ -184,6 +214,8 @@ def cuire(scene, ob, mats, taille, chemin, uv='UVLumiere', qualite=None, marge=2
             bpy.data.materials.remove(m)
         bpy.data.images.remove(image)
         print('bande %d sur %d (%.0f s)' % (q + 1, bandes, time.time() - T0), flush=True)
+    if plein is not None:
+        border(tout, plein)
     px = np.ones((haut, large, 4), np.float32)
     for r in range(0, haut, 512):                            # par tranches, avec les deux rangs voisins que `lisser` regarde
         if lisse:

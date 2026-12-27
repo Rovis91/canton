@@ -11,6 +11,8 @@ export interface Vague {
   brutes: number
   /** Parmi ses goules, celles qui sont des sprinteuses, réparties d'un bout à l'autre ; aucune si rien n'est dit. */
   sprinteuses?: number
+  /** De même, celles qui sont des échafaudeurs. */
+  echafaudeurs?: number
   /** Les entrées par où elle arrive : leur rang dans celles du décor (dans l'arène, 0 pour E1, jusqu'à 4 pour E5). */
   entrees: number[]
   /** Secondes entre deux apparitions. */
@@ -68,11 +70,12 @@ const [RUE, OUEST, SUD, HALLE, MEZZANINE] = [0, 1, 2, 3, 4]
 // - l'argent de départ paie une barricade, et une goule seule la casse en quinze coups en B (vingt en A, dix en C), soit
 //   14 s en B, 19 s en A, 9 s en C : elle contourne plus souvent qu'elle ne casse. Une brute la casse en six coups en
 //   B (5 s) : la barricade du pont, au détour de 60 m, tombe encore (retour du porteur à la livraison de E2, DECISIONS.md) ;
-// - une sprinteuse frappe et rapporte comme une goule, à qui elle prend la place, avec moins de vie : une balle de pistolet en A et en B, deux en C.
+// - une sprinteuse et un échafaudeur frappent et rapportent comme une goule, à qui ils prennent la place, avec moins de vie : une balle
+//   de pistolet en A et en B, deux en C.
 export const DIFFICULTES = {
   A: {
     nom: 'clément',
-    ennemis: { goule: { vie: 25, degats: 8, gain: 12 }, brute: { vie: 120, degats: 20, gain: 40 }, sprinteuse: { vie: 15, degats: 8, gain: 12 } },
+    ennemis: { goule: { vie: 25, degats: 8, gain: 12 }, brute: { vie: 120, degats: 20, gain: 40 }, sprinteuse: { vie: 15, degats: 8, gain: 12 }, echafaudeur: { vie: 15, degats: 8, gain: 12 } },
     vagues: [
       vague(6, 0, [OUEST], 2),
       vague(9, 0, [OUEST, SUD], 1.8),
@@ -98,7 +101,7 @@ export const DIFFICULTES = {
   },
   B: {
     nom: 'tendu',
-    ennemis: { goule: { vie: 30, degats: 12, gain: 10 }, brute: { vie: 150, degats: 30, gain: 30 }, sprinteuse: { vie: 15, degats: 12, gain: 10 } },
+    ennemis: { goule: { vie: 30, degats: 12, gain: 10 }, brute: { vie: 150, degats: 30, gain: 30 }, sprinteuse: { vie: 15, degats: 12, gain: 10 }, echafaudeur: { vie: 15, degats: 12, gain: 10 } },
     vagues: [
       vague(8, 0, [OUEST], 1.8),
       vague(12, 0, [OUEST, SUD], 1.5),
@@ -124,7 +127,7 @@ export const DIFFICULTES = {
   },
   C: {
     nom: 'rude',
-    ennemis: { goule: { vie: 35, degats: 15, gain: 8 }, brute: { vie: 180, degats: 35, gain: 25 }, sprinteuse: { vie: 20, degats: 15, gain: 8 } },
+    ennemis: { goule: { vie: 35, degats: 15, gain: 8 }, brute: { vie: 180, degats: 35, gain: 25 }, sprinteuse: { vie: 20, degats: 15, gain: 8 }, echafaudeur: { vie: 20, degats: 15, gain: 8 } },
     vagues: [
       vague(10, 0, [OUEST, SUD], 1.5),
       vague(15, 0, [OUEST, SUD, RUE], 1.3),
@@ -157,12 +160,18 @@ export type NomDifficulte = keyof typeof DIFFICULTES
  * avec ses points de vie et le rang de son entrée. Passé la dernière vague écrite, elle revient, plus nombreuse et plus résistante.
  */
 export function composerVague(difficulte: Difficulte, numero: number) {
-  const { goules, brutes, sprinteuses = 0, entrees, cadence } = difficulte.vagues[Math.min(numero, difficulte.vagues.length) - 1]!
+  const { goules, brutes, sprinteuses = 0, echafaudeurs = 0, entrees, cadence } = difficulte.vagues[Math.min(numero, difficulte.vagues.length) - 1]!
   const plus = difficulte.facteur ** Math.max(0, numero - difficulte.vagues.length)
   const nombre = Math.round(goules * plus)
-  const vives = Math.round(sprinteuses * plus)
-  const rang = (i: number) => Math.floor((i * vives) / nombre)
-  const types = [...Array.from({ length: nombre }, (_, i): TypeEnnemi => (rang(i + 1) > rang(i) ? 'sprinteuse' : 'goule')), ...Array<TypeEnnemi>(Math.round(brutes * plus)).fill('brute')]
+  // Réparties d'un bout à l'autre : les sprinteuses parmi toutes, puis les échafaudeurs parmi les goules qui restent.
+  const remplacer = (types: TypeEnnemi[], type: TypeEnnemi, combien: number) => {
+    const total = types.filter((t) => t === 'goule').length
+    const rang = (i: number) => Math.floor((i * Math.min(combien, total)) / total)
+    let i = 0
+    return types.map((t) => (t === 'goule' && rang(++i) > rang(i - 1) ? type : t))
+  }
+  const communes = remplacer(Array<TypeEnnemi>(nombre).fill('goule'), 'sprinteuse', Math.round(sprinteuses * plus))
+  const types = [...remplacer(communes, 'echafaudeur', Math.round(echafaudeurs * plus)), ...Array<TypeEnnemi>(Math.round(brutes * plus)).fill('brute')]
   return {
     cadence,
     entrees,
@@ -183,6 +192,6 @@ export function ballesPourLaVague(difficulte: Difficulte, numero: number) {
 
 /** Le même préréglage, dont les coups ne retirent rien : pour la mesure, où le robot ne reçoit pas de dégât, et les essais où le joueur doit tenir. */
 export function sansDegat(difficulte: Difficulte): Difficulte {
-  const { goule, brute, sprinteuse } = difficulte.ennemis
-  return { ...difficulte, ennemis: { goule: { ...goule, degats: 0 }, brute: { ...brute, degats: 0 }, sprinteuse: { ...sprinteuse, degats: 0 } } }
+  const { goule, brute, sprinteuse, echafaudeur } = difficulte.ennemis
+  return { ...difficulte, ennemis: { goule: { ...goule, degats: 0 }, brute: { ...brute, degats: 0 }, sprinteuse: { ...sprinteuse, degats: 0 }, echafaudeur: { ...echafaudeur, degats: 0 } } }
 }
