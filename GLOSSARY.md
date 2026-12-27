@@ -172,6 +172,14 @@ _Éviter_ : boule blindée, tank, boss, démolisseur (nom du plan), élite (un e
 **Sprinteuse** : la goule la plus rapide, qu'on ne sème qu'en courant.
 _Éviter_ : sprinter, coureuse
 
+**Échafaudeur** : la goule qui grimpe aux murs, petite et fragile (pas encore dans le jeu).
+
+**Pêcheur au filet** : la goule qui reste à distance et lance un filet qui ralentit (pas encore dans le jeu).
+
+**Boss** : l'ennemi unique de la dernière vague, le soldat aux braises (pas encore dans le jeu).
+
+**Caisse scellée** : une caisse de l'armée, à l'étage, qu'on ouvre une fois pour son contenu (pas encore dans le jeu).
+
 **Horde** : les ennemis en jeu au même moment.
 _Éviter_ : foule
 
@@ -188,7 +196,7 @@ _Éviter_ : abri, planque
 
 **Allonge** : ce qu'un ennemi au plus près ajoute à sa portée. Jamais à travers un mur.
 
-**Détour ou destruction** : la règle d'un ennemi devant une construction debout : il compare le temps du détour au temps de la casser, et prend le plus court. La brute fait exception : elle va tout droit.
+**Détour ou destruction** : la règle d'un ennemi devant une construction debout : il compare le temps du détour au temps de la casser, et prend le plus court. La brute fait exception : elle va tout droit. Un mur ne cède vraiment qu'à elle et au boss.
 
 **Percée** : le plus court trajet d'un ennemi vers le joueur à travers les constructions debout, qu'il doit casser.
 

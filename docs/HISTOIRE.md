@@ -51,6 +51,8 @@ D'après Don Carson, [« Environmental Storytelling »](https://www.gamedevelope
 | Murs | Un kit dans le panier : deux panneaux de planches et de quoi les remplir de terre et de gravats. C'est l'épaisseur qui arrête les balles, et les rayons |
 | Tourelles | Un kit dans le panier : la vigie, de vieilles machines d'avant montées sur une charpente de bambou, qu'une braise fait tourner. On ne sait plus les fabriquer, alors on les fait tenir avec ce qui pousse encore. Elle compte la radiation : les goules la portent en elles, toi non, donc elle ne te vise pas. Elle claque et elle tire : les goules s'en prennent à elle. Peu de braises, donc peu de vigies |
 | Objets cassables, bidons | Les caisses du quai ; le carburant de l'armée (règle 9) ; palissades et cloisons fines : les fermetures de fortune des premières années |
+| Caisses scellées aux étages (pas encore dans le jeu) | Les réserves que les soldats ont laissées dans leurs postes de repli. Des mines les gardaient : les pillards n'ont pas osé. C'est aussi de là que viennent les mines |
+| Petits trous (pas encore dans le jeu) | Deux sortes. Les passages de contrebande : sous le rationnement, le riz et le pétrole passaient du quai aux maisons sans croiser le poste, par des briques retirées au bas des murs. Et des murs à moitié tombés, du côté du port, sous lesquels on se glisse. Tu y passes accroupi ; l'échafaudeur y file, la sprinteuse s'y glisse, les autres font le tour |
 | Munitions lâchées ; jamais une apparition sous tes yeux | Sans raison : des règles de confort, à laisser sans histoire |
 | D'où viennent les ennemis | De la ville, par les rues, attirés par ton bruit |
 | Pénombre | Des intérieurs que leurs fenêtres éclairent (cahier § 5) : la centrale est morte le matin des bombes, tout ce qui tenait à elle s'est éteint. Seules quelques lampes à braise éclairent encore, là où l'État en avait posé. L'ombre cache les goules, pas toi |
@@ -67,6 +69,9 @@ Un ennemi de plus doit d'abord trouver son métier dans le quartier.
 | Goule de base | Les gens du marché | Le tablier, des plaques au visage et aux avant-bras ; raide, lente, la plus nombreuse |
 | Sprinteuse | Une coursière | Des plaques aux bras et au cou, des jambes épargnées ; maigre, penchée, rapide |
 | Brute | Un porteur du quai | Corde à la taille, gilet, plaques épaisses sur l'épaule qui portait ; elle encaisse et pousse ce qui barre |
+| Échafaudeur (pas encore dans le jeu) | Un monteur d'échafaudages de bambou ; celui de la rue du canal n'a jamais été fini | Un adulte sec et voûté, à quatre pattes, à hauteur de taille ; pieds nus, des liens de bambou à la ceinture, les plaques aux mains et aux avant-bras. Il grimpe où il travaillait, sur les façades, et entre par les fenêtres |
+| Pêcheur au filet (pas encore dans le jeu) | Un homme du quartier, qui pêchait du bord du quai ; pas un homme des bateaux | Un filet rond à petits plombs, gris et rapiécé, porté sur l'épaule ; les plaques au dos et aux bras. Il reste à distance et répète son geste : le filet s'ouvre en tournant |
+| Le soldat aux braises, le boss (pas encore dans le jeu) | Un soldat du poste du quai. Quand l'armée est partie, il portait ses braises, dans une armure de plomb faite pour ça ; il n'est jamais arrivé. Celles qu'il a perdues en route sont passées en face | Une silhouette énorme : des plaques de plomb cousues sur de la toile, qui tombent une à une ; dessous, un homme très irradié. Il cherche encore ses braises : il va aux vigies, qui en portent une, et elles le visent avant les autres. Le coffre ouvert et vide du quai l'annonce |
 
 Un chiffon orange à chacune : les leurs le leur ont noué, trempé dans l'antirouille du quai, avant de les laisser aller. À savoir sans le montrer : elles ne vieillissent presque plus, et rien ne se transmet. Les vêtements : `EPOQUE.md`, § 4.
 
@@ -76,7 +81,7 @@ Un chiffon orange à chacune : les leurs le leur ont noué, trempé dans l'antir
 
 - **Avant** : un quartier de commerce. Les bateaux livrent le quai, les porteurs approvisionnent la halle, les clients arrivent par la place, les familles vivent au-dessus des boutiques, l'auberge loge les voyageurs. L'État est fier de l'atome ; dans le quartier, on n'en voit que ce qu'il a posé : deux lampes à la halle aux poissons, deux à l'entrepôt, l'horloge et la radio du marché couvert, qui fait parler les haut-parleurs, la balise du canal, puis, la guerre venue, celle du poste. Chez les gens, la lampe à pétrole.
 - **Pendant** : deux ans de guerre au loin, avec un rationnement, des émeutes, et un poste de l'armée sur le quai pour tenir la population. On ne quitte plus le quartier sans son accord, et la file s'allonge devant ses barbelés. Un matin de marché, les bombes. Le souffle, venu du port en aval, la fuite bloquée au poste, puis la crue et la vase.
-- **Après** : tout ce qui s'ouvre est pillé. L'armée part avec les braises de son poste ; quelques-unes, perdues en route, ont fini en face. Le premier hiver, une famille descelle une lampe de la halle aux poissons pour se chauffer, et l'ouvre ; ses voisins murent la pièce. Les pillards avaient laissé celles-là, scellées trop profond dans la brique ; depuis, personne n'en a plus ouvert. Des gens changent ; les leurs leur nouent un chiffon orange, les enferment, puis les laissent aller. On condamne la pompe et on passe en face. Ensuite, quarante ans de pluie et de racines, et de loin en loin un sonneur.
+- **Après** : tout ce qui s'ouvre est pillé. L'eau a noyé le poste du quai : quelque temps, ses soldats se replient à l'étage, aux logements, à l'auberge et sur le toit de l'entrepôt, et minent l'accès de leurs réserves. Puis l'armée part avec les braises de son poste ; quelques-unes, perdues en route, ont fini en face. Le premier hiver, une famille descelle une lampe de la halle aux poissons pour se chauffer, et l'ouvre ; ses voisins murent la pièce. Les pillards avaient laissé celles-là, scellées trop profond dans la brique ; depuis, personne n'en a plus ouvert. Des gens changent ; les leurs leur nouent un chiffon orange, les enferment, puis les laissent aller. On condamne la pompe et on passe en face. Ensuite, quarante ans de pluie et de racines, et de loin en loin un sonneur.
 
 **Dix règles pour tout décor.** Le code les cite par leur numéro.
 
@@ -86,7 +91,7 @@ Un chiffon orange à chacune : les leurs le leur ont noué, trempé dans l'antir
 4. **La radiation ne se voit jamais** : ni lueur, ni flaque, ni fumée, ni fût qui fuit. Seule une lampe éclaire, parce qu'elle a été faite pour ça : jaune pâle, faible, fixe. Le poison se signale par un dessin peint, sans mot : un bol barré, sur la ligne de crue et sur chaque point d'eau.
 5. **Aucun signe de vie dans le quartier.** Une lampe à braise n'en est pas un : poussière et toiles dessus, personne ne l'entretient. La vie est en face : l'autre rive se devine du quai et d'un point haut, au-dessus de la brume, avec des fumées.
 6. **L'orange** est réservé à ce qui sert au joueur ou le menace : le panier, les bidons, le chiffon des goules. Ni les munitions, ni le gong, ni le cadre d'une construction. Dans le décor, une seule exception : les trois lambeaux du pot de peinture, au quai (porteur, 2026-12-27 : « Oui, orange »).
-7. **Tout ce qui s'ouvre a été ouvert** : tiroirs, caisses, placards. Une règle, pas un récit par lieu.
+7. **Tout ce qui s'ouvre a été ouvert** : tiroirs, caisses, placards. Une règle, pas un récit par lieu. Seule exception : les caisses scellées des anciens postes de l'armée.
 8. **Rien dans une issue, rien qui ressemble à ce que le joueur pose.** Une porte condamnée est murée : ni planches ni fer, qui passeraient pour une barricade ou un mur.
 9. **Les bidons** : le carburant de l'armée, laissé au quai ; les sonneurs d'avant en ont roulé quelques-uns plus loin, comme pièges.
 10. **La brume** n'existe que sur le canal. Elle laisse deviner l'autre rive sans obliger à la fabriquer.
@@ -160,11 +165,12 @@ Création propre : rien n'est repris de Fallout, de Metro ni de The Last of Us. 
 - **Payer avec des chiffons** : écarté. Fallout 3 et Days Gone paient des morceaux pris sur les morts.
 - **Fallout** : le mot « goule », courant, choisi par le porteur ; l'eau irradiée. La brute ne doit pas tirer vers un géant vert.
 - **L'atome et la tourelle** (porteur, 2026-12-26 : « la vibe énergie et guerre nucléaire »). C'est la direction la plus proche du jeu qu'il cite : l'ambiance seule est gardée. À ne jamais faire : une pile en forme de bloc ou de cylindre à voyants, un appareil au poignet, un robot domestique ou flottant, un personnage souriant qui explique l'atome, une voiture ou un meuble atomique, le trèfle, un liquide ou une lumière verte, une flaque ou un fût qui fuit, des réclames à l'américaine, une tourelle à trois pieds de métal lisse et à œil rouge. À la place : la gourde double, le plomb, le laiton martelé, la laque, l'émail, le bambou, et un claquoir de veilleur de nuit pour alarme. La tourelle s'appelle « la vigie » dans l'histoire, « tourelle » dans les menus ; « veilleur » et « guetteur » sont écartés, trop près d'une créature de Metro. Recherches sur le web le 2026-12-26, sur résumés : Fallout a des tourelles automatiques dans plusieurs jeux, objet courant du genre ; aucune trouvée qui vise par la radiation, ni de pile nommée « braise ». L'horloge n'est jamais arrêtée, et jamais vers neuf heures quarante-sept : c'est l'heure des bombes sur toutes les horloges de Fallout 3 (trouvé par le relecteur). La vieille musique est, elle, une ressemblance assumée : le porteur l'a demandée (2026-12-26 et 27), et Fallout est connu pour les siennes. Ce qui la sépare : des chansons chinoises, aucun animateur, aucune réclame, aucun nom de station, rien à allumer ni à régler, des haut-parleurs publics posés pour la propagande, et une machine seule au bout. Une recherche vide ne prouve pas l'absence.
+- **Le soldat aux braises** : Fallout est connu pour ses armures à moteur. La sienne est du plomb mou et de la toile, cousus à la main : ni moteur, ni casque à visière, ni tuyaux, ni lampe, rien qui brille.
 - **Metro** : des survivants à l'abri, un dehors empoisonné. Une créature y est nommée « Watchman », d'où « sonneur » plutôt que « veilleur ».
 - **The Last of Us** : ici rien ne se transmet, et les goules sont des métiers, pas des stades.
 - **« Sans un bruit »** : un père fait du bruit pour éloigner les créatures. Chez nous c'est un métier qui dure depuis quarante ans.
 - **« The Crazies »** : une eau qui change ceux qui la boivent. **« Hunger Games »** : un jeune désigné ; ici rien ne dit comment on est choisi.
-- **Days Gone** : une femme dont le cri fait venir la horde, comme l'idée de la crieuse (`IDEES.md`).
+- **Le pêcheur au filet** : un zombie pêcheur lance des filets dans une version de [Plants vs. Zombies](https://plantsvszombies.wiki.gg/wiki/Fisherman_Zombie_(PvZ:_EE)) ; aucun trouvé dans un jeu de tir (recherche rapide, 2026-12-27).
 - **Usages réels** : le veilleur de nuit chinois, au gong ou au bambou, dont vient le sonneur.
 - **Respect du lieu** : au bord du vrai quartier, de l'autre côté d'un canal, se trouve Shamian, où étaient deux concessions étrangères ; en 1925, une fusillade par-dessus ce canal a fait de nombreux morts. Notre autre rive ne doit rien en rappeler : la même architecture que le quartier, aucun bâtiment de concession, aucun drapeau. Aucun pays, parti ni personnage réel. Le rationnement, la bannière des récoltes et la fuite empêchée rappellent une histoire réelle : sobres, sans emblème réel. Les goules sont des habitants, pas des monstres exotiques.
 
@@ -212,7 +218,6 @@ Un parcours en ligne droite, qui alterne combat et exploration.
 
 | Ennemi | Qui c'était | Ce qu'on voit |
 |---|---|---|
-| Le soldat aux braises (boss) | un soldat du poste du quai, qui portait les braises de l'armée | une armure de plomb, un corps très irradié : les tourelles le visent en premier. Le coffre ouvert et vide du quai l'annonce |
 | Goule aquatique | des gens du quartier | des mains et des pieds palmés, quelques écailles ; les plaques et le chiffon orange des autres |
 | Le crabe du marché (boss) | un crabe vendu vivant, grossi dans l'eau empoisonnée | géant, encore ficelé comme à l'étal ; chaque ficelle qui casse libère une pince et durcit le combat |
 
@@ -226,12 +231,11 @@ Un parcours en ligne droite, qui alterne combat et exploration.
 
 ### Ce que cela changerait à l'histoire d'aujourd'hui
 
-- La quinzième vague ne serait plus la victoire, mais l'arrivée du boss.
+- Le boss abattu ne serait plus la victoire : il aurait d'abord détruit la grue.
 - « Pourquoi tu ne repars pas » : ce ne serait plus un choix, mais une peine, puis une grue détruite.
 - « Ce que l'histoire ne dit pas » : on saurait qui a désigné le sonneur, et comment.
 - « Aucun signe de vie » (règle 5) ne vaudrait que pour le quartier.
 - L'eau du canal deviendrait un poison ; aujourd'hui, il est dans la vase et l'eau du sol.
-- Le soldat : l'armée est partie avec ses braises, il faudrait dire pourquoi lui est resté. Les tourelles, qui visent le plus proche, le viseraient d'abord.
 - La lampe frontale et le noir des égouts : aujourd'hui, quatre lampes et pas une de plus (`EPOQUE.md` § 5), et jamais de noir complet (cahier § 5).
 - « Hunger Games » (« Ressemblances à surveiller ») : on saurait comment le sonneur est choisi.
 - Un mur à défoncer, à préparer dans la carte ; les goules devraient suivre le bruit (`IDEES.md`).

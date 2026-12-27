@@ -591,11 +591,11 @@ test.for([['goule', 'barricade', 0], ['goule', 'barricade', 1], ['goule', 'mur',
 const OUVERT: Decor = { paves: [{ type: 'sol', centre: [0, -0.5, 0], taille: [40, 1, 40] }], depart: { x: 0, z: 0 }, entrees: [{ x: 0, z: -16, pieds: 0 }] }
 const UNE_GOULE = { ...B, vagues: [{ goules: 1, brutes: 0, entrees: [0], cadence: 1 }] }
 
-test.for([['deux murs, elle y entre', 0.7, []], ['un mur et un bâtiment, trop serré : elle tend le bras du bout', 0.75, [{ type: 'mur', centre: [-1.5, 2, 0], taille: [2, 4, 12] }]]] as const)('un passage étroit ouvert aux deux bouts n’est pas un abri : %s', async ([, x, paves]) => {
-  const partie = await creerPartie({ decor: { ...OUVERT, paves: [...OUVERT.paves, ...paves] as Decor['paves'] }, difficulte: UNE_GOULE, kitsMur: 2 })
-  poserUnMur(partie, x, 0, Math.PI / 2)
-  if (!paves.length) poserUnMur(partie, -x, 0, Math.PI / 2)
-  expect(partie.etat.emplacements).toHaveLength(2 - paves.length)
+test.for([['entre deux murs de 6 m, elle y entre', 0.75, []], ['un mur et un bâtiment, trop serré : elle tend le bras du bout', 0.75, [{ type: 'mur', centre: [-1.5, 2, 0], taille: [2, 4, 12] }]]] as const)('un passage étroit ouvert aux deux bouts n’est pas un abri : %s', async ([, x, paves]) => {
+  const partie = await creerPartie({ decor: { ...OUVERT, paves: [...OUVERT.paves, ...paves] as Decor['paves'], depart: { x: 0, z: 0.5 } }, difficulte: UNE_GOULE, kitsMur: 4 })
+  const murs = paves.length ? [[x, 0]] : [[x, -1.51], [x, 1.51], [-x, -1.51], [-x, 1.51]]
+  for (const [a, b] of murs) poserUnMur(partie, a!, b!, Math.PI / 2)
+  expect(partie.etat.emplacements).toHaveLength(murs.length)
   jouer(partie, 40, { ecourter: true })
   let touche = false
   for (let n = 0; n < enPas(15) && !touche; n++) {
