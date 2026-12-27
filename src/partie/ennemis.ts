@@ -661,8 +661,8 @@ export function creerEnnemis(
       const frappes: { ennemi: number; type: TypeEnnemi; barricade: string }[] = []
       let replacements = 0
       const debout = new Map(barricades.filter((b) => b.solidite > 0).map((b) => [b.nom, b]))
-      const change = etats !== (etats = barricades.map((b) => b.etat).join())
       const passage = dressees !== (dressees = [...debout.keys()].join())
+      const change = etats !== (etats = barricades.map((b) => b.etat).join()) || passage
       navigation.avancer()
       pas++
       juger(joueur)

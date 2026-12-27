@@ -4,7 +4,7 @@ import { ARTICLES, ATOUTS, GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, SORTE
 import { POSEES_AU_PLUS, viserLaPose, type Apercu, type DemandeDePose, type SorteDePiece } from './pose.ts'
 import { atteintVolume, creerCorpsACorps } from './corpsACorps.ts'
 import { creerConstruction } from './construction.ts'
-import { MEME_NIVEAU, STAND_DE_TIR, auPlusPres, distanceAuRayon, horsDuDecor, type Decor, type SorteDeCassable, type Volume } from './decor.ts'
+import { MEME_NIVEAU, STAND_DE_TIR, auPlusPres, distanceAuRayon, distanceAuVolume, horsDuDecor, type Decor, type SorteDeCassable, type Volume } from './decor.ts'
 import { ARMES, BALLES_BOITE, PART_BOITE, creerArme, type EtatArme, type NomArme } from './arme.ts'
 import { DEPLACEMENT, acceleration, versVitesse, vitesseDeSaut } from './deplacement.ts'
 import { DIFFICULTES, ballesPourLaVague, type Difficulte } from './difficulte.ts'
@@ -557,6 +557,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     etat.evenements.push({ type: 'explosion', bidon: nom, point: centre, rayon, degats: recus })
   }
 
+  /** Un ennemi se tient dans ce volume : rien ne s'y pose. */
+  const surUnEnnemi = (volume: Volume) =>
+    etat.ennemis.some((e) => distanceAuVolume(e, volume) < TYPES[e.type].rayon && e.pieds < volume.centre[1] + volume.taille[1] / 2 && e.pieds + TYPES[e.type].hauteur > volume.centre[1] - volume.taille[1] / 2)
+
   /** Le pas où finit le geste du dernier lancer. */
   let finDuGeste = 0
   /** Vrai si l'emplacement de ce nom porte encore quelque chose, ou si le bidon de ce nom n'a pas explosé. */
@@ -762,12 +766,15 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       const sonde = { lancerRayon: physique.lancerRayon, encombre: (volume: Volume) => physique.encombre(volume, deplacee) }
       etat.apercu = apercu && (apercu.deplace === undefined || deplacee !== undefined) ? viserLaPose(sonde, decor, etat.joueur, { lacet, tangage }, HAUTEUR_YEUX, deplacee === undefined ? apercu : { ...apercu, sorte: 'tourelle' }) : null
       if (etat.apercu?.sorte === 'tourelle' && !etat.apercu.refus && !ennemis.atteignable(etat.apercu.volume)) etat.apercu.refus = 'horsDAtteinte'
-      if (etat.apercu) etat.apercu.refus = construction.refuser(etat.apercu) ?? etat.apercu.refus
+      if (etat.apercu) etat.apercu.refus = construction.refuser(etat.apercu) ?? etat.apercu.refus ?? (surUnEnnemi(etat.apercu.volume) ? 'encombre' : null)
       if (poser && etat.apercu?.refus === null) {
         const { sorte, volume, deplace } = etat.apercu
         const nom = construction.poser(etat.apercu)
         volumes[nom] = volume
         grenades.ajouter(nom, volume)
+        // Entre deux vagues, le plan de marche attend la suivante. Ici, les ennemis en jeu doivent la voir tout de suite.
+        // shortcut: 0,15 s de calcul, donc un léger à-coup à l'image ; à découper si le porteur le sent.
+        if (etat.moment === 'vague') construction.dresserLePlan()
         vagueDuJournal.constructions.push({ geste: deplace ? 'deplacement' : 'pose', sorte, emplacement: nom, prix: 0 })
         etat.apercu = deplace ? null : { ...etat.apercu, refus: construction.refuser(etat.apercu) ?? 'encombre' }
       }

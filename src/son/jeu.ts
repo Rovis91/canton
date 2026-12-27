@@ -181,7 +181,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
       for (const e of etat.evenements) {
         // Gagné : ni nappe ni panier, il n'y a plus de calme à annoncer.
         if (gagnee && e.type === 'prime') continue
-        // Le palan : le panier remonte avec la commande quand la vague commence, et la rapporte quand elle finit.
+        // Le palan : le panier remonte dès que la commande est payée, ou au plus tard quand la vague commence, et la rapporte quand elle finit.
         const panier = decor.pointsDAchat?.panier
         const auPanier = panier && depuis((panier.x[0] + panier.x[1]) / 2, panier.niveau, (panier.z[0] + panier.z[1]) / 2)
         if (e.type === 'prime') panierParti = false

@@ -211,8 +211,8 @@ test('S5 : on ne déplace ni une barricade, ni une tourelle détruite, ni rien p
   jouer(enVague, 40, { ecourter: true })
   jouer(enVague, 1, { apercu: { lacet: 0, deplace: 'pose-1', ou: { x: 1.5, z: 3 } }, poser: true })
   expect(enVague.etat.moment).toBe('vague')
-  expect(enVague.etat.apercu!.refus).toBe('vague')
-  expect(enVague.etat.emplacements[0]!.nom).toBe('pose-1')
+  // Elle change de place pendant la vague aussi (porteur, 2026-12-27).
+  expect(enVague.etat.emplacements.map((e) => [e.nom, e.volume!.centre[0]])).toEqual([['pose-2', 1.5]])
   enVague.liberer()
 })
 

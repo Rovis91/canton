@@ -4,6 +4,7 @@ import { expect, test } from 'vitest'
 import { ARENE } from './arene.ts'
 import { DECORS } from './decors.ts'
 import { DIFFICULTES, composerVague, sansDegat, type Difficulte, type Vague } from './difficulte.ts'
+import { creerNavigation } from './navigation.ts'
 
 const PREREGLAGES = Object.entries(DIFFICULTES) as [string, Difficulte][]
 const ECRITES = Array.from({ length: 10 }, (_, i) => i + 1)
@@ -84,8 +85,8 @@ test.for(Object.entries(QUARTIER) as [string, Difficulte][])('S19, S29, quartier
   expect([d.vagues.length, d.derniere]).toEqual([15, 15])
   const points = d.vagues.map((_, i) => pointsDeVie(d, i + 1))
   for (const [i, p] of points.entries()) if (i > 0) expect(p / points[i - 1]!, `vague ${i + 1}`).toBeGreaterThanOrEqual(1)
-  // Des vagues 10 à 15, aucune ne demande plus d'une moitié de plus que la précédente.
-  for (let i = 9; i < 15; i++) expect(points[i]! / points[i - 1]!, `vague ${i + 1}`).toBeLessThan(1.5)
+  // Aucune ne demande plus d'une moitié de plus que la précédente.
+  for (let i = 1; i < 15; i++) expect(points[i]! / points[i - 1]!, `vague ${i + 1}`).toBeLessThan(1.5)
   const gains = d.vagues.slice(0, 9).reduce((s, v) => s + d.prime + v.goules * d.ennemis.goule.gain + v.brutes * d.ennemis.brute.gain, d.argentDeDepart)
   const { chasse, assaut, mainsSures, cuirEpais, bricoleur } = d.prix
   expect(gains).toBeLessThan(chasse + assaut + mainsSures + cuirEpais + bricoleur)
@@ -98,8 +99,8 @@ test.for(Object.entries(QUARTIER) as [string, Difficulte][])('S29, quartier, pr�
   const arrivee = (v: Vague) => (v.goules + v.brutes) * v.cadence
   expect(part(nuee)).toBeLessThan(0.03)
   expect(part(brutes)).toBe(Math.max(...d.vagues.map(part)))
-  // Deux brutes de suite n'arrivent jamais du même côté : les entrées du quai ouest, de la cour et des logements hauts, puis les autres.
-  const cotes = composerVague(d, 12).ennemis.filter((e) => e.type === 'brute').map((e) => [0, 2, 6].includes(e.entree))
+  // Deux brutes de suite n'arrivent jamais du même côté du quartier.
+  const cotes = composerVague(d, 12).ennemis.filter((e) => e.type === 'brute').map((e) => entrees![e.entree]!.x < 60)
   for (const [i, cote] of cotes.entries()) if (i > 0) expect(cote).not.toBe(cotes[i - 1])
   expect([goules.brutes, goules.entrees.length]).toEqual([0, entrees!.length])
   expect(sansReprise.goules * sansReprise.brutes).toBeGreaterThan(0)
@@ -138,4 +139,20 @@ test('le préréglage sans dégât ne change que les dégâts des ennemis', () =
   expect(inoffensif.ennemis.brute).toEqual({ ...B.ennemis.brute, degats: 0 })
   expect(inoffensif.ennemis.sprinteuse).toEqual({ ...B.ennemis.sprinteuse, degats: 0 })
   expect({ ...inoffensif, ennemis: B.ennemis }).toEqual(B)
+})
+
+test.for(Object.entries(QUARTIER) as [string, Difficulte][])('retours du 27 décembre, quartier, préréglage %s : des goules seules aux vagues 1 à 3, des brutes dès la 7 et pas avant, et une dizaine de vagues qui montent de cinq ennemis au plus', ([, d]) => {
+  for (const numero of [1, 2, 3]) expect(new Set(composerVague(d, numero).ennemis.map((e) => e.type)), `vague ${numero}`).toEqual(new Set(['goule']))
+  expect(d.vagues.map((v) => v.brutes > 0).indexOf(true)).toBe(6)
+  const nombres = d.vagues.map((v) => v.goules + v.brutes)
+  for (let i = 1; i < 10; i++) expect(nombres[i]! - nombres[i - 1]!, `vague ${i + 1}`).toBeLessThanOrEqual(5)
+})
+
+test('chaque entrée du quartier a ses neuf places au sol des ennemis, et sert à au moins une vague', async () => {
+  const navigation = await creerNavigation(DECORS.xiguan.decor)
+  for (const [rang, { x, z, pieds }] of entrees!.entries()) {
+    for (const dx of [-1.5, 0, 1.5]) for (const dz of [-1.5, 0, 1.5]) expect(navigation.sol({ x: x + dx, y: pieds, z: z + dz }, { x: 0.4, y: 0.4, z: 0.4 }), `entrée ${rang}`).not.toBeNull()
+    expect(QUARTIER.B.vagues.some((v) => v.entrees.includes(rang)), `entrée ${rang}`).toBe(true)
+  }
+  navigation.liberer()
 })

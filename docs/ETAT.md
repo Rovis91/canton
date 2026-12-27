@@ -6,9 +6,10 @@ Mis à jour le 2026-12-27.
 
 Sans séries de robots ; c'est sa partie qui juge. Par lot : essais une fois, une relecture, `v1`, puis la session mère avance `main`.
 
-- **Lot 1, sur `claude/v1-retours-27-dec`** : panier qui part à la commande, balles du pistolet comptées et complétées par le panier (`ballesPourLaVague`), fusil de chasse et grenades plus forts. Valeurs et raisons dans `DECISIONS.md`. Jamais joué à la main ; le mouvement du panier n'a pas été regardé dans le navigateur.
-- **Lot 2, à faire** : goules seules aux vagues 1 à 3, sprinteuse ensuite, brute à partir de la 7, nombre qui monte moins vite ; plus de points d'arrivée.
-- **Lot 3, à faire** : le mur manquant en bas à gauche de la carte (à dire aux objets 3D), et les textures d'eau et de lumière au sol qui changent quand on se déplace (chercher la cause).
+- **Lot 1, sur `claude/v1-retours-27-dec`** : panier qui part à la commande, balles du pistolet comptées et complétées par le panier (`ballesPourLaVague`), fusil de chasse et grenades plus forts, pose permise pendant une vague (le plan de marche se refait alors d'un coup, environ 0,15 s : un léger à-coup possible à l'image, pas regardé). Un robot à court de balles ne frappe pas au corps à corps : à corriger avant toute nouvelle série. Valeurs et raisons dans `DECISIONS.md`. Jamais joué à la main ; le mouvement du panier n'a pas été regardé dans le navigateur.
+- **Lot 2** : les quinze vagues refaites (`VAGUES`, `src/partie/decors.ts`), douze arrivées au lieu de sept (`src/partie/xiguan.ts`). Aucune série de robots n'a mesuré la difficulté qui en résulte ; les mesures de `docs/recherche/equilibrage-v1.md` portent sur les anciennes vagues.
+- **Mur manquant, trouvé, à dessiner par les objets 3D** : le bout ouest de l'arcade au sud de la place, x = 34, de z = 113 à 116 (`outils/blender/decor/quartier.py`).
+- **Eau et sol qui changent quand on se déplace, cause lue dans le code, pas regardée en jeu** : le reflet des flaques et des dalles est une photographie refaite tous les 14 m, et la nouvelle remplace l'ancienne d'un coup (`src/objets/quartier.ts`, `PAS_REFLET`). Remède léger proposé : fondre l'une dans l'autre.
 
 ## Tout est sur `main` (2026-12-27, vers 10 h)
 

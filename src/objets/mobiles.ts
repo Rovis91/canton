@@ -236,7 +236,7 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
         }
         if (lu && e.vigies.length) {
           const { position: { x, y, z }, rotation } = e.groupe, cap = rotation.y
-          placer(e.groupe, lu.volume, e.sorte) // elle se déplace entre deux vagues
+          placer(e.groupe, lu.volume, e.sorte) // elle peut changer de place
           const { position: ici } = e.groupe
           aOmbrer ||= ici.x !== x || ici.y !== y || ici.z !== z || rotation.y !== cap
           for (const v of e.vigies) battre(v, lu, e.groupe.rotation.y, dt)

@@ -189,7 +189,6 @@ const PAS_DE_MESSAGE = 3 * 60
 
 /** Ce qui empêche de poser la pièce en main. */
 const REFUS_DE_POSE: Record<RefusDePose, string> = {
-  vague: 'On ne pose qu’entre les vagues',
   sansKit: 'Il te faut un kit, à commander au panier',
   maximum: 'Trop de pièces de cette sorte debout',
   vide: 'Il faut un sol plat : ni meuble, ni escalier, ni bord',
@@ -480,16 +479,15 @@ function image(instant: number) {
     for (let n = 0; n < pas && !partie.etat.finie; n++) {
       avant = { joueur: partie.etat.joueur, ennemis: partie.etat.ennemis }
       const lancer = frappees.has('KeyG')
-      // B la sort et la range, un clic droit aussi ; la vague ou la commande la rangent.
+      // B la sort et la range, un clic droit aussi ; la commande la range.
       if (frappees.has('KeyB')) {
         const sorte = enPose?.deplace ? null : kitSuivant(enPose?.sorte ?? null, portes())
         enPose = sorte && { crans: enPose?.crans ?? 0, sorte }
-        if (partie.etat.moment !== 'intermede') message = { texte: REFUS_DE_POSE.vague, fin: partie.etat.pas + PAS_DE_MESSAGE }
       }
       // X prend en main la tourelle qu'on regarde : la vraie reste à sa place jusqu'au clic.
       const regardee = partie.etat.demontage
       if (frappees.has('KeyX') && !enPose && regardee?.sorte === 'tourelle') enPose = { crans: 0, sorte: 'tourelle', deplace: regardee.emplacement }
-      if (enPose && (souris.viser || ihm.ouverte || partie.etat.moment !== 'intermede')) {
+      if (enPose && (souris.viser || ihm.ouverte)) {
         enPose = null
         souris.viser = false
       }

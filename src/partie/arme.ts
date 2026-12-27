@@ -3,7 +3,7 @@
 // Le porteur veut des armes qui ont existé (2026-12-26, ticket #56) : un pistolet à 8 coups, tiré coup par coup, et un fusil de chasse
 // à deux canons côte à côte. Leurs dégâts et leurs délais gardent, chargeur après chargeur, la puissance des armes qu'ils remplacent
 // (pistolet de 15 balles en tir continu : 150 points en 2,75 s ; fusil à pompe de 6 cartouches : 576 points en 5,5 s), pour que les
-// vagues et les prix réglés par la simulation restent justes.
+// vagues et les prix réglés par la simulation restent justes. Depuis, le fusil de chasse est plus fort (porteur, 2026-12-27).
 import { PAS, enPas } from './pas.ts'
 
 interface Arme {
@@ -16,7 +16,7 @@ interface Arme {
   /** Balles ou plombs qui partent à chaque tir, chacun avec sa dispersion. */
   plombs: number
   chargeur: number
-  /** Munitions portées hors du chargeur, au plus ; sans fin pour le pistolet, sauf là où le panier le fournit (`ballesDuPanier`). */
+  /** Munitions portées hors du chargeur, au plus ; sans fin pour le pistolet, sauf là où le panier le fournit (`ballesPourLaVague`, difficulte.ts). */
   reserve: number
   /** Durée du rechargement, en secondes. */
   rechargement: number

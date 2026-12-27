@@ -72,8 +72,8 @@ export interface Navigation {
   /** Ferme aux ennemis une surface marquée du décor, ou la rouvre, sans régénérer le maillage. Tous les agents redemandent leur chemin. */
   fermer(surface: string, fermee: boolean): void
   /**
-   * Refait le maillage avec les barricades posées par le joueur, en plus des surfaces du décor : environ 0,3 s dans le quartier.
-   * Sans ennemi en jeu : leur groupe est remplacé. Elles sont fermées aussitôt ; `fermer` les rouvre ensuite par leur nom.
+   * Refait le maillage avec les barricades posées par le joueur, en plus des surfaces du décor : environ 0,15 s dans le quartier.
+   * Les ennemis en jeu passent au nouveau plan, là où ils sont, ou au point ouvert le plus proche. Elles sont fermées aussitôt ; `fermer` les rouvre ensuite par leur nom.
    */
   refaire(posees: Record<string, Volume>): void
   /**
@@ -118,6 +118,9 @@ function triangles(paves: Pave[]) {
   return { positions, indices }
 }
 
+/** Le relief du décor, le même quoi qu'on y pose : le plus long à calculer avec les régions, gardé à la première pièce posée. */
+const reliefs = new WeakMap<Pave[], ReturnType<typeof allocHeightfield>>()
+
 /**
  * Le préréglage generateSoloNavMesh du paquet (generators 0.44.0, dist/index.mjs), qui ne marque aucune surface, avec deux
  * ajouts : chaque surface marquée reçoit son numéro d'aire (markBoxArea, après l'érosion), et tout polygone reçoit un drapeau.
@@ -159,21 +162,29 @@ function generer(paves: Pave[], surfaces: Boite[], posees: Volume[] = [], bois: 
     throw new Error(`Maillage de navigation : ${etape}`)
   }
 
-  const sommets = new VerticesArray()
-  sommets.copy(positions)
-  const faces = new TrianglesArray()
-  faces.copy(indices)
-  const aires = new TriangleAreasArray()
-  aires.resize(indices.length / 3)
-  aLiberer.push(() => sommets.destroy(), () => faces.destroy(), () => aires.destroy())
-  const champ = allocHeightfield()
-  aLiberer.push(() => freeHeightfield(champ))
-  exiger(createHeightfield(ctx, champ, grille.width, grille.height, bmin, bmax, rc.cs, rc.ch), 'champ de hauteur')
-  markWalkableTriangles(ctx, rc.walkableSlopeAngle, sommets, indices.length, faces, indices.length / 3, aires)
-  exiger(rasterizeTriangles(ctx, sommets, indices.length, faces, aires, indices.length / 3, champ, rc.walkableClimb), 'triangles')
-  filterLowHangingWalkableObstacles(ctx, rc.walkableClimb, champ)
-  filterLedgeSpans(ctx, rc.walkableHeight, rc.walkableClimb, champ)
-  filterWalkableLowHeightSpans(ctx, rc.walkableHeight, champ)
+  let champ = reliefs.get(paves)
+  if (!champ) {
+    const sommets = new VerticesArray()
+    sommets.copy(positions)
+    const faces = new TrianglesArray()
+    faces.copy(indices)
+    const aires = new TriangleAreasArray()
+    aires.resize(indices.length / 3)
+    aLiberer.push(() => sommets.destroy(), () => faces.destroy(), () => aires.destroy())
+    const neuf = (champ = allocHeightfield())
+    let garde = false
+    aLiberer.push(() => { if (!garde) freeHeightfield(neuf) })
+    exiger(createHeightfield(ctx, champ, grille.width, grille.height, bmin, bmax, rc.cs, rc.ch), 'champ de hauteur')
+    markWalkableTriangles(ctx, rc.walkableSlopeAngle, sommets, indices.length, faces, indices.length / 3, aires)
+    exiger(rasterizeTriangles(ctx, sommets, indices.length, faces, aires, indices.length / 3, champ, rc.walkableClimb), 'triangles')
+    filterLowHangingWalkableObstacles(ctx, rc.walkableClimb, champ)
+    filterLedgeSpans(ctx, rc.walkableHeight, rc.walkableClimb, champ)
+    filterWalkableLowHeightSpans(ctx, rc.walkableHeight, champ)
+    if (posees.length) {
+      reliefs.set(paves, champ)
+      garde = true
+    }
+  }
 
   const compact = allocCompactHeightfield()
   aLiberer.push(() => freeCompactHeightfield(compact))
@@ -314,6 +325,8 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
     return neuf
   }
   let groupe = grouper()
+  /** Les ennemis en jeu, dans l'ordre : chacun quitte son groupe en rendant de quoi entrer dans le suivant. */
+  const vivants = new Set<() => () => void>()
   /** Libère le maillage propre à cette partie, s'il y en a un : celui du décor est gardé pour les suivantes. */
   const liberer = () => {
     groupe.destroy()
@@ -372,7 +385,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
       const point = surLeMaillage(x, y, z)
       // Hors du maillage, ou groupe plein, recast rend sans erreur un agent qui ne bouge pas ou qui n'existe pas (note de recherche, § 3 et § 5).
       if (!point) throw new Error(`Apparition refusée : aucun sol praticable en (${x} ; ${y} ; ${z})`)
-      const agent = groupe.addAgent(point, {
+      const reglages = {
         radius: rayon,
         height: hauteur,
         maxSpeed: vitesse,
@@ -384,7 +397,8 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
         // demandé : trois goules se sont ainsi bloquées au pied de l'escalier B jusqu'au replacement (simulation du ticket #18,
         // économe, graine 85).
         updateFlags: 7 | 16,
-      })
+      }
+      let agent = groupe.addAgent(point, reglages)
       if (agent.agentIndex < 0) throw new Error(`Apparition refusée : il y a déjà ${MAX_ENNEMIS} ennemis en jeu`)
       let cible = { x: NaN, y: NaN, z: NaN }
       let vu = changements
@@ -404,6 +418,16 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
         long = parEtapes = suite = false
         trouve = NaN
       }
+      const passer = () => {
+        const ici = agent.position()
+        return () => {
+          // Enfermé dans des surfaces closes, il ressort au plus près, même à quelques mètres.
+          const { x, y, z } = surLeMaillage(ici.x, ici.y, ici.z) ?? requete.findClosestPoint(ici, { filter: detour, halfExtents: { x: 10, y: 2, z: 10 } }).point
+          oublier()
+          agent = groupe.addAgent({ x, y, z }, reglages)
+        }
+      }
+      vivants.add(passer)
       return {
         position: () => agent.position(),
         viser(cx, cy, cz) {
@@ -466,6 +490,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
           agent.resetMoveTarget()
         },
         presser(nouvelle) {
+          Object.assign(reglages, { maxSpeed: nouvelle, maxAcceleration: nouvelle * 20 })
           agent.updateParameters({ maxSpeed: nouvelle, maxAcceleration: nouvelle * 20 })
         },
         placer(px, py, pz) {
@@ -474,7 +499,10 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
           oublier()
           agent.teleport(point)
         },
-        retirer: () => groupe.removeAgent(agent),
+        retirer() {
+          vivants.delete(passer)
+          groupe.removeAgent(agent)
+        },
       }
     },
     avancer() {
@@ -492,6 +520,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
       changements++
     },
     refaire(volumes) {
+      const entrer = [...vivants].map((passer) => passer())
       liberer()
       for (const nom of posees) fermees.delete(nom)
       posees = Object.keys(volumes)
@@ -502,6 +531,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
       groupe = grouper()
       partage.inscrites = undefined
       changements++
+      for (const e of entrer) e()
     },
     chemin: (de, vers, aTravers = false) => trajet(de, vers, aTravers)?.longueur ?? null,
     trajet: (de, vers) => trajet(de, vers, false)?.points ?? null,
