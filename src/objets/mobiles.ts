@@ -113,13 +113,12 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
     return { nom, groupe, etats, meche, ombre: ombre(groupe.position.x, groupe.position.y, groupe.position.z, 1.1) }
   })
 
-  // --- Le gong de la place ---------------------------------------------------------------------------------------------------------------------
+  // --- Le gong du quai ---------------------------------------------------------------------------------------------------------------------
   const disque = exemplaire('gong-disque')
   if (decor.gong) {
     const { centre: [x, y, z], taille } = decor.gong
     const gong = new THREE.Group().add(exemplaire('gong-portique'), disque)
     gong.position.set(x, y - taille[1] / 2, z)
-    gong.rotation.y = Math.PI // le disque regarde le nord : on arrive du marché
     disque.position.y = SUSPENSION
     racine.add(gong)
     ombre(x, y - taille[1] / 2, z, 2.2)

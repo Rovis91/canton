@@ -1,10 +1,10 @@
-# Les six scènes du quai de la grue, choisies par le porteur (2026-12-27 : « Toutes les scenes me vont ») : le pot de peinture, les mailloches
-# au clou, quelqu'un dans la grue, la file d'attente, le coin des porteurs, l'amarre tranchée. Poses : quartier.py. Rien n'arrête le corps.
+# Les scènes du quai de la grue et de la place du marché (#85). Le quai, choisi par le porteur (2026-12-27 : « Toutes les scenes me vont ») : le pot de peinture, les mailloches
+# au clou, quelqu'un dans la grue, la file d'attente, le coin des porteurs, l'amarre tranchée. Poses : quartier.py. Seuls les bancs de la place arrêtent le corps.
 # Ce qui date d'avant la crue pèse, était attaché, ou pend au-dessus de 1,1 m. Aucun corps, aucun objet d'enfant, aucune corde où grimper.
 import math
 from kit import Objet, Rep, V, bruit
 from objets import eclat, ficelle
-from objets_maison import bassine, email
+from objets_maison import bassine, email, socque
 from objets_rue import canne, latte
 
 TAU = 2 * math.pi
@@ -297,15 +297,81 @@ def amarre_denouee(d):
     return o
 
 
-OBJETS = {'pots-peinture': pots_minium, 'mailloches': mailloches, 'refuge-grue': refuge, 'file-attente': file_attente, 'porteurs': porteurs, 'amarre-tranchee': amarre_tranchee, 'amarre-denouee': amarre_denouee}
+# --- La place du marché (#85) : ceux qui écoutaient, les bols retournés, les clefs --------------------------------------------------------
+def banc(nom, casse, paires):
+    """Un banc de pierre, 1,7 m, une dalle sur deux blocs ; on s'y assoit face à +z. À son pied, des socques d'adulte prises dans la vase séchée, comme quittées assis."""
+    def f(d):
+        o = Objet(nom, d, 0.5)
+        p = Rep(o, mat='dalle', mousse=0.45)
+        for s in (-1, 1):
+            p.avec(ton=0.42).place(0.58 * s, 0, 0, ry=3 * s).bloc(-0.13, 0.13, 0, 0.33, -0.17, 0.17, 0.018, 'frgd', pas=1)
+        q = p.avec(ton=0.58).place(0, 0.33, 0, rz=0.6)
+        if casse:                                            # la dalle a cédé au milieu : une moitié tient, l'autre a glissé à terre
+            q.bloc(-0.86, -0.36, 0, 0.11, -0.21, 0.21, 0.018, pas=1)
+            p.avec(ton=0.55).place(0.02, 0.10, 0, rz=16).bloc(-0.32, 0.80, 0, 0.11, -0.21, 0.21, 0.018, pas=1)
+        else:
+            q.bloc(-0.86, 0.86, 0, 0.11, -0.21, 0.21, 0.018, pas=1)
+        v = Rep(o, mat='vase', usure=0.4, mousse=0.1, ton=0.36)
+        n = 14
+        bord = [(0.98 * math.cos(a) * (0.82 + 0.22 * bruit(nom, 'v', i)), 0.012, 0.44 - 0.36 * math.sin(a) * (0.78 + 0.3 * bruit(nom, 'w', i))) for i, a in enumerate(TAU * j / n for j in range(n))]
+        v.poly(bord)
+        for k, (x, z, a, teinte, deux) in enumerate(paires):  # à demi enfoncées, la pointe devant
+            for s in (-1, 1) if deux else (1,):
+                socque(Rep(o, mat='bois', teinte=teinte, usure=0.65, ton=0.42 + 0.12 * bruit(nom, k)).place(x + 0.062 * s, -0.002 - 0.012 * bruit(nom, k, s), z + 0.03 * (bruit(nom, k, s, 'z') - 0.5), ry=-90 + a + 5 * s, rx=4 * s), 0.25, s, True)
+        o.volume((0, 0.22, 0), (1.72, 0.44, 0.42))
+        return o
+    return f
+
+
+def bols(d):
+    """Trois rangs de bols posés à l'envers devant la pompe, quatre cassés : on les a alignés un par un, de mains différentes."""
+    o = Objet('bols-retournes', d, 0.35)
+    for j in range(3):
+        for i in range(10):
+            x, z, R = -1.35 + 0.30 * i + 0.05 * (bruit('bx', i, j) - 0.5), -0.36 + 0.36 * j + 0.05 * (bruit('bz', i, j) - 0.5), 0.078 + 0.014 * bruit('br', i, j)
+            c = Rep(o, mat='verre', teinte=('porcelaine', 'porcelaine', 'porcelaine', 'ivoire', 'ivoire', 'argile')[int(6 * bruit('bt', i, j))], usure=0.35, ton=0.55).place(x, 0, z, ry=360 * bruit('ba', i, j))
+            if (i, j) in ((2, 0), (7, 1), (4, 2), (9, 2)):   # cassé : un tiers manque, le tesson est tombé à côté
+                c.tour([(R, 0), (R * 0.86, R * 0.36), (R * 0.48, R * 0.80)], 7, 0.62); c.avec(ton=0.35).tour([(R * 0.44, R * 0.78), (R * 0.82, R * 0.36), (R * 0.95, 0)][::-1], 7, 0.62)
+                c.place(-R * 1.25, 0.012, -R * 0.5, rz=80, ry=40).tour([(R, 0), (R * 0.86, R * 0.36), (R * 0.48, R * 0.80)], 3, 0.2)
+                continue
+            c.avec(teinte='verre-bleu' if bruit('bb', i, j) < 0.5 else c.teinte).tour([(R, 0), (R * 0.98, R * 0.14)], 10)
+            c.tour([(R * 0.98, R * 0.14), (R * 0.85, R * 0.40), (R * 0.48, R * 0.82), (R * 0.45, R * 0.92), (R * 0.37, R * 0.92), (R * 0.34, R * 0.84), (0, R * 0.83)], 10)
+    return o
+
+
+def clefs(d):
+    """Trois planches claires clouées sur le tableau des avis et dessous, même origine que lui : à chaque clou, une clef de fer. Aucun clou vide, aucun nom."""
+    o = Objet('clefs', d, 0.5)
+    b = Rep(o, mat='bois', teinte='sciage', usure=0.35, ton=0.62)
+    for j, (y, z, x0, x1) in enumerate(((1.66, 0.078, -0.90, 0.84), (1.30, 0.078, -0.86, 0.90), (0.76, 0.01, -0.92, 0.88))):
+        q = b.place(0, y, z, rz=(0.7, -0.9, 0.5)[j], ton=0.56 + 0.06 * j)
+        q.boite(x0, x1, -0.095, 0.095, 0, 0.022, 'frgdhb', pas=1)
+        n = 16
+        for i in range(n):
+            x, l = x0 + (x1 - x0) * (i + 0.5) / n + 0.025 * (bruit('kx', i, j) - 0.5), 0.095 + 0.05 * bruit('kl', i, j)
+            f = q.avec(mat='rouille', teinte=('charbon', 'charbon', 'brut')[int(3 * bruit('kt', i, j))], usure=0.5, ton=0.28)
+            f.barre((x, 0.066, 0.02), (x, 0.072, 0.062), 0.008)
+            c = f.place(x, 0.064, 0.048, rz=9 * (bruit('kr', i, j) - 0.5), ry=30 * (bruit('ks', i, j) - 0.5))
+            R = 0.019 + 0.005 * bruit('kR', i, j)
+            c.tube([(R * math.sin(TAU * k / 7), -R + R * math.cos(TAU * k / 7), 0) for k in range(8)], 0.0045, 4)
+            c.barre((0, -2 * R, 0), (0, -2 * R - l, 0), 0.0095); c.boite(0.002, 0.028, -2 * R - l, -2 * R - l + 0.026, -0.004, 0.004, 'frdhb')
+    return o
+
+
+OBJETS = {'pots-peinture': pots_minium, 'mailloches': mailloches, 'refuge-grue': refuge, 'file-attente': file_attente, 'porteurs': porteurs, 'amarre-tranchee': amarre_tranchee, 'amarre-denouee': amarre_denouee,
+          'banc-ecoute': banc('banc-ecoute', False, ((-0.52, 0.44, 4, 'laque', True), (0.10, 0.50, -7, 'brun', True), (0.60, 0.40, 14, 'charbon', False))),
+          'banc-casse': banc('banc-casse', True, ((-0.55, 0.46, -5, 'brun', True), (0.42, 0.56, 22, 'laque', False))), 'bols-retournes': bols, 'clefs': clefs}
 fiche = lambda nom, modeles, lieu, temps, source, pourquoi: dict(nom=nom, modeles=modeles, lieu=lieu, temps=temps, pourquoi=pourquoi, source=source)
 FICHES = [
     fiche('Pots de peinture', ['pots-peinture'], 'le quai', 'après', 'supposé', "La peinture antirouille des fers du quai. Les familles y ont trempé les chiffons de leurs malades, avant de passer en face : le tissu a raidi, il a tenu. Trois n'ont pas servi."),
-    fiche('Mailloches au clou', ['mailloches'], 'le quai', 'après', 'supposé', "Chaque sonneur a eu la sienne. Quatre l'ont raccrochée ; il reste trois clous vides."),
+    fiche('Mailloches au clou', ['mailloches'], 'la place du marché', 'après', 'supposé', "Chaque sonneur a eu la sienne. Quatre l'ont raccrochée ; il reste trois clous vides."),
     fiche('Refuge dans la grue', ['refuge-grue'], 'le quai', 'pendant', 'supposé', "La nuit de la crue, quelqu'un a hissé une porte là-haut et l'a ficelée aux bambous. Il a gardé une bassine pour la pluie, une couverture, et il a attendu."),
     fiche("File d'attente", ['file-attente'], 'le quai', 'pendant', 'supposé', "On faisait la queue pour avoir le droit de partir. Le soir, chacun laissait un objet lourd pour garder sa place, sous son trait. Les bombes sont tombées avant leur tour."),
     fiche('Coin des porteurs', ['porteurs'], 'le quai', 'avant', 'décrit', "Le gilet rembourré, la corde de taille et les perches de ceux qui déchargeaient les jonques. L'équipe rentrait le lendemain."),
     fiche('Amarres', ['amarre-denouee', 'amarre-tranchee'], 'le quai', 'pendant', 'supposé', "Les premiers bateaux ont été détachés calmement, le cordage rangé. Le dernier a été libéré à la hache : trois coups dans la poutre du bord."),
+    fiche('Ceux qui écoutaient', ['banc-ecoute', 'banc-casse'], 'la place du marché', 'avant, pendant', 'supposé', "Des bancs de pierre tournés vers le haut-parleur. Le matin des bombes, on y attendait une consigne ; elle est venue trop tard. Les socques sont restées dans la vase."),
+    fiche('Bols retournés', ['bols-retournes'], 'la place du marché', 'après', 'supposé', "Un bol pour chacun de ceux qui ont bu à la pompe. Les familles les ont posés à l'envers, en rangs, une fois l'eau partie."),
+    fiche('Clefs', ['clefs'], 'la place du marché', 'après', 'supposé', "En partant en face, chacun a laissé la sienne au tableau des avis. Ils pensaient revenir."),
 ]
 assert sorted(m for f in FICHES for m in f['modeles']) == sorted(OBJETS)
 assert all(len(f['pourquoi']) <= 220 for f in FICHES), [(f['nom'], len(f['pourquoi'])) for f in FICHES if len(f['pourquoi']) > 220]
