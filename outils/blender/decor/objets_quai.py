@@ -114,7 +114,7 @@ def mailloches(d):
             mailloche(q.place(x, 0.022, 0.082, rz=3 * (bruit('ml', k) - 0.5)), pris[k])
         else:                                                # le bois frotté là où une autre pendait
             q.avec(teinte='sciage', usure=0.2, ton=0.62).rect((x - 0.018, -0.082, 0.0225), (x + 0.018, -0.082, 0.0225), (x - 0.018, 0.0, 0.0225))
-    o.volume((0, 0.93, 0.03), (1.2, 1.86, 0.32))
+    o.volume((-0.02, 0.93, -0.06), (0.16, 1.86, 0.12)); o.volume((0, 1.62, 0.02), (1.22, 0.22, 0.10))      # le piquet et la planche : entre eux, balles et regard passent
     return o
 
 
@@ -189,7 +189,7 @@ def file_attente(d):
     for k in range(4):
         a = TAU * (k + 0.5) / 4
         f.tube([(R * math.cos(a), y, R * math.sin(a)) for R, y in ((0, 0.02), (0.12, 0.0), (0.21, 0.07), (0.25, 0.19))], [0.030, 0.027, 0.022, 0.006], 6)
-    # 7 : quatre briques liées d'un fil de fer ; la dernière place, devant les barbelés
+    # 7 : quatre briques liées d'un fil de fer ; la dernière place, à l'opposé des barbelés
     for k in range(4):
         r.avec(mat='enduit', teinte='argile', usure=0.3).place(3.0 + 0.06 * bruit('fb', k), 0.075 * k, 0.32, ry=5 * (bruit('fr', k) - 0.5)).boite(-0.15, 0.15, 0, 0.072, -0.075, 0.075, 'frgdh')
     w = r.avec(mat='rouille', teinte='brut')
@@ -367,7 +367,7 @@ FICHES = [
     fiche('Pots de peinture', ['pots-peinture'], 'le quai', 'après', 'supposé', "La peinture antirouille des fers du quai. Les familles y ont trempé les chiffons de leurs malades, avant de passer en face : le tissu a raidi, il a tenu. Trois n'ont pas servi."),
     fiche('Mailloches au clou', ['mailloches'], 'la place du marché', 'après', 'supposé', "Chaque sonneur a eu la sienne. Quatre l'ont raccrochée ; il reste trois clous vides."),
     fiche('Refuge dans la grue', ['refuge-grue'], 'le quai', 'pendant', 'supposé', "La nuit de la crue, quelqu'un a hissé une porte là-haut et l'a ficelée aux bambous. Il a gardé une bassine pour la pluie, une couverture, et il a attendu."),
-    fiche("File d'attente", ['file-attente'], 'le quai', 'pendant', 'supposé', "On faisait la queue pour avoir le droit de partir. Le soir, chacun laissait un objet lourd pour garder sa place, sous son trait. Les bombes sont tombées avant leur tour."),
+    fiche("File d'attente", ['file-attente'], 'le quai', 'pendant', 'supposé', "On faisait la queue pour avoir le droit de partir. Le soir, chacun laissait un objet lourd pour garder sa place, à côté de son trait. Les bombes sont tombées avant leur tour."),
     fiche('Coin des porteurs', ['porteurs'], 'le quai', 'avant', 'décrit', "Le gilet rembourré, la corde de taille et les perches de ceux qui déchargeaient les jonques. L'équipe rentrait le lendemain."),
     fiche('Amarres', ['amarre-denouee', 'amarre-tranchee'], 'le quai', 'pendant', 'supposé', "Les premiers bateaux ont été détachés calmement, le cordage rangé. Le dernier a été libéré à la hache : trois coups dans la poutre du bord."),
     fiche('Ceux qui écoutaient', ['banc-ecoute', 'banc-casse'], 'la place du marché', 'avant, pendant', 'supposé', "Des bancs de pierre tournés vers le haut-parleur. Le matin des bombes, on y attendait une consigne ; elle est venue trop tard. Les socques sont restées dans la vase."),

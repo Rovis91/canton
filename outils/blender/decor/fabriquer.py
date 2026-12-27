@@ -161,6 +161,9 @@ def rayons(scene, poses):
     return liste
 
 
+PAR_MORCEAUX = ('poteau', 'mailloches')                      # penché ou ajouré : un seul bloc arrêterait les balles dans le vide
+
+
 def emplacements(poses, tables, faits):
     """La liste demandée par la carte : chaque objet qui doit arrêter le joueur et n'a pas de bloc, son emprise au sol et sa hauteur (min et size
     sont déjà tournés ; cap ne sert qu'à l'image). Les cassables et les bidons viennent de la carte : ils n'y sont pas. Écrit emplacements.json, et signale ce qui mord dans un bloc plein ou dans un autre objet."""
@@ -174,9 +177,9 @@ def emplacements(poses, tables, faits):
         v = [x for x in faits[p.objet].volumes if x['centre'][1] - x['taille'][1] / 2 < 2.4]
         if v and p.objet not in Q.CASSABLES:
             coins = [deplacer(np.array([[x['centre'][k] + s[k] * x['taille'][k] / 2 for k in range(3)] for s in np.ndindex(2, 2, 2) for s in [np.array(s) * 2 - 1]], np.float32), p) for x in v]
-            for C in coins if p.objet == 'poteau' else [np.concatenate(coins)]:      # un poteau penché rend ses blocs un par un
+            for C in coins if p.objet in PAR_MORCEAUX else [np.concatenate(coins)]:
                 lo, hi = C.min(0), C.max(0)
-                bas = lo[1] if p.objet == 'poteau' else p.y
+                bas = lo[1] if p.objet in PAR_MORCEAUX else p.y
                 liste.append({'objet': p.objet, 'min': [round(float(t), 2) for t in (lo[0], bas, lo[2])], 'size': [round(float(t), 2) for t in (hi[0] - lo[0], hi[1] - bas, hi[2] - lo[2])], 'cap': p.cap})
         if not len(P):
             continue

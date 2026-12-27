@@ -66,7 +66,7 @@
 | Haut-parleur de la place | la place du marché | avant, pendant | décrit | La voix de l'État, par un fil, au-dessus des étals. Le souffle, venu du port, a penché le poteau vers l'ouest et arraché la ligne : il est muet. |
 | Haut-parleurs des façades | le quai, le marché couvert, la rue de l'auberge | avant | supposé | L'État les a mis là où les gens s'arrêtaient, hors de portée des mains. Leur fil est en fer : les pillards ne prenaient que le cuivre. Ils jouent encore la musique d'attente. |
 | Tableau des avis | la place, mur du marché couvert | avant, pendant | supposé | On y lisait les nouvelles et les rations de la semaine. Les papiers ont été arrachés un à un ; la pluie a lavé la craie. |
-| Vélo | la place du marché, les rues | avant, pendant | vu | Il coûtait deux mois de salaire : on ne l'abandonnait pas. Son propriétaire l'a lâché en pleine place, le matin des bombes. |
+| Vélo | la place du marché, les rues | avant, pendant | vu | Il coûtait deux mois de salaire : on ne l'abandonnait pas. Son propriétaire l'a lâché là, le matin des bombes. |
 | Triporteur | la place du marché, les ateliers | avant | décrit | Il livrait les bassines et les louches de la coopérative du cuivre. Le chargement a disparu, la corde est restée sur le plateau. |
 | Voiture de fonction | la rue de l'auberge | pendant | décrit | Personne ici n'avait de voiture. Un cadre a pris celle de son bureau pour fuir avec les siens ; la rue était bouchée, ils ont fini à pied. |
 | Échafaudage | la rue de l'auberge | avant, pendant | supposé | On refaisait l'enduit de cette façade ; la guerre a arrêté le chantier. Le souffle a jeté bas la moitié tournée vers le port. |
@@ -146,7 +146,7 @@
 | Pots de peinture | le quai | après | supposé | La peinture antirouille des fers du quai. Les familles y ont trempé les chiffons de leurs malades, avant de passer en face : le tissu a raidi, il a tenu. Trois n'ont pas servi. |
 | Mailloches au clou | la place du marché | après | supposé | Chaque sonneur a eu la sienne. Quatre l'ont raccrochée ; il reste trois clous vides. |
 | Refuge dans la grue | le quai | pendant | supposé | La nuit de la crue, quelqu'un a hissé une porte là-haut et l'a ficelée aux bambous. Il a gardé une bassine pour la pluie, une couverture, et il a attendu. |
-| File d'attente | le quai | pendant | supposé | On faisait la queue pour avoir le droit de partir. Le soir, chacun laissait un objet lourd pour garder sa place, sous son trait. Les bombes sont tombées avant leur tour. |
+| File d'attente | le quai | pendant | supposé | On faisait la queue pour avoir le droit de partir. Le soir, chacun laissait un objet lourd pour garder sa place, à côté de son trait. Les bombes sont tombées avant leur tour. |
 | Coin des porteurs | le quai | avant | décrit | Le gilet rembourré, la corde de taille et les perches de ceux qui déchargeaient les jonques. L'équipe rentrait le lendemain. |
 | Amarres | le quai | pendant | supposé | Les premiers bateaux ont été détachés calmement, le cordage rangé. Le dernier a été libéré à la hache : trois coups dans la poutre du bord. |
 | Ceux qui écoutaient | la place du marché | avant, pendant | supposé | Des bancs de pierre tournés vers le haut-parleur. Le matin des bombes, on y attendait une consigne ; elle est venue trop tard. Les socques sont restées dans la vase. |

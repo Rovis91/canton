@@ -125,6 +125,7 @@ test('la liste rendue à la carte ne redit pas ses cassables, et laisse ses entr
     expect(Math.min(...r.size), r.objet).toBeGreaterThan(0)
     if (r.objet === 'poteau') expect(r.size[0], 'un poteau penché n’arrête pas dans le vide').toBeLessThan(0.6)
   }
+  expect(rendus.filter((r) => r.objet === 'mailloches' && r.min[1] < 0.9 && r.min[1] + r.size[1] > 0.9 && r.min[0] < 51.65 && r.min[0] + r.size[0] > 51.65), 'sous la planche aux mailloches, une balle passe').toEqual([])
   // Libres autour des sept entrées des ennemis (2,5 m) : rien de solide.
   for (const { x, z, pieds: y = 0 } of XIGUAN.entrees!)
     for (const { objet, min, size } of rendus) {
