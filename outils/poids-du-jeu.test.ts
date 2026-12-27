@@ -11,7 +11,10 @@ const AVANT_DE_JOUER = 20
 const EN_TOUT = 35
 /** Ce que GitHub Pages sert compressé (docs/recherche/hebergement.md) ; le reste compte pour sa taille. */
 const COMPRESSES = /\.(js|css|html|txt|glb)$/
-const estMusique = (chemin: string) => /(^|\/)radio\//.test(chemin)
+/** Celle des haut-parleurs, et tout son posé dans `public/` : ceux du jeu sont dans `src/son/sons/`. */
+const estMusique = (chemin: string) => /^radio\/|^public\/.*(radio\/|\.(ogg|opus|mp3|m4a|wav|flac)$)/i.test(chemin)
+/** Les licences qui permettent de la redistribuer dans le jeu. */
+const LIBRE = /\b(CC0|CC BY(-SA)? \d|domaine public)/
 
 let fichiers: { nom: string; origine: string; mo: number }[]
 beforeAll(async () => {
@@ -28,7 +31,7 @@ beforeAll(async () => {
       return { nom: f.name, origine: chemin, mo: mo(f.name, readFileSync(chemin)) }
     }),
   ]
-})
+}, 120_000)
 
 test('moins de 20 Mo avant de pouvoir jouer, moins de 35 Mo pour tout le jeu publié', () => {
   const poids = (lesquels: typeof fichiers) => lesquels.reduce((somme, f) => somme + f.mo, 0)
@@ -38,9 +41,14 @@ test('moins de 20 Mo avant de pouvoir jouer, moins de 35 Mo pour tout le jeu pub
   expect(poids(fichiers)).toBeLessThan(EN_TOUT)
 })
 
-test('aucune musique suivie par git ni présente dans le jeu construit sans sa ligne dans SONS.md, avec sa source et sa licence', () => {
-  const suivis = execFileSync('git', ['ls-files', '-z', 'radio', 'public/radio'], { encoding: 'utf8' }).split('\0').filter(Boolean)
-  const presents = [...suivis, ...fichiers.map((f) => f.origine).filter(estMusique)]
-  const inscrite = /^\| `radio\/.*\| .*https:\/\/.*\| *[^|\s][^|]*\|\s*$/m.test(readFileSync('docs/SONS.md', 'utf8'))
-  expect(inscrite ? [] : presents).toEqual([])
+test('chaque musique suivie par git ou présente dans le jeu construit a sa ligne dans SONS.md, avec une licence qui permet de la publier et sa source, reprise dans le fichier de licences', () => {
+  const suivis = execFileSync('git', ['ls-files', '-z', 'radio', 'public'], { encoding: 'utf8' }).split('\0')
+  const lignes = readFileSync('docs/SONS.md', 'utf8').split(/\r?\n/)
+  const licences = readFileSync('public/licences-autres.txt', 'utf8')
+  const inscrite = (chemin: string) =>
+    lignes.some((ligne) => {
+      const source = /https:\/\/[^\s>|)]+/.exec(ligne)?.[0]
+      return ligne.startsWith(`| \`${chemin}\` |`) && LIBRE.test(ligne.split('|').at(-2)!) && source && licences.includes(source)
+    })
+  expect([...suivis, ...fichiers.map((f) => f.origine)].filter((chemin) => estMusique(chemin) && !inscrite(chemin))).toEqual([])
 })
