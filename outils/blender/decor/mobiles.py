@@ -223,12 +223,12 @@ def munitions(d):
 
 def mine(d):
     """La mine, 40 cm sur 12, posée à même le sol : une boîte de tôle ronde, son plateau repeint en rouge pour que le joueur la retrouve."""
-    o = Objet('mine', d, 0.45)
+    o = Objet('mine', d, 0.1)                                # à peine usée : la rouille du jeu couvrirait le kaki et le rouge
     t = Rep(o, mat='tole', teinte='kaki', mousse=0.15, ton=0.42)
     n = 24
     t.tour([(0.172, 0.0), (0.186, 0.008), (0.186, 0.030), (0.179, 0.036), (0.179, 0.050), (0.186, 0.056), (0.186, 0.074), (0.176, 0.086), (0.150, 0.088)], n)
     t.avec(ton=0.10, mousse=0.0).tour([(0.150, 0.088), (0.146, 0.074), (0.134, 0.074)], n)                  # la fente où le plateau s'enfonce
-    r = t.avec(teinte='chair', ton=0.36, mousse=0.0, usure=0.6)                                              # le seul rouge franc de la palette ; l'orange est aux bidons
+    r = t.avec(teinte='chair', ton=0.36, mousse=0.0, usure=0.2)                                              # le seul rouge franc de la palette ; l'orange est aux bidons
     r.tour([(0.134, 0.074), (0.134, 0.098), (0.126, 0.104), (0.050, 0.104)], n)
     for k in range(6):                                       # les nervures du plateau
         r.place(0, 0.103, 0, ry=60 * k, ton=0.46).bloc(-0.008, 0.008, 0, 0.007, 0.056, 0.118, 0.003, 'frgdh')
@@ -338,7 +338,7 @@ FICHES = [{**f, 'modeles': f['modeles'] + _restes.get(f['nom'], [])} for f in _r
     fiche('Gong de la place', ['gong-portique', 'gong-disque'], 'la place du marché', 'avant, après', 'supposé',
           "Il annonçait les bacs, au quai. Un sonneur l'a porté ici, loin de l'eau, pour ne plus les appeler en face des siens. Une entaille par nuit tenue ; il y en a neuf."),
     fiche('Mine', ['mine'], 'où le joueur la pose', 'après', 'supposé',
-          "Les soldats en avaient semé autour de leurs réserves, aux étages. Un sonneur les a sorties une à une et a repeint les plateaux en rouge : il voulait se souvenir d'où il les remettait."),
+          "Les soldats en avaient semé autour de leurs réserves, aux étages. Un sonneur les a sorties une à une et a repeint les plateaux en rouge : il voulait se souvenir de l'endroit où il les remettait."),
     fiche('Boîte de munitions', ['munitions'], 'le quai, les rues', 'pendant, après', 'supposé',
           "Prise au poste de l'armée le jour où il a été abandonné. Celui qui la portait a changé ; il ne l'a pas lâchée avant de tomber."),
 ]

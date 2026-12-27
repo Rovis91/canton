@@ -123,6 +123,7 @@ test('la barricade en main se voit en blanc, en rouge si elle est refusée ; pos
 test('la mine : en main, posée, son signal avant de sauter, puis plus rien ; une autre partie l’oublie', async () => {
   const { scene, monter } = await monde()
   const module = await monter()
+  expect(module.remplace).toContain('mines') // sinon le disque de secours reste à la même place
   const fantome = scene.getObjectByName('fantome')!
   const vues = () => scene.getObjectsByProperty('name', 'mine').filter((o) => o.parent !== fantome && o.parent!.visible).map((o) => o.parent!)
   const mine = { nom: 'mine-1', x: 60, z: 12, pieds: 4.5, armee: 60, saute: null as number | null }
@@ -133,6 +134,8 @@ test('la mine : en main, posée, son signal avant de sauter, puis plus rien ; un
   expect([fantome.visible, vues().map((g) => [g.position.toArray(), signale(g)])]).toEqual([false, [[[60, 4.5, 12], false], [[63, 4.5, 12], false]]])
   montrer(module, { ...depart, mines: [mine, { ...mine, nom: 'mine-2', x: 63, saute: 90 }] }, 1)
   expect(vues().map(signale)).toEqual([false, true])
+  montrer(module, { ...depart, mines: [{ ...mine, saute: 90 }, { ...mine, nom: 'mine-2', x: 63 }] }, 1)
+  expect(vues().map(signale)).toEqual([true, false])
   // La première partie, la seconde prend son rang : elle garde sa place et son signal à elle.
   montrer(module, { ...depart, mines: [{ ...mine, nom: 'mine-2', x: 63 }] }, 1)
   expect(vues().map((g) => [g.position.x, signale(g)])).toEqual([[63, false]])
