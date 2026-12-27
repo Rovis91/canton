@@ -240,6 +240,8 @@ try {
   const lu = `document.querySelector('.scene').innerText`
   assert.match(await dire(lu), /Le quartier s’est tu\.[^]*Vague 1 sur 15/)
   await photo('fin')
+  // L'écran de fin ne prend aucune touche pendant 1,2 seconde.
+  await attendre(1200)
   await touche('Enter')
   await jusqua(`canton.graine !== ${JSON.stringify(graine)}`, '« Rejouer » relance', 40)
 
