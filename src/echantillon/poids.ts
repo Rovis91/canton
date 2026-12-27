@@ -1,5 +1,5 @@
 // Le poids de l'échantillon (spec E3, « Mesures ») : ce que pèse chaque famille de fichiers, et ce que chaque traitement
-// téléchargerait s'il était seul, face au budget du jeu (cahier § 6 : 15 Mo compressés).
+// téléchargerait s'il était seul, face au budget du jeu d'alors (15 Mo compressés).
 export const BUDGET = 15_000_000
 
 export interface Fichier {
