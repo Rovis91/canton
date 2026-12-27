@@ -463,7 +463,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
         enMain?.removeFromParent()
         scene.add((enMain = enTravers(apercu.volume, fantome, (sorteEnMain = apercu.sorte))))
       }
-      if (enMain) enMain.visible = apercu !== null && (apercu.sorte === 'mine' || !remplacees.has(apercu.sorte === 'tourelle' ? 'tourelles' : 'barricades'))
+      if (enMain) enMain.visible = apercu !== null && !remplacees.has(apercu.sorte === 'tourelle' ? 'tourelles' : apercu.sorte === 'mine' ? 'mines' : 'barricades')
       if (apercu) {
         enMain!.position.set(...apercu.volume.centre)
         enMain!.rotation.y = apercu.volume.lacet ?? 0
@@ -502,7 +502,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
       for (let i = 0; i < Math.max(mines.length, etat.mines.length); i++) {
         const mobile = (mines[i] ??= scene.add(new THREE.Mesh(formeMine, matiereMine)).children.at(-1) as THREE.Mesh)
         const mine = etat.mines[i]
-        mobile.visible = mine !== undefined
+        mobile.visible = mine !== undefined && !remplacees.has('mines')
         if (!mine) continue
         mobile.position.set(mine.x, mine.pieds + TAILLES.mine[1] / 2, mine.z)
         mobile.material = mine.saute !== null && Math.floor(etat.pas / 4) % 2 ? matiereDeclic : matiereMine
