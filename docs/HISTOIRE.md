@@ -67,6 +67,7 @@ Un ennemi de plus doit d'abord trouver son métier dans le quartier.
 | Goule de base | Les gens du marché | Le tablier, des plaques au visage et aux avant-bras ; raide, lente, la plus nombreuse |
 | Sprinteuse | Une coursière | Des plaques aux bras et au cou, des jambes épargnées ; maigre, penchée, rapide |
 | Brute | Un porteur du quai | Corde à la taille, gilet, plaques épaisses sur l'épaule qui portait ; elle encaisse et pousse ce qui barre |
+| Échafaudeur (pas encore dans le jeu) | Un monteur d'échafaudages de bambou ; celui de la rue du canal n'a jamais été fini | Un adulte sec et voûté, à quatre pattes, à hauteur de taille ; pieds nus, des liens de bambou à la ceinture, les plaques aux mains et aux avant-bras. Il grimpe où il travaillait, sur les façades, et entre par les fenêtres |
 
 Un chiffon orange à chacune : les leurs le leur ont noué, trempé dans l'antirouille du quai, avant de les laisser aller. À savoir sans le montrer : elles ne vieillissent presque plus, et rien ne se transmet. Les vêtements : `EPOQUE.md`, § 4.
 

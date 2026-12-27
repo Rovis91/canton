@@ -22,6 +22,7 @@ Les choix encore valables, par sujet, avec leur raison. Une décision remplacée
 | 2026-12-25 | Hors d'atteinte ne veut pas dire à l'abri : les ennemis viennent au plus près et frappent de plus loin | Sa réponse à la page de propositions de E4 |
 | 2026-12-25 | La sprinteuse est plus rapide que les autres ; la brute trace son trajet sans tenir compte des barricades et les détruit. Elle tient le rôle du démolisseur du plan | « il prend le pathfinding en ignorant les barricades et détruit les barricades » |
 | 2026-12-25 | Un quatrième ennemi ou une autre mécanique sont possibles, s'ils ont une raison dans l'histoire | « Quelle est la raison diégétique ? » |
+| 2026-12-27 | Le quatrième ennemi est l'échafaudeur : petit, rapide, fragile, il grimpe aux façades et entre par les fenêtres. Écartés : les crabes, les rats | « des petits ennemis rapides qui grimpent partout » ; « L'échafaudeur » |
 | 2026-12-25 | Les points d'achat sont remplacés par la commande au panier du câble, livrée à l'intermède suivant ; ce qui se construit s'achète en kit | « comme si tu faisais tes courses » ; « Oui, on remplace », après avoir vu le prix (la moitié de E2 à refaire) |
 | 2026-12-25 | On commande et on reprend au panier même, au pied de la grue ; une livraison non prise attend, même pendant une vague ; tout attend une vague, munitions et soins compris ; pas de réparation | « Oui, au panier » : un trajet à risque reste. Ses quatre réponses |
 | 2026-12-25 | Une relance démarre au pied de la grue | Ses réponses sur l'histoire |
