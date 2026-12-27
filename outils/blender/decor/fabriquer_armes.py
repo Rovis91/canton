@@ -28,7 +28,8 @@ def principal():
     P, k = [], 0
     for a in ARMES.values():                                    # montées, pour que chaque pièce fasse de l'ombre à sa voisine ; les armes loin l'une de l'autre
         for n, p in a['pieces'].items():
-            P.append(tables[n]['P'] + np.array(p['place'], np.float32) + np.array((3.0 * k, 0, 0), np.float32))
+            sorti = 1.5 if n.endswith(('-cartouches', '-chargeur')) else 0     # calculé dans l'arme, ce qui en sort en recharge serait noir
+            P.append(tables[n]['P'] + np.array(p['place'], np.float32) + np.array((3.0 * k + sorti, 0, 0), np.float32))
         k += 1
     ob = maillage('armes', np.concatenate(P), np.concatenate([tables[n]['lum'] for n in pieces]))
     eclairer(scene, creux=True)
