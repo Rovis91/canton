@@ -39,14 +39,18 @@ export const reglages = {
   leger: { value: 0 },
   /** Ce que reflètent l'eau et les dalles mouillées ; null pendant qu'on le photographie. */
   reflet: { value: null as THREE.CubeTexture | null },
+  /** La photographie d'avant, le temps que la nouvelle la remplace : `fonduReflet` va de 0 à 1. Jamais celle où l'on est en train de dessiner. */
+  refletAvant: { value: null as THREE.CubeTexture | null },
+  fonduReflet: { value: 1 },
   /** Ce que cachent du soleil les pièces debout (src/objets/soleil.ts), et le passage d'un point du monde à cette image. null : rien n'est caché. */
   ombres: { value: null as THREE.DepthTexture | null },
   versSoleil: { value: new THREE.Matrix4() },
 }
 /** D'où vient le soleil cuit dans l'image de lumière. */
 export const SOLEIL = new THREE.Vector3(...LUMIERE.soleil.vers).normalize()
-/** La boîte sur laquelle le reflet est ramené : elle suit l'endroit où il a été photographié. */
-export const BOITE_REFLET = { min: new THREE.Vector3(), max: new THREE.Vector3(), oeil: new THREE.Vector3() }
+const boite = () => ({ min: new THREE.Vector3(), max: new THREE.Vector3(), oeil: new THREE.Vector3() })
+/** La boîte sur laquelle le reflet est ramené, et celle du reflet d'avant : elles suivent l'endroit où ils ont été photographiés. */
+export const [BOITE_REFLET, BOITE_AVANT] = [boite(), boite()]
 
 /** Le ton de l'image, appliqué en dernier par chaque matériau : noirs verts, hautes lumières éteintes, tout tire vers le jade. */
 const TON = SHADER.etalonnage
@@ -98,13 +102,17 @@ vec3 graver(vec3 c, vec3 p, vec3 n, float grain, float tremble, float rase, floa
 }`
 
 const REFLET = /* glsl */ `
-uniform samplerCube reflet;
-uniform vec3 boiteMin, boiteMax, oeilReflet;
+uniform samplerCube reflet, refletAvant;
+uniform vec3 boiteMin, boiteMax, oeilReflet, avantMin, avantMax, oeilAvant;
+uniform float fonduReflet;
 // Le reflet photographié d'un point est ramené sur les parois de la boîte de la scène : il reste en place quand on se déplace.
+vec3 photo(samplerCube image, vec3 bas, vec3 haut, vec3 oeil, vec3 p, vec3 r, float flou) {
+  vec3 t = max((haut - p) / r, (bas - p) / r);
+  return textureLod(image, p + r * min(min(t.x, t.y), t.z) - oeil, flou).rgb;
+}
 vec3 refleter(vec3 p, vec3 r, float flou) {
-  vec3 t = max((boiteMax - p) / r, (boiteMin - p) / r);
-  float d = min(min(t.x, t.y), t.z);
-  return textureLod(reflet, p + r * d - oeilReflet, flou).rgb;
+  vec3 c = photo(reflet, boiteMin, boiteMax, oeilReflet, p, r, flou);
+  return fonduReflet < 1.0 ? mix(photo(refletAvant, avantMin, avantMax, oeilAvant, p, r, flou), c, fonduReflet) : c;
 }`
 
 const NIVEAUX = LUMIERE.sondes.niveaux
@@ -113,6 +121,9 @@ const uniformes = () => ({
   boiteMin: { value: BOITE_REFLET.min },
   boiteMax: { value: BOITE_REFLET.max },
   oeilReflet: { value: BOITE_REFLET.oeil },
+  avantMin: { value: BOITE_AVANT.min },
+  avantMax: { value: BOITE_AVANT.max },
+  oeilAvant: { value: BOITE_AVANT.oeil },
 })
 
 /** La lumière des lieux pour ce qui bouge (`chargerSondes`) : une image de petits cubes, posés tous les mètres à quatre hauteurs. */

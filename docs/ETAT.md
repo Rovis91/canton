@@ -10,7 +10,6 @@ Le porteur a joué sur `main` le matin du 2026-12-27. Ses retours y sont, sauf c
 
 | En cours | Issue | Qui | Reste à faire |
 |---|---|---|---|
-| L'eau et le sol changent d'un coup quand on se déplace | — | `canton-objets-3d` | le reflet est refait tous les 14 m (`PAS_REFLET`, `src/objets/quartier.ts`) : fondre l'ancien dans le nouveau |
 | Tourelle refaite | #86 | session mère | son signe à l'écran, s'il ne ressemble plus au modèle |
 | Échafaudeur | #87 | session mère | sa règle est dans le jeu ; confier son corps et son bruit : c'est encore un bloc, avec la voix d'une goule |
 | Ajouts choisis par le porteur : pêcheur au filet, boss, caisses scellées, petits trous | #88 à #91 | session mère | les confier ; le boss en dernier, les petits trous (#91) attendent le prochain calcul de lumière |
