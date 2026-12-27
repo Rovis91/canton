@@ -337,7 +337,8 @@ Rien n'a été fabriqué dans le quartier depuis les bombes. Voici qui y a touch
 | Soins | livrés au panier | — | bandes de toile bouillie, flacon de verre à bouchon de liège (prop.) |
 | Armure | livrée au panier | `HISTOIRE.md` : le gilet rembourré des porteurs du quai | toile matelassée (prop.) |
 | Atouts | livrés au panier | `HISTOIRE.md` : un remède, une sangle, des outils | flacon de verre, sangle de toile, outils de fer forgé (prop.) |
-| Grenade | livrée au panier | comme les armes : prises en 1959 dans les caisses de l'armée ; le porteur a demandé la vraie grenade chinoise (2026-12-26) | grenade à manche de bois (§ 4, « Les armes ») : manche patiné, tête repeinte et rouillée par endroits, cordon refait en chanvre (prop.) |
+| Grenade | livrée au panier | prise en 1959 dans les caisses de l'armée | grenade à manche de bois (§ 4, « Les armes ») : manche patiné, tête repeinte et rouillée par endroits, cordon refait en chanvre (prop.) |
+| Mine | livrée au panier | semée par les soldats autour de leurs réserves, aux étages ; reprise par un sonneur | boîte ronde de tôle kaki, anse de corde, plateau repeint en rouge pour la retrouver (prop.) |
 | Tourelle, « la vigie » | en kit, où le joueur la pose | `HISTOIRE.md` : elle monte la garde à côté du sonneur | bambou neuf, machines de 1959, une braise (« L'atome ») |
 | L'orange | sa liste : `HISTOIRE.md`, règle 6 | une seule couleur pour tout ce qui compte | le minium, la peinture antirouille orange des fers du quai (grue, bornes, garde-corps), dont il restait des pots au magasin (prop.) |
 
@@ -482,8 +483,7 @@ Toutes réversibles : chacune tient en une ligne de ce fichier.
 4. **Le fusil d'assaut est gardé** comme arme de l'armée, tout neuf le jour des bombes, jamais chez un habitant.
 5. **L'orange vient du minium**, la peinture antirouille des fers du quai.
 6. **Ce qu'était chaque lieu** (§ 2) : ateliers du cuivre, maison de thé, auberge de bateliers, entrepôt de négociant.
-7. **Le raid de 1950** est cité ici comme un fait, et rien n'en est repris dans le jeu ; le porteur a gardé l'histoire en le sachant (§ 7).
-8. **Pas de tour de prêteur**, bien qu'elle soit vraie : le plan et les décisions du projet l'écartent.
+7. **Pas de tour de prêteur**, bien qu'elle soit vraie : le plan et les décisions du projet l'écartent.
 
 ## Sources
 

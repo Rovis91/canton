@@ -141,6 +141,9 @@ _Éviter_ : barrière, planche, mur (un mur arrête aussi les balles et la vue)
 **Tourelle** : la construction qui tire seule sur les ennemis. Dans l'histoire : la **vigie**.
 _Éviter_ : robot, sentinelle
 
+**Mine** : la construction posée au sol qui saute, après un signal, sous le premier ennemi qui marche dessus. Le joueur ne la déclenche pas, mais elle peut le blesser.
+_Éviter_ : piège, bombe (celles du port)
+
 **Pose libre** : poser un kit où l'on veut, sur un sol plat, à tout moment. Elle remplace l'**emplacement**, l'endroit prévu par la carte, que seule l'arène garde.
 _Éviter_ : craft
 
@@ -170,13 +173,11 @@ _Éviter_ : boule, ennemi rapide, zombie, mort-vivant, monstre, mutant, mob
 _Éviter_ : boule blindée, tank, boss, démolisseur (nom du plan), élite (un ennemi en option)
 
 **Sprinteuse** : la goule la plus rapide, qu'on ne sème qu'en courant.
+_Éviter_ : sprinter, coureuse
 
 **Échafaudeur** : l'ennemi petit et fragile qui grimpe aux murs, entre par les fenêtres et passe par-dessus une construction.
 
 **Passage** : ce qu'un ennemi fait hors du sol : un saut d'un étage, ou une escalade de l'échafaudeur. Il ne frappe pas tant qu'il dure.
-_Éviter_ : sprinter, coureuse
-
-**Échafaudeur** : la goule qui grimpe aux murs, petite et fragile (pas encore dans le jeu).
 
 **Pêcheur au filet** : la goule qui reste à distance et lance un filet qui ralentit (pas encore dans le jeu).
 
