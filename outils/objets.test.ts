@@ -12,7 +12,7 @@ import { DEPART, lieuDe, ORDRE_DES_LIEUX, type Armes, type Fiche, type Quartier,
 import { HAUT_PARLEURS } from '../src/objets/hautParleurs.ts'
 import { TAILLES } from '../src/partie/pose.ts'
 import { XIGUAN } from '../src/partie/xiguan.ts'
-import { caseDe, lireVues, marqueDuModele } from '../src/objets/vues.ts'
+import { caseDe, CASES, lireVues, marqueDuModele } from '../src/objets/vues.ts'
 import { dessinerZones, ETALONNAGE, MASQUES, TEINTES } from '../src/style/matiere.ts'
 
 const lire = (chemin: string) => readFileSync(new URL(`../${chemin}`, import.meta.url))
@@ -272,7 +272,10 @@ test.skipIf(process.env.VUES_EN_ATTENTE)('la liste de ce qui se voit est celle d
   expect(caseDe(54.72, 5.39, 18.3)).toBe(-1)
   const { x, z } = XIGUAN.depart
   const fixes = quartier.poses.slice(0, quartier.papiers)
-  const vues = fixes.filter((_, i) => voit!(caseDe(x, 1.65, z), i)).length
+  // Les pièces légères se dessinent toujours : seules les autres disent ce que la liste écarte (39 % d'entre elles se voient du départ, le 2026-12-28).
+  const triangles = Object.values(quartier.objets).map((o) => o.triangles)
+  const lourdes = fixes.flatMap((p, i) => (triangles[p[0]!]! > CASES.leger ? [i] : []))
+  const vues = lourdes.filter((i) => voit!(caseDe(x, 1.65, z), i)).length
   expect(vues).toBeGreaterThan(200)
-  expect(vues).toBeLessThan(fixes.length * 0.7)
+  expect(vues).toBeLessThan(lourdes.length * 0.5)
 })
