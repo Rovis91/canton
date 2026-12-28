@@ -773,7 +773,7 @@ test('les quatre haut-parleurs du quartier : Ã  leur place, muets une fois gagnÃ
   son.image(image({ pas: 0 }))
   expect(radio()).toEqual(['radio'])
   expect(pavillons.map((p) => p?.endroit)).toMatchObject([{ zone: 'quai' }, { zone: 'place' }, { zone: 'marche' }, { zone: 'street_6' }])
-  expect(pavillons.map((p) => p!.position!.y)).toEqual([3.26, 5.13, 3.26, 3.26].map((y) => expect.closeTo(y, 1)))
+  expect(pavillons.map((p) => p!.position!.y)).toEqual([3.26, 5.08, 3.26, 3.26].map((y) => expect.closeTo(y, 1)))
   son.image(image())
   son.pause(true)
   son.image(image({}, 0))

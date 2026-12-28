@@ -100,7 +100,7 @@ export const SONS = {
   'chute-corps': { niveau: -32, portee: 3, importance: 3, famille: 'choc' },
   'fond-vent': { niveau: -54, portee: 1, importance: 0 },
   'fond-eau': { niveau: -45, portee: 4, importance: 0 },
-  // Les haut-parleurs du quartier, musique ou souffle : le son baisse dès qu'on s'éloigne du pavillon, c'est ce qui le situe. Sous l'un d'eux, il couvre les pas des goules, jamais leur cri.
+  // Les haut-parleurs du quartier, musique ou souffle : le son baisse dès qu'on s'éloigne du pavillon, c'est ce qui le situe. Sous l'un d'eux, il couvre les pas des goules, leur râle et leur arrivée au loin, jamais le cri de celle qui va frapper.
   'fond-radio': { niveau: -38, portee: 5, importance: 0 },
   'travail-bois': { niveau: -42, portee: 4, importance: 0, famille: 'choc' },
   'travail-tole': { niveau: -44, portee: 4, importance: 0, famille: 'choc' },

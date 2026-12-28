@@ -4,7 +4,7 @@ import donnees from './modeles/quartier.json'
 
 const { objets, poses } = donnees as unknown as Quartier
 /** Le bout du pavillon dans le repère de chaque modèle, en mètres (haut_parleur_mural et haut_parleur, objets_rue.py). */
-const BOUTS: Record<string, Trio> = { 'haut-parleur-mural': [0.11, -0.34, 0.95], 'haut-parleur': [-0.03, 5.13, 0.73] }
+const BOUTS: Record<string, Trio> = { 'haut-parleur-mural': [0.11, -0.34, 0.95], 'haut-parleur': [-0.09, 5.08, 0.71] }
 const noms = Object.keys(objets)
 
 /** Dans l'ordre du quartier : le quai de la grue, la place, le marché couvert, la rue de l'auberge. */

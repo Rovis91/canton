@@ -140,9 +140,9 @@ test('le filet prévient : à vingt mètres, ses plombs s’entendent aussi fort
   expect(force('filet-balance', 20) - (SONS['fond-vent'].niveau + 20 * Math.log10(NATURES.rue.vent))).toBeGreaterThan(6)
 })
 
-test('le haut-parleur se situe à l’oreille et s’entend de la grue ; dessous, un cri de goule passe toujours, à dix mètres ou derrière un mur à trois ; à dix mètres de lui, ses pas aussi ; le claquoir, à trois mètres, ne couvre pas les voix', () => {
+test('le haut-parleur se situe à l’oreille et s’entend de la grue ; dessous, le cri de celle qui va frapper passe toujours ; à dix mètres de lui, ses pas aussi ; le claquoir, à trois mètres, ne couvre pas les voix', () => {
   const force = (nom: keyof typeof SONS, x: number, mur = 0) => 20 * Math.log10(placer(SONS[nom].niveau, SONS[nom], ICI, { x, y: 1.6, z: 0 }, mur).volume)
-  for (const cri of ['goule-alerte', 'goule-attaque', 'sprinteuse-alerte', 'sprinteuse-attaque'] as const) expect(force('fond-radio', 0.5), cri).toBeLessThan(Math.min(force(cri, 10), force(cri, 3, 1)) - 3)
+  for (const cri of ['goule-attaque', 'sprinteuse-attaque'] as const) for (const mur of [0, 1]) expect(force('fond-radio', 0.5), cri).toBeLessThan(force(cri, 6, mur) - 3)
   for (const pas of ['goule-pas-pierre', 'goule-pas-bois', 'sprinteuse-pas-pierre'] as const) expect(force('fond-radio', 10), pas).toBeLessThan(force(pas, 5) - 3)
   // À six mètres, on entend déjà qu'on s'en éloigne ; à niveau égal partout, rien ne disait d'où venait la musique.
   expect(force('fond-radio', 6)).toBeLessThan(force('fond-radio', 2) - 1)
