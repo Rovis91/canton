@@ -265,9 +265,10 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   }
   /** `rendre` : la partie continue et reprend la souris ; faux quand un menu prend la place. */
   function fermerCommande(rendre = true) {
+    // Un robot paie sans ouvrir le papier : il n'a pas la souris à reprendre.
+    if (rendre && commande) prise.tenirLaSouris(true)
     commande = null
     file = []
-    if (rendre) prise.tenirLaSouris(true)
     if (ecran === null) {
       scene.hidden = true
       scene.replaceChildren()
