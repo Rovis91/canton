@@ -111,6 +111,7 @@ const ihm = creerInterface(element('interface'), {
     if (ouverture) ouverture = { etape: 'phrase', depuis: 0 }
     void recommencer()
   },
+  tenirLaSouris: (oui) => void (oui ? capturerSouris() : document.exitPointerLock()),
   // Avant la fin du chargement, `chaque` n'existe pas encore.
   bruit: (geste) => void (charge && chaque((module) => module.bruit?.(geste))),
   ecran: (nom) => void (charge && chaque((module) => module.ecran?.(nom))),
@@ -285,6 +286,8 @@ async function capturerSouris() {
     // Mouvement brut non pris en charge : verrou simple. Tout autre refus (juste après Échap) : le panneau reste, on reclique.
     if (erreur instanceof DOMException && erreur.name === 'NotSupportedError')
       await canvas.requestPointerLock().catch(() => {})
+    // La commande vient de se refermer et le navigateur garde la souris : la pause, un clic la reprend.
+    if (enJeu && !ihm.ouverte && document.pointerLockElement !== canvas) suspendre()
   }
 }
 // « Exporter le journal » : le fichier JSON est fabriqué dans la page et proposé en téléchargement, sans serveur ni envoi
@@ -297,18 +300,27 @@ element('exporter').addEventListener('click', () => {
   lien.click()
 })
 
-document.addEventListener('pointerlockchange', () => {
-  enJeu = document.pointerLockElement === canvas
-  chaque((module) => module.pause?.(!enJeu))
-  if (enJeu) return ihm.menu(null)
-  // Le jeu n'a plus la souris : pause, ou fin de la partie.
+/** Le jeu n'a plus la souris : pause, ou fin de la partie. */
+function suspendre() {
+  enJeu = false
+  chaque((module) => module.pause?.(true))
   tenues.clear()
   frappees.clear()
   souris.tir = souris.viser = clicEnAttente = false
   molette = 0
   chiffre = null
   afficherMenu()
+}
+document.addEventListener('pointerlockchange', () => {
+  // La commande ouverte a rendu le curseur : la partie continue.
+  if (document.pointerLockElement !== canvas) return void (ihm.ouverte || suspendre())
+  if (enJeu) return
+  enJeu = true
+  chaque((module) => module.pause?.(false))
+  ihm.menu(null)
 })
+// Commande ouverte, le verrou ne dit plus que le joueur quitte la fenêtre.
+addEventListener('blur', () => { if (enJeu && ihm.ouverte) suspendre() })
 
 addEventListener('keydown', (e) => {
   if (!enJeu) return
@@ -596,7 +608,8 @@ function image(instant: number) {
     }
     // La chute ou la victoire passée, la souris est rendue et le panneau montre l'écran de fin.
     if (partie.etat.finie && (mort === null || mort >= CHUTE.ecran)) {
-      if (enJeu) document.exitPointerLock()
+      if (document.pointerLockElement) document.exitPointerLock()
+      else if (enJeu) suspendre()
       // La partie d'un robot se regarde sans panneau, jusqu'à l'écran de fin.
       if (nomRobot) afficherMenu()
     }
