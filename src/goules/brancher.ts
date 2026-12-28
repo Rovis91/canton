@@ -277,13 +277,22 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   const { pres: matiereDuFilet, creux } = formes.pecheur[0]!
   const formesDuFilet = [tresser(CORDE, BORD, creux), tresser(CORDE, BORD, creux, true)] as const
   const filets: { peau: THREE.Mesh; corde: THREE.Mesh }[] = []
-  /** Ceux qui sont retombés, le dernier de chaque pêcheur : d'où, le sol dessous, depuis combien de secondes, où il en était de sa reprise, et s'il tient le joueur. Il le ramène à lui ; mort, il le laisse là. */
-  const auSol = new Map<number, { point: Triplet; sol: number; depuis: number; debut: number; tient: boolean }>()
-  const auPied = (ennemi: number, point: Triplet, tient: boolean) => {
+  /**
+   * Ceux qui sont retombés, le dernier de chaque pêcheur : d'où, le sol dessous et sa pente, depuis combien de secondes, où il en était de sa reprise, s'il
+   * tient le joueur, son rayon et son épaisseur ; `ici` : ce que la dernière image en a montré. Il le ramène à lui ; mort, il le laisse là où il en est.
+   */
+  const auSol = new Map<number, { point: Triplet; sol: number; dessous: THREE.Vector3; depuis: number; debut: number; tient: boolean; large: [number, number]; ici: { place: Triplet; large: [number, number] } }>()
+  function auPied(ennemi: number, point: Triplet, tient: boolean, large: [number, number] = [ETALE, 0.15]) {
     const geste = debout.get(ennemi)?.geste
-    // Dans un volume, contre le mur qui l'a arrêté, ce n'est pas un sol.
-    const chute = Math.min(...garnir(decor).paves.map((p) => distanceAuRayon(point, [0, -1, 0], p) || Infinity))
-    auSol.set(ennemi, { point, sol: chute < Infinity ? point[1] - chute : point[1], depuis: 0, debut: geste?.nom === 'reprise' ? geste.depuis : 0, tient })
+    let [chute, dessous] = [Infinity, new THREE.Vector3(0, -1, 0)]
+    for (const { centre, taille, pente = 0, penteNord = 0 } of garnir(decor).paves as Pave[]) {
+      tour.setFromEuler(angles.set(penteNord, 0, pente)).invert()
+      const [depuis, vers] = [new THREE.Vector3(...point).setY(point[1] + 0.05).sub(vecteur.set(...centre)), new THREE.Vector3(0, -1, 0)].map((v) => v.applyQuaternion(tour).toArray()) as [Triplet, Triplet]
+      // Dans un volume, contre le mur qui l'a arrêté, ce n'est pas un sol.
+      const d = distanceAuRayon(depuis, vers, { centre: [0, 0, 0], taille }) || Infinity
+      if (d < chute) [chute, dessous] = [d, new THREE.Vector3(0, -1, 0).applyQuaternion(tour.invert())]
+    }
+    auSol.set(ennemi, { point, sol: chute < Infinity ? point[1] + 0.05 - chute : point[1], dessous, depuis: 0, debut: geste?.nom === 'reprise' ? geste.depuis : 0, tient, large, ici: { place: point, large } })
   }
   /** Qui a lancé chaque filet en l'air. */
   const lanceurs = new Map<number, number>()
@@ -572,8 +581,9 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
       if (filet.tient && etat.entrave) continue // sur le joueur, pas encore au sol
       // Il le quitte là où il s'en est défait.
       if (filet.tient) auPied(ennemi, [etat.joueur.x, etat.joueur.pieds + HAUTEUR_JOUEUR / 2, etat.joueur.z], false)
-      const { point: [x, haut, z], sol, debut } = auSol.get(ennemi)!
-      const depuis = (auSol.get(ennemi)!.depuis += ecoule)
+      const la = auSol.get(ennemi)!
+      const { point: [x, haut, z], sol, debut, large } = la
+      const depuis = (la.depuis += ecoule)
       const y = Math.max(sol, haut - 4.9 * depuis * depuis)
       const lui = debout.get(ennemi)
       const fait = lui?.geste.nom === 'reprise' ? Math.min(1, (lui.geste.depuis - debut) / Math.max(RAMENE - debut, 1e-6)) : 0
@@ -581,8 +591,10 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
       if (fait === 1) continue
       if (lui) lui.os.get('main_d')!.getWorldPosition(main)
       const avance = fait ** 1.5 // la corde se tend d'abord
-      const rayon = ETALE + (RAMASSE - ETALE) * avance
-      tendre(n++, [x + (main.x - x) * (lui ? avance : 0), y + 0.05 + ((lui?.racine.position.y ?? y) - y) * avance, z + (main.z - z) * (lui ? avance : 0)], versLui.set(0, -1, 0.001), rayon, 0.15 + 0.3 * avance, 0, lui)
+      const place: Triplet = [x + (main.x - x) * (lui ? avance : 0), y + 0.05 + ((lui?.racine.position.y ?? y) - y) * avance, z + (main.z - z) * (lui ? avance : 0)]
+      const etendue: [number, number] = [large[0] + (RAMASSE - large[0]) * avance, large[1] + (0.45 - large[1]) * avance]
+      la.ici = { place, large: etendue }
+      tendre(n++, place, versLui.copy(la.dessous).setZ(la.dessous.z + 0.001), ...etendue, 0, lui)
     }
     for (const { peau, corde } of filets.slice(n)) peau.visible = corde.visible = false
   }
@@ -720,6 +732,8 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         const corps = debout.get(evenement.ennemi)
         if (!corps) return // morte avant d'avoir été dessinée
         debout.delete(evenement.ennemi)
+        const filet = auSol.get(evenement.ennemi)
+        if (filet && !filet.tient) auPied(evenement.ennemi, filet.ici.place, false, filet.ici.large)
         corps.ennemi = null
         morts.push(corps)
         const [x, y, z] = evenement.point

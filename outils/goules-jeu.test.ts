@@ -594,6 +594,39 @@ test('le pêcheur : son filet va de l’épaule à la main, part, revient au sol
   expect(enVue()).toHaveLength(0)
 })
 
+test('le pêcheur : son filet se pose sur ce qu’il trouve, estrade ou escalier ; tué pendant qu’il le ramène, il le laisse où il en est', () => {
+  const lancer = (x: number, point: number[]) => {
+    module.nouvellePartie()
+    const e = { ...goule(1, x), type: 'pecheur', geste: 'reprise' } as Goule
+    image([e])
+    image([e], [{ type: 'filet', etape: 'lance', filet: 1, point: [x, 1.5, 0] }, { type: 'filet', etape: 'retombe', filet: 1, point }])
+    return e
+  }
+  const tuer = (x: number) => image([], [{ type: 'mort', ennemi: 1, sorte: 'pecheur', cause: 'balle', zone: 'buste', point: [x, 0, 0], direction: [0, 0, -1] }])
+  // L'estrade, à 1 m ; en l'air au-dessus d'elle, ou arrêté pile dessus.
+  for (const haut of [1.9, 1]) {
+    lancer(120, [120, haut, 2])
+    tuer(120)
+    images(40, [])
+    expect(enVue()[0]!.position.y).toBeCloseTo(1.05)
+  }
+  // L'escalier : le dessus de la volée, qui monte vers +x, aux trois quarts de sa longueur.
+  const volee = (x: number) => 2 + (x - 170) * Math.tan(0.46) + 0.1 / Math.cos(0.46)
+  lancer(172, [172, volee(172) + 0.9, 0.5])
+  tuer(172)
+  images(60, [])
+  expect(enVue()[0]!.position.y).toBeCloseTo(volee(172) + 0.05)
+  expect(Math.abs(new THREE.Vector3(0, 0, 1).applyQuaternion(enVue()[0]!.quaternion).x)).toBeCloseTo(Math.sin(0.46))
+  const e = lancer(0, [0, 0.9, 5])
+  images(90, [e])
+  const avant = { z: enVue()[0]!.position.z, rayon: enVue()[0]!.scale.x }
+  expect(avant.z).toBeLessThan(3)
+  tuer(0)
+  images(60, [])
+  expect(enVue()).toHaveLength(1)
+  expect([enVue()[0]!.position.z - avant.z, enVue()[0]!.scale.x - avant.rayon].every((d) => Math.abs(d) < 0.1)).toBe(true)
+})
+
 test('le pêcheur : pris, le joueur a le filet sur lui, celui d’un autre reste au sol ; libre, il le voit repartir, et le coup donné entre-temps se voit', () => {
   const [lui, autre] = [0, 10].map((x, i) => ({ ...goule(i + 1, x), type: 'pecheur', geste: 'balance' as string | null }) as Goule & { geste: string | null })
   images(72, [lui!, autre!])

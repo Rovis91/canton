@@ -22,7 +22,7 @@ export function auFilet(geste: 'balance' | 'reprise', t: number): { nom: 'balanc
 /** Secondes qu'il met à ramener le filet du sol à sa main. */
 export const RAMENE = NOUE - LANCE
 /** La cadence de sa reprise quand son filet a pris le joueur : il tire sur une corde tendue, sans rien ramener ; puis, le joueur libre, il se dépêche. */
-export const PRIS = { tient: 0.3, libre: 2 }
+export const PRIS = { tient: 0.1, libre: 2 }
 
 /** Le filet ouvert, de rayon 1 : le cœur en arrière, le bord et ses plombs vers +z. `corde`, `bord` : le rang de matière et de teinte des mailles, et de la corde claire du bord avec ses plombs, pour qu'il se voie sur le gris comme dans le noir d'un hangar ; `creux` : un point de l'image des creux. `seule` : rien que la corde qui le tient, longue de 1 vers +z. */
 export function tresser(corde: [number, number], bord: [number, number], creux: [number, number], seule = false): THREE.BufferGeometry {
