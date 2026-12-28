@@ -244,6 +244,26 @@ test('le boss : ses pas à lui, même de loin, sous une voix de goule grave ; un
   expect(notes.map((n) => n.nom).filter((nom) => nom.startsWith('plomb'))).toEqual(['plomb-coup', 'plomb-tombe'])
 })
 
+test('le grappin du boss : la chaîne prévient, le crochet part, accroche, cliquette tant qu’il tire, et se tait une fois rompue', () => {
+  const partie = partieDePoche()
+  const lui = (geste: string | null, etape?: string, tient = false) => ({
+    ennemis: [goule(0, { type: 'boss', geste } as unknown as Partial<EtatEnnemi>)],
+    grappin: tient ? { etape: 'tient', de: [2, 1.4, 0], bout: [0, 1, 0], reste: 1 } : null,
+    evenements: etape ? [{ type: 'grappin', etape, ennemi: 0, point: [2, 1, 0] } as unknown as Evenement] : [],
+  }) as unknown as Partial<Etat>
+  partie.pas(lui('grappin', 'balance'))
+  partie.pas(lui('grappin'))
+  expect(joues('filet-balance')).toHaveLength(1)
+  partie.pas(lui(null, 'lance'))
+  partie.pas(lui(null, 'prise', true))
+  for (let i = 0; i < 60 * 3; i++) partie.pas(lui(null, undefined, true))
+  expect(joues('panier-monte')).toHaveLength(2)
+  partie.pas(lui(null, 'rompu'))
+  expect(joues('panier-monte')[1]!.arretee).toBe(true)
+  partie.pas(lui(null, 'retombe'))
+  expect(notes.map((n) => n.nom).filter((nom) => /^(filet|plomb|panier)/.test(nom))).toEqual(['filet-balance', 'filet-lance', 'plomb-coup', 'panier-monte', 'panier-monte', 'plomb-tombe', 'filet-tombe'])
+})
+
 test('deux sprinteuses : chacune garde sa voix d’un cri à l’autre ; au plus long, une goule souffle toutes les 7 s, une sprinteuse toutes les 3,2 s', () => {
   const partie = partieDePoche(1)
   const elles = (plus: Partial<EtatEnnemi> = {}) => [0, 1].map((id) => goule(id, { type: 'sprinteuse' as EtatEnnemi['type'], ...plus }))

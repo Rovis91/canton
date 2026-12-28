@@ -40,6 +40,8 @@ const [SOUFFLE_AU_PLUS, PAS_AU_PLUS, CLAQUOIR_AU_PLUS] = [40, 30, 20]
 const TIR_ETOUFFE_AU_PLUS = 60
 /** Secondes entre la mort et le bruit du corps, tant que la chute calculée ne donne pas son premier contact. */
 const CHUTE = 0.5
+/** Secondes d'un cliquetis de la chaîne du boss au suivant : la longueur du son. */
+const CLIQUETIS = 2
 /** Secondes entre la fin d'une vague et le panier posé : l'attente, puis la chaîne. */
 const DESCENTE = 3.5
 /** Secondes entre le dernier ennemi et le gong de la victoire : son râle finit, le vent reste seul, et le gong ouvre l'écran de fin (S19). */
@@ -74,8 +76,10 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
   let recharge: { reste: number; enMain?: number; voix?: Voix | undefined } = { reste: 0 }
   /** Par nom de bidon, par numéro de grenade. */
   const meches = new Map<string | number, Voix | undefined>()
-  /** Les plombs du filet, par pêcheur : son bruit s'arrête avec lui. */
+  /** Les plombs du filet, ou la chaîne du boss, par ennemi : son bruit s'arrête avec lui. */
   const balancements = new Map<number, Voix | undefined>()
+  /** Le boss tire le joueur : le dernier cliquetis de sa chaîne, et le pas où il est parti. */
+  let traction: { voix: Voix | undefined; au: number } | null = null
   /** Les feux au sol, par numéro : ils ronflent tant qu'ils brûlent. */
   const feux = new Map<number, Voix | undefined>()
   let eau: Voix | undefined
@@ -109,6 +113,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
     claquoirs = new Map()
     balancements.clear()
     feux.clear()
+    traction = null
     murs = decor.paves.filter((p) => ['mur', 'dalle', 'travee'].includes(p.type) && !p.pente && !p.penteNord)
     eaux = (decor.dessin ?? decor.paves).filter((p) => p.type === 'eau')
     moteur.fond(true)
@@ -189,6 +194,15 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
       else if (etat.evenements.some((e) => e.type === 'prime')) panierEnBas = etat.pas + DESCENTE / PAS
       for (const e of etat.evenements) {
         // Entre dans la partie avec sa règle : le chiffon prend dans la main, le geste, puis le verre et l'essence.
+        const grappin = e as { type: string; etape?: string; point: [number, number, number] }
+        if (grappin.type === 'grappin') {
+          // Les bruits du filet et du plomb, plus graves : c'est la même fonte, en plus lourd.
+          const la = depuis(grappin.point[0], grappin.point[1] - 1, grappin.point[2])
+          if (grappin.etape === 'lance') moteur.jouer('filet-lance', { ...la, vitesse: 0.8, plus: 2 })
+          else if (grappin.etape === 'prise') moteur.jouer('plomb-coup', { plus: 4 })
+          else if (grappin.etape === 'rompu') moteur.jouer('plomb-tombe', { vitesse: 1.4 })
+          else if (grappin.etape === 'retombe') moteur.jouer('filet-tombe', { ...la, vitesse: 0.7, plus: 3 })
+        }
         const cocktail = e as { type: string; etape?: string; point: [number, number, number] }
         if (cocktail.type === 'cocktail') {
           const [cx, cy, cz] = cocktail.point
@@ -319,6 +333,17 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         else feux.set(f.id, moteur.jouer('fond-feu', { ...la, boucle: true }))
       }
 
+      // Tant qu'il tire, sa chaîne cliquette, du côté du boss.
+      const tenu = (etat as { grappin?: { etape: string; de: [number, number, number] } | null }).grappin
+      if (tenu?.etape === 'tient' && !etat.finie && !etat.victoire) {
+        const la = depuis(tenu.de[0], tenu.de[1] - 1, tenu.de[2])
+        if (!traction || (etat.pas - traction.au) * PAS >= CLIQUETIS) traction = { voix: moteur.jouer('panier-monte', { ...la, plus: 8, vitesse: 0.9 }), au: etat.pas }
+        else traction.voix?.placer(la.position, la.endroit, la.degage)
+      } else if (traction) {
+        traction.voix?.arreter()
+        traction = null
+      }
+
       const vus = new Map<number, Suivi>()
       for (const ennemi of etat.ennemis) {
         const nouveau = !ennemis.has(ennemi.id)
@@ -343,8 +368,9 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         if (ennemi.signal && (nouveau || !suivi.avant.signal)) crier('attaque')
         else if (nouveau && !reprise) crier('alerte')
         else if (etat.pas >= suivi.souffle && !ennemi.signal && loin < SOUFFLE_AU_PLUS) crier('repos')
-        // Le filet se balance : ses plombs tintent avant le lancer, même dans le dos.
-        if (ennemi.geste === 'balance' && (nouveau || suivi.avant.geste !== 'balance')) balancements.set(ennemi.id, moteur.jouer('filet-balance', la))
+        // Le filet se balance : ses plombs tintent avant le lancer, même dans le dos. La chaîne du boss de même, plus grave.
+        const geste = ennemi.geste as string | null | undefined
+        if ((geste === 'balance' || geste === 'grappin') && (nouveau || suivi.avant.geste !== geste)) balancements.set(ennemi.id, moteur.jouer('filet-balance', geste === 'grappin' ? { ...la, vitesse: 0.75, plus: 4 } : la))
         balancements.get(ennemi.id)?.placer(la.position, la.endroit, la.degage)
         if (ennemi.vie < suivi.avant.vie) moteur.jouer(frappes.has(ennemi.id) ? 'mailloche-goule' : 'goule-touchee', lecture)
         const auMur = ennemi.passage === 'grimpe'

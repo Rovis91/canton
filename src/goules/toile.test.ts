@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { expect, test } from 'vitest'
 import { FILET } from '../partie/filet.ts'
 import { creerTirage } from './tirage.ts'
-import { creerCorde, creerToile, dessous, enBoite, type Boite, type Toile } from './toile.ts'
+import { creerChaine, creerCorde, creerToile, dessous, enBoite, type Boite, type Toile } from './toile.ts'
 
 const SOL = enBoite({ centre: [0, -0.5, 0], taille: [40, 1, 40] })
 const [EN_AVANT, OUVERT] = [[0, 0, 1], FILET.rayon[1]] as const
@@ -87,6 +87,20 @@ test('la corde va d’un bout à l’autre et pend sans passer sous le plus bas'
   const { min, max } = geometrie.boundingBox!
   expect([min.z, max.z, max.y].map((v) => Math.round(v * 10) / 10)).toEqual([0, 6, 1.2])
   expect(min.y).toBeGreaterThan(-0.05)
+})
+
+test('la chaîne va de la main au crochet, qu’elle soit courte, longue ou d’aplomb, sans dépasser derrière la main', () => {
+  const { geometrie, tendre } = creerChaine([1, 2], [0.5, 0.5])
+  const place = geometrie.getAttribute('position') as THREE.BufferAttribute
+  for (const [a, axe] of [[[0, 0, 0.1], 'z'], [[0, 0, 6], 'z'], [[0, 0, 40], 'z'], [[0, 5, 0], 'y']] as const) {
+    tendre(new THREE.Vector3(1, 1, 1), new THREE.Vector3(1 + a[0], 1 + a[1], 1 + a[2]), 0)
+    const { min, max } = new THREE.Box3().setFromBufferAttribute(place)
+    const loin = Math.max(...a)
+    expect(Number.isFinite(min.length() + max.length())).toBe(true)
+    expect(max[axe]).toBeGreaterThan(loin)
+    expect(max[axe]).toBeLessThan(loin + 0.15)
+    expect(min[axe]).toBeGreaterThan(-0.15)
+  }
 })
 
 test('ce qui porte un point : le dessus le plus proche sous lui, une rampe comprise', () => {
