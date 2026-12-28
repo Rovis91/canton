@@ -364,6 +364,47 @@ test('le cocktail : la bouteille en main mèche allumée, une par cocktail en vo
   expect(flammes(camera)).toBe(0)
 }, 60_000)
 
+test('le cocktail dans la partie : en main quand sa mèche s’allume, puis un en vol par cocktail de la partie', async () => {
+  const { scene, camera, monter } = await monde()
+  const module = await monter()
+  for (const part of ['cocktails', 'feux'] as const) expect(module.remplace).toContain(part) // sinon la bouteille et la flamme de secours restent
+  const flammes = () => {
+    const n = [0, 0]
+    scene.traverseVisible((o) => {
+      if (!(o as THREE.Sprite).isSprite || o.scale.y > 0.2 || o.scale.y < 0.1) return
+      let pere: THREE.Object3D | null = o
+      while (pere && pere !== camera) pere = pere.parent
+      n[pere ? 0 : 1]!++
+    })
+    return n
+  }
+  const etat = structuredClone(depart)
+  montrer(module, etat, 1)
+  expect(flammes()).toEqual([0, 0])
+  module.evenement!({ type: 'cocktail', etape: 'allume', cocktail: 1, point: [0, 1, 0] }, etat)
+  montrer(module, etat, 12)
+  expect(flammes()).toEqual([1, 0])
+  etat.cocktails = [{ id: 1, position: [60, 2, 8], rotation: [0, 0, 0, 1] }]
+  montrer(module, etat, 24)
+  expect(flammes()).toEqual([0, 1])
+  etat.cocktails = []
+  const eclats = () => {
+    const cours = (scene.getObjectsByProperty('isPoints', true)[0] as THREE.Points).geometry.getAttribute('cours')
+    return Array.from({ length: NOMBRE }, (_, i) => cours.getY(i)).filter((v) => v > 0).length
+  }
+  expect(eclats()).toBe(0)
+  module.evenement!({ type: 'cocktail', etape: 'brise', cocktail: 1, point: [60, 0, 8], sol: 0 }, etat)
+  expect(eclats()).toBeGreaterThan(20)
+  const { x, z, pieds = 0 } = XIGUAN.depart
+  expect(scene.getObjectByName('feux')!.visible).toBe(false)
+  etat.feux = [{ id: 1, x, z, pieds, rayon: 2, reste: 1 }]
+  montrer(module, etat, 1)
+  expect(scene.getObjectByName('feux')!.visible).toBe(true)
+  etat.feux = []
+  montrer(module, etat, 1)
+  expect(flammes()).toEqual([0, 0])
+}, 60_000)
+
 test('une explosion marque le sol sans effacer le sang, neuf n’y laissent que huit brûlures ; en l’air, aucune', async () => {
   const { scene, monter } = await monde()
   const module = await monter()
@@ -423,34 +464,4 @@ test('le reflet du sol se fond dans le suivant sans qu’on dessine dans une ima
   expect(Math.min(...aller(40, 200))).toBe(1)
   viser.mockRestore()
   dessiner.mockRestore()
-}, 60_000)
-
-test('le cocktail branché au jeu : sa mèche s’allume en main, la bouteille vole, et à son feu poussent les flammes, puis plus de bouteille', async () => {
-  const { scene, camera, monter } = await monde()
-  const module = await monter()
-  expect(module.remplace).toEqual(expect.arrayContaining(['cocktails', 'feux']))
-  const flammes = (racine: THREE.Object3D) => {
-    let n = 0
-    racine.traverseVisible((o) => void ((o as THREE.Sprite).isSprite && n++))
-    return n
-  }
-  montrer(module, depart, 1)
-  const [enMain, dehors] = [flammes(camera), flammes(scene) - flammes(camera)]
-  const point: [number, number, number] = [60, 1, 12]
-  module.evenement!({ type: 'cocktail', etape: 'allume', cocktail: 0, point }, depart)
-  montrer(module, depart, 10)
-  expect(flammes(camera)).toBe(enMain + 1)
-  montrer(module, depart, 30)
-  montrer(module, { ...depart, cocktails: [{ id: 0, position: point, rotation: [0, 0, 0, 1] }] }, 1)
-  expect([flammes(camera), flammes(scene) - flammes(camera)]).toEqual([enMain, dehors + 1])
-  // Le verre et l'essence jaillissent là où elle se brise.
-  const points = (scene.getObjectsByProperty('isPoints', true)[0] as THREE.Points).geometry.getAttribute('position')
-  const jaillis = () => Array.from({ length: points.count }, (_, i) => Math.hypot(points.getX(i) - point[0], points.getY(i) - point[1], points.getZ(i) - point[2])).filter((d) => d < 1.5).length
-  expect(jaillis()).toBe(0)
-  module.evenement!({ type: 'cocktail', etape: 'brise', cocktail: 0, point, sol: 0 }, depart)
-  expect(jaillis()).toBeGreaterThan(20)
-  const langues = () => Math.max(0, ...scene.getObjectsByProperty('isMesh', true).map((o) => ((o as THREE.Mesh).geometry as THREE.InstancedBufferGeometry).isInstancedBufferGeometry && o.visible ? ((o as THREE.Mesh).geometry as THREE.InstancedBufferGeometry).instanceCount : 0))
-  const avant = langues()
-  montrer(module, { ...depart, feux: [{ id: 0, x: 60, z: 12, pieds: 0, rayon: 2.5, reste: 0.9 }] }, 1)
-  expect([flammes(scene) - flammes(camera), langues() > avant]).toEqual([dehors, true])
 }, 60_000)
