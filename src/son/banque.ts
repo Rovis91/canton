@@ -25,7 +25,7 @@ export interface Son {
   aSoi?: true
 }
 
-/** Une goule plus proche que ça s'entend toujours (cahier, pilier 4 : on l'entend avant qu'elle frappe). */
+/** Une goule plus proche que ça garde son volume plancher (cahier, pilier 4 : on l'entend avant qu'elle frappe) ; la musique peut couvrir son râle, pas son cri. */
 export const PRES = 10
 
 // Repères : un tir vers -22 (le fusil de chasse -18, un bidon -16), une goule qui va frapper -25, tes pas -47, le vent -54.
@@ -103,8 +103,8 @@ export const SONS = {
   'chute-corps': { niveau: -32, portee: 3, importance: 3, famille: 'choc' },
   'fond-vent': { niveau: -54, portee: 1, importance: 0 },
   'fond-eau': { niveau: -45, portee: 4, importance: 0 },
-  // Les haut-parleurs du quartier, musique ou souffle : le son baisse dès qu'on s'éloigne du pavillon, c'est ce qui le situe. Sous l'un d'eux, il couvre les pas des goules, leur râle et leur arrivée au loin, jamais le cri de celle qui va frapper.
-  'fond-radio': { niveau: -38, portee: 5, importance: 0 },
+  // Les haut-parleurs du quartier, musique ou souffle : net dans un tiers du quartier, encore audible dans la moitié (porteur, 2026-12-28 ; essai dans jeu.test.ts). Le côté et les murs le situent. Il couvre les pas des goules, leur râle et leur arrivée au loin, jamais le cri de celle qui va frapper : plus fort que -33, il s'en approcherait trop quand un mur étouffe le cri.
+  'fond-radio': { niveau: -33, portee: 20, importance: 0 },
   'travail-bois': { niveau: -42, portee: 4, importance: 0, famille: 'choc' },
   'travail-tole': { niveau: -44, portee: 4, importance: 0, famille: 'choc' },
   'rare-choc': { niveau: -33, portee: 6, importance: 0, famille: 'choc' },

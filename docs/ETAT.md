@@ -21,6 +21,7 @@ Le porteur a rejoué le 2026-12-28 et rendu quatorze retours (issues #92 à #101
 | Chemins des ennemis | #96 | le porteur | dire si ceux qui font le tour arrivent assez vite quand il court en rond sur la place |
 | Petits trous | #91 | `canton-e4-carte` pour les règles ; `canton-objets-3d` pour leur décor | règles, décor et lumière faits ; la sprinteuse y passe à quatre pattes |
 | Difficulté des vagues refaites | #78 | — | la partie du porteur juge ; aucune série de robots sans sa demande |
+| Volume de la musique | #82 | le porteur | l'écouter en jouant : porte-t-elle assez, et entend-il encore venir les goules (elle couvre désormais leurs pas et leur râle bien au-delà du pied des haut-parleurs) |
 | Musique des haut-parleurs en ligne | #82 | le porteur | la source et la licence de l'album ; d'ici là, il joue sur la machine du porteur (`radio/`, ignoré par git) et la version en ligne souffle |
 | Tickets livrés à fermer | #59, #62, #63, #66, #67, #69 à #77, #81, #83, #84, #92 à #100 | session mère | relire ce qui reste ouvert dans l'issue, fermer |
 

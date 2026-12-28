@@ -407,7 +407,7 @@ test('les haut-parleurs jouent la même source, chacun de sa place ; le plus loi
   // La lecture arrive à -20 LUFS : tout près et sans mur, ce volume l'amène au niveau de la table.
   expect(20 * Math.log10(a.volume) - 20).toBeCloseTo(SONS['fond-radio'].niveau)
   expect(b.volume).toBeGreaterThan(0)
-  expect(b.volume).toBeLessThan(a.volume / 4)
+  expect(b.volume).toBeLessThan(a.volume / 3)
   expect(b.aigus).toBeLessThan(a.aigus / 2)
   expect(b.retard).toBeCloseTo(0.2)
   expect(a.retard).toBeLessThan(0.02)

@@ -2,6 +2,8 @@
 import { beforeEach, expect, test, vi } from 'vitest'
 import type { Decor } from '../partie/decor.ts'
 import { DECORS } from '../partie/decors.ts'
+import { endroit } from '../partie/decor.ts'
+import { HAUT_PARLEURS } from '../objets/hautParleurs.ts'
 import type { EtatEnnemi } from '../partie/ennemis.ts'
 import { COMMANDES_NEUTRES, creerPartie, type Etat, type Evenement } from '../partie/partie.ts'
 import { creerRobotJoueur } from '../partie/robots.ts'
@@ -11,7 +13,7 @@ import { CHUTE } from '../jeu/mort.ts'
 import { brancher } from './brancher.ts'
 import { creerArme } from '../partie/arme.ts'
 import { BANQUE, SONS } from './banque.ts'
-import { creerFoulee } from './acoustique.ts'
+import { creerFoulee, etouffement, placer } from './acoustique.ts'
 import { DEPLACEMENT } from '../partie/deplacement.ts'
 import { CHOIX_DU_JEU, creerSuivi } from './jeu.ts'
 
@@ -829,6 +831,29 @@ test('les quatre haut-parleurs du quartier : à leur place, muets une fois gagn�
   expect(radio().at(-1)).toBe('radio recommencer')
   son.image(image({ victoire: true } as Partial<Etat>))
   expect(pavillons).toEqual(Array(4).fill(undefined))
+})
+
+test('la musique porte : dans un tiers du quartier, à peu près aussi forte qu’un pas de goule tout proche ; dans la moitié, bien au-dessus des pas du joueur', () => {
+  const lectures: Lecture[] = []
+  const suivi = creerSuivi(moteur, () => 0.5, HAUT_PARLEURS.map((point, i) => ({ point, placer: (l: Lecture = {}) => void (lectures[i] = l) })))
+  const son = SONS['fond-radio']
+  const forces: number[] = []
+  // Une oreille tous les trois mètres, sur chaque sol.
+  for (const ici of decor.endroits!)
+    for (let x = ici.x[0] + 1; x < ici.x[1]; x += 3)
+      for (let z = ici.z[0] + 1; z < ici.z[1]; z += 3) {
+        if (endroit(decor, x, ici.niveau, z) !== ici) continue
+        suivi.pas(image({ joueur: { x, z, pieds: ici.niveau, auSol: true } } as Partial<Etat>).etat, decor, 0)
+        const energie = lectures.reduce((somme, l) => somme + placer(son.niveau, son, { x, y: ici.niveau + 1.6, z, lacet: 0 }, l.position, etouffement(ici, l.endroit ?? ici, l.degage)).volume ** 2, 0)
+        forces.push(10 * Math.log10(energie))
+      }
+  forces.sort((a, b) => b - a)
+  expect(forces.length).toBeGreaterThan(500)
+  // Même là où plusieurs s'ajoutent, le cri de celle qui va frapper passe, un mur entre elle et le joueur.
+  const cri = SONS['goule-attaque']
+  expect(forces[0]).toBeLessThan(20 * Math.log10(placer(cri.niveau, cri, { x: 0, y: 0, z: 0, lacet: 0 }, { x: 6, y: 0, z: 0 }, 1).volume) - 1.5)
+  expect(forces[Math.floor(forces.length / 3)]).toBeGreaterThan(SONS['goule-pas-pierre'].niveau - 1.5)
+  expect(forces[Math.floor(forces.length / 2)]).toBeGreaterThan(SONS['pas-pierre'].niveau + 9)
 })
 
 test('les haut-parleurs n’attirent pas les goules : le son lit la partie, il n’y change rien', async () => {
