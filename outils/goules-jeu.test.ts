@@ -970,7 +970,7 @@ test('Le boss fait tourner son crochet, le lance, tire dessus, et la chaîne rom
     if (i === 23) expect(avant).toBeGreaterThan(2.5)
   }
   grappin = { etape: 'tient', de: [0, 1.4, 0], bout: [0, 1, 6], reste: 1 }
-  images(60, [e])
+  images(30, [e])
   expect(Math.abs(loin() - main().distanceTo(new THREE.Vector3(0, 1, 6)))).toBeLessThan(0.15)
   grappin = null
   for (let i = 0, avant = loin(); enVue().length; i++) {
@@ -980,7 +980,7 @@ test('Le boss fait tourner son crochet, le lance, tire dessus, et la chaîne rom
     avant = loin()
     expect(i).toBeLessThan(40)
   }
-  // Ses bras reviennent à l'attente, comme ceux de celui qui n'a rien lancé.
+  // Ses bras reviennent à l'attente, comme ceux de celui qui n'a rien lancé. Moins de 4 s en tout : au-delà il crie, les bras levés (CRI, src/goules/jeu.ts).
   images(60, [e])
   expect(Math.abs(main().y - attente.y)).toBeLessThan(0.15)
   grappin = { etape: 'tient', de: [0, 1.4, 0], bout: [0, 1, 6], reste: 1 }
