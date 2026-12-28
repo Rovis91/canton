@@ -100,7 +100,9 @@ test('ce qui change en jeu : chaque modèle existe, à la bonne taille, et le qu
   expect(mobiles.objets.mine!.volumes[0]!.taille).toEqual(TAILLES.mine)
   // Deux murs côte à côte se touchent ; les restes d'un kit gardent les pieds du joueur à découvert et débordent peu.
   const boite = (nom: string) => new THREE.Box3().setFromObject(scene.getObjectByName(nom)!, true)
-  // Ce qui sert à fabriquer et à ouvrir a la taille que la partie lui donne (#103).
+  // Ce qui sert à fabriquer et à ouvrir a la taille que la partie lui donne (#103), et le décor laisse sa place nette (`NETS`, quartier.py).
+  const nets = [...lire('outils/blender/decor/quartier.py').toString().match(/^NETS = (.*)$/m)![1]!.matchAll(/\(([\d.]+), ([\d.]+), ([\d.]+)\)/g)].map((m) => m.slice(1).map(Number))
+  for (const { centre: [x, , z] } of [XIGUAN.atelier!.volume, ...Object.values(XIGUAN.scelles!).map((s) => s.volume)]) expect(nets.some(([a, b, r]) => Math.hypot(x - a!, z - b!) < r!), `${x} ; ${z}`).toBe(true)
   const volume = (nom: string) => mobiles.objets[nom]!.volumes[0]!.taille
   expect(volume('atelier')).toEqual(XIGUAN.atelier!.volume.taille)
   for (const { sorte, volume: { taille } } of Object.values(XIGUAN.scelles!))

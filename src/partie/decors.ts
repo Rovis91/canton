@@ -7,7 +7,7 @@ import { XIGUAN } from './xiguan.ts'
 
 // Les entrées du quartier par leur rang (xiguan.ts) : 0 quai ouest, 1 quai est, 2 cour, 3 sud de la place, 4 rue de l'auberge,
 // 5 ruelle de la halle aux poissons, 6 logements hauts, 7 ateliers, 8 restaurant, 9 sud-est de la place, 10 rue de l'est,
-// 11 chambres de l'auberge.
+// 11 terrasse de l'auberge.
 // Les prix, les gains, la vie et les dégâts sont ceux de l'arène ; les vagues sont celles du quartier, refaites d'après la partie du
 // porteur du 2026-12-27 (il tombait avant la dixième ; « la quantité d'ennemis double à toutes les vagues ») :
 // - des goules seules aux vagues 1 à 3, des sprinteuses dès la 4, des échafaudeurs dès la 6, des brutes dès la 7, des pêcheurs au filet dès la 8 ;

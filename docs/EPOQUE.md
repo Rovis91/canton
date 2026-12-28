@@ -51,13 +51,13 @@
 
 ### Pendant
 
-Deux ans de guerre au loin : rationnement, émeutes, un poste de l'armée sur le quai pour tenir la population. Un matin de marché, les bombes sur le port, en aval. Le souffle arrive le long du canal ; la fuite se bloque au poste ; puis la crue, qui laisse une vase grise, irradiée.
+La guerre, les bombes, la crue : `HISTOIRE.md`, « Les trois temps ». La vase est grise, irradiée.
 
 Ce que ce temps laisse comme objets : sacs de sable, fil barbelé, caisses de l'armée, un camion, des affiches et une bannière, des tickets, des valises et des ballots, des vitres tombées, des tuiles soufflées, tout ce qui flottait déposé par la crue contre les murs.
 
 ### Après
 
-Tout ce qui s'ouvre est pillé dans les premières semaines. L'armée part. Des gens changent ; les leurs leur nouent un chiffon orange, puis les laissent aller. On condamne la pompe et on passe en face. Ensuite, quarante ans : le bois tendre pourrit, le fer rouille, les tuiles glissent, les banians prennent les murs. Et de loin en loin un sonneur descend par le câble.
+Le pillage, les goules, le départ : `HISTOIRE.md`, « Les trois temps ». Ensuite, quarante ans : le bois tendre pourrit, le fer rouille, les tuiles glissent, les banians prennent les murs.
 
 ## 2. Lieu par lieu
 
@@ -137,14 +137,17 @@ Colonnes : `quoi (et sa forme) · où · de quel temps · pourquoi là`, puis la
 
 | Quoi | Où | Temps | Pourquoi là | Src |
 |---|---|---|---|---|
-| Dalles de granit en long, 3, 5 ou 11 de large | les rues, le quai | avant (ancien) ; fendues pendant | le pavage du quartier ; fendues là où le souffle a jeté un mur | A3 |
+| Dalles de granit en long, 3, 5 ou 11 de large | les rues, le quai | avant (ancien) ; fendues pendant | le pavage du quartier ; fendues sous un mur tombé | A3 |
 | Puits commun à margelle de granit | cour au banian | avant (ancien) | l'eau de la cour : peu de robinets | A9 |
 | Point d'eau de la place : « la pompe » de `HISTOIRE.md` | place du marché | avant (république) ; condamné après | l'eau du marché ; porte le bol barré. Forme : une borne-fontaine de fonte | A9, B2 |
 | Seaux de bois cerclés et palanche de porteur d'eau | cour au banian, près du puits | avant | on payait un porteur pour monter l'eau aux étages | A9 |
 | Poteau de bois, isolateurs de porcelaine, fils | devant les boutiques de la rue du canal | avant (république) ; penché pendant | le courant des boutiques | ° |
-| Haut-parleur à pavillon de tôle, sur un poteau ou au mur | place du marché ; les autres : `HISTOIRE.md`, « Les objets de l'atome » | avant (1949-59) | la voix de l'État, par fil : discours, consignes, musique d'attente ; c'est par lui qu'est venue l'alerte, trop tard | A11 |
-| Bancs de pierre : une dalle sur deux blocs | place du marché, devant le haut-parleur | avant | on s'y asseyait pour écouter ; trop lourds pour la crue | prop. |
-| Clefs de fer, une planche à clous | place du marché, sous le tableau des avis | après | les habitants les ont laissées en partant en face | prop. |
+| Haut-parleur à pavillon de tôle, sur un poteau ou au mur | place du marché ; les autres : `HISTOIRE.md`, « Les objets de l'atome » | avant (1949-59) | la voix de l'État, par fil : discours, consignes, musique d'attente | A11 |
+| Bancs de pierre : une dalle sur deux blocs | place du marché, devant le haut-parleur | avant | pour écouter ; trop lourds pour la crue | prop. |
+| Clefs de fer, une planche à clous | place du marché, sous le tableau des avis | après | `HISTOIRE.md`, « Les clefs » | prop. |
+| Estrade de granit, mur aux impacts, pieux sciés, galets | place | avant ; pendant ; après | `HISTOIRE.md`, « Les condamnés » | prop. |
+| Lits repliés, tente, râtelier, bobine | auberge, étage | après | `HISTOIRE.md`, « Auberge » | prop. |
+| Tampon d'égout boulonné, porte barrée | rues, cour, place | pendant | `HISTOIRE.md`, « Accès scellés » | prop. |
 | Tableau noir des avis, sur un mur | place du marché, mur du marché couvert | avant (1949-59) | les consignes du quartier, dont celles d'alerte | ° |
 | Enseignes de bois encadrées, verticales | sous les arcades, rue du canal | avant (république) | une par boutique ; délavées, certaines tombées | A5, B13 |
 | Auvent de toile sur perches de bambou | place du marché | avant | l'ombre des étals de plein air ; pourri | ° |
@@ -330,6 +333,7 @@ Rien n'a été fabriqué dans le quartier depuis les bombes. Voici qui y a touch
 | Panier | au pied de la grue | commande, paiement, livraison | grand panier rond de bambou, comme ceux des porteurs, marqué d'orange (prop.) |
 | Papier de la commande | dans le panier | le porteur : « tu écris sur un petit papier » | un dos de page de vieux livre de comptes, un bout de charbon (prop.) |
 | Gong et sa mailloche | estrade de la place | `HISTOIRE.md`, « Intermède, gong » ; la mailloche sert au corps à corps (porteur, 2026-12-26) | bronze terni, 1,4 m, portique laqué ; mailloche de bois à tête de toile (prop.) |
+| Lots de bois, ferraille, poudre ; établi | tout le quartier ; restaurant | `HISTOIRE.md`, « Matériaux, atelier » | pris aux ruines, chiffon orange (prop.) |
 | Planche aux mailloches | au pied du gong | des sonneurs d'avant y ont raccroché la leur | vieille planche, sept clous, quatre mailloches usées (prop.) |
 | Pots d'antirouille, bâton, corde, lambeaux | mur de l'entrepôt, à droite de la grande porte, vue du quai | `HISTOIRE.md`, « Les scènes du quai de la grue » | pots bruns du magasin, peinture séchée, brunie ; toile raidie, orange (prop.) |
 | Planches d'un kit de barricade | là où le joueur la pose | des planches neuves, donc venues d'en face | planches sciées à la main, espacées, chevilles ou clous forgés (prop.) |

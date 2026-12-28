@@ -465,7 +465,7 @@ const attaque = async (ennemi: { type: 'goule' | 'brute' | 'boss'; x: number; z:
   return touche
 }
 
-test('l’estrade de la place n’est pas un refuge : par ses deux côtés, la goule, la brute et le boss montent frapper le joueur ; rien ne se pose dessus', async () => {
+test('l’estrade de la place n’est pas un refuge : par ses deux côtés, la goule, la brute et le boss montent frapper le joueur ; elle est de la sorte où rien ne se pose', async () => {
   const { centre: [x, y, z], taille } = XIGUAN.gong!
   const pieds = y - taille[1] / 2
   for (const type of ['goule', 'brute', 'boss'] as const)
