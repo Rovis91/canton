@@ -13,7 +13,7 @@ Le porteur a joué sur `main` le matin du 2026-12-27. Ses retours y sont, sauf c
 | Tourelle refaite | #86 | session mère | son signe à l'écran, s'il ne ressemble plus au modèle |
 | Échafaudeur | #87 | session mère | sa règle est dans le jeu ; confier son corps et son bruit : c'est encore un bloc, avec la voix d'une goule |
 | Pêcheur au filet, boss | #88, #89 | `canton-effets` | leurs règles sont dans le jeu ; leurs corps, le filet, les plaques et leurs bruits : ce sont des blocs |
-| Petits trous | #91 | `canton-e4-carte` pour les règles ; `canton-objets-3d` pour leur décor | les murs percés sont sur `claude/petits-trous`, à réunir avec leur décor et leur calcul de lumière |
+| Petits trous | #91 | `canton-e4-carte` pour les règles ; `canton-objets-3d` pour leur décor | règles, décor et lumière faits ; la posture basse de la sprinteuse revient à `canton-effets` |
 | Difficulté des vagues refaites | #78 | — | la partie du porteur juge ; aucune série de robots sans sa demande |
 | Musique des haut-parleurs en ligne | #82 | le porteur | la source et la licence de l'album ; d'ici là, il joue sur la machine du porteur (`radio/`, ignoré par git) et la version en ligne souffle |
 | Tickets livrés à fermer | #59, #62, #63, #66, #67, #69 à #77, #81, #83, #84 | session mère | relire ce qui reste ouvert dans l'issue, fermer |
@@ -64,7 +64,6 @@ En jeu :
 - Accroupi à l'étage, tout le quartier se dessine (`src/objets/vues.ts`) : rien ne manque à l'écran, l'image peut ralentir.
 - Une tourelle déplacée à chaque coup annoncé contre elle ne prend rien.
 - Pressée, la sprinteuse gagne un peu sur le joueur qui monte un escalier en courant.
-- Les affiches se devinent à peine dans les salles sombres : à reprendre au prochain calcul de lumière.
 - Au bord d'un toit, les restes d'une barricade dépassent au-dessus du vide.
 - Quelques corps poussés d'un étage restent accrochés au flanc d'un mur ; une brute soufflée pendant qu'elle arme son coup peut traverser le sol (très rare).
 

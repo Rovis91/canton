@@ -19,13 +19,13 @@ import { FACTEUR, MESURES, distanceTete, teteSupposee, zoneDuCorps, type Tetes, 
  * se sème « en courant », même pressée par `HATE` : jamais 7,3 ou plus, 2026-12-26), puis les deux portées, mesurées au sol
  * du bord de l'ennemi au centre du joueur : celle où il donne le signal, celle où son coup porte. `contreUnMur` : la part de son coup
  * qu'un mur plein reçoit (porteur, 2026-12-27 : « quasi indestructibles, sauf pour certains types d'ennemis »). `allure` : tous sautent
- * d'un étage plutôt que d'en redescendre par l'escalier (porteur, 2026-12-27), l'échafaudeur grimpe en plus (#87). Points de vie et dégâts
+ * d'un étage plutôt que d'en redescendre par l'escalier (porteur, 2026-12-27), la sprinteuse et l'échafaudeur passent en plus par les petits trous (#91), et lui grimpe (#87). Points de vie et dégâts
  * dépendent du préréglage de difficulté : difficulte.ts.
  */
 export const TYPES = {
   goule: { ...GABARITS.goule, vitesse: 4, portee: 1.2, frappe: 1.6, contreUnMur: 0.1, allure: 'saut' },
   brute: { ...GABARITS.brute, vitesse: 2.5, portee: 1.2, frappe: 1.6, contreUnMur: 1, allure: 'saut' },
-  sprinteuse: { ...GABARITS.sprinteuse, vitesse: 7, portee: 1.2, frappe: 1.6, contreUnMur: 0.1, allure: 'saut' },
+  sprinteuse: { ...GABARITS.sprinteuse, vitesse: 7, portee: 1.2, frappe: 1.6, contreUnMur: 0.1, allure: 'glisse' },
   echafaudeur: { ...GABARITS.echafaudeur, vitesse: 6.5, portee: 1.2, frappe: 1.6, contreUnMur: 0.1, allure: 'grimpe' },
   // De loin, il lance son filet (`FILET`, filet.ts) ; au contact, c'est une goule.
   pecheur: { ...GABARITS.pecheur, vitesse: 3.5, portee: 1.2, frappe: 1.6, contreUnMur: 0.1, allure: 'saut' },
@@ -145,8 +145,8 @@ export interface EtatEnnemi extends Corps {
   vise: string | null
   /** Il vient d'être touché par une balle. */
   touche: boolean
-  /** Il saute d'un étage, ou grimpe (et tombe, s'il y est touché) : pour son mouvement. null : au sol. */
-  passage: 'saut' | 'grimpe' | null
+  /** Il saute d'un étage, grimpe (et tombe, s'il y est touché) ou se glisse dans un petit trou : pour son mouvement. null : au sol. */
+  passage: 'saut' | 'grimpe' | 'trou' | null
   /** Un pêcheur seulement : il balance son filet avant de le lancer, puis le reprend ; null : il l'a sur l'épaule. */
   geste?: 'balance' | 'reprise' | null
   /** Le boss seulement : les plaques qu'il a encore, et vers où il est tourné (radians autour de y, 0 : +z). */
@@ -750,8 +750,15 @@ export function creerEnnemis(
         const duJoueur = (c: Corps) => Math.hypot(joueur.x - c.x, joueur.z - c.z)
         const avant = p.corps
         lire(p)
-        // En l'air ou sur un mur : ni signal ni coup, et rien à décider avant d'être au sol. Son coup commencé au bord est perdu.
-        if (p.agent.passage()) {
+        // Dans un petit trou, on passe un par un : le joueur au contact le barre, comme celui qui est devant lui ; il s'arrête là, et frappe de là.
+        const barre = p.agent.passage() === 'trou' && duJoueur(p.corps) < duJoueur(avant) && ((duJoueur(p.corps) < rayon + RAYON_JOUEUR && Math.abs(joueur.pieds - p.corps.pieds) < hauteur)
+          || horde.some((q) => q !== p && q.agent.passage() === 'trou' && duJoueur(q.corps) < duJoueur(p.corps) && entreCentres(p, q) < rayon + TYPES[q.type].rayon))
+        if (barre) {
+          p.agent.retenir()
+          lire(p)
+        }
+        // Sinon, en l'air, sur un mur ou dans un trou : ni signal ni coup, et rien à décider avant d'être au sol. Son coup commencé au bord est perdu.
+        if (p.agent.passage() && !barre) {
           const [dx, dz] = [p.corps.x - avant.x, p.corps.z - avant.z]
           if (Math.hypot(dx, dz) > 0.2 * PAS) p.cap = Math.atan2(dx, dz)
           if (p.marque > 0) p.marque--
