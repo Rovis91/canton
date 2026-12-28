@@ -112,7 +112,7 @@ test('à chaque tirage : autant de chaque matériau, un tas par secteur au plus,
   expect(vus.size).toBe(PLACES.length)
 })
 
-test('un tas se ramasse en marchant dessus, une fois ; la fin d’une vague en repose partout ailleurs qu’avant', async () => {
+test('un tas se ramasse en marchant dessus, une fois ; la fin d’une vague en retire d’autres au sort, de leur propre hasard', async () => {
   const premier = repandre(XIGUAN.materiaux!, creerHasard(1 ^ 0x7a5de))[0]!
   const partie = await creerPartie({ decor: XIGUAN, difficulte: ESSAI, depart: { x: premier.x + 1.6, z: premier.z, pieds: premier.pieds } })
   const { etat } = partie
@@ -131,6 +131,9 @@ test('un tas se ramasse en marchant dessus, une fois ; la fin d’une vague en r
   expect([etat.vague, etat.moment]).toEqual([1, 'intermede'])
   expect(etat.materiaux).toHaveLength(3 * TAS_PAR_MATERIAU)
   expect(etat.materiaux.map((t) => t.nom)).not.toEqual(avant)
+  const sien = creerHasard(1 ^ 0x7a5de)
+  repandre(XIGUAN.materiaux!, sien)
+  expect(etat.materiaux).toEqual(repandre(XIGUAN.materiaux!, sien))
   partie.liberer()
 })
 
@@ -158,10 +161,18 @@ test('à l’atelier : les matériaux et une part du prix partent, l’objet est
     expect([etat.argent, etat.poches], nom).toEqual([argent, poches])
   }
   expect(etat.panier.enRoute).toEqual([])
+  // Au journal, les kits sont des constructions ; grenades et cocktails, non.
+  const jetes = etat.journal.vagues[0]!.achats.filter((a) => a.article === 'grenades' || a.article === 'cocktails').reduce((somme, a) => somme + a.prix, 0)
+  expect(etat.journal.partConstructions).toBeCloseTo(1 - jetes / (5000 - argent))
   expect(etat.journal.vagues[0]!.achats.every((a) => a.point === 'atelier')).toBe(true)
   // Pas plus de grenades ici que du panier.
   Object.assign(etat.poches, { ferraille: 9, poudre: 9 })
   etat.reserveDeGrenades = GRENADES.auPlus - 1
+  pas(partie)
+  expect(ligne(partie, 'grenades').etat).toBe('plein')
+  // Un lot payé au panier prend déjà sa place.
+  etat.reserveDeGrenades = 0
+  etat.panier.enRoute.push('grenades', 'grenades')
   pas(partie)
   expect(ligne(partie, 'grenades').etat).toBe('plein')
   etat.argent = 0
@@ -215,4 +226,20 @@ test('hors de l’intermède l’atelier ne propose rien ; l’établi arrête l
   const refus = viserLaPose(physique, XIGUAN, { ...A_L_ATELIER, pieds: 0 }, { lacet: 0, tangage: 0 }, 1.65, { lacet: 0, sorte: 'mine', ou: A_L_ATELIER }).refus
   expect(refus).toBe('atelier')
   physique.liberer()
+})
+
+test('un ticket que l’atelier a rendu trop cher ne se paie pas à découvert ; on en raye, et il part', async () => {
+  const partie = await creerPartie({ decor: XIGUAN, difficulte: { ...ESSAI, argentDeDepart: 2 * B.barricade.prix } })
+  const { etat } = partie
+  const kit = ARTICLES.panier.indexOf('kit')
+  for (let n = 0; n < 2; n++) pas(partie, { acheter: kit })
+  // Ce qu'il dépense à l'atelier avant de revenir payer.
+  etat.argent -= 15
+  pas(partie)
+  pas(partie, { valider: true })
+  expect([etat.argent, etat.panier.ticket.length, etat.panier.enRoute.length]).toEqual([2 * B.barricade.prix - 15, 2, 0])
+  pas(partie, { retirer: kit })
+  pas(partie, { valider: true })
+  expect([etat.argent, etat.panier.enRoute]).toEqual([B.barricade.prix - 15, ['kit']])
+  partie.liberer()
 })

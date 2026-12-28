@@ -279,7 +279,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   function ecrireCommande({ liste, argent, panier, poches }: Etat) {
     if (!commande || !liste) return
     const atelier = liste.point === 'atelier'
-    const avis = commande.avis || (!atelier && panier.enRoute.length && !panier.ticket.length ? 'Commande partie. Elle redescendra après la vague.' : '')
+    const avis = commande.avis || (liste.reste < 0 ? `Il te manque ${nombre(-liste.reste)} : enlève des articles` : !atelier && panier.enRoute.length && !panier.ticket.length ? 'Commande partie. Elle redescendra après la vague.' : '')
     const cle = JSON.stringify([liste, argent, avis, panier.enRoute, poches, commande.choisie])
     if (cle === ecrite) return
     ecrite = cle
@@ -308,7 +308,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     solde!.textContent = nombre(atelier ? argent - prix : liste.reste)
     scene.querySelector('.avis')!.textContent = avis
     scene.querySelector('.lu')!.textContent = `${NOMS[nom]}, ${prix}${atelier ? `, ${recette(nom as keyof typeof RECETTES)}` : ''}${portes ? `, ${portes} sur le ticket` : ''}`
-    scene.querySelector('.envoyer')!.classList.toggle('pret', atelier ? ou === 'disponible' : liste.total > 0)
+    scene.querySelector('.envoyer')!.classList.toggle('pret', atelier ? ou === 'disponible' : liste.total > 0 && liste.reste >= 0)
   }
   function faire(quoi: Geste) {
     if (!commande || !etat?.liste) return

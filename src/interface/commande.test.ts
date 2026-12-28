@@ -50,6 +50,8 @@ test('à l’atelier, un clic ou Espace fabrique la ligne choisie ; rien ne s’
   expect(geste('bas', 2, liste).choisie).toBe(3)
   expect(refus('kitMur', 'manque', liste)).toBe('Kit de mur : il te manque des matériaux')
   expect(refus('kitMur', 'tropCher', liste)).toBe('Kit de mur : il manque 10')
+  // Au panier, un ticket devenu trop cher ne part pas.
+  expect([-1, 0].map((reste) => geste('payer', 2, { ...liste, point: 'panier', total: 60, reste }).demandes.length)).toEqual([0, 1])
   for (const nom of ARTICLES.atelier) expect(recette(nom)).toBe(Object.entries(RECETTES[nom]).map(([sorte, n]) => `${n} ${sorte}`).join(', '))
 })
 

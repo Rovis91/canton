@@ -13,7 +13,7 @@ export const RIEN: Demande = { acheter: null, retirer: null, valider: false }
 export type Geste = 'haut' | 'bas' | 'cocher' | 'plus' | 'moins' | 'payer'
 
 /** Ce que fait un geste, la ligne `choisie` en cours : la ligne d'après, et les demandes à la partie, une par pas. À l'atelier, il n'y a pas de ticket : cocher ou payer fabrique la ligne. */
-export function geste(quoi: Geste, choisie: number, { point, articles, total }: Liste): { choisie: number; demandes: Demande[] } {
+export function geste(quoi: Geste, choisie: number, { point, articles, total, reste }: Liste): { choisie: number; demandes: Demande[] } {
   const { nom, inscrits } = articles[choisie]!
   const ajouter = { ...RIEN, acheter: choisie }
   const enlever = { ...RIEN, retirer: choisie }
@@ -21,7 +21,7 @@ export function geste(quoi: Geste, choisie: number, { point, articles, total }: 
   if (point === 'atelier') return { choisie, demandes: quoi === 'cocher' || quoi === 'payer' ? [ajouter] : [] }
   // Ce qui ne se prend qu'une fois se coche et se décoche ; un kit, des grenades ou des cocktails s'ajoutent.
   if (quoi === 'cocher') return { choisie, demandes: [inscrits && nom !== 'grenades' && nom !== 'cocktails' && !(nom in SORTE_DU_KIT) ? enlever : ajouter] }
-  if (quoi === 'payer') return { choisie, demandes: total ? [{ ...RIEN, valider: true }] : [] }
+  if (quoi === 'payer') return { choisie, demandes: total && reste >= 0 ? [{ ...RIEN, valider: true }] : [] }
   return { choisie, demandes: [quoi === 'plus' ? ajouter : enlever] }
 }
 

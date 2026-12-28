@@ -296,7 +296,7 @@ export interface Options {
   difficulte?: Difficulte
   /** Armure au début de la partie, pour les essais : dans le jeu, le joueur commence sans armure. */
   armure?: number
-  /** Kits de barricade portés au début de la partie, pour les essais : dans le jeu, ils se commandent au panier. */
+  /** Kits de barricade portés au début de la partie, pour les essais : dans le jeu, ils se commandent au panier ou se fabriquent à l'atelier. */
   kits?: number
   /** Kits de mur plein, de tourelle, mines et barbelés, de même. */
   kitsMur?: number
@@ -513,7 +513,9 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         reste: etat.argent,
         articles: ARTICLES.atelier.map((nom) => {
           const prix = Math.round(PART_A_L_ATELIER * prixDe(nom))
-          const sansPlace = (nom === 'grenades' && etat.reserveDeGrenades + GRENADES.lot > GRENADES.auPlus) || (nom === 'cocktails' && etat.reserveDeCocktails + COCKTAILS.lot > COCKTAILS.auPlus)
+          // Ce qui est déjà payé au panier compte : il ne tiendrait plus sur lui.
+          const attendus = [...etat.panier.enRoute, ...etat.panier.arrivee].filter((a) => a === nom).length + 1
+          const sansPlace = (nom === 'grenades' && etat.reserveDeGrenades + attendus * GRENADES.lot > GRENADES.auPlus) || (nom === 'cocktails' && etat.reserveDeCocktails + attendus * COCKTAILS.lot > COCKTAILS.auPlus)
           const manque = MATERIAUX.some((sorte) => etat.poches[sorte] < (RECETTES[nom][sorte] ?? 0))
           return { nom, prix, etat: nom === 'kitTourelle' && !tourelleEnVente(etat.vague) ? 'tropTot' : sansPlace ? 'plein' : manque ? 'manque' : prix > etat.argent ? 'tropCher' : 'disponible', inscrits: 0, somme: 0 }
         }),
@@ -781,9 +783,9 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     etat.panier.ticket.splice(etat.panier.ticket.lastIndexOf(article.nom), 1)
     etat.evenements.push({ type: 'rature', article: article.nom, prix: prixDe(article.nom, article.inscrits - 1) })
   }
-  /** Le ticket se paie d'un coup et le panier part avec, sans attendre la vague (porteur, 2026-12-27) ; un second ticket part de même. Rien ne s'y inscrit sans avoir de quoi le payer : il ne se refuse donc pas. */
+  /** Le ticket se paie d'un coup et le panier part avec, sans attendre la vague (porteur, 2026-12-27) ; un second ticket part de même. Rien ne s'y inscrit sans avoir de quoi le payer, mais l'atelier peut avoir pris l'argent depuis : il attend alors qu'on en raye. */
   function valider() {
-    if (etat.liste?.point !== 'panier' || !etat.panier.ticket.length) return
+    if (etat.liste?.point !== 'panier' || !etat.panier.ticket.length || etat.liste.reste < 0) return
     const { articles, total } = etat.liste
     for (const nom of etat.panier.ticket) {
       const prix = prixDe(nom)
