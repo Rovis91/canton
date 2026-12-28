@@ -1,12 +1,13 @@
 // Hors du sol : les sauts d'un étage à l'autre (porteur, 2026-12-27) et ce que grimpe l'échafaudeur (#87).
 import { expect, test } from 'vitest'
-import type { Decor, Pave } from './decor.ts'
+import { distanceAuVolume, type Decor, type Pave } from './decor.ts'
 import { DIFFICULTES, sansDegat, type Difficulte } from './difficulte.ts'
 import { TYPES, creerEnnemis, type EtatEnnemi, type TypeEnnemi } from './ennemis.ts'
 import type { Lien } from './liens.ts'
 import { creerNavigation, type Navigation, type Point } from './navigation.ts'
 import { COMMANDES_NEUTRES, creerPartie, type Partie } from './partie.ts'
 import { PIECE } from './pose.ts'
+import type { Tetes } from './zones.ts'
 import { XIGUAN } from './xiguan.ts'
 
 /** Sans dégât, et des ennemis qu'une balle ne tue pas. */
@@ -36,7 +37,8 @@ function suivre(partie: Partie, secondes: number, voir: (e: EtatEnnemi) => void 
   return { passages: [...passages], temps: Infinity, bond }
 }
 
-test.for(LES_TYPES)('%s : le joueur dans la rue, il saute de l’étage au lieu de reprendre l’escalier, et ne prévient qu’une fois au sol', async (type) => {
+// Le pêcheur, lui, lance son filet de l'étage.
+test.for(LES_TYPES.filter((type) => type !== 'pecheur'))('%s : le joueur dans la rue, il saute de l’étage au lieu de reprendre l’escalier, et ne prévient qu’une fois au sol', async (type) => {
   const partie = await creerPartie({ decor: XIGUAN, difficulte: B, depart: RUE, ennemis: [{ type, ...HAUT }] })
   const navigation = await creerNavigation(XIGUAN)
   const parLEscalier = navigation.chemin({ ...HAUT, y: HAUT.pieds }, { ...RUE, y: 0 })! / TYPES[type].vitesse
@@ -68,7 +70,7 @@ test('quartier : chaque passage relie deux endroits d’où l’on revient à pi
   const { x, z, pieds } = XIGUAN.entrees![0]!
   const liens = navigation.liens()
   expect(liens.filter((l) => l.sorte === 'saut').length).toBeGreaterThan(40)
-  const pris = { saut: 0, grimpe: 0 }
+  const pris = { saut: 0, grimpe: 0, trou: 0 }
   const prendre = (l: Lien, de: Point, vers: Point) => {
     const agent = navigation.ajouter(de.x, de.y, de.z, 0.4, 6, 1, 'grimpe')
     let avant = agent.position()
@@ -89,10 +91,11 @@ test('quartier : chaque passage relie deux endroits d’où l’on revient à pi
   for (const l of liens) {
     for (const bout of [l.de, l.vers]) expect(navigation.chemin({ x, y: pieds, z }, bout, true), JSON.stringify(l)).not.toBeNull()
     prendre(l, l.de, l.vers)
-    if (l.sorte === 'grimpe') prendre(l, l.vers, l.de)
+    if (l.sorte !== 'saut') prendre(l, l.vers, l.de)
   }
   expect(pris.saut).toBe(liens.filter((l) => l.sorte === 'saut').length)
-  expect(pris.grimpe).toBeGreaterThan(liens.length - pris.saut)
+  expect(pris.trou).toBe(2 * XIGUAN.trous!.length)
+  expect(pris.grimpe).toBeGreaterThan(liens.filter((l) => l.sorte === 'grimpe').length)
   navigation.liberer()
 })
 
@@ -150,6 +153,25 @@ async function auMur(navigation: Navigation, vie: number, hauteur: number) {
   const tirer = () => ennemis.tirer([lui!.x - 5, lui!.pieds + 0.5, lui!.z], [1, 0, 0], 10, 10)
   return { ennemis, joueur, tirer, pied: lien.vers.y, haut: lui!.pieds }
 }
+test('sur un mur, l’axe de l’échafaudeur est à 42 cm de la face ; sa tête, redressée au-dessus de son gabarit, compte double si l’écran la montre là', async () => {
+  const navigation = await creerNavigation(XIGUAN)
+  const murs = [...XIGUAN.paves, ...Object.values(XIGUAN.emplacements!)].filter((v) => !('pente' in v && v.pente) && !('penteNord' in v && v.penteNord))
+  const ecarts = navigation.liens().filter((l) => l.sorte === 'grimpe').flatMap(({ de, vers, par, contre }) =>
+    ([[contre![0], de.y], [contre![1], vers.y]] as const).filter(([, pied]) => par - pied > 1).map(([p, pied]) =>
+      Math.min(...murs.filter(({ centre: [, y], taille: [, h] }) => y + h / 2 > pied + 0.36 && y - h / 2 < par).map((v) => distanceAuVolume(p, v))))).sort((a, b) => a - b)
+  expect(ecarts.length).toBeGreaterThan(40)
+  expect(ecarts[0]).toBeGreaterThan(0.35)
+  expect(ecarts[Math.floor(ecarts.length * 0.95)]).toBeLessThan(0.46)
+
+  const { ennemis } = await auMur(navigation, 100, 2)
+  const [lui] = ennemis.etat()
+  const { id, x, z, pieds } = lui!
+  const balle = (tetes?: Tetes) => ennemis.tirer([x - 5, pieds + 1.1, z], [1, 0, 0], 10, 10, tetes)
+  expect(balle()).toBeNull()
+  expect(balle(new Map([[id, { ecart: [0, 1.1, 0], rayon: 0.17 }]]))).toMatchObject({ zone: 'tete', degats: 20 })
+  navigation.liberer()
+})
+
 test.for([2, 5.2])('touché sur un mur, à %s m, l’échafaudeur en tombe, au pied du mur, puis il remonte', async (hauteur) => {
   const navigation = await creerNavigation(XIGUAN)
   const { ennemis, joueur, tirer, pied, haut } = await auMur(navigation, 100, hauteur)

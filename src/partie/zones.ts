@@ -17,8 +17,12 @@ export const MESURES: Record<TypeEnnemi, { tete: { haut: number; avance: number;
   goule: { tete: { haut: 1.35, avance: 0.2, rayon: 0.17 }, bassin: 0.86, buste: 0.18, corps: 0.3 },
   brute: { tete: { haut: 1.7, avance: 0.2, rayon: 0.2 }, bassin: 1.12, buste: 0.25, corps: 0.4 },
   sprinteuse: { tete: { haut: 1.33, avance: 0.2, rayon: 0.17 }, bassin: 0.73, buste: 0.17, corps: 0.3 },
-  // À quatre pattes. Mesures d'attente, à reprendre sur son modèle (#87).
-  echafaudeur: { tete: { haut: 0.75, avance: 0.35, rayon: 0.17 }, bassin: 0.35, buste: 0.25, corps: 0.35 },
+  // Mesures d'attente, celles d'une goule, à reprendre sur son modèle (#88).
+  pecheur: { tete: { haut: 1.35, avance: 0.2, rayon: 0.17 }, bassin: 0.86, buste: 0.18, corps: 0.3 },
+  // De même pour le boss (#89), plaques comprises.
+  boss: { tete: { haut: 1.95, avance: 0.15, rayon: 0.22 }, bassin: 1.1, buste: 0.32, corps: 0.55 },
+  // À quatre pattes : le bas du tronc tient lieu de bassin, l'os est au milieu du dos.
+  echafaudeur: { tete: { haut: 0.67, avance: 0.41, rayon: 0.17 }, bassin: 0.38, buste: 0.16, corps: 0.35 },
 }
 
 /** Une tête à toucher : son centre depuis les pieds de l'ennemi, dans les axes de la carte, et son rayon (m). */

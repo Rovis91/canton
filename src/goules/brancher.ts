@@ -495,7 +495,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     image({ avant, etat, part, ecoule }: ImageDuJeu) {
       images++
       for (const [rang, ennemi] of etat.ennemis.entries()) {
-        if (ennemi.type === 'echafaudeur') continue
+        if (ennemi.type === 'echafaudeur' || ennemi.type === 'pecheur' || ennemi.type === 'boss') continue
         const deja = debout.get(ennemi.id)
         const corps = deja ?? prendre(ennemi.type, ennemi.id)
         const d = avant.ennemis.find((a) => a.id === ennemi.id)
