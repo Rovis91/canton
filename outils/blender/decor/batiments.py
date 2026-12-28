@@ -154,12 +154,13 @@ def linteau(nom, d, graine):
     return o
 
 
-def bout(nom, d, mat, teinte):
+def bout(nom, d, mat, teinte, pied=True):
     """La tranche d'un mur, là où il finit sans pilier ni montant : les pans pleins ne sont que deux faces, on verrait entre elles."""
     o = Objet(nom, d, 0.6)
     b = Rep(o, mat=mat, teinte=teinte, mousse=0.5)
     b.rect((-E2, 0, 0), (E2, 0, 0), (-E2, 4.18, 0), pas=1)
-    b.avec(mat='dalle', teinte='brut', mousse=0.6, ton=0.46).bloc(-E2, E2, 0, 0.62, 0, 0.012, 0.006, 'fgdh')
+    if pied:                                                 # comme les murs : du granit en bas, pas à l'étage
+        b.avec(mat='dalle', teinte='brut', mousse=0.6, ton=0.46).bloc(-E2, E2, 0, 0.62, 0, 0.012, 0.006, 'fgdh')
     return o
 
 
@@ -407,7 +408,7 @@ def plancher(d, nom='plancher'):
     b.avec(teinte='pourri', ton=0.42).rect((-2, 0.16, -2), (2, 0.16, -2), (-2, 0.16, 2), pas=2)
     for k in range(6):
         u = -1.66 + 0.667 * k
-        b.tube([(u, 0.085, -2), (u, 0.085, 2)], 0.082, 6)
+        b.tube([(u, 0.085, -1.98), (u, 0.085, 1.98)], 0.082, 6, bouts=True)
     return o
 
 
@@ -593,6 +594,7 @@ for l in (4, 2, 1):
 OBJETS['mur-halle-jour'] = lambda d: mur('mur-halle-jour', 4, HAUT, d, 'enduit', 'jour', 'faience')
 OBJETS.update({
     'corniche': corniche, 'fronton-halle': fronton_halle, 'linteau-a': lambda d: linteau('linteau-a', d, 1), 'linteau-b': lambda d: linteau('linteau-b', d, 2), 'jambage': jambage, 'bout-brique': lambda d: bout('bout-brique', d, 'brique', 'brut'), 'bout-enduit': lambda d: bout('bout-enduit', d, 'enduit', 'peinture'),
+    'bout-brique-haut': lambda d: bout('bout-brique-haut', d, 'brique', 'brut', False), 'bout-enduit-haut': lambda d: bout('bout-enduit-haut', d, 'enduit', 'peinture', False),
     'chevetre-bois': lambda d: chevetre('chevetre-bois', d, 'bois', 'brun'), 'chevetre-beton': lambda d: chevetre('chevetre-beton', d, 'beton', 'brut'),
     'pilier-arcade': lambda d: poteau_carre('pilier-arcade', 0.5, HAUT, d), 'pilier-pont': lambda d: poteau_carre('pilier-pont', 0.5, 3.68, d), 'poteau-toit': lambda d: poteau_carre('poteau-toit', 0.4, HAUT_ETAGE, d, False),
     'poutre': poutre, 'parapet-4': lambda d: parapet('parapet-4', 4, d), 'parapet-1': lambda d: parapet('parapet-1', 1, d), 'rambarde': rambarde,
@@ -700,7 +702,7 @@ FICHES = [
     fiche('Murs enduits', _m('mur-enduit'), "le marché couvert, l'auberge, les logements, le restaurant", 'avant, après', 'vu', "Une croûte de chaux sur la brique, une teinte par maison. Quarante ans de pluie l'ont fait tomber par plaques ; les volets sont restés clos."),
     fiche('Murs de la halle', _m('mur-halle') + ['fronton-halle'], 'la halle aux poissons', 'avant, après', 'supposé', "Dedans, de la faïence à hauteur de taille, pour laver à grande eau. Le cadre du fronton portait le nom de la halle : il attend un mot relu."),
     fiche('Étages', _m('etage-enduit') + _m('etage-brique') + ['corniche'], "le marché couvert, l'auberge, les logements", 'avant, pendant', 'décrit', "Des fenêtres à petits verres de couleur, comme dans les maisons aisées du quartier. Le souffle en a cassé plus de la moitié."),
-    fiche('Grandes baies', ['linteau-a', 'linteau-b', 'jambage', 'bout-brique', 'bout-enduit'], 'toutes les entrées', 'avant, après', 'supposé', "Un encadrement de granit et une imposte de bois. Les planches de fermeture ont brûlé dans les fourneaux le premier hiver."),
+    fiche('Grandes baies', ['linteau-a', 'linteau-b', 'jambage', 'bout-brique', 'bout-enduit', 'bout-brique-haut', 'bout-enduit-haut'], 'toutes les entrées', 'avant, après', 'supposé', "Un encadrement de granit et une imposte de bois. Les planches de fermeture ont brûlé dans les fourneaux le premier hiver."),
     fiche('Escalier du marché', ['escalier-A', 'pile-a1', 'pile-a2'], 'le marché couvert', 'avant', 'supposé', "Une volée de béton et de granit, sur des piles de brique. Les marches sont creusées au milieu ; dessous, un vendeur avait sa natte."),
     fiche('Escaliers des maisons', ['escalier-C', 'escalier-B', 'escalier-D', 'palier-B', 'pile-c', 'chevetre-bois', 'chevetre-beton'], "les logements, la terrasse, l'entrepôt", 'avant, pendant', 'supposé', "Bois chez les familles, granit pour la terrasse, béton et tube de fer à l'entrepôt. Une lisse a cédé, un sonneur l'a refaite au bambou."),
     fiche('Ponts et garde-corps', ['rambarde', 'pilier-pont', 'poutre'], 'les rues, entre les étages', 'avant, pendant', 'supposé', "Le chemin des porteurs, au-dessus des charrettes. Des dés de granit, des lisses de bois ; les plus abîmées ont été refaites au bambou."),

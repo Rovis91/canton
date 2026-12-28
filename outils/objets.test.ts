@@ -277,5 +277,5 @@ test.skipIf(process.env.VUES_EN_ATTENTE)('la liste de ce qui se voit est celle d
   const lourdes = fixes.flatMap((p, i) => (triangles[p[0]!]! > CASES.leger ? [i] : []))
   const vues = lourdes.filter((i) => voit!(caseDe(x, 1.65, z), i)).length
   expect(vues).toBeGreaterThan(200)
-  expect(vues).toBeLessThan(lourdes.length * 0.5)
+  expect(vues).toBeLessThan(lourdes.length * 0.42)
 })

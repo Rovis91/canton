@@ -126,7 +126,7 @@ def structure():
     hauts = [b for b in PLAN['blocs'] if b['kind'] == 'wall' and b['size'][1] > 3 and b not in TROUS]
     for b, axe, place, u, sens in bouts(hauts, TROUS):       # avant tout le reste : aucun bout de mur ne reste ouvert
         nom, style, peinture, _ = batiment(axe, place, u - 1.0 * sens, u - 0.5 * sens, b['min'][1])
-        ajoute('bout-brique' if style == 'brique' else 'bout-enduit', *((u, b['min'][1], place) if axe == 'x' else (place, b['min'][1], u)), (90 if axe == 'x' else 0) + (0 if sens > 0 else 180), (1, b['size'][1] / 4.18, 1), peinture, b['id'])
+        ajoute(('bout-brique' if style == 'brique' else 'bout-enduit') + ('-haut' if b['min'][1] > 4 else ''), *((u, b['min'][1], place) if axe == 'x' else (place, b['min'][1], u)), (90 if axe == 'x' else 0) + (0 if sens > 0 else 180), (1, b['size'][1] / 4.18, 1), peinture, b['id'])
     marches = {}
     for b in PLAN['blocs']:
         (x, y, z), (l, h, p), id_, kind = b['min'], b['size'], b['id'], b['kind']
@@ -222,7 +222,7 @@ def structure():
         x0, z0 = min(b['min'][0] for b in m), min(b['min'][2] for b in m)
         x1, z1 = max(b['min'][0] + b['size'][0] for b in m), max(b['min'][2] + b['size'][2] for b in m)
         ajoute('escalier-' + nom, (x0 + x1) / 2, 0, (z0 + z1) / 2, bloc=nom)
-    chants = []
+    chants = [('chevetre-bois', 'mezz_0', 60, 49.99, 0, 2.6), ('chevetre-bois', 'mezz_2', 41.01, 55.2, 270, 1.6)]      # en haut de l'escalier du marché, et au bout de la planche
     for gauche, droite, objet in (('etage_2', 'etage_3', 'chevetre-bois'), ('toit_2', 'toit_3', 'chevetre-beton')):      # l'épaisseur de l'étage, autour des cages d'escalier
         (x0, _, z0), (x1, *_) = (next(b['min'] for b in PLAN['blocs'] if b['id'] == i) for i in (gauche, droite))
         l, _, p = next(b['size'] for b in PLAN['blocs'] if b['id'] == gauche)
@@ -275,7 +275,7 @@ def structure():
             ajoute(s, *((m, 0, place) if axe == 'x' else (place, 0, m)), cap, ((b - a) / n / 4, 1, 1), peintures[int(5 * bruit('pe', place, k))], 'pourtour')
     for x, cap in ((113.2, 270), (115, 90)):
         for y in (0, 4.18):
-            ajoute('bout-brique', x, y, 23, cap, (1, (4.18 if y == 0 else 3.4 * 1.09) / 4.18, 1), 'ciment', 'pourtour')
+            ajoute('bout-brique-haut' if y else 'bout-brique', x, y, 23, cap, (1, (4.18 if y == 0 else 3.4 * 1.09) / 4.18, 1), 'ciment', 'pourtour')
     ajoute('mur-brique-2', 114.1, 0, 23, 180, (0.9, 1, 1), 'ciment', 'pourtour'); ajoute('etage-brique-2', 114.1, 4.18, 23, 180, (0.9, 1.09, 1), 'ciment', 'pourtour')
     suite = ('planches', 'porte', 'planches', 'planches', 'porte', 'planches', 'planches', 'porte', 'planches', 'planches', 'planches', 'porte', 'planches', 'porte', 'ouverte')
     e = 62 / 15 / 4
