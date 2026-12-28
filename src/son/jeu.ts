@@ -1,7 +1,6 @@
 // Ce qu'on entend d'une partie : `creerSuivi` lit son état à chaque image et en tire tous les bruits ; la partie n'en sait rien.
 // Le jeu passe par `brancher.ts`.
 import { CHUTE as MORT } from '../jeu/mort.ts'
-import type { Feu } from '../objets/feux.ts'
 import type { NomArme } from '../partie/arme.ts'
 import { distanceAuRayon, endroit, type Decor, type Pave, type Volume } from '../partie/decor.ts'
 import type { EtatEnnemi } from '../partie/ennemis.ts'
@@ -188,14 +187,12 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
       if (gagnee) moteur.jouer('victoire', { dans: SILENCE })
       else if (etat.evenements.some((e) => e.type === 'prime')) panierEnBas = etat.pas + DESCENTE / PAS
       for (const e of etat.evenements) {
-        // Entre dans la partie avec sa règle : le chiffon prend dans la main, le geste, puis le verre et l'essence.
-        const cocktail = e as { type: string; etape?: string; point: [number, number, number] }
-        if (cocktail.type === 'cocktail') {
-          const [cx, cy, cz] = cocktail.point
-          if (cocktail.etape === 'allume') moteur.jouer('bidon-meche', { vitesse: 2.5, plus: -6 }) // une allumette
-          else if (cocktail.etape === 'lance') moteur.jouer('geste', { vitesse: 1.2 })
-          else moteur.jouer('cocktail-brise', depuis(cx, cy, cz))
-        } else if (cocktail.type === 'brulure' && !meurt) moteur.jouer('joueur-touche', { plus: -4 })
+        if (e.type === 'cocktail') {
+          // Le chiffon prend dans la main, le geste, puis le verre et l'essence.
+          if (e.etape === 'allume') moteur.jouer('bidon-meche', { vitesse: 2.5, plus: -6 }) // une allumette
+          else if (e.etape === 'lance') moteur.jouer('geste', { vitesse: 1.2 })
+          else moteur.jouer('cocktail-brise', depuis(e.point[0], e.point[1] - 1, e.point[2]))
+        } else if (e.type === 'brulure' && !meurt) moteur.jouer('joueur-touche', { plus: -4 })
         // Gagné : ni nappe ni panier, il n'y a plus de calme à annoncer.
         if (gagnee && e.type === 'prime') continue
         // Le palan : le panier remonte dès que la commande est payée, ou au plus tard quand la vague commence, et la rapporte quand elle finit.
@@ -306,7 +303,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         }
 
       // Eux aussi se taisent dans le silence de la victoire.
-      const brulent = etat.victoire ? [] : (etat as { feux?: Feu[] }).feux ?? []
+      const brulent = etat.victoire ? [] : etat.feux
       for (const [id, voix] of feux)
         if (!brulent.some((f) => f.id === id)) {
           voix?.arreter()

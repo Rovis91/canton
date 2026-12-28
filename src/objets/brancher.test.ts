@@ -424,3 +424,28 @@ test('le reflet du sol se fond dans le suivant sans qu’on dessine dans une ima
   viser.mockRestore()
   dessiner.mockRestore()
 }, 60_000)
+
+test('le cocktail branché au jeu : sa mèche s’allume en main, la bouteille vole, et à son feu poussent les flammes, puis plus de bouteille', async () => {
+  const { scene, camera, monter } = await monde()
+  const module = await monter()
+  expect(module.remplace).toEqual(expect.arrayContaining(['cocktails', 'feux']))
+  const flammes = (racine: THREE.Object3D) => {
+    let n = 0
+    racine.traverseVisible((o) => void ((o as THREE.Sprite).isSprite && n++))
+    return n
+  }
+  montrer(module, depart, 1)
+  const [enMain, dehors] = [flammes(camera), flammes(scene) - flammes(camera)]
+  const point: [number, number, number] = [60, 1, 12]
+  module.evenement!({ type: 'cocktail', etape: 'allume', cocktail: 0, point }, depart)
+  montrer(module, depart, 10)
+  expect(flammes(camera)).toBe(enMain + 1)
+  montrer(module, depart, 30)
+  montrer(module, { ...depart, cocktails: [{ id: 0, position: point, rotation: [0, 0, 0, 1] }] }, 1)
+  expect([flammes(camera), flammes(scene) - flammes(camera)]).toEqual([enMain, dehors + 1])
+  module.evenement!({ type: 'cocktail', etape: 'brise', cocktail: 0, point, sol: 0 }, depart)
+  const langues = () => Math.max(0, ...scene.getObjectsByProperty('isMesh', true).map((o) => ((o as THREE.Mesh).geometry as THREE.InstancedBufferGeometry).isInstancedBufferGeometry && o.visible ? ((o as THREE.Mesh).geometry as THREE.InstancedBufferGeometry).instanceCount : 0))
+  const avant = langues()
+  montrer(module, { ...depart, feux: [{ id: 0, x: 60, z: 12, pieds: 0, rayon: 2.5, reste: 0.9 }] }, 1)
+  expect([flammes(scene) - flammes(camera), langues() > avant]).toEqual([dehors, true])
+}, 60_000)
