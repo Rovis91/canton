@@ -186,7 +186,13 @@ _Éviter_ : sprinter, coureuse
 
 **Boss** : l'ennemi unique de la dernière vague, le soldat aux braises.
 
+**Grappin** : le crochet que le boss lance au joueur pour le ramener peu à peu à lui ; assez de dégâts au boss font lâcher prise.
+_Éviter_ : crochet, filet (celui du pêcheur)
+
 **Plaque** : l'une des six pièces de plomb du boss ; entière, elle arrête tout ce qui la touche.
+
+**Cocktail molotov** : la bouteille que le joueur lance et qui laisse au sol une zone de feu.
+_Éviter_ : grenade, bombe incendiaire
 
 **Caisse scellée** : une caisse de l'armée, à l'étage, qu'on ouvre une fois pour son contenu.
 
