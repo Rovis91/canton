@@ -9,7 +9,10 @@ export interface Lien {
   de: Point
   vers: Point
   par: number
+  /** Pour grimper : où il s'élève, puis où il redescend, tout contre ce qu'il escalade. */
+  contre?: [Sol, Sol]
 }
+type Sol = Pick<Point, 'x' | 'z'>
 /** Un endroit d'où partir, et la direction (unitaire, au sol) où regarder : un bord du sol des ennemis, ou un côté d'une pièce posée. */
 export interface Bord extends Point {
   dx: number
@@ -30,6 +33,8 @@ export const PASSAGES = {
 const ECARTS = [1, 1.2, 1.4, 1.6, 1.8, 2, 2.2, 2.4]
 /** Un grimpeur touche ce qu'il escalade : à cette distance au plus de l'axe de son corps, le sol des ennemis s'arrêtant à 60 cm des murs. */
 const PRISE = 0.95
+/** Contre le mur, l'axe de son corps est à cette distance de la face : ses mains, son tronc et les balles tombent juste sur le modèle. */
+const CONTRE = 0.42
 /** Deux passages de même sorte ne partent pas de plus près que cela. */
 const ESPACEMENT = 2
 /** Ce que des pieds passent sans que ce soit un obstacle. */
@@ -64,7 +69,7 @@ function ranger(volumes: Volume[]) {
 type Autour = ReturnType<typeof ranger>
 
 /** Le passage de cette sorte qui part de ce bord : par-dessus quoi, et où il retombe ; null s'il n'y a pas la place. */
-function passer(sorte: Lien['sorte'], { x, y, z, dx, dz, ecart: premier }: Bord, autour: Autour): { par: number; vers: Point } | null {
+function passer(sorte: Lien['sorte'], { x, y, z, dx, dz, ecart: premier }: Bord, autour: Autour): Pick<Lien, 'par' | 'vers' | 'contre'> | null {
   const { rayon, hauteur, chute, monte } = PASSAGES[sorte]
   const auDepart = autour(x, z, rayon)
   suivant: for (const ecart of premier ? [premier, premier + 0.3, premier + 0.6] : ECARTS) {
@@ -97,7 +102,18 @@ function passer(sorte: Lien['sorte'], { x, y, z, dx, dz, ecart: premier }: Bord,
       }
       if (!tient(x + dx * 0.3, z + dz * 0.3, y) || !tient(bout.x - dx * 0.3, bout.z - dz * 0.3, sol)) continue
     }
-    return { par, vers: { ...bout, y: sol } }
+    if (sorte === 'saut') return { par, vers: { ...bout, y: sol } }
+    // D'un bout vers l'autre, le dernier endroit avant que son corps ne touche ce qui se dresse là.
+    const approcher = (depuis: Sol, sens: number, pied: number): Sol => {
+      let la = depuis
+      for (let d = 0.02; d < ecart; d += 0.02) {
+        const p = { x: depuis.x + sens * dx * d, z: depuis.z + sens * dz * d }
+        if (autour(p.x, p.z, CONTRE).some(({ bas, haut }) => haut > pied + MARCHE && bas < par + hauteur)) break
+        la = p
+      }
+      return la
+    }
+    return { par, vers: { ...bout, y: sol }, contre: [approcher({ x, z }, 1, y), approcher(bout, -1, sol)] }
   }
   return null
 }
@@ -118,7 +134,7 @@ export function chercherLiens(bords: Bord[], volumes: Volume[], sol: (p: Point) 
       const trouve = passer(sorte, bord, autour)
       if (!trouve) continue
       const [de, vers] = [sol(bord), sol(trouve.vers)]
-      if (de && vers) liens.push({ sorte, de, vers, par: trouve.par })
+      if (de && vers) liens.push({ ...trouve, sorte, de, vers })
     }
   return liens
 }

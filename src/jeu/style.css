@@ -35,41 +35,54 @@ small {
   height: 100vh;
 }
 
-/* Le signal de l'ennemi : le bord de l'écran s'allume, même s'il est dans le dos du joueur. */
-#signal,
-#coup,
+#mailles,
+#marques,
 #noir {
   position: fixed;
   inset: 0;
   pointer-events: none;
 }
 
-#signal {
-  box-shadow:
-    inset 0 0 0 10px #ffc83a,
-    inset 0 0 90px 30px rgb(255 200 58 / 55%);
+/* Pris dans un filet (#88) : ses mailles au bord de l'image, rien autour du viseur. */
+#mailles {
+  opacity: 0;
+  transition: opacity 0.15s;
+  background:
+    repeating-linear-gradient(52deg, #d9d2ba 0 2px, transparent 2px 34px),
+    repeating-linear-gradient(-52deg, #d9d2ba 0 2px, transparent 2px 34px);
+  mask-image: radial-gradient(ellipse at center, transparent 45%, #000 85%);
 }
 
-/* Le coup reçu : l'écran rougit un instant. */
-#coup {
-  background: #d8261c;
-  opacity: 0;
+/* D'où vient le mal (marques.ts) : un arc autour du viseur, épais en son milieu, effilé aux bouts. */
+#marques svg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 56vmin;
+  height: 56vmin;
+  margin: -28vmin 0 0 -28vmin;
+  overflow: visible;
+}
+
+#marques path {
+  stroke: rgb(16 19 19 / 70%);
+  stroke-width: 1.5;
+}
+
+/* Il arme son coup. */
+#marques .signal path {
+  fill: #ffc83a;
+}
+
+/* Le coup est reçu. */
+#marques .coup path {
+  fill: #d8261c;
 }
 
 /* La mort : l'image s'éteint avant l'écran de fin. */
 #noir {
   background: #000;
   opacity: 0;
-}
-
-#coup.recu {
-  animation: coup 0.35s ease-out;
-}
-
-@keyframes coup {
-  from {
-    opacity: 0.55;
-  }
 }
 
 #viseur {

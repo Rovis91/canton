@@ -12,6 +12,7 @@ import type { Tetes } from '../partie/zones.ts'
 import { creerRobot, type Robot } from '../partie/robot.ts'
 import { ROBOTS, creerRobotJoueur, type RobotJoueur } from '../partie/robots.ts'
 import { creerAffichage } from './affichage.ts'
+import { creerMarques } from './marques.ts'
 import { CHUTE, figer, tomber } from './mort.ts'
 import { DUREES, OUVERTURE, PHRASE_SUR_LE_CABLE, creerRemarques, departDe, descente, passer, suite, type Ouverture } from './histoire.ts'
 import { pasAJouer, sousGarde } from './horloge.ts'
@@ -190,7 +191,7 @@ const PAS_DE_MESSAGE = 3 * 60
 /** Ce qui empêche de poser la pièce en main. */
 const REFUS_DE_POSE: Record<RefusDePose, string> = {
   sansKit: 'Il te faut un kit, à commander au panier',
-  maximum: 'Trop de pièces de cette sorte debout',
+  maximum: 'Trop de pièces debout',
   vide: 'Il faut un sol plat : ni meuble, ni escalier, ni bord',
   encombre: 'La place est prise',
   panier: 'Laisse la place du panier',
@@ -313,7 +314,7 @@ addEventListener('keydown', (e) => {
   if (!enJeu) return
   if (ouverture) {
     if (e.code === 'Space' && !e.repeat) passerA(passer(ouverture))
-    if (TOUCHES[e.code] || e.code in CHIFFRES) e.preventDefault()
+    if (TOUCHES[e.code] || e.code in CHIFFRES || e.ctrlKey) e.preventDefault()
     return
   }
   // Espace tenue depuis l'ouverture : elle ne compte qu'au prochain appui, sinon passer la descente ferait sauter.
@@ -324,10 +325,17 @@ addEventListener('keydown', (e) => {
   // Une touche chiffre compte une fois par appui : elle change d'arme au pas suivant.
   if (!e.repeat) chiffre = CHIFFRES[e.code] ?? chiffre
   // Les touches du jeu ne doivent pas agir sur la page (Espace la fait défiler ou reclique un bouton) ; les autres, comme F5, restent au navigateur.
-  if (TOUCHES[e.code] || e.code in CHIFFRES) e.preventDefault()
+  // Accroupi, Ctrl est tenue : aucune touche ne doit devenir un raccourci (chercher, enregistrer, recharger).
+  if (TOUCHES[e.code] || e.code in CHIFFRES || e.ctrlKey) e.preventDefault()
 })
 // La molette parcourt les armes portées : un cran vers le bas donne la suivante, vers le haut la précédente.
-document.addEventListener('wheel', (e) => { if (enJeu) molette = Math.sign(e.deltaY) }, { passive: true })
+document.addEventListener('wheel', (e) => {
+  if (!enJeu) return
+  molette = Math.sign(e.deltaY)
+  e.preventDefault() // avec Ctrl, elle changerait la taille de la page
+}, { passive: false })
+// Ctrl et W ferment l'onglet, sans qu'une page puisse l'empêcher : en jeu, le navigateur demande d'abord.
+addEventListener('beforeunload', (e) => { if (enJeu) e.preventDefault() })
 addEventListener('keyup', (e) => tenues.delete(e.code))
 document.addEventListener('mousemove', (e) => {
   if (enJeu && mort === null) vue = tourner(vue, e.movementX, e.movementY, reglages.sensibilite)
@@ -408,11 +416,21 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) finirMesure(null)
 })
 
+const marques = creerMarques(element('marques'))
+/** Devant une caisse scellée : la touche, puis ce qui y reste faute de place. */
+function caisseDevant({ caisses, caisseDevant }: typeof partie.etat) {
+  const caisse = caisses.find((c) => c.nom === caisseDevant)
+  if (!caisse || (caisse.ouverte && !caisse.reste)) return ''
+  if (caisse.ouverte) return caisse.contenu === 'soins' ? 'Des soins y restent : ta vie est pleine' : 'Une grenade y reste : tu n’as plus de place'
+  return caisse.force ? 'Ouverture…' : 'E tenue : ouvrir la caisse'
+}
 /** N'écrit que ce qui change : l'écran est relu à chaque image. */
 const ecrire = (id: string, texte: string) => { if (element(id).textContent !== texte) element(id).textContent = texte }
 function afficherEtat(etat = partie.etat) {
-  const { compteurs, signal, finie, pas, apercu, demontage } = etat
-  element('signal').hidden = !signal || finie
+  const { compteurs, finie, pas, apercu, demontage } = etat
+  element('marques').hidden = (finie && etat.victoire) || ouverture !== null
+  marques.dessiner(marques.lister(etat, vue.lacet))
+  element('mailles').style.opacity = etat.entrave > 0 && !finie ? '0.8' : '0'
   const joue = (enJeu || nomRobot !== null) && !robot && !ouverture && !mesure && !finie
   element('viseur').hidden = !joue || ihm.ouverte
   ecrire('bandeau', robot ? `Robot — Tours : ${robot.tours} — Blocages : ${robot.blocages} — Murs traversés : ${compteurs.mursTraverses} — Retours au départ : ${compteurs.sorties}` : '')
@@ -421,7 +439,8 @@ function afficherEtat(etat = partie.etat) {
   const phrase = apercu
     ? apercu.refus ? REFUS_DE_POSE[apercu.refus] : `Clic : poser ${PIECES[apercu.sorte].nom} — molette : tourner — B : ${apres ? PIECES[apres].nom : apercu.deplace ? 'la laisser où elle est' : 'ranger'}`
     : demontage?.sorte === 'tourelle' ? 'X : changer la tourelle de place' : demontage ? (demontage.geste > 0 ? 'Démontage…' : `X tenue : démonter ${PIECES[demontage.sorte].nom}, sans récupérer le kit`)
-    : etat.moment === 'intermede' && decor.gong && atteintVolume(etat.joueur, vue.lacet, decor.gong, DIFFICULTES[reglages.difficulte].corpsACorps.portee) ? 'F : frapper' : ''
+    : etat.moment === 'intermede' && decor.gong && atteintVolume(etat.joueur, vue.lacet, decor.gong, DIFFICULTES[reglages.difficulte].corpsACorps.portee) ? 'F : frapper'
+    : caisseDevant(etat)
   ihm.image(etat, { message: pas < message.fin ? message.texte : '', invite: phrase, recit: remarque }, joue)
 }
 
@@ -447,7 +466,7 @@ function image(instant: number) {
     }
     const ecoule = instant - mesure.images[0]!
     element('bandeau').textContent = `Mesure en cours : ${Math.floor(ecoule / 1000)} s sur 30 — ne change pas d’onglet`
-    element('signal').hidden = true
+    element('marques').hidden = true
     const { avant, partie: { etat }, reste, lacet } = mesure
     const vueMesure = { lacet, tangage: 0 }
     affichage.dessiner(avant, etat, reste / PAS, vueMesure, () => chaque((module) => module.image?.({ avant, etat, part: reste / PAS, vue: vueMesure, ecoule: delta, mains: true })))
@@ -517,24 +536,19 @@ function image(instant: number) {
       if (robotJoueur) vue = { lacet: commandes.lacet, tangage: commandes.tangage }
       let tetes: Tetes | undefined
       if (commandes.tir || commandes.frapper) chaque((module) => { tetes ??= module.tetes?.() })
+      const enJeuAvant = partie.etat.ennemis
       partie.avancer(commandes, tetes)
       // Plus rien en main : le dernier kit posé, ou la tourelle à sa nouvelle place (ou détruite entre-temps).
       if (enPose && (enPose.deplace ? !partie.etat.apercu : poser && portes()[enPose.sorte] === 0)) enPose = null
       remarque = remarques.avancer(partie.etat)
       chaque((module) => module.pas?.(partie.etat, vue))
+      marques.pas(partie.etat, enJeuAvant)
       for (const evenement of partie.etat.evenements) {
         chaque((module) => module.evenement?.(evenement, partie.etat))
         ihm.evenement(evenement, partie.etat)
         if (evenement.type === 'impact') affichage.marquer(evenement.point)
         if (evenement.type === 'gong') affichage.sonner()
         if (evenement.type === 'corpsACorps') affichage.cogner()
-        // Le voile rouge : un coup reçu, ou une explosion qui blesse.
-        if (evenement.type === 'coup' || (evenement.type === 'explosion' && evenement.degats > 0)) {
-          // Relance l'animation même si la précédente n'est pas finie.
-          element('coup').classList.remove('recu')
-          void element('coup').offsetWidth
-          element('coup').classList.add('recu')
-        }
         if (evenement.type === 'prime') message = { texte: `Vague finie — prime : +${evenement.montant}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'commande') message = { texte: 'Commande partie : elle redescendra après la vague', fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'livraison') message = { texte: `Livraison prise : ${[enListe(evenement.articles), evenement.balles ? `${evenement.balles} balles de pistolet` : ''].filter(Boolean).join(', ')}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
@@ -542,6 +556,7 @@ function image(instant: number) {
         if (evenement.type === 'pose')
           message = { texte: `${piece.Nom} posé${piece.e}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'mine') message = { texte: 'Mine posée', fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'butin') message = { texte: `Dans la caisse : ${{ munitions: 'des munitions', grenades: 'une grenade', soins: `des soins, +${Math.ceil(evenement.combien)}`, mine: 'une mine' }[evenement.contenu]}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'demontage') message = { texte: `${PIECES[evenement.sorte].Nom} démonté${PIECES[evenement.sorte].e}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         // La chute suit la dernière frappe dans le même pas : son message remplace « attaquée ».
         // Un cassable se nomme (« cloison des ateliers ») ; une barricade est là où le joueur l'a voulue.

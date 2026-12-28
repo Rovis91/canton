@@ -34,7 +34,7 @@ const tirs = (suite: Evenement[]) => suite.filter((e) => e.type === 'tirTourelle
 /** Des ennemis qui ne meurent pas : ce qu'on essaie est la visée. */
 const COSTAUDS = { ...B, ennemis: { ...B.ennemis, goule: { ...B.ennemis.goule, vie: 1e6 }, brute: { ...B.ennemis.brute, vie: 1e6 }, sprinteuse: { ...B.ennemis.sprinteuse, vie: 1e6 } } }
 
-test('S1, S2, S3 : elle se pose comme une barricade, contre son kit, avec un aperçu à sa taille ; la troisième est refusée', async () => {
+test('S1, S2, S3 : elle se pose comme une barricade, contre son kit, avec un aperçu à sa taille ; la troisième aussi', async () => {
   const partie = await creer({ kitsTourelle: 3 })
   jouer(partie, 1, { apercu: { lacet: 0.3, sorte: 'tourelle', ou: { x: 0, z: -3 } } })
   expect(partie.etat.apercu).toMatchObject({ sorte: 'tourelle', refus: null, volume: { centre: [0, expect.closeTo(TAILLES.tourelle[1] / 2, 5), -3], taille: [1, 1.5, 1], lacet: 0.3 } })
@@ -43,7 +43,7 @@ test('S1, S2, S3 : elle se pose comme une barricade, contre son kit, avec un ape
   poser(partie, 2, -3)
   expect(tourelle(partie)).toMatchObject({ etat: 'intacte', solidite: B.tourelle.solidite, regard: { lacet: 0, tangage: 0 }, proche: null })
   jouer(partie, 1, { apercu: { lacet: 0, sorte: 'tourelle', ou: { x: -2, z: -3 } }, poser: true })
-  expect(partie.etat).toMatchObject({ kitsTourelle: 1, apercu: { refus: 'maximum' }, emplacements: { length: 2 } })
+  expect(partie.etat).toMatchObject({ kitsTourelle: 0, emplacements: { length: 3 } })
   // Sans ennemi, elle ne tire pas.
   expect(tirs(jouer(partie, 120))).toBe(0)
   partie.liberer()

@@ -15,7 +15,7 @@ export const CHOIX_DU_JEU: Partial<Choix> = { 'recharge-chasse': 'a' }
 
 const RECHARGES: Record<NomArme, NomSon> = { pistolet: 'recharge-pistolet', chasse: 'recharge-chasse', assaut: 'recharge-assaut' }
 /** La voix de chaque type d'ennemi, par rapport à la goule. La sprinteuse a son souffle, ses cris et ses pas ; le reste est celui d'une goule, plus aigu. */
-const TIMBRES: Record<string, { vitesse: number; plus: number }> = { goule: { vitesse: 1, plus: 0 }, brute: { vitesse: 0.75, plus: 3 }, sprinteuse: { vitesse: 1.2, plus: 0 }, echafaudeur: { vitesse: 1.35, plus: 0 } }
+const TIMBRES: Record<string, { vitesse: number; plus: number }> = { goule: { vitesse: 1, plus: 0 }, brute: { vitesse: 0.75, plus: 3 }, sprinteuse: { vitesse: 1.2, plus: 0 }, echafaudeur: { vitesse: 1.35, plus: 0 }, pecheur: { vitesse: 0.9, plus: 0 }, boss: { vitesse: 0.6, plus: 7 } }
 /** Secondes entre deux souffles, au moins et au plus. La sprinteuse halète presque sans arrêt : elle est sur toi en trois secondes. */
 const REPIT = { goule: [4, 7], sprinteuse: [2.6, 3.2] } as const
 /** Ce qu'on pose et qui n'a pas le bruit du bois d'une barricade ou d'un cassable. */
@@ -206,6 +206,23 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         }
         else if (e.type === 'prime') moteur.jouer('vague-fin')
         else if (e.type === 'demontage') moteur.jouer('demontage', auVolume(e.volume))
+        // Une caisse scellée : le bois grince sous la main ; ouverte, le plomb casse et on fouille.
+        else if (e.type === 'force' || e.type === 'descelle') {
+          const la = auVolume(etat.caisses.find((c) => c.nom === e.caisse)!.volume)
+          if (e.type === 'force') moteur.jouer('rare-grincement', la)
+          else {
+            moteur.jouer('grenade-cordon', { ...la, plus: 8, vitesse: 0.7 })
+            moteur.jouer('demontage', { ...la, vitesse: 0.8 })
+          }
+        } else if (e.type === 'plomb') {
+          // Sourd, sans écho : l'oreille dit que la balle s'est écrasée. En attendant le sien, le bruit d'une tourelle frappée, ralenti.
+          moteur.jouer(e.tombe ? 'tourelle-chute' : 'tourelle-coup', { ...depuis(e.point[0], e.point[1] - 1, e.point[2]), vitesse: 0.65 })
+        } else if (e.type === 'filet') {
+          // Il s'ouvre en soufflant, puis retombe, plombs au sol ou sur le joueur.
+          const la = depuis(e.point[0], e.point[1] - 1, e.point[2])
+          if (e.etape === 'lance') moteur.jouer('geste', { ...la, vitesse: 0.7, plus: 8 })
+          else moteur.jouer('grenade-rebond', e.etape === 'prise' ? { vitesse: 1.4 } : { ...la, vitesse: 1.4 })
+        } else if (e.type === 'butin') moteur.jouer('livraison-prise', { dans: 0.3 })
         else if (e.type === 'frappe' || e.type === 'chute' || e.type === 'pose' || e.type === 'reparation' || e.type === 'tirTourelle') {
           const piece = etat.emplacements.find((p) => p.nom === e.emplacement)
           // Posée puis enlevée dans la même image : on ne sait plus où.
@@ -296,6 +313,8 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         if (ennemi.vie < suivi.avant.vie) moteur.jouer(frappes.has(ennemi.id) ? 'mailloche-goule' : 'goule-touchee', lecture)
         const fait = Math.hypot(ennemi.x - suivi.avant.x, ennemi.z - suivi.avant.z)
         if (fait > 0 && fait < auPlus && loin < PAS_AU_PLUS) suivi.marcher(fait, matiere(la.endroit), sienne)
+        // Le filet se balance : ses plombs tintent avant le lancer, même dans le dos. En attendant leur bruit, ceux d'une grenade qui rebondit.
+        if (ennemi.geste === 'balance' && suivi.avant.geste !== 'balance') for (const dans of [0, 0.35, 0.65, 0.9]) moteur.jouer('grenade-rebond', { ...la, vitesse: 1.7, plus: 4, dans })
         suivi.avant = ennemi
       }
       ennemis = vus
