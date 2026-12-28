@@ -111,7 +111,7 @@ function issue(partie: Partie, limite: number) {
 // --- C16 : détour ou destruction ---
 
 test.for(LES_TYPES.filter((type) => type !== 'brute'))('C16, %s : il contourne quand le temps du détour est inférieur ou égal à celui de la percée, et casse sinon ; seule la longueur du détour change', async (type) => {
-  const { vitesse } = TYPES[type]
+  const vitesse = (B as Difficulte).ennemis[type].vitesse ?? TYPES[type].vitesse
   const casser = tempsDeDestruction(type, B.barricade.solidite)
   const { percee } = await trajets(SANS_DETOUR)
   // Le détour qui prend autant de temps que la percée ; l'essai court est à neuf dixièmes, l'essai long à onze.
@@ -166,7 +166,7 @@ test('S18 : la brute arrive le long de la pièce où le joueur est collé, de so
 })
 
 test('C16 : les deux cas se rejouent dans le même décor en changeant seulement la solidité de la barricade', async () => {
-  const { vitesse } = TYPES.goule
+  const { vitesse } = B.ennemis.goule
   const { degats } = B.ennemis.goule
   const { percee } = await trajets(SANS_DETOUR)
   // Un détour aussi long en temps que la percée à travers la barricade du préréglage.
@@ -247,11 +247,12 @@ test.for(LES_TYPES)('C17, C14, %s : à portée de la barricade, sa teinte change
 })
 
 test('C17, C18 : devant une porte étroite, un seul frappe et les autres attendent derrière lui sans être replacés ; aucun ne traverse la barricade debout ; elle tombée, tous passent', async () => {
-  const { degats } = B.ennemis.goule
+  // Des coups qui laissent le joueur debout le temps que tous passent.
+  const degats = 12
   // Assez solide pour tenir plus de deux fois les 5 s du replacement sous les coups de toutes les goules à la fois.
   const decor = salle({ largeur: 1.6 })
   const goules = [0, 1, 2, 3, 4].map((i) => ({ type: 'goule', x: -3 - i, z: 0 }) as const)
-  const partie = await creerPartie({ decor, difficulte: riche(60 * degats), depart: { x: 6, z: 0 }, barricades: ['porte'], ennemis: goules })
+  const partie = await creerPartie({ decor, difficulte: { ...riche(60 * degats), ennemis: { ...B.ennemis, goule: { ...B.ennemis.goule, degats } } }, depart: { x: 6, z: 0 }, barricades: ['porte'], ennemis: goules })
   const signaux = new Map<number, number>()
   const places: { id: number; x: number; z: number }[][] = []
   let pas = 0
@@ -314,7 +315,7 @@ test('C14 : un ennemi séparé du joueur par une barricade debout, à portée de
     avancer(partie, 1)
     expect(partie.etat.ennemis[0]).toMatchObject({ signal: true, vise: null })
     expect(partie.etat.signal).toBe(true)
-    for (let pas = 1; pas <= PAS_SIGNAL; pas++) avancer(partie, 1, { avant: pas <= 15 ? 1 : 0 })
+    for (let pas = 1; pas <= PAS_SIGNAL; pas++) avancer(partie, 1, { avant: pas <= 14 ? 1 : 0 })
     expect(auSol(partie.etat.ennemis[0]!, partie.etat.joueur)).toBeLessThan(TYPES.goule.rayon + TYPES.goule.frappe)
     expect(partie.etat.compteurs.coupsRecus).toBe(barricades.length === 0 ? 1 : 0)
     partie.liberer()

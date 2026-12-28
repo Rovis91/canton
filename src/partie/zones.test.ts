@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { ARMES } from './arme.ts'
+import { ARMES, PISTOLET } from './arme.ts'
 import type { Decor } from './decor.ts'
 import { DIFFICULTES } from './difficulte.ts'
 import { TYPES, type TypeEnnemi } from './ennemis.ts'
@@ -140,7 +140,9 @@ test.for(SANS_PLOMB)('%s : une balle ne touche que le corps vu, ni au-dessus de 
 })
 
 test.for(['tir', 'frapper'] as const)('%s : la mort suit sa touche et dit la même zone et la même direction', async (par) => {
-  const partie = await creerPartie({ depart: { x: 0, z: 8 }, ennemis: [{ type: 'goule', x: 0, z: 6.4 }], hasard: () => 0 })
+  // Une balle à la tête suffit à la tuer.
+  const difficulte = { ...DIFFICULTES.B, ennemis: { ...DIFFICULTES.B.ennemis, goule: { ...DIFFICULTES.B.ennemis.goule, vie: 2 * PISTOLET.degats } } }
+  const partie = await creerPartie({ difficulte, depart: { x: 0, z: 8 }, ennemis: [{ type: 'goule', x: 0, z: 6.4 }], hasard: () => 0 })
   partie.avancer(COMMANDES_NEUTRES)
   const e = partie.etat.ennemis[0]!
   const { tete } = MESURES.goule

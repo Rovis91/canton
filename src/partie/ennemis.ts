@@ -23,7 +23,7 @@ import { FACTEUR, MESURES, croiserCouche, distanceTete, teteSupposee, zoneDuCorp
  * du bord de l'ennemi au centre du joueur : celle où il donne le signal, celle où son coup porte. `contreUnMur` : la part de son coup
  * qu'un mur plein reçoit (porteur, 2026-12-27 : « quasi indestructibles, sauf pour certains types d'ennemis »). `allure` : tous sautent
  * d'un étage plutôt que d'en redescendre par l'escalier (porteur, 2026-12-27), la sprinteuse et l'échafaudeur passent en plus par les petits trous (#91), et lui grimpe (#87). Points de vie et dégâts
- * dépendent du préréglage de difficulté : difficulte.ts.
+ * dépendent du préréglage de difficulté, et l'allure des plus lents y est relevée en B et en C (#103) : difficulte.ts.
  */
 export const TYPES = {
   goule: { ...GABARITS.goule, vitesse: 4, portee: 1.2, frappe: 1.6, contreUnMur: 0.1, allure: 'saut' },
@@ -41,8 +41,8 @@ export const hauteurDe = (e: { type: TypeEnnemi; perdus?: readonly Membre[] }) =
 /** Ce que le coup d'un ennemi de ce type retire à une pièce de cette sorte. */
 export const coupSur = (sorte: SorteDePiece | undefined, type: TypeEnnemi, degats: number) => degats * (sorte === 'mur' || type === 'boss' ? TYPES[type].contreUnMur : 1)
 /**
- * Quand il ne reste que ce nombre d'ennemis dans la vague, ils vont tant de fois plus vite : 6 m/s pour une goule, l'allure du joueur qui
- * marche, loin de son sprint (11 m/s). Valeurs de sensation, réglées par la simulation.
+ * Quand il ne reste que ce nombre d'ennemis dans la vague, ils vont tant de fois plus vite : une goule va alors aussi vite que le
+ * joueur qui marche, un peu plus en B et en C, loin de son sprint (11 m/s). Valeurs de sensation, réglées par la simulation.
  */
 export const [DERNIERS, HATE] = [3, 1.5]
 
@@ -375,7 +375,7 @@ interface Ennemi {
 /**
  * @param entrees Les entrées du décor : où va un ennemi replacé, ou celui dont le joueur voit toute la vague. Sans entrée, pas de replacement.
  * @param emplacements Le volume de chaque barricade du décor, par son nom.
- * @param forces Ce qu'un coup de chaque type retire à une barricade : sert à estimer le temps d'une percée.
+ * @param forces Ce qu'un coup de chaque type retire à une barricade : sert à estimer le temps d'une percée. Et son allure, si le préréglage en change.
  */
 export type Ennemis = ReturnType<typeof creerEnnemis>
 
@@ -384,7 +384,7 @@ export function creerEnnemis(
   lancerRayon: Physique['lancerRayon'],
   entrees: Entree[],
   emplacements: Record<string, Volume> = {},
-  forces?: Record<TypeEnnemi, { degats: number }>,
+  forces?: Record<TypeEnnemi, { degats: number; vitesse?: number }>,
 ) {
   /** Les ennemis en jeu, dans l'ordre de leur apparition. */
   const horde: Ennemi[] = []
@@ -591,8 +591,9 @@ export function creerEnnemis(
     p.agent.presser(allureDe(p))
     return { plaque, tombe }
   }
+  const debout = (type: TypeEnnemi) => forces?.[type].vitesse ?? TYPES[type].vitesse
   /** Son allure, hors de toute gêne : debout, ou à terre. */
-  const vitesseDe = (p: Ennemi) => (rampe(p) ? Math.max(RAMPER.auMoins, TYPES[p.type].vitesse * RAMPER.part) : TYPES[p.type].vitesse)
+  const vitesseDe = (p: Ennemi) => (rampe(p) ? Math.max(RAMPER.auMoins, debout(p.type) * RAMPER.part) : debout(p.type))
   const allureDe = (p: Ennemi) => (vitesseDe(p) * (p.presse ? HATE : 1) + (p.plomb ? (PLAQUES.length - p.plomb.size) * BOSS.parPlaque : 0)) * (p.gene ? BARBELE.frein : 1)
 
   /**
@@ -731,8 +732,8 @@ export function creerEnnemis(
     },
     /** Un ennemi de plus en jeu, à cet endroit, avec ces points de vie. Que la navigation le refuse (hors du maillage, groupe plein) est une erreur. */
     ajouter(type: TypeEnnemi, ou: Omit<Depart, 'type'>, vie: number) {
-      const { rayon, vitesse, hauteur, allure } = TYPES[type]
-      const agent = navigation.ajouter(ou.x, ou.pieds ?? 0, ou.z, rayon, vitesse, hauteur, allure)
+      const { rayon, hauteur, allure } = TYPES[type]
+      const agent = navigation.ajouter(ou.x, ou.pieds ?? 0, ou.z, rayon, debout(type), hauteur, allure)
       const p: Ennemi = { id: apparus++, type, agent, presse: false, gene: false, corps: { x: 0, z: 0, pieds: 0 }, vie, vieDeDepart: vie, subis: { tete: 0, buste: 0, bras: 0, jambes: 0 }, perdus: [], perdra: [], sonne: 0, cap: 0, signal: 0, signalSur: null, allonge: false, repos: 0, marque: 0, dresse: false, repere: { x: 0, z: 0 }, pasSurPlace: 0, cible: null, bute: null, acces: null, vias: [], detours: 0, installe: null, balance: 0, reprise: 0, enPlace: false, ...(type === 'boss' && { plomb: new Map(PLAQUES.map((plaque) => [plaque, BOSS.plaque])) }), decision: 0, but: null }
       lire(p)
       p.repere = { x: p.corps.x, z: p.corps.z }

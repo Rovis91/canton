@@ -26,8 +26,8 @@ export interface Vague {
 
 export interface Difficulte {
   nom: string
-  /** Par type d'ennemi : ses points de vie, ce que son coup retire au joueur, l'argent versé quand il est tué. */
-  ennemis: Record<TypeEnnemi, { vie: number; degats: number; gain: number }>
+  /** Par type d'ennemi : ses points de vie, ce que son coup retire au joueur, l'argent versé quand il est tué ; son allure (m/s), si elle n'est pas celle de `TYPES` (ennemis.ts). */
+  ennemis: Record<TypeEnnemi, { vie: number; degats: number; gain: number; vitesse?: number }>
   /** Les vagues écrites, dans l'ordre. */
   vagues: Vague[]
   /** La vague dont la fin gagne la partie ; sans elle, les vagues se suivent sans fin. */
@@ -62,22 +62,22 @@ export interface Difficulte {
 
 // Valeurs de sensation de E4, les mêmes dans les trois préréglages tant que le porteur ne les a pas essayées : une cloison fine
 // tombe en quatre balles de pistolet, un tas de caisses en sept, une palissade en dix ; un bidon tue une goule et entame une brute.
-// Au corps à corps, une goule tombe en un coup en A et en B, en deux en C ; la portée passe les 1,6 m d'une goule.
+// Au corps à corps, une goule tombe en un coup en A, en deux en B et en C ; la portée passe les 1,6 m d'une goule.
 const COMMUN = { cassables: { cloison: 60, tas: 100, palissade: 150 }, bidon: { meche: 1, rayon: 5, degats: 80 }, corpsACorps: { degats: 30, portee: 1.9, delai: 0.8 } }
 
 const vague = (goules: number, brutes: number, entrees: number[], cadence: number): Vague => ({ goules, brutes, entrees, cadence })
 // Les entrées de l'arène, par leur rang : la rue du canal, l'ouest de la place, le sud de la place, la halle, la mezzanine.
 const [RUE, OUEST, SUD, HALLE, MEZZANINE] = [0, 1, 2, 3, 4]
 
-// Valeurs réglées par la simulation du ticket #18 sur B, A plus clément, C plus rude. Deux
-// règles tiennent les trois tables, à garder quand on change une valeur :
+// A vient de la simulation du ticket #18. B et C ont été durcis sans mesure (#103) pour qu'un joueur qui connaît le jeu gagne une partie sur cinq
+// en B, une sur vingt en C (porteur, 2026-12-28) : ses parties jugent. Des règles tiennent les trois tables, à garder quand on change une valeur :
 // - au quartier, l'argent de départ, les gains et les primes des vagues 1 à 9 ne paient pas ensemble le fusil de chasse, le fusil d'assaut et les trois atouts :
 //   personne n'a tout acheté avant la vague 10 (cahier § 6), même les atouts à moitié prix depuis le 2026-12-28 ;
-// - l'argent de départ paie une barricade, et une goule seule la casse en quinze coups en B (vingt en A, dix en C), soit
-//   14 s en B, 19 s en A, 9 s en C : elle contourne plus souvent qu'elle ne casse. Une brute la casse en six coups en
-//   B (5 s) : la barricade du pont, au détour de 60 m, tombe encore (retour du porteur à la livraison de E2, DECISIONS.md) ;
+// - l'argent de départ paie une barricade ; une goule seule met si longtemps à la casser qu'elle contourne plus souvent ;
+// - une brute meurt d'un coup de fusil de chasse, de près : jamais plus de vie que ses huit plombs n'en retirent (porteur, 2026-12-27) ;
+// - aucun coup ne tue un joueur en pleine vie ; les plus lents pressent le pas en B et en C, mais le joueur sème la vague en marchant, et ses derniers en courant ;
 // - un pêcheur au filet vaut une goule en tout ; une sprinteuse et un échafaudeur frappent et rapportent comme une goule, à qui ils prennent la place, avec moins de vie : une balle
-//   de pistolet en A et en B, deux en C.
+//   de pistolet au corps en A, deux en B, trois en C.
 export const DIFFICULTES = {
   A: {
     nom: 'clément',
@@ -108,7 +108,7 @@ export const DIFFICULTES = {
   },
   B: {
     nom: 'tendu',
-    ennemis: { goule: { vie: 30, degats: 12, gain: 10 }, brute: { vie: 150, degats: 30, gain: 30 }, sprinteuse: { vie: 15, degats: 12, gain: 10 }, echafaudeur: { vie: 15, degats: 12, gain: 10 }, pecheur: { vie: 30, degats: 12, gain: 10 }, boss: { vie: 1000, degats: 45, gain: 0 } },
+    ennemis: { goule: { vie: 45, degats: 18, gain: 7, vitesse: 4.4 }, brute: { vie: 175, degats: 40, gain: 20, vitesse: 2.7 }, sprinteuse: { vie: 25, degats: 18, gain: 7 }, echafaudeur: { vie: 25, degats: 18, gain: 7 }, pecheur: { vie: 45, degats: 18, gain: 7, vitesse: 3.8 }, boss: { vie: 1500, degats: 52, gain: 0 } },
     vagues: [
       vague(8, 0, [OUEST], 1.8),
       vague(12, 0, [OUEST, SUD], 1.5),
@@ -122,20 +122,20 @@ export const DIFFICULTES = {
       vague(72, 24, [OUEST, SUD, RUE, HALLE, MEZZANINE], 0.4),
     ],
     facteur: 1.15,
-    prime: 40,
-    argentDeDepart: 120,
-    prix: { chasse: 500, assaut: 1000, sulfateuse: 2000, munitions: 60, soins: 100, armure: 150, mainsSures: 350, cuirEpais: 750, bricoleur: 300, grenades: 80, cocktails: 65 },
-    chanceMunitions: 0.15,
+    prime: 35,
+    argentDeDepart: 110,
+    prix: { chasse: 550, assaut: 1100, sulfateuse: 2200, munitions: 75, soins: 120, armure: 180, mainsSures: 375, cuirEpais: 750, bricoleur: 325, grenades: 100, cocktails: 80 },
+    chanceMunitions: 0.1,
     barricade: { prix: 100, solidite: 600, pose: 1.5, partReparation: 0.5 },
-    mur: { prix: 120, solidite: 900 },
-    tourelle: { prix: 350, solidite: 240, portee: 14, delai: 0.625, degats: 8 },
-    mine: { prix: 40 },
-    barbele: { prix: 35 },
+    mur: { prix: 140, solidite: 900 },
+    tourelle: { prix: 425, solidite: 240, portee: 14, delai: 0.625, degats: 9 },
+    mine: { prix: 50 },
+    barbele: { prix: 45 },
     ...COMMUN,
   },
   C: {
     nom: 'rude',
-    ennemis: { goule: { vie: 35, degats: 15, gain: 8 }, brute: { vie: 180, degats: 35, gain: 25 }, sprinteuse: { vie: 20, degats: 15, gain: 8 }, echafaudeur: { vie: 20, degats: 15, gain: 8 }, pecheur: { vie: 35, degats: 15, gain: 8 }, boss: { vie: 1300, degats: 55, gain: 0 } },
+    ennemis: { goule: { vie: 60, degats: 25, gain: 5, vitesse: 4.8 }, brute: { vie: 190, degats: 50, gain: 18, vitesse: 2.9 }, sprinteuse: { vie: 40, degats: 25, gain: 5 }, echafaudeur: { vie: 40, degats: 25, gain: 5 }, pecheur: { vie: 60, degats: 25, gain: 5, vitesse: 4.1 }, boss: { vie: 2200, degats: 58, gain: 0 } },
     vagues: [
       vague(10, 0, [OUEST, SUD], 1.5),
       vague(15, 0, [OUEST, SUD, RUE], 1.3),
@@ -149,15 +149,15 @@ export const DIFFICULTES = {
       vague(80, 28, [OUEST, SUD, RUE, HALLE, MEZZANINE], 0.3),
     ],
     facteur: 1.2,
-    prime: 30,
+    prime: 20,
     argentDeDepart: 100,
-    prix: { chasse: 550, assaut: 1100, sulfateuse: 2200, munitions: 70, soins: 120, armure: 180, mainsSures: 375, cuirEpais: 700, bricoleur: 325, grenades: 100, cocktails: 80 },
-    chanceMunitions: 0.1,
+    prix: { chasse: 650, assaut: 1350, sulfateuse: 2700, munitions: 90, soins: 150, armure: 220, mainsSures: 450, cuirEpais: 850, bricoleur: 400, grenades: 130, cocktails: 110 },
+    chanceMunitions: 0.05,
     barricade: { prix: 100, solidite: 500, pose: 1.5, partReparation: 0.5 },
-    mur: { prix: 120, solidite: 750 },
-    tourelle: { prix: 400, solidite: 210, portee: 13, delai: 0.6875, degats: 8 },
-    mine: { prix: 50 },
-    barbele: { prix: 45 },
+    mur: { prix: 170, solidite: 800 },
+    tourelle: { prix: 550, solidite: 210, portee: 13, delai: 0.6875, degats: 15 },
+    mine: { prix: 70 },
+    barbele: { prix: 60 },
     ...COMMUN,
   },
 } satisfies Record<string, Difficulte>
