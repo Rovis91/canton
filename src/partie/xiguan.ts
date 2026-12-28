@@ -462,8 +462,8 @@ const BIDONS: Record<string, [number, number]> = {
 }
 
 /**
- * Les places des matériaux (#103), deux par zone, sur tout le quartier et ses deux niveaux, le restaurant excepté : c'est là qu'on les apporte.
- * Leur milieu [x, z, niveau du sol], près d'un mur, hors du passage.
+ * Les places des matériaux (#103), deux par secteur, sur tout le quartier et ses deux niveaux, le restaurant excepté : c'est là qu'on les apporte.
+ * Leur milieu [x, z, niveau du sol].
  */
 const MATERIAUX: Record<string, [number, number, number][]> = {
   quaiOuest: [[22.5, 18, 0], [40.5, 3.5, 0]],
@@ -495,7 +495,8 @@ const SCELLES: Record<string, Scelle> = {
   egoutDuQuai: bouche(100, 7),
   egoutDeLaRue: bouche(37.5, 29.5),
   porteDeLaCour: porte(9, 81, Math.PI / 2),
-  porteDeLaPlace: porte(96, 102, -Math.PI / 2),
+  // Au milieu de la maison-boutique que le décor y dessine.
+  porteDeLaPlace: porte(96, 103, -Math.PI / 2),
 }
 
 const carre = (x: number, z: number, niveau = 0): Surface => ({ x: [x - GRILLE / 2, x + GRILLE / 2], z: [z - GRILLE / 2, z + GRILLE / 2], niveau })
@@ -556,7 +557,7 @@ export const XIGUAN: Decor = {
     return { x: min[0]! + size[0]! / 2, z: min[2]! + size[2]! / 2, axe: enX ? ('x' as const) : ('z' as const), epaisseur: size[enX ? 0 : 2]! }
   }),
   caisses: CAISSES,
-  materiaux: Object.fromEntries(Object.entries(MATERIAUX).flatMap(([zone, places]) => places.map(([x, z, pieds], i) => [`${zone}_${i + 1}`, { x, z, pieds, zone }]))),
+  materiaux: Object.fromEntries(Object.entries(MATERIAUX).flatMap(([secteur, places]) => places.map(([x, z, pieds], i) => [`${secteur}_${i + 1}`, { x, z, pieds, secteur }]))),
   // Au fond du restaurant, dos au mur sud (porteur, 2026-12-28 : « parce qu'en fait personne n'y va jamais »).
   atelier: { volume: { centre: [20.6, 0.475, 108.25], taille: [2.4, 0.95, 0.8], lacet: Math.PI }, carre: carre(20.6, 105.8) },
   scelles: SCELLES,

@@ -40,15 +40,27 @@ test('les places des matériaux, l’établi et les accès scellés sont libres,
     // Une entrée de plus, pas la doublure d'une autre.
     for (const e of [...entrees, ...SCELLES.filter(([autre]) => autre !== nom).map(([, s]) => s.entree)]) if (e.pieds === 0) expect(Math.hypot(e.x - entree.x, e.z - entree.z), nom).toBeGreaterThan(6)
   }
+  // L'établi et les portes tournent le dos à un mur, tout contre ; ce qu'on y fait est devant.
+  const adosse = (nom: string, { centre: [x, y, z], taille, lacet = 0 }: Volume, devant: { x: number; z: number }) => {
+    const [sin, cos] = [Math.sin(lacet), Math.cos(lacet)]
+    // Un peu à côté de l'axe : au milieu, le rayon peut passer dans le joint de deux murs.
+    expect(physique.lancerRayon([x + 0.3 * cos, y, z - 0.3 * sin], [-sin, 0, -cos], taille[2] / 2 + 0.25), `${nom} : pas dos au mur`).not.toBeNull()
+    const loin = (devant.x - x) * sin + (devant.z - z) * cos
+    expect(loin, `${nom} : devant`).toBeGreaterThan(taille[2] / 2)
+    expect(loin, `${nom} : devant`).toBeLessThan(3)
+  }
+  const { x, z } = atelier!.carre
+  adosse('atelier', atelier!.volume, { x: (x[0] + x[1]) / 2, z: (z[0] + z[1]) / 2 })
+  for (const [nom, { sorte, volume, entree }] of SCELLES) if (sorte === 'porte') adosse(nom, volume, entree)
   navigation.liberer()
   physique.liberer()
 })
 
-test('partout : deux places par zone, des zones aux quatre coins et aux deux étages, aucune sur l’atelier ni sur un accès', () => {
-  for (const zone of new Set(PLACES.map(([, p]) => p.zone))) expect(PLACES.filter(([, p]) => p.zone === zone), zone).toHaveLength(2)
+test('partout : deux places par secteur, des secteurs aux quatre coins et aux deux étages, aucune sur l’atelier ni sur un accès', () => {
+  for (const secteur of new Set(PLACES.map(([, p]) => p.secteur))) expect(PLACES.filter(([, p]) => p.secteur === secteur), secteur).toHaveLength(2)
   for (const ouest of [true, false]) for (const nord of [true, false]) {
     const quart = PLACES.filter(([, p]) => p.x < 60 === ouest && p.z < 57 === nord)
-    expect(new Set(quart.map(([, p]) => p.zone)).size).toBeGreaterThanOrEqual(3)
+    expect(new Set(quart.map(([, p]) => p.secteur)).size).toBeGreaterThanOrEqual(3)
     expect(SCELLES.filter(([, { entree: e }]) => e.x < 60 === ouest && e.z < 57 === nord), 'un accès scellé par coin').toHaveLength(1)
   }
   expect(PLACES.filter(([, p]) => p.pieds > 4)).toHaveLength(8)

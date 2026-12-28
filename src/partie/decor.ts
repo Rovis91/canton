@@ -168,9 +168,9 @@ export interface Decor {
   trous?: { x: number; z: number; axe: 'x' | 'z'; epaisseur: number }[]
   /** Les caisses scellées, par leur nom : leur volume, solide, et l'ancien poste de l'armée où elles sont (caisses.ts). */
   caisses?: Record<string, { volume: Volume; poste: string }>
-  /** Les places où un matériau peut se trouver, par leur nom : le milieu au sol, et la zone, qui n'en reçoit qu'un à la fois (#103). */
-  materiaux?: Record<string, { x: number; z: number; pieds: number; zone: string }>
-  /** L'atelier (#103) : l'établi, et le carré devant lui d'où l'on fabrique. */
+  /** Les places où un matériau peut se trouver, par leur nom : le milieu au sol, et le secteur du quartier, qui n'en reçoit qu'un à la fois (#103). */
+  materiaux?: Record<string, { x: number; z: number; pieds: number; secteur: string }>
+  /** L'atelier (#103) : l'établi, dos à un mur, à part de `paves` et pas encore solide, et le carré devant lui d'où l'on fabrique. */
   atelier?: { volume: Volume; carre: Surface }
   /** Les accès scellés, par leur nom. */
   scelles?: Record<string, Scelle>
