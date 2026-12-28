@@ -1,11 +1,11 @@
 // Par où un ennemi quitte le sol : les sauts d'un étage à l'autre, que tous font, et ce que l'échafaudeur grimpe (murs, fenêtres,
-// pièces posées). Géométrie pure, sur les pavés du décor ; la navigation y fait passer ses chemins.
-import { coins, distanceAuVolume, type Pave, type Volume } from './decor.ts'
+// pièces posées), et les petits trous où passent ceux qui sont assez bas. Géométrie pure, sur les pavés du décor ; la navigation y fait passer ses chemins.
+import { coins, distanceAuVolume, type Decor, type Pave, type Volume } from './decor.ts'
 import type { Point } from './navigation.ts'
 
-/** Un passage hors du sol, de `de` à `vers`, par-dessus la hauteur `par`. */
+/** Un passage hors du sol, de `de` à `vers`, par-dessus la hauteur `par` ; un trou reste au ras du sol. */
 export interface Lien {
-  sorte: 'saut' | 'grimpe'
+  sorte: 'saut' | 'grimpe' | 'trou'
   de: Point
   vers: Point
   par: number
@@ -28,6 +28,7 @@ export interface Bord extends Point {
 export const PASSAGES = {
   saut: { rayon: 0.5, hauteur: 2.2, chute: [1.5, 6], monte: 1.2 },
   grimpe: { rayon: 0.35, hauteur: 1.1, chute: [-0.3, 7], monte: 7 },
+  trou: { rayon: 0.35, hauteur: 0.9 },
 } as const
 /** Ce qu'un passage enjambe au sol, de son départ à son arrivée : le premier de ces écarts où il y a la place. */
 const ECARTS = [1, 1.2, 1.4, 1.6, 1.8, 2, 2.2, 2.4]
@@ -69,7 +70,7 @@ function ranger(volumes: Volume[]) {
 type Autour = ReturnType<typeof ranger>
 
 /** Le passage de cette sorte qui part de ce bord : par-dessus quoi, et où il retombe ; null s'il n'y a pas la place. */
-function passer(sorte: Lien['sorte'], { x, y, z, dx, dz, ecart: premier }: Bord, autour: Autour): Pick<Lien, 'par' | 'vers' | 'contre'> | null {
+function passer(sorte: 'saut' | 'grimpe', { x, y, z, dx, dz, ecart: premier }: Bord, autour: Autour): Pick<Lien, 'par' | 'vers' | 'contre'> | null {
   const { rayon, hauteur, chute, monte } = PASSAGES[sorte]
   const auDepart = autour(x, z, rayon)
   suivant: for (const ecart of premier ? [premier, premier + 0.3, premier + 0.6] : ECARTS) {
@@ -124,7 +125,7 @@ const loin = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
  * Les passages qui partent de ces bords. `sol` pose un point sur le sol des ennemis, ou rend null : ni toit ni dessus de caisse, donc
  * aucun passage ne mène où un ennemi resterait. Un saut ne se fait que vers le bas ; ce qui se grimpe se prend dans les deux sens.
  */
-export function chercherLiens(bords: Bord[], volumes: Volume[], sol: (p: Point) => Point | null, sortes: Lien['sorte'][] = ['saut', 'grimpe']): Lien[] {
+export function chercherLiens(bords: Bord[], volumes: Volume[], sol: (p: Point) => Point | null, sortes: ('saut' | 'grimpe')[] = ['saut', 'grimpe']): Lien[] {
   const autour = ranger(volumes)
   const liens: Lien[] = []
   for (const sorte of sortes)
@@ -137,6 +138,22 @@ export function chercherLiens(bords: Bord[], volumes: Volume[], sol: (p: Point) 
       if (de && vers) liens.push({ ...trouve, sorte, de, vers })
     }
   return liens
+}
+
+/** Un passage par trou, d'un côté du mur à l'autre, là où le sol des ennemis reprend. */
+export function liensDesTrous(trous: Decor['trous'] = [], sol: (p: Point) => Point | null): Lien[] {
+  return trous.map(({ x, z, axe, epaisseur }) => {
+    const bout = (sens: number) => {
+      for (const ecart of [0.6, 0.7, 0.8, 0.9, 1]) {
+        const recul = sens * (epaisseur / 2 + ecart)
+        const p = sol({ x: x + (axe === 'x' ? recul : 0), y: 0, z: z + (axe === 'z' ? recul : 0) })
+        if (p) return p
+      }
+      throw new Error(`Le trou en (${x} ; ${z}) ne donne pas sur le sol des ennemis`)
+    }
+    const [de, vers] = [bout(-1), bout(1)]
+    return { sorte: 'trou', de, vers, par: Math.max(de.y, vers.y) }
+  })
 }
 
 /** Les bords d'une pièce posée : le milieu de ses deux longs côtés, là où le sol des ennemis reprend. */

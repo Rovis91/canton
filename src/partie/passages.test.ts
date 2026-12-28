@@ -70,7 +70,7 @@ test('quartier : chaque passage relie deux endroits d’où l’on revient à pi
   const { x, z, pieds } = XIGUAN.entrees![0]!
   const liens = navigation.liens()
   expect(liens.filter((l) => l.sorte === 'saut').length).toBeGreaterThan(40)
-  const pris = { saut: 0, grimpe: 0 }
+  const pris = { saut: 0, grimpe: 0, trou: 0 }
   const prendre = (l: Lien, de: Point, vers: Point) => {
     const agent = navigation.ajouter(de.x, de.y, de.z, 0.4, 6, 1, 'grimpe')
     let avant = agent.position()
@@ -91,10 +91,11 @@ test('quartier : chaque passage relie deux endroits d’où l’on revient à pi
   for (const l of liens) {
     for (const bout of [l.de, l.vers]) expect(navigation.chemin({ x, y: pieds, z }, bout, true), JSON.stringify(l)).not.toBeNull()
     prendre(l, l.de, l.vers)
-    if (l.sorte === 'grimpe') prendre(l, l.vers, l.de)
+    if (l.sorte !== 'saut') prendre(l, l.vers, l.de)
   }
   expect(pris.saut).toBe(liens.filter((l) => l.sorte === 'saut').length)
-  expect(pris.grimpe).toBeGreaterThan(liens.length - pris.saut)
+  expect(pris.trou).toBe(2 * XIGUAN.trous!.length)
+  expect(pris.grimpe).toBeGreaterThan(liens.filter((l) => l.sorte === 'grimpe').length)
   navigation.liberer()
 })
 

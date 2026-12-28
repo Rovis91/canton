@@ -310,6 +310,8 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
           suivi.voix = moteur.jouer(`${voix}-${nom}`, nom === 'repos' ? sienne : { ...sienne, prise: ennemi.id })
           suivi.souffle = etat.pas + (REPIT[voix][0] + (REPIT[voix][1] - REPIT[voix][0]) * hasard()) / PAS
         }
+        // La brique racle quand il s'engage dans un petit trou : on sait qu'on vient par là.
+        if (ennemi.passage === 'trou' && suivi.avant.passage !== 'trou') moteur.jouer('mur-pose', { ...la, plus: 6, vitesse: 1.3 })
         suivi.voix?.placer(la.position, la.endroit, la.degage)
         // Le signal d'un coup passe avant tout : c'est le bruit qui prévient.
         if (ennemi.signal && (nouveau || !suivi.avant.signal)) crier('attaque')
