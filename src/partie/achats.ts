@@ -10,20 +10,21 @@ export const ARTICLES = {
    * La commande au panier : pendant l'intermède, le joueur inscrit des articles sur un ticket, puis le paie d'un coup ; le panier
    * les rapporte à l'intermède suivant. Les kits ne se commandent que là. L'ordre est celui de l'écran, section par section (`SECTIONS`, dans l'interface).
    */
-  panier: ['chasse', 'assaut', 'munitions', 'grenades', 'soins', 'armure', 'mainsSures', 'cuirEpais', 'bricoleur', 'kit', 'kitMur', 'kitTourelle', 'kitMine'],
+  panier: ['chasse', 'assaut', 'munitions', 'grenades', 'soins', 'armure', 'mainsSures', 'cuirEpais', 'bricoleur', 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele'],
 } as const
 /** Kits de barricade qu'on peut commander pendant un même intermède. */
 export const KITS_PAR_COMMANDE = 8
 /** Kits de mur plein, de même. */
 export const MURS_PAR_COMMANDE = 4
 export const MINES_PAR_COMMANDE = 6
+export const BARBELES_PAR_COMMANDE = 6
 /** Les grenades : combien au départ, par article acheté, et au plus sur soi. Deux articles au plus par intermède. */
 export const GRENADES = { depart: 2, lot: 2, auPlus: 4 }
 
 export type PointDAchat = keyof typeof ARTICLES
 export type Article = (typeof ARTICLES)[PointDAchat][number]
 /** Ce que pose chaque kit. */
-export const SORTE_DU_KIT = { kit: 'barricade', kitMur: 'mur', kitTourelle: 'tourelle', kitMine: 'mine' } as const
+export const SORTE_DU_KIT = { kit: 'barricade', kitMur: 'mur', kitTourelle: 'tourelle', kitMine: 'mine', kitBarbele: 'barbele' } as const
 /** Un article qui a son prix dans le préréglage : tous, sauf les kits, au prix de ce qu'ils posent. */
 export type ArticleAPrix = Exclude<Article, keyof typeof SORTE_DU_KIT>
 /** Chaque tourelle coûte plus cher que celle d'avant : de cette part du prix de la première. */

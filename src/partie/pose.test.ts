@@ -8,8 +8,8 @@ import { DIFFICULTES } from './difficulte.ts'
 import { PAS_SIGNAL, TYPES, coupSur, pasPourDetruire, type TypeEnnemi } from './ennemis.ts'
 import { creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, creerPartie, type Commandes, type Options, type Partie } from './partie.ts'
-import { enPas } from './pas.ts'
-import { MINE, PIECE, PIECES_AU_PLUS, POSEES_AU_PLUS, viserLaPose, type RefusDePose } from './pose.ts'
+import { PAS, enPas } from './pas.ts'
+import { BARBELE, MINE, PIECE, PIECES_AU_PLUS, POSEES_AU_PLUS, viserLaPose, type RefusDePose } from './pose.ts'
 import { XIGUAN } from './xiguan.ts'
 
 const { B } = DIFFICULTES
@@ -91,7 +91,7 @@ test('refusé sur un escalier, sur le carré du panier, devant le gong, à moins
 })
 
 test('au plus trente barricades et vingt murs debout, des tourelles tant que le plan de marche du quartier porte le tout', () => {
-  expect(POSEES_AU_PLUS).toEqual({ barricade: 30, mur: 20, tourelle: Infinity, mine: 12 })
+  expect(POSEES_AU_PLUS).toEqual({ barricade: 30, mur: 20, tourelle: Infinity, mine: 12, barbele: 12 })
   expect(Object.keys(XIGUAN.surfaces!).length + PIECES_AU_PLUS).toBeLessThanOrEqual(62)
   const debout = Array.from({ length: POSEES_AU_PLUS.barricade }, (_, n) => ({ nom: `pose-${n}`, solidite: 1, posee: true, sorte: 'barricade' }))
   const etat = { moment: 'intermede', kits: 1, kitsMur: 1, emplacements: debout } as never
@@ -780,5 +780,61 @@ test('une mine pas encore armée ne saute pas', async () => {
     expect(declic()).toBe(false)
   }
   expect(auPlusPres).toBeLessThan(0.3)
+  partie.liberer()
+})
+
+const barbeler = (partie: Partie, x: number, z: number, lacet = 0) => jouer(partie, 1, { apercu: { lacet, sorte: 'barbele', ou: { x, z } }, poser: true })
+
+test('des barbelés se posent contre un kit, rien ne se pose dessus, et le joueur les traverse sans ralentir', async () => {
+  const partie = await creer({ kitsBarbele: 3, kitsMine: 1, kitsMur: 1, kitsTourelle: 1 })
+  barbeler(partie, 0, -2)
+  expect(partie.etat).toMatchObject({ kitsBarbele: 2, emplacements: [], barbeles: [{ nom: 'barbele-1', x: 0, z: -2, lacet: 0, reste: 1 }] })
+  expect(partie.etat.evenements).toContainEqual(expect.objectContaining({ type: 'barbele', etape: 'pose', barbele: 'barbele-1' }))
+  // En croix, aucun coin de l'un n'est dans l'autre : ils se recouvrent quand même.
+  for (const [sorte, lacet] of [['barbele', Math.PI / 2], ['barbele', 0], ['barricade', 0], ['mur', 0], ['tourelle', 0], ['mine', 0]] as const) {
+    jouer(partie, 1, { apercu: { lacet, sorte, ou: { x: 0, z: -2.2 } }, poser: true })
+    expect(partie.etat.apercu!.refus, sorte).toBe('encombre')
+  }
+  // Bout à bout, si.
+  barbeler(partie, 3, -2)
+  expect(partie.etat.barbeles).toHaveLength(2)
+  const libre = await creer()
+  for (const p of [partie, libre]) jouer(p, 60, { avant: 1 })
+  expect(partie.etat.joueur.z).toBeCloseTo(libre.etat.joueur.z, 2)
+  for (const p of [partie, libre]) p.liberer()
+})
+
+test('un ennemi pris dans des barbelés va bien moins vite, et reprend son allure en sortant, même pressé', async () => {
+  for (const type of ['goule', 'brute', 'boss'] as const) {
+    const partie = await creer({ kitsBarbele: 1, ennemis: [{ type, x: 0, z: -12 }] })
+    barbeler(partie, 0, -4)
+    const { rayon } = TYPES[type]
+    const allures: { z: number; v: number }[] = []
+    for (let n = 0; n < enPas(14) && !partie.etat.signal; n++) {
+      const avant = partie.etat.ennemis[0]?.z ?? NaN
+      jouer(partie, 1)
+      allures.push({ z: partie.etat.ennemis[0]!.z, v: (partie.etat.ennemis[0]!.z - avant) / PAS })
+    }
+    // Loin des bords : l'agent met quelques pas à changer d'allure.
+    const dedans = allures.filter(({ z }) => Math.abs(z + 4) < 0.3).map(({ v }) => v)
+    const apres = allures.filter(({ z }) => z > -4 + 0.5 + rayon + 0.4 && z < -1.8).map(({ v }) => v)
+    const { vitesse } = TYPES[type]
+    expect(dedans.length, type).toBeGreaterThan(0)
+    expect(Math.max(...dedans), type).toBeLessThan(vitesse * BARBELE.frein * 1.1)
+    expect(Math.max(...apres), type).toBeGreaterThan(vitesse * 0.9)
+    expect(partie.etat.barbeles[0]!.reste).toBeCloseTo(1 - 1 / BARBELE.passages, 6)
+    partie.liberer()
+  }
+})
+
+test('traversés par assez d’ennemis, des barbelés sont écrasés et ne freinent plus', async () => {
+  const partie = await creer({ kitsBarbele: 1, ennemis: Array.from({ length: BARBELE.passages + 6 }, (_, i) => ({ type: 'goule' as const, x: (i % 3) - 1, z: -10 - Math.floor(i / 3) })) })
+  barbeler(partie, 0, -4)
+  let ecrases = 0
+  for (let n = 0; n < enPas(12) && !ecrases; n++) {
+    jouer(partie, 1)
+    ecrases += partie.etat.evenements.filter((e) => e.type === 'barbele' && e.etape === 'ecrase').length
+  }
+  expect([ecrases, partie.etat.barbeles]).toEqual([1, []])
   partie.liberer()
 })

@@ -186,7 +186,7 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
         const { panier } = pointsDAchat
         // Sans emplacement dans le décor, il ferme sa porte de pièces posées et garde son recoin de tourelles : celles qui n'y sont pas, ou plus. Un kit chacune, à commander une vague à l'avance.
         const tourelles = PORTE.length && place < PLACES_DE_TOURELLE.length ? TOURELLES_DU_CAMPEUR - posees.filter((e) => e.sorte === 'tourelle').length : 0
-        const enPoche = { kit: etat.kits, kitMur: etat.kitsMur, kitTourelle: etat.kitsTourelle, kitMine: etat.kitsMine }
+        const enPoche = { kit: etat.kits, kitMur: etat.kitsMur, kitTourelle: etat.kitsTourelle, kitMine: etat.kitsMine, kitBarbele: etat.kitsBarbele }
         const kit = panier && nom === 'campeur' && (Object.keys(SORTE_DU_KIT) as (keyof typeof SORTE_DU_KIT)[]).find((article) => {
           const sorte = SORTE_DU_KIT[article]
           const manque = sorte === 'tourelle' ? tourelles : aPoser.filter((p) => p.sorte === sorte).length

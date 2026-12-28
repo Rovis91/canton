@@ -1,6 +1,6 @@
 // La commande au pied de la grue, côté écran : la ligne choisie et ce que demande chaque touche. La règle (ticket, total, refus,
 // paiement) est dans la partie ; ici on ne fait que traduire. Logique pure : `interface.ts` la dessine.
-import { GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, MINES_PAR_COMMANDE, SORTE_DU_KIT, type Article } from '../partie/achats.ts'
+import { GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, MINES_PAR_COMMANDE, BARBELES_PAR_COMMANDE, SORTE_DU_KIT, type Article } from '../partie/achats.ts'
 import type { Commandes, Etat, EtatArticle } from '../partie/partie.ts'
 import { NOMS, nombre } from './textes.ts'
 
@@ -33,7 +33,7 @@ export function refus(article: Article, raison: Exclude<EtatArticle, 'disponible
     tropCher: `il manque ${nombre(prix - reste)}`,
     possede: 'tu l’as déjà',
     plein: article === 'munitions' ? 'il te faut d’abord une arme achetée' : 'déjà au maximum',
-    inscrit: article === 'kit' ? `${KITS_PAR_COMMANDE} au plus` : article === 'kitMur' ? `${MURS_PAR_COMMANDE} au plus` : article === 'kitMine' ? `${MINES_PAR_COMMANDE} au plus` : 'un seul suffit',
+    inscrit: article === 'kit' ? `${KITS_PAR_COMMANDE} au plus` : article === 'kitMur' ? `${MURS_PAR_COMMANDE} au plus` : article === 'kitMine' ? `${MINES_PAR_COMMANDE} au plus` : article === 'kitBarbele' ? `${BARBELES_PAR_COMMANDE} au plus` : 'un seul suffit',
     commande: 'déjà commandé',
   }
   return `${NOMS[article]} : ${pourquoi[raison]}`

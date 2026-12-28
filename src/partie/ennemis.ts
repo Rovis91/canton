@@ -9,7 +9,7 @@ import { FILET } from './filet.ts'
 import { GABARITS, HAUTEUR_HAUTE, RAYON_LARGE, type Agent, type Allure, type Navigation, type Point } from './navigation.ts'
 import { PAS, enPas } from './pas.ts'
 import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR, type Physique, type Triplet } from './physique.ts'
-import type { SorteDePiece } from './pose.ts'
+import { BARBELE, type SorteDePiece } from './pose.ts'
 import { FACTEUR, MESURES, distanceTete, teteSupposee, zoneDuCorps, type Tetes, type Zone } from './zones.ts'
 
 /**
@@ -314,6 +314,10 @@ interface Ennemi {
   id: number
   type: TypeEnnemi
   agent: Agent
+  /** Il est des derniers de la vague : il se hâte. */
+  presse: boolean
+  /** Il est pris dans des barbelés. */
+  gene: boolean
   corps: Corps
   vie: number
   signal: number
@@ -539,7 +543,7 @@ export function creerEnnemis(
     p.agent.presser(allureDe(p))
     return { plaque, tombe }
   }
-  const allureDe = (p: Ennemi) => TYPES[p.type].vitesse + (p.plomb ? (PLAQUES.length - p.plomb.size) * BOSS.parPlaque : 0)
+  const allureDe = (p: Ennemi) => (TYPES[p.type].vitesse * (p.presse ? HATE : 1) + (p.plomb ? (PLAQUES.length - p.plomb.size) * BOSS.parPlaque : 0)) * (p.gene ? BARBELE.frein : 1)
 
   /**
    * Cet ennemi reçoit ces dégâts sur cette zone, qui les double si c'est la tête ; à zéro point de vie il meurt et sort du jeu.
@@ -648,7 +652,7 @@ export function creerEnnemis(
     ajouter(type: TypeEnnemi, ou: Omit<Depart, 'type'>, vie: number) {
       const { rayon, vitesse, hauteur, allure } = TYPES[type]
       const agent = navigation.ajouter(ou.x, ou.pieds ?? 0, ou.z, rayon, vitesse, hauteur, allure)
-      const p: Ennemi = { id: apparus++, type, agent, corps: { x: 0, z: 0, pieds: 0 }, vie, cap: 0, signal: 0, signalSur: null, allonge: false, repos: 0, marque: 0, repere: { x: 0, z: 0 }, pasSurPlace: 0, cible: null, bute: null, balance: 0, reprise: 0, enPlace: false, ...(type === 'boss' && { plomb: new Map(PLAQUES.map((plaque) => [plaque, BOSS.plaque])) }), decision: 0, but: null }
+      const p: Ennemi = { id: apparus++, type, agent, presse: false, gene: false, corps: { x: 0, z: 0, pieds: 0 }, vie, cap: 0, signal: 0, signalSur: null, allonge: false, repos: 0, marque: 0, repere: { x: 0, z: 0 }, pasSurPlace: 0, cible: null, bute: null, balance: 0, reprise: 0, enPlace: false, ...(type === 'boss' && { plomb: new Map(PLAQUES.map((plaque) => [plaque, BOSS.plaque])) }), decision: 0, but: null }
       lire(p)
       p.repere = { x: p.corps.x, z: p.corps.z }
       horde.push(p)
@@ -728,7 +732,19 @@ export function creerEnnemis(
     },
     /** Les derniers d'une vague pressent le pas : trop lents pour rejoindre un joueur qui tourne en rond, ils se faisaient attendre. */
     presser() {
-      for (const p of horde) if (p.type !== 'boss') p.agent.presser(TYPES[p.type].vitesse * HATE)
+      for (const p of horde)
+        if (p.type !== 'boss' && !p.presse) {
+          p.presse = true
+          p.agent.presser(allureDe(p))
+        }
+    },
+    /** Ceux-là, et eux seuls, sont pris dans des barbelés : ils n'avancent plus qu'à une part de leur allure. */
+    gener(pris: ReadonlySet<number>) {
+      for (const p of horde)
+        if (p.gene !== pris.has(p.id)) {
+          p.gene = !p.gene
+          p.agent.presser(allureDe(p))
+        }
     },
     /**
      * Un pas : poursuite, détour ou destruction, signaux, coups, replacements. Rend les coups portés au joueur et ceux portés à
