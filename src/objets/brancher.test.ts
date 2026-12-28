@@ -329,6 +329,41 @@ test('un ennemi touché saigne : une tache par ennemi et par tir, non par plomb,
   expect(taches()).toBe(1)
 }, 60_000)
 
+test('le cocktail : la bouteille en main mèche allumée, une par cocktail en vol, puis plus rien ; la grenade reste la grenade', async () => {
+  const camera = new THREE.PerspectiveCamera(75, 1, 0.05, 420)
+  const { creerArmeEnMain } = await import('./enMain.ts')
+  const main = await creerArmeEnMain(moteur, camera)
+  const flammes = (racine: THREE.Object3D) => {
+    let n = 0
+    racine.traverseVisible((o) => void ((o as THREE.Sprite).isSprite && n++))
+    return n
+  }
+  const image = (ecoule: number) => main.image({ avant: { joueur: depart.joueur, ennemis: [] }, etat: depart, part: 1, vue: { lacet: 0, tangage: 0 } as ImageDuJeu['vue'], ecoule, mains: true })
+  image(1 / 60)
+  expect(flammes(camera)).toBe(0)
+  main.degoupiller('cocktail')
+  image(0.2)
+  expect(flammes(camera)).toBe(1)
+  image(0.35) // lâchée : la main est vide
+  expect(flammes(camera)).toBe(0)
+  const vol = (id: number) => ({ id, position: [id, 2, 3] as [number, number, number], rotation: [0, 0, 0, 1] as [number, number, number, number] })
+  main.voler([vol(1), vol(2)], 'cocktail')
+  main.envol.updateMatrixWorld(true)
+  const boite = new THREE.Box3().setFromObject(main.envol.children[1]!.children[0]!)
+  expect(boite.getSize(new THREE.Vector3()).y).toBeCloseTo(0.284, 2) // une bouteille, à sa taille et à sa place
+  expect(boite.getCenter(new THREE.Vector3()).distanceTo(new THREE.Vector3(2, 2, 3))).toBeLessThan(0.02)
+  const flamme = main.envol.children[1]!.children[1]!
+  expect(flamme.getWorldPosition(new THREE.Vector3()).y).toBeCloseTo(2.138) // au bout de la mèche, petite dès sa première image
+  expect(flamme.scale.y).toBeLessThan(0.2)
+  main.voler([vol(3)])
+  expect([vus(main.envol), flammes(main.envol)]).toEqual([5, 2]) // deux bouteilles et leurs flammes, une grenade
+  main.voler([], 'cocktail')
+  expect([vus(main.envol), flammes(main.envol)]).toEqual([1, 0])
+  main.degoupiller()
+  image(0.2)
+  expect(flammes(camera)).toBe(0)
+}, 60_000)
+
 test('une explosion marque le sol sans effacer le sang, neuf n’y laissent que huit brûlures ; en l’air, aucune', async () => {
   const { scene, monter } = await monde()
   const module = await monter()
