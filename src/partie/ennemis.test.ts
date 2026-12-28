@@ -146,7 +146,8 @@ test.for(CAS_ARENE)('C13, %s : depuis chacune des cinq entrées, l’ennemi le r
 // --- C15 : vitesses et résistance ---
 
 test.for(LES_TYPES)('C15, %s : il avance à la vitesse du code', async (type) => {
-  const partie = await creerPartie({ depart: { x: 10, z: -2 }, ennemis: [{ type, x: -11, z: -2 }] })
+  // Assez loin pour que le boss ne s'arrête pas balancer son grappin.
+  const partie = await creerPartie({ depart: { x: 11, z: -2 }, ennemis: [{ type, x: -11, z: -2 }] })
   avancer(partie, 20)
   const depart = { ...partie.etat.ennemis[0]! }
   avancer(partie, 60)

@@ -1,4 +1,4 @@
-// D'où vient le mal (porteur, 2026-12-27) : autour du viseur, un arc du côté de l'ennemi qui arme son coup ou balance son filet, un autre du côté du coup reçu.
+// D'où vient le mal (porteur, 2026-12-27) : autour du viseur, un arc du côté de l'ennemi qui arme son coup ou balance son filet ou son grappin, un autre du côté du coup reçu.
 import type { Etat } from '../partie/partie.ts'
 import { enPas } from '../partie/pas.ts'
 
@@ -23,19 +23,19 @@ export function cote(lacet: number, joueur: Lieu, point: Lieu) {
 export function creerMarques(racine: HTMLElement) {
   let recus: (Lieu & { pas: number })[] = []
   return {
-    /** Un pas de la partie vient d'être joué : ses coups et ses explosions qui blessent. `avant` : les ennemis d'avant ce pas, l'auteur d'un coup a pu y mourir. */
+    /** Un pas de la partie vient d'être joué : ses coups, ses explosions et ses feux qui blessent. `avant` : les ennemis d'avant ce pas, l'auteur d'un coup a pu y mourir. */
     pas({ evenements, pas }: Pick<Etat, 'evenements' | 'pas'>, avant: Etat['ennemis']) {
       // Une nouvelle partie repart du pas 0 : les coups de l'ancienne s'en vont.
       recus = recus.filter((r) => r.pas < pas && pas - r.pas < DUREE)
       for (const e of evenements) {
-        const de = e.type === 'coup' ? avant.find(({ id }) => id === e.ennemi) : e.type === 'explosion' && e.degats > 0 ? { x: e.point[0], z: e.point[2] } : undefined
+        const de = e.type === 'coup' ? avant.find(({ id }) => id === e.ennemi) : (e.type === 'explosion' || e.type === 'brulure') && e.degats > 0 ? { x: e.point[0], z: e.point[2] } : undefined
         if (de) recus.push({ x: de.x, z: de.z, pas })
       }
     },
     /** Les arcs de cette image : ils tournent avec le regard. */
     lister: ({ ennemis, joueur, pas, finie }: Pick<Etat, 'ennemis' | 'joueur' | 'pas' | 'finie'>, lacet: number): Marque[] => [
       // Mort, il ne voit plus que d'où est venu le dernier coup.
-      ...ennemis.filter((e) => ((e.signal && e.vise === null) || e.geste === 'balance') && !finie).map((e) => ({ sorte: 'signal' as const, angle: cote(lacet, joueur, e), reste: 1 })),
+      ...ennemis.filter((e) => ((e.signal && e.vise === null) || e.geste === 'balance' || e.geste === 'grappin') && !finie).map((e) => ({ sorte: 'signal' as const, angle: cote(lacet, joueur, e), reste: 1 })),
       ...recus.filter((r) => r.pas <= pas).map((r) => ({ sorte: 'coup' as const, angle: cote(lacet, joueur, r), reste: 1 - (pas - r.pas) / DUREE })),
     ],
     dessiner(marques: Marque[]) {

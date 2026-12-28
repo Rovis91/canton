@@ -1,4 +1,4 @@
-# Les mains du sonneur autour de chaque arme, et ce qu'elles seules tiennent (la mailloche, la grenade) : gants de travail en coton tricoté, manches d'une veste de toile bleue. Même repère que armes.py.
+# Les mains du sonneur autour de chaque arme, et ce qu'elles seules tiennent (la mailloche, la grenade, le cocktail) : gants de travail en coton tricoté, manches d'une veste de toile bleue. Même repère que armes.py.
 #
 # Un doigt suit le tour de ce qu'il serre : `tour` donne un point à l'angle voulu autour d'une coupe du bois (0 = son bord A, 90 = le côté
 # droit, 180 = son bord B). Les os du dos de la main sont des tubes gras qui se recouvrent : de près, un gant.
@@ -178,6 +178,26 @@ def grenade(r):
     r.avec(mat='ecorce', teinte='corde', ton=0.5).tube([(0.010, -0.124, 0.004), (0.016, -0.137, 0.007), (0.013, -0.152, 0.002), (0.017, -0.166, 0.006)], 0.0018, 5)
 
 
+def cocktail_droite(r):
+    poing(r, 0.0315, -0.060, (0.1400, -0.3000, 0.4300))
+
+
+def cocktail(r):
+    """Le cocktail : une bouteille d'alcool de riz sans marque, 28 cm avec sa mèche, verre vert épais ; un chiffon de coton tenu par un tour de chanvre."""
+    v = r.avec(mat='verre', teinte='verre-vert', usure=0.1)
+    v.avec(ton=0.24).tour([(0.0, -0.138), (0.028, -0.140), (0.0315, -0.136), (0.0315, -0.026)], 18)                                  # le pétrole, plus sombre
+    v.avec(ton=0.52).tour([(0.0315, -0.026), (0.0315, 0.012), (0.0292, 0.026), (0.0200, 0.043), (0.0133, 0.055), (0.0120, 0.088)], 18)
+    v.avec(ton=0.60).tour([(0.0120, 0.088), (0.0152, 0.090), (0.0152, 0.100), (0.0124, 0.102), (0.0, 0.102)], 14)                    # la bague du goulot
+    c = r.avec(mat='coton', teinte='coton-ecru')
+    c.avec(ton=0.44).tour([(0.0130, 0.064), (0.0175, 0.067), (0.0165, 0.083), (0.0130, 0.087)], 12)                                  # le chiffon rabattu, ficelé
+    for k in range(3):
+        y = 0.070 + 0.005 * k
+        r.avec(mat='ecorce', teinte='corde', ton=0.30 + 0.05 * (k % 2)).tour([(0.0166, y - 0.0024), (0.0190, y), (0.0166, y + 0.0024)], 12)
+    c.avec(ton=0.40).tube([(0, 0.097, 0), (0.004, 0.114, 0.003), (0.012, 0.130, 0.006), (0.022, 0.138, 0.004)], [0.0105, 0.0120, 0.0110, 0.0065], 8, bouts=True)
+    c.avec(ton=0.06).tube([(0.019, 0.136, 0.005), (0.029, 0.138, 0.002)], [0.0080, 0.0042], 7, bouts=True)                           # le bout roussi
+    c.avec(ton=0.36).tube([(-0.011, 0.097, 0.006), (-0.022, 0.088, 0.011), (-0.024, 0.069, 0.015), (-0.020, 0.053, 0.017)], [0.006, 0.007, 0.006, 0.003], 6, bouts=True)   # un pan qui pend
+
+
 def objet(nom, f):
     def fabriquer(d):
         o = Objet(nom, d, usure=NEUF)
@@ -186,7 +206,7 @@ def objet(nom, f):
     return fabriquer
 
 
-OBJETS = {n.replace('_', '-'): objet(n, globals()[n]) for n in ('pistolet_droite', 'pistolet_gauche', 'chasse_droite', 'chasse_gauche', 'assaut_droite', 'assaut_gauche', 'mailloche_droite', 'mailloche', 'grenade_droite', 'grenade')}
+OBJETS = {n.replace('_', '-'): objet(n, globals()[n]) for n in ('pistolet_droite', 'pistolet_gauche', 'chasse_droite', 'chasse_gauche', 'assaut_droite', 'assaut_gauche', 'mailloche_droite', 'mailloche', 'grenade_droite', 'grenade', 'cocktail_droite', 'cocktail')}
 
 
 # Pour l'aperçu seulement : l'arme et ses deux mains.

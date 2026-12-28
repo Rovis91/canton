@@ -1,6 +1,6 @@
 // La commande au pied de la grue, côté écran : la ligne choisie et ce que demande chaque touche. La règle (ticket, total, refus,
 // paiement) est dans la partie ; ici on ne fait que traduire. Logique pure : `interface.ts` la dessine.
-import { GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, MINES_PAR_COMMANDE, BARBELES_PAR_COMMANDE, SORTE_DU_KIT, type Article, TOURELLE_DES_LA_VAGUE } from '../partie/achats.ts'
+import { COCKTAILS, GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, MINES_PAR_COMMANDE, BARBELES_PAR_COMMANDE, SORTE_DU_KIT, type Article, TOURELLE_DES_LA_VAGUE } from '../partie/achats.ts'
 import type { Commandes, Etat, EtatArticle } from '../partie/partie.ts'
 import { NOMS, nombre } from './textes.ts'
 
@@ -18,8 +18,8 @@ export function geste(quoi: Geste, choisie: number, { articles, total }: Liste):
   const ajouter = { ...RIEN, acheter: choisie }
   const enlever = { ...RIEN, retirer: choisie }
   if (quoi === 'haut' || quoi === 'bas') return { choisie: Math.min(articles.length - 1, Math.max(0, choisie + (quoi === 'bas' ? 1 : -1))), demandes: [] }
-  // Ce qui ne se prend qu'une fois se coche et se décoche ; un kit ou des grenades s'ajoutent.
-  if (quoi === 'cocher') return { choisie, demandes: [inscrits && nom !== 'grenades' && !(nom in SORTE_DU_KIT) ? enlever : ajouter] }
+  // Ce qui ne se prend qu'une fois se coche et se décoche ; un kit, des grenades ou des cocktails s'ajoutent.
+  if (quoi === 'cocher') return { choisie, demandes: [inscrits && nom !== 'grenades' && nom !== 'cocktails' && !(nom in SORTE_DU_KIT) ? enlever : ajouter] }
   if (quoi === 'payer') return { choisie, demandes: total ? [{ ...RIEN, valider: true }] : [] }
   return { choisie, demandes: [quoi === 'plus' ? ajouter : enlever] }
 }
@@ -27,8 +27,8 @@ export function geste(quoi: Geste, choisie: number, { articles, total }: Liste):
 /** Pourquoi la partie a refusé un article, en toutes lettres. */
 export function refus(article: Article, raison: Exclude<EtatArticle, 'disponible'>, { articles, reste }: Liste) {
   const prix = articles.find((a) => a.nom === article)?.prix ?? 0
-  // Grenades : la partie compte celles qu'on porte, celles du ticket et celles déjà payées.
-  if (article === 'grenades' && raison !== 'tropCher') return `${NOMS.grenades} : ${GRENADES.auPlus} au plus sur toi`
+  // Grenades et cocktails : la partie compte celles qu'on porte, celles du ticket et celles déjà payées.
+  if ((article === 'grenades' || article === 'cocktails') && raison !== 'tropCher') return `${NOMS[article]} : ${(article === 'grenades' ? GRENADES : COCKTAILS).auPlus} au plus sur toi`
   const pourquoi: Record<typeof raison, string> = {
     tropCher: `il manque ${nombre(prix - reste)}`,
     possede: 'tu l’as déjà',

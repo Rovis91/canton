@@ -6,7 +6,7 @@ import { PAS } from './pas.ts'
 import type { SorteDeKit } from './pose.ts'
 
 /** Ce qui casse un objet ou tue un ennemi : une balle ou un coup du joueur, une explosion, le coup d'un ennemi, une balle de tourelle (elle ne casse rien). */
-export type Cause = 'balle' | 'coup' | 'explosion' | 'ennemi' | 'tourelle'
+export type Cause = 'balle' | 'coup' | 'explosion' | 'feu' | 'ennemi' | 'tourelle'
 
 /** Une vague du journal : l'intermède qui la précède, où le joueur achète et construit pour elle, puis la vague elle-même. */
 export interface JournalVague {

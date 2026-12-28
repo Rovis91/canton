@@ -45,6 +45,7 @@ export const cadre = (l: number, h: number, m = 34) =>
 
 export const cartouche = (h: number, pleine: boolean) =>
   `<svg width="${h * 0.36}" height="${h}" viewBox="0 0 22 62" fill="${pleine ? CREME : 'none'}" stroke="${pleine ? ENCRE : CREME}" stroke-width="2" opacity="${pleine ? 1 : 0.55}"><path d="M4 22Q4 8 11 2Q18 8 18 22V52H4Z"/><path d="M2 52H20V60H2Z"/></svg>`
+export const COCKTAIL = `<svg viewBox="0 0 26 70" height="56" fill="${CREME}"><path d="M13 1Q20 7 16 13Q21 12 19 18L10 20Q4 13 10 9Q10 5 13 1Z"/><path d="M9 23H17V34Q23 38 23 45V65Q23 69 19 69H7Q3 69 3 65V45Q3 38 9 34Z" opacity=".78"/></svg>`
 export const GRENADE = `<svg viewBox="0 0 26 70" height="56" fill="${CREME}"><path d="M4 3H22Q24 3 24 6V25Q24 28 21 28H5Q2 28 2 25V6Q2 3 4 3Z"/><path d="M9 30H17L18 64Q18 68 13 68Q8 68 8 64Z" opacity=".78"/></svg>`
 
 /** Les signes en jeu : une gourde de remède pour la vie, un gilet matelassé pour l'armure, une pièce à trou carré, un fagot de planches pour les kits de barricade, un panneau plein pour ceux de mur, une arme sur ses trois pieds pour ceux de tourelle. */

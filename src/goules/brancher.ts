@@ -12,6 +12,7 @@ import { garnir } from '../partie/caisses.ts'
 import { distanceAuRayon, distanceAuVolume, type Pave, type Volume } from '../partie/decor.ts'
 import { PAS_SIGNAL, TYPES, type TypeEnnemi } from '../partie/ennemis.ts'
 import { FILET } from '../partie/filet.ts'
+import { GRAPPIN } from '../partie/grappin.ts'
 import { MAX_ENNEMIS } from '../partie/navigation.ts'
 import type { Etat, Evenement } from '../partie/partie.ts'
 import { PAS, enPas } from '../partie/pas.ts'
@@ -28,7 +29,7 @@ import { escalade, grimper, type Escalade } from './grimpe.ts'
 import { allure, choisir, type Allure } from './jeu.ts'
 import { arrache, couper, elancer, fendre, moignons, type Coupe, type Fendu } from './membres.ts'
 import { detacher, lacher, neGarder, sans } from './plomb.ts'
-import { creerCorde, creerToile, dessous, enBoite, type Boite, type Toile } from './toile.ts'
+import { creerChaine, creerCorde, creerToile, dessous, enBoite, type Boite, type Toile } from './toile.ts'
 import { creerTirage, individu, parmi, tirage as numeroTire, type Individu } from './tirage.ts'
 import { CORPS, PAR_CORPS, rangApparence, tailler, tirerApparences, type NomCorps } from './variantes.ts'
 
@@ -120,6 +121,12 @@ const [CORDE, BORD] = ([['coton', 'charbon'], ['coton', 'ciment']] as const).map
 const [RAMASSE, POIGNEE] = [0.6, 0.3]
 /** Jusqu'où (m) un filet au sol peut buter sur le décor : son rayon, et un peu de chemin avant de regarder de nouveau. */
 const AUTOUR_DU_FILET = 3.5
+/** Le joueur mort pendant qu'il le tient, la partie s'arrête sans le dire : il lâche. */
+const grappinDe = ({ finie, grappin }: Etat) => (finie ? null : grappin)
+/** Rouillée : grise, elle se perdait sur le pavé. */
+const FER: [number, number] = [Object.keys(style.textures.couches).indexOf('rouille'), Object.keys(style.palette).indexOf('rouille')]
+/** Le crochet tourne au bout de tant de chaîne, à cet écart du corps (m) ; rompue, elle lui revient en tant de secondes. */
+const [TOURNOIE, ECARTE, REVIENT] = [0.7, 0.2, 0.4]
 /** Où porte le coup qu'une plaque du boss prend à sa place. */
 const ZONE_DE: Record<Plaque, Zone> = { tete: 'tete', torse: 'buste', dos: 'buste', epauleGauche: 'bras', epauleDroite: 'bras', jambes: 'jambes' }
 /** Le boss bouscule ce qu'il traverse, une image sur tant. */
@@ -191,7 +198,7 @@ interface Corps {
   pressee: boolean
   /** Baissée dans un petit trou : ce qu'elle reprend en se relevant (`baisser`, la sprinteuse seulement). */
   relevee: { choix: Corps['choix']; vitesses: Corps['vitesses'] } | null
-  /** Un pêcheur : son geste en cours, depuis combien de secondes, et sa cadence. */
+  /** Un pêcheur, ou le boss à son grappin : son geste en cours, depuis combien de secondes, et sa cadence. */
   geste: { nom: 'balance' | 'reprise' | null; depuis: number; cadence: number }
   /** Un grimpeur : le mur qu'il tient, et de combien on le dessine à côté de sa place dans la partie, vers ce mur (m). */
   escalade: Escalade
@@ -353,6 +360,13 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     }
     auSol.set(filet.ennemi, { filet, de: filet.toile.coeur.clone(), debut: geste?.nom === 'reprise' ? geste.depuis : 0, tient, boites, vu: new THREE.Vector3(...point) })
   }
+  const chaine = creerChaine(FER, formes.boss[0]!.creux)
+  const grappin = new THREE.Mesh(chaine.geometrie, formes.boss[0]!.pres)
+  grappin.visible = false
+  scene.add(grappin)
+  const crochet = new THREE.Vector3()
+  /** Ce qui reste (s) à la chaîne rompue, ou retombée, pour revenir à sa main. */
+  let revient = 0
   /** Les feuilles de plomb que le boss a perdues : elles restent où elles tombent. */
   const tombees: { feuille: THREE.Mesh; avancer: ((ecoule: number) => boolean) | null }[] = []
 
@@ -693,6 +707,42 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     }
   }
 
+  /** La chaîne du boss : elle tourne au bout de son bras, file jusqu'au crochet, se tend sur le joueur, et lui revient. */
+  function dessinerGrappin(avant: ImageDuJeu['avant'], etat: Etat, part: number, ecoule: number) {
+    const la = grappinDe(etat)
+    const lui = [...debout.values()].find(({ type }) => type === 'boss')
+    grappin.visible = false
+    if (!lui) return
+    lui.os.get('main_d')!.getWorldPosition(main)
+    let mou = 0
+    if (la) {
+      // Entre ses deux derniers pas, comme ce qui l'entoure.
+      crochet.set(...la.bout)
+      if (la.etape === 'vol') {
+        vecteur.set(...la.de).sub(crochet)
+        crochet.addScaledVector(vecteur, Math.min(1, ((1 - part) * GRAPPIN.vitesse * PAS) / (vecteur.length() || 1)))
+        // La partie le lance du milieu du corps, derrière la main : il n'en sort qu'une fois qu'il l'a dépassée.
+        if (vecteur.dot(main) <= vecteur.dot(crochet)) crochet.copy(main)
+        mou = 0.25
+      } else crochet.add(vecteur.set(avant.joueur.x - etat.joueur.x, avant.joueur.pieds - etat.joueur.pieds, avant.joueur.z - etat.joueur.z).multiplyScalar(1 - part))
+      revient = REVIENT
+    } else if (lui.geste.nom === 'balance') {
+      // De plus en plus vite ; le joueur mort, il n'est jamais lancé et garde son allure.
+      const depuis = Math.min(lui.geste.depuis, GRAPPIN.balance)
+      const angle = 2 * Math.PI * ((1 + depuis) * depuis + (1 + 2 * depuis) * (lui.geste.depuis - depuis))
+      const [sin, cos] = [Math.sin(lui.cap), Math.cos(lui.cap)]
+      crochet.set(sin * Math.sin(angle) * TOURNOIE - cos * ECARTE, -Math.cos(angle) * TOURNOIE, cos * Math.sin(angle) * TOURNOIE + sin * ECARTE).add(main)
+      revient = 0
+    } else if (revient > 0) {
+      crochet.lerp(main, Math.min(1, ecoule / revient))
+      revient -= ecoule
+      mou = 0.4
+    } else return
+    grappin.visible = true
+    grappin.position.copy(main)
+    chaine.tendre(main, crochet, mou)
+  }
+
   /** Donne tout leur détail aux corps les plus proches, la version de loin aux autres. */
   function detailler() {
     for (const corps of tous) {
@@ -708,7 +758,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   }
 
   return {
-    remplace: ['ennemis', 'filets'],
+    remplace: ['ennemis', 'filets', 'grappin'],
 
     image({ avant, etat, part, ecoule }: ImageDuJeu) {
       images++
@@ -743,20 +793,26 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
               if (lui && autre !== ennemi && Math.abs(autre.pieds - ennemi.pieds) < 1 && Math.hypot(dx, dz) < TYPES.boss.rayon + TYPES[autre.type].rayon) secouer(lui.secousses.buste, lui.secousses.tete, autre.type, 'buste', dansSesAxes([dx, 0, dz], lui.cap), 0)
             }
         }
-        if (corps.type === 'pecheur') {
+        if (corps.type === 'pecheur' || corps.type === 'boss') {
           const { nom, depuis, cadence } = corps.geste
-          const tire = auSol.get(ennemi.id)?.tient ? PRIS.tient : cadence === 1 ? 1 : PRIS.libre
-          corps.geste = nom === ennemi.geste ? { nom, depuis: depuis + tire * ecoule, cadence: tire } : { nom: ennemi.geste ?? null, depuis: 0, cadence: 1 }
-          const auSien = corps.geste.nom && auFilet(corps.geste.nom, corps.geste.depuis)
-          porter(corps, auSien ? auSien.filet : 'epaule')
+          // Le boss lance son grappin comme le pêcheur son filet, puis tire sur la chaîne.
+          const leBoss = corps.type === 'boss'
+          const lance = leBoss && grappinDe(etat) !== null
+          const sien = lance ? 'reprise' : ennemi.geste === 'grappin' ? 'balance' : (ennemi.geste ?? null)
+          const tire = lance || auSol.get(ennemi.id)?.tient ? PRIS.tient : cadence === 1 ? 1 : PRIS.libre
+          corps.geste = nom === sien ? { nom, depuis: depuis + tire * ecoule, cadence: tire } : { nom: sien, depuis: 0, cadence: 1 }
+          const auSien = corps.geste.nom && auFilet(corps.geste.nom, corps.geste.depuis, leBoss ? GRAPPIN.balance : FILET.balance)
+          if (!leBoss) porter(corps, auSien ? auSien.filet : 'epaule')
           // Au contact, il frappe avant de reprendre sa corde.
           const frappe = corps.haut.nom === 'frappe' && !corps.haut.actions.get(corps.haut.clip)!.paused
           if (auSien && !ennemi.signal && !frappe) {
             // Il recule sans quitter le joueur des yeux : ses jambes marchent à l'envers.
             const recule = (ennemi.x - a.x) * (etat.joueur.x - ennemi.x) + (ennemi.z - a.z) * (etat.joueur.z - ennemi.z) < 0
-            geste = { nom: auSien.nom, cadence: auSien.cadence * corps.geste.cadence, depuis: auSien.depuis, jambes: geste.jambes && { ...geste.jambes, cadence: geste.jambes.cadence * (recule ? -1 : 1) }, presse: true, cap: 'joueur' }
+            geste = { nom: auSien.nom, cadence: auSien.cadence * corps.geste.cadence, depuis: auSien.depuis, jambes: geste.jambes && { ...geste.jambes, cadence: geste.jambes.cadence * (recule ? -1 : 1) }, presse: true, cap: leBoss ? geste.cap : 'joueur' }
           }
         }
+        // La chaîne rompue ou retombée, il laisse là son geste, ralenti : sinon ses bras le finiraient au ralenti.
+        if (corps.type === 'boss' && !corps.geste.nom && corps.haut.nom === 'reprise') geste.presse = true
         const auMur = ennemi.passage === 'grimpe' && d ? grimper(corps.escalade, [x, y, z], [ennemi.x - a.x, ennemi.pieds - a.pieds, ennemi.z - a.z], ennemi.touche, volumes(etat)) : null
         if (!ennemi.passage) corps.escalade = escalade()
         const [versX, versZ] = corps.escalade.vers
@@ -803,6 +859,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         if (corps.chute.figee) (corps.chute.liberer(), (corps.chute = null)) // immobile pour de bon : son monde physique ne sert plus
       }
       dessinerFilets(etat, part, ecoule)
+      dessinerGrappin(avant, etat, part, ecoule)
       if (ecoule > 0) for (const tombee of tombees) if (tombee.avancer && !tombee.avancer(ecoule)) tombee.avancer = null
       detailler()
     },
@@ -891,6 +948,8 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
       auSol.clear()
       enVol.clear()
       for (const filet of filets) rendre(filet)
+      grappin.visible = false
+      revient = 0
       for (const { feuille } of tombees.splice(0)) {
         scene.remove(feuille)
         feuille.geometry.dispose()

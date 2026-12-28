@@ -4,16 +4,21 @@ Mis à jour le 2026-12-28. **Ce fichier ne dit que le présent** : une ligne qui
 
 ## Où on en est
 
-La **V1** est jouable sur `main` : le quartier habillé, trois armes, les grenades, goules, brutes, sprinteuses, échafaudeurs, pêcheurs au filet et un boss, barricades, murs et tourelles posés à tout moment, le gong sur la place, quinze vagues et une victoire, la mort vue par les yeux du joueur, les bruits et la musique des haut-parleurs, l'interface gravée. Lancement : `Lancer Canton.cmd`, dans le dossier principal (`MODE_D_EMPLOI.md`).
+La **V1** est jouable sur `main` : le quartier habillé, trois armes, les grenades, les cocktails molotov, goules, brutes, sprinteuses, échafaudeurs, pêcheurs au filet et un boss au grappin, barricades, murs, tourelles, mines et barbelés posés à tout moment, des ennemis qui se partagent les accès au joueur, le gong sur la place, quinze vagues et une victoire, la mort vue par les yeux du joueur, les bruits et la musique des haut-parleurs, l'interface gravée. Lancement : `Lancer Canton.cmd`, dans le dossier principal (`MODE_D_EMPLOI.md`).
 
-Le porteur a joué sur `main` le soir du 2026-12-27 ; ses neuf retours y sont (`635c31a`). Il n'a pas encore rejoué depuis : Ctrl pour s'accroupir, mine plus sensible, tourelles sans nombre et de plus en plus chères, murs et barricades trois fois moins solides, arc de direction du coup, caisses scellées, petits trous, corps et bruits de l'échafaudeur, du pêcheur et du boss. Personne n'a joué une vague 15 entière. Rien n'est publié : la mise en ligne attend son mot.
+Le porteur a rejoué le 2026-12-28 et rendu quatorze retours (issues #92 à #101, #82, #88, #90) : tous sont sur `main` (`359bc34`), sauf les murs fermés et les étals du marché. Il a relancé le jeu sur `359bc34` le soir même : son avis sur cette version est attendu. Personne d'autre n'y a joué ni n'a écouté les nouveaux bruits ; personne n'a joué une vague 15 entière. Rien n'est publié : la mise en ligne attend son mot.
 
 | En cours | Issue | Qui | Reste à faire |
 |---|---|---|---|
+| Murs fermés, étals du marché | #101, #100 | `canton-objets-3d` | branche `claude/murs-fermes` : étals relus, murs corrigés à relire ; la lumière se recalcule dès 3 Go libres, puis réunion |
+| Scénographie de la place et de l'avant-poste | #85, #90 | le porteur, puis `canton-objets-3d` | il choisit l'histoire de la place, puis dit oui ou non à l'avant-poste ; rien n'est construit |
 | Tourelle refaite | #86 | session mère | son signe à l'écran, s'il ne ressemble plus au modèle |
 | Échafaudeur | #87 | le porteur | le voir et l'écouter en jouant |
 | Pêcheur au filet | #88 | le porteur | le voir et l'écouter en jouant |
 | Boss | #89 | le porteur | le voir et l'écouter en jouant |
+| Cocktail molotov | #98 | le porteur | le voir et l'écouter en jouant |
+| Grappin du boss | #99 | le porteur | le voir et l'écouter en jouant |
+| Chemins des ennemis | #96 | le porteur | dire si ceux qui font le tour arrivent assez vite quand il court en rond sur la place |
 | Petits trous | #91 | `canton-e4-carte` pour les règles ; `canton-objets-3d` pour leur décor | règles, décor et lumière faits ; la sprinteuse y passe à quatre pattes |
 | Difficulté des vagues refaites | #78 | — | la partie du porteur juge ; aucune série de robots sans sa demande |
 | Musique des haut-parleurs en ligne | #82 | le porteur | la source et la licence de l'album ; d'ici là, il joue sur la machine du porteur (`radio/`, ignoré par git) et la version en ligne souffle |
@@ -28,8 +33,9 @@ Le porteur a joué sur `main` le soir du 2026-12-27 ; ses neuf retours y sont (`
 | `canton-e4-carte` | `src/partie/`, `src/jeu/`, `index.html`, `outils/` du jeu, `package.json`, et tout ce qui n'est pas cité dessous |
 | `canton-objets-3d` | `src/objets/`, `src/style/`, `outils/blender/decor/`, `outils/blender/style/` |
 | `canton-univers` | `docs/HISTOIRE.md`, `docs/EPOQUE.md` |
+| `canton-effets` | `src/goules/`, `src/son/`, les effets (sang, feu, explosions) |
 
-Son, interface, goules et leur style, grenades : sessions archivées. Un retour sur ces dossiers ouvre une session neuve, qui les tient seule le temps du lot.
+`src/interface/` : tenu par `canton-e4-carte` le temps d'un lot d'écran. La machine ne porte qu'un calcul lourd à la fois : `npm run libre` avant chacun, et la session mère donne le tour.
 
 ## En attente du porteur
 
@@ -42,7 +48,8 @@ Son, interface, goules et leur style, grenades : sessions archivées. Un retour 
 5. La mise en ligne : son accord, et le réglage de GitHub Pages (`MISE_EN_LIGNE.md`).
 6. S'il le veut, trois enregistrements à télécharger lui-même (`SONS.md`, « À télécharger à la main »).
 7. Combien de corps bouchent un passage ; une entrée dans la pénombre compte-t-elle comme vue.
-8. Son accord pour télécharger une police chinoise libre (Google Fonts) : sans elle, 蹲下 et 地雷 ne s'écrivent pas dans le trait du reste.
+8. Son accord pour télécharger une police chinoise libre (Google Fonts) : sans elle, 蹲下 et 地雷 ne s'écrivent pas (ni 鐵絲網, les barbelés) dans le trait du reste.
+9. La place : « les condamnés » ou « le premier sonneur » (proposition en commentaire de #85) ; ensuite l'avant-poste de l'auberge (proposition en commentaire de #90).
 
 Ce qui a été décidé sans lui : `DECISIONS.md`, dernière partie.
 
@@ -52,6 +59,9 @@ En jeu :
 
 - Un joueur immobile au pied ou en haut d'un escalier voit une partie des ennemis faire la queue sur la volée.
 - Au sprint, tourner en rond permet de tenir longtemps aux premières vagues : signal d'arrêt « promenade infinie », pas rejugé depuis la sprinteuse.
+- Joueur à l'étage du marché, vers (78 ; 80) : des échafaudeurs grimpent au pont et en ressautent sans fin.
+- Joueur vers (55 ; 86) : des ennemis à son contact ne le frappent pas, et repartent d'une entrée.
+- Des barbelés posés contre un petit trou : la sprinteuse le traverse entier à l'allure freinée, ou s'y glisse sans être freinée.
 - Un joueur entouré ne sort qu'en tuant ou en sautant.
 - Une explosion s'arrête aux barreaux des rambardes, une balle passe.
 - Une explosion ne regarde que le milieu du corps : derrière un tas de 1,2 m, le joueur est épargné. À lui faire juger.
