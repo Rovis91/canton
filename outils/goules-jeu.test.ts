@@ -6,7 +6,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { lacher } from '../src/goules/plomb.ts'
 import { GABARITS } from '../src/partie/navigation.ts'
-import { MESURES } from '../src/partie/zones.ts'
+import { RAMPER } from '../src/partie/membres.ts'
+import { COUCHE, MESURES, tailleCouche } from '../src/partie/zones.ts'
 import style from '../src/style/style.json'
 
 vi.mock('../src/objets/quartier.ts', () => ({ chargerCommun: async () => ({}) }))
@@ -440,7 +441,8 @@ function sommets(e: Goule, noms: RegExp) {
   const corps = scene.children.find((c) => c.visible && c.getObjectByName('bassin'))!
   const peau = corps.getObjectByProperty('isSkinnedMesh', true) as THREE.SkinnedMesh
   const [ou, part] = [peau.geometry.getAttribute('skinIndex'), peau.geometry.getAttribute('skinWeight')]
-  const tenus = Array.from({ length: ou.count }, (_, i) => i).filter((i) => part.getX(i) > 0.9 && noms.test(peau.skeleton.bones[ou.getX(i)]!.name))
+  const montres = new Set(peau.geometry.getIndex()!.array) // une apparence ne montre pas toutes ses pièces
+  const tenus = [...montres].filter((i) => part.getX(i) > 0.9 && noms.test(peau.skeleton.bones[ou.getX(i)]!.name))
   return () => (corps.updateMatrixWorld(true), tenus.map((i) => peau.localToWorld(peau.getVertexPosition(i, new THREE.Vector3())).sub(new THREE.Vector3(e.x, e.pieds, e.z))))
 }
 const echafaudeur = (x: number, vitesse = 0) => ({ ...goule(1, x, vitesse), type: 'echafaudeur', passage: null as string | null })
@@ -1035,4 +1037,107 @@ test('la sprinteuse se baisse dans un petit trou d’un mètre de haut, et se re
   Object.assign(e, { signal: false, vitesse: 8 })
   images(20, [e])
   expect(haut()).toBeGreaterThan(1.15)
+})
+
+/** Un ennemi de ce type, à qui il manque ces membres. */
+const mutile = (type: string, vitesse = 0, perdus: string[] = []) => ({ ...goule(1, 0, vitesse), type, perdus })
+const vu = () => scene.children.find((c) => c.visible && c.getObjectByName('bassin'))!
+/** Les membres tombés d'un vivant : des maillages sans squelette. */
+const membresAuSol = () => scene.children.filter((c) => (c as THREE.Mesh).isMesh && c.visible && !(c as THREE.SkinnedMesh).isSkinnedMesh && (c as THREE.Mesh).geometry.boundingBox) as THREE.Mesh[]
+
+test.each(['goule', 'brute', 'sprinteuse', 'echafaudeur', 'pecheur'])('%s, une jambe en moins : à plat ventre, sur ses mains, et ce qu’on en voit est ce qu’une balle touche', (type) => {
+  rejouer(() => {
+    const e = mutile(type, 1.4)
+    images(30, [e])
+    e.perdus = ['jambe_g']
+    images(60, [e])
+    const [tout, tronc, membres] = [sommets(e, /./), sommets(e, /^(bassin|ventre|poitrine|cuisse|jambe_d)/), sommets(e, /^main/)]
+    const taille = tailleCouche(type as 'goule')
+    const [a, b, [large, plusLarge]] = [COUCHE.epaules, COUCHE.pied, COUCHE.rayon]
+    let [dehors, total, avant] = [0, 0, [] as THREE.Vector3[]]
+    const glisse: number[] = []
+    for (let k = 0; k < 64; k++) {
+      images(1, [e])
+      expect(Math.max(...tout().map((q) => q.y)), 'hauteur').toBeLessThan((RAMPER.hauteur + 0.05) * taille)
+      const mains = membres()
+      expect(Math.min(...mains.map((q) => q.y)), 'une main porte').toBeLessThan(0.05)
+      expect(Math.min(...mains.map((q) => q.y)), 'mains sous le sol').toBeGreaterThan(-0.08)
+      mains.forEach((q, n) => avant[n] && q.y < 0.03 && avant[n].y < 0.03 && glisse.push(Math.abs(q.z - avant[n].z + e.vitesse * IMAGE) / IMAGE))
+      avant = mains
+      for (const q of tronc().filter((q) => q.y > 0)) {
+        const part = Math.min(1, Math.max(0, (q.z / taille - a[0]) / (b[0] - a[0])))
+        dehors += Math.hypot(q.x, q.y - (a[1] + (b[1] - a[1]) * part) * taille, q.z - (a[0] + (b[0] - a[0]) * part) * taille) > (large + (plusLarge - large) * part) * taille ? 1 : 0
+        total++
+      }
+      const { ecart } = module.tetes().get(1)!
+      expect(Math.hypot(ecart[0], ecart[1] - COUCHE.tete[1] * taille, ecart[2] - COUCHE.tete[0] * taille), 'tête').toBeLessThan(0.15)
+    }
+    expect(dehors / total, 'tronc et jambes hors de portée des balles').toBeLessThan(0.1)
+    expect(glisse.reduce((s, v) => s + v, 0) / glisse.length, 'glisse').toBeLessThan(0.35 * e.vitesse)
+  })
+})
+
+test('le membre perdu tombe au sol près d’elle, la chair à vif reste, et la mort ne le lui rend pas ; le corps repris est entier', () => {
+  rejouer(() => {
+    const e = mutile('goule')
+    images(20, [e])
+    expect(membresAuSol()).toHaveLength(0)
+    const bras = () => { const corps = vu(); corps.updateMatrixWorld(true); return sommets(e, /^(avantbras|main)_g/)() }
+    const etendue = (l: THREE.Vector3[]) => Math.max(...l.map((q) => q.distanceTo(l[0]!)))
+    expect(etendue(bras())).toBeGreaterThan(0.2)
+    e.perdus = ['bras_g']
+    image([e], [coup('touche', 'bras', 0.3)])
+    images(90, [e])
+    const [membre] = membresAuSol()
+    expect(membresAuSol()).toHaveLength(1)
+    const boite = new THREE.Box3().setFromObject(membre!, true)
+    expect(boite.min.y).toBeCloseTo(0, 1)
+    expect(boite.max.y).toBeLessThan(0.35) // couché
+    expect(Math.max(...boite.getSize(new THREE.Vector3()).toArray())).toBeGreaterThan(0.35) // un bras entier
+    expect(membre!.position.distanceTo(new THREE.Vector3(0, 0, 0))).toBeLessThan(1.5)
+    expect(etendue(bras())).toBeLessThan(0.05)
+    expect(os('tete', 0, 0).y).toBeGreaterThan(1) // debout
+    expect((vu().getObjectsByProperty('isSkinnedMesh', true)[2] as THREE.SkinnedMesh).visible).toBe(true)
+    image([], [coup('mort', null)])
+    images(60, [])
+    expect(etendue(bras())).toBeLessThan(0.05)
+    expect(bras().every((q) => Number.isFinite(q.x + q.y + q.z))).toBe(true)
+  })
+  module.nouvellePartie()
+  expect(membresAuSol()).toHaveLength(0)
+  const neuve = goule(1, 0)
+  images(5, [neuve])
+  for (const nom of ['bras_g', 'jambe_g']) expect(vu().getObjectByName(nom)!.scale.x).toBe(1)
+})
+
+test('un bras en moins, elle frappe de l’autre ; à terre, elle lève le bras avant de frapper', () => {
+  for (const [perdus, main] of [[['bras_g'], 'main_d'], [['bras_d'], 'main_g'], [['jambe_g', 'bras_g'], 'main_d'], [['jambe_d', 'bras_d'], 'main_g']] as const)
+    for (let essai = 0; essai < 6; essai++) {
+      module.nouvellePartie()
+      const e = mutile('goule', 0, [...perdus])
+      images(60, [e])
+      const [autre, avant] = [main === 'main_d' ? 'bras_g' : 'bras_d', os(main, 0, 0)]
+      e.signal = true
+      let leve = 0
+      for (let k = 0; k < 24; k++) (images(1, [e]), (leve = Math.max(leve, os(main, 0, 0).distanceTo(avant))))
+      expect(leve, `${perdus.join()} : ${main}`).toBeGreaterThan(perdus.length > 1 ? 0.6 : 0.25)
+      expect(vu().getObjectByName(autre)!.scale.x).toBeLessThan(0.01)
+    }
+})
+
+test('trente estropiés ne laissent au sol qu’un nombre borné de membres', () => {
+  const vague = Array.from({ length: 30 }, (_, i) => ({ ...goule(i, 2 * i), perdus: ['bras_d', 'jambe_g'] }))
+  images(2, vague)
+  expect(membresAuSol().length).toBeLessThanOrEqual(12)
+})
+
+test('le pêcheur estropié lâche son filet : il tombe à ses pieds, et il ne le ramène pas', () => {
+  rejouer(() => {
+    const e = { ...mutile('pecheur'), geste: null as string | null }
+    images(20, [e])
+    const avant = enVue().length
+    e.perdus = ['bras_d']
+    images(120, [e])
+    expect(enVue().length).toBeGreaterThan(avant)
+  })
 })

@@ -128,3 +128,45 @@ export function moignons(coupes: readonly string[], noms: string[], parent: Map<
   geometrie.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(os, 4))
   return geometrie.setIndex(triangles)
 }
+
+/** Ce que ce corps, déjà coupé là, perd sur le coup : le membre et sa chair à vif, dans la pose où il est, et vers où il se couchera. */
+export function detacherMembre(peau: THREE.SkinnedMesh, { cotes }: Fendu, plaies: THREE.SkinnedMesh, coupe: Coupe, vers: THREE.Vector3, matiere: THREE.Material): { feuille: THREE.Mesh; face: THREE.Vector3 } {
+  const { bones } = peau.skeleton
+  const rang = bones.findIndex((os) => os.name === coupe)
+  const deLaPlaie = plaies.geometry.getAttribute('skinIndex')
+  const [v, tour] = [new THREE.Vector3(), new THREE.Quaternion()]
+  const triangles: number[] = []
+  const valeurs = new Map<string, number[]>()
+  let n = 0
+  for (const [maillage, garde] of [[peau, (i: number) => (cotes[i]! & bit(coupe)) !== 0], [plaies, (i: number) => deLaPlaie.getX(i) === rang]] as const) {
+    const { geometry } = maillage
+    const neufs = new Map<number, number>()
+    const os = geometry.getAttribute('skinIndex')
+    for (const i of geometry.getIndex()!.array) {
+      if (!garde(i)) continue
+      if (!neufs.has(i)) {
+        neufs.set(i, n++)
+        for (const nom of ['position', 'normal', 'uv', 'uv1', 'uv2', 'color']) {
+          const lu = geometry.getAttribute(nom)
+          const siennes = valeurs.get(nom) ?? valeurs.set(nom, []).get(nom)!
+          if (nom === 'position') siennes.push(...maillage.localToWorld(maillage.getVertexPosition(i, v)).toArray())
+          // L'os qui le tient le plus tourne sa normale : le membre part d'un bloc.
+          else if (nom === 'normal') siennes.push(...v.fromBufferAttribute(lu, i).transformDirection(maillage.skeleton.boneInverses[os.getX(i)]!).applyQuaternion(bones[os.getX(i)]!.getWorldQuaternion(tour)).toArray())
+          else for (let k = 0; k < lu.itemSize; k++) siennes.push(lu.getComponent(i, k))
+        }
+      }
+      triangles.push(neufs.get(i)!)
+    }
+  }
+  const geometrie = new THREE.BufferGeometry().setIndex(triangles)
+  for (const [nom, siennes] of valeurs) geometrie.setAttribute(nom, new THREE.Float32BufferAttribute(siennes, siennes.length / n))
+  geometrie.computeBoundingBox()
+  const centre = geometrie.boundingBox!.getCenter(new THREE.Vector3())
+  const feuille = new THREE.Mesh(geometrie.translate(-centre.x, -centre.y, -centre.z), matiere)
+  feuille.position.copy(centre)
+  // Il tombe de côté, dans le sens du coup : en travers de sa longueur, pour finir couché.
+  const long = centre.clone().sub(bones[rang]!.getWorldPosition(v)).normalize()
+  const face = vers.clone().addScaledVector(long, -vers.dot(long))
+  if (face.lengthSq() < 0.01) face.set(1, 0, 0).addScaledVector(long, -long.x)
+  return { feuille, face: face.normalize() }
+}

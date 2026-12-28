@@ -632,7 +632,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
    * toute barricade les points que `retire` donne pour leur place (le joueur n'en prend que cette `part`), et allume les bidons qu'elle atteint. Rend ceux du joueur.
    */
   function souffler(centre: Triplet, signal: number, retire: (cible: Triplet) => number, part = 1, cause: 'explosion' | 'feu' = 'explosion') {
-    const { morts: souffles, plombs } = ennemis.souffler(retire, centre)
+    const { morts: souffles, plombs } = ennemis.souffler(retire, centre, cause === 'explosion')
     for (const { id, corps, plaque, tombe } of plombs) {
       const vers: Triplet = [corps.x - centre[0], 0, corps.z - centre[2]]
       const l = Math.hypot(...vers) || 1
@@ -1052,8 +1052,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       etat.compteurs.replacements += replacements
       vagueDuJournal.replacements += replacements
       for (const nom of construction.frapper(frappes)) tomber(nom, 'ennemi')
-      for (const { ennemi, type, allonge } of coups) {
-        const { degats } = difficulte.ennemis[type]
+      for (const { ennemi, type, allonge, part } of coups) {
+        const degats = difficulte.ennemis[type].degats * part
         etat.evenements.push({ type: 'coup', ennemi, degats, allonge })
         // Le journal note ce que l'état a montré avant ce coup : les pas de signal de cet ennemi, comptés jusqu'au pas précédent.
         blesser(degats, signaux.get(ennemi) ?? 0)
