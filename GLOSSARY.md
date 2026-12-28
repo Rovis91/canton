@@ -193,6 +193,12 @@ _Éviter_ : boule blindée, tank, boss, démolisseur (nom du plan), élite (un e
 **Sprinteuse** : la goule la plus rapide, qu'on ne sème qu'en courant.
 _Éviter_ : sprinter, coureuse
 
+**Rampante** : ennemi vivant qui a perdu une jambe et avance à terre.
+
+**Gisant** : mort qui se relèvera.
+
+**Revenant** : ennemi mort qui s'est relevé.
+
 **Échafaudeur** : l'ennemi petit et fragile qui grimpe aux murs, entre par les fenêtres et passe par-dessus une construction.
 
 **Passage** : ce qu'un ennemi fait hors du sol : un saut d'un étage, ou une escalade de l'échafaudeur. Il ne frappe pas tant qu'il dure.
@@ -250,7 +256,7 @@ _Éviter_ : loot, drop, butin
 
 ## Déroulé
 
-**Partie** : le jeu en cours, avancé pas à pas, à l'identique avec ou sans affichage. Elle va du premier intermède à la mort du joueur ou à la victoire ; son score est la vague atteinte.
+**Partie** : le jeu en cours, avancé pas à pas, à l'identique avec ou sans affichage. Elle va du premier intermède à la mort du joueur ou à la victoire.
 _Éviter_ : session, monde, simulation
 
 **Victoire** : la fin d'une partie dont la dernière vague est tenue. Mourir au même instant compte comme une mort.
