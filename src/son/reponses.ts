@@ -32,6 +32,8 @@ export const TITRES: Record<NomSon, string> = {
   'filet-balance': 'Pêcheur qui balance son filet : les plombs préviennent',
   'filet-lance': 'Filet lancé, qui s’ouvre',
   'filet-tombe': 'Filet qui retombe, ou qui te prend',
+  'cocktail-brise': 'Bouteille du cocktail qui se brise',
+  'fond-feu': 'Feu au sol',
   'boss-pas': 'Le boss marche : lourd, son plomb racle le granit',
   'plomb-coup': 'Balle qui s’écrase sur le plomb du boss',
   'plomb-tombe': 'Plaque du boss qui lâche et tombe',

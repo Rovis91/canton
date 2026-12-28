@@ -4,7 +4,9 @@
 import { Group } from 'three'
 import type { Brancher } from '../jeu/modules.ts'
 import { arrache } from '../goules/membres.ts'
+import type { Trio } from './donnees.ts'
 import { creerEffets } from './effets.ts'
+import type { Feu } from './feux.ts'
 import { creerArmeEnMain } from './enMain.ts'
 import { creerMobiles } from './mobiles.ts'
 import { creerQuartier } from './quartier.ts'
@@ -32,15 +34,18 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
   scene.add(lieu)
   await moteur.compileAsync(lieu, camera)
   return {
-    remplace: ['blocs', 'lumiere', 'cassables', 'barricades', 'tourelles', 'mines', 'caisses', 'bidons', 'boites', 'marques', 'arme', 'mailloche', 'gong', 'grenades'],
+    remplace: ['blocs', 'lumiere', 'cassables', 'barricades', 'tourelles', 'mines', 'caisses', 'bidons', 'boites', 'marques', 'arme', 'mailloche', 'gong', 'grenades', 'feux' as 'grenades'], // `feux` entre dans PARTS avec sa règle
     image(i) {
       main.image(i)
       main.voler(i.etat.grenades)
       mobiles.image(i.etat, i.ecoule)
       effets.image(i.ecoule)
+      effets.bruler((i.etat as { feux?: Feu[] }).feux ?? [], [...i.etat.emplacements.filter((e) => e.solidite > 0).map((e) => e.volume), ...i.etat.bidons.filter((b) => b.etat !== 'explose').map((b) => decor.bidons![b.nom]!)], i.ecoule)
       quartier.image(camera.position, i.ecoule)
     },
     evenement(e, etat) {
+      const cocktail = e as { type: string; etape?: string; point: Trio } // entre dans la partie avec sa règle
+      if (cocktail.type === 'cocktail' && cocktail.etape === 'brise') effets.briser(cocktail.point)
       if (e.type === 'tir') main.tirer()
       else if (e.type === 'corpsACorps') main.frapper(e.touche)
       else if (e.type === 'cordon') main.degoupiller()
