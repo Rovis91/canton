@@ -225,6 +225,10 @@ test('un pêcheur : ses plombs préviennent dès qu’il balance, une fois, et s
   partie.pas({ ...lui('reprise'), ...filet('lance') })
   partie.pas({ ...lui('reprise'), ...filet('retombe') })
   expect(notes.map((n) => n.nom).filter((nom) => nom.startsWith('filet'))).toEqual(['filet-balance', 'filet-lance', 'filet-tombe'])
+  partie.pas(lui('balance'))
+  expect(joues('filet-balance')[1]!.arretee).toBeFalsy()
+  partie.pas({ ennemis: [], evenements: [{ type: 'mort', ennemi: 0, sorte: 'pecheur', point: [2, 0, 0], cause: 'joueur' } as unknown as Evenement] })
+  expect(joues('filet-balance')[1]!.arretee).toBe(true)
 })
 
 test('deux sprinteuses : chacune garde sa voix d’un cri à l’autre ; au plus long, une goule souffle toutes les 7 s, une sprinteuse toutes les 3,2 s', () => {

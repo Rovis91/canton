@@ -48,11 +48,12 @@ const joueur = { x: 0, z: 6, pieds: 0 }
 let arme = 'pistolet'
 let solidite = 0
 let filets: object[] = []
+let entrave = 0
 let volume: object = { centre: [-100, 0.7, 0], taille: [0.4, 1.4, 6] }
 function image(ennemis: Goule[], evenements: object[] = []) {
   const avant = { joueur, ennemis: structuredClone(ennemis) }
   for (const e of ennemis) e.z += e.vitesse * IMAGE
-  const etat = { joueur, arme: { portees: [{ nom: arme }], enMain: 0 }, ennemis, evenements, emplacements: [{ nom: 'barricade', solidite, volume }], bidons: [], filets, entrave: 0 }
+  const etat = { joueur, arme: { portees: [{ nom: arme }], enMain: 0 }, ennemis, evenements, emplacements: [{ nom: 'barricade', solidite, volume }], bidons: [], filets, entrave }
   for (const evenement of evenements) module.evenement(evenement, etat)
   module.image({ avant, etat, part: 1, ecoule: IMAGE, mains: true })
 }
@@ -569,7 +570,7 @@ test('le pêcheur : son filet va de l’épaule à la main, part, revient au sol
   expect(filetPorte(0)).toBe('rien')
   expect(enVue()).toHaveLength(2) // le filet et sa corde
   filets = []
-  image([e], [{ type: 'filet', etape: 'retombe', filet: 7, point: [0, 0, 5] }])
+  image([e], [{ type: 'filet', etape: 'retombe', filet: 7, point: [0, 0.9, 5] }])
   const loin = enVue()[0]!.position.z
   e.touche = true
   images(60, [e])
@@ -582,14 +583,39 @@ test('le pêcheur : son filet va de l’épaule à la main, part, revient au sol
   image([e])
   e.geste = 'reprise'
   image([e])
-  image([e], [{ type: 'filet', etape: 'lance', filet: 8, point: [0, 1.4, 0] }, { type: 'filet', etape: 'retombe', filet: 8, point: [0, 0, 5] }])
+  image([e], [{ type: 'filet', etape: 'lance', filet: 8, point: [0, 1.4, 0] }, { type: 'filet', etape: 'retombe', filet: 8, point: [0, 0.9, 5] }])
   image([], [{ type: 'mort', ennemi: 1, sorte: 'pecheur', cause: 'balle', zone: 'buste', point: [0, 0, 0], direction: [0, 0, -1] }])
   images(30, [])
   expect(enVue()).toHaveLength(1)
   expect(enVue()[0]!.position.z).toBeCloseTo(5)
+  expect(enVue()[0]!.position.y).toBeCloseTo(0.05) // lâché à hauteur de taille, il finit par terre
   module.nouvellePartie()
   images(1, [])
   expect(enVue()).toHaveLength(0)
+})
+
+test('le pêcheur : pris, le joueur a le filet sur lui, celui d’un autre reste au sol ; libre, il le voit repartir, et le coup donné entre-temps se voit', () => {
+  const [lui, autre] = [0, 10].map((x, i) => ({ ...goule(i + 1, x), type: 'pecheur', geste: 'balance' as string | null }) as Goule & { geste: string | null })
+  images(72, [lui!, autre!])
+  lui!.geste = autre!.geste = 'reprise'
+  image([lui!, autre!], [{ type: 'filet', etape: 'lance', filet: 1, point: [0, 1.5, 0] }, { type: 'filet', etape: 'lance', filet: 2, point: [10, 1.5, 0] }])
+  image([lui!], [{ type: 'mort', ennemi: 2, sorte: 'pecheur', cause: 'balle', zone: 'buste', point: [10, 0, 0], direction: [0, 0, -1] }, { type: 'filet', etape: 'retombe', filet: 2, point: [10, 0.9, 5] }])
+  images(40, [lui!])
+  entrave = 150
+  image([lui!], [{ type: 'filet', etape: 'prise', filet: 1, point: [0, 0.9, 6] }])
+  // Deux secondes et demie, au contact une partie de ce temps.
+  for (let i = 0; i < 149; i++) {
+    lui!.signal = i > 40 && i < 64
+    image([lui!], i === 64 ? [{ type: 'coup', ennemi: 1 }] : [])
+    expect(enVue().map((c) => c.position.x), `image ${i}`).toEqual([10])
+    expect(filetPorte(0), `image ${i}`).toBe('rien')
+    if (i === 70) expect(os('main_d', 0, 0).x, 'son bras traverse').toBeGreaterThan(0.25)
+  }
+  entrave = 0
+  image([lui!])
+  expect(enVue()).toHaveLength(3) // celui du mort, le sien et sa corde
+  images(40, [lui!])
+  expect([filetPorte(0), enVue().length]).toEqual(['main', 1])
 })
 
 test('le pêcheur : sa tête et son bassin sont, en marche, où la partie les dit à un tir', () => {

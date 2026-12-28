@@ -27,7 +27,7 @@ const HABITS = {
   peau: ['peau-grise', 'peau-plombee', 'pourri'],
   cheveux: ['cheveux-noirs', 'cheveux-noirs', 'cheveux-noirs', 'acier'],
 } as const
-/** Le bras que les plaques ont pris dans chaque modèle (plaques_bras de outils/blender/goules.py), et de combien elles l'usent. La sprinteuse et l'échafaudeur les ont aux deux, et les gardent. */
+/** Le bras que les plaques ont pris dans chaque modèle (plaques_bras de outils/blender/goules.py), et de combien elles l'usent. La sprinteuse, l'échafaudeur et le pêcheur les ont aux deux, et les gardent. */
 const BRAS_PRIS = { base: 'g', femme: 'd', gros: 'g', brute: 'd', batteur: 'g' } as const satisfies Record<Exclude<NomCorps, 'sprinteuse' | 'echafaudeur' | 'pecheur'>, string>
 const PLAQUES = 0.3
 /** Le filet du pêcheur, que son modèle porte deux fois, et la teinte de chaque morceau : le jeu n'en montre qu'un, ou aucun. Dans le fichier, leurs teintes ne servent qu'à les distinguer. */

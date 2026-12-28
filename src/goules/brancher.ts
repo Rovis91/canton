@@ -8,11 +8,12 @@ import { clone as copier } from 'three/addons/utils/SkeletonUtils.js'
 import type { ImageDuJeu, Module, Socle } from '../jeu/modules.ts'
 import { chargerCommun } from '../objets/quartier.ts'
 import { garnir } from '../partie/caisses.ts'
-import { distanceAuVolume, type Pave, type Volume } from '../partie/decor.ts'
+import { distanceAuRayon, distanceAuVolume, type Pave, type Volume } from '../partie/decor.ts'
 import { FILET } from '../partie/filet.ts'
 import { MAX_ENNEMIS } from '../partie/navigation.ts'
 import type { Etat, Evenement } from '../partie/partie.ts'
 import { PAS } from '../partie/pas.ts'
+import { HAUTEUR_JOUEUR } from '../partie/physique.ts'
 import { MESURES, type Zone } from '../partie/zones.ts'
 import { chargerLumiere } from '../style/images.ts'
 import style from '../style/style.json'
@@ -20,7 +21,7 @@ import { creerMatiere, creerOmbre } from '../style/matiere.ts'
 import { creerChute, decrireChute, osAuRepos, preparerChute, type Chute, type Description, type Pose, type Solide, type Triplet } from './chute.ts'
 import { BUSTE, REGARD, lireRepos, preter, type Couches, type Repos } from './clips.ts'
 import { detendre, pousser, ressort, secouer, type Ressort } from './coups.ts'
-import { auFilet, RAMENE, tresser, type Porte } from './filet.ts'
+import { auFilet, PRIS, RAMENE, tresser, type Porte } from './filet.ts'
 import { escalade, grimper, type Escalade } from './grimpe.ts'
 import { allure, choisir, type Allure } from './jeu.ts'
 import { arrache, couper, elancer, fendre, moignons, type Coupe, type Fendu } from './membres.ts'
@@ -171,8 +172,8 @@ interface Corps {
   /** Sa course à elle, et si elle va trop vite pour la garder (`presser`, les brutes seulement). */
   course: string
   pressee: boolean
-  /** Un pêcheur : son geste en cours, et depuis combien de secondes. */
-  geste: { nom: 'balance' | 'reprise' | null; depuis: number }
+  /** Un pêcheur : son geste en cours, depuis combien de secondes, et sa cadence. */
+  geste: { nom: 'balance' | 'reprise' | null; depuis: number; cadence: number }
   /** Un grimpeur : le mur qu'il tient, et de combien on le dessine à côté de sa place dans la partie, vers ce mur (m). */
   escalade: Escalade
   decale: THREE.Vector3
@@ -276,8 +277,14 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   const { pres: matiereDuFilet, creux } = formes.pecheur[0]!
   const formesDuFilet = [tresser(CORDE, BORD, creux), tresser(CORDE, BORD, creux, true)] as const
   const filets: { peau: THREE.Mesh; corde: THREE.Mesh }[] = []
-  /** Ceux qui sont retombés, le dernier de chaque pêcheur, et où il en était de sa reprise : il le ramène à lui ; mort, il le laisse là. */
-  const auSol = new Map<number, { point: Triplet; debut: number }>()
+  /** Ceux qui sont retombés, le dernier de chaque pêcheur : d'où, le sol dessous, depuis combien de secondes, où il en était de sa reprise, et s'il tient le joueur. Il le ramène à lui ; mort, il le laisse là. */
+  const auSol = new Map<number, { point: Triplet; sol: number; depuis: number; debut: number; tient: boolean }>()
+  const auPied = (ennemi: number, point: Triplet, tient: boolean) => {
+    const geste = debout.get(ennemi)?.geste
+    // Dans un volume, contre le mur qui l'a arrêté, ce n'est pas un sol.
+    const chute = Math.min(...garnir(decor).paves.map((p) => distanceAuRayon(point, [0, -1, 0], p) || Infinity))
+    auSol.set(ennemi, { point, sol: chute < Infinity ? point[1] - chute : point[1], depuis: 0, debut: geste?.nom === 'reprise' ? geste.depuis : 0, tient })
+  }
   /** Qui a lancé chaque filet en l'air. */
   const lanceurs = new Map<number, number>()
 
@@ -304,7 +311,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
       os: new Map(bones.map((os) => [os.name, os])),
       repos: bones.map((os) => ({ os, rotation: os.quaternion.clone() })),
       type: 'goule', forme, individu: individu(0), choix: {}, vitesses: { marche: 1, course: 1 }, tenue: { buste: new THREE.Quaternion(), tete: new THREE.Quaternion() },
-      secousses: { buste: ressort(), tete: ressort() }, coups: [], sePlie: true, course: '', pressee: false, geste: { nom: null, depuis: 0 }, escalade: escalade(), decale: new THREE.Vector3(),
+      secousses: { buste: ressort(), tete: ressort() }, coups: [], sePlie: true, course: '', pressee: false, geste: { nom: null, depuis: 0, cadence: 1 }, escalade: escalade(), decale: new THREE.Vector3(),
       ennemi: null, chute: null, allure: { vitesse: 0, immobile: 0 }, cap: 0, retard: 0, eloignement: Infinity,
     }
   }
@@ -369,7 +376,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     const cote = lui.miroir && type !== 'pecheur' ? '!' : ''
     const liste = REPERTOIRE[type]
     const [marche, course] = [parmi(tirage, liste.marche), parmi(tirage, liste.course)]
-    Object.assign(corps, { type, individu: lui, secousses: { buste: ressort(), tete: ressort() }, coups: [], sePlie: true, ennemi: id, allure: { vitesse: 0, immobile: 0 }, retard: 0, course, pressee: false, geste: { nom: null, depuis: 0 }, escalade: escalade() })
+    Object.assign(corps, { type, individu: lui, secousses: { buste: ressort(), tete: ressort() }, coups: [], sePlie: true, ennemi: id, allure: { vitesse: 0, immobile: 0 }, retard: 0, course, pressee: false, geste: { nom: null, depuis: 0, cadence: 1 }, escalade: escalade() })
     corps.choix = { attente: liste.attente[0]! + cote, alerte: liste.alerte[0]! + cote, casse: liste.casse[0]!, marche: marche + cote, course: course + cote, brasEnMarche: marche + cote, brasEnCourse: parmi(tirage, liste.brasEnCourse) + cote, grimpe: `echafaudeur/grimpe${cote}`, tombe: `echafaudeur/tombe${cote}`, balance: 'pecheur/balance', reprise: 'pecheur/reprise' }
     const pas = forme.repos.jambe * lui.taille
     corps.vitesses = { marche: vitesses.get(marche)! * pas, course: vitesses.get(course)! * pas }
@@ -556,20 +563,26 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     corde.lookAt(main)
     corde.scale.set(1, 1, corde.position.distanceTo(main))
   }
-  function dessinerFilets(etat: Etat, part: number) {
+  function dessinerFilets(etat: Etat, part: number, ecoule: number) {
     let n = 0
     // Entre ses deux derniers pas, comme ce qui l'entoure.
     const retard = (1 - part) * FILET.vitesse * PAS
     for (const { id, position, sens, rayon } of etat.filets) tendre(n++, position.map((v, i) => v - sens[i]! * retard) as Triplet, versLui.set(...sens), rayon, rayon, TOURNE * etat.pas * PAS, debout.get(lanceurs.get(id) ?? -1))
-    for (const [ennemi, { point: [x, y, z], debut }] of auSol) {
+    for (const [ennemi, filet] of auSol) {
+      if (filet.tient && etat.entrave) continue // sur le joueur, pas encore au sol
+      // Il le quitte là où il s'en est défait.
+      if (filet.tient) auPied(ennemi, [etat.joueur.x, etat.joueur.pieds + HAUTEUR_JOUEUR / 2, etat.joueur.z], false)
+      const { point: [x, haut, z], sol, debut } = auSol.get(ennemi)!
+      const depuis = (auSol.get(ennemi)!.depuis += ecoule)
+      const y = Math.max(sol, haut - 4.9 * depuis * depuis)
       const lui = debout.get(ennemi)
       const fait = lui?.geste.nom === 'reprise' ? Math.min(1, (lui.geste.depuis - debut) / Math.max(RAMENE - debut, 1e-6)) : 0
       if (fait === 1) auSol.delete(ennemi)
-      if (fait === 1 || etat.entrave) continue // sur lui, pas encore au sol
+      if (fait === 1) continue
       if (lui) lui.os.get('main_d')!.getWorldPosition(main)
       const avance = fait ** 1.5 // la corde se tend d'abord
       const rayon = ETALE + (RAMASSE - ETALE) * avance
-      tendre(n++, [x + (main.x - x) * (lui ? avance : 0), y + 0.05, z + (main.z - z) * (lui ? avance : 0)], versLui.set(0, -1, 0.001), rayon, 0.15 + 0.3 * avance, 0, lui)
+      tendre(n++, [x + (main.x - x) * (lui ? avance : 0), y + 0.05 + ((lui?.racine.position.y ?? y) - y) * avance, z + (main.z - z) * (lui ? avance : 0)], versLui.set(0, -1, 0.001), rayon, 0.15 + 0.3 * avance, 0, lui)
     }
     for (const { peau, corde } of filets.slice(n)) peau.visible = corde.visible = false
   }
@@ -613,13 +626,17 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         // Ce qu'elle fait, tiré de ce qu'elle parcourt : la partie ne dit ni son cap ni son allure.
         let geste = allure(corps.allure, { dx: ennemi.x - a.x, dz: ennemi.z - a.z, signal: ennemi.signal, touche: ennemi.touche && corps.sePlie, casse: ennemi.vise !== null }, ecoule, corps.vitesses, corps.type === 'brute')
         if (corps.type === 'pecheur') {
-          corps.geste = corps.geste.nom === ennemi.geste ? { nom: corps.geste.nom, depuis: corps.geste.depuis + ecoule } : { nom: ennemi.geste ?? null, depuis: 0 }
+          const { nom, depuis, cadence } = corps.geste
+          const tire = auSol.get(ennemi.id)?.tient ? PRIS.tient : cadence === 1 ? 1 : PRIS.libre
+          corps.geste = nom === ennemi.geste ? { nom, depuis: depuis + tire * ecoule, cadence: tire } : { nom: ennemi.geste ?? null, depuis: 0, cadence: 1 }
           const auSien = corps.geste.nom && auFilet(corps.geste.nom, corps.geste.depuis)
           porter(corps, auSien ? auSien.filet : 'epaule')
-          if (auSien && !ennemi.signal) {
+          // Au contact, il frappe avant de reprendre sa corde.
+          const frappe = corps.haut.nom === 'frappe' && !corps.haut.actions.get(corps.haut.clip)!.paused
+          if (auSien && !ennemi.signal && !frappe) {
             // Il recule sans quitter le joueur des yeux : ses jambes marchent à l'envers.
             const recule = (ennemi.x - a.x) * (etat.joueur.x - ennemi.x) + (ennemi.z - a.z) * (etat.joueur.z - ennemi.z) < 0
-            geste = { nom: auSien.nom, cadence: auSien.cadence, depuis: auSien.depuis, jambes: geste.jambes && { ...geste.jambes, cadence: geste.jambes.cadence * (recule ? -1 : 1) }, presse: true, cap: 'joueur' }
+            geste = { nom: auSien.nom, cadence: auSien.cadence * corps.geste.cadence, depuis: auSien.depuis, jambes: geste.jambes && { ...geste.jambes, cadence: geste.jambes.cadence * (recule ? -1 : 1) }, presse: true, cap: 'joueur' }
           }
         }
         const auMur = ennemi.passage === 'grimpe' && d ? grimper(corps.escalade, [x, y, z], [ennemi.x - a.x, ennemi.pieds - a.pieds, ennemi.z - a.z], ennemi.touche, volumes(etat)) : null
@@ -667,7 +684,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         poserLaChute(corps)
         if (corps.chute.figee) (corps.chute.liberer(), (corps.chute = null)) // immobile pour de bon : son monde physique ne sert plus
       }
-      dessinerFilets(etat, part)
+      dessinerFilets(etat, part, ecoule)
       detailler()
     },
 
@@ -682,7 +699,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         } else {
           const lui = lanceurs.get(filet)
           lanceurs.delete(filet)
-          if (lui !== undefined) auSol.set(lui, { point: evenement.point, debut: debout.get(lui)?.geste.depuis ?? 0 })
+          if (lui !== undefined) auPied(lui, evenement.point, etape === 'prise')
         }
       }
       if (evenement.type === 'touche') {
