@@ -1,6 +1,6 @@
 // La partie : toute la logique du jeu, avancée pas à pas, sans affichage (docs/DECISIONS.md, « Architecture »).
-import { GRENADE, creerGrenades, type EtatGrenade, type EvenementGrenade } from '../grenade/grenade.ts'
-import { ARTICLES, ATOUTS, GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, MINES_PAR_COMMANDE, BARBELES_PAR_COMMANDE, SORTE_DU_KIT, prixDuKit, tourellesPayees, type Article, type ArticleAPrix, type Atout, type PointDAchat, tourelleEnVente } from './achats.ts'
+import { FEU, GRENADE, creerGrenades, type EtatGrenade, type EvenementCocktail, type EvenementGrenade } from '../grenade/grenade.ts'
+import { ARTICLES, ATOUTS, COCKTAILS, GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, MINES_PAR_COMMANDE, BARBELES_PAR_COMMANDE, SORTE_DU_KIT, prixDuKit, tourellesPayees, type Article, type ArticleAPrix, type Atout, type PointDAchat, tourelleEnVente } from './achats.ts'
 import { BARBELE, MINE, TAILLES, seDresse, viserLaPose, type Apercu, type DemandeDePose, type SorteDePiece } from './pose.ts'
 import { atteintVolume, creerCorpsACorps } from './corpsACorps.ts'
 import { creerConstruction } from './construction.ts'
@@ -12,6 +12,7 @@ import { DEPLACEMENT, acceleration, versVitesse, vitesseDeSaut } from './deplace
 import { DIFFICULTES, ballesPourLaVague, type Difficulte } from './difficulte.ts'
 import type { Cause, Journal } from './journal.ts'
 import { DERNIERS, TYPES, barrer, creerEnnemis, type Barricade, type Depart, type EtatEnnemi, type TypeEnnemi } from './ennemis.ts'
+import { GRAPPIN, creerGrappin, type EtatGrappin } from './grappin.ts'
 import { FILET, creerFilets, type EtatFilet } from './filet.ts'
 import { creerNavigation } from './navigation.ts'
 import { PAS, creerHasard, enPas } from './pas.ts'
@@ -53,6 +54,8 @@ export interface Commandes {
   frapper: boolean
   /** Lancer une grenade de la réserve. Comme le coup, il interrompt le rechargement ; l'arme à feu et la mailloche attendent la fin du geste. */
   lancer: boolean
+  /** Lancer un cocktail de la réserve, du même geste. */
+  cocktail: boolean
   /** Tenue une demi-seconde, l'intermède finit et la vague commence : pour les essais et les décors sans gong, aucune touche ne la donne. */
   ecourter: boolean
   /** L'objet qu'il s'apprête à poser, et son orientation ; null : aucun. L'arme à feu se tait tant qu'il l'a en main. */
@@ -86,6 +89,7 @@ export const COMMANDES_NEUTRES: Commandes = {
   recharger: false,
   frapper: false,
   lancer: false,
+  cocktail: false,
   ecourter: false,
   apercu: null,
   poser: false,
@@ -133,9 +137,12 @@ export type Evenement =
   | { /** Une balle, un plomb, un coup ou une balle de tourelle atteint cet ennemi (son `id`), mortel ou non : ces points lui sont retirés. Précède son événement `mort`. */ type: 'touche'; ennemi: number; sorte: TypeEnnemi; zone: Zone; point: Triplet; direction: Triplet; degats: number; cause: 'balle' | 'coup' | 'tourelle' }
   | { /** Une plaque de plomb du boss prend ce coup à sa place, et saute s'il était de trop. En tient lieu de `touche`. */ type: 'plomb'; ennemi: number; plaque: Plaque; tombe: boolean; point: Triplet; direction: Triplet }
   | { /** Un pêcheur lance ce filet (son `id`) ; il prend le joueur, qui va moins vite tant que dure `Etat.entrave` ; ou il retombe là sans l'avoir pris. */ type: 'filet'; etape: 'lance' | 'prise' | 'retombe'; filet: number; point: Triplet }
+  | { /** Le boss (son `id`) balance son grappin, puis le lance ; il accroche le joueur et le ramène vers lui (`Etat.grappin`), jusqu'à ce que le boss ait assez encaissé ; ou il retombe, manqué ou lâché. */ type: 'grappin'; etape: 'balance' | 'lance' | 'prise' | 'rompu' | 'retombe'; ennemi: number; point: Triplet }
   | { /** Un bidon est allumé : il donne son signal, puis explose. */ type: 'allumage'; bidon: string }
   | { /** Un bidon, une grenade ou une mine explose en ce point : ces points sont retirés à l'armure et à la vie du joueur, 0 s'il n'est pas atteint. */ type: 'explosion'; bidon: string | null; /** Son `id`. */ grenade?: number; /** Son `nom`. */ mine?: string; point: Triplet; rayon: number; degats: number }
   | Exclude<EvenementGrenade, { type: 'explosion' }>
+  | EvenementCocktail
+  | { /** Le joueur se tient dans ce feu (son `id`), allumé en ce point : ces points sont retirés à son armure et à sa vie. */ type: 'brulure'; feu: number; point: Triplet; degats: number }
 
 /** Ce qui se tient sur un emplacement : rien, ou une barricade, un mur, et ce qu'il lui reste de solidité. */
 export interface EtatEmplacement extends Barricade {
@@ -204,10 +211,16 @@ export interface Etat {
   /** Les grenades portées, et celles qui ont quitté la main. */
   reserveDeGrenades: number
   grenades: EtatGrenade[]
+  /** Les cocktails, de même, et les feux qu'ils laissent au sol. `reste` : de 1, allumé, à 0, éteint. */
+  reserveDeCocktails: number
+  cocktails: EtatGrenade[]
+  feux: { id: number; x: number; z: number; pieds: number; rayon: number; reste: number }[]
   /** Les filets en l'air. */
   filets: EtatFilet[]
   /** Les pas qu'il reste au joueur pris dans un filet ; 0 : il est libre. */
   entrave: number
+  /** Le grappin du boss, en vol ou accroché au joueur ; null : il est rangé. */
+  grappin: EtatGrappin | null
   /** Les emplacements du décor, dans son ordre, et ce qui s'y tient. */
   emplacements: EtatEmplacement[]
   /** Les caisses scellées du décor, dans son ordre, toute la partie. */
@@ -323,6 +336,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   const PREMIER_BIDON = emplacements.length
   const ennemis = creerEnnemis(navigation, physique.lancerRayon, entrees, volumes, difficulte.ennemis)
   const filets = creerFilets((origine, direction, portee) => physique.lancerRayon(origine, direction, portee, true))
+  const grappin = creerGrappin((origine, direction, portee) => physique.lancerRayon(origine, direction, portee, true))
   const hasard = options.hasard ?? creerHasard(options.graine ?? 1)
   const arme = creerArme(hasard, decor.pointsDAchat?.panier && ballesPourLaVague(difficulte, 1))
   const corpsACorps = creerCorpsACorps(difficulte.corpsACorps.delai)
@@ -388,8 +402,12 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     barbeles: [],
     reserveDeGrenades: GRENADES.depart,
     grenades: [],
+    reserveDeCocktails: COCKTAILS.depart,
+    cocktails: [],
+    feux: [],
     filets: [],
     entrave: 0,
+    grappin: null,
     emplacements: emplacements.map(([nom, volume]) => ({ nom, volume, solidite: 0, etat: 'vide', touche: false, ...(decor.cassables?.[nom] && { cassable: decor.cassables[nom] }) })),
     bidons: bidons.map(([nom, { centre, taille }]) => ({ nom, x: centre[0], z: centre[2], pieds: centre[1] - taille[1] / 2, etat: 'pose' })),
     caisses: caisses.etat,
@@ -466,7 +484,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
           const prix = prixDe(nom, inscrits)
           const unique = nom === 'chasse' || nom === 'assaut' || nom in ATOUTS
           // Un lot de grenades qui ne tiendrait pas sur lui serait payé pour rien : ce qu'il porte déjà compte.
-          const place = nom === 'kit' ? KITS_PAR_COMMANDE : nom === 'kitMur' ? MURS_PAR_COMMANDE : nom === 'kitMine' ? MINES_PAR_COMMANDE : nom === 'kitBarbele' ? BARBELES_PAR_COMMANDE : nom === 'kitTourelle' ? Infinity : nom === 'grenades' ? Math.floor((GRENADES.auPlus - etat.reserveDeGrenades) / GRENADES.lot) : 1
+          const place = nom === 'kit' ? KITS_PAR_COMMANDE : nom === 'kitMur' ? MURS_PAR_COMMANDE : nom === 'kitMine' ? MINES_PAR_COMMANDE : nom === 'kitBarbele' ? BARBELES_PAR_COMMANDE : nom === 'kitTourelle' ? Infinity : nom === 'grenades' ? Math.floor((GRENADES.auPlus - etat.reserveDeGrenades) / GRENADES.lot) : nom === 'cocktails' ? Math.floor((COCKTAILS.auPlus - etat.reserveDeCocktails) / COCKTAILS.lot) : 1
           const complet = inscrits + combien(enRoute, nom) >= place
           const poches = !place && !inscrits && !combien(enRoute, nom)
           const etatArticle: EtatArticle =
@@ -562,10 +580,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     etat.evenements.push({ type: 'allumage', bidon: nom })
   }
   /**
-   * Une explosion en ce point : elle retire à tout ennemi, au joueur (`signal` pas après son avertissement), à tout cassable et à
+   * Une explosion en ce point, ou un feu, qui lui ne touche pas aux pièces : elle retire à tout ennemi, au joueur (`signal` pas après son avertissement), à tout cassable et à
    * toute barricade les points que `retire` donne pour leur place (le joueur n'en prend que cette `part`), et allume les bidons qu'elle atteint. Rend ceux du joueur.
    */
-  function souffler(centre: Triplet, signal: number, retire: (cible: Triplet) => number, part = 1) {
+  function souffler(centre: Triplet, signal: number, retire: (cible: Triplet) => number, part = 1, cause: 'explosion' | 'feu' = 'explosion') {
     const { morts: souffles, plombs } = ennemis.souffler(retire, centre)
     for (const { id, corps, plaque, tombe } of plombs) {
       const vers: Triplet = [corps.x - centre[0], 0, corps.z - centre[2]]
@@ -575,16 +593,16 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     for (const mort of souffles) {
       const vers: Triplet = [mort.corps.x - centre[0], mort.corps.pieds + TYPES[mort.type].hauteur / 2 - centre[1], mort.corps.z - centre[2]]
       const l = Math.hypot(...vers) || 1
-      tuer(mort, 'explosion', null, [vers[0] / l, vers[1] / l, vers[2] / l])
+      tuer(mort, cause, null, [vers[0] / l, vers[1] / l, vers[2] / l])
     }
     etat.ennemis = ennemis.etat()
     const recus = etat.victoire ? 0 : Math.round(part * retire([etat.joueur.x, etat.joueur.pieds + HAUTEUR_JOUEUR / 2, etat.joueur.z]))
     if (recus > 0) blesser(recus, signal)
-    for (const [cible, v] of emplacements) {
+    if (cause === 'explosion') for (const [cible, v] of emplacements) {
       const points = retire(auPlusPres(centre, v))
       if (points > 0 && construction.abimer(cible, points)) tomber(cible, 'explosion')
     }
-    for (const [autre, v] of bidons) if (retire(auPlusPres(centre, v)) > 0) allumer(autre, 'explosion')
+    for (const [autre, v] of bidons) if (retire(auPlusPres(centre, v)) > 0) allumer(autre, cause)
     return recus
   }
   /** À combien de mètres ce point est de l'explosion ; Infinity si un pavé ou une barricade debout l'en protège. */
@@ -677,23 +695,42 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   /** Vrai si l'emplacement de ce nom porte encore quelque chose, ou si le bidon de ce nom n'a pas explosé. */
   const debout = (nom: string) => etat.emplacements.some((e) => e.nom === nom && e.solidite > 0) || etat.bidons.some((b) => b.nom === nom && b.etat !== 'explose')
 
-  /** Le pas des grenades. La réserve se vide au cordon ; l'élan est celui du joueur depuis `avant`, sans la hauteur d'un rebord franchi ni un saut qu'un plafond arrête ; `libre` : il en demande une, les mains libres. */
-  function lancerEtExploser(avant: Etat['joueur'], lacet: number, tangage: number, libre: boolean) {
+  /** Le pas des grenades. La réserve se vide au cordon ; l'élan est celui du joueur depuis `avant`, sans la hauteur d'un rebord franchi ni un saut qu'un plafond arrête ; `libre` : il en demande une, les mains libres ; `cocktail` : de même. */
+  function lancerEtExploser(avant: Etat['joueur'], lacet: number, tangage: number, libre: boolean, cocktail: boolean) {
     const { x, z, pieds, auSol, yeux } = etat.joueur
-    for (const e of grenades.avancer({ lancer: libre && etat.reserveDeGrenades > 0, yeux: [x, pieds + yeux, z], lacet, tangage, vitesse: [(x - avant.x) / PAS, auSol ? 0 : Math.min(vy, (pieds - avant.pieds) / PAS), (z - avant.z) / PAS], ennemis: etat.ennemis, debout })) {
+    for (const e of grenades.avancer({ lancer: libre && etat.reserveDeGrenades > 0, cocktail: cocktail && etat.reserveDeCocktails > 0, yeux: [x, pieds + yeux, z], lacet, tangage, vitesse: [(x - avant.x) / PAS, auSol ? 0 : Math.min(vy, (pieds - avant.pieds) / PAS), (z - avant.z) / PAS], ennemis: etat.ennemis, debout })) {
       if (e.type === 'explosion') {
         const recus = souffler(e.point, enPas(GRENADE.delai), (cible) => Math.round(e.souffle(cible)), GRENADE.auLanceur)
         etat.evenements.push({ type: 'explosion', bidon: null, grenade: e.grenade, point: e.point, rayon: GRENADE.rayon, degats: recus })
         continue
       }
-      if (e.type === 'cordon') {
-        etat.reserveDeGrenades--
+      if (e.type === 'cocktail' && e.etape === 'brise' && e.sol != null) etat.feux.push({ id: e.cocktail, x: e.point[0], z: e.point[2], pieds: e.sol, rayon: FEU.rayon, reste: 1 })
+      if (e.type === 'cordon' || (e.type === 'cocktail' && e.etape === 'allume')) {
+        if (e.type === 'cordon') etat.reserveDeGrenades--
+        else etat.reserveDeCocktails--
         finDuGeste = etat.pas + enPas(GRENADE.geste)
         arme.lacher()
       }
       etat.evenements.push(e)
     }
     etat.grenades = grenades.etat()
+    etat.cocktails = grenades.etat('cocktail')
+  }
+
+  /** Les feux : à chaque `tic`, ils brûlent ceux qui se tiennent dedans, et allument les bidons ; un mur ou une barricade debout arrête les flammes. */
+  function bruler() {
+    for (const feu of etat.feux) {
+      const age = Math.round((1 - feu.reste) * enPas(FEU.duree)) + 1
+      feu.reste = Math.max(0, 1 - age / enPas(FEU.duree))
+      if (age % enPas(FEU.tic)) continue
+      const centre: Triplet = [feu.x, feu.pieds + 0.3, feu.z]
+      // Une pièce posée sur lui l'étouffe : ses flammes partent de là.
+      if (physique.lancerRayon(centre, [0, 1, 0], 0.01, true) !== null) feu.reste = 0
+      const dedans = ([x, y, z]: Triplet) => Math.hypot(x - feu.x, z - feu.z) < feu.rayon && y > feu.pieds - 0.3 && y < feu.pieds + 1.8 && aDecouvert(centre, [x, y, z]) < Infinity
+      const degats = souffler(centre, age, (cible) => (dedans(cible) ? FEU.degats : 0), FEU.auLanceur, 'feu')
+      if (degats > 0) etat.evenements.push({ type: 'brulure', feu: feu.id, point: centre, degats })
+    }
+    etat.feux = etat.feux.filter((feu) => feu.reste > 0)
   }
 
   /** L'achat de l'article de ce rang dans la liste affichée : fait, son prix est retiré ; refusé, rien n'est retiré. Les deux se disent. */
@@ -745,6 +782,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     else if (nom === 'kitMine') etat.kitsMine++
     else if (nom === 'kitBarbele') etat.kitsBarbele++
     else if (nom === 'grenades') etat.reserveDeGrenades = Math.min(GRENADES.auPlus, etat.reserveDeGrenades + GRENADES.lot)
+    else if (nom === 'cocktails') etat.reserveDeCocktails = Math.min(COCKTAILS.auPlus, etat.reserveDeCocktails + COCKTAILS.lot)
     else if (nom === 'chasse' || nom === 'assaut') arme.porter(nom)
     else if (nom === 'munitions') arme.remplir(1)
     else if (nom === 'soins') etat.vie = etat.vieMax
@@ -775,7 +813,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
 
   return {
     etat,
-    avancer({ avant, droite, lacet, tangage, sprint, saut, accroupi, tir: gachette, viser, recharger, frapper, lancer, ecourter, apercu, poser, interagir, demonter, prendre, acheter: rang, retirer: rangOte, valider: payer }, tetes) {
+    avancer({ avant, droite, lacet, tangage, sprint, saut, accroupi, tir: gachette, viser, recharger, frapper, lancer, ecourter, apercu, poser, interagir, demonter, prendre, cocktail, acheter: rang, retirer: rangOte, valider: payer }, tetes) {
       if (etat.finie) return
       etat.evenements = []
       const p = DEPLACEMENT
@@ -837,8 +875,9 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       const occupe = tir || viser || arme.etat.recharge > 0
       const baisse = physique.accroupir(accroupi)
       // Pris dans un filet : ni sprint, ni saut, ni élan ; jamais arrêté (#88).
-      const pris = etat.entrave > 0
-      if (pris) etat.entrave--
+      const tire = etat.grappin?.etape === 'tient' ? etat.grappin : null
+      const pris = etat.entrave > 0 || tire !== null
+      if (etat.entrave > 0) etat.entrave--
       const pied = Math.min(pris ? FILET.allure : Infinity, baisse ? p.accroupi : sprint && avant > 0 && !occupe ? p.sprint : p.marche)
       // En l'air, et le temps d'un rebond, il garde l'allure du départ, même en tirant ; un arrêt, un obstacle ou un vrai pas au sol la rompt.
       auSolDepuis = auSol && vy <= 0 ? auSolDepuis + 1 : 0
@@ -847,8 +886,11 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       const norme = Math.max(1, Math.hypot(avant, droite))
       const sin = Math.sin(lacet)
       const cos = Math.cos(lacet)
-      const voulueX = ((-sin * avant + cos * droite) / norme) * allure
-      const voulueZ = ((-cos * avant - sin * droite) / norme) * allure
+      // Au grappin, il ne marche plus : il est tiré vers le boss, et peut encore viser et tirer (#99).
+      const [tx, tz] = tire ? [tire.de[0] - avantLePas.x, tire.de[2] - avantLePas.z] : [0, 0]
+      const traction = GRAPPIN.traction / (Math.hypot(tx, tz) || 1)
+      const voulueX = tire ? tx * traction : ((-sin * avant + cos * droite) / norme) * allure
+      const voulueZ = tire ? tz * traction : ((-cos * avant - sin * droite) / norme) * allure
       // Contre un obstacle, la vitesse demandée est gardée tant qu'on pousse (un saut pris collé passe dès l'obstacle franchi)
       // et oubliée dès qu'on cesse de pousser : sinon il faudrait la freiner, sans bouger, avant de repartir.
       if (bloque.x && voulueX * vx <= 0) vx = 0
@@ -927,11 +969,11 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         etat.apercu = deplace ? null : { ...etat.apercu, refus: construction.refuser(etat.apercu) ?? 'encombre' }
       }
 
-      const regard = { ...etat.joueur, lacet, pris: etat.entrave > 0 }
+      const regard = { ...etat.joueur, lacet, pris: etat.entrave > 0 || tire !== null, grappin: etat.grappin !== null }
       vagues.apparaitre(regard)
       tourelles()
 
-      const { coups, frappes, lancers, replacements } = ennemis.avancer(regard, etat.emplacements)
+      const { coups, frappes, lancers, grappins, balances, replacements } = ennemis.avancer(regard, etat.emplacements)
       for (const { de, vers } of lancers) etat.evenements.push({ type: 'filet', etape: 'lance', filet: filets.lancer(de, vers), point: de })
       for (const fini of filets.avancer(etat.joueur)) {
         // Un second filet ne rallonge pas le premier.
@@ -939,6 +981,14 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         etat.evenements.push({ type: 'filet', ...fini })
       }
       etat.filets = filets.etat()
+      for (const { ennemi, point } of balances) etat.evenements.push({ type: 'grappin', etape: 'balance', ennemi, point })
+      const mene = grappin.avancer(etat.joueur, ennemis.boss())
+      if (mene) etat.evenements.push({ type: 'grappin', ...mene })
+      for (const { ennemi, de, vers } of grappins) {
+        grappin.lancer(ennemi, de, vers)
+        etat.evenements.push({ type: 'grappin', etape: 'lance', ennemi, point: de })
+      }
+      etat.grappin = grappin.etat()
       etat.ennemis = ennemis.etat()
       etat.signal = etat.ennemis.some((e) => e.signal && e.vise === null)
       etat.compteurs.replacements += replacements
@@ -953,7 +1003,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       // Une caisse scellée se force à tout moment, sans tirer, frapper, lancer ni poser ; blessé, on recommence. Ouverte, ce qui rentre se prend en passant.
       const caisse = caisses.devant(etat.joueur)
       etat.caisseDevant = caisse?.nom ?? null
-      const force = caisses.forcer(caisse, interagir && !gachette && !frapper && !lancer && !prises && !apercu && etat.compteurs.coupsRecus === coupsVus)
+      const force = caisses.forcer(caisse, interagir && !gachette && !frapper && !lancer && !cocktail && !prises && !apercu && etat.compteurs.coupsRecus === coupsVus)
       coupsVus = etat.compteurs.coupsRecus
       if (force) etat.evenements.push({ type: force === 'debut' ? 'force' : 'descelle', caisse: caisse!.nom })
       if (caisse?.ouverte && caisse.reste > 0 && etat.vie > 0) {
@@ -961,7 +1011,9 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         caisse.reste -= combien
         if (combien > 0) etat.evenements.push({ type: 'butin', caisse: caisse.nom, contenu: caisse.contenu, combien })
       }
-      lancerEtExploser(avantLePas, lacet, tangage, lancer && !enGeste && !corpsACorps.occupe())
+      const mainsLibres = !enGeste && !corpsACorps.occupe()
+      lancerEtExploser(avantLePas, lacet, tangage, lancer && mainsLibres, cocktail && mainsLibres)
+      bruler()
       freiner()
       for (let rang = etat.mines.length - 1; rang >= 0; rang--) {
         const mine = etat.mines[rang]!

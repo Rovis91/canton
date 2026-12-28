@@ -156,7 +156,7 @@ Colonnes : `quoi (et sa forme) · où · de quel temps · pourquoi là`, puis la
 | Bûches rangées par essence, billot et hachoir | seuil des logements ; une boutique de la place | avant | on cuisinait au bois, fendu sur la dalle du seuil | B1 |
 | Sacs de sable en jute | quai, au poste | pendant | le poste de l'armée ; crevés, le sable en tas | prop. |
 | Fil barbelé sur piquets de bois | quai, côté ville | pendant | fermer le quai à la foule | prop. |
-| Caisse scellée de l'armée : bois kaki, cerclages, deux bandes de toile plombées, paille | logements, auberge, toit de l'entrepôt | pendant ; montée après | réserves mises au sec ; minées, donc jamais pillées | prop. |
+| Caisse scellée de l'armée : kaki à couvercle rouge (ce qui tire) ou blanche à couvercle vert (soins) ; fanion assorti | logements, auberge, toit de l'entrepôt | pendant ; montée après | réserves au sec ; minées, jamais pillées | prop. |
 | Jarre d'eau à boire et son bol d'émail à chaîne, marmite de cantine en fonte, balance de bois à fléau, abat-jour de tôle émaillée, traits de crue gravés dans le granit, chaise haute de bambou | marché couvert | avant, pendant ; jarre brisée après | `HISTOIRE.md`, « Les scènes du marché couvert » | ° |
 | Affiche de la sentinelle, bannière des récoltes | arcade de la cour ; marché couvert | pendant | `HISTOIRE.md` et le plan ; dessins inventés, sans slogan réel | prop. |
 | Gravats de brique grise, d'enduit et de poutres | sous chaque façade ouverte | pendant | le mur qui manque au-dessus | A2 |
@@ -286,7 +286,7 @@ Dans le jeu, toute arme arrive par le panier (§ 5). La colonne « où » dit o�
 |---|---|---|---|---|
 | **Pistolet** (forme du Type 54) : plat, mince, chien court, 7 ou 8 coups | officiers et policiers du poste, quai | avant (1949-59) | l'arme de service depuis 1954 ; **juste** | D1 |
 | **Fusil d'assaut** (forme du Type 56) : boîtier usiné, bois plein, chargeur courbe | soldats du poste ; caisses de l'entrepôt | pendant | adopté en 1956, il arrive dans les régiments à partir de 1959 selon la page chinoise de Wikipédia, qui porte un bandeau de réserve ; **juste, comme arme de l'armée** | D2 |
-| **Fusil de chasse à deux canons** côte à côte, deux coups puis rechargement | un garde de l'entrepôt | avant (république) | une arme de chasse importée, d'avant 1949 ; choisi par le porteur le 2026-12-26 à la place d'un fusil à pompe, dont rien ne montre l'usage en Chine | ° |
+| **Fusil de chasse à deux canons** côte à côte, deux coups puis rechargement | un garde de l'entrepôt | avant (république) | une arme de chasse importée, d'avant 1949 ; choisi à la place d'un fusil à pompe, dont rien ne montre l'usage en Chine | ° |
 | Carabine semi-automatique à magasin fixe, baïonnette-lame repliable (l'autre « Type 56 ») | soldats du poste | pendant | le fusil du soldat ordinaire à partir de 1956 | D2 |
 | Vieux fusils à verrou, de plusieurs modèles | milice du quartier, cour au banian | avant | les restes de l'armée passaient à la milice | D4 |
 | Pistolet-mitrailleur à crosse de bois (forme du Type 50) | armée, milice | avant (1949-59) | piste pour le pistolet-mitrailleur en option au cahier | D4 |
@@ -294,7 +294,7 @@ Dans le jeu, toute arme arrive par le panier (§ 5). La colonne « où » dit o�
 | Fusil artisanal à poudre noire, un coup | un batelier, un habitant | avant (ancien) | plus nombreux que les vrais fusils dans une milice de district en 1953 | D3 |
 | **Grenade à manche de bois** (forme du « modèle 51 ») : tête cylindrique de métal, manche de bois creux, capuchon au bout, cordon à tirer dessous ; environ 25 cm ; retard d'environ 3 s | caisses de l'armée, entrepôt | pendant | fabriquée en masse pendant la guerre de Corée, quatre par soldat ; **juste** (réserves sous le tableau) | D7 |
 
-**La grenade, en détail.** Vérifiée le 2026-12-26, à la demande du porteur.
+**La grenade, en détail.**
 
 - **Laquelle.** Après 1949, l'armée chinoise fixe un seul modèle à partir de ses grenades à manche d'avant : le « modèle 51 » (51式), produit en masse et envoyé au front de Corée [D7a, D7b]. Le « modèle 67 », le plus connu, date de 1967 : ses chiffres ne valent pas pour nous, même si des pages le disent « utilisé en Corée ».
 - **Forme.** Longueur : environ 25 cm [D7a]. Tête de tôle mince, manche de bois creux, capuchon de métal au bout, aucune inscription : c'est un exemplaire chinois de vers 1950, au musée australien de la guerre [D7c]. Diamètres et longueur de la tête : non trouvés, ceux du jeu sont estimés (prop.).
@@ -341,12 +341,15 @@ Rien n'a été fabriqué dans le quartier depuis les bombes. Voici qui y a touch
 | Atouts | livrés au panier | `HISTOIRE.md` : un remède, une sangle, des outils | flacon de verre, sangle de toile, outils de fer forgé (prop.) |
 | Grenade | livrée au panier | prise en 1959 dans les caisses de l'armée | grenade à manche de bois (§ 4, « Les armes ») : manche patiné, tête repeinte et rouillée par endroits, cordon refait en chanvre (prop.) |
 | Mine | livrée au panier | semée par les soldats autour de leurs réserves, aux étages ; reprise par un sonneur | boîte ronde de tôle kaki, anse de corde, plateau repeint en rouge pour la retrouver (prop.) |
+| Cocktail molotov | livré au panier | fait en face avec ce que le quartier a laissé | bouteille de verre sans marque, pétrole des estagnons, mèche de toile grise, pas orange (prop.) |
+| Kit de barbelés | où le joueur le pose | le fil du poste du quai, repris | vieux fil enroulé sur du bambou frais (prop.) |
+| Grappin du boss | à son bras | pris à une jonque ; il traînait la caisse de ses braises avec | quatre crocs de fer rouillé, une chaîne (prop.) |
 | Tourelle, « la vigie » | en kit, où le joueur la pose | `HISTOIRE.md` : elle monte la garde à côté du sonneur | bambou neuf, machines de 1959, une braise (« L'atome ») |
 | L'orange | sa liste : `HISTOIRE.md`, règle 6 | une seule couleur pour tout ce qui compte | le minium, la peinture antirouille orange des fers du quai (grue, bornes, garde-corps), dont il restait des pots au magasin (prop.) |
 
 ### L'atome : les braises et la vigie
 
-Choix du porteur, 2026-12-26 : « L'atome, je veux garder la vibe énergie et guerre nucléaire ». Invention du jeu (prop.) sauf mention contraire.
+Invention du jeu (prop.) sauf mention contraire.
 
 **La braise.** Une pile atomique : une matière qui reste chaude toute seule, enfermée dans le plomb, et de quoi tirer de cette chaleur un peu de courant. Le nom vient du geste d'ici : on gardait une braise sous la cendre pour rallumer le feu du matin `°`.
 
@@ -358,7 +361,7 @@ Choix du porteur, 2026-12-26 : « L'atome, je veux garder la vibe énergie et gu
 - **Quarante ans après.** Tiède, affaiblie, mais vivante. Personne ne sait en faire ni en recharger une, et l'ouvrir tue. L'armée a emporté celles de son poste ; les petites sont restées scellées aux murs, et depuis la pièce murée personne n'en a plus ouvert. Ceux d'en face ont quelques grosses.
 - **Ce qu'elle fait.** Tourner une petite machine, bouger une aiguille, éclairer à peine une salle, faire marcher une radio et ses haut-parleurs, ou leur émetteur. Ni chauffer une pièce, ni penser, ni exploser.
 
-**Ce que les braises font encore marcher.** Accord du porteur le 2026-12-26 (« Oui, tout ») ; les places et ce que chacun raconte sont dans `HISTOIRE.md`, « Les objets de l'atome ». Tout est prop.
+**Ce que les braises font encore marcher.** Les places et ce que chacun raconte sont dans `HISTOIRE.md`, « Les objets de l'atome ». Tout est prop.
 
 | Objet | Forme et matière | Temps |
 |---|---|---|
@@ -374,7 +377,7 @@ Choix du porteur, 2026-12-26 : « L'atome, je veux garder la vibe énergie et gu
 | Consignes d'alerte | dessins peints sur bois, sans un mot, de la famille des affiches de consignes déjà faites : un ciel, une cloche, des gens qui courent vers un abri | pendant |
 | Pièce murée | porte et fenêtre bouchées de brique de récupération, en plusieurs épaisseurs ; une lampe barrée peinte au goudron. Ni bol, ni encens, ni trèfle, ni lueur | après |
 
-**La vigie (la tourelle).** Une machine bricolée : la charpente est faite en face, en bambou ; ce qui compte, calcule, tourne et donne l'énergie est récupéré du monde d'avant (porteur, 2026-12-27).
+**La vigie (la tourelle).** Une machine bricolée : la charpente est faite en face, en bambou ; ce qui compte, calcule, tourne et donne l'énergie est récupéré du monde d'avant.
 
 | Partie | Forme et matière | De quel temps |
 |---|---|---|
@@ -389,7 +392,7 @@ Choix du porteur, 2026-12-26 : « L'atome, je veux garder la vibe énergie et gu
 
 - **Cotes de départ** (prop., à ajuster en jouant) : 1,50 m de haut, pieds dans un cercle de 1 m ; bouche du canon à 1,25 m du sol, à hauteur de buste ; la tête fait un tour entier et s'incline de 40 degrés vers le haut comme vers le bas.
 - **Comment elle vise.** Elle compte la radiation, elle ne voit ni n'entend. Les goules la portent en elles depuis la vase ; le sonneur, qui boit l'eau de pluie, non. La vase au sol, les corps tombés et sa propre braise comptent toujours pareil : elle ne suit que ce qui change, donc ce qui bouge. Une barricade est à claire-voie, les rayons et les balles y passent ; la brique, la terre et les tas du décor les arrêtent.
-- **Pourquoi deux au plus.** Chaque vigie prend une grosse braise, celles des lampes sont trop faibles ; en face, on n'en risque que deux à la fois. Détruite, elle laisse sa braise intacte : elle repart en face et revient dans un autre kit. Cela ne se montre pas.
+- **Pourquoi de plus en plus chère.** Chaque vigie prend une grosse braise, et il en reste peu en face. Détruite, elle laisse la sienne intacte.
 - **Détruite** : les jambes cassées, la sphère crevée, l'arme tordue ; la braise scellée. Ni explosion, ni fumée verte, ni lueur.
 
 **Ce que l'atome n'autorise pas.** Une arme à rayons ; un écran ; une voix de machine ; une machine qui pense ; une flaque ou un fût qui fuit, une fumée, un objet qui luit sans être une lampe ; une lumière verte, bleue ou orange, ou qui clignote ; une cinquième lampe ; une enseigne éclairée ; une braise dans un logement ou une boutique, sauf celle de la pièce murée, qu'on y a apportée, et celle du sonneur à l'auberge ; une autre machine en marche que celles du tableau et la vigie. La musique du porteur est des années 60, un peu après l'arrêt du quartier (vers 1959) : écart connu, sans date dans le jeu. Les armes à feu restent celles du § 4.
@@ -481,8 +484,7 @@ Toutes réversibles : chacune tient en une ligne de ce fichier.
 1. **L'année des bombes** : vers 1959, après deux ans de guerre ; l'histoire du jeu quitte la vraie en 1957. Le porteur a dit « les années 50 » ; il fallait une année au plus tard pour trier les objets, et le fusil d'assaut demande 1956 au plus tôt.
 2. **Ni emblème, ni portrait, ni slogan réel**, pas même ceux qui seraient exacts pour l'époque : par respect du lieu, et parce que le jeu ne raconte pas un régime.
 3. **Les inscriptions** : des mots de métier en caractères traditionnels ; aucune lettre latine.
-4. **Le fusil d'assaut est gardé** comme arme de l'armée, tout neuf le jour des bombes, jamais chez un habitant.
-5. **Ce qu'était chaque lieu** (§ 2) : ateliers du cuivre, maison de thé, auberge de bateliers, entrepôt de négociant.
+4. **Ce qu'était chaque lieu** (§ 2) : ateliers du cuivre, maison de thé, auberge de bateliers, entrepôt de négociant.
 
 ## Sources
 

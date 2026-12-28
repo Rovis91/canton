@@ -1,7 +1,6 @@
 // Ce qu'on entend d'une partie : `creerSuivi` lit son état à chaque image et en tire tous les bruits ; la partie n'en sait rien.
 // Le jeu passe par `brancher.ts`.
 import { CHUTE as MORT } from '../jeu/mort.ts'
-import type { Feu } from '../objets/feux.ts'
 import type { NomArme } from '../partie/arme.ts'
 import { distanceAuRayon, endroit, type Decor, type Pave, type Volume } from '../partie/decor.ts'
 import type { EtatEnnemi } from '../partie/ennemis.ts'
@@ -193,25 +192,21 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
       if (gagnee) moteur.jouer('victoire', { dans: SILENCE })
       else if (etat.evenements.some((e) => e.type === 'prime')) panierEnBas = etat.pas + DESCENTE / PAS
       for (const e of etat.evenements) {
-        // Entre dans la partie avec sa règle : le chiffon prend dans la main, le geste, puis le verre et l'essence.
-        const grappin = e as { type: string; etape?: string; ennemi: number; point: [number, number, number] }
-        if (grappin.type === 'grappin') {
+        if (e.type === 'cocktail') {
+          // Le chiffon prend dans la main, le geste, puis le verre et l'essence.
+          if (e.etape === 'allume') moteur.jouer('bidon-meche', { vitesse: 2.5, plus: -6 }) // une allumette
+          else if (e.etape === 'lance') moteur.jouer('geste', { vitesse: 1.2 })
+          else moteur.jouer('cocktail-brise', depuis(e.point[0], e.point[1] - 1, e.point[2]))
+        } else if (e.type === 'grappin') {
           // Les bruits du filet et du plomb, en plus lourd ; rompue, la chaîne claque et retombe vite.
-          const la = depuis(grappin.point[0], grappin.point[1] - 1, grappin.point[2])
-          if (grappin.etape === 'lance') {
-            balancements.get(grappin.ennemi)?.arreter()
+          const la = depuis(e.point[0], e.point[1] - 1, e.point[2])
+          if (e.etape === 'lance') {
+            balancements.get(e.ennemi)?.arreter()
             moteur.jouer('filet-lance', { ...la, vitesse: 0.8, plus: 2 })
-          } else if (grappin.etape === 'prise') moteur.jouer('plomb-coup', { plus: 4 })
-          else if (grappin.etape === 'rompu') moteur.jouer('plomb-tombe', { vitesse: 1.4 })
-          else if (grappin.etape === 'retombe') moteur.jouer('filet-tombe', { ...la, vitesse: 0.7, plus: 3 })
-        }
-        const cocktail = e as { type: string; etape?: string; point: [number, number, number] }
-        if (cocktail.type === 'cocktail') {
-          const [cx, cy, cz] = cocktail.point
-          if (cocktail.etape === 'allume') moteur.jouer('bidon-meche', { vitesse: 2.5, plus: -6 }) // une allumette
-          else if (cocktail.etape === 'lance') moteur.jouer('geste', { vitesse: 1.2 })
-          else moteur.jouer('cocktail-brise', depuis(cx, cy, cz))
-        } else if (cocktail.type === 'brulure' && !meurt) moteur.jouer('joueur-touche', { plus: -4 })
+          } else if (e.etape === 'prise') moteur.jouer('plomb-coup', { plus: 4 })
+          else if (e.etape === 'rompu') moteur.jouer('plomb-tombe', { vitesse: 1.4 })
+          else if (e.etape === 'retombe') moteur.jouer('filet-tombe', { ...la, vitesse: 0.7, plus: 3 })
+        } else if (e.type === 'brulure' && !meurt) moteur.jouer('joueur-touche', { plus: -4 })
         // Gagné : ni nappe ni panier, il n'y a plus de calme à annoncer.
         if (gagnee && e.type === 'prime') continue
         // Le palan : le panier remonte dès que la commande est payée, ou au plus tard quand la vague commence, et la rapporte quand elle finit.
@@ -322,7 +317,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         }
 
       // Eux aussi se taisent dans le silence de la victoire.
-      const brulent = etat.victoire ? [] : (etat as { feux?: Feu[] }).feux ?? []
+      const brulent = etat.victoire ? [] : etat.feux
       for (const [id, voix] of feux)
         if (!brulent.some((f) => f.id === id)) {
           voix?.arreter()
@@ -336,7 +331,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
       }
 
       // Tant qu'il tire, sa chaîne cliquette, du côté du boss.
-      const tenu = (etat as { grappin?: { etape: string; de: [number, number, number] } | null }).grappin
+      const tenu = etat.grappin
       if (tenu?.etape === 'tient' && !etat.finie && !etat.victoire) {
         const la = depuis(tenu.de[0], tenu.de[1] - 1, tenu.de[2])
         if (!traction || (etat.pas - traction.au) * PAS >= CLIQUETIS) traction = { voix: moteur.jouer('panier-monte', { ...la, plus: 8, vitesse: 0.9 }), au: etat.pas }
@@ -371,7 +366,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         else if (nouveau && !reprise) crier('alerte')
         else if (etat.pas >= suivi.souffle && !ennemi.signal && loin < SOUFFLE_AU_PLUS) crier('repos')
         // Le filet se balance : ses plombs tintent avant le lancer, même dans le dos. La chaîne du boss de même, plus forte ; pas plus grave, elle culminerait après le lancer.
-        const geste = ennemi.geste as string | null | undefined
+        const { geste } = ennemi
         if ((geste === 'balance' || geste === 'grappin') && (nouveau || suivi.avant.geste !== geste)) balancements.set(ennemi.id, moteur.jouer('filet-balance', geste === 'grappin' ? { ...la, plus: 4 } : la))
         balancements.get(ennemi.id)?.placer(la.position, la.endroit, la.degage)
         if (ennemi.vie < suivi.avant.vie) moteur.jouer(frappes.has(ennemi.id) ? 'mailloche-goule' : 'goule-touchee', lecture)

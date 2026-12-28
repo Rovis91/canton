@@ -249,7 +249,7 @@ test('le grappin du boss : la chaîne prévient, le crochet part, accroche, cliq
   const lui = (geste: string | null, etape?: string, tient = false) => ({
     ennemis: [goule(0, { type: 'boss', geste } as unknown as Partial<EtatEnnemi>)],
     grappin: tient ? { etape: 'tient', de: [2, 1.4, 0], bout: [0, 1, 0], reste: 1 } : null,
-    evenements: etape ? [{ type: 'grappin', etape, ennemi: 0, point: [2, 1, 0] } as unknown as Evenement] : [],
+    evenements: etape ? [{ type: 'grappin', etape, ennemi: 0, point: [2, 1, 0] } as Evenement] : [],
   }) as unknown as Partial<Etat>
   partie.pas(lui('grappin', 'balance'))
   partie.pas(lui('grappin'))
@@ -356,15 +356,15 @@ test('le cocktail : le chiffon prend, il part, se brise là où il tombe ; chaqu
   expect(notes.map((n) => n.nom)).toEqual(expect.arrayContaining(['bidon-meche', 'geste']))
   expect(joues('fond-feu')).toEqual([])
   pas([feu(1, 4)], 'brise')
-  expect(joues('cocktail-brise')).toMatchObject([{ position: { x: x + 4, z } }])
+  expect(joues('cocktail-brise')).toMatchObject([{ position: { x: x + 4, y: expect.closeTo(pieds), z } }])
   pas([feu(1, 4), feu(2, -3)])
   pas([feu(1, 4), feu(2, -3)])
   expect(joues('fond-feu')).toMatchObject([{ boucle: true, position: { x: x + 4 } }, { boucle: true, position: { x: x - 3 } }])
   pas([feu(2, -3)])
   expect(joues('fond-feu').map((n) => n.arretee)).toEqual([true, undefined])
-  suivi.pas({ ...partie.etat, feux: [feu(2, -3)], victoire: true } as unknown as Etat, decor, 0)
+  suivi.pas({ ...partie.etat, feux: [feu(2, -3)], victoire: true }, decor, 0)
   expect(joues('fond-feu').map((n) => n.arretee), 'le silence de la victoire').toEqual([true, true])
-  suivi.pas({ ...partie.etat, evenements: [{ type: 'brulure', feu: 2, point: [x, pieds, z], degats: 5 }] } as unknown as Etat, decor, 0)
+  suivi.pas({ ...partie.etat, evenements: [{ type: 'brulure', feu: 2, point: [x, pieds, z], degats: 5 }] }, decor, 0)
   expect(joues('joueur-touche')).toHaveLength(1)
   partie.liberer()
 })

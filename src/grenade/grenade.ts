@@ -1,4 +1,5 @@
 // Les grenades à manche (docs/EPOQUE.md, « La grenade, en détail ») : lancées de la main, elles volent, rebondissent, roulent et explosent.
+// Et les cocktails : lancés du même geste, ils se brisent au premier choc et laissent un feu au sol (`FEU`, tenu par la partie).
 // Logique de la partie, sans affichage (docs/DECISIONS.md, « Architecture »). Elles ont leur propre monde Rapier, fait des mêmes pavés et volumes que celui du
 // joueur : il n'avance que lorsqu'une grenade est dehors, et la partie sans grenade reste au bit près la même.
 // API : types 0.21.0 et https://rapier.rs/docs/user_guides/javascript/rigid_bodies (corps dynamiques).
@@ -26,6 +27,10 @@ export const GRENADE = {
   /** Mètres. L'axe long est y, la tête vers +y, l'origine au milieu de la longueur. */
   longueur: 0.25,
 }
+/** Le cocktail, une bouteille : sa longueur, son rayon (m). Il se lance comme la grenade ; sans avoir rien heurté, il se brise au bout de `auPlus` secondes. */
+export const COCKTAIL = { longueur: 0.28, rayon: 0.035, auPlus: 8 }
+/** Le feu qu'il laisse, valeurs de sensation : son rayon (m), sa durée et le temps entre deux brûlures (s), ce que chacune retire, et la part qu'en prend le joueur. */
+export const FEU = { rayon: 2.5, duree: 7, tic: 0.5, degats: 15, auLanceur: 0.4 }
 const TETE = { longueur: 0.1, rayon: 0.025 }
 const MANCHE = { longueur: GRENADE.longueur - TETE.longueur, rayon: 0.015 }
 /** La main au lâcher, vue de l'œil : à droite, vers le bas, devant (m). */
@@ -69,9 +74,22 @@ export type EvenementGrenade =
       souffle(cible: Triplet): number
     }
 
+/** `cocktail` : son `id`, le même de la main au feu qu'il laisse ; jamais celui d'une grenade. */
+export type EvenementCocktail = {
+  type: 'cocktail'
+  /** Le chiffon s'allume, le geste commence ; il quitte la main ; il se brise. */
+  etape: 'allume' | 'lance' | 'brise'
+  cocktail: number
+  point: Triplet
+  /** Brisé seulement : la hauteur du sol sous lui, où le feu prend ; null, il n'y en a pas. */
+  sol?: number | null
+}
+
 export interface PasDesGrenades {
   /** Le joueur en lance une. Sans effet pendant le geste d'une autre. */
   lancer: boolean
+  /** Un cocktail, de même ; une grenade demandée au même pas passe avant. */
+  cocktail?: boolean
   yeux: Triplet
   lacet: number
   tangage: number
@@ -85,9 +103,9 @@ export interface PasDesGrenades {
 export interface Grenades {
   /** Une barricade que le joueur vient de poser : elle arrête la grenade tant que `debout` le dit de son nom. */
   ajouter(nom: string, volume: Volume): void
-  avancer(pas: PasDesGrenades): EvenementGrenade[]
-  /** Les grenades qui ont quitté la main. */
-  etat(): EtatGrenade[]
+  avancer(pas: PasDesGrenades): (EvenementGrenade | EvenementCocktail)[]
+  /** Les grenades, ou les cocktails, qui ont quitté la main. */
+  etat(sorte?: 'cocktail'): EtatGrenade[]
   liberer(): void
 }
 
@@ -129,9 +147,11 @@ export async function creerGrenades(decor: Decor): Promise<Grenades> {
   monde.step()
 
   const corpsDesEnnemis = new Map<number, RAPIER.RigidBody>()
-  const enVol: { id: number; corps: RAPIER.RigidBody; /** Pas avant l'explosion, celui du lâcher compris. */ reste: number; vitesse: RAPIER.Vector; muette: number }[] = []
+  const enVol: { id: number; cocktail: boolean; corps: RAPIER.RigidBody; /** Pas avant l'explosion, celui du lâcher compris. */ reste: number; vitesse: RAPIER.Vector; muette: number }[] = []
   /** Pas qu'il reste au geste en cours ; 0 : aucun. */
   let geste = 0
+  /** Ce que le geste en cours lance. */
+  let unCocktail = false
   let suivante = 0
 
   function suivreLesEnnemis(ennemis: PasDesGrenades['ennemis']) {
@@ -177,9 +197,12 @@ export async function creerGrenades(decor: Decor): Promise<Grenades> {
     )
     const piece = ({ longueur, rayon }: typeof TETE, y: number, densite: number) =>
       monde.createCollider(RAPIER.ColliderDesc.cylinder(longueur / 2, rayon).setTranslation(0, y, 0).setDensity(densite).setRestitution(0.35).setFriction(1.2).setCollisionGroups(MOBILE), corps)
-    piece(TETE, MANCHE.longueur / 2, 2500)
-    piece(MANCHE, -TETE.longueur / 2, 700)
-    enVol.push({ id: suivante, corps, reste: PAS_DE_DELAI - PAS_DE_GESTE + 1, vitesse: corps.linvel(), muette: 0 })
+    if (unCocktail) piece(COCKTAIL, 0, 1000)
+    else {
+      piece(TETE, MANCHE.longueur / 2, 2500)
+      piece(MANCHE, -TETE.longueur / 2, 700)
+    }
+    enVol.push({ id: suivante, cocktail: unCocktail, corps, reste: unCocktail ? enPas(COCKTAIL.auPlus) : PAS_DE_DELAI - PAS_DE_GESTE + 1, vitesse: corps.linvel(), muette: 0 })
     return suivante++
   }
 
@@ -204,18 +227,28 @@ export async function creerGrenades(decor: Decor): Promise<Grenades> {
     }
   }
 
+  /** Le sol sous ce point, où le liquide coule en brûlant. */
+  function briser(cocktail: number, { x, y, z }: RAPIER.Vector): EvenementCocktail {
+    const chute = monde.castRay(new RAPIER.Ray({ x, y, z }, { x: 0, y: -1, z: 0 }), 30, true, undefined, VOIT_SOLIDE)
+    return { type: 'cocktail', etape: 'brise', cocktail, point: [x, y, z], sol: chute ? y - chute.timeOfImpact : null }
+  }
+
   return {
     ajouter: (nom, v) => void volumes.push(volume(nom, v)),
     avancer(pas) {
-      const evenements: EvenementGrenade[] = []
-      if (pas.lancer && geste === 0) {
+      const evenements: (EvenementGrenade | EvenementCocktail)[] = []
+      if ((pas.lancer || pas.cocktail) && geste === 0) {
         geste = PAS_DE_GESTE + 1
-        evenements.push({ type: 'cordon', grenade: suivante })
+        unCocktail = !pas.lancer
+        evenements.push(unCocktail ? { type: 'cocktail', etape: 'allume', cocktail: suivante, point: pas.yeux } : { type: 'cordon', grenade: suivante })
       }
       if (geste === 0 && enVol.length === 0) return evenements
       for (const { nom, solide } of volumes) if (solide.isEnabled() !== pas.debout(nom)) solide.setEnabled(pas.debout(nom))
       suivreLesEnnemis(pas.ennemis)
-      if (geste > 0 && --geste === 0) evenements.push({ type: 'lancer', grenade: lacher(pas) })
+      if (geste > 0 && --geste === 0) {
+        const id = lacher(pas)
+        evenements.push(unCocktail ? { type: 'cocktail', etape: 'lance', cocktail: id, point: pas.yeux } : { type: 'lancer', grenade: id })
+      }
       monde.step()
 
       for (const g of [...enVol]) {
@@ -225,13 +258,16 @@ export async function creerGrenades(decor: Decor): Promise<Grenades> {
         g.vitesse = v
         g.muette--
         const point: Triplet = [p.x, p.y, p.z]
-        if (choc > CHOC && g.muette <= 0) {
+        if (choc > CHOC && !g.cocktail && g.muette <= 0) {
           g.muette = PAS_ENTRE_CHOCS
           evenements.push({ type: 'rebond', grenade: g.id, point, force: Math.min(1, choc / CHOC_FORT) })
         }
         if (p.y < fond) {
           // Le plan ne dessine que dix mètres du canal : au nord, il va jusqu'à l'autre rive.
           if (eaux.some(({ centre, taille }) => p.z < centre[2] + taille[2] / 2)) evenements.push({ type: 'plouf', grenade: g.id, point })
+        } else if (g.cocktail) {
+          if (choc <= CHOC && --g.reste > 0) continue
+          evenements.push(briser(g.id, p))
         } else if (--g.reste <= 0) evenements.push(exploser(g.id, p))
         else continue
         monde.removeRigidBody(g.corps)
@@ -239,8 +275,8 @@ export async function creerGrenades(decor: Decor): Promise<Grenades> {
       }
       return evenements
     },
-    etat: () =>
-      enVol.map(({ id, corps }) => {
+    etat: (sorte) =>
+      enVol.filter((g) => g.cocktail === (sorte === 'cocktail')).map(({ id, corps }) => {
         const [p, r] = [corps.translation(), corps.rotation()]
         return { id, position: [p.x, p.y, p.z], rotation: [r.x, r.y, r.z, r.w] }
       }),

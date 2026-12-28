@@ -18,9 +18,10 @@ import type { Vue } from './touches.ts'
  * - `gong` : le portique et son disque (`decor.gong`) ;
  * - `grenades` : celles qui ont quitté la main (`etat.grenades`) ;
  * - `filets` : ceux des pêcheurs, en l'air (`etat.filets`) ;
+ * - `grappin` : celui du boss, sa chaîne et son crochet (`etat.grappin`) ;
  * - `mailloche` : ce qu'on tient pendant un coup au corps à corps (événement `corpsACorps`).
  */
-export const PARTS = ['blocs', 'lumiere', 'cassables', 'barricades', 'tourelles', 'mines', 'barbeles', 'caisses', 'bidons', 'boites', 'marques', 'arme', 'ennemis', 'gong', 'grenades', 'filets', 'mailloche'] as const
+export const PARTS = ['blocs', 'lumiere', 'cassables', 'barricades', 'tourelles', 'mines', 'barbeles', 'caisses', 'bidons', 'boites', 'marques', 'arme', 'ennemis', 'gong', 'grenades', 'cocktails', 'feux', 'filets', 'grappin', 'mailloche'] as const
 export type Part = (typeof PARTS)[number]
 
 /** Ce que le jeu prête à chaque module, une fois, au chargement. La caméra est dans la scène : une arme peut s'y accrocher. */

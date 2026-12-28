@@ -39,6 +39,7 @@ test('les flèches s’arrêtent au premier et au dernier article ; les refus se
   expect(refus('cuirEpais', 'tropCher', { ...liste, reste: 100 })).toBe(`Cuir épais : il manque ${nombre(difficultes.B.prix.cuirEpais - 100)}`)
   expect((['plein', 'inscrit', 'commande'] as const).map((raison) => refus('grenades', raison, liste))).toEqual(Array(3).fill('Grenades : 4 au plus sur toi'))
   expect(refus('kitTourelle', 'tropTot', liste)).toBe('Kit de tourelle : à partir de la vague 10')
+  expect(refus('cocktails', 'plein', liste)).toBe('Cocktails molotov : 4 au plus sur toi')
   partie.liberer()
 })
 
@@ -48,7 +49,7 @@ test('la commande se lit en quatre sections, chaque article dans la sienne', () 
     if (SECTIONS[nom]) sections.push([SECTIONS[nom].nom])
     sections.at(-1)!.push(nom)
   }
-  expect(sections).toEqual([['Armes', 'chasse', 'assaut', 'munitions', 'grenades'], ['Soins', 'soins', 'armure'], ['Atouts', 'mainsSures', 'cuirEpais', 'bricoleur'], ['À construire', 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele']])
+  expect(sections).toEqual([['Armes', 'chasse', 'assaut', 'munitions', 'grenades', 'cocktails'], ['Soins', 'soins', 'armure'], ['Atouts', 'mainsSures', 'cuirEpais', 'bricoleur'], ['À construire', 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele']])
 })
 
 test('chaque article du panier a son nom, son effet et son nom chinois', () => {

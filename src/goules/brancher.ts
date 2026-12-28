@@ -12,6 +12,7 @@ import { garnir } from '../partie/caisses.ts'
 import { distanceAuRayon, distanceAuVolume, type Pave, type Volume } from '../partie/decor.ts'
 import { PAS_SIGNAL, TYPES, type TypeEnnemi } from '../partie/ennemis.ts'
 import { FILET } from '../partie/filet.ts'
+import { GRAPPIN } from '../partie/grappin.ts'
 import { MAX_ENNEMIS } from '../partie/navigation.ts'
 import type { Etat, Evenement } from '../partie/partie.ts'
 import { PAS, enPas } from '../partie/pas.ts'
@@ -120,11 +121,8 @@ const [CORDE, BORD] = ([['coton', 'charbon'], ['coton', 'ciment']] as const).map
 const [RAMASSE, POIGNEE] = [0.6, 0.3]
 /** Jusqu'où (m) un filet au sol peut buter sur le décor : son rayon, et un peu de chemin avant de regarder de nouveau. */
 const AUTOUR_DU_FILET = 3.5
-/** Le grappin du boss (#89), tel que la partie le dira ; `src/partie/grappin.ts` donnera son type, la durée de son balancement (s) et la vitesse du crochet (m/s). */
-interface Grappin { etape: 'vol' | 'tient'; bout: Triplet }
 /** Le joueur mort pendant qu'il le tient, la partie s'arrête sans le dire : il lâche. */
-const grappinDe = (etat: Etat) => (etat.finie ? null : ((etat as { grappin?: Grappin | null }).grappin ?? null))
-const [BALANCE_GRAPPIN, VITESSE_GRAPPIN] = [1, 22]
+const grappinDe = ({ finie, grappin }: Etat) => (finie ? null : grappin)
 /** Rouillée : grise, elle se perdait sur le pavé. */
 const FER: [number, number] = [Object.keys(style.textures.couches).indexOf('rouille'), Object.keys(style.palette).indexOf('rouille')]
 /** Le crochet tourne au bout de tant de chaîne, à cet écart du corps (m) ; rompue, elle lui revient en tant de secondes. */
@@ -722,13 +720,13 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
       crochet.set(...la.bout)
       if (la.etape === 'vol') {
         vecteur.subVectors(crochet, main)
-        crochet.sub(vecteur.clampLength(0, (1 - part) * VITESSE_GRAPPIN * PAS))
+        crochet.sub(vecteur.clampLength(0, (1 - part) * GRAPPIN.vitesse * PAS))
         mou = 0.25
       } else crochet.add(vecteur.set(avant.joueur.x - etat.joueur.x, avant.joueur.pieds - etat.joueur.pieds, avant.joueur.z - etat.joueur.z).multiplyScalar(1 - part))
       revient = REVIENT
     } else if (lui.geste.nom === 'balance') {
       // De plus en plus vite ; le joueur mort, il n'est jamais lancé et garde son allure.
-      const depuis = Math.min(lui.geste.depuis, BALANCE_GRAPPIN)
+      const depuis = Math.min(lui.geste.depuis, GRAPPIN.balance)
       const angle = 2 * Math.PI * ((1 + depuis) * depuis + (1 + 2 * depuis) * (lui.geste.depuis - depuis))
       const [sin, cos] = [Math.sin(lui.cap), Math.cos(lui.cap)]
       crochet.set(sin * Math.sin(angle) * TOURNOIE - cos * ECARTE, -Math.cos(angle) * TOURNOIE, cos * Math.sin(angle) * TOURNOIE + sin * ECARTE).add(main)
@@ -758,7 +756,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   }
 
   return {
-    remplace: ['ennemis', 'filets', 'grappin' as 'filets'], // `grappin` entre dans PARTS avec sa règle
+    remplace: ['ennemis', 'filets', 'grappin'],
 
     image({ avant, etat, part, ecoule }: ImageDuJeu) {
       images++
@@ -798,10 +796,10 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
           // Le boss lance son grappin comme le pêcheur son filet, puis tire sur la chaîne.
           const leBoss = corps.type === 'boss'
           const lance = leBoss && grappinDe(etat) !== null
-          const sien = !leBoss ? (ennemi.geste ?? null) : lance ? 'reprise' : (ennemi.geste as string | null) === 'grappin' ? 'balance' : null
+          const sien = lance ? 'reprise' : ennemi.geste === 'grappin' ? 'balance' : (ennemi.geste ?? null)
           const tire = lance || auSol.get(ennemi.id)?.tient ? PRIS.tient : cadence === 1 ? 1 : PRIS.libre
           corps.geste = nom === sien ? { nom, depuis: depuis + tire * ecoule, cadence: tire } : { nom: sien, depuis: 0, cadence: 1 }
-          const auSien = corps.geste.nom && auFilet(corps.geste.nom, corps.geste.depuis, leBoss ? BALANCE_GRAPPIN : FILET.balance)
+          const auSien = corps.geste.nom && auFilet(corps.geste.nom, corps.geste.depuis, leBoss ? GRAPPIN.balance : FILET.balance)
           if (!leBoss) porter(corps, auSien ? auSien.filet : 'epaule')
           // Au contact, il frappe avant de reprendre sa corde.
           const frappe = corps.haut.nom === 'frappe' && !corps.haut.actions.get(corps.haut.clip)!.paused

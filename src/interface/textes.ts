@@ -18,6 +18,7 @@ export const NOMS: Record<NomArme | Article, string> = {
   kitMine: 'Mine',
   kitBarbele: 'Barbelés',
   grenades: 'Grenades',
+  cocktails: 'Cocktails molotov',
 }
 export const EFFETS: Record<Article, string> = {
   chasse: 'arrive chargé',
@@ -34,9 +35,10 @@ export const EFFETS: Record<Article, string> = {
   kitMine: 'saute sous les goules',
   kitBarbele: 'freinent les goules',
   grenades: 'par deux, quatre au plus',
+  cocktails: 'par deux',
 }
 // shortcut: la mine se dit « dìléi » et les barbelés « tiěsīwǎng », absents de la police : à remettre quand elle est reprise (docs/ASSETS.md).
-export const PRODUITS: Record<Article, string> = { chasse: '獵槍', assaut: '突擊步槍', munitions: '彈藥', soins: '傷藥', armure: '護甲', mainsSures: '穩手', cuirEpais: '厚皮', bricoleur: '巧匠', kit: '路障木料', kitMur: '牆料', kitTourelle: '砲塔', kitMine: '置彈', kitBarbele: '設障', grenades: '手榴彈' }
+export const PRODUITS: Record<Article, string> = { chasse: '獵槍', assaut: '突擊步槍', munitions: '彈藥', soins: '傷藥', armure: '護甲', mainsSures: '穩手', cuirEpais: '厚皮', bricoleur: '巧匠', kit: '路障木料', kitMur: '牆料', kitTourelle: '砲塔', kitMine: '置彈', kitBarbele: '設障', grenades: '手榴彈', cocktails: '手投彈' }
 
 /** Les sections de la commande : chacune commence à cet article, dans l'ordre de `ARTICLES.panier`. */
 export const SECTIONS: Partial<Record<Article, { nom: string; chinois: string }>> = { chasse: { nom: 'Armes', chinois: '槍' }, soins: { nom: 'Soins', chinois: '藥' }, mainsSures: { nom: 'Atouts', chinois: '巧' }, kit: { nom: 'À construire', chinois: '障' } }
@@ -52,7 +54,7 @@ export const TOUCHES = [
   ['R', 'recharger', '裝彈'],
   ['1 2 3, molette', 'changer d’arme', '換槍'],
   ['F', 'frapper', '揮槌'],
-  ['G', 'lancer une grenade', '投彈'],
+  ['G, H', 'lancer une grenade, un cocktail', '投彈'],
   ['F, au gong', 'appeler la vague', '敲鑼'],
   ['E, à la grue', 'commander', '訂貨'],
   ['B', 'poser un kit', '設障'],
