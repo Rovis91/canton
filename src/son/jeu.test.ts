@@ -255,6 +255,7 @@ test('le grappin du boss : la chaîne prévient, le crochet part, accroche, cliq
   partie.pas(lui('grappin'))
   expect(joues('filet-balance')).toHaveLength(1)
   partie.pas(lui(null, 'lance'))
+  expect(joues('filet-balance')[0]!.arretee).toBe(true)
   partie.pas(lui(null, 'prise', true))
   for (let i = 0; i < 60 * 3; i++) partie.pas(lui(null, undefined, true))
   expect(joues('panier-monte')).toHaveLength(2)

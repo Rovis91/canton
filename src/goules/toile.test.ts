@@ -101,6 +101,11 @@ test('la chaîne va de la main au crochet, qu’elle soit courte, longue ou d’
     expect(max[axe]).toBeLessThan(loin + 0.15)
     expect(min[axe]).toBeGreaterThan(-0.15)
   }
+  for (const loin of [1, 0.12, 0.01, 0]) {
+    tendre(new THREE.Vector3(), new THREE.Vector3(0, 0, loin), 0.4)
+    const { min, max } = new THREE.Box3().setFromBufferAttribute(place)
+    expect(Math.max(max.length(), min.length()), `crochet à ${loin} m`).toBeLessThan(1.3)
+  }
 })
 
 test('ce qui porte un point : le dessus le plus proche sous lui, une rampe comprise', () => {

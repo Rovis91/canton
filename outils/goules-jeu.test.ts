@@ -953,9 +953,9 @@ test('Le boss fait tourner son crochet, le lance, tire dessus, et la chaîne rom
     return Math.max(...Array.from({ length: place.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(place, i).length()))
   }
   e.geste = 'grappin'
-  const avant = main()
+  const attente = main()
   images(30, [e])
-  expect(main().distanceTo(avant)).toBeGreaterThan(0.1)
+  expect(main().distanceTo(attente)).toBeGreaterThan(0.1)
   expect(loin()).toBeLessThan(1)
   images(30, [e])
   e.geste = null
@@ -963,10 +963,16 @@ test('Le boss fait tourner son crochet, le lance, tire dessus, et la chaîne rom
   images(60, [e])
   expect(Math.abs(loin() - main().distanceTo(new THREE.Vector3(0, 1, 6)))).toBeLessThan(0.15)
   grappin = null
-  images(12, [e])
-  expect(loin()).toBeLessThan(5)
-  images(30, [e])
-  expect(enVue()).toHaveLength(0)
+  for (let i = 0, avant = loin(); enVue().length; i++) {
+    image([e])
+    if (!enVue().length) break
+    expect(loin()).toBeLessThan(avant + 0.3)
+    avant = loin()
+    expect(i).toBeLessThan(40)
+  }
+  // Ses bras reviennent à l'attente, comme ceux de celui qui n'a rien lancé.
+  images(60, [e])
+  expect(Math.abs(main().y - attente.y)).toBeLessThan(0.15)
   grappin = { etape: 'tient', de: [0, 1.4, 0], bout: [0, 1, 6], reste: 1 }
   image([e])
   image([], [{ type: 'mort', ennemi: 1, sorte: 'boss', cause: 'balle', zone: 'buste', point: [0, 0, 0], direction: [0, 0, -1] }])

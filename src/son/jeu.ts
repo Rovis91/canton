@@ -194,12 +194,14 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
       else if (etat.evenements.some((e) => e.type === 'prime')) panierEnBas = etat.pas + DESCENTE / PAS
       for (const e of etat.evenements) {
         // Entre dans la partie avec sa règle : le chiffon prend dans la main, le geste, puis le verre et l'essence.
-        const grappin = e as { type: string; etape?: string; point: [number, number, number] }
+        const grappin = e as { type: string; etape?: string; ennemi: number; point: [number, number, number] }
         if (grappin.type === 'grappin') {
-          // Les bruits du filet et du plomb, plus graves : c'est la même fonte, en plus lourd.
+          // Les bruits du filet et du plomb, en plus lourd ; rompue, la chaîne claque et retombe vite.
           const la = depuis(grappin.point[0], grappin.point[1] - 1, grappin.point[2])
-          if (grappin.etape === 'lance') moteur.jouer('filet-lance', { ...la, vitesse: 0.8, plus: 2 })
-          else if (grappin.etape === 'prise') moteur.jouer('plomb-coup', { plus: 4 })
+          if (grappin.etape === 'lance') {
+            balancements.get(grappin.ennemi)?.arreter()
+            moteur.jouer('filet-lance', { ...la, vitesse: 0.8, plus: 2 })
+          } else if (grappin.etape === 'prise') moteur.jouer('plomb-coup', { plus: 4 })
           else if (grappin.etape === 'rompu') moteur.jouer('plomb-tombe', { vitesse: 1.4 })
           else if (grappin.etape === 'retombe') moteur.jouer('filet-tombe', { ...la, vitesse: 0.7, plus: 3 })
         }
@@ -368,9 +370,9 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         if (ennemi.signal && (nouveau || !suivi.avant.signal)) crier('attaque')
         else if (nouveau && !reprise) crier('alerte')
         else if (etat.pas >= suivi.souffle && !ennemi.signal && loin < SOUFFLE_AU_PLUS) crier('repos')
-        // Le filet se balance : ses plombs tintent avant le lancer, même dans le dos. La chaîne du boss de même, plus grave.
+        // Le filet se balance : ses plombs tintent avant le lancer, même dans le dos. La chaîne du boss de même, plus forte ; pas plus grave, elle culminerait après le lancer.
         const geste = ennemi.geste as string | null | undefined
-        if ((geste === 'balance' || geste === 'grappin') && (nouveau || suivi.avant.geste !== geste)) balancements.set(ennemi.id, moteur.jouer('filet-balance', geste === 'grappin' ? { ...la, vitesse: 0.75, plus: 4 } : la))
+        if ((geste === 'balance' || geste === 'grappin') && (nouveau || suivi.avant.geste !== geste)) balancements.set(ennemi.id, moteur.jouer('filet-balance', geste === 'grappin' ? { ...la, plus: 4 } : la))
         balancements.get(ennemi.id)?.placer(la.position, la.endroit, la.degage)
         if (ennemi.vie < suivi.avant.vie) moteur.jouer(frappes.has(ennemi.id) ? 'mailloche-goule' : 'goule-touchee', lecture)
         const auMur = ennemi.passage === 'grimpe'

@@ -134,7 +134,7 @@ export function creerChaine(etoffe: Etoffe, creux: [number, number]) {
       travers.normalize()
       dresse.crossVectors(sens, travers)
       const poserEn = (i: number, le: number, t: number, d: number) => {
-        const part = Math.min(le / long, 1)
+        const part = Math.min(Math.max(le / long, 0), 1) // les pattes d'un crochet presque rentré passent derrière la main
         for (const [axe, nom] of (['x', 'y', 'z'] as const).entries()) place[3 * i + axe] = sens[nom] * le + travers[nom] * t + dresse[nom] * d
         place[3 * i + 1]! -= 4 * mou * part * (1 - part)
       }

@@ -120,10 +120,10 @@ const [CORDE, BORD] = ([['coton', 'charbon'], ['coton', 'ciment']] as const).map
 const [RAMASSE, POIGNEE] = [0.6, 0.3]
 /** Jusqu'où (m) un filet au sol peut buter sur le décor : son rayon, et un peu de chemin avant de regarder de nouveau. */
 const AUTOUR_DU_FILET = 3.5
-/** Le grappin du boss (#89), tel que la partie le dira ; `src/partie/grappin.ts` donnera son type et la durée de son balancement (s). */
+/** Le grappin du boss (#89), tel que la partie le dira ; `src/partie/grappin.ts` donnera son type, la durée de son balancement (s) et la vitesse du crochet (m/s). */
 interface Grappin { etape: 'vol' | 'tient'; bout: Triplet }
 const grappinDe = (etat: object) => (etat as { grappin?: Grappin | null }).grappin ?? null
-const BALANCE_GRAPPIN = 1
+const [BALANCE_GRAPPIN, VITESSE_GRAPPIN] = [1, 22]
 const FER: [number, number] = [Object.keys(style.textures.couches).indexOf('acier'), Object.keys(style.palette).indexOf('acier')]
 /** Le crochet tourne au bout de tant de chaîne, à cet écart du corps (m) ; rompue, elle lui revient en tant de secondes. */
 const [TOURNOIE, ECARTE, REVIENT] = [0.7, 0.2, 0.4]
@@ -708,7 +708,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   }
 
   /** La chaîne du boss : elle tourne au bout de son bras, file jusqu'au crochet, se tend sur le joueur, et lui revient. */
-  function dessinerGrappin(avant: object, etat: object, part: number, ecoule: number) {
+  function dessinerGrappin(avant: ImageDuJeu['avant'], etat: Etat, part: number, ecoule: number) {
     const la = grappinDe(etat)
     const lui = [...debout.values()].find(({ type }) => type === 'boss')
     grappin.visible = false
@@ -717,12 +717,17 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     let mou = 0
     if (la) {
       // Entre ses deux derniers pas, comme ce qui l'entoure.
-      crochet.set(...(grappinDe(avant)?.bout ?? la.bout)).lerp(vecteur.set(...la.bout), part)
-      if (la.etape === 'vol') mou = 0.25
+      crochet.set(...la.bout)
+      if (la.etape === 'vol') {
+        vecteur.subVectors(crochet, main)
+        crochet.sub(vecteur.clampLength(0, (1 - part) * VITESSE_GRAPPIN * PAS))
+        mou = 0.25
+      } else crochet.add(vecteur.set(avant.joueur.x - etat.joueur.x, avant.joueur.pieds - etat.joueur.pieds, avant.joueur.z - etat.joueur.z).multiplyScalar(1 - part))
       revient = REVIENT
     } else if (lui.geste.nom === 'balance') {
-      const { depuis } = lui.geste
-      const angle = 2 * Math.PI * (1 + depuis) * depuis // de plus en plus vite
+      // De plus en plus vite ; le joueur mort, il n'est jamais lancé et garde son allure.
+      const depuis = Math.min(lui.geste.depuis, BALANCE_GRAPPIN)
+      const angle = 2 * Math.PI * ((1 + depuis) * depuis + (1 + 2 * depuis) * (lui.geste.depuis - depuis))
       const [sin, cos] = [Math.sin(lui.cap), Math.cos(lui.cap)]
       crochet.set(sin * Math.sin(angle) * TOURNOIE - cos * ECARTE, -Math.cos(angle) * TOURNOIE, cos * Math.sin(angle) * TOURNOIE + sin * ECARTE).add(main)
       revient = 0
@@ -804,6 +809,8 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
             geste = { nom: auSien.nom, cadence: auSien.cadence * corps.geste.cadence, depuis: auSien.depuis, jambes: geste.jambes && { ...geste.jambes, cadence: geste.jambes.cadence * (recule ? -1 : 1) }, presse: true, cap: leBoss ? geste.cap : 'joueur' }
           }
         }
+        // La chaîne rompue ou retombée, il laisse là son geste, ralenti : sinon ses bras le finiraient au ralenti.
+        if (corps.type === 'boss' && !corps.geste.nom && corps.haut.nom === 'reprise') geste.presse = true
         const auMur = ennemi.passage === 'grimpe' && d ? grimper(corps.escalade, [x, y, z], [ennemi.x - a.x, ennemi.pieds - a.pieds, ennemi.z - a.z], ennemi.touche, volumes(etat)) : null
         if (!ennemi.passage) corps.escalade = escalade()
         const [versX, versZ] = corps.escalade.vers
