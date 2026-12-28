@@ -3,7 +3,7 @@
 # (le jeu les étire à la largeur de leur baie).
 # Fabrication : fabriquer_mobiles.py. L'orange ne va qu'aux bidons et au panier.
 import math
-from kit import NEUF, Objet, Rep, bruit
+from kit import NEUF, Objet, Rep, V, bruit
 from objets import FICHES as F1, eclat, panier
 from objets_maison import paquet
 from objets_rue import FICHES as F2, OBJETS as RUE, debout, latte, tas
@@ -68,6 +68,67 @@ def une_barricade(nom, casse):
         for k in range(4):
             debout(b.place(-1.0 + 0.62 * k, 0.03 + 0.012 * k, 0.11 * (-1) ** k, ry=70 + 40 * bruit('bs', k), rx=-90), -0.11, 0.11, -0.22, 0.25, 0, 0.03, 0.14, 0.10)
     o.volume((0, 1.5, 0), (3, 3, 0.4))
+    return o
+
+
+def fil_barbele(r, pts, cle, pas=0.16):
+    """Un fil tendu de point en point, une épine à deux pointes tous les 16 cm."""
+    P = [V(p) for p in pts]
+    r.tube(P, 0.006, 3)
+    for i, (a, c) in enumerate(zip(P, P[1:])):
+        n = max(1, round((c - a).length / pas))
+        for k in range(n):
+            m, g = a + (c - a) * ((k + 0.5) / n), 6.28 * bruit(cle, i, k)
+            w = V((0.4, math.cos(g), math.sin(g))) * 0.034
+            r.poly([m - w + V((0.006, 0.006, 0)), m + w, m - w - V((0.006, 0.006, 0))])
+
+
+def des_barbeles(nom, casse):
+    """Le kit : deux croisillons de bambou frais, une traverse, et le fil du quai roulé autour, trois tours d'un côté à l'autre.
+    3 × 0,9 × 0,9 m : on s'y prend les jambes, on ne s'y cache pas. Usé, le fil a cédé d'un côté et un croisillon s'ouvre."""
+    o = Objet(nom, 0, NEUF)
+    b = Rep(o, mat='ecorce', teinte='bambou', mousse=0.0, ton=TON_NEUF)
+    f = Rep(o, mat='rouille', mousse=0.0)
+    h = lambda x: 0.52 - (0.24 * max(0, x + 0.2) if casse else 0)                          # la traverse penche du côté qui a lâché
+    b.tube([(-1.42, h(-1.42), 0), (0, h(0), 0), (1.42, h(1.42), 0)], 0.032, 7, bouts=True)
+    for x in (-1.15, 1.15):
+        ouvert = casse and x > 0
+        for s in (-1, 1):
+            haut, large = (0.52, 0.44) if ouvert else (0.90, 0.36)
+            b.avec(ton=TON_NEUF - 0.05).tube([(x + 0.035 * s, 0, -0.42 * s), (x + 0.035 * s, haut, large * s)], [0.032, 0.026], 7, bouts=True)
+        y = h(x)
+        for k in range(3):                                   # la ligature de chanvre
+            u = x - 0.02 + 0.02 * k
+            b.avec(teinte='corde', ton=0.55).tube([(u, y + 0.045 * math.cos(q), 0.045 * math.sin(q)) for q in (0, 1.26, 2.51, 3.77, 5.03, 6.28)], 0.009, 4)
+    tours, n = 5, 8
+    for sens in (-1, 1):                                     # deux rouleaux croisés autour de la traverse
+        pts = []
+        for i in range(tours * n + 1):
+            t, a = i / (tours * n), 2 * math.pi * i / n * sens + (0 if sens > 0 else 1.1)
+            x = -1.40 + 2.80 * t
+            r = 0.36 + 0.05 * (bruit(nom[:8], sens, i) - 0.5)
+            y = max(0.02, h(x) - 0.06 + r * math.cos(a) * (0.6 if casse and x > 0.3 else 1))
+            pts.append((x, y, r * math.sin(a) * 1.05))
+        fil_barbele(f, pts[: round(len(pts) * (0.72 if casse and sens > 0 else 1))], (nom, sens))
+    if casse:                                                # le bout rompu traîne par terre
+        fil_barbele(f, [(0.62, 0.30, 0.34), (0.80, 0.06, 0.40), (1.10, 0.02, 0.36), (1.36, 0.02, 0.41)], (nom, 'bout'))
+    o.volume((0, 0.45, 0), (3, 0.9, 0.9))
+    return o
+
+
+def barbeles_detruits(d):
+    """Le bambou rompu à plat, le fil en boucles molles au sol."""
+    o = Objet('barbeles-detruits', d, NEUF)
+    b = Rep(o, mat='ecorce', teinte='bambou', mousse=0.0, ton=TON_NEUF - 0.06)
+    f = Rep(o, mat='rouille', mousse=0.0)
+    for k in range(6):
+        l, a = 0.35 + 0.3 * bruit('bd', k), math.radians(180 * bruit('bd', 'a', k))
+        x, z, y = -1.15 + 0.46 * k, 0.26 * (bruit('bd', 'z', k) - 0.5) * 2, 0.034
+        b.tube([(x - l * math.cos(a), y, z - l * 0.6 * math.sin(a)), (x + l * math.cos(a), y, z + l * 0.6 * math.sin(a))], 0.028, 6, bouts=True)
+    for k in range(3):
+        c, R = -0.95 + 0.95 * k, 0.26 + 0.08 * bruit('bd', 'r', k)
+        fil_barbele(f, [(c + (R + 0.02 * i) * math.cos(0.8 * i + k), 0.015 + 0.05 * bruit('bd', 'y', k, i), 0.8 * R * math.sin(0.8 * i + k)) for i in range(10)], ('bd', k))
+    o.volume((0, 0.05, 0), (3, 0.1, 0.9))
     return o
 
 
@@ -211,7 +272,7 @@ def _cartouche(r, h):
 
 def _mortier(r, h):
     """Le mortier de l'apothicaire et son pilon, peints à plat, hauts de h."""
-    l = 0.36 * h
+    l = 0.28 * h
     r.poly([(-0.5 * l, 0, 0), (0.5 * l, 0, 0), (0.5 * l, 0.08 * h, 0), (-0.5 * l, 0.08 * h, 0)])
     r.poly([(-0.45 * l, 0.12 * h, 0), (0.45 * l, 0.12 * h, 0), (0.9 * l, 0.36 * h, 0), (l, 0.58 * h, 0), (-l, 0.58 * h, 0), (-0.9 * l, 0.36 * h, 0)])
     r.poly([(0.02 * l, 0.62 * h, 0), (0.36 * l, 0.62 * h, 0), (0.98 * l, 0.95 * h, 0), (0.70 * l, h, 0)])
@@ -279,7 +340,7 @@ def caisse_scellee(d, soins=False):
     encre = b.avec(**(VERT if soins else dict(teinte='ivoire', ton=0.9, usure=0.1, mousse=0.0)))
     for tour in (0, 180):
         for s in (-1, 1):
-            signe(encre.place(ry=tour).place(0.415 * s, 0.09, _CZ + 0.003), 0.34)
+            signe(encre.place(ry=tour).place((0.425 if soins else 0.415) * s, 0.09, _CZ + 0.003), 0.34)
     v = Rep(o, mat='vannerie', teinte='neuf', usure=0.1, mousse=0.0, ton=0.66)
     v.boite(-_CX + e, _CX - e, 0.27, 0.285, -_CZ + e, _CZ - e, 'h')
     for k in range(3):                                       # la paille, creusée là où l'on a pris
@@ -416,7 +477,8 @@ def gong_disque(d):
     return o
 
 
-OBJETS = {'barricade': lambda d: une_barricade('barricade', False), 'barricade-abimee': lambda d: une_barricade('barricade-abimee', True), 'barricade-detruite': barricade_detruite,
+OBJETS = {'barbeles': lambda d: des_barbeles('barbeles', False), 'barbeles-abimes': lambda d: des_barbeles('barbeles-abimes', True), 'barbeles-detruits': barbeles_detruits,
+          'barricade': lambda d: une_barricade('barricade', False), 'barricade-abimee': lambda d: une_barricade('barricade-abimee', True), 'barricade-detruite': barricade_detruite,
           'mur': lambda d: un_mur('mur', False), 'mur-abime': lambda d: un_mur('mur-abime', True), 'mur-detruit': mur_detruit,
           **{n: RUE[n] for n in ('cloison', 'cloison-abimee', 'palissade', 'palissade-abimee', 'tas-caisses', 'tas-caisses-abime', 'bidon', 'bidon-allume')},
           'debris': debris, 'debris-caisses': debris_caisses, 'bidon-creve': bidon_creve, 'munitions': munitions, 'mine': mine, 'caisse-scellee': caisse_scellee, 'caisse-couvercle': caisse_couvercle, 'caisse-scelles': caisse_scelles,
@@ -426,7 +488,7 @@ OBJETS = {'barricade': lambda d: une_barricade('barricade', False), 'barricade-a
 VUES = {
     'Cloison fine': ((36.2, 1.65, 33.6), (31, 1.4, 32)), 'Palissade': ((35.6, 1.65, 53.4), (31, 1.45, 51)), 'Tas de caisses': ((33.2, 1.65, 14.6), (30, 0.55, 12)),
     'Bidon': ((61.6, 1.3, 110.6), (60, 0.45, 112.6)), "Panier marqué d'orange": ((66.0, 1.75, 9.4), (63.6, 1.35, 6.7)),
-    'Barricade': ((50.6, 1.65, 18.4), (50.6, 1.3, 13)), 'Mur': ((61.6, 1.65, 18.4), (61.6, 1.3, 13)), "Aiguilles de l'horloge": ((47.9, 1.9, 44.2), (47.5, 2.8, 42.3)), 'Caisse scellée': ((57.6, 1.2, 11.2), (57.2, 0.3, 9)), 'Mine': ((59.8, 1.0, 10.1), (60.4, 0.06, 9)), 'Vigie': ((43.3, 1.65, 15.9), (42.9, 0.85, 13)), 'Gong de la place': ((56.8, 1.65, 82.7), (55.8, 1.15, 85.75)), 'Boîte de munitions': ((60.9, 0.95, 9.9), (61.6, 0.12, 9.0)),
+    'Barbelés en kit': ((66.0, 1.65, 17.6), (66.0, 0.45, 13)), 'Barricade': ((50.6, 1.65, 18.4), (50.6, 1.3, 13)), 'Mur': ((61.6, 1.65, 18.4), (61.6, 1.3, 13)), "Aiguilles de l'horloge": ((47.9, 1.9, 44.2), (47.5, 2.8, 42.3)), 'Caisse scellée': ((57.6, 1.2, 11.2), (57.2, 0.3, 9)), 'Mine': ((59.8, 1.0, 10.1), (60.4, 0.06, 9)), 'Vigie': ((43.3, 1.65, 15.9), (42.9, 0.85, 13)), 'Gong de la place': ((56.8, 1.65, 82.7), (55.8, 1.15, 85.75)), 'Boîte de munitions': ((60.9, 0.95, 9.9), (61.6, 0.12, 9.0)),
 }
 fiche = lambda nom, modeles, lieu, temps, source, pourquoi: dict(nom=nom, modeles=modeles, lieu=lieu, temps=temps, pourquoi=pourquoi, source=source)
 _reprises = [f for f in F1 + F2 if set(f['modeles']) & set(OBJETS)]
@@ -434,6 +496,8 @@ _restes = {'Cloison fine': ['debris'], 'Tas de caisses': ['debris-caisses'], 'Bi
 FICHES = [{**f, 'modeles': f['modeles'] + _restes.get(f['nom'], [])} for f in _reprises] + [
     fiche('Barricade', ['barricade', 'barricade-abimee', 'barricade-detruite'], 'où le joueur la pose', 'après', 'supposé',
           "Un kit venu d'en face par le panier : des planches fraîches, sciées à la main. On les cloue espacées, pour tirer entre deux rangs. Il en faut deux pour fermer une porte."),
+    fiche('Barbelés en kit', ['barbeles', 'barbeles-abimes', 'barbeles-detruits'], 'où le joueur les pose', 'pendant, après', 'supposé',
+          "Le fil est celui des soldats, qui fermait le quai à la foule. En face, on l'a déroulé, puis roulé sur du bambou frais. Il n'arrête personne : il retient, le temps de viser."),
     fiche('Mur', ['mur', 'mur-abime', 'mur-detruit'], 'où le joueur le pose', 'après', 'supposé',
           "Le panier n'apporte que les deux panneaux et leurs chevilles. Le sonneur remplit l'entre-deux avec la terre et les briques des façades tombées : le quartier lui sert de rempart."),
     fiche('Vigie', list(VIGIE), 'où le joueur la pose', 'pendant, après', 'supposé',
@@ -445,7 +509,7 @@ FICHES = [{**f, 'modeles': f['modeles'] + _restes.get(f['nom'], [])} for f in _r
     fiche('Mine', ['mine'], 'où le joueur la pose', 'après', 'supposé',
           "Les soldats en avaient semé autour de leurs réserves, aux étages. Un sonneur les a sorties une à une et a repeint les plateaux en rouge : il voulait se souvenir de l'endroit où il les remettait."),
     fiche('Caisse scellée', ['caisse-scellee', 'caisse-couvercle', 'caisse-scelles', 'caisse-soins', 'caisse-soins-couvercle', 'caisse-soins-scelles'], "les logements, l'auberge, le toit de l'entrepôt", 'après', 'supposé',
-          "Les réserves des soldats, montées à l'étage devant l'eau : couvercle rouge, ce qui tire ; vert, ce qui soigne. Un fanion marquait celles qu'ils avaient minées. Les pillards l'ont su, et n'ont pas osé."),
+          "Les réserves des soldats, montées à l'étage devant l'eau : couvercle rouge, ce qui tire ou explose ; vert, ce qui soigne. Un fanion marquait celles qu'ils avaient minées. Les pillards l'ont su, et n'ont pas osé."),
     fiche('Boîte de munitions', ['munitions'], 'le quai, les rues', 'pendant, après', 'supposé',
           "Prise au poste de l'armée le jour où il a été abandonné. Celui qui la portait a changé ; il ne l'a pas lâchée avant de tomber."),
 ]

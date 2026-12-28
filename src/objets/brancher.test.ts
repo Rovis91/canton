@@ -120,6 +120,27 @@ test('la barricade en main se voit en blanc, en rouge si elle est refusée ; pos
   expect([enPlace().length, vus(scene)]).toEqual([0, avant])
 }, 60_000)
 
+test('les barbelés : en main, posés, usés à mi-course, puis à plat ; une autre partie les oublie', async () => {
+  const { scene, monter } = await monde()
+  const module = await monter()
+  expect(module.remplace).toContain('barbeles')
+  const fantome = scene.getObjectByName('fantome')!
+  const vus = () => scene.getObjectsByProperty('visible', true).filter((o) => o.name.startsWith('barbeles') && o.parent !== fantome).map((o) => [o.name, o.parent!.position.x])
+  montrer(module, { ...depart, apercu: { sorte: 'barbele', volume: { centre: [60, 0.5, 12], taille: [3, 1, 1], lacet: 0.3 }, refus: null } }, 1)
+  expect([fantome.visible, fantome.scale.x, fantome.rotation.y, fantome.children.filter((o) => o.visible).map((o) => o.name), vus()]).toEqual([true, 1, 0.3, ['barbeles'], []])
+  const kit = (n: number, reste: number) => ({ nom: `barbele-${n}`, x: 50 + n, z: 12, pieds: 0, lacet: 0, reste })
+  montrer(module, { ...depart, barbeles: [kit(1, 1), kit(2, 0.5)] }, 1)
+  expect([fantome.visible, vus()]).toEqual([false, [['barbeles', 51], ['barbeles-abimes', 52]]])
+  montrer(module, { ...depart, barbeles: [kit(2, 0.4)] }, 1)
+  expect(vus()).toEqual([['barbeles-detruits', 51], ['barbeles-abimes', 52]])
+  // Au vingt-cinquième, le plus vieux des écrasés s'en va, jamais un qui est debout.
+  montrer(module, { ...depart, barbeles: [kit(2, 0.4), ...Array.from({ length: 23 }, (_, i) => kit(i + 3, 1))] }, 1)
+  expect([vus().length, vus().some(([, x]) => x === 51), vus()[0]]).toEqual([24, false, ['barbeles-abimes', 52]])
+  module.nouvellePartie!()
+  montrer(module, depart, 1)
+  expect(vus()).toEqual([])
+}, 60_000)
+
 test('la mine : en main, posée, son signal avant de sauter, puis plus rien ; une autre partie l’oublie', async () => {
   const { scene, monter } = await monde()
   const module = await monter()
