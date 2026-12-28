@@ -1,4 +1,4 @@
-// D'où vient le mal (porteur, 2026-12-27) : autour du viseur, un arc du côté de l'ennemi qui arme son coup ou balance son filet, un autre du côté du coup reçu.
+// D'où vient le mal (porteur, 2026-12-27) : autour du viseur, un arc du côté de l'ennemi qui arme son coup ou balance son filet ou son grappin, un autre du côté du coup reçu.
 import type { Etat } from '../partie/partie.ts'
 import { enPas } from '../partie/pas.ts'
 
@@ -35,7 +35,7 @@ export function creerMarques(racine: HTMLElement) {
     /** Les arcs de cette image : ils tournent avec le regard. */
     lister: ({ ennemis, joueur, pas, finie }: Pick<Etat, 'ennemis' | 'joueur' | 'pas' | 'finie'>, lacet: number): Marque[] => [
       // Mort, il ne voit plus que d'où est venu le dernier coup.
-      ...ennemis.filter((e) => ((e.signal && e.vise === null) || e.geste === 'balance') && !finie).map((e) => ({ sorte: 'signal' as const, angle: cote(lacet, joueur, e), reste: 1 })),
+      ...ennemis.filter((e) => ((e.signal && e.vise === null) || e.geste === 'balance' || e.geste === 'grappin') && !finie).map((e) => ({ sorte: 'signal' as const, angle: cote(lacet, joueur, e), reste: 1 })),
       ...recus.filter((r) => r.pas <= pas).map((r) => ({ sorte: 'coup' as const, angle: cote(lacet, joueur, r), reste: 1 - (pas - r.pas) / DUREE })),
     ],
     dessiner(marques: Marque[]) {

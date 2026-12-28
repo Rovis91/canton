@@ -582,6 +582,7 @@ function image(instant: number) {
           if (evenement.bidon || evenement.degats) message = { texte: evenement.degats ? `${quoi} : −${evenement.degats}` : quoi, fin: partie.etat.pas + PAS_DE_MESSAGE }
         }
       }
+      if (partie.etat.grappin?.etape === 'tient') message = { texte: `Le boss te tire à lui : fais-lui lâcher prise (${Math.ceil(partie.etat.grappin.reste * 100)} %)`, fin: partie.etat.pas + 1 }
       // Gagnée, elle le dit jusqu'au bout : une livraison ou un bidon n'en prend pas la place.
       if (partie.etat.victoire) message = { texte: 'Tu as tenu', fin: partie.etat.pas + PAS_DE_MESSAGE }
     }

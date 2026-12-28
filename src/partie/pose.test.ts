@@ -806,7 +806,9 @@ test('des barbelés se posent contre un kit, rien ne se pose dessus, et le joueu
 
 test('un ennemi pris dans des barbelés va bien moins vite, et reprend son allure en sortant', async () => {
   for (const type of ['goule', 'brute', 'boss'] as const) {
-    const partie = await creer({ kitsBarbele: 1, ennemis: [{ type, x: 0, z: -12 }] })
+    // Un muret devant le joueur : le boss vient à pied, sans grappin.
+    const muret = { type: 'mur' as const, centre: [0, 0.3, -1] as [number, number, number], taille: [1, 0.6, 0.2] as [number, number, number] }
+    const partie = await creer({ decor: { ...PLACE, paves: [...PLACE.paves, muret] }, kitsBarbele: 1, ennemis: [{ type, x: 0, z: -12 }] })
     barbeler(partie, 0, -4)
     const { rayon } = TYPES[type]
     const allures: { z: number; v: number }[] = []

@@ -12,6 +12,7 @@ import { DEPLACEMENT, acceleration, versVitesse, vitesseDeSaut } from './deplace
 import { DIFFICULTES, ballesPourLaVague, type Difficulte } from './difficulte.ts'
 import type { Cause, Journal } from './journal.ts'
 import { DERNIERS, TYPES, barrer, creerEnnemis, type Barricade, type Depart, type EtatEnnemi, type TypeEnnemi } from './ennemis.ts'
+import { GRAPPIN, creerGrappin, type EtatGrappin } from './grappin.ts'
 import { FILET, creerFilets, type EtatFilet } from './filet.ts'
 import { creerNavigation } from './navigation.ts'
 import { PAS, creerHasard, enPas } from './pas.ts'
@@ -136,6 +137,7 @@ export type Evenement =
   | { /** Une balle, un plomb, un coup ou une balle de tourelle atteint cet ennemi (son `id`), mortel ou non : ces points lui sont retirés. Précède son événement `mort`. */ type: 'touche'; ennemi: number; sorte: TypeEnnemi; zone: Zone; point: Triplet; direction: Triplet; degats: number; cause: 'balle' | 'coup' | 'tourelle' }
   | { /** Une plaque de plomb du boss prend ce coup à sa place, et saute s'il était de trop. En tient lieu de `touche`. */ type: 'plomb'; ennemi: number; plaque: Plaque; tombe: boolean; point: Triplet; direction: Triplet }
   | { /** Un pêcheur lance ce filet (son `id`) ; il prend le joueur, qui va moins vite tant que dure `Etat.entrave` ; ou il retombe là sans l'avoir pris. */ type: 'filet'; etape: 'lance' | 'prise' | 'retombe'; filet: number; point: Triplet }
+  | { /** Le boss (son `id`) balance son grappin, puis le lance ; il accroche le joueur et le ramène vers lui (`Etat.grappin`), jusqu'à ce que le boss ait assez encaissé ; ou il retombe, manqué ou lâché. */ type: 'grappin'; etape: 'balance' | 'lance' | 'prise' | 'rompu' | 'retombe'; ennemi: number; point: Triplet }
   | { /** Un bidon est allumé : il donne son signal, puis explose. */ type: 'allumage'; bidon: string }
   | { /** Un bidon, une grenade ou une mine explose en ce point : ces points sont retirés à l'armure et à la vie du joueur, 0 s'il n'est pas atteint. */ type: 'explosion'; bidon: string | null; /** Son `id`. */ grenade?: number; /** Son `nom`. */ mine?: string; point: Triplet; rayon: number; degats: number }
   | Exclude<EvenementGrenade, { type: 'explosion' }>
@@ -217,6 +219,8 @@ export interface Etat {
   filets: EtatFilet[]
   /** Les pas qu'il reste au joueur pris dans un filet ; 0 : il est libre. */
   entrave: number
+  /** Le grappin du boss, en vol ou accroché au joueur ; null : il est rangé. */
+  grappin: EtatGrappin | null
   /** Les emplacements du décor, dans son ordre, et ce qui s'y tient. */
   emplacements: EtatEmplacement[]
   /** Les caisses scellées du décor, dans son ordre, toute la partie. */
@@ -332,6 +336,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   const PREMIER_BIDON = emplacements.length
   const ennemis = creerEnnemis(navigation, physique.lancerRayon, entrees, volumes, difficulte.ennemis)
   const filets = creerFilets((origine, direction, portee) => physique.lancerRayon(origine, direction, portee, true))
+  const grappin = creerGrappin((origine, direction, portee) => physique.lancerRayon(origine, direction, portee, true))
   const hasard = options.hasard ?? creerHasard(options.graine ?? 1)
   const arme = creerArme(hasard, decor.pointsDAchat?.panier && ballesPourLaVague(difficulte, 1))
   const corpsACorps = creerCorpsACorps(difficulte.corpsACorps.delai)
@@ -402,6 +407,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     feux: [],
     filets: [],
     entrave: 0,
+    grappin: null,
     emplacements: emplacements.map(([nom, volume]) => ({ nom, volume, solidite: 0, etat: 'vide', touche: false, ...(decor.cassables?.[nom] && { cassable: decor.cassables[nom] }) })),
     bidons: bidons.map(([nom, { centre, taille }]) => ({ nom, x: centre[0], z: centre[2], pieds: centre[1] - taille[1] / 2, etat: 'pose' })),
     caisses: caisses.etat,
@@ -869,8 +875,9 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       const occupe = tir || viser || arme.etat.recharge > 0
       const baisse = physique.accroupir(accroupi)
       // Pris dans un filet : ni sprint, ni saut, ni élan ; jamais arrêté (#88).
-      const pris = etat.entrave > 0
-      if (pris) etat.entrave--
+      const tire = etat.grappin?.etape === 'tient' ? etat.grappin : null
+      const pris = etat.entrave > 0 || tire !== null
+      if (etat.entrave > 0) etat.entrave--
       const pied = Math.min(pris ? FILET.allure : Infinity, baisse ? p.accroupi : sprint && avant > 0 && !occupe ? p.sprint : p.marche)
       // En l'air, et le temps d'un rebond, il garde l'allure du départ, même en tirant ; un arrêt, un obstacle ou un vrai pas au sol la rompt.
       auSolDepuis = auSol && vy <= 0 ? auSolDepuis + 1 : 0
@@ -879,8 +886,11 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       const norme = Math.max(1, Math.hypot(avant, droite))
       const sin = Math.sin(lacet)
       const cos = Math.cos(lacet)
-      const voulueX = ((-sin * avant + cos * droite) / norme) * allure
-      const voulueZ = ((-cos * avant - sin * droite) / norme) * allure
+      // Au grappin, il ne marche plus : il est tiré vers le boss, et peut encore viser et tirer (#99).
+      const [tx, tz] = tire ? [tire.de[0] - avantLePas.x, tire.de[2] - avantLePas.z] : [0, 0]
+      const traction = GRAPPIN.traction / (Math.hypot(tx, tz) || 1)
+      const voulueX = tire ? tx * traction : ((-sin * avant + cos * droite) / norme) * allure
+      const voulueZ = tire ? tz * traction : ((-cos * avant - sin * droite) / norme) * allure
       // Contre un obstacle, la vitesse demandée est gardée tant qu'on pousse (un saut pris collé passe dès l'obstacle franchi)
       // et oubliée dès qu'on cesse de pousser : sinon il faudrait la freiner, sans bouger, avant de repartir.
       if (bloque.x && voulueX * vx <= 0) vx = 0
@@ -959,11 +969,11 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         etat.apercu = deplace ? null : { ...etat.apercu, refus: construction.refuser(etat.apercu) ?? 'encombre' }
       }
 
-      const regard = { ...etat.joueur, lacet, pris: etat.entrave > 0 }
+      const regard = { ...etat.joueur, lacet, pris: etat.entrave > 0 || tire !== null, grappin: etat.grappin !== null }
       vagues.apparaitre(regard)
       tourelles()
 
-      const { coups, frappes, lancers, replacements } = ennemis.avancer(regard, etat.emplacements)
+      const { coups, frappes, lancers, grappins, balances, replacements } = ennemis.avancer(regard, etat.emplacements)
       for (const { de, vers } of lancers) etat.evenements.push({ type: 'filet', etape: 'lance', filet: filets.lancer(de, vers), point: de })
       for (const fini of filets.avancer(etat.joueur)) {
         // Un second filet ne rallonge pas le premier.
@@ -971,6 +981,14 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         etat.evenements.push({ type: 'filet', ...fini })
       }
       etat.filets = filets.etat()
+      for (const { ennemi, point } of balances) etat.evenements.push({ type: 'grappin', etape: 'balance', ennemi, point })
+      const mene = grappin.avancer(etat.joueur, ennemis.boss())
+      if (mene) etat.evenements.push({ type: 'grappin', ...mene })
+      for (const { ennemi, de, vers } of grappins) {
+        grappin.lancer(ennemi, de, vers)
+        etat.evenements.push({ type: 'grappin', etape: 'lance', ennemi, point: de })
+      }
+      etat.grappin = grappin.etat()
       etat.ennemis = ennemis.etat()
       etat.signal = etat.ennemis.some((e) => e.signal && e.vise === null)
       etat.compteurs.replacements += replacements
