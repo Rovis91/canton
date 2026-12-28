@@ -53,8 +53,9 @@ function etoile() {
   return (image = new THREE.CanvasTexture(toile))
 }
 
-/** Une petite flamme, debout quel que soit l'objet qui la porte ; son pied est à sa place. */
-function creerFlamme() {
+let goutte: THREE.CanvasTexture | null = null
+function imageDeFlamme() {
+  if (goutte) return goutte
   const toile = document.createElement('canvas')
   ;[toile.width, toile.height] = [64, 128]
   const c = toile.getContext('2d')!
@@ -67,8 +68,14 @@ function creerFlamme() {
     c.fillStyle = halo
     c.fillRect(0, 0, 64, 128)
   }
-  const flamme = new THREE.Sprite(new THREE.SpriteMaterial({ blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, map: new THREE.CanvasTexture(toile) }))
+  return (goutte = new THREE.CanvasTexture(toile))
+}
+
+/** Une petite flamme, debout quel que soit l'objet qui la porte ; son pied est à sa place. */
+function creerFlamme() {
+  const flamme = new THREE.Sprite(new THREE.SpriteMaterial({ blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, map: imageDeFlamme() }))
   flamme.center.set(0.5, 0.2)
+  flamme.scale.set(0.06, 0.13, 1)
   return flamme
 }
 
