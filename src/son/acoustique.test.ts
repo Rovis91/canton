@@ -140,12 +140,15 @@ test('le filet prévient : à vingt mètres, ses plombs s’entendent aussi fort
   expect(force('filet-balance', 20) - (SONS['fond-vent'].niveau + 20 * Math.log10(NATURES.rue.vent))).toBeGreaterThan(6)
 })
 
-test('sous un haut-parleur, on entend les pas et la voix d’une goule à dix mètres, même derrière un mur ; du pied de la grue, il s’entend ; le claquoir, à trois mètres, ne couvre pas les voix', () => {
+test('le haut-parleur se situe à l’oreille et s’entend de la grue ; dessous, un cri de goule passe toujours, à dix mètres ou derrière un mur à trois ; à dix mètres de lui, ses pas aussi ; le claquoir, à trois mètres, ne couvre pas les voix', () => {
   const force = (nom: keyof typeof SONS, x: number, mur = 0) => 20 * Math.log10(placer(SONS[nom].niveau, SONS[nom], ICI, { x, y: 1.6, z: 0 }, mur).volume)
-  for (const goule of ['goule-pas-pierre', 'goule-pas-bois', 'goule-repos', 'goule-attaque', 'sprinteuse-repos'] as const) expect(force('fond-radio', 0.5), goule).toBeLessThan(force(goule, 10, 1) - 1)
+  for (const cri of ['goule-alerte', 'goule-attaque', 'sprinteuse-alerte', 'sprinteuse-attaque'] as const) expect(force('fond-radio', 0.5), cri).toBeLessThan(Math.min(force(cri, 10), force(cri, 3, 1)) - 3)
+  for (const pas of ['goule-pas-pierre', 'goule-pas-bois', 'sprinteuse-pas-pierre'] as const) expect(force('fond-radio', 10), pas).toBeLessThan(force(pas, 5) - 3)
+  // À six mètres, on entend déjà qu'on s'en éloigne ; à niveau égal partout, rien ne disait d'où venait la musique.
+  expect(force('fond-radio', 6)).toBeLessThan(force('fond-radio', 2) - 1)
   for (const goule of ['goule-repos', 'goule-attaque', 'sprinteuse-repos'] as const) expect(force('tourelle-claquoir', 3), goule).toBeLessThan(force(goule, 10))
   // La grue est à dix-sept mètres du haut-parleur du quai.
-  expect(force('fond-radio', 17)).toBeGreaterThan(SONS['fond-vent'].niveau + 20 * Math.log10(NATURES['ciel ouvert'].vent))
+  expect(force('fond-radio', 17)).toBeGreaterThan(SONS['fond-vent'].niveau + 20 * Math.log10(NATURES['ciel ouvert'].vent) + 6)
 })
 
 test('voix : une goule qui va frapper passe devant douze tirs, un pas ne coupe pas douze goules au repos', () => {

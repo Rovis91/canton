@@ -303,7 +303,7 @@ FICHES = [
           "L'armée a démonté la sienne proprement en partant. Une famille a arraché la deuxième pour se chauffer, un sonneur la troisième."),
     fiche('Coffre de plomb', ['coffre-plomb'], 'le quai', 'pendant', 'supposé', "Quatre creux en forme de gourde, vides : l'armée a sauvé ses braises avant les gens."),
     fiche('Horloge officielle', ['horloge'], 'le marché couvert', 'avant', 'supposé', "L'heure de l'État, la même pour tous. Elle avance encore ; en quarante ans, elle a pris du retard sur le soleil."),
-    fiche('Poste des consignes', ['radio'], 'le marché couvert', 'avant', 'supposé', "Il reçoit la voix de l'État et l'envoie par un fil de fer aux haut-parleurs. Personne ne l'a éteint : une petite braise pour trois pavillons, et plus personne ne parle dedans."),
+    fiche('Poste des consignes', ['radio'], 'le marché couvert', 'avant', 'supposé', "Il reçoit la voix de l'État et l'envoie par un fil de fer aux haut-parleurs. Personne ne l'a éteint : une petite braise pour quatre pavillons, et plus personne ne parle dedans."),
     fiche("Consignes d'alerte", ['consignes-dessins'], 'la place du marché', 'pendant', 'supposé', "Le ciel, la cloche, l'abri : tout en dessins, pour ceux qui ne lisent pas. On avait tout prévu, sauf de prévenir à temps."),
 ]
 assert all(len(f['pourquoi']) <= 240 for f in FICHES)
