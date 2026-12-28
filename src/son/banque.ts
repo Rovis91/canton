@@ -94,6 +94,9 @@ export const SONS = {
   'grenade-rebond': { niveau: -31, portee: 4, importance: 4, famille: 'choc' },
   'grenade-plouf': { niveau: -33, portee: 4, importance: 5, famille: 'choc' },
   'grenade-explosion': { niveau: -17, portee: 9, importance: 8, famille: 'tir' },
+  'cocktail-brise': { niveau: -24, portee: 6, importance: 7, famille: 'choc' },
+  // Un feu au sol, tant qu'il brûle : on l'entend autour de lui ; plusieurs ensemble peuvent couvrir un râle, pas un cri.
+  'fond-feu': { niveau: -36, portee: 4, importance: 0 },
   tyrolienne: { niveau: -30, portee: 2, importance: 5, famille: 'choc' },
   geste: { niveau: -38, portee: 2, importance: 3, famille: 'pas' },
   'mailloche-goule': { niveau: -28, portee: 3, importance: 5, famille: 'choc' },
