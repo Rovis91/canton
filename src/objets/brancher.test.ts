@@ -388,7 +388,19 @@ test('le cocktail dans la partie : en main quand sa mèche s’allume, puis un e
   montrer(module, etat, 24)
   expect(flammes()).toEqual([0, 1])
   etat.cocktails = []
+  const eclats = () => {
+    const cours = (scene.getObjectsByProperty('isPoints', true)[0] as THREE.Points).geometry.getAttribute('cours')
+    return Array.from({ length: NOMBRE }, (_, i) => cours.getY(i)).filter((v) => v > 0).length
+  }
+  expect(eclats()).toBe(0)
   module.evenement!({ type: 'cocktail', etape: 'brise', cocktail: 1, point: [60, 0, 8], sol: 0 }, etat)
+  expect(eclats()).toBeGreaterThan(20)
+  const { x, z, pieds = 0 } = XIGUAN.depart
+  expect(scene.getObjectByName('feux')!.visible).toBe(false)
+  etat.feux = [{ id: 1, x, z, pieds, rayon: 2, reste: 1 }]
+  montrer(module, etat, 1)
+  expect(scene.getObjectByName('feux')!.visible).toBe(true)
+  etat.feux = []
   montrer(module, etat, 1)
   expect(flammes()).toEqual([0, 0])
 }, 60_000)
