@@ -50,7 +50,7 @@ export interface Journal {
   argentDepense: number
   /** La part de l'argent dépensé qui est passée en poses et en réparations, de 0 à 1. */
   partConstructions: number
-  /** « Tout est acheté » (les deux armes payantes au moins une fois, les trois atouts) : le numéro de la vague du journal où c'est arrivé, sinon null. */
+  /** « Tout est acheté » (toutes les armes payantes au moins une fois, les trois atouts) : le numéro de la vague du journal où c'est arrivé, sinon null. */
   toutAchete: number | null
   vagues: JournalVague[]
 }

@@ -4,6 +4,7 @@ import { expect, test } from 'vitest'
 import { ARTICLES, ATOUTS, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, type Article } from './achats.ts'
 import { ARMES, BALLES_BOITE, PISTOLET } from './arme.ts'
 import { DECORS } from './decors.ts'
+import { DEPLACEMENT } from './deplacement.ts'
 import { ballesPourLaVague } from './difficulte.ts'
 import { COMMANDES_NEUTRES, PAS, creerPartie, type Commandes, type Etat, type Options, type Partie } from './partie.ts'
 import { XIGUAN } from './xiguan.ts'
@@ -92,6 +93,27 @@ test('une arme portée est « possédée » au panier ; le kit compte comme une 
   expect(partie.etat).toMatchObject({ vague: 1, moment: 'intermede', kits: 1, atouts: ['bricoleur'] })
   expect(ligne(partie, 'bricoleur').etat).toBe('possede')
   expect(ligne(partie, 'kit').prix).toBe(Math.round(B.barricade.prix * (1 - ATOUTS.bricoleur.rabais)))
+  partie.liberer()
+})
+
+test('la sulfateuse se commande dans les trois difficultés, plus chère que toute autre arme ; livrée, elle est en main, chargée, tire en continu et empêche de courir', async () => {
+  for (const d of Object.values(DECORS.xiguan.difficultes)) expect(d.prix.sulfateuse).toBeGreaterThan(Math.max(d.prix.chasse, d.prix.assaut))
+  const partie = await creer()
+  commander(partie, 'sulfateuse')
+  expect(partie.etat.argent).toBe(5000 - B.prix.sulfateuse)
+  expect(partie.etat.arme.portees).toHaveLength(1)
+  avancer(partie, 0.6, { ecourter: true })
+  const { chargeur, reserve } = ARMES.sulfateuse
+  expect(partie.etat.arme).toMatchObject({ enMain: 1, portees: [{ nom: 'pistolet' }, { nom: 'sulfateuse', balles: chargeur, reserve }] })
+  expect(ligne(partie, 'sulfateuse').etat).toBe('possede')
+  avancer(partie, 1, { tir: true })
+  expect(partie.etat.arme.portees[1]!.balles).toBeLessThan(chargeur - 8)
+  avancer(partie, 0.6, { avant: 1, lacet: SUD, sprint: true })
+  const { x, z } = partie.etat.joueur
+  avancer(partie, 0.5, { avant: 1, lacet: SUD, sprint: true })
+  const parcouru = Math.hypot(partie.etat.joueur.x - x, partie.etat.joueur.z - z)
+  expect(parcouru / 0.5).toBeGreaterThan(DEPLACEMENT.marche * 0.9)
+  expect(parcouru / 0.5).toBeLessThan(DEPLACEMENT.marche * 1.05)
   partie.liberer()
 })
 

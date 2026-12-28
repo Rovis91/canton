@@ -70,7 +70,7 @@ const [RUE, OUEST, SUD, HALLE, MEZZANINE] = [0, 1, 2, 3, 4]
 
 // Valeurs réglées par la simulation du ticket #18 sur B, A plus clément, C plus rude. Deux
 // règles tiennent les trois tables, à garder quand on change une valeur :
-// - au quartier, l'argent de départ, les gains et les primes des vagues 1 à 9 ne paient pas ensemble les deux armes et les trois atouts :
+// - au quartier, l'argent de départ, les gains et les primes des vagues 1 à 9 ne paient pas ensemble le fusil de chasse, le fusil d'assaut et les trois atouts :
 //   personne n'a tout acheté avant la vague 10 (cahier § 6), même les atouts à moitié prix depuis le 2026-12-28 ;
 // - l'argent de départ paie une barricade, et une goule seule la casse en quinze coups en B (vingt en A, dix en C), soit
 //   14 s en B, 19 s en A, 9 s en C : elle contourne plus souvent qu'elle ne casse. Une brute la casse en six coups en
@@ -96,7 +96,7 @@ export const DIFFICULTES = {
     facteur: 1.1,
     prime: 50,
     argentDeDepart: 150,
-    prix: { chasse: 450, assaut: 900, munitions: 50, soins: 80, armure: 120, mainsSures: 300, cuirEpais: 600, bricoleur: 275, grenades: 60, cocktails: 50 },
+    prix: { chasse: 450, assaut: 900, sulfateuse: 1800, munitions: 50, soins: 80, armure: 120, mainsSures: 300, cuirEpais: 600, bricoleur: 275, grenades: 60, cocktails: 50 },
     chanceMunitions: 0.2,
     barricade: { prix: 80, solidite: 530, pose: 1.5, partReparation: 0.5 },
     mur: { prix: 100, solidite: 800 },
@@ -123,7 +123,7 @@ export const DIFFICULTES = {
     facteur: 1.15,
     prime: 40,
     argentDeDepart: 120,
-    prix: { chasse: 500, assaut: 1000, munitions: 60, soins: 100, armure: 150, mainsSures: 350, cuirEpais: 750, bricoleur: 300, grenades: 80, cocktails: 65 },
+    prix: { chasse: 500, assaut: 1000, sulfateuse: 2000, munitions: 60, soins: 100, armure: 150, mainsSures: 350, cuirEpais: 750, bricoleur: 300, grenades: 80, cocktails: 65 },
     chanceMunitions: 0.15,
     barricade: { prix: 100, solidite: 600, pose: 1.5, partReparation: 0.5 },
     mur: { prix: 120, solidite: 900 },
@@ -150,7 +150,7 @@ export const DIFFICULTES = {
     facteur: 1.2,
     prime: 30,
     argentDeDepart: 100,
-    prix: { chasse: 550, assaut: 1100, munitions: 70, soins: 120, armure: 180, mainsSures: 375, cuirEpais: 700, bricoleur: 325, grenades: 100, cocktails: 80 },
+    prix: { chasse: 550, assaut: 1100, sulfateuse: 2200, munitions: 70, soins: 120, armure: 180, mainsSures: 375, cuirEpais: 700, bricoleur: 325, grenades: 100, cocktails: 80 },
     chanceMunitions: 0.1,
     barricade: { prix: 100, solidite: 500, pose: 1.5, partReparation: 0.5 },
     mur: { prix: 120, solidite: 750 },

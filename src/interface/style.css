@@ -120,7 +120,7 @@
   .imprime { border: 5px double rgb(150 48 24 / .75); }
   .imprime u { position: absolute; left: 0; right: 0; height: 3px; background: rgb(150 48 24 / .5); }
   .liste { overflow: hidden; }
-  .liste li { display: grid; grid-template-columns: 76px minmax(0, 1fr) 124px 118px; align-items: center; height: 45px; padding: 0 22px 0 8px; border-bottom: 1.5px solid rgb(150 48 24 / .5); }
+  .liste li { display: grid; grid-template-columns: 76px minmax(0, 1fr) 124px 118px; align-items: center; height: 42px; padding: 0 22px 0 8px; border-bottom: 1.5px solid rgb(150 48 24 / .5); }
   :is(.liste [data-rang], .envoyer.pret) { cursor: pointer; }
   .liste .case { margin: -6px 0; transform: scale(.72); }
   .liste .zh { font-size: 28px; text-align: center; }
@@ -170,7 +170,7 @@
   .hud .brosse { opacity: .9; }
   .hud b { font-weight: 700; white-space: nowrap; }
   .hud b small { font-size: .46em; font-weight: 600; }
-  .balles { display: grid; gap: 6px; }
+  .balles { display: grid; }
   .balles.kit svg { width: 136px; height: 136px; }
   .basse b[data-c="vie"], .basse .vie, .vide b { color: #f08a4a; }
   /* Sans armure, l'argent prend sa place. */

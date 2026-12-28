@@ -43,7 +43,7 @@ const neuve = (nom: NomArme) => ({ nom, balles: ARMES[nom].chargeur, reserve: AR
 
 // --- La liste ---
 
-test('les articles : à l’armurerie les deux armes payantes et les munitions, à l’infirmerie soins, armure et les trois atouts, cinq touches au plus ; au panier tout cela, les cinq kits, les grenades et les cocktails', () => {
+test('les articles : à l’armurerie toutes les armes payantes et les munitions, à l’infirmerie soins, armure et les trois atouts, cinq touches au plus ; au panier tout cela, les cinq kits, les grenades et les cocktails', () => {
   expect(new Set(ARTICLES.armurerie)).toEqual(new Set([...Object.keys(ARMES).filter((nom) => nom !== 'pistolet'), 'munitions']))
   expect(new Set(ARTICLES.infirmerie)).toEqual(new Set(['soins', 'armure', ...Object.keys(ATOUTS)]))
   expect(Object.keys(ATOUTS)).toHaveLength(3)

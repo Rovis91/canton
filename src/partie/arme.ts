@@ -1,5 +1,5 @@
 // Les armes du joueur : le pistolet, toujours porté, et les armes
-// payantes qu'il a achetées, fusil de chasse et fusil d'assaut. Une seule série de valeurs, toutes de sensation. Logique pure : ni physique, ni affichage.
+// payantes qu'il a achetées, fusil de chasse, fusil d'assaut et sulfateuse. Une seule série de valeurs, toutes de sensation. Logique pure : ni physique, ni affichage.
 // Le porteur veut des armes qui ont existé (2026-12-26, ticket #56) : un pistolet à 8 coups, tiré coup par coup, et un fusil de chasse
 // à deux canons côte à côte. Leurs dégâts et leurs délais gardent, chargeur après chargeur, la puissance des armes qu'ils remplacent
 // (pistolet de 15 balles en tir continu : 150 points en 2,75 s ; fusil à pompe de 6 cartouches : 576 points en 5,5 s), pour que les
@@ -25,6 +25,8 @@ interface Arme {
   /** Écart maximal de la balle à l'axe du viseur, en degrés : à la hanche, puis en visant. */
   dispersion: number
   dispersionVisee: number
+  /** En main, elle empêche de courir. */
+  lourde?: true
 }
 
 export const ARMES = {
@@ -32,10 +34,14 @@ export const ARMES = {
   // Ses huit plombs tuent une brute d'un seul coup de près, dans les trois difficultés, et il se recharge vite (porteur, 2026-12-27).
   chasse: { continu: false, delai: 0.25, degats: 24, plombs: 8, chargeur: 2, reserve: 56, rechargement: 1.3, recul: 11, dispersion: 5, dispersionVisee: 3 },
   assaut: { continu: true, delai: 0.09, degats: 15, plombs: 1, chargeur: 30, reserve: 240, rechargement: 1.8, recul: 1.8, dispersion: 2.5, dispersionVisee: 1 },
+  // Une balle par goule, deux en difficulté C, douze par seconde, mais mal ajustées, un rechargement très long, et sa réserve part en quinze secondes (#104).
+  sulfateuse: { continu: true, delai: 0.08, degats: 30, plombs: 1, chargeur: 60, reserve: 180, rechargement: 3.2, recul: 1.3, dispersion: 5, dispersionVisee: 2.5, lourde: true },
 } satisfies Record<string, Arme>
+/** Cette arme empêche de courir. */
+export const estLourde = (nom: NomArme) => 'lourde' in ARMES[nom]
 
 export type NomArme = keyof typeof ARMES
-/** L'ordre fixe des armes portées : pistolet, fusil de chasse, fusil d'assaut. */
+/** L'ordre fixe des armes portées : pistolet, fusil de chasse, fusil d'assaut, sulfateuse. */
 const ORDRE = Object.keys(ARMES) as NomArme[]
 export const PISTOLET = ARMES.pistolet
 

@@ -2,7 +2,7 @@
 // armes, la réserve, le changement d'arme, les plombs). Les achats et les munitions lâchées : achats.test.ts.
 // Les valeurs de sensation se lisent dans le code (`ARMES`, `p` pour le pistolet, les constantes importées) : aucune n'est recopiée ici.
 import { expect, test } from 'vitest'
-import { ARMES, PISTOLET as p, RECUL_MAX, RESORPTION, type NomArme } from './arme.ts'
+import { ARMES, PISTOLET as p, RECUL_MAX, RESORPTION, estLourde, type NomArme } from './arme.ts'
 import { DEPLACEMENT } from './deplacement.ts'
 import { DIFFICULTES, sansDegat } from './difficulte.ts'
 import { TYPES } from './ennemis.ts'
@@ -409,4 +409,45 @@ test.for(['A', 'B', 'C'] as const)('de près, un seul coup de fusil de chasse tu
   expect(partie.etat.evenements.filter((e) => e.type === 'mort')).toHaveLength(1)
   expect(partie.etat.ennemis).toEqual([])
   partie.liberer()
+})
+
+test('une arme lourde en main empêche de courir, même en enchaînant les sauts ou en la prenant en plein élan ; rangée, on court de nouveau', async () => {
+  const { marche, sprint } = DEPLACEMENT
+  const lourdes = NOMS.filter(estLourde)
+  expect(lourdes).toEqual(['sulfateuse'])
+  const partie = await partieArmee({ depart: { x: 0, z: 0 }, decor: { depart: { x: 0, z: 0 }, paves: [{ type: 'sol', centre: [0, -0.5, 0], taille: [400, 1, 400] }] }, ennemis: [] }, 'sulfateuse')
+  /** La vitesse au sol, en m/s, au bout de ces pas. */
+  const courir = (n: number, commandes: Partial<Commandes> = {}) => {
+    let v = 0
+    for (let i = 0; i < n; i++) {
+      const { x, z } = partie.etat.joueur
+      pas(partie, { avant: 1, sprint: true, ...(i === 0 ? commandes : { ...commandes, prendre: null }) })
+      v = Math.hypot(partie.etat.joueur.x - x, partie.etat.joueur.z - z) / PAS
+    }
+    return v
+  }
+  expect(enMain(partie).nom).toBe('sulfateuse')
+  expect(courir(60)).toBeLessThan(marche * 1.02)
+  expect(courir(60)).toBeGreaterThan(marche * 0.98)
+  expect(courir(300, { saut: true })).toBeLessThan(marche * 1.02)
+  // Le pistolet en main, il court et prend de l'élan ; la sulfateuse reprise en plein saut le lui retire.
+  expect(courir(60, { prendre: 0 })).toBeGreaterThan(sprint * 0.98)
+  expect(courir(200, { saut: true })).toBeGreaterThan(sprint * 0.98)
+  expect(courir(200, { prendre: 1, saut: true })).toBeLessThan(marche * 1.02)
+  expect(courir(60, { prendre: 0 })).toBeGreaterThan(sprint * 0.98)
+  partie.liberer()
+})
+
+test('la sulfateuse a sa place : au clic tenu elle blesse le plus par seconde, mais elle vise le plus mal des armes à une balle, se recharge le plus lentement et vide sa réserve le plus vite', () => {
+  const { sulfateuse, ...autres } = ARMES
+  const parSeconde = (a: (typeof ARMES)[NomArme]) => (a.degats * a.plombs) / (enPas(a.delai) * PAS)
+  const tenue = (a: (typeof ARMES)[NomArme]) => ((a.chargeur + a.reserve) * enPas(a.delai)) * PAS
+  expect(sulfateuse.continu).toBe(true)
+  expect(parSeconde(sulfateuse)).toBeGreaterThan(2 * parSeconde(autres.assaut))
+  expect(tenue(sulfateuse)).toBeLessThan(tenue(autres.assaut))
+  for (const a of Object.values(autres)) expect(sulfateuse.rechargement).toBeGreaterThan(a.rechargement)
+  for (const a of [autres.pistolet, autres.assaut]) {
+    expect(sulfateuse.dispersion).toBeGreaterThan(a.dispersion)
+    expect(sulfateuse.dispersionVisee).toBeGreaterThan(a.dispersionVisee)
+  }
 })

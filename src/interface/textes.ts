@@ -6,6 +6,7 @@ export const NOMS: Record<NomArme | Article, string> = {
   pistolet: 'Pistolet',
   chasse: 'Fusil de chasse',
   assaut: 'Fusil d’assaut',
+  sulfateuse: 'Sulfateuse',
   munitions: 'Munitions',
   soins: 'Soins',
   armure: 'Armure',
@@ -23,6 +24,7 @@ export const NOMS: Record<NomArme | Article, string> = {
 export const EFFETS: Record<Article, string> = {
   chasse: 'arrive chargé',
   assaut: 'arrive chargé',
+  sulfateuse: 'trop lourde pour courir',
   munitions: 'remplit tes fusils',
   soins: 'rend toute la vie',
   armure: 'armure complète',
@@ -37,8 +39,8 @@ export const EFFETS: Record<Article, string> = {
   grenades: 'par deux, quatre au plus',
   cocktails: 'par deux',
 }
-// shortcut: la mine se dit « dìléi » et les barbelés « tiěsīwǎng », absents de la police : à remettre quand elle est reprise (docs/ASSETS.md).
-export const PRODUITS: Record<Article, string> = { chasse: '獵槍', assaut: '突擊步槍', munitions: '彈藥', soins: '傷藥', armure: '護甲', mainsSures: '穩手', cuirEpais: '厚皮', bricoleur: '巧匠', kit: '路障木料', kitMur: '牆料', kitTourelle: '砲塔', kitMine: '置彈', kitBarbele: '設障', grenades: '手榴彈', cocktails: '手投彈' }
+// shortcut: la sulfateuse se dit « jīqiāng », absent de la police : ici « l'arme lourde ». La mine se dit « dìléi » et les barbelés « tiěsīwǎng », absents de la police : à remettre quand elle est reprise (docs/ASSETS.md).
+export const PRODUITS: Record<Article, string> = { chasse: '獵槍', assaut: '突擊步槍', sulfateuse: '重槍', munitions: '彈藥', soins: '傷藥', armure: '護甲', mainsSures: '穩手', cuirEpais: '厚皮', bricoleur: '巧匠', kit: '路障木料', kitMur: '牆料', kitTourelle: '砲塔', kitMine: '置彈', kitBarbele: '設障', grenades: '手榴彈', cocktails: '手投彈' }
 
 /** Les sections de la commande : chacune commence à cet article, dans l'ordre de `ARTICLES.panier`. */
 export const SECTIONS: Partial<Record<Article, { nom: string; chinois: string }>> = { chasse: { nom: 'Armes', chinois: '槍' }, soins: { nom: 'Soins', chinois: '藥' }, mainsSures: { nom: 'Atouts', chinois: '巧' }, kit: { nom: 'À construire', chinois: '障' } }
@@ -52,7 +54,7 @@ export const TOUCHES = [
   ['Clic gauche', 'tirer', '射擊'],
   ['Clic droit', 'viser', '瞄準'],
   ['R', 'recharger', '裝彈'],
-  ['1 2 3, molette', 'changer d’arme', '換槍'],
+  ['1 à 4, molette', 'changer d’arme', '換槍'],
   ['F', 'frapper', '揮槌'],
   ['G, H', 'lancer une grenade, un cocktail', '投彈'],
   ['F, au gong', 'appeler la vague', '敲鑼'],
