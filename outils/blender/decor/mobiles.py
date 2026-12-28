@@ -84,7 +84,7 @@ def fil_barbele(r, pts, cle, pas=0.16):
 
 
 def des_barbeles(nom, casse):
-    """Le kit : deux croisillons de bambou frais, une traverse, et le fil du quai roulé autour, trois tours d'un côté à l'autre.
+    """Le kit : deux croisillons de bambou frais, une traverse, et le fil du quai roulé autour, en deux rouleaux croisés.
     3 × 0,9 × 0,9 m : on s'y prend les jambes, on ne s'y cache pas. Usé, le fil a cédé d'un côté et un croisillon s'ouvre."""
     o = Objet(nom, 0, NEUF)
     b = Rep(o, mat='ecorce', teinte='bambou', mousse=0.0, ton=TON_NEUF)

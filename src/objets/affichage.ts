@@ -30,7 +30,7 @@ const ETAT: EtatDesObjets = {
   bidons: Object.entries(XIGUAN.bidons!).map(([nom, { centre: [x, , z] }], i) => ({ nom, x, z, pieds: 0, etat: (['pose', 'pose', 'allume', 'explose'] as const)[i]! })),
   boites: [{ x: 61.6, z: 9, pieds: 0 }],
   caisses: (['munitions', 'soins', 'munitions'] as const).map((contenu, i) => ({ nom: `caisse-${i}`, volume: { centre: [55.6 + 1.6 * i, 0.3, 9] as Trio, taille: [1.1, 0.6, 0.6] as Trio }, ouverte: i === 2, contenu })),
-  barbeles: [1, 0.4].map((reste, i) => ({ nom: `barbele-${i}`, x: 66 + 3.6 * i, z: 13, pieds: 0, lacet: 0, reste })),
+  barbeles: [1, 0.4, 0].map((reste, i) => ({ nom: `barbele-${i}`, x: 66 + 3.6 * i, z: 13, pieds: 0, lacet: 0, reste })),
   mines: [{ nom: 'mine', x: 60.4, z: 9, pieds: 0, armee: 0, saute: null }],
   panier: { enRoute: [], arrivee: ['kit'], balles: false },
 }
