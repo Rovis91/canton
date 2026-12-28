@@ -12,7 +12,7 @@ import { enPas } from './pas.ts'
 export const PAS_INTERMEDE = enPas(45)
 const PAS_POUR_ECOURTER = enPas(0.5)
 
-export function creerVagues(etat: Etat, difficulte: Difficulte, entrees: Entree[], ennemis: Ennemis, avecGong: boolean) {
+export function creerVagues(etat: Etat, difficulte: Difficulte, entrees: Entree[], ennemis: Ennemis, avecGong: boolean, /** Les rangs, parmi `entrees`, de celles des accès scellés ouverts. */ ouverts: () => number[] = () => []) {
   /** Les ennemis de la vague en cours qui ne sont pas encore apparus, dans l'ordre ; ses entrées ; le délai avant le suivant, en pas. */
   let attente: ReturnType<typeof composerVague>['ennemis'] = []
   let deLaVague: number[] = []
@@ -30,7 +30,7 @@ export function creerVagues(etat: Etat, difficulte: Difficulte, entrees: Entree[
       etat.moment = 'vague'
       etat.vague++
       etat.compteARebours = tenue = delai = 0
-      ;({ ennemis: attente, entrees: deLaVague, cadence } = composerVague(difficulte, etat.vague))
+      ;({ ennemis: attente, entrees: deLaVague, cadence } = composerVague(difficulte, etat.vague, ouverts()))
       etat.evenements.push({ type: 'vague', numero: etat.vague })
       return true
     },

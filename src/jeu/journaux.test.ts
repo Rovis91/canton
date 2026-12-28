@@ -1,11 +1,11 @@
 // Ticket #17, critère C30 de la spec E2 : la fonction qui range les journaux, et ce que le jeu y ajoute.
 import { expect, test } from 'vitest'
 import type { Journal } from '../partie/journal.ts'
-import { MAX_JOURNAUX, journalDuJeu, lireJournaux, rangerJournal, type JournalDuJeu } from './journaux.ts'
+import { MAX_JOURNAUX, journalDuJeu, lireJournaux, lireRecords, rangerJournal, rangerRecord, type JournalDuJeu } from './journaux.ts'
 
 const journal = (rang: number, vagueDeMort: number | null = 1): Journal => ({
   rang, date: '2026-12-25T10:00:00.000Z', version: 'essai', decor: 'arène', difficulte: 'tendu', graine: rang, vagueDeMort, victoire: false, duree: 600,
-  argentGagne: 0, argentDepense: 0, partConstructions: 0, toutAchete: null,
+  argentGagne: 0, argentDepense: 0, partConstructions: 0, toutAchete: null, score: 0, acces: [],
   vagues: [1, 2].map((numero) => ({ numero, duree: 300, entreDeuxDerniers: null, tuesParTourelle: 0, achats: [], constructions: [], detruites: [], casses: [], degats: [], replacements: 0 })),
 })
 const duJeu = (rang: number, relance = false): JournalDuJeu => journalDuJeu(journal(rang), [], relance)
@@ -69,4 +69,21 @@ test('un stockage abîmé ne bloque pas le jeu : ce qui n’est pas une liste de
   }
   cles.set(cle!, JSON.stringify([null, 3, { rang: 'x' }, duJeu(4)]))
   expect(lireJournaux(stockage)).toEqual([duJeu(4)])
+})
+
+test('le record : le meilleur score de chaque difficulté, retrouvé à la visite suivante ; un stockage refusé ou illisible ne l’empêche pas de tenir la page', () => {
+  const { cles, stockage } = navigateur()
+  const records = lireRecords(stockage)
+  expect(records).toEqual({})
+  expect([1240, 900, 1300].map((score) => rangerRecord(records, 'tendu', score, stockage))).toEqual([0, 1240, 1240])
+  expect(rangerRecord(records, 'rude', 50, stockage)).toBe(0)
+  expect(lireRecords(stockage)).toEqual({ tendu: 1300, rude: 50 })
+  cles.set('canton-records', '{"tendu":"beaucoup","rude":7}')
+  expect(lireRecords(stockage)).toEqual({ rude: 7 })
+  for (const abime of ['{', 'null', '3']) {
+    cles.set('canton-records', abime)
+    expect(lireRecords(stockage)).toEqual({})
+  }
+  const enMemoire = lireRecords(refuse)
+  expect([rangerRecord(enMemoire, 'tendu', 10, refuse), rangerRecord(enMemoire, 'tendu', 5, refuse)]).toEqual([0, 10])
 })

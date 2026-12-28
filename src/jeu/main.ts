@@ -1,7 +1,8 @@
 // Le jeu dans le navigateur : donne les commandes du clavier et de la souris à la partie, et l'affiche.
 import { Timer } from 'three'
 import { creerInterface, type Reglages } from '../interface/interface.ts'
-import { NOMS } from '../interface/textes.ts'
+import { NOMS, fois, nombre } from '../interface/textes.ts'
+import { ACCES } from '../partie/scelles.ts'
 import type { Article } from '../partie/achats.ts'
 import { DECORS, DECOR_DU_JEU } from '../partie/decors.ts'
 import { atteintVolume } from '../partie/corpsACorps.ts'
@@ -16,7 +17,7 @@ import { creerMarques } from './marques.ts'
 import { CHUTE, figer, tomber } from './mort.ts'
 import { DUREES, OUVERTURE, PHRASE_SUR_LE_CABLE, departDe, descente, passer, suite, type Ouverture } from './histoire.ts'
 import { pasAJouer, sousGarde } from './horloge.ts'
-import { journalDuJeu, lireJournaux, rangerJournal, type Images } from './journaux.ts'
+import { journalDuJeu, lireJournaux, lireRecords, rangerJournal, rangerRecord, type Images } from './journaux.ts'
 import { RETARD_MS, compterImages, creerVeille, partieDeMesure, texteMesure } from './mesure.ts'
 import { chargerModules, creerAppel } from './modules.ts'
 import { CHIFFRES, TOUCHES, commandeChiffre, commandesClavier, kitSuivant, lacetDePose, rangDeMolette, tourner, type Vue } from './touches.ts'
@@ -63,6 +64,7 @@ element('version').textContent = VERSION_DU_JEU
 const stockage = () => localStorage
 /** Les journaux des dernières parties : en mémoire, d'où ils s'exportent, et recopiés dans le navigateur s'il veut bien. */
 let journaux = lireJournaux(stockage)
+const records = lireRecords(stockage)
 /** Les images de la partie en cours, par vague de son journal, et l'instant de la précédente : null quand on ne joue pas. */
 let images: Images[] = []
 let imagePrecedente: number | null = null
@@ -105,9 +107,10 @@ const ihm = creerInterface(element('interface'), {
     garder(true)
     void recommencer()
   },
-  // La partie quittée garde son journal ; quittée pendant l'ouverture, elle la reprend au début.
+  // La partie quittée garde son journal et son score ; quittée pendant l'ouverture, elle la reprend au début.
   quitter() {
     garder(true)
+    marquerLeRecord()
     if (ouverture) ouverture = { etape: 'phrase', depuis: 0 }
     void recommencer()
   },
@@ -188,11 +191,12 @@ const PAS_DE_MESSAGE = 3 * 60
 
 /** Ce qui empêche de poser la pièce en main. */
 const REFUS_DE_POSE: Record<RefusDePose, string> = {
-  sansKit: 'Il te faut un kit, à commander au panier',
+  sansKit: 'Il te faut un kit : commande-le au panier, ou fabrique-le à l’atelier',
   maximum: 'Trop de pièces debout',
   vide: 'Il faut un sol plat : ni meuble, ni escalier, ni bord',
   encombre: 'La place est prise',
   panier: 'Laisse la place du panier',
+  atelier: 'Laisse la place devant l’atelier',
   gong: 'Laisse la place devant le gong',
   entree: 'Trop près d’une entrée des goules',
   horsDAtteinte: 'Trop bien perchée : les goules doivent pouvoir l’atteindre',
@@ -204,11 +208,11 @@ const emplacementALEcran = (nom: string) => decor.aLEcran?.emplacements[nom] ?? 
 const enListe = (articles: Article[]) => [...new Set(articles)].map((nom) => `${NOMS[nom]}${articles.filter((a) => a === nom).length > 1 ? ` × ${articles.filter((a) => a === nom).length}` : ''}`).join(', ')
 // Le menu : accueil avant le premier pas, écran de fin quand la partie est finie, pause entre les deux.
 function afficherMenu() {
-  const { pas, finie, victoire, vague, compteurs } = partie.etat
+  const { pas, finie, victoire, vague, compteurs, score } = partie.etat
   const secondes = Math.floor(pas * PAS)
   // Échap pendant l'ouverture met en pause : on n'est déjà plus à l'accueil.
   const accueil = pas === 0 && !(ouverture && (ouverture.etape === 'cable' || ouverture.depuis))
-  if (finie) ihm.menu('fin', { victoire, vague, secondes, tues: compteurs.tues })
+  if (finie) ihm.menu('fin', { victoire, vague, secondes, tues: compteurs.tues, score, record: marquerLeRecord() })
   else ihm.menu(accueil ? 'accueil' : 'pause')
   element('temps').textContent = accueil ? '' : `Temps joué : ${secondes} s — Replacements : ${compteurs.replacements} — Retours au départ : ${compteurs.sorties}`
   garder(false)
@@ -222,6 +226,9 @@ function garder(relance: boolean) {
   if (prete && !robot && !nomRobot && partie.etat.pas > 0) journaux = rangerJournal(journaux, journalDuJeu(partie.etat.journal, images, relance), stockage)
   element('exporter').hidden = journaux.length === 0
 }
+
+/** Retient le score de la partie s'il est le meilleur, et rend le record d'avant ; null pour un robot, qui n'en a pas. */
+const marquerLeRecord = () => (robot || nomRobot ? null : rangerRecord(records, partie.etat.journal.difficulte, partie.etat.score, stockage))
 
 /** Une nouvelle partie, à la difficulté retenue, avec une nouvelle graine. L'ancienne est libérée d'abord : le groupe de navigation du décor ne sert qu'une partie à la fois. */
 async function recommencer() {
@@ -435,6 +442,13 @@ function caisseDevant({ caisses, caisseDevant }: typeof partie.etat) {
   if (caisse.ouverte) return caisse.contenu === 'soins' ? 'Des soins y restent : ta vie est pleine' : 'Une grenade y reste : tu n’as plus de place'
   return caisse.force ? 'Ouverture…' : 'E tenue : ouvrir la caisse'
 }
+/** Devant un accès scellé : ce que l'ouvrir change, avant qu'il soit trop tard. */
+function accesDevant({ scelles, scelleDevant }: typeof partie.etat) {
+  const acces = scelles.find((a) => a.nom === scelleDevant)
+  if (!acces || acces.ouvert) return ''
+  if (acces.force) return 'Ouverture…'
+  return `E tenue : ouvrir ${acces.sorte === 'porte' ? 'la porte' : 'l’égout'}, sans retour — ${nombre(ACCES.ennemis * 100)} % de goules en plus, plus de points, des matériaux`
+}
 /** N'écrit que ce qui change : l'écran est relu à chaque image. */
 const ecrire = (id: string, texte: string) => { if (element(id).textContent !== texte) element(id).textContent = texte }
 function afficherEtat(etat = partie.etat) {
@@ -451,7 +465,7 @@ function afficherEtat(etat = partie.etat) {
     ? apercu.refus ? REFUS_DE_POSE[apercu.refus] : `Clic : poser ${PIECES[apercu.sorte].nom} — molette : tourner — B : ${apres ? PIECES[apres].nom : apercu.deplace ? 'la laisser où elle est' : 'ranger'}`
     : demontage?.sorte === 'tourelle' ? 'X : changer la tourelle de place' : demontage ? (demontage.geste > 0 ? 'Démontage…' : `X tenue : démonter ${PIECES[demontage.sorte].nom}, sans récupérer le kit`)
     : etat.moment === 'intermede' && decor.gong && atteintVolume(etat.joueur, vue.lacet, decor.gong, DIFFICULTES[reglages.difficulte].corpsACorps.portee) ? 'F : frapper'
-    : caisseDevant(etat)
+    : caisseDevant(etat) || accesDevant(etat)
   ihm.image(etat, { message: pas < message.fin ? message.texte : '', invite: phrase }, joue)
 }
 
@@ -569,6 +583,7 @@ function image(instant: number) {
         if (evenement.type === 'mine') message = { texte: 'Mine posée', fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'barbele' && evenement.etape === 'pose') message = { texte: 'Barbelés posés', fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'butin') message = { texte: `Dans la caisse : ${{ munitions: 'des munitions', grenades: 'une grenade', soins: `des soins, +${Math.ceil(evenement.combien)}`, mine: 'une mine' }[evenement.contenu]}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'acces' && evenement.etape === 'ouvert') message = { texte: `Accès ouvert : tes points comptent × ${fois(partie.etat.multiplicateur)} — ${ACCES.materiaux} bois, ${ACCES.materiaux} ferraille, ${ACCES.materiaux} poudre`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'demontage') message = { texte: `${PIECES[evenement.sorte].Nom} démonté${PIECES[evenement.sorte].e}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         // La chute suit la dernière frappe dans le même pas : son message remplace « attaquée ».
         // Un cassable se nomme (« cloison des ateliers ») ; une barricade est là où le joueur l'a voulue.
