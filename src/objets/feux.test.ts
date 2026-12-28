@@ -49,6 +49,13 @@ test('sur un tas de caisses, sur un mur posé dans les flammes, contre une toure
   expect(aDroite(-1)).toBeGreaterThan(0)
 })
 
+test('brisée sur une caisse basse, l’essence coule : des langues dessus et par terre autour, là où la partie brûle un corps debout ; pas un étage plus bas', () => {
+  const caisse: Volume = { centre: [0, 0.4, 0], taille: [1, 0.8, 1] }
+  const hauteurs = (pieds: number) => new Set(planter({ paves: [sol] }, feu({ pieds }), [caisse]).map((l) => l.pied[1].toFixed(1)))
+  expect(hauteurs(0.8)).toEqual(new Set(['0.8', '0.0']))
+  expect(planter({ paves: [sol] }, feu({ pieds: 3 }))).toEqual([])
+})
+
 test('un feu prend, brûle, faiblit et s’efface ; plusieurs se dessinent ensemble', () => {
   const scene = new THREE.Scene()
   const instant = { value: 10 }

@@ -443,7 +443,12 @@ test('le cocktail branché au jeu : sa mèche s’allume en main, la bouteille v
   montrer(module, depart, 30)
   montrer(module, { ...depart, cocktails: [{ id: 0, position: point, rotation: [0, 0, 0, 1] }] }, 1)
   expect([flammes(camera), flammes(scene) - flammes(camera)]).toEqual([enMain, dehors + 1])
+  // Le verre et l'essence jaillissent là où elle se brise.
+  const points = (scene.getObjectsByProperty('isPoints', true)[0] as THREE.Points).geometry.getAttribute('position')
+  const jaillis = () => Array.from({ length: points.count }, (_, i) => Math.hypot(points.getX(i) - point[0], points.getY(i) - point[1], points.getZ(i) - point[2])).filter((d) => d < 1.5).length
+  expect(jaillis()).toBe(0)
   module.evenement!({ type: 'cocktail', etape: 'brise', cocktail: 0, point, sol: 0 }, depart)
+  expect(jaillis()).toBeGreaterThan(20)
   const langues = () => Math.max(0, ...scene.getObjectsByProperty('isMesh', true).map((o) => ((o as THREE.Mesh).geometry as THREE.InstancedBufferGeometry).isInstancedBufferGeometry && o.visible ? ((o as THREE.Mesh).geometry as THREE.InstancedBufferGeometry).instanceCount : 0))
   const avant = langues()
   montrer(module, { ...depart, feux: [{ id: 0, x: 60, z: 12, pieds: 0, rayon: 2.5, reste: 0.9 }] }, 1)

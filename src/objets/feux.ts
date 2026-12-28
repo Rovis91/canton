@@ -2,6 +2,7 @@
 // three 0.188, https://threejs.org/docs/pages/InstancedBufferGeometry.html
 import * as THREE from 'three'
 import { distanceAuRayon, distanceAuVolume, type Decor, type Pave, type Volume } from '../partie/decor.ts'
+import { HAUTEUR_JOUEUR } from '../partie/physique.ts'
 import { ETALONNAGE, reglages } from '../style/matiere.ts'
 import type { Trio } from './donnees.ts'
 
@@ -18,22 +19,26 @@ const [PREND, FAIBLIT] = [0.35, 0.25]
 const HAUT = [0.8, 1.8] as const
 /** Une langue sur trois porte un rond de lumière au sol, de ce rayon (m). */
 const LUEUR = 1
-/** Il monte et descend une marche, pas un étage (m). */
-const MARCHE = 0.6
+/**
+ * Il pousse là où la partie brûle un corps debout (`bruler`, src/partie/partie.ts) : elle part de tant au-dessus du feu, vise le milieu du corps,
+ * et l'atteint s'il est entre ces deux hauteurs. Il coule donc d'une caisse au sol, pas d'un étage à l'autre (m).
+ */
+const [DEPUIS, CORPS, BAS, HAUT_DU_CORPS] = [0.3, HAUTEUR_JOUEUR / 2, -0.3, 1.8]
 
-/** Le dessus le plus haut sous ce point, une marche plus haut au plus ; null au-dessus du vide. */
+/** Le dessus le plus haut sous ce point où un corps debout brûlerait ; null s'il n'y en a pas. */
 function sol(paves: readonly Pave[], poses: readonly Volume[], x: number, z: number, pieds: number): number | null {
+  const plafond = pieds + HAUT_DU_CORPS - CORPS
   let haut = -Infinity
   for (const volume of poses) {
     const dessus = volume.centre[1] + volume.taille[1] / 2
-    if (dessus < pieds + MARCHE && distanceAuVolume({ x, z }, volume) < 1e-6) haut = Math.max(haut, dessus)
+    if (dessus < plafond && distanceAuVolume({ x, z }, volume) < 1e-6) haut = Math.max(haut, dessus)
   }
   for (const { centre: [cx, cy, cz], taille: [l, h, p], pente = 0, penteNord = 0 } of paves) {
     if (Math.abs(x - cx) > l / 2 || Math.abs(z - cz) > p / 2) continue
     const dessus = cy + (x - cx) * Math.tan(pente) - (z - cz) * Math.tan(penteNord) + h / 2 / Math.cos(pente || penteNord)
-    if (dessus < pieds + MARCHE) haut = Math.max(haut, dessus)
+    if (dessus < plafond) haut = Math.max(haut, dessus)
   }
-  return haut > pieds - MARCHE ? haut : null
+  return haut > pieds + BAS - CORPS ? haut : null
 }
 
 export interface Langue {
@@ -47,14 +52,15 @@ export interface Langue {
 export function planter(decor: Pick<Decor, 'dessin' | 'paves'>, { x, z, pieds, rayon }: Feu, poses: readonly Volume[] = []): Langue[] {
   const pres = (decor.dessin ?? decor.paves).filter(({ type, centre, taille }) => type !== 'eau' && Math.abs(centre[0] - x) < taille[0] / 2 + rayon && Math.abs(centre[2] - z) < taille[2] / 2 + rayon)
   // Celui où le feu a pris ne l'arrête pas : une bouteille se brise sur des caisses, un mur se pose sur des flammes.
-  const murs = [...pres.filter((p) => !p.pente && !p.penteNord), ...poses].filter((m) => distanceAuRayon([x, pieds + MARCHE + 0.05, z], [0, 1, 0], m) !== 0)
+  const centre: Trio = [x, pieds + DEPUIS, z]
+  const murs = [...pres.filter((p) => !p.pente && !p.penteNord), ...poses].filter((m) => distanceAuRayon(centre, [0, 1, 0], m) !== 0)
   const combien = Math.min(LANGUES, Math.ceil(SERREES * Math.PI * rayon ** 2))
   const places = Array.from({ length: combien }, (_, i) => {
     // La spirale du tournesol : aucune rangée, aucun trou.
     const [loin, angle] = [Math.sqrt((i + 0.5) / combien), i * 2.39996]
-    const vers = [Math.cos(angle) * loin * rayon, 0, Math.sin(angle) * loin * rayon]
-    const [a, b] = [x + vers[0]!, z + vers[2]!]
-    const y = murs.some((m) => (distanceAuRayon([x, pieds + MARCHE + 0.05, z], vers, m) ?? 1) < 1) ? null : sol(pres, poses, a, b, pieds)
+    const [a, b] = [x + Math.cos(angle) * loin * rayon, z + Math.sin(angle) * loin * rayon]
+    const pied = sol(pres, poses, a, b, pieds)
+    const y = pied !== null && murs.some((m) => (distanceAuRayon(centre, [a - x, pied + CORPS - centre[1], b - z], m) ?? 1) < 1) ? null : pied
     return { a, b, y, loin }
   })
   const vides = places.filter(({ y }) => y === null)

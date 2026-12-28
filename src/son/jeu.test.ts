@@ -335,7 +335,7 @@ test('le cocktail : le chiffon prend, il part, se brise là où il tombe ; chaqu
   expect(notes.map((n) => n.nom)).toEqual(expect.arrayContaining(['bidon-meche', 'geste']))
   expect(joues('fond-feu')).toEqual([])
   pas([feu(1, 4)], 'brise')
-  expect(joues('cocktail-brise')).toMatchObject([{ position: { x: x + 4, z } }])
+  expect(joues('cocktail-brise')).toMatchObject([{ position: { x: x + 4, y: expect.closeTo(pieds), z } }])
   pas([feu(1, 4), feu(2, -3)])
   pas([feu(1, 4), feu(2, -3)])
   expect(joues('fond-feu')).toMatchObject([{ boucle: true, position: { x: x + 4 } }, { boucle: true, position: { x: x - 3 } }])
