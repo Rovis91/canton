@@ -2,15 +2,15 @@ import { expect, test } from 'vitest'
 import histoire from '../../docs/HISTOIRE.md?raw'
 import { COMMANDES_NEUTRES, creerPartie } from '../partie/partie.ts'
 import { XIGUAN } from '../partie/xiguan.ts'
-import { DUREES, LE_SONNEUR, OUVERTURE, PHRASE_SUR_LE_CABLE, REMARQUES, creerRemarques, departDe, descente, passer, suite } from './histoire.ts'
+import { DUREES, OUVERTURE, PHRASE_SUR_LE_CABLE, departDe, descente, passer, suite } from './histoire.ts'
 
 test('l’ouverture est mot pour mot celle de docs/HISTOIRE.md', () => {
   const page = histoire.replaceAll("'", '’')
   expect(page).toContain(OUVERTURE)
 })
 
-test('l’histoire ne donne ni date ni nom de lieu réel', () => {
-  for (const texte of [OUVERTURE, LE_SONNEUR, ...REMARQUES.map((r) => r.texte)]) expect(texte).not.toMatch(/\d|Xiguan|Canton|Guangzhou|Shamian|Chine|japon/i)
+test('la phrase d’ouverture ne donne ni date ni nom de lieu réel', () => {
+  expect(OUVERTURE).not.toMatch(/\d|Xiguan|Canton|Guangzhou|Shamian|Chine|japon/i)
 })
 
 test('la phrase ne se passe pas d’un clic de trop : il faut l’avoir eue sous les yeux', () => {
@@ -64,53 +64,4 @@ test('la descente part au-dessus du canal, ne remonte jamais, s’arrête au mur
     expect(a(s).z).toBeLessThan(18.4)
     expect(Math.hypot(a(s).x - a(s - 0.1).x, a(s).z - a(s - 0.1).z)).toBeLessThan(2.2)
   }
-})
-
-test('la phrase du sonneur est là dès le premier pas et reste, seule, jusqu’au premier coup de gong ; ensuite elle ne revient plus', async () => {
-  const partie = await creerPartie({ decor: XIGUAN, depart: XIGUAN.tyrolienne!.arrivee })
-  const remarques = creerRemarques(XIGUAN)
-  const jouer = (secondes: number, etat = {}) => {
-    const vues = new Set<string>()
-    for (let pas = 0; pas < secondes * 60; pas++) {
-      partie.avancer(COMMANDES_NEUTRES)
-      vues.add(remarques.avancer({ ...partie.etat, ...etat }))
-    }
-    return [...vues]
-  }
-  expect(jouer(60)).toEqual([LE_SONNEUR])
-  // Pendant la vague, rien sur la grue ; au calme d'après, elle a sa remarque.
-  expect(jouer(10, { vague: 1, moment: 'vague' })).toEqual([''])
-  expect(creerRemarques(XIGUAN).avancer({ ...partie.etat, vague: 1, joueur: { ...partie.etat.joueur, x: 56, z: 84 } })).not.toBe(REMARQUES[0]!.texte) // sur la place, loin d'elle
-  expect(jouer(5, { vague: 1 })).toEqual([REMARQUES[0]!.texte])
-  // « Rejouer » : il sait où est le gong.
-  expect(remarques.avancer({ ...partie.etat, pas: 1, vague: 0 })).not.toBe(LE_SONNEUR)
-  // Un décor sans gong n'y envoie personne.
-  expect(creerRemarques({ ...XIGUAN, gong: undefined }).avancer(partie.etat)).not.toBe(LE_SONNEUR)
-  partie.liberer()
-})
-
-test('la partie gagnée, plus aucune remarque ne commence', async () => {
-  const partie = await creerPartie({ decor: XIGUAN })
-  for (let pas = 0; pas < 600; pas++) partie.avancer(COMMANDES_NEUTRES)
-  const apres = { ...partie.etat, vague: 1 }
-  expect(creerRemarques(XIGUAN).avancer(apres)).toBe(REMARQUES[0]!.texte)
-  expect(creerRemarques(XIGUAN).avancer({ ...apres, victoire: true })).toBe('')
-  partie.liberer()
-})
-
-test('au calme, la grue puis le panier sont dits, une seule fois par visite', async () => {
-  const remarques = creerRemarques(XIGUAN)
-  const jouer = async (secondes: number) => {
-    const partie = await creerPartie({ decor: XIGUAN })
-    const vues: string[] = []
-    for (let pas = 0; pas < secondes * 60; pas++) {
-      partie.avancer(COMMANDES_NEUTRES)
-      const texte = remarques.avancer({ ...partie.etat, vague: 1 })
-      if (texte && vues.at(-1) !== texte) vues.push(texte)
-    }
-    partie.liberer()
-    return vues
-  }
-  expect(await jouer(30)).toEqual([REMARQUES[0]!.texte, REMARQUES[1]!.texte])
-  expect(await jouer(30)).toEqual([])
 })

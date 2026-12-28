@@ -197,6 +197,26 @@ def bidon_creve(d):
     return o
 
 
+# Le code de peinture de l'armée : rouge et cartouches blanches, ce qui tire ou explose ; blanc, couvercle et mortier verts, ce qui soigne.
+ROUGE = dict(teinte='chair', ton=0.40, usure=0.15, mousse=0.0)
+VERT = dict(teinte='jade', ton=0.32, usure=0.1, mousse=0.0)
+
+
+def _cartouche(r, h):
+    """Une cartouche peinte à plat, haute de h, posée sur y = 0."""
+    l = 0.13 * h
+    r.poly([(-l, 0, 0), (l, 0, 0), (l, 0.62 * h, 0), (-l, 0.62 * h, 0)])
+    r.poly([(-0.7 * l, 0.68 * h, 0), (0.7 * l, 0.68 * h, 0), (0.6 * l, 0.86 * h, 0), (0, h, 0), (-0.6 * l, 0.86 * h, 0)])
+
+
+def _mortier(r, h):
+    """Le mortier de l'apothicaire et son pilon, peints à plat, hauts de h."""
+    l = 0.36 * h
+    r.poly([(-0.5 * l, 0, 0), (0.5 * l, 0, 0), (0.5 * l, 0.08 * h, 0), (-0.5 * l, 0.08 * h, 0)])
+    r.poly([(-0.45 * l, 0.12 * h, 0), (0.45 * l, 0.12 * h, 0), (0.9 * l, 0.36 * h, 0), (l, 0.58 * h, 0), (-l, 0.58 * h, 0), (-0.9 * l, 0.36 * h, 0)])
+    r.poly([(0.02 * l, 0.62 * h, 0), (0.36 * l, 0.62 * h, 0), (0.98 * l, 0.95 * h, 0), (0.70 * l, h, 0)])
+
+
 def munitions(d):
     """La boîte de cartouches qu'une goule traînait encore : tôle kaki, couvercle rejeté, le laiton brille."""
     o = Objet('munitions', d, 0.1)
@@ -208,7 +228,10 @@ def munitions(d):
     for s in (-1, 1):                                        # les nervures et les poignées de fil
         t.avec(ton=0.44).boite(s * 0.11 - 0.012, s * 0.11 + 0.012, 0.01, H - 0.01, P, P + 0.006, 'fgdh', long='y')
         t.avec(mat='acier', teinte='charbon').tube([(s * L, 0.13, -0.05), (s * (L + 0.03), 0.10, -0.045), (s * (L + 0.03), 0.10, 0.045), (s * L, 0.13, 0.05)], 0.005, 5)
-    c = t.place(0, H, -P, rx=-112)                           # le couvercle, ouvert vers l'arrière
+    for z in (0, 180):                                       # le code de l'armée, comme sur les caisses : couvercle rouge, cartouches blanches
+        for k in (-1, 0, 1):
+            _cartouche(t.place(ry=z).place(0.055 * k, 0.03, P + 0.007, teinte='ivoire', ton=0.9), 0.14)
+    c = t.place(0, H, -P, rx=-112, **ROUGE)                  # le couvercle, ouvert vers l'arrière
     c.bloc(-L - 0.004, L + 0.004, -0.008, 0.006, 0, 2 * P, 0.004)
     b = t.avec(mat='acier', teinte='laiton', usure=0.1, ton=0.72)
     for i in range(9):
@@ -227,18 +250,19 @@ CHARNIERE_CAISSE = (0, 0.485, -0.275)
 _CX, _CH, _CZ = 0.525, 0.485, 0.275
 
 
-def _bois_d_armee(o):
-    r = Rep(o, mat='bois', teinte='kaki', usure=0.25, mousse=0.05, ton=0.40)
+def _bois_d_armee(o, soins):
+    r = Rep(o, mat='bois', teinte='ivoire' if soins else 'kaki', usure=0.12 if soins else 0.25, mousse=0.0 if soins else 0.05, ton=0.40)
     return r, r.avec(mat='acier', teinte='charbon', mousse=0.0, usure=0.25, ton=0.30)
 
 
-def caisse_scellee(d):
+def caisse_scellee(d, soins=False):
     """Le bas : planches peintes, deux cerclages d'acier, poignées de corde, deux patins ; dedans, de la paille, creusée là où l'on a pris."""
-    o = Objet('caisse-scellee', d, 0.25)
-    b, f = _bois_d_armee(o)
+    o = Objet('caisse-soins' if soins else 'caisse-scellee', d, 0.25)
+    b, f = _bois_d_armee(o, soins)
+    clair = 0.42 if soins else 0.0
     e, y0, h = 0.022, 0.045, (_CH - 0.045) / 3
     for k in range(3):                                       # trois planches par côté
-        a, c, ton = y0 + k * h + 0.002, y0 + (k + 1) * h - 0.002, 0.36 + 0.10 * bruit('cs', k)
+        a, c, ton = y0 + k * h + 0.002, y0 + (k + 1) * h - 0.002, 0.36 + clair + 0.10 * bruit('cs', k)
         for s in (-1, 1):
             b.avec(ton=ton).boite(-_CX, _CX, a, c, *sorted((s * _CZ, s * (_CZ - e))), 'frgdhb')
             b.avec(ton=ton - 0.03).boite(*sorted((s * _CX, s * (_CX - e))), a, c, -_CZ + e, _CZ - e, 'gdhb')
@@ -251,6 +275,11 @@ def caisse_scellee(d):
                 f.avec(ton=0.5).place(s * 0.30, y, z * (_CZ + 0.005), rx=90 * z).tour([(0.009, 0), (0.007, 0.005), (0, 0.006)], 6)
         f.place(s * _CX, 0, 0, ry=90 * s).boite(-0.20, 0.20, 0.33, 0.37, 0, 0.006, 'fgdhb')                 # le tasseau de la poignée
         b.avec(mat='ecorce', teinte='corde', ton=0.32).tube([(s * (_CX + 0.004), 0.33, -0.10), (s * (_CX + 0.020), 0.24, -0.06), (s * (_CX + 0.020), 0.24, 0.06), (s * (_CX + 0.004), 0.33, 0.10)], 0.010, 5)
+    signe = _mortier if soins else _cartouche                # peint devant et derrière, de part et d'autre des cerclages
+    encre = b.avec(**(VERT if soins else dict(teinte='ivoire', ton=0.9, usure=0.1, mousse=0.0)))
+    for tour in (0, 180):
+        for s in (-1, 1):
+            signe(encre.place(ry=tour).place(0.415 * s, 0.09, _CZ + 0.003), 0.34)
     v = Rep(o, mat='vannerie', teinte='neuf', usure=0.1, mousse=0.0, ton=0.66)
     v.boite(-_CX + e, _CX - e, 0.27, 0.285, -_CZ + e, _CZ - e, 'h')
     for k in range(3):                                       # la paille, creusée là où l'on a pris
@@ -259,10 +288,11 @@ def caisse_scellee(d):
     return o
 
 
-def caisse_couvercle(d):
+def caisse_couvercle(d, soins=False):
     """Le couvercle, autour de sa charnière : trois planches, deux barres, la suite des cerclages."""
-    o = Objet('caisse-couvercle', d, 0.25)
-    b, f = _bois_d_armee(o)
+    o = Objet('caisse-soins-couvercle' if soins else 'caisse-couvercle', d, 0.25)
+    b, f = _bois_d_armee(o, soins)
+    b = b.avec(**(VERT if soins else ROUGE))
     L, w = 2 * _CZ, 2 * _CZ / 3
     for k in range(3):
         b.avec(ton=0.38 + 0.10 * bruit('cc', k)).bloc(-_CX, _CX, 0.0, 0.070, k * w + 0.002, (k + 1) * w - 0.002, 0.006, 'frgdhb')
@@ -274,9 +304,10 @@ def caisse_couvercle(d):
     return o
 
 
-def caisse_scelles(d):
-    """Les scellés : deux bandes de toile pâle en travers du couvercle, un plomb large comme la paume sur chacune, le fil torsadé entre les deux."""
-    o = Objet('caisse-scelles', d, 0.15)
+def caisse_scelles(d, soins=False):
+    """Les scellés : deux bandes de toile pâle en travers du couvercle, un plomb large comme la paume sur chacune, le fil torsadé entre les deux.
+    Et le fanion des soldats, un bambou passé dans la poignée : il s'en va avec eux, une caisse vidée n'appelle plus personne."""
+    o = Objet('caisse-soins-scelles' if soins else 'caisse-scelles', d, 0.15)
     t = Rep(o, mat='toile', teinte='coton-ecru', usure=0.3, mousse=0.0, ton=0.80)
     pb = Rep(o, mat='acier', teinte='acier', usure=0.1, mousse=0.0, ton=0.62)
     z, y = _CZ + 0.004, _CH + 0.072
@@ -286,6 +317,11 @@ def caisse_scelles(d):
         t.boite(x - 0.052, x + 0.052, y, y + 0.004, -0.12, z + 0.004, 'gdhr', long='w')
         pb.place(x, 0.42, z + 0.004, rx=90).tour([(0.046, 0.0), (0.048, 0.008), (0.040, 0.014), (0.032, 0.010), (0, 0.010)], 14)
     pb.avec(ton=0.35).tube([(-0.13, 0.42, z + 0.016), (-0.05, 0.395, z + 0.012), (0.05, 0.395, z + 0.012), (0.13, 0.42, z + 0.016)], 0.004, 4)
+    x = _CX + 0.034
+    Rep(o, mat='ecorce', teinte='bambou', usure=0.2, mousse=0.0, ton=0.5).tube([(x, 0.0, 0), (x, 0.9, 0), (x + 0.01, 1.75, 0)], 0.011, 6, bouts=True)
+    toile = Rep(o, mat='toile', **(VERT if soins else ROUGE))
+    onde_ = lambda s, t: (x + 0.012 - 0.56 * s, 1.73 - 0.40 * t * (1 - s) - 0.17 * s, 0.035 * math.sin(5.0 * s) * s)
+    toile.nappe(onde_, 6, 2, 0.56, 0.40); toile.nappe(lambda s, t: onde_(s, 1 - t), 6, 2, 0.56, 0.40)      # l'endroit et l'envers
     return o
 
 
@@ -383,7 +419,8 @@ def gong_disque(d):
 OBJETS = {'barricade': lambda d: une_barricade('barricade', False), 'barricade-abimee': lambda d: une_barricade('barricade-abimee', True), 'barricade-detruite': barricade_detruite,
           'mur': lambda d: un_mur('mur', False), 'mur-abime': lambda d: un_mur('mur-abime', True), 'mur-detruit': mur_detruit,
           **{n: RUE[n] for n in ('cloison', 'cloison-abimee', 'palissade', 'palissade-abimee', 'tas-caisses', 'tas-caisses-abime', 'bidon', 'bidon-allume')},
-          'debris': debris, 'debris-caisses': debris_caisses, 'bidon-creve': bidon_creve, 'munitions': munitions, 'mine': mine, 'caisse-scellee': caisse_scellee, 'caisse-couvercle': caisse_couvercle, 'caisse-scelles': caisse_scelles, 'panier': panier, 'corde-panier': corde, 'livraison': livraison, 'gong-portique': gong_portique, 'gong-disque': gong_disque, **VIGIE, **AIGUILLES}
+          'debris': debris, 'debris-caisses': debris_caisses, 'bidon-creve': bidon_creve, 'munitions': munitions, 'mine': mine, 'caisse-scellee': caisse_scellee, 'caisse-couvercle': caisse_couvercle, 'caisse-scelles': caisse_scelles,
+          'caisse-soins': lambda d: caisse_scellee(d, True), 'caisse-soins-couvercle': lambda d: caisse_couvercle(d, True), 'caisse-soins-scelles': lambda d: caisse_scelles(d, True), 'panier': panier, 'corde-panier': corde, 'livraison': livraison, 'gong-portique': gong_portique, 'gong-disque': gong_disque, **VIGIE, **AIGUILLES}
 
 # Où se met l'œil pour voir chacun à sa place (la page des objets les pose comme le jeu : src/objets/mobiles.ts).
 VUES = {
@@ -407,8 +444,8 @@ FICHES = [{**f, 'modeles': f['modeles'] + _restes.get(f['nom'], [])} for f in _r
           "Il annonçait les bacs, au quai. Un sonneur l'a porté ici, loin de l'eau, pour ne plus les appeler en face des siens. Une entaille par nuit tenue ; il y en a neuf."),
     fiche('Mine', ['mine'], 'où le joueur la pose', 'après', 'supposé',
           "Les soldats en avaient semé autour de leurs réserves, aux étages. Un sonneur les a sorties une à une et a repeint les plateaux en rouge : il voulait se souvenir de l'endroit où il les remettait."),
-    fiche('Caisse scellée', ['caisse-scellee', 'caisse-couvercle', 'caisse-scelles'], "les logements, l'auberge, le toit de l'entrepôt", 'après', 'supposé',
-          "Les réserves des soldats, montées à l'étage quand l'eau a pris le poste du quai. Ils sont partis sans elles. Des mines les gardaient : les pillards n'ont pas osé, et les plombs sont intacts."),
+    fiche('Caisse scellée', ['caisse-scellee', 'caisse-couvercle', 'caisse-scelles', 'caisse-soins', 'caisse-soins-couvercle', 'caisse-soins-scelles'], "les logements, l'auberge, le toit de l'entrepôt", 'après', 'supposé',
+          "Les réserves des soldats, montées à l'étage devant l'eau : couvercle rouge, ce qui tire ; vert, ce qui soigne. Un fanion marquait celles qu'ils avaient minées. Les pillards l'ont su, et n'ont pas osé."),
     fiche('Boîte de munitions', ['munitions'], 'le quai, les rues', 'pendant, après', 'supposé',
           "Prise au poste de l'armée le jour où il a été abandonné. Celui qui la portait a changé ; il ne l'a pas lâchée avant de tomber."),
 ]

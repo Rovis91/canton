@@ -147,7 +147,7 @@ test('la mine : en main, posée, son signal avant de sauter, puis plus rien ; un
 test('la caisse scellée : ses scellés partent et son couvercle se rabat quand elle s’ouvre ; à la partie suivante, elle est scellée de nouveau', async () => {
   const { scene, monter } = await monde()
   const module = await monter()
-  const caisse = { nom: 'caisse-1', volume: { centre: [12, 4.8, 50], taille: [1.1, 0.6, 0.6], lacet: 0.5 } satisfies Volume, ouverte: false, force: 0, contenu: 'soins' as const, reste: 40 }
+  const caisse = { nom: 'caisse-1', volume: { centre: [12, 4.8, 50], taille: [1.1, 0.6, 0.6], lacet: 0.5 } satisfies Volume, ouverte: false, force: 0, contenu: 'munitions' as const, reste: 1 }
   const avec = (plus: object) => ({ ...depart, caisses: [{ ...caisse, ...plus }] })
   const lire = () => {
     const [couvercle, scelles] = ['caisse-couvercle', 'caisse-scelles'].map((nom) => scene.getObjectsByProperty('name', nom)) as [THREE.Object3D[], THREE.Object3D[]]
@@ -172,6 +172,13 @@ test('la caisse scellée : ses scellés partent et son couvercle se rabat quand 
   montrer(module, avec({}), 1)
   expect(lire()).toMatchObject({ combien: 1, scellee: true })
   expect(lire().leve).toBeCloseTo(0)
+  // Celle de soins a ses propres modèles : aucun de ceux des munitions.
+  const [rouges, blancs] = [['caisse-scellee', 'caisse-couvercle', 'caisse-scelles'], ['caisse-soins', 'caisse-soins-couvercle', 'caisse-soins-scelles']]
+  const combien = (noms: string[]) => noms.map((nom) => scene.getObjectsByProperty('name', nom).length)
+  expect([combien(rouges!), combien(blancs!)]).toEqual([[1, 1, 1], [0, 0, 0]])
+  module.nouvellePartie!()
+  montrer(module, avec({ contenu: 'soins' }), 1)
+  expect([combien(rouges!), combien(blancs!)]).toEqual([[0, 0, 0], [1, 1, 1]])
 }, 60_000)
 
 test('l’horloge part de sept heures et quart à chaque partie, et sa grande aiguille des secondes avance dans le bon sens', async () => {
