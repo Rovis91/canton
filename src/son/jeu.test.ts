@@ -125,7 +125,7 @@ const POCHE = {
 const goule = (id: number, plus: Partial<EtatEnnemi> = {}): EtatEnnemi => ({ id, type: 'goule', x: 2, z: 0, pieds: 0, vie: 60, signal: false, vise: null, touche: false, ...plus }) as EtatEnnemi
 function partieDePoche(hasard = 0) {
   const suivi = creerSuivi(moteur, () => hasard)
-  const nouvelle = () => ({ pas: 0, joueur: { x: 0, z: 0, pieds: 0, auSol: true }, arme: { portees: [{ nom: 'pistolet' }, { nom: 'chasse' }], enMain: 0, recharge: 0 }, ennemis: [], grenades: [], emplacements: [{ nom: 'porte', volume: POCHE.emplacements!.porte }], evenements: [], finie: false }) as unknown as Etat
+  const nouvelle = () => ({ pas: 0, joueur: { x: 0, z: 0, pieds: 0, auSol: true }, arme: { portees: [{ nom: 'pistolet' }, { nom: 'chasse' }], enMain: 0, recharge: 0 }, ennemis: [], grenades: [], feux: [], grappin: null, emplacements: [{ nom: 'porte', volume: POCHE.emplacements!.porte }], evenements: [], finie: false }) as unknown as Etat
   let etat = nouvelle()
   return {
     /** Un pas de la partie, avec ce qui change. */
@@ -558,7 +558,7 @@ test('rejouer : tout se tait, le fond repart, et la goule 0 de la nouvelle parti
 })
 
 const image = (plus: Partial<Etat> = {}, ecoule = 1 / 60) =>
-  ({ etat: { pas: 1, joueur: { x: 0, z: 0, pieds: 0, auSol: true }, arme: { portees: [{ nom: 'pistolet' }], enMain: 0, recharge: 0 }, ennemis: [], emplacements: [], grenades: [], evenements: [], finie: false, ...plus }, vue: { lacet: 0, tangage: 0 }, ecoule, mains: true }) as unknown as ImageDuJeu
+  ({ etat: { pas: 1, joueur: { x: 0, z: 0, pieds: 0, auSol: true }, arme: { portees: [{ nom: 'pistolet' }], enMain: 0, recharge: 0 }, ennemis: [], emplacements: [], grenades: [], feux: [], grappin: null, evenements: [], finie: false, ...plus }, vue: { lacet: 0, tangage: 0 }, ecoule, mains: true }) as unknown as ImageDuJeu
 const TIR = { type: 'tir' } as Evenement
 async function branche(ou = POCHE) {
   const contexte = { currentTime: 0, state: 'running', suspend: vi.fn(), resume: vi.fn() }

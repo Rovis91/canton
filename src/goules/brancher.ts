@@ -122,7 +122,8 @@ const [RAMASSE, POIGNEE] = [0.6, 0.3]
 const AUTOUR_DU_FILET = 3.5
 /** Le grappin du boss (#89), tel que la partie le dira ; `src/partie/grappin.ts` donnera son type, la durée de son balancement (s) et la vitesse du crochet (m/s). */
 interface Grappin { etape: 'vol' | 'tient'; bout: Triplet }
-const grappinDe = (etat: object) => (etat as { grappin?: Grappin | null }).grappin ?? null
+/** Le joueur mort pendant qu'il le tient, la partie s'arrête sans le dire : il lâche. */
+const grappinDe = (etat: Etat) => (etat.finie ? null : ((etat as { grappin?: Grappin | null }).grappin ?? null))
 const [BALANCE_GRAPPIN, VITESSE_GRAPPIN] = [1, 22]
 const FER: [number, number] = [Object.keys(style.textures.couches).indexOf('acier'), Object.keys(style.palette).indexOf('acier')]
 /** Le crochet tourne au bout de tant de chaîne, à cet écart du corps (m) ; rompue, elle lui revient en tant de secondes. */

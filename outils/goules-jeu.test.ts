@@ -51,11 +51,12 @@ let solidite = 0
 let filets: object[] = []
 let entrave = 0
 let grappin: object | null = null
+let finie = false
 let volume: object = { centre: [-100, 0.7, 0], taille: [0.4, 1.4, 6] }
 function image(ennemis: Goule[], evenements: object[] = []) {
   const avant = { joueur, ennemis: structuredClone(ennemis) }
   for (const e of ennemis) e.z += e.vitesse * IMAGE
-  const etat = { joueur, arme: { portees: [{ nom: arme }], enMain: 0 }, ennemis, evenements, emplacements: [{ nom: 'barricade', solidite, volume }], bidons: [], filets, entrave, grappin }
+  const etat = { joueur, arme: { portees: [{ nom: arme }], enMain: 0 }, ennemis, evenements, emplacements: [{ nom: 'barricade', solidite, volume }], bidons: [], filets, entrave, grappin, finie }
   for (const evenement of evenements) module.evenement(evenement, etat)
   module.image({ avant, etat, part: 1, ecoule: IMAGE, mains: true })
 }
@@ -974,6 +975,12 @@ test('Le boss fait tourner son crochet, le lance, tire dessus, et la chaîne rom
   images(60, [e])
   expect(Math.abs(main().y - attente.y)).toBeLessThan(0.15)
   grappin = { etape: 'tient', de: [0, 1.4, 0], bout: [0, 1, 6], reste: 1 }
+  image([e])
+  // Le joueur mort, la partie se fige sans rien dire : il lâche quand même.
+  finie = true
+  images(40, [e])
+  expect(enVue()).toHaveLength(0)
+  finie = false
   image([e])
   image([], [{ type: 'mort', ennemi: 1, sorte: 'boss', cause: 'balle', zone: 'buste', point: [0, 0, 0], direction: [0, 0, -1] }])
   grappin = null
