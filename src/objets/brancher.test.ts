@@ -364,6 +364,35 @@ test('le cocktail : la bouteille en main mèche allumée, une par cocktail en vo
   expect(flammes(camera)).toBe(0)
 }, 60_000)
 
+test('le cocktail dans la partie : en main quand sa mèche s’allume, puis un en vol par cocktail de la partie', async () => {
+  const { scene, camera, monter } = await monde()
+  const module = await monter()
+  for (const part of ['cocktails', 'feux'] as const) expect(module.remplace).toContain(part) // sinon la bouteille et la flamme de secours restent
+  const flammes = () => {
+    const n = [0, 0]
+    scene.traverseVisible((o) => {
+      if (!(o as THREE.Sprite).isSprite || o.scale.y > 0.2 || o.scale.y < 0.1) return
+      let pere: THREE.Object3D | null = o
+      while (pere && pere !== camera) pere = pere.parent
+      n[pere ? 0 : 1]!++
+    })
+    return n
+  }
+  const etat = structuredClone(depart)
+  montrer(module, etat, 1)
+  expect(flammes()).toEqual([0, 0])
+  module.evenement!({ type: 'cocktail', etape: 'allume', cocktail: 1, point: [0, 1, 0] }, etat)
+  montrer(module, etat, 12)
+  expect(flammes()).toEqual([1, 0])
+  etat.cocktails = [{ id: 1, position: [60, 2, 8], rotation: [0, 0, 0, 1] }]
+  montrer(module, etat, 24)
+  expect(flammes()).toEqual([0, 1])
+  etat.cocktails = []
+  module.evenement!({ type: 'cocktail', etape: 'brise', cocktail: 1, point: [60, 0, 8], sol: 0 }, etat)
+  montrer(module, etat, 1)
+  expect(flammes()).toEqual([0, 0])
+}, 60_000)
+
 test('une explosion marque le sol sans effacer le sang, neuf n’y laissent que huit brûlures ; en l’air, aucune', async () => {
   const { scene, monter } = await monde()
   const module = await monter()
