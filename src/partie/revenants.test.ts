@@ -4,7 +4,8 @@ import { ARENE } from './arene.ts'
 import { DECORS } from './decors.ts'
 import { DIFFICULTES, sansDegat, type Difficulte } from './difficulte.ts'
 import type { Ennemis, EtatEnnemi, TypeEnnemi } from './ennemis.ts'
-import { creerEnnemis } from './ennemis.ts'
+import { TYPES, creerEnnemis } from './ennemis.ts'
+import { RAMPER } from './membres.ts'
 import { MAX_ENNEMIS, creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_YEUX, creerPartie, type Commandes, type Etat, type Partie } from './partie.ts'
 import { creerHasard, enPas } from './pas.ts'
@@ -113,6 +114,27 @@ test('il ne se relève ni dans un autre ennemi, ni hors de ce qui se parcourt, n
   while (ennemis.etat().length < MAX_ENNEMIS) ennemis.ajouter('goule', { x: 0, z: 0 }, 100)
   expect(ennemis.relever(gisant(-3, 0), 100, loin)).toBe(false)
   expect(ennemis.etat()).toHaveLength(MAX_ENNEMIS)
+})
+
+test.each(['A', 'B', 'C'] as const)('difficulté %s : qui entre en jeu, qui se relève et qui se relève sans jambe vont à l’allure du préréglage', async (nom) => {
+  const { ennemis: table }: Difficulte = DIFFICULTES[nom]
+  const decor = { paves: [{ type: 'sol' as const, centre: [0, -0.5, 0] as [number, number, number], taille: [20, 1, 80] as [number, number, number] }], depart: { x: 0, z: 35 } }
+  const physique = await creerPhysique(decor.paves, decor.depart)
+  const joueur = { x: 0, z: 35, pieds: 0, lacet: 0 }
+  for (const type of ['goule', 'brute', 'sprinteuse', 'echafaudeur', 'pecheur'] as const) {
+    const voulue = table[type].vitesse ?? TYPES[type].vitesse
+    for (const [comment, allure] of [['entre', voulue], ['se relève', voulue], ['sans jambe', Math.max(RAMPER.auMoins, voulue * RAMPER.part)]] as const) {
+      const ennemis = creerEnnemis(await creerNavigation(decor), physique.lancerRayon, [], {}, table)
+      const ou = { x: 0, z: -35, pieds: 0 }
+      if (comment === 'entre') ennemis.ajouter(type, ou, 100)
+      else expect(ennemis.relever({ ...ou, ennemi: 9, type, eveil: 0, perdus: comment === 'sans jambe' ? ['jambe_g'] : [] }, 100, joueur)).toBe(true)
+      for (let n = 0; n < enPas(LEVER) + 60; n++) ennemis.avancer(joueur)
+      const depart = ennemis.etat()[0]!.z
+      for (let n = 0; n < 60; n++) ennemis.avancer(joueur)
+      // À 3 % près : l'écart entre deux préréglages est de 7 % au moins.
+      expect((ennemis.etat()[0]!.z - depart) / allure, `${type} ${comment}`).toBeCloseTo(1, 1.2)
+    }
+  }
 })
 
 test('tué au passage d’une fenêtre, il gît au sol dessous, et c’est de là qu’il se relèvera', async () => {

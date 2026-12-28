@@ -46,11 +46,13 @@ test('un membre part à la part dite de la vie de départ, du côté touché, un
   expect(perd(['jambe_g'], 'bras', 99, 100, -1)).toBe('bras_d')
 })
 
-test('une balle de pistolet dans les jambes d’une goule la met à terre, dans les trois difficultés, sans la tuer', async () => {
-  for (const { ennemis: table } of Object.values(DIFFICULTES)) {
+test('dans les jambes d’une goule, une balle de pistolet la met à terre en clément, il en faut deux en normal et en rude, sans la tuer', async () => {
+  for (const [{ ennemis: table }, balles] of [[DIFFICULTES.A, 1], [DIFFICULTES.B, 2], [DIFFICULTES.C, 2]] as const) {
     const { ennemis, lui, tirer } = await seul('goule', table.goule.vie)
-    expect(tirer(0.4, 0, PISTOLET.degats)).toMatchObject({ mort: false, zone: 'jambes' })
-    expect(rampe(lui())).toBe(true)
+    for (let n = 1; n <= balles; n++) {
+      expect(tirer(0.4, 0, PISTOLET.degats)).toMatchObject({ mort: false, zone: 'jambes' })
+      expect(rampe(lui())).toBe(n === balles)
+    }
     expect(ennemis.etat()).toHaveLength(1)
   }
 })
@@ -262,7 +264,7 @@ async function estropier(type: TypeEnnemi, vie: number, haut: number, cote: numb
   const partie = await creerPartie({
     decor: { paves: [{ type: 'sol', centre: [0, -0.5, 0], taille: [60, 1, 60] }], depart: { x: 0, z: 12 } },
     difficulte: { ...B, tourelle: { ...B.tourelle, degats: degatsTourelle }, ennemis: { ...B.ennemis, [type]: { ...B.ennemis[type], vie } } },
-    kitsTourelle: 1, ennemis: [{ type, x: 0, z: 2 }],
+    kitsTourelle: 1, ennemis: [{ type, x: 0, z: 0 }],
   })
   for (let pas = 0; pas < 300 && !partie.etat.ennemis[0]?.perdus; pas++) {
     const { ennemis: [e], joueur } = partie.etat

@@ -4,7 +4,7 @@ import { creerConstruction } from './construction.ts'
 import { ETAGE } from './arene.ts'
 import { coins, distanceAuRayon, distanceAuVolume, type Decor, type Volume } from './decor.ts'
 import { DECORS } from './decors.ts'
-import { DIFFICULTES, sansDegat } from './difficulte.ts'
+import { DIFFICULTES, sansDegat, type Difficulte } from './difficulte.ts'
 import { PAS_SIGNAL, TYPES, coupSur, pasPourDetruire, type TypeEnnemi } from './ennemis.ts'
 import { creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, creerPartie, type Commandes, type Options, type Partie } from './partie.ts'
@@ -669,7 +669,7 @@ test('pendant une vague aussi : les goules déjà en jeu gardent leur place, voi
   const partie = await creerPartie({ decor: GALERIE, difficulte, kits: 4 })
   const types = (commandes: Partial<Commandes> = {}) => (jouer(partie, 1, commandes), partie.etat.evenements.map((e) => e.type))
   jouer(partie, 40, { ecourter: true })
-  jouer(partie, enPas(3))
+  jouer(partie, enPas(2.5))
   expect([partie.etat.moment, partie.etat.ennemis.length]).toEqual(['vague', 3])
   const partieDe = (e: { x: number; z: number }) => ({ apercu: { lacet: 0, ou: e } })
   const avant = partie.etat.ennemis.map((e) => ({ ...e }))
@@ -820,7 +820,7 @@ test('un ennemi pris dans des barbelés va bien moins vite, et reprend son allur
     // Loin des bords : l'agent met quelques pas à changer d'allure.
     const dedans = allures.filter(({ z }) => Math.abs(z + 4) < 0.3).map(({ v }) => v)
     const apres = allures.filter(({ z }) => z > -4 + 0.5 + rayon + 0.4 && z < -1.8).map(({ v }) => v)
-    const { vitesse } = TYPES[type]
+    const vitesse = (B as Difficulte).ennemis[type].vitesse ?? TYPES[type].vitesse
     expect(dedans.length, type).toBeGreaterThan(0)
     expect(Math.max(...dedans), type).toBeLessThan(vitesse * BARBELE.frein * 1.1)
     expect(Math.max(...apres), type).toBeGreaterThan(vitesse * 0.9)

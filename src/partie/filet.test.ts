@@ -123,7 +123,8 @@ test('jamais plus de deux en jeu ; celui de trop laisse passer les goules, et la
 
 test('quartier : des pêcheurs dès la vague 8, après l’échafaudeur, à la place de goules : ni plus d’ennemis, ni plus d’argent', () => {
   for (const d of Object.values(DECORS.xiguan.difficultes)) {
-    expect(d.ennemis.pecheur).toEqual(d.ennemis.goule)
+    // Au contact, c'est une goule ; seule son allure est à lui.
+    expect({ ...d.ennemis.pecheur, vitesse: 0 }).toEqual({ ...d.ennemis.goule, vitesse: 0 })
     for (const [rang, vague] of d.vagues.entries()) {
       const compte = (difficulte: Difficulte, type: string) => composerVague(difficulte, rang + 1).ennemis.filter((e) => e.type === type).length
       const sans = { ...d, vagues: d.vagues.map((v) => ({ ...v, pecheurs: 0 })) }
