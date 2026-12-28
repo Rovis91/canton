@@ -1,6 +1,6 @@
 // Les plaques du soldat aux braises : la peau de son corps sans celles qu'il a perdues, et les feuilles de plomb qui tombent et restent par terre.
 import * as THREE from 'three'
-import type { Plaque } from '../partie/boss.ts'
+import { PLAQUES, type Plaque } from '../partie/boss.ts'
 
 type Vecteur = [number, number, number]
 /** De combien une feuille est jetée loin du corps, et vers le haut (m/s) : le plomb est lourd, elle tombe presque à ses pieds. */
@@ -25,6 +25,14 @@ export function neGarder(peau: THREE.BufferGeometry, plaques: readonly Plaque[])
     peaux.set(cle, neuve)
   }
   return neuve
+}
+
+/** Cette peau sans une des plaques qu'elle montre. */
+export function sans(peau: THREE.BufferGeometry, plaque: Plaque): THREE.BufferGeometry {
+  const { plaqueDe } = peau.userData as Cuirasse
+  if (!plaqueDe) return peau
+  const montrees = new Set(Array.from(peau.getIndex()!.array, (i) => plaqueDe[i]))
+  return neGarder(peau, PLAQUES.filter((p) => p !== plaque && montrees.has(p)))
 }
 
 /** Les feuilles de cette plaque là où le corps les porte, une par os qui en tient : chacune son maillage, centré, et vers où elle regarde. */
@@ -61,14 +69,16 @@ export function detacher(peau: THREE.SkinnedMesh, plaque: Plaque, matiere: THREE
 export function lacher({ feuille, face }: { feuille: THREE.Mesh; face: THREE.Vector3 }, sous: (point: Vecteur) => { sol: number; dessous: THREE.Vector3 }): (ecoule: number) => boolean {
   const de = feuille.position.clone()
   const vitesse = new THREE.Vector3(face.x, 0, face.z).setLength(JETEE).setY(SAUT)
-  // Où elle arrive, à une demi-seconde d'ici : le plomb ne va pas loin.
+  // Où elle arrive : le plomb ne va pas loin.
   const { sol, dessous } = sous([de.x + vitesse.x / 2, de.y, de.z + vitesse.z / 2])
-  const couchee = new THREE.Quaternion().setFromUnitVectors(face, dessous.clone().negate())
+  const dessus = dessous.clone().negate()
+  const couchee = new THREE.Quaternion().setFromUnitVectors(face, dessus)
   const [position, coin] = [feuille.geometry.getAttribute('position'), new THREE.Vector3()]
   let bas = 0
-  for (let i = 0; i < position.count; i++) bas = Math.min(bas, coin.fromBufferAttribute(position, i).applyQuaternion(couchee).y)
-  const repos = sol - bas
+  for (let i = 0; i < position.count; i++) bas = Math.min(bas, coin.fromBufferAttribute(position, i).applyQuaternion(couchee).dot(dessus))
+  const repos = sol - bas / dessus.y
   const duree = (SAUT + Math.sqrt(SAUT * SAUT + 2 * GRAVITE * Math.max(0, de.y - repos))) / GRAVITE
+  vitesse.multiply(new THREE.Vector3(0.5 / duree, 1, 0.5 / duree)) // la durée de sa chute l'y mène
   const debout = feuille.quaternion.clone()
   let t = 0
   return (ecoule) => {

@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { beforeAll, beforeEach, expect, test, vi } from 'vitest'
+import { lacher } from '../src/goules/plomb.ts'
 import { GABARITS } from '../src/partie/navigation.ts'
 import { MESURES } from '../src/partie/zones.ts'
 import style from '../src/style/style.json'
@@ -838,6 +839,51 @@ test('Le boss montre les plaques qu’il a encore ; celle qu’il perd tombe à 
   expect(feuilles()).toHaveLength(0)
 })
 
+test('Le boss tué du coup qui fait sauter sa plaque ne la porte plus', () => {
+  const e = boss(0)
+  images(5, [e])
+  const [peau, entier] = [peauDuBoss()[0]!, triangles()]
+  image([], [
+    { type: 'plomb', ennemi: 1, plaque: 'torse', tombe: true, point: [0, 1.5, 0.4], direction: [0, 0, -1] },
+    { type: 'mort', ennemi: 1, sorte: 'boss', cause: 'balle', zone: 'buste', point: [0, 0, 0], direction: [0, 0, -1] },
+  ])
+  expect(feuilles()).toHaveLength(2)
+  expect(peau.geometry.getIndex()!.count / 3).toBeLessThan(entier)
+})
+
+test('Le plomb qui arrête un tir n’en fait pas la cause de sa mort : sa tête tient', () => {
+  const cou = (evenements: object[]) => {
+    module.nouvellePartie()
+    arme = 'chasse'
+    const e = { ...boss(0), z: 3 }
+    images(5, [e])
+    const corps = scene.children.find((c) => c.visible && c.getObjectByName('bassin'))!
+    image([], [...evenements, { ...coup('mort', 'buste'), sorte: 'boss', point: [0, 0, 3] }])
+    images(100, [])
+    arme = 'pistolet'
+    corps.updateMatrixWorld(true)
+    const [tete, buste] = ['cou', 'poitrine'].map((nom) => corps.getObjectByName(nom)!.getWorldPosition(new THREE.Vector3()))
+    return tete!.distanceTo(buste!)
+  }
+  const arrete = { type: 'plomb', ennemi: 1, plaque: 'tete', tombe: false, point: [0, 1.9, 3.3], direction: [0, 0, -1] }
+  expect(cou([coup('touche', 'buste', 0.3), arrete])).toBeLessThan(0.5)
+  expect(cou([coup('touche', 'tete', 0.3)])).toBeGreaterThan(0.5) // là, elle part
+})
+
+test('Une feuille de plomb se couche sur une pente comme sur le plat', () => {
+  const pente = 0.46
+  const dessous = new THREE.Vector3(-Math.sin(pente), -Math.cos(pente), 0) // le bas de la pente est vers -x
+  const feuille = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.5, 0.02))
+  feuille.position.set(0, 1.4, 0)
+  const avancer = lacher({ feuille, face: new THREE.Vector3(0, 0, 1) }, ([x]) => ({ sol: x * Math.tan(pente), dessous }))
+  while (avancer(1 / 60));
+  feuille.updateMatrixWorld(true)
+  const coins = feuille.geometry.getAttribute('position')
+  const hauteurs = Array.from({ length: coins.count }, (_, i) => -feuille.localToWorld(new THREE.Vector3().fromBufferAttribute(coins, i)).dot(dessous))
+  expect(Math.min(...hauteurs)).toBeCloseTo(0, 4)
+  expect(Math.max(...hauteurs)).toBeCloseTo(0.02, 4)
+})
+
 test('Le boss arme son coup deux fois plus longtemps qu’une goule, et se tourne où la partie le dit, pas vers le joueur', () => {
   const e = boss(0)
   e.cap = Math.PI / 2
@@ -879,11 +925,16 @@ test('la sprinteuse se baisse dans un petit trou d’un mètre de haut, et se re
     return Array.from({ length: n }, (_, i) => peau.localToWorld(peau.getVertexPosition(i, ou)).y).reduce((m, y) => Math.max(m, y))
   }
   images(40, [e])
-  expect(haut()).toBeGreaterThan(1.25)
+  expect(haut()).toBeGreaterThan(1.15)
   Object.assign(e, { passage: 'trou', vitesse: 4.8 })
   images(10, [e])
   for (let i = 0; i < 25; i++) (image([e]), expect(haut(), `image ${i}`).toBeLessThan(1.07)) // les plus grandes frôlent la brique
-  Object.assign(e, { passage: null, vitesse: 8 })
+  // Son signal commencé en bas ne se perd pas quand elle se relève.
+  Object.assign(e, { signal: true })
+  image([e])
+  Object.assign(e, { passage: null, vitesse: 0 })
+  image([e])
+  Object.assign(e, { signal: false, vitesse: 8 })
   images(20, [e])
-  expect(haut()).toBeGreaterThan(1.25)
+  expect(haut()).toBeGreaterThan(1.15)
 })

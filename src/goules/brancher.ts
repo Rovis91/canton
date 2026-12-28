@@ -27,7 +27,7 @@ import { auFilet, PRIS, RAMENE, tresser, type Porte } from './filet.ts'
 import { escalade, grimper, type Escalade } from './grimpe.ts'
 import { allure, choisir, type Allure } from './jeu.ts'
 import { arrache, couper, elancer, fendre, moignons, type Coupe, type Fendu } from './membres.ts'
-import { detacher, lacher, neGarder } from './plomb.ts'
+import { detacher, lacher, neGarder, sans } from './plomb.ts'
 import { individu, parmi, tirage as numeroTire, type Individu } from './tirage.ts'
 import { CORPS, PAR_CORPS, rangApparence, tailler, tirerApparences, type NomCorps } from './variantes.ts'
 
@@ -183,8 +183,8 @@ interface Corps {
   tenue: { buste: THREE.Quaternion; tete: THREE.Quaternion }
   /** Ce que les coups reçus lui font, en plus de ses mouvements. */
   secousses: { buste: Ressort; tete: Ressort }
-  /** Les coups reçus depuis la dernière image : où, de quel côté (1 : à sa gauche), et vers où ils vont, dans ses axes. */
-  coups: { zone: Zone; cote: number; sens: Triplet }[]
+  /** Les coups reçus depuis la dernière image : où, de quel côté (1 : à sa gauche), vers où ils vont, dans ses axes, et si le plomb les a arrêtés. */
+  coups: { zone: Zone; cote: number; sens: Triplet; arrete?: boolean }[]
   /** Sa course à elle, et si elle va trop vite pour la garder (`presser`, les brutes seulement). */
   course: string
   pressee: boolean
@@ -285,11 +285,12 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   const reserve = Array.from({ length: RESERVE }, () => creerCorps())
   const tous = [...reserve]
   for (const { racine } of tous) scene.add(racine)
-  // Les programmes de la carte graphique se préparent ici, pas à la première goule qui apparaît.
-  const { racine } = reserve[0]!
-  racine.visible = true
+  // Les programmes de la carte graphique se préparent ici, pas à la première goule qui apparaît, ni à la première feuille de plomb, sans squelette, qui tombe.
+  const { racine, pres } = reserve[0]!
+  const feuille = new THREE.Mesh(pres.geometry, formes.boss[0]!.pres)
+  racine.add(feuille).visible = true
   await moteur.compileAsync(racine, camera, scene)
-  racine.visible = false
+  racine.remove(feuille).visible = false
 
   /** Les filets qui ont quitté l'épaule : chacun sa peau et la corde qui le tient à la main de son pêcheur. */
   const { pres: matiereDuFilet, creux } = formes.pecheur[0]!
@@ -435,7 +436,9 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   function baisser(corps: Corps, elle: boolean) {
     if (elle === (corps.relevee !== null)) return
     if (corps.relevee) {
-      Object.assign(corps, corps.relevee, { relevee: null })
+      // Le geste commencé en bas va à son bout.
+      const { signal, frappe, touche } = corps.choix as Record<string, string>
+      Object.assign(corps, { choix: { ...corps.relevee.choix, signal, frappe, touche }, vitesses: corps.relevee.vitesses, relevee: null })
       return
     }
     corps.relevee = { choix: corps.choix, vitesses: corps.vitesses }
@@ -505,7 +508,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   }
 
   /** Le coup qui compte le plus parmi ceux d'un même tir : à la tête s'il y en a un, sinon là où il en est tombé le plus. */
-  const leCoup = ({ coups }: Corps) => {
+  const leCoup = (coups: Corps['coups']) => {
     const combien = (zone: Zone) => (zone === 'tete' ? Infinity : coups.filter((c) => c.zone === zone).length)
     return coups.reduce<Corps['coups'][number] | undefined>((pire, c) => (pire && combien(pire.zone) >= combien(c.zone) ? pire : c), undefined)
   }
@@ -666,7 +669,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         const { x, y, z } = corps.racine.position
         corps.racine.position.add(corps.decale)
         if (ecoule === 0) continue // en pause, rien ne bouge
-        const coup = leCoup(corps)
+        const coup = leCoup(corps.coups)
         if (coup) {
           secouer(corps.secousses.buste, corps.secousses.tete, corps.type, coup.zone, coup.sens, coup.cote)
           corps.sePlie = coup.zone === 'buste'
@@ -776,13 +779,15 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
       if (evenement.type === 'plomb') {
         const corps = debout.get(evenement.ennemi)
         if (!corps) return
-        corps.coups.push({ zone: ZONE_DE[evenement.plaque], cote: 0, sens: dansSesAxes(evenement.direction, corps.cap) })
+        corps.coups.push({ zone: ZONE_DE[evenement.plaque], cote: evenement.plaque === 'epauleGauche' ? 1 : evenement.plaque === 'epauleDroite' ? -1 : 0, sens: dansSesAxes(evenement.direction, corps.cap), arrete: true })
         if (!evenement.tombe) return
         corps.racine.updateMatrixWorld(true)
         for (const detachee of detacher(corps.pres, evenement.plaque, corps.forme.pres)) {
           scene.add(detachee.feuille)
           tombees.push({ feuille: detachee.feuille, avancer: lacher(detachee, solSous) })
         }
+        // Sans attendre l'image : le même tir peut le tuer.
+        for (const peau of [corps.pres, corps.loin]) peau.geometry = sans(peau.geometry, evenement.plaque)
       }
       if (evenement.type === 'coup' || evenement.type === 'frappe') {
         // Le coup part à la fin du signal. La brute qui casse a un seul geste pour armer et frapper : il continue.
@@ -803,7 +808,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         corps.racine.position.set(x, y, z).add(corps.decale) // tué au mur, il en tombe
         corps.ombre.visible = true
         // Elle tombe selon ce qui la tue : l'endroit touché et le sens du coup, ou le souffle.
-        const coup = evenement.zone && leCoup(corps)
+        const coup = evenement.zone && leCoup(corps.coups.filter((c) => !c.arrete))
         // Le souffle arrête sa course au lieu de s'y ajouter : elle volerait à huit mètres.
         const [zone, sens, cote] = [coup ? coup.zone : evenement.zone, dansSesAxes(evenement.direction, corps.cap), coup ? coup.cote : 0]
         const coupes = arrache({ ...evenement, zone }, etat, cote)
