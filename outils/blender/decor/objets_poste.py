@@ -52,4 +52,4 @@ def corde_coupee(d):
 
 
 OBJETS = {'poste-sacs': sacs, 'poste-lit': lit_de_camp, 'poste-corde': corde_coupee}
-FICHES = [fiche('Anciens postes de soldats', list(OBJETS), "les logements, l'auberge et le toit de l'entrepôt", 'pendant', 'supposé', "Quand l'eau a pris le poste du quai, les soldats sont montés : des sacs sous une fenêtre, un lit de camp. À l'entrée, un clou et sa corde : la mine qu'elle tenait n'y est plus, quelqu'un l'a coupée.")]
+FICHES = [fiche('Anciens postes de soldats', list(OBJETS), "les logements, l'auberge et le toit de l'entrepôt", 'après', 'supposé', "Quand l'eau a pris le poste du quai, les soldats sont montés : des sacs sous une fenêtre, un lit de camp. À l'entrée, un clou et sa corde : la mine qu'elle tenait n'y est plus, quelqu'un l'a coupée.")]

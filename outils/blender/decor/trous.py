@@ -1,7 +1,8 @@
 # Les petits trous au bas des murs (#91), où l'on passe accroupi : quatre passages de contrebande et deux murs à moitié tombés (docs/HISTOIRE.md,
 # « La raison de chaque élément du jeu »). Chaque pièce est tout ce qu'il y a entre les deux moitiés du mur, du seuil au plafond, avec ce qui traîne à
 # côté. Origine : le milieu du passage, au sol, dans l'épaisseur du mur ; dehors = +z. Le vide a les cotes du bloc `<mur>_trou` de la carte :
-# rien ne le mord de plus de 5 cm, rien n'est posé devant à moins de 60 cm du seuil. Ni orange, ni mot, ni barricade.
+# la contrebande n'y mord pas de plus de 5 cm ; l'étai du mur tombé prend 13 cm à un bout, sa poutre descend à 0,97 m à l'autre.
+# Rien n'est posé devant à moins de 60 cm du seuil. Ni orange, ni mot, ni barricade.
 import math
 from kit import Objet, Rep, bruit, onde
 from objets import HAUT, MUR, eclat, fiche
@@ -46,6 +47,11 @@ def contrebande(nom, d, style):
     """Les briques retirées une à une, rangées à côté ; la planche et la corbeille qui cachaient, poussées."""
     L, h = CONTREBANDE
     o, b = _mur_perce(nom, d, style, L, h, lambda u: h + 0.04 + 0.12 * bruit(nom, 'b', round(u / 0.125)))
+    # au-dessus, la chaux dont on recollait les briques après chaque passage : sa tache pâle montre le trou de loin, même dans une salle sombre
+    for i, (ch, pts, uvs, mat, teinte, souples, cols) in enumerate(o.tris):
+        x, y = (sum(p[k] for p in pts) / 3 for k in (0, 1))
+        if mat in ('brique', 'enduit') and h < y < h + 0.42 + 0.16 * onde(x * 3, 1, 7):
+            o.tris[i] = ch, pts, uvs, 'enduit', 'ivoire', souples, [(0.3, 0.0, 1.0) for _ in cols]
     for s, x0, rangs in ((1, 0.80, 5), (-1, -1.32, 3)):      # une pile de chaque côté du mur, au ras de lui
         z0 = s * (E2 + 0.17)
         for y in range(rangs):
@@ -100,6 +106,6 @@ for _s in ('brique', 'enduit'):
     OBJETS[f'trou-tombe-{_s}'] = lambda d, s=_s: tombe(f'trou-tombe-{s}', d, s)
 
 FICHES = [
-    fiche('Passages de contrebande', [n for n in OBJETS if 'contrebande' in n], 'du quai au restaurant, et la halle aux poissons', 'avant', 'supposé', "Sous le rationnement, le riz et le pétrole passaient du quai aux maisons sans croiser le poste. On ôtait les briques une à une, on les rangeait, une planche et une corbeille cachaient le reste."),
+    fiche('Passages de contrebande', [n for n in OBJETS if 'contrebande' in n], 'du quai au restaurant, et la halle aux poissons', 'pendant', 'supposé', "Sous le rationnement, le riz et le pétrole passaient du quai aux maisons sans croiser le poste. On ôtait les briques une à une, on les rangeait, une planche et une corbeille cachaient le reste."),
     fiche('Murs à moitié tombés', [n for n in OBJETS if 'tombe' in n], "l'entrepôt et le marché couvert, du côté du port", 'pendant', 'supposé', "Le souffle venait du port. Un pan est descendu d'un bloc, une poutre du plancher l'a arrêté : dessous, on passe à genoux."),
 ]

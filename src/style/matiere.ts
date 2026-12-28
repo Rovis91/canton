@@ -384,12 +384,12 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
         float creuse = clarte * pow(min(clarte / 0.75, 1.0), ${f(SHADER.contraste)} * obscurite) * mix(1.35, 0.78, obscurite);
         // Presque noir, l'image compressée n'a plus de teinte sûre : sans ce gris, un tir y allumait des carreaux verts et bleus.
         l = mix(vec3(clarte), l, smoothstep(0.0, 0.03, clarte)) * creuse / clarte;
-        // Un éclair est blanc, et ne s'éclaircit pas avec l'œil : sans la division, un tir blanchirait toute une salle.
-        l += lampe * 0.55 / oeil / (1.0 + 0.10 * dot(vPos - cameraPosition, vPos - cameraPosition));
         l += ${vec3(LUMIERE.plancher)} * mix(1.6, 1.2, obscurite);
         #ifdef PAPIERS
           l *= mix(2.2, 1.0, smoothstep(0.1, 0.6, clarte)); // un papier pâle ressort dans la pénombre : sans cela on devinait à peine les affiches des salles
         #endif
+        // Un éclair est blanc, et ne s'éclaircit pas avec l'œil : sans la division, un tir blanchirait toute une salle.
+        l += lampe * 0.55 / oeil / (1.0 + 0.10 * dot(vPos - cameraPosition, vPos - cameraPosition));
         vec3 image = c * l * ${f(SHADER.gain)};
 
         // Le mouillé : ce qui voit le ciel et regarde en haut est lisse ; au sol, l'eau remplit les creux.
