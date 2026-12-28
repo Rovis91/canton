@@ -12,7 +12,7 @@ import { enPas } from './pas.ts'
 export const PAS_INTERMEDE = enPas(45)
 const PAS_POUR_ECOURTER = enPas(0.5)
 
-export function creerVagues(etat: Etat, difficulte: Difficulte, entrees: Entree[], ennemis: Ennemis, avecGong: boolean, /** Les rangs, parmi `entrees`, de celles des accès scellés ouverts. */ ouverts: () => number[] = () => []) {
+export function creerVagues(etat: Etat, difficulte: Difficulte, entrees: Entree[], ennemis: Ennemis, avecGong: boolean, /** Les rangs, parmi `entrees`, de celles des accès scellés ouverts. */ ouverts: () => number[] = () => [], /** Les revenants que cette vague attend. */ revenants: (vague: number) => number = () => 0) {
   /** Les ennemis de la vague en cours qui ne sont pas encore apparus, dans l'ordre ; ses entrées ; le délai avant le suivant, en pas. */
   let attente: ReturnType<typeof composerVague>['ennemis'] = []
   let deLaVague: number[] = []
@@ -54,11 +54,13 @@ export function creerVagues(etat: Etat, difficulte: Difficulte, entrees: Entree[
       attente.splice(tour, 1)
       delai = enPas(cadence)
     },
-    /** Ennemis de la vague qui attendent encore leur tour aux entrées. */
-    enAttente: () => attente.length,
+    /** Ennemis de la vague qui attendent encore leur tour aux entrées, ou de se relever. */
+    enAttente: () => attente.length + (etat.moment === 'vague' ? revenants(etat.vague) : 0),
+    /** Il ne reste qu'eux à attendre. */
+    vide: () => attente.length === 0 && etat.ennemis.length === 0,
     /** La vague finit au pas où son dernier ennemi meurt : l'intermède commence, ou la partie est gagnée. Rend vrai à ce pas. */
     finir(): boolean {
-      if (etat.moment !== 'vague' || etat.victoire || attente.length > 0 || etat.ennemis.length > 0) return false
+      if (etat.moment !== 'vague' || etat.victoire || attente.length > 0 || etat.ennemis.length > 0 || revenants(etat.vague) > 0) return false
       if (etat.vague === difficulte.derniere) return (etat.victoire = true)
       etat.moment = 'intermede'
       etat.compteARebours = PAS_INTERMEDE

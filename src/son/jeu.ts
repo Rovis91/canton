@@ -6,6 +6,7 @@ import { distanceAuRayon, endroit, type Decor, type Pave, type Volume } from '..
 import type { EtatEnnemi } from '../partie/ennemis.ts'
 import { PAS } from '../partie/pas.ts'
 import type { Etat } from '../partie/partie.ts'
+import { EVEIL } from '../partie/revenants.ts'
 import { bruitDePas, foulee, PAS as FOULEES, type Endroit, type Position, type Sol } from './acoustique.ts'
 import { type Choix, type NomSon } from './banque.ts'
 import { DEHORS, type Lecture, type Moteur, type Voix } from './moteur.ts'
@@ -84,6 +85,8 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
   const balancements = new Map<number, Voix | undefined>()
   /** Le boss tire le joueur : le dernier cliquetis de sa chaîne, et le pas où il est parti. */
   let traction: { voix: Voix | undefined; au: number } | null = null
+  /** Les morts qui remuent, par numéro : leur râle, et le pas où il est parti. */
+  const eveils = new Map<number, { voix: Voix | undefined; au: number }>()
   /** Les feux au sol, par numéro : ils ronflent tant qu'ils brûlent. */
   const feux = new Map<number, Voix | undefined>()
   let eau: Voix | undefined
@@ -117,6 +120,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
     claquoirs = new Map()
     balancements.clear()
     feux.clear()
+    eveils.clear()
     traction = null
     murs = decor.paves.filter((p) => ['mur', 'dalle', 'travee'].includes(p.type) && !p.pente && !p.penteNord)
     eaux = (decor.dessin ?? decor.paves).filter((p) => p.type === 'eau')
@@ -350,6 +354,23 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
       } else if (traction) {
         traction.voix?.arreter()
         traction = null
+      }
+
+      // Un mort qui remue râle, du même cri que ceux qui arrivent, en plus lent : il va se relever, peut-être dans le dos.
+      for (const [id, { voix }] of eveils)
+        if (!etat.gisants.some((g) => g.ennemi === id)) {
+          voix?.arreter()
+          eveils.delete(id)
+        }
+      for (const { ennemi, type, eveil, x: gx, z: gz, pieds: gp } of etat.gisants) {
+        if (!eveil) continue
+        const la = depuis(gx, gp, gz)
+        const rale = eveils.get(ennemi)
+        if (rale && (etat.pas - rale.au) * PAS < EVEIL) rale.voix?.placer(la.position, la.endroit, la.degage)
+        else {
+          const { vitesse, plus } = TIMBRES[type] ?? TIMBRES.goule!
+          eveils.set(ennemi, { voix: moteur.jouer('goule-alerte', { ...la, vitesse: 0.7 * vitesse, plus }), au: etat.pas })
+        }
       }
 
       const vus = new Map<number, Suivi>()

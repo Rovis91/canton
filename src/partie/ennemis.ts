@@ -9,10 +9,11 @@ import { auPlusPres as pointDuVolume, distanceAuVolume, type Entree, type Volume
 import { GRAPPIN } from './grappin.ts'
 import { FILET } from './filet.ts'
 import { RAMPER, SONNE, partDuCoup, perd, rampe, type Membre } from './membres.ts'
-import { GABARITS, HAUTEUR_HAUTE, RAYON_LARGE, type Agent, type Allure, type Navigation, type Point } from './navigation.ts'
+import { GABARITS, HAUTEUR_HAUTE, MAX_ENNEMIS, RAYON_LARGE, type Agent, type Allure, type Navigation, type Point } from './navigation.ts'
 import { PAS, enPas } from './pas.ts'
 import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR, type Physique, type Triplet } from './physique.ts'
 import { BARBELE, type SorteDePiece } from './pose.ts'
+import { LEVER, type Gisant } from './revenants.ts'
 import { FACTEUR, MESURES, croiserCouche, distanceTete, teteSupposee, zoneDuCorps, type Tetes, type Zone } from './zones.ts'
 
 /**
@@ -156,6 +157,8 @@ export interface EtatEnnemi extends Corps {
   geste?: 'balance' | 'reprise' | 'grappin' | null
   /** Les membres qu'il a perdus ; sans jambe, il rampe. Absent : il est entier. */
   perdus?: readonly Membre[]
+  /** Un revenant : le numéro (`id`) qu'il avait avant de mourir. */
+  revenu?: number
   /** Le boss seulement : les plaques qu'il a encore, et vers où il est tourné (radians autour de y, 0 : +z). */
   plaques?: Plaque[]
   cap?: number
@@ -333,6 +336,8 @@ interface Ennemi {
   perdus: readonly Membre[]
   /** Ceux que les coups de ce pas lui arrachent : il les perd au pas suivant, sans quoi les derniers plombs d'un même tir passeraient au-dessus de lui. */
   perdra: Membre[]
+  /** Un revenant : le numéro qu'il avait. */
+  revenu?: number
   sonne: number
   signal: number
   /** Vers où il est tourné, en radians autour de y (0 : +z) : là où il avance, ou le joueur quand il s'arrête. Dit où est sa tête. */
@@ -601,7 +606,7 @@ export function creerEnnemis(
    */
   function blesser(p: Ennemi, zone: Zone, coup: number, de: readonly [number, number], surPlomb: number, facteur = FACTEUR) {
     const plaque = p.plomb && plaqueTouchee(zone, de, p.cap)
-    if (plaque && p.plomb!.has(plaque)) return { mort: false, zone, degats: 0, id: p.id, type: p.type, corps: p.corps, perdus: p.perdus, plomb: surLePlomb(p, plaque, coup * surPlomb) }
+    if (plaque && p.plomb!.has(plaque)) return { mort: false, zone, degats: 0, id: p.id, type: p.type, corps: p.corps, perdus: p.perdus, revenu: p.revenu, plomb: surLePlomb(p, plaque, coup * surPlomb) }
     const degats = coup * facteur[zone]
     p.marque = PAS_MARQUE
     p.vie -= degats
@@ -614,7 +619,7 @@ export function creerEnnemis(
       p.agent.retirer()
       horde.splice(horde.indexOf(p), 1)
     }
-    return { mort, zone, degats, id: p.id, type: p.type, corps: p.corps, perdus: p.perdus, plomb: null }
+    return { mort, zone, degats, id: p.id, type: p.type, corps: p.corps, perdus: p.perdus, revenu: p.revenu, plomb: null }
   }
   /** Ce qu'il a pris à cet endroit lui coûte peut-être un membre, du côté touché. Jamais le boss. */
   function arracher(p: Ennemi, zone: Zone, subis: number, [x, z]: readonly [number, number]) {
@@ -730,17 +735,31 @@ export function creerEnnemis(
       return entree && placeLibre(type, entree, joueur)
     },
     /** Un ennemi de plus en jeu, à cet endroit, avec ces points de vie. Que la navigation le refuse (hors du maillage, groupe plein) est une erreur. */
-    ajouter(type: TypeEnnemi, ou: Omit<Depart, 'type'>, vie: number) {
+    ajouter(type: TypeEnnemi, ou: Omit<Depart, 'type'>, vie: number, revenant?: Pick<Gisant, 'ennemi' | 'perdus'>) {
       const { rayon, vitesse, hauteur, allure } = TYPES[type]
       const agent = navigation.ajouter(ou.x, ou.pieds ?? 0, ou.z, rayon, vitesse, hauteur, allure)
       const p: Ennemi = { id: apparus++, type, agent, presse: false, gene: false, corps: { x: 0, z: 0, pieds: 0 }, vie, vieDeDepart: vie, subis: { tete: 0, buste: 0, bras: 0, jambes: 0 }, perdus: [], perdra: [], sonne: 0, cap: 0, signal: 0, signalSur: null, allonge: false, repos: 0, marque: 0, dresse: false, repere: { x: 0, z: 0 }, pasSurPlace: 0, cible: null, bute: null, acces: null, vias: [], detours: 0, installe: null, balance: 0, reprise: 0, enPlace: false, ...(type === 'boss' && { plomb: new Map(PLAQUES.map((plaque) => [plaque, BOSS.plaque])) }), decision: 0, but: null }
       lire(p)
       p.repere = { x: p.corps.x, z: p.corps.z }
       horde.push(p)
+      if (!revenant) return
+      Object.assign(p, { revenu: revenant.ennemi, perdus: revenant.perdus, sonne: enPas(LEVER) })
+      p.agent.presser(allureDe(p))
+    },
+    /** Remet ce mort en jeu là où il est tombé. Faux : la place est prise, une pièce posée la ferme, ou il y a trop d'ennemis en jeu. */
+    relever({ ennemi, type, perdus, x, z, pieds: y }: Gisant, vie: number, joueur: Corps): boolean {
+      const { rayon, hauteur } = TYPES[type]
+      const sol = navigation.sol({ x, y, z }, { x: 0.5, y: 0.6, z: 0.5 })
+      if (!sol || horde.length >= MAX_ENNEMIS) return false
+      const lui = { type, corps: { x: sol.x, z: sol.z, pieds: sol.y } }
+      if (joueur.pieds < sol.y + hauteur && joueur.pieds + HAUTEUR_JOUEUR > sol.y && Math.hypot(joueur.x - sol.x, joueur.z - sol.z) < rayon + RAYON_JOUEUR + MARGE_BARRAGE) return false
+      if (horde.some((q) => entreCentres(lui, q) < rayon + TYPES[q.type].rayon)) return false
+      this.ajouter(type, lui.corps, vie, { ennemi, perdus })
+      return true
     },
     /** Les ennemis en jeu, pour l'état de la partie. */
     etat(): EtatEnnemi[] {
-      return horde.map((p) => ({ ...p.corps, id: p.id, type: p.type, vie: p.vie, signal: p.signal > 0, vise: p.signal > 0 ? p.signalSur : (p.cible?.barricade ?? null), touche: p.marque > 0, passage: p.agent.passage(), ...(p.perdus.length > 0 && { perdus: p.perdus }), ...(p.type === 'pecheur' && { geste: p.balance > 0 ? ('balance' as const) : p.reprise > 0 ? ('reprise' as const) : null }), ...(p.plomb && { plaques: [...p.plomb.keys()], cap: p.cap, geste: p.balance > 0 ? ('grappin' as const) : null }) }))
+      return horde.map((p) => ({ ...p.corps, id: p.id, type: p.type, vie: p.vie, signal: p.signal > 0, vise: p.signal > 0 ? p.signalSur : (p.cible?.barricade ?? null), touche: p.marque > 0, passage: p.agent.passage(), ...(p.perdus.length > 0 && { perdus: p.perdus }), ...(p.revenu !== undefined && { revenu: p.revenu }), ...(p.type === 'pecheur' && { geste: p.balance > 0 ? ('balance' as const) : p.reprise > 0 ? ('reprise' as const) : null }), ...(p.plomb && { plaques: [...p.plomb.keys()], cap: p.cap, geste: p.balance > 0 ? ('grappin' as const) : null }) }))
     },
     /**
      * Une balle tirée : le premier ennemi sur son trajet, avant la distance donnée (celle du décor), la reçoit et perd ces
@@ -787,7 +806,7 @@ export function creerEnnemis(
      * du jeu. `arrache` : elle peut emporter une jambe à qui y survit ; un feu, non.
      */
     souffler(retire: (cible: Triplet) => number, centre: Triplet, arrache = false) {
-      const morts: { id: number; type: TypeEnnemi; corps: Corps; perdus: readonly Membre[] }[] = []
+      const morts: { id: number; type: TypeEnnemi; corps: Corps; perdus: readonly Membre[]; revenu?: number }[] = []
       const plombs: { id: number; corps: Corps; plaque: Plaque; tombe: boolean }[] = []
       for (const p of [...horde]) {
         const milieu: Triplet = [p.corps.x, p.corps.pieds + hauteurDe(p) / 2, p.corps.z]
@@ -808,7 +827,7 @@ export function creerEnnemis(
         }
         p.agent.retirer()
         horde.splice(horde.indexOf(p), 1)
-        morts.push({ id: p.id, type: p.type, corps: p.corps, perdus: p.perdus })
+        morts.push({ id: p.id, type: p.type, corps: p.corps, perdus: p.perdus, revenu: p.revenu })
       }
       return { morts, plombs }
     },
