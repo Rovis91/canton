@@ -28,6 +28,8 @@ export interface Prise {
   jouer(): void
   /** Quitter la partie en cours : une neuve attend à l'accueil. */
   quitter(): void
+  /** La commande s'ouvre et rend le curseur (faux), ou se referme et la partie reprend la souris (vrai). */
+  tenirLaSouris(oui: boolean): void
   /** Un geste dans les menus, pour le son : la ligne change, on la choisit, une valeur bouge, on revient d'un sous-écran, « Jouer » n'est pas prêt. */
   bruit?(geste: Bruit): void
   /** L'écran montré, ou null en jeu : pour l'ambiance. */
@@ -54,7 +56,7 @@ export interface Interface {
   /** L'ouverture : sa phrase, sur l'encre puis sur la descente ; null hors de l'ouverture. */
   ouverture(phrase: string | null, descente: boolean): void
   /** À chaque image : l'état, et les phrases du jeu. `visible` : on joue. */
-  image(etat: Etat, phrases: { message: string; invite: string; recit: string }, visible: boolean): void
+  image(etat: Etat, phrases: { message: string; invite: string }, visible: boolean): void
   evenement(evenement: Evenement, etat: Etat): void
   /** La commande est ouverte : le joueur a posé ses mains, la partie reçoit des commandes neutres et la vue ne tourne plus. */
   readonly ouverte: boolean
@@ -85,7 +87,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
         <div class="p avoirs" style="left:30px;bottom:200px"></div></div>
       <div class="coin droit"><div class="use"><div class="miroir">${brosse(548, 184, 47)}</div><span class="p balles" style="left:98px;top:20px"></span><b class="p" role="img" data-c="chargeur" style="right:32px;top:36px;font-size:88px;line-height:112px"></b></div></div>
       <div class="annonce" aria-live="assertive"></div>
-      <p class="phrase message" role="status"></p><p class="phrase invite" role="status"></p><p class="phrase recit" role="status"></p>
+      <p class="phrase message" role="status"></p><p class="phrase invite" role="status"></p>
     </div>
     <div class="ouverture" role="status" hidden><p></p>${zh('你被選為敲鑼人')}<small>Clic ou Espace : passer</small></div>
     <main class="scene" hidden></main>`
@@ -250,6 +252,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
 
   function ouvrirCommande() {
     commande = { choisie: 0, avis: '' }
+    prise.tenirLaSouris(false)
     ecrite = ''
     scene.hidden = false
     scene.className = 'scene commande'
@@ -258,9 +261,12 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       <div class="p liste encre use" style="${boite(69, 160, 902, 848)}"><ol></ol></div><svg class="p tour encre" style="left:50px;top:160px" width="940" height="56" fill="none" stroke="var(--rouille)" stroke-width="5" stroke-linecap="round" aria-hidden="true"><path d="M70 3C260 -2 700 -2 880 2C936 6 934 49 886 54C700 58 240 58 50 55C-4 50 2 8 110 1"/></svg>`, 'main')}
       ${feuille(1236, 44, 560, 800, 1.5, `<div class="p imprime" style="${boite(48, 44, 464, 700)}"></div><div class="p cachet">${SCEAU}</div><div class="p main ticket encre use" style="${boite(74, 62, 412, 700)}"><h3>${zh('賬單', 'font-size:52px;margin-right:22px')}Le compte</h3><ul></ul>${trait('M4 8C130 2 280 12 408 5', 14)}<p class="total"><span>Total ${zh('合計')}</span><span></span></p>${trait('M4 6C150 12 280 1 408 6M30 15C160 19 290 10 400 15', 20)}<p class="reste"><span>En poche ${zh('現有')}</span><span></span></p><p class="reste"><span>Il restera ${zh('剩餘')}</span><span></span></p><p class="avis" role="status"></p></div>`)}
       <div class="p envoyer use" style="${boite(1250, 866, 540, 116)}">${brosse(540, 116, 66)}<b class="p"><kbd>Espace</kbd>Mettre au panier</b></div>
-      <p class="p aide"><kbd>Molette</kbd> choisir <kbd>Clic gauche</kbd> cocher<br><kbd>Clic droit</kbd> enlever <kbd>E</kbd> refermer</p><p class="lu" role="status"></p></div>`
+      <p class="p aide"><kbd>Clic gauche</kbd> cocher <kbd>Clic droit</kbd> enlever<br><kbd>Échap</kbd> refermer</p><p class="lu" role="status"></p></div>`
   }
-  function fermerCommande() {
+  /** `rendre` : la partie continue et reprend la souris ; faux quand un menu prend la place. */
+  function fermerCommande(rendre = true) {
+    // Un robot paie sans ouvrir le papier : il n'a pas la souris à reprendre.
+    if (rendre && commande) prise.tenirLaSouris(true)
     commande = null
     file = []
     if (ecran === null) {
@@ -285,7 +291,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       return s ? `<li class="section">${zh(s.chinois)}<b>${s.nom}</b></li>` : ''
     }
     const ol = scene.querySelector<HTMLElement>('.liste ol')!
-    ol.innerHTML = liste.articles.map((a, i) => `${section(a.nom)}<li class="${a.inscrits ? 'coche' : a.etat === 'disponible' ? '' : 'non'}${i === choisie ? ' ici' : ''}">${caseACocher(i)}<strong>${NOMS[a.nom]}${a.inscrits > 1 ? ` × ${a.inscrits}` : ''}${effet(a.nom)}</strong>${zh(PRODUITS[a.nom])}<b>${nombre(a.prix)}</b></li>`).join('')
+    ol.innerHTML = liste.articles.map((a, i) => `${section(a.nom)}<li class="${a.inscrits ? 'coche' : a.etat === 'disponible' ? '' : 'non'}${i === choisie ? ' ici' : ''}" data-rang="${i}">${caseACocher(i)}<strong>${NOMS[a.nom]}${a.inscrits > 1 ? ` × ${a.inscrits}` : ''}${effet(a.nom)}</strong>${zh(PRODUITS[a.nom])}<b>${nombre(a.prix)}</b></li>`).join('')
     scene.querySelector<HTMLElement>('.tour')!.style.transform = `translateY(${ol.querySelector<HTMLElement>('.ici')!.offsetTop}px)`
     const inscrits = lignesDuTicket(liste.articles)
     scene.querySelector('.ticket ul')!.innerHTML = inscrits.join('') || '<li>Rien d’inscrit</li>'
@@ -331,8 +337,9 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       e.stopImmediatePropagation()
       const quoi = GESTES[e.code]
       if (quoi && !(e.repeat && quoi === 'payer')) faire(quoi)
-      if (e.code === 'KeyE' && !e.repeat) fermerCommande()
-      if (quoi || e.code === 'KeyE' || e.ctrlKey) e.preventDefault() // Ctrl, qui accroupit, ferait un raccourci du navigateur
+      const fermer = e.code === 'KeyE' || e.code === 'Escape'
+      if (fermer && !e.repeat) fermerCommande()
+      if (quoi || fermer || e.ctrlKey) e.preventDefault() // Ctrl, qui accroupit, ferait un raccourci du navigateur
       return
     }
     if (e.code !== 'KeyE' || e.repeat || !visible || etat?.liste?.point !== 'panier') return
@@ -343,13 +350,22 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   const sourisDeLaCommande = (e: Event) => {
     if (!commande) return
     e.stopImmediatePropagation()
+    const ou = e.target instanceof Element ? e.target : null
+    const rang = ou?.closest<HTMLElement>('.liste [data-rang]')?.dataset.rang
+    // Au mouvement, pas à l'entrée : la commande qui s'ouvre sous une souris immobile garde sa première ligne.
+    if (rang && e.type !== 'wheel' && Number(rang) !== commande.choisie) {
+      commande.choisie = Number(rang)
+      commande.avis = ''
+    }
     if (e instanceof WheelEvent) {
       e.preventDefault() // avec Ctrl, elle changerait la taille de la page
       if (e.deltaY) faire(e.deltaY > 0 ? 'bas' : 'haut')
     } else if (e.type === 'mousedown') {
       e.preventDefault()
-      if ((e as MouseEvent).button === 0) faire('cocher')
-      if ((e as MouseEvent).button === 2) faire('moins')
+      const { button } = e as MouseEvent
+      if (rang && button === 0) faire('cocher')
+      if (rang && button === 2) faire('moins')
+      if (button === 0 && ou?.closest('.envoyer')) faire('payer')
     }
   }
   for (const type of ['wheel', 'mousedown', 'mousemove']) addEventListener(type, sourisDeLaCommande, { capture: true, passive: false })
@@ -412,7 +428,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     menu(nom, fin) {
       if (nom === racine) return
       if (fin) bilan = fin
-      if (nom !== null && commande) fermerCommande()
+      if (nom !== null && commande) fermerCommande(false)
       racine = nom
       ouvrir(nom)
     },
@@ -429,7 +445,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
         bloc.querySelector('p')!.textContent = texte
       })
     },
-    image(nouvel, { message, invite, recit }, joue) {
+    image(nouvel, { message, invite }, joue) {
       etat = nouvel
       visible = joue
       if (commande && !etat.liste) fermerCommande()
@@ -437,12 +453,11 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       if (commande) return ecrireCommande(etat)
       if (!joue) return
       dessinerJeu(etat)
-      const { moment, panier, liste } = etat
-      const repos = moment !== 'intermede' ? '' : panier.ticket.length ? 'Ton ticket n’est pas payé' : panier.arrivee.length ? 'Ta commande t’attend au pied de la grue' : panier.balles ? 'Des balles t’attendent au pied de la grue' : ''
+      const { moment, vague, panier, liste } = etat
+      const repos = moment !== 'intermede' ? '' : !vague ? 'Le gong t’attend sur la place' : panier.arrivee.length ? 'Ta commande t’attend au pied de la grue' : panier.balles ? 'Des balles t’attendent au pied de la grue' : ''
       phrase('message', message || repos)
       // Ce qu'on tient ou ce qu'on vise passe avant la commande.
       phrase('invite', invite || (liste?.point === 'panier' ? 'E : écrire ta commande' : ''))
-      phrase('recit', recit)
     },
     evenement(evenement, { liste }) {
       if (evenement.type === 'vague') {
