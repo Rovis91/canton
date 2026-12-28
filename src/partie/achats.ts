@@ -4,13 +4,13 @@ import type { Difficulte } from './difficulte.ts'
 import type { Journal } from './journal.ts'
 
 export const ARTICLES = {
-  armurerie: ['chasse', 'assaut', 'munitions'],
+  armurerie: ['chasse', 'assaut', 'sulfateuse', 'munitions'],
   infirmerie: ['soins', 'armure', 'mainsSures', 'cuirEpais', 'bricoleur'],
   /**
    * La commande au panier : pendant l'intermède, le joueur inscrit des articles sur un ticket, puis le paie d'un coup ; le panier
    * les rapporte à l'intermède suivant. Les kits ne se commandent que là. L'ordre est celui de l'écran, section par section (`SECTIONS`, dans l'interface).
    */
-  panier: ['chasse', 'assaut', 'munitions', 'grenades', 'cocktails', 'soins', 'armure', 'mainsSures', 'cuirEpais', 'bricoleur', 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele'],
+  panier: ['chasse', 'assaut', 'sulfateuse', 'munitions', 'grenades', 'cocktails', 'soins', 'armure', 'mainsSures', 'cuirEpais', 'bricoleur', 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele'],
 } as const
 /** Kits de barricade qu'on peut commander pendant un même intermède. */
 export const KITS_PAR_COMMANDE = 8

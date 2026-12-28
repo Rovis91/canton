@@ -192,16 +192,17 @@ test('C29 : le journal d’une partie porte tous les champs de la spec ; la somm
   partie.liberer()
 })
 
-test('C29, « tout est acheté » : les deux armes payantes achetées au moins une fois et les trois atouts possédés, à la vague du journal où le dernier est acheté', async () => {
+test('C29, « tout est acheté » : toutes les armes payantes achetées au moins une fois et les trois atouts possédés, à la vague du journal où le dernier est acheté', async () => {
   const tout = [...Object.keys(ARMES).filter((nom) => nom !== 'pistolet'), ...Object.keys(ATOUTS)] as Article[]
-  expect(tout).toHaveLength(5)
-  const atouts = tout.slice(2)
-  // Chaque arme payante compte : l'une ou l'autre achetée en dernier, c'est elle qui fait « tout est acheté ».
-  for (const [premiere, derniere] of [[tout[0]!, tout[1]!], [tout[1]!, tout[0]!]]) {
+  expect(tout).toHaveLength(6)
+  const [armes, atouts] = [tout.slice(0, 3), tout.slice(3)]
+  // Chaque arme payante compte : quelle que soit celle achetée en dernier, c'est elle qui fait « tout est acheté ».
+  for (const derniere of armes) {
+    const premieres = armes.filter((nom) => nom !== derniere)
     const partie = await creerPartie({ decor: SALLE, difficulte: essai(B.barricade.solidite, 1) })
     const { journal } = partie.etat
-    // Premier intermède, à l'armurerie : une seule des deux armes.
-    acheter(partie, premiere)
+    // Premier intermède, à l'armurerie : toutes les armes sauf une.
+    for (const nom of premieres) acheter(partie, nom)
     expect(journal.toutAchete).toBeNull()
     // Une vague d'une goule, tuée ; puis, au second intermède, deux mètres plus au sud, l'infirmerie.
     avancer(partie, DEMI_SECONDE, { ecourter: true })
@@ -219,14 +220,14 @@ test('C29, « tout est acheté » : les deux armes payantes achetées au moins u
     acheter(partie, derniere)
     expect(journal.toutAchete).toBe(2)
     expect(journal.vagues[1]!.achats.at(-1)).toMatchObject({ article: derniere, point: 'armurerie' })
-    expect(journal.vagues[0]).toMatchObject({ duree: expect.any(Number), entreDeuxDerniers: null, tuesParTourelle: 0, achats: [{ article: premiere, point: 'armurerie' }] })
+    expect(journal.vagues[0]).toMatchObject({ duree: expect.any(Number), entreDeuxDerniers: null, tuesParTourelle: 0, achats: premieres.map((article) => ({ article, point: 'armurerie' })) })
     partie.liberer()
   }
   // Chaque atout compte ; et un achat fait à une vague suivante ne déplace pas le numéro noté.
   for (const dernier of atouts) {
     const partie = await creerPartie({ decor: SALLE, difficulte: essai(B.barricade.solidite, 1) })
     const { journal } = partie.etat
-    for (const arme of tout.slice(0, 2)) acheter(partie, arme)
+    for (const arme of armes) acheter(partie, arme)
     for (let n = 0; n < 120 && partie.etat.liste?.point !== 'infirmerie'; n++) avancer(partie, 1, { avant: 1, lacet: SUD })
     for (const atout of atouts.filter((a) => a !== dernier)) acheter(partie, atout)
     expect(journal.toutAchete, `sans ${dernier}`).toBeNull()

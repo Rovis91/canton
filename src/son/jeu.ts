@@ -13,7 +13,11 @@ import { DEHORS, type Lecture, type Moteur, type Voix } from './moteur.ts'
 /** Ce que le jeu joue tant que le porteur n'a pas répondu ; « a » pour tout le reste. */
 export const CHOIX_DU_JEU: Partial<Choix> = { 'recharge-chasse': 'a' }
 
-const RECHARGES: Record<NomArme, NomSon> = { pistolet: 'recharge-pistolet', chasse: 'recharge-chasse', assaut: 'recharge-assaut' }
+const RECHARGES: Record<NomArme, NomSon> = { pistolet: 'recharge-pistolet', chasse: 'recharge-chasse', assaut: 'recharge-assaut', sulfateuse: 'recharge-chasse' }
+/** Le tir de chaque arme. La sulfateuse a ceux des autres, plus graves : le coup du fusil d'assaut, et au rechargement les pièces du fusil de chasse, ralenties. */
+const TIRS: Record<NomArme, [NomSon, Lecture?]> = { pistolet: ['tir-pistolet'], chasse: ['tir-chasse'], assaut: ['tir-assaut'], sulfateuse: ['tir-assaut', { vitesse: 0.75, plus: 2 }] }
+/** Coups de sulfateuse qui sonnent à la fois : au-delà, une rafale prendrait la voix des goules (douze voix au plus). */
+const RAFALE = 6
 /** La voix de chaque type d'ennemi, par rapport à la goule. La sprinteuse et l'échafaudeur ont leur souffle, leurs cris et leurs pas ; le reste est celui d'une goule, plus aigu. Le pêcheur a la voix d'une goule, un peu plus grave : c'est son filet qui parle. */
 const TIMBRES: Record<string, { vitesse: number; plus: number }> = { goule: { vitesse: 1, plus: 0 }, brute: { vitesse: 0.75, plus: 3 }, sprinteuse: { vitesse: 1.2, plus: 0 }, echafaudeur: { vitesse: 1.35, plus: 0 }, pecheur: { vitesse: 0.9, plus: 0 }, boss: { vitesse: 0.6, plus: 7 } }
 /** Secondes entre deux souffles, au moins et au plus. La sprinteuse halète presque sans arrêt : elle est sur toi en trois secondes. L'échafaudeur cliquette. */
@@ -72,6 +76,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
   /** Le dernier pas de la partie où il touchait le sol, et le dernier suivi. */
   let auSolAu = 0
   let dernier = 0
+  const rafale: (Voix | undefined)[] = []
   let recharge: { reste: number; enMain?: number; voix?: Voix | undefined } = { reste: 0 }
   /** Par nom de bidon, par numéro de grenade. */
   const meches = new Map<string | number, Voix | undefined>()
@@ -218,7 +223,11 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
           if (auPanier) moteur.jouer('panier-monte', { ...auPanier, dans: 1.5 })
         }
         if (auPanier && e.type === 'prime') moteur.jouer('panier-descend', { ...auPanier, dans: 1.5 })
-        if (e.type === 'tir') moteur.jouer(`tir-${etat.arme.portees[etat.arme.enMain]!.nom}`)
+        if (e.type === 'tir') {
+          const { nom } = etat.arme.portees[etat.arme.enMain]!
+          const coup = moteur.jouer(...TIRS[nom])
+          if (nom === 'sulfateuse' && rafale.push(coup) > RAFALE) rafale.shift()?.arreter()
+        }
         else if (e.type === 'coup') {
           // Le coup mortel a le sien.
           if (!meurt) moteur.jouer('joueur-touche')

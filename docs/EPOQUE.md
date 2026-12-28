@@ -290,7 +290,7 @@ Dans le jeu, toute arme arrive par le panier (§ 5). La colonne « où » dit o�
 | Carabine semi-automatique à magasin fixe, baïonnette-lame repliable (l'autre « Type 56 ») | soldats du poste | pendant | le fusil du soldat ordinaire à partir de 1956 | D2 |
 | Vieux fusils à verrou, de plusieurs modèles | milice du quartier, cour au banian | avant | les restes de l'armée passaient à la milice | D4 |
 | Pistolet-mitrailleur à crosse de bois (forme du Type 50) | armée, milice | avant (1949-59) | piste pour le pistolet-mitrailleur en option au cahier | D4 |
-| Fusil-mitrailleur à chargeur dessus (forme du ZB-26) ou à plateau (forme du DP) | poste de l'armée, quai | pendant | piste pour l'arme lourde en option au cahier | D4 |
+| **Sulfateuse** : fusil-mitrailleur à plateau rond dessus (idée du DP, dessin propre) | poste de l'armée, quai | pendant | l'arme lourde du poste, laissée car trop lourde | D4 |
 | Fusil artisanal à poudre noire, un coup | un batelier, un habitant | avant (ancien) | plus nombreux que les vrais fusils dans une milice de district en 1953 | D3 |
 | **Grenade à manche de bois** (forme du « modèle 51 ») : tête cylindrique de métal, manche de bois creux, capuchon au bout, cordon à tirer dessous ; environ 25 cm ; retard d'environ 3 s | caisses de l'armée, entrepôt | pendant | fabriquée en masse pendant la guerre de Corée, quatre par soldat ; **juste** (réserves sous le tableau) | D7 |
 

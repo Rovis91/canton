@@ -49,7 +49,7 @@ const TOURELLES_DU_CAMPEUR = 2
 const PLACES_DE_TOURELLE = [2, 3, 1.5].flatMap((loin) => [40, -40, 80, -80, 0, 130, -130].map((degres) => ({ loin, degres })))
 
 /** Les armes et les atouts, que l'économe achète une fois chacun, du moins cher au plus cher. */
-const A_ACHETER_UNE_FOIS: ArticleAPrix[] = ['chasse', 'assaut', ...(Object.keys(ATOUTS) as ArticleAPrix[])]
+const A_ACHETER_UNE_FOIS: ArticleAPrix[] = ['chasse', 'assaut', 'sulfateuse', ...(Object.keys(ATOUTS) as ArticleAPrix[])]
 
 export interface RobotJoueur {
   /** Les commandes du pas, d'après l'état de la partie. */

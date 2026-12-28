@@ -7,7 +7,7 @@ import { creerConstruction } from './construction.ts'
 import { type Materiau, type Scelle, MEME_NIVEAU, STAND_DE_TIR, auPlusPres, distanceAuRayon, distanceAuVolume, horsDuDecor, seRecouvrent, type Decor, type SorteDeCassable, type Volume } from './decor.ts'
 import { BOSS, type Plaque } from './boss.ts'
 import { creerCaisses, garnir, type Caisse, type Contenu } from './caisses.ts'
-import { ARMES, BALLES_BOITE, PART_BOITE, creerArme, type EtatArme, type NomArme } from './arme.ts'
+import { ARMES, BALLES_BOITE, PART_BOITE, creerArme, estLourde, type EtatArme, type NomArme } from './arme.ts'
 import { DEPLACEMENT, acceleration, versVitesse, vitesseDeSaut } from './deplacement.ts'
 import { DIFFICULTES, ballesPourLaVague, type Difficulte } from './difficulte.ts'
 import type { Cause, Journal } from './journal.ts'
@@ -382,7 +382,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   let morts: number[] = []
   /** Pour chaque ennemi qui donne au joueur le signal d'un coup, depuis combien de pas l'état le montre : c'est ce que l'écran a affiché avant le dégât. */
   let signaux = new Map<number, number>()
-  /** « Tout est acheté » : les deux armes payantes au moins une fois, et les trois atouts. */
+  /** « Tout est acheté » : toutes les armes payantes au moins une fois, et les trois atouts. */
   const TOUT: string[] = [...Object.keys(ARMES).filter((nom) => nom !== 'pistolet'), ...Object.keys(ATOUTS)]
   const etat: Etat = {
     pas: 0,
@@ -488,7 +488,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         articles: ARTICLES.panier.map((nom) => {
           const inscrits = combien(ticket, nom)
           const prix = prixDe(nom, inscrits)
-          const unique = nom === 'chasse' || nom === 'assaut' || nom in ATOUTS
+          const unique = nom in ARMES || nom in ATOUTS
           // Un lot de grenades qui ne tiendrait pas sur lui serait payé pour rien : ce qu'il porte déjà compte.
           const place = nom === 'kit' ? KITS_PAR_COMMANDE : nom === 'kitMur' ? MURS_PAR_COMMANDE : nom === 'kitMine' ? MINES_PAR_COMMANDE : nom === 'kitBarbele' ? BARBELES_PAR_COMMANDE : nom === 'kitTourelle' ? Infinity : nom === 'grenades' ? Math.floor((GRENADES.auPlus - etat.reserveDeGrenades) / GRENADES.lot) : nom === 'cocktails' ? Math.floor((COCKTAILS.auPlus - etat.reserveDeCocktails) / COCKTAILS.lot) : 1
           const complet = inscrits + combien(enRoute, nom) >= place
@@ -789,7 +789,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     else if (nom === 'kitBarbele') etat.kitsBarbele++
     else if (nom === 'grenades') etat.reserveDeGrenades = Math.min(GRENADES.auPlus, etat.reserveDeGrenades + GRENADES.lot)
     else if (nom === 'cocktails') etat.reserveDeCocktails = Math.min(COCKTAILS.auPlus, etat.reserveDeCocktails + COCKTAILS.lot)
-    else if (nom === 'chasse' || nom === 'assaut') arme.porter(nom)
+    else if (nom === 'chasse' || nom === 'assaut' || nom === 'sulfateuse') arme.porter(nom)
     else if (nom === 'munitions') arme.remplir(1)
     else if (nom === 'soins') etat.vie = etat.vieMax
     else if (nom === 'armure') etat.armure = JOUEUR.armure
@@ -877,17 +877,18 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         }
       }
 
-      // Le sprint n'agit qu'en avançant ; tirer, viser ou recharger le coupe.
+      // Le sprint n'agit qu'en avançant ; tirer, viser ou recharger le coupe. Une arme lourde en main l'interdit, et l'élan des sauts avec lui (#104).
+      const lourde = estLourde(arme.etat.portees[arme.etat.enMain]!.nom)
       const occupe = tir || viser || arme.etat.recharge > 0
       const baisse = physique.accroupir(accroupi)
       // Pris dans un filet : ni sprint, ni saut, ni élan ; jamais arrêté (#88).
       const tire = etat.grappin?.etape === 'tient' ? etat.grappin : null
       const pris = etat.entrave > 0 || tire !== null
       if (etat.entrave > 0) etat.entrave--
-      const pied = Math.min(pris ? FILET.allure : Infinity, baisse ? p.accroupi : sprint && avant > 0 && !occupe ? p.sprint : p.marche)
+      const pied = Math.min(pris ? FILET.allure : Infinity, baisse ? p.accroupi : sprint && avant > 0 && !occupe && !lourde ? p.sprint : p.marche)
       // En l'air, et le temps d'un rebond, il garde l'allure du départ, même en tirant ; un arrêt, un obstacle ou un vrai pas au sol la rompt.
       auSolDepuis = auSol && vy <= 0 ? auSolDepuis + 1 : 0
-      if (pris || avant <= 0 || auSolDepuis > enPas(p.tempsDeRebond)) elan = 0
+      if (pris || lourde || avant <= 0 || auSolDepuis > enPas(p.tempsDeRebond)) elan = 0
       const allure = Math.max(pied, elan)
       const norme = Math.max(1, Math.hypot(avant, droite))
       const sin = Math.sin(lacet)

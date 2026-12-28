@@ -260,7 +260,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   const arme = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.13, 0.4), new THREE.MeshLambertMaterial({ color: 0x33383c }))
   arme.position.set(0.2, -0.2, -0.45)
   camera.add(arme)
-  const PROPORTIONS: Record<NomArme, [number, number, number]> = { pistolet: [1, 1, 1], chasse: [1.5, 1, 1.5], assaut: [1, 1.3, 1.8] }
+  const PROPORTIONS: Record<NomArme, [number, number, number]> = { pistolet: [1, 1, 1], chasse: [1.5, 1, 1.5], assaut: [1, 1.3, 1.8], sulfateuse: [1.6, 1.6, 2.4] }
 
   // Le corps à corps : une mailloche qui balaie la vue de droite à gauche, le temps du geste.
   const mailloche = new THREE.Group()

@@ -149,6 +149,15 @@ try {
   await touche('Enter')
   await jusqua(`canton.etat.liste?.point === 'panier'`, 'au pied de la grue')
 
+  // Le chargeur le plus plein tient dans l'écran, à gauche de son compte.
+  await dire(`canton.etat.arme.portees[1] = { ...canton.etat.arme.portees[0], nom: 'sulfateuse', balles: 60, reserve: 180 }; canton.etat.arme.enMain = 1`)
+  await jusqua(`document.querySelector('.balles').children.length === 60`, 'les soixante cartouches', 10)
+  await photo('sulfateuse')
+  const [basDesBalles, finDesBalles, debutDuCompte] = await dire(`(() => { const b = document.querySelector('.balles').getBoundingClientRect(), t = document.createRange(); t.selectNodeContents(document.querySelector('[data-c="chargeur"]')); return [b.bottom, b.right, t.getBoundingClientRect().left] })()`)
+  assert.ok(basDesBalles < await dire(`document.querySelector('.coin.droit > .use').getBoundingClientRect().bottom`) && finDesBalles < debutDuCompte, `les cartouches débordent : ${basDesBalles}, ${finDesBalles}, ${debutDuCompte}`)
+  await dire('canton.etat.arme.enMain = 0; canton.etat.arme.portees.length = 1')
+  await attendre(200)
+
   // Un kit en main prend la place des balles, et la rend.
   const coin = `[!!document.querySelector('.balles.kit'), document.querySelector('.balles').children.length, document.querySelector('[data-c="chargeur"]').textContent.trim()]`
   const arme = await dire(coin)
@@ -197,7 +206,7 @@ try {
   await attendre(300)
   await photo('feu')
 
-  await dire('canton.etat.argent = 6000')
+  await dire('canton.etat.argent = 8000')
   await touche('KeyE')
   // Espace tenue en ouvrant le papier ne paie pas, Entrée non plus, ni le clic de molette ; un appui sur Espace, si.
   await surElement('[data-rang="0"]', 'left')
@@ -250,15 +259,15 @@ try {
   await touche('KeyE')
   await jusqua(`document.querySelector('[data-rang]')`, 'la commande se rouvre', 20)
   assert.match(await dire(`document.querySelector('.liste li:not(.section)').textContent`), /déjà payé/)
-  for (let i = 0; i < 12; i++) { await surElement(`[data-rang="${i + 1}"]`, 'left') }
+  for (let i = 0; i < 13; i++) { await surElement(`[data-rang="${i + 1}"]`, 'left') }
   await attendre(200)
   const { fin, largeur, lignes, bas } = await dire(`(() => { const t = document.querySelector('.ticket'), s = t.querySelector('.total span:last-child'); return { fin: s.offsetLeft + s.offsetWidth, largeur: t.clientWidth, lignes: t.querySelectorAll('li').length, bas: t.querySelector('.avis').offsetTop + 2 * 36 + (12 - t.querySelectorAll('li').length) * t.querySelector('li').offsetHeight } })()`)
   assert.ok(lignes > 5 && fin <= largeur, `total rogné : ${fin} pour ${largeur}, ${lignes} lignes`)
-  // Le cadre imprimé finit à 744, le ticket commence à 62 : douze articles, le plus possible, et un avis de deux lignes y tiennent.
+  // Le cadre imprimé finit à 744, le ticket commence à 62 : douze articles et un avis de deux lignes y tiennent.
   assert.ok(lignes >= 10 && bas <= 682, `ticket trop long : ${bas} pour 682, ${lignes} lignes`)
   // Les quatre sections et tous les articles se voient d'un coup, sans défiler ; aucune ligne ne déborde sur sa voisine.
   const papier = await dire(`(() => { const l = document.querySelector('.liste'), o = l.querySelector('ol'); return { sections: [...l.querySelectorAll('.section b')].map((b) => b.textContent), articles: l.querySelectorAll('li:not(.section)').length, trop: Math.max(0, o.offsetHeight - l.clientHeight), larges: [...l.querySelectorAll('strong')].filter((s) => s.scrollWidth > s.clientWidth).map((s) => s.textContent) } })()`)
-  assert.deepEqual(papier, { sections: ['Armes', 'Soins', 'Atouts', 'À construire'], articles: 15, trop: 0, larges: [] })
+  assert.deepEqual(papier, { sections: ['Armes', 'Soins', 'Atouts', 'À construire'], articles: 16, trop: 0, larges: [] })
   // Le trait qui entoure suit la ligne choisie, ici la dernière.
   await attendre(300)
   const ecart = await dire(`(() => { const [a, b] = ['.tour', '.liste .ici'].map((s) => document.querySelector(s).getBoundingClientRect()); return Math.abs(a.top + a.height / 2 - b.top - b.height / 2) })()`)

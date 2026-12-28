@@ -919,6 +919,19 @@ test('chaque arme a son tir et son rechargement', () => {
   }
 })
 
+test('la sulfateuse a le tir du fusil d’assaut, plus grave et plus fort ; une longue rafale ne tient jamais plus de six voix', () => {
+  const { pas } = suivre()
+  const arme = { portees: [{ nom: 'sulfateuse' }], enMain: 0, recharge: 0 } as unknown as Etat['arme']
+  for (let i = 0; i < 30; i++) pas({ arme, evenements: [TIR] })
+  const tirs = notes.filter((n) => n.nom.startsWith('tir-'))
+  expect(tirs).toHaveLength(30)
+  expect(tirs[0]).toMatchObject({ nom: 'tir-assaut', vitesse: expect.any(Number), plus: 2 })
+  expect(tirs[0]!.vitesse).toBeLessThan(1)
+  expect(tirs.filter((n) => !n.arretee)).toHaveLength(6)
+  pas({ arme: { ...arme, recharge: 190 } })
+  expect(notes.at(-1)!.nom).toBe('recharge-chasse')
+})
+
 test('une arme vide prise en plein rechargement d’une autre : son propre rechargement remplace le premier', () => {
   const arme = creerArme(() => 0.5)
   arme.porter('assaut')
