@@ -232,11 +232,11 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
       for (let i = 0; i < combien; i++) souiller([x, pieds, z], autour(), 0.7 + 0.7 * Math.random(), TACHE[1])
     },
     /** Les vivants, à chaque image : celui qui perd un membre saigne, celui qui rampe laisse sa traînée. */
-    suivre(ennemis: readonly Pick<EtatEnnemi, 'id' | 'x' | 'z' | 'pieds' | 'perdus'>[]) {
+    suivre(ennemis: readonly Pick<EtatEnnemi, 'id' | 'x' | 'z' | 'pieds' | 'perdus' | 'revenu'>[]) {
       const vus: typeof estropies = new Map()
-      for (const { id, x, z, pieds, perdus } of ennemis) {
+      for (const { id, x, z, pieds, perdus, revenu } of ennemis) {
         if (!perdus) continue
-        const lui = estropies.get(id) ?? { manque: 0, x, z }
+        const lui = estropies.get(id) ?? { manque: revenu === undefined ? 0 : perdus.length, x, z } // un revenant a saigné dans son autre vie
         vus.set(id, lui)
         if (perdus.length > lui.manque) {
           lui.manque = perdus.length
