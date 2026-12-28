@@ -144,8 +144,8 @@ _Éviter_ : robot, sentinelle
 **Mine** : la construction posée au sol qui saute, après un signal, sous le premier ennemi qui marche dessus. Le joueur ne la déclenche pas, mais elle peut le blesser.
 _Éviter_ : piège, bombe (celles du port)
 
-**Barbelés** : la construction qui ralentit les ennemis sans les arrêter. Ceux du quai sont du décor.
-_Éviter_ : barrière, clôture
+**Barbelés** : la construction posée au sol qui freine les ennemis pris dedans, jusqu'à ce qu'ils l'aient écrasée. Ceux du port, eux, sont du décor.
+_Éviter_ : fil, clôture
 
 **Pose libre** : poser un kit où l'on veut, sur un sol plat, à tout moment. Elle remplace l'**emplacement**, l'endroit prévu par la carte, que seule l'arène garde.
 _Éviter_ : craft
@@ -211,6 +211,9 @@ _Éviter_ : foule
 _Éviter_ : abri, planque
 
 **Allonge** : ce qu'un ennemi au plus près ajoute à sa portée. Jamais à travers un mur.
+
+**Accès** : une des façons d'arriver à l'endroit où est le joueur (un escalier, un pont, une rue, un mur à grimper). Les ennemis se les partagent.
+_Éviter_ : entrée (où naissent les ennemis), passage (un saut, un mur, un trou)
 
 **Détour ou destruction** : la règle d'un ennemi devant une construction debout : il compare le temps du détour au temps de la casser, et prend le plus court. La brute fait exception : elle va tout droit. Un mur ne cède vraiment qu'à elle et au boss.
 

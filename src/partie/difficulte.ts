@@ -50,6 +50,7 @@ export interface Difficulte {
   /** La tourelle : son prix, sa solidité, jusqu'où elle vise (m, de son axe au buste d'un ennemi), les secondes entre deux tirs, et ce qu'une balle retire, tête comprise. */
   tourelle: { prix: number; solidite: number; portee: number; delai: number; degats: number }
   mine: { prix: number }
+  barbele: { prix: number }
   /** La solidité de chaque sorte de cassable : une balle lui retire ses dégâts, le coup d'un ennemi ceux de son type. */
   cassables: Record<SorteDeCassable, number>
   /** Le bidon : les secondes de son signal entre la balle qui l'allume et l'explosion, le rayon de celle-ci, ce qu'elle retire à tout ce qu'elle atteint. */
@@ -69,8 +70,8 @@ const [RUE, OUEST, SUD, HALLE, MEZZANINE] = [0, 1, 2, 3, 4]
 
 // Valeurs réglées par la simulation du ticket #18 sur B, A plus clément, C plus rude. Deux
 // règles tiennent les trois tables, à garder quand on change une valeur :
-// - l'argent de départ, les gains et les primes des vagues 1 à 9 ne paient pas ensemble les deux armes et les trois atouts :
-//   personne n'a tout acheté avant la vague 10 (cahier § 6) ;
+// - au quartier, l'argent de départ, les gains et les primes des vagues 1 à 9 ne paient pas ensemble les deux armes et les trois atouts :
+//   personne n'a tout acheté avant la vague 10 (cahier § 6), même les atouts à moitié prix depuis le 2026-12-28 ;
 // - l'argent de départ paie une barricade, et une goule seule la casse en quinze coups en B (vingt en A, dix en C), soit
 //   14 s en B, 19 s en A, 9 s en C : elle contourne plus souvent qu'elle ne casse. Une brute la casse en six coups en
 //   B (5 s) : la barricade du pont, au détour de 60 m, tombe encore (retour du porteur à la livraison de E2, DECISIONS.md) ;
@@ -95,12 +96,13 @@ export const DIFFICULTES = {
     facteur: 1.1,
     prime: 50,
     argentDeDepart: 150,
-    prix: { chasse: 450, assaut: 900, munitions: 50, soins: 80, armure: 120, mainsSures: 600, cuirEpais: 1200, bricoleur: 550, grenades: 60 },
+    prix: { chasse: 450, assaut: 900, munitions: 50, soins: 80, armure: 120, mainsSures: 300, cuirEpais: 600, bricoleur: 275, grenades: 60 },
     chanceMunitions: 0.2,
     barricade: { prix: 80, solidite: 530, pose: 1.5, partReparation: 0.5 },
     mur: { prix: 100, solidite: 800 },
-    tourelle: { prix: 300, solidite: 300, portee: 15, delai: 0.45, degats: 9 },
+    tourelle: { prix: 300, solidite: 300, portee: 15, delai: 0.5625, degats: 9 },
     mine: { prix: 30 },
+    barbele: { prix: 25 },
     ...COMMUN,
   },
   B: {
@@ -121,12 +123,13 @@ export const DIFFICULTES = {
     facteur: 1.15,
     prime: 40,
     argentDeDepart: 120,
-    prix: { chasse: 500, assaut: 1000, munitions: 60, soins: 100, armure: 150, mainsSures: 700, cuirEpais: 1500, bricoleur: 600, grenades: 80 },
+    prix: { chasse: 500, assaut: 1000, munitions: 60, soins: 100, armure: 150, mainsSures: 350, cuirEpais: 750, bricoleur: 300, grenades: 80 },
     chanceMunitions: 0.15,
     barricade: { prix: 100, solidite: 600, pose: 1.5, partReparation: 0.5 },
     mur: { prix: 120, solidite: 900 },
-    tourelle: { prix: 350, solidite: 240, portee: 14, delai: 0.5, degats: 8 },
+    tourelle: { prix: 350, solidite: 240, portee: 14, delai: 0.625, degats: 8 },
     mine: { prix: 40 },
+    barbele: { prix: 35 },
     ...COMMUN,
   },
   C: {
@@ -147,12 +150,13 @@ export const DIFFICULTES = {
     facteur: 1.2,
     prime: 30,
     argentDeDepart: 100,
-    prix: { chasse: 550, assaut: 1100, munitions: 70, soins: 120, armure: 180, mainsSures: 750, cuirEpais: 1400, bricoleur: 650, grenades: 100 },
+    prix: { chasse: 550, assaut: 1100, munitions: 70, soins: 120, armure: 180, mainsSures: 375, cuirEpais: 700, bricoleur: 325, grenades: 100 },
     chanceMunitions: 0.1,
     barricade: { prix: 100, solidite: 500, pose: 1.5, partReparation: 0.5 },
     mur: { prix: 120, solidite: 750 },
-    tourelle: { prix: 400, solidite: 210, portee: 13, delai: 0.55, degats: 8 },
+    tourelle: { prix: 400, solidite: 210, portee: 13, delai: 0.6875, degats: 8 },
     mine: { prix: 50 },
+    barbele: { prix: 45 },
     ...COMMUN,
   },
 } satisfies Record<string, Difficulte>

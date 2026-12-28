@@ -120,7 +120,7 @@
   .imprime { border: 5px double rgb(150 48 24 / .75); }
   .imprime u { position: absolute; left: 0; right: 0; height: 3px; background: rgb(150 48 24 / .5); }
   .liste { overflow: hidden; }
-  .liste li { display: grid; grid-template-columns: 76px minmax(0, 1fr) 124px 118px; align-items: center; height: 52px; padding: 0 22px 0 8px; border-bottom: 1.5px solid rgb(150 48 24 / .5); }
+  .liste li { display: grid; grid-template-columns: 76px minmax(0, 1fr) 124px 118px; align-items: center; height: 48px; padding: 0 22px 0 8px; border-bottom: 1.5px solid rgb(150 48 24 / .5); }
   :is(.liste [data-rang], .envoyer.pret) { cursor: pointer; }
   .liste .case { margin: -6px 0; transform: scale(.72); }
   .liste .zh { font-size: 28px; text-align: center; }
@@ -192,7 +192,6 @@
   .message { top: calc(400px * var(--e)); }
   .annonce:empty ~ .message { top: calc(60px * var(--e)); }
   .invite { top: 60%; }
-  .recit { bottom: calc(265px * var(--e)); font-family: var(--main); font-size: max(15px, calc(26px * var(--e))); }
 
   /* --- L'ouverture --- */
   .ouverture { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: calc(40px * var(--e)); background: var(--encre); text-align: center; }

@@ -4,6 +4,7 @@ import { DECORS } from './decors.ts'
 import type { Decor, Pave } from './decor.ts'
 import { DEPLACEMENT } from './deplacement.ts'
 import { DIFFICULTES, composerVague, sansDegat, type Difficulte } from './difficulte.ts'
+import { TYPES } from './ennemis.ts'
 import { FILET } from './filet.ts'
 import { COMMANDES_NEUTRES, PAS, creerPartie, type Commandes, type Etat, type Options } from './partie.ts'
 import { XIGUAN } from './xiguan.ts'
@@ -131,6 +132,7 @@ test('quartier : des pêcheurs dès la vague 8, après l’échafaudeur, à la p
       expect(compte(d, 'pecheur')).toBe(vague.pecheurs)
     }
   }
-  expect(FILET.allure).toBeLessThan(DEPLACEMENT.marche)
-  expect(FILET.allure).toBeGreaterThan(DEPLACEMENT.accroupi)
+  // Pris, on est rattrapé par tout ce qui marche, et s'accroupir n'y change rien ; jamais immobile.
+  expect(FILET.allure).toBeLessThan(Math.min(DEPLACEMENT.accroupi, ...Object.values(TYPES).map((t) => t.vitesse)))
+  expect(FILET.allure).toBeGreaterThan(1)
 })

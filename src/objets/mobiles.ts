@@ -1,6 +1,7 @@
 // Ce qui change dans le quartier pendant la partie : barricades posées et celle qu'on a en main, cassables, bidons, boîtes de munitions, panier du câble.
 // Leur place vient du décor de la partie, leur état de l'état de la partie ; la page des objets leur donne un état figé.
 import * as THREE from 'three'
+import type { Contenu } from '../partie/caisses.ts'
 import type { Decor, Volume } from '../partie/decor.ts'
 import type { Etat } from '../partie/partie.ts'
 import type { Fiche, Trio, Volume as VolumeSimple } from './donnees.ts'
@@ -25,6 +26,7 @@ export const ETATS = {
   palissade: ['palissade', 'palissade-abimee', 'debris'],
   tas: ['tas-caisses', 'tas-caisses-abime', 'debris-caisses'],
   mine: ['mine'],
+  barbele: ['barbeles', 'barbeles-abimes', 'barbeles-detruits'],
 } as const
 /** La largeur d'un modèle, que l'on étire à celle du passage. */
 const largeur = (sorte: keyof typeof ETATS) => MOBILES.objets[ETATS[sorte][0]]!.volumes[0]!.taille[0]
@@ -34,13 +36,13 @@ const [DEPART_DE_L_HEURE, TOUR_DE_L_HEURE] = [7.25 * 3600, 2 * 3600] // l'horlog
 const RECUL = 0.3 // les aiguilles sont dessinées 30 cm derrière leur origine, pour prendre la lumière de la salle et pas celle de la rue (objets_atome.py)
 const DUREE_VOYAGE = 9 // secondes, du pied de la grue à la brume
 
-/** Une caisse scellée d'un ancien poste (#90), toujours 1,1 × 0,6 × 0,6 m : seul `lacet` la tourne, à 0 elle s'ouvre vers +z. force : où en est celui qui l'ouvre, de 0 à 1. */
-export interface CaisseScellee { nom: string; volume: Volume; ouverte: boolean; force?: number }
+/** Une caisse scellée d'un ancien poste (#90), toujours 1,1 × 0,6 × 0,6 m : seul `lacet` la tourne, à 0 elle s'ouvre vers +z. force : où en est celui qui l'ouvre, de 0 à 1. contenu : `soins`, elle est blanche et verte ; sinon kaki et rouge, comme les munitions. */
+export interface CaisseScellee { nom: string; volume: Volume; ouverte: boolean; force?: number; contenu?: Contenu }
 const CHARNIERE: Trio = [0, 0.485, -0.275] // celle du couvercle (mobiles.py, CHARNIERE_CAISSE)
 const [RABAT, DUREE_RABAT] = [-1.6, 0.45] // radians, secondes : le couvercle rejeté en arrière, 0,1 m derrière la caisse
 
 /** Ce que l'affichage lit de la partie. */
-export type EtatDesObjets = Pick<Etat, 'pas' | 'bidons' | 'boites' | 'moment' | 'emplacements'> & Partial<Pick<Etat, 'apercu' | 'mines'>> & { caisses?: CaisseScellee[] } & { panier: Pick<Etat['panier'], 'arrivee' | 'enRoute' | 'balles'> }
+export type EtatDesObjets = Pick<Etat, 'pas' | 'bidons' | 'boites' | 'moment' | 'emplacements'> & Partial<Pick<Etat, 'apercu' | 'mines' | 'barbeles'>> & { caisses?: CaisseScellee[] } & { panier: Pick<Etat['panier'], 'arrivee' | 'enRoute' | 'balles'> }
 
 export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, decor: Pick<Decor, 'emplacements' | 'cassables' | 'bidons' | 'gong'>) {
   const [{ couches, moyennes, sondes }, modeles, lumiere] = await Promise.all([chargerCommun(moteur), new ChargeurDeModeles().loadAsync(urlMobiles), chargerLumiere(urlCreux)])
@@ -100,7 +102,7 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
   const fantome = creerFantome()
   const enMain = new THREE.Group()
   enMain.name = 'fantome'
-  const tenus = { barricade: exemplaire('barricade', fantome), mur: exemplaire('mur', fantome), tourelle: monterVigie((nom) => exemplaire(nom, fantome)).groupe, mine: exemplaire('mine', fantome) }
+  const tenus = { barricade: exemplaire('barricade', fantome), mur: exemplaire('mur', fantome), tourelle: monterVigie((nom) => exemplaire(nom, fantome)).groupe, mine: exemplaire('mine', fantome), barbele: exemplaire('barbeles', fantome) }
   enMain.add(...Object.values(tenus))
   for (const m of enMain.getObjectsByProperty('isMesh', true)) m.add(creerLisere((m as THREE.Mesh).geometry))
   enMain.visible = false
@@ -151,6 +153,9 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
   // --- Les mines, à la demande : douze au plus (pose.ts) --------------------------------------------------------------------------------
   const mines: { groupe: THREE.Group; corps: THREE.Mesh; signal: THREE.Sprite }[] = []
 
+  // --- Les barbelés, à la demande : écrasés, ils quittent l'état et restent à plat ----------------------------------------------------------
+  const barbeles: { nom: string; groupe: THREE.Group; etats: THREE.Mesh[] }[] = []
+
   // --- Les caisses scellées, à la demande -----------------------------------------------------------------------------------------------
   const caisses: { nom: string; groupe: THREE.Group; couvercle: THREE.Group; scelles: THREE.Mesh; part: number }[] = []
 
@@ -191,7 +196,7 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
       souffle = 9
       sonne = DUREE_BALANCE
       for (const { groupe } of emplacements.splice(DU_DECOR)) groupe.removeFromParent()
-      for (const { groupe } of caisses.splice(0)) groupe.removeFromParent()
+      for (const { groupe } of [...caisses.splice(0), ...barbeles.splice(0)]) groupe.removeFromParent()
       for (const e of emplacements) [e.montre, e.chute] = [-1, null]
       aOmbrer = true
     },
@@ -310,15 +315,33 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
         signal.scale.setScalar(0.5 + 0.7 * Math.abs(Math.sin(temps * 25)))
         signal.material.rotation = Math.floor(temps * 20) * 1.7
       }
-      for (const { nom, volume: { centre, taille, lacet = 0 }, ouverte, force = 0 } of etat.caisses ?? []) {
+      for (const { nom, x, z, pieds, lacet } of etat.barbeles ?? []) {
+        if (barbeles.some((b) => b.nom === nom)) continue
+        const etats = ETATS.barbele.map((modele) => exemplaire(modele))
+        const tache = tacheDeKit.clone()
+        tache.scale.set(3.6, tache.scale.y, 1.5)
+        const groupe = new THREE.Group().add(...etats, tache)
+        groupe.position.set(x, pieds, z)
+        groupe.rotation.y = lacet
+        racine.add(groupe)
+        barbeles.push({ nom, groupe, etats })
+        // shortcut: au-delà de vingt-quatre, le plus vieux s'en va (douze debout au plus, pose.ts) ; à relever si le nombre debout monte.
+        if (barbeles.length > 24) barbeles.splice(barbeles.findIndex((b) => !etat.barbeles!.some((lu) => lu.nom === b.nom)), 1)[0]!.groupe.removeFromParent()
+      }
+      for (const { nom, etats } of barbeles) {
+        const reste = etat.barbeles?.find((lu) => lu.nom === nom)?.reste ?? 0
+        const rang = reste > 0.5 ? 0 : reste > 0 ? 1 : 2
+        for (const [k, m] of etats.entries()) m.visible = k === rang
+      }
+      for (const { nom, volume: { centre, taille, lacet = 0 }, ouverte, force = 0, contenu } of etat.caisses ?? []) {
         let c = caisses.find((x) => x.nom === nom)
         if (!c) {
-          const [scelles, tache] = [exemplaire('caisse-scelles'), tacheDeKit.clone()]
-          const couvercle = new THREE.Group().add(exemplaire('caisse-couvercle'), scelles) // les bandes suivent le couvercle qu'on force, sinon il passe au travers
+          const [scelles, tache] = [exemplaire(contenu === 'soins' ? 'caisse-soins-scelles' : 'caisse-scelles'), tacheDeKit.clone()]
+          const couvercle = new THREE.Group().add(exemplaire(contenu === 'soins' ? 'caisse-soins-couvercle' : 'caisse-couvercle'), scelles) // les bandes suivent le couvercle qu'on force, sinon il passe au travers
           couvercle.position.set(...CHARNIERE)
           scelles.position.set(...CHARNIERE).negate()
           tache.scale.set(1.5, 1, 1)
-          c = { nom, groupe: new THREE.Group().add(exemplaire('caisse-scellee'), couvercle, tache), couvercle, scelles, part: ouverte ? 1 : 0 }
+          c = { nom, groupe: new THREE.Group().add(exemplaire(contenu === 'soins' ? 'caisse-soins' : 'caisse-scellee'), couvercle, tache), couvercle, scelles, part: ouverte ? 1 : 0 }
           racine.add(c.groupe)
           caisses.push(c)
         }

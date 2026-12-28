@@ -136,9 +136,9 @@ try {
   }
   await attendre(200)
   assert.ok(vus, 'la descente n’a pas été vue')
-  const recit = `document.querySelector('.recit').textContent`
-  const sonneur = 'Tu es le sonneur. Le gong t’attend sur la place.'
-  await jusqua(`${recit} === '${sonneur}' && !document.querySelector('.hud').hidden`, 'la phrase du sonneur, dès l’arrivée', 5)
+  const message = `document.querySelector('.message').textContent`
+  const consigne = 'Le gong t’attend sur la place'
+  await jusqua(`${message} === '${consigne}' && !document.querySelector('.hud').hidden`, 'l’envoi vers le gong, dès l’arrivée', 5)
   await photo('ciel')
   await dire('document.exitPointerLock()')
   await jusqua(`!document.querySelector('.scene').hidden && document.querySelector('.menu button')?.textContent.includes('Reprendre')`, 'la pause s’ouvre')
@@ -153,7 +153,7 @@ try {
   const coin = `[!!document.querySelector('.balles.kit'), document.querySelector('.balles').children.length, document.querySelector('[data-c="chargeur"]').textContent.trim()]`
   const arme = await dire(coin)
   assert.equal(arme[0], false)
-  await dire('canton.etat.kits = 2; canton.etat.kitsMur = 3; canton.etat.kitsTourelle = 1; canton.etat.kitsMine = 6')
+  await dire('canton.etat.kits = 2; canton.etat.kitsMur = 3; canton.etat.kitsTourelle = 1; canton.etat.kitsMine = 6; canton.etat.kitsBarbele = 5')
   await touche('KeyB')
   await attendre(200)
   assert.deepEqual(await dire(coin), [true, 1, '2'], 'le kit en main ne se voit pas')
@@ -178,9 +178,14 @@ try {
   await attendre(200)
   assert.deepEqual(await dire(coin), [true, 1, '6'], 'la mine en main ne se voit pas')
   signes.push(await dire(signe))
-  assert.equal(new Set(signes).size, 4, 'deux kits ont le même signe en main')
-  assert.deepEqual(await dire(`[...document.querySelectorAll('.avoirs .kits svg')].slice(0, 4).map((s) => s.outerHTML)`), signes, 'un kit n’a pas le même signe en poche et en main')
   await photo('mine')
+  await touche('KeyB')
+  await attendre(200)
+  assert.deepEqual(await dire(coin), [true, 1, '5'], 'les barbelés en main ne se voient pas')
+  signes.push(await dire(signe))
+  assert.equal(new Set(signes).size, 5, 'deux kits ont le même signe en main')
+  assert.deepEqual(await dire(`[...document.querySelectorAll('.avoirs .kits svg')].slice(0, 5).map((s) => s.outerHTML)`), signes, 'un kit n’a pas le même signe en poche et en main')
+  await photo('barbele')
   await touche('KeyB')
   await attendre(200)
   assert.deepEqual(await dire(coin), arme, 'l’arme ne revient pas')
@@ -244,9 +249,9 @@ try {
   assert.ok(lignes > 5 && fin <= largeur, `total rogné : ${fin} pour ${largeur}, ${lignes} lignes`)
   // Le cadre imprimé finit à 744, le ticket commence à 62 : douze articles, le plus possible, et un avis de deux lignes y tiennent.
   assert.ok(lignes >= 10 && bas <= 682, `ticket trop long : ${bas} pour 682, ${lignes} lignes`)
-  // Les quatre sections et les treize articles se voient d'un coup, sans défiler ; aucune ligne ne déborde sur sa voisine.
-  const papier = await dire(`(() => { const l = document.querySelector('.liste'), o = l.querySelector('ol'); return { sections: [...l.querySelectorAll('.section b')].map((b) => b.textContent), articles: l.querySelectorAll('li:not(.section)').length, trop: o.offsetHeight - l.clientHeight, larges: [...l.querySelectorAll('strong')].filter((s) => s.scrollWidth > s.clientWidth).map((s) => s.textContent) } })()`)
-  assert.deepEqual(papier, { sections: ['Armes', 'Soins', 'Atouts', 'À construire'], articles: 13, trop: 0, larges: [] })
+  // Les quatre sections et tous les articles se voient d'un coup, sans défiler ; aucune ligne ne déborde sur sa voisine.
+  const papier = await dire(`(() => { const l = document.querySelector('.liste'), o = l.querySelector('ol'); return { sections: [...l.querySelectorAll('.section b')].map((b) => b.textContent), articles: l.querySelectorAll('li:not(.section)').length, trop: Math.max(0, o.offsetHeight - l.clientHeight), larges: [...l.querySelectorAll('strong')].filter((s) => s.scrollWidth > s.clientWidth).map((s) => s.textContent) } })()`)
+  assert.deepEqual(papier, { sections: ['Armes', 'Soins', 'Atouts', 'À construire'], articles: 14, trop: 0, larges: [] })
   // Le trait qui entoure suit la ligne choisie, ici la dernière.
   await attendre(300)
   const ecart = await dire(`(() => { const [a, b] = ['.tour', '.liste .ici'].map((s) => document.querySelector(s).getBoundingClientRect()); return Math.abs(a.top + a.height / 2 - b.top - b.height / 2) })()`)
@@ -257,7 +262,7 @@ try {
   await attendre(200)
   assert.doesNotMatch(await dire(`document.querySelector('.avis').textContent`), /vague arrive/)
   await touche('KeyE')
-  await jusqua(`document.querySelector('.message').textContent === 'Ton ticket n’est pas payé'`, 'le ticket non payé est signalé, sans compte à rebours', 10)
+  await jusqua(`${message} === '${consigne}'`, 'la consigne du gong revient', 40)
 
   // On meurt en sautant, la touche encore tenue à l'écran de fin.
   // La vague part d'un coup sur le gong : le joueur y est mis le temps de frapper, où que soit le gong.
@@ -265,7 +270,7 @@ try {
   const aide = `document.querySelector('.invite').textContent`
   await dire(`{ const ici = { x: ${x}, z: ${z - 4}, pieds: 0, auSol: true, yeux: 1.65 }; globalThis.ici = ici; Object.defineProperty(canton.etat, 'joueur', { get: () => ici, set() {}, configurable: true, enumerable: true }); canton.vue.lacet = Math.PI }`)
   await attendre(300)
-  assert.deepEqual([await dire(aide), await dire(recit)], ['', sonneur], 'à quatre mètres du gong')
+  assert.deepEqual([await dire(aide), await dire(message)], ['', consigne], 'à quatre mètres du gong')
   await dire(`ici.z = ${z - 1.2}`)
   await jusqua(`${aide} === 'F : frapper'`, 'l’invite devant le gong', 10)
   await photo('gong')
@@ -279,7 +284,7 @@ try {
   await jusqua(`${aide} === 'F : frapper'`, 'l’invite revient', 10)
   await touche('KeyF')
   await jusqua(`document.querySelector('.annonce b')?.textContent === '1 sur 15'`, 'le gong lance la vague, annoncée « 1 sur 15 »', 20)
-  assert.deepEqual([await dire(aide), await dire(recit)], ['', ''], 'la vague partie, ni invite ni phrase, toujours devant le gong')
+  assert.deepEqual([await dire(aide), await dire(message)], ['', ''], 'la vague partie, ni invite ni phrase, toujours devant le gong')
   await dire(`Object.defineProperty(canton.etat, 'joueur', { value: canton.etat.joueur, writable: true, configurable: true, enumerable: true })`)
   // Un coup reçu se marque d'un arc rouge, du côté d'où il vient.
   await dire('canton.etat.vie = 1e6')

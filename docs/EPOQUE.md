@@ -342,7 +342,7 @@ Rien n'a été fabriqué dans le quartier depuis les bombes. Voici qui y a touch
 | Grenade | livrée au panier | prise en 1959 dans les caisses de l'armée | grenade à manche de bois (§ 4, « Les armes ») : manche patiné, tête repeinte et rouillée par endroits, cordon refait en chanvre (prop.) |
 | Mine | livrée au panier | semée par les soldats autour de leurs réserves, aux étages ; reprise par un sonneur | boîte ronde de tôle kaki, anse de corde, plateau repeint en rouge pour la retrouver (prop.) |
 | Cocktail molotov | livré au panier | fait en face avec ce que le quartier a laissé | bouteille de verre sans marque, pétrole des estagnons, mèche de toile grise, pas orange (prop.) |
-| Kit de barbelés | où le joueur le pose | le fil du poste du quai, repris | vieux fil rouillé sur chevalets de bois neuf (prop.) |
+| Kit de barbelés | où le joueur le pose | le fil du poste du quai, repris | vieux fil enroulé sur du bambou frais (prop.) |
 | Grappin du boss | à son bras | pris à une jonque ; il traînait la caisse de ses braises avec | quatre crocs de fer rouillé, une chaîne (prop.) |
 | Tourelle, « la vigie » | en kit, où le joueur la pose | `HISTOIRE.md` : elle monte la garde à côté du sonneur | bambou neuf, machines de 1959, une braise (« L'atome ») |
 | L'orange | sa liste : `HISTOIRE.md`, règle 6 | une seule couleur pour tout ce qui compte | le minium, la peinture antirouille orange des fers du quai (grue, bornes, garde-corps), dont il restait des pots au magasin (prop.) |

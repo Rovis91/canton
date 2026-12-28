@@ -34,6 +34,8 @@ export const PASSAGES = {
 const ECARTS = [1, 1.2, 1.4, 1.6, 1.8, 2, 2.2, 2.4]
 /** Un grimpeur touche ce qu'il escalade : à cette distance au plus de l'axe de son corps, le sol des ennemis s'arrêtant à 60 cm des murs. */
 const PRISE = 0.95
+/** Sous une ouverture, le vide d'une porte : il monte par le mur d'à côté, à cette distance au plus, et se décale là-haut le long de la façade. */
+const DE_COTE = 4
 /** Contre le mur, l'axe de son corps est à cette distance de la face : ses mains, son tronc et les balles tombent juste sur le modèle. */
 const CONTRE = 0.42
 /** Deux passages de même sorte ne partent pas de plus près que cela. */
@@ -90,18 +92,37 @@ function passer(sorte: 'saut' | 'grimpe', { x, y, z, dx, dz, ecart: premier }: B
     }
     // Rien au-dessus de sa tête au départ, puis la chute jusqu'au premier sol.
     if (auDepart.some(({ bas, haut }) => haut > y + MARCHE && bas < par + hauteur)) continue
-    const bout = { x: x + dx * ecart, z: z + dz * ecart }
+    let bout: Sol = { x: x + dx * ecart, z: z + dz * ecart }
+    const enFace = bout
     const sol = Math.max(-Infinity, ...autour(bout.x, bout.z, 0.05).filter(({ haut }) => haut <= par + 1e-6).map(({ haut }) => haut))
     if (!(y - sol >= chute[0] && y - sol <= chute[1])) continue
-    const aLArrivee = autour(bout.x, bout.z, rayon)
-    if (aLArrivee.some(({ bas, haut }) => haut > sol + MARCHE && bas < par + hauteur)) continue
+    const tenable = (p: Sol) => !autour(p.x, p.z, rayon).some(({ bas, haut }) => haut > sol + MARCHE && bas < par + hauteur)
+    if (!tenable(bout)) continue
     if (sorte === 'grimpe') {
       const tient = (cx: number, cz: number, de: number) => {
         const prises = autour(cx, cz, PRISE)
         for (let h = de + 1; h < par - 0.5; h += 0.5) if (!prises.some(({ bas, haut }) => bas < h + 0.5 && haut > h - 0.5)) return false
         return true
       }
-      if (!tient(x + dx * 0.3, z + dz * 0.3, y) || !tient(bout.x - dx * 0.3, bout.z - dz * 0.3, sol)) continue
+      if (!tient(x + dx * 0.3, z + dz * 0.3, y)) continue
+      if (!tient(bout.x - dx * 0.3, bout.z - dz * 0.3, sol)) {
+        // Un étage plus bas seulement ; de l'un à l'autre, rien devant la façade, et son rebord sous la main.
+        if (premier || par > y + 0.1 || y - sol < 2) continue
+        let pied: Sol | undefined
+        cote: for (const sens of [1, -1])
+          for (let d = 0.25; d <= DE_COTE; d += 0.25) {
+            const p = { x: bout.x - dz * sens * d, z: bout.z + dx * sens * d }
+            const dessous = autour(p.x, p.z, 0.05).some(({ haut }) => Math.abs(haut - sol) < 0.05)
+            const rebord = autour(p.x - dx * 0.3, p.z - dz * 0.3, PRISE).some(({ bas, haut }) => bas < par && haut > par - 0.5)
+            if (!dessous || !rebord || !tenable(p)) break
+            if (tient(p.x - dx * 0.3, p.z - dz * 0.3, sol) && (!pied || d < Math.hypot(pied.x - bout.x, pied.z - bout.z))) {
+              pied = p
+              continue cote
+            }
+          }
+        if (!pied) continue
+        bout = pied
+      }
     }
     if (sorte === 'saut') return { par, vers: { ...bout, y: sol } }
     // D'un bout vers l'autre, le dernier endroit avant que son corps ne touche ce qui se dresse là.
@@ -114,7 +135,7 @@ function passer(sorte: 'saut' | 'grimpe', { x, y, z, dx, dz, ecart: premier }: B
       }
       return la
     }
-    return { par, vers: { ...bout, y: sol }, contre: [approcher({ x, z }, 1, y), approcher(bout, -1, sol)] }
+    return { par, vers: { ...bout, y: sol }, contre: [bout === enFace ? approcher({ x, z }, 1, y) : enFace, approcher(bout, -1, sol)] }
   }
   return null
 }
