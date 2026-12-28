@@ -314,6 +314,8 @@ function suspendre() {
 document.addEventListener('pointerlockchange', () => {
   // La commande ouverte a rendu le curseur : la partie continue.
   if (document.pointerLockElement !== canvas) return void (ihm.ouverte || suspendre())
+  // Rouverte avant que la souris ne soit revenue.
+  if (ihm.ouverte) return document.exitPointerLock()
   if (enJeu) return
   enJeu = true
   chaque((module) => module.pause?.(false))
@@ -629,7 +631,8 @@ affichage.moteur.setAnimationLoop(
   sousGarde(image, (erreur) => {
     affichage.moteur.setAnimationLoop(null)
     console.error(erreur)
-    document.exitPointerLock()
+    if (document.pointerLockElement) document.exitPointerLock()
+    else if (enJeu) suspendre()
     // Plus rien ne relance une partie ni une mesure : la boucle des images est arrêtée.
     arrete = true
     element<HTMLButtonElement>('mesurer').disabled = true
