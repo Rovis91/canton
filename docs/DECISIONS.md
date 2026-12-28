@@ -177,7 +177,6 @@ Tout est réversible. Une ligne sort quand il l'accepte (elle passe plus haut) o
 | Sujet | Décision | Pour la défaire |
 |---|---|---|
 | Ouverture | Elle ne passe qu'à la première partie de chaque visite ; on commence face au quartier, dos à l'eau | `src/jeu/main.ts`, `ouverture`, `VUE_DU_DEPART` |
-| Remarques | Sept phrases courtes, une seule fois par visite, disent l'histoire sans arrêter le jeu | `src/jeu/histoire.ts`, `REMARQUES` |
 | Image | Nombre de points limité ; image allégée mise seule si le jeu saccade | `src/jeu/affichage.ts`, `ajuster` ; `src/jeu/mesure.ts`, `creerVeille` |
 | Fin de vague | Les trois derniers ennemis courent plus vite : sinon on attendait le dernier trop longtemps | `src/partie/ennemis.ts`, `DERNIERS`, `HATE` |
 | Armes | Dégâts, cadence, réserve et recharge du pistolet et du fusil de chasse, choisis pour garder la puissance d'avant | `src/partie/arme.ts`, `ARMES` |

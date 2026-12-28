@@ -224,6 +224,7 @@ try {
   await attendre(200)
   assert.doesNotMatch(await dire(`document.querySelector('.avis').textContent`), /vague arrive/)
   await touche('KeyE')
+  await jusqua(`${message} === '${consigne}'`, 'la consigne du gong revient', 40)
 
   // On meurt en sautant, la touche encore tenue à l'écran de fin.
   // La vague part d'un coup sur le gong : le joueur y est mis le temps de frapper, où que soit le gong.
