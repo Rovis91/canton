@@ -144,6 +144,9 @@ _Éviter_ : robot, sentinelle
 **Mine** : la construction posée au sol qui saute, après un signal, sous le premier ennemi qui marche dessus. Le joueur ne la déclenche pas, mais elle peut le blesser.
 _Éviter_ : piège, bombe (celles du port)
 
+**Barbelés** : la construction posée au sol qui freine les ennemis pris dedans, jusqu'à ce qu'ils l'aient écrasée. Ceux du port, eux, sont du décor.
+_Éviter_ : fil, clôture
+
 **Pose libre** : poser un kit où l'on veut, sur un sol plat, à tout moment. Elle remplace l'**emplacement**, l'endroit prévu par la carte, que seule l'arène garde.
 _Éviter_ : craft
 

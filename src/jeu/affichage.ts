@@ -212,7 +212,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
     const groupe = new THREE.Group()
     groupe.position.set(...centre)
     groupe.rotation.y = lacet
-    groupe.add(...(sorte === 'tourelle' ? tourelle(taille, materiau) : sorte === 'mur' || sorte === 'mine' ? [new THREE.Mesh(new THREE.BoxGeometry(...taille), materiau)] : planches({ centre: [0, 0, 0], taille }, materiau)))
+    groupe.add(...(sorte === 'tourelle' ? tourelle(taille, materiau) : sorte === 'mur' || sorte === 'mine' || sorte === 'barbele' ? [new THREE.Mesh(new THREE.BoxGeometry(...taille), materiau)] : planches({ centre: [0, 0, 0], taille }, materiau)))
     return groupe
   }
   /** Celle qu'il a en main : blanche et transparente là où elle se pose, rouge ailleurs (porteur, 2026-12-26). */
@@ -309,6 +309,10 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   const matiereMine = new THREE.MeshStandardMaterial({ color: 0x8a2a1a, roughness: 0.6 })
   const matiereDeclic = new THREE.MeshBasicMaterial({ color: TEINTE_SIGNAL })
   const mines: THREE.Mesh[] = []
+  // Le secours des barbelés : un treillis de fil.
+  const formeBarbele = new THREE.BoxGeometry(...TAILLES.barbele, 6, 2, 2)
+  const matiereBarbele = new THREE.MeshBasicMaterial({ color: 0x4a3a30, wireframe: true })
+  const barbeles: THREE.Mesh[] = []
   const matiereGrenade = new THREE.MeshStandardMaterial({ color: 0x4a4436 })
   // Le secours des caisses scellées : une boîte brune, noire une fois ouverte.
   const formeCaisse = new THREE.BoxGeometry()
@@ -489,7 +493,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
         enMain?.removeFromParent()
         scene.add((enMain = enTravers(apercu.volume, fantome, (sorteEnMain = apercu.sorte))))
       }
-      if (enMain) enMain.visible = apercu !== null && !remplacees.has(apercu.sorte === 'tourelle' ? 'tourelles' : apercu.sorte === 'mine' ? 'mines' : 'barricades')
+      if (enMain) enMain.visible = apercu !== null && !remplacees.has(apercu.sorte === 'tourelle' ? 'tourelles' : apercu.sorte === 'mine' ? 'mines' : apercu.sorte === 'barbele' ? 'barbeles' : 'barricades')
       if (apercu) {
         enMain!.position.set(...apercu.volume.centre)
         enMain!.rotation.y = apercu.volume.lacet ?? 0
@@ -532,6 +536,14 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
         if (!mine) continue
         mobile.position.set(mine.x, mine.pieds + TAILLES.mine[1] / 2, mine.z)
         mobile.material = mine.saute !== null && Math.floor(etat.pas / 4) % 2 ? matiereDeclic : matiereMine
+      }
+      for (let i = 0; i < Math.max(barbeles.length, etat.barbeles.length); i++) {
+        const mobile = (barbeles[i] ??= scene.add(new THREE.Mesh(formeBarbele, matiereBarbele)).children.at(-1) as THREE.Mesh)
+        const barbele = etat.barbeles[i]
+        mobile.visible = barbele !== undefined && !remplacees.has('barbeles')
+        if (!barbele) continue
+        mobile.position.set(barbele.x, barbele.pieds + TAILLES.barbele[1] / 2, barbele.z)
+        mobile.rotation.y = barbele.lacet
       }
       for (const [i, { volume: { centre, taille, lacet = 0 }, ouverte }] of remplacees.has('caisses') ? [] : etat.caisses.entries()) {
         const mobile = (caisses[i] ??= scene.add(new THREE.Mesh(formeCaisse, matiereCaisse)).children.at(-1) as THREE.Mesh)

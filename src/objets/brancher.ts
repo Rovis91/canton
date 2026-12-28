@@ -32,7 +32,7 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
   scene.add(lieu)
   await moteur.compileAsync(lieu, camera)
   return {
-    remplace: ['blocs', 'lumiere', 'cassables', 'barricades', 'tourelles', 'mines', 'caisses', 'bidons', 'boites', 'marques', 'arme', 'mailloche', 'gong', 'grenades'],
+    remplace: ['blocs', 'lumiere', 'cassables', 'barricades', 'tourelles', 'mines', 'barbeles', 'caisses', 'bidons', 'boites', 'marques', 'arme', 'mailloche', 'gong', 'grenades'],
     image(i) {
       main.image(i)
       main.voler(i.etat.grenades)
