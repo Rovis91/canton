@@ -4,14 +4,17 @@ Mis à jour le 2026-12-28. **Ce fichier ne dit que le présent** : une ligne qui
 
 ## Où on en est
 
-La **V1** est jouable sur `main` : le quartier habillé, trois armes, les grenades, les cocktails molotov, goules, brutes, sprinteuses, échafaudeurs, pêcheurs au filet et un boss au grappin, barricades, murs, tourelles, mines et barbelés posés à tout moment, des ennemis qui se partagent les accès au joueur, le gong sur la place, quinze vagues et une victoire, la mort vue par les yeux du joueur, les bruits et la musique des haut-parleurs, l'interface gravée. Lancement : `Lancer Canton.cmd`, dans le dossier principal (`MODE_D_EMPLOI.md`).
+La **V1** est jouable sur `main` : le quartier habillé, quatre armes, dont une sulfateuse, les grenades, les cocktails molotov, goules, brutes, sprinteuses, échafaudeurs, pêcheurs au filet et un boss au grappin, barricades, murs, tourelles, mines et barbelés posés à tout moment, des ennemis qui se partagent les accès au joueur, le gong sur la place, quinze vagues et une victoire, la mort vue par les yeux du joueur, les bruits et la musique des haut-parleurs, l'interface gravée. Lancement : `Lancer Canton.cmd`, dans le dossier principal (`MODE_D_EMPLOI.md`).
 
-Le porteur a rejoué le 2026-12-28 et rendu quatorze retours (issues #92 à #101, #82, #88, #90) : tous sont sur `main` (`9fab04f`, essai des écrans passé). Il a rejoué le soir même sur `359bc34`, donc sans les murs fermés ni les étals corrigés, arrivés depuis : son avis sur cette version est attendu. Personne d'autre n'y a joué ni n'a écouté les nouveaux bruits ; personne n'a joué une vague 15 entière. Rien n'est publié : la mise en ligne attend son mot.
+Le porteur a rejoué le 2026-12-28 au soir et validé une liste de douze points, écrite dans #102 à #105 avec ses choix ; quatre sessions neuves la font. Sont sur `main` : les barbelés deux fois plus solides, les grimpeurs qui cherchent le dos du joueur, la sulfateuse, les places (sans règle ni dessin) des matériaux, de l'atelier et des accès scellés. Personne n'a encore joué cette version, ni une vague 15 entière. Rien n'est publié : la mise en ligne attend son mot.
 
 | En cours | Issue | Qui | Reste à faire |
 |---|---|---|---|
-| Murs fermés | #101 | `canton-objets-3d` | sur `main`, sauf deux bandes de 12 cm encore ouvertes dans le marché (haut de l'escalier, bout de la planche) : leurs scripts sont sur `main`, elles se fermeront au calcul final. Lumière, sondes et liste visible : un seul calcul, à la fin, après les prochains retours du porteur (son choix du 28) ; la marche à suivre et son piège sont dans l'issue |
-| Scénographie de la place et de l'avant-poste | #85, #90 | le porteur, puis `canton-objets-3d` | il choisit l'histoire de la place, puis dit oui ou non à l'avant-poste ; rien n'est construit |
+| Membres perdus vivants, gore, revenants | #102 | `canton-ennemis` | trois lots, l'un après l'autre |
+| Ramasser, fabriquer, accès scellés, score, puis difficulté | #103 | `canton-partie` | la difficulté en dernier, tout le reste sur `main` |
+| Sulfateuse | #104 | le porteur | son prix, sa force et son bruit, dans une partie qui dépasse la vague 8 |
+| Fenêtres sur le vide, place des condamnés, avant-poste, atelier | #105 | `canton-decor` | n'entre sur `main` qu'avec les règles de #103, puis le calcul de lumière |
+| Murs fermés | #101 | `canton-decor` | sur `main`, sauf deux bandes de 12 cm encore ouvertes dans le marché (haut de l'escalier, bout de la planche) : leurs scripts sont sur `main`, elles se fermeront au calcul final. Lumière, sondes et liste visible : un seul calcul, à la fin, après les prochains retours du porteur (son choix du 28) ; la marche à suivre et son piège sont dans l'issue |
 | Tourelle refaite | #86 | session mère | son signe à l'écran, s'il ne ressemble plus au modèle |
 | Échafaudeur | #87 | le porteur | le voir et l'écouter en jouant |
 | Pêcheur au filet | #88 | le porteur | le voir et l'écouter en jouant |
@@ -31,12 +34,11 @@ Le porteur a rejoué le 2026-12-28 et rendu quatorze retours (issues #92 à #101
 
 | Session | Dossiers |
 |---|---|
-| `canton-e4-carte` | `src/partie/`, `src/jeu/`, `index.html`, `outils/` du jeu, `package.json`, et tout ce qui n'est pas cité dessous |
-| `canton-objets-3d` | `src/objets/`, `src/style/`, `outils/blender/decor/`, `outils/blender/style/` |
-| `canton-univers` | `docs/HISTOIRE.md`, `docs/EPOQUE.md` |
-| `canton-effets` | `src/goules/`, `src/son/`, les effets (sang, feu, explosions) |
+| `canton-partie` | `src/partie/`, `src/jeu/`, `src/interface/`, `index.html`, et tout ce qui n'est pas cité dessous |
+| `canton-ennemis` | `src/goules/`, les ennemis de `src/partie/`, les effets (sang, feu, explosions) |
+| `canton-decor` | `src/objets/`, `src/style/`, `outils/blender/`, les murs et objets de `src/partie/xiguan.ts`, `docs/HISTOIRE.md`, `docs/EPOQUE.md` |
 
-`src/interface/` : tenu par `canton-e4-carte` le temps d'un lot d'écran. La machine ne porte qu'un calcul lourd à la fois : `npm run libre` avant chacun, et la session mère donne le tour.
+La machine ne porte qu'un calcul lourd à la fois : `npm run libre` avant chacun, et la session mère donne le tour.
 
 ## En attente du porteur
 
@@ -50,7 +52,6 @@ Le porteur a rejoué le 2026-12-28 et rendu quatorze retours (issues #92 à #101
 6. S'il le veut, trois enregistrements à télécharger lui-même (`SONS.md`, « À télécharger à la main »).
 7. Combien de corps bouchent un passage ; une entrée dans la pénombre compte-t-elle comme vue.
 8. Son accord pour télécharger une police chinoise libre (Google Fonts) : sans elle, 蹲下 et 地雷 ne s'écrivent pas (ni 鐵絲網, les barbelés) dans le trait du reste.
-9. La place : « les condamnés » ou « le premier sonneur » (proposition en commentaire de #85) ; ensuite l'avant-poste de l'auberge (proposition en commentaire de #90).
 
 Ce qui a été décidé sans lui : `DECISIONS.md`, dernière partie.
 
@@ -60,7 +61,6 @@ En jeu :
 
 - Un joueur immobile au pied ou en haut d'un escalier voit une partie des ennemis faire la queue sur la volée.
 - Au sprint, tourner en rond permet de tenir longtemps aux premières vagues : signal d'arrêt « promenade infinie », pas rejugé depuis la sprinteuse.
-- Joueur à l'étage du marché, vers (78 ; 80) : des échafaudeurs grimpent au pont et en ressautent sans fin.
 - Joueur vers (55 ; 86) : des ennemis à son contact ne le frappent pas, et repartent d'une entrée.
 - Des barbelés posés contre un petit trou : la sprinteuse le traverse entier à l'allure freinée, ou s'y glisse sans être freinée.
 - Un joueur entouré ne sort qu'en tuant ou en sautant.
