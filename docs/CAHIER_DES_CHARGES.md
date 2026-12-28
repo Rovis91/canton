@@ -37,7 +37,7 @@ Ceux qui sont restés humains vivent sur l'autre rive. Tu en viens, seul, par un
 | Armes | pistolet, fusil de chasse à deux canons, fusil d'assaut, grenades | — | pistolet-mitrailleur, fusil de précision, arme lourde |
 | Ennemis | goule de base, lente et nombreuse ; brute, plus grosse, plus lente, qui encaisse et va tout droit ; sprinteuse ; échafaudeur, qui grimpe aux murs ; pêcheur au filet, qui ralentit de loin ; un boss à la quinzième vague, le soldat aux braises | — | explosif, cracheur à projectile lent et visible, élite |
 | Commande | armes, munitions, soins, armure, atouts, grenades, kits de barricade, de mur, de tourelle, mines, barbelés | — | d'autres atouts |
-| Construction | barricades, murs, tourelles, mines et barbelés, posés où l'on veut, démontés ou déplacés ; objets que le joueur casse : caisses, palissades, bidons qui explosent, cloisons fines qui ouvrent un raccourci | — | — |
+| Construction | barricades, murs et tourelles, posés où l'on veut, démontés ou déplacés ; mines et barbelés, posés où l'on veut, sans reprise ; objets que le joueur casse : caisses, palissades, bidons qui explosent, cloisons fines qui ouvrent un raccourci | — | — |
 | Vagues | quinze vagues et une victoire | — | — |
 | Carte | Xiguan, « le marché des passerelles » ; quatre lampes à braise et les autres objets de l'atome ; des haut-parleurs publics qui jouent seuls la même musique ; neuf scènes au quai et sur la place (`HISTOIRE.md`) ; six caisses scellées aux étages ; de petits trous au bas des murs | huit scènes au marché couvert | — |
 

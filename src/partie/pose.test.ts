@@ -804,7 +804,7 @@ test('des barbelés se posent contre un kit, rien ne se pose dessus, et le joueu
   for (const p of [partie, libre]) p.liberer()
 })
 
-test('un ennemi pris dans des barbelés va bien moins vite, et reprend son allure en sortant, même pressé', async () => {
+test('un ennemi pris dans des barbelés va bien moins vite, et reprend son allure en sortant', async () => {
   for (const type of ['goule', 'brute', 'boss'] as const) {
     const partie = await creer({ kitsBarbele: 1, ennemis: [{ type, x: 0, z: -12 }] })
     barbeler(partie, 0, -4)
