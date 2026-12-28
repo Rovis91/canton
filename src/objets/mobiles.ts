@@ -223,8 +223,9 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
         aOmbrer = true
       }
       const { sorte, volume } = etat.apercu ?? {}
-      enMain.visible = !!sorte
-      if (etat.apercu && volume && sorte) {
+      // shortcut: les barbelés n'ont pas encore leur modèle ici ; le jeu en dessine le secours.
+      enMain.visible = !!sorte && sorte !== 'barbele'
+      if (etat.apercu && volume && sorte && sorte !== 'barbele') {
         placer(enMain, volume, sorte)
         for (const [nom, m] of Object.entries(tenus)) m.visible = nom === sorte
         fantome.uniforms['teinte']!.value.setRGB(1, etat.apercu.refus ? 0.12 : 1, etat.apercu.refus ? 0.08 : 1)

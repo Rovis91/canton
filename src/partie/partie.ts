@@ -1,10 +1,10 @@
 // La partie : toute la logique du jeu, avancée pas à pas, sans affichage (docs/DECISIONS.md, « Architecture »).
 import { GRENADE, creerGrenades, type EtatGrenade, type EvenementGrenade } from '../grenade/grenade.ts'
-import { ARTICLES, ATOUTS, GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, MINES_PAR_COMMANDE, SORTE_DU_KIT, prixDuKit, tourelleEnVente, tourellesPayees, type Article, type ArticleAPrix, type Atout, type PointDAchat } from './achats.ts'
-import { MINE, viserLaPose, type Apercu, type DemandeDePose, type SorteDePiece } from './pose.ts'
+import { ARTICLES, ATOUTS, GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, MINES_PAR_COMMANDE, BARBELES_PAR_COMMANDE, SORTE_DU_KIT, prixDuKit, tourellesPayees, type Article, type ArticleAPrix, type Atout, type PointDAchat, tourelleEnVente } from './achats.ts'
+import { BARBELE, MINE, TAILLES, seDresse, viserLaPose, type Apercu, type DemandeDePose, type SorteDePiece } from './pose.ts'
 import { atteintVolume, creerCorpsACorps } from './corpsACorps.ts'
 import { creerConstruction } from './construction.ts'
-import { MEME_NIVEAU, STAND_DE_TIR, auPlusPres, distanceAuRayon, distanceAuVolume, horsDuDecor, type Decor, type SorteDeCassable, type Volume } from './decor.ts'
+import { MEME_NIVEAU, STAND_DE_TIR, auPlusPres, distanceAuRayon, distanceAuVolume, horsDuDecor, seRecouvrent, type Decor, type SorteDeCassable, type Volume } from './decor.ts'
 import { BOSS, type Plaque } from './boss.ts'
 import { creerCaisses, garnir, type Caisse, type Contenu } from './caisses.ts'
 import { ARMES, BALLES_BOITE, PART_BOITE, creerArme, type EtatArme, type NomArme } from './arme.ts'
@@ -124,6 +124,7 @@ export type Evenement =
   | { /** Le joueur commence à forcer cette caisse scellée, puis elle s'ouvre. */ type: 'force' | 'descelle'; caisse: string }
   | { /** Il prend dans cette caisse ce qui rentre sur lui : autant de ce contenu (`CONTENUS`). */ type: 'butin'; caisse: string; contenu: Contenu; combien: number }
   | { /** Une mine est posée en ce point : elle s'arme un peu après (`Etat.mines`). */ type: 'mine'; mine: string; point: Triplet }
+  | { /** Des barbelés sont posés en ce point, puis écrasés par ceux qui les ont traversés. */ type: 'barbele'; etape: 'pose' | 'ecrase'; barbele: string; point: Triplet }
   | { /** Un ennemi a marché sur cette mine : elle donne son signal, puis saute. */ type: 'declic'; mine: string; point: Triplet }
   | { /** Le joueur a démonté cette pièce : elle n'est déjà plus dans `Etat.emplacements`. */ type: 'demontage'; emplacement: string; sorte: SorteDePiece; volume: Volume }
   | { /** Cet ennemi (son `id`) frappe la barricade de cet emplacement : ces points sont retirés à sa solidité. */ type: 'frappe'; emplacement: string; ennemi: number; degats: number }
@@ -190,13 +191,16 @@ export interface Etat {
    * parti aussitôt, et arrive à l'intermède suivant ; ce qui attend le joueur au pied de la grue.
    */
   panier: { ticket: Article[]; enRoute: Article[]; arrivee: Article[]; /** Des balles de pistolet l'y attendent. */ balles: boolean }
-  /** Les kits de barricade portés, ceux de mur plein, ceux de tourelle, les mines. */
+  /** Les kits de barricade portés, ceux de mur plein, ceux de tourelle, les mines, les barbelés. */
   kits: number
   kitsMur: number
   kitsTourelle: number
   kitsMine: number
+  kitsBarbele: number
   /** Les mines posées, là jusqu'à ce qu'un ennemi marche dessus ; armées à partir du pas `armee`, elles sautent au pas `saute` une fois déclenchées. */
   mines: { nom: string; x: number; z: number; pieds: number; armee: number; saute: number | null }[]
+  /** Les barbelés posés : ils freinent les ennemis sans arrêter personne. `reste` : de 1, neufs, à 0, écrasés. */
+  barbeles: { nom: string; x: number; z: number; pieds: number; lacet: number; reste: number }[]
   /** Les grenades portées, et celles qui ont quitté la main. */
   reserveDeGrenades: number
   grenades: EtatGrenade[]
@@ -273,10 +277,11 @@ export interface Options {
   armure?: number
   /** Kits de barricade portés au début de la partie, pour les essais : dans le jeu, ils se commandent au panier. */
   kits?: number
-  /** Kits de mur plein, de tourelle, et mines, de même. */
+  /** Kits de mur plein, de tourelle, mines et barbelés, de même. */
   kitsMur?: number
   kitsTourelle?: number
   kitsMine?: number
+  kitsBarbele?: number
   /** Une arme payante portée et en main dès le début, pour les essais : dans le jeu, elle s'achète à l'armurerie. */
   seconde?: NomArme
   /** Des barricades intactes dès le début, par le nom de leur emplacement, pour les essais : dans le jeu, le joueur les pose. */
@@ -378,7 +383,9 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     kitsMur: options.kitsMur ?? 0,
     kitsTourelle: options.kitsTourelle ?? 0,
     kitsMine: options.kitsMine ?? 0,
+    kitsBarbele: options.kitsBarbele ?? 0,
     mines: [],
+    barbeles: [],
     reserveDeGrenades: GRENADES.depart,
     grenades: [],
     filets: [],
@@ -459,7 +466,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
           const prix = prixDe(nom, inscrits)
           const unique = nom === 'chasse' || nom === 'assaut' || nom in ATOUTS
           // Un lot de grenades qui ne tiendrait pas sur lui serait payé pour rien : ce qu'il porte déjà compte.
-          const place = nom === 'kit' ? KITS_PAR_COMMANDE : nom === 'kitMur' ? MURS_PAR_COMMANDE : nom === 'kitMine' ? MINES_PAR_COMMANDE : nom === 'kitTourelle' ? Infinity : nom === 'grenades' ? Math.floor((GRENADES.auPlus - etat.reserveDeGrenades) / GRENADES.lot) : 1
+          const place = nom === 'kit' ? KITS_PAR_COMMANDE : nom === 'kitMur' ? MURS_PAR_COMMANDE : nom === 'kitMine' ? MINES_PAR_COMMANDE : nom === 'kitBarbele' ? BARBELES_PAR_COMMANDE : nom === 'kitTourelle' ? Infinity : nom === 'grenades' ? Math.floor((GRENADES.auPlus - etat.reserveDeGrenades) / GRENADES.lot) : 1
           const complet = inscrits + combien(enRoute, nom) >= place
           const poches = !place && !inscrits && !combien(enRoute, nom)
           const etatArticle: EtatArticle =
@@ -630,6 +637,37 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     etat.evenements.push({ type: 'mine', mine: nom, point: [x, pieds, z] })
     return nom
   }
+  /** Les ennemis que chacun a déjà freinés : c'est ce qui l'use. */
+  const pris = new Map<string, Set<number>>()
+  let barbelees = 0
+  const volumeDe = ({ x, z, pieds, lacet }: Etat['barbeles'][number]): Volume => ({ centre: [x, pieds + TAILLES.barbele[1] / 2, z], taille: TAILLES.barbele, lacet })
+  /** Rien ne se pose sur des barbelés, à commencer par d'autres : leurs volumes se touchent au plus. */
+  const surDesBarbeles = (volume: Volume) =>
+    etat.barbeles.some((b) => Math.abs(b.pieds - (volume.centre[1] - volume.taille[1] / 2)) < MEME_NIVEAU && seRecouvrent(volumeDe(b), volume))
+  function barbeler({ centre: [x, y, z], taille, lacet = 0 }: Volume) {
+    const [nom, pieds] = [`barbele-${++barbelees}`, y - taille[1] / 2]
+    etat.kitsBarbele--
+    etat.barbeles.push({ nom, x, z, pieds, lacet, reste: 1 })
+    pris.set(nom, new Set())
+    etat.evenements.push({ type: 'barbele', etape: 'pose', barbele: nom, point: [x, pieds, z] })
+    return nom
+  }
+  /** Freine ceux qui sont dedans, et retire les barbelés que trop d'ennemis ont traversés. */
+  function freiner() {
+    const dedans = new Set<number>()
+    for (const b of etat.barbeles) {
+      const passes = pris.get(b.nom)!
+      for (const e of etat.ennemis)
+        if (!e.passage && Math.abs(e.pieds - b.pieds) < 0.6 && distanceAuVolume(e, volumeDe(b)) < TYPES[e.type].rayon) {
+          dedans.add(e.id)
+          passes.add(e.id)
+        }
+      b.reste = Math.max(0, 1 - passes.size / BARBELE.passages)
+      if (b.reste === 0) etat.evenements.push({ type: 'barbele', etape: 'ecrase', barbele: b.nom, point: [b.x, b.pieds, b.z] })
+    }
+    etat.barbeles = etat.barbeles.filter((b) => b.reste > 0)
+    ennemis.gener(dedans)
+  }
   /** Un ennemi marche dessus, ou juste à côté ; pas de l'autre côté d'un mur, qui arrêterait le souffle. */
   const foulee = (m: Etat['mines'][number]) =>
     etat.ennemis.some((e) => Math.hypot(e.x - m.x, e.z - m.z) < TYPES[e.type].rayon + MINE.declic && Math.abs(e.pieds - m.pieds) < 0.6 && aDecouvert([m.x, m.pieds + 0.3, m.z], [e.x, e.pieds + 0.3, e.z]) < Infinity)
@@ -705,6 +743,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     else if (nom === 'kitMur') etat.kitsMur++
     else if (nom === 'kitTourelle') etat.kitsTourelle++
     else if (nom === 'kitMine') etat.kitsMine++
+    else if (nom === 'kitBarbele') etat.kitsBarbele++
     else if (nom === 'grenades') etat.reserveDeGrenades = Math.min(GRENADES.auPlus, etat.reserveDeGrenades + GRENADES.lot)
     else if (nom === 'chasse' || nom === 'assaut') arme.porter(nom)
     else if (nom === 'munitions') arme.remplir(1)
@@ -873,17 +912,17 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       const sonde = { lancerRayon: physique.lancerRayon, encombre: (volume: Volume) => physique.encombre(volume, deplacee) }
       etat.apercu = apercu && (apercu.deplace === undefined || deplacee !== undefined) ? viserLaPose(sonde, decor, etat.joueur, { lacet, tangage }, etat.joueur.yeux, deplacee === undefined ? apercu : { ...apercu, sorte: 'tourelle' }) : null
       if (etat.apercu?.sorte === 'tourelle' && !etat.apercu.refus && !ennemis.atteignable(etat.apercu.volume)) etat.apercu.refus = 'horsDAtteinte'
-      if (etat.apercu) etat.apercu.refus = construction.refuser(etat.apercu) ?? etat.apercu.refus ?? (surUnEnnemi(etat.apercu.volume) || surUneMine(etat.apercu.volume) ? 'encombre' : null)
+      if (etat.apercu) etat.apercu.refus = construction.refuser(etat.apercu) ?? etat.apercu.refus ?? (surUnEnnemi(etat.apercu.volume) || surUneMine(etat.apercu.volume) || surDesBarbeles(etat.apercu.volume) ? 'encombre' : null)
       if (poser && etat.apercu?.refus === null) {
         const { sorte, volume, deplace } = etat.apercu
-        const nom = sorte === 'mine' ? miner(volume) : construction.poser({ ...etat.apercu, sorte })
-        if (sorte !== 'mine') {
+        const nom = sorte === 'mine' ? miner(volume) : sorte === 'barbele' ? barbeler(volume) : construction.poser({ ...etat.apercu, sorte })
+        if (seDresse(sorte)) {
           volumes[nom] = volume
           grenades.ajouter(nom, volume)
         }
         // Entre deux vagues, le plan de marche attend la suivante. Ici, les ennemis en jeu doivent la voir tout de suite.
         // shortcut: 0,25 à 0,55 s de calcul dans le quartier avec trente ennemis, l'image se fige d'autant ; à découper si le porteur le sent.
-        if (etat.moment === 'vague' && sorte !== 'mine') construction.dresserLePlan()
+        if (etat.moment === 'vague' && seDresse(sorte)) construction.dresserLePlan()
         vagueDuJournal.constructions.push({ geste: deplace ? 'deplacement' : 'pose', sorte, emplacement: nom, prix: 0 })
         etat.apercu = deplace ? null : { ...etat.apercu, refus: construction.refuser(etat.apercu) ?? 'encombre' }
       }
@@ -923,6 +962,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         if (combien > 0) etat.evenements.push({ type: 'butin', caisse: caisse.nom, contenu: caisse.contenu, combien })
       }
       lancerEtExploser(avantLePas, lacet, tangage, lancer && !enGeste && !corpsACorps.occupe())
+      freiner()
       for (let rang = etat.mines.length - 1; rang >= 0; rang--) {
         const mine = etat.mines[rang]!
         if (mine.saute === null && etat.pas >= mine.armee && foulee(mine)) {

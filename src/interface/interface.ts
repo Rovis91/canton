@@ -5,7 +5,7 @@ import { TOURELLE_DES_LA_VAGUE, type Article, type Atout } from '../partie/achat
 import { ARMES } from '../partie/arme.ts'
 import { JOUEUR, type Etat, type Evenement } from '../partie/partie.ts'
 import { RIEN, geste, refus, type Demande, type Geste, type Ligne } from './commande.ts'
-import { GILET, GOURDE, PIECE, GRENADE, MINE, MUR, PLANCHES, SCEAU, TOURELLE, batons, boite, brosse, cadre, cartouche, caseACocher, zh } from './dessin.ts'
+import { GILET, GOURDE, PIECE, GRENADE, MINE, BARBELES, MUR, PLANCHES, SCEAU, TOURELLE, batons, boite, brosse, cadre, cartouche, caseACocher, zh } from './dessin.ts'
 import './style.css'
 import { EFFETS, NOMS, PRODUITS, SECTIONS, TOUCHES, chiffresChinois, nombre } from './textes.ts'
 
@@ -387,7 +387,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   })
   // Finie, elle s’en va : cachée, elle se rejouerait au retour de la pause.
   $('.annonce').addEventListener('animationend', () => $('.annonce').replaceChildren())
-  function dessinerJeu({ vie, vieMax, armure, argent, arme, kits, kitsMur, kitsTourelle, kitsMine, atouts, reserveDeGrenades, apercu }: Etat) {
+  function dessinerJeu({ vie, vieMax, armure, argent, arme, kits, kitsMur, kitsTourelle, kitsMine, kitsBarbele, atouts, reserveDeGrenades, apercu }: Etat) {
     const pleins = Math.ceil((vie / vieMax) * 10)
     siChange('batons', String(pleins), () => {
       $('.vie').innerHTML = batons(10, pleins, 72, 26)
@@ -404,7 +404,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     const recharge = arme.recharge > 0
     const montrees = recharge ? 0 : balles
     // Un kit en main prend la place de l'arme : son signe, et combien il en reste.
-    const enMain = apercu && { barricade: { nom: NOMS.kit, signe: PLANCHES, reste: kits }, mur: { nom: NOMS.kitMur, signe: MUR, reste: kitsMur }, tourelle: { nom: NOMS.kitTourelle, signe: TOURELLE, reste: kitsTourelle }, mine: { nom: NOMS.kitMine, signe: MINE, reste: kitsMine } }[apercu.sorte]
+    const enMain = apercu && { barricade: { nom: NOMS.kit, signe: PLANCHES, reste: kits }, mur: { nom: NOMS.kitMur, signe: MUR, reste: kitsMur }, tourelle: { nom: NOMS.kitTourelle, signe: TOURELLE, reste: kitsTourelle }, mine: { nom: NOMS.kitMine, signe: MINE, reste: kitsMine }, barbele: { nom: NOMS.kitBarbele, signe: BARBELES, reste: kitsBarbele } }[apercu.sorte]
     siChange('balles', apercu ? apercu.sorte : `${nom} ${montrees}`, () => {
       $('.balles').classList.toggle('kit', !!enMain)
       if (enMain) return void ($('.balles').innerHTML = enMain.signe)
@@ -419,8 +419,8 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     else compteur('chargeur', `${recharge ? '…' : balles}<small> / ${reserve === Infinity ? '∞' : reserve}</small>`, recharge ? 'Rechargement' : `${NOMS[nom]} : ${balles} balles`)
     const vide = !apercu && !recharge && balles === 0
     siChange('vide', String(vide), () => $('.coin.droit').classList.toggle('vide', vide))
-    siChange('avoirs', JSON.stringify([kits, kitsMur, kitsTourelle, kitsMine, atouts, reserveDeGrenades]), () => {
-      $('.avoirs').innerHTML = `${atouts.map((a) => `<span class="atout" role="img" aria-label="${NOMS[a]}" title="${NOMS[a]}">${zh(SCEAUX[a])}</span>`).join('')}${([['Kits de barricade', PLANCHES, kits], ['Kits de mur', MUR, kitsMur], ['Kits de tourelle', TOURELLE, kitsTourelle], ['Mines', MINE, kitsMine], ['Grenades', GRENADE, reserveDeGrenades]] as const).map(([nom, signe, n]) => (n ? `<span class="kits" role="img" aria-label="${nom} : ${n}">${signe}<b>${n}</b></span>` : '')).join('')}`
+    siChange('avoirs', JSON.stringify([kits, kitsMur, kitsTourelle, kitsMine, kitsBarbele, atouts, reserveDeGrenades]), () => {
+      $('.avoirs').innerHTML = `${atouts.map((a) => `<span class="atout" role="img" aria-label="${NOMS[a]}" title="${NOMS[a]}">${zh(SCEAUX[a])}</span>`).join('')}${([['Kits de barricade', PLANCHES, kits], ['Kits de mur', MUR, kitsMur], ['Kits de tourelle', TOURELLE, kitsTourelle], ['Mines', MINE, kitsMine], ['Barbelés', BARBELES, kitsBarbele], ['Grenades', GRENADE, reserveDeGrenades]] as const).map(([nom, signe, n]) => (n ? `<span class="kits" role="img" aria-label="${nom} : ${n}">${signe}<b>${n}</b></span>` : '')).join('')}`
     })
   }
 

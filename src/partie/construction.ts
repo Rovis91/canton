@@ -17,7 +17,7 @@ const MARGE_VOLUME = 0.05
 const PAS_DE_DEMONTAGE = enPas(1)
 const PORTEE_DE_DEMONTAGE = 3
 /** Les kits portés de chaque sorte, dans l'état. */
-export const KITS = { barricade: 'kits', mur: 'kitsMur', tourelle: 'kitsTourelle', mine: 'kitsMine' } as const
+export const KITS = { barricade: 'kits', mur: 'kitsMur', tourelle: 'kitsTourelle', mine: 'kitsMine', barbele: 'kitsBarbele' } as const
 
 /** Ce que coûte la pose d'une barricade, ou sa réparation si elle est debout, rabais de « Bricoleur » compris. */
 export const prixDuGeste = ({ prix, partReparation }: Difficulte['barricade'], debout: boolean, rabais: number) => Math.round(prix * (debout ? partReparation : 1) * (1 - rabais))
@@ -125,6 +125,7 @@ export function creerConstruction(
       if (deplace) return null
       if (etat[KITS[sorte]] < 1) return 'sansKit'
       if (sorte === 'mine') return etat.mines.length >= POSEES_AU_PLUS.mine ? 'maximum' : null
+      if (sorte === 'barbele') return etat.barbeles.length >= POSEES_AU_PLUS.barbele ? 'maximum' : null
       const debout = etat.emplacements.filter((e) => e.posee && e.solidite > 0)
       return debout.length >= PIECES_AU_PLUS || debout.filter((e) => e.sorte === sorte).length >= POSEES_AU_PLUS[sorte] ? 'maximum' : null
     },
