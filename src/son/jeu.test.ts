@@ -324,6 +324,30 @@ test('la grenade : sa mèche part de la main, la suit, et s’éteint à l’exp
   expect(trois.arretee).toBe(true)
 })
 
+test('le cocktail : le chiffon prend, il part, se brise là où il tombe ; chaque feu ronfle à sa place tant qu’il brûle, puis se tait', async () => {
+  const partie = await creerPartie({ decor, difficulte: difficultes.B, graine: 3 })
+  const suivi = creerSuivi(moteur)
+  const { x, z, pieds } = partie.etat.joueur
+  const feu = (id: number, loin: number) => ({ id, x: x + loin, z, pieds, rayon: 2, reste: 0.5 })
+  const pas = (feux: object[], ...etapes: string[]) => suivi.pas({ ...partie.etat, feux, evenements: etapes.map((etape) => ({ type: 'cocktail', etape, cocktail: 1, point: [x + 4, pieds, z] })) } as unknown as Etat, decor, 0)
+  pas([], 'allume')
+  pas([], 'lance')
+  expect(notes.map((n) => n.nom)).toEqual(expect.arrayContaining(['bidon-meche', 'geste']))
+  expect(joues('fond-feu')).toEqual([])
+  pas([feu(1, 4)], 'brise')
+  expect(joues('cocktail-brise')).toMatchObject([{ position: { x: x + 4, z } }])
+  pas([feu(1, 4), feu(2, -3)])
+  pas([feu(1, 4), feu(2, -3)])
+  expect(joues('fond-feu')).toMatchObject([{ boucle: true, position: { x: x + 4 } }, { boucle: true, position: { x: x - 3 } }])
+  pas([feu(2, -3)])
+  expect(joues('fond-feu').map((n) => n.arretee)).toEqual([true, undefined])
+  suivi.pas({ ...partie.etat, feux: [feu(2, -3)], victoire: true } as unknown as Etat, decor, 0)
+  expect(joues('fond-feu').map((n) => n.arretee), 'le silence de la victoire').toEqual([true, true])
+  suivi.pas({ ...partie.etat, evenements: [{ type: 'brulure', feu: 2, point: [x, pieds, z], degats: 5 }] } as unknown as Etat, decor, 0)
+  expect(joues('joueur-touche')).toHaveLength(1)
+  partie.liberer()
+})
+
 test('le gong frappé sonne une fois, à sa place, même en pleine vague ; sans lui, le début de vague sonne partout', () => {
   const partie = partieDePoche()
   partie.pas({ evenements: [{ type: 'corpsACorps', touche: 'gong' }, { type: 'gong', point: [3, 1, 0] }, { type: 'vague', numero: 1 }] })

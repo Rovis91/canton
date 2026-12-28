@@ -1,6 +1,7 @@
 // Ce qu'on entend d'une partie : `creerSuivi` lit son état à chaque image et en tire tous les bruits ; la partie n'en sait rien.
 // Le jeu passe par `brancher.ts`.
 import { CHUTE as MORT } from '../jeu/mort.ts'
+import type { Feu } from '../objets/feux.ts'
 import type { NomArme } from '../partie/arme.ts'
 import { distanceAuRayon, endroit, type Decor, type Pave, type Volume } from '../partie/decor.ts'
 import type { EtatEnnemi } from '../partie/ennemis.ts'
@@ -75,6 +76,8 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
   const meches = new Map<string | number, Voix | undefined>()
   /** Les plombs du filet, par pêcheur : son bruit s'arrête avec lui. */
   const balancements = new Map<number, Voix | undefined>()
+  /** Les feux au sol, par numéro : ils ronflent tant qu'ils brûlent. */
+  const feux = new Map<number, Voix | undefined>()
   let eau: Voix | undefined
   let poulie: Voix | undefined
   let gong: Voix | undefined
@@ -105,6 +108,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
     panierParti = false
     claquoirs = new Map()
     balancements.clear()
+    feux.clear()
     murs = decor.paves.filter((p) => ['mur', 'dalle', 'travee'].includes(p.type) && !p.pente && !p.penteNord)
     eaux = (decor.dessin ?? decor.paves).filter((p) => p.type === 'eau')
     moteur.fond(true)
@@ -184,6 +188,14 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
       if (gagnee) moteur.jouer('victoire', { dans: SILENCE })
       else if (etat.evenements.some((e) => e.type === 'prime')) panierEnBas = etat.pas + DESCENTE / PAS
       for (const e of etat.evenements) {
+        // Entre dans la partie avec sa règle : le chiffon prend dans la main, le geste, puis le verre et l'essence.
+        const cocktail = e as { type: string; etape?: string; point: [number, number, number] }
+        if (cocktail.type === 'cocktail') {
+          const [cx, cy, cz] = cocktail.point
+          if (cocktail.etape === 'allume') moteur.jouer('bidon-meche', { vitesse: 2.5, plus: -6 }) // une allumette
+          else if (cocktail.etape === 'lance') moteur.jouer('geste', { vitesse: 1.2 })
+          else moteur.jouer('cocktail-brise', depuis(cx, cy, cz))
+        } else if (cocktail.type === 'brulure' && !meurt) moteur.jouer('joueur-touche', { plus: -4 })
         // Gagné : ni nappe ni panier, il n'y a plus de calme à annoncer.
         if (gagnee && e.type === 'prime') continue
         // Le palan : le panier remonte dès que la commande est payée, ou au plus tard quand la vague commence, et la rapporte quand elle finit.
@@ -292,6 +304,20 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
           meches.get(id)?.arreter()
           lancees.delete(id)
         }
+
+      // Eux aussi se taisent dans le silence de la victoire.
+      const brulent = etat.victoire ? [] : (etat as { feux?: Feu[] }).feux ?? []
+      for (const [id, voix] of feux)
+        if (!brulent.some((f) => f.id === id)) {
+          voix?.arreter()
+          feux.delete(id)
+        }
+      for (const f of brulent) {
+        const la = depuis(f.x, f.pieds, f.z)
+        const voix = feux.get(f.id)
+        if (voix) voix.placer(la.position, la.endroit, la.degage)
+        else feux.set(f.id, moteur.jouer('fond-feu', { ...la, boucle: true }))
+      }
 
       const vus = new Map<number, Suivi>()
       for (const ennemi of etat.ennemis) {
