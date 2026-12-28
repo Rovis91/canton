@@ -16,8 +16,8 @@ import { PLAN, XIGUAN, retoucher } from '../src/partie/xiguan.ts'
 const ETAGE = 4.5
 const carre = XIGUAN.pointsDAchat!.panier!
 const PANIER: Point = { x: (carre.x[0] + carre.x[1]) / 2, y: carre.niveau, z: (carre.z[0] + carre.z[1]) / 2 }
-const [gongX, , gongZ] = XIGUAN.gong!.centre
-const GONG: Point = { x: gongX, y: 0, z: gongZ - 1.2 }
+const { centre: [gongX, gongY, gongZ], taille: [, gongHaut] } = XIGUAN.gong!
+const GONG: Point = { x: gongX, y: gongY - gongHaut / 2, z: gongZ - 1.2 }
 /** Du point le plus éloigné, l'aller au sprint, en secondes. Il se tirait des 45 s de l'intermède, qui n'a plus de fin (#84). */
 const SEUIL_TRAJET = 15
 

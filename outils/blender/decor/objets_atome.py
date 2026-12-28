@@ -119,7 +119,7 @@ def balise(d):
 
 
 def posee(d):
-    """Celle de l'auberge : descellée, un morceau de mur encore pris au socle, posée debout contre le mur sur une pièce de toile."""
+    """Celle de l'auberge : descellée, un morceau de mur encore pris au socle, posée debout sur une pièce de toile."""
     o = Objet('lampe-posee', d, 0.4)
     r = Rep(o, mousse=0.0)
     b = r.avec(mat='brique', teinte='brut', usure=0.5)

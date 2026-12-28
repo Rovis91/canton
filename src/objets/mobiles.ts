@@ -31,7 +31,7 @@ export const ETATS = {
 /** La largeur d'un modèle, que l'on étire à celle du passage. */
 const largeur = (sorte: keyof typeof ETATS) => MOBILES.objets[ETATS[sorte][0]]!.volumes[0]!.taille[0]
 const [CHUTE, POULIE, CORDE, ANSE] = [0.45, 12.9, 10.8, 1.3] // secondes ; mètres : la poulie, la corde entière (mobiles.py), l'anse du panier
-const [SUSPENSION, DUREE_BALANCE] = [2.02, 4] // mètres : où pend le disque du gong (mobiles.py, GONG) ; secondes
+const [SUSPENSION, DUREE_BALANCE] = [2.92, 4] // mètres : où pend le disque du gong (mobiles.py, GONG) ; secondes
 const [DEPART_DE_L_HEURE, TOUR_DE_L_HEURE] = [7.25 * 3600, 2 * 3600] // l'horloge part de sept heures et quart ; au bout de deux heures elle y revient, bien avant 9 h 47 (HISTOIRE.md, partie G)
 const RECUL = 0.3 // les aiguilles sont dessinées 30 cm derrière leur origine, pour prendre la lumière de la salle et pas celle de la rue (objets_atome.py)
 const DUREE_VOYAGE = 9 // secondes, du pied de la grue à la brume
@@ -42,9 +42,9 @@ const CHARNIERE: Trio = [0, 0.485, -0.275] // celle du couvercle (mobiles.py, CH
 const [RABAT, DUREE_RABAT] = [-1.6, 0.45] // radians, secondes : le couvercle rejeté en arrière, 0,1 m derrière la caisse
 
 /** Ce que l'affichage lit de la partie. */
-export type EtatDesObjets = Pick<Etat, 'pas' | 'bidons' | 'boites' | 'moment' | 'emplacements'> & Partial<Pick<Etat, 'apercu' | 'mines' | 'barbeles'>> & { caisses?: CaisseScellee[] } & { panier: Pick<Etat['panier'], 'arrivee' | 'enRoute' | 'balles'> }
+export type EtatDesObjets = Pick<Etat, 'pas' | 'bidons' | 'boites' | 'moment' | 'emplacements'> & Partial<Pick<Etat, 'apercu' | 'mines' | 'barbeles' | 'materiaux' | 'scelles'>> & { caisses?: CaisseScellee[] } & { panier: Pick<Etat['panier'], 'arrivee' | 'enRoute' | 'balles'> }
 
-export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, decor: Pick<Decor, 'emplacements' | 'cassables' | 'bidons' | 'gong'>) {
+export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, decor: Pick<Decor, 'emplacements' | 'cassables' | 'bidons' | 'gong' | 'atelier' | 'scelles'>) {
   const [{ couches, moyennes, sondes }, modeles, lumiere] = await Promise.all([chargerCommun(moteur), new ChargeurDeModeles().loadAsync(urlMobiles), chargerLumiere(urlCreux)])
   const matiere = creerMatiere(couches, moyennes, { lumiere, pasUv: pasUv(modeles), sondes })
   const racine = new THREE.Group()
@@ -134,6 +134,20 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
   }
   let sonne = DUREE_BALANCE
 
+  // --- L'atelier, et les accès scellés, fermés et ouverts -------------------------------------------------------------------------------------
+  const poser = (volume: Volume, ...objets: THREE.Object3D[]) => {
+    const groupe = new THREE.Group().add(...objets)
+    groupe.position.set(volume.centre[0], volume.centre[1] - volume.taille[1] / 2, volume.centre[2])
+    groupe.rotation.y = volume.lacet ?? 0
+    racine.add(groupe)
+  }
+  if (decor.atelier) poser(decor.atelier.volume, exemplaire('atelier'))
+  const scelles = Object.entries(decor.scelles ?? {}).map(([nom, { sorte, volume }]) => {
+    const [ferme, ouvert] = (sorte === 'porte' ? ['porte-fermee', 'porte-ouverte'] : ['egout-ferme', 'egout-ouvert']).map((modele) => exemplaire(modele)) as [THREE.Mesh, THREE.Mesh]
+    poser(volume, ferme, ouvert)
+    return { nom, ferme, ouvert }
+  })
+
   const noms = Object.keys(QUARTIER.objets)
   const pose = (nom: string) => QUARTIER.poses.find((p) => noms[p[0]!] === nom)!.slice(1, 4) as Trio
 
@@ -149,6 +163,9 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
 
   // --- Les boîtes de munitions, à la demande --------------------------------------------------------------------------------------------
   const boites: { boite: THREE.Mesh; ombre: THREE.Mesh }[] = []
+
+  // --- Les matériaux au sol, à la demande --------------------------------------------------------------------------------------------------
+  const materiaux = new Map<string, THREE.Group>()
 
   // --- Les mines, à la demande : douze au plus (pose.ts) --------------------------------------------------------------------------------
   const mines: { groupe: THREE.Group; corps: THREE.Mesh; signal: THREE.Sprite }[] = []
@@ -290,6 +307,28 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
         boite.position.set(lu.x, lu.pieds, lu.z)
         tache.position.copy(boite.position)
         boite.rotation.y = lu.x * 7.3 + lu.z * 3.1
+      }
+      const auSol = new Set<string>()
+      for (const { nom, sorte, x, z, pieds } of etat.materiaux ?? []) {
+        const cle = `${nom} ${sorte}`
+        auSol.add(cle)
+        if (materiaux.has(cle)) continue
+        const tache = tacheDeKit.clone()
+        tache.scale.setScalar(1.3)
+        const groupe = new THREE.Group().add(exemplaire(`materiau-${sorte}`), tache)
+        groupe.position.set(x, pieds, z)
+        groupe.rotation.y = x * 7.3 + z * 3.1
+        racine.add(groupe)
+        materiaux.set(cle, groupe)
+      }
+      for (const [cle, groupe] of materiaux) if (!auSol.has(cle)) {
+        groupe.removeFromParent()
+        materiaux.delete(cle)
+      }
+      for (const { nom, ferme, ouvert } of scelles) {
+        const lu = etat.scelles?.find((s) => s.nom === nom)
+        ;[ferme.visible, ouvert.visible] = [!lu?.ouvert, !!lu?.ouvert]
+        ferme.position.y = lu?.force ? 0.012 * Math.abs(Math.sin(temps * 40)) : 0 // on le force : il tremble
       }
       const minees = etat.mines ?? []
       for (let i = 0; i < Math.max(mines.length, minees.length); i++) {

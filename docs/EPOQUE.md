@@ -156,7 +156,7 @@ Colonnes : `quoi (et sa forme) · où · de quel temps · pourquoi là`, puis la
 | Bûches rangées par essence, billot et hachoir | seuil des logements ; une boutique de la place | avant | on cuisinait au bois, fendu sur la dalle du seuil | B1 |
 | Sacs de sable en jute | quai, au poste | pendant | le poste de l'armée ; crevés, le sable en tas | prop. |
 | Fil barbelé sur piquets de bois | quai, côté ville | pendant | fermer le quai à la foule | prop. |
-| Caisse scellée de l'armée : kaki à couvercle rouge (ce qui tire) ou blanche à couvercle vert (soins) ; fanion assorti | logements, auberge, toit de l'entrepôt | pendant ; montée après | réserves au sec ; minées, jamais pillées | prop. |
+| Caisse scellée de l'armée : kaki à couvercle rouge (ce qui tire) ou blanche à couvercle vert (soins), fanion assorti ; ouverte, kaki | logements, auberge, toit de l'entrepôt | pendant ; montée après | réserves au sec ; minées, jamais pillées | prop. |
 | Jarre d'eau à boire et son bol d'émail à chaîne, marmite de cantine en fonte, balance de bois à fléau, abat-jour de tôle émaillée, traits de crue gravés dans le granit, chaise haute de bambou | marché couvert | avant, pendant ; jarre brisée après | `HISTOIRE.md`, « Les scènes du marché couvert » | ° |
 | Affiche de la sentinelle, bannière des récoltes | arcade de la cour ; marché couvert | pendant | `HISTOIRE.md` et le plan ; dessins inventés, sans slogan réel | prop. |
 | Gravats de brique grise, d'enduit et de poutres | sous chaque façade ouverte | pendant | le mur qui manque au-dessus | A2 |
@@ -329,8 +329,8 @@ Rien n'a été fabriqué dans le quartier depuis les bombes. Voici qui y a touch
 | Poulie et harnais | sur le câble | tu es arrivé par là | poulie de bois cerclée de fer, sangle de toile (prop.) |
 | Panier | au pied de la grue | commande, paiement, livraison | grand panier rond de bambou, comme ceux des porteurs, marqué d'orange (prop.) |
 | Papier de la commande | dans le panier | le porteur : « tu écris sur un petit papier » | un dos de page de vieux livre de comptes, un bout de charbon (prop.) |
-| Gong et sa mailloche | place du marché | il appelle la vague ; pourquoi là : `HISTOIRE.md`, « Intermède, gong » ; la mailloche sert aussi au corps à corps (porteur, 2026-12-26) | un gong de veilleur de nuit, bronze terni ; mailloche de bois à tête entourée de toile (prop.) |
-| Planche aux mailloches | clouée à un piquet, à côté du gong | des sonneurs d'avant y ont raccroché la leur | vieille planche, sept clous, quatre mailloches usées (prop.) |
+| Gong et sa mailloche | estrade de la place | `HISTOIRE.md`, « Intermède, gong » ; la mailloche sert au corps à corps (porteur, 2026-12-26) | bronze terni, 1,4 m, portique laqué ; mailloche de bois à tête de toile (prop.) |
+| Planche aux mailloches | au pied du gong | des sonneurs d'avant y ont raccroché la leur | vieille planche, sept clous, quatre mailloches usées (prop.) |
 | Pots d'antirouille, bâton, corde, lambeaux | mur de l'entrepôt, à droite de la grande porte, vue du quai | `HISTOIRE.md`, « Les scènes du quai de la grue » | pots bruns du magasin, peinture séchée, brunie ; toile raidie, orange (prop.) |
 | Planches d'un kit de barricade | là où le joueur la pose | des planches neuves, donc venues d'en face | planches sciées à la main, espacées, chevilles ou clous forgés (prop.) |
 | Kit de mur | où le joueur le pose | il arrête les corps, les balles et les rayons | deux panneaux de grosses planches chevillées, l'entre-deux rempli de terre et de gravats pris sur place (prop.) |

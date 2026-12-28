@@ -273,9 +273,9 @@ try {
 
   // On meurt en sautant, la touche encore tenue à l'écran de fin.
   // La vague part d'un coup sur le gong : le joueur y est mis le temps de frapper, où que soit le gong.
-  const [x, , z] = XIGUAN.gong.centre
+  const { centre: [x, y, z], taille: [, haut] } = XIGUAN.gong
   const aide = `document.querySelector('.invite').textContent`
-  await dire(`{ const ici = { x: ${x}, z: ${z - 4}, pieds: 0, auSol: true, yeux: 1.65 }; globalThis.ici = ici; Object.defineProperty(canton.etat, 'joueur', { get: () => ici, set() {}, configurable: true, enumerable: true }); canton.vue.lacet = Math.PI }`)
+  await dire(`{ const ici = { x: ${x}, z: ${z - 4}, pieds: ${y - haut / 2}, auSol: true, yeux: 1.65 }; globalThis.ici = ici; Object.defineProperty(canton.etat, 'joueur', { get: () => ici, set() {}, configurable: true, enumerable: true }); canton.vue.lacet = Math.PI }`)
   await attendre(300)
   assert.deepEqual([await dire(aide), await dire(message)], ['', consigne], 'à quatre mètres du gong')
   await dire(`ici.z = ${z - 1.2}`)

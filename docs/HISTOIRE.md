@@ -43,7 +43,7 @@ D'après Don Carson, [« Environmental Storytelling »](https://www.gamedevelope
 | Pourquoi tu ne repars pas | Partir, ce serait les laisser se tourner vers les tiens. C'est un choix, pas un obstacle |
 | « Bruit voulait dire danger » | À part la vieille musique des haut-parleurs, rien d'autre ne fait de bruit dans le quartier : tout autre bruit est une goule, ou toi. Fragile : l'ennemi va vers le joueur, qu'il fasse du bruit ou non (`IDEES.md`, « les ennemis suivent le bruit ») |
 | Vagues de plus en plus dures | Ton bruit porte de plus en plus loin : chaque groupe vient de plus loin, plus nombreux. Quinze en tout ; les dernières viennent des quartiers voisins |
-| Intermède, gong | Rien ne vient tant que tu ne sonnes pas : tu choisis l'heure, pas la tâche. Le gong est sur la place, de l'autre côté du marché. Il annonçait les bacs, au quai ; mais sonner au bord de l'eau, c'était les appeler juste en face des tiens. Un sonneur d'avant l'a porté là, loin du canal. Fragile : un coup de feu pendant le calme n'appelle rien |
+| Intermède, gong | Rien ne vient tant que tu ne sonnes pas : tu choisis l'heure, pas la tâche. La place a toujours eu son gong, sur son estrade : fêtes, marchés, nouvelles, « quand il sonne, on vient ». Le matin des bombes, quelqu'un y a couru, et les gens sont venus au lieu de fuir ; elles viennent encore. Fragile : un coup de feu pendant le calme n'appelle rien |
 | Panier | Le seul lien avec les tiens. Il ne voyage qu'au calme, et son aller-retour dure une vague |
 | Argent, prime | Fragile : l'argent n'a plus cours depuis quarante ans. Le chiffre reste un chiffre |
 | Atouts, armure | Ce que les tiens envoient : un remède, une sangle, des outils ; le gilet rembourré des porteurs du quai |
@@ -52,6 +52,8 @@ D'après Don Carson, [« Environmental Storytelling »](https://www.gamedevelope
 | Tourelles | Un kit dans le panier : la vigie, de vieilles machines d'avant montées sur une charpente de bambou, qu'une braise fait tourner. On ne sait plus les fabriquer, alors on les fait tenir avec ce qui pousse encore. Elle compte la radiation : les goules la portent en elles, toi non, donc elle ne te vise pas. Elle claque et elle tire : les goules s'en prennent à elle. Peu de braises, donc peu de vigies |
 | Objets cassables, bidons | Les caisses du quai ; le carburant de l'armée (règle 9) ; palissades et cloisons fines : les fermetures de fortune des premières années |
 | Caisses scellées aux étages | Les réserves que les soldats ont laissées dans leurs postes de repli. Des mines les gardaient : les pillards n'ont pas osé. C'est aussi de là que viennent les mines |
+| Matériaux, atelier | Un sonneur d'avant triait les ruines : bois sain, fer droit, poudre sèche. Il marquait chaque lot d'un chiffon orange, et travaillait au fond du restaurant, où personne ne vous voit |
+| Accès scellés | Des tampons d'égout et des portes de derrière, boulonnés ou barrés par l'armée quand elle a fermé le quartier. Les ouvrir, c'est se donner un passage et leur en donner un |
 | Petits trous | Deux sortes. Les passages de contrebande : sous le rationnement, le riz et le pétrole passaient du quai aux maisons sans croiser le poste, par des briques retirées au bas des murs. Et des murs à moitié tombés, du côté du port, sous lesquels on se glisse. Tu y passes accroupi ; l'échafaudeur y file, la sprinteuse s'y glisse, les autres font le tour |
 | Munitions lâchées ; jamais une apparition sous tes yeux | Sans raison : des règles de confort, à laisser sans histoire |
 | D'où viennent les ennemis | De la ville, par les rues, attirés par ton bruit |
@@ -80,7 +82,7 @@ Un chiffon orange à chacune : les leurs le leur ont noué, trempé dans l'antir
 **Les trois temps.**
 
 - **Avant** : un quartier de commerce. Les bateaux livrent le quai, les porteurs approvisionnent la halle, les clients arrivent par la place, les familles vivent au-dessus des boutiques, l'auberge loge les voyageurs. L'État est fier de l'atome ; dans le quartier, on n'en voit que ce qu'il a posé : deux lampes à la halle aux poissons, deux à l'entrepôt, l'horloge et la radio du marché couvert, qui fait parler les haut-parleurs, la balise du canal, puis, la guerre venue, celle du poste. Chez les gens, la lampe à pétrole.
-- **Pendant** : deux ans de guerre au loin, avec un rationnement, des émeutes, et un poste de l'armée sur le quai pour tenir la population. On ne quitte plus le quartier sans son accord, et la file s'allonge devant ses barbelés. Un matin de marché, les bombes. Le souffle, venu du port en aval, la fuite bloquée au poste, puis la crue et la vase.
+- **Pendant** : deux ans de guerre au loin, avec un rationnement, des émeutes, et un poste de l'armée sur le quai pour tenir la population. On ne quitte plus le quartier sans son accord, et la file s'allonge devant ses barbelés. Ceux qui passent du riz sont fusillés sur la place ; l'armée sonne le gong pour qu'on regarde. Un matin de marché, les bombes. Le souffle, venu du port en aval, la fuite bloquée au poste, puis la crue et la vase.
 - **Après** : tout ce qui s'ouvre est pillé. L'eau a noyé le poste du quai : quelque temps, ses soldats se replient à l'étage, aux logements, à l'auberge et sur le toit de l'entrepôt, et minent l'accès de leurs réserves. Puis l'armée part avec les braises de son poste ; quelques-unes, perdues en route, ont fini en face. Le premier hiver, une famille descelle une lampe de la halle aux poissons pour se chauffer, et l'ouvre ; ses voisins murent la pièce. Les pillards avaient laissé celles-là, scellées trop profond dans la brique ; depuis, personne n'en a plus ouvert. Des gens changent ; les leurs leur nouent un chiffon orange, les enferment, puis les laissent aller. On condamne la pompe et on passe en face. Ensuite, quarante ans de pluie et de racines, et de loin en loin un sonneur.
 
 **Dix règles pour tout décor.** Le code les cite par leur numéro.
@@ -90,21 +92,22 @@ Un chiffon orange à chacune : les leurs le leur ont noué, trempé dans l'antir
 3. **Deux âges pour ce qui est tendre** (tissu, corde, bois léger) : pourri, ou neuf. Neuf veut dire venu d'en face : le câble, le panier et sa corde, les planches d'un kit. Exception : la bannière et l'affiche, à l'abri, délavées.
 4. **La radiation ne se voit jamais** : ni lueur, ni flaque, ni fumée, ni fût qui fuit. Seule une lampe éclaire, parce qu'elle a été faite pour ça : jaune pâle, faible, fixe. Le poison se signale par un dessin peint, sans mot : un bol barré, sur la ligne de crue et sur chaque point d'eau.
 5. **Aucun signe de vie dans le quartier.** Une lampe à braise n'en est pas un : poussière et toiles dessus, personne ne l'entretient. La vie est en face : l'autre rive se devine du quai et d'un point haut, au-dessus de la brume, avec des fumées.
-6. **L'orange** est réservé à ce qui sert au joueur ou le menace : le panier, les bidons, le chiffon des goules. Ni les munitions, ni le gong, ni le cadre d'une construction. Dans le décor, une seule exception : les trois lambeaux du pot de peinture, au quai (porteur, 2026-12-27 : « Oui, orange »).
-7. **Tout ce qui s'ouvre a été ouvert** : tiroirs, caisses, placards. Une règle, pas un récit par lieu. Seule exception : les caisses scellées des anciens postes de l'armée.
-8. **Rien dans une issue, rien qui ressemble à ce que le joueur pose.** Une porte condamnée est murée : ni planches ni fer, qui passeraient pour une barricade ou un mur.
+6. **L'orange** est réservé à ce qui sert au joueur ou le menace : le panier, les bidons, le chiffon des goules. Et les matériaux, l'atelier, les accès scellés. Ni les munitions, ni le gong, ni le cadre d'une construction. Dans le décor, une seule exception : les trois lambeaux du pot de peinture, au quai (porteur, 2026-12-27 : « Oui, orange »).
+7. **Tout ce qui s'ouvre a été ouvert** : tiroirs, caisses, placards. Une règle, pas un récit par lieu. Exceptions : les caisses scellées de l'armée et les accès scellés.
+8. **Rien dans une issue, rien qui ressemble à ce que le joueur pose.** Une porte condamnée est murée : ni planches ni fer, qui passeraient pour une barricade ou un mur. Une barre orange, elle, dit qu'on peut l'ouvrir.
 9. **Les bidons** : le carburant de l'armée, laissé au quai ; les sonneurs d'avant en ont roulé quelques-uns plus loin, comme pièges.
 10. **La brume** n'existe que sur le canal. Elle laisse deviner l'autre rive sans obliger à la fabriquer.
 
 **Les signes, lieu par lieu.** Chaque trace porte son temps entre parenthèses.
 
 - **Quai et halle aux poissons** : le câble et, au pied de la grue, le panier au bout de sa corde (après) ; la grue (avant) ; le poste de l'armée et des valises entassées du côté de la ville (pendant) ; un étal de poissonnier, ses couteaux pris dans la vase sèche (pendant) ; un vélo-taxi abandonné devant le poste (pendant) ; en face, l'autre rive dans la brume (après).
-- **Place du marché** : le gong du quai, porté là par un sonneur (après) ; la pompe condamnée, marquée du bol barré (après) ; des étals aux auvents pourris (avant) ; des paniers renversés par le pillage (après).
+- **Place du marché** : le gong sur son estrade (avant) ; derrière lui, le mur des condamnés (pendant) ; la pompe condamnée, marquée du bol barré (après) ; des étals aux auvents pourris (avant) ; des paniers renversés par le pillage (après).
 - **Cour au banian et logis** : le banian qui avale une fenêtre (après) ; du linge pourri sur ses fils (pendant) ; une porte murée, un bol devant (après) ; une table de pierre et ses tabourets (avant) ; l'affiche de la sentinelle, délavée (pendant).
 - **Halle et mezzanine** : les huit scènes du marché couvert, plus bas ; en haut de l'escalier A, vingt-trois entailles sur le pilier, par cinq, laissées par les sonneurs d'avant (après) ; entre deux enseignes, le quai et l'autre rive.
 - **Entrepôt, escalier D** : la baie de manutention, raison du pont D ; côté quai, le palan qui montait les sacs à la terrasse (avant) ; des caisses de l'armée (pendant).
 - **Rue du canal** : un étage éventré, son plancher pendu au-dessus des gravats (pendant) ; l'herboristerie, son meuble à petits tiroirs tous arrachés (après).
 - **Ateliers** : des établis vidés de leurs outils (après).
+- **Auberge, à l'étage** : le dernier poste tenu par les soldats, meubles poussés, plan du quartier sans un mot, lits repliés, atelier où l'on cousait du plomb dans des vestes : l'armure du boss (après).
 - **Restaurant et auberge** : une table quittée d'un coup, chaise renversée (pendant) ; un tableau de clefs et des malles jamais reprises (pendant).
 
 **Les scènes du quai de la grue** (porteur, 2026-12-27 : « Toutes les scenes me vont »). Il voulait un quai plus vivant : comme rien n'y vit (règle 5), ce sont les traces des gens qui le remplissent. Sous la ligne de crue, il ne reste que ce qui pèse, ce qui était attaché, ou ce qui est venu après.
@@ -112,17 +115,18 @@ Un chiffon orange à chacune : les leurs le leur ont noué, trempé dans l'antir
 | Scène | Ce qu'on voit | Ce qu'elle raconte |
 |---|---|---|
 | Le pot de peinture (après) | au mur de l'entrepôt, des pots de peinture séchée, bruns et ternes, un bâton, une corde, trois lambeaux orange encore noués, petits, jamais à la forme d'un corps | les familles ont trempé ici les chiffons de leurs malades. Ce que tu abats a été aimé |
-| Les mailloches au clou (après) | à côté du gong, qu'elles ont suivi sur la place, une planche à sept clous : quatre vieilles mailloches, trois clous vides | d'autres ont tenu celle que tu as en main ; tous ne l'ont pas raccrochée. On ne dit jamais pourquoi |
+| Les mailloches au clou (après) | au pied du gong, sur l'estrade, une planche à sept clous : quatre vieilles mailloches, trois clous vides | d'autres ont tenu celle que tu as en main ; tous ne l'ont pas raccrochée. On ne dit jamais pourquoi |
 | Quelqu'un dans la grue (pendant) | en levant les yeux, une porte ficelée en travers des bambous, une bassine, une couverture en lambeaux | la nuit de la crue, quelqu'un s'est réfugié là-haut et a attendu. Aucun corps. N'ajouter aucune corde qui pende : le joueur croirait pouvoir y grimper |
 | La file d'attente (pendant) | le long du mur, une meule, une marmite fêlée, de grosses pierres, à intervalles réguliers jusqu'aux barbelés du poste, un trait peint au mur pour chacune | on attendait des jours le droit de partir ; le soir, on laissait un objet lourd pour garder sa place. Les bombes sont tombées avant |
 | Le coin des porteurs (avant) | pendus haut au mur, un gilet rembourré, une corde de taille, des perches | c'est la tenue de la brute : elle travaillait ici |
 | L'amarre tranchée (pendant) | devant la grue, une épave ; aux bornes, deux restes de cordage dénoués, et un troisième avec, à côté, l'entaille d'une hache dans une poutre du quai | les premiers bateaux sont partis calmement, pas le dernier. L'épave, percée, n'est pas une barque à prendre ; aucun objet d'enfant à côté |
 
-**Les scènes de la place du marché** (porteur, 2026-12-27 : « Les trois »). Il trouvait qu'elle ne racontait rien. Elles suivent le quartier dans l'ordre : le matin des bombes, l'eau empoisonnée, le départ.
+**Les scènes de la place du marché** (porteur, 2026-12-27 : « Les trois » ; « Les condamnés » le 28). Il trouvait qu'elle ne racontait rien. Elles suivent le quartier dans l'ordre : le matin des bombes, l'eau empoisonnée, le départ.
 
 | Scène | Ce qu'on voit | Ce qu'elle raconte |
 |---|---|---|
 | Ceux qui écoutaient (avant, pendant) | devant le haut-parleur de la place, des bancs de pierre tournés vers lui ; à leur pied, des socques d'adulte prises dans la vase séchée | le matin des bombes, ils attendaient une consigne. Elle est venue trop tard |
+| Les condamnés (pendant, après) | derrière le gong, une boutique murée, des trous de balles à hauteur de poitrine, trois pieux sciés au ras du sol ; au pied du mur, neuf galets alignés, à moitié pris dans la vase. Ni corps, ni corde, ni pancarte, ni emblème | on fusillait là les passeurs de riz. Après, quelqu'un a scié les pieux et posé une pierre pour chacun |
 | Les bols retournés (après) | devant la pompe condamnée, des rangées de bols posés à l'envers, certains cassés ; ni encens, ni signe funéraire | un bol pour chacun de ceux qui ont bu ici. Les goules ont commencé là |
 | Les clefs (après) | au tableau des avis, des dizaines de clefs de fer pendues à des clous, sans nom ni mot | en partant en face, chacun a laissé la sienne. Ils pensaient revenir |
 
