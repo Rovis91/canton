@@ -34,7 +34,7 @@ def _mur_perce(nom, d, style, L, h, bord, dehors=None):
     for s in (-1, 1):                                        # les flancs, en harpe : une brique sur deux a gardé sa moitié
         # la chaux des joints, pâle : dans la pénombre, c'est elle qui dessine le passage
         f = b.avec(mat='enduit', teinte='ivoire', usure=0.05, mousse=0.0, ton=0.95).place(s * L / 2, 0, -E2, ry=-90 * s)
-        f.rect((-E2 - 0.05, 0, 0), (E2 + 0.05, 0, 0), (-E2 - 0.05, max(bord(s * L / 2), (dehors or bord)(s * L / 2)) + 0.12, 0), pas=0.5)
+        f.boite(-E2 - 0.05, E2 + 0.05, 0, max(bord(s * L / 2), (dehors or bord)(s * L / 2)) + 0.12, -0.04, 0, 'frgdh', pas=0.5)      # épais : il dépasse du mur, on le voit de la pièce
         for k in range(int((h - 0.62) / 0.075) + 1):
             if k % 2 == 0 and bruit(nom, 'h', s, k) > 0.3:
                 f.place(0, 0.62 + 0.075 * k, 0, ton=0.75 + 0.2 * bruit(nom, 'ht', s, k)).boite(-E2 + 0.02, E2 - 0.02, 0, 0.065, 0, 0.02 + 0.03 * bruit(nom, 'hl', s, k), 'fgdhb')

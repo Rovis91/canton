@@ -83,6 +83,21 @@ def batiment(axe, place, a, b, y):
     return trouve[-1]
 
 
+def bouts(murs, trous):
+    """Les bouts de mur que rien ne couvre : (bloc, axe, place, u, sens). Un voisin, un trou ou le montant d'une grande baie les ferme déjà."""
+    pleins = [(b['min'], b['size']) for b in murs + trous]
+    couvert = lambda x, y, z: any(all(m[i] - 1e-6 < q < m[i] + s[i] + 1e-6 for i, q in enumerate((x, y, z))) for m, s in pleins)
+    for b in murs:
+        (x, y, z), (l, h, p) = b['min'], b['size']
+        axe, place, a, c = ('x', z + p / 2, x, x + l) if l > p else ('z', x + l / 2, z, z + p)
+        for u, sens in ((a, -1), (c, 1)):
+            if any(axe == e and abs(place - q) < 0.01 and abs(y - v) < 0.4 and abs(u - (i if sens > 0 else j)) < 0.01 for e, q, i, j, v in BAIES):
+                continue
+            points = [(u + 0.01 * sens, place + w, y + h * k) for w in (-0.19, 0.0, 0.19) for k in (0.4, 0.9)]
+            if not all(couvert(*((q, v, w) if axe == 'x' else (w, v, q))) for q, w, v in points):
+                yield b, axe, place, u, sens
+
+
 def dallage(noms, x, z, l, p, y, tourne=False, cle='', angle=0):
     """Un sol de modules de 4 × 4 m. noms(i, j, n, m) → modèle ; tourne : le +x du modèle suit +z."""
     if tourne:
@@ -108,6 +123,10 @@ def structure():
     P, creves = [], []
     ajoute = lambda objet, x, y, z, cap=0, etire=(1, 1, 1), peinture=None, bloc=None: P.append(Pose(objet, x, y, z, cap, etire, peinture, bloc))
     P += dallage(lambda i, j, n, m: 'rue-a' if bruit('arc', i) < 0.5 else 'rue-b', 34, 113, 62, 3.4, 0, True, 'arcade')      # le trottoir sous l'arcade
+    hauts = [b for b in PLAN['blocs'] if b['kind'] == 'wall' and b['size'][1] > 3 and b not in TROUS]
+    for b, axe, place, u, sens in bouts(hauts, TROUS):       # avant tout le reste : aucun bout de mur ne reste ouvert
+        nom, style, peinture, _ = batiment(axe, place, u - 1.0 * sens, u - 0.5 * sens, b['min'][1])
+        ajoute('bout-brique' if style == 'brique' else 'bout-enduit', *((u, b['min'][1], place) if axe == 'x' else (place, b['min'][1], u)), (90 if axe == 'x' else 0) + (0 if sens > 0 else 180), (1, b['size'][1] / 4.18, 1), peinture, b['id'])
     marches = {}
     for b in PLAN['blocs']:
         (x, y, z), (l, h, p), id_, kind = b['min'], b['size'], b['id'], b['kind']
@@ -203,6 +222,21 @@ def structure():
         x0, z0 = min(b['min'][0] for b in m), min(b['min'][2] for b in m)
         x1, z1 = max(b['min'][0] + b['size'][0] for b in m), max(b['min'][2] + b['size'][2] for b in m)
         ajoute('escalier-' + nom, (x0 + x1) / 2, 0, (z0 + z1) / 2, bloc=nom)
+    chants = []
+    for gauche, droite, objet in (('etage_2', 'etage_3', 'chevetre-bois'), ('toit_2', 'toit_3', 'chevetre-beton')):      # l'épaisseur de l'étage, autour des cages d'escalier
+        (x0, _, z0), (x1, *_) = (next(b['min'] for b in PLAN['blocs'] if b['id'] == i) for i in (gauche, droite))
+        l, _, p = next(b['size'] for b in PLAN['blocs'] if b['id'] == gauche)
+        x0 += l
+        # un centimètre en retrait du vide : la volée le remplit au ras, deux faces confondues cuisent en noir
+        chants += [(objet, gauche, x0 - 0.01, z0 + p / 2, 90, p), (objet, gauche, x1 + 0.01, z0 + p / 2, 270, p),
+                   (objet, gauche, (x0 + x1) / 2, z0 - 0.01, 0, x1 - x0), (objet, gauche, (x0 + x1) / 2, z0 + p + 0.01, 180, x1 - x0)]
+    for id_, x, z, cap, long in (('Est', 84, 69, 180, 10), ('Est', 84, 75, 0, 10), ('Nord', 57, 37, 270, 10), ('Nord', 63, 37, 90, 10)):      # et les flancs des ponts, vus de la rue
+        chants.append(('chevetre-beton', id_, x, z, cap, long))
+    for objet, id_, x, z, cap, long in chants:
+        n = max(1, round(long / 4))
+        for k in range(n):
+            m = (k + 0.5) * long / n - long / 2
+            ajoute(objet, x + (0 if cap % 180 else m), 4.18, z + (m if cap % 180 else 0), cap, (long / n / 4, 1, 1), None, id_)
     for objet, x, z in (('pile-a1', 60, 57.4), ('pile-a2', 60, 61.8), ('pile-c', 12.5, 49.6)):
         ajoute(objet, x + 1.1, 0, z); ajoute(objet, x - 1.1, 0, z, 180)
     for axe, place, a, b, y in BAIES:                        # le haut et les montants des grandes baies
@@ -218,7 +252,7 @@ def structure():
     for nom, y in (('ateliers', 0), ('restaurant', 0), ('halle', 0), ('logements', 0), ('logements', ETAGE), ('auberge', 0), ('auberge', ETAGE), ('marche', ETAGE)):
         (x, z, l, p), haut = BATIMENTS[nom][0], 4.18 if y == 0 else 3.4
         n, m = round(l / 6.5), round(p / 4)
-        for u in COLONNES if nom == 'marche' else [x + l * i / n for i in range(1, n)]:
+        for u in COLONNES if nom == 'marche' else [11.05 if nom == 'logements' and y == 0 and i == 1 else x + l * i / n for i in range(1, n)]:      # au bord de la cage d'escalier, pas en travers
             for j in range(m):
                 ajoute('poutre-bois', u, y + haut - 0.36, z + p * (j + 0.5) / m, 90, (p / m / 4, 1, 1))
 
@@ -239,12 +273,20 @@ def structure():
             if (place, round(m)) == SCELLEE:
                 s = 'maison-scellee'
             ajoute(s, *((m, 0, place) if axe == 'x' else (place, 0, m)), cap, ((b - a) / n / 4, 1, 1), peintures[int(5 * bruit('pe', place, k))], 'pourtour')
+    for x, cap in ((113.2, 270), (115, 90)):
+        for y in (0, 4.18):
+            ajoute('bout-brique', x, y, 23, cap, (1, (4.18 if y == 0 else 3.4 * 1.09) / 4.18, 1), 'ciment', 'pourtour')
     ajoute('mur-brique-2', 114.1, 0, 23, 180, (0.9, 1, 1), 'ciment', 'pourtour'); ajoute('etage-brique-2', 114.1, 4.18, 23, 180, (0.9, 1.09, 1), 'ciment', 'pourtour')
     suite = ('planches', 'porte', 'planches', 'planches', 'porte', 'planches', 'planches', 'porte', 'planches', 'planches', 'planches', 'porte', 'planches', 'porte', 'ouverte')
     e = 62 / 15 / 4
     for k, s in enumerate(suite):
         ajoute('travee-' + s, 34 + 4 * e * (k + 0.5), 0, 113, 180, (e, 1, 1), None, 'pourtour')
     ajoute('pilier', 34.03, 0, 113, 180, bloc='pourtour')
+    # Un mur à baies porte déjà sa tranche : un bouchon au même endroit s'y mêlerait, on l'avance d'un centimètre.
+    baies = [p for p in P if p.objet.endswith(('-jour', '-volets', '-verres'))]
+    for i, p in enumerate(P):
+        if p.objet.startswith('bout-') and any(q.bloc == p.bloc and abs(math.hypot(q.x - p.x, q.z - p.z) - 2 * q.etire[0]) < 0.02 for q in baies):
+            P[i] = p._replace(x=round(p.x + 0.01 * math.sin(math.radians(p.cap)), 4), z=round(p.z + 0.01 * math.cos(math.radians(p.cap)), 4))
     return P, creves
 
 
@@ -307,7 +349,7 @@ MEUBLES = {
         *(('pilier-entailles' if (x, z) == (57.7, 50) else 'pilier-mezzanine', x, z, cap + (180 if (x, z) == (57.7, 50) else 0), ETAGE) for x, z, cap in PILIERS),
         # les huit scènes (objets_marche.py)
         ('banniere', 64.55, 50.36, S), ('soupe', 66.6, 42.21, S), ('balance-cassee', 65.6, 46.9, S), ('jarre-brisee', 66.6, 80.79, N), ('pas-nus', 60.0, 76.4, S), ('chassis-verriere', 52.2, 61.5, 6), ('chaise-petit', 48.5, 59.4, O, 4.5),
-        ('paniers-hisses', 46.4, 46.6, 8), ('paniers-hisses', 72.6, 78.6, 172), *(('abat-jour', x, z, 40 * x) for x, z in ((45, 54), (45, 59.2), (45, 70.2), (55.4, 46), (75, 54), (75, 64.4), (75, 70.2), (55.4, 77.2), (64.6, 77.2))), ('abat-jour-tombe', 46.2, 75.4, 20, 0.92),
+        ('paniers-hisses', 46.4, 46.6, 8), ('paniers-hisses', 72.6, 78.6, 172), *(('abat-jour', x, z, 40 * x) for x, z in ((45, 54), (45, 59.2), (45, 70.2), (55.4, 46), (75, 54), (75, 64.4), (75, 70.2), (55.4, 77.2), (64.6, 77.2))), ('abat-jour-tombe', 46.8, 75.4, 20, 0.92),
         ('horloge', 47.5, 42.24, S, 3.05), ('radio', 47.5, 42.24, S, 1.45), ('haut-parleur-mural', 46.4, 42.24, S, 3.6),
         ('cages', 52.8, 47.4, 0), ('cages', 42.0, 66.4, E), ('cages', 77.9, 62.2, O), ('billot', 53.2, 64.2, 0), ('billot', 67.2, 49.4, 0), ('crochets', 48.0, 46.0, 0), ('crochets', 72.0, 46.0, 0), ('corbeilles', 75.8, 79.7, 50), ('baquets', 76.4, 72.4, 80),
         ('vente-tissus', 48, 49.5, 0), ('vente-vaisselle', 48, 63.5, 0), ('vente-sechoir', 72, 63.5, 180), ('vente-bazar', 72, 75.5, 180), ('remedes', 41.23, 46.6, E), ('natte-vendeur-a', 61.2, 46.2, 15), ('natte-vendeur-b', 55.4, 71.4, 190), ('natte-vendeur-a', 67.0, 58.4, 100),

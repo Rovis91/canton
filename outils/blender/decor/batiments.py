@@ -5,7 +5,7 @@
 # Rien ne dépasse un bloc de plus de 10 cm au-dessous de 2,4 m ; aucun trou qui laisserait croire qu'on passe : volets clos, barreaux.
 import math
 from kit import NEUF, Objet, Rep, V, bruit, onde
-from objets import (ETAGE, HAUT, HAUT_ETAGE, MUR, PENTE, dalles, eclat, garde_corps, manchou, perche, porte_cantonaise, travee)
+from objets import (DALLE, ETAGE, HAUT, HAUT_ETAGE, MUR, PENTE, dalles, eclat, garde_corps, manchou, perche, porte_cantonaise, travee)
 
 E2 = MUR / 2
 
@@ -63,9 +63,10 @@ def mur(nom, L, H, d, style, baie='', dedans='enduit'):
     bas = 0.0
     if H > 4:                                                # le pied de granit, fait pour les crues
         bas = 0.62
-        for k in range(max(1, round(L / 1.0))):
-            l = L / max(1, round(L / 1.0))
-            granit.avec(ton=0.42 + 0.16 * bruit(nom, 'gr', k)).bloc(-L / 2 + k * l, -L / 2 + (k + 1) * l, 0, bas, 0, 0.05, 0.014, 'fh')
+        n = max(1, round(L / 1.0))
+        l = L / n
+        for k in range(n):
+            granit.avec(ton=0.42 + 0.16 * bruit(nom, 'gr', k)).bloc(-L / 2 + k * l, -L / 2 + (k + 1) * l, 0, bas, 0, 0.05, 0.014, 'fh' + 'g' * (k == 0) + 'd' * (k == n - 1))
     if style == 'enduit':
         crepi(p.place(0, bas, 0.03), L, bas, H, nom, d, trous=[(a, c, e - bas, f - bas) for a, c, e, f in trous])
     else:                                                    # la brique nue : un cordon en saillie, quelques briques descellées
@@ -109,11 +110,11 @@ def corniche(d):
     r = Rep(o, mat='beton', teinte='brut', mousse=0.62).place(0, 0, E2)
     for k in range(4):
         a, b = -2 + k, -1 + k
-        q = r.avec(ton=0.42 + 0.14 * bruit('co', k))
-        q.boite(a, b, 0, 0.33, -MUR, 0, 'fr' + ('hb' if k in (0, 3) else 'hb'))
-        q.bloc(a, b, 0.0, 0.10, 0, 0.05, 0.01, 'fhb')
+        q, bouts = r.avec(ton=0.42 + 0.14 * bruit('co', k)), {0: 'g', 3: 'd'}.get(k, '')
+        q.boite(a, b, 0, 0.33, -MUR, 0, 'frhb' + bouts)
+        q.bloc(a, b, 0.0, 0.10, 0, 0.05, 0.01, 'fhb' + bouts)
         if bruit('cm', k) > 0.3 * d:
-            q.bloc(a, b, 0.17, 0.33, 0, 0.10, 0.014, 'fhb')
+            q.bloc(a, b, 0.17, 0.33, 0, 0.10, 0.014, 'fhb' + bouts)
     return o
 
 
@@ -124,6 +125,7 @@ def fronton_halle(d):
     b.rect((-2, 0, 0), (2, 0, 0), (-2, 2, 0), pas=2)
     b.avec(mat='enduit', teinte='ciment', usure=0.7).rect((2, 0, -MUR), (-2, 0, -MUR), (2, 2, -MUR), pas=2)
     p = b.avec(mat='enduit', teinte='peinture')
+    p.rect((-2, 0, -MUR), (-2, 0, 0), (-2, 2, -MUR), pas=1); p.rect((2, 0, 0), (2, 0, -MUR), (2, 2, 0), pas=1)
     crepi(p.place(0, 0, 0.03), 4, 0, 2, 'fronton-halle', d)
     m = b.avec(mat='beton')
     for a, c in ((-2, 0), (0, 2)):
@@ -149,6 +151,22 @@ def linteau(nom, d, graine):
             b.barre((u, 0.06, 0), (u + 0.25, 0.42, 0), 0.022); b.barre((u + 0.25, 0.06, 0), (u, 0.42, 0), 0.022)
         if k % 2 == 0:
             b.boite(u - 0.015, u + 0.015, 0.06, 0.42, -0.02, 0.02, 'frgd', long='y')
+    return o
+
+
+def bout(nom, d, mat, teinte):
+    """La tranche d'un mur, là où il finit sans pilier ni montant : les pans pleins ne sont que deux faces, on verrait entre elles."""
+    o = Objet(nom, d, 0.6)
+    b = Rep(o, mat=mat, teinte=teinte, mousse=0.5)
+    b.rect((-E2, 0, 0), (E2, 0, 0), (-E2, 4.18, 0), pas=1)
+    b.avec(mat='dalle', teinte='brut', mousse=0.6, ton=0.46).bloc(-E2, E2, 0, 0.62, 0, 0.012, 0.006, 'fgdh')
+    return o
+
+
+def chevetre(nom, d, mat, teinte):
+    """Quatre mètres de la pièce qui ferme l'épaisseur d'un étage autour d'une cage d'escalier, ou le flanc d'un pont."""
+    o = Objet(nom, d, 0.6)
+    Rep(o, mat=mat, teinte=teinte, usure=0.6, mousse=0.3).rect((-2, 0, 0), (2, 0, 0), (-2, DALLE - 0.01, 0), pas=1)
     return o
 
 
@@ -192,17 +210,17 @@ def parapet(nom, L, d):
     """Garde-corps maçonné, 1,15 × 0,42 : claustras de terre cuite entre deux dés, couronnement de granit à demi parti."""
     o = Objet(nom, d, 0.6)
     b = Rep(o, mat='enduit', teinte='peinture', mousse=0.6)
-    b.bloc(-L / 2, L / 2, 0, 0.3, -E2, E2, 0.015, 'fr')
-    b.bloc(-L / 2, L / 2, 0.9, 1.05, -E2, E2, 0.015, 'frb')
+    b.bloc(-L / 2, L / 2, 0, 0.3, -E2, E2, 0.015, 'frhgd')
+    b.bloc(-L / 2, L / 2, 0.9, 1.05, -E2, E2, 0.015, 'frbgd')
     n = max(1, round(L / 1.0))
     l = L / n
     for k in range(n):
         u = -L / 2 + k * l
         b.boite(u, u + 0.16, 0.3, 0.9, -E2 + 0.03, E2 - 0.03, 'frgd')
         if bruit(nom, 'cl', k) < 0.35 * d and L > 1:         # la claustra a sauté : un remplissage de brique nue, en retrait
-            b.avec(mat='brique', teinte='brut').boite(u + 0.16, u + l, 0.3, 0.9, -0.06, 0.06, 'fr')
+            b.avec(mat='brique', teinte='brut').boite(u + 0.16, u + l, 0.3, 0.9, -0.06, 0.06, 'frd' if k == n - 1 else 'fr')
         else:
-            b.avec(mat='tuile', teinte='jade', ton=0.45).boite(u + 0.16, u + l, 0.3, 0.9, -0.03, 0.03, 'fr')
+            b.avec(mat='tuile', teinte='jade', ton=0.45).boite(u + 0.16, u + l, 0.3, 0.9, -0.03, 0.03, 'frd' if k == n - 1 else 'fr')
             for i in range(3):
                 for s in (-1, 1):
                     c = u + 0.16 + (l - 0.16) * (i + 0.5) / 3
@@ -493,7 +511,7 @@ def maison(nom, d, sorte):
                 for i in range(round((dr - g) / 0.25)):
                     if j * 0.142 < h - reste * (0.4 + 0.6 * bruit(cle, 'h', i)):
                         x = g + 0.25 * i + (0.125 if j % 2 else 0) + 0.125
-                        b.place(min(dr - 0.12, x), y0 + j * 0.142, z + 0.03 * bruit(cle, 'z', i, j), ry=7 * (bruit(cle, 'r', i, j) - 0.5), ton=0.32 + 0.34 * bruit(cle, 't', i, j)).boite(-0.118, 0.118, 0, 0.125, -0.09, 0.04, 'fhgd')
+                        b.place(min(dr - 0.12, x), y0 + j * 0.142, z + 0.03 * bruit(cle, 'z', i, j), ry=7 * (bruit(cle, 'r', i, j) - 0.5), ton=0.32 + 0.34 * bruit(cle, 't', i, j)).boite(-0.118, 0.118, 0, 0.125, -0.09, 0.04, 'fhgdb')
         p.avec(teinte='ciment', ton=0.42).rect((-1.5, 0, -0.10), (-0.25, 0, -0.10), (-1.5, 2.6, -0.10), pas=1)      # le mortier, derrière les briques
         p.avec(teinte='ciment', ton=0.42).rect((0.5, 1.4, -0.10), (1.5, 1.4, -0.10), (0.5, 2.4, -0.10), pas=1)
         murer(-1.5, -0.25, 0, 2.6, -0.06, (nom, 'a'), 0)
@@ -574,7 +592,8 @@ for l in (4, 2, 1):
     OBJETS[f'mur-halle-{l}'] = lambda d, l=l: mur(f'mur-halle-{l}', l, HAUT, d, 'enduit', dedans='faience')
 OBJETS['mur-halle-jour'] = lambda d: mur('mur-halle-jour', 4, HAUT, d, 'enduit', 'jour', 'faience')
 OBJETS.update({
-    'corniche': corniche, 'fronton-halle': fronton_halle, 'linteau-a': lambda d: linteau('linteau-a', d, 1), 'linteau-b': lambda d: linteau('linteau-b', d, 2), 'jambage': jambage,
+    'corniche': corniche, 'fronton-halle': fronton_halle, 'linteau-a': lambda d: linteau('linteau-a', d, 1), 'linteau-b': lambda d: linteau('linteau-b', d, 2), 'jambage': jambage, 'bout-brique': lambda d: bout('bout-brique', d, 'brique', 'brut'), 'bout-enduit': lambda d: bout('bout-enduit', d, 'enduit', 'peinture'),
+    'chevetre-bois': lambda d: chevetre('chevetre-bois', d, 'bois', 'brun'), 'chevetre-beton': lambda d: chevetre('chevetre-beton', d, 'beton', 'brut'),
     'pilier-arcade': lambda d: poteau_carre('pilier-arcade', 0.5, HAUT, d), 'pilier-pont': lambda d: poteau_carre('pilier-pont', 0.5, 3.68, d), 'poteau-toit': lambda d: poteau_carre('poteau-toit', 0.4, HAUT_ETAGE, d, False),
     'poutre': poutre, 'parapet-4': lambda d: parapet('parapet-4', 4, d), 'parapet-1': lambda d: parapet('parapet-1', 1, d), 'rambarde': rambarde,
     'escalier-A': lambda d: escalier('escalier-A', 18, d, 'dalle'), 'escalier-B': lambda d: escalier('escalier-B', 8, d, 'dalle'),
@@ -607,7 +626,7 @@ def palier(d):
 def poutre_bois(d):
     """Quatre mètres de poutre maîtresse, 0,24 × 0,34, sous un toit : un tronc équarri."""
     o = Objet('poutre-bois', d, 0.6)
-    Rep(o, mat='bois', teinte='brun', usure=0.6).bloc(-2.03, 2.03, 0, 0.34, -0.12, 0.12, 0.03, 'frb', pas=1.4)      # ses bouts cassés entrent dans la poutre voisine
+    Rep(o, mat='bois', teinte='brun', usure=0.6).bloc(-2.03, 2.03, 0, 0.34, -0.12, 0.12, 0.03, 'frhb', pas=1.4)      # ses bouts cassés entrent dans la poutre voisine
     return o
 
 
@@ -681,9 +700,9 @@ FICHES = [
     fiche('Murs enduits', _m('mur-enduit'), "le marché couvert, l'auberge, les logements, le restaurant", 'avant, après', 'vu', "Une croûte de chaux sur la brique, une teinte par maison. Quarante ans de pluie l'ont fait tomber par plaques ; les volets sont restés clos."),
     fiche('Murs de la halle', _m('mur-halle') + ['fronton-halle'], 'la halle aux poissons', 'avant, après', 'supposé', "Dedans, de la faïence à hauteur de taille, pour laver à grande eau. Le cadre du fronton portait le nom de la halle : il attend un mot relu."),
     fiche('Étages', _m('etage-enduit') + _m('etage-brique') + ['corniche'], "le marché couvert, l'auberge, les logements", 'avant, pendant', 'décrit', "Des fenêtres à petits verres de couleur, comme dans les maisons aisées du quartier. Le souffle en a cassé plus de la moitié."),
-    fiche('Grandes baies', ['linteau-a', 'linteau-b', 'jambage'], 'toutes les entrées', 'avant, après', 'supposé', "Un encadrement de granit et une imposte de bois. Les planches de fermeture ont brûlé dans les fourneaux le premier hiver."),
+    fiche('Grandes baies', ['linteau-a', 'linteau-b', 'jambage', 'bout-brique', 'bout-enduit'], 'toutes les entrées', 'avant, après', 'supposé', "Un encadrement de granit et une imposte de bois. Les planches de fermeture ont brûlé dans les fourneaux le premier hiver."),
     fiche('Escalier du marché', ['escalier-A', 'pile-a1', 'pile-a2'], 'le marché couvert', 'avant', 'supposé', "Une volée de béton et de granit, sur des piles de brique. Les marches sont creusées au milieu ; dessous, un vendeur avait sa natte."),
-    fiche('Escaliers des maisons', ['escalier-C', 'escalier-B', 'escalier-D', 'palier-B', 'pile-c'], "les logements, la terrasse, l'entrepôt", 'avant, pendant', 'supposé', "Bois chez les familles, granit pour la terrasse, béton et tube de fer à l'entrepôt. Une lisse a cédé, un sonneur l'a refaite au bambou."),
+    fiche('Escaliers des maisons', ['escalier-C', 'escalier-B', 'escalier-D', 'palier-B', 'pile-c', 'chevetre-bois', 'chevetre-beton'], "les logements, la terrasse, l'entrepôt", 'avant, pendant', 'supposé', "Bois chez les familles, granit pour la terrasse, béton et tube de fer à l'entrepôt. Une lisse a cédé, un sonneur l'a refaite au bambou."),
     fiche('Ponts et garde-corps', ['rambarde', 'pilier-pont', 'poutre'], 'les rues, entre les étages', 'avant, pendant', 'supposé', "Le chemin des porteurs, au-dessus des charrettes. Des dés de granit, des lisses de bois ; les plus abîmées ont été refaites au bambou."),
     fiche('Planche des logements', ['planche-logis'], 'les logements, vers la mezzanine', 'après', 'supposé', "Deux madriers liés à la corde, jetés d'une fenêtre à l'autre par les familles restées : elles ne voulaient plus descendre dans la rue."),
     fiche('Parapets', ['parapet-4', 'parapet-1', 'pilier-arcade', 'poteau-toit'], 'la mezzanine, les terrasses', 'avant, pendant', 'supposé', "Des claustras de terre vernissée, pour l'air ; un couronnement de granit dont les pierres ont glissé."),
