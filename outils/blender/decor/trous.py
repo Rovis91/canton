@@ -27,7 +27,7 @@ def _mur_perce(nom, d, style, L, h, bord, dehors=None):
         b.place(0, 0, -E2, ton=0.36).mur(L, HAUT, E2, plein(bord), u0=-L / 2, cu=0.125, cy=HAUT / n, gigue=0.03, dos=dos)
     else:
         b.mur(L, HAUT, MUR, plein(bord), u0=-L / 2, cu=0.125, cy=HAUT / n, gigue=0.03, dos=dos, tranche=('enduit', 'ivoire'))
-    if style != 'brique':                                    # l'enduit a lâché autour du trou : la brique se voit, c'est ce qui le signale de loin
+    if style != 'brique':                                    # l'enduit a lâché autour du trou : la brique se voit, c'est ce qui signale de loin un mur tombé
         p = b.avec(mat='enduit', teinte='peinture', usure=0.55).place(0, 0, 0.03)
         p.mur(L, HAUT, 0.03, lambda u, y: 0 if y < (dehors or bord)(u) + 0.25 + 0.55 * onde(u * 1.6 + 5, 2, len(nom)) else 1, u0=-L / 2, cu=0.125, cy=HAUT / n, gigue=0.05,
               tranche=('enduit', 'ciment'), dos=dict(mat='brique', teinte='brut'))
@@ -47,7 +47,7 @@ def contrebande(nom, d, style):
     """Les briques retirées une à une, rangées à côté ; la planche et la corbeille qui cachaient, poussées."""
     L, h = CONTREBANDE
     o, b = _mur_perce(nom, d, style, L, h, lambda u: h + 0.04 + 0.12 * bruit(nom, 'b', round(u / 0.125)))
-    # au-dessus, la chaux dont on recollait les briques après chaque passage : sa tache pâle montre le trou de loin, même dans une salle sombre
+    # au-dessus, la chaux mise à nu quand on a ôté les briques : sa tache pâle montre le trou de loin, même dans une salle sombre
     for i, (ch, pts, uvs, mat, teinte, souples, cols) in enumerate(o.tris):
         x, y = (sum(p[k] for p in pts) / 3 for k in (0, 1))
         if mat in ('brique', 'enduit') and h < y < h + 0.42 + 0.16 * onde(x * 3, 1, 7):
