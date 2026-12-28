@@ -1,7 +1,7 @@
 // Les grenades dans la partie (ticket #67) : la réserve, le geste, l'explosion et le panier. Leur vol est essayé dans src/grenade/.
 import { expect, test } from 'vitest'
-import { GRENADE } from '../grenade/grenade.ts'
-import { ARTICLES, GRENADES } from './achats.ts'
+import { FEU, GRENADE } from '../grenade/grenade.ts'
+import { ARTICLES, COCKTAILS, GRENADES } from './achats.ts'
 import type { Decor } from './decor.ts'
 import { DIFFICULTES } from './difficulte.ts'
 import { COMMANDES_NEUTRES, creerPartie, type Commandes, type Evenement, type Partie } from './partie.ts'
@@ -180,4 +180,76 @@ test('un bidon entier arrête la grenade ; explosé, il la laisse passer', async
   const decor: Decor = { ...PLACE, bidons: { fut: { centre: [0.25, 0.45, -5.5], taille: [0.6, 0.9, 0.6] } } }
   expect(await lancerDevant({ decor }, undefined, -0.3)).toBeGreaterThan(-6)
   expect(await lancerDevant({ decor }, (partie) => (partie.etat.bidons[0]!.etat = 'explose'), -0.3)).toBeLessThan(-10)
+})
+
+test('un cocktail laisse un feu qui brûle qui s’y tient, allume un bidon, laisse les pièces, puis s’éteint', async () => {
+  const goule = { type: 'goule' as const, x: 0.25, z: -8 }
+  const partie = await creerPartie({ decor: PLACE, difficulte: DOUCE, ennemis: [goule] })
+  const { solidite } = partie.etat.emplacements[0]!
+  // Un lancer court, dans ses pieds.
+  const lance = jouer(partie, 1, { cocktail: true, tangage: -0.5 })
+  expect(partie.etat.reserveDeCocktails).toBe(COCKTAILS.depart - 1)
+  for (let n = 0; n < enPas(3) && !partie.etat.feux.length; n++) lance.push(...jouer(partie, 1, { tangage: -0.5 }))
+  expect(lance.filter((e) => e.type === 'cocktail').map((e) => e.etape)).toEqual(['allume', 'lance', 'brise'])
+  const [feu] = partie.etat.feux
+  expect(feu).toMatchObject({ rayon: FEU.rayon, pieds: expect.closeTo(0, 2) })
+  const brise = lance.at(-1)!.pas
+  const suite = jouer(partie, enPas(FEU.duree) + 2)
+  // La goule vient au joueur à travers les flammes.
+  const mort = suite.find((e) => e.type === 'mort')
+  expect(mort).toMatchObject({ cause: 'feu', zone: null })
+  expect(des(suite, 'allumage')).toEqual([]) // celui du décor est loin
+  expect(partie.etat.feux).toEqual([])
+  expect(suite.filter((e) => e.type === 'cocktail')).toEqual([])
+  expect(mort!.pas - brise).toBeGreaterThanOrEqual(enPas(FEU.tic))
+  expect(partie.etat.emplacements[0]!.solidite).toBe(solidite)
+  partie.liberer()
+  const auBidon = await creerPartie({ decor: { ...PLACE, bidons: { fut: { centre: [1.5, 0.45, -3.5], taille: [0.6, 0.9, 0.6] } } }, ennemis: [] })
+  expect(des([...jouer(auBidon, 1, { cocktail: true, tangage: -0.5 }), ...jouer(auBidon, enPas(4), { tangage: -0.5 })], 'allumage')).toHaveLength(1)
+  auBidon.liberer()
+})
+
+test('le feu brûle aussi le joueur, moins, par à-coups et pas avant le premier ; une barricade debout l’en protège', async () => {
+  for (const abri of [false, true]) {
+    const partie = await creerPartie({ decor: PLACE, difficulte: B, ennemis: [], kitsMur: 1 })
+    // À deux pas de lui.
+    jouer(partie, 1, { cocktail: true, tangage: -0.7 })
+    for (let n = 0; n < enPas(3) && !partie.etat.feux.length; n++) jouer(partie, 1, { tangage: -0.7 })
+    const [feu] = partie.etat.feux
+    const loin = Math.hypot(feu!.x, feu!.z)
+    expect(loin).toBeLessThan(FEU.rayon)
+    if (abri) {
+      jouer(partie, 1, { apercu: { lacet: 0, sorte: 'mur', ou: { x: 0, z: feu!.z / 2 } }, poser: true })
+      if (!partie.etat.emplacements.some((e) => e.sorte === 'mur')) throw new Error(`mur refusé : ${partie.etat.apercu?.refus}, feu à ${loin} m`)
+    }
+    const depart = partie.etat.pas
+    const brulures = jouer(partie, enPas(FEU.tic) * 3 + 1).filter((e) => e.type === 'brulure')
+    if (abri) expect([brulures, partie.etat.vie]).toEqual([[], partie.etat.vieMax])
+    else {
+      expect(brulures.length).toBe(3)
+      expect(brulures[0]!.pas - depart).toBeGreaterThanOrEqual(enPas(FEU.tic) - 1)
+      expect(brulures[0]!.degats).toBe(Math.round(FEU.degats * FEU.auLanceur))
+      expect(partie.etat.vie).toBe(partie.etat.vieMax - 3 * brulures[0]!.degats)
+      expect(partie.etat.journal.vagues[0]!.degats.every((d) => d.signal >= enPas(FEU.tic))).toBe(true)
+    }
+    partie.liberer()
+  }
+})
+
+test('une pièce posée sur le feu l’éteint', async () => {
+  const partie = await creerPartie({ decor: PLACE, difficulte: B, ennemis: [], kitsMur: 1 })
+  jouer(partie, 1, { cocktail: true, tangage: -0.5 })
+  for (let n = 0; n < enPas(3) && !partie.etat.feux.length; n++) jouer(partie, 1, { tangage: -0.5 })
+  const { x, z } = partie.etat.feux[0]!
+  jouer(partie, enPas(FEU.tic) * 2)
+  expect(partie.etat.feux).toHaveLength(1)
+  jouer(partie, 1, { apercu: { lacet: 0, sorte: 'mur', ou: { x, z } }, poser: true })
+  jouer(partie, enPas(FEU.tic) * 2)
+  expect([partie.etat.emplacements.filter((e) => e.sorte === 'mur').length, partie.etat.feux.length]).toEqual([1, 0])
+  partie.liberer()
+})
+
+test('les cocktails se commandent au panier, par deux, sans dépasser ce qu’on peut porter', () => {
+  expect(ARTICLES.panier).toContain('cocktails')
+  expect(COCKTAILS.auPlus % COCKTAILS.lot).toBe(0)
 })

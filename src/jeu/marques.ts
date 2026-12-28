@@ -23,12 +23,12 @@ export function cote(lacet: number, joueur: Lieu, point: Lieu) {
 export function creerMarques(racine: HTMLElement) {
   let recus: (Lieu & { pas: number })[] = []
   return {
-    /** Un pas de la partie vient d'être joué : ses coups et ses explosions qui blessent. `avant` : les ennemis d'avant ce pas, l'auteur d'un coup a pu y mourir. */
+    /** Un pas de la partie vient d'être joué : ses coups, ses explosions et ses feux qui blessent. `avant` : les ennemis d'avant ce pas, l'auteur d'un coup a pu y mourir. */
     pas({ evenements, pas }: Pick<Etat, 'evenements' | 'pas'>, avant: Etat['ennemis']) {
       // Une nouvelle partie repart du pas 0 : les coups de l'ancienne s'en vont.
       recus = recus.filter((r) => r.pas < pas && pas - r.pas < DUREE)
       for (const e of evenements) {
-        const de = e.type === 'coup' ? avant.find(({ id }) => id === e.ennemi) : e.type === 'explosion' && e.degats > 0 ? { x: e.point[0], z: e.point[2] } : undefined
+        const de = e.type === 'coup' ? avant.find(({ id }) => id === e.ennemi) : (e.type === 'explosion' || e.type === 'brulure') && e.degats > 0 ? { x: e.point[0], z: e.point[2] } : undefined
         if (de) recus.push({ x: de.x, z: de.z, pas })
       }
     },

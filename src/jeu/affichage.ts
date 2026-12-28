@@ -8,6 +8,7 @@ import type { NomArme } from '../partie/arme.ts'
 import { FILET } from '../partie/filet.ts'
 import { PAS } from '../partie/pas.ts'
 import { type Etat } from '../partie/partie.ts'
+import { COCKTAIL } from '../grenade/grenade.ts'
 import { TAILLES, type SorteDeKit } from '../partie/pose.ts'
 import { AXE } from '../partie/tourelle.ts'
 import { nomCarte } from './mesure.ts'
@@ -313,6 +314,13 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   const formeBarbele = new THREE.BoxGeometry(...TAILLES.barbele, 6, 2, 2)
   const matiereBarbele = new THREE.MeshBasicMaterial({ color: 0x4a3a30, wireframe: true })
   const barbeles: THREE.Mesh[] = []
+  // Le secours des cocktails et de leurs feux : une bouteille brune, un cône de flamme qui tremble.
+  const cocktails: THREE.Mesh[] = []
+  const formeCocktail = new THREE.CylinderGeometry(0.02, COCKTAIL.rayon, COCKTAIL.longueur, 8)
+  const matiereCocktail = new THREE.MeshStandardMaterial({ color: 0x5a3a18, roughness: 0.3 })
+  const feux: THREE.Mesh[] = []
+  const formeFeu = new THREE.ConeGeometry(1, 1, 20, 1, true).translate(0, 0.5, 0)
+  const matiereFeu = new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide })
   const matiereGrenade = new THREE.MeshStandardMaterial({ color: 0x4a4436 })
   // Le secours des caisses scellées : une boîte brune, noire une fois ouverte.
   const formeCaisse = new THREE.BoxGeometry()
@@ -559,6 +567,22 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
         if (!grenade) continue
         mobile.position.set(...grenade.position)
         mobile.quaternion.set(...grenade.rotation)
+      }
+      for (let i = 0; !remplacees.has('cocktails') && i < Math.max(cocktails.length, etat.cocktails.length); i++) {
+        const mobile = (cocktails[i] ??= scene.add(new THREE.Mesh(formeCocktail, matiereCocktail)).children.at(-1) as THREE.Mesh)
+        const cocktail = etat.cocktails[i]
+        mobile.visible = cocktail !== undefined
+        if (!cocktail) continue
+        mobile.position.set(...cocktail.position)
+        mobile.quaternion.set(...cocktail.rotation)
+      }
+      for (let i = 0; !remplacees.has('feux') && i < Math.max(feux.length, etat.feux.length); i++) {
+        const mobile = (feux[i] ??= scene.add(new THREE.Mesh(formeFeu, matiereFeu)).children.at(-1) as THREE.Mesh)
+        const feu = etat.feux[i]
+        mobile.visible = feu !== undefined
+        if (!feu) continue
+        mobile.position.set(feu.x, feu.pieds, feu.z)
+        mobile.scale.set(feu.rayon, (0.6 + 0.9 * Math.min(1, feu.reste * 4)) * (1 + 0.12 * Math.sin(etat.pas * 0.7 + i)), feu.rayon)
       }
       const proportions = PROPORTIONS[etat.arme.portees[etat.arme.enMain]!.nom]
       arme.scale.set(...proportions)

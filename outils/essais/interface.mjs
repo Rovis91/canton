@@ -57,7 +57,7 @@ try {
     if (result.exceptionDetails) throw Error(`${expression} : ${result.exceptionDetails.exception?.description}`)
     return result.result.value
   }
-  const TOUCHES = { Enter: ['\r', 13], Space: [' ', 32], ArrowUp: ['ArrowUp', 38], ArrowDown: ['ArrowDown', 40], KeyE: ['e', 69], KeyB: ['b', 66], KeyF: ['f', 70], KeyX: ['x', 88], Escape: ['Escape', 27] }
+  const TOUCHES = { Enter: ['\r', 13], Space: [' ', 32], ArrowUp: ['ArrowUp', 38], ArrowDown: ['ArrowDown', 40], KeyE: ['e', 69], KeyB: ['b', 66], KeyF: ['f', 70], KeyX: ['x', 88], KeyH: ['h', 72], Escape: ['Escape', 27] }
   const cle = (type, code, autoRepeat = false) => cmd('Input.dispatchKeyEvent', { type, code, key: TOUCHES[code][0], windowsVirtualKeyCode: TOUCHES[code][1], autoRepeat, ...(type === 'keyDown' && TOUCHES[code][0].length === 1 ? { text: TOUCHES[code][0] } : {}) })
   const touche = async (code) => { await cle('keyDown', code); await cle('keyUp', code); await attendre(90) }
   const souris = (type, quoi) => dire(`document.dispatchEvent(new MouseEvent('${type}', { bubbles: true, ${quoi} }))`)
@@ -190,6 +190,13 @@ try {
   await attendre(200)
   assert.deepEqual(await dire(coin), arme, 'l’arme ne revient pas')
 
+  // H lance un cocktail : son feu se voit au sol.
+  await touche('KeyH')
+  await jusqua('canton.etat.feux.length === 1', 'le feu du cocktail')
+  assert.equal(await dire('canton.etat.reserveDeCocktails'), 1)
+  await attendre(300)
+  await photo('feu')
+
   await dire('canton.etat.argent = 6000')
   await touche('KeyE')
   // Espace tenue en ouvrant le papier ne paie pas, Entrée non plus, ni le clic de molette ; un appui sur Espace, si.
@@ -251,7 +258,7 @@ try {
   assert.ok(lignes >= 10 && bas <= 682, `ticket trop long : ${bas} pour 682, ${lignes} lignes`)
   // Les quatre sections et tous les articles se voient d'un coup, sans défiler ; aucune ligne ne déborde sur sa voisine.
   const papier = await dire(`(() => { const l = document.querySelector('.liste'), o = l.querySelector('ol'); return { sections: [...l.querySelectorAll('.section b')].map((b) => b.textContent), articles: l.querySelectorAll('li:not(.section)').length, trop: Math.max(0, o.offsetHeight - l.clientHeight), larges: [...l.querySelectorAll('strong')].filter((s) => s.scrollWidth > s.clientWidth).map((s) => s.textContent) } })()`)
-  assert.deepEqual(papier, { sections: ['Armes', 'Soins', 'Atouts', 'À construire'], articles: 14, trop: 0, larges: [] })
+  assert.deepEqual(papier, { sections: ['Armes', 'Soins', 'Atouts', 'À construire'], articles: 15, trop: 0, larges: [] })
   // Le trait qui entoure suit la ligne choisie, ici la dernière.
   await attendre(300)
   const ecart = await dire(`(() => { const [a, b] = ['.tour', '.liste .ici'].map((s) => document.querySelector(s).getBoundingClientRect()); return Math.abs(a.top + a.height / 2 - b.top - b.height / 2) })()`)

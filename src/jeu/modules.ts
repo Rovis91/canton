@@ -20,7 +20,7 @@ import type { Vue } from './touches.ts'
  * - `filets` : ceux des pêcheurs, en l'air (`etat.filets`) ;
  * - `mailloche` : ce qu'on tient pendant un coup au corps à corps (événement `corpsACorps`).
  */
-export const PARTS = ['blocs', 'lumiere', 'cassables', 'barricades', 'tourelles', 'mines', 'barbeles', 'caisses', 'bidons', 'boites', 'marques', 'arme', 'ennemis', 'gong', 'grenades', 'filets', 'mailloche'] as const
+export const PARTS = ['blocs', 'lumiere', 'cassables', 'barricades', 'tourelles', 'mines', 'barbeles', 'caisses', 'bidons', 'boites', 'marques', 'arme', 'ennemis', 'gong', 'grenades', 'cocktails', 'feux', 'filets', 'mailloche'] as const
 export type Part = (typeof PARTS)[number]
 
 /** Ce que le jeu prête à chaque module, une fois, au chargement. La caméra est dans la scène : une arme peut s'y accrocher. */

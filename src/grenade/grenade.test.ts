@@ -18,7 +18,7 @@ const centreDeGravite = ({ position: [x, y, z], rotation: [a, b, c, w] }: EtatGr
 function lancer(grenades: Grenades, plus: Partial<PasDesGrenades> = {}) {
   const suite: { evenements: EvenementGrenade[]; position?: Triplet; centre?: Triplet }[] = []
   for (let pas = 0; pas < enPas(GRENADE.delai) + 5; pas++) {
-    const evenements = grenades.avancer({ ...PAS_NEUTRE, ...plus, lancer: pas === 0 })
+    const evenements = grenades.avancer({ ...PAS_NEUTRE, ...plus, lancer: pas === 0 }) as EvenementGrenade[]
     const [g] = grenades.etat()
     suite.push({ evenements, position: g?.position, centre: g && centreDeGravite(g) })
     if (evenements.some((e) => e.type === 'explosion' || e.type === 'plouf')) break
@@ -168,4 +168,29 @@ test('G5 : mêmes demandes, même vol, au bit près', async () => {
   expect(lancer(a, { ennemis, tangage: 0.2 }).places).toEqual(lancer(b, { ennemis, tangage: 0.2 }).places)
   a.liberer()
   b.liberer()
+})
+
+test('un cocktail part du même geste, se brise au premier choc et dit où est le sol ; une goule l’arrête, l’eau l’éteint', async () => {
+  const briser = async (decor: Decor, plus: Partial<PasDesGrenades> = {}) => {
+    const grenades = await creerGrenades(decor)
+    const tous: ReturnType<Grenades['avancer']> = []
+    for (let pas = 0; pas < enPas(6) && !tous.some((e) => e.type === 'plouf' || (e.type === 'cocktail' && e.etape === 'brise')); pas++) {
+      tous.push(...grenades.avancer({ ...PAS_NEUTRE, ...plus, cocktail: pas === 0 }))
+      expect(grenades.etat()).toEqual([]) // ce n'est pas une grenade
+    }
+    expect(grenades.etat('cocktail')).toEqual([])
+    grenades.liberer()
+    return tous
+  }
+  const [allume, lance, brise, ...reste] = await briser(terrain())
+  expect([allume, lance]).toMatchObject([{ type: 'cocktail', etape: 'allume', cocktail: 0 }, { type: 'cocktail', etape: 'lance', cocktail: 0 }])
+  expect([brise, reste]).toMatchObject([{ type: 'cocktail', etape: 'brise', cocktail: 0, sol: expect.closeTo(0, 2) }, []])
+  // Contre un mur, le feu prend à son pied, du côté du lanceur.
+  expect((await briser(terrain([mur([0, 2, -6], [10, 4, 0.2])]))).at(-1)).toMatchObject({ point: [expect.any(Number), expect.toSatisfy((y: number) => y > 0.5), expect.closeTo(-5.8, 0)], sol: expect.closeTo(0, 2) })
+  expect((await briser(terrain(), { tangage: -0.1, ennemis: [{ id: 3, type: 'goule', x: 0.25, z: -6, pieds: 0 }] })).at(-1)).toMatchObject({ etape: 'brise', point: [expect.any(Number), expect.any(Number), expect.toSatisfy((z: number) => z > -6)] })
+  // Sous un plafond, il prend au sol, ni dans la dalle ni à l'étage, même quand la bouteille la touche à plat.
+  const etage = terrain([mur([0, 4.34, 0], [80, 0.32, 80])])
+  for (let tangage = 0.2; tangage < 0.8; tangage += 0.05) expect((await briser(etage, { tangage })).at(-1)).toMatchObject({ etape: 'brise', sol: expect.closeTo(0, 2) })
+  const canal: Decor = { paves: [mur([0, -0.5, 0], [80, 1, 4])], dessin: [mur([0, -0.5, 0], [80, 1, 4]), { type: 'eau', centre: [0, -1.5, -20], taille: [80, 1, 36] }], depart: { x: 0, z: 0 } }
+  expect((await briser(canal)).at(-1)).toMatchObject({ type: 'plouf' })
 })

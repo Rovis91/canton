@@ -331,7 +331,7 @@ addEventListener('keydown', (e) => {
   // Espace tenue depuis l'ouverture : elle ne compte qu'au prochain appui, sinon passer la descente ferait sauter.
   if (e.code === 'Space' && e.repeat && !tenues.has(e.code)) return e.preventDefault()
   tenues.add(e.code)
-  // Tenue, la touche se répète : un appui, une grenade.
+  // Tenue, la touche se répète : un appui, une grenade ou un cocktail.
   if (!e.repeat) frappees.add(e.code)
   // Une touche chiffre compte une fois par appui : elle change d'arme au pas suivant.
   if (!e.repeat) chiffre = CHIFFRES[e.code] ?? chiffre
@@ -509,6 +509,7 @@ function image(instant: number) {
     for (let n = 0; n < pas && !partie.etat.finie; n++) {
       avant = { joueur: partie.etat.joueur, ennemis: partie.etat.ennemis }
       const lancer = frappees.has('KeyG')
+      const cocktail = frappees.has('KeyH')
       // B la sort et la range, un clic droit aussi ; la commande la range.
       if (frappees.has('KeyB')) {
         const sorte = enPose?.deplace ? null : kitSuivant(enPose?.sorte ?? null, portes())
@@ -537,7 +538,7 @@ function image(instant: number) {
           ? robotJoueur.commandes(partie.etat)
           : ihm.ouverte
             ? { ...COMMANDES_NEUTRES, ...vue, ...ihm.demande() }
-            : { ...COMMANDES_NEUTRES, ...commandesClavier(frappees.size ? new Set([...tenues, ...frappees]) : tenues), ...souris, ...vue, lancer, apercu: enPose && { lacet: lacetDePose(vue.lacet, enPose.crans), sorte: enPose.sorte, deplace: enPose.deplace }, poser, tir: souris.tir || clicEnAttente, acheter, prendre: prendre ?? (molette ? rangDeMolette(partie.etat.arme.enMain, partie.etat.arme.portees.length, molette) : null) }
+            : { ...COMMANDES_NEUTRES, ...commandesClavier(frappees.size ? new Set([...tenues, ...frappees]) : tenues), ...souris, ...vue, lancer, cocktail, apercu: enPose && { lacet: lacetDePose(vue.lacet, enPose.crans), sorte: enPose.sorte, deplace: enPose.deplace }, poser, tir: souris.tir || clicEnAttente, acheter, prendre: prendre ?? (molette ? rangDeMolette(partie.etat.arme.enMain, partie.etat.arme.portees.length, molette) : null) }
       clicEnAttente = false
       frappees.clear()
       molette = 0
@@ -574,6 +575,7 @@ function image(instant: number) {
         const cassable = (evenement.type === 'frappe' || evenement.type === 'chute') && decor.cassables?.[evenement.emplacement]
         if (evenement.type === 'frappe') message = { texte: cassable ? `Attaqué : ${emplacementALEcran(evenement.emplacement)}` : `${piece.Nom} attaqué${piece.e}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'chute') message = { texte: cassable ? `Cassé : ${emplacementALEcran(evenement.emplacement)}` : `${piece.Nom} détruit${piece.e}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'brulure') message = { texte: `Le feu te brûle : −${evenement.degats}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'explosion') {
           affichage.souffler(evenement.point, evenement.rayon)
           const quoi = evenement.bidon ? 'Bidon explosé' : evenement.mine ? 'Mine' : 'Grenade'

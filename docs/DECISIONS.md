@@ -65,6 +65,7 @@ Les choix encore valables, par sujet, avec leur raison. Une décision remplacée
 | 2026-12-27 | Tous les ennemis sautent d'un étage, garde-corps compris, quand c'est plus court que l'escalier ; ils ne remontent que par l'escalier, sauf l'échafaudeur | « Ajouter le fait que les ennemis puissent sauter des étages plutôt que redescendre par les escaliers » |
 | 2026-12-28 | Des barbelés à poser, au panier avec les autres kits : ils freinent les ennemis | « ajoute des barbelés qui peuvent être posés et qui ralentissent les ennemis. Comme ceux qu'il y a dans le port, mais posables » |
 | 2026-12-28 | Les ennemis se partagent les accès du joueur au lieu de tous prendre le plus court, et les échafaudeurs montent par la brèche du mur nord de l'auberge | « éviter que tous les ennemis arrivent par le même endroit » ; « les grimpeurs devraient pouvoir arriver par derrière sur ce mur qui manque » |
+| 2026-12-28 | Un cocktail molotov, au panier : lancé à la main, il laisse un feu au sol | « Rajoute un cocktail molotov » |
 
 ## La carte
 
@@ -212,6 +213,7 @@ Tout est réversible. Une ligne sort quand il l'accepte (elle passe plus haut) o
 | Échos | Taille et matière de chaque zone d'après le plan | `src/son/zones.ts` |
 | Interface | Écran de fin ; « E : écrire ta commande » ; atouts en sceaux, kits en planches ; volume de départ. Disparus avec l'ancienne page : le nom de l'arme, la liste des armes portées, la commande en route pendant la vague | `src/interface/`, `src/jeu/main.ts` |
 | Grenades | Deux au départ, quatre au plus ; délai et portée ; elle se perd dans l'eau et ne heurte pas le joueur ; les robots n'en lancent pas | `src/grenade/grenade.ts`, `GRENADE` ; `src/partie/achats.ts`, `GRENADES` |
+| Cocktail molotov | Deux au départ, quatre au plus, touche H ; rayon, durée et brûlures du feu ; il épargne barricades, murs, tourelles et cassables, mais une pièce posée dessus l'éteint ; perdu dans l'eau ; les robots n'en lancent pas | `src/grenade/grenade.ts`, `COCKTAIL` et `FEU` ; `src/partie/achats.ts` |
 | Sang | Rouge sombre, au trait de graveur, le même pour tous les ennemis ; une giclée par ennemi et par tir, non par plomb ; la tache va au mur derrière l'ennemi, sinon au sol, et s'efface vite ; un nombre borné, les plus vieilles réemployées ; ni sur les pentes, ni sur les façades à galerie du pourtour, ni sur ce que le joueur a posé | `src/objets/effets.ts`, `saigner` ; `src/objets/traces.ts` |
 | Explosions | Un seul effet pour tout ce qui souffle (bidon, grenade, mine), à la mesure de son rayon : éclair bref, feu, colonne de fumée, débris, poussière au ras du sol ; la brûlure au sol reste une minute, un nombre borné, à part des taches de sang | `src/objets/effets.ts`, `explosion` ; `src/objets/traces.ts` |
 | Feu du cocktail | Les langues poussent sur toute la zone qui brûle et nulle part ailleurs : ce qu'on voit est ce qui blesse ; rien dans le vide ni derrière un mur ; il faiblit avant de s'éteindre et laisse sa brûlure ; ses bruits sont montés dans ceux du jeu, sans écoute | `src/objets/feux.ts` ; `src/objets/effets.ts`, `briser`, `bruler` ; `src/son/banque.ts`, `cocktail-brise`, `fond-feu` |
