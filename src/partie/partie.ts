@@ -4,7 +4,7 @@ import { ARTICLES, ATOUTS, COCKTAILS, GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMM
 import { BARBELE, MINE, TAILLES, seDresse, viserLaPose, type Apercu, type DemandeDePose, type SorteDePiece } from './pose.ts'
 import { atteintVolume, creerCorpsACorps } from './corpsACorps.ts'
 import { creerConstruction } from './construction.ts'
-import { MEME_NIVEAU, STAND_DE_TIR, auPlusPres, distanceAuRayon, distanceAuVolume, horsDuDecor, seRecouvrent, type Decor, type SorteDeCassable, type Volume } from './decor.ts'
+import { type Materiau, type Scelle, MEME_NIVEAU, STAND_DE_TIR, auPlusPres, distanceAuRayon, distanceAuVolume, horsDuDecor, seRecouvrent, type Decor, type SorteDeCassable, type Volume } from './decor.ts'
 import { BOSS, type Plaque } from './boss.ts'
 import { creerCaisses, garnir, type Caisse, type Contenu } from './caisses.ts'
 import { ARMES, BALLES_BOITE, PART_BOITE, creerArme, type EtatArme, type NomArme } from './arme.ts'
@@ -227,6 +227,10 @@ export interface Etat {
   caisses: Caisse[]
   /** Celle qui est à portée de main, son nom ; null : aucune. */
   caisseDevant: string | null
+  /** Les matériaux au sol (#103) : `nom` est celui de leur place (`Decor.materiaux`). */
+  materiaux: { nom: string; sorte: Materiau; x: number; z: number; pieds: number }[]
+  /** Les accès scellés du décor, dans son ordre : fermés, puis ouverts pour toute la partie. `force` : où en est celui qui l'ouvre, de 0 à 1. */
+  scelles: (Pick<Scelle, 'sorte' | 'volume'> & { nom: string; ouvert: boolean; force: number })[]
   /** Les bidons du décor : posé, allumé pendant son signal, explosé (il ne revient pas). */
   bidons: { nom: string; x: number; z: number; pieds: number; etat: 'pose' | 'allume' | 'explose' }[]
   /**
@@ -412,6 +416,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     bidons: bidons.map(([nom, { centre, taille }]) => ({ nom, x: centre[0], z: centre[2], pieds: centre[1] - taille[1] / 2, etat: 'pose' })),
     caisses: caisses.etat,
     caisseDevant: null,
+    materiaux: [],
+    scelles: Object.entries(decor.scelles ?? {}).map(([nom, { sorte, volume }]) => ({ nom, sorte, volume, ouvert: false, force: 0 })),
     invite: null,
     apercu: null,
     demontage: null,

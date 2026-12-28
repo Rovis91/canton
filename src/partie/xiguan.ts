@@ -15,7 +15,7 @@
 // que soit sa hauteur ; les bords d'étage restent ceux du plan. À revoir si les mesures de la carte (C11, C37) trouvent une sortie.
 import planDuPorteur from '../../docs/carte/Xiguan.json' with { type: 'json' }
 import objetsDuDecor from '../../outils/blender/decor/emplacements.json' with { type: 'json' }
-import { GRILLE, type Boite, type Decor, type Endroit, type Lieu, type Nature, type Pave, type SorteDeCassable, type Surface, type TypePave, type Volume } from './decor.ts'
+import { GRILLE, type Boite, type Decor, type Endroit, type Lieu, type Nature, type Pave, type Scelle, type SorteDeCassable, type Surface, type TypePave, type Volume } from './decor.ts'
 import { RAYON_LARGE } from './navigation.ts'
 
 export type Plan = typeof planDuPorteur
@@ -461,6 +461,44 @@ const BIDONS: Record<string, [number, number]> = {
   bidonDeLaRue: [79.6, 66],
 }
 
+/**
+ * Les places des matériaux (#103), deux par secteur, sur tout le quartier et ses deux niveaux, le restaurant excepté : c'est là qu'on les apporte.
+ * Leur milieu [x, z, niveau du sol].
+ */
+const MATERIAUX: Record<string, [number, number, number][]> = {
+  quaiOuest: [[22.5, 18, 0], [40.5, 3.5, 0]],
+  quaiEst: [[97.5, 12.5, 0], [110.5, 4, 0]],
+  entrepot: [[53.5, 20.5, 0], [74, 30, 0]],
+  toitTerrasse: [[48.5, 30, ETAGE], [66, 20.5, ETAGE]],
+  ateliers: [[8.5, 39.5, 0], [28.5, 24, 0]],
+  logements: [[18.5, 43.5, 0], [28.5, 54, 0]],
+  logementsHauts: [[8, 48.5, ETAGE], [28, 49, ETAGE]],
+  cour: [[12.5, 84, 0], [29.5, 70.5, 0]],
+  placeOuest: [[36.5, 105, 0], [44, 90, 0]],
+  placeEst: [[74, 101.5, 0], [92.5, 98, 0]],
+  marche: [[44, 70.5, 0], [75.5, 46, 0]],
+  mezzanine: [[43, 52.5, ETAGE], [74.5, 70.5, ETAGE]],
+  halleAuxPoissons: [[98.5, 37.5, 0], [110.5, 36.5, 0]],
+  auberge: [[106.5, 54, 0], [98, 62.5, 0]],
+  aubergeHaute: [[94.5, 50.5, ETAGE], [103.5, 63, ETAGE]],
+  rueDeLAuberge: [[87, 47.5, 0], [107, 79, 0]],
+}
+/** Les quatre accès scellés (#103), un par coin du quartier, loin des autres entrées : [x, z] au bord du sol pour une porte, au milieu pour une bouche. */
+const bouche = (x: number, z: number): Scelle => ({ sorte: 'egout', volume: { centre: [x, 0.03, z], taille: [1.6, 0.06, 1.6] }, entree: { x, z, pieds: 0 } })
+/** Une porte adossée au mur de pourtour ; ses neuf places d'apparition tiennent devant elle. */
+const porte = (x: number, z: number, lacet: number): Scelle => ({
+  sorte: 'porte',
+  volume: { centre: [x + 0.13 * Math.sin(lacet), 1.3, z + 0.13 * Math.cos(lacet)], taille: [2.2, 2.6, 0.25], lacet },
+  entree: { x: x + 2.6 * Math.sin(lacet), z: z + 2.6 * Math.cos(lacet), pieds: 0 },
+})
+const SCELLES: Record<string, Scelle> = {
+  egoutDuQuai: bouche(100, 7),
+  egoutDeLaRue: bouche(37.5, 29.5),
+  porteDeLaCour: porte(9, 81, Math.PI / 2),
+  // Au milieu de la maison-boutique que le décor y dessine.
+  porteDeLaPlace: porte(96, 103, -Math.PI / 2),
+}
+
 const carre = (x: number, z: number, niveau = 0): Surface => ({ x: [x - GRILLE / 2, x + GRILLE / 2], z: [z - GRILLE / 2, z + GRILLE / 2], niveau })
 
 const bati = decorDuPlan(retoucher(PLAN))
@@ -519,6 +557,10 @@ export const XIGUAN: Decor = {
     return { x: min[0]! + size[0]! / 2, z: min[2]! + size[2]! / 2, axe: enX ? ('x' as const) : ('z' as const), epaisseur: size[enX ? 0 : 2]! }
   }),
   caisses: CAISSES,
+  materiaux: Object.fromEntries(Object.entries(MATERIAUX).flatMap(([secteur, places]) => places.map(([x, z, pieds], i) => [`${secteur}_${i + 1}`, { x, z, pieds, secteur }]))),
+  // Au fond du restaurant, dos au mur sud (porteur, 2026-12-28 : « parce qu'en fait personne n'y va jamais »).
+  atelier: { volume: { centre: [20.6, 0.475, 108.25], taille: [2.4, 0.95, 0.8], lacet: Math.PI }, carre: carre(20.6, 105.8) },
+  scelles: SCELLES,
   // La commande au panier remplace l'armurerie et l'infirmerie (porteur, 2026-12-25, cahier § 4) : son carré est au pied
   // de la grue, le joueur y commence.
   pointsDAchat: { panier: carre(62, 8) },
