@@ -125,7 +125,8 @@ interface Grappin { etape: 'vol' | 'tient'; bout: Triplet }
 /** Le joueur mort pendant qu'il le tient, la partie s'arrête sans le dire : il lâche. */
 const grappinDe = (etat: Etat) => (etat.finie ? null : ((etat as { grappin?: Grappin | null }).grappin ?? null))
 const [BALANCE_GRAPPIN, VITESSE_GRAPPIN] = [1, 22]
-const FER: [number, number] = [Object.keys(style.textures.couches).indexOf('acier'), Object.keys(style.palette).indexOf('acier')]
+/** Rouillée : grise, elle se perdait sur le pavé. */
+const FER: [number, number] = [Object.keys(style.textures.couches).indexOf('rouille'), Object.keys(style.palette).indexOf('rouille')]
 /** Le crochet tourne au bout de tant de chaîne, à cet écart du corps (m) ; rompue, elle lui revient en tant de secondes. */
 const [TOURNOIE, ECARTE, REVIENT] = [0.7, 0.2, 0.4]
 /** Où porte le coup qu'une plaque du boss prend à sa place. */

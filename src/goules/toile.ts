@@ -107,11 +107,11 @@ export function creerCorde(etoffe: Etoffe, creux: [number, number], gros = 0.012
 }
 
 /** Un maillon de la chaîne du boss : d'un maillon au suivant, sa demi-largeur, son fil (m). Au-delà de tant de maillons, ils s'allongent. */
-const [CHAINON, LARGE, FIL, MAILLONS] = [0.18, 0.04, 0.012, 100]
+const [CHAINON, LARGE, FIL, MAILLONS] = [0.24, 0.065, 0.022, 80]
 /** Un maillon va d'un bout à l'autre par ses deux côtés : la part de sa longueur, et de quel côté. */
 const TOUR_DU_MAILLON = [[0, 0], [0.25, 1], [0.75, 1], [1, 0], [0.75, -1], [0.25, -1]] as const
 /** Le crochet : sa hampe, puis chacune de ses quatre pattes, le long de la chaîne et en travers (m). */
-const [HAMPE, PATTE] = [0.3, [[0.05, 0.08], [-0.03, 0.15], [-0.13, 0.16]] as const]
+const [HAMPE, PATTE] = [0.38, [[0.06, 0.11], [-0.03, 0.2], [-0.16, 0.22]] as const]
 
 /** La chaîne du boss et son crochet à quatre pattes. */
 export function creerChaine(etoffe: Etoffe, creux: [number, number]) {
