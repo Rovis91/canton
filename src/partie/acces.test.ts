@@ -103,19 +103,20 @@ test.for([
   expect(passages).toBeLessThan(6)
 })
 
-test('un seul échafaudeur, le joueur qui a couru de place en place puis s’installe dos à la brèche : il vient encore par derrière', async () => {
+test('un seul échafaudeur, le joueur qui a couru de place en place puis s’installe face à la fenêtre ouverte : il vient encore par la brèche, hors de son regard', async () => {
   const navigation = await creerNavigation(XIGUAN)
   const ennemis = creerEnnemis(navigation, () => null, XIGUAN.entrees!)
   ennemis.ajouter('echafaudeur', XIGUAN.entrees![0]!, 100)
   // Des places où il a le temps de choisir un accès : ses détours sont finis.
   for (const place of [{ x: 78, z: 80 }, { x: 30, z: 48 }, { x: 78, z: 80 }, { x: 60, z: 26 }, { x: 78, z: 80 }]) for (let n = 0; n < 210; n++) ennemis.avancer({ ...place, pieds: 4.5, lacet: 0 })
-  let derriere = false
+  // Face à l'ouest : la fenêtre ouverte est sous ses yeux, seule la brèche reste hors de son regard.
+  let breche = false
   for (let n = 0; n < 45 * 60; n++) {
-    ennemis.avancer({ ...PIECE_AUX_CAISSES, lacet: SUD })
+    ennemis.avancer({ ...PIECE_AUX_CAISSES, lacet: OUEST })
     const [{ passage, x, z }] = ennemis.etat() as [ReturnType<typeof ennemis.etat>[number]]
-    derriere ||= (passage === 'grimpe' && z < 45 && x > 90) || parLaFenetre(passage, x, z)
+    breche ||= passage === 'grimpe' && z < 45 && x > 90
   }
-  expect(derriere).toBe(true)
+  expect(breche).toBe(true)
   navigation.liberer()
 })
 
