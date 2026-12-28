@@ -10,7 +10,7 @@ import { chargerCommun } from '../objets/quartier.ts'
 import { BOSS, type Plaque } from '../partie/boss.ts'
 import { garnir } from '../partie/caisses.ts'
 import { distanceAuRayon, distanceAuVolume, type Pave, type Volume } from '../partie/decor.ts'
-import { PAS_SIGNAL, TYPES, type TypeEnnemi } from '../partie/ennemis.ts'
+import { PAS_SIGNAL, TYPES, type EtatEnnemi, type TypeEnnemi } from '../partie/ennemis.ts'
 import { FILET } from '../partie/filet.ts'
 import { GRAPPIN } from '../partie/grappin.ts'
 import { MAX_ENNEMIS } from '../partie/navigation.ts'
@@ -18,6 +18,7 @@ import { rampe, type Membre } from '../partie/membres.ts'
 import type { Etat, Evenement } from '../partie/partie.ts'
 import { PAS, enPas } from '../partie/pas.ts'
 import { HAUTEUR_JOUEUR } from '../partie/physique.ts'
+import { EVEIL, LEVER } from '../partie/revenants.ts'
 import { MESURES, type Zone } from '../partie/zones.ts'
 import { chargerLumiere } from '../style/images.ts'
 import style from '../style/style.json'
@@ -116,6 +117,8 @@ const REPERTOIRE = {
 } satisfies Record<TypeEnnemi, object>
 /** Une jambe en moins, tous rampent de même (rampe.ts), et n'ont plus que ces gestes-là. */
 const A_TERRE = { coups: [['rampe/signal', 'rampe/frappe']], touche: ['rampe/touche'] }
+/** Ce qui tressaille d'un mort qui va se relever. */
+const REMUE = ['bras_g', 'cou', 'jambe_d', 'avantbras_d', 'poitrine', 'jambe_g', 'avantbras_g', 'bras_d']
 /** Le temps (s) qu'il met à s'effondrer, et combien de morceaux, membres perdus et tas de boyaux, restent au sol. */
 const [EFFONDRE, MORCEAUX_AU_SOL] = [0.35, 20]
 
@@ -170,6 +173,11 @@ interface Couche {
   reste: number | null
 }
 
+/** Un os, dans les axes de celui qui le porte. */
+interface PoseDOs {
+  position: THREE.Vector3
+  rotation: THREE.Quaternion
+}
 /** Un corps de la réserve : une copie du squelette, qui prend tour à tour la forme de chaque ennemi. */
 interface Corps {
   racine: THREE.Object3D
@@ -189,6 +197,7 @@ interface Corps {
   regard: THREE.Object3D
   type: TypeEnnemi
   forme: Forme
+  apparence: Forme['apparences'][number]
   individu: Individu
   /** Le mouvement qu'il a tiré pour chaque geste, et la vitesse où ses pieds ne glissent pas dans ses deux allures (m/s). */
   choix: Record<string, string>
@@ -206,6 +215,10 @@ interface Corps {
   perdus: readonly Membre[]
   rampe: boolean
   effondre: number
+  /** Un revenant qui se relève : la pose où il gisait, celle de ses mouvements à la dernière image, et ce qui lui reste (s) pour passer de l'une à l'autre. */
+  leve: { de: PoseDOs[]; vers: PoseDOs[]; reste: number } | null
+  /** Ses os tels qu'il gît, une fois qu'il remue. */
+  gisant: PoseDOs[] | null
   /** Baissée dans un petit trou, ou à terre : ce qu'elle reprend en se relevant (`baisser`). */
   relevee: { choix: Corps['choix']; vitesses: Corps['vitesses'] } | null
   /** Un pêcheur, ou le boss à son grappin : son geste en cours, depuis combien de secondes, et sa cadence. */
@@ -426,7 +439,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
       racine, ombre, pres, loin, plaies, mixer: new THREE.AnimationMixer(racine), haut: couche('haut'), bas: couche('bas'), buste: racine.getObjectByName(BUSTE)!, regard: racine.getObjectByName(REGARD)!,
       os: new Map(bones.map((os) => [os.name, os])),
       repos: bones.map((os) => ({ os, rotation: os.quaternion.clone() })),
-      type: 'goule', forme, individu: individu(0), choix: {}, vitesses: { marche: 1, course: 1 }, tenue: { buste: new THREE.Quaternion(), tete: new THREE.Quaternion() },
+      type: 'goule', forme, apparence: forme.apparences[0]!, leve: null, gisant: null, individu: individu(0), choix: {}, vitesses: { marche: 1, course: 1 }, tenue: { buste: new THREE.Quaternion(), tete: new THREE.Quaternion() },
       secousses: { buste: ressort(), tete: ressort() }, coups: [], sens: [0, 0, -1], sePlie: true, course: '', pressee: false, perdus: [], rampe: false, effondre: 0, relevee: null, geste: { nom: null, depuis: 0, cadence: 1 }, escalade: escalade(), decale: new THREE.Vector3(),
       ennemi: null, chute: null, allure: { vitesse: 0, immobile: 0 }, cap: 0, retard: 0, eloignement: Infinity,
     }
@@ -436,6 +449,8 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   const debout = new Map<number, Corps>()
   /** Les morts, du plus ancien au plus récent. */
   const morts: Corps[] = []
+  /** Ceux qui se relèveront, par le numéro qu'ils avaient : leur corps attend, personne ne le reprend. */
+  const gisants = new Map<number, Corps>()
   let images = 0
   /** Les apparences sortent dans un ordre où deux qui se suivent n'ont ni le même corps ni les mêmes habits ; chaque partie le prend ailleurs. */
   const apparus: Record<TypeEnnemi, number> = { goule: 0, brute: 0, sprinteuse: 0, echafaudeur: 0, pecheur: 0, boss: 0 }
@@ -457,7 +472,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   function liberer(corps: Corps) {
     corps.chute?.liberer()
     corps.chute = null
-    corps.ennemi = null
+    corps.ennemi = corps.leve = corps.gisant = null
     corps.racine.visible = corps.plaies.visible = false
     corps.pres.boundingSphere!.radius = ENTIER
     arreter(corps)
@@ -480,14 +495,18 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     })
     const siens = formes[type]
     const rang = rangApparence(apparus[type]++, siens.length * PAR_CORPS[type])
-    const forme = siens[rang % siens.length]!
-    const { pres, loin } = forme.apparences[Math.floor(rang / siens.length)]!
-    corps.forme = forme
+    corps.forme = siens[rang % siens.length]!
+    corps.apparence = corps.forme.apparences[Math.floor(rang / siens.length)]!
+    return animer(corps, type, id, id)
+  }
+  /** Ce corps devient cet ennemi, entier et debout ; `numero` : celui dont il tient sa taille et ses gestes. */
+  function animer(corps: Corps, type: TypeEnnemi, id: number, numero: number): Corps {
+    const { forme, apparence: { pres, loin } } = corps
     liberer(corps)
     Object.assign(corps.pres, { geometry: pres, material: forme.pres })
     Object.assign(corps.loin, { geometry: loin, material: forme.loin })
     corps.pres.skeleton.boneInverses = forme.inverses
-    const lui = { ...individu(numeroTire(numeroDePartie, id)), ...(type === 'boss' && { taille: 1 }) } // déjà à la hauteur des portes
+    const lui = { ...individu(numeroTire(numeroDePartie, numero)), ...(type === 'boss' && { taille: 1 }) } // déjà à la hauteur des portes
     const { tirage } = lui
     const cote = lui.miroir && type !== 'pecheur' ? '!' : ''
     const liste = REPERTOIRE[type]
@@ -504,6 +523,40 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     for (const peau of [corps.pres, corps.loin, corps.plaies]) peau.position.set(0, 0, 0)
     debout.set(id, corps)
     return corps
+  }
+
+  const relire = (corps: Corps): PoseDOs[] => corps.repos.map(({ os }) => ({ position: os.position.clone(), rotation: os.quaternion.clone() }))
+  const remettre = (corps: Corps, poses: PoseDOs[]) => corps.repos.forEach(({ os }, i) => (os.position.copy(poses[i]!.position), os.quaternion.copy(poses[i]!.rotation)))
+  /** Le mort reprend vie, dans son corps, d'où il gît. */
+  function ranimer(corps: Corps, { id, type, revenu, perdus, x, z, pieds }: EtatEnnemi, etat: Etat) {
+    gisants.delete(revenu!)
+    // Tué en l'air, ses os sont tombés sans lui : il est ramené sous eux, et eux ne bougent pas.
+    const bassin = corps.os.get('bassin')!
+    const la = bassin.getWorldPosition(new THREE.Vector3())
+    const sens = bassin.getWorldQuaternion(new THREE.Quaternion())
+    corps.racine.position.set(x, pieds, z).add(corps.decale)
+    // Déjà tourné vers le joueur : sinon le corps couché pivoterait d'un coup.
+    corps.cap = corps.racine.rotation.y = Math.atan2(etat.joueur.x - x, etat.joueur.z - z)
+    corps.racine.updateMatrixWorld(true)
+    bassin.position.copy(bassin.parent!.worldToLocal(la))
+    bassin.quaternion.copy(bassin.parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(sens))
+    const de = relire(corps)
+    animer(corps, type, id, revenu!)
+    if (perdus) perdre(corps, perdus, etat, false)
+    corps.leve = { de, vers: relire(corps), reste: LEVER }
+  }
+  /** Ses membres tressaillent, de plus en plus fort : il va se relever. */
+  function remuer(corps: Corps, eveil: number) {
+    corps.chute?.liberer()
+    corps.chute = null
+    corps.gisant ??= relire(corps)
+    const [t, fort] = [eveil * PAS, Math.min(1, eveil / enPas(EVEIL))]
+    for (const [i, { os }] of corps.repos.entries()) {
+      const rang = REMUE.indexOf(os.name)
+      if (rang < 0) continue
+      const secousse = (0.15 + 0.4 * fort) * Math.max(0, Math.sin(t * (4 + rang) + 1.7 * rang)) ** 3
+      os.quaternion.copy(corps.gisant[i]!.rotation).multiply(tour.setFromEuler(angles.set(secousse, 0.4 * secousse, (rang % 2 ? 0.6 : -0.6) * secousse)))
+    }
   }
 
   /** Une brute passe de sa course à la course de goule du même rang, ou en revient. */
@@ -655,14 +708,14 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     pres.boundingSphere!.radius = EN_MORCEAUX
   }
 
-  /** Vivant, il vient de perdre ces membres : ils tombent à côté de lui, et il finit à terre s'il lui manque une jambe. */
-  function perdre(corps: Corps, perdus: readonly Membre[], etat: Etat) {
+  /** Vivant, il vient de perdre ces membres : ils tombent à côté de lui, et il finit à terre s'il lui manque une jambe. `tombent` : faux pour un revenant, qui les a perdus dans son autre vie. */
+  function perdre(corps: Corps, perdus: readonly Membre[], etat: Etat, tombent = true) {
     corps.racine.updateMatrixWorld(true)
     // Le pêcheur ne lancera plus : le filet qu'il porte encore tombe à ses pieds.
     if (corps.type === 'pecheur' && !corps.perdus.length) {
       const id = corps.ennemi!
       porter(corps, 'rien')
-      if (!auSol.has(id) && ![...enVol.values()].some((f) => f.ennemi === id)) auPied(Object.assign(prendreFilet(id, id), { sens: [0, -1, 0] }), corps.os.get('main_g')!.getWorldPosition(vecteur).toArray(), false, etat)
+      if (tombent && !auSol.has(id) && ![...enVol.values()].some((f) => f.ennemi === id)) auPied(Object.assign(prendreFilet(id, id), { sens: [0, -1, 0] }), corps.os.get('main_g')!.getWorldPosition(vecteur).toArray(), false, etat)
     }
     const neufs = perdus.filter((m) => !corps.perdus.includes(m))
     corps.perdus = perdus
@@ -670,6 +723,10 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     // Le dernier coup l'emporte vers où il allait ; sans lui, vers l'arrière.
     const [x, , z] = corps.sens
     for (const membre of neufs) {
+      if (!tombent) {
+        corps.os.get(membre)!.scale.setScalar(1e-4)
+        continue
+      }
       const seul = detacherMembre(corps.pres, corps.forme.fendus.pres, corps.plaies, membre, vecteur.set(x * Math.cos(corps.cap) + z * Math.sin(corps.cap), 0, z * Math.cos(corps.cap) - x * Math.sin(corps.cap)), corps.forme.pres)
       scene.add(seul.feuille)
       auSolSeuls.push({ feuille: seul.feuille, avancer: lacher(seul, solSous) })
@@ -848,8 +905,10 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     image({ avant, etat, part, ecoule }: ImageDuJeu) {
       images++
       for (const [rang, ennemi] of etat.ennemis.entries()) {
-        const deja = debout.get(ennemi.id)
-        const corps = deja ?? prendre(ennemi.type, ennemi.id)
+        const gisait = ennemi.revenu === undefined || debout.has(ennemi.id) ? undefined : gisants.get(ennemi.revenu)
+        const deja = debout.get(ennemi.id) // lu avant de le ranimer : même loin, sa première image compte
+        if (gisait) ranimer(gisait, ennemi, etat)
+        const corps = gisait ?? deja ?? prendre(ennemi.type, ennemi.id)
         const d = avant.ennemis.find((a) => a.id === ennemi.id)
         const a = d ?? ennemi
         corps.racine.position.set(a.x + (ennemi.x - a.x) * part, a.pieds + (ennemi.pieds - a.pieds) * part, a.z + (ennemi.z - a.z) * part)
@@ -937,12 +996,27 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         corps.retard += ecoule
         if (corps.racine.position.distanceTo(camera.position) > LOIN * Math.max(1, corps.allure.vitesse / LENTE) && deja && (images + rang) % 2) continue
         for (const couche of [haut, bas]) fondre(couche, corps.retard)
+        if (corps.leve) remettre(corps, corps.leve.vers) // sans quoi un os que le mouvement ne change pas garderait le mélange
         corps.mixer.update(corps.retard)
+        if (corps.leve) corps.leve.vers = relire(corps)
         for (const r of [corps.secousses.buste, corps.secousses.tete]) detendre(r, corps.retard)
         tenir(corps)
+        if (corps.leve) {
+          const { de, reste } = corps.leve
+          corps.leve.reste -= corps.retard
+          const couche = THREE.MathUtils.smoothstep(reste / LEVER, 0, 1)
+          for (const [i, { os }] of corps.repos.entries()) (os.position.lerp(de[i]!.position, couche), os.quaternion.slerp(de[i]!.rotation, couche))
+          if (reste <= 0) corps.leve = null
+        }
         corps.retard = 0
       }
-      for (const corps of morts) {
+      for (const [numero, corps] of gisants) {
+        const la = etat.gisants.find((g) => g.ennemi === numero)
+        if (la?.eveil && ecoule > 0) remuer(corps, la.eveil)
+        // Il ne reviendra plus : un mort comme les autres.
+        if (!la) (gisants.delete(numero), (corps.ennemi = null), morts.push(corps))
+      }
+      for (const corps of [...morts, ...gisants.values()]) {
         if (!corps.chute) continue
         corps.chute.avancer(ecoule)
         poserLaChute(corps)
@@ -1004,8 +1078,9 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         const corps = debout.get(evenement.ennemi)
         if (!corps) return // morte avant d'avoir été dessinée
         debout.delete(evenement.ennemi)
-        corps.ennemi = null
-        morts.push(corps)
+        // Celui qui se relèvera garde son corps : libre, un autre le prendrait.
+        if (evenement.revient) gisants.set(evenement.ennemi, corps)
+        else (corps.ennemi = null), morts.push(corps)
         const [x, y, z] = evenement.point
         corps.racine.position.set(x, y, z).add(corps.decale) // tué au mur, il en tombe
         corps.ombre.visible = true
@@ -1014,12 +1089,14 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         // Le souffle arrête sa course au lieu de s'y ajouter : elle volerait à huit mètres.
         const [zone, sens, cote] = [coup ? coup.zone : evenement.zone, dansSesAxes(evenement.direction, corps.cap), coup ? coup.cote : 0]
         const comment = facon(evenement, etat)
-        const coupes = arrache({ ...evenement, zone }, comment, cote).filter((c) => !corps.perdus.includes(c as Membre))
+        // Celui qui se relèvera tombe avec tout ce qu'il avait : la partie ne lui a rien pris de plus.
+        const coupes = evenement.revient ? [] : arrache({ ...evenement, zone }, comment, cote).filter((c) => !corps.perdus.includes(c as Membre))
         const manquent = [...corps.perdus, ...coupes]
-        const ouvert = eventre({ ...evenement, zone }, comment)
+        const ouvert = !evenement.revient && eventre({ ...evenement, zone }, comment)
         if (coupes.length || ouvert) arracher(corps, manquent, ouvert)
         if (ouvert) vider(corps, evenement.direction, evenement.ennemi)
-        tomber(corps, evenement.zone ? Math.min(corps.allure.vitesse, ELAN) : 0, { ...pousser(zone, sens, cote, comment), ...elancer(coupes, sens) }, etat, manquent)
+        // Celui qui se relèvera tombe sur place : c'est là que la partie le relève, et sa course l'emporterait à cinq mètres.
+        tomber(corps, evenement.zone && !evenement.revient ? Math.min(corps.allure.vitesse, ELAN) : 0, { ...pousser(zone, sens, cote, comment), ...elancer(coupes, sens) }, etat, manquent)
       }
     },
 
@@ -1039,6 +1116,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
       for (const corps of tous) liberer(corps)
       debout.clear()
       morts.length = 0
+      gisants.clear()
       auSol.clear()
       enVol.clear()
       for (const filet of filets) rendre(filet)

@@ -402,6 +402,8 @@ test('un membre perdu saigne une fois ; à terre, il laisse une traînée tant q
   montrer(module, avec({ ...lui, id: 2, perdus: ['bras_g'] }), 1)
   for (let k = 1; k <= 60; k++) montrer(module, avec({ ...lui, id: 2, z: z - 0.05 * k, perdus: ['bras_g'] }), 1)
   expect(taches()).toBe(avant + 1) // debout, pas de traînée
+  montrer(module, avec({ ...lui, id: 3, revenu: 2, perdus: ['bras_g'] }), 30)
+  expect(taches(), 'un revenant ne saigne pas de ce qu’il avait déjà perdu').toBe(avant + 1)
 }, 60_000)
 
 test('le cocktail : la bouteille en main mèche allumée, une par cocktail en vol, puis plus rien ; la grenade reste la grenade', async () => {

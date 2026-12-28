@@ -1178,13 +1178,15 @@ test('chaque arme a sa mort : la sulfateuse hache et éventre de loin, le fusil 
       arme = avec
       const e = { ...goule(1, 0), z, type }
       images(20, [e])
+      const place = (nom: string) => (vu().updateMatrixWorld(true), vu().getObjectByName(nom)!.getWorldPosition(new THREE.Vector3()))
+      const loin = ([os_, parent]: readonly [string, string]) => place(os_).distanceTo(place(parent))
+      const ATTACHES = [['cou', 'poitrine'], ['bras_g', 'epaule_g'], ['bras_d', 'epaule_d'], ['jambe_g', 'cuisse_g'], ['jambe_d', 'cuisse_d']] as const
+      const entier = ATTACHES.map(loin)
       image([], [...(zone ? [coup('touche', zone, 0.3)] : []), { ...coup('mort', zone), sorte: type, cause, point: [0, 0, z] }])
       let haut = 0
       for (let k = 0; k < 200; k++) (images(1, []), (haut = Math.max(haut, os('bassin', 0, z).y)))
       arme = 'pistolet'
-      const place = (nom: string) => vu().getObjectByName(nom)!.getWorldPosition(new THREE.Vector3())
-      const loin = ([os_, parent]: readonly [string, string]) => place(os_).distanceTo(place(parent))
-      return { morceaux: ([['cou', 'poitrine'], ['bras_g', 'epaule_g'], ['bras_d', 'epaule_d'], ['jambe_g', 'cuisse_g'], ['jambe_d', 'cuisse_d']] as const).filter((c) => loin(c) > 0.55).map(([c]) => c as string), boyaux: membresAuSol(), haut }
+      return { morceaux: ATTACHES.filter((c, i) => loin(c) > entier[i]! + 0.1).map(([c]) => c as string), boyaux: membresAuSol(), haut }
     })
   const LOIN = -20
   const [balle, mailloche, feu, chasse, chasseLoin, sulfateuse, tete, jambes, souffle] = [
@@ -1232,6 +1234,161 @@ test('les boyaux tombent à plat au sol et y restent ; sur le corps, ils sortent
     expect(boite.getSize(new THREE.Vector3()).x).toBeGreaterThan(0.25)
     expect(membresAuSol()[0]!.position.z, 'du côté où allait le coup').toBeLessThan(ventre - 0.15)
   })
+})
+
+test('le revenant : son corps reste là quoi qu’il en meure d’autres, remue de plus en plus, puis se relève d’où il gît, sans saut, jusqu’à être debout ; entier sauf ce qu’il avait perdu', () => {
+  for (const perdus of [[], ['bras_g'], ['jambe_d']]) {
+    module.nouvellePartie()
+    const joue = (ennemis: object[], gisants: object[], evenements: object[] = []) => {
+      module.image({ avant: { joueur, ennemis: structuredClone(ennemis) }, etat: { joueur, arme: { portees: [{ nom: 'sulfateuse' }], enMain: 0 }, ennemis, gisants, evenements, emplacements: [], bidons: [], filets: [], entrave: 0 }, part: 1, ecoule: IMAGE, mains: true })
+      for (const e of evenements) module.evenement(e, { joueur, arme: { portees: [{ nom: 'sulfateuse' }], enMain: 0 }, ennemis, gisants, evenements, emplacements: [], bidons: [], filets: [], entrave: 0 })
+    }
+    const avant = perdus.length ? { perdus } : {}
+    for (let k = 0; k < 30; k++) joue([{ ...goule(1, 0), ...avant }], [])
+    const lui = vu()
+    const place = (nom: string) => (lui.updateMatrixWorld(true), lui.getObjectByName(nom)!.getWorldPosition(new THREE.Vector3()))
+    const tombes = membresAuSol().length
+    const debout = place('tete').y
+    const attaches = () => ['cou', 'bras_g', 'bras_d', 'jambe_g', 'jambe_d'].map((nom) => lui.getObjectByName(nom)!.position.clone())
+    const attachesAvant = attaches()
+    const gisant = (eveil: number) => [{ ennemi: 1, eveil }]
+    joue([], gisant(0), [coup('touche', 'buste'), { ...coup('mort', 'buste'), revient: true }])
+    for (let k = 0; k < 200; k++) joue([], gisant(0))
+    expect(membresAuSol(), 'ni membre ni boyaux de plus').toHaveLength(tombes)
+    expect(place('tete').y).toBeLessThan(0.6)
+    expect((lui.getObjectsByProperty('isSkinnedMesh', true)[2] as THREE.SkinnedMesh).visible, 'il tombe entier').toBe(perdus.length > 0)
+    // Cinquante autres meurent entre-temps : le sien n'est pas repris.
+    for (let k = 0; k < 50; k++) {
+      joue([goule(100 + k, 5)], gisant(0))
+      joue([], gisant(0), [{ ...coup('mort', 'buste'), ennemi: 100 + k, cause: 'coup', point: [5, 0, 0] }])
+    }
+    const [couche, mains] = [place('tete'), ['main_g', 'main_d', 'pied_g', 'pied_d']]
+    const immobile = mains.map(place)
+    const ecart = () => Math.max(...mains.map((m, i) => place(m).distanceTo(immobile[i]!)))
+    joue([], gisant(0))
+    expect(ecart()).toBeLessThan(1e-3)
+    let [tot, tard] = [0, 0]
+    for (let eveil = 1; eveil <= 150; eveil++) {
+      joue([], gisant(eveil))
+      if (eveil < 50) tot = Math.max(tot, ecart())
+      else if (eveil > 100) tard = Math.max(tard, ecart())
+    }
+    expect(tot, 'il remue').toBeGreaterThan(0.03)
+    expect(tard, 'plus fort').toBeGreaterThan(1.3 * tot)
+    expect(place('tete').distanceTo(couche)).toBeLessThan(0.5)
+    // Il se relève : le même corps, sans saut d'une image à l'autre.
+    const auSolAvant = membresAuSol().length
+    const e = { ...goule(200, 0), revenu: 1, ...avant }
+    let [derniere, saut] = [place('tete'), 0]
+    for (let k = 0; k < 90; k++) {
+      joue([e], [])
+      saut = Math.max(saut, place('tete').distanceTo(derniere))
+      derniere = place('tete')
+    }
+    expect(scene.children.filter((c) => c.visible && c.getObjectByName('bassin') && Math.abs(c.position.x) < 1)).toEqual([lui])
+    expect(saut).toBeLessThan(0.12)
+    expect(Math.abs(derniere.y - debout), 'à la hauteur qu’il avait').toBeLessThan(0.25)
+    for (const os_ of ['bras_g', 'bras_d', 'jambe_g', 'jambe_d']) expect(lui.getObjectByName(os_)!.scale.x).toBeCloseTo(perdus.includes(os_) ? 0 : 1, 3)
+    expect(membresAuSol(), 'ce qu’il a perdu ne retombe pas').toHaveLength(auSolAvant)
+    attaches().forEach((la, i) => expect(la.distanceTo(attachesAvant[i]!), 'ses os à leur place').toBeLessThan(1e-5))
+    // Debout, il est comme n'importe quel autre : la même pose qu'un corps qui n'est jamais mort.
+    const [bassin, tete] = [place('bassin'), place('tete')]
+    for (let k = 0; k < 5; k++) joue([e], [])
+    expect(place('bassin').distanceTo(bassin) + place('tete').distanceTo(tete)).toBeLessThan(0.1)
+  }
+})
+
+test('le gisant qui renonce redevient un mort comme les autres ; une autre partie l’oublie', () => {
+  const joue = (ennemis: object[], gisants: object[], evenements: object[] = []) => {
+    const etat = { joueur, arme: { portees: [{ nom: 'pistolet' }], enMain: 0 }, ennemis, gisants, evenements, emplacements: [], bidons: [], filets: [], entrave: 0 }
+    module.image({ avant: { joueur, ennemis: structuredClone(ennemis) }, etat, part: 1, ecoule: IMAGE, mains: true })
+    for (const e of evenements) module.evenement(e, etat)
+  }
+  const corps = () => scene.children.filter((c) => c.visible && c.getObjectByName('bassin'))
+  joue([goule(1, 0)], [])
+  joue([], [{ ennemi: 1, eveil: 0 }], [{ ...coup('mort', 'buste'), revient: true }])
+  joue([], [])
+  // Quarante-cinq morts plus tard, son corps a été repris.
+  const [lui] = corps()
+  for (let k = 0; k < 45; k++) (joue([goule(10 + k, 8)], []), joue([], [], [{ ...coup('mort', 'buste'), ennemi: 10 + k, point: [8, 0, 0] }]))
+  expect(Math.abs(lui!.position.x - 8)).toBeLessThan(1)
+  module.nouvellePartie()
+  joue([], [])
+  expect(corps()).toHaveLength(0)
+})
+
+test('tué en grimpant, son corps tombe, puis se relève de là où il gît sans passer sous le sol ; une autre partie oublie celui qui attend', () => {
+  const joue = (ennemis: object[], gisants: object[], evenements: object[] = []) => {
+    const etat = { joueur, arme: { portees: [{ nom: 'pistolet' }], enMain: 0 }, ennemis, gisants, evenements, emplacements: [], bidons: [], filets: [], entrave: 0 }
+    module.image({ avant: { joueur, ennemis: structuredClone(ennemis) }, etat, part: 1, ecoule: IMAGE, mains: true })
+    for (const e of evenements) module.evenement(e, etat)
+  }
+  for (let k = 0; k < 20; k++) joue([{ ...goule(1, 0), pieds: 3 }], [])
+  const lui = vu()
+  const place = (nom: string) => (lui.updateMatrixWorld(true), lui.getObjectByName(nom)!.getWorldPosition(new THREE.Vector3()))
+  joue([], [{ ennemi: 1, eveil: 0 }], [{ ...coup('mort', 'buste'), point: [0, 3, 0], revient: true }])
+  for (let k = 0; k < 400; k++) joue([], [{ ennemi: 1, eveil: 0 }])
+  expect(place('bassin').y).toBeLessThan(0.6)
+  let [avant, saut, bas] = [place('bassin'), 0, Infinity]
+  for (let k = 0; k < 90; k++) {
+    joue([{ ...goule(2, 0), revenu: 1 }], [])
+    const ici = place('bassin')
+    ;[saut, bas, avant] = [Math.max(saut, ici.distanceTo(avant)), Math.min(bas, ici.y), ici]
+  }
+  expect(vu()).toBe(lui)
+  expect(saut).toBeLessThan(0.1)
+  expect(bas).toBeGreaterThan(0)
+  expect(avant.y).toBeGreaterThan(0.6)
+  // Le même numéro, dans la partie suivante, est un autre : il n'a pas de corps qui l'attend.
+  joue([], [{ ennemi: 2, eveil: 0 }], [{ ...coup('mort', 'buste'), ennemi: 2, revient: true }])
+  module.nouvellePartie()
+  joue([], [{ ennemi: 2, eveil: 60 }])
+  expect(scene.children.filter((c) => c.visible && c.getObjectByName('bassin'))).toHaveLength(0)
+  joue([goule(5, 4)], [{ ennemi: 2, eveil: 61 }])
+  const autre = scene.children.find((c) => c.visible && c.getObjectByName('bassin'))!
+  const [main] = [autre.getObjectByName('main_g')!.getWorldPosition(new THREE.Vector3())]
+  joue([goule(5, 4), { ...goule(6, 0), revenu: 2 }], [])
+  expect(scene.children.filter((c) => c.visible && c.getObjectByName('bassin'))).toHaveLength(2)
+  autre.updateMatrixWorld(true)
+  expect(autre.getObjectByName('main_g')!.getWorldPosition(new THREE.Vector3()).distanceTo(main)).toBeLessThan(0.2)
+})
+
+test.each([
+  ['le joueur derrière', { x: 0, z: -6 }, 0],
+  ['le joueur à droite', { x: 6, z: 0 }, 0],
+  ['vu de plus de 18 m, une image sur deux', { x: 0, z: -30 }, 0],
+  ['vu de plus de 18 m, l’autre image sur deux', { x: 0, z: -30 }, 1],
+])('tué en pleine course, il se relève là où il gît, sans saut : %s', (_, place, decalage) => {
+  const eux = { ...place, pieds: 0 }
+  const joue = (ennemis: ReturnType<typeof goule>[], gisants: object[], evenements: object[] = [], vers: object = joueur) => {
+    const etat = { joueur: vers, arme: { portees: [{ nom: 'pistolet' }], enMain: 0 }, ennemis, gisants, evenements, emplacements: [], bidons: [], filets: [], entrave: 0 }
+    module.image({ avant: { joueur: vers, ennemis: ennemis.map((e) => ({ ...e, z: e.z - e.vitesse * IMAGE })) }, etat, part: 1, ecoule: IMAGE, mains: true })
+    for (const e of evenements) module.evenement(e, etat)
+  }
+  const course = goule(1, 0, 7)
+  for (let k = 0; k < 60; k++) (course.z = (k - 59) * 7 * IMAGE), joue([{ ...course }], [], [], { x: 0, z: 6, pieds: 0 })
+  const lui = vu()
+  const os = () => (lui.updateMatrixWorld(true), ['bassin', 'tete', 'main_g', 'main_d', 'pied_g', 'pied_d'].map((nom) => lui.getObjectByName(nom)!.getWorldPosition(new THREE.Vector3())))
+  joue([], [{ ennemi: 1, eveil: 0 }], [{ ...coup('mort', 'buste'), revient: true }])
+  for (let k = 0; k < 400 + decalage; k++) joue([], [{ ennemi: 1, eveil: 0 }])
+  const loin = camera.position.clone()
+  if (place.z === -30) camera.position.set(0, 1.6, -30)
+  try {
+    let avant = os()
+    expect(Math.hypot(avant[0]!.x, avant[0]!.z)).toBeLessThan(1.5)
+    let saut = 0
+    for (let k = 0; k < 90; k++) {
+      joue([Object.assign(goule(2, 0), { revenu: 1 })], [], [], eux)
+      const ici = os()
+      saut = Math.max(saut, ...ici.map((p, i) => p.distanceTo(avant[i]!)))
+      avant = ici
+    }
+    expect(vu()).toBe(lui)
+    expect(saut).toBeLessThan(0.2)
+    expect(avant[1]!.y).toBeGreaterThan(0.8)
+  } finally {
+    camera.position.copy(loin)
+  }
 })
 
 test('trente morts à la sulfateuse ne laissent au sol qu’un nombre borné de tas', () => {

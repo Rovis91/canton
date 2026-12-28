@@ -127,7 +127,7 @@ const POCHE = {
 const goule = (id: number, plus: Partial<EtatEnnemi> = {}): EtatEnnemi => ({ id, type: 'goule', x: 2, z: 0, pieds: 0, vie: 60, signal: false, vise: null, touche: false, ...plus }) as EtatEnnemi
 function partieDePoche(hasard = 0) {
   const suivi = creerSuivi(moteur, () => hasard)
-  const nouvelle = () => ({ pas: 0, joueur: { x: 0, z: 0, pieds: 0, auSol: true }, arme: { portees: [{ nom: 'pistolet' }, { nom: 'chasse' }], enMain: 0, recharge: 0 }, ennemis: [], grenades: [], feux: [], grappin: null, emplacements: [{ nom: 'porte', volume: POCHE.emplacements!.porte }], evenements: [], finie: false }) as unknown as Etat
+  const nouvelle = () => ({ pas: 0, joueur: { x: 0, z: 0, pieds: 0, auSol: true }, arme: { portees: [{ nom: 'pistolet' }, { nom: 'chasse' }], enMain: 0, recharge: 0 }, ennemis: [], gisants: [], grenades: [], feux: [], grappin: null, emplacements: [{ nom: 'porte', volume: POCHE.emplacements!.porte }], evenements: [], finie: false }) as unknown as Etat
   let etat = nouvelle()
   return {
     /** Un pas de la partie, avec ce qui change. */
@@ -183,6 +183,29 @@ test('une goule : son cri en arrivant, son coup annoncé même contre une barric
   expect(joues('goule-repos')[0]!.arretee).toBe(true)
   expect(joues('goule-mort')[0]).toMatchObject({ vitesse: 0.75, plus: 3 })
   expect(joues('chute-corps')[0]!.dans).toBeGreaterThan(0)
+})
+
+test('un mort qui va se relever râle dès qu’il remue, d’où il gît, même dans le dos ; encore si sa place reste prise ; debout, il crie comme ceux qui arrivent', () => {
+  const partie = partieDePoche()
+  const gisant = (eveil: number) => ({ gisants: [{ ennemi: 0, type: 'goule' as const, x: 0, z: 3, pieds: 0, perdus: [], eveil }] })
+  partie.pas(gisant(0))
+  expect(notes).toHaveLength(0)
+  partie.pas(gisant(1))
+  expect(notes).toHaveLength(1)
+  expect(notes[0]).toMatchObject({ nom: 'goule-alerte', position: { x: 0, z: 3 } })
+  expect(SONS['goule-alerte'].plancher).toBeGreaterThan(0)
+  for (let eveil = 2; eveil <= 150; eveil++) partie.pas(gisant(eveil))
+  expect(notes).toHaveLength(1)
+  for (let eveil = 151; eveil <= 300; eveil++) partie.pas(gisant(eveil))
+  expect(notes).toHaveLength(2)
+  partie.pas({ gisants: [], ennemis: [goule(7, { revenu: 0 })] })
+  expect(notes[1]!.arretee).toBe(true)
+  expect(notes.map((n) => n.nom)).toEqual(['goule-alerte', 'goule-alerte', 'goule-alerte'])
+  // Une partie neuve : le même numéro râle à son tour.
+  partie.pas({ ennemis: [], ...gisant(1) })
+  partie.rejouer()
+  partie.pas(gisant(1))
+  expect(notes).toHaveLength(5)
 })
 
 test('une sprinteuse : sa voix et ses pas à elle, un halètement presque sans arrêt, le coup annoncé ; sa mort est celle d’une goule, plus aiguë', () => {
@@ -560,7 +583,7 @@ test('rejouer : tout se tait, le fond repart, et la goule 0 de la nouvelle parti
 })
 
 const image = (plus: Partial<Etat> = {}, ecoule = 1 / 60) =>
-  ({ etat: { pas: 1, joueur: { x: 0, z: 0, pieds: 0, auSol: true }, arme: { portees: [{ nom: 'pistolet' }], enMain: 0, recharge: 0 }, ennemis: [], emplacements: [], grenades: [], feux: [], grappin: null, evenements: [], finie: false, ...plus }, vue: { lacet: 0, tangage: 0 }, ecoule, mains: true }) as unknown as ImageDuJeu
+  ({ etat: { pas: 1, joueur: { x: 0, z: 0, pieds: 0, auSol: true }, arme: { portees: [{ nom: 'pistolet' }], enMain: 0, recharge: 0 }, ennemis: [], emplacements: [], grenades: [], gisants: [], feux: [], grappin: null, evenements: [], finie: false, ...plus }, vue: { lacet: 0, tangage: 0 }, ecoule, mains: true }) as unknown as ImageDuJeu
 const TIR = { type: 'tir' } as Evenement
 async function branche(ou = POCHE) {
   const contexte = { currentTime: 0, state: 'running', suspend: vi.fn(), resume: vi.fn() }
