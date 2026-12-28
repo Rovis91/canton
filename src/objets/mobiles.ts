@@ -34,8 +34,8 @@ const [DEPART_DE_L_HEURE, TOUR_DE_L_HEURE] = [7.25 * 3600, 2 * 3600] // l'horlog
 const RECUL = 0.3 // les aiguilles sont dessinées 30 cm derrière leur origine, pour prendre la lumière de la salle et pas celle de la rue (objets_atome.py)
 const DUREE_VOYAGE = 9 // secondes, du pied de la grue à la brume
 
-/** Une caisse scellée d'un ancien poste (#90), toujours 1,1 × 0,6 × 0,6 m : seul `lacet` la tourne, à 0 elle s'ouvre vers +z. force : où en est celui qui l'ouvre, de 0 à 1. */
-export interface CaisseScellee { nom: string; volume: Volume; ouverte: boolean; force?: number }
+/** Une caisse scellée d'un ancien poste (#90), toujours 1,1 × 0,6 × 0,6 m : seul `lacet` la tourne, à 0 elle s'ouvre vers +z. force : où en est celui qui l'ouvre, de 0 à 1. contenu : `soins`, elle est blanche et verte ; sinon kaki et rouge, comme les munitions. */
+export interface CaisseScellee { nom: string; volume: Volume; ouverte: boolean; force?: number; contenu?: string }
 const CHARNIERE: Trio = [0, 0.485, -0.275] // celle du couvercle (mobiles.py, CHARNIERE_CAISSE)
 const [RABAT, DUREE_RABAT] = [-1.6, 0.45] // radians, secondes : le couvercle rejeté en arrière, 0,1 m derrière la caisse
 
@@ -310,15 +310,15 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
         signal.scale.setScalar(0.5 + 0.7 * Math.abs(Math.sin(temps * 25)))
         signal.material.rotation = Math.floor(temps * 20) * 1.7
       }
-      for (const { nom, volume: { centre, taille, lacet = 0 }, ouverte, force = 0 } of etat.caisses ?? []) {
+      for (const { nom, volume: { centre, taille, lacet = 0 }, ouverte, force = 0, contenu } of etat.caisses ?? []) {
         let c = caisses.find((x) => x.nom === nom)
         if (!c) {
-          const [scelles, tache] = [exemplaire('caisse-scelles'), tacheDeKit.clone()]
-          const couvercle = new THREE.Group().add(exemplaire('caisse-couvercle'), scelles) // les bandes suivent le couvercle qu'on force, sinon il passe au travers
+          const [scelles, tache] = [exemplaire(contenu === 'soins' ? 'caisse-soins-scelles' : 'caisse-scelles'), tacheDeKit.clone()]
+          const couvercle = new THREE.Group().add(exemplaire(contenu === 'soins' ? 'caisse-soins-couvercle' : 'caisse-couvercle'), scelles) // les bandes suivent le couvercle qu'on force, sinon il passe au travers
           couvercle.position.set(...CHARNIERE)
           scelles.position.set(...CHARNIERE).negate()
           tache.scale.set(1.5, 1, 1)
-          c = { nom, groupe: new THREE.Group().add(exemplaire('caisse-scellee'), couvercle, tache), couvercle, scelles, part: ouverte ? 1 : 0 }
+          c = { nom, groupe: new THREE.Group().add(exemplaire(contenu === 'soins' ? 'caisse-soins' : 'caisse-scellee'), couvercle, tache), couvercle, scelles, part: ouverte ? 1 : 0 }
           racine.add(c.groupe)
           caisses.push(c)
         }

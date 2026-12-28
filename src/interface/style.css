@@ -121,6 +121,7 @@
   .imprime u { position: absolute; left: 0; right: 0; height: 3px; background: rgb(150 48 24 / .5); }
   .liste { overflow: hidden; }
   .liste li { display: grid; grid-template-columns: 76px minmax(0, 1fr) 124px 118px; align-items: center; height: 52px; padding: 0 22px 0 8px; border-bottom: 1.5px solid rgb(150 48 24 / .5); }
+  :is(.liste [data-rang], .envoyer.pret) { cursor: pointer; }
   .liste .case { margin: -6px 0; transform: scale(.72); }
   .liste .zh { font-size: 28px; text-align: center; }
   .liste strong { padding-left: 6px; font-size: 32px; line-height: 40px; font-weight: 400; white-space: nowrap; }
@@ -135,7 +136,7 @@
   .liste .non.ici { opacity: .75; }
   .liste .non:has(.paye) { opacity: .85; }
   .liste .paye { color: #8f1f16; opacity: 1; }
-  .tour { transition: transform .16s; }
+  .tour { pointer-events: none; transition: transform .16s; }
   .ticket h3 { margin-bottom: 12px; font-size: 44px; line-height: 60px; font-weight: 400; white-space: nowrap; }
   .ticket h3 .zh { font-size: 52px; }
   .ticket .zh { font-size: .8em; }
@@ -191,7 +192,6 @@
   .message { top: calc(400px * var(--e)); }
   .annonce:empty ~ .message { top: calc(60px * var(--e)); }
   .invite { top: 60%; }
-  .recit { bottom: calc(265px * var(--e)); font-family: var(--main); font-size: max(15px, calc(26px * var(--e))); }
 
   /* --- L'ouverture --- */
   .ouverture { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: calc(40px * var(--e)); background: var(--encre); text-align: center; }

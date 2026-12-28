@@ -14,7 +14,7 @@ import { ROBOTS, creerRobotJoueur, type RobotJoueur } from '../partie/robots.ts'
 import { creerAffichage } from './affichage.ts'
 import { creerMarques } from './marques.ts'
 import { CHUTE, figer, tomber } from './mort.ts'
-import { DUREES, OUVERTURE, PHRASE_SUR_LE_CABLE, creerRemarques, departDe, descente, passer, suite, type Ouverture } from './histoire.ts'
+import { DUREES, OUVERTURE, PHRASE_SUR_LE_CABLE, departDe, descente, passer, suite, type Ouverture } from './histoire.ts'
 import { pasAJouer, sousGarde } from './horloge.ts'
 import { journalDuJeu, lireJournaux, rangerJournal, type Images } from './journaux.ts'
 import { RETARD_MS, compterImages, creerVeille, partieDeMesure, texteMesure } from './mesure.ts'
@@ -111,6 +111,7 @@ const ihm = creerInterface(element('interface'), {
     if (ouverture) ouverture = { etape: 'phrase', depuis: 0 }
     void recommencer()
   },
+  tenirLaSouris: (oui) => void (oui ? capturerSouris() : document.exitPointerLock()),
   // Avant la fin du chargement, `chaque` n'existe pas encore.
   bruit: (geste) => void (charge && chaque((module) => module.bruit?.(geste))),
   ecran: (nom) => void (charge && chaque((module) => module.ecran?.(nom))),
@@ -132,9 +133,6 @@ let arrete = false
 const { modules, echecs } = await chargerModules({ scene: affichage.scene, camera: affichage.camera, moteur: affichage.moteur, decor })
 for (const module of modules) if (module.remplace) affichage.remplacer(module.remplace)
 const chaque = creerAppel(modules, (parts) => affichage.remplacer(parts, false))
-/** Les remarques du sonneur : une fois chacune par visite. */
-const remarques = creerRemarques(decor)
-let remarque = ''
 /** Pendant l'ouverture, la vue ne s'écarte de celle du câble que d'un coup d'œil, en radians. */
 const COUP_D_OEIL = 0.6
 const borner = (v: number, milieu: number) => Math.max(milieu - COUP_D_OEIL, Math.min(milieu + COUP_D_OEIL, v))
@@ -285,6 +283,8 @@ async function capturerSouris() {
     // Mouvement brut non pris en charge : verrou simple. Tout autre refus (juste après Échap) : le panneau reste, on reclique.
     if (erreur instanceof DOMException && erreur.name === 'NotSupportedError')
       await canvas.requestPointerLock().catch(() => {})
+    // La commande vient de se refermer et le navigateur garde la souris : la pause, un clic la reprend.
+    if (enJeu && !ihm.ouverte && document.pointerLockElement !== canvas) suspendre()
   }
 }
 // « Exporter le journal » : le fichier JSON est fabriqué dans la page et proposé en téléchargement, sans serveur ni envoi
@@ -297,18 +297,29 @@ element('exporter').addEventListener('click', () => {
   lien.click()
 })
 
-document.addEventListener('pointerlockchange', () => {
-  enJeu = document.pointerLockElement === canvas
-  chaque((module) => module.pause?.(!enJeu))
-  if (enJeu) return ihm.menu(null)
-  // Le jeu n'a plus la souris : pause, ou fin de la partie.
+/** Le jeu n'a plus la souris : pause, ou fin de la partie. */
+function suspendre() {
+  enJeu = false
+  chaque((module) => module.pause?.(true))
   tenues.clear()
   frappees.clear()
   souris.tir = souris.viser = clicEnAttente = false
   molette = 0
   chiffre = null
   afficherMenu()
+}
+document.addEventListener('pointerlockchange', () => {
+  // La commande ouverte a rendu le curseur : la partie continue.
+  if (document.pointerLockElement !== canvas) return void (ihm.ouverte || suspendre())
+  // Rouverte avant que la souris ne soit revenue.
+  if (ihm.ouverte) return document.exitPointerLock()
+  if (enJeu) return
+  enJeu = true
+  chaque((module) => module.pause?.(false))
+  ihm.menu(null)
 })
+// Commande ouverte, le verrou ne dit plus que le joueur quitte la fenêtre.
+addEventListener('blur', () => { if (enJeu && ihm.ouverte) suspendre() })
 
 addEventListener('keydown', (e) => {
   if (!enJeu) return
@@ -441,7 +452,7 @@ function afficherEtat(etat = partie.etat) {
     : demontage?.sorte === 'tourelle' ? 'X : changer la tourelle de place' : demontage ? (demontage.geste > 0 ? 'Démontage…' : `X tenue : démonter ${PIECES[demontage.sorte].nom}, sans récupérer le kit`)
     : etat.moment === 'intermede' && decor.gong && atteintVolume(etat.joueur, vue.lacet, decor.gong, DIFFICULTES[reglages.difficulte].corpsACorps.portee) ? 'F : frapper'
     : caisseDevant(etat)
-  ihm.image(etat, { message: pas < message.fin ? message.texte : '', invite: phrase, recit: remarque }, joue)
+  ihm.image(etat, { message: pas < message.fin ? message.texte : '', invite: phrase }, joue)
 }
 
 const horloge = new Timer()
@@ -540,7 +551,6 @@ function image(instant: number) {
       partie.avancer(commandes, tetes)
       // Plus rien en main : le dernier kit posé, ou la tourelle à sa nouvelle place (ou détruite entre-temps).
       if (enPose && (enPose.deplace ? !partie.etat.apercu : poser && portes()[enPose.sorte] === 0)) enPose = null
-      remarque = remarques.avancer(partie.etat)
       chaque((module) => module.pas?.(partie.etat, vue))
       marques.pas(partie.etat, enJeuAvant)
       for (const evenement of partie.etat.evenements) {
@@ -563,8 +573,6 @@ function image(instant: number) {
         const cassable = (evenement.type === 'frappe' || evenement.type === 'chute') && decor.cassables?.[evenement.emplacement]
         if (evenement.type === 'frappe') message = { texte: cassable ? `Attaqué : ${emplacementALEcran(evenement.emplacement)}` : `${piece.Nom} attaqué${piece.e}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'chute') message = { texte: cassable ? `Cassé : ${emplacementALEcran(evenement.emplacement)}` : `${piece.Nom} détruit${piece.e}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'allumage') message = { texte: 'Bidon allumé : écarte-toi', fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'declic') message = { texte: 'Mine déclenchée : écarte-toi', fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'explosion') {
           affichage.souffler(evenement.point, evenement.rayon)
           const quoi = evenement.bidon ? 'Bidon explosé' : evenement.mine ? 'Mine' : 'Grenade'
@@ -596,7 +604,8 @@ function image(instant: number) {
     }
     // La chute ou la victoire passée, la souris est rendue et le panneau montre l'écran de fin.
     if (partie.etat.finie && (mort === null || mort >= CHUTE.ecran)) {
-      if (enJeu) document.exitPointerLock()
+      if (document.pointerLockElement) document.exitPointerLock()
+      else if (enJeu) suspendre()
       // La partie d'un robot se regarde sans panneau, jusqu'à l'écran de fin.
       if (nomRobot) afficherMenu()
     }
@@ -616,7 +625,8 @@ affichage.moteur.setAnimationLoop(
   sousGarde(image, (erreur) => {
     affichage.moteur.setAnimationLoop(null)
     console.error(erreur)
-    document.exitPointerLock()
+    if (document.pointerLockElement) document.exitPointerLock()
+    else if (enJeu) suspendre()
     // Plus rien ne relance une partie ni une mesure : la boucle des images est arrêtée.
     arrete = true
     element<HTMLButtonElement>('mesurer').disabled = true

@@ -57,10 +57,18 @@ try {
     if (result.exceptionDetails) throw Error(`${expression} : ${result.exceptionDetails.exception?.description}`)
     return result.result.value
   }
-  const TOUCHES = { Enter: ['\r', 13], Space: [' ', 32], ArrowUp: ['ArrowUp', 38], ArrowDown: ['ArrowDown', 40], KeyE: ['e', 69], KeyB: ['b', 66], KeyF: ['f', 70], KeyX: ['x', 88] }
+  const TOUCHES = { Enter: ['\r', 13], Space: [' ', 32], ArrowUp: ['ArrowUp', 38], ArrowDown: ['ArrowDown', 40], KeyE: ['e', 69], KeyB: ['b', 66], KeyF: ['f', 70], KeyX: ['x', 88], Escape: ['Escape', 27] }
   const cle = (type, code, autoRepeat = false) => cmd('Input.dispatchKeyEvent', { type, code, key: TOUCHES[code][0], windowsVirtualKeyCode: TOUCHES[code][1], autoRepeat, ...(type === 'keyDown' && TOUCHES[code][0].length === 1 ? { text: TOUCHES[code][0] } : {}) })
   const touche = async (code) => { await cle('keyDown', code); await cle('keyUp', code); await attendre(90) }
   const souris = (type, quoi) => dire(`document.dispatchEvent(new MouseEvent('${type}', { bubbles: true, ${quoi} }))`)
+  /** Un vrai geste de souris au milieu de cet élément : `boutons` à presser, aucun pour un simple passage. */
+  const surElement = async (selecteur, ...boutons) => {
+    await jusqua(`document.querySelector(${JSON.stringify(selecteur)})`, selecteur, 20)
+    const [x, y] = await dire(`(() => { const r = document.querySelector(${JSON.stringify(selecteur)}).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] })()`)
+    await cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
+    for (const button of boutons) for (const type of ['mousePressed', 'mouseReleased']) await cmd('Input.dispatchMouseEvent', { type, x, y, button, clickCount: 1 })
+    await attendre(90)
+  }
   const jusqua = async (expression, quoi, essais = 200) => {
     for (let i = 0; i < essais; i++) { if (await dire(expression).catch(() => false)) return; await attendre(150) }
     await photo('bloque')
@@ -128,9 +136,9 @@ try {
   }
   await attendre(200)
   assert.ok(vus, 'la descente n’a pas été vue')
-  const recit = `document.querySelector('.recit').textContent`
-  const sonneur = 'Tu es le sonneur. Le gong t’attend sur la place.'
-  await jusqua(`${recit} === '${sonneur}' && !document.querySelector('.hud').hidden`, 'la phrase du sonneur, dès l’arrivée', 5)
+  const message = `document.querySelector('.message').textContent`
+  const consigne = 'Le gong t’attend sur la place'
+  await jusqua(`${message} === '${consigne}' && !document.querySelector('.hud').hidden`, 'l’envoi vers le gong, dès l’arrivée', 5)
   await photo('ciel')
   await dire('document.exitPointerLock()')
   await jusqua(`!document.querySelector('.scene').hidden && document.querySelector('.menu button')?.textContent.includes('Reprendre')`, 'la pause s’ouvre')
@@ -180,10 +188,10 @@ try {
   await dire('canton.etat.argent = 6000')
   await touche('KeyE')
   // Espace tenue en ouvrant le papier ne paie pas, Entrée non plus, ni le clic de molette ; un appui sur Espace, si.
-  await souris('mousedown', 'button: 0')
+  await surElement('[data-rang="0"]', 'left')
   await cle('keyDown', 'Space', true)
   await touche('Enter')
-  await souris('mousedown', 'button: 1')
+  await surElement('[data-rang="0"]', 'middle')
   await attendre(200)
   assert.equal(await dire('canton.etat.panier.enRoute.length'), 0, 'la commande est partie sans un appui sur Espace')
   // La molette descend et remonte, le clic droit enlève.
@@ -192,9 +200,33 @@ try {
   await jusqua(`${choisie} === 1`, 'la molette descend', 10)
   await dire(`document.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: -100 }))`)
   await jusqua(`${choisie} === 0`, 'la molette remonte', 10)
-  await souris('mousedown', 'button: 2')
+  await surElement('[data-rang="0"]', 'right')
   await jusqua('canton.etat.liste.total === 0', 'le clic droit enlève', 10)
-  await souris('mousedown', 'button: 0')
+  // La ligne sous le curseur est choisie ; à côté du papier, un clic ne fait rien.
+  await surElement('[data-rang="9"]')
+  await jusqua(`${choisie} === 9`, 'la souris choisit la ligne', 10)
+  await surElement('.ticket h3', 'left')
+  assert.equal(await dire('canton.etat.liste.total'), 0, 'un clic hors de la liste a coché')
+  await surElement('[data-rang="4"]', 'left')
+  await jusqua('canton.etat.panier.ticket.length === 1', 'le clic coche la ligne visée', 10)
+  await photo('commande')
+  await surElement('[data-rang="4"]', 'right')
+  await jusqua('canton.etat.liste.total === 0', 'le clic droit enlève la ligne visée', 10)
+  // Échap referme la commande et rien d'autre : la partie reprend, sans pause.
+  await touche('Escape')
+  await attendre(200)
+  assert.deepEqual(await dire(`[document.querySelector('.scene').hidden, !!document.pointerLockElement, document.querySelector('.hud').hidden]`), [true, true, false], 'Échap n’a pas rendu la partie')
+  // Quitter la fenêtre, la commande ouverte : la pause.
+  await touche('KeyE')
+  await jusqua(`document.querySelector('[data-rang]')`, 'la commande s’ouvre', 20)
+  await dire(`dispatchEvent(new Event('blur'))`)
+  await jusqua(`document.querySelector('.scene.pause')`, 'la fenêtre quittée met en pause', 10)
+  await attendre(300)
+  await dire(`document.querySelector('.menu button').click()`)
+  await jusqua(`document.querySelector('.scene').hidden`, 'la partie reprend', 20)
+  await attendre(300)
+  await touche('KeyE')
+  await surElement('[data-rang="0"]', 'left')
   await cle('keyDown', 'Space')
   await jusqua('canton.etat.panier.enRoute.length', 'cocher puis payer aussitôt paie', 20)
   assert.deepEqual(await dire('[...canton.etat.panier.enRoute]'), ['chasse'])
@@ -204,8 +236,9 @@ try {
   await cle('keyUp', 'Space')
   assert.match(await dire(`document.querySelector('.message').textContent`), /Commande partie/)
   await touche('KeyE')
+  await jusqua(`document.querySelector('[data-rang]')`, 'la commande se rouvre', 20)
   assert.match(await dire(`document.querySelector('.liste li:not(.section)').textContent`), /déjà payé/)
-  for (let i = 0; i < 12; i++) { await touche('ArrowDown'); await souris('mousedown', 'button: 0') }
+  for (let i = 0; i < 12; i++) { await surElement(`[data-rang="${i + 1}"]`, 'left') }
   await attendre(200)
   const { fin, largeur, lignes, bas } = await dire(`(() => { const t = document.querySelector('.ticket'), s = t.querySelector('.total span:last-child'); return { fin: s.offsetLeft + s.offsetWidth, largeur: t.clientWidth, lignes: t.querySelectorAll('li').length, bas: t.querySelector('.avis').offsetTop + 2 * 36 + (12 - t.querySelectorAll('li').length) * t.querySelector('li').offsetHeight } })()`)
   assert.ok(lignes > 5 && fin <= largeur, `total rogné : ${fin} pour ${largeur}, ${lignes} lignes`)
@@ -224,7 +257,7 @@ try {
   await attendre(200)
   assert.doesNotMatch(await dire(`document.querySelector('.avis').textContent`), /vague arrive/)
   await touche('KeyE')
-  await jusqua(`document.querySelector('.message').textContent === 'Ton ticket n’est pas payé'`, 'le ticket non payé est signalé, sans compte à rebours', 10)
+  await jusqua(`${message} === '${consigne}'`, 'la consigne du gong revient', 40)
 
   // On meurt en sautant, la touche encore tenue à l'écran de fin.
   // La vague part d'un coup sur le gong : le joueur y est mis le temps de frapper, où que soit le gong.
@@ -232,7 +265,7 @@ try {
   const aide = `document.querySelector('.invite').textContent`
   await dire(`{ const ici = { x: ${x}, z: ${z - 4}, pieds: 0, auSol: true, yeux: 1.65 }; globalThis.ici = ici; Object.defineProperty(canton.etat, 'joueur', { get: () => ici, set() {}, configurable: true, enumerable: true }); canton.vue.lacet = Math.PI }`)
   await attendre(300)
-  assert.deepEqual([await dire(aide), await dire(recit)], ['', sonneur], 'à quatre mètres du gong')
+  assert.deepEqual([await dire(aide), await dire(message)], ['', consigne], 'à quatre mètres du gong')
   await dire(`ici.z = ${z - 1.2}`)
   await jusqua(`${aide} === 'F : frapper'`, 'l’invite devant le gong', 10)
   await photo('gong')
@@ -246,7 +279,7 @@ try {
   await jusqua(`${aide} === 'F : frapper'`, 'l’invite revient', 10)
   await touche('KeyF')
   await jusqua(`document.querySelector('.annonce b')?.textContent === '1 sur 15'`, 'le gong lance la vague, annoncée « 1 sur 15 »', 20)
-  assert.deepEqual([await dire(aide), await dire(recit)], ['', ''], 'la vague partie, ni invite ni phrase, toujours devant le gong')
+  assert.deepEqual([await dire(aide), await dire(message)], ['', ''], 'la vague partie, ni invite ni phrase, toujours devant le gong')
   await dire(`Object.defineProperty(canton.etat, 'joueur', { value: canton.etat.joueur, writable: true, configurable: true, enumerable: true })`)
   // Un coup reçu se marque d'un arc rouge, du côté d'où il vient.
   await dire('canton.etat.vie = 1e6')
