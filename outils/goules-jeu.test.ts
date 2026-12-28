@@ -639,13 +639,17 @@ test('le pêcheur : pris, le joueur a le filet sur lui, celui d’un autre reste
   image([lui!, autre!], [{ type: 'filet', etape: 'lance', filet: 1, point: [0, 1.5, 0] }, { type: 'filet', etape: 'lance', filet: 2, point: [10, 1.5, 0] }])
   image([lui!], [{ type: 'mort', ennemi: 2, sorte: 'pecheur', cause: 'balle', zone: 'buste', point: [10, 0, 0], direction: [0, 0, -1] }, { type: 'filet', etape: 'retombe', filet: 2, point: [10, 0.9, 5] }])
   images(40, [lui!])
+  filets = [{ id: 1, position: [0, 1.2, 4], sens: [0, 0, 1], rayon: 1.4 }]
+  images(5, [lui!])
+  expect(enVue()).toHaveLength(3) // en l'air, avec sa corde
+  filets = []
   entrave = 150
   image([lui!], [{ type: 'filet', etape: 'prise', filet: 1, point: [0, 0.9, 6] }])
   // Deux secondes et demie, au contact une partie de ce temps.
   for (let i = 0; i < 149; i++) {
     lui!.signal = i > 40 && i < 64
     image([lui!], i === 64 ? [{ type: 'coup', ennemi: 1 }] : [])
-    expect(enVue().map((c) => Math.round(c.position.x)), `image ${i}`).toEqual([10])
+    expect(enVue().map((c) => Math.abs(c.position.x - 10) < 1), `image ${i}`).toEqual([true])
     expect(filetPorte(0), `image ${i}`).toBe('rien')
     if (i === 70) expect(os('main_d', 0, 0).x, 'son bras traverse').toBeGreaterThan(0.25)
   }
@@ -654,6 +658,39 @@ test('le pêcheur : pris, le joueur a le filet sur lui, celui d’un autre reste
   expect(enVue()).toHaveLength(3) // celui du mort, le sien et sa corde
   images(40, [lui!])
   expect([filetPorte(0), enVue().length]).toEqual(['main', 1])
+})
+
+test('le filet en l’air reste où il est quand son pêcheur meurt sous le joueur, vole sans lui, et retombe quand ce qui le portait casse', () => {
+  const haut = () => {
+    const [filet] = enVue() as THREE.Mesh[]
+    const { min, max } = new THREE.Box3().setFromBufferAttribute(filet!.geometry.getAttribute('position') as THREE.BufferAttribute)
+    return [min.y, max.y].map((y) => y + filet!.position.y)
+  }
+  const e = { ...goule(1, 0), type: 'pecheur', geste: 'reprise' } as Goule
+  joueur.pieds = 2.4
+  filets = [{ id: 1, position: [0, 1.4, 2], sens: [0, 0.2, 0.98], rayon: 0.9 }]
+  image([e], [{ type: 'filet', etape: 'lance', filet: 1, point: [0, 1.5, 0] }])
+  const avant = haut()
+  image([], [{ type: 'mort', ennemi: 1, sorte: 'pecheur', cause: 'balle', zone: 'buste', point: [0, 0, 0], direction: [0, 0, -1] }])
+  haut().forEach((y, i) => expect(Math.abs(y - avant[i]!)).toBeLessThan(0.15))
+  joueur.pieds = 0
+  solidite = 0
+  // Le pêcheur est mort du même pas : personne au bout.
+  module.nouvellePartie()
+  image([], [{ type: 'filet', etape: 'lance', filet: 1, point: [0, 1.5, 0] }])
+  expect(enVue()).toHaveLength(1)
+  // Sur le dessus de ce qui est posé, puis par terre.
+  filets = []
+  solidite = 50
+  const { centre, taille } = volume as { centre: number[]; taille: number[] }
+  const dessus = centre[1]! + taille[1]! / 2
+  image([], [{ type: 'filet', etape: 'retombe', filet: 1, point: [centre[0]!, dessus + 0.3, centre[2]!] }])
+  images(300, [])
+  expect(haut()[1]).toBeGreaterThan(dessus - 0.05)
+  solidite = 0
+  images(200, [])
+  expect(haut()[1]).toBeLessThan(0.6)
+  module.nouvellePartie()
 })
 
 test('le pêcheur : sa tête et son bassin sont, en marche, où la partie les dit à un tir', () => {

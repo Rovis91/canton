@@ -295,18 +295,19 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
 
   /** Les filets qui ont quitté l'épaule : chacun sa peau et la corde qui le tient à la main de son pêcheur. */
   const { pres: matiereDuFilet, creux } = formes.pecheur[0]!
-  interface Filet { toile: Toile; peau: THREE.Mesh; corde: THREE.Mesh; pendre: ReturnType<typeof creerCorde>['pendre']; libre: boolean; ennemi: number; age: number; sens: Triplet }
+  /** `pieds`, `rayon`, `sens` : la hauteur de qui l'a lancé, puis son ouverture et son cap à la dernière image de son vol. */
+  interface Filet { pieds: number; rayon: number; toile: Toile; peau: THREE.Mesh; corde: THREE.Mesh; pendre: ReturnType<typeof creerCorde>['pendre']; libre: boolean; ennemi: number; age: number; sens: Triplet }
   const filets: Filet[] = []
   /** Un filet qui ne sert plus, ou un autre. */
   function prendreFilet(numero: number, ennemi: number): Filet {
     let filet = filets.find((f) => f.libre)
     if (!filet) {
       const [toile, corde] = [creerToile(CORDE, BORD, creux, creerTirage(filets.length)), creerCorde(CORDE, creux)]
-      filet = { toile, peau: new THREE.Mesh(toile.geometrie, matiereDuFilet), corde: new THREE.Mesh(corde.geometrie, matiereDuFilet), pendre: corde.pendre, libre: false, ennemi, age: 0, sens: [0, 0, 1] }
+      filet = { toile, peau: new THREE.Mesh(toile.geometrie, matiereDuFilet), corde: new THREE.Mesh(corde.geometrie, matiereDuFilet), pendre: corde.pendre, libre: false, ennemi, age: 0, sens: [0, 0, 1], pieds: 0, rayon: FILET.rayon[0] }
       scene.add(filet.peau, filet.corde)
       filets.push(filet)
     }
-    Object.assign(filet, { libre: false, ennemi, age: 0 })
+    Object.assign(filet, { libre: false, ennemi, age: 0, rayon: FILET.rayon[0] })
     filet.peau.visible = filet.corde.visible = false
     filet.toile.lancer(creerTirage(numero))
     return filet
@@ -343,8 +344,10 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     if (ancien && ancien.filet !== filet) rendre(ancien.filet)
     const { geste } = debout.get(filet.ennemi) ?? {}
     const boites = tient ? [] : boitesAutour(point, etat)
+    // Sur le joueur, on n'en voit que des mailles au bord de l'écran.
+    filet.peau.visible = filet.corde.visible = false
     if (!tient) {
-      filet.toile.voler(point, filet.sens, FILET.rayon[1], filet.age, -Infinity)
+      filet.toile.voler(point, filet.sens, filet.rayon, filet.age, -Infinity)
       filet.toile.lacher(filet.sens, boites)
       filet.peau.visible = true
     }
@@ -353,6 +356,8 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   /** Les feuilles de plomb que le boss a perdues : elles restent où elles tombent. */
   const tombees: { feuille: THREE.Mesh; avancer: ((ecoule: number) => boolean) | null }[] = []
 
+  /** Combien de choses posées tiennent debout. */
+  let dresses = 0
   /** Les filets en l'air, par leur numéro dans la partie. */
   const enVol = new Map<number, Filet>()
 
@@ -648,16 +653,20 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
       const filet = enVol.get(id)
       if (!filet) continue
       filet.age += ecoule
-      filet.sens = sens
+      Object.assign(filet, { sens, rayon })
       const lui = debout.get(filet.ennemi)
-      filet.toile.voler(position.map((v, i) => v - sens[i]! * retard) as Triplet, sens, rayon, filet.age, Math.min(etat.joueur.pieds, lui?.racine.position.y ?? Infinity))
+      filet.toile.voler(position.map((v, i) => v - sens[i]! * retard) as Triplet, sens, rayon, filet.age, Math.min(etat.joueur.pieds, filet.pieds))
       montrer(filet, lui, 0.3)
     }
+    // Une barricade qui tombe, un bidon qui explose : ce qui y était accroché retombe.
+    const debouts = etat.emplacements.filter((e) => e.solidite > 0).length + etat.bidons.filter((b) => b.etat !== 'explose').length
+    if (debouts !== dresses) for (const la of auSol.values()) if (!la.tient) (la.boites = boitesAutour(la.filet.toile.coeur.toArray(), etat)), la.filet.toile.reveiller()
+    dresses = debouts
     for (const [ennemi, la] of auSol) {
       if (la.tient && etat.entrave) continue // sur le joueur, pas encore au sol
       if (la.tient) {
         // Il s'en défait : le filet lui tombe aux pieds.
-        la.filet.sens = [0, -1, 0]
+        Object.assign(la.filet, { sens: [0, -1, 0], rayon: FILET.rayon[1] })
         auPied(la.filet, [etat.joueur.x, etat.joueur.pieds + HAUTEUR_JOUEUR / 2, etat.joueur.z], false, etat)
       }
       const { filet, de, debut, vu } = auSol.get(ennemi)!
@@ -804,9 +813,10 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         if (etape === 'lance') {
           // La partie ne dit pas qui : c'est le pêcheur qui se tient là.
           const loin = (e: { x: number; z: number }) => Math.hypot(e.x - x, e.z - z)
-          const lui = etat.ennemis.filter((e) => e.type === 'pecheur').sort((a, b) => loin(a) - loin(b))[0]
-          if (!lui) return
-          const sien = prendreFilet(filet, lui.id)
+          const lui = etat.ennemis.filter((e) => e.type === 'pecheur' && loin(e) < 1).sort((a, b) => loin(a) - loin(b))[0]
+          // Tué à l'instant même, son filet vole quand même, sans personne au bout.
+          const sien = prendreFilet(filet, lui?.id ?? -filet)
+          sien.pieds = evenement.point[1] - FILET.mains
           const cible = [etat.joueur.x - x, 0, etat.joueur.z - z]
           sien.sens = cible.map((v) => v / (Math.hypot(...cible) || 1)) as Triplet
           enVol.set(filet, sien)

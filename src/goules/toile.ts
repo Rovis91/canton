@@ -18,7 +18,7 @@ const TOURNE = 5
 const ROMPUES = 0.05
 const [PAS, PAS_AU_PLUS, REPRISES, GRAVITE] = [1 / 60, 4, 3, 9.81]
 /** Ce qu'il garde de sa vitesse quand il retombe, et ce qu'un nœud en garde en frottant par terre. */
-const [ELAN, GLISSE] = [0.2, 0.8]
+const [ELAN, GLISSE] = [0.1, 0.8]
 /** Ses plombs l'ouvrent encore en tombant (m/s). */
 const OUVRE = 4
 /** Immobile, ou après tant de secondes, il ne se calcule plus. */
@@ -247,6 +247,11 @@ export function creerToile(maille: Etoffe, bord: Etoffe, creux: [number, number]
       montrer()
     },
 
+    /** Ce qui le portait a disparu : il retombe. */
+    reveiller() {
+      ;[depuis, dort] = [0, false]
+    },
+
     /** Il tombe, et suit son cœur si on le tire : `serre`, de 1 à 0, le ramasse sur lui-même. */
     tomber(ecoule: number, boites: readonly Boite[], tire: THREE.Vector3 | null, serre = 1) {
       if (tire) dort = false
@@ -270,7 +275,7 @@ export function creerToile(maille: Etoffe, bord: Etoffe, creux: [number, number]
             const [x, y, z] = [ici[3 * j]! - ici[3 * i]!, ici[3 * j + 1]! - ici[3 * i + 1]!, ici[3 * j + 2]! - ici[3 * i + 2]!]
             const [l, plein] = [Math.hypot(x, y, z) || 1e-6, long[b]! * serre]
             // Une corde ne pousse pas ; trop ramassée, elle fait pourtant un pli.
-            const ecart = l > plein ? (l - plein) / l : l < 0.5 * plein ? (0.1 * (l - 0.5 * plein)) / l : 0
+            const ecart = l > plein ? (l - plein) / l : l < 0.5 * plein ? (0.03 * (l - 0.5 * plein)) / l : 0
             if (!ecart) return
             const [mi, mj] = tire && i === 0 ? [0, 1] : [0.5, 0.5]
             for (const [k, d] of [[0, x], [1, y], [2, z]] as const) {
