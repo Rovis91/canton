@@ -93,7 +93,7 @@
   .bilan .zh { font-size: 52px; }
   .bilan b { font-size: 40px; white-space: pre; }
   .bilan small { font-size: .7em; }
-  .bilan .main { grid-column: 1 / -1; font-size: 24px; line-height: 52px; }
+  .bilan .main { grid-column: 1 / -1; font-size: 24px; line-height: 44px; }
 
   /* --- Les menus : la ligne en cours est un coup de brosse --- */
   .menu button { position: relative; display: flex; align-items: center; justify-content: space-between; width: 100%; height: 96px; margin-bottom: 8px; padding: 0 11% 0 24px; border-bottom: 3px solid rgb(22 25 26 / .4); font-size: 34px; line-height: 44px; font-weight: 700; }
@@ -108,7 +108,7 @@
   .menu .val u { padding: 0 4px; font-size: 46px; line-height: 60px; text-decoration: none; }
   .menu .ici .val u { color: #f08a4a; }
   .menu [aria-disabled="true"] { cursor: default; }
-  .touches li { display: grid; grid-template-columns: 330px 1fr 90px; align-items: center; height: 44px; border-bottom: 2px solid rgb(22 25 26 / .25); font-size: 31px; }
+  .touches li { display: grid; grid-template-columns: 280px 1fr 90px; align-items: center; height: 40px; white-space: nowrap; border-bottom: 2px solid rgb(22 25 26 / .25); font-size: 31px; }
   .touches .main { font-size: 28px; }
 
   /* --- La commande : un vieux formulaire imprimé, rempli à la main --- */
@@ -120,7 +120,7 @@
   .imprime { border: 5px double rgb(150 48 24 / .75); }
   .imprime u { position: absolute; left: 0; right: 0; height: 3px; background: rgb(150 48 24 / .5); }
   .liste { overflow: hidden; }
-  .liste li { display: grid; grid-template-columns: 76px minmax(0, 1fr) 124px 118px; align-items: center; height: 45px; padding: 0 22px 0 8px; border-bottom: 1.5px solid rgb(150 48 24 / .5); }
+  .liste li { display: grid; grid-template-columns: 76px minmax(0, 1fr) 124px 118px; align-items: center; height: 42px; padding: 0 22px 0 8px; border-bottom: 1.5px solid rgb(150 48 24 / .5); }
   :is(.liste [data-rang], .envoyer.pret) { cursor: pointer; }
   .liste .case { margin: -6px 0; transform: scale(.72); }
   .liste .zh { font-size: 28px; text-align: center; }
@@ -131,6 +131,7 @@
   .liste .section .zh { color: inherit; font-size: 32px; }
   .liste .section b { padding-left: 6px; font-size: 28px; text-align: left; }
   .liste .v { display: none; }
+  .atelier .liste li { height: 104px; }
   .liste .coche .v { display: block; }
   .liste .non { opacity: .45; }
   .liste .non.ici { opacity: .75; }
@@ -170,7 +171,7 @@
   .hud .brosse { opacity: .9; }
   .hud b { font-weight: 700; white-space: nowrap; }
   .hud b small { font-size: .46em; font-weight: 600; }
-  .balles { display: grid; gap: 6px; }
+  .balles { display: grid; }
   .balles.kit svg { width: 136px; height: 136px; }
   .basse b[data-c="vie"], .basse .vie, .vide b { color: #f08a4a; }
   /* Sans armure, l'argent prend sa place. */
@@ -179,6 +180,9 @@
   .avoirs { display: flex; align-items: center; gap: 12px; }
   .atout { display: grid; place-items: center; width: 58px; height: 58px; background: #a8391a; color: #f4e6c6; }
   .kits { display: flex; align-items: center; gap: 8px; font-size: 40px; text-shadow: 0 1px 5px #000; }
+
+  .points { position: absolute; top: calc(24px * var(--e)); right: calc(40px * var(--e)); font-size: max(18px, calc(46px * var(--e))); font-weight: 700; text-shadow: 0 1px 5px #000; }
+  .points small { margin-left: .5em; font-size: .7em; color: #f08a4a; }
 
   .annonce { position: absolute; left: 50%; top: calc(70px * var(--e)); width: 600px; height: 330px; transform: translateX(-50%) scale(var(--e)); transform-origin: 50% 0; }
   .annonce .use { position: absolute; inset: 0; animation: annonce 4s forwards; }

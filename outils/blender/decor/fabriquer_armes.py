@@ -1,4 +1,4 @@
-# Fabrique les trois armes, chaque pièce mobile à part, pour que le tir et la recharge puissent être animés. Blender 5.3.
+# Fabrique les armes, chaque pièce mobile à part, pour que le tir et la recharge puissent être animés. Blender 5.3.
 #
 #   "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python outils/blender/decor/fabriquer_armes.py
 #

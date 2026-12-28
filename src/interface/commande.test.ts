@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
-import { ARTICLES } from '../partie/achats.ts'
+import { ARTICLES, RECETTES } from '../partie/achats.ts'
 import { DECORS } from '../partie/decors.ts'
 import { COMMANDES_NEUTRES, creerPartie } from '../partie/partie.ts'
 import { RIEN, geste, refus } from './commande.ts'
-import { EFFETS, NOMS, PRODUITS, SECTIONS, chiffresChinois, nombre } from './textes.ts'
+import { EFFETS, NOMS, PRODUITS, SECTIONS, chiffresChinois, nombre, recette } from './textes.ts'
 
 const { decor, difficultes } = DECORS.xiguan
 const rang = (nom: (typeof ARTICLES.panier)[number]) => ARTICLES.panier.indexOf(nom)
@@ -37,10 +37,22 @@ test('les flèches s’arrêtent au premier et au dernier article ; les refus se
   expect(geste('bas', dernier, liste).choisie).toBe(dernier)
   expect(geste('plus', 3, liste).demandes).toEqual([{ ...RIEN, acheter: 3 }])
   expect(refus('cuirEpais', 'tropCher', { ...liste, reste: 100 })).toBe(`Cuir épais : il manque ${nombre(difficultes.B.prix.cuirEpais - 100)}`)
-  expect((['plein', 'inscrit', 'commande'] as const).map((raison) => refus('grenades', raison, liste))).toEqual(Array(3).fill('Grenades : 4 au plus sur toi'))
+  expect((['plein', 'inscrit', 'commande'] as const).map((raison) => refus('grenades', raison, liste))).toEqual(Array(3).fill('Grenades : 4 au plus sur toi, commande comprise'))
   expect(refus('kitTourelle', 'tropTot', liste)).toBe('Kit de tourelle : à partir de la vague 10')
-  expect(refus('cocktails', 'plein', liste)).toBe('Cocktails molotov : 4 au plus sur toi')
+  expect(refus('cocktails', 'plein', liste)).toBe('Cocktails molotov : 4 au plus sur toi, commande comprise')
   partie.liberer()
+})
+
+test('à l’atelier, un clic ou Espace fabrique la ligne choisie ; rien ne s’y coche ni ne s’y enlève, et la recette se lit', () => {
+  const liste = { point: 'atelier' as const, total: 0, reste: 50, articles: ARTICLES.atelier.map((nom) => ({ nom, prix: 60, etat: 'manque' as const, inscrits: 0, somme: 0 })) }
+  for (const quoi of ['cocher', 'payer'] as const) expect(geste(quoi, 2, liste)).toEqual({ choisie: 2, demandes: [{ ...RIEN, acheter: 2 }] })
+  for (const quoi of ['plus', 'moins'] as const) expect(geste(quoi, 2, liste).demandes).toEqual([])
+  expect(geste('bas', 2, liste).choisie).toBe(3)
+  expect(refus('kitMur', 'manque', liste)).toBe('Kit de mur : il te manque des matériaux')
+  expect(refus('kitMur', 'tropCher', liste)).toBe('Kit de mur : il manque 10')
+  // Au panier, un ticket devenu trop cher ne part pas.
+  expect([-1, 0].map((reste) => geste('payer', 2, { ...liste, point: 'panier', total: 60, reste }).demandes.length)).toEqual([0, 1])
+  for (const nom of ARTICLES.atelier) expect(recette(nom)).toBe(Object.entries(RECETTES[nom]).map(([sorte, n]) => `${n} ${sorte}`).join(', '))
 })
 
 test('la commande se lit en quatre sections, chaque article dans la sienne', () => {
@@ -49,7 +61,7 @@ test('la commande se lit en quatre sections, chaque article dans la sienne', () 
     if (SECTIONS[nom]) sections.push([SECTIONS[nom].nom])
     sections.at(-1)!.push(nom)
   }
-  expect(sections).toEqual([['Armes', 'chasse', 'assaut', 'munitions', 'grenades', 'cocktails'], ['Soins', 'soins', 'armure'], ['Atouts', 'mainsSures', 'cuirEpais', 'bricoleur'], ['À construire', 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele']])
+  expect(sections).toEqual([['Armes', 'chasse', 'assaut', 'sulfateuse', 'munitions', 'grenades', 'cocktails'], ['Soins', 'soins', 'armure'], ['Atouts', 'mainsSures', 'cuirEpais', 'bricoleur'], ['À construire', 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele']])
 })
 
 test('chaque article du panier a son nom, son effet et son nom chinois', () => {

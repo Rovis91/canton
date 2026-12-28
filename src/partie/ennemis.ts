@@ -344,11 +344,12 @@ interface Ennemi {
   attaque?: string | null
   /** Le dernier point que la navigation a accepté comme but. */
   but: Point | null
-  /** L'accès par où il vient, compté pour partager les autres ; `via` : où il va d'abord, null quand il y est passé. */
+  /** L'accès par où il vient, compté pour partager les autres ; `vias` : où il va d'abord, l'un après l'autre ; vide quand il y est passé. */
   acces: Acces | null
-  via: Point | null
-  /** Combien de fois il a déjà choisi un accès. */
+  vias: Point[]
+  /** Combien de fois il a déjà choisi un accès ; un grimpeur recompte quand le joueur s'installe ailleurs, là. */
   detours: number
+  installe: Point | null
   /** Un pêcheur : les pas qu'il reste à son balancement, puis à la reprise de son filet ; et s'il tient sa place, d'où il peut lancer. */
   balance: number
   reprise: number
@@ -381,8 +382,13 @@ export function creerEnnemis(
   let pas = 0
   const attaquee = new Map<string | null, number>()
   const acces = creerAcces(navigation)
-  /** Ceux qui se partagent les accès du joueur : pas la brute ni le boss, qui vont droit (cahier), ni les derniers de la vague, qui se pressent. */
-  const seRepartit = ({ type }: { type: TypeEnnemi }) => type !== 'brute' && type !== 'boss' && horde.length > DERNIERS
+  /**
+   * Ceux qui se partagent les accès du joueur : pas la brute ni le boss, qui vont droit (cahier), ni les derniers de la vague, qui se pressent.
+   * L'échafaudeur, même dernier, cherche le dos du joueur (#102).
+   */
+  const seRepartit = ({ type }: { type: TypeEnnemi }) => type === 'echafaudeur' || (type !== 'brute' && type !== 'boss' && horde.length > DERNIERS)
+  /** Ce point est hors du champ du joueur, en plan. */
+  const horsDuChamp = ({ x, z, lacet }: Regard, p: { x: number; z: number }) => -Math.sin(lacet) * (p.x - x) - Math.cos(lacet) * (p.z - z) <= Math.cos(ANGLE_DE_VUE) * Math.hypot(p.x - x, p.z - z)
   /** La ligne de vue d'un coup : un pavé du décor l'arrête, une barricade debout aussi. */
   const vue: Physique['lancerRayon'] = (origine, direction, portee) => lancerRayon(origine, direction, portee, true)
   const point = (c: Corps): Point => ({ x: c.x, y: c.pieds, z: c.z })
@@ -502,17 +508,22 @@ export function creerEnnemis(
    * La brute ne compare pas (spec #68, S18) : elle prend la percée et casse tout ce qu'elle y trouve. Une seule exception : le joueur collé à
    * une pièce, du même côté qu'elle, qui l'atteint donc sans rien traverser.
    */
-  function decider(p: Ennemi, joueur: Corps, debout: Map<string, Barricade>) {
+  function decider(p: Ennemi, joueur: Regard, debout: Map<string, Barricade>) {
     choisirSaCible(p, joueur, debout)
     const [ici, la, { allure }] = [point(p.corps), auPlusPres ?? point(joueur), TYPES[p.type]]
     const direct = navigation.chemin(ici, la, false, allure)
     if (p.cible || !seRepartit(p)) p.acces = null // il va au plus court : il ne compte pour aucun accès
-    if (p.cible || !seRepartit(p) || direct === null || direct < TOUT_PRES) return void (p.via = null)
+    if (p.cible || !seRepartit(p) || direct === null) return void (p.vias = [])
+    // En route vers une ouverture, il est près du joueur par le mur bien avant d'y être : il ne la quitte que si le joueur est à deux pas de lui.
+    const vaOuvrir = p.acces?.par && p.vias.length > 0
+    if (vaOuvrir ? Math.hypot(la.x - ici.x, (la.y - ici.y) * 2, la.z - ici.z) < TOUT_PRES / 3 : direct < TOUT_PRES) return void (p.vias = [])
     if (p.acces && acces.encore(allure, p.acces)) return
+    const installe = allure === 'grimpe' ? acces.installe(allure) : null
+    if (installe && installe !== p.installe) [p.installe, p.detours] = [installe, 0]
     // Le joueur qui court change d'accès sans cesse : sans fin, le suivre de détour en détour le mettrait à l'abri.
-    const choix = p.detours >= DETOURS_AU_PLUS ? null : acces.choisir(allure, ici, la, direct, horde.flatMap((q) => (q !== p && q.acces ? [q.acces] : [])))
+    const choix = p.detours >= DETOURS_AU_PLUS ? null : acces.choisir(allure, ici, la, direct, horde.flatMap((q) => (q !== p && q.acces ? [q.acces] : [])), (d) => horsDuChamp(joueur, d))
     p.acces = choix?.acces ?? null
-    p.via = choix?.via ?? null
+    p.vias = choix?.vias ?? []
     if (choix) p.detours++
   }
   function choisirSaCible(p: Ennemi, joueur: Corps, debout: Map<string, Barricade>) {
@@ -690,7 +701,7 @@ export function creerEnnemis(
     ajouter(type: TypeEnnemi, ou: Omit<Depart, 'type'>, vie: number) {
       const { rayon, vitesse, hauteur, allure } = TYPES[type]
       const agent = navigation.ajouter(ou.x, ou.pieds ?? 0, ou.z, rayon, vitesse, hauteur, allure)
-      const p: Ennemi = { id: apparus++, type, agent, presse: false, gene: false, corps: { x: 0, z: 0, pieds: 0 }, vie, cap: 0, signal: 0, signalSur: null, allonge: false, repos: 0, marque: 0, repere: { x: 0, z: 0 }, pasSurPlace: 0, cible: null, bute: null, acces: null, via: null, detours: 0, balance: 0, reprise: 0, enPlace: false, ...(type === 'boss' && { plomb: new Map(PLAQUES.map((plaque) => [plaque, BOSS.plaque])) }), decision: 0, but: null }
+      const p: Ennemi = { id: apparus++, type, agent, presse: false, gene: false, corps: { x: 0, z: 0, pieds: 0 }, vie, cap: 0, signal: 0, signalSur: null, allonge: false, repos: 0, marque: 0, repere: { x: 0, z: 0 }, pasSurPlace: 0, cible: null, bute: null, acces: null, vias: [], detours: 0, installe: null, balance: 0, reprise: 0, enPlace: false, ...(type === 'boss' && { plomb: new Map(PLAQUES.map((plaque) => [plaque, BOSS.plaque])) }), decision: 0, but: null }
       lire(p)
       p.repere = { x: p.corps.x, z: p.corps.z }
       horde.push(p)
@@ -815,12 +826,12 @@ export function creerEnnemis(
           lire(p)
         }
         // Sinon, en l'air, sur un mur ou dans un trou : ni signal ni coup, et rien à décider avant d'être au sol. Son coup commencé au bord est perdu,
-        // et son détour finit là : le reprendre d'en haut pouvait lui faire refaire le même passage sans fin.
+        // et son détour finit là, sauf s'il va vers une ouverture dont il n'a pas atteint le pied : le reprendre d'en haut pouvait lui faire refaire le même passage sans fin.
         if (p.agent.passage() && !barre) {
           const [dx, dz] = [p.corps.x - avant.x, p.corps.z - avant.z]
           if (Math.hypot(dx, dz) > 0.2 * PAS) p.cap = Math.atan2(dx, dz)
           if (p.marque > 0) p.marque--
-          Object.assign(p, { signal: 0, balance: 0, enPlace: false, attaque: undefined, decision: 0, via: null, repere: { x: p.corps.x, z: p.corps.z }, pasSurPlace: 0 })
+          Object.assign(p, { signal: 0, balance: 0, enPlace: false, attaque: undefined, decision: 0, vias: p.vias.length > 1 ? p.vias : [], repere: { x: p.corps.x, z: p.corps.z }, pasSurPlace: 0 })
           continue
         }
         // Le groupe de navigation ne connaît pas le joueur : pressé par les autres, un ennemi glisserait dans son corps. Comme le joueur est
@@ -906,8 +917,9 @@ export function creerEnnemis(
         const fend = p.type === 'boss' && mur !== null
         p.agent.fendre(fend)
         const pousse = !fend && horde.some((q) => !q.enPlace && reste(q.corps) < reste(p.corps) && entreCentres(p, q) < (rayon + TYPES[q.type].rayon) * RECOUPEMENT)
-        if (p.via && Math.hypot(p.via.x - p.corps.x, p.via.y - p.corps.pieds, p.via.z - p.corps.z) < 3) p.via = null
-        const but = mur ? mur.attaque : (p.via ?? auPlusPres ?? point(joueur))
+        const [via] = p.vias
+        if (via && Math.hypot(via.x - p.corps.x, via.y - p.corps.pieds, via.z - p.corps.z) < 3) p.vias = p.vias.slice(1)
+        const but = mur ? mur.attaque : (p.vias[0] ?? auPlusPres ?? point(joueur))
         if (p.enPlace) {
           const d = duJoueur(p.corps)
           const [x, z] = [p.corps.x, p.corps.z].map((c, axe) => c + ((c - [joueur.x, joueur.z][axe]!) / d) * 2) as [number, number]
@@ -950,7 +962,7 @@ export function creerEnnemis(
         p.agent.placer(ou.x, ou.pieds, ou.z)
         lire(p)
         p.repere = { x: p.corps.x, z: p.corps.z }
-        Object.assign(p, { decision: 0, acces: null, via: null })
+        Object.assign(p, { decision: 0, acces: null, vias: [] })
         replacements++
       }
       return { coups, frappes, lancers, grappins, balances, replacements }

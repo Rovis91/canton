@@ -1,5 +1,6 @@
 // Hors du sol : les sauts d'un étage à l'autre (porteur, 2026-12-27) et ce que grimpe l'échafaudeur (#87).
 import { expect, test } from 'vitest'
+import { garnir } from './caisses.ts'
 import { distanceAuVolume, type Decor, type Pave } from './decor.ts'
 import { DIFFICULTES, sansDegat, type Difficulte } from './difficulte.ts'
 import { TYPES, creerEnnemis, type EtatEnnemi, type TypeEnnemi } from './ennemis.ts'
@@ -157,7 +158,7 @@ test('sur un mur, l’axe de l’échafaudeur est à 42 cm de la face ; sa tête
   const navigation = await creerNavigation(XIGUAN)
   const murs = [...XIGUAN.paves, ...Object.values(XIGUAN.emplacements!)].filter((v) => !('pente' in v && v.pente) && !('penteNord' in v && v.penteNord))
   const ecarts = navigation.liens().filter((l) => l.sorte === 'grimpe').flatMap(({ de, vers, par, contre }) =>
-    ([[contre![0], de.y], [contre![1], vers.y]] as const).filter(([, pied]) => par - pied > 1).map(([p, pied]) =>
+    ([[contre![0]!, de.y], [contre!.at(-1)!, vers.y]] as const).filter(([, pied]) => par - pied > 1).map(([p, pied]) =>
       Math.min(...murs.filter(({ centre: [, y], taille: [, h] }) => y + h / 2 > pied + 0.36 && y - h / 2 < par).map((v) => distanceAuVolume(p, v))))).sort((a, b) => a - b)
   expect(ecarts.length).toBeGreaterThan(40)
   expect(ecarts[0]).toBeGreaterThan(0.35)
@@ -235,4 +236,77 @@ test('le joueur loin, à l’étage : une route qui passe par un escalier puis u
   const partie = await creerPartie({ decor: XIGUAN, difficulte: B, depart: { x: 60, z: 25, pieds: 4.5 }, ennemis: [{ type: 'sprinteuse', x: 57.5, z: 60 }] })
   expect(suivre(partie, 20).temps).toBeLessThan(15)
   partie.liberer()
+})
+
+/** Une maison à étage, sa rampe au sud, et dans son mur nord une fenêtre d'un mètre, à cet endroit ; `porte` : sous elle, le mur du bas est ouvert. */
+function maison(au: number, porte: boolean): Decor {
+  const F = 4.5
+  const mur = (x0: number, x1: number, y0: number, y1: number): Pave => ({ type: 'mur', centre: [(x0 + x1) / 2, (y0 + y1) / 2, -5], taille: [x1 - x0, y1 - y0, 0.42] })
+  const [a, long] = [Math.atan2(F, 12), Math.hypot(F, 12)]
+  return {
+    paves: [
+      { type: 'sol', centre: [0, -0.5, 0], taille: [40, 1, 50] },
+      { type: 'dalle', centre: [0, F - 0.16, 0], taille: [12, 0.32, 10] },
+      { type: 'dalle', centre: [0, F + 3.56, 0], taille: [12.42, 0.32, 10.42] },
+      { type: 'rampe', centre: [0, F / 2 - 0.16 * Math.cos(a), 11], taille: [3, 0.32, long], penteNord: a },
+      ...[-6, 6].map((x): Pave => ({ type: 'mur', centre: [x, F + 1.7, 0], taille: [0.42, 3.4, 10.4] })),
+      ...(porte ? [mur(-6, -2, 0, F), mur(2, 6, 0, F)] : [mur(-6, 6, 0, F)]),
+      mur(-6, au - 0.5, F, F + 3.4), mur(au + 0.5, 6, F, F + 3.4), mur(au - 0.5, au + 0.5, F, F + 0.9), mur(au - 0.5, au + 0.5, F + 2.2, F + 3.4),
+    ],
+    depart: { x: 0, z: 0, pieds: F },
+    entrees: [{ x: 0, z: -20, pieds: 0 }],
+  }
+}
+test.for([false, true])('une fenêtre d’un mètre, n’importe où dans la façade, se grimpe depuis la rue ; une porte dessous : %s', async (porte) => {
+  for (let au = -5; au <= 5; au += 0.7) {
+    const navigation = await creerNavigation(maison(au, porte))
+    const parLa = navigation.liens().filter((l) => l.sorte === 'grimpe' && [l.de, l.vers].some((p) => p.y > 4 && Math.abs(p.x - au) < 0.5) && Math.min(l.de.y, l.vers.y) < 1)
+    expect(parLa.length, `fenêtre en ${au.toFixed(1)}`).toBeGreaterThan(0)
+    navigation.liberer()
+  }
+})
+
+test('monté à la terrasse de l’auberge, l’échafaudeur va droit au joueur, sans ressauter dans la rue pour remonter', async () => {
+  const navigation = await creerNavigation(garnir(XIGUAN))
+  const joueur = { x: 98, y: 4.6, z: 60 }
+  const agent = navigation.ajouter(102.63, 0.1, 71.4, TYPES.echafaudeur.rayon, TYPES.echafaudeur.vitesse, TYPES.echafaudeur.hauteur, 'grimpe')
+  let [passages, avant] = [0, false]
+  for (let n = 0; n < 8 * 60; n++) {
+    agent.viser(joueur.x, joueur.y, joueur.z)
+    navigation.avancer()
+    const dedans = agent.passage() !== null
+    if (dedans && !avant) passages++
+    avant = dedans
+  }
+  const { x, z } = agent.position()
+  expect(Math.hypot(x - joueur.x, z - joueur.z)).toBeLessThan(1)
+  expect(passages).toBe(1)
+  navigation.liberer()
+})
+
+test('l’échafaudeur enjambe les garde-corps et les appuis, il ne passe jamais au travers', async () => {
+  const decor = garnir(XIGUAN)
+  const navigation = await creerNavigation(decor)
+  const { rayon, vitesse, hauteur } = TYPES.echafaudeur
+  const murs = decor.paves.filter((p) => p.type !== 'sol' && !p.pente && !p.penteNord)
+  let pris = 0
+  for (const { de, vers } of navigation.liens().filter((l) => l.sorte === 'grimpe'))
+    for (const [a, b] of [[de, vers], [vers, de]] as const) {
+      const agent = navigation.ajouter(a.x, a.y, a.z, rayon, vitesse, hauteur, 'grimpe')
+      let grimpe = false
+      for (let n = 0; n < 7 * 60; n++) {
+        agent.viser(b.x, b.y, b.z)
+        navigation.avancer()
+        const p = agent.position()
+        if (agent.passage() === 'grimpe') {
+          grimpe = true
+          const dedans = murs.find((m) => m.centre[1] + m.taille[1] / 2 >= p.y + 0.3 && m.centre[1] - m.taille[1] / 2 <= p.y + 1 && distanceAuVolume(p, m) < 0.02)
+          expect(dedans, JSON.stringify({ a, b, p })).toBeUndefined()
+        } else if (Math.hypot(p.x - b.x, p.y - b.y, p.z - b.z) < 0.8) break
+      }
+      pris += +grimpe
+      agent.retirer()
+    }
+  expect(pris).toBeGreaterThan(250)
+  navigation.liberer()
 })

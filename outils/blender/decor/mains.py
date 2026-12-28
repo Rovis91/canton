@@ -3,10 +3,11 @@
 # Un doigt suit le tour de ce qu'il serre : `tour` donne un point à l'angle voulu autour d'une coupe du bois (0 = son bord A, 90 = le côté
 # droit, 180 = son bord B). Les os du dos de la main sont des tubes gras qui se recouvrent : de près, un gant.
 import math
-from armes import CROSSE_C, DEVANT_C, POIGNEE_A, coupe_a, serrer as resserrer
+from armes import AXE_S, CROSSE_C, DEVANT_C, POIGNEE_A, coupe_a, serrer as resserrer
 from kit import NEUF, Objet, Rep, V, bruit
 
 GANT, BORD, MANCHE = dict(mat='coton', teinte='coton-ecru', ton=0.5), dict(mat='coton', teinte='coton-ecru', ton=0.36), dict(mat='coton', teinte='indigo', ton=0.22)
+TOUR_S = [((-0.4600, 0.0000), (-0.4600, AXE_S + 0.026), 0.0250), ((-0.3000, 0.0000), (-0.3000, AXE_S + 0.026), 0.0262)]      # la prise de la sulfateuse et ses anneaux, au-dessus
 CROSSE_P = [((-0.0212, -0.003), (0.0310, 0.0010), 0.0135), ((-0.0172, -0.020), (0.0262, -0.0095), 0.0146), ((-0.0125, -0.058), (0.0290, -0.055), 0.0150), ((-0.0090, -0.0820), (0.0368, -0.0785), 0.0150)]
 FUT_A = [((-0.4180, 0.0225), (-0.4180, 0.1040), 0.0205), ((-0.2650, 0.0205), (-0.2650, 0.1050), 0.0218)]
 
@@ -121,6 +122,13 @@ def assaut_gauche(r):
     fut_gauche(r, FUT_A, -0.3450)
 
 
+sulfateuse_droite = assaut_droite                           # la même poignée
+
+
+def sulfateuse_gauche(r):
+    fut_gauche(r, TOUR_S, -0.3850)
+
+
 # --- Ce que la main tient d'un bout à l'autre : la mailloche du gong et la grenade. Repère : le manche est vertical, la tête en haut -------------
 def rond(ray, y0, y1):
     return [((-ray, y0), (ray, y0), ray), ((-ray, y1), (ray, y1), ray)]
@@ -206,7 +214,7 @@ def objet(nom, f):
     return fabriquer
 
 
-OBJETS = {n.replace('_', '-'): objet(n, globals()[n]) for n in ('pistolet_droite', 'pistolet_gauche', 'chasse_droite', 'chasse_gauche', 'assaut_droite', 'assaut_gauche', 'mailloche_droite', 'mailloche', 'grenade_droite', 'grenade', 'cocktail_droite', 'cocktail')}
+OBJETS = {n.replace('_', '-'): objet(n, globals()[n]) for n in ('pistolet_droite', 'pistolet_gauche', 'chasse_droite', 'chasse_gauche', 'assaut_droite', 'assaut_gauche', 'sulfateuse_droite', 'sulfateuse_gauche', 'mailloche_droite', 'mailloche', 'grenade_droite', 'grenade', 'cocktail_droite', 'cocktail')}
 
 
 # Pour l'aperçu seulement : l'arme et ses deux mains.

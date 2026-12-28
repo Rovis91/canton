@@ -1,17 +1,32 @@
 // Ce qui s'achète (spec E2, « Argent et achats ») : les articles de chaque point d'achat, dans l'ordre de leurs touches, et
-// l'effet des trois atouts. Un décor a soit l'armurerie et l'infirmerie de E2, soit le panier du câble (cahier § 4). Des données seulement : les prix sont dans les préréglages de difficulté, l'achat dans la partie.
+// l'effet des trois atouts. Un décor a soit l'armurerie et l'infirmerie de E2, soit le panier du câble (cahier § 4) et l'atelier. Des données seulement : les prix sont dans les préréglages de difficulté, l'achat dans la partie.
+import type { Materiau } from './decor.ts'
 import type { Difficulte } from './difficulte.ts'
 import type { Journal } from './journal.ts'
 
 export const ARTICLES = {
-  armurerie: ['chasse', 'assaut', 'munitions'],
+  armurerie: ['chasse', 'assaut', 'sulfateuse', 'munitions'],
   infirmerie: ['soins', 'armure', 'mainsSures', 'cuirEpais', 'bricoleur'],
   /**
    * La commande au panier : pendant l'intermède, le joueur inscrit des articles sur un ticket, puis le paie d'un coup ; le panier
-   * les rapporte à l'intermède suivant. Les kits ne se commandent que là. L'ordre est celui de l'écran, section par section (`SECTIONS`, dans l'interface).
+   * les rapporte à l'intermède suivant. L'ordre est celui de l'écran, section par section (`SECTIONS`, dans l'interface).
    */
-  panier: ['chasse', 'assaut', 'munitions', 'grenades', 'cocktails', 'soins', 'armure', 'mainsSures', 'cuirEpais', 'bricoleur', 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele'],
+  panier: ['chasse', 'assaut', 'sulfateuse', 'munitions', 'grenades', 'cocktails', 'soins', 'armure', 'mainsSures', 'cuirEpais', 'bricoleur', 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele'],
+  /** L'établi du restaurant (#103) : ce qui s'y fabrique, contre des matériaux et une part du prix, et qu'on a aussitôt en main. */
+  atelier: ['grenades', 'cocktails', 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele'],
 } as const
+/** Les matériaux que demande chaque objet de l'atelier. Valeurs de départ, à régler en jouant. */
+export const RECETTES: Record<(typeof ARTICLES)['atelier'][number], Partial<Record<Materiau, number>>> = {
+  grenades: { ferraille: 1, poudre: 1 },
+  cocktails: { bois: 1, poudre: 1 },
+  kit: { bois: 2 },
+  kitMur: { bois: 1, ferraille: 2 },
+  kitTourelle: { bois: 1, ferraille: 3, poudre: 2 },
+  kitMine: { ferraille: 1, poudre: 1 },
+  kitBarbele: { ferraille: 1 },
+}
+/** Ce qu'un objet fabriqué coûte encore, en part de son prix au panier. */
+export const PART_A_L_ATELIER = 0.3
 /** Kits de barricade qu'on peut commander pendant un même intermède. */
 export const KITS_PAR_COMMANDE = 8
 /** Kits de mur plein, de même. */

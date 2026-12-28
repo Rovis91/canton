@@ -13,7 +13,11 @@ import { DEHORS, type Lecture, type Moteur, type Voix } from './moteur.ts'
 /** Ce que le jeu joue tant que le porteur n'a pas répondu ; « a » pour tout le reste. */
 export const CHOIX_DU_JEU: Partial<Choix> = { 'recharge-chasse': 'a' }
 
-const RECHARGES: Record<NomArme, NomSon> = { pistolet: 'recharge-pistolet', chasse: 'recharge-chasse', assaut: 'recharge-assaut' }
+const RECHARGES: Record<NomArme, NomSon> = { pistolet: 'recharge-pistolet', chasse: 'recharge-chasse', assaut: 'recharge-assaut', sulfateuse: 'recharge-chasse' }
+/** Le tir de chaque arme. La sulfateuse a ceux des autres, plus graves : le coup du fusil d'assaut, et au rechargement les pièces du fusil de chasse, ralenties. */
+const TIRS: Record<NomArme, [NomSon, Lecture?]> = { pistolet: ['tir-pistolet'], chasse: ['tir-chasse'], assaut: ['tir-assaut'], sulfateuse: ['tir-assaut', { vitesse: 0.75, plus: 2 }] }
+/** Coups de sulfateuse qui sonnent à la fois : au-delà, une rafale prendrait la voix des goules (douze voix au plus). */
+const RAFALE = 6
 /** La voix de chaque type d'ennemi, par rapport à la goule. La sprinteuse et l'échafaudeur ont leur souffle, leurs cris et leurs pas ; le reste est celui d'une goule, plus aigu. Le pêcheur a la voix d'une goule, un peu plus grave : c'est son filet qui parle. */
 const TIMBRES: Record<string, { vitesse: number; plus: number }> = { goule: { vitesse: 1, plus: 0 }, brute: { vitesse: 0.75, plus: 3 }, sprinteuse: { vitesse: 1.2, plus: 0 }, echafaudeur: { vitesse: 1.35, plus: 0 }, pecheur: { vitesse: 0.9, plus: 0 }, boss: { vitesse: 0.6, plus: 7 } }
 /** Secondes entre deux souffles, au moins et au plus. La sprinteuse halète presque sans arrêt : elle est sur toi en trois secondes. L'échafaudeur cliquette. */
@@ -72,6 +76,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
   /** Le dernier pas de la partie où il touchait le sol, et le dernier suivi. */
   let auSolAu = 0
   let dernier = 0
+  const rafale: (Voix | undefined)[] = []
   let recharge: { reste: number; enMain?: number; voix?: Voix | undefined } = { reste: 0 }
   /** Par nom de bidon, par numéro de grenade. */
   const meches = new Map<string | number, Voix | undefined>()
@@ -218,7 +223,11 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
           if (auPanier) moteur.jouer('panier-monte', { ...auPanier, dans: 1.5 })
         }
         if (auPanier && e.type === 'prime') moteur.jouer('panier-descend', { ...auPanier, dans: 1.5 })
-        if (e.type === 'tir') moteur.jouer(`tir-${etat.arme.portees[etat.arme.enMain]!.nom}`)
+        if (e.type === 'tir') {
+          const { nom } = etat.arme.portees[etat.arme.enMain]!
+          const coup = moteur.jouer(...TIRS[nom])
+          if (nom === 'sulfateuse' && rafale.push(coup) > RAFALE) rafale.shift()?.arreter()
+        }
         else if (e.type === 'coup') {
           // Le coup mortel a le sien.
           if (!meurt) moteur.jouer('joueur-touche')
@@ -234,10 +243,10 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         }
         else if (e.type === 'prime') moteur.jouer('vague-fin')
         else if (e.type === 'demontage') moteur.jouer('demontage', auVolume(e.volume))
-        // Une caisse scellée : le bois grince sous la main ; ouverte, le plomb casse et on fouille.
-        else if (e.type === 'force' || e.type === 'descelle') {
-          const la = auVolume(etat.caisses.find((c) => c.nom === e.caisse)!.volume)
-          if (e.type === 'force') moteur.jouer('rare-grincement', la)
+        // Une caisse ou un accès scellé : le bois grince sous la main ; ouverte, le plomb casse et on fouille.
+        else if (e.type === 'force' || e.type === 'descelle' || e.type === 'acces') {
+          const la = auVolume((e.type === 'acces' ? etat.scelles.find((a) => a.nom === e.scelle) : etat.caisses.find((c) => c.nom === e.caisse))!.volume)
+          if (e.type === 'force' || (e.type === 'acces' && e.etape === 'force')) moteur.jouer('rare-grincement', la)
           else {
             moteur.jouer('grenade-cordon', { ...la, plus: 8, vitesse: 0.7 })
             moteur.jouer('demontage', { ...la, vitesse: 0.8 })
@@ -249,7 +258,8 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
           // Il s'ouvre en soufflant, puis retombe, plombs au sol ou sur le joueur.
           const la = depuis(e.point[0], e.point[1] - 1, e.point[2])
           moteur.jouer(e.etape === 'lance' ? 'filet-lance' : 'filet-tombe', e.etape === 'prise' ? {} : la)
-        } else if (e.type === 'butin') moteur.jouer('livraison-prise', { dans: 0.3 })
+        } else if (e.type === 'materiau') moteur.jouer('livraison-prise', { plus: -6, vitesse: 1.3 })
+        else if (e.type === 'butin') moteur.jouer('livraison-prise', { dans: 0.3 })
         else if (e.type === 'frappe' || e.type === 'chute' || e.type === 'pose' || e.type === 'reparation' || e.type === 'tirTourelle') {
           const piece = etat.emplacements.find((p) => p.nom === e.emplacement)
           // Posée puis enlevée dans la même image : on ne sait plus où.
@@ -291,6 +301,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
           moteur.jouer('livraison-prise', { plus: -4, vitesse: 1.15, dans: 0.35 })
         }
         else if (e.type === 'rature' || (e.type === 'achat' && e.point === 'panier')) moteur.jouer('papier-crayon')
+        else if (e.type === 'achat' && e.point === 'atelier') moteur.jouer('livraison-prise', { vitesse: 0.8 })
         else if (e.type === 'refus') moteur.jouer('achat-refuse')
         // Celui qui attend déjà sous la grue : le panier descend d'abord.
         else if (e.type === 'livraison') moteur.jouer('livraison-prise', { dans: Math.max(0, (panierEnBas - etat.pas) * PAS) })

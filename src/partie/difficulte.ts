@@ -5,6 +5,7 @@ import { BOSS } from './boss.ts'
 import { PISTOLET } from './arme.ts'
 import type { SorteDeCassable } from './decor.ts'
 import type { TypeEnnemi } from './ennemis.ts'
+import { ACCES } from './scelles.ts'
 
 /** Une vague écrite. Ses goules apparaissent d'abord, puis ses brutes, une à une, tour à tour à chacune de ses entrées. */
 export interface Vague {
@@ -70,7 +71,7 @@ const [RUE, OUEST, SUD, HALLE, MEZZANINE] = [0, 1, 2, 3, 4]
 
 // Valeurs réglées par la simulation du ticket #18 sur B, A plus clément, C plus rude. Deux
 // règles tiennent les trois tables, à garder quand on change une valeur :
-// - au quartier, l'argent de départ, les gains et les primes des vagues 1 à 9 ne paient pas ensemble les deux armes et les trois atouts :
+// - au quartier, l'argent de départ, les gains et les primes des vagues 1 à 9 ne paient pas ensemble le fusil de chasse, le fusil d'assaut et les trois atouts :
 //   personne n'a tout acheté avant la vague 10 (cahier § 6), même les atouts à moitié prix depuis le 2026-12-28 ;
 // - l'argent de départ paie une barricade, et une goule seule la casse en quinze coups en B (vingt en A, dix en C), soit
 //   14 s en B, 19 s en A, 9 s en C : elle contourne plus souvent qu'elle ne casse. Une brute la casse en six coups en
@@ -96,7 +97,7 @@ export const DIFFICULTES = {
     facteur: 1.1,
     prime: 50,
     argentDeDepart: 150,
-    prix: { chasse: 450, assaut: 900, munitions: 50, soins: 80, armure: 120, mainsSures: 300, cuirEpais: 600, bricoleur: 275, grenades: 60, cocktails: 50 },
+    prix: { chasse: 450, assaut: 900, sulfateuse: 1800, munitions: 50, soins: 80, armure: 120, mainsSures: 300, cuirEpais: 600, bricoleur: 275, grenades: 60, cocktails: 50 },
     chanceMunitions: 0.2,
     barricade: { prix: 80, solidite: 530, pose: 1.5, partReparation: 0.5 },
     mur: { prix: 100, solidite: 800 },
@@ -123,7 +124,7 @@ export const DIFFICULTES = {
     facteur: 1.15,
     prime: 40,
     argentDeDepart: 120,
-    prix: { chasse: 500, assaut: 1000, munitions: 60, soins: 100, armure: 150, mainsSures: 350, cuirEpais: 750, bricoleur: 300, grenades: 80, cocktails: 65 },
+    prix: { chasse: 500, assaut: 1000, sulfateuse: 2000, munitions: 60, soins: 100, armure: 150, mainsSures: 350, cuirEpais: 750, bricoleur: 300, grenades: 80, cocktails: 65 },
     chanceMunitions: 0.15,
     barricade: { prix: 100, solidite: 600, pose: 1.5, partReparation: 0.5 },
     mur: { prix: 120, solidite: 900 },
@@ -150,7 +151,7 @@ export const DIFFICULTES = {
     facteur: 1.2,
     prime: 30,
     argentDeDepart: 100,
-    prix: { chasse: 550, assaut: 1100, munitions: 70, soins: 120, armure: 180, mainsSures: 375, cuirEpais: 700, bricoleur: 325, grenades: 100, cocktails: 80 },
+    prix: { chasse: 550, assaut: 1100, sulfateuse: 2200, munitions: 70, soins: 120, armure: 180, mainsSures: 375, cuirEpais: 700, bricoleur: 325, grenades: 100, cocktails: 80 },
     chanceMunitions: 0.1,
     barricade: { prix: 100, solidite: 500, pose: 1.5, partReparation: 0.5 },
     mur: { prix: 120, solidite: 750 },
@@ -165,9 +166,10 @@ export type NomDifficulte = keyof typeof DIFFICULTES
 
 /**
  * La vague de ce numéro (la première porte le 1) : sa cadence, ses entrées, et ses ennemis dans l'ordre où ils apparaissent, chacun
- * avec ses points de vie et le rang de son entrée. Passé la dernière vague écrite, elle revient, plus nombreuse et plus résistante.
+ * avec ses points de vie et le rang de son entrée. Par chaque accès scellé ouvert (`ouverts`, leurs rangs d'entrée), une part d'ennemis en
+ * plus, un au moins, à l'image de la vague et répartie parmi elle, le boss excepté. Passé la dernière vague écrite, elle revient, plus nombreuse et plus résistante.
  */
-export function composerVague(difficulte: Difficulte, numero: number) {
+export function composerVague(difficulte: Difficulte, numero: number, ouverts: number[] = []) {
   const { goules, brutes, sprinteuses = 0, echafaudeurs = 0, pecheurs = 0, boss, entrees, cadence } = difficulte.vagues[Math.min(numero, difficulte.vagues.length) - 1]!
   const plus = difficulte.facteur ** Math.max(0, numero - difficulte.vagues.length)
   const nombre = Math.round(goules * plus)
@@ -183,11 +185,15 @@ export function composerVague(difficulte: Difficulte, numero: number) {
   const petites = remplacer(grimpeuses, 'pecheur', Math.round(pecheurs * plus))
   const escorte = boss ? petites.splice(-BOSS.escorte) : []
   const types: TypeEnnemi[] = [...petites, ...Array<TypeEnnemi>(Math.round(brutes * plus)).fill('brute'), ...(boss ? (['boss'] as const) : []), ...escorte]
-  return {
-    cadence,
-    entrees,
-    ennemis: types.map((type, i) => ({ type, vie: Math.round(difficulte.ennemis[type].vie * plus), entree: entrees[type === 'boss' ? 0 : i % entrees.length]! })),
-  }
+  const ennemi = (type: TypeEnnemi, entree: number) => ({ type, vie: Math.round(difficulte.ennemis[type].vie * plus), entree })
+  const ennemis = types.map((type, i) => ennemi(type, entrees[type === 'boss' ? 0 : i % entrees.length]!))
+  // Avant le boss et son escorte, qui finissent la vague.
+  const milieu = boss ? types.indexOf('boss') : types.length
+  const enPlus = milieu && Math.max(1, Math.round(types.length * ACCES.ennemis))
+  const rang = (i: number) => Math.floor(((i + 0.5) * milieu) / enPlus)
+  // De la fin au début : les rangs d'avant ne bougent pas.
+  for (let i = enPlus - 1; i >= 0; i--) ennemis.splice(rang(i) + 1, 0, ...ouverts.map((entree) => ennemi(types[rang(i)]!, entree)))
+  return { cadence, entrees: [...entrees, ...ouverts], ennemis }
 }
 
 /** Trente chargeurs : au-delà, ce sont les armes payantes qui tiennent la vague. */
@@ -196,8 +202,8 @@ const BALLES_AU_PLUS = 30 * PISTOLET.chargeur
  * Les balles de pistolet avec lesquelles le joueur doit pouvoir commencer cette vague : le panier complète sa réserve jusque-là, sans rien
  * lui faire payer (porteur, 2026-12-27). De quoi abattre toute la vague en manquant un tir sur deux, par chargeurs entiers.
  */
-export function ballesPourLaVague(difficulte: Difficulte, numero: number) {
-  const vie = composerVague(difficulte, numero).ennemis.reduce((somme, ennemi) => somme + ennemi.vie, 0)
+export function ballesPourLaVague(difficulte: Difficulte, numero: number, ouverts: number[] = []) {
+  const vie = composerVague(difficulte, numero, ouverts).ennemis.reduce((somme, ennemi) => somme + ennemi.vie, 0)
   return Math.min(BALLES_AU_PLUS, Math.ceil((2 * vie) / PISTOLET.degats / PISTOLET.chargeur) * PISTOLET.chargeur)
 }
 

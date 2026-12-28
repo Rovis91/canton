@@ -39,6 +39,9 @@ export interface Journal {
   decor: string | null
   difficulte: string
   graine: number
+  score: number
+  /** Les accès scellés ouverts, chacun avant cette vague. */
+  acces: { nom: string; vague: number }[]
   /** La vague où le joueur est mort ; null tant qu'il vit. */
   vagueDeMort: number | null
   /** La dernière vague est finie, le joueur en vie. */
@@ -50,7 +53,7 @@ export interface Journal {
   argentDepense: number
   /** La part de l'argent dépensé qui est passée en poses et en réparations, de 0 à 1. */
   partConstructions: number
-  /** « Tout est acheté » (les deux armes payantes au moins une fois, les trois atouts) : le numéro de la vague du journal où c'est arrivé, sinon null. */
+  /** « Tout est acheté » (toutes les armes payantes au moins une fois, les trois atouts) : le numéro de la vague du journal où c'est arrivé, sinon null. */
   toutAchete: number | null
   vagues: JournalVague[]
 }

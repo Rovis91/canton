@@ -1,4 +1,4 @@
-// Les trois armes : leurs pièces, posées à l'instant voulu d'un geste (armes.ts). La page des objets les présente, le jeu les tient en main.
+// Les armes : leurs pièces, posées à l'instant voulu d'un geste (armes.ts). La page des objets les présente, le jeu les tient en main.
 import * as THREE from 'three'
 import type { NomArme } from '../partie/arme.ts'
 import type { ImageDuJeu } from '../jeu/modules.ts'
@@ -115,9 +115,10 @@ const TENUE: Record<NomArme, { hanche: Trio; mire: number; dessus: number; eclai
   pistolet: { hanche: [0.15, -0.15, -0.40], mire: 0.36, dessus: 0, eclair: 0.24, lueur: 1.1 },
   chasse: { hanche: [0.15, -0.19, -0.30], mire: 0.24, dessus: 0.012, eclair: 0.5, lueur: 2 },
   assaut: { hanche: [0.14, -0.21, -0.26], mire: 0.24, dessus: 0.002, eclair: 0.3, lueur: 1.2 },
+  sulfateuse: { hanche: [0.17, -0.25, -0.22], mire: 0.26, dessus: 0.004, eclair: 0.45, lueur: 1.6 },
 }
 /** Le chemin de la main gauche, de sa place sous l'arme jusqu'au chargeur ou aux cartouches. */
-const GAUCHE: Record<NomArme, Trio> = { pistolet: [0, -0.03, 0.02], chasse: [-0.03, 0, 0.14], assaut: [0, -0.11, 0.185] }
+const GAUCHE: Record<NomArme, Trio> = { pistolet: [0, -0.03, 0.02], chasse: [-0.03, 0, 0.14], assaut: [0, -0.11, 0.185], sulfateuse: [-0.05, 0.075, 0.12] }
 /** Une grenade ou un cocktail en vol, tels que la partie les donne (docs du module src/grenade). */
 export interface GrenadeEnVol { id: number; position: Trio; rotation: [number, number, number, number] }
 

@@ -118,6 +118,10 @@ try {
   assert.match(await dire(ligne), /Volume/, 'la souris immobile a changé la ligne des réglages')
   await pointer('Retour', true)
   assert.match(await dire(ligne), /Réglages/, 'la souris immobile a changé la ligne de l’accueil')
+  await pointer('Les touches', true)
+  await photo('touches')
+  assert.ok(await dire(`document.querySelector('.touches li:last-child').getBoundingClientRect().bottom <= document.querySelector('.menu button').getBoundingClientRect().top + 8`), 'la liste des touches passe sous « Retour »')
+  await pointer('Retour', true)
   await pointer('Jouer')
   assert.match(await dire(ligne), /Jouer/, 'la souris ne choisit plus')
 
@@ -148,6 +152,15 @@ try {
   await jusqua(`document.querySelector('.menu button')?.getAttribute('aria-disabled') === 'false'`, 'la partie neuve est prête')
   await touche('Enter')
   await jusqua(`canton.etat.liste?.point === 'panier'`, 'au pied de la grue')
+
+  // Le chargeur le plus plein tient dans l'écran, à gauche de son compte.
+  await dire(`canton.etat.arme.portees[1] = { ...canton.etat.arme.portees[0], nom: 'sulfateuse', balles: 60, reserve: 180 }; canton.etat.arme.enMain = 1`)
+  await jusqua(`document.querySelector('.balles').children.length === 60`, 'les soixante cartouches', 10)
+  await photo('sulfateuse')
+  const [basDesBalles, finDesBalles, debutDuCompte] = await dire(`(() => { const b = document.querySelector('.balles').getBoundingClientRect(), t = document.createRange(); t.selectNodeContents(document.querySelector('[data-c="chargeur"]')); return [b.bottom, b.right, t.getBoundingClientRect().left] })()`)
+  assert.ok(basDesBalles < await dire(`document.querySelector('.coin.droit > .use').getBoundingClientRect().bottom`) && finDesBalles < debutDuCompte, `les cartouches débordent : ${basDesBalles}, ${finDesBalles}, ${debutDuCompte}`)
+  await dire('canton.etat.arme.enMain = 0; canton.etat.arme.portees.length = 1')
+  await attendre(200)
 
   // Un kit en main prend la place des balles, et la rend.
   const coin = `[!!document.querySelector('.balles.kit'), document.querySelector('.balles').children.length, document.querySelector('[data-c="chargeur"]').textContent.trim()]`
@@ -197,7 +210,7 @@ try {
   await attendre(300)
   await photo('feu')
 
-  await dire('canton.etat.argent = 6000')
+  await dire('canton.etat.argent = 8000')
   await touche('KeyE')
   // Espace tenue en ouvrant le papier ne paie pas, Entrée non plus, ni le clic de molette ; un appui sur Espace, si.
   await surElement('[data-rang="0"]', 'left')
@@ -250,15 +263,15 @@ try {
   await touche('KeyE')
   await jusqua(`document.querySelector('[data-rang]')`, 'la commande se rouvre', 20)
   assert.match(await dire(`document.querySelector('.liste li:not(.section)').textContent`), /déjà payé/)
-  for (let i = 0; i < 12; i++) { await surElement(`[data-rang="${i + 1}"]`, 'left') }
+  for (let i = 0; i < 13; i++) { await surElement(`[data-rang="${i + 1}"]`, 'left') }
   await attendre(200)
   const { fin, largeur, lignes, bas } = await dire(`(() => { const t = document.querySelector('.ticket'), s = t.querySelector('.total span:last-child'); return { fin: s.offsetLeft + s.offsetWidth, largeur: t.clientWidth, lignes: t.querySelectorAll('li').length, bas: t.querySelector('.avis').offsetTop + 2 * 36 + (12 - t.querySelectorAll('li').length) * t.querySelector('li').offsetHeight } })()`)
   assert.ok(lignes > 5 && fin <= largeur, `total rogné : ${fin} pour ${largeur}, ${lignes} lignes`)
-  // Le cadre imprimé finit à 744, le ticket commence à 62 : douze articles, le plus possible, et un avis de deux lignes y tiennent.
+  // Le cadre imprimé finit à 744, le ticket commence à 62 : douze articles et un avis de deux lignes y tiennent.
   assert.ok(lignes >= 10 && bas <= 682, `ticket trop long : ${bas} pour 682, ${lignes} lignes`)
   // Les quatre sections et tous les articles se voient d'un coup, sans défiler ; aucune ligne ne déborde sur sa voisine.
   const papier = await dire(`(() => { const l = document.querySelector('.liste'), o = l.querySelector('ol'); return { sections: [...l.querySelectorAll('.section b')].map((b) => b.textContent), articles: l.querySelectorAll('li:not(.section)').length, trop: Math.max(0, o.offsetHeight - l.clientHeight), larges: [...l.querySelectorAll('strong')].filter((s) => s.scrollWidth > s.clientWidth).map((s) => s.textContent) } })()`)
-  assert.deepEqual(papier, { sections: ['Armes', 'Soins', 'Atouts', 'À construire'], articles: 15, trop: 0, larges: [] })
+  assert.deepEqual(papier, { sections: ['Armes', 'Soins', 'Atouts', 'À construire'], articles: 16, trop: 0, larges: [] })
   // Le trait qui entoure suit la ligne choisie, ici la dernière.
   await attendre(300)
   const ecart = await dire(`(() => { const [a, b] = ['.tour', '.liste .ici'].map((s) => document.querySelector(s).getBoundingClientRect()); return Math.abs(a.top + a.height / 2 - b.top - b.height / 2) })()`)
@@ -270,6 +283,40 @@ try {
   assert.doesNotMatch(await dire(`document.querySelector('.avis').textContent`), /vague arrive/)
   await touche('KeyE')
   await jusqua(`${message} === '${consigne}'`, 'la consigne du gong revient', 40)
+
+  // L'atelier : le joueur y est mis, les poches pleines ; un clic fabrique, l'objet est en main.
+  const { x: ax, z: az } = XIGUAN.atelier.carre
+  await dire(`{ const la = { x: ${(ax[0] + ax[1]) / 2}, z: ${(az[0] + az[1]) / 2}, pieds: 0, auSol: true, yeux: 1.65 }; Object.defineProperty(canton.etat, 'joueur', { get: () => la, set() {}, configurable: true, enumerable: true }); Object.assign(canton.etat.poches, { bois: 3, ferraille: 12, poudre: 4 }) }`)
+  await jusqua(`document.querySelector('.invite').textContent === 'E : fabriquer'`, 'l’invite de l’atelier', 10)
+  assert.match(await dire(`document.querySelector('.poches').innerHTML`), /Bois : 3.*Ferraille : 12.*Poudre : 4/)
+  await photo('poches')
+  const [mursAvant, argentAvant] = await dire('[canton.etat.kitsMur, canton.etat.argent]')
+  await touche('KeyE')
+  await jusqua(`document.querySelectorAll('.atelier .liste [data-rang]').length === 7`, 'l’atelier s’ouvre', 20)
+  await surElement('[data-rang="3"]', 'left')
+  await jusqua(`canton.etat.kitsMur === ${mursAvant + 1}`, 'le clic fabrique', 10)
+  assert.ok(await dire(`canton.etat.argent < ${argentAvant} && canton.etat.poches.bois === 2 && canton.etat.poches.ferraille === 10`), 'fabriquer n’a pas pris les matériaux et le prix')
+  await touche('Space')
+  await jusqua(`canton.etat.kitsMur === ${mursAvant + 2}`, 'Espace fabrique la ligne choisie', 10)
+  await attendre(300)
+  const atelier = await dire(`(() => { const l = document.querySelector('.liste'), o = l.querySelector('ol'), [a, b] = ['.tour', '.liste .ici'].map((s) => document.querySelector(s).getBoundingClientRect()); return { lignes: [...document.querySelectorAll('.ticket li')].map((e) => e.textContent), avis: document.querySelector('.avis').textContent, trop: o.offsetHeight > l.clientHeight, larges: [...l.querySelectorAll('strong')].filter((s) => s.scrollWidth > s.clientWidth).length, ecart: Math.abs(a.top + a.height / 2 - b.top - b.height / 2) < 6 } })()`)
+  assert.deepEqual(atelier, { lignes: ['Bois1', 'Ferraille8', 'Poudre4'], avis: 'Kit de mur : c’est fait, tu l’as sur toi', trop: false, larges: 0, ecart: true })
+  await photo('atelier')
+  await touche('Escape')
+  await jusqua(`document.querySelector('.scene').hidden`, 'l’atelier se referme', 10)
+
+  // Un accès scellé : ce qu'il change se lit avant de l'ouvrir ; E tenue l'ouvre, et les points se comptent davantage.
+  const porte = XIGUAN.scelles.porteDeLaCour.volume
+  await dire(`{ const la = { x: ${porte.centre[0] + 1}, z: ${porte.centre[2]}, pieds: 0, auSol: true, yeux: 1.65 }; Object.defineProperty(canton.etat, 'joueur', { get: () => la, set() {}, configurable: true, enumerable: true }); canton.vue.lacet = Math.PI / 2 }`)
+  await jusqua(`document.querySelector('.invite').textContent === 'E tenue : ouvrir la porte, sans retour — 10 % de goules en plus, plus de points, des matériaux'`, 'l’invite de l’accès scellé', 10)
+  await photo('scelle')
+  await cle('keyDown', 'KeyE')
+  await jusqua(`canton.etat.multiplicateur === 1.25`, 'l’accès s’ouvre', 60)
+  await cle('keyUp', 'KeyE')
+  await dire('canton.etat.score = 1240')
+  await jusqua(`document.querySelector('.points').textContent.replace(/\\s/g, ' ') === '1 240points × 1,25'`, 'les points et leur multiplicateur', 10)
+  await photo('points')
+  await jusqua(`${message} === '${consigne}'`, 'le message de l’accès s’efface', 60)
 
   // On meurt en sautant, la touche encore tenue à l'écran de fin.
   // La vague part d'un coup sur le gong : le joueur y est mis le temps de frapper, où que soit le gong.
@@ -309,7 +356,8 @@ try {
   assert.equal(await dire(`document.querySelector('.scene').className`), 'scene fin', 'l’écran de fin a sauté')
   assert.equal(await dire('canton.graine'), graine, 'la partie est repartie seule')
   const lu = `document.querySelector('.scene').innerText`
-  assert.match(await dire(lu), /Le quartier s’est tu\.[^]*Vague 1 sur 15/)
+  assert.match(await dire(lu), /Le quartier s’est tu\.[^]*Vague 1 sur 15[^]*1.240 points : nouveau record/)
+  assert.ok(await dire(`document.querySelector('.bilan .score').getBoundingClientRect().bottom <= document.querySelector('.menu button').getBoundingClientRect().top + 8`), 'le score passe sous le menu')
   await photo('fin')
   // L'écran de fin ne prend aucune touche pendant 1,2 seconde.
   await attendre(1200)
@@ -320,7 +368,7 @@ try {
   await jusqua(`document.querySelector('.scene').hidden && !canton.etat.finie && canton.etat.pas > 10`, 'la partie relancée')
   await dire('canton.etat.vague = 15; canton.etat.victoire = true')
   await jusqua(`document.querySelector('.scene').className === 'scene fin' && !document.querySelector('.scene').hidden`, 'l’écran de victoire', 60)
-  assert.match(await dire(lu), /Tu as tenu\.[^]*Vague 15 sur 15/)
+  assert.match(await dire(lu), /Tu as tenu\.[^]*Vague 15 sur 15[^]*0 points, record : 1.240/)
   assert.doesNotMatch(await dire(lu), /s’est tu/)
   await photo('victoire')
   await attendre(1300)

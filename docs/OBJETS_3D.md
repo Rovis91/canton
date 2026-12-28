@@ -1,6 +1,6 @@
 # Le décor du quartier et les armes
 
-- Tout le quartier de la carte est habillé : bâtiments, rues, objets, plantes, et les trois armes. Tout est dans le jeu depuis la nuit du 2026-12-26.
+- Tout le quartier de la carte est habillé : bâtiments, rues, objets, plantes, et les armes. Tout est dans le jeu depuis la nuit du 2026-12-26.
 - Pour regarder et juger, ouvre la page, pas ce fichier : [`MODE_D_EMPLOI.md`](MODE_D_EMPLOI.md), « Le décor ».
 - Ici, la liste de référence : une ligne par objet, avec sa raison d'être.
 
@@ -186,6 +186,7 @@
 | Pistolet | le panier | avant, pendant | supposé | L'arme de service d'un officier du poste du quai. Ramassée après les bombes et gardée en face quarante ans : plaquettes retaillées dans du bois, un tour de fil de fer. Le panier l'apporte. |
 | Fusil de chasse à deux canons | le panier | avant | décrit | L'arme d'un garde des récoltes, pas d'un soldat : il l'avait laissée à l'auberge le matin des bombes. Crosse fendue, serrée au fil de fer par ceux d'en face, qui l'envoient par le panier. |
 | Fusil d'assaut | le panier | pendant | décrit | L'arme neuve des soldats du poste, arrivée avec la guerre. Elles ont peu servi ; ceux d'en face les ont gardées huilées, bois recollés et ficelés, et les envoient par le panier. |
+| Sulfateuse | le panier | pendant | décrit | L'arme lourde du poste du quai, servie à deux, posée sur ses sacs. L'armée l'a laissée en partant : trop lourde. En face, on a rivé une tôle sur son flanc et refait ses bois. Un sonneur qui la porte ne court plus. |
 <!-- fin des fiches -->
 
 ## Ce qui les relie
