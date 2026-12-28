@@ -17,8 +17,8 @@ const FEUX = 8
 const [PREND, FAIBLIT] = [0.35, 0.25]
 /** Hauteur d'une langue au bord et au milieu (m). */
 const HAUT = [0.8, 1.8] as const
-/** Une langue sur trois porte un rond de lumière au sol, de ce rayon (m). */
-const LUEUR = 1
+/** Une langue sur trois porte un rond de lumière au sol, de ce rayon ; il est plat, et s'arrête où le sol change d'autant (m). */
+const [LUEUR, REBORD] = [1, 0.6]
 /**
  * Il pousse là où la partie brûle un corps debout (`bruler`, src/partie/partie.ts) : elle part de tant au-dessus du feu, vise le milieu du corps,
  * et l'atteint s'il est entre ces deux hauteurs. Il coule donc d'une caisse au sol, pas d'un étage à l'autre (m).
@@ -63,8 +63,7 @@ export function planter(decor: Pick<Decor, 'dessin' | 'paves'>, { x, z, pieds, r
     const y = pied !== null && murs.some((m) => (distanceAuRayon(centre, [a - x, pied + CORPS - centre[1], b - z], m) ?? 1) < 1) ? null : pied
     return { a, b, y, loin }
   })
-  const vides = places.filter(({ y }) => y === null)
-  return places.flatMap(({ a, b, y, loin }) => (y === null ? [] : [{ pied: [a, y, b], loin, lueur: Math.min(LUEUR, ...vides.map((v) => Math.hypot(v.a - a, v.b - b))) }]))
+  return places.flatMap(({ a, b, y, loin }) => (y === null ? [] : [{ pied: [a, y, b], loin, lueur: Math.min(LUEUR, ...places.filter((v) => v.y === null || Math.abs(v.y - y) > REBORD).map((v) => Math.hypot(v.a - a, v.b - b))) }]))
 }
 
 export function creerFeux(scene: THREE.Object3D, decor: Decor, instant: { value: number }) {
