@@ -33,9 +33,17 @@ export interface Tete {
 /** Les têtes telles que l'écran les montre, par `id` d'ennemi. Sans image (robots, simulation), `teteSupposee` en tient lieu. */
 export type Tetes = ReadonlyMap<number, Tete>
 
-/** Où serait la tête d'un ennemi de ce type, tourné vers ce cap. */
-export function teteSupposee(type: TypeEnnemi, cap: number): Tete {
-  const { haut, avance, rayon } = MESURES[type].tete
+/**
+ * Celui qui rampe (#102), pour un corps de goule : sa tête, ses épaules et le bout de sa jambe, avance puis hauteur (m) depuis le point où la
+ * partie le met, et l'épaisseur de ce qu'on en touche, des épaules aux genoux écartés. Les autres types, à la taille de leur tête debout. Vérifié sur les modèles : outils/goules-jeu.test.ts.
+ */
+export const COUCHE = { tete: [0.41, 0.47], epaules: [0.28, 0.28], pied: [-1, 0.1], rayon: [0.24, 0.32], jambes: 0.45 } as const
+export const tailleCouche = (type: TypeEnnemi) => (type === 'brute' ? 1.27 : 1)
+
+/** Où serait la tête d'un ennemi de ce type, tourné vers ce cap, debout ou à terre. */
+export function teteSupposee(type: TypeEnnemi, cap: number, couche = false): Tete {
+  const { rayon } = MESURES[type].tete
+  const [avance, haut] = couche ? COUCHE.tete.map((c) => c * tailleCouche(type)) as [number, number] : [MESURES[type].tete.avance, MESURES[type].tete.haut]
   return { ecart: [Math.sin(cap) * avance, haut, Math.cos(cap) * avance], rayon }
 }
 
@@ -46,6 +54,25 @@ export function distanceTete(origine: Triplet, direction: Triplet, pieds: Triple
   const ecart2 = x * x + y * y + z * z - devant * devant
   if (ecart2 > rayon * rayon || devant < 0) return null
   return Math.max(0, devant - Math.sqrt(rayon * rayon - ecart2))
+}
+
+/** Où ce rayon entre dans le corps d'un ennemi à terre, et la zone : une file de boules, des épaules au bout de la jambe, et la tête. */
+export function croiserCouche(origine: Triplet, direction: Triplet, pieds: Triplet, type: TypeEnnemi, cap: number, tete: Tete): { distance: number; zone: Zone } | null {
+  const alaTete = distanceTete(origine, direction, pieds, tete)
+  let touche: { distance: number; zone: Zone } | null = alaTete === null ? null : { distance: alaTete, zone: 'tete' }
+  const [taille, boules] = [tailleCouche(type), 9]
+  for (let i = 0; i < boules; i++) {
+    const part = i / (boules - 1)
+    const [avance, haut] = [0, 1].map((k) => (COUCHE.epaules[k]! + (COUCHE.pied[k]! - COUCHE.epaules[k]!) * part) * taille) as [number, number]
+    const ecart: Triplet = [Math.sin(cap) * avance, haut, Math.cos(cap) * avance]
+    const distance = distanceTete(origine, direction, pieds, { ecart, rayon: (COUCHE.rayon[0] + (COUCHE.rayon[1] - COUCHE.rayon[0]) * part) * taille })
+    if (distance === null || (touche && touche.distance <= distance)) continue
+    // De combien il passe à côté de l'échine, en travers du corps.
+    const [x, z] = [0, 2].map((k) => origine[k]! + direction[k]! * distance - pieds[k]!) as [number, number]
+    const cote = Math.abs(x * Math.cos(cap) - z * Math.sin(cap))
+    touche = { distance, zone: part >= COUCHE.jambes ? 'jambes' : cote > MESURES[type].buste ? 'bras' : 'buste' }
+  }
+  return touche
 }
 
 /** La zone d'un rayon qui touche le corps sans toucher la tête, lue là où il passe au plus près de l'axe du corps. */

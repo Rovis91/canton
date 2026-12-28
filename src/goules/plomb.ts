@@ -65,10 +65,10 @@ export function detacher(peau: THREE.SkinnedMesh, plaque: Plaque, matiere: THREE
   })
 }
 
-/** Sa chute, jusqu'au sol que `sous` trouve sous un point : elle finit à plat, sa face en l'air. Rend ce qui l'avance ; faux : elle ne bougera plus. */
-export function lacher({ feuille, face }: { feuille: THREE.Mesh; face: THREE.Vector3 }, sous: (point: Vecteur) => { sol: number; dessous: THREE.Vector3 }): (ecoule: number) => boolean {
+/** Sa chute, jusqu'au sol que `sous` trouve sous un point : jetée vers `vers`, elle finit à plat, sa face en l'air. Rend ce qui l'avance ; faux : elle ne bougera plus. */
+export function lacher({ feuille, face, vers = face }: { feuille: THREE.Mesh; face: THREE.Vector3; vers?: THREE.Vector3 }, sous: (point: Vecteur) => { sol: number; dessous: THREE.Vector3 }): (ecoule: number) => boolean {
   const de = feuille.position.clone()
-  const vitesse = new THREE.Vector3(face.x, 0, face.z).setLength(JETEE).setY(SAUT)
+  const vitesse = new THREE.Vector3(vers.x, 0, vers.z).setLength(JETEE).setY(SAUT)
   // Où elle arrive : le plomb ne va pas loin.
   const { sol, dessous } = sous([de.x + vitesse.x / 2, de.y, de.z + vitesse.z / 2])
   const dessus = dessous.clone().negate()

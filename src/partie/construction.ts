@@ -212,10 +212,10 @@ export function creerConstruction(
     frapper(frappes: ReturnType<Ennemis['avancer']>['frappes']): string[] {
       const tombees: string[] = []
       for (const [rang, e] of etat.emplacements.entries()) e.touche = --marques[rang]! > 0
-      for (const { ennemi, type, barricade } of frappes) {
+      for (const { ennemi, type, barricade, part } of frappes) {
         const piece = etat.emplacements.find((e) => e.nom === barricade && e.solidite > 0)
         if (!piece) continue
-        const degats = coupSur(piece.sorte, type, difficulte.ennemis[type].degats)
+        const degats = coupSur(piece.sorte, type, difficulte.ennemis[type].degats * part)
         etat.evenements.push({ type: 'frappe', emplacement: barricade, ennemi, degats })
         if (abimer(barricade, degats)) tombees.push(barricade)
       }

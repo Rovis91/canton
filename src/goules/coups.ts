@@ -3,6 +3,7 @@
 import type { TypeEnnemi } from '../partie/ennemis.ts'
 import type { Zone } from '../partie/zones.ts'
 import { POUSSEE, type Triplet } from './chute.ts'
+import type { Facon } from './membres.ts'
 
 /** Un ressort qui revient sans osciller : de combien une partie du corps a tourné autour de chaque axe (radians), et à quelle vitesse. */
 export interface Ressort {
@@ -48,12 +49,17 @@ export function secouer(buste: Ressort, tete: Ressort, type: TypeEnnemi, zone: Z
   frapper(tete, [p * sz * s.tete, 0, -p * sx * s.tete])
 }
 
+/** Ce que ces morts poussent de plus qu'une balle. Plus fort, une sprinteuse abattue dans le dos sortirait du décor que sa chute connaît. */
+const FORCE: Partial<Record<Facon, number>> = { rafale: 1.3, charge: 1.3, coup: 1.4 }
+
 /**
  * L'élan que la mort donne à chaque partie du corps (m/s), par os meneur de la chute. `zone` null : une explosion, qui le soulève.
- * Tête : elle part en arrière et le corps suit. Bras : il tourne sur lui-même. Jambes : fauchées, il tombe la tête la première.
+ * Le feu ne pousse pas : il s'écroule sur lui-même. Tête : elle part en arrière et le corps suit. Bras : il tourne sur lui-même. Jambes : fauchées, il tombe la tête la première.
  */
-export function pousser(zone: Zone | null, [sx, , sz]: Triplet, cote: number): Record<string, Triplet> {
-  const vers = (force: number, haut = 0): Triplet => [sx * force, haut, sz * force]
+export function pousser(zone: Zone | null, [sx, , sz]: Triplet, cote: number, facon: Facon = 'balle'): Record<string, Triplet> {
+  if (facon === 'feu') return { cuisse_g: [0, 0, 0.8], cuisse_d: [0, 0, 0.8], cou: [0, 0, 0.6] }
+  const part = FORCE[facon] ?? 1
+  const vers = (force: number, haut = 0): Triplet => [sx * force * part, haut, sz * force * part]
   const bras = cote < 0 ? 'bras_d' : 'bras_g'
   if (zone === 'tete') return { cou: vers(2 * POUSSEE, 1), poitrine: vers(0.4 * POUSSEE) }
   if (zone === 'bras') return { [bras]: vers(2.5 * POUSSEE), poitrine: vers(0.4 * POUSSEE) }
