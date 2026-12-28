@@ -14,10 +14,10 @@ import { DEHORS, type Lecture, type Moteur, type Voix } from './moteur.ts'
 export const CHOIX_DU_JEU: Partial<Choix> = { 'recharge-chasse': 'a' }
 
 const RECHARGES: Record<NomArme, NomSon> = { pistolet: 'recharge-pistolet', chasse: 'recharge-chasse', assaut: 'recharge-assaut' }
-/** La voix de chaque type d'ennemi, par rapport à la goule. La sprinteuse a son souffle, ses cris et ses pas ; le reste est celui d'une goule, plus aigu. */
+/** La voix de chaque type d'ennemi, par rapport à la goule. La sprinteuse et l'échafaudeur ont leur souffle, leurs cris et leurs pas ; le reste est celui d'une goule, plus aigu. Le pêcheur a la voix d'une goule, un peu plus grave : c'est son filet qui parle. */
 const TIMBRES: Record<string, { vitesse: number; plus: number }> = { goule: { vitesse: 1, plus: 0 }, brute: { vitesse: 0.75, plus: 3 }, sprinteuse: { vitesse: 1.2, plus: 0 }, echafaudeur: { vitesse: 1.35, plus: 0 }, pecheur: { vitesse: 0.9, plus: 0 }, boss: { vitesse: 0.6, plus: 7 } }
-/** Secondes entre deux souffles, au moins et au plus. La sprinteuse halète presque sans arrêt : elle est sur toi en trois secondes. */
-const REPIT = { goule: [4, 7], sprinteuse: [2.6, 3.2] } as const
+/** Secondes entre deux souffles, au moins et au plus. La sprinteuse halète presque sans arrêt : elle est sur toi en trois secondes. L'échafaudeur cliquette. */
+const REPIT = { goule: [4, 7], sprinteuse: [2.6, 3.2], echafaudeur: [2.5, 4.5] } as const
 /** Ce qu'on pose et qui n'a pas le bruit du bois d'une barricade ou d'un cassable. */
 const SIENS: Partial<Record<string, Record<'frappe' | 'chute' | 'pose', NomSon>>> = {
   mur: { frappe: 'mur-coup', chute: 'mur-casse', pose: 'mur-pose' },
@@ -26,6 +26,8 @@ const SIENS: Partial<Record<string, Record<'frappe' | 'chute' | 'pose', NomSon>>
 /** Le claquoir d'une tourelle : secondes entre deux coups, l'ennemi le plus proche à ces mètres ou moins, et à ces mètres ou plus. Entre les deux, en proportion. */
 const CLAQUOIR = { presse: { secondes: 0.2, metres: 2 }, lent: { secondes: 2.5, metres: 20 } }
 const TEL_QUEL = { vitesse: 1, plus: 0 }
+/** Ce que gagne le grattement de l'échafaudeur au mur (dB) : là-haut, on l'entend avant de le voir. */
+const AU_MUR = 4
 const YEUX = 1.6
 /** Au-delà, en un pas, on n'a pas marché : on a été replacé. */
 const SAUT = 1
@@ -71,6 +73,8 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
   let recharge: { reste: number; enMain?: number; voix?: Voix | undefined } = { reste: 0 }
   /** Par nom de bidon, par numéro de grenade. */
   const meches = new Map<string | number, Voix | undefined>()
+  /** Les plombs du filet, par pêcheur : son bruit s'arrête avec lui. */
+  const balancements = new Map<number, Voix | undefined>()
   let eau: Voix | undefined
   let poulie: Voix | undefined
   let gong: Voix | undefined
@@ -100,6 +104,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
     panierEnBas = 0
     panierParti = false
     claquoirs = new Map()
+    balancements.clear()
     murs = decor.paves.filter((p) => ['mur', 'dalle', 'travee'].includes(p.type) && !p.pente && !p.penteNord)
     eaux = (decor.dessin ?? decor.paves).filter((p) => p.type === 'eau')
     moteur.fond(true)
@@ -220,8 +225,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         } else if (e.type === 'filet') {
           // Il s'ouvre en soufflant, puis retombe, plombs au sol ou sur le joueur.
           const la = depuis(e.point[0], e.point[1] - 1, e.point[2])
-          if (e.etape === 'lance') moteur.jouer('geste', { ...la, vitesse: 0.7, plus: 8 })
-          else moteur.jouer('grenade-rebond', e.etape === 'prise' ? { vitesse: 1.4 } : { ...la, vitesse: 1.4 })
+          moteur.jouer(e.etape === 'lance' ? 'filet-lance' : 'filet-tombe', e.etape === 'prise' ? {} : la)
         } else if (e.type === 'butin') moteur.jouer('livraison-prise', { dans: 0.3 })
         else if (e.type === 'frappe' || e.type === 'chute' || e.type === 'pose' || e.type === 'reparation' || e.type === 'tirTourelle') {
           const piece = etat.emplacements.find((p) => p.nom === e.emplacement)
@@ -269,6 +273,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         else if (e.type === 'livraison') moteur.jouer('livraison-prise', { dans: Math.max(0, (panierEnBas - etat.pas) * PAS) })
         else if (e.type === 'mort') {
           ennemis.get(e.ennemi)?.voix?.arreter()
+          balancements.get(e.ennemi)?.arreter()
           const timbre = TIMBRES[e.sorte] ?? TIMBRES.goule!
           const la = depuis(e.point[0], e.point[1], e.point[2])
           moteur.jouer('goule-mort', { ...la, ...timbre })
@@ -291,13 +296,13 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
       const vus = new Map<number, Suivi>()
       for (const ennemi of etat.ennemis) {
         const nouveau = !ennemis.has(ennemi.id)
-        const voix = ennemi.type === 'sprinteuse' ? 'sprinteuse' : 'goule'
+        const voix = ennemi.type === 'sprinteuse' || ennemi.type === 'echafaudeur' ? ennemi.type : 'goule'
         const suivi = ennemis.get(ennemi.id) ?? { avant: ennemi, marcher: moteur.creerMarcheur(voix), souffle: etat.pas + (REPIT[voix][0] * hasard()) / PAS }
         vus.set(ennemi.id, suivi)
         const timbre = TIMBRES[ennemi.type] ?? TIMBRES.goule!
         const la = depuis(ennemi.x, ennemi.pieds, ennemi.z)
         const lecture = { ...la, ...timbre }
-        const sienne = voix === 'sprinteuse' ? { ...la, ...TEL_QUEL } : lecture
+        const sienne = voix === 'goule' ? lecture : { ...la, ...TEL_QUEL }
         const loin = Math.hypot(ennemi.x - x, ennemi.z - z)
         /** Une bouche : un cri fait taire le souffle. Chacun garde sa voix d'un cri à l'autre. */
         const crier = (nom: 'alerte' | 'attaque' | 'repos') => {
@@ -312,11 +317,13 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         if (ennemi.signal && (nouveau || !suivi.avant.signal)) crier('attaque')
         else if (nouveau && !reprise) crier('alerte')
         else if (etat.pas >= suivi.souffle && !ennemi.signal && loin < SOUFFLE_AU_PLUS) crier('repos')
+        // Le filet se balance : ses plombs tintent avant le lancer, même dans le dos.
+        if (ennemi.geste === 'balance' && (nouveau || suivi.avant.geste !== 'balance')) balancements.set(ennemi.id, moteur.jouer('filet-balance', la))
+        balancements.get(ennemi.id)?.placer(la.position, la.endroit, la.degage)
         if (ennemi.vie < suivi.avant.vie) moteur.jouer(frappes.has(ennemi.id) ? 'mailloche-goule' : 'goule-touchee', lecture)
-        const fait = Math.hypot(ennemi.x - suivi.avant.x, ennemi.z - suivi.avant.z)
-        if (fait > 0 && fait < auPlus && loin < PAS_AU_PLUS) suivi.marcher(fait, matiere(la.endroit), sienne)
-        // Le filet se balance : ses plombs tintent avant le lancer, même dans le dos. En attendant leur bruit, ceux d'une grenade qui rebondit.
-        if (ennemi.geste === 'balance' && suivi.avant.geste !== 'balance') for (const dans of [0, 0.35, 0.65, 0.9]) moteur.jouer('grenade-rebond', { ...la, vitesse: 1.7, plus: 4, dans })
+        const auMur = ennemi.passage === 'grimpe'
+        const fait = Math.hypot(ennemi.x - suivi.avant.x, ennemi.z - suivi.avant.z, auMur ? ennemi.pieds - suivi.avant.pieds : 0)
+        if (fait > 0 && fait < auPlus && loin < PAS_AU_PLUS) suivi.marcher(fait, auMur ? 'pierre' : matiere(la.endroit), auMur ? { ...sienne, plus: AU_MUR } : sienne)
         suivi.avant = ennemi
       }
       ennemis = vus

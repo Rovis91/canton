@@ -11,8 +11,9 @@ Le porteur a joué sur `main` le matin du 2026-12-27. Ses retours y sont, sauf c
 | En cours | Issue | Qui | Reste à faire |
 |---|---|---|---|
 | Tourelle refaite | #86 | session mère | son signe à l'écran, s'il ne ressemble plus au modèle |
-| Échafaudeur | #87 | session mère | sa règle est dans le jeu ; confier son corps et son bruit : c'est encore un bloc, avec la voix d'une goule |
-| Pêcheur au filet, boss | #88, #89 | `canton-effets` | leurs règles sont dans le jeu ; leurs corps, le filet, les plaques et leurs bruits : ce sont des blocs |
+| Échafaudeur | #87 | le porteur | le voir et l'écouter en jouant |
+| Pêcheur au filet | #88 | le porteur | le voir et l'écouter en jouant |
+| Boss | #89 | `canton-effets` | sa règle est dans le jeu ; son corps, ses plaques et leurs bruits : c'est un bloc |
 | Petits trous | #91 | `canton-e4-carte` pour les règles ; `canton-objets-3d` pour leur décor | règles, décor et lumière faits ; la posture basse de la sprinteuse revient à `canton-effets` |
 | Difficulté des vagues refaites | #78 | — | la partie du porteur juge ; aucune série de robots sans sa demande |
 | Musique des haut-parleurs en ligne | #82 | le porteur | la source et la licence de l'album ; d'ici là, il joue sur la machine du porteur (`radio/`, ignoré par git) et la version en ligne souffle |

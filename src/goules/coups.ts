@@ -36,8 +36,8 @@ const SECOUSSES: Record<Zone, { buste: number; tete: number; tour: number; plong
   bras: { buste: 0.2, tete: 0, tour: 0.85, plonge: 0 },
   jambes: { buste: 0, tete: -0.15, tour: 0.15, plonge: 0.65 },
 }
-/** Une brute encaisse, une sprinteuse vole. */
-const POIDS: Record<TypeAvecCorps, number> = { goule: 1, brute: 0.45, sprinteuse: 1.25 }
+/** Une brute encaisse, une sprinteuse et un échafaudeur volent. */
+const POIDS: Record<TypeAvecCorps, number> = { goule: 1, brute: 0.45, sprinteuse: 1.25, echafaudeur: 1.25, pecheur: 1 }
 
 /** `sens` : où va le coup, de longueur 1 vu de dessus ; `cote` : 1 touché à gauche, -1 à droite, 0 au milieu. */
 export function secouer(buste: Ressort, tete: Ressort, type: TypeAvecCorps, zone: Zone, [sx, , sz]: Triplet, cote: number) {

@@ -121,6 +121,19 @@ test('on entend venir une sprinteuse : souffle à 30 m et pas à 15 m au-dessus 
   expect(SONS['sprinteuse-repos'].importance).toBe(SONS['goule-repos'].importance)
 })
 
+test('on entend venir un échafaudeur : son grattement à 25 m au-dessus du vent de la rue, coup aussi fort que celui d’une goule', () => {
+  const force = (nom: keyof typeof SONS, x: number) => 20 * Math.log10(placer(SONS[nom].niveau, SONS[nom], ICI, { x, y: 1.6, z: 0 }).volume)
+  expect(force('echafaudeur-gratte', 25) - (SONS['fond-vent'].niveau + 20 * Math.log10(NATURES.rue.vent))).toBeGreaterThan(6)
+  for (const x of [2, 9, 30]) expect(force('echafaudeur-attaque', x)).toBeGreaterThanOrEqual(force('goule-attaque', x))
+  for (const sol of ['pierre', 'bois'] as const) expect(bruitDePas('echafaudeur', sol).nom).toBe('echafaudeur-gratte')
+})
+
+test('le filet prévient : à vingt mètres, ses plombs s’entendent aussi fort que le cri d’une goule qui va frapper, bien au-dessus du vent', () => {
+  const force = (nom: keyof typeof SONS, x: number) => 20 * Math.log10(placer(SONS[nom].niveau, SONS[nom], ICI, { x, y: 1.6, z: 0 }).volume)
+  for (const x of [5, 20]) expect(force('filet-balance', x)).toBeGreaterThanOrEqual(force('goule-attaque', x))
+  expect(force('filet-balance', 20) - (SONS['fond-vent'].niveau + 20 * Math.log10(NATURES.rue.vent))).toBeGreaterThan(6)
+})
+
 test('sous un haut-parleur, on entend les pas et la voix d’une goule à dix mètres, même derrière un mur ; du pied de la grue, il s’entend ; le claquoir, à trois mètres, ne couvre pas les voix', () => {
   const force = (nom: keyof typeof SONS, x: number, mur = 0) => 20 * Math.log10(placer(SONS[nom].niveau, SONS[nom], ICI, { x, y: 1.6, z: 0 }, mur).volume)
   for (const goule of ['goule-pas-pierre', 'goule-pas-bois', 'goule-repos', 'goule-attaque', 'sprinteuse-repos'] as const) expect(force('fond-radio', 0.5), goule).toBeLessThan(force(goule, 10, 1) - 1)

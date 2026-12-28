@@ -12,6 +12,7 @@
 #   ffsl/<arme>/<prise>.wav     « Prepared SFX Library » de The Free Firearm Sound Library
 #   musique/yamaha.flac         « Ambient music test, Yamaha CK61 », Wikimedia Commons
 #   zer0sol/<nom>.mp3           « Shotgun reload sound effects » de zer0_sol
+# « banque/<fichier> » : un son déjà fait, repris de src/son/sons/ ; le commentaire de sa ligne dit de quel enregistrement il vient.
 # Blender sert de lecteur et d'encodeur de sons (module aud), comme dans sons.py.
 import json
 import os
@@ -83,6 +84,15 @@ SONS = {
     'sprinteuse-attaque-a': [m('fsd/196723', 1.35, 2.25, 1.4), m('fsd/104029', 0.12, 1.0, 1.45)],
     'sprinteuse-pas-pierre-a': [[('couches', [couche('fsd/326954', d, 0, 0.03, 150, vitesse=0.7), couche('fsd/164585', 0.1, -8, 0.03, 150, vitesse=v)], 0.22)] for d, v in ((0.84, 1.5), (4.1, 1.4), (7.46, 1.6), (9.54, 1.45), (13.49, 1.55))],
     'sprinteuse-pas-bois-a': [[('couches', [couche('fsd/326954', d, 0, 0.03, 150, vitesse=0.7), couche(bois, 0.0, 0, 0.06, 90, vitesse=v)], 0.28)] for d, bois, v in ((11.12, 'fsd/406270', 0.8), (15.61, 'fsd/406272', 0.7), (18.48, 'fsd/406273', 0.75))],
+    # L'échafaudeur : des plaques dures qui grattent la brique ; une gorge qui cliquette, le râle d'une goule haché de plus en plus serré
+    'echafaudeur-gratte-a': [[('couches', [couche('banque/papier-crayon-a1', d, 0, 0.09, 90, vitesse=v), couche(f'banque/pas-sable-a{n}', 0.0, 1, 0.05, 90, vitesse=1.7, retard=0.02), couche(f'banque/tourelle-claquoir-a{n}', 0.0, -9, 0.01, 200, vitesse=1.5), couche(f'banque/pas-sable-a{n + 1}', 0.0, -5, 0.04, 110, vitesse=2.1, retard=0.09)], 0.2)] for d, v, n in ((0.03, 0.75, 1), (0.12, 0.65, 2), (0.2, 0.85, 3))],  # fsd/335501 fsd/353799 fsd/406272 fsd/406270 fsd/406274
+    'echafaudeur-repos-a': [[p for k in range(8) for p in (('banque/goule-repos-a3', 1.1 + 0.075 * k, 1.17 + 0.075 * k, 1.35 + 0.03 * k), (None, 0.034 - 0.003 * k))]],  # fsd/205012
+    'echafaudeur-alerte-a': [[p for k in range(4) for p in (('banque/goule-alerte-a1', 0.3 + 0.1 * k, 0.4 + 0.1 * k, 1.5), (None, 0.03 - 0.007 * k))] + [('banque/goule-alerte-a1', 0.9, 1.17, 1.7)]],  # fsd/340940
+    'echafaudeur-attaque-a': [[p for k in range(3) for p in (('banque/goule-attaque-a1', 0.2 + 0.04 * k, 0.28 + 0.04 * k, 1.6), (None, 0.022))] + [('banque/goule-attaque-a1', 0.22, 0.7, 1.75)]],  # fsd/196720
+    # Le filet du pêcheur : ses petits plombs (une chaîne, plus aiguë) tintent à chaque bout du balancement, de plus en plus fort ; puis il s'ouvre dans un souffle ; puis il retombe
+    'filet-balance-a': [[('pose', [p for quand, fort, v in ((0.1, -6, 1.7), (0.45, -3, 1.8), (0.82, 0, 1.95)) for p in (('banque/geste-a1', 0, 0.26, 0.7, quand - 0.08, fort - 1), ('banque/panier-descend-a1', 0.02, 0.5, v, quand, fort))], 1.2)]],  # fsd/180328 fsd/386173
+    'filet-lance-a': [[('pose', [('banque/geste-a2', 0, 0.26, 0.5, 0.0, 0), ('banque/geste-a1', 0, 0.26, 0.42, 0.14, -3), ('banque/panier-descend-a1', 0.02, 0.5, 2.3, 0.05, -5), ('banque/livraison-prise-a1', 0.05, 0.6, 1.6, 0.1, -6)], 0.75)]],  # fsd/180328 fsd/386173 fsd/416286
+    'filet-tombe-a': [[('pose', [('banque/pas-sable-a1', 0, 0.3, 0.8, 0.0, 0), ('banque/livraison-prise-a1', 0.05, 0.5, 1.3, 0.0, -2), ('banque/panier-descend-a1', 0.02, 0.4, 2.1, 0.02, -3), ('banque/panier-descend-a1', 0.6, 0.9, 2.5, 0.16, -8)], 0.5)]],  # fsd/353799 fsd/416286 fsd/386173
     # Coups
     'goule-touchee-a': [m('fsd/148972', 0.1, 0.6)],
     'joueur-touche-a': [m('fsd/218894', 2.3, 2.9), m('fsd/218894', 4.0, 4.7), m('fsd/218894', 8.0, 8.5), m('fsd/218894', 9.2, 9.7)],
@@ -165,11 +175,12 @@ TIR = 0.7
 HAUT_PARLEUR = 1000, 4000
 
 _lus = {}
+BANQUE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'son', 'sons')
 
 
 def lire(nom):
     if nom not in _lus:
-        chemin = os.path.join(origine, nom if os.path.splitext(nom)[1] else nom + ('.mp3' if nom.startswith('zer0sol') else '.wav'))
+        chemin = os.path.join(BANQUE, nom[7:] + '.ogg') if nom.startswith('banque/') else os.path.join(origine, nom if os.path.splitext(nom)[1] else nom + ('.mp3' if nom.startswith('zer0sol') else '.wav'))
         _lus[nom] = aud.Sound(chemin).rechannel(1).resample(F).data()[:, 0].astype(np.float64)
     return _lus[nom]
 
@@ -341,7 +352,7 @@ def boucler(x, fondu=1.5):
 
 if __name__ == '__main__':
     origine, *seulement = sys.argv[sys.argv.index('--') + 1 :]
-    sortie = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'son', 'sons')
+    sortie = BANQUE
     os.makedirs(sortie, exist_ok=True)
     total = 0
     registre = os.path.join(sortie, '..', 'sonies.json')
