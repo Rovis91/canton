@@ -208,6 +208,8 @@ const piece = (id: string, kind: string, min: Cotes, size: Cotes): Bloc => ({ id
 const murHaut = (id: string, x: number, z: number, large: number, long: number) => piece(id, 'wall', [x, ETAGE, z], [large, MUR_HAUT, long])
 const gardeCorps = (id: string, x: number, z: number, large: number, long: number, haut = 1.05) => piece(id, 'rail', [x, ETAGE, z], [large, haut, long])
 const poteau = (id: string, x: number, z: number, cote: number, haut = SOUS_PLANCHER, bas = 0) => piece(id, 'post', [x, bas, z], [cote, haut, cote])
+/** À la taille du modèle « etal-carrele » (outils/blender/decor/quartier.py), autour de son milieu. */
+const etalCarrele = (id: string, x: number, z: number) => piece(id, 'stall', [x - 1.5, 0, z - 0.55], [3, 0.92, 1.1])
 const toit = (id: string, bas: number, x: [number, number], z: [number, number]) => piece(id, 'roof', [x[0], bas, z[0]], [x[1] - x[0], PLANCHER, z[1] - z[0]])
 /** Sous un pont maçonné : une poutre le long de chaque rive, 0,5 m sous le tablier, et un pilier à mi-portée sous chacune. */
 const POUTRE = SOUS_PLANCHER - 0.5
@@ -294,6 +296,9 @@ const REFAITS: Record<string, Bloc[]> = {
   // à l'auberge haute (mur nord, côté de l'eau).
   wall_256: [murHaut('wall_256', 43.79, 19, 0.42, 9), murHaut('wall_256_1', 43.79, 31, 0.42, 1)],
   wall_258: [murHaut('wall_258', 89, 44.79, 8, 0.42), murHaut('wall_258_1', 100, 44.79, 10, 0.42)],
+  // Les deux étals carrelés du marché n'arrêtent que ce qu'on en voit (« leur hitbox est 2 fois plus grande », porteur, 2026-12-28).
+  stall_89: [etalCarrele('stall_89', 72, 49.5)],
+  stall_92: [etalCarrele('stall_92', 48, 75.5)],
 }
 /** … et les blocs qu'elles ajoutent. */
 const AJOUTS: Bloc[] = [

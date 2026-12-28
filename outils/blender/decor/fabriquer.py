@@ -4,7 +4,7 @@
 # Puis, dès que le modèle, les poses ou les sols changent : node outils/blender/decor/vues.mjs (ce qui se voit de chaque endroit ; npm test le rappelle).
 #   -- --destruction 0.9            de 0 (vieilli) à 1 (ravagé)
 #   -- --sans-lumiere --sans-sondes géométrie seule, sans recuire l'image de lumière ni les sondes (sondes : la lumière pour ce qui bouge)
-#   -- --reprendre               après un arrêt, si ni les modèles ni les poses n'ont changé. Avec --threads 4 avant --background : 25 minutes, 4 Go libres au départ
+#   -- --reprendre               après un arrêt, si ni les modèles ni les poses n'ont changé. Avec --threads 4 avant --background : 25 minutes, 1,5 Go pris puis 2 à la dernière ; 3 Go libres au départ suffisent si rien de lourd ne tourne à côté
 #   -- --lumiere 4096 --passes 64 --qualite 42   finesse et compression de l'image de lumière
 # style/matieres.py doit avoir tourné avant (il écrit moyennes.json). Style : src/style/style.json. usure, teinte et obscurité ne demandent pas de relancer : la page les règle.
 #

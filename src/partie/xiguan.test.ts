@@ -310,6 +310,14 @@ const lelong = (b: BlocDuPlan, decal = 0): [number, number][] => {
 }
 const mursDuBas = (plan: Plan) => plan.parts.filter((b) => b.kind === 'wall' && b.min[1] === 0)
 
+test('retouches : un étal carrelé garde sa place, à la taille de son modèle', () => {
+  for (const id of ['stall_89', 'stall_92']) {
+    const [avant, apres] = [PLAN, retoucher(PLAN)].map((plan) => plan.parts.find((b) => b.id === id)!)
+    for (const a of [0, 2]) expect(apres!.min[a]! + apres!.size[a]! / 2).toBeCloseTo(avant!.min[a]! + avant!.size[a]! / 2)
+    expect(apres!.size).toEqual([3, 0.92, 1.1])
+  }
+})
+
 test('retouches : aucun mur d’étage ne vole, chacun porte sur un mur du bas ou sur le linteau d’une porte', () => {
   const volants = (plan: Plan) => {
     const portes = plan.openings.filter((o) => o.level === 0).map((o) => ({
