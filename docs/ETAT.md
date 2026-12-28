@@ -10,7 +10,7 @@ Le porteur a rejoué le 2026-12-28 et rendu quatorze retours (issues #92 à #101
 
 | En cours | Issue | Qui | Reste à faire |
 |---|---|---|---|
-| Murs fermés, étals du marché | #101, #100 | `canton-objets-3d` | branche `claude/murs-fermes` : étals relus, murs corrigés à relire ; la lumière se recalcule dès 3 Go libres, puis réunion |
+| Murs fermés, étals du marché | #101, #100 | `canton-objets-3d` | branche `claude/murs-fermes` (`a310f0b`), lumière juste : étals relus ; murs presque tous fermés, refusés à la relecture pour deux bandes de 12 cm ouvertes dans le marché ; leur correction est écrite. Réunion sur le mot du porteur. Lumière, sondes et liste visible : un seul calcul, à la fin, après ses prochains retours (son choix du 28) |
 | Scénographie de la place et de l'avant-poste | #85, #90 | le porteur, puis `canton-objets-3d` | il choisit l'histoire de la place, puis dit oui ou non à l'avant-poste ; rien n'est construit |
 | Tourelle refaite | #86 | session mère | son signe à l'écran, s'il ne ressemble plus au modèle |
 | Échafaudeur | #87 | le porteur | le voir et l'écouter en jouant |
@@ -41,7 +41,7 @@ Le porteur a rejoué le 2026-12-28 et rendu quatorze retours (issues #92 à #101
 
 À lui poser une par une.
 
-1. D'où vient l'album que jouent les haut-parleurs, pour en lire la licence, et s'il entre en ligne malgré le doute ; sans réponse, du souffle.
+1. D'où vient l'album que jouent les haut-parleurs, pour en lire la licence, et s'il entre en ligne malgré le doute ; sans réponse, du souffle. La branche `claude/son-design-sonore-291c5c`, sur le dépôt public depuis le 26, en contient neuf morceaux : la retirer ou non.
 2. L'ancien échantillon de style de l'étape 3 (`echantillon.html`, `src/echantillon/`, `Lancer Echantillon.cmd`, issue #24) peut-il disparaître ? Seul `src/echantillon/poids.ts` sert encore.
 3. La goule de base et la brute lui conviennent-elles ?
 4. Le son, au casque, en jeu : tirs, goules à plusieurs, bruits jamais écoutés (bidon, crayon, panier, gong, mailloche, poulie, grenade), coup sur le mur et sa chute, refaits, souffle des haut-parleurs, pose du mur, qui garde un peu de la terre refusée ailleurs ; pendant une rafale dans la halle, entend-il encore la goule avant son coup ?
