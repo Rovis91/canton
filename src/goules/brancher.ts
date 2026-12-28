@@ -746,7 +746,9 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         if (corps.type === 'pecheur') {
           const { nom, depuis, cadence } = corps.geste
           const tire = auSol.get(ennemi.id)?.tient ? PRIS.tient : cadence === 1 ? 1 : PRIS.libre
-          corps.geste = nom === ennemi.geste ? { nom, depuis: depuis + tire * ecoule, cadence: tire } : { nom: ennemi.geste ?? null, depuis: 0, cadence: 1 }
+          // shortcut: le geste du grappin du boss n'a pas encore son mouvement.
+          const sien = ennemi.geste === 'grappin' ? null : (ennemi.geste ?? null)
+          corps.geste = nom === sien ? { nom, depuis: depuis + tire * ecoule, cadence: tire } : { nom: sien, depuis: 0, cadence: 1 }
           const auSien = corps.geste.nom && auFilet(corps.geste.nom, corps.geste.depuis)
           porter(corps, auSien ? auSien.filet : 'epaule')
           // Au contact, il frappe avant de reprendre sa corde.
