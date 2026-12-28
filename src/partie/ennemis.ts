@@ -750,8 +750,15 @@ export function creerEnnemis(
         const duJoueur = (c: Corps) => Math.hypot(joueur.x - c.x, joueur.z - c.z)
         const avant = p.corps
         lire(p)
-        // En l'air ou sur un mur : ni signal ni coup, et rien à décider avant d'être au sol. Son coup commencé au bord est perdu.
-        if (p.agent.passage()) {
+        // Dans un petit trou, on passe un par un : le joueur au contact le barre, comme celui qui est devant lui ; il s'arrête là, et frappe de là.
+        const barre = p.agent.passage() === 'trou' && duJoueur(p.corps) < duJoueur(avant) && ((duJoueur(p.corps) < rayon + RAYON_JOUEUR && Math.abs(joueur.pieds - p.corps.pieds) < hauteur)
+          || horde.some((q) => q !== p && q.agent.passage() === 'trou' && duJoueur(q.corps) < duJoueur(p.corps) && entreCentres(p, q) < rayon + TYPES[q.type].rayon))
+        if (barre) {
+          p.agent.retenir()
+          lire(p)
+        }
+        // Sinon, en l'air, sur un mur ou dans un trou : ni signal ni coup, et rien à décider avant d'être au sol. Son coup commencé au bord est perdu.
+        if (p.agent.passage() && !barre) {
           const [dx, dz] = [p.corps.x - avant.x, p.corps.z - avant.z]
           if (Math.hypot(dx, dz) > 0.2 * PAS) p.cap = Math.atan2(dx, dz)
           if (p.marque > 0) p.marque--

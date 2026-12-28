@@ -85,6 +85,8 @@ export interface Agent {
   fendre(oui: boolean): void
   /** Pose l'agent au point du maillage le plus proche de cet endroit, sans trajet. Sans sol praticable autour, c'est une erreur. */
   placer(x: number, y: number, z: number): void
+  /** Dans un trou, barré : ce pas ne compte pas, il reste où il était. */
+  retenir(): void
   retirer(): void
 }
 
@@ -674,6 +676,9 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
           if (suite || Math.abs(but.y - agent.position().y) > BOITE.y) agent.raw.targetReplan = true
           suite = false
           return true
+        },
+        retenir() {
+          if (passage) passage.t -= PAS
         },
         arreter() {
           if (passage) return
