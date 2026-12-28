@@ -306,7 +306,7 @@ function ecouterLeFond(moteur: ReturnType<typeof creer>, debut: number, duree: n
 }
 const combien = (nom: string) => lus().filter((l) => l.includes(`/${nom}-`)).length
 
-test.each(['tir-pistolet', 'tir-chasse', 'tir-assaut', 'goule-repos', 'goule-alerte', 'goule-attaque', 'goule-mort', 'sprinteuse-repos', 'echafaudeur-repos', 'filet-balance', 'bidon-explosion'] as const)('%s remet à zéro le silence des bruits rares, et le temps du menu ne compte pas', (danger) => {
+test.each(['tir-pistolet', 'tir-chasse', 'tir-assaut', 'goule-repos', 'goule-alerte', 'goule-attaque', 'goule-mort', 'sprinteuse-repos', 'echafaudeur-repos', 'filet-balance', 'boss-pas', 'bidon-explosion'] as const)('%s remet à zéro le silence des bruits rares, et le temps du menu ne compte pas', (danger) => {
   const moteur = creer()
   // Dix minutes de menu avant de jouer.
   contexte.currentTime = 600

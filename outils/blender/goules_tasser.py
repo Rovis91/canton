@@ -52,6 +52,8 @@ def tasser(chemin):
         w = np.floor(A["WEIGHTS_0"] * 255 + .5)
         w[np.arange(len(w)), w.argmax(1)] += 255 - w.sum(1)  # la somme reste exacte
         uv = np.rint(A["TEXCOORD_0"] / PAS_UV)
+        if np.abs(uv).max() >= 32767:  # un grand corps dépasse quatre mètres de matière : recentrée, elle est la même
+            uv -= np.rint((uv.min(0) + uv.max(0)) / 2)
         assert np.abs(uv).max() < 32767 and A["TEXCOORD_1"].min() > -1e-4 and A["TEXCOORD_1"].max() < 1.0001, "uv hors de portée"
         E = lambda x, t: np.rint(x).astype(t)
         p["attributes"] = {

@@ -329,7 +329,7 @@ test('une brute pressée puis calmée retrouve sa course, sans hésiter entre le
   expect(Math.abs(enjambee(3.75, 3.15) - enjambee(2.5, 3.15))).toBeGreaterThan(0.1)
 })
 
-test.each([['goule', 4], ['brute', 2.5], ['sprinteuse', 8], ['echafaudeur', 6], ['pecheur', 3.5]])('%s : arrivée en courant, elle arme son coup sans piquer du nez', (type, vitesse) => {
+test.each([['goule', 4], ['brute', 2.5], ['sprinteuse', 8], ['echafaudeur', 6], ['pecheur', 3.5], ['boss', 7]])('%s : arrivée en courant, elle arme son coup sans piquer du nez', (type, vitesse) => {
   /** Sa tête juste avant le signal, puis à chaque image du signal. */
   const film = (arrive: number) =>
     rejouer(() => {
@@ -652,9 +652,10 @@ test('le pêcheur : pris, le joueur a le filet sur lui, celui d’un autre reste
 })
 
 test('le pêcheur : sa tête et son bassin sont, en marche, où la partie les dit à un tir', () => {
-  const e = { ...goule(1, 0, 3.5), type: 'pecheur', geste: null } as Goule
-  images(40, [e])
-  const hauts = Array.from({ length: 90 }, () => (image([e]), [module.tetes().get(1)!.ecart[1], os('bassin', 0, e.z).y] as const))
+  // Douze, car chacun a sa taille.
+  const eux = Array.from({ length: 12 }, (_, i) => ({ ...goule(i, 3 * i, 3.5), type: 'pecheur', geste: null }) as Goule)
+  images(40, eux)
+  const hauts = Array.from({ length: 30 }, () => (image(eux), eux.map((e) => [module.tetes().get(e.id)!.ecart[1], os('bassin', e.x, e.z).y] as const))).flat()
   const moyenne = (k: 0 | 1) => hauts.reduce((s, h) => s + h[k], 0) / hauts.length
   expect(Math.abs(moyenne(0) - MESURES.pecheur.tete.haut)).toBeLessThan(0.12)
   expect(Math.abs(moyenne(1) - MESURES.pecheur.bassin)).toBeLessThan(0.15)
@@ -791,4 +792,98 @@ test('le fusil de chasse arrache un bras de près, pas de loin ; une grenade, pl
   for (const e of [pres, souffle]) expect(e.etire).toBeLessThan(entier.etire + 0.08)
   // La partie suivante reprend les mêmes corps : plus de plaie, et le bras tient.
   expect(ecarts('bras', 'pistolet')).toEqual(entier)
+})
+
+/** Le boss, avec ces plaques. */
+const PLAQUES = ['tete', 'torse', 'dos', 'epauleGauche', 'epauleDroite', 'jambes']
+const boss = (x: number, vitesse = 0, plaques = PLAQUES) => ({ ...goule(1, x, vitesse), type: 'boss', plaques, cap: 0 }) as Goule & { plaques: string[]; cap: number }
+/** Les feuilles de plomb tombées ou qui tombent : elles seules sont dans la scène sans squelette ni os. */
+const feuilles = () => scene.children.filter((c) => (c as THREE.Mesh).isMesh && !c.name && (c as THREE.Mesh).geometry.boundingBox) as THREE.Mesh[]
+const peauDuBoss = () => scene.children.find((c) => c.visible && c.getObjectByName('bassin'))!.getObjectsByProperty('isSkinnedMesh', true).filter((p) => p.visible) as THREE.SkinnedMesh[]
+const triangles = () => peauDuBoss()[0]!.geometry.getIndex()!.count / 3
+
+test('Le boss montre les plaques qu’il a encore ; celle qu’il perd tombe à ses pieds, à plat sur le sol, et y reste après lui', () => {
+  const e = boss(0)
+  images(5, [e])
+  const entier = triangles()
+  const perdre = (plaque: string) => {
+    e.plaques = e.plaques.filter((p) => p !== plaque)
+    image([e], [{ type: 'plomb', ennemi: 1, plaque, tombe: true, point: [0, 1.5, 0.4], direction: [0, 0, -1] }])
+  }
+  // Une balle que le plomb arrête ne détache rien.
+  image([e], [{ type: 'plomb', ennemi: 1, plaque: 'torse', tombe: false, point: [0, 1.5, 0.4], direction: [0, 0, -1] }])
+  expect([triangles(), feuilles().length]).toEqual([entier, 0])
+  perdre('torse')
+  expect(triangles()).toBeLessThan(entier)
+  expect(feuilles()).toHaveLength(2)
+  for (const { position } of feuilles()) expect(position.y).toBeGreaterThan(1) // elle part d'où il la portait
+  images(90, [e])
+  const poses = () => feuilles().map((f) => {
+    f.updateMatrixWorld(true)
+    return new THREE.Box3().setFromObject(f, true)
+  })
+  for (const { min, max } of poses()) {
+    expect(min.y).toBeCloseTo(0, 2)
+    expect(max.y).toBeLessThan(0.35)
+    expect(Math.hypot((min.x + max.x) / 2, (min.z + max.z) / 2)).toBeLessThan(1.5)
+  }
+  const avant = poses()
+  for (const plaque of ['tete', 'dos', 'epauleGauche', 'epauleDroite', 'jambes']) perdre(plaque)
+  expect(feuilles()).toHaveLength(2 + 1 + 2 + 1 + 1 + 4) // une par os qui les tient
+  image([], [{ type: 'mort', ennemi: 1, sorte: 'boss', cause: 'balle', zone: 'buste', point: [0, 0, 0], direction: [0, 0, -1] }])
+  images(120, [])
+  expect(poses().slice(0, 2)).toEqual(avant)
+  for (const { min } of poses()) expect(min.y).toBeCloseTo(0, 2)
+  module.nouvellePartie()
+  expect(feuilles()).toHaveLength(0)
+})
+
+test('Le boss arme son coup deux fois plus longtemps qu’une goule, et se tourne où la partie le dit, pas vers le joueur', () => {
+  const e = boss(0)
+  e.cap = Math.PI / 2
+  images(40, [e])
+  const corps = scene.children.find((c) => c.visible && c.getObjectByName('bassin'))!
+  expect(corps.rotation.y).toBeCloseTo(Math.PI / 2, 2)
+  e.signal = true
+  images(24, [e]) // le signal d'une goule serait fini
+  const main = () => os('main_d', 0, 0).toArray()
+  const milieu = main()
+  images(20, [e])
+  expect(Math.hypot(...main().map((v, i) => v - milieu[i]!))).toBeGreaterThan(0.05)
+})
+
+test('Le boss est là où une balle le cherche : la tête et le bassin de src/partie/zones.ts', () => {
+  for (const vitesse of [2.5, 7]) {
+    module.nouvellePartie()
+    const e = boss(0, vitesse)
+    images(60, [e])
+    const mesures = Array.from({ length: 60 }, () => {
+      image([e])
+      const { ecart } = module.tetes().get(1)!
+      return [ecart[1], ecart[2], os('bassin', 0, e.z).y]
+    })
+    const moyenne = (i: number) => mesures.reduce((s, m) => s + m[i]!, 0) / mesures.length
+    expect(Math.abs(moyenne(0) - MESURES.boss.tete.haut)).toBeLessThan(0.18)
+    expect(Math.abs(moyenne(2) - MESURES.boss.bassin)).toBeLessThan(0.15)
+  }
+})
+
+test('la sprinteuse se baisse dans un petit trou d’un mètre de haut, et se relève de l’autre côté', () => {
+  const e = { ...goule(1, 0, 8), type: 'sprinteuse', passage: null } as unknown as Goule & { passage: string | null }
+  /** Le plus haut de sa peau. */
+  const haut = () => {
+    const corps = scene.children.find((c) => c.visible && c.getObjectByName('bassin'))!
+    corps.updateMatrixWorld(true)
+    const peau = corps.getObjectsByProperty('isSkinnedMesh', true).find((p) => p.visible) as THREE.SkinnedMesh
+    const [n, ou] = [peau.geometry.getAttribute('position').count, new THREE.Vector3()]
+    return Array.from({ length: n }, (_, i) => peau.localToWorld(peau.getVertexPosition(i, ou)).y).reduce((m, y) => Math.max(m, y))
+  }
+  images(40, [e])
+  expect(haut()).toBeGreaterThan(1.25)
+  Object.assign(e, { passage: 'trou', vitesse: 4.8 })
+  images(10, [e])
+  for (let i = 0; i < 25; i++) (image([e]), expect(haut(), `image ${i}`).toBeLessThan(1.07)) // les plus grandes frôlent la brique
+  Object.assign(e, { passage: null, vitesse: 8 })
+  images(20, [e])
+  expect(haut()).toBeGreaterThan(1.25)
 })

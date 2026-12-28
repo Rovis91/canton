@@ -7,12 +7,14 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { clone as copier } from 'three/addons/utils/SkeletonUtils.js'
 import type { ImageDuJeu, Module, Socle } from '../jeu/modules.ts'
 import { chargerCommun } from '../objets/quartier.ts'
+import { BOSS, type Plaque } from '../partie/boss.ts'
 import { garnir } from '../partie/caisses.ts'
 import { distanceAuRayon, distanceAuVolume, type Pave, type Volume } from '../partie/decor.ts'
+import { PAS_SIGNAL, TYPES, type TypeEnnemi } from '../partie/ennemis.ts'
 import { FILET } from '../partie/filet.ts'
 import { MAX_ENNEMIS } from '../partie/navigation.ts'
 import type { Etat, Evenement } from '../partie/partie.ts'
-import { PAS } from '../partie/pas.ts'
+import { PAS, enPas } from '../partie/pas.ts'
 import { HAUTEUR_JOUEUR } from '../partie/physique.ts'
 import { MESURES, type Zone } from '../partie/zones.ts'
 import { chargerLumiere } from '../style/images.ts'
@@ -25,13 +27,14 @@ import { auFilet, PRIS, RAMENE, tresser, type Porte } from './filet.ts'
 import { escalade, grimper, type Escalade } from './grimpe.ts'
 import { allure, choisir, type Allure } from './jeu.ts'
 import { arrache, couper, elancer, fendre, moignons, type Coupe, type Fendu } from './membres.ts'
+import { detacher, lacher, neGarder } from './plomb.ts'
 import { individu, parmi, tirage as numeroTire, type Individu } from './tirage.ts'
-import { CORPS, PAR_CORPS, rangApparence, tailler, tirerApparences, type NomCorps, type TypeAvecCorps } from './variantes.ts'
+import { CORPS, PAR_CORPS, rangApparence, tailler, tirerApparences, type NomCorps } from './variantes.ts'
 
 /** Corps gardés, vivants et morts ensemble : trente ennemis au plus sont debout ; dix morts restent au sol. */
 const RESERVE = MAX_ENNEMIS + 10
 /** Les modèles des corps de variantes.ts et l'image des creux de chacun : `goule-<corps>` vu de près, `goule-<corps>-loin`. https://vite.dev/guide/features#glob-import */
-const MODELES = import.meta.glob<string>('./modeles/goule-{base,femme,gros,brute,batteur,sprinteuse,echafaudeur,pecheur}*.glb', { query: '?url', import: 'default', eager: true })
+const MODELES = import.meta.glob<string>('./modeles/goule-{base,femme,gros,brute,batteur,sprinteuse,echafaudeur,pecheur,boss}*.glb', { query: '?url', import: 'default', eager: true })
 const CREUX = import.meta.glob<string>('./modeles/goule-*.webp', { import: 'default', eager: true })
 /** Au plus ce nombre de corps dessinés avec tout leur détail, et jamais au-delà de cette distance (m) : les autres prennent la version de loin (docs/STYLE.md). */
 const DE_PRES = 4
@@ -97,7 +100,16 @@ const REPERTOIRE = {
     coups: [['pecheur/signal', 'pecheur/frappe']],
     touche: ['pecheur/touche'],
   },
-} satisfies Record<TypeAvecCorps, object>
+  // Ce qu'il va casser, il y met son coup de tout le monde : le signal en dure le double, tout ce qu'il arme doit se lire.
+  boss: {
+    attente: ['boss/attente'], alerte: ['boss/alerte'], casse: [] as string[],
+    marche: ['boss/marche'],
+    course: ['boss/course'],
+    brasEnCourse: ['boss/course'],
+    coups: [['boss/signal', 'boss/frappe']],
+    touche: ['boss/touche'],
+  },
+} satisfies Record<TypeEnnemi, object>
 
 /** La chair à vif d'une coupe : le rang de sa matière et de sa teinte dans style.json. */
 const CHAIR: [number, number] = [Object.keys(style.textures.couches).indexOf('plaque'), Object.keys(style.palette).indexOf('chair')]
@@ -107,6 +119,10 @@ const [CORDE, BORD] = ([['coton', 'charbon'], ['coton', 'ciment']] as const).map
 const TOURNE = 5
 /** Un filet au sol se ramasse sur lui-même à mesure qu'il le ramène : son rayon quand il y tombe et quand il le reprend en main (m). */
 const [ETALE, RAMASSE] = [FILET.rayon[1], 0.25]
+/** Où porte le coup qu'une plaque du boss prend à sa place. */
+const ZONE_DE: Record<Plaque, Zone> = { tete: 'tete', torse: 'buste', dos: 'buste', epauleGauche: 'bras', epauleDroite: 'bras', jambes: 'jambes' }
+/** Le boss bouscule ce qu'il traverse, une image sur tant. */
+const BOUSCULE = 12
 /** Jusqu'où (m) un mort s'étend autour de son ventre : entier, ou ses membres arrachés. */
 const [ENTIER, EN_MORCEAUX] = [3, 9]
 
@@ -157,7 +173,7 @@ interface Corps {
   bas: Couche
   buste: THREE.Object3D
   regard: THREE.Object3D
-  type: TypeAvecCorps
+  type: TypeEnnemi
   forme: Forme
   individu: Individu
   /** Le mouvement qu'il a tiré pour chaque geste, et la vitesse où ses pieds ne glissent pas dans ses deux allures (m/s). */
@@ -172,6 +188,8 @@ interface Corps {
   /** Sa course à elle, et si elle va trop vite pour la garder (`presser`, les brutes seulement). */
   course: string
   pressee: boolean
+  /** Baissée dans un petit trou : ce qu'elle reprend en se relevant (`baisser`, la sprinteuse seulement). */
+  relevee: { choix: Corps['choix']; vitesses: Corps['vitesses'] } | null
   /** Un pêcheur : son geste en cours, depuis combien de secondes, et sa cadence. */
   geste: { nom: 'balance' | 'reprise' | null; depuis: number; cadence: number }
   /** Un grimpeur : le mur qu'il tient, et de combien on le dessine à côté de sa place dans la partie, vers ce mur (m). */
@@ -251,12 +269,12 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   const modele = lus[0]![0]
   const axes = lireRepos(modele.peau.skeleton)
   const formes = Object.fromEntries(
-    (Object.keys(CORPS) as TypeAvecCorps[]).map((type) => [type, CORPS[type].map((nom) => mettreEnForme(nom, ...lus[noms.indexOf(nom)]!, axes, PAR_CORPS[type]))]),
-  ) as Record<TypeAvecCorps, Forme[]>
+    (Object.keys(CORPS) as TypeEnnemi[]).map((type) => [type, CORPS[type].map((nom) => mettreEnForme(nom, ...lus[noms.indexOf(nom)]!, axes, PAR_CORPS[type]))]),
+  ) as Record<TypeEnnemi, Forme[]>
   /** Tous les mouvements, à l'endroit et (suivis de « ! ») à l'envers, et la vitesse des allures, en longueurs de jambe par seconde. */
   const clips = new Map<string, Couches>()
   const vitesses = new Map<string, number>()
-  for (const nom of ['base', 'brute', 'sprinteuse', 'echafaudeur', 'pecheur'] as const) {
+  for (const nom of ['base', 'brute', 'sprinteuse', 'echafaudeur', 'pecheur', 'boss'] as const) {
     const [{ clips: siens, donnees, peau }] = lus[noms.indexOf(nom)]!
     const repos = lireRepos(peau.skeleton)
     for (const clip of siens) for (const miroir of [false, true]) clips.set(`${nom}/${clip.name}${miroir ? '!' : ''}`, preter(clip, repos, axes, miroir))
@@ -282,8 +300,8 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
    * tient le joueur, son rayon et son épaisseur ; `ici` : ce que la dernière image en a montré. Il le ramène à lui ; mort, il le laisse là où il en est.
    */
   const auSol = new Map<number, { point: Triplet; sol: number; dessous: THREE.Vector3; depuis: number; debut: number; tient: boolean; large: [number, number]; ici: { place: Triplet; large: [number, number] } }>()
-  function auPied(ennemi: number, point: Triplet, tient: boolean, large: [number, number] = [ETALE, 0.15]) {
-    const geste = debout.get(ennemi)?.geste
+  /** Le premier sol sous un point, et vers où est le bas de sa pente. */
+  function solSous(point: Triplet): { sol: number; dessous: THREE.Vector3 } {
     let [chute, dessous] = [Infinity, new THREE.Vector3(0, -1, 0)]
     for (const { centre, taille, pente = 0, penteNord = 0 } of garnir(decor).paves as Pave[]) {
       tour.setFromEuler(angles.set(penteNord, 0, pente)).invert()
@@ -292,8 +310,14 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
       const d = distanceAuRayon(depuis, vers, { centre: [0, 0, 0], taille }) || Infinity
       if (d < chute) [chute, dessous] = [d, new THREE.Vector3(0, -1, 0).applyQuaternion(tour.invert())]
     }
-    auSol.set(ennemi, { point, sol: chute < Infinity ? point[1] + 0.05 - chute : point[1], dessous, depuis: 0, debut: geste?.nom === 'reprise' ? geste.depuis : 0, tient, large, ici: { place: point, large } })
+    return { sol: chute < Infinity ? point[1] + 0.05 - chute : point[1], dessous }
   }
+  function auPied(ennemi: number, point: Triplet, tient: boolean, large: [number, number] = [ETALE, 0.15]) {
+    const geste = debout.get(ennemi)?.geste
+    auSol.set(ennemi, { point, ...solSous(point), depuis: 0, debut: geste?.nom === 'reprise' ? geste.depuis : 0, tient, large, ici: { place: point, large } })
+  }
+  /** Les feuilles de plomb que le boss a perdues : elles restent où elles tombent. */
+  const tombees: { feuille: THREE.Mesh; avancer: ((ecoule: number) => boolean) | null }[] = []
   /** Qui a lancé chaque filet en l'air. */
   const lanceurs = new Map<number, number>()
 
@@ -320,7 +344,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
       os: new Map(bones.map((os) => [os.name, os])),
       repos: bones.map((os) => ({ os, rotation: os.quaternion.clone() })),
       type: 'goule', forme, individu: individu(0), choix: {}, vitesses: { marche: 1, course: 1 }, tenue: { buste: new THREE.Quaternion(), tete: new THREE.Quaternion() },
-      secousses: { buste: ressort(), tete: ressort() }, coups: [], sePlie: true, course: '', pressee: false, geste: { nom: null, depuis: 0, cadence: 1 }, escalade: escalade(), decale: new THREE.Vector3(),
+      secousses: { buste: ressort(), tete: ressort() }, coups: [], sePlie: true, course: '', pressee: false, relevee: null, geste: { nom: null, depuis: 0, cadence: 1 }, escalade: escalade(), decale: new THREE.Vector3(),
       ennemi: null, chute: null, allure: { vitesse: 0, immobile: 0 }, cap: 0, retard: 0, eloignement: Infinity,
     }
   }
@@ -331,11 +355,11 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   const morts: Corps[] = []
   let images = 0
   /** Les apparences sortent dans un ordre où deux qui se suivent n'ont ni le même corps ni les mêmes habits ; chaque partie le prend ailleurs. */
-  const apparus: Record<TypeAvecCorps, number> = { goule: 0, brute: 0, sprinteuse: 0, echafaudeur: 0, pecheur: 0 }
+  const apparus: Record<TypeEnnemi, number> = { goule: 0, brute: 0, sprinteuse: 0, echafaudeur: 0, pecheur: 0, boss: 0 }
   let numeroDePartie = 0
   function melanger() {
     numeroDePartie = Math.floor(Math.random() * 2 ** 32)
-    for (const type of Object.keys(apparus) as TypeAvecCorps[]) apparus[type] = Math.floor(Math.random() * 1000)
+    for (const type of Object.keys(apparus) as TypeEnnemi[]) apparus[type] = Math.floor(Math.random() * 1000)
   }
   melanger()
 
@@ -364,7 +388,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   /** Un tour dit dans les axes de la goule, porté dans ceux d'un os. */
   const dansLOs = (sortie: THREE.Quaternion, [x, y, z]: Triplet, os: string) => sortie.setFromEuler(angles.set(x, y, z)).multiply(axes.tour.get(os)!).premultiply(tour.copy(axes.tour.get(os)!).invert())
 
-  function prendre(type: TypeAvecCorps, id: number): Corps {
+  function prendre(type: TypeEnnemi, id: number): Corps {
     const corps = choisir(reserve, morts, () => {
       const neuf = creerCorps()
       tous.push(neuf)
@@ -380,17 +404,17 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     Object.assign(corps.pres, { geometry: pres, material: forme.pres })
     Object.assign(corps.loin, { geometry: loin, material: forme.loin })
     corps.pres.skeleton.boneInverses = forme.inverses
-    const lui = individu(numeroTire(numeroDePartie, id))
+    const lui = { ...individu(numeroTire(numeroDePartie, id)), ...(type === 'boss' && { taille: 1 }) } // déjà à la hauteur des portes
     const { tirage } = lui
     const cote = lui.miroir && type !== 'pecheur' ? '!' : ''
     const liste = REPERTOIRE[type]
     const [marche, course] = [parmi(tirage, liste.marche), parmi(tirage, liste.course)]
-    Object.assign(corps, { type, individu: lui, secousses: { buste: ressort(), tete: ressort() }, coups: [], sePlie: true, ennemi: id, allure: { vitesse: 0, immobile: 0 }, retard: 0, course, pressee: false, geste: { nom: null, depuis: 0, cadence: 1 }, escalade: escalade() })
+    Object.assign(corps, { type, individu: lui, secousses: { buste: ressort(), tete: ressort() }, coups: [], sePlie: true, ennemi: id, allure: { vitesse: 0, immobile: 0 }, retard: 0, course, pressee: false, relevee: null, geste: { nom: null, depuis: 0, cadence: 1 }, escalade: escalade() })
     corps.choix = { attente: liste.attente[0]! + cote, alerte: liste.alerte[0]! + cote, casse: liste.casse[0]!, marche: marche + cote, course: course + cote, brasEnMarche: marche + cote, brasEnCourse: parmi(tirage, liste.brasEnCourse) + cote, grimpe: `echafaudeur/grimpe${cote}`, tombe: `echafaudeur/tombe${cote}`, balance: 'pecheur/balance', reprise: 'pecheur/reprise' }
     const pas = forme.repos.jambe * lui.taille
     corps.vitesses = { marche: vitesses.get(marche)! * pas, course: vitesses.get(course)! * pas }
-    // Penché au hasard, celui qui va à quatre pattes aurait les mains sous le sol ou en l'air.
-    dansLOs(corps.tenue.buste, type === 'echafaudeur' ? [0, 0, 0] : lui.buste, 'ventre')
+    // Penché au hasard, celui qui va à quatre pattes aurait les mains sous le sol ou en l'air ; la tête du boss doit être où la partie la dit.
+    dansLOs(corps.tenue.buste, type === 'echafaudeur' || type === 'boss' ? [0, 0, 0] : lui.buste, 'ventre')
     dansLOs(corps.tenue.tete, lui.tete, 'tete')
     corps.racine.scale.setScalar(lui.taille)
     corps.racine.visible = true
@@ -407,13 +431,28 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     corps.vitesses.course = vitesses.get(course)! * corps.forme.repos.jambe * corps.individu.taille
   }
 
+  /** La sprinteuse passe un petit trou à quatre pattes, avec les mouvements de l'échafaudeur, et se relève de l'autre côté. */
+  function baisser(corps: Corps, elle: boolean) {
+    if (elle === (corps.relevee !== null)) return
+    if (corps.relevee) {
+      Object.assign(corps, corps.relevee, { relevee: null })
+      return
+    }
+    corps.relevee = { choix: corps.choix, vitesses: corps.vitesses }
+    const cote = corps.individu.miroir ? '!' : ''
+    const [course, pas] = [`echafaudeur/course${cote}`, vitesses.get('echafaudeur/course')! * corps.forme.repos.jambe * corps.individu.taille]
+    corps.choix = { ...corps.choix, attente: `echafaudeur/attente${cote}`, marche: course, course, brasEnMarche: course, brasEnCourse: course }
+    corps.vitesses = { marche: pas, course: pas }
+  }
+
   /** Le filet du pêcheur est là : la même peau, d'autres triangles. */
   function porter({ pres, loin }: Corps, ou: Porte) {
     for (const peau of [pres, loin]) peau.geometry = (peau.geometry.userData.portes as Record<Porte, THREE.BufferGeometry> | undefined)?.[ou] ?? peau.geometry
   }
 
   /** Un nouveau coup, ou une nouvelle secousse, d'un côté ou de l'autre. */
-  function tirerGeste({ type, individu: { tirage }, choix }: Corps, geste: string) {
+  function tirerGeste({ type: sien, relevee: elleSeBaisse, individu: { tirage }, choix }: Corps, geste: string) {
+    const type = elleSeBaisse ? 'echafaudeur' : sien
     const cote = tirage() < 0.5 && type !== 'pecheur' ? '!' : ''
     if (geste === 'signal' || geste === 'frappe') [choix.signal, choix.frappe] = parmi(tirage, REPERTOIRE[type].coups).map((nom) => nom + cote) as [string, string]
     if (geste === 'touche') choix.touche = parmi(tirage, REPERTOIRE[type].touche) + cote
@@ -476,12 +515,12 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     return l < 1e-6 ? [0, 0, -1] : [(x * Math.cos(cap) - z * Math.sin(cap)) / l, 0, (x * Math.sin(cap) + z * Math.cos(cap)) / l]
   }
 
-  const secousse = new THREE.Quaternion()
+  const [secousse, DROIT] = [new THREE.Quaternion(), new THREE.Quaternion()]
   /** Les repères que les mouvements ont tournés mènent les os, chacun à sa façon de se tenir, les coups reçus par-dessus. */
-  function tenir({ os, buste, regard, tenue, forme, secousses }: Corps) {
+  function tenir({ os, buste, regard, tenue, forme, secousses, relevee: elleSeBaisse }: Corps) {
     const bassin = os.get('bassin')!
     bassin.position.copy(buste.position).multiplyScalar(forme.repos.jambe).add(forme.repos.place.get('bassin')!)
-    os.get('ventre')!.quaternion.copy(bassin.quaternion).invert().multiply(secousse.setFromEuler(angles.set(...secousses.buste.angle))).multiply(buste.quaternion).multiply(tenue.buste)
+    os.get('ventre')!.quaternion.copy(bassin.quaternion).invert().multiply(secousse.setFromEuler(angles.set(...secousses.buste.angle))).multiply(buste.quaternion).multiply(elleSeBaisse ? DROIT : tenue.buste)
     os.get('tete')!.quaternion.copy(regard.quaternion).multiply(dansLOs(secousse, secousses.tete.angle, 'tete')).multiply(tenue.tete)
   }
 
@@ -619,7 +658,6 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     image({ avant, etat, part, ecoule }: ImageDuJeu) {
       images++
       for (const [rang, ennemi] of etat.ennemis.entries()) {
-        if (ennemi.type === 'boss') continue
         const deja = debout.get(ennemi.id)
         const corps = deja ?? prendre(ennemi.type, ennemi.id)
         const d = avant.ennemis.find((a) => a.id === ennemi.id)
@@ -635,8 +673,21 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
           corps.coups.length = 0
         }
         if (corps.type === 'brute' && corps.allure.vitesse > PRESSEE !== corps.pressee && (corps.allure.vitesse > PRESSEE || corps.allure.vitesse < CALMEE)) presser(corps)
+        if (corps.type === 'sprinteuse') baisser(corps, ennemi.passage === 'trou')
         // Ce qu'elle fait, tiré de ce qu'elle parcourt : la partie ne dit ni son cap ni son allure.
         let geste = allure(corps.allure, { dx: ennemi.x - a.x, dz: ennemi.z - a.z, signal: ennemi.signal, touche: ennemi.touche && corps.sePlie, casse: ennemi.vise !== null }, ecoule, corps.vitesses, corps.type === 'brute')
+        if (ennemi.plaques) {
+          for (const peau of [corps.pres, corps.loin]) peau.geometry = neGarder(peau.geometry, ennemi.plaques)
+          // La partie dit vers où il est tourné : le côté qu'un tir touche en dépend.
+          geste.cap = ennemi.cap!
+          if (geste.nom === 'signal') geste.cadence = PAS_SIGNAL / enPas(BOSS.signal)
+          if (images % BOUSCULE === 0 && corps.allure.vitesse > 1)
+            for (const autre of etat.ennemis) {
+              const [dx, dz] = [autre.x - ennemi.x, autre.z - ennemi.z]
+              const lui = debout.get(autre.id)
+              if (lui && autre !== ennemi && Math.abs(autre.pieds - ennemi.pieds) < 1 && Math.hypot(dx, dz) < TYPES.boss.rayon + TYPES[autre.type].rayon) secouer(lui.secousses.buste, lui.secousses.tete, autre.type, 'buste', dansSesAxes([dx, 0, dz], lui.cap), 0)
+            }
+        }
         if (corps.type === 'pecheur') {
           const { nom, depuis, cadence } = corps.geste
           const tire = auSol.get(ennemi.id)?.tient ? PRIS.tient : cadence === 1 ? 1 : PRIS.libre
@@ -697,6 +748,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         if (corps.chute.figee) (corps.chute.liberer(), (corps.chute = null)) // immobile pour de bon : son monde physique ne sert plus
       }
       dessinerFilets(etat, part, ecoule)
+      if (ecoule > 0) for (const tombee of tombees) if (tombee.avancer && !tombee.avancer(ecoule)) tombee.avancer = null
       detailler()
     },
 
@@ -720,6 +772,17 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         const { x, z } = corps.racine.position
         const deCote = (evenement.point[0] - x) * Math.cos(corps.cap) - (evenement.point[2] - z) * Math.sin(corps.cap)
         corps.coups.push({ zone: evenement.zone, cote: Math.abs(deCote) < 0.06 ? 0 : Math.sign(deCote), sens: dansSesAxes(evenement.direction, corps.cap) })
+      }
+      if (evenement.type === 'plomb') {
+        const corps = debout.get(evenement.ennemi)
+        if (!corps) return
+        corps.coups.push({ zone: ZONE_DE[evenement.plaque], cote: 0, sens: dansSesAxes(evenement.direction, corps.cap) })
+        if (!evenement.tombe) return
+        corps.racine.updateMatrixWorld(true)
+        for (const detachee of detacher(corps.pres, evenement.plaque, corps.forme.pres)) {
+          scene.add(detachee.feuille)
+          tombees.push({ feuille: detachee.feuille, avancer: lacher(detachee, solSous) })
+        }
       }
       if (evenement.type === 'coup' || evenement.type === 'frappe') {
         // Le coup part à la fin du signal. La brute qui casse a un seul geste pour armer et frapper : il continue.
@@ -767,6 +830,10 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
       morts.length = 0
       auSol.clear()
       lanceurs.clear()
+      for (const { feuille } of tombees.splice(0)) {
+        scene.remove(feuille)
+        feuille.geometry.dispose()
+      }
       melanger()
     },
   }

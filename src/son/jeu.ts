@@ -220,8 +220,8 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
             moteur.jouer('demontage', { ...la, vitesse: 0.8 })
           }
         } else if (e.type === 'plomb') {
-          // Sourd, sans écho : l'oreille dit que la balle s'est écrasée. En attendant le sien, le bruit d'une tourelle frappée, ralenti.
-          moteur.jouer(e.tombe ? 'tourelle-chute' : 'tourelle-coup', { ...depuis(e.point[0], e.point[1] - 1, e.point[2]), vitesse: 0.65 })
+          // Sourd, sans écho : l'oreille dit que la balle s'est écrasée ; puis que la plaque est par terre.
+          moteur.jouer(e.tombe ? 'plomb-tombe' : 'plomb-coup', depuis(e.point[0], e.point[1] - 1, e.point[2]))
         } else if (e.type === 'filet') {
           // Il s'ouvre en soufflant, puis retombe, plombs au sol ou sur le joueur.
           const la = depuis(e.point[0], e.point[1] - 1, e.point[2])
@@ -297,7 +297,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
       for (const ennemi of etat.ennemis) {
         const nouveau = !ennemis.has(ennemi.id)
         const voix = ennemi.type === 'sprinteuse' || ennemi.type === 'echafaudeur' ? ennemi.type : 'goule'
-        const suivi = ennemis.get(ennemi.id) ?? { avant: ennemi, marcher: moteur.creerMarcheur(voix), souffle: etat.pas + (REPIT[voix][0] * hasard()) / PAS }
+        const suivi = ennemis.get(ennemi.id) ?? { avant: ennemi, marcher: moteur.creerMarcheur(ennemi.type === 'boss' ? 'boss' : voix), souffle: etat.pas + (REPIT[voix][0] * hasard()) / PAS }
         vus.set(ennemi.id, suivi)
         const timbre = TIMBRES[ennemi.type] ?? TIMBRES.goule!
         const la = depuis(ennemi.x, ennemi.pieds, ennemi.z)
@@ -323,7 +323,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         if (ennemi.vie < suivi.avant.vie) moteur.jouer(frappes.has(ennemi.id) ? 'mailloche-goule' : 'goule-touchee', lecture)
         const auMur = ennemi.passage === 'grimpe'
         const fait = Math.hypot(ennemi.x - suivi.avant.x, ennemi.z - suivi.avant.z, auMur ? ennemi.pieds - suivi.avant.pieds : 0)
-        if (fait > 0 && fait < auPlus && loin < PAS_AU_PLUS) suivi.marcher(fait, auMur ? 'pierre' : matiere(la.endroit), auMur ? { ...sienne, plus: AU_MUR } : sienne)
+        if (fait > 0 && fait < auPlus && (loin < PAS_AU_PLUS || ennemi.type === 'boss')) suivi.marcher(fait, auMur ? 'pierre' : matiere(la.endroit), auMur ? { ...sienne, plus: AU_MUR } : ennemi.type === 'boss' ? la : sienne)
         suivi.avant = ennemi
       }
       ennemis = vus

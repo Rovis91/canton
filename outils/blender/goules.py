@@ -53,12 +53,13 @@ TAU = 2 * math.pi
 #   liens : des lames de bambou fendu passées à la ceinture.  quadrupede : ses mouvements sont ceux de quatre_pattes.py, sans fichier.
 #   filet : l'épervier du pêcheur, deux fois : plié sur son épaule gauche, et pendu à sa main droite ; le jeu montre l'un, l'autre ou aucun. Son bras gauche le tient (lanceur.py).
 #   dos_nu : le dos de la chemise est parti.
+#   plomb : l'armure du soldat aux braises et les étuis vides à sa ceinture (plomb.py) ; le jeu en ôte les plaques une à une.
 #   seul : un corps de plus pour le même ennemi ; il n'a pas de mouvements à lui, le jeu lui prête ceux de la base.
 #   genere : le corps sort du générateur libre MPFB 2 (ses réglages : sexe, âge, muscle, poids, proportions, taille, de 0 à 1) ; sinon, en tubes.
 #   Bornes des contrôles : tris (triangles), octets (poids du fichier), marche et course (m/s).
 DEFAUT = dict(taille=1.66, maigre=1.0, carrure=1.0, voute=10, plaques=0.45, tablier=True, chiffon="hanche", graine=7,
               manches="roulees", court=False, bandes=False, bottes=False, cheveux="meches", motif="carreaux", ceinture="lin",
-              genere=None, mouvements=None, visage={}, teintes={}, triangles={}, triangles_loin={}, affine=None, loin=False, plis=1.0, pan=.78, plaques_bras="_g", plaques_os=(), epargne=(), ajuste=1.0, drape=False, sac=False, liens=False, quadrupede=False, filet=False, dos_nu=False, penchee={}, raide=0, ampleur={}, redresse={}, bras=1.0, peaux={"_g": "plaques", "_d": "peau"}, tete=1.0, pied=1.0, hanches=1.0, bouffant=1.0, casse=False, ourlet=.2, coiffe=None, seul=False,
+              genere=None, mouvements=None, visage={}, teintes={}, triangles={}, triangles_loin={}, affine=None, loin=False, plis=1.0, pan=.78, plaques_bras="_g", plaques_os=(), epargne=(), ajuste=1.0, drape=False, sac=False, liens=False, quadrupede=False, filet=False, plomb=False, dos_nu=False, penchee={}, raide=0, ampleur={}, redresse={}, bras=1.0, peaux={"_g": "plaques", "_d": "peau"}, tete=1.0, pied=1.0, hanches=1.0, bouffant=1.0, casse=False, ourlet=.2, coiffe=None, seul=False,
               chemise="#4F5A49", pantalon="#3B3936", peau="#8E8973", tris=(1500, 4500), octets=450_000, tenue={},
               allure=dict(marche=(36, 21, 42, 8, 14, 1.0, .5), course=(16, 32, 78, 30, 30, .45, .2)), marche=(0.7, 1.3), course=(2.3, 4.0))
 # Le visage de la mutation (et le bras droit de la brute), avec les réglages du générateur (fichiers de data/targets ; « * » : les deux côtés) : décharné, les yeux écarquillés.
@@ -147,6 +148,14 @@ GOULES = {
                   teintes=dict(peau="peau-plombee", chemise="brun", pantalon="coton-noir", ceinture="corde"),
                   tenue=dict(cou=(26, 0, 0), tete=(-16, 6, -4), bras=(-8, 16, 0), avantbras=(-22, 0, 0), epaule_d=(0, 6, 0), epaule_g=(0, -4, 0)),
                   allure=dict(marche=(42,), course=(24,)), marche=(0.6, 1.8), course=(1.8, 3.4)),
+    # le soldat aux braises (docs/HISTOIRE.md) : énorme, voûté sous son plomb, la veste et le pantalon de l'armée en lambeaux, les chevilles bandées ;
+    # dessous, un homme que l'irradiation a presque tout pris.
+    "boss": dict(mouvements=dict({k: v for k, v in LOURD.items() if k != "casse"}, marche=("zombie-walk-3", None, 14), course=("zombie-run", None, 18)), plomb=True, coiffe=None, taille=2.25, voute=18, plaques=.95, plaques_bras="", plaques_os=("avantbras_g", "avantbras_d", "main_g", "main_d", "cou"),
+                 tablier=False, chiffon="hanche", bandes=True, graine=89, manches="longues", visage={**BRUTAL, "head/head-age-incr": 1, "cheek/*-cheek-volume-decr": 1}, pied=.75, bouffant=1.05,
+                 genere=dict(gender=1.0, age=.7, muscle=1.0, weight=.8, proportions=.3, height=.65), tris=(6000, 12000), octets=1_500_000, affine="pantalon", plis=.1, ourlet=.16, pan=.8,
+                 triangles=dict(tete=1200, main=650, pied=360, peau=830, chemise=1940, pantalon=120), triangles_loin=dict(tete=230, main=120, pied=70, peau=120, chemise=420, pantalon=300),
+                 teintes=dict(peau="peau-plombee", chemise="kaki", pantalon="drap", ceinture="cuir"),
+                 penchee=dict(ventre=(-2, 0, 0), poitrine=(-2, 0, 0), cou=(0, 0, 0), tete=(-4, 0, 0)), allure=dict(marche=(26,), course=(23,)), marche=(1.5, 3.2), course=(2.8, 7.5)),
     # un batteur de cuivre des ateliers, la seconde silhouette de la brute : chemise aux manches roulées, tablier de cuir, tous ses cheveux,
     # le ventre lourd ; les plaques lui ont pris le bras gauche.
     "batteur": dict(seul=True, mouvements=dict(attente=BASE["attente"]), taille=2.05, coiffe="courte", plaques=.6, plaques_bras="_g", chiffon=None, graine=57, visage=BATTEUR, pied=.72, bouffant=1.0,
@@ -640,7 +649,10 @@ PIECES = dict(peau=("peau", "peau-grise"), chemise=("coton", "coton-vert"), pant
               ceinture=("coton", "corde"), oeil=("faience", "porcelaine"), chiffon=("coton", "orange"), cheveux=("cheveux", "cheveux-noirs"), dents=("faience", "ivoire"))
 # Le filet du pêcheur : la masse pliée et ses plombs, puis les mailles par-dessus ; sur l'épaule, et à la main. Les teintes ne servent qu'à les distinguer : le jeu leur donne les mêmes.
 FILET = dict(epaule_fond=("coton", "charbon"), epaule_mailles=("coton", "ciment"), main_fond=("coton", "bleui"), main_mailles=("coton", "acier"))
-PIECES |= FILET
+# L'armure du soldat aux braises : une pièce par plaque de la partie, d'une teinte à elle pour la même raison, et les étuis de ses braises.
+PLOMB = dict(plaque_tete=("acier", "ciment"), plaque_torse=("acier", "acier"), plaque_dos=("acier", "bleui"), plaque_epauleGauche=("acier", "charbon"),
+             plaque_epauleDroite=("acier", "drap"), plaque_jambes=("acier", "kaki"), etuis=("acier", "cuir"))
+PIECES |= FILET | PLOMB
 TRIANGLES = dict(tete=2400, main=1400, pied=650, peau=1300, chemise=1500, pantalon=1000, cheveux=500)  # le reste (tablier, lien, yeux, chiffon) est déjà léger
 from goules_tasser import tasser
 
@@ -839,8 +851,17 @@ def generer(nom, c):
         elif piece_de[v.index] == list(PIECES).index("dents"):
             ton[v.index] = .12 + .3 * (round(math.atan2(v.co.x, .03 * c["taille"]) / .16) % 2)  # sales, un creux sombre de l'une à l'autre
             dents.append(v)
+    if c["plomb"]:  # le plomb, terne : l'acier de la palette assombri, martelé, plus clair sur les bords râpés ; une teinte plus sombre se couvrait de traits de graveur et passait pour du tricot
+        seules = {}
+        for p in me.polygons:
+            for k in p.edge_keys:
+                seules[k] = seules.get(k, 0) + 1
+        bords = {i for k, n_ in seules.items() if n_ == 1 for i in k}
+        for v in me.vertices:
+            if list(PIECES)[piece_de[v.index]].startswith("plaque_"):
+                ton[v.index] = .14 if v.index in bords else np.clip(.12 * noise.noise(v.co * 14 / c["taille"]) + .08 * noise.noise(v.co * 30 / c["taille"]), 0, 1)
     c["leste"] = np.isin(piece_de, [list(PIECES).index(n_) for n_ in FILET])  # son filet ne le porte pas : il peut passer sous ses pieds
-    pieces = {n_: (m, c["teintes"].get(n_, t)) for n_, (m, t) in PIECES.items() if n_ not in FILET or c["filet"]}
+    pieces = {n_: (m, c["teintes"].get(n_, t)) for n_, (m, t) in PIECES.items() if (n_ not in FILET or c["filet"]) and (n_ not in PLOMB or c["plomb"])}
     assert len(set(pieces.values())) == len(pieces), "deux pièces de même matière et de même teinte : le jeu ne saurait plus les distinguer"
     from reglages import NOMS_TEINTES, RANGS
     ao["pieces"] = json.dumps({n_: [RANGS[m], NOMS_TEINTES.index(t)] for n_, (m, t) in pieces.items()})
@@ -856,8 +877,8 @@ def generer(nom, c):
         pb.rotation_mode = "QUATERNION"
         pb.rotation_quaternion = q0.conjugated() @ Euler([math.radians(a) for a in degres]).to_quaternion() @ q0
     vl.update()
-    # Ses filets de même, plus loin encore : il les pose et les lance, leur ombre ne doit pas lui rester sur la poitrine.
-    ailleurs = [(v, 1) for v in dents] + [(v, 3 if list(PIECES)[piece_de[v.index]].startswith("epaule") else 6) for v in me.vertices if c["leste"][v.index]]
+    # Ses filets de même, plus loin encore : il les pose et les lance, leur ombre ne doit pas lui rester sur la poitrine. Ni celle des plaques qu'il perd.
+    ailleurs = [(v, 1) for v in dents] + [(v, 3 if list(PIECES)[piece_de[v.index]].startswith("epaule") else 6) for v in me.vertices if c["leste"][v.index]] + [(v, 4) for v in me.vertices if list(PIECES)[piece_de[v.index]].startswith("plaque_")]
     for v, loin_ in ailleurs:
         v.co.y -= loin_
     style.cuire_creux(corps, os.path.join(SORTIE, f"goule-{nom}.webp"), "personnage-loin" if c["loin"] else "personnage")
@@ -1185,6 +1206,9 @@ def vetir(corps, arm, c, yeux, dents):
     if c["filet"]:
         from lanceur import tresser
         tresser(bm, arm, H, c["loin"], [(v, dehors[v]) for v in peau if part(v, "ventre", "poitrine", "epaule", "bassin", "cou") > .5], lambda n, w: n[dv].__setitem__(noms.index(w[0]), w[1]), teindre)
+    if c["plomb"]:
+        from plomb import cuirasser
+        cuirasser(bm, arm, H, c["loin"], [(dehors[v], W[v]) for v in peau], lambda n, os_: n[dv].__setitem__(noms.index(os_), 1.0), teindre, frange)
     if c["chiffon"] == "cou":  # autour du col, noué sur la nuque : ses pans volent derrière elle quand elle court
         axe = (arm.bones["tete"].head_local - arm.bones["cou"].head_local).normalized()
         centre = arm.bones["cou"].head_local + Vector((0, -.03 * H, .004 * H))
@@ -1861,7 +1885,7 @@ def fabriquer(nom, c):
     assert any(({"rayons", "vitesses"} if c["seul"] else {"rayons", "vitesse_marche", "vitesse_course", "pose_marche", "pose_course"}) <= set(n.get("extras", {})) for n in g["nodes"]), "extras"
     assert c["tris"][0] <= tris <= c["tris"][1], ("triangles", tris)
     assert len(data) <= c["octets"], ("poids", len(data))
-    assert abs(bb[2][1] - c["taille"]) <= 0.02 and bb[2][0] >= -0.002, ("taille", bb[2])
+    assert abs(bb[2][1] - c["taille"]) <= (0.07 if c["plomb"] else 0.02) and bb[2][0] >= -0.002, ("taille", bb[2])
     if c["seul"]:
         return
     assert max(glisse.values()) <= .25, ("un pied patine", glisse)

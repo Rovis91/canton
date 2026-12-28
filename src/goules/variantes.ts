@@ -2,16 +2,16 @@
 // Les fichiers ne portent qu'un exemplaire de chaque corps ; les autres apparences en sont taillées ici, au chargement. Sans affichage.
 import * as THREE from 'three'
 import style from '../style/style.json'
+import type { Plaque } from '../partie/boss.ts'
 import type { TypeEnnemi } from '../partie/ennemis.ts'
 import type { Porte } from './filet.ts'
+import { cuirasser } from './plomb.ts'
 import { creerTirage, entre, parmi } from './tirage.ts'
 
-// shortcut: le boss n'a pas encore de corps, src/jeu/affichage.ts le montre en blocs ; à retirer quand son modèle arrive (#89).
-export type TypeAvecCorps = Exclude<TypeEnnemi, 'boss'>
 /** Les corps de chaque ennemi, et combien d'apparences on taille dans chacun. */
-export const CORPS = { goule: ['base', 'femme', 'gros'], brute: ['brute', 'batteur'], sprinteuse: ['sprinteuse'], echafaudeur: ['echafaudeur'], pecheur: ['pecheur'] } as const satisfies Record<TypeAvecCorps, readonly string[]>
-export type NomCorps = (typeof CORPS)[TypeAvecCorps][number]
-export const PAR_CORPS: Record<TypeAvecCorps, number> = { goule: 8, brute: 6, sprinteuse: 7, echafaudeur: 6, pecheur: 6 }
+export const CORPS = { goule: ['base', 'femme', 'gros'], brute: ['brute', 'batteur'], sprinteuse: ['sprinteuse'], echafaudeur: ['echafaudeur'], pecheur: ['pecheur'], boss: ['boss'] } as const satisfies Record<TypeEnnemi, readonly string[]>
+export type NomCorps = (typeof CORPS)[TypeEnnemi][number]
+export const PAR_CORPS: Record<TypeEnnemi, number> = { goule: 8, brute: 6, sprinteuse: 7, echafaudeur: 6, pecheur: 6, boss: 1 }
 
 /** L'apparence du n-ième ennemi de son type, parmi `total` : les suivants n'ont ni son corps ni la sienne, et elle ne revient qu'après toutes les autres. */
 export const rangApparence = (n: number, total: number) => (n * 5) % total
@@ -28,11 +28,13 @@ const HABITS = {
   cheveux: ['cheveux-noirs', 'cheveux-noirs', 'cheveux-noirs', 'acier'],
 } as const
 /** Le bras que les plaques ont pris dans chaque modèle (plaques_bras de outils/blender/goules.py), et de combien elles l'usent. La sprinteuse, l'échafaudeur et le pêcheur les ont aux deux, et les gardent. */
-const BRAS_PRIS = { base: 'g', femme: 'd', gros: 'g', brute: 'd', batteur: 'g' } as const satisfies Record<Exclude<NomCorps, 'sprinteuse' | 'echafaudeur' | 'pecheur'>, string>
+const BRAS_PRIS = { base: 'g', femme: 'd', gros: 'g', brute: 'd', batteur: 'g' } as const satisfies Record<Exclude<NomCorps, 'sprinteuse' | 'echafaudeur' | 'pecheur' | 'boss'>, string>
 const PLAQUES = 0.3
 /** Le filet du pêcheur, que son modèle porte deux fois, et la teinte de chaque morceau : le jeu n'en montre qu'un, ou aucun. Dans le fichier, leurs teintes ne servent qu'à les distinguer. */
 const FILETS = { epaule_fond: 'charbon', epaule_mailles: 'ciment', main_fond: 'charbon', main_mailles: 'ciment' } as const
-type Piece = keyof typeof HABITS | 'oeil' | 'dents' | 'chiffon' | keyof typeof FILETS
+/** L'armure du boss : une teinte de plomb pour ses six plaques, une plus sombre pour les étuis de ses braises. Dans le fichier, leurs teintes ne servent qu'à les distinguer. */
+const PLOMB = { plaque_tete: 'acier', plaque_torse: 'acier', plaque_dos: 'acier', plaque_epauleGauche: 'acier', plaque_epauleDroite: 'acier', plaque_jambes: 'acier', etuis: 'noyer' } as const
+type Piece = keyof typeof HABITS | 'oeil' | 'dents' | 'chiffon' | keyof typeof FILETS | keyof typeof PLOMB
 /** Ni usées ni salies par le tirage. */
 const INTACTES: Piece[] = ['oeil', 'dents', 'cheveux']
 
@@ -73,6 +75,12 @@ export function tirerApparences(nom: NomCorps, combien: number): Apparence[] {
   const brulables = coursiere ? BRULABLES.filter((os) => !os.startsWith('jambe')) : BRULABLES // le mal lui a laissé ses jambes
   const t = creerTirage(1959 + 31 * rang)
   const [maigre, epais] = coursiere || grimpeur ? [-0.006, 0.003] : nom === 'gros' || nom === 'brute' || nom === 'batteur' ? [-0.006, 0.03] : [-0.008, 0.012]
+  // Il n'y a qu'un soldat aux braises : tel que son modèle le fait.
+  if (nom === 'boss')
+    return [{
+      teintes: Object.fromEntries(Object.entries(PLOMB).map(([piece, nomDeTeinte]) => [piece, teinte(nomDeTeinte)])), sans: new Set(), usure: { habits: 0, peau: 0 }, ton: { chemise: 0, pantalon: 0, peau: 0 }, mousse: 0,
+      brulures: [], plaques: { g: 0, d: 0 }, chair: { ventre: 0, poitrine: 0, bras: 0, jambes: 0 }, visage: { machoire: 0, nez: 0, long: 0, joues: 0, crane: 0 },
+    }]
   return Array.from({ length: combien }, (_, i) => {
     const chair = entre(t, maigre, epais)
     const sans = new Set<Piece>()
@@ -175,6 +183,7 @@ export function tailler({ geometrie, pieces, os, taille }: Etoffe, a: Apparence)
   neuve.setAttribute('position', new THREE.BufferAttribute(P, 3))
   neuve.setAttribute('uv2', new THREE.BufferAttribute(R, 2))
   neuve.setAttribute('color', new THREE.BufferAttribute(C, 4, true))
+  if ('etuis' in pieces) cuirasser(neuve.setIndex(garder('')), pieceDe.map((piece) => (piece.startsWith('plaque_') ? (piece.slice(7) as Plaque) : null)))
   if (!('main_fond' in pieces)) return neuve.setIndex(garder(''))
   // Trois peaux aux mêmes sommets, qui se connaissent (`porter`).
   const portes: Record<Porte, THREE.BufferGeometry> = { epaule: neuve, main: new THREE.BufferGeometry(), rien: new THREE.BufferGeometry() }
