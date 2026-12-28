@@ -147,7 +147,7 @@ Colonnes : `quoi (et sa forme) · où · de quel temps · pourquoi là`, puis la
 | Clefs de fer, une planche à clous | place du marché, sous le tableau des avis | après | `HISTOIRE.md`, « Les clefs » | prop. |
 | Estrade de granit, mur aux impacts, pieux sciés, galets | place | avant ; pendant ; après | `HISTOIRE.md`, « Les condamnés » | prop. |
 | Lits repliés, tente, râtelier, bobine | auberge, étage | après | `HISTOIRE.md`, « Auberge » | prop. |
-| Tampon d'égout boulonné, porte barrée | rues, cour, place | pendant | `HISTOIRE.md`, « Accès scellés » | prop. |
+| Égout boulonné, porte barrée | quai, rue, cour, place | pendant | `HISTOIRE.md`, « Accès scellés » | prop. |
 | Tableau noir des avis, sur un mur | place du marché, mur du marché couvert | avant (1949-59) | les consignes du quartier, dont celles d'alerte | ° |
 | Enseignes de bois encadrées, verticales | sous les arcades, rue du canal | avant (république) | une par boutique ; délavées, certaines tombées | A5, B13 |
 | Auvent de toile sur perches de bambou | place du marché | avant | l'ombre des étals de plein air ; pourri | ° |

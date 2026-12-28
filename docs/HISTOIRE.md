@@ -107,7 +107,7 @@ Un chiffon orange à chacune : les leurs le leur ont noué, trempé dans l'antir
 - **Entrepôt, escalier D** : la baie de manutention, raison du pont D ; côté quai, le palan qui montait les sacs à la terrasse (avant) ; des caisses de l'armée (pendant).
 - **Rue du canal** : un étage éventré, son plancher pendu au-dessus des gravats (pendant) ; l'herboristerie, son meuble à petits tiroirs tous arrachés (après).
 - **Ateliers** : des établis vidés de leurs outils (après).
-- **Auberge, à l'étage** : le dernier poste tenu par les soldats, meubles poussés, plan du quartier sans un mot, lits repliés, atelier où l'on cousait du plomb dans des vestes : l'armure du boss (après).
+- **Auberge, à l'étage** : le dernier poste tenu par les soldats, meubles poussés, plan du quartier sans un mot, lits repliés, râtelier vide, bobine de fil laissée faute de bras, toile de tente pendue sur la brèche contre la pluie, atelier où l'on cousait du plomb dans des vestes : l'armure du boss (après).
 - **Restaurant et auberge** : une table quittée d'un coup, chaise renversée (pendant) ; un tableau de clefs et des malles jamais reprises (pendant).
 
 **Les scènes du quai de la grue** (porteur, 2026-12-27 : « Toutes les scenes me vont »). Il voulait un quai plus vivant : comme rien n'y vit (règle 5), ce sont les traces des gens qui le remplissent. Sous la ligne de crue, il ne reste que ce qui pèse, ce qui était attaché, ou ce qui est venu après.
