@@ -1,4 +1,4 @@
-// La musique des haut-parleurs (#82) : une seule lecture, que `src/son/` fait sortir par trois pavillons. Elle ne connaît pas la partie
+// La musique des haut-parleurs (#82) : une seule lecture, que `src/son/` fait sortir par tous les pavillons. Elle ne connaît pas la partie
 // et tire son hasard à part : ni les ennemis ni la graine n'en dépendent. Sans morceau, pas encore chargé ou réseau tombé : le souffle.
 
 /** Secondes avant la fin d'un morceau où l'on demande le suivant. */
