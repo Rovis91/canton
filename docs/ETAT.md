@@ -1,12 +1,12 @@
 # État du projet
 
-Mis à jour le 2026-12-27. **Ce fichier ne dit que le présent** : une ligne qui n'est plus vraie se remplace ou s'enlève. Le détail d'un ticket, ses verdicts et ses mineurs sont dans son issue ; le passé est dans git.
+Mis à jour le 2026-12-28. **Ce fichier ne dit que le présent** : une ligne qui n'est plus vraie se remplace ou s'enlève. Le détail d'un ticket, ses verdicts et ses mineurs sont dans son issue ; le passé est dans git.
 
 ## Où on en est
 
 La **V1** est jouable sur `main` : le quartier habillé, trois armes, les grenades, goules, brutes, sprinteuses, échafaudeurs, pêcheurs au filet et un boss, barricades, murs et tourelles posés à tout moment, le gong sur la place, quinze vagues et une victoire, la mort vue par les yeux du joueur, les bruits et la musique des haut-parleurs, l'interface gravée. Lancement : `Lancer Canton.cmd`, dans le dossier principal (`MODE_D_EMPLOI.md`).
 
-Le porteur a joué sur `main` le matin du 2026-12-27. Ses retours y sont, sauf ceux du tableau ; il n'a pas encore rejoué ni écouté depuis (pistolet et panier, fusil et grenades, vagues refaites, douze arrivées, pose en pleine vague, gong, tourelle), ni joué les lots du soir : recul, barricades et murs durcis, mines, sauts enchaînés et accroupi, sauts d'étage, sang, explosions, démembrements, marché couvert. Rien n'est publié : la mise en ligne attend son mot.
+Le porteur a joué sur `main` le soir du 2026-12-27 ; ses neuf retours y sont (`635c31a`). Il n'a pas encore rejoué depuis : Ctrl pour s'accroupir, mine plus sensible, tourelles sans nombre et de plus en plus chères, murs et barricades trois fois moins solides, arc de direction du coup, caisses scellées, petits trous, corps et bruits de l'échafaudeur, du pêcheur et du boss. Personne n'a joué une vague 15 entière. Rien n'est publié : la mise en ligne attend son mot.
 
 | En cours | Issue | Qui | Reste à faire |
 |---|---|---|---|
