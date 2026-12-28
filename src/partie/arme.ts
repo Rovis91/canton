@@ -34,7 +34,7 @@ export const ARMES = {
   // Ses huit plombs tuent une brute d'un seul coup de près, dans les trois difficultés, et il se recharge vite (porteur, 2026-12-27).
   chasse: { continu: false, delai: 0.25, degats: 24, plombs: 8, chargeur: 2, reserve: 56, rechargement: 1.3, recul: 11, dispersion: 5, dispersionVisee: 3 },
   assaut: { continu: true, delai: 0.09, degats: 15, plombs: 1, chargeur: 30, reserve: 240, rechargement: 1.8, recul: 1.8, dispersion: 2.5, dispersionVisee: 1 },
-  // Une balle par goule, douze par seconde, mais mal ajustées, un rechargement très long, et sa réserve part en quinze secondes (#104).
+  // Une balle par goule, deux en difficulté C, douze par seconde, mais mal ajustées, un rechargement très long, et sa réserve part en quinze secondes (#104).
   sulfateuse: { continu: true, delai: 0.08, degats: 30, plombs: 1, chargeur: 60, reserve: 180, rechargement: 3.2, recul: 1.3, dispersion: 5, dispersionVisee: 2.5, lourde: true },
 } satisfies Record<string, Arme>
 /** Cette arme empêche de courir. */

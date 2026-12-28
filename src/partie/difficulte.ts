@@ -70,7 +70,7 @@ const [RUE, OUEST, SUD, HALLE, MEZZANINE] = [0, 1, 2, 3, 4]
 
 // Valeurs réglées par la simulation du ticket #18 sur B, A plus clément, C plus rude. Deux
 // règles tiennent les trois tables, à garder quand on change une valeur :
-// - au quartier, l'argent de départ, les gains et les primes des vagues 1 à 9 ne paient pas ensemble les deux armes et les trois atouts :
+// - au quartier, l'argent de départ, les gains et les primes des vagues 1 à 9 ne paient pas ensemble le fusil de chasse, le fusil d'assaut et les trois atouts :
 //   personne n'a tout acheté avant la vague 10 (cahier § 6), même les atouts à moitié prix depuis le 2026-12-28 ;
 // - l'argent de départ paie une barricade, et une goule seule la casse en quinze coups en B (vingt en A, dix en C), soit
 //   14 s en B, 19 s en A, 9 s en C : elle contourne plus souvent qu'elle ne casse. Une brute la casse en six coups en

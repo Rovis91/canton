@@ -378,7 +378,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   let morts: number[] = []
   /** Pour chaque ennemi qui donne au joueur le signal d'un coup, depuis combien de pas l'état le montre : c'est ce que l'écran a affiché avant le dégât. */
   let signaux = new Map<number, number>()
-  /** « Tout est acheté » : les deux armes payantes au moins une fois, et les trois atouts. */
+  /** « Tout est acheté » : toutes les armes payantes au moins une fois, et les trois atouts. */
   const TOUT: string[] = [...Object.keys(ARMES).filter((nom) => nom !== 'pistolet'), ...Object.keys(ATOUTS)]
   const etat: Etat = {
     pas: 0,
