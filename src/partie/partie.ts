@@ -100,7 +100,7 @@ export const COMMANDES_NEUTRES: Commandes = {
 /**
  * Où en est un article de la liste : à acheter, déjà possédé (une arme portée, un atout), sans rien à remplir (soins, armure,
  * munitions), ou trop cher. Au panier, trop cher se juge sur ce qui reste une fois le ticket payé ; inscrit : sur le ticket, sans
- * pouvoir en ajouter ; commande : payé et en route, sans pouvoir en ajouter.
+ * pouvoir en ajouter ; commande : payé et en route, sans pouvoir en ajouter ; tropTot : pas encore en vente à cette vague.
  */
 export type EtatArticle = 'disponible' | 'tropTot' | 'possede' | 'plein' | 'tropCher' | 'inscrit' | 'commande'
 

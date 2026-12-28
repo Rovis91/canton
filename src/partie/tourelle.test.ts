@@ -406,7 +406,7 @@ test('S14 : une tourelle derrière le joueur ne détourne pas la goule ; la brut
   }
 })
 
-test.for(Object.entries(DECORS.xiguan.difficultes))('préréglage %s : elle coûte plus cher qu’un mur, et tue une goule seule avant d’en être atteinte', ([, { tourelle: t, mur, ennemis }]) => {
+test.for(Object.entries(DECORS.xiguan.difficultes))('préréglage %s : elle coûte plus cher qu’un mur, et, tournée vers elle, tue une goule seule avant d’en être atteinte', ([, { tourelle: t, mur, ennemis }]) => {
   expect(t.prix).toBeGreaterThan(mur.prix)
   // Le premier coup part dès qu’elle la voit.
   const temps = (Math.ceil(ennemis.goule.vie / t.degats) - 1) * t.delai
