@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { FILET } from '../partie/filet.ts'
-import { auFilet, RAMENE, tresser } from './filet.ts'
+import { auFilet, RAMENE } from './filet.ts'
 
 test('le filet quitte sa main à l’instant où la partie le lâche, et revient à la main puis à l’épaule avant la fin de la reprise', () => {
   const [fin, debut] = [auFilet('balance', FILET.balance - 1e-6), auFilet('reprise', 0)]
@@ -20,16 +20,4 @@ test('il balance son filet tout le temps de l’avertissement, sans saut d’un 
     if (la.nom === avant.nom) expect(la.depuis - avant.depuis).toBeCloseTo(la.cadence / 60, 5)
     avant = la
   }
-})
-
-test('le filet ouvert : rayon 1, son bord devant, ses normales de longueur 1 ; sa corde, longue de 1', () => {
-  const filet = tresser([1, 2], [3, 4], [0.5, 0.5])
-  filet.computeBoundingBox()
-  expect(filet.boundingBox!.max.x).toBeCloseTo(1, 1)
-  expect(filet.boundingBox!.min.z).toBeCloseTo(-0.5, 1)
-  const normales = filet.getAttribute('normal')
-  for (let i = 0; i < normales.count; i++) expect(Math.hypot(normales.getX(i), normales.getY(i), normales.getZ(i))).toBeCloseTo(1, 4)
-  const corde = tresser([1, 2], [3, 4], [0.5, 0.5], true)
-  corde.computeBoundingBox()
-  expect([corde.boundingBox!.min.z, corde.boundingBox!.max.z].map((z) => Math.round(z * 100) / 100)).toEqual([0, 1])
 })

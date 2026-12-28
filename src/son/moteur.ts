@@ -139,7 +139,7 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
     const prise = variantes[rang]
     const tampon = prise && tampons.get(prise.adresse)
     if (!tampon) return undefined
-    if (/^(tir|goule|sprinteuse|echafaudeur|filet|boss|plomb|bidon)-/.test(nom)) rares.danger(contexte.currentTime + dans)
+    if (/^(tir|goule|sprinteuse|echafaudeur|filet|boss|plomb|bidon|cocktail)-/.test(nom)) rares.danger(contexte.currentTime + dans)
 
     const son: Son = SONS[nom]
     const calculer = () => placer(son.niveau - prise.sonie + plus, son, ecouteur, position, position ? etouffement(ici, endroit ?? ici, degage) : 0)

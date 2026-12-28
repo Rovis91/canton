@@ -5,11 +5,12 @@ import * as THREE from 'three'
 import { auPlusPres, type Decor, type Volume } from '../partie/decor.ts'
 import type { Evenement } from '../partie/partie.ts'
 import type { Trio } from './donnees.ts'
+import { creerFeux, type Feu } from './feux.ts'
 import { ETALONNAGE, reglages } from '../style/matiere.ts'
 import { appui, brulure, creerTraces, surfaces } from './traces.ts'
 
 /** Points en l'air au plus, trous de balle compris. */
-export const NOMBRE = 1024
+export const NOMBRE = 1536
 /** Un point : chute (m/s²), vie (s), tailles de départ et de fin (m), couleur, opacité, part de lumière propre ; `net` : un éclat au bord franc, une gerbe de traits, ou un morceau anguleux ; sinon une bouffée. */
 interface Sorte {
   chute: number
@@ -29,6 +30,12 @@ const ETINCELLE: Sorte = { chute: 9.8, vie: 0.9, tailles: [0.07, 0.03], couleur:
 const ECLAIR: Sorte = { chute: 0, vie: 0.13, tailles: [2.6, 4.2], couleur: [3, 2.5, 1.6], opacite: 0.9, lueur: 1 }
 const PANACHE: Sorte = { chute: -0.9, vie: 3.4, tailles: [0.8, 3.0], couleur: [0.055, 0.058, 0.05], opacite: 0.8, lueur: 0 }
 const DEBRIS: Sorte = { chute: 9.8, vie: 1.3, tailles: [0.24, 0.2], couleur: [0.07, 0.065, 0.055], opacite: 1, lueur: 0, net: 'debris' }
+/** Le cocktail : le verre de la bouteille, puis ce qui monte du feu qu'il laisse. */
+const VERRE: Sorte = { chute: 9.8, vie: 0.9, tailles: [0.1, 0.07], couleur: [0.2, 0.34, 0.22], opacite: 1, lueur: 0, net: 'debris' }
+const SUIE: Sorte = { chute: -0.9, vie: 2.2, tailles: [0.5, 2.2], couleur: [0.045, 0.045, 0.038], opacite: 0.5, lueur: 0 }
+const BRAISE: Sorte = { chute: -1.6, vie: 1.1, tailles: [0.045, 0.02], couleur: [2.4, 1.1, 0.3], opacite: 1, lueur: 1 }
+/** Bouffées et braises d'un feu, par seconde et par mètre carré. */
+const [BOUFFEES, BRAISES] = [0.8, 0.9]
 const GOUTTE: Sorte = { chute: 9.8, vie: 0.6, tailles: [0.085, 0.045], couleur: [0.15, 0.008, 0.007], opacite: 1, lueur: 0, net: 'eclat' }
 const GICLEE: Sorte = { chute: 2, vie: 0.26, tailles: [0.2, 0.8], couleur: [0.17, 0.01, 0.009], opacite: 1, lueur: 0, net: 'gerbe' }
 /** Où la tache se cherche : un mur derrière l'ennemi, sinon le sol sous lui (m). */
@@ -120,6 +127,7 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
   scene.add(points)
   const traces = creerTraces(scene, jour, temps)
   const porteuses = surfaces(decor)
+  const foyers = creerFeux(scene, decor, temps)
   /** Les ennemis qui ont taché à cette image : les plombs d'un même tir ne font qu'une tache par ennemi. */
   const taches = { instant: -1, ennemis: new Set<number>() }
 
@@ -209,6 +217,25 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
         lancer(POUSSIERE, [x, sol.centre[1] + 0.2, z], [Math.cos(angle) * 9 * k, 0.5, Math.sin(angle) * 9 * k], 2.2 * k)
       }
       traces.poser(sol, [h(1), 0, h(1)], true)
+    },
+    /** La bouteille se brise en ce point : le verre vole, l'essence s'enflamme d'un coup. */
+    briser([x, y, z]: Trio) {
+      for (let i = 0; i < 12; i++) lancer(FEU, [x + h(0.5), y + 0.15 + h(0.15), z + h(0.5)], [h(5), 1.4 + h(1.4), h(5)], 0.7)
+      for (let i = 0; i < 5; i++) lancer(FUMEE, [x + h(0.4), y + 0.4, z + h(0.4)], [h(1.5), 1.8, h(1.5)], 0.6)
+      for (let i = 0; i < 22; i++) lancer(VERRE, [x + h(0.1), y + 0.1, z + h(0.1)], [h(5.5), 2.6 + h(2.2), h(5.5)], 0.5 + 0.8 * Math.random())
+    },
+    /** Les feux au sol, à chaque image, et ce qui est debout autour d'eux : ils brûlent, fument, et laissent leur brûlure. */
+    bruler(feux: readonly Feu[], poses: readonly Volume[], dt: number) {
+      for (const { feu: { x, z, pieds, rayon }, ardeur, langues, neuf } of foyers.image(feux, poses)) {
+        const sol = neuf && brulure(decor.dessin ?? decor.paves, [x, pieds + 0.05, z], 1.6, rayon)
+        if (sol) traces.poser(sol, [h(1), 0, h(1)], true)
+        for (const [sorte, combien, haut] of [[SUIE, BOUFFEES, 0.9], [BRAISE, BRAISES, 0.3]] as const)
+          for (let reste = combien * Math.PI * rayon ** 2 * ardeur * dt; Math.random() < reste; reste--) {
+            // Du pied d'une langue : ni fumée ni braise de l'autre côté d'un mur.
+            const [a, b, c] = langues[Math.floor(Math.random() * langues.length)]?.pied ?? [x, pieds, z]
+            lancer(sorte, [a, b + haut, c], [h(0.4), 1.1 + h(0.4), h(0.4)])
+          }
+      }
     },
     /** Ce qui portait ces trous a disparu : ils partent avec, au lieu de rester en l'air. */
     boucher(volume: Volume) {

@@ -93,6 +93,9 @@ SONS = {
     'filet-balance-a': [[('pose', [p for quand, fort, v in ((0.1, -6, 1.7), (0.45, -3, 1.8), (0.82, 0, 1.95)) for p in (('banque/geste-a1', 0, 0.26, 0.7, quand - 0.08, fort - 1), ('banque/panier-descend-a1', 0.02, 0.5, v, quand, fort))], 1.2)]],  # fsd/180328 fsd/386173
     'filet-lance-a': [[('pose', [('banque/geste-a2', 0, 0.26, 0.5, 0.0, 0), ('banque/geste-a1', 0, 0.26, 0.42, 0.14, -3), ('banque/panier-descend-a1', 0.02, 0.5, 2.3, 0.05, -5), ('banque/livraison-prise-a1', 0.05, 0.6, 1.6, 0.1, -6)], 0.75)]],  # fsd/180328 fsd/386173 fsd/416286
     'filet-tombe-a': [[('pose', [('banque/pas-sable-a1', 0, 0.3, 0.8, 0.0, 0), ('banque/livraison-prise-a1', 0.05, 0.5, 1.3, 0.0, -2), ('banque/panier-descend-a1', 0.02, 0.4, 2.1, 0.02, -3), ('banque/panier-descend-a1', 0.6, 0.9, 2.5, 0.16, -8)], 0.5)]],  # fsd/353799 fsd/416286 fsd/386173
+    # Le cocktail : la bouteille se brise (une chaîne très aiguë fait le verre) et l'essence s'enflamme d'un souffle ; le feu ronfle et craque, en boucle
+    'cocktail-brise-a': [[('pose', [('banque/grenade-rebond-a1', 0, 0.3, 1.6, 0.0, -6), ('banque/panier-descend-a1', 0.02, 0.5, 3.4, 0.0, 0), ('banque/panier-descend-a1', 0.55, 1.1, 4.0, 0.07, -4), ('banque/panier-descend-a1', 0.2, 0.7, 4.6, 0.2, -9), ('banque/geste-a2', 0, 0.26, 0.3, 0.1, 2), ('banque/geste-a1', 0, 0.26, 0.24, 0.25, 1), ('banque/bidon-meche-a1', 0.2, 1.2, 0.8, 0.2, -5)], 1.3)]],  # fsd/164220 fsd/406272 fsd/386173 fsd/180328 fsd/45650
+    'fond-feu-a': [[('pose', [('banque/fond-vent-a1', 0.5, 6.5, 0.8, 0.0, 0), ('banque/bidon-meche-a1', 0.1, 1.6, 0.45, 0.0, -1), ('banque/bidon-meche-a1', 0.3, 1.8, 0.4, 2.6, -1), *[(f'banque/tourelle-claquoir-a{1 + k % 3}', 0, 0.05, 1.3 + 0.23 * (k * 7 % 5), 0.3 + 0.42 * k + 0.17 * (k * 5 % 3), -1 - 2 * (k * 3 % 4)) for k in range(10)]], 4.8)]],  # fsd/180328 fsd/45650 fsd/406272 fsd/406270 fsd/406274
     # Le soldat aux braises : un corps lourd qui se pose, et ses plaques qui raclent le granit ; le plomb est mou, il ne sonne pas
     'boss-pas-a': [[('couches', [couche(f'banque/chute-corps-a{n}', 0.0, 0, 0.1, 60, 450, 0.8), couche(f'banque/tourelle-coup-a{n - 1}', 0.0, -7, 0.05, 90, 1100, 0.55, 0.01), couche(f'banque/pas-sable-a{n}', 0.0, -5, 0.22, 45, vitesse=0.55, retard=0.13)], 0.65)] for n in (2, 3)],  # fsd/346693 fsd/346694 fsd/164220 fsd/406273 fsd/406270 fsd/421154 fsd/353799
     'plomb-coup-a': [[('couches', [couche(f'banque/tourelle-coup-a{n}', 0.0, 0, 0.03, 170, 900, v), couche(f'banque/mur-coup-a{n}', 0.0, -2, 0.03, 170, 1400, 0.9)], 0.3)] for n, v in ((1, 0.62), (3, 0.55))],  # fsd/164220 fsd/406273 fsd/406272 fsd/421154 fsd/389798 fsd/349267 fsd/164585
@@ -367,7 +370,9 @@ if __name__ == '__main__':
         for rang, variante in enumerate(variantes() if callable(variantes) else variantes, 1):
             parties = [np.zeros(int(p[1] * F)) if p[0] is None else morceau(*p) for p in variante]
             x = np.concatenate(parties)
-            if nom.startswith('fond-'):
+            if nom.startswith('fond-feu'):
+                x = boucler(x - x.mean(), 0.8)
+            elif nom.startswith('fond-'):
                 source, debut, fin = variante[0]
                 brut = lire(source)[int(debut * F) : int(fin * F)]
                 if nom.startswith('fond-radio'):
