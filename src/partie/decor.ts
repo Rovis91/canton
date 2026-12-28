@@ -64,6 +64,16 @@ export function distanceAuVolume({ x, z }: { x: number; z: number }, volume: Vol
   return Math.hypot(x - px, z - pz)
 }
 
+/** Vrai si deux volumes se recouvrent au sol, hauteurs mises à part ; se toucher ne compte pas. */
+export function seRecouvrent(a: Volume, b: Volume): boolean {
+  const [ca, cb] = [coins(a, -0.05), coins(b, -0.05)]
+  // Deux rectangles sont séparés si, vus le long d'un de leurs côtés, leurs ombres le sont.
+  return [a.lacet ?? 0, b.lacet ?? 0].flatMap((l) => [tourne(1, 0, l), tourne(0, 1, l)]).every(([x, z]) => {
+    const [oa, ob] = [ca, cb].map((c) => c.map(([cx, cz]) => cx * x + cz * z)) as [number[], number[]]
+    return Math.max(...oa) > Math.min(...ob) && Math.max(...ob) > Math.min(...oa)
+  })
+}
+
 /** La distance à laquelle une demi-droite entre dans un volume, ou null si elle le manque ; 0 quand elle part de dedans. */
 export function distanceAuRayon(origine: readonly number[], direction: readonly number[], { centre, taille, lacet = 0 }: Volume): number | null {
   // Dans le repère du volume : son milieu à l'origine, ses côtés le long des axes.

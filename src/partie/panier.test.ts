@@ -112,7 +112,9 @@ test('S8 : quatre kits de mur au plus par commande, à leur prix que Bricoleur b
 })
 
 test('S8 : autant de tourelles qu’on veut, chacune plus chère que celle d’avant, même détruite entre-temps', async () => {
-  const partie = await creer({ difficulte: { ...ESSAI, argentDeDepart: 100_000 } })
+  const partie = await creer({ difficulte: { ...ESSAI, vagues: [vague(0)], argentDeDepart: 100_000 } })
+  partie.etat.vague = 9 // le calme avant la dixième
+  partie.avancer(COMMANDES_NEUTRES)
   const { prix } = B.tourelle
   const cout = (rang: number) => Math.round(prix * (1 + rang / 2))
   for (let rang = 0; rang < 3; rang++) {
@@ -130,8 +132,25 @@ test('S8 : autant de tourelles qu’on veut, chacune plus chère que celle d’a
   // Payées, elles comptent pour la suite, à l'intermède d'après aussi, sans aucune debout.
   expect(ligne(partie, 'kitTourelle')).toMatchObject({ prix: cout(2), inscrits: 0, etat: 'disponible' })
   avancer(partie, 0.6, { ecourter: true })
-  expect(partie.etat).toMatchObject({ vague: 1, moment: 'intermede', kitsTourelle: 2 })
+  expect(partie.etat).toMatchObject({ vague: 10, moment: 'intermede', kitsTourelle: 2 })
   expect(ligne(partie, 'kitTourelle').prix).toBe(cout(2))
+  partie.liberer()
+})
+
+test('la tourelle ne se commande pas avant le calme de la vague 10, même riche, et le refus le dit', async () => {
+  const partie = await creer({ difficulte: { ...ESSAI, argentDeDepart: 100_000 } })
+  for (const vague of [0, 8]) {
+    partie.etat.vague = vague
+    partie.avancer(COMMANDES_NEUTRES)
+    expect(ligne(partie, 'kitTourelle').etat).toBe('tropTot')
+    touche(partie, 'kitTourelle')
+    expect(partie.etat.evenements).toEqual([{ type: 'refus', article: 'kitTourelle', raison: 'tropTot' }])
+    expect(partie.etat.panier.ticket).toEqual([])
+  }
+  partie.etat.vague = 9
+  partie.avancer(COMMANDES_NEUTRES)
+  touche(partie, 'kitTourelle')
+  expect(partie.etat.panier.ticket).toEqual(['kitTourelle'])
   partie.liberer()
 })
 

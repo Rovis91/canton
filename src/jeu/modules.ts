@@ -12,7 +12,7 @@ import type { Vue } from './touches.ts'
  * Ce que l'affichage de secours dessine, et qu'un module peut prendre à sa charge :
  * - `blocs` : les murs, sols, toits et objets gris du plan, le panier et son câble, les carrés rouges des entrées ;
  * - `lumiere` : la lumière du ciel et du soleil, et le fond uni ;
- * - `cassables`, `barricades` (barricades et murs que le joueur pose, et celui qu'il a en main : `etat.apercu`), `tourelles` (de même), `mines` (`etat.mines`, et celle en main), `caisses` (scellées : `etat.caisses`), `bidons`, `boites` (munitions au sol), `marques` (impacts) ;
+ * - `cassables`, `barricades` (barricades et murs que le joueur pose, et celui qu'il a en main : `etat.apercu`), `tourelles` (de même), `mines` (`etat.mines`, et celle en main), `barbeles` (de même), `caisses` (scellées : `etat.caisses`), `bidons`, `boites` (munitions au sol), `marques` (impacts) ;
  * - `arme` : l'arme en main ;
  * - `ennemis` : les cylindres ;
  * - `gong` : le portique et son disque (`decor.gong`) ;
@@ -20,7 +20,7 @@ import type { Vue } from './touches.ts'
  * - `filets` : ceux des pêcheurs, en l'air (`etat.filets`) ;
  * - `mailloche` : ce qu'on tient pendant un coup au corps à corps (événement `corpsACorps`).
  */
-export const PARTS = ['blocs', 'lumiere', 'cassables', 'barricades', 'tourelles', 'mines', 'caisses', 'bidons', 'boites', 'marques', 'arme', 'ennemis', 'gong', 'grenades', 'filets', 'mailloche'] as const
+export const PARTS = ['blocs', 'lumiere', 'cassables', 'barricades', 'tourelles', 'mines', 'barbeles', 'caisses', 'bidons', 'boites', 'marques', 'arme', 'ennemis', 'gong', 'grenades', 'filets', 'mailloche'] as const
 export type Part = (typeof PARTS)[number]
 
 /** Ce que le jeu prête à chaque module, une fois, au chargement. La caméra est dans la scène : une arme peut s'y accrocher. */

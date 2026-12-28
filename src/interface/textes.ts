@@ -16,6 +16,7 @@ export const NOMS: Record<NomArme | Article, string> = {
   kitMur: 'Kit de mur',
   kitTourelle: 'Kit de tourelle',
   kitMine: 'Mine',
+  kitBarbele: 'Barbelés',
   grenades: 'Grenades',
 }
 export const EFFETS: Record<Article, string> = {
@@ -31,10 +32,11 @@ export const EFFETS: Record<Article, string> = {
   kitMur: 'où tu veux',
   kitTourelle: 'tire toute seule',
   kitMine: 'saute sous les goules',
+  kitBarbele: 'freinent les goules',
   grenades: 'par deux, quatre au plus',
 }
-// shortcut: la mine se dit « dìléi », absent de la police : à remettre quand elle est reprise (docs/ASSETS.md).
-export const PRODUITS: Record<Article, string> = { chasse: '獵槍', assaut: '突擊步槍', munitions: '彈藥', soins: '傷藥', armure: '護甲', mainsSures: '穩手', cuirEpais: '厚皮', bricoleur: '巧匠', kit: '路障木料', kitMur: '牆料', kitTourelle: '砲塔', kitMine: '置彈', grenades: '手榴彈' }
+// shortcut: la mine se dit « dìléi » et les barbelés « tiěsīwǎng », absents de la police : à remettre quand elle est reprise (docs/ASSETS.md).
+export const PRODUITS: Record<Article, string> = { chasse: '獵槍', assaut: '突擊步槍', munitions: '彈藥', soins: '傷藥', armure: '護甲', mainsSures: '穩手', cuirEpais: '厚皮', bricoleur: '巧匠', kit: '路障木料', kitMur: '牆料', kitTourelle: '砲塔', kitMine: '置彈', kitBarbele: '設障', grenades: '手榴彈' }
 
 /** Les sections de la commande : chacune commence à cet article, dans l'ordre de `ARTICLES.panier`. */
 export const SECTIONS: Partial<Record<Article, { nom: string; chinois: string }>> = { chasse: { nom: 'Armes', chinois: '槍' }, soins: { nom: 'Soins', chinois: '藥' }, mainsSures: { nom: 'Atouts', chinois: '巧' }, kit: { nom: 'À construire', chinois: '障' } }

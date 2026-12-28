@@ -55,6 +55,9 @@ export const PIECE = signe(62, `<circle cx="32" cy="32" r="29"/><circle cx="32" 
 export const PLANCHES = signe(62, '<path d="M4 12L58 6L59 17L5 23Z"/><path d="M5 28L60 25L60 36L5 39Z"/><path d="M4 45L58 47L57 58L4 55Z"/><path d="M17 8L21 58M45 6L42 60" fill="none" stroke-width="4"/>')
 export const TOURELLE = signe(62, '<path d="M37 30H45L62 61H53L41 40L29 61H20Z"/><path d="M6 13H34V23H6Z"/><path d="M1 9H9V27H1Z"/><path d="M28 6H58V29H28Z"/><path d="M42 24H53V46H42Z"/><path d="M42 31H53M42 38H53M28 14H58" fill="none"/>')
 export const MINE = signe(62, '<path d="M4 46L14 32H50L60 46V54H4Z"/><path d="M24 32L27 24H37L40 32Z"/><path d="M32 24V12M22 26L16 16M42 26L48 16" fill="none"/>')
+/** Du fil, sans rien à remplir : le même tracé deux fois, l'encre dessous, le crème dessus. */
+const fil = (trait: string, large: number) => `<path d="M5 58L20 12M20 58L5 12M44 58L59 12M59 58L44 12M4 24Q18 14 32 24T60 24M4 46Q18 36 32 46T60 46M25 12V28M39 18V34M25 34V50M39 40V56" fill="none" stroke="${trait}" stroke-width="${large}"/>`
+export const BARBELES = signe(62, fil(ENCRE, 9) + fil(CREME, 4.5))
 export const MUR = signe(62, '<path d="M5 9L16 5L27 8L38 4L49 7L59 5V60H5Z"/><path d="M16 5V60M27 8V60M38 4V60M49 7V60" fill="none"/><path d="M2 18H62V26H2ZM2 42H62V50H2Z"/>')
 
 /** « Sceau du sonneur de gong », lu de haut en bas et de droite à gauche. */
