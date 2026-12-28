@@ -476,8 +476,8 @@ test.each([0.9, 5, 6.5])('l’échafaudeur va à quatre pattes à %s m/s : mains
 })
 
 /** Il monte de 1,5 m contre le mur en x = 100, à `ecart` m de sa face, et rend l'ennemi, encore au mur. */
-function grimpeur(ecart: number) {
-  const e = echafaudeur(99.8 - ecart)
+function grimpeur(ecart: number, perdus: string[] = []) {
+  const e = { ...echafaudeur(99.8 - ecart), perdus }
   images(10, [e])
   e.passage = 'grimpe'
   for (let k = 0; k < 36; k++) bouger(e, 2.8)
@@ -490,9 +490,9 @@ function bouger(e: ReturnType<typeof echafaudeur>, vitesse: number, evenements: 
   module.image({ avant, etat: { joueur, arme: { portees: [{ nom: arme }], enMain: 0 }, ennemis: [e], evenements, emplacements: [], bidons: [], filets: [], entrave: 0 }, part: 1, ecoule: IMAGE, mains: true })
 }
 
-test.each([0.37, 0.5, 0.67, 0.85])('au mur, à %s m de lui, l’échafaudeur y pose les mains et les pieds s’il est à portée, sans y entrer ; ce qu’on voit de lui, tête et tronc, est ce qu’une balle touche', (ecart) => {
+test.each([[0.37], [0.5], [0.67], [0.85], [0.5, 'jambe_g'], [0.5, 'bras_d']] as [number, string?][])('au mur, à %s m de lui, l’échafaudeur (perdu : %s) y pose les mains et les pieds s’il est à portée, sans y entrer ; ce qu’on voit de lui, tête et tronc, est ce qu’une balle touche', (ecart, perdu) => {
   rejouer(() => {
-    const e = grimpeur(ecart)
+    const e = grimpeur(ecart, perdu ? [perdu] : [])
     const [membres, tout, tronc] = [sommets(e, /^(main|pied)/), sommets(e, /./), sommets(e, /^(bassin|ventre|poitrine)/)]
     let [touche, entre] = [-Infinity, -Infinity]
     for (let k = 0; k < 28; k++) {
@@ -505,7 +505,7 @@ test.each([0.37, 0.5, 0.67, 0.85])('au mur, à %s m de lui, l’échafaudeur y p
       const places = tronc()
       expect(places.filter((q) => Math.hypot(q.x, q.z) > MESURES.echafaudeur.corps).length / places.length, 'tronc hors de portée des balles').toBeLessThan(0.1)
     }
-    if (ecart <= 0.5) expect(touche).toBeGreaterThan(ecart - 0.06)
+    if (ecart <= 0.5 && !perdu) expect(touche).toBeGreaterThan(ecart - 0.06)
     expect(entre).toBeLessThan(ecart + 0.09)
   })
 })
@@ -1103,6 +1103,22 @@ test('le membre perdu tombe au sol près d’elle, la chair à vif reste, et la 
     expect(etendue(bras())).toBeLessThan(0.05)
     expect(bras().every((q) => Number.isFinite(q.x + q.y + q.z))).toBe(true)
   })
+  rejouer(() => {
+    // Une mort qui arrache un autre membre ne rend pas le premier.
+    const e = { ...mutile('goule', 0, ['bras_g']), z: 3 }
+    images(20, [e])
+    const chair = () => (vu().getObjectsByProperty('isSkinnedMesh', true)[2] as THREE.SkinnedMesh).geometry.getAttribute('position').count
+    const avant = chair()
+    arme = 'chasse'
+    image([], [coup('touche', 'jambes', 0.3), { ...coup('mort', 'jambes'), point: [0, 0, 3] }])
+    arme = 'pistolet'
+    images(120, [])
+    const etendue = (l: THREE.Vector3[]) => Math.max(...l.map((q) => q.distanceTo(l[0]!)))
+    expect(etendue(sommets(e, /^(avantbras|main)_g/)())).toBeLessThan(0.05)
+    const place = (nom: string) => vu().getObjectByName(nom)!.getWorldPosition(new THREE.Vector3())
+    expect(place('jambe_g').distanceTo(place('cuisse_g'))).toBeGreaterThan(0.5)
+    expect(chair(), 'les deux plaies').toBe(2 * avant)
+  })
   module.nouvellePartie()
   expect(membresAuSol()).toHaveLength(0)
   const neuve = goule(1, 0)
@@ -1118,8 +1134,9 @@ test('un bras en moins, elle frappe de l’autre ; à terre, elle lève le bras 
       images(60, [e])
       const [autre, avant] = [main === 'main_d' ? 'bras_g' : 'bras_d', os(main, 0, 0)]
       e.signal = true
-      let leve = 0
-      for (let k = 0; k < 24; k++) (images(1, [e]), (leve = Math.max(leve, os(main, 0, 0).distanceTo(avant))))
+      let [leve, dos] = [0, 0]
+      for (let k = 0; k < 24; k++) (images(1, [e]), (leve = Math.max(leve, os(main, 0, 0).distanceTo(avant))), (dos = Math.max(dos, os('poitrine', 0, 0).y)))
+      if (perdus.length > 1) expect(dos, 'il ne se relève pas').toBeLessThan(0.5)
       expect(leve, `${perdus.join()} : ${main}`).toBeGreaterThan(perdus.length > 1 ? 0.6 : 0.25)
       expect(vu().getObjectByName(autre)!.scale.x).toBeLessThan(0.01)
     }
@@ -1138,6 +1155,9 @@ test('le pêcheur estropié lâche son filet : il tombe à ses pieds, et il ne l
     const avant = enVue().length
     e.perdus = ['bras_d']
     images(120, [e])
-    expect(enVue().length).toBeGreaterThan(avant)
+    // Le bras tombé, et le filet, sans corde : personne ne le tient plus.
+    expect(enVue().length).toBe(avant + 2)
+    const etendues = enVue().map((m) => Math.max(...new THREE.Box3().setFromObject(m, true).getSize(new THREE.Vector3()).toArray()))
+    expect(Math.max(...etendues), 'le filet étalé').toBeGreaterThan(0.8)
   })
 })

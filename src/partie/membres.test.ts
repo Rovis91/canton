@@ -10,6 +10,7 @@ import { creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, creerPartie, type Evenement } from './partie.ts'
 import { PAS, enPas } from './pas.ts'
 import { creerPhysique } from './physique.ts'
+import { XIGUAN } from './xiguan.ts'
 import { COUCHE, MESURES, tailleCouche } from './zones.ts'
 
 const { B } = DIFFICULTES
@@ -118,6 +119,70 @@ test('tous les plombs d’un même tir touchent celui qu’on visait debout : il
   expect(rampe(lui())).toBe(true)
 })
 
+test('au mur, l’échafaudeur sans jambe se dresse : une balle au dos l’atteint à mi-hauteur ; de même quand il redescend ou lâche prise ; au pied et à la crête, où il rampe, elle atteint ses jambes derrière lui', async () => {
+  const physique = await creerPhysique(XIGUAN.paves, XIGUAN.depart)
+  const navigation = await creerNavigation(XIGUAN)
+  const joueur = { x: 51, z: 21, pieds: 4.5, lacet: 0 }
+  /** Le même trajet à chaque fois, sans une balle après celle qui l'estropie : touché au mur, il lâcherait prise. */
+  const passage = (chaque: (tirer: (haut: number, derriere: number, cote: boolean) => unknown, k: number, bouge: { dy: number; dh: number }) => boolean) => {
+    const ennemis = creerEnnemis(navigation, physique.lancerRayon, [])
+    ennemis.ajouter('echafaudeur', { x: 51, z: 17 }, 1000)
+    const lui = () => ennemis.etat()[0]!
+    ennemis.avancer(joueur)
+    ennemis.tirer([lui().x, lui().pieds + 0.3, lui().z - 3], [0, 0, 1], 20, 500)
+    for (let [pas, k] = [0, 0]; pas < 1200 && !lui().signal; pas++) {
+      const { x, z, pieds } = lui()
+      ennemis.avancer(joueur)
+      const la = lui()
+      if (la.passage !== 'grimpe') continue
+      expect(rampe(la)).toBe(true)
+      const tirer = (haut: number, derriere: number, cote: boolean) =>
+        cote ? ennemis.tirer([la.x - 1, la.pieds + haut, la.z - derriere], [1, 0, 0], 2, 0) : ennemis.tirer([la.x, la.pieds + haut, la.z - 1.5], [0, 0, 1], 10, 0)
+      if (!chaque(tirer, k++, { dy: la.pieds - pieds, dh: Math.hypot(la.x - x, la.z - z) })) break
+    }
+    ennemis.souffler(() => 1e6, [0, 0, 0]) // il laisse la place au suivant
+  }
+  const [monte, descend, plat]: number[][] = [[], [], []]
+  passage((_, k, { dy, dh }) => ((dy > dh ? monte! : -dy > dh ? descend! : plat!).push(k), true))
+  expect(monte!.length).toBeGreaterThan(20)
+  const milieu = (l: number[]) => l[l.length >> 1]!
+  const [pied, crete] = [plat!.filter((k) => k < milieu(monte!)), plat!.filter((k) => k > milieu(monte!))]
+  expect([pied.length > 5, crete.length > 5]).toEqual([true, true])
+  const essayer = (quand: number, haut: number, derriere: number, cote: boolean) => {
+    let touche: unknown
+    passage((tirer, k) => k !== quand || ((touche = tirer(haut, derriere, cote)), false))
+    return touche
+  }
+  for (const haut of [0.4, 0.7]) expect(essayer(milieu(monte!), haut, 0, false), `au mur, à ${haut} m de ses pieds`).toBeTruthy()
+  expect(descend!.length).toBeGreaterThan(10)
+  expect(essayer(milieu(descend!), 0.7, 0, false), 'en redescendant').toBeTruthy()
+  // Touché à mi-hauteur ou à la crête, il lâche prise : chaque pas de sa chute, une partie rejouée, une balle.
+  for (const [ou, lache, pas] of [['à un demi-mètre du sol', monte![12]!, 12], ['au mur', milieu(monte!), 6], ['à la crête', milieu(crete), 6]] as const) for (let apres = 1; apres <= pas; apres++) {
+    let [touche, tombe]: [unknown, boolean] = [undefined, false]
+    passage((tirer, k, { dy }) => {
+      if (k === lache) expect(tirer(0.3, 0, false)).toBeTruthy()
+      if (k !== lache + apres) return true
+      ;[touche, tombe] = [tirer(0.7, 0, false), dy < 0]
+      return false
+    })
+    expect([tombe, !!touche], `${ou}, ${apres} pas après avoir lâché prise`).toEqual([true, true])
+  }
+  for (const quand of [pied, crete]) for (const derriere of [0.5, 0.7]) expect(essayer(milieu(quand), 0.2, derriere, true), `à plat, à ${derriere} m derrière lui`).toBeTruthy()
+})
+
+test('la tourelle vise une rampante là où elle est, et la tue', async () => {
+  const partie = await estropier('brute', 35, 0.35, 0)
+  expect(rampe(partie.etat.ennemis[0]!)).toBe(true)
+  poserTourelle(partie, -2, 11)
+  let touches = 0
+  for (let pas = 0; pas < 400 && partie.etat.ennemis.length; pas++) {
+    partie.avancer(COMMANDES_NEUTRES)
+    touches += partie.etat.evenements.filter((v) => v.type === 'touche' && v.cause === 'tourelle').length
+  }
+  expect([touches > 0, partie.etat.ennemis.length]).toEqual([true, 0])
+  partie.liberer()
+})
+
 test('le boss ne perd jamais un membre', async () => {
   const { ennemis, lui, vivre, tirer } = await seul('boss', 1000)
   for (let i = 0; i < 60 && ennemis.etat()[0]!.vie > 100; i++) for (const haut of [0.4, 1.3]) tirer(haut, haut > 1 ? 0.45 : 0, 60)
@@ -192,6 +257,39 @@ test('un seul bras : le joueur, et ce qu’il a construit, perdent d’autant mo
   partie.liberer()
 })
 
+/** Une goule tirée par le joueur jusqu'à ce qu'elle perde un membre : `haut` et `cote` de la balle, vus d'elle. */
+async function estropier(type: TypeEnnemi, vie: number, haut: number, cote: number, degatsTourelle = B.tourelle.degats) {
+  const partie = await creerPartie({
+    decor: { paves: [{ type: 'sol', centre: [0, -0.5, 0], taille: [60, 1, 60] }], depart: { x: 0, z: 12 } },
+    difficulte: { ...B, tourelle: { ...B.tourelle, degats: degatsTourelle }, ennemis: { ...B.ennemis, [type]: { ...B.ennemis[type], vie } } },
+    kitsTourelle: 1, ennemis: [{ type, x: 0, z: 2 }],
+  })
+  for (let pas = 0; pas < 300 && !partie.etat.ennemis[0]?.perdus; pas++) {
+    const { ennemis: [e], joueur } = partie.etat
+    const [dx, dy, dz] = e ? [e.x + cote - joueur.x, haut - 1.7, e.z - joueur.z] : [0, 0, -1]
+    partie.avancer({ ...COMMANDES_NEUTRES, lacet: Math.atan2(-dx, -dz), tangage: Math.atan2(dy, Math.hypot(dx, dz)), viser: true, tir: !!e && pas % 20 === 19 })
+  }
+  return partie
+}
+const poserTourelle = (partie: Awaited<ReturnType<typeof estropier>>, x: number, z: number) => {
+  partie.avancer({ ...COMMANDES_NEUTRES, apercu: { lacet: 0, sorte: 'tourelle', ou: { x, z } }, poser: true })
+  expect(partie.etat.emplacements).toHaveLength(1)
+}
+
+test('un seul bras : une pièce posée prend elle aussi un coup réduit d’autant', async () => {
+  const partie = await estropier('goule', 100, auBuste('goule'), auBras('goule'), 0)
+  const [e] = partie.etat.ennemis
+  expect(e!.perdus).toEqual(['bras_g'])
+  poserTourelle(partie, e!.x - 2.2, e!.z + 0.3)
+  const coups: number[] = []
+  for (let pas = 0; pas < 600 && !coups.length; pas++) {
+    partie.avancer(COMMANDES_NEUTRES)
+    coups.push(...partie.etat.evenements.flatMap((v: Evenement) => (v.type === 'frappe' ? [v.degats] : [])))
+  }
+  expect(coups[0]).toBeCloseTo(B.ennemis.goule.degats * UN_SEUL_BRAS)
+  partie.liberer()
+})
+
 test('un pêcheur estropié ne lance plus son filet', async () => {
   for (const entier of [true, false]) {
     const joueur = { ...LOIN, z: 8 }
@@ -222,4 +320,25 @@ test('sous la sulfateuse, un estropié n’est ni immortel ni figé : il perd de
     expect(membres).toBeGreaterThan(0)
     expect(membres).toBeLessThanOrEqual(2)
   }
+})
+
+test('hors du mur, une goule sans jambe reste couchée, même en tombant d’un étage : une balle à 0,7 m de ses pieds passe au-dessus', async () => {
+  const physique = await creerPhysique(XIGUAN.paves, XIGUAN.depart)
+  const ennemis = creerEnnemis(await creerNavigation(XIGUAN), physique.lancerRayon, [])
+  const joueur = { x: 51, z: 14, pieds: 0, lacet: 0 }
+  ennemis.ajouter('goule', { x: 51, z: 21, pieds: 4.5 }, 1e5)
+  const lui = () => ennemis.etat()[0]!
+  ennemis.avancer(joueur)
+  ennemis.tirer([lui().x, lui().pieds + 0.3, lui().z - 3], [0, 0, 1], 20, 5e4)
+  let tombe = 0
+  for (let pas = 0; pas < 1200 && !lui().signal; pas++) {
+    const { pieds } = lui()
+    ennemis.avancer(joueur)
+    if (lui().passage !== 'saut' || lui().pieds > pieds - 0.1) continue
+    tombe++
+    expect(rampe(lui())).toBe(true)
+    expect(ennemis.tirer([lui().x, lui().pieds + 0.7, lui().z - 1], [0, 0, 1], 2, 0)).toBeNull()
+    expect(ennemis.tirer([lui().x, lui().pieds + 0.2, lui().z - 1], [0, 0, 1], 2, 0)).not.toBeNull()
+  }
+  expect(tombe).toBeGreaterThan(5)
 })

@@ -14,7 +14,7 @@ import { ARMES, BALLES_BOITE, PART_BOITE, creerArme, estLourde, type EtatArme, t
 import { DEPLACEMENT, acceleration, versVitesse, vitesseDeSaut } from './deplacement.ts'
 import { DIFFICULTES, ballesPourLaVague, type Difficulte } from './difficulte.ts'
 import type { Cause, Journal } from './journal.ts'
-import { DERNIERS, TYPES, barrer, creerEnnemis, type Barricade, type Depart, type EtatEnnemi, type TypeEnnemi } from './ennemis.ts'
+import { DERNIERS, TYPES, barrer, creerEnnemis, hauteurDe, type Barricade, type Depart, type EtatEnnemi, type TypeEnnemi } from './ennemis.ts'
 import { GRAPPIN, creerGrappin, type EtatGrappin } from './grappin.ts'
 import { FILET, creerFilets, type EtatFilet } from './filet.ts'
 import { creerNavigation } from './navigation.ts'
@@ -639,7 +639,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       etat.evenements.push({ type: 'plomb', ennemi: id, plaque, tombe, point: [corps.x, corps.pieds + MESURES.boss.bassin, corps.z], direction: [vers[0] / l, 0, vers[2] / l] })
     }
     for (const mort of souffles) {
-      const vers: Triplet = [mort.corps.x - centre[0], mort.corps.pieds + TYPES[mort.type].hauteur / 2 - centre[1], mort.corps.z - centre[2]]
+      const vers: Triplet = [mort.corps.x - centre[0], mort.corps.pieds + hauteurDe(mort) / 2 - centre[1], mort.corps.z - centre[2]]
       const l = Math.hypot(...vers) || 1
       tuer(mort, cause, null, [vers[0] / l, vers[1] / l, vers[2] / l])
     }
@@ -691,7 +691,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
 
   /** Un ennemi se tient dans ce volume : rien ne s'y pose. */
   const surUnEnnemi = (volume: Volume) =>
-    etat.ennemis.some((e) => distanceAuVolume(e, volume) < TYPES[e.type].rayon && e.pieds < volume.centre[1] + volume.taille[1] / 2 && e.pieds + TYPES[e.type].hauteur > volume.centre[1] - volume.taille[1] / 2)
+    etat.ennemis.some((e) => distanceAuVolume(e, volume) < TYPES[e.type].rayon && e.pieds < volume.centre[1] + volume.taille[1] / 2 && e.pieds + hauteurDe(e) > volume.centre[1] - volume.taille[1] / 2)
 
   /** Rien ne se pose sur une mine : une pièce dressée dessus étoufferait son explosion. */
   const surUneMine = (volume: Volume) => etat.mines.some((m) => distanceAuVolume(m, volume) < 0.3 && Math.abs(m.pieds - (volume.centre[1] - volume.taille[1] / 2)) < MEME_NIVEAU)
@@ -886,7 +886,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         if (ennemi) {
           const { corps } = ennemi
           const sens: Triplet = [-Math.sin(lacet), 0, -Math.cos(lacet)]
-          const point: Triplet = [corps.x, corps.pieds + TYPES[ennemi.type].hauteur * 0.7, corps.z]
+          const point: Triplet = [corps.x, corps.pieds + hauteurDe(ennemi) * 0.7, corps.z]
           if (ennemi.plomb) etat.evenements.push({ type: 'plomb', ennemi: ennemi.id, ...ennemi.plomb, point, direction: sens })
           else etat.evenements.push({ type: 'touche', ennemi: ennemi.id, sorte: ennemi.type, zone: ennemi.zone, point, direction: sens, degats: ennemi.degats, cause: 'coup' })
           if (ennemi.mort) tuer(ennemi, 'coup', ennemi.zone, sens)

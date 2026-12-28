@@ -343,6 +343,8 @@ interface Ennemi {
   allonge: boolean
   repos: number
   marque: number
+  /** Il monte, descend ou tombe le long d'un mur : même une jambe en moins, il y est droit. À la crête et au pied, il rampe, comme à l'image (src/goules/grimpe.ts). */
+  dresse: boolean
   /** Dernier endroit d'où il a bougé de 0,5 m, et depuis combien de pas. */
   repere: { x: number; z: number }
   pasSurPlace: number
@@ -599,7 +601,7 @@ export function creerEnnemis(
    */
   function blesser(p: Ennemi, zone: Zone, coup: number, de: readonly [number, number], surPlomb: number, facteur = FACTEUR) {
     const plaque = p.plomb && plaqueTouchee(zone, de, p.cap)
-    if (plaque && p.plomb!.has(plaque)) return { mort: false, zone, degats: 0, id: p.id, type: p.type, corps: p.corps, plomb: surLePlomb(p, plaque, coup * surPlomb) }
+    if (plaque && p.plomb!.has(plaque)) return { mort: false, zone, degats: 0, id: p.id, type: p.type, corps: p.corps, perdus: p.perdus, plomb: surLePlomb(p, plaque, coup * surPlomb) }
     const degats = coup * facteur[zone]
     p.marque = PAS_MARQUE
     p.vie -= degats
@@ -612,7 +614,7 @@ export function creerEnnemis(
       p.agent.retirer()
       horde.splice(horde.indexOf(p), 1)
     }
-    return { mort, zone, degats, id: p.id, type: p.type, corps: p.corps, plomb: null }
+    return { mort, zone, degats, id: p.id, type: p.type, corps: p.corps, perdus: p.perdus, plomb: null }
   }
   /** Ce qu'il a pris à cet endroit lui coûte peut-être un membre, du côté touché. Jamais le boss. */
   function arracher(p: Ennemi, zone: Zone, subis: number, [x, z]: readonly [number, number]) {
@@ -647,8 +649,9 @@ export function creerEnnemis(
   const pieds = ({ corps }: Ennemi): Triplet => [corps.x, corps.pieds, corps.z]
   /** Où ce rayon entre dans le corps vu de cet ennemi, et la zone ; null s'il passe à côté. Le corps s'arrête à la tête, montrée ou supposée. */
   function croiser(p: Ennemi, origine: Triplet, direction: Triplet, tetes?: Tetes): { distance: number; zone: Zone } | null {
-    const tete = tetes?.get(p.id) ?? teteSupposee(p.type, p.cap, rampe(p))
-    if (rampe(p)) return croiserCouche(origine, direction, pieds(p), p.type, p.cap, tete)
+    const couche = rampe(p) && !p.dresse
+    const tete = tetes?.get(p.id) ?? teteSupposee(p.type, p.cap, couche)
+    if (couche) return croiserCouche(origine, direction, pieds(p), p.type, p.cap, tete)
     const alaTete = distanceTete(origine, direction, pieds(p), tete)
     const auCorps = distanceCylindre(origine, direction, pieds(p), MESURES[p.type].corps, tete.ecart[1])
     if (alaTete !== null) return { distance: Math.min(alaTete, auCorps ?? Infinity), zone: 'tete' }
@@ -730,7 +733,7 @@ export function creerEnnemis(
     ajouter(type: TypeEnnemi, ou: Omit<Depart, 'type'>, vie: number) {
       const { rayon, vitesse, hauteur, allure } = TYPES[type]
       const agent = navigation.ajouter(ou.x, ou.pieds ?? 0, ou.z, rayon, vitesse, hauteur, allure)
-      const p: Ennemi = { id: apparus++, type, agent, presse: false, gene: false, corps: { x: 0, z: 0, pieds: 0 }, vie, vieDeDepart: vie, subis: { tete: 0, buste: 0, bras: 0, jambes: 0 }, perdus: [], perdra: [], sonne: 0, cap: 0, signal: 0, signalSur: null, allonge: false, repos: 0, marque: 0, repere: { x: 0, z: 0 }, pasSurPlace: 0, cible: null, bute: null, acces: null, vias: [], detours: 0, installe: null, balance: 0, reprise: 0, enPlace: false, ...(type === 'boss' && { plomb: new Map(PLAQUES.map((plaque) => [plaque, BOSS.plaque])) }), decision: 0, but: null }
+      const p: Ennemi = { id: apparus++, type, agent, presse: false, gene: false, corps: { x: 0, z: 0, pieds: 0 }, vie, vieDeDepart: vie, subis: { tete: 0, buste: 0, bras: 0, jambes: 0 }, perdus: [], perdra: [], sonne: 0, cap: 0, signal: 0, signalSur: null, allonge: false, repos: 0, marque: 0, dresse: false, repere: { x: 0, z: 0 }, pasSurPlace: 0, cible: null, bute: null, acces: null, vias: [], detours: 0, installe: null, balance: 0, reprise: 0, enPlace: false, ...(type === 'boss' && { plomb: new Map(PLAQUES.map((plaque) => [plaque, BOSS.plaque])) }), decision: 0, but: null }
       lire(p)
       p.repere = { x: p.corps.x, z: p.corps.z }
       horde.push(p)
@@ -784,7 +787,7 @@ export function creerEnnemis(
      * du jeu. `arrache` : elle peut emporter une jambe à qui y survit ; un feu, non.
      */
     souffler(retire: (cible: Triplet) => number, centre: Triplet, arrache = false) {
-      const morts: { id: number; type: TypeEnnemi; corps: Corps }[] = []
+      const morts: { id: number; type: TypeEnnemi; corps: Corps; perdus: readonly Membre[] }[] = []
       const plombs: { id: number; corps: Corps; plaque: Plaque; tombe: boolean }[] = []
       for (const p of [...horde]) {
         const milieu: Triplet = [p.corps.x, p.corps.pieds + hauteurDe(p) / 2, p.corps.z]
@@ -805,7 +808,7 @@ export function creerEnnemis(
         }
         p.agent.retirer()
         horde.splice(horde.indexOf(p), 1)
-        morts.push({ id: p.id, type: p.type, corps: p.corps })
+        morts.push({ id: p.id, type: p.type, corps: p.corps, perdus: p.perdus })
       }
       return { morts, plombs }
     },
@@ -850,6 +853,9 @@ export function creerEnnemis(
         const duJoueur = (c: Corps) => Math.hypot(joueur.x - c.x, joueur.z - c.z)
         const avant = p.corps
         lire(p)
+        const monte = p.corps.pieds - avant.pieds
+        // Qui lâche prise part d'abord de côté, vers le pied du mur : il tombe droit, dès le premier pas.
+        p.dresse = p.agent.passage() === 'grimpe' && (Math.abs(monte) > Math.hypot(p.corps.x - avant.x, p.corps.z - avant.z) || (monte < 0 && (p.dresse || p.marque > 0)))
         // Dans un petit trou, on passe un par un : le joueur au contact le barre, comme celui qui est devant lui ; il s'arrête là, et frappe de là.
         const barre = p.agent.passage() === 'trou' && duJoueur(p.corps) < duJoueur(avant) && ((duJoueur(p.corps) < rayon + RAYON_JOUEUR && Math.abs(joueur.pieds - p.corps.pieds) < hauteur)
           || horde.some((q) => q !== p && q.agent.passage() === 'trou' && duJoueur(q.corps) < duJoueur(p.corps) && entreCentres(p, q) < rayon + TYPES[q.type].rayon))
