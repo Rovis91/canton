@@ -188,11 +188,12 @@ const PAS_DE_MESSAGE = 3 * 60
 
 /** Ce qui empêche de poser la pièce en main. */
 const REFUS_DE_POSE: Record<RefusDePose, string> = {
-  sansKit: 'Il te faut un kit, à commander au panier',
+  sansKit: 'Il te faut un kit : commande-le au panier, ou fabrique-le à l’atelier',
   maximum: 'Trop de pièces debout',
   vide: 'Il faut un sol plat : ni meuble, ni escalier, ni bord',
   encombre: 'La place est prise',
   panier: 'Laisse la place du panier',
+  atelier: 'Laisse la place devant l’atelier',
   gong: 'Laisse la place devant le gong',
   entree: 'Trop près d’une entrée des goules',
   horsDAtteinte: 'Trop bien perchée : les goules doivent pouvoir l’atteindre',

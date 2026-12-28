@@ -36,12 +36,12 @@ export function remplirLesCaisses(caisses: NonNullable<Decor['caisses']>, hasard
 }
 
 const garnis = new WeakMap<Decor, Decor>()
-/** Le décor et ses caisses, solides pour tous. À part de `paves` : le calcul de lumière ne les connaît pas. Un seul par décor, le plan de marche se garde d'une partie à l'autre. */
+/** Le décor, ses caisses et l'établi de l'atelier, solides pour tous. À part de `paves` : le calcul de lumière ne les connaît pas. Un seul par décor, le plan de marche se garde d'une partie à l'autre. */
 export function garnir(decor: Decor): Decor {
-  if (!decor.caisses) return decor
+  if (!decor.caisses && !decor.atelier) return decor
   let garni = garnis.get(decor)
   if (!garni) {
-    const paves = Object.values(decor.caisses).map(({ volume: { centre, taille: [large, haut, profond], lacet = 0 } }) => ({ type: 'caisse' as const, centre, taille: (Math.abs(Math.sin(lacet)) > 0.5 ? [profond, haut, large] : [large, haut, profond]) as [number, number, number] }))
+    const paves = [...Object.values(decor.caisses ?? {}), ...(decor.atelier ? [decor.atelier] : [])].map(({ volume: { centre, taille: [large, haut, profond], lacet = 0 } }) => ({ type: 'caisse' as const, centre, taille: (Math.abs(Math.sin(lacet)) > 0.5 ? [profond, haut, large] : [large, haut, profond]) as [number, number, number] }))
     garnis.set(decor, (garni = { ...decor, paves: [...decor.paves, ...paves] }))
   }
   return garni

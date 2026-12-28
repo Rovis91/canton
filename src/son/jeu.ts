@@ -258,7 +258,8 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
           // Il s'ouvre en soufflant, puis retombe, plombs au sol ou sur le joueur.
           const la = depuis(e.point[0], e.point[1] - 1, e.point[2])
           moteur.jouer(e.etape === 'lance' ? 'filet-lance' : 'filet-tombe', e.etape === 'prise' ? {} : la)
-        } else if (e.type === 'butin') moteur.jouer('livraison-prise', { dans: 0.3 })
+        } else if (e.type === 'materiau') moteur.jouer('livraison-prise', { plus: -6, vitesse: 1.3 })
+        else if (e.type === 'butin') moteur.jouer('livraison-prise', { dans: 0.3 })
         else if (e.type === 'frappe' || e.type === 'chute' || e.type === 'pose' || e.type === 'reparation' || e.type === 'tirTourelle') {
           const piece = etat.emplacements.find((p) => p.nom === e.emplacement)
           // Posée puis enlevée dans la même image : on ne sait plus où.
@@ -300,6 +301,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
           moteur.jouer('livraison-prise', { plus: -4, vitesse: 1.15, dans: 0.35 })
         }
         else if (e.type === 'rature' || (e.type === 'achat' && e.point === 'panier')) moteur.jouer('papier-crayon')
+        else if (e.type === 'achat' && e.point === 'atelier') moteur.jouer('livraison-prise', { vitesse: 0.8 })
         else if (e.type === 'refus') moteur.jouer('achat-refuse')
         // Celui qui attend déjà sous la grue : le panier descend d'abord.
         else if (e.type === 'livraison') moteur.jouer('livraison-prise', { dans: Math.max(0, (panierEnBas - etat.pas) * PAS) })

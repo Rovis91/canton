@@ -1,6 +1,7 @@
 // Ce que l'interface écrit. Le chinois, en caractères traditionnels, n'a été relu par personne qui le lise : choix du porteur (docs/DECISIONS.md).
-import type { Article } from '../partie/achats.ts'
+import { RECETTES, type Article } from '../partie/achats.ts'
 import type { NomArme } from '../partie/arme.ts'
+import { MATERIAUX, type Materiau } from '../partie/decor.ts'
 
 export const NOMS: Record<NomArme | Article, string> = {
   pistolet: 'Pistolet',
@@ -42,6 +43,10 @@ export const EFFETS: Record<Article, string> = {
 // shortcut: la sulfateuse se dit « jīqiāng », absent de la police : ici « l'arme lourde ». La mine se dit « dìléi » et les barbelés « tiěsīwǎng », absents de la police : à remettre quand elle est reprise (docs/ASSETS.md).
 export const PRODUITS: Record<Article, string> = { chasse: '獵槍', assaut: '突擊步槍', sulfateuse: '重槍', munitions: '彈藥', soins: '傷藥', armure: '護甲', mainsSures: '穩手', cuirEpais: '厚皮', bricoleur: '巧匠', kit: '路障木料', kitMur: '牆料', kitTourelle: '砲塔', kitMine: '置彈', kitBarbele: '設障', grenades: '手榴彈', cocktails: '手投彈' }
 
+export const NOMS_DES_MATERIAUX: Record<Materiau, string> = { bois: 'Bois', ferraille: 'Ferraille', poudre: 'Poudre' }
+/** « 1 bois, 2 ferraille » : ce que demande cet article à l'atelier. */
+export const recette = (nom: keyof typeof RECETTES) => MATERIAUX.flatMap((sorte) => (RECETTES[nom][sorte] ? [`${RECETTES[nom][sorte]} ${sorte}`] : [])).join(', ')
+
 /** Les sections de la commande : chacune commence à cet article, dans l'ordre de `ARTICLES.panier`. */
 export const SECTIONS: Partial<Record<Article, { nom: string; chinois: string }>> = { chasse: { nom: 'Armes', chinois: '槍' }, soins: { nom: 'Soins', chinois: '藥' }, mainsSures: { nom: 'Atouts', chinois: '巧' }, kit: { nom: 'À construire', chinois: '障' } }
 
@@ -56,9 +61,10 @@ export const TOUCHES = [
   ['R', 'recharger', '裝彈'],
   ['1 à 4, molette', 'changer d’arme', '換槍'],
   ['F', 'frapper', '揮槌'],
-  ['G, H', 'lancer une grenade, un cocktail', '投彈'],
+  ['G, H', 'grenade, cocktail', '投彈'],
   ['F, au gong', 'appeler la vague', '敲鑼'],
   ['E, à la grue', 'commander', '訂貨'],
+  ['E, à l’atelier', 'fabriquer', '巧匠'],
   ['B', 'poser un kit', '設障'],
   ['X', 'démonter, déplacer', '拆除'],
   ['Échap', 'pause', '暫停'],

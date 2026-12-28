@@ -48,7 +48,7 @@ export const cartouche = (h: number, pleine: boolean) =>
 export const COCKTAIL = `<svg viewBox="0 0 26 70" height="56" fill="${CREME}"><path d="M13 1Q20 7 16 13Q21 12 19 18L10 20Q4 13 10 9Q10 5 13 1Z"/><path d="M9 23H17V34Q23 38 23 45V65Q23 69 19 69H7Q3 69 3 65V45Q3 38 9 34Z" opacity=".78"/></svg>`
 export const GRENADE = `<svg viewBox="0 0 26 70" height="56" fill="${CREME}"><path d="M4 3H22Q24 3 24 6V25Q24 28 21 28H5Q2 28 2 25V6Q2 3 4 3Z"/><path d="M9 30H17L18 64Q18 68 13 68Q8 68 8 64Z" opacity=".78"/></svg>`
 
-/** Les signes en jeu : une gourde de remède pour la vie, un gilet matelassé pour l'armure, une pièce à trou carré, un fagot de planches pour les kits de barricade, un panneau plein pour ceux de mur, une arme sur ses trois pieds pour ceux de tourelle. */
+/** Les signes en jeu : une gourde de remède pour la vie, un gilet matelassé pour l'armure, une pièce à trou carré, un fagot de planches pour les kits de barricade, un panneau plein pour ceux de mur, une arme sur ses trois pieds pour ceux de tourelle ; deux bûches, un écrou et un tonnelet pour les matériaux. */
 const signe = (h: number, trace: string) => `<svg width="${h}" height="${h}" viewBox="0 0 64 64" fill="${CREME}" stroke="${ENCRE}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${trace}</svg>`
 export const GOURDE = signe(80, '<path d="M29 9Q28 4 33 2L36 5Q34 7 35 10Z"/><path d="M32 9C41 9 44 16 42 22C41 26 39 27 41 30C50 33 55 40 54 48C53 58 43 62 32 62C21 62 11 58 10 48C9 40 14 33 23 30C25 27 23 26 22 22C20 16 23 9 32 9Z"/><path d="M22 29Q32 34 42 29M22 25Q32 30 42 25M17 46Q18 38 24 36M16 50V52M46 38Q50 43 49 50M43 40Q46 45 45 52" fill="none"/>')
 export const GILET = signe(62, '<path d="M20 5L25 9Q32 15 39 9L44 5L57 13L53 29Q51 30 51 34L53 59H11L13 34Q13 30 11 29L7 13Z"/><path d="M32 13V59M12 38H52M12 48H52M16 27H48M22 16V59M42 16V59" fill="none"/><path d="M28 24H36M28 33H36M28 43H36M28 53H36" stroke-width="4"/>')
@@ -56,6 +56,9 @@ export const PIECE = signe(62, `<circle cx="32" cy="32" r="29"/><circle cx="32" 
 export const PLANCHES = signe(62, '<path d="M4 12L58 6L59 17L5 23Z"/><path d="M5 28L60 25L60 36L5 39Z"/><path d="M4 45L58 47L57 58L4 55Z"/><path d="M17 8L21 58M45 6L42 60" fill="none" stroke-width="4"/>')
 export const TOURELLE = signe(62, '<path d="M37 30H45L62 61H53L41 40L29 61H20Z"/><path d="M6 13H34V23H6Z"/><path d="M1 9H9V27H1Z"/><path d="M28 6H58V29H28Z"/><path d="M42 24H53V46H42Z"/><path d="M42 31H53M42 38H53M28 14H58" fill="none"/>')
 export const MINE = signe(62, '<path d="M4 46L14 32H50L60 46V54H4Z"/><path d="M24 32L27 24H37L40 32Z"/><path d="M32 24V12M22 26L16 16M42 26L48 16" fill="none"/>')
+export const BOIS = signe(52, '<path d="M14 6H54Q61 6 61 17Q61 28 54 28H14Z"/><path d="M8 34H48Q55 34 55 45Q55 56 48 56H8Z"/><path d="M14 6A8 11 0 1 0 14 28A8 11 0 1 0 14 6ZM8 34A7 11 0 1 0 8 56A7 11 0 1 0 8 34ZM28 13H46M30 21H50M22 42H42M24 49H44" />')
+export const FERRAILLE = signe(52, `<path d="M17 6H47L62 32L47 58H17L2 32Z"/><circle cx="32" cy="32" r="13" fill="${ENCRE}"/>`)
+export const POUDRE = signe(52, `<path d="M14 5H50Q60 32 50 59H14Q4 32 14 5Z"/><path d="M11 16H53M9 26H55M9 40H55M11 50H53" fill="none" stroke-width="4"/><circle cx="32" cy="33" r="5" fill="${ENCRE}"/>`)
 /** Du fil, sans rien à remplir : le même tracé deux fois, l'encre dessous, le crème dessus. */
 const fil = (trait: string, large: number) => `<path d="M5 58L20 12M20 58L5 12M44 58L59 12M59 58L44 12M4 24Q18 14 32 24T60 24M4 46Q18 36 32 46T60 46M25 12V28M39 18V34M25 34V50M39 40V56" fill="none" stroke="${trait}" stroke-width="${large}"/>`
 export const BARBELES = signe(62, fil(ENCRE, 9) + fil(CREME, 4.5))

@@ -121,10 +121,13 @@ _Éviter_ : courses
 
 **Ticket** : le papier où s'écrit la commande, avec son total. Non payé, il n'est pas envoyé.
 
-**Kit** : une construction livrée par le panier, que le joueur pose ensuite.
+**Kit** : une construction livrée par le panier ou fabriquée à l'atelier, que le joueur pose ensuite.
 
 **Matériau** : ce que le joueur ramasse dans le quartier pour fabriquer : bois, ferraille ou poudre.
 _Éviter_ : ressource, composant, loot
+
+**Tas** : un matériau posé au sol, une unité par tas. **Secteur** : un coin du quartier qui en porte un au plus à la fois.
+_Éviter_ : zone (celles du plan)
 
 **Atelier** : l'établi du restaurant, où le joueur fabrique avec ses matériaux ce que le panier vend aussi. « Les ateliers », au pluriel, sont un bâtiment du plan.
 _Éviter_ : forge, établi (l'objet)
@@ -132,7 +135,7 @@ _Éviter_ : forge, établi (l'objet)
 **Accès scellé** : une bouche d'égout ou une porte vers l'extérieur que le joueur peut ouvrir entre deux vagues, sans retour. Ouvert, c'est une entrée de plus. Toujours avec « scellé » : l'**accès** seul est une façon d'arriver au joueur.
 _Éviter_ : portail, raccourci
 
-**Point d'achat** : un endroit où le joueur dépense son argent. Dans le quartier, le panier seul. Dans l'arène, l'armurerie et l'infirmerie de l'étape E2, que seuls les essais utilisent encore.
+**Point d'achat** : un endroit où le joueur dépense son argent. Dans le quartier, le panier et l'atelier. Dans l'arène, l'armurerie et l'infirmerie de l'étape E2, que seuls les essais utilisent encore.
 _Éviter_ : boutique, magasin, shop, marchand
 
 **Carré** : le marquage au sol d'un point d'achat, autour de sa **borne**. « Dans le carré » : les pieds du joueur dedans, à son niveau.
