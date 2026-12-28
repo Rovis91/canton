@@ -14,7 +14,7 @@ import { ROBOTS, creerRobotJoueur, type RobotJoueur } from '../partie/robots.ts'
 import { creerAffichage } from './affichage.ts'
 import { creerMarques } from './marques.ts'
 import { CHUTE, figer, tomber } from './mort.ts'
-import { DUREES, OUVERTURE, PHRASE_SUR_LE_CABLE, creerRemarques, departDe, descente, passer, suite, type Ouverture } from './histoire.ts'
+import { DUREES, OUVERTURE, PHRASE_SUR_LE_CABLE, departDe, descente, passer, suite, type Ouverture } from './histoire.ts'
 import { pasAJouer, sousGarde } from './horloge.ts'
 import { journalDuJeu, lireJournaux, rangerJournal, type Images } from './journaux.ts'
 import { RETARD_MS, compterImages, creerVeille, partieDeMesure, texteMesure } from './mesure.ts'
@@ -132,9 +132,6 @@ let arrete = false
 const { modules, echecs } = await chargerModules({ scene: affichage.scene, camera: affichage.camera, moteur: affichage.moteur, decor })
 for (const module of modules) if (module.remplace) affichage.remplacer(module.remplace)
 const chaque = creerAppel(modules, (parts) => affichage.remplacer(parts, false))
-/** Les remarques du sonneur : une fois chacune par visite. */
-const remarques = creerRemarques(decor)
-let remarque = ''
 /** Pendant l'ouverture, la vue ne s'écarte de celle du câble que d'un coup d'œil, en radians. */
 const COUP_D_OEIL = 0.6
 const borner = (v: number, milieu: number) => Math.max(milieu - COUP_D_OEIL, Math.min(milieu + COUP_D_OEIL, v))
@@ -441,7 +438,7 @@ function afficherEtat(etat = partie.etat) {
     : demontage?.sorte === 'tourelle' ? 'X : changer la tourelle de place' : demontage ? (demontage.geste > 0 ? 'Démontage…' : `X tenue : démonter ${PIECES[demontage.sorte].nom}, sans récupérer le kit`)
     : etat.moment === 'intermede' && decor.gong && atteintVolume(etat.joueur, vue.lacet, decor.gong, DIFFICULTES[reglages.difficulte].corpsACorps.portee) ? 'F : frapper'
     : caisseDevant(etat)
-  ihm.image(etat, { message: pas < message.fin ? message.texte : '', invite: phrase, recit: remarque }, joue)
+  ihm.image(etat, { message: pas < message.fin ? message.texte : '', invite: phrase }, joue)
 }
 
 const horloge = new Timer()
@@ -540,7 +537,6 @@ function image(instant: number) {
       partie.avancer(commandes, tetes)
       // Plus rien en main : le dernier kit posé, ou la tourelle à sa nouvelle place (ou détruite entre-temps).
       if (enPose && (enPose.deplace ? !partie.etat.apercu : poser && portes()[enPose.sorte] === 0)) enPose = null
-      remarque = remarques.avancer(partie.etat)
       chaque((module) => module.pas?.(partie.etat, vue))
       marques.pas(partie.etat, enJeuAvant)
       for (const evenement of partie.etat.evenements) {
@@ -563,8 +559,6 @@ function image(instant: number) {
         const cassable = (evenement.type === 'frappe' || evenement.type === 'chute') && decor.cassables?.[evenement.emplacement]
         if (evenement.type === 'frappe') message = { texte: cassable ? `Attaqué : ${emplacementALEcran(evenement.emplacement)}` : `${piece.Nom} attaqué${piece.e}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'chute') message = { texte: cassable ? `Cassé : ${emplacementALEcran(evenement.emplacement)}` : `${piece.Nom} détruit${piece.e}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'allumage') message = { texte: 'Bidon allumé : écarte-toi', fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'declic') message = { texte: 'Mine déclenchée : écarte-toi', fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'explosion') {
           affichage.souffler(evenement.point, evenement.rayon)
           const quoi = evenement.bidon ? 'Bidon explosé' : evenement.mine ? 'Mine' : 'Grenade'

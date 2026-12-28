@@ -1,7 +1,5 @@
-// L'histoire à l'écran : une phrase, la descente au câble, l'envoi vers le gong, puis une remarque la première fois que le joueur voit chaque chose.
-// Textes d'après docs/HISTOIRE.md et docs/EPOQUE.md ; aucune date (docs/DECISIONS.md). Logique pure : main.ts l'écrit à l'écran.
+// L'ouverture : une phrase, puis la descente au câble. Aucun texte d'histoire pendant le jeu (docs/DECISIONS.md). Logique pure : main.ts l'écrit à l'écran.
 import type { Decor } from '../partie/decor.ts'
-import type { Etat } from '../partie/partie.ts'
 import type { Vue } from './touches.ts'
 
 /** La phrase d'ouverture, mot pour mot celle du porteur (2026-12-26). */
@@ -70,50 +68,5 @@ export function descente(cable: Tyrolienne, secondes: number, vers: { x: number;
     pieds: (y - PENDU) * (1 - chute ** 2),
     z: z + (arrivee.z - z) * chute,
     vue: { lacet: lacetDuCable + ecart * tour, tangage: Math.atan2(y1 - y, Math.hypot(x1 - x, z1 - z)) * (1 - tour) - 0.06 * (1 - tour), roulis: -0.07 * balance },
-  }
-}
-
-interface Remarque {
-  texte: string
-  /** Vrai quand le joueur a la chose sous les yeux. */
-  quand(etat: Etat, decor: Decor): boolean
-}
-const pres = (etat: Etat, x: number, z: number, niveau: number, distance: number) => Math.hypot(etat.joueur.x - x, etat.joueur.z - z) < distance && Math.abs(etat.joueur.pieds - niveau) < 1.5
-
-/** Ce que le joueur doit faire, écrit dès la fin de la descente et jusqu'à son premier coup de gong (porteur, 2026-12-27) : tant qu'elle est là, aucune remarque ne passe. */
-export const LE_SONNEUR = 'Tu es le sonneur. Le gong t’attend sur la place.'
-
-/** Dans l'ordre où elles passent quand plusieurs attendent. */
-export const REMARQUES: Remarque[] = [
-  { texte: 'La grue du quai tient le câble du panier.', quand: (etat, { depart }) => etat.moment === 'intermede' && etat.pas > 60 && pres(etat, depart.x, depart.z, 0, 15) },
-  { texte: 'Écris ta commande : le panier part avec, et redescend quand elles se taisent.', quand: (etat) => etat.liste?.point === 'panier' && etat.pas > 60 },
-  { texte: 'C’étaient les gens d’ici.', quand: (etat) => etat.compteurs.tues > 0 },
-  { texte: 'Un fût roulé là depuis le quai : le piège d’un autre sonneur.', quand: (etat) => etat.bidons.some((b) => b.etat === 'pose' && pres(etat, b.x, b.z, b.pieds, 7)) },
-  { texte: 'La ligne sombre sur les murs : l’eau est montée jusque-là. La vase, elle, est restée.', quand: (etat) => etat.vague >= 1 && etat.moment === 'intermede' && etat.joueur.z > 16 },
-  { texte: 'Ton bruit porte de plus en plus loin. Il en vient d’autres.', quand: (etat) => etat.vague >= 3 && etat.moment === 'vague' },
-]
-
-const PAS_DE_REMARQUE = 7 * 60
-const PAS_ENTRE_REMARQUES = 2 * 60
-
-/** La phrase du sonneur, puis les remarques d'une visite : chacune une seule fois, même après « Rejouer ». `avancer` rend celle à écrire, ou une chaîne vide. */
-export function creerRemarques(decor: Decor) {
-  const dites = new Set<Remarque>()
-  let enCours: { texte: string; debut: number } | null = null
-  let sonne = !decor.gong
-  return {
-    avancer(etat: Etat): string {
-      sonne ||= etat.vague > 0
-      if (!sonne) return LE_SONNEUR
-      // Une nouvelle partie repart au pas 0 : la remarque de la précédente s'efface.
-      if (enCours && etat.pas < enCours.debut) enCours = null
-      if (enCours && etat.pas < enCours.debut + PAS_DE_REMARQUE) return enCours.texte
-      if (etat.finie || etat.victoire || (enCours && etat.pas < enCours.debut + PAS_DE_REMARQUE + PAS_ENTRE_REMARQUES)) return ''
-      const suivante = REMARQUES.find((r) => !dites.has(r) && r.quand(etat, decor))
-      if (!suivante) return ''
-      dites.add(suivante)
-      enCours = { texte: suivante.texte, debut: etat.pas }
-      return suivante.texte
-    },
   }
 }
