@@ -56,7 +56,7 @@ export interface Interface {
   /** L'ouverture : sa phrase, sur l'encre puis sur la descente ; null hors de l'ouverture. */
   ouverture(phrase: string | null, descente: boolean): void
   /** À chaque image : l'état, et les phrases du jeu. `visible` : on joue. */
-  image(etat: Etat, phrases: { message: string; invite: string; recit: string }, visible: boolean): void
+  image(etat: Etat, phrases: { message: string; invite: string }, visible: boolean): void
   evenement(evenement: Evenement, etat: Etat): void
   /** La commande est ouverte : le joueur a posé ses mains, la partie reçoit des commandes neutres et la vue ne tourne plus. */
   readonly ouverte: boolean
@@ -87,7 +87,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
         <div class="p avoirs" style="left:30px;bottom:200px"></div></div>
       <div class="coin droit"><div class="use"><div class="miroir">${brosse(548, 184, 47)}</div><span class="p balles" style="left:98px;top:20px"></span><b class="p" role="img" data-c="chargeur" style="right:32px;top:36px;font-size:88px;line-height:112px"></b></div></div>
       <div class="annonce" aria-live="assertive"></div>
-      <p class="phrase message" role="status"></p><p class="phrase invite" role="status"></p><p class="phrase recit" role="status"></p>
+      <p class="phrase message" role="status"></p><p class="phrase invite" role="status"></p>
     </div>
     <div class="ouverture" role="status" hidden><p></p>${zh('你被選為敲鑼人')}<small>Clic ou Espace : passer</small></div>
     <main class="scene" hidden></main>`
@@ -445,7 +445,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
         bloc.querySelector('p')!.textContent = texte
       })
     },
-    image(nouvel, { message, invite, recit }, joue) {
+    image(nouvel, { message, invite }, joue) {
       etat = nouvel
       visible = joue
       if (commande && !etat.liste) fermerCommande()
@@ -453,12 +453,11 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       if (commande) return ecrireCommande(etat)
       if (!joue) return
       dessinerJeu(etat)
-      const { moment, panier, liste } = etat
-      const repos = moment !== 'intermede' ? '' : panier.ticket.length ? 'Ton ticket n’est pas payé' : panier.arrivee.length ? 'Ta commande t’attend au pied de la grue' : panier.balles ? 'Des balles t’attendent au pied de la grue' : ''
+      const { moment, vague, panier, liste } = etat
+      const repos = moment !== 'intermede' ? '' : !vague ? 'Le gong t’attend sur la place' : panier.arrivee.length ? 'Ta commande t’attend au pied de la grue' : panier.balles ? 'Des balles t’attendent au pied de la grue' : ''
       phrase('message', message || repos)
       // Ce qu'on tient ou ce qu'on vise passe avant la commande.
       phrase('invite', invite || (liste?.point === 'panier' ? 'E : écrire ta commande' : ''))
-      phrase('recit', recit)
     },
     evenement(evenement, { liste }) {
       if (evenement.type === 'vague') {

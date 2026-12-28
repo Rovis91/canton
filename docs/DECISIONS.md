@@ -48,7 +48,7 @@ Les choix encore valables, par sujet, avec leur raison. Une décision remplacée
 | 2026-12-26 | On sème la sprinteuse en courant, pas en marchant ; courir empêche de tirer | « Oui, en courant » (#73) |
 | 2026-12-26 | Des grenades qui volent, rebondissent et explosent pour de vrai, d'après un modèle chinois de l'époque, achetées au panier | « Ajoute un système de grenade avec vraiment un système physique où ça la lance réellement » (#67) |
 | 2026-12-26 | La mort du joueur se voit par ses yeux : il tombe, puis vient l'écran de fin | « Ma propre mort » (#83) |
-| 2026-12-27 | Dès l'arrivée et jusqu'au premier coup, une phrase envoie le joueur au gong ; devant lui, une invite à part dit la touche (`src/jeu/histoire.ts`) | « Tu es le sonneur. Le gong t'attend sur la place. » |
+| 2026-12-28 | Aucun texte d'histoire à l'écran pendant le jeu ; restent les consignes. Avant le premier coup de gong, « Le gong t'attend sur la place », la consigne gardée de la phrase du 2026-12-27 | « Il y a un texte, ton ticket n'est pas payé. […] enlève-le. Enlève en fait tous les textes de lore qui s'affichent comme ça » |
 | 2026-12-27 | Le panier part dès que la commande est payée | « Le panier devrais partir dés qu'on fait une commande » |
 | 2026-12-27 | Dans le quartier, les balles du pistolet se comptent ; à chaque descente, le panier complète la réserve selon la vague qui vient, sans rien faire payer (calcul choisi par l'auteur : `ballesPourLaVague`) | « Enlève la munition infinie sur le pistolet et à la place, fais en sorte que le panier donne des munitions à tous les tours » |
 | 2026-12-27 | Fusil de chasse et grenades plus forts : un coup de près tue une brute ; la grenade porte plus loin, explose plus vite et blesse le joueur moitié moins (valeurs de l'auteur) | « il devrait pouvoir tuer les brutes d'un seul coup » ; « pareil pour les grenades, il faudrait plus de zone d'effet et qu'elle explose un peu plus vite » |
@@ -177,7 +177,6 @@ Tout est réversible. Une ligne sort quand il l'accepte (elle passe plus haut) o
 | Sujet | Décision | Pour la défaire |
 |---|---|---|
 | Ouverture | Elle ne passe qu'à la première partie de chaque visite ; on commence face au quartier, dos à l'eau | `src/jeu/main.ts`, `ouverture`, `VUE_DU_DEPART` |
-| Remarques | Sept phrases courtes, une seule fois par visite, disent l'histoire sans arrêter le jeu | `src/jeu/histoire.ts`, `REMARQUES` |
 | Image | Nombre de points limité ; image allégée mise seule si le jeu saccade | `src/jeu/affichage.ts`, `ajuster` ; `src/jeu/mesure.ts`, `creerVeille` |
 | Fin de vague | Les trois derniers ennemis courent plus vite : sinon on attendait le dernier trop longtemps | `src/partie/ennemis.ts`, `DERNIERS`, `HATE` |
 | Armes | Dégâts, cadence, réserve et recharge du pistolet et du fusil de chasse, choisis pour garder la puissance d'avant | `src/partie/arme.ts`, `ARMES` |
