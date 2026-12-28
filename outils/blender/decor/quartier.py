@@ -272,6 +272,8 @@ MEUBLES = {
         ('cuivres', 29.9, 38.0, O), ('triporteur', 18.6, 33.4, 62), ('racines-mur', 30.72, 36.7, O),
     ],
     'les logements': [
+        # les traces des soldats dans leurs trois postes (objets_poste.py) ; la corde, de part et d'autre de l'entrée
+        ('poste-sacs', 16.7, 58.76, N, 4.5), ('poste-lit', 9.75, 58.42, S, 4.5), ('poste-corde', 11.24, 45.02, S, 4.5), ('poste-corde', 13.76, 45.02, N, 4.5),
         ('palissade-abimee', 31, 51, 90),
         ('amas-a', 6.24, 47.0, E), ('cloison-lattes-b', 26.3, 43.3, 90), ('cloison-lattes-a', 8.3, 47.2, 0), ('etagere', 6.22, 56.0, E), ('jouets', 9.0, 44.8, 200), ('dechets-cuisine', 8.8, 56.8, 40), ('dechets-maison-a', 28.4, 44.8, 90), ('dechets-maison-b', 8.8, 50.8, 10),
         ('dechets-maison-a', 17.6, 45.0, 170), ('dechets-maison-b', 28.6, 56.2, 60),
@@ -316,6 +318,7 @@ MEUBLES = {
         ('cages', 45.6, 42.9, S, 4.5), ('valises', 69.6, 78.6, 200, 4.5), ('sacs-jute', 61.6, 79.6, N, 4.5),
     ],
     "l'entrepôt": [
+        ('poste-sacs', 73.2, 19.24, S, 4.5), ('poste-lit', 75.38, 22.6, E, 4.5), ('poste-corde', 68.24, 21.02, S, 4.5), ('poste-corde', 70.76, 21.02, N, 4.5),
         ('lampe-braise', 51.0, 19.24, S, 2.80), ('support-arrache', 75.76, 28.9, O, 2.80),
         ('amas-b', 46.2, 31.76, N), ('sacs-jute', 45.0, 20.8, E), ('sacs-jute', 45.0, 23.2, E), ('sacs-jute', 45.0, 25.6, E), ('sacs-jute', 47.4, 31.0, N), ('diable', 65.0, 19.22, S), ('palan', 70.3, 18.78, N), ('estagnons', 62.6, 31.3, N), ('estagnons', 48.6, 19.7, S),
         ('linge', 48.4, 24.6, 8, 4.5), ('chaises-bambou', 53.0, 21.0, 40, 4.5),
@@ -329,6 +332,7 @@ MEUBLES = {
         ('dechets-marche-a', 92.4, 31.4, 0), ('dechets-marche-b', 103.4, 32.6, 90), ('dechets-marche-a', 108.0, 37.2, 200),
     ],
     "l'auberge": [
+        ('poste-sacs', 102.0, 45.24, S, 4.5), ('poste-lit', 107.1, 45.62, N, 4.5), ('poste-corde', 93.1, 64.98, S, 4.5), ('poste-corde', 98.9, 64.98, N, 4.5),
         ('lampe-posee', 104.9, 45.5, S, 4.5),
         ('cloison', 89, 55, 90), ('amas-a', 109.76, 48.6, O),
         ('tableau-clefs', 93.4, 45.22, S), ('comptoir', 93.4, 47.0, S), ('malles', 104.4, 46.4, 14), ('malles', 90.2, 61.8, E), ('table-ronde', 106.0, 60.6, 20), ('table-ronde', 106.4, 50.2, 70), ('ampoule', 98.8, 50.4, 0), ('ampoule', 106.0, 60.6, 0), ('table-renversee', 93.2, 60.0, 200),

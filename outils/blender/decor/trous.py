@@ -25,18 +25,19 @@ def _mur_perce(nom, d, style, L, h, bord, dehors=None):
         b.mur(L, HAUT, E2, plein(dehors), u0=-L / 2, cu=0.125, cy=HAUT / n, gigue=0.04)
         b.place(0, 0, -E2, ton=0.36).mur(L, HAUT, E2, plein(bord), u0=-L / 2, cu=0.125, cy=HAUT / n, gigue=0.03, dos=dos)
     else:
-        b.mur(L, HAUT, MUR, plein(bord), u0=-L / 2, cu=0.125, cy=HAUT / n, gigue=0.03, dos=dos)
+        b.mur(L, HAUT, MUR, plein(bord), u0=-L / 2, cu=0.125, cy=HAUT / n, gigue=0.03, dos=dos, tranche=('enduit', 'ivoire'))
     if style != 'brique':                                    # l'enduit a lâché autour du trou : la brique se voit, c'est ce qui le signale de loin
         p = b.avec(mat='enduit', teinte='peinture', usure=0.55).place(0, 0, 0.03)
         p.mur(L, HAUT, 0.03, lambda u, y: 0 if y < (dehors or bord)(u) + 0.25 + 0.55 * onde(u * 1.6 + 5, 2, len(nom)) else 1, u0=-L / 2, cu=0.125, cy=HAUT / n, gigue=0.05,
               tranche=('enduit', 'ciment'), dos=dict(mat='brique', teinte='brut'))
     for s in (-1, 1):                                        # les flancs, en harpe : une brique sur deux a gardé sa moitié
-        f = b.place(s * L / 2, 0, -E2, ry=-90 * s)
+        # la chaux des joints, pâle : dans la pénombre, c'est elle qui dessine le passage
+        f = b.avec(mat='enduit', teinte='ivoire', usure=0.05, mousse=0.0, ton=0.95).place(s * L / 2, 0, -E2, ry=-90 * s)
         f.rect((-E2 - 0.05, 0, 0), (E2 + 0.05, 0, 0), (-E2 - 0.05, max(bord(s * L / 2), (dehors or bord)(s * L / 2)) + 0.12, 0), pas=0.5)
         for k in range(int((h - 0.62) / 0.075) + 1):
             if k % 2 == 0 and bruit(nom, 'h', s, k) > 0.3:
-                f.place(0, 0.62 + 0.075 * k, 0, ton=0.36 + 0.3 * bruit(nom, 'ht', s, k)).boite(-E2 + 0.02, E2 - 0.02, 0, 0.065, 0, 0.02 + 0.03 * bruit(nom, 'hl', s, k), 'fgdhb')
-    g = b.avec(mat='dalle', teinte='brut', usure=0.95, mousse=0.1, ton=0.62)                       # le seuil, poli par les genoux et les ballots
+                f.place(0, 0.62 + 0.075 * k, 0, ton=0.75 + 0.2 * bruit(nom, 'ht', s, k)).boite(-E2 + 0.02, E2 - 0.02, 0, 0.065, 0, 0.02 + 0.03 * bruit(nom, 'hl', s, k), 'fgdhb')
+    g = b.avec(mat='dalle', teinte='brut', usure=0.05, mousse=0.0, ton=1.0)                       # le seuil, poli par les genoux et les ballots
     g.place(0, 0, -E2).bloc(-L / 2, L / 2, -0.02, 0.022, -E2 - 0.03, E2 + 0.03, 0.012, 'frh')
     return o, b.place(0, 0, -E2)
 
@@ -51,10 +52,10 @@ def contrebande(nom, d, style):
             for k in range(3 if y < rangs - 1 else 2):
                 b.place(x0 + 0.26 * k + 0.02 * (y % 2), 0.064 * y, z0, ry=5 * (bruit(nom, 'p', s, y, k) - 0.5), ton=0.34 + 0.3 * bruit(nom, 'pt', s, y, k)).boite(-0.12, 0.12, 0, 0.06, -0.055, 0.055, 'frgdh')
                 b.place(x0 + 0.26 * k, 0.064 * y, z0 + s * 0.125, ry=5 * (bruit(nom, 'q', s, y, k) - 0.5), ton=0.34 + 0.3 * bruit(nom, 'qt', s, y, k)).boite(-0.12, 0.12, 0, 0.06, -0.055, 0.055, 'frgdh')
-    p = b.avec(mat='bois', teinte='brun', usure=0.55, ton=0.42)                                    # les planches clouées en panneau, contre le mur
+    p = b.avec(mat='bois', teinte='brun', usure=0.15, mousse=0.0, ton=0.75)                        # les planches clouées en panneau, contre le mur
     q = p.place(-0.98, 0.012, E2 + 0.26, rx=-9, rz=-3)
     for k in range(3):
-        q.avec(ton=0.36 + 0.08 * k).boite(-0.38 + 0.255 * k, -0.135 + 0.255 * k, 0.03 * (k == 1), 1.12 - 0.05 * k, -0.011, 0.011, 'frgdh', long='y')
+        q.avec(ton=0.70 + 0.08 * k).boite(-0.38 + 0.255 * k, -0.135 + 0.255 * k, 0.03 * (k == 1), 1.12 - 0.05 * k, -0.011, 0.011, 'frgdh', long='y')
     for y in (0.24, 0.84):
         q.boite(-0.36, 0.36, y, y + 0.08, -0.033, -0.011, 'frgdhb')
     v = b.avec(mat='vannerie', teinte='pourri', usure=0.6, mousse=0.2, ton=0.45).place(0.98, 0, -E2 - 0.62, rx=6)      # la corbeille, de l'autre côté
