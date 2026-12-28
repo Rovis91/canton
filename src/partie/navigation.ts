@@ -411,8 +411,8 @@ function sauter(ici: Point, { de, vers, par }: Lien, vitesse: number) {
   return { ou, duree }
 }
 /** Une montée : au pied, contre le mur, tout droit jusqu'au passage, de l'autre côté, puis en bas. */
-function grimper(ici: Point, { de, vers, par, contre: [monte, descend] = [de, vers] }: Lien, vitesse: number) {
-  const points = [ici, de, { ...monte, y: de.y }, { ...monte, y: Math.max(par, de.y) }, { ...descend, y: Math.max(par, vers.y) }, { ...descend, y: vers.y }, vers]
+function grimper(ici: Point, { de, vers, par, contre = [de, vers] }: Lien, vitesse: number) {
+  const points = [ici, de, { ...contre[0]!, y: de.y }, ...contre.map((p) => ({ ...p, y: Math.max(par, de.y, vers.y) })), { ...contre.at(-1)!, y: vers.y }, vers]
   const temps = points.slice(1).map((p, i) => Math.hypot(p.x - points[i]!.x, p.y - points[i]!.y, p.z - points[i]!.z) / (i === 0 ? vitesse : VITESSE_GRIMPE))
   const ou = (t: number): Point => {
     for (const [i, d] of temps.entries()) {
@@ -597,7 +597,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
         if (agent.state() !== Detour.DT_CROWDAGENT_STATE_OFFMESH) return
         // Lequel : celui dont un bout est au coin où le groupe l'a engagé.
         const coins = [0, 1, 2, 3].filter((i) => agent.raw.get_cornerFlags(i) & Detour.DT_STRAIGHTPATH_OFFMESH_CONNECTION).map((i) => ({ x: agent.raw.get_cornerVerts(3 * i), y: agent.raw.get_cornerVerts(3 * i + 1), z: agent.raw.get_cornerVerts(3 * i + 2) }))
-        const bouts = partage.liens.flatMap((l) => (l.sorte === 'saut' ? [{ ...l }] : ALLURES[allure].detour.includeFlags & DRAPEAUX[l.sorte] ? [{ ...l }, { ...l, de: l.vers, vers: l.de, ...(l.contre && { contre: [l.contre[1], l.contre[0]] satisfies Lien['contre'] }) }] : []))
+        const bouts = partage.liens.flatMap((l) => (l.sorte === 'saut' ? [{ ...l }] : ALLURES[allure].detour.includeFlags & DRAPEAUX[l.sorte] ? [{ ...l }, { ...l, de: l.vers, vers: l.de, ...(l.contre && { contre: l.contre.toReversed() }) }] : []))
         const ecart = ({ de }: Lien) => Math.hypot(de.x - la.x, de.y - la.y, de.z - la.z) + 10 * Math.min(...coins.map((c) => Math.hypot(de.x - c.x, de.z - c.z)))
         const lien = bouts.reduce((a, b) => (ecart(b) < ecart(a) ? b : a))
         passage = { sorte: lien.sorte, t: 0, ...(lien.sorte === 'trou' ? glisser(ici, lien, reglages.maxSpeed * (hauteur > BAS ? BAISSE : 1)) : (lien.sorte === 'saut' ? sauter : grimper)(ici, lien, reglages.maxSpeed)) }

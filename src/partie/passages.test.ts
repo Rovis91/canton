@@ -158,12 +158,11 @@ test('sur un mur, l’axe de l’échafaudeur est à 42 cm de la face ; sa tête
   const navigation = await creerNavigation(XIGUAN)
   const murs = [...XIGUAN.paves, ...Object.values(XIGUAN.emplacements!)].filter((v) => !('pente' in v && v.pente) && !('penteNord' in v && v.penteNord))
   const ecarts = navigation.liens().filter((l) => l.sorte === 'grimpe').flatMap(({ de, vers, par, contre }) =>
-    ([[contre![0], de.y], [contre![1], vers.y]] as const).filter(([, pied]) => par - pied > 1).map(([p, pied]) =>
+    ([[contre![0]!, de.y], [contre!.at(-1)!, vers.y]] as const).filter(([, pied]) => par - pied > 1).map(([p, pied]) =>
       Math.min(...murs.filter(({ centre: [, y], taille: [, h] }) => y + h / 2 > pied + 0.36 && y - h / 2 < par).map((v) => distanceAuVolume(p, v))))).sort((a, b) => a - b)
   expect(ecarts.length).toBeGreaterThan(40)
   expect(ecarts[0]).toBeGreaterThan(0.35)
-  // Neuf sur dix : ailleurs, un rebord ou un montant de fenêtre le tient un peu plus loin.
-  expect(ecarts[Math.floor(ecarts.length * 0.9)]).toBeLessThan(0.46)
+  expect(ecarts[Math.floor(ecarts.length * 0.95)]).toBeLessThan(0.46)
 
   const { ennemis } = await auMur(navigation, 100, 2)
   const [lui] = ennemis.etat()
@@ -282,5 +281,32 @@ test('monté à la terrasse de l’auberge, l’échafaudeur va droit au joueur,
   const { x, z } = agent.position()
   expect(Math.hypot(x - joueur.x, z - joueur.z)).toBeLessThan(1)
   expect(passages).toBe(1)
+  navigation.liberer()
+})
+
+test('l’échafaudeur enjambe les garde-corps et les appuis, il ne passe jamais au travers', async () => {
+  const decor = garnir(XIGUAN)
+  const navigation = await creerNavigation(decor)
+  const { rayon, vitesse, hauteur } = TYPES.echafaudeur
+  const murs = decor.paves.filter((p) => p.type !== 'sol' && !p.pente && !p.penteNord)
+  let pris = 0
+  for (const { de, vers } of navigation.liens().filter((l) => l.sorte === 'grimpe'))
+    for (const [a, b] of [[de, vers], [vers, de]] as const) {
+      const agent = navigation.ajouter(a.x, a.y, a.z, rayon, vitesse, hauteur, 'grimpe')
+      let grimpe = false
+      for (let n = 0; n < 7 * 60; n++) {
+        agent.viser(b.x, b.y, b.z)
+        navigation.avancer()
+        const p = agent.position()
+        if (agent.passage() === 'grimpe') {
+          grimpe = true
+          const dedans = murs.find((m) => m.centre[1] + m.taille[1] / 2 >= p.y + 0.3 && m.centre[1] - m.taille[1] / 2 <= p.y + 1 && distanceAuVolume(p, m) < 0.02)
+          expect(dedans, JSON.stringify({ a, b, p })).toBeUndefined()
+        } else if (Math.hypot(p.x - b.x, p.y - b.y, p.z - b.z) < 0.8) break
+      }
+      pris += +grimpe
+      agent.retirer()
+    }
+  expect(pris).toBeGreaterThan(250)
   navigation.liberer()
 })

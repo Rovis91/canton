@@ -9,8 +9,8 @@ export interface Lien {
   de: Point
   vers: Point
   par: number
-  /** Pour grimper : où il s'élève, puis où il redescend, tout contre ce qu'il escalade. */
-  contre?: [Sol, Sol]
+  /** Pour grimper : où il s'élève, où il se décale là-haut s'il le faut, puis où il redescend, tout contre ce qu'il escalade. */
+  contre?: Sol[]
 }
 type Sol = Pick<Point, 'x' | 'z'>
 /** Un endroit d'où partir, et la direction (unitaire, au sol) où regarder : un bord du sol des ennemis, ou un côté d'une pièce posée. */
@@ -139,7 +139,7 @@ function passer(sorte: 'saut' | 'grimpe', { x, y, z, dx, dz, ecart: premier }: B
       }
       return la
     }
-    return { par, vers: { ...bout, y: sol }, contre: [bout === enFace ? approcher({ x, z }, 1, y) : enFace, approcher(bout, -1, sol)] }
+    return { par, vers: { ...bout, y: sol }, contre: [approcher({ x, z }, 1, y), ...(bout === enFace ? [] : [enFace]), approcher(bout, -1, sol)] }
   }
   return null
 }

@@ -36,7 +36,7 @@ const BOUGE = 3
 const INSTALLE = enPas(4)
 /** À moins de cela du joueur, en marchant, un ennemi ne fait plus de détour. */
 export const TOUT_PRES = PORTE.avant + 4
-/** Combien d'accès un ennemi choisit dans sa vie : après, il va au plus court. */
+/** Combien d'accès un ennemi choisit : après, il va au plus court. Un grimpeur recompte quand le joueur s'installe ailleurs (`INSTALLE`). */
 export const DETOURS_AU_PLUS = 2
 /** Ce qu'il accepte de marcher, en parts du plus court : un grimpeur va loin chercher un mur, là où l'on ne monte pas à pied, et plus loin encore le dos du joueur. */
 const DETOUR = { marche: 1.6, grimpe: 2, dos: 3 }
