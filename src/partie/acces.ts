@@ -22,7 +22,9 @@ const PORTE = { avant: 18, ecart: 6 }
 const BOUGE = 3
 /** À moins de cela du joueur, en marchant, un ennemi ne fait plus de détour. */
 export const TOUT_PRES = PORTE.avant + 4
-/** Ce qu'il accepte de marcher, en parts du plus court : un grimpeur va loin chercher un mur dans le dos du joueur. */
+/** Combien d'accès un ennemi choisit dans sa vie : après, il va au plus court. */
+export const DETOURS_AU_PLUS = 2
+/** Ce qu'il accepte de marcher, en parts du plus court : un grimpeur va loin chercher un mur, là où l'on ne monte pas à pied. */
 const DETOUR = { marche: 1.6, grimpe: 2 }
 
 const loin = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)

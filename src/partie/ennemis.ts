@@ -2,7 +2,7 @@
 // signal, coup sur le joueur ou sur une barricade, points de vie et mort, replacement, et la règle qui leur fait barrer le
 // passage du joueur. Qui apparaît, quand et par quelles entrées, et ce qu'un coup retire : c'est la partie qui le décide ; ici, la
 // règle qui écarte une entrée que le joueur voit.
-import { TOUT_PRES, creerAcces, type Acces } from './acces.ts'
+import { DETOURS_AU_PLUS, TOUT_PRES, creerAcces, type Acces } from './acces.ts'
 import { BOSS, PLAQUES, plaqueSoufflee, plaqueTouchee, type Plaque } from './boss.ts'
 import { devant } from './corpsACorps.ts'
 import { auPlusPres as pointDuVolume, distanceAuVolume, type Entree, type Volume } from './decor.ts'
@@ -342,6 +342,8 @@ interface Ennemi {
   /** L'accès par où il vient, compté pour partager les autres ; `via` : où il va d'abord, null quand il y est passé. */
   acces: Acces | null
   via: Point | null
+  /** Combien de fois il a déjà choisi un accès. */
+  detours: number
   /** Un pêcheur : les pas qu'il reste à son balancement, puis à la reprise de son filet ; et s'il tient sa place, d'où il peut lancer. */
   balance: number
   reprise: number
@@ -499,11 +501,14 @@ export function creerEnnemis(
     choisirSaCible(p, joueur, debout)
     const [ici, la, { allure }] = [point(p.corps), auPlusPres ?? point(joueur), TYPES[p.type]]
     const direct = navigation.chemin(ici, la, false, allure)
+    if (p.cible || !seRepartit(p)) p.acces = null // il va au plus court : il ne compte pour aucun accès
     if (p.cible || !seRepartit(p) || direct === null || direct < TOUT_PRES) return void (p.via = null)
     if (p.acces && acces.encore(allure, p.acces)) return
-    const choix = acces.choisir(allure, ici, la, direct, horde.flatMap((q) => (q !== p && q.acces ? [q.acces] : [])))
+    // Le joueur qui court change d'accès sans cesse : sans fin, le suivre de détour en détour le mettrait à l'abri.
+    const choix = p.detours >= DETOURS_AU_PLUS ? null : acces.choisir(allure, ici, la, direct, horde.flatMap((q) => (q !== p && q.acces ? [q.acces] : [])))
     p.acces = choix?.acces ?? null
     p.via = choix?.via ?? null
+    if (choix) p.detours++
   }
   function choisirSaCible(p: Ennemi, joueur: Corps, debout: Map<string, Barricade>) {
     if (p.bute && Math.hypot(joueur.x - p.bute.x, joueur.z - p.bute.z) < BOUGE && p.cible && debout.has(p.cible.barricade) && autour(p.cible.barricade, joueur)) return
@@ -665,7 +670,7 @@ export function creerEnnemis(
     ajouter(type: TypeEnnemi, ou: Omit<Depart, 'type'>, vie: number) {
       const { rayon, vitesse, hauteur, allure } = TYPES[type]
       const agent = navigation.ajouter(ou.x, ou.pieds ?? 0, ou.z, rayon, vitesse, hauteur, allure)
-      const p: Ennemi = { id: apparus++, type, agent, corps: { x: 0, z: 0, pieds: 0 }, vie, cap: 0, signal: 0, signalSur: null, allonge: false, repos: 0, marque: 0, repere: { x: 0, z: 0 }, pasSurPlace: 0, cible: null, bute: null, acces: null, via: null, balance: 0, reprise: 0, enPlace: false, ...(type === 'boss' && { plomb: new Map(PLAQUES.map((plaque) => [plaque, BOSS.plaque])) }), decision: 0, but: null }
+      const p: Ennemi = { id: apparus++, type, agent, corps: { x: 0, z: 0, pieds: 0 }, vie, cap: 0, signal: 0, signalSur: null, allonge: false, repos: 0, marque: 0, repere: { x: 0, z: 0 }, pasSurPlace: 0, cible: null, bute: null, acces: null, via: null, detours: 0, balance: 0, reprise: 0, enPlace: false, ...(type === 'boss' && { plomb: new Map(PLAQUES.map((plaque) => [plaque, BOSS.plaque])) }), decision: 0, but: null }
       lire(p)
       p.repere = { x: p.corps.x, z: p.corps.z }
       horde.push(p)
@@ -775,12 +780,13 @@ export function creerEnnemis(
           p.agent.retenir()
           lire(p)
         }
-        // Sinon, en l'air, sur un mur ou dans un trou : ni signal ni coup, et rien à décider avant d'être au sol. Son coup commencé au bord est perdu.
+        // Sinon, en l'air, sur un mur ou dans un trou : ni signal ni coup, et rien à décider avant d'être au sol. Son coup commencé au bord est perdu,
+        // et son détour finit là : le reprendre d'en haut pouvait lui faire refaire le même passage sans fin.
         if (p.agent.passage() && !barre) {
           const [dx, dz] = [p.corps.x - avant.x, p.corps.z - avant.z]
           if (Math.hypot(dx, dz) > 0.2 * PAS) p.cap = Math.atan2(dx, dz)
           if (p.marque > 0) p.marque--
-          Object.assign(p, { signal: 0, balance: 0, enPlace: false, attaque: undefined, decision: 0, repere: { x: p.corps.x, z: p.corps.z }, pasSurPlace: 0 })
+          Object.assign(p, { signal: 0, balance: 0, enPlace: false, attaque: undefined, decision: 0, via: null, repere: { x: p.corps.x, z: p.corps.z }, pasSurPlace: 0 })
           continue
         }
         // Le groupe de navigation ne connaît pas le joueur : pressé par les autres, un ennemi glisserait dans son corps. Comme le joueur est
@@ -895,7 +901,7 @@ export function creerEnnemis(
         p.agent.placer(ou.x, ou.pieds, ou.z)
         lire(p)
         p.repere = { x: p.corps.x, z: p.corps.z }
-        p.decision = 0
+        Object.assign(p, { decision: 0, acces: null, via: null })
         replacements++
       }
       return { coups, frappes, lancers, replacements }

@@ -40,3 +40,20 @@ test('les échafaudeurs montent par derrière et entrent par la brèche du mur n
   const brutes = await entrer(Array<TypeEnnemi>(4).fill('brute'))
   expect(brutes.breche).toBe(0)
 })
+
+test('le joueur sur la place : aucun ne refait sans fin le même passage', async () => {
+  const types: TypeEnnemi[] = Array.from({ length: 12 }, (_, i) => (i % 3 === 2 ? 'goule' : 'echafaudeur'))
+  for (const depart of [{ x: 55, z: 80 }, { x: 52, z: 82 }]) {
+    const partie = await creerPartie({ decor: XIGUAN, difficulte: sansDegat(DIFFICULTES.B), depart, ennemis: types.map((type, i) => ({ type, ...XIGUAN.entrees![i % XIGUAN.entrees!.length]! })) })
+    const passages = new Map<number, number>()
+    let avant = new Set<number>()
+    for (let n = 0; n < 45 * 60; n++) {
+      partie.avancer(COMMANDES_NEUTRES)
+      const dedans = new Set(partie.etat.ennemis.filter((e) => e.passage).map((e) => e.id))
+      for (const id of dedans) if (!avant.has(id)) passages.set(id, (passages.get(id) ?? 0) + 1)
+      avant = dedans
+    }
+    partie.liberer()
+    expect(Math.max(0, ...passages.values())).toBeLessThan(6)
+  }
+})
