@@ -14,8 +14,8 @@ Le porteur a joué sur `main` le soir du 2026-12-27 ; ses neuf retours y sont (`
 | Échafaudeur | #87 | le porteur | le voir et l'écouter en jouant |
 | Pêcheur au filet | #88 | le porteur | le voir et l'écouter en jouant |
 | Boss | #89 | le porteur | le voir et l'écouter en jouant |
-| Cocktail molotov | #98 | `canton-objets-3d` | la règle, le feu et ses bruits y sont ; reste à brancher la bouteille, dessin de secours d'ici là |
-| Grappin du boss | #99 | `canton-effets` | la règle marche avec une chaîne de secours ; restent le geste, la chaîne et les bruits |
+| Cocktail molotov | #98 | le porteur | le voir et l'écouter en jouant |
+| Grappin du boss | #99 | le porteur | le voir et l'écouter en jouant |
 | Chemins des ennemis | #96 | le porteur | dire si ceux qui font le tour arrivent assez vite quand il court en rond sur la place |
 | Petits trous | #91 | `canton-e4-carte` pour les règles ; `canton-objets-3d` pour leur décor | règles, décor et lumière faits ; la sprinteuse y passe à quatre pattes |
 | Difficulté des vagues refaites | #78 | — | la partie du porteur juge ; aucune série de robots sans sa demande |

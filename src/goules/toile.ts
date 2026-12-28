@@ -106,6 +106,60 @@ export function creerCorde(etoffe: Etoffe, creux: [number, number], gros = 0.012
   }
 }
 
+/** Un maillon de la chaîne du boss : d'un maillon au suivant, sa demi-largeur, son fil (m). Au-delà de tant de maillons, ils s'allongent. */
+const [CHAINON, LARGE, FIL, MAILLONS] = [0.24, 0.065, 0.022, 80]
+/** Un maillon va d'un bout à l'autre par ses deux côtés : la part de sa longueur, et de quel côté. */
+const TOUR_DU_MAILLON = [[0, 0], [0.25, 1], [0.75, 1], [1, 0], [0.75, -1], [0.25, -1]] as const
+/** Le crochet : sa hampe, puis chacune de ses quatre pattes, le long de la chaîne et en travers (m). */
+const [HAMPE, PATTE] = [0.38, [[0.06, 0.11], [-0.03, 0.2], [-0.16, 0.22]] as const]
+
+/** La chaîne du boss et son crochet à quatre pattes. */
+export function creerChaine(etoffe: Etoffe, creux: [number, number]) {
+  const crochet = 6 * MAILLONS
+  const place = new Float32Array(3 * (crochet + 2 + 4 * PATTE.length))
+  const { geometrie, poser } = corder([
+    ...Array.from({ length: crochet }, (_, i) => ({ a: i, b: i % 6 === 5 ? i - 5 : i + 1, gros: FIL, etoffe })),
+    { a: crochet, b: crochet + 1, gros: 2 * FIL, etoffe },
+    ...Array.from({ length: 4 * PATTE.length }, (_, i) => ({ a: i % PATTE.length ? crochet + 1 + i : crochet + 1, b: crochet + 2 + i, gros: 1.6 * FIL, etoffe })),
+  ], [], etoffe, creux)
+  const [sens, travers, dresse] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]
+  return {
+    geometrie,
+    /** Le maillage se pose en `de`, la main ; le crochet est en `a`. Elle pend de `mou` mètres en son milieu. Les maillons se comptent depuis le crochet : ils sortent de la main. */
+    tendre(de: THREE.Vector3, a: THREE.Vector3, mou: number) {
+      const long = Math.max(sens.subVectors(a, de).length(), 1e-3)
+      sens.divideScalar(long)
+      travers.set(-sens.z, 0, sens.x)
+      if (travers.lengthSq() < 1e-6) travers.set(1, 0, 0)
+      travers.normalize()
+      dresse.crossVectors(sens, travers)
+      const poserEn = (i: number, le: number, t: number, d: number) => {
+        const part = Math.min(Math.max(le / long, 0), 1) // les pattes d'un crochet presque rentré passent derrière la main
+        for (const [axe, nom] of (['x', 'y', 'z'] as const).entries()) place[3 * i + axe] = sens[nom] * le + travers[nom] * t + dresse[nom] * d
+        place[3 * i + 1]! -= 4 * mou * part * (1 - part)
+      }
+      const bout = Math.max(long - HAMPE, 0)
+      const pas = Math.max(CHAINON, bout / MAILLONS)
+      for (let k = 0; k < MAILLONS; k++) {
+        const fin = bout - k * pas + FIL
+        TOUR_DU_MAILLON.forEach(([part, cote], j) => {
+          const le = fin - (1 - part) * (pas + 2 * FIL)
+          // Pas encore sorti de la main : replié dedans.
+          const large = le > 0 ? cote * LARGE : 0
+          poserEn(6 * k + j, Math.max(le, 0), k % 2 ? large : 0, k % 2 ? 0 : large)
+        })
+      }
+      poserEn(crochet, bout, 0, 0)
+      poserEn(crochet + 1, long, 0, 0)
+      for (let p = 0; p < 4; p++) {
+        const [t, d] = [[1, 0], [0, 1], [-1, 0], [0, -1]][p] as [number, number]
+        PATTE.forEach(([le, large], j) => poserEn(crochet + 2 + p * PATTE.length + j, long + le, t * large, d * large))
+      }
+      poser(place)
+    },
+  }
+}
+
 /** Ce sur quoi il bute, préparé une fois. */
 export interface Boite { centre: THREE.Vector3; demi: THREE.Vector3; tour: THREE.Quaternion; inverse: THREE.Quaternion }
 export const enBoite = ({ centre, taille, pente = 0, penteNord = 0, lacet = 0 }: Pick<Pave, 'centre' | 'taille' | 'pente' | 'penteNord'> & Partial<Pick<Volume, 'lacet'>>): Boite => {
