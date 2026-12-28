@@ -28,6 +28,10 @@ export const SORTE_DU_KIT = { kit: 'barricade', kitMur: 'mur', kitTourelle: 'tou
 export type ArticleAPrix = Exclude<Article, keyof typeof SORTE_DU_KIT>
 /** Chaque tourelle coûte plus cher que celle d'avant : de cette part du prix de la première. */
 const HAUSSE_DES_TOURELLES = 0.5
+/** Le calme avant cette vague est le premier où elle se commande : d'ici là, l'argent va aux armes et aux atouts (porteur, 2026-12-28). */
+export const TOURELLE_DES_LA_VAGUE = 10
+/** @param vague La dernière vague lancée. */
+export const tourelleEnVente = (vague: number) => vague + 1 >= TOURELLE_DES_LA_VAGUE
 /** Les tourelles déjà payées dans la partie : détruites, elles comptent encore. */
 export const tourellesPayees = (journal: Journal) => journal.vagues.flatMap((v) => v.achats).filter((a) => a.article === 'kitTourelle').length
 /** Ce que coûte un kit au panier, rabais de « Bricoleur » compris. `avant` : les tourelles déjà payées ou inscrites. */
