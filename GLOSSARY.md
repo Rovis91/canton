@@ -144,6 +144,9 @@ _Éviter_ : robot, sentinelle
 **Mine** : la construction posée au sol qui saute, après un signal, sous le premier ennemi qui marche dessus. Le joueur ne la déclenche pas, mais elle peut le blesser.
 _Éviter_ : piège, bombe (celles du port)
 
+**Barbelés** : la construction qui ralentit les ennemis sans les arrêter. Ceux du quai sont du décor.
+_Éviter_ : barrière, clôture
+
 **Pose libre** : poser un kit où l'on veut, sur un sol plat, à tout moment. Elle remplace l'**emplacement**, l'endroit prévu par la carte, que seule l'arène garde.
 _Éviter_ : craft
 
@@ -183,7 +186,13 @@ _Éviter_ : sprinter, coureuse
 
 **Boss** : l'ennemi unique de la dernière vague, le soldat aux braises.
 
+**Grappin** : le crochet que le boss lance au joueur pour le ramener peu à peu à lui ; assez de dégâts au boss font lâcher prise.
+_Éviter_ : crochet, filet (celui du pêcheur)
+
 **Plaque** : l'une des six pièces de plomb du boss ; entière, elle arrête tout ce qui la touche.
+
+**Cocktail molotov** : la bouteille que le joueur lance et qui laisse au sol une zone de feu.
+_Éviter_ : grenade, bombe incendiaire
 
 **Caisse scellée** : une caisse de l'armée, à l'étage, qu'on ouvre une fois pour son contenu.
 
