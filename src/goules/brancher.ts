@@ -719,8 +719,10 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
       // Entre ses deux derniers pas, comme ce qui l'entoure.
       crochet.set(...la.bout)
       if (la.etape === 'vol') {
-        vecteur.subVectors(crochet, main)
-        crochet.sub(vecteur.clampLength(0, (1 - part) * GRAPPIN.vitesse * PAS))
+        vecteur.set(...la.de).sub(crochet)
+        crochet.addScaledVector(vecteur, Math.min(1, ((1 - part) * GRAPPIN.vitesse * PAS) / (vecteur.length() || 1)))
+        // La partie le lance du milieu du corps, derrière la main : il n'en sort qu'une fois qu'il l'a dépassée.
+        if (vecteur.dot(main) <= vecteur.dot(crochet)) crochet.copy(main)
         mou = 0.25
       } else crochet.add(vecteur.set(avant.joueur.x - etat.joueur.x, avant.joueur.pieds - etat.joueur.pieds, avant.joueur.z - etat.joueur.z).multiplyScalar(1 - part))
       revient = REVIENT
