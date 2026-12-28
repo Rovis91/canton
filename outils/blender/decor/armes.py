@@ -1,4 +1,4 @@
-# Les trois armes du jeu, tenues à 40 cm de l'œil : silhouettes extérieures et pièces visibles qui bougent, d'après des photos.
+# Les armes du jeu, tenues à 40 cm de l'œil : silhouettes extérieures et pièces visibles qui bougent, d'après des photos.
 #
 # Repère propre aux armes, en mètres : le canon pointe vers -z, y en haut, x à droite, origine au centre de la prise en main.
 # Tout est dessiné à sa place dans l'arme au repos ; `piece` ramène ensuite chaque pièce autour de son pivot (`place` dans ARMES).
@@ -454,6 +454,77 @@ def assaut_balle(r):
     balle(r.place(0.0062, 0.0640, -0.1300), MOYENNE, 0)
 
 
+# --- Sulfateuse : un fusil-mitrailleur à plateau, 1,07 m. Le genre est d'époque (docs/EPOQUE.md, « Les armes ») ; la forme est à nous : canon à ailettes, bois du poste ---
+AXE_S, PLATEAU = 0.052, -0.165                              # hauteur du canon ; profondeur du centre du plateau
+CROSSE_S = [((0.040, 0.0180), (0.040, 0.0760), 0.0180), ((0.062, 0.0110), (0.062, 0.0715), 0.0192), ((0.110, -0.0130), (0.110, 0.0660), 0.0212), ((0.180, -0.0460), (0.180, 0.0635), 0.0222), ((0.2460, -0.0680), (0.2520, 0.0615), 0.0215)]
+FUT_S = [((-0.4600, 0.0040), (-0.4600, 0.0330), 0.0190), ((-0.4550, 0.0000), (-0.4550, 0.0360), 0.0215), ((-0.3800, -0.0030), (-0.3800, 0.0360), 0.0230), ((-0.3050, 0.0000), (-0.3050, 0.0360), 0.0225), ((-0.3000, 0.0030), (-0.3000, 0.0340), 0.0205)]
+
+
+def sulfateuse_corps(r):
+    m, nu, b = r.avec(**BLEUI), r.avec(**NU), r.avec(**NOYER)
+    boitier = [(-0.3000, 0.0120), (0.0300, 0.0120), (0.0450, 0.0240), (0.0450, 0.0720), (0.0320, 0.0840), (-0.3000, 0.0840)]
+    plaque(m, boitier, -0.0220, 0.0220, 0.0018, ([(-0.2850, 0.0240), (-0.2300, 0.0240), (-0.2300, 0.0700), (-0.2850, 0.0700)], 0.0022))
+    noir(r, 0.0205, 0.0223, 0.0470, 0.0570, -0.2050, -0.0850, 'd')                          # la fente du levier d'armement
+    m.place(0, 0, PLATEAU).tour([(0.0400, 0.0830), (0.0400, 0.0890), (0.0360, 0.0915)], 24)  # le pivot où se pose le plateau
+    # une tôle rivée par-dessus un trou, sur le flanc gauche
+    plaque(r.avec(mat='acier', teinte='charbon', ton=0.45), [(-0.1500, 0.0260), (-0.0600, 0.0280), (-0.0620, 0.0640), (-0.1480, 0.0660)], -0.0236, -0.0215, 0.0006)
+    for z, y in ((-0.1430, 0.0320), (-0.0680, 0.0330), (-0.0690, 0.0580), (-0.1420, 0.0590)):
+        nu.place(-0.0236, y, z, rz=90).tour([(0.0034, 0), (0.0030, 0.0012), (0, 0.0015)], 8)
+    for z, y in ((-0.0500, 0.0300), (0.0180, 0.0480)):
+        nu.place(0.0219, y, z, rz=-90).tour([(0.0036, 0), (0.0032, 0.0010), (0, 0.0012)], 8)
+    # le canon, ses anneaux de refroidissement, son cache-flamme en entonnoir
+    rond(m, AXE_S, -0.3000, [(0.0190, 0), (0.0190, 0.0180), (0.0150, 0.0200), (0.0142, 0.2850), (0.0115, 0.3000), (0.0112, 0.4600)], 16)
+    for k in range(13):
+        rond(nu if k % 4 == 1 else m, AXE_S, -0.3260 - 0.0195 * k, [(0.0145, 0), (0.0255, 0.0006), (0.0262, 0.0016), (0.0262, 0.0038), (0.0255, 0.0048), (0.0145, 0.0054)], 16)
+    rond(m, AXE_S, -0.7400, [(0.0112, 0), (0.0150, 0.0010), (0.0150, 0.0120), (0.0128, 0.0140), (0.0215, 0.0700)], 16)
+    bouche(r, AXE_S, -0.8115, 0.0215, 0.0185, 0.0400)
+    # la mire et la hausse, assez hautes pour voir par-dessus le plateau
+    rond(m, AXE_S, -0.6050, [(0.0112, 0), (0.0185, 0.0005), (0.0185, 0.0280), (0.0112, 0.0285)], 16)
+    plaque(m, [(-0.6310, 0.0660), (-0.6080, 0.0660), (-0.6140, 0.1460), (-0.6240, 0.1460)], -0.0042, 0.0042, 0.0008)
+    m.tube([(0, 0.1450, -0.6190), (0, 0.1580, -0.6190)], 0.0013, 6, bouts=True)
+    plaque(m, [(-0.0140, 0.0830), (0.0260, 0.0830), (0.0160, 0.1470), (0.0040, 0.1470)], -0.0060, 0.0060, 0.0010)
+    for s in (1, -1):
+        x = sorted((s * 0.0018, s * 0.0085))
+        m.boite(x[0], x[1], 0.1440, 0.1590, 0.0060, 0.0110, 'frgdhb')
+    # les bois : la crosse ficelée, la poignée, la prise sous le canon
+    B = demi_rond(5, 0.6)
+    peau(b, B, CROSSE_S)
+    ligature(r, B, CROSSE_S, 1.10, 1.75, 5, 0.0015, mat='ecorce', teinte='corde', ton=0.35)
+    fente(r, B, CROSSE_S, 3, 0.2, 3.2)
+    A, H, h = CROSSE_S[-1]
+    peau(m, B, [(A, H, h + 0.0004), ((0.2510, -0.0690), (0.2570, 0.0620), h), ((0.2530, -0.0665), (0.2585, 0.0595), h - 0.0020)], nues=(1,))
+    peau(b, demi_rond(5, 0.75), POIGNEE_A)
+    peau(b.avec(ton=0.42), B, FUT_S)
+    ligature(r, B, FUT_S, 1.70, 1.95, 3, 0.0014, mat='ecorce', teinte='corde', ton=0.35)
+    bande(m, [(-0.0990, 0.0130), (-0.0960, -0.0060), (-0.0900, -0.0100), (-0.0360, -0.0100), (-0.0290, -0.0060), (-0.0270, 0.0130)], -0.0065, 0.0065, 0.0028)
+
+
+def sulfateuse_culasse(r):
+    m = r.avec(**dict(NU, ton=0.5))
+    m.tube([(0.0200, 0.0520, -0.1950), (0.0330, 0.0520, -0.1950), (0.0480, 0.0510, -0.1930), (0.0530, 0.0505, -0.1920), (0.0610, 0.0500, -0.1910), (0.0660, 0.0498, -0.1905)], [0.0045, 0.0042, 0.0046, 0.0078, 0.0080, 0.0040], 12, bouts=True)
+    m.boite(0.0215, 0.0236, 0.0475, 0.0565, -0.2040, -0.1860, 'frdhb')
+
+
+sulfateuse_detente = assaut_detente
+
+
+def sulfateuse_chargeur(r):
+    """Le plateau : deux tôles embouties serties l'une sur l'autre, dix nervures, un moyeu, une boucle de chanvre pour l'enlever."""
+    m, nu = r.avec(**dict(BLEUI, ton=0.60)).place(0, 0, PLATEAU), r.avec(**NU).place(0, 0, PLATEAU)
+    cercle = lambda ray, y, n=32: [(ray * math.sin(2 * math.pi * k / n), y, ray * math.cos(2 * math.pi * k / n)) for k in range(n)]
+    m.poly(cercle(0.0980, 0.0920)[::-1])
+    m.tour([(0.0980, 0.0920), (0.1030, 0.0940), (0.1045, 0.0980), (0.1045, 0.1080)], 32)
+    nu.tour([(0.1045, 0.1080), (0.1072, 0.1090), (0.1072, 0.1125), (0.1045, 0.1135)], 32)   # le sertissage, poli par les mains
+    m.tour([(0.1045, 0.1135), (0.1045, 0.1240), (0.1015, 0.1300), (0.0960, 0.1325), (0.0880, 0.1330), (0.0840, 0.1295)], 32)
+    m.poly(cercle(0.0840, 0.1295))
+    for k in range(10):
+        m.place(ry=36 * k + 12).bloc(-0.0032, 0.0032, 0.1280, 0.1325, 0.0300, 0.0790, 0.0012, 'frgdh')
+    nu.tour([(0.0230, 0.1290), (0.0230, 0.1350), (0.0205, 0.1370)], 20)
+    nu.poly(cercle(0.0205, 0.1370, 20))
+    c = r.avec(mat='ecorce', teinte='corde', ton=0.40).place(0, 0, PLATEAU)
+    c.tube([(-0.0920, 0.1310, -0.0180), (-0.1020, 0.1370, -0.0130), (-0.1090, 0.1330, 0.0000), (-0.1020, 0.1370, 0.0130), (-0.0920, 0.1310, 0.0180)], 0.0027, 6, bouts=True)
+
+
 # --- L'assemblage : place du pivot de chaque pièce, course complète ; angles en degrés ; autour de x, positif = le haut part vers l'arrière ------
 ARMES = {
     'pistolet': dict(nom='Pistolet', longueur=0.195, bouche=(0, AXE_P, -0.1550), ejection=(0.0100, 0.0380, -0.0380), oeil=(0, 0.0455, 0.0600), pieces={
@@ -476,6 +547,11 @@ ARMES = {
         'assaut-selecteur': dict(place=(0.0168, 0.0500, -0.0140), pivote=('x', 28)),
         'assaut-chargeur': dict(place=(0, 0.0200, -0.1810), pivote=('x', 24), glisse=(0, -0.14, -0.030)),
         'assaut-balle': dict(place=(0.0062, 0.0640, -0.1580))}),
+    'sulfateuse': dict(nom='Sulfateuse', longueur=1.070, bouche=(0, AXE_S, -0.8115), ejection=(0.0220, 0.0520, -0.1650), oeil=(0, 0.1580, -0.0400), pieces={
+        'sulfateuse-corps': dict(place=(0, 0, 0)),
+        'sulfateuse-culasse': dict(place=(0, 0.0520, -0.1950), glisse=(0, 0, 0.095)),
+        'sulfateuse-detente': dict(place=(0, 0.0200, -0.0500), pivote=('x', -14)),
+        'sulfateuse-chargeur': dict(place=(0, 0.0920, PLATEAU), pivote=('x', 12), glisse=(-0.16, 0.10, 0.04))}),
 }
 
 
@@ -525,4 +601,6 @@ FICHES = [
          pourquoi="L'arme d'un garde des récoltes, pas d'un soldat : il l'avait laissée à l'auberge le matin des bombes. Crosse fendue, serrée au fil de fer par ceux d'en face, qui l'envoient par le panier.", source='décrit'),
     dict(nom="Fusil d'assaut", modeles=['assaut', 'assaut-ouvert'], lieu='le panier', temps='pendant',
          pourquoi="L'arme neuve des soldats du poste, arrivée avec la guerre. Elles ont peu servi ; ceux d'en face les ont gardées huilées, bois recollés et ficelés, et les envoient par le panier.", source='décrit'),
+    dict(nom='Sulfateuse', modeles=['sulfateuse', 'sulfateuse-ouvert'], lieu='le panier', temps='pendant',
+         pourquoi="L'arme lourde du poste du quai, servie à deux, posée sur ses sacs. L'armée l'a laissée en partant : trop lourde. En face, on a rivé une tôle sur son flanc et refait ses bois. Un sonneur qui la porte ne court plus.", source='décrit'),
 ]

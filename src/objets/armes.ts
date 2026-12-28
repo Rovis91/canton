@@ -1,4 +1,4 @@
-// Les gestes des trois armes : où en est chaque pièce de sa course, à l'instant t du geste. Sans affichage, pour que le jeu puisse s'en servir.
+// Les gestes des armes : où en est chaque pièce de sa course, à l'instant t du geste. Sans affichage, pour que le jeu puisse s'en servir.
 import type { Arme, Trio } from './donnees.ts'
 
 export type Geste = 'tir' | 'recharge'
@@ -7,7 +7,10 @@ export const DUREES: Record<string, Record<Geste, number>> = {
   pistolet: { tir: 0.32, recharge: 1.7 },
   chasse: { tir: 0.35, recharge: 2.7 },
   assaut: { tir: 0.2, recharge: 2.1 },
+  sulfateuse: { tir: 0.2, recharge: 3.2 },
 }
+/** Le plateau de la sulfateuse, lourd, se change plus lentement qu'un chargeur. */
+const lenteur = (nom: string) => (nom === 'sulfateuse' ? 1.7 : 1)
 const entre = (t: number, a: number, b: number) => Math.min(1, Math.max(0, (t - a) / (b - a)))
 export const doux = (k: number) => k * k * (3 - 2 * k)
 /** Aller de a à b, retour de b à c. */
@@ -23,7 +26,7 @@ export function avancer(nom: string, arme: Arme, geste: Geste, t: number) {
   }
   if (geste === 'tir') {
     mettre('detente', allerRetour(t, 0, 0.03, 0.14))
-    mettre('culasse', allerRetour(t, 0.01, 0.05, nom === 'assaut' ? 0.1 : 0.14))
+    mettre('culasse', allerRetour(t, 0.01, 0.05, nom === 'assaut' ? 0.1 : nom === 'sulfateuse' ? 0.08 : 0.14))
     mettre('chien', allerRetour(t, 0.01, 0.05, 0.3))
     return { course, recul: allerRetour(t, 0, 0.03, nom === 'chasse' ? 0.3 : 0.18), cartouche: null }
   }
@@ -34,14 +37,15 @@ export function avancer(nom: string, arme: Arme, geste: Geste, t: number) {
     return { course, recul: 0, cartouche: doux(entre(t, 0.65, 0.95)) * (1 - doux(entre(t, 1.35, 1.8))) }
   }
   const fin = DUREES[nom]!.recharge
-  mettre('chargeur', doux(entre(t, 0.1, 0.45)) * (1 - doux(entre(t, 0.8, 1.2))))
+  const l = t / lenteur(nom)
+  mettre('chargeur', doux(entre(l, 0.1, 0.45)) * (1 - doux(entre(l, 0.8, 1.2))))
   mettre('culasse', allerRetour(t, fin - 0.4, fin - 0.2, fin - 0.05))
   return { course, recul: 0, cartouche: null }
 }
 
 /** La main gauche pendant la recharge : 0, à sa place sous l'arme ; 1, sur le chargeur ou les cartouches. */
 export const mainGauche = (nom: string, t: number) =>
-  nom === 'chasse' ? doux(entre(t, 0.4, 0.65)) * (1 - doux(entre(t, 1.8, 2.1))) : doux(entre(t, 0, 0.14)) * (1 - doux(entre(t, 1.2, 1.4)))
+  nom === 'chasse' ? doux(entre(t, 0.4, 0.65)) * (1 - doux(entre(t, 1.8, 2.1))) : doux(entre(t / lenteur(nom), 0, 0.14)) * (1 - doux(entre(t / lenteur(nom), 1.2, 1.4)))
 
 /** Les gestes d'une main, sans arme : à chaque instant (secondes), la place de la poignée dans le repère de l'œil et sa rotation. Le manche est
  *  vertical et la tête en haut ; le coup de mailloche touche au deuxième instant, le jeu l'ayant déjà compté à l'appui. */

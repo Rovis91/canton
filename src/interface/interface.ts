@@ -409,9 +409,10 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       $('.balles').classList.toggle('kit', !!enMain)
       if (enMain) return void ($('.balles').innerHTML = enMain.signe)
       const { chargeur } = ARMES[nom]
-      const serre = chargeur > 8
-      $('.balles').style.gridTemplateColumns = `repeat(${serre ? 10 : 4},auto)`
-      $('.balles').innerHTML = Array.from({ length: chargeur }, (_, i) => cartouche(serre ? 40 : 62, i < montrees)).join('')
+      // Sur le trait de pinceau, à gauche du compte : au plus 132 points de haut et 215 de large.
+      const [colonnes, haut, ecart] = chargeur > 30 ? [15, 28, 4] : chargeur > 8 ? [10, 40, 6] : [4, 62, 6]
+      Object.assign($('.balles').style, { gridTemplateColumns: `repeat(${colonnes},auto)`, gap: `${ecart}px` })
+      $('.balles').innerHTML = Array.from({ length: chargeur }, (_, i) => cartouche(haut, i < montrees)).join('')
     })
     // Une tourelle qu'on déplace ne dépense pas de kit : rien à compter.
     if (apercu?.deplace) compteur('chargeur', '', 'Tourelle en main')
