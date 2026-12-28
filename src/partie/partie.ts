@@ -1,6 +1,6 @@
 // La partie : toute la logique du jeu, avancée pas à pas, sans affichage (docs/DECISIONS.md, « Architecture »).
 import { GRENADE, creerGrenades, type EtatGrenade, type EvenementGrenade } from '../grenade/grenade.ts'
-import { ARTICLES, ATOUTS, GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, MINES_PAR_COMMANDE, SORTE_DU_KIT, prixDuKit, tourellesPayees, type Article, type ArticleAPrix, type Atout, type PointDAchat } from './achats.ts'
+import { ARTICLES, ATOUTS, GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, MINES_PAR_COMMANDE, SORTE_DU_KIT, prixDuKit, tourelleEnVente, tourellesPayees, type Article, type ArticleAPrix, type Atout, type PointDAchat } from './achats.ts'
 import { MINE, viserLaPose, type Apercu, type DemandeDePose, type SorteDePiece } from './pose.ts'
 import { atteintVolume, creerCorpsACorps } from './corpsACorps.ts'
 import { creerConstruction } from './construction.ts'
@@ -102,7 +102,7 @@ export const COMMANDES_NEUTRES: Commandes = {
  * munitions), ou trop cher. Au panier, trop cher se juge sur ce qui reste une fois le ticket payé ; inscrit : sur le ticket, sans
  * pouvoir en ajouter ; commande : payé et en route, sans pouvoir en ajouter.
  */
-export type EtatArticle = 'disponible' | 'possede' | 'plein' | 'tropCher' | 'inscrit' | 'commande'
+export type EtatArticle = 'disponible' | 'tropTot' | 'possede' | 'plein' | 'tropCher' | 'inscrit' | 'commande'
 
 /** Ce qui s'est passé pendant le dernier pas, pour l'affichage et le son. */
 export type Evenement =
@@ -463,7 +463,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
           const complet = inscrits + combien(enRoute, nom) >= place
           const poches = !place && !inscrits && !combien(enRoute, nom)
           const etatArticle: EtatArticle =
-            unique && possede(nom) ? 'possede' : poches || (nom === 'munitions' && !portees[1]) ? 'plein' : complet ? (inscrits ? 'inscrit' : 'commande') : prix > reste ? 'tropCher' : 'disponible'
+            nom === 'kitTourelle' && !tourelleEnVente(etat.vague) ? 'tropTot' : unique && possede(nom) ? 'possede' : poches || (nom === 'munitions' && !portees[1]) ? 'plein' : complet ? (inscrits ? 'inscrit' : 'commande') : prix > reste ? 'tropCher' : 'disponible'
           return { nom, prix, etat: etatArticle, inscrits, somme: sommeDe(nom) }
         }),
       }

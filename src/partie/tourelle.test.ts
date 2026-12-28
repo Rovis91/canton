@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import type { Decor } from './decor.ts'
 import { DECORS } from './decors.ts'
 import { DIFFICULTES } from './difficulte.ts'
-import type { TypeEnnemi } from './ennemis.ts'
+import { TYPES, type TypeEnnemi } from './ennemis.ts'
 import { COMMANDES_NEUTRES, creerPartie, type Commandes, type Evenement, type Options, type Partie } from './partie.ts'
 import { enPas } from './pas.ts'
 import { TAILLES } from './pose.ts'
@@ -408,5 +408,7 @@ test('S14 : une tourelle derrière le joueur ne détourne pas la goule ; la brut
 
 test.for(Object.entries(DECORS.xiguan.difficultes))('préréglage %s : elle coûte plus cher qu’un mur, et tue une goule seule avant d’en être atteinte', ([, { tourelle: t, mur, ennemis }]) => {
   expect(t.prix).toBeGreaterThan(mur.prix)
-  expect(Math.ceil(ennemis.goule.vie / t.degats) * t.delai * 4).toBeLessThan(t.portee)
+  // Le premier coup part dès qu’elle la voit.
+  const temps = (Math.ceil(ennemis.goule.vie / t.degats) - 1) * t.delai
+  expect(temps * TYPES.goule.vitesse).toBeLessThan(t.portee - TYPES.goule.rayon - TYPES.goule.portee)
 })
