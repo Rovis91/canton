@@ -136,9 +136,9 @@ try {
   }
   await attendre(200)
   assert.ok(vus, 'la descente n’a pas été vue')
-  const recit = `document.querySelector('.recit').textContent`
-  const sonneur = 'Tu es le sonneur. Le gong t’attend sur la place.'
-  await jusqua(`${recit} === '${sonneur}' && !document.querySelector('.hud').hidden`, 'la phrase du sonneur, dès l’arrivée', 5)
+  const message = `document.querySelector('.message').textContent`
+  const consigne = 'Le gong t’attend sur la place'
+  await jusqua(`${message} === '${consigne}' && !document.querySelector('.hud').hidden`, 'l’envoi vers le gong, dès l’arrivée', 5)
   await photo('ciel')
   await dire('document.exitPointerLock()')
   await jusqua(`!document.querySelector('.scene').hidden && document.querySelector('.menu button')?.textContent.includes('Reprendre')`, 'la pause s’ouvre')
@@ -262,7 +262,7 @@ try {
   await attendre(200)
   assert.doesNotMatch(await dire(`document.querySelector('.avis').textContent`), /vague arrive/)
   await touche('KeyE')
-  await jusqua(`document.querySelector('.message').textContent === 'Ton ticket n’est pas payé'`, 'le ticket non payé est signalé, sans compte à rebours', 10)
+  await jusqua(`${message} === '${consigne}'`, 'la consigne du gong revient', 40)
 
   // On meurt en sautant, la touche encore tenue à l'écran de fin.
   // La vague part d'un coup sur le gong : le joueur y est mis le temps de frapper, où que soit le gong.
@@ -270,7 +270,7 @@ try {
   const aide = `document.querySelector('.invite').textContent`
   await dire(`{ const ici = { x: ${x}, z: ${z - 4}, pieds: 0, auSol: true, yeux: 1.65 }; globalThis.ici = ici; Object.defineProperty(canton.etat, 'joueur', { get: () => ici, set() {}, configurable: true, enumerable: true }); canton.vue.lacet = Math.PI }`)
   await attendre(300)
-  assert.deepEqual([await dire(aide), await dire(recit)], ['', sonneur], 'à quatre mètres du gong')
+  assert.deepEqual([await dire(aide), await dire(message)], ['', consigne], 'à quatre mètres du gong')
   await dire(`ici.z = ${z - 1.2}`)
   await jusqua(`${aide} === 'F : frapper'`, 'l’invite devant le gong', 10)
   await photo('gong')
@@ -284,7 +284,7 @@ try {
   await jusqua(`${aide} === 'F : frapper'`, 'l’invite revient', 10)
   await touche('KeyF')
   await jusqua(`document.querySelector('.annonce b')?.textContent === '1 sur 15'`, 'le gong lance la vague, annoncée « 1 sur 15 »', 20)
-  assert.deepEqual([await dire(aide), await dire(recit)], ['', ''], 'la vague partie, ni invite ni phrase, toujours devant le gong')
+  assert.deepEqual([await dire(aide), await dire(message)], ['', ''], 'la vague partie, ni invite ni phrase, toujours devant le gong')
   await dire(`Object.defineProperty(canton.etat, 'joueur', { value: canton.etat.joueur, writable: true, configurable: true, enumerable: true })`)
   // Un coup reçu se marque d'un arc rouge, du côté d'où il vient.
   await dire('canton.etat.vie = 1e6')

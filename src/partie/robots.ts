@@ -1,7 +1,7 @@
 // Les trois robots qui jouent des parties entières dans un décor (spec E2, « Robots ») : l'économe, le campeur et le coureur.
 // Chacun lit l'état de la partie et ne donne que des commandes, comme le clavier (docs/DECISIONS.md, « Architecture »). Ses trajets viennent de la
 // navigation, sa vue du décor de la physique : il a les siennes, celles de la partie ne lui sont pas ouvertes.
-import { ARTICLES, ATOUTS, SORTE_DU_KIT, prixDuKit, tourellesPayees, type Article, type ArticleAPrix, type PointDAchat } from './achats.ts'
+import { ARTICLES, ATOUTS, SORTE_DU_KIT, prixDuKit, tourelleEnVente, tourellesPayees, type Article, type ArticleAPrix, type PointDAchat } from './achats.ts'
 import { ARMES } from './arme.ts'
 import { prixDuGeste } from './construction.ts'
 import { distanceAuVolume, type Decor } from './decor.ts'
@@ -190,7 +190,7 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
         const kit = panier && nom === 'campeur' && (Object.keys(SORTE_DU_KIT) as (keyof typeof SORTE_DU_KIT)[]).find((article) => {
           const sorte = SORTE_DU_KIT[article]
           const manque = sorte === 'tourelle' ? tourelles : aPoser.filter((p) => p.sorte === sorte).length
-          return enPoche[article] + commande(etat).filter((a) => a === article).length < manque && prixDuKit(article, difficulte, etat.rabais, tourellesPayees(etat.journal) + etat.panier.ticket.filter((a) => a === 'kitTourelle').length) <= (etat.liste?.reste ?? etat.argent)
+          return (article !== 'kitTourelle' || tourelleEnVente(etat.vague)) && enPoche[article] + commande(etat).filter((a) => a === article).length < manque && prixDuKit(article, difficulte, etat.rabais, tourellesPayees(etat.journal) + etat.panier.ticket.filter((a) => a === 'kitTourelle').length) <= (etat.liste?.reste ?? etat.argent)
         })
         const piece = aPoser.find((p) => (p.sorte === 'mur' ? etat.kitsMur : etat.kits) > 0)
         if (tard && gong) sonner = true
