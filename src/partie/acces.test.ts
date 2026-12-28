@@ -7,7 +7,10 @@ import { COMMANDES_NEUTRES, creerPartie } from './partie.ts'
 import { XIGUAN } from './xiguan.ts'
 
 const PIECE_AUX_CAISSES = { x: 99, z: 55, pieds: 4.5 }
-type Lieu = 'escalier' | 'pont' | 'brèche'
+type Lieu = 'escalier' | 'pont' | 'brèche' | 'fenêtre'
+
+/** La fenêtre ouverte de l'ouest (#105) : comme la brèche, dans le dos de qui regarde les deux portes. */
+const parLaFenetre = (passage: unknown, x: number, z: number) => passage === 'grimpe' && x < 90 && Math.abs(z - 47.6) < 1
 
 /** Par où chacun entre, posés tour à tour aux entrées de l'ouest et du nord : l'escalier et le pont y sont à peu près aussi loin. */
 async function entrer(types: TypeEnnemi[], lacet = 0) {
@@ -20,13 +23,14 @@ async function entrer(types: TypeEnnemi[], lacet = 0) {
     for (const { id, x, z, pieds, passage } of partie.etat.ennemis) {
       if (par.has(id)) continue
       if (passage === 'grimpe' && z < 45 && x > 90) par.set(id, 'brèche')
+      else if (parLaFenetre(passage, x, z)) par.set(id, 'fenêtre')
       else if (pieds > 4 && x > 80 && x < 88 && z > 69) par.set(id, 'pont')
       else if (pieds > 1 && x > 103 && z > 70 && z < 80) par.set(id, 'escalier')
     }
   }
   partie.liberer()
   const combien = (lieu: Lieu) => [...par.values()].filter((l) => l === lieu).length
-  return { escalier: combien('escalier'), pont: combien('pont'), breche: combien('brèche') }
+  return { escalier: combien('escalier'), pont: combien('pont'), breche: combien('brèche'), fenetre: combien('fenêtre') }
 }
 
 test('le joueur dans la pièce aux caisses : les goules se partagent l’escalier de la terrasse et le pont du marché', async () => {
@@ -36,10 +40,12 @@ test('le joueur dans la pièce aux caisses : les goules se partagent l’escalie
   expect(breche).toBe(0)
 })
 
-test('le joueur dos au mur nord : les échafaudeurs entrent par sa brèche ; la brute va toujours au plus court', async () => {
-  expect(await entrer(Array<TypeEnnemi>(5).fill('echafaudeur'), Math.PI)).toEqual({ escalier: 0, pont: 0, breche: 5 })
+test('le joueur dos au mur nord : les échafaudeurs entrent par sa brèche et la fenêtre ouverte ; la brute va toujours au plus court', async () => {
+  const grimpeurs = await entrer(Array<TypeEnnemi>(5).fill('echafaudeur'), Math.PI)
+  expect([grimpeurs.escalier, grimpeurs.pont, grimpeurs.breche + grimpeurs.fenetre]).toEqual([0, 0, 5])
+  expect(grimpeurs.breche).toBeGreaterThan(0)
   const brutes = await entrer(Array<TypeEnnemi>(4).fill('brute'))
-  expect(brutes.breche).toBe(0)
+  expect(brutes.breche + brutes.fenetre).toBe(0)
 })
 
 test('le joueur sur la place : aucun ne refait sans fin le même passage', async () => {
@@ -103,12 +109,31 @@ test('un seul échafaudeur, le joueur qui a couru de place en place puis s’ins
   ennemis.ajouter('echafaudeur', XIGUAN.entrees![0]!, 100)
   // Des places où il a le temps de choisir un accès : ses détours sont finis.
   for (const place of [{ x: 78, z: 80 }, { x: 30, z: 48 }, { x: 78, z: 80 }, { x: 60, z: 26 }, { x: 78, z: 80 }]) for (let n = 0; n < 210; n++) ennemis.avancer({ ...place, pieds: 4.5, lacet: 0 })
-  let breche = false
+  let derriere = false
   for (let n = 0; n < 45 * 60; n++) {
     ennemis.avancer({ ...PIECE_AUX_CAISSES, lacet: SUD })
     const [{ passage, x, z }] = ennemis.etat() as [ReturnType<typeof ennemis.etat>[number]]
-    breche ||= passage === 'grimpe' && z < 45 && x > 90
+    derriere ||= (passage === 'grimpe' && z < 45 && x > 90) || parLaFenetre(passage, x, z)
   }
-  expect(breche).toBe(true)
+  expect(derriere).toBe(true)
   navigation.liberer()
+})
+
+test.for([
+  ['auberge, côté ouest', { x: 92, z: 47.6 }, { x: 89, z: 47.6 }, { x: 86, z: 47.6 }],
+  ['logements, côté est', { x: 28, z: 46.6 }, { x: 31, z: 46.6 }, { x: 34, z: 46.6 }],
+  ['marché, côté nord', { x: 71.1, z: 45 }, { x: 71.1, z: 42 }, { x: 71.1, z: 39 }],
+  ['marché, côté ouest', { x: 44, z: 62 }, { x: 41, z: 62 }, { x: 38, z: 62 }],
+] as const)('fenêtre ouverte (#105), %s : l’échafaudeur venu de la rue entre par elle et frappe le joueur retranché derrière', async ([, joueur, fenetre, rue]) => {
+  const partie = await creerPartie({ decor: XIGUAN, difficulte: sansDegat(DIFFICULTES.B), depart: { ...joueur, pieds: 4.5 }, ennemis: [{ type: 'echafaudeur', ...rue, pieds: 0 }] })
+  let [par, frappe] = [false, false]
+  // Dos à la fenêtre.
+  const lacet = Math.atan2(fenetre.x - joueur.x, fenetre.z - joueur.z)
+  for (let n = 0; n < 20 * 60 && !frappe; n++) {
+    partie.avancer({ ...COMMANDES_NEUTRES, lacet })
+    for (const e of partie.etat.evenements) frappe ||= e.type === 'coup'
+    for (const { passage, x, z, pieds } of partie.etat.ennemis) par ||= passage === 'grimpe' && pieds > 4 && Math.hypot(x - fenetre.x, z - fenetre.z) < 1
+  }
+  partie.liberer()
+  expect([par, frappe]).toEqual([true, true])
 })

@@ -440,7 +440,7 @@ def plancher(d, nom='plancher'):
     b.avec(teinte='pourri', ton=0.42).rect((-2, 0.16, -2), (2, 0.16, -2), (-2, 0.16, 2), pas=2)
     for k in range(6):
         u = -1.66 + 0.667 * k
-        b.tube([(u, 0.085, -1.98), (u, 0.085, 1.98)], 0.082, 6, bouts=True)
+        b.tube([(u, 0.085, -1.995), (u, 0.085, 1.995)], 0.082, 6, bouts=True)
     return o
 
 

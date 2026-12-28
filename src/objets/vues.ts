@@ -39,7 +39,8 @@ export const avecVoisines = (cases: (Uint8Array | null)[]) =>
   })
 
 /** Ce dont dépend le calcul : la forme du quartier, l'endroit où l'on marche, les réglages. */
-export const marqueDuModele = (glb: Uint8Array, paves: unknown) => (hacher(glb) ^ hacher(new TextEncoder().encode(JSON.stringify([paves, CASES])))) >>> 0
+// Au millionième : le navigateur qui calcule et node qui relit n'ont pas le même dernier chiffre d'une arctangente.
+export const marqueDuModele = (glb: Uint8Array, paves: unknown) => (hacher(glb) ^ hacher(new TextEncoder().encode(JSON.stringify([paves, CASES], (_, v) => (typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v))))) >>> 0
 
 export function hacher(octets: Uint8Array) {
   let h = 2166136261
