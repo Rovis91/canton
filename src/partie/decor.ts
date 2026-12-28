@@ -123,6 +123,20 @@ export interface Endroit extends Surface {
   zone?: string
 }
 
+/** Ce qui se ramasse pour fabriquer à l'atelier (#103). */
+export const MATERIAUX = ['bois', 'ferraille', 'poudre'] as const
+export type Materiau = (typeof MATERIAUX)[number]
+
+/**
+ * Un accès scellé (#103) : une bouche d'égout, à plat au sol, ou une porte vers l'extérieur, que le joueur peut ouvrir. Rien n'y est solide.
+ * Son `volume` est celui de ce qu'on voit fermé (`lacet` : où la porte regarde, 0 le sud) ; `entree`, d'où sortent les ennemis une fois ouvert.
+ */
+export interface Scelle {
+  sorte: 'egout' | 'porte'
+  volume: Volume
+  entree: Entree
+}
+
 /** Le centre d'une entrée des ennemis, à la hauteur de son sol. */
 export interface Entree {
   x: number
@@ -154,6 +168,12 @@ export interface Decor {
   trous?: { x: number; z: number; axe: 'x' | 'z'; epaisseur: number }[]
   /** Les caisses scellées, par leur nom : leur volume, solide, et l'ancien poste de l'armée où elles sont (caisses.ts). */
   caisses?: Record<string, { volume: Volume; poste: string }>
+  /** Les places où un matériau peut se trouver, par leur nom : le milieu au sol, et la zone, qui n'en reçoit qu'un à la fois (#103). */
+  materiaux?: Record<string, { x: number; z: number; pieds: number; zone: string }>
+  /** L'atelier (#103) : l'établi, et le carré devant lui d'où l'on fabrique. */
+  atelier?: { volume: Volume; carre: Surface }
+  /** Les accès scellés, par leur nom. */
+  scelles?: Record<string, Scelle>
   /** Les carrés des points d'achat : le joueur y achète quand ses pieds sont dedans, au niveau du carré. */
   pointsDAchat?: Partial<Record<PointDAchat, Surface>>
   /** Les sols du décor, chacun avec son lieu et sa nature : `endroit` les lit. */

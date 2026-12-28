@@ -4,7 +4,7 @@ import { creerConstruction } from './construction.ts'
 import { ETAGE } from './arene.ts'
 import { coins, distanceAuRayon, distanceAuVolume, type Decor, type Volume } from './decor.ts'
 import { DECORS } from './decors.ts'
-import { DIFFICULTES } from './difficulte.ts'
+import { DIFFICULTES, sansDegat } from './difficulte.ts'
 import { PAS_SIGNAL, TYPES, coupSur, pasPourDetruire, type TypeEnnemi } from './ennemis.ts'
 import { creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, creerPartie, type Commandes, type Options, type Partie } from './partie.ts'
@@ -830,13 +830,16 @@ test('un ennemi pris dans des barbelés va bien moins vite, et reprend son allur
 })
 
 test('traversés par assez d’ennemis, des barbelés sont écrasés et ne freinent plus', async () => {
-  const partie = await creer({ kitsBarbele: 1, ennemis: Array.from({ length: BARBELE.passages + 6 }, (_, i) => ({ type: 'goule' as const, x: (i % 3) - 1, z: -10 - Math.floor(i / 3) })) })
+  // Un couloir de leur largeur : personne ne les contourne.
+  const couloir = [-2, 2].map((x) => ({ type: 'mur' as const, centre: [x, 2, -10] as [number, number, number], taille: [0.4, 4, 20] as [number, number, number] }))
+  const partie = await creer({ decor: { ...PLACE, paves: [...PLACE.paves, ...couloir] }, difficulte: sansDegat(B), kitsBarbele: 1, ennemis: Array.from({ length: BARBELE.passages + 6 }, (_, i) => ({ type: 'goule' as const, x: (i % 3) - 1, z: -10 - Math.floor(i / 3) })) })
   barbeler(partie, 0, -4)
   let ecrases = 0
-  for (let n = 0; n < enPas(12) && !ecrases; n++) {
-    jouer(partie, 1)
+  for (let n = 0; n < enPas(30) && !ecrases; n++) {
+    jouer(partie, 1, { avant: partie.etat.joueur.z < 18 ? -1 : 0 }) // Il recule : arrêtés autour de lui, les premiers boucheraient le passage.
     ecrases += partie.etat.evenements.filter((e) => e.type === 'barbele' && e.etape === 'ecrase').length
   }
   expect([ecrases, partie.etat.barbeles]).toEqual([1, []])
+  expect(BARBELE.passages).toBe(24) // « augmentent leur vie double » (porteur, 2026-12-28) : ils en tenaient 12.
   partie.liberer()
 })

@@ -17,7 +17,7 @@ export const TAILLES: Record<SorteDeKit, Triplet> = { barricade: PIECE, mur: PIE
  */
 export const MINE = { armement: 1, declic: 0.8, meche: 0.4, rayon: 5, degats: 200, plein: 2, auPoseur: 0.5 }
 /** Les barbelés : la part de son allure que garde un ennemi pris dedans, et combien d'ennemis les traversent avant qu'ils soient écrasés. Le joueur passe sans gêne. */
-export const BARBELE = { frein: 0.25, passages: 12 }
+export const BARBELE = { frein: 0.25, passages: 24 }
 /** Jusqu'où le joueur la pose, de lui à son milieu. */
 export const PORTEE_DE_POSE = 4
 /** Pièces de chaque sorte debout en même temps. Les tourelles n'ont pas de nombre à elles : leur prix monte (`prixDuKit`, achats.ts). */
