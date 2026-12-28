@@ -37,9 +37,9 @@ test('les flèches s’arrêtent au premier et au dernier article ; les refus se
   expect(geste('bas', dernier, liste).choisie).toBe(dernier)
   expect(geste('plus', 3, liste).demandes).toEqual([{ ...RIEN, acheter: 3 }])
   expect(refus('cuirEpais', 'tropCher', { ...liste, reste: 100 })).toBe(`Cuir épais : il manque ${nombre(difficultes.B.prix.cuirEpais - 100)}`)
-  expect((['plein', 'inscrit', 'commande'] as const).map((raison) => refus('grenades', raison, liste))).toEqual(Array(3).fill('Grenades : 4 au plus sur toi'))
+  expect((['plein', 'inscrit', 'commande'] as const).map((raison) => refus('grenades', raison, liste))).toEqual(Array(3).fill('Grenades : 4 au plus sur toi, commande comprise'))
   expect(refus('kitTourelle', 'tropTot', liste)).toBe('Kit de tourelle : à partir de la vague 10')
-  expect(refus('cocktails', 'plein', liste)).toBe('Cocktails molotov : 4 au plus sur toi')
+  expect(refus('cocktails', 'plein', liste)).toBe('Cocktails molotov : 4 au plus sur toi, commande comprise')
   partie.liberer()
 })
 

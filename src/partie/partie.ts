@@ -4,7 +4,9 @@ import { ARTICLES, ATOUTS, COCKTAILS, GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMM
 import { BARBELE, MINE, TAILLES, seDresse, viserLaPose, type Apercu, type DemandeDePose, type SorteDePiece } from './pose.ts'
 import { atteintVolume, creerCorpsACorps } from './corpsACorps.ts'
 import { creerConstruction } from './construction.ts'
-import { MATERIAUX, type Materiau, type Scelle, MEME_NIVEAU, STAND_DE_TIR, auPlusPres, distanceAuRayon, distanceAuVolume, horsDuDecor, seRecouvrent, type Decor, type SorteDeCassable, type Volume } from './decor.ts'
+import { MATERIAUX, type Materiau, MEME_NIVEAU, STAND_DE_TIR, auPlusPres, distanceAuRayon, distanceAuVolume, horsDuDecor, seRecouvrent, type Decor, type SorteDeCassable, type Volume } from './decor.ts'
+import { ACCES, creerAcces, type AccesScelle } from './scelles.ts'
+import { POINTS, multiplicateur } from './score.ts'
 import { repandre, type Poches, type Tas } from './materiaux.ts'
 import { BOSS, type Plaque } from './boss.ts'
 import { creerCaisses, garnir, type Caisse, type Contenu } from './caisses.ts'
@@ -129,6 +131,7 @@ export type Evenement =
   | { /** Une pièce est posée sur cet emplacement, ou une barricade réparée : son prix est retiré. Une tourelle qui change de place prend un nouveau nom et son ancien quitte `Etat.emplacements` au même pas. */ type: 'pose' | 'reparation'; emplacement: string; prix: number }
   | { /** Le joueur commence à forcer cette caisse scellée, puis elle s'ouvre. */ type: 'force' | 'descelle'; caisse: string }
   | { /** Il prend dans cette caisse ce qui rentre sur lui : autant de ce contenu (`CONTENUS`). */ type: 'butin'; caisse: string; contenu: Contenu; combien: number }
+  | { /** Le joueur commence à forcer cet accès scellé, puis il s'ouvre pour toute la partie et donne des matériaux. */ type: 'acces'; etape: 'force' | 'ouvert'; scelle: string }
   | { /** Il ramasse un tas de ce matériau (`Etat.poches`). */ type: 'materiau'; sorte: Materiau }
   | { /** Une mine est posée en ce point : elle s'arme un peu après (`Etat.mines`). */ type: 'mine'; mine: string; point: Triplet }
   | { /** Des barbelés sont posés en ce point, puis écrasés par ceux qui les ont traversés. */ type: 'barbele'; etape: 'pose' | 'ecrase'; barbele: string; point: Triplet }
@@ -233,8 +236,13 @@ export interface Etat {
   /** Les tas de matériaux au sol (#103), retirés au sort à la fin de chaque vague, et ce que le joueur en porte. */
   materiaux: Tas[]
   poches: Poches
-  /** Les accès scellés du décor, dans son ordre : fermés, puis ouverts pour toute la partie. `force` : où en est celui qui l'ouvre, de 0 à 1. */
-  scelles: (Pick<Scelle, 'sorte' | 'volume'> & { nom: string; ouvert: boolean; force: number })[]
+  /** Les accès scellés du décor, dans son ordre : fermés, puis ouverts pour toute la partie. */
+  scelles: AccesScelle[]
+  /** Celui qui est à portée de main, son nom ; null : aucun. */
+  scelleDevant: string | null
+  /** Les points de la partie (score.ts), et par quoi se multiplient les prochains. */
+  score: number
+  multiplicateur: number
   /** Les bidons du décor : posé, allumé pendant son signal, explosé (il ne revient pas). */
   bidons: { nom: string; x: number; z: number; pieds: number; etat: 'pose' | 'allume' | 'explose' }[]
   /**
@@ -349,6 +357,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   const arme = creerArme(hasard, decor.pointsDAchat?.panier && ballesPourLaVague(difficulte, 1))
   const corpsACorps = creerCorpsACorps(difficulte.corpsACorps.delai)
   const caisses = creerCaisses(decor.caisses, options.graine ?? 1)
+  const acces = creerAcces(decor.scelles)
+  // Les entrées des accès scellés suivent celles du décor : seuls les ouverts servent, et à une vague seulement.
+  const toutesLesEntrees = [...entrees, ...Object.values(decor.scelles ?? {}).map((a) => a.entree)]
+  const ouverts = () => acces.etat.flatMap((a, rang) => (a.ouvert ? [entrees.length + rang] : []))
   // Leur propre tirage, comme les caisses.
   const sortDesMateriaux = creerHasard((options.graine ?? 1) ^ 0x7a5de)
   /** Les coups reçus, explosions comprises, quand le joueur a forcé une caisse pour la dernière fois. */
@@ -369,6 +381,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     decor: decor.nom ?? null,
     difficulte: difficulte.nom,
     graine: options.graine ?? 1,
+    score: 0,
+    acces: [],
     vagueDeMort: null,
     victoire: false,
     duree: 0,
@@ -424,7 +438,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     caisseDevant: null,
     materiaux: repandre(decor.materiaux ?? {}, sortDesMateriaux),
     poches: { bois: 0, ferraille: 0, poudre: 0 },
-    scelles: Object.entries(decor.scelles ?? {}).map(([nom, { sorte, volume }]) => ({ nom, sorte, volume, ouvert: false, force: 0 })),
+    scelles: acces.etat,
+    scelleDevant: null,
+    score: 0,
+    multiplicateur: 1,
     invite: null,
     apercu: null,
     demontage: null,
@@ -443,6 +460,9 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   function gagner(montant: number) {
     etat.argent += montant
     journal.argentGagne += montant
+  }
+  function marquer(points: number) {
+    journal.score = etat.score += Math.round(points * etat.multiplicateur)
   }
   function depenser(prix: number, construction: boolean) {
     etat.argent -= prix
@@ -532,19 +552,20 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   }
   etat.liste = lister()
 
-  const vagues = creerVagues(etat, difficulte, entrees, ennemis, !!decor.gong)
+  const vagues = creerVagues(etat, difficulte, toutesLesEntrees, ennemis, !!decor.gong, ouverts)
   const construction = creerConstruction(etat, emplacements, difficulte, physique, navigation, (prix) => depenser(prix, true), decor.cassables)
   for (const nom of options.barricades ?? []) construction.dresser(nom)
   etat.invite = construction.inviter()
   for (const rang of bidons.keys()) physique.barricade(PREMIER_BIDON + rang, true)
 
-  /** Un ennemi tué : son gain, et peut-être une boîte de munitions là où il est mort. */
+  /** Un ennemi tué : son gain, ses points, et peut-être une boîte de munitions là où il est mort. */
   function tuer({ id, type, corps }: { id: number; type: TypeEnnemi; corps: { x: number; z: number; pieds: number } }, cause: Exclude<Cause, 'ennemi'>, zone: Zone | null, direction: Triplet) {
     etat.compteurs.tues++
     etat.evenements.push({ type: 'mort', ennemi: id, sorte: type, point: [corps.x, corps.pieds, corps.z], cause, zone, direction })
     morts = [...morts.slice(-1), etat.pas]
     if (cause === 'tourelle') vagueDuJournal.tuesParTourelle++
     gagner(difficulte.ennemis[type].gain)
+    marquer(POINTS[type])
     // Munitions lâchées : par tirage à graine, et seulement si le joueur a une réserve à remplir. La boîte reste où l'ennemi est mort ; tué en l'air ou sur un mur, elle tombe au sol dessous.
     if (arme.etat.portees.some((portee) => portee.reserve < Infinity) && hasard() < difficulte.chanceMunitions) {
       const vide = (physique.lancerRayon([corps.x, corps.pieds + 0.5, corps.z], [0, -1, 0], 50) ?? 0.5) - 0.5
@@ -1040,13 +1061,27 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       // Une caisse scellée se force à tout moment, sans tirer, frapper, lancer ni poser ; blessé, on recommence. Ouverte, ce qui rentre se prend en passant.
       const caisse = caisses.devant(etat.joueur)
       etat.caisseDevant = caisse?.nom ?? null
-      const force = caisses.forcer(caisse, interagir && !gachette && !frapper && !lancer && !cocktail && !prises && !apercu && etat.compteurs.coupsRecus === coupsVus)
+      const tient = interagir && !gachette && !frapper && !lancer && !cocktail && !prises && !apercu && etat.compteurs.coupsRecus === coupsVus
+      const force = caisses.forcer(caisse, tient)
       coupsVus = etat.compteurs.coupsRecus
       if (force) etat.evenements.push({ type: force === 'debut' ? 'force' : 'descelle', caisse: caisse!.nom })
       if (caisse?.ouverte && caisse.reste > 0 && etat.vie > 0) {
         const combien = prendreDansLaCaisse(caisse.contenu, caisse.reste)
         caisse.reste -= combien
         if (combien > 0) etat.evenements.push({ type: 'butin', caisse: caisse.nom, contenu: caisse.contenu, combien })
+      }
+      // Un accès scellé se force de même, entre deux vagues seulement.
+      const scelle = etat.moment === 'intermede' && !poses ? acces.devant(etat.joueur) : undefined
+      etat.scelleDevant = scelle?.nom ?? null
+      const plancherAvant = scelle ? ballesPourLaVague(difficulte, etat.vague + 1, ouverts()) : 0
+      const cede = acces.forcer(scelle, tient)
+      if (cede) etat.evenements.push({ type: 'acces', etape: cede === 'debut' ? 'force' : 'ouvert', scelle: scelle!.nom })
+      if (cede === 'ouverte') {
+        for (const sorte of MATERIAUX) etat.poches[sorte] += ACCES.materiaux
+        etat.multiplicateur = multiplicateur(acces.etat)
+        // Le panier a pu compléter ses balles avant : celles des ennemis en plus viennent avec l'accès.
+        if (decor.pointsDAchat?.panier) arme.fournir(ballesPourLaVague(difficulte, etat.vague + 1, ouverts()) - plancherAvant)
+        journal.acces.push({ nom: scelle!.nom, vague: vagueDuJournal.numero })
       }
       const mainsLibres = !enGeste && !corpsACorps.occupe()
       lancerEtExploser(avantLePas, lacet, tangage, lancer && mainsLibres, cocktail && mainsLibres)
@@ -1075,6 +1110,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         etat.panier.enRoute = []
         etat.panier.balles = !!decor.pointsDAchat?.panier && !etat.victoire
         gagner(difficulte.prime)
+        marquer(POINTS.vague * etat.vague)
         etat.evenements.push({ type: 'prime', montant: difficulte.prime })
         vagueDuJournal.entreDeuxDerniers = morts.length === 2 ? morts[1]! - morts[0]! : null
         if (etat.victoire) {
@@ -1090,7 +1126,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         // Les soins en dernier : ils rendent toute la vie, celle du Cuir épais du même papier comprise.
         for (const nom of etat.panier.arrivee.toSorted((a, b) => +(a === 'soins') - +(b === 'soins'))) recevoir(nom)
         // Les balles : ce qui manque à sa réserve pour la vague qui vient, ou pour celle qu'il est en train de jouer.
-        const plancher = etat.panier.balles ? ballesPourLaVague(difficulte, etat.vague + (etat.moment === 'vague' ? 0 : 1)) : 0
+        const plancher = etat.panier.balles ? ballesPourLaVague(difficulte, etat.vague + (etat.moment === 'vague' ? 0 : 1), ouverts()) : 0
         const balles = Math.max(0, plancher - arme.etat.portees[0]!.reserve)
         arme.fournir(balles)
         if (etat.panier.arrivee.length || balles) etat.evenements.push({ type: 'livraison', articles: etat.panier.arrivee, balles })

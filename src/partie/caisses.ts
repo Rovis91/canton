@@ -5,7 +5,7 @@ import { creerHasard, enPas } from './pas.ts'
 export type Contenu = 'munitions' | 'grenades' | 'soins' | 'mine'
 /** Ce qu'une caisse contient : une part des réserves et des balles de pistolet (partie.ts), des grenades, des points de vie, une mine. Valeurs de départ, à régler en jouant. */
 export const CONTENUS: Record<Contenu, number> = { munitions: 1, grenades: 1, soins: 40, mine: 1 }
-/** Les secondes à tenir la touche, et jusqu'où du bord de la caisse. */
+/** Les secondes à tenir la touche, et jusqu'où du bord de la caisse ou de l'accès scellé. */
 export const OUVERTURE = { duree: 3, portee: 1.3 }
 /** Au moins autant de caisses de munitions. */
 const MUNITIONS_AU_MOINS = 2
@@ -49,31 +49,41 @@ export function garnir(decor: Decor): Decor {
 
 const auDos = ({ centre, taille, lacet = 0 }: Volume, x: number, z: number) => (x - centre[0]) * Math.sin(lacet) + (z - centre[2]) * Math.cos(lacet) < -taille[2] / 2
 
-export function creerCaisses(caisses: Decor['caisses'] = {}, graine: number) {
-  // Son propre tirage : les autres hasards de la partie ne changent pas.
-  const contenus = remplirLesCaisses(caisses, creerHasard(graine ^ 0x5ce11e))
-  const etat: Caisse[] = Object.entries(caisses).map(([nom, { volume }]) => ({ nom, volume, ouverte: false, force: 0, contenu: contenus[nom]!, reste: CONTENUS[contenus[nom]!] }))
+/**
+ * Ce qui se force en tenant la touche : les caisses, les accès scellés. `adosse` : par son dos, il n'est jamais à portée ; il est contre un
+ * mur, et le joueur serait de l'autre côté.
+ */
+export function creerForcage<T extends { volume: Volume; force: number }>(liste: T[], ouvert: (objet: T) => boolean, ouvrir: (objet: T) => void, adosse: (objet: T) => boolean = () => true) {
   let tenus = 0
   return {
-    etat,
-    /** La caisse à portée de main, ou undefined. Jamais par son dos : il est contre un mur, et le joueur serait de l'autre côté. */
+    /** Celui à portée de main, ou undefined. */
     devant: ({ x, z, pieds }: { x: number; z: number; pieds: number }) =>
-      etat.find(({ volume }) => distanceAuVolume({ x, z }, volume) <= OUVERTURE.portee && !auDos(volume, x, z) && Math.abs(pieds - (volume.centre[1] - volume.taille[1] / 2)) <= MEME_NIVEAU),
-    /** Un pas à tenir la touche devant cette caisse, ou non : tout arrêt fait reprendre du début. Rend ce qui vient de se passer. */
-    forcer(caisse: Caisse | undefined, tient: boolean): 'debut' | 'ouverte' | null {
-      const continue_ = tient && caisse && !caisse.ouverte
-      for (const c of etat) if (c !== caisse || !continue_) c.force = 0
+      liste.find((objet) => {
+        const { volume } = objet
+        return distanceAuVolume({ x, z }, volume) <= OUVERTURE.portee && !(adosse(objet) && auDos(volume, x, z)) && Math.abs(pieds - (volume.centre[1] - volume.taille[1] / 2)) <= MEME_NIVEAU
+      }),
+    /** Un pas à tenir la touche devant cet objet, ou non : tout arrêt fait reprendre du début. Rend ce qui vient de se passer. */
+    forcer(objet: T | undefined, tient: boolean): 'debut' | 'ouverte' | null {
+      const continue_ = tient && objet && !ouvert(objet)
+      for (const o of liste) if (o !== objet || !continue_) o.force = 0
       if (!continue_) {
         tenus = 0
         return null
       }
-      // D'une caisse à l'autre, on reprend du début.
-      tenus = caisse.force ? tenus + 1 : 1
-      caisse.force = Math.min(1, tenus / enPas(OUVERTURE.duree))
-      if (caisse.force < 1) return tenus === 1 ? 'debut' : null
-      caisse.ouverte = true
-      caisse.force = 0
+      // De l'un à l'autre, on reprend du début.
+      tenus = objet.force ? tenus + 1 : 1
+      objet.force = Math.min(1, tenus / enPas(OUVERTURE.duree))
+      if (objet.force < 1) return tenus === 1 ? 'debut' : null
+      ouvrir(objet)
+      objet.force = 0
       return 'ouverte'
     },
   }
+}
+
+export function creerCaisses(caisses: Decor['caisses'] = {}, graine: number) {
+  // Son propre tirage : les autres hasards de la partie ne changent pas.
+  const contenus = remplirLesCaisses(caisses, creerHasard(graine ^ 0x5ce11e))
+  const etat: Caisse[] = Object.entries(caisses).map(([nom, { volume }]) => ({ nom, volume, ouverte: false, force: 0, contenu: contenus[nom]!, reste: CONTENUS[contenus[nom]!] }))
+  return { etat, ...creerForcage(etat, (c) => c.ouverte, (c) => (c.ouverte = true)) }
 }

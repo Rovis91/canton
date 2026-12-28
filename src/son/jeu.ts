@@ -243,10 +243,10 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         }
         else if (e.type === 'prime') moteur.jouer('vague-fin')
         else if (e.type === 'demontage') moteur.jouer('demontage', auVolume(e.volume))
-        // Une caisse scellée : le bois grince sous la main ; ouverte, le plomb casse et on fouille.
-        else if (e.type === 'force' || e.type === 'descelle') {
-          const la = auVolume(etat.caisses.find((c) => c.nom === e.caisse)!.volume)
-          if (e.type === 'force') moteur.jouer('rare-grincement', la)
+        // Une caisse ou un accès scellé : le bois grince sous la main ; ouverte, le plomb casse et on fouille.
+        else if (e.type === 'force' || e.type === 'descelle' || e.type === 'acces') {
+          const la = auVolume((e.type === 'acces' ? etat.scelles.find((a) => a.nom === e.scelle) : etat.caisses.find((c) => c.nom === e.caisse))!.volume)
+          if (e.type === 'force' || (e.type === 'acces' && e.etape === 'force')) moteur.jouer('rare-grincement', la)
           else {
             moteur.jouer('grenade-cordon', { ...la, plus: 8, vitesse: 0.7 })
             moteur.jouer('demontage', { ...la, vitesse: 0.8 })

@@ -13,7 +13,7 @@ type Vague = JournalDuJeu['vagues'][number]
 const vague = (numero: number, ajouts: Partial<Vague> = {}): Vague => ({ numero, duree: 600, entreDeuxDerniers: null, tuesParTourelle: 0, achats: [], constructions: [], detruites: [], casses: [], degats: [], replacements: 0, images: 600, imagesEnRetard: 0, ...ajouts })
 const journal = (rang: number, ajouts: Partial<JournalDuJeu>): JournalDuJeu => ({
   rang, date: '2026-12-25T10:00:00.000Z', version: 'essai', decor: 'arène', difficulte: 'tendu', graine: rang, vagueDeMort: 2, victoire: false, duree: 3600,
-  argentGagne: 200, argentDepense: 100, partConstructions: 0, toutAchete: null, relance: false, vagues: [vague(1)], ...ajouts,
+  argentGagne: 200, argentDepense: 100, partConstructions: 0, toutAchete: null, score: 0, acces: [], relance: false, vagues: [vague(1)], ...ajouts,
 })
 
 function lancer(contenu: string) {

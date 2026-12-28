@@ -38,7 +38,7 @@ export interface DemandeDePose {
   deplace?: string
   ou?: { x: number; z: number }
 }
-/** Ce qui empêche de poser : pas de kit, trop de pièces de cette sorte debout, pas de sol plat dessous (ni meuble, ni escalier, ni bord), la place prise (un ennemi compte), le carré du panier, celui de l'atelier, le gong, une entrée des ennemis. `horsDAtteinte` : une tourelle là où aucune goule ne pourrait la frapper. */
+/** Ce qui empêche de poser : pas de kit, trop de pièces de cette sorte debout, pas de sol plat dessous (ni meuble, ni escalier, ni bord), la place prise (un ennemi compte), le carré du panier, celui de l'atelier, le gong, une entrée des ennemis, scellée ou non. `horsDAtteinte` : une tourelle là où aucune goule ne pourrait la frapper. */
 export type RefusDePose = 'sansKit' | 'maximum' | 'vide' | 'encombre' | 'panier' | 'atelier' | 'gong' | 'entree' | 'horsDAtteinte'
 
 /** L'objet en blanc transparent : son volume, là où il se poserait, et ce qui l'en empêche. */
@@ -61,7 +61,7 @@ const solSous = (sonde: Sonde, x: number, z: number, depuis: number, pieds: numb
 /** Où l'objet se poserait, et si la place convient. `yeux` : la hauteur des yeux au-dessus des pieds. */
 export function viserLaPose(
   sonde: Sonde,
-  { paves = [], pointsDAchat, atelier, entrees = [], gong }: Partial<Pick<Decor, 'paves' | 'pointsDAchat' | 'atelier' | 'entrees' | 'gong'>>,
+  { paves = [], pointsDAchat, atelier, entrees = [], scelles = {}, gong }: Partial<Pick<Decor, 'paves' | 'pointsDAchat' | 'atelier' | 'entrees' | 'scelles' | 'gong'>>,
   joueur: { x: number; z: number; pieds: number },
   regard: { lacet: number; tangage: number },
   yeux: number,
@@ -89,6 +89,6 @@ export function viserLaPose(
   const surLeCarre = (carre?: Surface) => !!carre && Math.abs(pieds - carre.niveau) <= MEME_NIVEAU && distanceAuVolume({ x: (carre.x[0] + carre.x[1]) / 2, z: (carre.z[0] + carre.z[1]) / 2 }, volume) < Math.max(carre.x[1] - carre.x[0], carre.z[1] - carre.z[0]) / 2
   const auGong = !!gong && distanceAuVolume({ x: gong.centre[0], z: gong.centre[2] }, volume) < 1.2
   const aUneEntree = (e: Entree) => Math.abs(e.pieds - pieds) <= MEME_NIVEAU && distanceAuVolume(e, volume) < LARGE_D_UNE_ENTREE
-  const refus = cache || sonde.encombre(volume) ? 'encombre' : !plat || surUnMeuble ? 'vide' : surLeCarre(pointsDAchat?.panier) ? 'panier' : surLeCarre(atelier?.carre) ? 'atelier' : auGong ? 'gong' : entrees.some(aUneEntree) ? 'entree' : null
+  const refus = cache || sonde.encombre(volume) ? 'encombre' : !plat || surUnMeuble ? 'vide' : surLeCarre(pointsDAchat?.panier) ? 'panier' : surLeCarre(atelier?.carre) ? 'atelier' : auGong ? 'gong' : [...entrees, ...Object.values(scelles).map((a) => a.entree)].some(aUneEntree) ? 'entree' : null
   return { sorte, volume, refus, ...(deplace && { deplace }) }
 }

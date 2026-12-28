@@ -331,12 +331,13 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   const formeCaisse = new THREE.BoxGeometry()
   const [matiereCaisse, matiereOuverte] = [0x6b5636, 0x14110c].map((color) => new THREE.MeshStandardMaterial({ color, roughness: 0.8 }))
   const caisses: THREE.Mesh[] = []
-  // Le secours des matériaux : un tas et son fanion orange. Celui de l'atelier : une boîte.
+  // Le secours des matériaux : un tas et son fanion orange. Celui de l'atelier et des accès scellés : une boîte.
   const formeTas = new THREE.BoxGeometry(0.8, 0.5, 0.8).translate(0, 0.25, 0)
   const formeFanion = new THREE.BoxGeometry(0.08, 1.25, 0.08).translate(0, 0.625, 0)
   const matieresDesTas = Object.fromEntries(Object.entries({ bois: 0x8a6a3c, ferraille: 0x6f757a, poudre: 0x2c2a2a }).map(([sorte, color]) => [sorte, new THREE.MeshBasicMaterial({ color })]))
-  const matiereEtabli = new THREE.MeshBasicMaterial({ color: 0x5a4a30 })
+  const [matiereEtabli, matiereScelle, matiereDescelle] = [0x5a4a30, 0x4a4038, 0x0c0a08].map((color) => new THREE.MeshBasicMaterial({ color }))
   const tas: THREE.Mesh[] = []
+  const scelles: THREE.Mesh[] = []
   const etabli = new THREE.Mesh(formeCaisse, matiereEtabli)
   etabli.visible = false
   if (decor.atelier) {
@@ -589,6 +590,13 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
         if (!lu) continue
         mobile.position.set(lu.x, lu.pieds, lu.z)
         mobile.material = matieresDesTas[lu.sorte]!
+      }
+      for (const [i, { volume: { centre, taille, lacet = 0 }, ouvert }] of remplacees.has('scelles') ? [] : etat.scelles.entries()) {
+        const mobile = (scelles[i] ??= scene.add(new THREE.Mesh(formeCaisse, matiereScelle)).children.at(-1) as THREE.Mesh)
+        mobile.position.set(...centre)
+        mobile.scale.set(...taille)
+        mobile.rotation.y = lacet
+        mobile.material = ouvert ? matiereDescelle! : matiereScelle!
       }
       chaine.visible = crochet.visible = etat.grappin !== null && !remplacees.has('grappin')
       if (etat.grappin) {

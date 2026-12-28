@@ -132,8 +132,11 @@ _Éviter_ : zone (celles du plan)
 **Atelier** : l'établi du restaurant, où le joueur fabrique avec ses matériaux ce que le panier vend aussi. « Les ateliers », au pluriel, sont un bâtiment du plan.
 _Éviter_ : forge, établi (l'objet)
 
-**Accès scellé** : une bouche d'égout ou une porte vers l'extérieur que le joueur peut ouvrir entre deux vagues, sans retour. Ouvert, c'est une entrée de plus. Toujours avec « scellé » : l'**accès** seul est une façon d'arriver au joueur.
+**Accès scellé** : une bouche d'égout ou une porte vers l'extérieur que le joueur peut ouvrir entre deux vagues, sans retour. Ouvert, c'est une entrée de plus et un score mieux compté. Toujours avec « scellé » : l'**accès** seul est une façon d'arriver au joueur.
 _Éviter_ : portail, raccourci
+
+**Score** : les points de la partie, par ennemi tué et par vague finie. **Record** : le meilleur de chaque difficulté, gardé dans le navigateur.
+_Éviter_ : argent, prime (qui se dépensent)
 
 **Point d'achat** : un endroit où le joueur dépense son argent. Dans le quartier, le panier et l'atelier. Dans l'arène, l'armurerie et l'infirmerie de l'étape E2, que seuls les essais utilisent encore.
 _Éviter_ : boutique, magasin, shop, marchand

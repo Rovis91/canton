@@ -8,7 +8,7 @@ import { JOUEUR, type Etat, type Evenement } from '../partie/partie.ts'
 import { RIEN, geste, refus, type Demande, type Geste, type Ligne } from './commande.ts'
 import { BOIS, FERRAILLE, POUDRE, GILET, GOURDE, PIECE, COCKTAIL, GRENADE, MINE, BARBELES, MUR, PLANCHES, SCEAU, TOURELLE, batons, boite, brosse, cadre, cartouche, caseACocher, zh } from './dessin.ts'
 import './style.css'
-import { EFFETS, NOMS, NOMS_DES_MATERIAUX, recette, PRODUITS, SECTIONS, TOUCHES, chiffresChinois, nombre } from './textes.ts'
+import { EFFETS, NOMS, NOMS_DES_MATERIAUX, recette, PRODUITS, SECTIONS, TOUCHES, chiffresChinois, fois, nombre } from './textes.ts'
 
 const images = import.meta.glob<string>('./images/*.avif', { eager: true, query: '?url', import: 'default' })
 const url = (nom: string) => images[`./images/${nom}.avif`]!
@@ -44,6 +44,9 @@ export interface Bilan {
   vague: number
   secondes: number
   tues: number
+  score: number
+  /** Le meilleur score d'avant cette partie, à cette difficulté ; null : la partie ne compte pas. */
+  record: number | null
 }
 export type Racine = 'accueil' | 'pause' | 'fin'
 export type Ecran = Racine | 'reglages' | 'touches'
@@ -87,6 +90,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
         <span class="p argent" style="left:256px;top:102px">${PIECE}</span><b class="p argent" role="img" data-c="argent" style="left:330px;top:100px;font-size:46px;line-height:66px"></b></div>
         <div class="p avoirs" style="left:30px;bottom:200px"></div><div class="p avoirs poches" style="left:30px;bottom:274px"></div></div>
       <div class="coin droit"><div class="use"><div class="miroir">${brosse(548, 184, 47)}</div><span class="p balles" style="left:98px;top:20px"></span><b class="p" role="img" data-c="chargeur" style="right:32px;top:36px;font-size:88px;line-height:112px"></b></div></div>
+      <p class="points" role="img"></p>
       <div class="annonce" aria-live="assertive"></div>
       <p class="phrase message" role="status"></p><p class="phrase invite" role="status"></p>
     </div>
@@ -112,7 +116,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   let racine: Racine | null = null
   let ecran: Ecran | null = null
   let ouvertA = 0
-  let bilan: Bilan = { victoire: false, vague: 0, secondes: 0, tues: 0 }
+  let bilan: Bilan = { victoire: false, vague: 0, secondes: 0, tues: 0, score: 0, record: null }
   let pret = { oui: false, texte: 'Chargement…' }
 
   const img = (nom: string, x: number, y: number, h: number) => `<img class="p" alt="" src="${url(nom)}" style="left:${x}px;top:${y}px;height:${h}px">`
@@ -136,7 +140,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       <h1 class="p use" style="${boite(1300, 300, 540, 110)}">Vous avez été désigné comme le sonneur.</h1>${menuVide(1290, 436, 560)}<div class="p cachet">${SCEAU}</div></div>`,
     pause: () => composer(`${lieu('lieu-grue', 'height:100%;opacity:.8')}`, img('gravure-sonneur-dos', 80, 110, 1180), enseigne('暫停', 'PAUSE') + panneau(1062, 260, 640, 560, 0.7, menuVide(66, 76, 508))),
     fin: () => composer(`${lieu('lieu-quartier', 'height:818px')}<div class="p ciel"></div>`, bilan.victoire ? `${tombee('gravure-brute', 1060, 640, 640)}${tombee('gravure-goule-traine', 420, 700, 520)}${img('gravure-sonneur', -60, 60, 1330)}` : `${img('gravure-goule-bras', 60, 520, 640)}${img('gravure-goule-traine', 640, 540, 620)}${img('gravure-brute', 230, 250, 900)}${img('gravure-goule-griffe', 20, 620, 560)}`,
-      enseigne('廣州', 'CANTON') + panneau(1062, 160, 640, 760, -0.8, `<h1 class="p use" style="${boite(74, 104, 500, 60)}">${bilan.victoire ? 'Tu as tenu.' : 'Le quartier s’est tu.'}</h1><p class="p encre use bilan" style="${boite(74, 176, 512, 200)}">${zh(`第${chiffresChinois(bilan.vague)}波`)}<b>Vague ${bilan.vague}<small>${surCombien()}</small></b><span class="main">${Math.floor(bilan.secondes / 60)} min ${bilan.secondes % 60} s, ${nombre(bilan.tues)} goule${bilan.tues > 1 ? 's abattues' : ' abattue'}</span></p>${menuVide(66, 372, 508)}`)),
+      enseigne('廣州', 'CANTON') + panneau(1062, 160, 640, 760, -0.8, `<h1 class="p use" style="${boite(74, 104, 500, 60)}">${bilan.victoire ? 'Tu as tenu.' : 'Le quartier s’est tu.'}</h1><p class="p encre use bilan" style="${boite(74, 176, 512, 200)}">${zh(`第${chiffresChinois(bilan.vague)}波`)}<b>Vague ${bilan.vague}<small>${surCombien()}</small></b><span class="main">${Math.floor(bilan.secondes / 60)} min ${bilan.secondes % 60} s, ${nombre(bilan.tues)} goule${bilan.tues > 1 ? 's abattues' : ' abattue'}</span><span class="main score">${nombre(bilan.score)} points${bilan.record === null ? '' : bilan.score > bilan.record ? ' : nouveau record' : `, record : ${nombre(bilan.record)}`}</span></p>${menuVide(66, 372, 508)}`)),
     reglages: () => composer('', `<div class="p portrait">${img('gravure-portrait-sonneur', -160, 30, 1130)}</div>`, enseigne('廣州', 'CANTON') + panneau(762, 210, 940, 660, -0.6, titre('Réglages', '設置', 66) + menuVide(66, 172, 808))),
     touches: () => composer('', img('gravure-haleuse', -170, 60, 1080), enseigne('廣州', 'CANTON') + panneau(762, 40, 940, 1000, 0.5, `${titre('Les touches', '按鍵', 58)}<ul class="p touches encre use" style="${boite(78, 152, 784, 660)}">${TOUCHES.map(([touche, action, chinois]) => `<li><b>${touche}</b><span class="main">${action}</span>${zh(chinois)}</li>`).join('')}</ul>${menuVide(66, 808, 808)}`)),
   }
@@ -394,7 +398,12 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   $('.annonce').addEventListener('animationend', () => $('.annonce').replaceChildren())
   const SIGNES = { bois: BOIS, ferraille: FERRAILLE, poudre: POUDRE }
   const compte = (nom: string, signe: string, n: number) => `<span class="kits" role="img" aria-label="${nom} : ${n}">${signe}<b>${n}</b></span>`
-  function dessinerJeu({ vie, vieMax, armure, argent, arme, kits, kitsMur, kitsTourelle, kitsMine, kitsBarbele, atouts, reserveDeGrenades, reserveDeCocktails, poches, apercu }: Etat) {
+  function dessinerJeu({ vie, vieMax, armure, argent, arme, kits, kitsMur, kitsTourelle, kitsMine, kitsBarbele, atouts, reserveDeGrenades, reserveDeCocktails, poches, score, multiplicateur, apercu }: Etat) {
+    siChange('points', `${score} ${multiplicateur}`, () => {
+      const b = $('.points')
+      b.innerHTML = `${nombre(score)}<small>points${multiplicateur > 1 ? ` × ${fois(multiplicateur)}` : ''}</small>`
+      b.setAttribute('aria-label', `${nombre(score)} points${multiplicateur > 1 ? `, comptés ${fois(multiplicateur)} fois` : ''}`)
+    })
     const pleins = Math.ceil((vie / vieMax) * 10)
     siChange('batons', String(pleins), () => {
       $('.vie').innerHTML = batons(10, pleins, 72, 26)

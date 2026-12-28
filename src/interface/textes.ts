@@ -70,6 +70,8 @@ export const TOUCHES = [
   ['Échap', 'pause', '暫停'],
 ] as const
 
+/** « 1,25 ». */
+export const fois = (n: number) => String(n).replace('.', ',')
 /** « 1 240 » : une espace insécable tous les trois chiffres. */
 export const nombre = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, ' ')
 

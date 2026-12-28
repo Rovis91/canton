@@ -6,6 +6,31 @@ import type { Journal, JournalVague } from '../partie/journal.ts'
 export const MAX_JOURNAUX = 50
 const CLE = 'canton-journaux'
 
+const CLE_DES_RECORDS = 'canton-records'
+/** Le meilleur score de chaque difficulté, par son nom. */
+export type Records = Record<string, number>
+
+export function lireRecords(stockage: Stockage): Records {
+  try {
+    const lus: unknown = JSON.parse(stockage().getItem(CLE_DES_RECORDS) ?? '{}')
+    return Object.fromEntries(Object.entries(lus ?? {}).filter(([, score]) => Number.isFinite(score)))
+  } catch {
+    return {}
+  }
+}
+/** Retient ce score s'il bat celui de sa difficulté, et rend celui d'avant : 0 sans lui. Le navigateur peut refuser : le record tient alors le temps de la page. */
+export function rangerRecord(records: Records, difficulte: string, score: number, stockage: Stockage): number {
+  const avant = records[difficulte] ?? 0
+  if (score <= avant) return avant
+  records[difficulte] = score
+  try {
+    stockage().setItem(CLE_DES_RECORDS, JSON.stringify(records))
+  } catch {
+    // Le jeu continue.
+  }
+  return avant
+}
+
 /** Ce que seul l'affichage sait d'une vague : les images qu'il a dessinées pendant qu'on la jouait, et celles arrivées en retard. */
 export interface Images {
   images: number

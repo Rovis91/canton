@@ -305,6 +305,19 @@ try {
   await touche('Escape')
   await jusqua(`document.querySelector('.scene').hidden`, 'l’atelier se referme', 10)
 
+  // Un accès scellé : ce qu'il change se lit avant de l'ouvrir ; E tenue l'ouvre, et les points se comptent davantage.
+  const porte = XIGUAN.scelles.porteDeLaCour.volume
+  await dire(`{ const la = { x: ${porte.centre[0] + 1}, z: ${porte.centre[2]}, pieds: 0, auSol: true, yeux: 1.65 }; Object.defineProperty(canton.etat, 'joueur', { get: () => la, set() {}, configurable: true, enumerable: true }); canton.vue.lacet = Math.PI / 2 }`)
+  await jusqua(`document.querySelector('.invite').textContent === 'E tenue : ouvrir la porte, sans retour — 10 % de goules en plus, plus de points, des matériaux'`, 'l’invite de l’accès scellé', 10)
+  await photo('scelle')
+  await cle('keyDown', 'KeyE')
+  await jusqua(`canton.etat.multiplicateur === 1.25`, 'l’accès s’ouvre', 60)
+  await cle('keyUp', 'KeyE')
+  await dire('canton.etat.score = 1240')
+  await jusqua(`document.querySelector('.points').textContent.replace(/\\s/g, ' ') === '1 240points × 1,25'`, 'les points et leur multiplicateur', 10)
+  await photo('points')
+  await jusqua(`${message} === '${consigne}'`, 'le message de l’accès s’efface', 60)
+
   // On meurt en sautant, la touche encore tenue à l'écran de fin.
   // La vague part d'un coup sur le gong : le joueur y est mis le temps de frapper, où que soit le gong.
   const [x, , z] = XIGUAN.gong.centre
@@ -343,7 +356,8 @@ try {
   assert.equal(await dire(`document.querySelector('.scene').className`), 'scene fin', 'l’écran de fin a sauté')
   assert.equal(await dire('canton.graine'), graine, 'la partie est repartie seule')
   const lu = `document.querySelector('.scene').innerText`
-  assert.match(await dire(lu), /Le quartier s’est tu\.[^]*Vague 1 sur 15/)
+  assert.match(await dire(lu), /Le quartier s’est tu\.[^]*Vague 1 sur 15[^]*1.240 points : nouveau record/)
+  assert.ok(await dire(`document.querySelector('.bilan .score').getBoundingClientRect().bottom <= document.querySelector('.menu button').getBoundingClientRect().top + 8`), 'le score passe sous le menu')
   await photo('fin')
   // L'écran de fin ne prend aucune touche pendant 1,2 seconde.
   await attendre(1200)
@@ -354,7 +368,7 @@ try {
   await jusqua(`document.querySelector('.scene').hidden && !canton.etat.finie && canton.etat.pas > 10`, 'la partie relancée')
   await dire('canton.etat.vague = 15; canton.etat.victoire = true')
   await jusqua(`document.querySelector('.scene').className === 'scene fin' && !document.querySelector('.scene').hidden`, 'l’écran de victoire', 60)
-  assert.match(await dire(lu), /Tu as tenu\.[^]*Vague 15 sur 15/)
+  assert.match(await dire(lu), /Tu as tenu\.[^]*Vague 15 sur 15[^]*0 points, record : 1.240/)
   assert.doesNotMatch(await dire(lu), /s’est tu/)
   await photo('victoire')
   await attendre(1300)
