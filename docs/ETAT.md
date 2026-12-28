@@ -6,11 +6,11 @@ Mis à jour le 2026-12-28. **Ce fichier ne dit que le présent** : une ligne qui
 
 La **V1** est jouable sur `main` : le quartier habillé, trois armes, les grenades, les cocktails molotov, goules, brutes, sprinteuses, échafaudeurs, pêcheurs au filet et un boss au grappin, barricades, murs, tourelles, mines et barbelés posés à tout moment, des ennemis qui se partagent les accès au joueur, le gong sur la place, quinze vagues et une victoire, la mort vue par les yeux du joueur, les bruits et la musique des haut-parleurs, l'interface gravée. Lancement : `Lancer Canton.cmd`, dans le dossier principal (`MODE_D_EMPLOI.md`).
 
-Le porteur a rejoué le 2026-12-28 et rendu quatorze retours (issues #92 à #101, #82, #88, #90) : tous sont sur `main` (`359bc34`), sauf les murs fermés et les étals du marché. Il a relancé le jeu sur `359bc34` le soir même : son avis sur cette version est attendu. Personne d'autre n'y a joué ni n'a écouté les nouveaux bruits ; personne n'a joué une vague 15 entière. Rien n'est publié : la mise en ligne attend son mot.
+Le porteur a rejoué le 2026-12-28 et rendu quatorze retours (issues #92 à #101, #82, #88, #90) : tous sont sur `main` (`9fab04f`, essai des écrans passé). Il a rejoué le soir même sur `359bc34`, donc sans les murs fermés ni les étals corrigés, arrivés depuis : son avis sur cette version est attendu. Personne d'autre n'y a joué ni n'a écouté les nouveaux bruits ; personne n'a joué une vague 15 entière. Rien n'est publié : la mise en ligne attend son mot.
 
 | En cours | Issue | Qui | Reste à faire |
 |---|---|---|---|
-| Murs fermés, étals du marché | #101, #100 | `canton-objets-3d` | branche `claude/murs-fermes` (`a310f0b`), lumière juste : étals relus ; murs presque tous fermés, refusés à la relecture pour deux bandes de 12 cm ouvertes dans le marché ; leur correction est écrite. Réunion sur le mot du porteur. Lumière, sondes et liste visible : un seul calcul, à la fin, après ses prochains retours (son choix du 28) |
+| Murs fermés | #101 | `canton-objets-3d` | sur `main`, sauf deux bandes de 12 cm encore ouvertes dans le marché (haut de l'escalier, bout de la planche) : leurs scripts sont sur `main`, elles se fermeront au calcul final. Lumière, sondes et liste visible : un seul calcul, à la fin, après les prochains retours du porteur (son choix du 28) ; la marche à suivre et son piège sont dans l'issue |
 | Scénographie de la place et de l'avant-poste | #85, #90 | le porteur, puis `canton-objets-3d` | il choisit l'histoire de la place, puis dit oui ou non à l'avant-poste ; rien n'est construit |
 | Tourelle refaite | #86 | session mère | son signe à l'écran, s'il ne ressemble plus au modèle |
 | Échafaudeur | #87 | le porteur | le voir et l'écouter en jouant |
@@ -22,7 +22,7 @@ Le porteur a rejoué le 2026-12-28 et rendu quatorze retours (issues #92 à #101
 | Petits trous | #91 | `canton-e4-carte` pour les règles ; `canton-objets-3d` pour leur décor | règles, décor et lumière faits ; la sprinteuse y passe à quatre pattes |
 | Difficulté des vagues refaites | #78 | — | la partie du porteur juge ; aucune série de robots sans sa demande |
 | Musique des haut-parleurs en ligne | #82 | le porteur | la source et la licence de l'album ; d'ici là, il joue sur la machine du porteur (`radio/`, ignoré par git) et la version en ligne souffle |
-| Tickets livrés à fermer | #59, #62, #63, #66, #67, #69 à #77, #81, #83, #84 | session mère | relire ce qui reste ouvert dans l'issue, fermer |
+| Tickets livrés à fermer | #59, #62, #63, #66, #67, #69 à #77, #81, #83, #84, #92 à #100 | session mère | relire ce qui reste ouvert dans l'issue, fermer |
 
 ## Qui écrit où
 
@@ -82,6 +82,7 @@ Dans le code et les essais :
 
 - La dureté des vagues refaites n'est mesurée dans aucune difficulté. Mesures d'avant : la note « equilibrage-v1 » de `docs/recherche/`, au commit `a3efd99`.
 - Un robot à court de balles ne frappe pas au corps à corps : à corriger avant toute série.
+- `outils/goules-jeu.test.ts`, « la sprinteuse court entre… » : tombe par hasard environ une fois sur 60 ; relancer la réunion.
 - `src/interface/interface.ts` n'a pas d'essai automatique ; le contrôle rejouable est `npm run essai`.
 - Un module débranché en pleine partie laisse ses objets dans la scène.
 - Le champ `targetReplan` de Detour s'écrit hors de sa documentation (`src/partie/navigation.ts`) : à relire à chaque mise à jour de `recast-navigation`. Le contournement du contrôleur de Rapier (`physique.ts`) aussi, à celle de Rapier.
