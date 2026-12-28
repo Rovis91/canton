@@ -289,7 +289,7 @@ function generer(paves: Pave[], surfaces: Boite[], posees: Volume[] = [], bois: 
  * Le bord du sol des ennemis, et de quoi y poser un point : les polygones reliés à une entrée (ou au départ du joueur) en marchant,
  * surfaces marquées ouvertes. Un toit, un dessus de caisse n'en sont pas : aucun passage n'y mène, aucun ennemi n'y reste.
  */
-function borner(maillage: NavMesh, { depart, entrees = [] }: Decor): { bords: Bord[]; sol: (p: Point) => Point | null } {
+function borner(maillage: NavMesh, { depart, entrees = [] }: Decor): { bords: Bord[]; serres: Bord[]; sol: (p: Point) => Point | null } {
   const tuile = maillage.getTile(0)
   const base = maillage.getPolyRefBase(tuile)
   const requete = new NavMeshQuery(maillage)
@@ -310,6 +310,8 @@ function borner(maillage: NavMesh, { depart, entrees = [] }: Decor): { bords: Bo
     return success && relies.has(polyRef - base) && Math.hypot(point.x - p.x, point.z - p.z) < 0.2 ? { x: point.x, y: point.y, z: point.z } : null
   }
   const bords: Bord[] = []
+  /** Ceux de l'étage, assez serrés pour ne pas manquer une fenêtre d'un mètre : elle se grimpe dans les deux sens, la trouver d'en haut suffit. */
+  const serres: Bord[] = []
   for (const i of [...relies].sort((a, b) => a - b)) {
     const poly = tuile.polys(i)
     const sommets = Array.from({ length: poly.vertCount() }, (_, s) => [0, 1, 2].map((axe) => tuile.verts(poly.verts(s) * 3 + axe)))
@@ -321,15 +323,19 @@ function borner(maillage: NavMesh, { depart, entrees = [] }: Decor): { bords: Bo
       if (long < 0.3) continue
       let [dx, dz] = [(b[2]! - a[2]!) / long, (a[0]! - b[0]!) / long]
       if ((a[0]! - mx!) * dx + (a[2]! - mz!) * dz < 0) [dx, dz] = [-dx, -dz]
-      const combien = Math.max(1, Math.round(long / 2))
-      for (let k = 0; k < combien; k++) {
-        const t = (k + 0.5) / combien
-        const p = sol({ x: a[0]! + (b[0]! - a[0]!) * t - dx * 0.02, y: a[1]! + (b[1]! - a[1]!) * t, z: a[2]! + (b[2]! - a[2]!) * t - dz * 0.02 })
-        if (p) bords.push({ ...p, dx, dz })
+      const semer = (ecart: number, ou: Bord[]) => {
+        const combien = Math.max(1, Math.round(long / ecart))
+        for (let k = 0; k < combien; k++) {
+          const t = (k + 0.5) / combien
+          const p = sol({ x: a[0]! + (b[0]! - a[0]!) * t - dx * 0.02, y: a[1]! + (b[1]! - a[1]!) * t, z: a[2]! + (b[2]! - a[2]!) * t - dz * 0.02 })
+          if (p) ou.push({ ...p, dx, dz })
+        }
       }
+      semer(2, bords)
+      if (a[1]! > 1) semer(0.25, serres)
     }
   }
-  return { bords, sol }
+  return { bords, serres, sol }
 }
 
 /** Le maillage de navigation d'un décor, et ce qui sert à l'interroger. */
@@ -349,11 +355,11 @@ function mailler(decor: Decor, posees: Record<string, Volume> = {}, duDecor?: Li
   const { paves, surfaces = {}, emplacements = {} } = decor
   const noms = [...Object.keys(surfaces), ...Object.keys(posees)]
   const { maillage, liens } = generer(paves, Object.values(surfaces), Object.values(posees), Object.keys(surfaces).map((nom) => emplacements[nom]), (sans) => {
-    const { bords, sol } = borner(sans, decor)
+    const { bords, serres, sol } = borner(sans, decor)
     const pieces = Object.values(posees)
     // Un cassable debout ferme les passages qui le traversent, et se grimpe comme une pièce posée.
     const dresses = Object.values(emplacements)
-    duDecor ??= [...chercherLiens(bords, [...paves, ...dresses], sol), ...chercherLiens(dresses.flatMap(bordsDUnePiece), [...paves, ...dresses], sol, ['grimpe']), ...liensDesTrous(decor.trous, sol)]
+    duDecor ??= [...chercherLiens(bords, [...paves, ...dresses], sol, ['saut']), ...chercherLiens([...bords, ...serres], [...paves, ...dresses], sol, ['grimpe']), ...chercherLiens(dresses.flatMap(bordsDUnePiece), [...paves, ...dresses], sol, ['grimpe']), ...liensDesTrous(decor.trous, sol)]
     return [...duDecor.filter((l) => resteLibre(l, pieces)), ...(pieces.length ? chercherLiens(pieces.flatMap(bordsDUnePiece), [...paves, ...dresses, ...pieces], sol, ['grimpe']) : [])]
   })
   const polygones: Maillage['polygones'] = []
@@ -605,6 +611,8 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
       const atterrir = (ou: Point) => {
         passage = null
         oublier()
+        // Sa première demande ne part pas à vol d'oiseau : elle le faisait redescendre du mur qu'il vient de monter, sans fin.
+        suite = true
         // Une pièce posée entre-temps là où il arrive : il se pose à côté.
         agent = groupe.addAgent(surLeMaillage(ou.x, ou.y, ou.z) ?? requete.findClosestPoint(ou, { filter: detour, halfExtents: { x: 10, y: 2, z: 10 } }).point, reglages)
         au = agent.position()

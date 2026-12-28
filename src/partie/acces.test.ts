@@ -1,7 +1,8 @@
 // Les ennemis se partagent les accès du joueur (#96) : la situation du porteur, posé dans la pièce aux caisses, à l'étage de l'auberge.
 import { expect, test } from 'vitest'
 import { DIFFICULTES, sansDegat } from './difficulte.ts'
-import type { TypeEnnemi } from './ennemis.ts'
+import { ANGLE_DE_VUE, creerEnnemis, type TypeEnnemi } from './ennemis.ts'
+import { creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, creerPartie } from './partie.ts'
 import { XIGUAN } from './xiguan.ts'
 
@@ -9,13 +10,13 @@ const PIECE_AUX_CAISSES = { x: 99, z: 55, pieds: 4.5 }
 type Lieu = 'escalier' | 'pont' | 'brèche'
 
 /** Par où chacun entre, posés tour à tour aux entrées de l'ouest et du nord : l'escalier et le pont y sont à peu près aussi loin. */
-async function entrer(types: TypeEnnemi[]) {
+async function entrer(types: TypeEnnemi[], lacet = 0) {
   const entrees = [0, 2, 6, 7, 8].map((rang) => XIGUAN.entrees![rang]!)
   const ennemis = types.map((type, i) => ({ type, ...entrees[i % entrees.length]!, x: entrees[i % entrees.length]!.x + 1.5 * Math.floor(i / entrees.length) }))
   const partie = await creerPartie({ decor: XIGUAN, difficulte: sansDegat(DIFFICULTES.B), depart: PIECE_AUX_CAISSES, ennemis })
   const par = new Map<number, Lieu>()
   for (let n = 0; n < 60 * 60 && par.size < types.length; n++) {
-    partie.avancer(COMMANDES_NEUTRES)
+    partie.avancer({ ...COMMANDES_NEUTRES, lacet })
     for (const { id, x, z, pieds, passage } of partie.etat.ennemis) {
       if (par.has(id)) continue
       if (passage === 'grimpe' && z < 45 && x > 90) par.set(id, 'brèche')
@@ -35,8 +36,8 @@ test('le joueur dans la pièce aux caisses : les goules se partagent l’escalie
   expect(breche).toBe(0)
 })
 
-test('les échafaudeurs montent par derrière et entrent par la brèche du mur nord ; la brute va toujours au plus court', async () => {
-  expect(await entrer(Array<TypeEnnemi>(5).fill('echafaudeur'))).toEqual({ escalier: 0, pont: 0, breche: 5 })
+test('le joueur dos au mur nord : les échafaudeurs entrent par sa brèche ; la brute va toujours au plus court', async () => {
+  expect(await entrer(Array<TypeEnnemi>(5).fill('echafaudeur'), Math.PI)).toEqual({ escalier: 0, pont: 0, breche: 5 })
   const brutes = await entrer(Array<TypeEnnemi>(4).fill('brute'))
   expect(brutes.breche).toBe(0)
 })
@@ -56,4 +57,58 @@ test('le joueur sur la place : aucun ne refait sans fin le même passage', async
     partie.liberer()
     expect(Math.max(0, ...passages.values())).toBeLessThan(6)
   }
+})
+
+/** Neuf échafaudeurs partis des entrées, le joueur immobile, regardant là : combien arrivent à six pas de lui hors de son champ, combien devant, et combien de passages le plus agité a pris. */
+async function surprendre(depart: { x: number; z: number; pieds: number }, lacet: number) {
+  const ennemis = Array.from({ length: 9 }, (_, i) => ({ type: 'echafaudeur' as const, ...XIGUAN.entrees![i]! }))
+  const partie = await creerPartie({ decor: XIGUAN, difficulte: sansDegat(DIFFICULTES.B), depart, ennemis })
+  const arrives = new Map<number, boolean>()
+  const passages = new Map<number, number>()
+  let avant = new Set<number>()
+  for (let n = 0; n < 40 * 60; n++) {
+    partie.avancer({ ...COMMANDES_NEUTRES, lacet })
+    const { joueur } = partie.etat
+    for (const e of partie.etat.ennemis) {
+      const [dx, dz] = [e.x - joueur.x, e.z - joueur.z]
+      const loin = Math.hypot(dx, dz)
+      if (loin < 6 && Math.abs(e.pieds - joueur.pieds) < 1.5 && !arrives.has(e.id)) arrives.set(e.id, -Math.sin(lacet) * dx - Math.cos(lacet) * dz <= Math.cos(ANGLE_DE_VUE) * loin)
+    }
+    const dedans = new Set(partie.etat.ennemis.filter((e) => e.passage).map((e) => e.id))
+    for (const id of dedans) if (!avant.has(id)) passages.set(id, (passages.get(id) ?? 0) + 1)
+    avant = dedans
+  }
+  partie.liberer()
+  const dos = [...arrives.values()].filter(Boolean).length
+  return { dos, devant: arrives.size - dos, passages: Math.max(...passages.values()) }
+}
+const [NORD, OUEST, SUD] = [0, Math.PI / 2, Math.PI]
+test.for([
+  ['à l’étage de l’auberge, la brèche dans son dos', { x: 99, z: 55, pieds: 4.5 }, SUD, 7],
+  ['dans l’angle de l’auberge, la brèche sur son flanc', { x: 109, z: 46.5, pieds: 4.5 }, SUD, 8],
+  ['dans l’angle des logements, la planche sur son flanc', { x: 30, z: 48, pieds: 4.5 }, OUEST, 5],
+  ['à l’angle du marché, à l’étage, face au nord', { x: 78, z: 80, pieds: 4.5 }, NORD, 8],
+  ['au même angle, face à l’ouest', { x: 78, z: 80, pieds: 4.5 }, OUEST, 7],
+  ['au sol, dans l’angle de la halle aux poissons', { x: 110, z: 24, pieds: 0 }, OUEST, 6],
+] as const)('%s : les échafaudeurs arrivent hors de son regard, sans refaire sans fin le même passage', async ([, depart, lacet, auMoins]) => {
+  const { dos, devant, passages } = await surprendre(depart, lacet)
+  expect(dos + devant).toBe(9)
+  expect(dos).toBeGreaterThanOrEqual(auMoins)
+  expect(passages).toBeLessThan(6)
+})
+
+test('un seul échafaudeur, le joueur qui a couru de place en place puis s’installe dos à la brèche : il vient encore par derrière', async () => {
+  const navigation = await creerNavigation(XIGUAN)
+  const ennemis = creerEnnemis(navigation, () => null, XIGUAN.entrees!)
+  ennemis.ajouter('echafaudeur', XIGUAN.entrees![0]!, 100)
+  // Des places où il a le temps de choisir un accès : ses détours sont finis.
+  for (const place of [{ x: 78, z: 80 }, { x: 30, z: 48 }, { x: 78, z: 80 }, { x: 60, z: 26 }, { x: 78, z: 80 }]) for (let n = 0; n < 210; n++) ennemis.avancer({ ...place, pieds: 4.5, lacet: 0 })
+  let breche = false
+  for (let n = 0; n < 45 * 60; n++) {
+    ennemis.avancer({ ...PIECE_AUX_CAISSES, lacet: SUD })
+    const [{ passage, x, z }] = ennemis.etat() as [ReturnType<typeof ennemis.etat>[number]]
+    breche ||= passage === 'grimpe' && z < 45 && x > 90
+  }
+  expect(breche).toBe(true)
+  navigation.liberer()
 })

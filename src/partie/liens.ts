@@ -36,6 +36,8 @@ const ECARTS = [1, 1.2, 1.4, 1.6, 1.8, 2, 2.2, 2.4]
 const PRISE = 0.95
 /** Sous une ouverture, le vide d'une porte : il monte par le mur d'à côté, à cette distance au plus, et se décale là-haut le long de la façade. */
 const DE_COTE = 4
+/** L'appui d'une fenêtre, au plus, au-dessus du plancher d'où l'on en sort. */
+const APPUI = 1.2
 /** Contre le mur, l'axe de son corps est à cette distance de la face : ses mains, son tronc et les balles tombent juste sur le modèle. */
 const CONTRE = 0.42
 /** Deux passages de même sorte ne partent pas de plus près que cela. */
@@ -72,7 +74,7 @@ function ranger(volumes: Volume[]) {
 type Autour = ReturnType<typeof ranger>
 
 /** Le passage de cette sorte qui part de ce bord : par-dessus quoi, et où il retombe ; null s'il n'y a pas la place. */
-function passer(sorte: 'saut' | 'grimpe', { x, y, z, dx, dz, ecart: premier }: Bord, autour: Autour): Pick<Lien, 'par' | 'vers' | 'contre'> | null {
+function passer(sorte: 'saut' | 'grimpe', { x, y, z, dx, dz, ecart: premier }: Bord, autour: Autour, surLeSol: (p: Point) => Point | null): Pick<Lien, 'par' | 'vers' | 'contre'> | null {
   const { rayon, hauteur, chute, monte } = PASSAGES[sorte]
   const auDepart = autour(x, z, rayon)
   suivant: for (const ecart of premier ? [premier, premier + 0.3, premier + 0.6] : ECARTS) {
@@ -106,8 +108,8 @@ function passer(sorte: 'saut' | 'grimpe', { x, y, z, dx, dz, ecart: premier }: B
       }
       if (!tient(x + dx * 0.3, z + dz * 0.3, y)) continue
       if (!tient(bout.x - dx * 0.3, bout.z - dz * 0.3, sol)) {
-        // Un étage plus bas seulement ; de l'un à l'autre, rien devant la façade, et son rebord sous la main.
-        if (premier || par > y + 0.1 || y - sol < 2) continue
+        // Un étage plus bas seulement ; de l'un à l'autre, rien devant la façade, et son rebord ou l'appui de la fenêtre sous la main.
+        if (premier || par > y + APPUI || y - sol < 2) continue
         let pied: Sol | undefined
         cote: for (const sens of [1, -1])
           for (let d = 0.25; d <= DE_COTE; d += 0.25) {
@@ -124,6 +126,8 @@ function passer(sorte: 'saut' | 'grimpe', { x, y, z, dx, dz, ecart: premier }: B
         bout = pied
       }
     }
+    // Trop près du mur pour leur sol, au pied : l'écart suivant y tombe peut-être.
+    if (sorte === 'grimpe' && !surLeSol({ ...bout, y: sol })) continue
     if (sorte === 'saut') return { par, vers: { ...bout, y: sol } }
     // D'un bout vers l'autre, le dernier endroit avant que son corps ne touche ce qui se dresse là.
     const approcher = (depuis: Sol, sens: number, pied: number): Sol => {
@@ -141,6 +145,7 @@ function passer(sorte: 'saut' | 'grimpe', { x, y, z, dx, dz, ecart: premier }: B
 }
 
 const loin = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
+const changeDEtage = ({ de, vers }: Pick<Lien, 'de' | 'vers'>) => Math.abs(de.y - vers.y) > 1.4
 
 /**
  * Les passages qui partent de ces bords. `sol` pose un point sur le sol des ennemis, ou rend null : ni toit ni dessus de caisse, donc
@@ -151,10 +156,11 @@ export function chercherLiens(bords: Bord[], volumes: Volume[], sol: (p: Point) 
   const liens: Lien[] = []
   for (const sorte of sortes)
     for (const bord of bords) {
-      const memes = liens.filter((l) => l.sorte === sorte)
-      if (memes.some((l) => loin(l.de, bord) < ESPACEMENT || (sorte === 'grimpe' && loin(l.vers, bord) < ESPACEMENT))) continue
-      const trouve = passer(sorte, bord, autour)
-      if (!trouve) continue
+      const voisins = liens.filter((l) => l.sorte === sorte && (loin(l.de, bord) < ESPACEMENT || (sorte === 'grimpe' && loin(l.vers, bord) < ESPACEMENT)))
+      // Une caisse qu'on enjambe devant une fenêtre ne tient pas lieu de la fenêtre.
+      if (voisins.some(changeDEtage)) continue
+      const trouve = passer(sorte, bord, autour, sol)
+      if (!trouve || (voisins.length && !changeDEtage({ de: bord, vers: trouve.vers }))) continue
       const [de, vers] = [sol(bord), sol(trouve.vers)]
       if (de && vers) liens.push({ ...trouve, sorte, de, vers })
     }
