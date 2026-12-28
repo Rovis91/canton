@@ -28,7 +28,7 @@ import { detendre, pousser, ressort, secouer, type Ressort } from './coups.ts'
 import { auFilet, PRIS, RAMENE, type Porte } from './filet.ts'
 import { escalade, grimper, type Escalade } from './grimpe.ts'
 import { allure, choisir, type Allure } from './jeu.ts'
-import { detacherMembre, arrache, couper, elancer, fendre, moignons, type Coupe, type Fendu } from './membres.ts'
+import { arrache, couper, detacherMembre, elancer, eventre, facon, fendre, moignons, tasDeBoyaux, type Coupe, type Fendu } from './membres.ts'
 import { detacher, lacher, neGarder, sans } from './plomb.ts'
 import { creerChaine, creerCorde, creerToile, dessous, enBoite, type Boite, type Toile } from './toile.ts'
 import { ramper } from './rampe.ts'
@@ -116,8 +116,8 @@ const REPERTOIRE = {
 } satisfies Record<TypeEnnemi, object>
 /** Une jambe en moins, tous rampent de même (rampe.ts), et n'ont plus que ces gestes-là. */
 const A_TERRE = { coups: [['rampe/signal', 'rampe/frappe']], touche: ['rampe/touche'] }
-/** Le temps (s) qu'il met à s'effondrer, et combien de membres perdus restent au sol. */
-const [EFFONDRE, MEMBRES_AU_SOL] = [0.35, 12]
+/** Le temps (s) qu'il met à s'effondrer, et combien de morceaux, membres perdus et tas de boyaux, restent au sol. */
+const [EFFONDRE, MORCEAUX_AU_SOL] = [0.35, 20]
 
 /** La chair à vif d'une coupe : le rang de sa matière et de sa teinte dans style.json. */
 const CHAIR: [number, number] = [Object.keys(style.textures.couches).indexOf('plaque'), Object.keys(style.palette).indexOf('chair')]
@@ -155,8 +155,8 @@ interface Forme {
   mur: number
   /** Un point clair de son image des creux, au visage. */
   creux: [number, number]
-  /** La chair à vif de ces coupes. */
-  chair(coupes: Coupe[]): THREE.BufferGeometry
+  /** La chair à vif de ces coupes, et d'un ventre ouvert. */
+  chair(coupes: Coupe[], ouvert: boolean): THREE.BufferGeometry
   pres: THREE.Material
   loin: THREE.Material
 }
@@ -267,7 +267,7 @@ function mettreEnForme(nom: NomCorps, pres: Lu, loin: Lu, axes: Repos, combien: 
     description: decrireChute(osAuRepos(pres.peau.skeleton), rayons),
     fendus,
     mur: pres.donnees.mur ?? 0,
-    chair: (coupes) => moignons(coupes, repos.noms, repos.parent, repos.place, rayons, CHAIR, clair),
+    chair: (coupes, ouvert) => moignons(coupes, ouvert, repos.noms, repos.parent, repos.place, rayons, CHAIR, clair),
     creux: clair,
     apparences: tirerApparences(nom, combien).map((a) => ({ pres: tailler(etoffe(pres, fendus.pres), a), loin: tailler(etoffe(loin, fendus.loin), a) })),
     pres: pres.matiere, loin: loin.matiere,
@@ -393,7 +393,8 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   const crochet = new THREE.Vector3()
   /** Ce qui reste (s) à la chaîne rompue, ou retombée, pour revenir à sa main. */
   let revient = 0
-  /** Les membres perdus par des vivants, du plus ancien au plus récent. */
+  const tas = tasDeBoyaux(CHAIR, formes.goule[0]!.creux)
+  /** Les membres perdus par des vivants et les boyaux des morts, du plus ancien au plus récent. */
   const auSolSeuls: { feuille: THREE.Mesh; avancer: ((ecoule: number) => boolean) | null }[] = []
   /** Les feuilles de plomb que le boss a perdues : elles restent où elles tombent. */
   const tombees: { feuille: THREE.Mesh; avancer: ((ecoule: number) => boolean) | null }[] = []
@@ -639,8 +640,8 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   /** Ce qui a déjà été coupé : quelques membres, sur quelques corps. Gardé, car deux corps en partagent les données. */
   const [attachees, coupees, chairs] = [new Map<string, ReturnType<typeof couper>>(), new Map<string, THREE.BufferGeometry>(), new Map<string, THREE.BufferGeometry>()]
   const garder = <V>(table: Map<string, V>, cle: string, faire: () => V) => table.get(cle) ?? table.set(cle, faire()).get(cle)!
-  /** Le corps perd ces membres : la même peau, attachée autrement, et la chair à vif. */
-  function arracher({ forme, pres, loin, plaies }: Corps, coupes: Coupe[]) {
+  /** Le corps perd ces membres : la même peau, attachée autrement, et la chair à vif ; `ouvert` : le ventre aussi. */
+  function arracher({ forme, pres, loin, plaies }: Corps, coupes: Coupe[], ouvert = false) {
     const quoi = coupes.join()
     for (const [sorte, peau] of [['pres', pres], ['loin', loin]] as const) {
       const entiere = peau.geometry
@@ -650,7 +651,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         return coupee
       })
     }
-    Object.assign(plaies, { geometry: garder(chairs, `${forme.nom} ${quoi}`, () => forme.chair(coupes)), material: forme.pres, visible: true })
+    Object.assign(plaies, { geometry: garder(chairs, `${forme.nom} ${quoi} ${ouvert}`, () => forme.chair(coupes, ouvert)), material: forme.pres, visible: true })
     pres.boundingSphere!.radius = EN_MORCEAUX
   }
 
@@ -675,16 +676,28 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
       // Ce qui y pend encore se réduit à un point : seule reste la chair à vif, du côté du corps.
       corps.os.get(membre)!.scale.setScalar(1e-4)
     }
-    for (const { feuille } of auSolSeuls.splice(0, Math.max(0, auSolSeuls.length - MEMBRES_AU_SOL))) oterDuSol(feuille)
+    borner()
     if (!rampe(corps) || corps.rampe) return
     baisser(corps, false)
     corps.rampe = true
     corps.effondre = EFFONDRE
     baisser(corps, true, 'rampe')
   }
+  /** Les plus vieux morceaux laissent leur place. */
+  function borner() {
+    for (const { feuille } of auSolSeuls.splice(0, Math.max(0, auSolSeuls.length - MORCEAUX_AU_SOL))) oterDuSol(feuille)
+  }
+  /** Ce qui tombe d'un ventre ouvert, et où va le coup qui l'a ouvert. */
+  function vider(corps: Corps, [x, , z]: Triplet, ennemi: number) {
+    const feuille = new THREE.Mesh(tas[ennemi % tas.length]!, corps.forme.pres)
+    corps.os.get('ventre')!.getWorldPosition(feuille.position)
+    scene.add(feuille)
+    auSolSeuls.push({ feuille, avancer: lacher({ feuille, face: new THREE.Vector3(0, ennemi % 2 ? 1 : -1, 0), vers: new THREE.Vector3(x, 0, z) }, solSous) })
+    borner()
+  }
   function oterDuSol(feuille: THREE.Mesh) {
     scene.remove(feuille)
-    feuille.geometry.dispose()
+    if (!tas.includes(feuille.geometry)) feuille.geometry.dispose() // les tas partagent la leur
   }
 
   /** La chute se calcule dans les axes du corps, posé à plat : seuls ses os bougent. `vitesse` : celle de sa course, qu'il garde en tombant ; `coupes` : ce qui n'y tient plus. */
@@ -1000,10 +1013,13 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         const coup = evenement.zone && leCoup(corps.coups.filter((c) => !c.arrete))
         // Le souffle arrête sa course au lieu de s'y ajouter : elle volerait à huit mètres.
         const [zone, sens, cote] = [coup ? coup.zone : evenement.zone, dansSesAxes(evenement.direction, corps.cap), coup ? coup.cote : 0]
-        const coupes = arrache({ ...evenement, zone }, etat, cote).filter((c) => !corps.perdus.includes(c as Membre))
+        const comment = facon(evenement, etat)
+        const coupes = arrache({ ...evenement, zone }, comment, cote).filter((c) => !corps.perdus.includes(c as Membre))
         const manquent = [...corps.perdus, ...coupes]
-        if (coupes.length) arracher(corps, manquent)
-        tomber(corps, evenement.zone ? Math.min(corps.allure.vitesse, ELAN) : 0, { ...pousser(zone, sens, cote), ...elancer(coupes, sens) }, etat, manquent)
+        const ouvert = eventre({ ...evenement, zone }, comment)
+        if (coupes.length || ouvert) arracher(corps, manquent, ouvert)
+        if (ouvert) vider(corps, evenement.direction, evenement.ennemi)
+        tomber(corps, evenement.zone ? Math.min(corps.allure.vitesse, ELAN) : 0, { ...pousser(zone, sens, cote, comment), ...elancer(coupes, sens) }, etat, manquent)
       }
     },
 

@@ -41,7 +41,10 @@ beforeAll(async () => {
   const chemin = '../src/goules/brancher.ts'
   module = await (await import(chemin)).brancher({ scene, camera, moteur: { compileAsync: async () => {} }, decor: { paves } })
 })
-beforeEach(() => module.nouvellePartie())
+beforeEach(() => {
+  arme = 'pistolet'
+  module.nouvellePartie()
+})
 
 /** Une goule qui avance de `vitesse` m/s vers +z, et ce que la partie en dit. */
 const goule = (id: number, x: number, vitesse = 0) => ({ id, type: 'goule', x, z: 0, pieds: 0, signal: false, touche: false, vise: null, vitesse })
@@ -232,7 +235,11 @@ test('un corps soufflé s’arrête au mur, retombe d’une estrade, et ne va ja
   expect(loin.bassin.z).toBeLessThan(6)
   expect(loin.bassin.y).toBeGreaterThan(0)
   // Une sprinteuse pressée, abattue en pleine course.
-  for (const zone of ['tete', 'jambes']) for (const sens of [1, -1]) expect(finir(50, 0, zone, [0, 0, sens], 0, 10.5).bassin.z, `${zone} ${sens}`).toBeLessThan(6)
+  for (const tenue of ['pistolet', 'sulfateuse']) {
+    arme = tenue
+    for (const zone of ['tete', 'jambes', 'buste']) for (const sens of [1, -1]) expect(finir(50, 0, zone, [0, 0, sens], 0, 10.5).bassin.z, `${tenue} ${zone} ${sens}`).toBeLessThan(6)
+  }
+  arme = 'pistolet'
 })
 
 test('un corps qui tombe de haut va jusqu’au sol, même soufflé d’un étage : rien ne le freine en l’air', () => {
@@ -1119,6 +1126,28 @@ test('le membre perdu tombe au sol près d’elle, la chair à vif reste, et la 
     expect(place('jambe_g').distanceTo(place('cuisse_g'))).toBeGreaterThan(0.5)
     expect(chair(), 'les deux plaies').toBe(2 * avant)
   })
+  rejouer(() => {
+    // Touché au bras qu'il n'a plus : pas de seconde plaie.
+    const e = { ...mutile('goule', 0, ['bras_g']), z: 3 }
+    images(20, [e])
+    const chair = () => (vu().getObjectsByProperty('isSkinnedMesh', true)[2] as THREE.SkinnedMesh).geometry.getAttribute('position').count
+    const avant = chair()
+    arme = 'chasse'
+    image([], [coup('touche', 'bras', 0.3), { ...coup('mort', 'bras'), point: [0, 0, 3] }])
+    arme = 'pistolet'
+    expect(chair()).toBe(avant)
+  })
+  // Le même bras arraché, ventre fermé puis ouvert : la chair n'est pas la même.
+  const chairDe = (zone: string) =>
+    rejouer(() => {
+      images(20, [{ ...goule(1, 0), z: 3 }])
+      arme = 'chasse'
+      image([], [coup('touche', zone, 0.3), { ...coup('mort', zone), point: [0, 0, 3] }])
+      arme = 'pistolet'
+      expect(membresAuSol()).toHaveLength(zone === 'buste' ? 1 : 0)
+      return (vu().getObjectsByProperty('isSkinnedMesh', true)[2] as THREE.SkinnedMesh).geometry.getAttribute('position').count
+    })
+  expect(chairDe('buste')).toBeGreaterThan(chairDe('bras') + 100)
   module.nouvellePartie()
   expect(membresAuSol()).toHaveLength(0)
   const neuve = goule(1, 0)
@@ -1142,10 +1171,84 @@ test('un bras en moins, elle frappe de l’autre ; à terre, elle lève le bras 
     }
 })
 
-test('trente estropiés ne laissent au sol qu’un nombre borné de membres', () => {
+test('chaque arme a sa mort : la sulfateuse hache et éventre de loin, le fusil de chasse n’éventre que de près au buste, la balle, la mailloche et le feu laissent le corps entier', () => {
+  /** Ce qui reste d'une goule tuée ainsi : les os qui ne tiennent plus, les boyaux au sol, et la hauteur du bassin au plus haut. */
+  const mourir = (avec: string, zone: string | null, cause: string, z = 0, type = 'goule') =>
+    rejouer(() => {
+      arme = avec
+      const e = { ...goule(1, 0), z, type }
+      images(20, [e])
+      image([], [...(zone ? [coup('touche', zone, 0.3)] : []), { ...coup('mort', zone), sorte: type, cause, point: [0, 0, z] }])
+      let haut = 0
+      for (let k = 0; k < 200; k++) (images(1, []), (haut = Math.max(haut, os('bassin', 0, z).y)))
+      arme = 'pistolet'
+      const place = (nom: string) => vu().getObjectByName(nom)!.getWorldPosition(new THREE.Vector3())
+      const loin = ([os_, parent]: readonly [string, string]) => place(os_).distanceTo(place(parent))
+      return { morceaux: ([['cou', 'poitrine'], ['bras_g', 'epaule_g'], ['bras_d', 'epaule_d'], ['jambe_g', 'cuisse_g'], ['jambe_d', 'cuisse_d']] as const).filter((c) => loin(c) > 0.55).map(([c]) => c as string), boyaux: membresAuSol(), haut }
+    })
+  const LOIN = -20
+  const [balle, mailloche, feu, chasse, chasseLoin, sulfateuse, tete, jambes, souffle] = [
+    mourir('pistolet', 'buste', 'balle', LOIN), mourir('chasse', 'buste', 'coup', 3), mourir('sulfateuse', null, 'feu', LOIN), mourir('chasse', 'buste', 'balle', 3), mourir('chasse', 'buste', 'balle', LOIN),
+    mourir('sulfateuse', 'buste', 'balle', LOIN), mourir('sulfateuse', 'tete', 'balle', LOIN), mourir('sulfateuse', 'jambes', 'balle', LOIN), mourir('pistolet', null, 'explosion', LOIN),
+  ]
+  for (const entier of [balle, mailloche, feu, chasseLoin]) expect([entier.morceaux, entier.boyaux.length]).toEqual([[], 0])
+  expect([chasse.morceaux, chasse.boyaux.length]).toEqual([['bras_g'], 1])
+  expect([sulfateuse.morceaux, sulfateuse.boyaux.length]).toEqual([['bras_g', 'jambe_d'], 1])
+  expect([tete.morceaux, tete.boyaux.length]).toEqual([['cou', 'bras_g'], 0])
+  expect([jambes.morceaux, jambes.boyaux.length]).toEqual([['jambe_g', 'jambe_d'], 1])
+  expect(souffle.boyaux).toHaveLength(1)
+  // Le feu ne soulève personne : il s'écroule.
+  expect(feu.haut).toBeLessThan(balle.haut + 0.05)
+  expect(souffle.haut).toBeGreaterThan(balle.haut + 0.1)
+  // Une tourelle n'est pas la sulfateuse que le joueur tient ; le boss a du plomb sur le ventre.
+  expect(mourir('sulfateuse', 'buste', 'tourelle', LOIN).morceaux).toEqual([])
+  expect(mourir('sulfateuse', 'buste', 'balle', LOIN, 'boss').boyaux).toHaveLength(0)
+})
+
+test('les boyaux tombent à plat au sol et y restent ; sur le corps, ils sortent du ventre et le suivent', () => {
+  rejouer(() => {
+    arme = 'sulfateuse'
+    const e = goule(1, 0)
+    images(20, [e])
+    const ventre = vu().getObjectByName('ventre')!.getWorldPosition(new THREE.Vector3()).z
+    image([], [coup('touche', 'buste', 0.3), coup('mort', 'buste')])
+    arme = 'pistolet'
+    const plaies = vu().getObjectsByProperty('isSkinnedMesh', true)[2] as THREE.SkinnedMesh
+    const pendants = () => {
+      vu().updateMatrixWorld(true)
+      plaies.skeleton.update()
+      const rangs = ['ventre', 'bassin'].map((nom) => plaies.skeleton.bones.findIndex((o) => o.name === nom))
+      const os_ = plaies.geometry.getAttribute('skinIndex')
+      return Array.from({ length: os_.count }, (_, i) => i).filter((i) => rangs.includes(os_.getX(i))).map((i) => plaies.localToWorld(plaies.getVertexPosition(i, new THREE.Vector3())))
+    }
+    const bassin = () => vu().getObjectByName('bassin')!.getWorldPosition(new THREE.Vector3())
+    const auPlusLoin = () => Math.max(...pendants().map((q) => q.distanceTo(bassin())))
+    expect(pendants().length).toBeGreaterThan(100)
+    expect(auPlusLoin()).toBeLessThan(0.6)
+    images(200, [])
+    expect(auPlusLoin()).toBeLessThan(0.6)
+    const boite = new THREE.Box3().setFromObject(membresAuSol()[0]!, true)
+    expect([boite.min.y, boite.max.y]).toEqual([expect.closeTo(0, 1), expect.closeTo(0.05, 1)])
+    expect(boite.getSize(new THREE.Vector3()).x).toBeGreaterThan(0.25)
+    expect(membresAuSol()[0]!.position.z, 'du côté où allait le coup').toBeLessThan(ventre - 0.15)
+  })
+})
+
+test('trente morts à la sulfateuse ne laissent au sol qu’un nombre borné de tas', () => {
+  const vague = Array.from({ length: 30 }, (_, i) => goule(i, 2 * i))
+  images(2, vague)
+  arme = 'sulfateuse'
+  image([], vague.map(({ id, x }) => ({ ...coup('mort', 'buste'), ennemi: id, point: [x, 0, 0] })))
+  arme = 'pistolet'
+  expect(membresAuSol()).toHaveLength(20)
+  module.nouvellePartie()
+  expect(membresAuSol()).toHaveLength(0)
+})
+
+test('trente estropiés ne laissent au sol qu’un nombre borné de morceaux', () => {
   const vague = Array.from({ length: 30 }, (_, i) => ({ ...goule(i, 2 * i), perdus: ['bras_d', 'jambe_g'] }))
   images(2, vague)
-  expect(membresAuSol().length).toBeLessThanOrEqual(12)
+  expect(membresAuSol()).toHaveLength(20)
 })
 
 test('le pêcheur estropié lâche son filet : il tombe à ses pieds, et il ne le ramène pas', () => {

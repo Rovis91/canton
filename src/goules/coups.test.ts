@@ -40,4 +40,6 @@ test('la mort pousse ce qui est touché ; une explosion soulève tout le corps',
   // Jambes fauchées : le haut part à l'opposé, vers le tireur.
   expect(pousser('jambes', sens, 0).poitrine![2]).toBeGreaterThan(0)
   for (const [, haut] of Object.values(pousser(null, sens, 0))) expect(haut).toBeGreaterThanOrEqual(3)
+  // La sulfateuse, le fusil de chasse et la mailloche poussent plus fort qu'une balle.
+  for (const facon of ['rafale', 'charge', 'coup'] as const) expect(pousser('buste', sens, 0, facon).poitrine![2]).toBeLessThan(1.2 * pousser('buste', sens, 0).poitrine![2])
 })

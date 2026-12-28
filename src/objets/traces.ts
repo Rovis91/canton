@@ -6,10 +6,12 @@ import { ETALONNAGE, reglages } from '../style/matiere.ts'
 import type { Trio } from './donnees.ts'
 
 /** Taches gardées au plus. */
-export const NOMBRE_TRACES = 56
+export const NOMBRE_TRACES = 96
 /** Brûlures gardées au plus, en plus des taches : une rafale n'en efface aucune. */
 export const NOMBRE_BRULURES = 8
-const TOTAL = NOMBRE_TRACES + NOMBRE_BRULURES
+/** De même pour les mares : autant que d'ennemis en jeu, et quelques-unes. */
+export const NOMBRE_MARES = 36
+const TOTAL = NOMBRE_TRACES + NOMBRE_BRULURES + NOMBRE_MARES
 /** Secondes avant qu'une tache, ou une brûlure, ait disparu ; elle pâlit au dernier quart. */
 const VIE = 20
 const VIE_BRULURE = 60
@@ -89,7 +91,7 @@ export function creerTraces(scene: THREE.Object3D, jour: (p: THREE.Vector3) => n
     depthWrite: false,
     uniforms: { vert: reglages.vert, oeil: reglages.oeil, instant },
     vertexShader: /* glsl */ `
-      attribute vec4 trace; // naissance, graine, jour, rayon (0 : aucune)
+      attribute vec4 trace; // naissance, graine (négative : une mare), jour, rayon (0 : aucune)
       flat varying int brulure;
       uniform float instant;
       varying vec2 q;
@@ -135,7 +137,7 @@ export function creerTraces(scene: THREE.Object3D, jour: (p: THREE.Vector3) => n
           vec2 e = (q - goutte) * vec2(1.0, 0.55); // étirée dans le sens du coup
           d = min(d, length(e) - mix(0.13, 0.035, loin) * (0.6 + 0.8 * h(i + 40.0)));
         }
-        d += 0.25 * exp(-vAge * 14.0); // elle s'étale en un instant
+        d += vTrace.y < 0.0 ? 0.34 * exp(-vAge * 0.8) : 0.25 * exp(-vAge * 14.0); // elle s'étale en un instant, une mare en quelques secondes
         float bord = max(fwidth(d), 1e-4);
         float a = 1.0 - smoothstep(-bord, bord, d);
         // Des tailles de graveur : le bord de la tache se défait en traits, le milieu reste plein. De loin, leur moyenne.
@@ -156,13 +158,13 @@ export function creerTraces(scene: THREE.Object3D, jour: (p: THREE.Vector3) => n
   lot.renderOrder = 1
   scene.add(lot)
 
-  let [taches, brulures] = [0, 0]
+  let [taches, mares, brulures] = [0, 0, 0]
   const [x, y, z, ou, m4] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Matrix4()]
   return {
-    /** Pose une tache ; `vers` : où ses gouttes sont jetées, ramené dans le plan de la surface. */
-    poser({ centre, normale, rayon }: Appui, vers: readonly number[], brulure = false) {
+    /** Pose une tache, une mare qui grandit, ou une brûlure ; `vers` : où ses gouttes sont jetées, ramené dans le plan de la surface. */
+    poser({ centre, normale, rayon }: Appui, vers: readonly number[], sorte: 'tache' | 'mare' | 'brulure' = 'tache') {
       // Les brûlures d'abord : le sang se voit par-dessus.
-      const rang = brulure ? brulures++ % NOMBRE_BRULURES : NOMBRE_BRULURES + (taches++ % NOMBRE_TRACES)
+      const rang = sorte === 'brulure' ? brulures++ % NOMBRE_BRULURES : NOMBRE_BRULURES + (sorte === 'mare' ? mares++ % NOMBRE_MARES : NOMBRE_MARES + (taches++ % NOMBRE_TRACES))
       z.set(...normale)
       y.set(vers[0]!, vers[1]!, vers[2]!).projectOnPlane(z)
       if (y.lengthSq() < 1e-6) y.set(z.y, z.z, z.x) // un coup droit dans la surface : n'importe quel sens, pourvu qu'il soit dans son plan
@@ -171,7 +173,7 @@ export function creerTraces(scene: THREE.Object3D, jour: (p: THREE.Vector3) => n
       // Devant la surface, pas dessus : contre un mur, le jour se lit du côté d'où on la voit.
       const clair = Math.min(1, jour(ou.set(...centre).addScaledVector(z, 0.3)) / 0.6)
       lot.setMatrixAt(rang, m4.makeBasis(x.multiplyScalar(rayon), y.multiplyScalar(rayon), z).setPosition(...centre))
-      trace.setXYZW(rang, instant.value, Math.random() * 100, clair, rayon)
+      trace.setXYZW(rang, instant.value, (sorte === 'mare' ? -1 : 1) * (1 + Math.random() * 99), clair, rayon)
       lot.instanceMatrix.needsUpdate = trace.needsUpdate = true
     },
     effacer() {
