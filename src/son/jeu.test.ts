@@ -763,17 +763,17 @@ test('les menus : leurs gestes, leurs écrans et le volume passent à leur propr
   expect(appels).toEqual(['menu volume 0.3', 'menu bruit choix', 'menu ecran pause'])
 })
 
-test('les trois haut-parleurs du quartier : à leur place, muets une fois gagné ; leur musique attend que la partie commence, et change avec elle', async () => {
+test('les quatre haut-parleurs du quartier : à leur place, muets une fois gagné ; leur musique attend que la partie commence, et change avec elle', async () => {
   const { son } = await branche(decor)
   const radio = () => appels.filter((a) => a.startsWith('radio'))
   expect(radio()).toEqual(['radio'])
   // Une seule lecture, qui a le souffle de la banque ; le timbre est entre elle et chaque pavillon.
   expect(recu).toEqual({ souffle: 'le souffle' })
-  expect(sources).toEqual(['la lecture, nasillard', 'la lecture, nasillard', 'la lecture, nasillard'])
+  expect(sources).toEqual(Array(4).fill('la lecture, nasillard'))
   son.image(image({ pas: 0 }))
   expect(radio()).toEqual(['radio'])
-  expect(pavillons.map((p) => p?.endroit)).toMatchObject([{ zone: 'quai' }, { zone: 'marche' }, { zone: 'street_6' }])
-  expect(pavillons.map((p) => p!.position!.y)).toEqual([3.26, 3.26, 3.26].map((y) => expect.closeTo(y, 1)))
+  expect(pavillons.map((p) => p?.endroit)).toMatchObject([{ zone: 'quai' }, { zone: 'place' }, { zone: 'marche' }, { zone: 'street_6' }])
+  expect(pavillons.map((p) => p!.position!.y)).toEqual([3.26, 5.08, 3.26, 3.26].map((y) => expect.closeTo(y, 1)))
   son.image(image())
   son.pause(true)
   son.image(image({}, 0))
@@ -783,7 +783,7 @@ test('les trois haut-parleurs du quartier : à leur place, muets une fois gagné
   son.nouvellePartie()
   expect(radio().at(-1)).toBe('radio recommencer')
   son.image(image({ victoire: true } as Partial<Etat>))
-  expect(pavillons).toEqual([undefined, undefined, undefined])
+  expect(pavillons).toEqual(Array(4).fill(undefined))
 })
 
 test('les haut-parleurs n’attirent pas les goules : le son lit la partie, il n’y change rien', async () => {
@@ -791,7 +791,7 @@ test('les haut-parleurs n’attirent pas les goules : le son lit la partie, il n
   const vue = image({ ennemis: [goule(1, { x: 60, z: 50 }), goule(2, { x: 80, z: 60 })] })
   const avant = structuredClone(vue)
   for (let i = 0; i < 3; i++) son.image(vue)
-  expect(pavillons).toHaveLength(3)
+  expect(pavillons).toHaveLength(4)
   expect(vue).toEqual(avant)
 })
 

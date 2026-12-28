@@ -254,8 +254,10 @@ test('les gestes d’une main : le bout de la manche ne se voit jamais, et la ma
   }
 })
 
-test('le son des haut-parleurs sort du bout des trois pavillons muraux, là où la session du son les attend (#82)', () => {
-  const attendus = [[72.89, 3.26, 17.81], [46.51, 3.26, 43.19], [87.81, 3.26, 62.11]]
+test('chaque haut-parleur posé dans le quartier joue, du bout de son pavillon, celui de la place compris (#82)', () => {
+  const attendus = [[72.89, 3.26, 17.81], [45.11, 5.08, 100.91], [46.51, 3.26, 43.19], [87.81, 3.26, 62.11]]
+  const noms = Object.keys(quartier.objets)
+  expect(quartier.poses.filter((p) => noms[p[0]]!.startsWith('haut-parleur'))).toHaveLength(attendus.length)
   expect(HAUT_PARLEURS.map((p) => p.map((v) => +v.toFixed(2)))).toEqual(attendus)
 })
 
