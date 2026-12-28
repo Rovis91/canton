@@ -231,6 +231,19 @@ test('un pêcheur : ses plombs préviennent dès qu’il balance, une fois, et s
   expect(joues('filet-balance')[1]!.arretee).toBe(true)
 })
 
+test('le boss : ses pas à lui, même de loin, sous une voix de goule grave ; une balle s’écrase sur son plomb, une plaque tombe', () => {
+  const partie = partieDePoche()
+  const lui = (x: number) => ({ ennemis: [goule(0, { type: 'boss', x })] })
+  partie.pas(lui(45))
+  partie.pas(lui(45.1))
+  expect(marches.filter((m) => m.qui !== 'joueur').map((m) => [m.qui, Number(m.metres.toFixed(2))])).toEqual([['boss', 0.1]])
+  expect(joues('goule-alerte')[0]!.vitesse).toBeLessThan(0.75)
+  const plomb = (tombe: boolean) => ({ ...lui(45.1), evenements: [{ type: 'plomb', ennemi: 0, plaque: 'torse', tombe, point: [45, 1.5, 0], direction: [1, 0, 0] } as unknown as Evenement] })
+  partie.pas(plomb(false))
+  partie.pas(plomb(true))
+  expect(notes.map((n) => n.nom).filter((nom) => nom.startsWith('plomb'))).toEqual(['plomb-coup', 'plomb-tombe'])
+})
+
 test('deux sprinteuses : chacune garde sa voix d’un cri à l’autre ; au plus long, une goule souffle toutes les 7 s, une sprinteuse toutes les 3,2 s', () => {
   const partie = partieDePoche(1)
   const elles = (plus: Partial<EtatEnnemi> = {}) => [0, 1].map((id) => goule(id, { type: 'sprinteuse' as EtatEnnemi['type'], ...plus }))

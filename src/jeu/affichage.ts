@@ -3,7 +3,6 @@
 // three 0.188, WebGLRenderer, réglages de couleur par défaut : docs/recherche/bibliotheques.md, « three ».
 import * as THREE from 'three'
 import { GRILLE, type Decor, type Pave, type SorteDeCassable, type Surface, type TypePave, type Volume } from '../partie/decor.ts'
-import type { Plaque } from '../partie/boss.ts'
 import { TYPES, type TypeEnnemi } from '../partie/ennemis.ts'
 import type { NomArme } from '../partie/arme.ts'
 import { FILET } from '../partie/filet.ts'
@@ -250,19 +249,6 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   const debout = ({ rayon, hauteur }: (typeof TYPES)[TypeEnnemi]) => new THREE.CylinderGeometry(rayon, rayon, hauteur, 20)
   // Sans modèle, la sprinteuse est une goule amincie.
   const formes: Record<TypeEnnemi, THREE.CylinderGeometry> = { goule: debout(TYPES.goule), brute: debout(TYPES.brute), sprinteuse: debout({ ...TYPES.sprinteuse, rayon: 0.22 }), echafaudeur: debout(TYPES.echafaudeur), pecheur: debout(TYPES.pecheur), boss: debout({ ...TYPES.boss, rayon: 0.4 }) }
-  // Les plaques du boss, à leur place autour de son bloc : [largeur, hauteur, épaisseur, à sa gauche, au-dessus des pieds, devant]. Leur vraie forme vient avec son corps (#89).
-  const plomb = new THREE.Group()
-  const PLAQUES_DU_BLOC: Record<Plaque, [number, number, number, number, number, number]> = {
-    tete: [0.5, 0.4, 0.5, 0, 2.05, 0.1], torse: [0.75, 0.7, 0.12, 0, 1.45, 0.42], dos: [0.75, 0.7, 0.12, 0, 1.45, -0.42],
-    epauleGauche: [0.16, 0.6, 0.5, 0.5, 1.5, 0], epauleDroite: [0.16, 0.6, 0.5, -0.5, 1.5, 0], jambes: [0.85, 0.75, 0.85, 0, 0.6, 0],
-  }
-  for (const [nom, [large, haut, profond, x, y, z]] of Object.entries(PLAQUES_DU_BLOC)) {
-    const plaque = new THREE.Mesh(new THREE.BoxGeometry(large, haut, profond), new THREE.MeshBasicMaterial({ color: nom.startsWith('epaule') || nom === 'tete' ? 0x8b9094 : 0x7b8084 }))
-    plaque.name = nom
-    plaque.position.set(x, y, z)
-    plomb.add(plaque)
-  }
-  scene.add(plomb)
   // Le filet du pêcheur en l'air : un cône de mailles pâles qui tourne, sa pointe en arrière.
   const mailles = new THREE.WireframeGeometry(new THREE.ConeGeometry(1, 0.5, 18, 5, true))
   const filets: THREE.LineSegments[] = []
@@ -432,7 +418,6 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
       const maintenant = performance.now()
       const lissage = 1 - 0.7 ** Math.min(6, (maintenant - derniereImage) * 0.06)
       derniereImage = maintenant
-      plomb.visible = false
       for (let i = 0; i < Math.max(ennemis.length, etat.ennemis.length); i++) {
         let bloc = ennemis[i]
         if (!bloc) {
@@ -440,17 +425,11 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
           scene.add(bloc)
         }
         const ennemi = etat.ennemis[i]
-        // Les corps des goules remplacent les blocs, sauf celui du boss, qui n'a pas encore le sien (src/goules/variantes.ts).
-        bloc.visible = ennemi !== undefined && (!remplacees.has('ennemis') || ennemi.type === 'boss')
+        // Les corps des goules remplacent les blocs.
+        bloc.visible = ennemi !== undefined && !remplacees.has('ennemis')
         if (!ennemi || !bloc.visible) continue
         // Placé entre ses deux derniers pas, comme le joueur ; à l'image où il apparaît, à sa position du pas.
         const place = entre(avant.ennemis.find((a) => a.id === ennemi.id) ?? ennemi, ennemi)
-        if (ennemi.plaques) {
-          plomb.visible = true
-          plomb.position.set(place.x, place.pieds, place.z)
-          plomb.rotation.y = ennemi.cap!
-          for (const plaque of plomb.children) plaque.visible = ennemi.plaques.includes(plaque.name as Plaque)
-        }
         bloc.geometry = formes[ennemi.type]
         bloc.position.set(place.x, place.pieds + TYPES[ennemi.type].hauteur / 2, place.z)
         bloc.material.color.set(ennemi.touche ? TEINTE_TOUCHE : ennemi.signal || ennemi.geste === 'balance' ? TEINTE_SIGNAL : TEINTES_ENNEMIS[ennemi.type])

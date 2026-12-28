@@ -60,6 +60,10 @@ export const SONS = {
   'filet-balance': { niveau: -25, portee: 7, importance: 8, plancher: 0.6, famille: 'choc' },
   'filet-lance': { niveau: -25, portee: 6, importance: 7, famille: 'choc' },
   'filet-tombe': { niveau: -29, portee: 4, importance: 5, famille: 'choc' },
+  // Le boss : on l'entend venir avant de le voir. Le plomb arrête une balle sans résonner.
+  'boss-pas': { niveau: -25, portee: 9, importance: 6, plancher: 0.4, famille: 'pas' },
+  'plomb-coup': { niveau: -27, portee: 6, importance: 5, famille: 'choc' },
+  'plomb-tombe': { niveau: -24, portee: 7, importance: 7, famille: 'choc' },
   'goule-touchee': { niveau: -32, portee: 4, importance: 3, famille: 'choc' },
   'joueur-touche': { niveau: -28, portee: 3, importance: 6, famille: 'voix' },
   'joueur-mort': { niveau: -18, portee: 1, importance: 8, aSoi: true },
