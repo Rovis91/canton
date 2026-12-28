@@ -23,12 +23,13 @@ import { creerMatiere, creerOmbre } from '../style/matiere.ts'
 import { creerChute, decrireChute, osAuRepos, preparerChute, type Chute, type Description, type Pose, type Solide, type Triplet } from './chute.ts'
 import { BUSTE, REGARD, lireRepos, preter, type Couches, type Repos } from './clips.ts'
 import { detendre, pousser, ressort, secouer, type Ressort } from './coups.ts'
-import { auFilet, PRIS, RAMENE, tresser, type Porte } from './filet.ts'
+import { auFilet, PRIS, RAMENE, type Porte } from './filet.ts'
 import { escalade, grimper, type Escalade } from './grimpe.ts'
 import { allure, choisir, type Allure } from './jeu.ts'
 import { arrache, couper, elancer, fendre, moignons, type Coupe, type Fendu } from './membres.ts'
 import { detacher, lacher, neGarder, sans } from './plomb.ts'
-import { individu, parmi, tirage as numeroTire, type Individu } from './tirage.ts'
+import { creerCorde, creerToile, dessous, enBoite, type Boite, type Toile } from './toile.ts'
+import { creerTirage, individu, parmi, tirage as numeroTire, type Individu } from './tirage.ts'
 import { CORPS, PAR_CORPS, rangApparence, tailler, tirerApparences, type NomCorps } from './variantes.ts'
 
 /** Corps gardés, vivants et morts ensemble : trente ennemis au plus sont debout ; dix morts restent au sol. */
@@ -115,10 +116,10 @@ const REPERTOIRE = {
 const CHAIR: [number, number] = [Object.keys(style.textures.couches).indexOf('plaque'), Object.keys(style.palette).indexOf('chair')]
 /** Le filet lancé a les couleurs de celui qu'il porte : sa masse sombre, ses mailles claires. */
 const [CORDE, BORD] = ([['coton', 'charbon'], ['coton', 'ciment']] as const).map(([matiere, teinte]) => [Object.keys(style.textures.couches).indexOf(matiere), Object.keys(style.palette).indexOf(teinte)]) as [[number, number], [number, number]]
-/** Il s'ouvre en tournant (radians par seconde). */
-const TOURNE = 5
-/** Un filet au sol se ramasse sur lui-même à mesure qu'il le ramène : son rayon quand il y tombe et quand il le reprend en main (m). */
-const [ETALE, RAMASSE] = [FILET.rayon[1], 0.25]
+/** Un filet qu'il ramène se ramasse sur lui-même en arrivant à sa main : à partir de cette part du chemin, et jusqu'à cette part de sa taille. */
+const [RAMASSE, POIGNEE] = [0.6, 0.3]
+/** Jusqu'où (m) un filet au sol peut buter sur le décor : son rayon, et un peu de chemin avant de regarder de nouveau. */
+const AUTOUR_DU_FILET = 3.5
 /** Où porte le coup qu'une plaque du boss prend à sa place. */
 const ZONE_DE: Record<Plaque, Zone> = { tete: 'tete', torse: 'buste', dos: 'buste', epauleGauche: 'bras', epauleDroite: 'bras', jambes: 'jambes' }
 /** Le boss bouscule ce qu'il traverse, une image sur tant. */
@@ -294,13 +295,36 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
 
   /** Les filets qui ont quitté l'épaule : chacun sa peau et la corde qui le tient à la main de son pêcheur. */
   const { pres: matiereDuFilet, creux } = formes.pecheur[0]!
-  const formesDuFilet = [tresser(CORDE, BORD, creux), tresser(CORDE, BORD, creux, true)] as const
-  const filets: { peau: THREE.Mesh; corde: THREE.Mesh }[] = []
+  interface Filet { toile: Toile; peau: THREE.Mesh; corde: THREE.Mesh; pendre: ReturnType<typeof creerCorde>['pendre']; libre: boolean; ennemi: number; age: number; sens: Triplet }
+  const filets: Filet[] = []
+  /** Un filet qui ne sert plus, ou un autre. */
+  function prendreFilet(numero: number, ennemi: number): Filet {
+    let filet = filets.find((f) => f.libre)
+    if (!filet) {
+      const [toile, corde] = [creerToile(CORDE, BORD, creux, creerTirage(filets.length)), creerCorde(CORDE, creux)]
+      filet = { toile, peau: new THREE.Mesh(toile.geometrie, matiereDuFilet), corde: new THREE.Mesh(corde.geometrie, matiereDuFilet), pendre: corde.pendre, libre: false, ennemi, age: 0, sens: [0, 0, 1] }
+      scene.add(filet.peau, filet.corde)
+      filets.push(filet)
+    }
+    Object.assign(filet, { libre: false, ennemi, age: 0 })
+    filet.peau.visible = filet.corde.visible = false
+    filet.toile.lancer(creerTirage(numero))
+    return filet
+  }
+  function rendre(filet: Filet) {
+    filet.libre = true
+    filet.peau.visible = filet.corde.visible = false
+  }
   /**
-   * Ceux qui sont retombés, le dernier de chaque pêcheur : d'où, le sol dessous et sa pente, depuis combien de secondes, où il en était de sa reprise, s'il
-   * tient le joueur, son rayon et son épaisseur ; `ici` : ce que la dernière image en a montré. Il le ramène à lui ; mort, il le laisse là où il en est.
+   * Ceux que la partie ne tient plus, le dernier de chaque pêcheur : d'où il le ramène, où il en était de sa reprise, s'il tient le joueur, et sur quoi il bute, vu de `vu`.
+   * Il le ramène à lui ; mort, il le laisse là où il en est.
    */
-  const auSol = new Map<number, { point: Triplet; sol: number; dessous: THREE.Vector3; depuis: number; debut: number; tient: boolean; large: [number, number]; ici: { place: Triplet; large: [number, number] } }>()
+  const auSol = new Map<number, { filet: Filet; de: THREE.Vector3; debut: number; tient: boolean; boites: Boite[]; vu: THREE.Vector3 }>()
+  /** Ce sur quoi un filet peut buter autour d'un point : le décor, et ce qui s'y dresse. */
+  const boitesAutour = (point: Triplet, { emplacements, bidons }: Etat): Boite[] =>
+    [...(garnir(decor).paves as (Pave & Volume)[]), ...emplacements.filter((e) => e.solidite > 0).map((e) => e.volume), ...bidons.filter((b) => b.etat !== 'explose').map((b) => decor.bidons![b.nom]!)]
+      .filter((pave) => distanceAuVolume({ x: point[0], z: point[2] }, pave) < AUTOUR_DU_FILET)
+      .map(enBoite)
   /** Le premier sol sous un point, et vers où est le bas de sa pente. */
   function solSous(point: Triplet): { sol: number; dessous: THREE.Vector3 } {
     let [chute, dessous] = [Infinity, new THREE.Vector3(0, -1, 0)]
@@ -313,14 +337,24 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     }
     return { sol: chute < Infinity ? point[1] + 0.05 - chute : point[1], dessous }
   }
-  function auPied(ennemi: number, point: Triplet, tient: boolean, large: [number, number] = [ETALE, 0.15]) {
-    const geste = debout.get(ennemi)?.geste
-    auSol.set(ennemi, { point, ...solSous(point), depuis: 0, debut: geste?.nom === 'reprise' ? geste.depuis : 0, tient, large, ici: { place: point, large } })
+  /** Le filet quitte la partie en ce point : il tombe, ou il tient le joueur. */
+  function auPied(filet: Filet, point: Triplet, tient: boolean, etat: Etat) {
+    const ancien = auSol.get(filet.ennemi)
+    if (ancien && ancien.filet !== filet) rendre(ancien.filet)
+    const { geste } = debout.get(filet.ennemi) ?? {}
+    const boites = tient ? [] : boitesAutour(point, etat)
+    if (!tient) {
+      filet.toile.voler(point, filet.sens, FILET.rayon[1], filet.age, -Infinity)
+      filet.toile.lacher(filet.sens, boites)
+      filet.peau.visible = true
+    }
+    auSol.set(filet.ennemi, { filet, de: filet.toile.coeur.clone(), debut: geste?.nom === 'reprise' ? geste.depuis : 0, tient, boites, vu: new THREE.Vector3(...point) })
   }
   /** Les feuilles de plomb que le boss a perdues : elles restent où elles tombent. */
   const tombees: { feuille: THREE.Mesh; avancer: ((ecoule: number) => boolean) | null }[] = []
-  /** Qui a lancé chaque filet en l'air. */
-  const lanceurs = new Map<number, number>()
+
+  /** Les filets en l'air, par leur numéro dans la partie. */
+  const enVol = new Map<number, Filet>()
 
   function creerCorps(): Corps {
     const racine = copier(modele.racine)
@@ -597,48 +631,57 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     for (const peau of [corps.pres, corps.loin, corps.plaies]) peau.position.copy(peau.parent!.worldToLocal(corps.racine.localToWorld(vecteur.set(x, y - 1, z))))
   }
 
-  const [main, versLui] = [new THREE.Vector3(), new THREE.Vector3()]
-  /** Pose un filet : son centre, vers où il s'ouvre, son rayon, et sa corde jusqu'à la main qui le tient. */
-  function tendre(rang: number, position: Triplet, vers: THREE.Vector3, rayon: number, epaisseur: number, tourne: number, tenu: Corps | undefined) {
-    const { peau, corde } = (filets[rang] ??= { peau: new THREE.Mesh(formesDuFilet[0], matiereDuFilet), corde: new THREE.Mesh(formesDuFilet[1], matiereDuFilet) })
-    if (!peau.parent) scene.add(peau, corde)
+  const [main, tire] = [new THREE.Vector3(), new THREE.Vector3()]
+  /** Montre un filet là où est son cœur, et sa corde, qui pend de `mou` mètres, jusqu'à la main de qui le tient. */
+  function montrer({ toile, peau, corde, pendre }: Filet, tenu: Corps | undefined, mou: number) {
     peau.visible = true
-    peau.position.set(...position)
-    peau.lookAt(vers.add(peau.position))
-    peau.rotateZ(tourne)
-    peau.scale.set(rayon, rayon, epaisseur)
+    peau.position.copy(toile.coeur)
     corde.visible = tenu !== undefined
     if (!tenu) return
-    tenu.os.get('main_d')!.getWorldPosition(main)
-    corde.position.copy(peau.localToWorld(vecteur.set(0, 0, -0.5)))
-    corde.lookAt(main)
-    corde.scale.set(1, 1, corde.position.distanceTo(main))
+    corde.position.copy(toile.coeur)
+    pendre(toile.coeur, tenu.os.get('main_d')!.getWorldPosition(main), mou)
   }
   function dessinerFilets(etat: Etat, part: number, ecoule: number) {
-    let n = 0
     // Entre ses deux derniers pas, comme ce qui l'entoure.
     const retard = (1 - part) * FILET.vitesse * PAS
-    for (const { id, position, sens, rayon } of etat.filets) tendre(n++, position.map((v, i) => v - sens[i]! * retard) as Triplet, versLui.set(...sens), rayon, rayon, TOURNE * etat.pas * PAS, debout.get(lanceurs.get(id) ?? -1))
-    for (const [ennemi, filet] of auSol) {
-      if (filet.tient && etat.entrave) continue // sur le joueur, pas encore au sol
-      // Il le quitte là où il s'en est défait.
-      if (filet.tient) auPied(ennemi, [etat.joueur.x, etat.joueur.pieds + HAUTEUR_JOUEUR / 2, etat.joueur.z], false)
-      const la = auSol.get(ennemi)!
-      const { point: [x, haut, z], sol, debut, large } = la
-      const depuis = (la.depuis += ecoule)
-      const y = Math.max(sol, haut - 4.9 * depuis * depuis)
+    for (const { id, position, sens, rayon } of etat.filets) {
+      const filet = enVol.get(id)
+      if (!filet) continue
+      filet.age += ecoule
+      filet.sens = sens
+      const lui = debout.get(filet.ennemi)
+      filet.toile.voler(position.map((v, i) => v - sens[i]! * retard) as Triplet, sens, rayon, filet.age, Math.min(etat.joueur.pieds, lui?.racine.position.y ?? Infinity))
+      montrer(filet, lui, 0.3)
+    }
+    for (const [ennemi, la] of auSol) {
+      if (la.tient && etat.entrave) continue // sur le joueur, pas encore au sol
+      if (la.tient) {
+        // Il s'en défait : le filet lui tombe aux pieds.
+        la.filet.sens = [0, -1, 0]
+        auPied(la.filet, [etat.joueur.x, etat.joueur.pieds + HAUTEUR_JOUEUR / 2, etat.joueur.z], false, etat)
+      }
+      const { filet, de, debut, vu } = auSol.get(ennemi)!
       const lui = debout.get(ennemi)
       const fait = lui?.geste.nom === 'reprise' ? Math.min(1, (lui.geste.depuis - debut) / Math.max(RAMENE - debut, 1e-6)) : 0
-      if (fait === 1) auSol.delete(ennemi)
-      if (fait === 1) continue
-      if (lui) lui.os.get('main_d')!.getWorldPosition(main)
+      if (fait === 1) {
+        auSol.delete(ennemi)
+        rendre(filet)
+        continue
+      }
       const avance = fait ** 1.5 // la corde se tend d'abord
-      const place: Triplet = [x + (main.x - x) * (lui ? avance : 0), y + 0.05 + ((lui?.racine.position.y ?? y) - y) * avance, z + (main.z - z) * (lui ? avance : 0)]
-      const etendue: [number, number] = [large[0] + (RAMASSE - large[0]) * avance, large[1] + (0.45 - large[1]) * avance]
-      la.ici = { place, large: etendue }
-      tendre(n++, place, versLui.copy(la.dessous).setZ(la.dessous.z + 0.001), ...etendue, 0, lui)
+      const { coeur } = filet.toile
+      if (coeur.distanceTo(vu) > 1) Object.assign(auSol.get(ennemi)!, { boites: boitesAutour(coeur.toArray(), etat), vu: coeur.clone() })
+      if (lui && avance > 0.02) {
+        // Par terre jusqu'à ses pieds, puis à sa main.
+        lui.os.get('main_d')!.getWorldPosition(main)
+        const monte = Math.max(0, (avance - RAMASSE) / (1 - RAMASSE))
+        tire.set(de.x + (main.x - de.x) * avance, coeur.y + 0.6, de.z + (main.z - de.z) * avance)
+        const par = (dessous(auSol.get(ennemi)!.boites, tire) ?? lui.racine.position.y) + 0.08
+        tire.y = par + (main.y - par) * monte ** 2
+        filet.toile.tomber(ecoule, auSol.get(ennemi)!.boites, tire, 1 - (1 - POIGNEE) * monte)
+      } else filet.toile.tomber(ecoule, auSol.get(ennemi)!.boites, null)
+      montrer(filet, lui, 0.3 * (1 - fait))
     }
-    for (const { peau, corde } of filets.slice(n)) peau.visible = corde.visible = false
   }
 
   /** Donne tout leur détail aux corps les plus proches, la version de loin aux autres. */
@@ -762,11 +805,15 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
           // La partie ne dit pas qui : c'est le pêcheur qui se tient là.
           const loin = (e: { x: number; z: number }) => Math.hypot(e.x - x, e.z - z)
           const lui = etat.ennemis.filter((e) => e.type === 'pecheur').sort((a, b) => loin(a) - loin(b))[0]
-          if (lui) lanceurs.set(filet, lui.id)
+          if (!lui) return
+          const sien = prendreFilet(filet, lui.id)
+          const cible = [etat.joueur.x - x, 0, etat.joueur.z - z]
+          sien.sens = cible.map((v) => v / (Math.hypot(...cible) || 1)) as Triplet
+          enVol.set(filet, sien)
         } else {
-          const lui = lanceurs.get(filet)
-          lanceurs.delete(filet)
-          if (lui !== undefined) auPied(lui, evenement.point, etape === 'prise')
+          const sien = enVol.get(filet)
+          enVol.delete(filet)
+          if (sien) auPied(sien, evenement.point, etape === 'prise', etat)
         }
       }
       if (evenement.type === 'touche') {
@@ -800,8 +847,6 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         const corps = debout.get(evenement.ennemi)
         if (!corps) return // morte avant d'avoir été dessinée
         debout.delete(evenement.ennemi)
-        const filet = auSol.get(evenement.ennemi)
-        if (filet && !filet.tient) auPied(evenement.ennemi, filet.ici.place, false, filet.ici.large)
         corps.ennemi = null
         morts.push(corps)
         const [x, y, z] = evenement.point
@@ -834,7 +879,8 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
       debout.clear()
       morts.length = 0
       auSol.clear()
-      lanceurs.clear()
+      enVol.clear()
+      for (const filet of filets) rendre(filet)
       for (const { feuille } of tombees.splice(0)) {
         scene.remove(feuille)
         feuille.geometry.dispose()

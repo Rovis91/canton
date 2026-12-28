@@ -588,8 +588,9 @@ test('le pêcheur : son filet va de l’épaule à la main, part, revient au sol
   image([], [{ type: 'mort', ennemi: 1, sorte: 'pecheur', cause: 'balle', zone: 'buste', point: [0, 0, 0], direction: [0, 0, -1] }])
   images(30, [])
   expect(enVue()).toHaveLength(1)
-  expect(enVue()[0]!.position.z).toBeCloseTo(5)
-  expect(enVue()[0]!.position.y).toBeCloseTo(0.05) // lâché à hauteur de taille, il finit par terre
+  expect(Math.abs(enVue()[0]!.position.z - 5)).toBeLessThan(1)
+  expect(enVue()[0]!.position.y).toBeLessThan(0.3) // lâché à hauteur de taille, il finit par terre
+  expect(enVue()[0]!.position.y).toBeGreaterThan(0)
   module.nouvellePartie()
   images(1, [])
   expect(enVue()).toHaveLength(0)
@@ -609,23 +610,26 @@ test('le pêcheur : son filet se pose sur ce qu’il trouve, estrade ou escalier
     lancer(120, [120, haut, 2])
     tuer(120)
     images(40, [])
-    expect(enVue()[0]!.position.y).toBeCloseTo(1.05)
+    expect(Math.abs(enVue()[0]!.position.y - 1.12)).toBeLessThan(0.12)
   }
   // L'escalier : le dessus de la volée, qui monte vers +x, aux trois quarts de sa longueur.
   const volee = (x: number) => 2 + (x - 170) * Math.tan(0.46) + 0.1 / Math.cos(0.46)
   lancer(172, [172, volee(172) + 0.9, 0.5])
   tuer(172)
   images(60, [])
-  expect(enVue()[0]!.position.y).toBeCloseTo(volee(172) + 0.05)
-  expect(Math.abs(new THREE.Vector3(0, 0, 1).applyQuaternion(enVue()[0]!.quaternion).x)).toBeCloseTo(Math.sin(0.46))
+  // Il épouse la volée : aucun nœud dessous, aucun en l'air.
+  const pose = enVue()[0] as THREE.Mesh
+  const hauts = Array.from({ length: pose.geometry.getAttribute('position').count }, (_, i) => new THREE.Vector3().fromBufferAttribute(pose.geometry.getAttribute('position') as THREE.BufferAttribute, i).add(pose.position)).map((p) => p.y - volee(p.x))
+  expect(Math.min(...hauts)).toBeGreaterThan(-0.05)
+  expect(Math.max(...hauts)).toBeLessThan(0.5)
   const e = lancer(0, [0, 0.9, 5])
   images(90, [e])
-  const avant = { z: enVue()[0]!.position.z, rayon: enVue()[0]!.scale.x }
+  const avant = { z: enVue()[0]!.position.z }
   expect(avant.z).toBeLessThan(3)
   tuer(0)
   images(60, [])
   expect(enVue()).toHaveLength(1)
-  expect([enVue()[0]!.position.z - avant.z, enVue()[0]!.scale.x - avant.rayon].every((d) => Math.abs(d) < 0.1)).toBe(true)
+  expect(Math.abs(enVue()[0]!.position.z - avant.z)).toBeLessThan(1) // il glisse encore un peu
 })
 
 test('le pêcheur : pris, le joueur a le filet sur lui, celui d’un autre reste au sol ; libre, il le voit repartir, et le coup donné entre-temps se voit', () => {
@@ -641,7 +645,7 @@ test('le pêcheur : pris, le joueur a le filet sur lui, celui d’un autre reste
   for (let i = 0; i < 149; i++) {
     lui!.signal = i > 40 && i < 64
     image([lui!], i === 64 ? [{ type: 'coup', ennemi: 1 }] : [])
-    expect(enVue().map((c) => c.position.x), `image ${i}`).toEqual([10])
+    expect(enVue().map((c) => Math.round(c.position.x)), `image ${i}`).toEqual([10])
     expect(filetPorte(0), `image ${i}`).toBe('rien')
     if (i === 70) expect(os('main_d', 0, 0).x, 'son bras traverse').toBeGreaterThan(0.25)
   }
