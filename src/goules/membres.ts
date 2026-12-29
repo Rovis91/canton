@@ -113,9 +113,39 @@ export function couper({ geometrie, os, cotes, bords }: Fendu, coupes: readonly 
 }
 
 /** Le gros d'un boyau (m), et les pans de son tour. */
-const [BOYAU, PANS] = [0.021, 5]
-/** Un boyau le long de ces points. */
-const boyau = (points: Triplet[], pas: number) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))), pas, BOYAU, PANS)
+const [BOYAU, PANS] = [0.021, 7]
+/** Un boyau le long de ces points : renflé, étranglé, aplati par endroits, fermé aux deux bouts. Son image se compte en mètres le long, en tours autour. */
+function boyau(points: Triplet[], pas: number) {
+  const chemin = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)))
+  const tube = new THREE.TubeGeometry(chemin, pas, BOYAU, PANS)
+  const { position, normal, uv } = tube.attributes as Record<string, THREE.BufferAttribute>
+  const long = chemin.getLength()
+  const v = new THREE.Vector3()
+  for (let i = 0; i < position!.count; i++) {
+    const [u, tour] = [uv!.getX(i), uv!.getY(i) * 2 * Math.PI]
+    const metres = u * long
+    const bout = Math.min(1, Math.sqrt(Math.min(u, 1 - u) * long / 0.03))
+    const gros = bout * (1 + 0.24 * Math.sin(metres * 95 + points[0]![0] * 80) + 0.16 * Math.sin(metres * 41 + 2) + 0.14 * Math.sin(2 * tour + metres * 23)) - 1
+    position!.setXYZ(i, ...v.fromBufferAttribute(position!, i).addScaledVector(new THREE.Vector3().fromBufferAttribute(normal!, i), BOYAU * gros).toArray())
+    uv!.setX(i, metres)
+  }
+  return tube
+}
+/** La chair au bord d'une plaie : une boule de rayon 1, bosselée et déchiquetée sur son tour. */
+function bosse() {
+  const boule = new THREE.SphereGeometry(1, 16, 9)
+  const { position, uv } = boule.attributes as Record<string, THREE.BufferAttribute>
+  const v = new THREE.Vector3()
+  for (let i = 0; i < position!.count; i++) {
+    v.fromBufferAttribute(position!, i)
+    const [tour, large] = [Math.atan2(v.z, v.x), Math.hypot(v.x, v.z)]
+    const k = 1 + large * (0.13 * Math.sin(3 * tour + 1) + 0.1 * Math.sin(5 * tour + 4 * v.y) + 0.09 * Math.sin(8 * tour + 2))
+    position!.setXYZ(i, v.x * k, v.y * (1 + 0.3 * Math.sin(4 * v.x + 1) * Math.cos(5 * v.z)), v.z * k)
+    uv!.setX(i, uv!.getX(i) * 0.5)
+  }
+  boule.computeVertexNormals()
+  return boule
+}
 /** Où s'ouvre le ventre : devant l'os, à cette part de son rayon. */
 const VENTRE = 0.85
 /** Ce qui pend d'un ventre ouvert, depuis la plaie, vers l'avant (z) et le bas (m). */
@@ -140,27 +170,27 @@ export const tasDeBoyaux = (matiere: [number, number], creux: [number, number]) 
     const points = Array.from({ length: 22 }, (_, i): Triplet => {
       const [tour, loin] = [i * (1.25 + 0.13 * tas) + tas, i < 18 ? 0.05 + 0.055 * (1 + Math.sin(i * 2.1 + tas)) : 0.12 + 0.07 * (i - 17)]
       const angle = i < 18 ? tour : 17 * (1.25 + 0.13 * tas) + tas + 0.35 * (i - 17)
-      return [1.3 * loin * Math.cos(angle), i < 18 ? 0.03 * (1 + Math.sin(i * 1.7)) : 0, loin * Math.sin(angle)]
+      return [1.3 * loin * Math.cos(angle), i < 18 ? 0.02 * (1 + Math.sin(i * 1.7)) : 0, loin * Math.sin(angle)]
     })
-    const { attributes, index } = boyau(points, 60)
+    const { attributes, index } = boyau(points, 110)
     const geometrie = enChair({ position: [...attributes.position!.array], normal: [...attributes.normal!.array], uv: [...attributes.uv!.array] }, [...index!.array], matiere, creux)
     geometrie.computeBoundingBox()
     return geometrie
   })
 
-/** La chair à vif de chaque côté d'une coupe : une boule écrasée qui bouche le trou ; `ouvert` : et le ventre, ses boyaux dehors. `matiere` : le rang de sa matière et de sa teinte ; `creux` : un point de l'image des creux. */
+/** La chair à vif de chaque côté d'une coupe : une boule écrasée et déchiquetée qui bouche le trou ; `ouvert` : et le ventre, ses boyaux dehors. `matiere` : le rang de sa matière et de sa teinte ; `creux` : un point de l'image des creux. */
 export function moignons(coupes: readonly string[], ouvert: boolean, noms: string[], parent: Map<string, string | null>, place: Map<string, THREE.Vector3>, rayons: Record<string, number>, matiere: [number, number], creux: [number, number]): THREE.BufferGeometry {
-  const [boule, tour, vers, m4] = [new THREE.SphereGeometry(1, 9, 6), new THREE.Quaternion(), new THREE.Vector3(), new THREE.Matrix4()]
+  const [boule, tour, vers, m4] = [bosse(), new THREE.Quaternion(), new THREE.Vector3(), new THREE.Matrix4()]
   const [position, normal, uv, triangles, os] = [[], [], [], [], []] as number[][] as [number[], number[], number[], number[], number[]]
   const v = new THREE.Vector3()
-  /** Ajoute cette forme, posée par `m4` et tournée par `tour`, aux os que `tenir` donne à chaque point ; `grain` : l'échelle de sa matière. */
-  const ajouter = ({ attributes, index }: THREE.BufferGeometry, tenir: (y: number) => string, grain: number) => {
+  /** Ajoute cette forme, posée par `m4` et tournée par `tour`, aux os que `tenir` donne à chaque point. */
+  const ajouter = ({ attributes, index }: THREE.BufferGeometry, tenir: (y: number) => string) => {
     const debut = position.length / 3
     for (let i = 0; i < attributes.position!.count; i++) {
       position.push(...v.fromBufferAttribute(attributes.position as THREE.BufferAttribute, i).applyMatrix4(m4).toArray())
       os.push(noms.indexOf(tenir(v.y)), 0, 0, 0)
       normal.push(...v.fromBufferAttribute(attributes.normal as THREE.BufferAttribute, i).applyQuaternion(tour).toArray())
-      uv.push(attributes.uv!.getX(i) * grain, attributes.uv!.getY(i) * grain)
+      uv.push(attributes.uv!.getX(i), attributes.uv!.getY(i))
     }
     for (let i = 0; i < index!.count; i++) triangles.push(debut + index!.getX(i))
   }
@@ -171,17 +201,17 @@ export function moignons(coupes: readonly string[], ouvert: boolean, noms: strin
     if (suivant) vers.copy(place.get(suivant)!).sub(place.get(coupe)!).normalize()
     const r = rayons[coupe]!
     m4.compose(place.get(coupe)!, tour.setFromUnitVectors(THREE.Object3D.DEFAULT_UP, vers), new THREE.Vector3(0.85 * r, 0.35 * r, 0.85 * r))
-    for (const attache of [coupe, parent.get(coupe)!]) ajouter(boule, () => attache, r)
+    for (const attache of [coupe, parent.get(coupe)!]) ajouter(boule, () => attache)
   }
   if (ouvert) {
     const [r, ventre, bassin] = [rayons.ventre!, place.get('ventre')!, place.get('bassin')!]
     tour.identity()
     const plaie = new THREE.Vector3(ventre.x, ventre.y, ventre.z + VENTRE * r)
     m4.compose(plaie, tour, new THREE.Vector3(0.6 * r, 0.75 * r, 0.3 * r))
-    ajouter(boule, () => 'ventre', r)
+    ajouter(boule, () => 'ventre')
     m4.makeTranslation(plaie)
     // Le bas de ce qui pend suit le bassin, plus bas que la taille.
-    for (const points of PENDANTS) ajouter(boyau(points, 20), (y) => (y > (ventre.y + bassin.y) / 2 ? 'ventre' : 'bassin'), 1)
+    for (const points of PENDANTS) ajouter(boyau(points, 36), (y) => (y > (ventre.y + bassin.y) / 2 ? 'ventre' : 'bassin'))
   }
   const geometrie = enChair({ position, normal, uv }, triangles, matiere, creux)
   geometrie.setAttribute('skinWeight', new THREE.Float32BufferAttribute(os.map((_, i) => (i % 4 ? 0 : 1)), 4))

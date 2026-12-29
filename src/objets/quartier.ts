@@ -6,6 +6,7 @@ import * as THREE from 'three'
 import type { Quartier, Trio } from './donnees.ts'
 import urlLumiere from './modeles/lumiere.webp'
 import urlPapiers from './modeles/papiers.webp'
+import urlSang from './modeles/sang.webp'
 import { ChargeurDeModeles } from './glb.ts'
 import urlVues from './modeles/vues.bin?url'
 import urlQuartier from './modeles/quartier.glb?url'
@@ -39,9 +40,9 @@ export function trouver({ scene }: { scene: THREE.Object3D }, nom: string) {
 
 type Commun = Awaited<ReturnType<typeof chargerCouches>> & { sondes: Awaited<ReturnType<typeof chargerSondes>> }
 let commun: Promise<Commun> | undefined
-/** Les matières et la lumière des lieux, chargées une seule fois pour le décor, les armes et les goules : tout ce que demande `creerMatiere`. */
+/** Les matières, la lumière des lieux et le sang, chargés une seule fois pour le décor, les armes et les goules : tout ce que demande `creerMatiere`. */
 export const chargerCommun = (moteur: THREE.WebGLRenderer) =>
-  (commun ??= Promise.all([chargerCouches(Math.min(4, moteur.capabilities.getMaxAnisotropy())), chargerSondes(urlSondes, QUARTIER.sondes)]).then(([c, sondes]) => ({ ...c, sondes })))
+  (commun ??= Promise.all([chargerCouches(Math.min(4, moteur.capabilities.getMaxAnisotropy())), chargerSondes(urlSondes, QUARTIER.sondes), chargerPapiers(urlSang)]).then(([c, sondes, sang]) => ((reglages.sang.value = sang), { ...c, sondes })))
 
 type Pose = [number, number, number, number, number, number, number, number, number, number, number, number, number]
 

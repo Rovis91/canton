@@ -10,11 +10,12 @@ import type { Evenement } from '../partie/partie.ts'
 import type { Trio } from './donnees.ts'
 import { creerFeux, type Feu } from './feux.ts'
 import { ETALONNAGE, reglages } from '../style/matiere.ts'
+import { caseDe, FAMILLES, FRAIS, LIRE_SANG } from './sang.ts'
 import { appui, brulure, creerTraces, surfaces } from './traces.ts'
 
 /** Points en l'air au plus, trous de balle compris. */
 export const NOMBRE = 1536
-/** Un point : chute (m/s²), vie (s), tailles de départ et de fin (m), couleur, opacité, part de lumière propre ; `net` : un éclat au bord franc, une gerbe de traits, ou un morceau anguleux ; sinon une bouffée. */
+/** Un point : chute (m/s²), vie (s), tailles de départ et de fin (m), couleur, opacité, part de lumière propre ; `net` : un dessin de la planche (sang.ts), ou un morceau anguleux ; sinon une bouffée. */
 interface Sorte {
   chute: number
   vie: number
@@ -22,7 +23,7 @@ interface Sorte {
   couleur: Trio
   opacite: number
   lueur: number
-  net?: 'eclat' | 'gerbe' | 'debris'
+  net?: 'goutte' | 'giclee' | 'lambeau' | 'debris'
 }
 const TROU: Sorte = { chute: 0, vie: 20, tailles: [0.07, 0.07], couleur: [0.012, 0.014, 0.012], opacite: 0.9, lueur: 0 }
 const POUSSIERE: Sorte = { chute: 0.6, vie: 0.7, tailles: [0.12, 0.7], couleur: [0.36, 0.37, 0.3], opacite: 0.5, lueur: 0 }
@@ -39,10 +40,10 @@ const SUIE: Sorte = { chute: -0.9, vie: 2.2, tailles: [0.5, 2.2], couleur: [0.04
 const BRAISE: Sorte = { chute: -1.6, vie: 1.1, tailles: [0.045, 0.02], couleur: [2.4, 1.1, 0.3], opacite: 1, lueur: 1 }
 /** Bouffées et braises d'un feu, par seconde et par mètre carré. */
 const [BOUFFEES, BRAISES] = [0.8, 0.9]
-const GOUTTE: Sorte = { chute: 9.8, vie: 0.6, tailles: [0.085, 0.045], couleur: [0.15, 0.008, 0.007], opacite: 1, lueur: 0, net: 'eclat' }
-const GICLEE: Sorte = { chute: 2, vie: 0.26, tailles: [0.2, 0.8], couleur: [0.17, 0.01, 0.009], opacite: 1, lueur: 0, net: 'gerbe' }
+const GOUTTE: Sorte = { chute: 9.8, vie: 0.6, tailles: [0.2, 0.13], couleur: FRAIS, opacite: 1, lueur: 0, net: 'goutte' }
+const GICLEE: Sorte = { chute: 2, vie: 0.42, tailles: [0.75, 1.15], couleur: FRAIS, opacite: 1, lueur: 0, net: 'giclee' }
 /** Un lambeau de chair, qui tourne en vol. */
-const LAMBEAU: Sorte = { chute: 9.8, vie: 1.1, tailles: [0.13, 0.1], couleur: [0.2, 0.022, 0.016], opacite: 1, lueur: 0, net: 'debris' }
+const LAMBEAU: Sorte = { chute: 9.8, vie: 1.1, tailles: [0.2, 0.17], couleur: [0.2, 0.022, 0.016], opacite: 1, lueur: 0, net: 'lambeau' }
 /** Ce que chaque mort répand : giclées, gouttes, lambeaux, leur élan (m/s), le rayon de la mare (m) et les taches autour. Le feu n'en répand pas : il fume. */
 const MORTS: Record<Exclude<Facon, 'feu'>, { giclees: number; gouttes: number; lambeaux: number; elan: number; mare: number; taches: number }> = {
   balle: { giclees: 1, gouttes: 8, lambeaux: 0, elan: 1.6, mare: 0.55, taches: 0 },
@@ -51,8 +52,8 @@ const MORTS: Record<Exclude<Facon, 'feu'>, { giclees: number; gouttes: number; l
   rafale: { giclees: 4, gouttes: 20, lambeaux: 12, elan: 3.6, mare: 0.95, taches: 3 },
   souffle: { giclees: 4, gouttes: 26, lambeaux: 14, elan: 6, mare: 0.95, taches: 4 },
 }
-/** Une rampante laisse une tache tous les tant de mètres, de ce rayon. */
-const [TRAINEE, RAYON_TRAINEE] = [0.6, 0.2]
+/** Une rampante laisse une traînée tous les tant de mètres, de ce rayon : elles se chevauchent. */
+const [TRAINEE, RAYON_TRAINEE] = [0.6, 0.48]
 /** Où la tache se cherche : un mur derrière l'ennemi, sinon le sol sous lui (m). */
 const [VERS_UN_MUR, VERS_LE_SOL] = [2.5, 4]
 /** Rayon d'une tache, au plus petit et au plus grand (m). */
@@ -68,8 +69,8 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
     forme.setAttribute(nom, a)
     return a
   }
-  const champs = [champ('position', 3), champ('elan', 4), champ('cours', 4), champ('teinte', 4), champ('lueur', 2)] as const
-  const [position, elan, cours, teinte, lueur] = champs
+  const champs = [champ('position', 3), champ('elan', 4), champ('cours', 4), champ('teinte', 4), champ('lueur', 2), champ('dessin', 4)] as const
+  const [position, elan, cours, teinte, lueur, dessin] = champs
   const temps = { value: 0 }
   const haut = { value: 1 }
   const points = new THREE.Points(
@@ -80,16 +81,20 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
       blending: THREE.CustomBlending,
       blendSrc: THREE.OneFactor, // couleur déjà multipliée par l'opacité : le feu s'ajoute, la fumée couvre, dans le même dessin
       blendDst: THREE.OneMinusSrcAlphaFactor,
-      uniforms: { vert: reglages.vert, oeil: reglages.oeil, instant: temps, haut },
+      uniforms: { vert: reglages.vert, oeil: reglages.oeil, sang: reglages.sang, instant: temps, haut },
       vertexShader: /* glsl */ `
         attribute vec4 elan, cours, teinte; // vitesse et chute ; naissance, vie, tailles ; couleur et opacité
-        attribute vec2 lueur; // part de lumière propre ; 1 : bord franc, 2 : gerbe de traits, 3 : morceau anguleux
+        attribute vec2 lueur; // part de lumière propre ; 1 : goutte, 2 : giclée, 3 : lambeau, 4 : morceau anguleux
+        attribute vec4 dessin; // sa case sur la planche du sang : coin, taille
         uniform float instant, haut;
         varying vec4 vTeinte;
         flat varying float vGraine;
         varying float vAge;
         varying vec2 vLueur;
+        flat varying vec4 vDessin;
+        flat varying vec2 vTour; // de combien le dessin est tourné : cosinus, sinus
         void main() {
+          vDessin = dessin;
           float age = instant - cours.x, k = age / cours.y;
           vTeinte = teinte; vLueur = lueur; vGraine = mod(cours.x * 91.7 + position.x * 13.0, 62.83); // bornée : après une heure de jeu, les traits perdraient leur finesse
           vAge = k;
@@ -97,6 +102,14 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
           // L'air freine : l'élan se perd, la chute reste.
           vec3 p = position + elan.xyz * (1.0 - exp(-3.0 * age)) / 3.0 - vec3(0.0, elan.w * 0.5 * age * age, 0.0);
           gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+          // Une goutte file la tête la première, une giclée part dans le sens du tir ; le lambeau garde le penchant de sa naissance.
+          float tour = vGraine;
+          if (lueur.y > 0.5 && lueur.y < 2.5) {
+            vec4 apres = projectionMatrix * viewMatrix * vec4(p + (lueur.y > 1.5 ? elan.xyz : elan.xyz * exp(-3.0 * age) - vec3(0.0, elan.w * age, 0.0)) * 0.02, 1.0);
+            vec2 file = (apres.xy / apres.w - gl_Position.xy / gl_Position.w) * vec2(projectionMatrix[1][1] / projectionMatrix[0][0], 1.0);
+            tour = atan(-file.x, file.y);
+          }
+          vTour = vec2(cos(tour), sin(tour));
           gl_PointSize = mix(cours.z, cours.w, sqrt(k)) * projectionMatrix[1][1] * haut * 0.5 / gl_Position.w;
           if (cours.y <= 0.0 || k >= 1.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         }`,
@@ -105,33 +118,40 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
         flat varying float vGraine;
         varying float vAge;
         varying vec2 vLueur;
+        flat varying vec4 vDessin;
+        flat varying vec2 vTour;
         ${ETALONNAGE}
+        ${LIRE_SANG}
+        vec4 image(vec2 ou, float rang, vec2 px, vec2 py) { return textureGrad(sang, vDessin.xy + (ou + vec2(rang, 0.0)) * vDessin.zw, px, py); }
         void main() {
           vec2 q = gl_PointCoord * 2.0 - 1.0;
           float angle = atan(q.y, q.x), r = length(q) * (1.0 + 0.14 * sin(angle * 3.0 + vGraine) + 0.10 * sin(angle * 5.0 - vGraine * 1.7));
           float a = 1.0 - smoothstep(0.25, 0.95, r);
-          if (vLueur.y > 0.5) {
-            // Rien ne pâlit : l'éclat rétrécit, la gerbe se défait en traits de graveur, du centre vers le bord.
-            float net = fwidth(length(q)) * 1.5 + 0.02, loin = length(q);
-            a = 1.0 - smoothstep(0.8 - net, 0.8, loin * (1.0 + 0.10 * sin(angle * 2.0 + vGraine)));
-            if (vLueur.y > 2.5) {
-              // Un morceau à quatre pans inégaux, qui tourne en vol.
-              float pan = 0.0;
-              for (float i = 0.0; i < 4.0; i++) {
-                float vers = vGraine + vAge * 9.0 * sign(sin(vGraine * 3.0)) + i * 1.571 + 0.5 * sin(vGraine * 5.0 + i * 2.4);
-                pan = max(pan, dot(q, vec2(cos(vers), sin(vers))) / (0.42 + 0.24 * sin(vGraine * 9.0 + i * 4.1)));
-              }
-              a = 1.0 - smoothstep(1.0 - net * 2.0, 1.0, pan);
-            } else if (vLueur.y > 1.5) {
-              // Dix-neuf traits de longueur et d'épaisseur inégales, tordus d'un tirage à l'autre : jamais une étoile.
-              float sens = angle + vGraine * 2.4, tour = (sens + 0.35 * sin(sens * 2.0 + vGraine) + 0.16 * sin(sens * 5.0)) / 6.28318 * 19.0;
-              float hasard = fract(sin(mod(floor(tour), 19.0) * 12.9898 + floor(vGraine * 7.0)) * 43758.5453), bout = 0.24 + 0.74 * hasard * hasard;
-              a = smoothstep(0.0, 0.2, 1.25 - 1.2 * loin / bout - abs(fract(tour) - 0.5) * 2.0) * smoothstep(vAge * 2.0 - 1.35, vAge * 2.0 - 1.2, loin);
+          vec3 couleur = vTeinte.rgb;
+          if (vLueur.y > 3.5) {
+            // Un morceau à quatre pans inégaux, qui tourne en vol : pierre ou verre.
+            float net = fwidth(length(q)) * 3.0 + 0.04, pan = 0.0;
+            for (float i = 0.0; i < 4.0; i++) {
+              float vers = vGraine + vAge * 9.0 * sign(sin(vGraine * 3.0)) + i * 1.571 + 0.5 * sin(vGraine * 5.0 + i * 2.4);
+              pan = max(pan, dot(q, vec2(cos(vers), sin(vers))) / (0.42 + 0.24 * sin(vGraine * 9.0 + i * 4.1)));
             }
+            a = 1.0 - smoothstep(1.0 - net, 1.0, pan);
+          } else if (vLueur.y > 0.5) {
+            // Le sang : la giclée passe d'une image à la suivante en se déformant ; la goutte tremble, le lambeau tourne sur lui-même.
+            vec2 tourne = vec2(vTour.x * q.x - vTour.y * q.y, vTour.y * q.x + vTour.x * q.y);
+            if (sin(vGraine * 7.0) > 0.0) tourne.x = -tourne.x;
+            vec2 ou = tourne * 0.5 + 0.5, px = dFdx(ou) * vDessin.zw, py = dFdy(ou) * vDessin.zw;
+            if (min(min(ou.x, ou.y), min(1.0 - ou.x, 1.0 - ou.y)) < 0.0) discard;
+            vec4 lu;
+            if (vLueur.y > 2.5) lu = image(ou, mod(floor(vAge * 17.0 + vGraine), 8.0), px, py);
+            else if (vLueur.y > 1.5) lu = mix(image(ou, floor(vAge * 7.99), px, py), image(ou, min(floor(vAge * 7.99) + 1.0, 7.0), px, py), fract(vAge * 7.99));
+            else lu = image(ou, mod(floor(vAge * 6.0 + vGraine), 2.0), px, py);
+            a = bord(ecart(lu.r), length(px * PLANCHE));
+            couleur = encrer(couleur, lu.g, 1.0);
           }
           a *= vTeinte.a;
           if (a < 0.004) discard;
-          gl_FragColor = vec4(etalonner(vTeinte.rgb), 1.0);
+          gl_FragColor = vec4(etalonner(couleur), 1.0);
           #include <colorspace_fragment>
           gl_FragColor = vec4(gl_FragColor.rgb * a, a * (1.0 - vLueur.x));
         }`,
@@ -161,20 +181,21 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
     cours.setXYZW(rang, temps.value, duree, t0 * echelle, t1 * echelle)
     const clair = l > 0 ? 1 : Math.min(1, jour(ici.set(x, y, z)) / 0.6)
     teinte.setXYZW(rang, couleur[0] * clair, couleur[1] * clair, couleur[2] * clair, opacite)
-    lueur.setXY(rang, l, net ? { eclat: 1, gerbe: 2, debris: 3 }[net] : 0)
+    lueur.setXY(rang, l, net ? { goutte: 1, giclee: 2, lambeau: 3, debris: 4 }[net] : 0)
+    if (net && net !== 'debris') dessin.setXYZW(rang, ...caseDe(net, Math.floor(Math.random() * FAMILLES[net].tirages)))
     rang = (rang + 1) % NOMBRE
     for (const c of champs) c.needsUpdate = true
   }
   /** Des gouttes, des giclées et des lambeaux jetés de ce point, vers `sens` et tout autour. */
   function gerbe([x, y, z]: Trio, [sx, , sz]: Trio, { giclees, gouttes, lambeaux, elan }: Omit<(typeof MORTS)['balle'], 'mare' | 'taches'>) {
-    for (let i = 0; i < giclees; i++) lancer(GICLEE, [x + h(0.12 * giclees), y + h(0.15 * giclees), z + h(0.12 * giclees)], [h(1.5), 1, h(1.5)], 0.8 + 0.5 * Math.random())
+    for (let i = 0; i < giclees; i++) lancer(GICLEE, [x + h(0.12 * giclees), y + h(0.15 * giclees), z + h(0.12 * giclees)], [sx * 0.8 + h(1.5), 1, sz * 0.8 + h(1.5)], 0.8 + 0.5 * Math.random())
     for (const [sorte, combien] of [[GOUTTE, gouttes], [LAMBEAU, lambeaux]] as const)
       for (let i = 0; i < combien; i++) lancer(sorte, [x + h(0.15), y + h(0.2), z + h(0.15)], [sx * elan * 0.6 + h(elan), 1.8 + h(0.5 * elan), sz * elan * 0.6 + h(elan)], 0.6 + 0.8 * Math.random())
   }
   /** Une tache par terre, à `loin` mètres de ce point ; rien si le sol n'en porte pas. */
-  function souiller([x, y, z]: Trio, [a, , b]: Trio, loin: number, rayon: number, sorte: 'tache' | 'mare' = 'tache', portee = VERS_LE_SOL) {
+  function souiller([x, y, z]: Trio, [a, , b]: Trio, loin: number, rayon: number, sorte: 'tache' | 'mare' | 'trainee' = 'tache', portee = VERS_LE_SOL) {
     const sol = appui(porteuses, [x + a * loin, y + 0.5, z + b * loin], [0, -1, 0], portee, rayon)
-    if (sol) traces.poser(sol, [a || h(1), 0, b || h(1)], sorte)
+    if (sol) traces.poser(sol, sorte === 'mare' || (!a && !b) ? autour() : [a, 0, b], sorte)
     return !!sol
   }
   const autour = (): Trio => {
@@ -200,7 +221,8 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
       taches.instant = temps.value
       const premier = !taches.ennemis.has(ennemi)
       taches.ennemis.add(ennemi)
-      if (premier) lancer(GICLEE, p, [h(0.4), 0.5, h(0.4)], zone === 'tete' ? 1.4 : 1)
+      // Elle part avec la balle : un peu plus en avant que les gouttes, sans quoi le corps la cacherait.
+      if (premier) lancer(GICLEE, [p[0] - dx * 0.17, p[1], p[2] - dz * 0.17], [dx * 0.35 + h(0.25), 0.5, dz * 0.35 + h(0.25)], zone === 'tete' ? 1.4 : 1)
       for (let i = 0; i < (premier ? 7 : 3); i++) {
         const force = i % 3 ? 2.4 : -1.4 // une goutte sur trois revient vers le tireur
         lancer(GOUTTE, p, [dx * force + h(1.7), 1.4 + h(1.6), dz * force + h(1.7)], 0.6 + 0.8 * Math.random())
@@ -244,7 +266,7 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
           souiller([x, pieds, z], autour(), 0.3, TACHE[1])
         }
         if (!rampe({ perdus }) || Math.hypot(x - lui.x, z - lui.z) < TRAINEE) continue
-        souiller([x, pieds, z], [(lui.x - x) / TRAINEE, 0, (lui.z - z) / TRAINEE], 0.6, RAYON_TRAINEE)
+        souiller([x, pieds, z], [(lui.x - x) / TRAINEE, 0, (lui.z - z) / TRAINEE], 0.6, RAYON_TRAINEE, 'trainee')
         Object.assign(lui, { x, z })
       }
       estropies = vus
