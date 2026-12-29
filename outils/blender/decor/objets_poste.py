@@ -266,7 +266,7 @@ def garde(d):
     return o
 
 
-HT_TABLE = 0.76                                              # le dessus de la table : la lampe y est posée (quartier.py)
+HT_TABLE = 0.76                                              # le dessus de la table
 
 
 def plan_du_quartier(c, L, l, g):
