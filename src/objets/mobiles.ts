@@ -12,6 +12,7 @@ import donneesMobiles from './modeles/mobiles.json'
 import urlCreux from './modeles/mobiles.webp'
 import { battre, monterVigie } from './vigie.ts'
 import { chargerCommun, pasUv, QUARTIER, trouver } from './quartier.ts'
+import { APRES_LES_TACHES } from './sang.ts'
 import { chargerLumiere } from '../style/images.ts'
 import { creerOmbresAuSoleil } from './soleil.ts'
 import { creerFantome, creerLisere, creerMatiere, creerOmbre, reglages } from '../style/matiere.ts'
@@ -297,7 +298,7 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
       for (let i = 0; i < Math.max(boites.length, etat.boites.length); i++) {
         const lu = etat.boites[i]
         if (lu && !boites[i]) {
-          const boite = exemplaire('munitions')
+          const boite = Object.assign(exemplaire('munitions'), { renderOrder: APRES_LES_TACHES })
           racine.add(boite)
           boites[i] = { boite, ombre: ombre(0, 0, 0, 0.75) }
         }
@@ -315,7 +316,7 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
         if (materiaux.has(cle)) continue
         const tache = tacheDeKit.clone()
         tache.scale.setScalar(1.3)
-        const groupe = new THREE.Group().add(exemplaire(`materiau-${sorte}`), tache)
+        const groupe = new THREE.Group().add(Object.assign(exemplaire(`materiau-${sorte}`), { renderOrder: APRES_LES_TACHES }), tache)
         groupe.position.set(x, pieds, z)
         groupe.rotation.y = x * 7.3 + z * 3.1
         racine.add(groupe)
@@ -334,7 +335,7 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
       for (let i = 0; i < Math.max(mines.length, minees.length); i++) {
         const lu = minees[i]
         if (lu && !mines[i]) {
-          const [corps, signal, tache] = [exemplaire('mine'), creerLueur(), tacheDeKit.clone()]
+          const [corps, signal, tache] = [Object.assign(exemplaire('mine'), { renderOrder: APRES_LES_TACHES }), creerLueur(), tacheDeKit.clone()]
           tache.scale.setScalar(0.6)
           const groupe = new THREE.Group().add(corps, signal, tache)
           racine.add(groupe)

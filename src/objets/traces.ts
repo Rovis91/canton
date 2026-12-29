@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { distanceAuRayon, type Decor, type Pave } from '../partie/decor.ts'
 import { ETALONNAGE, reglages } from '../style/matiere.ts'
 import type { Trio } from './donnees.ts'
+import { caseDe, FAMILLES, FRAIS, LIRE_SANG, SEC } from './sang.ts'
 
 /** Taches gardées au plus. */
 export const NOMBRE_TRACES = 96
@@ -15,10 +16,14 @@ const TOTAL = NOMBRE_TRACES + NOMBRE_BRULURES + NOMBRE_MARES
 /** Secondes avant qu'une tache, ou une brûlure, ait disparu ; elle pâlit au dernier quart. */
 const VIE = 20
 const VIE_BRULURE = 60
+/** Deux fois le même dessin : jamais plus près que cela (m) ; la tache neuve prend alors la place de l'ancienne. */
+const JUMELLES = 1
 /** Au-dessus de sa surface (m) : le modèle dessiné n'est pas tout à fait le volume simple. Un mur porte 3 cm d'enduit et un pied de granit de 5 cm. */
 const [DECOLLE, DECOLLE_MUR] = [0.02, 0.055]
 /** Plus petite, elle ne se verrait pas : un chant de planche, un bord de marche (m). */
 const RAYON_MIN = 0.08
+/** Les dalles dessinées dépassent de leur volume simple, chacune à sa hauteur : la tache se compare à elles comme si elle était plus près de l'œil d'autant (m), sinon leur bord la coupe net. */
+const PAR_DESSUS = 0.05
 /** Les seules surfaces dont le volume simple est aussi ce qu'on voit : une tache sur un étal ou un feuillage flotterait. */
 const PORTEUSES = ['sol', 'dalle', 'marche', 'mur', 'estrade']
 /** Un mur plus court est un pilier, dessiné plus fin que son volume (m). */
@@ -86,31 +91,41 @@ export function creerTraces(scene: THREE.Object3D, jour: (p: THREE.Vector3) => n
   const forme = new THREE.PlaneGeometry(2, 2)
   const trace = new THREE.InstancedBufferAttribute(new Float32Array(TOTAL * 4), 4).setUsage(THREE.DynamicDrawUsage)
   forme.setAttribute('trace', trace)
+  const dessin = new THREE.InstancedBufferAttribute(new Float32Array(TOTAL * 4), 4).setUsage(THREE.DynamicDrawUsage)
+  forme.setAttribute('dessin', dessin)
   const matiere = new THREE.ShaderMaterial({
-    transparent: true,
+    // Mêlée au décor avant les corps (`APRES_LES_TACHES`), donc parmi ce qui est opaque : three n'y laisse que ce mélange-ci.
+    blending: THREE.CustomBlending,
+    blendSrcAlpha: THREE.OneFactor,
     depthWrite: false,
-    uniforms: { vert: reglages.vert, oeil: reglages.oeil, instant },
+    uniforms: { vert: reglages.vert, oeil: reglages.oeil, sang: reglages.sang, instant },
     vertexShader: /* glsl */ `
-      attribute vec4 trace; // naissance, graine (négative : une mare), jour, rayon (0 : aucune)
+      attribute vec4 trace; // naissance, dessin (négatif : une mare ; une brûlure : son tirage), jour, rayon (0 : aucune)
+      attribute vec4 dessin; // sa case sur la planche : coin, taille (en largeur négative : retournée)
       flat varying int brulure;
       uniform float instant;
-      varying vec2 q;
+      varying vec2 q, vCase;
       flat varying vec4 vTrace;
       varying float vAge;
       void main() {
+        vCase = dessin.xy + dessin.zw * (vec2(position.x, -position.y) * 0.5 + 0.5);
         vTrace = trace;
         vAge = instant - trace.x;
         q = position.xy;
         brulure = gl_InstanceID < ${NOMBRE_BRULURES} ? 1 : 0;
-        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+        vec4 vu = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * vu;
+        vec4 pres = projectionMatrix * vec4(vu.xyz * (1.0 - min(${PAR_DESSUS} / max(abs(dot(vu.xyz, normalize((modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz))), 0.1), 0.5)), 1.0);
+        gl_Position.z = pres.z / pres.w * gl_Position.w;
         if (trace.w <= 0.0 || vAge >= (brulure == 1 ? ${VIE_BRULURE.toFixed(1)} : ${VIE.toFixed(1)})) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       }`,
     fragmentShader: /* glsl */ `
-      varying vec2 q;
+      varying vec2 q, vCase;
       flat varying vec4 vTrace;
       varying float vAge;
       flat varying int brulure;
       ${ETALONNAGE}
+      ${LIRE_SANG}
       float h(float n) { return fract(sin(n * 12.9898 + vTrace.y * 78.233) * 43758.5453); }
       void main() {
         if (brulure == 1) {
@@ -127,27 +142,15 @@ export function creerTraces(scene: THREE.Object3D, jour: (p: THREE.Vector3) => n
           #include <colorspace_fragment>
           return;
         }
-        // Une flaque aux bords ronds et inégaux, et neuf gouttes jetées vers +y : là où allait le coup, ou vers le bas d'un mur.
-        vec2 c = q - vec2(0.0, -0.35);
-        float angle = atan(c.y, c.x);
-        float d = length(c) - 0.36 - 0.07 * sin(angle * 3.0 + vTrace.y) - 0.05 * sin(angle * 7.0 - vTrace.y * 2.0);
-        for (float i = 0.0; i < 9.0; i++) {
-          float loin = h(i);
-          vec2 goutte = vec2((h(i + 20.0) - 0.5) * (0.5 + loin), -0.2 + loin * 1.05);
-          vec2 e = (q - goutte) * vec2(1.0, 0.55); // étirée dans le sens du coup
-          d = min(d, length(e) - mix(0.13, 0.035, loin) * (0.6 + 0.8 * h(i + 40.0)));
-        }
-        d += vTrace.y < 0.0 ? 0.34 * exp(-vAge * 0.8) : 0.25 * exp(-vAge * 14.0); // elle s'étale en un instant, une mare en quelques secondes
-        float bord = max(fwidth(d), 1e-4);
-        float a = 1.0 - smoothstep(-bord, bord, d);
-        // Des tailles de graveur : le bord de la tache se défait en traits, le milieu reste plein. De loin, leur moyenne.
-        float rang = (q.x * 0.6 + q.y) * vTrace.w / 0.022, fin = fwidth(rang);
-        float trait = mix(smoothstep(0.30, 0.30 + max(fin, 0.05), abs(fract(rang) - 0.5) * 2.0), 0.7, smoothstep(0.4, 0.9, fin));
-        a *= mix(trait, 1.0, smoothstep(0.03, 0.12, -d));
+        // Elle s'étale en un instant, une mare en quelques secondes : chaque point est mouillé à son heure.
+        vec4 lu = texture2D(sang, vCase);
+        float large = length(fwidth(vCase) * PLANCHE) * 0.7;
+        float mouille = vTrace.y < 0.0 ? 1.1 - 0.95 * exp(-vAge * 0.8) : 1.1 - 0.9 * exp(-vAge * 9.0);
+        float a = bord(min(ecart(lu.r), (mouille - lu.b) * 90.0), large);
         a *= 0.92 * (1.0 - smoothstep(${(VIE * 0.75).toFixed(1)}, ${VIE.toFixed(1)}, vAge));
         if (a < 0.01) discard;
-        // Frais il est rouge, en séchant il brunit.
-        gl_FragColor = vec4(etalonner(mix(vec3(0.150, 0.008, 0.007), vec3(0.060, 0.010, 0.007), smoothstep(0.0, 8.0, vAge)) * vTrace.z), a);
+        float seche = smoothstep(0.0, 8.0, vAge);
+        gl_FragColor = vec4(etalonner(encrer(mix(vec3(${FRAIS.join(', ')}), vec3(${SEC.join(', ')}), seche), lu.g, 1.0 - 0.8 * seche) * vTrace.z), a);
         #include <colorspace_fragment>
       }`,
   })
@@ -160,11 +163,34 @@ export function creerTraces(scene: THREE.Object3D, jour: (p: THREE.Vector3) => n
 
   let [taches, mares, brulures] = [0, 0, 0]
   const [x, y, z, ou, m4] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Matrix4()]
+  /** Le dessin de cette famille, retourné ou non, dont la tache la plus proche est la plus loin, et le rang de celles qui restent trop près. Toutes trop près : le dessin vu depuis le plus longtemps, une tache fraîche ne s'efface pas. */
+  function choisir(famille: keyof typeof FAMILLES, signe: number, centre: Trio) {
+    const { tirages } = FAMILLES[famille]
+    const premier = Object.keys(FAMILLES).indexOf(famille) * 16 + 1
+    const proches = Array.from({ length: tirages * 2 }, () => ({ loin: Infinity, pose: -Infinity, jumelles: [] as number[] }))
+    for (let i = NOMBRE_BRULURES; i < TOTAL; i++) {
+      const lui = proches[trace.getY(i) * signe - premier]
+      if (!lui || trace.getW(i) <= 0 || instant.value - trace.getX(i) > VIE) continue
+      lot.getMatrixAt(i, m4)
+      const loin = ou.setFromMatrixPosition(m4).distanceTo(z.set(...centre))
+      lui.loin = Math.min(lui.loin, loin)
+      lui.pose = Math.max(lui.pose, trace.getX(i))
+      if (loin < JUMELLES) lui.jumelles.push(i)
+    }
+    const loin = Math.max(...proches.map((p) => p.loin))
+    const ancienne = Math.min(...proches.map((p) => p.pose))
+    const libres = proches.flatMap((p, i) => ((loin < JUMELLES && famille !== 'mare' ? p.pose === ancienne : p.loin === loin) ? [i] : []))
+    const numero = libres[Math.floor(Math.random() * libres.length)]!
+    const [u, v, l, h] = caseDe(famille, numero % tirages)
+    return { jumelles: proches[numero]!.jumelles, numero: signe * (premier + numero), rect: numero < tirages ? ([u, v, l, h] as const) : ([u + l, v, -l, h] as const) }
+  }
   return {
-    /** Pose une tache, une mare qui grandit, ou une brûlure ; `vers` : où ses gouttes sont jetées, ramené dans le plan de la surface. */
-    poser({ centre, normale, rayon }: Appui, vers: readonly number[], sorte: 'tache' | 'mare' | 'brulure' = 'tache') {
-      // Les brûlures d'abord : le sang se voit par-dessus.
-      const rang = sorte === 'brulure' ? brulures++ % NOMBRE_BRULURES : NOMBRE_BRULURES + (sorte === 'mare' ? mares++ % NOMBRE_MARES : NOMBRE_MARES + (taches++ % NOMBRE_TRACES))
+    /** Pose une tache, une mare qui grandit, une traînée ou une brûlure ; `vers` : où ses gouttes sont jetées, ramené dans le plan de la surface. Sur un mur, la tache coule. */
+    poser({ centre, normale, rayon }: Appui, vers: readonly number[], sorte: 'tache' | 'mare' | 'trainee' | 'brulure' = 'tache') {
+      const { jumelles, numero, rect } = sorte === 'brulure' ? { jumelles: [], numero: 1 + Math.random() * 99, rect: [0, 0, 0, 0] as const } : choisir(sorte === 'tache' && normale[1] === 0 ? 'coulure' : sorte, sorte === 'mare' ? -1 : 1, centre)
+      // Les brûlures d'abord : le sang se voit par-dessus. Deux mares l'une sur l'autre n'en font qu'une, tournées chacune dans son sens : aucune n'en efface une autre.
+      const rang = sorte === 'brulure' ? brulures++ % NOMBRE_BRULURES : sorte === 'mare' ? NOMBRE_BRULURES + (mares++ % NOMBRE_MARES) : (jumelles[0] ?? NOMBRE_BRULURES + NOMBRE_MARES + (taches++ % NOMBRE_TRACES))
+      if (sorte !== 'mare') for (const autre of jumelles) trace.setW(autre, 0)
       z.set(...normale)
       y.set(vers[0]!, vers[1]!, vers[2]!).projectOnPlane(z)
       if (y.lengthSq() < 1e-6) y.set(z.y, z.z, z.x) // un coup droit dans la surface : n'importe quel sens, pourvu qu'il soit dans son plan
@@ -173,8 +199,9 @@ export function creerTraces(scene: THREE.Object3D, jour: (p: THREE.Vector3) => n
       // Devant la surface, pas dessus : contre un mur, le jour se lit du côté d'où on la voit.
       const clair = Math.min(1, jour(ou.set(...centre).addScaledVector(z, 0.3)) / 0.6)
       lot.setMatrixAt(rang, m4.makeBasis(x.multiplyScalar(rayon), y.multiplyScalar(rayon), z).setPosition(...centre))
-      trace.setXYZW(rang, instant.value, (sorte === 'mare' ? -1 : 1) * (1 + Math.random() * 99), clair, rayon)
-      lot.instanceMatrix.needsUpdate = trace.needsUpdate = true
+      trace.setXYZW(rang, instant.value, numero, clair, rayon)
+      dessin.setXYZW(rang, ...rect)
+      lot.instanceMatrix.needsUpdate = trace.needsUpdate = dessin.needsUpdate = true
     },
     effacer() {
       ;(trace.array as Float32Array).fill(0)

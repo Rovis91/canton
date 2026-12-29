@@ -45,6 +45,8 @@ export const reglages = {
   /** Ce que cachent du soleil les pièces debout (src/objets/soleil.ts), et le passage d'un point du monde à cette image. null : rien n'est caché. */
   ombres: { value: null as THREE.DepthTexture | null },
   versSoleil: { value: new THREE.Matrix4() },
+  /** Le sang dessiné (src/objets/sang.ts) : `chargerCommun` le pose. */
+  sang: { value: null as THREE.Texture | null },
 }
 /** D'où vient le soleil cuit dans l'image de lumière. */
 export const SOLEIL = new THREE.Vector3(...LUMIERE.soleil.vers).normalize()
@@ -249,6 +251,10 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
       uniform int dessous[COUCHES], rangs[6];
       uniform vec4 teintes[TEINTES];
       uniform sampler2D zones, papiers;
+      #ifdef LISSE
+        uniform sampler2D sang;
+        uniform float pasUv;
+      #endif
       varying vec2 vUv, vLum;
       flat varying ivec2 vMat;
       varying vec3 vCol, vPos, vMasque;
@@ -348,6 +354,15 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
         sousCrue = (1.0 - smoothstep(-0.03, 0.05, niveau)) * age * couche * droit;
         c = mix(c, c * vec3(0.50, 0.60, 0.47) + vec3(0.006, 0.009, 0.005), sousCrue * 0.85);
         c = mix(c, vec3(0.23, 0.235, 0.185) * (0.6 + 0.6 * fin.r), 0.8 * age * couche * droit * (1.0 - smoothstep(0.02, 0.06, abs(niveau))) * smoothstep(0.15, 0.5, fin.g));
+        #endif
+
+        #ifdef LISSE
+          if (t == ${Object.keys(style.palette).indexOf('chair')}) {
+            // La chair à vif et les boyaux : leurs replis et leurs veines sont dessinés (outils/sang.py), en bas à droite de la planche.
+            const vec2 bande = vec2(0.5, ${f(128 / 2304)});
+            float ton = textureGrad(sang, vec2(0.5, ${f(2176 / 2304)}) + fract(vUv / pasUv) * bande, penteX / pasUv * bande, penteY / pasUv * bande).g;
+            c = ton < 0.5 ? mix(vec3(0.030, 0.003, 0.003), vec3(0.15, 0.012, 0.010), ton * 2.0) : mix(vec3(0.15, 0.012, 0.010), vec3(0.40, 0.10, 0.075), ton * 2.0 - 1.0);
+          }
         #endif
 
         // La lumière cuite.

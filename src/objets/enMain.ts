@@ -12,6 +12,7 @@ import urlOmbreArmes from './modeles/armes.webp'
 import urlMains from './modeles/mains.glb?url'
 import urlOmbreMains from './modeles/mains.webp'
 import { chargerCommun, pasUv, trouver } from './quartier.ts'
+import { APRES_LES_TACHES } from './sang.ts'
 import { chargerLumiere } from '../style/images.ts'
 import { creerMatiere, reglages } from '../style/matiere.ts'
 
@@ -204,6 +205,7 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
       while (vols.length < lances.length) {
         const { geometry, scale } = outils[quoi].outil
         const corps = new THREE.Mesh(geometry, peau)
+        corps.renderOrder = APRES_LES_TACHES
         corps.scale.copy(scale)
         const m = new THREE.Group().add(corps) // l'échelle du maillage le remet en mètres : la mèche se place dans le groupe
         if (quoi === 'cocktail') allumer(m)

@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { lacher } from '../src/goules/plomb.ts'
+import { APRES_LES_TACHES } from '../src/objets/sang.ts'
 import { GABARITS } from '../src/partie/navigation.ts'
 import { RAMPER } from '../src/partie/membres.ts'
 import { COUCHE, MESURES, tailleCouche } from '../src/partie/zones.ts'
@@ -580,7 +581,7 @@ test('le pêcheur : son filet va de l’épaule à la main, part, revient au sol
   filets = [{ id: 7, position: [0, 1.4, 2], sens: [0, 0, 1], rayon: 0.8 }]
   image([e], [{ type: 'filet', etape: 'lance', filet: 7, point: [0, 1.4, 0] }])
   expect(filetPorte(0)).toBe('rien')
-  expect(enVue()).toHaveLength(2) // le filet et sa corde
+  expect(enVue().map((o) => o.renderOrder)).toEqual([APRES_LES_TACHES, APRES_LES_TACHES]) // le filet et sa corde, que le sang au sol ne couvre pas
   filets = []
   image([e], [{ type: 'filet', etape: 'retombe', filet: 7, point: [0, 0.9, 5] }])
   const loin = enVue()[0]!.position.z
@@ -870,6 +871,7 @@ test('Le boss montre les plaques qu’il a encore ; celle qu’il perd tombe à 
   expect(triangles()).toBeLessThan(entier)
   expect(feuilles()).toHaveLength(2)
   for (const { position } of feuilles()) expect(position.y).toBeGreaterThan(1) // elle part d'où il la portait
+  for (const { renderOrder } of feuilles()) expect(renderOrder).toBe(APRES_LES_TACHES)
   images(90, [e])
   const poses = () => feuilles().map((f) => {
     f.updateMatrixWorld(true)
@@ -1096,7 +1098,7 @@ test('le membre perdu tombe au sol près d’elle, la chair à vif reste, et la 
     image([e], [coup('touche', 'bras', 0.3)])
     images(90, [e])
     const [membre] = membresAuSol()
-    expect(membresAuSol()).toHaveLength(1)
+    expect(membresAuSol().map((m) => m.renderOrder)).toEqual([APRES_LES_TACHES])
     const boite = new THREE.Box3().setFromObject(membre!, true)
     expect(boite.min.y).toBeCloseTo(0, 1)
     expect(boite.max.y).toBeLessThan(0.35) // couché
@@ -1229,6 +1231,7 @@ test('les boyaux tombent à plat au sol et y restent ; sur le corps, ils sortent
     expect(auPlusLoin()).toBeLessThan(0.6)
     images(200, [])
     expect(auPlusLoin()).toBeLessThan(0.6)
+    expect([...vu().getObjectsByProperty('isSkinnedMesh', true), membresAuSol()[0]!].map((m) => m.renderOrder)).toEqual(Array(4).fill(APRES_LES_TACHES))
     const boite = new THREE.Box3().setFromObject(membresAuSol()[0]!, true)
     expect([boite.min.y, boite.max.y]).toEqual([expect.closeTo(0, 1), expect.closeTo(0.05, 1)])
     expect(boite.getSize(new THREE.Vector3()).x).toBeGreaterThan(0.25)
