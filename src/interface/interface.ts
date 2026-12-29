@@ -299,7 +299,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       return s ? `<li class="section">${zh(s.chinois)}<b>${s.nom}</b></li>` : ''
     }
     const ol = scene.querySelector<HTMLElement>('.liste ol')!
-    ol.innerHTML = liste.articles.map((a, i) => `${section(a.nom)}<li class="${a.inscrits ? 'coche' : a.etat === 'disponible' ? '' : 'non'}${i === choisie ? ' ici' : ''}" data-rang="${i}">${atelier ? '<span></span>' : caseACocher(i)}<strong>${NOMS[a.nom]}${a.inscrits > 1 ? ` × ${a.inscrits}` : ''}${effet(a)}</strong>${zh(PRODUITS[a.nom])}<b>${nombre(a.prix)}</b></li>`).join('')
+    ol.innerHTML = liste.articles.map((a, i) => `${section(a.nom)}<li class="${a.inscrits ? 'coche' : a.etat === 'disponible' ? '' : 'non'}${i === choisie ? ' ici' : ''}" data-rang="${i}">${atelier ? '<span></span>' : caseACocher(i)}<strong>${NOMS[a.nom]}${a.inscrits > 1 ? ` × ${a.inscrits}` : ''}${effet(a)}</strong>${zh(PRODUITS[a.nom])}<b>${atelier ? '' : nombre(a.prix)}</b></li>`).join('')
     const ici = ol.querySelector<HTMLElement>('.ici')!
     scene.querySelector<HTMLElement>('.tour')!.style.transform = `translateY(${ici.offsetTop + (ici.offsetHeight - 42) / 2}px)`
     const inscrits = atelier ? MATERIAUX.map((sorte) => `<li><span>${NOMS_DES_MATERIAUX[sorte]}</span><b>${poches[sorte]}</b></li>`) : lignesDuTicket(liste.articles)
@@ -311,7 +311,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     poche!.textContent = nombre(argent)
     solde!.textContent = nombre(atelier ? argent - prix : liste.reste)
     scene.querySelector('.avis')!.textContent = avis
-    scene.querySelector('.lu')!.textContent = `${NOMS[nom]}, ${prix}${atelier ? `, ${recette(nom as keyof typeof RECETTES)}` : ''}${portes ? `, ${portes} sur le ticket` : ''}`
+    scene.querySelector('.lu')!.textContent = `${NOMS[nom]}, ${atelier ? recette(nom as keyof typeof RECETTES) : prix}${portes ? `, ${portes} sur le ticket` : ''}`
     scene.querySelector('.envoyer')!.classList.toggle('pret', atelier ? ou === 'disponible' : liste.total > 0 && liste.reste >= 0)
   }
   function faire(quoi: Geste) {
@@ -469,7 +469,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     image(nouvel, { message, invite }, joue) {
       etat = nouvel
       visible = joue
-      if (commande && !etat.liste) fermerCommande()
+      if (commande && (!etat.liste || etat.finie)) fermerCommande(!etat.finie)
       siChange('hud', String(joue && !commande), () => ($('.hud').hidden = !joue || !!commande))
       if (commande) return ecrireCommande(etat)
       if (!joue) return
