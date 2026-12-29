@@ -44,6 +44,8 @@ export const EFFETS: Record<Article, string> = {
 export const PRODUITS: Record<Article, string> = { chasse: '獵槍', assaut: '突擊步槍', sulfateuse: '重槍', munitions: '彈藥', soins: '傷藥', armure: '護甲', mainsSures: '穩手', cuirEpais: '厚皮', bricoleur: '巧匠', kit: '路障木料', kitMur: '牆料', kitTourelle: '砲塔', kitMine: '置彈', kitBarbele: '設障', grenades: '手榴彈', cocktails: '手投彈' }
 
 export const NOMS_DES_MATERIAUX: Record<Materiau, string> = { bois: 'Bois', ferraille: 'Ferraille', poudre: 'Poudre' }
+/** « du bois » : ce qu'un tas donne. */
+export const DU_MATERIAU: Record<Materiau, string> = { bois: 'du bois', ferraille: 'de la ferraille', poudre: 'de la poudre' }
 /** « 1 bois, 2 ferraille » : ce que demande cet article à l'atelier. */
 export const recette = (nom: keyof typeof RECETTES) => MATERIAUX.flatMap((sorte) => (RECETTES[nom][sorte] ? [`${RECETTES[nom][sorte]} ${sorte}`] : [])).join(', ')
 
@@ -63,6 +65,7 @@ export const TOUCHES = [
   ['F', 'frapper', '揮槌'],
   ['G, H', 'grenade, cocktail', '投彈'],
   ['F, au gong', 'appeler la vague', '敲鑼'],
+  ['E, devant un tas', 'ramasser', ''],
   ['E, à la grue', 'commander', '訂貨'],
   ['E, à l’atelier', 'fabriquer', '巧匠'],
   ['B', 'poser un kit', '設障'],

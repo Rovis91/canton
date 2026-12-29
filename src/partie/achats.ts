@@ -12,21 +12,19 @@ export const ARTICLES = {
    * les rapporte à l'intermède suivant. L'ordre est celui de l'écran, section par section (`SECTIONS`, dans l'interface).
    */
   panier: ['chasse', 'assaut', 'sulfateuse', 'munitions', 'grenades', 'cocktails', 'soins', 'armure', 'mainsSures', 'cuirEpais', 'bricoleur', 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele'],
-  /** L'établi du restaurant (#103) : ce qui s'y fabrique, contre des matériaux et une part du prix, et qu'on a aussitôt en main. */
+  /** L'établi du restaurant (#103) : ce qui s'y fabrique, contre des matériaux et sans argent, même pendant une vague (#106), et qu'on a aussitôt en main. */
   atelier: ['grenades', 'cocktails', 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele'],
 } as const
-/** Les matériaux que demande chaque objet de l'atelier. Valeurs de départ, à régler en jouant. */
+/** Les matériaux que demande chaque objet de l'atelier. Valeurs de départ, à régler en jouant : le tour entier du quartier (materiaux.ts) donne environ cinq objets, une tourelle en demande un et demi. */
 export const RECETTES: Record<(typeof ARTICLES)['atelier'][number], Partial<Record<Materiau, number>>> = {
-  grenades: { ferraille: 1, poudre: 1 },
-  cocktails: { bois: 1, poudre: 1 },
-  kit: { bois: 2 },
-  kitMur: { bois: 1, ferraille: 2 },
-  kitTourelle: { bois: 1, ferraille: 3, poudre: 2 },
-  kitMine: { ferraille: 1, poudre: 1 },
-  kitBarbele: { ferraille: 1 },
+  grenades: { ferraille: 2, poudre: 3 },
+  cocktails: { bois: 2, poudre: 3 },
+  kit: { bois: 5 },
+  kitMur: { bois: 3, ferraille: 5 },
+  kitTourelle: { bois: 5, ferraille: 12, poudre: 8 },
+  kitMine: { ferraille: 1, poudre: 2 },
+  kitBarbele: { bois: 1, ferraille: 2 },
 }
-/** Ce qu'un objet fabriqué coûte encore, en part de son prix au panier. */
-export const PART_A_L_ATELIER = 0.3
 /** Kits de barricade qu'on peut commander pendant un même intermède. */
 export const KITS_PAR_COMMANDE = 8
 /** Kits de mur plein, de même. */
@@ -48,7 +46,7 @@ export type ArticleAPrix = Exclude<Article, keyof typeof SORTE_DU_KIT>
 const HAUSSE_DES_TOURELLES = 0.5
 /** Le calme avant cette vague est le premier où elle se commande : d'ici là, l'argent va aux armes et aux atouts (porteur, 2026-12-28). */
 export const TOURELLE_DES_LA_VAGUE = 10
-/** @param vague La dernière vague lancée. */
+/** @param vague La dernière vague finie. */
 export const tourelleEnVente = (vague: number) => vague + 1 >= TOURELLE_DES_LA_VAGUE
 /** Les tourelles déjà payées dans la partie : détruites, elles comptent encore. */
 export const tourellesPayees = (journal: Journal) => journal.vagues.flatMap((v) => v.achats).filter((a) => a.article === 'kitTourelle').length

@@ -126,7 +126,7 @@ _Éviter_ : courses
 **Matériau** : ce que le joueur ramasse dans le quartier pour fabriquer : bois, ferraille ou poudre.
 _Éviter_ : ressource, composant, loot
 
-**Tas** : un matériau posé au sol, une unité par tas. **Secteur** : un coin du quartier qui en porte un au plus à la fois.
+**Tas** : un matériau posé au sol ou sur un meuble, une unité par tas. **Secteur** : un coin du quartier ; les tas d'une vague se partagent entre tous.
 _Éviter_ : zone (celles du plan)
 
 **Atelier** : l'établi du restaurant, où le joueur fabrique avec ses matériaux ce que le panier vend aussi. « Les ateliers », au pluriel, sont un bâtiment du plan.
