@@ -87,6 +87,8 @@ En jeu :
 Dans le code et les essais :
 
 - La dureté n'est mesurée dans aucune difficulté depuis les réglages du 2026-12-28. Mesures d'avant : la note « equilibrage-v1 » de `docs/recherche/`, au commit `a3efd99`.
+- Le premier `npm run lumiere` après l'arrivée du calcul partiel demandera une liste du visible entière, une seule fois : le décor enregistré ne dit pas encore la forme de ses modèles.
+- Un grand meuble ôté (paravent, table renversée) peut laisser manquer, vu de plus de 15 m, un objet qu'il cachait, jusqu'à la liste entière suivante.
 - Un robot à court de balles ne frappe pas au corps à corps : à corriger avant toute série.
 - Aucun essai ne tient la vie rendue à un revenant ; la règle est juste à la lecture.
 - `outils/simulation.test.ts` a échoué une fois dans la copie d'un relecteur, jamais reproduit ; cause inconnue.

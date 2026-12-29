@@ -1,5 +1,5 @@
 // Tout le calcul du décor fixe, d'une seule commande : modèle, lumière, sondes, liste du visible, fiches. Attend son tour (tour.mjs).
-//   npm run lumiere                  ce qui a bougé et ce qui l'entoure : quelques minutes (la liste du visible en entier, 35 à 50 min, si un mur ou une maison a bougé)
+//   npm run lumiere                  ce qui a bougé et ce qui l'entoure : quelques minutes ; si un mur ou une maison a bougé, il s'arrête après la lumière et dit comment refaire la liste du visible entière (35 à 50 min)
 //   npm run lumiere -- --brouillon   pareil, image réduite et sans liste du visible : pour juger un réglage ; à ne pas enregistrer
 //   npm run lumiere -- --reglages    un réglage de lumière a changé, pas les objets : toute la lumière, sans refaire la liste
 //   npm run lumiere -- --complet     tout, une heure ou plus ; reprend où il s'est arrêté
