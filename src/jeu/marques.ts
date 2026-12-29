@@ -13,7 +13,7 @@ export interface Marque {
 /** Le temps qu'un coup reçu reste marqué. */
 const DUREE = enPas(1.2)
 /** Leur tracé, en haut du cercle : le signal, un trait de pinceau ; le coup reçu, plus large et plus épais, passe autour, une ombre gravée au dehors. */
-const TRACES = {
+export const TRACES = {
   signal: arcDeBrosse({ rayon: 83, demi: 0.5, epais: 7, poils: 4, tailles: 0, graine: 7 }),
   coup: arcDeBrosse({ rayon: 97, demi: 0.72, epais: 15, poils: 7, tailles: 3, graine: 11 }),
 }

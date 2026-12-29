@@ -382,6 +382,7 @@ try {
   await cmd('Emulation.clearDeviceMetricsOverride')
   await touche('KeyE')
   await jusqua(`document.querySelector('.scene').hidden`, 'E referme l’atelier', 10)
+  assert.equal(await dire(`getComputedStyle(document.querySelector('#marques')).zIndex`), 'auto', 'hors de l’atelier, les arcs passeraient devant la pause')
   // Mourir l'atelier ouvert le referme aussitôt : on voit sa chute, puis l'écran de fin.
   await touche('KeyE')
   await jusqua(`document.querySelector('.atelier .objets [data-rang]')`, 'l’atelier se rouvre', 20)

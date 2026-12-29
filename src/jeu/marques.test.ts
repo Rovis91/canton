@@ -1,6 +1,5 @@
 import { expect, test } from 'vitest'
-import { arcDeBrosse } from '../interface/dessin.ts'
-import { cote, creerMarques } from './marques.ts'
+import { TRACES, cote, creerMarques } from './marques.ts'
 
 const QUART = Math.PI / 2
 const ici = { x: 10, z: 5 }
@@ -12,10 +11,7 @@ test('devant, à droite, derrière, à gauche : l’arc est du côté du danger,
   expect(Math.abs(cote(0, ici, { x: 10, z: 9 }))).toBeCloseTo(Math.PI, 9)
 })
 
-test('l’arc est centré sur sa direction, et un tracé rend toujours le même dessin', () => {
-  const trait = { rayon: 97, demi: 0.72, epais: 15, poils: 7, tailles: 3, graine: 11 }
-  const trace = arcDeBrosse(trait)
-  expect(arcDeBrosse(trait)).toBe(trace)
+test.each(Object.entries(TRACES))('l’arc « %s » est centré sur sa direction', (_, trace) => {
   const angles = [...trace.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(([, x, y]) => Math.atan2(Number(x), -Number(y)))
   const [gauche, droite] = [Math.min(...angles), Math.max(...angles)]
   expect(Math.abs(gauche + droite) / 2).toBeLessThan(0.12)

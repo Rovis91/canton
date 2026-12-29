@@ -190,7 +190,7 @@
   .pied { justify-content: space-between; padding: 0 92px 0 34px; font-size: 19px; white-space: nowrap; }
   .pied > :is(p, span) { position: relative; }
   .pied .avis:not(:empty) + span .clic { display: none; }
-  .pied .avis { color: #f7b27e; }
+  .pied .avis { font-size: 17px; color: #f7b27e; }
   .pied kbd { border-width: 2px; }
 
   /* --- En jeu --- */
