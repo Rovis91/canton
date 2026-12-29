@@ -588,7 +588,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
         const lu = etat.materiaux[i]
         mobile.visible = lu !== undefined
         if (!lu) continue
-        mobile.position.set(lu.x, lu.pieds, lu.z)
+        mobile.position.set(lu.x, lu.pieds + (lu.haut ?? 0), lu.z)
         mobile.material = matieresDesTas[lu.sorte]!
       }
       for (const [i, { volume: { centre, taille, lacet = 0 }, ouvert }] of remplacees.has('scelles') ? [] : etat.scelles.entries()) {

@@ -1,4 +1,4 @@
-// Les matériaux (#103) : des tas posés dans le quartier, qu'on ramasse en marchant dessus pour fabriquer à l'atelier.
+// Les matériaux (#103) : des tas posés dans le quartier, qu'on ramasse d'un appui sur E pour fabriquer à l'atelier.
 import { MATERIAUX, type Decor, type Materiau } from './decor.ts'
 
 export type Poches = Record<Materiau, number>
@@ -8,20 +8,34 @@ export interface Tas {
   sorte: Materiau
   x: number
   z: number
-  /** Hauteur du sol dessous. */
+  /** Hauteur du sol dessous, et du tas au-dessus de ce sol (0 sans elle). */
   pieds: number
+  haut?: number
 }
-/** Combien de tas de chaque matériau attendent dans le quartier au début de la partie, puis après chaque vague. Valeur de départ, à régler en jouant. */
-export const TAS_PAR_MATERIAU = 4
+/**
+ * Combien de tas de chaque matériau attendent dans le quartier au début de la partie, puis après chaque vague. Valeur de départ, à régler en jouant.
+ * Ils y sont toujours tous si une sorte a au moins ce nombre de places, la deuxième le double et la dernière le triple.
+ */
+export const TAS_PAR_MATERIAU = 8
+/** Jusqu'où on prend un tas, en mètres : assez pour le fond d'une table. */
+export const PORTEE_DU_TAS = 1.6
 
-/** Les tas d'une vague : un secteur ne sert qu'une fois, pour qu'il y en ait partout ; la place dans le secteur se tire aussi. */
+/** Les tas d'une vague, au sort. Un secteur n'en reçoit un de plus que si aucun autre, moins servi, n'accepte ce matériau ; le matériau le moins accepté se place d'abord. */
 export function repandre(places: NonNullable<Decor['materiaux']>, hasard: () => number): Tas[] {
-  const noms = Object.keys(places)
-  const secteurs = [...new Set(noms.map((nom) => places[nom]!.secteur))].map((secteur) => ({ secteur, sort: hasard() })).sort((a, b) => a.sort - b.sort)
-  return secteurs.slice(0, TAS_PAR_MATERIAU * MATERIAUX.length).map(({ secteur }, rang) => {
-    const ici = noms.filter((nom) => places[nom]!.secteur === secteur)
-    const nom = ici[Math.floor(hasard() * ici.length)]!
-    const { x, z, pieds } = places[nom]!
-    return { nom, sorte: MATERIAUX[rang % MATERIAUX.length]!, x, z, pieds }
+  const libres = Object.entries(places).map(([nom, place]) => ({ nom, ...place, sort: hasard() })).sort((a, b) => a.sort - b.sort)
+  const pour = (sorte: Materiau) => libres.filter(({ sortes }) => !sortes || sortes.includes(sorte))
+  const combien = Object.fromEntries(MATERIAUX.map((sorte) => [sorte, pour(sorte).length]))
+  const servis: Record<string, number> = {}
+  return MATERIAUX.toSorted((a, b) => combien[a]! - combien[b]!).flatMap((sorte) => {
+    const tas: Tas[] = []
+    while (tas.length < TAS_PAR_MATERIAU) {
+      const place = pour(sorte).sort((a, b) => (servis[a.secteur] ?? 0) - (servis[b.secteur] ?? 0))[0]
+      if (!place) break
+      const { nom, x, z, pieds, haut = 0, secteur } = place
+      libres.splice(libres.indexOf(place), 1)
+      servis[secteur] = (servis[secteur] ?? 0) + 1
+      tas.push({ nom, sorte, x, z, pieds, haut })
+    }
+    return tas
   })
 }

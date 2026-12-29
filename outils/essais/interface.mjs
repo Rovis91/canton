@@ -284,12 +284,28 @@ try {
   await touche('KeyE')
   await jusqua(`${message} === '${consigne}'`, 'la consigne du gong revient', 40)
 
+  // Un tas de matériaux : l'invite le nomme, un appui sur E le ramasse et lui seul.
+  const tasAvant = await dire(`(() => { const t = canton.etat.materiaux[0], la = { x: t.x, z: t.z, pieds: t.pieds, auSol: true, yeux: 1.65 }; Object.defineProperty(canton.etat, 'joueur', { get: () => la, set() {}, configurable: true, enumerable: true }); return { sorte: t.sorte, combien: canton.etat.materiaux.length } })()`)
+  await jusqua(`document.querySelector('.invite').textContent === 'E : ramasser ${{ bois: 'du bois', ferraille: 'de la ferraille', poudre: 'de la poudre' }[tasAvant.sorte]}'`, 'l’invite d’un tas', 10)
+  await photo('tas')
+  await touche('KeyE')
+  await jusqua(`canton.etat.poches.${tasAvant.sorte} === 1 && canton.etat.materiaux.length === ${tasAvant.combien - 1}`, 'E ramasse le tas', 10)
+
   // L'atelier : le joueur y est mis, les poches pleines ; un clic fabrique, l'objet est en main.
   const { x: ax, z: az } = XIGUAN.atelier.carre
   await dire(`{ const la = { x: ${(ax[0] + ax[1]) / 2}, z: ${(az[0] + az[1]) / 2}, pieds: 0, auSol: true, yeux: 1.65 }; Object.defineProperty(canton.etat, 'joueur', { get: () => la, set() {}, configurable: true, enumerable: true }); Object.assign(canton.etat.poches, { bois: 3, ferraille: 12, poudre: 4 }) }`)
   await jusqua(`document.querySelector('.invite').textContent === 'E : fabriquer'`, 'l’invite de l’atelier', 10)
   assert.match(await dire(`document.querySelector('.poches').innerHTML`), /Bois : 3.*Ferraille : 12.*Poudre : 4/)
   await photo('poches')
+  // Un tas au pied de l'établi : le premier appui le ramasse sans rien ouvrir, le second ouvre l'atelier.
+  await dire(`canton.etat.materiaux.push({ nom: 'essai', sorte: 'bois', x: canton.etat.joueur.x, z: canton.etat.joueur.z, pieds: 0 })`)
+  await jusqua(`document.querySelector('.invite').textContent === 'E : ramasser du bois'`, 'le tas passe avant l’atelier', 10)
+  const boisAvant = await dire('canton.etat.poches.bois')
+  await touche('KeyE')
+  await jusqua(`canton.etat.poches.bois === ${boisAvant + 1}`, 'E ramasse le tas devant l’atelier', 10)
+  assert.ok(await dire(`document.querySelector('.scene').hidden`), 'l’appui qui ramasse a ouvert l’atelier')
+  await dire(`canton.etat.poches.bois = ${boisAvant}`)
+  await jusqua(`document.querySelector('.invite').textContent === 'E : fabriquer'`, 'l’invite de l’atelier revient', 10)
   const [mursAvant, argentAvant] = await dire('[canton.etat.kitsMur, canton.etat.argent]')
   await touche('KeyE')
   await jusqua(`document.querySelectorAll('.atelier .liste [data-rang]').length === 7`, 'l’atelier s’ouvre', 20)
