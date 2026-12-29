@@ -7,6 +7,7 @@ import { beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { lacher } from '../src/goules/plomb.ts'
 import { APRES_LES_TACHES } from '../src/objets/sang.ts'
 import { GABARITS } from '../src/partie/navigation.ts'
+import { creerHasard } from '../src/partie/pas.ts'
 import { RAMPER } from '../src/partie/membres.ts'
 import { COUCHE, MESURES, tailleCouche } from '../src/partie/zones.ts'
 import style from '../src/style/style.json'
@@ -1356,12 +1357,15 @@ test('tué en grimpant, son corps tombe, puis se relève de là où il gît sans
   expect(autre.getObjectByName('main_g')!.getWorldPosition(new THREE.Vector3()).distanceTo(main)).toBeLessThan(0.2)
 })
 
+// Des graines où le corps, tourné presque à l'opposé de sa pose d'arrivée, changeait de côté d'un coup, jusqu'à 1,3 m.
 test.each([
-  ['le joueur derrière', { x: 0, z: -6 }, 0],
-  ['le joueur à droite', { x: 6, z: 0 }, 0],
-  ['vu de plus de 18 m, une image sur deux', { x: 0, z: -30 }, 0],
-  ['vu de plus de 18 m, l’autre image sur deux', { x: 0, z: -30 }, 1],
-])('tué en pleine course, il se relève là où il gît, sans saut : %s', (_, place, decalage) => {
+  ['le joueur derrière', { x: 0, z: -6 }, 0, 113],
+  ['le joueur à droite', { x: 6, z: 0 }, 0, 789],
+  ['vu de plus de 18 m, une image sur deux', { x: 0, z: -30 }, 0, 1350],
+  ['vu de plus de 18 m, l’autre image sur deux', { x: 0, z: -30 }, 1, 113],
+])('tué en pleine course, il se relève là où il gît, sans saut : %s', (_, place, decalage, graine) => {
+  const hasard = vi.spyOn(Math, 'random').mockImplementation(creerHasard(graine))
+  module.nouvellePartie()
   const eux = { ...place, pieds: 0 }
   const joue = (ennemis: ReturnType<typeof goule>[], gisants: object[], evenements: object[] = [], vers: object = joueur) => {
     const etat = { joueur: vers, arme: { portees: [{ nom: 'pistolet' }], enMain: 0 }, ennemis, gisants, evenements, emplacements: [], bidons: [], filets: [], entrave: 0 }
@@ -1391,6 +1395,7 @@ test.each([
     expect(avant[1]!.y).toBeGreaterThan(0.8)
   } finally {
     camera.position.copy(loin)
+    hasard.mockRestore()
   }
 })
 
