@@ -407,7 +407,7 @@ MEUBLES = {
     "l'entrepôt": [
         ('poste-sacs', 73.2, 19.24, S, 4.5), ('poste-lit', 75.38, 22.6, E, 4.5), ('poste-corde', 68.24, 21.02, S, 4.5), ('poste-corde', 70.76, 21.02, N, 4.5),
         ('table-tri', 59.7, 31.36, N), ('table-tri', 57.5, 19.75, S, 4.5),
-        ('lampe-braise', 51.0, 19.24, S, 2.80), ('support-arrache', 75.76, 28.9, O, 2.80), ('support-arrache', 53.4, 19.24, S, 2.80),
+        ('lampe-braise', 51.0, 19.24, S, 2.80), ('support-arrache', 75.76, 28.9, O, 2.80), ('support-arrache', 52.5, 19.24, S, 2.80),
         ('amas-b', 46.2, 31.76, N), ('sacs-jute', 45.0, 20.8, E), ('sacs-jute', 45.0, 23.2, E), ('sacs-jute', 45.0, 25.6, E), ('sacs-jute', 47.4, 31.0, N), ('diable', 65.0, 19.22, S), ('palan', 70.3, 18.78, N), ('estagnons', 62.6, 31.3, N), ('estagnons', 48.6, 19.7, S),
         ('linge', 48.4, 24.6, 8, 4.5), ('chaises-bambou', 53.0, 21.0, 40, 4.5),
         ('estagnons', 69.5, 22.2, S), ('sacs-jute', 69.5, 25.2, E), ('camp-sonneur-a', 73.4, 28.8, -90), ('dechets-marche-b', 48.4, 28.6, 0), ('dechets-rue-b', 58.4, 28.2, 90), ('dechets-marche-a', 60.8, 22.6, 30),

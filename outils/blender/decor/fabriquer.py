@@ -162,7 +162,7 @@ def rayons(scene, poses):
     return liste
 
 
-PAR_MORCEAUX = ('poteau', 'mailloches', 'banc-ecoute', 'banc-casse', 'soupe', 'poste-munitions', 'poste-popote', 'poste-meubles', 'poste-garde', 'poste-commandement', 'poste-armure')                      # penché ou ajouré : un seul bloc arrêterait les balles dans le vide
+PAR_MORCEAUX = ('poteau', 'mailloches', 'banc-ecoute', 'banc-casse', 'soupe', 'poste-munitions', 'poste-popote', 'poste-meubles', 'poste-garde', 'poste-commandement', 'poste-armure', 'poste-muret')                      # penché ou ajouré : un seul bloc arrêterait les balles dans le vide
 
 
 def emplacements(poses, tables, faits):
