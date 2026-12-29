@@ -53,7 +53,7 @@ small {
   mask-image: radial-gradient(ellipse at center, transparent 45%, #000 85%);
 }
 
-/* D'où vient le mal (marques.ts) : un arc autour du viseur, épais en son milieu, effilé aux bouts. */
+/* D'où vient le mal (marques.ts) : un coup de brosse en arc autour du viseur, cerné d'encre. */
 #marques svg {
   position: absolute;
   left: 50%;
@@ -65,8 +65,10 @@ small {
 }
 
 #marques path {
-  stroke: rgb(16 19 19 / 70%);
-  stroke-width: 1.5;
+  stroke: rgb(16 19 19 / 85%);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  paint-order: stroke;
 }
 
 /* Il arme son coup. */
@@ -76,7 +78,7 @@ small {
 
 /* Le coup est reçu. */
 #marques .coup path {
-  fill: #d8261c;
+  fill: #d8321c;
 }
 
 /* La mort : l'image s'éteint avant l'écran de fin. */

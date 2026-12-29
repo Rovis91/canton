@@ -1,4 +1,5 @@
 // D'où vient le mal (porteur, 2026-12-27) : autour du viseur, un arc du côté de l'ennemi qui arme son coup ou balance son filet ou son grappin, un autre du côté du coup reçu.
+import { arcDeBrosse } from '../interface/dessin.ts'
 import type { Etat } from '../partie/partie.ts'
 import { enPas } from '../partie/pas.ts'
 
@@ -11,8 +12,11 @@ export interface Marque {
 }
 /** Le temps qu'un coup reçu reste marqué. */
 const DUREE = enPas(1.2)
-/** Leur tracé, en haut du cercle : épais en leur milieu, effilés aux bouts ; le coup reçu, plus large et plus épais, passe autour du signal. */
-const TRACES = { signal: 'M-37.5 -92.7A59.5 59.5 0 0 1 37.5 -92.7A100 100 0 0 0 -37.5 -92.7Z', coup: 'M-61.9 -88.5A78.1 78.1 0 0 1 61.9 -88.5A108 108 0 0 0 -61.9 -88.5Z' }
+/** Leur tracé, en haut du cercle : le signal, un trait de pinceau ; le coup reçu, plus large et plus épais, passe autour, une ombre gravée au dehors. */
+const TRACES = {
+  signal: arcDeBrosse({ rayon: 83, demi: 0.5, epais: 7, poils: 4, tailles: 0, graine: 7 }),
+  coup: arcDeBrosse({ rayon: 97, demi: 0.72, epais: 15, poils: 7, tailles: 3, graine: 11 }),
+}
 
 /** De quel côté de l'écran est ce point, pour qui regarde vers `lacet` : 0 devant, un quart de tour à droite, un demi-tour derrière. */
 export function cote(lacet: number, joueur: Lieu, point: Lieu) {

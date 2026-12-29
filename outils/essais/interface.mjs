@@ -358,6 +358,8 @@ try {
   await dire(`Object.defineProperty(canton.etat, 'joueur', { value: canton.etat.joueur, writable: true, configurable: true, enumerable: true })`)
   // Un coup reçu se marque d'un arc rouge, du côté d'où il vient.
   await dire('canton.etat.vie = 1e6')
+  await jusqua(`[...document.querySelectorAll('#marques .signal')].some((arc) => arc.checkVisibility())`, 'l’arc d’un ennemi qui arme son coup', 400)
+  await photo('signal')
   await jusqua(`[...document.querySelectorAll('#marques .coup')].some((arc) => arc.checkVisibility() && arc.style.opacity > 0.5)`, 'l’arc du coup reçu', 400)
   await photo('coup')
   // L'atelier s'ouvre en pleine vague : la vie, les phrases et les arcs restent à l'écran, la partie continue, et E le referme.
