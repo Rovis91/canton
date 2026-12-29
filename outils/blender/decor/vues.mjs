@@ -16,7 +16,7 @@ serveur.middlewares.use('/vide', (_, reponse) => reponse.setHeader('Content-Type
 serveur.middlewares.use('/base', (demande, reponse) => {
   try {
     reponse.end(execFileSync('git', ['show', `${reference}:src/objets/modeles/${basename(demande.url)}`], { maxBuffer: 2 ** 28, stdio: ['ignore', 'pipe', 'ignore'] }))
-  } catch { reponse.end() }
+  } catch (e) { console.error(`base illisible, ${demande.url} : ${e.message}`); reponse.end() }
 })
 // Le calcul en cours, gardé toutes les cinquante cases ; écrit à côté puis renommé, pour n'être jamais lu à moitié.
 let reprise

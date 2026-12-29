@@ -5,6 +5,8 @@ import numpy as np
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'style'))
 from reglages import LUMIERE, TEINTES                         # noqa: E402
 
+# À augmenter quand le calcul change dans cuisson.py ou fabriquer.py : l'ancienne lumière ne sert plus.
+VERSION = 1
 VERS = np.array(LUMIERE['soleil']['vers'], np.float64)
 
 
@@ -21,9 +23,9 @@ def signer(*choses):
     return h.hexdigest()[:16]
 
 
-def reglages(moyennes, sondes):
+def reglages(*autres):
     """Ce qui change la lumière partout : seul un calcul complet le suit."""
-    return signer(LUMIERE, TEINTES, moyennes, sondes)
+    return signer(VERSION, LUMIERE, TEINTES, *autres)
 
 
 def cles(poses, tables):
@@ -38,11 +40,13 @@ def cles(poses, tables):
 
 
 def zone(boite, lampe=False):
-    """Jusqu'où un objet posé ou ôté change la lumière : autour de lui, d'autant plus loin qu'il est gros, et là où tombe son ombre."""
+    """Jusqu'où un objet posé ou ôté change la lumière : autour de lui, d'autant plus loin qu'il est gros, et là où tombe son ombre,
+    jusqu'au sol même quand il est posé à l'étage."""
     bas, haut = np.array(boite[:3], np.float64), np.array(boite[3:], np.float64)
     loin = 8.0 if lampe else min(10.0, max(1.5, 2 * float((haut - bas).max())))
     ombre = -VERS / VERS[1] * max(0.0, haut[1])
-    return np.minimum(bas, bas + ombre * (1, 0, 1)) - loin, np.maximum(haut, haut + ombre * (1, 0, 1)) + loin
+    au_sol = np.array((bas[0], min(bas[1], 0.0), bas[2]))
+    return np.minimum(au_sol, au_sol + ombre * (1, 0, 1)) - loin, np.maximum(haut, haut + ombre * (1, 0, 1)) + loin
 
 
 def lire(ou, signature):
@@ -97,4 +101,7 @@ if __name__ == '__main__':                                      # python outils/
     assert comparer(base, noms, ou, tailles, ())[0::2] == ([0, 1, 3], 2)                                                 # déplacé : lui, ses anciens voisins, ses nouveaux
     bas, haut = zone(boite(10, 10, 2))
     assert bas[0] < 10 - 2 - 4 * 0.62 / 0.72 and haut[2] > 10 + 2 + 4 * 0.60 / 0.72                                       # l'ombre, à l'opposé du soleil
+    haute = [10, 4.5, 10, 11, 5.5, 11]                                                                                     # posé à l'étage : le pavé sous son ombre est à refaire
+    pave = [10 - 0.62 / 0.72 * 5 - 1, -0.1, 10 + 0.60 / 0.72 * 5 - 1, 10 - 0.62 / 0.72 * 5 + 1, 0, 10 + 0.60 / 0.72 * 5 + 1]
+    assert comparer({'poses': {'parapet a #1': [haute, [0, 0, 8, 8]], 'pave b #1': [pave, [8, 0, 8, 8]]}}, ['pave b #1'], [pave], [(8, 8)], ())[0] == [0]
     print('partiel : bon')

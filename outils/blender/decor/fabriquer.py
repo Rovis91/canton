@@ -263,7 +263,7 @@ def principal():
     faits, tables = ({nom: t[nom] for nom in noms} for t in (faits, tables))
     print('%d modeles, %d triangles, %d poses, %d triangles poses (%.0f s)' % (len(noms), sum(len(o.tris) for o in faits.values()), len(poses), sum(len(faits[p.objet].tris) for p in poses), time.time() - T0), flush=True)
 
-    signature, cles = partiel.reglages(MOYENNES, SONDES), partiel.cles(poses, tables)
+    signature, cles = partiel.reglages(MOYENNES, SONDES, {k: list(map(float, v)) for k, v in GLOBES.items()}), partiel.cles(poses, tables)
     garde, base = option('--garde', partiel.dossier(TAILLE, PASSES)), None
     if '--partiel' in ARGS:
         base, raison = partiel.lire(garde, signature)
@@ -329,10 +329,10 @@ def principal():
             sondes = f['sondes'], f['dedans']
         alleger()
     elif '--sans-sondes' not in ARGS:
+        for vieux in glob.glob(os.path.join(SORTIE, 'sondes.*.npz')):          # avant d'écrire l'image : sondes.webp va toujours avec celui qui reste
+            os.remove(vieux)
         sondes = sonder(scene, SONDES['debut'], SONDES['nombre'], os.path.join(SORTIE, 'sondes.webp'), alleger, base and base['sondes'], zones_touchees)
         if not base:
-            for vieux in glob.glob(os.path.join(SORTIE, 'sondes.*.npz')):      # sondes.webp va toujours avec celui qui reste
-                os.remove(vieux)
             np.savez(gardees, sondes=sondes[0], dedans=sondes[1])
     else:
         alleger()
@@ -408,7 +408,7 @@ def principal():
     donnees = {
         'destruction': D, 'pixelsParMetre': round(dens, 1), 'sondes': SONDES,
         'zones': zones, 'rayons': lumieres, 'papiers': premier,
-        'objets': {nom: {'triangles': len(o.tris), 'forme': partiel.signer(tables[nom]['P']), 'volumes': o.volumes} for nom, o in faits.items()},
+        'objets': {nom: {'triangles': len(o.tris), 'forme': partiel.signer(tables[nom]['P']), 'boite': [r4(v) for v in tables[nom]['P'].max(0) - tables[nom]['P'].min(0)], 'volumes': o.volumes} for nom, o in faits.items()},
         # Une pose : rang de l'objet, x, y, z, cap, étirement (3), rang de la teinte de l'enduit, rectangle de lumière (x, y, large, haut ; origine en haut).
         'poses': [[rang[p.objet], r4(p.x), r4(p.y), r4(p.z), round(p.cap, 1), *map(r4, p.etire), NOMS_TEINTES.index(p.peinture or 'peinture'), *(round(v / TAILLE, 6) for v in (rx, TAILLE - ry - plis[p.objet][1][1], *plis[p.objet][1]))]
                   for p, (rx, ry) in zip(poses, places)],

@@ -22,6 +22,8 @@ async function lireBase() {
 export async function fabriquer(partiel = false) {
   const base = partiel ? await lireBase() : null
   if (partiel && !base) throw new Error('partiel impossible : la liste de base ne va pas avec son décor, ou les sols ont changé')
+  const touchees = base && casesTouchees(base.decor, QUARTIER)
+  if (base && !touchees) throw new Error('partiel impossible : une pièce de plus de 2,5 m a bougé, ou le décor de base ne dit pas la forme de ses modèles')
   const modele = marqueDuModele(new Uint8Array(await (await fetch(urlQuartier)).arrayBuffer()), XIGUAN.paves)
   const moteur = new THREE.WebGLRenderer(), debut = performance.now()
   const legers = Object.values(QUARTIER.objets).map((o) => o.triangles <= CASES.leger)
@@ -52,7 +54,6 @@ export async function fabriquer(partiel = false) {
     const [cx, cz, couche] = [CASES.debut + CASES.cote * (c % NX) + demi, CASES.debut + CASES.cote * (Math.floor(c / NX) % NZ) + demi, CASES.couches[Math.floor(c / NX / NZ)]!]
     if (XIGUAN.paves.some(({ centre: p, taille: t }) => Math.abs(cx - p[0]) < t[0] / 2 + demi && Math.abs(cz - p[2]) < t[2] / 2 + demi && p[1] + t[1] / 2 > couche.sol[0] && p[1] + t[1] / 2 < couche.sol[1])) cases[c] = new Uint8Array(poses)
   }
-  const touchees = base && casesTouchees(base.decor, QUARTIER)
   if (touchees) console.log(`partiel : ${cases.filter((l, c) => l && touchees.has(c)).length} cases à refaire sur ${cases.filter((l) => l).length}`)
   // Arrêté en route, il reprend où il en était : la case à faire, puis les listes déjà commencées (vues.mjs les garde), pour ce décor-ci seulement.
   const reprise = `/reprise/${modele}-${empreinte()}`, listes = cases.filter((l) => l !== null)

@@ -23,7 +23,7 @@ Un lot qui touche plusieurs lignes suit chacune pour sa part.
 
 - **La relecture d'un lot tient en dix minutes** et ne sort pas du changement. Elle lance les essais des fichiers touchés.
 - **Le hook** joue les essais courts des dossiers touchés, tous pour une mécanique ou sur `main`. Plus de cinq secondes : étiquette `long`.
-- **Lumière et liste du visible** : `npm run lumiere` ne recalcule que ce qui a bougé et ce qui l'entoure, en quelques minutes. Un réglage se juge avec `--brouillon`. `--complet` (une à deux heures) : à la fin d'une étape, ou quand la commande le demande. D'ici là, seul `main` exige la liste à jour.
+- **Lumière et liste du visible** : `npm run lumiere` ne refait que ce qui a bougé et ses abords, en quelques minutes ; un réglage se juge avec `--brouillon`. Un mur ou une maison qui bouge fait refaire toute la liste, `--complet` tout : une à deux heures, en fin de tournée. Seul `main` exige la liste à jour. Une seule branche porte le décor fixe ; si deux se croisent, la relancer après la réunion.
 - **Série de robots, longue mesure** : seulement quand le porteur la demande.
 
 ## Réunir sur `main`
