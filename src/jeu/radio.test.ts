@@ -78,7 +78,7 @@ test('rien ne se télécharge avant la première image jouée ; d’ici là, le 
   expect(fondus()).toEqual([[0, 0]])
 })
 
-test('un morceau et un instant au hasard, puis les suivants dans l’ordre, sans trou, un seul à la fois, et on recommence', async () => {
+test('un morceau et un instant au hasard, puis les suivants dans l’ordre, sans trou, un seul à la fois, et on recommence', { tags: ['long'] }, async () => {
   const { demandes, image } = creer({ tirages: [0.4, 0.25] })
   await image(5)
   // Entré au quart de b, il finit à 155 s.

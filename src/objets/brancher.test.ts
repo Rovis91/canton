@@ -52,7 +52,7 @@ const vus = (racine: THREE.Object3D) => {
   return n
 }
 
-test('un fichier refusé : rien n’entre dans la scène', async () => {
+test('un fichier refusé : rien n’entre dans la scène', { tags: ['long'], timeout: 60_000 }, async () => {
   for (refuse of ['quartier', 'mobiles', 'armes', 'mains']) {
     const { scene, camera, monter } = await monde()
     await expect(monter()).rejects.toThrow(refuse)
@@ -60,7 +60,7 @@ test('un fichier refusé : rien n’entre dans la scène', async () => {
     expect(scene.children, refuse).toEqual([camera])
   }
   refuse = ''
-}, 60_000)
+})
 
 test('l’arme : absente pendant l’ouverture, en main ensuite, éteinte et rangée à la mort', async () => {
   const { camera, monter } = await monde()

@@ -4,12 +4,24 @@ import * as THREE from 'three'
 import { XIGUAN } from '../partie/xiguan.ts'
 import urlQuartier from './modeles/quartier.glb?url'
 import { creerQuartier, QUARTIER } from './quartier.ts'
-import { avecVoisines, CASES, caseDe, ecrireVues, empreinte, marqueDuModele, NOMBRE } from './vues.ts'
+import { avecVoisines, casesTouchees, CASES, caseDe, completer, ecrireVues, empreinte, lireVues, marqueDuModele, NOMBRE } from './vues.ts'
 
 const { pas: PAS, finesse: COTE } = CASES
 
-/** Le fichier entier, en base 64 : ce qu'une page sait rendre à celui qui la pilote. */
-export async function fabriquer() {
+/** La liste d'un décor d'avant, servie par vues.mjs, si elle va avec son décor et si les sols et les réglages n'ont pas changé depuis. */
+async function lireBase() {
+  const [vues, json, glb] = await Promise.all(['vues.bin', 'quartier.json', 'quartier.glb'].map(async (f) => (await fetch(`/base/${f}`)).arrayBuffer()))
+  if (!vues!.byteLength) return null
+  const decor = JSON.parse(new TextDecoder().decode(json)) as typeof QUARTIER
+  const voit = lireVues(vues!, empreinte(decor))
+  if (!voit || new Uint32Array(vues!, 4, 1)[0] !== marqueDuModele(new Uint8Array(glb!), XIGUAN.paves)) return null
+  return { decor, voit }
+}
+
+/** Le fichier entier, en base 64 : ce qu'une page sait rendre à celui qui la pilote. partiel : seulement autour de ce qui a bougé depuis le décor de base. */
+export async function fabriquer(partiel = false) {
+  const base = partiel ? await lireBase() : null
+  if (partiel && !base) throw new Error('partiel impossible : la liste de base ne va pas avec son décor, ou les sols ont changé')
   const modele = marqueDuModele(new Uint8Array(await (await fetch(urlQuartier)).arrayBuffer()), XIGUAN.paves)
   const moteur = new THREE.WebGLRenderer(), debut = performance.now()
   const legers = Object.values(QUARTIER.objets).map((o) => o.triangles <= CASES.leger)
@@ -40,15 +52,17 @@ export async function fabriquer() {
     const [cx, cz, couche] = [CASES.debut + CASES.cote * (c % NX) + demi, CASES.debut + CASES.cote * (Math.floor(c / NX) % NZ) + demi, CASES.couches[Math.floor(c / NX / NZ)]!]
     if (XIGUAN.paves.some(({ centre: p, taille: t }) => Math.abs(cx - p[0]) < t[0] / 2 + demi && Math.abs(cz - p[2]) < t[2] / 2 + demi && p[1] + t[1] / 2 > couche.sol[0] && p[1] + t[1] / 2 < couche.sol[1])) cases[c] = new Uint8Array(poses)
   }
+  const touchees = base && casesTouchees(base.decor, QUARTIER)
+  if (touchees) console.log(`partiel : ${cases.filter((l, c) => l && touchees.has(c)).length} cases à refaire sur ${cases.filter((l) => l).length}`)
   // Arrêté en route, il reprend où il en était : la case à faire, puis les listes déjà commencées (vues.mjs les garde), pour ce décor-ci seulement.
   const reprise = `/reprise/${modele}-${empreinte()}`, listes = cases.filter((l) => l !== null)
-  const garde = new Uint8Array(await (await fetch(reprise)).arrayBuffer()), depart = garde.length ? new Uint32Array(garde.buffer, 0, 1)[0]! : 0
+  const garde = base ? new Uint8Array() : new Uint8Array(await (await fetch(reprise)).arrayBuffer()), depart = garde.length ? new Uint32Array(garde.buffer, 0, 1)[0]! : 0
   if (depart) listes.forEach((l, i) => l.set(garde.subarray(4 + i * poses, 4 + (i + 1) * poses)))
   for (const [c, siens] of cases.entries()) {
     if (c < depart) continue
-    if (c % 50 === 0 && c > depart) await fetch(reprise, { method: 'POST', body: new Blob([new Uint32Array([c]), ...listes as Uint8Array<ArrayBuffer>[]]) })
-    if (c % 50 === 0) console.log(`case ${c} sur ${NOMBRE} : ${prises} points de vue, ${Math.round((performance.now() - debut) / 1000)} s`)
-    if (!siens) continue
+    if (!base && c % 50 === 0 && c > depart) await fetch(reprise, { method: 'POST', body: new Blob([new Uint32Array([c]), ...listes as Uint8Array<ArrayBuffer>[]]) })
+    if (!base && c % 50 === 0) console.log(`case ${c} sur ${NOMBRE} : ${prises} points de vue, ${Math.round((performance.now() - debut) / 1000)} s`)
+    if (!siens || (touchees && !touchees.has(c))) continue
     const [x0, z0, couche] = [CASES.debut + CASES.cote * (c % NX), CASES.debut + CASES.cote * (Math.floor(c / NX) % NZ), CASES.couches[Math.floor(c / NX / NZ)]!]
     for (const y of couche.yeux) for (let i = 0; i < CASES.cote; i++) for (let j = i % 2; j < CASES.cote; j += PAS) {
         const [x, z] = [x0 + i + quart, z0 + j + quart]
@@ -77,6 +91,6 @@ export async function fabriquer() {
     }
     await new Promise((r) => setTimeout(r))
   }
-  const octets = ecrireVues(avecVoisines(cases), poses, modele)
+  const octets = ecrireVues(base ? completer(avecVoisines(cases), base.voit, base.decor, QUARTIER) : avecVoisines(cases), poses, modele)
   return Array.from({ length: Math.ceil(octets.length / 30000) }, (_, i) => btoa(String.fromCharCode(...octets.subarray(30000 * i, 30000 * (i + 1))))).join('')
 }

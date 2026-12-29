@@ -2,7 +2,7 @@
 import { spawnSync } from 'node:child_process'
 import { expect, test } from 'vitest'
 
-test('npm run carte : le panier est joignable de partout, par deux chemins, et le plus loin est à moins de quinze secondes au sprint', () => {
+test('npm run carte : le panier est joignable de partout, par deux chemins, et le plus loin est à moins de quinze secondes au sprint', { tags: ['long'] }, () => {
   const { status, stdout, stderr } = spawnSync(process.execPath, ['outils/carte.ts'], { encoding: 'utf8' })
   expect(stderr).toBe('')
   expect(stdout).toContain('Tous les seuils sont tenus.')

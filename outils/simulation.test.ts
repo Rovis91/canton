@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { expect, test } from 'vitest'
 import { ROBOTS } from '../src/partie/robots.ts'
 
-test('une petite série, deux parties par robot plafonnées à dix secondes de jeu : rejeu identique, tableau par robot, et sortie en erreur avec la graine de la première partie au plafond', () => {
+test('une petite série, deux parties par robot plafonnées à dix secondes de jeu : rejeu identique, tableau par robot, et sortie en erreur avec la graine de la première partie au plafond', { tags: ['long'] }, () => {
   const dossier = mkdtempSync(join(tmpdir(), 'canton-simulation-'))
   try {
     const fichier = join(dossier, 'serie.md')

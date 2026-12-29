@@ -130,7 +130,7 @@ test('les ennemis vont partout : chaque zone du plan est reliée à la place, é
   navigation.liberer()
 })
 
-test('sur chacun des quatre escaliers, le joueur monte et descend en marche et au sprint sans décoller, et tient à l’arrêt à mi-pente', async () => {
+test('sur chacun des quatre escaliers, le joueur monte et descend en marche et au sprint sans décoller, et tient à l’arrêt à mi-pente', { tags: ['long'] }, async () => {
   const avant = { ...COMMANDES_NEUTRES, avant: 1 }
   for (const escalier of PLAN.stairs)
     for (const sprint of [false, true]) {

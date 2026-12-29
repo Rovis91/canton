@@ -177,7 +177,7 @@ test('quinzième vague : lui seul, avec ses dernières goules ; on ne gagne pas 
   partie.liberer()
 })
 
-test('du quai, il rejoint et frappe le joueur au sol et à chaque étage, sans être replacé', async () => {
+test('du quai, il rejoint et frappe le joueur au sol et à chaque étage, sans être replacé', { tags: ['long'] }, async () => {
   const lieux = [XIGUAN.depart, ...XIGUAN.robots!.recoins.map(({ ou }) => ({ x: ou.x, z: ou.z, pieds: ou.y })), ...Object.values(XIGUAN.caisses!).map(({ volume: { centre: [x, y, z] } }) => ({ x, z, pieds: y + 0.3 }))]
   expect(new Set(lieux.map((l) => Math.round(l.pieds ?? 0))).size).toBeGreaterThan(1)
   for (const depart of lieux) {

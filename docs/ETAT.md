@@ -40,7 +40,7 @@ Le porteur a rejoué le 2026-12-28 au soir et validé une liste de douze points,
 | `canton-ennemis` | `src/goules/`, les ennemis de `src/partie/`, les effets (sang, feu, explosions) |
 | `canton-decor` | `src/objets/`, `src/style/`, `outils/blender/`, les murs et objets de `src/partie/xiguan.ts`, `docs/HISTOIRE.md`, `docs/EPOQUE.md` |
 
-La machine ne porte qu'un calcul lourd à la fois : `npm run libre` avant chacun, et la session mère donne le tour.
+La machine ne porte qu'un calcul lourd à la fois : chacun passe par `npm run tour`, qui donne le tour (`WORKFLOW.md`, « Outils de la machine »).
 
 ## En attente du porteur
 
@@ -88,7 +88,6 @@ Dans le code et les essais :
 
 - La dureté n'est mesurée dans aucune difficulté depuis les réglages du 2026-12-28. Mesures d'avant : la note « equilibrage-v1 » de `docs/recherche/`, au commit `a3efd99`.
 - Un robot à court de balles ne frappe pas au corps à corps : à corriger avant toute série.
-- `outils/goules-jeu.test.ts`, « la sprinteuse court entre… » : tombe par hasard environ une fois sur 60 ; relancer la réunion.
 - Aucun essai ne tient la vie rendue à un revenant ; la règle est juste à la lecture.
 - `outils/simulation.test.ts` a échoué une fois dans la copie d'un relecteur, jamais reproduit ; cause inconnue.
 - `src/interface/interface.ts` n'a pas d'essai automatique ; le contrôle rejouable est `npm run essai`.

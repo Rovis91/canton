@@ -38,6 +38,42 @@ export const avecVoisines = (cases: (Uint8Array | null)[]) =>
     return vus.map((v, p) => +(v || autour.some((a) => a[p])))
   })
 
+interface Decor { poses: number[][]; objets: Record<string, { triangles: number; forme?: string; volumes: unknown[] }>; papiers: number }
+/** L'identité de chaque pose fixe : son modèle, la forme de celui-ci, sa place. Le rectangle de lumière n'y est pas. Le second de deux jumeaux exacts porte un autre numéro. */
+function identites({ poses, objets, papiers }: Decor, formes: boolean) {
+  const noms = Object.keys(objets), deja = new Map<string, number>()
+  return poses.slice(0, papiers).map((p) => {
+    const nom = noms[p[0]!]!, o = objets[nom]!
+    const cle = JSON.stringify([nom, formes ? o.forme : [o.triangles, o.volumes], p.slice(1, 8)])
+    deja.set(cle, (deja.get(cle) ?? 0) + 1)
+    return `${cle}#${deja.get(cle)}`
+  })
+}
+const comparables = (avant: Decor, apres: Decor) => {
+  const formes = [avant, apres].every((d) => Object.values(d.objets).every((o) => o.forme))
+  return [identites(avant, formes), identites(apres, formes)] as const
+}
+
+/** Les cases d'où quelque chose a pu se découvrir : autour des objets ôtés, déplacés ou refaits, là où ils étaient, d'autant plus loin qu'ils étaient gros. Un objet ajouté ne découvre rien. */
+export function casesTouchees(avant: Decor, apres: Decor) {
+  const [vieux, neufs] = comparables(avant, apres)
+  const restent = new Set(neufs)
+  const partis = avant.poses.slice(0, avant.papiers).filter((_, i) => !restent.has(vieux[i]!))
+  const tailles = Object.values(avant.objets).map(({ volumes }) => Math.max(2, ...(volumes as { taille: number[] }[]).flatMap((v) => v.taille)))
+  return new Set(Array.from({ length: NOMBRE }, (_, c) => c).filter((c) => {
+    const [x, z] = [CASES.debut + CASES.cote * ((c % NX) + 0.5), CASES.debut + CASES.cote * ((Math.floor(c / NX) % NZ) + 0.5)]
+    return partis.some((p) => Math.hypot(p[1]! - x, p[3]! - z) < 10 + 2 * tailles[p[0]!]!)
+  }))
+}
+
+/** La liste de base mise à ce décor. On n'ôte jamais rien : ce qui se voyait reste vu, ce qui vient d'être calculé s'y ajoute, et un objet neuf ou déplacé se dessine de partout jusqu'au prochain calcul complet. */
+export function completer(cases: (Uint8Array | null)[], voit: (ou: number, pose: number) => boolean, avant: Decor, apres: Decor) {
+  const [vieux, neufs] = comparables(avant, apres)
+  const rangs = new Map(vieux.map((c, i) => [c, i]))
+  const dAvant = neufs.map((c) => rangs.get(c))
+  return cases.map((vus, c) => vus && vus.map((v, p) => +(v || dAvant[p] === undefined || voit(c, dAvant[p]!))))
+}
+
 /** Ce dont dépend le calcul : la forme du quartier, l'endroit où l'on marche, les réglages. Au millionième : le navigateur qui calcule et node qui relit n'ont pas le même dernier chiffre d'une arctangente. */
 export const marqueDuModele = (glb: Uint8Array, paves: unknown) => (hacher(glb) ^ hacher(new TextEncoder().encode(JSON.stringify([paves, CASES], (_, v) => (typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v))))) >>> 0
 

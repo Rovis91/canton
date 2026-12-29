@@ -1,15 +1,23 @@
 // Ce qui se voit de chaque endroit du quartier (src/objets/vues.ts), à refaire après fabriquer.py : node outils/blender/decor/vues.mjs
+//   --partiel [branche]   seulement autour de ce qui a bougé depuis le décor enregistré sur `main` (ou cette branche) : une à deux minutes. Code 3 si ce n'est pas possible
 // Ouvre Chrome sans fenêtre sur la vraie carte graphique, trois quarts d'heure. Écrit src/objets/modeles/vues.bin. Arrêté en route, il reprend à la relance.
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { createServer } from 'vite'
 
+const drapeau = process.argv.indexOf('--partiel'), partiel = drapeau > 0, reference = process.argv[drapeau + 1] ?? 'main'
 const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 const serveur = await createServer({ appType: 'custom', configFile: 'vite.objets.config.ts', server: { port: 4187, strictPort: true }, logLevel: 'warn' })
 // Une page vide : le jeu ne démarre pas à côté du calcul.
 serveur.middlewares.use('/vide', (_, reponse) => reponse.setHeader('Content-Type', 'text/html').end('<!doctype html>'))
+// Le décor et la liste d'avant, tels qu'enregistrés : toujours d'accord entre eux sur `main`, les essais y veillent.
+serveur.middlewares.use('/base', (demande, reponse) => {
+  try {
+    reponse.end(execFileSync('git', ['show', `${reference}:src/objets/modeles/${basename(demande.url)}`], { maxBuffer: 2 ** 28, stdio: ['ignore', 'pipe', 'ignore'] }))
+  } catch { reponse.end() }
+})
 // Le calcul en cours, gardé toutes les cinquante cases ; écrit à côté puis renommé, pour n'être jamais lu à moitié.
 let reprise
 serveur.middlewares.use('/reprise', async (demande, reponse) => {
@@ -57,7 +65,7 @@ try {
   await dire('Runtime.evaluate', { awaitPromise: true, expression: "import('/src/objets/vuesCalcul.ts').then(() => 0)" })
   await dodo(4000)
   await vide()
-  const { result, error } = await dire('Runtime.evaluate', { awaitPromise: true, returnByValue: true, expression: "import('/src/objets/vuesCalcul.ts').then((m) => m.fabriquer())" })
+  const { result, error } = await dire('Runtime.evaluate', { awaitPromise: true, returnByValue: true, expression: `import('/src/objets/vuesCalcul.ts').then((m) => m.fabriquer(${partiel}))` })
   if (error) throw new Error(error.message)
   if (typeof result.result?.value !== 'string') throw new Error(result.exceptionDetails?.exception?.description ?? JSON.stringify(result))
   const octets = Buffer.from(result.result.value, 'base64')
@@ -68,6 +76,7 @@ try {
   await dire('Browser.close').catch(() => {})
 } catch (e) {
   console.error(e)
+  if (/partiel impossible/.test(e.message)) echec = 3
 } finally {
   await dodo(800)
   chrome.kill()
