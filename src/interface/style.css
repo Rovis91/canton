@@ -188,7 +188,8 @@
   .demande b { min-width: 58px; margin-left: 5px; font-size: 29px; }
   .demande small { font-size: 21px; font-weight: 600; }
   .demande .manque b { color: #f08a4a; }
-  .pied { justify-content: space-between; padding: 0 22px; background: rgb(22 25 26 / .88); font-size: 21px; white-space: nowrap; }
+  .pied { justify-content: space-between; padding: 0 92px 0 34px; font-size: 19px; white-space: nowrap; }
+  .pied > :is(p, span) { position: relative; }
   .pied .avis:not(:empty) + span .clic { display: none; }
   .pied .avis { color: #f7b27e; }
   .pied kbd { border-width: 2px; }
@@ -229,6 +230,8 @@
   .message { top: calc(400px * var(--e)); }
   .annonce:empty ~ .message { top: calc(60px * var(--e)); }
   .invite { top: 60%; }
+  /* L'atelier prend 800 à droite : les phrases se centrent dans ce qui reste. */
+  &:has(.scene.atelier:not([hidden])) .message { left: calc((var(--l) - 800px) / 2 * var(--e)); max-width: calc((var(--l) - 880px) * var(--e)); }
 
   /* --- L'ouverture --- */
   .ouverture { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: calc(40px * var(--e)); background: var(--encre); text-align: center; }

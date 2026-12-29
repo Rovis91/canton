@@ -371,6 +371,15 @@ try {
   await attendre(400)
   assert.deepEqual(await dire(`[document.querySelector('.hud').hidden, document.querySelector('#marques').hidden, canton.etat.pas > ${pasAvant}, canton.etat.moment]`), [false, false, true, 'vague'], 'l’atelier ouvert cache ou arrête la partie')
   await photo('atelier-vague')
+  // En 16:9, les bandes couvrent la droite du viseur : un arc de ce côté passe devant elles, la phrase du haut reste à côté.
+  await taille(1920, 1080)
+  await dire(`{ const arc = document.querySelector('#marques .coup').cloneNode(true); arc.id = 'arc-essai'; arc.innerHTML += '<style>#arc-essai { display: block !important; opacity: 1 !important; transform: rotate(90deg) !important; }</style>'; document.querySelector('#marques').append(arc); document.querySelector('.message').textContent ||= 'Ta commande t’attend au pied de la grue' }`)
+  await attendre(300)
+  await photo('atelier-1920')
+  assert.deepEqual(await dire(`{ const rang = (qui) => Number(getComputedStyle(document.querySelector(qui)).zIndex); 
+    [rang('#marques') > rang('.interface'), document.querySelector('.message').getBoundingClientRect().right <= document.querySelector('.atelier .objets').getBoundingClientRect().left] }`), [true, true], 'les bandes de l’atelier couvrent l’arc d’un coup ou la phrase du haut')
+  await dire(`document.querySelector('#arc-essai').remove()`)
+  await cmd('Emulation.clearDeviceMetricsOverride')
   await touche('KeyE')
   await jusqua(`document.querySelector('.scene').hidden`, 'E referme l’atelier', 10)
   // Mourir l'atelier ouvert le referme aussitôt : on voit sa chute, puis l'écran de fin.

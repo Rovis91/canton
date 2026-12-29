@@ -16,7 +16,7 @@ export const CADRE_DE_L_ATELIER = `<div class="p cote droite">
   <div class="p enseigne-atelier" style="${boite(1120, 92, 760, 104)}">${brosse(760, 104, 91)}<h2 class="p encre">${zh('巧匠')}Atelier</h2><div class="p cachet">${SCEAU}</div></div>
   <ul class="p reserves" style="${boite(1120, 204, 760, 78)}"></ul>
   <ol class="p objets" style="${boite(1120, 292, 760, 520)}"></ol>
-  <div class="p pied" style="${boite(1120, 816, 760, 54)}"><p class="avis" role="status"></p><span><span class="clic"><kbd>Clic</kbd>fabriquer</span><kbd>E</kbd>refermer</span></div>
+  <div class="p pied" style="${boite(1120, 816, 760, 54)}">${brosse(760, 54, 100)}<p class="avis" role="status"></p><span><span class="clic"><kbd>Clic</kbd>ou<kbd>Espace</kbd>fabriquer</span><kbd>E</kbd>refermer</span></div>
   <p class="lu" role="status"></p></div>`
 
 /** Les matériaux en poche. */

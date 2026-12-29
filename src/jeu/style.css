@@ -54,6 +54,9 @@ small {
 }
 
 /* D'où vient le mal (marques.ts) : un coup de brosse en arc autour du viseur, cerné d'encre. */
+/* Devant les bandes de l'atelier, qui sont opaques ; pas devant la pause ni les autres écrans. */
+#marques:has(~ .interface .atelier:not([hidden])) { z-index: 2; }
+
 #marques svg {
   position: absolute;
   left: 50%;
