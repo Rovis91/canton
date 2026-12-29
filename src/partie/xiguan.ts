@@ -468,8 +468,8 @@ const tas = ([x, z]: [number, number], marge: number, bas: number, haut: number)
  */
 const CAISSES = Object.fromEntries(
   Object.entries({
-    logements: [[30.37, 45.7, -Math.PI / 2], [28.2, 58.37, Math.PI]],
-    auberge: [[105.6, 45.63, 0], [107.5, 45.63, 0]],
+    logements: [[30.37, 46.6, -Math.PI / 2], [29.4, 58.37, Math.PI]],
+    auberge: [[96.3, 45.63, 0], [103.6, 45.63, 0]],
     toit: [[44.63, 21.5, Math.PI / 2], [70, 31.37, Math.PI]],
   }).flatMap(([poste, places]) => places.map(([x, z, lacet], i) => [`caisse_${poste}_${i + 1}`, { poste, volume: { centre: [x!, ETAGE + 0.3, z!] as [number, number, number], taille: [1.1, 0.6, 0.6] as [number, number, number], lacet: lacet! } }])),
 )

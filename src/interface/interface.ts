@@ -1,14 +1,15 @@
 // L'interface du jeu, gravée et imprimée comme une vieille affiche : accueil, pause, fin, réglages, touches, affichage en jeu,
-// commande au pied de la grue. Elle lit l'état de la partie et ne le change jamais : `src/jeu/main.ts` lui prête de quoi agir
+// commande au pied de la grue, atelier. Elle lit l'état de la partie et ne le change jamais : `src/jeu/main.ts` lui prête de quoi agir
 // (`Prise`) et reprend d'elle les demandes de la commande. Dessin validé par le porteur (docs/DECISIONS.md, 2026-12-26).
 import { MATERIAUX } from '../partie/decor.ts'
-import { TOURELLE_DES_LA_VAGUE, type Article, type Atout, type RECETTES } from '../partie/achats.ts'
+import { TOURELLE_DES_LA_VAGUE, type Article, type Atout } from '../partie/achats.ts'
 import { ARMES } from '../partie/arme.ts'
 import { JOUEUR, type Etat, type Evenement } from '../partie/partie.ts'
+import { CADRE_DE_L_ATELIER, SIGNES, dire, objets, reserves } from './atelier.ts'
 import { RIEN, geste, refus, type Demande, type Geste, type Ligne } from './commande.ts'
-import { BOIS, FERRAILLE, POUDRE, GILET, GOURDE, PIECE, COCKTAIL, GRENADE, MINE, BARBELES, MUR, PLANCHES, SCEAU, TOURELLE, batons, boite, brosse, cadre, cartouche, caseACocher, zh } from './dessin.ts'
+import { GILET, GOURDE, PIECE, COCKTAIL, GRENADE, MINE, BARBELES, MUR, PLANCHES, SCEAU, TOURELLE, batons, boite, brosse, cadre, cartouche, caseACocher, zh } from './dessin.ts'
 import './style.css'
-import { EFFETS, NOMS, NOMS_DES_MATERIAUX, recette, PRODUITS, SECTIONS, TOUCHES, chiffresChinois, fois, nombre } from './textes.ts'
+import { EFFETS, NOMS, NOMS_DES_MATERIAUX, PRODUITS, SECTIONS, TOUCHES, chiffresChinois, fois, nombre } from './textes.ts'
 
 const images = import.meta.glob<string>('./images/*.avif', { eager: true, query: '?url', import: 'default' })
 const url = (nom: string) => images[`./images/${nom}.avif`]!
@@ -62,7 +63,7 @@ export interface Interface {
   /** À chaque image : l'état, et les phrases du jeu. `visible` : on joue. */
   image(etat: Etat, phrases: { message: string; invite: string }, visible: boolean): void
   evenement(evenement: Evenement, etat: Etat): void
-  /** La commande est ouverte : le joueur a posé ses mains, la partie reçoit des commandes neutres et la vue ne tourne plus. */
+  /** La commande ou l'atelier est ouvert : le joueur a posé ses mains, la partie reçoit des commandes neutres et la vue ne tourne plus. */
   readonly ouverte: boolean
   /** Une demande de la commande par pas de la partie. */
   demande(): Demande
@@ -249,25 +250,45 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
 
   // ---- La commande ----
   let etat: Etat | null = null
-  let commande: { choisie: number; avis: string } | null = null
+  /** La commande ouverte, ou l'atelier : la ligne choisie, et ce que la partie vient d'en dire. */
+  let commande: { choisie: number; avis: string; atelier: boolean } | null = null
   let file: Demande[] = []
   let ecrite = ''
   const lignesDuTicket = (articles: Pick<Ligne, 'nom' | 'inscrits' | 'somme'>[]) => articles.filter((a) => a.inscrits).map((a) => `<li><span>${NOMS[a.nom]}${a.inscrits > 1 ? ` × ${a.inscrits}` : ''}</span><b>${nombre(a.somme)}</b></li>`)
   const trait = (d: string, h: number) => `<svg width="412" height="${h}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg>`
 
-  /** La même feuille sert à l'atelier : une ligne s'y fabrique aussitôt, et à la place du ticket on lit ce qu'on a ramassé. */
-  function ouvrirCommande(atelier: boolean) {
-    commande = { choisie: 0, avis: '' }
+  /** L'atelier a son écran, au bord de l'image : la vie et la partie se voient toujours. */
+  function ouvrirAtelier() {
+    commande = { choisie: 0, avis: '', atelier: true }
     prise.tenirLaSouris(false)
     ecrite = ''
     scene.hidden = false
-    scene.className = `scene commande${atelier ? ' atelier' : ''}`
+    scene.className = 'scene atelier'
+    scene.innerHTML = CADRE_DE_L_ATELIER
+  }
+  function ecrireAtelier({ liste, poches }: Etat) {
+    if (!commande || !liste) return
+    const { choisie, avis } = commande
+    const cle = JSON.stringify([liste.articles, poches, choisie, avis])
+    if (cle === ecrite) return
+    ecrite = cle
+    scene.querySelector('.reserves')!.innerHTML = reserves(poches)
+    scene.querySelector('.objets')!.innerHTML = objets(liste.articles, poches, choisie)
+    scene.querySelector('.avis')!.textContent = avis
+    scene.querySelector('.lu')!.textContent = dire(liste.articles[choisie]!)
+  }
+  function ouvrirCommande() {
+    commande = { choisie: 0, avis: '', atelier: false }
+    prise.tenirLaSouris(false)
+    ecrite = ''
+    scene.hidden = false
+    scene.className = 'scene commande'
     scene.innerHTML = `<div class="p voile"></div><div class="p cote milieu">${feuille(110, 14, 1040, 1052, -0.6, `<div class="p imprime" style="${boite(64, 46, 912, 962)}"><u style="top:109px"></u></div>
-      <div class="p encre use rouge" style="${boite(64, 58, 470, 90, 'text-align:center')}">${zh(atelier ? '巧匠' : '訂貨單', 'font-size:76px;letter-spacing:12px')}</div><h2 class="p main encre use" style="left:600px;top:66px;transform:rotate(-2deg)">${atelier ? 'Atelier' : 'Commande'}</h2>
+      <div class="p encre use rouge" style="${boite(64, 58, 470, 90, 'text-align:center')}">${zh('訂貨單', 'font-size:76px;letter-spacing:12px')}</div><h2 class="p main encre use" style="left:600px;top:66px;transform:rotate(-2deg)">Commande</h2>
       <div class="p liste encre use" style="${boite(69, 160, 902, 848)}"><ol></ol></div><svg class="p tour encre" style="left:50px;top:160px" width="940" height="56" fill="none" stroke="var(--rouille)" stroke-width="5" stroke-linecap="round" aria-hidden="true"><path d="M70 3C260 -2 700 -2 880 2C936 6 934 49 886 54C700 58 240 58 50 55C-4 50 2 8 110 1"/></svg>`, 'main')}
-      ${feuille(1236, 44, 560, 800, 1.5, `<div class="p imprime" style="${boite(48, 44, 464, 700)}"></div><div class="p cachet">${SCEAU}</div><div class="p main ticket encre use" style="${boite(74, 62, 412, 700)}"><h3>${atelier ? 'Tes matériaux' : `${zh('賬單', 'font-size:52px;margin-right:22px')}Le compte`}</h3><ul></ul>${trait('M4 8C130 2 280 12 408 5', 14)}<p class="total"><span>${atelier ? 'Prix' : 'Total'} ${zh('合計')}</span><span></span></p>${trait('M4 6C150 12 280 1 408 6M30 15C160 19 290 10 400 15', 20)}<p class="reste"><span>En poche ${zh('現有')}</span><span></span></p><p class="reste"><span>Il restera ${zh('剩餘')}</span><span></span></p><p class="avis" role="status"></p></div>`)}
-      <div class="p envoyer use" style="${boite(1250, 866, 540, 116)}">${brosse(540, 116, 66)}<b class="p"><kbd>Espace</kbd>${atelier ? 'Fabriquer' : 'Mettre au panier'}</b></div>
-      <p class="p aide"><kbd>Clic gauche</kbd> ${atelier ? 'fabriquer' : 'cocher <kbd>Clic droit</kbd> enlever'}<br><kbd>Échap</kbd> refermer</p><p class="lu" role="status"></p></div>`
+      ${feuille(1236, 44, 560, 800, 1.5, `<div class="p imprime" style="${boite(48, 44, 464, 700)}"></div><div class="p cachet">${SCEAU}</div><div class="p main ticket encre use" style="${boite(74, 62, 412, 700)}"><h3>${zh('賬單', 'font-size:52px;margin-right:22px')}Le compte</h3><ul></ul>${trait('M4 8C130 2 280 12 408 5', 14)}<p class="total"><span>Total ${zh('合計')}</span><span></span></p>${trait('M4 6C150 12 280 1 408 6M30 15C160 19 290 10 400 15', 20)}<p class="reste"><span>En poche ${zh('現有')}</span><span></span></p><p class="reste"><span>Il restera ${zh('剩餘')}</span><span></span></p><p class="avis" role="status"></p></div>`)}
+      <div class="p envoyer use" style="${boite(1250, 866, 540, 116)}">${brosse(540, 116, 66)}<b class="p"><kbd>Espace</kbd>Mettre au panier</b></div>
+      <p class="p aide"><kbd>Clic gauche</kbd> cocher <kbd>Clic droit</kbd> enlever<br><kbd>Échap</kbd> refermer</p><p class="lu" role="status"></p></div>`
   }
   /** `rendre` : la partie continue et reprend la souris ; faux quand un menu prend la place. */
   function fermerCommande(rendre = true) {
@@ -280,39 +301,37 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       scene.replaceChildren()
     }
   }
-  function ecrireCommande({ liste, argent, panier, poches }: Etat) {
+  function ecrireCommande({ liste, argent, panier }: Etat) {
     if (!commande || !liste) return
-    const atelier = liste.point === 'atelier'
-    const avis = commande.avis || (liste.reste < 0 ? `Il te manque ${nombre(-liste.reste)} : enlève des articles` : !atelier && panier.enRoute.length && !panier.ticket.length ? 'Commande partie. Elle redescendra après la vague.' : '')
-    const cle = JSON.stringify([liste, argent, avis, panier.enRoute, poches, commande.choisie])
+    const avis = commande.avis || (liste.reste < 0 ? `Il te manque ${nombre(-liste.reste)} : enlève des articles` : panier.enRoute.length && !panier.ticket.length ? 'Commande partie. Elle redescendra après la vague.' : '')
+    const cle = JSON.stringify([liste, argent, avis, panier.enRoute, commande.choisie])
     if (cle === ecrite) return
     ecrite = cle
     const { choisie } = commande
     /** Un article payé reste visible quand un nouveau ticket s'ouvre. */
     const effet = ({ nom, etat }: Ligne) => {
-      if (atelier) return `<small>${etat === 'tropTot' ? `dès la vague ${TOURELLE_DES_LA_VAGUE}` : recette(nom as keyof typeof RECETTES)}</small>`
       const payes = panier.enRoute.filter((paye) => paye === nom).length
       return payes ? `<small class="paye">déjà payé${payes > 1 ? ` × ${payes}` : ''}</small>` : `<small>${etat === 'tropTot' ? `dès la vague ${TOURELLE_DES_LA_VAGUE}` : EFFETS[nom]}</small>`
     }
     const section = (premier: Article) => {
-      const s = atelier ? undefined : SECTIONS[premier]
+      const s = SECTIONS[premier]
       return s ? `<li class="section">${zh(s.chinois)}<b>${s.nom}</b></li>` : ''
     }
     const ol = scene.querySelector<HTMLElement>('.liste ol')!
-    ol.innerHTML = liste.articles.map((a, i) => `${section(a.nom)}<li class="${a.inscrits ? 'coche' : a.etat === 'disponible' ? '' : 'non'}${i === choisie ? ' ici' : ''}" data-rang="${i}">${atelier ? '<span></span>' : caseACocher(i)}<strong>${NOMS[a.nom]}${a.inscrits > 1 ? ` × ${a.inscrits}` : ''}${effet(a)}</strong>${zh(PRODUITS[a.nom])}<b>${atelier ? '' : nombre(a.prix)}</b></li>`).join('')
+    ol.innerHTML = liste.articles.map((a, i) => `${section(a.nom)}<li class="${a.inscrits ? 'coche' : a.etat === 'disponible' ? '' : 'non'}${i === choisie ? ' ici' : ''}" data-rang="${i}">${caseACocher(i)}<strong>${NOMS[a.nom]}${a.inscrits > 1 ? ` × ${a.inscrits}` : ''}${effet(a)}</strong>${zh(PRODUITS[a.nom])}<b>${nombre(a.prix)}</b></li>`).join('')
     const ici = ol.querySelector<HTMLElement>('.ici')!
     scene.querySelector<HTMLElement>('.tour')!.style.transform = `translateY(${ici.offsetTop + (ici.offsetHeight - 42) / 2}px)`
-    const inscrits = atelier ? MATERIAUX.map((sorte) => `<li><span>${NOMS_DES_MATERIAUX[sorte]}</span><b>${poches[sorte]}</b></li>`) : lignesDuTicket(liste.articles)
+    const inscrits = lignesDuTicket(liste.articles)
     scene.querySelector('.ticket ul')!.innerHTML = inscrits.join('') || '<li>Rien d’inscrit</li>'
     scene.querySelector('.ticket')!.classList.toggle('long', inscrits.length > 5)
     const [total, poche, solde] = scene.querySelectorAll('.ticket p > span:last-child')
-    const { nom, prix, etat: ou, inscrits: portes } = liste.articles[choisie]!
-    total!.textContent = nombre(atelier ? prix : liste.total)
+    const { nom, prix, inscrits: portes } = liste.articles[choisie]!
+    total!.textContent = nombre(liste.total)
     poche!.textContent = nombre(argent)
-    solde!.textContent = nombre(atelier ? argent - prix : liste.reste)
+    solde!.textContent = nombre(liste.reste)
     scene.querySelector('.avis')!.textContent = avis
-    scene.querySelector('.lu')!.textContent = `${NOMS[nom]}, ${atelier ? recette(nom as keyof typeof RECETTES) : prix}${portes ? `, ${portes} sur le ticket` : ''}`
-    scene.querySelector('.envoyer')!.classList.toggle('pret', atelier ? ou === 'disponible' : liste.total > 0 && liste.reste >= 0)
+    scene.querySelector('.lu')!.textContent = `${NOMS[nom]}, ${prix}${portes ? `, ${portes} sur le ticket` : ''}`
+    scene.querySelector('.envoyer')!.classList.toggle('pret', liste.total > 0 && liste.reste >= 0)
   }
   function faire(quoi: Geste) {
     if (!commande || !etat?.liste) return
@@ -355,13 +374,14 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     if (e.code !== 'KeyE' || e.repeat || !visible || etat?.tasDevant || (etat?.liste?.point !== 'panier' && etat?.liste?.point !== 'atelier')) return
     e.stopImmediatePropagation()
     e.preventDefault()
-    ouvrirCommande(etat.liste.point === 'atelier')
+    if (etat.liste.point === 'atelier') ouvrirAtelier()
+    else ouvrirCommande()
   }, true)
   const sourisDeLaCommande = (e: Event) => {
     if (!commande) return
     e.stopImmediatePropagation()
     const ou = e.target instanceof Element ? e.target : null
-    const rang = ou?.closest<HTMLElement>('.liste [data-rang]')?.dataset.rang
+    const rang = ou?.closest<HTMLElement>('[data-rang]')?.dataset.rang
     // Au mouvement, pas à l'entrée : la commande qui s'ouvre sous une souris immobile garde sa première ligne.
     if (rang && e.type !== 'wheel' && Number(rang) !== commande.choisie) {
       commande.choisie = Number(rang)
@@ -397,7 +417,6 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   })
   // Finie, elle s’en va : cachée, elle se rejouerait au retour de la pause.
   $('.annonce').addEventListener('animationend', () => $('.annonce').replaceChildren())
-  const SIGNES = { bois: BOIS, ferraille: FERRAILLE, poudre: POUDRE }
   const compte = (nom: string, signe: string, n: number) => `<span class="kits" role="img" aria-label="${nom} : ${n}">${signe}<b>${n}</b></span>`
   function dessinerJeu({ vie, vieMax, armure, argent, arme, kits, kitsMur, kitsTourelle, kitsMine, kitsBarbele, atouts, reserveDeGrenades, reserveDeCocktails, poches, score, multiplicateur, apercu }: Etat) {
     siChange('points', `${score} ${multiplicateur}`, () => {
@@ -470,15 +489,17 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       etat = nouvel
       visible = joue
       if (commande && (!etat.liste || etat.finie)) fermerCommande(!etat.finie)
-      siChange('hud', String(joue && !commande), () => ($('.hud').hidden = !joue || !!commande))
-      if (commande) return ecrireCommande(etat)
+      const cachee = !joue || commande?.atelier === false
+      siChange('hud', String(cachee), () => ($('.hud').hidden = cachee))
+      if (commande?.atelier) ecrireAtelier(etat)
+      else if (commande) return ecrireCommande(etat)
       if (!joue) return
       dessinerJeu(etat)
       const { moment, vague, panier, liste } = etat
       const repos = moment !== 'intermede' ? '' : !vague ? 'Le gong t’attend sur la place' : panier.arrivee.length ? 'Ta commande t’attend au pied de la grue' : panier.balles ? 'Des balles t’attendent au pied de la grue' : ''
       phrase('message', message || repos)
       // Ce qu'on tient ou ce qu'on vise passe avant la commande.
-      phrase('invite', invite || (liste?.point === 'panier' ? 'E : écrire ta commande' : liste?.point === 'atelier' ? 'E : fabriquer' : ''))
+      phrase('invite', commande ? '' : invite || (liste?.point === 'panier' ? 'E : écrire ta commande' : liste?.point === 'atelier' ? 'E : fabriquer' : ''))
     },
     evenement(evenement, { liste }) {
       if (evenement.type === 'vague') {

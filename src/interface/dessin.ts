@@ -26,6 +26,34 @@ export function brosse(l: number, h: number, graine: number, plus = '') {
   return `<svg class="p encre brosse" width="${l}" height="${h}" aria-hidden="true" ${plus}><path d="M${haut.join('L')}L${bas.join('L')}Z"/><path d="${poils}"/></svg>`
 }
 
+/**
+ * Un coup de brosse en arc, le milieu en haut du cercle : `poils` traînées côte à côte, chacune effilée, qui commencent et finissent où elles
+ * peuvent. `tailles` : des traits de burin au dehors, de plus en plus courts, comme l'ombre d'une gravure. Le tracé seul ; angles en radians, longueurs dans l'unité de la vue.
+ */
+export function arcDeBrosse({ rayon, demi, epais, poils, tailles, graine }: { rayon: number; demi: number; epais: number; poils: number; tailles: number; graine: number }) {
+  const r = hasard(graine)
+  const point = (a: number, d: number) => `${(d * Math.sin(a)).toFixed(1)} ${(-d * Math.cos(a)).toFixed(1)}`
+  /** Une traînée : d'un angle à l'autre, à la distance `milieu` du centre, `bout` à ses extrémités. */
+  const trainee = (de: number, a: number, milieu: number, bout: number, large: number) => {
+    const cotes = [1, -1].map((sens) => Array.from({ length: 17 }, (_, n) => {
+      const plein = Math.sin((Math.PI * n) / 16)
+      return point(de + ((a - de) * n) / 16, bout + (milieu - bout) * plein + (sens * large * Math.min(1, plein * 1.7) * (1 + (r() - 0.5) * 0.35)) / 2)
+    }))
+    return `M${cotes[0]!.join('L')}L${cotes[1]!.reverse().join('L')}Z`
+  }
+  const bouts = (long: number) => [-long * (0.72 + r() * 0.45), long * (0.72 + r() * 0.45)] as const
+  const corps = Array.from({ length: poils }, (_, i) => {
+    const rang = (i / (poils - 1)) * 2 - 1
+    // Au milieu de la brosse, les poils appuient plus longtemps.
+    return trainee(...bouts(demi * (1 - 0.3 * Math.abs(rang))), rayon + (rang * epais) / 2, rayon + rang * epais * 0.28, (epais / poils) * (0.95 + r() * 0.5))
+  })
+  const filets = Array.from({ length: tailles }, (_, i) => {
+    const d = rayon + epais * (0.82 + i * 0.3)
+    return trainee(...bouts(demi * (0.78 - i * 0.2)), d, d, epais * (0.13 - i * 0.025))
+  })
+  return [...corps, ...filets].join('')
+}
+
 /** Des bâtons tracés un par un, comme on compte sur un mur ; les perdus ne laissent qu'une trace. */
 export function batons(n: number, pleins: number, h: number, ecart: number) {
   const r = hasard(3)

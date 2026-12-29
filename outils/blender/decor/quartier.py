@@ -19,6 +19,7 @@ BATIMENTS = {
     'restaurant': ((9, 87, 25, 22), 'enduit', 'argile'), 'terrasse': ((89, 65, 13, 12), 'enduit', 'ocre'),
 }
 # Les grandes baies : (axe du mur, sa place, début, fin, pied). Rez-de-chaussée puis étage, retouches de la carte comprises.
+ETABLI = (20.6, 108.76)                                       # sa lampe, plus forte que les autres : l'œil va à l'établi (#108)
 BAIES = [('x', 22, 14, 20, 0), ('z', 31, 29, 35, 0), ('z', 31, 48, 54, 0), ('x', 41, 19, 25, 0), ('x', 59, 20, 26, 0), ('x', 19, 56, 63, 0), ('x', 32, 51, 57, 0), ('x', 23, 95, 101, 0),
          ('x', 40, 102, 107, 0), ('z', 89, 33, 38, 0), ('x', 45, 96, 102, 0), ('x', 65, 94, 100, 0), ('z', 89, 52, 58, 0), ('x', 87, 16, 23, 0), ('z', 34, 95, 101, 0), ('x', 42, 55, 64, 0),
          ('x', 81, 56, 64, 0), ('z', 41, 53, 60, 0), ('z', 41, 69, 75, 0), ('z', 79, 51, 58, 0), ('z', 79, 68, 74, 0),
@@ -372,7 +373,7 @@ MEUBLES = {
         ('puits', 23.4, 73.2, 20), ('table-pierre', 19.9, 78.2, 10), ('ratelier', 12.0, 86.78, N), ('linge', 26.4, 64.6, 12), ('palanche', 25.0, 74.6, 40), ('jarres', 28.9, 59.9, S), ('dechets-rue-b', 20.6, 61.6, 0), ('dechets-rue-a', 11.4, 71.4, 90), ('dechets-rue-b', 28.4, 83.6, 20), ('dechets-rue-a', 18.0, 84.8, 180), ('racines-mur', 13.2, 59.24, S), ('racines-mur', 31.4, 86.77, N),
     ],
     'le restaurant': [
-        ('lampe-braise', 20.6, 108.76, N, 2.45), ('corps-attable', *ASSIS(16.6, 103.6, 40)),
+        ('lampe-braise', *ETABLI, N, 2.15), ('corps-attable', *ASSIS(16.6, 103.6, 40)),
         ('table-ronde', 12.6, 91.6, 10), ('table-ronde', 27.75, 91.8, 50), ('table-ronde', 27.75, 105.0, 80), ('table-ronde', 21.5, 103.6, 20), ('table-ronde', 12.2, 100.8, 65), ('table-renversee', 28.6, 98.4, 110), ('table-renversee', 21.6, 91.0, 15),
         ('fourneau-brique', 13.6, 108.0, N), ('buffet', 17.4, 108.78, N), ('comptoir', 25.4, 88.2, S), ('cage-oiseau', 27.75, 91.8, 0), ('cage-oiseau', 21.5, 103.6, 40), ('ampoule', 18.6, 97.4, 0), ('ampoule', 12.6, 91.6, 0), ('ampoule', 30.6, 104.4, 0),
         ('sacs-jute', 32.9, 106.6, O), ('jarres', 10.0, 104.6, E),
@@ -422,11 +423,11 @@ MEUBLES = {
     "l'auberge": [
         ('poste-sacs', 102.0, 45.24, S, 4.5), ('poste-corde', 93.1, 64.98, S, 4.5), ('poste-corde', 98.9, 64.98, N, 4.5),
         # l'avant-poste (#90, #108, objets_poste.py) : la garde de biais, entre les deux portes, les fusils et les capotes à droite de la porte, puis les munitions et les lits ;
-        # au fond, la table de commandement sous son plan ; l'atelier de l'armure à gauche, au pied d'un lit. Du mur manquant aux deux portes, le milieu
+        # au fond, la table de commandement sous son plan ; l'atelier de l'armure à gauche, au pied d'un lit. À la porte de la terrasse, un muret de sacs de chaque côté, des munitions derrière l'un d'eux. Du mur manquant aux deux portes, le milieu
         # reste libre pour deux tourelles, et la fenêtre de l'ouest aussi.
         ('poste-tente', 98.5, 45.26, S, 4.5), ('poste-garde', 105.9, 55.4, -35, 4.5), ('poste-ratelier', 109.42, 59.7, O, 4.5), ('poste-vestiaire', 109.77, 62.7, O, 4.5), ('poste-munitions', 109.35, 56.9, O, 4.5),
         ('poste-commandement', 100.9, 54.6, S, 4.5), ('lampe-posee', 100.12, 54.55, 20, 5.265), ('poste-bobine', 102.7, 55.6, 30, 4.5), ('poste-lit-dresse', 109.3, 53.6, 90, 4.5), ('poste-lit-dresse', 109.3, 51.2, 90, 4.5), ('poste-popote', 107.7, 48.3, 200, 4.5),
-        ('poste-armure', 91.5, 58.2, 70, 4.5), ('poste-lit-dresse', 89.75, 55.6, 90, 4.5), ('poste-meubles', 89.3, 61.4, E, 4.5), ('table-tri', 94.5, 45.65, S, 4.5),
+        ('poste-armure', 91.2, 57.9, 70, 4.5), ('poste-lit-dresse', 89.75, 55.6, 90, 4.5), ('poste-meubles', 89.3, 49.0, E, 4.5), ('poste-muret', 92.8, 61.4, 25, 4.5), ('poste-munitions', 92.9, 60.1, 22, 4.5), ('poste-muret', 99.9, 61.3, -20, 4.5), ('table-tri', 94.5, 45.65, S, 4.5),
         ('cloison', 89, 55, 90), ('amas-a', 109.76, 48.6, O), ('table-tri', 109.35, 57.2, O), ('corps-attable', *ASSIS(95.0, 51.4, 60)),
         ('tableau-clefs', 93.4, 45.22, S), ('comptoir', 93.4, 47.0, S), ('malles', 104.4, 46.4, 14), ('malles', 90.2, 61.8, E), ('table-ronde', 106.0, 60.6, 20), ('table-ronde', 106.4, 50.2, 70), ('ampoule', 98.8, 50.4, 0), ('ampoule', 106.0, 60.6, 0), ('table-renversee', 93.2, 60.0, 200),
         ('table-ronde', 102.4, 59.8, 15), ('table-ronde', 95.0, 51.4, 60), ('dechets-cuisine', 104.4, 62.4, 0), ('dechets-cuisine', 96.6, 49.8, 90), ('dechets-maison-a', 107.0, 53.4, 200), ('dechets-cuisine', 93.4, 62.2, 170),

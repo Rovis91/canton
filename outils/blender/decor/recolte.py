@@ -9,15 +9,15 @@ ORANGE = dict(teinte='orange', ton=0.62, usure=0.12, mousse=0.0)
 
 
 def bois(d):
-    """Un fagot de planches et de chevrons sains, tirés des décombres, liés de deux larges sangles orange, les bouts trempés dans la même peinture. 84 cm : il tient sur une table."""
+    """Un fagot de planches et de chevrons sains, tirés des décombres, liés de deux sangles orange, le bois brut bien visible entre elles, le fin bout trempé dans la même peinture. 84 cm : il tient sur une table."""
     o = Objet('materiau-bois', d, 0.2)
     b = Rep(o, mat='bois', usure=0.35, mousse=0.0)
     for k, (z, y, l, e, a) in enumerate(((-0.17, 0.05, 0.86, 0.15, 2), (0.0, 0.05, 0.80, 0.15, -3), (0.17, 0.05, 0.84, 0.14, 1), (-0.10, 0.12, 0.82, 0.16, -4), (0.09, 0.12, 0.88, 0.15, 3), (0.0, 0.19, 0.78, 0.17, -2), (-0.05, 0.26, 0.70, 0.12, 5))):
         b.avec(teinte=('neuf', 'brun', 'sciage')[k % 3], ton=0.44 + 0.2 * bruit('mb', k)).place(0.02 * (-1) ** k, y - 0.03, z, ry=a).bloc(-l * 0.47, l * 0.47, 0, 0.058, -e / 2, e / 2, 0.005, 'frgdhb')
         for s in (-1, 1):
-            b.avec(**ORANGE).place(0.02 * (-1) ** k, y - 0.03, z, ry=a).bloc(*sorted((s * l * 0.36, s * l * 0.472)), -0.001, 0.0595, -e / 2 - 0.0015, e / 2 + 0.0015, 0.005, 'frgdhb')
-    for s, dx in ((-1, -0.022), (-1, 0.022), (1, -0.022), (1, 0.022)):
-        x = 0.15 * s + dx
+            b.avec(**ORANGE).place(0.02 * (-1) ** k, y - 0.03, z, ry=a).bloc(*sorted((s * l * 0.42, s * l * 0.472)), -0.001, 0.0595, -e / 2 - 0.0015, e / 2 + 0.0015, 0.005, 'frgdhb')
+    for s, dx in ((-1, 0), (1, 0)):
+        x = 0.19 * s + dx
         Rep(o, mat='toile', **ORANGE).tube([(x, 0.012, -0.245), (x, 0.09, -0.245), (x, 0.17, -0.18), (x, 0.245, -0.11), (x, 0.297, -0.10), (x, 0.297, 0.02), (x, 0.235, 0.10), (x, 0.17, 0.17), (x, 0.09, 0.245), (x, 0.012, 0.245)], 0.024, 5)
     return o
 

@@ -370,7 +370,7 @@ Invention du jeu (prop.) sauf mention contraire.
 | Objet | Forme et matière | Temps |
 |---|---|---|
 | Lampe à braise | applique de laiton terni sur un socle de fonte scellé dans la brique ; un globe de verre épais et jauni sous une cage de fil ; dedans, un filament gros et peu poussé, qui tient donc quarante ans. Vers 2,8 m, au-dessus de la ligne de crue. Poussière, toiles. Celle de l'auberge est posée, un morceau de brique au socle | avant ; auberge et restaurant, déplacées après |
-| Sa lumière | jaune pâle, faible, fixe : au plus un dixième du jour de la rue sur le mur le plus proche. Ni vacillement, ni orange, ni vert, ni bleu | — |
+| Sa lumière | jaune pâle, faible, fixe : au plus un dixième du jour de la rue, un quart à l'établi. Ni vacillement, ni orange, ni vert, ni bleu | — |
 | Balise du canal | mât de fer et de bois au bord de l'eau, la même lampe en haut ; en plein jour, seul son verre se voit éclairé | avant |
 | Support vide | le même socle, la cage ouverte, plus de globe ; quatre trous propres si l'armée l'a démonté, la brique arrachée sinon | pendant ou après |
 | Coffre du poste | caisse de bois laqué doublée de plomb, le couvercle ouvert, des creux vides en forme de gourde | pendant ; vidé par l'armée |

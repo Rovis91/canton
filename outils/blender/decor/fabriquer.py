@@ -264,7 +264,7 @@ def principal():
     print('%d vues, les moins bonnes : %s (%.0f s)' % (len(vues), sorted((v[2], k) for k, v in vues.items())[:8], time.time() - T0), flush=True)
     lumieres = rayons(scene, poses)
     eclairer(scene)
-    allumer(scene, [deplacer(np.array([GLOBES[p.objet]], np.float32), p)[0] for p in poses if p.objet in GLOBES])
+    allumer(scene, [(deplacer(np.array([GLOBES[p.objet]], np.float32), p)[0], LUMIERE['braise']['etabli'] if (p.x, p.z) == Q.ETABLI else 1) for p in poses if p.objet in GLOBES])
     seuls = []
     def alleger():
         """Chaque modèle une fois, répété à ses places : d'un seul bloc, les millions de triangles du quartier et leur arbre de rayons demandent

@@ -102,26 +102,32 @@ def decoupe(r, pts, e):
         r.poly([(-e / 2, a, b), (-e / 2, c, d), (e / 2, c, d), (e / 2, a, b)])
 
 
-def fusil(r, sale=0):
-    """Un fusil de troupe, debout sur sa crosse, canon en l'air, le dos vers -z : 1,24 m. La culasse a été ôtée : il ne tirera plus."""
+def fusil(r, sale=0, casse=None):
+    """Un fusil de troupe, debout sur sa crosse, canon en l'air, le dos vers -z : 1,24 m. Rouillé, la culasse ôtée : il ne tirera plus. `casse` : « crosse » (elle manque, le bois a éclaté) ou « canon » (plié)."""
     b = r.avec(mat='bois', teinte='brun', usure=0.4, mousse=0.0, ton=0.36 + 0.10 * sale)
-    a = r.avec(mat='acier', teinte='charbon', usure=0.06, mousse=0.0, ton=0.26)
-    decoupe(b, [(0, -0.055), (0, 0.070), (0.27, 0.040), (0.30, -0.020)], 0.042)
-    decoupe(b, [(0.27, 0.040), (0.30, -0.020), (0.42, -0.022), (0.42, 0.026)], 0.036)
+    a = r.avec(mat='rouille', teinte='brut', usure=0.6, mousse=0.0, ton=0.34 + 0.12 * sale)
+    if casse == 'crosse':
+        for x, y in ((-0.012, 0.30), (0.004, 0.24), (0.014, 0.33)):
+            b.avec(ton=0.7).tube([(x, 0.43, 0.004), (x * 1.4, y, 0.010)], [0.013, 0.002], 4)
+    else:
+        decoupe(b, [(0, -0.055), (0, 0.070), (0.27, 0.040), (0.30, -0.020)], 0.042)
+        decoupe(b, [(0.27, 0.040), (0.30, -0.020), (0.42, -0.022), (0.42, 0.026)], 0.036)
+        a.boite(-0.022, 0.022, -0.008, 0, -0.056, 0.071)
     decoupe(b, [(0.42, -0.022), (0.42, 0.030), (0.98, 0.018), (0.98, -0.020)], 0.040)
-    a.boite(-0.022, 0.022, -0.008, 0, -0.056, 0.071)
     a.boite(-0.017, 0.017, 0.42, 0.62, -0.034, -0.020, 'frgdhb')
-    a.tube([(0, 0.60, -0.022), (0, 1.24, -0.018)], 0.0125, 8, bouts=True)
+    a.tube([(0, 0.60, -0.022), (0, 1.02, -0.020), (0.03, 1.10, 0.03), (0.07, 1.13, 0.17)] if casse == 'canon' else [(0, 0.60, -0.022), (0, 1.24, -0.018)], 0.0125, 8, bouts=True)
     a.tube([(0, 0.40, 0.024), (0, 0.42, 0.068), (0, 0.50, 0.066), (0, 0.52, 0.026)], 0.005, 4)
     decoupe(a, [(0.52, 0.026), (0.52, 0.085), (0.62, 0.075), (0.62, 0.024)], 0.030)      # le magasin
     for y in (0.72, 0.95):
         a.boite(-0.023, 0.023, y, y + 0.022, -0.033, 0.027, 'frgdhb')
+    if casse:
+        return
     a.boite(-0.003, 0.003, 1.20, 1.23, -0.050, -0.030, 'frgdhb')
     r.avec(mat='toile', teinte='kaki', usure=0.4, mousse=0.0, ton=0.42).tube([(0, 0.06, 0.066), (0.012, 0.32, 0.118), (0.010, 0.60, 0.120), (0, 0.95, 0.030)], [0.010, 0.013, 0.013, 0.009], 4)      # la bretelle
 
 
 def ratelier(d):
-    """Le râtelier de la garde : huit fusils debout dans leurs encoches, un trou au milieu, quatre casques sur la tablette du haut. 2,2 × 1,75 m."""
+    """Le râtelier de la garde : huit fusils rouillés dans leurs encoches, deux cassés, une chaîne et son cadenas en travers, quatre casques sur la tablette du haut. 2,2 × 1,75 m."""
     o = Objet('poste-ratelier', d, 0.45)
     r = Rep(o, mousse=0.0)
     b = r.avec(mat='bois', teinte='kaki', usure=0.5, ton=0.48)
@@ -134,10 +140,32 @@ def ratelier(d):
         b.avec(ton=0.52).boite(-1.045 + 0.232 * k - 0.030, -1.045 + 0.232 * k + 0.030, 0.965, 1.045, -0.075, 0.035, 'fgdhb')
     for k in range(9):
         if k != 5:
-            fusil(r.place(-0.929 + 0.232 * k, 0.092, 0.13, rx=-9 - 2 * bruit('fu', k), ry=14 * (bruit('ft', k) - 0.5), rz=3 * (bruit('fr', k) - 0.5)), bruit('fs', k))
+            fusil(r.place(-0.929 + 0.232 * k, 0.092, 0.13, rx=-9 - 2 * bruit('fu', k), ry=14 * (bruit('ft', k) - 0.5), rz=3 * (bruit('fr', k) - 0.5)), bruit('fs', k), {2: 'crosse', 6: 'canon'}.get(k))
+    f = r.avec(mat='acier', teinte='charbon', usure=0.06, ton=0.16)      # la chaîne, d'un montant à l'autre, devant les fusils
+    for k in range(47):
+        g = k / 46
+        f.place(-1.06 + 2.12 * g, 0.74 - 0.10 * math.sin(math.pi * g), -0.09 + 0.25 * min(1, 9 * g, 9 - 9 * g), rx=90 * (k % 2)).tube([(0.034 * math.cos(TAU * i / 8), 0.024 * math.sin(TAU * i / 8), 0) for i in range(9)], 0.010, 5)
+    f.place(0.26, 0.545, 0.165).bloc(-0.035, 0.035, 0, 0.065, -0.014, 0.014, 0.004)
     for x, a in ((-0.80, 10), (-0.36, -30), (0.12, 25), (0.74, -8)):
         casque(r.place(x, 1.560, -0.07, ry=a))
     o.volume((0, 0.76, 0.02), (2.2, 1.52, 0.60))
+    return o
+
+
+def muret(d):
+    """Un muret de sacs de sable en travers d'une porte : quatre rangs, un casque et une boîte à bande vide oubliés dessus. 2,5 × 0,9 m."""
+    o = Objet('poste-muret', d, 0.4)
+    t = Rep(o, mat='toile', teinte='kaki', usure=0.3, mousse=0.08)
+    for j in range(5):
+        for k in range(5 - (j % 2)):
+            if j == 4 and k in (0, 3):
+                continue
+            n = lambda c: bruit('mu', j, k, c)
+            coussin(t.place(-0.98 + 0.49 * (k + 0.5 * (j % 2)), 0.158 * j - 0.01, 0.05 * (n('z') - 0.5), ry=10 * (n('a') - 0.5), rz=4 * (n('r') - 0.5), ton=0.40 + 0.22 * n('t'), teinte='kaki' if n('c') < 0.65 else 'corde'),
+                    0.56, 0.195, 0.42, ('mu', j, k), 0.3 * (n('v') > 0.8), 8, 4)
+    r = Rep(o, mousse=0.0)
+    casque(r.place(-0.52, 0.83, 0.02, ry=25)); caisse_kaki(r.place(0.98, 0.0, 0.42, ry=12, ton=0.42), 0.50, 0.30, 0.34, True)
+    o.volume((0, 0.40, 0), (2.4, 0.8, 0.44))
     return o
 
 
@@ -536,6 +564,6 @@ def meubles(d):
 
 
 OBJETS = {'poste-sacs': sacs, 'poste-lit': lit_de_camp, 'poste-corde': corde_coupee, 'poste-garde': garde, 'poste-commandement': commandement, 'poste-ratelier': ratelier, 'poste-munitions': munitions,
-          'poste-vestiaire': vestiaire, 'poste-lit-dresse': lit_dresse, 'poste-armure': armure, 'poste-bobine': bobine, 'poste-popote': popote, 'poste-tente': tente, 'poste-meubles': meubles}
+          'poste-vestiaire': vestiaire, 'poste-muret': muret, 'poste-lit-dresse': lit_dresse, 'poste-armure': armure, 'poste-bobine': bobine, 'poste-popote': popote, 'poste-tente': tente, 'poste-meubles': meubles}
 FICHES = [fiche('Anciens postes de soldats', ['poste-sacs', 'poste-lit', 'poste-corde'], "les logements, l'auberge et le toit de l'entrepôt", 'après', 'supposé', "Quand l'eau a pris le poste du quai, les soldats sont montés : des sacs sous une fenêtre, un lit de camp. À l'entrée, un clou et sa corde : la mine qu'elle tenait n'y est plus, quelqu'un l'a coupée."),
           fiche("Avant-poste de l'auberge", [n for n in OBJETS if n not in ('poste-sacs', 'poste-lit', 'poste-corde')], "l'auberge", 'après', 'supposé', "Le dernier poste tenu, un hiver. Fusils sans culasse, pièce au canon crevé, radio éteinte : l'armée a laissé ce qui ne servait plus, et deux des siens. Sur le pied de tailleur, une veste qu'on doublait de plomb.")]

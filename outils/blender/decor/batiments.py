@@ -171,7 +171,7 @@ def linteau(nom, d, graine):
     """Un mètre du haut d'une grande baie, 0,88 m sous le plafond : la poutre, et dessous un reste d'imposte à croisillons."""
     o = Objet(nom, d, 0.6)
     p = Rep(o, mat='beton', teinte='brut', mousse=0.55)
-    p.bloc(-0.5, 0.5, 0.42, 0.88, -E2, E2, 0.02, 'frb', pas=1)
+    p.bloc(-0.52, 0.52, 0.42, 0.88, -E2, E2, 0.02, 'frb', pas=1)      # l'arête usée de deux centimètres mord dans la voisine : pas de jour au joint (#101)
     if graine == 2 and d > 0.5:                              # la poutre a éclaté : ses fers sont à nu
         for k in range(3):
             p.avec(mat='rouille').tube([(-0.5, 0.40 - 0.02 * k, -0.12 + 0.12 * k), (0, 0.36 - 0.03 * k, -0.12 + 0.12 * k), (0.5, 0.41, -0.12 + 0.12 * k)], 0.011, 4)
