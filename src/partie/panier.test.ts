@@ -10,7 +10,7 @@ import { COMMANDES_NEUTRES, PAS, creerPartie, type Commandes, type Etat, type Op
 import { XIGUAN } from './xiguan.ts'
 
 const { B } = DECORS.xiguan.difficultes
-const vague = (goules: number) => ({ goules, brutes: 0, entrees: [0], cadence: 1 })
+const vague = (goules: number) => ({ goules, brutes: 0, cadence: 1 })
 /** Riche ; la vague 1 est vide (finie au pas où elle commence), la vague 2 est une goule sans dégât venue du bout du quai. */
 const ESSAI = { ...B, argentDeDepart: 5000, vagues: [vague(0), vague(1)], ennemis: { ...B.ennemis, goule: { ...B.ennemis.goule, degats: 0 } } }
 const creer = (options: Options = {}) => creerPartie({ decor: XIGUAN, difficulte: ESSAI, ...options })

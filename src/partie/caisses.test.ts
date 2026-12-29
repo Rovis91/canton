@@ -74,7 +74,6 @@ test('chaque caisse tient dos au mur, sur son sol, sans rien toucher ; un ennemi
     expect(dos, nom).toBeLessThan(0.15)
     const la = devant(volume)
     expect(navigation.chemin({ x, y: 0, z }, { x: la.x, y: la.pieds, z: la.z }), nom).toBeLessThan(400)
-    for (const e of XIGUAN.entrees!) if (Math.abs(e.pieds - la.pieds) < 1) expect(distanceAuVolume(e, volume), nom).toBeGreaterThan(3)
   }
   navigation.liberer()
   physique.liberer()

@@ -133,7 +133,7 @@ test('ce qui change en jeu : chaque modèle existe, à la bonne taille, et le qu
     expect(etat.reduce((n, nom) => n + mobiles.objets[nom]!.triangles, 0), etat[0]).toBeLessThanOrEqual(5000)
 })
 
-test('la liste rendue à la carte ne redit pas ses cassables, et laisse ses entrées libres', () => {
+test('la liste rendue à la carte ne redit pas ses cassables', () => {
   const rendus = json<{ objet: string; min: Trio; size: Trio }[]>('outils/blender/decor/emplacements.json')
   expect(rendus.length).toBeGreaterThan(100)
   expect(rendus.map((r) => r.objet)).toContain('haut-parleur')
@@ -144,12 +144,6 @@ test('la liste rendue à la carte ne redit pas ses cassables, et laisse ses entr
     if (r.objet === 'poteau') expect(r.size[0], 'un poteau penché n’arrête pas dans le vide').toBeLessThan(0.6)
   }
   expect(rendus.filter((r) => r.objet === 'mailloches' && r.min[1] < 1.62 && r.min[1] + r.size[1] > 1.62 && r.min[0] < 66.5 && r.min[0] + r.size[0] > 66.5), 'sous la planche aux mailloches, une balle passe').toEqual([])
-  // Libres autour des entrées des ennemis (2,5 m) : rien de solide.
-  for (const { x, z, pieds: y = 0 } of XIGUAN.entrees!)
-    for (const { objet, min, size } of rendus) {
-      const loin = Math.hypot(...[0, 2].map((k) => Math.max(min[k]! - [x, y, z][k]!, 0, [x, y, z][k]! - min[k]! - size[k]!)))
-      if (Math.abs(min[1] - y) < 1) expect(loin, `${objet} près de l’entrée ${x} ; ${z}`).toBeGreaterThanOrEqual(2.5)
-    }
 })
 
 test('des fougères poussent dans les cases de la verrière tombée du marché', () => {

@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { ARTICLES, COCKTAILS, GRENADES, RECETTES, TOURELLE_DES_LA_VAGUE, prixDuKit, tourellesPayees } from './achats.ts'
+import { COINS_DU_QUARTIER } from './arrivees.ts'
 import { garnir } from './caisses.ts'
 import { MATERIAUX, STAND_DE_TIR, distanceAuVolume, seRecouvrent, type Decor, type Volume } from './decor.ts'
 import { creerNavigation } from './navigation.ts'
@@ -13,9 +14,11 @@ import { XIGUAN } from './xiguan.ts'
 
 const PLACES = Object.entries(XIGUAN.materiaux!)
 const SCELLES = Object.entries(XIGUAN.scelles!)
+/** Où l'on se tient pour l'ouvrir : devant, à un pas. */
+const devantLAcces = ({ centre: [x, , z], taille, lacet = 0 }: Volume) => ({ x: x + Math.sin(lacet) * (taille[2] / 2 + 1), z: z + Math.cos(lacet) * (taille[2] / 2 + 1) })
 
 test('les places des matériaux, l’établi et les accès scellés sont libres, sur un sol plat, et se rejoignent à pied', async () => {
-  const { depart, bidons = {}, emplacements = {}, entrees = [], atelier } = XIGUAN
+  const { depart, bidons = {}, emplacements = {}, atelier } = XIGUAN
   const debout = [...Object.values(emplacements), ...Object.values(bidons)]
   // Sans l'établi, qui remplit sa propre place ; le plan de marche, lui, le connaît.
   const physique = await creerPhysique(garnir({ ...XIGUAN, atelier: undefined }).paves, depart, debout)
@@ -33,18 +36,15 @@ test('les places des matériaux, l’établi et les accès scellés sont libres,
   for (const [nom, { x, z, pieds }] of PLACES) {
     libre(nom, { centre: [x, 0, z], taille: [0.9, 0.8, 0.9] }, pieds)
     aPied(nom, x, z, pieds)
-    for (const e of entrees) if (Math.abs(e.pieds - pieds) < 1) expect(Math.hypot(e.x - x, e.z - z), nom).toBeGreaterThan(3)
   }
   libre('atelier', atelier!.volume, 0)
   aPied('atelier', atelier!.volume.centre[0], (atelier!.carre.z[0] + atelier!.carre.z[1]) / 2, 0)
-  for (const [nom, { sorte, volume, entree }] of SCELLES) {
+  for (const [nom, { sorte, volume }] of SCELLES) {
+    const la = devantLAcces(volume)
     if (sorte === 'egout') libre(nom, volume, 0)
     else expect(physique.encombre({ ...volume, centre: [volume.centre[0], volume.centre[1] + 0.05, volume.centre[2]] }), nom).toBe(false)
-    // Les neuf places d'où sortent les ennemis, larges d'une brute.
-    for (const dx of [-1.5, 0, 1.5]) for (const dz of [-1.5, 0, 1.5]) libre(nom, { centre: [entree.x + dx, 0, entree.z + dz], taille: [1.4, 1.8, 1.4] }, 0)
-    aPied(nom, entree.x, entree.z, 0)
-    // Une entrée de plus, pas la doublure d'une autre.
-    for (const e of [...entrees, ...SCELLES.filter(([autre]) => autre !== nom).map(([, s]) => s.entree)]) if (e.pieds === 0) expect(Math.hypot(e.x - entree.x, e.z - entree.z), nom).toBeGreaterThan(6)
+    libre(nom, { centre: [la.x, 0, la.z], taille: [1.4, 1.8, 1.4] }, 0)
+    aPied(nom, la.x, la.z, 0)
   }
   // L'établi et les portes tournent le dos à un mur, tout contre ; ce qu'on y fait est devant.
   const adosse = (nom: string, { centre: [x, y, z], taille, lacet = 0 }: Volume, devant: { x: number; z: number }) => {
@@ -58,7 +58,7 @@ test('les places des matériaux, l’établi et les accès scellés sont libres,
   }
   const { x, z } = atelier!.carre
   adosse('atelier', atelier!.volume, { x: (x[0] + x[1]) / 2, z: (z[0] + z[1]) / 2 })
-  for (const [nom, { sorte, volume, entree }] of SCELLES) if (sorte === 'porte') adosse(nom, volume, entree)
+  for (const [nom, { sorte, volume }] of SCELLES) if (sorte === 'porte') adosse(nom, volume, devantLAcces(volume))
   navigation.liberer()
   physique.liberer()
 })
@@ -68,15 +68,15 @@ test('partout : deux places par secteur, des secteurs aux quatre coins et aux de
   for (const ouest of [true, false]) for (const nord of [true, false]) {
     const quart = PLACES.filter(([, p]) => p.x < 60 === ouest && p.z < 57 === nord)
     expect(new Set(quart.map(([, p]) => p.secteur)).size).toBeGreaterThanOrEqual(3)
-    expect(SCELLES.filter(([, { entree: e }]) => e.x < 60 === ouest && e.z < 57 === nord), 'un accès scellé par coin').toHaveLength(1)
+    expect(SCELLES.filter(([, { volume: { centre: [x, , z] } }]) => x < 60 === ouest && z < 57 === nord), 'un accès scellé par coin').toHaveLength(1)
   }
   expect(PLACES.filter(([, p]) => p.pieds > 4)).toHaveLength(8)
   for (const [nom, { x, z, pieds }] of PLACES) {
     if (pieds > 1) continue
     expect(distanceAuVolume({ x, z }, XIGUAN.atelier!.volume), nom).toBeGreaterThan(3)
-    for (const [, { volume, entree }] of SCELLES) {
+    for (const [, { volume }] of SCELLES) {
       expect(seRecouvrent(volume, { centre: [x, 0, z], taille: [0.9, 0.8, 0.9] }), nom).toBe(false)
-      expect(Math.hypot(entree.x - x, entree.z - z), nom).toBeGreaterThan(3)
+      expect(distanceAuVolume({ x, z }, volume), nom).toBeGreaterThan(3)
     }
   }
 })
@@ -92,7 +92,7 @@ const { B } = DECORS.xiguan.difficultes
 const milieu = ({ x, z }: { x: [number, number]; z: [number, number] }) => ({ x: (x[0] + x[1]) / 2, z: (z[0] + z[1]) / 2 })
 const A_L_ATELIER = milieu(XIGUAN.atelier!.carre)
 /** Riche ; la vague 1 est vide : finie au pas où elle commence. */
-const ESSAI = { ...B, argentDeDepart: 5000, vagues: [{ goules: 0, brutes: 0, entrees: [0], cadence: 1 }, ...B.vagues.slice(1)] }
+const ESSAI = { ...B, argentDeDepart: 5000, vagues: [{ goules: 0, brutes: 0, cadence: 1 }, ...B.vagues.slice(1)] }
 const pas = (partie: Partie, commandes: Partial<Commandes> = {}, combien = 1) => {
   for (let n = 0; n < combien; n++) partie.avancer({ ...COMMANDES_NEUTRES, ...commandes })
 }
@@ -210,7 +210,7 @@ test('devant une caisse et un accès, les tas passent d’abord ; l’appui qui 
   pas(partie, { interagir: true }, 200)
   expect(etat.caisses.find((c) => c.nom === nom)!.ouverte).toBe(true)
   partie.liberer()
-  const { x, z } = XIGUAN.scelles!.egoutDuQuai!.entree
+  const [x, , z] = XIGUAN.scelles!.egoutDuQuai!.volume.centre
   const auQuai = await creerPartie({ decor: XIGUAN, difficulte: ESSAI, depart: { x: x + 1.5, z } })
   auQuai.etat.materiaux = ['t', 'u'].map((nom) => ({ nom, sorte: 'bois', x: x + 1.5, z, pieds: 0 }))
   pas(auQuai)
@@ -315,7 +315,7 @@ test('pendant une vague, l’atelier sert encore, avec ce qu’on a en poche ; l
 })
 
 test('l’établi arrête le joueur, et rien ne se pose devant', async () => {
-  const partie = await creerPartie({ decor: XIGUAN, ennemis: [{ type: 'goule', ...XIGUAN.entrees![0]! }], depart: A_L_ATELIER })
+  const partie = await creerPartie({ decor: XIGUAN, ennemis: [{ type: 'goule', ...COINS_DU_QUARTIER[0]! }], depart: A_L_ATELIER })
   const { etat } = partie
   pas(partie)
   // L'établi est au sud du carré.

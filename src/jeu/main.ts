@@ -198,7 +198,6 @@ const REFUS_DE_POSE: Record<RefusDePose, string> = {
   panier: 'Laisse la place du panier',
   atelier: 'Laisse la place devant l’atelier',
   gong: 'Laisse la place devant le gong',
-  entree: 'Trop près d’une entrée des goules',
   horsDAtteinte: 'Trop bien perchée : les goules doivent pouvoir l’atteindre',
 }
 const PIECES: Record<SorteDeKit, { nom: string; Nom: string; e: string }> = { barricade: { nom: 'la barricade', Nom: 'Barricade', e: 'e' }, mur: { nom: 'le mur', Nom: 'Mur', e: '' }, tourelle: { nom: 'la tourelle', Nom: 'Tourelle', e: 'e' }, mine: { nom: 'la mine', Nom: 'Mine', e: 'e' }, barbele: { nom: 'les barbelés', Nom: 'Barbelés', e: 's' } }
@@ -394,7 +393,7 @@ async function mesurer() {
   // Désactivé jusqu'à la fin : un second clic pendant la préparation lancerait une seconde mesure.
   element<HTMLButtonElement>('mesurer').disabled = true
   const jeu: [number, number] = [canvas.width, canvas.height]
-  const partieMesure = await creerPartie(partieDeMesure(decor, DIFFICULTES.B))
+  const partieMesure = await creerPartie(await partieDeMesure(decor, DIFFICULTES.B))
   if (arrete) return partieMesure.liberer()
   // Il a repris sa partie pendant la préparation : la mesure lui couperait l'image.
   if (enJeu) {

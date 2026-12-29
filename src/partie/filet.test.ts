@@ -12,7 +12,7 @@ import { XIGUAN } from './xiguan.ts'
 const B = sansDegat(DIFFICULTES.B)
 const SOL: Pave = { type: 'sol', centre: [0, -0.5, 0], taille: [40, 1, 60] }
 const mur = (z: number, haut: number, large = 40, x = 0): Pave => ({ type: 'mur', centre: [x, haut / 2, z], taille: [large, haut, 0.5] })
-const place = (...paves: Pave[]): Decor => ({ paves: [SOL, ...paves], depart: { x: 0, z: 10 }, entrees: [{ x: 0, z: -25, pieds: 0 }] })
+const place = (...paves: Pave[]): Decor => ({ paves: [SOL, ...paves], depart: { x: 0, z: 10 } })
 const N = COMMANDES_NEUTRES
 
 /** Joue ces secondes, et rend chaque pas : ce que le pêcheur fait et ce qui arrive. */
@@ -84,7 +84,7 @@ test('un mur, une façade ou une pièce debout arrête le filet ; à couvert, le
   // Un mur posé qui ferme un couloir : il ne lance rien à travers, il le frappe.
   const couloir = place(...[-2, 2].map((x): Pave => ({ type: 'mur', centre: [x, 5, 0], taille: [1, 10, 60] })))
   // Le plan de marche tient compte des pièces à partir de la vague.
-  const vagues = [{ goules: 1, pecheurs: 1, brutes: 0, entrees: [0], cadence: 1 }]
+  const vagues = [{ goules: 1, pecheurs: 1, brutes: 0, cadence: 1 }]
   const pose = await jouer({ decor: couloir, difficulte: { ...B, vagues }, kitsMur: 1 }, 20, (_, n) => (n === 0 ? { apercu: { lacet: 0, ou: { x: 0, z: 7.3 }, sorte: 'mur' }, poser: true } : { ecourter: true }))
   expect([pose.filet('prise').length, pose.filet('lance').length]).toEqual([0, 0])
   expect(pose.pas.some((p) => p.evenements.some((e) => e.type === 'frappe'))).toBe(true)
@@ -106,7 +106,7 @@ test('dans une ruelle où l’on ne se croise pas, il ne retient pas les goules 
 })
 
 test('jamais plus de deux en jeu ; celui de trop laisse passer les goules, et la vague finit', async () => {
-  const essai: Difficulte = { ...B, vagues: [{ goules: 12, pecheurs: 6, brutes: 0, entrees: [0], cadence: 0.2 }] }
+  const essai: Difficulte = { ...B, vagues: [{ goules: 12, pecheurs: 6, brutes: 0, cadence: 0.2 }] }
   const partie = await creerPartie({ decor: XIGUAN, difficulte: essai, depart: { x: 60, z: 60 } })
   let auPlus = 0
   const vus = new Set<number>()

@@ -1,11 +1,11 @@
 // Les ennemis : la goule, la brute, la sprinteuse, l'échafaudeur, le pêcheur au filet et le boss (spec E2, « Ennemis » et « Joueur » ; spec E4, « Ennemis debout »). Poursuite, détour ou destruction,
 // signal, coup sur le joueur ou sur une barricade, points de vie et mort, replacement, et la règle qui leur fait barrer le
-// passage du joueur. Qui apparaît, quand et par quelles entrées, et ce qu'un coup retire : c'est la partie qui le décide ; ici, la
-// règle qui écarte une entrée que le joueur voit.
+// passage du joueur. Qui apparaît et quand, et ce qu'un coup retire : c'est la partie qui le décide ; où : apparition.ts.
 import { DETOURS_AU_PLUS, TOUT_PRES, creerAcces, type Acces } from './acces.ts'
+import { choisirPlace } from './apparition.ts'
 import { BOSS, PLAQUES, plaqueSoufflee, plaqueTouchee, type Plaque } from './boss.ts'
 import { devant } from './corpsACorps.ts'
-import { auPlusPres as pointDuVolume, distanceAuVolume, type Entree, type Volume } from './decor.ts'
+import { auPlusPres as pointDuVolume, distanceAuVolume, type Volume } from './decor.ts'
 import { GRAPPIN } from './grappin.ts'
 import { FILET } from './filet.ts'
 import { RAMPER, SONNE, partDuCoup, perd, rampe, type Membre } from './membres.ts'
@@ -60,6 +60,8 @@ const AU_PLUS_PRES = 0.5
 const TETE = 1.8
 /** Le joueur tient pour posé sur le sol des ennemis quand ce sol est à moins d'un mètre en plan et de 50 cm en hauteur : la bande le long des murs, où la règle de E2 frappe déjà. */
 const SUR_LE_SOL = { x: 1, y: 0.5, z: 1 }
+/** Une place est libre si le sol des ennemis est ouvert là même : à côté ne compte pas. */
+const ICI = { x: 0.1, y: 0.5, z: 0.1 }
 /** Où le point au plus près se cherche : jusqu'à 4 m en plan, de 5 m sous les pieds du joueur à 2,5 m au-dessus, tous les 50 cm. */
 const RECHERCHE = { plan: 4, dessous: 5, dessus: 2.5, maille: 0.5 }
 /** Un ennemi bloqué casse une barricade debout à moins de cette distance du joueur : celle qui peut l'en séparer. */
@@ -116,7 +118,7 @@ const DEPLACEMENT_MINIMAL = 0.5
 /** Durée pendant laquelle un ennemi touché par une balle, ou une barricade frappée, marque le coup. */
 export const PAS_MARQUE = 6
 /**
- * L'angle, autour de l'axe horizontal de sa vue, dans lequel le joueur voit une entrée : 65 degrés (amendement 1 de la spec E2).
+ * L'angle, autour de l'axe horizontal de sa vue, dans lequel le joueur voit un ennemi apparaître : 65 degrés (amendement 1 de la spec E2).
  * Il couvre le champ de la caméra, 75 degrés à la verticale (`CHAMP` d'affichage.ts), jusqu'à un écran 21:9, où le bord de l'image
  * est à 61 degrés de l'axe.
  */
@@ -259,34 +261,15 @@ export function barrer(dx: number, dz: number, joueur: Corps, ennemis: (Corps & 
   return chercher(dx, dz) ?? chercher(0, 0) ?? [0, 0]
 }
 
-/** L'entrée la plus éloignée du joueur en ligne droite au sol ; à égalité, la première de la liste. */
-export function entreeLaPlusEloignee(entrees: Entree[], joueur: { x: number; z: number }): Entree | undefined {
-  const distance = ({ x, z }: Entree) => Math.hypot(x - joueur.x, z - joueur.z)
-  return entrees.reduce<Entree | undefined>((loin, entree) => (!loin || distance(entree) > distance(loin) + 1e-9 ? entree : loin), undefined)
-}
-
-/** Les neuf places du carré d'une entrée, à 1,5 m l'une de l'autre : son centre d'abord, puis autour. */
-const PLACES = [4, 0, 1, 2, 3, 5, 6, 7, 8].map((rang) => ({ x: ((rang % 3) - 1) * 1.5, z: (Math.floor(rang / 3) - 1) * 1.5 }))
-
 /** En plan, distance sous laquelle un point est aux pieds du joueur : il le voit en baissant les yeux, où qu'il regarde. */
 const PROCHE = 2
 /**
- * La grille des points que le joueur peut voir à une place d'une entrée. Elle couvre
- * la silhouette du plus gros type d'ennemi (les autres sont dedans) : neuf points sur sa largeur, un tous les 30 cm sur sa hauteur,
+ * La grille des points que le joueur peut voir d'un ennemi qui apparaîtrait. Elle couvre la silhouette du plus gros type d'ennemi (les autres sont dedans) : neuf points sur sa largeur, un tous les 30 cm sur sa hauteur,
  * le dernier à un centimètre sous son sommet : une tête qui dépasse d'un muret compte.
  */
 export const GRILLE_VUE = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].flatMap((s) =>
   Array.from({ length: Math.ceil(HAUTEUR_HAUTE / 0.3) }, (_, rang) => ({ cote: s * RAYON_LARGE, hauteur: Math.min((3 * rang + 1.5) / 10, HAUTEUR_HAUTE - 0.01) })),
 )
-
-/** Positions d'un groupe d'ennemis posés d'office (mesure, essais), répartis tour à tour entre les entrées, chacun à une place de la sienne. */
-export function departsAuxEntrees(entrees: Entree[], types: TypeEnnemi[]): Depart[] {
-  return types.map((type, i) => {
-    const { x, z, pieds } = entrees[i % entrees.length]!
-    const place = PLACES[Math.floor(i / entrees.length) % PLACES.length]!
-    return { type, x: x + place.x, z: z + place.z, pieds }
-  })
-}
 
 /**
  * Distance à laquelle le rayon (direction unitaire) entre dans le cylindre debout sur ces pieds, ou null s'il le manque.
@@ -378,7 +361,7 @@ interface Ennemi {
 }
 
 /**
- * @param entrees Les entrées du décor : où va un ennemi replacé, ou celui dont le joueur voit toute la vague. Sans entrée, pas de replacement.
+ * @param hasard Tire au sort la place de chaque apparition.
  * @param emplacements Le volume de chaque barricade du décor, par son nom.
  * @param forces Ce qu'un coup de chaque type retire à une barricade : sert à estimer le temps d'une percée. Et son allure, si le préréglage en change.
  */
@@ -387,7 +370,7 @@ export type Ennemis = ReturnType<typeof creerEnnemis>
 export function creerEnnemis(
   navigation: Navigation,
   lancerRayon: Physique['lancerRayon'],
-  entrees: Entree[],
+  hasard: () => number,
   emplacements: Record<string, Volume> = {},
   forces?: Record<TypeEnnemi, { degats: number; vitesse?: number }>,
 ) {
@@ -424,10 +407,10 @@ export function creerEnnemis(
     const longueur = Math.hypot(dx, dy, dz)
     return longueur < 1e-6 || vue(de, [dx / longueur, dy / longueur, dz / longueur], longueur) === null
   }
-  /** Relié à une entrée, toutes surfaces marquées ouvertes : le dessus d'un toit ou d'une caisse n'est pas le sol des ennemis. */
-  // Cherché depuis le point : sur l'îlot d'un toit ou d'une caisse la recherche s'épuise tout de suite, alors que depuis l'entrée
+  /** Relié au reste de leur sol, toutes surfaces marquées ouvertes : le dessus d'un toit ou d'une caisse n'est pas le sol des ennemis. */
+  // Cherché depuis le point : sur l'îlot d'un toit ou d'une caisse la recherche s'épuise tout de suite, alors que depuis l'autre bout
   // elle parcourait tout le quartier avant d'échouer (20 ms par pas sur le toit de la halle, relecture du ticket #47).
-  const relie = (p: Point) => entrees.length === 0 || navigation.chemin(p, point(entrees[0]!), true) !== null
+  const relie = (p: Point) => !navigation.places[0] || navigation.chemin(p, navigation.places[0], true) !== null
   /** Juge où est le joueur : sur le sol des ennemis, ou hors de ce sol, avec le point où ils iront. */
   function juger(joueur: Regard) {
     if (joueur.auSol !== false || !quitte) quitte = { x: joueur.x, z: joueur.z, pieds: joueur.pieds }
@@ -673,27 +656,12 @@ export function creerEnnemis(
   }
 
   /**
-   * La première place du carré de cette entrée où un ennemi de ce type ne recoupe ni un autre ennemi en jeu, ni le joueur, qu'il
-   * barrerait en apparaissant sur lui ; aucune si l'entrée est encombrée.
+   * Le joueur voit un ennemi debout là quand il voit l'un des points de `GRILLE_VUE` : à moins de `ANGLE_DE_VUE` de l'axe de sa vue,
+   * jugé en plan (à moins de `PROCHE`, le point est à ses pieds : il compte quel que soit le regard), et qu'aucun pavé du décor ne lui
+   * cache. Un étal bas ou l'arête d'un mur ne cachent pas ce qui dépasse. Une barricade et un ennemi ne cachent pas.
+   * shortcut: une fente plus étroite que la grille (18 cm) peut encore montrer un bout de goule ; à revoir si le quartier en a de telles.
    */
-  function placeLibre(type: TypeEnnemi, entree: Entree, joueur: Corps, sauf?: Ennemi): Entree | undefined {
-    const { rayon, hauteur } = TYPES[type]
-    const ici = ({ x, z }: { x: number; z: number }) => ({ type, corps: { x: entree.x + x, z: entree.z + z, pieds: entree.pieds } })
-    const surLeJoueur = ({ corps }: { corps: Corps }) =>
-      joueur.pieds < corps.pieds + hauteur && joueur.pieds + HAUTEUR_JOUEUR > corps.pieds && Math.hypot(joueur.x - corps.x, joueur.z - corps.z) < rayon + RAYON_JOUEUR + MARGE_BARRAGE
-    const libre = PLACES.find((place) => !surLeJoueur(ici(place)) && horde.every((q) => q === sauf || entreCentres(ici(place), q) >= rayon + TYPES[q.type].rayon))
-    return libre && ici(libre).corps
-  }
-
-  /**
-   * Le joueur voit une entrée (amendement 1 de la spec E2) quand il voit l'un des points où un ennemi peut y paraître : à chacune
-   * de ses neuf places, les points de `GRILLE_VUE`. Il voit un point qui est à moins de `ANGLE_DE_VUE` de l'axe de sa vue, jugé
-   * en plan (à moins de `PROCHE`, le point est à ses pieds : il compte quel que soit le regard), et qu'aucun pavé du décor ne
-   * lui cache. Un étal bas ou l'arête d'un mur ne cachent pas ce qui dépasse. Une barricade et un ennemi ne cachent pas.
-   * shortcut: une fente plus étroite que la grille (18 cm) peut encore montrer un bout de goule sans que l'entrée compte comme
-   * vue ; à revoir à E4 si le quartier a de telles fentes devant une entrée.
-   */
-  function voit(joueur: Regard, entree: Entree): boolean {
+  function voit(joueur: Regard, { x, y: pieds, z }: Point): boolean {
     const yeux: Triplet = [joueur.x, joueur.pieds + (joueur.yeux ?? HAUTEUR_YEUX), joueur.z]
     const axe = [-Math.sin(joueur.lacet), -Math.cos(joueur.lacet)] as const
     const vu = (x: number, y: number, z: number) => {
@@ -703,23 +671,21 @@ export function creerEnnemis(
       const l = Math.hypot(...v)
       return lancerRayon(yeux, [v[0] / l, v[1] / l, v[2] / l], l) === null
     }
-    return PLACES.some((place) => {
-      const x = entree.x + place.x
-      const z = entree.z + place.z
-      // De part et d'autre de la place, en travers de la ligne de vue.
-      const d = Math.hypot(x - joueur.x, z - joueur.z) || 1
-      const travers = [-(z - joueur.z) / d, (x - joueur.x) / d] as const
-      return GRILLE_VUE.some(({ cote, hauteur }) => vu(x + travers[0] * cote, entree.pieds + hauteur, z + travers[1] * cote))
-    })
+    // De part et d'autre de la place, en travers de la ligne de vue.
+    const d = Math.hypot(x - joueur.x, z - joueur.z) || 1
+    const travers = [-(z - joueur.z) / d, (x - joueur.x) / d] as const
+    return GRILLE_VUE.some(({ cote, hauteur }) => vu(x + travers[0] * cote, pieds + hauteur, z + travers[1] * cote))
   }
 
-  /**
-   * Aucun ennemi n'apparaît à une entrée que le joueur voit : il prend la première de ces entrées hors de vue ; sinon l'entrée du
-   * décor hors de vue la plus éloignée du joueur ; si le joueur les voit toutes, la plus éloignée. Aucune dans un décor sans entrée.
-   */
-  function horsDeVue(joueur: Regard, preferees: Entree[] = []): Entree | undefined {
-    const cachee = (entree: Entree) => !voit(joueur, entree)
-    return preferees.find(cachee) ?? entreeLaPlusEloignee(entrees.filter(cachee), joueur) ?? entreeLaPlusEloignee(entrees, joueur)
+  /** Où apparaît un ennemi de ce type (apparition.ts) ; null : nulle part pour l'instant. */
+  function placeLibre(type: TypeEnnemi, joueur: Regard, sauf?: Ennemi): Corps | null {
+    // Une pièce posée ferme le sol sous elle ; deux ennemis ne se recoupent pas.
+    const libre = (p: Point) => {
+      const lui = { type, corps: { x: p.x, z: p.z, pieds: p.y } }
+      return horde.every((q) => q === sauf || entreCentres(lui, q) >= TYPES[type].rayon + TYPES[q.type].rayon) && navigation.sol(p, ICI) !== null
+    }
+    const place = choisirPlace(navigation.places, joueur, hasard, libre, (p) => voit(joueur, p))
+    return place && { x: place.x, z: place.z, pieds: place.y }
   }
 
   return {
@@ -730,11 +696,7 @@ export function creerEnnemis(
     },
     /** Une tourelle posée là, une goule pourrait venir la frapper : elle n'est pas perchée hors de leur sol. */
     atteignable: (volume: Volume) => [...abordsDeLaTourelle(volume, { x: volume.centre[0], z: volume.centre[2] + 1 })].some(relie),
-    /** Où apparaît un ennemi de la vague : une place libre de l'entrée que `horsDeVue` lui donne parmi celles-ci, la sienne d'abord ; aucune si elle est encombrée. */
-    placeLibre(type: TypeEnnemi, joueur: Regard, preferees: Entree[]) {
-      const entree = horsDeVue(joueur, preferees)
-      return entree && placeLibre(type, entree, joueur)
-    },
+    placeLibre: (type: TypeEnnemi, joueur: Regard) => placeLibre(type, joueur),
     /** Un ennemi de plus en jeu, à cet endroit, avec ces points de vie. Que la navigation le refuse (hors du maillage, groupe plein) est une erreur. */
     ajouter(type: TypeEnnemi, ou: Omit<Depart, 'type'>, vie: number, revenant?: Pick<Gisant, 'ennemi' | 'perdus'>) {
       const { rayon, hauteur, allure } = TYPES[type]
@@ -990,10 +952,11 @@ export function creerEnnemis(
 
       // Replacement (spec E2) : moins de 0,5 m en 5 s, sauf s'il attaque ou s'il attend son tour. Il est jugé au pas où les 5 s
       // sont écoulées ; épargné, il est jugé de nouveau 5 s plus tard.
+      let complet = false
       for (const p of horde) {
         // Une barricade vient d'être posée ou de tomber : les chemins ont changé, la mesure des 5 s repart pour tous. Sans cela,
         // celui qui attendait derrière elle serait replacé juste après sa chute, avant d'avoir pu avancer.
-        // De même pour celui qui tient sa place : à la fin d'une longue prise au grappin, le boss repartait d'une entrée.
+        // De même pour celui qui tient sa place : à la fin d'une longue prise au grappin, le boss repartait d'ailleurs.
         if (passage || p.enPlace) [p.repere, p.pasSurPlace] = [{ x: p.corps.x, z: p.corps.z }, 0]
         if (Math.hypot(p.corps.x - p.repere.x, p.corps.z - p.repere.z) < DEPLACEMENT_MINIMAL && ++p.pasSurPlace < PAS_REPLACEMENT) continue
         const surPlace = p.pasSurPlace >= PAS_REPLACEMENT
@@ -1013,11 +976,13 @@ export function creerEnnemis(
         // Une barricade le retient peut-être : il la casse. Déjà buté et toujours bloqué, il repart.
         if (!p.bute && buter(p, joueur, debout)) continue
         p.bute = null
-        // Il repart de l'entrée la plus éloignée du joueur parmi celles qu'il ne voit pas, à une place libre ou, si elle est
-        // encombrée, en son centre.
-        const entree = horsDeVue(joueur)
-        if (!entree) continue
-        const ou = placeLibre(p.type, entree, joueur, p) ?? entree
+        // Il repart d'où les autres apparaissent ; sans place pour l'instant, il est jugé de nouveau au pas suivant, et personne d'autre ne cherche à ce pas-ci.
+        const ou = complet ? null : placeLibre(p.type, joueur, p)
+        if (!ou) {
+          complet = true
+          p.pasSurPlace = PAS_REPLACEMENT
+          continue
+        }
         p.agent.placer(ou.x, ou.pieds, ou.z)
         lire(p)
         p.repere = { x: p.corps.x, z: p.corps.z }

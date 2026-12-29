@@ -129,19 +129,11 @@ export type Materiau = (typeof MATERIAUX)[number]
 
 /**
  * Un accès scellé (#103) : une bouche d'égout, à plat au sol, ou une porte vers l'extérieur, que le joueur peut ouvrir. Rien n'y est solide.
- * Son `volume` est celui de ce qu'on voit fermé (`lacet` : où la porte regarde, 0 le sud) ; `entree`, d'où sortent les ennemis une fois ouvert.
+ * Son `volume` est celui de ce qu'on voit fermé (`lacet` : où la porte regarde, 0 le sud).
  */
 export interface Scelle {
   sorte: 'egout' | 'porte'
   volume: Volume
-  entree: Entree
-}
-
-/** Le centre d'une entrée des ennemis, à la hauteur de son sol. */
-export interface Entree {
-  x: number
-  z: number
-  pieds: number
 }
 
 export interface Decor {
@@ -152,7 +144,6 @@ export interface Decor {
   dessin?: Pave[]
   /** Où le joueur commence, et où il recommence s'il sort du décor ; `pieds` est la hauteur de son sol, 0 sans elle. */
   depart: { x: number; z: number; pieds?: number }
-  entrees?: Entree[]
   /**
    * Les surfaces marquées du maillage de navigation, par leur nom : ce qui s'y trouve se ferme et se rouvre aux ennemis
    * sans rien régénérer (les emplacements des barricades, les liaisons de l'arène).
@@ -259,18 +250,9 @@ function travee([x, z]: [number, number]): Pave[] {
   }))
 }
 
-/** Entrées des ennemis du stand de tir, marquées au sol : une par côté, [x, z]. */
-export const ENTREES: [number, number][] = [
-  [6, -11], // décalée vers l'est : les travées occupent la moitié ouest du mur nord
-  [11, 0],
-  [0, 11],
-  [-11, 0],
-]
-
 export const STAND_DE_TIR: Decor = {
   nom: 'stand de tir',
   depart: { x: 0, z: 0 },
-  entrees: ENTREES.map(([x, z]) => ({ x, z, pieds: 0 })),
   paves: [
   ...sol(),
   // murs extérieurs

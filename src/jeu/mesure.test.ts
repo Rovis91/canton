@@ -8,7 +8,7 @@ import { COMMANDES_NEUTRES, JOUEUR, creerPartie } from '../partie/partie.ts'
 import { creerRobot } from '../partie/robot.ts'
 import { compterImages, nomCarte, partieDeMesure, texteMesure, creerVeille } from './mesure.ts'
 
-const PARTIE_DE_MESURE = partieDeMesure(ARENE, DIFFICULTES.B)
+const PARTIE_DE_MESURE = await partieDeMesure(ARENE, DIFFICULTES.B)
 const circuitArene = ARENE.circuit!
 
 /** Horodatages (ms) d'images séparées par ces intervalles. */
@@ -125,12 +125,13 @@ test('la mesure laisse intacte la partie du joueur qui attend : après la créat
   partie.liberer()
 })
 
-test(`la partie de mesure pose ses ${MAX_ENNEMIS} ennemis aux entrées du décor qu’on lui donne`, () => {
-  const [entree] = ARENE.entrees!
-  const { decor, ennemis } = partieDeMesure({ ...ARENE, nom: 'essai', entrees: [entree!] }, DIFFICULTES.B)
+test(`la partie de mesure répartit ses ${MAX_ENNEMIS} ennemis dans tout le décor qu’on lui donne, à l’étage aussi`, async () => {
+  const { decor, ennemis } = await partieDeMesure({ ...ARENE, nom: 'essai' }, DIFFICULTES.B)
   expect(decor!.nom).toBe('essai')
   expect(ennemis).toHaveLength(MAX_ENNEMIS)
-  for (const e of ennemis!) expect(Math.hypot(e.x - entree!.x, e.z - entree!.z)).toBeLessThan(3)
+  expect(new Set(ennemis!.map((e) => `${e.x} ; ${e.z}`)).size).toBe(MAX_ENNEMIS)
+  for (const quart of [[0, 0], [1, 0], [0, 1], [1, 1]]) expect(ennemis!.some((e) => +(e.x > 22) === quart[0] && +(e.z > 20) === quart[1]), quart.join()).toBe(true)
+  expect(ennemis!.some((e) => e.pieds! > 3)).toBe(true)
 })
 
 test('la veille n’alerte que si plus du quart de 300 images sont en retard', () => {

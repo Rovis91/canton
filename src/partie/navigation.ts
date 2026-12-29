@@ -11,7 +11,7 @@ import {
   init, markBoxArea, markConvexPolyArea, markWalkableTriangles, rasterizeTriangles, statusDetail,
   type CrowdAgent, type Vector3Tuple,
 } from 'recast-navigation'
-import { coins, type Boite, type Decor, type Pave, type Volume } from './decor.ts'
+import { coins, distanceAuVolume, type Boite, type Decor, type Pave, type Volume } from './decor.ts'
 import { bordsDUnePiece, chercherLiens, liensDesTrous, resteLibre, type Bord, type Lien } from './liens.ts'
 import { PAS } from './pas.ts'
 
@@ -19,7 +19,7 @@ import { PAS } from './pas.ts'
 export const GABARITS = { goule: { rayon: 0.4, hauteur: 1.8 }, brute: { rayon: 0.7, hauteur: 2.2 }, sprinteuse: { rayon: 0.4, hauteur: 1.6 }, echafaudeur: { rayon: 0.4, hauteur: 1 }, pecheur: { rayon: 0.4, hauteur: 1.8 }, boss: { rayon: 0.7, hauteur: 2.2 } }
 /**
  * Ce que les réglages lisent des gabarits, sans nommer un type : le maillage est calculé pour le plus étroit, et les plus
- * gros s'en servent aussi ; la hauteur libre, les débords et la vue sur une entrée se règlent sur le plus large et le plus haut.
+ * gros s'en servent aussi ; la hauteur libre, les débords et la vue sur ce qui apparaît se règlent sur le plus large et le plus haut.
  */
 export const RAYON_ETROIT = Math.min(...Object.values(GABARITS).map((g) => g.rayon))
 export const RAYON_LARGE = Math.max(...Object.values(GABARITS).map((g) => g.rayon))
@@ -61,6 +61,10 @@ const MAX_SURFACES = 62
 /** Ce que coûte un mètre dans un mur à qui l'évite : plus que tout détour du quartier. */
 const COUT_D_UN_MUR = 1000
 
+/** D'une place d'apparition à la suivante (m), et les huit points à vérifier autour. */
+const ECART_DES_PLACES = 1.5
+const AUTOUR = Array.from({ length: 8 }, (_, i) => [Math.cos((i * Math.PI) / 4), Math.sin((i * Math.PI) / 4)].map((v) => v * (RAYON_LARGE - RAYON_ETROIT)) as [number, number])
+
 export interface Point {
   x: number
   y: number
@@ -91,6 +95,8 @@ export interface Agent {
 }
 
 export interface Navigation {
+  /** Les places où un ennemi peut apparaître, une tous les 1,5 m sur tout leur sol, étages compris, assez loin des murs pour le plus large. Une pièce posée peut en couvrir. */
+  places: readonly Point[]
   /** Un ennemi de plus, posé sur le maillage à cette hauteur. Une apparition refusée est une erreur, jamais un ennemi fantôme. */
   ajouter(x: number, y: number, z: number, rayon: number, vitesse: number, hauteur: number, allure?: Allure): Agent
   /** Avance tous les agents d'un pas. */
@@ -286,19 +292,17 @@ function generer(paves: Pave[], surfaces: Boite[], posees: Volume[] = [], bois: 
 }
 
 /**
- * Le bord du sol des ennemis, et de quoi y poser un point : les polygones reliés à une entrée (ou au départ du joueur) en marchant,
+ * Le bord du sol des ennemis, et de quoi y poser un point : les polygones reliés au départ du joueur en marchant,
  * surfaces marquées ouvertes. Un toit, un dessus de caisse n'en sont pas : aucun passage n'y mène, aucun ennemi n'y reste.
  */
-function borner(maillage: NavMesh, { depart, entrees = [] }: Decor): { bords: Bord[]; serres: Bord[]; sol: (p: Point) => Point | null } {
+function borner(maillage: NavMesh, { depart, bidons }: Decor): { bords: Bord[]; serres: Bord[]; places: Point[]; sol: (p: Point) => Point | null } {
   const tuile = maillage.getTile(0)
   const base = maillage.getPolyRefBase(tuile)
   const requete = new NavMeshQuery(maillage)
   const relies = new Set<number>()
   const aVoir: number[] = []
-  for (const { x, z, pieds = 0 } of [...entrees, depart]) {
-    const { nearestRef } = requete.findNearestPoly({ x, y: pieds, z }, { halfExtents: BOITE })
-    if (nearestRef) aVoir.push(nearestRef - base)
-  }
+  const { nearestRef } = requete.findNearestPoly({ x: depart.x, y: depart.pieds ?? 0, z: depart.z }, { halfExtents: BOITE })
+  if (nearestRef) aVoir.push(nearestRef - base)
   for (let i = aVoir.pop(); i !== undefined; i = aVoir.pop()) {
     if (relies.has(i)) continue
     relies.add(i)
@@ -310,12 +314,22 @@ function borner(maillage: NavMesh, { depart, entrees = [] }: Decor): { bords: Bo
     return success && relies.has(polyRef - base) && Math.hypot(point.x - p.x, point.z - p.z) < 0.2 ? { x: point.x, y: point.y, z: point.z } : null
   }
   const bords: Bord[] = []
+  const places: Point[] = []
   /** Ceux de l'étage, assez serrés pour ne pas manquer une fenêtre d'un mètre : elle se grimpe dans les deux sens, la trouver d'en haut suffit. */
   const serres: Bord[] = []
   for (const i of [...relies].sort((a, b) => a - b)) {
     const poly = tuile.polys(i)
     const sommets = Array.from({ length: poly.vertCount() }, (_, s) => [0, 1, 2].map((axe) => tuile.verts(poly.verts(s) * 3 + axe)))
     const [mx, mz] = [0, 2].map((axe) => sommets.reduce((somme, v) => somme + v[axe]!, 0) / sommets.length)
+    const [xs, zs] = [0, 2].map((axe) => sommets.map((v) => v[axe]!)) as [number[], number[]]
+    for (let x = Math.ceil(Math.min(...xs) / ECART_DES_PLACES) * ECART_DES_PLACES; x <= Math.max(...xs); x += ECART_DES_PLACES)
+      for (let z = Math.ceil(Math.min(...zs) / ECART_DES_PLACES) * ECART_DES_PLACES; z <= Math.max(...zs); z += ECART_DES_PLACES) {
+        const { success, isPointOverPoly, closestPoint: p } = requete.closestPointOnPoly(base + i, { x, y: sommets[0]![1]!, z })
+        // Assez de sol autour pour le plus large, dont le maillage ne connaît que le centre du plus étroit.
+        // Leur sol passe sous les bidons, qui n'arrêtent que le joueur : personne ne naît dedans.
+        const dansUnBidon = Object.values(bidons ?? {}).some((b) => Math.abs(b.centre[1] - p.y) < 1.5 && distanceAuVolume({ x, z }, b) < RAYON_LARGE)
+        if (success && isPointOverPoly && !dansUnBidon && AUTOUR.every(([dx, dz]) => sol({ x: x + dx, y: p.y, z: z + dz }))) places.push({ x: p.x, y: p.y, z: p.z })
+      }
     for (const [s, a] of sommets.entries()) {
       if (poly.neis(s)) continue
       const b = sommets[(s + 1) % sommets.length]!
@@ -335,11 +349,13 @@ function borner(maillage: NavMesh, { depart, entrees = [] }: Decor): { bords: Bo
       if (a[1]! > 1) semer(0.25, serres)
     }
   }
-  return { bords, serres, sol }
+  return { bords, serres, places, sol }
 }
 
 /** Le maillage de navigation d'un décor, et ce qui sert à l'interroger. */
 interface Maillage {
+  /** Voir `Navigation.places` : celles du décor seul. */
+  places: Point[]
   maillage: NavMesh
   requete: NavMeshQuery
   /** Les passages hors du sol, et ceux du décor seul. */
@@ -354,8 +370,10 @@ interface Maillage {
 function mailler(decor: Decor, posees: Record<string, Volume> = {}, duDecor?: Lien[]): Maillage {
   const { paves, surfaces = {}, emplacements = {} } = decor
   const noms = [...Object.keys(surfaces), ...Object.keys(posees)]
+  let places: Point[] = []
   const { maillage, liens } = generer(paves, Object.values(surfaces), Object.values(posees), Object.keys(surfaces).map((nom) => emplacements[nom]), (sans) => {
-    const { bords, serres, sol } = borner(sans, decor)
+    const { bords, serres, sol, places: trouvees } = borner(sans, decor)
+    places = trouvees
     const pieces = Object.values(posees)
     // Un cassable debout ferme les passages qui le traversent, et se grimpe comme une pièce posée.
     const dresses = Object.values(emplacements)
@@ -380,7 +398,7 @@ function mailler(decor: Decor, posees: Record<string, Volume> = {}, duDecor?: Li
   for (const nom of Object.keys(surfaces)) if (!polygones.some((p) => p.surface === nom)) throw new Error(`Maillage de navigation : la surface « ${nom} » ne recouvre aucun polygone`)
   // Les plafonds par défaut du paquet (2 048 nœuds de recherche, 256 polygones par chemin) rendaient « pas de chemin » au-delà
   // de 300 m environ sur un grand décor. Un chemin ne passe qu'une fois par polygone : leur nombre est le plafond exact.
-  return { maillage, requete: new NavMeshQuery(maillage, { maxNodes: Math.max(2048, polygones.length + liens.length) }), liens, polygones }
+  return { places, maillage, requete: new NavMeshQuery(maillage, { maxNodes: Math.max(2048, polygones.length + liens.length) }), liens, polygones }
 }
 
 /** Le point d'une route qui est à cette distance de son départ, ou son bout si elle est plus courte ; jamais en l'air : au bout d'un passage. */
@@ -529,6 +547,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
   }
 
   return {
+    places: partage.places,
     sol(ou, demiBoite, aTravers = false) {
       inscrire()
       const { success, point } = requete.findClosestPoint(ou, { filter: aTravers ? ALLURES.marche.traverse : detour, halfExtents: demiBoite })

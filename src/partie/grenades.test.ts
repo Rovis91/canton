@@ -86,7 +86,7 @@ test('l’explosion tue la goule, blesse le joueur de la moitié, entame le cass
 })
 
 test('au panier : deux grenades par article, et pas un lot qui ne tiendrait pas sur soi', async () => {
-  const vague = { goules: 0, brutes: 0, entrees: [0], cadence: 1 }
+  const vague = { goules: 0, brutes: 0, cadence: 1 }
   const partie = await creerPartie({ decor: XIGUAN, difficulte: { ...B, argentDeDepart: 5000, vagues: [vague, vague] } })
   const acheter = ARTICLES.panier.indexOf('grenades')
   jouer(partie, 1, { acheter })
