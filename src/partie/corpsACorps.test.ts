@@ -94,7 +94,7 @@ test('dans le quartier, rien ne vient tant qu’on ne sonne pas : dix minutes sa
   const { compteARebours, vie, argent, panier } = structuredClone(partie.etat)
   pas({}, enPas(600))
   expect(partie.etat).toMatchObject({ moment: 'intermede', vague: 0, compteARebours, vie, argent, panier, ennemis: [] })
-}, 30_000)
+})
 
 test('après une vague non plus : dix minutes de calme, puis le coup de gong ; sonner ne rapporte rien', async () => {
   const vide = { goules: 0, brutes: 0, entrees: [0], cadence: 1 }
@@ -107,7 +107,7 @@ test('après une vague non plus : dix minutes de calme, puis le coup de gong ; s
   expect(partie.etat).toMatchObject({ ...calme, moment: 'intermede', compteARebours })
   pas({ lacet: Math.PI, frapper: true })
   expect(partie.etat).toMatchObject({ ...calme, vague: 2, moment: 'vague' })
-}, 30_000)
+})
 
 test('le gong ne cache pas l’arrivée du sud : aucune goule n’y naît sous les yeux de celui qui vient de sonner', async () => {
   const sud = XIGUAN.entrees!.findIndex((e) => e.z === 111)
@@ -184,7 +184,7 @@ test('de chacun de ses recoins, le campeur sonne avant une minute et demie, mêm
     robot.liberer()
     if (graine < XIGUAN.robots!.recoins.length - 1) partie.liberer()
   }
-}, 60_000)
+})
 
 test('le gong arrête le joueur qui marche dessus', async () => {
   const [, , z] = XIGUAN.gong!.centre

@@ -60,12 +60,16 @@ const joues = (nom: string) => notes.filter((n) => n.nom === nom)
 
 const { decor, difficultes } = DECORS.xiguan
 
-test('une vraie partie : chaque événement a son bruit, et tout ce qui n’est pas du joueur a une place et un endroit', async () => {
-  const partie = await creerPartie({ decor, difficulte: difficultes.B, graine: 3 })
-  const robot = await creerRobotJoueur('campeur', difficultes.B, 3, decor)
+// Deux parties : dans l'une le robot est touché puis tué, dans l'autre il finit deux vagues.
+test.for([
+  ['le joueur meurt à la première vague', 3, { morts: 1, primes: 0 }],
+  ['le joueur finit deux vagues', 7, { morts: 0, primes: 2 }],
+] as const)('une vraie partie, %s : chaque événement a son bruit, et tout ce qui n’est pas du joueur a une place et un endroit', async ([, graine, { morts, primes }]) => {
+  const partie = await creerPartie({ decor, difficulte: difficultes.B, graine })
+  const robot = await creerRobotJoueur('campeur', difficultes.B, graine, decor)
   const suivi = creerSuivi(moteur, () => 0.5)
   const vus: Partial<Record<Evenement['type'], number>> = {}
-  let signaux = 0
+  let [signaux, mortels] = [0, 0]
   let avant: EtatEnnemi[] = []
   // Deux vagues au plus : assez pour des tirs, des rechargements, des morts et des coups.
   while (partie.etat.pas < 60 * 150 && !partie.etat.finie && partie.etat.vague < 3) {
@@ -73,6 +77,7 @@ test('une vraie partie : chaque événement a son bruit, et tout ce qui n’est 
     partie.avancer(commandes)
     suivi.pas(partie.etat, decor, commandes.lacet)
     for (const { type } of partie.etat.evenements) vus[type] = (vus[type] ?? 0) + 1
+    if (partie.etat.finie) mortels = partie.etat.evenements.filter((e) => e.type === 'coup').length
     signaux += partie.etat.ennemis.filter((e) => e.signal && !avant.find((a) => a.id === e.id)?.signal).length
     avant = partie.etat.ennemis
   }
@@ -83,13 +88,18 @@ test('une vraie partie : chaque événement a son bruit, et tout ce qui n’est 
   expect(notes.filter((n) => n.nom.startsWith('tir-'))).toHaveLength(vus.tir!)
   expect(joues('goule-mort')).toHaveLength(vus.mort!)
   expect(joues('chute-corps')).toHaveLength(vus.mort!)
-  expect(joues('joueur-touche')).toHaveLength(vus.coup ?? 0)
+  // Le coup mortel a son propre bruit.
+  expect(mortels).toBe(morts)
+  expect(joues('joueur-mort')).toHaveLength(morts)
+  if (morts) expect(vus.coup).toBeGreaterThan(mortels)
+  expect(joues('joueur-touche')).toHaveLength((vus.coup ?? 0) - mortels)
   expect(joues('vague-debut')).toHaveLength(vus.vague!)
-  expect(joues('vague-fin')).toHaveLength(vus.prime ?? 0)
+  expect(vus.prime ?? 0).toBe(primes)
+  expect(joues('vague-fin')).toHaveLength(primes)
   expect(joues('panier-monte')).toHaveLength(vus.vague!)
-  // Le bruit qui prévient : un par signal, aucun d'oublié.
-  expect(signaux).toBeGreaterThan(0)
-  expect(joues('goule-attaque')).toHaveLength(signaux)
+  // Le bruit qui prévient : un par signal, aucun d'oublié ; et le cri de celle qui a tué.
+  if (morts) expect(signaux).toBeGreaterThan(0)
+  expect(joues('goule-attaque')).toHaveLength(signaux + morts)
   expect(notes.filter((n) => n.nom.startsWith('recharge-')).length).toBeGreaterThan(0)
   for (const n of notes.filter(({ nom }) => /^(goule|barricade|chute|fond|panier|bidon)/.test(nom))) expect(n, n.nom).toMatchObject({ position: { x: expect.any(Number) }, endroit: { lieu: expect.any(String) } })
   for (const n of notes.filter(({ nom }) => /^(tir|recharge|pas|joueur|vague-fin)/.test(nom))) expect(n.position, n.nom).toBeUndefined()
