@@ -1253,7 +1253,7 @@ def malles(d):
 
 
 def armoire(d):
-    """Une armoire de bois sombre sculpté, meuble de négociant ; une porte arrachée est restée appuyée contre elle."""
+    """Une armoire de bois sombre sculpté, meuble de négociant, montée couchée dans l'avant-poste (objets_poste.py) ; une porte arrachée est restée appuyée contre elle."""
     o = Objet('armoire', d)
     b = Rep(o, mat='bois', teinte='noyer', usure=0.5)
     L, P = 0.60, 0.46
@@ -1501,7 +1501,7 @@ OBJETS = {
     'buffet': buffet, 'seuil-bol': seuil_bol, 'banian': banian, 'puits': puits, 'table-pierre': table_pierre, 'ratelier': ratelier, 'linge': linge,
     'etabli': etabli, 'enclume': enclume, 'forge': forge, 'cuivres': cuivres, 'table-ronde': table_ronde,
     'table-renversee': table_renversee, 'fourneau-brique': fourneau_brique, 'comptoir': comptoir, 'cage-oiseau': cage_oiseau, 'ampoule': ampoule,
-    'tableau-clefs': tableau_clefs, 'malles': malles, 'armoire': armoire, 'paravent': paravent, 'planches-kit': planches_kit, 'colis': colis,
+    'tableau-clefs': tableau_clefs, 'malles': malles, 'paravent': paravent, 'planches-kit': planches_kit, 'colis': colis,
     'racines-mur': racines_mur, 'lierre': lierre, 'mousse-fougeres': mousse_fougeres,
 }
 FICHES = [
@@ -1557,8 +1557,6 @@ FICHES = [
          pourquoi='Presque toutes les clefs manquent : les voyageurs sont partis avec, sans repasser par l’entrée. Celles qui restent sont celles des chambres vides.'),
     dict(nom='Malles de voyageurs', modeles=['malles'], lieu='l’auberge, les chambres, la mezzanine', temps='avant, après', source='supposé',
          pourquoi='Marchands et bateliers ont fui sans leurs bagages. Les pillards ont ouvert les malles sur place, tiré le linge et gardé ce qui se vendait.'),
-    dict(nom='Armoire de bois sculpté', modeles=['armoire'], lieu='l’auberge, la grande chambre', temps='avant, après', source='supposé',
-         pourquoi='Un meuble de négociant, racheté pour la meilleure chambre. Trop large pour l’escalier : les pillards ont arraché une porte et laissé le reste.'),
     dict(nom='Paravent crevé', modeles=['paravent'], lieu='l’auberge haute, les logements hauts', temps='avant', source='supposé',
          pourquoi='Il coupait une chambre en deux quand l’auberge était pleine. L’humidité du canal a mangé le papier ; il ne cache plus personne.'),
     dict(nom='Planches d’une barricade', modeles=['planches-kit'], lieu='les passages à barricader', temps='après', source='supposé',

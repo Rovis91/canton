@@ -104,6 +104,38 @@ def mur(nom, L, H, d, style, baie='', dedans='enduit'):
     return o
 
 
+def fenetre_ouverte(d):
+    """Deux mètres d'étage, la fenêtre grande ouverte : l'échafaudeur entre par là. Le vide a les cotes de `FENETRE` (src/partie/xiguan.ts) ; rien n'y
+    mord de plus de 5 cm. Un battant est rabattu dehors, l'autre arraché ; l'appui est rayé par ce qui l'enjambe."""
+    nom, L, y0, y1 = 'fenetre-ouverte-enduit', 2.0, 0.9, 2.5
+    o = Objet(nom, d, 0.6)
+    b = Rep(o, mat='brique', teinte='brut', usure=0.6, mousse=0.5).place(0, 0, E2)
+    dos = dict(mat='enduit', teinte='ivoire', usure=0.65)
+    for bas, haut in ((0, y0 - 0.05), (y1, 3.4)):            # le mur s'arrête dans l'épaisseur de l'appui : au ras, les deux dessus se mêleraient
+        b.place(0, bas, 0).mur(L, haut - bas, MUR, lambda u, y: 1, u0=-L / 2, cy=(haut - bas) / 9, dos=dos)
+        b.avec(mat='enduit', teinte='peinture', usure=0.55).place(0, bas, 0.03).mur(L, haut - bas, 0.03, lambda u, y: 2 if y > 0.2 and onde(u * 0.9 + 7 + bas, y * 1.6 + 3, 9) > 1.12 - 0.44 * d else 1, u0=-L / 2, cu=0.25,
+                                                                                    cy=(haut - bas) / 4, gigue=0.0, tranche=('enduit', 'ciment'), dos=dict(mat='brique', teinte='brut'))
+    granit = b.avec(mat='dalle', teinte='brut', mousse=0.6)
+    granit.bloc(-L / 2 - 0.08, L / 2 + 0.08, y0 - 0.09, y0, -MUR - 0.05, 0.10, 0.012, 'fgdhbr')
+    raye = b.avec(mat='dalle', teinte='sciage', usure=0.0, mousse=0.0, ton=0.95)      # quatre doigts, plusieurs fois, jusqu'au nez de la pierre
+    for k in range(5):
+        u, a = -0.62 + 0.31 * k + 0.12 * (bruit(nom, 'ru', k) - 0.5), 16 * (bruit(nom, 'ra', k) - 0.5)
+        for j in range(4):
+            raye.place(u + 0.035 * j, y0, -0.02, ry=a).boite(-0.006, 0.006, -0.004, 0.007, -0.20 - 0.05 * bruit(nom, k, j), 0.115, 'fh')
+    bois = b.avec(mat='bois', teinte='laque', usure=0.75, mousse=0.1)
+    for s in (-1, 1):                                        # le dormant, et la tranche du mur derrière lui
+        b.avec(mat='enduit', teinte='ivoire', usure=0.7).place(s * L / 2, y0, -E2, ry=-90 * s).boite(-E2, E2, 0, y1 - y0, -0.03, 0.006, 'fgd')
+        bois.boite(s * L / 2 - 0.045, s * L / 2 + 0.045, y0, y1, -0.20, -0.12, 'frgd', long='y')
+    bois.boite(-L / 2, L / 2, y1 - 0.045, y1, -0.20, -0.12, 'frhb')
+    bois.boite(-L / 2, -0.35, y0, y0 + 0.03, -0.20, -0.12, 'frhd')      # la traverse basse a cédé sous le poids
+    bois.place(-0.35, y0 + 0.02, -0.16, ry=24, rz=-7).boite(0, 0.42, -0.015, 0.015, -0.03, 0.03, 'frhbd')
+    manchou(b.place(-L / 2 - 0.02, y0 + 0.02, 0.09, ry=176), 0.62, y1 - y0 - 0.06, (nom, 'g'), d)      # rabattu contre la façade
+    fer = b.avec(mat='rouille', usure=0.5)
+    for y in (y0 + 0.35, y1 - 0.4):                          # de l'autre, il ne reste que les gonds
+        fer.place(L / 2 - 0.05, y, -0.12, rz=9).boite(-0.06, 0.02, 0, 0.09, 0, 0.018, 'frgdhb')
+    return o
+
+
 def corniche(d):
     """L'épaisseur d'un plancher vue du dehors, 4 m × 0,33 : deux moulures, la goutte d'eau noire dessous."""
     o = Objet('corniche', d, 0.6)
@@ -408,7 +440,7 @@ def plancher(d, nom='plancher'):
     b.avec(teinte='pourri', ton=0.42).rect((-2, 0.16, -2), (2, 0.16, -2), (-2, 0.16, 2), pas=2)
     for k in range(6):
         u = -1.66 + 0.667 * k
-        b.tube([(u, 0.085, -1.98), (u, 0.085, 1.98)], 0.082, 6, bouts=True)
+        b.tube([(u, 0.085, -1.995), (u, 0.085, 1.995)], 0.082, 6, bouts=True)
     return o
 
 
@@ -592,6 +624,8 @@ for s in STYLES:
 for l in (4, 2, 1):
     OBJETS[f'mur-halle-{l}'] = lambda d, l=l: mur(f'mur-halle-{l}', l, HAUT, d, 'enduit', dedans='faience')
 OBJETS['mur-halle-jour'] = lambda d: mur('mur-halle-jour', 4, HAUT, d, 'enduit', 'jour', 'faience')
+OBJETS['fenetre-ouverte-enduit'] = fenetre_ouverte
+
 OBJETS.update({
     'corniche': corniche, 'fronton-halle': fronton_halle, 'linteau-a': lambda d: linteau('linteau-a', d, 1), 'linteau-b': lambda d: linteau('linteau-b', d, 2), 'jambage': jambage, 'bout-brique': lambda d: bout('bout-brique', d, 'brique', 'brut'), 'bout-enduit': lambda d: bout('bout-enduit', d, 'enduit', 'peinture'),
     'bout-brique-haut': lambda d: bout('bout-brique-haut', d, 'brique', 'brut', False), 'bout-enduit-haut': lambda d: bout('bout-enduit-haut', d, 'enduit', 'peinture', False),
@@ -702,6 +736,7 @@ FICHES = [
     fiche('Murs enduits', _m('mur-enduit'), "le marché couvert, l'auberge, les logements, le restaurant", 'avant, après', 'vu', "Une croûte de chaux sur la brique, une teinte par maison. Quarante ans de pluie l'ont fait tomber par plaques ; les volets sont restés clos."),
     fiche('Murs de la halle', _m('mur-halle') + ['fronton-halle'], 'la halle aux poissons', 'avant, après', 'supposé', "Dedans, de la faïence à hauteur de taille, pour laver à grande eau. Le cadre du fronton portait le nom de la halle : il attend un mot relu."),
     fiche('Étages', _m('etage-enduit') + _m('etage-brique') + ['corniche'], "le marché couvert, l'auberge, les logements", 'avant, pendant', 'décrit', "Des fenêtres à petits verres de couleur, comme dans les maisons aisées du quartier. Le souffle en a cassé plus de la moitié."),
+    fiche('Fenêtres ouvertes', ['fenetre-ouverte-enduit'], "le marché couvert, l'auberge, les logements", 'après', 'supposé', "Un guetteur avait démonté les battants pour voir venir la rue. Il n'a pas pensé à ceux qui montent aux murs : l'appui est rayé."),
     fiche('Grandes baies', ['linteau-a', 'linteau-b', 'jambage', 'bout-brique', 'bout-enduit', 'bout-brique-haut', 'bout-enduit-haut'], 'toutes les entrées', 'avant, après', 'supposé', "Un encadrement de granit et une imposte de bois. Les planches de fermeture ont brûlé dans les fourneaux le premier hiver."),
     fiche('Escalier du marché', ['escalier-A', 'pile-a1', 'pile-a2'], 'le marché couvert', 'avant', 'supposé', "Une volée de béton et de granit, sur des piles de brique. Les marches sont creusées au milieu ; dessous, un vendeur avait sa natte."),
     fiche('Escaliers des maisons', ['escalier-C', 'escalier-B', 'escalier-D', 'palier-B', 'pile-c', 'chevetre-bois', 'chevetre-beton'], "les logements, la terrasse, l'entrepôt", 'avant, pendant', 'supposé', "Bois chez les familles, granit pour la terrasse, béton et tube de fer à l'entrepôt. Une lisse a cédé, un sonneur l'a refaite au bambou."),

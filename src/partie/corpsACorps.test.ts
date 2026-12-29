@@ -17,6 +17,8 @@ const pas = (commandes: Partial<Commandes> = {}, fois = 1) => {
   }
   return evenements
 }
+/** Le gong du quartier est sur l'estrade de la place : à un pas devant lui. */
+const devantLeGong = { x: XIGUAN.gong!.centre[0], z: XIGUAN.gong!.centre[2] - 1.4, pieds: XIGUAN.gong!.centre[1] - XIGUAN.gong!.taille[1] / 2 }
 /** Un sol nu, un mur au nord à 3 m, un gong à l'est. */
 const SALLE: Decor = {
   nom: 'essai',
@@ -74,8 +76,7 @@ test('tuer au corps à corps paie comme une balle et se dit dans l’événement
 })
 
 test('dans le quartier, un coup sur le gong appelle la vague ; à côté, rien, et pendant la vague il ne fait que sonner', async () => {
-  const [x, , z] = XIGUAN.gong!.centre
-  partie = await creerPartie({ decor: XIGUAN, depart: { x, z: z - 1.4 } })
+  partie = await creerPartie({ decor: XIGUAN, depart: devantLeGong })
   pas({}, 5)
   // Dos au gong.
   expect(pas({ frapper: true }).map((e) => e.type)).toEqual(['corpsACorps'])
@@ -93,12 +94,11 @@ test('dans le quartier, rien ne vient tant qu’on ne sonne pas : dix minutes sa
   const { compteARebours, vie, argent, panier } = structuredClone(partie.etat)
   pas({}, enPas(600))
   expect(partie.etat).toMatchObject({ moment: 'intermede', vague: 0, compteARebours, vie, argent, panier, ennemis: [] })
-}, 30_000)
+})
 
 test('après une vague non plus : dix minutes de calme, puis le coup de gong ; sonner ne rapporte rien', async () => {
-  const [x, , z] = XIGUAN.gong!.centre
   const vide = { goules: 0, brutes: 0, entrees: [0], cadence: 1 }
-  partie = await creerPartie({ decor: XIGUAN, depart: { x, z: z - 1.4 }, difficulte: { ...DIFFICULTES.B, vagues: [vide, { ...vide, goules: 1 }] } })
+  partie = await creerPartie({ decor: XIGUAN, depart: devantLeGong, difficulte: { ...DIFFICULTES.B, vagues: [vide, { ...vide, goules: 1 }] } })
   const { compteARebours, argent } = partie.etat
   pas({ lacet: Math.PI, frapper: true })
   pas({}, enPas(600))
@@ -107,13 +107,12 @@ test('après une vague non plus : dix minutes de calme, puis le coup de gong ; s
   expect(partie.etat).toMatchObject({ ...calme, moment: 'intermede', compteARebours })
   pas({ lacet: Math.PI, frapper: true })
   expect(partie.etat).toMatchObject({ ...calme, vague: 2, moment: 'vague' })
-}, 30_000)
+})
 
 test('le gong ne cache pas l’arrivée du sud : aucune goule n’y naît sous les yeux de celui qui vient de sonner', async () => {
-  const [x, , z] = XIGUAN.gong!.centre
   const sud = XIGUAN.entrees!.findIndex((e) => e.z === 111)
   for (const [lacet, attendu] of [[Math.PI, false], [0, true]] as const) {
-    partie = await creerPartie({ decor: XIGUAN, depart: { x, z: z - 1.4 }, difficulte: { ...DIFFICULTES.B, vagues: [{ goules: 4, brutes: 0, entrees: [sud, 0], cadence: 0.5 }] } })
+    partie = await creerPartie({ decor: XIGUAN, depart: devantLeGong, difficulte: { ...DIFFICULTES.B, vagues: [{ goules: 4, brutes: 0, entrees: [sud, 0], cadence: 0.5 }] } })
     pas({ lacet: Math.PI, frapper: true })
     const nees = new Map<number, number>()
     for (let n = 0; n < enPas(4); n++) {
@@ -185,11 +184,11 @@ test('de chacun de ses recoins, le campeur sonne avant une minute et demie, mêm
     robot.liberer()
     if (graine < XIGUAN.robots!.recoins.length - 1) partie.liberer()
   }
-}, 60_000)
+})
 
 test('le gong arrête le joueur qui marche dessus', async () => {
-  const [x, , z] = XIGUAN.gong!.centre
-  partie = await creerPartie({ decor: XIGUAN, depart: { x, z: z + 2 }, ennemis: [] })
+  const [, , z] = XIGUAN.gong!.centre
+  partie = await creerPartie({ decor: XIGUAN, depart: { ...devantLeGong, z: z + 2 }, ennemis: [] })
   pas({ avant: 1 }, 60)
   expect(partie.etat.joueur.z).toBeGreaterThan(z + XIGUAN.gong!.taille[2] / 2)
 })

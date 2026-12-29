@@ -51,13 +51,13 @@
 
 ### Pendant
 
-Deux ans de guerre au loin : rationnement, émeutes, un poste de l'armée sur le quai pour tenir la population. Un matin de marché, les bombes sur le port, en aval. Le souffle arrive le long du canal ; la fuite se bloque au poste ; puis la crue, qui laisse une vase grise, irradiée.
+La guerre, les bombes, la crue : `HISTOIRE.md`, « Les trois temps ». La vase est grise, irradiée.
 
 Ce que ce temps laisse comme objets : sacs de sable, fil barbelé, caisses de l'armée, un camion, des affiches et une bannière, des tickets, des valises et des ballots, des vitres tombées, des tuiles soufflées, tout ce qui flottait déposé par la crue contre les murs.
 
 ### Après
 
-Tout ce qui s'ouvre est pillé dans les premières semaines. L'armée part. Des gens changent ; les leurs leur nouent un chiffon orange, puis les laissent aller. On condamne la pompe et on passe en face. Ensuite, quarante ans : le bois tendre pourrit, le fer rouille, les tuiles glissent, les banians prennent les murs. Et de loin en loin un sonneur descend par le câble.
+Le pillage, les goules, le départ : `HISTOIRE.md`, « Les trois temps ». Ensuite, quarante ans : le bois tendre pourrit, le fer rouille, les tuiles glissent, les banians prennent les murs.
 
 ## 2. Lieu par lieu
 
@@ -137,14 +137,17 @@ Colonnes : `quoi (et sa forme) · où · de quel temps · pourquoi là`, puis la
 
 | Quoi | Où | Temps | Pourquoi là | Src |
 |---|---|---|---|---|
-| Dalles de granit en long, 3, 5 ou 11 de large | les rues, le quai | avant (ancien) ; fendues pendant | le pavage du quartier ; fendues là où le souffle a jeté un mur | A3 |
+| Dalles de granit en long, 3, 5 ou 11 de large | les rues, le quai | avant (ancien) ; fendues pendant | le pavage du quartier ; fendues sous un mur tombé | A3 |
 | Puits commun à margelle de granit | cour au banian | avant (ancien) | l'eau de la cour : peu de robinets | A9 |
 | Point d'eau de la place : « la pompe » de `HISTOIRE.md` | place du marché | avant (république) ; condamné après | l'eau du marché ; porte le bol barré. Forme : une borne-fontaine de fonte | A9, B2 |
 | Seaux de bois cerclés et palanche de porteur d'eau | cour au banian, près du puits | avant | on payait un porteur pour monter l'eau aux étages | A9 |
 | Poteau de bois, isolateurs de porcelaine, fils | devant les boutiques de la rue du canal | avant (république) ; penché pendant | le courant des boutiques | ° |
-| Haut-parleur à pavillon de tôle, sur un poteau ou au mur | place du marché ; les autres : `HISTOIRE.md`, « Les objets de l'atome » | avant (1949-59) | la voix de l'État, par fil : discours, consignes, musique d'attente ; c'est par lui qu'est venue l'alerte, trop tard | A11 |
-| Bancs de pierre : une dalle sur deux blocs | place du marché, devant le haut-parleur | avant | on s'y asseyait pour écouter ; trop lourds pour la crue | prop. |
-| Clefs de fer, une planche à clous | place du marché, sous le tableau des avis | après | les habitants les ont laissées en partant en face | prop. |
+| Haut-parleur à pavillon de tôle, sur un poteau ou au mur | place du marché ; les autres : `HISTOIRE.md`, « Les objets de l'atome » | avant (1949-59) | la voix de l'État, par fil : discours, consignes, musique d'attente | A11 |
+| Bancs de pierre : une dalle sur deux blocs | place du marché, devant le haut-parleur | avant | pour écouter ; trop lourds pour la crue | prop. |
+| Clefs de fer, une planche à clous | place du marché, sous le tableau des avis | après | `HISTOIRE.md`, « Les clefs » | prop. |
+| Estrade de granit, mur aux impacts, pieux sciés, galets | place | avant ; pendant ; après | `HISTOIRE.md`, « Les condamnés » | prop. |
+| Lits repliés, tente, râtelier, bobine | auberge, étage | après | `HISTOIRE.md`, « Auberge » | prop. |
+| Égout boulonné, porte barrée | quai, rue, cour, place | pendant | `HISTOIRE.md`, « Accès scellés » | prop. |
 | Tableau noir des avis, sur un mur | place du marché, mur du marché couvert | avant (1949-59) | les consignes du quartier, dont celles d'alerte | ° |
 | Enseignes de bois encadrées, verticales | sous les arcades, rue du canal | avant (république) | une par boutique ; délavées, certaines tombées | A5, B13 |
 | Auvent de toile sur perches de bambou | place du marché | avant | l'ombre des étals de plein air ; pourri | ° |
@@ -156,7 +159,7 @@ Colonnes : `quoi (et sa forme) · où · de quel temps · pourquoi là`, puis la
 | Bûches rangées par essence, billot et hachoir | seuil des logements ; une boutique de la place | avant | on cuisinait au bois, fendu sur la dalle du seuil | B1 |
 | Sacs de sable en jute | quai, au poste | pendant | le poste de l'armée ; crevés, le sable en tas | prop. |
 | Fil barbelé sur piquets de bois | quai, côté ville | pendant | fermer le quai à la foule | prop. |
-| Caisse scellée de l'armée : kaki à couvercle rouge (ce qui tire) ou blanche à couvercle vert (soins) ; fanion assorti | logements, auberge, toit de l'entrepôt | pendant ; montée après | réserves au sec ; minées, jamais pillées | prop. |
+| Caisse scellée de l'armée : kaki à couvercle rouge (ce qui tire) ou blanche à couvercle vert (soins), fanion assorti ; ouverte, kaki | logements, auberge, toit de l'entrepôt | pendant ; montée après | réserves au sec ; minées, jamais pillées | prop. |
 | Jarre d'eau à boire et son bol d'émail à chaîne, marmite de cantine en fonte, balance de bois à fléau, abat-jour de tôle émaillée, traits de crue gravés dans le granit, chaise haute de bambou | marché couvert | avant, pendant ; jarre brisée après | `HISTOIRE.md`, « Les scènes du marché couvert » | ° |
 | Affiche de la sentinelle, bannière des récoltes | arcade de la cour ; marché couvert | pendant | `HISTOIRE.md` et le plan ; dessins inventés, sans slogan réel | prop. |
 | Gravats de brique grise, d'enduit et de poutres | sous chaque façade ouverte | pendant | le mur qui manque au-dessus | A2 |
@@ -290,7 +293,7 @@ Dans le jeu, toute arme arrive par le panier (§ 5). La colonne « où » dit o�
 | Carabine semi-automatique à magasin fixe, baïonnette-lame repliable (l'autre « Type 56 ») | soldats du poste | pendant | le fusil du soldat ordinaire à partir de 1956 | D2 |
 | Vieux fusils à verrou, de plusieurs modèles | milice du quartier, cour au banian | avant | les restes de l'armée passaient à la milice | D4 |
 | Pistolet-mitrailleur à crosse de bois (forme du Type 50) | armée, milice | avant (1949-59) | piste pour le pistolet-mitrailleur en option au cahier | D4 |
-| **Sulfateuse** : fusil-mitrailleur à plateau rond dessus (idée du DP, dessin propre) | poste de l'armée, quai | pendant | l'arme lourde du poste, laissée car trop lourde | D4 |
+| **Sulfateuse** : fusil-mitrailleur à plateau rond dessus (idée du DP, dessin propre) | poste de l'armée, quai | pendant | laissée car trop lourde | D4 |
 | Fusil artisanal à poudre noire, un coup | un batelier, un habitant | avant (ancien) | plus nombreux que les vrais fusils dans une milice de district en 1953 | D3 |
 | **Grenade à manche de bois** (forme du « modèle 51 ») : tête cylindrique de métal, manche de bois creux, capuchon au bout, cordon à tirer dessous ; environ 25 cm ; retard d'environ 3 s | caisses de l'armée, entrepôt | pendant | fabriquée en masse pendant la guerre de Corée, quatre par soldat ; **juste** (réserves sous le tableau) | D7 |
 
@@ -329,8 +332,9 @@ Rien n'a été fabriqué dans le quartier depuis les bombes. Voici qui y a touch
 | Poulie et harnais | sur le câble | tu es arrivé par là | poulie de bois cerclée de fer, sangle de toile (prop.) |
 | Panier | au pied de la grue | commande, paiement, livraison | grand panier rond de bambou, comme ceux des porteurs, marqué d'orange (prop.) |
 | Papier de la commande | dans le panier | le porteur : « tu écris sur un petit papier » | un dos de page de vieux livre de comptes, un bout de charbon (prop.) |
-| Gong et sa mailloche | place du marché | il appelle la vague ; pourquoi là : `HISTOIRE.md`, « Intermède, gong » ; la mailloche sert aussi au corps à corps (porteur, 2026-12-26) | un gong de veilleur de nuit, bronze terni ; mailloche de bois à tête entourée de toile (prop.) |
-| Planche aux mailloches | clouée à un piquet, à côté du gong | des sonneurs d'avant y ont raccroché la leur | vieille planche, sept clous, quatre mailloches usées (prop.) |
+| Gong et sa mailloche | estrade de la place | `HISTOIRE.md`, « Intermède, gong » ; la mailloche sert au corps à corps (porteur, 2026-12-26) | bronze terni, 1,4 m, portique laqué ; mailloche de bois à tête de toile (prop.) |
+| Lots de bois, ferraille, poudre ; établi | tout le quartier ; restaurant | `HISTOIRE.md`, « Matériaux, atelier » | pris aux ruines, chiffon orange (prop.) |
+| Planche aux mailloches | au pied du gong | des sonneurs d'avant y ont raccroché la leur | vieille planche, sept clous, quatre mailloches usées (prop.) |
 | Pots d'antirouille, bâton, corde, lambeaux | mur de l'entrepôt, à droite de la grande porte, vue du quai | `HISTOIRE.md`, « Les scènes du quai de la grue » | pots bruns du magasin, peinture séchée, brunie ; toile raidie, orange (prop.) |
 | Planches d'un kit de barricade | là où le joueur la pose | des planches neuves, donc venues d'en face | planches sciées à la main, espacées, chevilles ou clous forgés (prop.) |
 | Kit de mur | où le joueur le pose | il arrête les corps, les balles et les rayons | deux panneaux de grosses planches chevillées, l'entre-deux rempli de terre et de gravats pris sur place (prop.) |

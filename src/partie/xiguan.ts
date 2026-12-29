@@ -245,9 +245,24 @@ const TROUS: Record<string, { au: number; large: number; haut: number }> = {
   wall_37: { au: 29, ...MUR_TOMBE },
   wall_66: { au: 60, ...MUR_TOMBE },
 }
-/** Un mur percé : `<mur>` avant le trou, `<mur>_1` après, et `<mur>_trou`, le linteau au-dessus, d'après lequel le décor dessine le trou. */
+/**
+ * Les fenêtres d'étage ouvertes sur la rue (#105), là où le joueur aime se retrancher : l'échafaudeur y grimpe, la goule n'y saute pas, faute
+ * de hauteur. Où est leur milieu, le long du mur ; toutes ont ces cotes, celles des fenêtres à verres de l'étage.
+ */
+const FENETRE = { large: 2, appui: 0.9, haut: 2.5 }
+const FENETRES: Record<string, number> = {
+  wall_259: 47.2,
+  wall_247: 46.3,
+  wall_234: 71.5,
+  wall_236_1: 62.3,
+}
+/**
+ * Un mur percé : `<mur>` avant le trou, `<mur>_1` après, et `<mur>_trou`, le linteau au-dessus, d'après lequel le décor dessine le trou.
+ * Une fenêtre : `<mur>` avant, `<mur>_2` après, `<mur>_allege` dessous et `<mur>_fenetre` au-dessus.
+ */
 function percer(mur: Bloc): Bloc[] {
-  const trou = TROUS[mur.id]
+  const fenetre = FENETRES[mur.id]
+  const trou = fenetre ? { au: fenetre, large: FENETRE.large, haut: FENETRE.haut } : TROUS[mur.id]
   if (!trou) return [mur]
   const long = mur.size[0]! > mur.size[2]! ? 0 : 2
   const [de, a] = [trou.au - trou.large / 2, trou.au + trou.large / 2]
@@ -259,7 +274,13 @@ function percer(mur: Bloc): Bloc[] {
     size[1]! -= bas
     return { ...mur, id, min, size }
   }
-  return [morceau(mur.id, mur.min[long]!, de), morceau(`${mur.id}_1`, a, mur.min[long]! + mur.size[long]!), morceau(`${mur.id}_trou`, de, a, trou.haut)]
+  const [debut, fin] = [mur.min[long]!, mur.min[long]! + mur.size[long]!]
+  if (fenetre) {
+    const allege = morceau(`${mur.id}_allege`, de, a)
+    allege.size[1] = FENETRE.appui
+    return [morceau(mur.id, debut, de), morceau(`${mur.id}_2`, a, fin), allege, morceau(`${mur.id}_fenetre`, de, a, trou.haut)]
+  }
+  return [morceau(mur.id, debut, de), morceau(`${mur.id}_1`, a, fin), morceau(`${mur.id}_trou`, de, a, trou.haut)]
 }
 
 /**
@@ -299,6 +320,9 @@ const REFAITS: Record<string, Bloc[]> = {
   // Les deux étals carrelés du marché n'arrêtent que ce qu'on en voit (« leur hitbox est 2 fois plus grande », porteur, 2026-12-28).
   stall_89: [etalCarrele('stall_89', 72, 49.5)],
   stall_92: [etalCarrele('stall_92', 48, 75.5)],
+  // Entre le gong et le mur aux impacts, la place est nue : deux tas de caisses reculent vers les bords (#85).
+  crate_85: [piece('crate_85', 'crate', [56.2, 0, 105.6], [4, 1.7, 3])],
+  crate_86: [piece('crate_86', 'crate', [71, 0, 105.6], [4, 1.7, 3])],
 }
 /** … et les blocs qu'elles ajoutent. */
 const AJOUTS: Bloc[] = [
@@ -445,7 +469,7 @@ const tas = ([x, z]: [number, number], marge: number, bas: number, haut: number)
 const CAISSES = Object.fromEntries(
   Object.entries({
     logements: [[28.2, 58.37, Math.PI], [14.9, 58.37, Math.PI]],
-    auberge: [[100.48, 45.63, 0], [92, 64.37, Math.PI]],
+    auberge: [[105.6, 45.63, 0], [107.5, 45.63, 0]],
     toit: [[44.63, 21.5, Math.PI / 2], [75.37, 24.2, -Math.PI / 2]],
   }).flatMap(([poste, places]) => places.map(([x, z, lacet], i) => [`caisse_${poste}_${i + 1}`, { poste, volume: { centre: [x!, ETAGE + 0.3, z!] as [number, number, number], taille: [1.1, 0.6, 0.6] as [number, number, number], lacet: lacet! } }])),
 )
@@ -506,10 +530,28 @@ const bati = decorDuPlan(retoucher(PLAN))
 const panier = pave('borne', [63.1, 0, 6.2], [1, 0.8, 1])
 const cable = pave('pilier', [63.56, 0.8, 6.66], [0.08, 12.2, 0.08])
 /**
- * Le gong (#84), sur son portique : sur la place, à la sortie sud du marché, à côté du passage, le disque face au nord, d'où l'on vient.
+ * L'estrade de la place (#85) : son milieu, son côté, sa hauteur, et ses marches devant et derrière, sur lesquelles une rampe est posée, comme
+ * aux escaliers. Du type « caisse » : rien ne se pose dessus (pose.ts). Dessinée par outils/blender/decor/objets_place.py, aux mêmes cotes.
+ */
+const ESTRADE = { x: 65, z: 96, cote: 5, haut: 0.72, marches: { nombre: 4, giron: 0.34, large: 4 } }
+const estrade = (() => {
+  const { x, z, cote, haut, marches: { nombre, giron, large } } = ESTRADE
+  const long = nombre * giron
+  const angle = Math.atan2(haut, long)
+  const epais = 0.2
+  const volee = (sens: 1 | -1): Pave => ({
+    type: 'rampe',
+    centre: [x, haut / 2 - (epais / 2) * Math.cos(angle), z + sens * (cote / 2 + long / 2 - (epais / 2) * Math.sin(angle))],
+    taille: [large, epais, Math.hypot(haut, long)],
+    penteNord: sens * angle,
+  })
+  return [...decoupe(pave('caisse', [x - cote / 2, 0, z - cote / 2], [cote, haut, cote])), volee(1), volee(-1)]
+})()
+/**
+ * Le gong (#84), sur son portique, au milieu de l'estrade, le disque face au nord : on le voit dès la sortie du marché.
  * Ajouré : on voit à travers le portique, donc aucune goule ne naît derrière lui sous les yeux du joueur. Les balles passent aussi.
  */
-const gong = { ...pave('borne', [54.2, 0, 85.75], [1.6, 2.2, 0.5]), ajoure: true as const, lacet: Math.PI }
+const gong = { ...pave('borne', [ESTRADE.x - 1.1, ESTRADE.haut, 96.05], [2.2, 3.5, 0.7]), ajoure: true as const, lacet: Math.PI }
 
 /**
  * Le quartier où le jeu se joue (spec E4, « Ce que le plan ne fixe pas », accord du porteur du 2026-12-25) : le plan retouché,
@@ -518,15 +560,15 @@ const gong = { ...pave('borne', [54.2, 0, 85.75], [1.6, 2.2, 0.5]), ajoure: true
 export const XIGUAN: Decor = {
   nom: 'Xiguan',
   ...bati,
-  paves: [...bati.paves, panier, gong],
-  dessin: [...bati.dessin!, panier, cable],
+  paves: [...bati.paves, ...estrade, panier, gong],
+  dessin: [...bati.dessin!, ...estrade, panier, cable],
   // Au pied de la grue : la partie et chaque relance y démarrent (porteur, 2026-12-25, cahier § 4).
   depart: { x: 61, z: 8.5 },
   // Du pylône de l'autre rive au mur nord de l'entrepôt, à l'est de la grue, que le câble ne touche plus (porteur, 2026-12-26).
   gong,
   tyrolienne: { de: [64, 14.6, -72], a: [67, 3.75, 18.75], fleche: 2, arrivee: { x: 67, z: 17.7 } },
   // Dans l'ordre : quai ouest, quai est, fond de la cour, sud de la place, rue de l'auberge, ruelle de la halle aux poissons, logements hauts ;
-  // puis (porteur, 2026-12-27 : « plus de zones d'apparitons ») ateliers, restaurant, sud-est de la place, rue de l'est, chambres de l'auberge.
+  // puis (porteur, 2026-12-27 : « plus de zones d'apparitons ») ateliers, restaurant, sud-est de la place, rue de l'est, terrasse de l'auberge.
   entrees: [
     { x: 7, z: 10, pieds: 0 },
     { x: 113, z: 10, pieds: 0 },
@@ -539,7 +581,7 @@ export const XIGUAN: Decor = {
     { x: 13, z: 105, pieds: 0 },
     { x: 87, z: 110, pieds: 0 },
     { x: 104, z: 80, pieds: 0 },
-    { x: 105, z: 60, pieds: ETAGE },
+    { x: 99.6, z: 71.5, pieds: ETAGE },
   ],
   // La surface marquée déborde du passage de la demi-épaisseur d'une barricade et du rayon du plus large des ennemis.
   surfaces: {

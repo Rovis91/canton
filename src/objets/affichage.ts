@@ -2,6 +2,7 @@
 // three 0.188, https://threejs.org/docs/pages/OrbitControls.html
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { MATERIAUX } from '../partie/decor.ts'
 import { XIGUAN } from '../partie/xiguan.ts'
 import { DUREES, type Geste } from './armes.ts'
 import type { Trio } from './donnees.ts'
@@ -32,6 +33,9 @@ const ETAT: EtatDesObjets = {
   caisses: (['munitions', 'soins', 'munitions'] as const).map((contenu, i) => ({ nom: `caisse-${i}`, volume: { centre: [55.6 + 1.6 * i, 0.3, 9] as Trio, taille: [1.1, 0.6, 0.6] as Trio }, ouverte: i === 2, contenu })),
   barbeles: [1, 0.4, 0].map((reste, i) => ({ nom: `barbele-${i}`, x: 66 + 3.6 * i, z: 13, pieds: 0, lacet: 0, reste })),
   mines: [{ nom: 'mine', x: 60.4, z: 9, pieds: 0, armee: 0, saute: null }],
+  // Un lot sur chacune des places où la partie peut en poser, et les trois sortes côte à côte sur le quai ; de chaque sorte d'accès, un fermé et un ouvert.
+  materiaux: [...[42.5, 43.8, 45.1].map((x) => [`montre-${x}`, { x, z: 4.5, pieds: 0 }] as const), ...Object.entries(XIGUAN.materiaux!)].map(([nom, { x, z, pieds }], i) => ({ nom, sorte: MATERIAUX[i % 3]!, x, z, pieds })),
+  scelles: Object.entries(XIGUAN.scelles!).map(([nom, { sorte, volume }], i) => ({ nom, sorte, volume, ouvert: i % 2 === 1, force: 0 })),
   panier: { enRoute: [], arrivee: ['kit'], balles: false },
 }
 const v = (p: readonly number[]) => new THREE.Vector3(...(p as Trio))

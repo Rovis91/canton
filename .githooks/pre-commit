@@ -15,7 +15,7 @@ npm run typecheck || exit 1
 # Une branche qui reprend `main` avec un conflit : les essais attendent son arrivée sur `main`.
 ! git rev-parse -q --verify MERGE_HEAD >/dev/null || exit 0
 
-# Hors de `main`, le décor attend le calcul de la fin de tournée : outils/objets.test.ts ne réclame pas encore la liste du visible.
+# Hors de `main`, le décor attend le calcul de la fin de tournée : outils/objets.test.ts ne réclame pas encore la liste du visible, ni les objets neufs du quartier.
 export VUES_EN_ATTENTE=1
 
 # Une mécanique, la carte ou les outils communs touchent tout le jeu.

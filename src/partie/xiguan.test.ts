@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { GRILLE, endroit, type Pave } from './decor.ts'
 import { RAYON_LARGE, creerNavigation } from './navigation.ts'
+import { chercherLiens } from './liens.ts'
 import { creerPhysique } from './physique.ts'
 import { COMMANDES_NEUTRES, PAS, creerPartie } from './partie.ts'
 import { DECORS } from './decors.ts'
@@ -450,3 +451,54 @@ test('une balle passe entre les barreaux d’une rambarde, en pente ou droite ; 
   }
   physique.liberer()
 })
+
+/** Joue `secondes` avec cet ennemi, le joueur immobile ; rend la partie. */
+const attaque = async (ennemi: { type: 'goule' | 'brute' | 'boss'; x: number; z: number; pieds?: number }, depart: { x: number; z: number; pieds?: number }, secondes: number, commandes = {}) => {
+  const partie = await creerPartie({ decor: XIGUAN, depart, ennemis: [ennemi], hasard: () => 0 })
+  const vie = partie.etat.vie
+  let touche = false
+  for (let n = 0; n < secondes / PAS && !touche; n++) {
+    partie.avancer({ ...COMMANDES_NEUTRES, ...commandes })
+    touche = partie.etat.vie < vie
+  }
+  partie.liberer()
+  return touche
+}
+
+test('l’estrade de la place n’est pas un refuge : par ses deux côtés, la goule, la brute et le boss montent frapper le joueur ; elle est de la sorte où rien ne se pose', async () => {
+  const { centre: [x, y, z], taille } = XIGUAN.gong!
+  const pieds = y - taille[1] / 2
+  for (const type of ['goule', 'brute', 'boss'] as const)
+    for (const cote of [-1, 1]) expect(await attaque({ type, x, z: z + 6.5 * cote }, { x, z: z + 1.6 * cote, pieds }, 12), `${type}, côté ${cote}`).toBe(true)
+  expect(XIGUAN.paves.filter((p) => p.type === 'caisse' && dans(p, x, pieds - 0.1, z - 1.5))).not.toEqual([])
+}, 60_000)
+
+test('l’estrade se monte en marchant, par devant et par derrière', async () => {
+  const { centre: [x, y, z], taille } = XIGUAN.gong!
+  for (const [cote, lacet] of [[-1, Math.PI], [1, 0]] as const) {
+    const partie = await creerPartie({ decor: XIGUAN, depart: { x: x - 1.6, z: z + 5.5 * cote }, ennemis: [] })
+    for (let n = 0; n < 1 / PAS; n++) partie.avancer({ ...COMMANDES_NEUTRES, avant: 1, lacet })
+    expect(partie.etat.joueur.pieds, `côté ${cote}`).toBeCloseTo(y - taille[1] / 2, 1)
+    partie.liberer()
+  }
+})
+
+test('par les fenêtres ouvertes sur la rue, on grimpe et on ne saute pas ; accroupi sur leur appui, on est encore à portée', async () => {
+  const navigation = await creerNavigation(XIGUAN)
+  const sol = (p: { x: number; y: number; z: number }) => navigation.sol(p, { x: 0.2, y: 0.4, z: 0.2 })
+  const obstacles = [...XIGUAN.paves, ...Object.values(XIGUAN.emplacements!)]
+  const fenetres = retoucher(PLAN).parts.filter((b) => /^wall.*_allege$/.test(b.id))
+  expect(fenetres).toHaveLength(4)
+  for (const { id, min: m, size } of fenetres) {
+    const [x, z, enX] = [m[0]! + size[0]! / 2, m[2]! + size[2]! / 2, size[0]! < size[2]!]
+    const liens = [-1, 1].flatMap((sens) => (['grimpe', 'saut'] as const).flatMap((allure) => {
+      const [dx, dz] = enX ? [sens, 0] : [0, sens]
+      const depart = sol({ x: x - 1.05 * dx, y: 4.5, z: z - 1.05 * dz })
+      return depart ? chercherLiens([{ ...depart, dx, dz }], obstacles, sol, [allure]).map(() => allure) : []
+    }))
+    expect(liens, id).toEqual(['grimpe'])
+    const dedans = [-1, 1].map((s) => (enX ? { x: x + 1.6 * s, z } : { x, z: z + 1.6 * s })).find((p) => sol({ ...p, y: 4.5 }))!
+    expect(await attaque({ type: 'goule', ...dedans, pieds: 4.5 }, { x, z, pieds: 5.4 }, 6, { accroupi: true }), `${id} : sur l’appui`).toBe(true)
+  }
+  navigation.liberer()
+}, 60_000)

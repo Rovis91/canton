@@ -33,11 +33,19 @@ PILIERS = [(x, z, 90) for x in (49, 71) for z in (51.3, 56.5, 61.7, 67.3, 73)] +
 
 # Les petits trous (trous.py) : la carte coupe leur mur en trois, `<mur>`, `<mur>_1` et, par-dessus le vide, `<mur>_trou`.
 TROUS = [b for b in PLAN['blocs'] if b['id'].endswith('_trou')]
+# Les fenêtres d'étage ouvertes aux grimpeurs : `<mur>`, `<mur>_2`, et entre eux `<mur>_allege` et `<mur>_fenetre`, une seule pièce.
+FENETRES = [b for b in PLAN['blocs'] if b['id'].endswith(('_allege', '_fenetre'))]
 COUPES = {b['id'][:-5] + bout for b in TROUS for bout in ('_trou', '_1')}
+
+
+# Ce que la partie pose et que le décor laisse net (`scelles`, `atelier` de src/partie/xiguan.ts) : (x, z, rayon).
+NETS = [(100, 7, 1.7), (37.5, 29.5, 1.7), (10.2, 81, 1.8), (94.8, 103, 1.8), (20.6, 107.6, 1.7)]
 
 
 def devant_un_trou(x, z):
     """Le passage reste net : ni déchet, ni plante, ni enduit tombé dedans ou devant."""
+    if any(math.hypot(x - a, z - b) < r for a, b, r in NETS):
+        return True
     for b in TROUS:
         (bx, _, bz), (l, _, p) = b['min'], b['size']
         a, c = (0.4, 1.3) if l > p else (1.3, 0.4)
@@ -98,6 +106,15 @@ def bouts(murs, trous):
                 yield b, axe, place, u, sens
 
 
+SOLS = [(b['min'], b['size']) for b in PLAN['blocs'] if b['kind'] in ('open', 'street', 'floor') and b['min'][1] < 1]
+
+
+def sur_le_vide(x, z, cap, demi):
+    """Derrière ce pan, à un mètre, il n'y a pas de sol : une fenêtre y montrerait le vide (#105)."""
+    nx, nz = round(math.sin(math.radians(cap))), round(math.cos(math.radians(cap)))
+    return any(not any(a <= u <= a + l and c <= w <= c + p for (a, _, c), (l, _, p) in SOLS) for k in (-0.9 * demi, 0, 0.9 * demi) for u, w in ((x + nx + k * nz, z + nz + k * nx),))
+
+
 def dallage(noms, x, z, l, p, y, tourne=False, cle='', angle=0):
     """Un sol de modules de 4 × 4 m. noms(i, j, n, m) → modèle ; tourne : le +x du modèle suit +z."""
     if tourne:
@@ -124,7 +141,7 @@ def structure():
     ajoute = lambda objet, x, y, z, cap=0, etire=(1, 1, 1), peinture=None, bloc=None: P.append(Pose(objet, x, y, z, cap, etire, peinture, bloc))
     P += dallage(lambda i, j, n, m: 'rue-a' if bruit('arc', i) < 0.5 else 'rue-b', 34, 113, 62, 3.4, 0, True, 'arcade')      # le trottoir sous l'arcade
     hauts = [b for b in PLAN['blocs'] if b['kind'] == 'wall' and b['size'][1] > 3 and b not in TROUS]
-    for b, axe, place, u, sens in bouts(hauts, TROUS):       # avant tout le reste : aucun bout de mur ne reste ouvert
+    for b, axe, place, u, sens in bouts(hauts, TROUS + FENETRES):       # avant tout le reste : aucun bout de mur ne reste ouvert
         nom, style, peinture, _ = batiment(axe, place, u - 1.0 * sens, u - 0.5 * sens, b['min'][1])
         ajoute(('bout-brique' if style == 'brique' else 'bout-enduit') + ('-haut' if b['min'][1] > 4 else ''), *((u, b['min'][1], place) if axe == 'x' else (place, b['min'][1], u)), (90 if axe == 'x' else 0) + (0 if sens > 0 else 180), (1, b['size'][1] / 4.18, 1), peinture, b['id'])
     marches = {}
@@ -135,6 +152,10 @@ def structure():
         if b in TROUS:
             _, style, peinture, cap = batiment(axe, place, a, c, 0)
             ajoute('trou-%s-%s' % ('contrebande' if c - a < 1.5 else 'tombe', style), cx, 0, cz, cap, (1, 1, 1), peinture, id_)
+        elif b in FENETRES:
+            if id_.endswith('_fenetre'):
+                _, style, peinture, cap = batiment(axe, place, a, c, y)
+                ajoute('fenetre-ouverte-' + style, cx, ETAGE, cz, cap, (1, 1, 1), peinture, id_)
         elif kind == 'wall':
             if id_.startswith('bandeau_rail_A'):
                 cap, peinture = 0, 'jade'
@@ -144,9 +165,8 @@ def structure():
             else:
                 nom, style, peinture, cap = batiment(axe, place, a, c, y)
             mitoyen = abs(place - 41) < 0.3 and axe == 'x' and c <= 31.5
-            aveugle = cap == -90 and place < 10             # un mur qui ne regarde que le vide, à l'ouest
             for k, L, u, w, e in rangee(axe, place, a, c, h < 1 or id_ == 'fronton_halle'):
-                t = bruit(id_, k)
+                t, aveugle = bruit(id_, k), sur_le_vide(u, w, cap, L * e / 2)
                 if h < 1:
                     ajoute('corniche', u, y, w, cap, (L * e / 4, h / 0.33, 1), None, id_)
                     continue
@@ -237,6 +257,16 @@ def structure():
         for k in range(n):
             m = (k + 0.5) * long / n - long / 2
             ajoute(objet, x + (0 if cap % 180 else m), 4.18, z + (m if cap % 180 else 0), cap, (long / n / 4, 1, 1), None, id_)
+    for b in PLAN['blocs']:                                  # sous les toits de tuiles, une planche ferme le jour entre le haut du mur et les voliges
+        if b['kind'] == 'roof':
+            (x, y, z), (l, _, p) = b['min'], b['size']
+            for cx, cz, cap, long in ((x + l / 2, z + 0.21, 0, l - 0.42), (x + l / 2, z + p - 0.21, 0, l - 0.42), (x + 0.21, z + p / 2, 90, p - 0.42), (x + l - 0.21, z + p / 2, 90, p - 0.42)):
+                n = round(long / 4)
+                for k in range(n):
+                    m = (k + 0.5) * long / n - long / 2
+                    for dos in (0, 180):                     # une face de chaque côté, un centimètre entre les deux
+                        d = 0.005 if dos else -0.005
+                        ajoute('chevetre-bois', cx + (-d if cap else m), y, cz + (m if cap else -d), cap + dos, (long / n / 4, 0.62, 1), None, b['id'])
     for objet, x, z in (('pile-a1', 60, 57.4), ('pile-a2', 60, 61.8), ('pile-c', 12.5, 49.6)):
         ajoute(objet, x + 1.1, 0, z); ajoute(objet, x - 1.1, 0, z, 180)
     for axe, place, a, b, y in BAIES:                        # le haut et les montants des grandes baies
@@ -281,6 +311,7 @@ def structure():
     e = 62 / 15 / 4
     for k, s in enumerate(suite):
         ajoute('travee-' + s, 34 + 4 * e * (k + 0.5), 0, 113, 180, (e, 1, 1), None, 'pourtour')
+    # la baie du milieu, face au gong, est murée au nu des piliers : « mur-fusilles », dans MEUBLES
     ajoute('pilier', 34.03, 0, 113, 180, bloc='pourtour')
     # Un mur à baies porte déjà sa tranche : un bouchon au même endroit s'y mêlerait, on l'avance d'un centimètre.
     baies = [p for p in P if p.objet.endswith(('-jour', '-volets', '-verres'))]
@@ -323,7 +354,7 @@ MEUBLES = {
         ('lit', 29.9, 52.2, O, 4.5), ('dechets-maison-b', 27.6, 45.2, 120, 4.5), ('dechets-maison-a', 20.0, 44.0, 0, 4.5), ('dechets-maison-a', 8.0, 44.2, 80, 4.5), ('dechets-cuisine', 8.8, 57.4, 0, 4.5), ('dechets-maison-b', 19.4, 52.8, 200, 4.5), ('dechets-maison-a', 27.8, 53.4, 20, 4.5),
         ('jarres', 12.5, 46.4, S), ('corbeilles', 12.5, 52.4, 90), ('lit', 29.9, 42.6, O), ('menage', 27.0, 41.6, 10), ('lit', 6.9, 43.0, E), ('menage', 8.6, 43.4, 80), ('lit', 6.9, 50.4, E), ('fourneau-terre', 6.75, 57.7, E), ('buffet', 6.22, 54.3, E),
         ('autel', 17.4, 58.78, N), ('socques', 20.4, 57.7, 170), ('chaises-bambou', 28.9, 57.3, 215), ('palanche', 17.4, 42.0, 5), ('seuil-bol', 0, 0, 0),
-        ('couture', 23.6, 57.9, N, 4.5), ('lit', 29.9, 43.0, O, 4.5), ('lit', 18.0, 41.78, S, 4.5), ('lit', 6.9, 43.2, E, 4.5), ('buffet', 30.78, 47.4, O, 4.5), ('menage', 20.2, 41.6, 0, 4.5), ('autel', 26.0, 41.22, S, 4.5),
+        ('couture', 23.6, 57.9, N, 4.5), ('lit', 29.9, 43.0, O, 4.5), ('lit', 18.0, 41.78, S, 4.5), ('lit', 6.9, 43.2, E, 4.5), ('buffet', 30.78, 48.4, O, 4.5), ('menage', 20.2, 41.6, 0, 4.5), ('autel', 26.0, 41.22, S, 4.5),
         ('paravent', 25.2, 47.6, 74, 4.5), ('chaises-bambou', 19.2, 56.9, 160, 4.5), ('fourneau-terre', 6.8, 57.9, E, 4.5), ('socques', 28.9, 53.6, 60, 4.5),
     ],
     'la cour au banian': [
@@ -340,8 +371,8 @@ MEUBLES = {
     'la place du marché': [
         ('tas-caisses-abime', 50, 100, S), ('bidon', 60, 112.6, N),
         ('pompe-puits', 57.4, 96.6, 0), ('haut-parleur', 45.2, 100.2, S), ('tableau-avis', 51.6, 81.22, S), ('consignes-dessins', 53.9, 81.26, S), ('velo', 74.4, 83.2, 6), ('triporteur', 80.8, 96.6, 205), ('corbeilles', 43.4, 82.4, 20), ('corbeilles', 71.0, 111.3, -20),
-        ('cyclo', 55.2, 104.6, 12), ('cuisine', 80.6, 108.4, 190), ('charrette', 39.4, 90.4, 74), ('jarres', 49.6, 112.4, N), ('gravats', 92.2, 111.0, 12), ('figuier', 91.87, 113, N), ('valises', 66.6, 98.6, 60),
-        ('natte-vendeur-b', 46.4, 88.6, 20), ('mailloches', 52.0, 84.8, N), ('banc-ecoute', 41.2, 102.9, 170), ('banc-casse', 45.3, 103.1, N), ('banc-ecoute', 49.4, 103.0, 190), ('bols-retournes', 57.4, 98.3, S), ('clefs', 51.6, 81.22, S), ('natte-vendeur-a', 69.6, 94.4, 200), ('dechets-rue-a', 43.8, 84.6, 10), ('dechets-rue-b', 71.6, 83.6, 0), ('dechets-rue-a', 40.4, 110.0, 0), ('dechets-rue-b', 57.4, 110.4, 180), ('dechets-rue-a', 77.0, 110.6, 5), ('dechets-rue-b', 90.2, 104.2, 90),
+        ('cyclo', 53.0, 106.8, 12), ('cuisine', 80.6, 108.4, 190), ('charrette', 39.4, 90.4, 74), ('jarres', 49.6, 112.4, N), ('gravats', 92.2, 111.0, 12), ('figuier', 91.87, 113, N), ('valises', 71.6, 101.5, 60),
+        ('natte-vendeur-b', 46.4, 88.6, 20), ('estrade', 65, 96, S), ('mur-fusilles', 65.0, 113.04, N), ('mailloches', 66.85, 96.4, N, 0.72), ('banc-ecoute', 41.2, 102.9, 170), ('banc-casse', 45.3, 103.1, N), ('banc-ecoute', 49.4, 103.0, 190), ('bols-retournes', 57.4, 98.3, S), ('clefs', 51.6, 81.22, S), ('natte-vendeur-a', 72.2, 91.8, 200), ('dechets-rue-a', 43.8, 84.6, 10), ('dechets-rue-b', 71.6, 83.6, 0), ('dechets-rue-a', 40.4, 110.0, 0), ('dechets-rue-b', 57.4, 110.4, 180), ('dechets-rue-a', 77.0, 110.6, 5), ('dechets-rue-b', 90.2, 104.2, 90),
         ('auvent', 44.33, 113, N), ('auvent', 60.87, 113, N), ('auvent', 73.27, 113, N), *(('enseigne', 34 + 62 / 15 * k, 113, N) for k in (1, 3, 6, 8, 11, 13)),
     ],
     'le marché couvert': [
@@ -374,15 +405,18 @@ MEUBLES = {
         ('dechets-marche-a', 92.4, 31.4, 0), ('dechets-marche-b', 103.4, 32.6, 90), ('dechets-marche-a', 108.0, 37.2, 200),
     ],
     "l'auberge": [
-        ('poste-sacs', 102.0, 45.24, S, 4.5), ('poste-lit', 107.1, 45.62, N, 4.5), ('poste-corde', 93.1, 64.98, S, 4.5), ('poste-corde', 98.9, 64.98, N, 4.5),
-        ('lampe-posee', 104.9, 45.5, S, 4.5),
+        ('poste-sacs', 102.0, 45.24, S, 4.5), ('poste-corde', 93.1, 64.98, S, 4.5), ('poste-corde', 98.9, 64.98, N, 4.5),
+        # l'avant-poste (#90, objets_poste.py) : la garde au mur manquant, la réserve au fond à droite, la table au milieu, les lits et l'atelier vers
+        # l'escalier, les meubles des clients poussés à gauche ; du mur manquant aux deux portes, le milieu reste libre pour deux tourelles
+        ('poste-tente', 98.5, 45.26, S, 4.5), ('poste-caisses', 109.3, 47.3, O, 4.5), ('poste-ratelier', 109.76, 49.6, O, 4.5), ('poste-bobine', 109.2, 51.2, 30, 4.5),
+        ('poste-table', 101.6, 52.4, 8, 4.5), ('lampe-posee', 100.95, 52.4, 8, 4.97), ('poste-armure', 108.7, 53.2, O, 4.5), ('poste-lits-plies', 109.74, 55.6, O, 4.5), ('poste-lit', 109.1, 58.0, 90, 4.5), ('poste-popote', 108.2, 60.4, 200, 4.5),
+        ('armoire-couchee', 92.0, 50.6, 90, 4.5), ('poste-meubles', 89.3, 61.4, E, 4.5), ('paravent', 90.2, 55.6, 80, 4.5),
         ('cloison', 89, 55, 90), ('amas-a', 109.76, 48.6, O),
         ('tableau-clefs', 93.4, 45.22, S), ('comptoir', 93.4, 47.0, S), ('malles', 104.4, 46.4, 14), ('malles', 90.2, 61.8, E), ('table-ronde', 106.0, 60.6, 20), ('table-ronde', 106.4, 50.2, 70), ('ampoule', 98.8, 50.4, 0), ('ampoule', 106.0, 60.6, 0), ('table-renversee', 93.2, 60.0, 200),
-        ('armoire', 92.0, 45.22, S, 4.5), ('lit', 89.95, 49.6, E, 4.5), ('lit', 89.95, 60.6, E, 4.5), ('lit', 109.05, 47.6, O, 4.5), ('lit', 109.05, 55.4, O, 4.5), ('paravent', 92.6, 54.8, 12, 4.5), ('paravent', 106.6, 51.6, 4, 4.5), ('malles', 95.6, 45.9, S, 4.5),
-        ('malles', 109.1, 51.4, O, 4.5), ('menage', 90.0, 52.2, E, 4.5), ('menage', 109.2, 58.4, O, 4.5), ('chaises-bambou', 101.4, 61.6, 160, 4.5),
+        ('menage', 90.0, 52.2, E, 4.5),
         ('table-ronde', 102.4, 59.8, 15), ('table-ronde', 95.0, 51.4, 60), ('dechets-cuisine', 104.4, 62.4, 0), ('dechets-cuisine', 96.6, 49.8, 90), ('dechets-maison-a', 107.0, 53.4, 200), ('dechets-cuisine', 93.4, 62.2, 170),
-        ('cloison-lattes-a', 91.2, 57.8, 0, 4.5), ('cloison-lattes-b', 107.8, 53.2, 0, 4.5), ('cloison-lattes-a', 107.8, 57.4, 0, 4.5), ('camp-sonneur-b', 103.6, 47.2, 180, 4.5), ('lit', 109.05, 61.4, O, 4.5), ('lit', 96.4, 61.6, 200, 4.5),
-        ('dechets-maison-a', 92.4, 51.4, 40, 4.5), ('dechets-maison-b', 92.2, 60.4, 110, 4.5), ('dechets-maison-b', 107.0, 49.6, 0, 4.5), ('dechets-maison-a', 107.0, 55.4, 90, 4.5), ('dechets-maison-b', 101.8, 54.0, 230, 4.5), ('dechets-maison-a', 106.8, 60.4, 10, 4.5),
+        ('cloison-lattes-a', 91.2, 57.8, 0, 4.5), ('camp-sonneur-b', 103.6, 47.2, 180, 4.5),
+        ('dechets-maison-a', 92.4, 51.4, 40, 4.5), ('dechets-maison-b', 92.2, 60.4, 110, 4.5),
         ('chaises-bambou', 91.6, 67.4, 30, 4.5), ('linge', 97.4, 74.9, 4, 4.5),
     ],
     'les rues': [
@@ -602,7 +636,7 @@ def tout():
             P.append(Pose(objet, x, y[0] if y else 0.0, z, cap, (e, 1, 1) if objet == 'auvent' else (1, 1, 1), None, 'panier' if objet == 'appui-panier' else None, lieu))
     places = [(p.x, p.z, p.y) for p in P if p.objet in MEUBLES_NOMS]
     # le cœur de la place, du gong aux bancs, reste sans déchets : ses scènes doivent ressortir (#85) ; la file des pas vers l'eau, au marché, aussi
-    occupe = lambda x, z, r, y: (y < 1 and (41 < x < 68 and 83 < z < 108 or 58 < x < 62 and 72 < z < 81)) or any(abs(h - y) < 1 and math.hypot(x - a, z - b) < r + 0.7 for a, b, h in places)
+    occupe = lambda x, z, r, y: (y < 1 and (41 < x < 74 and 83 < z < 113 or 58 < x < 62 and 72 < z < 81)) or any(abs(h - y) < 1 and math.hypot(x - a, z - b) < r + 0.7 for a, b, h in places)
     P += [p for p in decombres(P, creves, occupe) + ecrits(P) + dechets(P, occupe) if p.y > 1 or not devant_un_trou(p.x, p.z)]
     V, zones = verdure(creves)
     V = [p for p in V if p.y > 1 or not devant_un_trou(p.x, p.z)]
@@ -614,7 +648,7 @@ def tout():
 def controle(P):
     """Aucune pose étirée hors mesure, aucun objet dans un mur, une caisse, un étal ou un escalier."""
     for p in P:
-        assert p.objet in ('terrasse', 'corniche', 'parapet-4', 'cable') or all(0.58 < abs(v) < 1.31 for v in p.etire), p
+        assert p.objet in ('chevetre-bois', 'terrasse', 'corniche', 'parapet-4', 'cable') or all(0.58 < abs(v) < 1.31 for v in p.etire), p
     pleins = PLEINS
     for lieu, liste in MEUBLES.items():
         for objet, x, z, cap, *y in liste:
