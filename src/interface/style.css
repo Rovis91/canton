@@ -131,8 +131,6 @@
   .liste .section .zh { color: inherit; font-size: 32px; }
   .liste .section b { padding-left: 6px; font-size: 28px; text-align: left; }
   .liste .v { display: none; }
-  .atelier .liste li { height: 104px; }
-  .atelier .ticket :is(.total, .reste, svg) { display: none; }
   .liste .coche .v { display: block; }
   .liste .non { opacity: .45; }
   .liste .non.ici { opacity: .75; }
@@ -160,6 +158,40 @@
   .feuille:has(.ticket.long, .avis:not(:empty)) .cachet { opacity: .25; }
   .aide { left: 1170px; top: 984px; width: 720px; color: var(--creme); font-size: 20px; line-height: 31px; text-align: center; text-shadow: 0 1px 5px #000; white-space: nowrap; }
   kbd { margin: 0 5px 0 12px; padding: 0 10px; border: 2.5px solid; border-radius: 46% 54% 50% 50% / 54% 48% 52% 46%; background: none; color: inherit; font: inherit; font-weight: 700; }
+
+  /* --- L'atelier : des bandes d'encre au bord de l'image, la partie entière derrière --- */
+  .scene.atelier { background: none; color: var(--creme); }
+  .enseigne-atelier h2 { left: 34px; top: 14px; font-size: 54px; line-height: 76px; }
+  .enseigne-atelier h2 .zh { margin-right: 26px; font-size: 64px; }
+  .atelier .cachet { left: 592px; top: 8px; width: 88px; height: 88px; }
+  .atelier .sceau { border-width: 3px; }
+  .atelier .sceau i { font-size: 28px; -webkit-text-stroke-width: 1.6px; }
+  /* L'usure sur l'encre et les grands signes seulement : les petits mots se lisent d'un coup d'œil. */
+  .atelier :is(.brosse, h2, .cachet) { mask: var(--usure); }
+  .atelier .brosse { opacity: .9; }
+  .atelier :is(.reserves li, .objets li, .pied, .demande span, .objets .signe) { display: flex; align-items: center; }
+  .reserves { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; padding: 0 92px 0 34px !important; }
+  .reserves li { position: relative; gap: 10px; font-size: 25px; }
+  .reserves b { font-size: 44px; line-height: 78px; }
+  .objets li { position: relative; height: 70px; margin-bottom: 4px; cursor: pointer; }
+  .objets .pret.ici .brosse { fill: var(--rouille); opacity: 1; }
+  .objets li:not(.pret) :is(.signe, strong) { opacity: .6; }
+  .objets li.ici :is(.signe, strong) { opacity: 1; }
+  .objets li.ici:not(.pret) .brosse { fill: #3a3228; opacity: 1; }
+  .objets .signe { position: relative; flex: none; justify-content: center; width: 88px; padding-left: 14px; }
+  .objets .signe svg { height: 54px; }
+  .objets strong { position: relative; flex: 1; min-width: 0; font-size: 29px; line-height: 34px; white-space: nowrap; }
+  .objets strong small { display: flex; align-items: center; gap: 10px; font-size: 19px; line-height: 24px; font-weight: 400; }
+  .objets strong .zh { font-size: 21px; }
+  .demande { position: relative; display: flex; justify-content: flex-end; gap: 12px; padding-right: 88px; }
+  .demande svg { width: 34px; height: 34px; }
+  .demande b { min-width: 48px; margin-left: 8px; font-size: 40px; line-height: 70px; }
+  .demande .manque b { color: #f08a4a; }
+  .pied { justify-content: space-between; padding: 0 92px 0 34px; font-size: 19px; white-space: nowrap; }
+  .pied > :is(p, span) { position: relative; }
+  .pied .avis:not(:empty) + span .clic { display: none; }
+  .pied .avis { font-size: 17px; color: #f7b27e; }
+  .pied kbd { border-width: 2px; }
 
   /* --- En jeu --- */
   .coin { position: absolute; bottom: 0; filter: none; transform: scale(var(--e)); }
@@ -197,6 +229,8 @@
   .message { top: calc(400px * var(--e)); }
   .annonce:empty ~ .message { top: calc(60px * var(--e)); }
   .invite { top: 60%; }
+  /* L'atelier prend 800 à droite : les phrases se centrent dans ce qui reste. */
+  &:has(.scene.atelier:not([hidden])) .message { left: calc((var(--l) - 800px) / 2 * var(--e)); max-width: calc((var(--l) - 880px) * var(--e)); }
 
   /* --- L'ouverture --- */
   .ouverture { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: calc(40px * var(--e)); background: var(--encre); text-align: center; }

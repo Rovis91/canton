@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { cote, creerMarques } from './marques.ts'
+import { TRACES, cote, creerMarques } from './marques.ts'
 
 const QUART = Math.PI / 2
 const ici = { x: 10, z: 5 }
@@ -9,6 +9,13 @@ test('devant, à droite, derrière, à gauche : l’arc est du côté du danger,
   const cas = [[0, 0, -3, 0], [0, 3, 0, QUART], [0, -3, 0, -QUART], [QUART, -3, 0, 0], [QUART, 0, -3, QUART], [QUART, 0, 3, -QUART]] as const
   for (const [lacet, dx, dz, attendu] of cas) expect(cote(lacet, ici, { x: 10 + dx, z: 5 + dz })).toBeCloseTo(attendu, 9)
   expect(Math.abs(cote(0, ici, { x: 10, z: 9 }))).toBeCloseTo(Math.PI, 9)
+})
+
+test.each(Object.entries(TRACES))('l’arc « %s » est centré sur sa direction', (_, trace) => {
+  const angles = [...trace.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(([, x, y]) => Math.atan2(Number(x), -Number(y)))
+  const [gauche, droite] = [Math.min(...angles), Math.max(...angles)]
+  expect(Math.abs(gauche + droite) / 2).toBeLessThan(0.12)
+  expect(droite - gauche).toBeLessThan(Math.PI * 0.6)
 })
 
 test('un ennemi qui arme son coup contre le joueur se marque ; le coup reste marqué, pâlit et disparaît, même son auteur mort', () => {

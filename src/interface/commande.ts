@@ -29,7 +29,7 @@ export function geste(quoi: Geste, choisie: number, { point, articles, total, re
 export function refus(article: Article, raison: Exclude<EtatArticle, 'disponible'>, { articles, reste }: Liste) {
   const prix = articles.find((a) => a.nom === article)?.prix ?? 0
   // Grenades et cocktails : la partie compte celles qu'on porte, celles du ticket et celles déjà payées.
-  if ((article === 'grenades' || article === 'cocktails') && raison !== 'tropCher') return `${NOMS[article]} : ${(article === 'grenades' ? GRENADES : COCKTAILS).auPlus} au plus sur toi, commande comprise`
+  if ((article === 'grenades' || article === 'cocktails') && raison !== 'tropCher' && raison !== 'manque') return `${NOMS[article]} : ${(article === 'grenades' ? GRENADES : COCKTAILS).auPlus} au plus sur toi, commande comprise`
   const pourquoi: Record<typeof raison, string> = {
     tropCher: `il manque ${nombre(prix - reste)}`,
     possede: 'tu l’as déjà',

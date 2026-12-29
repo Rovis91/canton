@@ -44,12 +44,12 @@ test('les flèches s’arrêtent au premier et au dernier article ; les refus se
 })
 
 test('à l’atelier, un clic ou Espace fabrique la ligne choisie ; rien ne s’y coche ni ne s’y enlève, et la recette se lit', () => {
-  const liste = { point: 'atelier' as const, total: 0, reste: 50, articles: ARTICLES.atelier.map((nom) => ({ nom, prix: 60, etat: 'manque' as const, inscrits: 0, somme: 0 })) }
+  const liste = { point: 'atelier' as const, total: 0, reste: 50, articles: ARTICLES.atelier.map((nom) => ({ nom, prix: 0, etat: 'manque' as const, inscrits: 0, somme: 0 })) }
   for (const quoi of ['cocher', 'payer'] as const) expect(geste(quoi, 2, liste)).toEqual({ choisie: 2, demandes: [{ ...RIEN, acheter: 2 }] })
   for (const quoi of ['plus', 'moins'] as const) expect(geste(quoi, 2, liste).demandes).toEqual([])
   expect(geste('bas', 2, liste).choisie).toBe(3)
   expect(refus('kitMur', 'manque', liste)).toBe('Kit de mur : il te manque des matériaux')
-  expect(refus('kitMur', 'tropCher', liste)).toBe('Kit de mur : il manque 10')
+  expect(refus('grenades', 'manque', liste)).toBe('Grenades : il te manque des matériaux')
   // Au panier, un ticket devenu trop cher ne part pas.
   expect([-1, 0].map((reste) => geste('payer', 2, { ...liste, point: 'panier', total: 60, reste }).demandes.length)).toEqual([0, 1])
   for (const nom of ARTICLES.atelier) expect(recette(nom)).toBe(Object.entries(RECETTES[nom]).map(([sorte, n]) => `${n} ${sorte}`).join(', '))
