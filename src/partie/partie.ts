@@ -853,7 +853,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     etat.panier.ticket = []
     etat.evenements.push({ type: 'commande', lignes: articles.filter((a) => a.inscrits).map(({ nom, inscrits, somme }) => ({ nom, quantite: inscrits, prix: somme })), total })
   }
-  /** L'achat entre au journal de la vague qui vient ; tout acheté se note au premier achat qui complète la liste. */
+  /** L'achat entre au journal de la vague qui vient, un objet fabriqué pendant une vague à celui de cette vague ; tout acheté se note au premier achat qui complète la liste. */
   function noter(achat: (typeof vagueDuJournal.achats)[number]) {
     vagueDuJournal.achats.push(achat)
     const achetes = journal.vagues.flatMap((v) => v.achats.map((a): string => a.article))
