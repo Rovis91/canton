@@ -30,7 +30,7 @@ _Éviter_ : niveau, map, carte (réservé au quartier entier)
 **Stand de tir** : la salle fermée de l'étape E1, gardée comme décor de test.
 _Éviter_ : bac à sable, arène
 
-**Estrade** : la plate-forme du stand de tir, que l'on rejoint par la rampe ou en sautant.
+**Estrade** : la plate-forme du gong, au milieu de la place ; aussi celle du stand de tir, que l'on rejoint par la rampe ou en sautant.
 
 **Plan** : le fichier du porteur, `docs/carte/Xiguan.json`, dont les blocs font foi : le jeu le lit tel quel, sans recopie.
 _Éviter_ : pour le maillage de navigation ou pour une capture

@@ -1,20 +1,20 @@
 # État du projet
 
-Mis à jour le 2026-12-28. **Ce fichier ne dit que le présent** : une ligne qui n'est plus vraie se remplace ou s'enlève. Le détail d'un ticket, ses verdicts et ses mineurs sont dans son issue ; le passé est dans git.
+Mis à jour le 2026-12-29. **Ce fichier ne dit que le présent** : une ligne qui n'est plus vraie se remplace ou s'enlève. Le détail d'un ticket, ses verdicts et ses mineurs sont dans son issue ; le passé est dans git.
 
 ## Où on en est
 
 La **V1** est jouable sur `main` : le quartier habillé, quatre armes, dont une sulfateuse, les grenades, les cocktails molotov, goules, brutes, sprinteuses, échafaudeurs, pêcheurs au filet et un boss au grappin, barricades, murs, tourelles, mines et barbelés posés à tout moment, des ennemis qui se partagent les accès au joueur, le gong sur la place, quinze vagues et une victoire, la mort vue par les yeux du joueur, les bruits et la musique des haut-parleurs, l'interface gravée. Lancement : `Lancer Canton.cmd`, dans le dossier principal (`MODE_D_EMPLOI.md`).
 
-Le porteur a rejoué le 2026-12-28 au soir et validé une liste de douze points, écrite dans #102 à #105 avec ses choix. Tout est sur `main` sauf le décor de #105 : barbelés doublés, grimpeurs dans le dos, membres perdus, gore, revenants, matériaux, atelier, accès scellés, score, sulfateuse, normal et rude bien plus durs. Tant que ce décor n'y est pas, l'atelier, les tas et les accès scellés s'affichent en formes provisoires. Personne n'a encore joué cette version, ni une vague 15 entière. Rien n'est publié : la mise en ligne attend son mot.
+Le porteur a rejoué le 2026-12-28 au soir et validé une liste de douze points, écrite dans #102 à #105 avec ses choix. Tout est sur `main` : place des condamnés, avant-poste à l'auberge, fenêtres sur le vide fermées, barbelés doublés, grimpeurs dans le dos, membres perdus, gore, revenants, matériaux, atelier, accès scellés, score, sulfateuse, normal et rude bien plus durs. Personne n'a encore joué cette version, ni une vague 15 entière. Rien n'est publié : la mise en ligne attend son mot.
 
 | En cours | Issue | Qui | Reste à faire |
 |---|---|---|---|
 | Grimpeurs, membres perdus, gore, revenants | #102 | le porteur | quatre lots livrés, à juger en jeu : l'aspect, la fluidité, le râle du revenant |
 | Matériaux, atelier, accès scellés, score, difficulté | #103 | le porteur | à juger en jeu ; les parts de victoires visées ne sont pas mesurées ; revenants et grimpeurs durcissent un peu le clément aussi |
 | Sulfateuse | #104 | le porteur | son prix, sa force et son bruit, dans une partie qui dépasse la vague 8 |
-| Fenêtres sur le vide, place des condamnés, avant-poste, atelier | #105 | le porteur | prêt avec sa lumière, commit `e11f6f2`, pas réuni : sa relecture a dit FAIL pour du jour blanc au-dessus de grandes baies du rez-de-chaussée (#101). À lui de dire : le réunir ainsi, ou corriger d'abord et refaire lumière et liste du visible |
-| Murs fermés | #101 | `canton-decor` | les deux bandes de 12 cm du marché sont fermées dans le lot de #105 ; reste le jour au-dessus des grandes baies. Marche à suivre du calcul et son piège : dans l'issue |
+| Fenêtres sur le vide, place des condamnés, avant-poste, atelier | #105 | le porteur | à juger en jeu. Réuni sur son mot avec un défaut connu (#101) |
+| Murs fermés | #101 | `canton-decor` | à la prochaine tournée : fermer le jour blanc de 4,18 à 4,34 m au-dessus d'environ huit grandes baies du rez-de-chaussée, puis refaire lumière et liste du visible ; dans le même calcul, rendre lisibles les lits repliés et l'atelier de l'armure. Marche à suivre du calcul et son piège : dans l'issue |
 | Tourelle refaite | #86 | session mère | son signe à l'écran, s'il ne ressemble plus au modèle |
 | Échafaudeur | #87 | le porteur | le voir et l'écouter en jouant |
 | Pêcheur au filet | #88 | le porteur | le voir et l'écouter en jouant |
@@ -58,6 +58,8 @@ Ce qui a été décidé sans lui : `DECISIONS.md`, dernière partie.
 
 En jeu :
 
+- Des bandes de jour blanc d'environ 16 cm se voient au-dessus de grandes baies du rez-de-chaussée (#101).
+- Avant-poste de l'auberge : les lits repliés ressemblent à des planches, et l'atelier de l'armure ne se remarque pas.
 - Un joueur immobile au pied ou en haut d'un escalier voit une partie des ennemis faire la queue sur la volée.
 - Au sprint, tourner en rond permet de tenir longtemps aux premières vagues : signal d'arrêt « promenade infinie », pas rejugé depuis la sprinteuse.
 - Joueur vers (55 ; 86) : des ennemis à son contact ne le frappent pas, et repartent d'une entrée.
