@@ -21,6 +21,7 @@ import { HAUTEUR_JOUEUR } from '../partie/physique.ts'
 import { EVEIL, LEVER } from '../partie/revenants.ts'
 import { MESURES, type Zone } from '../partie/zones.ts'
 import { chargerLumiere } from '../style/images.ts'
+import { APRES_LES_TACHES } from '../objets/sang.ts'
 import style from '../style/style.json'
 import { creerMatiere, creerOmbre } from '../style/matiere.ts'
 import { creerChute, decrireChute, osAuRepos, preparerChute, type Chute, type Description, type Pose, type Solide, type Triplet } from './chute.ts'
@@ -350,6 +351,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     if (!filet) {
       const [toile, corde] = [creerToile(CORDE, BORD, creux, creerTirage(filets.length)), creerCorde(CORDE, creux)]
       filet = { toile, peau: new THREE.Mesh(toile.geometrie, matiereDuFilet), corde: new THREE.Mesh(corde.geometrie, matiereDuFilet), pendre: corde.pendre, libre: false, ennemi, age: 0, sens: [0, 0, 1], pieds: 0, rayon: FILET.rayon[0] }
+      filet.peau.renderOrder = filet.corde.renderOrder = APRES_LES_TACHES
       scene.add(filet.peau, filet.corde)
       filets.push(filet)
     }
@@ -402,6 +404,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   const chaine = creerChaine(FER, formes.boss[0]!.creux)
   const grappin = new THREE.Mesh(chaine.geometrie, formes.boss[0]!.pres)
   grappin.visible = false
+  grappin.renderOrder = APRES_LES_TACHES
   scene.add(grappin)
   const crochet = new THREE.Vector3()
   /** Ce qui reste (s) à la chaîne rompue, ou retombée, pour revenir à sa main. */
@@ -427,6 +430,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     const plaies = new THREE.SkinnedMesh(forme.apparences[0]!.loin, forme.pres)
     plaies.bind(pres.skeleton, pres.bindMatrix)
     plaies.visible = false
+    pres.renderOrder = loin.renderOrder = plaies.renderOrder = APRES_LES_TACHES
     pres.parent!.add(loin, plaies)
     // La boîte du modèle ne suit pas ses os : une boule assez grande pour tous ses mouvements et pour un corps couché.
     pres.boundingSphere = loin.boundingSphere = plaies.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), ENTIER)
@@ -728,6 +732,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         continue
       }
       const seul = detacherMembre(corps.pres, corps.forme.fendus.pres, corps.plaies, membre, vecteur.set(x * Math.cos(corps.cap) + z * Math.sin(corps.cap), 0, z * Math.cos(corps.cap) - x * Math.sin(corps.cap)), corps.forme.pres)
+      seul.feuille.renderOrder = APRES_LES_TACHES
       scene.add(seul.feuille)
       auSolSeuls.push({ feuille: seul.feuille, avancer: lacher(seul, solSous) })
       // Ce qui y pend encore se réduit à un point : seule reste la chair à vif, du côté du corps.
@@ -748,6 +753,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   function vider(corps: Corps, [x, , z]: Triplet, ennemi: number) {
     const feuille = new THREE.Mesh(tas[ennemi % tas.length]!, corps.forme.pres)
     corps.os.get('ventre')!.getWorldPosition(feuille.position)
+    feuille.renderOrder = APRES_LES_TACHES
     scene.add(feuille)
     auSolSeuls.push({ feuille, avancer: lacher({ feuille, face: new THREE.Vector3(0, ennemi % 2 ? 1 : -1, 0), vers: new THREE.Vector3(x, 0, z) }, solSous) })
     borner()
@@ -1061,6 +1067,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         if (!evenement.tombe) return
         corps.racine.updateMatrixWorld(true)
         for (const detachee of detacher(corps.pres, evenement.plaque, corps.forme.pres)) {
+          detachee.feuille.renderOrder = APRES_LES_TACHES
           scene.add(detachee.feuille)
           tombees.push({ feuille: detachee.feuille, avancer: lacher(detachee, solSous) })
         }

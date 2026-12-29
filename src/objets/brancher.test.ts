@@ -305,7 +305,7 @@ test('un ennemi touché saigne : une tache par ennemi et par tir, non par plomb,
   const { scene, monter } = await monde()
   const module = await monter()
   const { x, z } = XIGUAN.depart
-  const touche = (ennemi: number) => module.evenement!({ type: 'touche', ennemi, sorte: 'goule', zone: 'buste', point: [x, 1.2, z], direction: [0, 0, 1], degats: 15, cause: 'balle' }, depart)
+  const touche = (ennemi: number, dx = 0, dz = 0) => module.evenement!({ type: 'touche', ennemi, sorte: 'goule', zone: 'buste', point: [x + dx, 1.2, z + dz], direction: [0, 0, 1], degats: 15, cause: 'balle' }, depart)
   const taches = () => {
     const trace = (scene.getObjectByName('traces') as THREE.InstancedMesh).geometry.getAttribute('trace')
     return Array.from({ length: trace.count }, (_, i) => trace.getW(i)).filter((rayon) => rayon > 0).length
@@ -320,7 +320,7 @@ test('un ennemi touché saigne : une tache par ennemi et par tir, non par plomb,
   const nes = avant.map((_, i) => position.getZ(i)).filter((ici, i) => ici !== avant[i])
   expect(nes.length).toBeGreaterThan(0)
   expect(Math.max(...nes)).toBeLessThan(z + 5 - 0.35)
-  for (let i = 0; i < 2 * NOMBRE_TRACES; i++) touche(i)
+  for (let i = 0; i < 3 * NOMBRE_TRACES; i++) touche(i, ((i * 7) % 24) - 12, (i * 5) % 9)
   expect(taches()).toBe(NOMBRE_TRACES)
   module.nouvellePartie!()
   expect(taches()).toBe(0)
@@ -552,6 +552,7 @@ test('les matériaux et les accès scellés suivent la partie : ramassé il part
   const ouvert = depart.scelles.map((s) => ({ ...s, ouvert: s.nom === 'egoutDuQuai' || s.nom === 'porteDeLaCour' }))
   montrer(module, { ...depart, materiaux: [lot] }, 2)
   expect(lots()).toEqual([[[12.5, 0, 84]], [], []])
+  expect(scene.getObjectByName('materiau-bois')!.renderOrder).toBeGreaterThan(scene.getObjectByName('traces')!.renderOrder) // le sang au sol ne le couvre pas
   expect(visibles()).toEqual([2, 0, 2, 0])
   montrer(module, { ...depart, materiaux: [], scelles: ouvert }, 1)
   expect(lots()).toEqual([[], [], []])
