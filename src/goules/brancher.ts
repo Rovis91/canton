@@ -1010,9 +1010,15 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         if (corps.leve) {
           const { de, reste } = corps.leve
           corps.leve.reste -= corps.retard
-          const couche = THREE.MathUtils.smoothstep(reste / LEVER, 0, 1)
-          for (const [i, { os }] of corps.repos.entries()) (os.position.lerp(de[i]!.position, couche), os.quaternion.slerp(de[i]!.rotation, couche))
-          if (reste <= 0) corps.leve = null
+          // Un pas depuis la pose d'avant, et non depuis celle du gisant : un os presque à l'opposé de son arrivée, qui bouge, changerait de côté d'un coup.
+          const couche = (temps: number) => THREE.MathUtils.smoothstep(temps / LEVER, 0, 1)
+          const pas = 1 - couche(corps.leve.reste) / couche(reste)
+          for (const [i, { os }] of corps.repos.entries()) {
+            const { position, rotation } = de[i]!
+            os.position.copy(position.lerp(os.position, pas))
+            os.quaternion.copy(rotation.slerp(os.quaternion, pas))
+          }
+          if (corps.leve.reste <= 0) corps.leve = null
         }
         corps.retard = 0
       }
