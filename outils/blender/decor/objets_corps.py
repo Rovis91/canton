@@ -139,8 +139,8 @@ OBJETS = {'corps-assis': objet('corps-assis', (assis, 'indigo', 0.0)), 'corps-de
           'corps-etendu': objet('corps-etendu', (ETENDU, 'charbon', 0)), 'corps-couche': objet('corps-couche', (COUCHE, 'coton-ecru', 0)), 'corps-genoux': recroqueville,
           'corps-attable': objet('corps-attable', (ATTABLE, 'indigo', 0))}
 FICHES = [
-    fiche('Morts du quai et des rues', ['corps-etendu', 'corps-assis', 'corps-deux'], 'le quai, les rues, la place', 'pendant', 'supposé',
+    fiche('Morts du quai et des rues', ['corps-etendu', 'corps-assis', 'corps-deux'], 'le quai, les rues, la place, la cour, la halle aux poissons, le marché couvert', 'pendant', 'supposé',
           "Le matin des bombes, la foule attendait devant le poste. Certains ont couru vers les murs, d'autres se sont assis. L'eau en a emporté beaucoup ; ceux qui restent étaient à l'abri du courant."),
-    fiche('Morts des maisons', ['corps-couche', 'corps-genoux', 'corps-attable'], 'les logements, le restaurant, le marché couvert', 'pendant, après', 'supposé',
+    fiche('Morts des maisons', ['corps-couche', 'corps-genoux', 'corps-attable'], "les logements, le restaurant, l'auberge, la place", 'pendant, après', 'supposé',
           "Ceux que la maladie a pris chez eux, le premier hiver : un dans son lit, un à table, un dans un coin. Les voisins étaient partis. Personne n'est revenu les enterrer."),
 ]

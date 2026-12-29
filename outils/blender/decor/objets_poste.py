@@ -153,7 +153,7 @@ def ratelier(d):
 
 
 def muret(d):
-    """Un muret de sacs de sable en travers d'une porte : quatre rangs, un casque et une boîte à bande vide oubliés dessus. 2,5 × 0,9 m."""
+    """Un muret de sacs de sable qui garde une porte, à côté du passage : quatre rangs, un casque oublié dessus, une caisse vide au bout. 2,5 × 0,9 m."""
     o = Objet('poste-muret', d, 0.4)
     t = Rep(o, mat='toile', teinte='kaki', usure=0.3, mousse=0.08)
     for j in range(5):
@@ -165,7 +165,7 @@ def muret(d):
                     0.56, 0.195, 0.42, ('mu', j, k), 0.3 * (n('v') > 0.8), 8, 4)
     r = Rep(o, mousse=0.0)
     casque(r.place(-0.52, 0.83, 0.02, ry=25)); caisse_kaki(r.place(0.98, 0.0, 0.42, ry=12, ton=0.42), 0.50, 0.30, 0.34, True)
-    o.volume((0, 0.40, 0), (2.4, 0.8, 0.44))
+    o.volume((0, 0.40, 0), (2.4, 0.8, 0.44)); o.volume((0.98, 0.15, 0.42), (0.50, 0.30, 0.34))
     return o
 
 
@@ -178,7 +178,7 @@ def obus(r, h=0.44, e=0.050):
 
 
 def munitions(d):
-    """Les munitions : cinq longues caisses kaki empilées, celle du dessus ouverte sur ses obus rangés debout ; trois obus et une bande de cartouches à
+    """Les munitions : cinq longues caisses kaki empilées, celle du dessus ouverte sur ses obus rangés debout ; trois obus à
     côté. Du calibre d'une pièce qu'ils n'avaient plus : personne ne les a emportés. 2,0 × 1,25 × 1,1 m."""
     o = Objet('poste-munitions', d, 0.45)
     r = Rep(o, mousse=0.0, ton=0.44)
@@ -199,12 +199,6 @@ def munitions(d):
                 obus(q.place(-0.37 + 0.122 * i, 0.024, -0.155 + 0.155 * j))
     for x, z, a in ((1.12, 0.40, 0), (0.98, 0.52, 40), (1.20, 0.60, 20)):
         obus(r.place(x, 0, z, ry=a), 0.58, 0.066)
-    l = r.avec(mat='tole', teinte='laiton', usure=0.06, ton=0.52)
-    for k in range(26):                                      # la bande de cartouches, tirée d'une boîte de fer
-        s = k / 25
-        l.place(0.62 - 0.03 * math.sin(5 * s), 0.985 - 0.20 * max(0, s * 4 - 1) * (s < 0.5) - 0.20 * (s >= 0.5) - 0.62 * max(0, s - 0.5) * 1.5, -0.06 + min(1, s * 4) * 0.28 + 0.01 * math.sin(9 * s), rz=90).tour([(0.010, -0.045), (0.010, 0.015), (0.006, 0.022), (0.005, 0.045), (0, 0.050)], 6)
-    f = r.place(0.62, 0.795, -0.16, ry=-8).avec(mat='tole', teinte='kaki', usure=0.06, ton=0.30)
-    f.bloc(-0.15, 0.15, 0, 0.19, -0.075, 0.075, 0.006, 'frgdh'); f.place(0, 0.19, -0.075, rx=-105).boite(-0.15, 0.15, 0, 0.008, 0, 0.15)
     o.volume((0.06, 0.40, -0.10), (2.0, 0.80, 0.60)); o.volume((-0.30, 0.95, -0.10), (0.96, 0.32, 0.56))
     return o
 

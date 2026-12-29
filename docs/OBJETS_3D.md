@@ -205,4 +205,4 @@
 
 - Rien d'écrit sur les enseignes, le tableau des avis ou les sacs : le chinois doit d'abord être relu.
 - Ni plastique, ni palette : on n'en trouvait pas ici. Ni néon, ni marque, ni emblème : ils existaient, on les écarte par choix. Pas de rideau de fer : aucune source n'en montre.
-- Pas d'autre lumière que quatre lampes à braise : la centrale est morte le matin des bombes. Chez les gens, on s'éclairait à la lampe à pétrole.
+- Pas d'autre lumière que cinq lampes à braise : la centrale est morte le matin des bombes. Chez les gens, on s'éclairait à la lampe à pétrole.

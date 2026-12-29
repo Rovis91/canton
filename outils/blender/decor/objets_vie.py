@@ -496,7 +496,7 @@ OBJETS = {
 fiche = lambda nom, modeles, lieu, temps, source, pourquoi: dict(nom=nom, modeles=modeles, lieu=lieu, temps=temps, pourquoi=pourquoi, source=source)
 _c = lambda *p: [n for n in COLLES if n.startswith(p)]
 FICHES = [
-    fiche('Tables de tri', ['table-tri'], 'les rues, tous les bâtiments', 'après', 'supposé', "Trois planches sur deux tréteaux, contre un mur. Les sonneurs y triaient ce qu'ils tiraient des ruines, debout, le dos couvert : le bois et le fer, la poudre au sec. Il y en a une par maison."),
+    fiche('Tables de tri', ['table-tri'], 'les rues, tous les bâtiments', 'après', 'supposé', "Trois planches sur deux tréteaux, contre un mur. Les sonneurs y triaient ce qu'ils tiraient des ruines, debout, le dos couvert : le bois et le fer, la poudre au sec."),
     fiche('Peintures murales', _c('mur-'), 'les rues', 'avant, pendant, après', 'supposé', "Enseignes peintes, mise en garde du veilleur de nuit, flèche de l'abri ; puis « ne pas boire » au goudron, et la direction de l'autre rive."),
     fiche('Réclames', ['affiche-the', 'affiche-savon', 'affiche-baume', 'affiche-vapeur', 'affiche-petards'], 'les rues commerçantes, le quai', 'avant', 'supposé', "Thé, savon, baume, vapeurs du fleuve : collées bien avant, et jamais décollées. Un métier, jamais une marque."),
     fiche('Affiches de spectacle', ['affiche-opera', 'affiche-film'], "la rue du marché, l'auberge", 'avant', 'supposé', "L'opéra de la semaine et le film du soir. La dernière séance n'a pas eu lieu."),

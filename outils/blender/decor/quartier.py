@@ -407,7 +407,7 @@ MEUBLES = {
     "l'entrepôt": [
         ('poste-sacs', 73.2, 19.24, S, 4.5), ('poste-lit', 75.38, 22.6, E, 4.5), ('poste-corde', 68.24, 21.02, S, 4.5), ('poste-corde', 70.76, 21.02, N, 4.5),
         ('table-tri', 59.7, 31.36, N), ('table-tri', 57.5, 19.75, S, 4.5),
-        ('lampe-braise', 51.0, 19.24, S, 2.80), ('support-arrache', 75.76, 28.9, O, 2.80),
+        ('lampe-braise', 51.0, 19.24, S, 2.80), ('support-arrache', 75.76, 28.9, O, 2.80), ('support-arrache', 53.4, 19.24, S, 2.80),
         ('amas-b', 46.2, 31.76, N), ('sacs-jute', 45.0, 20.8, E), ('sacs-jute', 45.0, 23.2, E), ('sacs-jute', 45.0, 25.6, E), ('sacs-jute', 47.4, 31.0, N), ('diable', 65.0, 19.22, S), ('palan', 70.3, 18.78, N), ('estagnons', 62.6, 31.3, N), ('estagnons', 48.6, 19.7, S),
         ('linge', 48.4, 24.6, 8, 4.5), ('chaises-bambou', 53.0, 21.0, 40, 4.5),
         ('estagnons', 69.5, 22.2, S), ('sacs-jute', 69.5, 25.2, E), ('camp-sonneur-a', 73.4, 28.8, -90), ('dechets-marche-b', 48.4, 28.6, 0), ('dechets-rue-b', 58.4, 28.2, 90), ('dechets-marche-a', 60.8, 22.6, 30),
@@ -423,10 +423,10 @@ MEUBLES = {
     "l'auberge": [
         ('poste-sacs', 102.0, 45.24, S, 4.5), ('poste-corde', 93.1, 64.98, S, 4.5), ('poste-corde', 98.9, 64.98, N, 4.5),
         # l'avant-poste (#90, #108, objets_poste.py) : la garde de biais, entre les deux portes, les fusils et les capotes à droite de la porte, puis les munitions et les lits ;
-        # au fond, la table de commandement sous son plan ; l'atelier de l'armure à gauche, au pied d'un lit. À la porte de la terrasse, un muret de sacs de chaque côté, des munitions derrière l'un d'eux. Du mur manquant aux deux portes, le milieu
+        # au fond à gauche, la table de commandement sous son plan, hors de la vue de l'escalier vers la brèche ; l'atelier de l'armure à gauche, au pied d'un lit. À la porte de la terrasse, un muret de sacs de chaque côté, des munitions derrière l'un d'eux. Du mur manquant aux deux portes, le milieu
         # reste libre pour deux tourelles, et la fenêtre de l'ouest aussi.
         ('poste-tente', 98.5, 45.26, S, 4.5), ('poste-garde', 105.9, 55.4, -35, 4.5), ('poste-ratelier', 109.42, 59.7, O, 4.5), ('poste-vestiaire', 109.77, 62.7, O, 4.5), ('poste-munitions', 109.35, 56.9, O, 4.5),
-        ('poste-commandement', 100.9, 54.6, S, 4.5), ('lampe-posee', 100.12, 54.55, 20, 5.265), ('poste-bobine', 102.7, 55.6, 30, 4.5), ('poste-lit-dresse', 109.3, 53.6, 90, 4.5), ('poste-lit-dresse', 109.3, 51.2, 90, 4.5), ('poste-popote', 107.7, 48.3, 200, 4.5),
+        ('poste-commandement', 92.8, 52.6, 20, 4.5), ('lampe-posee', 92.05, 52.82, 40, 5.265), ('poste-bobine', 91.3, 54.2, 30, 4.5), ('poste-lit-dresse', 109.3, 53.6, 90, 4.5), ('poste-lit-dresse', 109.3, 51.2, 90, 4.5), ('poste-popote', 107.7, 48.3, 200, 4.5),
         ('poste-armure', 91.2, 57.9, 70, 4.5), ('poste-lit-dresse', 89.75, 55.6, 90, 4.5), ('poste-meubles', 89.3, 49.0, E, 4.5), ('poste-muret', 92.8, 61.4, 25, 4.5), ('poste-munitions', 92.9, 60.1, 22, 4.5), ('poste-muret', 99.9, 61.3, -20, 4.5), ('table-tri', 94.5, 45.65, S, 4.5),
         ('cloison', 89, 55, 90), ('amas-a', 109.76, 48.6, O), ('table-tri', 109.35, 57.2, O), ('corps-attable', *ASSIS(95.0, 51.4, 60)),
         ('tableau-clefs', 93.4, 45.22, S), ('comptoir', 93.4, 47.0, S), ('malles', 104.4, 46.4, 14), ('malles', 90.2, 61.8, E), ('table-ronde', 106.0, 60.6, 20), ('table-ronde', 106.4, 50.2, 70), ('ampoule', 98.8, 50.4, 0), ('ampoule', 106.0, 60.6, 0), ('table-renversee', 93.2, 60.0, 200),
