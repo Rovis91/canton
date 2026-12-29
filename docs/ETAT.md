@@ -6,10 +6,13 @@ Mis à jour le 2026-12-29. **Ce fichier ne dit que le présent** : une ligne qui
 
 La **V1** est jouable sur `main` : le quartier habillé, quatre armes, dont une sulfateuse, les grenades, les cocktails molotov, goules, brutes, sprinteuses, échafaudeurs, pêcheurs au filet et un boss au grappin, barricades, murs, tourelles, mines et barbelés posés à tout moment, des ennemis qui se partagent les accès au joueur, le gong sur la place, quinze vagues et une victoire, la mort vue par les yeux du joueur, les bruits et la musique des haut-parleurs, l'interface gravée. Lancement : `Lancer Canton.cmd`, dans le dossier principal (`MODE_D_EMPLOI.md`).
 
-Le porteur a rejoué le 2026-12-28 au soir et validé une liste de douze points, écrite dans #102 à #105 avec ses choix. Tout est sur `main` : place des condamnés, avant-poste à l'auberge, fenêtres sur le vide fermées, barbelés doublés, grimpeurs dans le dos, membres perdus, gore, revenants, matériaux, atelier, accès scellés, score, sulfateuse, normal et rude bien plus durs. Personne n'a encore joué cette version, ni une vague 15 entière. Rien n'est publié : la mise en ligne attend son mot.
+Le porteur a rejoué le 2026-12-28 au soir et validé une liste de douze points, écrite dans #102 à #105 avec ses choix. Tout est sur `main` : place des condamnés, avant-poste à l'auberge, fenêtres sur le vide fermées, barbelés doublés, grimpeurs dans le dos, membres perdus, gore, revenants, matériaux, atelier, accès scellés, score, sulfateuse, normal et rude bien plus durs. Il l'a essayée le 29 et rendu de nouveaux retours, écrits dans #106 à #108 : ses mots y priment sur le cahier et sur `DECISIONS.md`, mis à jour à la réunion de chaque lot. Personne n'a joué une vague 15 entière. Rien n'est publié : la mise en ligne attend son mot.
 
 | En cours | Issue | Qui | Reste à faire |
 |---|---|---|---|
+| Ramasser avec E, fabriquer sans argent et pendant les vagues, nouvelle interface, direction des coups | #106 | `canton-partie` | ramassage à E réuni ; le reste en cours |
+| Apparition partout derrière le joueur, sang dessiné | #107 | `canton-ennemis` | en cours ; à dire au porteur : les revenants se relèvent où ils sont tombés, même près de lui |
+| Matériaux sur les meubles, établi éclairé, avant-poste, squelettes, caisses orange, jour des baies (#101) | #108 | `canton-decor` | la session mère juge les images avant le calcul de lumière, unique |
 | Grimpeurs, membres perdus, gore, revenants | #102 | le porteur | quatre lots livrés, à juger en jeu : l'aspect, la fluidité, le râle du revenant |
 | Matériaux, atelier, accès scellés, score, difficulté | #103 | le porteur | à juger en jeu ; les parts de victoires visées ne sont pas mesurées ; revenants et grimpeurs durcissent un peu le clément aussi |
 | Sulfateuse | #104 | le porteur | son prix, sa force et son bruit, dans une partie qui dépasse la vague 8 |
