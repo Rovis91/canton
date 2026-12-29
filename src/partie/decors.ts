@@ -1,25 +1,14 @@
-// Les décors où le jeu se joue, par leur nom, chacun avec ses préréglages de difficulté : les vagues d'un préréglage citent les
-// entrées de son décor. C'est le seul fichier qui nomme les décors : le jeu, la mesure, la simulation et le balayage lisent ici.
+// Les décors où le jeu se joue, par leur nom, chacun avec ses préréglages de difficulté. C'est le seul fichier qui nomme les décors : le jeu, la mesure, la simulation et le balayage lisent ici.
 import { ARENE } from './arene.ts'
 import type { Decor } from './decor.ts'
 import { DIFFICULTES, type Difficulte, type NomDifficulte } from './difficulte.ts'
 import { XIGUAN } from './xiguan.ts'
 
-// Les entrées du quartier par leur rang (xiguan.ts) : 0 quai ouest, 1 quai est, 2 cour, 3 sud de la place, 4 rue de l'auberge,
-// 5 ruelle de la halle aux poissons, 6 logements hauts, 7 ateliers, 8 restaurant, 9 sud-est de la place, 10 rue de l'est,
-// 11 terrasse de l'auberge.
 // Les prix, les gains, la vie et les dégâts sont ceux de l'arène ; les vagues sont celles du quartier, refaites d'après la partie du
 // porteur du 2026-12-27 (il tombait avant la dixième ; « la quantité d'ennemis double à toutes les vagues ») :
 // - des goules seules aux vagues 1 à 3, des sprinteuses dès la 4, des échafaudeurs dès la 6, des brutes dès la 7, des pêcheurs au filet dès la 8 ;
 // - cinq ennemis de plus au plus d'une vague à la suivante jusqu'à la dixième ; jamais moitié plus de points de vie d'une vague à la suivante ;
-// - un seul côté aux vagues 1 à 3, davantage ensuite, toutes les entrées à partir de la 8. Dans un quartier de 120 m, une vague partie
-//   des deux bouts à la fois laisse son dernier ennemi à trente secondes de marche du joueur ;
-// - quinze vagues, le boss vers la fin de la dernière, par le quai, et la partie est gagnée (spec #68, S19 et S29 ; #89).
-const [OUEST, EST, SUD] = [[0, 7, 6, 2], [1, 5, 4, 10, 11], [3, 9]]
-const TOUTES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
-const COTES = [[0, 7], [1, 5], OUEST, [...SUD, 4, 5, 10], [...OUEST, 8, 3], [...EST, ...SUD], [...OUEST, 8, ...SUD, 4]]
-/** Une entrée de l'ouest, une de l'est, tour à tour : la vague arrive des deux côtés à la fois. */
-const DEUX_COTES = [0, 1, 6, 5, 2, 4, 7, 10]
+// - quinze vagues, le boss vers la fin de la dernière, et la partie est gagnée (spec #68, S19 et S29 ; #89).
 type Troupe = [goules: number, brutes: number, cadence: number]
 /** Les quinze vagues, une à une ; les cinq dernières ont chacune leur visage : une nuée, des brutes, des goules de partout, tout sans reprise, puis la plus longue. */
 const VAGUES: Record<NomDifficulte, Troupe[]> = {
@@ -52,7 +41,6 @@ const vaguesDuQuartier = (nom: NomDifficulte): Difficulte => ({
     echafaudeurs: Math.round(goules * partDesEchafaudeurs(rang + 1)),
     pecheurs: Math.round(goules * partDesPecheurs(rang + 1)),
     boss: rang === VAGUES[nom].length - 1,
-    entrees: rang === 11 ? DEUX_COTES : (COTES[rang] ?? TOUTES),
   })),
   derniere: VAGUES[nom].length,
 })

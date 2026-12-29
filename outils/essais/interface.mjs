@@ -293,9 +293,9 @@ try {
 
   // L'atelier : le joueur y est mis, les poches pleines ; un clic fabrique, l'objet est en main.
   const { x: ax, z: az } = XIGUAN.atelier.carre
-  await dire(`{ const la = { x: ${(ax[0] + ax[1]) / 2}, z: ${(az[0] + az[1]) / 2}, pieds: 0, auSol: true, yeux: 1.65 }; Object.defineProperty(canton.etat, 'joueur', { get: () => la, set() {}, configurable: true, enumerable: true }); Object.assign(canton.etat.poches, { bois: 3, ferraille: 12, poudre: 4 }) }`)
+  await dire(`{ const la = { x: ${(ax[0] + ax[1]) / 2}, z: ${(az[0] + az[1]) / 2}, pieds: 0, auSol: true, yeux: 1.65 }; Object.defineProperty(canton.etat, 'joueur', { get: () => la, set() {}, configurable: true, enumerable: true }); Object.assign(canton.etat.poches, { bois: 7, ferraille: 12, poudre: 4 }) }`)
   await jusqua(`document.querySelector('.invite').textContent === 'E : fabriquer'`, 'l’invite de l’atelier', 10)
-  assert.match(await dire(`document.querySelector('.poches').innerHTML`), /Bois : 3.*Ferraille : 12.*Poudre : 4/)
+  assert.match(await dire(`document.querySelector('.poches').innerHTML`), /Bois : 7.*Ferraille : 12.*Poudre : 4/)
   await photo('poches')
   // Un tas au pied de l'établi : le premier appui le ramasse sans rien ouvrir, le second ouvre l'atelier.
   await dire(`canton.etat.materiaux.push({ nom: 'essai', sorte: 'bois', x: canton.etat.joueur.x, z: canton.etat.joueur.z, pieds: 0 })`)
@@ -311,12 +311,12 @@ try {
   await jusqua(`document.querySelectorAll('.atelier .liste [data-rang]').length === 7`, 'l’atelier s’ouvre', 20)
   await surElement('[data-rang="3"]', 'left')
   await jusqua(`canton.etat.kitsMur === ${mursAvant + 1}`, 'le clic fabrique', 10)
-  assert.ok(await dire(`canton.etat.argent < ${argentAvant} && canton.etat.poches.bois === 2 && canton.etat.poches.ferraille === 10`), 'fabriquer n’a pas pris les matériaux et le prix')
+  assert.ok(await dire(`canton.etat.argent === ${argentAvant} && canton.etat.poches.bois === 4 && canton.etat.poches.ferraille === 7`), 'fabriquer n’a pas pris les matériaux, ou a pris de l’argent')
   await touche('Space')
   await jusqua(`canton.etat.kitsMur === ${mursAvant + 2}`, 'Espace fabrique la ligne choisie', 10)
   await attendre(300)
   const atelier = await dire(`(() => { const l = document.querySelector('.liste'), o = l.querySelector('ol'), [a, b] = ['.tour', '.liste .ici'].map((s) => document.querySelector(s).getBoundingClientRect()); return { lignes: [...document.querySelectorAll('.ticket li')].map((e) => e.textContent), avis: document.querySelector('.avis').textContent, trop: o.offsetHeight > l.clientHeight, larges: [...l.querySelectorAll('strong')].filter((s) => s.scrollWidth > s.clientWidth).length, ecart: Math.abs(a.top + a.height / 2 - b.top - b.height / 2) < 6 } })()`)
-  assert.deepEqual(atelier, { lignes: ['Bois1', 'Ferraille8', 'Poudre4'], avis: 'Kit de mur : c’est fait, tu l’as sur toi', trop: false, larges: 0, ecart: true })
+  assert.deepEqual(atelier, { lignes: ['Bois1', 'Ferraille2', 'Poudre4'], avis: 'Kit de mur : c’est fait, tu l’as sur toi', trop: false, larges: 0, ecart: true })
   await photo('atelier')
   await touche('Escape')
   await jusqua(`document.querySelector('.scene').hidden`, 'l’atelier se referme', 10)

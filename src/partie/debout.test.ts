@@ -75,41 +75,31 @@ test('C23 : un passage plus bas de 20 cm que la brute est fermé aux ennemis, un
   haut.liberer()
 })
 
-/** Deux entrées : l'une au nord derrière un muret de cette hauteur, que le joueur regarde ; l'autre dans son dos. */
+/** Rien derrière le joueur à plus de 20 m ; au nord, qu'il regarde, un muret de cette hauteur et du sol derrière, d'où l'on sort à l'est par un passage caché derrière un écran. */
 const derriereUnMuret = (hauteur: number): Decor => ({
   paves: [
-    { type: 'sol', centre: [0, -0.5, 0], taille: [20, 1, 60] },
-    { type: 'mur', centre: [0, hauteur / 2, -17], taille: [20, hauteur, 0.4] },
+    { type: 'sol', centre: [0, -0.5, -3.9], taille: [20, 1, 27.8] },
+    { type: 'sol', centre: [-3, -0.5, -20.15], taille: [14, 1, 4.7] },
+    { type: 'mur', centre: [-1.2, hauteur / 2, -15], taille: [17.6, hauteur, 0.4] },
+    { type: 'mur', centre: [7, 2, -12], taille: [6, 4, 0.4] },
   ],
   depart: { x: 0, z: 0 },
-  entrees: [{ x: 0, z: -21, pieds: 0 }, { x: 0, z: 21, pieds: 0 }],
-})
-
-test('C24 : une entrée que seul le haut de la silhouette d’une brute rend visible par-dessus un muret compte comme vue', async () => {
-  // La grille de la vue monte jusqu'à la tête de la brute, plus haut que la goule.
-  expect(Math.max(...GRILLE_VUE.map((p) => p.hauteur))).toBeGreaterThan(goule.hauteur)
-  const vague = { goules: 3, brutes: 0, entrees: [0], cadence: 0.5 }
-  const apparus = async (muret: number) => {
-    const partie = await creerPartie({ decor: derriereUnMuret(muret), difficulte: { ...B, vagues: [vague] } })
-    // Il regarde l'entrée du nord, lance la vague et attend ses trois ennemis.
-    for (let pas = 0; pas < 4 * 60; pas++) partie.avancer({ ...COMMANDES_NEUTRES, lacet: 0, ecourter: pas < 40 })
-    const places = partie.etat.ennemis.map((e) => (e.z < 0 ? 'nord' : 'sud'))
-    partie.liberer()
-    return places
-  }
-  // Par-dessus un muret de 1,90 m, les yeux à 1,65 m ne voient de l'entrée que ce qui dépasse 1,92 m : le haut d'une brute.
-  // Vue, l'entrée est écartée : la vague prend l'autre, dans son dos, alors même qu'elle n'envoie que des goules.
-  expect(await apparus(1.9)).toEqual(['sud', 'sud', 'sud'])
-  // Un mur plus haut que la brute la cache tout entière : les ennemis y apparaissent.
-  expect(await apparus(brute.hauteur + 0.4)).toEqual(['nord', 'nord', 'nord'])
 })
 
 // Relecture du ticket #46 : la grille s'arrêtait à 1,95 m, et 10 cm de tête de brute au-dessus d'un muret de 2 m ne comptaient pas.
-test('C24 : aucune brute n’apparaît là où le joueur voit le haut d’une brute par-dessus un muret de 1,95 m ou de 2 m', async () => {
-  for (const muret of [1.95, 2]) {
-    const partie = await creerPartie({ decor: derriereUnMuret(muret), difficulte: { ...B, vagues: [{ goules: 0, brutes: 3, entrees: [0], cadence: 0.5 }] } })
+test('C24 : une place que seul le haut de la silhouette d’une brute rend visible par-dessus un muret compte comme vue : personne n’y apparaît, tous attendent', async () => {
+  // La grille de la vue monte jusqu'à la tête de la brute, plus haut que la goule.
+  expect(Math.max(...GRILLE_VUE.map((p) => p.hauteur))).toBeGreaterThan(goule.hauteur)
+  const apparus = async (muret: number, goules: number) => {
+    const partie = await creerPartie({ decor: derriereUnMuret(muret), difficulte: { ...B, vagues: [{ goules, brutes: 3 - goules, cadence: 0.5 }] } })
     for (let pas = 0; pas < 4 * 60; pas++) partie.avancer({ ...COMMANDES_NEUTRES, lacet: 0, ecourter: pas < 40 })
-    expect(partie.etat.ennemis.map((e) => (e.z < 0 ? 'nord' : 'sud')), `muret de ${muret} m`).toEqual(['sud', 'sud', 'sud'])
+    expect(partie.etat.restants).toBe(3)
+    const { ennemis } = partie.etat
     partie.liberer()
+    return ennemis.length
   }
+  // Par-dessus un muret de 1,90 m, les yeux à 1,65 m ne voient de ces places que ce qui dépasse 1,98 m : le haut d'une brute.
+  for (const muret of [1.9, 1.95, 2]) for (const goules of [0, 3]) expect(await apparus(muret, goules), `muret de ${muret} m`).toBe(0)
+  // Un mur plus haut que la brute la cache tout entière : les ennemis y apparaissent.
+  expect(await apparus(brute.hauteur + 0.4, 3)).toBe(3)
 })

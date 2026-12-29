@@ -168,7 +168,7 @@ test('C8 : deux parties de l’économe, même graine et même préréglage, jus
 })
 
 test('une partie simulée dit comment elle s’arrête : gagnée quand la difficulté a une dernière vague, arrêtée à la dernière écrite sinon, mort, ou plafond', async () => {
-  const facile: Difficulte = { ...B, vagues: [{ goules: 1, brutes: 0, entrees: [0], cadence: 1 }] }
+  const facile: Difficulte = { ...B, vagues: [{ goules: 1, brutes: 0, cadence: 1 }] }
   expect((await jouerPartie('campeur', ARENE, { ...facile, derniere: 1 }, 1)).fin).toBe('victoire')
   expect((await jouerPartie('campeur', ARENE, facile, 1)).fin).toBe('vague')
   const mortel = { ...facile, derniere: 1, ennemis: { ...B.ennemis, goule: { ...B.ennemis.goule, vie: 1e6, degats: 1000 } } }
@@ -186,7 +186,7 @@ test('l’économe achète dans l’ordre de la spec : soins sous la moitié de 
     argentDeDepart: 100_000,
     chanceMunitions: 0,
     ennemis: { ...B.ennemis, goule: { vie: 1, degats: JOUEUR.vie / 2 + 10, gain: 0 }, brute: { vie: 2 * (ARMES.assaut.chargeur + ARMES.assaut.reserve) * ARMES.assaut.degats, degats: 0, gain: 0 } },
-    vagues: [{ goules: 1, brutes: 1, entrees: [1], cadence: 20 }],
+    vagues: [{ goules: 1, brutes: 1, cadence: 20 }],
   }
   const partie = await creerPartie({ decor: ARENE, graine: 1, difficulte: riche, seconde: 'assaut' })
   const robot = await creerRobotJoueur('econome', riche, 1, ARENE)

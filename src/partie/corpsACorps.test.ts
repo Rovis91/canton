@@ -97,7 +97,7 @@ test('dans le quartier, rien ne vient tant qu’on ne sonne pas : dix minutes sa
 })
 
 test('après une vague non plus : dix minutes de calme, puis le coup de gong ; sonner ne rapporte rien', async () => {
-  const vide = { goules: 0, brutes: 0, entrees: [0], cadence: 1 }
+  const vide = { goules: 0, brutes: 0, cadence: 1 }
   partie = await creerPartie({ decor: XIGUAN, depart: devantLeGong, difficulte: { ...DIFFICULTES.B, vagues: [vide, { ...vide, goules: 1 }] } })
   const { compteARebours, argent } = partie.etat
   pas({ lacet: Math.PI, frapper: true })
@@ -107,22 +107,6 @@ test('après une vague non plus : dix minutes de calme, puis le coup de gong ; s
   expect(partie.etat).toMatchObject({ ...calme, moment: 'intermede', compteARebours })
   pas({ lacet: Math.PI, frapper: true })
   expect(partie.etat).toMatchObject({ ...calme, vague: 2, moment: 'vague' })
-})
-
-test('le gong ne cache pas l’arrivée du sud : aucune goule n’y naît sous les yeux de celui qui vient de sonner', async () => {
-  const sud = XIGUAN.entrees!.findIndex((e) => e.z === 111)
-  for (const [lacet, attendu] of [[Math.PI, false], [0, true]] as const) {
-    partie = await creerPartie({ decor: XIGUAN, depart: devantLeGong, difficulte: { ...DIFFICULTES.B, vagues: [{ goules: 4, brutes: 0, entrees: [sud, 0], cadence: 0.5 }] } })
-    pas({ lacet: Math.PI, frapper: true })
-    const nees = new Map<number, number>()
-    for (let n = 0; n < enPas(4); n++) {
-      pas({ lacet })
-      for (const e of partie.etat.ennemis) if (!nees.has(e.id)) nees.set(e.id, e.z)
-    }
-    expect(nees.size).toBe(4)
-    expect([...nees.values()].some((ou) => ou > 105), `regard ${lacet}`).toBe(attendu)
-    if (!attendu) partie.liberer()
-  }
 })
 
 test('un cassable tombe sous les coups, et le journal dit par quoi', async () => {

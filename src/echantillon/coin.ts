@@ -65,7 +65,6 @@ export const COIN: Decor = {
   nom: 'coin de rue',
   // Dans la ruelle, face à la galerie : les trois barricades sont dans le champ.
   depart: { x: 0, z: 9 },
-  entrees: ENTREES,
   emplacements: { neuve: volume(PORTES.neuve), abimee: volume(PORTES.abimee), cassee: volume(PORTES.cassee) },
   surfaces: { neuve: seuil(PORTES.neuve), abimee: seuil(PORTES.abimee), cassee: seuil(PORTES.cassee) },
   paves: [

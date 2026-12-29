@@ -20,7 +20,7 @@ const LOIN = { x: 0, z: 12, pieds: 0, lacet: 0 }
 /** Un ennemi seul dans le stand, le joueur loin au sud ou là où l'on dit. */
 async function seul(type: TypeEnnemi, vie: number, joueur = LOIN) {
   const physique = await creerPhysique(STAND_DE_TIR.paves, STAND_DE_TIR.depart)
-  const ennemis = creerEnnemis(await creerNavigation(STAND_DE_TIR), physique.lancerRayon, [])
+  const ennemis = creerEnnemis(await creerNavigation(STAND_DE_TIR), physique.lancerRayon, () => 0)
   ennemis.ajouter(type, { x: 0, z: 0 }, vie)
   const vivre = (pas: number) => Array.from({ length: pas }, () => ennemis.avancer(joueur))
   vivre(1)
@@ -127,7 +127,7 @@ test('au mur, l’échafaudeur sans jambe se dresse : une balle au dos l’attei
   const joueur = { x: 51, z: 21, pieds: 4.5, lacet: 0 }
   /** Le même trajet à chaque fois, sans une balle après celle qui l'estropie : touché au mur, il lâcherait prise. */
   const passage = (chaque: (tirer: (haut: number, derriere: number, cote: boolean) => unknown, k: number, bouge: { dy: number; dh: number }) => boolean) => {
-    const ennemis = creerEnnemis(navigation, physique.lancerRayon, [])
+    const ennemis = creerEnnemis(navigation, physique.lancerRayon, () => 0)
     ennemis.ajouter('echafaudeur', { x: 51, z: 17 }, 1000)
     const lui = () => ennemis.etat()[0]!
     ennemis.avancer(joueur)
@@ -326,7 +326,7 @@ test('sous la sulfateuse, un estropié n’est ni immortel ni figé : il perd de
 
 test('hors du mur, une goule sans jambe reste couchée, même en tombant d’un étage : une balle à 0,7 m de ses pieds passe au-dessus', async () => {
   const physique = await creerPhysique(XIGUAN.paves, XIGUAN.depart)
-  const ennemis = creerEnnemis(await creerNavigation(XIGUAN), physique.lancerRayon, [])
+  const ennemis = creerEnnemis(await creerNavigation(XIGUAN), physique.lancerRayon, () => 0)
   const joueur = { x: 51, z: 14, pieds: 0, lacet: 0 }
   ennemis.ajouter('goule', { x: 51, z: 21, pieds: 4.5 }, 1e5)
   const lui = () => ennemis.etat()[0]!

@@ -73,7 +73,7 @@ test.each(['A', 'B', 'C'] as const)('les quinze vagues du quartier, difficulté 
     const revenants = creerRevenants(creerHasard(5), difficulte.derniere!, 1)
     let [id, releves] = [0, 0]
     const naitre = (type: TypeEnnemi, revenu?: number) => void etat.ennemis.push({ id: id++, type, revenu } as unknown as EtatEnnemi)
-    const vagues = creerVagues(etat, difficulte, DECORS.xiguan.decor.entrees!, { placeLibre: () => ({}), ajouter: (type: TypeEnnemi) => naitre(type) } as unknown as Ennemis, false, undefined, revenants.enAttente)
+    const vagues = creerVagues(etat, difficulte, { placeLibre: () => ({}), ajouter: (type: TypeEnnemi) => naitre(type) } as unknown as Ennemis, false, undefined, revenants.enAttente)
     let seuls = 0
     for (let n = 0; n < 60 * 60 * 30 && !etat.victoire; n++) {
       if (etat.moment === 'intermede') vagues.lancer(true)
@@ -103,7 +103,7 @@ test('il ne s’arrête plus de remuer, même si un autre entre en jeu', () => {
 test('il ne se relève ni dans un autre ennemi, ni hors de ce qui se parcourt, ni quand trente sont en jeu', async () => {
   const physique = await creerPhysique(STAND_DE_TIR.paves, STAND_DE_TIR.depart)
   const navigation = await creerNavigation(STAND_DE_TIR)
-  const ennemis = creerEnnemis(navigation, physique.lancerRayon, [])
+  const ennemis = creerEnnemis(navigation, physique.lancerRayon, () => 0)
   const loin = { x: 0, z: 12, pieds: 0 }
   const gisant = (x: number, z: number) => ({ ennemi: 99, type: 'goule' as const, x, z, pieds: 0, perdus: [], eveil: 1 })
   ennemis.ajouter('goule', { x: 0, z: 0 }, 100)
@@ -124,7 +124,7 @@ test.each(['A', 'B', 'C'] as const)('difficulté %s : qui entre en jeu, qui se r
   for (const type of ['goule', 'brute', 'sprinteuse', 'echafaudeur', 'pecheur'] as const) {
     const voulue = table[type].vitesse ?? TYPES[type].vitesse
     for (const [comment, allure] of [['entre', voulue], ['se relève', voulue], ['sans jambe', Math.max(RAMPER.auMoins, voulue * RAMPER.part)]] as const) {
-      const ennemis = creerEnnemis(await creerNavigation(decor), physique.lancerRayon, [], {}, table)
+      const ennemis = creerEnnemis(await creerNavigation(decor), physique.lancerRayon, () => 0, {}, table)
       const ou = { x: 0, z: -35, pieds: 0 }
       if (comment === 'entre') ennemis.ajouter(type, ou, 100)
       else expect(ennemis.relever({ ...ou, ennemi: 9, type, eveil: 0, perdus: comment === 'sans jambe' ? ['jambe_g'] : [] }, 100, joueur)).toBe(true)

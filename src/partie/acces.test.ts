@@ -1,5 +1,6 @@
 // Les ennemis se partagent les accès du joueur (#96) : la situation du porteur, posé dans la pièce aux caisses, à l'étage de l'auberge.
 import { expect, test } from 'vitest'
+import { COINS_DU_QUARTIER } from './arrivees.ts'
 import { DIFFICULTES, sansDegat } from './difficulte.ts'
 import { ANGLE_DE_VUE, creerEnnemis, type TypeEnnemi } from './ennemis.ts'
 import { creerNavigation } from './navigation.ts'
@@ -12,10 +13,10 @@ type Lieu = 'escalier' | 'pont' | 'brèche' | 'fenêtre'
 /** La fenêtre ouverte de l'ouest (#105) : comme la brèche, dans le dos de qui regarde les deux portes. */
 const parLaFenetre = (passage: unknown, x: number, z: number) => passage === 'grimpe' && x < 90 && Math.abs(z - 47.6) < 1
 
-/** Par où chacun entre, posés tour à tour aux entrées de l'ouest et du nord : l'escalier et le pont y sont à peu près aussi loin. */
+/** Par où chacun entre, posés tour à tour aux bords de l'ouest et du nord : l'escalier et le pont y sont à peu près aussi loin. */
 async function entrer(types: TypeEnnemi[], lacet = 0) {
-  const entrees = [0, 2, 6, 7, 8].map((rang) => XIGUAN.entrees![rang]!)
-  const ennemis = types.map((type, i) => ({ type, ...entrees[i % entrees.length]!, x: entrees[i % entrees.length]!.x + 1.5 * Math.floor(i / entrees.length) }))
+  const coins = [0, 2, 6, 7, 8].map((rang) => COINS_DU_QUARTIER[rang]!)
+  const ennemis = types.map((type, i) => ({ type, ...coins[i % coins.length]!, x: coins[i % coins.length]!.x + 1.5 * Math.floor(i / coins.length) }))
   const partie = await creerPartie({ decor: XIGUAN, difficulte: sansDegat(DIFFICULTES.B), depart: PIECE_AUX_CAISSES, ennemis })
   const par = new Map<number, Lieu>()
   for (let n = 0; n < 60 * 60 && par.size < types.length; n++) {
@@ -51,7 +52,7 @@ test('le joueur dos au mur nord : les échafaudeurs entrent par sa brèche et la
 test('le joueur sur la place : aucun ne refait sans fin le même passage', async () => {
   const types: TypeEnnemi[] = Array.from({ length: 12 }, (_, i) => (i % 3 === 2 ? 'goule' : 'echafaudeur'))
   for (const depart of [{ x: 55, z: 80 }, { x: 52, z: 82 }]) {
-    const partie = await creerPartie({ decor: XIGUAN, difficulte: sansDegat(DIFFICULTES.B), depart, ennemis: types.map((type, i) => ({ type, ...XIGUAN.entrees![i % XIGUAN.entrees!.length]! })) })
+    const partie = await creerPartie({ decor: XIGUAN, difficulte: sansDegat(DIFFICULTES.B), depart, ennemis: types.map((type, i) => ({ type, ...COINS_DU_QUARTIER[i % COINS_DU_QUARTIER.length]! })) })
     const passages = new Map<number, number>()
     let avant = new Set<number>()
     for (let n = 0; n < 45 * 60; n++) {
@@ -65,9 +66,9 @@ test('le joueur sur la place : aucun ne refait sans fin le même passage', async
   }
 })
 
-/** Neuf échafaudeurs partis des entrées, le joueur immobile, regardant là : combien arrivent à six pas de lui hors de son champ, combien devant, et combien de passages le plus agité a pris. */
+/** Neuf échafaudeurs partis des bords, le joueur immobile, regardant là : combien arrivent à six pas de lui hors de son champ, combien devant, et combien de passages le plus agité a pris. */
 async function surprendre(depart: { x: number; z: number; pieds: number }, lacet: number) {
-  const ennemis = Array.from({ length: 9 }, (_, i) => ({ type: 'echafaudeur' as const, ...XIGUAN.entrees![i]! }))
+  const ennemis = Array.from({ length: 9 }, (_, i) => ({ type: 'echafaudeur' as const, ...COINS_DU_QUARTIER[i]! }))
   const partie = await creerPartie({ decor: XIGUAN, difficulte: sansDegat(DIFFICULTES.B), depart, ennemis })
   const arrives = new Map<number, boolean>()
   const passages = new Map<number, number>()
@@ -105,8 +106,8 @@ test.for([
 
 test('un seul échafaudeur, le joueur qui a couru de place en place puis s’installe face à la fenêtre ouverte : il vient encore par la brèche, hors de son regard', async () => {
   const navigation = await creerNavigation(XIGUAN)
-  const ennemis = creerEnnemis(navigation, () => null, XIGUAN.entrees!)
-  ennemis.ajouter('echafaudeur', XIGUAN.entrees![0]!, 100)
+  const ennemis = creerEnnemis(navigation, () => null, () => 0)
+  ennemis.ajouter('echafaudeur', COINS_DU_QUARTIER[0]!, 100)
   // Des places où il a le temps de choisir un accès : ses détours sont finis.
   for (const place of [{ x: 78, z: 80 }, { x: 30, z: 48 }, { x: 78, z: 80 }, { x: 60, z: 26 }, { x: 78, z: 80 }]) for (let n = 0; n < 210; n++) ennemis.avancer({ ...place, pieds: 4.5, lacet: 0 })
   // Face à l'ouest : la fenêtre ouverte est sous ses yeux, seule la brèche reste hors de son regard.

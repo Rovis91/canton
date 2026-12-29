@@ -1,5 +1,6 @@
 // Les grenades (issue #67, G1 à G5), par l'interface du module. Les valeurs de sensation se lisent dans `GRENADE`.
 import { expect, test } from 'vitest'
+import { COINS_DU_QUARTIER } from '../partie/arrivees.ts'
 import { STAND_DE_TIR, type Decor, type Pave } from '../partie/decor.ts'
 import { PAS, enPas } from '../partie/pas.ts'
 import type { Triplet } from '../partie/physique.ts'
@@ -100,16 +101,16 @@ test('G2 : dans le quartier, de partout et dans tous les sens, aucune ne finit d
   const grenades = await creerGrenades(XIGUAN)
   const pleins = XIGUAN.paves.filter((p) => !p.pente && !p.penteNord && XIGUAN.dessin!.includes(p))
   let explosions = 0
-  for (const [rang, { x, z, pieds }] of XIGUAN.entrees!.entries())
+  for (const [rang, { x, z, pieds }] of COINS_DU_QUARTIER.entries())
     for (let sens = 0; sens < 4; sens++) {
       const ennemis = [{ id: rang * 4 + sens, type: 'brute' as const, x: x - 1.5 * Math.sin((sens * Math.PI) / 2), z: z - 1.5 * Math.cos((sens * Math.PI) / 2), pieds }]
       const { explosion, places } = lancer(grenades, { yeux: [x, pieds + 1.65, z], lacet: (sens * Math.PI) / 2, tangage: [-0.8, 0, 0.4, 0.9][(rang + sens) % 4]!, ennemis })
       if (!explosion) continue // à l'eau
       explosions++
       const [px, py, pz] = places.at(-1)!
-      expect(py, `entrée ${rang}, sens ${sens}`).toBeGreaterThan(-0.05)
+      expect(py, `coin ${rang}, sens ${sens}`).toBeGreaterThan(-0.05)
       const dedans = pleins.find(({ centre: c, taille: t }) => Math.abs(px - c[0]) < t[0] / 2 - 0.02 && Math.abs(py - c[1]) < t[1] / 2 - 0.02 && Math.abs(pz - c[2]) < t[2] / 2 - 0.02)
-      expect(dedans, `entrée ${rang}, sens ${sens}`).toBeUndefined()
+      expect(dedans, `coin ${rang}, sens ${sens}`).toBeUndefined()
     }
   expect(explosions).toBeGreaterThan(20)
   grenades.liberer()

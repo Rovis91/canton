@@ -1,5 +1,5 @@
 // La pose libre (tickets #66 et #70) : où tombe l'objet que le joueur s'apprête à poser, et ce qui l'empêche de se poser là.
-import { MEME_NIVEAU, coins, distanceAuVolume, type Decor, type Entree, type Surface, type Volume } from './decor.ts'
+import { MEME_NIVEAU, coins, distanceAuVolume, type Decor, type Surface, type Volume } from './decor.ts'
 import type { Physique, Triplet } from './physique.ts'
 
 /** Ce que le joueur pose : la barricade laisse passer les balles et la vue, le mur plein les arrête ; la tourelle tire (tourelle.ts) ; la mine attend sous les pas ; les barbelés freinent. */
@@ -24,8 +24,6 @@ export const PORTEE_DE_POSE = 4
 export const POSEES_AU_PLUS: Record<SorteDeKit, number> = { barricade: 30, mur: 20, tourelle: Infinity, mine: 12, barbele: 12 }
 /** Toutes sortes ensemble, mines et barbelés à part : le plan de marche ne sait pas en distinguer davantage (`MAX_SURFACES`, navigation.ts). */
 export const PIECES_AU_PLUS = 54
-/** Un ennemi apparaît à moins de cette distance de son entrée : rien ne s'y pose. */
-const LARGE_D_UNE_ENTREE = 3
 /** Un sol est plat quand il ne varie pas de plus que cela sous la pièce. */
 const PLAT = 0.06
 
@@ -38,8 +36,8 @@ export interface DemandeDePose {
   deplace?: string
   ou?: { x: number; z: number }
 }
-/** Ce qui empêche de poser : pas de kit, trop de pièces de cette sorte debout, pas de sol plat dessous (ni meuble, ni escalier, ni bord), la place prise (un ennemi compte), le carré du panier, celui de l'atelier, le gong, une entrée des ennemis, scellée ou non. `horsDAtteinte` : une tourelle là où aucune goule ne pourrait la frapper. */
-export type RefusDePose = 'sansKit' | 'maximum' | 'vide' | 'encombre' | 'panier' | 'atelier' | 'gong' | 'entree' | 'horsDAtteinte'
+/** Ce qui empêche de poser : pas de kit, trop de pièces de cette sorte debout, pas de sol plat dessous (ni meuble, ni escalier, ni bord), la place prise (un ennemi compte), le carré du panier, celui de l'atelier, le gong. `horsDAtteinte` : une tourelle là où aucune goule ne pourrait la frapper. */
+export type RefusDePose = 'sansKit' | 'maximum' | 'vide' | 'encombre' | 'panier' | 'atelier' | 'gong' | 'horsDAtteinte'
 
 /** L'objet en blanc transparent : son volume, là où il se poserait, et ce qui l'en empêche. */
 export interface Apercu {
@@ -61,7 +59,7 @@ const solSous = (sonde: Sonde, x: number, z: number, depuis: number, pieds: numb
 /** Où l'objet se poserait, et si la place convient. `yeux` : la hauteur des yeux au-dessus des pieds. */
 export function viserLaPose(
   sonde: Sonde,
-  { paves = [], pointsDAchat, atelier, entrees = [], scelles = {}, gong }: Partial<Pick<Decor, 'paves' | 'pointsDAchat' | 'atelier' | 'entrees' | 'scelles' | 'gong'>>,
+  { paves = [], pointsDAchat, atelier, gong }: Partial<Pick<Decor, 'paves' | 'pointsDAchat' | 'atelier' | 'gong'>>,
   joueur: { x: number; z: number; pieds: number },
   regard: { lacet: number; tangage: number },
   yeux: number,
@@ -88,7 +86,6 @@ export function viserLaPose(
   const surUnMeuble = paves.some(({ type, centre, taille: t }) => (type === 'etal' || type === 'caisse') && Math.abs(centre[1] + t[1] / 2 - pieds) <= PLAT && Math.abs(x - centre[0]) <= t[0] / 2 && Math.abs(z - centre[2]) <= t[2] / 2)
   const surLeCarre = (carre?: Surface) => !!carre && Math.abs(pieds - carre.niveau) <= MEME_NIVEAU && distanceAuVolume({ x: (carre.x[0] + carre.x[1]) / 2, z: (carre.z[0] + carre.z[1]) / 2 }, volume) < Math.max(carre.x[1] - carre.x[0], carre.z[1] - carre.z[0]) / 2
   const auGong = !!gong && distanceAuVolume({ x: gong.centre[0], z: gong.centre[2] }, volume) < 1.2
-  const aUneEntree = (e: Entree) => Math.abs(e.pieds - pieds) <= MEME_NIVEAU && distanceAuVolume(e, volume) < LARGE_D_UNE_ENTREE
-  const refus = cache || sonde.encombre(volume) ? 'encombre' : !plat || surUnMeuble ? 'vide' : surLeCarre(pointsDAchat?.panier) ? 'panier' : surLeCarre(atelier?.carre) ? 'atelier' : auGong ? 'gong' : [...entrees, ...Object.values(scelles).map((a) => a.entree)].some(aUneEntree) ? 'entree' : null
+  const refus = cache || sonde.encombre(volume) ? 'encombre' : !plat || surUnMeuble ? 'vide' : surLeCarre(pointsDAchat?.panier) ? 'panier' : surLeCarre(atelier?.carre) ? 'atelier' : auGong ? 'gong' : null
   return { sorte, volume, refus, ...(deplace && { deplace }) }
 }

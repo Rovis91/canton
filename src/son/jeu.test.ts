@@ -60,9 +60,9 @@ const joues = (nom: string) => notes.filter((n) => n.nom === nom)
 
 const { decor, difficultes } = DECORS.xiguan
 
-// Deux parties : dans l'une le robot est touché puis tué, dans l'autre il finit deux vagues.
+// Deux parties : dans l'une le robot finit une vague puis se laisse tuer, dans l'autre il en finit deux.
 test.for([
-  ['le joueur meurt à la première vague', 3, { morts: 1, primes: 0 }],
+  ['le joueur meurt à la deuxième vague', 3, { morts: 1, primes: 1 }],
   ['le joueur finit deux vagues', 7, { morts: 0, primes: 2 }],
 ] as const)('une vraie partie, %s : chaque événement a son bruit, et tout ce qui n’est pas du joueur a une place et un endroit', async ([, graine, { morts, primes }]) => {
   const partie = await creerPartie({ decor, difficulte: difficultes.B, graine })
@@ -73,7 +73,7 @@ test.for([
   let avant: EtatEnnemi[] = []
   // Deux vagues au plus : assez pour des tirs, des rechargements, des morts et des coups.
   while (partie.etat.pas < 60 * 150 && !partie.etat.finie && partie.etat.vague < 3) {
-    const commandes = robot.commandes(partie.etat)
+    const commandes = morts && partie.etat.vague === 2 ? COMMANDES_NEUTRES : robot.commandes(partie.etat)
     partie.avancer(commandes)
     suivi.pas(partie.etat, decor, commandes.lacet)
     for (const { type } of partie.etat.evenements) vus[type] = (vus[type] ?? 0) + 1

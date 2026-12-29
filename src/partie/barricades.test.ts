@@ -2,7 +2,8 @@
 // C22 (à travers une barricade), C25 (fin), C26, C27, C28.
 // Les valeurs de sensation (prix, solidité, durée de pose, part de réparation, dégâts, vitesses, portées, durées du signal) se
 // lisent dans le code : doubler la solidité d'une barricade ne fait échouer aucun de ces tests (C3).
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
+import { arriverPar, imposer } from './arrivees.ts'
 import { ARTICLES, ATOUTS } from './achats.ts'
 import { ARENE, EMPLACEMENTS, ETAGE, HAUTEUR_GARDE_CORPS, POINTS_D_ACHAT } from './arene.ts'
 import { STAND_DE_TIR, distanceAuVolume, type Decor, type Pave } from './decor.ts'
@@ -12,6 +13,8 @@ import { PAS_SIGNAL, TYPES, pasPourDetruire, type TypeEnnemi } from './ennemis.t
 import { MAX_ENNEMIS, creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR, creerPartie, type Commandes, type Evenement, type Partie } from './partie.ts'
 import { PAS, enPas } from './pas.ts'
+
+vi.mock('./apparition.ts', async (vrai) => imposer(await vrai()))
 
 const { B } = DIFFICULTES
 // L'échafaudeur ne contourne ni ne casse : il passe par-dessus (passages.test.ts).
@@ -71,7 +74,6 @@ function salle({ detour, largeur = 4 }: { detour?: number; largeur?: number } = 
   return {
     paves,
     depart: { x: 4, z: 0 },
-    entrees: [{ x: -6, z: 0, pieds: 0 }],
     emplacements: { porte: { centre: [0, 1.5, 0], taille: [0.4, 3, largeur] } },
     // Comme dans l'arène : la demi-épaisseur de la barricade plus le rayon de la brute, de chaque côté.
     surfaces: { porte: { min: [-0.2 - TYPES.brute.rayon, -0.5, -largeur / 2], max: [0.2 + TYPES.brute.rayon, 2, largeur / 2] } },
@@ -148,8 +150,9 @@ test('S18 : la porte ouverte juste à côté, la goule contourne et la brute cas
 test('S18 : un mur posé devant un détour court, la goule le contourne et la brute le casse', async () => {
   const { emplacements: _, surfaces: __, ...court } = salle({ detour: 4, largeur: 3.2 })
   for (const [type, attendu] of [['goule', 'contourne'], ['brute', 'casse']] as const) {
-    const vagues = [{ goules: +(type === 'goule'), brutes: +(type === 'brute'), entrees: [0], cadence: 1 }]
+    const vagues = [{ goules: +(type === 'goule'), brutes: +(type === 'brute'), cadence: 1 }]
     const partie = await creerPartie({ decor: { ...court, depart: { x: 3, z: 0 } }, difficulte: { ...B, vagues }, kitsMur: 1 })
+    arriverPar({ x: -6, z: 0, pieds: 0 })
     avancer(partie, 1, { apercu: { lacet: OUEST, sorte: 'mur', ou: { x: 0, z: 0 } }, poser: true })
     expect(partie.etat.emplacements.map((e) => e.sorte)).toEqual(['mur'])
     avancer(partie, 40, { ecourter: true })

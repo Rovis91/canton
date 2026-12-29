@@ -126,8 +126,8 @@ function viderLaVague(partie: Partie, chaquePas: (morts: EtatEnnemi[]) => void) 
 }
 
 test('C24 : pendant la vague, pas de liste et la touche n’achète rien ; l’intermède revenu, on achète', async () => {
-  // Une goule par l'entrée de l'ouest de la place, à dix mètres de l'armurerie.
-  const difficulte = { ...fragiles('pistolet', [{ goules: 1, brutes: 0, entrees: [1], cadence: 1 }]), argentDeDepart: RICHE }
+  // Une goule seule, d'où elle veut.
+  const difficulte = { ...fragiles('pistolet', [{ goules: 1, brutes: 0, cadence: 1 }]), argentDeDepart: RICHE }
   const partie = await creerPartie({ decor: ARENE, depart: dans('armurerie'), difficulte, hasard: () => 0 })
   expect(partie.etat.liste).toMatchObject({ point: 'armurerie' })
   ecourter(partie)
@@ -363,8 +363,8 @@ test('C24 : chaque atout ne s’achète qu’une fois ; le second achat est refu
 // --- C25 : munitions lâchées ---
 
 test('C25 : sans arme payante rien ne tombe ; avec, la boîte tombe où l’ennemi est mort, y reste pendant la vague et l’intermède, et disparaît à la fin de cet intermède', async () => {
-  // Deux vagues par l'entrée du sud de la place, à dix mètres du joueur, des deux types. Tirage nul : toujours sous la chance, et sans dispersion.
-  const vagues = [{ goules: 4, brutes: 1, entrees: [2], cadence: 0.5 }, { goules: 1, brutes: 0, entrees: [2], cadence: 0.5 }]
+  // Deux vagues, des deux types. Tirage nul : toujours sous la chance, et sans dispersion.
+  const vagues = [{ goules: 4, brutes: 1, cadence: 0.5 }, { goules: 1, brutes: 0, cadence: 0.5 }]
   const sans = await creerPartie({ decor: ARENE, difficulte: fragiles('pistolet', vagues, 1), hasard: () => 0 })
   ecourter(sans)
   viderLaVague(sans, () => expect(sans.etat.boites).toEqual([]))
@@ -398,7 +398,7 @@ test('C25 : sans arme payante rien ne tombe ; avec, la boîte tombe où l’enne
 
 test('C25 : le tirage des munitions lâchées suit la graine', async () => {
   // Une chance sur deux, seize goules : à chaque ennemi tué, une boîte est-elle tombée ?
-  const difficulte = fragiles('assaut', [{ goules: 16, brutes: 0, entrees: [2], cadence: 0.3 }], 0.5)
+  const difficulte = fragiles('assaut', [{ goules: 16, brutes: 0, cadence: 0.3 }], 0.5)
   async function jouer(graine: number) {
     const partie = await creerPartie({ decor: ARENE, seconde: 'assaut', difficulte, graine })
     ecourter(partie)

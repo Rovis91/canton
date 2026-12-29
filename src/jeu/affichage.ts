@@ -2,7 +2,7 @@
 // prend à sa charge les parts qu'il sait habiller, et `remplacer` les retire d'ici.
 // three 0.188, WebGLRenderer, réglages de couleur par défaut : docs/recherche/bibliotheques.md, « three ».
 import * as THREE from 'three'
-import { GRILLE, type Decor, type Pave, type SorteDeCassable, type Surface, type TypePave, type Volume } from '../partie/decor.ts'
+import { type Decor, type Pave, type SorteDeCassable, type Surface, type TypePave, type Volume } from '../partie/decor.ts'
 import { TYPES, type TypeEnnemi } from '../partie/ennemis.ts'
 import type { NomArme } from '../partie/arme.ts'
 import { FILET } from '../partie/filet.ts'
@@ -37,7 +37,6 @@ const TEINTES: Record<TypePave, number> = {
 }
 // L'orange est réservé aux interactions (cahier § 1) : bornes et carrés des points d'achat, cadres des emplacements.
 const TEINTE_INTERACTION = 0xe8833a
-const TEINTE_ENTREE = 0xb23a3a
 // Les ennemis : une teinte par type, une autre pendant le signal, une troisième quand une balle les touche.
 const TEINTES_ENNEMIS: Record<TypeEnnemi, number> = { goule: 0x7a2e8c, brute: 0x2e4a6b, sprinteuse: 0x7a2e8c, echafaudeur: 0xb5651d, pecheur: 0x5f6b70, boss: 0x4a3d33 }
 const TEINTE_SIGNAL = 0xffc83a
@@ -155,7 +154,7 @@ function pieces(sorte: SorteDeCassable, { centre, taille }: Volume, materiau: TH
 }
 
 // Asynchrone pour que le refus de WebGL arrive à qui l'appelle comme un échec de démarrage, avec celui de la partie.
-/** @param decor Celui de la partie : son dessin (ou ses pavés), ses entrées, ses points d'achat, ses emplacements. */
+/** @param decor Celui de la partie : son dessin (ou ses pavés), ses points d'achat, ses emplacements. */
 export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   const moteur = new THREE.WebGLRenderer({ canvas, antialias: true })
   const scene = new THREE.Scene()
@@ -187,12 +186,9 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   /** Barricades, cassables, bidons et carré du panier : à part des blocs, pour survivre à leur remplacement. */
   const interactif = new THREE.Group()
   scene.add(interactif)
-  const marqueEntree = new THREE.MeshBasicMaterial({ color: TEINTE_ENTREE })
   const interaction = new THREE.MeshBasicMaterial({ color: TEINTE_INTERACTION })
   // Les marques sont dessinées par-dessus le sol qu'elles touchent presque : sans décalage, les deux se mêlent de loin.
   const marqueAchat = new THREE.MeshBasicMaterial({ color: TEINTE_INTERACTION, transparent: true, opacity: 0.45, polygonOffset: true, polygonOffsetFactor: -1 })
-  // Une entrée se marque par un carré de la grille autour de son centre.
-  for (const { x, z, pieds } of decor.entrees ?? []) blocs.add(carre({ x: [x - GRILLE / 2, x + GRILLE / 2], z: [z - GRILLE / 2, z + GRILLE / 2], niveau: pieds }, marqueEntree))
   for (const point of Object.values(decor.pointsDAchat ?? {})) interactif.add(carre(point, marqueAchat))
   // Les barricades que le joueur pose : leurs planches, créées à leur première image et retirées à la partie suivante.
   const posees = new Map<string, { groupe: THREE.Group; materiau: THREE.MeshLambertMaterial }>()

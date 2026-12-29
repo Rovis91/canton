@@ -52,15 +52,6 @@ export const EMPLACEMENTS = {
   porteEst: { centre: [24, HAUTEUR_PORTE / 2, 10], taille: [EPAISSEUR, HAUTEUR_PORTE, GRILLE] },
 } satisfies Record<string, Volume>
 
-/** Les entrées des ennemis : un carré de 4 m contre une porte condamnée. */
-export const ENTREES_ARENE = {
-  E1: { x: [26, 30], z: [8, 12], niveau: 0 }, // mur nord de la rue du canal, vers le quai
-  E2: { x: [0, 4], z: [26, 30], niveau: 0 }, // mur ouest de la place, vers la cour au banian
-  E3: { x: [20, 24], z: [36, 40], niveau: 0 }, // mur sud de la place
-  E4: { x: [4, 8], z: [0, 4], niveau: 0 }, // mur nord de la halle, vers la rue des porteurs
-  E5: { x: [0, 4], z: [6, 10], niveau: ETAGE }, // mur ouest de la mezzanine, vers la passerelle des logis
-} satisfies Record<string, Surface>
-
 /** Les points d'achat : un carré de 4 m, une borne en son milieu. */
 export const POINTS_D_ACHAT = {
   armurerie: { x: [0, 4], z: [36, 40], niveau: 0 },
@@ -193,7 +184,6 @@ export const ARENE: Decor = {
   nom: 'arène',
   // Le milieu de la place du marché.
   depart: { x: (place.x[0] + place.x[1]) / 2, z: (place.z[0] + place.z[1]) / 2 },
-  entrees: Object.values(ENTREES_ARENE).map(({ x, z, niveau }) => ({ x: (x[0] + x[1]) / 2, z: (z[0] + z[1]) / 2, pieds: niveau })),
   surfaces: SURFACES,
   emplacements: EMPLACEMENTS,
   pointsDAchat: POINTS_D_ACHAT,
@@ -255,7 +245,7 @@ export const ARENE: Decor = {
     bloc('borne', [1.75, 2.25], [0, 1.2], [37.75, 38.25]),
     bloc('borne', [41.75, 42.25], [ETAGE, ETAGE + 1.2], [9.75, 10.25]),
 
-    // Les étals de la place : loin du milieu, des entrées, de l'armurerie et du circuit, à 1,5 m au moins de tout.
+    // Les étals de la place : loin du milieu, de l'armurerie et du circuit, à 1,5 m au moins de tout.
     bloc('etal', [8, 9], [0, 1], [22, 26]),
     bloc('etal', [35, 36], [0, 1], [22, 26]),
     bloc('etal', [12, 16], [0, 1], [32, 33]),

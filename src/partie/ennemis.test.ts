@@ -4,13 +4,14 @@
 // Vagues, vie, armure et mort : vagues.test.ts.
 // La règle « les ennemis barrent » est aussi essayée seule (`barrer`), contre des physiques fabriquées : les cas que le décor ne
 // provoque pas à coup sûr.
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
+import { COINS_DE_L_ARENE, arriverPar, imposer, repartir } from './arrivees.ts'
 import { ARENE, ETAGE, LIAISONS } from './arene.ts'
 import { PISTOLET } from './arme.ts'
 import { STAND_DE_TIR, type Decor, type Pave } from './decor.ts'
 import { DEPLACEMENT } from './deplacement.ts'
 import { DIFFICULTES, sansDegat, type Difficulte } from './difficulte.ts'
-import { DISTANCE_ARRET, GRILLE_VUE, HATE, PAS_REPOS, PAS_SIGNAL, TYPES, aPortee, barrer, creerEnnemis, departsAuxEntrees, entreCentres, entreeLaPlusEloignee, type EtatEnnemi, type TypeEnnemi } from './ennemis.ts'
+import { DISTANCE_ARRET, GRILLE_VUE, HATE, PAS_REPOS, PAS_SIGNAL, TYPES, aPortee, barrer, creerEnnemis, entreCentres, type EtatEnnemi, type TypeEnnemi } from './ennemis.ts'
 import { FILET } from './filet.ts'
 import { MAX_ENNEMIS, creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_JOUEUR, HAUTEUR_YEUX, JOUEUR, RAYON_JOUEUR, creerPartie as creerPartieDuJeu, type Commandes, type Options, type Partie } from './partie.ts'
@@ -18,16 +19,19 @@ import { FACTEUR, MESURES } from './zones.ts'
 import { creerHasard } from './pas.ts'
 import { creerPhysique } from './physique.ts'
 
+vi.mock('./apparition.ts', async (vrai) => imposer(await vrai()))
+/** Le stand est trop petit pour la règle des 20 m : un replacé y revient au sud. */
+const SUD_DU_STAND = { x: 0, z: 11, pieds: 0 }
+
 const { B } = DIFFICULTES
 /** Sauf demande, les coups de ces essais ne retirent rien : le joueur y tient aussi longtemps qu'il le faut. */
 const creerPartie = (options: Options = {}) => creerPartieDuJeu({ difficulte: sansDegat(B), ...options })
-/** Un groupe des deux types, à poser aux entrées. */
+/** Un groupe des deux types. */
 const MELEE: TypeEnnemi[] = ['goule', 'goule', 'goule', 'brute', 'goule', 'goule', 'goule', 'brute']
 
 const LES_TYPES = Object.keys(TYPES) as TypeEnnemi[]
 /** Sans le boss, que son plomb couvre et dont le signal est plus long : boss.test.ts. */
 const SANS_PLOMB = LES_TYPES.filter((type) => type !== 'boss')
-const ENTREES = STAND_DE_TIR.entrees!
 const auSol = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z)
 const avancer = (partie: Partie, pas: number, commandes: Partial<Commandes> = {}) => {
   for (let n = 0; n < pas; n++) partie.avancer({ ...COMMANDES_NEUTRES, ...commandes })
@@ -54,7 +58,7 @@ function viser(partie: Partie, i = 0) {
 // --- Apparition ---
 
 test('chaque ennemi apparaît au premier pas, là où la partie le place, avec le type et les points de vie du code ; à l’étage, il reçoit sa hauteur', async () => {
-  const [, , , , passerelle] = ARENE.entrees!
+  const [, , , , passerelle] = COINS_DE_L_ARENE
   expect(passerelle!.pieds).toBe(ETAGE)
   const partie = await creerPartie({ decor: ARENE, ennemis: [{ type: 'goule', x: 10, z: 30 }, { type: 'brute', ...passerelle! }] })
   expect(partie.etat.ennemis).toHaveLength(0)
@@ -69,35 +73,8 @@ test('chaque ennemi apparaît au premier pas, là où la partie le place, avec l
   partie.liberer()
 })
 
-test('les entrées de l’arène : le centre de chaque carré marqué au sol, à son niveau ; un groupe posé aux entrées s’y répartit tour à tour', () => {
-  expect(ARENE.entrees).toEqual([
-    { x: 28, z: 10, pieds: 0 },
-    { x: 2, z: 28, pieds: 0 },
-    { x: 22, z: 38, pieds: 0 },
-    { x: 6, z: 2, pieds: 0 },
-    { x: 2, z: 8, pieds: ETAGE },
-  ])
-  // Répartis tour à tour entre les entrées, chacun à moins de 2 m du centre de la sienne : dans son carré.
-  const departs = departsAuxEntrees(ARENE.entrees!, MELEE)
-  expect(departs.map((d) => d.type)).toEqual(MELEE)
-  for (const [i, depart] of departs.entries()) {
-    const entree = ARENE.entrees![i % 5]!
-    expect(Math.max(Math.abs(depart.x - entree.x), Math.abs(depart.z - entree.z))).toBeLessThanOrEqual(2)
-    expect(depart.pieds).toBe(entree.pieds)
-  }
-})
-
-test('l’entrée la plus éloignée ; à égalité, la première dans l’ordre nord, est, sud, ouest', () => {
-  const laPlusLoin = (joueur: { x: number; z: number }) => entreeLaPlusEloignee(ENTREES, joueur)
-  expect(laPlusLoin({ x: 0, z: 0 })).toMatchObject({ x: 6, z: -11 })
-  expect(laPlusLoin({ x: 0, z: -8 })).toMatchObject({ x: 0, z: 11 })
-  expect(laPlusLoin({ x: -5, z: -5 })).toMatchObject({ x: 11, z: 0 }) // est et sud à égale distance
-  expect(laPlusLoin({ x: 5, z: -5 })).toMatchObject({ x: 0, z: 11 }) // sud et ouest à égale distance
-  expect(entreeLaPlusEloignee([], { x: 0, z: 0 })).toBeUndefined()
-})
-
 test(`au-delà de ${MAX_ENNEMIS} ennemis en jeu, l’apparition suivante est une erreur, jamais un ennemi fantôme`, async () => {
-  const tous = (nombre: number) => departsAuxEntrees(ARENE.entrees!, Array<TypeEnnemi>(nombre).fill('goule'))
+  const tous = (nombre: number) => repartir(COINS_DE_L_ARENE, Array<TypeEnnemi>(nombre).fill('goule'))
   const pleine = await creerPartie({ decor: ARENE, ennemis: tous(MAX_ENNEMIS) })
   avancer(pleine, 1)
   expect(pleine.etat.ennemis).toHaveLength(MAX_ENNEMIS)
@@ -123,8 +100,8 @@ const JOUEURS_ARENE: [string, { x: number; z: number; pieds?: number }][] = [
 ]
 const CAS_ARENE = JOUEURS_ARENE.flatMap(([ou, depart]) => LES_TYPES.map((type) => [`joueur ${ou}, ${type}`, depart, type] as const))
 
-test.for(CAS_ARENE)('C13, %s : depuis chacune des cinq entrées, l’ennemi le rejoint à portée de coup, sans replacement', async ([, depart, type]) => {
-  for (const entree of ARENE.entrees!) {
+test.for(CAS_ARENE)('C13, %s : depuis chaque coin, l’ennemi le rejoint à portée de coup, sans replacement', async ([, depart, type]) => {
+  for (const entree of COINS_DE_L_ARENE) {
     const partie = await creerPartie({ decor: ARENE, depart, ennemis: [{ type, ...entree }] })
     avancer(partie, 1)
     expect(partie.etat.joueur.pieds).toBeCloseTo(depart.pieds ?? 0, 1)
@@ -428,7 +405,8 @@ const AVEC_CAGE = avec(
   { type: 'mur', centre: [10.125, 2, -8], taille: [0.25, 4, 4.5] },
 )
 
-test('une goule enfermée, hors de portée de coup, est replacée au bout de 5 s à l’entrée la plus éloignée', async () => {
+test('une goule enfermée, hors de portée de coup, est replacée au bout de 5 s', async () => {
+  arriverPar(SUD_DU_STAND)
   const partie = await creerPartie({ decor: AVEC_CAGE, depart: { x: 0, z: -8 }, ennemis: [{ type: 'goule', x: 8, z: -8 }] })
   // Elle piétine d'abord dans la cage ; les 5 s (300 pas) comptent depuis le dernier pas où elle s'est éloignée de 0,5 m de son repère.
   let repere = { x: 8, z: -8 }
@@ -451,6 +429,7 @@ test('une goule enfermée, hors de portée de coup, est replacée au bout de 5 s
 
 // Test du sceptique (revue du ticket #23) : la condition « chemin complet » de l'attente de son tour.
 test('une goule enfermée, sans chemin, est replacée même quand un autre ennemi attaque le joueur', async () => {
+  arriverPar(SUD_DU_STAND)
   const partie = await creerPartie({ decor: AVEC_CAGE, depart: { x: 0, z: -8 }, ennemis: [{ type: 'goule', x: 8, z: -8 }, { type: 'goule', x: 1.5, z: -8 }] })
   avancer(partie, 900)
   // L'autre goule frappe le joueur pendant tout l'essai.
@@ -472,9 +451,10 @@ const CUL_DE_SAC = avec(
  * avant le pas où la goule, immobile depuis 5 s, est jugée. Rend les replacements comptés jusqu'à ce jugement, puis jusqu'au suivant.
  */
 async function fileDerriereUnEnnemiTue(joueurEnleve: boolean) {
+  arriverPar(SUD_DU_STAND)
   const navigation = await creerNavigation(CUL_DE_SAC)
   const physique = await creerPhysique(CUL_DE_SAC.paves, CUL_DE_SAC.depart)
-  const ennemis = creerEnnemis(navigation, physique.lancerRayon, CUL_DE_SAC.entrees!)
+  const ennemis = creerEnnemis(navigation, physique.lancerRayon, () => 0)
   const joueur = { x: 9.2, z: -8, pieds: 0, lacet: 0 }
   ennemis.ajouter('brute', { x: 7, z: -8 }, 1)
   ennemis.ajouter('goule', { x: 5, z: -8 }, 1)
@@ -527,17 +507,6 @@ test('attente de son tour : quand personne n’a attaqué sa cible dans les 5 s,
   const { premier, replacements } = await fileDerriereUnEnnemiTue(true)
   expect(premier.replacements).toBe(0)
   expect(replacements).toBe(1)
-})
-
-test('C11 bis : replacée, la goule ne reparaît pas à une entrée que le joueur voit ; s’il regarde la plus éloignée, elle prend la plus éloignée de celles qu’il ne voit pas', async () => {
-  // Tourné vers le sud, un peu à l'ouest, le joueur voit l'entrée sud, à 15 m, et celle de l'ouest ; celles du nord et de l'est
-  // sont tout entières hors de l'angle de sa vue, celle de l'est la plus loin (12,6 m).
-  const partie = await creerPartie({ decor: AVEC_CAGE, depart: { x: -1, z: -4 }, ennemis: [{ type: 'goule', x: 8, z: -8 }] })
-  expect(entreeLaPlusEloignee(ENTREES, partie.etat.joueur)).toMatchObject({ x: 0, z: 11 })
-  while (partie.etat.compteurs.replacements === 0 && partie.etat.pas < 900) avancer(partie, 1, { lacet: Math.PI - 0.2 })
-  expect(partie.etat.compteurs.replacements).toBe(1)
-  expect(auSol(partie.etat.ennemis[0]!, { x: 11, z: 0 })).toBeLessThan(0.3)
-  partie.liberer()
 })
 
 // --- C19 : les ennemis barrent ---
@@ -675,7 +644,7 @@ test.for([
 ] as const)('C19 dans l’arène, %s en tournant de %s rad par pas au milieu de la horde, 40 s sans sauter : le joueur n’entre dans aucun ennemi et ne traverse aucun mur', async ([, tour, sprint]) => {
   // La sonde de la revue : par les seules commandes, depuis le départ, deux secondes d'avance puis une d'arrêt, en spirale
   // contre les murs, les étals et les rampes.
-  const partie = await creerPartie({ decor: ARENE, ennemis: departsAuxEntrees(ARENE.entrees!, MELEE) })
+  const partie = await creerPartie({ decor: ARENE, ennemis: repartir(COINS_DE_L_ARENE, MELEE) })
   let dedans = Infinity
   let quand = -1
   for (let n = 0; n < 40 * 60; n++) {
@@ -1017,7 +986,7 @@ test.for([
   partie.liberer()
 })
 
-test('la grille de la vue sur une entrée couvre la silhouette du plus gros type d’ennemi, quel qu’il soit', () => {
+test('la grille de la vue sur une place couvre la silhouette du plus gros type d’ennemi, quel qu’il soit', () => {
   const rayon = Math.max(...Object.values(TYPES).map((type) => type.rayon))
   const hauteur = Math.max(...Object.values(TYPES).map((type) => type.hauteur))
   const cotes = GRILLE_VUE.map((point) => point.cote)

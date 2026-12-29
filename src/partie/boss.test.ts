@@ -1,5 +1,6 @@
 // Le boss, le soldat aux braises (#89) : ses plaques, son allure, ce qui l'attire, son arrivée, et qu'on n'est nulle part à l'abri de lui.
-import { expect, test } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
+import { COINS_DU_QUARTIER, arriverPar, imposer } from './arrivees.ts'
 import { BOSS, PLAQUES, plaqueSoufflee, plaqueTouchee, type Plaque } from './boss.ts'
 import { DECORS } from './decors.ts'
 import type { Decor, Pave } from './decor.ts'
@@ -10,9 +11,12 @@ import { COMMANDES_NEUTRES as N, JOUEUR, PAS, creerPartie, type Commandes, type 
 import { MESURES } from './zones.ts'
 import { XIGUAN } from './xiguan.ts'
 
+vi.mock('./apparition.ts', async (vrai) => imposer(await vrai()))
+beforeEach(() => arriverPar({ x: 0, z: -25, pieds: 0 }))
+
 const B = sansDegat(DIFFICULTES.B)
 const SOL: Pave = { type: 'sol', centre: [0, -0.5, 0], taille: [60, 1, 60] }
-const PLACE: Decor = { paves: [SOL], depart: { x: 0, z: 10 }, entrees: [{ x: 0, z: -25, pieds: 0 }] }
+const PLACE: Decor = { paves: [SOL], depart: { x: 0, z: 10 } }
 const lui = (partie: Partie) => partie.etat.ennemis.find((e) => e.type === 'boss')
 
 /** Le regard du joueur vers cette hauteur du boss. */
@@ -110,9 +114,10 @@ test('son coup prévient deux fois plus longtemps que celui d’une goule, et ne
 })
 
 test('les tourelles le visent avant un ennemi plus proche ; il va droit à la tourelle, et casse un mur en peu de coups', async () => {
-  const vagues = [{ goules: 0, brutes: 0, entrees: [0], cadence: 0.1, boss: true }]
+  const vagues = [{ goules: 0, brutes: 0, cadence: 0.1, boss: true }]
   // Le mur, puis la tourelle derrière lui, loin du joueur.
-  const couloir: Decor = { paves: [SOL, ...[-2, 2].map((x): Pave => ({ type: 'mur', centre: [x, 5, 0], taille: [1, 10, 60] }))], depart: { x: 0, z: 10 }, entrees: [{ x: 0, z: -20, pieds: 0 }] }
+  arriverPar({ x: 0, z: -20, pieds: 0 })
+  const couloir: Decor = { paves: [SOL, ...[-2, 2].map((x): Pave => ({ type: 'mur', centre: [x, 5, 0], taille: [1, 10, 60] }))], depart: { x: 0, z: 10 } }
   const partie = await creerPartie({ decor: couloir, difficulte: { ...DIFFICULTES.B, vagues }, kitsMur: 1, kitsTourelle: 1 })
   jouer(partie, PAS, () => ({ apercu: { lacet: 0, ou: { x: 0, z: 7.3 }, sorte: 'mur' }, poser: true }))
   jouer(partie, PAS, () => ({ apercu: { lacet: 0, ou: { x: 0, z: 9 }, sorte: 'tourelle' }, poser: true }))
@@ -134,8 +139,8 @@ test.for([8, 14])('un mur ferme le seul passage, %i goules y sont avant lui : il
   const mur = (x: number, z: number, l: number, p: number): Pave => ({ type: 'mur', centre: [x, 5, z], taille: [l, 10, p] })
   // Une porte de 3 m, puis un couloir de 3 m de large.
   for (const paves of [[SOL, mur(-15.75, 0, 28.5, 1), mur(15.75, 0, 28.5, 1)], [SOL, mur(-2, 0, 1, 60), mur(2, 0, 1, 60)]]) {
-    const difficulte = { ...DIFFICULTES.B, vagues: [{ goules, brutes: 0, entrees: [0], cadence: 0.3, boss: true }] }
-    const partie = await creerPartie({ decor: { paves, depart: { x: 0, z: 3 }, entrees: [{ x: 0, z: -25, pieds: 0 }] }, difficulte, kitsMur: 1 })
+    const difficulte = { ...DIFFICULTES.B, vagues: [{ goules, brutes: 0, cadence: 0.3, boss: true }] }
+    const partie = await creerPartie({ decor: { paves, depart: { x: 0, z: 3 } }, difficulte, kitsMur: 1 })
     jouer(partie, PAS, () => ({ apercu: { lacet: 0, ou: { x: 0, z: 0 }, sorte: 'mur' }, poser: true }))
     expect(partie.etat.emplacements).toHaveLength(1)
     const { fini, vus } = jouer(partie, 40, () => ({ ecourter: true }), () => partie.etat.emplacements[0]!.solidite <= 0)
@@ -144,7 +149,7 @@ test.for([8, 14])('un mur ferme le seul passage, %i goules y sont avant lui : il
   }
 })
 
-test('quinzième vague : lui seul, par le quai, avec ses dernières goules ; on ne gagne pas avant qu’il tombe', async () => {
+test('quinzième vague : lui seul, avec ses dernières goules ; on ne gagne pas avant qu’il tombe', async () => {
   for (const d of Object.values(DECORS.xiguan.difficultes)) {
     for (const numero of d.vagues.keys()) {
       const { ennemis } = composerVague(d, numero + 1)
@@ -152,13 +157,12 @@ test('quinzième vague : lui seul, par le quai, avec ses dernières goules ; on 
       expect(rang >= 0, `vague ${numero + 1}`).toBe(numero + 1 === d.derniere)
       if (rang < 0) continue
       expect(ennemis.filter((e) => e.type === 'boss')).toHaveLength(1)
-      expect(ennemis[rang]!.entree).toBe(0)
       expect(ennemis.length - rang - 1).toBe(BOSS.escorte)
       expect(ennemis.slice(rang + 1).every((e) => e.type !== 'brute')).toBe(true)
       expect(ennemis).toHaveLength(d.vagues[numero]!.goules + d.vagues[numero]!.brutes + 1)
     }
   }
-  const difficulte: Difficulte = { ...B, derniere: 1, vagues: [{ goules: 1, brutes: 0, entrees: [0], cadence: 0.1, boss: true }], ennemis: { ...B.ennemis, boss: { vie: 15, degats: 0, gain: 0 } } }
+  const difficulte: Difficulte = { ...B, derniere: 1, vagues: [{ goules: 1, brutes: 0, cadence: 0.1, boss: true }], ennemis: { ...B.ennemis, boss: { vie: 15, degats: 0, gain: 0 } } }
   const partie = await creerPartie({ decor: PLACE, difficulte, hasard: () => 0 })
   jouer(partie, 1, () => ({ ecourter: true }), () => partie.etat.ennemis.length === 2)
   const sur = (type: string, haut: number) => (n: number): Partial<Commandes> => {
@@ -177,7 +181,7 @@ test('du quai, il rejoint et frappe le joueur au sol et à chaque étage, sans �
   const lieux = [XIGUAN.depart, ...XIGUAN.robots!.recoins.map(({ ou }) => ({ x: ou.x, z: ou.z, pieds: ou.y })), ...Object.values(XIGUAN.caisses!).map(({ volume: { centre: [x, y, z] } }) => ({ x, z, pieds: y + 0.3 }))]
   expect(new Set(lieux.map((l) => Math.round(l.pieds ?? 0))).size).toBeGreaterThan(1)
   for (const depart of lieux) {
-    const partie = await creerPartie({ decor: XIGUAN, difficulte: DIFFICULTES.B, depart, ennemis: [{ type: 'boss', ...XIGUAN.entrees![0]! }] })
+    const partie = await creerPartie({ decor: XIGUAN, difficulte: DIFFICULTES.B, depart, ennemis: [{ type: 'boss', ...COINS_DU_QUARTIER[0]! }] })
     const { vus } = jouer(partie, 120, () => ({}), () => partie.etat.compteurs.coupsRecus > 0)
     expect(vus.some((e) => e.type === 'coup'), JSON.stringify(depart)).toBe(true)
     expect(partie.etat.compteurs.replacements, JSON.stringify(depart)).toBe(0)

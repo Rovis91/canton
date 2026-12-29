@@ -64,7 +64,7 @@ test('le campeur du quartier commande un kit au panier, le prend à l’intermè
   // La graine 1 lui donne le recoin de rang 1, derrière le pont de l'auberge ; la vague 1 est vide : finie au pas où elle commence.
   // Il ferme le pont de deux pièces, une barricade et un mur : un kit de chaque.
   // L'armure hors de prix : il la prendrait avant ses kits.
-  const essai = { ...B, argentDeDepart: 620, prix: { ...B.prix, armure: 9999 }, vagues: [{ goules: 0, brutes: 0, entrees: [0], cadence: 1 }, ...B.vagues] }
+  const essai = { ...B, argentDeDepart: 620, prix: { ...B.prix, armure: 9999 }, vagues: [{ goules: 0, brutes: 0, cadence: 1 }, ...B.vagues] }
   const { etat } = await jouerPartie('campeur', XIGUAN, essai, 1, { vague: 99, pas: enPas(100) })
   const [premiere, deuxieme] = etat.journal.vagues
   expect(premiere!.achats.map((a) => a.article).filter((a) => a.startsWith('kit'))).toEqual(['kit', 'kitMur'])
@@ -74,7 +74,7 @@ test('le campeur du quartier commande un kit au panier, le prend à l’intermè
 
 test('le campeur riche commande une fois chacun de ses kits, après ses armes, et ses deux tourelles une fois en vente', async () => {
   // Une goule par vague : il a de quoi tout payer, rien ne casse ce qu'il pose. La partie commence au calme de la dixième, où les tourelles sont en vente.
-  const essai = { ...B, argentDeDepart: 20_000, facteur: 1, vagues: [{ goules: 1, brutes: 0, entrees: [0], cadence: 1 }] }
+  const essai = { ...B, argentDeDepart: 20_000, facteur: 1, vagues: [{ goules: 1, brutes: 0, cadence: 1 }] }
   const partie = await creerPartie({ decor: XIGUAN, difficulte: essai, graine: 1 })
   const robot = await creerRobotJoueur('campeur', essai, 1, XIGUAN)
   const { etat } = partie
@@ -91,7 +91,7 @@ test('le campeur riche commande une fois chacun de ses kits, après ses armes, e
 
 test.for(XIGUAN.robots!.recoins.map((_, rang) => rang))('le campeur du recoin %i ferme sa porte et pose deux tourelles autour de lui, sans emplacement prévu', async (rang) => {
   // Une vague vide, puis il pose ce qu'il porte.
-  const partie = await creerPartie({ decor: XIGUAN, difficulte: { ...B, argentDeDepart: 0, vagues: [{ goules: 0, brutes: 0, entrees: [0], cadence: 1 }, ...B.vagues] }, kits: 1, kitsMur: 1, kitsTourelle: 2 })
+  const partie = await creerPartie({ decor: XIGUAN, difficulte: { ...B, argentDeDepart: 0, vagues: [{ goules: 0, brutes: 0, cadence: 1 }, ...B.vagues] }, kits: 1, kitsMur: 1, kitsTourelle: 2 })
   const robot = await creerRobotJoueur('campeur', B, rang, XIGUAN)
   const { etat } = partie
   while (etat.vague === 0 && etat.pas < enPas(70)) partie.avancer(robot.commandes(etat))
@@ -104,7 +104,7 @@ test.for(XIGUAN.robots!.recoins.map((_, rang) => rang))('le campeur du recoin %i
 })
 
 test.for(['econome', 'campeur'] as const)('%s : l’argent manque pour tout prendre ; il paie son ticket et repart, sans un refus', async (nom) => {
-  const vague = { goules: 0, brutes: 0, entrees: [0], cadence: 1 }
+  const vague = { goules: 0, brutes: 0, cadence: 1 }
   const difficulte = { ...B, argentDeDepart: 700, vagues: [vague, vague, vague] }
   const partie = await creerPartie({ decor: XIGUAN, difficulte })
   const robot = await creerRobotJoueur(nom, difficulte, 1, XIGUAN)
