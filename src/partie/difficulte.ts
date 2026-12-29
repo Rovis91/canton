@@ -7,7 +7,7 @@ import type { SorteDeCassable } from './decor.ts'
 import type { TypeEnnemi } from './ennemis.ts'
 import { ACCES } from './scelles.ts'
 
-/** Une vague écrite. Ses goules apparaissent d'abord, puis ses brutes, une à une, tour à tour à chacune de ses entrées. */
+/** Une vague écrite. Ses goules apparaissent d'abord, puis ses brutes, une à une. */
 export interface Vague {
   goules: number
   brutes: number
@@ -16,10 +16,8 @@ export interface Vague {
   /** De même, celles qui sont des échafaudeurs, des pêcheurs au filet. */
   echafaudeurs?: number
   pecheurs?: number
-  /** Le boss y entre par la première de ses entrées, avec ses dernières goules (#89). */
+  /** Le boss y entre avec ses dernières goules (#89). */
   boss?: boolean
-  /** Les entrées par où elle arrive : leur rang dans celles du décor (dans l'arène, 0 pour E1, jusqu'à 4 pour E5). */
-  entrees: number[]
   /** Secondes entre deux apparitions. */
   cadence: number
 }
@@ -65,9 +63,7 @@ export interface Difficulte {
 // Au corps à corps, une goule tombe en un coup en A, en deux en B et en C ; la portée passe les 1,6 m d'une goule.
 const COMMUN = { cassables: { cloison: 60, tas: 100, palissade: 150 }, bidon: { meche: 1, rayon: 5, degats: 80 }, corpsACorps: { degats: 30, portee: 1.9, delai: 0.8 } }
 
-const vague = (goules: number, brutes: number, entrees: number[], cadence: number): Vague => ({ goules, brutes, entrees, cadence })
-// Les entrées de l'arène, par leur rang : la rue du canal, l'ouest de la place, le sud de la place, la halle, la mezzanine.
-const [RUE, OUEST, SUD, HALLE, MEZZANINE] = [0, 1, 2, 3, 4]
+const vague = (goules: number, brutes: number, cadence: number): Vague => ({ goules, brutes, cadence })
 
 // A vient de la simulation du ticket #18. B et C ont été durcis sans mesure (#103) pour qu'un joueur qui connaît le jeu gagne une partie sur cinq
 // en B, une sur vingt en C (porteur, 2026-12-28) : ses parties jugent. Des règles tiennent les trois tables, à garder quand on change une valeur :
@@ -83,16 +79,16 @@ export const DIFFICULTES = {
     nom: 'clément',
     ennemis: { goule: { vie: 25, degats: 8, gain: 12 }, brute: { vie: 120, degats: 20, gain: 40 }, sprinteuse: { vie: 15, degats: 8, gain: 12 }, echafaudeur: { vie: 15, degats: 8, gain: 12 }, pecheur: { vie: 25, degats: 8, gain: 12 }, boss: { vie: 700, degats: 35, gain: 0 } },
     vagues: [
-      vague(6, 0, [OUEST], 2),
-      vague(9, 0, [OUEST, SUD], 1.8),
-      vague(12, 0, [OUEST, SUD, RUE], 1.5),
-      vague(14, 1, [SUD, RUE, HALLE], 1.5),
-      vague(18, 2, [OUEST, SUD, RUE, HALLE], 1.2),
-      vague(22, 3, [OUEST, SUD, RUE, HALLE, MEZZANINE], 1.2),
-      vague(26, 4, [OUEST, SUD, RUE, HALLE, MEZZANINE], 1),
-      vague(30, 6, [OUEST, SUD, RUE, HALLE, MEZZANINE], 1),
-      vague(34, 8, [OUEST, SUD, RUE, HALLE, MEZZANINE], 0.8),
-      vague(40, 10, [OUEST, SUD, RUE, HALLE, MEZZANINE], 0.7),
+      vague(6, 0, 2),
+      vague(9, 0, 1.8),
+      vague(12, 0, 1.5),
+      vague(14, 1, 1.5),
+      vague(18, 2, 1.2),
+      vague(22, 3, 1.2),
+      vague(26, 4, 1),
+      vague(30, 6, 1),
+      vague(34, 8, 0.8),
+      vague(40, 10, 0.7),
     ],
     facteur: 1.1,
     prime: 50,
@@ -110,16 +106,16 @@ export const DIFFICULTES = {
     nom: 'tendu',
     ennemis: { goule: { vie: 45, degats: 18, gain: 7, vitesse: 4.4 }, brute: { vie: 175, degats: 40, gain: 20, vitesse: 2.7 }, sprinteuse: { vie: 25, degats: 18, gain: 7 }, echafaudeur: { vie: 25, degats: 18, gain: 7 }, pecheur: { vie: 45, degats: 18, gain: 7, vitesse: 3.8 }, boss: { vie: 1500, degats: 52, gain: 0 } },
     vagues: [
-      vague(8, 0, [OUEST], 1.8),
-      vague(12, 0, [OUEST, SUD], 1.5),
-      vague(16, 0, [OUEST, SUD, RUE], 1.2),
-      vague(20, 1, [SUD, HALLE, MEZZANINE], 1.2),
-      vague(26, 2, [OUEST, RUE, HALLE, MEZZANINE], 1),
-      vague(32, 4, [OUEST, SUD, RUE, HALLE, MEZZANINE], 0.9),
-      vague(40, 6, [OUEST, SUD, RUE, HALLE, MEZZANINE], 0.7),
-      vague(48, 9, [OUEST, SUD, RUE, HALLE, MEZZANINE], 0.6),
-      vague(60, 16, [OUEST, SUD, RUE, HALLE, MEZZANINE], 0.5),
-      vague(72, 24, [OUEST, SUD, RUE, HALLE, MEZZANINE], 0.4),
+      vague(8, 0, 1.8),
+      vague(12, 0, 1.5),
+      vague(16, 0, 1.2),
+      vague(20, 1, 1.2),
+      vague(26, 2, 1),
+      vague(32, 4, 0.9),
+      vague(40, 6, 0.7),
+      vague(48, 9, 0.6),
+      vague(60, 16, 0.5),
+      vague(72, 24, 0.4),
     ],
     facteur: 1.15,
     prime: 35,
@@ -137,16 +133,16 @@ export const DIFFICULTES = {
     nom: 'rude',
     ennemis: { goule: { vie: 60, degats: 25, gain: 5, vitesse: 4.8 }, brute: { vie: 190, degats: 50, gain: 18, vitesse: 2.9 }, sprinteuse: { vie: 40, degats: 25, gain: 5 }, echafaudeur: { vie: 40, degats: 25, gain: 5 }, pecheur: { vie: 60, degats: 25, gain: 5, vitesse: 4.1 }, boss: { vie: 2200, degats: 58, gain: 0 } },
     vagues: [
-      vague(10, 0, [OUEST, SUD], 1.5),
-      vague(15, 0, [OUEST, SUD, RUE], 1.3),
-      vague(20, 0, [OUEST, SUD, RUE, HALLE], 1.2),
-      vague(24, 1, [OUEST, SUD, RUE, HALLE], 1.2),
-      vague(32, 3, [OUEST, SUD, RUE, HALLE, MEZZANINE], 0.9),
-      vague(40, 5, [OUEST, SUD, RUE, HALLE, MEZZANINE], 0.8),
-      vague(48, 8, [OUEST, SUD, RUE, HALLE, MEZZANINE], 0.6),
-      vague(56, 11, [OUEST, SUD, RUE, HALLE, MEZZANINE], 0.5),
-      vague(66, 18, [OUEST, SUD, RUE, HALLE, MEZZANINE], 0.4),
-      vague(80, 28, [OUEST, SUD, RUE, HALLE, MEZZANINE], 0.3),
+      vague(10, 0, 1.5),
+      vague(15, 0, 1.3),
+      vague(20, 0, 1.2),
+      vague(24, 1, 1.2),
+      vague(32, 3, 0.9),
+      vague(40, 5, 0.8),
+      vague(48, 8, 0.6),
+      vague(56, 11, 0.5),
+      vague(66, 18, 0.4),
+      vague(80, 28, 0.3),
     ],
     facteur: 1.2,
     prime: 20,
@@ -165,12 +161,11 @@ export const DIFFICULTES = {
 export type NomDifficulte = keyof typeof DIFFICULTES
 
 /**
- * La vague de ce numéro (la première porte le 1) : sa cadence, ses entrées, et ses ennemis dans l'ordre où ils apparaissent, chacun
- * avec ses points de vie et le rang de son entrée. Par chaque accès scellé ouvert (`ouverts`, leurs rangs d'entrée), une part d'ennemis en
- * plus, un au moins, à l'image de la vague et répartie parmi elle, le boss excepté. Passé la dernière vague écrite, elle revient, plus nombreuse et plus résistante.
+ * La vague de ce numéro (la première porte le 1) : sa cadence, et ses ennemis dans l'ordre où ils apparaissent, chacun
+ * avec ses points de vie. Pour chaque accès scellé ouvert (`ouverts` : combien), une part d'ennemis en plus, un au moins, à l'image de la vague et répartie parmi elle, le boss excepté. Passé la dernière vague écrite, elle revient, plus nombreuse et plus résistante.
  */
-export function composerVague(difficulte: Difficulte, numero: number, ouverts: number[] = []) {
-  const { goules, brutes, sprinteuses = 0, echafaudeurs = 0, pecheurs = 0, boss, entrees, cadence } = difficulte.vagues[Math.min(numero, difficulte.vagues.length) - 1]!
+export function composerVague(difficulte: Difficulte, numero: number, ouverts = 0) {
+  const { goules, brutes, sprinteuses = 0, echafaudeurs = 0, pecheurs = 0, boss, cadence } = difficulte.vagues[Math.min(numero, difficulte.vagues.length) - 1]!
   const plus = difficulte.facteur ** Math.max(0, numero - difficulte.vagues.length)
   const nombre = Math.round(goules * plus)
   // Réparties d'un bout à l'autre : les sprinteuses parmi toutes, puis les échafaudeurs et les pêcheurs parmi les goules qui restent.
@@ -185,15 +180,15 @@ export function composerVague(difficulte: Difficulte, numero: number, ouverts: n
   const petites = remplacer(grimpeuses, 'pecheur', Math.round(pecheurs * plus))
   const escorte = boss ? petites.splice(-BOSS.escorte) : []
   const types: TypeEnnemi[] = [...petites, ...Array<TypeEnnemi>(Math.round(brutes * plus)).fill('brute'), ...(boss ? (['boss'] as const) : []), ...escorte]
-  const ennemi = (type: TypeEnnemi, entree: number) => ({ type, vie: Math.round(difficulte.ennemis[type].vie * plus), entree })
-  const ennemis = types.map((type, i) => ennemi(type, entrees[type === 'boss' ? 0 : i % entrees.length]!))
+  const ennemi = (type: TypeEnnemi) => ({ type, vie: Math.round(difficulte.ennemis[type].vie * plus) })
+  const ennemis = types.map(ennemi)
   // Avant le boss et son escorte, qui finissent la vague.
   const milieu = boss ? types.indexOf('boss') : types.length
   const enPlus = milieu && Math.max(1, Math.round(types.length * ACCES.ennemis))
   const rang = (i: number) => Math.floor(((i + 0.5) * milieu) / enPlus)
   // De la fin au début : les rangs d'avant ne bougent pas.
-  for (let i = enPlus - 1; i >= 0; i--) ennemis.splice(rang(i) + 1, 0, ...ouverts.map((entree) => ennemi(types[rang(i)]!, entree)))
-  return { cadence, entrees: [...entrees, ...ouverts], ennemis }
+  for (let i = enPlus - 1; i >= 0; i--) ennemis.splice(rang(i) + 1, 0, ...Array.from({ length: ouverts }, () => ennemi(types[rang(i)]!)))
+  return { cadence, ennemis }
 }
 
 /** Trente chargeurs : au-delà, ce sont les armes payantes qui tiennent la vague. */
@@ -202,7 +197,7 @@ const BALLES_AU_PLUS = 30 * PISTOLET.chargeur
  * Les balles de pistolet avec lesquelles le joueur doit pouvoir commencer cette vague : le panier complète sa réserve jusque-là, sans rien
  * lui faire payer (porteur, 2026-12-27). De quoi abattre toute la vague en manquant un tir sur deux, par chargeurs entiers.
  */
-export function ballesPourLaVague(difficulte: Difficulte, numero: number, ouverts: number[] = []) {
+export function ballesPourLaVague(difficulte: Difficulte, numero: number, ouverts = 0) {
   const vie = composerVague(difficulte, numero, ouverts).ennemis.reduce((somme, ennemi) => somme + ennemi.vie, 0)
   return Math.min(BALLES_AU_PLUS, Math.ceil((2 * vie) / PISTOLET.degats / PISTOLET.chargeur) * PISTOLET.chargeur)
 }

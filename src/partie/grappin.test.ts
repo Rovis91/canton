@@ -9,7 +9,7 @@ import { PAS, enPas } from './pas.ts'
 import { RAYON_JOUEUR } from './physique.ts'
 
 const SOL: Pave = { type: 'sol', centre: [0, -0.5, 0], taille: [60, 1, 60] }
-const PLACE: Decor = { paves: [SOL], depart: { x: 0, z: 0 }, entrees: [{ x: 0, z: -28, pieds: 0 }] }
+const PLACE: Decor = { paves: [SOL], depart: { x: 0, z: 0 } }
 const creer = (options: Options = {}) => creerPartie({ decor: PLACE, difficulte: sansDegat(DIFFICULTES.B), ennemis: [{ type: 'boss', x: 0, z: -14 }], hasard: () => 0, ...options })
 const loin = ({ etat: { joueur, ennemis } }: Partie) => Math.hypot(joueur.x - ennemis[0]!.x, joueur.z - ennemis[0]!.z)
 type Grappin = Extract<Evenement, { type: 'grappin' }>

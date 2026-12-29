@@ -507,13 +507,12 @@ const MATERIAUX: Record<string, [number, number, number][]> = {
   aubergeHaute: [[94.5, 50.5, ETAGE], [103.5, 63, ETAGE]],
   rueDeLAuberge: [[87, 47.5, 0], [107, 79, 0]],
 }
-/** Les quatre accès scellés (#103), un par coin du quartier, loin des autres entrées : [x, z] au bord du sol pour une porte, au milieu pour une bouche. */
-const bouche = (x: number, z: number): Scelle => ({ sorte: 'egout', volume: { centre: [x, 0.03, z], taille: [1.6, 0.06, 1.6] }, entree: { x, z, pieds: 0 } })
-/** Une porte adossée au mur de pourtour ; ses neuf places d'apparition tiennent devant elle. */
+/** Les quatre accès scellés (#103), un par coin du quartier : [x, z] au bord du sol pour une porte, au milieu pour une bouche. */
+const bouche = (x: number, z: number): Scelle => ({ sorte: 'egout', volume: { centre: [x, 0.03, z], taille: [1.6, 0.06, 1.6] } })
+/** Une porte adossée au mur de pourtour. */
 const porte = (x: number, z: number, lacet: number): Scelle => ({
   sorte: 'porte',
   volume: { centre: [x + 0.13 * Math.sin(lacet), 1.3, z + 0.13 * Math.cos(lacet)], taille: [2.2, 2.6, 0.25], lacet },
-  entree: { x: x + 2.6 * Math.sin(lacet), z: z + 2.6 * Math.cos(lacet), pieds: 0 },
 })
 const SCELLES: Record<string, Scelle> = {
   egoutDuQuai: bouche(100, 7),
@@ -555,7 +554,7 @@ const gong = { ...pave('borne', [ESTRADE.x - 1.1, ESTRADE.haut, 96.05], [2.2, 3.
 
 /**
  * Le quartier où le jeu se joue (spec E4, « Ce que le plan ne fixe pas », accord du porteur du 2026-12-25) : le plan retouché,
- * le départ au pied de la grue du quai, douze entrées au bord de la carte et le panier du câble. Les barricades se posent où l'on veut (pose.ts).
+ * le départ au pied de la grue du quai et le panier du câble. Les barricades se posent où l'on veut (pose.ts).
  */
 export const XIGUAN: Decor = {
   nom: 'Xiguan',
@@ -567,22 +566,6 @@ export const XIGUAN: Decor = {
   // Du pylône de l'autre rive au mur nord de l'entrepôt, à l'est de la grue, que le câble ne touche plus (porteur, 2026-12-26).
   gong,
   tyrolienne: { de: [64, 14.6, -72], a: [67, 3.75, 18.75], fleche: 2, arrivee: { x: 67, z: 17.7 } },
-  // Dans l'ordre : quai ouest, quai est, fond de la cour, sud de la place, rue de l'auberge, ruelle de la halle aux poissons, logements hauts ;
-  // puis (porteur, 2026-12-27 : « plus de zones d'apparitons ») ateliers, restaurant, sud-est de la place, rue de l'est, terrasse de l'auberge.
-  entrees: [
-    { x: 7, z: 10, pieds: 0 },
-    { x: 113, z: 10, pieds: 0 },
-    { x: 11, z: 73, pieds: 0 },
-    { x: 65, z: 111, pieds: 0 },
-    { x: 108, z: 93, pieds: 0 },
-    { x: 108, z: 42.5, pieds: 0 },
-    { x: 8, z: 52, pieds: ETAGE },
-    { x: 9, z: 36, pieds: 0 },
-    { x: 13, z: 105, pieds: 0 },
-    { x: 87, z: 110, pieds: 0 },
-    { x: 104, z: 80, pieds: 0 },
-    { x: 99.6, z: 71.5, pieds: ETAGE },
-  ],
   // La surface marquée déborde du passage de la demi-épaisseur d'une barricade et du rayon du plus large des ennemis.
   surfaces: {
     ...Object.fromEntries(Object.entries(FERMETURES).map(([nom, ouverture]) => [nom, boite(ouverture, EPAISSEUR_BARRICADE / 2 + RAYON_LARGE, -0.5, 2)])),

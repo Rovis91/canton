@@ -264,7 +264,7 @@ export interface Etat {
   moment: 'intermede' | 'vague'
   /** Pas qu'il reste à l'intermède ; 0 pendant une vague. */
   compteARebours: number
-  /** Ennemis qu'il reste à tuer : ceux qui sont en jeu et ceux de la vague qui attendent leur tour aux entrées. */
+  /** Ennemis qu'il reste à tuer : ceux qui sont en jeu et ceux de la vague qui attendent leur tour. */
   restants: number
   /** Les ennemis en jeu. */
   ennemis: EtatEnnemi[]
@@ -284,7 +284,7 @@ export interface Etat {
     /** Ennemis tués. */
     tues: number
     coupsRecus: number
-    /** Ennemis restés sur place, renvoyés à une entrée. */
+    /** Ennemis restés sur place, renvoyés apparaître ailleurs. */
     replacements: number
   }
 }
@@ -345,18 +345,12 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   const grenades = await creerGrenades(decor)
   const navigation = await creerNavigation(decor)
   const difficulte: Difficulte = options.difficulte ?? DIFFICULTES.B
-  const entrees = decor.entrees ?? []
   // Sans décor donné, la partie se joue au stand de tir, sans vagues : les tables de vagues sont écrites pour un décor.
   const poses = options.ennemis ?? (options.decor ? undefined : [])
-  // Les vagues citent les entrées par leur rang : une table écrite pour un autre décor s'arrête ici, pas au milieu d'une partie.
-  if (!poses)
-    for (const [rang, vague] of difficulte.vagues.entries())
-      for (const entree of vague.entrees)
-        if (!entrees[entree]) throw new Error(`Le décor « ${decor.nom ?? 'sans nom'} » n'a pas l'entrée de rang ${entree} que cite la vague ${rang + 1} du préréglage « ${difficulte.nom} »`)
   /** Le volume de chaque barricade et cassable, par son nom : ceux du décor, puis les pièces posées. */
   const volumes = Object.fromEntries(emplacements)
   const PREMIER_BIDON = emplacements.length
-  const ennemis = creerEnnemis(navigation, physique.lancerRayon, entrees, volumes, difficulte.ennemis)
+  const ennemis = creerEnnemis(navigation, physique.lancerRayon, creerHasard((options.graine ?? 1) ^ 0x5f1ace), volumes, difficulte.ennemis)
   const filets = creerFilets((origine, direction, portee) => physique.lancerRayon(origine, direction, portee, true))
   const grappin = creerGrappin((origine, direction, portee) => physique.lancerRayon(origine, direction, portee, true))
   const hasard = options.hasard ?? creerHasard(options.graine ?? 1)
@@ -364,9 +358,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   const corpsACorps = creerCorpsACorps(difficulte.corpsACorps.delai)
   const caisses = creerCaisses(decor.caisses, options.graine ?? 1)
   const acces = creerAcces(decor.scelles)
-  // Les entrées des accès scellés suivent celles du décor : seuls les ouverts servent, et à une vague seulement.
-  const toutesLesEntrees = [...entrees, ...Object.values(decor.scelles ?? {}).map((a) => a.entree)]
-  const ouverts = () => acces.etat.flatMap((a, rang) => (a.ouvert ? [entrees.length + rang] : []))
+  const ouverts = () => acces.etat.filter((a) => a.ouvert).length
   // Leur propre tirage, comme les caisses.
   const sortDesMateriaux = creerHasard((options.graine ?? 1) ^ 0x7a5de)
   /** Les coups reçus, explosions comprises, quand le joueur a forcé une caisse pour la dernière fois. */
@@ -561,7 +553,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   }
   etat.liste = lister()
 
-  const vagues = creerVagues(etat, difficulte, toutesLesEntrees, ennemis, !!decor.gong, ouverts, revenants.enAttente)
+  const vagues = creerVagues(etat, difficulte, ennemis, !!decor.gong, ouverts, revenants.enAttente)
   const construction = creerConstruction(etat, emplacements, difficulte, physique, navigation, (prix) => depenser(prix, true), decor.cassables)
   for (const nom of options.barricades ?? []) construction.dresser(nom)
   etat.invite = construction.inviter()

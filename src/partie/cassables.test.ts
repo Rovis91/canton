@@ -1,6 +1,7 @@
 // Les objets cassables et les bidons explosifs (spec E4, « Objets cassables » : C27 à C30, C48), par l'interface de la partie.
 // Les valeurs de sensation (solidités, mèche, rayon et dégâts du bidon) se lisent dans le code.
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
+import { arriverPar, imposer } from './arrivees.ts'
 import { ARMES } from './arme.ts'
 import type { Decor, Pave } from './decor.ts'
 import { DECORS } from './decors.ts'
@@ -11,6 +12,8 @@ import { creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_YEUX, PAS, creerPartie, type Commandes, type Evenement, type Partie } from './partie.ts'
 import { enPas } from './pas.ts'
 import { XIGUAN } from './xiguan.ts'
+
+vi.mock('./apparition.ts', async (vrai) => imposer(await vrai()))
 
 const { B } = DECORS.xiguan.difficultes
 const [NORD, SUD, OUEST, EST] = [0, Math.PI, Math.PI / 2, -Math.PI / 2]
@@ -128,7 +131,7 @@ test('C28 : une goule derrière la cloison des ateliers la casse, le détour est
 
 test('C30 : un cassable détruit ne revient pas à l’intermède suivant', async () => {
   // La vague 1 est vide : finie au pas où elle commence.
-  const partie = await creerPartie({ decor: XIGUAN, difficulte: { ...B, vagues: [{ goules: 0, brutes: 0, entrees: [0], cadence: 1 }, ...B.vagues] }, depart: { x: 30, z: 16 }, ...DROIT })
+  const partie = await creerPartie({ decor: XIGUAN, difficulte: { ...B, vagues: [{ goules: 0, brutes: 0, cadence: 1 }, ...B.vagues] }, depart: { x: 30, z: 16 }, ...DROIT })
   tirer(partie, 4, -0.3)
   expect(emplacement(partie, 'tasDuQuai').etat).toBe('vide')
   avancer(partie, 0.6, { ecourter: true })
@@ -196,7 +199,6 @@ const TERRAIN: Decor = {
     bloc('mur', [-0.2, 0.2], [0, 4], [-8, -1]),
   ],
   depart: { x: -6, z: 0 },
-  entrees: [{ x: 9, z: 6, pieds: 0 }],
   bidons: { A: { centre: [2, 0.45, 0], taille: [0.6, 0.9, 0.6] }, B: { centre: [2, 0.45, -3.5], taille: [0.6, 0.9, 0.6] } },
   emplacements: {
     tas: { centre: [2, 0.6, 3.5], taille: [2, 1.2, 2] },
@@ -358,7 +360,8 @@ test.for(CASSABLES)('C27, %s : debout, il arrête une goule venue de l’autre c
 
 test('le souffle qui tue au même pas le dernier ennemi et le joueur finit la partie dans sa vague : ni prime, ni vague suivante au journal', async () => {
   // Une vague d'une seule goule, un bidon qui retire toute la vie ; le joueur l'allume quand la goule est à moins de 3 m du bidon.
-  const mortel = { ...sansDegat(B), bidon: { ...B.bidon, degats: 100 }, vagues: [{ goules: 1, brutes: 0, entrees: [0], cadence: 1 }, ...B.vagues.map((v) => ({ ...v, entrees: [0] }))] }
+  const mortel = { ...sansDegat(B), bidon: { ...B.bidon, degats: 100 }, vagues: [{ goules: 1, brutes: 0, cadence: 1 }, ...B.vagues] }
+  arriverPar({ x: 9, z: 6, pieds: 0 })
   const partie = await creerPartie({ decor: TERRAIN, difficulte: mortel, depart: { x: -1.2, z: 0 }, hasard: () => 0 })
   const { etat } = partie
   for (let pas = 0; pas < 60 / PAS && !etat.finie; pas++) {

@@ -269,10 +269,9 @@ test('la retouche raccourcit l’escalier D à 9 m sans toucher son haut ni le f
   expect(marches(retouche).map((b) => b.min[1]! + b.size[1]!)).toEqual(marches(PLAN).map((b) => b.size[1]))
 })
 
-test('le quartier du jeu : chaque entrée, chaque point d’achat et les deux côtés de chaque barricade sont reliés au départ', async () => {
+test('le quartier du jeu : chaque point d’achat et les deux côtés de chaque barricade sont reliés au départ', async () => {
   const navigation = await creerNavigation(XIGUAN)
   const depart = { x: XIGUAN.depart.x, y: 0, z: XIGUAN.depart.z }
-  for (const [rang, e] of XIGUAN.entrees!.entries()) expect(navigation.chemin({ x: e.x, y: e.pieds, z: e.z }, depart), `entrée ${rang}`).not.toBeNull()
   for (const [nom, s] of Object.entries(XIGUAN.pointsDAchat!))
     expect(navigation.chemin(depart, { x: (s.x[0] + s.x[1]) / 2, y: s.niveau, z: (s.z[0] + s.z[1]) / 2 }), nom).not.toBeNull()
   for (const [nom, { centre, taille }] of Object.entries(XIGUAN.emplacements!)) {

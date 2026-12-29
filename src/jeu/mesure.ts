@@ -2,8 +2,7 @@
 // qu'elle joue, le compte de ses images et le texte de son résultat. Rien ici ne touche à la page.
 import type { Decor } from '../partie/decor.ts'
 import { sansDegat, type Difficulte } from '../partie/difficulte.ts'
-import { departsAuxEntrees, type TypeEnnemi } from '../partie/ennemis.ts'
-import { MAX_ENNEMIS } from '../partie/navigation.ts'
+import { MAX_ENNEMIS, creerNavigation } from '../partie/navigation.ts'
 import type { Options } from '../partie/partie.ts'
 
 export const RETARD_MS = 20
@@ -11,14 +10,19 @@ export const RETARD_MS = 20
 const SORTES = ['goule', 'goule', 'brute', 'goule', 'goule', 'sprinteuse'] as const
 
 /**
- * La partie de la mesure (spec E2, « Mesure ») : le décor du jeu, les 30 ennemis qu'un jeu peut porter, des trois sortes, posés aux
- * entrées dès le premier pas, et dont les coups ne retirent rien au robot du circuit : mort, il ne ferait plus rien bouger.
+ * La partie de la mesure (spec E2, « Mesure ») : le décor du jeu, les 30 ennemis qu'un jeu peut porter, des trois sortes, répartis
+ * sur tout leur sol dès le premier pas, et dont les coups ne retirent rien au robot du circuit : mort, il ne ferait plus rien bouger.
  */
-export const partieDeMesure = (decor: Decor, difficulte: Difficulte): Options => ({
-  decor,
-  difficulte: sansDegat(difficulte),
-  ennemis: departsAuxEntrees(decor.entrees ?? [], Array.from({ length: MAX_ENNEMIS }, (_, i): TypeEnnemi => SORTES[i % SORTES.length]!)),
-})
+export async function partieDeMesure(decor: Decor, difficulte: Difficulte): Promise<Options> {
+  const navigation = await creerNavigation(decor)
+  const { places } = navigation
+  navigation.liberer()
+  const ennemis = Array.from({ length: MAX_ENNEMIS }, (_, i) => {
+    const { x, y, z } = places[Math.floor((i * places.length) / MAX_ENNEMIS)]!
+    return { type: SORTES[i % SORTES.length]!, x, z, pieds: y }
+  })
+  return { decor, difficulte: sansDegat(difficulte), ennemis }
+}
 
 export interface Compte {
   /** Images mesurées : la première sert de repère et ne compte pas. */

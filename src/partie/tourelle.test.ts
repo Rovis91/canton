@@ -1,5 +1,6 @@
 // La tourelle (ticket #71) : les critères S1 à S3, S5, S8 et S11 à S15 de la spec #68. Le panier est essayé dans panier.test.ts.
-import { expect, test } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
+import { arriverPar, imposer } from './arrivees.ts'
 import type { Decor } from './decor.ts'
 import { DECORS } from './decors.ts'
 import { DIFFICULTES, type Difficulte } from './difficulte.ts'
@@ -8,6 +9,9 @@ import { COMMANDES_NEUTRES, creerPartie, type Commandes, type Evenement, type Op
 import { enPas } from './pas.ts'
 import { TAILLES } from './pose.ts'
 import { AXE, TANGAGE_MAX } from './tourelle.ts'
+
+vi.mock('./apparition.ts', async (vrai) => imposer(await vrai()))
+beforeEach(() => arriverPar({ x: 0, z: -20, pieds: 0 }))
 
 const { B } = DIFFICULTES
 const PLACE: Decor = {
@@ -206,7 +210,7 @@ test('S5 : on ne déplace ni une barricade, ni une tourelle détruite ; pendant 
   jouer(partie, 1, { apercu: { lacet: 0, deplace: 'pose-2', ou: { x: 0, z: partie.etat.joueur.z + 3 } }, poser: true })
   expect(partie.etat.apercu).toBeNull()
   partie.liberer()
-  const enVague = await creerPartie({ decor: COULOIR, difficulte: { ...COSTAUDS, vagues: [{ goules: 1, brutes: 0, entrees: [0], cadence: 1 }] }, kitsTourelle: 1 })
+  const enVague = await creerPartie({ decor: COULOIR, difficulte: { ...COSTAUDS, vagues: [{ goules: 1, brutes: 0, cadence: 1 }] }, kitsTourelle: 1 })
   poser(enVague, 0, 3)
   jouer(enVague, 40, { ecourter: true })
   jouer(enVague, 1, { apercu: { lacet: 0, deplace: 'pose-1', ou: { x: 1.5, z: 3 } }, poser: true })
@@ -224,11 +228,10 @@ const COULOIR: Decor = {
     { type: 'mur', centre: [6.2, 2, 0], taille: [0.4, 4, 50] },
   ],
   depart: { x: 0, z: 5 },
-  entrees: [{ x: 0, z: -20, pieds: 0 }],
 }
 /** Une vague d'un seul ennemi, une tourelle qui ne fait pas mal : qui frappe quoi, et dans quel ordre. */
 async function assaut(type: TypeEnnemi, ou: [number, number], solidite: number) {
-  const vagues = [{ goules: +(type !== 'brute'), sprinteuses: +(type === 'sprinteuse'), brutes: +(type === 'brute'), entrees: [0], cadence: 1 }]
+  const vagues = [{ goules: +(type !== 'brute'), sprinteuses: +(type === 'sprinteuse'), brutes: +(type === 'brute'), cadence: 1 }]
   const partie = await creerPartie({ decor: COULOIR, difficulte: { ...COSTAUDS, vagues, tourelle: { ...B.tourelle, solidite, degats: 0.001 } }, kitsTourelle: 1 })
   poser(partie, ...ou)
   jouer(partie, 40, { ecourter: true })
@@ -255,7 +258,7 @@ test('S14 : dans un coin ou derrière une barricade, une goule vient la casser ;
     ['derrière une barricade, au fond d’un cul-de-sac', [pave('mur', [1.3, 2, 1], [0.4, 4, 5]), pave('mur', [4.7, 2, 1], [0.4, 4, 5]), pave('mur', [3, 2, 3.7], [3.8, 4, 0.4])], [3, 2.6], true],
   ]
   for (const [ou, paves, [x, z], barree] of cas) {
-    const difficulte = { ...COSTAUDS, vagues: [{ goules: 1, brutes: 0, entrees: [0], cadence: 1 }], tourelle: { ...B.tourelle, solidite: 2 * B.ennemis.goule.degats, degats: 0.001 }, barricade: { ...B.barricade, solidite: B.ennemis.goule.degats } }
+    const difficulte = { ...COSTAUDS, vagues: [{ goules: 1, brutes: 0, cadence: 1 }], tourelle: { ...B.tourelle, solidite: 2 * B.ennemis.goule.degats, degats: 0.001 }, barricade: { ...B.barricade, solidite: B.ennemis.goule.degats } }
     const partie = await creerPartie({ decor: { ...COULOIR, paves: [...COULOIR.paves, ...paves], depart: barree ? { x: 3, z: 0 } : COULOIR.depart }, difficulte, kitsTourelle: 1, kits: 1 })
     poser(partie, x, z)
     if (barree) {
@@ -277,7 +280,7 @@ test('S14 : dans un coin ou derrière une barricade, une goule vient la casser ;
     partie.liberer()
   }
   // Un toit où ne mène aucun chemin : le joueur y est, les goules n'y vont pas.
-  const toit = await creerPartie({ decor: { ...COULOIR, paves: [...COULOIR.paves, pave('dalle', [0, 1.5, 10], [10, 3, 8])], depart: { x: 0, z: 10, pieds: 3 } }, difficulte: { ...B, vagues: [{ goules: 1, brutes: 0, entrees: [0], cadence: 1 }] }, kitsTourelle: 1, kits: 1 })
+  const toit = await creerPartie({ decor: { ...COULOIR, paves: [...COULOIR.paves, pave('dalle', [0, 1.5, 10], [10, 3, 8])] }, depart: { x: 0, z: 10, pieds: 3 }, difficulte: { ...B, vagues: [{ goules: 1, brutes: 0, cadence: 1 }] }, kitsTourelle: 1, kits: 1 })
   jouer(toit, 1, { apercu: { lacet: 0, sorte: 'tourelle', ou: { x: 2, z: 10 } }, poser: true })
   expect(toit.etat).toMatchObject({ kitsTourelle: 1, apercu: { refus: 'horsDAtteinte' } })
   jouer(toit, 1, { apercu: { lacet: 0, ou: { x: 2, z: 11 } } })
@@ -286,7 +289,7 @@ test('S14 : dans un coin ou derrière une barricade, une goule vient la casser ;
 })
 
 test('S14 : un mur la protège des goules : collée à lui, elle n’est frappée que de son côté', async () => {
-  const difficulte = { ...COSTAUDS, vagues: [{ goules: 4, brutes: 0, entrees: [0], cadence: 1 }], tourelle: { ...B.tourelle, solidite: 1e6, degats: 0.001 } }
+  const difficulte = { ...COSTAUDS, vagues: [{ goules: 4, brutes: 0, cadence: 1 }], tourelle: { ...B.tourelle, solidite: 1e6, degats: 0.001 } }
   // Un mur mince en travers du couloir, ouvert à l'ouest ; la tourelle y est collée, au sud, près du passage : les goules, venues du nord, la
   // frôlent à travers lui avant de le contourner.
   const partie = await creerPartie({ decor: { ...COULOIR, paves: [...COULOIR.paves, pave('mur', [0.7, 2, 0], [10.6, 4, 0.2])], depart: { x: -3.4, z: 4 } }, difficulte, kitsTourelle: 1 })
@@ -307,7 +310,7 @@ test('S14 : un mur la protège des goules : collée à lui, elle n’est frappé
 
 /** Une goule increvable, une tourelle qui ne fait pas mal : qui est frappé, et ce qui tombe, jusqu'à la tourelle ou au joueur. */
 async function trajet(plus: Partial<Decor>, solidite: number, preparer: (partie: Partie) => void) {
-  const difficulte = { ...COSTAUDS, vagues: [{ goules: 1, brutes: 0, entrees: [0], cadence: 1 }], tourelle: { ...B.tourelle, solidite: 1e6, degats: 0.001 }, barricade: { ...B.barricade, solidite } }
+  const difficulte = { ...COSTAUDS, vagues: [{ goules: 1, brutes: 0, cadence: 1 }], tourelle: { ...B.tourelle, solidite: 1e6, degats: 0.001 }, barricade: { ...B.barricade, solidite } }
   const partie = await creerPartie({ decor: { ...COULOIR, ...plus, paves: [...COULOIR.paves, ...(plus.paves ?? [])] }, difficulte, kitsTourelle: 1, kits: 1 })
   preparer(partie)
   jouer(partie, 40, { ecourter: true })
@@ -329,8 +332,9 @@ test('S14 : au bout d’une passerelle au-dessus du vide, la goule venue de biai
   // La goule et le joueur sont à 22,5° de la passerelle, entre deux des huit points d'approche ; le joueur est deux fois plus loin.
   const biais = (d: number) => ({ x: d * Math.sin(Math.PI / 8), z: d * Math.cos(Math.PI / 8) })
   const paves: Decor['paves'] = [pave('sol', [0, -0.5, 18], [30, 1, 30]), pave('sol', [0, -0.5, 1], [1.6, 1, 4])]
-  const difficulte = { ...COSTAUDS, vagues: [{ goules: 1, brutes: 0, entrees: [0], cadence: 1 }], tourelle: { ...B.tourelle, solidite: 1e6, degats: 0.001 } }
-  const partie = await creerPartie({ decor: { paves, depart: { x: 0, z: 2.6 }, entrees: [{ ...biais(8), pieds: 0 }] }, difficulte, kitsTourelle: 1 })
+  const difficulte = { ...COSTAUDS, vagues: [{ goules: 1, brutes: 0, cadence: 1 }], tourelle: { ...B.tourelle, solidite: 1e6, degats: 0.001 } }
+  arriverPar({ ...biais(8), pieds: 0 })
+  const partie = await creerPartie({ decor: { paves, depart: { x: 0, z: 2.6 } }, difficulte, kitsTourelle: 1 })
   poser(partie, 0, 0)
   jouer(partie, 60, { avant: 1, lacet: Math.PI })
   const but = biais(22)
@@ -348,7 +352,8 @@ test('S14 : au bout d’une passerelle au-dessus du vide, la goule venue de biai
 })
 
 test('S14 : derrière une barricade, la goule fait un petit détour, et la casse s’il est long', async () => {
-  const court = trajet({ depart: { x: 3, z: 3.6 }, entrees: [{ x: 3, z: -20, pieds: 0 }] }, 1e6, (partie) => {
+  arriverPar({ x: 3, z: -20, pieds: 0 })
+  const court = trajet({ depart: { x: 3, z: 3.6 } }, 1e6, (partie) => {
     poser(partie, 3, 5.6)
     poser(partie, 3, 1.6, 'barricade')
     jouer(partie, 60, { droite: -1 })
@@ -356,7 +361,8 @@ test('S14 : derrière une barricade, la goule fait un petit détour, et la casse
   })
   expect(await court).toEqual(['frappe tourelle'])
   // Un mur dans la longueur, une porte que la barricade ferme, le passage au bout.
-  const long = trajet({ paves: [pave('mur', [0, 2, -12], [0.4, 4, 26]), pave('mur', [0, 2, 12], [0.4, 4, 16])], depart: { x: 3, z: 4.5 }, entrees: [{ x: -3, z: -20, pieds: 0 }] }, 1, (partie) => {
+  arriverPar({ x: -3, z: -20, pieds: 0 })
+  const long = trajet({ paves: [pave('mur', [0, 2, -12], [0.4, 4, 26]), pave('mur', [0, 2, 12], [0.4, 4, 16])], depart: { x: 3, z: 4.5 } }, 1, (partie) => {
     poser(partie, 2.6, 2.5)
     poser(partie, 0, 2.5, 'barricade', Math.PI / 2)
     jouer(partie, 200, { avant: -1 })
@@ -366,7 +372,7 @@ test('S14 : derrière une barricade, la goule fait un petit détour, et la casse
 
 test('S6 : une tourelle juste derrière le joueur, dans un couloir : les goules qui attendent ne sont pas replacées', async () => {
   const etroit: Decor = { ...COULOIR, paves: [COULOIR.paves[0]!, pave('mur', [-1.7, 2, 0], [0.4, 4, 50]), pave('mur', [1.7, 2, 0], [0.4, 4, 50])], depart: { x: 0, z: 10 } }
-  const difficulte = { ...B, vagues: [{ goules: 14, brutes: 0, entrees: [0], cadence: 0.7 }], ennemis: { ...B.ennemis, goule: { ...B.ennemis.goule, vie: 1e6, degats: 0.001 } }, tourelle: { ...B.tourelle, degats: 0.001 } }
+  const difficulte = { ...B, vagues: [{ goules: 14, brutes: 0, cadence: 0.7 }], ennemis: { ...B.ennemis, goule: { ...B.ennemis.goule, vie: 1e6, degats: 0.001 } }, tourelle: { ...B.tourelle, degats: 0.001 } }
   const partie = await creerPartie({ decor: etroit, difficulte, kitsTourelle: 1 })
   poser(partie, 0, 11.2)
   jouer(partie, 40, { ecourter: true })
@@ -383,8 +389,9 @@ test.for(['brute', 'goule'] as const)('S14, %s : une tourelle posée sous un esc
     pave('dalle', [11, 3.9, 0], [6, 0.2, 3]),
     pave('sol', [0, -0.5, 0], [40, 1, 20]),
   ]
-  const difficulte = { ...COSTAUDS, vagues: [{ goules: +(type === 'goule'), brutes: +(type === 'brute'), entrees: [0], cadence: 1 }], tourelle: { ...B.tourelle, solidite: 1e6, degats: 0.001 } }
-  const partie = await creerPartie({ decor: { paves, depart: { x: 4.2, z: 3.5 }, entrees: [{ x: 12, z: 0, pieds: 4 }] }, difficulte, kitsTourelle: 1 })
+  const difficulte = { ...COSTAUDS, vagues: [{ goules: +(type === 'goule'), brutes: +(type === 'brute'), cadence: 1 }], tourelle: { ...B.tourelle, solidite: 1e6, degats: 0.001 } }
+  arriverPar({ x: 12, z: 0, pieds: 4 })
+  const partie = await creerPartie({ decor: { paves, depart: { x: 4.2, z: 3.5 } }, difficulte, kitsTourelle: 1 })
   poser(partie, 4.2, 0)
   // Au pied de l'escalier, à l'ouest : l'ennemi descend et passe au-dessus d'elle.
   for (const but of [{ x: -4, z: 3.5 }, { x: -6, z: 0 }])

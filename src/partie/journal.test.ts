@@ -1,6 +1,7 @@
 // Ticket #17, critère C29 de la spec E2 : le journal que la partie tient d'elle-même, par l'interface de la partie, et les
 // mesures qui s'y lisent. Les valeurs de sensation (prix, gains, prime, dégâts, durée du signal) se lisent dans le code.
-import { expect, test } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
+import { arriverPar, imposer } from './arrivees.ts'
 import { ATOUTS, type Article } from './achats.ts'
 import { ARMES, PISTOLET } from './arme.ts'
 import type { Decor, Pave } from './decor.ts'
@@ -9,6 +10,9 @@ import { PAS_SIGNAL, TYPES } from './ennemis.ts'
 import { mesurerJournaux, type Journal, type JournalVague } from './journal.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_YEUX, creerPartie, type Commandes, type Partie } from './partie.ts'
 import { PAS, enPas } from './pas.ts'
+
+vi.mock('./apparition.ts', async (vrai) => imposer(await vrai()))
+beforeEach(() => arriverPar({ x: -6, z: 0, pieds: 0 }))
 
 const { B } = DIFFICULTES
 const DEMI_SECONDE = 30
@@ -39,19 +43,18 @@ const SALLE: Decor = {
     bloc('mur', [-0.2, 0.2], [0, 4], [2, 4]),
   ],
   depart: { x: 2.5, z: -1 },
-  entrees: [{ x: -6, z: 0, pieds: 0 }],
   emplacements: { porte: { centre: [0, 1.5, 0], taille: [0.4, 3, 4] } },
   surfaces: { porte: { min: [-0.2 - TYPES.brute.rayon, -0.5, -2], max: [0.2 + TYPES.brute.rayon, 2, 2] } },
   pointsDAchat: { armurerie: { x: [2, 6], z: [-4, -0.01], niveau: 0 }, infirmerie: { x: [2, 6], z: [0.01, 4], niveau: 0 } },
 }
 
-/** Le préréglage B avec de quoi tout payer, des ennemis qu'une balle de pistolet tue, et ces vagues, toutes par la seule entrée. */
+/** Le préréglage B avec de quoi tout payer, des ennemis qu'une balle de pistolet tue, et ces vagues, toutes par l'ouest. */
 const essai = (solidite: number, ...goules: number[]): Difficulte => ({
   ...B,
   argentDeDepart: 10 * Object.values(B.prix).reduce((somme, prix) => somme + prix),
   ennemis: { ...B.ennemis, goule: { ...B.ennemis.goule, vie: PISTOLET.degats }, brute: { ...B.ennemis.brute, vie: PISTOLET.degats } },
   barricade: { ...B.barricade, solidite },
-  vagues: goules.map((nombre) => ({ goules: nombre, brutes: 0, entrees: [0], cadence: 0.2 })),
+  vagues: goules.map((nombre) => ({ goules: nombre, brutes: 0, cadence: 0.2 })),
 })
 
 /** Un pas où le joueur, immobile, tire au pistolet sur l'ennemi le plus proche, en retranchant ce qu'il reste du recul. */

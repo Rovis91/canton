@@ -1,5 +1,6 @@
 // Hors du sol : les sauts d'un étage à l'autre (porteur, 2026-12-27) et ce que grimpe l'échafaudeur (#87).
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
+import { COINS_DU_QUARTIER, arriverPar, imposer } from './arrivees.ts'
 import { garnir } from './caisses.ts'
 import { distanceAuVolume, type Decor, type Pave } from './decor.ts'
 import { DIFFICULTES, sansDegat, type Difficulte } from './difficulte.ts'
@@ -10,6 +11,8 @@ import { COMMANDES_NEUTRES, creerPartie, type Partie } from './partie.ts'
 import { PIECE } from './pose.ts'
 import type { Tetes } from './zones.ts'
 import { XIGUAN } from './xiguan.ts'
+
+vi.mock('./apparition.ts', async (vrai) => imposer(await vrai()))
 
 /** Sans dégât, et des ennemis qu'une balle ne tue pas. */
 const B: Difficulte = sansDegat(DIFFICULTES.B)
@@ -68,7 +71,7 @@ test('le joueur à l’étage : la goule prend l’escalier, l’échafaudeur mo
 
 test('quartier : chaque passage relie deux endroits d’où l’on revient à pied, et se prend jusqu’au bout, sans rester en chemin', async () => {
   const navigation = await creerNavigation(XIGUAN)
-  const { x, z, pieds } = XIGUAN.entrees![0]!
+  const { x, z, pieds } = COINS_DU_QUARTIER[0]!
   const liens = navigation.liens()
   expect(liens.filter((l) => l.sorte === 'saut').length).toBeGreaterThan(40)
   const pris = { saut: 0, grimpe: 0, trou: 0 }
@@ -108,10 +111,10 @@ const couloir = (plafond: number): Decor => ({
     { type: 'dalle', centre: [0, plafond + 0.25, 0], taille: [3, 0.5, 30] },
   ],
   depart: { x: 0, z: 8 },
-  entrees: [{ x: 0, z: -12, pieds: 0 }],
 })
 async function murer(type: 'goule' | 'echafaudeur', plafond: number) {
-  const vagues = [{ goules: 1, echafaudeurs: +(type === 'echafaudeur'), brutes: 0, entrees: [0], cadence: 1 }]
+  const vagues = [{ goules: 1, echafaudeurs: +(type === 'echafaudeur'), brutes: 0, cadence: 1 }]
+  arriverPar({ x: 0, z: -12, pieds: 0 })
   const partie = await creerPartie({ decor: couloir(plafond), difficulte: { ...B, vagues }, kitsMur: 1 })
   partie.avancer({ ...COMMANDES_NEUTRES, apercu: { lacet: 0, ou: { x: 0, z: 5.3 }, sorte: 'mur' }, poser: true })
   expect(partie.etat.emplacements).toHaveLength(1)
@@ -145,7 +148,7 @@ test('une pièce posée au bord ferme le saut qui la traversait ; retirée, il r
 /** Un échafaudeur qui commence à monter vers le marché, et de quoi le toucher. */
 async function auMur(navigation: Navigation, vie: number, hauteur: number) {
   const lien = navigation.liens().find((l) => l.sorte === 'grimpe' && l.de.y > 4 && l.vers.y < 1)!
-  const ennemis = creerEnnemis(navigation, () => null, [])
+  const ennemis = creerEnnemis(navigation, () => null, () => 0)
   ennemis.ajouter('echafaudeur', { x: lien.vers.x, z: lien.vers.z, pieds: lien.vers.y }, vie)
   const joueur = { x: lien.de.x, z: lien.de.z, pieds: lien.de.y, lacet: 0 }
   for (let n = 0; n < 300 && !(ennemis.etat()[0]!.pieds > hauteur); n++) ennemis.avancer(joueur)
@@ -223,7 +226,7 @@ test('tué au pas même où il s’engage, il ne laisse pas son passage à celui
   }
   expect(agent.passage()).toBe('saut')
   agent.retirer()
-  const { x, z, pieds } = XIGUAN.entrees![0]!
+  const { x, z, pieds } = COINS_DU_QUARTIER[0]!
   const neuf = navigation.ajouter(x, pieds, z, 0.4, 4, 1.8, 'saut')
   for (let n = 0; n < 60; n++) navigation.avancer()
   const la = neuf.position()
@@ -254,7 +257,6 @@ function maison(au: number, porte: boolean): Decor {
       mur(-6, au - 0.5, F, F + 3.4), mur(au + 0.5, 6, F, F + 3.4), mur(au - 0.5, au + 0.5, F, F + 0.9), mur(au - 0.5, au + 0.5, F + 2.2, F + 3.4),
     ],
     depart: { x: 0, z: 0, pieds: F },
-    entrees: [{ x: 0, z: -20, pieds: 0 }],
   }
 }
 test.for([false, true])('une fenêtre d’un mètre, n’importe où dans la façade, se grimpe depuis la rue ; une porte dessous : %s', async (porte) => {

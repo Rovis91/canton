@@ -1,7 +1,7 @@
 // Ticket #12 : les cotes de l'arène (spec E2, « Arène »), le critère C7, les sauts sous le pont et sous le palier de l'escalier A.
 // Les cotes ne sont pas des valeurs de sensation : elles sont recopiées de la spec. Le saut se lit dans le code.
 import { expect, test } from 'vitest'
-import { ARENE, EMPLACEMENTS, ENTREES_ARENE, ETAGE, HAUTEUR_GARDE_CORPS, HAUTEUR_MUR, LIAISONS, POINTS_D_ACHAT, ZONES, type Surface } from './arene.ts'
+import { ARENE, EMPLACEMENTS, ETAGE, HAUTEUR_GARDE_CORPS, HAUTEUR_MUR, LIAISONS, POINTS_D_ACHAT, ZONES, type Surface } from './arene.ts'
 import type { Decor, Pave } from './decor.ts'
 import { DEPLACEMENT } from './deplacement.ts'
 import { COMMANDES_NEUTRES, PAS, RAYON_JOUEUR, creerPartie, type Commandes, type Partie } from './partie.ts'
@@ -23,7 +23,7 @@ const avancer = (partie: Partie, pas: number, commandes: Partial<Commandes> = {}
 }
 const enArene = (depart: { x: number; z: number; pieds?: number }) => creerPartie({ decor: ARENE, depart, ennemis: [] })
 
-test('les cinq zones, les sept liaisons, les trois emplacements, les cinq entrées et les deux points d’achat ont les cotes de la spec', () => {
+test('les cinq zones, les sept liaisons, les trois emplacements et les deux points d’achat ont les cotes de la spec', () => {
   expect(ZONES).toEqual({
     halle: { x: [0, 24], z: [0, 16], niveau: 0 },
     mezzanine: { x: [0, 24], z: [0, 16], niveau: 4, vide: { x: [4, 20], z: [4, 12] } },
@@ -45,13 +45,6 @@ test('les cinq zones, les sept liaisons, les trois emplacements, les cinq entré
     pont: { centre: [24, 5.5, 14], taille: [0.4, 3, 4] },
     porteSudOuest: { centre: [6, 1.5, 16], taille: [4, 3, 0.4] },
     porteEst: { centre: [24, 1.5, 10], taille: [0.4, 3, 4] },
-  })
-  expect(ENTREES_ARENE).toEqual({
-    E1: { x: [26, 30], z: [8, 12], niveau: 0 },
-    E2: { x: [0, 4], z: [26, 30], niveau: 0 },
-    E3: { x: [20, 24], z: [36, 40], niveau: 0 },
-    E4: { x: [4, 8], z: [0, 4], niveau: 0 },
-    E5: { x: [0, 4], z: [6, 10], niveau: 4 },
   })
   expect(POINTS_D_ACHAT).toEqual({
     armurerie: { x: [0, 4], z: [36, 40], niveau: 0 },
@@ -150,7 +143,7 @@ test('escaliers : des rampes de 4 m sur 8 m, pleines dessous comme le palier de 
   for (const x of de(8.1, 15.9, 0.2)) for (const y of de(0.1, ETAGE + 0.9, 0.2)) expect(plein(x, y, 12.1), `côté sud en ${x}, ${y}`).toBe(true)
 })
 
-test('étals de la place : un mètre de haut, à 1,5 m au moins les uns des autres et des murs, hors du milieu, des entrées, de l’armurerie et du circuit', () => {
+test('étals de la place : un mètre de haut, à 1,5 m au moins les uns des autres et des murs, hors du milieu, de l’armurerie et du circuit', () => {
   const etals = ARENE.paves.filter((p) => p.type === 'etal')
   expect(etals.length).toBeGreaterThan(0)
   const bornes = ({ centre, taille }: Pave) => ({ x: [centre[0] - taille[0] / 2, centre[0] + taille[0] / 2], z: [centre[2] - taille[2] / 2, centre[2] + taille[2] / 2] })
@@ -169,7 +162,7 @@ test('étals de la place : un mètre de haut, à 1,5 m au moins les uns des autr
     expect(place.z[1] - e.z[1]!).toBeGreaterThanOrEqual(1.5)
     expect(ecart(e, { x: [32, 44], z: [16, 20] })).toBeGreaterThanOrEqual(1.5)
     for (const autre of etals) if (autre !== etal) expect(ecart(e, bornes(autre))).toBeGreaterThanOrEqual(1.5)
-    for (const carre of [...Object.values(ENTREES_ARENE), ...Object.values(POINTS_D_ACHAT)]) expect(ecart(e, carre)).toBeGreaterThan(0)
+    for (const carre of Object.values(POINTS_D_ACHAT)) expect(ecart(e, carre)).toBeGreaterThan(0)
     expect(ecart(e, point(ARENE.depart))).toBeGreaterThanOrEqual(1.5)
     // Le circuit, des deux tours : chaque trajet entre deux points passe à 1,5 m au moins.
     for (const tour of [0, 1]) {

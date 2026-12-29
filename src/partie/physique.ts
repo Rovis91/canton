@@ -5,7 +5,7 @@ import { PAS } from './pas.ts'
 
 export const RAYON_JOUEUR = 0.35
 export const HAUTEUR_JOUEUR = 1.8
-/** Hauteur des yeux du joueur au-dessus de ses pieds : c'est de là que part la balle, et de là qu'il voit une entrée. */
+/** Hauteur des yeux du joueur au-dessus de ses pieds : c'est de là que part la balle, et de là qu'il voit un ennemi apparaître. */
 export const HAUTEUR_YEUX = 1.65
 
 /** Accroupi : avec l'écart que le contrôleur garde en bas et en haut, il passe un trou d'un mètre (#91). */
