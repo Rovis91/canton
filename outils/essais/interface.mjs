@@ -284,6 +284,13 @@ try {
   await touche('KeyE')
   await jusqua(`${message} === '${consigne}'`, 'la consigne du gong revient', 40)
 
+  // Un tas de matériaux : l'invite le nomme, un appui sur E le ramasse et lui seul.
+  const tasAvant = await dire(`(() => { const t = canton.etat.materiaux[0], la = { x: t.x, z: t.z, pieds: t.pieds, auSol: true, yeux: 1.65 }; Object.defineProperty(canton.etat, 'joueur', { get: () => la, set() {}, configurable: true, enumerable: true }); return { sorte: t.sorte, combien: canton.etat.materiaux.length } })()`)
+  await jusqua(`document.querySelector('.invite').textContent === 'E : ramasser ${{ bois: 'du bois', ferraille: 'de la ferraille', poudre: 'de la poudre' }[tasAvant.sorte]}'`, 'l’invite d’un tas', 10)
+  await photo('tas')
+  await touche('KeyE')
+  await jusqua(`canton.etat.poches.${tasAvant.sorte} === 1 && canton.etat.materiaux.length === ${tasAvant.combien - 1}`, 'E ramasse le tas', 10)
+
   // L'atelier : le joueur y est mis, les poches pleines ; un clic fabrique, l'objet est en main.
   const { x: ax, z: az } = XIGUAN.atelier.carre
   await dire(`{ const la = { x: ${(ax[0] + ax[1]) / 2}, z: ${(az[0] + az[1]) / 2}, pieds: 0, auSol: true, yeux: 1.65 }; Object.defineProperty(canton.etat, 'joueur', { get: () => la, set() {}, configurable: true, enumerable: true }); Object.assign(canton.etat.poches, { bois: 3, ferraille: 12, poudre: 4 }) }`)

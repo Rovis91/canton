@@ -7,7 +7,7 @@ import { creerConstruction } from './construction.ts'
 import { MATERIAUX, type Materiau, MEME_NIVEAU, STAND_DE_TIR, auPlusPres, distanceAuRayon, distanceAuVolume, horsDuDecor, seRecouvrent, type Decor, type SorteDeCassable, type Volume } from './decor.ts'
 import { ACCES, creerAcces, type AccesScelle } from './scelles.ts'
 import { POINTS, multiplicateur } from './score.ts'
-import { repandre, type Poches, type Tas } from './materiaux.ts'
+import { PORTEE_DU_TAS, repandre, type Poches, type Tas } from './materiaux.ts'
 import { BOSS, type Plaque } from './boss.ts'
 import { creerCaisses, garnir, type Caisse, type Contenu } from './caisses.ts'
 import { ARMES, BALLES_BOITE, PART_BOITE, creerArme, estLourde, type EtatArme, type NomArme } from './arme.ts'
@@ -67,7 +67,7 @@ export interface Commandes {
   apercu: DemandeDePose | null
   /** Le poser là où il se voit, si rien ne l'empêche. */
   poser: boolean
-  /** Touche tenue devant un emplacement, pendant l'intermède : au bout de la durée de pose, la barricade est posée ou réparée. */
+  /** Un appui devant un tas de matériaux le ramasse. Touche tenue devant un emplacement, pendant l'intermède : au bout de la durée de pose, la barricade est posée ou réparée. */
   interagir: boolean
   /** Touche tenue une seconde sur une barricade ou un mur posé qu'on regarde : il est démonté, son kit perdu. */
   demonter: boolean
@@ -239,6 +239,8 @@ export interface Etat {
   caisseDevant: string | null
   /** Les tas de matériaux au sol (#103), retirés au sort à la fin de chaque vague, et ce que le joueur en porte. */
   materiaux: Tas[]
+  /** Celui qu'un appui sur la touche ramasse, son nom ; null : aucun à portée, ou une pièce en main. */
+  tasDevant: string | null
   poches: Poches
   /** Les accès scellés du décor, dans son ordre : fermés, puis ouverts pour toute la partie. */
   scelles: AccesScelle[]
@@ -371,6 +373,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   const sortDesMateriaux = creerHasard((options.graine ?? 1) ^ 0x7a5de)
   /** Les coups reçus, explosions comprises, quand le joueur a forcé une caisse pour la dernière fois. */
   let coupsVus = 0
+  /** La touche était déjà enfoncée au pas d'avant : un appui ne ramasse qu'un tas. */
+  let appuyait = false
   // Leur propre tirage aussi : ils ne changent rien à la dispersion des tirs ni aux munitions lâchées.
   const revenants = creerRevenants(creerHasard((options.graine ?? 1) ^ 0x2e7e4), difficulte.derniere ?? Infinity, options.revenants)
   if (options.seconde) arme.porter(options.seconde)
@@ -446,6 +450,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     caisses: caisses.etat,
     caisseDevant: null,
     materiaux: repandre(decor.materiaux ?? {}, sortDesMateriaux),
+    tasDevant: null,
     poches: { bois: 0, ferraille: 0, poudre: 0 },
     scelles: acces.etat,
     scelleDevant: null,
@@ -493,6 +498,20 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       const carre = nom === 'atelier' ? decor.atelier?.carre : decor.pointsDAchat?.[nom]
       return carre && x >= carre.x[0] && x <= carre.x[1] && z >= carre.z[0] && z <= carre.z[1] && Math.abs(pieds - carre.niveau) <= MEME_NIVEAU
     })
+  }
+  /** Le tas le plus proche à portée de main, au même niveau, sans rien entre les yeux et lui. */
+  function tasDevant() {
+    const { x, z, pieds, yeux } = etat.joueur
+    const loin = (t: Tas) => Math.hypot(t.x - x, t.z - z)
+    return etat.materiaux
+      .filter((t) => {
+        if (loin(t) > PORTEE_DU_TAS || Math.abs(t.pieds - pieds) > MEME_NIVEAU) return false
+        // Un peu au-dessus de ce qui le porte : une table ne le cache pas.
+        const [dx, dy, dz] = [t.x - x, t.pieds + (t.haut ?? 0) + 0.3 - pieds - yeux, t.z - z]
+        const d = Math.hypot(dx, dy, dz)
+        return d < 0.01 || physique.lancerRayon([x, pieds + yeux, z], [dx / d, dy / d, dz / d], d, true) === null
+      })
+      .sort((a, b) => loin(a) - loin(b))[0]
   }
   /** Le prix d'un article, quand le ticket en porte déjà `inscrits`. */
   const prixDe = (nom: Article, inscrits = 0) => (nom in SORTE_DU_KIT ? prixDuKit(nom as keyof typeof SORTE_DU_KIT, difficulte, etat.rabais, tourellesPayees(journal) + inscrits) : difficulte.prix[nom as ArticleAPrix])
@@ -1004,12 +1023,15 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         arme.fournir(BALLES_BOITE)
         return false
       })
-      etat.materiaux = etat.materiaux.filter((tas) => {
-        if (loin(tas)) return true
+      // Un tas se prend d'un appui. Il passe avant tout ce que la même touche fait au même endroit : parti, elle y est rendue.
+      const tas = apercu ? undefined : tasDevant()
+      if (tas && interagir && !appuyait) {
+        etat.materiaux = etat.materiaux.filter((t) => t !== tas)
         etat.poches[tas.sorte]++
         etat.evenements.push({ type: 'materiau', sorte: tas.sorte })
-        return false
-      })
+      }
+      etat.tasDevant = (apercu ? undefined : tasDevant())?.nom ?? null
+      appuyait = interagir
 
       // Le déroulement. Des ennemis posés à la création en tiennent lieu : ils apparaissent au premier pas, et rien d'autre.
       if (poses) {

@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest'
 import { ARTICLES, COCKTAILS, GRENADES, PART_A_L_ATELIER, RECETTES, TOURELLE_DES_LA_VAGUE } from './achats.ts'
 import { garnir } from './caisses.ts'
-import { MATERIAUX, distanceAuVolume, seRecouvrent, type Volume } from './decor.ts'
+import { MATERIAUX, STAND_DE_TIR, distanceAuVolume, seRecouvrent, type Decor, type Volume } from './decor.ts'
 import { creerNavigation } from './navigation.ts'
 import { DECORS } from './decors.ts'
-import { TAS_PAR_MATERIAU, repandre } from './materiaux.ts'
+import { PORTEE_DU_TAS, TAS_PAR_MATERIAU, repandre } from './materiaux.ts'
 import { COMMANDES_NEUTRES, creerPartie, type Commandes, type Partie } from './partie.ts'
 import { creerHasard } from './pas.ts'
 import { creerPhysique } from './physique.ts'
@@ -100,19 +100,37 @@ const RANG = (nom: keyof typeof RECETTES) => ARTICLES.atelier.indexOf(nom)
 const fabriquer = (partie: Partie, nom: keyof typeof RECETTES) => pas(partie, { acheter: RANG(nom) })
 const ligne = (partie: Partie, nom: keyof typeof RECETTES) => partie.etat.liste!.articles[RANG(nom)]!
 
-test('à chaque tirage : autant de chaque matériau, un tas par secteur au plus, toutes les places servent, et la même graine rend les mêmes', () => {
+test('à chaque tirage : autant de chaque matériau, partagés entre les secteurs, toutes les places servent, et la même graine rend les mêmes', () => {
+  const secteurs = [...new Set(PLACES.map(([, p]) => p.secteur))]
   const vus = new Set<string>()
   for (let graine = 1; graine <= 60; graine++) {
     const tas = repandre(XIGUAN.materiaux!, creerHasard(graine))
     for (const sorte of MATERIAUX) expect(tas.filter((t) => t.sorte === sorte)).toHaveLength(TAS_PAR_MATERIAU)
-    expect(new Set(tas.map((t) => XIGUAN.materiaux![t.nom]!.secteur)).size).toBe(tas.length)
+    expect(new Set(tas.map((t) => t.nom)).size, 'deux tas à la même place').toBe(tas.length)
+    for (const secteur of secteurs) expect(tas.some((t) => XIGUAN.materiaux![t.nom]!.secteur === secteur), secteur).toBe(true)
     expect(tas).toEqual(repandre(XIGUAN.materiaux!, creerHasard(graine)))
     for (const t of tas) vus.add(t.nom)
   }
   expect(vus.size).toBe(PLACES.length)
 })
 
-test('un tas se ramasse en marchant dessus, une fois ; la fin d’une vague en retire d’autres au sort, de leur propre hasard', async () => {
+test('une place ne reçoit que ce qu’elle accepte, à sa hauteur, et chaque matériau a quand même tous ses tas', () => {
+  // Juste assez de places pour la poudre, le double pour la ferraille, le triple en tout.
+  const places: NonNullable<Decor['materiaux']> = Object.fromEntries(Array.from({ length: 3 * TAS_PAR_MATERIAU }, (_, i) => [`p${i}`, { x: i, z: 0, pieds: 1, secteur: `s${i % 5}`, ...(i % 3 === 0 ? { sortes: ['poudre', 'ferraille', 'bois'], haut: 0.8 } : i % 3 === 1 ? { sortes: ['ferraille', 'bois'] } : { sortes: ['bois'] }) }]))
+  for (let graine = 1; graine <= 40; graine++) {
+    const tas = repandre(places, creerHasard(graine))
+    for (const sorte of MATERIAUX) expect(tas.filter((t) => t.sorte === sorte), sorte).toHaveLength(TAS_PAR_MATERIAU)
+    for (const t of tas) {
+      const place = places[t.nom]!
+      expect(place.sortes).toContain(t.sorte)
+      expect([t.pieds, t.haut]).toEqual([1, place.haut ?? 0])
+    }
+  }
+  // Trop peu de places : moins de tas, sans blocage.
+  expect(repandre({ seule: { x: 0, z: 0, pieds: 0, secteur: 's', sortes: ['poudre'] } }, creerHasard(1))).toMatchObject([{ nom: 'seule', sorte: 'poudre' }])
+})
+
+test('un tas ne se ramasse que d’un appui, un par appui ; la fin d’une vague en retire d’autres au sort, de leur propre hasard', async () => {
   const premier = repandre(XIGUAN.materiaux!, creerHasard(1 ^ 0x7a5de))[0]!
   const partie = await creerPartie({ decor: XIGUAN, difficulte: ESSAI, depart: { x: premier.x + 1.6, z: premier.z, pieds: premier.pieds } })
   const { etat } = partie
@@ -121,12 +139,24 @@ test('un tas se ramasse en marchant dessus, une fois ; la fin d’une vague en r
   expect(avant[0]).toBe(premier.nom)
   pas(partie)
   expect(etat.poches).toEqual({ bois: 0, ferraille: 0, poudre: 0 })
-  // Vers l'ouest, jusqu'au tas.
-  for (let n = 0; n < 60 && etat.materiaux.length === avant.length; n++) pas(partie, { avant: 1, lacet: Math.PI / 2 })
+  // Vers l'ouest, jusque sur le tas : marcher dessus ne prend rien.
+  for (let n = 0; n < 60 && etat.joueur.x > premier.x + 0.1; n++) pas(partie, { avant: 1, lacet: Math.PI / 2 })
+  expect([etat.materiaux.length, etat.tasDevant]).toEqual([avant.length, premier.nom])
+  // Une pièce en main : l'invite est la sienne, et la touche ne prend rien.
+  pas(partie, { interagir: true, apercu: { lacet: 0, sorte: 'barricade' } })
+  expect([etat.materiaux.length, etat.tasDevant]).toEqual([avant.length, null])
+  pas(partie)
+  // Un second tas à côté attend un second appui, même la touche tenue.
+  etat.materiaux.push({ ...premier, nom: 'voisin', x: premier.x + 1.2 })
+  pas(partie, { interagir: true })
   expect(etat.evenements).toContainEqual({ type: 'materiau', sorte: premier.sorte })
   expect(etat.poches).toEqual({ bois: 0, ferraille: 0, poudre: 0, [premier.sorte]: 1 })
-  pas(partie, {}, 30)
+  expect(etat.tasDevant).toBe('voisin')
+  pas(partie, { interagir: true }, 30)
   expect(etat.poches[premier.sorte]).toBe(1)
+  pas(partie)
+  pas(partie, { interagir: true })
+  expect([etat.poches[premier.sorte], etat.tasDevant]).toEqual([2, null])
   pas(partie, { ecourter: true }, 30)
   expect([etat.vague, etat.moment]).toEqual([1, 'intermede'])
   expect(etat.materiaux).toHaveLength(3 * TAS_PAR_MATERIAU)
@@ -134,6 +164,45 @@ test('un tas se ramasse en marchant dessus, une fois ; la fin d’une vague en r
   const sien = creerHasard(1 ^ 0x7a5de)
   repandre(XIGUAN.materiaux!, sien)
   expect(etat.materiaux).toEqual(repandre(XIGUAN.materiaux!, sien))
+  partie.liberer()
+})
+
+test('un tas se prend sur une table, pas à travers un mur, ni d’un étage à l’autre, ni de trop loin', async () => {
+  const decor = { ...STAND_DE_TIR, materiaux: {} }
+  const partie = await creerPartie({ decor, ennemis: [], depart: { x: 0, z: 0 } })
+  const { etat } = partie
+  const { x, z } = etat.joueur
+  const avec = (tas: object) => {
+    etat.materiaux = [{ nom: 't', sorte: 'bois', x: x + 1.4, z, pieds: 0, ...tas }]
+    pas(partie)
+    return etat.tasDevant
+  }
+  expect(avec({})).toBe('t')
+  expect(avec({ haut: 0.9 })).toBe('t')
+  expect(avec({ pieds: 3 })).toBeNull()
+  expect(avec({ x: x + PORTEE_DU_TAS + 0.1 })).toBeNull()
+  partie.liberer()
+  const mure = await creerPartie({ decor: { ...decor, paves: [...decor.paves, { type: 'mur', centre: [x + 0.8, 1.5, z], taille: [0.2, 3, 3] }] }, ennemis: [], depart: { x, z } })
+  mure.etat.materiaux = [{ nom: 't', sorte: 'bois', x: x + 1.4, z, pieds: 0 }]
+  pas(mure)
+  expect(mure.etat.tasDevant).toBeNull()
+  mure.liberer()
+})
+
+test('devant une caisse et un tas, l’appui prend le tas, puis la touche tenue ouvre la caisse', async () => {
+  const [nom, { volume }] = Object.entries(XIGUAN.caisses!)[0]!
+  const [cx, cy, cz] = volume.centre
+  const [sin, cos] = [Math.sin(volume.lacet ?? 0), Math.cos(volume.lacet ?? 0)]
+  const depart = { x: cx + 1.2 * sin, z: cz + 1.2 * cos, pieds: cy - volume.taille[1] / 2 }
+  const partie = await creerPartie({ decor: XIGUAN, difficulte: ESSAI, depart })
+  const { etat } = partie
+  etat.materiaux = [{ nom: 't', sorte: 'poudre', ...depart }]
+  pas(partie)
+  expect([etat.caisseDevant, etat.tasDevant]).toEqual([nom, 't'])
+  pas(partie, { interagir: true })
+  expect([etat.poches.poudre, etat.tasDevant]).toEqual([1, null])
+  pas(partie, { interagir: true }, 200)
+  expect(etat.caisses.find((c) => c.nom === nom)!.ouverte).toBe(true)
   partie.liberer()
 })
 

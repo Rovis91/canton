@@ -351,7 +351,8 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       if (quoi || fermer || e.ctrlKey) e.preventDefault() // Ctrl, qui accroupit, ferait un raccourci du navigateur
       return
     }
-    if (e.code !== 'KeyE' || e.repeat || !visible || (etat?.liste?.point !== 'panier' && etat?.liste?.point !== 'atelier')) return
+    // Un tas à portée passe avant : l'appui le ramasse.
+    if (e.code !== 'KeyE' || e.repeat || !visible || etat?.tasDevant || (etat?.liste?.point !== 'panier' && etat?.liste?.point !== 'atelier')) return
     e.stopImmediatePropagation()
     e.preventDefault()
     ouvrirCommande(etat.liste.point === 'atelier')
