@@ -25,14 +25,14 @@ export const reserves = (poches: Poches) => brosse(760, 78, 92) + MATERIAUX.map(
 /** Pourquoi il ne se fabrique pas encore, quand ce ne sont pas les matériaux. */
 const empeche = ({ etat }: Ligne) => (etat === 'tropTot' ? `dès la vague ${TOURELLE_DES_LA_VAGUE}` : etat === 'plein' ? 'tu en as assez sur toi' : null)
 
-/** Une ligne par objet : ce qu'il demande, en face de ce qu'on a. Rouille : un clic le fabrique. */
+/** Une ligne par objet : ce qu'il demande, orange quand il en manque ; ce qu'on a se lit au-dessus. Rouille : un clic le fabrique. */
 export const objets = (articles: Ligne[], poches: Poches, choisie: number) =>
   articles.map((article, rang) => {
     const nom = article.nom as Objet
     const pret = article.etat === 'disponible'
     const demande = MATERIAUX.flatMap((sorte) => {
       const faut = RECETTES[nom][sorte]
-      return faut ? [`<span class="${poches[sorte] < faut ? 'manque' : ''}">${SIGNES[sorte]}<b>${poches[sorte]}<small>/${faut}</small></b></span>`] : []
+      return faut ? [`<span class="${poches[sorte] < faut ? 'manque' : ''}">${SIGNES[sorte]}<b>${faut}</b></span>`] : []
     })
     return `<li class="${pret ? 'pret' : ''}${rang === choisie ? ' ici' : ''}" data-rang="${rang}">${brosse(760, 70, 93 + rang)}<i class="signe">${DESSINS[nom]}</i><strong>${NOMS[nom]}<small>${zh(PRODUITS[nom])}${empeche(article) ?? EFFETS[nom]}</small></strong><div class="demande">${demande.join('')}</div></li>`
   }).join('')
