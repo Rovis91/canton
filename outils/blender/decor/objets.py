@@ -850,6 +850,9 @@ def appui_panier(d):
     caisse(b, 0.96, 0.74, 0.96, 0.05, 'ap')
     for x in (-0.30, 0.02, 0.33):
         b.avec(ton=0.44 + 0.2 * (x + 0.3)).bloc(x - 0.14, x + 0.14, 0.768, 0.80, -0.49, 0.49, 0.006)
+    p = b.avec(teinte='orange', ton=0.62, usure=0.2, mousse=0.0)      # le tour du dessus et les coins, peints : le panier arrive ici
+    for a in range(4):
+        p.place(0, 0, 0, ry=90 * a).boite(-0.4995, 0.4995, 0.66, 0.795, 0.4915, 0.4985, 'fgdhb'); p.place(0, 0, 0, ry=90 * a).boite(-0.4995, -0.40, 0.02, 0.66, 0.4915, 0.4985, 'fgd', long='y'); p.place(0, 0, 0, ry=90 * a).boite(0.40, 0.4995, 0.02, 0.66, 0.4915, 0.4985, 'fgd', long='y')
     Rep(o, mat='tole', teinte='acier').place(0, 12.9, 0, rz=90).tour([(0.09, -0.02), (0.065, 0), (0.09, 0.02)], 12)      # la poulie, en haut
     o.volume((0, 0.4, 0), (1, 0.8, 1))
     return o

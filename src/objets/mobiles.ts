@@ -309,15 +309,19 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
         boite.rotation.y = lu.x * 7.3 + lu.z * 3.1
       }
       const auSol = new Set<string>()
-      for (const { nom, sorte, x, z, pieds } of etat.materiaux ?? []) {
+      for (const { nom, sorte, x, z, pieds, haut = 0 } of etat.materiaux ?? []) {
         const cle = `${nom} ${sorte}`
         auSol.add(cle)
         if (materiaux.has(cle)) continue
-        const tache = tacheDeKit.clone()
-        tache.scale.setScalar(1.3)
-        const groupe = new THREE.Group().add(exemplaire(`materiau-${sorte}`), tache)
-        groupe.position.set(x, pieds, z)
-        groupe.rotation.y = x * 7.3 + z * 3.1
+        const groupe = new THREE.Group().add(exemplaire(`materiau-${sorte}`))
+        groupe.position.set(x, pieds + haut, z)
+        // Sur un meuble, d'équerre et sans tache d'ombre : elle déborderait dans le vide.
+        if (!haut) {
+          const tache = tacheDeKit.clone()
+          tache.scale.setScalar(1.3)
+          groupe.add(tache)
+          groupe.rotation.y = x * 7.3 + z * 3.1
+        }
         racine.add(groupe)
         materiaux.set(cle, groupe)
       }

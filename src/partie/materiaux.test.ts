@@ -26,13 +26,19 @@ test('les places des matériaux, l’établi et les accès scellés sont libres,
     for (const [dx, dz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const)
       expect(physique.lancerRayon([x + (dx * taille[0]) / 2, pieds + 0.5, z + (dz * taille[2]) / 2], [0, -1, 0], 1), `${nom} : sol`).toBeCloseTo(0.5, 1)
   }
-  const aPied = (nom: string, x: number, z: number, pieds: number) => {
+  const mene = (x: number, z: number, pieds: number) => {
     const sol = navigation.sol({ x, y: pieds, z }, { x: 0.9, y: 0.5, z: 0.9 }, true)
-    expect(sol && navigation.chemin({ x: depart.x, y: 0, z: depart.z }, sol, true), `${nom} : hors de portée`).not.toBeNull()
+    return sol && navigation.chemin({ x: depart.x, y: 0, z: depart.z }, sol, true)
   }
-  for (const [nom, { x, z, pieds }] of PLACES) {
-    libre(nom, { centre: [x, 0, z], taille: [0.9, 0.8, 0.9] }, pieds)
-    aPied(nom, x, z, pieds)
+  const aPied = (nom: string, x: number, z: number, pieds: number) => expect(mene(x, z, pieds), `${nom} : hors de portée`).not.toBeNull()
+  for (const [nom, { x, z, pieds, haut = 0 }] of PLACES) {
+    libre(nom, { centre: [x, 0, z], taille: haut ? [0.7, 0.8, 0.5] : [0.9, 0.8, 0.9] }, pieds + haut)
+    if (!haut) aPied(nom, x, z, pieds)
+    // Sur un meuble : le joueur tient debout quelque part autour, à portée de main.
+    else expect(Array.from({ length: 16 }, (_, i) => (i * Math.PI) / 8).some((a) => {
+      const la = { x: x + (PORTEE_DU_TAS - 0.1) * Math.sin(a), z: z + (PORTEE_DU_TAS - 0.1) * Math.cos(a) }
+      return !physique.encombre({ centre: [la.x, pieds + 0.95, la.z], taille: [0.7, 1.7, 0.7] }) && mene(la.x, la.z, pieds) !== null
+    }), `${nom} : hors de portée`).toBe(true)
     for (const e of entrees) if (Math.abs(e.pieds - pieds) < 1) expect(Math.hypot(e.x - x, e.z - z), nom).toBeGreaterThan(3)
   }
   libre('atelier', atelier!.volume, 0)
@@ -63,14 +69,19 @@ test('les places des matériaux, l’établi et les accès scellés sont libres,
   physique.liberer()
 })
 
-test('partout : deux places par secteur, des secteurs aux quatre coins et aux deux étages, aucune sur l’atelier ni sur un accès', () => {
-  for (const secteur of new Set(PLACES.map(([, p]) => p.secteur))) expect(PLACES.filter(([, p]) => p.secteur === secteur), secteur).toHaveLength(2)
+test('partout : de quoi poser au sol et sur un meuble dans chaque secteur, des secteurs aux quatre coins et aux deux étages, aucune sur l’atelier ni sur un accès', () => {
+  for (const secteur of new Set(PLACES.map(([, p]) => p.secteur))) {
+    const ici = PLACES.filter(([, p]) => p.secteur === secteur)
+    expect([ici.some(([, p]) => p.haut), ici.some(([, p]) => !p.haut)], secteur).toEqual([true, true])
+    // Au sol, jamais de poudre : elle se garde au sec.
+    for (const [nom, p] of ici) if (!p.haut) expect(p.sortes, nom).not.toContain('poudre')
+  }
   for (const ouest of [true, false]) for (const nord of [true, false]) {
     const quart = PLACES.filter(([, p]) => p.x < 60 === ouest && p.z < 57 === nord)
     expect(new Set(quart.map(([, p]) => p.secteur)).size).toBeGreaterThanOrEqual(3)
     expect(SCELLES.filter(([, { entree: e }]) => e.x < 60 === ouest && e.z < 57 === nord), 'un accès scellé par coin').toHaveLength(1)
   }
-  expect(PLACES.filter(([, p]) => p.pieds > 4)).toHaveLength(8)
+  expect(new Set(PLACES.filter(([, p]) => p.pieds > 4).map(([, p]) => p.secteur)).size).toBe(4)
   for (const [nom, { x, z, pieds }] of PLACES) {
     if (pieds > 1) continue
     expect(distanceAuVolume({ x, z }, XIGUAN.atelier!.volume), nom).toBeGreaterThan(3)
@@ -131,12 +142,13 @@ test('une place ne reçoit que ce qu’elle accepte, à sa hauteur, et chaque ma
 })
 
 test('un tas ne se ramasse que d’un appui, un par appui ; la fin d’une vague en retire d’autres au sort, de leur propre hasard', async () => {
-  const premier = repandre(XIGUAN.materiaux!, creerHasard(1 ^ 0x7a5de))[0]!
+  // Au sol : une table arrêterait la marche avant le tas.
+  const premier = repandre(XIGUAN.materiaux!, creerHasard(1 ^ 0x7a5de)).find((t) => !t.haut)!
   const partie = await creerPartie({ decor: XIGUAN, difficulte: ESSAI, depart: { x: premier.x + 1.6, z: premier.z, pieds: premier.pieds } })
   const { etat } = partie
   const avant = etat.materiaux.map((t) => t.nom)
   expect(avant).toHaveLength(3 * TAS_PAR_MATERIAU)
-  expect(avant[0]).toBe(premier.nom)
+  expect(avant).toContain(premier.nom)
   pas(partie)
   expect(etat.poches).toEqual({ bois: 0, ferraille: 0, poudre: 0 })
   // Vers l'ouest, jusque sur le tas : marcher dessus ne prend rien.

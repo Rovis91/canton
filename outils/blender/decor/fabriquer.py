@@ -30,7 +30,7 @@ RACINE = os.path.normpath(os.path.join(ICI, '..', '..', '..', 'src', 'objets'))
 D = option('--destruction', 0.9)
 TAILLE, PASSES = option('--lumiere', LUMIERE['image']['taille']), option('--passes', LUMIERE['image']['passes'])
 SORTIE = option('--sortie', os.path.join(RACINE, 'modeles'))
-MODULES = [importlib.import_module(m) for m in ('objets', 'batiments', 'objets_rue', 'objets_maison', 'objets_ruine', 'objets_vie', 'objets_atome', 'objets_quai', 'objets_marche', 'trous', 'objets_poste', 'objets_place')]
+MODULES = [importlib.import_module(m) for m in ('objets', 'batiments', 'objets_rue', 'objets_maison', 'objets_ruine', 'objets_vie', 'objets_atome', 'objets_quai', 'objets_marche', 'trous', 'objets_poste', 'objets_place', 'objets_corps')]
 FABRIQUES = {nom: f for m in MODULES for nom, f in m.OBJETS.items()}
 FICHES = [f for m in MODULES for f in m.FICHES if not set(f['modeles']) & set(MOBILES)]      # ce qui bouge a les siennes : mobiles.py
 PAS, PAS_UV = 1 / 1024, 1 / 512
@@ -42,7 +42,7 @@ SONDES = {'debut': [-0.5, -0.5], 'nombre': [122, 118]}
 # La finesse de lumière de ce qui est loin, haut, mince ou touffu, en part de celle des autres.
 SECONDAIRE = {'herbe': 0.35, 'fougere': 0.35, 'mousse-fougeres': 0.35, 'lierre': 0.4, 'bambou': 0.4, 'liane': 0.4, 'arbuste': 0.5, 'banian': 0.5, 'arbre': 0.5, 'figuier': 0.6, 'cable': 0.2, 'fils': 0.3, 'grue': 0.5, 'bord': 0.6,
               'toit': 0.3, 'toit-latte': 0.4, 'toit-creve': 0.5, 'terrasse': 0.8, 'poutre-bois': 0.5, 'corniche': 0.6, 'caisses': 0.65, 'maison-boutique': 0.7, 'maison-porte': 0.7,
-              'maison-muree': 0.7, 'maison-eventree': 0.7, 'plancher-a': 0.8, 'plancher-b': 0.8, 'etage-enduit-verres': 0.85, 'jambage': 0.6, 'linteau-a': 0.6, 'linteau-b': 0.6}
+              **{'corps-' + n: 0.6 for n in ('assis', 'deux', 'etendu', 'couche', 'genoux', 'attable')}, 'maison-muree': 0.7, 'maison-eventree': 0.7, 'plancher-a': 0.8, 'plancher-b': 0.8, 'etage-enduit-verres': 0.85, 'jambage': 0.6, 'linteau-a': 0.6, 'linteau-b': 0.6}
 
 
 def tableaux(o):
@@ -162,7 +162,7 @@ def rayons(scene, poses):
     return liste
 
 
-PAR_MORCEAUX = ('poteau', 'mailloches', 'banc-ecoute', 'banc-casse', 'soupe', 'poste-caisses', 'poste-popote', 'poste-meubles')                      # penché ou ajouré : un seul bloc arrêterait les balles dans le vide
+PAR_MORCEAUX = ('poteau', 'mailloches', 'banc-ecoute', 'banc-casse', 'soupe', 'poste-munitions', 'poste-popote', 'poste-meubles', 'poste-garde', 'poste-commandement', 'poste-armure')                      # penché ou ajouré : un seul bloc arrêterait les balles dans le vide
 
 
 def emplacements(poses, tables, faits):

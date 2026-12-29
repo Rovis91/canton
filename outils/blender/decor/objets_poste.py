@@ -3,7 +3,8 @@
 import math
 from kit import Objet, Rep, V, bruit
 from objets import fiche
-from objets_maison import armoire, malle
+from objets_corps import ATTABLE, corps
+from objets_maison import malle
 from objets_rue import chiffon, coffre, coussin, latte, tas
 
 TAU = 2 * math.pi
@@ -82,41 +83,366 @@ def caisse_kaki(r, L, H, P, ouverte):
             c.avec(ton=r.ton - 0.08).boite(x - 0.03, x + 0.03, 0.022, 0.042, 0.02, P - 0.02, 'frgdh', long='w')
 
 
-def reserve(d):
-    """La réserve vidée : trois caisses kaki ouvertes, une quatrième renversée, un peu de paille au fond. 1,5 × 1 × 0,8 m."""
-    o = Objet('poste-caisses', d, 0.5)
-    r = Rep(o, mousse=0.05, ton=0.44)
-    caisse_kaki(r.place(-0.36, 0, -0.05, ry=2), 0.72, 0.34, 0.42, False)
-    caisse_kaki(r.place(-0.34, 0.345, -0.06, ry=-5, ton=0.50), 0.70, 0.30, 0.40, True)
-    caisse_kaki(r.place(0.44, 0, -0.04, ry=-6, ton=0.38), 0.66, 0.34, 0.42, True)
-    caisse_kaki(r.place(0.34, 0.215, 0.52, ry=14, rx=90, ton=0.47), 0.60, 0.26, 0.40, False)
-    v = Rep(o, mat='vannerie', teinte='pourri', usure=0.3, mousse=0.0, ton=0.6)
-    for x, y, z, l in ((-0.36, 0.024, 0.0, 0.5), (0.44, 0.024, 0.0, 0.42), (0.30, 0.0, 0.80, 0.34), (-0.42, 0.0, 0.42, 0.26)):
-        tas(v.place(x, y, z), l, 0.26, 0.05, ('pr', x), 8, 2)
-    o.volume((-0.36, 0.33, -0.05), (0.76, 0.66, 0.46)); o.volume((0.44, 0.17, -0.04), (0.72, 0.34, 0.48)); o.volume((0.34, 0.2, 0.40), (0.66, 0.40, 0.34))
+def casque(r):                                              # la tôle et l'acier de ce poste : à peine usés, sinon la rouille du jeu couvre le kaki et on ne les reconnaît plus
+    """Un casque d'acier à large bord, peint en kaki, sa jugulaire dessous. Le bas de la coiffe est à y = 0."""
+    c = r.avec(mat='tole', teinte='kaki', usure=0.06, mousse=0.0, ton=0.30)
+    c.tour([(0.150, -0.028), (0.128, -0.004), (0.122, 0.030), (0.108, 0.075), (0.074, 0.112), (0.032, 0.126), (0, 0.128)], 16)
+    c.avec(ton=0.12).tour([(0, 0.108), (0.066, 0.094), (0.100, 0.060), (0.116, 0.010), (0.150, -0.029)], 16)
+    c.avec(mat='toile', teinte='cuir', ton=0.3).tube([(-0.118, 0.0, 0.0), (-0.100, -0.075, 0.020), (0, -0.130, 0.040), (0.100, -0.075, 0.020), (0.118, 0.0, 0.0)], 0.006, 4)
+
+
+def decoupe(r, pts, e):
+    """Une planche d'épaisseur e, découpée dans le plan (y, z) : pts, convexe."""
+    n = len(pts)
+    if sum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1] for i in range(n)) < 0:
+        pts = pts[::-1]
+    r.poly([(e / 2, y, z) for y, z in pts]); r.poly([(-e / 2, y, z) for y, z in pts[::-1]])
+    for i in range(n):
+        (a, b), (c, d) = pts[i], pts[(i + 1) % n]
+        r.poly([(-e / 2, a, b), (-e / 2, c, d), (e / 2, c, d), (e / 2, a, b)])
+
+
+def fusil(r, sale=0):
+    """Un fusil de troupe, debout sur sa crosse, canon en l'air, le dos vers -z : 1,24 m. La culasse a été ôtée : il ne tirera plus."""
+    b = r.avec(mat='bois', teinte='brun', usure=0.4, mousse=0.0, ton=0.36 + 0.10 * sale)
+    a = r.avec(mat='acier', teinte='charbon', usure=0.06, mousse=0.0, ton=0.26)
+    decoupe(b, [(0, -0.055), (0, 0.070), (0.27, 0.040), (0.30, -0.020)], 0.042)
+    decoupe(b, [(0.27, 0.040), (0.30, -0.020), (0.42, -0.022), (0.42, 0.026)], 0.036)
+    decoupe(b, [(0.42, -0.022), (0.42, 0.030), (0.98, 0.018), (0.98, -0.020)], 0.040)
+    a.boite(-0.022, 0.022, -0.008, 0, -0.056, 0.071)
+    a.boite(-0.017, 0.017, 0.42, 0.62, -0.034, -0.020, 'frgdhb')
+    a.tube([(0, 0.60, -0.022), (0, 1.24, -0.018)], 0.0125, 8, bouts=True)
+    a.tube([(0, 0.40, 0.024), (0, 0.42, 0.068), (0, 0.50, 0.066), (0, 0.52, 0.026)], 0.005, 4)
+    decoupe(a, [(0.52, 0.026), (0.52, 0.085), (0.62, 0.075), (0.62, 0.024)], 0.030)      # le magasin
+    for y in (0.72, 0.95):
+        a.boite(-0.023, 0.023, y, y + 0.022, -0.033, 0.027, 'frgdhb')
+    a.boite(-0.003, 0.003, 1.20, 1.23, -0.050, -0.030, 'frgdhb')
+    r.avec(mat='toile', teinte='kaki', usure=0.4, mousse=0.0, ton=0.42).tube([(0, 0.06, 0.066), (0.012, 0.32, 0.118), (0.010, 0.60, 0.120), (0, 0.95, 0.030)], [0.010, 0.013, 0.013, 0.009], 4)      # la bretelle
+
+
+def ratelier(d):
+    """Le râtelier de la garde : huit fusils debout dans leurs encoches, un trou au milieu, quatre casques sur la tablette du haut. 2,2 × 1,75 m."""
+    o = Objet('poste-ratelier', d, 0.45)
+    r = Rep(o, mousse=0.0)
+    b = r.avec(mat='bois', teinte='kaki', usure=0.5, ton=0.48)
+    for x in (-1.06, 1.06):
+        b.boite(x - 0.035, x + 0.035, 0, 1.50, -0.16, -0.10, 'frgdh', long='y'); b.boite(x - 0.04, x + 0.04, 0, 0.06, -0.30, 0.34, 'frgdh', long='w')
+        latte(b, (x, 0.05, 0.30), (x, 0.80, -0.10), 0.05, 0.035)
+    b.boite(-1.10, 1.10, 0.06, 0.09, -0.12, 0.26, 'frgdh'); b.avec(ton=0.40).boite(-1.10, 1.10, 0.09, 0.16, 0.24, 0.26, 'frgdh')
+    b.avec(ton=0.42).boite(-1.10, 1.10, 0.96, 1.05, -0.10, -0.075, 'frgdhb'); b.boite(-1.12, 1.12, 1.50, 1.53, -0.24, 0.10, 'frgdhb')
+    for k in range(10):
+        b.avec(ton=0.52).boite(-1.045 + 0.232 * k - 0.030, -1.045 + 0.232 * k + 0.030, 0.965, 1.045, -0.075, 0.035, 'fgdhb')
+    for k in range(9):
+        if k != 5:
+            fusil(r.place(-0.929 + 0.232 * k, 0.092, 0.13, rx=-9 - 2 * bruit('fu', k), ry=14 * (bruit('ft', k) - 0.5), rz=3 * (bruit('fr', k) - 0.5)), bruit('fs', k))
+    for x, a in ((-0.80, 10), (-0.36, -30), (0.12, 25), (0.74, -8)):
+        casque(r.place(x, 1.560, -0.07, ry=a))
+    o.volume((0, 0.76, 0.02), (2.2, 1.52, 0.60))
     return o
 
 
-def ratelier_vide(d):
-    """Un râtelier à fusils fait de planches de caisse, huit encoches, plus un fusil."""
-    o = Objet('poste-ratelier', d, 0.5)
-    b = Rep(o, mat='bois', teinte='kaki', usure=0.55, mousse=0.05, ton=0.42)
-    n = b.avec(teinte='brun', ton=0.46)
-    for x in (-0.74, 0.74):
-        n.boite(x - 0.03, x + 0.03, 0, 1.20, 0.02, 0.08, 'frgdh', long='y')
-        n.boite(x - 0.035, x + 0.035, 0, 0.05, 0.02, 0.38, 'frgdh', long='w')
-        latte(n, (x, 0.05, 0.34), (x, 0.55, 0.07), 0.05, 0.03)
-    b.boite(-0.78, 0.78, 0.05, 0.08, 0.06, 0.34, 'frgdh'); b.avec(ton=0.36).boite(-0.78, 0.78, 0.08, 0.14, 0.32, 0.34, 'frgdh')
-    b.avec(ton=0.48).boite(-0.78, 0.78, 0.86, 0.96, 0.08, 0.10, 'frgdhb')
-    for k in range(9):                                       # les encoches : des tasseaux, entre lesquels un canon tenait
-        x = -0.70 + 0.175 * k
-        if k != 6:
-            n.avec(ton=0.5).boite(x - 0.025, x + 0.025, 0.875, 0.945, 0.10, 0.19, 'fgdhb')
-    n.avec(ton=0.5).place(-0.52, 0.06, 0.52, ry=24).boite(-0.025, 0.025, -0.06, -0.01, -0.045, 0.045, 'frgdh')      # celui qui manque, à terre
-    c = Rep(o, mat='toile', teinte='kaki', usure=0.5, mousse=0.0, ton=0.4)
-    c.nappe(lambda s, t: (0.44 + 0.035 * s + 0.05 * math.sin(3 * t), 0.90 - 0.62 * t, 0.20 + 0.02 * math.sin(6 * t + s)), 1, 7, 0.04, 0.65)      # une bretelle oubliée
-    c.nappe(lambda s, t: (0.475 - 0.035 * s + 0.05 * math.sin(3 * t), 0.90 - 0.62 * t, 0.198 + 0.02 * math.sin(6 * t + 1 - s)), 1, 7, 0.04, 0.65)
-    o.volume((0, 0.5, 0.18), (1.56, 1.0, 0.36))
+def obus(r, h=0.44, e=0.050):
+    """Un obus debout : la douille de laiton, l'ogive kaki, un anneau clair."""
+    r.avec(mat='tole', teinte='laiton', usure=0.06, mousse=0.0, ton=0.50).tour([(e * 1.08, 0), (e * 1.08, 0.012), (e, 0.018), (e, h * 0.62)], 12)
+    k = r.avec(mat='tole', teinte='kaki', usure=0.06, mousse=0.0, ton=0.34)
+    k.avec(teinte='cuivre', ton=0.5).tour([(e, h * 0.62), (e * 1.02, h * 0.63), (e * 1.02, h * 0.66)], 12)
+    k.tour([(e * 0.98, h * 0.66), (e * 0.92, h * 0.78), (e * 0.62, h * 0.92), (e * 0.30, h * 0.985), (0, h)], 12)
+
+
+def munitions(d):
+    """Les munitions : cinq longues caisses kaki empilées, celle du dessus ouverte sur ses obus rangés debout ; trois obus et une bande de cartouches à
+    côté. Du calibre d'une pièce qu'ils n'avaient plus : personne ne les a emportés. 2,0 × 1,25 × 1,1 m."""
+    o = Objet('poste-munitions', d, 0.45)
+    r = Rep(o, mousse=0.0, ton=0.44)
+    for x, y, z, a, k in ((-0.42, 0, -0.10, 2, 0), (0.56, 0, -0.08, -3, 1), (-0.36, 0.40, -0.12, -2, 2), (0.60, 0.40, -0.10, 4, 3)):
+        q = r.place(x, y, z, ry=a, ton=0.36 + 0.14 * bruit('cm', k))
+        caisse_kaki(q, 0.92, 0.36, 0.52, False)
+        w = q.avec(mat='bois', teinte='kaki', usure=0.4)
+        w.boite(-0.47, 0.47, 0.36, 0.392, -0.27, 0.27, 'frgdhb')
+        for s in (-0.30, 0.30):                              # deux cerclages, trois traits blancs au pochoir
+            w.avec(mat='tole', usure=0.06, teinte='charbon', ton=0.3).boite(s - 0.02, s + 0.02, 0, 0.395, -0.274, 0.274, 'frh')
+        for j in range(3):
+            q.avec(mat='tole', teinte='ivoire', usure=0.06, ton=0.72).boite(-0.09 + 0.07 * j, -0.05 + 0.07 * j, 0.09, 0.27, 0.2605, 0.2615, 'f')
+    q = r.place(-0.30, 0.795, -0.10, ry=5, ton=0.48)
+    caisse_kaki(q, 0.92, 0.26, 0.50, True)
+    for i in range(7):
+        for j in range(3):
+            if (i, j) not in ((6, 2), (5, 2), (6, 1)):
+                obus(q.place(-0.37 + 0.122 * i, 0.024, -0.155 + 0.155 * j))
+    for x, z, a in ((1.12, 0.40, 0), (0.98, 0.52, 40), (1.20, 0.60, 20)):
+        obus(r.place(x, 0, z, ry=a), 0.58, 0.066)
+    l = r.avec(mat='tole', teinte='laiton', usure=0.06, ton=0.52)
+    for k in range(26):                                      # la bande de cartouches, tirée d'une boîte de fer
+        s = k / 25
+        l.place(0.62 - 0.03 * math.sin(5 * s), 0.985 - 0.20 * max(0, s * 4 - 1) * (s < 0.5) - 0.20 * (s >= 0.5) - 0.62 * max(0, s - 0.5) * 1.5, -0.06 + min(1, s * 4) * 0.28 + 0.01 * math.sin(9 * s), rz=90).tour([(0.010, -0.045), (0.010, 0.015), (0.006, 0.022), (0.005, 0.045), (0, 0.050)], 6)
+    f = r.place(0.62, 0.795, -0.16, ry=-8).avec(mat='tole', teinte='kaki', usure=0.06, ton=0.30)
+    f.bloc(-0.15, 0.15, 0, 0.19, -0.075, 0.075, 0.006, 'frgdh'); f.place(0, 0.19, -0.075, rx=-105).boite(-0.15, 0.15, 0, 0.008, 0, 0.15)
+    o.volume((0.06, 0.40, -0.10), (2.0, 0.80, 0.60)); o.volume((-0.30, 0.95, -0.10), (0.96, 0.32, 0.56))
+    return o
+
+
+def mitrailleuse(r):
+    """La mitrailleuse lourde sur son trépied : manchon d'eau, bouclier, poignées, boîte à bande. Le canon est crevé et pend. Le tir vers +z, l'axe à 0,98 m."""
+    a = r.avec(mat='tole', teinte='charbon', usure=0.06, mousse=0.0, ton=0.34)
+    k = a.avec(teinte='kaki', ton=0.32)
+    for x, z in ((-0.46, 0.44), (0.46, 0.44), (0.0, -0.74)):
+        k.tube([(x * 0.10, 0.80, z * 0.10), (x, 0.03, z)], [0.034, 0.024], 8, bouts=True); k.place(x, 0, z).tour([(0.075, 0), (0.070, 0.025), (0.02, 0.045)], 9)
+    k.place(0, 0.76, 0).tour([(0.085, 0), (0.095, 0.05), (0.060, 0.09), (0.045, 0.14)], 12)
+    q = a.place(0, 0.98, 0, rx=5)
+    q.bloc(-0.062, 0.062, -0.085, 0.085, -0.34, 0.14, 0.008); q.avec(ton=0.44).bloc(-0.066, 0.066, 0.085, 0.105, -0.30, 0.08, 0.004)
+    for s in (-1, 1):                                        # les deux poignées, à l'arrière
+        q.tube([(0.050 * s, 0.06, -0.34), (0.055 * s, 0.06, -0.42), (0.055 * s, -0.07, -0.42), (0.050 * s, -0.07, -0.34)], 0.010, 5)
+        q.avec(mat='bois', teinte='brun', ton=0.4).tube([(0.055 * s, 0.045, -0.421), (0.055 * s, -0.055, -0.421)], 0.019, 7, bouts=True)
+    m = a.avec(ton=0.22).place(0, 0.98, 0, rx=5)                            # le manchon, ses anneaux, puis le canon crevé
+    m.place(0, 0.01, 0.14, rx=90).tour([(0.03, 0), (0.068, 0.012), (0.068, 0.66), (0.052, 0.70), (0.020, 0.705)], 14)
+    for i in range(6):
+        m.avec(ton=0.50).place(0, 0.01, 0.20 + 0.105 * i, rx=90).tour([(0.067, 0), (0.077, 0.006), (0.077, 0.022), (0.067, 0.028)], 14)
+    q.tube([(0, 0.01, 0.84), (0, 0.00, 0.93), (0.01, -0.045, 1.03)], 0.021, 8)
+    for i in range(5):                                       # les pétales de l'éclatement
+        g = TAU * i / 5
+        c = V((0.01, -0.045, 1.03))
+        p = [c + V((0.020 * math.cos(g + e), 0.020 * math.sin(g + e), 0)) for e in (-0.55, 0.55)] + [c + V((0.075 * math.cos(g), 0.075 * math.sin(g), 0.060))]
+        q.poly(p); q.poly(p[::-1])
+    b = k.avec(ton=0.40)                                     # le bouclier, en deux tôles autour du manchon, percé de balles
+    for s in (-1, 1):
+        x0, x1 = sorted((0.10 * s, 0.30 * s))
+        b.place(0, 0.98, 0.20, rx=-8).bloc(x0, x1, -0.30, 0.17, 0, 0.012, 0.004)
+    b.place(0, 0.98, 0.20, rx=-8).bloc(-0.10, 0.10, 0.10, 0.17, 0, 0.012, 0.004); b.place(0, 0.98, 0.20, rx=-8).bloc(-0.10, 0.10, -0.30, -0.12, 0, 0.012, 0.004)
+    for x, y in ((0.24, 0.09), (-0.23, -0.05), (0.17, -0.20)):
+        for rx, z in ((0, 0.0125), (180, -0.0005)):
+            b.avec(teinte='charbon', ton=0.0).place(0, 0.98, 0.20, rx=-8).place(x, y, z, rx=90 if rx == 0 else -90).tour([(0.018, 0), (0, 0.0008)], 8)
+    k.place(0.20, 0.86, -0.06).bloc(-0.09, 0.09, 0, 0.17, -0.14, 0.14, 0.006)      # la boîte à bande, et ce qui en sort
+    l = r.avec(mat='tole', teinte='laiton', usure=0.06, mousse=0.0, ton=0.52)
+    for i in range(6):
+        l.place(0.20 - 0.028 * i, 1.045 + 0.018 * math.sin(math.pi * i / 5), -0.10, rx=90).tour([(0.010, 0), (0.010, 0.06), (0.006, 0.067), (0.005, 0.09), (0, 0.095)], 6)
+
+
+def garde(d):
+    """Le poste de garde, tourné vers les deux portes : un demi-cercle de sacs de sable haut de 80 cm, la mitrailleuse lourde au canon crevé, et derrière elle
+    son servant, mort à sa pièce, le casque encore sur la tête. 2,9 × 2,4 m, ce qu'elle visait vers +z."""
+    o = Objet('poste-garde', d, 0.4)
+    t = Rep(o, mat='toile', teinte='kaki', usure=0.3, mousse=0.08)
+    R = 1.26
+    for j in range(5):
+        for k in range(8 - (j % 2)):
+            a = math.radians(-76 + (k + 0.5 * (j % 2)) * 21.7)
+            if j == 4 and k in (3, 4):                       # l'embrasure
+                continue
+            n = lambda c: bruit('ga', j, k, c)
+            coussin(t.place(R * math.sin(a), 0.158 * j - 0.01, R * math.cos(a) - 0.30, ry=math.degrees(a) + 8 * (n('a') - 0.5), rz=4 * (n('r') - 0.5), ton=0.40 + 0.22 * n('t'), teinte='kaki' if n('c') < 0.6 else 'corde' if n('c') < 0.8 else 'pourri'),
+                    0.56, 0.195, 0.36, ('ga', j, k), 0.3 * (n('v') > 0.8), 8, 4)
+    r = Rep(o, mousse=0.0)
+    mitrailleuse(r.place(0, 0, 0.08))
+    corps(o, dict(bassin=(-0.30, 0.13, -0.62), cou=(-0.20, 0.60, -0.40), tete=(14, 40, 14),
+                  g=[(-0.36, 0.56, -0.42), (-0.50, 0.38, -0.24), (-0.36, 0.22, -0.02), (-0.39, 0.12, -0.60), (-0.62, 0.34, -0.36), (-0.62, 0.05, -0.12)],
+                  d=[(-0.03, 0.55, -0.38), (0.06, 0.70, -0.18), (0.05, 0.92, -0.32), (-0.21, 0.12, -0.60), (-0.10, 0.09, -0.98), (-0.18, 0.06, -1.36)], **{'main1': (0, 1, 0.1), 'pied-1': (0, 0, 1), 'pied1': (0, 0.6, -0.8)}), 'kaki', casque)
+    l = r.avec(mat='tole', teinte='laiton', usure=0.06, ton=0.42)
+    for k in range(34):                                      # les douilles, autour de la pièce
+        a, q = TAU * bruit('dg', k), 0.25 + 0.75 * bruit('dq', k)
+        l.place(0.35 + q * 0.75 * math.cos(a), 0.009, -0.25 + q * 0.6 * math.sin(a), ry=360 * bruit('da', k), rz=90).tour([(0.010, 0), (0.010, 0.055), (0.006, 0.062), (0.006, 0.075), (0.004, 0.06)], 6)
+    o.volume((0, 0.40, 0.92), (1.5, 0.80, 0.42)); o.volume((-1.02, 0.40, 0.32), (0.62, 0.80, 0.80)); o.volume((1.02, 0.40, 0.32), (0.62, 0.80, 0.80)); o.volume((0, 0.60, 0.10), (0.9, 1.2, 0.8))
+    return o
+
+
+HT_TABLE = 0.76                                              # le dessus de la table : la lampe y est posée (quartier.py)
+
+
+def plan_du_quartier(c, L, l, g):
+    """Le quartier au charbon, sur une feuille L × l à plat, sans un mot ; deux des trois postes sont barrés. g : la largeur du trait."""
+    e = c.avec(mat='tole', teinte='charbon', usure=0.06, ton=0.06)
+    def trait(a, b, q=e, g=g):
+        (x0, z0), (x1, z1) = a, b
+        k = math.hypot(x1 - x0, z1 - z0)
+        nx, nz = -(z1 - z0) / k * g / 2, (x1 - x0) / k * g / 2
+        q.poly([(x0 + nx, 0.0085, z0 + nz), (x1 + nx, 0.0085, z1 + nz), (x1 - nx, 0.0085, z1 - nz), (x0 - nx, 0.0085, z0 - nz)])
+    X, Z = lambda x: (x - 60) / 120 * L * 0.88, lambda z: (z - 58) / 118 * l * 0.88      # les mètres du quartier, ramenés à la feuille
+    rect = lambda x0, z0, w, h, *k: [trait(a, b, *k) for q in [[(X(x0), Z(z0)), (X(x0 + w), Z(z0)), (X(x0 + w), Z(z0 + h)), (X(x0), Z(z0 + h))]] for a, b in zip(q, q[1:] + q[:1])]
+    for b in ((6, 22, 25, 37), (44, 19, 32, 13), (41, 42, 38, 39), (89, 23, 24, 17), (89, 45, 21, 20), (9, 87, 25, 22)):
+        rect(*b)
+    for y in (3, 9):                                         # le canal, en vagues ; le gong, un rond
+        for k in range(9):
+            trait((X(6 + 12 * k), Z(y + 3 * (k % 2))), (X(18 + 12 * k), Z(y + 3 * ((k + 1) % 2))))
+    n = L * 0.026
+    for k in range(10):
+        trait(*((X(65) + n * math.cos(TAU * (k + i) / 10), Z(96) + n * math.sin(TAU * (k + i) / 10)) for i in (0, 1)))
+    r = e.avec(teinte='laque', ton=0.42)                     # les trois postes et les lignes de tir, à la craie rouge
+    for x, z, barre in ((18, 50, True), (60, 25, True), (99, 55, False)):
+        m = L * 0.036
+        q = [(X(x) + m * i, Z(z) + m * j) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        for a, b in zip(q, q[1:] + q[:1]):
+            trait(a, b, r, g * 1.8)
+        if barre:
+            trait((X(x) - 1.5 * m, Z(z) - 1.4 * m), (X(x) + 1.5 * m, Z(z) + 1.4 * m), r, g * 1.8)
+    for x, z in ((99, 6), (84, 58), (72, 92)):
+        trait((X(99), Z(55)), (X(x), Z(z)), r, g)
+    return trait
+
+
+def radio_de_campagne(r):
+    """Le poste de radio : un coffre kaki, son tableau sombre, trois cadrans, des boutons, l'écouteur double, le micro et l'antenne. Éteint."""
+    k = r.avec(mat='tole', teinte='kaki', usure=0.06, mousse=0.0, ton=0.36)
+    k.bloc(-0.31, 0.31, 0, 0.42, -0.18, 0.15, 0.010)
+    n = k.avec(teinte='charbon', ton=0.22)
+    n.boite(-0.285, 0.285, 0.025, 0.395, 0.150, 0.154, 'fgdhb')
+    for x in (-0.19, 0.0, 0.19):                             # les cadrans : un cercle clair, une aiguille
+        q = k.avec(teinte='ivoire', ton=0.66).place(x, 0.29, 0.154, rx=90)
+        q.tour([(0.070, 0), (0.070, 0.010), (0.060, 0.010), (0.060, 0.004), (0, 0.004)], 18)
+        n.avec(ton=0.0).place(x, 0.265, 0.1595, rz=-35 + 190 * x).boite(-0.003, 0.003, 0, 0.052, 0, 0.001, 'f')
+        for i in range(7):
+            n.avec(ton=0.0).place(x, 0.29, 0.1595, rz=-90 + 30 * i).boite(-0.0015, 0.0015, 0.044, 0.056, 0, 0.001, 'f')
+    for i in range(6):
+        k.avec(teinte='charbon', ton=0.5).place(-0.23 + 0.092 * i, 0.155, 0.154, rx=90).tour([(0.026, 0), (0.024, 0.026), (0, 0.028)], 10)
+        k.avec(teinte='laiton', ton=0.5).place(-0.23 + 0.092 * i, 0.075, 0.154, rx=90).tour([(0.009, 0), (0.007, 0.022), (0, 0.024)], 7)
+    for s in (-1, 1):
+        k.avec(ton=0.5).tube([(0.24 * s, 0.42, -0.05), (0.24 * s, 0.455, -0.05), (0.24 * s, 0.455, 0.05), (0.24 * s, 0.42, 0.05)], 0.008, 5)
+    k.avec(teinte='laiton', ton=0.4).place(-0.25, 0.42, -0.12).tour([(0.022, 0), (0.018, 0.05), (0.006, 0.07)], 9)
+    k.avec(teinte='acier', ton=0.5).tube([(-0.25, 0.48, -0.12), (-0.26, 1.15, -0.14), (-0.34, 1.75, -0.20)], [0.006, 0.004, 0.002], 5)
+    e = n.place(0.50, 0.0, 0.22, ry=-25)                     # l'écouteur, posé là ; son fil, et le micro
+    for s in (-1, 1):
+        e.place(0.085 * s, 0.045, 0, rz=90 * s).tour([(0.048, -0.012), (0.050, 0.012), (0.030, 0.026), (0, 0.028)], 12)
+    e.tube([(-0.098, 0.05, 0), (-0.085, 0.14, -0.02), (0, 0.18, -0.03), (0.085, 0.14, -0.02), (0.098, 0.05, 0)], 0.008, 5)
+    n.avec(mat='toile').tube([(0.42, 0.03, 0.24), (0.38, 0.008, 0.32), (0.26, 0.008, 0.27), (0.20, 0.07, 0.172)], 0.006, 4)
+    m = n.place(-0.36, 0.0, 0.26, ry=30)
+    m.tour([(0.045, 0), (0.042, 0.014), (0.012, 0.022), (0.011, 0.12)], 12); m.place(0, 0.155, 0, rx=80).tour([(0.012, -0.03), (0.040, -0.018), (0.040, 0.012), (0, 0.016)], 12)
+
+
+def commandement(d):
+    """La table de commandement : une porte de chambre sur des tréteaux, le poste de radio, une feuille de route, et derrière, sur un panneau dressé, le plan
+    du quartier en grand. Le radio est mort assis à sa table. Panneau de 2,2 × 1,45 m, le tout tourné vers +z."""
+    o = Objet('poste-commandement', d, 0.45)
+    r = Rep(o, mousse=0.0)
+    b = r.avec(mat='bois', teinte='brun', usure=0.5, ton=0.42)
+    b.avec(teinte='noyer', ton=0.46).bloc(-1.05, 1.05, HT_TABLE - 0.045, HT_TABLE, -0.42, 0.42, 0.008, 'frgdhb', pas=1)
+    for x in (-0.78, 0.78):
+        b.boite(x - 0.30 * 0.2, x + 0.30 * 0.2, 0.64, HT_TABLE - 0.046, -0.38, 0.38, 'frgdb', long='w')
+        for s in (-1, 1):
+            for z in (-0.32, 0.32):
+                latte(b, (x + 0.20 * s, 0, z * 1.08), (x + 0.02 * s, 0.66, z), 0.055, 0.035)
+        b.barre((x - 0.14, 0.24, -0.33), (x - 0.14, 0.24, 0.33), 0.035); b.barre((x + 0.14, 0.24, -0.33), (x + 0.14, 0.24, 0.33), 0.035)
+    radio_de_campagne(r.place(0.56, HT_TABLE, -0.14, ry=-14))
+    c = r.avec(mat='toile', teinte='papier', usure=0.3, ton=0.66).place(-0.12, HT_TABLE + 0.004, 0.10, ry=-9)      # la carte de travail, à plat
+    c.nappe(lambda s, t: ((s - 0.5) * 0.62, 0.003 + 0.002 * bruit('pl', round(6 * s), round(4 * t)), (0.5 - t) * 0.46), 6, 4, 0.62, 0.46)
+    plan_du_quartier(c, 0.62, 0.46, 0.005)
+    q = r.avec(mat='tole', teinte='kaki', usure=0.06, ton=0.30).place(-0.36, HT_TABLE, -0.26, ry=20)      # les jumelles, posées debout
+    for s in (-1, 1):
+        q.place(0.040 * s, 0, 0).tour([(0.034, 0), (0.034, 0.05), (0.026, 0.075), (0.026, 0.13), (0.021, 0.135), (0.021, 0.16), (0, 0.158)], 12)
+    q.bloc(-0.022, 0.022, 0.07, 0.10, -0.012, 0.012, 0.003)
+    # Le panneau : deux montants, cinq planches, la grande feuille clouée
+    p = r.place(-0.10, 0, -0.80, rx=-4)
+    m = p.avec(mat='bois', teinte='brun', usure=0.5, ton=0.38)
+    for x in (-0.92, 0.92):
+        m.boite(x - 0.035, x + 0.035, 0, 2.28, -0.06, -0.025, 'frgdh', long='y'); latte(m, (x, 0.02, -0.55), (x, 1.5, -0.06), 0.05, 0.03)
+    for k in range(5):
+        m.avec(ton=0.34 + 0.12 * bruit('pc', k)).boite(-1.10, 1.10, 0.86 + 0.29 * k, 1.145 + 0.29 * k, -0.025, 0, 'frgdhb')
+    g = p.avec(mat='toile', teinte='papier', usure=0.25, ton=0.74).place(0, 1.585, 0.004, rx=90)
+    g.nappe(lambda s, t: ((s - 0.5) * 2.02, 0.002 + 0.05 * max(0, s - 0.93) / 0.07 * max(0, t - 0.8) / 0.2, (0.5 - t) * 1.30), 14, 5, 2.02, 1.30)
+    plan_du_quartier(g, 2.02, 1.30, 0.012)
+    for x in (-0.97, 0.97):
+        for z in (-0.61, 0.61):
+            g.avec(mat='rouille', ton=0.3).place(x, 0.004, z).tour([(0.012, 0), (0.010, 0.006), (0, 0.008)], 6)
+    # Une caisse pour siège, et le radio, tombé sur sa carte
+    caisse_kaki(r.place(0.02, 0, 0.72, ry=4, ton=0.40), 0.52, 0.42, 0.40, False)
+    s = lambda v: tuple(V((0.02, 0, 0.72)) + V((-v[0], v[1] + 0.035, -v[2])))      # la pose attablée, tournée vers la table
+    P = {k: s(v) if k in ('bassin', 'cou') else [s(x) for x in v] if k in 'gd' else v for k, v in ATTABLE.items() if not k.startswith(('main', 'pied'))}
+    corps(o, {**P, 'tete': (200, 74, 0), 'main-1': (-0.5, 0, -0.8), 'main1': (0, 0, -1), 'pied-1': (0, 0, -1), 'pied1': (-0.2, 0, -1)}, 'kaki')
+    casque(r.place(0.90, HT_TABLE + 0.03, 0.24, ry=30))
+    o.volume((0, HT_TABLE / 2, 0), (2.1, HT_TABLE, 0.84)); o.volume((-0.10, 1.15, -0.84), (2.2, 2.3, 0.14)); o.volume((0.02, 0.22, 0.72), (0.52, 0.44, 0.40))
+    return o
+
+
+def lit_dresse(d):
+    """Un lit de camp encore ouvert, sa couverture pliée au carré, la musette au pied et les brodequins dessous. Tête en -x, 1,95 × 0,72 m."""
+    o = Objet('poste-lit-dresse', d, 0.35)
+    b = Rep(o, mat='bois', teinte='brun', usure=0.45, mousse=0.0, ton=0.44)
+    t = Rep(o, mat='toile', teinte='kaki', usure=0.3, mousse=0.0, ton=0.52)
+    for s in (-1, 1):
+        b.boite(-0.98, 0.98, 0.42, 0.465, *sorted((0.34 * s, 0.30 * s)), 'frgdhb')
+    for x in (-0.80, 0.0, 0.80):
+        for s in (-1, 1):
+            latte(b.avec(ton=0.38), (x + 0.018 * s, 0.0, 0.31 * s), (x + 0.018 * s, 0.43, -0.31 * s), 0.045, 0.028)
+    t.nappe(lambda s, v: (-0.96 + 1.92 * s, 0.468 - 0.05 * math.sin(math.pi * v), 0.335 - 0.67 * v), 10, 5, 1.92, 0.7)
+    t.avec(ton=0.12).nappe(lambda s, v: (0.96 - 1.92 * s, 0.464 - 0.05 * math.sin(math.pi * v), 0.335 - 0.67 * v), 10, 5, 1.92, 0.7)
+    c = t.avec(teinte='drap', ton=0.40).place(-0.62, 0.435, 0.0, ry=3)      # la couverture au carré, le polochon
+    for k in range(4):
+        c.avec(ton=0.34 + 0.06 * (k % 2)).bloc(-0.17, 0.17, 0.036 * k, 0.034 + 0.036 * k, -0.25, 0.25, 0.012)
+    m = t.avec(teinte='kaki', ton=0.34).place(0.66, 0.43, 0.02, ry=18)      # la musette, son rabat, sa sangle
+    coussin(m, 0.34, 0.26, 0.24, 'musette', 0.1, 8, 4); m.place(0, 0.02, 0.118, rx=8).boite(-0.15, 0.15, 0.04, 0.23, 0, 0.012, 'fgdhb')
+    m.avec(mat='toile', teinte='cuir', ton=0.4).boite(-0.02, 0.02, 0.06, 0.20, 0.10, 0.137, 'fgdhb')
+    for x, a in ((-0.12, 8), (0.03, -6)):                    # les brodequins
+        q = b.avec(mat='toile', teinte='cuir', usure=0.5, ton=0.32).place(x, 0, 0.26, ry=a)
+        q.bloc(-0.05, 0.05, 0, 0.022, -0.15, 0.13, 0.006); q.bloc(-0.046, 0.046, 0.022, 0.085, 0.0, 0.125, 0.018); q.bloc(-0.046, 0.046, 0.022, 0.20, -0.145, 0.0, 0.016)
+    o.volume((0, 0.24, 0), (1.96, 0.48, 0.70))
+    return o
+
+
+def vestiaire(d):
+    """Au mur, une planche à patères : trois capotes kaki pendues, quatre casques au-dessus, un ceinturon et une gourde. 2,4 m, la planche à 1,75 m."""
+    o = Objet('poste-vestiaire', d, 0.4)
+    b = Rep(o, mat='bois', teinte='brun', usure=0.5, mousse=0.0, ton=0.42)
+    b.boite(-1.2, 1.2, 1.68, 1.82, 0, 0.028, 'fgdhb')
+    for k in range(7):
+        b.avec(ton=0.5).tube([(-1.05 + 0.35 * k, 1.75, 0.02), (-1.05 + 0.35 * k, 1.785, 0.15)], [0.016, 0.013], 6, bouts=True)
+    for k, x in enumerate((-0.875, -0.175, 0.70)):           # une capote : le corps, deux manches, le col, le ceinturon, les boutons
+        q = b.avec(mat='toile', teinte='kaki', usure=0.35 + 0.1 * k, ton=0.44 - 0.05 * k).place(x, 0, 0.03, ry=5 * (k - 1))
+        def pan(s, v, e=0.0, k=k):
+            a = math.pi * s
+            l = 0.17 + 0.10 * v + 0.012 * math.sin(7 * a + k) * v - 0.03 * math.sin(math.pi * min(1, v * 2.2))
+            return -l * math.cos(a), 1.66 - (1.08 + 0.04 * bruit('cp', k, round(8 * s))) * v, 0.015 + (0.085 + 0.05 * v - e) * math.sin(a) + 0.015 * math.sin(9 * a) * v
+        q.nappe(pan, 14, 7, 0.75, 1.1); q.avec(ton=0.12).nappe(lambda s, v: pan(1 - s, v, 0.006), 14, 7, 0.75, 1.1)
+        for s in (-1, 1):
+            q.tube([(0.15 * s, 1.61, 0.05), (0.225 * s, 1.36, 0.065), (0.235 * s, 1.08, 0.085)], [0.055, 0.058, 0.062], 8, bouts=True)
+        q.avec(ton=0.36).tube([(-0.09, 1.66, 0.03), (-0.05, 1.69, 0.10), (0.05, 1.69, 0.10), (0.09, 1.66, 0.03)], 0.028, 6)
+        q.avec(teinte='cuir', ton=0.36).nappe(lambda s, v: tuple(V(pan(s, 0.41 + 0.045 * v)) + V((0, 0, 0.007))), 14, 1, 0.75, 0.05)
+        for j in range(5):
+            q.avec(mat='tole', usure=0.06, teinte='laiton', ton=0.6).place(0.012, 1.55 - 0.16 * j, 0.128 + 0.018 * j, rx=84).tour([(0.012, 0), (0.010, 0.006), (0, 0.008)], 7)
+    for x, a in ((-0.52, 8), (0.18, -14), (0.35, 10), (1.05, 4)):
+        casque(b.place(x, 1.80, 0.135, rx=22, ry=a))
+    g = b.avec(mat='tole', teinte='kaki', usure=0.06, ton=0.34)
+    g.place(1.05, 1.32, 0.07).tour([(0.03, 0), (0.075, 0.02), (0.085, 0.10), (0.070, 0.18), (0.025, 0.21), (0.022, 0.24), (0, 0.245)], 12)
+    g.avec(mat='toile', teinte='cuir', ton=0.4).tube([(0.97, 1.42, 0.07), (1.03, 1.77, 0.10), (1.07, 1.77, 0.10), (1.13, 1.42, 0.07)], 0.008, 4)
+    return o
+
+
+def armure(d):
+    """L'atelier de l'armure : sur un pied de tailleur, une lourde veste où les plaques de plomb sont cousues rang par rang ; une épaule attend la sienne.
+    Autour, le billot, la feuille de plomb roulée, les plaques prêtes. La veste fait 1,75 m de haut, large comme deux hommes."""
+    o = Objet('poste-armure', d, 0.4)
+    t = Rep(o, mat='toile', teinte='brun', usure=0.4, mousse=0.0, ton=0.42)
+    pl = Rep(o, mat='acier', teinte='acier', usure=0.06, mousse=0.0, ton=0.44)
+    b = Rep(o, mat='bois', teinte='brun', usure=0.55, mousse=0.0, ton=0.42)
+    b.tube([(0, 0.02, 0), (0, 1.72, 0)], 0.032, 8, bouts=True); b.boite(-0.46, 0.46, 1.44, 1.50, -0.025, 0.025)
+    for a in (0, 90):
+        b.place(0, 0, 0, ry=45 + a).boite(-0.36, 0.36, 0, 0.055, -0.035, 0.035)
+    def torse(s, v, e=0.0):                                  # la veste : ronde, évasée en bas, ouverte à l'encolure
+        a = TAU * s
+        l, p = 0.40 + 0.05 * v - 0.04 * math.sin(math.pi * v), 0.25 + 0.05 * v
+        c = max(0.0, 1 - v / 0.10)
+        return (l * (1 - 0.55 * c) + e) * math.sin(a), 1.56 - 0.98 * v + 0.06 * c, (p * (1 - 0.45 * c) + e) * math.cos(a)
+    t.nappe(lambda s, v: torse(s, 1 - v), 24, 9, 2.1, 1.0); t.avec(ton=0.08).nappe(lambda s, v: torse(s, v, -0.008), 24, 9, 2.1, 1.0)
+    for j in range(4):                                       # les plaques, en rangs qui se recouvrent, sur le devant et les flancs
+        for k in range(12):
+            s, v = (k + 0.5 * (j % 2)) / 12, 0.18 + 0.205 * j
+            if (j, k) in ((0, 1), (2, 11)) or 0.40 < s < 0.60 and j > 1:
+                continue
+            c = V(torse(s, v, 0.016))
+            q = pl.avec(ton=0.36 + 0.20 * bruit('pp', j, k)).place(*c, ry=360 * s, rx=-6 - 3 * bruit('pq', j, k), rz=5 * (bruit('pr', j, k) - 0.5))
+            q.bloc(-0.112, 0.112, -0.115, 0.105, 0, 0.016, 0.005)
+            for x in (-0.09, 0.09):                          # la couture : quatre points de gros fil
+                for y in (-0.095, 0.085):
+                    q.avec(mat='toile', teinte='corde', ton=0.7).place(x, y, 0.0165, rz=45).boite(-0.016, 0.016, -0.003, 0.003, 0, 0.002, 'f')
+    for s in (-1, 1):                                        # les manches ; l'épaule droite a sa coque, la gauche non
+        t.tube([(0.36 * s, 1.46, 0), (0.52 * s, 1.28, 0.03), (0.56 * s, 0.92, 0.10)], [0.115, 0.110, 0.105], 10, bouts=True)
+    q = pl.avec(ton=0.50).place(0.44, 1.49, 0, rz=-38)
+    for k in range(3):
+        q.place(0.03 * k, -0.055 * k, 0).nappe(lambda s, v, k=k: ((0.17 + 0.012 * k) * math.sin(1.7 * v), (0.17 + 0.012 * k) * math.cos(1.7 * v) - 0.13, 0.19 * (1 - 2 * s) * (1 - 0.2 * v)), 6, 5, 0.38, 0.3)
+    b.place(0.78, 0, 0.18).tour([(0.19, 0), (0.175, 0.03), (0.17, 0.44), (0.185, 0.46), (0, 0.46)], 14)      # le billot, son maillet, une plaque
+    pl.place(0.78, 0.462, 0.20, ry=20).bloc(-0.11, 0.11, 0, 0.016, -0.105, 0.105, 0.004)
+    b.avec(ton=0.52).place(0.74, 0.535, 0.14, ry=35, rz=90).tour([(0.055, -0.08), (0.062, 0), (0.055, 0.08), (0, 0.08)], 10); b.tube([(0.74, 0.53, 0.14), (0.95, 0.50, 0.29)], 0.014, 6, bouts=True)
+    pl.avec(ton=0.34).place(-0.72, 0.10, 0.10, ry=70, rx=90).tour([(0.095, -0.34), (0.100, -0.33), (0.100, 0.33), (0.095, 0.34), (0, 0.34)], 14)      # la feuille roulée
+    for k in range(5):
+        pl.avec(ton=0.34 + 0.05 * k).place(-0.40, 0.018 * k, 0.42, ry=8 * (bruit('ph', k) - 0.5) + 12).bloc(-0.11, 0.11, 0, 0.016, -0.11, 0.11, 0.004)
+    t.nappe(lambda s, v: (-0.95 + 1.9 * s, 0.006 + 0.006 * math.sin(8 * s + 5 * v), 0.60 - 0.95 * v), 6, 4, 1.9, 0.95)
+    o.volume((0, 0.85, 0.02), (1.1, 1.7, 0.60)); o.volume((0.78, 0.23, 0.18), (0.38, 0.46, 0.38))
     return o
 
 
@@ -139,117 +465,6 @@ def bobine(d):
             f.poly([V(p) - u + V((0.005, 0.005, 0)), V(p) + u, V(p) - u - V((0.005, 0.005, 0))])
     f.tube([(0.22, 0.22, 0.0), (0.33, 0.16, 0.10), (0.38, 0.03, 0.24), (0.52, 0.02, 0.30), (0.60, 0.10, 0.22)], 0.006, 3)
     o.volume((0, 0.215, 0), (0.50, 0.43, 0.50))
-    return o
-
-
-HT_TABLE = 0.47                                              # le dessus de la porte : la lampe y est posée (quartier.py)
-
-
-def table(d):
-    """La table de commandement : une porte de chambre sur deux malles. Dessus, un téléphone de campagne au fil arraché, et le quartier au charbon, sans un mot."""
-    o = Objet('poste-table', d, 0.5)
-    r = Rep(o, usure=0.6, mousse=0.05)
-    malle(r.place(-0.66, 0, 0, ry=92), 0.62, 0.32, 0.42); malle(r.place(0.66, 0, 0.02, ry=87), 0.62, 0.32, 0.42, None, True)
-    p = Rep(o, mat='bois', teinte='noyer', usure=0.6, mousse=0.05, ton=0.44).place(0, 0.43, 0, ry=1.5)      # la porte, ses panneaux, le trou de sa serrure
-    p.bloc(-1.02, 1.02, 0, HT_TABLE - 0.43, -0.40, 0.40, 0.008, 'frgdhb', pas=1)
-    y = HT_TABLE - 0.43
-    for a, b in ((-0.94, -0.36), (-0.26, 0.30), (0.40, 0.94)):
-        for u0, u1, w0, w1 in ((a, b, 0.30, 0.312), (a, b, -0.312, -0.30), (a, a + 0.012, -0.30, 0.30), (b - 0.012, b, -0.30, 0.30)):
-            p.avec(ton=0.2).boite(u0, u1, y, y + 0.002, w0, w1, 'h')
-    p.avec(mat='tole', teinte='laiton', ton=0.4).place(0.96, y, 0.0).tour([(0.030, 0), (0.030, 0.006), (0.018, 0.012), (0.024, 0.040), (0, 0.046)], 9)
-    c = Rep(o, mat='toile', teinte='papier', usure=0.45, mousse=0.0, ton=0.62).place(0.10, HT_TABLE + 0.004, 0.02, ry=-7)      # le plan du quartier
-    L, l = 0.84, 0.60
-    c.nappe(lambda s, t: ((s - 0.5) * L, 0.003 + 0.035 * max(0, s - 0.86) / 0.14 * (1 - t) + 0.002 * bruit('pl', round(6 * s), round(4 * t)), (0.5 - t) * l), 6, 4, L, l)
-    e = c.avec(mat='tole', teinte='charbon', usure=0.0, ton=0.10)
-    def trait(a, b, q=e, g=0.006):
-        (x0, z0), (x1, z1) = a, b
-        k = math.hypot(x1 - x0, z1 - z0)
-        nx, nz = -(z1 - z0) / k * g / 2, (x1 - x0) / k * g / 2
-        q.poly([(x0 + nx, 0.0085, z0 + nz), (x1 + nx, 0.0085, z1 + nz), (x1 - nx, 0.0085, z1 - nz), (x0 - nx, 0.0085, z0 - nz)])
-    X, Z = lambda x: (x - 60) / 120 * 0.70, lambda z: (z - 58) / 118 * 0.52      # les mètres du quartier, ramenés à la feuille
-    for x0, z0, w, h in ((6, 22, 25, 37), (44, 19, 32, 13), (41, 42, 38, 39), (89, 23, 24, 17), (89, 45, 21, 20), (9, 87, 25, 22)):
-        q = [(X(x0), Z(z0)), (X(x0 + w), Z(z0)), (X(x0 + w), Z(z0 + h)), (X(x0), Z(z0 + h))]
-        for a, b in zip(q, q[1:] + q[:1]):
-            trait(a, b)
-    for k in range(9):                                       # le canal, en vagues ; le gong, un rond
-        trait((X(6 + 12 * k), Z(3 + 3 * (k % 2))), (X(18 + 12 * k), Z(3 + 3 * ((k + 1) % 2))))
-    for k in range(10):
-        trait((X(65) + 0.022 * math.cos(TAU * k / 10), Z(96) + 0.022 * math.sin(TAU * k / 10)), (X(65) + 0.022 * math.cos(TAU * (k + 1) / 10), Z(96) + 0.022 * math.sin(TAU * (k + 1) / 10)))
-    k_ = e.avec(teinte='kaki', ton=0.05)                      # les trois postes, au trait épais ; deux sont barrés
-    for x, z, barre in ((18, 50, True), (60, 25, True), (99, 55, False)):
-        for s in (-1, 1):
-            trait((X(x) - 0.026, Z(z) + 0.022 * s), (X(x) + 0.026, Z(z) + 0.022 * s), k_, 0.009); trait((X(x) + 0.026 * s, Z(z) - 0.022), (X(x) + 0.026 * s, Z(z) + 0.022), k_, 0.009)
-        if barre:
-            trait((X(x) - 0.036, Z(z) - 0.032), (X(x) + 0.036, Z(z) + 0.032), k_, 0.010)
-    e.avec(ton=0.05).place(0.33, 0.012, 0.20, ry=35).tube([(-0.04, 0, 0), (0.035, 0, 0)], 0.006, 5, bouts=True)       # le charbon, là où on l'a lâché
-    t = Rep(o, mat='bois', teinte='kaki', usure=0.4, mousse=0.0, ton=0.36).place(0.72, HT_TABLE, -0.10, ry=-24)      # le téléphone : son coffret, le couvercle ouvert, la manivelle, le combiné
-    t.bloc(-0.13, 0.13, 0, 0.15, -0.075, 0.075, 0.008, 'frgdh')
-    t.place(0, 0.15, -0.075, rx=-100).boite(-0.13, 0.13, 0, 0.022, 0, 0.15, 'frgdhb')
-    m = t.avec(mat='tole', teinte='charbon', ton=0.22)
-    m.boite(-0.115, 0.115, 0.15, 0.154, -0.062, 0.062, 'h')
-    m.tube([(0.13, 0.08, 0), (0.16, 0.08, 0), (0.16, 0.03, 0.02), (0.19, 0.03, 0.02)], 0.006, 5, bouts=True)
-    h = m.place(0.0, 0.0, 0.17, ry=12)
-    h.tube([(-0.075, 0.026, 0), (0.075, 0.026, 0)], 0.013, 7, bouts=True)
-    for s in (-1, 1):
-        h.place(s * 0.09, 0, 0).tour([(0.026, 0), (0.030, 0.012), (0.022, 0.034), (0, 0.038)], 9)
-    m.avec(mat='toile', ton=0.16).tube([(-0.09, 0.02, 0.18), (-0.17, 0.008, 0.15), (-0.18, 0.008, 0.03), (-0.13, 0.05, 0.0)], 0.005, 4)
-    m.avec(mat='toile', ton=0.16).tube([(0.02, 0.06, -0.076), (0.06, 0.02, -0.16), (0.12, 0.006, -0.22), (0.16, -0.04, -0.262), (0.15, -0.26, -0.275), (0.19, -0.44, -0.29), (0.32, -0.462, -0.36)], 0.005, 4, bouts=True)      # le fil de ligne, arraché
-    o.volume((0, HT_TABLE / 2, 0), (2.04, HT_TABLE, 0.80))
-    return o
-
-
-def lits_plies(d):
-    """Quatre lits de camp repliés, en fagots de lattes et de toile, dressés contre le mur ; le dernier a glissé."""
-    o = Objet('poste-lits-plies', d, 0.45)
-    for k, (x, a, pied) in enumerate(((-0.60, 3, 0.20), (-0.24, -2, 0.18), (0.10, 4, 0.22), (0.62, 24, 0.24))):
-        q = Rep(o, mousse=0.05).place(x, 0.0, pied, rz=-a, rx=-9)
-        b, t = q.avec(mat='bois', teinte='brun', usure=0.5, ton=0.40 + 0.06 * (k % 2)), q.avec(mat='toile', teinte='kaki', usure=0.35, ton=0.36 + 0.10 * bruit('lp', k))
-        for u, w in ((-0.075, 0.03), (0.075, 0.03), (-0.03, -0.045), (0.035, -0.04)):
-            b.boite(u - 0.022, u + 0.022, 0, 0.97 - 0.03 * abs(u) * 10, w - 0.016, w + 0.016, 'frgdhb', long='y')
-        t.tour([(0.070, 0.07), (0.088, 0.13), (0.082, 0.45), (0.092, 0.78), (0.070, 0.90)], 9)
-        for y in (0.24, 0.68):                               # deux sangles
-            t.avec(teinte='pourri', ton=0.5).tour([(0.096, y), (0.096, y + 0.035)], 9)
-    o.volume((-0.05, 0.5, 0.12), (1.5, 1.0, 0.26))
-    return o
-
-
-def armure(d):
-    """L'atelier de l'armure : on cousait du plomb dans de la grosse toile. Le patron d'un plastron, les plaques coupées à côté, les chutes, l'alêne et son fil."""
-    o = Objet('poste-armure', d, 0.4)
-    t = Rep(o, mat='toile', teinte='brun', usure=0.4, mousse=0.0, ton=0.52)
-    pl = Rep(o, mat='acier', teinte='acier', usure=0.25, mousse=0.0, ton=0.34)
-    b = Rep(o, mat='bois', teinte='brun', usure=0.6, mousse=0.05, ton=0.42)
-    t.nappe(lambda s, v: (-0.72 + 1.30 * s, 0.006 + 0.008 * math.sin(8 * s + 5 * v), 0.42 - 0.80 * v), 6, 4, 1.3, 0.8)
-    q = t.avec(teinte='kaki', ton=0.42).place(-0.30, 0.018, 0.0, ry=8)      # le plastron de toile, à plat : col creusé, deux épaules, des poches cousues
-    c = [(-0.26, 0.32), (0.26, 0.32), (0.28, 0.02), (0.20, -0.12), (0.24, -0.32), (0.10, -0.33), (0.0, -0.22), (-0.10, -0.33), (-0.24, -0.32), (-0.20, -0.12), (-0.28, 0.02)]
-    ch = q.charte()
-    for k in range(len(c)):
-        a, e = c[k], c[(k + 1) % len(c)]
-        q.poly([(0, 0.012, 0.05), (a[0], 0.004, a[1]), (e[0], 0.004, e[1])], ch)
-    for i in range(2):
-        for j in range(2):
-            x, z = -0.115 + 0.23 * i, 0.20 - 0.21 * j
-            if (i, j) != (1, 1):                             # trois poches garnies ; la quatrième attend sa plaque
-                pl.place(x, 0.016, z, ry=3 * (i - j)).bloc(-0.092, 0.092, 0, 0.012, -0.085, 0.085, 0.003, 'frgdh')
-            for u0, u1, w0, w1 in ((-0.105, 0.105, 0.093, 0.099), (-0.105, 0.105, -0.099, -0.093), (-0.105, -0.099, -0.099, 0.099), (0.099, 0.105, -0.099, 0.099)):
-                q.avec(teinte='corde', ton=0.62).place(x, 0.013, z).boite(u0, u1, 0, 0.003, w0, w1, 'h')
-    for k, (x, z, a) in enumerate(((0.30, 0.16, 12), (0.31, 0.15, 20), (0.44, -0.10, -35))):      # les plaques prêtes, la feuille roulée où on les prend, les chutes
-        pl.avec(ton=0.30 + 0.06 * k).place(x, 0.016 + 0.013 * (k == 1), z, ry=a).bloc(-0.092, 0.092, 0, 0.012, -0.085, 0.085, 0.003, 'frgdh')
-    pl.avec(ton=0.26).nappe(lambda s, v: (-0.10 + 0.62 * v, 0.045 + (0.016 + 0.028 * s) * math.sin(4 * math.pi * s), -0.27 + (0.016 + 0.028 * s) * math.cos(4 * math.pi * s)), 18, 1, 0.6, 0.62)
-    pl.avec(ton=0.26).nappe(lambda s, v: (0.52 - 0.62 * v, 0.045 + (0.014 + 0.028 * s) * math.sin(4 * math.pi * s), -0.27 + (0.014 + 0.028 * s) * math.cos(4 * math.pi * s)), 18, 1, 0.6, 0.62)
-    for k in range(11):
-        x, z, l = 0.10 + 0.60 * bruit('cx', k), 0.05 + 0.36 * bruit('cz', k), 0.03 + 0.05 * bruit('cl', k)
-        pl.avec(ton=0.24 + 0.2 * bruit('ct', k)).place(x, 0.018, z, ry=360 * bruit('ca', k), rz=9 * bruit('cr', k)).poly([(-l, 0, 0.010), (l * 0.8, 0.004, 0.018), (l, 0.010, -0.006), (-l * 0.5, 0.002, -0.014)])
-    b.place(0.06, 0.022, 0.30, ry=-28).tube([(0, 0.014, 0), (0.06, 0.018, 0), (0.09, 0.014, 0)], [0.012, 0.018, 0.010], 7, bouts=True)      # l'alêne, dans son manche
-    pl.avec(ton=0.5).place(0.06, 0.022, 0.30, ry=-28).tube([(0.09, 0.014, 0), (0.17, 0.012, 0)], [0.004, 0.001], 5)
-    f = Rep(o, mat='ecorce', teinte='pourri', usure=0.2, mousse=0.0, ton=0.55)
-    f.place(0.66, 0, 0.26).tour([(0.045, 0), (0.05, 0.012), (0.034, 0.02), (0.044, 0.05), (0.034, 0.09), (0.05, 0.098), (0.045, 0.11), (0, 0.11)], 9)
-    f.tube([(0.62, 0.05, 0.27), (0.44, 0.012, 0.34), (0.26, 0.020, 0.36), (0.16, 0.022, 0.32)], 0.0025, 3)
-    n = b.avec(ton=0.36)                                     # un billot et son maillet, pour battre le plomb
-    n.place(0.72, 0, -0.20).tour([(0.17, 0), (0.155, 0.03), (0.15, 0.28), (0.165, 0.30), (0, 0.30)], 12)
-    b.avec(ton=0.5).place(0.70, 0.36, -0.20, ry=35, rz=90).tour([(0.05, -0.075), (0.056, 0), (0.05, 0.075), (0, 0.075)], 9)
-    b.place(0.70, 0.355, -0.20, ry=125).tube([(0, 0, 0), (0.24, -0.035, 0)], 0.013, 6, bouts=True)
-    o.volume((0.72, 0.17, -0.20), (0.34, 0.34, 0.34))
     return o
 
 
@@ -320,15 +535,7 @@ def meubles(d):
     return o
 
 
-def muret(d):
-    """L'armoire d'une chambre, couchée sur le flanc : un muret d'un mètre trente, son dos vers -z, du côté d'où l'on tire. L'eau n'est jamais montée là : les soldats, si."""
-    o = Objet('armoire-couchee', d)
-    insere(o, armoire, 0.2, pose(1.0, 0.65, -0.26, rz=90))
-    o.volume((0, 0.65, 0.0), (2.0, 1.30, 0.54))
-    return o
-
-
-OBJETS = {'poste-sacs': sacs, 'poste-lit': lit_de_camp, 'poste-corde': corde_coupee, 'poste-caisses': reserve, 'poste-ratelier': ratelier_vide, 'poste-bobine': bobine, 'poste-table': table,
-          'poste-lits-plies': lits_plies, 'poste-armure': armure, 'poste-popote': popote, 'poste-tente': tente, 'poste-meubles': meubles, 'armoire-couchee': muret}
+OBJETS = {'poste-sacs': sacs, 'poste-lit': lit_de_camp, 'poste-corde': corde_coupee, 'poste-garde': garde, 'poste-commandement': commandement, 'poste-ratelier': ratelier, 'poste-munitions': munitions,
+          'poste-vestiaire': vestiaire, 'poste-lit-dresse': lit_dresse, 'poste-armure': armure, 'poste-bobine': bobine, 'poste-popote': popote, 'poste-tente': tente, 'poste-meubles': meubles}
 FICHES = [fiche('Anciens postes de soldats', ['poste-sacs', 'poste-lit', 'poste-corde'], "les logements, l'auberge et le toit de l'entrepôt", 'après', 'supposé', "Quand l'eau a pris le poste du quai, les soldats sont montés : des sacs sous une fenêtre, un lit de camp. À l'entrée, un clou et sa corde : la mine qu'elle tenait n'y est plus, quelqu'un l'a coupée."),
-          fiche("Avant-poste de l'auberge", [n for n in OBJETS if n not in ('poste-sacs', 'poste-lit', 'poste-corde')], "l'auberge", 'après', 'supposé', "Le dernier poste tenu. Meubles poussés, porte en table, toile tendue sur le mur manquant. On y cousait du plomb dans des vestes. Sur le plan, deux postes sur trois sont barrés ; la marmite est restée sur ses briques.")]
+          fiche("Avant-poste de l'auberge", [n for n in OBJETS if n not in ('poste-sacs', 'poste-lit', 'poste-corde')], "l'auberge", 'après', 'supposé', "Le dernier poste tenu, un hiver. Fusils sans culasse, pièce au canon crevé, radio éteinte : l'armée a laissé ce qui ne servait plus, et deux des siens. Sur le pied de tailleur, une veste qu'on doublait de plomb.")]

@@ -274,6 +274,10 @@ def structure():
         for k in range(n):
             m = a + (k + 0.5) * (b - a) / n
             ajoute('linteau-b' if bruit('li', axe, place, a, k) < 0.25 else 'linteau-a', *((m, y + haut - 0.88, place) if axe == 'x' else (place, y + haut - 0.88, m)), 0 if axe == 'x' else 90, ((b - a) / n, 1, 1))
+            u = (m, place) if axe == 'x' else (place, m)     # entre l'imposte et le plancher du dessus, seize centimètres laissaient entrer le jour (#101)
+            if y == 0 and any(q['kind'] in ('floor', 'deck') and q['min'][1] > 4 and all(q['min'][i] - 0.1 <= v <= q['min'][i] + q['size'][i] + 0.1 for i, v in ((0, u[0]), (2, u[1]))) for q in PLAN['blocs']):
+                for s in (-1, 1):
+                    ajoute('chevetre-bois', u[0] + (0 if axe == 'x' else 0.195 * s), 4.18, u[1] + (0.195 * s if axe == 'x' else 0), (0 if axe == 'x' else 90) + (0 if s > 0 else 180), ((b - a) / n / 4, 1, 1))
         for m in (a + 0.05, b - 0.05):
             ajoute('jambage', *((m, y, place) if axe == 'x' else (place, y, m)), 0 if axe == 'x' else 90, (1, haut / 4.18, 1))
     for k in range(28):                                      # le bord du quai, sur l'eau
@@ -326,12 +330,15 @@ def structure():
 N, E, S, O = 180, 90, 0, -90                                   # le côté que regarde l'objet
 # Cassables et bidons : aux places que la carte leur donne (`FERMETURES`, `TAS`, `BIDONS` de src/partie/xiguan.ts, commit 5e9d30f), nulle part
 # ailleurs : un bidon rayé d'orange qui n'exploserait pas tromperait le joueur. Un sur deux est montré abîmé ou allumé.
+# Un mort assis à une table ronde, sur son premier tabouret : (x, z, cap) de la table. Lui regarde le milieu.
+ASSIS = lambda x, z, cap: (round(x + 0.76 * math.sin(math.radians(cap + 68.4)), 3), round(z + 0.76 * math.cos(math.radians(cap + 68.4)), 3), cap + 248.4)
 MEUBLES = {
     'le quai': [
         ('tas-caisses', 30, 12, S), ('bidon', 5.4, 5.5, E),
         ('appui-panier', 63.6, 6.7, S), ('colis', 62.35, 8.0, 25), ('planches-kit', 65.6, 7.6, 70),
         ('sacs-de-sable', 82.2, 13.4, S), ('sacs-de-sable', 85.4, 13.2, 6), ('sacs-de-sable', 79.9, 11.7, -62), ('barbele', 75.8, 15.8, 8), ('barbele', 79.0, 16.9, -6), ('barbele', 88.6, 16.0, -14),
         ('coffre-plomb', 83.9, 12.2, 8), ('support-poste', 81.5, 12.5, S), ('balise', 47.9, 2.75, S), ('haut-parleur-mural', 73, 18.76, N, 3.6),
+        ('table-tri', 45.2, 18.36, N), ('table-tri', 103.9, 22.36, N), ('corps-etendu', 86.9, 10.6, 118),
         ('camion', 91.6, 7.6, 172), ('valises', 82.6, 16.6, 8), ('valises', 85.9, 17.2, 130),
         ('charrette', 53.4, 15.4, -28), ('filets', 30.4, 4.6, 20), ('filets', 107.6, 22.35, N), ('baquets', 109.6, 22.3, N),
         ('poteau', 10.5, 16.4, S), ('poteau', 32.5, 17.4, S), ('fils', 10.5, 16.4, S), ('poteau', 91.0, 17.0, S), ('poteau', 113.0, 18.0, S), ('fils', 91.0, 17.0, S), ('dechets-rue-a', 24.4, 18.6, 0), ('dechets-rue-b', 40.6, 17.6, 10), ('dechets-rue-a', 50.6, 17.2, 180), ('dechets-rue-b', 69.0, 16.8, 0), ('dechets-rue-a', 95.4, 19.4, 5), ('dechets-rue-b', 8.0, 9.4, 90), ('epave', 27.0, -3.6, 12, -0.85),
@@ -340,6 +347,7 @@ MEUBLES = {
         ('amarre-denouee', 61.4, 2.4, S), ('amarre-denouee', 79.4, 2.4, -14), ('amarre-tranchee', 70.4, 2.4, S), ('epave', 67.4, -3.3, -7, -1.25),
     ],
     'les ateliers': [
+        ('table-tri', 22.5, 22.64, S),
         ('cloison-abimee', 31, 32, 90), ('dechets-atelier', 11.4, 25.4, 20), ('dechets-atelier', 25.6, 25.2, 200), ('dechets-atelier', 9.4, 32.4, 100),
         ('forge', 6.85, 26.4, E), ('enclume', 9.3, 27.6, 24), ('etabli', 10.4, 22.75, S), ('etabli', 6.75, 32.6, E), ('etabli', 26.6, 22.75, S), ('cuivres', 9.0, 34.9, 30),
         ('cuivres', 29.9, 38.0, O), ('triporteur', 18.6, 33.4, 62), ('racines-mur', 30.72, 36.7, O),
@@ -347,6 +355,7 @@ MEUBLES = {
     'les logements': [
         # les traces des soldats dans leurs trois postes (objets_poste.py) ; la corde, de part et d'autre de l'entrée
         ('poste-sacs', 16.7, 58.76, N, 4.5), ('poste-lit', 9.75, 58.42, S, 4.5), ('poste-corde', 11.24, 45.02, S, 4.5), ('poste-corde', 13.76, 45.02, N, 4.5),
+        ('table-tri', 30.36, 46.2, O), ('table-tri', 15.6, 41.64, S, 4.5), ('corps-couche', 29.9, 43.0, 90, 4.94), ('corps-genoux', 6.24, 49.4, E, 4.5),
         ('palissade-abimee', 31, 51, 90),
         ('amas-a', 6.24, 47.0, E), ('cloison-lattes-b', 26.3, 43.3, 90), ('cloison-lattes-a', 8.3, 47.2, 0), ('etagere', 6.22, 56.0, E), ('jouets', 9.0, 44.8, 200), ('dechets-cuisine', 8.8, 56.8, 40), ('dechets-maison-a', 28.4, 44.8, 90), ('dechets-maison-b', 8.8, 50.8, 10),
         ('dechets-maison-a', 17.6, 45.0, 170), ('dechets-maison-b', 28.6, 56.2, 60),
@@ -359,9 +368,11 @@ MEUBLES = {
     ],
     'la cour au banian': [
         ('tas-caisses', 22, 70, 90), ('bidon', 9.4, 66, E),
+        ('corps-etendu', 21.4, 75.3, 205),
         ('puits', 23.4, 73.2, 20), ('table-pierre', 19.9, 78.2, 10), ('ratelier', 12.0, 86.78, N), ('linge', 26.4, 64.6, 12), ('palanche', 25.0, 74.6, 40), ('jarres', 28.9, 59.9, S), ('dechets-rue-b', 20.6, 61.6, 0), ('dechets-rue-a', 11.4, 71.4, 90), ('dechets-rue-b', 28.4, 83.6, 20), ('dechets-rue-a', 18.0, 84.8, 180), ('racines-mur', 13.2, 59.24, S), ('racines-mur', 31.4, 86.77, N),
     ],
     'le restaurant': [
+        ('lampe-braise', 20.6, 108.76, N, 2.45), ('corps-attable', *ASSIS(16.6, 103.6, 40)),
         ('table-ronde', 12.6, 91.6, 10), ('table-ronde', 27.75, 91.8, 50), ('table-ronde', 27.75, 105.0, 80), ('table-ronde', 21.5, 103.6, 20), ('table-ronde', 12.2, 100.8, 65), ('table-renversee', 28.6, 98.4, 110), ('table-renversee', 21.6, 91.0, 15),
         ('fourneau-brique', 13.6, 108.0, N), ('buffet', 17.4, 108.78, N), ('comptoir', 25.4, 88.2, S), ('cage-oiseau', 27.75, 91.8, 0), ('cage-oiseau', 21.5, 103.6, 40), ('ampoule', 18.6, 97.4, 0), ('ampoule', 12.6, 91.6, 0), ('ampoule', 30.6, 104.4, 0),
         ('sacs-jute', 32.9, 106.6, O), ('jarres', 10.0, 104.6, E),
@@ -370,6 +381,7 @@ MEUBLES = {
     ],
     'la place du marché': [
         ('tas-caisses-abime', 50, 100, S), ('bidon', 60, 112.6, N),
+        ('table-tri', 34.64, 105.6, E), ('table-tri', 84.5, 112.36, N), ('corps-genoux', 77.4, 112.72, N), ('corps-etendu', 58.0, 104.2, -40),
         ('pompe-puits', 57.4, 96.6, 0), ('haut-parleur', 45.2, 100.2, S), ('tableau-avis', 51.6, 81.22, S), ('consignes-dessins', 53.9, 81.26, S), ('velo', 74.4, 83.2, 6), ('triporteur', 80.8, 96.6, 205), ('corbeilles', 43.4, 82.4, 20), ('corbeilles', 71.0, 111.3, -20),
         ('cyclo', 53.0, 106.8, 12), ('cuisine', 80.6, 108.4, 190), ('charrette', 39.4, 90.4, 74), ('jarres', 49.6, 112.4, N), ('gravats', 92.2, 111.0, 12), ('figuier', 91.87, 113, N), ('valises', 71.6, 101.5, 60),
         ('natte-vendeur-b', 46.4, 88.6, 20), ('estrade', 65, 96, S), ('mur-fusilles', 65.0, 113.04, N), ('mailloches', 66.85, 96.4, N, 0.72), ('banc-ecoute', 41.2, 102.9, 170), ('banc-casse', 45.3, 103.1, N), ('banc-ecoute', 49.4, 103.0, 190), ('bols-retournes', 57.4, 98.3, S), ('clefs', 51.6, 81.22, S), ('natte-vendeur-a', 72.2, 91.8, 200), ('dechets-rue-a', 43.8, 84.6, 10), ('dechets-rue-b', 71.6, 83.6, 0), ('dechets-rue-a', 40.4, 110.0, 0), ('dechets-rue-b', 57.4, 110.4, 180), ('dechets-rue-a', 77.0, 110.6, 5), ('dechets-rue-b', 90.2, 104.2, 90),
@@ -381,6 +393,7 @@ MEUBLES = {
         # les huit scènes (objets_marche.py)
         ('banniere', 64.55, 50.36, S), ('soupe', 66.6, 42.21, S), ('balance-cassee', 65.6, 46.9, S), ('jarre-brisee', 66.6, 80.79, N), ('pas-nus', 60.0, 76.4, S), ('chassis-verriere', 52.2, 61.5, 6), ('chaise-petit', 48.5, 59.4, O, 4.5),
         ('paniers-hisses', 46.4, 46.6, 8), ('paniers-hisses', 72.6, 78.6, 172), *(('abat-jour', x, z, 40 * x) for x, z in ((45, 54), (45, 59.2), (45, 70.2), (55.4, 46), (75, 54), (75, 64.4), (75, 70.2), (55.4, 77.2), (64.6, 77.2))), ('abat-jour-tombe', 46.8, 75.4, 20, 0.92),
+        ('table-tri', 41.65, 50.4, E), ('table-tri', 78.35, 65.6, O), ('table-tri', 78.35, 51.0, O, 4.5), ('table-tri', 41.65, 52.4, E, 4.5), ('corps-assis', 41.24, 55.6, E, 4.5),
         ('horloge', 47.5, 42.24, S, 3.05), ('radio', 47.5, 42.24, S, 1.45), ('haut-parleur-mural', 46.4, 42.24, S, 3.6),
         ('cages', 52.8, 47.4, 0), ('cages', 42.0, 66.4, E), ('cages', 77.9, 62.2, O), ('billot', 53.2, 64.2, 0), ('billot', 67.2, 49.4, 0), ('crochets', 48.0, 46.0, 0), ('crochets', 72.0, 46.0, 0), ('corbeilles', 75.8, 79.7, 50), ('baquets', 76.4, 72.4, 80),
         ('vente-tissus', 48, 49.5, 0), ('vente-vaisselle', 48, 63.5, 0), ('vente-sechoir', 72, 63.5, 180), ('vente-bazar', 72, 75.5, 180), ('remedes', 41.23, 46.6, E), ('natte-vendeur-a', 61.2, 46.2, 15), ('natte-vendeur-b', 55.4, 71.4, 190), ('natte-vendeur-a', 67.0, 58.4, 100),
@@ -392,6 +405,7 @@ MEUBLES = {
     ],
     "l'entrepôt": [
         ('poste-sacs', 73.2, 19.24, S, 4.5), ('poste-lit', 75.38, 22.6, E, 4.5), ('poste-corde', 68.24, 21.02, S, 4.5), ('poste-corde', 70.76, 21.02, N, 4.5),
+        ('table-tri', 59.7, 31.36, N), ('table-tri', 57.5, 19.75, S, 4.5),
         ('lampe-braise', 51.0, 19.24, S, 2.80), ('support-arrache', 75.76, 28.9, O, 2.80),
         ('amas-b', 46.2, 31.76, N), ('sacs-jute', 45.0, 20.8, E), ('sacs-jute', 45.0, 23.2, E), ('sacs-jute', 45.0, 25.6, E), ('sacs-jute', 47.4, 31.0, N), ('diable', 65.0, 19.22, S), ('palan', 70.3, 18.78, N), ('estagnons', 62.6, 31.3, N), ('estagnons', 48.6, 19.7, S),
         ('linge', 48.4, 24.6, 8, 4.5), ('chaises-bambou', 53.0, 21.0, 40, 4.5),
@@ -399,6 +413,7 @@ MEUBLES = {
     ],
     'la halle aux poissons': [
         ('lampe-braise', 98.4, 39.76, N, 2.80), ('support-arrache', 103.6, 23.24, S, 2.80),
+        ('corps-assis', 112.76, 29.6, O),
         ('palissade', 98, 23, N),
         ('etal-carrele', 92.4, 26.6, S), ('etal-carrele', 105.6, 27.0, S), ('etal-carrele', 109.4, 27.0, S), ('etal-carrele', 105.6, 31.6, N), ('etal-carrele', 109.4, 31.6, N), ('billot', 103.4, 29.2, 0), ('billot', 94.8, 27.4, 0),
         ('baquets', 107.5, 34.6, 8), ('baquets', 90.0, 29.6, E), ('filets', 112.2, 24.0, O), ('crochets', 107.5, 29.3, 0), ('corbeilles', 96.4, 38.4, 30),
@@ -406,20 +421,21 @@ MEUBLES = {
     ],
     "l'auberge": [
         ('poste-sacs', 102.0, 45.24, S, 4.5), ('poste-corde', 93.1, 64.98, S, 4.5), ('poste-corde', 98.9, 64.98, N, 4.5),
-        # l'avant-poste (#90, objets_poste.py) : la garde au mur manquant, la réserve au fond à droite, la table au milieu, les lits et l'atelier vers
-        # l'escalier, les meubles des clients poussés à gauche ; du mur manquant aux deux portes, le milieu reste libre pour deux tourelles
-        ('poste-tente', 98.5, 45.26, S, 4.5), ('poste-caisses', 109.3, 47.3, O, 4.5), ('poste-ratelier', 109.76, 49.6, O, 4.5), ('poste-bobine', 109.2, 51.2, 30, 4.5),
-        ('poste-table', 101.6, 52.4, 8, 4.5), ('lampe-posee', 100.95, 52.4, 8, 4.97), ('poste-armure', 108.7, 53.2, O, 4.5), ('poste-lits-plies', 109.74, 55.6, O, 4.5), ('poste-lit', 109.1, 58.0, 90, 4.5), ('poste-popote', 108.2, 60.4, 200, 4.5),
-        ('armoire-couchee', 92.0, 50.6, 90, 4.5), ('poste-meubles', 89.3, 61.4, E, 4.5), ('paravent', 90.2, 55.6, 80, 4.5),
-        ('cloison', 89, 55, 90), ('amas-a', 109.76, 48.6, O),
+        # l'avant-poste (#90, #108, objets_poste.py) : la garde de biais, entre les deux portes, les fusils et les capotes à droite de la porte, puis les munitions et les lits ;
+        # au fond, la table de commandement sous son plan ; l'atelier de l'armure à gauche, au pied d'un lit. Du mur manquant aux deux portes, le milieu
+        # reste libre pour deux tourelles, et la fenêtre de l'ouest aussi.
+        ('poste-tente', 98.5, 45.26, S, 4.5), ('poste-garde', 105.9, 55.4, -35, 4.5), ('poste-ratelier', 109.42, 59.7, O, 4.5), ('poste-vestiaire', 109.77, 62.7, O, 4.5), ('poste-munitions', 109.35, 56.9, O, 4.5),
+        ('poste-commandement', 100.9, 54.6, S, 4.5), ('lampe-posee', 100.12, 54.55, 20, 5.265), ('poste-bobine', 102.7, 55.6, 30, 4.5), ('poste-lit-dresse', 109.3, 53.6, 90, 4.5), ('poste-lit-dresse', 109.3, 51.2, 90, 4.5), ('poste-popote', 107.7, 48.3, 200, 4.5),
+        ('poste-armure', 91.5, 58.2, 70, 4.5), ('poste-lit-dresse', 89.75, 55.6, 90, 4.5), ('poste-meubles', 89.3, 61.4, E, 4.5), ('table-tri', 94.5, 45.65, S, 4.5),
+        ('cloison', 89, 55, 90), ('amas-a', 109.76, 48.6, O), ('table-tri', 109.35, 57.2, O), ('corps-attable', *ASSIS(95.0, 51.4, 60)),
         ('tableau-clefs', 93.4, 45.22, S), ('comptoir', 93.4, 47.0, S), ('malles', 104.4, 46.4, 14), ('malles', 90.2, 61.8, E), ('table-ronde', 106.0, 60.6, 20), ('table-ronde', 106.4, 50.2, 70), ('ampoule', 98.8, 50.4, 0), ('ampoule', 106.0, 60.6, 0), ('table-renversee', 93.2, 60.0, 200),
-        ('menage', 90.0, 52.2, E, 4.5),
         ('table-ronde', 102.4, 59.8, 15), ('table-ronde', 95.0, 51.4, 60), ('dechets-cuisine', 104.4, 62.4, 0), ('dechets-cuisine', 96.6, 49.8, 90), ('dechets-maison-a', 107.0, 53.4, 200), ('dechets-cuisine', 93.4, 62.2, 170),
-        ('cloison-lattes-a', 91.2, 57.8, 0, 4.5), ('camp-sonneur-b', 103.6, 47.2, 180, 4.5),
+        ('camp-sonneur-b', 104.0, 46.9, 180, 4.5),
         ('dechets-maison-a', 92.4, 51.4, 40, 4.5), ('dechets-maison-b', 92.2, 60.4, 110, 4.5),
         ('chaises-bambou', 91.6, 67.4, 30, 4.5), ('linge', 97.4, 74.9, 4, 4.5),
     ],
     'les rues': [
+        ('table-tri', 88.36, 49.4, O), ('corps-deux', 68.4, 41.76, N), ('corps-assis', 40.76, 62.6, O),
         ('haut-parleur-mural', 88.76, 62, O, 3.6),
         ('tas-caisses-abime', 84, 60, 90), ('bidon-allume', 79.6, 66, E),
         ('berline', 103.4, 86.4, 78), ('echafaudage', 109.96, 86.2, O), ('charrette', 99.4, 92.4, 195), ('velo', 84.4, 62.6, 100), ('valises', 84.8, 47.2, 20), ('corbeilles', 32.2, 57.0, E), ('jarres', 32.0, 44.6, E),

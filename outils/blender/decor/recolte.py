@@ -1,5 +1,5 @@
-# Ce qui sert à fabriquer et à ouvrir (#103, #105) : les trois matériaux au sol, l'établi du restaurant, les quatre accès scellés. Ils changent pendant
-# la partie : fabriqués avec les autres mobiles (mobiles.py), posés par src/objets/mobiles.ts. L'orange dit « ceci te sert » ; de loin, un fanion le dit.
+# Ce qui sert à fabriquer et à ouvrir (#103, #105) : les trois matériaux, au sol ou sur un meuble, l'établi du restaurant, les quatre accès scellés. Ils changent pendant
+# la partie : fabriqués avec les autres mobiles (mobiles.py), posés par src/objets/mobiles.ts. L'orange dit « ceci te sert » : l'objet est peint, jamais le sol, et sans fanion (#108).
 import math
 from kit import NEUF, Objet, Rep, V, bruit
 from objets_rue import coffre, latte, tas
@@ -8,34 +8,28 @@ TAU = 2 * math.pi
 ORANGE = dict(teinte='orange', ton=0.62, usure=0.12, mousse=0.0)
 
 
-def fanion(o, x, z, h=1.25):
-    """Un bambou planté dans le lot, et son chiffon orange : un sonneur a marqué ce qu'il comptait revenir prendre."""
-    Rep(o, mat='ecorce', teinte='bambou', usure=0.3, mousse=0.0, ton=0.5).tube([(x, 0, z), (x + 0.01, h * 0.5, z), (x + 0.03, h, z)], 0.013, 6, bouts=True)
-    t = Rep(o, mat='toile', **ORANGE)
-    f = lambda s, v: (x + 0.03 + 0.42 * s, h - 0.02 - 0.30 * v * (1 - 0.35 * s) - 0.10 * s, z + 0.045 * math.sin(5 * s + v) * s)
-    t.nappe(f, 6, 2, 0.42, 0.30); t.nappe(lambda s, v: (f(s, 1 - v)[0], f(s, 1 - v)[1], f(s, 1 - v)[2] + 0.012), 6, 2, 0.42, 0.30)
-
-
 def bois(d):
-    """Un fagot de planches et de chevrons sains, tirés des décombres, liés de deux bandes orange."""
+    """Un fagot de planches et de chevrons sains, tirés des décombres, liés de deux larges sangles orange, les bouts trempés dans la même peinture. 84 cm : il tient sur une table."""
     o = Objet('materiau-bois', d, 0.2)
     b = Rep(o, mat='bois', usure=0.35, mousse=0.0)
     for k, (z, y, l, e, a) in enumerate(((-0.17, 0.05, 0.86, 0.15, 2), (0.0, 0.05, 0.80, 0.15, -3), (0.17, 0.05, 0.84, 0.14, 1), (-0.10, 0.12, 0.82, 0.16, -4), (0.09, 0.12, 0.88, 0.15, 3), (0.0, 0.19, 0.78, 0.17, -2), (-0.05, 0.26, 0.70, 0.12, 5))):
-        b.avec(teinte=('neuf', 'brun', 'sciage')[k % 3], ton=0.44 + 0.2 * bruit('mb', k)).place(0.02 * (-1) ** k, y - 0.03, z, ry=a).bloc(-l / 2, l / 2, 0, 0.058, -e / 2, e / 2, 0.005, 'frgdhb')
-    for s in (-1, 1):
-        x = 0.24 * s
-        Rep(o, mat='toile', **ORANGE).tube([(x, 0.012, -0.245), (x, 0.09, -0.245), (x, 0.17, -0.18), (x, 0.245, -0.11), (x, 0.297, -0.10), (x, 0.297, 0.02), (x, 0.235, 0.10), (x, 0.17, 0.17), (x, 0.09, 0.245), (x, 0.012, 0.245)], 0.016, 5)
-    fanion(o, -0.36, -0.30)
+        b.avec(teinte=('neuf', 'brun', 'sciage')[k % 3], ton=0.44 + 0.2 * bruit('mb', k)).place(0.02 * (-1) ** k, y - 0.03, z, ry=a).bloc(-l * 0.47, l * 0.47, 0, 0.058, -e / 2, e / 2, 0.005, 'frgdhb')
+        for s in (-1, 1):
+            b.avec(**ORANGE).place(0.02 * (-1) ** k, y - 0.03, z, ry=a).bloc(*sorted((s * l * 0.36, s * l * 0.472)), -0.001, 0.0595, -e / 2 - 0.0015, e / 2 + 0.0015, 0.005, 'frgdhb')
+    for s, dx in ((-1, -0.022), (-1, 0.022), (1, -0.022), (1, 0.022)):
+        x = 0.15 * s + dx
+        Rep(o, mat='toile', **ORANGE).tube([(x, 0.012, -0.245), (x, 0.09, -0.245), (x, 0.17, -0.18), (x, 0.245, -0.11), (x, 0.297, -0.10), (x, 0.297, 0.02), (x, 0.235, 0.10), (x, 0.17, 0.17), (x, 0.09, 0.245), (x, 0.012, 0.245)], 0.024, 5)
     return o
 
 
 def ferraille(d):
-    """Une caisse de ferraille triée : tuyaux, tôle pliée, une roue dentée, une chaîne ; ses deux longs côtés sont barrés d'orange."""
+    """Une caisse de ferraille triée : tuyaux, tôle pliée, une roue dentée, une chaîne ; la caisse est peinte en orange."""
     o = Objet('materiau-ferraille', d, 0.3)
-    b = Rep(o, mat='bois', teinte='brun', usure=0.5, mousse=0.0, ton=0.44)
+    b = Rep(o, mat='bois', **{**ORANGE, 'usure': 0.3})
     coffre(b, 0.78, 0.30, 0.52, 0.022)
-    for s in (-1, 1):
-        b.avec(**ORANGE).place(0, 0, 0, ry=90 - 90 * s).boite(-0.392, 0.392, 0.11, 0.20, 0.26, 0.266, 'fgdhb')
+    for s in (-1, 1):                                        # deux tasseaux nus par long côté : la peinture n'est que sur les planches
+        for x in (-0.30, 0.30):
+            b.avec(teinte='brun', ton=0.36).place(0, 0, 0, ry=90 - 90 * s).boite(x - 0.03, x + 0.03, 0, 0.30, 0.26, 0.275, 'fgdh', long='y')
     a, r = Rep(o, mat='acier', teinte='acier', usure=0.4, mousse=0.0, ton=0.46), Rep(o, mat='rouille', usure=0.5, mousse=0.0, ton=0.42)
     for k in range(6):                                       # les tuyaux dépassent, jetés en gerbe
         x, z = -0.26 + 0.09 * k, 0.16 * (bruit('fe', k) - 0.5) * 2
@@ -49,17 +43,16 @@ def ferraille(d):
     for k in range(9):                                       # la chaîne pend dehors
         g = k / 8
         a.avec(ton=0.3).place(0.40 + 0.03 * math.sin(3 * g), 0.31 - 0.29 * g if k else 0.315, 0.12, ry=90 * (k % 2), rz=80 if k == 0 else 0).tube([(0.016 * math.cos(TAU * i / 6), 0.024 * math.sin(TAU * i / 6), 0) for i in range(7)], 0.005, 4)
-    fanion(o, -0.36, -0.22)
     return o
 
 
 def poudre(d):
-    """Un tonnelet de poudre cerclé, une bande orange à la taille, et deux boîtes de fer-blanc sur une toile sèche."""
+    """Un tonnelet de poudre peint en orange entre ses cercles, et deux boîtes de fer-blanc orange sur une toile sèche."""
     o = Objet('materiau-poudre', d, 0.2)
-    Rep(o, mat='toile', teinte='kaki', usure=0.4, mousse=0.0, ton=0.36).nappe(lambda s, v: (-0.40 + 0.80 * s, 0.006 + 0.012 * abs(math.sin(7 * s + 4 * v)), 0.36 - 0.70 * v), 6, 5, 0.8, 0.7)
+    Rep(o, mat='toile', teinte='kaki', usure=0.4, mousse=0.0, ton=0.36).nappe(lambda s, v: (-0.38 + 0.76 * s, 0.006 + 0.012 * abs(math.sin(7 * s + 4 * v)), 0.27 - 0.54 * v), 6, 5, 0.76, 0.54)
     b = Rep(o, mat='bois', teinte='brun', usure=0.4, mousse=0.0, ton=0.40).place(-0.10, 0.014, -0.05)
     b.tour([(0, 0), (0.165, 0.0), (0.195, 0.10), (0.205, 0.225), (0.195, 0.35), (0.165, 0.45), (0.150, 0.45), (0.150, 0.43), (0, 0.43)], 18)
-    b.avec(mat='tole', **ORANGE).tour([(0.2035, 0.17), (0.2085, 0.175), (0.2095, 0.225), (0.2085, 0.275), (0.2035, 0.28)], 18)
+    b.avec(mat='tole', **{**ORANGE, 'usure': 0.04}).tour([(0.189, 0.085), (0.1975, 0.09), (0.2085, 0.225), (0.1985, 0.365), (0.190, 0.37)], 18)
     f = b.avec(mat='rouille', ton=0.36)
     for y, r in ((0.045, 0.180), (0.375, 0.190)):
         f.tour([(r - 0.004, y), (r + 0.006, y + 0.004), (r + 0.006, y + 0.034), (r - 0.004, y + 0.038)], 18)
@@ -67,17 +60,16 @@ def poudre(d):
     t = Rep(o, mat='tole', teinte='acier', usure=0.35, mousse=0.0, ton=0.46)
     for x, z, a, h in ((0.24, 0.10, 12, 0.20), (0.25, -0.16, -20, 0.17)):
         q = t.place(x, 0.014, z, ry=a)
-        q.bloc(-0.085, 0.085, 0, h, -0.065, 0.065, 0.008, 'frgdh'); q.avec(**ORANGE).boite(-0.0865, 0.0865, h * 0.35, h * 0.62, -0.0665, 0.0665, 'frgd')
+        q.bloc(-0.085, 0.085, 0, h, -0.065, 0.065, 0.008, 'frgdh'); q.avec(**{**ORANGE, 'usure': 0.04}).boite(-0.0865, 0.0865, h * 0.12, h * 0.88, -0.0665, 0.0665, 'frgd')
         q.avec(ton=0.3).place(0.03, h, 0).tour([(0.026, 0), (0.026, 0.022), (0, 0.024)], 10)
     n = Rep(o, mat='vase', teinte='charbon', usure=0.0, mousse=0.0, ton=0.08)
-    tas(n.place(0.10, 0.010, 0.27), 0.24, 0.17, 0.035, 'poudre', 11, 3)
-    fanion(o, -0.36, -0.28)
+    tas(n.place(0.10, 0.010, 0.19), 0.20, 0.13, 0.035, 'poudre', 11, 3)
     return o
 
 
 def etabli(d):
     """L'établi, 2,4 × 0,95 × 0,8 m, dos au mur : le comptoir du cuisinier renversé en atelier. Un étau, une balance, un tamis, des douilles, et au-dessus
-    une planche d'outils. Le chant du plateau est peint en orange."""
+    une planche d'outils. Le chant du plateau, les pieds de devant, l'étau et la planche d'outils sont peints en orange."""
     o = Objet('atelier', d, 0.45)
     b = Rep(o, mat='bois', teinte='brun', usure=0.55, mousse=0.0, ton=0.42)
     for k in range(4):                                       # le plateau : quatre madriers
@@ -87,10 +79,11 @@ def etabli(d):
         for z in (-0.32, 0.32):
             b.avec(ton=0.36).bloc(x - 0.05, x + 0.05, 0, 0.87, z - 0.05, z + 0.05, 0.008, 'frgd')
         b.avec(ton=0.36).boite(x - 0.03, x + 0.03, 0.20, 0.28, -0.27, 0.27, 'gdhb', long='w')
+        b.avec(**ORANGE).boite(x - 0.0515, x + 0.0515, 0.10, 0.86, 0.30, 0.3715, 'fgd', long='y')
         latte(b.avec(ton=0.34), (x, 0.28, -0.24), (x, 0.84, 0.24), 0.06, 0.03)
     b.avec(ton=0.38).bloc(-1.12, 1.12, 0.28, 0.315, -0.30, 0.28, 0.006, 'frgdhb', pas=1)
     a, r = Rep(o, mat='acier', teinte='acier', usure=0.4, mousse=0.0, ton=0.36), Rep(o, mat='rouille', usure=0.5, mousse=0.0, ton=0.40)
-    e = a.avec(teinte='charbon', ton=0.30).place(-0.80, 0.95, 0.26)      # l'étau
+    e = a.avec(**{**ORANGE, 'usure': 0.04}).place(-0.80, 0.95, 0.26)      # l'étau
     e.tour([(0.10, 0), (0.10, 0.025), (0.06, 0.05), (0.055, 0.09)], 12)
     e.bloc(-0.055, 0.055, 0.09, 0.20, -0.14, -0.02, 0.008); e.bloc(-0.055, 0.055, 0.09, 0.20, 0.03, 0.12, 0.008)
     e.avec(teinte='acier', ton=0.6).boite(-0.056, 0.056, 0.165, 0.201, -0.022, -0.012, 'frgdhb'); e.avec(teinte='acier', ton=0.6).boite(-0.056, 0.056, 0.165, 0.201, 0.022, 0.032, 'frgdhb')
@@ -119,7 +112,7 @@ def etabli(d):
     for x in (-0.95, 0.95):
         p.boite(x - 0.03, x + 0.03, 0.95, 1.95, 0, 0.02, 'fgdh', long='y')
     for y in (1.28, 1.70):
-        p.avec(ton=0.44).boite(-1.05, 1.05, y, y + 0.14, 0.02, 0.04, 'fgdhb')
+        p.avec(**ORANGE).boite(-1.05, 1.05, y, y + 0.14, 0.02, 0.04, 'fgdhb')
     c = a.place(-0.72, 1.76, -0.345)                         # la scie, les pinces, les tournevis, un rouleau de fil
     c.poly([(-0.02, 0.03, 0.006), (-0.02, -0.07, 0.006), (0.42, -0.02, 0.006), (0.42, 0.03, 0.006)]); b.avec(ton=0.5).place(-0.76, 1.74, -0.345).boite(-0.09, 0.045, -0.07, 0.06, 0, 0.022, 'fgdhb')
     for x in (0.02, 0.18):
@@ -271,9 +264,9 @@ VUES = {'Matériaux': ((45.8, 1.5, 7.6), (43.8, 0.5, 4.5)), 'Atelier du restaura
 fiche = lambda nom, modeles, lieu, temps, source, pourquoi: dict(nom=nom, modeles=modeles, lieu=lieu, temps=temps, pourquoi=pourquoi, source=source)
 FICHES = [
     fiche('Matériaux', ['materiau-bois', 'materiau-ferraille', 'materiau-poudre'], 'les rues', 'après', 'supposé',
-          "Un sonneur triait les ruines : le bois sain, le fer droit, la poudre sèche. Il plantait un chiffon orange sur chaque lot, pour le retrouver en courant. Il n'est pas revenu les prendre."),
+          "Un sonneur triait les ruines : le bois sain, le fer droit, la poudre sèche, posés sur la première table venue. Un coup de peinture orange sur chaque lot, pour le retrouver en courant. Il n'est pas revenu les prendre."),
     fiche('Atelier du restaurant', ['atelier'], 'le restaurant', 'après', 'supposé',
-          "La table de découpe du cuisinier. Un sonneur y a vissé un étau et pendu ses outils, loin des fenêtres : au fond de la salle, personne ne vous voit travailler."),
+          "La table de découpe du cuisinier. Un sonneur y a vissé un étau et pendu ses outils, loin des fenêtres. Il a vissé une lampe à braise au-dessus : on la voit depuis la porte, et on va droit à l'établi."),
     fiche("Bouche d'égout scellée", ['egout-ferme', 'egout-ouvert'], 'le quai, les rues', 'pendant, après', 'supposé',
           "La nuit, l'armée a boulonné les tampons : par là, on passait vers la rivière. Dessous, ça cogne encore. Ouvrir, c'est se donner un passage, et leur en donner un."),
     fiche('Porte scellée', ['porte-fermee', 'porte-ouverte'], 'la cour au banian, la place du marché', 'pendant, après', 'supposé',
