@@ -473,6 +473,7 @@ test('les trois derniers ennemis d’une vague pressent le pas, pas avant', asyn
     partie.liberer()
     return vitesse
   }
-  expect(await plusVite(DERNIERS)).toBeCloseTo(TYPES.goule.vitesse * HATE, 0)
-  expect(await plusVite(DERNIERS + 1)).toBeCloseTo(TYPES.goule.vitesse, 0)
+  const allure = DIFFICULTES.B.ennemis.goule.vitesse
+  expect(await plusVite(DERNIERS)).toBeCloseTo(allure * HATE, 0)
+  expect(await plusVite(DERNIERS + 1)).toBeCloseTo(allure, 0)
 })

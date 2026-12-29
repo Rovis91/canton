@@ -10,7 +10,7 @@ Le plan du porteur, `carte/Xiguan.md`, fait foi pour la forme de la carte : lieu
 
 Plusieurs décennies après la guerre nucléaire, dans le quartier de Xiguan du vieux Canton : un marché couvert à mezzanine, relié par des passerelles aux bâtiments voisins, entre un quai et une place. Au sol on passe sous les ponts, à l'étage on franchit les rues. Le canal borde le quartier ; la pluie et les flaques font l'ambiance, l'eau ne décide pas des trajets.
 
-Ceux qui sont restés humains vivent sur l'autre rive. Tu en viens, seul, par un câble tendu au-dessus de l'eau : tu es le sonneur. Tu fais du bruit dans le quartier mort, pour que les goules viennent à toi et pas vers les tiens (`HISTOIRE.md`). Tu tiens contre des vagues de plus en plus dures. Les goules sont d'anciens habitants qui ont muté, lentes pour la plupart, dangereuses par leur nombre. Entre deux vagues, un court répit : recevoir par le panier du câble la commande de la vague précédente, passer la suivante, poser ses défenses, avec un argent qui ne suffit jamais à tout prendre. Il y a quinze vagues : la partie se termine à ta mort, ou par une victoire quand la quinzième est tenue ; le score est la vague atteinte.
+Ceux qui sont restés humains vivent sur l'autre rive. Tu en viens, seul, par un câble tendu au-dessus de l'eau : tu es le sonneur. Tu fais du bruit dans le quartier mort, pour que les goules viennent à toi et pas vers les tiens (`HISTOIRE.md`). Tu tiens contre des vagues de plus en plus dures. Les goules sont d'anciens habitants qui ont muté, lentes pour la plupart, dangereuses par leur nombre. Entre deux vagues, un court répit : recevoir par le panier du câble la commande de la vague précédente, passer la suivante, poser ses défenses, avec un argent qui ne suffit jamais à tout prendre. Il y a quinze vagues : la partie se termine à ta mort, ou par une victoire quand la quinzième est tenue ; le score compte les ennemis tués et les vagues finies.
 
 **L'ambiance d'abord.** Le jeu doit donner le sentiment d'entrer dans un monde détruit et vidé, « mais qu'est-ce qui s'est passé ici ». Elle passe par le décor, par la lumière et l'obscurité, par les corps qui tombent et par le son, qui change d'un lieu à l'autre. La nature a muté et repris ses droits. Le monde est silencieux, à part une vieille musique qui sort des haut-parleurs publics : « bruit voulait dire danger ». Pas de photoréalisme.
 
@@ -27,32 +27,35 @@ Ceux qui sont restés humains vivent sur l'autre rive. Tu en viens, seul, par un
 
 ## 3. Boucle de jeu
 
-`Vague → prime → intermède (livraison du panier + commande au panier + constructions, puis le gong sur la place) → vague suivante → … → mort ou victoire → score → rejouer`
+`Vague → prime → intermède (livraison du panier + commande au panier + matériaux ramassés, atelier, constructions, puis le gong sur la place) → vague suivante → … → mort ou victoire → score → rejouer`
 
 ## 4. Périmètre
 
 | | Dans le jeu | À faire, déjà accordé | En option, sur décision du porteur |
 |---|---|---|---|
 | Joueur | marche, sprint, saut (enchaîné, il prend de l'élan), accroupi, visée, rechargement ; porte le pistolet et toutes les armes qu'il a achetées ; vie et armure ; corps à corps à la mailloche | — | — |
-| Armes | pistolet, fusil de chasse à deux canons, fusil d'assaut, grenades, cocktails molotov | — | pistolet-mitrailleur, fusil de précision, arme lourde |
+| Armes | pistolet, fusil de chasse à deux canons, fusil d'assaut, sulfateuse (arme lourde : on ne court pas avec), grenades, cocktails molotov | — | pistolet-mitrailleur, fusil de précision |
 | Ennemis | goule de base, lente et nombreuse ; brute, plus grosse, plus lente, qui encaisse et va tout droit ; sprinteuse ; échafaudeur, qui grimpe aux murs ; pêcheur au filet, qui ralentit de loin ; un boss à la quinzième vague, le soldat aux braises | — | explosif, cracheur à projectile lent et visible, élite |
-| Commande | armes, munitions, soins, armure, atouts, grenades, cocktails, kits de barricade, de mur, de tourelle, mines, barbelés | — | d'autres atouts |
+| Commande | armes, munitions, soins, armure, atouts, grenades, cocktails, kits de barricade, de mur, de tourelle, mines, barbelés ; à l'atelier du restaurant, ce qui se pose et se lance, moins cher contre des matériaux | — | d'autres atouts |
 | Construction | barricades, murs et tourelles, posés où l'on veut, démontés ou déplacés ; mines et barbelés, posés où l'on veut, sans reprise ; objets que le joueur casse : caisses, palissades, bidons qui explosent, cloisons fines qui ouvrent un raccourci | — | — |
 | Vagues | quinze vagues et une victoire | — | — |
-| Carte | Xiguan, « le marché des passerelles » ; quatre lampes à braise et les autres objets de l'atome ; des haut-parleurs publics qui jouent seuls la même musique ; neuf scènes au quai et sur la place (`HISTOIRE.md`) ; six caisses scellées aux étages ; de petits trous au bas des murs | huit scènes au marché couvert | — |
+| Carte | Xiguan, « le marché des passerelles » ; quatre lampes à braise et les autres objets de l'atome ; des haut-parleurs publics qui jouent seuls la même musique ; neuf scènes au quai et sur la place (`HISTOIRE.md`) ; six caisses scellées aux étages ; de petits trous au bas des murs ; quatre accès scellés à ouvrir | huit scènes au marché couvert | — |
 
 **Règles.**
 
 - **Commande au panier.** Pendant l'intermède, au pied de la grue du quai et nulle part ailleurs, tu écris ce que tu veux sur un papier, comme un ticket de caisse ; l'argent et le panier partent quand tu paies. Il redescend à l'intermède suivant avec tout ce qui a été payé, munitions et soins compris, et complète sans rien faire payer les balles du pistolet, qui se comptent. Une livraison non prise t'attend, même pendant une vague. Un ticket non payé n'est pas envoyé et attend l'intermède suivant.
-- **Intermède.** Il dure tant que le joueur n'a pas frappé le gong, sur la place du marché, à l'opposé de la grue ; aucune vague ne part seule, la première non plus. Commande et livraison restent à la grue : il faut traverser le quartier à chaque vague. Attendre ne rend ni vie, ni argent, ni livraison ; il laisse seulement le temps de ramasser les munitions tombées. La prime tombe à la fin de la vague ; sonner n'en donne pas.
+- **Matériaux et atelier.** Le joueur ramasse du bois, de la ferraille et de la poudre dans tout le quartier ; entre deux vagues, il fabrique à l'atelier du restaurant ce que le panier vend pour construire et lancer, moins cher et tout de suite. Le panier vend toujours tout.
+- **Accès scellés.** Quatre, deux bouches d'égout et deux portes, s'ouvrent entre deux vagues, sans retour. Chacun fait sortir un dixième d'ennemis en plus à chaque vague, multiplie les points et donne aussitôt des matériaux. Rien n'oblige à en ouvrir.
+- **Score.** Il compte les ennemis tués et les vagues finies ; le meilleur de chaque difficulté est gardé sur la machine.
+- **Intermède.** Il dure tant que le joueur n'a pas frappé le gong, sur la place du marché, à l'opposé de la grue ; aucune vague ne part seule, la première non plus. Commande et livraison restent à la grue : il faut traverser le quartier à chaque vague. Attendre ne rend ni vie, ni argent, ni livraison ; il laisse seulement le temps de ramasser les munitions tombées et les matériaux. La prime tombe à la fin de la vague ; sonner n'en donne pas.
 - **Ouverture.** Une seule phrase, puis la descente au câble, à la première partie de chaque visite. Une relance démarre au pied de la grue.
-- **Vagues et fin.** Quinze vagues : des goules seules aux trois premières, puis des sprinteuses, des échafaudeurs, des brutes, des pêcheurs au filet ; les dix premières montent sans doubler, les cinq dernières ont chacune leur visage ; le boss arrive vers la fin de la quinzième, par le quai, avec quelques goules. Quand le dernier ennemi de la quinzième tombe, la partie est gagnée ; un écran le dit, et on rejoue en un clic. En difficulté normale, un joueur qui connaît le jeu gagne une partie sur deux.
-- **Construire.** À tout moment, pendant une vague aussi, avec un kit acheté au panier, posé où l'on veut sur un sol plat, jamais sur un ennemi. L'objet se montre d'abord là où il irait, en blanc transparent, ou en rouge avec sa raison s'il ne peut pas s'y poser. Un kit non posé se garde, sans limite. Rien ne se répare. Une barricade ou un mur se démonte, et le kit est perdu ; une tourelle se déplace gratuitement.
+- **Vagues et fin.** Quinze vagues : des goules seules aux trois premières, puis des sprinteuses, des échafaudeurs, des brutes, des pêcheurs au filet ; les dix premières montent sans doubler, les cinq dernières ont chacune leur visage ; le boss arrive vers la fin de la quinzième, par le quai, avec quelques goules. Quand le dernier ennemi de la quinzième tombe, la partie est gagnée ; un écran le dit, et on rejoue en un clic. Un joueur qui connaît le jeu gagne une partie sur cinq en difficulté normale, une sur vingt en rude ; la clémente reste accessible.
+- **Construire.** À tout moment, pendant une vague aussi, avec un kit acheté au panier ou fabriqué à l'atelier, posé où l'on veut sur un sol plat, jamais sur un ennemi. L'objet se montre d'abord là où il irait, en blanc transparent, ou en rouge avec sa raison s'il ne peut pas s'y poser. Un kit non posé se garde, sans limite. Rien ne se répare. Une barricade ou un mur se démonte, et le kit est perdu ; une tourelle se déplace gratuitement.
 - **Ce qui arrête quoi.** Une barricade laisse passer les balles, pas les corps : ni les ennemis ni toi. Un ennemi ne frappe pas à travers une barricade debout ; toi, tu tires à travers. Un mur arrête les corps, les balles, les souffles et la vue.
 - **Tourelle.** Elle tire seule sur l'ennemi le plus proche que rien ne masque, le boss d'abord, jusqu'à ce que les ennemis la détruisent. Elle ne blesse pas le joueur, et ses balles ne comptent pas double à la tête. En vente seulement dans les dernières vagues ; autant qu'on veut, chacune plus chère que celle d'avant.
 - **Mine.** Les ennemis ne la voient pas. Quand l'un d'eux marche dessus ou juste à côté, elle donne un signal, puis saute et blesse tout ce qui est près d'elle ; le joueur ne la déclenche pas, mais il est blessé s'il reste à côté.
 - **Barbelés.** Ils freinent beaucoup tout ennemi qui les traverse, le boss compris, sans l'arrêter ni le blesser ; après un certain nombre d'ennemis, ils sont écrasés. Le joueur passe sans gêne. Les ennemis ne les contournent pas et ne les frappent pas.
-- **Plusieurs accès.** Les ennemis ne viennent pas en colonne par le plus court : ils se partagent les accès de l'endroit où est le joueur, sans détour déraisonnable. Les échafaudeurs cherchent d'abord un mur à grimper, là où l'on ne monte pas à pied ; la brute et le boss vont tout droit.
+- **Plusieurs accès.** Les ennemis ne viennent pas en colonne par le plus court : ils se partagent les accès de l'endroit où est le joueur, sans détour déraisonnable. Les échafaudeurs cherchent d'abord à arriver dans le dos du joueur, par un mur ou une ouverture, quand un chemin existe ; sinon un mur à grimper, là où l'on ne monte pas à pied ; la brute et le boss vont tout droit.
 - **Détour ou destruction.** Devant une construction, la goule et la sprinteuse comparent le temps du détour au temps de la casser, et prennent le plus court ; elles n'entament presque pas un mur, et ne s'y attaquent que si rien d'autre ne ferme le passage ; elles s'en prennent aussi aux tourelles. La brute ne compare pas : elle va tout droit, comme si rien de cassable n'existait, et détruit ce qu'elle trouve, un mur plus lentement qu'une barricade. Les bâtiments restent debout.
 - **Sprinteuse.** Plus rapide que le joueur qui marche, moins que le joueur qui court : on ne la sème qu'en courant, donc sans tirer. Elle tombe vite.
 - **Sauts d'étage.** Un ennemi à l'étage saute vers le joueur, garde-corps compris, quand c'est plus court que l'escalier. En l'air ou sur un mur, aucun ennemi ne frappe : son signal ne commence qu'une fois au sol.
@@ -66,6 +69,9 @@ Ceux qui sont restés humains vivent sur l'autre rive. Tu en viens, seul, par un
 - **Caisses scellées.** Six, dans trois anciens postes de l'armée, à l'étage. Chacune s'ouvre une fois, touche tenue quelques secondes sans tirer, à tout moment ; un coup reçu fait recommencer. Munitions, grenade, soins ou mine : le contenu change à chaque partie, et ce qui ne rentre pas y reste.
 - **Petits trous.** Au bas de six murs. Le joueur y passe accroupi, l'échafaudeur sans ralentir, la sprinteuse un peu ralentie ; les autres font le tour. On n'y est pas à l'abri, et un kit posé devant le bouche.
 - **Tir.** Une balle touche le corps que l'on voit. La tête compte double, pour une balle comme pour un coup.
+- **Membres perdus.** Un ennemi peut perdre un bras ou une jambe avant de mourir : il frappe alors d'un seul bras, moins fort, ou rampe vers le joueur. Le boss, non.
+- **Morts.** La mort dépend de l'arme : la sulfateuse et l'explosion mettent en morceaux, le fusil de chasse éventre de près, le feu fait s'écrouler sans sang, une balle laisse le corps entier. Le sang fait des mares et des traînées.
+- **Revenants.** Un mort sur vingt se relève une ou deux vagues plus tard, là où il est tombé. Son corps remue et râle avant : on a le temps de le voir ou de l'entendre.
 - **Corps.** Une goule tuée tombe par la physique et son corps reste, avec son volume. À faire : qu'il puisse arrêter les balles et les goules quand il prend trop de place. Les débris et les objets du décor ont eux aussi un volume et une physique.
 - **Confort.** Sensibilité de la souris et volume réglables ; touches lues par position (ZQSD comme WASD) ; pause quand le jeu perd la souris ; image allégée si l'ordinateur ne suit pas.
 
@@ -94,12 +100,13 @@ Ceux qui sont restés humains vivent sur l'autre rive. Tu en viens, seul, par un
 |---|---|---|---|
 | Tu continues à jouer, ou tu relances, sans y être invité | oui | toi | chaque livraison |
 | Dégâts reçus sans signal visuel ou sonore, bidons compris | 0 | journal, toutes parties | E5, E6 |
-| Vague de mort à la première partie, médiane des joueurs extérieurs | entre 4 et 8 | leurs journaux | E5, E7 |
+| Vague de mort à la première partie, médiane des joueurs extérieurs | entre 4 et 8, à rejuger depuis la difficulté du 2026-12-28 | leurs journaux | E5, E7 |
 | Durée d'une partie, médiane des joueurs extérieurs | 10 à 20 min | leurs journaux | E5 |
 | Parties où tout est acheté (armes et atouts) avant la vague 10 | 0 sur 1 000 | simulation | E5 |
 | Part des parties où une même arme payante est achetée | ≤ 70 % pour chaque arme | simulation et journaux des joueurs extérieurs | E5 |
 | Parties qu'un robot campeur, toutes constructions comprises, ou coureur gagne, en difficulté normale | 0 sur 1 000 | simulation | E5 |
-| Parties gagnées en difficulté normale par un joueur qui connaît le jeu | une sur deux : entre 4 et 6 sur 10, comptées à partir de sa sixième partie | journaux, toi et joueurs extérieurs qui rejouent | E5, E7 |
+| Parties gagnées en difficulté normale par un joueur qui connaît le jeu | une sur cinq, comptée à partir de sa sixième partie | journaux, toi et joueurs extérieurs qui rejouent | E5, E7 |
+| Parties gagnées en difficulté rude par un joueur qui connaît le jeu | une sur vingt | journaux | E5, E7 |
 | Parties gagnées en difficulté clémente, les trois robots réunis | au moins une sur cinq | simulation | E5 |
 | Part de l'argent dépensé en constructions, médiane | entre 10 % et 50 % | journaux | E5 |
 | Temps entre les deux derniers ennemis tués d'une vague, médiane | < 10 s | journal, toutes parties | E5 |

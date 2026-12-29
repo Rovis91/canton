@@ -11,7 +11,7 @@ import { XIGUAN } from './xiguan.ts'
 // Les prix, les gains, la vie et les dégâts sont ceux de l'arène ; les vagues sont celles du quartier, refaites d'après la partie du
 // porteur du 2026-12-27 (il tombait avant la dixième ; « la quantité d'ennemis double à toutes les vagues ») :
 // - des goules seules aux vagues 1 à 3, des sprinteuses dès la 4, des échafaudeurs dès la 6, des brutes dès la 7, des pêcheurs au filet dès la 8 ;
-// - trois goules de plus par vague environ jusqu'à la dixième ; jamais moitié plus de points de vie d'une vague à la suivante ;
+// - cinq ennemis de plus au plus d'une vague à la suivante jusqu'à la dixième ; jamais moitié plus de points de vie d'une vague à la suivante ;
 // - un seul côté aux vagues 1 à 3, davantage ensuite, toutes les entrées à partir de la 8. Dans un quartier de 120 m, une vague partie
 //   des deux bouts à la fois laisse son dernier ennemi à trente secondes de marche du joueur ;
 // - quinze vagues, le boss vers la fin de la dernière, par le quai, et la partie est gagnée (spec #68, S19 et S29 ; #89).
@@ -28,12 +28,12 @@ const VAGUES: Record<NomDifficulte, Troupe[]> = {
     [50, 0, 0.6], [21, 7, 1.1], [62, 0, 0.65], [38, 6, 0.5], [44, 8, 1],
   ],
   B: [
-    [8, 0, 1.8], [11, 0, 1.6], [14, 0, 1.4], [17, 0, 1.3], [20, 0, 1.2], [23, 0, 1.1], [23, 2, 1.1], [26, 3, 1], [29, 3, 0.9], [32, 4, 0.8],
-    [66, 1, 0.45], [28, 10, 0.9], [84, 0, 0.5], [52, 8, 0.4], [60, 12, 0.7],
+    [8, 0, 1.8], [11, 0, 1.5], [15, 0, 1.3], [19, 0, 1.1], [24, 0, 1], [28, 0, 0.9], [28, 3, 0.9], [31, 5, 0.8], [34, 6, 0.7], [37, 7, 0.6],
+    [84, 1, 0.35], [38, 15, 0.7], [104, 0, 0.4], [64, 12, 0.3], [76, 18, 0.55],
   ],
   C: [
-    [10, 0, 1.5], [14, 0, 1.4], [18, 0, 1.3], [21, 0, 1.2], [25, 0, 1.1], [29, 0, 1], [29, 2, 0.95], [33, 3, 0.9], [37, 4, 0.8], [41, 5, 0.7],
-    [84, 1, 0.35], [36, 13, 0.7], [108, 0, 0.4], [66, 10, 0.3], [76, 15, 0.6],
+    [10, 0, 1.5], [14, 0, 1.4], [19, 0, 1.4], [24, 0, 1], [29, 0, 0.85], [34, 0, 0.75], [34, 5, 0.75], [37, 7, 0.65], [41, 8, 0.55], [44, 10, 0.45],
+    [100, 1, 0.3], [46, 22, 0.55], [130, 0, 0.3], [84, 18, 0.2], [100, 26, 0.45],
   ],
 }
 /** La part des goules que les sprinteuses remplacent : aucune avant la vague 4, quelques-unes ensuite, le plus grand nombre à la 11, leur nuée. */

@@ -6,15 +6,15 @@ Mis à jour le 2026-12-28. **Ce fichier ne dit que le présent** : une ligne qui
 
 La **V1** est jouable sur `main` : le quartier habillé, quatre armes, dont une sulfateuse, les grenades, les cocktails molotov, goules, brutes, sprinteuses, échafaudeurs, pêcheurs au filet et un boss au grappin, barricades, murs, tourelles, mines et barbelés posés à tout moment, des ennemis qui se partagent les accès au joueur, le gong sur la place, quinze vagues et une victoire, la mort vue par les yeux du joueur, les bruits et la musique des haut-parleurs, l'interface gravée. Lancement : `Lancer Canton.cmd`, dans le dossier principal (`MODE_D_EMPLOI.md`).
 
-Le porteur a rejoué le 2026-12-28 au soir et validé une liste de douze points, écrite dans #102 à #105 avec ses choix ; quatre sessions neuves la font. Sont sur `main` : les barbelés deux fois plus solides, les grimpeurs qui cherchent le dos du joueur, la sulfateuse, les places (sans règle ni dessin) des matériaux, de l'atelier et des accès scellés. Personne n'a encore joué cette version, ni une vague 15 entière. Rien n'est publié : la mise en ligne attend son mot.
+Le porteur a rejoué le 2026-12-28 au soir et validé une liste de douze points, écrite dans #102 à #105 avec ses choix. Tout est sur `main` sauf le décor de #105 : barbelés doublés, grimpeurs dans le dos, membres perdus, gore, revenants, matériaux, atelier, accès scellés, score, sulfateuse, normal et rude bien plus durs. Tant que ce décor n'y est pas, l'atelier, les tas et les accès scellés s'affichent en formes provisoires. Personne n'a encore joué cette version, ni une vague 15 entière. Rien n'est publié : la mise en ligne attend son mot.
 
 | En cours | Issue | Qui | Reste à faire |
 |---|---|---|---|
-| Membres perdus vivants, gore, revenants | #102 | `canton-ennemis` | trois lots, l'un après l'autre |
-| Ramasser, fabriquer, accès scellés, score, puis difficulté | #103 | `canton-partie` | la difficulté en dernier, tout le reste sur `main` |
+| Grimpeurs, membres perdus, gore, revenants | #102 | le porteur | quatre lots livrés, à juger en jeu : l'aspect, la fluidité, le râle du revenant |
+| Matériaux, atelier, accès scellés, score, difficulté | #103 | le porteur | à juger en jeu ; les parts de victoires visées ne sont pas mesurées ; revenants et grimpeurs durcissent un peu le clément aussi |
 | Sulfateuse | #104 | le porteur | son prix, sa force et son bruit, dans une partie qui dépasse la vague 8 |
-| Fenêtres sur le vide, place des condamnés, avant-poste, atelier | #105 | `canton-decor` | n'entre sur `main` qu'avec les règles de #103, puis le calcul de lumière |
-| Murs fermés | #101 | `canton-decor` | sur `main`, sauf deux bandes de 12 cm encore ouvertes dans le marché (haut de l'escalier, bout de la planche) : leurs scripts sont sur `main`, elles se fermeront au calcul final. Lumière, sondes et liste visible : un seul calcul, à la fin, après les prochains retours du porteur (son choix du 28) ; la marche à suivre et son piège sont dans l'issue |
+| Fenêtres sur le vide, place des condamnés, avant-poste, atelier | #105 | le porteur | prêt avec sa lumière, commit `e11f6f2`, pas réuni : sa relecture a dit FAIL pour du jour blanc au-dessus de grandes baies du rez-de-chaussée (#101). À lui de dire : le réunir ainsi, ou corriger d'abord et refaire lumière et liste du visible |
+| Murs fermés | #101 | `canton-decor` | les deux bandes de 12 cm du marché sont fermées dans le lot de #105 ; reste le jour au-dessus des grandes baies. Marche à suivre du calcul et son piège : dans l'issue |
 | Tourelle refaite | #86 | session mère | son signe à l'écran, s'il ne ressemble plus au modèle |
 | Échafaudeur | #87 | le porteur | le voir et l'écouter en jouant |
 | Pêcheur au filet | #88 | le porteur | le voir et l'écouter en jouant |
@@ -22,11 +22,10 @@ Le porteur a rejoué le 2026-12-28 au soir et validé une liste de douze points,
 | Cocktail molotov | #98 | le porteur | le voir et l'écouter en jouant |
 | Grappin du boss | #99 | le porteur | le voir et l'écouter en jouant |
 | Chemins des ennemis | #96 | le porteur | dire si ceux qui font le tour arrivent assez vite quand il court en rond sur la place |
-| Petits trous | #91 | `canton-e4-carte` pour les règles ; `canton-objets-3d` pour leur décor | règles, décor et lumière faits ; la sprinteuse y passe à quatre pattes |
-| Difficulté des vagues refaites | #78 | — | la partie du porteur juge ; aucune série de robots sans sa demande |
+| Petits trous | #91 | le porteur | les essayer en jouant ; la sprinteuse y passe à quatre pattes |
 | Volume de la musique | #82 | le porteur | l'écouter en jouant : porte-t-elle assez, et entend-il encore venir les goules (elle couvre désormais leurs pas et leur râle bien au-delà du pied des haut-parleurs) |
 | Musique des haut-parleurs en ligne | #82 | le porteur | la source et la licence de l'album ; d'ici là, il joue sur la machine du porteur (`radio/`, ignoré par git) et la version en ligne souffle |
-| Tickets livrés à fermer | #59, #62, #63, #66, #67, #69 à #77, #81, #83, #84, #92 à #100 | session mère | relire ce qui reste ouvert dans l'issue, fermer |
+| Tickets livrés à fermer | #59, #62, #63, #66, #67, #69 à #78 (la cible de #78 est remplacée par #103), #81, #83, #84, #92 à #100 | session mère | relire ce qui reste ouvert dans l'issue, fermer |
 
 ## Qui écrit où
 
@@ -63,6 +62,7 @@ En jeu :
 - Au sprint, tourner en rond permet de tenir longtemps aux premières vagues : signal d'arrêt « promenade infinie », pas rejugé depuis la sprinteuse.
 - Joueur vers (55 ; 86) : des ennemis à son contact ne le frappent pas, et repartent d'une entrée.
 - Des barbelés posés contre un petit trou : la sprinteuse le traverse entier à l'allure freinée, ou s'y glisse sans être freinée.
+- Un revenant tué dans le dos glisse parfois, jusqu'à 2,5 m, pendant qu'il se relève.
 - Un joueur entouré ne sort qu'en tuant ou en sautant.
 - Une explosion s'arrête aux barreaux des rambardes, une balle passe.
 - Une explosion ne regarde que le milieu du corps : derrière un tas de 1,2 m, le joueur est épargné. À lui faire juger.
@@ -81,9 +81,11 @@ En jeu :
 
 Dans le code et les essais :
 
-- La dureté des vagues refaites n'est mesurée dans aucune difficulté. Mesures d'avant : la note « equilibrage-v1 » de `docs/recherche/`, au commit `a3efd99`.
+- La dureté n'est mesurée dans aucune difficulté depuis les réglages du 2026-12-28. Mesures d'avant : la note « equilibrage-v1 » de `docs/recherche/`, au commit `a3efd99`.
 - Un robot à court de balles ne frappe pas au corps à corps : à corriger avant toute série.
 - `outils/goules-jeu.test.ts`, « la sprinteuse court entre… » : tombe par hasard environ une fois sur 60 ; relancer la réunion.
+- Aucun essai ne tient la vie rendue à un revenant ; la règle est juste à la lecture.
+- `outils/simulation.test.ts` a échoué une fois dans la copie d'un relecteur, jamais reproduit ; cause inconnue.
 - `src/interface/interface.ts` n'a pas d'essai automatique ; le contrôle rejouable est `npm run essai`.
 - Un module débranché en pleine partie laisse ses objets dans la scène.
 - Le champ `targetReplan` de Detour s'écrit hors de sa documentation (`src/partie/navigation.ts`) : à relire à chaque mise à jour de `recast-navigation`. Le contournement du contrôleur de Rapier (`physique.ts`) aussi, à celle de Rapier.

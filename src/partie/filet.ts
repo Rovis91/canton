@@ -18,7 +18,7 @@ export const FILET = {
   /** Son rayon quand il quitte la main, et grand ouvert, au bout de tant de mètres. */
   rayon: [0.4, 1.4],
   ouverture: 4,
-  /** Le joueur pris : combien de temps, et l'allure qu'il ne dépasse plus (m/s) : la moitié de celle d'une goule, qui le rattrape. */
+  /** Le joueur pris : combien de temps, et l'allure qu'il ne dépasse plus (m/s) : moins de la moitié de celle d'une goule, qui le rattrape. */
   prise: 2.5,
   allure: 1.8,
   /** Jamais plus de pêcheurs en jeu à la fois. */

@@ -3,7 +3,7 @@
 // Les goules prennent les mêmes images par `chargerCommun(moteur)` ; `qualite.reduite` allège l'image (quartier.ts).
 import { Group } from 'three'
 import type { Brancher } from '../jeu/modules.ts'
-import { arrache } from '../goules/membres.ts'
+import { facon } from '../goules/membres.ts'
 import { creerEffets } from './effets.ts'
 import { creerArmeEnMain } from './enMain.ts'
 import { creerMobiles } from './mobiles.ts'
@@ -39,6 +39,7 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
       main.voler(i.etat.cocktails, 'cocktail')
       mobiles.image(i.etat, i.ecoule)
       effets.image(i.ecoule)
+      effets.suivre(i.etat.ennemis)
       effets.bruler(i.etat.feux, [...i.etat.emplacements.filter((e) => e.solidite > 0).map((e) => e.volume), ...i.etat.bidons.filter((b) => b.etat !== 'explose').map((b) => decor.bidons![b.nom]!)], i.ecoule)
       quartier.image(camera.position, i.ecoule)
     },
@@ -53,7 +54,7 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
       else if (e.type === 'tirTourelle') mobiles.tirer(e.emplacement)
       else if (e.type === 'impact') effets.impact(e.point, camera.position)
       else if (e.type === 'touche') effets.saigner(e)
-      else if (e.type === 'mort' && arrache(e, etat).length) effets.eclabousser(e.point)
+      else if (e.type === 'mort') effets.mourir(e, facon(e, etat))
       else if (e.type === 'explosion') {
         mobiles.exploser(e.point, camera.position)
         effets.explosion(e.point, e.rayon)

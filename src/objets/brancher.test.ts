@@ -4,10 +4,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { beforeAll, expect, test, vi } from 'vitest'
 import type { ImageDuJeu, Module, Socle } from '../jeu/modules.ts'
 import type { Volume } from '../partie/decor.ts'
-import { creerPartie, type Etat } from '../partie/partie.ts'
+import { creerPartie, type Etat, type Evenement } from '../partie/partie.ts'
 import { XIGUAN } from '../partie/xiguan.ts'
 import { NOMBRE } from './effets.ts'
-import { NOMBRE_BRULURES, NOMBRE_TRACES } from './traces.ts'
+import { NOMBRE_BRULURES, NOMBRE_MARES, NOMBRE_TRACES } from './traces.ts'
 import { reglages } from '../style/matiere.ts'
 import { qualite } from './quartier.ts'
 
@@ -329,6 +329,83 @@ test('un ennemi touché saigne : une tache par ennemi et par tir, non par plomb,
   expect(taches()).toBe(1)
 }, 60_000)
 
+test('chaque mort répand son sang : plus à la sulfateuse et à la grenade qu’au pistolet, rien au feu, qui fume ; une mare sous le corps, même tué en l’air', async () => {
+  const { scene, monter } = await monde()
+  const module = await monter()
+  const { x, z } = XIGUAN.depart
+  const points = scene.getObjectsByProperty('isPoints', true)[0] as THREE.Points
+  const trace = (scene.getObjectByName('traces') as THREE.InstancedMesh).geometry.getAttribute('trace')
+  const avec = (nom: string) => ({ ...depart, arme: { ...depart.arme, enMain: 0, portees: [{ ...depart.arme.portees[0]!, nom }] } }) as Etat
+  /** Les points rouges et les mares nés de cette mort. */
+  const mort = (nom: string, cause: string) => {
+    module.nouvellePartie!()
+    module.evenement!({ type: 'mort', ennemi: 1, sorte: 'goule', cause, zone: cause === 'explosion' || cause === 'feu' ? null : 'buste', point: [x, 0, z], direction: [0, 0, 1] } as Evenement, avec(nom))
+    const [cours, teinte, lueur] = ['cours', 'teinte', 'lueur'].map((a) => points.geometry.getAttribute(a))
+    const nes = Array.from({ length: NOMBRE }, (_, i) => i).filter((i) => cours!.getY(i) > 0)
+    const rouges = nes.filter((i) => teinte!.getX(i) > 5 * teinte!.getY(i))
+    const taches = Array.from({ length: trace.count }, (_, i) => i).filter((i) => trace.getW(i) > 0 && trace.getY(i) > 0).length
+    return { rouges: rouges.length, lambeaux: rouges.filter((i) => lueur!.getY(i) === 3).length, bouffees: nes.filter((i) => lueur!.getY(i) === 0 && teinte!.getX(i) < 0.1).length, taches, mares: Array.from({ length: trace.count }, (_, i) => i).filter((i) => trace.getW(i) > 0 && trace.getY(i) < 0).map((i) => trace.getW(i)) }
+  }
+  const [pistolet, coup, sulfateuse, grenade, feu] = [mort('pistolet', 'balle'), mort('pistolet', 'coup'), mort('sulfateuse', 'balle'), mort('pistolet', 'explosion'), mort('pistolet', 'feu')]
+  expect(pistolet.mares).toHaveLength(1)
+  expect(sulfateuse.mares).toHaveLength(1)
+  expect(sulfateuse.mares[0]).toBeGreaterThan(pistolet.mares[0]!)
+  expect(coup.rouges).toBeGreaterThan(pistolet.rouges)
+  expect(sulfateuse.rouges).toBeGreaterThan(2 * pistolet.rouges)
+  expect(grenade.rouges).toBeGreaterThan(2 * pistolet.rouges)
+  expect(feu).toMatchObject({ rouges: 0, mares: [], taches: 0 })
+  expect(feu.bouffees).toBeGreaterThan(3)
+  expect([pistolet.lambeaux, pistolet.taches]).toEqual([0, 0])
+  expect(coup.taches).toBe(1)
+  for (const dure of [sulfateuse, grenade, mort('chasse', 'balle')]) expect([dure.lambeaux > 5, dure.taches > 1]).toEqual([true, true])
+  // Abattu en haut d'un mur : sa mare est au sol, sous lui.
+  module.nouvellePartie!()
+  const meurt = (ennemi: number, pieds: number, zone = 'buste') => ({ type: 'mort', ennemi, sorte: 'goule', cause: 'balle', zone, point: [x, pieds, z], direction: [0, 0, 1] }) as Evenement
+  const mares = () => Array.from({ length: trace.count }, (_, i) => i).filter((i) => trace.getW(i) > 0 && trace.getY(i) < 0).length
+  module.evenement!(meurt(1, 4.4), avec('pistolet'))
+  expect(mares()).toBe(1)
+  // Vingt morts à la fois, leurs taches et celles d'une rafale : aucune mare n'en efface une autre.
+  for (let i = 2; i <= 30; i++) module.evenement!(meurt(i, 0), avec('sulfateuse'))
+  expect(mares()).toBe(30)
+  expect(NOMBRE_MARES).toBeGreaterThanOrEqual(30)
+  // Il saigne d'où il vient d'être touché.
+  module.nouvellePartie!()
+  const position = points.geometry.getAttribute('position')
+  const avant = Array.from({ length: NOMBRE }, (_, i) => position.getX(i))
+  module.evenement!({ type: 'touche', ennemi: 1, sorte: 'goule', zone: 'buste', point: [x, 0.2, z], direction: [0, 0, 1], degats: 15, cause: 'balle' }, avec('pistolet'))
+  module.evenement!(meurt(1, 0), avec('pistolet'))
+  const nes = avant.map((_, i) => i).filter((i) => position.getX(i) !== avant[i])
+  expect(nes.length).toBeGreaterThan(10)
+  expect(Math.max(...nes.map((i) => position.getY(i)))).toBeLessThan(0.7)
+}, 60_000)
+
+test('un membre perdu saigne une fois ; à terre, il laisse une traînée tant qu’il avance', async () => {
+  const { scene, monter } = await monde()
+  const module = await monter()
+  const { x, z } = XIGUAN.depart
+  const trace = (scene.getObjectByName('traces') as THREE.InstancedMesh).geometry.getAttribute('trace')
+  const taches = () => Array.from({ length: trace.count }, (_, i) => trace.getW(i)).filter((r) => r > 0).length
+  const lui = { id: 1, type: 'goule', x, z, pieds: 0 }
+  const avec = (e: object) => ({ ...depart, ennemis: [e] }) as Etat
+  montrer(module, avec(lui), 5)
+  expect(taches()).toBe(0)
+  const cours = (scene.getObjectsByProperty('isPoints', true)[0] as THREE.Points).geometry.getAttribute('cours')
+  const voles = () => Array.from({ length: NOMBRE }, (_, i) => i).filter((i) => cours.getY(i) > 0).length
+  const avantDeLePerdre = voles()
+  montrer(module, avec({ ...lui, perdus: ['jambe_g'] }), 30)
+  expect(voles(), 'une gerbe, une seule').toBe(avantDeLePerdre + 19)
+  expect(taches()).toBe(1)
+  for (let k = 1; k <= 60; k++) montrer(module, avec({ ...lui, z: z - 0.05 * k, perdus: ['jambe_g'] }), 1)
+  expect(taches()).toBeGreaterThanOrEqual(4)
+  expect(taches()).toBeLessThanOrEqual(6)
+  const avant = taches()
+  montrer(module, avec({ ...lui, id: 2, perdus: ['bras_g'] }), 1)
+  for (let k = 1; k <= 60; k++) montrer(module, avec({ ...lui, id: 2, z: z - 0.05 * k, perdus: ['bras_g'] }), 1)
+  expect(taches()).toBe(avant + 1) // debout, pas de traînée
+  montrer(module, avec({ ...lui, id: 3, revenu: 2, perdus: ['bras_g'] }), 30)
+  expect(taches(), 'un revenant ne saigne pas de ce qu’il avait déjà perdu').toBe(avant + 1)
+}, 60_000)
+
 test('le cocktail : la bouteille en main mèche allumée, une par cocktail en vol, puis plus rien ; la grenade reste la grenade', async () => {
   const camera = new THREE.PerspectiveCamera(75, 1, 0.05, 420)
   const { creerArmeEnMain } = await import('./enMain.ts')
@@ -417,9 +494,9 @@ test('une explosion marque le sol sans effacer le sang, neuf n’y laissent que 
   module.evenement!({ type: 'touche', ennemi: 1, sorte: 'goule', zone: 'buste', point: [x, 1.2, z], direction: [0, 0, 1], degats: 15, cause: 'balle' }, depart)
   const exploser = (y: number) => module.evenement!({ type: 'explosion', bidon: null, point: [x, y, z], rayon: 9, degats: 0 }, depart)
   exploser(6)
-  expect(marques()).toEqual([NOMBRE_BRULURES])
+  expect(marques()).toEqual([NOMBRE_BRULURES + NOMBRE_MARES])
   for (let i = 0; i < 9; i++) exploser(0.3)
-  expect(marques()).toEqual(Array.from({ length: NOMBRE_BRULURES + 1 }, (_, i) => i))
+  expect(marques()).toEqual([...Array.from({ length: NOMBRE_BRULURES }, (_, i) => i), NOMBRE_BRULURES + NOMBRE_MARES])
 }, 60_000)
 
 test('le reflet du sol se fond dans le suivant sans qu’on dessine dans une image lue ; loin d’un coup, il change net ; l’image allégée n’a ni reflet refait ni gravure', async () => {

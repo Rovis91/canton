@@ -14,12 +14,14 @@ import { ARMES, BALLES_BOITE, PART_BOITE, creerArme, estLourde, type EtatArme, t
 import { DEPLACEMENT, acceleration, versVitesse, vitesseDeSaut } from './deplacement.ts'
 import { DIFFICULTES, ballesPourLaVague, type Difficulte } from './difficulte.ts'
 import type { Cause, Journal } from './journal.ts'
-import { DERNIERS, TYPES, barrer, creerEnnemis, type Barricade, type Depart, type EtatEnnemi, type TypeEnnemi } from './ennemis.ts'
+import type { Membre } from './membres.ts'
+import { DERNIERS, TYPES, barrer, creerEnnemis, hauteurDe, type Barricade, type Depart, type EtatEnnemi, type TypeEnnemi } from './ennemis.ts'
 import { GRAPPIN, creerGrappin, type EtatGrappin } from './grappin.ts'
 import { FILET, creerFilets, type EtatFilet } from './filet.ts'
 import { creerNavigation } from './navigation.ts'
 import { PAS, creerHasard, enPas } from './pas.ts'
 import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, creerPhysique, type Triplet } from './physique.ts'
+import { creerRevenants, type Gisant } from './revenants.ts'
 import { PAS_INTERMEDE, creerVagues } from './vagues.ts'
 import { creerTourelles } from './tourelle.ts'
 import { FACTEUR_TOURELLE, MESURES, type Tetes, type Zone } from './zones.ts'
@@ -139,7 +141,7 @@ export type Evenement =
   | { /** Le joueur a démonté cette pièce : elle n'est déjà plus dans `Etat.emplacements`. */ type: 'demontage'; emplacement: string; sorte: SorteDePiece; volume: Volume }
   | { /** Cet ennemi (son `id`) frappe la barricade de cet emplacement : ces points sont retirés à sa solidité. */ type: 'frappe'; emplacement: string; ennemi: number; degats: number }
   | { /** La barricade ou le cassable de cet emplacement est détruit. */ type: 'chute'; emplacement: string }
-  | { /** Cet ennemi (son `id`) meurt, les pieds en ce point, en l'air s'il sautait ou grimpait : pour son animation et son râle. */ type: 'mort'; ennemi: number; sorte: TypeEnnemi; point: Triplet; cause: Exclude<Cause, 'ennemi'>; /** Où il a été touché ; null pour une explosion. */ zone: Zone | null; /** D'où vient ce qui le tue : vecteur unitaire, dans le sens du coup. */ direction: Triplet }
+  | { /** Cet ennemi (son `id`) meurt, les pieds en ce point, en l'air s'il sautait ou grimpait : pour son animation et son râle. */ type: 'mort'; ennemi: number; sorte: TypeEnnemi; point: Triplet; cause: Exclude<Cause, 'ennemi'>; /** Où il a été touché ; null pour une explosion. */ zone: Zone | null; /** D'où vient ce qui le tue : vecteur unitaire, dans le sens du coup. */ direction: Triplet; /** Il se relèvera une ou deux vagues plus tard (`Etat.gisants`) : il tombe sans rien perdre de plus. */ revient?: true }
   | { /** Une balle, un plomb, un coup ou une balle de tourelle atteint cet ennemi (son `id`), mortel ou non : ces points lui sont retirés. Précède son événement `mort`. */ type: 'touche'; ennemi: number; sorte: TypeEnnemi; zone: Zone; point: Triplet; direction: Triplet; degats: number; cause: 'balle' | 'coup' | 'tourelle' }
   | { /** Une plaque de plomb du boss prend ce coup à sa place, et saute s'il était de trop. En tient lieu de `touche`. */ type: 'plomb'; ennemi: number; plaque: Plaque; tombe: boolean; point: Triplet; direction: Triplet }
   | { /** Un pêcheur lance ce filet (son `id`) ; il prend le joueur, qui va moins vite tant que dure `Etat.entrave` ; ou il retombe là sans l'avoir pris. */ type: 'filet'; etape: 'lance' | 'prise' | 'retombe'; filet: number; point: Triplet }
@@ -192,6 +194,8 @@ export interface Etat {
   atouts: Atout[]
   /** Part du prix retirée à la pose et à la réparation d'une barricade : 0 sans « Bricoleur ». */
   rabais: number
+  /** Les morts qui se relèveront, et depuis combien de pas chacun remue. */
+  gisants: Gisant[]
   /** Les boîtes de munitions au sol, chacune là où son ennemi est mort. */
   boites: { x: number; z: number; /** Hauteur du sol sous la boîte. */ pieds: number }[]
   /**
@@ -324,6 +328,8 @@ export interface Options {
   graine?: number
   /** Remplace le générateur à graine, pour les tests. */
   hasard?: () => number
+  /** La chance qu'un mort revienne, pour les essais : sans elle, celle de revenants.ts. */
+  revenants?: number
   /** Recopiés tels quels dans le journal, sans que la partie s'en serve : son rang dans ce navigateur, sa date, le numéro de version du jeu. */
   rang?: number
   date?: string
@@ -338,7 +344,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   const physique = await creerPhysique(decor.paves, options.depart ?? decor.depart, [...emplacements, ...bidons].map(([, volume]) => volume))
   const grenades = await creerGrenades(decor)
   const navigation = await creerNavigation(decor)
-  const difficulte = options.difficulte ?? DIFFICULTES.B
+  const difficulte: Difficulte = options.difficulte ?? DIFFICULTES.B
   const entrees = decor.entrees ?? []
   // Sans décor donné, la partie se joue au stand de tir, sans vagues : les tables de vagues sont écrites pour un décor.
   const poses = options.ennemis ?? (options.decor ? undefined : [])
@@ -365,6 +371,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   const sortDesMateriaux = creerHasard((options.graine ?? 1) ^ 0x7a5de)
   /** Les coups reçus, explosions comprises, quand le joueur a forcé une caisse pour la dernière fois. */
   let coupsVus = 0
+  // Leur propre tirage aussi : ils ne changent rien à la dispersion des tirs ni aux munitions lâchées.
+  const revenants = creerRevenants(creerHasard((options.graine ?? 1) ^ 0x2e7e4), difficulte.derniere ?? Infinity, options.revenants)
   if (options.seconde) arme.porter(options.seconde)
   let vx = 0
   let vy = 0
@@ -414,6 +422,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     arme: arme.etat,
     atouts: [],
     rabais: 0,
+    gisants: [],
     boites: [],
     liste: null,
     panier: { ticket: [], enRoute: [], arrivee: [], balles: false },
@@ -552,24 +561,32 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   }
   etat.liste = lister()
 
-  const vagues = creerVagues(etat, difficulte, toutesLesEntrees, ennemis, !!decor.gong, ouverts)
+  const vagues = creerVagues(etat, difficulte, toutesLesEntrees, ennemis, !!decor.gong, ouverts, revenants.enAttente)
   const construction = creerConstruction(etat, emplacements, difficulte, physique, navigation, (prix) => depenser(prix, true), decor.cassables)
   for (const nom of options.barricades ?? []) construction.dresser(nom)
   etat.invite = construction.inviter()
   for (const rang of bidons.keys()) physique.barricade(PREMIER_BIDON + rang, true)
 
   /** Un ennemi tué : son gain, ses points, et peut-être une boîte de munitions là où il est mort. */
-  function tuer({ id, type, corps }: { id: number; type: TypeEnnemi; corps: { x: number; z: number; pieds: number } }, cause: Exclude<Cause, 'ennemi'>, zone: Zone | null, direction: Triplet) {
+  function tuer({ id, type, corps, perdus, revenu }: { id: number; type: TypeEnnemi; corps: { x: number; z: number; pieds: number }; perdus: readonly Membre[]; revenu?: number }, cause: Exclude<Cause, 'ennemi'>, zone: Zone | null, direction: Triplet) {
     etat.compteurs.tues++
-    etat.evenements.push({ type: 'mort', ennemi: id, sorte: type, point: [corps.x, corps.pieds, corps.z], cause, zone, direction })
+    // Tué en l'air ou sur un mur, il tombe au sol dessous.
+    const vide = (physique.lancerRayon([corps.x, corps.pieds + 0.5, corps.z], [0, -1, 0], 50) ?? 0.5) - 0.5
+    const auSol = corps.pieds - (vide > 0.05 ? vide : 0)
+    // Touché à la tête dans le même pas, même si le plomb qui le tue est ailleurs : elle est partie.
+    const sansTete = etat.evenements.some((e) => e.type === 'touche' && e.ennemi === id && e.zone === 'tete')
+    // Soufflé, il est en morceaux, loin d'ici.
+    const enMorceaux = sansTete || cause === 'explosion'
+    const revient = etat.moment === 'vague' && revenants.tomber({ ennemi: id, type, x: corps.x, z: corps.z, pieds: auSol, perdus }, etat.vague, enMorceaux || revenu !== undefined)
+    if (revient) etat.gisants = revenants.etat()
+    etat.evenements.push({ type: 'mort', ennemi: id, sorte: type, point: [corps.x, corps.pieds, corps.z], cause, zone, direction, ...(revient && { revient }) })
     morts = [...morts.slice(-1), etat.pas]
     if (cause === 'tourelle') vagueDuJournal.tuesParTourelle++
     gagner(difficulte.ennemis[type].gain)
     marquer(POINTS[type])
-    // Munitions lâchées : par tirage à graine, et seulement si le joueur a une réserve à remplir. La boîte reste où l'ennemi est mort ; tué en l'air ou sur un mur, elle tombe au sol dessous.
+    // Munitions lâchées : par tirage à graine, et seulement si le joueur a une réserve à remplir. La boîte reste où l'ennemi est mort.
     if (arme.etat.portees.some((portee) => portee.reserve < Infinity) && hasard() < difficulte.chanceMunitions) {
-      const vide = (physique.lancerRayon([corps.x, corps.pieds + 0.5, corps.z], [0, -1, 0], 50) ?? 0.5) - 0.5
-      etat.boites.push({ x: corps.x, z: corps.z, pieds: corps.pieds - (vide > 0.05 ? vide : 0) })
+      etat.boites.push({ x: corps.x, z: corps.z, pieds: auSol })
     }
   }
   /** Une balle, du joueur ou d'une tourelle, a atteint cet ennemi. */
@@ -632,14 +649,14 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
    * toute barricade les points que `retire` donne pour leur place (le joueur n'en prend que cette `part`), et allume les bidons qu'elle atteint. Rend ceux du joueur.
    */
   function souffler(centre: Triplet, signal: number, retire: (cible: Triplet) => number, part = 1, cause: 'explosion' | 'feu' = 'explosion') {
-    const { morts: souffles, plombs } = ennemis.souffler(retire, centre)
+    const { morts: souffles, plombs } = ennemis.souffler(retire, centre, cause === 'explosion')
     for (const { id, corps, plaque, tombe } of plombs) {
       const vers: Triplet = [corps.x - centre[0], 0, corps.z - centre[2]]
       const l = Math.hypot(...vers) || 1
       etat.evenements.push({ type: 'plomb', ennemi: id, plaque, tombe, point: [corps.x, corps.pieds + MESURES.boss.bassin, corps.z], direction: [vers[0] / l, 0, vers[2] / l] })
     }
     for (const mort of souffles) {
-      const vers: Triplet = [mort.corps.x - centre[0], mort.corps.pieds + TYPES[mort.type].hauteur / 2 - centre[1], mort.corps.z - centre[2]]
+      const vers: Triplet = [mort.corps.x - centre[0], mort.corps.pieds + hauteurDe(mort) / 2 - centre[1], mort.corps.z - centre[2]]
       const l = Math.hypot(...vers) || 1
       tuer(mort, cause, null, [vers[0] / l, vers[1] / l, vers[2] / l])
     }
@@ -691,7 +708,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
 
   /** Un ennemi se tient dans ce volume : rien ne s'y pose. */
   const surUnEnnemi = (volume: Volume) =>
-    etat.ennemis.some((e) => distanceAuVolume(e, volume) < TYPES[e.type].rayon && e.pieds < volume.centre[1] + volume.taille[1] / 2 && e.pieds + TYPES[e.type].hauteur > volume.centre[1] - volume.taille[1] / 2)
+    etat.ennemis.some((e) => distanceAuVolume(e, volume) < TYPES[e.type].rayon && e.pieds < volume.centre[1] + volume.taille[1] / 2 && e.pieds + hauteurDe(e) > volume.centre[1] - volume.taille[1] / 2)
 
   /** Rien ne se pose sur une mine : une pièce dressée dessus étoufferait son explosion. */
   const surUneMine = (volume: Volume) => etat.mines.some((m) => distanceAuVolume(m, volume) < 0.3 && Math.abs(m.pieds - (volume.centre[1] - volume.taille[1] / 2)) < MEME_NIVEAU)
@@ -886,7 +903,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         if (ennemi) {
           const { corps } = ennemi
           const sens: Triplet = [-Math.sin(lacet), 0, -Math.cos(lacet)]
-          const point: Triplet = [corps.x, corps.pieds + TYPES[ennemi.type].hauteur * 0.7, corps.z]
+          const point: Triplet = [corps.x, corps.pieds + hauteurDe(ennemi) * 0.7, corps.z]
           if (ennemi.plomb) etat.evenements.push({ type: 'plomb', ennemi: ennemi.id, ...ennemi.plomb, point, direction: sens })
           else etat.evenements.push({ type: 'touche', ennemi: ennemi.id, sorte: ennemi.type, zone: ennemi.zone, point, direction: sens, degats: ennemi.degats, cause: 'coup' })
           if (ennemi.mort) tuer(ennemi, 'coup', ennemi.zone, sens)
@@ -1029,6 +1046,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
 
       const regard = { ...etat.joueur, lacet, pris: etat.entrave > 0 || tire !== null, grappin: etat.grappin !== null }
       vagues.apparaitre(regard)
+      if (etat.moment === 'vague' && !etat.victoire) revenants.avancer(etat.vague, vagues.vide(), (g) => ennemis.relever(g, difficulte.ennemis[g.type].vie, etat.joueur))
+      etat.gisants = revenants.etat()
       tourelles()
 
       const { coups, frappes, lancers, grappins, balances, replacements } = ennemis.avancer(regard, etat.emplacements)
@@ -1052,8 +1071,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       etat.compteurs.replacements += replacements
       vagueDuJournal.replacements += replacements
       for (const nom of construction.frapper(frappes)) tomber(nom, 'ennemi')
-      for (const { ennemi, type, allonge } of coups) {
-        const { degats } = difficulte.ennemis[type]
+      for (const { ennemi, type, allonge, part } of coups) {
+        const degats = difficulte.ennemis[type].degats * part
         etat.evenements.push({ type: 'coup', ennemi, degats, allonge })
         // Le journal note ce que l'état a montré avant ce coup : les pas de signal de cet ennemi, comptés jusqu'au pas précédent.
         blesser(degats, signaux.get(ennemi) ?? 0)

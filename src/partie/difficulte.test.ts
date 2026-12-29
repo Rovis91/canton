@@ -2,9 +2,13 @@
 // Aucune valeur n'est recopiée : les tests ne portent que sur l'ordre entre les valeurs des tables.
 import { expect, test } from 'vitest'
 import { ARENE } from './arene.ts'
+import { ARMES } from './arme.ts'
 import { DECORS } from './decors.ts'
 import { DIFFICULTES, composerVague, sansDegat, type Difficulte, type Vague } from './difficulte.ts'
+import { DEPLACEMENT } from './deplacement.ts'
+import { HATE, TYPES, type TypeEnnemi } from './ennemis.ts'
 import { creerNavigation } from './navigation.ts'
+import { JOUEUR } from './partie.ts'
 
 const PREREGLAGES = Object.entries(DIFFICULTES) as [string, Difficulte][]
 const ECRITES = Array.from({ length: 10 }, (_, i) => i + 1)
@@ -132,6 +136,36 @@ test.for(Object.entries(QUARTIER) as [string, Difficulte][])('S17, quartier, pr�
   }
   // La onzième est leur nuée : plus de la moitié de la vague.
   expect(compte(d, 11, 'sprinteuse')).toBeGreaterThan(composerVague(d, 11).ennemis.length / 2)
+})
+
+test('#103, quartier : de clément à rude, chaque ennemi est nettement plus dur et rapporte moins, chaque article coûte plus cher, et chaque vague demande bien plus', () => {
+  const { A, B, C } = QUARTIER as Record<string, Difficulte>
+  for (const [doux, dur] of [[A!, B!], [B!, C!]] as const) {
+    for (const type of Object.keys(TYPES) as TypeEnnemi[]) {
+      const [avant, apres] = [doux.ennemis[type], dur.ennemis[type]]
+      expect(apres.vie, type).toBeGreaterThan(avant.vie)
+      expect(apres.degats, type).toBeGreaterThan(avant.degats)
+      if (type !== 'boss') expect(apres.gain, type).toBeLessThan(avant.gain)
+      expect(apres.vitesse ?? TYPES[type].vitesse, type).toBeGreaterThanOrEqual(avant.vitesse ?? TYPES[type].vitesse)
+    }
+    for (const type of ['goule', 'brute', 'pecheur'] as const) expect(dur.ennemis[type].vitesse, type).toBeGreaterThan(doux.ennemis[type].vitesse ?? TYPES[type].vitesse)
+    for (const [article, prix] of Object.entries(dur.prix)) expect(prix, article).toBeGreaterThan(doux.prix[article as keyof typeof doux.prix])
+    for (const piece of ['mur', 'tourelle', 'mine', 'barbele'] as const) expect(dur[piece].prix, piece).toBeGreaterThan(doux[piece].prix)
+    expect(dur.chanceMunitions).toBeLessThan(doux.chanceMunitions)
+    expect(dur.prime).toBeLessThan(doux.prime)
+    for (let numero = 1; numero <= 15; numero++) expect(pointsDeVie(dur, numero), `vague ${numero}`).toBeGreaterThan(1.4 * pointsDeVie(doux, numero))
+  }
+  // Clément garde les allures d'origine.
+  for (const e of Object.values(A!.ennemis)) expect(e.vitesse).toBeUndefined()
+})
+
+test.for(PREREGLAGES)('préréglage %s : un coup de fusil de chasse tue une brute, aucun coup ne tue un joueur en pleine vie, et le joueur qui marche sème goules, brutes et pêcheurs', ([, { ennemis }]) => {
+  expect(ennemis.brute.vie).toBeLessThanOrEqual(ARMES.chasse.plombs * ARMES.chasse.degats)
+  for (const { degats } of Object.values(ennemis)) expect(degats).toBeLessThan(JOUEUR.vie)
+  for (const type of ['goule', 'brute', 'pecheur'] as const) expect(ennemis[type].vitesse ?? TYPES[type].vitesse, type).toBeLessThan(DEPLACEMENT.marche)
+  // Les derniers d'une vague, qui se pressent, restent loin de son sprint, comme la sprinteuse.
+  for (const type of ['goule', 'brute', 'pecheur'] as const) expect((ennemis[type].vitesse ?? TYPES[type].vitesse) * HATE, type).toBeLessThan(7.3)
+  expect(ennemis.brute.vitesse ?? TYPES.brute.vitesse).toBeLessThan(ennemis.goule.vitesse ?? TYPES.goule.vitesse)
 })
 
 test('le préréglage sans dégât ne change que les dégâts des ennemis', () => {

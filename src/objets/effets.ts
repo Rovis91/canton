@@ -3,6 +3,9 @@
 // three 0.188, https://threejs.org/docs/pages/Points.html
 import * as THREE from 'three'
 import { auPlusPres, type Decor, type Volume } from '../partie/decor.ts'
+import type { Facon } from '../goules/membres.ts'
+import type { EtatEnnemi } from '../partie/ennemis.ts'
+import { rampe } from '../partie/membres.ts'
 import type { Evenement } from '../partie/partie.ts'
 import type { Trio } from './donnees.ts'
 import { creerFeux, type Feu } from './feux.ts'
@@ -38,6 +41,18 @@ const BRAISE: Sorte = { chute: -1.6, vie: 1.1, tailles: [0.045, 0.02], couleur: 
 const [BOUFFEES, BRAISES] = [0.8, 0.9]
 const GOUTTE: Sorte = { chute: 9.8, vie: 0.6, tailles: [0.085, 0.045], couleur: [0.15, 0.008, 0.007], opacite: 1, lueur: 0, net: 'eclat' }
 const GICLEE: Sorte = { chute: 2, vie: 0.26, tailles: [0.2, 0.8], couleur: [0.17, 0.01, 0.009], opacite: 1, lueur: 0, net: 'gerbe' }
+/** Un lambeau de chair, qui tourne en vol. */
+const LAMBEAU: Sorte = { chute: 9.8, vie: 1.1, tailles: [0.13, 0.1], couleur: [0.2, 0.022, 0.016], opacite: 1, lueur: 0, net: 'debris' }
+/** Ce que chaque mort répand : giclées, gouttes, lambeaux, leur élan (m/s), le rayon de la mare (m) et les taches autour. Le feu n'en répand pas : il fume. */
+const MORTS: Record<Exclude<Facon, 'feu'>, { giclees: number; gouttes: number; lambeaux: number; elan: number; mare: number; taches: number }> = {
+  balle: { giclees: 1, gouttes: 8, lambeaux: 0, elan: 1.6, mare: 0.55, taches: 0 },
+  coup: { giclees: 2, gouttes: 14, lambeaux: 0, elan: 2.6, mare: 0.6, taches: 1 },
+  charge: { giclees: 3, gouttes: 22, lambeaux: 7, elan: 4.5, mare: 0.85, taches: 2 },
+  rafale: { giclees: 4, gouttes: 20, lambeaux: 12, elan: 3.6, mare: 0.95, taches: 3 },
+  souffle: { giclees: 4, gouttes: 26, lambeaux: 14, elan: 6, mare: 0.95, taches: 4 },
+}
+/** Une rampante laisse une tache tous les tant de mètres, de ce rayon. */
+const [TRAINEE, RAYON_TRAINEE] = [0.6, 0.2]
 /** Où la tache se cherche : un mur derrière l'ennemi, sinon le sol sous lui (m). */
 const [VERS_UN_MUR, VERS_LE_SOL] = [2.5, 4]
 /** Rayon d'une tache, au plus petit et au plus grand (m). */
@@ -130,6 +145,10 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
   const foyers = creerFeux(scene, decor, temps)
   /** Les ennemis qui ont taché à cette image : les plombs d'un même tir ne font qu'une tache par ennemi. */
   const taches = { instant: -1, ennemis: new Set<number>() }
+  /** La hauteur du dernier coup dit à cette image, et à qui : c'est de là qu'un mort saigne. */
+  const dernier = { ennemi: -1, instant: -1, y: 0 }
+  /** Combien de membres manquaient à chaque estropié à l'image d'avant, et où il a laissé sa dernière tache. */
+  let estropies = new Map<number, { manque: number; x: number; z: number }>()
 
   let rang = 0
   const taille = new THREE.Vector2()
@@ -146,6 +165,22 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
     rang = (rang + 1) % NOMBRE
     for (const c of champs) c.needsUpdate = true
   }
+  /** Des gouttes, des giclées et des lambeaux jetés de ce point, vers `sens` et tout autour. */
+  function gerbe([x, y, z]: Trio, [sx, , sz]: Trio, { giclees, gouttes, lambeaux, elan }: Omit<(typeof MORTS)['balle'], 'mare' | 'taches'>) {
+    for (let i = 0; i < giclees; i++) lancer(GICLEE, [x + h(0.12 * giclees), y + h(0.15 * giclees), z + h(0.12 * giclees)], [h(1.5), 1, h(1.5)], 0.8 + 0.5 * Math.random())
+    for (const [sorte, combien] of [[GOUTTE, gouttes], [LAMBEAU, lambeaux]] as const)
+      for (let i = 0; i < combien; i++) lancer(sorte, [x + h(0.15), y + h(0.2), z + h(0.15)], [sx * elan * 0.6 + h(elan), 1.8 + h(0.5 * elan), sz * elan * 0.6 + h(elan)], 0.6 + 0.8 * Math.random())
+  }
+  /** Une tache par terre, à `loin` mètres de ce point ; rien si le sol n'en porte pas. */
+  function souiller([x, y, z]: Trio, [a, , b]: Trio, loin: number, rayon: number, sorte: 'tache' | 'mare' = 'tache', portee = VERS_LE_SOL) {
+    const sol = appui(porteuses, [x + a * loin, y + 0.5, z + b * loin], [0, -1, 0], portee, rayon)
+    if (sol) traces.poser(sol, [a || h(1), 0, b || h(1)], sorte)
+    return !!sol
+  }
+  const autour = (): Trio => {
+    const angle = 2 * Math.PI * Math.random()
+    return [Math.cos(angle), 0, Math.sin(angle)]
+  }
   return {
     /** Une balle touche le décor. `oeil` : celui du tireur, la poussière revient vers lui. */
     impact(point: Trio, oeil: THREE.Vector3) {
@@ -159,6 +194,7 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
     saigner({ ennemi, point: [x, y, z], direction: [dx, dy, dz], zone, cause }: Extract<Evenement, { type: 'touche' }>) {
       // Vers le tireur, pour que la giclée se voie devant : une balle s'arrête au bord du corps, un coup est dit en son milieu.
       const devant = cause === 'coup' ? 0.42 : 0.12
+      Object.assign(dernier, { ennemi, instant: temps.value, y })
       const p: Trio = [x - dx * devant, y - dy * devant, z - dz * devant]
       if (taches.instant !== temps.value) taches.ennemis.clear()
       taches.instant = temps.value
@@ -179,16 +215,39 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
       const sol = appui(porteuses, [x + (dx / plat) * loin, y, z + (dz / plat) * loin], [0, -1, 0], VERS_LE_SOL, rayon) ?? appui(porteuses, [x, y, z], [0, -1, 0], VERS_LE_SOL, rayon)
       if (sol) traces.poser(sol, [dx, 0, dz])
     },
-    /** Un ennemi mort sur ces pieds perd un membre : une gerbe, et du sang tout autour. */
-    eclabousser([x, y, z]: Trio) {
-      for (let i = 0; i < 3; i++) lancer(GICLEE, [x + h(0.35), y + 0.7 + 0.35 * i, z + h(0.35)], [h(1.5), 1, h(1.5)], 0.7 + 0.4 * Math.random())
-      for (let i = 0; i < 24; i++) lancer(GOUTTE, [x + h(0.2), y + 1 + h(0.4), z + h(0.2)], [h(4), 2.5 + h(2.5), h(4)], 0.6 + 0.7 * Math.random())
-      for (let i = 0; i < 3; i++) {
-        const angle = ((i + Math.random()) / 3) * 2 * Math.PI
-        const vers = [Math.cos(angle), 0, Math.sin(angle)]
-        const sol = appui(porteuses, [x + 0.7 * vers[0]!, y + 1, z + 0.7 * vers[2]!], [0, -1, 0], VERS_LE_SOL, TACHE[1] * 1.3)
-        if (sol) traces.poser(sol, vers)
+    /** Un ennemi meurt, les pieds en ce point : ce qu'il répand dépend de ce qui le tue (`facon`). */
+    mourir({ ennemi, point: [x, pieds, z], direction, zone }: Pick<Extract<Evenement, { type: 'mort' }>, 'ennemi' | 'point' | 'direction' | 'zone'>, facon: Facon) {
+      if (facon === 'feu') {
+        for (let i = 0; i < 6; i++) lancer(SUIE, [x + h(0.3), pieds + 0.5 + 0.2 * i, z + h(0.3)], [h(0.5), 1 + h(0.4), h(0.5)])
+        for (let i = 0; i < 12; i++) lancer(BRAISE, [x + h(0.3), pieds + 0.9 + h(0.7), z + h(0.3)], [h(1), 1.2 + h(0.8), h(1)])
+        return
       }
+      const { mare, taches: combien, ...jet } = MORTS[facon]
+      const y = dernier.ennemi === ennemi && dernier.instant === temps.value ? dernier.y : pieds + (zone === 'jambes' ? 0.4 : zone === 'tete' ? 1.5 : 1)
+      gerbe([x, y, z], direction, jet)
+      // Sous lui, là où il tombe ; au bord du vide ou tué en l'air, sous ses pieds, si bas que soit le sol.
+      const plat = Math.hypot(direction[0], direction[2]) || 1
+      const vers: Trio = [direction[0] / plat, 0, direction[2] / plat]
+      if (!souiller([x, pieds, z], vers, 0.5, mare, 'mare')) souiller([x, pieds, z], vers, 0, mare, 'mare', Infinity)
+      for (let i = 0; i < combien; i++) souiller([x, pieds, z], autour(), 0.7 + 0.7 * Math.random(), TACHE[1])
+    },
+    /** Les vivants, à chaque image : celui qui perd un membre saigne, celui qui rampe laisse sa traînée. */
+    suivre(ennemis: readonly Pick<EtatEnnemi, 'id' | 'x' | 'z' | 'pieds' | 'perdus' | 'revenu'>[]) {
+      const vus: typeof estropies = new Map()
+      for (const { id, x, z, pieds, perdus, revenu } of ennemis) {
+        if (!perdus) continue
+        const lui = estropies.get(id) ?? { manque: revenu === undefined ? 0 : perdus.length, x, z } // un revenant a saigné dans son autre vie
+        vus.set(id, lui)
+        if (perdus.length > lui.manque) {
+          lui.manque = perdus.length
+          gerbe([x, pieds + (perdus.at(-1)!.startsWith('jambe') ? 0.5 : 1.2), z], autour(), { giclees: 2, gouttes: 14, lambeaux: 3, elan: 2.6 })
+          souiller([x, pieds, z], autour(), 0.3, TACHE[1])
+        }
+        if (!rampe({ perdus }) || Math.hypot(x - lui.x, z - lui.z) < TRAINEE) continue
+        souiller([x, pieds, z], [(lui.x - x) / TRAINEE, 0, (lui.z - z) / TRAINEE], 0.6, RAYON_TRAINEE)
+        Object.assign(lui, { x, z })
+      }
+      estropies = vus
     },
     /** Du bois vole : barricade ou cassable frappé, ou abattu. */
     bois({ centre: [x, y, z], taille, lacet = 0 }: Volume, fort: boolean) {
@@ -216,7 +275,7 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
         const angle = ((i + Math.random()) / 16) * 2 * Math.PI
         lancer(POUSSIERE, [x, sol.centre[1] + 0.2, z], [Math.cos(angle) * 9 * k, 0.5, Math.sin(angle) * 9 * k], 2.2 * k)
       }
-      traces.poser(sol, [h(1), 0, h(1)], true)
+      traces.poser(sol, [h(1), 0, h(1)], 'brulure')
     },
     /** La bouteille se brise en ce point : le verre vole, l'essence s'enflamme d'un coup. */
     briser([x, y, z]: Trio) {
@@ -228,7 +287,7 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
     bruler(feux: readonly Feu[], poses: readonly Volume[], dt: number) {
       for (const { feu: { x, z, pieds, rayon }, ardeur, langues, neuf } of foyers.image(feux, poses)) {
         const sol = neuf && brulure(decor.dessin ?? decor.paves, [x, pieds + 0.05, z], 1.6, rayon)
-        if (sol) traces.poser(sol, [h(1), 0, h(1)], true)
+        if (sol) traces.poser(sol, [h(1), 0, h(1)], 'brulure')
         for (const [sorte, combien, haut] of [[SUIE, BOUFFEES, 0.9], [BRAISE, BRAISES, 0.3]] as const)
           for (let reste = combien * Math.PI * rayon ** 2 * ardeur * dt; Math.random() < reste; reste--) {
             // Du pied d'une langue : ni fumée ni braise de l'autre côté d'un mur.
@@ -248,6 +307,7 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
     effacer() {
       ;(cours.array as Float32Array).fill(0)
       cours.needsUpdate = true
+      estropies.clear()
       traces.effacer()
     },
     image(dt: number) {

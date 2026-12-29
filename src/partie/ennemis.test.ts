@@ -9,12 +9,12 @@ import { ARENE, ETAGE, LIAISONS } from './arene.ts'
 import { PISTOLET } from './arme.ts'
 import { STAND_DE_TIR, type Decor, type Pave } from './decor.ts'
 import { DEPLACEMENT } from './deplacement.ts'
-import { DIFFICULTES, sansDegat } from './difficulte.ts'
+import { DIFFICULTES, sansDegat, type Difficulte } from './difficulte.ts'
 import { DISTANCE_ARRET, GRILLE_VUE, HATE, PAS_REPOS, PAS_SIGNAL, TYPES, aPortee, barrer, creerEnnemis, departsAuxEntrees, entreCentres, entreeLaPlusEloignee, type EtatEnnemi, type TypeEnnemi } from './ennemis.ts'
 import { FILET } from './filet.ts'
 import { MAX_ENNEMIS, creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_JOUEUR, HAUTEUR_YEUX, JOUEUR, RAYON_JOUEUR, creerPartie as creerPartieDuJeu, type Commandes, type Options, type Partie } from './partie.ts'
-import { MESURES } from './zones.ts'
+import { FACTEUR, MESURES } from './zones.ts'
 import { creerHasard } from './pas.ts'
 import { creerPhysique } from './physique.ts'
 
@@ -151,7 +151,7 @@ test.for(LES_TYPES)('C15, %s : il avance à la vitesse du code', async (type) =>
   avancer(partie, 20)
   const depart = { ...partie.etat.ennemis[0]! }
   avancer(partie, 60)
-  expect(auSol(depart, partie.etat.ennemis[0]!)).toBeCloseTo(TYPES[type].vitesse, 2)
+  expect(auSol(depart, partie.etat.ennemis[0]!)).toBeCloseTo((B as Difficulte).ennemis[type].vitesse ?? TYPES[type].vitesse, 2)
   partie.liberer()
 })
 
@@ -323,7 +323,7 @@ test('à la fin du signal, un joueur passé derrière un pavé, à portée de fr
     const partie = await creerPartie({ difficulte: B, decor, depart: { x: 5.65, z: -5.5 }, ennemis: [{ type: 'goule', x: 7, z: -5.5 }] })
     avancer(partie, 1)
     expect(partie.etat.ennemis[0]!.signal).toBe(true)
-    for (let pas = 1; pas <= PAS_SIGNAL; pas++) avancer(partie, 1, { avant: pas <= 15 ? 1 : 0 })
+    for (let pas = 1; pas <= PAS_SIGNAL; pas++) avancer(partie, 1, { avant: pas <= 14 ? 1 : 0 })
     expect(auSol(partie.etat.ennemis[0]!, partie.etat.joueur)).toBeLessThan(coupA('goule'))
     expect(partie.etat.compteurs.coupsRecus).toBe(decor === AVEC_ENCLOS ? 1 : 0)
     expect(partie.etat.vie).toBe(decor === AVEC_ENCLOS ? JOUEUR.vie - B.ennemis.goule.degats : JOUEUR.vie)
@@ -355,20 +355,21 @@ test('derrière un mur, à portée de signal : ni signal, ni balle reçue ; l’
 test.for(SANS_PLOMB)('%s : chaque balle lui retire les dégâts du pistolet, il marque le coup, et meurt à zéro point de vie', async (type) => {
   const partie = await creerPartie({ ennemis: [{ type, x: 0, z: -6 }], hasard: () => 0 })
   avancer(partie, 30)
-  let tirs = 0
+  let reste: number = B.ennemis[type].vie
   for (let n = 0; partie.etat.compteurs.tues === 0 && n < 2000; n++) {
     avancer(partie, 1, { ...viser(partie), tir: n % 2 === 0 })
     if (!partie.etat.evenements.some((e) => e.type === 'tir')) continue
-    tirs++
+    // La tête compte double : de face, celle de l'échafaudeur, qui va à quatre pattes, cache son corps.
+    const { zone, degats } = partie.etat.evenements.find((e) => e.type === 'touche')!
+    expect(degats).toBe(PISTOLET.degats * FACTEUR[zone])
+    reste -= degats
     // La balle s'arrête dans l'ennemi : pas d'impact sur le décor derrière lui.
     expect(partie.etat.evenements.some((e) => e.type === 'impact')).toBe(false)
-    const reste = B.ennemis[type].vie - tirs * PISTOLET.degats
     if (reste > 0) expect(partie.etat.ennemis[0]).toMatchObject({ touche: true, vie: reste })
   }
-  expect(tirs).toBe(Math.ceil(B.ennemis[type].vie / PISTOLET.degats))
+  expect(reste).toBeLessThanOrEqual(0)
   expect(partie.etat.compteurs.tues).toBe(1)
   expect(partie.etat.ennemis).toHaveLength(0)
-  // De face, la tête de l'échafaudeur, qui va à quatre pattes, cache son corps.
   // Sa mort est dite au pas où il sort du jeu : qui, quoi, où, par quoi.
   expect(partie.etat.evenements.filter((e) => e.type === 'mort')).toEqual([{ type: 'mort', ennemi: 0, sorte: type, point: [expect.closeTo(0, 1), 0, expect.any(Number)], cause: 'balle', zone: expect.stringMatching(/^(buste|jambes|tete)$/), direction: expect.any(Array) }])
   partie.liberer()

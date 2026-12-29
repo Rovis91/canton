@@ -183,8 +183,9 @@ test('un bidon entier arrête la grenade ; explosé, il la laisse passer', async
 })
 
 test('un cocktail laisse un feu qui brûle qui s’y tient, allume un bidon, laisse les pièces, puis s’éteint', async () => {
-  const goule = { type: 'goule' as const, x: 0.25, z: -8 }
-  const partie = await creerPartie({ decor: PLACE, difficulte: DOUCE, ennemis: [goule] })
+  const goule = { type: 'goule' as const, x: 0.25, z: -9 }
+  // Deux brûlures la tuent : elle ne sort pas des flammes.
+  const partie = await creerPartie({ decor: PLACE, difficulte: { ...DOUCE, ennemis: { ...DOUCE.ennemis, goule: { ...DOUCE.ennemis.goule, vie: 2 * FEU.degats } } }, ennemis: [goule] })
   const { solidite } = partie.etat.emplacements[0]!
   // Un lancer court, dans ses pieds.
   const lance = jouer(partie, 1, { cocktail: true, tangage: -0.5 })

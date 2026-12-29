@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest'
 import type { Decor } from './decor.ts'
 import { DECORS } from './decors.ts'
-import { DIFFICULTES } from './difficulte.ts'
+import { DIFFICULTES, type Difficulte } from './difficulte.ts'
 import { TYPES, type TypeEnnemi } from './ennemis.ts'
 import { COMMANDES_NEUTRES, creerPartie, type Commandes, type Evenement, type Options, type Partie } from './partie.ts'
 import { enPas } from './pas.ts'
@@ -410,5 +410,5 @@ test.for(Object.entries(DECORS.xiguan.difficultes))('préréglage %s : elle coû
   expect(t.prix).toBeGreaterThan(mur.prix)
   // Le premier coup part dès qu’elle la voit.
   const temps = (Math.ceil(ennemis.goule.vie / t.degats) - 1) * t.delai
-  expect(temps * TYPES.goule.vitesse).toBeLessThan(t.portee - TYPES.goule.rayon - TYPES.goule.portee)
+  expect(temps * ((ennemis as Difficulte['ennemis']).goule.vitesse ?? TYPES.goule.vitesse)).toBeLessThan(t.portee - TYPES.goule.rayon - TYPES.goule.portee)
 })

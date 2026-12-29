@@ -63,7 +63,8 @@ test('au panier, un robot ne recommande pas ce qui est déjà sur son ticket, pa
 test('le campeur du quartier commande un kit au panier, le prend à l’intermède suivant et pose sa barricade', async () => {
   // La graine 1 lui donne le recoin de rang 1, derrière le pont de l'auberge ; la vague 1 est vide : finie au pas où elle commence.
   // Il ferme le pont de deux pièces, une barricade et un mur : un kit de chaque.
-  const essai = { ...B, argentDeDepart: 620, vagues: [{ goules: 0, brutes: 0, entrees: [0], cadence: 1 }, ...B.vagues] }
+  // L'armure hors de prix : il la prendrait avant ses kits.
+  const essai = { ...B, argentDeDepart: 620, prix: { ...B.prix, armure: 9999 }, vagues: [{ goules: 0, brutes: 0, entrees: [0], cadence: 1 }, ...B.vagues] }
   const { etat } = await jouerPartie('campeur', XIGUAN, essai, 1, { vague: 99, pas: enPas(100) })
   const [premiere, deuxieme] = etat.journal.vagues
   expect(premiere!.achats.map((a) => a.article).filter((a) => a.startsWith('kit'))).toEqual(['kit', 'kitMur'])
