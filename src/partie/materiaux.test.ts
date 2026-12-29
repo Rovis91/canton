@@ -189,21 +189,35 @@ test('un tas se prend sur une table, pas à travers un mur, ni d’un étage à 
   mure.liberer()
 })
 
-test('devant une caisse et un tas, l’appui prend le tas, puis la touche tenue ouvre la caisse', async () => {
+test('devant une caisse et un accès, les tas passent d’abord ; l’appui qui en prend un n’ouvre rien, le suivant ouvre', async () => {
   const [nom, { volume }] = Object.entries(XIGUAN.caisses!)[0]!
   const [cx, cy, cz] = volume.centre
   const [sin, cos] = [Math.sin(volume.lacet ?? 0), Math.cos(volume.lacet ?? 0)]
   const depart = { x: cx + 1.2 * sin, z: cz + 1.2 * cos, pieds: cy - volume.taille[1] / 2 }
   const partie = await creerPartie({ decor: XIGUAN, difficulte: ESSAI, depart })
   const { etat } = partie
-  etat.materiaux = [{ nom: 't', sorte: 'poudre', ...depart }]
+  etat.materiaux = ['t', 'u'].map((nom) => ({ nom, sorte: 'poudre' as const, ...depart }))
   pas(partie)
   expect([etat.caisseDevant, etat.tasDevant]).toEqual([nom, 't'])
-  pas(partie, { interagir: true })
-  expect([etat.poches.poudre, etat.tasDevant]).toEqual([1, null])
+  for (const [reste, devant] of [[1, 'u'], [0, null]] as const) {
+    pas(partie, { interagir: true })
+    expect([etat.materiaux.length, etat.tasDevant]).toEqual([reste, devant])
+    expect(etat.evenements.map((e) => e.type)).toEqual(['materiau'])
+    pas(partie, { interagir: true }, 200)
+    expect([etat.materiaux.length, etat.caisses.some((c) => c.ouverte || c.force > 0)]).toEqual([reste, false])
+    pas(partie)
+  }
   pas(partie, { interagir: true }, 200)
   expect(etat.caisses.find((c) => c.nom === nom)!.ouverte).toBe(true)
   partie.liberer()
+  const { x, z } = XIGUAN.scelles!.egoutDuQuai!.entree
+  const auQuai = await creerPartie({ decor: XIGUAN, difficulte: ESSAI, depart: { x: x + 1.5, z } })
+  auQuai.etat.materiaux = ['t', 'u'].map((nom) => ({ nom, sorte: 'bois', x: x + 1.5, z, pieds: 0 }))
+  pas(auQuai)
+  expect(auQuai.etat.scelleDevant).toBe('egoutDuQuai')
+  pas(auQuai, { interagir: true }, 400)
+  expect([auQuai.etat.materiaux.length, auQuai.etat.scelles.some((a) => a.ouvert)]).toEqual([1, false])
+  auQuai.liberer()
 })
 
 test('à l’atelier : les matériaux et une part du prix partent, l’objet est aussitôt en main ; le panier le vend toujours', async () => {

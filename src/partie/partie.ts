@@ -373,8 +373,9 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   const sortDesMateriaux = creerHasard((options.graine ?? 1) ^ 0x7a5de)
   /** Les coups reçus, explosions comprises, quand le joueur a forcé une caisse pour la dernière fois. */
   let coupsVus = 0
-  /** La touche était déjà enfoncée au pas d'avant : un appui ne ramasse qu'un tas. */
+  /** La touche était déjà enfoncée au pas d'avant : un appui ne ramasse qu'un tas, et tant qu'elle reste tenue il ne sert à rien d'autre. */
   let appuyait = false
+  let appuiPris = false
   // Leur propre tirage aussi : ils ne changent rien à la dispersion des tirs ni aux munitions lâchées.
   const revenants = creerRevenants(creerHasard((options.graine ?? 1) ^ 0x2e7e4), difficulte.derniere ?? Infinity, options.revenants)
   if (options.seconde) arme.porter(options.seconde)
@@ -1023,15 +1024,18 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         arme.fournir(BALLES_BOITE)
         return false
       })
-      // Un tas se prend d'un appui. Il passe avant tout ce que la même touche fait au même endroit : parti, elle y est rendue.
+      // Un tas se prend d'un appui. Il passe avant tout ce que la même touche fait au même endroit : tous partis, elle y est rendue, à l'appui suivant.
       const tas = apercu ? undefined : tasDevant()
+      appuiPris &&= interagir
       if (tas && interagir && !appuyait) {
+        appuiPris = true
         etat.materiaux = etat.materiaux.filter((t) => t !== tas)
         etat.poches[tas.sorte]++
         etat.evenements.push({ type: 'materiau', sorte: tas.sorte })
       }
       etat.tasDevant = (apercu ? undefined : tasDevant())?.nom ?? null
       appuyait = interagir
+      const interagit = interagir && !appuiPris && !etat.tasDevant
 
       // Le déroulement. Des ennemis posés à la création en tiennent lieu : ils apparaissent au premier pas, et rien d'autre.
       if (poses) {
@@ -1042,7 +1046,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         morts = []
         construction.dresserLePlan()
       }
-      const construit = construction.construire(interagir)
+      const construit = construction.construire(interagit)
       if (construit) vagueDuJournal.constructions.push(construit)
       construction.demonter(demonter && !apercu, [etat.joueur.x, etat.joueur.pieds + etat.joueur.yeux, etat.joueur.z], [-Math.sin(lacet) * Math.cos(tangage), Math.sin(tangage), -Math.cos(lacet) * Math.cos(tangage)])
       for (const e of etat.evenements) if (e.type === 'demontage') vagueDuJournal.constructions.push({ geste: 'demontage', sorte: e.sorte, emplacement: e.emplacement, prix: 0 })
@@ -1102,7 +1106,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       // Une caisse scellée se force à tout moment, sans tirer, frapper, lancer ni poser ; blessé, on recommence. Ouverte, ce qui rentre se prend en passant.
       const caisse = caisses.devant(etat.joueur)
       etat.caisseDevant = caisse?.nom ?? null
-      const tient = interagir && !gachette && !frapper && !lancer && !cocktail && !prises && !apercu && etat.compteurs.coupsRecus === coupsVus
+      const tient = interagit && !gachette && !frapper && !lancer && !cocktail && !prises && !apercu && etat.compteurs.coupsRecus === coupsVus
       const force = caisses.forcer(caisse, tient)
       coupsVus = etat.compteurs.coupsRecus
       if (force) etat.evenements.push({ type: force === 'debut' ? 'force' : 'descelle', caisse: caisse!.nom })
