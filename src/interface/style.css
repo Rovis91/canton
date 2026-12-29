@@ -132,6 +132,7 @@
   .liste .section b { padding-left: 6px; font-size: 28px; text-align: left; }
   .liste .v { display: none; }
   .atelier .liste li { height: 104px; }
+  .atelier .ticket :is(.total, .reste, svg) { display: none; }
   .liste .coche .v { display: block; }
   .liste .non { opacity: .45; }
   .liste .non.ici { opacity: .75; }

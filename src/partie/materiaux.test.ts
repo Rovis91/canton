@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { ARTICLES, COCKTAILS, GRENADES, PART_A_L_ATELIER, RECETTES, TOURELLE_DES_LA_VAGUE } from './achats.ts'
+import { ARTICLES, COCKTAILS, GRENADES, RECETTES, TOURELLE_DES_LA_VAGUE, prixDuKit, tourellesPayees } from './achats.ts'
 import { garnir } from './caisses.ts'
 import { MATERIAUX, STAND_DE_TIR, distanceAuVolume, seRecouvrent, type Decor, type Volume } from './decor.ts'
 import { creerNavigation } from './navigation.ts'
@@ -88,7 +88,7 @@ test('quatre accès scellés, deux bouches d’égout et deux portes, tous ferm�
   partie.liberer()
 })
 
-const { A, B, C } = DECORS.xiguan.difficultes
+const { B } = DECORS.xiguan.difficultes
 const milieu = ({ x, z }: { x: [number, number]; z: [number, number] }) => ({ x: (x[0] + x[1]) / 2, z: (z[0] + z[1]) / 2 })
 const A_L_ATELIER = milieu(XIGUAN.atelier!.carre)
 /** Riche ; la vague 1 est vide : finie au pas où elle commence. */
@@ -217,11 +217,20 @@ test('devant une caisse et un accès, les tas passent d’abord ; l’appui qui 
   expect(auQuai.etat.scelleDevant).toBe('egoutDuQuai')
   pas(auQuai, { interagir: true }, 400)
   expect([auQuai.etat.materiaux.length, auQuai.etat.scelles.some((a) => a.ouvert)]).toEqual([1, false])
+  // La touche déjà tenue en arrivant à portée d'un tas : ni ramassage, ni ouverture.
+  const reste = auQuai.etat.materiaux
+  auQuai.etat.materiaux = []
+  pas(auQuai)
+  pas(auQuai, { interagir: true })
+  expect(auQuai.etat.scelles.some((a) => a.force > 0)).toBe(true)
+  auQuai.etat.materiaux = reste
+  pas(auQuai, { interagir: true }, 400)
+  expect([auQuai.etat.materiaux.length, auQuai.etat.scelles.some((a) => a.ouvert || a.force > 0)]).toEqual([1, false])
   auQuai.liberer()
 })
 
-test('à l’atelier : les matériaux et une part du prix partent, l’objet est aussitôt en main ; le panier le vend toujours', async () => {
-  const partie = await creerPartie({ decor: XIGUAN, difficulte: ESSAI, depart: A_L_ATELIER })
+test('à l’atelier : seuls les matériaux partent, jamais l’argent, et l’objet est aussitôt en main ; le panier le vend toujours', async () => {
+  const partie = await creerPartie({ decor: XIGUAN, difficulte: { ...ESSAI, argentDeDepart: 0 }, depart: A_L_ATELIER })
   const { etat } = partie
   pas(partie)
   expect(etat.liste).toMatchObject({ point: 'atelier', articles: ARTICLES.atelier.map((nom) => ({ nom })) })
@@ -229,25 +238,22 @@ test('à l’atelier : les matériaux et une part du prix partent, l’objet est
   // Les poches vides, rien ne se fabrique et rien n'est retiré.
   fabriquer(partie, 'kitMur')
   expect(etat.evenements).toContainEqual({ type: 'refus', article: 'kitMur', raison: 'manque' })
-  expect([etat.argent, etat.kitsMur]).toEqual([5000, 0])
-  Object.assign(etat.poches, { bois: 5, ferraille: 5, poudre: 5 })
+  expect(etat.kitsMur).toBe(0)
+  Object.assign(etat.poches, { bois: 20, ferraille: 20, poudre: 20 })
   Object.assign(etat, { reserveDeGrenades: 0, reserveDeCocktails: 0 })
-  let argent = 5000
   const poches = { ...etat.poches }
   for (const [nom, compte] of [['kit', 'kits'], ['kitMur', 'kitsMur'], ['kitMine', 'kitsMine'], ['kitBarbele', 'kitsBarbele'], ['grenades', 'reserveDeGrenades'], ['cocktails', 'reserveDeCocktails']] as const) {
     pas(partie)
-    const { prix } = ligne(partie, nom)
+    expect(ligne(partie, nom)).toMatchObject({ prix: 0, etat: 'disponible' })
     fabriquer(partie, nom)
-    argent -= prix
     for (const sorte of MATERIAUX) poches[sorte] -= RECETTES[nom][sorte] ?? 0
     expect(etat[compte], nom).toBe(nom === 'grenades' ? GRENADES.lot : nom === 'cocktails' ? COCKTAILS.lot : 1)
-    expect([etat.argent, etat.poches], nom).toEqual([argent, poches])
+    expect([etat.argent, etat.poches], nom).toEqual([0, poches])
   }
   expect(etat.panier.enRoute).toEqual([])
-  // Au journal, les kits sont des constructions ; grenades et cocktails, non.
-  const jetes = etat.journal.vagues[0]!.achats.filter((a) => a.article === 'grenades' || a.article === 'cocktails').reduce((somme, a) => somme + a.prix, 0)
-  expect(etat.journal.partConstructions).toBeCloseTo(1 - jetes / (5000 - argent))
-  expect(etat.journal.vagues[0]!.achats.every((a) => a.point === 'atelier')).toBe(true)
+  expect([etat.journal.argentDepense, etat.journal.partConstructions]).toEqual([0, 0])
+  expect(etat.journal.vagues[0]!.achats).toHaveLength(6)
+  expect(etat.journal.vagues[0]!.achats.every((a) => a.point === 'atelier' && a.prix === 0)).toBe(true)
   // Pas plus de grenades ici que du panier.
   Object.assign(etat.poches, { ferraille: 9, poudre: 9 })
   etat.reserveDeGrenades = GRENADES.auPlus - 1
@@ -258,41 +264,57 @@ test('à l’atelier : les matériaux et une part du prix partent, l’objet est
   etat.panier.enRoute.push('grenades', 'grenades')
   pas(partie)
   expect(ligne(partie, 'grenades').etat).toBe('plein')
-  etat.argent = 0
-  pas(partie)
-  expect(ligne(partie, 'kitMine').etat).toBe('tropCher')
   partie.liberer()
 })
 
-test('la tourelle ne se fabrique pas avant la vague où elle se commande, et une tourelle fabriquée fait monter le prix des suivantes', async () => {
+test('la tourelle ne se fabrique pas avant la vague où elle se commande, même pendant celle d’avant, et une tourelle fabriquée fait monter le prix des suivantes au panier', async () => {
   const partie = await creerPartie({ decor: XIGUAN, difficulte: ESSAI, depart: A_L_ATELIER })
   const { etat } = partie
-  Object.assign(etat.poches, { bois: 9, ferraille: 9, poudre: 9 })
+  Object.assign(etat.poches, RECETTES.kitTourelle)
   etat.vague = TOURELLE_DES_LA_VAGUE - 2
   pas(partie)
   expect(ligne(partie, 'kitTourelle').etat).toBe('tropTot')
-  etat.vague++
+  pas(partie, { ecourter: true }, 40)
+  expect([etat.vague, etat.moment]).toEqual([TOURELLE_DES_LA_VAGUE - 1, 'vague'])
+  expect(ligne(partie, 'kitTourelle').etat).toBe('tropTot')
+  etat.moment = 'intermede'
   pas(partie)
-  const { prix } = ligne(partie, 'kitTourelle')
-  expect(prix).toBe(Math.round(PART_A_L_ATELIER * B.tourelle.prix))
   fabriquer(partie, 'kitTourelle')
-  expect(etat.kitsTourelle).toBe(1)
-  expect(ligne(partie, 'kitTourelle').prix).toBeGreaterThan(prix)
+  expect([etat.kitsTourelle, etat.poches]).toEqual([1, { bois: 0, ferraille: 0, poudre: 0 }])
+  expect(prixDuKit('kitTourelle', B, 0, tourellesPayees(etat.journal))).toBeGreaterThan(B.tourelle.prix)
   partie.liberer()
 })
 
-test('fabriquer coûte moins de la moitié du prix du panier, dans les trois difficultés', async () => {
-  for (const difficulte of [A, B, C]) {
-    const partie = await creerPartie({ decor: XIGUAN, difficulte, depart: A_L_ATELIER })
-    const auPanier = await creerPartie({ decor: XIGUAN, difficulte })
-    pas(partie)
-    for (const nom of ARTICLES.atelier) expect(ligne(partie, nom).prix, nom).toBeLessThan(auPanier.etat.liste!.articles.find((a) => a.nom === nom)!.prix / 2)
-    partie.liberer()
-    auPanier.liberer()
+test('les tas d’une seule vague suffisent à chaque objet, sauf à la tourelle', () => {
+  for (const nom of ARTICLES.atelier) {
+    const plus = Math.max(...Object.values(RECETTES[nom]))
+    if (nom === 'kitTourelle') expect(plus).toBeGreaterThan(TAS_PAR_MATERIAU)
+    else expect(plus, nom).toBeLessThanOrEqual(TAS_PAR_MATERIAU)
   }
 })
 
-test('hors de l’intermède l’atelier ne propose rien ; l’établi arrête le joueur, et rien ne se pose devant', async () => {
+test('pendant une vague, l’atelier sert encore, avec ce qu’on a en poche ; le panier, non', async () => {
+  const partie = await creerPartie({ decor: XIGUAN, difficulte: B, depart: A_L_ATELIER })
+  const { etat } = partie
+  pas(partie, { ecourter: true }, 40)
+  expect(etat.moment).toBe('vague')
+  Object.assign(etat.poches, RECETTES.kitMine)
+  pas(partie)
+  fabriquer(partie, 'kitMine')
+  expect(etat.kitsMine).toBe(1)
+  fabriquer(partie, 'kitMine')
+  expect(etat.kitsMine).toBe(1)
+  expect(etat.evenements).toContainEqual({ type: 'refus', article: 'kitMine', raison: 'manque' })
+  partie.liberer()
+  const auPanier = await creerPartie({ decor: XIGUAN, difficulte: B })
+  pas(auPanier)
+  expect(auPanier.etat.liste?.point).toBe('panier')
+  pas(auPanier, { ecourter: true }, 40)
+  expect([auPanier.etat.moment, auPanier.etat.liste]).toEqual(['vague', null])
+  auPanier.liberer()
+})
+
+test('l’établi arrête le joueur, et rien ne se pose devant', async () => {
   const partie = await creerPartie({ decor: XIGUAN, ennemis: [{ type: 'goule', ...XIGUAN.entrees![0]! }], depart: A_L_ATELIER })
   const { etat } = partie
   pas(partie)
@@ -301,9 +323,6 @@ test('hors de l’intermède l’atelier ne propose rien ; l’établi arrête l
   const { centre, taille } = XIGUAN.atelier!.volume
   expect(etat.joueur.z).toBeLessThan(centre[2] - taille[2] / 2)
   expect(etat.joueur.z).toBeGreaterThan(centre[2] - taille[2] / 2 - 0.6)
-  etat.moment = 'vague'
-  pas(partie)
-  expect(etat.liste).toBeNull()
   partie.liberer()
   const physique = await creerPhysique(garnir(XIGUAN).paves, XIGUAN.depart, [])
   const refus = viserLaPose(physique, XIGUAN, { ...A_L_ATELIER, pieds: 0 }, { lacet: 0, tangage: 0 }, 1.65, { lacet: 0, sorte: 'mine', ou: A_L_ATELIER }).refus
@@ -311,18 +330,20 @@ test('hors de l’intermède l’atelier ne propose rien ; l’établi arrête l
   physique.liberer()
 })
 
-test('un ticket que l’atelier a rendu trop cher ne se paie pas à découvert ; on en raye, et il part', async () => {
-  const partie = await creerPartie({ decor: XIGUAN, difficulte: { ...ESSAI, argentDeDepart: 2 * B.barricade.prix } })
+test('un ticket qu’une tourelle fabriquée a rendu trop cher ne se paie pas à découvert ; on en raye, et il part', async () => {
+  const partie = await creerPartie({ decor: XIGUAN, difficulte: { ...ESSAI, argentDeDepart: B.tourelle.prix + B.barricade.prix } })
   const { etat } = partie
-  const kit = ARTICLES.panier.indexOf('kit')
-  for (let n = 0; n < 2; n++) pas(partie, { acheter: kit })
-  // Ce qu'il dépense à l'atelier avant de revenir payer.
-  etat.argent -= 15
+  etat.vague = TOURELLE_DES_LA_VAGUE - 1
   pas(partie)
+  for (const nom of ['kit', 'kitTourelle'] as const) pas(partie, { acheter: ARTICLES.panier.indexOf(nom) })
+  // Celle qu'il fabrique avant de revenir payer.
+  etat.journal.vagues[0]!.achats.push({ article: 'kitTourelle', point: 'atelier', prix: 0 })
+  pas(partie)
+  const { argent } = etat
   pas(partie, { valider: true })
-  expect([etat.argent, etat.panier.ticket.length, etat.panier.enRoute.length]).toEqual([2 * B.barricade.prix - 15, 2, 0])
-  pas(partie, { retirer: kit })
+  expect([etat.argent, etat.panier.ticket.length, etat.panier.enRoute.length]).toEqual([argent, 2, 0])
+  pas(partie, { retirer: ARTICLES.panier.indexOf('kitTourelle') })
   pas(partie, { valider: true })
-  expect([etat.argent, etat.panier.enRoute]).toEqual([B.barricade.prix - 15, ['kit']])
+  expect([etat.argent, etat.panier.enRoute]).toEqual([argent - B.barricade.prix, ['kit']])
   partie.liberer()
 })
