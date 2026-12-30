@@ -140,6 +140,16 @@ test('de tous les coins du quartier et dans tous les sens : caché en entier par
       const sol = navigation.sol(en(joueur.x, joueur.z, joueur.pieds), { x: 2, y: 1, z: 2 })
       if (sens === 0 && sol) expect(navigation.chemin(en(place!.x, place!.z, place!.pieds), sol), ou).not.toBeNull()
     }
+  // Accroupi dans un trou de mur, ses yeux passent sous le linteau : ce qu'il voit de là compte aussi.
+  for (const { x, z } of XIGUAN.trous!)
+    for (let n = 0; n < 100; n++) {
+      const p = ennemis.placeLibre('goule', { x, z, pieds: 0, yeux: 0.8, lacet: n })
+      for (const haut of p ? [0.3, 0.9, 1.5] : []) {
+        const v = [p!.x - x, p!.pieds + haut - 0.8, p!.z - z] as const
+        const l = Math.hypot(...v)
+        expect(murs.lancerRayon([x, 0.8, z], [v[0] / l, v[1] / l, v[2] / l], l), `trou ${x} ; ${z}`).not.toBeNull()
+      }
+    }
   // Les deux cas ont été vus : le dos à un bord du quartier, et le reste.
   expect(devantLui).toBeGreaterThan(5)
   expect(etages).toBeGreaterThan(20)
@@ -218,13 +228,13 @@ test('à découvert, personne n’apparaît, même dans son dos : la vague atten
 })
 
 test('ni étal, ni caisse, ni pilier, ni feuillage, ni barreaux, ni pièce posée ne tient lieu de mur ; un muret non plus pour qui se baisse derrière', async () => {
-  const cherche = async (ecran: Pave[], pose: Volume[] = [], yeux = HAUTEUR_YEUX) => {
-    const decor: Decor = { paves: [SOL, ...ecran], depart: { x: 0, z: 0 } }
+  const cherche = async (ecran: Pave[], pose: Volume[] = [], yeux = HAUTEUR_YEUX, y = 0) => {
+    const decor: Decor = { paves: [{ ...SOL, centre: [0, y - 0.5, 0] }, ...ecran], depart: { x: 0, z: 0, pieds: y } }
     const physique = await creerPhysique(decor.paves, decor.depart)
     for (const piece of pose) for (const plein of [true, false]) physique.barricade(physique.ajouter(piece, plein), true)
     const navigation = await creerNavigation(decor)
     const ennemis = creerEnnemis(navigation, physique.lancerRayon, creerHasard(1))
-    const places = Array.from({ length: 60 }, () => ennemis.placeLibre('goule', { x: 0, z: 0, pieds: 0, lacet: 0, yeux }))
+    const places = Array.from({ length: 60 }, () => ennemis.placeLibre('goule', { x: 0, z: 0, pieds: y, lacet: 0, yeux }))
     navigation.liberer()
     physique.liberer()
     return places.filter(Boolean).length
@@ -234,6 +244,8 @@ test('ni étal, ni caisse, ni pilier, ni feuillage, ni barreaux, ni pièce posé
   for (const type of ['etal', 'caisse', 'pilier', 'feuillage'] as const) expect(await cherche([{ type, centre, taille }]), type).toBe(0)
   expect(await cherche([{ type: 'garde-corps', centre, taille, ajoure: true }]), 'barreaux').toBe(0)
   expect(await cherche([], [{ centre, taille }]), 'pièce posée').toBe(0)
+  // Le même mur à l'étage : ses fenêtres cassées laissent voir.
+  expect(await cherche([{ type: 'mur', centre: [0, 6.5, 15], taille: [70, 4, 0.25] }], [], HAUTEUR_YEUX, 4.5), 'fenêtres').toBe(0)
   // Un muret de 1,2 m à un mètre de lui : baissé, il ne verrait personne ; il se relève, il les voit tous.
   expect(await cherche([{ type: 'mur', centre: [0, 0.6, 1], taille: [70, 1.2, 0.25] }], [], 0.9), 'muret').toBe(0)
 })

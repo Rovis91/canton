@@ -656,7 +656,7 @@ export function creerEnnemis(
   /**
    * Le joueur verrait un ennemi debout là, où qu'il regarde (#112) : un des points de `GRILLE_VUE` n'est caché par aucun mur, plancher ni
    * escalier du quartier. L'arête d'un mur ne cache pas ce qui dépasse. Accroupi derrière un muret, il compte aussi comme debout.
-   * shortcut: une fente plus étroite que la grille (18 cm) peut encore montrer un bout de goule ; à revoir si le quartier en a de telles.
+   * shortcut: une fente plus étroite que la grille (18 cm en largeur, 30 en hauteur) peut encore montrer un bout de goule ; à revoir si le quartier en a de telles.
    */
   function voit(joueur: Regard, { x, y: pieds, z }: Point): boolean {
     const vu = (yeux: number, x: number, y: number, z: number) => {
