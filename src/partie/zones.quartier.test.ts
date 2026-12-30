@@ -16,6 +16,7 @@ import { creerHasard, enPas } from './pas.ts'
 import { creerPhysique } from './physique.ts'
 import { PREMIERS } from './vagues.ts'
 import { XIGUAN } from './xiguan.ts'
+import { PASSAGES as NOMS_DES_PASSAGES, ZONES as NOMS_DES_ZONES } from '../interface/textes.ts'
 
 const { B } = DECORS.xiguan.difficultes
 const ZONES = Object.entries(XIGUAN.zones!)
@@ -378,4 +379,47 @@ test('à chaque étape, des courses et des sauts au hasard, de partout, étages 
     }
   }
   expect(entrees).toEqual([])
+})
+
+test('le jeu sait nommer chaque zone et chaque passage', () => {
+  expect(Object.keys(NOMS_DES_ZONES).sort()).toEqual(ZONES.map(([nom]) => nom).filter((nom) => nom !== 'quai').sort())
+  expect(Object.keys(NOMS_DES_PASSAGES).sort()).toEqual(Object.keys(XIGUAN.passages!).sort())
+})
+
+/** Critère 4 : le joueur tient au pied de la cloche, à la mailloche ; tout ennemi meurt d'un coup. La place s'ouvre à la huitième vague : jusque-là, seule la cloche appelle. */
+test('une partie va de la première vague à la victoire de la quinzième, lancée par la cloche, sans se bloquer', { tags: ['long'], timeout: 600_000 }, async () => {
+  // Leurs coups comptent, sinon une brute taperait sans fin dans un tas de caisses ; le joueur, lui, est remis sur pied à chaque pas.
+  const facile = { ...B, ennemis: Object.fromEntries(Object.entries(B.ennemis).map(([type, e]) => [type, { ...e, vie: 1 }])) as typeof B.ennemis }
+  partie = await creerPartie({ decor: XIGUAN, difficulte: facile, depart: { x: XIGUAN.cloche!.centre[0], z: XIGUAN.cloche!.centre[2] - 1.2 } })
+  const { etat } = partie
+  const [x, z] = [XIGUAN.cloche!.centre[0], XIGUAN.cloche!.centre[2] - 1.2]
+  let etape = { x, z }
+  /** Un pas vers là, par le plus court chemin à pied. */
+  const aller = (la: { x: number; z: number; pieds: number }, n: number) => {
+    const { joueur } = etat
+    if (n % 10 === 0) etape = navigation.trajet({ x: joueur.x, y: joueur.pieds, z: joueur.z }, { x: la.x, y: la.pieds, z: la.z })?.find((p) => Math.hypot(p.x - joueur.x, p.z - joueur.z) > 0.3) ?? la
+    return { avant: 1, sprint: Math.hypot(la.x - joueur.x, la.z - joueur.z) > 3, lacet: Math.atan2(joueur.x - etape.x, joueur.z - etape.z) }
+  }
+  const durees: number[] = []
+  const ouvertes: string[][] = []
+  while (!etat.finie && etat.vague <= 15) {
+    const depuis = etat.pas
+    navigation.barrer(creerOuvertures(XIGUAN, Math.max(1, etat.vague + 1)).absents())
+    for (let n = 0; etat.moment === 'intermede' && Math.hypot(etat.joueur.x - x, etat.joueur.z - z) > 0.4 && n < enPas(60); n++) partie.avancer({ ...COMMANDES_NEUTRES, ...aller({ x, z, pieds: 0 }, n) })
+    for (let n = 0; etat.moment === 'intermede' && n < enPas(3); n++) {
+      partie.avancer({ ...COMMANDES_NEUTRES, frapper: n % 2 === 0, lacet: Math.PI })
+      if (n > 1 && etat.moment === 'intermede') expect(n, `vague ${etat.vague + 1} : la cloche ne sonne pas`).toBeLessThan(enPas(2))
+    }
+    for (let n = 0; etat.moment === 'vague' && !etat.finie; n++) {
+      if (n > enPas(400)) throw new Error(`vague ${etat.vague} bloquée : ${JSON.stringify({ restants: etat.restants, ennemis: etat.ennemis.map((e) => [e.type, e.x.toFixed(1), e.z.toFixed(1), e.pieds.toFixed(1)]), gisants: etat.gisants.length })}`)
+      etat.vie = etat.vieMax
+      // Le pêcheur garde ses distances : passé une minute, il va chercher les derniers, qui n'arrivent que deux par deux.
+      partie.avancer({ ...COMMANDES_NEUTRES, frapper: n % 2 === 0, ...versLePlusProche(), ...(n > enPas(60) && etat.ennemis[0] && (etat.restants <= 3 || etat.ennemis.every((e) => e.type === 'pecheur')) && aller(etat.ennemis[0], n)) })
+    }
+    durees.push(Math.round((etat.pas - depuis) / 60))
+    ouvertes.push([...etat.ouvertures.zones])
+  }
+  partie.liberer()
+  expect(etat, `durées : ${durees.join()}`).toMatchObject({ vague: 15, victoire: true })
+  for (const [i, zones] of ouvertes.entries()) expect(zones.sort(), `vague ${i + 1}`).toEqual(ZONES.filter(([, z]) => z.vague <= i + 1).map(([nom]) => nom).sort())
 })

@@ -322,6 +322,19 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   const formeCercle = new THREE.BoxGeometry(0.84, 0.12, 0.84).translate(0, 0.25, 0)
   const matieresDesTas = Object.fromEntries(Object.entries({ bois: 0x8a6a3c, ferraille: 0x6f757a, poudre: 0x2c2a2a }).map(([sorte, color]) => [sorte, new THREE.MeshBasicMaterial({ color })]))
   const [matiereEtabli, matiereScelle, matiereDescelle] = [0x5a4a30, 0x4a4038, 0x0c0a08].map((color) => new THREE.MeshBasicMaterial({ color }))
+  // Le secours des zones : ce qui ferme, un bloc, plus sombre quand il est fendu, ôté une fois tombé ; une travée refaite ; la cloche. Et les pistolets à prendre.
+  const boite = ({ centre, taille, lacet = 0 }: Volume, color: number) => {
+    const bloc = new THREE.Mesh(formeCaisse, new THREE.MeshLambertMaterial({ color }))
+    bloc.position.set(...centre)
+    bloc.scale.set(...taille)
+    bloc.rotation.y = lacet
+    scene.add(bloc)
+    return bloc
+  }
+  const fermetures = Object.entries(decor.fermetures ?? {}).map(([nom, { volume }]) => [nom, boite(volume, 0x7a6a4c)] as const)
+  const passages = Object.entries(decor.passages ?? {}).map(([nom, { volume }]) => [nom, boite(volume, 0x8a6a3c)] as const)
+  const cloche = decor.cloche && boite(decor.cloche, 0x9c7434)
+  const pistolets = Object.entries(decor.pistolets ?? {}).map(([nom, { x, z, pieds, haut = 0 }]) => [nom, boite({ centre: [x, pieds + haut + 0.06, z], taille: [0.3, 0.12, 0.2] }, 0xe08a2c)] as const)
   const tas: THREE.Mesh[] = []
   const scelles: THREE.Mesh[] = []
   const etabli = new THREE.Mesh(formeCaisse, matiereEtabli).add(new THREE.Mesh(new THREE.BoxGeometry(1.01, 0.1, 1.01), interaction))
@@ -567,6 +580,14 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
         mobile.rotation.y = lacet
         mobile.material = ouverte ? matiereOuverte! : matiereCaisse!
       }
+      for (const [nom, bloc] of fermetures) {
+        const lue = etat.ouvertures.fermetures.find((f) => f.nom === nom)
+        bloc.visible = !remplacees.has('zones') && lue?.etat !== 'ouverte'
+        bloc.material.color.set(lue?.etat === 'fendue' ? 0x4e4433 : 0x7a6a4c)
+      }
+      for (const [nom, bloc] of passages) bloc.visible = !remplacees.has('zones') && etat.ouvertures.passages.some((p) => p.nom === nom && p.fait)
+      if (cloche) cloche.visible = !remplacees.has('zones')
+      for (const [nom, bloc] of pistolets) bloc.visible = !remplacees.has('pistolets') && etat.pistolets.some((p) => p.nom === nom)
       etabli.visible = !remplacees.has('atelier')
       for (let i = 0; !remplacees.has('materiaux') && i < Math.max(tas.length, etat.materiaux.length); i++) {
         const mobile = (tas[i] ??= scene.add(new THREE.Mesh(formeTas).add(new THREE.Mesh(formeCercle, interaction))).children.at(-1) as THREE.Mesh)

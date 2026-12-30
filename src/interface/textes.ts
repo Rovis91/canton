@@ -52,6 +52,10 @@ export const DU_MATERIAU: Record<Materiau, string> = { bois: 'du bois', ferraill
 /** « 1 bois, 2 ferraille » : ce que demande cet article à l'atelier. */
 export const recette = (nom: keyof typeof RECETTES) => MATERIAUX.flatMap((sorte) => (RECETTES[nom][sorte] ? [`${RECETTES[nom][sorte]} ${sorte}`] : [])).join(', ')
 
+/** Les zones du quartier et ses passages, comme le jeu les nomme au joueur. */
+export const ZONES: Record<string, string> = { halle: 'la halle aux poissons', entrepot: 'l’entrepôt', ateliers: 'les ateliers', marche: 'le marché couvert', logements: 'les logements', cour: 'la cour au banian', place: 'la place et le restaurant', auberge: 'l’auberge' }
+export const PASSAGES: Record<string, string> = { passerelle: 'la passerelle', planche: 'la planche', pontDeLAuberge: 'le pont de l’auberge' }
+
 /** Les sections de la commande : chacune commence à cet article, dans l'ordre de `ARTICLES.panier`. */
 export const SECTIONS: Partial<Record<Article, { nom: string; chinois: string }>> = { chasse: { nom: 'Armes', chinois: '槍' }, soins: { nom: 'Soins', chinois: '藥' }, mainsSures: { nom: 'Atouts', chinois: '巧' }, kit: { nom: 'À construire', chinois: '障' } }
 

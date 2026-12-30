@@ -1,7 +1,7 @@
 // Le jeu dans le navigateur : donne les commandes du clavier et de la souris à la partie, et l'affiche.
 import { Timer } from 'three'
 import { creerInterface, type Reglages } from '../interface/interface.ts'
-import { DU_MATERIAU, NOMS, fois, nombre } from '../interface/textes.ts'
+import { DU_MATERIAU, NOMS, PASSAGES, ZONES, fois, nombre } from '../interface/textes.ts'
 import { ACCES } from '../partie/scelles.ts'
 import { GRENADES, type Article } from '../partie/achats.ts'
 import { DECORS, DECOR_DU_JEU } from '../partie/decors.ts'
@@ -450,6 +450,14 @@ function accesDevant({ scelles, scelleDevant }: typeof partie.etat) {
   if (acces.force) return 'Ouverture…'
   return `E tenue : ouvrir ${acces.sorte === 'porte' ? 'la porte' : 'l’égout'}, sans retour — ${nombre(ACCES.ennemis * 100)} % de goules en plus, plus de points, des matériaux`
 }
+/** Devant un passage tombé ou une zone à ouvrir de l'intérieur : la touche, et le bois qu'il y faut. */
+function passageDevant({ passageDevant: devant }: typeof partie.etat) {
+  if (!devant) return ''
+  if (devant.force) return devant.sorte === 'passage' ? 'Construction…' : 'Ouverture…'
+  if (devant.sorte === 'fermeture') return 'E tenue : dégager la sortie'
+  const quoi = PASSAGES[devant.nom]!
+  return devant.manque ? `Pour refaire ${quoi}, il te manque ${devant.manque} bois` : `E tenue : refaire ${quoi}, ${decor.passages![devant.nom]!.bois} bois`
+}
 /** N'écrit que ce qui change : l'écran est relu à chaque image. */
 const ecrire = (id: string, texte: string) => { if (element(id).textContent !== texte) element(id).textContent = texte }
 function afficherEtat(etat = partie.etat) {
@@ -469,7 +477,7 @@ function afficherEtat(etat = partie.etat) {
     : etat.moment === 'intermede' && [decor.gong, decor.cloche].some((g) => g && atteintVolume(etat.joueur, vue.lacet, g, DIFFICULTES[reglages.difficulte].corpsACorps.portee)) ? 'F : frapper'
     : etat.pistoletDevant ? 'E : prendre le pistolet'
     : tas ? `E : ramasser ${DU_MATERIAU[tas.sorte]}${tas.lot ? ` (${tas.lot})` : ''}`
-    : caisseDevant(etat) || accesDevant(etat)
+    : caisseDevant(etat) || accesDevant(etat) || passageDevant(etat)
   ihm.image(etat, { message: pas < message.fin ? message.texte : '', invite: phrase }, joue)
 }
 
@@ -581,6 +589,8 @@ function image(instant: number) {
         if (evenement.type === 'prime') message = { texte: `Vague finie — prime : +${evenement.montant}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'commande') message = { texte: 'Commande partie : elle redescendra après la vague', fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'livraison') message = { texte: `Livraison prise : ${enListe(evenement.articles)}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'zone') message = { texte: `${evenement.etape === 'coups' ? 'Ça cogne' : 'Ouvert'} : ${evenement.zones.map((zone) => ZONES[zone]).join(', ')}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'passage' && evenement.etape === 'fait' && evenement.sorte === 'passage') message = { texte: `Refait : ${PASSAGES[evenement.nom]}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'pistolet') message = { texte: evenement.nom === 'paire' ? 'Un pistolet dans chaque main' : 'Pistolet pris', fin: partie.etat.pas + PAS_DE_MESSAGE }
         const piece = PIECES[('emplacement' in evenement && partie.etat.emplacements.find((e) => e.nom === evenement.emplacement)?.sorte) || 'barricade']
         if (evenement.type === 'pose')
