@@ -30,8 +30,8 @@ const HABITS = {
 /** Le bras que les plaques ont pris dans chaque modèle (plaques_bras de outils/blender/goules.py), et de combien elles l'usent. La sprinteuse, l'échafaudeur et le pêcheur les ont aux deux, et les gardent. */
 const BRAS_PRIS = { base: 'g', femme: 'd', gros: 'g', brute: 'd', batteur: 'g' } as const satisfies Record<Exclude<NomCorps, 'sprinteuse' | 'echafaudeur' | 'pecheur' | 'boss' | 'chien'>, string>
 const PLAQUES = 0.3
-/** Le poil des chiens du quartier : brun, noir, roux. */
-const PELAGES = ['brun', 'cheveux-noirs', 'terre'] as const
+/** Le poil des chiens du quartier : brun, noir, fauve terne. Jamais roux : l'orange est à leur chiffon. */
+const PELAGES = ['brun', 'cheveux-noirs', 'sciage'] as const
 /** Le filet du pêcheur, que son modèle porte deux fois, et la teinte de chaque morceau : le jeu n'en montre qu'un, ou aucun. Dans le fichier, leurs teintes ne servent qu'à les distinguer. */
 const FILETS = { epaule_fond: 'charbon', epaule_mailles: 'ciment', main_fond: 'charbon', main_mailles: 'ciment' } as const
 /** L'armure du boss : une teinte de plomb pour ses six plaques, une plus sombre pour les étuis de ses braises. Dans le fichier, leurs teintes ne servent qu'à les distinguer. */

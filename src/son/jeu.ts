@@ -25,7 +25,7 @@ const TIMBRES: Record<string, { vitesse: number; plus: number }> = { goule: { vi
 const REPIT = { goule: [4, 7], sprinteuse: [2.6, 3.2], echafaudeur: [2.5, 4.5], chien: [1.4, 1.7] } as const
 // shortcut: des voix de la banque accélérées, sans un fichier de plus ; un vrai montage d'aboi si le porteur ne reconnaît pas un chien.
 /** Le chien : il halète, il aboie quand il te voit, il gronde avant de mordre. */
-const DU_CHIEN = { repos: { nom: 'sprinteuse-repos', vitesse: 1.7 }, alerte: { nom: 'goule-attaque', vitesse: 2.1 }, attaque: { nom: 'goule-attaque', vitesse: 1.45 } } as const
+export const DU_CHIEN = { repos: { nom: 'sprinteuse-repos', vitesse: 1.7, plus: 3 }, alerte: { nom: 'goule-attaque', vitesse: 2.1, plus: 0 }, attaque: { nom: 'goule-attaque', vitesse: 1.45, plus: 0 } } as const
 /** Ce qu'on pose et qui n'a pas le bruit du bois d'une barricade ou d'un cassable. */
 const SIENS: Partial<Record<string, Record<'frappe' | 'chute' | 'pose', NomSon>>> = {
   mur: { frappe: 'mur-coup', chute: 'mur-casse', pose: 'mur-pose' },
@@ -390,8 +390,8 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         /** Une bouche : un cri fait taire le souffle. Chacun garde sa voix d'un cri à l'autre. */
         const crier = (nom: 'alerte' | 'attaque' | 'repos') => {
           suivi.voix?.arreter()
-          const cri = voix === 'chien' ? DU_CHIEN[nom] : { nom: `${voix}-${nom}` as const, vitesse: sienne.vitesse }
-          suivi.voix = moteur.jouer(cri.nom, { ...sienne, vitesse: cri.vitesse, ...(nom !== 'repos' && { prise: ennemi.id }) })
+          const cri = voix === 'chien' ? DU_CHIEN[nom] : { nom: `${voix}-${nom}` as const, vitesse: sienne.vitesse, plus: sienne.plus }
+          suivi.voix = moteur.jouer(cri.nom, { ...sienne, vitesse: cri.vitesse, plus: cri.plus, ...(nom !== 'repos' && { prise: ennemi.id }) })
           suivi.souffle = etat.pas + (REPIT[voix][0] + (REPIT[voix][1] - REPIT[voix][0]) * hasard()) / PAS
         }
         // La brique racle quand il s'engage dans un petit trou : on sait qu'on vient par là.

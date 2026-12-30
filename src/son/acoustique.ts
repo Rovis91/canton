@@ -211,7 +211,7 @@ export function bruitDePas(qui: Marcheur, sol: Sol): { nom: NomSon; vitesse: num
   if (qui === 'boss') return { nom: 'boss-pas', vitesse: 1, plus: 0 }
   if (qui === 'joueur') return { nom: `pas-${sol}`, vitesse: 1, plus: 0 }
   if (sol !== 'pierre' && sol !== 'bois') return { nom: `pas-${sol}`, vitesse: qui === 'goule' ? 0.75 : 1.15, plus: 16 }
-  if (qui === 'chien') return { nom: 'echafaudeur-gratte', vitesse: 1.5, plus: 2 }
+  if (qui === 'chien') return { nom: 'echafaudeur-gratte', vitesse: 1.5, plus: 4 }
   return { nom: qui === 'echafaudeur' ? 'echafaudeur-gratte' : `${qui}-pas-${sol}`, vitesse: 1, plus: 0 }
 }
 

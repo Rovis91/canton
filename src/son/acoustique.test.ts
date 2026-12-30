@@ -4,7 +4,9 @@ import {
   type Ecouteur, type Matiere, type Nature, type Taille,
 } from './acoustique.ts'
 import { DECORS } from '../partie/decors.ts'
+import { TYPES as TYPES_ENNEMIS } from '../partie/ennemis.ts'
 import { NOMS, SONS } from './banque.ts'
+import { DU_CHIEN } from './jeu.ts'
 import { GROUPES, ZONES } from './zones.ts'
 
 // Des endroits de la forme que produit la carte de E4 : un rectangle de sol, un lieu, une nature, et rien d'autre.
@@ -119,6 +121,15 @@ test('on entend venir une sprinteuse : souffle à 30 m et pas à 15 m au-dessus 
   for (const x of [2, 9, 30]) expect(force('sprinteuse-attaque', x)).toBeGreaterThanOrEqual(force('goule-attaque', x))
   // À douze voix prises, son souffle cède aux cris, pas aux pas.
   expect(SONS['sprinteuse-repos'].importance).toBe(SONS['goule-repos'].importance)
+})
+
+test('on entend venir un chien : ses griffes à 30 m et son halètement à 40 m, nettement au-dessus du vent de la rue ; il lui faut plus de trois secondes pour arriver', () => {
+  const force = (nom: keyof typeof SONS, x: number, plus: number) => 20 * Math.log10(placer(SONS[nom].niveau + plus, SONS[nom], ICI, { x, y: 1.6, z: 0 }).volume)
+  const vent = SONS['fond-vent'].niveau + 20 * Math.log10(NATURES.rue.vent)
+  const { nom, plus } = bruitDePas('chien', 'pierre')
+  expect(force(nom, 30, plus) - vent).toBeGreaterThan(9)
+  expect(force(DU_CHIEN.repos.nom, 40, DU_CHIEN.repos.plus) - vent).toBeGreaterThan(9)
+  expect(30 / TYPES_ENNEMIS.chien.vitesse).toBeGreaterThan(3)
 })
 
 test('on entend venir un échafaudeur : son grattement à 25 m au-dessus du vent de la rue, coup aussi fort que celui d’une goule', () => {
