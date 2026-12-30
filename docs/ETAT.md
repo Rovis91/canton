@@ -1,6 +1,6 @@
 # État du projet
 
-Mis à jour le 2026-12-29. **Ce fichier ne dit que le présent** : une ligne qui n'est plus vraie se remplace ou s'enlève. Le détail d'un ticket, ses verdicts et ses mineurs sont dans son issue ; le passé est dans git.
+Mis à jour le 2026-12-30. **Ce fichier ne dit que le présent** : une ligne qui n'est plus vraie se remplace ou s'enlève. Le détail d'un ticket, ses verdicts et ses mineurs sont dans son issue ; le passé est dans git.
 
 ## Où on en est
 
@@ -12,12 +12,12 @@ Le porteur a rejoué le 2026-12-28 au soir et validé une liste de douze points,
 |---|---|---|---|
 | Ramasser avec E, fabriquer sans argent et pendant les vagues, nouvelle interface, direction des coups | #106 | `canton-partie` | ramassage à E réuni ; le reste en cours |
 | Apparition partout derrière le joueur, sang dessiné | #107 | `canton-ennemis` | en cours ; à dire au porteur : les revenants se relèvent où ils sont tombés, même près de lui |
-| Matériaux sur les meubles, établi éclairé, avant-poste, squelettes, caisses orange, jour des baies (#101) | #108 | `canton-decor` | la session mère juge les images avant le calcul de lumière, unique |
+| Matériaux sur les meubles, établi éclairé, avant-poste, squelettes, caisses orange, jour des baies (#101) | #108 | `canton-decor` | la session mère juge les images, puis reprendre `main` dans la branche et `npm run lumiere -- --complet`, une fois : une lampe et des bandeaux de mur ont changé |
 | Grimpeurs, membres perdus, gore, revenants | #102 | le porteur | quatre lots livrés, à juger en jeu : l'aspect, la fluidité, le râle du revenant |
 | Matériaux, atelier, accès scellés, score, difficulté | #103 | le porteur | à juger en jeu ; les parts de victoires visées ne sont pas mesurées ; revenants et grimpeurs durcissent un peu le clément aussi |
 | Sulfateuse | #104 | le porteur | son prix, sa force et son bruit, dans une partie qui dépasse la vague 8 |
 | Fenêtres sur le vide, place des condamnés, avant-poste, atelier | #105 | le porteur | à juger en jeu. Réuni sur son mot avec un défaut connu (#101) |
-| Murs fermés | #101 | `canton-decor` | à la prochaine tournée : fermer le jour blanc de 4,18 à 4,34 m au-dessus d'environ huit grandes baies du rez-de-chaussée, puis refaire lumière et liste du visible ; dans le même calcul, rendre lisibles les lits repliés et l'atelier de l'armure. Marche à suivre du calcul et son piège : dans l'issue |
+| Murs fermés | #101 | `canton-decor` | à la prochaine tournée : fermer le jour blanc de 4,18 à 4,34 m au-dessus d'environ huit grandes baies du rez-de-chaussée, puis refaire lumière et liste du visible ; dans le même calcul, rendre lisibles les lits repliés et l'atelier de l'armure. Le calcul se lance avec celui de #108 ; la marche à suivre écrite dans l'issue est dépassée |
 | Tourelle refaite | #86 | session mère | son signe à l'écran, s'il ne ressemble plus au modèle |
 | Échafaudeur | #87 | le porteur | le voir et l'écouter en jouant |
 | Pêcheur au filet | #88 | le porteur | le voir et l'écouter en jouant |
@@ -87,7 +87,7 @@ En jeu :
 Dans le code et les essais :
 
 - La dureté n'est mesurée dans aucune difficulté depuis les réglages du 2026-12-28. Mesures d'avant : la note « equilibrage-v1 » de `docs/recherche/`, au commit `a3efd99`.
-- Le premier `npm run lumiere` après l'arrivée du calcul partiel demandera une liste du visible entière, une seule fois : le décor enregistré ne dit pas encore la forme de ses modèles.
+- Le premier `npm run lumiere` après l'arrivée du calcul partiel demandera une liste du visible entière, une seule fois : le décor enregistré ne dit pas encore la forme de ses modèles. Le calcul de #108 en tient lieu s'il passe d'abord.
 - Un grand meuble ôté (paravent, table renversée) peut laisser manquer, vu de plus de 15 m, un objet qu'il cachait, jusqu'à la liste entière suivante.
 - Un robot à court de balles ne frappe pas au corps à corps : à corriger avant toute série.
 - Aucun essai ne tient la vie rendue à un revenant ; la règle est juste à la lecture.

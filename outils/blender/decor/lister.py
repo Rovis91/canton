@@ -1,4 +1,4 @@
-# Recopie les fiches du décor et des armes dans docs/OBJETS_3D.md, entre les deux marques. À relancer après fabriquer.py : python outils/blender/decor/lister.py
+# Recopie les fiches du décor et des armes dans docs/OBJETS_3D.md, entre les deux marques. `npm run lumiere` le lance ; seul : python outils/blender/decor/lister.py
 import json, os
 
 RACINE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))

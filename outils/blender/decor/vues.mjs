@@ -1,4 +1,4 @@
-// Ce qui se voit de chaque endroit du quartier (src/objets/vues.ts), à refaire après fabriquer.py : node outils/blender/decor/vues.mjs
+// Ce qui se voit de chaque endroit du quartier (src/objets/vues.ts), à refaire après fabriquer.py. D'ordinaire par `npm run lumiere` ; seul et en entier : npm run tour -- node outils/blender/decor/vues.mjs
 //   --partiel [branche]   seulement autour de ce qui a bougé depuis le décor enregistré sur `main` (ou cette branche) : une à deux minutes. Code 3 si ce n'est pas possible
 // Ouvre Chrome sans fenêtre sur la vraie carte graphique, trois quarts d'heure. Écrit src/objets/modeles/vues.bin. Arrêté en route, il reprend à la relance.
 import { execFileSync, spawn } from 'node:child_process'
