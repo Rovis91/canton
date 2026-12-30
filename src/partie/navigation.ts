@@ -11,7 +11,7 @@ import {
   init, markBoxArea, markConvexPolyArea, markWalkableTriangles, rasterizeTriangles, statusDetail,
   type CrowdAgent, type Vector3Tuple,
 } from 'recast-navigation'
-import { coins, distanceAuVolume, type Boite, type Decor, type Pave, type Volume } from './decor.ts'
+import { coins, type Boite, type Decor, type Pave, type Volume } from './decor.ts'
 import { bordsDUnePiece, chercherLiens, liensDesTrous, resteLibre, type Bord, type Lien } from './liens.ts'
 import { PAS } from './pas.ts'
 
@@ -162,9 +162,10 @@ const reliefs = new WeakMap<Pave[], ReturnType<typeof allocHeightfield>>()
  * ajouts : chaque surface marquée reçoit son numéro d'aire (markBoxArea, après l'érosion), et tout polygone reçoit un drapeau.
  * `surfaces[i]` porte l'aire i + 1 ; `bois[i]` est ce qui s'y dresse.
  * 62 surfaces au plus : l'aire tient sur 6 bits, 0 et 63 sont prises.
+ * `bidons` : le sol dessous n'est pas praticable, même après l'explosion.
  * `passages` rend les passages hors du sol, cherchés sur le maillage qui ne les a pas encore.
  */
-function generer(paves: Pave[], surfaces: Boite[], posees: Volume[] = [], bois: (Volume | undefined)[] = [], passages: (sol: NavMesh) => Lien[] = () => []): { maillage: NavMesh; liens: Lien[] } {
+function generer(paves: Pave[], surfaces: Boite[], posees: Volume[] = [], bois: (Volume | undefined)[] = [], bidons: Volume[] = [], passages: (sol: NavMesh) => Lien[] = () => []): { maillage: NavMesh; liens: Lien[] } {
   if (surfaces.length + posees.length > MAX_SURFACES) throw new Error(`Maillage de navigation : ${surfaces.length + posees.length} surfaces marquées, ${MAX_SURFACES} au plus`)
   const { positions, indices } = triangles(paves)
   const ctx = new RecastBuildContext()
@@ -240,6 +241,7 @@ function generer(paves: Pave[], surfaces: Boite[], posees: Volume[] = [], bois: 
     markConvexPolyArea(ctx, tour, 4, sol - 0.5, sol + 1.2, aire, compact)
     tour.destroy()
   }
+  for (const bidon of bidons) marquer(bidon, RAYON_LARGE, 0)
   for (const marge of [RAYON_ETROIT, CELLULE]) for (const [i, volume] of posees.entries()) marquer(volume, marge, surfaces.length + i + 1)
   if (posees.length) for (const [i, volume] of bois.entries()) if (volume) marquer(volume, CELLULE, i + 1)
   exiger(buildDistanceField(ctx, compact), 'distances')
@@ -295,7 +297,7 @@ function generer(paves: Pave[], surfaces: Boite[], posees: Volume[] = [], bois: 
  * Le bord du sol des ennemis, et de quoi y poser un point : les polygones reliés au départ du joueur en marchant,
  * surfaces marquées ouvertes. Un toit, un dessus de caisse n'en sont pas : aucun passage n'y mène, aucun ennemi n'y reste.
  */
-function borner(maillage: NavMesh, { depart, bidons }: Decor): { bords: Bord[]; serres: Bord[]; places: Point[]; sol: (p: Point) => Point | null } {
+function borner(maillage: NavMesh, { depart }: Decor): { bords: Bord[]; serres: Bord[]; places: Point[]; sol: (p: Point) => Point | null } {
   const tuile = maillage.getTile(0)
   const base = maillage.getPolyRefBase(tuile)
   const requete = new NavMeshQuery(maillage)
@@ -326,9 +328,7 @@ function borner(maillage: NavMesh, { depart, bidons }: Decor): { bords: Bord[]; 
       for (let z = Math.ceil(Math.min(...zs) / ECART_DES_PLACES) * ECART_DES_PLACES; z <= Math.max(...zs); z += ECART_DES_PLACES) {
         const { success, isPointOverPoly, closestPoint: p } = requete.closestPointOnPoly(base + i, { x, y: sommets[0]![1]!, z })
         // Assez de sol autour pour le plus large, dont le maillage ne connaît que le centre du plus étroit.
-        // Leur sol passe sous les bidons, qui n'arrêtent que le joueur : personne ne naît dedans.
-        const dansUnBidon = Object.values(bidons ?? {}).some((b) => Math.abs(b.centre[1] - p.y) < 1.5 && distanceAuVolume({ x, z }, b) < RAYON_LARGE)
-        if (success && isPointOverPoly && !dansUnBidon && AUTOUR.every(([dx, dz]) => sol({ x: x + dx, y: p.y, z: z + dz }))) places.push({ x: p.x, y: p.y, z: p.z })
+        if (success && isPointOverPoly && AUTOUR.every(([dx, dz]) => sol({ x: x + dx, y: p.y, z: z + dz }))) places.push({ x: p.x, y: p.y, z: p.z })
       }
     for (const [s, a] of sommets.entries()) {
       if (poly.neis(s)) continue
@@ -368,10 +368,10 @@ interface Maillage {
 
 /** `duDecor` : les passages du décor, déjà cherchés ; un décor n'en change pas, seules les pièces posées en ferment ou en ajoutent. */
 function mailler(decor: Decor, posees: Record<string, Volume> = {}, duDecor?: Lien[]): Maillage {
-  const { paves, surfaces = {}, emplacements = {} } = decor
+  const { paves, surfaces = {}, emplacements = {}, bidons = {} } = decor
   const noms = [...Object.keys(surfaces), ...Object.keys(posees)]
   let places: Point[] = []
-  const { maillage, liens } = generer(paves, Object.values(surfaces), Object.values(posees), Object.keys(surfaces).map((nom) => emplacements[nom]), (sans) => {
+  const { maillage, liens } = generer(paves, Object.values(surfaces), Object.values(posees), Object.keys(surfaces).map((nom) => emplacements[nom]), Object.values(bidons), (sans) => {
     const { bords, serres, sol, places: trouvees } = borner(sans, decor)
     places = trouvees
     const pieces = Object.values(posees)

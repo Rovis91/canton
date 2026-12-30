@@ -105,7 +105,7 @@ _Éviter_ : destructible, obstacle (trop large), barricade (elle, le joueur la p
 **Tas de caisses** : un cassable en terrain ouvert, dont les ennemis font le tour.
 _Éviter_ : caisse (le bloc du plan, qui ne se casse pas)
 
-**Bidon** : un fût explosif posé contre un mur. Une balle ou une explosion l'allume ; il donne son signal pendant sa mèche, puis explose et blesse tout ce qui est à sa portée et en vue ; il allume les bidons voisins. Il ne revient pas.
+**Bidon** : un fût explosif posé au milieu d'un passage ; les ennemis en font le tour. Une balle ou une explosion l'allume ; il donne son signal pendant sa mèche, puis explose et blesse tout ce qui est à sa portée et en vue ; il allume les bidons voisins. Il ne revient pas.
 _Éviter_ : baril, tonneau
 
 ## Commande et construction
