@@ -53,7 +53,7 @@ D'après Don Carson, [« Environmental Storytelling »](https://www.gamedevelope
 | Objets cassables, bidons | Les caisses du quai ; le carburant de l'armée (règle 9) ; palissades et cloisons fines : les fermetures de fortune des premières années |
 | Caisses scellées aux étages | Les réserves que les soldats ont laissées dans leurs postes de repli. Des mines les gardaient : les pillards n'ont pas osé. C'est aussi de là que viennent les mines |
 | Matériaux, atelier | Un sonneur d'avant triait les ruines : bois sain, fer droit, poudre sèche. Il peignait chaque lot à l'antirouille, orange, le posait sur une table ou un étal quand il y en avait un, et travaillait au fond du restaurant, où personne ne vous voit, sous une lampe descellée |
-| Accès scellés | Des tampons d'égout et des portes de derrière, boulonnés ou barrés par l'armée quand elle a fermé le quartier. Les ouvrir, c'est se donner un passage et leur en donner un |
+| Accès scellés | Des tampons d'égout et des portes de derrière, boulonnés ou barrés par l'armée quand elle a fermé le quartier. Les ouvrir, c'est laisser entrer celles du dehors : elles se mêlent aux autres, et il en vient davantage au gong |
 | Petits trous | Deux sortes. Les passages de contrebande : sous le rationnement, le riz et le pétrole passaient du quai aux maisons sans croiser le poste, par des briques retirées au bas des murs. Et des murs à moitié tombés, du côté du port, sous lesquels on se glisse. Tu y passes accroupi ; l'échafaudeur y file, la sprinteuse s'y glisse, les autres font le tour |
 | Munitions lâchées ; jamais une apparition sous tes yeux | Sans raison : des règles de confort, à laisser sans histoire |
 | D'où viennent les ennemis | De la ville, par les rues, attirés par ton bruit |

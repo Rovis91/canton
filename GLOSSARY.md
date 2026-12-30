@@ -19,7 +19,7 @@ _Éviter_ : script de démarrage, raccourci
 
 ## Décor
 
-**Décor** : une liste de pavés et le point où le joueur commence, et recommence s'il en sort : le quartier, l'arène, le stand de tir ou un décor de test. Il porte son nom, que le journal recopie, ses entrées, ses surfaces marquées et ses endroits.
+**Décor** : une liste de pavés et le point où le joueur commence, et recommence s'il en sort : le quartier, l'arène, le stand de tir ou un décor de test. Il porte son nom, que le journal recopie, ses surfaces marquées et ses endroits.
 
 **Quartier** : Xiguan entier, sur ses deux niveaux : le décor où l'on joue, bâti par le jeu à partir du plan.
 _Éviter_ : niveau, map
@@ -47,7 +47,7 @@ _Éviter_ : landmark, point d'intérêt
 **Halle** : le marché couvert à mezzanine, au centre du quartier. La « halle aux poissons » du quai est un autre bâtiment, toujours nommé en entier.
 
 **Zone** : une partie nommée d'un décor : dans l'arène, une des cinq reliées par ses liaisons ; dans le quartier, celles du plan, qui portent l'acoustique.
-_Éviter_ : pour le marquage au sol d'un point d'achat (dire « carré »), pour un morceau du maillage (dire « surface marquée »)
+_Éviter_ : pour la surface d'un point d'achat (dire « carré »), pour un morceau du maillage (dire « surface marquée »)
 
 **Liaison** : un passage entre deux zones : une porte, un escalier, un pont, le débouché d'une rue.
 
@@ -60,14 +60,14 @@ _Éviter_ : pour le marquage au sol d'un point d'achat (dire « carré »), pour
 **Pénombre** : un endroit peu éclairé, jamais noir. On y voit bien ce qui est dans la lumière ; depuis la lumière, on ne voit pas ce qui s'y passe.
 _Éviter_ : obscurité, noir, ombre (pour un endroit)
 
-**Entrée** : un endroit marqué au sol où les ennemis apparaissent.
-_Éviter_ : point d'apparition, spawn, emplacement
+**Place** : un point du sol des ennemis où l'un d'eux peut apparaître.
+_Éviter_ : entrée, point d'apparition, spawn, emplacement
 
 **Couloir forcé** : un passage entre deux murs, ou deux bords que le joueur ne peut pas sauter, trop long d'une issue à la suivante. Le flanc plein d'une rampe compte comme un mur.
 
 **Surface marquée** : un morceau du maillage de navigation, nommé, qui se ferme et se rouvre aux ennemis sans rien recalculer. Chaque partie a les siennes, même quand deux parties tournent sur le même décor.
 
-**Sol des ennemis** : là où les ennemis peuvent marcher : le maillage de navigation relié aux entrées. Ni le dessus d'une caisse, d'un étal ou d'un toit, ni une bande étroite le long des murs.
+**Sol des ennemis** : là où les ennemis peuvent marcher : le maillage de navigation relié au départ du joueur. Ni le dessus d'une caisse, d'un étal ou d'un toit, ni une bande étroite le long des murs.
 
 **Groupe de navigation** : les ennemis en jeu tels que la navigation les fait avancer et s'éviter ; neuf à chaque partie. Dans le code : `groupe`.
 _Éviter_ : foule
@@ -132,16 +132,16 @@ _Éviter_ : zone (celles du plan)
 **Atelier** : l'établi du restaurant, où le joueur fabrique avec ses matériaux ce que le panier vend aussi. « Les ateliers », au pluriel, sont un bâtiment du plan.
 _Éviter_ : forge, établi (l'objet)
 
-**Accès scellé** : une bouche d'égout ou une porte vers l'extérieur que le joueur peut ouvrir entre deux vagues, sans retour. Ouvert, c'est une entrée de plus et un score mieux compté. Toujours avec « scellé » : l'**accès** seul est une façon d'arriver au joueur.
+**Accès scellé** : une bouche d'égout ou une porte vers l'extérieur que le joueur peut ouvrir entre deux vagues, sans retour. Ouvert, il ajoute des ennemis à chaque vague et le score est mieux compté. Toujours avec « scellé » : l'**accès** seul est une façon d'arriver au joueur.
 _Éviter_ : portail, raccourci
 
 **Score** : les points de la partie, par ennemi tué et par vague finie. **Record** : le meilleur de chaque difficulté, gardé dans le navigateur.
 _Éviter_ : argent, prime (qui se dépensent)
 
-**Point d'achat** : un endroit où le joueur dépense son argent. Dans le quartier, le panier et l'atelier. Dans l'arène, l'armurerie et l'infirmerie de l'étape E2, que seuls les essais utilisent encore.
+**Point d'achat** : un endroit où le joueur dépense son argent. Dans le quartier, le panier. Dans l'arène, l'armurerie et l'infirmerie de l'étape E2, que seuls les essais utilisent encore.
 _Éviter_ : boutique, magasin, shop, marchand
 
-**Carré** : le marquage au sol d'un point d'achat, autour de sa **borne**. « Dans le carré » : les pieds du joueur dedans, à son niveau.
+**Carré** : la surface au sol, sans marque, où E ouvre le panier ou l'atelier ; dans l'arène, autour d'une **borne**. « Dans le carré » : les pieds du joueur dedans, à son niveau.
 
 **Article** : ce qui s'achète à un point d'achat.
 
@@ -234,13 +234,13 @@ _Éviter_ : abri, planque
 **Allonge** : ce qu'un ennemi au plus près ajoute à sa portée. Jamais à travers un mur.
 
 **Accès** : une des façons d'arriver à l'endroit où est le joueur (un escalier, un pont, une rue, un mur à grimper). Les ennemis se les partagent.
-_Éviter_ : entrée (où naissent les ennemis), passage (un saut, un mur, un trou)
+_Éviter_ : entrée, passage (un saut, un mur, un trou)
 
 **Détour ou destruction** : la règle d'un ennemi devant une construction debout : il compare le temps du détour au temps de la casser, et prend le plus court. La brute fait exception : elle va tout droit. Un mur ne cède vraiment qu'à elle et au boss.
 
 **Percée** : le plus court trajet d'un ennemi vers le joueur à travers les constructions debout, qu'il doit casser.
 
-**Replacement** : le retour à une entrée d'un ennemi bloqué, resté presque immobile sans attaquer ni attendre son tour.
+**Replacement** : le retour à une place, comme une apparition, d'un ennemi bloqué, resté presque immobile sans attaquer ni attendre son tour.
 
 **Cadavre** : le corps d'un ennemi tué. Il reste, avec son volume, et fait partie du décor.
 
@@ -283,7 +283,7 @@ _Éviter_ : profil, configuration, mode
 _Éviter_ : tick, frame, image
 
 **Commandes** : ce que le joueur ou un robot demande à la partie pendant un pas.
-_Éviter_ : inputs, entrées (réservé au décor)
+_Éviter_ : inputs, entrées
 
 **Graine** : le nombre d'où sortent tous les tirages au sort d'une partie : même graine, même préréglage et mêmes commandes donnent la même partie.
 

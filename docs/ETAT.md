@@ -6,18 +6,18 @@ Mis à jour le 2026-12-30. **Ce fichier ne dit que le présent** : une ligne qui
 
 La **V1** est jouable sur `main` : le quartier habillé, quatre armes, dont une sulfateuse, les grenades, les cocktails molotov, goules, brutes, sprinteuses, échafaudeurs, pêcheurs au filet et un boss au grappin, barricades, murs, tourelles, mines et barbelés posés à tout moment, des ennemis qui se partagent les accès au joueur, le gong sur la place, quinze vagues et une victoire, la mort vue par les yeux du joueur, les bruits et la musique des haut-parleurs, l'interface gravée. Lancement : `Lancer Canton.cmd`, dans le dossier principal (`MODE_D_EMPLOI.md`).
 
-Le porteur a rejoué le 2026-12-28 au soir et validé une liste de douze points, écrite dans #102 à #105 avec ses choix. Tout est sur `main` : place des condamnés, avant-poste à l'auberge, fenêtres sur le vide fermées, barbelés doublés, grimpeurs dans le dos, membres perdus, gore, revenants, matériaux, atelier, accès scellés, score, sulfateuse, normal et rude bien plus durs. Il l'a essayée le 29 et rendu de nouveaux retours, écrits dans #106 à #108 : ses mots y priment sur le cahier et sur `DECISIONS.md`, mis à jour à la réunion de chaque lot. Personne n'a joué une vague 15 entière. Rien n'est publié : la mise en ligne attend son mot.
+Le porteur a rejoué le 2026-12-28 au soir et validé une liste de douze points, écrite dans #102 à #105 avec ses choix. Tout est sur `main` : place des condamnés, avant-poste à l'auberge, fenêtres sur le vide fermées, barbelés doublés, grimpeurs dans le dos, membres perdus, gore, revenants, matériaux, atelier, accès scellés, score, sulfateuse, normal et rude bien plus durs. Il l'a essayée le 29 et rendu de nouveaux retours, écrits dans #106 à #108 : tout est sur `main` depuis le 30. Personne n'a joué une vague 15 entière. Rien n'est publié : la mise en ligne attend son mot.
 
 | En cours | Issue | Qui | Reste à faire |
 |---|---|---|---|
-| Ramasser avec E, fabriquer sans argent et pendant les vagues, nouvelle interface, direction des coups | #106 | `canton-partie` | ramassage à E réuni ; le reste en cours |
-| Apparition partout derrière le joueur, sang dessiné | #107 | `canton-ennemis` | en cours ; à dire au porteur : les revenants se relèvent où ils sont tombés, même près de lui |
-| Matériaux sur les meubles, établi éclairé, avant-poste, squelettes, caisses orange, jour des baies (#101) | #108 | `canton-decor` | la lumière et la liste du visible se calculent dans sa branche, commencées le 30 sans la nouvelle commande ; puis juger les images, reprendre `main`, réunir |
+| Ramasser avec E, fabriquer sans argent et pendant les vagues, écran de l'atelier, direction des coups | #106 | le porteur | à juger en jeu : les prix en matériaux, la place de l'écran en plein combat, la lisibilité des arcs |
+| Apparition partout derrière le joueur, sang dessiné | #107 | le porteur | à juger en jeu ; lui dire que les revenants se relèvent où ils sont tombés, même près de lui |
+| Matériaux sur les meubles, établi éclairé, avant-poste, squelettes, caisses orange | #108 | le porteur | à juger en jeu : l'avant-poste reste sombre vu de la terrasse ; la fluidité n'est pas mesurée (le modèle du quartier pèse 12,2 Mo, 10,7 avant) |
 | Grimpeurs, membres perdus, gore, revenants | #102 | le porteur | quatre lots livrés, à juger en jeu : l'aspect, la fluidité, le râle du revenant |
 | Matériaux, atelier, accès scellés, score, difficulté | #103 | le porteur | à juger en jeu ; les parts de victoires visées ne sont pas mesurées ; revenants et grimpeurs durcissent un peu le clément aussi |
 | Sulfateuse | #104 | le porteur | son prix, sa force et son bruit, dans une partie qui dépasse la vague 8 |
 | Fenêtres sur le vide, place des condamnés, avant-poste, atelier | #105 | le porteur | à juger en jeu. Réuni sur son mot avec un défaut connu (#101) |
-| Murs fermés | #101 | `canton-decor` | le jour blanc au-dessus des grandes baies est fermé dans la branche de #108 : à vérifier en photo après son calcul ; la marche à suivre écrite dans l'issue est dépassée |
+| Murs fermés | #101 | session mère | jour des baies fermé, vu sur trois baies en photo : fermer l'issue |
 | Tourelle refaite | #86 | session mère | son signe à l'écran, s'il ne ressemble plus au modèle |
 | Échafaudeur | #87 | le porteur | le voir et l'écouter en jouant |
 | Pêcheur au filet | #88 | le porteur | le voir et l'écouter en jouant |
@@ -52,7 +52,7 @@ La machine ne porte qu'un calcul lourd à la fois : chacun passe par `npm run to
 4. Le son, au casque, en jeu : tirs, goules à plusieurs, bruits jamais écoutés (bidon, crayon, panier, gong, mailloche, poulie, grenade), coup sur le mur et sa chute, refaits, souffle des haut-parleurs, pose du mur, qui garde un peu de la terre refusée ailleurs ; pendant une rafale dans la halle, entend-il encore la goule avant son coup ?
 5. La mise en ligne : son accord, et le réglage de GitHub Pages (`MISE_EN_LIGNE.md`).
 6. S'il le veut, trois enregistrements à télécharger lui-même (`SONS.md`, « À télécharger à la main »).
-7. Combien de corps bouchent un passage ; une entrée dans la pénombre compte-t-elle comme vue.
+7. Combien de corps bouchent un passage.
 8. Son accord pour télécharger une police chinoise libre (Google Fonts) : sans elle, 蹲下 et 地雷 ne s'écrivent pas (ni 鐵絲網, les barbelés) dans le trait du reste.
 
 Ce qui a été décidé sans lui : `DECISIONS.md`, dernière partie.
@@ -61,11 +61,9 @@ Ce qui a été décidé sans lui : `DECISIONS.md`, dernière partie.
 
 En jeu :
 
-- Des bandes de jour blanc d'environ 16 cm se voient au-dessus de grandes baies du rez-de-chaussée (#101).
-- Avant-poste de l'auberge : les lits repliés ressemblent à des planches, et l'atelier de l'armure ne se remarque pas.
 - Un joueur immobile au pied ou en haut d'un escalier voit une partie des ennemis faire la queue sur la volée.
 - Au sprint, tourner en rond permet de tenir longtemps aux premières vagues : signal d'arrêt « promenade infinie », pas rejugé depuis la sprinteuse.
-- Joueur vers (55 ; 86) : des ennemis à son contact ne le frappent pas, et repartent d'une entrée.
+- Joueur vers (55 ; 86) : des ennemis à son contact ne le frappent pas, et repartent derrière lui.
 - Des barbelés posés contre un petit trou : la sprinteuse le traverse entier à l'allure freinée, ou s'y glisse sans être freinée.
 - Un revenant tué dans le dos glisse parfois, jusqu'à 2,5 m, pendant qu'il se relève.
 - Un joueur entouré ne sort qu'en tuant ou en sautant.
@@ -87,9 +85,10 @@ En jeu :
 Dans le code et les essais :
 
 - La dureté n'est mesurée dans aucune difficulté depuis les réglages du 2026-12-28. Mesures d'avant : la note « equilibrage-v1 » de `docs/recherche/`, au commit `a3efd99`.
-- Le calcul partiel ne sert qu'après un premier `npm run lumiere -- --complet` commité sur `main` : le décor enregistré, celui de #108 compris, ne dit pas encore la forme de ses modèles. À lancer après la réunion de #108, quand la machine est libre.
+- Le calcul partiel ne sert qu'après un premier `npm run lumiere -- --complet` commité sur `main` : le décor enregistré ne dit pas encore la forme de ses modèles. À lancer quand la machine est libre.
 - Un grand meuble ôté (paravent, table renversée) peut laisser manquer, vu de plus de 15 m, un objet qu'il cachait, jusqu'à la liste entière suivante.
 - Un robot à court de balles ne frappe pas au corps à corps : à corriger avant toute série.
+- `src/partie/atteinte.test.ts` mesure un temps de calcul : il échoue parfois quand la machine est chargée.
 - Aucun essai ne tient la vie rendue à un revenant ; la règle est juste à la lecture.
 - `outils/simulation.test.ts` a échoué une fois dans la copie d'un relecteur, jamais reproduit ; cause inconnue.
 - `src/interface/interface.ts` n'a pas d'essai automatique ; le contrôle rejouable est `npm run essai`.
