@@ -16,6 +16,7 @@ import { GRAPPIN } from '../partie/grappin.ts'
 import { MAX_ENNEMIS } from '../partie/navigation.ts'
 import { rampe, type Membre } from '../partie/membres.ts'
 import type { Etat, Evenement } from '../partie/partie.ts'
+import type { Gisant } from '../partie/revenants.ts'
 import { PAS, enPas } from '../partie/pas.ts'
 import { HAUTEUR_JOUEUR } from '../partie/physique.ts'
 import { EVEIL, LEVER } from '../partie/revenants.ts'
@@ -558,6 +559,17 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     if (perdus) perdre(corps, perdus, etat, false)
     corps.leve = { de, vers: relire(corps), reste: LEVER }
   }
+  /** Un mort couché là dès le début de la partie : il s'écroule avant qu'on le voie. */
+  function coucher({ ennemi, type, x, z, pieds }: Gisant, etat: Etat) {
+    const corps = prendre(type, ennemi)
+    debout.delete(ennemi)
+    gisants.set(ennemi, corps)
+    corps.racine.position.set(x, pieds, z)
+    corps.cap = corps.racine.rotation.y = 2.4 * ennemi
+    tomber(corps, 0, pousser('buste', [0, 0, -1], 0, 'balle'), etat, [])
+    for (let t = 0; t < 4 && !corps.chute!.figee; t += 1 / 30) corps.chute!.avancer(1 / 30)
+    poserLaChute(corps)
+  }
   /** Ses membres tressaillent, de plus en plus fort : il va se relever. */
   function remuer(corps: Corps, eveil: number) {
     corps.chute?.liberer()
@@ -919,6 +931,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
 
     image({ avant, etat, part, ecoule }: ImageDuJeu) {
       images++
+      for (const gisant of etat.gisants) if (gisant.ennemi < 0 && !gisants.has(gisant.ennemi)) coucher(gisant, etat)
       for (const [rang, ennemi] of etat.ennemis.entries()) {
         const gisait = ennemi.revenu === undefined || debout.has(ennemi.id) ? undefined : gisants.get(ennemi.revenu)
         const deja = debout.get(ennemi.id) // lu avant de le ranimer : même loin, sa première image compte

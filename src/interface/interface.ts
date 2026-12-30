@@ -496,7 +496,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       if (!joue) return
       dessinerJeu(etat)
       const { moment, vague, panier, liste } = etat
-      const repos = moment !== 'intermede' ? '' : !vague ? 'Le gong t’attend sur la place' : panier.arrivee.length ? 'Ta commande t’attend au pied de la grue' : panier.balles ? 'Des balles t’attendent au pied de la grue' : ''
+      const repos = moment !== 'intermede' ? '' : !vague ? 'Frappe la cloche, à l’est du quai' : panier.arrivee.length ? 'Ta commande t’attend au pied de la grue' : panier.balles ? 'Des balles t’attendent au pied de la grue' : ''
       phrase('message', message || repos)
       // Ce qu'on tient ou ce qu'on vise passe avant la commande.
       phrase('invite', commande ? '' : invite || (liste?.point === 'panier' ? 'E : écrire ta commande' : liste?.point === 'atelier' ? 'E : fabriquer' : ''))

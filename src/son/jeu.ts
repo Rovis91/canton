@@ -2,7 +2,7 @@
 // Le jeu passe par `brancher.ts`.
 import { CHUTE as MORT } from '../jeu/mort.ts'
 import type { NomArme } from '../partie/arme.ts'
-import { distanceAuRayon, endroit, type Decor, type Pave, type Volume } from '../partie/decor.ts'
+import { distanceAuRayon, distanceAuVolume, endroit, type Decor, type Pave, type Volume } from '../partie/decor.ts'
 import type { EtatEnnemi } from '../partie/ennemis.ts'
 import { PAS } from '../partie/pas.ts'
 import type { Etat } from '../partie/partie.ts'
@@ -241,7 +241,18 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         }
         // Le gong du début de vague : partout quand le compte à rebours la lance, à sa place quand on le frappe.
         // Un seul à la fois : martelé, il prendrait les places des tirs.
-        else if (e.type === 'gong') sonnerLeGong(depuis(e.point[0], e.point[1] - 1, e.point[2]))
+        else if (e.type === 'gong') sonnerLeGong({ ...depuis(e.point[0], e.point[1] - 1, e.point[2]), ...(e.cloche && { vitesse: 1.7 }) }) // la cloche du quai : le même bronze, plus petit
+        // Une zone cède : on frappe à ses deux fermetures les plus proches, puis elles tombent.
+        else if (e.type === 'zone') {
+          const la = e.fermetures.map((nom) => decor.fermetures![nom]!.volume).sort((a, b) => distanceAuVolume(etat.joueur, a) - distanceAuVolume(etat.joueur, b)).slice(0, 2).map(auVolume)
+          for (const [i, ou] of la.entries()) {
+            if (e.etape === 'coups') for (const dans of [0.3, 1, 1.6, 2.1, 2.5]) moteur.jouer('barricade-coup', { ...ou, dans: dans + 0.15 * i, vitesse: 0.75, plus: 6 })
+            else moteur.jouer('barricade-casse', { ...ou, vitesse: 0.8, plus: 6 })
+          }
+        } else if (e.type === 'passage') {
+          const { volume } = (e.sorte === 'passage' ? decor.passages : decor.fermetures)![e.nom]!
+          moteur.jouer(e.etape === 'debut' ? 'rare-grincement' : 'demontage', auVolume(volume))
+        }
         else if (e.type === 'vague') {
           if (!gongFrappe) sonnerLeGong()
         } else if (e.type === 'corpsACorps') {

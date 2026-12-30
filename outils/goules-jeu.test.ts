@@ -62,7 +62,7 @@ let volume: object = { centre: [-100, 0.7, 0], taille: [0.4, 1.4, 6] }
 function image(ennemis: Goule[], evenements: object[] = [], part = 1) {
   const avant = { joueur, ennemis: structuredClone(ennemis) }
   for (const e of ennemis) e.z += e.vitesse * IMAGE
-  const etat = { joueur, arme: { portees: [{ nom: arme }], enMain: 0 }, ennemis, evenements, emplacements: [{ nom: 'barricade', solidite, volume }], bidons: [], filets, entrave, grappin, finie }
+  const etat = { joueur, arme: { portees: [{ nom: arme }], enMain: 0 }, ennemis, evenements, emplacements: [{ nom: 'barricade', solidite, volume }], bidons: [], gisants: [], filets, entrave, grappin, finie }
   for (const evenement of evenements) module.evenement(evenement, etat)
   module.image({ avant, etat, part, ecoule: IMAGE, mains: true })
 }
@@ -537,7 +537,7 @@ function grimpeur(ecart: number, perdus: string[] = []) {
 function bouger(e: ReturnType<typeof echafaudeur>, vitesse: number, evenements: object[] = []) {
   const avant = { joueur, ennemis: structuredClone([e]) }
   e.pieds += vitesse * IMAGE
-  module.image({ avant, etat: { joueur, arme: { portees: [{ nom: arme }], enMain: 0 }, ennemis: [e], evenements, emplacements: [], bidons: [], filets: [], entrave: 0 }, part: 1, ecoule: IMAGE, mains: true })
+  module.image({ avant, etat: { joueur, arme: { portees: [{ nom: arme }], enMain: 0 }, ennemis: [e], evenements, emplacements: [], bidons: [], gisants: [], filets: [], entrave: 0 }, part: 1, ecoule: IMAGE, mains: true })
 }
 
 test.each([[0.37], [0.5], [0.67], [0.85], [0.5, 'jambe_g'], [0.5, 'bras_d']] as [number, string?][])('au mur, à %s m de lui, l’échafaudeur (perdu : %s) y pose les mains et les pieds s’il est à portée, sans y entrer ; ce qu’on voit de lui, tête et tronc, est ce qu’une balle touche', (ecart, perdu) => {
@@ -1471,4 +1471,22 @@ test('le pêcheur estropié lâche son filet : il tombe à ses pieds, et il ne l
     const etendues = enVue().map((m) => Math.max(...new THREE.Box3().setFromObject(m, true).getSize(new THREE.Vector3()).toArray()))
     expect(Math.max(...etendues), 'le filet étalé').toBeGreaterThan(0.8)
   })
+})
+
+test('les morts couchés dès le début (#113) gisent à la première image, puis se relèvent où ils sont', () => {
+  module.nouvellePartie()
+  const joue = (ennemis: object[], gisants: object[]) => {
+    const etat = { joueur, arme: { portees: [], enMain: 0 }, ennemis, gisants, evenements: [], emplacements: [], bidons: [], filets: [], entrave: 0 }
+    module.image({ avant: { joueur, ennemis: structuredClone(ennemis) }, etat, part: 1, ecoule: IMAGE, mains: true })
+  }
+  joue([], [{ ennemi: -1, type: 'goule', x: 2, z: 1, pieds: 0, eveil: 0 }])
+  const [lui, ...autres] = scene.children.filter((c) => c.visible && c.getObjectByName('bassin'))
+  expect(autres).toEqual([])
+  const la = (nom: string) => (lui!.updateMatrixWorld(true), lui!.getObjectByName(nom)!.getWorldPosition(new THREE.Vector3()))
+  for (const nom of ['bassin', 'tete']) {
+    expect(la(nom).y, nom).toBeLessThan(0.6)
+    expect(Math.hypot(la(nom).x - 2, la(nom).z - 1), nom).toBeLessThan(2.2)
+  }
+  for (let k = 0; k < 120; k++) joue([{ ...goule(0, 2), z: 1, revenu: -1 }], [])
+  expect(la('tete').y).toBeGreaterThan(1)
 })

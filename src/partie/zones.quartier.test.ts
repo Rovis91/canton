@@ -1,12 +1,16 @@
 // Le quartier qui s'ouvre zone par zone (#113) : ce qui est joignable, ce qui reste fermé, et ce qui ouvre. Les prix et les places se lisent dans xiguan.ts.
 import { afterAll, expect, test } from 'vitest'
+import { AU_MOINS } from './apparition.ts'
+import { garnir } from './caisses.ts'
 import { distanceAuVolume, type Volume } from './decor.ts'
 import { DECORS } from './decors.ts'
-import { sansDegat } from './difficulte.ts'
+import { composerVague, sansDegat } from './difficulte.ts'
 import { creerNavigation } from './navigation.ts'
 import { COUPS, creerOuvertures, zoneEn } from './ouvertures.ts'
-import { COMMANDES_NEUTRES, creerPartie, type Commandes, type Evenement, type Partie } from './partie.ts'
+import { COMMANDES_NEUTRES, HAUTEUR_YEUX, creerPartie, type Commandes, type Evenement, type Partie } from './partie.ts'
 import { creerHasard, enPas } from './pas.ts'
+import { creerPhysique } from './physique.ts'
+import { PREMIERS } from './vagues.ts'
 import { XIGUAN } from './xiguan.ts'
 
 const { B } = DECORS.xiguan.difficultes
@@ -100,6 +104,92 @@ test('au calme, une fermeture arrête le joueur ; ouverte, il passe', async () =
     expect(partie.etat.joueur.z > z, `${nom}, ouvert : ${ouvert}`).toBe(!!ouvert)
     partie.liberer()
   }
+})
+
+test.for(Object.entries(DECORS.xiguan.difficultes))('vague 1, préréglage %s : les morts du quai se relèvent après la cloche, autant que la table, et la vague finit', async ([, difficulte]) => {
+  const combien = composerVague(difficulte, 1).ennemis.length
+  expect([2, 3]).toContain(combien)
+  partie = await creerPartie({ decor: XIGUAN, difficulte: sansDegat(difficulte), depart: { x: XIGUAN.cloche!.centre[0], z: XIGUAN.cloche!.centre[2] - 1.2 } })
+  const { etat } = partie
+  expect(etat.gisants).toHaveLength(combien)
+  for (const g of etat.gisants) {
+    expect(zoneEn(XIGUAN, g)).toBe('quai')
+    expect(Math.hypot(g.x - etat.joueur.x, g.z - etat.joueur.z)).toBeGreaterThan(20)
+  }
+  const la = etat.gisants.map(({ x, z }) => ({ x, z }))
+  jouer(enPas(5))
+  expect(etat.ennemis).toEqual([])
+  // Un coup de mailloche dans la cloche, du côté de l'eau.
+  expect(jouer(2, { frapper: true, lacet: Math.PI })).toContainEqual(expect.objectContaining({ type: 'gong', cloche: true }))
+  expect(etat).toMatchObject({ vague: 1, moment: 'vague' })
+  const nes: { x: number; z: number }[] = []
+  for (let n = 0; n < enPas(12); n++) {
+    partie.avancer(COMMANDES_NEUTRES)
+    for (const e of etat.ennemis) nes[e.id] ??= { x: e.x, z: e.z }
+  }
+  expect(nes).toHaveLength(combien)
+  for (const [i, ou] of nes.entries()) expect(Math.hypot(ou.x - la[i]!.x, ou.z - la[i]!.z)).toBeLessThan(0.6)
+  expect(etat.gisants).toEqual([])
+  for (let n = 0; n < enPas(120) && etat.moment === 'vague'; n++) partie.avancer({ ...COMMANDES_NEUTRES, frapper: n % 2 === 0, ...versLePlusProche() })
+  expect(etat).toMatchObject({ moment: 'intermede', vague: 1 })
+  partie.liberer()
+})
+const versLePlusProche = () => {
+  const { joueur, ennemis } = partie!.etat
+  const [e] = ennemis.toSorted((a, b) => Math.hypot(a.x - joueur.x, a.z - joueur.z) - Math.hypot(b.x - joueur.x, b.z - joueur.z))
+  return e ? { lacet: Math.atan2(joueur.x - e.x, joueur.z - e.z) } : {}
+}
+
+test.for(Object.entries(DECORS.xiguan.difficultes))('vagues 3 et 4, préréglage %s : une brute et un ou deux échafaudeurs', ([, difficulte]) => {
+  for (const numero of [3, 4]) {
+    const types = composerVague(difficulte, numero).ennemis.map((e) => e.type)
+    expect(types.filter((t) => t === 'brute')).toHaveLength(1)
+    expect([1, 2]).toContain(types.filter((t) => t === 'echafaudeur').length)
+  }
+})
+
+test('à chaque vague qui ouvre une zone, ses premiers ennemis y naissent, la brute en tête', async () => {
+  for (let vague = 2; vague <= DERNIERE; vague++) {
+    const [neuve] = ZONES.find(([, z]) => z.vague === vague)!
+    // Une seule vague, qui se croit la bonne : les zones d'avant sont ouvertes.
+    partie = await creerPartie({ decor: XIGUAN, difficulte: { ...sansDegat(B), vagues: [{ goules: 6, brutes: vague === 3 ? 1 : 0, cadence: 0.2 }] }, ouvert: vague - 1 })
+    partie.etat.vague = vague - 1
+    const nes: { type: string; zone: string | null }[] = []
+    for (let n = 0; n < enPas(15) && nes.length < 4; n++) {
+      partie.avancer({ ...COMMANDES_NEUTRES, ecourter: n < enPas(0.6) })
+      for (const e of partie.etat.ennemis) nes[e.id] ??= { type: e.type, zone: zoneEn(XIGUAN, e) }
+    }
+    expect(nes.slice(0, PREMIERS).map((e) => e.zone), `vague ${vague}`).toEqual(Array(PREMIERS).fill(neuve))
+    if (vague === 3) expect(nes[0]!.type).toBe('brute')
+    partie.liberer()
+  }
+})
+
+/** Tous les 3 m du sol ouvert où se tenir, étages compris : les places d'où un ennemi peut venir sans être vu existent partout (critère 3). */
+test('à chaque étape, où que soit le joueur, une place cachée à plus de 20 m l’attend', { tags: ['long'], timeout: 240_000 }, async () => {
+  const physique = await creerPhysique(garnir(XIGUAN).paves, XIGUAN.depart, [])
+  const rangs = Object.fromEntries(Object.entries(XIGUAN.fermetures!).map(([nom, f]) => [nom, physique.ajouter(f.volume, 'mur')]))
+  const nus: string[] = []
+  for (let vague = 2; vague <= DERNIERE; vague++) {
+    const ouvertures = creerOuvertures(XIGUAN, vague)
+    for (const [nom, rang] of Object.entries(rangs)) physique.barricade(rang, ouvertures.debout(nom))
+    navigation.barrer(ouvertures.absents())
+    const { places } = navigation
+    const vus = new Set<string>()
+    for (const p of places) {
+      const case3 = `${Math.floor(p.x / 3)} ${Math.floor(p.z / 3)} ${Math.round(p.y)}`
+      if (vus.has(case3)) continue
+      vus.add(case3)
+      const cachee = (q: { x: number; y: number; z: number }) => {
+        const [dx, dy, dz] = [q.x - p.x, q.y + 1 - (p.y + HAUTEUR_YEUX), q.z - p.z]
+        const loin = Math.hypot(dx, dy, dz)
+        return Math.hypot(dx, dz) > AU_MOINS && physique.lancerRayon([p.x, p.y + HAUTEUR_YEUX, p.z], [dx / loin, dy / loin, dz / loin], loin, 'murs') !== null
+      }
+      if (!places.some(cachee)) nus.push(`vague ${vague} : ${p.x.toFixed(1)} ; ${p.z.toFixed(1)} ; ${p.y.toFixed(1)}`)
+    }
+  }
+  physique.liberer()
+  expect(nus).toEqual([])
 })
 
 // --- Personne n'entre avant l'heure (critère 2) : à l'élan, en sautant, accroupi, du haut d'une pièce posée, d'un étage ---

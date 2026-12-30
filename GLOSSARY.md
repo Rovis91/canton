@@ -269,7 +269,7 @@ _Éviter_ : session, monde, simulation
 **Vague** : un groupe d'ennemis annoncé par son numéro ; elle finit quand le dernier est tué.
 _Éviter_ : round, manche, niveau
 
-**Intermède** : le répit avant la première vague puis entre deux vagues, le seul moment où l'on commande. Il dure jusqu'à ce que le joueur frappe le **gong**, sur la place du marché.
+**Intermède** : le répit avant la première vague puis entre deux vagues, le seul moment où l'on commande. Il dure jusqu'à ce que le joueur frappe la **cloche** du quai, ou le **gong** de la place.
 _Éviter_ : pause (c'est autre chose), entracte, phase d'achat
 
 **Pause** : l'état du jeu quand il n'a plus la souris : le temps s'arrête et le panneau s'affiche.

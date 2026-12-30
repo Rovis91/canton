@@ -199,6 +199,10 @@ export interface Decor {
   endroits?: Endroit[]
   /** Le gong qu'on frappe pour appeler la vague, son volume, solide ; son `lacet` dit où regarde le disque (0 : le sud). Avec lui, rien d'autre ne la lance ; sans lui, c'est le compte à rebours. */
   gong?: Volume
+  /** Une cloche qui appelle la vague comme lui, ailleurs dans le décor (#113). */
+  cloche?: Volume
+  /** Des morts couchés dès le début, qui se relèvent à la première vague et en sont les premiers ennemis (porteur : « Oui, devant moi »). */
+  couches?: { x: number; z: number }[]
   /**
    * La tyrolienne par où l'on arrive : son câble, du point `de` au point `a`, et sa flèche au milieu, en mètres ; où il pose le
    * joueur. Dessinée et jouée par l'ouverture ; la partie, elle, n'en connaît que le départ qu'on lui donne.

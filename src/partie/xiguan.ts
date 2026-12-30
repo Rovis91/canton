@@ -635,6 +635,13 @@ const estrade = (() => {
  * Le gong (#84), sur son portique, au milieu de l'estrade, le disque face au nord : on le voit dès la sortie du marché.
  * Ajouré : on voit à travers le portique, donc aucune goule ne naît derrière lui sous les yeux du joueur. Les balles passent aussi.
  */
+/**
+ * La cloche d'alarme du poste de l'armée, sur le quai (#113, porteur : « lancer les vagues depuis le quai ») : le gong est sur la place, fermée
+ * jusqu'à la huitième vague. Entre les sacs de sable, tournée vers l'eau.
+ */
+const cloche = { ...pave('borne', [85.2, 0, 11.75], [0.8, 2.3, 0.4]), ajoure: true as const, lacet: Math.PI }
+/** Les goules de la première vague, couchées parmi les morts du quai, à plus de 20 m de la cloche. */
+const COUCHES = [[56.5, 11.5], [50, 7.5], [57.5, 16]]
 const gong = { ...pave('borne', [ESTRADE.x - 1.1, ESTRADE.haut, 96.05], [2.2, 3.5, 0.7]), ajoure: true as const, lacet: Math.PI }
 
 /**
@@ -644,13 +651,15 @@ const gong = { ...pave('borne', [ESTRADE.x - 1.1, ESTRADE.haut, 96.05], [2.2, 3.
 export const XIGUAN: Decor = {
   nom: 'Xiguan',
   ...bati,
-  paves: [...bati.paves, ...surLesEboulements, ...estrade, panier, gong],
+  paves: [...bati.paves, ...surLesEboulements, ...estrade, panier, gong, cloche],
   endroits: [...bati.endroits!, ...surLesPonts],
   dessin: [...bati.dessin!, ...estrade, panier, cable],
   // Au pied de la grue : la partie et chaque relance y démarrent (porteur, 2026-12-25, cahier § 4).
   depart: { x: 61, z: 8.5 },
   // Du pylône de l'autre rive au mur nord de l'entrepôt, à l'est de la grue, que le câble ne touche plus (porteur, 2026-12-26).
   gong,
+  cloche,
+  couches: COUCHES.map(([x, z]) => ({ x: x!, z: z! })),
   tyrolienne: { de: [64, 14.6, -72], a: [67, 3.75, 18.75], fleche: 2, arrivee: { x: 67, z: 17.7 } },
   // La surface marquée déborde du tas du rayon du plus large des ennemis.
   surfaces: Object.fromEntries(Object.entries(TAS).map(([nom, { centre }]) => [nom, tas(centre, RAYON_LARGE, -0.5, 2)])),

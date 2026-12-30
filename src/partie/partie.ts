@@ -12,7 +12,7 @@ import { BOSS, type Plaque } from './boss.ts'
 import { creerCaisses, garnir, type Caisse, type Contenu } from './caisses.ts'
 import { ARMES, BALLES_BOITE, PART_BOITE, creerArme, estLourde, type EtatArme, type NomArme } from './arme.ts'
 import { DEPLACEMENT, acceleration, versVitesse, vitesseDeSaut } from './deplacement.ts'
-import { DIFFICULTES, ballesPourLaVague, type Difficulte } from './difficulte.ts'
+import { composerVague, DIFFICULTES, ballesPourLaVague, type Difficulte } from './difficulte.ts'
 import type { Cause, Journal } from './journal.ts'
 import type { Membre } from './membres.ts'
 import { DERNIERS, TYPES, barrer, creerEnnemis, hauteurDe, type Barricade, type Depart, type EtatEnnemi, type TypeEnnemi } from './ennemis.ts'
@@ -121,7 +121,7 @@ export type Evenement =
   | { /** Cette tourelle tire. Son `touche` suit, au même pas. */ type: 'tirTourelle'; emplacement: string }
   | { type: 'impact'; point: Triplet }
   | { /** Le joueur donne un coup au corps à corps, et ce qu'il touche. */ type: 'corpsACorps'; touche: 'ennemi' | 'gong' | 'cassable' | null }
-  | { /** Le gong sonne, en ce point ; entre deux vagues, la suivante commence. */ type: 'gong'; point: Triplet }
+  | { /** Le gong sonne, en ce point, ou la cloche du quai ; entre deux vagues, la suivante commence. */ type: 'gong'; point: Triplet; cloche?: true }
   | { /** Le joueur reçoit un coup de cet ennemi (son `id`) : ces points sont retirés à son armure et à sa vie. */ type: 'coup'; ennemi: number; degats: number; /** Porté à l'allonge, sur un joueur hors d'atteinte (perché, coincé là où les ennemis ne vont pas). */ allonge: boolean }
   | { /** Une vague commence. */ type: 'vague'; numero: number }
   | { /** Une vague est finie : sa prime est versée. */ type: 'prime'; montant: number }
@@ -392,6 +392,9 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   let appuiPris = false
   // Leur propre tirage aussi : ils ne changent rien à la dispersion des tirs ni aux munitions lâchées.
   const revenants = creerRevenants(creerHasard((options.graine ?? 1) ^ 0x2e7e4), difficulte.derniere ?? Infinity, options.revenants)
+  // Les morts du quai sont la première vague, dans l'ordre où elle les compte : tous des goules.
+  const couches = options.ouvert === undefined && !options.ennemis ? (decor.couches ?? []).slice(0, composerVague(difficulte, 1).ennemis.length) : []
+  revenants.coucher(couches.map(({ x, z }, i) => ({ ennemi: -1 - i, type: 'goule', x, z, pieds: 0, perdus: [] })), 1)
   if (options.seconde) arme.porter(options.seconde)
   let vx = 0
   let vy = 0
@@ -441,7 +444,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     arme: arme.etat,
     atouts: [],
     rabais: 0,
-    gisants: [],
+    gisants: revenants.etat(),
     boites: [],
     liste: null,
     panier: { ticket: [], enRoute: [], arrivee: [], balles: false },
@@ -597,7 +600,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   }
   etat.liste = lister()
 
-  const vagues = creerVagues(etat, difficulte, ennemis, !!decor.gong, ouverts, revenants.enAttente)
+  const vagues = creerVagues(etat, difficulte, ennemis, !!decor.gong, ouverts, revenants.enAttente, couches.length)
   const construction = creerConstruction(etat, emplacements, difficulte, physique, navigation, (prix) => depenser(prix, true), decor.cassables)
   for (const nom of options.barricades ?? []) construction.dresser(nom)
   etat.invite = construction.inviter()
@@ -944,11 +947,12 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
           else etat.evenements.push({ type: 'touche', ennemi: ennemi.id, sorte: ennemi.type, zone: ennemi.zone, point, direction: sens, degats: ennemi.degats, cause: 'coup' })
           if (ennemi.mort) tuer(ennemi, 'coup', ennemi.zone, sens)
         }
-        gong = !ennemi && !!decor.gong && atteintVolume(etat.joueur, lacet, decor.gong, coup.portee)
+        const sonne = ennemi ? undefined : [decor.gong, decor.cloche].find((g) => g && atteintVolume(etat.joueur, lacet, g, coup.portee))
+        gong = !!sonne
         const objet = ennemi || gong ? undefined : emplacements.find(([nom, volume], rang) => decor.cassables?.[nom] && etat.emplacements[rang]!.solidite > 0 && atteintVolume(etat.joueur, lacet, volume, coup.portee))
         if (objet && construction.abimer(objet[0], coup.degats)) tomber(objet[0], 'coup')
         etat.evenements.push({ type: 'corpsACorps', touche: ennemi ? 'ennemi' : gong ? 'gong' : objet ? 'cassable' : null })
-        if (gong) etat.evenements.push({ type: 'gong', point: [...decor.gong!.centre] })
+        if (gong) etat.evenements.push({ type: 'gong', point: [...sonne!.centre], ...(sonne === decor.cloche && { cloche: true as const }) })
       }
       const prises = corpsACorps.occupe() || enGeste
       const tir = gachette && !prises && !apercu
@@ -1075,6 +1079,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       const cedees = etat.moment === 'vague' && !etat.victoire ? ouvertures.avancer(etat.vague, ici) : null
       if (cedees) {
         amenager()
+        if (!cedees.parJoueur) vagues.ouvrir(navigation.places.filter((p) => cedees.zones.includes(zoneEn(decor, { x: p.x, z: p.z, pieds: p.y }) ?? '')))
         etat.evenements.push({ type: 'zone', etape: 'ouverte', de: cedees.parJoueur ? 'joueur' : 'vague', zones: cedees.zones, fermetures: cedees.tombees })
       }
       const construit = construction.construire(interagit)

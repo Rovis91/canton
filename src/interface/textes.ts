@@ -64,7 +64,7 @@ export const TOUCHES = [
   ['1 à 4, molette', 'changer d’arme', '換槍'],
   ['F', 'frapper', '揮槌'],
   ['G, H', 'grenade, cocktail', '投彈'],
-  ['F, au gong', 'appeler la vague', '敲鑼'],
+  ['F, à la cloche ou au gong', 'appeler la vague', '敲鑼'],
   ['E, devant un tas', 'ramasser', ''],
   ['E, à la grue', 'commander', '訂貨'],
   ['E, à l’atelier', 'fabriquer', '巧匠'],

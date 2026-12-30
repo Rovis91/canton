@@ -676,13 +676,13 @@ export function creerEnnemis(
   }
 
   /** Où apparaît un ennemi de ce type (apparition.ts) ; null : nulle part pour l'instant. */
-  function placeLibre(type: TypeEnnemi, joueur: Regard, sauf?: Ennemi): Corps | null {
+  function placeLibre(type: TypeEnnemi, joueur: Regard, sauf?: Ennemi, parmi = navigation.places): Corps | null {
     // Une pièce posée ferme le sol sous elle ; deux ennemis ne se recoupent pas.
     const libre = (p: Point) => {
       const lui = { type, corps: { x: p.x, z: p.z, pieds: p.y } }
       return horde.every((q) => q === sauf || entreCentres(lui, q) >= TYPES[type].rayon + TYPES[q.type].rayon) && navigation.sol(p, ICI) !== null
     }
-    const place = choisirPlace(navigation.places, joueur, hasard, libre, (p) => voit(joueur, p))
+    const place = choisirPlace(parmi, joueur, hasard, libre, (p) => voit(joueur, p))
     return place && { x: place.x, z: place.z, pieds: place.y }
   }
 
@@ -694,7 +694,8 @@ export function creerEnnemis(
     },
     /** Une tourelle posée là, une goule pourrait venir la frapper : elle n'est pas perchée hors de leur sol. */
     atteignable: (volume: Volume) => [...abordsDeLaTourelle(volume, { x: volume.centre[0], z: volume.centre[2] + 1 })].some(relie),
-    placeLibre: (type: TypeEnnemi, joueur: Regard) => placeLibre(type, joueur),
+    /** `parmi` : ces places seulement. */
+    placeLibre: (type: TypeEnnemi, joueur: Regard, parmi?: readonly Point[]) => placeLibre(type, joueur, undefined, parmi),
     /** Un ennemi de plus en jeu, à cet endroit, avec ces points de vie. Que la navigation le refuse (hors du maillage, groupe plein) est une erreur. */
     ajouter(type: TypeEnnemi, ou: Omit<Depart, 'type'>, vie: number, revenant?: Pick<Gisant, 'ennemi' | 'perdus'>) {
       const { rayon, hauteur, allure } = TYPES[type]

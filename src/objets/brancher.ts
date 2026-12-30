@@ -50,7 +50,7 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
       else if (e.type === 'cocktail') {
         if (e.etape === 'allume') main.degoupiller('cocktail')
         else if (e.etape === 'brise') effets.briser(e.point)
-      } else if (e.type === 'gong') mobiles.sonner()
+      } else if (e.type === 'gong' && !e.cloche) mobiles.sonner()
       else if (e.type === 'tirTourelle') mobiles.tirer(e.emplacement)
       else if (e.type === 'impact') effets.impact(e.point, camera.position)
       else if (e.type === 'touche') effets.saigner(e)

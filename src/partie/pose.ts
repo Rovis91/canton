@@ -32,7 +32,7 @@ export interface DemandeDePose {
   deplace?: string
   ou?: { x: number; z: number }
 }
-/** Ce qui empêche de poser : pas de kit, pas de sol plat dessous (ni meuble, ni escalier, ni bord), la place prise (un ennemi compte), le carré du panier, celui de l'atelier, le gong. `horsDAtteinte` : une tourelle là où aucune goule ne pourrait la frapper. */
+/** Ce qui empêche de poser : pas de kit, pas de sol plat dessous (ni meuble, ni escalier, ni bord), la place prise (un ennemi compte), le carré du panier, celui de l'atelier, le gong ou la cloche. `horsDAtteinte` : une tourelle là où aucune goule ne pourrait la frapper. */
 export type RefusDePose = 'sansKit' | 'vide' | 'encombre' | 'panier' | 'atelier' | 'gong' | 'horsDAtteinte'
 
 /** L'objet en blanc transparent : son volume, là où il se poserait, et ce qui l'en empêche. */
@@ -55,7 +55,7 @@ const solSous = (sonde: Sonde, x: number, z: number, depuis: number, pieds: numb
 /** Où l'objet se poserait, et si la place convient. `yeux` : la hauteur des yeux au-dessus des pieds. */
 export function viserLaPose(
   sonde: Sonde,
-  { paves = [], pointsDAchat, atelier, gong }: Partial<Pick<Decor, 'paves' | 'pointsDAchat' | 'atelier' | 'gong'>>,
+  { paves = [], pointsDAchat, atelier, gong, cloche }: Partial<Pick<Decor, 'paves' | 'pointsDAchat' | 'atelier' | 'gong' | 'cloche'>>,
   joueur: { x: number; z: number; pieds: number },
   regard: { lacet: number; tangage: number },
   yeux: number,
@@ -81,7 +81,7 @@ export function viserLaPose(
   // Un étal, une caisse, une charrette : leur volume est une boîte plus haute que ce qui se dessine, la pièce y flotterait.
   const surUnMeuble = paves.some(({ type, centre, taille: t }) => (type === 'etal' || type === 'caisse') && Math.abs(centre[1] + t[1] / 2 - pieds) <= PLAT && Math.abs(x - centre[0]) <= t[0] / 2 && Math.abs(z - centre[2]) <= t[2] / 2)
   const surLeCarre = (carre?: Surface) => !!carre && Math.abs(pieds - carre.niveau) <= MEME_NIVEAU && distanceAuVolume({ x: (carre.x[0] + carre.x[1]) / 2, z: (carre.z[0] + carre.z[1]) / 2 }, volume) < Math.max(carre.x[1] - carre.x[0], carre.z[1] - carre.z[0]) / 2
-  const auGong = !!gong && distanceAuVolume({ x: gong.centre[0], z: gong.centre[2] }, volume) < 1.2
+  const auGong = [gong, cloche].some((g) => g && distanceAuVolume({ x: g.centre[0], z: g.centre[2] }, volume) < 1.2)
   const refus = cache || sonde.encombre(volume) ? 'encombre' : !plat || surUnMeuble ? 'vide' : surLeCarre(pointsDAchat?.panier) ? 'panier' : surLeCarre(atelier?.carre) ? 'atelier' : auGong ? 'gong' : null
   return { sorte, volume, refus, ...(deplace && { deplace }) }
 }
