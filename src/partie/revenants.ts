@@ -15,7 +15,7 @@ export const EVEIL = 2.5
 /** Sa place prise, par le joueur, un ennemi ou une pièce posée, il remue encore tant (s), puis ne reviendra plus : la vague doit finir. */
 export const PATIENCE = 8
 /** Le temps de se mettre debout (s) : on le touche déjà, il ne fait rien. */
-export const LEVER = 1
+export const LEVER = 2.2
 
 /** Un mort qui reviendra. */
 export interface Gisant {

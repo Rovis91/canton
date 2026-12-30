@@ -23,16 +23,6 @@ def semer(r, n, cle, L, P, quoi, y=0.0):
         quoi(r.place(ALEA((cle, 'x'), k, -L / 2, L / 2), y, P * (bruit(cle, 'z', k) ** 0.8), ry=360 * bruit(cle, 'y', k), ton=0.28 + 0.3 * bruit(cle, 't', k)), k)
 
 
-def papier(r, x, y, l, h, cle):
-    """Un avis collé, jauni, à moitié arraché : son en-tête rouge, ses lignes ; rien qu'on puisse lire."""
-    q = r.place(x, y, 0, rz=7 * (bruit(cle, 'r') - 0.5), mat='toile', usure=0.25, mousse=0.1)
-    bas = [h * 0.34 * bruit(cle, 'b', k) ** 2 for k in range(4)]
-    q.avec(teinte=('papier', 'ivoire', 'corde')[int(3 * bruit(cle, 'c'))], ton=0.44 + 0.2 * bruit(cle, 't')).poly([(-l / 2, bas[0], 0), (-l / 6, bas[1], 0), (l / 6, bas[2], 0), (l / 2, bas[3], 0), (l / 2, h * (0.86 + 0.14 * bruit(cle, 'd')), 0), (l * 0.3, h, 0), (-l / 2, h, 0)])
-    q.avec(teinte='verre-rouge', ton=0.40).boite(-l * 0.4, l * 0.26, h * 0.80, h * 0.92, 0.001, 0.003, 'f')
-    for k in range(4):
-        q.avec(teinte='charbon', ton=0.30).boite(-l * 0.4, l * (0.05 + 0.33 * bruit(cle, 'k', k)), h * (0.70 - 0.08 * k), h * (0.735 - 0.08 * k), 0.001, 0.003, 'f')
-
-
 # --- Les battants barrés : 3 × 4,18 m, un battant ------------------------------------------------------------------------------------------
 def battant(r, cle, casse=False):
     """Un battant plein : dix madriers debout, trois traverses, deux pentures de fer. Son pied est en y = 0, sa face vers +z."""
@@ -62,8 +52,6 @@ def porte(etat):
         o = Objet(f'porte-{etat}', d, 0.6)
         b = Rep(o, **VIEUX)
         if etat != 'tombee':
-            for k, (x, y, l, h) in enumerate(((-0.75, 1.10, 0.52, 0.74), (0.55, 1.42, 0.44, 0.60)) if etat != 'fendue' else ((-1.10, 2.35, 0.50, 0.70),)):
-                papier(b.place(0, 0, 0.085), x, y, l, h, ('pp', k))
             b = b.place(ry=180)                              # la barre et les sacs sont dedans, du côté de ceux qui se sont enfermés
             battant(b, 'porte', etat == 'fendue')
             # la barre, prise dans ses crochets : c'est elle qui tient
@@ -100,8 +88,6 @@ def briques(etat):
                 u, y = ALEA('mo', k, -2.8, 2.8), ALEA('mp', k, 0.2, 3.9)
                 if not vide(u, y) and trou(u, y) > 0.7:
                     eclat(m.place(u, y, 0.18, rz=360 * bruit('mq', k)), 0.34, 0.10, 0.06, ('mr', k), 'enduit')
-            for k, (x, y, l, h) in enumerate(((-2.30, 1.10, 0.62, 0.88), (-1.72, 1.24, 0.50, 0.70), (1.60, 1.05, 0.58, 0.80), (2.14, 1.30, 0.44, 0.62), (2.30, 0.62, 0.40, 0.54))):
-                papier(b.place(0, 0, 0.208 + 0.003 * k), x, y, l, h, ('pb', k))
             for k in range(7):                                # l'enduit qu'on avait commencé à passer dessus
                 platre(b.avec(mat='enduit', teinte='ciment', usure=0.75, ton=0.5).place(ALEA('mx', k, -2.5, 2.5), ALEA('my', k, 0.5, 3.6), 0.158 + 0.004 * k, rx=90), ('mx', k), 0.35 + 0.45 * bruit('ms', k))
             b.avec(**VIEUX).bloc(-2.95, 2.95, 2.62, 2.84, 0.10, 0.215, 0.015, 'fgdhb')
@@ -469,8 +455,6 @@ def muraille(nom, H):
                 r.avec(ton=0.36).bloc(x, x + 0.34, 0, H - 0.35, 0.16, 0.25, 0.02, 'fgdh')
             for k in range(9):
                 platre(r.avec(mat='enduit', teinte=('ciment', 'ivoire')[k % 3 == 0], usure=0.7, ton=0.5).place(ALEA((nom, z, 'x'), k, -1.5, 1.8), ALEA((nom, z, 'y'), k, 0.4, H - 0.6), 0.152 + 0.004 * k, rx=90), (nom, z, k), 0.3 + 0.5 * bruit(nom, z, 's', k))
-            for k in range(2 + int(3 * bruit(nom, z, 'n'))):
-                papier(r.place(0, 0, 0.212), -1.25 + 0.62 * k + 0.75 * (k > 1), 1.0 + 0.35 * bruit(nom, z, 'p', k), 0.46 + 0.16 * bruit(nom, z, 'l', k), 0.66 + 0.2 * bruit(nom, z, 'g', k), (nom, z, 'a', k))
         b.avec(mat='beton', ton=0.46).bloc(-2, 2, H - 0.12, H, -0.23, 0.23, 0.02, 'frhb')
         if H < 4:
             fil = Rep(o, mat='rouille', ton=0.36)

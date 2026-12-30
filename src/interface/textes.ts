@@ -51,7 +51,7 @@ export const DU_MATERIAU: Record<Materiau, string> = { bois: 'du bois', ferraill
 export const recette = (nom: keyof typeof RECETTES) => MATERIAUX.flatMap((sorte) => (RECETTES[nom][sorte] ? [`${RECETTES[nom][sorte]} ${sorte}`] : [])).join(', ')
 
 /** Les passages à refaire, comme le jeu les nomme au joueur. */
-export const PASSAGES: Record<string, string> = { passerelle: 'la passerelle', planche: 'la planche', pontDeLAuberge: 'le pont de l’auberge' }
+export const PASSAGES: Record<string, string> = { passerelle: 'Passerelle', planche: 'Planche', pontDeLAuberge: 'Pont de l’auberge' }
 
 /** Les sections de la commande : chacune commence à cet article, dans l'ordre de `ARTICLES.panier`. */
 export const SECTIONS: Partial<Record<Article, { nom: string; chinois: string }>> = { chasse: { nom: 'Armes', chinois: '槍' }, soins: { nom: 'Soins', chinois: '藥' }, mainsSures: { nom: 'Atouts', chinois: '巧' }, kit: { nom: 'À construire', chinois: '障' } }

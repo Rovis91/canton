@@ -267,6 +267,18 @@ const surLeBidon = (partie: Partie, nom: 'A' | 'B') => {
   return { lacet: Math.atan2(j.x - x, j.z - z), tangage: Math.atan2(y - (j.pieds + HAUTEUR_YEUX), Math.hypot(j.x - x, j.z - z)) }
 }
 
+test('de loin, une balle qui frôle un bidon l’allume ; à bout portant ou loin de lui, non', async () => {
+  const [bx, by, bz] = XIGUAN.bidons!.bidonDeLaPlace!.centre
+  for (const [loin, ecart, attendu] of [[18, 0.9, true], [18, 2.2, false], [3, 0.9, false]] as const) {
+    const partie = await creerPartie({ decor: XIGUAN, difficulte: B, ennemis: [], ouvert: true, depart: { x: bx, z: bz + loin } })
+    partie.avancer(COMMANDES_NEUTRES)
+    const { x, z, pieds, yeux } = partie.etat.joueur
+    partie.avancer({ ...COMMANDES_NEUTRES, viser: true, tir: true, lacet: Math.atan2(x - bx, z - bz) + Math.atan2(ecart, loin), tangage: Math.atan2(by - pieds - yeux, loin) })
+    expect(partie.etat.bidons.find((b) => b.nom === 'bidonDeLaPlace')!.etat === 'allume', `${loin} m, à ${ecart} m`).toBe(attendu)
+    partie.liberer()
+  }
+})
+
 test('C29 : un bidon touché donne son signal une seconde entière, puis explose ; une autre balle ne change rien', async () => {
   const partie = await creerPartie({ decor: TERRAIN, difficulte: B, ennemis: [], ...DROIT })
   expect(partie.etat.bidons).toEqual([expect.objectContaining({ nom: 'A', x: 2, z: 0, pieds: 0, etat: 'pose' }), expect.objectContaining({ nom: 'B', etat: 'pose' })])

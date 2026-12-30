@@ -451,12 +451,12 @@ function accesDevant({ scelles, scelleDevant }: typeof partie.etat) {
 }
 /** Devant un passage tombé ou une zone à ouvrir de l'intérieur : la touche, et le bois qu'il y faut. */
 function passageDevant({ passageDevant: devant, passageVu, poches }: typeof partie.etat) {
-  if (!devant && passageVu) return `Ici, on peut refaire ${PASSAGES[passageVu]} : ${decor.passages![passageVu]!.bois} bois, tu en as ${poches.bois}`
+  const bois = (nom: string) => `${PASSAGES[nom]} : bois ${poches.bois}/${decor.passages![nom]!.bois}`
+  if (!devant && passageVu) return bois(passageVu)
   if (!devant) return ''
   if (devant.force) return devant.sorte === 'passage' ? 'Construction…' : 'Ouverture…'
   if (devant.sorte === 'fermeture') return 'E tenue : débarrer'
-  const quoi = PASSAGES[devant.nom]!
-  return devant.manque ? `Pour refaire ${quoi}, il te manque ${devant.manque} bois` : `E tenue : refaire ${quoi}, ${decor.passages![devant.nom]!.bois} bois`
+  return devant.manque ? bois(devant.nom) : `${bois(devant.nom)} — E tenue`
 }
 /** N'écrit que ce qui change : l'écran est relu à chaque image. */
 const ecrire = (id: string, texte: string) => { if (element(id).textContent !== texte) element(id).textContent = texte }
@@ -590,7 +590,7 @@ function image(instant: number) {
         if (evenement.type === 'prime') message = { texte: `Vague finie — prime : +${evenement.montant}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'commande') message = { texte: 'Commande partie : elle redescendra après la vague', fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'livraison') message = { texte: `Livraison prise : ${enListe(evenement.articles)}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'passage' && evenement.etape === 'fait' && evenement.sorte === 'passage') message = { texte: `Refait : ${PASSAGES[evenement.nom]}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'passage' && evenement.etape === 'fait' && evenement.sorte === 'passage') message = { texte: `${PASSAGES[evenement.nom]} : refait`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'pistolet') message = { texte: evenement.nom === 'paire' ? 'Un pistolet dans chaque main' : 'Pistolet pris', fin: partie.etat.pas + PAS_DE_MESSAGE }
         const piece = PIECES[('emplacement' in evenement && partie.etat.emplacements.find((e) => e.nom === evenement.emplacement)?.sorte) || 'barricade']
         if (evenement.type === 'pose')

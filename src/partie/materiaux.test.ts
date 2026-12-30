@@ -229,18 +229,19 @@ test('devant une caisse et un accès, les tas passent d’abord ; l’appui qui 
   const [x, , z] = XIGUAN.scelles!.egoutDuQuai!.volume.centre
   const auQuai = await creerPartie({ decor: XIGUAN, ouvert: true, difficulte: ESSAI, depart: { x: x + 1.5, z } })
   auQuai.etat.materiaux = ['t', 'u'].map((nom) => ({ nom, sorte: 'bois', x: x + 1.5, z, pieds: 0 }))
-  pas(auQuai)
+  const SUR_L_EGOUT = { lacet: Math.PI / 2, tangage: -0.8 }
+  pas(auQuai, SUR_L_EGOUT)
   expect(auQuai.etat.scelleDevant).toBe('egoutDuQuai')
-  pas(auQuai, { interagir: true }, 400)
+  pas(auQuai, { ...SUR_L_EGOUT, interagir: true }, 400)
   expect([auQuai.etat.materiaux.length, auQuai.etat.scelles.some((a) => a.ouvert)]).toEqual([1, false])
   // La touche déjà tenue en arrivant à portée d'un tas : ni ramassage, ni ouverture.
   const reste = auQuai.etat.materiaux
   auQuai.etat.materiaux = []
-  pas(auQuai)
-  pas(auQuai, { interagir: true })
+  pas(auQuai, SUR_L_EGOUT)
+  pas(auQuai, { ...SUR_L_EGOUT, interagir: true })
   expect(auQuai.etat.scelles.some((a) => a.force > 0)).toBe(true)
   auQuai.etat.materiaux = reste
-  pas(auQuai, { interagir: true }, 400)
+  pas(auQuai, { ...SUR_L_EGOUT, interagir: true }, 400)
   expect([auQuai.etat.materiaux.length, auQuai.etat.scelles.some((a) => a.ouvert || a.force > 0)]).toEqual([1, false])
   auQuai.liberer()
 })

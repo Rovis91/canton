@@ -29,16 +29,13 @@ test('le signal passe avant tout ; seule la brute casse, et elle reste face à l
   expect(vivre({ signal: true, casse: true }, 0.1, true).dernier).toMatchObject({ nom: 'casse', cap: null })
 })
 
-test('trente brutes debout : chacune a son corps, même quand la réserve est trop petite et que les morts sont d’un autre type', () => {
+test('trente brutes debout : chacune a son corps, même quand la réserve est trop petite ; un mort garde le sien', () => {
   const corps = (): { ennemi: number | null } => ({ ennemi: null })
   const brutes = Array.from({ length: 12 }, corps)
-  const [ancien, recent, goule] = [brutes[0]!, brutes[1]!, corps()]
-  const morts = [goule, ancien, recent] // une goule morte d'abord : elle ne doit pas servir à une brute
+  const morts = [brutes[0]!, brutes[1]!]
   const pris = Array.from({ length: 30 }, (_, id) => Object.assign(choisir(brutes, morts, corps), { ennemi: id }))
   expect(new Set(pris).size).toBe(30)
-  expect(pris.slice(10, 12)).toEqual([ancien, recent])
-  expect(pris).not.toContain(goule)
-  expect(morts).toEqual([goule])
+  for (const mort of morts) expect(pris).not.toContain(mort)
 })
 
 test('touchée ou armant son coup en pleine course, ses jambes courent toujours ; arrêtée, le corps entier fait le geste', () => {

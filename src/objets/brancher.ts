@@ -25,6 +25,7 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
   // Tout se monte à part et n'entre dans la scène qu'à la fin : un chargement raté n'y laisse rien.
   const lieu = new Group()
   const [quartier, mobiles, main] = await Promise.all([creerQuartier(moteur, lieu), creerMobiles(moteur, lieu, decor), creerArmeEnMain(moteur, camera)])
+  mobiles.coller(quartier.affiches)
   const effets = creerEffets(moteur, lieu, quartier.jour, decor)
   lieu.add(main.envol)
   const { x, z, pieds = 0 } = decor.depart

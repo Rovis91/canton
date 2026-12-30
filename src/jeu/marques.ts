@@ -43,7 +43,8 @@ export function creerMarques(racine: HTMLElement) {
       // Elle bat, pour qu'on la voie, jusqu'à ce que la percée tombe.
       ...(ouvertures?.fermetures ?? []).filter((f) => f.nom === ouvertures!.cogne && !finie).map(({ volume: { centre } }) => ({ sorte: 'bruit' as const, angle: cote(lacet, joueur, { x: centre[0], z: centre[2] }), reste: 0.75 + 0.25 * Math.sin(pas / 6) })),
       // Mort, il ne voit plus que d'où est venu le dernier coup.
-      ...ennemis.filter((e) => ((e.signal && e.vise === null) || e.geste === 'balance' || e.geste === 'grappin') && !finie).map((e) => ({ sorte: 'signal' as const, angle: cote(lacet, joueur, e), reste: 1 })),
+      // Enfermés, ils frappent la percée, pas lui.
+      ...ennemis.filter((e) => !ouvertures?.cogne && ((e.signal && e.vise === null) || e.geste === 'balance' || e.geste === 'grappin') && !finie).map((e) => ({ sorte: 'signal' as const, angle: cote(lacet, joueur, e), reste: 1 })),
       ...recus.filter((r) => r.pas <= pas).map((r) => ({ sorte: 'coup' as const, angle: cote(lacet, joueur, r), reste: 1 - (pas - r.pas) / DUREE })),
     ],
     dessiner(marques: Marque[]) {

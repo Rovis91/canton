@@ -65,6 +65,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement) {
   mains.zoomToCursor = true
 
   const [quartier, mobiles, { armes, poser }] = await Promise.all([creerQuartier(moteur, scene), creerMobiles(moteur, scene, XIGUAN), creerArmes(moteur)])
+  mobiles.coller(quartier.affiches)
 
   // --- Les armes, montrées une par une --------------------------------------------------------------------------------------------------
   const eclair = creerLueur()

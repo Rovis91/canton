@@ -16,8 +16,14 @@ const { A, B, C } = DECORS.xiguan.difficultes
 const SCELLES = Object.entries(XIGUAN.scelles!)
 const DUREE = enPas(OUVERTURE.duree)
 const E = { interagir: true }
+/** Il regarde l'accès le plus proche. */
+const versLAcces = ({ etat: { joueur: { x, z, pieds, yeux } } }: Partie) => {
+  const [[dx, dy, dz]] = SCELLES.map(([, { volume: { centre } }]) => [centre[0] - x, centre[1] - pieds - yeux, centre[2] - z] as const).sort((a, b) => Math.hypot(...a) - Math.hypot(...b)) as [readonly [number, number, number]]
+  return { lacet: Math.atan2(-dx, -dz), tangage: Math.atan2(dy, Math.hypot(dx, dz)) }
+}
 const jouer = (partie: Partie, pas: number, commandes: Partial<Commandes> = {}) => {
   const vus: Evenement[] = []
+  commandes = { ...versLAcces(partie), ...commandes }
   for (let n = 0; n < pas; n++) {
     partie.avancer({ ...COMMANDES_NEUTRES, ...commandes })
     vus.push(...partie.etat.evenements)
@@ -66,6 +72,9 @@ test('pendant une vague, un accès ne s’ouvre pas ; une porte non plus par der
   const dos = await a('egoutDuQuai', { depart: devant('egoutDuQuai', -1.5) })
   jouer(dos, 5)
   expect(dos.etat.scelleDevant).toBe('egoutDuQuai')
+  // Dessus, mais le nez en l'air : rien ne s'affiche.
+  jouer(dos, 2, { tangage: 0.8 })
+  expect(dos.etat.scelleDevant).toBeNull()
   dos.liberer()
   const { devant: aPortee } = creerAcces(XIGUAN.scelles)
   for (const [nom, { sorte }] of SCELLES) {

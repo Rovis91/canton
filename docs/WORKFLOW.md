@@ -23,7 +23,7 @@ Un lot qui touche plusieurs lignes suit chacune pour sa part.
 
 - **La relecture d'un lot tient en dix minutes** et ne sort pas du changement. Elle lance les essais des fichiers touchés.
 - **Le hook** joue les essais courts des dossiers touchés, tous pour une mécanique ou sur `main`. Plus de cinq secondes : étiquette `long`, lancé par qui y touche.
-- **Lumière et liste du visible** : `npm run lumiere`, pas `fabriquer.py` à la main. Elle ne refait que ce qui a bougé et ses abords, en quelques minutes ; s'il faut plus, elle s'arrête et dit quoi lancer. Un réglage se juge avec `npm run lumiere -- --brouillon`, jamais commité, puis `-- --reglages`. `--complet` : une à deux heures, en fin de tournée. Seul `main` exige la liste à jour. Une seule branche porte le décor fixe ; si deux se croisent, la relancer après la réunion.
+- **Lumière et liste du visible** : seulement à une grosse réunion, ou si le porteur le demande. Entre-temps, une petite réunion part avec `VUES_EN_ATTENTE=1` ; le jeu dessine alors tout. `npm run lumiere`, pas `fabriquer.py` à la main : ce qui a bougé et ses abords ; s'il faut plus, elle dit quoi lancer. Un réglage : `-- --brouillon`, jamais commité, puis `-- --reglages`. `--complet` : une à deux heures. Une seule branche porte le décor fixe ; si deux se croisent, la relancer après la réunion.
 - **Série de robots, longue mesure** : seulement quand le porteur la demande.
 
 ## Réunir sur `main`
@@ -31,7 +31,7 @@ Un lot qui touche plusieurs lignes suit chacune pour sa part.
 `main` est la seule branche d'assemblage, `Lancer Canton.cmd` le seul lanceur du jeu.
 
 1. Un lot = un retour, ou quelques retours du même genre. Sa branche part de `main`.
-2. Son contrôle passé, la session mère le réunit aussitôt, par `git merge --no-ff` (sans quoi aucun essai ne part), sans attendre les autres lots. Deux heures après son écriture au plus ; sinon elle écrit au porteur ce qui le retient. Seul le décor fixe attend, son calcul de lumière.
+2. Son contrôle passé, la session mère le réunit aussitôt, par `git merge --no-ff` (sans quoi aucun essai ne part), sans attendre les autres lots. Deux heures après son écriture au plus ; sinon elle écrit au porteur ce qui le retient.
 3. Elle compare le résultat aux mots du porteur, demande par demande, et dit « fait », « à moitié » ou « pas fait ». Elle ne refait pas les vérifications de l'auteur.
 4. Après le dernier lot, une fois sur `main` : `npm run test:long`, plus `npm run essai` pour un écran ou une mécanique ; puis elle prévient le porteur et s'arrête.
 

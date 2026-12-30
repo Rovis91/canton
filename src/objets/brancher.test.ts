@@ -594,7 +594,8 @@ test('les fermetures (#113) : close, fendue, puis elle bascule du côté déjà 
       passages: depart.ouvertures.passages.map((p) => ({ ...p, fait: false, force: p.nom === 'passerelle' ? force : 0 })),
     },
   })
-  const porte = () => scene.getObjectsByProperty('visible', true).filter((o) => o.name.startsWith('porte-') && o.parent!.position.z === z && Math.abs(o.parent!.position.x - x) < taille[0] / 2)
+  // Son état, le groupe qui bascule avec ses affiches, est dans son morceau.
+  const porte = () => scene.getObjectsByProperty('visible', true).filter((o) => o.name.startsWith('porte-') && o.parent!.visible && o.parent!.parent!.position.z === z && Math.abs(o.parent!.parent!.position.x - x) < taille[0] / 2)
   montrer(module, avec('close'), 1)
   expect(porte().map((o) => o.name)).toEqual(['porte-close', 'porte-close'])
   montrer(module, avec('fendue'), 1)
@@ -602,12 +603,12 @@ test('les fermetures (#113) : close, fendue, puis elle bascule du côté déjà 
   // Sous les coups, elle saute.
   module.evenement!({ type: 'zone', etape: 'coups', de: 'vague', zones: ['halle'], fermetures: ['halleNord'] }, depart)
   montrer(module, avec('fendue'), 20)
-  expect(porte()[0]!.position.z).not.toBe(0)
+  expect(porte()[0]!.parent!.position.z).not.toBe(0)
   module.evenement!({ type: 'zone', etape: 'ouverte', de: 'vague', zones: ['halle'], fermetures: ['halleNord'] }, depart)
   montrer(module, avec('ouverte'), 15)
   // Elle tombe vers le quai, au nord : son haut passe devant son pied.
   const [battant] = porte()
-  expect([battant!.name, battant!.rotation.x > 0]).toEqual(['porte-fendue', true])
+  expect([battant!.name, battant!.parent!.rotation.x > 0]).toEqual(['porte-fendue', true])
   battant!.updateWorldMatrix(true, false)
   expect(battant!.localToWorld(new THREE.Vector3(0, 3 / battant!.scale.y, 0)).z).toBeLessThan(z - 0.1)
   montrer(module, avec('ouverte'), 60)

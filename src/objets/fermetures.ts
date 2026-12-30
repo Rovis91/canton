@@ -11,16 +11,24 @@ const CHUTE = 1.1 // secondes
 const SUITE = ['close', 'fendue', 'tombee'] as const
 const RANG = { close: 0, fendue: 1, ouverte: 2 }
 
+/** Une affiche par porte, dans l'ordre du plan ; zones.quartier.test.ts compte qu'il y en a assez. */
+export const AFFICHES = ['quai', 'poisson', 'sentinelle', 'gardien', 'carpe', 'opera', 'coq', 'the', 'film', 'savon', 'eau', 'veilleur', 'baume', 'abri', 'petards', 'vapeur']
+/** Où elles se collent, dans le repère du modèle : [x, y, z, au dos] ; une sur deux est dans la brèche. */
+export const COLLAGE: Partial<Record<SorteDeFermeture, [number, number, number, boolean][]>> = {
+  porte: [[0.98, 1.3, 0.03, false], [-0.3, 1.32, 0.03, false], [0.98, 1.3, -0.07, true], [-0.3, 1.32, -0.07, true]],
+  briques: [[-2.25, 1.5, 0.215, false], [0, 1.55, 0.215, false], [2.25, 1.45, 0.215, false]],
+}
+
 export function creerFermetures(decor: Pick<Decor, 'fermetures' | 'passages' | 'zones' | 'endroits'>, exemplaire: (nom: string, habit?: THREE.Material) => THREE.Mesh, fantome: THREE.Material, volumeDe: (nom: string) => { taille: readonly [number, number, number] }, racine: THREE.Object3D) {
-  const fermetures = Object.entries(decor.fermetures ?? {}).map(([nom, { sorte, volume: { centre: [x, y, z], taille }, entre, mode }]) => {
+  const fermetures = Object.entries(decor.fermetures ?? {}).map(([nom, { sorte, volume: { centre: [x, y, z], taille }, entre, mode, cle = entre[1] }]) => {
     const enX = taille[0] >= taille[2]
     const [large, haut] = volumeDe(`${sorte}-close`).taille
     const long = enX ? taille[0] : taille[2]
     const n = Math.max(1, Math.round(long / large))
     const pieds = y - taille[1] / 2
-    // De quel côté est la zone qui s'ouvre la première.
+    // Le dedans d'une fermeture, sa barre et ses sacs, est du côté d'où elle s'ouvre.
     const la = (sens: number) => zoneEn(decor, { x: x + (enX ? 0 : 1.5 * sens), z: z + (enX ? 1.5 * sens : 0), pieds: pieds + 0.05 })
-    const envers = la(1) === entre[1] || la(-1) === entre[0]
+    const envers = la(1) === cle || la(-1) === entre.find((zone) => zone !== cle)
     const morceaux = Array.from({ length: n }, (_, i) => {
       const groupe = new THREE.Group()
       const le = (i + 0.5) * (long / n) - long / 2
@@ -30,12 +38,12 @@ export function creerFermetures(decor: Pick<Decor, 'fermetures' | 'passages' | '
       // Un sur deux est retourné, ou montre son envers, et sa hauteur change là où rien ne la borne : le même morceau ne se reconnaît pas à côté de lui-même.
       const libre = sorte === 'rue' ? 1 + 0.09 * Math.sin(i * 2.7 + x) : 1
       groupe.scale.set(((i % 2 && !dos ? -1 : 1) * long) / n / large, (taille[1] / haut) * libre, 1)
-      const etats = SUITE.map((etat) => exemplaire(sorte === 'porte' && mode === 'barree' && etat === 'close' ? 'porte-barree' : `${sorte}-${etat}`)) // sa barre, orange, dit qu'on l'ôte
+      const etats = SUITE.map((etat) => new THREE.Group().add(exemplaire(sorte === 'porte' && mode === 'barree' && etat === 'close' ? 'porte-barree' : `${sorte}-${etat}`))) // sa barre, orange, dit qu'on l'ôte
       groupe.add(...etats)
       racine.add(groupe)
       return etats
     })
-    return { nom, bascule: BASCULE.has(sorte), morceaux, montre: -1, chute: 1, coups: Infinity, recus: 0, forcee: false }
+    return { nom, sorte, bascule: BASCULE.has(sorte), morceaux, montre: -1, chute: 1, coups: Infinity, recus: 0, forcee: false }
   })
   const passages = Object.entries(decor.passages ?? {}).map(([nom, { volume: { centre: [x, y, z], taille } }]) => {
     const enX = taille[0] > taille[2]
@@ -55,6 +63,23 @@ export function creerFermetures(decor: Pick<Decor, 'fermetures' | 'passages' | '
     return { nom, travees }
   })
   return {
+    /** À chaque porte son affiche, la même en rang : on la reconnaît de loin, et aucune autre ne la porte. Elle tombe avec la porte. */
+    coller(feuille: (nom: string) => THREE.Mesh, metres: (nom: string) => THREE.Vector3) {
+      for (const [rang, { sorte, morceaux }] of fermetures.filter((f) => f.sorte in COLLAGE).entries()) {
+        const nom = `affiche-${AFFICHES[rang]}`
+        for (const [i, etats] of morceaux.entries())
+          for (const [k, [x, y, z, dos]] of COLLAGE[sorte]!.entries())
+            // Fendue, il n'en reste que ce qui tenait hors de la brèche.
+            for (const etat of k % 2 ? [0] : [0, 1]) {
+              const f = feuille(nom)
+              f.position.set(x, y, z)
+              f.rotation.set(0, dos ? Math.PI : 0, 0.05 * Math.sin(rang * 2.1 + i * 1.7 + k * 2.9))
+              // Un morceau retourné ne doit pas retourner l'écriture.
+              f.scale.copy(metres(nom)).multiply(new THREE.Vector3(Math.sign(etats[0]!.parent!.scale.x), 1, 1))
+              etats[etat]!.add(f)
+            }
+      }
+    },
     /** On frappe à celles-ci : elles sautent à chaque coup. */
     frapper(noms: readonly string[]) {
       for (const f of fermetures) if (noms.includes(f.nom)) f.coups = 0

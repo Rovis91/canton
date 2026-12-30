@@ -30,6 +30,8 @@ import { FACTEUR_TOURELLE, MESURES, type Tetes, type Zone } from './zones.ts'
 export { PAS } from './pas.ts'
 export { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR } from './physique.ts'
 
+/** De combien une balle peut manquer un bidon et l'allumer quand même, en mètres par mètre de distance. */
+const BIDON_FROLE = 0.06
 const PORTEE = 100
 /** Après la victoire : trois secondes où le joueur bouge encore et où rien n'arrive, puis la partie s'arrête (spec #68, S19). */
 export const PAS_DE_VICTOIRE = enPas(3)
@@ -390,17 +392,29 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     navigation.barrer(ouvertures.absents())
   }
   if (solides.length) amenager()
-  /** Le joueur a ce volume sous les yeux : dans son champ, sans mur entre eux. */
-  function voit({ centre, taille }: Volume, lacet: number, tangage: number) {
+  /** Le joueur a ce volume sous les yeux, son milieu ou ce qu'il en a de plus près : dans son champ, sans mur entre eux. */
+  function voit({ centre: [cx, cy, cz], taille: [l, h, p] }: Volume, lacet: number, tangage: number) {
     const { x, z, pieds, yeux } = etat.joueur
-    const [dx, dy, dz] = [centre[0] - x, Math.min(centre[1], centre[1] - taille[1] / 2 + 2) - pieds - yeux, centre[2] - z]
-    const loin = Math.hypot(dx, dy, dz)
-    if (loin < 0.01) return true
-    const face = (-Math.sin(lacet) * Math.cos(tangage) * dx + Math.sin(tangage) * dy - Math.cos(lacet) * Math.cos(tangage) * dz) / loin
-    if (loin > VUE_D_UNE_FERMETURE || face < 0.8) return false
-    // Jusqu'à sa face : lui-même ne se cache pas.
-    const libre = loin - Math.min(taille[0], taille[2]) / 2 - 0.6
-    return libre <= 0 || physique.lancerRayon([x, pieds + yeux, z], [dx / loin, dy / loin, dz / loin], libre, true) === null
+    const borner = (v: number, milieu: number, long: number) => Math.min(Math.max(v, milieu - long / 2), milieu + long / 2)
+    return [{ x: cx, z: cz, retrait: Math.min(l, p) / 2 + 0.6 }, { x: borner(x, cx, l), z: borner(z, cz, p), retrait: 0.6 }].some((la) => {
+      const [dx, dy, dz] = [la.x - x, Math.min(cy, cy - h / 2 + 2) - pieds - yeux, la.z - z]
+      const loin = Math.hypot(dx, dy, dz)
+      if (loin < 0.01) return true
+      const face = (-Math.sin(lacet) * Math.cos(tangage) * dx + Math.sin(tangage) * dy - Math.cos(lacet) * Math.cos(tangage) * dz) / loin
+      if (loin > VUE_D_UNE_FERMETURE || face < (loin < 4 ? 0.5 : 0.8)) return false
+      // Jusqu'à sa face : lui-même ne se cache pas.
+      const libre = loin - la.retrait
+      return libre <= 0 || physique.lancerRayon([x, pieds + yeux, z], [dx / loin, dy / loin, dz / loin], libre, true) === null
+    })
+  }
+  /** Contre cette percée, du côté encore fermé : là où ceux qui l'enfoncent croient trouver le joueur. */
+  function contre(fermeture: Fermeture) {
+    const { centre: [x, y, z], taille } = fermeture.volume
+    const [la] = derriere(fermeture)
+    if (!la) return {}
+    const enX = taille[0] >= taille[2]
+    const vers = (milieu: number, l: number, ou: number) => milieu + Math.sign(ou - milieu) * (l / 2 + 0.1)
+    return { x: enX ? x : vers(x, taille[0], la.x), z: enX ? vers(z, taille[2], la.z) : z, pieds: y - taille[1] / 2 }
   }
   /** Derrière cette percée, dans la zone encore fermée : les places de ceux qui poussent. */
   function derriere({ entre, volume: { centre: [x, y, z], taille } }: Fermeture): Point[] {
@@ -434,7 +448,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   let appuyait = false
   let appuiPris = false
   // Leur propre tirage aussi : ils ne changent rien à la dispersion des tirs ni aux munitions lâchées.
-  const revenants = creerRevenants(creerHasard((options.graine ?? 1) ^ 0x2e7e4), difficulte.derniere ?? Infinity, options.revenants)
+  // Aucun ne se relève à la vague du boss : il vient seul (#122).
+  const revenants = creerRevenants(creerHasard((options.graine ?? 1) ^ 0x2e7e4), difficulte.derniere ? difficulte.derniere - (difficulte.vagues[difficulte.derniere - 1]?.boss ? 1 : 0) : Infinity, options.revenants)
   // Les morts du quai sont la première vague, dans l'ordre où elle les compte : tous des goules.
   const couches = options.ouvert === undefined && !options.ennemis ? (decor.couches ?? []).slice(0, composerVague(difficulte, 1).ennemis.length) : []
   revenants.coucher(couches.map(({ x, z }, i) => ({ ennemi: -1 - i, type: 'goule', x, z, pieds: 0, perdus: [] })), 1)
@@ -705,6 +720,18 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     for (const [rang, [nom, volume]] of emplacements.entries()) if (decor.cassables?.[nom] && etat.emplacements[rang]!.solidite > 0) voir(nom, volume)
     for (const [rang, [nom, volume]] of bidons.entries()) if (etat.bidons[rang]!.etat !== 'explose') voir(nom, volume)
     return objet as { nom: string; distance: number } | null
+  }
+
+  /** Allume le premier bidon en vue que cette balle frôle : l'écart permis grandit avec la distance, comme la dispersion. */
+  function frolerUnBidon(origine: Triplet, balle: Triplet) {
+    const frole = bidons.find(([, { centre }], rang) => {
+      const vers = centre.map((c, axe) => c - origine[axe]!) as Triplet
+      const loin = Math.hypot(...vers)
+      const le = vers[0] * balle[0] + vers[1] * balle[1] + vers[2] * balle[2]
+      if (etat.bidons[rang]!.etat !== 'pose' || le <= 0 || Math.sqrt(Math.max(0, loin * loin - le * le)) > Math.min(1.5, 0.3 + BIDON_FROLE * loin)) return false
+      return physique.lancerRayon(origine, [vers[0] / loin, vers[1] / loin, vers[2] / loin], loin - 0.5) === null
+    })
+    if (frole) allumer(frole[0], 'balle')
   }
 
   const tourelles = creerTourelles(
@@ -1027,6 +1054,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
             derniereBalle = etat.pas
             continue
           }
+          // De loin, une balle qui passe tout près d'un bidon l'allume aussi : sinon il fallait être dessus (porteur, #122).
+          if (!objet) frolerUnBidon(yeux, balle)
           etat.evenements.push({ type: 'impact', point: [yeux[0] + balle[0] * distance, yeux[1] + balle[1] * distance, yeux[2] + balle[2] * distance] })
           // Elle allume le bidon, ou retire ses dégâts au cassable.
           if (objet && decor.bidons?.[objet.nom]) allumer(objet.nom, 'balle')
@@ -1188,7 +1217,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       etat.gisants = revenants.etat()
       tourelles()
 
-      const { coups, frappes, lancers, grappins, balances, replacements } = ennemis.avancer(regard, etat.emplacements, etat.ouvertures.cogne !== null)
+      const cogne = etat.ouvertures.cogne ? decor.fermetures![etat.ouvertures.cogne]! : null
+      const { coups, frappes, lancers, grappins, balances, replacements } = ennemis.avancer(cogne ? { ...regard, ...contre(cogne) } : regard, etat.emplacements, cogne !== null)
+      // Enfermés, c'est la percée qu'ils frappent, pas lui.
+      if (cogne) coups.length = lancers.length = grappins.length = 0
       for (const { de, vers } of lancers) etat.evenements.push({ type: 'filet', etape: 'lance', filet: filets.lancer(de, vers), point: de })
       for (const fini of filets.avancer(etat.joueur)) {
         // Un second filet ne rallonge pas le premier.
@@ -1223,7 +1255,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       coupsVus = etat.compteurs.coupsRecus
       if (force) etat.evenements.push({ type: force === 'debut' ? 'force' : 'descelle', caisse: caisse!.nom })
       // Un accès scellé se force de même, entre deux vagues seulement.
-      const scelle = etat.moment === 'intermede' && !poses ? acces.devant(etat.joueur) : undefined
+      const aPortee = etat.moment === 'intermede' && !poses ? acces.devant(etat.joueur) : undefined
+      const scelle = aPortee && voit(aPortee.volume, lacet, tangage) ? aPortee : undefined
       etat.scelleDevant = scelle?.nom ?? null
       const cede = acces.forcer(scelle, tient)
       if (cede) etat.evenements.push({ type: 'acces', etape: cede === 'debut' ? 'force' : 'ouvert', scelle: scelle!.nom })

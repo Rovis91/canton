@@ -165,7 +165,7 @@ Les choix encore valables, par sujet, avec leur raison. Une décision remplacée
 | 2026-12-27 | Tout arrive sur `main`, seule branche d'assemblage, avec un seul lanceur du jeu | « Merge tout sur une seule branche, sur main, que je teste avec toutes les fonctionnalités » ; « Pour les lanceurs de jeu, oui, j'en veux un seul » |
 | 2026-12-27 | Le contrôle suit ce qui change : on ne rejoue que pour une mécanique, un son ou une texture se vérifie sans jouer. Une série de robots ne part qu'à sa demande (`WORKFLOW.md`, « Quel contrôle ») | « quand je demande le changement d'un son ou le changement d'une texture, il n'y a pas besoin de rejouer le jeu » ; « arrête de faire des tests en boucle » |
 | 2026-12-27 | Les essais restent sur sa machine, pas sur GitHub ; la règle « un critère sans preuve bloque » est gardée pour les mécaniques | « je suis limité sur mon nombre de tests sur GitHub » ; « 5 refus, c'est pas tant que ça » |
-| 2026-12-29 | Lumière refaite là où ça a bougé ; essais longs une fois par tournée | « éviter de perdre 30 min de calcul » |
+| 2026-12-31 | Lumière calculée aux grosses réunions ou à sa demande ; essais longs une fois par tournée | « uniquement lors de gros merge ou d'une demande manuelle » |
 | 2026-12-26 | Une information vit à un seul endroit ; les documents permis sont ceux de la table de `CLAUDE.md`, gardée par un essai | « qu'on ait bien une seule information à un seul endroit » ; « éviter justement cette surcréation de documentation ». Écarté : un blocage automatique dès l'écriture (« Seulement la règle ») |
 
 ## Architecture et dépendances

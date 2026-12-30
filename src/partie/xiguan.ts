@@ -476,8 +476,8 @@ const CAISSES = Object.fromEntries(
  */
 const BIDONS: Record<string, [number, number]> = {
   bidonDuQuai: [35.5, 11.5],
-  /** Devant la porte nord du marché. */
-  bidonDuMarche: [59.6, 38.9],
+  /** À côté de la porte nord du marché, hors de sa chute : elle tombe sur quatre mètres. */
+  bidonDuMarche: [53, 38.9],
   /** Entre la porte sud du marché et le gong. */
   bidonDeLaPlace: [61.5, 83.5],
   /** Où la rue croise celle du pont de l'auberge. */
@@ -546,7 +546,8 @@ const ZONES: Record<string, ZoneOuvrable> = {
   cour: { vague: 7, sols: { cour: null, street_5: [64, 81], street_9: null } },
   restaurant: { vague: 8, sols: { resto: null } },
   place: { vague: 9, sols: { place: null } },
-  auberge: { vague: 10, sols: { hotel: null, street_8: null, street_10: null } },
+  // On y tombe de la terrasse : sans `dedans`, qui y saute au calme n'en sortirait plus.
+  auberge: { vague: 10, dedans: true, sols: { hotel: null, street_8: null, street_10: null } },
   // On y monte par l'escalier du canal, ou par le pont : avant l'heure si on le refait.
   etage: { vague: 11, dedans: true, sols: { chambres: null, terrasse: null, palier: null } },
 }
@@ -568,7 +569,8 @@ const auTrou = (mur: keyof typeof TROUS, entre: [string, string], x: number, z: 
 const ETAGE_HAUT: [number, number] = [ETAGE, ETAGE + MUR_HAUT]
 /**
  * Tout ce qui sépare deux zones. Une seule oubliée, et la zone s'atteint avant l'heure : zones.quartier.test.ts les éprouve toutes. Le troisième mot dit comment elle s'ouvre
- * (#122) : une percée par zone, enfoncée par ceux qui y sont enfermés ; les autres se débarrent du côté de la zone nommée, ou restent là toute la partie.
+ * (#122) : une percée par zone, enfoncée par ceux qui y sont enfermés ; les autres se débarrent du côté de la zone nommée, là où leur barre est dessinée, ou restent là
+ * toute la partie. Une porte barrée s'ouvre depuis la zone qui vient de s'ouvrir : c'est un raccourci vers celle d'où l'on vient.
  */
 const FERMETURES: Record<string, Fermeture> = {
   halleNord: fermer('porte', ['quai', 'halle'], 'percee', [95, 23], [101, 23]),
@@ -584,15 +586,15 @@ const FERMETURES: Record<string, Fermeture> = {
   logementsNord: fermer('bambous', ['ateliers', 'logements'], 'percee', [19, 41], [25, 41]),
   logementsTrou: auTrou('wall_28', ['ateliers', 'logements'], 10, 41),
   logementsEst: fermer('porte', ['marche', 'logements'], 'logements', [31, 48], [31, 54]),
-  logementsSud: fermer('porte', ['logements', 'cour'], 'logements', [20, 59], [26, 59]),
+  logementsSud: fermer('porte', ['logements', 'cour'], 'cour', [20, 59], [26, 59]),
   logementsBaie: fermer('bambous', ['logements', 'cour'], 'logements', [21, 59], [27, 59], ETAGE_HAUT),
   marcheOuest: fermer('porte', ['marche', 'cour'], 'percee', [41, 69], [41, 75]),
   restaurantNord: fermer('porte', ['cour', 'restaurant'], 'percee', [16, 87], [23, 87]),
   restaurantTrou: auTrou('wall_53', ['cour', 'restaurant'], 29, 87),
-  restaurantEst: fermer('porte', ['restaurant', 'place'], 'restaurant', [34, 95], [34, 101]),
+  restaurantEst: fermer('porte', ['restaurant', 'place'], 'place', [34, 95], [34, 101]),
   rueDeLaCour: fermer('rue', ['cour', 'place'], 'jamais', [34, 81.8], [41, 81.8]),
   passageDeLaCour: fermer('rue', ['cour', 'place'], 'jamais', [34, 81], [34, 87]),
-  marcheSud: fermer('porte', ['marche', 'place'], 'marche', [56, 81], [64, 81]),
+  marcheSud: fermer('porte', ['marche', 'place'], 'place', [56, 81], [64, 81]),
   mezzanine: fermer('bambous', ['marche', 'place'], 'marche', [41, 81], [79, 81], ETAGE_HAUT),
   rueDuSud: fermer('rue', ['marche', 'place'], 'percee', [79, 81.8], [89, 81.8]),
   aubergeNord: fermer('porte', ['halle', 'auberge'], 'auberge', [96, 45], [102, 45]),

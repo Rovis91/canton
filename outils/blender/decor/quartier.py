@@ -136,8 +136,9 @@ def sur_volee(x, z):
     return any(a - 2.4 < x < c + 2.4 and b - 2.4 < z < d + 2.4 for a, b, c, d in VOLEES)
 
 
-# Le jour tombe là par un trou du toit, sans charpente ni plante au sol : le pistolet du soldat, et celui du restaurant (`PISTOLETS`, src/partie/xiguan.ts ; porteur, #122).
-JOUR = [(99.6, 27.4), (16.6, 103.6)]
+# Un trou du toit, sans charpente ni plante au sol : le soleil, qui entre de biais (`vers`, src/style/style.json), en tombe sur le pistolet du soldat,
+# en (99,6 ; 27,4), et sur celui du restaurant, en (16,6 ; 103,6) (`PISTOLETS`, src/partie/xiguan.ts ; porteur, #122).
+JOUR = [(103.3, 23.8), (19.6, 100.7)]
 
 
 def structure():
@@ -419,9 +420,9 @@ MEUBLES = {
         ('estagnons', 69.5, 22.2, S), ('sacs-jute', 69.5, 25.2, E), ('camp-sonneur-a', 73.4, 28.8, -90), ('dechets-marche-b', 48.4, 28.6, 0), ('dechets-rue-b', 58.4, 28.2, 90), ('dechets-marche-a', 60.8, 22.6, 30),
     ],
     'la halle aux poissons': [
-        ('lampe-braise', 98.4, 39.76, N, 2.80), ('support-arrache', 103.6, 23.24, S, 2.80),
+        ('support-arrache', 98.4, 39.76, N, 2.80), ('lampe-posee', 100.35, 27.2, -30), ('support-arrache', 103.6, 23.24, S, 2.80),
         ('corps-assis', 112.76, 29.6, O),
-        ('corps-soldat', 99.15, 26.45, 0),                  # sous le trou du toit ; son pistolet est à sa main (`PISTOLETS`, src/partie/xiguan.ts)
+        ('corps-soldat', 99.15, 26.45, 0),                  # au soleil d'un trou du toit ; son pistolet est à sa main (`PISTOLETS`, src/partie/xiguan.ts)
         ('etal-carrele', 92.4, 26.6, S), ('etal-carrele', 105.6, 27.0, S), ('etal-carrele', 109.4, 27.0, S), ('etal-carrele', 105.6, 31.6, N), ('etal-carrele', 109.4, 31.6, N), ('billot', 103.4, 29.2, 0), ('billot', 94.8, 27.4, 0),
         ('baquets', 107.5, 34.6, 8), ('baquets', 90.0, 29.6, E), ('filets', 112.2, 24.0, O), ('crochets', 107.5, 29.3, 0), ('corbeilles', 96.4, 38.4, 30),
         ('dechets-marche-a', 92.4, 31.4, 0), ('dechets-marche-b', 103.4, 32.6, 90), ('dechets-marche-a', 108.0, 37.2, 200),
@@ -444,7 +445,7 @@ MEUBLES = {
     'les rues': [
         ('table-tri', 88.36, 49.4, O), ('corps-deux', 68.4, 41.76, N), ('corps-assis', 40.76, 61.3, O),
         ('haut-parleur-mural', 88.76, 62, O, 3.6),
-        ('tas-caisses-abime', 84, 60, 90), ('bidon', 59.6, 38.9, S), ('bidon-allume', 82.2, 66.8, E),
+        ('tas-caisses-abime', 84, 60, 90), ('bidon', 53, 38.9, S), ('bidon-allume', 82.2, 66.8, E),
         ('berline', 103.4, 86.4, 78), ('echafaudage', 109.96, 86.2, O), ('charrette', 99.4, 92.4, 195), ('velo', 84.4, 62.6, 100), ('valises', 84.8, 47.2, 20), ('corbeilles', 32.2, 57.0, E), ('jarres', 32.0, 44.6, E),
         ('dechets-rue-a', 33.0, 50.4, 90), ('dechets-rue-b', 38.8, 47.0, 80), ('dechets-rue-a', 33.0, 66.8, 100), ('dechets-rue-b', 38.8, 73.4, 90), ('dechets-rue-a', 38.6, 57.2, 270), ('dechets-rue-b', 81.4, 52.8, 90), ('dechets-rue-a', 87.0, 50.2, 80), ('dechets-rue-a', 86.8, 72.0, 95),
         ('dechets-rue-b', 81.4, 78.4, 100), ('dechets-rue-a', 104.8, 81.4, 0), ('dechets-rue-b', 35.8, 103.6, 90), ('dechets-rue-b', 98.4, 90.0, 10), ('dechets-rue-a', 82.6, 36.4, 80), ('dechets-rue-b', 48.0, 37.8, 0), ('dechets-rue-a', 66.0, 35.0, 10), ('dechets-rue-a', 40.6, 29.0, 90), ('dechets-rue-b', 78.6, 28.8, 85),
@@ -604,7 +605,7 @@ def ecrits(murs):
         P.append(Pose(nom, round(p.x + e * nx + u * abs(nz), 3), y + h, round(p.z + e * nz + u * abs(nx), 3), cap, (1, 1, 1), None, None, None))
     # Les pans nus du dehors (porteur, #122 : « trop uniformes ») : deux sur trois portent ce qu'on y a collé, une à quatre affiches qui se chevauchent un peu.
     pris = [(x, z) for _, x, z, *_ in ECRITS] + [(x, z) for x, z, *_ in AFFICHES] + [(x, z) for _, x, z, _ in SUSPENDUES]
-    noms = ('affiche-the', 'affiche-savon', 'affiche-baume', 'affiche-vapeur', 'affiche-petards', 'affiche-opera', 'affiche-film', 'affiche-veilleur', 'affiche-abri', 'affiche-eau', 'avis-0', 'avis-1', 'avis-2', 'avis-3')
+    noms = ('affiche-the', 'affiche-savon', 'affiche-baume', 'affiche-vapeur', 'affiche-petards', 'affiche-opera', 'affiche-film', 'affiche-veilleur', 'affiche-abri', 'affiche-eau', 'affiche-carpe', 'affiche-gardien', 'affiche-coq', 'affiche-poisson', 'affiche-quai', 'affiche-sentinelle', 'avis-0', 'avis-1', 'avis-2', 'avis-3')
     for p in pans:
         if p.y > 1 or p.objet[-1] != '4' or bruit('af', p.x, p.z) > 0.66 or any(abs(p.x - x) + abs(p.z - z) < 3 for x, z in pris):
             continue
@@ -616,6 +617,18 @@ def ecrits(murs):
             nom = noms[int(len(noms) * bruit('ao', p.x, p.z, k))]
             v, h = u + 0.84 * k, 1.70 + 0.22 * (bruit('ah', p.x, p.z, k) - 0.5)
             P.append(Pose(nom, round(p.x + (0.25 + 0.004 * k) * nx + v * abs(nz), 3), h, round(p.z + (0.25 + 0.004 * k) * nz + v * abs(nx), 3), p.cap, (1, 1, 1), None, None, None))
+    # Les murs de l'armée, des deux côtés, entre leurs contreforts.
+    for p in murs:
+        if not p.objet.startswith('muraille'):
+            continue
+        for k, (cote, u) in enumerate(((c, u) for c in (0, 180) for u in (-0.75, 1.2))):
+            if bruit('am', p.x, p.z, k) > 0.8:
+                continue
+            a = math.radians(p.cap + cote)
+            nx, nz = round(math.sin(a)), round(math.cos(a))
+            nom = noms[int(len(noms) * bruit('aq', p.x, p.z, k))]
+            v = u * p.etire[0]
+            P.append(Pose(nom, round(p.x + 0.22 * nx + v * nz, 3), p.y + 1.62 + 0.3 * (bruit('ar', p.x, p.z, k) - 0.5), round(p.z + 0.22 * nz - v * nx, 3), p.cap + cote, (1, 1, 1), None, None, None))
     for nom, x, z, cap in SUSPENDUES:                        # le mur est derrière ; la planche s'avance de ce côté
         a = math.radians(cap)
         nx, nz = round(math.sin(a)), round(math.cos(a))

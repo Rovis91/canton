@@ -64,6 +64,8 @@ export function creerOuvertures(decor: Decor, ouvert: boolean | number = 1) {
   }
   function ouvrir(noms: string[], prochaine: number): string[] {
     for (const nom of noms) ouvertes.add(nom)
+    // Le joueur y est entré avant elle : plus personne n'a à cogner.
+    if (enCours?.zones.every((zone) => ouvertes.has(zone))) enCours = etat.cogne = null
     const debout = etat.fermetures.filter((f) => f.etat !== 'ouverte')
     ranger(prochaine)
     return debout.filter((f) => f.etat === 'ouverte').map((f) => f.nom)
@@ -87,7 +89,7 @@ export function creerOuvertures(decor: Decor, ouvert: boolean | number = 1) {
       return noms.length > 0
     },
     /** Ce que les coups annoncent : les zones, et les fermetures qui vont tomber. */
-    aTomber: () => ({ zones: enCours?.zones ?? [], fermetures: etat.fermetures.filter((f) => f.etat === 'fendue').map((f) => f.nom) }),
+    aTomber: () => ({ zones: enCours?.zones ?? [], fermetures: etat.fermetures.filter((f) => f.etat === 'fendue' && fermetures[f.nom]!.entre.some((zone) => enCours?.zones.includes(zone))).map((f) => f.nom) }),
     /** Des coups se font entendre : rien n'apparaît. */
     enAttente: () => enCours !== null,
     /**

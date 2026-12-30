@@ -12,7 +12,7 @@ import urlMobiles from './modeles/mobiles.glb?url'
 import donneesMobiles from './modeles/mobiles.json'
 import urlCreux from './modeles/mobiles.webp'
 import { battre, monterVigie } from './vigie.ts'
-import { chargerCommun, pasUv, QUARTIER, trouver } from './quartier.ts'
+import { chargerCommun, pasUv, QUARTIER, trouver, type creerQuartier } from './quartier.ts'
 import { APRES_LES_TACHES } from './sang.ts'
 import { chargerLumiere } from '../style/images.ts'
 import { creerOmbresAuSoleil } from './soleil.ts'
@@ -241,6 +241,14 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
     sonner(cloche = false) {
       if (cloche) sonneLaCloche = 0
       else sonne = 0
+    },
+    /** Colle les affiches du quartier sur les portes. */
+    coller({ image, pasUv, modele }: Awaited<ReturnType<typeof creerQuartier>>['affiches']) {
+      // Une feuille plate n'a pas de creux : une image unie, à la force des images de creux.
+      const uni = new THREE.DataTexture(new Uint8Array([204, 204, 204, 255]), 1, 1)
+      uni.needsUpdate = true
+      const papier = creerMatiere(couches, moyennes, { lumiere: uni, pasUv, affiches: image, sondes })
+      fermetures.coller((nom) => new THREE.Mesh(modele(nom).geometry, papier), (nom) => modele(nom).scale)
     },
     /** On frappe à ces fermetures avant qu'elles tombent. */
     cogner: fermetures.frapper,

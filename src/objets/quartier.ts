@@ -230,6 +230,8 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
     jour,
     /** Pour vuesCalcul.ts. */
     lot,
+    /** Les affiches du porteur, à coller aussi sur les portes (fermetures.ts). */
+    affiches: { image: papiers, pasUv: pasUv(decor), modele: (nom: string) => trouver(decor, nom) },
     photographier,
     /** Une nouvelle partie commence : l'œil est tout de suite habitué au lieu où elle commence, et un fondu arrêté par la pause ne reprend pas. */
     rouvrir() {
