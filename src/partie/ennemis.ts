@@ -118,7 +118,7 @@ const DEPLACEMENT_MINIMAL = 0.5
 /** Durée pendant laquelle un ennemi touché par une balle, ou une barricade frappée, marque le coup. */
 export const PAS_MARQUE = 6
 /**
- * L'angle, autour de l'axe horizontal de sa vue, dans lequel le joueur voit un ennemi apparaître : 65 degrés (amendement 1 de la spec E2).
+ * L'angle, autour de l'axe horizontal de sa vue, dans lequel le joueur voit un ennemi : 65 degrés (amendement 1 de la spec E2).
  * Il couvre le champ de la caméra, 75 degrés à la verticale (`CHAMP` d'affichage.ts), jusqu'à un écran 21:9, où le bord de l'image
  * est à 61 degrés de l'axe.
  */
@@ -261,8 +261,6 @@ export function barrer(dx: number, dz: number, joueur: Corps, ennemis: (Corps & 
   return chercher(dx, dz) ?? chercher(0, 0) ?? [0, 0]
 }
 
-/** En plan, distance sous laquelle un point est aux pieds du joueur : il le voit en baissant les yeux, où qu'il regarde. */
-const PROCHE = 2
 /**
  * La grille des points que le joueur peut voir d'un ennemi qui apparaîtrait. Elle couvre la silhouette du plus gros type d'ennemi (les autres sont dedans) : neuf points sur sa largeur, un tous les 30 cm sur sa hauteur,
  * le dernier à un centimètre sous son sommet : une tête qui dépasse d'un muret compte.
@@ -656,25 +654,21 @@ export function creerEnnemis(
   }
 
   /**
-   * Le joueur voit un ennemi debout là quand il voit l'un des points de `GRILLE_VUE` : à moins de `ANGLE_DE_VUE` de l'axe de sa vue,
-   * jugé en plan (à moins de `PROCHE`, le point est à ses pieds : il compte quel que soit le regard), et qu'aucun pavé du décor ne lui
-   * cache. Un étal bas ou l'arête d'un mur ne cachent pas ce qui dépasse. Une barricade et un ennemi ne cachent pas.
+   * Le joueur verrait un ennemi debout là, où qu'il regarde (#112) : un des points de `GRILLE_VUE` n'est caché par aucun mur, plancher ni
+   * escalier du quartier. L'arête d'un mur ne cache pas ce qui dépasse. Accroupi derrière un muret, il compte aussi comme debout.
    * shortcut: une fente plus étroite que la grille (18 cm) peut encore montrer un bout de goule ; à revoir si le quartier en a de telles.
    */
   function voit(joueur: Regard, { x, y: pieds, z }: Point): boolean {
-    const yeux: Triplet = [joueur.x, joueur.pieds + (joueur.yeux ?? HAUTEUR_YEUX), joueur.z]
-    const axe = [-Math.sin(joueur.lacet), -Math.cos(joueur.lacet)] as const
-    const vu = (x: number, y: number, z: number) => {
-      const v: Triplet = [x - yeux[0], y - yeux[1], z - yeux[2]]
-      const plan = Math.hypot(v[0], v[2])
-      if (plan > PROCHE && axe[0] * v[0] + axe[1] * v[2] <= Math.cos(ANGLE_DE_VUE) * plan) return false
+    const vu = (yeux: number, x: number, y: number, z: number) => {
+      const v: Triplet = [x - joueur.x, y - joueur.pieds - yeux, z - joueur.z]
       const l = Math.hypot(...v)
-      return lancerRayon(yeux, [v[0] / l, v[1] / l, v[2] / l], l) === null
+      return lancerRayon([joueur.x, joueur.pieds + yeux, joueur.z], [v[0] / l, v[1] / l, v[2] / l], l, 'murs') === null
     }
     // De part et d'autre de la place, en travers de la ligne de vue.
     const d = Math.hypot(x - joueur.x, z - joueur.z) || 1
     const travers = [-(z - joueur.z) / d, (x - joueur.x) / d] as const
-    return GRILLE_VUE.some(({ cote, hauteur }) => vu(x + travers[0] * cote, pieds + hauteur, z + travers[1] * cote))
+    const hauteurs = new Set([HAUTEUR_YEUX, joueur.yeux ?? HAUTEUR_YEUX])
+    return [...hauteurs].some((yeux) => GRILLE_VUE.some(({ cote, hauteur }) => vu(yeux, x + travers[0] * cote, pieds + hauteur, z + travers[1] * cote)))
   }
 
   /** Où apparaît un ennemi de ce type (apparition.ts) ; null : nulle part pour l'instant. */
