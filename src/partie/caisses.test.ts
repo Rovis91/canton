@@ -106,6 +106,20 @@ test('la touche tenue trois secondes l’ouvre une fois sans rien prendre ; un n
   partie.liberer()
 })
 
+test('un appui ne prend qu’une chose : le tas d’abord, puis le contenu de la caisse ; la touche gardée tenue ne prend plus rien', async () => {
+  const { partie, caisse } = await auPiedDe('mine')
+  const { etat } = partie
+  jouer(partie, 3.2, { interagir: true })
+  jouer(partie, PAS)
+  etat.materiaux = [{ nom: 't', sorte: 'bois', ...devant(caisse.volume) }]
+  jouer(partie, 1, { interagir: true })
+  expect([etat.poches.bois, etat.kitsMine, caisse.reste]).toEqual([1, 0, 1])
+  jouer(partie, PAS)
+  jouer(partie, PAS, { interagir: true })
+  expect([etat.poches.bois, etat.kitsMine, caisse.reste]).toEqual([1, 1, 0])
+  partie.liberer()
+})
+
 test('relâcher, s’éloigner, tirer, frapper, poser ou recevoir un coup fait reprendre du début, sans rien perdre', async () => {
   const { partie, caisse } = await auPiedDe('soins', { kits: 1, seconde: 'assaut' })
   for (const geste of [{}, { interagir: true, tir: true }, { interagir: true, frapper: true }, { interagir: true, lancer: true }, { interagir: true, apercu: { lacet: 0 } }] satisfies Partial<Commandes>[]) {
