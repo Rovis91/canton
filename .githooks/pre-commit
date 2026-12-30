@@ -6,12 +6,15 @@ fichiers=$(git -c core.quotepath=off diff --cached --name-only --no-renames)
 [ -n "$fichiers" ] || exit 0
 code=$(echo "$fichiers" | grep -vE '\.(md|cmd)$')
 branche=$(git branch --show-current)
+# Ce fichier sert à toutes les copies de travail, même à une branche qui ne connaît pas encore l'étiquette « long ».
+filtre='--tagsFilter=!long'
+grep -q '"test:court"' package.json || filtre=
 
 # Des textes seulement : leurs renvois, leurs tailles, les licences.
 [ -n "$code" ] || exec npx vitest run outils/documents.test.ts outils/banque-son.test.ts outils/mise-en-ligne.test.ts
 
 npm run typecheck || exit 1
-[ "$branche" != main ] || exec npm run test:court
+[ "$branche" != main ] || exec npx vitest run $filtre
 
 # Une branche qui reprend `main` avec un conflit : les essais attendent son arrivée sur `main`.
 ! git rev-parse -q --verify MERGE_HEAD >/dev/null || exit 0
@@ -21,8 +24,8 @@ export VUES_EN_ATTENTE=1
 
 # Une mécanique, la carte ou les outils communs touchent tout le jeu.
 if echo "$code" | grep -qE '^(src/(partie|grenade)/|docs/carte/|package|tsconfig|vite\.config|\.githooks/)'; then
-  exec npm run test:court
+  exec npx vitest run $filtre
 fi
 
 # Le reste : les essais des dossiers touchés, et ceux qui relisent les fichiers du jeu.
-exec npx vitest run outils/ $(echo "$code" | sed -n 's|^\(src/[^/]*/\).*|\1|p' | sort -u) '--tagsFilter=!long'
+exec npx vitest run outils/ $(echo "$code" | sed -n 's|^\(src/[^/]*/\).*|\1|p' | sort -u) $filtre

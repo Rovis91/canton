@@ -12,7 +12,7 @@ Le porteur a rejoué le 2026-12-28 au soir et validé une liste de douze points,
 |---|---|---|---|
 | Ramasser avec E, fabriquer sans argent et pendant les vagues, nouvelle interface, direction des coups | #106 | `canton-partie` | ramassage à E réuni ; le reste en cours |
 | Apparition partout derrière le joueur, sang dessiné | #107 | `canton-ennemis` | en cours ; à dire au porteur : les revenants se relèvent où ils sont tombés, même près de lui |
-| Matériaux sur les meubles, établi éclairé, avant-poste, squelettes, caisses orange, jour des baies (#101) | #108 | `canton-decor` | la session mère juge les images, puis reprendre `main` dans la branche et `npm run lumiere -- --complet`, une fois : une lampe et des bandeaux de mur ont changé |
+| Matériaux sur les meubles, établi éclairé, avant-poste, squelettes, caisses orange, jour des baies (#101) | #108 | `canton-decor` | la lumière et la liste du visible se calculent dans sa branche, commencées le 30 sans la nouvelle commande ; puis juger les images, reprendre `main`, réunir |
 | Grimpeurs, membres perdus, gore, revenants | #102 | le porteur | quatre lots livrés, à juger en jeu : l'aspect, la fluidité, le râle du revenant |
 | Matériaux, atelier, accès scellés, score, difficulté | #103 | le porteur | à juger en jeu ; les parts de victoires visées ne sont pas mesurées ; revenants et grimpeurs durcissent un peu le clément aussi |
 | Sulfateuse | #104 | le porteur | son prix, sa force et son bruit, dans une partie qui dépasse la vague 8 |
@@ -87,7 +87,7 @@ En jeu :
 Dans le code et les essais :
 
 - La dureté n'est mesurée dans aucune difficulté depuis les réglages du 2026-12-28. Mesures d'avant : la note « equilibrage-v1 » de `docs/recherche/`, au commit `a3efd99`.
-- Le premier `npm run lumiere` après l'arrivée du calcul partiel demandera une liste du visible entière : le décor enregistré ne dit pas encore la forme de ses modèles. Le calcul de #108 en tient lieu s'il passe d'abord.
+- Le calcul partiel ne sert qu'après un premier `npm run lumiere -- --complet` commité sur `main` : le décor enregistré, celui de #108 compris, ne dit pas encore la forme de ses modèles. À lancer après la réunion de #108, quand la machine est libre.
 - Un grand meuble ôté (paravent, table renversée) peut laisser manquer, vu de plus de 15 m, un objet qu'il cachait, jusqu'à la liste entière suivante.
 - Un robot à court de balles ne frappe pas au corps à corps : à corriger avant toute série.
 - Aucun essai ne tient la vie rendue à un revenant ; la règle est juste à la lecture.
