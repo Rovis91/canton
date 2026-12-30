@@ -12,7 +12,7 @@ import { DEPART, lieuDe, ORDRE_DES_LIEUX, type Armes, type Fiche, type Quartier,
 import { HAUT_PARLEURS } from '../src/objets/hautParleurs.ts'
 import { TAILLES } from '../src/partie/pose.ts'
 import { MATERIAUX } from '../src/partie/decor.ts'
-import { XIGUAN } from '../src/partie/xiguan.ts'
+import { OBJETS, XIGUAN, retoucher } from '../src/partie/xiguan.ts'
 import { caseDe, CASES, lireVues, marqueDuModele } from '../src/objets/vues.ts'
 import { dessinerZones, ETALONNAGE, MASQUES, TEINTES } from '../src/style/matiere.ts'
 
@@ -285,4 +285,12 @@ test.skipIf(process.env.VUES_EN_ATTENTE)('la liste de ce qui se voit est celle d
   const vues = lourdes.filter((i) => voit!(caseDe(x, 1.65, z), i)).length
   expect(vues).toBeGreaterThan(200)
   expect(vues).toBeLessThan(lourdes.length * 0.42)
+})
+
+test('le plan que lit Blender est celui du jeu : ni pont tombé encore dessiné, ni éboulement invisible', () => {
+  const rond = (v: number) => Math.round(v * 1e4) / 1e4
+  const blocs = (liste: { id: string; min: number[]; size: number[] }[]) => new Map(liste.map(({ id, min, size }) => [id, [...min, ...size].map(rond).join()]))
+  const dessines = blocs(json<{ blocs: { id: string; min: number[]; size: number[] }[] }>('outils/blender/decor/quartier.json').blocs)
+  const objets = new Set(OBJETS.map((o) => o.id))
+  expect(dessines).toEqual(blocs(retoucher(json<Parameters<typeof retoucher>[0]>('docs/carte/Xiguan.json')).parts.filter((b) => !objets.has(b.id))))
 })

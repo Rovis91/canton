@@ -149,6 +149,7 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
   })) as Record<'mailloche' | 'grenade' | 'cocktail', { groupe: THREE.Group; outil: THREE.Mesh }>
   let battement = 0
   const envol = new THREE.Group()
+  const etales: THREE.Group[] = []
   const volees = { grenade: [] as THREE.Object3D[], cocktail: [] as THREE.Object3D[] }
   /** La mèche allumée d'un cocktail : elle bat, en main comme en vol. */
   const meches: THREE.Sprite[] = []
@@ -207,6 +208,26 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
     /** Le cordon d'une grenade est tiré, ou la mèche d'un cocktail allumée : elle quitte la main une demi-seconde après. */
     degoupiller(quoi: typeof lancee = 'grenade') {
       ;[geste, lancee] = [{ nom: 'grenade', t: 0 }, quoi]
+    },
+    /** Les pistolets à prendre, couchés là où ils sont. */
+    etaler(pistolets: readonly { x: number; z: number; pieds: number; haut: number }[]) {
+      while (etales.length < pistolets.length) {
+        const couche = new THREE.Group()
+        for (const { objet, piece } of armes.pistolet!.pieces) {
+          const m = new THREE.Mesh(objet.geometry, objet.material)
+          m.scale.copy(objet.scale)
+          m.position.set(...piece.place)
+          couche.add(m)
+        }
+        couche.rotation.set(0, 0.7, Math.PI / 2)
+        envol.add(couche)
+        etales.push(couche)
+      }
+      for (const [i, m] of etales.entries()) {
+        const p = pistolets[i]
+        m.visible = p !== undefined
+        if (p) m.position.set(p.x, p.pieds + p.haut + 0.035, p.z)
+      }
     },
     voler(lances: readonly GrenadeEnVol[], quoi: typeof lancee = 'grenade') {
       const vols = volees[quoi]

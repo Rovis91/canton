@@ -576,3 +576,47 @@ test('les matériaux et les accès scellés suivent la partie : ramassé il part
   expect(lots()).toEqual([[], [], []])
   expect(visibles()).toEqual([2, 0, 2, 0])
 }, 60_000)
+
+test('les fermetures (#113) : close, fendue, puis elle bascule du côté déjà ouvert et ses restes demeurent ; un passage se refait travée après travée ; un pistolet pris disparaît', async () => {
+  const { scene, monter } = await monde()
+  const module = await monter()
+  expect(module.remplace).toEqual(expect.arrayContaining(['zones', 'pistolets']))
+  const { centre: [x, , z], taille } = XIGUAN.fermetures!.halleNord!.volume
+  const avec = (etat: 'close' | 'fendue' | 'ouverte', force = 0, pistolets = depart.pistolets) => ({
+    ...depart, pistolets,
+    ouvertures: {
+      ...depart.ouvertures,
+      fermetures: depart.ouvertures.fermetures.map((f) => (f.nom === 'halleNord' ? { ...f, etat } : f)),
+      passages: depart.ouvertures.passages.map((p) => ({ ...p, fait: false, force: p.nom === 'passerelle' ? force : 0 })),
+    },
+  })
+  const porte = () => scene.getObjectsByProperty('visible', true).filter((o) => o.name.startsWith('porte-') && o.parent!.position.z === z && Math.abs(o.parent!.position.x - x) < taille[0] / 2)
+  montrer(module, avec('close'), 1)
+  expect(porte().map((o) => o.name)).toEqual(['porte-close', 'porte-close'])
+  montrer(module, avec('fendue'), 1)
+  expect(porte().map((o) => o.name)).toEqual(['porte-fendue', 'porte-fendue'])
+  // Sous les coups, elle saute.
+  module.evenement!({ type: 'zone', etape: 'coups', de: 'vague', zones: ['halle'], fermetures: ['halleNord'] }, depart)
+  montrer(module, avec('fendue'), 20)
+  expect(porte()[0]!.position.z).not.toBe(0)
+  module.evenement!({ type: 'zone', etape: 'ouverte', de: 'vague', zones: ['halle'], fermetures: ['halleNord'] }, depart)
+  montrer(module, avec('ouverte'), 15)
+  // Elle tombe vers le quai, au nord : son haut passe devant son pied.
+  const [battant] = porte()
+  expect([battant!.name, battant!.rotation.x > 0]).toEqual(['porte-fendue', true])
+  battant!.updateWorldMatrix(true, false)
+  expect(battant!.localToWorld(new THREE.Vector3(0, 3 / battant!.scale.y, 0)).z).toBeLessThan(z - 0.1)
+  montrer(module, avec('ouverte'), 60)
+  expect(porte().map((o) => o.name)).toEqual(['porte-tombee', 'porte-tombee'])
+  const travees = () => scene.getObjectsByProperty('name', 'travee').filter((o) => o.parent!.visible).length
+  expect(travees()).toBe(0)
+  montrer(module, avec('ouverte', 0.5), 1)
+  const moitie = travees()
+  montrer(module, avec('ouverte', 1), 1)
+  expect([moitie > 0, travees() > moitie]).toEqual([true, true])
+  // depart, tout ouvert, n'a plus que le pistolet du restaurant.
+  const chiffons = () => scene.getObjectsByProperty('name', 'etui').filter((o) => o.parent!.parent).length
+  expect(chiffons()).toBe(1)
+  montrer(module, avec('ouverte', 0, []), 1)
+  expect(chiffons()).toBe(0)
+}, 60_000)

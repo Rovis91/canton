@@ -32,11 +32,12 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
   scene.add(lieu)
   await moteur.compileAsync(lieu, camera)
   return {
-    remplace: ['blocs', 'lumiere', 'cassables', 'barricades', 'tourelles', 'mines', 'barbeles', 'caisses', 'materiaux', 'atelier', 'scelles', 'bidons', 'boites', 'marques', 'arme', 'mailloche', 'gong', 'grenades', 'cocktails', 'feux'],
+    remplace: ['blocs', 'lumiere', 'cassables', 'barricades', 'tourelles', 'mines', 'barbeles', 'caisses', 'materiaux', 'atelier', 'scelles', 'bidons', 'boites', 'marques', 'arme', 'mailloche', 'gong', 'zones', 'pistolets', 'grenades', 'cocktails', 'feux'],
     image(i) {
       main.image(i)
       main.voler(i.etat.grenades)
       main.voler(i.etat.cocktails, 'cocktail')
+      main.etaler(i.etat.pistolets)
       mobiles.image(i.etat, i.ecoule)
       effets.image(i.ecoule)
       effets.suivre(i.etat.ennemis)
@@ -50,7 +51,15 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
       else if (e.type === 'cocktail') {
         if (e.etape === 'allume') main.degoupiller('cocktail')
         else if (e.etape === 'brise') effets.briser(e.point)
-      } else if (e.type === 'gong' && !e.cloche) mobiles.sonner()
+      } else if (e.type === 'gong') mobiles.sonner(e.cloche)
+      else if (e.type === 'zone') {
+        if (e.etape === 'coups') mobiles.cogner(e.fermetures)
+        for (const nom of e.fermetures) {
+          const { volume } = decor.fermetures![nom]!
+          effets.bois(volume, e.etape === 'ouverte')
+          if (e.etape === 'ouverte') effets.boucher(volume)
+        }
+      }
       else if (e.type === 'tirTourelle') mobiles.tirer(e.emplacement)
       else if (e.type === 'impact') effets.impact(e.point, camera.position)
       else if (e.type === 'touche') effets.saigner(e)

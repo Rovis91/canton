@@ -44,12 +44,12 @@ const versLAvant = (lacet: number) => ({ x: -Math.sin(lacet), z: -Math.cos(lacet
 /** De combien le joueur a avancé depuis ce point, dans cette direction. */
 const avancee = (partie: Partie, ici: { x: number; z: number }, lacet: number) => (partie.etat.joueur.x - ici.x) * versLAvant(lacet).x + (partie.etat.joueur.z - ici.z) * versLAvant(lacet).z
 
-test('le quartier a quatre cassables debout et quatre bidons posés ; une nouvelle partie les remet tous', async () => {
+test('le quartier a quatre cassables debout et ses bidons posés ; une nouvelle partie les remet tous', async () => {
   expect(Object.keys(XIGUAN.cassables!)).toEqual(CASSABLES.map(([nom]) => nom))
   for (const essai of [1, 2]) {
     const partie = await creerPartie({ decor: XIGUAN, ennemis: [] })
     for (const [nom, sorte] of CASSABLES) expect(emplacement(partie, nom), `${nom}, partie ${essai}`).toMatchObject({ cassable: sorte, etat: 'intacte', solidite: B.cassables[sorte] })
-    expect(partie.etat.bidons.map((b) => b.etat)).toEqual(['pose', 'pose', 'pose', 'pose'])
+    expect(partie.etat.bidons.map((b) => b.etat)).toEqual(Object.keys(XIGUAN.bidons!).map(() => 'pose'))
     // Aucun emplacement fixe : le joueur pose ses barricades où il veut.
     expect(partie.etat.emplacements.filter((e) => !e.cassable)).toEqual([])
     // La première partie casse un tas et fait exploser un bidon : la seconde n'en garde rien.
@@ -144,36 +144,34 @@ test('C30 : un cassable détruit ne revient pas à l’intermède suivant', asyn
   partie.liberer()
 })
 
-test('C48 : chaque bidon est en terrain ouvert, de quoi passer pour une brute tout autour, et les ennemis en font le tour ; chaque cassable est sur leur sol', async () => {
+test.for(Object.entries(XIGUAN.bidons!))('C48, %s : en terrain ouvert, de quoi passer pour une brute tout autour, et les ennemis en font le tour ; chaque cassable est sur leur sol', { timeout: 60_000 }, async ([nom, { centre: [x, , z], taille }]) => {
   const navigation = await creerNavigation(garnir(XIGUAN))
   const pres = { x: 0.05, y: 0.5, z: 0.05 }
-  for (const [nom, { centre: [x, , z], taille }] of Object.entries(XIGUAN.bidons!)) {
-    // Rien d'autre que le sol sous lui et autour de lui.
-    const libre = taille[0] + 4 * TYPES.brute.rayon
-    const dedans = XIGUAN.paves.filter((p) => p.centre[1] + p.taille[1] / 2 > 0.01 && p.centre[1] - p.taille[1] / 2 < 2.2 && Math.abs(x - p.centre[0]) < (p.taille[0] + libre) / 2 && Math.abs(z - p.centre[2]) < (p.taille[2] + libre) / 2)
-    expect(dedans, nom).toEqual([])
-    for (let k = 0; k < 16; k++) {
-      const [sin, cos] = [Math.sin((k * Math.PI) / 8), Math.cos((k * Math.PI) / 8)]
-      expect(navigation.sol({ x: x + 0.5 * sin, y: 0, z: z + 0.5 * cos }, pres), nom).toBeNull()
-      expect(navigation.sol({ x: x + 1.7 * sin, y: 0, z: z + 1.7 * cos }, pres), nom).not.toBeNull()
-      const tout_droit = 5, tour = navigation.chemin({ x: x - 2.5 * sin, y: 0, z: z - 2.5 * cos }, { x: x + 2.5 * sin, y: 0, z: z + 2.5 * cos })!
-      expect(tour, nom).toBeGreaterThan(tout_droit)
-      expect(tour, nom).toBeLessThan(tout_droit + 1.5)
-    }
-    // Personne ne naît contre lui, même la brute, et une pièce posée contre lui ou dessus ne rend pas son sol.
-    expect(Math.min(...navigation.places.filter((p) => p.y < 1).map((p) => distanceAuVolume(p, XIGUAN.bidons![nom]!))), nom).toBeGreaterThanOrEqual(TYPES.brute.rayon - 0.05)
-    for (const [dx, dz] of [[0, 0], [0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]] as const) for (const lacet of [0, Math.PI / 4, Math.PI / 2]) {
-      navigation.refaire({ piece: { centre: [x + dx, 1.5, z + dz], taille: [3, 3, 0.4], lacet } })
-      for (let k = 0; k < 16; k++) expect(navigation.sol({ x: x + 0.5 * Math.sin((k * Math.PI) / 8), y: 0, z: z + 0.5 * Math.cos((k * Math.PI) / 8) }, pres), `${nom}, pièce en ${dx} ${dz}, ${lacet}`).toBeNull()
-    }
-    navigation.refaire({})
+  // Rien d'autre que le sol sous lui et autour de lui.
+  const libre = taille[0] + 4 * TYPES.brute.rayon
+  const dedans = XIGUAN.paves.filter((p) => p.centre[1] + p.taille[1] / 2 > 0.01 && p.centre[1] - p.taille[1] / 2 < 2.2 && Math.abs(x - p.centre[0]) < (p.taille[0] + libre) / 2 && Math.abs(z - p.centre[2]) < (p.taille[2] + libre) / 2)
+  expect(dedans, nom).toEqual([])
+  for (let k = 0; k < 16; k++) {
+    const [sin, cos] = [Math.sin((k * Math.PI) / 8), Math.cos((k * Math.PI) / 8)]
+    expect(navigation.sol({ x: x + 0.5 * sin, y: 0, z: z + 0.5 * cos }, pres), nom).toBeNull()
+    expect(navigation.sol({ x: x + 1.7 * sin, y: 0, z: z + 1.7 * cos }, pres), nom).not.toBeNull()
+    const tout_droit = 5, tour = navigation.chemin({ x: x - 2.5 * sin, y: 0, z: z - 2.5 * cos }, { x: x + 2.5 * sin, y: 0, z: z + 2.5 * cos })!
+    expect(tour, nom).toBeGreaterThan(tout_droit)
+    expect(tour, nom).toBeLessThan(tout_droit + 1.5)
   }
-  for (const nom of Object.keys(XIGUAN.cassables!)) {
-    const [x, , z] = XIGUAN.emplacements![nom]!.centre
-    expect(navigation.sol({ x, y: 0, z }, { x: 0.3, y: 0.5, z: 0.3 }), nom).not.toBeNull()
+  // Personne ne naît contre lui, même la brute, et une pièce posée contre lui ou dessus ne rend pas son sol.
+  expect(Math.min(...navigation.places.filter((p) => p.y < 1).map((p) => distanceAuVolume(p, XIGUAN.bidons![nom]!))), nom).toBeGreaterThanOrEqual(TYPES.brute.rayon - 0.05)
+  for (const [dx, dz] of [[0, 0], [0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]] as const) for (const lacet of [0, Math.PI / 4, Math.PI / 2]) {
+    navigation.refaire({ piece: { centre: [x + dx, 1.5, z + dz], taille: [3, 3, 0.4], lacet } })
+    for (let k = 0; k < 16; k++) expect(navigation.sol({ x: x + 0.5 * Math.sin((k * Math.PI) / 8), y: 0, z: z + 0.5 * Math.cos((k * Math.PI) / 8) }, pres), `${nom}, pièce en ${dx} ${dz}, ${lacet}`).toBeNull()
+  }
+  navigation.refaire({})
+  for (const tas of Object.keys(XIGUAN.cassables!)) {
+    const [a, , c] = XIGUAN.emplacements![tas]!.centre
+    expect(navigation.sol({ x: a, y: 0, z: c }, { x: 0.3, y: 0.5, z: 0.3 }), tas).not.toBeNull()
   }
   navigation.liberer()
-}, 60_000)
+})
 
 test('dans le quartier, goules et brutes lancées droit sur un bidon le contournent sans s’arrêter, debout ou explosé, et rejoignent le joueur', async () => {
   for (const [nom, { centre: [x, , z] }] of Object.entries(XIGUAN.bidons!)) for (const explose of [false, true]) {
@@ -221,7 +219,7 @@ test('dans le quartier, une balle allume le bidon de la rue de l’auberge : il 
   expect(bidon(partie, 'bidonDeLaRue').etat).toBe('allume')
   avancer(partie, 2)
   expect(bidon(partie, 'bidonDeLaRue').etat).toBe('explose')
-  expect(partie.etat.bidons.filter((b) => b.etat === 'pose')).toHaveLength(3)
+  expect(partie.etat.bidons.filter((b) => b.etat === 'pose')).toHaveLength(Object.keys(XIGUAN.bidons!).length - 1)
   // À 14 m, le joueur n'a rien ; il passe là où le bidon se tenait.
   expect(partie.etat.vie).toBe(100)
   expect(partie.etat.journal.vagues[0]!.casses).toEqual([{ nom: 'bidonDeLaRue', cause: 'balle' }])

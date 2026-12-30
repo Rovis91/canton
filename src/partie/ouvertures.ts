@@ -6,6 +6,8 @@ import { enPas } from './pas.ts'
 
 /** Les secondes de coups entendus entre la cloche et la chute : aucun ennemi n'apparaît avant. */
 export const COUPS = 3
+/** Quand chacun tombe, en secondes : on l'entend et la fermeture saute. */
+export const FRAPPES = [0.3, 1, 1.6, 2.1, 2.5]
 
 export interface EtatFermeture {
   nom: string

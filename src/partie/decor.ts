@@ -150,7 +150,7 @@ export interface Fermeture {
   /** Le modèle qui l'habille. */
   sorte: SorteDeFermeture
 }
-export type SorteDeFermeture = 'porte' | 'volets' | 'rue' | 'soldats' | 'trou' | 'baie' | 'claies'
+export type SorteDeFermeture = 'porte' | 'briques' | 'bambous' | 'rue' | 'ligne' | 'bouchon'
 /** Un passage à fabriquer sur place, d'un bout ou de l'autre : son tablier, et le bois qu'il demande. */
 export interface Passage {
   volume: Volume

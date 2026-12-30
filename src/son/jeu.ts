@@ -1,5 +1,6 @@
 // Ce qu'on entend d'une partie : `creerSuivi` lit son état à chaque image et en tire tous les bruits ; la partie n'en sait rien.
 // Le jeu passe par `brancher.ts`.
+import { FRAPPES } from '../partie/ouvertures.ts'
 import { CHUTE as MORT } from '../jeu/mort.ts'
 import type { NomArme } from '../partie/arme.ts'
 import { distanceAuRayon, distanceAuVolume, endroit, type Decor, type Pave, type Volume } from '../partie/decor.ts'
@@ -246,7 +247,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         else if (e.type === 'zone') {
           const la = e.fermetures.map((nom) => decor.fermetures![nom]!.volume).sort((a, b) => distanceAuVolume(etat.joueur, a) - distanceAuVolume(etat.joueur, b)).slice(0, 2).map(auVolume)
           for (const [i, ou] of la.entries()) {
-            if (e.etape === 'coups') for (const dans of [0.3, 1, 1.6, 2.1, 2.5]) moteur.jouer('barricade-coup', { ...ou, dans: dans + 0.15 * i, vitesse: 0.75, plus: 6 })
+            if (e.etape === 'coups') for (const dans of FRAPPES) moteur.jouer('barricade-coup', { ...ou, dans: dans + 0.15 * i, vitesse: 0.75, plus: 6 })
             else moteur.jouer('barricade-casse', { ...ou, vitesse: 0.8, plus: 6 })
           }
         } else if (e.type === 'passage') {

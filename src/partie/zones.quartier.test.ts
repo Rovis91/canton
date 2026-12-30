@@ -80,7 +80,7 @@ test('la halle s’ouvre à la deuxième vague, après les coups ; rien n’appa
 test('de l’intérieur, au calme, la touche tenue ouvre la zone pour la partie ; de dehors, rien', () => {
   const ouvertures = creerOuvertures(XIGUAN, 2)
   // La porte principale du marché : la halle au nord, ouverte ; le marché au sud.
-  const [nom, { volume: { centre: [x, , z] } }] = Object.entries(XIGUAN.fermetures!).find(([, f]) => f.sorte === 'volets' && f.entre.includes('marche') && f.entre.includes('halle'))!
+  const [nom, { volume: { centre: [x, , z] } }] = Object.entries(XIGUAN.fermetures!).find(([, f]) => f.sorte === 'porte' && f.entre.includes('marche') && f.entre.includes('halle'))!
   const [dehors, dedans] = [{ x, z: z - 1.2, pieds: 0 }, { x, z: z + 1.2, pieds: 0 }]
   expect([dehors, dedans].map((p) => zoneEn(XIGUAN, p))).toEqual(['halle', 'marche'])
   expect(ouvertures.devant(dehors, 'halle', true)).toBeNull()
@@ -233,7 +233,7 @@ test('sans pistolet au départ, on frappe, on achète, on pose ; il se prend dan
   partie = await creerPartie({ decor: XIGUAN, difficulte: { ...B, vagues: [vide] }, ouvert: 9, depart: devant(soldat!), kits: 1 })
   const { etat } = partie
   jouer(20, { apercu: { lacet: 0, sorte: 'barricade' }, tangage: -0.5 })
-  jouer(enPas(2), { apercu: { lacet: 0, sorte: 'barricade' }, poser: true, tangage: -0.5, lacet: Math.PI / 2 })
+  jouer(enPas(2), { apercu: { lacet: 0, sorte: 'barricade' }, poser: true, tangage: -0.5, lacet: -Math.PI / 2 })
   expect(etat.kits, 'une barricade posée').toBe(0)
   jouer(1)
   expect(etat.pistoletDevant).toBe('soldat')

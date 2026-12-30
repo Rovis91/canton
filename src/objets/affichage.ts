@@ -30,7 +30,7 @@ const ETAT: EtatDesObjets = {
       ({ nom: `vigie-${i}`, sorte: 'tourelle' as const, volume: { centre: [41.5 + 1.4 * i, 0.75, 13] as Trio, taille: [1, 1.5, 1] as Trio }, solidite: 1, touche: false, etat, posee: true as const, regard: { lacet: 2.6 + 0.9 * i, tangage: 0.25 * i }, proche: 14 - 10 * i }),
     ),
   ],
-  bidons: Object.entries(XIGUAN.bidons!).map(([nom, { centre: [x, , z] }], i) => ({ nom, x, z, pieds: 0, etat: (['pose', 'allume', 'pose', 'explose'] as const)[i]! })),
+  bidons: Object.entries(XIGUAN.bidons!).map(([nom, { centre: [x, , z] }], i) => ({ nom, x, z, pieds: 0, etat: (['pose', 'allume', 'pose', 'explose'] as const)[i % 4]! })),
   boites: [{ x: 61.6, z: 9, pieds: 0 }],
   // Les quatre caisses, fermées puis ouvertes, sur le quai ; aux six places du quartier, chaque sorte à son tour.
   caisses: [
@@ -42,6 +42,12 @@ const ETAT: EtatDesObjets = {
   // Un lot sur chacune des places où la partie peut en poser, et les trois sortes côte à côte sur le quai ; de chaque sorte d'accès, un fermé et un ouvert.
   materiaux: [...[42.5, 43.8, 45.1].map((x) => [`montre-${x}`, { x, z: 4.5, pieds: 0, haut: 0, sortes: undefined }] as const), ...Object.entries(XIGUAN.materiaux!)].map(([nom, { x, z, pieds, haut, sortes = MATERIAUX }], i) => ({ nom, sorte: sortes[i % sortes.length]!, x, z, pieds, haut })),
   scelles: Object.entries(XIGUAN.scelles!).map(([nom, { sorte, volume }], i) => ({ nom, sorte, volume, ouvert: i % 2 === 1, force: 0 })),
+  // Chaque fermeture dans l'un de ses trois états, à son tour ; les passages refaits.
+  ouvertures: {
+    fermetures: Object.entries(XIGUAN.fermetures!).map(([nom, { sorte, volume }], i) => ({ nom, sorte, volume, etat: (['close', 'fendue', 'ouverte'] as const)[i % 3]!, force: 0 })),
+    passages: Object.entries(XIGUAN.passages!).map(([nom, { volume, bois }]) => ({ nom, volume, bois, fait: true, force: 0 })),
+    zones: new Set<string>(),
+  },
   panier: { enRoute: [], arrivee: ['kit'] },
 }
 const v = (p: readonly number[]) => new THREE.Vector3(...(p as Trio))

@@ -6,6 +6,7 @@ import type { Decor, Volume } from '../partie/decor.ts'
 import type { Etat } from '../partie/partie.ts'
 import type { Fiche, Trio, Volume as VolumeSimple } from './donnees.ts'
 import { creerLueur } from './enMain.ts'
+import { creerFermetures } from './fermetures.ts'
 import { ChargeurDeModeles } from './glb.ts'
 import urlMobiles from './modeles/mobiles.glb?url'
 import donneesMobiles from './modeles/mobiles.json'
@@ -32,6 +33,7 @@ export const ETATS = {
 /** La largeur d'un modèle, que l'on étire à celle du passage. */
 const largeur = (sorte: keyof typeof ETATS) => MOBILES.objets[ETATS[sorte][0]]!.volumes[0]!.taille[0]
 const [CHUTE, POULIE, CORDE, ANSE] = [0.45, 12.9, 10.8, 1.3] // secondes ; mètres : la poulie, la corde entière (mobiles.py), l'anse du panier
+const SUSPENSION_CLOCHE = 1.98 // mètres : où pend la cloche (objets_zones.py, CLOCHE)
 const [SUSPENSION, DUREE_BALANCE] = [2.92, 4] // mètres : où pend le disque du gong (mobiles.py, GONG) ; secondes
 const [DEPART_DE_L_HEURE, TOUR_DE_L_HEURE] = [7.25 * 3600, 2 * 3600] // l'horloge part de sept heures et quart ; au bout de deux heures elle y revient, bien avant 9 h 47 (HISTOIRE.md, partie G)
 const RECUL = 0.3 // les aiguilles sont dessinées 30 cm derrière leur origine, pour prendre la lumière de la salle et pas celle de la rue (objets_atome.py)
@@ -43,9 +45,9 @@ const CHARNIERE: Trio = [0, 0.485, -0.275] // celle du couvercle (mobiles.py, CH
 const [RABAT, DUREE_RABAT] = [-1.6, 0.45] // radians, secondes : le couvercle rejeté en arrière, 0,1 m derrière la caisse
 
 /** Ce que l'affichage lit de la partie. */
-export type EtatDesObjets = Pick<Etat, 'pas' | 'bidons' | 'boites' | 'moment' | 'emplacements'> & Partial<Pick<Etat, 'apercu' | 'mines' | 'barbeles' | 'materiaux' | 'scelles'>> & { caisses?: CaisseScellee[] } & { panier: Pick<Etat['panier'], 'arrivee' | 'enRoute'> }
+export type EtatDesObjets = Pick<Etat, 'pas' | 'bidons' | 'boites' | 'moment' | 'emplacements'> & Partial<Pick<Etat, 'apercu' | 'mines' | 'barbeles' | 'materiaux' | 'scelles' | 'ouvertures' | 'pistolets'>> & { caisses?: CaisseScellee[] } & { panier: Pick<Etat['panier'], 'arrivee' | 'enRoute'> }
 
-export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, decor: Pick<Decor, 'emplacements' | 'cassables' | 'bidons' | 'gong' | 'atelier' | 'scelles'>) {
+export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, decor: Pick<Decor, 'emplacements' | 'cassables' | 'bidons' | 'gong' | 'cloche' | 'atelier' | 'scelles' | 'fermetures' | 'passages' | 'zones' | 'endroits'>) {
   const [{ couches, moyennes, sondes }, modeles, lumiere] = await Promise.all([chargerCommun(moteur), new ChargeurDeModeles().loadAsync(urlMobiles), chargerLumiere(urlCreux)])
   const matiere = creerMatiere(couches, moyennes, { lumiere, pasUv: pasUv(modeles), sondes })
   const racine = new THREE.Group()
@@ -134,6 +136,21 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
     ombre(x, y - taille[1] / 2, z, 2.2)
   }
   let sonne = DUREE_BALANCE
+  // --- La cloche du poste, sur le quai ----------------------------------------------------------------------------------------------------------
+  const bronze = exemplaire('cloche-bronze')
+  let sonneLaCloche = DUREE_BALANCE
+  if (decor.cloche) {
+    const { centre: [x, y, z], taille, lacet = 0 } = decor.cloche
+    const cloche = new THREE.Group().add(exemplaire('cloche-potence'), bronze)
+    cloche.position.set(x, y - taille[1] / 2, z)
+    cloche.rotation.y = lacet
+    bronze.position.y = SUSPENSION_CLOCHE
+    racine.add(cloche)
+    ombre(x, y - taille[1] / 2, z, 1.1)
+  }
+
+  // --- Ce qui ferme les zones, et les passages refaits ------------------------------------------------------------------------------------------
+  const fermetures = creerFermetures(decor, exemplaire, (nom) => MOBILES.objets[nom]!.volumes[0]!, racine)
 
   // --- L'atelier, et les accès scellés, fermés et ouverts -------------------------------------------------------------------------------------
   const poser = (volume: Volume, ...objets: THREE.Object3D[]) => {
@@ -213,15 +230,20 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
       voyage = 0
       souffle = 9
       sonne = DUREE_BALANCE
+      sonneLaCloche = DUREE_BALANCE
+      fermetures.remettre()
       for (const { groupe } of emplacements.splice(DU_DECOR)) groupe.removeFromParent()
       for (const { groupe } of [...caisses.splice(0), ...barbeles.splice(0)]) groupe.removeFromParent()
       for (const e of emplacements) [e.montre, e.chute] = [-1, null]
       aOmbrer = true
     },
-    /** On vient de frapper le gong : son disque recule et se balance. */
-    sonner() {
-      sonne = 0
+    /** On vient de frapper le gong, ou la cloche du quai : il recule et se balance. */
+    sonner(cloche = false) {
+      if (cloche) sonneLaCloche = 0
+      else sonne = 0
     },
+    /** On frappe à ces fermetures avant qu'elles tombent. */
+    cogner: fermetures.frapper,
     /** Une vigie vient de tirer : l'image de l'éclair, sans lumière. */
     tirer(nom: string) {
       for (const v of emplacements.find((e) => e.nom === nom)?.vigies ?? []) v.tir = 0
@@ -239,6 +261,8 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
       const secondes = DEPART_DE_L_HEURE + Math.floor(heure) // d'un trait à la fois
       for (const [i, tour] of [43200, 3600, 60].entries()) aiguilles[i]!.rotation.z = -2 * Math.PI * ((secondes / tour) % 1)
       disque.rotation.x = 0.24 * (1 - sonne / DUREE_BALANCE) ** 2 * Math.sin(sonne * 7) + 0.006 * Math.sin(sonne * 260) * Math.max(0, 1 - sonne)
+      sonneLaCloche = Math.min(DUREE_BALANCE, sonneLaCloche + dt)
+      bronze.rotation.x = 0.5 * (1 - sonneLaCloche / DUREE_BALANCE) ** 2 * Math.sin(sonneLaCloche * 9)
       for (const { nom, posee, volume, sorte } of etat.emplacements) if (posee && !emplacements.some((e) => e.nom === nom)) emplacements.push(emplacer(nom, volume, 0, sorte)) // son premier état la fera ombrer
       // Démontée, une pièce posée quitte l'état : elle s'en va sans chute ni restes. Détruite, elle y reste, vide.
       for (let i = emplacements.length - 1; i >= DU_DECOR; i--) if (!etat.emplacements.some((x) => x.nom === emplacements[i]!.nom)) {
@@ -281,7 +305,8 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
         const debout = e.etats[rang]
         if (debout && rang < 2) debout.position.z = lu?.touche ? 0.035 * Math.sin(temps * 90) : 0
       }
-      if (aOmbrer) ombrer(emplacements.flatMap((e) => (e.montre < 2 ? [e.etats[e.montre]!] : [])))
+      if (etat.ouvertures && fermetures.image(etat.ouvertures, dt, temps)) aOmbrer = true
+      if (aOmbrer) ombrer([...emplacements.flatMap((e) => (e.montre < 2 ? [e.etats[e.montre]!] : [])), ...fermetures.debout()])
       aOmbrer = false
       for (const b of bidons) {
         const lu = etat.bidons.find((x) => x.nom === b.nom)?.etat ?? 'explose'
@@ -310,11 +335,12 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
         boite.rotation.y = lu.x * 7.3 + lu.z * 3.1
       }
       const auSol = new Set<string>()
-      for (const { nom, sorte, x, z, pieds, haut = 0 } of etat.materiaux ?? []) {
-        const cle = `${nom} ${sorte}`
+      const poses = [...(etat.materiaux ?? []).map((t) => ({ ...t, modele: t.lot ? 'materiau-planches' : `materiau-${t.sorte}` })), ...(etat.pistolets ?? []).map((p) => ({ ...p, modele: 'etui' }))]
+      for (const { nom, modele, x, z, pieds, haut = 0 } of poses) {
+        const cle = `${nom} ${modele}`
         auSol.add(cle)
         if (materiaux.has(cle)) continue
-        const groupe = new THREE.Group().add(Object.assign(exemplaire(`materiau-${sorte}`), { renderOrder: APRES_LES_TACHES }))
+        const groupe = new THREE.Group().add(Object.assign(exemplaire(modele), { renderOrder: APRES_LES_TACHES }))
         groupe.position.set(x, pieds + haut, z)
         // Sur un meuble, d'équerre et sans tache d'ombre : elle déborderait dans le vide.
         if (!haut) {

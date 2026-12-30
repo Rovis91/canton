@@ -1,0 +1,102 @@
+// Ce qui ferme les zones du quartier (#113), dans ses trois états, close, fendue, tombée, et les passages que le joueur refait. Un modèle est un morceau
+// d'ouverture (objets_zones.py) : on en met assez côte à côte pour la remplir. Sa face +z est du côté qui s'ouvre le premier : c'est là qu'elle tombe.
+import * as THREE from 'three'
+import type { Decor, SorteDeFermeture } from '../partie/decor.ts'
+import { COUPS, FRAPPES, zoneEn } from '../partie/ouvertures.ts'
+import type { Etat } from '../partie/partie.ts'
+
+/** Celles qui basculent d'un bloc ; les autres s'écroulent sur place. */
+const BASCULE = new Set<SorteDeFermeture>(['porte', 'bambous'])
+const CHUTE = 0.7 // secondes
+const SUITE = ['close', 'fendue', 'tombee'] as const
+const RANG = { close: 0, fendue: 1, ouverte: 2 }
+
+export function creerFermetures(decor: Pick<Decor, 'fermetures' | 'passages' | 'zones' | 'endroits'>, exemplaire: (nom: string) => THREE.Mesh, volumeDe: (nom: string) => { taille: readonly [number, number, number] }, racine: THREE.Object3D) {
+  const fermetures = Object.entries(decor.fermetures ?? {}).map(([nom, { sorte, volume: { centre: [x, y, z], taille }, entre }]) => {
+    const enX = taille[0] >= taille[2]
+    const [large, haut] = volumeDe(`${sorte}-close`).taille
+    const long = enX ? taille[0] : taille[2]
+    const n = Math.max(1, Math.round(long / large))
+    const pieds = y - taille[1] / 2
+    // De quel côté est la zone qui s'ouvre la première.
+    const la = (sens: number) => zoneEn(decor, { x: x + (enX ? 0 : 1.5 * sens), z: z + (enX ? 1.5 * sens : 0), pieds: pieds + 0.05 })
+    const envers = la(1) === entre[1] || la(-1) === entre[0]
+    const morceaux = Array.from({ length: n }, (_, i) => {
+      const groupe = new THREE.Group()
+      const le = (i + 0.5) * (long / n) - long / 2
+      groupe.position.set(x + (enX ? le : 0), pieds, z + (enX ? 0 : le))
+      groupe.rotation.y = (enX ? 0 : Math.PI / 2) + (envers ? Math.PI : 0)
+      // Un sur deux est retourné, et sa hauteur change un peu là où rien ne la borne : le même morceau ne se reconnaît pas à côté de lui-même.
+      const libre = sorte === 'rue' ? 1 + 0.09 * Math.sin(i * 2.7 + x) : 1
+      groupe.scale.set(((i % 2 ? -1 : 1) * long) / n / large, (taille[1] / haut) * libre, 1)
+      const etats = SUITE.map((etat) => exemplaire(`${sorte}-${etat}`))
+      groupe.add(...etats)
+      racine.add(groupe)
+      return etats
+    })
+    return { nom, bascule: BASCULE.has(sorte), morceaux, montre: -1, chute: 1, coups: Infinity }
+  })
+  const passages = Object.entries(decor.passages ?? {}).map(([nom, { volume: { centre: [x, y, z], taille } }]) => {
+    const enX = taille[0] > taille[2]
+    const [large, epais, pas] = volumeDe('travee').taille
+    const [long, travers] = enX ? [taille[0], taille[2]] : [taille[2], taille[0]]
+    const n = Math.round(long / pas)
+    const travees = Array.from({ length: n }, (_, i) => {
+      const travee = new THREE.Group().add(exemplaire('travee'))
+      const le = (i + 0.5) * (long / n) - long / 2
+      travee.position.set(x + (enX ? le : 0), y + taille[1] / 2, z + (enX ? 0 : le))
+      travee.rotation.y = (enX ? Math.PI / 2 : 0) + Math.PI * (i % 2)
+      travee.scale.set(travers / large, taille[1] / epais, long / n / pas)
+      racine.add(travee)
+      return travee
+    })
+    return { nom, travees }
+  })
+  return {
+    /** On frappe à celles-ci : elles sautent à chaque coup. */
+    frapper(noms: readonly string[]) {
+      for (const f of fermetures) if (noms.includes(f.nom)) f.coups = 0
+    },
+    /** L'état d'avant s'oublie : la prochaine image pose tout à sa place, sans chute. */
+    remettre() {
+      for (const f of fermetures) [f.montre, f.coups] = [-1, Infinity]
+    },
+    /** Rend vrai si l'une s'est ouverte, fendue ou refermée : l'ombre au soleil est à refaire. */
+    image({ fermetures: lues, passages: refaits }: Pick<Etat['ouvertures'], 'fermetures' | 'passages'>, dt: number, temps: number): boolean {
+      let change = false
+      for (const f of fermetures) {
+        const lue = lues.find((l) => l.nom === f.nom)
+        const rang = RANG[lue?.etat ?? 'close']
+        if (rang !== f.montre) {
+          f.chute = rang === 2 && f.montre >= 0 ? 0 : 1
+          f.montre = rang
+          f.coups = Infinity
+          change = true
+        } else if (f.chute === 1 && f.coups === Infinity && !lue?.force) continue
+        f.chute = Math.min(1, f.chute + dt / CHUTE)
+        f.coups += dt
+        if (f.coups > COUPS + 1) f.coups = Infinity
+        const depuis = Math.min(...FRAPPES.map((t) => (f.coups >= t ? f.coups - t : Infinity)))
+        const secousse = lue?.force ? 0.015 * Math.sin(temps * 40) : depuis < 0.3 ? 0.07 * (1 - depuis / 0.3) * Math.cos(depuis * 60) : 0
+        const tombe = rang === 2 && f.chute < 1
+        for (const etats of f.morceaux) for (const [k, m] of etats.entries()) {
+          const quitte = tombe && k === 1
+          m.visible = k === rang ? !(tombe && f.bascule) : quitte
+          m.position.z = quitte ? 0 : secousse
+          m.rotation.x = quitte && f.bascule ? (Math.PI / 2) * f.chute ** 2 : 0
+          // shortcut: ce qui s'écroule s'écrase sur lui-même, dans la poussière ; des morceaux qui roulent si le porteur le trouve pauvre.
+          m.userData.hauteur ??= m.scale.y
+          m.scale.y = (m.userData.hauteur as number) * (quitte && !f.bascule ? 1 - 0.95 * f.chute ** 2 : 1)
+        }
+      }
+      for (const { nom, travees } of passages) {
+        const lu = refaits.find((p) => p.nom === nom)
+        // Elle avance planche après planche, du temps qu'il cloue.
+        for (const [i, travee] of travees.entries()) travee.visible = !!lu && (lu.fait || lu.force * travees.length > i + 0.5)
+      }
+      return change
+    },
+    /** Celles qui sont debout, pour l'ombre au soleil. */
+    debout: () => fermetures.flatMap((f) => (f.montre < 2 ? f.morceaux.map((etats) => etats[Math.max(0, f.montre)]!) : [])),
+  }
+}
