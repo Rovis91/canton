@@ -1,6 +1,6 @@
 // Seul module qui appelle Rapier (docs/DECISIONS.md, « Architecture »). API vérifiée sur les types 0.21.0 : docs/recherche/bibliotheques.md.
 import RAPIER from '@dimforge/rapier3d-compat'
-import type { Pave, Volume } from './decor.ts'
+import type { Pave, TypePave, Volume } from './decor.ts'
 import { PAS } from './pas.ts'
 
 export const RAYON_JOUEUR = 0.35
@@ -28,10 +28,23 @@ const COS_APPUI = Math.sqrt(1 - ((Math.sin(PENTE_DE_GLISSADE) * (RAYON_JOUEUR + 
 const DECOR = 0x0001_ffff
 const BARRICADE = 0x0002_ffff
 const AJOURE = 0x0004_ffff
+/** Un mur, un plancher ou un escalier du quartier : du décor, qui cache en plus un ennemi qui apparaît. */
+const MUR = 0x0009_ffff
+/** Une part de mur qui cache et n'arrête rien : l'arrêt est tenu par le mur entier. */
+const CACHE = 0x0008_ffff
+/**
+ * Les murs de l'étage sont pleins pour les corps et les balles, mais dessinés avec des fenêtres cassées (outils/blender/decor/batiments.py) :
+ * à cette hauteur depuis leur pied (m), ils ne cachent pas.
+ * shortcut: au rez-de-chaussée, les lucarnes à barreaux sous plafond cachent encore (moins d'une apparition sur mille s'y voit) ; à ouvrir ici si cela se voit en jeu.
+ */
+const FENETRES = { etage: 4, de: 0.85, a: 2.55 }
 /** Les balles, les plombs et la lecture des pieds d'un ennemi ne voient que le décor plein. */
 const VOIT_DECOR = 0xffff_0001
 /** Le corps du joueur, son test de sol et la ligne de vue d'un coup d'ennemi voient le décor, ses rambardes et les barricades debout. */
 const VOIT_OBSTACLES = 0xffff_0007
+/** Ce qui cache un ennemi qui apparaît : ni meuble, ni étal, ni pilier, ni feuillage, ni rien de posé. */
+const VOIT_MURS = 0xffff_0008
+const CACHENT: readonly TypePave[] = ['mur', 'sol', 'dalle', 'rampe', 'marche']
 
 let rapierPret: Promise<void> | undefined
 
@@ -52,9 +65,9 @@ export interface Physique {
   /**
    * Distance du premier pavé du décor ou mur plein sur ce rayon (direction unitaire), ou null s'il n'y en a pas avant la portée.
    * Une balle traverse les barricades et les rambardes ajourées ; avec `obstacles`, le rayon s'arrête à tout ce qui arrête un corps
-   * (ligne de vue d'un coup).
+   * (ligne de vue d'un coup) ; avec 'murs', aux seuls murs, planchers et escaliers du quartier (`CACHENT`).
    */
-  lancerRayon(origine: Triplet, direction: Triplet, portee: number, obstacles?: boolean): number | null
+  lancerRayon(origine: Triplet, direction: Triplet, portee: number, obstacles?: boolean | 'murs'): number | null
   /** Ajoute un volume de barricade, ou de mur s'il est `plein`, éteint, et rend son rang. Les mêmes commandes l'ajoutent au même pas : la partie se rejoue à l'identique. */
   ajouter(volume: Volume, plein?: boolean): number
   /** Vrai si ce volume, à 5 cm au-dessus de son sol, recoupe un pavé du décor, une barricade debout ou le joueur. */
@@ -70,14 +83,19 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
   const monde = new RAPIER.World({ x: 0, y: 0, z: 0 }) // la gravité du joueur est tenue par la partie
   monde.timestep = PAS
 
-  for (const { centre, taille, pente = 0, penteNord = 0, ajoure } of paves) {
+  for (const { type, centre, taille, pente = 0, penteNord = 0, ajoure } of paves) {
+    const pied = centre[1] - taille[1] / 2
+    const vitre = type === 'mur' && pied > FENETRES.etage
     monde.createCollider(
       RAPIER.ColliderDesc.cuboid(taille[0] / 2, taille[1] / 2, taille[2] / 2)
         .setTranslation(...centre)
-        .setCollisionGroups(ajoure ? AJOURE : DECOR)
+        .setCollisionGroups(ajoure ? AJOURE : CACHENT.includes(type) && !vitre ? MUR : DECOR)
         // Un pavé n'a qu'une pente : autour de z, ou autour de x (docs/recherche/bibliotheques.md, « Escaliers et étages »).
         .setRotation(penteNord ? { x: Math.sin(penteNord / 2), y: 0, z: 0, w: Math.cos(penteNord / 2) } : { x: 0, y: 0, z: Math.sin(pente / 2), w: Math.cos(pente / 2) }),
     )
+    if (vitre)
+      for (const [de, a] of [[0, Math.min(FENETRES.de, taille[1])], [FENETRES.a, taille[1]]] as const)
+        if (a > de) monde.createCollider(RAPIER.ColliderDesc.cuboid(taille[0] / 2, (a - de) / 2, taille[2] / 2).setTranslation(centre[0], pied + (de + a) / 2, centre[2]).setCollisionGroups(CACHE))
   }
 
   const autourDeY = (lacet = 0) => ({ x: 0, y: Math.sin(lacet / 2), z: 0, w: Math.cos(lacet / 2) })
@@ -193,7 +211,7 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
     lancerRayon([ox, oy, oz], [dx, dy, dz], portee, obstacles = false) {
       const rayon = new RAPIER.Ray({ x: ox, y: oy, z: oz }, { x: dx, y: dy, z: dz })
       // Le joueur lui-même n'arrête pas le rayon.
-      return monde.castRay(rayon, portee, true, undefined, obstacles ? VOIT_OBSTACLES : VOIT_DECOR, capsule)?.timeOfImpact ?? null
+      return monde.castRay(rayon, portee, true, undefined, obstacles === 'murs' ? VOIT_MURS : obstacles ? VOIT_OBSTACLES : VOIT_DECOR, capsule)?.timeOfImpact ?? null
     },
     ajouter: (volume, plein) => barricades.push(dresser(volume, plein)) - 1,
     encombre({ centre: [x, y, z], taille, lacet }, sauf) {
