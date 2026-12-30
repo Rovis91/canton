@@ -85,7 +85,6 @@ En jeu :
 Dans le code et les essais :
 
 - La dureté n'est mesurée dans aucune difficulté depuis les réglages du 2026-12-28. Mesures d'avant : la note « equilibrage-v1 » de `docs/recherche/`, au commit `a3efd99`.
-- Le calcul partiel ne sert qu'après un premier `npm run lumiere -- --complet` commité sur `main` : le décor enregistré ne dit pas encore la forme de ses modèles. À lancer quand la machine est libre.
 - Un grand meuble ôté (paravent, table renversée) peut laisser manquer, vu de plus de 15 m, un objet qu'il cachait, jusqu'à la liste entière suivante.
 - Un robot à court de balles ne frappe pas au corps à corps : à corriger avant toute série.
 - `src/partie/atteinte.test.ts` mesure un temps de calcul : il échoue parfois quand la machine est chargée.
