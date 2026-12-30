@@ -14,7 +14,7 @@ export type Limites = ReturnType<typeof limitesDe>
 export type Fin = 'victoire' | 'mort' | 'vague' | 'plafond'
 
 export async function jouerPartie(robot: NomRobot, decor: Decor, difficulte: Difficulte, graine: number, limites: Limites = limitesDe(difficulte)): Promise<{ fin: Fin; etat: Etat }> {
-  const partie = await creerPartie({ decor, difficulte, graine })
+  const partie = await creerPartie({ decor, difficulte, graine, ouvert: true })
   const joueur = await creerRobotJoueur(robot, difficulte, graine, decor)
   const { etat } = partie
   const vagueFinie = () => etat.vague >= limites.vague && etat.moment === 'intermede'

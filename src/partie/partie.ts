@@ -19,6 +19,7 @@ import { DERNIERS, TYPES, barrer, creerEnnemis, hauteurDe, type Barricade, type 
 import { GRAPPIN, creerGrappin, type EtatGrappin } from './grappin.ts'
 import { FILET, creerFilets, type EtatFilet } from './filet.ts'
 import { creerNavigation } from './navigation.ts'
+import { creerOuvertures, zoneEn, type EtatFermeture, type EtatPassage } from './ouvertures.ts'
 import { PAS, creerHasard, enPas } from './pas.ts'
 import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, creerPhysique, type Triplet } from './physique.ts'
 import { creerRevenants, type Gisant } from './revenants.ts'
@@ -134,6 +135,8 @@ export type Evenement =
   | { /** Le joueur commence à forcer cette caisse scellée, puis elle s'ouvre. */ type: 'force' | 'descelle'; caisse: string }
   | { /** Il prend dans cette caisse ce qui rentre sur lui : autant de ce contenu (`CONTENUS`). */ type: 'butin'; caisse: string; contenu: Contenu; combien: number }
   | { /** Le joueur commence à forcer cet accès scellé, puis il s'ouvre pour toute la partie et donne des matériaux. */ type: 'acces'; etape: 'force' | 'ouvert'; scelle: string }
+  | { /** Une zone du quartier s'ouvre (#113) : des coups derrière ses fermetures, puis elles tombent. `de` : la vague qui vient, le joueur qui les débarre de l'intérieur, ou le joueur entré là pendant une vague. */ type: 'zone'; etape: 'coups' | 'ouverte'; de: 'vague' | 'joueur'; zones: string[]; fermetures: string[] }
+  | { /** Le joueur commence à débarrer cette fermeture, ou à refaire ce passage ; le passage est fait. */ type: 'passage'; etape: 'debut' | 'fait'; sorte: 'fermeture' | 'passage'; nom: string }
   | { /** Il ramasse un tas de ce matériau (`Etat.poches`). */ type: 'materiau'; sorte: Materiau }
   | { /** Une mine est posée en ce point : elle s'arme un peu après (`Etat.mines`). */ type: 'mine'; mine: string; point: Triplet }
   | { /** Des barbelés sont posés en ce point, puis écrasés par ceux qui les ont traversés. */ type: 'barbele'; etape: 'pose' | 'ecrase'; barbele: string; point: Triplet }
@@ -246,6 +249,10 @@ export interface Etat {
   scelles: AccesScelle[]
   /** Celui qui est à portée de main, son nom ; null : aucun. */
   scelleDevant: string | null
+  /** Les zones ouvertes, ce qui ferme les autres et les passages à refaire (ouvertures.ts) ; vides dans un décor sans zones. */
+  ouvertures: { zones: ReadonlySet<string>; fermetures: EtatFermeture[]; passages: EtatPassage[] }
+  /** Ce qu'une touche tenue débarre ou refait, juste devant ; `manque` : le bois qu'il n'a pas. */
+  passageDevant: { sorte: 'fermeture' | 'passage'; nom: string; force: number; manque: number } | null
   /** Les points de la partie (score.ts), et par quoi se multiplient les prochains. */
   score: number
   multiplicateur: number
@@ -308,6 +315,8 @@ export interface Options {
   ennemis?: Depart[]
   /** Sans lui, B. */
   difficulte?: Difficulte
+  /** Toutes les zones ouvertes et les passages faits, pour les robots, les outils et les essais ; avec des ennemis posés d'avance, toujours. Un nombre : ouvert comme à cette vague. */
+  ouvert?: true | number
   /** Armure au début de la partie, pour les essais : dans le jeu, le joueur commence sans armure. */
   armure?: number
   /** Kits de barricade portés au début de la partie, pour les essais : dans le jeu, ils se commandent au panier ou se fabriquent à l'atelier. */
@@ -352,6 +361,21 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   /** Le volume de chaque barricade et cassable, par son nom : ceux du décor, puis les pièces posées. */
   const volumes = Object.fromEntries(emplacements)
   const PREMIER_BIDON = emplacements.length
+  const ouvertures = creerOuvertures(decor, options.ouvert ?? !!options.ennemis)
+  // Leurs solides : ceux de tous, éteints ; `amenager` allume ce qui est debout.
+  const solides = [
+    ...Object.entries(decor.fermetures ?? {}).flatMap(([nom, { volume, dessus }]) => [{ nom, rang: physique.ajouter(volume, 'mur') }, ...(dessus ? [{ nom, rang: physique.ajouter(dessus) }] : [])]),
+    ...Object.entries(decor.passages ?? {}).map(([nom, { volume }]) => ({ nom, rang: physique.ajouter(volume, 'mur') })),
+  ].map((solide) => ({ ...solide, debout: false }))
+  for (const { nom, volume } of [...ouvertures.etat.fermetures, ...ouvertures.etat.passages]) grenades.ajouter(nom, volume)
+  /** Les solides et le plan de marche suivent ce qui s'est ouvert, ou refait. */
+  // shortcut: 0,2 s de calcul à chaque ouverture, le double avec des pièces posées, l'image se fige d'autant ; à calculer pendant le calme si le porteur le sent.
+  function amenager() {
+    for (const solide of solides)
+      if (solide.debout !== ouvertures.debout(solide.nom)) physique.barricade(solide.rang, (solide.debout = !solide.debout))
+    navigation.barrer(ouvertures.absents())
+  }
+  if (solides.length) amenager()
   const ennemis = creerEnnemis(navigation, physique.lancerRayon, creerHasard((options.graine ?? 1) ^ 0x5f1ace), volumes, difficulte.ennemis)
   const filets = creerFilets((origine, direction, portee) => physique.lancerRayon(origine, direction, portee, true))
   const grappin = creerGrappin((origine, direction, portee) => physique.lancerRayon(origine, direction, portee, true))
@@ -446,6 +470,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     poches: { bois: 0, ferraille: 0, poudre: 0 },
     scelles: acces.etat,
     scelleDevant: null,
+    ouvertures: ouvertures.etat,
+    passageDevant: null,
     score: 0,
     multiplicateur: 1,
     invite: null,
@@ -768,7 +794,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   /** Le pas où finit le geste du dernier lancer. */
   let finDuGeste = 0
   /** Vrai si l'emplacement de ce nom porte encore quelque chose, ou si le bidon de ce nom n'a pas explosé. */
-  const debout = (nom: string) => etat.emplacements.some((e) => e.nom === nom && e.solidite > 0) || etat.bidons.some((b) => b.nom === nom && b.etat !== 'explose')
+  const debout = (nom: string) => etat.emplacements.some((e) => e.nom === nom && e.solidite > 0) || etat.bidons.some((b) => b.nom === nom && b.etat !== 'explose') || ouvertures.debout(nom)
 
   /** Le pas des grenades. La réserve se vide au cordon ; l'élan est celui du joueur depuis `avant`, sans la hauteur d'un rebord franchi ni un saut qu'un plafond arrête ; `libre` : il en demande une, les mains libres ; `cocktail` : de même. */
   function lancerEtExploser(avant: Etat['joueur'], lacet: number, tangage: number, libre: boolean, cocktail: boolean) {
@@ -1043,6 +1069,13 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         etat.boites = []
         morts = []
         construction.dresserLePlan()
+        if (ouvertures.annoncer(etat.vague)) etat.evenements.push({ type: 'zone', etape: 'coups', de: 'vague', ...ouvertures.aTomber() })
+      }
+      const ici = zoneEn(decor, etat.joueur)
+      const cedees = etat.moment === 'vague' && !etat.victoire ? ouvertures.avancer(etat.vague, ici) : null
+      if (cedees) {
+        amenager()
+        etat.evenements.push({ type: 'zone', etape: 'ouverte', de: cedees.parJoueur ? 'joueur' : 'vague', zones: cedees.zones, fermetures: cedees.tombees })
       }
       const construit = construction.construire(interagit)
       if (construit) vagueDuJournal.constructions.push(construit)
@@ -1069,7 +1102,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       }
 
       const regard = { ...etat.joueur, lacet, pris: etat.entrave > 0 || tire !== null, grappin: etat.grappin !== null }
-      vagues.apparaitre(regard)
+      if (!ouvertures.enAttente()) vagues.apparaitre(regard)
       if (etat.moment === 'vague' && !etat.victoire) revenants.avancer(etat.vague, vagues.vide(), (g) => ennemis.relever(g, difficulte.ennemis[g.type].vie, etat.joueur))
       etat.gisants = revenants.etat()
       tourelles()
@@ -1121,6 +1154,19 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         if (decor.pointsDAchat?.panier) arme.fournir(ballesPourLaVague(difficulte, etat.vague + 1, ouverts()) - plancherAvant)
         journal.acces.push({ nom: scelle!.nom, vague: vagueDuJournal.numero })
       }
+      // Une fermeture se débarre de même, de l'intérieur et au calme ; un passage se refait à tout moment, avec assez de bois.
+      const devant = caisse && !caisse.ouverte ? null : ouvertures.devant(etat.joueur, ici, etat.moment === 'intermede' && !poses)
+      const manque = devant?.sorte === 'passage' ? Math.max(0, devant.objet.bois - etat.poches.bois) : 0
+      const refait = ouvertures.forcer(devant, tient && !manque, ici, etat.vague)
+      if (refait?.etape === 'debut') etat.evenements.push({ type: 'passage', etape: 'debut', sorte: devant!.sorte, nom: devant!.objet.nom })
+      else if (refait) {
+        if (devant!.sorte === 'passage') {
+          etat.poches.bois -= devant!.objet.bois
+          etat.evenements.push({ type: 'passage', etape: 'fait', sorte: 'passage', nom: devant!.objet.nom })
+        } else etat.evenements.push({ type: 'zone', etape: 'ouverte', de: 'joueur', zones: [ici!], fermetures: refait.tombees })
+        amenager()
+      }
+      etat.passageDevant = devant && !refait?.tombees ? { sorte: devant.sorte, nom: devant.objet.nom, force: devant.objet.force, manque } : null
       const mainsLibres = !enGeste && !corpsACorps.occupe()
       lancerEtExploser(avantLePas, lacet, tangage, lancer && mainsLibres, cocktail && mainsLibres)
       bruler()
@@ -1147,6 +1193,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         etat.panier.arrivee.push(...etat.panier.enRoute)
         etat.panier.enRoute = []
         etat.panier.balles = !!decor.pointsDAchat?.panier && !etat.victoire
+        ouvertures.finir(etat.vague)
         gagner(difficulte.prime)
         marquer(POINTS.vague * etat.vague)
         etat.evenements.push({ type: 'prime', montant: difficulte.prime })

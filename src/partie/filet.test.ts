@@ -108,7 +108,7 @@ test('dans une ruelle où l’on ne se croise pas, il ne retient pas les goules 
 
 test('jamais plus de deux en jeu ; celui de trop laisse passer les goules, et la vague finit', { tags: ['long'] }, async () => {
   const essai: Difficulte = { ...B, vagues: [{ goules: 12, pecheurs: 6, brutes: 0, cadence: 0.2 }] }
-  const partie = await creerPartie({ decor: XIGUAN, difficulte: essai, depart: { x: 60, z: 60 } })
+  const partie = await creerPartie({ decor: XIGUAN, ouvert: true, difficulte: essai, depart: { x: 60, z: 60 } })
   let auPlus = 0
   const vus = new Set<number>()
   for (let n = 0; n < 60 / PAS && !(partie.etat.vague === 1 && partie.etat.moment === 'intermede'); n++) {

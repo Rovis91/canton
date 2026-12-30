@@ -174,7 +174,7 @@ function naissances(partie: Partie, pas: number, commandes: (n: number) => Parti
 test('une vague et son boss, le joueur qui marche en tournant sur la place : tous naissent à plus de 20 m, presque tous dans son dos, dispersés ; à graine égale, aux mêmes endroits', async () => {
   const jouer = async (graine: number) => {
     const difficulte = { ...B, vagues: [{ goules: 18, brutes: 4, cadence: 0.2, boss: true }] }
-    const partie = await creerPartie({ decor: XIGUAN, difficulte, depart: { x: 60, z: 60 }, graine })
+    const partie = await creerPartie({ decor: XIGUAN, ouvert: true, difficulte, depart: { x: 60, z: 60 }, graine })
     const nees = naissances(partie, 420, (n) => ({ ecourter: n < 31, avant: 1, lacet: n / 40 }))
     partie.liberer()
     return nees

@@ -17,7 +17,7 @@ import { XIGUAN } from './xiguan.ts'
 vi.mock('./apparition.ts', async (vrai) => imposer(await vrai()))
 
 const { B } = DECORS.xiguan.difficultes
-const [NORD, SUD, OUEST, EST] = [0, Math.PI, Math.PI / 2, -Math.PI / 2]
+const [NORD, OUEST, EST] = [0, Math.PI / 2, -Math.PI / 2]
 const PAS_DE_MECHE = enPas(B.bidon.meche)
 const avancer = (partie: Partie, secondes: number, commandes: Partial<Commandes> = {}) => {
   for (let pas = 0; pas < Math.round(secondes / PAS); pas++) partie.avancer({ ...COMMANDES_NEUTRES, ...commandes })
@@ -35,10 +35,6 @@ const DROIT = { hasard: () => 0 }
 // --- Dans le quartier : chaque cassable, à 3 m devant le joueur, et le point de l'autre côté ---
 
 const CASSABLES = [
-  ['cloisonDeLAuberge', 'cloison', { x: 86, z: 55 }, EST],
-  ['cloisonDesAteliers', 'cloison', { x: 34, z: 32 }, OUEST],
-  ['palissadeDeLaHalle', 'palissade', { x: 98, z: 20 }, SUD],
-  ['palissadeDesLogis', 'palissade', { x: 34, z: 51 }, OUEST],
   ['tasDuQuai', 'tas', { x: 30, z: 16 }, NORD],
   ['tasDeLaPlace', 'tas', { x: 54, z: 100 }, OUEST],
   ['tasDeLaCour', 'tas', { x: 22, z: 74 }, NORD],
@@ -48,7 +44,7 @@ const versLAvant = (lacet: number) => ({ x: -Math.sin(lacet), z: -Math.cos(lacet
 /** De combien le joueur a avancé depuis ce point, dans cette direction. */
 const avancee = (partie: Partie, ici: { x: number; z: number }, lacet: number) => (partie.etat.joueur.x - ici.x) * versLAvant(lacet).x + (partie.etat.joueur.z - ici.z) * versLAvant(lacet).z
 
-test('le quartier a huit cassables debout et quatre bidons posés ; une nouvelle partie les remet tous', async () => {
+test('le quartier a quatre cassables debout et quatre bidons posés ; une nouvelle partie les remet tous', async () => {
   expect(Object.keys(XIGUAN.cassables!)).toEqual(CASSABLES.map(([nom]) => nom))
   for (const essai of [1, 2]) {
     const partie = await creerPartie({ decor: XIGUAN, ennemis: [] })
@@ -111,28 +107,34 @@ test('C27 : fermé aux ennemis tant qu’il est debout, chaque passage se rouvre
   navigation.liberer()
 })
 
-test('C28 : une goule derrière la cloison des ateliers la casse, le détour est plus long ; derrière la palissade des logis elle fait le tour', async () => {
-  // Dans les ateliers, derrière la cloison ; le joueur dans la rue, devant.
-  const casse = await creerPartie({ decor: XIGUAN, difficulte: B, depart: { x: 34, z: 32 }, ennemis: [{ type: 'goule', x: 27, z: 32 }] })
-  for (let pas = 0; pas < 40 / PAS && emplacement(casse, 'cloisonDesAteliers').etat !== 'vide'; pas++) casse.avancer(COMMANDES_NEUTRES)
-  expect(emplacement(casse, 'cloisonDesAteliers').etat).toBe('vide')
-  expect(casse.etat.journal.vagues[0]!.casses).toEqual([{ nom: 'cloisonDesAteliers', cause: 'ennemi' }])
-  casse.liberer()
-  // Dans les logis, derrière la palissade : la fenêtre des logis, sans barricade, est à quelques mètres.
-  const tour = await creerPartie({ decor: XIGUAN, difficulte: B, depart: { x: 34, z: 51 }, ennemis: [{ type: 'goule', x: 27, z: 51 }] })
-  let coup = false
-  for (let pas = 0; pas < 40 / PAS && !coup; pas++) {
-    tour.avancer(COMMANDES_NEUTRES)
-    coup = du(tour, 'coup').length > 0
+test('C28 : le seul passage fermé par un tas, la goule le casse ; un autre passage tout près, elle fait le tour', async () => {
+  const mur = (x: number, large: number): Pave => ({ type: 'mur', centre: [x, 2, 0], taille: [large, 4, 0.4] })
+  const terrain = (murs: Pave[]): Decor => ({
+    paves: [{ type: 'sol', centre: [0, -0.5, 0], taille: [20, 1, 20] }, ...murs],
+    depart: { x: 0, z: 4 },
+    emplacements: { tas: { centre: [0, 0.6, 0], taille: [2, 1.2, 2] } },
+    cassables: { tas: 'tas' },
+    surfaces: { tas: { min: [-1.7, -0.5, -1.7], max: [1.7, 2, 1.7] } },
+  })
+  const jouer = async (decor: Decor) => {
+    const partie = await creerPartie({ decor, difficulte: B, ennemis: [{ type: 'goule', x: 0, z: -4 }] })
+    let coup = false
+    for (let pas = 0; pas < 40 / PAS && !coup && emplacement(partie, 'tas').etat !== 'vide'; pas++) {
+      partie.avancer(COMMANDES_NEUTRES)
+      coup = du(partie, 'coup').length > 0
+    }
+    const { etat } = emplacement(partie, 'tas')
+    const { casses } = partie.etat.journal.vagues[0]!
+    partie.liberer()
+    return { coup, etat, casses }
   }
-  expect(coup).toBe(true)
-  expect(emplacement(tour, 'palissadeDesLogis')).toMatchObject({ etat: 'intacte', solidite: B.cassables.palissade })
-  tour.liberer()
+  expect(await jouer(terrain([mur(-5.5, 9), mur(5.5, 9)]))).toMatchObject({ etat: 'vide', casses: [{ nom: 'tas', cause: 'ennemi' }] })
+  expect(await jouer(terrain([mur(-5.5, 9), mur(7, 6)]))).toMatchObject({ coup: true, etat: 'intacte', casses: [] })
 })
 
 test('C30 : un cassable détruit ne revient pas à l’intermède suivant', async () => {
   // La vague 1 est vide : finie au pas où elle commence.
-  const partie = await creerPartie({ decor: XIGUAN, difficulte: { ...B, vagues: [{ goules: 0, brutes: 0, cadence: 1 }, ...B.vagues] }, depart: { x: 30, z: 16 }, ...DROIT })
+  const partie = await creerPartie({ decor: XIGUAN, ouvert: true, difficulte: { ...B, vagues: [{ goules: 0, brutes: 0, cadence: 1 }, ...B.vagues] }, depart: { x: 30, z: 16 }, ...DROIT })
   tirer(partie, 4, -0.3)
   expect(emplacement(partie, 'tasDuQuai').etat).toBe('vide')
   avancer(partie, 0.6, { ecourter: true })
@@ -176,7 +178,9 @@ test('C48 : chaque bidon est en terrain ouvert, de quoi passer pour une brute to
 test('dans le quartier, goules et brutes lancées droit sur un bidon le contournent sans s’arrêter, debout ou explosé, et rejoignent le joueur', async () => {
   for (const [nom, { centre: [x, , z] }] of Object.entries(XIGUAN.bidons!)) for (const explose of [false, true]) {
     // Le joueur d'un côté, les ennemis de l'autre, le bidon entre eux.
-    const partie = await creerPartie({ decor: XIGUAN, depart: { x: x - 6, z }, ennemis: [{ type: 'goule', x: x + 6, z }, { type: 'brute', x: x + 8, z: z + 0.5 }, { type: 'goule', x: x + 7.5, z: z - 1 }], ...DROIT })
+    // La rue de l'auberge n'a que 10 m de large : là, ils viennent dans sa longueur.
+    const la = (loin: number, cote: number) => (nom === 'bidonDeLaRue' ? { x: x + cote, z: z + loin } : { x: x + loin, z: z + cote })
+    const partie = await creerPartie({ decor: XIGUAN, depart: la(-6, 0), ennemis: [{ type: 'goule', ...la(6, 0) }, { type: 'brute', ...la(8, 0.5) }, { type: 'goule', ...la(7.5, -1) }], ...DROIT })
     if (explose) partie.etat.bidons.find((b) => b.nom === nom)!.etat = 'explose'
     const arrives = new Set<number>()
     for (let pas = 0; pas < 60 * 15 && arrives.size < 3; pas++) {

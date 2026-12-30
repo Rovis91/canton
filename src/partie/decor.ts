@@ -136,6 +136,27 @@ export interface Scelle {
   volume: Volume
 }
 
+/** Une zone du quartier (#113) : la vague qui l'ouvre, et ses sols, par le nom d'une zone du plan ; un sol partagé, entre ces deux z. `dedans` : ses fermetures s'ouvrent aussi de l'intérieur. */
+export interface ZoneOuvrable {
+  vague: number
+  sols: Record<string, [number, number] | null>
+  dedans?: true
+}
+/** Ce qui ferme le passage entre deux zones, tant que l'une des deux l'est : `volume`, plein, ce qu'on en voit ; `dessus`, jusqu'où un corps ne passe pas, sans rien cacher ni arrêter d'autre. */
+export interface Fermeture {
+  volume: Volume
+  dessus?: Volume
+  entre: [string, string]
+  /** Le modèle qui l'habille. */
+  sorte: SorteDeFermeture
+}
+export type SorteDeFermeture = 'porte' | 'volets' | 'rue' | 'soldats' | 'trou' | 'baie' | 'claies'
+/** Un passage à fabriquer sur place, d'un bout ou de l'autre : son tablier, et le bois qu'il demande. */
+export interface Passage {
+  volume: Volume
+  bois: number
+}
+
 export interface Decor {
   /** Son nom, que la partie recopie dans son journal. */
   nom?: string
@@ -166,6 +187,10 @@ export interface Decor {
   materiaux?: Record<string, { x: number; z: number; pieds: number; secteur: string; haut?: number; sortes?: Materiau[] }>
   /** L'atelier (#103) : l'établi, dos à un mur, solide (`garnir`) mais à part de `paves`, et le carré devant lui d'où l'on fabrique. */
   atelier?: { volume: Volume; carre: Surface }
+  /** Les zones qui s'ouvrent vague après vague, ce qui les ferme, et les passages à fabriquer entre leurs étages (ouvertures.ts). Sans elles, tout est ouvert. */
+  zones?: Record<string, ZoneOuvrable>
+  fermetures?: Record<string, Fermeture>
+  passages?: Record<string, Passage>
   /** Les accès scellés, par leur nom. */
   scelles?: Record<string, Scelle>
   /** Les carrés des points d'achat : le joueur y achète quand ses pieds sont dedans, au niveau du carré. */

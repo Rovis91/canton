@@ -1,7 +1,7 @@
 // `npm run carte` : les mesures « Bonne carte » du quartier autour du panier (cahier § 6 ; spec E4, C33 et C34 ramenés au
 // panier, qui a remplacé l'armurerie et l'infirmerie). Sans affichage ; sort en erreur si un seuil casse. Le relevé
 // va en commentaire de l'issue (`-- --sortie <fichier>` l'écrit aussi dans un fichier). Trois mesures, sur le maillage de navigation, qui est le sol où l'on marche :
-// - de partout : chaque endroit du plan où l'on marche a un chemin jusqu'au panier, barricades posées et cassables debout compris ;
+// - de partout : chaque endroit du plan où l'on marche a un chemin jusqu'au panier, barricades posées et cassables debout compris, tout le quartier ouvert et les passages faits (#113) ;
 // - deux chemins : chaque liaison du plan (porte, escalier, pont) fermée seule, chaque zone garde un chemin jusqu'au panier ;
 // - le trajet : du point le plus éloigné jusqu'au panier, au sprint, en quinze secondes au plus. Le gong aussi se rejoint de partout.
 // shortcut: C35 (passages sans issue de côté), C36 (repères en vue) et C37 (abris) de la spec ne sont pas mesurés ici ; les
@@ -95,13 +95,13 @@ dire(`Sortie de \`npm run carte\` du ${new Date().toISOString().slice(0, 10)}. L
     liaisons[`escalier ${e.id}`] = boite([x, x + large], [z + 1, z + long - 1], 0, ETAGE + 1)
     cotes[`escalier ${e.id}`] = [{ x: x + large / 2, y: 0.1, z: z + long - 0.4 }, { x: x + large / 2, y: ETAGE, z: z + 0.4 }]
   }
-  for (const b of plan.parts.filter((p) => p.kind === 'bridge')) {
-    const enX = b.size[0]! > b.size[2]!
-    const [x, z] = [[b.min[0]!, b.min[0]! + b.size[0]!], [b.min[2]!, b.min[2]! + b.size[2]!]] as [[number, number], [number, number]]
+  for (const [id, { volume: { centre, taille } }] of Object.entries(XIGUAN.passages!)) {
+    const enX = taille[0] > taille[2]
+    const [x, z] = ([0, 2] as const).map((axe) => [centre[axe] - taille[axe] / 2, centre[axe] + taille[axe] / 2]) as [[number, number], [number, number]]
     // Le milieu du pont, sur toute sa largeur.
-    liaisons[`pont ${b.id}`] = boite(enX ? [(x[0] + x[1]) / 2 - 1, (x[0] + x[1]) / 2 + 1] : x, enX ? z : [(z[0] + z[1]) / 2 - 1, (z[0] + z[1]) / 2 + 1], ETAGE)
-    const [mx, mz] = [(x[0] + x[1]) / 2, (z[0] + z[1]) / 2]
-    cotes[`pont ${b.id}`] = enX ? [{ x: x[0] + 0.5, y: ETAGE, z: mz }, { x: x[1] - 0.5, y: ETAGE, z: mz }] : [{ x: mx, y: ETAGE, z: z[0] + 0.5 }, { x: mx, y: ETAGE, z: z[1] - 0.5 }]
+    liaisons[`pont ${id}`] = boite(enX ? [(x[0] + x[1]) / 2 - 1, (x[0] + x[1]) / 2 + 1] : x, enX ? z : [(z[0] + z[1]) / 2 - 1, (z[0] + z[1]) / 2 + 1], ETAGE)
+    const [mx, mz] = [centre[0], centre[2]]
+    cotes[`pont ${id}`] = enX ? [{ x: x[0] + 0.5, y: ETAGE, z: mz }, { x: x[1] - 0.5, y: ETAGE, z: mz }] : [{ x: mx, y: ETAGE, z: z[0] + 0.5 }, { x: mx, y: ETAGE, z: z[1] - 0.5 }]
   }
   // La carte nue : les surfaces marquées sont les liaisons, sans barricade ni cassable.
   // Une ouverture du plan que les retouches ont murée ne recouvre plus de sol : le maillage la refuse par son nom, elle sort de la liste.

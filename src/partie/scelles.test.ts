@@ -30,7 +30,7 @@ const devant = (nom: string, recul = 1) => {
   return { x: centre[0] + recul * Math.sin(lacet), z: centre[2] + recul * Math.cos(lacet) }
 }
 /** Une partie qu'aucun coup n'arrête, le joueur devant cet accès. */
-const a = (nom: string, options: Options = {}) => creerPartie({ decor: XIGUAN, difficulte: sansDegat({ ...B, vagues: [{ goules: 20, brutes: 0, cadence: 0.1 }, ...B.vagues.slice(1)] }), depart: devant(nom), ...options })
+const a = (nom: string, options: Options = {}) => creerPartie({ decor: XIGUAN, ouvert: true, difficulte: sansDegat({ ...B, vagues: [{ goules: 20, brutes: 0, cadence: 0.1 }, ...B.vagues.slice(1)] }), depart: devant(nom), ...options })
 
 test.each(SCELLES.map(([nom]) => nom))('%s : E tenue trois secondes l’ouvre, une fois pour toutes, et donne aussitôt des matériaux', async (nom) => {
   const partie = await a(nom)
@@ -115,7 +115,7 @@ test('l’accès ouvert, la vague suivante compte ses ennemis de plus ; ils arri
 
 test('le score : les points de chaque ennemi tué et de chaque vague finie, multipliés par les accès ouverts à ce moment-là', async () => {
   const vagues = [{ goules: 0, brutes: 0, cadence: 1 }, { goules: 0, brutes: 0, cadence: 1 }, ...B.vagues.slice(2)]
-  const partie = await creerPartie({ decor: XIGUAN, difficulte: { ...B, vagues }, depart: devant('egoutDuQuai') })
+  const partie = await creerPartie({ decor: XIGUAN, ouvert: true, difficulte: { ...B, vagues }, depart: devant('egoutDuQuai') })
   const { etat } = partie
   jouer(partie, 30, { ecourter: true })
   expect([etat.vague, etat.moment, etat.score]).toEqual([1, 'intermede', POINTS.vague])
@@ -152,7 +152,7 @@ test('les balles suivent les ennemis en plus, que l’accès s’ouvre avant ou 
   const difficulte = { ...B, vagues: [{ goules: 0, brutes: 0, cadence: 1 }, { goules: 30, brutes: 0, cadence: 1 }, ...B.vagues.slice(2)] }
   const auPanier = { x: XIGUAN.depart.x, z: XIGUAN.depart.z }
   for (const ordre of [['panier', 'acces'], ['acces', 'panier']]) {
-    const partie = await creerPartie({ decor: XIGUAN, difficulte, depart: devant('egoutDuQuai', 0.5) })
+    const partie = await creerPartie({ decor: XIGUAN, ouvert: true, difficulte, depart: devant('egoutDuQuai', 0.5) })
     const { etat } = partie
     jouer(partie, 30, { ecourter: true })
     // Il est mis à chaque endroit, le temps d'y faire ce qu'il a à y faire.

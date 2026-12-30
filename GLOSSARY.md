@@ -46,8 +46,15 @@ _Éviter_ : landmark, point d'intérêt
 
 **Halle** : le marché couvert à mezzanine, au centre du quartier. La « halle aux poissons » du quai est un autre bâtiment, toujours nommé en entier.
 
-**Zone** : une partie nommée d'un décor : dans l'arène, une des cinq reliées par ses liaisons ; dans le quartier, celles du plan, qui portent l'acoustique.
+**Zone** : une partie nommée d'un décor : dans l'arène, une des cinq reliées par ses liaisons ; dans le quartier, une des neuf qui s'ouvrent une à une (`src/partie/xiguan.ts`, `ZONES`). Le plan a aussi les siennes, plus petites, qui portent l'acoustique.
 _Éviter_ : pour la surface d'un point d'achat (dire « carré »), pour un morceau du maillage (dire « surface marquée »)
+
+**Fermeture** : ce qui sépare deux zones : porte, volets, rue barrée, ligne de soldats, trou bouché, baie, claies. Close, fendue quand sa zone va s'ouvrir, puis ouverte. Elle ne se casse pas.
+_Éviter_ : barricade (celle du joueur), cassable
+
+**Éboulement** : un pan effondré qui barre une rue pour toute la partie.
+
+**Passage à fabriquer** : un pont rompu dont le joueur refait le milieu avec du bois ; ce qui reste de chaque côté est un moignon.
 
 **Liaison** : un passage entre deux zones : une porte, un escalier, un pont, le débouché d'une rue.
 
@@ -95,12 +102,8 @@ _Éviter_ : enceinte, sono, mégaphone
 **Raison d'être** : ce qui explique la présence d'un objet du décor : d'où il vient, pourquoi il est là, de quel temps (`docs/EPOQUE.md`).
 _Éviter_ : raison diégétique, lore
 
-**Cassable** : un objet du décor que les balles, les explosions et les coups détruisent : intact, abîmé, détruit. Debout il arrête joueur, balles et ennemis ; il ne se pose pas, ne se répare pas, ne revient pas. Trois sortes : cloison fine, palissade, tas de caisses.
+**Cassable** : un objet du décor que les balles, les explosions et les coups détruisent : intact, abîmé, détruit. Debout il arrête joueur, balles et ennemis ; il ne se pose pas, ne se répare pas, ne revient pas. Dans le quartier : les tas de caisses.
 _Éviter_ : destructible, obstacle (trop large), barricade (elle, le joueur la pose)
-
-**Cloison fine** : le cassable le plus fragile, qui ferme une porte du plan : cassée, elle ouvre un raccourci.
-
-**Palissade** : le cassable le plus solide, en pieux, qui ferme une porte du plan.
 
 **Tas de caisses** : un cassable en terrain ouvert, dont les ennemis font le tour.
 _Éviter_ : caisse (le bloc du plan, qui ne se casse pas)

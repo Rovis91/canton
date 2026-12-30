@@ -37,13 +37,14 @@ Ceux qui sont restés humains vivent sur l'autre rive. Tu en viens, seul, par un
 | Armes | pistolet, fusil de chasse à deux canons, fusil d'assaut, sulfateuse (arme lourde : on ne court pas avec), grenades, cocktails molotov | — | pistolet-mitrailleur, fusil de précision |
 | Ennemis | goule de base, lente et nombreuse ; brute, plus grosse, plus lente, qui encaisse et va tout droit ; sprinteuse ; échafaudeur, qui grimpe aux murs ; pêcheur au filet, qui ralentit de loin ; chien, rare, fragile et très rapide ; un boss à la quinzième vague, le soldat aux braises | — | explosif, cracheur à projectile lent et visible, élite |
 | Commande | armes, munitions, soins, armure, atouts, grenades, cocktails, kits de barricade, de mur, de tourelle, mines, barbelés ; à l'atelier du restaurant, ce qui se pose et se lance, contre des matériaux seuls | — | d'autres atouts |
-| Construction | barricades, murs et tourelles, posés où l'on veut, démontés ou déplacés ; mines et barbelés, posés où l'on veut, sans reprise ; objets que le joueur casse : caisses, palissades, bidons qui explosent, cloisons fines qui ouvrent un raccourci | — | — |
+| Construction | barricades, murs et tourelles, posés où l'on veut, démontés ou déplacés ; mines et barbelés, posés où l'on veut, sans reprise ; tas de caisses que le joueur casse, bidons qui explosent | — | — |
 | Vagues | quinze vagues et une victoire | — | — |
 | Carte | Xiguan, « le marché des passerelles » ; cinq lampes à braise et les autres objets de l'atome ; des haut-parleurs publics qui jouent seuls la même musique ; les scènes du quai et de la place (`HISTOIRE.md`) ; six caisses scellées aux étages ; de petits trous au bas des murs ; quatre accès scellés à ouvrir | huit scènes au marché couvert | — |
 
 **Règles.**
 
 - **Commande au panier.** Pendant l'intermède, au pied de la grue du quai et nulle part ailleurs, tu écris ce que tu veux sur un papier, comme un ticket de caisse ; l'argent et le panier partent quand tu paies. Il redescend à l'intermède suivant avec tout ce qui a été payé, munitions et soins compris, et complète sans rien faire payer les balles du pistolet, qui se comptent. Une livraison non prise t'attend, même pendant une vague. Un ticket non payé n'est pas envoyé et attend l'intermède suivant.
+- **Zones.** Seul le quai est ouvert au début. Chaque vague, de la deuxième à la neuvième, ouvre une zone : des coups, puis ce qui la ferme tombe, et c'est de là que viennent les premiers ennemis. Entre deux vagues, le marché, les logements et l'auberge s'ouvrent aussi de l'intérieur, pour qui y entre par le haut. Une zone fermée n'abrite jamais : pendant une vague, elle cède à qui y met le pied. Des éboulements coupent pour de bon le tour du marché.
 - **Matériaux et atelier.** Le joueur ramasse, d'un appui, du bois, de la ferraille et de la poudre dans tout le quartier, là où ils auraient été laissés ; tous sont là dès le début de la partie et aucun ne revient ; à tout moment, pendant une vague aussi, il fabrique à l'atelier du restaurant ce que le panier vend pour construire et lancer, sans argent et tout de suite. La partie ne s'arrête pas pendant qu'il fabrique. Le panier vend toujours tout.
 - **Accès scellés.** Quatre, deux bouches d'égout et deux portes, s'ouvrent entre deux vagues, sans retour. Chacun ajoute un dixième d'ennemis à chaque vague, qui arrivent comme les autres, multiplie les points et donne aussitôt des matériaux. Rien n'oblige à en ouvrir.
 - **Score.** Il compte les ennemis tués et les vagues finies ; le meilleur de chaque difficulté est gardé sur la machine.
@@ -116,9 +117,11 @@ Ceux qui sont restés humains vivent sur l'autre rive. Tu en viens, seul, par un
 | Poids total du jeu publié, compression comprise, musique des haut-parleurs en ligne incluse | < 35 Mo | construction | chaque livraison |
 | Le joueur achète sans qu'on lui explique ; il relance sans qu'on le lui propose | 4 sur 5 ; 3 sur 5 | toi, en regardant jouer ; journal pour la relance | E7 |
 
+Les robots jouent le quartier tout ouvert, pistolet en main : leurs relevés ne disent rien des huit premières vagues.
+
 ### Bonne carte (testée en combat, sans mini-carte)
 
-Un carrefour est un croisement de deux rues. Les lieux sont quatre : quai et halle aux poissons, place du marché, cour au banian, marché et mezzanine. Un repère est la silhouette propre à un lieu. Sauf mention contraire, ces critères se mesurent sur la carte nue : rien de posé, rien de cassé.
+Un carrefour est un croisement de deux rues. Les lieux sont quatre : quai et halle aux poissons, place du marché, cour au banian, marché et mezzanine. Un repère est la silhouette propre à un lieu. Sauf mention contraire, ces critères se mesurent sur la carte nue : rien de posé, rien de cassé, toutes les zones ouvertes.
 
 | Critère | Seuil | Mesuré par |
 |---|---|---|

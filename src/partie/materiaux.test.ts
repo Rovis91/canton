@@ -144,7 +144,7 @@ test('une place ne reçoit que ce qu’elle accepte, à sa hauteur, et chaque ma
 test('un tas ne se ramasse que d’un appui, un par appui ; la fin d’une vague n’en rend aucun', async () => {
   // Au sol : une table arrêterait la marche avant le tas.
   const premier = repandre(XIGUAN.materiaux!, creerHasard(1 ^ 0x7a5de)).find((t) => !t.haut)!
-  const partie = await creerPartie({ decor: XIGUAN, difficulte: ESSAI, depart: { x: premier.x + 1.6, z: premier.z, pieds: premier.pieds } })
+  const partie = await creerPartie({ decor: XIGUAN, ouvert: true, difficulte: ESSAI, depart: { x: premier.x + 1.6, z: premier.z, pieds: premier.pieds } })
   const { etat } = partie
   const avant = etat.materiaux.map((t) => t.nom)
   expect(avant).toHaveLength(3 * TAS_PAR_MATERIAU)
@@ -202,7 +202,7 @@ test('devant une caisse et un accès, les tas passent d’abord ; l’appui qui 
   const [cx, cy, cz] = volume.centre
   const [sin, cos] = [Math.sin(volume.lacet ?? 0), Math.cos(volume.lacet ?? 0)]
   const depart = { x: cx + 1.2 * sin, z: cz + 1.2 * cos, pieds: cy - volume.taille[1] / 2 }
-  const partie = await creerPartie({ decor: XIGUAN, difficulte: ESSAI, depart })
+  const partie = await creerPartie({ decor: XIGUAN, ouvert: true, difficulte: ESSAI, depart })
   const { etat } = partie
   etat.materiaux = ['t', 'u'].map((nom) => ({ nom, sorte: 'poudre' as const, ...depart }))
   pas(partie)
@@ -219,7 +219,7 @@ test('devant une caisse et un accès, les tas passent d’abord ; l’appui qui 
   expect(etat.caisses.find((c) => c.nom === nom)!.ouverte).toBe(true)
   partie.liberer()
   const [x, , z] = XIGUAN.scelles!.egoutDuQuai!.volume.centre
-  const auQuai = await creerPartie({ decor: XIGUAN, difficulte: ESSAI, depart: { x: x + 1.5, z } })
+  const auQuai = await creerPartie({ decor: XIGUAN, ouvert: true, difficulte: ESSAI, depart: { x: x + 1.5, z } })
   auQuai.etat.materiaux = ['t', 'u'].map((nom) => ({ nom, sorte: 'bois', x: x + 1.5, z, pieds: 0 }))
   pas(auQuai)
   expect(auQuai.etat.scelleDevant).toBe('egoutDuQuai')
@@ -238,7 +238,7 @@ test('devant une caisse et un accès, les tas passent d’abord ; l’appui qui 
 })
 
 test('à l’atelier : seuls les matériaux partent, jamais l’argent, et l’objet est aussitôt en main ; le panier le vend toujours', async () => {
-  const partie = await creerPartie({ decor: XIGUAN, difficulte: { ...ESSAI, argentDeDepart: 0 }, depart: A_L_ATELIER })
+  const partie = await creerPartie({ decor: XIGUAN, ouvert: true, difficulte: { ...ESSAI, argentDeDepart: 0 }, depart: A_L_ATELIER })
   const { etat } = partie
   pas(partie)
   expect(etat.liste).toMatchObject({ point: 'atelier', articles: ARTICLES.atelier.map((nom) => ({ nom })) })
@@ -276,7 +276,7 @@ test('à l’atelier : seuls les matériaux partent, jamais l’argent, et l’o
 })
 
 test('la tourelle ne se fabrique pas avant la vague où elle se commande, même pendant celle d’avant, et une tourelle fabriquée fait monter le prix des suivantes au panier', async () => {
-  const partie = await creerPartie({ decor: XIGUAN, difficulte: ESSAI, depart: A_L_ATELIER })
+  const partie = await creerPartie({ decor: XIGUAN, ouvert: true, difficulte: ESSAI, depart: A_L_ATELIER })
   const { etat } = partie
   Object.assign(etat.poches, RECETTES.kitTourelle)
   etat.vague = TOURELLE_DES_LA_VAGUE - 2
@@ -298,7 +298,7 @@ test('les tas de la partie suffisent à chaque objet', () => {
 })
 
 test('pendant une vague, l’atelier sert encore, avec ce qu’on a en poche ; le panier, non', async () => {
-  const partie = await creerPartie({ decor: XIGUAN, difficulte: B, depart: A_L_ATELIER })
+  const partie = await creerPartie({ decor: XIGUAN, ouvert: true, difficulte: B, depart: A_L_ATELIER })
   const { etat } = partie
   pas(partie, { ecourter: true }, 40)
   expect(etat.moment).toBe('vague')
@@ -310,7 +310,7 @@ test('pendant une vague, l’atelier sert encore, avec ce qu’on a en poche ; l
   expect(etat.kitsMine).toBe(1)
   expect(etat.evenements).toContainEqual({ type: 'refus', article: 'kitMine', raison: 'manque' })
   partie.liberer()
-  const auPanier = await creerPartie({ decor: XIGUAN, difficulte: B })
+  const auPanier = await creerPartie({ decor: XIGUAN, ouvert: true, difficulte: B })
   pas(auPanier)
   expect(auPanier.etat.liste?.point).toBe('panier')
   pas(auPanier, { ecourter: true }, 40)
@@ -335,7 +335,7 @@ test('l’établi arrête le joueur, et rien ne se pose devant', async () => {
 })
 
 test('un ticket qu’une tourelle fabriquée a rendu trop cher ne se paie pas à découvert ; on en raye, et il part', async () => {
-  const partie = await creerPartie({ decor: XIGUAN, difficulte: { ...ESSAI, argentDeDepart: B.tourelle.prix + B.barricade.prix } })
+  const partie = await creerPartie({ decor: XIGUAN, ouvert: true, difficulte: { ...ESSAI, argentDeDepart: B.tourelle.prix + B.barricade.prix } })
   const { etat } = partie
   etat.vague = TOURELLE_DES_LA_VAGUE - 1
   pas(partie)

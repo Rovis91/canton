@@ -13,7 +13,7 @@ const { B } = DECORS.xiguan.difficultes
 const vague = (goules: number) => ({ goules, brutes: 0, cadence: 1 })
 /** Riche ; la vague 1 est vide (finie au pas où elle commence), la vague 2 est une goule sans dégât venue du bout du quai. */
 const ESSAI = { ...B, argentDeDepart: 5000, vagues: [vague(0), vague(1)], ennemis: { ...B.ennemis, goule: { ...B.ennemis.goule, degats: 0 } } }
-const creer = (options: Options = {}) => creerPartie({ decor: XIGUAN, difficulte: ESSAI, ...options })
+const creer = (options: Options = {}) => creerPartie({ decor: XIGUAN, ouvert: true, difficulte: ESSAI, ...options })
 const avancer = (partie: Partie, secondes: number, commandes: Partial<Commandes> = {}) => {
   for (let pas = 0; pas < secondes / PAS; pas++) partie.avancer({ ...COMMANDES_NEUTRES, ...commandes })
 }
@@ -189,7 +189,7 @@ test('huit kits au plus par intermède, ticket et panier ensemble ; un article q
   expect(ligne(partie, 'kit').inscrits).toBe(2)
   partie.liberer()
   // De quoi payer deux kits, pas trois : le troisième est trop cher à cause des deux premiers.
-  const pauvre = await creerPartie({ decor: XIGUAN, difficulte: { ...ESSAI, argentDeDepart: 2 * B.barricade.prix + 1 } })
+  const pauvre = await creerPartie({ decor: XIGUAN, ouvert: true, difficulte: { ...ESSAI, argentDeDepart: 2 * B.barricade.prix + 1 } })
   for (let n = 0; n < 3; n++) touche(pauvre, 'kit')
   expect(pauvre.etat.evenements).toEqual([{ type: 'refus', article: 'kit', raison: 'tropCher' }])
   expect(pauvre.etat.liste).toMatchObject({ total: 2 * B.barricade.prix, reste: 1 })

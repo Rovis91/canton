@@ -68,8 +68,8 @@ export interface Physique {
    * (ligne de vue d'un coup) ; avec 'murs', aux seuls murs, planchers et escaliers du quartier (`CACHENT`).
    */
   lancerRayon(origine: Triplet, direction: Triplet, portee: number, obstacles?: boolean | 'murs'): number | null
-  /** Ajoute un volume de barricade, ou de mur s'il est `plein`, éteint, et rend son rang. Les mêmes commandes l'ajoutent au même pas : la partie se rejoue à l'identique. */
-  ajouter(volume: Volume, plein?: boolean): number
+  /** Ajoute un volume de barricade, ou de mur s'il est `plein` ('mur' : il cache aussi un ennemi qui apparaît), éteint, et rend son rang. Les mêmes commandes l'ajoutent au même pas : la partie se rejoue à l'identique. */
+  ajouter(volume: Volume, plein?: boolean | 'mur'): number
   /** Vrai si ce volume, à 5 cm au-dessus de son sol, recoupe un pavé du décor, une barricade debout ou le joueur. */
   encombre(volume: Volume, sauf?: number): boolean
   /** Dresse la barricade de ce rang parmi les volumes donnés à la création ou ajoutés, ou la couche : vu dès le pas suivant de la partie. */
@@ -100,8 +100,8 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
 
   const autourDeY = (lacet = 0) => ({ x: 0, y: Math.sin(lacet / 2), z: 0, w: Math.cos(lacet / 2) })
   // Un mur plein arrête ce que le décor arrête : les balles et la vue autant que les corps.
-  const dresser = ({ centre, taille, lacet }: Volume, plein = false) =>
-    monde.createCollider(RAPIER.ColliderDesc.cuboid(taille[0] / 2, taille[1] / 2, taille[2] / 2).setTranslation(...centre).setRotation(autourDeY(lacet)).setCollisionGroups(plein ? DECOR : BARRICADE).setEnabled(false))
+  const dresser = ({ centre, taille, lacet }: Volume, plein: boolean | 'mur' = false) =>
+    monde.createCollider(RAPIER.ColliderDesc.cuboid(taille[0] / 2, taille[1] / 2, taille[2] / 2).setTranslation(...centre).setRotation(autourDeY(lacet)).setCollisionGroups(plein === 'mur' ? MUR : plein ? DECOR : BARRICADE).setEnabled(false))
   const barricades = volumes.map((volume) => dresser(volume))
 
   const corps = monde.createRigidBody(

@@ -75,7 +75,7 @@ test('le campeur du quartier commande un kit au panier, le prend à l’intermè
 test('le campeur riche commande une fois chacun de ses kits, après ses armes, et ses deux tourelles une fois en vente', { tags: ['long'] }, async () => {
   // Une goule par vague : il a de quoi tout payer, rien ne casse ce qu'il pose. La partie commence au calme de la dixième, où les tourelles sont en vente.
   const essai = { ...B, argentDeDepart: 20_000, facteur: 1, vagues: [{ goules: 1, brutes: 0, cadence: 1 }] }
-  const partie = await creerPartie({ decor: XIGUAN, difficulte: essai, graine: 1 })
+  const partie = await creerPartie({ decor: XIGUAN, ouvert: true, difficulte: essai, graine: 1 })
   const robot = await creerRobotJoueur('campeur', essai, 1, XIGUAN)
   const { etat } = partie
   etat.vague = 9
@@ -91,7 +91,7 @@ test('le campeur riche commande une fois chacun de ses kits, après ses armes, e
 
 test.for(XIGUAN.robots!.recoins.map((_, rang) => rang))('le campeur du recoin %i ferme sa porte et pose deux tourelles autour de lui, sans emplacement prévu', async (rang) => {
   // Une vague vide, puis il pose ce qu'il porte.
-  const partie = await creerPartie({ decor: XIGUAN, difficulte: { ...B, argentDeDepart: 0, vagues: [{ goules: 0, brutes: 0, cadence: 1 }, ...B.vagues] }, kits: 1, kitsMur: 1, kitsTourelle: 2 })
+  const partie = await creerPartie({ decor: XIGUAN, ouvert: true, difficulte: { ...B, argentDeDepart: 0, vagues: [{ goules: 0, brutes: 0, cadence: 1 }, ...B.vagues] }, kits: 1, kitsMur: 1, kitsTourelle: 2 })
   const robot = await creerRobotJoueur('campeur', B, rang, XIGUAN)
   const { etat } = partie
   while (etat.vague === 0 && etat.pas < enPas(70)) partie.avancer(robot.commandes(etat))
@@ -106,7 +106,7 @@ test.for(XIGUAN.robots!.recoins.map((_, rang) => rang))('le campeur du recoin %i
 test.for(['econome', 'campeur'] as const)('%s : l’argent manque pour tout prendre ; il paie son ticket et repart, sans un refus', async (nom) => {
   const vague = { goules: 0, brutes: 0, cadence: 1 }
   const difficulte = { ...B, argentDeDepart: 700, vagues: [vague, vague, vague] }
-  const partie = await creerPartie({ decor: XIGUAN, difficulte })
+  const partie = await creerPartie({ decor: XIGUAN, ouvert: true, difficulte })
   const robot = await creerRobotJoueur(nom, difficulte, 1, XIGUAN)
   const vus: string[] = []
   for (let pas = 0; pas < enPas(30); pas++) {
