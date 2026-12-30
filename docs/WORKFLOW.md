@@ -22,7 +22,7 @@ Un lot qui touche plusieurs lignes suit chacune pour sa part.
 | Mécanique : règle, ennemi, arme, argent, vague, construction, déplacement, carte | le hook, et la situation changée, jouée par un essai ou dans la page | le diff et ce qui l'appelle ; elle rejoue cette situation |
 
 - **La relecture d'un lot tient en dix minutes** et ne sort pas du changement. Elle lance les essais des fichiers touchés.
-- **Le hook** joue les essais courts des dossiers touchés, tous pour une mécanique ou sur `main`. Plus de cinq secondes : étiquette `long`, et l'auteur le lance lui-même quand il y touche.
+- **Le hook** joue les essais courts des dossiers touchés, tous pour une mécanique ou sur `main`. Plus de cinq secondes : étiquette `long`, lancé par qui y touche.
 - **Lumière et liste du visible** : `npm run lumiere`, pas `fabriquer.py` à la main. Elle ne refait que ce qui a bougé et ses abords, en quelques minutes ; s'il faut plus, elle s'arrête et dit quoi lancer. Un réglage se juge avec `npm run lumiere -- --brouillon`, jamais commité, puis `-- --reglages`. `--complet` : une à deux heures, en fin de tournée. Seul `main` exige la liste à jour. Une seule branche porte le décor fixe ; si deux se croisent, la relancer après la réunion.
 - **Série de robots, longue mesure** : seulement quand le porteur la demande.
 
@@ -72,7 +72,6 @@ Terminé quand chaque critère de la spec est couvert par au moins un ticket, et
 - `mattpocock-skills:diagnosing-bugs` pour tout bug ou baisse de performance.
 - Un commit par ticket ; la correction d'une revue va dans son propre commit.
 - Un test qui dépend d'une valeur de sensation la lit dans le code (préréglage ou constante).
-- Balayage et simulation ont leur commande `npm run <nom>`, hors du hook.
 
 Terminé quand : la ligne du tableau « Quel contrôle » est faite, chaque critère du ticket prouvé par une sortie de commande ou une capture, **et le ticket est commité**. Le message de commit cite l'issue du ticket par `Refs #<n>`, jamais `Closes` ni `Fixes` : l'issue ne se ferme qu'après le PASS.
 
@@ -145,5 +144,5 @@ La règle est dans le cahier § 7, règle 5. La procédure : noter dans `IDEES.m
 - **Blender 5.3** : `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`, absent du PATH. Sans interface : `--background --factory-startup --python <script> -- <arguments>`.
 - **Node 24**, npm.
 - **Photo du décor** : `npm run photo -- x,z[,hauteur,cap,pente]`.
-- **Chrome piloté** (essais dans la page, mesures) : toujours `--headless=new`, jamais de fenêtre, fermé dès qu'il a servi. **Jamais de vrai verrouillage de souris** : sous Windows, même sans fenêtre, il enferme la souris du porteur dans un coin de son écran. Avant de charger la page, injecter `outils/sans-souris.mjs` par `Page.addScriptToEvaluateOnNewDocument` ; les mouvements simulés passent toujours.
-- **Mémoire comptée** (16 Go pour tout) : toute tâche lourde (suite complète hors du hook, construction, navigateur, série de parties) passe par `npm run tour -- <commande>` : une seule à la fois sur la machine, toutes sessions comprises, et 3 Go libres ; deux ou trois processus au plus (`--fils 2` pour la simulation), et on arrête ses serveurs, et eux seuls, dès qu'ils ont servi.
+- **Chrome piloté** (essais dans la page, mesures) : toujours `--headless=new`, jamais de fenêtre, fermé dès qu'il a servi. **Jamais de vrai verrouillage de souris** : sous Windows, même sans fenêtre, il enferme la souris du porteur dans un coin de son écran. Avant de charger la page, injecter `outils/sans-souris.mjs` par `Page.addScriptToEvaluateOnNewDocument`.
+- **Mémoire comptée** (16 Go pour tout) : toute tâche lourde (suite complète hors du hook, construction, navigateur, série de parties) passe par `npm run tour -- <commande>` : une seule à la fois, toutes sessions comprises, et 3 Go libres ; deux ou trois processus au plus (`--fils 2` pour la simulation), et on arrête ses serveurs, et eux seuls, dès qu'ils ont servi.
