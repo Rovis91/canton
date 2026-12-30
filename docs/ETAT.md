@@ -12,6 +12,7 @@ Le porteur a rejoué le 2026-12-28 au soir et validé une liste de douze points,
 |---|---|---|---|
 | Poser sans limite, matériaux posés une seule fois, prendre soi-même dans les caisses | #109 | `canton-partie` | à écrire |
 | Bidons mieux placés, quatre sortes de caisses, places de matériaux | #110 | `canton-decor` | à faire ; images avant le calcul de lumière |
+| Un ennemi apparaît toujours caché par un mur | #112 | `canton-ennemis` | à écrire, avant le chien |
 | Le chien, septième ennemi | #111 | `canton-ennemis` | la règle, puis le corps ; images avant les mouvements |
 | Ouvrir le quartier zone par zone, casser les tours en rond dehors | à créer | `canton-zones`, avec le porteur | choisir une structure ; rien à coder avant |
 | Ramasser avec E, fabriquer sans argent et pendant les vagues, écran de l'atelier, direction des coups | #106 | le porteur | à juger en jeu : les prix en matériaux, la place de l'écran en plein combat, la lisibilité des arcs |
