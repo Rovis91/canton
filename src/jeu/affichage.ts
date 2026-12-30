@@ -323,7 +323,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   const [matiereEtabli, matiereScelle, matiereDescelle] = [0x5a4a30, 0x4a4038, 0x0c0a08].map((color) => new THREE.MeshBasicMaterial({ color }))
   const tas: THREE.Mesh[] = []
   const scelles: THREE.Mesh[] = []
-  const etabli = new THREE.Mesh(formeCaisse, matiereEtabli)
+  const etabli = new THREE.Mesh(formeCaisse, matiereEtabli).add(new THREE.Mesh(new THREE.BoxGeometry(1.01, 0.1, 1.01), interaction))
   etabli.visible = false
   if (decor.atelier) {
     const { centre, taille, lacet = 0 } = decor.atelier.volume
