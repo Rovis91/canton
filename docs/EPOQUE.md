@@ -148,7 +148,7 @@ Colonnes : `quoi (et sa forme) · où · de quel temps · pourquoi là`, puis la
 | Estrade de granit, mur aux impacts, pieux sciés, galets | place | avant ; pendant ; après | `HISTOIRE.md`, « Les condamnés » | prop. |
 | Radio, plan, fusils, casques, mitrailleuse, lits, tente | auberge, étage | après | `HISTOIRE.md`, « Auberge » | prop. |
 | Squelettes en habits | partout | pendant, après | `HISTOIRE.md`, « Des squelettes » | prop. |
-| Table de tri : planches, tréteaux | partout | après | les sonneurs y triaient, dos au mur | prop. |
+| Table de tri : planches, tréteaux | partout | après | les sonneurs y triaient | prop. |
 | Égout boulonné, porte barrée | quai, rue, cour, place | pendant | `HISTOIRE.md`, « Accès scellés » | prop. |
 | Tableau noir des avis, sur un mur | place du marché, mur du marché couvert | avant (1949-59) | les consignes du quartier, dont celles d'alerte | ° |
 | Enseignes de bois encadrées, verticales | sous les arcades, rue du canal | avant (république) | une par boutique ; délavées, certaines tombées | A5, B13 |
@@ -371,7 +371,7 @@ Invention du jeu (prop.) sauf mention contraire.
 
 | Objet | Forme et matière | Temps |
 |---|---|---|
-| Lampe à braise | applique de laiton terni sur un socle de fonte scellé dans la brique ; un globe de verre épais et jauni sous une cage de fil ; dedans, un filament gros et peu poussé, qui tient donc quarante ans. Vers 2,8 m, au-dessus de la ligne de crue. Poussière, toiles. Celle de l'auberge est posée, un morceau de brique au socle | avant ; auberge et restaurant, déplacées après |
+| Lampe à braise | applique de laiton terni sur un socle de fonte scellé dans la brique ; un globe de verre épais et jauni sous une cage de fil ; dedans, un filament gros et peu poussé, qui tient donc quarante ans. Vers 2,8 m, au-dessus de la ligne de crue. Celle de l'auberge est posée, un morceau de brique au socle | avant ; auberge et restaurant, déplacées après |
 | Sa lumière | jaune pâle, faible, fixe : au plus un dixième du jour de la rue, un quart à l'établi ; celle de l'auberge, plus forte, éclaire les armes et les munitions autour d'elle. Ni vacillement, ni orange, ni vert, ni bleu | — |
 | Balise du canal | mât de fer et de bois au bord de l'eau, la même lampe en haut ; en plein jour, seul son verre se voit éclairé | avant |
 | Support vide | le même socle, la cage ouverte, plus de globe ; quatre trous propres si l'armée l'a démonté, la brique arrachée sinon | pendant ou après |
@@ -401,7 +401,7 @@ Invention du jeu (prop.) sauf mention contraire.
 - **Pourquoi de plus en plus chère.** Chaque vigie prend une grosse braise, et il en reste peu en face. Détruite, elle laisse la sienne intacte.
 - **Détruite** : les jambes cassées, la sphère crevée, l'arme tordue ; la braise scellée. Ni explosion, ni fumée verte, ni lueur.
 
-**Ce que l'atome n'autorise pas.** Une arme à rayons ; un écran ; une voix de machine ; une machine qui pense ; une flaque ou un fût qui fuit, une fumée, un objet qui luit sans être une lampe ; une lumière verte, bleue ou orange, ou qui clignote ; une sixième lampe ; une enseigne éclairée ; une braise dans un logement ou une boutique, sauf celle de la pièce murée, qu'on y a apportée, et celles des sonneurs ; une autre machine en marche que celles du tableau et la vigie. La musique du porteur est des années 60, un peu après l'arrêt du quartier (vers 1959) : écart connu, sans date dans le jeu. Les armes à feu restent celles du § 4.
+**Ce que l'atome n'autorise pas.** Une arme à rayons ; un écran ; une voix de machine ; une machine qui pense ; une flaque ou un fût qui fuit, une fumée, un objet qui luit sans être une lampe ; une lumière verte, bleue ou orange, ou qui clignote ; une sixième lampe ; une enseigne éclairée ; une braise dans un logement ou une boutique, sauf celle de la pièce murée et celles des sonneurs ; une autre machine en marche que celles du tableau et la vigie. La musique du porteur est des années 60, un peu après l'arrêt du quartier (vers 1959) : écart connu, sans date dans le jeu. Les armes à feu restent celles du § 4.
 
 ## 6. Interdits
 
@@ -426,8 +426,8 @@ Certaines de ces choses existaient déjà ailleurs dans le monde (le nylon, le r
 |---|---|---|
 | Bouteille de soda de forme connue, étiquette | Du soda se fabrique à Canton depuis 1946 [B19] | Le porteur (« une bouteille de coca ») ; aucune marque. Une bouteille de verre à capsule, anonyme, reste permise |
 | Voiture ou camion américain reconnaissable | Les autobus sont des camions américains recarrossés [C5] ; le parc officiel est fait de restes d'avant 1949 [C6] | Le porteur (« une voiture Ford ») ; aucune marque |
-| Néon | Enseignes à Shanghai dès 1926-1927 `°` (rapporté par le sceptique, adresse non notée) ; rien trouvé pour Canton | Plus de courant ; une forme trop liée à d'autres villes |
-| Lampe torche, pile ordinaire | Existaient `°` | Aucune ne marche après quarante ans ; seules cinq lampes à braise éclairent (§ 5). La lampe torche est abandonnée (porteur, 2026-12-26). Seule exception pour la pile : la braise (§ 5) |
+| Néon | Enseignes à Shanghai dès 1926-1927 `°` (adresse non notée) ; rien trouvé pour Canton | Plus de courant ; une forme trop liée à d'autres villes |
+| Lampe torche, pile ordinaire | Existaient `°` | Aucune ne marche après quarante ans ; seules éclairent les cinq lampes à braise (§ 5) |
 | Lettres latines, mots anglais | Existaient dans un port de commerce `°` | Choix de l'auteur (§ 8) : le quartier se lit en chinois ; pas d'écriture que le joueur lirait comme un message |
 | Chiffres arabes | Monnaie, plaques | Permis seulement sur le matériel de l'armée (§ 3) |
 | Le trèfle de la radioactivité | Dessiné en 1946, aux États-Unis `°` | La radiation ne se voit pas ; les seuls signes sont le bol barré, et la lampe barrée sur la pièce murée (`HISTOIRE.md`) |
@@ -450,7 +450,7 @@ Certaines de ces choses existaient déjà ailleurs dans le monde (le nylon, le r
 
 ### Tout objet sans raison
 
-- Déjà écartés : le fût qui luit (« pourquoi il est là ? »), la brume générale (« une solution de facilité »), toute lampe allumée autre que les cinq à braise (§ 5).
+- Déjà écartés : le fût qui luit (« pourquoi il est là ? »), la brume générale (« une solution de facilité »).
 - Un objet dont la ligne vaudrait partout (« c'est la guerre », « c'est abandonné »).
 - Un signe de vie dans le quartier (`HISTOIRE.md`, règle 5) : feu récent, linge propre, nourriture fraîche.
 - De l'orange ailleurs que là où la règle 6 de `HISTOIRE.md` le permet.
