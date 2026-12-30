@@ -82,6 +82,7 @@ try {
   chrome.kill()
   await serveur.close()
   await dodo(500)
-  rmSync(profil, { recursive: true, force: true, maxRetries: 5 })
+  // Windows tient parfois encore ce dossier : le code de sortie doit rester celui du calcul.
+  try { rmSync(profil, { recursive: true, force: true, maxRetries: 5 }) } catch (e) { console.error(`dossier temporaire resté : ${e.message}`) }
   process.exit(echec)
 }
