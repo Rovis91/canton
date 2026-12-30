@@ -640,3 +640,43 @@ test('un pistolet dans chaque main (#113) : ils tirent tour à tour, l’éclair
   })
   expect(cotes).toEqual([-1, 1, -1, 1])
 }, 60_000)
+
+test('la paire (#113) : une seule culasse bouge à chaque tir, chaque pistolet se recharge à son tour et tout revient en place ; rien n’en reste avec une autre arme', async () => {
+  const { camera, monter } = await monde()
+  const module = await monter()
+  const avec = (nom: 'pistolet' | 'paire' | 'chasse', recharge = 0): Etat => ({ ...depart, arme: { ...depart.arme, enMain: 0, recharge, portees: [{ nom, balles: 8, reserve: 8 }] } })
+  montrer(module, avec('pistolet'), 60)
+  montrer(module, avec('paire'), 90)
+  const pieces = (nom: string) => camera.getObjectsByProperty('name', `pistolet-${nom}`).sort((a, b) => b.getWorldPosition(new THREE.Vector3()).x - a.getWorldPosition(new THREE.Vector3()).x)
+  const poings = pieces('corps').map((o) => o.parent!)
+  const repos = pieces('chargeur').map((o) => o.position.y)
+  const ouvertes = () => poings.map((p) => p.getObjectByName('pistolet-culasse')!.position.z > 0.002)
+  // À la cadence la plus vive, cinq images entre deux tirs : l'autre culasse est déjà revenue.
+  for (const attendu of [[false, true], [true, false], [false, true]]) {
+    module.evenement!({ type: 'tir' }, avec('paire'))
+    montrer(module, avec('paire'), 3)
+    expect(ouvertes().filter(Boolean)).toHaveLength(1)
+    expect(ouvertes()).toEqual(attendu)
+    montrer(module, avec('paire'), 2)
+  }
+  montrer(module, avec('paire'), 60)
+  // « Mains sûres » raccourcit la recharge : le geste suit la durée de la partie, ici 72 pas au lieu de 120.
+  let [bas, seule] = [0, 0]
+  for (let pas = 72; pas > 0; pas--) {
+    montrer(module, avec('paire', pas), 1)
+    bas = Math.min(bas, ...poings.map((p) => p.position.y))
+    if (ouvertes()[0] !== ouvertes()[1]) seule++
+  }
+  expect(bas).toBeLessThan(-0.6) // descendus hors de l'image
+  expect(seule).toBeGreaterThan(5) // l'une claque après l'autre
+  const fin = poings.map((p) => p.position.y)
+  montrer(module, avec('paire'), 1)
+  expect(ouvertes()).toEqual([false, false])
+  expect(pieces('chargeur').map((o) => o.position.y)).toEqual(repos)
+  for (const [i, p] of poings.entries()) expect(Math.abs(p.position.y - fin[i]!)).toBeLessThan(0.01) // sans saut
+  montrer(module, avec('chasse'), 60)
+  expect(poings.map((p) => p.visible)).toEqual([false, false])
+  // Seul de nouveau, le pistolet retrouve sa place dans la main.
+  montrer(module, avec('pistolet'), 60)
+  expect([poings[0]!.position.length(), poings[0]!.rotation.x, poings[1]!.visible]).toEqual([0, 0, false])
+}, 60_000)

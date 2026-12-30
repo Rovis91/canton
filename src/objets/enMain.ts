@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { armeEnMain, type NomArme } from '../partie/arme.ts'
 import type { ImageDuJeu } from '../jeu/modules.ts'
 import { COUP } from '../partie/corpsACorps.ts'
-import { avancer, doux, dureeDuGeste, DUREES, LACHER, mainGauche, poserMain, type Geste, type GesteDeMain } from './armes.ts'
+import { avancer, doux, dureeDuGeste, DUREES, LACHER, mainGauche, poserMain, rechargerPaire, RETARD, sortirPaire, type Geste, type GesteDeMain } from './armes.ts'
 import type { Armes, Trio } from './donnees.ts'
 import { ChargeurDeModeles } from './glb.ts'
 import urlArmes from './modeles/armes.glb?url'
@@ -95,9 +95,9 @@ export async function creerArmes(moteur: THREE.WebGLRenderer) {
     groupe.add(...pieces.map((p) => p.objet))
     return [nom, { arme, groupe, pieces }] as const
   }))
-  /** Pose les pièces d'une arme à l'instant t (secondes) d'un geste, ou au repos (null). Rend son recul, de 0 à 1. */
-  function poser(nom: string, geste: Geste | null, t = 0) {
-    const { arme, pieces } = armes[nom]!
+  /** Pose les pièces d'une arme à l'instant t (secondes) d'un geste, ou au repos (null). Rend son recul, de 0 à 1.
+   *  La paire donne à chaque fois les pièces d'un de ses deux pistolets. */
+  function poser(nom: string, geste: Geste | null, t = 0, { arme, pieces }: Pick<(typeof armes)[string], 'arme' | 'pieces'> = armes[nom]!) {
     const { course, recul, cartouche } = geste ? avancer(nom, arme, geste, t) : { course: {} as Record<string, number>, recul: 0, cartouche: null }
     for (const { cle, objet, piece } of pieces) {
       const k = course[cle] ?? 0
@@ -126,6 +126,10 @@ export interface GrenadeEnVol { id: number; position: Trio; rotation: [number, n
 const DUREE_ECLAIR = 0.05
 const MECHE: Trio = [0.029, 0.138, 0.002] // le bout roussi de la mèche du cocktail (mains.py)
 const LEVER = 0.28 // secondes pour sortir une arme
+const LEVER_PAIRE = 0.5 // l'une après l'autre
+const RAMASSER_PAIRE = 1 // la première fois, le tour de poignet se voit
+/** La paire : écart de chaque poing au milieu, hauteur, distance ; angles vers le milieu (cap, puis penché). */
+const PAIRE = { place: [0.19, -0.155, -0.42] as Trio, cap: 0.05, penche: 0.12 }
 
 /** L'arme en main, suspendue à la caméra du jeu. Elle suit l'état de la partie et n'en décide rien. */
 export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera) {
@@ -165,12 +169,22 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
   const main = new THREE.Group()
   const eclair = creerLueur()
   main.add(...Object.values(armes).map((a) => a.groupe), eclair)
-  // Le second pistolet, à gauche : le même, retourné, sans la main qui soutient l'autre.
-  const second = armes.pistolet!.groupe.clone()
+  // Le second pistolet, à gauche : le même, retourné, sans la main qui soutient l'autre, avec ses propres pièces.
+  const premier = armes.pistolet!
+  const second = premier.groupe.clone()
   second.scale.x = -1
   second.children.at(-1)!.visible = false
   main.add(second)
+  /** Les deux pistolets de la paire, le droit puis le gauche, et ce que chacun garde de retard sur le regard. */
+  const paire = [
+    { ...premier, cote: 1, traine: 0 },
+    { arme: premier.arme, groupe: second, pieces: premier.pieces.map((p, i) => ({ ...p, objet: second.children[i] as THREE.Mesh })), cote: -1, traine: 0 },
+  ]
   let deux = false
+  /** Il porte la paire ; il vient de la ramasser. */
+  let [portee, ramassee] = [false, false]
+  /** Secondes depuis l'avant-dernier tir : celui de l'autre main. */
+  let tirAvant = 9
   /** Le dernier coup est parti de la main gauche. */
   let aGauche = false
   camera.add(main)
@@ -183,6 +197,36 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
   let [nom, sortie, tir, vise, marche, phase, rechargeEntiere, lacet, tangage]: [Exclude<NomArme, 'paire'> | null, number, number, number, number, number, number, number, number] = [null, 0, 9, 0, 0, 0, 0, 0, 0]
   const [hanche, mire, place] = // trois vecteurs de travail
     [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]
+  /** Chaque poing de la paire pour lui-même : `t`, l'instant de la recharge, ou null. */
+  function tenirPaire(dt: number, t: number | null, tourne: number) {
+    const reculs = paire.map((m, i) => {
+      const depuis = (i === 1) === aGauche ? tir : tirAvant
+      return t !== null ? poser('paire', 'recharge', t - i * RETARD, m) : depuis < DUREES.paire!.tir ? poser('paire', 'tir', depuis, m) : poser('paire', null, 0, m)
+    })
+    for (const [i, m] of paire.entries()) {
+      const { groupe, pieces, cote } = m
+      const recul = reculs[i]!
+      const { leve, baisse, chute } = rechargerPaire(t === null ? 0 : t - i * RETARD)
+      const { monte, poignet } = sortirPaire(sortie, i === 1)
+      // La main gauche, plus lente, rattrape le regard après la droite, et leurs pas sont décalés.
+      m.traine += (THREE.MathUtils.clamp(tourne, -1, 1) - m.traine) * (1 - Math.exp(-(i ? 9 : 18) * dt))
+      const pas = phase + 1.9 * i
+      const [x, y, z] = PAIRE.place
+      groupe.position.set(
+        cote * (x - 0.05 * leve - (t === null ? 0.014 * reculs[1 - i]! : 0)) + 0.012 * marche * Math.sin(pas) + 0.045 * m.traine,
+        y + 0.009 * marche * Math.abs(Math.cos(pas)) + 0.002 * Math.sin(pas * 0.9) + 0.07 * leve - 0.55 * baisse - 0.36 * (1 - monte),
+        z + 0.055 * recul,
+      )
+      groupe.rotation.set(
+        0.11 * recul + 0.85 * leve - 0.9 * (1 - monte),
+        cote * (PAIRE.cap + 0.1 * leve) + 0.1 * m.traine,
+        cote * (PAIRE.penche - 0.25 * leve - (ramassee ? 1.5 : 0.45) * poignet) - 0.12 * m.traine,
+      )
+      // Le chargeur vide tombe droit vers le sol, où que pointe le pistolet. shortcut: il montre encore sa cartouche du haut, prise dans le modèle ; à séparer dans armes.py si cela se voit.
+      const chargeur = pieces.find((p) => p.cle.endsWith('-chargeur'))!.objet
+      chargeur.position.add(place.set(0, -chute, 0).applyQuaternion(groupe.quaternion.clone().invert()).multiply(groupe.scale))
+    }
+  }
   /** Rend vrai tant que la main droite est prise. */
   function bouger(dt: number, finie: boolean): boolean {
     if (geste) geste.t += dt
@@ -249,14 +293,14 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
     },
     /** Un coup part. */
     tirer() {
-      tir = 0
+      ;[tirAvant, tir] = [tir, 0]
       aGauche = deux && !aGauche
       // La partie permet de tirer avant la fin du geste : l'arme qui tire est déjà sortie.
       if (geste?.nom !== 'grenade') [geste, sortie] = [null, 1]
       eclair.material.rotation = Math.random() * 7
     },
     ranger() {
-      ;[nom, tir, rechargeEntiere, geste] = [null, 9, 0, null]
+      ;[nom, tir, tirAvant, rechargeEntiere, geste, portee] = [null, 9, 9, 0, null, false]
     },
     image({ avant, etat, part, vue, ecoule: dt, mains }: ImageDuJeu) {
       const { recharge, vise: visee } = etat.arme
@@ -269,19 +313,24 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
         nom = null
         return
       }
+      const porte = etat.arme.portees.some((p) => p.nom === 'paire')
+      if (porte !== portee) portee = ramassee = porte
       const actuelle = tenueEnMain === 'paire' ? 'pistolet' : tenueEnMain
       if (actuelle !== nom || deux !== (tenueEnMain === 'paire')) {
         deux = tenueEnMain === 'paire'
         aGauche = false
         gauches.pistolet!.visible = !deux
         for (const [n, { groupe }] of Object.entries(armes)) groupe.visible = n === actuelle
-        ;[nom, sortie, tir, rechargeEntiere] = [actuelle, 0, 9, 0]
+        ;[nom, sortie, tir, tirAvant, rechargeEntiere] = [actuelle, 0, 9, 9, 0]
         poser(nom, null)
+        premier.groupe.position.set(0, 0, 0)
+        premier.groupe.rotation.set(0, 0, 0)
       }
       const { arme, groupe, pieces } = armes[nom]!
       const tenue = TENUE[nom]
       // Le jeu ne compte plus le temps après la mort : l'éclair s'éteint et l'arme disparaît tout de suite.
       tir = etat.finie ? 9 : tir + dt
+      tirAvant += dt
       const prise = bouger(dt, etat.finie)
       battement += dt
       for (const m of meches) {
@@ -289,18 +338,20 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
         m.scale.set(0.06, 0.13 + 0.03 * Math.sin(battement * 17) + 0.015 * Math.sin(battement * 41), 1)
       }
       if (prise || !mains) sortie = geste && geste.nom !== 'grenade' ? 0.6 : 0 // après un coup, elle revient vite ; elle sera sortie quand l'ouverture ou le geste finira
-      sortie = etat.finie ? 0 : Math.min(1, sortie + dt / LEVER)
+      sortie = etat.finie ? 0 : Math.min(1, sortie + dt / (!deux ? LEVER : ramassee ? RAMASSER_PAIRE : LEVER_PAIRE))
+      if (deux && sortie === 1) ramassee = false
       // Le geste suit la durée de la partie : la recharge finit quand la partie la finit, quelle qu'elle soit (« Mains sûres » la raccourcit).
       if (recharge <= 0) rechargeEntiere = 0
       else rechargeEntiere = Math.max(rechargeEntiere, recharge)
       const faite = rechargeEntiere ? Math.min(1, Math.max(0, 1 - (recharge + 1 - part) / rechargeEntiere)) : 0
       const enTir = tir < DUREES[nom]!.tir
-      const recul = rechargeEntiere ? poser(nom, 'recharge', faite * DUREES[nom]!.recharge) : enTir ? poser(nom, 'tir', tir) : poser(nom, null)
+      // De la paire, chaque poing a ses gestes (`tenirPaire`) : ici, plus rien ne la recule, ne la penche ni ne la lève.
+      const recul = deux ? 0 : rechargeEntiere ? poser(nom, 'recharge', faite * DUREES[nom]!.recharge) : enTir ? poser(nom, 'tir', tir) : poser(nom, null)
       // La main gauche quitte l'arme pour le chargeur et l'accompagne.
       const suivie = pieces.find((p) => p.cle.endsWith(nom === 'chasse' ? '-cartouches' : '-chargeur'))!
       place.copy(suivie.objet.position).sub(hanche.set(...suivie.piece.place)).add(mire.set(...GAUCHE[nom]))
       gauches[nom]!.position.copy(place).multiplyScalar(rechargeEntiere ? mainGauche(nom, faite * DUREES[nom]!.recharge) : 0)
-      const penche = rechargeEntiere ? doux(Math.min(1, faite / 0.14, (1 - faite) / 0.12)) : 0
+      const penche = rechargeEntiere && !deux ? doux(Math.min(1, faite / 0.14, (1 - faite) / 0.12)) : 0
 
       const lissage = (vitesse: number) => 1 - Math.exp(-vitesse * dt)
       vise += ((visee && !rechargeEntiere ? 1 : 0) - vise) * lissage(18)
@@ -313,31 +364,31 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
         lacet += tourne * lissage(14)
         tangage += (vue.tangage - tangage) * lissage(14)
       }
+      if (deux) tenirPaire(dt, rechargeEntiere ? faite * DUREES.paire!.recharge : null, tourne)
       const libre = 1 - 0.85 * vise
+      const leve = deux ? 1 : doux(sortie)
       hanche.set(...tenue.hanche)
       mire.set(-arme.oeil[0], -arme.oeil[1] - tenue.dessus, -arme.oeil[2] - tenue.mire)
       place.lerpVectors(hanche, mire, doux(vise))
       place.x += libre * (0.010 * marche * Math.sin(phase) + 0.02 * THREE.MathUtils.clamp(tourne, -1, 1) - 0.05 * penche)
-      place.y += libre * (0.007 * marche * Math.abs(Math.cos(phase)) + 0.0015 * Math.sin(phase * 0.9)) + 0.05 * penche - 0.32 * (1 - doux(sortie))
-      const elan = (0.035 + 0.02 * (1 - vise)) * recul
-      if (!deux) place.z += elan
-      // Un seul des deux recule, celui qui tire. shortcut: les deux culasses bougent ensemble ; à séparer si cela se voit.
-      groupe.position.z = deux && !aGauche ? elan : 0
-      second.visible = deux && mains && !prise && sortie > 0
-      second.position.set(-2 * tenue.hanche[0], 0, deux && aGauche ? elan : 0)
-      if (deux) for (const [i, { objet }] of pieces.entries()) (second.children[i]!.position.copy(objet.position), second.children[i]!.quaternion.copy(objet.quaternion))
+      place.y += libre * (0.007 * marche * Math.abs(Math.cos(phase)) + 0.0015 * Math.sin(phase * 0.9)) + 0.05 * penche - 0.32 * (1 - leve)
+      place.z += (0.035 + 0.02 * (1 - vise)) * recul
+      if (deux) place.set(0, 0, 0)
       main.position.copy(place)
       main.rotation.set(
-        (0.05 + 0.03 * (1 - vise)) * recul - 0.9 * (1 - doux(sortie)) + (nom === 'chasse' ? 0.30 : 0.22) * penche + libre * 0.05 * THREE.MathUtils.clamp(vue.tangage - tangage, -1, 1),
-        libre * 0.035 + 0.22 * penche + 0.06 * libre * THREE.MathUtils.clamp(tourne, -1, 1),
+        (0.05 + 0.03 * (1 - vise)) * recul - 0.9 * (1 - leve) + (nom === 'chasse' ? 0.30 : 0.22) * penche + libre * 0.05 * THREE.MathUtils.clamp(vue.tangage - tangage, -1, 1),
+        deux ? 0 : libre * 0.035 + 0.22 * penche + 0.06 * libre * THREE.MathUtils.clamp(tourne, -1, 1),
         -(nom === 'chasse' ? 0.12 : 0.38) * penche,
       )
       eclair.visible = tir < DUREE_ECLAIR
       eclair.position.set(...arme.bouche).z -= tenue.eclair * 0.18
-      if (aGauche) eclair.position.x = second.position.x - eclair.position.x
+      const tireur = aGauche ? second : groupe
+      tireur.updateMatrix()
+      eclair.position.applyMatrix4(tireur.matrix)
       eclair.scale.setScalar(tenue.eclair * (0.7 + 0.6 * (tir / DUREE_ECLAIR)))
       reglages.lampe.value = tenue.lueur * Math.max(0, 1 - tir / 0.07)
       groupe.visible = mains && !prise && sortie > 0
+      second.visible = deux && groupe.visible
     },
   }
 }
