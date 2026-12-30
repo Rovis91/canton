@@ -2,7 +2,7 @@
 // prend à sa charge les parts qu'il sait habiller, et `remplacer` les retire d'ici.
 // three 0.188, WebGLRenderer, réglages de couleur par défaut : docs/recherche/bibliotheques.md, « three ».
 import * as THREE from 'three'
-import { type Decor, type Pave, type SorteDeCassable, type Surface, type TypePave, type Volume } from '../partie/decor.ts'
+import { type Decor, type Pave, type SorteDeCassable, type TypePave, type Volume } from '../partie/decor.ts'
 import { TYPES, type TypeEnnemi } from '../partie/ennemis.ts'
 import type { NomArme } from '../partie/arme.ts'
 import { FILET } from '../partie/filet.ts'
@@ -35,7 +35,7 @@ const TEINTES: Record<TypePave, number> = {
   feuillage: 0x4c8761,
   eau: 0x428e99,
 }
-// L'orange est réservé aux interactions (cahier § 1) : bornes et carrés des points d'achat, cadres des emplacements.
+// L'orange est réservé aux interactions (cahier § 1) : il se met sur l'objet, jamais sur le sol (porteur, 2026-12-29).
 const TEINTE_INTERACTION = 0xe8833a
 // Les ennemis : une teinte par type, une autre pendant le signal, une troisième quand une balle les touche.
 const TEINTES_ENNEMIS: Record<TypeEnnemi, number> = { goule: 0x7a2e8c, brute: 0x2e4a6b, sprinteuse: 0x7a2e8c, echafaudeur: 0xb5651d, pecheur: 0x5f6b70, boss: 0x4a3d33 }
@@ -80,14 +80,6 @@ function maillePave({ type, centre, taille, pente = 0, penteNord = 0 }: Pave, ma
   maille.position.set(...centre)
   maille.rotation.set(penteNord, 0, pente)
   return maille
-}
-
-/** Un carré marqué au sol. */
-function carre({ x, z, niveau }: Surface, materiau: THREE.Material): THREE.Mesh {
-  const marque = new THREE.Mesh(new THREE.PlaneGeometry(x[1] - x[0], z[1] - z[0]), materiau)
-  marque.rotation.x = -Math.PI / 2
-  marque.position.set((x[0] + x[1]) / 2, niveau + 0.01, (z[0] + z[1]) / 2)
-  return marque
 }
 
 /** Le cadre d'un emplacement de barricade : seuil, montants et linteau autour du passage, un peu plus épais que le mur. */
@@ -183,13 +175,10 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   // Ce que les modules laissent ici : les parts qu'ils habillent n'y sont plus dessinées.
   const remplacees = new Set<Part>()
   scene.add(blocs)
-  /** Barricades, cassables, bidons et carré du panier : à part des blocs, pour survivre à leur remplacement. */
+  /** Barricades, cassables et bidons : à part des blocs, pour survivre à leur remplacement. */
   const interactif = new THREE.Group()
   scene.add(interactif)
   const interaction = new THREE.MeshBasicMaterial({ color: TEINTE_INTERACTION })
-  // Les marques sont dessinées par-dessus le sol qu'elles touchent presque : sans décalage, les deux se mêlent de loin.
-  const marqueAchat = new THREE.MeshBasicMaterial({ color: TEINTE_INTERACTION, transparent: true, opacity: 0.45, polygonOffset: true, polygonOffsetFactor: -1 })
-  for (const point of Object.values(decor.pointsDAchat ?? {})) interactif.add(carre(point, marqueAchat))
   // Les barricades que le joueur pose : leurs planches, créées à leur première image et retirées à la partie suivante.
   const posees = new Map<string, { groupe: THREE.Group; materiau: THREE.MeshLambertMaterial }>()
   /** Une tourelle sans modèle : un pied, et une tête dont le canon montre où elle regarde. */
@@ -327,14 +316,14 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   const formeCaisse = new THREE.BoxGeometry()
   const [matiereCaisse, matiereOuverte] = [0x6b5636, 0x14110c].map((color) => new THREE.MeshStandardMaterial({ color, roughness: 0.8 }))
   const caisses: THREE.Mesh[] = []
-  // Le secours des matériaux : un tas et son fanion orange. Celui de l'atelier et des accès scellés : une boîte.
+  // Le secours des matériaux : un tas cerclé d'orange. Celui de l'atelier et des accès scellés : une boîte.
   const formeTas = new THREE.BoxGeometry(0.8, 0.5, 0.8).translate(0, 0.25, 0)
-  const formeFanion = new THREE.BoxGeometry(0.08, 1.25, 0.08).translate(0, 0.625, 0)
+  const formeCercle = new THREE.BoxGeometry(0.84, 0.12, 0.84).translate(0, 0.25, 0)
   const matieresDesTas = Object.fromEntries(Object.entries({ bois: 0x8a6a3c, ferraille: 0x6f757a, poudre: 0x2c2a2a }).map(([sorte, color]) => [sorte, new THREE.MeshBasicMaterial({ color })]))
   const [matiereEtabli, matiereScelle, matiereDescelle] = [0x5a4a30, 0x4a4038, 0x0c0a08].map((color) => new THREE.MeshBasicMaterial({ color }))
   const tas: THREE.Mesh[] = []
   const scelles: THREE.Mesh[] = []
-  const etabli = new THREE.Mesh(formeCaisse, matiereEtabli)
+  const etabli = new THREE.Mesh(formeCaisse, matiereEtabli).add(new THREE.Mesh(new THREE.BoxGeometry(1.01, 0.1, 1.01), interaction))
   etabli.visible = false
   if (decor.atelier) {
     const { centre, taille, lacet = 0 } = decor.atelier.volume
@@ -342,7 +331,6 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
     etabli.scale.set(...taille)
     etabli.rotation.y = lacet
     scene.add(etabli)
-    interactif.add(carre(decor.atelier.carre, marqueAchat))
   }
 
   // Les marques d'impact : un petit nombre de points sombres, réemployés tour à tour.
@@ -580,7 +568,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
       }
       etabli.visible = !remplacees.has('atelier')
       for (let i = 0; !remplacees.has('materiaux') && i < Math.max(tas.length, etat.materiaux.length); i++) {
-        const mobile = (tas[i] ??= scene.add(new THREE.Mesh(formeTas).add(new THREE.Mesh(formeFanion, interaction))).children.at(-1) as THREE.Mesh)
+        const mobile = (tas[i] ??= scene.add(new THREE.Mesh(formeTas).add(new THREE.Mesh(formeCercle, interaction))).children.at(-1) as THREE.Mesh)
         const lu = etat.materiaux[i]
         mobile.visible = lu !== undefined
         if (!lu) continue
