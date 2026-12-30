@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { RECETTES } from '../../src/partie/achats.ts'
 import { XIGUAN } from '../../src/partie/xiguan.ts'
 import { attendre, ouvrir } from './chrome.mjs'
 
@@ -215,7 +216,7 @@ try {
   await touche('KeyE')
   await jusqua(`document.querySelector('[data-rang]')`, 'la commande se rouvre', 20)
   assert.match(await dire(`document.querySelector('.liste li:not(.section)').textContent`), /déjà payé/)
-  for (let i = 0; i < 13; i++) { await surElement(`[data-rang="${i + 1}"]`, 'left') }
+  for (let i = 0; i < 12; i++) { await surElement(`[data-rang="${i + 1}"]`, 'left') }
   await attendre(200)
   const { fin, largeur, lignes, bas } = await dire(`(() => { const t = document.querySelector('.ticket'), s = t.querySelector('.total span:last-child'); return { fin: s.offsetLeft + s.offsetWidth, largeur: t.clientWidth, lignes: t.querySelectorAll('li').length, bas: t.querySelector('.avis').offsetTop + 2 * 36 + (12 - t.querySelectorAll('li').length) * t.querySelector('li').offsetHeight } })()`)
   assert.ok(lignes > 5 && fin <= largeur, `total rogné : ${fin} pour ${largeur}, ${lignes} lignes`)
@@ -223,7 +224,7 @@ try {
   assert.ok(lignes >= 10 && bas <= 682, `ticket trop long : ${bas} pour 682, ${lignes} lignes`)
   // Les quatre sections et tous les articles se voient d'un coup, sans défiler ; aucune ligne ne déborde sur sa voisine.
   const papier = await dire(`(() => { const l = document.querySelector('.liste'), o = l.querySelector('ol'); return { sections: [...l.querySelectorAll('.section b')].map((b) => b.textContent), articles: l.querySelectorAll('li:not(.section)').length, trop: Math.max(0, o.offsetHeight - l.clientHeight), larges: [...l.querySelectorAll('strong')].filter((s) => s.scrollWidth > s.clientWidth).map((s) => s.textContent) } })()`)
-  assert.deepEqual(papier, { sections: ['Armes', 'Soins', 'Atouts', 'À construire'], articles: 17, trop: 0, larges: [] })
+  assert.deepEqual(papier, { sections: ['Armes', 'Soins', 'Atouts', 'À construire'], articles: 16, trop: 0, larges: [] })
   // Le trait qui entoure suit la ligne choisie, ici la dernière.
   await attendre(300)
   const ecart = await dire(`(() => { const [a, b] = ['.tour', '.liste .ici'].map((s) => document.querySelector(s).getBoundingClientRect()); return Math.abs(a.top + a.height / 2 - b.top - b.height / 2) })()`)
@@ -258,11 +259,12 @@ try {
   await touche('KeyE')
   await jusqua(`${caisse}.reste === 0 && canton.etat.reserveDeGrenades === 1`, 'E prend le contenu')
 
-  // L'atelier : le joueur y est mis, les poches pleines ; un clic fabrique, l'objet est en main.
+  // L'atelier : le joueur y est mis, de quoi faire deux murs et une unité de reste ; un clic fabrique, l'objet est en main.
   const { x: ax, z: az } = XIGUAN.atelier.carre
-  await dire(`{ const la = { x: ${(ax[0] + ax[1]) / 2}, z: ${(az[0] + az[1]) / 2}, pieds: 0, auSol: true, yeux: 1.65 }; Object.defineProperty(canton.etat, 'joueur', { get: () => la, set() {}, configurable: true, enumerable: true }); Object.assign(canton.etat.poches, { bois: 7, ferraille: 12, poudre: 4 }) }`)
+  const mur = RECETTES.kitMur
+  await dire(`{ const la = { x: ${(ax[0] + ax[1]) / 2}, z: ${(az[0] + az[1]) / 2}, pieds: 0, auSol: true, yeux: 1.65 }; Object.defineProperty(canton.etat, 'joueur', { get: () => la, set() {}, configurable: true, enumerable: true }); Object.assign(canton.etat.poches, { bois: ${2 * mur.bois + 1}, ferraille: ${2 * mur.ferraille + 1}, poudre: 4 }) }`)
   await jusqua(`document.querySelector('.invite').textContent === 'E : fabriquer'`, 'l’invite de l’atelier', 10)
-  assert.match(await dire(`document.querySelector('.poches').innerHTML`), /Bois : 7.*Ferraille : 12.*Poudre : 4/)
+  assert.match(await dire(`document.querySelector('.poches').innerHTML`), RegExp(`Bois : ${2 * mur.bois + 1}.*Ferraille : ${2 * mur.ferraille + 1}.*Poudre : 4`))
   await photo('poches')
   // Un tas au pied de l'établi : le premier appui le ramasse sans rien ouvrir, le second ouvre l'atelier.
   await dire(`canton.etat.materiaux.push({ nom: 'essai', sorte: 'bois', x: canton.etat.joueur.x, z: canton.etat.joueur.z, pieds: 0 })`)
@@ -278,12 +280,12 @@ try {
   await jusqua(`document.querySelectorAll('.atelier .objets [data-rang]').length === 8`, 'l’atelier s’ouvre', 20)
   await surElement('[data-rang="4"]', 'left')
   await jusqua(`canton.etat.kitsMur === ${mursAvant + 1}`, 'le clic fabrique', 10)
-  assert.ok(await dire(`canton.etat.argent === ${argentAvant} && canton.etat.poches.bois === 4 && canton.etat.poches.ferraille === 7`), 'fabriquer n’a pas pris les matériaux, ou a pris de l’argent')
+  assert.ok(await dire(`canton.etat.argent === ${argentAvant} && canton.etat.poches.bois === ${mur.bois + 1} && canton.etat.poches.ferraille === ${mur.ferraille + 1}`), 'fabriquer n’a pas pris les matériaux, ou a pris de l’argent')
   await touche('Space')
   await jusqua(`canton.etat.kitsMur === ${mursAvant + 2}`, 'Espace fabrique la ligne choisie', 10)
   await attendre(300)
   const atelier = await dire(`(() => { const boite = (e) => e.getBoundingClientRect(), l = [...document.querySelectorAll('.objets li')]; return { reserves: [...document.querySelectorAll('.reserves li')].map((e) => e.textContent), avis: document.querySelector('.atelier .avis').textContent, vie: !document.querySelector('.hud').hidden, choisie: document.querySelector('.objets .ici strong').firstChild.textContent, larges: l.filter((e) => e.querySelector('strong').scrollWidth > e.querySelector('strong').clientWidth).length, dehors: boite(document.querySelector('.pied')).bottom > boite(document.querySelector('.coin.droit .miroir')).top + 8, manque: l[4].querySelectorAll('.manque').length } })()`)
-  assert.deepEqual(atelier, { reserves: ['1Bois', '2Ferraille', '4Poudre'], avis: 'Kit de mur : c’est fait, tu l’as sur toi', vie: true, choisie: 'Kit de mur', larges: 0, dehors: false, manque: 2 })
+  assert.deepEqual(atelier, { reserves: ['1Bois', '1Ferraille', '4Poudre'], avis: 'Kit de mur : c’est fait, tu l’as sur toi', vie: true, choisie: 'Kit de mur', larges: 0, dehors: false, manque: 2 })
   await photo('atelier')
   await touche('Escape')
   await jusqua(`document.querySelector('.scene').hidden`, 'l’atelier se referme', 10)
@@ -309,7 +311,7 @@ try {
   await attendre(300)
   assert.deepEqual([await dire(aide), await dire(message)], ['', consigne], 'à quatre mètres de la cloche')
   await dire(`ici.z = ${z - 1.2}`)
-  await jusqua(`${aide} === 'F : frapper'`, 'l’invite devant la cloche', 10)
+  await jusqua(`${aide} === 'F ou tir : frapper'`, 'l’invite devant la cloche', 10)
   await photo('gong')
   // Le dos tourné, F ne le toucherait pas ; en s'éloignant non plus.
   await dire('canton.vue.lacet = 0')
@@ -318,7 +320,7 @@ try {
   await attendre(300)
   assert.equal(await dire(aide), '', 'l’invite reste en s’éloignant')
   await dire(`ici.z = ${z - 1.2}`)
-  await jusqua(`${aide} === 'F : frapper'`, 'l’invite revient', 10)
+  await jusqua(`${aide} === 'F ou tir : frapper'`, 'l’invite revient', 10)
   await touche('KeyF')
   await jusqua(`document.querySelector('.annonce b')?.textContent === '1 sur 15'`, 'la cloche lance la vague, annoncée « 1 sur 15 »', 20)
   assert.deepEqual([await dire(aide), await dire(message)], ['', ''], 'la vague partie, ni invite ni phrase, toujours devant la cloche')

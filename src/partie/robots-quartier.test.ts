@@ -52,11 +52,12 @@ test('au panier, un robot ne recommande pas ce qui est déjà sur son ticket, pa
   }
   expect(voulus).toEqual(['chasse', 'bricoleur', 'mainsSures', 'assaut', 'sulfateuse', 'cuirEpais', 'armure'].toSorted((a, b) => (a === 'armure' ? 1 : b === 'armure' ? -1 : B.prix[a as 'chasse'] - B.prix[b as 'chasse'])))
   expect(etat.panier.ticket).toEqual(voulus)
-  // Blessé, la réserve d'une arme payante vide : soins et munitions s'inscrivent une fois chacun, pas deux.
+  // Blessé, la réserve d'une arme payante vide : les soins s'inscrivent une fois, les munitions jusqu'à la remplir.
   const blesse = (ticket: string[]) => ({ ...etat, vie: 1, arme: { ...etat.arme, portees: [...etat.arme.portees, { ...etat.arme.portees[0]!, nom: 'chasse', reserve: 0 }] }, panier: { ...etat.panier, ticket } }) as typeof etat
   expect(articleVoulu('coureur', blesse([]), B.prix)).toBe('soins')
   expect(articleVoulu('coureur', blesse(['soins']), B.prix)).toBe('munitions')
-  expect(articleVoulu('coureur', blesse(['soins', 'munitions']), B.prix)).toBeNull()
+  expect(articleVoulu('coureur', blesse(['soins', 'munitions']), B.prix)).toBe('munitions')
+  expect(articleVoulu('coureur', blesse(['soins', 'munitions', 'munitions', 'munitions']), B.prix)).toBeNull()
   partie.liberer()
 })
 

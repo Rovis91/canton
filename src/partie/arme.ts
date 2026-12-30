@@ -45,7 +45,7 @@ export const ARMES = {
 export const estLourde = (nom: NomArme | null) => nom !== null && 'lourde' in ARMES[nom]
 
 export type NomArme = keyof typeof ARMES
-/** Le pistolet, ou la paire qu'il devient : la même réserve de balles, achetées à part de celles des armes payantes. */
+/** Le pistolet, ou la paire qu'il devient : la même réserve de balles. */
 export const estPistolet = (nom: string) => nom === 'pistolet' || nom === 'paire'
 /** L'arme en main ; null les mains vides, tant qu'il n'a rien trouvé ni acheté. */
 export const armeEnMain = ({ portees, enMain }: Pick<EtatArme, 'portees' | 'enMain'>): NomArme | null => portees[enMain]?.nom ?? null

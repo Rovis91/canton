@@ -32,7 +32,7 @@ const ETAT: EtatDesObjets = {
   ],
   bidons: Object.entries(XIGUAN.bidons!).map(([nom, { centre: [x, , z] }], i) => ({ nom, x, z, pieds: 0, etat: (['pose', 'allume', 'pose', 'explose'] as const)[i % 4]! })),
   boites: [{ x: 61.6, z: 9, pieds: 0 }],
-  // Les quatre caisses, fermées puis ouvertes, sur le quai ; aux six places du quartier, chaque sorte à son tour.
+  // Les quatre contenus dans leurs trois sortes de caisses, fermées puis ouvertes, sur le quai ; aux six places du quartier, chaque sorte à son tour.
   caisses: [
     ...SORTES_DE_CAISSES.flatMap((contenu, i) => [false, true].map((ouverte) => ({ nom: `caisse-${contenu}-${ouverte}`, volume: { centre: [51 + 1.6 * i, 0.3, ouverte ? 8.5 : 10.5] as Trio, taille: [1.1, 0.6, 0.6] as Trio }, ouverte, contenu }))),
     ...Object.entries(XIGUAN.caisses!).map(([nom, { volume }], i) => ({ nom, volume, ouverte: false, contenu: SORTES_DE_CAISSES[i % 4]! })),

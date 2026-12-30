@@ -24,6 +24,13 @@ export function atteintVolume(joueur: { x: number; z: number; pieds: number }, l
   return distanceAuVolume(joueur, volume) <= portee && joueur.pieds < bas + taille[1] && joueur.pieds + 1.8 > bas && devant(joueur, lacet, { x: proche(joueur.x, 0), z: proche(joueur.z, 2) })
 }
 
+/**
+ * Ce qui sonne sous une balle : le disque du gong, ou la cloche, pas le portique où ils pendent. Mesures de `gong_disque` et `cloche_bronze` (outils/blender/decor).
+ */
+// shortcut: une boîte autour du disque, ses quatre coins sonnent aussi ; à arrondir si le porteur le sent.
+export const bronze = ({ centre: [x, y, z], taille, lacet }: Volume, cloche: boolean): Volume =>
+  ({ centre: [x, y - taille[1] / 2 + (cloche ? 1.75 : 1.9), z], taille: cloche ? [0.43, 0.46, 0.43] : [1.4, 1.4, 0.15], lacet })
+
 /** Les délais du geste : `delai` secondes d'un coup au suivant. */
 export function creerCorpsACorps(delai: number) {
   let attente = 0

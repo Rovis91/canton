@@ -1,8 +1,8 @@
 // La partie : toute la logique du jeu, avancée pas à pas, sans affichage (docs/DECISIONS.md, « Architecture »).
 import { FEU, GRENADE, creerGrenades, type EtatGrenade, type EvenementCocktail, type EvenementGrenade } from '../grenade/grenade.ts'
-import { ARTICLES, ATOUTS, BALLES, COCKTAILS, GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, MINES_PAR_COMMANDE, BARBELES_PAR_COMMANDE, SORTE_DU_KIT, prixDuKit, tourellesPayees, type Article, type ArticleAPrix, type Atout, type PointDAchat, tourelleEnVente, RECETTES } from './achats.ts'
+import { ARTICLES, ATOUTS, MUNITIONS, COCKTAILS, GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, MINES_PAR_COMMANDE, BARBELES_PAR_COMMANDE, SORTE_DU_KIT, prixDuKit, tourellesPayees, type Article, type ArticleAPrix, type Atout, type PointDAchat, tourelleEnVente, RECETTES } from './achats.ts'
 import { BARBELE, MINE, TAILLES, seDresse, viserLaPose, type Apercu, type DemandeDePose, type SorteDePiece } from './pose.ts'
-import { atteintVolume, creerCorpsACorps } from './corpsACorps.ts'
+import { atteintVolume, bronze, creerCorpsACorps } from './corpsACorps.ts'
 import { creerConstruction } from './construction.ts'
 import { MATERIAUX, type Materiau, MEME_NIVEAU, STAND_DE_TIR, auPlusPres, distanceAuRayon, distanceAuVolume, horsDuDecor, seRecouvrent, type Decor, type SorteDeCassable, type Volume } from './decor.ts'
 import { ACCES, creerAcces, type AccesScelle } from './scelles.ts'
@@ -33,6 +33,8 @@ export { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR } from './physique.ts'
 const PORTEE = 100
 /** Après la victoire : trois secondes où le joueur bouge encore et où rien n'arrive, puis la partie s'arrête (spec #68, S19). */
 export const PAS_DE_VICTOIRE = enPas(3)
+/** Une balle dans le gong ou la cloche ne sonne que si la précédente a plus d'une seconde : une rafale est un seul coup, elle ne lance pas deux vagues. */
+const RAFALE = enPas(1)
 /** Le joueur : sa vie au début de la partie, son armure quand elle est pleine, et la part de chaque coup qu'elle prend tant qu'il lui en reste. */
 export const JOUEUR = { vie: 100, armure: 100, partArmure: 0.5 }
 // Fixée par la spec : la distance au sol sous laquelle une boîte de munitions est ramassée ; un tas de matériaux, de même.
@@ -121,7 +123,7 @@ export type Evenement =
   | { /** Cette tourelle tire. Son `touche` suit, au même pas. */ type: 'tirTourelle'; emplacement: string }
   | { type: 'impact'; point: Triplet }
   | { /** Le joueur donne un coup au corps à corps, et ce qu'il touche. */ type: 'corpsACorps'; touche: 'ennemi' | 'gong' | 'cassable' | null }
-  | { /** Le gong sonne, en ce point, ou la cloche du quai ; entre deux vagues, la suivante commence. */ type: 'gong'; point: Triplet; cloche?: true }
+  | { /** Le gong sonne, frappé ou touché d'une balle, en ce point, ou la cloche du quai ; entre deux vagues, la suivante commence. */ type: 'gong'; point: Triplet; cloche?: true }
   | { /** Le joueur reçoit un coup de cet ennemi (son `id`) : ces points sont retirés à son armure et à sa vie. */ type: 'coup'; ennemi: number; degats: number; /** Porté à l'allonge, sur un joueur hors d'atteinte (perché, coincé là où les ennemis ne vont pas). */ allonge: boolean }
   | { /** Une vague commence. */ type: 'vague'; numero: number }
   | { /** Une vague est finie : sa prime est versée. */ type: 'prime'; montant: number }
@@ -392,6 +394,9 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   const caisses = creerCaisses(decor.caisses, options.graine ?? 1)
   const acces = creerAcces(decor.scelles)
   const ouverts = () => acces.etat.filter((a) => a.ouvert).length
+  /** Ce qui appelle la vague, et ce que les balles y visent ; le pas de la dernière balle reçue. */
+  const sonnants = [decor.gong, decor.cloche].flatMap((volume) => (volume ? [{ volume, cible: bronze(volume, volume === decor.cloche) }] : []))
+  let derniereBalle = -Infinity
   /** Les coups reçus, explosions comprises, quand le joueur a forcé une caisse pour la dernière fois. */
   let coupsVus = 0
   /** La touche était déjà enfoncée au pas d'avant : un appui ne prend qu'une chose, et tant qu'elle reste tenue il ne sert à rien d'autre. */
@@ -551,14 +556,13 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     if (!point || (etat.moment !== 'intermede' && point !== 'atelier')) return null
     const { portees } = arme.etat
     const possede = (article: Article) => portees.some((portee) => portee.nom === article) || etat.atouts.some((atout) => atout === article)
-    // Les munitions n'ont rien à remplir quand toutes les réserves sont pleines : celle du pistolet l'est toujours.
+    // À l'armurerie, les munitions n'ont rien à remplir quand toutes les réserves sont pleines : celle du pistolet y est sans fin.
     const plein = (article: Article) =>
       (article === 'munitions' && portees.every((portee) => portee.reserve >= ARMES[portee.nom].reserve)) ||
       (article === 'soins' && etat.vie >= etat.vieMax) ||
       (article === 'armure' && etat.armure >= JOUEUR.armure)
     if (point === 'panier') {
-      // Au panier tout se commande une vague à l'avance : rien n'est « plein », sauf les munitions de qui ne porte aucune arme
-      // payante (une arme commandée arrive réserve pleine). Une livraison se prend en entrant dans le carré, avant la liste : ce qui est
+      // Au panier tout se commande une vague à l'avance : rien n'est « plein », sauf les poches. Une livraison se prend en entrant dans le carré, avant la liste : ce qui est
       // en route pendant l'intermède est donc ce que le joueur vient d'y payer.
       const { ticket, enRoute } = etat.panier
       const combien = (liste: Article[], nom: Article) => liste.filter((a) => a === nom).length
@@ -574,11 +578,11 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
           const prix = prixDe(nom, inscrits)
           const unique = nom in ARMES || nom in ATOUTS
           // Un lot de grenades qui ne tiendrait pas sur lui serait payé pour rien : ce qu'il porte déjà compte.
-          const place = nom === 'kit' ? KITS_PAR_COMMANDE : nom === 'kitMur' ? MURS_PAR_COMMANDE : nom === 'kitMine' ? MINES_PAR_COMMANDE : nom === 'kitBarbele' ? BARBELES_PAR_COMMANDE : nom === 'kitTourelle' ? Infinity : nom === 'balles' ? BALLES.parCommande : nom === 'grenades' ? Math.floor((GRENADES.auPlus - etat.reserveDeGrenades) / GRENADES.lot) : nom === 'cocktails' ? Math.floor((COCKTAILS.auPlus - etat.reserveDeCocktails) / COCKTAILS.lot) : 1
+          const place = nom === 'kit' ? KITS_PAR_COMMANDE : nom === 'kitMur' ? MURS_PAR_COMMANDE : nom === 'kitMine' ? MINES_PAR_COMMANDE : nom === 'kitBarbele' ? BARBELES_PAR_COMMANDE : nom === 'kitTourelle' ? Infinity : nom === 'munitions' ? MUNITIONS.parCommande : nom === 'grenades' ? Math.floor((GRENADES.auPlus - etat.reserveDeGrenades) / GRENADES.lot) : nom === 'cocktails' ? Math.floor((COCKTAILS.auPlus - etat.reserveDeCocktails) / COCKTAILS.lot) : 1
           const complet = inscrits + combien(enRoute, nom) >= place
           const poches = !place && !inscrits && !combien(enRoute, nom)
           const etatArticle: EtatArticle =
-            nom === 'kitTourelle' && !tourelleEnVente(etat.vague) ? 'tropTot' : unique && possede(nom) ? 'possede' : poches || (nom === 'munitions' && portees.every((portee) => estPistolet(portee.nom))) ? 'plein' : complet ? (inscrits ? 'inscrit' : 'commande') : prix > reste ? 'tropCher' : 'disponible'
+            nom === 'kitTourelle' && !tourelleEnVente(etat.vague) ? 'tropTot' : unique && possede(nom) ? 'possede' : poches ? 'plein' : complet ? (inscrits ? 'inscrit' : 'commande') : prix > reste ? 'tropCher' : 'disponible'
           return { nom, prix, etat: etatArticle, inscrits, somme: sommeDe(nom) }
         }),
       }
@@ -898,9 +902,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     else if (nom === 'grenades') etat.reserveDeGrenades = Math.min(GRENADES.auPlus, etat.reserveDeGrenades + GRENADES.lot)
     else if (nom === 'cocktails') etat.reserveDeCocktails = Math.min(COCKTAILS.auPlus, etat.reserveDeCocktails + COCKTAILS.lot)
     else if (nom === 'chasse' || nom === 'assaut' || nom === 'sulfateuse') arme.porter(nom)
-    else if (nom === 'munitions') arme.remplir(1)
-    else if (nom === 'balles') arme.fournir(BALLES.lot)
-    else if (nom === 'soins') etat.vie = etat.vieMax
+    else if (nom === 'munitions') {
+      arme.remplir(MUNITIONS.part)
+      arme.fournir(MUNITIONS.balles)
+    } else if (nom === 'soins') etat.vie = etat.vieMax
     else if (nom === 'armure') etat.armure = JOUEUR.armure
     else {
       etat.atouts.push(nom)
@@ -945,6 +950,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       const enGeste = etat.pas < finDuGeste
       // Le coup au corps à corps, puis le tir, avant le déplacement du pas. Pendant le geste, l'arme à feu se tait.
       let gong = false
+      const sonner = (volume: Volume) => {
+        gong = true
+        etat.evenements.push({ type: 'gong', point: [...volume.centre], ...(volume === decor.cloche && { cloche: true as const }) })
+      }
       if (corpsACorps.avancer(frapper && !enGeste)) {
         arme.lacher()
         const coup = difficulte.corpsACorps
@@ -957,12 +966,11 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
           else etat.evenements.push({ type: 'touche', ennemi: ennemi.id, sorte: ennemi.type, zone: ennemi.zone, point, direction: sens, degats: ennemi.degats, cause: 'coup' })
           if (ennemi.mort) tuer(ennemi, 'coup', ennemi.zone, sens)
         }
-        const sonne = ennemi ? undefined : [decor.gong, decor.cloche].find((g) => g && atteintVolume(etat.joueur, lacet, g, coup.portee))
-        gong = !!sonne
-        const objet = ennemi || gong ? undefined : emplacements.find(([nom, volume], rang) => decor.cassables?.[nom] && etat.emplacements[rang]!.solidite > 0 && atteintVolume(etat.joueur, lacet, volume, coup.portee))
+        const sonne = ennemi ? undefined : sonnants.find(({ volume }) => atteintVolume(etat.joueur, lacet, volume, coup.portee))
+        const objet = ennemi || sonne ? undefined : emplacements.find(([nom, volume], rang) => decor.cassables?.[nom] && etat.emplacements[rang]!.solidite > 0 && atteintVolume(etat.joueur, lacet, volume, coup.portee))
         if (objet && construction.abimer(objet[0], coup.degats)) tomber(objet[0], 'coup')
-        etat.evenements.push({ type: 'corpsACorps', touche: ennemi ? 'ennemi' : gong ? 'gong' : objet ? 'cassable' : null })
-        if (gong) etat.evenements.push({ type: 'gong', point: [...sonne!.centre], ...(sonne === decor.cloche && { cloche: true as const }) })
+        etat.evenements.push({ type: 'corpsACorps', touche: ennemi ? 'ennemi' : sonne ? 'gong' : objet ? 'cassable' : null })
+        if (sonne) sonner(sonne.volume)
       }
       const prises = corpsACorps.occupe() || enGeste
       const tir = gachette && !prises && !apercu
@@ -975,11 +983,18 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         for (const balle of balles) {
           const mur = physique.lancerRayon(yeux, balle, PORTEE)
           const objet = obstacle(yeux, balle, mur ?? PORTEE)
-          const distance = objet?.distance ?? mur
+          const fond = objet?.distance ?? mur
+          const sonne = sonnants.map(({ volume, cible }) => ({ volume, distance: distanceAuRayon(yeux, balle, cible) ?? Infinity })).find((s) => s.distance < (fond ?? PORTEE))
+          const distance = sonne?.distance ?? fond
           // La balle s'arrête au premier obstacle : un ennemi devant le décor la reçoit, un ennemi derrière un mur non.
           const touche = ennemis.tirer(yeux, balle, distance ?? PORTEE, degats, tetes, undefined, plombs > 1 ? BOSS.chasse : BOSS.balle)
           if (touche) atteindre(touche, yeux, balle, 'balle')
           if (touche || distance === null) continue
+          if (sonne) {
+            if (etat.pas - derniereBalle > RAFALE) sonner(sonne.volume)
+            derniereBalle = etat.pas
+            continue
+          }
           etat.evenements.push({ type: 'impact', point: [yeux[0] + balle[0] * distance, yeux[1] + balle[1] * distance, yeux[2] + balle[2] * distance] })
           // Elle allume le bidon, ou retire ses dégâts au cassable.
           if (objet && decor.bidons?.[objet.nom]) allumer(objet.nom, 'balle')

@@ -200,10 +200,11 @@ test('la caisse scellée : ses scellés partent et son couvercle se rabat quand 
   expect(lire().leve).toBeCloseTo(0)
   // La caisse à grenades n'en montre qu'une (grenades_contenu, mobiles.py) : à refaire si elle en donne plus.
   expect(CONTENUS.grenades).toBe(1)
-  // À chaque contenu sa caisse, et elle seule ; il se voit une fois ouverte, tant qu'il en reste.
+  // À chaque contenu sa caisse, et elle seule, la même pour grenades et mine ; il se voit une fois ouverte, tant qu'il en reste.
   for (const contenu of Object.keys(CONTENUS) as Contenu[]) {
     const vus = () => { const l: string[] = []; scene.traverseVisible((o) => void (o.name.startsWith('caisse-') && l.push(o.name))); return l.sort() }
-    const [corps, couvercle, dedans, bandes] = ['', '-couvercle', '-contenu', '-scelles'].map((quoi) => `caisse-${contenu}${quoi}`) as [string, string, string, string]
+    const [corps, couvercle, contenue, bandes] = ['', '-couvercle', '-contenu', '-scelles'].map((quoi) => `caisse-${contenu === 'mine' ? 'grenades' : contenu}${quoi}`) as [string, string, string, string]
+    const dedans = contenu === 'mine' ? 'caisse-grenades-mine' : contenue
     module.nouvellePartie!()
     montrer(module, avec({ contenu, reste: CONTENUS[contenu] }), 1)
     expect(vus()).toEqual([corps, couvercle, bandes])

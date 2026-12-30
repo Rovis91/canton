@@ -1,8 +1,8 @@
 // La commande au panier du câble (cahier § 4 ; réponses du porteur du 2026-12-25) : on commande au pied de la grue pendant
 // l'intermède, tout arrive à l'intermède suivant et attend le joueur, la pose d'une barricade demande un kit, rien ne se répare.
 import { expect, test } from 'vitest'
-import { ARTICLES, ATOUTS, BALLES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, type Article } from './achats.ts'
-import { ARMES, PISTOLET } from './arme.ts'
+import { ARTICLES, ATOUTS, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, MUNITIONS, type Article } from './achats.ts'
+import { ARMES, PISTOLET, type Portee } from './arme.ts'
 import { DECORS } from './decors.ts'
 import { DEPLACEMENT } from './deplacement.ts'
 import { composerVague } from './difficulte.ts'
@@ -33,16 +33,14 @@ test('au départ du quartier le joueur est au panier : tous les articles, le kit
   expect(partie.etat.liste!.point).toBe('panier')
   expect(partie.etat.liste!.articles.map((a) => a.nom)).toEqual(ARTICLES.panier)
   expect(ligne(partie, 'kit').prix).toBe(B.barricade.prix)
-  // Sans arme payante portée, des munitions ne serviraient à rien ; à pleine vie les soins se commandent quand même, pour la vague.
-  expect(ligne(partie, 'munitions').etat).toBe('plein')
+  // Les munitions servent même sans arme payante ; à pleine vie les soins se commandent quand même, pour la vague.
+  expect(ligne(partie, 'munitions').etat).toBe('disponible')
   expect(ligne(partie, 'soins').etat).toBe('disponible')
   for (const article of ['chasse', 'kit', 'kit'] as const) touche(partie, article)
   const total = B.prix.chasse + 2 * B.barricade.prix
   expect(partie.etat.liste).toMatchObject({ total, reste: 5000 - total })
   expect(partie.etat.argent).toBe(5000)
   expect(ligne(partie, 'chasse')).toMatchObject({ etat: 'inscrit', inscrits: 1 })
-  // Une arme commandée arrive réserve pleine : pas de munitions à commander avec elle.
-  expect(ligne(partie, 'munitions').etat).toBe('plein')
   // Enlever : un kit à la fois, et rien sur une ligne vide.
   enleve(partie, 'kit')
   expect(partie.etat.evenements).toEqual([{ type: 'rature', article: 'kit', prix: B.barricade.prix }])
@@ -293,7 +291,7 @@ test('ajouter et payer au même pas : l’article ajouté est payé avec le rest
   partie.liberer()
 })
 
-test('aucune balle n’est offerte : ni à la fin d’une vague, ni par un ennemi mort ; le panier ne rapporte que la commande, huit articles de balles au plus', async () => {
+test('aucune balle n’est offerte : ni à la fin d’une vague, ni par un ennemi mort ; le panier ne rapporte que la commande, huit lots de munitions au plus', async () => {
   const partie = await creer({ difficulte: { ...ESSAI, vagues: [vague(0), vague(0), vague(4)], ennemis: { ...ESSAI.ennemis, goule: { ...ESSAI.ennemis.goule, vie: 1 } } }, hasard: () => 0 })
   const pistolet = () => partie.etat.arme.portees[0]!
   const { reserve } = pistolet()
@@ -304,15 +302,30 @@ test('aucune balle n’est offerte : ni à la fin d’une vague, ni par un ennem
   jouer(0.6, () => ({ ecourter: true }))
   expect(partie.etat).toMatchObject({ vague: 1, moment: 'intermede' })
   expect([pistolet().reserve, vus.filter((e) => e.type === 'livraison')]).toEqual([reserve, []])
-  for (let n = 0; n < BALLES.parCommande; n++) touche(partie, 'balles')
-  expect(ligne(partie, 'balles')).toMatchObject({ etat: 'inscrit', inscrits: BALLES.parCommande, somme: BALLES.parCommande * B.prix.balles })
+  for (let n = 0; n < MUNITIONS.parCommande; n++) touche(partie, 'munitions')
+  expect(ligne(partie, 'munitions')).toMatchObject({ etat: 'inscrit', inscrits: MUNITIONS.parCommande, somme: MUNITIONS.parCommande * B.prix.munitions })
   paie(partie)
   expect(pistolet().reserve).toBe(reserve)
   jouer(0.6, () => ({ ecourter: true }))
-  expect(vus.filter((e) => e.type === 'livraison')).toEqual([{ type: 'livraison', articles: Array(BALLES.parCommande).fill('balles') }])
-  expect(pistolet().reserve).toBe(reserve + BALLES.parCommande * BALLES.lot)
+  expect(vus.filter((e) => e.type === 'livraison')).toEqual([{ type: 'livraison', articles: Array(MUNITIONS.parCommande).fill('munitions') }])
+  expect(pistolet().reserve).toBe(reserve + MUNITIONS.parCommande * MUNITIONS.balles)
   partie.liberer()
   for (const { chanceMunitions } of Object.values(DECORS.xiguan.difficultes)) expect(chanceMunitions).toBe(0)
+})
+
+test('un lot de munitions sert tout ce qu’il porte : des balles de pistolet, et un tiers de la réserve de chaque arme payante, sans dépasser son plein', async () => {
+  const partie = await creer({ seconde: 'assaut', difficulte: { ...ESSAI, vagues: [vague(0), vague(0)] } })
+  const [pistolet, assaut] = partie.etat.arme.portees as [Portee, Portee]
+  const balles = pistolet.reserve
+  assaut.reserve = 0
+  commander(partie, 'munitions', 'munitions')
+  avancer(partie, 0.6, { ecourter: true })
+  expect(MUNITIONS.balles).toBe(12 * PISTOLET.chargeur)
+  expect([pistolet.reserve, assaut.reserve]).toEqual([balles + 2 * MUNITIONS.balles, 2 * Math.ceil(ARMES.assaut.reserve / 3)])
+  commander(partie, 'munitions', 'munitions')
+  avancer(partie, 0.6, { ecourter: true })
+  expect(assaut.reserve).toBe(ARMES.assaut.reserve)
+  partie.liberer()
 })
 
 /**
@@ -332,12 +345,12 @@ test.for(Object.entries(DECORS.xiguan.difficultes))('les balles, préréglage %s
     // Avant cette vague : ce qui manquera à la suivante.
     const reste = balles - besoin(numero)
     expect(reste, `vague ${numero}`).toBeGreaterThanOrEqual(0)
-    const lots = numero < 8 ? Math.max(0, Math.ceil((besoin(numero + 1) - reste) / BALLES.lot)) : 0
-    expect(lots, `vague ${numero}, dans une commande`).toBeLessThanOrEqual(BALLES.parCommande)
-    argent -= lots * d.prix.balles
-    paye += lots * d.prix.balles
+    const lots = numero < 8 ? Math.max(0, Math.ceil((besoin(numero + 1) - reste) / MUNITIONS.balles)) : 0
+    expect(lots, `vague ${numero}, dans une commande`).toBeLessThanOrEqual(MUNITIONS.parCommande)
+    argent -= lots * d.prix.munitions
+    paye += lots * d.prix.munitions
     expect(argent, `vague ${numero}, argent`).toBeGreaterThanOrEqual(0)
-    balles = reste + lots * BALLES.lot
+    balles = reste + lots * MUNITIONS.balles
     argent += gain(numero)
     gagne += gain(numero)
   }

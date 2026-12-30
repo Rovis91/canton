@@ -12,23 +12,23 @@ export const ARTICLES = {
    * La commande au panier : pendant l'intermède, le joueur inscrit des articles sur un ticket, puis le paie d'un coup ; le panier
    * les rapporte à l'intermède suivant. L'ordre est celui de l'écran, section par section (`SECTIONS`, dans l'interface).
    */
-  panier: ['chasse', 'assaut', 'sulfateuse', 'munitions', 'balles', 'grenades', 'cocktails', 'soins', 'armure', 'mainsSures', 'cuirEpais', 'bricoleur', 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele'],
+  panier: ['chasse', 'assaut', 'sulfateuse', 'munitions', 'grenades', 'cocktails', 'soins', 'armure', 'mainsSures', 'cuirEpais', 'bricoleur', 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele'],
   /** L'établi du restaurant (#103) : ce qui s'y fabrique, contre des matériaux et sans argent, même pendant une vague (#106), et qu'on a aussitôt en main. */
-  atelier: ['balles', 'grenades', 'cocktails', 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele'],
+  atelier: ['munitions', 'grenades', 'cocktails', 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele'],
 } as const
-/** Les matériaux que demande chaque objet de l'atelier. Valeurs de départ, à régler en jouant : les tas du quartier (materiaux.ts) ne reviennent pas, une tourelle prend à elle seule les trois quarts de la ferraille. */
+/** Les matériaux que demande chaque objet de l'atelier. Valeurs de départ, à régler en jouant : les tas du quartier (materiaux.ts) ne reviennent pas, une tourelle en prend au plus un quart (porteur, 2026-12-30). */
 export const RECETTES: Record<(typeof ARTICLES)['atelier'][number], Partial<Record<Materiau, number>>> = {
-  balles: { ferraille: 1, poudre: 2 },
-  grenades: { ferraille: 2, poudre: 3 },
-  cocktails: { bois: 2, poudre: 3 },
-  kit: { bois: 5 },
-  kitMur: { bois: 3, ferraille: 5 },
-  kitTourelle: { bois: 5, ferraille: 12, poudre: 8 },
-  kitMine: { ferraille: 1, poudre: 2 },
-  kitBarbele: { bois: 1, ferraille: 2 },
+  munitions: { ferraille: 1, poudre: 1 },
+  grenades: { ferraille: 1, poudre: 1 },
+  cocktails: { bois: 1, poudre: 1 },
+  kit: { bois: 3 },
+  kitMur: { bois: 2, ferraille: 2 },
+  kitTourelle: { bois: 3, ferraille: 3, poudre: 4 },
+  kitMine: { ferraille: 1, poudre: 1 },
+  kitBarbele: { bois: 1, ferraille: 1 },
 }
-/** Les balles de pistolet : combien par article, huit chargeurs ; et combien d'articles dans une commande, de quoi tenir la huitième vague. */
-export const BALLES = { lot: 8 * PISTOLET.chargeur, parCommande: 8 }
+/** Un lot de munitions sert tout ce qu'il porte : ces balles de pistolet, et cette part de la réserve de chaque arme payante. Et combien de lots dans une commande. */
+export const MUNITIONS = { balles: 12 * PISTOLET.chargeur, part: 1 / 3, parCommande: 8 }
 /** Kits de barricade qu'on peut commander pendant un même intermède. */
 export const KITS_PAR_COMMANDE = 8
 /** Kits de mur plein, de même. */
