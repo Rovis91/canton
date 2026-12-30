@@ -131,7 +131,6 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   const usure = `<div class="p papier"></div><div class="p ecaille"></div>`
   const composer = (fond: string, gauche: string, droite: string) => `${fond}<div class="p cote">${gauche}</div>${usure}<div class="p cote droite">${droite}</div>`
 
-  /** « sur 15 », quand la partie a une dernière vague. */
   /** « sur 15 » : celle du boss vient en plus, « 16 sur 15 » (porteur, #122). */
   const surCombien = () => {
     const { derniere, vagues } = difficultes[reglages.difficulte] ?? {}

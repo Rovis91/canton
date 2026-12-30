@@ -303,6 +303,13 @@ test('la tourelle ne se fabrique pas avant la vague où elle se commande, même 
 
 test('les tas de la partie suffisent à chaque objet', () => {
   for (const nom of ARTICLES.atelier) expect(Math.max(...Object.values(RECETTES[nom])), nom).toBeLessThanOrEqual(TAS_PAR_MATERIAU)
+  // Le porteur, 2026-12-30 : « juste en craftant quelques munitions et une tourelle, ça m'a pris toutes les ressources ».
+  const panoplie = { kitTourelle: 2, munitions: 4, kitMine: 2, kitBarbele: 2, grenades: 2 }
+  for (const sorte of MATERIAUX) {
+    const somme = Object.entries(panoplie).reduce((n, [nom, combien]) => n + combien * (RECETTES[nom as keyof typeof panoplie][sorte] ?? 0), 0)
+    expect(somme, sorte).toBeLessThanOrEqual(TAS_PAR_MATERIAU)
+    if (sorte !== 'bois') expect(RECETTES.kitTourelle[sorte], sorte).toBeLessThanOrEqual(TAS_PAR_MATERIAU / 4)
+  }
 })
 
 test('pendant une vague, l’atelier sert encore, avec ce qu’on a en poche ; le panier, non', async () => {

@@ -1,4 +1,6 @@
 import { expect, test } from 'vitest'
+import { MUNITIONS } from './achats.ts'
+import { PART_BOITE } from './arme.ts'
 import { CONTENUS, OUVERTURE, creerCaisses, garnir, remplirLesCaisses } from './caisses.ts'
 import { distanceAuVolume } from './decor.ts'
 import { DIFFICULTES } from './difficulte.ts'
@@ -54,7 +56,7 @@ test('contenu : six caisses dans trois postes, deux de munitions au moins, une m
 test('ce que valent les six caisses ne remplace pas une commande : moins que ce que rapporte une vague du milieu de partie', () => {
   for (const { prix, prime, ennemis, vagues } of Object.values(DIFFICULTES)) {
     // Au plus cher, aux prix du panier : une part d'article pour chacune.
-    const valeur = Math.max(prix.munitions / 2, (prix.grenades / 2) * CONTENUS.grenades, (prix.soins * CONTENUS.soins) / 100)
+    const valeur = Math.max((prix.munitions * 2 * PART_BOITE) / MUNITIONS.part, (prix.grenades / 2) * CONTENUS.grenades, (prix.soins * CONTENUS.soins) / 100)
     const { goules, brutes = 0 } = vagues[6]!
     expect(6 * valeur).toBeLessThan(goules * ennemis.goule.gain + brutes * ennemis.brute.gain + prime)
   }

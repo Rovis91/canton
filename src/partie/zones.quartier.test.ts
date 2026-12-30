@@ -277,8 +277,8 @@ test('sans pistolet au départ, on frappe, on achète, on pose ; il se prend dan
   jouer(20, { tir: true, viser: true, recharger: true, prendre: 0 })
   expect([arme.vise, arme.recul]).toEqual([false, 0])
   expect(jouer(2, { frapper: true })).toContainEqual(expect.objectContaining({ type: 'corpsACorps' }))
-  partie.avancer({ ...COMMANDES_NEUTRES, acheter: ARTICLES.panier.indexOf('balles'), valider: true })
-  expect(partie.etat.panier.enRoute).toEqual(['balles'])
+  partie.avancer({ ...COMMANDES_NEUTRES, acheter: ARTICLES.panier.indexOf('munitions'), valider: true })
+  expect(partie.etat.panier.enRoute).toEqual(['munitions'])
   partie.liberer()
 
   // Les balles reçues avant lui l'attendent ; puis il se prend d'un appui.

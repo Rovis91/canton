@@ -300,9 +300,9 @@ def munitions(d):
     return o
 
 
-# Les caisses scellées des anciens postes (#90, #110) : une silhouette par contenu, toutes dans 1,1 × 0,6 × 0,6 m, l'ouverture vers +z. Chacune a quatre
+# Les caisses scellées des anciens postes (#90, #110) : trois silhouettes, munitions, soins, explosifs, toutes dans 1,1 × 0,6 × 0,6 m, l'ouverture vers +z. Chacune a quatre
 # modèles dans le même repère, sauf le couvercle, autour de sa charnière (CHARNIERE_CAISSE) : le jeu le lève, ôte les scellés quand elle s'ouvre, et le
-# contenu quand on l'a pris. Orange, comme tout ce qui sert (#108) ; ni signe ni texte : la forme dit ce qu'il y a dedans.
+# contenu quand on l'a pris. Orange, comme tout ce qui sert (#108) ; ni signe ni texte : la forme dit ce qu'il y a dedans. La mine se couche dans la caisse à grenades (src/objets/mobiles.ts).
 CHARNIERE_CAISSE = (0, 0.485, -0.275)
 _CX, _CH, _CZ = 0.525, 0.485, 0.275
 _CUBES = (-0.29, 0.29)                                       # les deux caisses à grenades, jumelles
@@ -500,45 +500,6 @@ def soins_contenu(d):
     return o
 
 
-def caisse_mine(d):
-    """L'étui plat, porté par deux billots qui le tiennent loin du sol : on y passe la main dessous, on ne le traîne pas."""
-    o = Objet('caisse-mine', d, 0.25)
-    b, f = _bois_d_armee(o)
-    _cotes(b, _CX, 0.27, _CH, 2)
-    for s in (-1, 1):
-        b.avec(teinte='brun', ton=0.34).bloc(s * 0.36 - 0.07, s * 0.36 + 0.07, 0, 0.268, -0.22, 0.22, 0.012, 'frgdh', pas=1)
-        for z in (-1, 1):
-            f.boite(*sorted((s * _CX - s * 0.09, s * (_CX + 0.004))), 0.27, _CH, *sorted((z * _CZ, z * (_CZ + 0.005))), 'frgdhb')
-    _poignee(b, f, _CX + 0.004, 0.43)
-    _paille(o, _CX - 0.022, 0.31)
-    o.volume((0, 0.3, 0), (1.1, 0.6, 0.6))
-    return o
-
-
-def mine_couvercle(d):
-    """Un couvercle mince que bombe un large disque de tôle : la mine était trop haute pour l'étui."""
-    o = Objet('caisse-mine-couvercle', d, 0.25)
-    b, f = _bois_d_armee(o)
-    L = 2 * _CZ
-    for k in range(3):
-        b.avec(ton=0.54 + 0.10 * bruit('cm', k)).bloc(-_CX, _CX, 0.0, 0.035, k * L / 3 + 0.002, (k + 1) * L / 3 - 0.002, 0.005, 'frgdhb')
-    t = f.avec(mat='tole', teinte='charbon', ton=0.34).place(0, 0.035, L / 2)
-    t.tour([(0.262, 0.0), (0.258, 0.012), (0.235, 0.014), (0.215, 0.060), (0.195, 0.072), (0, 0.078)], 28)
-    t.avec(**ROUGE).tour([(0.196, 0.0722), (0.190, 0.0755), (0.130, 0.0775), (0.126, 0.0765)], 28)
-    for k in range(8):
-        t.avec(ton=0.5).place(ry=45 * k + 22).place(0.247, 0.013, 0).tour([(0.010, 0), (0.008, 0.007), (0, 0.008)], 6)
-    for s in (-1, 1):
-        f.place(s * 0.36, 0, -0.004, rz=90).tube([(0, -0.05, 0), (0, 0.05, 0)], 0.010, 6, bouts=True)
-    return o
-
-
-def mine_contenu(d):
-    """La mine même que le joueur posera, couchée dans la paille."""
-    o = Objet('caisse-mine-contenu', d, 0.1)
-    _mine(o, 0.315)
-    return o
-
-
 def scelles(contenu, x, haut, d):
     """Les scellés : deux bandes de toile pâle en travers du couvercle, à ± x, un plomb large comme la paume sur chacune."""
     o = Objet(f'caisse-{contenu}-scelles', d, 0.15)
@@ -557,7 +518,6 @@ CAISSES = {
     'caisse-munitions': caisse_munitions, 'caisse-munitions-couvercle': munitions_couvercle, 'caisse-munitions-contenu': munitions_contenu, 'caisse-munitions-scelles': lambda d: scelles('munitions', 0.13, 0.072, d),
     'caisse-grenades': caisse_grenades, 'caisse-grenades-couvercle': grenades_couvercle, 'caisse-grenades-contenu': grenades_contenu, 'caisse-grenades-scelles': lambda d: scelles('grenades', 0.29, 0.076, d),
     'caisse-soins': caisse_soins, 'caisse-soins-couvercle': soins_couvercle, 'caisse-soins-contenu': soins_contenu, 'caisse-soins-scelles': lambda d: scelles('soins', 0.22, 0.030, d),
-    'caisse-mine': caisse_mine, 'caisse-mine-couvercle': mine_couvercle, 'caisse-mine-contenu': mine_contenu, 'caisse-mine-scelles': lambda d: scelles('mine', 0.38, 0.037, d),
 }
 
 
@@ -706,7 +666,7 @@ FICHES = [{**f, 'modeles': f['modeles'] + _restes.get(f['nom'], [])} for f in _r
     fiche('Mine', ['mine'], 'où le joueur la pose', 'après', 'supposé',
           "Les soldats en avaient semé autour de leurs réserves, aux étages. Un sonneur les a sorties une à une et a repeint les plateaux en rouge : il voulait se souvenir de l'endroit où il les remettait."),
     fiche('Caisse scellée', list(CAISSES), "les logements, l'auberge, le toit de l'entrepôt", 'après', 'supposé',
-          "Les réserves des soldats, montées à l'étage devant l'eau, repeintes en orange, rangées sous les jours. Coffre long : munitions ; deux caisses à croix : grenades ; malle bombée : soins ; étui sur billots : une mine."),
+          "Les réserves des soldats, montées à l'étage devant l'eau, repeintes en orange, rangées sous les jours. Coffre long : munitions ; malle bombée : soins ; deux caisses à croix : des explosifs, grenades ou mine."),
     fiche('Boîte de munitions', ['munitions'], 'le quai, les rues', 'pendant, après', 'supposé',
           "Prise au poste de l'armée le jour où il a été abandonné. Celui qui la portait a changé ; il ne l'a pas lâchée avant de tomber."),
 ] + FICHES_RECOLTE + FICHES_MOBILES

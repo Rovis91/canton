@@ -1,7 +1,7 @@
 // Le jeu dans le navigateur : donne les commandes du clavier et de la souris à la partie, et l'affiche.
 import { Timer } from 'three'
 import { creerInterface, type Reglages } from '../interface/interface.ts'
-import { DU_MATERIAU, NOMS, PASSAGES, ZONES, fois, nombre } from '../interface/textes.ts'
+import { DU_MATERIAU, NOMS, PASSAGES, fois, nombre } from '../interface/textes.ts'
 import { ACCES } from '../partie/scelles.ts'
 import { GRENADES, type Article } from '../partie/achats.ts'
 import { DECORS, DECOR_DU_JEU } from '../partie/decors.ts'
@@ -201,7 +201,6 @@ const REFUS_DE_POSE: Record<RefusDePose, string> = {
 }
 const PIECES: Record<SorteDeKit, { nom: string; Nom: string; e: string }> = { barricade: { nom: 'la barricade', Nom: 'Barricade', e: 'e' }, mur: { nom: 'le mur', Nom: 'Mur', e: '' }, tourelle: { nom: 'la tourelle', Nom: 'Tourelle', e: 'e' }, mine: { nom: 'la mine', Nom: 'Mine', e: 'e' }, barbele: { nom: 'les barbelés', Nom: 'Barbelés', e: 's' } }
 const portes = () => ({ barricade: partie.etat.kits, mur: partie.etat.kitsMur, tourelle: partie.etat.kitsTourelle, mine: partie.etat.kitsMine, barbele: partie.etat.kitsBarbele })
-const emplacementALEcran = (nom: string) => decor.aLEcran?.emplacements[nom] ?? nom
 /** Les articles d'une commande, comptés : « Fusil de chasse, Kit de barricade × 2 ». */
 const enListe = (articles: Article[]) => [...new Set(articles)].map((nom) => `${NOMS[nom]}${articles.filter((a) => a === nom).length > 1 ? ` × ${articles.filter((a) => a === nom).length}` : ''}`).join(', ')
 // Le menu : accueil avant le premier pas, écran de fin quand la partie est finie, pause entre les deux.
@@ -475,7 +474,7 @@ function afficherEtat(etat = partie.etat) {
   const phrase = apercu
     ? apercu.refus ? REFUS_DE_POSE[apercu.refus] : `Clic : poser ${PIECES[apercu.sorte].nom} — molette : tourner — B : ${apres ? PIECES[apres].nom : apercu.deplace ? 'la laisser où elle est' : 'ranger'}`
     : demontage?.sorte === 'tourelle' ? 'X : changer la tourelle de place' : demontage ? (demontage.geste > 0 ? 'Démontage…' : `X tenue : démonter ${PIECES[demontage.sorte].nom}, sans récupérer le kit`)
-    : etat.moment === 'intermede' && [decor.gong, decor.cloche].some((g) => g && atteintVolume(etat.joueur, vue.lacet, g, DIFFICULTES[reglages.difficulte].corpsACorps.portee)) ? 'F : frapper'
+    : etat.moment === 'intermede' && [decor.gong, decor.cloche].some((g) => g && atteintVolume(etat.joueur, vue.lacet, g, DIFFICULTES[reglages.difficulte].corpsACorps.portee)) ? 'F ou tir : frapper'
     : etat.pistoletDevant ? 'E : prendre le pistolet'
     : tas ? `E : ramasser ${DU_MATERIAU[tas.sorte]}${tas.lot ? ` (${tas.lot})` : ''}`
     : caisseDevant(etat) || accesDevant(etat) || passageDevant(etat)
@@ -591,7 +590,6 @@ function image(instant: number) {
         if (evenement.type === 'prime') message = { texte: `Vague finie — prime : +${evenement.montant}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'commande') message = { texte: 'Commande partie : elle redescendra après la vague', fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'livraison') message = { texte: `Livraison prise : ${enListe(evenement.articles)}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'zone') message = { texte: `${evenement.etape === 'coups' ? 'Ça cogne' : 'Ouvert'} : ${evenement.zones.map((zone) => ZONES[zone]).join(', ')}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'passage' && evenement.etape === 'fait' && evenement.sorte === 'passage') message = { texte: `Refait : ${PASSAGES[evenement.nom]}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'pistolet') message = { texte: evenement.nom === 'paire' ? 'Un pistolet dans chaque main' : 'Pistolet pris', fin: partie.etat.pas + PAS_DE_MESSAGE }
         const piece = PIECES[('emplacement' in evenement && partie.etat.emplacements.find((e) => e.nom === evenement.emplacement)?.sorte) || 'barricade']
@@ -602,11 +600,6 @@ function image(instant: number) {
         if (evenement.type === 'butin') message = { texte: `Pris dans la caisse : ${{ munitions: 'des munitions', grenades: 'une grenade', soins: `des soins, +${Math.ceil(evenement.combien)}`, mine: 'une mine' }[evenement.contenu]}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'acces' && evenement.etape === 'ouvert') message = { texte: `Accès ouvert : tes points comptent × ${fois(partie.etat.multiplicateur)} — ${ACCES.materiaux} bois, ${ACCES.materiaux} ferraille, ${ACCES.materiaux} poudre`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'demontage') message = { texte: `${PIECES[evenement.sorte].Nom} démonté${PIECES[evenement.sorte].e}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
-        // La chute suit la dernière frappe dans le même pas : son message remplace « attaquée ».
-        // Un cassable se nomme (« cloison des ateliers ») ; une barricade est là où le joueur l'a voulue.
-        const cassable = (evenement.type === 'frappe' || evenement.type === 'chute') && decor.cassables?.[evenement.emplacement]
-        if (evenement.type === 'frappe') message = { texte: cassable ? `Attaqué : ${emplacementALEcran(evenement.emplacement)}` : `${piece.Nom} attaqué${piece.e}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'chute') message = { texte: cassable ? `Cassé : ${emplacementALEcran(evenement.emplacement)}` : `${piece.Nom} détruit${piece.e}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'brulure') message = { texte: `Le feu te brûle : −${evenement.degats}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'explosion') {
           affichage.souffler(evenement.point, evenement.rayon)

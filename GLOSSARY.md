@@ -46,10 +46,10 @@ _Éviter_ : landmark, point d'intérêt
 
 **Halle** : le marché couvert à mezzanine, au centre du quartier. La « halle aux poissons » du quai est un autre bâtiment, toujours nommé en entier.
 
-**Zone** : une partie nommée d'un décor : dans l'arène, une des cinq reliées par ses liaisons ; dans le quartier, une des neuf qui s'ouvrent une à une (`src/partie/xiguan.ts`, `ZONES`). Le plan a aussi les siennes, plus petites, qui portent l'acoustique.
+**Zone** : une partie nommée d'un décor : dans l'arène, une des cinq reliées par ses liaisons ; dans le quartier, une de celles qui s'ouvrent une à une (`src/partie/xiguan.ts`, `ZONES`). Le plan a aussi les siennes, plus petites, qui portent l'acoustique.
 _Éviter_ : pour la surface d'un point d'achat (dire « carré »), pour un morceau du maillage (dire « surface marquée »)
 
-**Fermeture** : ce qui sépare deux zones : porte, volets, rue barrée, ligne de soldats, trou bouché, baie, claies. Close, fendue quand sa zone va s'ouvrir, puis ouverte. Elle ne se casse pas.
+**Fermeture** : ce qui sépare deux zones : porte, volets, rue barrée, ligne de soldats, trou bouché, baie, claies. Close, fendue quand sa zone va s'ouvrir, puis ouverte. Le joueur ne la casse pas. Trois modes : **percée**, que les ennemis enfoncent à la vague de sa zone ; **barrée**, que le joueur ouvre de l'intérieur ; ou qui ne s'ouvre jamais.
 _Éviter_ : barricade (celle du joueur), cassable
 
 **Éboulement** : un pan effondré qui barre une rue pour toute la partie.
@@ -210,7 +210,7 @@ _Éviter_ : sprinter, coureuse
 
 **Pêcheur au filet** : la goule qui reste à distance et lance un filet qui ralentit.
 
-**Boss** : l'ennemi unique de la dernière vague, le soldat aux braises.
+**Boss** : le seul ennemi de la seizième et dernière vague, le soldat aux braises. Un **séisme** l'annonce et rase les constructions du joueur.
 
 **Grappin** : le crochet que le boss lance au joueur pour le ramener peu à peu à lui ; assez de dégâts au boss font lâcher prise.
 _Éviter_ : crochet, filet (celui du pêcheur)
@@ -243,7 +243,7 @@ _Éviter_ : entrée, passage (un saut, un mur, un trou)
 
 **Détour ou destruction** : la règle d'un ennemi devant une construction debout : il compare le temps du détour au temps de la casser, et prend le plus court. La brute fait exception : elle va tout droit. Un mur ne cède vraiment qu'à elle et au boss.
 
-**Percée** : le plus court trajet d'un ennemi vers le joueur à travers les constructions debout, qu'il doit casser.
+**Percée** : le plus court trajet d'un ennemi vers le joueur à travers les constructions debout, qu'il doit casser. Aussi le mode d'une fermeture.
 
 **Replacement** : le retour à une place, comme une apparition, d'un ennemi bloqué, resté presque immobile sans attaquer ni attendre son tour.
 

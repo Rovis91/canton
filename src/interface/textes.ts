@@ -1,5 +1,5 @@
 // Ce que l'interface écrit. Le chinois, en caractères traditionnels, n'a été relu par personne qui le lise : choix du porteur (docs/DECISIONS.md).
-import { BALLES, RECETTES, type Article } from '../partie/achats.ts'
+import { MUNITIONS, RECETTES, type Article } from '../partie/achats.ts'
 import type { NomArme } from '../partie/arme.ts'
 import { MATERIAUX, type Materiau } from '../partie/decor.ts'
 
@@ -9,8 +9,7 @@ export const NOMS: Record<NomArme | Article, string> = {
   chasse: 'Fusil de chasse',
   assaut: 'Fusil d’assaut',
   sulfateuse: 'Sulfateuse',
-  munitions: 'Munitions de fusil',
-  balles: 'Balles de pistolet',
+  munitions: 'Munitions',
   soins: 'Soins',
   armure: 'Armure',
   mainsSures: 'Mains sûres',
@@ -28,8 +27,7 @@ export const EFFETS: Record<Article, string> = {
   chasse: 'arrive chargé',
   assaut: 'arrive chargé',
   sulfateuse: 'trop lourde pour courir',
-  munitions: 'remplit tes fusils',
-  balles: `${BALLES.lot} balles`,
+  munitions: `${MUNITIONS.balles} balles, un tiers par fusil`,
   soins: 'rend toute la vie',
   armure: 'armure complète',
   mainsSures: 'recharger plus vite',
@@ -44,7 +42,7 @@ export const EFFETS: Record<Article, string> = {
   cocktails: 'par deux',
 }
 // shortcut: la sulfateuse se dit « jīqiāng », absent de la police : ici « l'arme lourde ». La mine se dit « dìléi » et les barbelés « tiěsīwǎng », absents de la police : à remettre quand elle est reprise (docs/ASSETS.md).
-export const PRODUITS: Record<Article, string> = { chasse: '獵槍', assaut: '突擊步槍', sulfateuse: '重槍', munitions: '彈藥', balles: '手槍彈', soins: '傷藥', armure: '護甲', mainsSures: '穩手', cuirEpais: '厚皮', bricoleur: '巧匠', kit: '路障木料', kitMur: '牆料', kitTourelle: '砲塔', kitMine: '置彈', kitBarbele: '設障', grenades: '手榴彈', cocktails: '手投彈' }
+export const PRODUITS: Record<Article, string> = { chasse: '獵槍', assaut: '突擊步槍', sulfateuse: '重槍', munitions: '彈藥', soins: '傷藥', armure: '護甲', mainsSures: '穩手', cuirEpais: '厚皮', bricoleur: '巧匠', kit: '路障木料', kitMur: '牆料', kitTourelle: '砲塔', kitMine: '置彈', kitBarbele: '設障', grenades: '手榴彈', cocktails: '手投彈' }
 
 export const NOMS_DES_MATERIAUX: Record<Materiau, string> = { bois: 'Bois', ferraille: 'Ferraille', poudre: 'Poudre' }
 /** « du bois » : ce qu'un tas donne. */
@@ -52,8 +50,7 @@ export const DU_MATERIAU: Record<Materiau, string> = { bois: 'du bois', ferraill
 /** « 1 bois, 2 ferraille » : ce que demande cet article à l'atelier. */
 export const recette = (nom: keyof typeof RECETTES) => MATERIAUX.flatMap((sorte) => (RECETTES[nom][sorte] ? [`${RECETTES[nom][sorte]} ${sorte}`] : [])).join(', ')
 
-/** Les zones du quartier et ses passages, comme le jeu les nomme au joueur. */
-export const ZONES: Record<string, string> = { halle: 'la halle aux poissons', entrepot: 'l’entrepôt', ateliers: 'les ateliers', marche: 'le marché couvert', logements: 'les logements', cour: 'la cour au banian', place: 'la place et le restaurant', auberge: 'l’auberge' }
+/** Les passages à refaire, comme le jeu les nomme au joueur. */
 export const PASSAGES: Record<string, string> = { passerelle: 'la passerelle', planche: 'la planche', pontDeLAuberge: 'le pont de l’auberge' }
 
 /** Les sections de la commande : chacune commence à cet article, dans l'ordre de `ARTICLES.panier`. */
@@ -71,7 +68,7 @@ export const TOUCHES = [
   ['1 à 4, molette', 'changer d’arme', '換槍'],
   ['F', 'frapper', '揮槌'],
   ['G, H', 'grenade, cocktail', '投彈'],
-  ['F, à la cloche ou au gong', 'appeler la vague', '敲鑼'],
+  ['F ou tir', 'sonner cloche ou gong', '敲鑼'],
   ['E, devant un tas', 'ramasser', ''],
   ['E, à la grue', 'commander', '訂貨'],
   ['E, à l’atelier', 'fabriquer', '巧匠'],

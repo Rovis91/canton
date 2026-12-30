@@ -1,8 +1,8 @@
 import { afterEach, expect, test } from 'vitest'
-import { COUP } from './corpsACorps.ts'
-import type { Decor } from './decor.ts'
+import { COUP, bronze } from './corpsACorps.ts'
+import type { Decor, Volume } from './decor.ts'
 import { DIFFICULTES } from './difficulte.ts'
-import { COMMANDES_NEUTRES, creerPartie, type Commandes, type Partie } from './partie.ts'
+import { COMMANDES_NEUTRES, HAUTEUR_YEUX, creerPartie, type Commandes, type Partie } from './partie.ts'
 import { enPas } from './pas.ts'
 import { creerRobotJoueur } from './robots.ts'
 import { XIGUAN } from './xiguan.ts'
@@ -94,6 +94,35 @@ test('dans le quartier, rien ne vient tant qu’on ne sonne pas : dix minutes sa
   const { compteARebours, vie, argent, panier } = structuredClone(partie.etat)
   pas({}, enPas(600))
   expect(partie.etat).toMatchObject({ moment: 'intermede', vague: 0, compteARebours, vie, argent, panier, ennemis: [] })
+})
+
+/** Le regard de ces pieds vers ce point. */
+const vers = ({ x, z, pieds }: { x: number; z: number; pieds: number }, [cx, cy, cz]: readonly number[]) => ({ lacet: Math.atan2(x - cx!, z - cz!), tangage: Math.atan2(cy! - pieds - HAUTEUR_YEUX, Math.hypot(cx! - x, cz! - z)) })
+test.for([['gong', -12], ['cloche', -6]] as const)('une balle dans le bronze, de loin, sonne et appelle la vague : %s ; une rafale ne sonne qu’une fois, à côté ou derrière un mur rien', async ([nom, dz]) => {
+  const volume: Volume = XIGUAN[nom]!
+  const cible = bronze(volume, nom === 'cloche').centre
+  const ici = { x: volume.centre[0], z: volume.centre[2] + dz, pieds: 0 }
+  // La première vague est vide : elle finit aussitôt, la rafale dure encore, et la seconde ne doit pas partir.
+  const vide = { goules: 0, brutes: 0, cadence: 1 }
+  const creer = (decor: Decor = XIGUAN) => creerPartie({ decor, ouvert: true, depart: ici, seconde: 'assaut', difficulte: { ...DIFFICULTES.B, vagues: [vide, vide, vide] }, hasard: () => 0.5 })
+  const sons = (evenements: { type: string }[]) => evenements.filter((e) => e.type === 'gong' || e.type === 'vague').map((e) => e.type)
+  partie = await creer()
+  pas({}, 10)
+  const vise = vers(ici, cible)
+  // À travers le portique, sous le bronze : rien.
+  expect(sons(pas({ ...vise, tangage: vise.tangage - 0.13, tir: true }, 5))).toEqual([])
+  pas({}, 60)
+  const rafale = pas({ ...vise, tir: true }, 100)
+  expect(rafale.filter((e) => e.type === 'tir').length).toBeGreaterThan(5)
+  expect(sons(rafale)).toEqual(['gong', 'vague'])
+  expect(rafale.find((e) => e.type === 'gong')).toEqual({ type: 'gong', point: volume.centre, ...(nom === 'cloche' && { cloche: true }) })
+  // Un autre tir, plus tard, en est un autre.
+  pas({}, 200)
+  expect(sons(pas({ ...vise, tir: true }, 5))).toEqual(['gong', 'vague'])
+  partie.liberer()
+  partie = await creer({ ...XIGUAN, paves: [...XIGUAN.paves, { type: 'mur', centre: [ici.x, 2, ici.z - Math.sign(dz) * 2], taille: [3, 4, 0.2] }] })
+  pas({}, 10)
+  expect(sons(pas({ ...vise, tir: true }, 60))).toEqual([])
 })
 
 test('après une vague non plus : dix minutes de calme, puis le coup de gong ; sonner ne rapporte rien', { tags: ['long'] }, async () => {

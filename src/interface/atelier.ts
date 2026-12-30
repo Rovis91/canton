@@ -9,7 +9,7 @@ import { EFFETS, NOMS, NOMS_DES_MATERIAUX, PRODUITS, recette } from './textes.ts
 
 export const SIGNES: Record<Materiau, string> = { bois: BOIS, ferraille: FERRAILLE, poudre: POUDRE }
 type Objet = keyof typeof RECETTES
-const DESSINS: Record<Objet, string> = { balles: cartouche(54, true), grenades: GRENADE, cocktails: COCKTAIL, kit: PLANCHES, kitMur: MUR, kitTourelle: TOURELLE, kitMine: MINE, kitBarbele: BARBELES }
+const DESSINS: Record<Objet, string> = { munitions: cartouche(54, true), grenades: GRENADE, cocktails: COCKTAIL, kit: PLANCHES, kitMur: MUR, kitTourelle: TOURELLE, kitMine: MINE, kitBarbele: BARBELES }
 
 /** Ce qui ne change pas tant qu'il est ouvert. */
 export const CADRE_DE_L_ATELIER = `<div class="p cote droite">

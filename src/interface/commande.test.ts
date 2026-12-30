@@ -23,6 +23,10 @@ test('les gestes de la commande, joués dans une vraie partie : cocher, décoche
   expect(inscrits()).toEqual([['soins', 1], ['kit', 2]])
   for (let n = 0; n < 2; n++) faire('moins', rang('kit'))
   expect(inscrits()).toEqual([['soins', 1]])
+  faire('cocher', rang('munitions'))
+  faire('cocher', rang('munitions'))
+  expect(inscrits()).toEqual([['munitions', 2], ['soins', 1]])
+  for (let n = 0; n < 2; n++) faire('moins', rang('munitions'))
   faire('payer', 0)
   expect(partie.etat.panier.enRoute).toEqual(['soins'])
   partie.liberer()
@@ -61,7 +65,7 @@ test('la commande se lit en quatre sections, chaque article dans la sienne', () 
     if (SECTIONS[nom]) sections.push([SECTIONS[nom].nom])
     sections.at(-1)!.push(nom)
   }
-  expect(sections).toEqual([['Armes', 'chasse', 'assaut', 'sulfateuse', 'munitions', 'balles', 'grenades', 'cocktails'], ['Soins', 'soins', 'armure'], ['Atouts', 'mainsSures', 'cuirEpais', 'bricoleur'], ['À construire', 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele']])
+  expect(sections).toEqual([['Armes', 'chasse', 'assaut', 'sulfateuse', 'munitions', 'grenades', 'cocktails'], ['Soins', 'soins', 'armure'], ['Atouts', 'mainsSures', 'cuirEpais', 'bricoleur'], ['À construire', 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele']])
 })
 
 test('chaque article du panier a son nom, son effet et son nom chinois', () => {
