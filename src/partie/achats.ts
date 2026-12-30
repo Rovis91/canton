@@ -15,7 +15,7 @@ export const ARTICLES = {
   /** L'établi du restaurant (#103) : ce qui s'y fabrique, contre des matériaux et sans argent, même pendant une vague (#106), et qu'on a aussitôt en main. */
   atelier: ['grenades', 'cocktails', 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele'],
 } as const
-/** Les matériaux que demande chaque objet de l'atelier. Valeurs de départ, à régler en jouant : le tour entier du quartier (materiaux.ts) donne environ cinq objets, une tourelle en demande un et demi. */
+/** Les matériaux que demande chaque objet de l'atelier. Valeurs de départ, à régler en jouant : les tas du quartier (materiaux.ts) ne reviennent pas, une tourelle prend à elle seule les trois quarts de la ferraille. */
 export const RECETTES: Record<(typeof ARTICLES)['atelier'][number], Partial<Record<Materiau, number>>> = {
   grenades: { ferraille: 2, poudre: 3 },
   cocktails: { bois: 2, poudre: 3 },

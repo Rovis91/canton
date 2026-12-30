@@ -475,39 +475,42 @@ const CAISSES = Object.fromEntries(
 )
 
 /**
- * Les bidons explosifs : 0,6 m sur 0,6 m au sol, 0,9 m de haut, le centre [x, z] à 0,4 m de la face d'un mur. Là, dans la marge
- * que les ennemis gardent aux murs, un bidon n'est pas un obstacle pour eux.
+ * Les bidons explosifs : 0,6 m sur 0,6 m au sol, 0,9 m de haut, le centre [x, z]. En terrain ouvert, là où passent le plus d'ennemis et où
+ * le joueur les voit de loin (#110) : leur plan de marche en fait le tour, et il reste de quoi passer pour une brute de chaque côté.
  */
 const BIDONS: Record<string, [number, number]> = {
-  bidonDuQuai: [5.4, 5.5],
-  bidonDeLaPlace: [60, 112.6],
-  bidonDeLaCour: [9.4, 66],
-  bidonDeLaRue: [79.6, 66],
+  bidonDuQuai: [35.5, 11.5],
+  /** Devant la porte nord du marché. */
+  bidonDuMarche: [59.6, 38.9],
+  /** Entre la porte sud du marché et le gong. */
+  bidonDeLaPlace: [61.5, 83.5],
+  /** Où la rue croise celle du pont de l'auberge. */
+  bidonDeLaRue: [82.2, 66.8],
 }
 
 /**
  * Les places des matériaux (#103, #108), trois au moins par secteur, sur tout le quartier et ses deux niveaux, le restaurant excepté : c'est là qu'on
- * les apporte. Leur milieu [x, z, niveau du sol], et la hauteur du meuble : les tables de tri, les étals carrelés et la table de pierre que le décor y pose (quartier.py).
+ * les apporte. Leur milieu [x, z, niveau du sol], et la hauteur du meuble que le décor y pose (quartier.py) : tables de tri, étals carrelés, table de pierre.
  * Au sol, le bois surtout, un peu de ferraille ; la poudre, au sec, toujours sur un meuble.
  */
-const [TABLE, CARREAUX, PIERRE] = [0.78, 0.91, 0.78]
+const [TABLE, CARREAUX, PIERRE] = [0.78, 0.92, 0.78]
 const MATERIAUX: Record<string, [number, number, number, number?][]> = {
-  quaiOuest: [[22.5, 18, 0], [40.5, 3.5, 0], [45.2, 18.36, 0, TABLE]],
-  quaiEst: [[97.5, 12.5, 0], [110.5, 4, 0], [103.9, 22.36, 0, TABLE]],
-  entrepot: [[53.5, 20.5, 0], [74, 30, 0], [59.7, 31.36, 0, TABLE]],
-  toitTerrasse: [[48.5, 30, ETAGE], [66, 20.5, ETAGE], [57.5, 19.75, ETAGE, TABLE]],
-  ateliers: [[8.5, 39.5, 0], [28.5, 24, 0], [22.5, 22.64, 0, TABLE]],
-  logements: [[18.5, 43.5, 0], [28.5, 54, 0], [30.36, 46.2, 0, TABLE]],
-  logementsHauts: [[8, 48.5, ETAGE], [28, 49, ETAGE], [15.6, 41.64, ETAGE, TABLE]],
-  cour: [[12.5, 84, 0], [29.5, 70.5, 0], [19.9, 78.2, 0, PIERRE]],
-  placeOuest: [[37.5, 108, 0], [44, 90, 0], [34.64, 105.6, 0, TABLE]],
-  placeEst: [[74, 101.5, 0], [92.5, 98, 0], [84.5, 112.36, 0, TABLE]],
-  marche: [[44, 70.5, 0], [75.5, 46, 0], [41.65, 50.4, 0, TABLE], [78.35, 65.6, 0, TABLE]],
-  mezzanine: [[43.4, 61.5, ETAGE], [74.5, 70.5, ETAGE], [78.35, 51, ETAGE, TABLE], [41.65, 52.4, ETAGE, TABLE]],
-  halleAuxPoissons: [[98.5, 37.5, 0], [110.5, 36.5, 0], [93.5, 26.32, 0, CARREAUX], [108.3, 31.88, 0, CARREAUX], [106.7, 26.72, 0, CARREAUX]],
-  auberge: [[106.5, 54, 0], [98, 62.5, 0], [109.35, 57.2, 0, TABLE]],
-  aubergeHaute: [[95.2, 48.6, ETAGE], [103.5, 63, ETAGE], [94.5, 45.65, ETAGE, TABLE]],
-  rueDeLAuberge: [[87, 46.5, 0], [107, 79, 0], [88.36, 49.4, 0, TABLE]],
+  quaiOuest: [[22.5, 18, 0], [40.5, 3.5, 0], [45.2, 18.36, 0, TABLE], [15.5, 11.5, 0]],
+  quaiEst: [[97.5, 12.5, 0], [110.5, 4, 0], [103.9, 22.36, 0, TABLE], [88, 6.5, 0]],
+  entrepot: [[53.5, 20.5, 0], [74, 30, 0], [59.7, 31.36, 0, TABLE], [49.5, 25, 0]],
+  toitTerrasse: [[48.5, 30, ETAGE], [66, 20.5, ETAGE], [57.5, 19.75, ETAGE, TABLE], [54.5, 31, ETAGE]],
+  ateliers: [[8.5, 39.5, 0], [28.5, 24, 0], [22.5, 22.64, 0, TABLE], [14.5, 36.5, 0]],
+  logements: [[18.5, 43.5, 0], [28.5, 54, 0], [30.36, 46.2, 0, TABLE], [14.5, 58, 0]],
+  logementsHauts: [[8, 48.5, ETAGE], [28, 49, ETAGE], [15.6, 41.64, ETAGE, TABLE], [24, 42, ETAGE]],
+  cour: [[12.5, 84, 0], [29.5, 70.5, 0], [19.9, 78.2, 0, PIERRE], [9.5, 74, 0]],
+  placeOuest: [[37.5, 108, 0], [44, 90, 0], [34.64, 105.6, 0, TABLE], [53, 112.5, 0]],
+  placeEst: [[74, 101.5, 0], [92.5, 98, 0], [84.5, 112.36, 0, TABLE], [90.5, 109, 0]],
+  marche: [[44, 70.5, 0], [75.5, 46, 0], [41.65, 50.4, 0, TABLE], [78.35, 65.6, 0, TABLE], [72.2, 49.5, 0, CARREAUX], [47.8, 75.5, 0, CARREAUX], [44.5, 62, 0]],
+  mezzanine: [[43.4, 61.5, ETAGE], [74.5, 70.5, ETAGE], [78.35, 51, ETAGE, TABLE], [41.65, 52.4, ETAGE, TABLE], [60, 79, ETAGE]],
+  halleAuxPoissons: [[98.5, 37.5, 0], [110.5, 36.5, 0], [93.5, 26.32, 0, CARREAUX], [108.3, 31.88, 0, CARREAUX], [106.7, 26.72, 0, CARREAUX], [105.8, 31.6, 0, CARREAUX], [109.2, 27, 0, CARREAUX], [95.5, 32, 0]],
+  auberge: [[106.5, 54, 0], [98, 62.5, 0], [109.35, 57.2, 0, TABLE], [109, 63.5, 0]],
+  aubergeHaute: [[95.2, 48.6, ETAGE], [103.5, 63, ETAGE], [94.5, 45.65, ETAGE, TABLE], [90, 62, ETAGE]],
+  rueDeLAuberge: [[87, 46.5, 0], [107, 79, 0], [88.36, 49.4, 0, TABLE], [109.5, 71.5, 0]],
 }
 /** Les quatre accès scellés (#103), un par coin du quartier : [x, z] au bord du sol pour une porte, au milieu pour une bouche. */
 const bouche = (x: number, z: number): Scelle => ({ sorte: 'egout', volume: { centre: [x, 0.03, z], taille: [1.6, 0.06, 1.6] } })

@@ -3,7 +3,7 @@ import { Timer } from 'three'
 import { creerInterface, type Reglages } from '../interface/interface.ts'
 import { DU_MATERIAU, NOMS, fois, nombre } from '../interface/textes.ts'
 import { ACCES } from '../partie/scelles.ts'
-import type { Article } from '../partie/achats.ts'
+import { GRENADES, type Article } from '../partie/achats.ts'
 import { DECORS, DECOR_DU_JEU } from '../partie/decors.ts'
 import { atteintVolume } from '../partie/corpsACorps.ts'
 import type { NomDifficulte } from '../partie/difficulte.ts'
@@ -192,7 +192,6 @@ const PAS_DE_MESSAGE = 3 * 60
 /** Ce qui empêche de poser la pièce en main. */
 const REFUS_DE_POSE: Record<RefusDePose, string> = {
   sansKit: 'Il te faut un kit : commande-le au panier, ou fabrique-le à l’atelier',
-  maximum: 'Trop de pièces debout',
   vide: 'Il faut un sol plat : ni meuble, ni escalier, ni bord',
   encombre: 'La place est prise',
   panier: 'Laisse la place du panier',
@@ -434,11 +433,14 @@ document.addEventListener('visibilitychange', () => {
 })
 
 const marques = creerMarques(element('marques'))
-/** Devant une caisse scellée : la touche, puis ce qui y reste faute de place. */
-function caisseDevant({ caisses, caisseDevant }: typeof partie.etat) {
+const DANS_LA_CAISSE = { munitions: 'les munitions', grenades: 'la grenade', soins: 'les soins', mine: 'la mine' }
+/** Devant une caisse scellée : la touche pour l'ouvrir, puis pour prendre, ou ce qui y reste faute de place. */
+function caisseDevant({ caisses, caisseDevant, vie, vieMax, reserveDeGrenades }: typeof partie.etat) {
   const caisse = caisses.find((c) => c.nom === caisseDevant)
   if (!caisse || (caisse.ouverte && !caisse.reste)) return ''
-  if (caisse.ouverte) return caisse.contenu === 'soins' ? 'Des soins y restent : ta vie est pleine' : 'Une grenade y reste : tu n’as plus de place'
+  if (caisse.ouverte && caisse.contenu === 'soins' && vie >= vieMax) return 'Des soins y restent : ta vie est pleine'
+  if (caisse.ouverte && caisse.contenu === 'grenades' && reserveDeGrenades >= GRENADES.auPlus) return 'Une grenade y reste : tu n’as plus de place'
+  if (caisse.ouverte) return `E : prendre ${DANS_LA_CAISSE[caisse.contenu]}`
   return caisse.force ? 'Ouverture…' : 'E tenue : ouvrir la caisse'
 }
 /** Devant un accès scellé : ce que l'ouvrir change, avant qu'il soit trop tard. */
@@ -583,7 +585,7 @@ function image(instant: number) {
           message = { texte: `${piece.Nom} posé${piece.e}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'mine') message = { texte: 'Mine posée', fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'barbele' && evenement.etape === 'pose') message = { texte: 'Barbelés posés', fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'butin') message = { texte: `Dans la caisse : ${{ munitions: 'des munitions', grenades: 'une grenade', soins: `des soins, +${Math.ceil(evenement.combien)}`, mine: 'une mine' }[evenement.contenu]}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'butin') message = { texte: `Pris dans la caisse : ${{ munitions: 'des munitions', grenades: 'une grenade', soins: `des soins, +${Math.ceil(evenement.combien)}`, mine: 'une mine' }[evenement.contenu]}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'acces' && evenement.etape === 'ouvert') message = { texte: `Accès ouvert : tes points comptent × ${fois(partie.etat.multiplicateur)} — ${ACCES.materiaux} bois, ${ACCES.materiaux} ferraille, ${ACCES.materiaux} poudre`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'demontage') message = { texte: `${PIECES[evenement.sorte].Nom} démonté${PIECES[evenement.sorte].e}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         // La chute suit la dernière frappe dans le même pas : son message remplace « attaquée ».

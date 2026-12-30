@@ -1,4 +1,4 @@
-// Les accès scellés (#103) : des bouches d'égout et des portes que le joueur ouvre entre deux vagues, sans retour. Chacun fait sortir des ennemis de plus, multiplie le score, et donne des matériaux.
+// Les accès scellés (#103) : des bouches d'égout et des portes que le joueur ouvre entre deux vagues, sans retour. Chacun ajoute des ennemis à chaque vague, qui arrivent comme les autres, multiplie le score, et donne des matériaux.
 import { creerForcage } from './caisses.ts'
 import type { Decor, Scelle } from './decor.ts'
 

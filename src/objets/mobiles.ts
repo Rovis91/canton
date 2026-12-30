@@ -37,8 +37,8 @@ const [DEPART_DE_L_HEURE, TOUR_DE_L_HEURE] = [7.25 * 3600, 2 * 3600] // l'horlog
 const RECUL = 0.3 // les aiguilles sont dessinées 30 cm derrière leur origine, pour prendre la lumière de la salle et pas celle de la rue (objets_atome.py)
 const DUREE_VOYAGE = 9 // secondes, du pied de la grue à la brume
 
-/** Une caisse scellée d'un ancien poste (#90), toujours 1,1 × 0,6 × 0,6 m : seul `lacet` la tourne, à 0 elle s'ouvre vers +z. force : où en est celui qui l'ouvre, de 0 à 1. contenu : `soins`, elle est blanche et verte ; sinon kaki et rouge, comme les munitions. */
-export interface CaisseScellee { nom: string; volume: Volume; ouverte: boolean; force?: number; contenu?: Contenu }
+/** Une caisse scellée d'un ancien poste (#90), toujours 1,1 × 0,6 × 0,6 m : seul `lacet` la tourne, à 0 elle s'ouvre vers +z. force : où en est celui qui l'ouvre, de 0 à 1. contenu : ce qu'elle contient lui donne sa forme. reste : à 0, on l'a vidée. */
+export interface CaisseScellee { nom: string; volume: Volume; ouverte: boolean; force?: number; contenu?: Contenu; reste?: number }
 const CHARNIERE: Trio = [0, 0.485, -0.275] // celle du couvercle (mobiles.py, CHARNIERE_CAISSE)
 const [RABAT, DUREE_RABAT] = [-1.6, 0.45] // radians, secondes : le couvercle rejeté en arrière, 0,1 m derrière la caisse
 
@@ -168,14 +168,14 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
   // --- Les matériaux au sol, à la demande --------------------------------------------------------------------------------------------------
   const materiaux = new Map<string, THREE.Group>()
 
-  // --- Les mines, à la demande : douze au plus (pose.ts) --------------------------------------------------------------------------------
+  // --- Les mines, à la demande --------------------------------------------------------------------------------
   const mines: { groupe: THREE.Group; corps: THREE.Mesh; signal: THREE.Sprite }[] = []
 
   // --- Les barbelés, à la demande : écrasés, ils quittent l'état et restent à plat ----------------------------------------------------------
   const barbeles: { nom: string; groupe: THREE.Group; etats: THREE.Mesh[] }[] = []
 
   // --- Les caisses scellées, à la demande -----------------------------------------------------------------------------------------------
-  const caisses: { nom: string; groupe: THREE.Group; couvercle: THREE.Group; scelles: THREE.Mesh; part: number }[] = []
+  const caisses: { nom: string; groupe: THREE.Group; couvercle: THREE.Group; scelles: THREE.Mesh; dedans: THREE.Mesh; part: number }[] = []
 
   // --- Le panier : au calme il attend à hauteur de main ; quand elles arrivent, il remonte à la poulie puis file le long du câble ---------------
   const [pied, mat] = [pose('appui-panier'), pose('cable')]
@@ -369,23 +369,24 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
         groupe.rotation.y = lacet
         racine.add(groupe)
         barbeles.push({ nom, groupe, etats })
-        // shortcut: au-delà de vingt-quatre, le plus vieux s'en va (douze debout au plus, pose.ts) ; à relever si le nombre debout monte.
-        if (barbeles.length > 24) barbeles.splice(barbeles.findIndex((b) => !etat.barbeles!.some((lu) => lu.nom === b.nom)), 1)[0]!.groupe.removeFromParent()
+        // shortcut: vingt-quatre écrasés restent à plat, au-delà le plus vieux s'en va ; à relever si le sol paraît se vider.
+        const ecrases = barbeles.filter((b) => !etat.barbeles!.some((lu) => lu.nom === b.nom))
+        if (ecrases.length > 24) barbeles.splice(barbeles.indexOf(ecrases[0]!), 1)[0]!.groupe.removeFromParent()
       }
       for (const { nom, etats } of barbeles) {
         const reste = etat.barbeles?.find((lu) => lu.nom === nom)?.reste ?? 0
         const rang = reste > 0.5 ? 0 : reste > 0 ? 1 : 2
         for (const [k, m] of etats.entries()) m.visible = k === rang
       }
-      for (const { nom, volume: { centre, taille, lacet = 0 }, ouverte, force = 0, contenu } of etat.caisses ?? []) {
+      for (const { nom, volume: { centre, taille, lacet = 0 }, ouverte, force = 0, contenu = 'munitions', reste = 1 } of etat.caisses ?? []) {
         let c = caisses.find((x) => x.nom === nom)
         if (!c) {
-          const [scelles, tache] = [exemplaire(contenu === 'soins' ? 'caisse-soins-scelles' : 'caisse-scelles'), tacheDeKit.clone()]
-          const couvercle = new THREE.Group().add(exemplaire(contenu === 'soins' ? 'caisse-soins-couvercle' : 'caisse-couvercle'), scelles) // les bandes suivent le couvercle qu'on force, sinon il passe au travers
+          const [scelles, dedans, tache] = [exemplaire(`caisse-${contenu}-scelles`), exemplaire(`caisse-${contenu}-contenu`), tacheDeKit.clone()]
+          const couvercle = new THREE.Group().add(exemplaire(`caisse-${contenu}-couvercle`), scelles) // les bandes suivent le couvercle qu'on force, sinon il passe au travers
           couvercle.position.set(...CHARNIERE)
           scelles.position.set(...CHARNIERE).negate()
           tache.scale.set(1.5, 1, 1)
-          c = { nom, groupe: new THREE.Group().add(exemplaire(contenu === 'soins' ? 'caisse-soins' : 'caisse-scellee'), couvercle, tache), couvercle, scelles, part: ouverte ? 1 : 0 }
+          c = { nom, groupe: new THREE.Group().add(exemplaire(`caisse-${contenu}`), couvercle, dedans, tache), couvercle, scelles, dedans, part: ouverte ? 1 : 0 }
           racine.add(c.groupe)
           caisses.push(c)
         }
@@ -393,6 +394,7 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
         c.groupe.rotation.y = lacet
         c.part = ouverte ? Math.min(1, c.part + dt / DUREE_RABAT) : 0
         c.scelles.visible = !ouverte
+        c.dedans.visible = ouverte && reste > 0
         // Forcé, le couvercle bâille et retombe, de plus en plus fort ; ouvert, il se rabat d'un coup.
         c.couvercle.rotation.x = ouverte ? RABAT * (1 - (1 - c.part) ** 2) : -0.05 * force * Math.abs(Math.sin(temps * 14))
       }
