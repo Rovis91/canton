@@ -67,7 +67,7 @@ export interface Commandes {
   apercu: DemandeDePose | null
   /** Le poser là où il se voit, si rien ne l'empêche. */
   poser: boolean
-  /** Un appui devant un tas de matériaux le ramasse. Touche tenue devant un emplacement, pendant l'intermède : au bout de la durée de pose, la barricade est posée ou réparée. */
+  /** Un appui devant un tas de matériaux le ramasse, devant une caisse ouverte prend ce qu'elle contient. Touche tenue devant un emplacement, pendant l'intermède : au bout de la durée de pose, la barricade est posée ou réparée. */
   interagir: boolean
   /** Touche tenue une seconde sur une barricade ou un mur posé qu'on regarde : il est démonté, son kit perdu. */
   demonter: boolean
@@ -237,7 +237,7 @@ export interface Etat {
   caisses: Caisse[]
   /** Celle qui est à portée de main, son nom ; null : aucune. */
   caisseDevant: string | null
-  /** Les tas de matériaux au sol (#103), retirés au sort à la fin de chaque vague, et ce que le joueur en porte. */
+  /** Les tas de matériaux au sol (#103), tirés au sort à la création et jamais remplacés, et ce que le joueur en porte. */
   materiaux: Tas[]
   /** Celui qu'un appui sur la touche ramasse, son nom ; null : aucun à portée, ou une pièce en main. */
   tasDevant: string | null
@@ -361,11 +361,9 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   const caisses = creerCaisses(decor.caisses, options.graine ?? 1)
   const acces = creerAcces(decor.scelles)
   const ouverts = () => acces.etat.filter((a) => a.ouvert).length
-  // Leur propre tirage, comme les caisses.
-  const sortDesMateriaux = creerHasard((options.graine ?? 1) ^ 0x7a5de)
   /** Les coups reçus, explosions comprises, quand le joueur a forcé une caisse pour la dernière fois. */
   let coupsVus = 0
-  /** La touche était déjà enfoncée au pas d'avant : un appui ne ramasse qu'un tas, et tant qu'elle reste tenue il ne sert à rien d'autre. */
+  /** La touche était déjà enfoncée au pas d'avant : un appui ne prend qu'une chose, et tant qu'elle reste tenue il ne sert à rien d'autre. */
   let appuyait = false
   let appuiPris = false
   // Leur propre tirage aussi : ils ne changent rien à la dispersion des tirs ni aux munitions lâchées.
@@ -442,7 +440,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     bidons: bidons.map(([nom, { centre, taille }]) => ({ nom, x: centre[0], z: centre[2], pieds: centre[1] - taille[1] / 2, etat: 'pose' })),
     caisses: caisses.etat,
     caisseDevant: null,
-    materiaux: repandre(decor.materiaux ?? {}, sortDesMateriaux),
+    // Leur propre tirage, comme les caisses.
+    materiaux: repandre(decor.materiaux ?? {}, creerHasard((options.graine ?? 1) ^ 0x7a5de)),
     tasDevant: null,
     poches: { bois: 0, ferraille: 0, poudre: 0 },
     scelles: acces.etat,
@@ -1015,14 +1014,22 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         arme.fournir(BALLES_BOITE)
         return false
       })
-      // Un tas se prend d'un appui. Il passe avant tout ce que la même touche fait au même endroit : tous partis, elle y est rendue, à l'appui suivant.
+      // Un tas se prend d'un appui, puis ce qu'une caisse ouverte contient. Ils passent avant tout ce que la même touche fait au même endroit : tous partis, elle y est rendue, à l'appui suivant.
       const tas = apercu ? undefined : tasDevant()
+      const caisseOuverte = apercu ? undefined : caisses.devant(etat.joueur)
       appuiPris &&= interagir
       if (tas && interagir && !appuyait) {
         appuiPris = true
         etat.materiaux = etat.materiaux.filter((t) => t !== tas)
         etat.poches[tas.sorte]++
         etat.evenements.push({ type: 'materiau', sorte: tas.sorte })
+      } else if (caisseOuverte?.ouverte && caisseOuverte.reste > 0 && interagir && !appuyait) {
+        const combien = prendreDansLaCaisse(caisseOuverte.contenu, caisseOuverte.reste)
+        caisseOuverte.reste -= combien
+        if (combien > 0) {
+          appuiPris = true
+          etat.evenements.push({ type: 'butin', caisse: caisseOuverte.nom, contenu: caisseOuverte.contenu, combien })
+        }
       }
       etat.tasDevant = (apercu ? undefined : tasDevant())?.nom ?? null
       appuyait = interagir
@@ -1094,18 +1101,13 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         // Le journal note ce que l'état a montré avant ce coup : les pas de signal de cet ennemi, comptés jusqu'au pas précédent.
         blesser(degats, signaux.get(ennemi) ?? 0)
       }
-      // Une caisse scellée se force à tout moment, sans tirer, frapper, lancer ni poser ; blessé, on recommence. Ouverte, ce qui rentre se prend en passant.
+      // Une caisse scellée se force à tout moment, sans tirer, frapper, lancer ni poser ; blessé, on recommence.
       const caisse = caisses.devant(etat.joueur)
       etat.caisseDevant = caisse?.nom ?? null
       const tient = interagit && !gachette && !frapper && !lancer && !cocktail && !prises && !apercu && etat.compteurs.coupsRecus === coupsVus
       const force = caisses.forcer(caisse, tient)
       coupsVus = etat.compteurs.coupsRecus
       if (force) etat.evenements.push({ type: force === 'debut' ? 'force' : 'descelle', caisse: caisse!.nom })
-      if (caisse?.ouverte && caisse.reste > 0 && etat.vie > 0) {
-        const combien = prendreDansLaCaisse(caisse.contenu, caisse.reste)
-        caisse.reste -= combien
-        if (combien > 0) etat.evenements.push({ type: 'butin', caisse: caisse.nom, contenu: caisse.contenu, combien })
-      }
       // Un accès scellé se force de même, entre deux vagues seulement.
       const scelle = etat.moment === 'intermede' && !poses ? acces.devant(etat.joueur) : undefined
       etat.scelleDevant = scelle?.nom ?? null
@@ -1152,10 +1154,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         if (etat.victoire) {
           journal.victoire = true
           etat.evenements.push({ type: 'victoire' })
-        } else {
-          vagueDuJournal = ouvrir(etat.vague + 1)
-          etat.materiaux = repandre(decor.materiaux ?? {}, sortDesMateriaux)
-        }
+        } else vagueDuJournal = ouvrir(etat.vague + 1)
       }
       // Une livraison se prend en passant au panier, à tout moment, même pendant une vague.
       if ((etat.panier.arrivee.length || etat.panier.balles) && !etat.finie && pointDAchat() === 'panier') {

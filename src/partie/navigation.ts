@@ -11,7 +11,7 @@ import {
   init, markBoxArea, markConvexPolyArea, markWalkableTriangles, rasterizeTriangles, statusDetail,
   type CrowdAgent, type Vector3Tuple,
 } from 'recast-navigation'
-import { coins, type Boite, type Decor, type Pave, type Volume } from './decor.ts'
+import { coins, distanceAuVolume, seRecouvrent, type Boite, type Decor, type Pave, type Volume } from './decor.ts'
 import { bordsDUnePiece, chercherLiens, liensDesTrous, resteLibre, type Bord, type Lien } from './liens.ts'
 import { PAS } from './pas.ts'
 
@@ -57,6 +57,7 @@ const BOITE = { x: 2, y: 1.5, z: 2 }
 const ETAPE = 20
 const LOIN = 30
 const PAS_DE_ROUTE = 30
+/** Les numéros d'aire que Detour distingue. Au-delà, deux pièces posées éloignées partagent le leur (`numeroter`). */
 const MAX_SURFACES = 62
 /** Ce que coûte un mètre dans un mur à qui l'évite : plus que tout détour du quartier. */
 const COUT_D_UN_MUR = 1000
@@ -154,19 +155,36 @@ function triangles(paves: Pave[]) {
   return { positions, indices }
 }
 
+/**
+ * Le numéro d'aire de chaque pièce posée, à partir de `premier` : le plus petit que ne porte aucune pièce assez proche pour que leurs surfaces
+ * se touchent, ni aucune de l'autre sorte (`murs[i]`), le prix d'une percée se réglant par numéro (`percee`).
+ * shortcut: autour d'un même endroit, plus de pièces serrées qu'il n'y a de numéros se partageraient le dernier et ne feraient qu'une surface ; 200 collées sur 12 m n'en prennent pas la moitié (essai), marquer par couches si cela arrive.
+ */
+export function numeroter(posees: Volume[], murs: boolean[], premier: number): number[] {
+  const larges = posees.map((v): Volume => ({ ...v, taille: [v.taille[0] + 2 * (RAYON_ETROIT + CELLULE), v.taille[1], v.taille[2] + 2 * (RAYON_ETROIT + CELLULE)] }))
+  const numeros: number[] = []
+  for (const [i, large] of larges.entries()) {
+    const pris = new Set(numeros.filter((_, j) => murs[i] !== murs[j] || seRecouvrent(large, larges[j]!)))
+    let numero = Math.min(premier, MAX_SURFACES)
+    while (pris.has(numero) && numero < MAX_SURFACES) numero++
+    numeros.push(numero)
+  }
+  return numeros
+}
+
 /** Le relief du décor, le même quoi qu'on y pose : le plus long à calculer avec les régions, gardé à la première pièce posée. */
 const reliefs = new WeakMap<Pave[], ReturnType<typeof allocHeightfield>>()
 
 /**
  * Le préréglage generateSoloNavMesh du paquet (generators 0.44.0, dist/index.mjs), qui ne marque aucune surface, avec deux
  * ajouts : chaque surface marquée reçoit son numéro d'aire (markBoxArea, après l'érosion), et tout polygone reçoit un drapeau.
- * `surfaces[i]` porte l'aire i + 1 ; `bois[i]` est ce qui s'y dresse.
- * 62 surfaces au plus : l'aire tient sur 6 bits, 0 et 63 sont prises.
+ * `surfaces[i]` porte l'aire i + 1 ; `bois[i]` est ce qui s'y dresse ; `posees[i]` porte l'aire `numeros[i]`.
+ * 62 surfaces au plus dans le décor : l'aire tient sur 6 bits, 0 et 63 sont prises.
  * `bidons` : le sol dessous n'est pas praticable, même après l'explosion.
  * `passages` rend les passages hors du sol, cherchés sur le maillage qui ne les a pas encore.
  */
-function generer(paves: Pave[], surfaces: Boite[], posees: Volume[] = [], bois: (Volume | undefined)[] = [], bidons: Volume[] = [], passages: (sol: NavMesh) => Lien[] = () => []): { maillage: NavMesh; liens: Lien[] } {
-  if (surfaces.length + posees.length > MAX_SURFACES) throw new Error(`Maillage de navigation : ${surfaces.length + posees.length} surfaces marquées, ${MAX_SURFACES} au plus`)
+function generer(paves: Pave[], surfaces: Boite[], posees: Volume[] = [], numeros: number[] = [], bois: (Volume | undefined)[] = [], bidons: Volume[] = [], passages: (sol: NavMesh) => Lien[] = () => []): { maillage: NavMesh; liens: Lien[] } {
+  if (surfaces.length > MAX_SURFACES) throw new Error(`Maillage de navigation : ${surfaces.length} surfaces marquées, ${MAX_SURFACES} au plus`)
   const { positions, indices } = triangles(paves)
   const ctx = new RecastBuildContext()
   const rc = createRcConfig({
@@ -242,7 +260,7 @@ function generer(paves: Pave[], surfaces: Boite[], posees: Volume[] = [], bois: 
     tour.destroy()
   }
   for (const bidon of bidons) marquer(bidon, RAYON_LARGE, 0)
-  for (const marge of [RAYON_ETROIT, CELLULE]) for (const [i, volume] of posees.entries()) marquer(volume, marge, surfaces.length + i + 1)
+  for (const marge of [RAYON_ETROIT, CELLULE]) for (const [i, volume] of posees.entries()) marquer(volume, marge, numeros[i]!)
   if (posees.length) for (const [i, volume] of bois.entries()) if (volume) marquer(volume, CELLULE, i + 1)
   exiger(buildDistanceField(ctx, compact), 'distances')
   exiger(buildRegions(ctx, compact, rc.borderSize, rc.minRegionArea, rc.mergeRegionArea), 'régions')
@@ -361,17 +379,23 @@ interface Maillage {
   /** Les passages hors du sol, et ceux du décor seul. */
   liens: Lien[]
   /** Chaque polygone : sa référence, son centre et, s'il est dans une surface marquée, le nom de celle-ci. */
-  polygones: { ref: number; centre: Point; surface?: string }[]
+  polygones: { ref: number; centre: Point; aire: number; surface?: string }[]
+  /** Le numéro d'aire de chaque pièce posée, par son nom. */
+  numeros: Record<string, number>
   /** Les surfaces fermées que portent en ce moment les drapeaux des polygones : celles de la dernière navigation qui s'en est servie. */
   inscrites?: Set<string>
 }
 
 /** `duDecor` : les passages du décor, déjà cherchés ; un décor n'en change pas, seules les pièces posées en ferment ou en ajoutent. */
-function mailler(decor: Decor, posees: Record<string, Volume> = {}, duDecor?: Lien[]): Maillage {
+function mailler(decor: Decor, posees: Record<string, Volume> = {}, murs: string[] = [], duDecor?: Lien[]): Maillage {
   const { paves, surfaces = {}, emplacements = {}, bidons = {} } = decor
-  const noms = [...Object.keys(surfaces), ...Object.keys(posees)]
+  const noms = Object.keys(surfaces)
+  const numeros = numeroter(Object.values(posees), Object.keys(posees).map((nom) => murs.includes(nom)), noms.length + 1)
+  /** La surface qui porte ce numéro ici : parmi les pièces qui le partagent, la plus proche. */
+  const surfaceEn = (aire: number, centre: Point) =>
+    noms[aire - 1] ?? Object.entries(posees).filter((_, i) => numeros[i] === aire).map(([nom, volume]) => ({ nom, loin: distanceAuVolume(centre, volume) })).sort((a, b) => a.loin - b.loin)[0]?.nom
   let places: Point[] = []
-  const { maillage, liens } = generer(paves, Object.values(surfaces), Object.values(posees), Object.keys(surfaces).map((nom) => emplacements[nom]), Object.values(bidons), (sans) => {
+  const { maillage, liens } = generer(paves, Object.values(surfaces), Object.values(posees), numeros, noms.map((nom) => emplacements[nom]), Object.values(bidons), (sans) => {
     const { bords, serres, sol, places: trouvees } = borner(sans, decor)
     places = trouvees
     const pieces = Object.values(posees)
@@ -392,13 +416,14 @@ function mailler(decor: Decor, posees: Record<string, Volume> = {}, duDecor?: Li
       centre.y += tuile.verts(poly.verts(s) * 3 + 1) / poly.vertCount()
       centre.z += tuile.verts(poly.verts(s) * 3 + 2) / poly.vertCount()
     }
-    polygones.push({ ref: base + i, centre, surface: noms[maillage.getPolyArea(base + i).area - 1] })
+    const { area: aire } = maillage.getPolyArea(base + i)
+    polygones.push({ ref: base + i, centre, aire, surface: surfaceEn(aire, centre) })
   }
   // Une barricade posée là où aucun ennemi ne va (une caisse, un recoin) ne marque rien : c'est permis.
-  for (const nom of Object.keys(surfaces)) if (!polygones.some((p) => p.surface === nom)) throw new Error(`Maillage de navigation : la surface « ${nom} » ne recouvre aucun polygone`)
+  for (const nom of noms) if (!polygones.some((p) => p.surface === nom)) throw new Error(`Maillage de navigation : la surface « ${nom} » ne recouvre aucun polygone`)
   // Les plafonds par défaut du paquet (2 048 nœuds de recherche, 256 polygones par chemin) rendaient « pas de chemin » au-delà
   // de 300 m environ sur un grand décor. Un chemin ne passe qu'une fois par polygone : leur nombre est le plafond exact.
-  return { places, maillage, requete: new NavMeshQuery(maillage, { maxNodes: Math.max(2048, polygones.length + liens.length) }), liens, polygones }
+  return { places, maillage, requete: new NavMeshQuery(maillage, { maxNodes: Math.max(2048, polygones.length + liens.length) }), liens, polygones, numeros: Object.fromEntries(Object.keys(posees).map((nom, i) => [nom, numeros[i]!])) }
 }
 
 /** Le point d'une route qui est à cette distance de son départ, ou son bout si elle est plus courte ; jamais en l'air : au bout d'un passage. */
@@ -478,7 +503,12 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
   // (bibliotheques.md), et la partie du joueur, qui attend pendant la mesure, retrouve ses barricades.
   const inscrire = () => {
     if (partage.inscrites === fermees) return
-    for (const { ref, surface } of polygones) maillage.setPolyFlags(ref, surface !== undefined && fermees.has(surface) ? PRATICABLE | FERME : PRATICABLE)
+    for (const { ref, aire, surface } of polygones) {
+      const fermee = surface !== undefined && fermees.has(surface)
+      maillage.setPolyFlags(ref, fermee ? PRATICABLE | FERME : PRATICABLE)
+      // Tombée, une pièce rend son numéro : le prix de celles qui le partagent ne vaut plus pour elle.
+      if (surface !== undefined && surface in partage.numeros) maillage.setPolyArea(ref, fermee ? aire : 0)
+    }
     partage.inscrites = fermees
   }
   /** Monte à chaque surface fermée ou rouverte : un agent dont la cible date d'avant la redemande. */
@@ -766,7 +796,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
       murs = mursPoses
       for (const nom of posees) fermees.add(nom)
       const duDecor = maillages.get(decor)!
-      partage = posees.length ? mailler(decor, volumes, duDecor.liens) : duDecor
+      partage = posees.length ? mailler(decor, volumes, murs, duDecor.liens) : duDecor
       ;({ maillage, requete, polygones } = partage)
       surfaceDe = new Map(polygones.map((p) => [p.ref, p.surface]))
       groupe = grouper()
@@ -789,9 +819,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
       }
       let direct: ReturnType<typeof traverser> = null
       if (eviteLesMurs && murs.some(mur)) {
-        // Les aires des pièces posées suivent celles du décor (`mailler`).
-        const rang = Object.keys(decor.surfaces ?? {}).length + 1
-        for (const [i, nom] of posees.entries()) sansMur.setAreaCost(rang + i, mur(nom) ? COUT_D_UN_MUR : 1)
+        for (const [nom, numero] of Object.entries(partage.numeros)) sansMur.setAreaCost(numero, murs.includes(nom) ? COUT_D_UN_MUR : 1)
         // Le joueur collé à un mur est dans sa surface : c'est le point ouvert à côté de lui qu'on cherche à atteindre.
         direct = traverser(la !== undefined && mur(la) && arrivee ? arrivee : vers, sansMur)
         // Que des murs : autant prendre au plus court.

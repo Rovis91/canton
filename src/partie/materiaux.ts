@@ -13,14 +13,14 @@ export interface Tas {
   haut?: number
 }
 /**
- * Combien de tas de chaque matériau attendent dans le quartier au début de la partie, puis après chaque vague. Valeur de départ, à régler en jouant.
+ * Combien de tas de chaque matériau attendent dans le quartier au début de la partie ; pris, aucun ne revient (#109). Valeur de départ, à régler en jouant.
  * Ils y sont toujours tous si une sorte a au moins ce nombre de places, la deuxième le double et la dernière le triple.
  */
-export const TAS_PAR_MATERIAU = 8
+export const TAS_PAR_MATERIAU = 16
 /** Jusqu'où on prend un tas, en mètres : assez pour le fond d'une table. */
 export const PORTEE_DU_TAS = 1.6
 
-/** Les tas d'une vague, au sort. Un secteur n'en reçoit un de plus que si aucun autre, moins servi, n'accepte ce matériau ; le matériau le moins accepté se place d'abord. */
+/** Les tas de la partie, au sort : tous ceux qui ont une place. Un secteur n'en reçoit un de plus que si aucun autre, moins servi, n'accepte ce matériau ; le matériau le moins accepté se place d'abord. */
 export function repandre(places: NonNullable<Decor['materiaux']>, hasard: () => number): Tas[] {
   const libres = Object.entries(places).map(([nom, place]) => ({ nom, ...place, sort: hasard() })).sort((a, b) => a.sort - b.sort)
   const pour = (sorte: Materiau) => libres.filter(({ sortes }) => !sortes || sortes.includes(sorte))

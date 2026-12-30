@@ -141,7 +141,7 @@ test('une place ne reçoit que ce qu’elle accepte, à sa hauteur, et chaque ma
   expect(repandre({ seule: { x: 0, z: 0, pieds: 0, secteur: 's', sortes: ['poudre'] } }, creerHasard(1))).toMatchObject([{ nom: 'seule', sorte: 'poudre' }])
 })
 
-test('un tas ne se ramasse que d’un appui, un par appui ; la fin d’une vague en retire d’autres au sort, de leur propre hasard', async () => {
+test('un tas ne se ramasse que d’un appui, un par appui ; la fin d’une vague n’en rend aucun', async () => {
   // Au sol : une table arrêterait la marche avant le tas.
   const premier = repandre(XIGUAN.materiaux!, creerHasard(1 ^ 0x7a5de)).find((t) => !t.haut)!
   const partie = await creerPartie({ decor: XIGUAN, difficulte: ESSAI, depart: { x: premier.x + 1.6, z: premier.z, pieds: premier.pieds } })
@@ -171,11 +171,7 @@ test('un tas ne se ramasse que d’un appui, un par appui ; la fin d’une vague
   expect([etat.poches[premier.sorte], etat.tasDevant]).toEqual([2, null])
   pas(partie, { ecourter: true }, 30)
   expect([etat.vague, etat.moment]).toEqual([1, 'intermede'])
-  expect(etat.materiaux).toHaveLength(3 * TAS_PAR_MATERIAU)
-  expect(etat.materiaux.map((t) => t.nom)).not.toEqual(avant)
-  const sien = creerHasard(1 ^ 0x7a5de)
-  repandre(XIGUAN.materiaux!, sien)
-  expect(etat.materiaux).toEqual(repandre(XIGUAN.materiaux!, sien))
+  expect(etat.materiaux.map((t) => t.nom)).toEqual(avant.filter((nom) => nom !== premier.nom))
   partie.liberer()
 })
 
@@ -297,12 +293,8 @@ test('la tourelle ne se fabrique pas avant la vague où elle se commande, même 
   partie.liberer()
 })
 
-test('les tas d’une seule vague suffisent à chaque objet, sauf à la tourelle', () => {
-  for (const nom of ARTICLES.atelier) {
-    const plus = Math.max(...Object.values(RECETTES[nom]))
-    if (nom === 'kitTourelle') expect(plus).toBeGreaterThan(TAS_PAR_MATERIAU)
-    else expect(plus, nom).toBeLessThanOrEqual(TAS_PAR_MATERIAU)
-  }
+test('les tas de la partie suffisent à chaque objet', () => {
+  for (const nom of ARTICLES.atelier) expect(Math.max(...Object.values(RECETTES[nom])), nom).toBeLessThanOrEqual(TAS_PAR_MATERIAU)
 })
 
 test('pendant une vague, l’atelier sert encore, avec ce qu’on a en poche ; le panier, non', async () => {

@@ -158,13 +158,20 @@ test('C48 : chaque bidon est en terrain ouvert, de quoi passer pour une brute to
       expect(tour, nom).toBeGreaterThan(tout_droit)
       expect(tour, nom).toBeLessThan(tout_droit + 1.5)
     }
+    // Personne ne naît contre lui, même la brute, et une pièce posée contre lui ou dessus ne rend pas son sol.
+    expect(Math.min(...navigation.places.filter((p) => p.y < 1).map((p) => distanceAuVolume(p, XIGUAN.bidons![nom]!))), nom).toBeGreaterThanOrEqual(TYPES.brute.rayon - 0.05)
+    for (const [dx, dz] of [[0, 0], [0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]] as const) for (const lacet of [0, Math.PI / 4, Math.PI / 2]) {
+      navigation.refaire({ piece: { centre: [x + dx, 1.5, z + dz], taille: [3, 3, 0.4], lacet } })
+      for (let k = 0; k < 16; k++) expect(navigation.sol({ x: x + 0.5 * Math.sin((k * Math.PI) / 8), y: 0, z: z + 0.5 * Math.cos((k * Math.PI) / 8) }, pres), `${nom}, pièce en ${dx} ${dz}, ${lacet}`).toBeNull()
+    }
+    navigation.refaire({})
   }
   for (const nom of Object.keys(XIGUAN.cassables!)) {
     const [x, , z] = XIGUAN.emplacements![nom]!.centre
     expect(navigation.sol({ x, y: 0, z }, { x: 0.3, y: 0.5, z: 0.3 }), nom).not.toBeNull()
   }
   navigation.liberer()
-})
+}, 60_000)
 
 test('dans le quartier, goules et brutes lancées droit sur un bidon le contournent sans s’arrêter, debout ou explosé, et rejoignent le joueur', async () => {
   for (const [nom, { centre: [x, , z] }] of Object.entries(XIGUAN.bidons!)) for (const explose of [false, true]) {

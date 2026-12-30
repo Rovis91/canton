@@ -239,6 +239,21 @@ try {
   await touche('KeyE')
   await jusqua(`canton.etat.poches.${tasAvant.sorte} === 1 && canton.etat.materiaux.length === ${tasAvant.combien - 1}`, 'E ramasse le tas', 10)
 
+  // Une caisse scellée : E tenue l'ouvre sans rien prendre, l'invite dit ce qu'elle contient, un nouvel appui le prend.
+  const caisse = `canton.etat.caisses[0]`
+  await dire(`{ const c = ${caisse}, { centre: [x, y, z], taille, lacet = 0 } = c.volume, la = { x: x + Math.sin(lacet) * (taille[2] / 2 + 0.9), z: z + Math.cos(lacet) * (taille[2] / 2 + 0.9), pieds: y - taille[1] / 2, auSol: true, yeux: 1.65 }; canton.etat.materiaux = canton.etat.materiaux.filter((t) => Math.hypot(t.x - la.x, t.z - la.z) > 3); Object.defineProperty(canton.etat, 'joueur', { get: () => la, set() {}, configurable: true, enumerable: true }); c.contenu = 'grenades'; c.reste = 1; canton.etat.reserveDeGrenades = 0 }`)
+  await jusqua(`document.querySelector('.invite').textContent === 'E tenue : ouvrir la caisse'`, 'l’invite de la caisse')
+  await cle('keyDown', 'KeyE')
+  await jusqua(`${caisse}.ouverte`, 'E tenue ouvre la caisse')
+  await attendre(300)
+  await cle('keyUp', 'KeyE')
+  await attendre(500)
+  assert.deepEqual(await dire(`[${caisse}.reste, canton.etat.reserveDeGrenades]`), [1, 0], 'ouvrir a pris le contenu')
+  await jusqua(`document.querySelector('.invite').textContent === 'E : prendre la grenade'`, 'l’invite du contenu')
+  await photo('caisse')
+  await touche('KeyE')
+  await jusqua(`${caisse}.reste === 0 && canton.etat.reserveDeGrenades === 1`, 'E prend le contenu')
+
   // L'atelier : le joueur y est mis, les poches pleines ; un clic fabrique, l'objet est en main.
   const { x: ax, z: az } = XIGUAN.atelier.carre
   await dire(`{ const la = { x: ${(ax[0] + ax[1]) / 2}, z: ${(az[0] + az[1]) / 2}, pieds: 0, auSol: true, yeux: 1.65 }; Object.defineProperty(canton.etat, 'joueur', { get: () => la, set() {}, configurable: true, enumerable: true }); Object.assign(canton.etat.poches, { bois: 7, ferraille: 12, poudre: 4 }) }`)
