@@ -184,7 +184,7 @@ export interface Decor {
    * Les places où un matériau peut se trouver, par leur nom : le milieu, le sol dessous (`pieds`), la hauteur du tas au-dessus de ce sol, s'il est
    * sur un meuble (`haut`, 0 sans elle), ce que la place accepte (`sortes`, tout sans elles), et le secteur du quartier : les tas se partagent entre eux (materiaux.ts).
    */
-  materiaux?: Record<string, { x: number; z: number; pieds: number; secteur: string; haut?: number; sortes?: Materiau[] }>
+  materiaux?: Record<string, { x: number; z: number; pieds: number; secteur: string; haut?: number; sortes?: Materiau[]; /** Une réserve de planches : toujours là, elle donne autant de bois d'un coup. */ lot?: number }>
   /** L'atelier (#103) : l'établi, dos à un mur, solide (`garnir`) mais à part de `paves`, et le carré devant lui d'où l'on fabrique. */
   atelier?: { volume: Volume; carre: Surface }
   /** Les zones qui s'ouvrent vague après vague, ce qui les ferme, et les passages à fabriquer entre leurs étages (ouvertures.ts). Sans elles, tout est ouvert. */

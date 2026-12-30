@@ -1051,7 +1051,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       if (tas && interagir && !appuyait) {
         appuiPris = true
         etat.materiaux = etat.materiaux.filter((t) => t !== tas)
-        etat.poches[tas.sorte]++
+        etat.poches[tas.sorte] += tas.lot ?? 1
         etat.evenements.push({ type: 'materiau', sorte: tas.sorte })
       } else if (caisseOuverte?.ouverte && caisseOuverte.reste > 0 && interagir && !appuyait) {
         const combien = prendreDansLaCaisse(caisseOuverte.contenu, caisseOuverte.reste)

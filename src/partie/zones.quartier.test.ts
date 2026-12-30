@@ -4,8 +4,10 @@ import { AU_MOINS } from './apparition.ts'
 import { garnir } from './caisses.ts'
 import { distanceAuVolume, type Volume } from './decor.ts'
 import { DECORS } from './decors.ts'
+import { repandre } from './materiaux.ts'
 import { composerVague, sansDegat } from './difficulte.ts'
 import { creerNavigation } from './navigation.ts'
+import { ACCES } from './scelles.ts'
 import { COUPS, creerOuvertures, zoneEn } from './ouvertures.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_YEUX, creerPartie, type Commandes, type Evenement, type Partie } from './partie.ts'
 import { creerHasard, enPas } from './pas.ts'
@@ -163,6 +165,88 @@ test('à chaque vague qui ouvre une zone, ses premiers ennemis y naissent, la br
     if (vague === 3) expect(nes[0]!.type).toBe('brute')
     partie.liberer()
   }
+})
+
+test('le bois : avant les ateliers, tout ramasser et ouvrir les égouts ne paie pas la passerelle ; avec eux, si ; et chaque zone atteinte par un passage paie le suivant', () => {
+  const { passerelle, planche, pontDeLAuberge } = XIGUAN.passages! as Record<string, { bois: number }>
+  const egouts = Object.values(XIGUAN.scelles!).filter(({ volume: { centre: [x, , z] } }) => ['quai', 'halle', 'entrepot'].includes(zoneEn(XIGUAN, { x, z, pieds: 0 })!)).length
+  expect(egouts).toBe(2)
+  for (let graine = 1; graine <= 100; graine++) {
+    const tas = repandre(XIGUAN.materiaux!, creerHasard(graine))
+    const bois = (...zones: string[]) => tas.filter((t) => t.sorte === 'bois' && zones.includes(zoneEn(XIGUAN, t)!)).reduce((n, t) => n + (t.lot ?? 1), 0)
+    const avant = bois('quai', 'halle', 'entrepot')
+    expect(avant + egouts * ACCES.materiaux, `graine ${graine}`).toBeLessThan(passerelle!.bois)
+    expect(avant + bois('ateliers'), `graine ${graine}`).toBeGreaterThanOrEqual(passerelle!.bois)
+    expect(bois('marche'), `graine ${graine}`).toBeGreaterThanOrEqual(planche!.bois)
+    expect(bois('logements'), `graine ${graine}`).toBeGreaterThanOrEqual(pontDeLAuberge!.bois)
+  }
+})
+
+test('la passerelle se fabrique touche tenue, avec assez de bois, et une goule la traverse', async () => {
+  const { volume: { centre: [x, , z] }, bois } = XIGUAN.passages!.passerelle!
+  const surLeToit = { x, z: 31.5, pieds: 4.55 }
+  partie = await creerPartie({ decor: XIGUAN, difficulte: B, ouvert: 5, depart: surLeToit })
+  const { etat } = partie
+  etat.poches.bois = bois - 1
+  jouer(enPas(4), { interagir: true })
+  expect(etat.passageDevant).toMatchObject({ sorte: 'passage', nom: 'passerelle', manque: 1 })
+  expect(etat.poches.bois).toBe(bois - 1)
+  etat.poches.bois = bois
+  jouer(1)
+  expect(jouer(enPas(3.5), { interagir: true }).filter((e) => e.type === 'passage').map((e) => e.etape)).toEqual(['debut', 'fait'])
+  expect(etat.poches.bois).toBe(0)
+  jouer(enPas(1.6), { avant: 1, lacet: Math.PI })
+  expect(etat.joueur.z, 'le joueur passe').toBeGreaterThan(z)
+  expect(etat.joueur.pieds).toBeGreaterThan(4)
+  partie.liberer()
+  partie = await creerPartie({ decor: XIGUAN, difficulte: sansDegat(B), ouvert: true, depart: { x, z: 46, pieds: 4.55 }, ennemis: [{ type: 'goule', x, z: 27, pieds: 4.55 }] })
+  const pas: number[] = []
+  for (let n = 0; n < enPas(12); n++) {
+    partie.avancer(COMMANDES_NEUTRES)
+    const [goule] = partie.etat.ennemis
+    if (goule && Math.abs(goule.x - x) < 1.5 && goule.z > 33 && goule.z < 41 && goule.pieds > 4) pas.push(goule.z)
+  }
+  expect(Math.max(...pas) - Math.min(...pas), 'la goule passe dessus').toBeGreaterThan(6)
+  partie.liberer()
+})
+
+test('les trous : au sprint, seul le pont de l’auberge se franchit ; avec l’élan de sauts enchaînés, tous', async () => {
+  // Le bord d'où l'on saute, et le cap.
+  const TROUS = { passerelle: { bord: [60, 32.6], vers: [0, 1] }, planche: { bord: [40.5, 55.2], vers: [-1, 0] }, pontDeLAuberge: { bord: [80.5, 72], vers: [1, 0] } } as const
+  const reussis = { sprint: [] as string[], elan: [] as string[] }
+  for (const [nom, { bord: [bx, bz], vers: [vx, vz] }] of Object.entries(TROUS)) {
+    const { centre, taille } = XIGUAN.passages![nom]!.volume
+    const lacet = Math.atan2(-vx, -vz)
+    const arrive = () => {
+      const { x, z, pieds, auSol } = partie!.etat.joueur
+      return auSol && pieds > 4 && (x - centre[0]) * vx + (z - centre[2]) * vz > (vx ? taille[0] : taille[2]) / 2
+    }
+    // Au sprint, le saut lancé à tous les endroits du dernier mètre.
+    let sprint = false
+    for (let retard = 0; retard < 12; retard++) {
+      partie = await creerPartie({ decor: XIGUAN, difficulte: B, ouvert: 9, depart: { x: bx - 5 * vx, z: bz - 5 * vz, pieds: 4.55 } })
+      const auBord = () => (partie!.etat.joueur.x - bx) * vx + (partie!.etat.joueur.z - bz) * vz
+      for (let n = 0; n < enPas(1.6) && !arrive(); n++) partie.avancer({ ...COMMANDES_NEUTRES, avant: 1, sprint: true, lacet, saut: auBord() > -retard * 0.15 })
+      sprint ||= arrive()
+      partie.liberer()
+    }
+    if (sprint) reussis.sprint.push(nom)
+    // De rebond en rebond, entre le bord et six mètres en arrière, puis au-dessus du trou.
+    partie = await creerPartie({ decor: XIGUAN, difficulte: B, ouvert: 9, depart: { x: bx - 6 * vx, z: bz - 6 * vz, pieds: 4.55 } })
+    let [rebonds, enLAir] = [0, true]
+    for (let n = 0; n < enPas(14) && !arrive(); n++) {
+      const { x, z, auSol } = partie.etat.joueur
+      if (auSol && enLAir) rebonds++
+      enLAir = !auSol
+      const recul = rebonds % 2 ? 0 : 6
+      const [tx, tz] = [bx - recul * vx - x, bz - recul * vz - z]
+      const lance = rebonds > 7 && rebonds % 2 === 0
+      partie.avancer({ ...COMMANDES_NEUTRES, avant: 1, sprint: true, saut: true, lacet: lance ? lacet : Math.atan2(-tx, -tz) })
+    }
+    if (arrive()) reussis.elan.push(nom)
+    partie.liberer()
+  }
+  expect(reussis).toEqual({ sprint: ['pontDeLAuberge'], elan: Object.keys(TROUS) })
 })
 
 /** Tous les 3 m du sol ouvert où se tenir, étages compris : les places d'où un ennemi peut venir sans être vu existent partout (critère 3). */

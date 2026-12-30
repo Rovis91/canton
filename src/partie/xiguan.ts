@@ -505,7 +505,16 @@ const MATERIAUX: Record<string, [number, number, number, number?][]> = {
   halleAuxPoissons: [[98.5, 37.5, 0], [110.5, 36.5, 0], [93.5, 26.32, 0, CARREAUX], [108.3, 31.88, 0, CARREAUX], [106.7, 26.72, 0, CARREAUX], [105.8, 31.6, 0, CARREAUX], [109.2, 27, 0, CARREAUX], [95.5, 32, 0]],
   auberge: [[106.5, 54, 0], [98, 62.5, 0], [109.35, 57.2, 0, TABLE], [109, 63.5, 0]],
   aubergeHaute: [[95.2, 48.6, ETAGE], [103.5, 63, ETAGE], [94.5, 45.65, ETAGE, TABLE], [90, 62, ETAGE]],
-  rueDeLAuberge: [[87, 46.5, 0], [107, 79, 0], [88.36, 49.4, 0, TABLE], [109.5, 71.5, 0]],
+  rueDeLAuberge: [[87, 48.5, 0], [107, 79, 0], [88.36, 49.4, 0, TABLE], [109.5, 71.5, 0]],
+}
+/**
+ * Les réserves de planches (#113), et ce que chacune donne : celle des ateliers complète la passerelle, celle du marché paie la planche, celle des logements le pont
+ * de l'auberge. La règle, tenue par zones.quartier.test.ts : avant les ateliers, tout ramasser ne paie pas la passerelle ; avec eux, si.
+ */
+const RESERVES: Record<string, [number, number, number, number]> = {
+  ateliers: [11, 33, 0, 10],
+  mezzanine: [43.5, 58.5, ETAGE, 5],
+  logements: [24.5, 50, 0, 8],
 }
 /** Les quatre accès scellés (#103), un par coin du quartier : [x, z] au bord du sol pour une porte, au milieu pour une bouche. */
 const bouche = (x: number, z: number): Scelle => ({ sorte: 'egout', volume: { centre: [x, 0.03, z], taille: [1.6, 0.06, 1.6] } })
@@ -674,7 +683,7 @@ export const XIGUAN: Decor = {
     return { x: min[0]! + size[0]! / 2, z: min[2]! + size[2]! / 2, axe: enX ? ('x' as const) : ('z' as const), epaisseur: size[enX ? 0 : 2]! }
   }),
   caisses: CAISSES,
-  materiaux: Object.fromEntries(Object.entries(MATERIAUX).flatMap(([secteur, places]) => places.map(([x, z, pieds, haut], i) => [`${secteur}_${i + 1}`, { x, z, pieds, secteur, ...(haut ? { haut } : { sortes: i ? ['bois', 'ferraille'] : ['bois'] }) }]))),
+  materiaux: Object.fromEntries([...Object.entries(RESERVES).map(([secteur, [x, z, pieds, lot]]) => [`planches_${secteur}`, { x, z, pieds, secteur, lot }] as const), ...Object.entries(MATERIAUX).flatMap(([secteur, places]) => places.map(([x, z, pieds, haut], i) => [`${secteur}_${i + 1}`, { x, z, pieds, secteur, ...(haut ? { haut } : { sortes: i ? ['bois', 'ferraille'] : ['bois'] }) }] as const))]),
   // Au fond du restaurant, dos au mur sud (porteur, 2026-12-28 : « parce qu'en fait personne n'y va jamais »).
   atelier: { volume: { centre: [20.6, 0.475, 108.25], taille: [2.4, 0.95, 0.8], lacet: Math.PI }, carre: carre(20.6, 105.8) },
   scelles: SCELLES,
