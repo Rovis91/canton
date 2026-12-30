@@ -4,7 +4,7 @@ Mis à jour le 2026-12-30. **Ce fichier ne dit que le présent** : une ligne qui
 
 ## Où on en est
 
-La **V1** est jouable sur `main` : le quartier habillé, quatre armes, dont une sulfateuse, les grenades, les cocktails molotov, goules, brutes, sprinteuses, échafaudeurs, pêcheurs au filet et un boss au grappin, barricades, murs, tourelles, mines et barbelés posés à tout moment, des ennemis qui se partagent les accès au joueur, le gong sur la place, quinze vagues et une victoire, la mort vue par les yeux du joueur, les bruits et la musique des haut-parleurs, l'interface gravée. Lancement : `Lancer Canton.cmd`, dans le dossier principal (`MODE_D_EMPLOI.md`).
+La **V1** est jouable sur `main` : le quartier habillé, quatre armes, dont une sulfateuse, les grenades, les cocktails molotov, goules, brutes, sprinteuses, échafaudeurs, pêcheurs au filet, chiens et un boss au grappin, barricades, murs, tourelles, mines et barbelés posés à tout moment, des ennemis qui se partagent les accès au joueur, le gong sur la place, quinze vagues et une victoire, la mort vue par les yeux du joueur, les bruits et la musique des haut-parleurs, l'interface gravée. Lancement : `Lancer Canton.cmd`, dans le dossier principal (`MODE_D_EMPLOI.md`).
 
 Le porteur a rejoué le 2026-12-28 au soir et validé une liste de douze points, écrite dans #102 à #105 avec ses choix. Tout est sur `main` : place des condamnés, avant-poste à l'auberge, fenêtres sur le vide fermées, barbelés doublés, grimpeurs dans le dos, membres perdus, gore, revenants, matériaux, atelier, accès scellés, score, sulfateuse, normal et rude bien plus durs. Il l'a essayée le 29 et rendu de nouveaux retours, écrits dans #106 à #108 : tout est sur `main` depuis le 30. Personne n'a joué une vague 15 entière. Rien n'est publié : la mise en ligne attend son mot.
 
@@ -13,7 +13,7 @@ Le porteur a rejoué le 2026-12-28 au soir et validé une liste de douze points,
 | Poser sans limite, matériaux posés une seule fois, prendre soi-même dans les caisses | #109 | le porteur | à juger en jeu : les tas ne donnent plus qu'une tourelle par partie, deux avec les quatre accès ouverts ; le panier garde un maximum par commande |
 | Bidons mieux placés, quatre sortes de caisses, places de matériaux | #110 | le porteur | à juger en jeu |
 | Un ennemi apparaît toujours caché par un mur | #112 | le porteur | à juger en jeu |
-| Le chien, septième ennemi | #111 | `canton-ennemis` | relecture du corps en cours |
+| Le chien, septième ennemi | #111 | le porteur | le voir et l'écouter en jouant : ses bruits n'ont été écoutés par personne, la fluidité n'est pas mesurée |
 | Ouvrir le quartier zone par zone : la structure choisie devient le jeu normal | #113 | `canton-zones` | spec, tickets, puis code, seule, une fois le chien réuni. Les bols alignés de la place s'ôtent dans ce lot ; un seul calcul de lumière, à la fin |
 | Ramasser avec E, fabriquer sans argent et pendant les vagues, écran de l'atelier, direction des coups | #106 | le porteur | à juger en jeu : les prix en matériaux, la place de l'écran en plein combat, la lisibilité des arcs |
 | Apparition partout derrière le joueur, sang dessiné | #107 | le porteur | à juger en jeu ; lui dire que les revenants se relèvent où ils sont tombés, même près de lui |

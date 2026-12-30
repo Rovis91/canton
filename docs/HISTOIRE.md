@@ -77,6 +77,8 @@ Un ennemi de plus doit d'abord trouver son métier dans le quartier.
 
 Un chiffon orange à chacune : les leurs le leur ont noué, trempé dans l'antirouille du quai, avant de les laisser aller. À savoir sans le montrer : elles ne vieillissent presque plus, et rien ne se transmet. Les vêtements : `EPOQUE.md`, § 4.
 
+Les chiens du quartier ont bu la même eau que les gens. Avant de les laisser aller, les leurs leur ont noué au cou le chiffon orange, et ils courent encore vers le bruit comme vers un maître.
+
 ## Pour les décors
 
 **Les trois temps.**

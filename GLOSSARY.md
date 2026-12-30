@@ -190,6 +190,8 @@ _Éviter_ : boule, ennemi rapide, zombie, mort-vivant, monstre, mutant, mob
 **Brute** : la goule plus grosse et plus lente, qui encaisse. Dans la page des goules, une « résistante » plus ancienne existe encore ; elle n'est pas dans le jeu.
 _Éviter_ : boule blindée, tank, boss, démolisseur (nom du plan), élite (un ennemi en option)
 
+**Chien** : l'ennemi le plus rapide et le plus fragile, rare ; ce n'est pas une goule.
+
 **Sprinteuse** : la goule la plus rapide, qu'on ne sème qu'en courant.
 _Éviter_ : sprinter, coureuse
 
