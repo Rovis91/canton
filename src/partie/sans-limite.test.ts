@@ -66,10 +66,10 @@ function jouer(partie: Partie, pas: number, commandes: Partial<Commandes> = {}) 
   }
   return vus
 }
-/** Il s'éloigne en posant une rangée derrière lui tous les 3 m, barricades et murs en alternance, puis sonne : deux goules arrivent en `z`. */
+/** Il s'éloigne en posant une rangée derrière lui tous les 3 m, barricades et murs en alternance, puis sonne : une goule et un chien arrivent en `z`. */
 async function barrer(rangees: number, colonnes: (rangee: number) => number[], z: number) {
   const mur = { ...B.mur, solidite: 5 * coupSur('mur', 'goule', B.ennemis.goule.degats) }
-  const partie = await creerPartie({ decor: COULOIR, difficulte: { ...B, mur, barricade: { ...B.barricade, solidite: 15 * B.ennemis.goule.degats }, vagues: [{ goules: 2, brutes: 0, cadence: 1 }] }, kits: 200, kitsMur: 200 })
+  const partie = await creerPartie({ decor: COULOIR, difficulte: { ...B, mur, barricade: { ...B.barricade, solidite: 15 * B.ennemis.goule.degats }, vagues: [{ goules: 2, chiens: 1, brutes: 0, cadence: 1 }] }, kits: 200, kitsMur: 200 })
   arriverPar({ x: 0, z, pieds: 0 })
   for (let r = 0; r < rangees; r++) {
     while (partie.etat.joueur.z > -3 * r - 2) jouer(partie, 1, { avant: 1 })
@@ -80,22 +80,32 @@ async function barrer(rangees: number, colonnes: (rangee: number) => number[], z
   expect(partie.etat.moment).toBe('vague')
   return { partie, posees }
 }
+/** Jusqu'à ce que la goule et le chien aient tous deux frappé le joueur. */
+function attendre(partie: Partie, secondes: number) {
+  const vus: Evenement[] = []
+  const frappeurs = new Set<string>()
+  for (let n = 0; n < enPas(secondes) && frappeurs.size < 2; n++) {
+    partie.etat.vie = 100
+    for (const e of jouer(partie, 1)) {
+      vus.push(e)
+      if (e.type === 'coup') frappeurs.add(partie.etat.ennemis.find(({ id }) => id === e.ennemi)!.type)
+    }
+  }
+  return { chutes: vus.filter((e) => e.type === 'chute').length, premier: vus.find((e) => e.type === 'chute' || e.type === 'coup')?.type, frappeurs: [...frappeurs].sort() }
+}
 
-test('quatre-vingts pièces en chicane : les goules en font le tour sans rien casser, jusqu’au joueur', async () => {
+test('quatre-vingts pièces en chicane : goule et chien en font le tour sans rien casser, jusqu’au joueur', async () => {
   const { partie, posees } = await barrer(40, (r) => (r % 2 ? [-1, 0] : [0, 1]), 5)
   expect(posees).toBe(80)
-  const vus: Evenement['type'][] = []
-  for (let n = 0; n < enPas(150) && !vus.includes('coup'); n++) vus.push(...jouer(partie, 1).map((e) => e.type))
-  expect([vus.includes('coup'), vus.includes('chute'), partie.etat.compteurs.replacements]).toEqual([true, false, 0])
+  expect(attendre(partie, 150)).toEqual({ chutes: 0, premier: 'coup', frappeurs: ['chien', 'goule'] })
+  expect(partie.etat.compteurs.replacements).toBe(0)
   partie.liberer()
 })
 
-test('quatre-vingt-dix pièces en travers : la dernière rangée cède sous les coups, et les goules atteignent le joueur', async () => {
+test('quatre-vingt-dix pièces en travers : la dernière rangée cède sous les coups, et goule et chien atteignent le joueur', async () => {
   const { partie, posees } = await barrer(30, () => [-1, 0, 1], -3 * 28 - 1)
   expect(posees).toBe(90)
-  const vus: Evenement['type'][] = []
-  for (let n = 0; n < enPas(90) && !vus.includes('coup'); n++) vus.push(...jouer(partie, 1).map((e) => e.type))
-  expect(vus.filter((type) => type === 'chute' || type === 'coup')).toEqual(['chute', 'coup'])
+  expect(attendre(partie, 90)).toEqual({ chutes: 1, premier: 'chute', frappeurs: ['chien', 'goule'] })
   expect(partie.etat.compteurs.replacements).toBe(0)
   partie.liberer()
 })

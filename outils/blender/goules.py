@@ -26,6 +26,7 @@ import numpy as np
 from mathutils import Euler, Matrix, Quaternion, Vector, noise
 
 sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.path.join(os.path.dirname(os.path.abspath(__file__)), "style")]
+import chien
 from lanceur import DUREES as DUREES_AU_FILET, lanceur
 from quatre_pattes import DUREES as DUREES_AU_MUR, MUR, quatre_pattes
 
@@ -51,6 +52,7 @@ TAU = 2 * math.pi
 #   penchee : ce qui s'ajoute à tous ses mouvements reportés.  redresse : ses écarts à REDRESSE ; raide : ce qui en reste au milieu d'un coup.
 #   ampleur : de combien ses jambes s'ouvrent et se plient dans un mouvement, par rapport au fichier d'origine.
 #   liens : des lames de bambou fendu passées à la ceinture.  quadrupede : ses mouvements sont ceux de quatre_pattes.py, sans fichier.
+#   bete : ni corps ni mouvements d'ici, ceux de chien.py.
 #   filet : l'épervier du pêcheur, deux fois : plié sur son épaule gauche, et pendu à sa main droite ; le jeu montre l'un, l'autre ou aucun. Son bras gauche le tient (lanceur.py).
 #   dos_nu : le dos de la chemise est parti.
 #   plomb : l'armure du soldat aux braises et les étuis vides à sa ceinture (plomb.py) ; le jeu en ôte les plaques une à une.
@@ -59,7 +61,7 @@ TAU = 2 * math.pi
 #   Bornes des contrôles : tris (triangles), octets (poids du fichier), marche et course (m/s).
 DEFAUT = dict(taille=1.66, maigre=1.0, carrure=1.0, voute=10, plaques=0.45, tablier=True, chiffon="hanche", graine=7,
               manches="roulees", court=False, bandes=False, bottes=False, cheveux="meches", motif="carreaux", ceinture="lin",
-              genere=None, mouvements=None, visage={}, teintes={}, triangles={}, triangles_loin={}, affine=None, loin=False, plis=1.0, pan=.78, plaques_bras="_g", plaques_os=(), epargne=(), ajuste=1.0, drape=False, sac=False, liens=False, quadrupede=False, filet=False, plomb=False, dos_nu=False, penchee={}, raide=0, ampleur={}, redresse={}, bras=1.0, peaux={"_g": "plaques", "_d": "peau"}, tete=1.0, pied=1.0, hanches=1.0, bouffant=1.0, casse=False, ourlet=.2, coiffe=None, seul=False,
+              genere=None, mouvements=None, visage={}, teintes={}, triangles={}, triangles_loin={}, affine=None, loin=False, plis=1.0, pan=.78, plaques_bras="_g", plaques_os=(), epargne=(), ajuste=1.0, drape=False, sac=False, liens=False, quadrupede=False, bete=False, filet=False, plomb=False, dos_nu=False, penchee={}, raide=0, ampleur={}, redresse={}, bras=1.0, peaux={"_g": "plaques", "_d": "peau"}, tete=1.0, pied=1.0, hanches=1.0, bouffant=1.0, casse=False, ourlet=.2, coiffe=None, seul=False,
               chemise="#4F5A49", pantalon="#3B3936", peau="#8E8973", tris=(1500, 4500), octets=450_000, tenue={},
               allure=dict(marche=(36, 21, 42, 8, 14, 1.0, .5), course=(16, 32, 78, 30, 30, .45, .2)), marche=(0.7, 1.3), course=(2.3, 4.0))
 # Le visage de la mutation (et le bras droit de la brute), avec les réglages du générateur (fichiers de data/targets ; « * » : les deux côtés) : décharné, les yeux écarquillés.
@@ -136,6 +138,10 @@ GOULES = {
                     plaques_os=("avantbras_g", "avantbras_d", "main_g", "main_d", "bras_g", "bras_d"), tris=(6000, 12000), octets=1_500_000,
                     triangles=dict(tete=1750, main=1000, pied=430, peau=1750, chemise=780, pantalon=830, cheveux=250), redresse={"attente": 1.9, "marche": 2.6, "course": .3, "alerte": 1.3, "signal": 1.6, "frappe": 1.6}, triangles_loin=dict(tete=310, main=140, pied=80, peau=310, chemise=230, pantalon=280, cheveux=80),
                     teintes=dict(chemise="coton-ecru", tablier="cuir", pantalon="brun", ceinture="corde"), allure={"marche": (50,), "course": (34,)}, marche=(.6, 1.8), course=(1.8, 5.5)),
+    # le chien du quartier : fauve, une oreille cassée, la queue en faucille (chien.py).
+    "chien": dict(bete=True, genere=True, taille=.76, graine=5, tris=(6000, 12000), octets=1_500_000, teintes=dict(cheveux="brun"),
+                  triangles=dict(tete=2500, main=1100, pied=1100, peau=2900, cheveux=2800), triangles_loin=dict(tete=560, main=300, pied=300, peau=800, cheveux=850),
+                  allure={"marche": (14,), "course": (10,)}, marche=(.9, 1.6), course=(6.0, 8.0)),
     # une vieille du marché prise dans ses plaques : épaisse, lente, la peau devenue carapace. Coton noir, sans tablier.
     "resistante": dict(taille=1.7, maigre=1.2, carrure=1.12, voute=14, plaques=.95, tablier=False, graine=23, bras=1.25, peaux={"_g": "ecailles", "_d": "ecailles"},
                        motif="uni", chemise="#34373C", pantalon="#2F3033", peau="#857F6C", pied=1.1,
@@ -1456,7 +1462,7 @@ def fabriquer(nom, c):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene, vl = bpy.context.scene, bpy.context.view_layer
     scene.render.fps = IPS
-    corps, ao, atlas, nu = generer(nom, c) if c["genere"] else tubes(nom, c)
+    corps, ao, atlas, nu = chien.batir(nom, c, PIECES, alleger, attacher, SORTIE) if c["bete"] else generer(nom, c) if c["genere"] else tubes(nom, c)
     arm = ao.data
     OS = [b.name for b in arm.bones]
     PTS = [v.co.copy() for v in corps.data.vertices]  # au repos
@@ -1742,11 +1748,13 @@ def fabriquer(nom, c):
             DUR |= DUREES_AU_FILET
         for n_ in [k for k in DUR if genre(k) in ("marche", "course")]:
             poses[n_], *reportees[n_] = allures(n_, poses[n_], DUR[n_])
-    if c["quadrupede"]:
-        poses, allures_ = quatre_pattes(arm, PTS, POIDS, c["taille"], {k: c["allure"][k][0] for k in ("marche", "course")})
+    if c["quadrupede"] or c["bete"]:
+        images_ = {k: c["allure"][k][0] for k in ("marche", "course")}
+        poses, allures_ = chien.mouvements(arm, PTS, POIDS, images_) if c["bete"] else quatre_pattes(arm, PTS, POIDS, c["taille"], images_)
         DUR = {k: c["allure"][k][0] if k in ("marche", "course") else DUREES[k] for k in poses}
         reportees.update(allures_)
-        ao["mur"] = round(MUR * c["taille"] / 1.66, 3)  # à quelle distance de son axe est le mur qu'il grimpe (m)
+        if c["quadrupede"]:
+            ao["mur"] = round(MUR * c["taille"] / 1.66, 3)  # à quelle distance de son axe est le mur qu'il grimpe (m)
     actions = {n_: clip(n_, DUR[n_], poses[n_], genre(n_) in ("attente", "marche", "course", "casse", "grimpe", "tombe")) for n_ in DUR}
 
     def utiliser(act):

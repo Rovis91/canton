@@ -200,17 +200,19 @@ export function varier(nombre: number, precedente: number | undefined, hasard = 
 }
 
 export type Sol = 'pierre' | 'bois' | 'eau' | 'sable'
-export type Marcheur = 'joueur' | 'goule' | 'sprinteuse' | 'echafaudeur' | 'boss'
+export type Marcheur = 'joueur' | 'goule' | 'sprinteuse' | 'echafaudeur' | 'boss' | 'chien'
 /** Mètres entre deux bruits de pas. */
-export const PAS: Record<Marcheur, number> = { joueur: 2.5, goule: 1.4, sprinteuse: 2.2, echafaudeur: 1.4, boss: 1.9 }
+export const PAS: Record<Marcheur, number> = { joueur: 2.5, goule: 1.4, sprinteuse: 2.2, echafaudeur: 1.4, boss: 1.9, chien: 1.1 }
 /** La foulée du joueur, en mètres, s'allonge avec sa vitesse (m/s) : 2,4 pas par seconde en marchant (6 m/s), 3,1 en courant (11 m/s). */
 export const foulee = (vitesse: number) => 1.3 + 0.2 * vitesse
 
-/** Le bruit d'un pas. Sur l'eau et le sable, la goule prend les pas du joueur, ralentis et plus forts ; les autres, un peu accélérés. L'échafaudeur gratte pareil la pierre et le bois ; le boss racle partout le même. */
+/** Le bruit d'un pas. Sur l'eau et le sable, la goule prend les pas du joueur, ralentis et plus forts ; les autres, un peu accélérés. L'échafaudeur gratte pareil la pierre et le bois ; le chien aussi, plus vif : ses griffes ; le boss racle partout le même. */
 export function bruitDePas(qui: Marcheur, sol: Sol): { nom: NomSon; vitesse: number; plus: number } {
   if (qui === 'boss') return { nom: 'boss-pas', vitesse: 1, plus: 0 }
   if (qui === 'joueur') return { nom: `pas-${sol}`, vitesse: 1, plus: 0 }
-  return sol === 'pierre' || sol === 'bois' ? { nom: qui === 'echafaudeur' ? 'echafaudeur-gratte' : `${qui}-pas-${sol}`, vitesse: 1, plus: 0 } : { nom: `pas-${sol}`, vitesse: qui === 'goule' ? 0.75 : 1.15, plus: 16 }
+  if (sol !== 'pierre' && sol !== 'bois') return { nom: `pas-${sol}`, vitesse: qui === 'goule' ? 0.75 : 1.15, plus: 16 }
+  if (qui === 'chien') return { nom: 'echafaudeur-gratte', vitesse: 1.5, plus: 4 }
+  return { nom: qui === 'echafaudeur' ? 'echafaudeur-gratte' : `${qui}-pas-${sol}`, vitesse: 1, plus: 0 }
 }
 
 /** Compte les mètres d'un marcheur : `true` quand un pied touche le sol. */

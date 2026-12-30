@@ -1,4 +1,4 @@
-// Les ennemis : la goule, la brute, la sprinteuse, l'échafaudeur, le pêcheur au filet et le boss (spec E2, « Ennemis » et « Joueur » ; spec E4, « Ennemis debout »). Poursuite, détour ou destruction,
+// Les ennemis : la goule, la brute, la sprinteuse, l'échafaudeur, le pêcheur au filet, le chien et le boss (spec E2, « Ennemis » et « Joueur » ; spec E4, « Ennemis debout »). Poursuite, détour ou destruction,
 // signal, coup sur le joueur ou sur une barricade, points de vie et mort, replacement, et la règle qui leur fait barrer le
 // passage du joueur. Qui apparaît et quand, et ce qu'un coup retire : c'est la partie qui le décide ; où : apparition.ts.
 import { DETOURS_AU_PLUS, TOUT_PRES, creerAcces, type Acces } from './acces.ts'
@@ -23,7 +23,7 @@ import { FACTEUR, MESURES, croiserCouche, distanceTete, teteSupposee, zoneDuCorp
  * se sème « en courant », même pressée par `HATE` : jamais 7,3 ou plus, 2026-12-26), puis les deux portées, mesurées au sol
  * du bord de l'ennemi au centre du joueur : celle où il donne le signal, celle où son coup porte. `contreUnMur` : la part de son coup
  * qu'un mur plein reçoit (porteur, 2026-12-27 : « quasi indestructibles, sauf pour certains types d'ennemis »). `allure` : tous sautent
- * d'un étage plutôt que d'en redescendre par l'escalier (porteur, 2026-12-27), la sprinteuse et l'échafaudeur passent en plus par les petits trous (#91), et lui grimpe (#87). Points de vie et dégâts
+ * d'un étage plutôt que d'en redescendre par l'escalier (porteur, 2026-12-27), la sprinteuse, l'échafaudeur et le chien passent en plus par les petits trous (#91), et l'échafaudeur grimpe (#87). Points de vie et dégâts
  * dépendent du préréglage de difficulté, et l'allure des plus lents y est relevée en B et en C (#103) : difficulte.ts.
  */
 export const TYPES = {
@@ -33,6 +33,8 @@ export const TYPES = {
   echafaudeur: { ...GABARITS.echafaudeur, vitesse: 6.5, portee: 1.2, frappe: 1.6, contreUnMur: 0.1, allure: 'grimpe' },
   // De loin, il lance son filet (`FILET`, filet.ts) ; au contact, c'est une goule.
   pecheur: { ...GABARITS.pecheur, vitesse: 3.5, portee: 1.2, frappe: 1.6, contreUnMur: 0.1, allure: 'saut' },
+  // Le plus rapide (#111), loin du sprint du joueur (11 m/s) : il ne se hâte donc jamais (`presser`). Bas, il passe les petits trous sans ralentir.
+  chien: { ...GABARITS.chien, vitesse: 9, portee: 1.2, frappe: 1.6, contreUnMur: 0.1, allure: 'glisse' },
   // Avec tout son plomb ; il accélère à chaque plaque perdue (`BOSS`, boss.ts). Son coup vaut autant de fois sur tout ce qui est construit.
   boss: { ...GABARITS.boss, vitesse: 2.5, portee: 1.4, frappe: 1.9, contreUnMur: 5, allure: 'saut' },
 } satisfies Record<string, { allure: Allure } & Record<string, unknown>>
@@ -79,6 +81,8 @@ const REJUGER = { distance: 0.1, pas: 30 }
 const ECART_HAUTEUR = 1.5
 /** L'ennemi s'arrête quand son bord est à cette distance du centre du joueur, au sol : il reste hors du corps du joueur. */
 export const DISTANCE_ARRET = 0.6
+/** Le chien freine d'autant plus tôt (m) : lancé, il lui faut 30 cm pour s'arrêter, et il finirait dans le corps du joueur. */
+const FREINE_TOT = 0.17
 /** Les ennemis barrent : le joueur ne s'approche pas de l'axe d'un ennemi à moins de la somme de leurs rayons plus cette marge. */
 const MARGE_BARRAGE = 0.05
 /**
@@ -603,9 +607,9 @@ export function creerEnnemis(
     }
     return { mort, zone, degats, id: p.id, type: p.type, corps: p.corps, perdus: p.perdus, revenu: p.revenu, plomb: null }
   }
-  /** Ce qu'il a pris à cet endroit lui coûte peut-être un membre, du côté touché. Jamais le boss. */
+  /** Ce qu'il a pris à cet endroit lui coûte peut-être un membre, du côté touché. Jamais le boss, ni un chien. */
   function arracher(p: Ennemi, zone: Zone, subis: number, [x, z]: readonly [number, number]) {
-    const membre = p.type === 'boss' ? null : perd([...p.perdus, ...p.perdra], zone, subis, p.vieDeDepart, x * Math.cos(p.cap) - z * Math.sin(p.cap))
+    const membre = p.type === 'boss' || p.type === 'chien' ? null : perd([...p.perdus, ...p.perdra], zone, subis, p.vieDeDepart, x * Math.cos(p.cap) - z * Math.sin(p.cap))
     if (membre) p.perdra.push(membre)
   }
   /** Il perd ce que les coups lui ont arraché : il encaisse, et son coup commencé est perdu. */
@@ -791,7 +795,7 @@ export function creerEnnemis(
     /** Les derniers d'une vague pressent le pas : trop lents pour rejoindre un joueur qui tourne en rond, ils se faisaient attendre. */
     presser() {
       for (const p of horde)
-        if (p.type !== 'boss' && !p.presse) {
+        if (p.type !== 'boss' && p.type !== 'chien' && !p.presse) {
           p.presse = true
           p.agent.presser(allureDe(p))
         }
@@ -940,7 +944,7 @@ export function creerEnnemis(
           const [x, z] = [p.corps.x, p.corps.z].map((c, axe) => c + ((c - [joueur.x, joueur.z][axe]!) / d) * 2) as [number, number]
           const derriere = p.type === 'pecheur' && p.balance === 0 && d < FILET.recul && navigation.sol({ x, y: p.corps.pieds, z }, { x: 0.5, y: 0.5, z: 0.5 })
           if (!derriere || !p.agent.viser(derriere.x, derriere.y, derriere.z)) p.agent.arreter()
-        } else if (p.sonne > 0 || pousse || (mur ? auMur : auNiveau && duJoueur(p.corps) < rayon + DISTANCE_ARRET)) p.agent.arreter()
+        } else if (p.sonne > 0 || pousse || (mur ? auMur : auNiveau && duJoueur(p.corps) < rayon + DISTANCE_ARRET + (p.type === 'chien' ? FREINE_TOT : 0))) p.agent.arreter()
         else if (p.agent.viser(but.x, but.y, but.z)) p.but = but
       }
 

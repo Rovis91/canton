@@ -342,7 +342,7 @@ test('une brute pressée puis calmée retrouve sa course, sans hésiter entre le
   expect(Math.abs(enjambee(3.75, 3.15) - enjambee(2.5, 3.15))).toBeGreaterThan(0.1)
 })
 
-test.each([['goule', 4], ['brute', 2.5], ['sprinteuse', 8], ['echafaudeur', 6], ['pecheur', 3.5], ['boss', 7]])('%s : arrivée en courant, elle arme son coup sans piquer du nez', (type, vitesse) => {
+test.each([['goule', 4], ['brute', 2.5], ['sprinteuse', 8], ['echafaudeur', 6], ['pecheur', 3.5], ['boss', 7], ['chien', 9]])('%s : arrivée en courant, elle arme son coup sans piquer du nez', (type, vitesse) => {
   /** Sa tête juste avant le signal, puis à chaque image du signal. */
   const film = (arrive: number) =>
     rejouer(() => {
@@ -480,6 +480,48 @@ test.each([0.9, 5, 6.5])('l’échafaudeur va à quatre pattes à %s m/s : mains
     expect(moyenne(hauts!), 'hauteur').toBeLessThan(GABARITS.echafaudeur.hauteur + 0.1)
     expect(moyenne(hauts!), 'hauteur').toBeGreaterThan(GABARITS.echafaudeur.hauteur - 0.35)
     expect(Math.abs(moyenne(tetes!) - MESURES.echafaudeur.tete.haut), 'tête').toBeLessThan(0.2)
+  })
+})
+
+test.each([2.25, 9])('le chien à %s m/s : ses pattes ne glissent pas ni n’entrent dans le sol, et ce qu’on voit de lui, tête et tronc, est ce qu’une balle touche', (vitesse) => {
+  rejouer(() => {
+    const e = { ...goule(1, 0, vitesse), type: 'chien' } as Goule
+    images(60, [e])
+    const [pattes, crane, tronc] = [sommets(e, /^(main|pied)/), sommets(e, /^tete/), sommets(e, /^(bassin|ventre|poitrine)/)]
+    const { tete, corps } = MESURES.chien
+    let avant: THREE.Vector3[] = []
+    const glisse: number[] = []
+    const [ecart, dehors] = [new THREE.Vector3(), [] as number[]]
+    for (let k = 0; k < 60; k++) {
+      images(1, [e])
+      const ici = pattes()
+      ici.forEach((q, n) => avant[n] && q.y < 0.015 && avant[n].y < 0.015 && glisse.push(Math.hypot(q.x - avant[n].x, q.z - avant[n].z + vitesse * IMAGE) / IMAGE))
+      avant = ici
+      expect(Math.min(...ici.map((q) => q.y)), 'sous le sol').toBeGreaterThan(-0.05)
+      const vus = crane()
+      ecart.add(vus.reduce((s, q) => s.add(q), new THREE.Vector3()).divideScalar(vus.length * 60))
+      dehors.push(...tronc().map((q) => (Math.hypot(q.x, q.z) > corps ? 1 : 0)))
+    }
+    expect(glisse.length).toBeGreaterThan(20)
+    expect(glisse.reduce((a, b) => a + b, 0) / glisse.length, 'glisse').toBeLessThan(0.15 * vitesse)
+    expect(ecart.distanceTo(new THREE.Vector3(0, tete.haut, tete.avance)), `tête en ${ecart.toArray().map((v) => v.toFixed(2))}`).toBeLessThan(0.08)
+    expect(dehors.reduce((a, b) => a + b, 0) / dehors.length, 'tronc hors de portée des balles').toBeLessThan(0.1)
+  })
+})
+
+test('le chien annonce sa morsure : il tient la tête basse, puis elle jaillit', () => {
+  rejouer(() => {
+    const e = { ...goule(1, 0), type: 'chien' } as Goule
+    images(20, [e])
+    const tete = sommets(e, /^tete/)
+    const haut = () => tete().reduce((s, q, _, { length }) => s + q.y / length, 0)
+    images(24, [{ ...e, signal: true } as Goule])
+    const arme = haut()
+    image([e], [{ type: 'coup', ennemi: 1 }])
+    let mord = 0
+    for (let k = 0; k < 10; k++) (images(1, [e]), (mord = Math.max(mord, haut())))
+    expect(arme, 'armé').toBeLessThan(0.6)
+    expect(mord - arme, 'morsure').toBeGreaterThan(0.15)
   })
 })
 
@@ -1207,6 +1249,8 @@ test('chaque arme a sa mort : la sulfateuse hache et éventre de loin, le fusil 
   // Une tourelle n'est pas la sulfateuse que le joueur tient ; le boss a du plomb sur le ventre.
   expect(mourir('sulfateuse', 'buste', 'tourelle', LOIN).morceaux).toEqual([])
   expect(mourir('sulfateuse', 'buste', 'balle', LOIN, 'boss').boyaux).toHaveLength(0)
+  // Le chien ne perd jamais de membre.
+  for (const [avec, zone, cause, z] of [['sulfateuse', 'buste', 'balle', LOIN], ['sulfateuse', 'tete', 'balle', LOIN], ['sulfateuse', 'jambes', 'balle', LOIN], ['chasse', 'buste', 'balle', 3], ['pistolet', null, 'explosion', LOIN]] as const) expect(mourir(avec, zone, cause, z, 'chien').morceaux, `${avec} ${zone} ${cause}`).toEqual([])
 })
 
 test('les boyaux tombent à plat au sol et y restent ; sur le corps, ils sortent du ventre et le suivent', () => {

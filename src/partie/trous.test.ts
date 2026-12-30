@@ -14,7 +14,7 @@ type Trou = (typeof TROUS)[number]
 /** Un point à cette distance du milieu du mur, de ce côté, décalé d'autant le long du mur. */
 const pres = ({ x, z, axe }: Trou, sens: number, recul: number, cote = 0) => (axe === 'x' ? { x: x + sens * recul, z: z + cote } : { x: x + cote, z: z + sens * recul })
 
-test('la sprinteuse et l’échafaudeur passent les six trous dans les deux sens, elle un peu ralentie ; la goule et la brute font le tour', { tags: ['long'] }, async () => {
+test('la sprinteuse, l’échafaudeur et le chien passent les six trous dans les deux sens, elle un peu ralentie ; la goule et la brute font le tour', { tags: ['long'] }, async () => {
   for (const trou of TROUS) for (const sens of [-1, 1]) {
     const passer = async (type: TypeEnnemi, secondes: number) => {
       const partie = await creerPartie({ decor: XIGUAN, difficulte: B, depart: pres(trou, sens, 3), ennemis: [{ type, ...pres(trou, -sens, 3), pieds: 0 }] })
@@ -32,7 +32,8 @@ test('la sprinteuse et l’échafaudeur passent les six trous dans les deux sens
       return { vus: [...vus], signal, allure: dedans ? 1.6 / (dedans * PAS) : 0 }
     }
     const ou = JSON.stringify([trou, sens])
-    const [vive, basse] = [await passer('sprinteuse', 5), await passer('echafaudeur', 5)]
+    const [vive, basse, chien] = [await passer('sprinteuse', 5), await passer('echafaudeur', 5), await passer('chien', 5)]
+    expect([chien.vus, chien.signal], ou).toEqual([['trou'], true])
     expect([vive.vus, vive.signal, basse.vus, basse.signal], ou).toEqual([['trou'], true, ['trou'], true])
     expect(vive.allure / TYPES.sprinteuse.vitesse, ou).toBeLessThan((basse.allure / TYPES.echafaudeur.vitesse) * 0.8)
     for (const type of ['goule', 'brute'] as const) expect((await passer(type, 3)).vus, `${type} ${ou}`).not.toContain('trou')

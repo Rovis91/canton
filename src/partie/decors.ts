@@ -6,7 +6,7 @@ import { XIGUAN } from './xiguan.ts'
 
 // Les prix, les gains, la vie et les dégâts sont ceux de l'arène ; les vagues sont celles du quartier, refaites d'après la partie du
 // porteur du 2026-12-27 (il tombait avant la dixième ; « la quantité d'ennemis double à toutes les vagues ») :
-// - des goules seules aux vagues 1 à 3, des sprinteuses dès la 4, des échafaudeurs dès la 6, des brutes dès la 7, des pêcheurs au filet dès la 8 ;
+// - des goules seules aux vagues 1 à 3, des sprinteuses dès la 4, des échafaudeurs dès la 6, un chien dès la 5, des brutes dès la 7, des pêcheurs au filet dès la 8 ;
 // - cinq ennemis de plus au plus d'une vague à la suivante jusqu'à la dixième ; jamais moitié plus de points de vie d'une vague à la suivante ;
 // - quinze vagues, le boss vers la fin de la dernière, et la partie est gagnée (spec #68, S19 et S29 ; #89).
 type Troupe = [goules: number, brutes: number, cadence: number]
@@ -31,6 +31,8 @@ const partDesSprinteuses = (numero: number) => (numero < 4 ? 0 : numero === 11 ?
 const partDesEchafaudeurs = (numero: number) => (numero < 6 || numero === 11 ? 0 : 0.12)
 /** Celle des pêcheurs au filet : rares, et après l'échafaudeur (#88) ; aucun à la nuée des sprinteuses, qu'on sème en courant. */
 const partDesPecheurs = (numero: number) => (numero < 8 || numero === 11 ? 0 : 0.06)
+/** Les chiens (#111) : un par vague dès la cinquième, deux dès la dixième ; aucun à la nuée des sprinteuses. */
+const chiensDeLaVague = (numero: number) => (numero < 5 || numero === 11 ? 0 : numero < 10 ? 1 : 2)
 const vaguesDuQuartier = (nom: NomDifficulte): Difficulte => ({
   ...DIFFICULTES[nom],
   // Une pièce posée ferme la moitié d'une porte (pose.ts) : elle coûte la moitié de la barricade de l'arène.
@@ -40,6 +42,7 @@ const vaguesDuQuartier = (nom: NomDifficulte): Difficulte => ({
     sprinteuses: Math.round(goules * partDesSprinteuses(rang + 1)),
     echafaudeurs: Math.round(goules * partDesEchafaudeurs(rang + 1)),
     pecheurs: Math.round(goules * partDesPecheurs(rang + 1)),
+    chiens: chiensDeLaVague(rang + 1),
     boss: rang === VAGUES[nom].length - 1,
   })),
   derniere: VAGUES[nom].length,

@@ -192,9 +192,9 @@ test('dans le quartier, goules et brutes lancées droit sur un bidon le contourn
   }
 })
 
-test('un échafaudeur fait aussi le tour des bidons, d’où qu’il vienne : il n’y a là rien à grimper', async () => {
+test.each(['echafaudeur', 'chien'] as const)('%s : il fait aussi le tour des bidons, d’où qu’il vienne, sans grimper ni traverser', async (type) => {
   for (const [nom, { centre: [x, , z] }] of Object.entries(XIGUAN.bidons!)) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-    const partie = await creerPartie({ decor: XIGUAN, depart: { x: x - 5 * dx, z: z - 5 * dz }, ennemis: [{ type: 'echafaudeur', x: x + 5 * dx, z: z + 5 * dz }], ...DROIT })
+    const partie = await creerPartie({ decor: XIGUAN, depart: { x: x - 5 * dx, z: z - 5 * dz }, ennemis: [{ type, x: x + 5 * dx, z: z + 5 * dz }], ...DROIT })
     let pres = false
     for (let pas = 0; pas < 60 * 15 && !pres; pas++) {
       partie.avancer(COMMANDES_NEUTRES)

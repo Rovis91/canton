@@ -16,6 +16,8 @@ export interface Vague {
   /** De même, celles qui sont des échafaudeurs, des pêcheurs au filet. */
   echafaudeurs?: number
   pecheurs?: number
+  /** De même, celles qui sont des chiens (#111) : ce nombre, jamais plus, ni par le facteur ni par les accès ouverts. */
+  chiens?: number
   /** Le boss y entre avec ses dernières goules (#89). */
   boss?: boolean
   /** Secondes entre deux apparitions. */
@@ -73,11 +75,11 @@ const vague = (goules: number, brutes: number, cadence: number): Vague => ({ gou
 // - une brute meurt d'un coup de fusil de chasse, de près : jamais plus de vie que ses huit plombs n'en retirent (porteur, 2026-12-27) ;
 // - aucun coup ne tue un joueur en pleine vie ; les plus lents pressent le pas en B et en C, mais le joueur sème la vague en marchant, et ses derniers en courant ;
 // - un pêcheur au filet vaut une goule en tout ; une sprinteuse et un échafaudeur frappent et rapportent comme une goule, à qui ils prennent la place, avec moins de vie : une balle
-//   de pistolet au corps en A, deux en B, trois en C.
+//   de pistolet au corps en A, deux en B, trois en C ; un chien de même, et deux balles au plus le tuent partout.
 export const DIFFICULTES = {
   A: {
     nom: 'clément',
-    ennemis: { goule: { vie: 25, degats: 8, gain: 12 }, brute: { vie: 120, degats: 20, gain: 40 }, sprinteuse: { vie: 15, degats: 8, gain: 12 }, echafaudeur: { vie: 15, degats: 8, gain: 12 }, pecheur: { vie: 25, degats: 8, gain: 12 }, boss: { vie: 700, degats: 35, gain: 0 } },
+    ennemis: { goule: { vie: 25, degats: 8, gain: 12 }, brute: { vie: 120, degats: 20, gain: 40 }, sprinteuse: { vie: 15, degats: 8, gain: 12 }, echafaudeur: { vie: 15, degats: 8, gain: 12 }, pecheur: { vie: 25, degats: 8, gain: 12 }, chien: { vie: 10, degats: 8, gain: 12 }, boss: { vie: 700, degats: 35, gain: 0 } },
     vagues: [
       vague(6, 0, 2),
       vague(9, 0, 1.8),
@@ -104,7 +106,7 @@ export const DIFFICULTES = {
   },
   B: {
     nom: 'tendu',
-    ennemis: { goule: { vie: 45, degats: 18, gain: 7, vitesse: 4.4 }, brute: { vie: 175, degats: 40, gain: 20, vitesse: 2.7 }, sprinteuse: { vie: 25, degats: 18, gain: 7 }, echafaudeur: { vie: 25, degats: 18, gain: 7 }, pecheur: { vie: 45, degats: 18, gain: 7, vitesse: 3.8 }, boss: { vie: 1500, degats: 52, gain: 0 } },
+    ennemis: { goule: { vie: 45, degats: 18, gain: 7, vitesse: 4.4 }, brute: { vie: 175, degats: 40, gain: 20, vitesse: 2.7 }, sprinteuse: { vie: 25, degats: 18, gain: 7 }, echafaudeur: { vie: 25, degats: 18, gain: 7 }, pecheur: { vie: 45, degats: 18, gain: 7, vitesse: 3.8 }, chien: { vie: 20, degats: 18, gain: 7 }, boss: { vie: 1500, degats: 52, gain: 0 } },
     vagues: [
       vague(8, 0, 1.8),
       vague(12, 0, 1.5),
@@ -131,7 +133,7 @@ export const DIFFICULTES = {
   },
   C: {
     nom: 'rude',
-    ennemis: { goule: { vie: 60, degats: 25, gain: 5, vitesse: 4.8 }, brute: { vie: 190, degats: 50, gain: 18, vitesse: 2.9 }, sprinteuse: { vie: 40, degats: 25, gain: 5 }, echafaudeur: { vie: 40, degats: 25, gain: 5 }, pecheur: { vie: 60, degats: 25, gain: 5, vitesse: 4.1 }, boss: { vie: 2200, degats: 58, gain: 0 } },
+    ennemis: { goule: { vie: 60, degats: 25, gain: 5, vitesse: 4.8 }, brute: { vie: 190, degats: 50, gain: 18, vitesse: 2.9 }, sprinteuse: { vie: 40, degats: 25, gain: 5 }, echafaudeur: { vie: 40, degats: 25, gain: 5 }, pecheur: { vie: 60, degats: 25, gain: 5, vitesse: 4.1 }, chien: { vie: 30, degats: 25, gain: 5 }, boss: { vie: 2200, degats: 58, gain: 0 } },
     vagues: [
       vague(10, 0, 1.5),
       vague(15, 0, 1.3),
@@ -165,13 +167,13 @@ export type NomDifficulte = keyof typeof DIFFICULTES
  * avec ses points de vie. Pour chaque accès scellé ouvert (`ouverts` : combien), une part d'ennemis en plus, un au moins, à l'image de la vague et répartie parmi elle, le boss excepté. Passé la dernière vague écrite, elle revient, plus nombreuse et plus résistante.
  */
 export function composerVague(difficulte: Difficulte, numero: number, ouverts = 0) {
-  const { goules, brutes, sprinteuses = 0, echafaudeurs = 0, pecheurs = 0, boss, cadence } = difficulte.vagues[Math.min(numero, difficulte.vagues.length) - 1]!
+  const { goules, brutes, sprinteuses = 0, echafaudeurs = 0, pecheurs = 0, chiens = 0, boss, cadence } = difficulte.vagues[Math.min(numero, difficulte.vagues.length) - 1]!
   const plus = difficulte.facteur ** Math.max(0, numero - difficulte.vagues.length)
   const nombre = Math.round(goules * plus)
   // Réparties d'un bout à l'autre : les sprinteuses parmi toutes, puis les échafaudeurs et les pêcheurs parmi les goules qui restent.
-  const remplacer = (types: TypeEnnemi[], type: TypeEnnemi, combien: number) => {
+  const remplacer = (types: TypeEnnemi[], type: TypeEnnemi, combien: number, avance = 0) => {
     const total = types.filter((t) => t === 'goule').length
-    const rang = (i: number) => Math.floor((i * Math.min(combien, total)) / total)
+    const rang = (i: number) => Math.floor((i * Math.min(combien, total)) / total + avance)
     let i = 0
     return types.map((t) => (t === 'goule' && rang(++i) > rang(i - 1) ? type : t))
   }
@@ -179,15 +181,17 @@ export function composerVague(difficulte: Difficulte, numero: number, ouverts = 
   const grimpeuses = remplacer(communes, 'echafaudeur', Math.round(echafaudeurs * plus))
   const petites = remplacer(grimpeuses, 'pecheur', Math.round(pecheurs * plus))
   const escorte = boss ? petites.splice(-BOSS.escorte) : []
-  const types: TypeEnnemi[] = [...petites, ...Array<TypeEnnemi>(Math.round(brutes * plus)).fill('brute'), ...(boss ? (['boss'] as const) : []), ...escorte]
+  // Le chien, souvent seul de sa sorte, vient au milieu de la vague, pas après toutes les goules.
+  const types: TypeEnnemi[] = [...remplacer(petites, 'chien', chiens, 0.5), ...Array<TypeEnnemi>(Math.round(brutes * plus)).fill('brute'), ...(boss ? (['boss'] as const) : []), ...escorte]
   const ennemi = (type: TypeEnnemi) => ({ type, vie: Math.round(difficulte.ennemis[type].vie * plus) })
   const ennemis = types.map(ennemi)
   // Avant le boss et son escorte, qui finissent la vague.
   const milieu = boss ? types.indexOf('boss') : types.length
   const enPlus = milieu && Math.max(1, Math.round(types.length * ACCES.ennemis))
   const rang = (i: number) => Math.floor(((i + 0.5) * milieu) / enPlus)
+  const enPlusDe = (type: TypeEnnemi) => (type === 'chien' ? 'goule' : type)
   // De la fin au début : les rangs d'avant ne bougent pas.
-  for (let i = enPlus - 1; i >= 0; i--) ennemis.splice(rang(i) + 1, 0, ...Array.from({ length: ouverts }, () => ennemi(types[rang(i)]!)))
+  for (let i = enPlus - 1; i >= 0; i--) ennemis.splice(rang(i) + 1, 0, ...Array.from({ length: ouverts }, () => ennemi(enPlusDe(types[rang(i)]!))))
   return { cadence, ennemis }
 }
 

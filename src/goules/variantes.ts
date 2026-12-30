@@ -9,9 +9,9 @@ import { cuirasser } from './plomb.ts'
 import { creerTirage, entre, parmi } from './tirage.ts'
 
 /** Les corps de chaque ennemi, et combien d'apparences on taille dans chacun. */
-export const CORPS = { goule: ['base', 'femme', 'gros'], brute: ['brute', 'batteur'], sprinteuse: ['sprinteuse'], echafaudeur: ['echafaudeur'], pecheur: ['pecheur'], boss: ['boss'] } as const satisfies Record<TypeEnnemi, readonly string[]>
+export const CORPS = { goule: ['base', 'femme', 'gros'], brute: ['brute', 'batteur'], sprinteuse: ['sprinteuse'], echafaudeur: ['echafaudeur'], pecheur: ['pecheur'], boss: ['boss'], chien: ['chien'] } as const satisfies Record<TypeEnnemi, readonly string[]>
 export type NomCorps = (typeof CORPS)[TypeEnnemi][number]
-export const PAR_CORPS: Record<TypeEnnemi, number> = { goule: 8, brute: 6, sprinteuse: 7, echafaudeur: 6, pecheur: 6, boss: 1 }
+export const PAR_CORPS: Record<TypeEnnemi, number> = { goule: 8, brute: 6, sprinteuse: 7, echafaudeur: 6, pecheur: 6, boss: 1, chien: 3 }
 
 /** L'apparence du n-ième ennemi de son type, parmi `total` : les suivants n'ont ni son corps ni la sienne, et elle ne revient qu'après toutes les autres. */
 export const rangApparence = (n: number, total: number) => (n * 5) % total
@@ -28,8 +28,10 @@ const HABITS = {
   cheveux: ['cheveux-noirs', 'cheveux-noirs', 'cheveux-noirs', 'acier'],
 } as const
 /** Le bras que les plaques ont pris dans chaque modèle (plaques_bras de outils/blender/goules.py), et de combien elles l'usent. La sprinteuse, l'échafaudeur et le pêcheur les ont aux deux, et les gardent. */
-const BRAS_PRIS = { base: 'g', femme: 'd', gros: 'g', brute: 'd', batteur: 'g' } as const satisfies Record<Exclude<NomCorps, 'sprinteuse' | 'echafaudeur' | 'pecheur' | 'boss'>, string>
+const BRAS_PRIS = { base: 'g', femme: 'd', gros: 'g', brute: 'd', batteur: 'g' } as const satisfies Record<Exclude<NomCorps, 'sprinteuse' | 'echafaudeur' | 'pecheur' | 'boss' | 'chien'>, string>
 const PLAQUES = 0.3
+/** Le poil des chiens du quartier : brun, noir, fauve terne. Jamais roux : l'orange est à leur chiffon. */
+const PELAGES = ['brun', 'cheveux-noirs', 'sciage'] as const
 /** Le filet du pêcheur, que son modèle porte deux fois, et la teinte de chaque morceau : le jeu n'en montre qu'un, ou aucun. Dans le fichier, leurs teintes ne servent qu'à les distinguer. */
 const FILETS = { epaule_fond: 'charbon', epaule_mailles: 'ciment', main_fond: 'charbon', main_mailles: 'ciment' } as const
 /** L'armure du boss : une teinte de plomb pour ses six plaques, une plus sombre pour les étuis de ses braises. Dans le fichier, leurs teintes ne servent qu'à les distinguer. */
@@ -81,6 +83,12 @@ export function tirerApparences(nom: NomCorps, combien: number): Apparence[] {
       teintes: Object.fromEntries(Object.entries(PLOMB).map(([piece, nomDeTeinte]) => [piece, teinte(nomDeTeinte)])), sans: new Set(), usure: { habits: 0, peau: 0 }, ton: { chemise: 0, pantalon: 0, peau: 0 }, mousse: 0,
       brulures: [], plaques: { g: 0, d: 0 }, chair: { ventre: 0, poitrine: 0, bras: 0, jambes: 0 }, visage: { machoire: 0, nez: 0, long: 0, joues: 0, crane: 0 },
     }]
+  // Son mal et ses traits sont dans son modèle ; d'un chien à l'autre, le poil et la peau changent. Tous ont leur chiffon : de loin, dans l'ombre, c'est lui qu'on voit.
+  if (nom === 'chien')
+    return Array.from({ length: combien }, (_, i) => ({
+      teintes: { cheveux: teinte(PELAGES[i % PELAGES.length]!), peau: teinte(HABITS.peau[i % 2]!) }, sans: new Set<Piece>(), usure: { habits: entre(t, -0.1, 0.1), peau: entre(t, -0.05, 0.1) }, ton: { chemise: 0, pantalon: 0, peau: entre(t, -0.1, 0.08) }, mousse: 0,
+      brulures: [], plaques: { g: 0, d: 0 }, chair: { ventre: 0, poitrine: 0, bras: 0, jambes: 0 }, visage: { machoire: 0, nez: 0, long: 0, joues: 0, crane: 0 },
+    }))
   return Array.from({ length: combien }, (_, i) => {
     const chair = entre(t, maigre, epais)
     const sans = new Set<Piece>()

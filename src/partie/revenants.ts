@@ -33,10 +33,10 @@ export interface Gisant {
 export function creerRevenants(hasard: () => number, derniere: number, chance = CHANCE) {
   let gisants: (Gisant & { vague: number; delai: number })[] = []
   return {
-    /** Un ennemi vient de mourir pendant cette vague. Rend vrai s'il reviendra : jamais sans tête ni en morceaux (`jamais`), ni le boss, ni après la dernière vague, ni qui est déjà revenu. */
+    /** Un ennemi vient de mourir pendant cette vague. Rend vrai s'il reviendra : jamais sans tête ni en morceaux (`jamais`), ni le boss, ni un chien, ni après la dernière vague, ni qui est déjà revenu. */
     tomber({ ennemi, type, x, z, pieds, perdus }: Omit<Gisant, 'eveil'>, vague: number, jamais: boolean): boolean {
       const [tire, plusTard, delai] = [hasard(), 1 + Math.floor(hasard() * PLUS_TARD), ATTENTE[0] + (ATTENTE[1] - ATTENTE[0]) * hasard()]
-      if (jamais || type === 'boss' || tire >= chance || vague + plusTard > derniere) return false
+      if (jamais || type === 'boss' || type === 'chien' || tire >= chance || vague + plusTard > derniere) return false
       gisants.push({ ennemi, type, x, z, pieds, perdus, eveil: 0, vague: vague + plusTard, delai: enPas(delai) })
       return true
     },

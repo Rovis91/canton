@@ -127,7 +127,9 @@ test('de profil, la tête est devant l’ennemi, pas derrière ; le bord du corp
 
 test.for(SANS_PLOMB)('%s : une balle ne touche que le corps vu, ni au-dessus de la tête, ni à côté des bras', async (type) => {
   const { tete, bassin, corps } = MESURES[type]
-  for (const [haut, ecart, touche] of [[tete.haut + tete.rayon - 0.05, 0, true], [tete.haut + tete.rayon + 0.05, 0, false], [bassin + 0.1, corps - 0.05, true], [bassin + 0.1, corps + 0.05, false]] as const) {
+  // Tirée d'en haut, une balle qui frôle la tête du chien lui prendrait la croupe, aussi haute et loin derrière.
+  const auDessus = tete.haut + tete.rayon + (type === 'chien' ? 0.1 : 0.05)
+  for (const [haut, ecart, touche] of [[tete.haut + tete.rayon - 0.05, 0, true], [auDessus, 0, false], [bassin + 0.1, corps - 0.05, true], [bassin + 0.1, corps + 0.05, false]] as const) {
     const partie = await creerPartie({ depart: { x: 0, z: 8 }, ennemis: [{ type, x: 0, z: 4 }], hasard: () => 0 })
     partie.avancer(COMMANDES_NEUTRES)
     const { joueur } = partie.etat
