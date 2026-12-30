@@ -66,6 +66,9 @@ test('le joueur sur la place : aucun ne refait sans fin le même passage', async
   }
 })
 
+/** Ce point, à (dx, dz) du joueur, est hors de son champ. */
+const horsDuRegard = (lacet: number, dx: number, dz: number) => -Math.sin(lacet) * dx - Math.cos(lacet) * dz <= Math.cos(ANGLE_DE_VUE) * Math.hypot(dx, dz)
+
 /** Neuf échafaudeurs partis des bords, le joueur immobile, regardant là : combien arrivent à six pas de lui hors de son champ, combien devant, et combien de passages le plus agité a pris. */
 async function surprendre(depart: { x: number; z: number; pieds: number }, lacet: number) {
   const ennemis = Array.from({ length: 9 }, (_, i) => ({ type: 'echafaudeur' as const, ...COINS_DU_QUARTIER[i]! }))
@@ -79,7 +82,7 @@ async function surprendre(depart: { x: number; z: number; pieds: number }, lacet
     for (const e of partie.etat.ennemis) {
       const [dx, dz] = [e.x - joueur.x, e.z - joueur.z]
       const loin = Math.hypot(dx, dz)
-      if (loin < 6 && Math.abs(e.pieds - joueur.pieds) < 1.5 && !arrives.has(e.id)) arrives.set(e.id, -Math.sin(lacet) * dx - Math.cos(lacet) * dz <= Math.cos(ANGLE_DE_VUE) * loin)
+      if (loin < 6 && Math.abs(e.pieds - joueur.pieds) < 1.5 && !arrives.has(e.id)) arrives.set(e.id, horsDuRegard(lacet, dx, dz))
     }
     const dedans = new Set(partie.etat.ennemis.filter((e) => e.passage).map((e) => e.id))
     for (const id of dedans) if (!avant.has(id)) passages.set(id, (passages.get(id) ?? 0) + 1)
@@ -104,20 +107,27 @@ test.for([
   expect(passages).toBeLessThan(6)
 })
 
-test('un seul échafaudeur, le joueur qui a couru de place en place puis s’installe face à la fenêtre ouverte : il vient encore par la brèche, hors de son regard', async () => {
+test('un seul échafaudeur, le joueur qui a couru de place en place puis s’installe face à la fenêtre ouverte : il arrive à lui, à l’étage, hors de son champ', async () => {
   const navigation = await creerNavigation(XIGUAN)
   const ennemis = creerEnnemis(navigation, () => null, () => 0)
   ennemis.ajouter('echafaudeur', COINS_DU_QUARTIER[0]!, 100)
   // Des places où il a le temps de choisir un accès : ses détours sont finis.
   for (const place of [{ x: 78, z: 80 }, { x: 30, z: 48 }, { x: 78, z: 80 }, { x: 60, z: 26 }, { x: 78, z: 80 }]) for (let n = 0; n < 210; n++) ennemis.avancer({ ...place, pieds: 4.5, lacet: 0 })
-  // Face à l'ouest : la fenêtre ouverte est sous ses yeux, seule la brèche reste hors de son regard.
-  let breche = false
+  // Face à l'ouest : au plus court, il entrerait par la fenêtre ouverte, sous les yeux du joueur.
+  const joueur = { ...PIECE_AUX_CAISSES, lacet: OUEST }
+  // Il part de l'étage d'un autre bâtiment : seul compte l'étage où il remonte, une fois passé par la rue.
+  let [descendu, vu, loin] = [false, false, Infinity]
   for (let n = 0; n < 45 * 60; n++) {
-    ennemis.avancer({ ...PIECE_AUX_CAISSES, lacet: OUEST })
-    const [{ passage, x, z }] = ennemis.etat() as [ReturnType<typeof ennemis.etat>[number]]
-    breche ||= passage === 'grimpe' && z < 45 && x > 90
+    ennemis.avancer(joueur)
+    const [{ x, z, pieds }] = ennemis.etat() as [ReturnType<typeof ennemis.etat>[number]]
+    const [dx, dz] = [x - joueur.x, z - joueur.z]
+    const aLEtage = Math.abs(pieds - joueur.pieds) < 1.5
+    descendu ||= pieds < 1
+    vu ||= descendu && aLEtage && !horsDuRegard(joueur.lacet, dx, dz)
+    loin = descendu && aLEtage ? Math.hypot(dx, dz) : Infinity
   }
-  expect(breche).toBe(true)
+  expect(loin).toBeLessThan(2)
+  expect(vu).toBe(false)
   navigation.liberer()
 })
 

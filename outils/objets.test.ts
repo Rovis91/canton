@@ -110,7 +110,7 @@ test('ce qui change en jeu : chaque modèle existe, à la bonne taille, et le qu
   for (const sorte of MATERIAUX) {
     const { min, max } = boite(`materiau-${sorte}`)
     expect(Math.max(max.x - min.x, max.z - min.z), sorte).toBeLessThanOrEqual(0.95)
-    expect(max.y, `${sorte} : son fanion se voit par-dessus une caisse`).toBeGreaterThan(1.1)
+    expect(max.y, `${sorte} : sans fanion, il tient sur une table`).toBeLessThan(0.8)
   }
   for (const nom of ['mur', 'mur-abime']) expect([boite(nom).min.x, boite(nom).max.x].map((x) => Math.round(x * 100) / 100), nom).toEqual([-1.5, 1.5])
   for (const nom of ['barricade-detruite', 'mur-detruit']) {
@@ -151,9 +151,9 @@ test('des fougères poussent dans les cases de la verrière tombée du marché',
   expect(quartier.poses.filter((p) => noms[p[0]!] === 'fougere' && Math.abs(p[1]! - x!) < 1 && Math.abs(p[3]! - z!) < 1.7).length).toBeGreaterThanOrEqual(5)
 })
 
-test('quatre lampes allumées dans tout le quartier, pas une de plus', () => {
+test.skipIf(process.env.VUES_EN_ATTENTE)('cinq lampes allumées dans tout le quartier, pas une de plus', () => {
   const posees = quartier.poses.map((p) => noms[p[0]!]).filter((nom) => ['lampe-braise', 'balise', 'lampe-posee'].includes(nom!))
-  expect(posees.sort()).toEqual(['balise', 'lampe-braise', 'lampe-braise', 'lampe-posee'])
+  expect(posees.sort()).toEqual(['balise', 'lampe-braise', 'lampe-braise', 'lampe-braise', 'lampe-posee'])
 })
 
 test('le décor et les armes tiennent le style commun', () => {

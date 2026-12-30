@@ -466,7 +466,25 @@ def camp(nom, d, graine):
 
 
 COLLES = [n for n in CASES if not n.startswith('menu-')] + ['affiche-gardien-miroir']
+def table_de_tri(d):
+    """La table d'un sonneur : trois planches sur deux tréteaux, contre un mur, 1,5 × 0,78 × 0,8 m. Dessus, rien : c'est la place d'un lot. Dessous, une caissette vide."""
+    o = Objet('table-tri', d, 0.5)
+    b = Rep(o, mat='bois', teinte='brun', usure=0.55, mousse=0.03)
+    for k in range(3):
+        b.avec(ton=0.40 + 0.14 * bruit('tt', k)).bloc(-0.75 + 0.02 * k, 0.75 - 0.015 * k, 0.735, 0.775, -0.40 + 0.267 * k + 0.002, -0.133 + 0.267 * k - 0.002, 0.006, 'frgdhb', pas=1)
+    for x in (-0.52, 0.52):
+        b.avec(ton=0.36).boite(x - 0.04, x + 0.04, 0.66, 0.734, -0.37, 0.37, 'frgdb', long='w')
+        for s in (-1, 1):
+            for z in (-0.30, 0.30):
+                b.avec(ton=0.38).barre((x + 0.16 * s, 0, z * 1.1), (x + 0.02 * s, 0.68, z), 0.05, 0.035)
+            b.barre((x + 0.10 * s, 0.26, -0.33), (x + 0.10 * s, 0.26, 0.33), 0.03, 0.04)
+    coffre(b.avec(teinte='brut', ton=0.44).place(0.06, 0, -0.08, ry=9), 0.52, 0.22, 0.36, 0.018, 'd')
+    o.volume((0, 0.3875, 0), (1.5, 0.775, 0.8))
+    return o
+
+
 OBJETS = {
+    'table-tri': table_de_tri,
     **{n: colle(n) for n in COLLES}, **SOLS, 'menus': menus,
     'cloison-lattes-a': lambda d: cloison('cloison-lattes-a', d, 0), 'cloison-lattes-b': lambda d: cloison('cloison-lattes-b', d, 1),
     'amas-a': lambda d: amas('amas-a', d, 0), 'amas-b': lambda d: amas('amas-b', d, 1), 'panneau-haut': lambda d: panneau('panneau-haut', d, .95, 1.85), 'panneau-carre': lambda d: panneau('panneau-carre', d, .72, .74),
@@ -478,6 +496,7 @@ OBJETS = {
 fiche = lambda nom, modeles, lieu, temps, source, pourquoi: dict(nom=nom, modeles=modeles, lieu=lieu, temps=temps, pourquoi=pourquoi, source=source)
 _c = lambda *p: [n for n in COLLES if n.startswith(p)]
 FICHES = [
+    fiche('Tables de tri', ['table-tri'], 'les rues, tous les bâtiments', 'après', 'supposé', "Trois planches sur deux tréteaux, contre un mur. Les sonneurs y triaient ce qu'ils tiraient des ruines, debout, le dos couvert : le bois et le fer, la poudre au sec."),
     fiche('Peintures murales', _c('mur-'), 'les rues', 'avant, pendant, après', 'supposé', "Enseignes peintes, mise en garde du veilleur de nuit, flèche de l'abri ; puis « ne pas boire » au goudron, et la direction de l'autre rive."),
     fiche('Réclames', ['affiche-the', 'affiche-savon', 'affiche-baume', 'affiche-vapeur', 'affiche-petards'], 'les rues commerçantes, le quai', 'avant', 'supposé', "Thé, savon, baume, vapeurs du fleuve : collées bien avant, et jamais décollées. Un métier, jamais une marque."),
     fiche('Affiches de spectacle', ['affiche-opera', 'affiche-film'], "la rue du marché, l'auberge", 'avant', 'supposé', "L'opéra de la semaine et le film du soir. La dernière séance n'a pas eu lieu."),

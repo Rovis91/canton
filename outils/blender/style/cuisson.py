@@ -88,21 +88,21 @@ BRAISES = []
 
 def allumer(scene, places):
     """Les lampes à braise : jaune pâle, fixes, dans l'image de lumière et les sondes. Quatre points autour de chaque verre plutôt qu'un dedans : le
-    verre reçoit ainsi leur lumière, et se voit allumé sans rien ajouter au programme du jeu."""
-    for x, y, z in places:
+    verre reçoit ainsi leur lumière, et se voit allumé sans rien ajouter au programme du jeu. `places` : le milieu du verre, et combien de fois la force commune."""
+    for (x, y, z), fois in places:
         for a in (45, 135, 225, 315):
             p = bpy.data.lights.new('braise', 'POINT')
-            p.color, p.energy, p.shadow_soft_size = LUMIERE['braise']['couleur'], LUMIERE['braise']['force'] / 4, 0.01
+            p.color, p.energy, p.shadow_soft_size = LUMIERE['braise']['couleur'], fois * LUMIERE['braise']['force'] / 4, 0.01
             o = bpy.data.objects.new('braise', p)
             scene.collection.objects.link(o)
-            BRAISES.append(p)
+            BRAISES.append((p, p.energy))
             o.location = Vector(BLENDER @ np.array((x + 0.135 * math.cos(math.radians(a)), y, z + 0.135 * math.sin(math.radians(a))), np.float32))
 
 
 def eclairages(scene):
     """Le jour, puis les lampes seules, à additionner. Ensemble, Cycles tire trop rarement la lampe voisine à côté du soleil : des points blancs au
     lieu d'un halo, ou du grain sur tous les murs."""
-    for p in BRAISES:
+    for p, _ in BRAISES:
         p.energy = 0
     yield
     if not BRAISES:
@@ -110,8 +110,8 @@ def eclairages(scene):
     fond, soleil = scene.world.node_tree.nodes['Background'].inputs[1], bpy.data.lights['soleil']
     avant = fond.default_value, soleil.energy, scene.cycles.samples
     fond.default_value, soleil.energy, scene.cycles.samples = 0, 0, scene.cycles.samples // 2
-    for p in BRAISES:
-        p.energy = LUMIERE['braise']['force'] / 4
+    for p, force in BRAISES:
+        p.energy = force
     yield
     fond.default_value, soleil.energy, scene.cycles.samples = avant
 

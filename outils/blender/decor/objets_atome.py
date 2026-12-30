@@ -296,11 +296,11 @@ OBJETS = {'lampe-braise': lampe, 'support-arrache': support('support-arrache', T
              'coffre-plomb': coffre, 'horloge': horloge, 'radio': radio, 'consignes-dessins': consignes}
 fiche = lambda nom, modeles, lieu, temps, source, pourquoi: dict(nom=nom, modeles=modeles, lieu=lieu, temps=temps, pourquoi=pourquoi, source=source)
 FICHES = [
-    fiche('Lampe à braise', ['lampe-braise', 'lampe-posee'], "la halle aux poissons, l'entrepôt, l'auberge", 'avant, après', 'supposé',
-          "L'État les a scellées là où une panne était interdite. Un peu d'atome dans du plomb : elles éclairent encore, pour personne. Un sonneur en a descellé une et l'a portée à l'auberge."),
+    fiche('Lampe à braise', ['lampe-braise', 'lampe-posee'], "la halle aux poissons, l'entrepôt, l'auberge, le restaurant", 'avant, après', 'supposé',
+          "L'État les a scellées là où une panne était interdite. Un peu d'atome dans du plomb : elles éclairent encore, pour personne. Des sonneurs en ont descellé deux à l'entrepôt : l'une est à l'auberge, l'autre au-dessus d'un établi."),
     fiche('Balise du canal', ['balise'], 'le quai', 'avant', 'supposé', "Elle montrait le bord aux bateaux, la nuit, là où aucun fil n'arrivait. Son verre est toujours allumé ; plus rien ne passe."),
     fiche('Support vide', ['support-poste', 'support-arrache'], "le quai, la halle aux poissons, l'entrepôt", 'pendant, après', 'supposé',
-          "L'armée a démonté la sienne proprement en partant. Une famille a arraché la deuxième pour se chauffer, un sonneur la troisième."),
+          "L'armée a démonté la sienne proprement en partant. Une famille a arraché la deuxième pour se chauffer, deux sonneurs les autres."),
     fiche('Coffre de plomb', ['coffre-plomb'], 'le quai', 'pendant', 'supposé', "Quatre creux en forme de gourde, vides : l'armée a sauvé ses braises avant les gens."),
     fiche('Horloge officielle', ['horloge'], 'le marché couvert', 'avant', 'supposé', "L'heure de l'État, la même pour tous. Elle avance encore ; en quarante ans, elle a pris du retard sur le soleil."),
     fiche('Poste des consignes', ['radio'], 'le marché couvert', 'avant', 'supposé', "Il reçoit la voix de l'État et l'envoie par un fil de fer aux haut-parleurs. Personne ne l'a éteint : une petite braise pour quatre pavillons, et plus personne ne parle dedans."),
