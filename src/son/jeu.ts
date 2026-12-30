@@ -20,9 +20,12 @@ const TIRS: Record<NomArme, [NomSon, Lecture?]> = { pistolet: ['tir-pistolet'], 
 /** Coups de sulfateuse qui sonnent à la fois : au-delà, une rafale prendrait la voix des goules (douze voix au plus). */
 const RAFALE = 6
 /** La voix de chaque type d'ennemi, par rapport à la goule. La sprinteuse et l'échafaudeur ont leur souffle, leurs cris et leurs pas ; le reste est celui d'une goule, plus aigu. Le pêcheur a la voix d'une goule, un peu plus grave : c'est son filet qui parle. */
-const TIMBRES: Record<string, { vitesse: number; plus: number }> = { goule: { vitesse: 1, plus: 0 }, brute: { vitesse: 0.75, plus: 3 }, sprinteuse: { vitesse: 1.2, plus: 0 }, echafaudeur: { vitesse: 1.35, plus: 0 }, pecheur: { vitesse: 0.9, plus: 0 }, boss: { vitesse: 0.6, plus: 7 } }
-/** Secondes entre deux souffles, au moins et au plus. La sprinteuse halète presque sans arrêt : elle est sur toi en trois secondes. L'échafaudeur cliquette. */
-const REPIT = { goule: [4, 7], sprinteuse: [2.6, 3.2], echafaudeur: [2.5, 4.5] } as const
+const TIMBRES: Record<string, { vitesse: number; plus: number }> = { goule: { vitesse: 1, plus: 0 }, brute: { vitesse: 0.75, plus: 3 }, sprinteuse: { vitesse: 1.2, plus: 0 }, echafaudeur: { vitesse: 1.35, plus: 0 }, pecheur: { vitesse: 0.9, plus: 0 }, boss: { vitesse: 0.6, plus: 7 }, chien: { vitesse: 1.6, plus: 0 } }
+/** Secondes entre deux souffles, au moins et au plus. La sprinteuse halète presque sans arrêt : elle est sur toi en trois secondes. L'échafaudeur cliquette. Le chien ne s'arrête jamais : on l'entend venir. */
+const REPIT = { goule: [4, 7], sprinteuse: [2.6, 3.2], echafaudeur: [2.5, 4.5], chien: [1.4, 1.7] } as const
+// shortcut: des voix de la banque accélérées, sans un fichier de plus ; un vrai montage d'aboi si le porteur ne reconnaît pas un chien.
+/** Le chien : il halète, il aboie quand il te voit, il gronde avant de mordre. */
+const DU_CHIEN = { repos: { nom: 'sprinteuse-repos', vitesse: 1.7 }, alerte: { nom: 'goule-attaque', vitesse: 2.1 }, attaque: { nom: 'goule-attaque', vitesse: 1.45 } } as const
 /** Ce qu'on pose et qui n'a pas le bruit du bois d'une barricade ou d'un cassable. */
 const SIENS: Partial<Record<string, Record<'frappe' | 'chute' | 'pose', NomSon>>> = {
   mur: { frappe: 'mur-coup', chute: 'mur-casse', pose: 'mur-pose' },
@@ -376,7 +379,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
       const vus = new Map<number, Suivi>()
       for (const ennemi of etat.ennemis) {
         const nouveau = !ennemis.has(ennemi.id)
-        const voix = ennemi.type === 'sprinteuse' || ennemi.type === 'echafaudeur' ? ennemi.type : 'goule'
+        const voix = ennemi.type === 'sprinteuse' || ennemi.type === 'echafaudeur' || ennemi.type === 'chien' ? ennemi.type : 'goule'
         const suivi = ennemis.get(ennemi.id) ?? { avant: ennemi, marcher: moteur.creerMarcheur(ennemi.type === 'boss' ? 'boss' : voix), souffle: etat.pas + (REPIT[voix][0] * hasard()) / PAS }
         vus.set(ennemi.id, suivi)
         const timbre = TIMBRES[ennemi.type] ?? TIMBRES.goule!
@@ -387,7 +390,8 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         /** Une bouche : un cri fait taire le souffle. Chacun garde sa voix d'un cri à l'autre. */
         const crier = (nom: 'alerte' | 'attaque' | 'repos') => {
           suivi.voix?.arreter()
-          suivi.voix = moteur.jouer(`${voix}-${nom}`, nom === 'repos' ? sienne : { ...sienne, prise: ennemi.id })
+          const cri = voix === 'chien' ? DU_CHIEN[nom] : { nom: `${voix}-${nom}` as const, vitesse: sienne.vitesse }
+          suivi.voix = moteur.jouer(cri.nom, { ...sienne, vitesse: cri.vitesse, ...(nom !== 'repos' && { prise: ennemi.id }) })
           suivi.souffle = etat.pas + (REPIT[voix][0] + (REPIT[voix][1] - REPIT[voix][0]) * hasard()) / PAS
         }
         // La brique racle quand il s'engage dans un petit trou : on sait qu'on vient par là.

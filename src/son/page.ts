@@ -102,7 +102,7 @@ function monter(moteur: Moteur, contexte: AudioContext) {
     situation(
       'Les pas changent de sol',
       'Pierre, bois, eau, sable, sans s’arrêter.',
-      rangee(...([['joueur', 'Tes pas'], ['goule', 'Les pas d’une goule'], ['sprinteuse', 'Les pas d’une sprinteuse'], ['echafaudeur', 'Un échafaudeur'], ['boss', 'Le boss']] as [Marcheur, string][]).map(([qui, texte]) => bouton(texte, () => jeu.pas(qui)))),
+      rangee(...([['joueur', 'Tes pas'], ['goule', 'Les pas d’une goule'], ['sprinteuse', 'Les pas d’une sprinteuse'], ['echafaudeur', 'Un échafaudeur'], ['boss', 'Le boss'], ['chien', 'Un chien']] as [Marcheur, string][]).map(([qui, texte]) => bouton(texte, () => jeu.pas(qui)))),
     ),
     situation(
       'Une goule approche',

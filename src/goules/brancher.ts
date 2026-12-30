@@ -40,7 +40,7 @@ import { CORPS, PAR_CORPS, rangApparence, tailler, tirerApparences, type NomCorp
 /** Corps gardés, vivants et morts ensemble : trente ennemis au plus sont debout ; dix morts restent au sol. */
 const RESERVE = MAX_ENNEMIS + 10
 /** Les modèles des corps de variantes.ts et l'image des creux de chacun : `goule-<corps>` vu de près, `goule-<corps>-loin`. https://vite.dev/guide/features#glob-import */
-const MODELES = import.meta.glob<string>('./modeles/goule-{base,femme,gros,brute,batteur,sprinteuse,echafaudeur,pecheur,boss}*.glb', { query: '?url', import: 'default', eager: true })
+const MODELES = import.meta.glob<string>('./modeles/goule-{base,femme,gros,brute,batteur,sprinteuse,echafaudeur,pecheur,boss,chien}*.glb', { query: '?url', import: 'default', eager: true })
 const CREUX = import.meta.glob<string>('./modeles/goule-*.webp', { import: 'default', eager: true })
 /** Au plus ce nombre de corps dessinés avec tout leur détail, et jamais au-delà de cette distance (m) : les autres prennent la version de loin (docs/STYLE.md). */
 const DE_PRES = 4
@@ -115,14 +115,14 @@ const REPERTOIRE = {
     coups: [['boss/signal', 'boss/frappe']],
     touche: ['boss/touche'],
   },
-  // shortcut: le corps et les mouvements de l'échafaudeur, en attendant les siens (#111, second lot).
+  // Sur ses quatre pattes : rien aux autres, rien des autres.
   chien: {
-    attente: ['echafaudeur/attente'], alerte: ['echafaudeur/alerte'], casse: [] as string[],
-    marche: ['echafaudeur/marche'],
-    course: ['echafaudeur/course'],
-    brasEnCourse: ['echafaudeur/course'],
-    coups: [['echafaudeur/signal', 'echafaudeur/frappe']],
-    touche: ['echafaudeur/touche'],
+    attente: ['chien/attente'], alerte: ['chien/alerte'], casse: [] as string[],
+    marche: ['chien/marche'],
+    course: ['chien/course'],
+    brasEnCourse: ['chien/course'],
+    coups: [['chien/signal', 'chien/frappe']],
+    touche: ['chien/touche'],
   },
 } satisfies Record<TypeEnnemi, object>
 /** Une jambe en moins, tous rampent de même (rampe.ts), et n'ont plus que ces gestes-là. */
@@ -317,7 +317,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   /** Tous les mouvements, à l'endroit et (suivis de « ! ») à l'envers, et la vitesse des allures, en longueurs de jambe par seconde. */
   const clips = new Map<string, Couches>()
   const vitesses = new Map<string, number>()
-  for (const nom of ['base', 'brute', 'sprinteuse', 'echafaudeur', 'pecheur', 'boss'] as const) {
+  for (const nom of ['base', 'brute', 'sprinteuse', 'echafaudeur', 'pecheur', 'boss', 'chien'] as const) {
     const [{ clips: siens, donnees, peau }] = lus[noms.indexOf(nom)]!
     const repos = lireRepos(peau.skeleton)
     for (const clip of siens) for (const miroir of [false, true]) clips.set(`${nom}/${clip.name}${miroir ? '!' : ''}`, preter(clip, repos, axes, miroir))
@@ -1111,8 +1111,8 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         // Le souffle arrête sa course au lieu de s'y ajouter : elle volerait à huit mètres.
         const [zone, sens, cote] = [coup ? coup.zone : evenement.zone, dansSesAxes(evenement.direction, corps.cap), coup ? coup.cote : 0]
         const comment = facon(evenement, etat)
-        // Celui qui se relèvera tombe avec tout ce qu'il avait : la partie ne lui a rien pris de plus.
-        const coupes = evenement.revient ? [] : arrache({ ...evenement, zone }, comment, cote).filter((c) => !corps.perdus.includes(c as Membre))
+        // Celui qui se relèvera tombe avec tout ce qu'il avait : la partie ne lui a rien pris de plus. Le chien reste entier.
+        const coupes = evenement.revient || evenement.sorte === 'chien' ? [] : arrache({ ...evenement, zone }, comment, cote).filter((c) => !corps.perdus.includes(c as Membre))
         const manquent = [...corps.perdus, ...coupes]
         const ouvert = !evenement.revient && eventre({ ...evenement, zone }, comment)
         if (coupes.length || ouvert) arracher(corps, manquent, ouvert)

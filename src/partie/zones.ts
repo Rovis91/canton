@@ -24,7 +24,7 @@ export const MESURES: Record<TypeEnnemi, { tete: { haut: number; avance: number;
   // À quatre pattes : le bas du tronc tient lieu de bassin, l'os est au milieu du dos.
   echafaudeur: { tete: { haut: 0.67, avance: 0.41, rayon: 0.17 }, bassin: 0.38, buste: 0.16, corps: 0.35 },
   // Quatre pattes : le ventre tient lieu de bassin, la tête est loin devant.
-  chien: { tete: { haut: 0.62, avance: 0.42, rayon: 0.14 }, bassin: 0.33, buste: 0.14, corps: 0.28 },
+  chien: { tete: { haut: 0.58, avance: 0.44, rayon: 0.12 }, bassin: 0.33, buste: 0.14, corps: 0.35 },
 }
 
 /** Une tête à toucher : son centre depuis les pieds de l'ennemi, dans les axes de la carte, et son rayon (m). */

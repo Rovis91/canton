@@ -22,7 +22,7 @@ export type Bruit = Arme | 'pas' | 'goule'
 
 const OREILLES: Ecouteur = { x: 0, y: 1.6, z: 0, lacet: 0 }
 /** Mètres par seconde. */
-const ALLURE: Record<Marcheur, number> = { joueur: 6, goule: 1.5, sprinteuse: 8, echafaudeur: 6.5, boss: 2.5 }
+const ALLURE: Record<Marcheur, number> = { joueur: 6, goule: 1.5, sprinteuse: 8, echafaudeur: 6.5, boss: 2.5, chien: 9 }
 const SOLS: Sol[] = ['pierre', 'bois', 'eau', 'sable']
 const TIC = 0.05
 /** D'où part la goule, et à combien elle frappe, en mètres. */
@@ -148,9 +148,9 @@ export function creerSituations(moteur: Moteur, dire: (texte: string) => void, a
       lancer(async (signal) => {
         await aller('rue', signal)
         const marcher = moteur.creerMarcheur(qui)
-        const metres = { joueur: 18, goule: 6, sprinteuse: 20, echafaudeur: 16, boss: 10 }[qui]
+        const metres = { joueur: 18, goule: 6, sprinteuse: 20, echafaudeur: 16, boss: 10, chien: 22 }[qui]
         for (const sol of SOLS) {
-          dire(`${{ joueur: 'Tu marches', goule: 'Une goule marche, à 4 m de toi,', sprinteuse: 'Une sprinteuse court, à 4 m de toi,', echafaudeur: 'Un échafaudeur court, à 4 m de toi,', boss: 'Le boss marche, à 4 m de toi,' }[qui]} sur ${{ pierre: 'la pierre', bois: 'le bois', eau: 'l’eau', sable: 'le sable' }[sol]}`)
+          dire(`${{ joueur: 'Tu marches', goule: 'Une goule marche, à 4 m de toi,', sprinteuse: 'Une sprinteuse court, à 4 m de toi,', echafaudeur: 'Un échafaudeur court, à 4 m de toi,', boss: 'Le boss marche, à 4 m de toi,', chien: 'Un chien court, à 4 m de toi,' }[qui]} sur ${{ pierre: 'la pierre', bois: 'le bois', eau: 'l’eau', sable: 'le sable' }[sol]}`)
           for (let m = 0; m < metres; m += ALLURE[qui] * TIC) {
             marcher(ALLURE[qui] * TIC, sol, qui === 'joueur' ? undefined : { position: { x: -3 + (6 * m) / metres, y: 0, z: -3 } })
             await attendre(TIC, signal)

@@ -171,9 +171,9 @@ export function composerVague(difficulte: Difficulte, numero: number, ouverts = 
   const plus = difficulte.facteur ** Math.max(0, numero - difficulte.vagues.length)
   const nombre = Math.round(goules * plus)
   // Réparties d'un bout à l'autre : les sprinteuses parmi toutes, puis les échafaudeurs et les pêcheurs parmi les goules qui restent.
-  const remplacer = (types: TypeEnnemi[], type: TypeEnnemi, combien: number) => {
+  const remplacer = (types: TypeEnnemi[], type: TypeEnnemi, combien: number, avance = 0) => {
     const total = types.filter((t) => t === 'goule').length
-    const rang = (i: number) => Math.floor((i * Math.min(combien, total)) / total)
+    const rang = (i: number) => Math.floor((i * Math.min(combien, total)) / total + avance)
     let i = 0
     return types.map((t) => (t === 'goule' && rang(++i) > rang(i - 1) ? type : t))
   }
@@ -181,7 +181,8 @@ export function composerVague(difficulte: Difficulte, numero: number, ouverts = 
   const grimpeuses = remplacer(communes, 'echafaudeur', Math.round(echafaudeurs * plus))
   const petites = remplacer(grimpeuses, 'pecheur', Math.round(pecheurs * plus))
   const escorte = boss ? petites.splice(-BOSS.escorte) : []
-  const types: TypeEnnemi[] = [...remplacer(petites, 'chien', chiens), ...Array<TypeEnnemi>(Math.round(brutes * plus)).fill('brute'), ...(boss ? (['boss'] as const) : []), ...escorte]
+  // Le chien, souvent seul de sa sorte, vient au milieu de la vague, pas après toutes les goules.
+  const types: TypeEnnemi[] = [...remplacer(petites, 'chien', chiens, 0.5), ...Array<TypeEnnemi>(Math.round(brutes * plus)).fill('brute'), ...(boss ? (['boss'] as const) : []), ...escorte]
   const ennemi = (type: TypeEnnemi) => ({ type, vie: Math.round(difficulte.ennemis[type].vie * plus) })
   const ennemis = types.map(ennemi)
   // Avant le boss et son escorte, qui finissent la vague.

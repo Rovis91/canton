@@ -249,6 +249,18 @@ test('un échafaudeur : sa voix à lui, et le même grattement au sol et au mur,
   expect(joues('goule-mort')[0]).toMatchObject({ vitesse: 1.35 })
 })
 
+test('un chien : ses griffes, un halètement sans arrêt, un aboi quand il te voit, un grondement avant de mordre ; sa mort est celle d’une goule, plus aiguë', () => {
+  const partie = partieDePoche()
+  const lui = (plus: Partial<EtatEnnemi> = {}) => goule(0, { type: 'chien', ...plus })
+  partie.pas({ ennemis: [lui()] })
+  partie.pas({ ennemis: [lui({ x: 2.1 })] })
+  expect(marches.filter((m) => m.qui !== 'joueur').map((m) => m.qui)).toEqual(['chien'])
+  partie.pas({ ennemis: [lui({ x: 2.1, signal: true })] })
+  expect(notes.map((n) => [n.nom, n.vitesse])).toEqual([['goule-attaque', 2.1], ['goule-attaque', 1.45]])
+  partie.pas({ ennemis: [], evenements: [{ type: 'mort', ennemi: 0, sorte: 'chien', point: [2, 0, 0], cause: 'joueur' } as unknown as Evenement] })
+  expect(joues('goule-mort')[0]).toMatchObject({ vitesse: 1.6 })
+})
+
 test('un pêcheur : ses plombs préviennent dès qu’il balance, une fois, et se taisent s’il meurt ; puis le filet part, et retombe', () => {
   const partie = partieDePoche()
   const lui = (geste: string | null) => ({ ennemis: [goule(0, { type: 'pecheur', geste } as Partial<EtatEnnemi>)] })

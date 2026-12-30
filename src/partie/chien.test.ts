@@ -53,7 +53,7 @@ test.for(Object.entries(DIFFICULTES) as [string, Difficulte][])('préréglage %s
 })
 
 test('deux balles de pistolet au corps l’abattent, une seule à la tête', async () => {
-  for (const [haut, balles] of [[MESURES.chien.bassin + 0.1, 2], [MESURES.chien.tete.haut, 1]] as const) {
+  for (const [haut, balles] of [[MESURES.chien.bassin + 0.02, 2], [MESURES.chien.tete.haut, 1]] as const) {
     const partie = await creer({ ennemis: [chien(0, -12)] })
     let touches = 0
     for (let n = 0; n < enPas(2) && !morts(partie.etat.evenements).length; n++) {
@@ -88,6 +88,8 @@ test.for(Object.entries(DECORS.xiguan.difficultes))('quartier, préréglage %s :
     expect(ennemis.length, `vague ${numero}`).toBe(sans.length)
     if (numero < 5 || numero === 11) expect(chiens(ennemis), `vague ${numero}`).toBe(0)
     else expect([1, 2], `vague ${numero}`).toContain(chiens(ennemis))
+    // Au milieu des autres : ni le premier, ni après toutes les goules.
+    if (chiens(ennemis)) expect(ennemis.findIndex((e) => e.type === 'chien') / ennemis.findLastIndex((e) => e.type === 'goule'), `vague ${numero}`).toSatisfy((part: number) => part > 0.1 && part < 0.8)
     // Un accès ouvert ajoute des goules, pas des chiens ; il ajoute autant d'ennemis qu'avant.
     const ouverts = composerVague(d, numero, 4).ennemis
     expect([chiens(ouverts), ouverts.length], `vague ${numero}`).toEqual([chiens(ennemis), composerVague({ ...d, vagues: d.vagues.map((v) => ({ ...v, chiens: 0 })) }, numero, 4).ennemis.length])

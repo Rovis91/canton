@@ -125,7 +125,7 @@ test('on entend venir un échafaudeur : son grattement à 25 m au-dessus du vent
   const force = (nom: keyof typeof SONS, x: number) => 20 * Math.log10(placer(SONS[nom].niveau, SONS[nom], ICI, { x, y: 1.6, z: 0 }).volume)
   expect(force('echafaudeur-gratte', 25) - (SONS['fond-vent'].niveau + 20 * Math.log10(NATURES.rue.vent))).toBeGreaterThan(6)
   for (const x of [2, 9, 30]) expect(force('echafaudeur-attaque', x)).toBeGreaterThanOrEqual(force('goule-attaque', x))
-  for (const sol of ['pierre', 'bois'] as const) expect(bruitDePas('echafaudeur', sol).nom).toBe('echafaudeur-gratte')
+  for (const qui of ['echafaudeur', 'chien'] as const) for (const sol of ['pierre', 'bois'] as const) expect(bruitDePas(qui, sol).nom).toBe('echafaudeur-gratte')
 })
 
 test('on entend le boss avant de le voir : son plomb racle à 40 m au-dessus du vent de la rue, plus fort que les pas de toutes les autres', () => {
