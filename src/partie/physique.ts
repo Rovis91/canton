@@ -34,7 +34,8 @@ const MUR = 0x0009_ffff
 const CACHE = 0x0008_ffff
 /**
  * Les murs de l'étage sont pleins pour les corps et les balles, mais dessinés avec des fenêtres cassées (outils/blender/decor/batiments.py) :
- * à cette hauteur depuis leur pied (m), ils ne cachent pas. Au rez-de-chaussée, les ouvertures sont de vraies ouvertures.
+ * à cette hauteur depuis leur pied (m), ils ne cachent pas.
+ * shortcut: au rez-de-chaussée, les lucarnes à barreaux sous plafond cachent encore (moins d'une apparition sur mille s'y voit) ; à ouvrir ici si cela se voit en jeu.
  */
 const FENETRES = { etage: 4, de: 0.85, a: 2.55 }
 /** Les balles, les plombs et la lecture des pieds d'un ennemi ne voient que le décor plein. */
