@@ -24,7 +24,7 @@ export interface Reglages {
 export interface Prise {
   /** Les réglages en cours, relus à chaque affichage. */
   reglages: Readonly<Reglages>
-  difficultes: Record<string, { nom: string; derniere?: number }>
+  difficultes: Record<string, { nom: string; derniere?: number; vagues?: readonly { boss?: boolean }[] }>
   regler<Nom extends keyof Reglages>(nom: Nom, valeur: Reglages[Nom]): void
   /** « Jouer », « Reprendre » ou « Rejouer », dans le geste du joueur : la souris peut être capturée. */
   jouer(): void
@@ -132,7 +132,11 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   const composer = (fond: string, gauche: string, droite: string) => `${fond}<div class="p cote">${gauche}</div>${usure}<div class="p cote droite">${droite}</div>`
 
   /** « sur 15 », quand la partie a une dernière vague. */
-  const surCombien = () => (difficultes[reglages.difficulte]?.derniere ? ` sur ${difficultes[reglages.difficulte]!.derniere}` : '')
+  /** « sur 15 » : celle du boss vient en plus, « 16 sur 15 » (porteur, #122). */
+  const surCombien = () => {
+    const { derniere, vagues } = difficultes[reglages.difficulte] ?? {}
+    return derniere ? ` sur ${derniere - (vagues?.at(-1)?.boss ? 1 : 0)}` : ''
+  }
   /** Une goule à terre, couchée sur le côté. */
   const tombee = (nom: string, x: number, y: number, h: number) => `<div class="p" style="left:${x}px;top:${y}px;transform:rotate(90deg);transform-origin:0 0">${img(nom, 0, 0, h)}</div>`
 

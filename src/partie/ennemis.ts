@@ -813,7 +813,7 @@ export function creerEnnemis(
      * Un pas : poursuite, détour ou destruction, signaux, coups, replacements. Rend les coups portés au joueur et ceux portés à
      * une barricade, chacun avec son auteur, les filets lancés, et le nombre de replacements du pas.
      */
-    avancer(joueur: Regard, barricades: Barricade[] = []) {
+    avancer(joueur: Regard, barricades: Barricade[] = [], /** Enfermés derrière une percée : ils y restent. */ retenus = false) {
       const coups: { ennemi: number; type: TypeEnnemi; /** Porté à l'allonge, sur un joueur hors d'atteinte. */ allonge: boolean; /** Ce qui reste de ses dégâts, avec un bras en moins. */ part: number }[] = []
       const frappes: { ennemi: number; type: TypeEnnemi; barricade: string; part: number }[] = []
       const lancers: { ennemi: number; de: Triplet; vers: Triplet }[] = []
@@ -957,6 +957,7 @@ export function creerEnnemis(
         // celui qui attendait derrière elle serait replacé juste après sa chute, avant d'avoir pu avancer.
         // De même pour celui qui tient sa place : à la fin d'une longue prise au grappin, le boss repartait d'ailleurs.
         if (passage || p.enPlace) [p.repere, p.pasSurPlace] = [{ x: p.corps.x, z: p.corps.z }, 0]
+        if (retenus) p.pasSurPlace = 0
         if (Math.hypot(p.corps.x - p.repere.x, p.corps.z - p.repere.z) < DEPLACEMENT_MINIMAL && ++p.pasSurPlace < PAS_REPLACEMENT) continue
         const surPlace = p.pasSurPlace >= PAS_REPLACEMENT
         p.repere = { x: p.corps.x, z: p.corps.z }

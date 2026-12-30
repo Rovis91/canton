@@ -7,12 +7,12 @@ import type { Etat } from '../partie/partie.ts'
 
 /** Celles qui basculent d'un bloc ; les autres s'écroulent sur place. */
 const BASCULE = new Set<SorteDeFermeture>(['porte', 'bambous'])
-const CHUTE = 0.7 // secondes
+const CHUTE = 1.1 // secondes
 const SUITE = ['close', 'fendue', 'tombee'] as const
 const RANG = { close: 0, fendue: 1, ouverte: 2 }
 
-export function creerFermetures(decor: Pick<Decor, 'fermetures' | 'passages' | 'zones' | 'endroits'>, exemplaire: (nom: string) => THREE.Mesh, volumeDe: (nom: string) => { taille: readonly [number, number, number] }, racine: THREE.Object3D) {
-  const fermetures = Object.entries(decor.fermetures ?? {}).map(([nom, { sorte, volume: { centre: [x, y, z], taille }, entre }]) => {
+export function creerFermetures(decor: Pick<Decor, 'fermetures' | 'passages' | 'zones' | 'endroits'>, exemplaire: (nom: string, habit?: THREE.Material) => THREE.Mesh, fantome: THREE.Material, volumeDe: (nom: string) => { taille: readonly [number, number, number] }, racine: THREE.Object3D) {
+  const fermetures = Object.entries(decor.fermetures ?? {}).map(([nom, { sorte, volume: { centre: [x, y, z], taille }, entre, mode }]) => {
     const enX = taille[0] >= taille[2]
     const [large, haut] = volumeDe(`${sorte}-close`).taille
     const long = enX ? taille[0] : taille[2]
@@ -30,12 +30,12 @@ export function creerFermetures(decor: Pick<Decor, 'fermetures' | 'passages' | '
       // Un sur deux est retourné, ou montre son envers, et sa hauteur change là où rien ne la borne : le même morceau ne se reconnaît pas à côté de lui-même.
       const libre = sorte === 'rue' ? 1 + 0.09 * Math.sin(i * 2.7 + x) : 1
       groupe.scale.set(((i % 2 && !dos ? -1 : 1) * long) / n / large, (taille[1] / haut) * libre, 1)
-      const etats = SUITE.map((etat) => exemplaire(`${sorte}-${etat}`))
+      const etats = SUITE.map((etat) => exemplaire(sorte === 'porte' && mode === 'barree' && etat === 'close' ? 'porte-barree' : `${sorte}-${etat}`)) // sa barre, orange, dit qu'on l'ôte
       groupe.add(...etats)
       racine.add(groupe)
       return etats
     })
-    return { nom, bascule: BASCULE.has(sorte), morceaux, montre: -1, chute: 1, coups: Infinity, forcee: false }
+    return { nom, bascule: BASCULE.has(sorte), morceaux, montre: -1, chute: 1, coups: Infinity, recus: 0, forcee: false }
   })
   const passages = Object.entries(decor.passages ?? {}).map(([nom, { volume: { centre: [x, y, z], taille } }]) => {
     const enX = taille[0] > taille[2]
@@ -43,7 +43,8 @@ export function creerFermetures(decor: Pick<Decor, 'fermetures' | 'passages' | '
     const [long, travers] = enX ? [taille[0], taille[2]] : [taille[2], taille[0]]
     const n = Math.round(long / pas)
     const travees = Array.from({ length: n }, (_, i) => {
-      const travee = new THREE.Group().add(exemplaire('travee'))
+      // La vraie, et ce qu'elle deviendrait, en blanc transparent comme une pièce qu'on va poser.
+      const travee = new THREE.Group().add(exemplaire('travee'), exemplaire('travee', fantome))
       const le = (i + 0.5) * (long / n) - long / 2
       travee.position.set(x + (enX ? le : 0), y + taille[1] / 2, z + (enX ? 0 : le))
       travee.rotation.y = (enX ? Math.PI / 2 : 0) + Math.PI * (i % 2)
@@ -60,10 +61,10 @@ export function creerFermetures(decor: Pick<Decor, 'fermetures' | 'passages' | '
     },
     /** L'état d'avant s'oublie : la prochaine image pose tout à sa place, sans chute. */
     remettre() {
-      for (const f of fermetures) [f.montre, f.coups] = [-1, Infinity]
+      for (const f of fermetures) [f.montre, f.coups, f.recus] = [-1, Infinity, 0]
     },
     /** Rend vrai si l'une s'est ouverte, fendue ou refermée : l'ombre au soleil est à refaire. */
-    image({ fermetures: lues, passages: refaits }: Pick<Etat['ouvertures'], 'fermetures' | 'passages'>, dt: number, temps: number): boolean {
+    image({ fermetures: lues, passages: refaits }: Pick<Etat['ouvertures'], 'fermetures' | 'passages'>, passageVu: string | null, dt: number, temps: number): boolean {
       let change = false
       for (const f of fermetures) {
         const lue = lues.find((l) => l.nom === f.nom)
@@ -72,12 +73,16 @@ export function creerFermetures(decor: Pick<Decor, 'fermetures' | 'passages' | '
           f.chute = rang === 2 && f.montre >= 0 ? 0 : 1
           f.montre = rang
           f.coups = Infinity
+          if (rang < 2) f.recus = 0
           change = true
         } else if (f.chute === 1 && f.coups === Infinity && !lue?.force && !f.forcee) continue
         f.forcee = !!lue?.force // lâchée, une image de plus la remet d'aplomb
         f.chute = Math.min(1, f.chute + dt / CHUTE)
         f.coups += dt
         if (f.coups > COUPS + 1) f.coups = Infinity
+        // Chaque coup la fait pencher un peu plus vers le joueur : on la voit céder avant qu'elle tombe.
+        const portes = FRAPPES.filter((t) => f.coups >= t && f.coups - dt < t).length
+        if (rang < 2) f.recus = Math.min(10, f.recus + portes)
         const depuis = Math.min(...FRAPPES.map((t) => (f.coups >= t ? f.coups - t : Infinity)))
         const secousse = lue?.force ? 0.015 * Math.sin(temps * 40) : depuis < 0.3 ? 0.07 * (1 - depuis / 0.3) * Math.cos(depuis * 60) : 0
         const tombe = rang === 2 && f.chute < 1
@@ -85,7 +90,8 @@ export function creerFermetures(decor: Pick<Decor, 'fermetures' | 'passages' | '
           const quitte = tombe && k === 1
           m.visible = k === rang ? !(tombe && f.bascule) : quitte
           m.position.z = quitte ? 0 : secousse
-          m.rotation.x = quitte && f.bascule ? (Math.PI / 2) * f.chute ** 2 : 0
+          const penche = f.bascule ? 0.012 * f.recus : 0
+          m.rotation.x = quitte && f.bascule ? penche + (Math.PI / 2 - penche) * f.chute ** 2 : k === rang && rang === 1 ? penche : 0
           // shortcut: ce qui s'écroule s'écrase sur lui-même, dans la poussière ; des morceaux qui roulent si le porteur le trouve pauvre.
           m.userData.hauteur ??= m.scale.y
           m.scale.y = (m.userData.hauteur as number) * (quitte && !f.bascule ? 1 - 0.95 * f.chute ** 2 : 1)
@@ -94,7 +100,10 @@ export function creerFermetures(decor: Pick<Decor, 'fermetures' | 'passages' | '
       for (const { nom, travees } of passages) {
         const lu = refaits.find((p) => p.nom === nom)
         // Elle avance planche après planche, du temps qu'il cloue.
-        for (const [i, travee] of travees.entries()) travee.visible = !!lu && (lu.fait || lu.force * travees.length > i + 0.5)
+        for (const [i, travee] of travees.entries()) {
+          const vraie = !!lu && (lu.fait || lu.force * travees.length > i + 0.5)
+          ;[travee.children[0]!.visible, travee.children[1]!.visible] = [vraie, !vraie && passageVu === nom]
+        }
       }
       return change
     },

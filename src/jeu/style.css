@@ -84,6 +84,11 @@ small {
   fill: #d8321c;
 }
 
+/* Par là, une percée qu'on enfonce. */
+#marques .bruit path {
+  fill: #f1e4c4;
+}
+
 /* La mort : l'image s'éteint avant l'écran de fin. */
 #noir {
   background: #000;

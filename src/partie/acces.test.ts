@@ -132,7 +132,6 @@ test('un seul échafaudeur, le joueur qui a couru de place en place puis s’ins
 })
 
 test.for([
-  ['auberge, côté ouest', { x: 92, z: 47.6 }, { x: 89, z: 47.6 }, { x: 86, z: 47.6 }],
   ['logements, côté est', { x: 28, z: 46.6 }, { x: 31, z: 46.6 }, { x: 34, z: 46.6 }],
   ['marché, côté nord', { x: 71.1, z: 45 }, { x: 71.1, z: 42 }, { x: 71.1, z: 39 }],
   ['marché, côté ouest', { x: 44, z: 62 }, { x: 41, z: 62 }, { x: 38, z: 62 }],

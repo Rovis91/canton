@@ -45,7 +45,7 @@ const CHARNIERE: Trio = [0, 0.485, -0.275] // celle du couvercle (mobiles.py, CH
 const [RABAT, DUREE_RABAT] = [-1.6, 0.45] // radians, secondes : le couvercle rejeté en arrière, 0,1 m derrière la caisse
 
 /** Ce que l'affichage lit de la partie. */
-export type EtatDesObjets = Pick<Etat, 'pas' | 'bidons' | 'boites' | 'moment' | 'emplacements'> & Partial<Pick<Etat, 'apercu' | 'mines' | 'barbeles' | 'materiaux' | 'scelles' | 'ouvertures' | 'pistolets'>> & { caisses?: CaisseScellee[] } & { panier: Pick<Etat['panier'], 'arrivee' | 'enRoute'> }
+export type EtatDesObjets = Pick<Etat, 'pas' | 'bidons' | 'boites' | 'moment' | 'emplacements'> & Partial<Pick<Etat, 'apercu' | 'mines' | 'barbeles' | 'materiaux' | 'scelles' | 'ouvertures' | 'passageVu' | 'pistolets'>> & { caisses?: CaisseScellee[] } & { panier: Pick<Etat['panier'], 'arrivee' | 'enRoute'> }
 
 export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, decor: Pick<Decor, 'emplacements' | 'cassables' | 'bidons' | 'gong' | 'cloche' | 'atelier' | 'scelles' | 'fermetures' | 'passages' | 'zones' | 'endroits'>) {
   const [{ couches, moyennes, sondes }, modeles, lumiere] = await Promise.all([chargerCommun(moteur), new ChargeurDeModeles().loadAsync(urlMobiles), chargerLumiere(urlCreux)])
@@ -150,7 +150,7 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
   }
 
   // --- Ce qui ferme les zones, et les passages refaits ------------------------------------------------------------------------------------------
-  const fermetures = creerFermetures(decor, exemplaire, (nom) => MOBILES.objets[nom]!.volumes[0]!, racine)
+  const fermetures = creerFermetures(decor, exemplaire, creerFantome(), (nom) => MOBILES.objets[nom]!.volumes[0]!, racine)
 
   // --- L'atelier, et les accès scellés, fermés et ouverts -------------------------------------------------------------------------------------
   const poser = (volume: Volume, ...objets: THREE.Object3D[]) => {
@@ -305,7 +305,7 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
         const debout = e.etats[rang]
         if (debout && rang < 2) debout.position.z = lu?.touche ? 0.035 * Math.sin(temps * 90) : 0
       }
-      if (etat.ouvertures && fermetures.image(etat.ouvertures, dt, temps)) aOmbrer = true
+      if (etat.ouvertures && fermetures.image(etat.ouvertures, etat.passageVu ?? null, dt, temps)) aOmbrer = true
       if (aOmbrer) ombrer([...emplacements.flatMap((e) => (e.montre < 2 ? [e.etats[e.montre]!] : [])), ...fermetures.debout()])
       aOmbrer = false
       for (const b of bidons) {

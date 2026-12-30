@@ -9,7 +9,7 @@ from objets import caisse, eclat, fiche
 from objets_corps import ETENDU, corps
 from objets_poste import casque
 from objets_rue import barbele, canne, chiffon, coussin, debout, fer_de, latte, peau, roue_bois, tas
-from objets_ruine import brique, pan, tuile
+from objets_ruine import brique, pan, platre, tuile
 from recolte import ORANGE
 
 TAU = 2 * math.pi
@@ -21,6 +21,16 @@ def semer(r, n, cle, L, P, quoi, y=0.0):
     """n morceaux au sol, jetés vers +z : `quoi(repère, rang)`."""
     for k in range(n):
         quoi(r.place(ALEA((cle, 'x'), k, -L / 2, L / 2), y, P * (bruit(cle, 'z', k) ** 0.8), ry=360 * bruit(cle, 'y', k), ton=0.28 + 0.3 * bruit(cle, 't', k)), k)
+
+
+def papier(r, x, y, l, h, cle):
+    """Un avis collé, jauni, à moitié arraché : son en-tête rouge, ses lignes ; rien qu'on puisse lire."""
+    q = r.place(x, y, 0, rz=7 * (bruit(cle, 'r') - 0.5), mat='toile', usure=0.25, mousse=0.1)
+    bas = [h * 0.34 * bruit(cle, 'b', k) ** 2 for k in range(4)]
+    q.avec(teinte=('papier', 'ivoire', 'corde')[int(3 * bruit(cle, 'c'))], ton=0.44 + 0.2 * bruit(cle, 't')).poly([(-l / 2, bas[0], 0), (-l / 6, bas[1], 0), (l / 6, bas[2], 0), (l / 2, bas[3], 0), (l / 2, h * (0.86 + 0.14 * bruit(cle, 'd')), 0), (l * 0.3, h, 0), (-l / 2, h, 0)])
+    q.avec(teinte='verre-rouge', ton=0.40).boite(-l * 0.4, l * 0.26, h * 0.80, h * 0.92, 0.001, 0.003, 'f')
+    for k in range(4):
+        q.avec(teinte='charbon', ton=0.30).boite(-l * 0.4, l * (0.05 + 0.33 * bruit(cle, 'k', k)), h * (0.70 - 0.08 * k), h * (0.735 - 0.08 * k), 0.001, 0.003, 'f')
 
 
 # --- Les battants barrés : 3 × 4,18 m, un battant ------------------------------------------------------------------------------------------
@@ -52,13 +62,16 @@ def porte(etat):
         o = Objet(f'porte-{etat}', d, 0.6)
         b = Rep(o, **VIEUX)
         if etat != 'tombee':
+            for k, (x, y, l, h) in enumerate(((-0.75, 1.10, 0.52, 0.74), (0.55, 1.42, 0.44, 0.60)) if etat != 'fendue' else ((-1.10, 2.35, 0.50, 0.70),)):
+                papier(b.place(0, 0, 0.085), x, y, l, h, ('pp', k))
             b = b.place(ry=180)                              # la barre et les sacs sont dedans, du côté de ceux qui se sont enfermés
             battant(b, 'porte', etat == 'fendue')
             # la barre, prise dans ses crochets : c'est elle qui tient
-            b.avec(teinte='brun', ton=0.36).place(0, 1.62, 0.20, rz=0 if etat == 'close' else -9).bloc(-1.5, 1.5, -0.10, 0.10, -0.07, 0.07, 0.015, 'frgdhb')
+            # orange quand c'est au joueur de l'ôter
+            (b.avec(**ORANGE) if etat == 'barree' else b.avec(teinte='brun', ton=0.36)).place(0, 1.62, 0.20, rz=-9 if etat == 'fendue' else 0).bloc(-1.5, 1.5, -0.10, 0.10, -0.07, 0.07, 0.015, 'frgdhb')
             for x in (-0.95, 0.95):
                 fer_de(b, ton=0.3).tube([(x, 1.42, 0.12), (x, 1.42, 0.30), (x, 1.76, 0.30)], 0.028, 5, bouts=True)
-            for k in range(3 if etat == 'close' else 5):     # ce qu'on a poussé derrière dépasse sous la porte
+            for k in range(5 if etat == 'fendue' else 3):     # ce qu'on a poussé derrière dépasse sous la porte
                 coussin(b.avec(mat='toile', teinte='pourri', usure=0.4, ton=0.32).place(-1.0 + 0.95 * k if k < 3 else -0.6 + 1.0 * (k - 3), 0.0 if k < 3 else 0.17, 0.34, ry=20 * (bruit('ps', k) - 0.5)), 0.80, 0.22, 0.40, ('ps', k), 0.3)
             o.volume((0, 2.09, 0), (3, 4.18, 0.42))
         else:
@@ -87,6 +100,10 @@ def briques(etat):
                 u, y = ALEA('mo', k, -2.8, 2.8), ALEA('mp', k, 0.2, 3.9)
                 if not vide(u, y) and trou(u, y) > 0.7:
                     eclat(m.place(u, y, 0.18, rz=360 * bruit('mq', k)), 0.34, 0.10, 0.06, ('mr', k), 'enduit')
+            for k, (x, y, l, h) in enumerate(((-2.30, 1.10, 0.62, 0.88), (-1.72, 1.24, 0.50, 0.70), (1.60, 1.05, 0.58, 0.80), (2.14, 1.30, 0.44, 0.62), (2.30, 0.62, 0.40, 0.54))):
+                papier(b.place(0, 0, 0.208 + 0.003 * k), x, y, l, h, ('pb', k))
+            for k in range(7):                                # l'enduit qu'on avait commencé à passer dessus
+                platre(b.avec(mat='enduit', teinte='ciment', usure=0.75, ton=0.5).place(ALEA('mx', k, -2.5, 2.5), ALEA('my', k, 0.5, 3.6), 0.158 + 0.004 * k, rx=90), ('mx', k), 0.35 + 0.45 * bruit('ms', k))
             b.avec(**VIEUX).bloc(-2.95, 2.95, 2.62, 2.84, 0.10, 0.215, 0.015, 'fgdhb')
             for k in range(7):
                 eclat(b.avec(mat='dalle', ton=0.42).place(-2.6 + 0.87 * k, 0.16, 0.20, ry=8 * (bruit('mg', k) - 0.5)), 0.95, 0.42, 0.24, ('mg', k), 'dalle')
@@ -287,7 +304,7 @@ def bouchon(etat):
 
 
 SORTES = {'porte': porte, 'briques': briques, 'bambous': bambous, 'rue': rue, 'ligne': ligne, 'bouchon': bouchon}
-FERMETURES = {f'{s}-{e}': f(e) for s, f in SORTES.items() for e in ('close', 'fendue', 'tombee')}
+FERMETURES = {**{f'{s}-{e}': f(e) for s, f in SORTES.items() for e in ('close', 'fendue', 'tombee')}, 'porte-barree': porte('barree')}
 
 
 # --- Ce que le joueur refait, prend et frappe -----------------------------------------------------------------------------------------------
@@ -369,11 +386,11 @@ AUTRES = {'etui': etui, 'travee': travee, 'cloche-potence': cloche_potence, 'clo
 
 # --- Le décor fixe --------------------------------------------------------------------------------------------------------------------------
 # Les éboulements du plan (`EBOULEMENTS`, src/partie/xiguan.ts) : (long, haut, profond), le long côté sur x.
-EBOULEMENTS = {'nord-ouest': (13, 2.8, 2), 'ouest': (10, 2.8, 2), 'cour': (4, 2.8, 1.6), 'terrasse': (12, 4.17, 2.5), 'est': (4, 2.8, 2.5), 'sud': (4.5, 2.8, 1.8)}
+EBOULEMENTS = {'nord-ouest': (13, 2.8, 2), 'ouest': (10, 2.8, 2), 'cour': (4, 2.8, 1.6)}
 
 
 # Les bouts qu'on voit d'une rue : là, le tas retombe en pente ; ailleurs un mur le borne, et une face droite le ferme.
-OUVERTS = {('cour', 1), ('est', -1), ('sud', 1)}
+OUVERTS = {('cour', 1)}
 
 
 def eboulement(cle):
@@ -440,6 +457,34 @@ def eboulement(cle):
     return f
 
 
+def muraille(nom, H):
+    """Quatre mètres du mur que l'armée a monté en travers des rues : des briques prises aux façades, un enduit qui s'en va, un chaperon, du fil au-dessus. Le même des deux côtés."""
+    def f(d):
+        o = Objet(nom, d, 0.55)
+        b = Rep(o, mat='brique', teinte='brut', mousse=0.4, ton=0.42)
+        b.place(-2, 0, 0.17).mur(4, H - 0.12, 0.34, lambda u, y: 2 if y > H - 0.5 and bruit(nom, 'h', round(3 * u)) < 0.16 else 1, cu=0.25, dos=dict(ton=0.40))
+        for z in (1, -1):
+            r = b.place(0, 0, 0, ry=0 if z > 0 else 180)
+            for x in (-1.95, 0.05):                          # des contreforts
+                r.avec(ton=0.36).bloc(x, x + 0.34, 0, H - 0.35, 0.16, 0.25, 0.02, 'fgdh')
+            for k in range(9):
+                platre(r.avec(mat='enduit', teinte=('ciment', 'ivoire')[k % 3 == 0], usure=0.7, ton=0.5).place(ALEA((nom, z, 'x'), k, -1.5, 1.8), ALEA((nom, z, 'y'), k, 0.4, H - 0.6), 0.152 + 0.004 * k, rx=90), (nom, z, k), 0.3 + 0.5 * bruit(nom, z, 's', k))
+            for k in range(2 + int(3 * bruit(nom, z, 'n'))):
+                papier(r.place(0, 0, 0.212), -1.25 + 0.62 * k + 0.75 * (k > 1), 1.0 + 0.35 * bruit(nom, z, 'p', k), 0.46 + 0.16 * bruit(nom, z, 'l', k), 0.66 + 0.2 * bruit(nom, z, 'g', k), (nom, z, 'a', k))
+        b.avec(mat='beton', ton=0.46).bloc(-2, 2, H - 0.12, H, -0.23, 0.23, 0.02, 'frhb')
+        if H < 4:
+            fil = Rep(o, mat='rouille', ton=0.36)
+            for x in (-1.4, 0.6):
+                fil.tube([(x, H, 0), (x, H + 0.42, 0)], 0.018, 5)
+            for y in (0.16, 0.34):
+                fil.tube([(-2 + 0.5 * k, H + y - 0.03 * (k % 2), 0.02 * (-1) ** k) for k in range(9)], 0.007, 3)
+                for k in range(16):
+                    p, w = V((-1.9 + 0.25 * k, H + y - 0.015, 0)), V((0.03, 0.032 * (-1) ** k, 0.02))
+                    fil.poly([p - w, p + V((0, 0.007, 0)), p + w]); fil.poly([p + w, p - V((0, 0.007, 0)), p - w])
+        return o
+    return f
+
+
 def moignon(nom, L, P, bois=False):
     """Ce qui reste d'un pont de ce côté : P mètres au-dessus du vide, large de L, rompu vers +z. Le dessus est à y = 0."""
     def f(d):
@@ -489,18 +534,25 @@ def soldat(d):
 
 
 OBJETS = {**{'eboulement-' + c: eboulement(c) for c in EBOULEMENTS}, 'moignon-passerelle': moignon('moignon-passerelle', 6, 0.7), 'moignon-pont': moignon('moignon-pont', 6, 1.6),
-          'moignon-planche': moignon('moignon-planche', 1.6, 0.6, True), 'corps-soldat': soldat}
+          'moignon-planche': moignon('moignon-planche', 1.6, 0.6, True), 'corps-soldat': soldat, 'muraille': muraille('muraille', 3.2), 'muraille-haute': muraille('muraille-haute', 4.16)}
 FICHES = [
     fiche('Éboulement', ['eboulement-' + c for c in EBOULEMENTS], 'les rues', 'pendant', 'supposé',
           "Le souffle venait de l'est : les façades se sont couchées dans la rue, étage par étage, avec leurs fenêtres. Personne n'avait de quoi les enlever. On ne passe plus, ni les vivants ni les autres."),
+    fiche('Mur de l\'armée', ['muraille', 'muraille-haute'], 'la ruelle de la halle, la rue du canal', 'pendant', 'supposé',
+          "Quand l'armée a fermé le quartier, elle a muré les rues qui menaient au canal, avec les briques des premières façades tombées. Des avis collés dessus disaient pourquoi ; on ne les lit plus."),
     fiche('Ponts tombés', ['moignon-passerelle', 'moignon-pont', 'moignon-planche'], "l'étage, au-dessus des rues", 'pendant, après', 'supposé',
           "Du pont de l'entrepôt, de celui de l'auberge et de la planche des logements, il reste un bout de chaque côté. Avec du bois et de quoi clouer, on repasse."),
     fiche('Soldat de la halle', ['corps-soldat'], 'la halle aux poissons', 'pendant', 'supposé',
           "Il a barré la porte derrière lui et il est resté du mauvais côté. Il avait encore son arme et ses chargeurs : il n'a pas tiré."),
 ]
 fermeture = lambda nom, sorte, lieu, temps, pourquoi: fiche(nom, [f'{sorte}-{e}' for e in ('close', 'fendue', 'tombee')], lieu, temps, 'supposé', pourquoi)
+def porte_barree(*a):
+    f = fermeture(*a)
+    return {**f, 'modeles': f['modeles'] + ['porte-barree']}
+
+
 FICHES_MOBILES = [
-    fermeture('Porte barrée', 'porte', "la halle, l'entrepôt, le marché, le restaurant, l'auberge", 'après', "Barrée de l'intérieur par ceux qui s'y étaient enfermés, calée de sacs. Ils y sont toujours. Quand ils poussent tous ensemble, la barre finit par casser."),
+    porte_barree('Porte barrée', 'porte', "la halle, l'entrepôt, le marché, le restaurant, l'auberge", 'après', "Barrée de l'intérieur par ceux qui s'y étaient enfermés, calée de sacs. Ils y sont toujours. Quand ils poussent tous ensemble, la barre finit par casser."),
     fermeture('Porte murée', 'briques', 'les ateliers', 'après', "Le premier hiver, on a muré les ateliers avec les briques des façades, à la hâte, un malade dedans. Lui n'a jamais cessé de frapper au même endroit."),
     fermeture('Claire-voie de bambou', 'bambous', 'les logements, la mezzanine', 'après', "Des perches et des nattes liées par les monteurs d'échafaudages, pour garder l'étage. Ils savent encore défaire leurs nœuds."),
     fermeture('Rue bouchée', 'rue', 'les rues', 'pendant, après', "La crue a poussé là tout ce qui flottait, puis la vase a séché dessus : des portes, des tables, des charrettes, prises en un seul bloc."),

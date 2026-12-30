@@ -544,53 +544,61 @@ const ZONES: Record<string, ZoneOuvrable> = {
   marche: { vague: 5, dedans: true, sols: { marche: null, mezz: null, Ouest: null, Est: null, street_5: [43, 64], street_6: [45, 81] } },
   logements: { vague: 6, dedans: true, sols: { logis: null, etage: null } },
   cour: { vague: 7, sols: { cour: null, street_5: [64, 81], street_9: null } },
-  place: { vague: 8, sols: { place: null, resto: null } },
-  auberge: { vague: 9, dedans: true, sols: { hotel: null, chambres: null, terrasse: null, street_8: null, street_10: null } },
+  restaurant: { vague: 8, sols: { resto: null } },
+  place: { vague: 9, sols: { place: null } },
+  auberge: { vague: 10, sols: { hotel: null, street_8: null, street_10: null } },
+  // On y monte par l'escalier du canal, ou par le pont : avant l'heure si on le refait.
+  etage: { vague: 11, dedans: true, sols: { chambres: null, terrasse: null, palier: null } },
 }
 /** Une rue barrée : son épaisseur, sa hauteur ; jusqu'où un corps ne passe pas par-dessus, plus haut que tout mur. */
 const RUE = { epais: 1.6, haut: 2.8, plafond: 9 }
 const EPAISSEUR_MUR = 0.42
 /** Ce qui ferme cette ouverture, d'un coin [x, z] à l'autre, du sol au plafond ; une rue, à hauteur d'homme, et rien ne passe par-dessus. */
-const fermer = (sorte: SorteDeFermeture, entre: [string, string], [x0, z0]: [number, number], [x1, z1]: [number, number], [bas, haut] = [0, SOUS_PLANCHER]): Fermeture => {
+const fermer = (sorte: SorteDeFermeture, entre: [string, string], cle: 'percee' | 'jamais' | string, [x0, z0]: [number, number], [x1, z1]: [number, number], [bas, haut] = [0, SOUS_PLANCHER]): Fermeture => {
   const rue = sorte === 'rue' || sorte === 'ligne'
   const epais = rue ? RUE.epais : EPAISSEUR_MUR
   const bloc = (de: number, a: number): Volume => ({ centre: [(x0 + x1) / 2, (de + a) / 2, (z0 + z1) / 2], taille: [x1 - x0 || epais, a - de, z1 - z0 || epais] })
-  return { sorte, entre, volume: bloc(bas, rue ? RUE.haut : haut), ...(rue && { dessus: bloc(RUE.haut, RUE.plafond) }) }
+  return { sorte, entre, ...(cle === 'percee' || cle === 'jamais' ? { mode: cle } : { mode: 'barree', cle }), volume: bloc(bas, rue ? RUE.haut : haut), ...(rue && { dessus: bloc(RUE.haut, RUE.plafond) }) }
 }
+/** Un petit trou rebouché : il se débouche du dedans. */
 const auTrou = (mur: keyof typeof TROUS, entre: [string, string], x: number, z: number): Fermeture => {
   const { large, haut } = TROUS[mur]!
-  return fermer('bouchon', entre, mur === 'wall_37' ? [x, z - large / 2] : [x - large / 2, z], mur === 'wall_37' ? [x, z + large / 2] : [x + large / 2, z], [0, haut])
+  return fermer('bouchon', entre, entre[1], mur === 'wall_37' ? [x, z - large / 2] : [x - large / 2, z], mur === 'wall_37' ? [x, z + large / 2] : [x + large / 2, z], [0, haut])
 }
 const ETAGE_HAUT: [number, number] = [ETAGE, ETAGE + MUR_HAUT]
-/** Tout ce qui sépare deux zones. Une seule oubliée, et la zone s'atteint avant l'heure : zones.quartier.test.ts les éprouve toutes. */
+/**
+ * Tout ce qui sépare deux zones. Une seule oubliée, et la zone s'atteint avant l'heure : zones.quartier.test.ts les éprouve toutes. Le troisième mot dit comment elle s'ouvre
+ * (#122) : une percée par zone, enfoncée par ceux qui y sont enfermés ; les autres se débarrent du côté de la zone nommée, ou restent là toute la partie.
+ */
 const FERMETURES: Record<string, Fermeture> = {
-  halleNord: fermer('porte', ['quai', 'halle'], [95, 23], [101, 23]),
-  ruelleNordEst: fermer('rue', ['quai', 'halle'], [76, 31.2], [89, 31.2]),
-  entrepotNord: fermer('porte', ['quai', 'entrepot'], [56, 19], [63, 19]),
+  halleNord: fermer('porte', ['quai', 'halle'], 'percee', [95, 23], [101, 23]),
+  entrepotNord: fermer('porte', ['quai', 'entrepot'], 'percee', [56, 19], [63, 19]),
   entrepotTrou: auTrou('wall_37', ['quai', 'entrepot'], 76, 29),
-  entrepotSud: fermer('porte', ['halle', 'entrepot'], [51, 32], [57, 32]),
-  ateliersNord: fermer('briques', ['quai', 'ateliers'], [14, 22], [20, 22]),
+  entrepotSud: fermer('porte', ['halle', 'entrepot'], 'entrepot', [51, 32], [57, 32]),
+  ateliersNord: fermer('briques', ['quai', 'ateliers'], 'percee', [14, 22], [20, 22]),
   ateliersTrou: auTrou('wall_22', ['quai', 'ateliers'], 8, 22),
-  ateliersEst: fermer('briques', ['halle', 'ateliers'], [31, 29], [31, 35]),
-  marcheNord: fermer('porte', ['halle', 'marche'], [55, 42], [64, 42]),
-  rueOuest: fermer('rue', ['halle', 'marche'], [31, 43], [41, 43]),
-  rueEst: fermer('rue', ['halle', 'marche'], [79, 46], [89, 46]),
-  logementsNord: fermer('bambous', ['ateliers', 'logements'], [19, 41], [25, 41]),
+  ateliersEst: fermer('porte', ['halle', 'ateliers'], 'ateliers', [31, 29], [31, 35]),
+  marcheNord: fermer('porte', ['halle', 'marche'], 'percee', [55, 42], [64, 42]),
+  rueOuest: fermer('rue', ['halle', 'marche'], 'jamais', [31, 43], [41, 43]),
+  rueEst: fermer('rue', ['halle', 'marche'], 'jamais', [79, 46], [89, 46]),
+  logementsNord: fermer('bambous', ['ateliers', 'logements'], 'percee', [19, 41], [25, 41]),
   logementsTrou: auTrou('wall_28', ['ateliers', 'logements'], 10, 41),
-  logementsEst: fermer('bambous', ['marche', 'logements'], [31, 48], [31, 54]),
-  logementsSud: fermer('bambous', ['logements', 'cour'], [20, 59], [26, 59]),
-  logementsBaie: fermer('bambous', ['logements', 'cour'], [21, 59], [27, 59], ETAGE_HAUT),
-  marcheOuest: fermer('porte', ['marche', 'cour'], [41, 69], [41, 75]),
-  restaurantNord: fermer('porte', ['cour', 'place'], [16, 87], [23, 87]),
-  restaurantTrou: auTrou('wall_53', ['cour', 'place'], 29, 87),
-  rueDeLaCour: fermer('rue', ['cour', 'place'], [34, 81.8], [41, 81.8]),
-  passageDeLaCour: fermer('rue', ['cour', 'place'], [34, 81], [34, 87]),
-  marcheSud: fermer('porte', ['marche', 'place'], [56, 81], [64, 81]),
-  mezzanine: fermer('bambous', ['marche', 'place'], [41, 81], [79, 81], ETAGE_HAUT),
-  rueDuSud: fermer('rue', ['marche', 'place'], [79, 81.8], [89, 81.8]),
-  aubergeNord: fermer('porte', ['halle', 'auberge'], [96, 45], [102, 45]),
-  aubergeOuest: fermer('porte', ['marche', 'auberge'], [89, 52], [89, 58]),
-  lignes: fermer('ligne', ['place', 'auberge'], [96, 81], [96, 97]),
+  logementsEst: fermer('porte', ['marche', 'logements'], 'logements', [31, 48], [31, 54]),
+  logementsSud: fermer('porte', ['logements', 'cour'], 'logements', [20, 59], [26, 59]),
+  logementsBaie: fermer('bambous', ['logements', 'cour'], 'logements', [21, 59], [27, 59], ETAGE_HAUT),
+  marcheOuest: fermer('porte', ['marche', 'cour'], 'percee', [41, 69], [41, 75]),
+  restaurantNord: fermer('porte', ['cour', 'restaurant'], 'percee', [16, 87], [23, 87]),
+  restaurantTrou: auTrou('wall_53', ['cour', 'restaurant'], 29, 87),
+  restaurantEst: fermer('porte', ['restaurant', 'place'], 'restaurant', [34, 95], [34, 101]),
+  rueDeLaCour: fermer('rue', ['cour', 'place'], 'jamais', [34, 81.8], [41, 81.8]),
+  passageDeLaCour: fermer('rue', ['cour', 'place'], 'jamais', [34, 81], [34, 87]),
+  marcheSud: fermer('porte', ['marche', 'place'], 'marche', [56, 81], [64, 81]),
+  mezzanine: fermer('bambous', ['marche', 'place'], 'marche', [41, 81], [79, 81], ETAGE_HAUT),
+  rueDuSud: fermer('rue', ['marche', 'place'], 'percee', [79, 81.8], [89, 81.8]),
+  aubergeNord: fermer('porte', ['halle', 'auberge'], 'auberge', [96, 45], [102, 45]),
+  aubergeOuest: fermer('porte', ['marche', 'auberge'], 'percee', [89, 52], [89, 58]),
+  lignes: fermer('ligne', ['place', 'auberge'], 'auberge', [96, 81], [96, 97]),
+  palier: fermer('bambous', ['auberge', 'etage'], 'percee', [102.2, 70], [108, 70], ETAGE_HAUT),
 }
 /** Les passages à fabriquer : la travée du milieu, d'un moignon à l'autre, assez large pour une brute, et son prix en bois (la règle : materiaux.ts). */
 const travee = (id: keyof typeof PONTS, bois: number, enX: boolean, large: number, epaisseur = 0.2): Passage => {
@@ -604,25 +612,29 @@ const PASSAGES: Record<string, Passage> = {
   pontDeLAuberge: travee('Est', 9, true, 2.4),
 }
 /**
- * Les éboulements, pour toute la partie (#113) : le tour du marché n'est plus une boucle. L'auberge s'est couchée au pied de sa terrasse. Ce qu'on voit, plein ;
+ * Ce qui barre une rue pour toute la partie (#113) : le tour du marché et celui de l'entrepôt ne sont plus des boucles. Des façades couchées à l'ouest ; à l'est, les murs que l'armée a
+ * montés quand elle a fermé le quartier (#122) : entre la halle et l'entrepôt, et le long du canal, sous la terrasse de l'auberge. Ce qu'on voit, plein ;
  * au-dessus, rien que des corps qu'on arrête, comme à une rue barrée.
  */
 const EBOULEMENTS: Bloc[] = [
   piece('eboulement_nord_ouest', 'wall', [31, 0, 24], [13, 2.8, 2]),
   piece('eboulement_ouest', 'wall', [31, 0, 63], [10, 2.8, 2]),
   piece('eboulement_cour', 'wall', [31, 0, 59], [1.6, 2.8, 4]),
-  piece('eboulement_terrasse', 'wall', [89, 0, 65], [2.5, SOUS_PLANCHER - 0.01, 12]),
-  piece('eboulement_est', 'wall', [89, 0, 77], [2.5, 2.8, 4]),
-  piece('eboulement_sud', 'wall', [91.5, 0, 79.2], [4.5, 2.8, 1.8]),
+  piece('muraille_ruelle', 'wall', [76, 0, 31], [13, 3.2, 0.42]),
+  piece('muraille_terrasse', 'wall', [88.79, 0, 65.2], [0.42, SOUS_PLANCHER - 0.01, 11.6]),
+  piece('muraille_canal', 'wall', [88.79, 0, 76.8], [0.42, 3.2, 4.42]),
+  piece('muraille_sud', 'wall', [89.21, 0, 80.8], [6.79, 3.2, 0.42]),
 ]
 
 const carre = (x: number, z: number, niveau = 0): Surface => ({ x: [x - GRILLE / 2, x + GRILLE / 2], z: [z - GRILLE / 2, z + GRILLE / 2], niveau })
 
 const bati = decorDuPlan(retoucher(PLAN))
 /** Au-dessus d'un éboulement qui ne monte pas au plafond : un corps n'y passe pas, une balle et le regard si. */
-const surLesEboulements = EBOULEMENTS.filter((b) => b.size[1]! < 3).map((b): Pave => ({ ...pave('mur', [b.min[0]!, b.size[1]!, b.min[2]!], [b.size[0]!, RUE.plafond - b.size[1]!, b.size[2]!]), ajoure: true }))
+const surLesEboulements = EBOULEMENTS.filter((b) => b.size[1]! < 4).map((b): Pave => ({ ...pave('mur', [b.min[0]!, b.size[1]!, b.min[2]!], [b.size[0]!, RUE.plafond - b.size[1]!, b.size[2]!]), ajoure: true }))
 /** Une travée refaite est un pont, pour le son : tant qu'elle manque, personne ne se tient à cette hauteur. */
 const surLesPonts = Object.entries(PONTS).map(([zone, { x, z }]): Endroit => ({ x, z, niveau: ETAGE, lieu: zone === 'Nord' ? 'quai et halle aux poissons' : 'marché et mezzanine', nature: 'pont', zone }))
+/** Le palier de l'escalier du canal n'est pas un sol du plan : sans lui, on n'y serait nulle part. */
+const palier: Endroit = { x: [102, 108], z: [65, 70], niveau: ETAGE, lieu: 'place du marché', nature: 'terrasse', zone: 'palier' }
 /** Le panier du câble, posé au pied de la grue sous sa flèche, et le câble qui l'y descend (dessiné seulement). */
 const panier = pave('borne', [63.1, 0, 6.2], [1, 0.8, 1])
 const cable = pave('pilier', [63.56, 0.8, 6.66], [0.08, 12.2, 0.08])
@@ -650,7 +662,7 @@ const estrade = (() => {
  */
 /**
  * La cloche d'alarme du poste de l'armée, sur le quai (#113, porteur : « lancer les vagues depuis le quai ») : le gong est sur la place, fermée
- * jusqu'à la huitième vague. Entre les sacs de sable, tournée vers l'eau.
+ * jusqu'à la neuvième vague. Entre les sacs de sable, tournée vers l'eau.
  */
 const cloche = { ...pave('borne', [85.2, 0, 11.75], [0.8, 2.3, 0.4]), ajoure: true as const, lacet: Math.PI }
 /**
@@ -673,7 +685,7 @@ export const XIGUAN: Decor = {
   nom: 'Xiguan',
   ...bati,
   paves: [...bati.paves, ...surLesEboulements, ...estrade, panier, gong, cloche],
-  endroits: [...bati.endroits!, ...surLesPonts],
+  endroits: [...bati.endroits!, ...surLesPonts, palier],
   dessin: [...bati.dessin!, ...estrade, panier, cable],
   // Au pied de la grue : la partie et chaque relance y démarrent (porteur, 2026-12-25, cahier § 4).
   depart: { x: 61, z: 8.5 },

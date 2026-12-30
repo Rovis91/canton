@@ -6,8 +6,8 @@ import { distanceAuVolume, type Decor, type Pave, type Volume } from './decor.ts
 import { DIFFICULTES, sansDegat } from './difficulte.ts'
 import { GRILLE_VUE, creerEnnemis } from './ennemis.ts'
 import { creerNavigation, type Point } from './navigation.ts'
-import { COMMANDES_NEUTRES, HAUTEUR_YEUX, creerPartie, type Commandes, type Partie } from './partie.ts'
-import { creerHasard } from './pas.ts'
+import { COMMANDES_NEUTRES, HAUTEUR_YEUX, SEISME, creerPartie, type Commandes, type Partie } from './partie.ts'
+import { creerHasard, enPas } from './pas.ts'
 import { creerPhysique } from './physique.ts'
 import { XIGUAN } from './xiguan.ts'
 
@@ -175,7 +175,7 @@ test('une vague et son boss, le joueur qui marche en tournant sur la place : tou
   const jouer = async (graine: number) => {
     const difficulte = { ...B, vagues: [{ goules: 18, brutes: 4, cadence: 0.2, boss: true }] }
     const partie = await creerPartie({ decor: XIGUAN, ouvert: true, difficulte, depart: { x: 60, z: 60 }, graine })
-    const nees = naissances(partie, 420, (n) => ({ ecourter: n < 31, avant: 1, lacet: n / 40 }))
+    const nees = naissances(partie, 420 + enPas(SEISME), (n) => ({ ecourter: n < 31, avant: 1, lacet: n / 40 }))
     partie.liberer()
     return nees
   }

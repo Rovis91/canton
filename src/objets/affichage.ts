@@ -47,6 +47,7 @@ const ETAT: EtatDesObjets = {
     fermetures: Object.entries(XIGUAN.fermetures!).map(([nom, { sorte, volume }], i) => ({ nom, sorte, volume, etat: (['close', 'fendue', 'ouverte'] as const)[i % 3]!, force: 0 })),
     passages: Object.entries(XIGUAN.passages!).map(([nom, { volume, bois }]) => ({ nom, volume, bois, fait: true, force: 0 })),
     zones: new Set<string>(),
+    cogne: null,
   },
   panier: { enRoute: [], arrivee: ['kit'] },
 }

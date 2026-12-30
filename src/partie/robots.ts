@@ -10,6 +10,7 @@ import { TYPES, hauteurDe, type EtatEnnemi } from './ennemis.ts'
 import { atteintVolume } from './corpsACorps.ts'
 import { PIECE, PORTEE_DE_POSE } from './pose.ts'
 import { creerNavigation, type Point } from './navigation.ts'
+import { creerOuvertures } from './ouvertures.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_YEUX, JOUEUR, type Commandes, type Etat } from './partie.ts'
 import { creerHasard, enPas } from './pas.ts'
 import { creerPhysique } from './physique.ts'
@@ -95,6 +96,8 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
   /** La place de tourelle qu'il essaie. */
   let place = 0
   const navigation = await creerNavigation({ paves, depart, ...reste })
+  // Les rues qui ne s'ouvrent jamais : il en fait le tour.
+  navigation.barrer(creerOuvertures({ paves, depart, ...reste }, true).absents())
   const decor = await creerPhysique(paves, depart)
   const hasard = creerHasard(~graine)
   /** Les barricades debout que sa navigation connaît : elles l'arrêtent comme les ennemis. */

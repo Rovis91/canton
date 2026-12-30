@@ -10,13 +10,13 @@ import { repandre } from './materiaux.ts'
 import { composerVague, sansDegat } from './difficulte.ts'
 import { creerNavigation } from './navigation.ts'
 import { ACCES } from './scelles.ts'
-import { COUPS, creerOuvertures, zoneEn } from './ouvertures.ts'
+import { COUPS, SANS_LUI, creerOuvertures, zoneEn } from './ouvertures.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_YEUX, creerPartie, type Commandes, type Evenement, type Partie } from './partie.ts'
 import { creerHasard, enPas } from './pas.ts'
 import { creerPhysique } from './physique.ts'
 import { PREMIERS } from './vagues.ts'
 import { XIGUAN } from './xiguan.ts'
-import { PASSAGES as NOMS_DES_PASSAGES, ZONES as NOMS_DES_ZONES } from '../interface/textes.ts'
+import { PASSAGES as NOMS_DES_PASSAGES } from '../interface/textes.ts'
 
 const { B } = DECORS.xiguan.difficultes
 const ZONES = Object.entries(XIGUAN.zones!)
@@ -52,28 +52,82 @@ const dans = (p: { x: number; y: number; z: number }, v: Volume) => distanceAuVo
 /** Un pont n'est d'aucune zone. */
 const surUnPassage = (p: { x: number; y: number; z: number }) => Object.values(XIGUAN.passages!).some(({ volume }) => distanceAuVolume(p, volume) < 2.5 && p.y > 4)
 
-test('une fermeture ne tombe que si ses deux zones sont ouvertes', () => {
+test('une percée ne tombe que si ses deux zones sont ouvertes ; une porte barrée ou une rue murée, jamais d’elle-même ; chaque zone a une seule percée', () => {
   const ouvertures = creerOuvertures(XIGUAN)
   // L'auberge, ouverte en avance par le joueur qui y met le pied pendant la vague 1 : la place reste fermée.
   expect(ouvertures.avancer(1, 'auberge')).toMatchObject({ zones: ['auberge'], tombees: [], parJoueur: true })
-  for (const f of ouvertures.etat.fermetures) expect(f.etat === 'ouverte', f.nom).toBe(XIGUAN.fermetures![f.nom]!.entre.every((z) => ouvertures.etat.zones.has(z)))
+  for (const essai of [ouvertures, creerOuvertures(XIGUAN, DERNIERE)])
+    for (const f of essai.etat.fermetures) {
+      const { mode, entre } = XIGUAN.fermetures![f.nom]!
+      expect(f.etat === 'ouverte', f.nom).toBe(mode === 'percee' && entre.every((z) => essai.etat.zones.has(z)))
+    }
+  for (const [nom, { vague }] of ZONES) if (vague > 1) expect(Object.values(XIGUAN.fermetures!).filter((f) => f.mode === 'percee' && f.entre[1] === nom), nom).toHaveLength(1)
 })
 
-test('la halle s’ouvre à la deuxième vague, après les coups ; rien n’apparaît avant', async () => {
+test('la halle s’ouvre à la deuxième vague : ils poussent derrière la porte, qui tombe quand le joueur la regarde, et ils en sortent', async () => {
   const vide = { goules: 0, brutes: 0, cadence: 0.1 }
-  partie = await creerPartie({ decor: XIGUAN, difficulte: { ...sansDegat(B), vagues: [vide, { ...vide, goules: 3 }] } })
+  const { centre: [x, , z] } = XIGUAN.fermetures!.halleNord!.volume
+  partie = await creerPartie({ decor: XIGUAN, difficulte: { ...sansDegat(B), vagues: [vide, { ...vide, goules: 4 }] }, depart: { x, z: z - 9 } })
   expect([...partie.etat.ouvertures.zones]).toEqual(['quai'])
   jouer(enPas(0.6), { ecourter: true })
   expect(partie.etat).toMatchObject({ vague: 1, moment: 'intermede' })
-  const fendues = () => partie!.etat.ouvertures.fermetures.filter((f) => f.etat === 'fendue').map((f) => XIGUAN.fermetures![f.nom]!.entre)
-  expect(new Set(fendues().flat())).toEqual(new Set(['quai', 'halle']))
-  const debut = jouer(enPas(0.6), { ecourter: true })
-  expect(debut).toContainEqual(expect.objectContaining({ type: 'zone', etape: 'coups', zones: ['halle'] }))
-  expect(partie.etat.ennemis).toEqual([])
-  const suite = jouer(enPas(COUPS))
-  expect(suite).toContainEqual(expect.objectContaining({ type: 'zone', etape: 'ouverte', de: 'vague', zones: ['halle'] }))
-  jouer(enPas(2))
-  expect(partie.etat.ennemis.length).toBeGreaterThan(0)
+  expect(partie.etat.ouvertures.fermetures.filter((f) => f.etat === 'fendue').map((f) => f.nom)).toEqual(['halleNord'])
+  expect(jouer(enPas(0.6), { ecourter: true })).toContainEqual(expect.objectContaining({ type: 'zone', etape: 'coups', zones: ['halle'] }))
+  expect(partie.etat.ouvertures.cogne).toBe('halleNord')
+  // Déjà là, derrière, dans la halle.
+  expect(partie.etat.ennemis).toHaveLength(4)
+  // Il regarde l'eau : les coups reprennent, la porte tient et personne ne passe.
+  const ailleurs = jouer(enPas(3 * COUPS))
+  expect(ailleurs.filter((e) => e.type === 'zone').map((e) => e.type === 'zone' && e.etape)).toEqual(['coups', 'coups', 'coups'].slice(0, ailleurs.filter((e) => e.type === 'zone').length))
+  expect(ailleurs.some((e) => e.type === 'zone' && e.etape === 'ouverte')).toBe(false)
+  for (const e of partie.etat.ennemis) {
+    expect(zoneEn(XIGUAN, e)).toBe('halle')
+    expect(Math.hypot(e.x - x, e.z - z)).toBeLessThan(8)
+  }
+  // Il se retourne : elle tombe, et ils sortent.
+  expect(jouer(3, { lacet: Math.PI })).toContainEqual(expect.objectContaining({ type: 'zone', etape: 'ouverte', de: 'vague', zones: ['halle'], fermetures: ['halleNord'] }))
+  expect(partie.etat.ouvertures.cogne).toBeNull()
+  jouer(enPas(3), { lacet: Math.PI })
+  expect(partie.etat.ennemis.some((e) => e.z < z - 1)).toBe(true)
+  partie.liberer()
+})
+
+test('sans lui, la percée finit par tomber : la vague ne se bloque pas', async () => {
+  const vide = { goules: 0, brutes: 0, cadence: 0.1 }
+  partie = await creerPartie({ decor: XIGUAN, difficulte: { ...sansDegat(B), vagues: [vide, { ...vide, goules: 2 }] }, depart: { x: 12, z: 6 } })
+  jouer(enPas(0.6), { ecourter: true })
+  jouer(enPas(0.6), { ecourter: true })
+  expect(jouer(enPas(SANS_LUI - 2)).some((e) => e.type === 'zone' && e.etape === 'ouverte')).toBe(false)
+  expect(jouer(enPas(3))).toContainEqual(expect.objectContaining({ type: 'zone', etape: 'ouverte', de: 'vague' }))
+  partie.liberer()
+})
+
+test('une porte barrée s’ouvre du côté de sa barre, à tout moment, et pour la partie ; une rue murée, jamais', () => {
+  for (const [nom, { mode, cle, entre, volume: { centre: [x, y, z], taille } }] of Object.entries(XIGUAN.fermetures!)) {
+    const ouvertures = creerOuvertures(XIGUAN, DERNIERE)
+    const enX = taille[0] >= taille[2]
+    const cotes = [-1, 1].map((s) => ({ x: x + (enX ? 0 : s * (taille[0] / 2 + 0.8)), z: z + (enX ? s * (taille[2] / 2 + 0.8) : 0), pieds: y - taille[1] / 2 }))
+    for (const la of cotes) {
+      const ici = zoneEn(XIGUAN, la)
+      const devant = ouvertures.devant(la, ici, false)
+      expect(devant?.objet.nom === nom, `${nom}, depuis ${ici}`).toBe(mode === 'barree' && ici === cle)
+      if (!devant || mode !== 'barree') continue
+      for (let n = 0; n < enPas(4) && ouvertures.debout(nom); n++) ouvertures.forcer(devant, true, ici, DERNIERE)
+      expect(ouvertures.debout(nom), nom).toBe(false)
+      ouvertures.finir(DERNIERE)
+      expect(ouvertures.debout(nom), nom).toBe(false)
+    }
+    if (mode === 'barree') expect(entre).toContain(cle)
+  }
+})
+
+test('dès qu’il est en haut, près du trou, et qu’il le regarde, la passerelle se montre', async () => {
+  const { centre: [x, , z] } = XIGUAN.passages!.passerelle!.volume
+  partie = await creerPartie({ decor: XIGUAN, difficulte: B, ouvert: 3, depart: { x, z: z - 10, pieds: 4.55 } })
+  jouer(2, { lacet: Math.PI })
+  expect(partie.etat.passageVu).toBe('passerelle')
+  jouer(2)
+  expect(partie.etat.passageVu).toBeNull()
   partie.liberer()
 })
 
@@ -215,7 +269,7 @@ test('la passerelle se fabrique touche tenue, avec assez de bois, et une goule l
 
 test('sans pistolet au départ, on frappe, on achète, on pose ; il se prend dans la halle ouverte, et le second met un pistolet dans chaque main', async () => {
   const { soldat, restaurant } = XIGUAN.pistolets!
-  expect([zoneEn(XIGUAN, soldat!), zoneEn(XIGUAN, restaurant!)]).toEqual(['halle', 'place'])
+  expect([zoneEn(XIGUAN, soldat!), zoneEn(XIGUAN, restaurant!)]).toEqual(['halle', 'restaurant'])
   partie = await creerPartie({ decor: XIGUAN, difficulte: B })
   const { arme } = partie.etat
   expect([arme.portees, partie.etat.pistolets.length]).toEqual([[], 2])
@@ -381,11 +435,12 @@ test('à chaque étape, des courses et des sauts au hasard, de partout, étages 
   expect(entrees).toEqual([])
 })
 
-test('l’auberge ouverte en avance, la place fermée : de la terrasse et de partout, personne n’y saute', { tags: ['long'], timeout: 240_000 }, async () => {
+test('l’étage de l’auberge ouvert en avance, tout le reste fermé : de la terrasse et de partout, personne n’y saute', { tags: ['long'], timeout: 240_000 }, async () => {
   const vague = 5
-  const decor = { ...XIGUAN, zones: { ...XIGUAN.zones!, auberge: { ...XIGUAN.zones!.auberge!, vague } } }
-  navigation.barrer(creerOuvertures(decor, vague).absents())
-  const places = navigation.places.filter((p) => zoneEn(XIGUAN, { x: p.x, z: p.z, pieds: p.y }) === 'auberge')
+  const decor = { ...XIGUAN, zones: { ...XIGUAN.zones!, etage: { ...XIGUAN.zones!.etage!, vague } } }
+  // Le pont refait : c'est par lui qu'on y est entré.
+  navigation.barrer(creerOuvertures(decor, vague).absents().filter((v) => v !== XIGUAN.passages!.pontDeLAuberge!.volume))
+  const places = navigation.places.filter((p) => zoneEn(XIGUAN, { x: p.x, z: p.z, pieds: p.y }) === 'etage')
   const terrasse = places.filter((p) => p.y > 4 && p.z > 65)
   expect(Math.min(places.length, terrasse.length)).toBeGreaterThan(10)
   const hasard = creerHasard(9)
@@ -404,13 +459,12 @@ test('l’auberge ouverte en avance, la place fermée : de la terrasse et de par
   expect(entrees).toEqual([])
 })
 
-test('le jeu sait nommer chaque zone et chaque passage', () => {
-  expect(Object.keys(NOMS_DES_ZONES).sort()).toEqual(ZONES.map(([nom]) => nom).filter((nom) => nom !== 'quai').sort())
+test('le jeu sait nommer chaque passage', () => {
   expect(Object.keys(NOMS_DES_PASSAGES).sort()).toEqual(Object.keys(XIGUAN.passages!).sort())
 })
 
-/** Critère 4 : le joueur tient au pied de la cloche, à la mailloche ; tout ennemi meurt d'un coup. La place s'ouvre à la huitième vague : jusque-là, seule la cloche appelle. */
-test('une partie va de la première vague à la victoire de la quinzième, lancée par la cloche, sans se bloquer', { tags: ['long'], timeout: 600_000 }, async () => {
+/** Critère 4 : le joueur tient au pied de la cloche, à la mailloche ; tout ennemi meurt d'un coup. La place s'ouvre à la neuvième vague : jusque-là, seule la cloche appelle. */
+test('une partie va de la première vague à la victoire sur le boss de la seizième, lancée par la cloche, sans se bloquer', { tags: ['long'], timeout: 600_000 }, async () => {
   // Leurs coups comptent, sinon une brute taperait sans fin dans un tas de caisses ; le joueur, lui, est remis sur pied à chaque pas.
   const facile = { ...B, ennemis: Object.fromEntries(Object.entries(B.ennemis).map(([type, e]) => [type, { ...e, vie: 1 }])) as typeof B.ennemis }
   partie = await creerPartie({ decor: XIGUAN, difficulte: facile, depart: { x: XIGUAN.cloche!.centre[0], z: XIGUAN.cloche!.centre[2] - 1.2 } })
@@ -425,7 +479,7 @@ test('une partie va de la première vague à la victoire de la quinzième, lanc�
   }
   const durees: number[] = []
   const ouvertes: string[][] = []
-  while (!etat.finie && etat.vague <= 15) {
+  while (!etat.finie && etat.vague <= 16) {
     const depuis = etat.pas
     navigation.barrer(creerOuvertures(XIGUAN, Math.max(1, etat.vague + 1)).absents())
     for (let n = 0; etat.moment === 'intermede' && Math.hypot(etat.joueur.x - x, etat.joueur.z - z) > 0.4 && n < enPas(60); n++) partie.avancer({ ...COMMANDES_NEUTRES, ...aller({ x, z, pieds: 0 }, n) })
@@ -443,6 +497,6 @@ test('une partie va de la première vague à la victoire de la quinzième, lanc�
     ouvertes.push([...etat.ouvertures.zones])
   }
   partie.liberer()
-  expect(etat, `durées : ${durees.join()}`).toMatchObject({ vague: 15, victoire: true })
+  expect(etat, `durées : ${durees.join()}`).toMatchObject({ vague: 16, victoire: true })
   for (const [i, zones] of ouvertes.entries()) expect(zones.sort(), `vague ${i + 1}`).toEqual(ZONES.filter(([, z]) => z.vague <= i + 1).map(([nom]) => nom).sort())
 })

@@ -7,7 +7,7 @@ import { TYPES, type TypeEnnemi } from '../partie/ennemis.ts'
 import { armeEnMain, type NomArme } from '../partie/arme.ts'
 import { FILET } from '../partie/filet.ts'
 import { PAS } from '../partie/pas.ts'
-import { type Etat } from '../partie/partie.ts'
+import { SEISME, type Etat } from '../partie/partie.ts'
 import { COCKTAIL } from '../grenade/grenade.ts'
 import { TAILLES, type SorteDeKit } from '../partie/pose.ts'
 import { AXE } from '../partie/tourelle.ts'
@@ -265,6 +265,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   const gong = new THREE.Group()
   let finDuGong = 0
   const DUREE_GONG = 2500
+  let finDuSeisme = 0
   const disque = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.06, 28), new THREE.MeshBasicMaterial({ color: 0x9c7434 }))
   if (decor.gong) {
     const { centre: [x, y, z], taille: [l, h] } = decor.gong
@@ -427,6 +428,10 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
     /** Le geste du corps à corps dure encore : les deux mains sont à la mailloche, l'arme à feu ne se voit pas. */
     coupEnCours: () => performance.now() < finDuCoup,
     /** Le gong vient d'être frappé : son disque se balance. */
+    /** La terre tremble (#122) : l'image avec, de moins en moins. */
+    trembler() {
+      finDuSeisme = performance.now() + 1000 * SEISME
+    },
     sonner() {
       finDuGong = performance.now() + DUREE_GONG
     },
@@ -643,6 +648,13 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
       camera.position.set(x, pieds + avant.joueur.yeux + (etat.joueur.yeux - avant.joueur.yeux) * part - (vue.baisse ?? 0), z)
       // Le recul relève la vue ; viser resserre le champ ; recharger fait sortir l'arme du cadre.
       camera.rotation.set(Math.min(Math.PI / 2, vue.tangage + (etat.arme.recul * Math.PI) / 180), vue.lacet, vue.roulis ?? 0)
+      const seisme = Math.max(0, (finDuSeisme - maintenant) / (1000 * SEISME)) ** 0.7
+      if (seisme) {
+        const t = maintenant / 1000
+        camera.position.y += 0.07 * seisme * Math.sin(t * 47)
+        camera.position.x += 0.05 * seisme * Math.sin(t * 39 + 1)
+        camera.rotation.z += 0.022 * seisme * Math.sin(t * 31)
+      }
       camera.fov += ((etat.arme.vise ? CHAMP_VISEE : CHAMP) - camera.fov) * lissage
       arme.position.y += ((etat.arme.recharge > 0 ? -0.7 : -0.2) - arme.position.y) * lissage
       camera.updateProjectionMatrix()

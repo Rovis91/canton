@@ -333,9 +333,9 @@ test('retouches : aucun mur d’étage ne vole, chacun porte sur un mur du bas o
 })
 
 test('retouches : plus de sillon, le dessus de chaque mur du bas est couvert sur toute son épaisseur à la hauteur du plancher', () => {
-  // Un éboulement n'est pas un mur : on en voit le dessus.
+  // Un éboulement, un mur en travers d'une rue ne portent pas d'étage : on en voit le dessus.
   const nus = (plan: Plan) =>
-    mursDuBas(plan).filter((mur) => !mur.id.startsWith('eboulement') && [-0.1, 0.1].some((decal) => lelong(mur, decal).some(([x, z]) => !plan.parts.some((b) => b !== mur && Math.abs(b.min[1]! - 4.18) < 0.02 && sur(b, x, z))))).length
+    mursDuBas(plan).filter((mur) => !/^(eboulement|muraille)/.test(mur.id) && [-0.1, 0.1].some((decal) => lelong(mur, decal).some(([x, z]) => !plan.parts.some((b) => b !== mur && Math.abs(b.min[1]! - 4.18) < 0.02 && sur(b, x, z))))).length
   expect(nus(PLAN)).toBeGreaterThan(40)
   expect(nus(retoucher(PLAN))).toBe(0)
 })

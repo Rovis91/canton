@@ -147,6 +147,12 @@ export interface Fermeture {
   volume: Volume
   dessus?: Volume
   entre: [string, string]
+  /**
+   * Comment elle s'ouvre (#122). `percee` : les ennemis enfermés dans la seconde zone l'enfoncent, à sa vague ; une seule par zone. `barree` : le joueur la débarre du côté de `cle`,
+   * à tout moment ; personne d'autre. `jamais` : elle reste toute la partie.
+   */
+  mode: 'percee' | 'barree' | 'jamais'
+  cle?: string
   /** Le modèle qui l'habille. */
   sorte: SorteDeFermeture
 }

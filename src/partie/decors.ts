@@ -8,7 +8,7 @@ import { XIGUAN } from './xiguan.ts'
 // porteur du 2026-12-27 (il tombait avant la dixième ; « la quantité d'ennemis double à toutes les vagues »), puis pour les zones (#113) :
 // - deux ou trois goules à la première, sans arme à feu ; une brute et un ou deux échafaudeurs dès la 3 ; des sprinteuses dès la 4, un chien dès la 5, des pêcheurs au filet dès la 8 ;
 // - six ennemis de plus au plus d'une vague à la suivante jusqu'à la dixième ; dès la 4, jamais moitié plus de points de vie d'une vague à la suivante ;
-// - quinze vagues, le boss vers la fin de la dernière, et la partie est gagnée (spec #68, S19 et S29 ; #89).
+// - quinze vagues, puis une seizième, le boss seul face au joueur (porteur, #122) : lui mort, la partie est gagnée.
 type Troupe = [goules: number, brutes: number, cadence: number]
 /** Les quinze vagues, une à une ; les cinq dernières ont chacune leur visage : une nuée, des brutes, des goules de partout, tout sans reprise, puis la plus longue. */
 const VAGUES: Record<NomDifficulte, Troupe[]> = {
@@ -37,15 +37,14 @@ const vaguesDuQuartier = (nom: NomDifficulte): Difficulte => ({
   ...DIFFICULTES[nom],
   // Une pièce posée ferme la moitié d'une porte (pose.ts) : elle coûte la moitié de la barricade de l'arène.
   barricade: { ...DIFFICULTES[nom].barricade, prix: DIFFICULTES[nom].barricade.prix / 2 },
-  vagues: VAGUES[nom].map(([goules, brutes, cadence], rang) => ({
+  vagues: [...VAGUES[nom].map(([goules, brutes, cadence], rang) => ({
     goules, brutes, cadence,
     sprinteuses: Math.round(goules * partDesSprinteuses(rang + 1)),
     echafaudeurs: Math.round(goules * partDesEchafaudeurs(rang + 1)),
     pecheurs: Math.round(goules * partDesPecheurs(rang + 1)),
     chiens: chiensDeLaVague(rang + 1),
-    boss: rang === VAGUES[nom].length - 1,
-  })),
-  derniere: VAGUES[nom].length,
+  })), { goules: 0, brutes: 0, cadence: 1, boss: true }],
+  derniere: VAGUES[nom].length + 1,
   // Ici les munitions s'achètent, se fabriquent ou se trouvent dans les caisses scellées (porteur, 2026-12-30).
   chanceMunitions: 0,
 })

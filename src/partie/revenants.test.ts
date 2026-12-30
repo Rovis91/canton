@@ -65,9 +65,9 @@ test('il remue tout le temps dit avant de se relever ; sa place prise, il attend
   expect(jamais.fin).toBeLessThanOrEqual(enPas(EVEIL + PATIENCE) + 1)
 })
 
-test.each(['A', 'B', 'C'] as const)('les quinze vagues du quartier, difficulté %s : même si tout mort revient, chacune finit, et la quinzième donne la victoire sans personne en attente', (nom) => {
+test.each(['A', 'B', 'C'] as const)('les seize vagues du quartier, difficulté %s : même si tout mort revient, chacune finit, et la dernière donne la victoire sans personne en attente', (nom) => {
   const difficulte = DECORS.xiguan.difficultes[nom]
-  expect(difficulte.derniere).toBe(15)
+  expect(difficulte.derniere).toBe(16)
   for (const placeLibre of [true, false]) {
     const etat = { moment: 'intermede', vague: 0, compteARebours: 0, victoire: false, ennemis: [] as EtatEnnemi[], evenements: [] } as unknown as Etat
     const revenants = creerRevenants(creerHasard(5), difficulte.derniere!, 1)
@@ -85,7 +85,7 @@ test.each(['A', 'B', 'C'] as const)('les quinze vagues du quartier, difficulté 
       if (etat.moment === 'vague') revenants.avancer(etat.vague, vagues.vide(), (g) => (placeLibre && (releves++, naitre(g.type, g.ennemi)), placeLibre))
       vagues.finir()
     }
-    expect(etat).toMatchObject({ victoire: true, vague: 15 })
+    expect(etat).toMatchObject({ victoire: true, vague: 16 })
     expect(revenants.etat()).toEqual([])
     expect(releves > 100).toBe(placeLibre)
   }

@@ -236,10 +236,13 @@ test('l’ombre au soleil : refaite quand une pièce arrive, se pose, tombe ou s
   })
   const mur = { nom: 'pose-1', sorte: 'mur' as const, volume: { centre: [60, 1.5, 12], taille: [3, 3, 0.4], lacet: 0.4 } satisfies Volume, solidite: 100, etat: 'intacte' as const, touche: false, posee: true as const }
   const avec = (etat: 'intacte' | 'abimee' | 'vide'): Etat => ({ ...depart, emplacements: [...depart.emplacements, { ...mur, etat }] })
-  const n = depart.emplacements.length
   const faites = () => prises.splice(0)
-  for (const etat of [depart, avec('intacte'), avec('abimee'), avec('vide'), depart]) montrer(module, etat, 30)
-  expect(faites()).toEqual([n, n + 1, n + 1, n, n])
+  // Avec elles, les rues qui ne s'ouvrent jamais.
+  montrer(module, depart, 30)
+  const n = faites()[0]!
+  expect(n).toBeGreaterThanOrEqual(depart.emplacements.length)
+  for (const etat of [avec('intacte'), avec('abimee'), avec('vide'), depart]) montrer(module, etat, 30)
+  expect(faites()).toEqual([n + 1, n + 1, n, n])
   module.nouvellePartie!()
   montrer(module, depart, 30)
   expect(faites()).toEqual([n])
@@ -608,8 +611,12 @@ test('les fermetures (#113) : close, fendue, puis elle bascule du côté déjà 
   expect(battant!.localToWorld(new THREE.Vector3(0, 3 / battant!.scale.y, 0)).z).toBeLessThan(z - 0.1)
   montrer(module, avec('ouverte'), 60)
   expect(porte().map((o) => o.name)).toEqual(['porte-tombee', 'porte-tombee'])
-  const travees = () => scene.getObjectsByProperty('name', 'travee').filter((o) => o.parent!.visible).length
+  const travees = () => scene.getObjectsByProperty('name', 'travee').filter((o) => o.visible).length
   expect(travees()).toBe(0)
+  // De près, sous les yeux : ce qu'il deviendrait, en transparence (#122).
+  montrer(module, { ...avec('ouverte'), passageVu: 'passerelle' }, 1)
+  expect(scene.getObjectsByProperty('name', 'travee').filter((o) => o.visible).every((o) => ((o as THREE.Mesh).material as THREE.Material).transparent)).toBe(true)
+  expect(travees()).toBeGreaterThan(0)
   montrer(module, avec('ouverte', 0.5), 1)
   const moitie = travees()
   montrer(module, avec('ouverte', 1), 1)

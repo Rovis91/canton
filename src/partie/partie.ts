@@ -4,7 +4,7 @@ import { ARTICLES, ATOUTS, BALLES, COCKTAILS, GRENADES, KITS_PAR_COMMANDE, MURS_
 import { BARBELE, MINE, TAILLES, seDresse, viserLaPose, type Apercu, type DemandeDePose, type SorteDePiece } from './pose.ts'
 import { atteintVolume, creerCorpsACorps } from './corpsACorps.ts'
 import { creerConstruction } from './construction.ts'
-import { MATERIAUX, type Materiau, MEME_NIVEAU, STAND_DE_TIR, auPlusPres, distanceAuRayon, distanceAuVolume, horsDuDecor, seRecouvrent, type Decor, type SorteDeCassable, type Volume } from './decor.ts'
+import { MATERIAUX, type Materiau, MEME_NIVEAU, STAND_DE_TIR, auPlusPres, distanceAuRayon, distanceAuVolume, horsDuDecor, seRecouvrent, type Decor, type Fermeture, type SorteDeCassable, type Volume } from './decor.ts'
 import { ACCES, creerAcces, type AccesScelle } from './scelles.ts'
 import { POINTS, multiplicateur } from './score.ts'
 import { PORTEE_DU_TAS, repandre, type Poches, type Tas } from './materiaux.ts'
@@ -18,7 +18,7 @@ import type { Membre } from './membres.ts'
 import { DERNIERS, TYPES, barrer, creerEnnemis, hauteurDe, type Barricade, type Depart, type EtatEnnemi, type TypeEnnemi } from './ennemis.ts'
 import { GRAPPIN, creerGrappin, type EtatGrappin } from './grappin.ts'
 import { FILET, creerFilets, type EtatFilet } from './filet.ts'
-import { creerNavigation } from './navigation.ts'
+import { creerNavigation, type Point } from './navigation.ts'
 import { creerOuvertures, zoneEn, type EtatFermeture, type EtatPassage } from './ouvertures.ts'
 import { PAS, creerHasard, enPas } from './pas.ts'
 import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, creerPhysique, type Triplet } from './physique.ts'
@@ -37,6 +37,11 @@ export const PAS_DE_VICTOIRE = enPas(3)
 export const JOUEUR = { vie: 100, armure: 100, partArmure: 0.5 }
 // Fixée par la spec : la distance au sol sous laquelle une boîte de munitions est ramassée ; un tas de matériaux, de même.
 const RAYON_RAMASSAGE = 1
+/** Jusqu'où le joueur voit tomber une percée, et jusqu'où on lui montre un passage à refaire, en mètres (#122). */
+const VUE_D_UNE_FERMETURE = 45
+const PRES_DU_PASSAGE = 14
+/** Les secondes où la terre tremble avant que le boss paraisse. */
+export const SEISME = 3.5
 
 /** Ce que le joueur ou un robot demande pendant un pas. */
 export interface Commandes {
@@ -137,6 +142,7 @@ export type Evenement =
   | { /** Le joueur commence à forcer cet accès scellé, puis il s'ouvre pour toute la partie et donne des matériaux. */ type: 'acces'; etape: 'force' | 'ouvert'; scelle: string }
   | { /** Une zone du quartier s'ouvre (#113) : des coups derrière ses fermetures, puis elles tombent. `de` : la vague qui vient, le joueur qui les débarre de l'intérieur, ou le joueur entré là pendant une vague. */ type: 'zone'; etape: 'coups' | 'ouverte'; de: 'vague' | 'joueur'; zones: string[]; fermetures: string[] }
   | { /** Le joueur commence à débarrer cette fermeture, ou à refaire ce passage ; le passage est fait. */ type: 'passage'; etape: 'debut' | 'fait'; sorte: 'fermeture' | 'passage'; nom: string }
+  | { /** La terre tremble : le boss arrive. */ type: 'seisme' }
   | { /** Il prend un pistolet : le premier, ou le second, et en a un dans chaque main. */ type: 'pistolet'; nom: 'pistolet' | 'paire' }
   | { /** Il ramasse un tas de ce matériau (`Etat.poches`). */ type: 'materiau'; sorte: Materiau }
   | { /** Une mine est posée en ce point : elle s'arme un peu après (`Etat.mines`). */ type: 'mine'; mine: string; point: Triplet }
@@ -254,7 +260,9 @@ export interface Etat {
   /** Celui qui est à portée de main, son nom ; null : aucun. */
   scelleDevant: string | null
   /** Les zones ouvertes, ce qui ferme les autres et les passages à refaire (ouvertures.ts) ; vides dans un décor sans zones. */
-  ouvertures: { zones: ReadonlySet<string>; fermetures: EtatFermeture[]; passages: EtatPassage[] }
+  ouvertures: { zones: ReadonlySet<string>; fermetures: EtatFermeture[]; cogne: string | null; passages: EtatPassage[] }
+  /** Le passage à refaire que le joueur a sous les yeux, de près : on lui montre ce qu'il deviendrait (#122). */
+  passageVu: string | null
   /** Ce qu'une touche tenue débarre ou refait, juste devant ; `manque` : le bois qu'il n'a pas. */
   passageDevant: { sorte: 'fermeture' | 'passage'; nom: string; force: number; manque: number } | null
   /** Les points de la partie (score.ts), et par quoi se multiplient les prochains. */
@@ -380,6 +388,29 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     navigation.barrer(ouvertures.absents())
   }
   if (solides.length) amenager()
+  /** Le joueur a ce volume sous les yeux : dans son champ, sans mur entre eux. */
+  function voit({ centre, taille }: Volume, lacet: number, tangage: number) {
+    const { x, z, pieds, yeux } = etat.joueur
+    const [dx, dy, dz] = [centre[0] - x, Math.min(centre[1], centre[1] - taille[1] / 2 + 2) - pieds - yeux, centre[2] - z]
+    const loin = Math.hypot(dx, dy, dz)
+    if (loin < 0.01) return true
+    const face = (-Math.sin(lacet) * Math.cos(tangage) * dx + Math.sin(tangage) * dy - Math.cos(lacet) * Math.cos(tangage) * dz) / loin
+    if (loin > VUE_D_UNE_FERMETURE || face < 0.8) return false
+    // Jusqu'à sa face : lui-même ne se cache pas.
+    const libre = loin - Math.min(taille[0], taille[2]) / 2 - 0.6
+    return libre <= 0 || physique.lancerRayon([x, pieds + yeux, z], [dx / loin, dy / loin, dz / loin], libre, true) === null
+  }
+  /** Derrière cette percée, dans la zone encore fermée : les places de ceux qui poussent. */
+  function derriere({ entre, volume: { centre: [x, y, z], taille } }: Fermeture): Point[] {
+    const enX = taille[0] >= taille[2]
+    const [long, pieds] = [enX ? taille[0] : taille[2], y - taille[1] / 2]
+    return [1.5, 3].flatMap((fond) => [-1, 1].flatMap((sens) => [0, -0.28, 0.28].flatMap((part) => {
+      const [a, b] = [part * long, sens * (fond + Math.min(taille[0], taille[2]) / 2)]
+      const p = { x: x + (enX ? a : b), y: pieds, z: z + (enX ? b : a) }
+      const sol = zoneEn(decor, { x: p.x, z: p.z, pieds }) === entre[1] ? navigation.sol(p, { x: 0.4, y: 0.6, z: 0.4 }, true) : null
+      return sol ? [sol] : []
+    })))
+  }
   const ennemis = creerEnnemis(navigation, physique.lancerRayon, creerHasard((options.graine ?? 1) ^ 0x5f1ace), volumes, difficulte.ennemis)
   const filets = creerFilets((origine, direction, portee) => physique.lancerRayon(origine, direction, portee, true))
   const grappin = creerGrappin((origine, direction, portee) => physique.lancerRayon(origine, direction, portee, true))
@@ -483,6 +514,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     scelles: acces.etat,
     scelleDevant: null,
     ouvertures: ouvertures.etat,
+    passageVu: null,
     passageDevant: null,
     score: 0,
     multiplicateur: 1,
@@ -1089,12 +1121,24 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         // Les munitions lâchées pendant la vague précédente disparaissent à la fin de l'intermède qui l'a suivie.
         etat.boites = []
         morts = []
+        // Le boss vient seul (#122) : la terre tremble, et rien de ce que le joueur a construit n'y résiste.
+        if (difficulte.vagues[etat.vague - 1]?.boss) {
+          etat.evenements.push({ type: 'seisme' })
+          for (const { nom, posee, solidite } of etat.emplacements) if (posee && solidite > 0 && construction.abimer(nom, Infinity)) tomber(nom, 'explosion')
+          etat.mines = []
+          etat.barbeles = []
+          vagues.attendre(SEISME)
+        }
         construction.dresserLePlan()
-        if (ouvertures.annoncer(etat.vague)) etat.evenements.push({ type: 'zone', etape: 'coups', de: 'vague', ...ouvertures.aTomber() })
+        if (ouvertures.annoncer(etat.vague)) {
+          etat.evenements.push({ type: 'zone', etape: 'coups', de: 'vague', ...ouvertures.aTomber() })
+          if (etat.ouvertures.cogne) vagues.enfermer(derriere(decor.fermetures![etat.ouvertures.cogne]!))
+        }
       }
       const ici = zoneEn(decor, etat.joueur)
-      const cedees = etat.moment === 'vague' && !etat.victoire ? ouvertures.avancer(etat.vague, ici) : null
-      if (cedees) {
+      const cedees = etat.moment === 'vague' && !etat.victoire ? ouvertures.avancer(etat.vague, ici, !etat.ouvertures.cogne || voit(decor.fermetures![etat.ouvertures.cogne]!.volume, lacet, tangage)) : null
+      if (cedees === 'encore') etat.evenements.push({ type: 'zone', etape: 'coups', de: 'vague', ...ouvertures.aTomber() })
+      else if (cedees) {
         amenager()
         if (!cedees.parJoueur) vagues.ouvrir(navigation.places.filter((p) => cedees.zones.includes(zoneEn(decor, { x: p.x, z: p.z, pieds: p.y }) ?? '')))
         etat.evenements.push({ type: 'zone', etape: 'ouverte', de: cedees.parJoueur ? 'joueur' : 'vague', zones: cedees.zones, fermetures: cedees.tombees })
@@ -1129,7 +1173,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       etat.gisants = revenants.etat()
       tourelles()
 
-      const { coups, frappes, lancers, grappins, balances, replacements } = ennemis.avancer(regard, etat.emplacements)
+      const { coups, frappes, lancers, grappins, balances, replacements } = ennemis.avancer(regard, etat.emplacements, etat.ouvertures.cogne !== null)
       for (const { de, vers } of lancers) etat.evenements.push({ type: 'filet', etape: 'lance', filet: filets.lancer(de, vers), point: de })
       for (const fini of filets.avancer(etat.joueur)) {
         // Un second filet ne rallonge pas le premier.
@@ -1185,6 +1229,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         } else etat.evenements.push({ type: 'zone', etape: 'ouverte', de: 'joueur', zones: [ici!], fermetures: refait.tombees })
         amenager()
       }
+      etat.passageVu = ouvertures.etat.passages.find((p) => !p.fait && etat.joueur.pieds > p.volume.centre[1] - 1 && distanceAuVolume(etat.joueur, p.volume) < PRES_DU_PASSAGE && voit(p.volume, lacet, tangage))?.nom ?? null
       etat.passageDevant = devant && !refait?.tombees ? { sorte: devant.sorte, nom: devant.objet.nom, force: devant.objet.force, manque } : null
       const mainsLibres = !enGeste && !corpsACorps.occupe()
       lancerEtExploser(avantLePas, lacet, tangage, lancer && mainsLibres, cocktail && mainsLibres)

@@ -103,6 +103,8 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
   let panierParti = false
   /** Par tourelle : le pas de son dernier coup de claquoir, et l'écart du prochain à la cadence, qui n'est pas celle d'une horloge. */
   let claquoirs = new Map<string, { au: number; ecart: number }>()
+  /** Au calme, ceux qui sont enfermés derrière la prochaine percée y cognent de temps en temps (#122) : le pas du prochain coup. */
+  let cognent = 0
   let ici: Endroit = DEHORS
   let murs: Pave[] = []
   let eaux: Pave[] = []
@@ -122,6 +124,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
     panierEnBas = 0
     panierParti = false
     claquoirs = new Map()
+    cognent = 0
     balancements.clear()
     feux.clear()
     eveils.clear()
@@ -153,6 +156,15 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         return { position, endroit: endroit(decor, sx, sp, sz) ?? ici, degage } satisfies Lecture
       }
       const auVolume = ({ centre, taille }: Volume) => depuis(centre[0], centre[1] - taille[1] / 2, centre[2])
+
+      const fendue = etat.moment === 'intermede' && !etat.finie ? etat.ouvertures?.fermetures.find((f) => f.etat === 'fendue') : undefined
+      if (fendue && etat.pas >= cognent) {
+        // Le premier vient avec la fente, plus fort.
+        const la = auVolume(fendue.volume)
+        moteur.jouer(cognent ? 'barricade-coup' : 'barricade-casse', { ...la, vitesse: 0.7, plus: cognent ? 6 : 8 })
+        moteur.jouer('goule-repos', { ...la, dans: 0.5, plus: 6 })
+        cognent = etat.pas + (5 + 5 * hasard()) / PAS
+      } else if (!fendue) cognent = 0
 
       // Le joueur : ses pas, et ses pieds qui retombent.
       const metres = Math.hypot(x - joueur.x, z - joueur.z)
@@ -247,9 +259,13 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         else if (e.type === 'zone') {
           const la = e.fermetures.map((nom) => decor.fermetures![nom]!.volume).sort((a, b) => distanceAuVolume(etat.joueur, a) - distanceAuVolume(etat.joueur, b)).slice(0, 2).map(auVolume)
           for (const [i, ou] of la.entries()) {
-            if (e.etape === 'coups') for (const dans of FRAPPES) moteur.jouer('barricade-coup', { ...ou, dans: dans + 0.15 * i, vitesse: 0.75, plus: 6 })
-            else moteur.jouer('barricade-casse', { ...ou, vitesse: 0.8, plus: 6 })
+            if (e.etape === 'coups') for (const dans of FRAPPES) moteur.jouer('barricade-coup', { ...ou, dans: dans + 0.15 * i, vitesse: 0.75, plus: 12 })
+            else moteur.jouer('barricade-casse', { ...ou, vitesse: 0.8, plus: 10 })
           }
+        } else if (e.type === 'seisme') {
+          // La terre gronde de partout, puis craque.
+          for (const [dans, vitesse] of [[0, 0.35], [0.9, 0.45], [1.9, 0.4], [2.9, 0.55]] as const) moteur.jouer('bidon-explosion', { dans, vitesse, plus: 2 })
+          for (const dans of [0.5, 1.4, 2.4]) moteur.jouer('barricade-casse', { dans, vitesse: 0.55, plus: 4 })
         } else if (e.type === 'passage') {
           const { volume } = (e.sorte === 'passage' ? decor.passages : decor.fermetures)![e.nom]!
           moteur.jouer(e.etape === 'debut' ? 'rare-grincement' : 'demontage', auVolume(volume))

@@ -12,6 +12,8 @@ export const PAS_INTERMEDE = enPas(45)
 const PAS_POUR_ECOURTER = enPas(0.5)
 /** Les premiers d'une vague qui ouvre une zone en sortent (#113) : combien, et après combien de temps sans place cachée là ils viennent d'ailleurs. */
 export const PREMIERS = 3
+/** Combien, au plus, poussent déjà derrière la percée quand on l'entend cogner (#122). */
+export const ENFERMES = 5
 const PATIENCE = enPas(3)
 
 export function creerVagues(etat: Etat, difficulte: Difficulte, ennemis: Ennemis, avecGong: boolean, /** Combien d'accès scellés sont ouverts. */ ouverts: () => number = () => 0, /** Les revenants que cette vague attend. */ revenants: (vague: number) => number = () => 0, /** Ceux de la première vague qui sont déjà couchés dans le décor. */ couches = 0) {
@@ -38,6 +40,19 @@ export function creerVagues(etat: Etat, difficulte: Difficulte, ennemis: Ennemis
       neuves = null
       etat.evenements.push({ type: 'vague', numero: etat.vague })
       return true
+    },
+    /** Rien n'apparaît avant ces secondes. */
+    attendre(secondes: number) {
+      delai = enPas(secondes)
+    },
+    /** Les premiers de la vague poussent derrière la percée, à ces places, une brute devant s'il y en a une ; ils en sortiront quand elle tombe. */
+    enfermer(places: readonly Point[]) {
+      const brute = attente.findIndex((e) => e.type === 'brute')
+      if (brute > 0) attente.unshift(...attente.splice(brute, 1))
+      for (const { x, y, z } of places.slice(0, Math.min(ENFERMES, attente.length))) {
+        const { type, vie } = attente.shift()!
+        ennemis.ajouter(type, { x, z, pieds: y }, vie)
+      }
     },
     /** Cette vague vient d'ouvrir une zone : ses premiers ennemis y naissent, une brute en tête s'il y en a une. */
     ouvrir(places: readonly Point[]) {

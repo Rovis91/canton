@@ -42,3 +42,11 @@ test('un ennemi qui arme son coup contre le joueur se marque ; le coup reste mar
   marques.pas(seul(1), [])
   expect(marques.lister(seul(1), 0)).toEqual([])
 })
+
+test('une percée qu’on enfonce se montre d’une flèche, de son côté, jusqu’à ce qu’elle tombe (#122)', () => {
+  const marques = creerMarques(null as never)
+  const fermetures = [{ nom: 'halle', volume: { centre: [20, 2, 5], taille: [6, 4, 1] } }, { nom: 'autre', volume: { centre: [0, 2, 0], taille: [6, 4, 1] } }]
+  const etat = (cogne: string | null) => ({ pas: 100, joueur: ici, ennemis: [], evenements: [], ouvertures: { cogne, fermetures } }) as never
+  expect(marques.lister(etat('halle'), 0)).toEqual([{ sorte: 'bruit', angle: expect.closeTo(QUART, 9), reste: expect.any(Number) }])
+  expect(marques.lister(etat(null), 0)).toEqual([])
+})

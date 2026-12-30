@@ -451,10 +451,11 @@ function accesDevant({ scelles, scelleDevant }: typeof partie.etat) {
   return `E tenue : ouvrir ${acces.sorte === 'porte' ? 'la porte' : 'l’égout'}, sans retour — ${nombre(ACCES.ennemis * 100)} % de goules en plus, plus de points, des matériaux`
 }
 /** Devant un passage tombé ou une zone à ouvrir de l'intérieur : la touche, et le bois qu'il y faut. */
-function passageDevant({ passageDevant: devant }: typeof partie.etat) {
+function passageDevant({ passageDevant: devant, passageVu, poches }: typeof partie.etat) {
+  if (!devant && passageVu) return `Ici, on peut refaire ${PASSAGES[passageVu]} : ${decor.passages![passageVu]!.bois} bois, tu en as ${poches.bois}`
   if (!devant) return ''
   if (devant.force) return devant.sorte === 'passage' ? 'Construction…' : 'Ouverture…'
-  if (devant.sorte === 'fermeture') return 'E tenue : dégager la sortie'
+  if (devant.sorte === 'fermeture') return 'E tenue : débarrer'
   const quoi = PASSAGES[devant.nom]!
   return devant.manque ? `Pour refaire ${quoi}, il te manque ${devant.manque} bois` : `E tenue : refaire ${quoi}, ${decor.passages![devant.nom]!.bois} bois`
 }
@@ -585,6 +586,7 @@ function image(instant: number) {
         ihm.evenement(evenement, partie.etat)
         if (evenement.type === 'impact') affichage.marquer(evenement.point)
         if (evenement.type === 'gong') affichage.sonner()
+        if (evenement.type === 'seisme') affichage.trembler()
         if (evenement.type === 'corpsACorps') affichage.cogner()
         if (evenement.type === 'prime') message = { texte: `Vague finie — prime : +${evenement.montant}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'commande') message = { texte: 'Commande partie : elle redescendra après la vague', fin: partie.etat.pas + PAS_DE_MESSAGE }

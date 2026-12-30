@@ -74,13 +74,13 @@ test('pendant une vague, un accès ne s’ouvre pas ; une porte non plus par der
   }
 })
 
-test('chaque accès ouvert ajoute un dixième d’ennemis, un au moins, comme ceux de la vague ; ceux d’avant gardent leur ordre', () => {
+test('chaque accès ouvert ajoute un dixième d’ennemis, un au moins, comme ceux de la vague, sauf quand le boss vient seul ; ceux d’avant gardent leur ordre', () => {
   for (const difficulte of [A, B, C])
     for (let numero = 1; numero <= 17; numero++) {
       const avant = composerVague(difficulte, numero).ennemis
       for (const ouverts of [1, 4]) {
         const { ennemis } = composerVague(difficulte, numero, ouverts)
-        expect(ennemis).toHaveLength(avant.length + ouverts * Math.max(1, Math.round(avant.length * 0.1)))
+        expect(ennemis).toHaveLength(avant.length + (avant[0]!.type === 'boss' ? 0 : ouverts * Math.max(1, Math.round(avant.length * 0.1))))
         // Ceux d'avant s'y retrouvent, dans l'ordre ; les autres sont à leur image, jamais un boss de plus.
         let suivis = 0
         for (const e of ennemis) if (avant[suivis] && e.type === avant[suivis]!.type && e.vie === avant[suivis]!.vie) suivis++
