@@ -25,10 +25,11 @@ export function creerFermetures(decor: Pick<Decor, 'fermetures' | 'passages' | '
       const groupe = new THREE.Group()
       const le = (i + 0.5) * (long / n) - long / 2
       groupe.position.set(x + (enX ? le : 0), pieds, z + (enX ? 0 : le))
-      groupe.rotation.y = (enX ? 0 : Math.PI / 2) + (envers ? Math.PI : 0)
-      // Un sur deux est retourné, et sa hauteur change un peu là où rien ne la borne : le même morceau ne se reconnaît pas à côté de lui-même.
+      const dos = sorte === 'rue' && i % 2 === 1
+      groupe.rotation.y = (enX ? 0 : Math.PI / 2) + (envers !== dos ? Math.PI : 0)
+      // Un sur deux est retourné, ou montre son envers, et sa hauteur change là où rien ne la borne : le même morceau ne se reconnaît pas à côté de lui-même.
       const libre = sorte === 'rue' ? 1 + 0.09 * Math.sin(i * 2.7 + x) : 1
-      groupe.scale.set(((i % 2 ? -1 : 1) * long) / n / large, (taille[1] / haut) * libre, 1)
+      groupe.scale.set(((i % 2 && !dos ? -1 : 1) * long) / n / large, (taille[1] / haut) * libre, 1)
       const etats = SUITE.map((etat) => exemplaire(`${sorte}-${etat}`))
       groupe.add(...etats)
       racine.add(groupe)

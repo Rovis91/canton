@@ -620,3 +620,23 @@ test('les fermetures (#113) : close, fendue, puis elle bascule du côté déjà 
   montrer(module, avec('ouverte', 0, []), 1)
   expect(chiffons()).toBe(0)
 }, 60_000)
+
+test('un pistolet dans chaque main (#113) : ils tirent tour à tour, l’éclair passe d’une main à l’autre ; les mains vides ne montrent rien', async () => {
+  const { camera, monter } = await monde()
+  const module = await monter()
+  const avec = (nom: 'pistolet' | 'paire' | null): Etat => ({ ...depart, arme: { ...depart.arme, enMain: 0, portees: nom ? [{ nom, balles: 8, reserve: 8 }] : [] } })
+  montrer(module, avec(null), 60)
+  expect(vus(camera)).toBe(0)
+  montrer(module, avec('pistolet'), 60)
+  const seul = vus(camera)
+  montrer(module, avec('paire'), 60)
+  expect(vus(camera)).toBeGreaterThan(seul)
+  const cotes = [1, 2, 3, 4].map(() => {
+    module.evenement!({ type: 'tir' }, avec('paire'))
+    montrer(module, avec('paire'), 1)
+    let x = 0
+    camera.traverseVisible((o) => { if ((o as THREE.Sprite).isSprite) x = o.getWorldPosition(new THREE.Vector3()).x })
+    return Math.sign(x)
+  })
+  expect(cotes).toEqual([-1, 1, -1, 1])
+}, 60_000)

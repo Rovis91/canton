@@ -409,6 +409,11 @@ try {
   await touche('KeyB')
   await attendre(200)
   assert.deepEqual(await dire(coin), [false, 0, ''], 'les mains, vides dans une partie neuve, ne le redeviennent pas après un déplacement')
+
+  // Un robot joueur, lui, joue le quartier tout ouvert, pistolet en main.
+  await cmd('Page.navigate', { url: `${await dire('location.origin')}/?robot=coureur` })
+  await jusqua('globalThis.canton?.etat.pas > 300', 'le robot joue', 400)
+  assert.deepEqual(await dire(`[canton.etat.arme.portees[0]?.nom, canton.etat.ouvertures.zones.size]`), ['pistolet', Object.keys(XIGUAN.zones).length], 'le robot n’a pas le quartier ouvert ou son pistolet')
   assert.deepEqual(exceptions, [])
   console.log('Interface : tout passe.')
 } finally {

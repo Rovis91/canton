@@ -8,7 +8,7 @@ from kit import NEUF, Objet, Rep, V, bruit, onde
 from objets import caisse, eclat, fiche
 from objets_corps import ETENDU, corps
 from objets_poste import casque
-from objets_rue import barbele, canne, chiffon, coussin, debout, fer_de, latte, roue_bois, tas
+from objets_rue import barbele, canne, chiffon, coussin, debout, fer_de, latte, peau, roue_bois, tas
 from objets_ruine import brique, pan, tuile
 from recolte import ORANGE
 
@@ -166,7 +166,8 @@ def rue(etat):
             return o
         fendue = etat == 'fendue'
         def mur(s, w):                                       # la masse : pleine, le dessus bosselé, les flancs qui bombent
-            u = -1.75 + 3.5 * s
+            # fendue, près de la moitié de la nappe descend dans la crevasse : la matière ne s'y étire pas
+            u = -1.75 + (3.5 * s if not fendue else 1.45 * s / 0.33 if s < 0.33 else 1.45 + 1.1 * (s - 0.33) / 0.45 if s < 0.78 else 2.55 + 0.95 * (s - 0.78) / 0.22)
             def pt(k):
                 h = 2.25 + 0.45 * onde(u * 0.9 + 3, 0, 81)
                 y = min(1, 2 * min(k, 1 - k) / 0.8) * h if k not in (0, 1) else 0
@@ -174,11 +175,14 @@ def rue(etat):
                 e = 0.80 - 0.32 * (y / 2.7) ** 1.6 + 0.12 * onde(u * 1.6, y * 1.6 + (9 if k > 0.5 else 0), 82) - 0.06
                 z = e * (1 - (max(0, min(1, (k - 0.4) / 0.2))) * 2)
                 if fendue:                                   # une crevasse de haut en bas, un ventre qui pousse dehors
-                    c = 0.25 + 0.35 * math.sin(2.2 * y)
-                    z += (0.16 * math.exp(-((u - c - 0.7) / 0.6) ** 2) - 0.42 * math.exp(-((u - c) / 0.10) ** 2)) * (k < 0.5) * (y > 0.02)
+                    c = 0.25 + 0.14 * math.sin(2.2 * y)
+                    trou = math.exp(-((u - c) / 0.20) ** 2)
+                    z += (0.26 * math.exp(-((u - c - 0.8) / 0.5) ** 2) - 0.62 * trou) * (k < 0.5) * (y > 0.02)
+                    y *= 1 - 0.42 * trou
                 return u, y, z
             return pt(1 - w)
-        v.nappe(lambda s, w: mur(s, 1 - w), 26 if fendue else 14, 20, 3.5, 6.6)
+        n = 34 if fendue else 14
+        peau(v, [[mur(i / n, 1 - j / 20) for j in range(21)] for i in range(n + 1)])      # dépliée sur ses longueurs vraies
         for s in (-1, 1):                                    # les bouts, que cache le mur d'à côté
             q = [mur((s + 1) / 2, k / 20) for k in range(21)]
             for k in range(10):
@@ -187,23 +191,25 @@ def rue(etat):
         # ce que l'eau y a pris : une porte, une table les pieds en l'air, des caisses, une roue, des perches ; tout est scellé dedans
         for z in (1, -1):
             r = b.place(0, 0, 0, ry=0 if z > 0 else 180)
+            # l'envers est rangé autrement : le jeu retourne un morceau sur deux, et deux voisins ne se ressemblent pas
+            porte_, caisse_, table_, roue_, sac_ = (-1.05, 0.95, 0.55, -0.25, -0.95) if z > 0 else (0.35, -1.15, -0.75, 1.30, 0.80)
             for k in range(5):
-                debout(r.place(-1.05, 0.95, 0.80, rx=-13, rz=11, ton=0.24 + 0.12 * bruit('rd', k)), -0.45 + 0.18 * k, -0.28 + 0.18 * k, -0.85, 1.0, 0, 0.04)
-            r.place(-1.05, 0.95, 0.83, rx=-13, rz=11).boite(-0.45, 0.45, 0.45, 0.57, 0, 0.04, 'fgdhb')
-            caisse(r.place(0.95, 0.35, 0.72, ry=24, rz=-14, ton=0.34), 0.75, 0.55, 0.5, 0.9, ('rc', z), False)
-            q = r.place(0.55, 1.62, 0.66, rx=62, ry=-12, rz=8, ton=0.30)
+                debout(r.place(porte_, 0.95, 0.80, rx=-13, rz=11 if z > 0 else -84, ton=0.24 + 0.12 * bruit('rd', k)), -0.45 + 0.18 * k, -0.28 + 0.18 * k, -0.85, 1.0, 0, 0.04)
+            r.place(porte_, 0.95, 0.83, rx=-13, rz=11 if z > 0 else -84).boite(-0.45, 0.45, 0.45, 0.57, 0, 0.04, 'fgdhb')
+            caisse(r.place(caisse_, 0.35, 0.72, ry=24 * z, rz=-14, ton=0.34), 0.75, 0.55, 0.5, 0.9, ('rc', z), False)
+            q = r.place(table_, 1.62 + 0.15 * (z < 0), 0.66, rx=62, ry=-12 * z, rz=8, ton=0.30)
             q.bloc(-0.55, 0.55, 0, 0.05, -0.38, 0.38, 0.01)
             for x in (-0.46, 0.46):
                 for w in (-0.30, 0.30):
                     q.boite(x - 0.03, x + 0.03, 0.05, 0.62, w - 0.03, w + 0.03, 'frgdh', long='y')
-            roue_bois(r.place(-0.25, 0.62, 0.84, rx=-14, rz=20), 0.52, 0.06, 8, ('rw', z), 0.6)
+            roue_bois(r.place(roue_, 0.62 + 0.55 * (z < 0), 0.84 - 0.08 * (z < 0), rx=-14, rz=20), 0.52, 0.06, 8, ('rw', z), 0.6)
             for k in range(6):
                 x = ALEA(('rq', z), k, -1.6, 1.6)
                 latte(r.avec(ton=0.24 + 0.2 * bruit('rn', k)), (x, 0.3 + 1.7 * bruit('rh', k, z), 0.52), (x + ALEA(('ri', z), k, -0.8, 0.8), 1.4 + 1.3 * bruit('rj', k, z), 0.98), 0.14, 0.035)
-            coussin(r.avec(mat='toile', teinte='pourri', ton=0.30).place(-0.95, 1.98, 0.52, ry=14), 0.75, 0.24, 0.42, ('rk', z), 0.3)
+            coussin(r.avec(mat='toile', teinte='pourri', ton=0.30).place(sac_, 1.98, 0.52, ry=14), 0.75, 0.24, 0.42, ('rk', z), 0.3)
         if fendue:
             for k in range(16):
-                eclat(v.place(ALEA('rx', k, -1.0, 1.4), 0.05, 0.85 + 0.6 * bruit('rz', k), ry=360 * bruit('ry', k)), 0.22, 0.12, 0.16, ('re', k), 'vase')
+                eclat(v.place(ALEA('rx', k, -0.7, 1.3), 0.08, 0.85 + 0.6 * bruit('rz', k), ry=360 * bruit('ry', k)), 0.36, 0.20, 0.26, ('re', k), 'vase')
         o.volume((0, 1.4, 0), (3.5, 2.8, 1.6))
         return o
     return f

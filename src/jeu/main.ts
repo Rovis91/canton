@@ -81,12 +81,12 @@ let graine = 0
  * Le robot du circuit, que des ennemis barreraient, parcourt le décor sans vagues.
  */
 async function creerLaPartie() {
-  // La partie d'un robot prend la graine 1 : elle se compare à celle de la simulation.
+  // La partie d'un robot prend la graine 1 et le quartier tout ouvert, pistolet en main : elle se compare à celle de la simulation.
   graine = nomRobot ? 1 : Math.floor(Math.random() * 2 ** 32)
   robotJoueur?.liberer()
   robotJoueur = nomRobot && (await creerRobotJoueur(nomRobot, DIFFICULTES[reglages.difficulte], graine, decor))
   const identite = { rang: (journaux.at(-1)?.rang ?? 0) + 1, date: new Date().toISOString(), version: VERSION_DU_JEU }
-  return creerPartie(robot ? { decor, ennemis: [] } : { decor, graine, difficulte: DIFFICULTES[reglages.difficulte], ...identite, depart: departDe(ouverture, decor) })
+  return creerPartie(robot ? { decor, ennemis: [] } : { decor, graine, difficulte: DIFFICULTES[reglages.difficulte], ...identite, depart: departDe(ouverture, decor), ...(nomRobot && { ouvert: true as const }) })
 }
 
 /** Le décor et les modules sont chargés : un réglage changé avant attend la fin du chargement. */

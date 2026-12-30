@@ -326,8 +326,8 @@ const debout = Object.values(XIGUAN.passages!)
 /** Les trois entrées par le haut, voulues : là, on saute. */
 const parLeHaut = (p: { x: number; z: number; pieds: number }) => p.pieds > 3 && debout.some(({ volume }) => distanceAuVolume(p, volume) < 2.5)
 /** Joue ces commandes et rend l'endroit où le joueur est entré dans une zone fermée, ou monté là où il n'y a pas de sol du plan ; null sinon. */
-async function forcer(vague: number, depart: { x: number; z: number; pieds: number }, pas: number, commandes: (n: number) => Partial<Commandes>) {
-  const essai = await creerPartie({ decor: XIGUAN, difficulte: B, depart, ouvert: vague })
+async function forcer(vague: number, depart: { x: number; z: number; pieds: number }, pas: number, commandes: (n: number) => Partial<Commandes>, decor = XIGUAN) {
+  const essai = await creerPartie({ decor, difficulte: B, depart, ouvert: vague })
   const { etat } = essai
   let [entree, ailleurs]: [string | null, number] = [null, 0]
   for (let n = 0; n < pas && !entree; n++) {
@@ -377,6 +377,29 @@ test('à chaque étape, des courses et des sauts au hasard, de partout, étages 
       })
       if (entree) entrees.push(entree)
     }
+  }
+  expect(entrees).toEqual([])
+})
+
+test('l’auberge ouverte en avance, la place fermée : de la terrasse et de partout, personne n’y saute', { tags: ['long'], timeout: 240_000 }, async () => {
+  const vague = 5
+  const decor = { ...XIGUAN, zones: { ...XIGUAN.zones!, auberge: { ...XIGUAN.zones!.auberge!, vague } } }
+  navigation.barrer(creerOuvertures(decor, vague).absents())
+  const places = navigation.places.filter((p) => zoneEn(XIGUAN, { x: p.x, z: p.z, pieds: p.y }) === 'auberge')
+  const terrasse = places.filter((p) => p.y > 4 && p.z > 65)
+  expect(Math.min(places.length, terrasse.length)).toBeGreaterThan(10)
+  const hasard = creerHasard(9)
+  const entrees: string[] = []
+  for (let n = 0; n < 120; n++) {
+    const d = n % 2 ? terrasse : places
+    const p = d[Math.floor(hasard() * d.length)]!
+    let lacet = 0
+    // Une fois sur trois, droit au sud, vers la place.
+    const entree = await forcer(vague, { x: p.x, z: p.z, pieds: p.y + 0.05 }, enPas(6), (pas) => {
+      if (pas % 70 === 0) lacet = hasard() < 0.33 ? Math.PI : 2 * Math.PI * hasard()
+      return { avant: 1, sprint: true, saut: true, lacet }
+    }, decor)
+    if (entree) entrees.push(entree)
   }
   expect(entrees).toEqual([])
 })
