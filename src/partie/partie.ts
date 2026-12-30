@@ -237,7 +237,7 @@ export interface Etat {
   caisses: Caisse[]
   /** Celle qui est à portée de main, son nom ; null : aucune. */
   caisseDevant: string | null
-  /** Les tas de matériaux au sol (#103), retirés au sort à la fin de chaque vague, et ce que le joueur en porte. */
+  /** Les tas de matériaux au sol (#103), tirés au sort à la création et jamais remplacés, et ce que le joueur en porte. */
   materiaux: Tas[]
   /** Celui qu'un appui sur la touche ramasse, son nom ; null : aucun à portée, ou une pièce en main. */
   tasDevant: string | null
@@ -361,8 +361,6 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   const caisses = creerCaisses(decor.caisses, options.graine ?? 1)
   const acces = creerAcces(decor.scelles)
   const ouverts = () => acces.etat.filter((a) => a.ouvert).length
-  // Leur propre tirage, comme les caisses.
-  const sortDesMateriaux = creerHasard((options.graine ?? 1) ^ 0x7a5de)
   /** Les coups reçus, explosions comprises, quand le joueur a forcé une caisse pour la dernière fois. */
   let coupsVus = 0
   /** La touche était déjà enfoncée au pas d'avant : un appui ne prend qu'une chose, et tant qu'elle reste tenue il ne sert à rien d'autre. */
@@ -442,7 +440,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     bidons: bidons.map(([nom, { centre, taille }]) => ({ nom, x: centre[0], z: centre[2], pieds: centre[1] - taille[1] / 2, etat: 'pose' })),
     caisses: caisses.etat,
     caisseDevant: null,
-    materiaux: repandre(decor.materiaux ?? {}, sortDesMateriaux),
+    // Leur propre tirage, comme les caisses.
+    materiaux: repandre(decor.materiaux ?? {}, creerHasard((options.graine ?? 1) ^ 0x7a5de)),
     tasDevant: null,
     poches: { bois: 0, ferraille: 0, poudre: 0 },
     scelles: acces.etat,
@@ -1155,10 +1154,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         if (etat.victoire) {
           journal.victoire = true
           etat.evenements.push({ type: 'victoire' })
-        } else {
-          vagueDuJournal = ouvrir(etat.vague + 1)
-          etat.materiaux = repandre(decor.materiaux ?? {}, sortDesMateriaux)
-        }
+        } else vagueDuJournal = ouvrir(etat.vague + 1)
       }
       // Une livraison se prend en passant au panier, à tout moment, même pendant une vague.
       if ((etat.panier.arrivee.length || etat.panier.balles) && !etat.finie && pointDAchat() === 'panier') {
