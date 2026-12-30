@@ -148,7 +148,7 @@ test('C15 : la brute est plus lente et plus résistante que la goule ; les taill
   expect([TYPES.goule.rayon, TYPES.brute.rayon]).toEqual([0.4, 0.7])
 })
 
-test.for([...LES_TYPES.map((type) => [type, type === 'sprinteuse' || type === 'echafaudeur' ? 'court' : 'marche'] as const)])('%s : un joueur qui %s en ligne droite devant lui le distance sans recevoir de coup', async ([type, comment]) => {
+test.for([...LES_TYPES.map((type) => [type, type === 'sprinteuse' || type === 'echafaudeur' || type === 'chien' ? 'court' : 'marche'] as const)])('%s : un joueur qui %s en ligne droite devant lui le distance sans recevoir de coup', async ([type, comment]) => {
   // L'ennemi part derrière lui, juste hors de portée de signal.
   const partie = await creerPartie({ depart: { x: -8, z: -2 }, ennemis: [{ type, x: -8.5 - signalA(type), z: -2 }] })
   avancer(partie, 1)

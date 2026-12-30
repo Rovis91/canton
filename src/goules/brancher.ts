@@ -115,6 +115,15 @@ const REPERTOIRE = {
     coups: [['boss/signal', 'boss/frappe']],
     touche: ['boss/touche'],
   },
+  // shortcut: le corps et les mouvements de l'échafaudeur, en attendant les siens (#111, second lot).
+  chien: {
+    attente: ['echafaudeur/attente'], alerte: ['echafaudeur/alerte'], casse: [] as string[],
+    marche: ['echafaudeur/marche'],
+    course: ['echafaudeur/course'],
+    brasEnCourse: ['echafaudeur/course'],
+    coups: [['echafaudeur/signal', 'echafaudeur/frappe']],
+    touche: ['echafaudeur/touche'],
+  },
 } satisfies Record<TypeEnnemi, object>
 /** Une jambe en moins, tous rampent de même (rampe.ts), et n'ont plus que ces gestes-là. */
 const A_TERRE = { coups: [['rampe/signal', 'rampe/frappe']], touche: ['rampe/touche'] }
@@ -457,7 +466,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   const gisants = new Map<number, Corps>()
   let images = 0
   /** Les apparences sortent dans un ordre où deux qui se suivent n'ont ni le même corps ni les mêmes habits ; chaque partie le prend ailleurs. */
-  const apparus: Record<TypeEnnemi, number> = { goule: 0, brute: 0, sprinteuse: 0, echafaudeur: 0, pecheur: 0, boss: 0 }
+  const apparus: Record<TypeEnnemi, number> = { goule: 0, brute: 0, sprinteuse: 0, echafaudeur: 0, pecheur: 0, boss: 0, chien: 0 }
   let numeroDePartie = 0
   function melanger() {
     numeroDePartie = Math.floor(Math.random() * 2 ** 32)
@@ -520,7 +529,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     const pas = forme.repos.jambe * lui.taille
     corps.vitesses = { marche: vitesses.get(marche)! * pas, course: vitesses.get(course)! * pas }
     // Penché au hasard, celui qui va à quatre pattes aurait les mains sous le sol ou en l'air ; la tête du boss doit être où la partie la dit.
-    dansLOs(corps.tenue.buste, type === 'echafaudeur' || type === 'boss' ? [0, 0, 0] : lui.buste, 'ventre')
+    dansLOs(corps.tenue.buste, type === 'echafaudeur' || type === 'chien' || type === 'boss' ? [0, 0, 0] : lui.buste, 'ventre')
     dansLOs(corps.tenue.tete, lui.tete, 'tete')
     corps.racine.scale.setScalar(lui.taille)
     corps.racine.visible = true

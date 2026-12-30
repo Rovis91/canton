@@ -14,7 +14,7 @@ import { XIGUAN } from './xiguan.ts'
 import { COUCHE, MESURES, tailleCouche } from './zones.ts'
 
 const { B } = DIFFICULTES
-const MUTILABLES = (Object.keys(TYPES) as TypeEnnemi[]).filter((type) => type !== 'boss')
+const MUTILABLES = (Object.keys(TYPES) as TypeEnnemi[]).filter((type) => type !== 'boss' && type !== 'chien')
 const LOIN = { x: 0, z: 12, pieds: 0, lacet: 0 }
 
 /** Un ennemi seul dans le stand, le joueur loin au sud ou là où l'on dit. */

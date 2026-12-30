@@ -114,8 +114,8 @@ test.for(Object.entries(QUARTIER) as [string, Difficulte][])('S17, quartier, pr�
     const grimpeurs = compte(d, numero, 'echafaudeur')
     if (numero < 6 || numero === 11) expect(grimpeurs, `vague ${numero}`).toBe(0)
     else expect(grimpeurs, `vague ${numero}`).toBeGreaterThan(0)
-    expect(compte(d, numero, 'goule') + vives + grimpeurs + compte(d, numero, 'pecheur')).toBe(v.goules)
-    expect(argent(numero, v)).toBeLessThanOrEqual(argent(numero, { ...v, sprinteuses: 0, echafaudeurs: 0 }))
+    expect(compte(d, numero, 'goule') + vives + grimpeurs + compte(d, numero, 'pecheur') + compte(d, numero, 'chien')).toBe(v.goules)
+    expect(argent(numero, v)).toBeLessThanOrEqual(argent(numero, { ...v, sprinteuses: 0, echafaudeurs: 0, chiens: 0 }))
     // Réparties : chaque moitié des goules en a sa part, à une près.
     const troupe = composerVague(d, numero).ennemis.slice(0, v.goules).map((e) => +(e.type === 'sprinteuse'))
     const debut = troupe.slice(0, Math.floor(v.goules / 2)).reduce((s, n) => s + n, 0)
