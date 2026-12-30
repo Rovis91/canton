@@ -1,6 +1,6 @@
 // Les armes : leurs pièces, posées à l'instant voulu d'un geste (armes.ts). La page des objets les présente, le jeu les tient en main.
 import * as THREE from 'three'
-import type { NomArme } from '../partie/arme.ts'
+import { armeEnMain, type NomArme } from '../partie/arme.ts'
 import type { ImageDuJeu } from '../jeu/modules.ts'
 import { COUP } from '../partie/corpsACorps.ts'
 import { avancer, doux, dureeDuGeste, DUREES, LACHER, mainGauche, poserMain, type Geste, type GesteDeMain } from './armes.ts'
@@ -112,14 +112,14 @@ export async function creerArmes(moteur: THREE.WebGLRenderer) {
 
 /** Dans le repère de l'œil (x à droite, y en haut, -z devant) : la place de l'arme à la hanche ; en visant, la distance de sa mire à
  *  l'œil et de combien l'œil passe au-dessus ; la largeur de son éclair, et la force de sa lueur sur ce qui est autour. */
-const TENUE: Record<NomArme, { hanche: Trio; mire: number; dessus: number; eclair: number; lueur: number }> = {
+const TENUE: Record<Exclude<NomArme, 'paire'>, { hanche: Trio; mire: number; dessus: number; eclair: number; lueur: number }> = {
   pistolet: { hanche: [0.15, -0.15, -0.40], mire: 0.36, dessus: 0, eclair: 0.24, lueur: 1.1 },
   chasse: { hanche: [0.15, -0.19, -0.30], mire: 0.24, dessus: 0.012, eclair: 0.5, lueur: 2 },
   assaut: { hanche: [0.14, -0.21, -0.26], mire: 0.24, dessus: 0.002, eclair: 0.3, lueur: 1.2 },
   sulfateuse: { hanche: [0.17, -0.25, -0.22], mire: 0.26, dessus: 0.004, eclair: 0.45, lueur: 1.6 },
 }
 /** Le chemin de la main gauche, de sa place sous l'arme jusqu'au chargeur ou aux cartouches. */
-const GAUCHE: Record<NomArme, Trio> = { pistolet: [0, -0.03, 0.02], chasse: [-0.03, 0, 0.14], assaut: [0, -0.11, 0.185], sulfateuse: [-0.05, 0.075, 0.12] }
+const GAUCHE: Record<Exclude<NomArme, 'paire'>, Trio> = { pistolet: [0, -0.03, 0.02], chasse: [-0.03, 0, 0.14], assaut: [0, -0.11, 0.185], sulfateuse: [-0.05, 0.075, 0.12] }
 /** Une grenade ou un cocktail en vol, tels que la partie les donne (docs du module src/grenade). */
 export interface GrenadeEnVol { id: number; position: Trio; rotation: [number, number, number, number] }
 
@@ -164,6 +164,14 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
   const main = new THREE.Group()
   const eclair = creerLueur()
   main.add(...Object.values(armes).map((a) => a.groupe), eclair)
+  // Le second pistolet, à gauche : le même, retourné, sans la main qui soutient l'autre.
+  const second = armes.pistolet!.groupe.clone()
+  second.scale.x = -1
+  second.children.at(-1)!.visible = false
+  main.add(second)
+  let deux = false
+  /** Le dernier coup est parti de la main gauche. */
+  let aGauche = false
   camera.add(main)
   // L'arme se dessine dans le tout premier dixième de la profondeur : elle ne s'enfonce jamais dans un mur, et garde sa taille.
   const gl = moteur.getContext()
@@ -171,7 +179,7 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
     o.onBeforeRender = () => gl.depthRange(0, 0.1)
     o.onAfterRender = () => gl.depthRange(0, 1)
   })
-  let [nom, sortie, tir, vise, marche, phase, rechargeEntiere, lacet, tangage]: [NomArme | null, number, number, number, number, number, number, number, number] = [null, 0, 9, 0, 0, 0, 0, 0, 0]
+  let [nom, sortie, tir, vise, marche, phase, rechargeEntiere, lacet, tangage]: [Exclude<NomArme, 'paire'> | null, number, number, number, number, number, number, number, number] = [null, 0, 9, 0, 0, 0, 0, 0, 0]
   const [hanche, mire, place] = // trois vecteurs de travail
     [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]
   /** Rend vrai tant que la main droite est prise. */
@@ -221,6 +229,7 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
     /** Un coup part. */
     tirer() {
       tir = 0
+      aGauche = deux && !aGauche
       // La partie permet de tirer avant la fin du geste : l'arme qui tire est déjà sortie.
       if (geste?.nom !== 'grenade') [geste, sortie] = [null, 1]
       eclair.material.rotation = Math.random() * 7
@@ -229,9 +238,21 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
       ;[nom, tir, rechargeEntiere, geste] = [null, 9, 0, null]
     },
     image({ avant, etat, part, vue, ecoule: dt, mains }: ImageDuJeu) {
-      const { portees, enMain, recharge, vise: visee } = etat.arme
-      const actuelle = portees[enMain]!.nom
-      if (actuelle !== nom) {
+      const { recharge, vise: visee } = etat.arme
+      const tenueEnMain = armeEnMain(etat.arme)
+      if (!tenueEnMain) {
+        // Il n'a que la mailloche : elle seule se montre, le temps d'un coup.
+        bouger(dt, etat.finie)
+        for (const { groupe } of Object.values(armes)) groupe.visible = false
+        second.visible = eclair.visible = false
+        nom = null
+        return
+      }
+      const actuelle = tenueEnMain === 'paire' ? 'pistolet' : tenueEnMain
+      if (actuelle !== nom || deux !== (tenueEnMain === 'paire')) {
+        deux = tenueEnMain === 'paire'
+        aGauche = false
+        gauches.pistolet!.visible = !deux
         for (const [n, { groupe }] of Object.entries(armes)) groupe.visible = n === actuelle
         ;[nom, sortie, tir, rechargeEntiere] = [actuelle, 0, 9, 0]
         poser(nom, null)
@@ -277,7 +298,13 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
       place.lerpVectors(hanche, mire, doux(vise))
       place.x += libre * (0.010 * marche * Math.sin(phase) + 0.02 * THREE.MathUtils.clamp(tourne, -1, 1) - 0.05 * penche)
       place.y += libre * (0.007 * marche * Math.abs(Math.cos(phase)) + 0.0015 * Math.sin(phase * 0.9)) + 0.05 * penche - 0.32 * (1 - doux(sortie))
-      place.z += (0.035 + 0.02 * (1 - vise)) * recul
+      const elan = (0.035 + 0.02 * (1 - vise)) * recul
+      if (!deux) place.z += elan
+      // Un seul des deux recule, celui qui tire. shortcut: les deux culasses bougent ensemble ; à séparer si cela se voit.
+      groupe.position.z = deux && !aGauche ? elan : 0
+      second.visible = deux && mains && !prise && sortie > 0
+      second.position.set(-2 * tenue.hanche[0], 0, deux && aGauche ? elan : 0)
+      if (deux) for (const [i, { objet }] of pieces.entries()) (second.children[i]!.position.copy(objet.position), second.children[i]!.quaternion.copy(objet.quaternion))
       main.position.copy(place)
       main.rotation.set(
         (0.05 + 0.03 * (1 - vise)) * recul - 0.9 * (1 - doux(sortie)) + (nom === 'chasse' ? 0.30 : 0.22) * penche + libre * 0.05 * THREE.MathUtils.clamp(vue.tangage - tangage, -1, 1),
@@ -286,6 +313,7 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
       )
       eclair.visible = tir < DUREE_ECLAIR
       eclair.position.set(...arme.bouche).z -= tenue.eclair * 0.18
+      if (aGauche) eclair.position.x = second.position.x - eclair.position.x
       eclair.scale.setScalar(tenue.eclair * (0.7 + 0.6 * (tir / DUREE_ECLAIR)))
       reglages.lampe.value = tenue.lueur * Math.max(0, 1 - tir / 0.07)
       groupe.visible = mains && !prise && sortie > 0

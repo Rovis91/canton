@@ -467,6 +467,7 @@ function afficherEtat(etat = partie.etat) {
     ? apercu.refus ? REFUS_DE_POSE[apercu.refus] : `Clic : poser ${PIECES[apercu.sorte].nom} — molette : tourner — B : ${apres ? PIECES[apres].nom : apercu.deplace ? 'la laisser où elle est' : 'ranger'}`
     : demontage?.sorte === 'tourelle' ? 'X : changer la tourelle de place' : demontage ? (demontage.geste > 0 ? 'Démontage…' : `X tenue : démonter ${PIECES[demontage.sorte].nom}, sans récupérer le kit`)
     : etat.moment === 'intermede' && [decor.gong, decor.cloche].some((g) => g && atteintVolume(etat.joueur, vue.lacet, g, DIFFICULTES[reglages.difficulte].corpsACorps.portee)) ? 'F : frapper'
+    : etat.pistoletDevant ? 'E : prendre le pistolet'
     : tas ? `E : ramasser ${DU_MATERIAU[tas.sorte]}${tas.lot ? ` (${tas.lot})` : ''}`
     : caisseDevant(etat) || accesDevant(etat)
   ihm.image(etat, { message: pas < message.fin ? message.texte : '', invite: phrase }, joue)
@@ -579,7 +580,8 @@ function image(instant: number) {
         if (evenement.type === 'corpsACorps') affichage.cogner()
         if (evenement.type === 'prime') message = { texte: `Vague finie — prime : +${evenement.montant}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'commande') message = { texte: 'Commande partie : elle redescendra après la vague', fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'livraison') message = { texte: `Livraison prise : ${[enListe(evenement.articles), evenement.balles ? `${evenement.balles} balles de pistolet` : ''].filter(Boolean).join(', ')}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'livraison') message = { texte: `Livraison prise : ${enListe(evenement.articles)}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'pistolet') message = { texte: evenement.nom === 'paire' ? 'Un pistolet dans chaque main' : 'Pistolet pris', fin: partie.etat.pas + PAS_DE_MESSAGE }
         const piece = PIECES[('emplacement' in evenement && partie.etat.emplacements.find((e) => e.nom === evenement.emplacement)?.sorte) || 'barricade']
         if (evenement.type === 'pose')
           message = { texte: `${piece.Nom} posé${piece.e}`, fin: partie.etat.pas + PAS_DE_MESSAGE }

@@ -1,5 +1,6 @@
 // Ce qui s'achète (spec E2, « Argent et achats ») : les articles de chaque point d'achat, dans l'ordre de leurs touches, et
 // l'effet des trois atouts. Un décor a soit l'armurerie et l'infirmerie de E2, soit le panier du câble (cahier § 4) et l'atelier. Des données seulement : les prix sont dans les préréglages de difficulté, l'achat dans la partie.
+import { PISTOLET } from './arme.ts'
 import type { Materiau } from './decor.ts'
 import type { Difficulte } from './difficulte.ts'
 import type { Journal } from './journal.ts'
@@ -11,12 +12,13 @@ export const ARTICLES = {
    * La commande au panier : pendant l'intermède, le joueur inscrit des articles sur un ticket, puis le paie d'un coup ; le panier
    * les rapporte à l'intermède suivant. L'ordre est celui de l'écran, section par section (`SECTIONS`, dans l'interface).
    */
-  panier: ['chasse', 'assaut', 'sulfateuse', 'munitions', 'grenades', 'cocktails', 'soins', 'armure', 'mainsSures', 'cuirEpais', 'bricoleur', 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele'],
+  panier: ['chasse', 'assaut', 'sulfateuse', 'munitions', 'balles', 'grenades', 'cocktails', 'soins', 'armure', 'mainsSures', 'cuirEpais', 'bricoleur', 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele'],
   /** L'établi du restaurant (#103) : ce qui s'y fabrique, contre des matériaux et sans argent, même pendant une vague (#106), et qu'on a aussitôt en main. */
-  atelier: ['grenades', 'cocktails', 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele'],
+  atelier: ['balles', 'grenades', 'cocktails', 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele'],
 } as const
 /** Les matériaux que demande chaque objet de l'atelier. Valeurs de départ, à régler en jouant : les tas du quartier (materiaux.ts) ne reviennent pas, une tourelle prend à elle seule les trois quarts de la ferraille. */
 export const RECETTES: Record<(typeof ARTICLES)['atelier'][number], Partial<Record<Materiau, number>>> = {
+  balles: { ferraille: 1, poudre: 2 },
   grenades: { ferraille: 2, poudre: 3 },
   cocktails: { bois: 2, poudre: 3 },
   kit: { bois: 5 },
@@ -25,6 +27,8 @@ export const RECETTES: Record<(typeof ARTICLES)['atelier'][number], Partial<Reco
   kitMine: { ferraille: 1, poudre: 2 },
   kitBarbele: { bois: 1, ferraille: 2 },
 }
+/** Les balles de pistolet : combien par article, huit chargeurs ; et combien d'articles dans une commande, de quoi tenir la huitième vague. */
+export const BALLES = { lot: 8 * PISTOLET.chargeur, parCommande: 8 }
 /** Kits de barricade qu'on peut commander pendant un même intermède. */
 export const KITS_PAR_COMMANDE = 8
 /** Kits de mur plein, de même. */

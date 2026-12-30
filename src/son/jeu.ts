@@ -14,9 +14,9 @@ import { DEHORS, type Lecture, type Moteur, type Voix } from './moteur.ts'
 /** Ce que le jeu joue tant que le porteur n'a pas répondu ; « a » pour tout le reste. */
 export const CHOIX_DU_JEU: Partial<Choix> = { 'recharge-chasse': 'a' }
 
-const RECHARGES: Record<NomArme, NomSon> = { pistolet: 'recharge-pistolet', chasse: 'recharge-chasse', assaut: 'recharge-assaut', sulfateuse: 'recharge-chasse' }
+const RECHARGES: Record<NomArme, NomSon> = { pistolet: 'recharge-pistolet', paire: 'recharge-pistolet', chasse: 'recharge-chasse', assaut: 'recharge-assaut', sulfateuse: 'recharge-chasse' }
 /** Le tir de chaque arme. La sulfateuse a ceux des autres, plus graves : le coup du fusil d'assaut, et au rechargement les pièces du fusil de chasse, ralenties. */
-const TIRS: Record<NomArme, [NomSon, Lecture?]> = { pistolet: ['tir-pistolet'], chasse: ['tir-chasse'], assaut: ['tir-assaut'], sulfateuse: ['tir-assaut', { vitesse: 0.75, plus: 2 }] }
+const TIRS: Record<NomArme, [NomSon, Lecture?]> = { pistolet: ['tir-pistolet'], paire: ['tir-pistolet'], chasse: ['tir-chasse'], assaut: ['tir-assaut'], sulfateuse: ['tir-assaut', { vitesse: 0.75, plus: 2 }] }
 /** Coups de sulfateuse qui sonnent à la fois : au-delà, une rafale prendrait la voix des goules (douze voix au plus). */
 const RAFALE = 6
 /** La voix de chaque type d'ennemi, par rapport à la goule. La sprinteuse et l'échafaudeur ont leur souffle, leurs cris et leurs pas ; le reste est celui d'une goule, plus aigu. Le pêcheur a la voix d'une goule, un peu plus grave : c'est son filet qui parle. */
@@ -276,7 +276,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
           // Il s'ouvre en soufflant, puis retombe, plombs au sol ou sur le joueur.
           const la = depuis(e.point[0], e.point[1] - 1, e.point[2])
           moteur.jouer(e.etape === 'lance' ? 'filet-lance' : 'filet-tombe', e.etape === 'prise' ? {} : la)
-        } else if (e.type === 'materiau') moteur.jouer('livraison-prise', { plus: -6, vitesse: 1.3 })
+        } else if (e.type === 'materiau' || e.type === 'pistolet') moteur.jouer('livraison-prise', { plus: -6, vitesse: 1.3 })
         else if (e.type === 'butin') moteur.jouer('livraison-prise', { dans: 0.3 })
         else if (e.type === 'frappe' || e.type === 'chute' || e.type === 'pose' || e.type === 'reparation' || e.type === 'tirTourelle') {
           const piece = etat.emplacements.find((p) => p.nom === e.emplacement)

@@ -13,6 +13,7 @@
 // qui fait autrement est refusé par une erreur, à étendre le jour où le porteur en dessine un.
 // shortcut: le pourtour ne ferme que les bords du sol du rez-de-chaussée, et tout mur du plan y compte comme une fermeture quelle
 // que soit sa hauteur ; les bords d'étage restent ceux du plan. À revoir si les mesures de la carte (C11, C37) trouvent une sortie.
+import { PISTOLET } from './arme.ts'
 import planDuPorteur from '../../docs/carte/Xiguan.json' with { type: 'json' }
 import objetsDuDecor from '../../outils/blender/decor/emplacements.json' with { type: 'json' }
 import { GRILLE, type Boite, type Decor, type Endroit, type Fermeture, type Lieu, type Nature, type Passage, type Pave, type Scelle, type SorteDeFermeture, type Surface, type TypePave, type Volume, type ZoneOuvrable } from './decor.ts'
@@ -649,6 +650,14 @@ const estrade = (() => {
  * jusqu'à la huitième vague. Entre les sacs de sable, tournée vers l'eau.
  */
 const cloche = { ...pave('borne', [85.2, 0, 11.75], [0.8, 2.3, 0.4]), ajoure: true as const, lacet: Math.PI }
+/**
+ * Le pistolet du soldat mort, dans la halle, avec de quoi tenir la deuxième vague ; et le second, au restaurant, pour en avoir un dans chaque main (#113, porteur :
+ * « on récupère la première arme […] et de façon facultative une deuxième »).
+ */
+const PISTOLETS: NonNullable<Decor['pistolets']> = {
+  soldat: { x: 99, z: 33.5, pieds: 0, balles: 9 * PISTOLET.chargeur, depart: true },
+  restaurant: { x: 16.6, z: 103.6, pieds: 0, haut: 0.76, balles: 2 * PISTOLET.chargeur },
+}
 /** Les goules de la première vague, couchées parmi les morts du quai, à plus de 20 m de la cloche. */
 const COUCHES = [[56.5, 11.5], [50, 7.5], [57.5, 16]]
 const gong = { ...pave('borne', [ESTRADE.x - 1.1, ESTRADE.haut, 96.05], [2.2, 3.5, 0.7]), ajoure: true as const, lacet: Math.PI }
@@ -668,6 +677,7 @@ export const XIGUAN: Decor = {
   // Du pylône de l'autre rive au mur nord de l'entrepôt, à l'est de la grue, que le câble ne touche plus (porteur, 2026-12-26).
   gong,
   cloche,
+  pistolets: PISTOLETS,
   couches: COUCHES.map(([x, z]) => ({ x: x!, z: z! })),
   tyrolienne: { de: [64, 14.6, -72], a: [67, 3.75, 18.75], fleche: 2, arrivee: { x: 67, z: 17.7 } },
   // La surface marquée déborde du tas du rayon du plus large des ennemis.

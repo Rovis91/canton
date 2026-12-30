@@ -1,14 +1,16 @@
 // Ce que l'interface écrit. Le chinois, en caractères traditionnels, n'a été relu par personne qui le lise : choix du porteur (docs/DECISIONS.md).
-import { RECETTES, type Article } from '../partie/achats.ts'
+import { BALLES, RECETTES, type Article } from '../partie/achats.ts'
 import type { NomArme } from '../partie/arme.ts'
 import { MATERIAUX, type Materiau } from '../partie/decor.ts'
 
 export const NOMS: Record<NomArme | Article, string> = {
   pistolet: 'Pistolet',
+  paire: 'Deux pistolets',
   chasse: 'Fusil de chasse',
   assaut: 'Fusil d’assaut',
   sulfateuse: 'Sulfateuse',
-  munitions: 'Munitions',
+  munitions: 'Munitions de fusil',
+  balles: 'Balles de pistolet',
   soins: 'Soins',
   armure: 'Armure',
   mainsSures: 'Mains sûres',
@@ -27,6 +29,7 @@ export const EFFETS: Record<Article, string> = {
   assaut: 'arrive chargé',
   sulfateuse: 'trop lourde pour courir',
   munitions: 'remplit tes fusils',
+  balles: `${BALLES.lot} balles`,
   soins: 'rend toute la vie',
   armure: 'armure complète',
   mainsSures: 'recharger plus vite',
@@ -41,7 +44,7 @@ export const EFFETS: Record<Article, string> = {
   cocktails: 'par deux',
 }
 // shortcut: la sulfateuse se dit « jīqiāng », absent de la police : ici « l'arme lourde ». La mine se dit « dìléi » et les barbelés « tiěsīwǎng », absents de la police : à remettre quand elle est reprise (docs/ASSETS.md).
-export const PRODUITS: Record<Article, string> = { chasse: '獵槍', assaut: '突擊步槍', sulfateuse: '重槍', munitions: '彈藥', soins: '傷藥', armure: '護甲', mainsSures: '穩手', cuirEpais: '厚皮', bricoleur: '巧匠', kit: '路障木料', kitMur: '牆料', kitTourelle: '砲塔', kitMine: '置彈', kitBarbele: '設障', grenades: '手榴彈', cocktails: '手投彈' }
+export const PRODUITS: Record<Article, string> = { chasse: '獵槍', assaut: '突擊步槍', sulfateuse: '重槍', munitions: '彈藥', balles: '手槍彈', soins: '傷藥', armure: '護甲', mainsSures: '穩手', cuirEpais: '厚皮', bricoleur: '巧匠', kit: '路障木料', kitMur: '牆料', kitTourelle: '砲塔', kitMine: '置彈', kitBarbele: '設障', grenades: '手榴彈', cocktails: '手投彈' }
 
 export const NOMS_DES_MATERIAUX: Record<Materiau, string> = { bois: 'Bois', ferraille: 'Ferraille', poudre: 'Poudre' }
 /** « du bois » : ce qu'un tas donne. */

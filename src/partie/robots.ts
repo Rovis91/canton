@@ -1,8 +1,8 @@
 // Les trois robots qui jouent des parties entières dans un décor (spec E2, « Robots ») : l'économe, le campeur et le coureur.
 // Chacun lit l'état de la partie et ne donne que des commandes, comme le clavier (docs/DECISIONS.md, « Architecture »). Ses trajets viennent de la
 // navigation, sa vue du décor de la physique : il a les siennes, celles de la partie ne lui sont pas ouvertes.
-import { ARTICLES, ATOUTS, SORTE_DU_KIT, prixDuKit, tourelleEnVente, tourellesPayees, type Article, type ArticleAPrix, type PointDAchat } from './achats.ts'
-import { ARMES } from './arme.ts'
+import { ARTICLES, ATOUTS, BALLES, SORTE_DU_KIT, prixDuKit, tourelleEnVente, tourellesPayees, type Article, type ArticleAPrix, type PointDAchat } from './achats.ts'
+import { ARMES, estPistolet } from './arme.ts'
 import { prixDuGeste } from './construction.ts'
 import { distanceAuVolume, type Decor } from './decor.ts'
 import type { Difficulte } from './difficulte.ts'
@@ -70,7 +70,10 @@ export function articleVoulu(nom: NomRobot, etat: Etat, prix: Difficulte['prix']
   const argent = etat.liste?.reste ?? etat.argent
   const libre = (article: ArticleAPrix) => !attendu.includes(article) && prix[article] <= argent
   if (etat.vie < etat.vieMax / 2 && libre('soins')) return 'soins'
-  if (portees.slice(1).some((portee) => portee.reserve === 0) && libre('munitions')) return 'munitions'
+  if (portees.some((portee) => !estPistolet(portee.nom) && portee.reserve === 0) && libre('munitions')) return 'munitions'
+  // Là où elles se vendent, une réserve de pistolet pour la vague, au plus ce que le panier porte d'un coup.
+  const balles = portees.find((portee) => estPistolet(portee.nom))!.reserve + BALLES.lot * attendu.filter((a) => a === 'balles').length
+  if (balles < BALLES.lot * Math.min(BALLES.parCommande, 1 + etat.vague / 2) && prix.balles <= argent) return 'balles'
   if (nom === 'coureur') return null
   // Jamais achetés : une arme achetée reste portée, un atout acheté reste possédé.
   const acquis: string[] = [...portees.map((portee) => portee.nom), ...etat.atouts, ...attendu]
@@ -195,7 +198,7 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
         const piece = aPoser.find((p) => (p.sorte === 'mur' ? etat.kitsMur : etat.kits) > 0)
         if (tard && gong) sonner = true
         // Ce qui l'attend au pied de la grue se prend d'abord.
-        else if (panier && (etat.panier.arrivee.length || etat.panier.balles)) but ??= milieu(panier)
+        else if (panier && etat.panier.arrivee.length) but ??= milieu(panier)
         else if (article) acheter(article)
         else if (kit && !tard) acheter(kit)
         else if (etat.panier.ticket.length && etat.liste?.point === 'panier') commandes.valider = true

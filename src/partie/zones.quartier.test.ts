@@ -1,6 +1,8 @@
 // Le quartier qui s'ouvre zone par zone (#113) : ce qui est joignable, ce qui reste fermé, et ce qui ouvre. Les prix et les places se lisent dans xiguan.ts.
 import { afterAll, expect, test } from 'vitest'
+import { ARTICLES } from './achats.ts'
 import { AU_MOINS } from './apparition.ts'
+import { PISTOLET } from './arme.ts'
 import { garnir } from './caisses.ts'
 import { distanceAuVolume, type Volume } from './decor.ts'
 import { DECORS } from './decors.ts'
@@ -208,6 +210,47 @@ test('la passerelle se fabrique touche tenue, avec assez de bois, et une goule l
   }
   expect(Math.max(...pas) - Math.min(...pas), 'la goule passe dessus').toBeGreaterThan(6)
   partie.liberer()
+})
+
+test('sans pistolet au départ, on frappe, on achète, on pose ; il se prend dans la halle ouverte, et le second met un pistolet dans chaque main', async () => {
+  const { soldat, restaurant } = XIGUAN.pistolets!
+  expect([zoneEn(XIGUAN, soldat!), zoneEn(XIGUAN, restaurant!)]).toEqual(['halle', 'place'])
+  partie = await creerPartie({ decor: XIGUAN, difficulte: B })
+  const { arme } = partie.etat
+  expect([arme.portees, partie.etat.pistolets.length]).toEqual([[], 2])
+  // Tirer, viser, recharger, changer d'arme : rien, sans erreur.
+  jouer(20, { tir: true, viser: true, recharger: true, prendre: 0 })
+  expect([arme.vise, arme.recul]).toEqual([false, 0])
+  expect(jouer(2, { frapper: true })).toContainEqual(expect.objectContaining({ type: 'corpsACorps' }))
+  partie.avancer({ ...COMMANDES_NEUTRES, acheter: ARTICLES.panier.indexOf('balles'), valider: true })
+  expect(partie.etat.panier.enRoute).toEqual(['balles'])
+  partie.liberer()
+
+  // Les balles reçues avant lui l'attendent ; puis il se prend d'un appui.
+  const vide = { goules: 0, brutes: 0, cadence: 0.1 }
+  const devant = (p: { x: number; z: number; pieds: number }) => ({ x: p.x - 1.3, z: p.z, pieds: p.pieds })
+  partie = await creerPartie({ decor: XIGUAN, difficulte: { ...B, vagues: [vide] }, ouvert: 9, depart: devant(soldat!), kits: 1 })
+  const { etat } = partie
+  jouer(20, { apercu: { lacet: 0, sorte: 'barricade' }, tangage: -0.5 })
+  jouer(enPas(2), { apercu: { lacet: 0, sorte: 'barricade' }, poser: true, tangage: -0.5, lacet: Math.PI / 2 })
+  expect(etat.kits, 'une barricade posée').toBe(0)
+  jouer(1)
+  expect(etat.pistoletDevant).toBe('soldat')
+  expect(jouer(1, { interagir: true })).toContainEqual({ type: 'pistolet', nom: 'pistolet' })
+  expect(etat.arme).toMatchObject({ enMain: 0, portees: [{ nom: 'pistolet', balles: PISTOLET.chargeur, reserve: soldat!.balles }] })
+  expect(etat.pistolets.map((p) => p.nom)).toEqual(['restaurant'])
+  partie.liberer()
+
+  // Le second est sur une table : quelque part autour, à portée de main.
+  for (let i = 0; i < 16 && !etat.arme.portees.some((p) => p.nom === 'paire'); i++) {
+    const angle = (i * Math.PI) / 8
+    partie = await creerPartie({ decor: XIGUAN, difficulte: B, ouvert: true, depart: { x: restaurant!.x + 1.5 * Math.sin(angle), z: restaurant!.z + 1.5 * Math.cos(angle), pieds: 0 } })
+    expect(partie.etat.pistolets.map((p) => p.nom)).toEqual(['restaurant'])
+    jouer(2)
+    if (jouer(1, { interagir: true }).some((e) => e.type === 'pistolet')) etat.arme = partie.etat.arme
+    partie.liberer()
+  }
+  expect(etat.arme).toMatchObject({ enMain: 0, portees: [{ nom: 'paire', balles: 2 * PISTOLET.chargeur, reserve: soldat!.balles + restaurant!.balles }] })
 })
 
 test('les trous : au sprint, seul le pont de l’auberge se franchit ; avec l’élan de sauts enchaînés, tous', async () => {

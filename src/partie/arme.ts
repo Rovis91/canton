@@ -1,4 +1,4 @@
-// Les armes du joueur : le pistolet, toujours porté, et les armes
+// Les armes du joueur : le pistolet, porté dès le début ou trouvé là où le décor le pose (#113), le second pistolet, et les armes
 // payantes qu'il a achetées, fusil de chasse, fusil d'assaut et sulfateuse. Une seule série de valeurs, toutes de sensation. Logique pure : ni physique, ni affichage.
 // Le porteur veut des armes qui ont existé (2026-12-26, ticket #56) : un pistolet à 8 coups, tiré coup par coup, et un fusil de chasse
 // à deux canons côte à côte. Leurs dégâts et leurs délais gardent, chargeur après chargeur, la puissance des armes qu'ils remplacent
@@ -16,7 +16,7 @@ interface Arme {
   /** Balles ou plombs qui partent à chaque tir, chacun avec sa dispersion. */
   plombs: number
   chargeur: number
-  /** Munitions portées hors du chargeur, au plus ; sans fin pour le pistolet, sauf là où le panier le fournit (`ballesPourLaVague`, difficulte.ts). */
+  /** Munitions portées hors du chargeur, au plus ; sans borne pour les pistolets. */
   reserve: number
   /** Durée du rechargement, en secondes. */
   rechargement: number
@@ -25,12 +25,16 @@ interface Arme {
   /** Écart maximal de la balle à l'axe du viseur, en degrés : à la hanche, puis en visant. */
   dispersion: number
   dispersionVisee: number
+  /** Une dans chaque main : on ne vise pas. */
+  double?: true
   /** En main, elle empêche de courir. */
   lourde?: true
 }
 
 export const ARMES = {
   pistolet: { continu: false, delai: 0.16, degats: 15, plombs: 1, chargeur: 8, reserve: Infinity, rechargement: 1.1, recul: 3, dispersion: 2, dispersionVisee: 0.6 },
+  // Un pistolet dans chaque main (porteur, 2026-12-30) : ils tirent tour à tour, deux fois plus vite et deux fois plus longtemps, mais moins droit et sans viser.
+  paire: { continu: false, delai: 0.08, degats: 15, plombs: 1, chargeur: 16, reserve: Infinity, rechargement: 2, recul: 3, dispersion: 4, dispersionVisee: 4, double: true },
   // Ses huit plombs tuent une brute d'un seul coup de près, dans les trois difficultés, et il se recharge vite (porteur, 2026-12-27).
   chasse: { continu: false, delai: 0.25, degats: 24, plombs: 8, chargeur: 2, reserve: 56, rechargement: 1.3, recul: 11, dispersion: 5, dispersionVisee: 3 },
   assaut: { continu: true, delai: 0.09, degats: 15, plombs: 1, chargeur: 30, reserve: 240, rechargement: 1.8, recul: 1.8, dispersion: 2.5, dispersionVisee: 1 },
@@ -38,10 +42,14 @@ export const ARMES = {
   sulfateuse: { continu: true, delai: 0.08, degats: 30, plombs: 1, chargeur: 60, reserve: 180, rechargement: 3.2, recul: 1.3, dispersion: 5, dispersionVisee: 2.5, lourde: true },
 } satisfies Record<string, Arme>
 /** Cette arme empêche de courir. */
-export const estLourde = (nom: NomArme) => 'lourde' in ARMES[nom]
+export const estLourde = (nom: NomArme | null) => nom !== null && 'lourde' in ARMES[nom]
 
 export type NomArme = keyof typeof ARMES
-/** L'ordre fixe des armes portées : pistolet, fusil de chasse, fusil d'assaut, sulfateuse. */
+/** Le pistolet, ou la paire qu'il devient : la même réserve de balles, achetées à part de celles des armes payantes. */
+export const estPistolet = (nom: string) => nom === 'pistolet' || nom === 'paire'
+/** L'arme en main ; null les mains vides, tant qu'il n'a rien trouvé ni acheté. */
+export const armeEnMain = ({ portees, enMain }: Pick<EtatArme, 'portees' | 'enMain'>): NomArme | null => portees[enMain]?.nom ?? null
+/** L'ordre fixe des armes portées : pistolet ou paire, fusil de chasse, fusil d'assaut, sulfateuse. */
 const ORDRE = Object.keys(ARMES) as NomArme[]
 export const PISTOLET = ARMES.pistolet
 
@@ -51,7 +59,7 @@ export const RESORPTION = 14
 export const RECUL_MAX = 16
 /** Part de sa réserve pleine qu'une boîte de munitions lâchée par un ennemi rend à chaque arme payante portée. */
 export const PART_BOITE = 0.25
-/** Et ce qu'elle rend de balles au pistolet, là où elles se comptent. */
+/** Et ce qu'elle rend de balles au pistolet. */
 export const BALLES_BOITE = 2 * PISTOLET.chargeur
 
 const RADIANS = Math.PI / 180
@@ -61,12 +69,12 @@ export interface Portee {
   nom: NomArme
   /** Balles dans le chargeur. */
   balles: number
-  /** Munitions hors du chargeur ; sans fin (`Infinity`) pour le pistolet d'un décor sans panier. */
+  /** Munitions hors du chargeur ; sans fin (`Infinity`) pour le pistolet d'un décor où il ne se trouve pas. */
   reserve: number
 }
 
 export interface EtatArme {
-  /** Les armes portées, dans leur ordre fixe : le pistolet, puis les armes payantes achetées. */
+  /** Les armes portées, dans leur ordre fixe : le pistolet ou la paire, puis les armes payantes achetées. Vide tant qu'il n'a que la mailloche. */
   portees: Portee[]
   /** Rang, dans `portees`, de l'arme en main. */
   enMain: number
@@ -91,12 +99,14 @@ export interface CommandesArme {
 
 const neuve = (nom: NomArme): Portee => ({ nom, balles: ARMES[nom].chargeur, reserve: ARMES[nom].reserve })
 
-/** @param balles La réserve du pistolet au départ : sans fin, sauf dans un décor où le panier la remplit. */
-export function creerArme(hasard: () => number, balles = Infinity) {
+/** @param balles La réserve du pistolet au départ ; null : le joueur n'en a pas encore. */
+export function creerArme(hasard: () => number, balles: number | null = Infinity) {
   /** Pas avant le prochain tir permis, par arme : un aller-retour d'une arme à l'autre ne raccourcit pas son délai. */
   const attentes = Object.fromEntries(ORDRE.map((nom) => [nom, 0])) as Record<NomArme, number>
   let tirTenu = false
-  const etat: EtatArme = { portees: [{ ...neuve('pistolet'), reserve: balles }], enMain: 0, recul: 0, recharge: 0, vise: false }
+  /** Les balles achetées avant d'avoir de quoi les tirer : elles viennent avec le pistolet. */
+  let enPoche = 0
+  const etat: EtatArme = { portees: balles === null ? [] : [{ ...neuve('pistolet'), reserve: balles }], enMain: 0, recul: 0, recharge: 0, vise: false }
 
   return {
     etat,
@@ -107,29 +117,46 @@ export function creerArme(hasard: () => number, balles = Infinity) {
       etat.enMain = etat.portees.findIndex((portee) => portee.nom === nom)
       etat.recharge = 0
     },
+    /** Il prend un pistolet, chargé, et ces balles : le premier, ou le second, un dans chaque main pour toute la partie. */
+    prendrePistolet(balles: number) {
+      const premier = etat.portees.find((portee) => portee.nom === 'pistolet')
+      const pris = neuve(premier ? 'paire' : 'pistolet')
+      if (premier) pris.balles = premier.balles + PISTOLET.chargeur
+      pris.reserve = (premier ? premier.reserve : enPoche) + balles
+      enPoche = 0
+      etat.portees = [pris, ...etat.portees.filter((portee) => portee !== premier)]
+      etat.enMain = 0
+      etat.recharge = 0
+    },
     /** Un coup au corps à corps : il interrompt le rechargement. */
     lacher() {
       etat.recharge = 0
     },
     /** Rend à la réserve de chaque arme payante portée cette part de son plein, sans le dépasser. */
     remplir(part: number) {
-      for (const portee of etat.portees.slice(1)) portee.reserve = Math.min(ARMES[portee.nom].reserve, portee.reserve + Math.ceil(part * ARMES[portee.nom].reserve))
+      for (const portee of etat.portees.filter(({ nom }) => !estPistolet(nom))) portee.reserve = Math.min(ARMES[portee.nom].reserve, portee.reserve + Math.ceil(part * ARMES[portee.nom].reserve))
     },
-    /** Donne ces balles au pistolet. */
+    /** Donne ces balles au pistolet, ou les garde pour lui. */
     fournir(combien: number) {
-      etat.portees[0]!.reserve += combien
+      const pistolet = etat.portees.find(({ nom }) => estPistolet(nom))
+      if (pistolet) pistolet.reserve += combien
+      else enPoche += combien
     },
     /** Avance d'un pas ; si un tir part, rend la direction (vecteur unitaire) de chacune de ses balles ou de ses plombs. */
     avancer({ tir, viser, recharger, prendre, rechargement, lacet, tangage }: CommandesArme): [number, number, number][] | null {
       for (const nom of ORDRE) attentes[nom]--
       etat.recul = Math.max(0, etat.recul - RESORPTION * PAS)
-      etat.vise = viser
       // Changer d'arme est immédiat et annule le rechargement en cours : l'arme prise peut tirer à ce pas.
       if (prendre !== null && prendre !== etat.enMain && etat.portees[prendre]) {
         etat.enMain = prendre
         etat.recharge = 0
       }
-      const portee = etat.portees[etat.enMain]!
+      const portee = etat.portees[etat.enMain]
+      etat.vise = viser && !!portee && !('double' in ARMES[portee.nom])
+      if (!portee) {
+        tirTenu = tir
+        return null
+      }
       const a = ARMES[portee.nom]
       const clic = tir && (a.continu || !tirTenu)
       tirTenu = tir

@@ -2,7 +2,6 @@
 // en jeu. Tout ce qui s'y trouve est valeur de sensation : les tests le lisent ici, jamais dans une copie.
 import type { ArticleAPrix } from './achats.ts'
 import { BOSS } from './boss.ts'
-import { PISTOLET } from './arme.ts'
 import type { SorteDeCassable } from './decor.ts'
 import type { TypeEnnemi } from './ennemis.ts'
 import { ACCES } from './scelles.ts'
@@ -95,7 +94,7 @@ export const DIFFICULTES = {
     facteur: 1.1,
     prime: 50,
     argentDeDepart: 150,
-    prix: { chasse: 450, assaut: 900, sulfateuse: 1800, munitions: 50, soins: 80, armure: 120, mainsSures: 300, cuirEpais: 600, bricoleur: 275, grenades: 60, cocktails: 50 },
+    prix: { chasse: 450, assaut: 900, sulfateuse: 1800, munitions: 50, balles: 8, soins: 80, armure: 120, mainsSures: 300, cuirEpais: 600, bricoleur: 275, grenades: 60, cocktails: 50 },
     chanceMunitions: 0.2,
     barricade: { prix: 80, solidite: 530, pose: 1.5, partReparation: 0.5 },
     mur: { prix: 100, solidite: 800 },
@@ -122,7 +121,7 @@ export const DIFFICULTES = {
     facteur: 1.15,
     prime: 35,
     argentDeDepart: 110,
-    prix: { chasse: 550, assaut: 1100, sulfateuse: 2200, munitions: 75, soins: 120, armure: 180, mainsSures: 375, cuirEpais: 750, bricoleur: 325, grenades: 100, cocktails: 80 },
+    prix: { chasse: 550, assaut: 1100, sulfateuse: 2200, munitions: 75, balles: 10, soins: 120, armure: 180, mainsSures: 375, cuirEpais: 750, bricoleur: 325, grenades: 100, cocktails: 80 },
     chanceMunitions: 0.1,
     barricade: { prix: 100, solidite: 600, pose: 1.5, partReparation: 0.5 },
     mur: { prix: 140, solidite: 900 },
@@ -149,7 +148,7 @@ export const DIFFICULTES = {
     facteur: 1.2,
     prime: 20,
     argentDeDepart: 100,
-    prix: { chasse: 650, assaut: 1350, sulfateuse: 2700, munitions: 90, soins: 150, armure: 220, mainsSures: 450, cuirEpais: 850, bricoleur: 400, grenades: 130, cocktails: 110 },
+    prix: { chasse: 650, assaut: 1350, sulfateuse: 2700, munitions: 90, balles: 12, soins: 150, armure: 220, mainsSures: 450, cuirEpais: 850, bricoleur: 400, grenades: 130, cocktails: 110 },
     chanceMunitions: 0.05,
     barricade: { prix: 100, solidite: 500, pose: 1.5, partReparation: 0.5 },
     mur: { prix: 170, solidite: 800 },
@@ -193,17 +192,6 @@ export function composerVague(difficulte: Difficulte, numero: number, ouverts = 
   // De la fin au début : les rangs d'avant ne bougent pas.
   for (let i = enPlus - 1; i >= 0; i--) ennemis.splice(rang(i) + 1, 0, ...Array.from({ length: ouverts }, () => ennemi(enPlusDe(types[rang(i)]!))))
   return { cadence, ennemis }
-}
-
-/** Trente chargeurs : au-delà, ce sont les armes payantes qui tiennent la vague. */
-const BALLES_AU_PLUS = 30 * PISTOLET.chargeur
-/**
- * Les balles de pistolet avec lesquelles le joueur doit pouvoir commencer cette vague : le panier complète sa réserve jusque-là, sans rien
- * lui faire payer (porteur, 2026-12-27). De quoi abattre toute la vague en manquant un tir sur deux, par chargeurs entiers.
- */
-export function ballesPourLaVague(difficulte: Difficulte, numero: number, ouverts = 0) {
-  const vie = composerVague(difficulte, numero, ouverts).ennemis.reduce((somme, ennemi) => somme + ennemi.vie, 0)
-  return Math.min(BALLES_AU_PLUS, Math.ceil((2 * vie) / PISTOLET.degats / PISTOLET.chargeur) * PISTOLET.chargeur)
 }
 
 /** Le même préréglage, dont les coups ne retirent rien : pour la mesure, où le robot ne reçoit pas de dégât, et les essais où le joueur doit tenir. */

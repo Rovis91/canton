@@ -116,7 +116,7 @@ _Éviter_ : baril, tonneau
 **Câble** : la tyrolienne tendue de l'autre rive au mur de l'entrepôt, par où le joueur arrive. Le panier a le sien, qui descend à la grue du quai.
 _Éviter_ : tyrolienne (à garder pour parler au porteur), téléphérique
 
-**Panier** : le point d'achat du quartier, au pied de la grue. Il remonte dès que la commande est payée, au plus tard quand la vague commence, et la rapporte quand elle finit, avec des balles de pistolet.
+**Panier** : le point d'achat du quartier, au pied de la grue. Il remonte dès que la commande est payée, au plus tard quand la vague commence, et la rapporte quand elle finit.
 _Éviter_ : boutique, magasin
 
 **Commande au panier** : ce que le joueur demande par le panier. Elle s'écrit sur un ticket et se paie d'un coup. À ne pas confondre avec les Commandes. Ce que le panier rapporte se dit « livraison du panier » ; « livraison » seul reste la remise d'une étape au porteur.
@@ -249,10 +249,10 @@ _Éviter_ : entrée, passage (un saut, un mur, un trou)
 
 **Cadavre** : le corps d'un ennemi tué. Il reste, avec son volume, et fait partie du décor.
 
-**Arme payante** : une arme commandée au panier, toutes sauf le pistolet. Celle du pistolet est comptée aussi dans le quartier, où le panier la complète ; pas dans l'arène.
+**Arme payante** : une arme commandée au panier, toutes sauf le pistolet. La **paire** : un pistolet dans chaque main.
 _Éviter_ : seconde arme, arme principale, arme secondaire
 
-**Munitions lâchées** : la boîte qu'un ennemi tué laisse parfois au sol, pour le pistolet et les armes payantes portées.
+**Munitions lâchées** : la boîte qu'un ennemi tué laisse parfois au sol, dans l'arène seulement.
 _Éviter_ : loot, drop, butin
 
 **Mailloche** : le maillet du gong, qui sert aussi au corps à corps.

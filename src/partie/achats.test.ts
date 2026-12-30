@@ -5,7 +5,7 @@
 import { expect, test } from 'vitest'
 import { ARTICLES, ATOUTS, type Article } from './achats.ts'
 import { ARENE, ETAGE, POINTS_D_ACHAT } from './arene.ts'
-import { ARMES, PART_BOITE, PISTOLET, type NomArme } from './arme.ts'
+import { ARMES, PART_BOITE, PISTOLET, estPistolet, type NomArme } from './arme.ts'
 import { STAND_DE_TIR, type Decor, type Pave } from './decor.ts'
 import { DEPLACEMENT } from './deplacement.ts'
 import { DIFFICULTES, sansDegat, type Difficulte } from './difficulte.ts'
@@ -44,11 +44,11 @@ const neuve = (nom: NomArme) => ({ nom, balles: ARMES[nom].chargeur, reserve: AR
 // --- La liste ---
 
 test('les articles : à l’armurerie toutes les armes payantes et les munitions, à l’infirmerie soins, armure et les trois atouts, cinq touches au plus ; au panier tout cela, les cinq kits, les grenades et les cocktails', () => {
-  expect(new Set(ARTICLES.armurerie)).toEqual(new Set([...Object.keys(ARMES).filter((nom) => nom !== 'pistolet'), 'munitions']))
+  expect(new Set(ARTICLES.armurerie)).toEqual(new Set([...Object.keys(ARMES).filter((nom) => !estPistolet(nom)), 'munitions']))
   expect(new Set(ARTICLES.infirmerie)).toEqual(new Set(['soins', 'armure', ...Object.keys(ATOUTS)]))
   expect(Object.keys(ATOUTS)).toHaveLength(3)
   for (const articles of [ARTICLES.armurerie, ARTICLES.infirmerie]) expect(articles.length).toBeLessThanOrEqual(5)
-  expect(ARTICLES.panier).toEqual([...ARTICLES.armurerie, 'grenades', 'cocktails', ...ARTICLES.infirmerie, 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele'])
+  expect(ARTICLES.panier).toEqual([...ARTICLES.armurerie, 'balles', 'grenades', 'cocktails', ...ARTICLES.infirmerie, 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele'])
 })
 
 test.for(Object.entries(DIFFICULTES))('préréglage %s : avant le premier pas, dans le carré, la liste donne chaque article dans l’ordre de sa touche, avec son prix et son état', async ([, difficulte]) => {
@@ -245,7 +245,7 @@ test('C24 : armure et soins remplissent, pour leur prix ; pleins, l’achat est 
   partie.liberer()
 })
 
-test.for(Object.keys(ARMES).filter((nom) => nom !== 'pistolet') as NomArme[])('C24, %s : les munitions remplissent sa réserve, pas son chargeur, pour leur prix ; pleine, ou sans arme payante, l’achat est refusé', async (nom) => {
+test.for(Object.keys(ARMES).filter((nom) => !estPistolet(nom)) as NomArme[])('C24, %s : les munitions remplissent sa réserve, pas son chargeur, pour leur prix ; pleine, ou sans arme payante, l’achat est refusé', async (nom) => {
   const a = ARMES[nom]
   const sans = await au('armurerie')
   expect(acheter(sans, 'munitions')).toEqual([{ type: 'refus', article: 'munitions', raison: 'plein' }])

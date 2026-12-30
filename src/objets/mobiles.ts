@@ -43,7 +43,7 @@ const CHARNIERE: Trio = [0, 0.485, -0.275] // celle du couvercle (mobiles.py, CH
 const [RABAT, DUREE_RABAT] = [-1.6, 0.45] // radians, secondes : le couvercle rejeté en arrière, 0,1 m derrière la caisse
 
 /** Ce que l'affichage lit de la partie. */
-export type EtatDesObjets = Pick<Etat, 'pas' | 'bidons' | 'boites' | 'moment' | 'emplacements'> & Partial<Pick<Etat, 'apercu' | 'mines' | 'barbeles' | 'materiaux' | 'scelles'>> & { caisses?: CaisseScellee[] } & { panier: Pick<Etat['panier'], 'arrivee' | 'enRoute' | 'balles'> }
+export type EtatDesObjets = Pick<Etat, 'pas' | 'bidons' | 'boites' | 'moment' | 'emplacements'> & Partial<Pick<Etat, 'apercu' | 'mines' | 'barbeles' | 'materiaux' | 'scelles'>> & { caisses?: CaisseScellee[] } & { panier: Pick<Etat['panier'], 'arrivee' | 'enRoute'> }
 
 export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, decor: Pick<Decor, 'emplacements' | 'cassables' | 'bidons' | 'gong' | 'atelier' | 'scelles'>) {
   const [{ couches, moyennes, sondes }, modeles, lumiere] = await Promise.all([chargerCommun(moteur), new ChargeurDeModeles().loadAsync(urlMobiles), chargerLumiere(urlCreux)])
@@ -401,7 +401,7 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
       // Il part avec la commande, ou au plus tard à l'arrivée de la vague ; il revient quand elle est finie.
       voyage = Math.min(1, Math.max(0, voyage + (etat.moment === 'vague' || etat.panier.enRoute.length ? dt : -dt) / DUREE_VOYAGE))
       placerPanier(temps)
-      livraison.visible = etat.panier.arrivee.length > 0 || etat.panier.balles
+      livraison.visible = etat.panier.arrivee.length > 0
       if (souffle < 0.35) reglages.lampe.value = Math.max(reglages.lampe.value, force * (1 - souffle / 0.35))
     },
   }

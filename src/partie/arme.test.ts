@@ -2,7 +2,7 @@
 // armes, la réserve, le changement d'arme, les plombs). Les achats et les munitions lâchées : achats.test.ts.
 // Les valeurs de sensation se lisent dans le code (`ARMES`, `p` pour le pistolet, les constantes importées) : aucune n'est recopiée ici.
 import { expect, test } from 'vitest'
-import { ARMES, PISTOLET as p, RECUL_MAX, RESORPTION, estLourde, type NomArme } from './arme.ts'
+import { ARMES, PISTOLET as p, RECUL_MAX, RESORPTION, armeEnMain, creerArme, estLourde, estPistolet, type CommandesArme, type NomArme } from './arme.ts'
 import { DEPLACEMENT } from './deplacement.ts'
 import { DIFFICULTES, sansDegat } from './difficulte.ts'
 import { TYPES } from './ennemis.ts'
@@ -11,8 +11,8 @@ import { enPas } from './pas.ts'
 
 const DEGRES = 180 / Math.PI
 const SANS_DISPERSION = () => 0
-const NOMS = Object.keys(ARMES) as NomArme[]
-const SECONDES = NOMS.filter((nom) => nom !== 'pistolet')
+const NOMS = (Object.keys(ARMES) as NomArme[]).filter((nom) => nom !== 'paire')
+const SECONDES = NOMS.filter((nom) => !estPistolet(nom))
 
 /**
  * Une partie où le joueur, au sol, regarde le mur nord depuis (2, 8), cette arme en main : le pistolet, ou une arme payante
@@ -450,4 +450,33 @@ test('la sulfateuse a sa place : au clic tenu elle blesse le plus par seconde, m
     expect(sulfateuse.dispersion).toBeGreaterThan(a.dispersion)
     expect(sulfateuse.dispersionVisee).toBeGreaterThan(a.dispersionVisee)
   }
+})
+
+test('#113 : un pistolet dans chaque main ; deux fois plus vite et deux fois plus longtemps que l’un, une seule réserve, plus long à recharger, sans viser ; les fusils restent', () => {
+  const arme = creerArme(() => 0, null)
+  const jouer = (pas: number, commandes: Partial<CommandesArme> = {}) => Array.from({ length: pas }, () => arme.avancer({ tir: false, viser: false, recharger: false, prendre: null, rechargement: 1, lacet: 0, tangage: 0, ...commandes })).filter(Boolean).length
+  // Les mains vides, puis des balles achetées d'avance, puis un fusil.
+  expect([jouer(5, { tir: true, viser: true }), armeEnMain(arme.etat)]).toEqual([0, null])
+  arme.fournir(30)
+  arme.porter('chasse')
+  arme.prendrePistolet(10)
+  expect(arme.etat.portees[0]).toEqual({ nom: 'pistolet', balles: p.chargeur, reserve: 40 })
+  const clics = (secondes: number) => Array.from({ length: enPas(secondes) }, (_, n) => jouer(1, { tir: n % 2 === 0 })).reduce((a, b) => a + b, 0)
+  const seul = clics(1)
+  arme.etat.portees[0]!.balles = 3
+  arme.prendrePistolet(5)
+  expect(arme.etat.portees.map((p) => p.nom)).toEqual(['paire', 'chasse'])
+  expect(arme.etat).toMatchObject({ enMain: 0, portees: [{ balles: 3 + p.chargeur, reserve: 45 }, {}] })
+  arme.etat.portees[0]!.balles = ARMES.paire.chargeur
+  expect(clics(1)).toBeGreaterThan(1.5 * seul)
+  jouer(1, { viser: true })
+  expect(arme.etat.vise).toBe(false)
+  // Les deux chargeurs se remplissent ensemble, de la même réserve.
+  const { balles, reserve } = arme.etat.portees[0]!
+  jouer(1, { recharger: true })
+  jouer(enPas(p.rechargement) + 1)
+  expect(arme.etat.portees[0]!.balles, 'plus long qu’un seul').toBe(balles)
+  jouer(enPas(ARMES.paire.rechargement))
+  expect(arme.etat.portees[0]).toEqual({ nom: 'paire', balles: ARMES.paire.chargeur, reserve: reserve - (ARMES.paire.chargeur - balles) })
+  expect(ARMES.paire.dispersion).toBeGreaterThan(p.dispersion)
 })

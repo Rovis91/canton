@@ -120,11 +120,11 @@
   .imprime { border: 5px double rgb(150 48 24 / .75); }
   .imprime u { position: absolute; left: 0; right: 0; height: 3px; background: rgb(150 48 24 / .5); }
   .liste { overflow: hidden; }
-  .liste li { display: grid; grid-template-columns: 76px minmax(0, 1fr) 124px 118px; align-items: center; height: 42px; padding: 0 22px 0 8px; border-bottom: 1.5px solid rgb(150 48 24 / .5); }
+  .liste li { display: grid; grid-template-columns: 76px minmax(0, 1fr) 124px 118px; align-items: center; height: 39px; padding: 0 22px 0 8px; border-bottom: 1.5px solid rgb(150 48 24 / .5); }
   :is(.liste [data-rang], .envoyer.pret) { cursor: pointer; }
   .liste .case { margin: -6px 0; transform: scale(.72); }
   .liste .zh { font-size: 28px; text-align: center; }
-  .liste strong { padding-left: 6px; font-size: 32px; line-height: 40px; font-weight: 400; white-space: nowrap; }
+  .liste strong { padding-left: 6px; font-size: 31px; line-height: 37px; font-weight: 400; white-space: nowrap; }
   .liste small { margin-left: 14px; font-size: 21px; word-spacing: .05em; opacity: .82; }
   .liste li > b { font-size: 33px; font-weight: 400; text-align: right; }
   .liste .section { grid-template-columns: 76px 1fr; height: 43px; border: 0; background: rgb(148 48 26 / .86); color: #f1e4c4; }
@@ -173,14 +173,14 @@
   .reserves { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; padding: 0 92px 0 34px !important; }
   .reserves li { position: relative; gap: 10px; font-size: 25px; }
   .reserves b { font-size: 44px; line-height: 78px; }
-  .objets li { position: relative; height: 70px; margin-bottom: 4px; cursor: pointer; }
+  .objets li { position: relative; height: 61px; margin-bottom: 4px; cursor: pointer; }
   .objets .pret.ici .brosse { fill: var(--rouille); opacity: 1; }
   .objets li:not(.pret) :is(.signe, strong) { opacity: .6; }
   .objets li.ici :is(.signe, strong) { opacity: 1; }
   .objets li.ici:not(.pret) .brosse { fill: #3a3228; opacity: 1; }
   .objets .signe { position: relative; flex: none; justify-content: center; width: 88px; padding-left: 14px; }
-  .objets .signe svg { height: 54px; }
-  .objets strong { position: relative; flex: 1; min-width: 0; font-size: 29px; line-height: 34px; white-space: nowrap; }
+  .objets .signe svg { height: 48px; }
+  .objets strong { position: relative; flex: 1; min-width: 0; font-size: 28px; line-height: 32px; white-space: nowrap; }
   .objets strong small { display: flex; align-items: center; gap: 10px; font-size: 19px; line-height: 24px; font-weight: 400; }
   .objets strong .zh { font-size: 21px; }
   .demande { position: relative; display: flex; justify-content: flex-end; gap: 12px; padding-right: 88px; }

@@ -61,7 +61,7 @@ test('la commande se lit en quatre sections, chaque article dans la sienne', () 
     if (SECTIONS[nom]) sections.push([SECTIONS[nom].nom])
     sections.at(-1)!.push(nom)
   }
-  expect(sections).toEqual([['Armes', 'chasse', 'assaut', 'sulfateuse', 'munitions', 'grenades', 'cocktails'], ['Soins', 'soins', 'armure'], ['Atouts', 'mainsSures', 'cuirEpais', 'bricoleur'], ['À construire', 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele']])
+  expect(sections).toEqual([['Armes', 'chasse', 'assaut', 'sulfateuse', 'munitions', 'balles', 'grenades', 'cocktails'], ['Soins', 'soins', 'armure'], ['Atouts', 'mainsSures', 'cuirEpais', 'bricoleur'], ['À construire', 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele']])
 })
 
 test('chaque article du panier a son nom, son effet et son nom chinois', () => {

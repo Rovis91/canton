@@ -1,6 +1,6 @@
 // La partie : toute la logique du jeu, avancée pas à pas, sans affichage (docs/DECISIONS.md, « Architecture »).
 import { FEU, GRENADE, creerGrenades, type EtatGrenade, type EvenementCocktail, type EvenementGrenade } from '../grenade/grenade.ts'
-import { ARTICLES, ATOUTS, COCKTAILS, GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, MINES_PAR_COMMANDE, BARBELES_PAR_COMMANDE, SORTE_DU_KIT, prixDuKit, tourellesPayees, type Article, type ArticleAPrix, type Atout, type PointDAchat, tourelleEnVente, RECETTES } from './achats.ts'
+import { ARTICLES, ATOUTS, BALLES, COCKTAILS, GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, MINES_PAR_COMMANDE, BARBELES_PAR_COMMANDE, SORTE_DU_KIT, prixDuKit, tourellesPayees, type Article, type ArticleAPrix, type Atout, type PointDAchat, tourelleEnVente, RECETTES } from './achats.ts'
 import { BARBELE, MINE, TAILLES, seDresse, viserLaPose, type Apercu, type DemandeDePose, type SorteDePiece } from './pose.ts'
 import { atteintVolume, creerCorpsACorps } from './corpsACorps.ts'
 import { creerConstruction } from './construction.ts'
@@ -10,9 +10,9 @@ import { POINTS, multiplicateur } from './score.ts'
 import { PORTEE_DU_TAS, repandre, type Poches, type Tas } from './materiaux.ts'
 import { BOSS, type Plaque } from './boss.ts'
 import { creerCaisses, garnir, type Caisse, type Contenu } from './caisses.ts'
-import { ARMES, BALLES_BOITE, PART_BOITE, creerArme, estLourde, type EtatArme, type NomArme } from './arme.ts'
+import { ARMES, BALLES_BOITE, PART_BOITE, armeEnMain, creerArme, estLourde, estPistolet, type EtatArme, type NomArme } from './arme.ts'
 import { DEPLACEMENT, acceleration, versVitesse, vitesseDeSaut } from './deplacement.ts'
-import { composerVague, DIFFICULTES, ballesPourLaVague, type Difficulte } from './difficulte.ts'
+import { composerVague, DIFFICULTES, type Difficulte } from './difficulte.ts'
 import type { Cause, Journal } from './journal.ts'
 import type { Membre } from './membres.ts'
 import { DERNIERS, TYPES, barrer, creerEnnemis, hauteurDe, type Barricade, type Depart, type EtatEnnemi, type TypeEnnemi } from './ennemis.ts'
@@ -72,7 +72,7 @@ export interface Commandes {
   interagir: boolean
   /** Touche tenue une seconde sur une barricade ou un mur posé qu'on regarde : il est démonté, son kit perdu. */
   demonter: boolean
-  /** Prendre en main l'arme portée de ce rang (`Etat.arme.portees`) : 0 le pistolet, puis les armes payantes. Sans effet s'il n'y en a pas. */
+  /** Prendre en main l'arme portée de ce rang (`Etat.arme.portees`) : 0 le pistolet ou la paire, puis les armes payantes. Sans effet s'il n'y en a pas. */
   prendre: number | null
   /** L'article de ce rang dans la liste affichée (`Etat.liste`) : l'acheter ; au panier, en inscrire un sur le ticket. Sans effet sans liste. */
   acheter: number | null
@@ -130,13 +130,14 @@ export type Evenement =
   | { /** Un achat est refusé : rien n'est retiré ni inscrit. */ type: 'refus'; article: Article; raison: Exclude<EtatArticle, 'disponible'> }
   | { /** Un article est ôté du ticket du panier. */ type: 'rature'; article: Article; prix: number }
   | { /** Le ticket est payé et part aussitôt avec le panier : ses lignes, `prix` pour la ligne entière, et le total retiré. */ type: 'commande'; lignes: { nom: Article; quantite: number; prix: number }[]; total: number }
-  | { /** Le joueur prend au panier ce qu'il avait commandé, et les balles de pistolet que le panier apporte à chaque vague. */ type: 'livraison'; articles: Article[]; balles?: number }
+  | { /** Le joueur prend au panier ce qu'il avait commandé. */ type: 'livraison'; articles: Article[] }
   | { /** Une pièce est posée sur cet emplacement, ou une barricade réparée : son prix est retiré. Une tourelle qui change de place prend un nouveau nom et son ancien quitte `Etat.emplacements` au même pas. */ type: 'pose' | 'reparation'; emplacement: string; prix: number }
   | { /** Le joueur commence à forcer cette caisse scellée, puis elle s'ouvre. */ type: 'force' | 'descelle'; caisse: string }
   | { /** Il prend dans cette caisse ce qui rentre sur lui : autant de ce contenu (`CONTENUS`). */ type: 'butin'; caisse: string; contenu: Contenu; combien: number }
   | { /** Le joueur commence à forcer cet accès scellé, puis il s'ouvre pour toute la partie et donne des matériaux. */ type: 'acces'; etape: 'force' | 'ouvert'; scelle: string }
   | { /** Une zone du quartier s'ouvre (#113) : des coups derrière ses fermetures, puis elles tombent. `de` : la vague qui vient, le joueur qui les débarre de l'intérieur, ou le joueur entré là pendant une vague. */ type: 'zone'; etape: 'coups' | 'ouverte'; de: 'vague' | 'joueur'; zones: string[]; fermetures: string[] }
   | { /** Le joueur commence à débarrer cette fermeture, ou à refaire ce passage ; le passage est fait. */ type: 'passage'; etape: 'debut' | 'fait'; sorte: 'fermeture' | 'passage'; nom: string }
+  | { /** Il prend un pistolet : le premier, ou le second, et en a un dans chaque main. */ type: 'pistolet'; nom: 'pistolet' | 'paire' }
   | { /** Il ramasse un tas de ce matériau (`Etat.poches`). */ type: 'materiau'; sorte: Materiau }
   | { /** Une mine est posée en ce point : elle s'arme un peu après (`Etat.mines`). */ type: 'mine'; mine: string; point: Triplet }
   | { /** Des barbelés sont posés en ce point, puis écrasés par ceux qui les ont traversés. */ type: 'barbele'; etape: 'pose' | 'ecrase'; barbele: string; point: Triplet }
@@ -210,7 +211,7 @@ export interface Etat {
    * La commande au panier : le ticket en cours, pas encore payé, qui attend l'intermède suivant s'il ne l'est pas ; ce qui est payé,
    * parti aussitôt, et arrive à l'intermède suivant ; ce qui attend le joueur au pied de la grue.
    */
-  panier: { ticket: Article[]; enRoute: Article[]; arrivee: Article[]; /** Des balles de pistolet l'y attendent. */ balles: boolean }
+  panier: { ticket: Article[]; enRoute: Article[]; arrivee: Article[] }
   /** Les kits de barricade portés, ceux de mur plein, ceux de tourelle, les mines, les barbelés. */
   kits: number
   kitsMur: number
@@ -244,6 +245,9 @@ export interface Etat {
   materiaux: Tas[]
   /** Celui qu'un appui sur la touche ramasse, son nom ; null : aucun à portée, ou une pièce en main. */
   tasDevant: string | null
+  /** Les pistolets qui restent à prendre, et celui à portée de main. */
+  pistolets: { nom: string; x: number; z: number; pieds: number; haut: number; balles: number }[]
+  pistoletDevant: string | null
   poches: Poches
   /** Les accès scellés du décor, dans son ordre : fermés, puis ouverts pour toute la partie. */
   scelles: AccesScelle[]
@@ -380,7 +384,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   const filets = creerFilets((origine, direction, portee) => physique.lancerRayon(origine, direction, portee, true))
   const grappin = creerGrappin((origine, direction, portee) => physique.lancerRayon(origine, direction, portee, true))
   const hasard = options.hasard ?? creerHasard(options.graine ?? 1)
-  const arme = creerArme(hasard, decor.pointsDAchat?.panier && ballesPourLaVague(difficulte, 1))
+  // Le premier pistolet se trouve ; tout ouvert dès le début, il l'a déjà en main.
+  const enMainDesLeDebut = !decor.pistolets || (options.ouvert ?? !!options.ennemis) === true
+  const premier = Object.values(decor.pistolets ?? {}).find((p) => p.depart)
+  const arme = creerArme(hasard, enMainDesLeDebut ? premier?.balles : null)
   const corpsACorps = creerCorpsACorps(difficulte.corpsACorps.delai)
   const caisses = creerCaisses(decor.caisses, options.graine ?? 1)
   const acces = creerAcces(decor.scelles)
@@ -433,7 +440,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   /** Pour chaque ennemi qui donne au joueur le signal d'un coup, depuis combien de pas l'état le montre : c'est ce que l'écran a affiché avant le dégât. */
   let signaux = new Map<number, number>()
   /** « Tout est acheté » : toutes les armes payantes au moins une fois, et les trois atouts. */
-  const TOUT: string[] = [...Object.keys(ARMES).filter((nom) => nom !== 'pistolet'), ...Object.keys(ATOUTS)]
+  const TOUT: string[] = [...Object.keys(ARMES).filter((nom) => !estPistolet(nom)), ...Object.keys(ATOUTS)]
   const etat: Etat = {
     pas: 0,
     joueur: { x: 0, z: 0, pieds: 0, auSol: false, yeux: HAUTEUR_YEUX },
@@ -447,7 +454,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     gisants: revenants.etat(),
     boites: [],
     liste: null,
-    panier: { ticket: [], enRoute: [], arrivee: [], balles: false },
+    panier: { ticket: [], enRoute: [], arrivee: [] },
     kits: options.kits ?? 0,
     kitsMur: options.kitsMur ?? 0,
     kitsTourelle: options.kitsTourelle ?? 0,
@@ -470,6 +477,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     // Leur propre tirage, comme les caisses.
     materiaux: repandre(decor.materiaux ?? {}, creerHasard((options.graine ?? 1) ^ 0x7a5de)),
     tasDevant: null,
+    pistolets: Object.entries(decor.pistolets ?? {}).flatMap(([nom, { x, z, pieds, haut = 0, balles, depart }]) => (depart && enMainDesLeDebut ? [] : [{ nom, x, z, pieds, haut, balles }])),
+    pistoletDevant: null,
     poches: { bois: 0, ferraille: 0, poudre: 0 },
     scelles: acces.etat,
     scelleDevant: null,
@@ -520,11 +529,11 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       return carre && x >= carre.x[0] && x <= carre.x[1] && z >= carre.z[0] && z <= carre.z[1] && Math.abs(pieds - carre.niveau) <= MEME_NIVEAU
     })
   }
-  /** Le tas le plus proche à portée de main, au même niveau, sans rien entre les yeux et lui. */
-  function tasDevant() {
+  /** De ces objets à prendre, le plus proche à portée de main, au même niveau, sans rien entre les yeux et lui. */
+  function aPrendre<T extends { x: number; z: number; pieds: number; haut?: number }>(objets: T[]): T | undefined {
     const { x, z, pieds, yeux } = etat.joueur
-    const loin = (t: Tas) => Math.hypot(t.x - x, t.z - z)
-    return etat.materiaux
+    const loin = (t: T) => Math.hypot(t.x - x, t.z - z)
+    return objets
       .filter((t) => {
         if (loin(t) > PORTEE_DU_TAS || Math.abs(t.pieds - pieds) > MEME_NIVEAU) return false
         // Un peu au-dessus de ce qui le porte : une table ne le cache pas.
@@ -565,11 +574,11 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
           const prix = prixDe(nom, inscrits)
           const unique = nom in ARMES || nom in ATOUTS
           // Un lot de grenades qui ne tiendrait pas sur lui serait payé pour rien : ce qu'il porte déjà compte.
-          const place = nom === 'kit' ? KITS_PAR_COMMANDE : nom === 'kitMur' ? MURS_PAR_COMMANDE : nom === 'kitMine' ? MINES_PAR_COMMANDE : nom === 'kitBarbele' ? BARBELES_PAR_COMMANDE : nom === 'kitTourelle' ? Infinity : nom === 'grenades' ? Math.floor((GRENADES.auPlus - etat.reserveDeGrenades) / GRENADES.lot) : nom === 'cocktails' ? Math.floor((COCKTAILS.auPlus - etat.reserveDeCocktails) / COCKTAILS.lot) : 1
+          const place = nom === 'kit' ? KITS_PAR_COMMANDE : nom === 'kitMur' ? MURS_PAR_COMMANDE : nom === 'kitMine' ? MINES_PAR_COMMANDE : nom === 'kitBarbele' ? BARBELES_PAR_COMMANDE : nom === 'kitTourelle' ? Infinity : nom === 'balles' ? BALLES.parCommande : nom === 'grenades' ? Math.floor((GRENADES.auPlus - etat.reserveDeGrenades) / GRENADES.lot) : nom === 'cocktails' ? Math.floor((COCKTAILS.auPlus - etat.reserveDeCocktails) / COCKTAILS.lot) : 1
           const complet = inscrits + combien(enRoute, nom) >= place
           const poches = !place && !inscrits && !combien(enRoute, nom)
           const etatArticle: EtatArticle =
-            nom === 'kitTourelle' && !tourelleEnVente(etat.vague) ? 'tropTot' : unique && possede(nom) ? 'possede' : poches || (nom === 'munitions' && !portees[1]) ? 'plein' : complet ? (inscrits ? 'inscrit' : 'commande') : prix > reste ? 'tropCher' : 'disponible'
+            nom === 'kitTourelle' && !tourelleEnVente(etat.vague) ? 'tropTot' : unique && possede(nom) ? 'possede' : poches || (nom === 'munitions' && portees.every((portee) => estPistolet(portee.nom))) ? 'plein' : complet ? (inscrits ? 'inscrit' : 'commande') : prix > reste ? 'tropCher' : 'disponible'
           return { nom, prix, etat: etatArticle, inscrits, somme: sommeDe(nom) }
         }),
       }
@@ -890,6 +899,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     else if (nom === 'cocktails') etat.reserveDeCocktails = Math.min(COCKTAILS.auPlus, etat.reserveDeCocktails + COCKTAILS.lot)
     else if (nom === 'chasse' || nom === 'assaut' || nom === 'sulfateuse') arme.porter(nom)
     else if (nom === 'munitions') arme.remplir(1)
+    else if (nom === 'balles') arme.fournir(BALLES.lot)
     else if (nom === 'soins') etat.vie = etat.vieMax
     else if (nom === 'armure') etat.armure = JOUEUR.armure
     else {
@@ -960,7 +970,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       const balles = arme.avancer({ tir, viser, recharger: recharger && !prises, prendre, lacet, tangage, rechargement: etat.atouts.includes('mainsSures') ? ATOUTS.mainsSures.rechargement : 1 })
       if (balles) {
         const yeux: Triplet = [etat.joueur.x, etat.joueur.pieds + etat.joueur.yeux, etat.joueur.z]
-        const { degats, plombs } = ARMES[arme.etat.portees[arme.etat.enMain]!.nom]
+        const { degats, plombs } = ARMES[armeEnMain(arme.etat)!]
         etat.evenements.push({ type: 'tir' })
         for (const balle of balles) {
           const mur = physique.lancerRayon(yeux, balle, PORTEE)
@@ -978,7 +988,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       }
 
       // Le sprint n'agit qu'en avançant ; tirer, viser ou recharger le coupe. Une arme lourde en main l'interdit, et l'élan des sauts avec lui (#104).
-      const lourde = estLourde(arme.etat.portees[arme.etat.enMain]!.nom)
+      const lourde = estLourde(armeEnMain(arme.etat))
       const occupe = tir || viser || arme.etat.recharge > 0
       const baisse = physique.accroupir(accroupi)
       // Pris dans un filet : ni sprint, ni saut, ni élan ; jamais arrêté (#88).
@@ -1045,10 +1055,16 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         return false
       })
       // Un tas se prend d'un appui, puis ce qu'une caisse ouverte contient. Ils passent avant tout ce que la même touche fait au même endroit : tous partis, elle y est rendue, à l'appui suivant.
-      const tas = apercu ? undefined : tasDevant()
+      const pistolet = apercu ? undefined : aPrendre(etat.pistolets)
+      const tas = apercu ? undefined : aPrendre(etat.materiaux)
       const caisseOuverte = apercu ? undefined : caisses.devant(etat.joueur)
       appuiPris &&= interagir
-      if (tas && interagir && !appuyait) {
+      if (pistolet && interagir && !appuyait) {
+        appuiPris = true
+        etat.pistolets = etat.pistolets.filter((p) => p !== pistolet)
+        arme.prendrePistolet(pistolet.balles)
+        etat.evenements.push({ type: 'pistolet', nom: armeEnMain(arme.etat) as 'pistolet' | 'paire' })
+      } else if (tas && interagir && !appuyait) {
         appuiPris = true
         etat.materiaux = etat.materiaux.filter((t) => t !== tas)
         etat.poches[tas.sorte] += tas.lot ?? 1
@@ -1061,9 +1077,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
           etat.evenements.push({ type: 'butin', caisse: caisseOuverte.nom, contenu: caisseOuverte.contenu, combien })
         }
       }
-      etat.tasDevant = (apercu ? undefined : tasDevant())?.nom ?? null
+      etat.pistoletDevant = (apercu ? undefined : aPrendre(etat.pistolets))?.nom ?? null
+      etat.tasDevant = (apercu || etat.pistoletDevant ? undefined : aPrendre(etat.materiaux))?.nom ?? null
       appuyait = interagir
-      const interagit = interagir && !appuiPris && !etat.tasDevant
+      const interagit = interagir && !appuiPris && !etat.tasDevant && !etat.pistoletDevant
 
       // Le déroulement. Des ennemis posés à la création en tiennent lieu : ils apparaissent au premier pas, et rien d'autre.
       if (poses) {
@@ -1149,14 +1166,11 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       // Un accès scellé se force de même, entre deux vagues seulement.
       const scelle = etat.moment === 'intermede' && !poses ? acces.devant(etat.joueur) : undefined
       etat.scelleDevant = scelle?.nom ?? null
-      const plancherAvant = scelle ? ballesPourLaVague(difficulte, etat.vague + 1, ouverts()) : 0
       const cede = acces.forcer(scelle, tient)
       if (cede) etat.evenements.push({ type: 'acces', etape: cede === 'debut' ? 'force' : 'ouvert', scelle: scelle!.nom })
       if (cede === 'ouverte') {
         for (const sorte of MATERIAUX) etat.poches[sorte] += ACCES.materiaux
         etat.multiplicateur = multiplicateur(acces.etat)
-        // Le panier a pu compléter ses balles avant : celles des ennemis en plus viennent avec l'accès.
-        if (decor.pointsDAchat?.panier) arme.fournir(ballesPourLaVague(difficulte, etat.vague + 1, ouverts()) - plancherAvant)
         journal.acces.push({ nom: scelle!.nom, vague: vagueDuJournal.numero })
       }
       // Une fermeture se débarre de même, de l'intérieur et au calme ; un passage se refait à tout moment, avec assez de bois.
@@ -1194,10 +1208,9 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       if (etat.moment === 'vague' && !etat.victoire) vagueDuJournal.duree++
       // À la fin de la vague, sa prime est versée.
       if (!etat.finie && vagues.finir()) {
-        // Le panier redescend avec la commande de l'intermède précédent, et des balles de pistolet : tout attend le joueur au pied de la grue.
+        // Le panier redescend avec la commande de l'intermède précédent : tout attend le joueur au pied de la grue.
         etat.panier.arrivee.push(...etat.panier.enRoute)
         etat.panier.enRoute = []
-        etat.panier.balles = !!decor.pointsDAchat?.panier && !etat.victoire
         ouvertures.finir(etat.vague)
         gagner(difficulte.prime)
         marquer(POINTS.vague * etat.vague)
@@ -1209,16 +1222,11 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         } else vagueDuJournal = ouvrir(etat.vague + 1)
       }
       // Une livraison se prend en passant au panier, à tout moment, même pendant une vague.
-      if ((etat.panier.arrivee.length || etat.panier.balles) && !etat.finie && pointDAchat() === 'panier') {
+      if (etat.panier.arrivee.length && !etat.finie && pointDAchat() === 'panier') {
         // Les soins en dernier : ils rendent toute la vie, celle du Cuir épais du même papier comprise.
         for (const nom of etat.panier.arrivee.toSorted((a, b) => +(a === 'soins') - +(b === 'soins'))) recevoir(nom)
-        // Les balles : ce qui manque à sa réserve pour la vague qui vient, ou pour celle qu'il est en train de jouer.
-        const plancher = etat.panier.balles ? ballesPourLaVague(difficulte, etat.vague + (etat.moment === 'vague' ? 0 : 1), ouverts()) : 0
-        const balles = Math.max(0, plancher - arme.etat.portees[0]!.reserve)
-        arme.fournir(balles)
-        if (etat.panier.arrivee.length || balles) etat.evenements.push({ type: 'livraison', articles: etat.panier.arrivee, balles })
+        etat.evenements.push({ type: 'livraison', articles: etat.panier.arrivee })
         etat.panier.arrivee = []
-        etat.panier.balles = false
       }
       etat.restants = vagues.enAttente() + etat.ennemis.length
       if (etat.vague > 0 && etat.moment === 'vague' && etat.restants <= DERNIERS) ennemis.presser()

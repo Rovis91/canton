@@ -46,6 +46,8 @@ const vaguesDuQuartier = (nom: NomDifficulte): Difficulte => ({
     boss: rang === VAGUES[nom].length - 1,
   })),
   derniere: VAGUES[nom].length,
+  // Ici les munitions s'achètent, se fabriquent ou se trouvent dans les caisses scellées (porteur, 2026-12-30).
+  chanceMunitions: 0,
 })
 
 export const DECORS = {

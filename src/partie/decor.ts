@@ -199,6 +199,8 @@ export interface Decor {
   endroits?: Endroit[]
   /** Le gong qu'on frappe pour appeler la vague, son volume, solide ; son `lacet` dit où regarde le disque (0 : le sud). Avec lui, rien d'autre ne la lance ; sans lui, c'est le compte à rebours. */
   gong?: Volume
+  /** Les pistolets à prendre (#113) : le premier trouvé arme le joueur, l'autre en met un dans chaque main. `balles` : ce qui l'accompagne. `depart` : celui qu'il a déjà quand tout est ouvert dès le début. */
+  pistolets?: Record<string, { x: number; z: number; pieds: number; haut?: number; balles: number; depart?: true }>
   /** Une cloche qui appelle la vague comme lui, ailleurs dans le décor (#113). */
   cloche?: Volume
   /** Des morts couchés dès le début, qui se relèvent à la première vague et en sont les premiers ennemis (porteur : « Oui, devant moi »). */

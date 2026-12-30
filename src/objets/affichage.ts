@@ -42,7 +42,7 @@ const ETAT: EtatDesObjets = {
   // Un lot sur chacune des places où la partie peut en poser, et les trois sortes côte à côte sur le quai ; de chaque sorte d'accès, un fermé et un ouvert.
   materiaux: [...[42.5, 43.8, 45.1].map((x) => [`montre-${x}`, { x, z: 4.5, pieds: 0, haut: 0, sortes: undefined }] as const), ...Object.entries(XIGUAN.materiaux!)].map(([nom, { x, z, pieds, haut, sortes = MATERIAUX }], i) => ({ nom, sorte: sortes[i % sortes.length]!, x, z, pieds, haut })),
   scelles: Object.entries(XIGUAN.scelles!).map(([nom, { sorte, volume }], i) => ({ nom, sorte, volume, ouvert: i % 2 === 1, force: 0 })),
-  panier: { enRoute: [], arrivee: ['kit'], balles: false },
+  panier: { enRoute: [], arrivee: ['kit'] },
 }
 const v = (p: readonly number[]) => new THREE.Vector3(...(p as Trio))
 

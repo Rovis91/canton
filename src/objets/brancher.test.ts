@@ -34,7 +34,7 @@ const moteur = {
 
 let depart: Etat
 beforeAll(async () => {
-  const partie = await creerPartie({ decor: XIGUAN })
+  const partie = await creerPartie({ decor: XIGUAN, ouvert: true })
   depart = structuredClone(partie.etat)
   partie.liberer()
 })

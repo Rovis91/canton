@@ -4,7 +4,7 @@
 import * as THREE from 'three'
 import { type Decor, type Pave, type SorteDeCassable, type TypePave, type Volume } from '../partie/decor.ts'
 import { TYPES, type TypeEnnemi } from '../partie/ennemis.ts'
-import type { NomArme } from '../partie/arme.ts'
+import { armeEnMain, type NomArme } from '../partie/arme.ts'
 import { FILET } from '../partie/filet.ts'
 import { PAS } from '../partie/pas.ts'
 import { type Etat } from '../partie/partie.ts'
@@ -245,7 +245,8 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   const arme = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.13, 0.4), new THREE.MeshLambertMaterial({ color: 0x33383c }))
   arme.position.set(0.2, -0.2, -0.45)
   camera.add(arme)
-  const PROPORTIONS: Record<NomArme, [number, number, number]> = { pistolet: [1, 1, 1], chasse: [1.5, 1, 1.5], assaut: [1, 1.3, 1.8], sulfateuse: [1.6, 1.6, 2.4] }
+  let armeTenue = false
+  const PROPORTIONS: Record<NomArme, [number, number, number]> = { pistolet: [1, 1, 1], paire: [1, 1, 1], chasse: [1.5, 1, 1.5], assaut: [1, 1.3, 1.8], sulfateuse: [1.6, 1.6, 2.4] }
 
   // Le corps à corps : une mailloche qui balaie la vue de droite à gauche, le temps du geste.
   const mailloche = new THREE.Group()
@@ -418,7 +419,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
     },
     /** L'arme en main, montrée ou non ; un module qui l'habille le lit dans `ImageDuJeu.mains`. */
     montrerArme(oui: boolean) {
-      arme.visible = oui && !remplacees.has('arme')
+      arme.visible = oui && armeTenue && !remplacees.has('arme')
     },
     /** Efface les impacts et le souffle de la partie d'avant. */
     nettoyer() {
@@ -614,7 +615,8 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
         mobile.position.set(feu.x, feu.pieds, feu.z)
         mobile.scale.set(feu.rayon, (0.6 + 0.9 * Math.min(1, feu.reste * 4)) * (1 + 0.12 * Math.sin(etat.pas * 0.7 + i)), feu.rayon)
       }
-      const proportions = PROPORTIONS[etat.arme.portees[etat.arme.enMain]!.nom]
+      armeTenue = armeEnMain(etat.arme) !== null
+      const proportions = PROPORTIONS[armeEnMain(etat.arme) ?? 'pistolet']
       arme.scale.set(...proportions)
       arme.position.z = -0.45 - (proportions[2] - 1) * 0.2
       camera.position.set(x, pieds + avant.joueur.yeux + (etat.joueur.yeux - avant.joueur.yeux) * part - (vue.baisse ?? 0), z)

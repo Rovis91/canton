@@ -139,7 +139,6 @@ test('#103, quartier : de clément à rude, chaque ennemi est nettement plus dur
     for (const type of ['goule', 'brute', 'pecheur'] as const) expect(dur.ennemis[type].vitesse, type).toBeGreaterThan(doux.ennemis[type].vitesse ?? TYPES[type].vitesse)
     for (const [article, prix] of Object.entries(dur.prix)) expect(prix, article).toBeGreaterThan(doux.prix[article as keyof typeof doux.prix])
     for (const piece of ['mur', 'tourelle', 'mine', 'barbele'] as const) expect(dur[piece].prix, piece).toBeGreaterThan(doux[piece].prix)
-    expect(dur.chanceMunitions).toBeLessThan(doux.chanceMunitions)
     expect(dur.prime).toBeLessThan(doux.prime)
     for (let numero = 2; numero <= 15; numero++) expect(pointsDeVie(dur, numero), `vague ${numero}`).toBeGreaterThan(1.4 * pointsDeVie(doux, numero))
   }
