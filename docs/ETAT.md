@@ -10,6 +10,10 @@ Le porteur a rejoué le 2026-12-28 au soir et validé une liste de douze points,
 
 | En cours | Issue | Qui | Reste à faire |
 |---|---|---|---|
+| Poser sans limite, matériaux posés une seule fois, prendre soi-même dans les caisses | #109 | `canton-partie` | à écrire |
+| Bidons mieux placés, quatre sortes de caisses, places de matériaux | #110 | `canton-decor` | à faire ; images avant le calcul de lumière |
+| Le chien, septième ennemi | #111 | `canton-ennemis` | la règle, puis le corps ; images avant les mouvements |
+| Ouvrir le quartier zone par zone, casser les tours en rond dehors | à créer | `canton-zones`, avec le porteur | choisir une structure ; rien à coder avant |
 | Ramasser avec E, fabriquer sans argent et pendant les vagues, écran de l'atelier, direction des coups | #106 | le porteur | à juger en jeu : les prix en matériaux, la place de l'écran en plein combat, la lisibilité des arcs |
 | Apparition partout derrière le joueur, sang dessiné | #107 | le porteur | à juger en jeu ; lui dire que les revenants se relèvent où ils sont tombés, même près de lui |
 | Matériaux sur les meubles, établi éclairé, avant-poste, squelettes, caisses orange | #108 | le porteur | à juger en jeu : l'avant-poste reste sombre vu de la terrasse ; la fluidité n'est pas mesurée (le modèle du quartier pèse 12,2 Mo, 10,7 avant) |
