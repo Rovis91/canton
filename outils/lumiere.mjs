@@ -2,7 +2,7 @@
 //   npm run lumiere                  ce qui a bougé et ce qui l'entoure : quelques minutes ; si un mur ou une maison a bougé, il s'arrête après la lumière et dit comment refaire la liste du visible entière (35 à 50 min)
 //   npm run lumiere -- --brouillon   pareil, image réduite et sans liste du visible : pour juger un réglage ; à ne pas enregistrer
 //   npm run lumiere -- --reglages    un réglage de lumière a changé, pas les objets : toute la lumière, sans refaire la liste
-//   npm run lumiere -- --complet     tout, une heure ou plus ; reprend où il s'est arrêté
+//   npm run lumiere -- --complet     tout, une à deux heures, à lancer en arrière-plan ; arrêté, il reprend la lumière où elle en était. Arrêté pendant la liste du visible : npm run tour -- node outils/blender/decor/vues.mjs
 // Rien n'est remplacé dans src/ avant que Blender ait fini.
 import { spawnSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, rmSync } from 'node:fs'
@@ -31,7 +31,10 @@ rmSync(sortie, { recursive: true, force: true })
 if (brouillon) console.log('Brouillon : à regarder, pas à enregistrer. Le vrai calcul : npm run lumiere')
 else {
   if (lancer('python', 'outils/blender/decor/lister.py') !== 0) arreter('Les fiches n’ont pas été écrites : python outils/blender/decor/lister.py')
-  const vues = lancer(process.execPath, 'outils/blender/decor/vues.mjs', ...(complet ? [] : ['--partiel']))
+  const voir = (...mots) => lancer(process.execPath, 'outils/blender/decor/vues.mjs', ...mots)
+  let vues = complet ? voir() : voir('--partiel')
+  // Trop de changements depuis `main` : la branche a peut-être déjà commité un calcul entier, dont repartir.
+  if (vues === 3) vues = voir('--partiel', 'HEAD')
   if (vues === 3) arreter('La lumière est faite. La liste du visible doit se refaire en entier : npm run tour -- node outils/blender/decor/vues.mjs')
   if (vues !== 0) arreter('La lumière est faite, pas la liste du visible : npm run tour -- node outils/blender/decor/vues.mjs')
 }
