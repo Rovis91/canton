@@ -30,10 +30,11 @@ def battant(r, cle, casse=False):
     for k in range(n):
         x = -1.48 + l * k
         q = r.place(0, 0, 0.012 * (bruit(cle, 'd', k) - 0.5), ton=0.26 + 0.14 * bruit(cle, 't', k))
-        if casse and k in (3, 4):                            # enfoncés de dedans : éclatés à hauteur d'épaule
-            debout(q, x + 0.004, x + l - 0.004, 0, 1.25 + 0.2 * (k % 2), 0.02, 0.07, haut=0.35)
-            debout(q, x + 0.004, x + l - 0.004, 2.15 - 0.15 * (k % 2), 4.16, 0.02, 0.07, bas=0.30)
-            debout(q.place(x + l / 2, 1.55, -0.16, rx=-24, rz=9 - 18 * (k % 2)), -l / 2.4, l / 2.4, -0.35, 0.30, 0, 0.06, 0.12, 0.12)
+        if casse and 1 < k < 7:                              # enfoncés de dedans : une brèche d'un mètre et demi, les bouts qui pendent dehors, plus clairs là où ils viennent de casser
+            m = 1 - abs(k - 4) / 3.2
+            debout(q, x + 0.004, x + l - 0.004, 0, 1.75 - 0.85 * m + 0.15 * (k % 2), 0.02, 0.07, haut=0.30)
+            debout(q, x + 0.004, x + l - 0.004, 2.05 + 0.70 * m - 0.12 * (k % 2), 4.16, 0.02, 0.07, bas=0.32)
+            debout(q.avec(teinte='brun', ton=0.60, usure=0.3, mousse=0.2).place(x + l / 2, 1.55 + 0.2 * (k % 3), -0.24 - 0.10 * (k % 2), rx=-38, rz=22 * (bruit(cle, 'r', k) - 0.5) + 14 * (k - 4)), -l / 2.4, l / 2.4, -0.45, 0.28, 0, 0.05, 0.22, 0.22)
         else:
             q.boite(x + 0.004, x + l - 0.004, 0, 4.16, -0.015, 0.055, 'frgdh', long='y')
     for y in (0.35, 3.62) if casse else (0.35, 2.0, 3.62):
@@ -54,7 +55,7 @@ def porte(etat):
             b = b.place(ry=180)                              # la barre et les sacs sont dedans, du côté de ceux qui se sont enfermés
             battant(b, 'porte', etat == 'fendue')
             # la barre, prise dans ses crochets : c'est elle qui tient
-            b.avec(teinte='brun', ton=0.36).place(0, 1.62, 0.20, rz=0 if etat == 'close' else -5).bloc(-1.5, 1.5, -0.10, 0.10, -0.07, 0.07, 0.015, 'frgdhb')
+            b.avec(teinte='brun', ton=0.36).place(0, 1.62, 0.20, rz=0 if etat == 'close' else -9).bloc(-1.5, 1.5, -0.10, 0.10, -0.07, 0.07, 0.015, 'frgdhb')
             for x in (-0.95, 0.95):
                 fer_de(b, ton=0.3).tube([(x, 1.42, 0.12), (x, 1.42, 0.30), (x, 1.76, 0.30)], 0.028, 5, bouts=True)
             for k in range(3 if etat == 'close' else 5):     # ce qu'on a poussé derrière dépasse sous la porte
@@ -241,7 +242,7 @@ def ligne(etat):
                     y, p = 0.195 * j, 0.10 * math.exp(-((x - 0.3) / 0.6) ** 2) * (z > 0) * min(1, j / 5) * fendue
                     coussin(t.place(x, y, z * (1 - 0.018 * j) + p + 0.05 * (n('z') - 0.5), ry=10 * (n('a') - 0.5), rz=5 * (n('r') - 0.5), ton=0.28 + 0.20 * n('t'), teinte=('pourri', 'kaki', 'pourri')[int(3 * n('c'))]), 0.64, 0.235, 0.80, (j, k, z), 0.45 * fendue * (n('v') > 0.75), 7, 3)
         if fendue:
-            tas(sable.place(0.35, -0.01, 0.95), 1.5, 0.9, 0.75, 'lf', 14, 5)
+            tas(sable.place(0.35, -0.01, 0.95), 2.1, 1.3, 0.34, 'lf', 18, 6)
         ronce(2.86, 0.0, 0.20, 'a')
         o.volume((0, 1.4, 0), (4, 2.8, 1.6))
         return o
