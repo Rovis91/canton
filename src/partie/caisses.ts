@@ -1,4 +1,4 @@
-// Les caisses scellées des anciens postes de l'armée (#90) : on tient la touche sans tirer, elle s'ouvre une fois, et ce qui ne rentre pas y reste.
+// Les caisses scellées des anciens postes de l'armée (#90) : on tient la touche sans tirer, elle s'ouvre une fois ; un nouvel appui prend ce qu'elle contient, et ce qui ne rentre pas y reste.
 import { MEME_NIVEAU, distanceAuVolume, type Decor, type Volume } from './decor.ts'
 import { creerHasard, enPas } from './pas.ts'
 
@@ -17,7 +17,7 @@ export interface Caisse {
   /** Où en est celui qui l'ouvre, de 0 à 1. */
   force: number
   contenu: Contenu
-  /** Ce qui y reste, dans l'unité de `CONTENUS`. */
+  /** Ce qui y reste, dans l'unité de `CONTENUS`, tant que le joueur ne l'a pas pris ; ouverte et à 0, elle est vide. */
   reste: number
 }
 

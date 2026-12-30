@@ -79,18 +79,28 @@ test('chaque caisse tient dos au mur, sur son sol, sans rien toucher ; un ennemi
   physique.liberer()
 })
 
-test('la touche tenue trois secondes l’ouvre une fois ; munitions prises, elle ne se remplit plus', async () => {
+test('la touche tenue trois secondes l’ouvre une fois sans rien prendre ; un nouvel appui prend les munitions, et elle ne se remplit plus', async () => {
   const { partie, caisse } = await auPiedDe('munitions')
   expect(partie.etat.caisseDevant).toBe(caisse.nom)
   const avant = partie.etat.arme.portees[0]!.reserve
   const debut = jouer(partie, OUVERTURE.duree - 0.1, { interagir: true })
   expect(debut.filter((e) => e.type === 'force')).toHaveLength(1)
   expect([caisse.ouverte, caisse.force > 0.9]).toEqual([false, true])
-  const fin = jouer(partie, 0.2, { interagir: true }).filter((e) => e.type === 'descelle' || e.type === 'butin')
-  expect(fin).toEqual([{ type: 'descelle', caisse: caisse.nom }, { type: 'butin', caisse: caisse.nom, contenu: 'munitions', combien: 1 }])
+  const pris = (vus: Evenement[]) => vus.filter((e) => e.type === 'descelle' || e.type === 'butin')
+  // Tenue bien après l'ouverture, puis lâchée : le contenu attend.
+  expect(pris(jouer(partie, 2, { interagir: true }))).toEqual([{ type: 'descelle', caisse: caisse.nom }])
+  expect(pris(jouer(partie, 1))).toEqual([])
+  expect(caisse).toMatchObject({ ouverte: true, reste: 1 })
+  expect(partie.etat.arme.portees[0]!.reserve).toBe(avant)
+  // Une pièce en main, l'appui ne prend rien non plus.
+  expect(pris(jouer(partie, PAS, { interagir: true, apercu: { lacet: 0 } }))).toEqual([])
+  jouer(partie, PAS)
+  expect(pris(jouer(partie, PAS, { interagir: true }))).toEqual([{ type: 'butin', caisse: caisse.nom, contenu: 'munitions', combien: 1 }])
   const apres = partie.etat.arme.portees[0]!.reserve
   expect(apres).toBeGreaterThan(avant)
   jouer(partie, 4, { interagir: true })
+  jouer(partie, PAS)
+  jouer(partie, PAS, { interagir: true })
   expect(partie.etat.arme.portees[0]!.reserve).toBe(apres)
   expect(caisse).toMatchObject({ ouverte: true, reste: 0 })
   partie.liberer()
@@ -141,29 +151,36 @@ test('relâcher, s’éloigner, tirer, frapper, poser ou recevoir un coup fait r
   souffle.liberer()
 })
 
-test('ce qui ne rentre pas y reste : la vie pleine laisse les soins, blessé on les prend en revenant ; de même une grenade', async () => {
+test('ce qui ne rentre pas y reste : la vie pleine laisse les soins, blessé un appui les prend ; de même une grenade', async () => {
+  const appuyer = (partie: Partie) => [jouer(partie, PAS), jouer(partie, PAS, { interagir: true })]
   const soins = await auPiedDe('soins')
   jouer(soins.partie, 3.2, { interagir: true })
+  appuyer(soins.partie)
   expect(soins.caisse).toMatchObject({ ouverte: true, reste: CONTENUS.soins })
   soins.partie.etat.vie -= 10
-  jouer(soins.partie, PAS)
+  jouer(soins.partie, 1)
+  expect(soins.caisse.reste).toBe(CONTENUS.soins)
+  appuyer(soins.partie)
   expect([soins.partie.etat.vie, soins.caisse.reste]).toEqual([soins.partie.etat.vieMax, CONTENUS.soins - 10])
   soins.partie.etat.vie -= 60
-  jouer(soins.partie, 1)
+  appuyer(soins.partie)
   expect([soins.partie.etat.vieMax - soins.partie.etat.vie, soins.caisse.reste]).toEqual([30, 0])
   soins.partie.liberer()
 
   const grenades = await auPiedDe('grenades')
   grenades.partie.etat.reserveDeGrenades = 4
   jouer(grenades.partie, 3.2, { interagir: true })
+  appuyer(grenades.partie)
   expect([grenades.partie.etat.reserveDeGrenades, grenades.caisse.reste]).toEqual([4, 1])
   grenades.partie.etat.reserveDeGrenades = 3
-  jouer(grenades.partie, PAS)
+  appuyer(grenades.partie)
   expect([grenades.partie.etat.reserveDeGrenades, grenades.caisse.reste]).toEqual([4, 0])
   grenades.partie.liberer()
 
   const mine = await auPiedDe('mine')
   jouer(mine.partie, 3.2, { interagir: true })
+  expect(mine.partie.etat.kitsMine).toBe(0)
+  appuyer(mine.partie)
   expect(mine.partie.etat.kitsMine).toBe(1)
   mine.partie.liberer()
 })
