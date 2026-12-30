@@ -22,7 +22,7 @@ const RAFALE = 6
 /** La voix de chaque type d'ennemi, par rapport à la goule. La sprinteuse et l'échafaudeur ont leur souffle, leurs cris et leurs pas ; le reste est celui d'une goule, plus aigu. Le pêcheur a la voix d'une goule, un peu plus grave : c'est son filet qui parle. */
 const TIMBRES: Record<string, { vitesse: number; plus: number }> = { goule: { vitesse: 1, plus: 0 }, brute: { vitesse: 0.75, plus: 3 }, sprinteuse: { vitesse: 1.2, plus: 0 }, echafaudeur: { vitesse: 1.35, plus: 0 }, pecheur: { vitesse: 0.9, plus: 0 }, boss: { vitesse: 0.6, plus: 7 }, chien: { vitesse: 1.6, plus: 0 } }
 /** Secondes entre deux souffles, au moins et au plus. La sprinteuse halète presque sans arrêt : elle est sur toi en trois secondes. L'échafaudeur cliquette. Le chien ne s'arrête jamais : on l'entend venir. */
-const REPIT = { goule: [4, 7], sprinteuse: [2.6, 3.2], echafaudeur: [2.5, 4.5], chien: [1.4, 1.7] } as const
+const REPIT = { goule: [4, 7], sprinteuse: [2.6, 3.2], echafaudeur: [2.5, 4.5], chien: [1.5, 1.7] } as const
 // shortcut: des voix de la banque accélérées, sans un fichier de plus ; un vrai montage d'aboi si le porteur ne reconnaît pas un chien.
 /** Le chien : il halète, il aboie quand il te voit, il gronde avant de mordre. */
 export const DU_CHIEN = { repos: { nom: 'sprinteuse-repos', vitesse: 1.7, plus: 3 }, alerte: { nom: 'goule-attaque', vitesse: 2.1, plus: 0 }, attaque: { nom: 'goule-attaque', vitesse: 1.45, plus: 0 } } as const

@@ -12,13 +12,13 @@ sys.path[:0] = [ICI, os.path.join(ICI, '..', 'style')]
 sys.dont_write_bytecode = True
 import fabriquer as F                                           # noqa: E402
 from cuisson import cuire, eclairer, maillage, preparer          # noqa: E402
-from mobiles import FICHES, OBJETS, VUES                         # noqa: E402
+from mobiles import CAISSES, FICHES, OBJETS, VUES                       # noqa: E402
 from reglages import LUMIERE                                     # noqa: E402
 from vigie import BOUCHE, OBJETS as VIGIE, PENCHE, PIECES                # noqa: E402
 
 TAILLE = LUMIERE['creux']['taille']['mobiles']
 # Ce qu'on regarde de près a plus de points d'image que ce qu'on traverse.
-F.SECONDAIRE.update({'munitions': 4, 'mine': 3, 'caisse-scellee': 1.5, 'caisse-couvercle': 1.5, 'caisse-scelles': 2, 'caisse-soins': 1.5, 'caisse-soins-couvercle': 1.5, 'caisse-soins-scelles': 2, 'panier': 2, 'livraison': 2, 'bidon': 2, 'bidon-allume': 2, 'bidon-creve': 1.5, 'corde-panier': 0.3, 'debris': 0.6, 'debris-caisses': 0.7, **{n: 1.5 for n in ('materiau-bois', 'materiau-ferraille', 'materiau-poudre')}, **{n: 2 for n in VIGIE}})
+F.SECONDAIRE.update({'munitions': 4, 'mine': 3, 'panier': 2, 'livraison': 2, 'bidon': 2, 'bidon-allume': 2, 'bidon-creve': 1.5, 'corde-panier': 0.3, 'debris': 0.6, 'debris-caisses': 0.7, **{n: 1.5 for n in ('materiau-bois', 'materiau-ferraille', 'materiau-poudre')}, **{n: 2 if n.endswith(('contenu', 'scelles')) else 1.5 for n in CAISSES}, **{n: 2 for n in VIGIE}})
 
 
 def principal():

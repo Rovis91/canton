@@ -335,7 +335,7 @@ N, E, S, O = 180, 90, 0, -90                                   # le côté que r
 ASSIS = lambda x, z, cap: (round(x + 0.76 * math.sin(math.radians(cap + 68.4)), 3), round(z + 0.76 * math.cos(math.radians(cap + 68.4)), 3), cap + 248.4)
 MEUBLES = {
     'le quai': [
-        ('tas-caisses', 30, 12, S), ('bidon', 5.4, 5.5, E),
+        ('tas-caisses', 30, 12, S), ('bidon', 35.5, 11.5, E),
         ('appui-panier', 63.6, 6.7, S), ('colis', 62.35, 8.0, 25), ('planches-kit', 65.6, 7.6, 70),
         ('sacs-de-sable', 82.2, 13.4, S), ('sacs-de-sable', 85.4, 13.2, 6), ('sacs-de-sable', 79.9, 11.7, -62), ('barbele', 75.8, 15.8, 8), ('barbele', 79.0, 16.9, -6), ('barbele', 88.6, 16.0, -14),
         ('coffre-plomb', 83.9, 12.2, 8), ('support-poste', 81.5, 12.5, S), ('balise', 47.9, 2.75, S), ('haut-parleur-mural', 73, 18.76, N, 3.6),
@@ -368,7 +368,7 @@ MEUBLES = {
         ('paravent', 25.2, 47.6, 74, 4.5), ('chaises-bambou', 19.2, 56.9, 160, 4.5), ('fourneau-terre', 6.8, 57.9, E, 4.5), ('socques', 28.9, 53.6, 60, 4.5),
     ],
     'la cour au banian': [
-        ('tas-caisses', 22, 70, 90), ('bidon', 9.4, 66, E),
+        ('tas-caisses', 22, 70, 90),
         ('corps-etendu', 21.4, 75.3, 205),
         ('puits', 23.4, 73.2, 20), ('table-pierre', 19.9, 78.2, 10), ('ratelier', 12.0, 86.78, N), ('linge', 26.4, 64.6, 12), ('palanche', 25.0, 74.6, 40), ('jarres', 28.9, 59.9, S), ('dechets-rue-b', 20.6, 61.6, 0), ('dechets-rue-a', 11.4, 71.4, 90), ('dechets-rue-b', 28.4, 83.6, 20), ('dechets-rue-a', 18.0, 84.8, 180), ('racines-mur', 13.2, 59.24, S), ('racines-mur', 31.4, 86.77, N),
     ],
@@ -381,7 +381,7 @@ MEUBLES = {
         ('dechets-cuisine', 15.4, 106.4, 0), ('dechets-cuisine', 24.6, 104.6, 130), ('dechets-cuisine', 13.8, 93.8, 80), ('dechets-maison-a', 26.0, 94.2, 200), ('dechets-cuisine', 11.4, 103.0, 220),
     ],
     'la place du marché': [
-        ('tas-caisses-abime', 50, 100, S), ('bidon', 60, 112.6, N),
+        ('tas-caisses-abime', 50, 100, S), ('bidon', 61.5, 83.5, N),
         ('table-tri', 34.64, 105.6, E), ('table-tri', 84.5, 112.36, N), ('corps-genoux', 77.4, 112.72, N), ('corps-etendu', 58.0, 104.2, -40),
         ('pompe-puits', 57.4, 96.6, 0), ('haut-parleur', 45.2, 100.2, S), ('tableau-avis', 51.6, 81.22, S), ('consignes-dessins', 53.9, 81.26, S), ('velo', 74.4, 83.2, 6), ('triporteur', 80.8, 96.6, 205), ('corbeilles', 43.4, 82.4, 20), ('corbeilles', 71.0, 111.3, -20),
         ('cyclo', 53.0, 106.8, 12), ('cuisine', 80.6, 108.4, 190), ('charrette', 39.4, 90.4, 74), ('jarres', 49.6, 112.4, N), ('gravats', 92.2, 111.0, 12), ('figuier', 91.87, 113, N), ('valises', 71.6, 101.5, 60),
@@ -438,7 +438,7 @@ MEUBLES = {
     'les rues': [
         ('table-tri', 88.36, 49.4, O), ('corps-deux', 68.4, 41.76, N), ('corps-assis', 40.76, 62.6, O),
         ('haut-parleur-mural', 88.76, 62, O, 3.6),
-        ('tas-caisses-abime', 84, 60, 90), ('bidon-allume', 79.6, 66, E),
+        ('tas-caisses-abime', 84, 60, 90), ('bidon', 59.6, 38.9, S), ('bidon-allume', 82.2, 66.8, E),
         ('berline', 103.4, 86.4, 78), ('echafaudage', 109.96, 86.2, O), ('charrette', 99.4, 92.4, 195), ('velo', 84.4, 62.6, 100), ('valises', 84.8, 47.2, 20), ('corbeilles', 32.2, 57.0, E), ('jarres', 32.0, 44.6, E),
         ('dechets-rue-a', 33.0, 50.4, 90), ('dechets-rue-b', 38.8, 47.0, 80), ('dechets-rue-a', 33.0, 66.8, 100), ('dechets-rue-b', 38.8, 73.4, 90), ('dechets-rue-a', 38.6, 62.8, 270), ('dechets-rue-b', 81.4, 52.8, 90), ('dechets-rue-a', 87.0, 50.2, 80), ('dechets-rue-a', 86.8, 72.0, 95),
         ('dechets-rue-b', 81.4, 78.4, 100), ('dechets-rue-a', 104.8, 81.4, 0), ('dechets-rue-b', 35.8, 103.6, 90), ('dechets-rue-b', 98.4, 90.0, 10), ('dechets-rue-a', 82.6, 36.4, 80), ('dechets-rue-b', 48.0, 37.8, 0), ('dechets-rue-a', 66.0, 35.0, 10), ('dechets-rue-a', 40.6, 29.0, 90), ('dechets-rue-b', 78.6, 28.8, 85),

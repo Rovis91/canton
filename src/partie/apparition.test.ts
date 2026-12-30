@@ -1,10 +1,10 @@
-// Où apparaissent les ennemis (#107) : derrière le joueur, à plus de 20 m, partout où ils peuvent aller ; sinon caché, sinon ils attendent.
+// Où apparaissent les ennemis (#112) : un mur entre le joueur et eux, à plus de 20 m, derrière lui de préférence ; sinon ils attendent.
 import { expect, test } from 'vitest'
-import { AU_MOINS, choisirPlace } from './apparition.ts'
+import { AU_MOINS, ESSAIS_PAR_PAS, choisirPlace } from './apparition.ts'
 import { garnir } from './caisses.ts'
-import { distanceAuVolume, type Decor, type Pave } from './decor.ts'
+import { distanceAuVolume, type Decor, type Pave, type Volume } from './decor.ts'
 import { DIFFICULTES, sansDegat } from './difficulte.ts'
-import { ANGLE_DE_VUE, GRILLE_VUE, creerEnnemis } from './ennemis.ts'
+import { GRILLE_VUE, creerEnnemis } from './ennemis.ts'
 import { creerNavigation, type Point } from './navigation.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_YEUX, creerPartie, type Commandes, type Partie } from './partie.ts'
 import { creerHasard } from './pas.ts'
@@ -40,6 +40,17 @@ test('parmi toutes les places, seules celles de derrière à plus de 20 m sorten
   }
 })
 
+test('derrière lui sans mur, une place ne sort jamais : la cachée de derrière, sinon la cachée de devant, sinon il attend', () => {
+  const [decouvert, abri, devantLui] = [en(0, 25), en(5, 25), en(0, -25)]
+  const cent = (...cachees: Point[]) => {
+    const hasard = creerHasard(1)
+    return new Set(Array.from({ length: 100 }, () => choisirPlace([decouvert, abri, devantLui], NORD, hasard, oui, (p) => !cachees.includes(p))))
+  }
+  expect(cent(abri, devantLui)).toEqual(new Set([abri]))
+  expect(cent(devantLui)).toEqual(new Set([devantLui]))
+  expect(cent()).toEqual(new Set([null]))
+})
+
 test('une place prise est laissée ; toutes prises derrière, ou aucune : une place cachée devant, jamais une vue ; sinon il attend, jamais à moins de 20 m', () => {
   const [derriere, autre, cachee, vue, pres] = [en(0, 25), en(5, 25), en(0, -25), en(9, -25), en(0, 19.9)]
   const places = [derriere, autre, cachee, vue, pres]
@@ -52,15 +63,15 @@ test('une place prise est laissée ; toutes prises derrière, ou aucune : une pl
   expect(cent(oui, [])).toEqual(new Set([null]))
 })
 
-test('mille places devant, toutes vues : trois au plus se regardent par pas, et la seule cachée finit par sortir', () => {
-  const places = Array.from({ length: 1000 }, (_, i) => en(i / 100, -30))
+test('mille places autour de lui, toutes vues : la recherche s’étale, quelques-unes par pas, et la seule cachée finit par sortir', () => {
+  const places = Array.from({ length: 1000 }, (_, i) => en(i / 100, i % 2 ? -30 : 30))
   let regardees = 0
   const hasard = creerHasard(2)
   let [pas, place] = [0, null as Point | null]
   for (; !place && pas < 5000; pas++) {
     regardees = 0
     place = choisirPlace(places, NORD, hasard, oui, (p) => (regardees++, p !== places[7]))
-    expect(regardees).toBeLessThanOrEqual(3)
+    expect(regardees).toBeLessThanOrEqual(2 * ESSAIS_PAR_PAS)
   }
   expect(place).toBe(places[7])
 })
@@ -91,44 +102,58 @@ test('les places couvrent tout le quartier, étages et escaliers compris ; un en
 /** Où le joueur peut être : partout sur le sol des ennemis, au pied de chaque caisse, à chaque matériau, dans chaque recoin. */
 const LIEUX = [...XIGUAN.robots!.recoins.map(({ ou }) => ou), ...Object.values(XIGUAN.caisses!).map(({ volume: { centre: [x, y, z] } }) => en(x, z, y - 0.3)), ...Object.values(XIGUAN.materiaux!).map(({ x, z, pieds }) => en(x, z, pieds))]
 
-test('de tous les coins du quartier et dans tous les sens : derrière et à plus de 20 m, ou à défaut caché ; toujours vite, et par un chemin complet', async () => {
+/** Les trois endroits où presque tout se voit (#112) : le milieu de la place du marché, le toit-terrasse, le quai au pied de la grue. */
+const DECOUVERTS = [en(60, 97), en(55, 26, 4.5), en(XIGUAN.depart.x, XIGUAN.depart.z)]
+
+test('de tous les coins du quartier et dans tous les sens : caché en entier par un mur, derrière lui aussi, à plus de 20 m ; toujours vite, et par un chemin complet', async () => {
   const navigation = await creerNavigation(garnir(XIGUAN))
   const physique = await creerPhysique(garnir(XIGUAN).paves, XIGUAN.depart)
   let rayons = 0
   const lancer = (...a: Parameters<typeof physique.lancerRayon>) => (rayons++, physique.lancerRayon(...a))
   const ennemis = creerEnnemis(navigation, lancer, creerHasard(3))
+  // Le quartier réduit à ses murs, planchers et escaliers : ce qui cache là cache sans aide d'un meuble.
+  const murs = await creerPhysique(garnir(XIGUAN).paves.filter(({ type }) => ['mur', 'sol', 'dalle', 'marche', 'rampe'].includes(type)), XIGUAN.depart)
   let [devantLui, etages] = [0, 0]
-  for (const [i, lieu] of [...LIEUX, ...navigation.places.filter((_, i) => i % 60 === 0)].entries())
+  for (const [i, lieu] of [...DECOUVERTS, ...LIEUX, ...navigation.places.filter((_, i) => i % 60 === 0)].entries())
     for (let sens = 0; sens < 8; sens++) {
       const joueur = { x: lieu.x, z: lieu.z, pieds: lieu.y, lacet: (sens * Math.PI) / 4 + i }
       const ou = `${JSON.stringify(joueur)}`
       let place = null
-      for (let pas = 0; pas < 300 && !place; pas++) {
+      // Une demi-seconde au plus, un dixième aux trois endroits découverts.
+      for (let pas = 0; pas < (i < DECOUVERTS.length ? 6 : 30) && !place; pas++) {
         rayons = 0
         place = ennemis.placeLibre('goule', joueur)
-        // Le coût d'un pas est borné, où que soit le joueur : trois silhouettes au plus.
-        expect(rayons, ou).toBeLessThanOrEqual(3 * GRILLE_VUE.length)
+        // Le coût d'un pas reste celui de quelques silhouettes, où que soit le joueur.
+        expect(rayons, ou).toBeLessThanOrEqual(5 * GRILLE_VUE.length)
       }
       expect(place, ou).not.toBeNull()
       expect(loin(joueur, place!), ou).toBeGreaterThan(20)
       if (place!.pieds > 4) etages++
-      if (devant(joueur, place!) >= 0) {
-        devantLui++
-        // Dans son champ, ni sa tête ni son buste ne se voient : rayons lancés ici, sans passer par la règle.
-        if (devant(joueur, place!) > Math.cos(ANGLE_DE_VUE) * loin(joueur, place!))
-          for (const haut of [0.9, 1.7]) {
-            const yeux = [joueur.x, joueur.pieds + HAUTEUR_YEUX, joueur.z] as const
-            const v = [place!.x - yeux[0], place!.pieds + haut - yeux[1], place!.z - yeux[2]] as const
-            const l = Math.hypot(...v)
-            expect(physique.lancerRayon([...yeux], [v[0] / l, v[1] / l, v[2] / l], l), ou).not.toBeNull()
-          }
+      if (devant(joueur, place!) >= 0) devantLui++
+      // Où qu'il regarde, ses pieds, son buste et sa tête sont cachés : rayons lancés ici, sans passer par la règle.
+      for (const haut of [0.2, 0.9, 1.7]) {
+        const yeux = [joueur.x, joueur.pieds + HAUTEUR_YEUX, joueur.z] as const
+        const v = [place!.x - yeux[0], place!.pieds + haut - yeux[1], place!.z - yeux[2]] as const
+        const l = Math.hypot(...v)
+        expect(murs.lancerRayon([...yeux], [v[0] / l, v[1] / l, v[2] / l], l), `${ou} vers ${JSON.stringify(place)}`).not.toBeNull()
       }
       const sol = navigation.sol(en(joueur.x, joueur.z, joueur.pieds), { x: 2, y: 1, z: 2 })
       if (sens === 0 && sol) expect(navigation.chemin(en(place!.x, place!.z, place!.pieds), sol), ou).not.toBeNull()
     }
+  // Accroupi dans un trou de mur, ses yeux passent sous le linteau : ce qu'il voit de là compte aussi.
+  for (const { x, z } of XIGUAN.trous!)
+    for (let n = 0; n < 100; n++) {
+      const p = ennemis.placeLibre('goule', { x, z, pieds: 0, yeux: 0.8, lacet: n })
+      for (const haut of p ? [0.3, 0.9, 1.5] : []) {
+        const v = [p!.x - x, p!.pieds + haut - 0.8, p!.z - z] as const
+        const l = Math.hypot(...v)
+        expect(murs.lancerRayon([x, 0.8, z], [v[0] / l, v[1] / l, v[2] / l], l), `trou ${x} ; ${z}`).not.toBeNull()
+      }
+    }
   // Les deux cas ont été vus : le dos à un bord du quartier, et le reste.
   expect(devantLui).toBeGreaterThan(5)
   expect(etages).toBeGreaterThan(20)
+  murs.liberer()
   navigation.liberer()
   physique.liberer()
 })
@@ -146,7 +171,7 @@ function naissances(partie: Partie, pas: number, commandes: (n: number) => Parti
   return nees
 }
 
-test('une vague et son boss, le joueur qui marche en tournant sur la place : tous naissent dans son dos à plus de 20 m, dispersés ; à graine égale, aux mêmes endroits', async () => {
+test('une vague et son boss, le joueur qui marche en tournant sur la place : tous naissent à plus de 20 m, presque tous dans son dos, dispersés ; à graine égale, aux mêmes endroits', async () => {
   const jouer = async (graine: number) => {
     const difficulte = { ...B, vagues: [{ goules: 18, brutes: 4, cadence: 0.2, boss: true }] }
     const partie = await creerPartie({ decor: XIGUAN, difficulte, depart: { x: 60, z: 60 }, graine })
@@ -160,8 +185,8 @@ test('une vague et son boss, le joueur qui marche en tournant sur la place : tou
   for (const e of nees) {
     // Un pas de marche de chacun entre le tirage et ce relevé.
     expect(loin(e.joueur, e), `${e.type} ${e.id}`).toBeGreaterThan(20 - 0.3)
-    expect(devant(e.joueur, e), `${e.type} ${e.id}`).toBeLessThan(0.3)
   }
+  expect(nees.filter((e) => devant(e.joueur, e) < 0.3).length).toBeGreaterThan(18)
   expect(new Set(nees.map((e) => `${Math.floor(e.x / 15)} ${Math.floor(e.z / 15)}`)).size).toBeGreaterThan(10)
   expect(await jouer(8)).toEqual(nees)
   expect(await jouer(9)).not.toEqual(nees)
@@ -171,40 +196,65 @@ test('une vague et son boss, le joueur qui marche en tournant sur la place : tou
 
 const SOL: Pave = { type: 'sol', centre: [0, -0.5, 0], taille: [80, 1, 80] }
 const mur = (x: number, z: number, l: number, p: number): Pave => ({ type: 'mur', centre: [x, 2, z], taille: [l, 4, p] })
-/** Un grand terrain nu, et une cage de quatre murs sans porte devant le joueur. */
-const CAGE: Decor = { paves: [SOL, mur(0, -12.1, 4.5, 0.25), mur(0, -7.9, 4.5, 0.25), mur(-2.1, -10, 0.25, 4.5), mur(2.1, -10, 0.25, 4.5)], depart: { x: 0, z: 0 } }
+/** Un grand terrain nu et une cage de quatre murs sans porte ; deux longs murs, dont on fait le tour, derrière la cage et dans le dos du joueur. */
+const [NORD_DU_TERRAIN, SUD_DU_TERRAIN] = [mur(0, -25, 70, 0.25), mur(0, 15, 70, 0.25)]
+const CAGE: Decor = { paves: [SOL, mur(0, -12.1, 4.5, 0.25), mur(0, -7.9, 4.5, 0.25), mur(-2.1, -10, 0.25, 4.5), mur(2.1, -10, 0.25, 4.5), NORD_DU_TERRAIN, SUD_DU_TERRAIN], depart: { x: 0, z: 0 } }
 
-test('un ennemi enfermé, le boss compris, est replacé par la même règle : derrière le joueur, à plus de 20 m', async () => {
+test('un ennemi enfermé, le boss compris, est replacé par la même règle : à plus de 20 m, derrière le joueur et derrière un mur', async () => {
   for (const type of ['goule', 'boss'] as const)
-    for (const lacet of [0, Math.PI / 2]) {
+    for (const lacet of [0, Math.PI]) {
       const partie = await creerPartie({ decor: CAGE, difficulte: B, ennemis: [{ type, x: 0, z: -10 }] })
       for (let n = 0; n < 1200 && !partie.etat.compteurs.replacements; n++) partie.avancer({ ...COMMANDES_NEUTRES, lacet })
       expect(partie.etat.compteurs.replacements, type).toBe(1)
-      const joueur = { x: 0, z: 0, lacet }
+      const [joueur, { z }] = [{ x: 0, z: 0, lacet }, partie.etat.ennemis[0]!]
       expect(loin(joueur, partie.etat.ennemis[0]!), type).toBeGreaterThan(20 - 0.3)
-      expect(devant(joueur, partie.etat.ennemis[0]!), type).toBeLessThan(0.3)
+      expect(lacet ? z < -20 : z > 15, `${type} en z = ${z}`).toBe(true)
       partie.liberer()
     }
 })
 
-test('sur un terrain nu qui s’arrête dans son dos, personne n’apparaît sous ses yeux : la vague attend, entière ; il se retourne, elle vient', async () => {
-  const decor: Decor = { paves: [SOL], depart: { x: 0, z: 38 } }
-  const partie = await creerPartie({ decor, difficulte: { ...B, vagues: [{ goules: 5, brutes: 0, cadence: 0.1 }] } })
-  // Dans la bande hors de son champ, sur les côtés, il en reste : le regard en coin les ferme toutes.
-  expect(naissances(partie, 200, (n) => ({ ecourter: n < 31 })).filter((e) => devant(e.joueur, e) > Math.cos(ANGLE_DE_VUE) * loin(e.joueur, e))).toEqual([])
-  expect(partie.etat.restants).toBe(5)
-  partie.liberer()
-  const etroit = await creerPartie({ decor: { paves: [{ ...SOL, taille: [10, 1, 80] }], depart: { x: 0, z: 38 } }, difficulte: { ...B, vagues: [{ goules: 5, brutes: 0, cadence: 0.1 }] } })
-  expect(naissances(etroit, 200, (n) => ({ ecourter: n < 31 }))).toEqual([])
-  expect(etroit.etat).toMatchObject({ moment: 'vague', restants: 5 })
-  expect(naissances(etroit, 60, () => ({ lacet: Math.PI }))).toHaveLength(5)
-  etroit.liberer()
+test('à découvert, personne n’apparaît, même dans son dos : la vague attend, entière ; un mur, et elle vient derrière', async () => {
+  const jouer = async (paves: Pave[]) => {
+    const partie = await creerPartie({ decor: { paves: [SOL, ...paves], depart: { x: 0, z: 0 } }, difficulte: { ...B, vagues: [{ goules: 5, brutes: 0, cadence: 0.1 }] } })
+    const nees = naissances(partie, 200, (n) => ({ ecourter: n < 31 }))
+    const { moment, restants } = partie.etat
+    partie.liberer()
+    return { nees, moment, restants }
+  }
+  expect(await jouer([])).toEqual({ nees: [], moment: 'vague', restants: 5 })
+  const { nees } = await jouer([SUD_DU_TERRAIN])
+  expect(nees).toHaveLength(5)
+  for (const e of nees) expect(e.z).toBeGreaterThan(15)
+})
+
+test('ni étal, ni caisse, ni pilier, ni feuillage, ni barreaux, ni pièce posée ne tient lieu de mur ; un muret non plus pour qui se baisse derrière', async () => {
+  const cherche = async (ecran: Pave[], pose: Volume[] = [], yeux = HAUTEUR_YEUX, y = 0) => {
+    const decor: Decor = { paves: [{ ...SOL, centre: [0, y - 0.5, 0] }, ...ecran], depart: { x: 0, z: 0, pieds: y } }
+    const physique = await creerPhysique(decor.paves, decor.depart)
+    for (const piece of pose) for (const plein of [true, false]) physique.barricade(physique.ajouter(piece, plein), true)
+    const navigation = await creerNavigation(decor)
+    const ennemis = creerEnnemis(navigation, physique.lancerRayon, creerHasard(1))
+    const places = Array.from({ length: 60 }, () => ennemis.placeLibre('goule', { x: 0, z: 0, pieds: y, lacet: 0, yeux }))
+    navigation.liberer()
+    physique.liberer()
+    return places.filter(Boolean).length
+  }
+  const { centre, taille } = SUD_DU_TERRAIN
+  expect(await cherche([SUD_DU_TERRAIN])).toBeGreaterThan(50)
+  for (const type of ['etal', 'caisse', 'pilier', 'feuillage'] as const) expect(await cherche([{ type, centre, taille }]), type).toBe(0)
+  expect(await cherche([{ type: 'garde-corps', centre, taille, ajoure: true }]), 'barreaux').toBe(0)
+  expect(await cherche([], [{ centre, taille }]), 'pièce posée').toBe(0)
+  // Le même mur à l'étage : ses fenêtres cassées laissent voir.
+  expect(await cherche([{ type: 'mur', centre: [0, 6.5, 15], taille: [70, 4, 0.25] }], [], HAUTEUR_YEUX, 4.5), 'fenêtres').toBe(0)
+  // Un muret de 1,2 m à un mètre de lui : baissé, il ne verrait personne ; il se relève, il les voit tous.
+  expect(await cherche([{ type: 'mur', centre: [0, 0.6, 1], taille: [70, 1.2, 0.25] }], [], 0.9), 'muret').toBe(0)
 })
 
 test('personne n’apparaît sur une pièce posée, ni dans un autre ennemi', async () => {
   // Une seule bande de sol à plus de 20 m derrière lui, étroite : trois places, un mur sur celle du milieu.
   const navigation = await creerNavigation({ paves: [{ ...SOL, taille: [3, 1, 52] }], depart: { x: 0, z: 0 } })
-  const ennemis = creerEnnemis(navigation, () => null, creerHasard(1))
+  // Tout est caché derrière lui, tout se voit devant.
+  const ennemis = creerEnnemis(navigation, (_, [, , z]) => (z > 0 ? 1 : null), creerHasard(1))
   const joueur = { x: 0, z: 0, pieds: 0, lacet: 0 }
   const possibles = () => new Set(Array.from({ length: 200 }, () => ennemis.placeLibre('goule', joueur)).map((p) => p && Math.round(p.z * 10) / 10))
   const toutes = possibles()

@@ -3,7 +3,8 @@
 import { expect, test, vi } from 'vitest'
 import { arriverPar, imposer } from './arrivees.ts'
 import { ARMES } from './arme.ts'
-import type { Decor, Pave } from './decor.ts'
+import { garnir } from './caisses.ts'
+import { distanceAuVolume, type Decor, type Pave } from './decor.ts'
 import { DECORS } from './decors.ts'
 import { sansDegat } from './difficulte.ts'
 import { TYPES } from './ennemis.ts'
@@ -141,26 +142,71 @@ test('C30 : un cassable détruit ne revient pas à l’intermède suivant', asyn
   partie.liberer()
 })
 
-test('C48 : chaque bidon est sur du sol libre, hors du sol des ennemis, à 0,6 m au plus d’un mur ; chaque cassable est sur le sol des ennemis', async () => {
-  const navigation = await creerNavigation(XIGUAN)
+test('C48 : chaque bidon est en terrain ouvert, de quoi passer pour une brute tout autour, et les ennemis en font le tour ; chaque cassable est sur leur sol', async () => {
+  const navigation = await creerNavigation(garnir(XIGUAN))
   const pres = { x: 0.05, y: 0.5, z: 0.05 }
-  for (const [nom, { centre, taille }] of Object.entries(XIGUAN.bidons!)) {
-    const [x, , z] = centre
-    expect(navigation.sol({ x, y: 0, z }, pres), nom).toBeNull()
-    const murs = XIGUAN.paves.filter((p) => p.type === 'mur')
-    const auMur = Math.min(...murs.map((p) => Math.max(Math.abs(x - p.centre[0]) - p.taille[0] / 2, Math.abs(z - p.centre[2]) - p.taille[2] / 2)))
-    expect(auMur, nom).toBeGreaterThan(taille[0] / 2 - 1e-6)
-    expect(auMur, nom).toBeLessThanOrEqual(0.6)
+  for (const [nom, { centre: [x, , z], taille }] of Object.entries(XIGUAN.bidons!)) {
     // Rien d'autre que le sol sous lui et autour de lui.
-    const dedans = XIGUAN.paves.filter((p) => p.centre[1] + p.taille[1] / 2 > 0.01 && p.centre[1] - p.taille[1] / 2 < 0.9 && Math.abs(x - p.centre[0]) < (p.taille[0] + taille[0]) / 2 && Math.abs(z - p.centre[2]) < (p.taille[2] + taille[2]) / 2)
+    const libre = taille[0] + 4 * TYPES.brute.rayon
+    const dedans = XIGUAN.paves.filter((p) => p.centre[1] + p.taille[1] / 2 > 0.01 && p.centre[1] - p.taille[1] / 2 < 2.2 && Math.abs(x - p.centre[0]) < (p.taille[0] + libre) / 2 && Math.abs(z - p.centre[2]) < (p.taille[2] + libre) / 2)
     expect(dedans, nom).toEqual([])
+    for (let k = 0; k < 16; k++) {
+      const [sin, cos] = [Math.sin((k * Math.PI) / 8), Math.cos((k * Math.PI) / 8)]
+      expect(navigation.sol({ x: x + 0.5 * sin, y: 0, z: z + 0.5 * cos }, pres), nom).toBeNull()
+      expect(navigation.sol({ x: x + 1.7 * sin, y: 0, z: z + 1.7 * cos }, pres), nom).not.toBeNull()
+      const tout_droit = 5, tour = navigation.chemin({ x: x - 2.5 * sin, y: 0, z: z - 2.5 * cos }, { x: x + 2.5 * sin, y: 0, z: z + 2.5 * cos })!
+      expect(tour, nom).toBeGreaterThan(tout_droit)
+      expect(tour, nom).toBeLessThan(tout_droit + 1.5)
+    }
+    // Personne ne naît contre lui, même la brute, et une pièce posée contre lui ou dessus ne rend pas son sol.
+    expect(Math.min(...navigation.places.filter((p) => p.y < 1).map((p) => distanceAuVolume(p, XIGUAN.bidons![nom]!))), nom).toBeGreaterThanOrEqual(TYPES.brute.rayon - 0.05)
+    for (const [dx, dz] of [[0, 0], [0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]] as const) for (const lacet of [0, Math.PI / 4, Math.PI / 2]) {
+      navigation.refaire({ piece: { centre: [x + dx, 1.5, z + dz], taille: [3, 3, 0.4], lacet } })
+      for (let k = 0; k < 16; k++) expect(navigation.sol({ x: x + 0.5 * Math.sin((k * Math.PI) / 8), y: 0, z: z + 0.5 * Math.cos((k * Math.PI) / 8) }, pres), `${nom}, pièce en ${dx} ${dz}, ${lacet}`).toBeNull()
+    }
+    navigation.refaire({})
   }
   for (const nom of Object.keys(XIGUAN.cassables!)) {
     const [x, , z] = XIGUAN.emplacements![nom]!.centre
     expect(navigation.sol({ x, y: 0, z }, { x: 0.3, y: 0.5, z: 0.3 }), nom).not.toBeNull()
   }
   navigation.liberer()
+}, 60_000)
+
+test('dans le quartier, goules et brutes lancées droit sur un bidon le contournent sans s’arrêter, debout ou explosé, et rejoignent le joueur', async () => {
+  for (const [nom, { centre: [x, , z] }] of Object.entries(XIGUAN.bidons!)) for (const explose of [false, true]) {
+    // Le joueur d'un côté, les ennemis de l'autre, le bidon entre eux.
+    const partie = await creerPartie({ decor: XIGUAN, depart: { x: x - 6, z }, ennemis: [{ type: 'goule', x: x + 6, z }, { type: 'brute', x: x + 8, z: z + 0.5 }, { type: 'goule', x: x + 7.5, z: z - 1 }], ...DROIT })
+    if (explose) partie.etat.bidons.find((b) => b.nom === nom)!.etat = 'explose'
+    const arrives = new Set<number>()
+    for (let pas = 0; pas < 60 * 15 && arrives.size < 3; pas++) {
+      partie.avancer(COMMANDES_NEUTRES)
+      partie.etat.vie = 100
+      for (const e of partie.etat.ennemis) {
+        expect(distanceAuVolume(e, XIGUAN.bidons![nom]!), `${nom}, ${e.type} dans le bidon`).toBeGreaterThan(0.3)
+        if (Math.hypot(e.x - partie.etat.joueur.x, e.z - partie.etat.joueur.z) < 2.5) arrives.add(e.id)
+      }
+    }
+    expect(arrives.size, `${nom}, explosé : ${explose}`).toBe(3)
+    partie.liberer()
+  }
 })
+
+test.each(['echafaudeur', 'chien'] as const)('%s : il fait aussi le tour des bidons, d’où qu’il vienne, sans grimper ni traverser', async (type) => {
+  for (const [nom, { centre: [x, , z] }] of Object.entries(XIGUAN.bidons!)) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+    const partie = await creerPartie({ decor: XIGUAN, depart: { x: x - 5 * dx, z: z - 5 * dz }, ennemis: [{ type, x: x + 5 * dx, z: z + 5 * dz }], ...DROIT })
+    let pres = false
+    for (let pas = 0; pas < 60 * 15 && !pres; pas++) {
+      partie.avancer(COMMANDES_NEUTRES)
+      partie.etat.vie = 100
+      const e = partie.etat.ennemis[0]!
+      expect(distanceAuVolume(e, XIGUAN.bidons![nom]!), `${nom}, depuis ${dx} ${dz}`).toBeGreaterThan(0.3)
+      pres = Math.hypot(e.x - partie.etat.joueur.x, e.z - partie.etat.joueur.z) < 2.5
+    }
+    expect(pres, `${nom}, depuis ${dx} ${dz}`).toBe(true)
+    partie.liberer()
+  }
+}, 60_000)
 
 test('dans le quartier, une balle allume le bidon de la rue de l’auberge : il explose une seconde plus tard et ne revient pas', async () => {
   const partie = await creerPartie({ decor: XIGUAN, depart: { x: 81, z: 80 }, ennemis: [], ...DROIT })

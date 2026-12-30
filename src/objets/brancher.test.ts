@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { beforeAll, expect, test, vi } from 'vitest'
 import type { ImageDuJeu, Module, Socle } from '../jeu/modules.ts'
+import { CONTENUS, type Contenu } from '../partie/caisses.ts'
 import type { Volume } from '../partie/decor.ts'
 import { creerPartie, type Etat, type Evenement } from '../partie/partie.ts'
 import { XIGUAN } from '../partie/xiguan.ts'
@@ -133,9 +134,13 @@ test('les barbelés : en main, posés, usés à mi-course, puis à plat ; une au
   expect([fantome.visible, vus()]).toEqual([false, [['barbeles', 51], ['barbeles-abimes', 52]]])
   montrer(module, { ...depart, barbeles: [kit(1, 0.4)] }, 1)
   expect(vus()).toEqual([['barbeles-abimes', 51], ['barbeles-detruits', 52]])
-  // Au vingt-cinquième, le plus vieux des écrasés s'en va, jamais un qui est debout.
-  montrer(module, { ...depart, barbeles: [kit(1, 0.4), ...Array.from({ length: 23 }, (_, i) => kit(i + 3, 1))] }, 1)
-  expect([vus().length, vus().some(([, x]) => x === 52), vus()[0]]).toEqual([24, false, ['barbeles-abimes', 51]])
+  // Quarante debout se voient tous, celui qui est à plat aussi ; écrasés à leur tour, seuls les vingt-quatre derniers restent.
+  const beaucoup = [kit(1, 0.4), ...Array.from({ length: 39 }, (_, i) => kit(i + 3, 1))]
+  montrer(module, { ...depart, barbeles: beaucoup }, 3)
+  expect([vus().length, vus().some(([, x]) => x === 52)]).toEqual([41, true])
+  montrer(module, depart, 1)
+  montrer(module, { ...depart, barbeles: Array.from({ length: 20 }, (_, i) => kit(i + 60, 1)) }, 1)
+  expect([vus().length, vus().filter(([nom]) => nom === 'barbeles').length, vus().some(([, x]) => x === 52)]).toEqual([44, 20, false])
   module.nouvellePartie!()
   montrer(module, depart, 1)
   expect(vus()).toEqual([])
@@ -171,7 +176,7 @@ test('la caisse scellée : ses scellés partent et son couvercle se rabat quand 
   const caisse = { nom: 'caisse-1', volume: { centre: [12, 4.8, 50], taille: [1.1, 0.6, 0.6], lacet: 0.5 } satisfies Volume, ouverte: false, force: 0, contenu: 'munitions' as const, reste: 1 }
   const avec = (plus: object) => ({ ...depart, caisses: [{ ...caisse, ...plus }] })
   const lire = () => {
-    const [couvercle, scelles] = ['caisse-couvercle', 'caisse-scelles'].map((nom) => scene.getObjectsByProperty('name', nom)) as [THREE.Object3D[], THREE.Object3D[]]
+    const [couvercle, scelles] = ['caisse-munitions-couvercle', 'caisse-munitions-scelles'].map((nom) => scene.getObjectsByProperty('name', nom)) as [THREE.Object3D[], THREE.Object3D[]]
     return { combien: couvercle.length, groupe: couvercle[0]!.parent!.parent!, leve: -couvercle[0]!.parent!.rotation.x, scellee: scelles[0]!.visible, scelles: scelles[0]!.getWorldPosition(new THREE.Vector3()) }
   }
   montrer(module, avec({}), 2)
@@ -189,17 +194,24 @@ test('la caisse scellée : ses scellés partent et son couvercle se rabat quand 
   expect(lire().leve).toBeCloseTo(1.6)
   module.nouvellePartie!()
   montrer(module, { ...depart, caisses: [] }, 1)
-  expect(scene.getObjectsByProperty('name', 'caisse-couvercle')).toEqual([])
+  expect(scene.getObjectsByProperty('name', 'caisse-munitions-couvercle')).toEqual([])
   montrer(module, avec({}), 1)
   expect(lire()).toMatchObject({ combien: 1, scellee: true })
   expect(lire().leve).toBeCloseTo(0)
-  // Celle de soins a ses propres modèles : aucun de ceux des munitions.
-  const [rouges, blancs] = [['caisse-scellee', 'caisse-couvercle', 'caisse-scelles'], ['caisse-soins', 'caisse-soins-couvercle', 'caisse-soins-scelles']]
-  const combien = (noms: string[]) => noms.map((nom) => scene.getObjectsByProperty('name', nom).length)
-  expect([combien(rouges!), combien(blancs!)]).toEqual([[1, 1, 1], [0, 0, 0]])
-  module.nouvellePartie!()
-  montrer(module, avec({ contenu: 'soins' }), 1)
-  expect([combien(rouges!), combien(blancs!)]).toEqual([[0, 0, 0], [1, 1, 1]])
+  // La caisse à grenades n'en montre qu'une (grenades_contenu, mobiles.py) : à refaire si elle en donne plus.
+  expect(CONTENUS.grenades).toBe(1)
+  // À chaque contenu sa caisse, et elle seule ; il se voit une fois ouverte, tant qu'il en reste.
+  for (const contenu of Object.keys(CONTENUS) as Contenu[]) {
+    const vus = () => { const l: string[] = []; scene.traverseVisible((o) => void (o.name.startsWith('caisse-') && l.push(o.name))); return l.sort() }
+    const [corps, couvercle, dedans, bandes] = ['', '-couvercle', '-contenu', '-scelles'].map((quoi) => `caisse-${contenu}${quoi}`) as [string, string, string, string]
+    module.nouvellePartie!()
+    montrer(module, avec({ contenu, reste: CONTENUS[contenu] }), 1)
+    expect(vus()).toEqual([corps, couvercle, bandes])
+    montrer(module, avec({ contenu, ouverte: true, reste: CONTENUS[contenu] / 2 }), 1)
+    expect(vus()).toEqual([corps, dedans, couvercle].sort())
+    montrer(module, avec({ contenu, ouverte: true, reste: 0 }), 1)
+    expect(vus()).toEqual([corps, couvercle])
+  }
 }, 60_000)
 
 test('l’horloge part de sept heures et quart à chaque partie, et sa grande aiguille des secondes avance dans le bon sens', async () => {

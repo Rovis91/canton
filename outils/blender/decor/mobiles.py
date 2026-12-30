@@ -1,7 +1,7 @@
 # Ce qui change pendant la partie, donc hors de la lumière du quartier : barricade et mur en kit, cassables, bidons, boîte de munitions,
 # panier du câble. Chaque modèle est autour de son pied, sa largeur le long de x : 3 m pour un kit, 6 m pour une cloison ou une palissade
 # (le jeu les étire à la largeur de leur baie).
-# Fabrication : fabriquer_mobiles.py. L'orange ne va qu'aux bidons et au panier.
+# Fabrication : fabriquer_mobiles.py.
 import math
 from kit import NEUF, Objet, Rep, V, bruit
 from objets import FICHES as F1, eclat, panier
@@ -259,7 +259,7 @@ def bidon_creve(d):
     return o
 
 
-# Le code de peinture de l'armée : rouge et cartouches blanches, ce qui tire ou explose ; blanc, couvercle et mortier verts, ce qui soigne.
+# Le code de peinture de l'armée : rouge, ce qui tire ou explose ; vert, ce qui soigne.
 ROUGE = dict(teinte='chair', ton=0.40, usure=0.15, mousse=0.0)
 VERT = dict(teinte='jade', ton=0.32, usure=0.1, mousse=0.0)
 ORANGE = dict(teinte='orange', ton=0.60, usure=0.15, mousse=0.0)      # ce qui sert au joueur (docs/HISTOIRE.md, règle 6)
@@ -270,14 +270,6 @@ def _cartouche(r, h):
     l = 0.13 * h
     r.poly([(-l, 0, 0), (l, 0, 0), (l, 0.62 * h, 0), (-l, 0.62 * h, 0)])
     r.poly([(-0.7 * l, 0.68 * h, 0), (0.7 * l, 0.68 * h, 0), (0.6 * l, 0.86 * h, 0), (0, h, 0), (-0.6 * l, 0.86 * h, 0)])
-
-
-def _mortier(r, h):
-    """Le mortier de l'apothicaire et son pilon, peints à plat, hauts de h."""
-    l = 0.28 * h
-    r.poly([(-0.5 * l, 0, 0), (0.5 * l, 0, 0), (0.5 * l, 0.08 * h, 0), (-0.5 * l, 0.08 * h, 0)])
-    r.poly([(-0.45 * l, 0.12 * h, 0), (0.45 * l, 0.12 * h, 0), (0.9 * l, 0.36 * h, 0), (l, 0.58 * h, 0), (-l, 0.58 * h, 0), (-0.9 * l, 0.36 * h, 0)])
-    r.poly([(0.02 * l, 0.62 * h, 0), (0.36 * l, 0.62 * h, 0), (0.98 * l, 0.95 * h, 0), (0.70 * l, h, 0)])
 
 
 def munitions(d):
@@ -291,7 +283,7 @@ def munitions(d):
     for s in (-1, 1):                                        # les nervures et les poignées de fil
         t.avec(ton=0.44).boite(s * 0.11 - 0.012, s * 0.11 + 0.012, 0.01, H - 0.01, P, P + 0.006, 'fgdh', long='y')
         t.avec(mat='acier', teinte='charbon').tube([(s * L, 0.13, -0.05), (s * (L + 0.03), 0.10, -0.045), (s * (L + 0.03), 0.10, 0.045), (s * L, 0.13, 0.05)], 0.005, 5)
-    for z in (0, 180):                                       # le code de l'armée, comme sur les caisses : couvercle rouge, cartouches blanches
+    for z in (0, 180):                                       # le code de l'armée : couvercle rouge, cartouches blanches
         for k in (-1, 0, 1):
             _cartouche(t.place(ry=z).place(0.055 * k, 0.03, P + 0.007, teinte='ivoire', ton=0.9), 0.14)
     c = t.place(0, H, -P, rx=-112, **ROUGE)                  # le couvercle, ouvert vers l'arrière
@@ -307,85 +299,277 @@ def munitions(d):
     return o
 
 
-# La caisse scellée des anciens postes (#90) : 1,1 × 0,6 × 0,6 m, l'ouverture vers +z. Trois modèles dans le même repère, sauf le couvercle,
-# autour de sa charnière (CHARNIERE_CAISSE) : le jeu le lève, et ôte les scellés quand elle s'ouvre.
+# Les caisses scellées des anciens postes (#90, #110) : une silhouette par contenu, toutes dans 1,1 × 0,6 × 0,6 m, l'ouverture vers +z. Chacune a quatre
+# modèles dans le même repère, sauf le couvercle, autour de sa charnière (CHARNIERE_CAISSE) : le jeu le lève, ôte les scellés quand elle s'ouvre, et le
+# contenu quand on l'a pris. Orange, comme tout ce qui sert (#108) ; ni signe ni texte : la forme dit ce qu'il y a dedans.
 CHARNIERE_CAISSE = (0, 0.485, -0.275)
 _CX, _CH, _CZ = 0.525, 0.485, 0.275
+_CUBES = (-0.29, 0.29)                                       # les deux caisses à grenades, jumelles
 
 
-def _bois_d_armee(o, soins):
-    r = Rep(o, mat='bois', **ORANGE)                          # orange, comme tout ce qui sert (#108) ; le contenu se lit au signe et aux barres du couvercle
+def _bois_d_armee(o):
+    r = Rep(o, mat='bois', **ORANGE)
     return r, r.avec(mat='acier', teinte='charbon', mousse=0.0, usure=0.25, ton=0.30)
 
 
-def caisse_scellee(d, soins=False):
-    """Le bas : planches peintes, deux cerclages d'acier, poignées de corde, deux patins ; dedans, de la paille, creusée là où l'on a pris."""
-    o = Objet('caisse-soins' if soins else 'caisse-scellee', d, 0.25)
-    b, f = _bois_d_armee(o, soins)
-    e, y0, h = 0.022, 0.045, (_CH - 0.045) / 3
-    for k in range(3):                                       # trois planches par côté
-        a, c, ton = y0 + k * h + 0.002, y0 + (k + 1) * h - 0.002, 0.54 + 0.10 * bruit('cs', k)
+def _cotes(b, l, y0, y1, n, jour=0.004):
+    """Les quatre côtés d'une caisse large de 2 l : n planches, `jour` entre deux ; puis le fond."""
+    e, h = 0.022, (y1 - y0) / n
+    for k in range(n):
+        a, c, ton = y0 + k * h + jour / 2, y0 + (k + 1) * h - jour / 2, 0.54 + 0.10 * bruit('cs', k)
         for s in (-1, 1):
-            b.avec(ton=ton).boite(-_CX, _CX, a, c, *sorted((s * _CZ, s * (_CZ - e))), 'frgdhb')
-            b.avec(ton=ton - 0.03).boite(*sorted((s * _CX, s * (_CX - e))), a, c, -_CZ + e, _CZ - e, 'gdhb')
-    b.avec(teinte='brun', ton=0.30).boite(-_CX, _CX, y0, y0 + 0.02, -_CZ, _CZ, 'hb')
+            b.avec(ton=ton).boite(-l, l, a, c, *sorted((s * _CZ, s * (_CZ - e))), 'frgdhb')
+            b.avec(ton=ton - 0.03).boite(*sorted((s * l, s * (l - e))), a, c, -_CZ + e, _CZ - e, 'gdhb')
+    b.avec(teinte='brun', ton=0.30).boite(-l, l, y0, y0 + 0.02, -_CZ, _CZ, 'hb')
+
+
+def _poignee(b, f, x, y):
+    """Une corde à chaque bout, sous son tasseau."""
     for s in (-1, 1):
-        b.avec(ton=0.28).boite(s * 0.42 - 0.045, s * 0.42 + 0.045, 0, y0 - 0.001, -_CZ + 0.01, _CZ - 0.01, 'frgd', long='w')
-        for z in (-1, 1):                                    # le cerclage : devant et derrière, puis dessous
-            f.boite(s * 0.30 - 0.024, s * 0.30 + 0.024, y0 - 0.002, _CH, *sorted((z * _CZ, z * (_CZ + 0.005))), 'frgdh', long='y')
+        f.place(s * x, 0, 0, ry=90 * s).boite(-0.20, 0.20, y - 0.02, y + 0.02, 0, 0.006, 'fgdhb')
+        b.avec(mat='ecorce', teinte='corde', ton=0.32).tube([(s * (x + 0.004), y - 0.02, -0.10), (s * (x + 0.020), y - 0.11, -0.06), (s * (x + 0.020), y - 0.11, 0.06), (s * (x + 0.004), y - 0.02, 0.10)], 0.010, 5)
+
+
+def _paille(o, l, y, x=0):
+    v = Rep(o, mat='vannerie', teinte='neuf', usure=0.1, mousse=0.0, ton=0.66).place(x, 0, 0)
+    v.boite(-l, l, y - 0.015, y, -_CZ + 0.022, _CZ - 0.022, 'h')
+    n = max(1, round(l / 0.17))
+    for k in range(n):                                       # creusée là où quelque chose reposait
+        tas(v.place((k - (n - 1) / 2) * 0.32, y - 0.001, 0.02 * (-1) ** k, ton=0.60 + 0.08 * (k % 3)), min(0.36, 2 * l), 0.40, 0.03, ('cp', k), 9, 2)
+
+
+def caisse_munitions(d):
+    """Le coffre long et plat : planches, deux cerclages d'acier, deux patins."""
+    o = Objet('caisse-munitions', d, 0.25)
+    b, f = _bois_d_armee(o)
+    _cotes(b, _CX, 0.045, _CH, 3)
+    for s in (-1, 1):
+        b.avec(ton=0.28).boite(s * 0.42 - 0.045, s * 0.42 + 0.045, 0, 0.044, -_CZ + 0.01, _CZ - 0.01, 'frgd', long='w')
+        for z in (-1, 1):
+            f.boite(s * 0.30 - 0.024, s * 0.30 + 0.024, 0.043, _CH, *sorted((z * _CZ, z * (_CZ + 0.005))), 'frgdh', long='y')
             for y in (0.10, 0.27, 0.43):
                 f.avec(ton=0.5).place(s * 0.30, y, z * (_CZ + 0.005), rx=90 * z).tour([(0.009, 0), (0.007, 0.005), (0, 0.006)], 6)
-        f.place(s * _CX, 0, 0, ry=90 * s).boite(-0.20, 0.20, 0.33, 0.37, 0, 0.006, 'fgdhb')                 # le tasseau de la poignée
-        b.avec(mat='ecorce', teinte='corde', ton=0.32).tube([(s * (_CX + 0.004), 0.33, -0.10), (s * (_CX + 0.020), 0.24, -0.06), (s * (_CX + 0.020), 0.24, 0.06), (s * (_CX + 0.004), 0.33, 0.10)], 0.010, 5)
-    signe = _mortier if soins else _cartouche                # peint devant et derrière, de part et d'autre des cerclages
-    encre = b.avec(**(VERT if soins else dict(teinte='ivoire', ton=0.9, usure=0.1, mousse=0.0)))
-    for tour in (0, 180):
-        for s in (-1, 1):
-            if soins:                                        # le vert ne se lit pas sur l'orange : un carré blanc dessous
-                b.avec(teinte='ivoire', ton=0.86).place(ry=tour).boite(*sorted((s * 0.33, s * 0.52)), 0.06, 0.46, _CZ, _CZ + 0.0015, 'fgdhb')
-            signe(encre.place(ry=tour).place((0.425 if soins else 0.415) * s, 0.09, _CZ + 0.003), 0.34)
-    v = Rep(o, mat='vannerie', teinte='neuf', usure=0.1, mousse=0.0, ton=0.66)
-    v.boite(-_CX + e, _CX - e, 0.27, 0.285, -_CZ + e, _CZ - e, 'h')
-    for k in range(3):                                       # la paille, creusée là où l'on a pris
-        tas(v.place(-0.32 + 0.32 * k, 0.284, 0.02 * (-1) ** k, ton=0.60 + 0.08 * k), 0.36, 0.40, 0.07 + 0.05 * bruit('cp', k), ('cp', k), 9, 2)
+    _poignee(b, f, _CX, 0.35)
+    _paille(o, _CX - 0.022, 0.27)
     o.volume((0, 0.3, 0), (1.1, 0.6, 0.6))
     return o
 
 
-def caisse_couvercle(d, soins=False):
-    """Le couvercle, autour de sa charnière : trois planches, deux barres, la suite des cerclages."""
-    o = Objet('caisse-soins-couvercle' if soins else 'caisse-couvercle', d, 0.25)
-    b, f = _bois_d_armee(o, soins)
+def munitions_couvercle(d):
+    """Trois planches à plat, deux barres rouges, la suite des cerclages."""
+    o = Objet('caisse-munitions-couvercle', d, 0.25)
+    b, f = _bois_d_armee(o)
     L, w = 2 * _CZ, 2 * _CZ / 3
     for k in range(3):
         b.avec(ton=0.54 + 0.10 * bruit('cc', k)).bloc(-_CX, _CX, 0.0, 0.070, k * w + 0.002, (k + 1) * w - 0.002, 0.006, 'frgdhb')
     for s in (-1, 1):
-        b.avec(**(VERT if soins else ROUGE)).bloc(s * 0.44 - 0.035, s * 0.44 + 0.035, 0.070, 0.098, 0.03, L - 0.03, 0.004, 'frgdh')
+        b.avec(**ROUGE).bloc(s * 0.44 - 0.035, s * 0.44 + 0.035, 0.070, 0.098, 0.03, L - 0.03, 0.004, 'frgdh')
         f.boite(s * 0.30 - 0.024, s * 0.30 + 0.024, 0.070, 0.075, -0.004, L + 0.005, 'gdh', long='w')
         f.boite(s * 0.30 - 0.024, s * 0.30 + 0.024, 0.004, 0.075, L, L + 0.005, 'fgd', long='y')
-        f.place(s * 0.30, 0, -0.004, rz=90).tube([(0, -0.03, 0), (0, 0.03, 0)], 0.010, 6, bouts=True)       # la charnière
+        f.place(s * 0.30, 0, -0.004, rz=90).tube([(0, -0.03, 0), (0, 0.03, 0)], 0.010, 6, bouts=True)
     return o
 
 
-def caisse_scelles(d, soins=False):
-    """Les scellés : deux bandes de toile pâle en travers du couvercle, un plomb large comme la paume sur chacune, le fil torsadé entre les deux."""
-    o = Objet('caisse-soins-scelles' if soins else 'caisse-scelles', d, 0.15)
+def munitions_contenu(d):
+    """Des boîtes de tôle kaki debout, trois ouvertes sur leurs balles, et des bandes de laiton par-dessus la paille."""
+    o = Objet('caisse-munitions-contenu', d, 0.12)
+    t = Rep(o, mat='tole', teinte='kaki', mousse=0.0, ton=0.50, usure=0.1)
+    l = Rep(o, mat='acier', teinte='laiton', usure=0.1, mousse=0.0, ton=0.74)
+    for k, x in enumerate((-0.38, -0.19, 0.0, 0.19, 0.38)):
+        q = t.place(x, 0.26, -0.09, ry=3 * (-1) ** k, ton=0.44 + 0.05 * (k % 3))
+        q.bloc(-0.082, 0.082, 0, 0.15, -0.13, 0.13, 0.006, 'frgdh')
+        if k % 2 == 0:
+            q.avec(ton=0.12).boite(-0.068, 0.068, 0.1502, 0.151, -0.115, 0.115, 'h')
+            for i in range(4):
+                for j in range(6):
+                    l.place(x - 0.051 + 0.034 * i, 0.405, -0.09 - 0.095 + 0.038 * j).tour([(0.013, 0), (0.013, 0.022), (0.006, 0.040), (0, 0.046)], 6)
+        else:
+            q.avec(mat='acier', teinte='charbon').tube([(0, 0.15, -0.07), (0, 0.175, -0.05), (0, 0.175, 0.05), (0, 0.15, 0.07)], 0.006, 5)
+    for k in range(26):                                      # la bande, déroulée devant
+        x = -0.44 + 0.034 * k
+        l.place(x, 0.315 + 0.012 * math.sin(k * 0.7), 0.125 + 0.012 * math.sin(k * 0.5), rx=90).tour([(0, -0.05), (0.0135, -0.05), (0.0135, 0.018), (0.006, 0.050), (0, 0.062)], 7)
+    return o
+
+
+def caisse_grenades(d):
+    """Deux caisses jumelles à claire-voie, hautes et étroites, une croix de lattes sur chaque face, sur deux mêmes patins."""
+    o = Objet('caisse-grenades', d, 0.25)
+    b, f = _bois_d_armee(o)
+    for x in _CUBES:
+        q, l = b.place(x, 0, 0), 0.225
+        _cotes(q, l, 0.045, _CH, 4, 0.034)
+        q.avec(teinte='brun', ton=0.10).boite(-l + 0.024, l - 0.024, 0.066, 0.20, -_CZ + 0.024, _CZ - 0.024, 'frgdh')      # l'ombre du fond, entre les lattes
+        for a in range(4):                                   # les montants et la croix
+            z, w = (_CZ, l) if a % 2 == 0 else (l, _CZ)
+            r = q.place(ry=90 * a, ton=0.70)
+            for s in (-1, 1):
+                r.boite(s * w - 0.022, s * w + 0.022, 0.04, _CH, z, z + 0.018, 'fgdhb', long='y')
+            if a % 2 == 0:
+                r.avec(ton=0.76).barre((-w + 0.02, 0.07, z + 0.012), (w - 0.02, _CH - 0.03, z + 0.012), 0.05, 0.022)
+                r.avec(ton=0.66).barre((w - 0.02, 0.07, z + 0.020), (-w + 0.02, _CH - 0.03, z + 0.020), 0.05, 0.022)
+    for z in (-0.17, 0.17):
+        b.avec(ton=0.28).boite(-0.50, 0.50, 0, 0.044, z - 0.04, z + 0.04, 'frgdh')
+    for x in _CUBES:
+        _paille(o, 0.20, 0.25, x)
+        for k in (-1, 1):                                    # trois logements par caisse, vides sauf un
+            b.place(x, 0, 0, ton=0.70).boite(k * 0.068 - 0.008, k * 0.068 + 0.008, 0.22, 0.35, -_CZ + 0.022, _CZ - 0.022, 'frgdh', long='w')
+    o.volume((0, 0.3, 0), (1.1, 0.6, 0.6))
+    return o
+
+
+def grenades_couvercle(d):
+    """Un couvercle par caisse, chacun son anse de corde dressée."""
+    o = Objet('caisse-grenades-couvercle', d, 0.25)
+    b, f = _bois_d_armee(o)
+    L = 2 * _CZ
+    for x in _CUBES:
+        q = b.place(x, 0, 0)
+        for k in range(3):
+            q.avec(ton=0.54 + 0.10 * bruit('cg', k)).bloc(-0.245, 0.245, 0.0, 0.05, k * L / 3 + 0.002, (k + 1) * L / 3 - 0.002, 0.006, 'frgdhb')
+        for z in (0.07, L - 0.07):
+            q.avec(**ROUGE).bloc(-0.235, 0.235, 0.05, 0.074, z - 0.03, z + 0.03, 0.004, 'frgdh')
+        q.avec(mat='ecorce', teinte='corde', ton=0.40).tube([(-0.11, 0.05, L / 2), (-0.09, 0.105, L / 2), (0, 0.125, L / 2), (0.09, 0.105, L / 2), (0.11, 0.05, L / 2)], 0.013, 6)
+        f.place(x, 0, -0.004, rz=90).tube([(0, -0.05, 0), (0, 0.05, 0)], 0.010, 6, bouts=True)
+    return o
+
+
+def grenades_contenu(d):
+    """La grenade à manche qu'il reste, dans son logement : tête de fonte kaki à bague rouge, manche de bois sombre. Une seule, comme CONTENUS (caisses.ts)."""
+    o = Objet('caisse-grenades-contenu', d, 0.1)
+    q = Rep(o, mat='bois', teinte='brun', usure=0.2, mousse=0.0, ton=0.36).place(_CUBES[0], 0.300, 0.0, rx=-90).place(rx=8)
+    q.tour([(0, -0.17), (0.020, -0.17), (0.021, -0.145), (0.017, -0.14), (0.016, 0.04), (0.019, 0.06)], 9)
+    t = q.avec(mat='acier', teinte='kaki', usure=0.15, ton=0.34)
+    t.tour([(0.020, 0.055), (0.034, 0.065), (0.036, 0.075), (0.036, 0.16), (0.031, 0.175), (0, 0.178)], 12)
+    t.avec(**ROUGE).tour([(0.0365, 0.10), (0.0375, 0.102), (0.0375, 0.122), (0.0365, 0.124)], 12)
+    return o
+
+
+def caisse_soins(d):
+    """La malle du poste de secours : planches serrées, coins de fer, une large sangle de coton blanc autour du milieu."""
+    o = Objet('caisse-soins', d, 0.25)
+    b, f = _bois_d_armee(o)
+    _cotes(b, _CX, 0.03, _CH, 3)
+    c = Rep(o, mat='toile', teinte='ivoire', usure=0.1, mousse=0.0, ton=0.92)
+    for s in (-1, 1):
+        c.boite(-0.12, 0.12, 0.03, _CH, *sorted((s * _CZ, s * (_CZ + 0.006))), 'frgdh', long='y')
+        for z in (-1, 1):                                    # les coins de fer
+            f.boite(*sorted((s * _CX - s * 0.05, s * (_CX + 0.004))), 0.03, _CH, *sorted((z * (_CZ - 0.05), z * (_CZ + 0.004))), 'frgdhb', long='y')
+            f.avec(ton=0.4).place(s * (_CX - 0.05), 0, z * (_CZ - 0.05)).tour([(0, 0), (0.035, 0), (0.035, 0.03)], 8)
+    _poignee(b, f, _CX + 0.004, 0.36)
+    _paille(o, _CX - 0.022, 0.24)
+    o.volume((0, 0.3, 0), (1.1, 0.6, 0.6))
+    return o
+
+
+def soins_couvercle(d):
+    """Le couvercle bombé : des douves cintrées, deux arceaux verts, la sangle blanche qui continue."""
+    o = Objet('caisse-soins-couvercle', d, 0.25)
+    b, _ = _bois_d_armee(o)
+    L, H, n = 2 * _CZ, 0.140, 7
+    arc = lambda t, p=0.0: ((H + p) * math.sin(math.pi * t) ** 0.8 + 0.012, L / 2 - (L / 2 + p) * math.cos(math.pi * t))
+    def bande(r, x0, x1, p, t0=0.0, t1=1.0, pas=12):
+        r.nappe(lambda s, t: (x0 + (x1 - x0) * s, *arc(t1 + (t0 - t1) * t, p)), 1, pas, x1 - x0, 0.75 * (t1 - t0))
+    for k in range(n):                                       # les douves
+        bande(b.avec(ton=0.52 + 0.12 * bruit('cd', k)), -_CX, _CX, 0.0, k / n + 0.004, (k + 1) / n - 0.004, 2)
+    for s in (-1, 1):                                        # les deux joues, pleines
+        pts = [(s * _CX, *arc(t / 14)) for t in range(15)]
+        b.avec(ton=0.50).poly(pts if s < 0 else pts[::-1])
+        bande(b.avec(**VERT), *sorted((s * 0.36 - 0.035, s * 0.36 + 0.035)), 0.007)
+    b.boite(-_CX, _CX, 0.0, 0.014, 0.0, L, 'frgdb')
+    bande(Rep(o, mat='toile', teinte='ivoire', usure=0.1, mousse=0.0, ton=0.92), -0.12, 0.12, 0.005)
+    return o
+
+
+def soins_contenu(d):
+    """Des rouleaux de bandes, deux bocaux verts de l'apothicaire, une pile de linges pliés."""
+    o = Objet('caisse-soins-contenu', d, 0.12)
+    c = Rep(o, mat='toile', teinte='ivoire', usure=0.05, mousse=0.0, ton=0.94)
+    for k in range(9):                                       # les rouleaux, debout
+        i, j = k % 3, k // 3
+        c.place(-0.40 + 0.105 * i, 0.26, -0.13 + 0.125 * j, ton=0.86 + 0.04 * (k % 3)).tour([(0.046, 0), (0.050, 0.008), (0.050, 0.122), (0.046, 0.130), (0.014, 0.130), (0.012, 0.118), (0, 0.118)], 14)
+    v = Rep(o, mat='verre', teinte='jade', usure=0.1, mousse=0.0, ton=0.42)
+    for x, z, h in ((0.0, -0.09, 0.17), (0.01, 0.10, 0.145)):
+        q = v.place(x, 0.255, z)
+        q.tour([(0, 0), (0.066, 0), (0.070, 0.012), (0.070, h - 0.05), (0.040, h - 0.02), (0.040, h)], 14)
+        q.avec(mat='bois', teinte='neuf', ton=0.6).tour([(0.043, h), (0.043, h + 0.025), (0, h + 0.028)], 12)
+    for k in range(5):                                       # les linges
+        c.place(0.28, 0.255 + 0.034 * k, 0.0, ry=2 * (-1) ** k, ton=0.94 if k % 2 else 0.80).bloc(-0.15, 0.15, 0, 0.031, -0.19, 0.19, 0.010, 'frgdh')
+    b = c.avec(**VERT)
+    b.place(0.28, 0.426, 0).boite(-0.02, 0.02, 0, 0.003, -0.192, 0.192, 'h', long='w')
+    return o
+
+
+def caisse_mine(d):
+    """L'étui plat, porté par deux billots qui le tiennent loin du sol : on y passe la main dessous, on ne le traîne pas."""
+    o = Objet('caisse-mine', d, 0.25)
+    b, f = _bois_d_armee(o)
+    _cotes(b, _CX, 0.27, _CH, 2)
+    for s in (-1, 1):
+        b.avec(teinte='brun', ton=0.34).bloc(s * 0.36 - 0.07, s * 0.36 + 0.07, 0, 0.268, -0.22, 0.22, 0.012, 'frgdh', pas=1)
+        for z in (-1, 1):
+            f.boite(*sorted((s * _CX - s * 0.09, s * (_CX + 0.004))), 0.27, _CH, *sorted((z * _CZ, z * (_CZ + 0.005))), 'frgdhb')
+    _poignee(b, f, _CX + 0.004, 0.43)
+    _paille(o, _CX - 0.022, 0.31)
+    o.volume((0, 0.3, 0), (1.1, 0.6, 0.6))
+    return o
+
+
+def mine_couvercle(d):
+    """Un couvercle mince que bombe un large disque de tôle : la mine était trop haute pour l'étui."""
+    o = Objet('caisse-mine-couvercle', d, 0.25)
+    b, f = _bois_d_armee(o)
+    L = 2 * _CZ
+    for k in range(3):
+        b.avec(ton=0.54 + 0.10 * bruit('cm', k)).bloc(-_CX, _CX, 0.0, 0.035, k * L / 3 + 0.002, (k + 1) * L / 3 - 0.002, 0.005, 'frgdhb')
+    t = f.avec(mat='tole', teinte='charbon', ton=0.34).place(0, 0.035, L / 2)
+    t.tour([(0.262, 0.0), (0.258, 0.012), (0.235, 0.014), (0.215, 0.060), (0.195, 0.072), (0, 0.078)], 28)
+    t.avec(**ROUGE).tour([(0.196, 0.0722), (0.190, 0.0755), (0.130, 0.0775), (0.126, 0.0765)], 28)
+    for k in range(8):
+        t.avec(ton=0.5).place(ry=45 * k + 22).place(0.247, 0.013, 0).tour([(0.010, 0), (0.008, 0.007), (0, 0.008)], 6)
+    for s in (-1, 1):
+        f.place(s * 0.36, 0, -0.004, rz=90).tube([(0, -0.05, 0), (0, 0.05, 0)], 0.010, 6, bouts=True)
+    return o
+
+
+def mine_contenu(d):
+    """La mine même que le joueur posera, couchée dans la paille."""
+    o = Objet('caisse-mine-contenu', d, 0.1)
+    _mine(o, 0.315)
+    return o
+
+
+def scelles(contenu, x, haut, d):
+    """Les scellés : deux bandes de toile pâle en travers du couvercle, à ± x, un plomb large comme la paume sur chacune."""
+    o = Objet(f'caisse-{contenu}-scelles', d, 0.15)
     t = Rep(o, mat='toile', teinte='coton-ecru', usure=0.3, mousse=0.0, ton=0.80)
     pb = Rep(o, mat='acier', teinte='acier', usure=0.1, mousse=0.0, ton=0.62)
-    z, y = _CZ + 0.004, _CH + 0.072
+    z, y = _CZ + (0.034 if contenu == 'grenades' else 0.008), _CH + haut
     for s in (-1, 1):
-        x = 0.13 * s
-        t.boite(x - 0.052, x + 0.052, 0.20, y + 0.004, z, z + 0.004, 'fgdb', long='y')
-        t.boite(x - 0.052, x + 0.052, y, y + 0.004, -0.12, z + 0.004, 'gdhr', long='w')
-        pb.place(x, 0.42, z + 0.004, rx=90).tour([(0.046, 0.0), (0.048, 0.008), (0.040, 0.014), (0.032, 0.010), (0, 0.010)], 14)
-    pb.avec(ton=0.35).tube([(-0.13, 0.42, z + 0.016), (-0.05, 0.395, z + 0.012), (0.05, 0.395, z + 0.012), (0.13, 0.42, z + 0.016)], 0.004, 4)
+        q = t.place(s * x, 0, 0)
+        q.boite(-0.052, 0.052, 0.30, y + 0.004, z, z + 0.004, 'fgdb', long='y')
+        q.boite(-0.052, 0.052, y, y + 0.004, 0.10, z + 0.004, 'gdhr', long='w')
+        pb.place(s * x, 0.42, z + 0.004, rx=90).tour([(0.046, 0.0), (0.048, 0.008), (0.040, 0.014), (0.032, 0.010), (0, 0.010)], 14)
     return o
+
+
+CAISSES = {
+    'caisse-munitions': caisse_munitions, 'caisse-munitions-couvercle': munitions_couvercle, 'caisse-munitions-contenu': munitions_contenu, 'caisse-munitions-scelles': lambda d: scelles('munitions', 0.13, 0.072, d),
+    'caisse-grenades': caisse_grenades, 'caisse-grenades-couvercle': grenades_couvercle, 'caisse-grenades-contenu': grenades_contenu, 'caisse-grenades-scelles': lambda d: scelles('grenades', 0.29, 0.076, d),
+    'caisse-soins': caisse_soins, 'caisse-soins-couvercle': soins_couvercle, 'caisse-soins-contenu': soins_contenu, 'caisse-soins-scelles': lambda d: scelles('soins', 0.22, 0.030, d),
+    'caisse-mine': caisse_mine, 'caisse-mine-couvercle': mine_couvercle, 'caisse-mine-contenu': mine_contenu, 'caisse-mine-scelles': lambda d: scelles('mine', 0.38, 0.037, d),
+}
 
 
 def mine(d):
     """La mine, 40 cm sur 12, posée à même le sol : une boîte de tôle ronde, son plateau repeint en rouge pour que le joueur la retrouve."""
     o = Objet('mine', d, 0.1)                                # à peine usée : la rouille du jeu couvrirait le kaki et le rouge
-    t = Rep(o, mat='tole', teinte='kaki', mousse=0.15, ton=0.42)
+    _mine(o)
+    o.volume((0, 0.06, 0), (0.4, 0.12, 0.4))
+    return o
+
+
+def _mine(o, y=0.0):
+    t = Rep(o, mat='tole', teinte='kaki', mousse=0.15, ton=0.42).place(0, y, 0)
     n = 24
     t.tour([(0.172, 0.0), (0.186, 0.008), (0.186, 0.030), (0.179, 0.036), (0.179, 0.050), (0.186, 0.056), (0.186, 0.074), (0.176, 0.086), (0.150, 0.088)], n)
     t.avec(ton=0.10, mousse=0.0).tour([(0.150, 0.088), (0.146, 0.074), (0.134, 0.074)], n)                  # la fente où le plateau s'enfonce
@@ -399,10 +583,8 @@ def mine(d):
     f.avec(ton=0.05).place(0, 0.118, 0, ry=25).boite(-0.024, 0.024, 0, 0.001, -0.003, 0.003, 'h')
     for k in range(4):                                       # les agrafes qui ferment la boîte
         f.place(0, 0, 0, ry=45 + 90 * k).bloc(-0.012, 0.012, 0.022, 0.084, 0.182, 0.192, 0.003, 'frgdh')
-    c = Rep(o, mat='ecorce', teinte='pourri', mousse=0.1, ton=0.4)                                           # l'anse de corde, retombée sur le flanc
+    c = Rep(o, mat='ecorce', teinte='pourri', mousse=0.1, ton=0.4).place(0, y, 0)                                           # l'anse de corde, retombée sur le flanc
     c.tube([(-0.060, 0.062, 0.172), (-0.052, 0.040, 0.190), (-0.020, 0.014, 0.193), (0.024, 0.012, 0.193), (0.054, 0.038, 0.190), (0.060, 0.062, 0.172)], 0.006, 5)
-    o.volume((0, 0.06, 0), (0.4, 0.12, 0.4))
-    return o
 
 
 def corde(d):
@@ -492,15 +674,15 @@ OBJETS = {'barbeles': lambda d: des_barbeles('barbeles', False), 'barbeles-abime
           'barricade': lambda d: une_barricade('barricade', False), 'barricade-abimee': lambda d: une_barricade('barricade-abimee', True), 'barricade-detruite': barricade_detruite,
           'mur': lambda d: un_mur('mur', False), 'mur-abime': lambda d: un_mur('mur-abime', True), 'mur-detruit': mur_detruit,
           **{n: RUE[n] for n in ('cloison', 'cloison-abimee', 'palissade', 'palissade-abimee', 'tas-caisses', 'tas-caisses-abime', 'bidon', 'bidon-allume')},
-          'debris': debris, 'debris-caisses': debris_caisses, 'bidon-creve': bidon_creve, 'munitions': munitions, 'mine': mine, 'caisse-scellee': caisse_scellee, 'caisse-couvercle': caisse_couvercle, 'caisse-scelles': caisse_scelles,
-          'caisse-soins': lambda d: caisse_scellee(d, True), 'caisse-soins-couvercle': lambda d: caisse_couvercle(d, True), 'caisse-soins-scelles': lambda d: caisse_scelles(d, True), 'panier': panier, 'corde-panier': corde, 'livraison': livraison, 'gong-portique': gong_portique, 'gong-disque': gong_disque, **VIGIE, **AIGUILLES, **RECOLTE}
+          'debris': debris, 'debris-caisses': debris_caisses, 'bidon-creve': bidon_creve, 'munitions': munitions, 'mine': mine, **CAISSES,
+          'panier': panier, 'corde-panier': corde, 'livraison': livraison, 'gong-portique': gong_portique, 'gong-disque': gong_disque, **VIGIE, **AIGUILLES, **RECOLTE}
 
 # Où se met l'œil pour voir chacun à sa place (la page des objets les pose comme le jeu : src/objets/mobiles.ts).
 VUES = {
     **VUES_RECOLTE,
     'Cloison fine': ((36.2, 1.65, 33.6), (31, 1.4, 32)), 'Palissade': ((35.6, 1.65, 53.4), (31, 1.45, 51)), 'Tas de caisses': ((33.2, 1.65, 14.6), (30, 0.55, 12)),
-    'Bidon': ((61.6, 1.3, 110.6), (60, 0.45, 112.6)), "Panier marqué d'orange": ((66.0, 1.75, 9.4), (63.6, 1.35, 6.7)),
-    'Barbelés en kit': ((66.0, 1.65, 17.6), (66.0, 0.45, 13)), 'Barricade': ((50.6, 1.65, 18.4), (50.6, 1.3, 13)), 'Mur': ((61.6, 1.65, 18.4), (61.6, 1.3, 13)), "Aiguilles de l'horloge": ((47.9, 1.9, 44.2), (47.5, 2.8, 42.3)), 'Caisse scellée': ((57.6, 1.2, 11.2), (57.2, 0.3, 9)), 'Mine': ((59.8, 1.0, 10.1), (60.4, 0.06, 9)), 'Vigie': ((43.3, 1.65, 15.9), (42.9, 0.85, 13)), 'Gong de la place': ((61.6, 1.75, 89.6), (65, 2.2, 96.4)), 'Boîte de munitions': ((60.9, 0.95, 9.9), (61.6, 0.12, 9.0)),
+    'Bidon': ((63.1, 1.3, 81.5), (61.5, 0.45, 83.5)), "Panier marqué d'orange": ((66.0, 1.75, 9.4), (63.6, 1.35, 6.7)),
+    'Barbelés en kit': ((66.0, 1.65, 17.6), (66.0, 0.45, 13)), 'Barricade': ((50.6, 1.65, 18.4), (50.6, 1.3, 13)), 'Mur': ((61.6, 1.65, 18.4), (61.6, 1.3, 13)), "Aiguilles de l'horloge": ((47.9, 1.9, 44.2), (47.5, 2.8, 42.3)), 'Caisse scellée': ((53.4, 2.0, 13.4), (53.4, 0.3, 9.4)), 'Mine': ((59.8, 1.0, 10.1), (60.4, 0.06, 9)), 'Vigie': ((43.3, 1.65, 15.9), (42.9, 0.85, 13)), 'Gong de la place': ((61.6, 1.75, 89.6), (65, 2.2, 96.4)), 'Boîte de munitions': ((60.9, 0.95, 9.9), (61.6, 0.12, 9.0)),
 }
 fiche = lambda nom, modeles, lieu, temps, source, pourquoi: dict(nom=nom, modeles=modeles, lieu=lieu, temps=temps, pourquoi=pourquoi, source=source)
 _reprises = [f for f in F1 + F2 if set(f['modeles']) & set(OBJETS)]
@@ -520,8 +702,8 @@ FICHES = [{**f, 'modeles': f['modeles'] + _restes.get(f['nom'], [])} for f in _r
           "La place a toujours eu son gong : quand il sonne, on vient. Le matin des bombes quelqu'un y a couru, et les gens sont venus au lieu de fuir. Elles viennent encore. Le cercle orange dit où frapper ; neuf entailles, neuf nuits tenues."),
     fiche('Mine', ['mine'], 'où le joueur la pose', 'après', 'supposé',
           "Les soldats en avaient semé autour de leurs réserves, aux étages. Un sonneur les a sorties une à une et a repeint les plateaux en rouge : il voulait se souvenir de l'endroit où il les remettait."),
-    fiche('Caisse scellée', ['caisse-scellee', 'caisse-couvercle', 'caisse-scelles', 'caisse-soins', 'caisse-soins-couvercle', 'caisse-soins-scelles'], "les logements, l'auberge, le toit de l'entrepôt", 'après', 'supposé',
-          "Les réserves des soldats, montées à l'étage devant l'eau, repeintes en orange, rangées sous les jours pour les compter sans lampe. Barres rouges : ce qui tire ; vertes : ce qui soigne. Certaines sont minées."),
+    fiche('Caisse scellée', list(CAISSES), "les logements, l'auberge, le toit de l'entrepôt", 'après', 'supposé',
+          "Les réserves des soldats, montées à l'étage devant l'eau, repeintes en orange, rangées sous les jours. Coffre long : munitions ; deux caisses à croix : grenades ; malle bombée : soins ; étui sur billots : une mine."),
     fiche('Boîte de munitions', ['munitions'], 'le quai, les rues', 'pendant, après', 'supposé',
           "Prise au poste de l'armée le jour où il a été abandonné. Celui qui la portait a changé ; il ne l'a pas lâchée avant de tomber."),
 ] + FICHES_RECOLTE

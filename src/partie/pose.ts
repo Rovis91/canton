@@ -20,10 +20,6 @@ export const MINE = { armement: 1, declic: 0.8, meche: 0.4, rayon: 5, degats: 20
 export const BARBELE = { frein: 0.25, passages: 24 }
 /** Jusqu'où le joueur la pose, de lui à son milieu. */
 export const PORTEE_DE_POSE = 4
-/** Pièces de chaque sorte debout en même temps. Les tourelles n'ont pas de nombre à elles : leur prix monte (`prixDuKit`, achats.ts). */
-export const POSEES_AU_PLUS: Record<SorteDeKit, number> = { barricade: 30, mur: 20, tourelle: Infinity, mine: 12, barbele: 12 }
-/** Toutes sortes ensemble, mines et barbelés à part : le plan de marche ne sait pas en distinguer davantage (`MAX_SURFACES`, navigation.ts). */
-export const PIECES_AU_PLUS = 54
 /** Un sol est plat quand il ne varie pas de plus que cela sous la pièce. */
 const PLAT = 0.06
 
@@ -36,8 +32,8 @@ export interface DemandeDePose {
   deplace?: string
   ou?: { x: number; z: number }
 }
-/** Ce qui empêche de poser : pas de kit, trop de pièces de cette sorte debout, pas de sol plat dessous (ni meuble, ni escalier, ni bord), la place prise (un ennemi compte), le carré du panier, celui de l'atelier, le gong. `horsDAtteinte` : une tourelle là où aucune goule ne pourrait la frapper. */
-export type RefusDePose = 'sansKit' | 'maximum' | 'vide' | 'encombre' | 'panier' | 'atelier' | 'gong' | 'horsDAtteinte'
+/** Ce qui empêche de poser : pas de kit, pas de sol plat dessous (ni meuble, ni escalier, ni bord), la place prise (un ennemi compte), le carré du panier, celui de l'atelier, le gong. `horsDAtteinte` : une tourelle là où aucune goule ne pourrait la frapper. */
+export type RefusDePose = 'sansKit' | 'vide' | 'encombre' | 'panier' | 'atelier' | 'gong' | 'horsDAtteinte'
 
 /** L'objet en blanc transparent : son volume, là où il se poserait, et ce qui l'en empêche. */
 export interface Apercu {

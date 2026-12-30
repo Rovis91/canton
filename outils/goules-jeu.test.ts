@@ -509,6 +509,22 @@ test.each([2.25, 9])('le chien à %s m/s : ses pattes ne glissent pas ni n’ent
   })
 })
 
+test('le chien annonce sa morsure : il tient la tête basse, puis elle jaillit', () => {
+  rejouer(() => {
+    const e = { ...goule(1, 0), type: 'chien' } as Goule
+    images(20, [e])
+    const tete = sommets(e, /^tete/)
+    const haut = () => tete().reduce((s, q, _, { length }) => s + q.y / length, 0)
+    images(24, [{ ...e, signal: true } as Goule])
+    const arme = haut()
+    image([e], [{ type: 'coup', ennemi: 1 }])
+    let mord = 0
+    for (let k = 0; k < 10; k++) (images(1, [e]), (mord = Math.max(mord, haut())))
+    expect(arme, 'armé').toBeLessThan(0.6)
+    expect(mord - arme, 'morsure').toBeGreaterThan(0.15)
+  })
+})
+
 /** Il monte de 1,5 m contre le mur en x = 100, à `ecart` m de sa face, et rend l'ennemi, encore au mur. */
 function grimpeur(ecart: number, perdus: string[] = []) {
   const e = { ...echafaudeur(99.8 - ecart), perdus }
@@ -1233,6 +1249,8 @@ test('chaque arme a sa mort : la sulfateuse hache et éventre de loin, le fusil 
   // Une tourelle n'est pas la sulfateuse que le joueur tient ; le boss a du plomb sur le ventre.
   expect(mourir('sulfateuse', 'buste', 'tourelle', LOIN).morceaux).toEqual([])
   expect(mourir('sulfateuse', 'buste', 'balle', LOIN, 'boss').boyaux).toHaveLength(0)
+  // Le chien ne perd jamais de membre.
+  for (const [avec, zone, cause, z] of [['sulfateuse', 'buste', 'balle', LOIN], ['sulfateuse', 'tete', 'balle', LOIN], ['sulfateuse', 'jambes', 'balle', LOIN], ['chasse', 'buste', 'balle', 3], ['pistolet', null, 'explosion', LOIN]] as const) expect(mourir(avec, zone, cause, z, 'chien').morceaux, `${avec} ${zone} ${cause}`).toEqual([])
 })
 
 test('les boyaux tombent à plat au sol et y restent ; sur le corps, ils sortent du ventre et le suivent', () => {

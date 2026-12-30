@@ -153,7 +153,7 @@ export interface Decor {
   emplacements?: Record<string, Volume>
   /** Ceux des emplacements qui portent un cassable, et sa sorte : le joueur n'y pose ni n'y répare rien. */
   cassables?: Record<string, SorteDeCassable>
-  /** Les bidons explosifs, par leur nom : le volume de chacun, posé contre un mur, hors du sol des ennemis. */
+  /** Les bidons explosifs, par leur nom : le volume de chacun ; les ennemis en font le tour. */
   bidons?: Record<string, Volume>
   /** Les petits trous au bas des murs, où l'on passe accroupi : leur milieu au sol, l'axe où on les traverse et l'épaisseur du mur. */
   trous?: { x: number; z: number; axe: 'x' | 'z'; epaisseur: number }[]

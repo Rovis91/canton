@@ -105,7 +105,7 @@ _Éviter_ : destructible, obstacle (trop large), barricade (elle, le joueur la p
 **Tas de caisses** : un cassable en terrain ouvert, dont les ennemis font le tour.
 _Éviter_ : caisse (le bloc du plan, qui ne se casse pas)
 
-**Bidon** : un fût explosif posé contre un mur. Une balle ou une explosion l'allume ; il donne son signal pendant sa mèche, puis explose et blesse tout ce qui est à sa portée et en vue ; il allume les bidons voisins. Il ne revient pas.
+**Bidon** : un fût explosif posé au milieu d'un passage ; les ennemis en font le tour. Une balle ou une explosion l'allume ; il donne son signal pendant sa mèche, puis explose et blesse tout ce qui est à sa portée et en vue ; il allume les bidons voisins. Il ne revient pas.
 _Éviter_ : baril, tonneau
 
 ## Commande et construction
@@ -126,7 +126,7 @@ _Éviter_ : courses
 **Matériau** : ce que le joueur ramasse dans le quartier pour fabriquer : bois, ferraille ou poudre.
 _Éviter_ : ressource, composant, loot
 
-**Tas** : un matériau posé au sol ou sur un meuble, une unité par tas. **Secteur** : un coin du quartier ; les tas d'une vague se partagent entre tous.
+**Tas** : un matériau posé au sol ou sur un meuble, une unité par tas. **Secteur** : un coin du quartier ; les tas de la partie se partagent entre tous.
 _Éviter_ : zone (celles du plan)
 
 **Atelier** : l'établi du restaurant, où le joueur fabrique avec ses matériaux ce que le panier vend aussi. « Les ateliers », au pluriel, sont un bâtiment du plan.

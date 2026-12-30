@@ -161,7 +161,7 @@ Colonnes : `quoi (et sa forme) · où · de quel temps · pourquoi là`, puis la
 | Bûches rangées par essence, billot et hachoir | seuil des logements ; une boutique de la place | avant | on cuisinait au bois, fendu sur la dalle du seuil | B1 |
 | Sacs de sable en jute | quai, au poste | pendant | le poste de l'armée ; crevés, le sable en tas | prop. |
 | Fil barbelé sur piquets de bois | quai, côté ville | pendant | fermer le quai à la foule | prop. |
-| Caisse scellée de l'armée : orange, à barres rouges (ce qui tire) ou vertes (soins) | logements, auberge, toit de l'entrepôt | pendant ; montée après | réserves au sec ; minées, jamais pillées | prop. |
+| Caisse scellée de l'armée : orange, une forme par contenu | logements, auberge, toit de l'entrepôt | pendant ; montée après | réserves au sec ; minées, jamais pillées | prop. |
 | Jarre d'eau à boire et son bol d'émail à chaîne, marmite de cantine en fonte, balance de bois à fléau, abat-jour de tôle émaillée, traits de crue gravés dans le granit, chaise haute de bambou | marché couvert | avant, pendant ; jarre brisée après | `HISTOIRE.md`, « Les scènes du marché couvert » | ° |
 | Affiche de la sentinelle, bannière des récoltes | arcade de la cour ; marché couvert | pendant | `HISTOIRE.md` et le plan ; dessins inventés, sans slogan réel | prop. |
 | Gravats de brique grise, d'enduit et de poutres | sous chaque façade ouverte | pendant | le mur qui manque au-dessus | A2 |

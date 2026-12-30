@@ -32,7 +32,9 @@ const versLui = (partie: Partie, haut: number) => ({ tangage: Math.atan2(haut - 
 test('le chien va plus vite que tous les autres, et moins vite que le joueur qui sprinte ; parmi les derniers de la vague, il ne presse pas le pas', async () => {
   for (const [type, { vitesse }] of Object.entries(TYPES)) if (type !== 'chien') expect(TYPES.chien.vitesse, type).toBeGreaterThan(vitesse)
   expect(TYPES.chien.vitesse).toBeLessThan(DEPLACEMENT.sprint)
-  const partie = await creer({ difficulte: { ...B, vagues: [{ goules: 1, chiens: 1, brutes: 0, cadence: 1 }] } })
+  // Un mur au nord : sans lui, personne n'a où apparaître caché.
+  const decor: Decor = { ...PLACE, paves: [...PLACE.paves, { type: 'mur', centre: [0, 2, -15], taille: [30, 4, 0.4] }] }
+  const partie = await creer({ decor, difficulte: { ...B, vagues: [{ goules: 1, chiens: 1, brutes: 0, cadence: 1 }] } })
   jouer(partie, 60, { ecourter: true }, () => partie.etat.ennemis.length > 0)
   expect(partie.etat.ennemis.length).toBeLessThanOrEqual(DERNIERS)
   let auPlus = 0

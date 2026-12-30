@@ -101,6 +101,8 @@ function passer(sorte: 'saut' | 'grimpe', { x, y, z, dx, dz, ecart: premier }: B
     const tenable = (p: Sol) => !autour(p.x, p.z, rayon).some(({ bas, haut }) => haut > sol + MARCHE && bas < par + hauteur)
     if (!tenable(bout)) continue
     if (sorte === 'grimpe') {
+      // Rien ne se dresse là : un trou dans le sol des ennemis (sous un bidon), dont ils font le tour.
+      if (par - sol <= MARCHE) continue
       const tient = (cx: number, cz: number, de: number) => {
         const prises = autour(cx, cz, PRISE)
         for (let h = de + 1; h < par - 0.5; h += 0.5) if (!prises.some(({ bas, haut }) => bas < h + 0.5 && haut > h - 0.5)) return false

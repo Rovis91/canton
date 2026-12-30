@@ -5,7 +5,7 @@ import type { Difficulte } from './difficulte.ts'
 import { PAS_MARQUE, coupSur, type Ennemis } from './ennemis.ts'
 import type { Navigation } from './navigation.ts'
 import type { Etat, Invite } from './partie.ts'
-import { PIECES_AU_PLUS, POSEES_AU_PLUS, type Apercu, type SorteDePiece } from './pose.ts'
+import type { Apercu, SorteDePiece } from './pose.ts'
 import { enPas } from './pas.ts'
 import { RAYON_JOUEUR, type Physique, type Triplet } from './physique.ts'
 
@@ -120,14 +120,9 @@ export function creerConstruction(
     inviter,
     /** Le rang, dans la physique, de la tourelle debout de ce nom ; undefined s'il n'y en a pas. */
     tourelleDebout: (nom: string) => rangs[etat.emplacements.findIndex((e) => e.nom === nom && e.sorte === 'tourelle' && e.solidite > 0)],
-    /** Ce qui empêche de poser, hors de la place elle-même : on ne pose qu'avec un kit, et pas sans fin, à tout moment (porteur, 2026-12-27). */
+    /** Ce qui empêche de poser, hors de la place elle-même : on ne pose qu'avec un kit, à tout moment (porteur, 2026-12-27), et sans limite de nombre (porteur, 2026-12-30). */
     refuser({ sorte, deplace }: Pick<Apercu, 'sorte' | 'deplace'>): Apercu['refus'] {
-      if (deplace) return null
-      if (etat[KITS[sorte]] < 1) return 'sansKit'
-      if (sorte === 'mine') return etat.mines.length >= POSEES_AU_PLUS.mine ? 'maximum' : null
-      if (sorte === 'barbele') return etat.barbeles.length >= POSEES_AU_PLUS.barbele ? 'maximum' : null
-      const debout = etat.emplacements.filter((e) => e.posee && e.solidite > 0)
-      return debout.length >= PIECES_AU_PLUS || debout.filter((e) => e.sorte === sorte).length >= POSEES_AU_PLUS[sorte] ? 'maximum' : null
+      return !deplace && etat[KITS[sorte]] < 1 ? 'sansKit' : null
     },
     /** Pose une pièce à cet endroit et rend son nom : neuve, contre un kit, ou la tourelle `deplace`, qui quitte sa place avec ce qu'il lui reste de solidité. */
     poser({ sorte, volume, deplace }: Omit<Apercu, 'sorte'> & { sorte: SorteDePiece }): string {

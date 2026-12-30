@@ -2,6 +2,7 @@
 // three 0.188, https://threejs.org/docs/pages/OrbitControls.html
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { CONTENUS, type Contenu } from '../partie/caisses.ts'
 import { MATERIAUX } from '../partie/decor.ts'
 import { XIGUAN } from '../partie/xiguan.ts'
 import { DUREES, type Geste } from './armes.ts'
@@ -14,6 +15,7 @@ import { reglages } from '../style/matiere.ts'
 export { ARMES, MOBILES, QUARTIER }
 /** Où une arme est présentée : devant le panier qui l'apporte. */
 const PRESENTOIR = new THREE.Vector3(63.6, 1.45, 7.7)
+const SORTES_DE_CAISSES = Object.keys(CONTENUS) as Contenu[]
 /** Un état figé qui montre chaque chose debout, abîmée ou détruite, pour juger les trois. */
 const ETAT: EtatDesObjets = {
   pas: 0,
@@ -28,11 +30,13 @@ const ETAT: EtatDesObjets = {
       ({ nom: `vigie-${i}`, sorte: 'tourelle' as const, volume: { centre: [41.5 + 1.4 * i, 0.75, 13] as Trio, taille: [1, 1.5, 1] as Trio }, solidite: 1, touche: false, etat, posee: true as const, regard: { lacet: 2.6 + 0.9 * i, tangage: 0.25 * i }, proche: 14 - 10 * i }),
     ),
   ],
-  bidons: Object.entries(XIGUAN.bidons!).map(([nom, { centre: [x, , z] }], i) => ({ nom, x, z, pieds: 0, etat: (['pose', 'pose', 'allume', 'explose'] as const)[i]! })),
+  bidons: Object.entries(XIGUAN.bidons!).map(([nom, { centre: [x, , z] }], i) => ({ nom, x, z, pieds: 0, etat: (['pose', 'allume', 'pose', 'explose'] as const)[i]! })),
   boites: [{ x: 61.6, z: 9, pieds: 0 }],
-  caisses: (['munitions', 'soins', 'munitions'] as const).map((contenu, i) => ({ nom: `caisse-${i}`, volume: { centre: [55.6 + 1.6 * i, 0.3, 9] as Trio, taille: [1.1, 0.6, 0.6] as Trio }, ouverte: i === 2, contenu })).concat(
-    Object.entries(XIGUAN.caisses!).map(([nom, { volume }], i) => ({ nom, volume, ouverte: false, contenu: i % 2 ? 'soins' : 'munitions' })) as never[],
-  ),
+  // Les quatre caisses, fermées puis ouvertes, sur le quai ; aux six places du quartier, chaque sorte à son tour.
+  caisses: [
+    ...SORTES_DE_CAISSES.flatMap((contenu, i) => [false, true].map((ouverte) => ({ nom: `caisse-${contenu}-${ouverte}`, volume: { centre: [51 + 1.6 * i, 0.3, ouverte ? 8.5 : 10.5] as Trio, taille: [1.1, 0.6, 0.6] as Trio }, ouverte, contenu }))),
+    ...Object.entries(XIGUAN.caisses!).map(([nom, { volume }], i) => ({ nom, volume, ouverte: false, contenu: SORTES_DE_CAISSES[i % 4]! })),
+  ],
   barbeles: [1, 0.4, 0].map((reste, i) => ({ nom: `barbele-${i}`, x: 66 + 3.6 * i, z: 13, pieds: 0, lacet: 0, reste })),
   mines: [{ nom: 'mine', x: 60.4, z: 9, pieds: 0, armee: 0, saute: null }],
   // Un lot sur chacune des places où la partie peut en poser, et les trois sortes côte à côte sur le quai ; de chaque sorte d'accès, un fermé et un ouvert.

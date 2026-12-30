@@ -87,7 +87,7 @@ test.each(FICHIERS)('%s : un seul maillage à squelette, au style commun ou avec
     const couleurs = peau!.geometry.getAttribute('color')
     expect(Array.from({ length: couleurs.count }, (_, i) => couleurs.getX(i)).some((valeur) => valeur < 0.9)).toBe(true)
   }
-  // Au repos : les pieds à y = 0, une taille d'humain (1,66 m pour la goule de base ; le chien, lui, arrive au genou), centrée.
+  // Au repos : les pieds à y = 0, une taille d'humain (1,66 m pour la goule de base ; le chien, lui, arrive à la hanche), centrée.
   const { min, max } = new THREE.Box3().setFromBufferAttribute(peau!.geometry.getAttribute('position') as THREE.BufferAttribute)
   expect(Math.abs(min.y)).toBeLessThan(0.01)
   expect(max.y).toBeGreaterThan(nom === 'goule-chien.glb' ? 0.7 : 1.2)
