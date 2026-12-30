@@ -301,7 +301,7 @@ def amarre_denouee(d):
     return o
 
 
-# --- La place du marché (#85) : ceux qui écoutaient, les bols retournés, les clefs --------------------------------------------------------
+# --- La place du marché (#85) : ceux qui écoutaient, les clefs --------------------------------------------------------
 def banc(nom, casse, paires):
     """Un banc de pierre, 1,7 m, une dalle sur deux blocs ; on s'y assoit face à +z. À son pied, des socques d'adulte prises dans la vase séchée, comme quittées assis."""
     def f(d):
@@ -328,22 +328,6 @@ def banc(nom, casse, paires):
     return f
 
 
-def bols(d):
-    """Trois rangs de bols posés à l'envers devant la pompe, quatre cassés : on les a alignés un par un, de mains différentes."""
-    o = Objet('bols-retournes', d, 0.35)
-    for j in range(3):
-        for i in range(10):
-            x, z, R = -1.35 + 0.30 * i + 0.05 * (bruit('bx', i, j) - 0.5), -0.36 + 0.36 * j + 0.05 * (bruit('bz', i, j) - 0.5), 0.078 + 0.014 * bruit('br', i, j)
-            c = Rep(o, mat='verre', teinte=('porcelaine', 'porcelaine', 'porcelaine', 'ivoire', 'ivoire', 'argile')[int(6 * bruit('bt', i, j))], usure=0.35, ton=0.55).place(x, 0, z, ry=360 * bruit('ba', i, j))
-            if (i, j) in ((2, 0), (7, 1), (4, 2), (9, 2)):   # cassé : un tiers manque, le tesson est tombé à côté
-                c.tour([(R, 0), (R * 0.86, R * 0.36), (R * 0.48, R * 0.80)], 7, 0.62); c.avec(ton=0.35).tour([(R * 0.44, R * 0.78), (R * 0.82, R * 0.36), (R * 0.95, 0)][::-1], 7, 0.62)
-                c.place(-R * 1.25, 0.012, -R * 0.5, rz=80, ry=40).tour([(R, 0), (R * 0.86, R * 0.36), (R * 0.48, R * 0.80)], 3, 0.2)
-                continue
-            c.avec(teinte='verre-bleu' if bruit('bb', i, j) < 0.5 else c.teinte).tour([(R, 0), (R * 0.98, R * 0.14)], 10)
-            c.tour([(R * 0.98, R * 0.14), (R * 0.85, R * 0.40), (R * 0.48, R * 0.82), (R * 0.45, R * 0.92), (R * 0.37, R * 0.92), (R * 0.34, R * 0.84), (0, R * 0.83)], 10)
-    return o
-
-
 def clefs(d):
     """Trois planches sombres clouées sur le tableau des avis et dessous, même origine que lui : à chaque clou, une clef de fer. Aucun clou vide, aucun nom."""
     o = Objet('clefs', d, 0.5)
@@ -365,7 +349,7 @@ def clefs(d):
 
 OBJETS = {'pots-peinture': pots_minium, 'mailloches': mailloches, 'refuge-grue': refuge, 'file-attente': file_attente, 'porteurs': porteurs, 'amarre-tranchee': amarre_tranchee, 'amarre-denouee': amarre_denouee,
           'banc-ecoute': banc('banc-ecoute', False, ((-0.52, 0.44, 4, 'laque', True), (0.10, 0.50, -7, 'brun', True), (0.60, 0.40, 14, 'charbon', False))),
-          'banc-casse': banc('banc-casse', True, ((-0.55, 0.46, -5, 'brun', True), (0.42, 0.56, 22, 'laque', False))), 'bols-retournes': bols, 'clefs': clefs}
+          'banc-casse': banc('banc-casse', True, ((-0.55, 0.46, -5, 'brun', True), (0.42, 0.56, 22, 'laque', False))), 'clefs': clefs}
 fiche = lambda nom, modeles, lieu, temps, source, pourquoi: dict(nom=nom, modeles=modeles, lieu=lieu, temps=temps, pourquoi=pourquoi, source=source)
 FICHES = [
     fiche('Pots de peinture', ['pots-peinture'], 'le quai', 'après', 'supposé', "La peinture antirouille des fers du quai. Les familles y ont trempé les chiffons de leurs malades, avant de passer en face : le tissu a raidi, il a tenu. Trois n'ont pas servi."),
@@ -375,7 +359,6 @@ FICHES = [
     fiche('Coin des porteurs', ['porteurs'], 'le quai', 'avant', 'décrit', "Le gilet rembourré, la corde de taille et les perches de ceux qui déchargeaient les jonques. L'équipe rentrait le lendemain."),
     fiche('Amarres', ['amarre-denouee', 'amarre-tranchee'], 'le quai', 'pendant', 'supposé', "Les premiers bateaux ont été détachés calmement, le cordage rangé. Le dernier a été libéré à la hache : trois coups dans la poutre du bord."),
     fiche('Ceux qui écoutaient', ['banc-ecoute', 'banc-casse'], 'la place du marché', 'avant, pendant', 'supposé', "Des bancs de pierre tournés vers le haut-parleur. Le matin des bombes, on y attendait une consigne ; elle est venue trop tard. Les socques sont restées dans la vase."),
-    fiche('Bols retournés', ['bols-retournes'], 'la place du marché', 'après', 'supposé', "Un bol pour chacun de ceux qui ont bu à la pompe. Les familles les ont posés à l'envers, en rangs, une fois l'eau partie."),
     fiche('Clefs', ['clefs'], 'la place du marché', 'après', 'supposé', "En partant en face, chacun a laissé la sienne au tableau des avis. Ils pensaient revenir."),
 ]
 assert sorted(m for f in FICHES for m in f['modeles']) == sorted(OBJETS)

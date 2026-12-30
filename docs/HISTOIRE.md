@@ -124,13 +124,12 @@ Les chiens du quartier ont bu la même eau que les gens. Avant de les laisser al
 | Le coin des porteurs (avant) | pendus haut au mur, un gilet rembourré, une corde de taille, des perches | c'est la tenue de la brute : elle travaillait ici |
 | L'amarre tranchée (pendant) | devant la grue, une épave ; aux bornes, deux restes de cordage dénoués, et un troisième avec, à côté, l'entaille d'une hache dans une poutre du quai | les premiers bateaux sont partis calmement, pas le dernier. L'épave, percée, n'est pas une barque à prendre ; aucun objet d'enfant à côté |
 
-**Les scènes de la place du marché** (porteur, 2026-12-27 : « Les trois » ; « Les condamnés » le 28). Il trouvait qu'elle ne racontait rien. Elles suivent le quartier dans l'ordre : le matin des bombes, l'eau empoisonnée, le départ.
+**Les scènes de la place du marché** (porteur, 2026-12-27 : « Les trois » ; « Les condamnés » le 28). Il trouvait qu'elle ne racontait rien. Elles vont du matin des bombes au départ ; l'eau empoisonnée se lit à la pompe, marquée du bol barré.
 
 | Scène | Ce qu'on voit | Ce qu'elle raconte |
 |---|---|---|
 | Ceux qui écoutaient (avant, pendant) | devant le haut-parleur de la place, des bancs de pierre tournés vers lui ; à leur pied, des socques d'adulte prises dans la vase séchée | le matin des bombes, ils attendaient une consigne. Elle est venue trop tard |
 | Les condamnés (pendant, après) | derrière le gong, une boutique murée, des trous de balles à hauteur de poitrine, trois pieux sciés au ras du sol ; au pied du mur, neuf galets alignés, à moitié pris dans la vase. Ni corps, ni corde, ni pancarte, ni emblème | on fusillait là les passeurs de riz. Après, quelqu'un a scié les pieux et posé une pierre pour chacun |
-| Les bols retournés (après) | devant la pompe condamnée, des rangées de bols posés à l'envers, certains cassés ; ni encens, ni signe funéraire | un bol pour chacun de ceux qui ont bu ici. Les goules ont commencé là |
 | Les clefs (après) | au tableau des avis, des dizaines de clefs de fer pendues à des clous, sans nom ni mot | en partant en face, chacun a laissé la sienne. Ils pensaient revenir |
 
 **Les scènes du marché couvert** (porteur, 2026-12-27 : « je t'invite à ajouter plus de décors »). Tout le quartier mangeait ici : la salle suit l'histoire du ventre, de l'abondance promise à la soupe de la guerre, puis à l'eau qui les a changés. Aucun mot, aucun chiffre, pas d'orange.
@@ -142,7 +141,7 @@ Les chiens du quartier ont bu la même eau que les gens. Avant de les laisser al
 | La jarre brisée (après) | une grande jarre ouverte en deux, un bol d'émail au bout d'une chaîne, le bol barré peint au mur | l'eau à boire de tous. Les familles l'ont cassée exprès avant de partir : c'est la suite de la pompe de la place |
 | Les paniers hissés (pendant) | sous les poutres, des paniers pendus, le fond crevé ; dessous, un petit tas durci | des marchands ont mis leur marchandise au sec quand l'eau est montée. Ils ne sont pas revenus |
 | Les lampes de la centrale (avant, pendant) | neuf abat-jour d'émail aux ampoules mortes, un dixième tombé sur un étal, le fil arraché | tout s'est éteint le matin des bombes ; au mur, l'horloge à braise tourne encore |
-| Les pas vers l'eau (après) | dans la vase séchée, des pieds nus qui vont vers la sortie sud : deux grands, un petit au milieu | après la crue, ils sont sortis boire à la pompe. Au bout de ces pas, il y a les bols retournés |
+| Les pas vers l'eau (après) | dans la vase séchée, des pieds nus qui vont vers la sortie sud : deux grands, un petit au milieu | après la crue, ils sont sortis boire à la pompe. Au bout de ces pas, la pompe, depuis marquée du bol barré : les goules ont commencé là |
 | La verrière tombée (pendant, après) | à plat, un châssis de fer à petits carreaux ; des fougères poussent dans quelques cases | le souffle l'a jetée là ; la pluie en a fait un jardin sans personne |
 | La chaise du petit (avant, pendant) | à l'étage, une chaise haute de bambou, la barre relevée, un hochet dessous | sa mère a eu le temps de l'emporter : c'est la seule bonne nouvelle de la salle |
 
