@@ -411,7 +411,7 @@ test.for(['A', 'B', 'C'] as const)('de près, un seul coup de fusil de chasse tu
   partie.liberer()
 })
 
-test('une arme lourde en main empêche de courir, même en enchaînant les sauts ou en la prenant en plein élan ; rangée, on court de nouveau', async () => {
+test('une arme lourde en main empêche de courir, même en enchaînant les sauts ou en la prenant en plein élan ; rangée, on court de nouveau', { tags: ['long'] }, async () => {
   const { marche, sprint } = DEPLACEMENT
   const lourdes = NOMS.filter(estLourde)
   expect(lourdes).toEqual(['sulfateuse'])

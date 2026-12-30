@@ -14,7 +14,8 @@ Il ne code pas et n'est pas du métier du jeu vidéo. Lui écrire en français c
 
 - Développer quoi que ce soit (spec, ticket, code, revue, livraison) → `docs/WORKFLOW.md`.
 - Installer ou mettre à jour une dépendance, écrire du code Three.js, physique ou lumière → `docs/WORKFLOW.md`, « Technologies à jour ».
-- Blender, assets 3D → `docs/WORKFLOW.md`, « Outils de la machine ».
+- Objet du décor déplacé, ajouté ou ôté, réglage de lumière → `npm run lumiere` ; `docs/WORKFLOW.md`, « Quel contrôle ».
+- Blender, assets 3D, photo du décor, Chrome piloté, toute tâche lourde → `docs/WORKFLOW.md`, « Outils de la machine ».
 - Idée ou changement d'avis hors de l'étape en cours → `docs/WORKFLOW.md`, « Changements ».
 - Tout le reste → la table ci-dessous.
 

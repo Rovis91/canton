@@ -22,8 +22,8 @@ Un lot qui touche plusieurs lignes suit chacune pour sa part.
 | Mécanique : règle, ennemi, arme, argent, vague, construction, déplacement, carte | le hook, et la situation changée, jouée par un essai ou dans la page | le diff et ce qui l'appelle ; elle rejoue cette situation |
 
 - **La relecture d'un lot tient en dix minutes** et ne sort pas du changement. Elle lance les essais des fichiers touchés.
-- **Le hook** (`.githooks/`) essaie à chaque commit les dossiers touchés, et tout le jeu pour une mécanique ou à l'arrivée d'un lot sur `main`. Personne ne relance la suite à la main.
-- **Lumière et liste du visible** (`fabriquer.py`, puis `vues.mjs` ; une à deux heures, la machine prise) : une seule fois par tournée de retours, à la fin, par `canton-objets-3d`, tous les changements du décor fixe réunis sur sa branche. Seuls un objet fixe, sa place ou un réglage de lumière les demandent. D'ici là, `--sans-lumiere --sans-sondes` montre la forme ; seul `main` exige la liste à jour.
+- **Le hook** joue les essais courts des dossiers touchés, tous pour une mécanique ou sur `main`. Plus de cinq secondes : étiquette `long`, lancé par qui y touche.
+- **Lumière et liste du visible** : `npm run lumiere`, pas `fabriquer.py` à la main. Elle ne refait que ce qui a bougé et ses abords, en quelques minutes ; s'il faut plus, elle s'arrête et dit quoi lancer. Un réglage se juge avec `npm run lumiere -- --brouillon`, jamais commité, puis `-- --reglages`. `--complet` : une à deux heures, en fin de tournée. Seul `main` exige la liste à jour. Une seule branche porte le décor fixe ; si deux se croisent, la relancer après la réunion.
 - **Série de robots, longue mesure** : seulement quand le porteur la demande.
 
 ## Réunir sur `main`
@@ -33,7 +33,7 @@ Un lot qui touche plusieurs lignes suit chacune pour sa part.
 1. Un lot = un retour, ou quelques retours du même genre. Sa branche part de `main`.
 2. Son contrôle passé, la session mère le réunit aussitôt, par `git merge --no-ff` (sans quoi aucun essai ne part), sans attendre les autres lots. Deux heures après son écriture au plus ; sinon elle écrit au porteur ce qui le retient. Seul le décor fixe attend, son calcul de lumière.
 3. Elle compare le résultat aux mots du porteur, demande par demande, et dit « fait », « à moitié » ou « pas fait ». Elle ne refait pas les vérifications de l'auteur.
-4. Après le dernier lot : `npm run essai` une fois sur `main` si un écran ou une mécanique a changé, puis elle prévient le porteur et s'arrête.
+4. Après le dernier lot, une fois sur `main` : `npm run test:long`, plus `npm run essai` pour un écran ou une mécanique ; puis elle prévient le porteur et s'arrête.
 
 Une réponse du porteur vaut dans toutes les sessions : celle qui la reçoit l'inscrit dans `DECISIONS.md` et la transmet. Une question en attente ne retient que son propre sujet.
 
@@ -72,7 +72,6 @@ Terminé quand chaque critère de la spec est couvert par au moins un ticket, et
 - `mattpocock-skills:diagnosing-bugs` pour tout bug ou baisse de performance.
 - Un commit par ticket ; la correction d'une revue va dans son propre commit.
 - Un test qui dépend d'une valeur de sensation la lit dans le code (préréglage ou constante).
-- Une vérification longue (balayage, simulation) a sa propre commande `npm run <nom>`, hors du hook.
 
 Terminé quand : la ligne du tableau « Quel contrôle » est faite, chaque critère du ticket prouvé par une sortie de commande ou une capture, **et le ticket est commité**. Le message de commit cite l'issue du ticket par `Refs #<n>`, jamais `Closes` ni `Fixes` : l'issue ne se ferme qu'après le PASS.
 
@@ -144,5 +143,6 @@ La règle est dans le cahier § 7, règle 5. La procédure : noter dans `IDEES.m
 
 - **Blender 5.3** : `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`, absent du PATH. Sans interface : `--background --factory-startup --python <script> -- <arguments>`.
 - **Node 24**, npm.
-- **Chrome piloté** (essais dans la page, mesures) : toujours `--headless=new`, jamais de fenêtre, fermé dès qu'il a servi. **Jamais de vrai verrouillage de souris** : sous Windows, même sans fenêtre, il enferme la souris du porteur dans un coin de son écran. Avant de charger la page, injecter `outils/sans-souris.mjs` par `Page.addScriptToEvaluateOnNewDocument` ; les mouvements simulés passent toujours.
-- **Mémoire comptée** (16 Go pour tout) : avant une tâche lourde, `npm run libre` attend 3 Go libres (`npm run libre -- 4` pour la lumière) ; une seule tâche lourde à la fois par session (suite complète, construction, navigateur, série de parties), deux ou trois processus au plus (`--fils 2` pour la simulation), et on arrête ses serveurs, et eux seuls, dès qu'ils ont servi.
+- **Photo du décor** : `npm run photo -- x,z[,hauteur,cap,pente]`.
+- **Chrome piloté** (essais dans la page, mesures) : toujours `--headless=new`, jamais de fenêtre, fermé dès qu'il a servi. **Jamais de vrai verrouillage de souris** : sous Windows, même sans fenêtre, il enferme la souris du porteur dans un coin de son écran. Avant de charger la page, injecter `outils/sans-souris.mjs` par `Page.addScriptToEvaluateOnNewDocument`.
+- **Mémoire comptée** (16 Go pour tout) : toute tâche lourde (suite complète hors du hook, construction, navigateur, série de parties) passe par `npm run tour -- <commande>` : une seule à la fois, toutes sessions comprises, et 3 Go libres ; deux ou trois processus au plus (`--fils 2` pour la simulation), et on arrête ses serveurs, et eux seuls, dès qu'ils ont servi.

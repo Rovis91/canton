@@ -60,7 +60,7 @@ test('au panier, un robot ne recommande pas ce qui est déjà sur son ticket, pa
   partie.liberer()
 })
 
-test('le campeur du quartier commande un kit au panier, le prend à l’intermède suivant et pose sa barricade', async () => {
+test('le campeur du quartier commande un kit au panier, le prend à l’intermède suivant et pose sa barricade', { tags: ['long'] }, async () => {
   // La graine 1 lui donne le recoin de rang 1, derrière le pont de l'auberge ; la vague 1 est vide : finie au pas où elle commence.
   // Il ferme le pont de deux pièces, une barricade et un mur : un kit de chaque.
   // L'armure hors de prix : il la prendrait avant ses kits.
@@ -72,7 +72,7 @@ test('le campeur du quartier commande un kit au panier, le prend à l’intermè
   expect(etat.emplacements.filter((e) => e.posee && Math.abs(e.volume.centre[0] - 78.4) < 0.1)).toHaveLength(2)
 })
 
-test('le campeur riche commande une fois chacun de ses kits, après ses armes, et ses deux tourelles une fois en vente', async () => {
+test('le campeur riche commande une fois chacun de ses kits, après ses armes, et ses deux tourelles une fois en vente', { tags: ['long'] }, async () => {
   // Une goule par vague : il a de quoi tout payer, rien ne casse ce qu'il pose. La partie commence au calme de la dixième, où les tourelles sont en vente.
   const essai = { ...B, argentDeDepart: 20_000, facteur: 1, vagues: [{ goules: 1, brutes: 0, cadence: 1 }] }
   const partie = await creerPartie({ decor: XIGUAN, difficulte: essai, graine: 1 })

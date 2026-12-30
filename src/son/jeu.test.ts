@@ -64,7 +64,7 @@ const { decor, difficultes } = DECORS.xiguan
 test.for([
   ['le joueur meurt à la deuxième vague', 3, { morts: 1, primes: 1 }],
   ['le joueur finit deux vagues', 7, { morts: 0, primes: 2 }],
-] as const)('une vraie partie, %s : chaque événement a son bruit, et tout ce qui n’est pas du joueur a une place et un endroit', async ([, graine, { morts, primes }]) => {
+] as const)('une vraie partie, %s : chaque événement a son bruit, et tout ce qui n’est pas du joueur a une place et un endroit', { tags: ['long'] }, async ([, graine, { morts, primes }]) => {
   const partie = await creerPartie({ decor, difficulte: difficultes.B, graine })
   const robot = await creerRobotJoueur('campeur', difficultes.B, graine, decor)
   const suivi = creerSuivi(moteur, () => 0.5)

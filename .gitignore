@@ -12,3 +12,5 @@ docs/carte/images/
 telechargements/
 # La musique des haut-parleurs, tant que sa source et sa licence ne sont pas dans docs/SONS.md (#82)
 /radio/
+# Les images de `npm run photo`
+/photos/

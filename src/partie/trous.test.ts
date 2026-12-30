@@ -14,7 +14,7 @@ type Trou = (typeof TROUS)[number]
 /** Un point à cette distance du milieu du mur, de ce côté, décalé d'autant le long du mur. */
 const pres = ({ x, z, axe }: Trou, sens: number, recul: number, cote = 0) => (axe === 'x' ? { x: x + sens * recul, z: z + cote } : { x: x + cote, z: z + sens * recul })
 
-test('la sprinteuse et l’échafaudeur passent les six trous dans les deux sens, elle un peu ralentie ; la goule et la brute font le tour', async () => {
+test('la sprinteuse et l’échafaudeur passent les six trous dans les deux sens, elle un peu ralentie ; la goule et la brute font le tour', { tags: ['long'] }, async () => {
   for (const trou of TROUS) for (const sens of [-1, 1]) {
     const passer = async (type: TypeEnnemi, secondes: number) => {
       const partie = await creerPartie({ decor: XIGUAN, difficulte: B, depart: pres(trou, sens, 3), ennemis: [{ type, ...pres(trou, -sens, 3), pieds: 0 }] })
@@ -55,7 +55,7 @@ test('un trou n’est pas un abri : le joueur accroupi dedans se fait frapper pa
   }
 })
 
-test('le joueur accroupi dans un trou ou devant barre la sprinteuse et l’échafaudeur : ils s’arrêtent contre lui et le frappent', async () => {
+test('le joueur accroupi dans un trou ou devant barre la sprinteuse et l’échafaudeur : ils s’arrêtent contre lui et le frappent', { tags: ['long'] }, async () => {
   for (const trou of TROUS) for (const sens of [-1, 1]) for (const type of ['sprinteuse', 'echafaudeur'] as const) for (const recul of [0, 0.3, 0.8, 1.2]) {
     const partie = await creerPartie({ decor: XIGUAN, difficulte: DIFFICULTES.B, depart: pres(trou, sens, 1.7), ennemis: [{ type, ...pres(trou, -sens, 5), pieds: 0 }] })
     const lacet = trou.axe === 'x' ? (sens * Math.PI) / 2 : sens > 0 ? 0 : Math.PI
@@ -94,7 +94,7 @@ test('à plusieurs dans le même trou, ils attendent l’un derrière l’autre 
   }
 })
 
-test('un kit posé devant bouche le trou, d’un côté ou de l’autre ; retiré, on y repasse', async () => {
+test('un kit posé devant bouche le trou, d’un côté ou de l’autre ; retiré, on y repasse', { tags: ['long'] }, async () => {
   const navigation = await creerNavigation(XIGUAN)
   const ouverts = () => navigation.liens().filter((l) => l.sorte === 'trou').length
   expect(ouverts()).toBe(6)

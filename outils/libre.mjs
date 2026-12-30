@@ -1,4 +1,5 @@
 // Attend que la machine ait assez de mémoire libre avant une tâche lourde (docs/WORKFLOW.md, « Outils de la machine »).
+// Sans file d'attente : d'ordinaire, `npm run tour -- <commande>` (tour.mjs) attend la mémoire et son tour.
 //   npm run libre && <commande>          3 Go, vingt-cinq minutes au plus
 //   npm run libre -- 4 60                4 Go, soixante minutes au plus
 import { freemem } from 'node:os'

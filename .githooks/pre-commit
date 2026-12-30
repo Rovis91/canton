@@ -1,27 +1,31 @@
 #!/bin/sh
 # Essaie ce que le commit change, pas tout le jeu (docs/WORKFLOW.md, « Quel contrôle »).
-# Tout passe une fois par lot, à son arrivée sur `main` : ici, ou par pre-merge-commit quand la réunion est sans conflit.
+# Les essais longs (étiquette « long ») n'y sont jamais : `npm run test:long`, une fois par tournée de retours, sur `main`.
+# Tous les essais courts passent à l'arrivée d'un lot sur `main` : ici, ou par pre-merge-commit quand la réunion est sans conflit.
 fichiers=$(git -c core.quotepath=off diff --cached --name-only --no-renames)
 [ -n "$fichiers" ] || exit 0
 code=$(echo "$fichiers" | grep -vE '\.(md|cmd)$')
 branche=$(git branch --show-current)
+# Ce fichier sert à toutes les copies de travail, même à une branche qui ne connaît pas encore l'étiquette « long ».
+filtre='--tagsFilter=!long'
+grep -q '"test:court"' package.json || filtre=
 
 # Des textes seulement : leurs renvois, leurs tailles, les licences.
 [ -n "$code" ] || exec npx vitest run outils/documents.test.ts outils/banque-son.test.ts outils/mise-en-ligne.test.ts
 
 npm run typecheck || exit 1
-[ "$branche" != main ] || exec npm test
+[ "$branche" != main ] || exec npx vitest run $filtre
 
 # Une branche qui reprend `main` avec un conflit : les essais attendent son arrivée sur `main`.
 ! git rev-parse -q --verify MERGE_HEAD >/dev/null || exit 0
 
-# Hors de `main`, le décor attend le calcul de la fin de tournée : outils/objets.test.ts ne réclame pas encore la liste du visible, ni les objets neufs du quartier.
+# Hors de `main`, le décor peut attendre son calcul : outils/objets.test.ts ne réclame pas encore la liste du visible, ni les objets neufs du quartier.
 export VUES_EN_ATTENTE=1
 
 # Une mécanique, la carte ou les outils communs touchent tout le jeu.
 if echo "$code" | grep -qE '^(src/(partie|grenade)/|docs/carte/|package|tsconfig|vite\.config|\.githooks/)'; then
-  exec npm test
+  exec npx vitest run $filtre
 fi
 
-# Le reste : les essais des dossiers touchés, et ceux qui relisent les fichiers du jeu, sans les parties de robots.
-exec npx vitest run outils/ $(echo "$code" | sed -n 's|^\(src/[^/]*/\).*|\1|p' | sort -u) --exclude outils/simulation.test.ts
+# Le reste : les essais des dossiers touchés, et ceux qui relisent les fichiers du jeu.
+exec npx vitest run outils/ $(echo "$code" | sed -n 's|^\(src/[^/]*/\).*|\1|p' | sort -u) $filtre

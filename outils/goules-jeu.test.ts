@@ -376,8 +376,7 @@ test('armant son coup sans s’arrêter, son buste prend la pente du geste, pas 
 test('la sprinteuse court entre la marche et la course du joueur sans patiner ni s’emballer, penchée, bien plus basse qu’une brute', () => {
   for (const vitesse of [6, 7, 7.3, 10.5]) {
     const vague = Array.from({ length: 12 }, (_, i) => ({ ...goule(i, 2 * i, vitesse), type: 'sprinteuse' }) as Goule) // jusqu'à 28 m du regard
-    module.nouvellePartie()
-    images(60, vague)
+    rejouer(() => images(60, vague))
     const suivies = vague.map((e) => {
       const corps = scene.children.find((c) => c.visible && Math.abs(c.position.x - e.x) < 1e-6)!
       const peau = corps.getObjectByProperty('isSkinnedMesh', true) as THREE.SkinnedMesh
@@ -1240,7 +1239,7 @@ test('les boyaux tombent à plat au sol et y restent ; sur le corps, ils sortent
   })
 })
 
-test('le revenant : son corps reste là quoi qu’il en meure d’autres, remue de plus en plus, puis se relève d’où il gît, sans saut, jusqu’à être debout ; entier sauf ce qu’il avait perdu', () => {
+test('le revenant : son corps reste là quoi qu’il en meure d’autres, remue de plus en plus, puis se relève d’où il gît, sans saut, jusqu’à être debout ; entier sauf ce qu’il avait perdu', { tags: ['long'] }, () => {
   for (const perdus of [[], ['bras_g'], ['jambe_d']]) {
     module.nouvellePartie()
     const joue = (ennemis: object[], gisants: object[], evenements: object[] = []) => {

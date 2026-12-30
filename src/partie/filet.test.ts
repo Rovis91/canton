@@ -105,7 +105,7 @@ test('dans une ruelle où l’on ne se croise pas, il ne retient pas les goules 
   expect(pas.some((p) => p.evenements.some((e) => e.type === 'coup' && p.ennemis.find(({ id }) => id === e.ennemi)?.type === 'goule'))).toBe(true)
 })
 
-test('jamais plus de deux en jeu ; celui de trop laisse passer les goules, et la vague finit', async () => {
+test('jamais plus de deux en jeu ; celui de trop laisse passer les goules, et la vague finit', { tags: ['long'] }, async () => {
   const essai: Difficulte = { ...B, vagues: [{ goules: 12, pecheurs: 6, brutes: 0, cadence: 0.2 }] }
   const partie = await creerPartie({ decor: XIGUAN, difficulte: essai, depart: { x: 60, z: 60 } })
   let auPlus = 0

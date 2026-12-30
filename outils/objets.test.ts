@@ -268,8 +268,8 @@ test('chaque haut-parleur posé dans le quartier joue, du bout de son pavillon, 
   expect(HAUT_PARLEURS.map((p) => p.map((v) => +v.toFixed(2)))).toEqual(attendus)
 })
 
-// Hors de `main`, le hook laisse le décor attendre son calcul, fait une fois par tournée de retours (docs/WORKFLOW.md, « Quel contrôle »).
-test.skipIf(process.env.VUES_EN_ATTENTE)('la liste de ce qui se voit est celle de ce décor (sinon : node outils/blender/decor/vues.mjs), et du départ elle écarte une bonne part du quartier', () => {
+// Hors de `main`, le hook laisse le décor attendre son calcul (docs/WORKFLOW.md, « Quel contrôle »).
+test.skipIf(process.env.VUES_EN_ATTENTE)('la liste de ce qui se voit est celle de ce décor (sinon : npm run lumiere), et du départ elle écarte une bonne part du quartier', () => {
   const lu = lire('src/objets/modeles/vues.bin')
   expect(lu.readUInt32LE(4), 'le modèle du quartier ou les sols ont changé').toBe(marqueDuModele(lire('src/objets/modeles/quartier.glb'), XIGUAN.paves))
   const voit = lireVues(lu.buffer.slice(lu.byteOffset, lu.byteOffset + lu.byteLength) as ArrayBuffer)

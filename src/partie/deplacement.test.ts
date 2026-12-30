@@ -277,7 +277,7 @@ async function courir(commandes: (n: number) => Partial<Commandes>, pas: number,
   return { partie, vitesses }
 }
 
-test('les sauts enchaînés prennent de l’élan jusqu’à la limite ; un pas au sol, un arrêt ou un mur le rompt', async () => {
+test('les sauts enchaînés prennent de l’élan jusqu’à la limite ; un pas au sol, un arrêt ou un mur le rompt', { tags: ['long'] }, async () => {
   const { partie, vitesses } = await courir((n) => ({ sprint: true, saut: n < 400 }), 440)
   expect(vitesses[10]).toBeCloseTo(p.sprint, 1)
   expect(vitesses[399]).toBeCloseTo(p.elan, 1)
@@ -296,13 +296,13 @@ test('les sauts enchaînés prennent de l’élan jusqu’à la limite ; un pas 
   face.partie.liberer()
 })
 
-test('tirer en plein saut ne coupe pas la course', async () => {
+test('tirer en plein saut ne coupe pas la course', { tags: ['long'] }, async () => {
   const { partie, vitesses } = await courir((n) => ({ sprint: true, saut: n === 20, tir: n > 25 && n < 35 }), 36)
   expect(vitesses[30]).toBeCloseTo(p.sprint, 1)
   partie.liberer()
 })
 
-test('accroupi, il marche lentement et ses yeux descendent ; relevé, ils remontent', async () => {
+test('accroupi, il marche lentement et ses yeux descendent ; relevé, ils remontent', { tags: ['long'] }, async () => {
   const { partie, vitesses } = await courir(() => ({ sprint: true, accroupi: true }), 60)
   expect(vitesses[59]).toBeCloseTo(p.accroupi, 1)
   expect(partie.etat.joueur.yeux).toBeCloseTo(p.yeuxAccroupi, 5)

@@ -160,19 +160,26 @@ def border(tout, plein):
         tout[r:r + 512][bord] = somme[1:-1][bord] / compte[1:-1][bord][:, None]
 
 
-def cuire(scene, ob, mats, taille, chemin, uv='UVLumiere', qualite=None, marge=2, lisse=False, a_la_bande=None, plein=None):
+def cuire(scene, ob, mats, taille, chemin, uv='UVLumiere', qualite=None, marge=2, lisse=False):
+    """Cuit la lumière reçue par `ob` et l'enregistre (`cuire_brut`, puis `finir`)."""
+    return finir(scene, cuire_brut(scene, ob, mats, taille, chemin, uv, marge), chemin, qualite, lisse)
+
+
+def cuire_brut(scene, ob, mats, taille, chemin, uv='UVLumiere', marge=2, a_la_bande=None, cle=''):
     """Cuit la lumière reçue par `ob`, rebonds compris, sans la couleur des matières. mats : (rang de matière, rang de teinte) par face.
     taille : côté de l'image, ou (large, haut). a_la_bande(y0, y1), à la place de `ob` et `mats`, monte les [(objet, mats)] qui ont une place entre
     ces deux rangs de l'image, et range ceux de la bande d'avant. Le premier porte ombre ; les suivants, ce qui est collé ou peint sur un mur, non :
-    le mur noircirait autour de chaque lettre. plein : les points qui portent une face (`couvrir`), pour refaire les bordures."""
+    le mur noircirait autour de chaque lettre. cle : ce dont dépend le résultat ; `--reprendre` ne relit que les bandes de la même clé.
+    Rend l'image linéaire, rang du bas en premier, avant `finir`."""
     large, haut = taille if isinstance(taille, tuple) else (taille, taille)
     # Bande par bande : d'un seul tenant, l'image du quartier demande plus de 6 Go. Chaque bande déborde un peu sur ses voisines, sans couture.
-    bandes, bord = (haut // 200, 24) if haut > 2048 else (1, 0)
+    # Le quartier monté d'un bloc étouffe la carte graphique dès 2048 (quatre heures au lieu de dix minutes, 2026-12-29) : ses bandes commencent plus tôt.
+    bandes, bord = (haut // 200, 24) if haut > (512 if a_la_bande else 2048) else (1, 0)
     tout = np.empty((haut, large, 3), np.float16)
     noms = list(RANGS)
     for q in range(bandes):
         y0, y1 = haut * q // bandes, haut * (q + 1) // bandes
-        garde = '%s.%d-%d.npy' % (chemin[:-5], large, q)     # `--reprendre` : après un arrêt, sur les mêmes modèles et les mêmes poses seulement
+        garde = '%s.%s%dx%d-%d.npy' % (chemin[:-5], cle, large, haut, q)
         if '--reprendre' in ARGS and os.path.exists(garde):
             tout[y0:y1] = np.load(garde)
             continue
@@ -214,6 +221,12 @@ def cuire(scene, ob, mats, taille, chemin, uv='UVLumiere', qualite=None, marge=2
             bpy.data.materials.remove(m)
         bpy.data.images.remove(image)
         print('bande %d sur %d (%.0f s)' % (q + 1, bandes, time.time() - T0), flush=True)
+    return tout
+
+
+def finir(scene, tout, chemin, qualite=None, lisse=False, plein=None):
+    """L'image linéaire → le fichier. plein : les points qui portent une face (`couvrir`), pour refaire les bordures."""
+    haut, large = tout.shape[:2]
     if plein is not None:
         border(tout, plein)
     px = np.ones((haut, large, 4), np.float32)
@@ -250,10 +263,31 @@ def enregistrer(scene, image, chemin, qualite=None):
 FACES = np.array(((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)), np.float32)
 
 
-def sonder(scene, debut, nombre, chemin, alleger=lambda: None):
+def cuire_sondes(scene, P, uv, image, px):
+    """Le jour reçu par les cubes, ajouté à px."""
+    ob = maillage('sondes', np.concatenate(P).reshape(-1, 3).astype(np.float32), np.concatenate(uv).reshape(-1, 2))
+    ob.visible_diffuse = ob.visible_shadow = False           # les cubes ne s'éclairent ni ne se cachent entre eux
+    ob.data.materials.append(matiere('sondes', (0.5, 0.5, 0.5), image))
+    bpy.ops.object.select_all(action='DESELECT')
+    ob.select_set(True)
+    bpy.context.view_layer.objects.active = ob
+    avant = scene.cycles.samples, scene.cycles.use_denoising
+    scene.cycles.samples, scene.cycles.use_denoising = option('--passes-sondes', LUMIERE['sondes']['passes']), False      # un pixel par face : le lissage mélangerait des lieux voisins
+    for _ in eclairages(scene):
+        bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='IMAGE_TEXTURES', uv_layer='UVLumiere', margin=0, use_clear=True)
+        prise = np.empty_like(px)
+        image.pixels.foreach_get(prise)
+        px += prise
+    scene.cycles.samples, scene.cycles.use_denoising = avant
+    bpy.data.objects.remove(ob)
+
+
+def sonder(scene, debut, nombre, chemin, alleger=lambda: None, ancien=None, zones=()):
     """Un petit cube tous les mètres, à chaque niveau de style.json : ses six faces disent le jour reçu de chaque côté. L'image range, de
     gauche à droite les six faces (+x, -x, +y, -y, +z, -z), de haut en bas les niveaux ; dans chaque case, x vers la droite et z vers le bas.
-    La scène doit déjà porter le décor et `eclairer`. `alleger` est appelé entre les lancers de rayons et le calcul."""
+    La scène doit déjà porter le décor et `eclairer`. `alleger` est appelé entre les lancers de rayons et le calcul.
+    ancien : ce qu'une fois d'avant a rendu ; seules les sondes prises dans une des `zones` (coin bas, coin haut) sont alors recalculées.
+    Rend la lumière brute de chaque sonde et celles prises dans la matière."""
     pas, niveaux, (nx, nz) = LUMIERE['sondes']['pas'], LUMIERE['sondes']['niveaux'], nombre
     large, haut, c = nx * 6, nz * len(niveaux), 0.01
     P, uv = [], []
@@ -261,15 +295,18 @@ def sonder(scene, debut, nombre, chemin, alleger=lambda: None):
     n, i, j = np.meshgrid(np.arange(len(niveaux)), np.arange(nx), np.arange(nz), indexing='ij')
     n, i, j = n.ravel(), i.ravel(), j.ravel()
     centres = np.stack([debut[0] + i * pas, np.array(niveaux, np.float32)[n], debut[1] + j * pas], 1)
+    faire = np.ones(len(n), bool) if ancien is None else np.zeros(len(n), bool)
+    for bas, haut_zone in zones if ancien is not None else ():
+        faire |= ((centres >= bas) & (centres <= haut_zone)).all(1)
     for f, axe in enumerate(FACES):
         b = np.roll(np.abs(axe), 1)
         a = np.cross(b, axe)                                 # a, b, axe : sens direct vu du dehors
-        P.append(centres[:, None] + c * (axe + coins[:, :1] * a + coins[:, 1:] * b)[None])
-        px = np.stack([f * nx + i, haut - 1 - (n * nz + j)], 1)[:, None] + 0.5 + 0.5 * coins[None]
+        P.append((centres[:, None] + c * (axe + coins[:, :1] * a + coins[:, 1:] * b)[None])[faire])
+        px = np.stack([f * nx + i, haut - 1 - (n * nz + j)], 1)[faire, None] + 0.5 + 0.5 * coins[None]
         uv.append(px / (large, haut))
     # Prise dans la matière : de quatre côtés sur six, le premier plat rencontré se voit par son envers.
-    dg, dedans = bpy.context.evaluated_depsgraph_get(), np.zeros(len(n), bool)
-    for k, c0 in enumerate(centres @ BLENDER.T):
+    dg, dedans = bpy.context.evaluated_depsgraph_get(), np.zeros(len(n), bool) if ancien is None else ancien[1].copy()
+    for k, c0 in zip(np.flatnonzero(faire), (centres @ BLENDER.T)[faire]):
         envers = 0
         for axe in FACES:
             touche, _, normale, *_ = scene.ray_cast(dg, Vector(c0), Vector(axe), distance=4)
@@ -277,23 +314,14 @@ def sonder(scene, debut, nombre, chemin, alleger=lambda: None):
         dedans[k] = envers >= 4
     del dg
     alleger()
-    ob = maillage('sondes', np.concatenate(P).reshape(-1, 3).astype(np.float32), np.concatenate(uv).reshape(-1, 2))
-    ob.visible_diffuse = ob.visible_shadow = False           # les cubes ne s'éclairent ni ne se cachent entre eux
     image = bpy.data.images.new('sondes', large, haut, alpha=False, float_buffer=True)
-    ob.data.materials.append(matiere('sondes', (0.5, 0.5, 0.5), image))
-    bpy.ops.object.select_all(action='DESELECT')
-    ob.select_set(True)
-    bpy.context.view_layer.objects.active = ob
-    avant = scene.cycles.samples, scene.cycles.use_denoising
-    scene.cycles.samples, scene.cycles.use_denoising = LUMIERE['sondes']['passes'], False      # un pixel par face : le lissage mélangerait des lieux voisins
     px = np.zeros(large * haut * 4, np.float32)
-    for _ in eclairages(scene):
-        bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='IMAGE_TEXTURES', uv_layer='UVLumiere', margin=0, use_clear=True)
-        prise = np.empty_like(px)
-        image.pixels.foreach_get(prise)
-        px += prise
-    scene.cycles.samples, scene.cycles.use_denoising = avant
+    if faire.any():
+        cuire_sondes(scene, P, uv, image, px)
     T = px.reshape(haut, large, 4)[::-1, :, :3].reshape(len(niveaux), nz, 6, nx, 3)      # niveau, z, face, x
+    if ancien is not None:
+        T = np.where(faire.reshape(len(niveaux), nx, nz).transpose(0, 2, 1)[:, :, None, :, None], T, ancien[0])
+    brut = T.copy(), dedans
     # Une sonde prise dans un mur ou un meuble prend la moyenne de ses voisines, de proche en proche.
     bonne = (T.max((2, 4)) > 0.0008) & ~dedans.reshape(len(niveaux), nx, nz).transpose(0, 2, 1)
     prises = int((~bonne).sum())
@@ -311,6 +339,6 @@ def sonder(scene, debut, nombre, chemin, alleger=lambda: None):
     px = px.reshape(haut, large, 4)
     px[..., :3] = T.reshape(haut, large, 3)[::-1]
     image.pixels.foreach_set(px.ravel())
-    bpy.data.objects.remove(ob)
-    print('sondes : %d, dont %d prises dans la matière' % (len(n), prises), flush=True)
+    print('sondes : %d, dont %d recalculées et %d prises dans la matière' % (len(n), faire.sum(), prises), flush=True)
     enregistrer(scene, image, chemin, LUMIERE['sondes']['qualite'])
+    return brut

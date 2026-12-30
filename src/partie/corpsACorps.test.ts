@@ -89,14 +89,14 @@ test('dans le quartier, un coup sur le gong appelle la vague ; à côté, rien, 
   expect(partie.etat.vague).toBe(1)
 })
 
-test('dans le quartier, rien ne vient tant qu’on ne sonne pas : dix minutes sans toucher à rien ne changent ni la vie, ni l’argent, ni le panier', async () => {
+test('dans le quartier, rien ne vient tant qu’on ne sonne pas : dix minutes sans toucher à rien ne changent ni la vie, ni l’argent, ni le panier', { tags: ['long'] }, async () => {
   partie = await creerPartie({ decor: XIGUAN })
   const { compteARebours, vie, argent, panier } = structuredClone(partie.etat)
   pas({}, enPas(600))
   expect(partie.etat).toMatchObject({ moment: 'intermede', vague: 0, compteARebours, vie, argent, panier, ennemis: [] })
 })
 
-test('après une vague non plus : dix minutes de calme, puis le coup de gong ; sonner ne rapporte rien', async () => {
+test('après une vague non plus : dix minutes de calme, puis le coup de gong ; sonner ne rapporte rien', { tags: ['long'] }, async () => {
   const vide = { goules: 0, brutes: 0, cadence: 1 }
   partie = await creerPartie({ decor: XIGUAN, depart: devantLeGong, difficulte: { ...DIFFICULTES.B, vagues: [vide, { ...vide, goules: 1 }] } })
   const { compteARebours, argent } = partie.etat
@@ -158,7 +158,7 @@ test('le robot économe appelle la première vague au gong', async () => {
   expect(partie.etat.vague).toBe(1)
 })
 
-test('de chacun de ses recoins, le campeur sonne avant une minute et demie, même si le panier refuse tout', async () => {
+test('de chacun de ses recoins, le campeur sonne avant une minute et demie, même si le panier refuse tout', { tags: ['long'] }, async () => {
   for (let graine = 0; graine < XIGUAN.robots!.recoins.length; graine++) {
     // Tout lui est offert et rien ne se vend : sans patience, il commanderait sans fin.
     const robot = await creerRobotJoueur('campeur', { ...DIFFICULTES.B, prix: { ...DIFFICULTES.B.prix, chasse: 0 } }, graine, XIGUAN)

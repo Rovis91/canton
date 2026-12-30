@@ -2,61 +2,14 @@
 //   npm run essai                                    construit le jeu à part, le sert, l'essaie, ferme tout
 //   npm run essai -- <adresse> [dossier de captures]  sur un jeu déjà servi
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
-import { rmSync } from 'node:fs'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { build, preview } from 'vite'
 import { XIGUAN } from '../../src/partie/xiguan.ts'
-import { SANS_SOURIS } from '../sans-souris.mjs'
+import { attendre, ouvrir } from './chrome.mjs'
 
 const [, , adresseDonnee, captures] = process.argv
-const attendre = (ms) => new Promise((r) => setTimeout(r, ms))
-const profil = await mkdtemp(join(tmpdir(), 'canton-interface-'))
-let serveur
-let adresse = adresseDonnee
-if (!adresse) {
-  // Hors de `dist/` : le lanceur du porteur peut être en train de le servir.
-  const dossier = { build: { outDir: join(profil, 'jeu') }, logLevel: 'error' }
-  try {
-    await build(dossier)
-    serveur = await preview({ ...dossier, preview: { port: 4197 } })
-  } catch (erreur) {
-    rmSync(profil, { recursive: true, force: true })
-    throw erreur
-  }
-  adresse = serveur.resolvedUrls.local[0]
-}
-const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profil}`, '--window-size=1366,768', '--mute-audio', '--no-first-run', 'about:blank'], { stdio: 'ignore' })
-const fermeture = new Promise((r) => chrome.on('exit', r).on('error', r))
-// Une page plantée ne répond plus : Chrome se ferme quand même.
-setTimeout(() => { console.error('Interface : plus de trois minutes, abandon.'); chrome.kill(); try { rmSync(profil, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }) } finally { process.exit(1) } }, 180_000).unref()
-let ws
+const { cmd, dire, exceptions, fermer } = await ouvrir(adresseDonnee)
 try {
-  let page
-  for (let i = 0; i < 60 && !page; i++) {
-    await attendre(250)
-    // Le port que ce Chrome-ci a pris : jamais celui d'une autre session.
-    const port = (await readFile(join(profil, 'DevToolsActivePort'), 'utf8').catch(() => '')).split('\n')[0]
-    page = port && await fetch(`http://127.0.0.1:${port}/json`).then((r) => r.json()).then((l) => l.find((p) => p.type === 'page')).catch(() => null)
-  }
-  ws = new WebSocket(page.webSocketDebuggerUrl)
-  await new Promise((r) => (ws.onopen = r))
-  const attentes = new Map()
-  const exceptions = []
-  ws.onmessage = ({ data }) => {
-    const m = JSON.parse(data)
-    if (m.id) attentes.get(m.id)(m)
-    else if (m.method === 'Runtime.exceptionThrown') exceptions.push(m.params.exceptionDetails.exception?.description)
-  }
-  let numero = 0
-  const cmd = (method, params = {}) => new Promise((r) => { attentes.set(++numero, r); ws.send(JSON.stringify({ id: numero, method, params })) })
-  const dire = async (expression) => {
-    const { result } = await cmd('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })
-    if (result.exceptionDetails) throw Error(`${expression} : ${result.exceptionDetails.exception?.description}`)
-    return result.result.value
-  }
   const TOUCHES = { Enter: ['\r', 13], Space: [' ', 32], ArrowUp: ['ArrowUp', 38], ArrowDown: ['ArrowDown', 40], KeyE: ['e', 69], KeyB: ['b', 66], KeyF: ['f', 70], KeyX: ['x', 88], KeyH: ['h', 72], Escape: ['Escape', 27] }
   const cle = (type, code, autoRepeat = false) => cmd('Input.dispatchKeyEvent', { type, code, key: TOUCHES[code][0], windowsVirtualKeyCode: TOUCHES[code][1], autoRepeat, ...(type === 'keyDown' && TOUCHES[code][0].length === 1 ? { text: TOUCHES[code][0] } : {}) })
   const touche = async (code) => { await cle('keyDown', code); await cle('keyUp', code); await attendre(90) }
@@ -82,11 +35,6 @@ try {
     return dire(`(async () => { const i = new Image(); i.src = 'data:image/png;base64,${png}'; await i.decode(); const x = new OffscreenCanvas(i.width, i.height).getContext('2d'); x.drawImage(i, 0, 0); const p = x.getImageData(${g}, ${t}, ${l}, ${h}).data; let n = 0; for (let k = 1; k < p.length; k += 4) n += p[k] ${test}; return n / (p.length / 4) })()`)
   }
 
-  await cmd('Page.enable')
-  await cmd('Runtime.enable')
-  await cmd('Emulation.setFocusEmulationEnabled', { enabled: true })
-  await cmd('Page.addScriptToEvaluateOnNewDocument', { source: SANS_SOURIS })
-  await cmd('Page.navigate', { url: adresse })
   await jusqua(`document.querySelector('.menu button').getAttribute('aria-disabled') === 'false'`, 'le jeu est prêt')
   assert.ok(await dire(`[...document.querySelectorAll('.scene img')].every((i) => i.complete && i.naturalWidth)`), 'une image de l’accueil manque')
 
@@ -445,9 +393,5 @@ try {
   assert.deepEqual(exceptions, [])
   console.log('Interface : tout passe.')
 } finally {
-  ws?.send(JSON.stringify({ id: 0, method: 'Browser.close' }))
-  setTimeout(() => chrome.kill(), 3000).unref()
-  await fermeture
-  await serveur?.close()
-  await rm(profil, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => {})
+  await fermer()
 }

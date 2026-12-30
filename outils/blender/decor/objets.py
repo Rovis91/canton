@@ -1,5 +1,5 @@
 # Les objets du décor (docs/OBJETS_3D.md), d'après des photos de Canton (docs/recherche/objets-epoque-canton.md). Chaque fonction rend un Objet dessiné autour de son pied, pour une destruction d de
-# 0 (debout, abîmé par le temps) à 1 (ravagé). Changer un aspect, c'est changer un nombre ici et relancer fabriquer.py.
+# 0 (debout, abîmé par le temps) à 1 (ravagé). Changer un aspect, c'est changer un nombre ici et relancer `npm run lumiere`.
 # Cotes du plan (Xiguan.json) : étage à 4,5 m, dalle de 0,32, murs de 0,42 × 4,18, caisses 4 × 1,7 × 3, étal 6 × 1,3 × 3,
 # borne 0,8 × 1 × 0,8, garde-corps 1,05 × 0,2 ; grue du quartier jouable : mât 1,2 × 14, flèche de 14 m.
 # Le souffle est venu de l'est (le port, en aval) : tout penche et casse de ce côté.

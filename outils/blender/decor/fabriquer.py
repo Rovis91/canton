@@ -1,16 +1,17 @@
 # Fabrique le décor du quartier : modèles, volumes simples, lumière précalculée, et l'endroit d'où regarder chaque objet. Blender 5.3.
-#
+# D'ordinaire, tout se lance par `npm run lumiere` (outils/lumiere.mjs). Seul :
 #   "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python outils/blender/decor/fabriquer.py
 # Puis, dès que le modèle, les poses ou les sols changent : node outils/blender/decor/vues.mjs (ce qui se voit de chaque endroit ; npm test le rappelle).
 #   -- --destruction 0.9            de 0 (vieilli) à 1 (ravagé)
 #   -- --sans-lumiere --sans-sondes géométrie seule, sans recuire l'image de lumière ni les sondes (sondes : la lumière pour ce qui bouge)
-#   -- --reprendre               après un arrêt, si ni les modèles ni les poses n'ont changé. Avec --threads 4 avant --background : 25 minutes, 1,5 Go pris puis 2 à la dernière ; 3 Go libres au départ suffisent si rien de lourd ne tourne à côté
+#   -- --partiel                 ne recuit que ce qui a changé depuis le dernier calcul et ce qui l'entoure (partiel.py) ; refuse si un réglage de lumière a changé
+#   -- --reprendre               après un arrêt : les bandes déjà cuites pour ce décor-ci. Avec --threads 4 avant --background : 25 minutes, 1,5 Go pris puis 2 à la dernière ; 3 Go libres au départ suffisent si rien de lourd ne tourne à côté
 #   -- --lumiere 4096 --passes 64 --qualite 42   finesse et compression de l'image de lumière
 # style/matieres.py doit avoir tourné avant (il écrit moyennes.json). Style : src/style/style.json. usure, teinte et obscurité ne demandent pas de relancer : la page les règle.
 #
 # Produit dans src/objets/modeles/ : quartier.glb (chaque modèle une seule fois, sous son nom ; format : glb.py), lumiere.webp (l'image de
 # lumière de tout le quartier), sondes.webp et quartier.json (chaque pose et son rectangle de lumière, les volumes simples, les fiches et leurs vues).
-import bpy, importlib, json, math, os, sys, time
+import bpy, glob, importlib, json, math, os, sys, time
 import numpy as np
 from mathutils import Matrix, Vector
 
@@ -19,7 +20,8 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [ICI, os.path.join(ICI, '..', 'style')]
 sys.dont_write_bytecode = True
 import quartier as Q                                            # noqa: E402
-from cuisson import BLENDER, MOYENNES, allumer, couvrir, cuire, eclairer, maillage, matiere, preparer, sonder  # noqa: E402
+import partiel                                                  # noqa: E402
+from cuisson import BLENDER, MOYENNES, allumer, couvrir, cuire_brut, eclairer, finir, maillage, matiere, preparer, sonder  # noqa: E402
 from glb import ecrire                                          # noqa: E402
 from kit import bruit, chartes, plier, ranger                   # noqa: E402
 from mobiles import OBJETS as MOBILES                           # noqa: E402
@@ -200,19 +202,33 @@ def emplacements(poses, tables, faits):
     print('%d emplacements a demander a la carte' % len(liste), flush=True)
 
 
-def finesse(tables, noms_poses, taille, bas, haut):
-    """La plus grande finesse (pixels par mètre) qui laisse tenir toutes les poses dans le carré : (plis par modèle, places, finesse)."""
-    bon = None
-    for _ in range(9):
-        dens = (bas + haut) / 2
-        plis = {nom: plier(t['tailles'], dens * SECONDAIRE.get(nom, 1.0)) for nom, t in tables.items()}
-        tailles = [plis[nom][1] for nom in noms_poses]
-        if max(l for l, _ in tailles) <= taille:
-            places, h = ranger(tailles, taille)
-            if h <= taille:
-                bas, bon = dens, (plis, places, dens)
-                continue
-        haut = dens
+def essayer(tables, noms_poses, taille, dens):
+    """Toutes les poses rangées dans le carré à cette finesse : (plis par modèle, places, finesse), ou None si elles n'y tiennent pas."""
+    plis = {nom: plier(t['tailles'], dens * SECONDAIRE.get(nom, 1.0)) for nom, t in tables.items()}
+    tailles = [plis[nom][1] for nom in noms_poses]
+    if max(l for l, _ in tailles) <= taille:
+        places, h = ranger(tailles, taille)
+        if h <= taille:
+            return plis, places, dens
+    return None
+
+
+def finesse(tables, noms_poses, taille, bas, haut, voulue=None, reste=1.0):
+    """La plus grande finesse (pixels par mètre) qui laisse tenir toutes les poses dans le carré. reste : la part gardée, pour
+    pouvoir ajouter des objets plus tard sans changer la finesse des autres. voulue : celle du dernier calcul, ou rien."""
+    if voulue:
+        bon = essayer(tables, noms_poses, taille, voulue)
+        if not bon:
+            return None
+    else:
+        for _ in range(9):
+            dens = (bas + haut) / 2
+            tient = essayer(tables, noms_poses, taille, dens)
+            if tient:
+                bas, bon = dens, tient
+            else:
+                haut = dens
+        bon = essayer(tables, noms_poses, taille, bon[2] * reste) or bon
     for nom, t in tables.items():
         t['lum'] = np.array(bon[0][nom][0], np.float32)[t['ch']] + 1 + np.where(t['mat'][:, :1] == RANGS['feuille'], 0, t['uv0'] * bon[2] * SECONDAIRE.get(nom, 1.0))
     return bon
@@ -247,13 +263,29 @@ def principal():
     faits, tables = ({nom: t[nom] for nom in noms} for t in (faits, tables))
     print('%d modeles, %d triangles, %d poses, %d triangles poses (%.0f s)' % (len(noms), sum(len(o.tris) for o in faits.values()), len(poses), sum(len(faits[p.objet].tris) for p in poses), time.time() - T0), flush=True)
 
-    plis, places, dens = finesse(tables, [p.objet for p in poses], TAILLE, 1.0, 40.0)
+    signature, cles = partiel.reglages(MOYENNES, SONDES, {k: list(map(float, v)) for k, v in GLOBES.items()}), partiel.cles(poses, tables)
+    garde, base = option('--garde', partiel.dossier(TAILLE, PASSES)), None
+    if '--partiel' in ARGS:
+        base, raison = partiel.lire(garde, signature)
+        if not base:
+            print('PARTIEL IMPOSSIBLE : %s' % raison, flush=True)
+            sys.exit(3)
+    rangees = finesse(tables, [p.objet for p in poses], TAILLE, 1.0, 40.0, base and base['dens'], 0.98)
+    if not rangees:
+        print("PARTIEL IMPOSSIBLE : plus de place dans l'image de lumière pour ce qui a été ajouté", flush=True)
+        sys.exit(3)
+    plis, places, dens = rangees
     print('image de lumiere : %.1f pixels par metre (%.0f s)' % (dens, time.time() - T0), flush=True)
     tailles = [plis[p.objet][1] for p in poses]
     part = {nom: sum(l * h for p, (l, h) in zip(poses, tailles) if p.objet == nom) / TAILLE ** 2 for nom in noms}
     print('image remplie a %d %%' % (100 * sum(part.values())))
     print('part de l image : %s' % ', '.join('%s %.1f %%' % (n, 100 * v) for n, v in sorted(part.items(), key=lambda x: -x[1])[:26]))
     soudes = {nom: np.unique(t['P'], axis=0, return_inverse=True) for nom, t in tables.items()}
+    boites = [np.concatenate([Q_.min(0), Q_.max(0)]) for p in poses for Q_ in [deplacer(soudes[p.objet][0], p)]]
+    refaire, zones_touchees = list(range(len(poses))), ()
+    if base:
+        refaire, zones_touchees, n = partiel.comparer(base, cles, boites, tailles, GLOBES)
+        print('partiel : %d poses changées, %d à recuire sur %d (%.0f s)' % (n, len(refaire), len(poses), time.time() - T0), flush=True)
     def monter(nom, suite, lum):
         ici = [soudes[p.objet] for p in suite]
         rangs = np.concatenate([[0], np.cumsum([len(points) for points, _ in ici])])
@@ -290,8 +322,18 @@ def principal():
             seuls.append(o)
         bpy.context.view_layer.update()
         print('%d formes a leurs places (%.0f s)' % (len(formes), time.time() - T0), flush=True)
-    if '--sans-sondes' not in ARGS and not ('--reprendre' in ARGS and os.path.exists(os.path.join(SORTIE, 'sondes.webp'))):
-        sonder(scene, SONDES['debut'], SONDES['nombre'], os.path.join(SORTIE, 'sondes.webp'), alleger)
+    sondes, cle = None, partiel.signer(signature, dens, cles, PASSES) + '.'
+    gardees = os.path.join(SORTIE, 'sondes.%snpz' % cle)
+    if '--reprendre' in ARGS and os.path.exists(gardees):
+        with np.load(gardees) as f:
+            sondes = f['sondes'], f['dedans']
+        alleger()
+    elif '--sans-sondes' not in ARGS:
+        for vieux in glob.glob(os.path.join(SORTIE, 'sondes.*.npz')):          # avant d'écrire l'image : sondes.webp va toujours avec celui qui reste
+            os.remove(vieux)
+        sondes = sonder(scene, SONDES['debut'], SONDES['nombre'], os.path.join(SORTIE, 'sondes.webp'), alleger, base and base['sondes'], zones_touchees)
+        if not base:
+            np.savez(gardees, sondes=sondes[0], dedans=sondes[1])
     else:
         alleger()
     if '--sans-lumiere' not in ARGS:
@@ -314,6 +356,13 @@ def principal():
                     couleurs[a, b] = matiere('seul.%d.%d' % (a, b), lineaire(h) if h else MOYENNES[sortes[a]], None)
                 o.data.materials.append(couleurs[a, b])
             o.data.polygons.foreach_set('material_index', rang.ravel().astype(np.int32))
+        # Un calcul partiel range ce qu'il recuit dans une petite image à part, recopiée ensuite à sa place.
+        if base:
+            large = max([512, math.ceil(math.sqrt(sum(l * h for l, h in (tailles[i] for i in refaire))) * 1.05), *(tailles[i][0] for i in refaire)])
+            rangs, haut = ranger([tailles[i] for i in refaire], large)
+            coins, cote = dict(zip(refaire, rangs)), (large, max(1, haut))
+        else:
+            coins, cote = dict(enumerate(places)), (TAILLE, TAILLE)
         def a_la_bande(y0, y1):
             """Ce qui reçoit sa lumière dans cette bande, d'un bloc et à la place de ses exemplaires répétés."""
             while montes:
@@ -323,11 +372,11 @@ def principal():
                 bpy.data.meshes.remove(vieux)
             while prises:
                 scene.collection.objects.link(prises.pop())
-            ici = [i for i, (_, y) in enumerate(places) if y < y1 and y + tailles[i][1] > y0]
+            ici = [i for i, (_, y) in coins.items() if y < y1 and y + tailles[i][1] > y0]
             lots = []
             for nom, suite in ('quartier', [i for i in ici if i < premier]), ('papiers', [i for i in ici if i >= premier]):
                 if suite:
-                    montes.append(monter(nom, [poses[i] for i in suite], np.concatenate([(tables[poses[i].objet]['lum'] + np.float32(places[i])) / TAILLE for i in suite])))
+                    montes.append(monter(nom, [poses[i] for i in suite], np.concatenate([(tables[poses[i].objet]['lum'] + np.float32(coins[i])) / np.float32(cote) for i in suite])))
                     lots.append((montes[-1], np.concatenate([mats(poses[i]) for i in suite])))
             for i in ici:
                 if i < premier:
@@ -338,7 +387,17 @@ def principal():
         pans = {nom: couvrir(t['lum'].reshape(-1, 3, 2), *plis[nom][1]) for nom, t in tables.items()}
         for p, (x, y), (l, h) in zip(poses, places, tailles):
             plein[y:y + h, x:x + l] |= pans[p.objet]
-        cuire(scene, None, None, TAILLE, os.path.join(SORTIE, 'lumiere.webp'), lisse=True, a_la_bande=a_la_bande, plein=plein)
+        chemin = os.path.join(SORTIE, 'lumiere.webp')
+        tout = cuire_brut(scene, None, None, cote, chemin, a_la_bande=a_la_bande, cle=cle) if refaire else None
+        if base:
+            neuf, a_refaire = np.zeros((TAILLE, TAILLE, 3), np.float16), set(refaire)
+            for i, (c, (x, y), (l, h)) in enumerate(zip(cles, places, tailles)):
+                source, (a, b) = (tout, coins[i]) if i in a_refaire else (base['image'], base['poses'][c][1][:2])
+                neuf[y:y + h, x:x + l] = source[b:b + h, a:a + l]
+            tout = neuf
+        if sondes:
+            partiel.garder(garde, signature, dens, cles, boites, places, tailles, tout, sondes)
+        finir(scene, tout, chemin, lisse=True, plein=plein)
 
     glb = os.path.join(SORTIE, 'quartier.glb')
     taille = lambda nom: np.array(plis[nom][1], np.float32)
@@ -349,7 +408,7 @@ def principal():
     donnees = {
         'destruction': D, 'pixelsParMetre': round(dens, 1), 'sondes': SONDES,
         'zones': zones, 'rayons': lumieres, 'papiers': premier,
-        'objets': {nom: {'triangles': len(o.tris), 'volumes': o.volumes} for nom, o in faits.items()},
+        'objets': {nom: {'triangles': len(o.tris), 'forme': partiel.signer(tables[nom]['P']), 'boite': [r4(v) for v in tables[nom]['P'].max(0) - tables[nom]['P'].min(0)], 'volumes': o.volumes} for nom, o in faits.items()},
         # Une pose : rang de l'objet, x, y, z, cap, étirement (3), rang de la teinte de l'enduit, rectangle de lumière (x, y, large, haut ; origine en haut).
         'poses': [[rang[p.objet], r4(p.x), r4(p.y), r4(p.z), round(p.cap, 1), *map(r4, p.etire), NOMS_TEINTES.index(p.peinture or 'peinture'), *(round(v / TAILLE, 6) for v in (rx, TAILLE - ry - plis[p.objet][1][1], *plis[p.objet][1]))]
                   for p, (rx, ry) in zip(poses, places)],
