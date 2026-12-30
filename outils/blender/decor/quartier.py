@@ -217,11 +217,8 @@ def structure():
                 ajoute('poteau-toit', cx, 0, cz, 0, (1, 4.18 / 3.4, 1), 'ocre', id_)
             elif id_ == 'grue_mat':
                 ajoute('grue', cx, 0, cz, 0, bloc=id_); ajoute('cable', cx, 0, cz, 0, (4, 4, 4))
-            elif id_.startswith('poutre'):
-                for k, L, u, w, e in rangee(axe, place, a, c, True):
-                    ajoute('poutre', u, y, w, 0 if axe == 'x' else 90, (L * e / 4, 1, 1), None, id_)
             else:
-                objet = 'pilier-arcade' if 'terrasse' in id_ else 'pilier-pont' if 'pilier' in id_ else 'poteau-toit' if 'mezz' in id_ or 'chambres' in id_ else 'borne-nue' if 50 < cx < 82 else 'borne'
+                objet = 'pilier-arcade' if 'terrasse' in id_ else 'poteau-toit' if 'mezz' in id_ or 'chambres' in id_ else 'borne-nue' if 50 < cx < 82 else 'borne'
                 ajoute(objet, cx, y, cz, 90 * int(4 * bruit(id_)), (1, 1, 1), 'jade' if 'mezz' in id_ else 'ocre', id_)
         elif kind == 'rail':
             if h > 1.1:

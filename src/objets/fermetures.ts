@@ -35,7 +35,7 @@ export function creerFermetures(decor: Pick<Decor, 'fermetures' | 'passages' | '
       racine.add(groupe)
       return etats
     })
-    return { nom, bascule: BASCULE.has(sorte), morceaux, montre: -1, chute: 1, coups: Infinity }
+    return { nom, bascule: BASCULE.has(sorte), morceaux, montre: -1, chute: 1, coups: Infinity, forcee: false }
   })
   const passages = Object.entries(decor.passages ?? {}).map(([nom, { volume: { centre: [x, y, z], taille } }]) => {
     const enX = taille[0] > taille[2]
@@ -73,7 +73,8 @@ export function creerFermetures(decor: Pick<Decor, 'fermetures' | 'passages' | '
           f.montre = rang
           f.coups = Infinity
           change = true
-        } else if (f.chute === 1 && f.coups === Infinity && !lue?.force) continue
+        } else if (f.chute === 1 && f.coups === Infinity && !lue?.force && !f.forcee) continue
+        f.forcee = !!lue?.force // lâchée, une image de plus la remet d'aplomb
         f.chute = Math.min(1, f.chute + dt / CHUTE)
         f.coups += dt
         if (f.coups > COUPS + 1) f.coups = Infinity

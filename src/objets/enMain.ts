@@ -214,7 +214,7 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
       while (etales.length < pistolets.length) {
         const couche = new THREE.Group()
         for (const { objet, piece } of armes.pistolet!.pieces) {
-          const m = new THREE.Mesh(objet.geometry, objet.material)
+          const m = Object.assign(new THREE.Mesh(objet.geometry, objet.material), { renderOrder: APRES_LES_TACHES })
           m.scale.copy(objet.scale)
           m.position.set(...piece.place)
           couche.add(m)

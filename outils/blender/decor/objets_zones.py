@@ -372,6 +372,10 @@ AUTRES = {'etui': etui, 'travee': travee, 'cloche-potence': cloche_potence, 'clo
 EBOULEMENTS = {'nord-ouest': (13, 2.8, 2), 'ouest': (10, 2.8, 2), 'cour': (4, 2.8, 1.6), 'terrasse': (12, 4.17, 2.5), 'est': (4, 2.8, 2.5), 'sud': (4.5, 2.8, 1.8)}
 
 
+# Les bouts qu'on voit d'une rue : là, le tas retombe en pente ; ailleurs un mur le borne, et une face droite le ferme.
+OUVERTS = {('cour', 1), ('est', -1), ('sud', 1)}
+
+
 def eboulement(cle):
     """Une façade entière couchée dans la rue : un dos de gravats plus haut qu'un homme, ses grands pans d'enduit encore d'une pièce, ses poutres, ses tuiles."""
     L, H, P = EBOULEMENTS[cle]
@@ -387,7 +391,17 @@ def eboulement(cle):
             g = math.sin(math.pi * min(1, max(0, k)))
             return V((u, (y0 + (y1 - y0) * e) * (0.94 + 0.16 * onde(u * 0.7 + 3, 5 * k, cle)) + 0.02 * g, z0 + (z1 - z0) * e + 0.45 * g * (onde(u * 1.1 + 9, 6 * k, (cle, 2)) - 0.5)))
         nu, nv = round(L * 2.2), 18
-        b.avec(mat='vase', mousse=0.6, ton=0.34).nappe(lambda s, t: pt(-L / 2 + L * s, 1 - t), nu, nv, L, P + 2 * H)
+        fond = b.avec(mat='vase', mousse=0.6, ton=0.34)
+        peau(fond, [[pt(-L / 2 + L * i / nu, 1 - j / nv) for j in range(nv + 1)] for i in range(nu + 1)])
+        def bout(sens, m, k):                                # m de 0, le bord du tas, à 1, le sol
+            q, pente = pt(sens * L / 2, k), 1.1 if (cle, sens) in OUVERTS else 0.0
+            return V((q.x + sens * pente * m * math.sin(math.pi * k) ** 0.5, q.y * (1 - m), q.z * (1 - 0.35 * m * (pente > 0))))
+        for sens in (-1, 1):
+            peau(fond, [[bout(sens, i / 5 if sens > 0 else 1 - i / 5, 1 - j / nv) for j in range(nv + 1)] for i in range(6)])
+            for k in range(26 if (cle, sens) in OUVERTS else 0):
+                q = bout(sens, bruit(cle, 'om', k), 0.12 + 0.76 * bruit(cle, 'ok', k))
+                t = 0.20 + 0.34 * bruit(cle, 'os', k) ** 2
+                eclat(b.place(q.x, max(0.05, q.y), q.z, ry=360 * bruit(cle, 'oy', k), rz=ALEA((cle, 'oi'), k, -30, 30), ton=0.28 + 0.3 * bruit(cle, 'ot', k)), 1.4 * t, 0.8 * t, t, (cle, 'o', k), 'brique', 'h' if k % 5 == 0 else None)
         def pose(u, k, enfonce=0.0, **q):                    # un repère posé sur le tas, y vers le dehors
             o0, du, dk = pt(u, k), pt(u + 0.05, k) - pt(u - 0.05, k), pt(u, k + 0.02) - pt(u, k - 0.02)
             x = du.normalized()
@@ -443,18 +457,19 @@ def moignon(nom, L, P, bois=False):
                     b.poly([(a, -0.10, 0.62 * P), (a, 0, 0.62 * P), ((a + c) / 2, -0.03, m)][::-1]); b.poly([(c, 0, 0.62 * P), (c, -0.10, 0.62 * P), ((a + c) / 2, -0.03, m)][::-1])
             return o
         b = Rep(o, mat='beton', mousse=0.6)
-        n = round(L * 3)
+        n = round(L * 5)
         S = [(-L / 2 + L * k / n, bord(k / n)) for k in range(n + 1)]
         for (x, p), (y, q) in zip(S, S[1:]):
             b.avec(mat='vase', mousse=0.7).poly([(x, 0, p), (y, 0, q), (y, 0, 0), (x, 0, 0)])
-            b.poly([(x, -0.32, 0), (y, -0.32, 0), (y, -0.32, q - 0.10), (x, -0.32, p - 0.10)])
-            b.avec(ton=0.58, mousse=0.2).poly([(x, -0.32, p - 0.10), (y, -0.32, q - 0.10), (y, 0, q), (x, 0, p)])
-        b.poly([(-L / 2, -0.32, 0), (-L / 2, -0.32, S[0][1] - 0.10), (-L / 2, 0, S[0][1]), (-L / 2, 0, 0)]); b.poly([(L / 2, -0.32, S[-1][1] - 0.10), (L / 2, -0.32, 0), (L / 2, 0, 0), (L / 2, 0, S[-1][1])])
+            b.poly([(x, -0.32, 0), (y, -0.32, 0), (y, -0.32, q - 0.03), (x, -0.32, p - 0.03)])
+            b.avec(ton=0.58, mousse=0.2).poly([(x, -0.32, p - 0.03), (y, -0.32, q - 0.03), (y, 0, q), (x, 0, p)])
+        b.poly([(-L / 2, -0.32, 0), (-L / 2, -0.32, S[0][1] - 0.03), (-L / 2, 0, S[0][1]), (-L / 2, 0, 0)]); b.poly([(L / 2, -0.32, S[-1][1] - 0.03), (L / 2, -0.32, 0), (L / 2, 0, 0), (L / 2, 0, S[-1][1])])
         fer = b.avec(mat='rouille', ton=0.36)
-        for k in range(1, n, 2):                             # les fers, tordus vers le bas
+        for k in range(1, n, 3):                             # les fers, tordus vers le bas
             x, p = S[k]
             l = 0.25 + 0.45 * bruit(nom, 'f', k)
-            fer.tube([(x, -0.16, p - 0.1), (x + 0.03, -0.17, p + 0.4 * l), (x + 0.10 * (bruit(nom, 'g', k) - 0.5), -0.20 - 0.7 * l, p + l * 0.75)], 0.011, 4, bouts=True)
+            dx = 0.10 * (bruit(nom, 'g', k) - 0.5)
+            fer.tube([(x + dx * t * t, -0.16 - 0.04 * t - 0.7 * l * t ** 3, p - 0.1 + (0.1 + 0.75 * l) * math.sin(1.45 * t)) for t in (j / 7 for j in range(8))], 0.011, 4, bouts=True)
         return o
     return f
 
@@ -462,7 +477,7 @@ def moignon(nom, L, P, bois=False):
 def soldat(d):
     """Le soldat de la halle, tombé sur le dos vers la porte qu'il venait de barrer, le casque roulé à côté, une main ouverte : le pistolet y est encore, et la boîte de ses chargeurs."""
     o = Objet('corps-soldat', d, 0.3)
-    corps(o, ETENDU, 'kaki')
+    corps(o, ETENDU, 'bambou')
     casque(Rep(o, mat='tole', teinte='kaki', usure=0.15, mousse=0.0, ton=0.42).place(-0.42, 0.10, 0.98, rx=140, ry=30))
     t = Rep(o, mat='tole', teinte='kaki', usure=0.2, mousse=0.0, ton=0.46).place(0.62, 0, 0.55, ry=28)
     t.boite(-0.15, 0.15, 0, 0.012, -0.10, 0.10, 'h')

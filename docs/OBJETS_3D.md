@@ -36,8 +36,7 @@
 | Grandes baies | toutes les entrées | avant, après | supposé | Un encadrement de granit et une imposte de bois. Les planches de fermeture ont brûlé dans les fourneaux le premier hiver. |
 | Escalier du marché | le marché couvert | avant | supposé | Une volée de béton et de granit, sur des piles de brique. Les marches sont creusées au milieu ; dessous, un vendeur avait sa natte. |
 | Escaliers des maisons | les logements, la terrasse, l'entrepôt | avant, pendant | supposé | Bois chez les familles, granit pour la terrasse, béton et tube de fer à l'entrepôt. Une lisse a cédé, un sonneur l'a refaite au bambou. |
-| Ponts et garde-corps | les rues, entre les étages | avant, pendant | supposé | Le chemin des porteurs, au-dessus des charrettes. Des dés de granit, des lisses de bois ; les plus abîmées ont été refaites au bambou. |
-| Planche des logements | les logements, vers la mezzanine | après | supposé | Deux madriers liés à la corde, jetés d'une fenêtre à l'autre par les familles restées : elles ne voulaient plus descendre dans la rue. |
+| Garde-corps | les rues, entre les étages | avant, pendant | supposé | Le chemin des porteurs, au-dessus des charrettes. Des dés de granit, des lisses de bois ; les plus abîmées ont été refaites au bambou. |
 | Parapets | la mezzanine, les terrasses | avant, pendant | supposé | Des claustras de terre vernissée, pour l'air ; un couronnement de granit dont les pierres ont glissé. |
 | Sols de rue | le quai, les rues, la place | avant, après | décrit | De longues dalles de granit, dans le sens de la marche. La crue les a soulevées ; la vase est restée dans les creux. |
 | Sols des maisons | les rez-de-chaussée | avant, après | supposé | Terre cuite chez les familles et les artisans, carreaux de pierre au marché et à la halle. La vase de la crue a séché là où ils manquent. |
@@ -154,7 +153,6 @@
 | Coin des porteurs | le quai | avant | décrit | Le gilet rembourré, la corde de taille et les perches de ceux qui déchargeaient les jonques. L'équipe rentrait le lendemain. |
 | Amarres | le quai | pendant | supposé | Les premiers bateaux ont été détachés calmement, le cordage rangé. Le dernier a été libéré à la hache : trois coups dans la poutre du bord. |
 | Ceux qui écoutaient | la place du marché | avant, pendant | supposé | Des bancs de pierre tournés vers le haut-parleur. Le matin des bombes, on y attendait une consigne ; elle est venue trop tard. Les socques sont restées dans la vase. |
-| Bols retournés | la place du marché | après | supposé | Un bol pour chacun de ceux qui ont bu à la pompe. Les familles les ont posés à l'envers, en rangs, une fois l'eau partie. |
 | Clefs | la place du marché | après | supposé | En partant en face, chacun a laissé la sienne au tableau des avis. Ils pensaient revenir. |
 | Bannière et soupe | le marché couvert | pendant | supposé | La toile promettait la récolte. Dessous, pendant les deux ans de guerre, on servait de la soupe claire. La grande balance n'avait plus rien à peser. |
 | Jarre brisée | le marché couvert | après | supposé | L'eau à boire des porteurs, la même pour tous. Avant de passer en face, les familles l'ont cassée exprès, pour que plus personne n'y boive. |
@@ -171,6 +169,9 @@
 | Mur des condamnés | la place du marché | pendant, après | supposé | Des trous à hauteur de poitrine, trois pieux sciés au ras du sol. On fusillait là ceux qui passaient du riz. Quelqu'un a posé neuf galets, un par un. |
 | Morts du quai et des rues | le quai, les rues, la place, la cour, la halle aux poissons, le marché couvert | pendant | supposé | Le matin des bombes, la foule attendait devant le poste. Certains ont couru vers les murs, d'autres se sont assis. L'eau en a emporté beaucoup ; ceux qui restent étaient à l'abri du courant. |
 | Morts des maisons | les logements, le restaurant, l'auberge, la place | pendant, après | supposé | Ceux que la maladie a pris chez eux, le premier hiver : un dans son lit, un à table, un dans un coin. Les voisins étaient partis. Personne n'est revenu les enterrer. |
+| Éboulement | les rues | pendant | supposé | Le souffle venait de l'est : les façades se sont couchées dans la rue, étage par étage, avec leurs fenêtres. Personne n'avait de quoi les enlever. On ne passe plus, ni les vivants ni les autres. |
+| Ponts tombés | l'étage, au-dessus des rues | pendant, après | supposé | Du pont de l'entrepôt, de celui de l'auberge et de la planche des logements, il reste un bout de chaque côté. Avec du bois et de quoi clouer, on repasse. |
+| Soldat de la halle | la halle aux poissons | pendant | supposé | Il a barré la porte derrière lui et il est resté du mauvais côté. Il avait encore son arme et ses chargeurs : il n'a pas tiré. |
 | Panier marqué d'orange | le quai, au pied du mât | après | supposé | Les tiens l'envoient d'en face avec ta commande ; il descend du mât au bout de sa corde. Le chiffon orange se voit de loin. |
 | Cloison fine | l'auberge, les ateliers | pendant | supposé | Quelqu'un s'est caché là, les premiers jours, et a fermé l'ouverture avec ce qu'il avait : des planches et des nattes. Assez pour ne pas être vu, pas pour arrêter un corps. |
 | Palissade | la halle aux poissons, les logements | après | supposé | Dressée la première année par les familles restées, avec un vantail, des planches de bateau et une tôle. Elle a tenu tant qu'il y avait quelqu'un derrière. |

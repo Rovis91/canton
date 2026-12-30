@@ -228,17 +228,6 @@ def poteau_carre(nom, c, H, d, socle=True):
     return o
 
 
-def poutre(d):
-    """Quatre mètres de poutre de béton, 0,4 × 0,5 : fers à nu dessous."""
-    o = Objet('poutre', d, 0.6)
-    b = Rep(o, mat='beton', mousse=0.6)
-    b.bloc(-2, 2, 0, 0.5, -0.2, 0.2, 0.025, 'frgdhb', pas=1)
-    for w in (-0.1, 0.06):
-        b.avec(mat='rouille').tube([(-1.1, 0.02, w), (-0.5, -0.03, w), (0.4, -0.045, w), (1.0, 0.02, w)], 0.012, 4)
-    o.volume((0, 0.25, 0), (4, 0.5, 0.4))
-    return o
-
-
 def parapet(nom, L, d):
     """Garde-corps maçonné, 1,15 × 0,42 : claustras de terre cuite entre deux dés, couronnement de granit à demi parti."""
     o = Objet(nom, d, 0.6)
@@ -386,26 +375,6 @@ def pile_volee(nom, haut, mat):
         o.volume((0, haut / 2, 0), (0.26, haut, 0.26))
         return o
     return fabriquer
-
-
-def planche_logis(d):
-    """La planche jetée de la fenêtre des logements à la mezzanine, 9,79 × 0,12 × 1,6 : deux madriers côte à côte, liés de corde."""
-    o = Objet('planche-logis', 0.4)
-    b = Rep(o, mat='bois', teinte='pourri', usure=0.5)
-    for k in range(2):
-        z = -0.8 + 0.81 * k
-        f = lambda s, t, y, z=z, k=k: (-4.895 + 9.79 * s, y - 0.03 * math.sin(math.pi * s) * (1 + 0.4 * k), z + 0.79 * t)
-        q = b.avec(ton=0.46 + 0.1 * k)
-        q.nappe(lambda s, t: f(s, 1 - t, 0.12), 8, 1, 9.79, 0.79)
-        q.nappe(lambda s, t: f(s, t, 0.03), 8, 1, 9.79, 0.79)
-        q.nappe(lambda s, t: f(s, 1, 0.03 + 0.09 * t), 8, 1, 9.79, 0.09)
-        q.nappe(lambda s, t: f(1 - s, 0, 0.03 + 0.09 * t), 8, 1, 9.79, 0.09)
-        for s in (0, 1):
-            q.nappe(lambda a, t: f(s, a if not s else 1 - a, 0.03 + 0.09 * t), 1, 1, 0.79, 0.09)
-    for u in (-3.6, -1.2, 1.2, 3.6):
-        b.avec(mat='ecorce', teinte='corde', usure=0.7).tube([(u, 0.12, -0.83), (u, 0.13, 0.83), (u, 0.0, 0.83), (u, -0.01, -0.83), (u, 0.12, -0.83)], 0.014, 4)
-    o.volume((0, 0.06, 0), (9.79, 0.12, 1.6))
-    return o
 
 
 # --- Sols, plafonds, toits : modules de 4 × 4 m ------------------------------------------------------------------------------------------
@@ -630,12 +599,11 @@ OBJETS.update({
     'corniche': corniche, 'fronton-halle': fronton_halle, 'linteau-a': lambda d: linteau('linteau-a', d, 1), 'linteau-b': lambda d: linteau('linteau-b', d, 2), 'jambage': jambage, 'bout-brique': lambda d: bout('bout-brique', d, 'brique', 'brut'), 'bout-enduit': lambda d: bout('bout-enduit', d, 'enduit', 'peinture'),
     'bout-brique-haut': lambda d: bout('bout-brique-haut', d, 'brique', 'brut', False), 'bout-enduit-haut': lambda d: bout('bout-enduit-haut', d, 'enduit', 'peinture', False),
     'chevetre-bois': lambda d: chevetre('chevetre-bois', d, 'bois', 'brun'), 'chevetre-beton': lambda d: chevetre('chevetre-beton', d, 'beton', 'brut'),
-    'pilier-arcade': lambda d: poteau_carre('pilier-arcade', 0.5, HAUT, d), 'pilier-pont': lambda d: poteau_carre('pilier-pont', 0.5, 3.68, d), 'poteau-toit': lambda d: poteau_carre('poteau-toit', 0.4, HAUT_ETAGE, d, False),
-    'poutre': poutre, 'parapet-4': lambda d: parapet('parapet-4', 4, d), 'parapet-1': lambda d: parapet('parapet-1', 1, d), 'rambarde': rambarde,
+    'pilier-arcade': lambda d: poteau_carre('pilier-arcade', 0.5, HAUT, d), 'poteau-toit': lambda d: poteau_carre('poteau-toit', 0.4, HAUT_ETAGE, d, False),
+    'parapet-4': lambda d: parapet('parapet-4', 4, d), 'parapet-1': lambda d: parapet('parapet-1', 1, d), 'rambarde': rambarde,
     'escalier-A': lambda d: escalier('escalier-A', 18, d, 'dalle'), 'escalier-B': lambda d: escalier('escalier-B', 8, d, 'dalle'),
     'escalier-C': lambda d: escalier('escalier-C', 11, d, 'bois'), 'escalier-D': lambda d: escalier('escalier-D', 9, d, 'beton'),
     'pile-a1': pile_volee('pile-a1', 2.54, 'brique'), 'pile-a2': pile_volee('pile-a2', 1.44, 'brique'), 'pile-c': pile_volee('pile-c', 2.52, 'bois'),
-    'planche-logis': planche_logis,
     'sol-terre-a': lambda d: carrelage('sol-terre-a', d, 'tuile', 'argile', 0.4, 1), 'sol-terre-b': lambda d: carrelage('sol-terre-b', d, 'tuile', 'argile', 0.4, 2),
     'sol-carreau-a': lambda d: carrelage('sol-carreau-a', d, 'dalle', 'ciment', 0.5, 3), 'sol-carreau-b': lambda d: carrelage('sol-carreau-b', d, 'dalle', 'ciment', 0.5, 4),
     'plancher-a': lambda d: plancher(d, 'plancher-a'), 'plancher-b': lambda d: plancher(d, 'plancher-b'), 'terrasse': terrasse, 'toit': lambda d: toit('toit', d), 'toit-creve': lambda d: toit('toit-creve', d, True), 'toit-latte': plafond_etage,
@@ -740,8 +708,7 @@ FICHES = [
     fiche('Grandes baies', ['linteau-a', 'linteau-b', 'jambage', 'bout-brique', 'bout-enduit', 'bout-brique-haut', 'bout-enduit-haut'], 'toutes les entrées', 'avant, après', 'supposé', "Un encadrement de granit et une imposte de bois. Les planches de fermeture ont brûlé dans les fourneaux le premier hiver."),
     fiche('Escalier du marché', ['escalier-A', 'pile-a1', 'pile-a2'], 'le marché couvert', 'avant', 'supposé', "Une volée de béton et de granit, sur des piles de brique. Les marches sont creusées au milieu ; dessous, un vendeur avait sa natte."),
     fiche('Escaliers des maisons', ['escalier-C', 'escalier-B', 'escalier-D', 'palier-B', 'pile-c', 'chevetre-bois', 'chevetre-beton'], "les logements, la terrasse, l'entrepôt", 'avant, pendant', 'supposé', "Bois chez les familles, granit pour la terrasse, béton et tube de fer à l'entrepôt. Une lisse a cédé, un sonneur l'a refaite au bambou."),
-    fiche('Ponts et garde-corps', ['rambarde', 'pilier-pont', 'poutre'], 'les rues, entre les étages', 'avant, pendant', 'supposé', "Le chemin des porteurs, au-dessus des charrettes. Des dés de granit, des lisses de bois ; les plus abîmées ont été refaites au bambou."),
-    fiche('Planche des logements', ['planche-logis'], 'les logements, vers la mezzanine', 'après', 'supposé', "Deux madriers liés à la corde, jetés d'une fenêtre à l'autre par les familles restées : elles ne voulaient plus descendre dans la rue."),
+    fiche('Garde-corps', ['rambarde'], 'les rues, entre les étages', 'avant, pendant', 'supposé', "Le chemin des porteurs, au-dessus des charrettes. Des dés de granit, des lisses de bois ; les plus abîmées ont été refaites au bambou."),
     fiche('Parapets', ['parapet-4', 'parapet-1', 'pilier-arcade', 'poteau-toit'], 'la mezzanine, les terrasses', 'avant, pendant', 'supposé', "Des claustras de terre vernissée, pour l'air ; un couronnement de granit dont les pierres ont glissé."),
     fiche('Sols de rue', ['rue-a', 'rue-b', 'rue-debut', 'rue-fin', 'rue-seule'], 'le quai, les rues, la place', 'avant, après', 'décrit', "De longues dalles de granit, dans le sens de la marche. La crue les a soulevées ; la vase est restée dans les creux."),
     fiche('Sols des maisons', ['sol-terre-a', 'sol-terre-b', 'sol-carreau-a', 'sol-carreau-b'], 'les rez-de-chaussée', 'avant, après', 'supposé', "Terre cuite chez les familles et les artisans, carreaux de pierre au marché et à la halle. La vase de la crue a séché là où ils manquent."),
