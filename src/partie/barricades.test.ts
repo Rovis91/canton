@@ -189,6 +189,21 @@ test('la foule arrêtée alourdit le sol qu’elle tient : le détour voisin dev
   navigation.liberer()
 })
 
+test('une pièce refermée après le passage d’une foule garde son prix', async () => {
+  const taille: [number, number, number] = [3, 3, 0.4]
+  const mur = (x: number, l: number): Pave => ({ type: 'mur', centre: [x, 5, 0], taille: [l, 10, 0.4] })
+  const navigation = await creerNavigation({ paves: [{ type: 'sol', centre: [3, -0.5, 0], taille: [10, 1, 20] }, mur(2, 1), mur(-1.75, 0.5), mur(6.75, 2.5)], depart: { x: 0, z: 6 } })
+  navigation.refaire({ chere: { centre: [0, 1.5, 0], taille }, legere: { centre: [4, 1.5, 0], taille } }, ['chere'])
+  navigation.fermer('chere', false)
+  for (let n = 0; n < 6; n++) navigation.encombrer(Array.from({ length: 8 }, (_, i) => ({ x: -1.2 + 0.35 * i, y: 0, z: 0 })))
+  navigation.fermer('chere', true)
+  for (let n = 0; n < 8; n++) {
+    navigation.encombrer([])
+    expect(navigation.percee({ x: 0, y: 0, z: -4 }, { x: 0, y: 0, z: 4 }, (nom) => (nom === 'chere' ? 300 : 5))!.fermees).toEqual(['legere'])
+  }
+  navigation.liberer()
+})
+
 test('pressées contre la barricade par celles de devant, celles qui attendent tapent dedans ; seule, une goule qui peut contourner n’y touche pas', async () => {
   const frappeurs = async (combien: number) => {
     const decor = salle({ detour: 5, largeur: 6 })

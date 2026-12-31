@@ -62,3 +62,14 @@ test('une dune à l’étage n’ouvre pas la barricade du dessous ; un mort rel
   for (let n = 0; n < 5; n++) dunes.verser(0, 11, 3.5, -DUNE.mort)
   expect(dunes.hauteur(0, 11, 3.5)).toBeLessThan(avant)
 })
+
+test('une barricade posée de biais ne s’ouvre que du côté opposé au joueur', () => {
+  for (const lacet of [Math.PI / 6, Math.PI / 4, Math.PI / 2, 2.4]) {
+    const dunes = creerDunes(() => 0, RIEN)
+    dunes.dresser(new Map([['porte', { ...PORTE, lacet }]]))
+    const [nx, nz] = [Math.sin(lacet), Math.cos(lacet)]
+    for (let n = 0; n < 150; n++) dunes.verser(nx, 10 + nz, 0, DUNE.mort)
+    const ouvre = (cote: number) => dunes.franchissables([{ x: cote * 4 * nx, z: 10 + cote * 4 * nz }]).size
+    expect([ouvre(-1), ouvre(1)], `${lacet}`).toEqual([1, 0])
+  }
+})

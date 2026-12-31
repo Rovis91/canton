@@ -834,9 +834,9 @@ export function creerEnnemis(
 
   /** Ses pieds sur le sol de la navigation, sous les morts où il marche. */
   const sousLui = (p: Ennemi): Point => ({ x: p.corps.x, y: p.corps.pieds - p.surLeTas, z: p.corps.z })
-  /** Le joueur ne monte pas sur les morts, l'ennemi si : perché sur un tas, il l'atteint aussi comme si le joueur était dessus. Sinon, qui tient un couloir plein de morts serait intouchable. */
+  /** Le joueur ne monte pas sur les morts, l'ennemi si : perché sur un tas du même étage, il l'atteint aussi comme si le joueur était dessus. Sinon, qui tient un couloir plein de morts serait intouchable. */
   const surLeTas = <T extends Corps>(joueur: T): T => ({ ...joueur, pieds: joueur.pieds + dunes.hauteur(joueur.x, joueur.z, joueur.pieds, true) })
-  const atteint = (p: Ennemi, joueur: Corps, portee: number) => [joueur, ...(p.surLeTas > 0 ? [surLeTas(joueur)] : [])].some((j) => aPortee(p.corps, TYPES[p.type].rayon, j, portee, vue))
+  const atteint = (p: Ennemi, joueur: Corps, portee: number) => [joueur, ...(p.surLeTas > 0 && Math.abs(sousLui(p).y - joueur.pieds) <= ECART_HAUTEUR ? [surLeTas(joueur)] : [])].some((j) => aPortee(p.corps, TYPES[p.type].rayon, j, portee, vue))
   /** Il monte la dune où il est, ou en redescend : il la dévale au pas, et tombe si elle finit net. Devant un rebord, il se hisse avant d'avancer. */
   function gravir(p: Ennemi) {
     const { x, y, z } = p.agent.position()
@@ -1310,7 +1310,7 @@ export function creerEnnemis(
         // Il va au joueur, ou au point d'où il frappe sa barricade ; celui qui la frappe s'arrête, les autres attendent derrière.
         const reste = (c: Corps) => (mur ? Math.hypot(mur.attaque.x - c.x, mur.attaque.z - c.z) : auPlusPres ? Math.hypot(auPlusPres.x - c.x, auPlusPres.z - c.z) : duJoueur(c))
         // Au même niveau seulement : sous un pont ou une galerie où se tient le joueur, il continue vers l'escalier.
-        const auNiveau = [joueur.pieds, ...(p.surLeTas > 0 ? [surLeTas(joueur).pieds] : [])].some((pieds) => Math.abs(pieds - p.corps.pieds) <= ECART_HAUTEUR)
+        const auNiveau = [joueur.pieds, ...(p.surLeTas > 0 && Math.abs(sousLui(p).y - joueur.pieds) <= ECART_HAUTEUR ? [surLeTas(joueur).pieds] : [])].some((pieds) => Math.abs(pieds - p.corps.pieds) <= ECART_HAUTEUR)
         // Il ne pousse pas : tant qu'il recoupe un ennemi plus proche que lui de là où il va, il cesse d'avancer.
         // Sauf le boss qui marche sur une pièce à casser : des goules arrivées avant lui le tiendraient hors de portée.
         // Le dragon non plus ne s'arrête pas : ceux qui portent son corps sont dans ses pas.
