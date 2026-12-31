@@ -3,7 +3,7 @@
 // corps (src/goules/monde.ts) ; volume et pente en sont mesurés. Logique pure.
 import { distanceAuVolume, tourne, type Volume } from './decor.ts'
 import type { Point } from './navigation.ts'
-import type { Physique } from './physique.ts'
+import { HAUTEUR_JOUEUR, type Physique } from './physique.ts'
 
 /** Le côté d'une case (m), ce qu'un mort ajoute au tas, vides compris (m³), et la pente où un tas tient : relevés sur quarante corps empilés, à découvert et dans un couloir. */
 export const DUNE = { maille: 0.5, mort: 0.22, pente: 0.5 }
@@ -22,6 +22,8 @@ interface Case {
   z: number
   sol: number
   haut: number
+  /** De combien on peut s'y élever sans donner de la tête dans l'étage du dessus. */
+  place: number
   /** La pièce debout qui s'y dresse. */
   piece?: string
   voisines?: { c: Case; ecart: number }[]
@@ -53,7 +55,8 @@ export function creerDunes(solEn: (p: Point) => number | null, lancerRayon: Phys
       vides.add(vide)
       return null
     }
-    const c: Case = { x, z, sol, haut: 0, piece: dans({ x, z, sol }) }
+    const plafond = lancerRayon([x, sol + 0.3, z], [0, 1, 0], 12)
+    const c: Case = { x, z, sol, haut: 0, place: plafond === null ? Infinity : Math.max(0, plafond + 0.3 - HAUTEUR_JOUEUR), piece: dans({ x, z, sol }) }
     cases.set(`${i},${k}`, [...(cases.get(`${i},${k}`) ?? []), c])
     return c
   }
@@ -93,7 +96,7 @@ export function creerDunes(solEn: (p: Point) => number | null, lancerRayon: Phys
   }
   const toutes = () => [...cases.values()].flat()
   /** Ce que cette case ajoute sous les pieds ; null : une pièce qu'on ne franchit pas. Une pièce porte à sa vraie hauteur, les corps s'enfoncent. */
-  const monte = (c: Case) => (c.piece ? (franchies.has(c.piece) ? c.haut + pieces.get(c.piece)!.taille[1] + ENJAMBE : null) : c.haut)
+  const monte = (c: Case, morts = false) => (c.piece && !morts ? (franchies.has(c.piece) ? c.haut + pieces.get(c.piece)!.taille[1] + ENJAMBE : null) : c.haut)
 
   return {
     verser,
@@ -105,9 +108,9 @@ export function creerDunes(solEn: (p: Point) => number | null, lancerRayon: Phys
       let [somme, poids] = [0, 0]
       for (const [di, dk, p] of [[0, 0, (1 - a) * (1 - b)], [1, 0, a * (1 - b)], [0, 1, (1 - a) * b], [1, 1, a * b]] as const) {
         const c = connue(i + di, k + dk, y)
-        const h = c ? (morts ? c.haut : monte(c)) : 0
+        const h = c ? monte(c, morts) : 0
         if (h === null) continue
-        somme += h * p
+        somme += Math.min(h, (c?.place ?? 0) + ENJAMBE) * p
         poids += p
       }
       return poids > 0 ? Math.max(0, somme / poids - ENJAMBE) : 0
@@ -132,7 +135,7 @@ export function creerDunes(solEn: (p: Point) => number | null, lancerRayon: Phys
       for (const c of toutes()) c.piece = dans(c)
       ebouler(toutes().filter((c) => c.haut > 0))
     },
-    /** Les pièces que les tas permettent d'escalader : il s'en dresse un de l'autre côté qu'un joueur. */
+    /** Les pièces que les tas permettent d'escalader : il s'en dresse un de l'autre côté qu'un joueur, et il reste au-dessus d'elles de quoi se tenir debout. */
     franchissables(joueurs: readonly { x: number; z: number }[]): ReadonlySet<string> {
       const deLAutreCote = (c: Case, { centre: [x, , z], taille, lacet = 0 }: Volume) => {
         const [a, b] = taille[0] < taille[2] ? tourne(1, 0, lacet) : tourne(0, 1, lacet)
@@ -142,7 +145,7 @@ export function creerDunes(solEn: (p: Point) => number | null, lancerRayon: Phys
       const pied = new Map<string, number>()
       for (const c of toutes()) {
         if (c.piece || c.haut < 1) continue
-        for (const [nom, volume] of pieces) if (auPied(c, volume) && distanceAuVolume(c, volume) < 2.5 * maille && c.sol + c.haut > volume.centre[1] + volume.taille[1] / 2 - A_BOUT_DE_BRAS && deLAutreCote(c, volume)) pied.set(nom, (pied.get(nom) ?? 0) + 1)
+        for (const [nom, volume] of pieces) if (auPied(c, volume) && c.place >= volume.taille[1] && distanceAuVolume(c, volume) < 2.5 * maille && c.sol + c.haut > volume.centre[1] + volume.taille[1] / 2 - A_BOUT_DE_BRAS && deLAutreCote(c, volume)) pied.set(nom, (pied.get(nom) ?? 0) + 1)
       }
       return (franchies = new Set([...pied].filter(([, combien]) => combien >= DE_FRONT).map(([nom]) => nom)))
     },

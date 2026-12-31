@@ -73,6 +73,7 @@ En jeu :
 - Une tourelle déplacée à chaque coup annoncé contre elle ne prend rien.
 - Pressée, la sprinteuse gagne un peu sur le joueur qui monte un escalier en courant.
 - Au bord d'un toit, les restes d'une barricade dépassent au-dessus du vide.
+- Le joueur traverse les tas de morts, les goules marchent dessus ; un tas creusé par deux grenades sous une goule qui passe la fait glisser d'un mètre.
 - Quelques corps poussés d'un étage restent accrochés au flanc d'un mur ; une brute soufflée pendant qu'elle arme son coup peut traverser le sol (très rare).
 - Par les lucarnes à barreaux du rez-de-chaussée, moins d'une apparition d'ennemi sur mille se voit.
 - Des dizaines de pièces entassées au même endroit pourraient être confondues par le plan de marche ; 200 sur 12 m passent.

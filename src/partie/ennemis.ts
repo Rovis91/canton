@@ -834,9 +834,9 @@ export function creerEnnemis(
 
   /** Ses pieds sur le sol de la navigation, sous les morts où il marche. */
   const sousLui = (p: Ennemi): Point => ({ x: p.corps.x, y: p.corps.pieds - p.surLeTas, z: p.corps.z })
-  /** Le joueur ne monte pas sur les morts, l'ennemi si : perché sur un tas du même étage, l'un atteint l'autre aussi comme si le joueur était dessus. Sinon, qui tient un couloir plein de morts serait intouchable. */
+  /** Le joueur ne monte pas sur les morts, l'ennemi si : perché sur un tas (que le plafond arrête, dunes.ts), l'un atteint l'autre aussi comme si le joueur était dessus. Sinon, qui tient un couloir plein de morts serait intouchable. */
   const releve = <T extends Corps>(p: Ennemi, joueur: T): T =>
-    p.surLeTas > 0 && Math.abs(sousLui(p).y - joueur.pieds) <= ECART_HAUTEUR ? { ...joueur, pieds: joueur.pieds + dunes.hauteur(joueur.x, joueur.z, joueur.pieds, true) } : joueur
+    p.surLeTas > 0 ? { ...joueur, pieds: joueur.pieds + dunes.hauteur(joueur.x, joueur.z, joueur.pieds, true) } : joueur
   const atteint = (p: Ennemi, joueur: Corps, portee: number) => [joueur, releve(p, joueur)].some((j) => aPortee(p.corps, TYPES[p.type].rayon, j, portee, vue))
   /** Il monte la dune où il est, ou en redescend : il la dévale au pas, et tombe si elle finit net. Devant un rebord, il se hisse avant d'avancer. */
   function gravir(p: Ennemi) {
