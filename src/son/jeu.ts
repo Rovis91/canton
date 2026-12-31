@@ -15,9 +15,9 @@ import { DEHORS, type Lecture, type Moteur, type Voix } from './moteur.ts'
 /** Ce que le jeu joue tant que le porteur n'a pas répondu ; « a » pour tout le reste. */
 export const CHOIX_DU_JEU: Partial<Choix> = { 'recharge-chasse': 'a' }
 
-const RECHARGES: Record<NomArme, NomSon> = { pistolet: 'recharge-pistolet', paire: 'recharge-pistolet', chasse: 'recharge-chasse', assaut: 'recharge-assaut', sulfateuse: 'recharge-chasse' }
+const RECHARGES: Record<NomArme, NomSon> = { pistolet: 'recharge-pistolet', paire: 'recharge-pistolet', chasse: 'recharge-chasse', assaut: 'recharge-assaut', sulfateuse: 'recharge-chasse', precision: 'recharge-assaut' }
 /** Le tir de chaque arme. La sulfateuse a ceux des autres, plus graves : le coup du fusil d'assaut, et au rechargement les pièces du fusil de chasse, ralenties. */
-const TIRS: Record<NomArme, [NomSon, Lecture?]> = { pistolet: ['tir-pistolet'], paire: ['tir-pistolet'], chasse: ['tir-chasse'], assaut: ['tir-assaut'], sulfateuse: ['tir-assaut', { vitesse: 0.75, plus: 2 }] }
+const TIRS: Record<NomArme, [NomSon, Lecture?]> = { pistolet: ['tir-pistolet'], paire: ['tir-pistolet'], chasse: ['tir-chasse'], assaut: ['tir-assaut'], sulfateuse: ['tir-assaut', { vitesse: 0.75, plus: 2 }], precision: ['tir-chasse', { vitesse: 1.25, plus: 2 }] }
 /** Coups de sulfateuse qui sonnent à la fois : au-delà, une rafale prendrait la voix des goules (douze voix au plus). */
 const RAFALE = 6
 /** La voix de chaque type d'ennemi, par rapport à la goule. La sprinteuse et l'échafaudeur ont leur souffle, leurs cris et leurs pas ; le reste est celui d'une goule, plus aigu. Le pêcheur a la voix d'une goule, un peu plus grave : c'est son filet qui parle. */

@@ -16,7 +16,7 @@ import { bordsDUnePiece, chercherLiens, liensDesTrous, resteLibre, type Bord, ty
 import { PAS } from './pas.ts'
 
 /** Le gabarit de chaque type d'ennemi, fixé par la spec : son rayon et sa hauteur, en mètres. */
-export const GABARITS = { goule: { rayon: 0.4, hauteur: 1.8 }, brute: { rayon: 0.7, hauteur: 2.2 }, sprinteuse: { rayon: 0.4, hauteur: 1.6 }, echafaudeur: { rayon: 0.4, hauteur: 1 }, pecheur: { rayon: 0.4, hauteur: 1.8 }, chien: { rayon: 0.4, hauteur: 0.9 }, boss: { rayon: 0.7, hauteur: 2.2 } }
+export const GABARITS = { goule: { rayon: 0.4, hauteur: 1.8 }, brute: { rayon: 0.7, hauteur: 2.2 }, sprinteuse: { rayon: 0.4, hauteur: 1.6 }, echafaudeur: { rayon: 0.4, hauteur: 1 }, pecheur: { rayon: 0.4, hauteur: 1.8 }, chien: { rayon: 0.4, hauteur: 0.9 }, aquatique: { rayon: 0.4, hauteur: 1.6 }, boss: { rayon: 0.7, hauteur: 2.2 } }
 /**
  * Ce que les réglages lisent des gabarits, sans nommer un type : le maillage est calculé pour le plus étroit, et les plus
  * gros s'en servent aussi ; la hauteur libre, les débords et la vue sur ce qui apparaît se règlent sur le plus large et le plus haut.
@@ -394,8 +394,8 @@ interface Maillage {
 const sols = new WeakMap<Decor, Pave[]>()
 /** Les pavés où l'on marche, passages à fabriquer compris ; la même liste à chaque appel, `reliefs` s'y fie. */
 function marcher(decor: Decor): Pave[] {
-  if (!decor.passages) return decor.paves
-  if (!sols.has(decor)) sols.set(decor, [...decor.paves, ...Object.values(decor.passages).map(({ volume: { centre, taille } }): Pave => ({ type: 'dalle', centre, taille }))])
+  if (!decor.passages && !decor.lagune) return decor.paves
+  if (!sols.has(decor)) sols.set(decor, [...decor.paves.filter((p) => p.type !== 'fond'), ...[...Object.values(decor.passages ?? {}).map((p) => p.volume), ...Object.values(decor.lagune?.crabe.travees ?? {})].map(({ centre, taille }): Pave => ({ type: 'dalle', centre, taille }))])
   return sols.get(decor)!
 }
 

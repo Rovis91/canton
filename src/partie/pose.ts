@@ -33,7 +33,7 @@ export interface DemandeDePose {
   ou?: { x: number; z: number }
 }
 /** Ce qui empêche de poser : pas de kit, pas de sol plat dessous (ni meuble, ni escalier, ni bord), la place prise (un ennemi compte), le carré du panier, celui de l'atelier, le gong ou la cloche. `horsDAtteinte` : une tourelle là où aucune goule ne pourrait la frapper. */
-export type RefusDePose = 'sansKit' | 'vide' | 'encombre' | 'panier' | 'atelier' | 'gong' | 'horsDAtteinte'
+export type RefusDePose = 'sansKit' | 'vide' | 'encombre' | 'panier' | 'atelier' | 'gong' | 'horsDAtteinte' | /** Le ponton en porte déjà assez, ou le bateau y accoste (#121). */ 'poids' | 'escale'
 
 /** L'objet en blanc transparent : son volume, là où il se poserait, et ce qui l'en empêche. */
 export interface Apercu {

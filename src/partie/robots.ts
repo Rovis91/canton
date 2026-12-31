@@ -186,9 +186,12 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
         const aPayer = prixDuGeste(difficulte.barricade, !!pont && pont.solidite > 0, etat.rabais)
         const milieu = (carre: NonNullable<(typeof pointsDAchat)[PointDAchat]>): Point => ({ x: (carre.x[0] + carre.x[1]) / 2, y: carre.niveau, z: (carre.z[0] + carre.z[1]) / 2 })
         const acheter = (voulu: Article) => {
-          const lieu = (Object.keys(ARTICLES) as PointDAchat[]).find((p) => pointsDAchat[p] && (ARTICLES[p] as readonly Article[]).includes(voulu))
+          // Au village flottant, on achète au bateau, là où il est à quai.
+          const { lagune: eau } = reste
+          const points = etat.lagune?.bateau.etape === 'amarre' ? { ...pointsDAchat, ravitailleur: eau!.escales.find((e) => e.nom === etat.lagune!.bateau.escale)!.carre } : pointsDAchat
+          const lieu = (Object.keys(ARTICLES) as PointDAchat[]).find((p) => points[p] && (ARTICLES[p] as readonly Article[]).includes(voulu))
           if (lieu && etat.liste?.point === lieu) commandes.acheter = etat.liste.articles.findIndex((a) => a.nom === voulu)
-          else if (lieu) but ??= milieu(pointsDAchat[lieu]!)
+          else if (lieu) but ??= milieu(points[lieu]!)
         }
         const { panier } = pointsDAchat
         // Sans emplacement dans le décor, il ferme sa porte de pièces posées et garde son recoin de tourelles : celles qui n'y sont pas, ou plus. Un kit chacune, à commander une vague à l'avance.

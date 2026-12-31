@@ -19,6 +19,8 @@ export const MESURES: Record<TypeEnnemi, { tete: { haut: number; avance: number;
   sprinteuse: { tete: { haut: 1.33, avance: 0.2, rayon: 0.17 }, bassin: 0.73, buste: 0.17, corps: 0.3 },
   // Celles d'une goule, vérifiées sur son modèle (outils/goules-jeu.test.ts).
   pecheur: { tete: { haut: 1.35, avance: 0.2, rayon: 0.17 }, bassin: 0.86, buste: 0.18, corps: 0.3 },
+  // Voûtée, la tête en avant.
+  aquatique: { tete: { haut: 1.2, avance: 0.32, rayon: 0.18 }, bassin: 0.75, buste: 0.19, corps: 0.32 },
   // Prises sur son modèle, plaques comprises, entre son pas lent et sa course.
   boss: { tete: { haut: 1.9, avance: 0.23, rayon: 0.22 }, bassin: 1.1, buste: 0.32, corps: 0.55 },
   // À quatre pattes : le bas du tronc tient lieu de bassin, l'os est au milieu du dos.

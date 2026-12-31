@@ -120,6 +120,15 @@ const REPERTOIRE = {
     coups: [['boss/signal', 'boss/frappe']],
     touche: ['boss/touche'],
   },
+  // Voûtée, les bras devant : les gestes lents de la goule, jamais sa course.
+  aquatique: {
+    attente: ['base/attente'], alerte: ['base/alerte'], casse: [] as string[],
+    marche: ['base/marche-b', 'base/marche-c'],
+    course: ['base/marche-b', 'base/marche-c'],
+    brasEnCourse: ['base/marche-b', 'brute/marche'],
+    coups: [['base/signal', 'base/frappe'], ['sprinteuse/signal', 'sprinteuse/frappe']],
+    touche: ['base/touche', 'base/touche-b'],
+  },
   // Sur ses quatre pattes : rien aux autres, rien des autres.
   chien: {
     attente: ['chien/attente'], alerte: ['chien/alerte'], casse: [] as string[],
@@ -480,7 +489,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   const gisants = new Map<number, Corps>()
   let images = 0
   /** Les apparences sortent dans un ordre où deux qui se suivent n'ont ni le même corps ni les mêmes habits ; chaque partie le prend ailleurs. */
-  const apparus: Record<TypeEnnemi, number> = { goule: 0, brute: 0, sprinteuse: 0, echafaudeur: 0, pecheur: 0, boss: 0, chien: 0 }
+  const apparus: Record<TypeEnnemi, number> = { goule: 0, brute: 0, sprinteuse: 0, echafaudeur: 0, pecheur: 0, boss: 0, chien: 0, aquatique: 0 }
   let numeroDePartie = 0
   function melanger() {
     numeroDePartie = Math.floor(Math.random() * 2 ** 32)

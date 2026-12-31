@@ -1,0 +1,722 @@
+// Ce que le village flottant a de plus que le quartier (#121) : l'eau et ses échelles, le bateau ravitailleur, le poids des pontons, la goule aquatique
+// tant qu'elle nage, le compagnon, les tireurs des barques, le crabe. Logique pure : la partie l'appelle à chaque pas, et garde l'argent et le journal.
+import { distanceAuVolume, type Decor, type Surface, type Volume } from './decor.ts'
+import type { Difficulte } from './difficulte.ts'
+import type { Ennemis, TypeEnnemi } from './ennemis.ts'
+import type { Agent, Navigation } from './navigation.ts'
+import type { Etat } from './partie.ts'
+import { PAS, enPas } from './pas.ts'
+import { HAUTEUR_JOUEUR, type Physique, type Triplet } from './physique.ts'
+import { MESURES } from './zones.ts'
+
+/** Un ponton, et combien de constructions il porte. */
+export interface Ponton extends Surface {
+  nom: string
+  charge: number
+}
+/** Une escale du bateau ravitailleur : où il s'amarre, le carré d'où l'on achète, son chemin sur l'eau depuis le large. */
+export interface Escale {
+  nom: string
+  lieu: string
+  bateau: { x: number; z: number; cap: number }
+  carre: Surface
+  route: [number, number][]
+}
+type Ici = { x: number; z: number }
+export interface Lagune {
+  /** La hauteur de l'eau. */
+  eau: number
+  echelles: (Ici & { dx: number; dz: number })[]
+  pontons: Ponton[]
+  escales: Escale[]
+  compagnon: Ici & { assiegeants: number[][] }
+  vigies: (Ici & { nom: string; haut: number })[]
+  crabe: { travees: Record<string, Volume>; affuts: Ici[]; sortie: Ici; /** La travée qu'il brise à sa deuxième ficelle, puis à la troisième, et d'où. */ brise: { travee: string; affut: Ici }[] }
+  depart: { escale: string }
+}
+
+// Tout ce qui suit est valeur de sensation.
+/** Dans l'eau : l'allure (m/s), la montée à l'échelle, ce que le froid retire, et toutes les combien de secondes. */
+export const NAGE = { allure: 2.4, montee: 2.8, froid: 3, tic: 1, prise: 1.2 }
+/** L'accalmie, en secondes ; combien de traînards n'empêchent pas qu'elle commence ; toutes les combien de secondes une goule égarée vient encore. */
+export const ACCALMIE = { duree: 60, trainards: 3, egaree: 14 }
+const BATEAU = { allure: 10, taille: [9.4, 2.2, 3.4] as Triplet }
+/** La goule aquatique : son allure dans l'eau, les secondes de bulles avant qu'elle sorte ou morde, d'où elle replonge, et ce qu'elle attend à terre avant. */
+export const AQUATIQUE = { allure: 8, bulles: 1.2, loin: 12, aTerre: 4, morsure: 1.5 }
+export const COMPAGNON = { vie: 120, allure: 7, portee: 24, delai: 1.1, degats: 16, aTerre: 45, relever: 3, pres: 2.2, repos: 4, soin: 5, leurres: 3 }
+const VIGIE = { delai: [6, 14] as const, foule: 14, portee: 70, degats: 220 }
+/**
+ * Le crabe ficelé. Dans son repère (droite, haut, avant), il porte quatre ficelles, un ventre et une carapace qui arrête tout. `coups` : les secondes de signal,
+ * le rayon, et la part des dégâts d'une goule que chacun retire.
+ */
+export const CRABE = {
+  ficelles: [[-2.1, 1.7, 1.9], [2.1, 1.7, 1.9], [-2.75, 1.3, -0.2], [2.75, 1.3, -0.2]] as Triplet[],
+  rayonFicelle: 0.6,
+  ventre: [0, 1.1, 1.6] as Triplet,
+  rayonVentre: 1.05,
+  carapace: { centre: [0, 1.9, 0] as Triplet, rayons: [3.3, 1.5, 2.1] as Triplet },
+  dehors: -0.7,
+  fond: -4.8,
+  allure: 10,
+  portee: 9,
+  coups: { pince: { signal: 0.95, rayon: 2, part: 1.6 }, balayage: { signal: 1.1, rayon: 9, part: 1.2 }, masse: { signal: 1.2, rayon: 3.8, part: 1.1 }, ecume: { signal: 0.8, rayon: 1.9, part: 0.8 }, travee: { signal: 1.8, rayon: 5.5, part: 1 } },
+  /** Entre deux coups, selon ce qu'il a perdu de ficelles. */
+  delais: [2.4, 2, 1.6, 1.3, 0.9],
+  bulles: 1.4,
+}
+export type CoupDuCrabe = keyof typeof CRABE.coups
+
+export type Parole = 'secours' | 'merci' | 'derriere' | 'releve' | 'debout' | 'eau' | 'bateau' | 'crabe'
+export interface EtatCompagnon extends Ici {
+  pieds: number
+  cap: number
+  etape: 'encercle' | 'suit' | 'aTerre' | 'mort'
+  /** De 0 à 1. */
+  vie: number
+  /** À terre : les secondes qu'il lui reste, et la part du geste qui le relève. */
+  reste: number
+  geste: number
+  /** Le joueur est assez près pour le relever. */
+  devant: boolean
+  marche: boolean
+}
+export interface EtatCrabe extends Ici {
+  etape: 'nage' | 'bulles' | 'dehors' | 'etourdi' | 'plonge' | 'mort'
+  y: number
+  cap: number
+  /** Ce qu'il reste de chaque ficelle, de 0 à 1 ; de même du ventre, et du tout. */
+  ficelles: number[]
+  ventre: number
+  vie: number
+  /** Son coup en préparation : où il tombera, et la part du signal déjà donnée. */
+  coup: { sorte: CoupDuCrabe; x: number; y: number; z: number; part: number; cote: -1 | 1; travee?: string } | null
+}
+export interface EtatLagune {
+  dansLEau: boolean
+  bateau: { etape: 'absent' | 'arrive' | 'amarre' | 'part'; escale: string; x: number; z: number; cap: number }
+  /** Celles qui nagent ; `bulles` : la part de l'annonce déjà donnée, 0 en route. */
+  nageuses: (Ici & { id: number; cap: number; bulles: number; vers: Ici | null })[]
+  compagnon: EtatCompagnon
+  crabe: EtatCrabe | null
+  /** L'écume du crabe en l'air. */
+  jets: { id: number; de: Triplet; vers: Triplet; part: number }[]
+  /** Les travées qu'il a brisées. */
+  brisees: string[]
+  /** Où aller pour partir, la partie gagnée. */
+  depart: Surface | null
+}
+export type EvenementLagune =
+  | { type: 'eau'; etape: 'entre' | 'sort' | 'froid'; point: Triplet }
+  | { /** Un ennemi sort de l'eau, ou y retourne. */ type: 'surgit' | 'plonge'; ennemi: number; point: Triplet }
+  | { type: 'bulles'; point: Triplet }
+  | { type: 'bateau'; etape: 'cloche' | 'amarre' | 'part'; escale: string }
+  | { type: 'tirAllie'; auteur: string; de: Triplet; vers: Triplet }
+  | { type: 'parole'; phrase: Parole }
+  | { type: 'compagnon'; etape: 'secouru' | 'touche' | 'aTerre' | 'releve' | 'mort' }
+  | { type: 'crabe'; etape: 'bulles' | 'sort' | 'plonge' | 'signal' | 'coup' | 'carapace' | 'touche' | 'ficelle' | 'travee' | 'mort'; point: Triplet; sorte?: CoupDuCrabe; ficelle?: number }
+
+const versCap = (de: number, vers: number, pas: number) => {
+  const ecart = Math.atan2(Math.sin(vers - de), Math.cos(vers - de))
+  return de + Math.max(-pas, Math.min(pas, ecart))
+}
+const plan = (a: Ici, b: Ici) => Math.hypot(a.x - b.x, a.z - b.z)
+/** Un point du crabe, de son repère à celui de la carte. */
+export function duCrabe({ x, y, z, cap }: Pick<EtatCrabe, 'x' | 'y' | 'z' | 'cap'>, [droite, haut, avant]: Triplet): Triplet {
+  return [x - droite * Math.cos(cap) + avant * Math.sin(cap), y + haut, z + droite * Math.sin(cap) + avant * Math.cos(cap)]
+}
+/** Où cette demi-droite entre dans cette boule aplatie, tournée comme le crabe ; null si elle la manque. */
+function entrer(origine: Triplet, direction: Triplet, centre: Triplet, [rx, ry, rz]: Triplet, cap: number): number | null {
+  const tourner = (v: Triplet): Triplet => [(-v[0] * Math.cos(cap) + v[2] * Math.sin(cap)) / rx, v[1] / ry, (v[0] * Math.sin(cap) + v[2] * Math.cos(cap)) / rz]
+  const [o, d] = [tourner([origine[0] - centre[0], origine[1] - centre[1], origine[2] - centre[2]]), tourner(direction)]
+  const [a, b, c] = [d[0] ** 2 + d[1] ** 2 + d[2] ** 2, o[0] * d[0] + o[1] * d[1] + o[2] * d[2], o[0] ** 2 + o[1] ** 2 + o[2] ** 2 - 1]
+  const delta = b * b - a * c
+  if (delta < 0) return null
+  const t = (-b - Math.sqrt(delta)) / a
+  return t >= 0 ? t : c < 0 ? 0 : null
+}
+
+interface Jeu {
+  etat: Etat
+  decor: Decor
+  difficulte: Difficulte
+  navigation: Navigation
+  physique: Physique
+  ennemis: Ennemis
+  hasard: () => number
+  /** Le joueur perd ces points, après tant de pas de signal. */
+  blesser(degats: number, signal: number): void
+  /** Une balle alliée a touché cet ennemi. */
+  atteindre(touche: NonNullable<ReturnType<Ennemis['tirer']>>, origine: Triplet, direction: Triplet): void
+  /** Ce coup sur cette pièce posée. */
+  abimer(nom: string, degats: number): void
+  /** Une travée vient de tomber : le plan de marche la perd. */
+  barrer(): void
+  /** Tous ceux qui restent meurent avec le crabe. */
+  balayer(centre: Triplet): void
+}
+
+export function creerLagune(jeu: Jeu) {
+  const { etat, decor, difficulte, navigation, physique, ennemis, hasard, blesser } = jeu
+  const lieu = decor.lagune!
+  const dire = (e: EvenementLagune) => void etat.evenements.push(e)
+  const force = difficulte.ennemis.goule.degats
+  const sols = decor.paves.filter((p) => p.type === 'sol')
+  const surUnPonton = ({ x, z }: Ici) => sols.some(({ centre, taille }) => Math.abs(x - centre[0]) < taille[0] / 2 && Math.abs(z - centre[2]) < taille[2] / 2)
+  /** Le bord des pontons, tous les mètres et demi : un pied sur les planches, et l'eau juste devant. C'est par là que tout sort de l'eau. */
+  const bords = sols.flatMap(({ centre: [x, , z], taille: [l, , p] }) =>
+    ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).flatMap(([dx, dz]) => {
+      const long = dx ? p : l
+      return Array.from({ length: Math.max(1, Math.round(long / 1.5)) }, (_, i, tous = Math.max(1, Math.round(long / 1.5))) => {
+        const u = ((i + 0.5) / tous - 0.5) * long
+        const bord = { x: x + (dx ? (dx * l) / 2 : u), z: z + (dz ? (dz * p) / 2 : u) }
+        return { dedans: { x: bord.x - dx * 0.75, z: bord.z - dz * 0.75 }, dehors: { x: bord.x + dx * 0.9, z: bord.z + dz * 0.9 } }
+      })
+    }),
+  ).filter(({ dedans, dehors }) => !surUnPonton(dehors) && navigation.sol({ x: dedans.x, y: 0, z: dedans.z }, { x: 0.3, y: 0.4, z: 0.3 }) !== null)
+  const libre = (p: Ici, ecart = 0.9) => etat.ennemis.every((e) => plan(e, p) > ecart)
+  const nePasGener = (p: Ici) => libre(p) && navigation.sol({ x: p.x, y: 0, z: p.z }, { x: 0.3, y: 0.4, z: 0.3 }) !== null
+
+  // --- Ce qui est solide et change : les travées, le bateau à chaque escale ---
+  const travees = Object.entries(lieu.crabe.travees).map(([nom, volume]) => ({ nom, volume, rang: physique.ajouter(volume, true) }))
+  for (const { rang } of travees) physique.barricade(rang, true)
+  const coques = lieu.escales.map(({ bateau: { x, z, cap } }) => physique.ajouter({ centre: [x, BATEAU.taille[1] / 2 - 1, z], taille: BATEAU.taille, lacet: cap - Math.PI / 2 }, true))
+
+  const { x: cx, z: cz } = lieu.compagnon
+  const etatLagune: EtatLagune = {
+    dansLEau: false,
+    bateau: { etape: 'absent', escale: lieu.escales[0]!.nom, x: 0, z: 0, cap: 0 },
+    nageuses: [],
+    compagnon: { x: cx, z: cz, pieds: 0, cap: 0, etape: 'encercle', vie: 1, reste: 0, geste: 0, devant: false, marche: false },
+    crabe: null,
+    jets: [],
+    brisees: [],
+    depart: null,
+  }
+
+  // --- L'eau ---
+  let froid = 0
+  function mouiller() {
+    const { x, z, pieds } = etat.joueur
+    const avant = etatLagune.dansLEau
+    const ici = (etatLagune.dansLEau = pieds < lieu.eau - 0.2)
+    if (ici !== avant) dire({ type: 'eau', etape: ici ? 'entre' : 'sort', point: [x, lieu.eau, z] })
+    froid = ici ? froid + 1 : 0
+    // La première morsure du froid laisse le temps de gagner une échelle.
+    if (!ici || etat.victoire || froid <= enPas(2) || froid % enPas(NAGE.tic)) return
+    etat.vie = Math.max(0, etat.vie - NAGE.froid)
+    dire({ type: 'eau', etape: 'froid', point: [x, lieu.eau, z] })
+  }
+
+  // --- Le bateau ravitailleur ---
+  let [escale, abscisse, suivante] = [lieu.escales[0]!, 0, 0]
+  const longueurs = (route: [number, number][]) => route.slice(1).map(([x, z], i) => Math.hypot(x - route[i]![0], z - route[i]![1]))
+  /** Où il est après tant de mètres de sa route ; au bout, il se met à quai. */
+  function surSaRoute({ route, bateau }: Escale, d: number) {
+    for (const [i, l] of longueurs(route).entries()) {
+      const [[x, z], [a, b]] = [route[i]!, route[i + 1]!]
+      if (d <= l) return { x: x + ((a - x) * d) / l, z: z + ((b - z) * d) / l, cap: Math.atan2(a - x, b - z) }
+      d -= l
+    }
+    return bateau
+  }
+  function appeler(vers: Escale) {
+    escale = vers
+    abscisse = 0
+    Object.assign(etatLagune.bateau, { etape: 'arrive', escale: vers.nom, ...surSaRoute(vers, 0) })
+    dire({ type: 'bateau', etape: 'cloche', escale: vers.nom })
+  }
+  function naviguer() {
+    const { bateau } = etatLagune
+    if (bateau.etape === 'absent' || bateau.etape === 'amarre') return
+    const total = longueurs(escale.route).reduce((a, b) => a + b, 0)
+    abscisse += (bateau.etape === 'arrive' ? 1 : -1) * BATEAU.allure * PAS * Math.max(0.25, Math.min(1, (total - abscisse) / 14))
+    const la = surSaRoute(escale, Math.max(0, abscisse))
+    Object.assign(bateau, { x: la.x, z: la.z, cap: versCap(bateau.cap, bateau.etape === 'arrive' && total - abscisse < 8 ? escale.bateau.cap : la.cap, 1.4 * PAS) })
+    if (bateau.etape === 'part' && abscisse <= 0) bateau.etape = 'absent'
+    if (bateau.etape !== 'arrive' || total - abscisse > 0.3) return
+    Object.assign(bateau, escale.bateau, { etape: 'amarre' })
+    // Un nageur sous sa coque remonte sur le ponton.
+    if (distanceAuVolume(etat.joueur, { centre: [bateau.x, 0, bateau.z], taille: BATEAU.taille, lacet: bateau.cap - Math.PI / 2 }) < 0.6 && etat.joueur.pieds < 0) physique.placerJoueur((escale.carre.x[0] + escale.carre.x[1]) / 2, (escale.carre.z[0] + escale.carre.z[1]) / 2)
+    physique.barricade(coques[lieu.escales.indexOf(escale)]!, true)
+    dire({ type: 'bateau', etape: 'amarre', escale: escale.nom })
+    if (etat.victoire) etatLagune.depart = escale.carre
+    else if (etatLagune.compagnon.etape === 'suit') parler('bateau')
+  }
+
+  // --- Les goules aquatiques, tant qu'elles nagent ---
+  let nees = 0
+  const nageuses: (EtatLagune['nageuses'][number] & { vie: number; attente: number })[] = []
+  /** Les pas passés à terre par chacune, par son `id` d'ennemi. */
+  const aTerre = new Map<number, number>()
+  function plonger(ou: Ici, vie: number) {
+    nageuses.push({ id: ++nees, x: ou.x, z: ou.z, cap: 0, bulles: 0, vers: null, vie, attente: enPas(hasard()) })
+  }
+  function nager() {
+    const { joueur } = etat
+    for (const n of [...nageuses]) {
+      const proie = etatLagune.dansLEau
+      if (n.bulles === 0) {
+        // Vers un bord près du joueur, tiré parmi les plus proches : jamais deux au même.
+        const pris = (p: Ici) => nageuses.some((a) => a !== n && a.vers && plan(a.vers, p) < 1.5)
+        if (!proie && (!n.vers || plan(n.vers, joueur) > AQUATIQUE.loin)) {
+          const proches = bords.filter(({ dedans }) => plan(dedans, joueur) > 2.2 && nePasGener(dedans) && !pris(dedans)).sort((a, b) => plan(a.dedans, joueur) - plan(b.dedans, joueur)).slice(0, 5)
+          n.vers = proches[Math.floor(hasard() * proches.length)]?.dedans ?? null
+        }
+        const but = proie ? joueur : n.vers
+        if (!but) continue
+        const d = plan(n, but)
+        if (d > (proie ? 1 : 0.7)) {
+          n.cap = Math.atan2(but.x - n.x, but.z - n.z)
+          const pas = Math.min(d, AQUATIQUE.allure * PAS)
+          n.x += Math.sin(n.cap) * pas
+          n.z += Math.cos(n.cap) * pas
+          continue
+        }
+        if (--n.attente > 0) continue
+        dire({ type: 'bulles', point: [n.x, lieu.eau, n.z] })
+        if (etatLagune.compagnon.etape === 'suit' && hasard() < 0.35) parler('eau')
+      }
+      n.bulles = Math.min(1, n.bulles + 1 / enPas(AQUATIQUE.bulles))
+      if (n.bulles < 1) continue
+      n.bulles = 0
+      n.attente = enPas(1)
+      if (proie) {
+        if (plan(n, joueur) < AQUATIQUE.morsure && !etat.victoire) {
+          etat.evenements.push({ type: 'coup', ennemi: -n.id, degats: difficulte.ennemis.aquatique.degats, allonge: false })
+          blesser(difficulte.ennemis.aquatique.degats, enPas(AQUATIQUE.bulles))
+        }
+        continue
+      }
+      const ou = n.vers
+      n.vers = null
+      if (!ou || !nePasGener(ou) || plan(ou, joueur) < 1 || etat.ennemis.length >= etat.plafond) continue
+      nageuses.splice(nageuses.indexOf(n), 1)
+      sortir('aquatique', ou, n.vie)
+    }
+    // Trop loin du joueur, une goule aquatique à terre replonge au premier bord.
+    for (const e of etat.ennemis) {
+      if (e.type !== 'aquatique') continue
+      const depuis = (aTerre.get(e.id) ?? 0) + 1
+      aTerre.set(e.id, depuis)
+      if (depuis < enPas(AQUATIQUE.aTerre) || e.signal || Math.abs(e.pieds) > 0.5 || plan(e, etat.joueur) < AQUATIQUE.loin) continue
+      const bord = bords.find(({ dedans }) => plan(dedans, e) < 1.6)
+      const vie = bord && ennemis.oter(e.id)
+      if (!bord || !vie) continue
+      dire({ type: 'plonge', ennemi: e.id, point: [bord.dehors.x, lieu.eau, bord.dehors.z] })
+      plonger(bord.dehors, vie)
+    }
+    etatLagune.nageuses = nageuses.map(({ id, x, z, cap, bulles, vers }) => ({ id, x, z, cap, bulles, vers }))
+  }
+  function sortir(type: TypeEnnemi, ou: Ici, vie: number) {
+    const id = ennemis.surgir(type, { x: ou.x, z: ou.z, pieds: 0 }, vie)
+    aTerre.set(id, 0)
+    dire({ type: 'surgit', ennemi: id, point: [ou.x, 0, ou.z] })
+  }
+
+  // --- Le compagnon ---
+  const agent: Agent = navigation.ajouter(cx, 0, cz, 0.4, COMPAGNON.allure, HAUTEUR_JOUEUR, 'saut')
+  agent.arreter()
+  const assiegeants = new Set<number>()
+  let vieDuCompagnon = COMPAGNON.vie
+  let [repos, tirer, derniereParole, avertit] = [0, 0, -Infinity, -Infinity]
+  function parler(phrase: Parole, sansAttendre = false) {
+    if (!sansAttendre && etat.pas - derniereParole < enPas(3)) return
+    derniereParole = etat.pas
+    dire({ type: 'parole', phrase })
+  }
+  /** Le premier ennemi que rien ne cache d'ici, du plus proche au plus loin. */
+  function viser(de: Triplet, portee: number, parmi = etat.ennemis) {
+    const candidats = parmi.map((e) => {
+      const v: Triplet = [e.x - de[0], e.pieds + MESURES[e.type].bassin + 0.15 - de[1], e.z - de[2]]
+      const l = Math.hypot(...v) || 1e-6
+      return { e, l, direction: [v[0] / l, v[1] / l, v[2] / l] as Triplet }
+    })
+    return candidats.filter((c) => c.l < portee).sort((a, b) => a.l - b.l).find((c) => physique.lancerRayon(de, c.direction, c.l) === null) ?? null
+  }
+  function faireFeu(auteur: string, de: Triplet, direction: Triplet, l: number, degats: number) {
+    const touche = ennemis.tirer(de, direction, l + 1, degats)
+    dire({ type: 'tirAllie', auteur, de, vers: [de[0] + direction[0] * l, de[1] + direction[1] * l, de[2] + direction[2] * l] })
+    if (touche) jeu.atteindre(touche, de, direction)
+  }
+  function accompagner(interagir: boolean) {
+    const c = etatLagune.compagnon
+    if (c.etape === 'mort') return
+    const { joueur } = etat
+    const { x, y, z } = agent.position()
+    c.marche = Math.hypot(x - c.x, z - c.z) > 0.3 * PAS
+    if (c.marche) c.cap = versCap(c.cap, Math.atan2(x - c.x, z - c.z), 9 * PAS)
+    const dessous = physique.lancerRayon([x, y + 1, z], [0, -1, 0], 3)
+    Object.assign(c, { x, z, pieds: dessous === null ? y : y + 1 - dessous })
+    const loin = plan(c, joueur)
+    c.devant = c.etape === 'aTerre' && loin < COMPAGNON.pres && Math.abs(joueur.pieds - c.pieds) < 1.5
+    if (c.etape === 'encercle') {
+      if (etat.pas === enPas(2)) parler('secours', true)
+      if ([...assiegeants].some((id) => etat.ennemis.some((e) => e.id === id)) || etat.pas < 2) return tirerDeLui(c)
+      c.etape = 'suit'
+      dire({ type: 'compagnon', etape: 'secouru' })
+      parler('merci', true)
+    }
+    if (c.etape === 'aTerre') {
+      agent.arreter()
+      c.reste -= PAS
+      c.geste = c.devant && interagir ? c.geste + 1 / enPas(COMPAGNON.relever) : 0
+      if (etat.pas % enPas(11) === 0) parler('releve')
+      if (c.geste >= 1) {
+        vieDuCompagnon = COMPAGNON.vie * 0.6
+        Object.assign(c, { etape: 'suit', geste: 0, reste: 0, devant: false, vie: vieDuCompagnon / COMPAGNON.vie })
+        dire({ type: 'compagnon', etape: 'releve' })
+        parler('debout', true)
+      } else if (c.reste <= 0 && !etat.victoire) {
+        Object.assign(c, { etape: 'mort', devant: false, geste: 0, vie: 0 })
+        agent.retirer()
+        dire({ type: 'compagnon', etape: 'mort' })
+      }
+      return
+    }
+    // Il suit à quelques pas, et s'arrête pour tirer.
+    if (loin > 5.5 || Math.abs(joueur.pieds - c.pieds) > 1.5) agent.viser(joueur.x, Math.max(0, joueur.pieds), joueur.z)
+    else if (loin < 3.8) agent.arreter()
+    if (++repos > enPas(COMPAGNON.repos)) vieDuCompagnon = Math.min(COMPAGNON.vie, vieDuCompagnon + COMPAGNON.soin * PAS)
+    c.vie = vieDuCompagnon / COMPAGNON.vie
+    // Il prévient d'un ennemi dans le dos du joueur, pas trop souvent.
+    if (etat.pas - avertit > enPas(12)) {
+      const derriere = etat.ennemis.some((e) => plan(e, joueur) < 5 && -Math.sin(regard) * (e.x - joueur.x) - Math.cos(regard) * (e.z - joueur.z) < -1)
+      if (derriere) {
+        avertit = etat.pas
+        parler('derriere')
+      }
+    }
+    tirerDeLui(c)
+  }
+  function tirerDeLui(c: EtatCompagnon) {
+    if (--tirer > 0) return
+    const de: Triplet = [c.x, c.pieds + 1.4, c.z]
+    const cible = viser(de, COMPAGNON.portee)
+    if (cible) {
+      c.cap = Math.atan2(cible.direction[0], cible.direction[2])
+      tirer = enPas(COMPAGNON.delai * (c.etape === 'encercle' ? 2.5 : 1))
+      return faireFeu('compagnon', [de[0] + Math.sin(c.cap) * 0.5, de[1], de[2] + Math.cos(c.cap) * 0.5], cible.direction, cible.l, c.etape === 'encercle' ? 1 : COMPAGNON.degats)
+    }
+    // Personne : une ficelle du crabe, pour montrer où tirer.
+    const rang = etatLagune.crabe?.etape === 'dehors' ? crabe!.ficelles.findIndex((f) => f > 0) : -1
+    if (rang < 0) return
+    const point = duCrabe(etatLagune.crabe!, CRABE.ficelles[rang]!)
+    const v: Triplet = [point[0] - de[0], point[1] - de[1], point[2] - de[2]]
+    const l = Math.hypot(...v)
+    if (l > 40 || physique.lancerRayon(de, [v[0] / l, v[1] / l, v[2] / l], l) !== null) return
+    tirer = enPas(COMPAGNON.delai * 1.5)
+    dire({ type: 'tirAllie', auteur: 'compagnon', de, vers: point })
+    entamer(rang, COMPAGNON.degats, point)
+  }
+
+  // --- Les tireurs des barques ---
+  const attentes = lieu.vigies.map((_, i) => enPas(8 + 4 * i))
+  function veiller() {
+    if (etat.vague < 1 || etat.victoire) return
+    for (const [i, { nom, x, z, haut }] of lieu.vigies.entries()) {
+      if ((attentes[i]! -= etat.ennemis.length >= VIGIE.foule ? 2 : 1) > 0) continue
+      const de: Triplet = [x, haut, z]
+      // Jamais celui que le joueur a sous la main, ni un gros.
+      const cible = viser(de, VIGIE.portee, etat.ennemis.filter((e) => e.type !== 'brute' && plan(e, etat.joueur) > 4))
+      attentes[i] = enPas(cible ? VIGIE.delai[0] + (VIGIE.delai[1] - VIGIE.delai[0]) * hasard() : 1)
+      if (cible) faireFeu(nom, de, cible.direction, cible.l, VIGIE.degats)
+    }
+  }
+
+  // --- Le crabe ---
+  const { ficelle: vieFicelle, ventre: vieVentre } = difficulte.crabe
+  let crabe: { ficelles: number[]; ventre: number; t: number; vers: Ici; delai: number; dehors: number; cote: -1 | 1; signal: number } | null = null
+  let regard = 0
+  const cassees = () => crabe!.ficelles.filter((f) => f <= 0).length
+  /** À la deuxième ficelle, puis à la troisième, il va briser une travée de la ferme. */
+  const aBriser = () => lieu.crabe.brise.slice(0, Math.max(0, cassees() - 1)).find((b) => !etatLagune.brisees.includes(b.travee))
+  const centreDuCrabe = (): Triplet => duCrabe(etatLagune.crabe!, [0, 1.5, 1])
+  function appelerLeCrabe() {
+    crabe = { ficelles: CRABE.ficelles.map(() => vieFicelle), ventre: vieVentre, t: 0, vers: lieu.crabe.sortie, delai: 0, dehors: 0, cote: 1, signal: 0 }
+    etatLagune.crabe = { etape: 'bulles', ...lieu.crabe.sortie, y: CRABE.fond, cap: 0, ficelles: CRABE.ficelles.map(() => 1), ventre: 1, vie: 1, coup: null }
+    dire({ type: 'crabe', etape: 'bulles', point: [lieu.crabe.sortie.x, lieu.eau, lieu.crabe.sortie.z] })
+    if (etatLagune.compagnon.etape === 'suit') parler('crabe', true)
+  }
+  function passer(etape: EtatCrabe['etape']) {
+    etatLagune.crabe!.etape = etape
+    etatLagune.crabe!.coup = null
+    crabe!.t = 0
+  }
+  /** Cette ficelle, ou le ventre (`null`), reçoit ces dégâts. */
+  function entamer(rang: number | null, degats: number, point: Triplet) {
+    const [c, e] = [crabe!, etatLagune.crabe!]
+    if (e.etape === 'mort') return
+    if (rang === null) c.ventre = Math.max(0, c.ventre - degats)
+    else c.ficelles[rang] = Math.max(0, c.ficelles[rang]! - degats)
+    e.ficelles = c.ficelles.map((f) => f / vieFicelle)
+    e.ventre = c.ventre / vieVentre
+    e.vie = (c.ficelles.reduce((a, b) => a + b, 0) + c.ventre) / (4 * vieFicelle + vieVentre)
+    if (rang !== null && c.ficelles[rang] === 0) {
+      dire({ type: 'crabe', etape: 'ficelle', point, ficelle: rang })
+      etat.score += 100
+      passer('etourdi')
+    } else if (rang === null && c.ventre === 0) {
+      passer('mort')
+      dire({ type: 'crabe', etape: 'mort', point: centreDuCrabe() })
+      jeu.balayer(centreDuCrabe())
+      nageuses.length = 0
+    } else dire({ type: 'crabe', etape: 'touche', point, ...(rang !== null && { ficelle: rang }) })
+  }
+  /** À quel endroit cette balle le touche. */
+  function croiser(origine: Triplet, direction: Triplet, portee: number): { distance: number; rang: number | null | 'carapace' } | null {
+    const e = etatLagune.crabe
+    if (!e || !crabe || e.y < -3 || e.etape === 'mort') return null
+    const touches: { distance: number | null; rang: number | null | 'carapace' }[] = [
+      { distance: entrer(origine, direction, duCrabe(e, CRABE.carapace.centre), CRABE.carapace.rayons, e.cap), rang: 'carapace' },
+      ...CRABE.ficelles.flatMap((f, rang) => (crabe!.ficelles[rang]! > 0 ? [{ distance: entrer(origine, direction, duCrabe(e, f), [CRABE.rayonFicelle, CRABE.rayonFicelle, CRABE.rayonFicelle], e.cap), rang }] : [])),
+      ...(cassees() === 4 ? [{ distance: entrer(origine, direction, duCrabe(e, CRABE.ventre), [CRABE.rayonVentre, CRABE.rayonVentre, CRABE.rayonVentre], e.cap), rang: null }] : []),
+    ]
+    return (touches.filter((t) => t.distance !== null && t.distance < portee) as { distance: number; rang: number | null | 'carapace' }[]).sort((a, b) => a.distance - b.distance)[0] ?? null
+  }
+  function choisirUnAffut() {
+    const suite = aBriser()
+    if (suite) return suite.affut
+    const [premier, second] = lieu.crabe.affuts.filter((a) => plan(a, etatLagune.crabe!) > 1).sort((a, b) => plan(a, etat.joueur) - plan(b, etat.joueur))
+    return hasard() < 0.7 ? premier! : second!
+  }
+  let jete = 0
+  const jets: (EtatLagune['jets'][number] & { pas: number; duree: number })[] = []
+  function frapper(degats: number, signal: number) {
+    if (etat.victoire) return
+    etat.evenements.push({ type: 'coup', ennemi: -1000, degats, allonge: false })
+    blesser(degats, signal)
+  }
+  function assener() {
+    const [e, { joueur }] = [etatLagune.crabe!, etat]
+    const { sorte, x, y, z, travee } = e.coup!
+    const { rayon, part, signal } = CRABE.coups[sorte]
+    const degats = Math.round(force * part)
+    dire({ type: 'crabe', etape: 'coup', sorte, point: [x, y, z] })
+    e.coup = null
+    if (sorte === 'ecume') {
+      const de = duCrabe(e, [0, 1.6, 2.2])
+      const v: Triplet = [x - de[0], y - de[1], z - de[2]]
+      const l = Math.hypot(...v)
+      const mur = physique.lancerRayon(de, [v[0] / l, v[1] / l, v[2] / l], l, true)
+      const k = mur === null ? 1 : mur / l
+      jets.push({ id: ++jete, de, vers: [de[0] + v[0] * k, de[1] + v[1] * k, de[2] + v[2] * k], part: 0, pas: 0, duree: enPas((l * k) / 22 + 0.15) })
+      return
+    }
+    if (travee) return briser(travee)
+    const [loin, aCote] = [plan(joueur, e), plan(joueur, { x, z })]
+    const devant = Math.sin(e.cap) * (joueur.x - e.x) + Math.cos(e.cap) * (joueur.z - e.z) > 0.3 * loin
+    // Au ras des planches, le balayage et le choc se sautent.
+    const touche = sorte === 'pince' ? aCote < rayon && Math.abs(joueur.pieds - y) < 2.2 : joueur.pieds < 0.45 && (sorte === 'balayage' ? loin < rayon && devant : aCote < rayon)
+    if (touche) frapper(degats, enPas(signal))
+    if (sorte !== 'balayage') for (const { nom, volume, posee, solidite } of [...etat.emplacements]) if (posee && solidite > 0 && distanceAuVolume({ x, z }, volume) < rayon && Math.abs(volume.centre[1] - y) < 2.5) jeu.abimer(nom, 150)
+    // Il ne distingue pas les siens.
+    if (sorte === 'pince') ennemis.repousser({ x, z }, rayon)
+  }
+  /** La travée s'effondre : son sol, ce qui s'y tient, et le chemin des ennemis. */
+  function briser(nom: string) {
+    const { volume, rang } = travees.find((t) => t.nom === nom)!
+    etatLagune.brisees = [...etatLagune.brisees, nom]
+    physique.barricade(rang, false)
+    for (const { nom: piece, volume: v, posee, solidite } of [...etat.emplacements]) if (posee && solidite > 0 && distanceAuVolume({ x: v.centre[0], z: v.centre[2] }, volume) < 1) jeu.abimer(piece, Infinity)
+    dire({ type: 'crabe', etape: 'travee', point: [volume.centre[0], 0, volume.centre[2]] })
+    if (distanceAuVolume(etat.joueur, volume) < 0.3 && etat.joueur.pieds < 1) frapper(force, enPas(CRABE.coups.travee.signal))
+    jeu.barrer()
+  }
+  function menerLeCrabe() {
+    for (const j of [...jets]) {
+      j.part = Math.min(1, ++j.pas / j.duree)
+      if (j.part < 1) continue
+      jets.splice(jets.indexOf(j), 1)
+      dire({ type: 'crabe', etape: 'coup', sorte: 'ecume', point: j.vers })
+      if (Math.hypot(etat.joueur.x - j.vers[0], etat.joueur.pieds + 0.9 - j.vers[1], etat.joueur.z - j.vers[2]) < CRABE.coups.ecume.rayon) frapper(Math.round(force * CRABE.coups.ecume.part), enPas(CRABE.coups.ecume.signal))
+    }
+    etatLagune.jets = jets.map(({ id, de, vers, part }) => ({ id, de, vers, part }))
+    const [c, e] = [crabe, etatLagune.crabe]
+    if (!c || !e) return
+    c.t++
+    const versLeJoueur = Math.atan2(etat.joueur.x - e.x, etat.joueur.z - e.z)
+    const monter = (vers: number, allure: number) => (e.y += Math.max(-allure * PAS, Math.min(allure * PAS, vers - e.y)))
+    if (e.etape === 'mort') return void monter(CRABE.dehors - 0.6, 0.5)
+    if (e.etape === 'nage') {
+      monter(CRABE.fond, 6)
+      const d = plan(e, c.vers)
+      if (d > 0.1) {
+        const pas = Math.min(d, CRABE.allure * PAS)
+        e.x += ((c.vers.x - e.x) / d) * pas
+        e.z += ((c.vers.z - e.z) / d) * pas
+        return
+      }
+      passer('bulles')
+      return dire({ type: 'crabe', etape: 'bulles', point: [e.x, lieu.eau, e.z] })
+    }
+    if (e.etape === 'bulles') {
+      e.cap = versLeJoueur
+      if (c.t < enPas(CRABE.bulles)) return
+      passer('dehors')
+      ;[c.dehors, c.delai] = [0, enPas(1.2)]
+      return dire({ type: 'crabe', etape: 'sort', point: [e.x, lieu.eau, e.z] })
+    }
+    if (e.etape === 'plonge') {
+      monter(CRABE.fond, 7)
+      if (c.t < enPas(0.8)) return
+      c.vers = choisirUnAffut()
+      return passer('nage')
+    }
+    monter(CRABE.dehors, 6)
+    if (e.etape === 'etourdi') {
+      if (c.t < enPas(1.8)) return
+      dire({ type: 'crabe', etape: 'plonge', point: [e.x, lieu.eau, e.z] })
+      return passer('plonge')
+    }
+    c.dehors++
+    const perdues = cassees()
+    if (e.coup) {
+      const total = enPas(CRABE.coups[e.coup.sorte].signal)
+      e.coup.part = Math.min(1, ++c.signal / total)
+      if (c.signal >= total) {
+        assener()
+        c.delai = enPas(CRABE.delais[perdues]!)
+      }
+      return
+    }
+    e.cap = versCap(e.cap, versLeJoueur, 2.2 * PAS)
+    const { joueur } = etat
+    const loin = plan(e, joueur)
+    // Le joueur parti, il plonge et ressort près de lui ; sinon il change de place de temps en temps.
+    const suite = aBriser()
+    if (!suite && c.t > enPas(2) && (loin > 24 || c.dehors > enPas(cassees() === 4 ? 14 : 11))) {
+      dire({ type: 'crabe', etape: 'plonge', point: [e.x, lieu.eau, e.z] })
+      return passer('plonge')
+    }
+    if (--c.delai > 0) return
+    const preparer = (sorte: CoupDuCrabe, ou: Ici, y: number, travee?: string) => {
+      c.signal = 0
+      c.cote = c.cote === 1 ? -1 : 1
+      e.coup = { sorte, x: ou.x, y, z: ou.z, part: 0, cote: c.cote, ...(travee && { travee }) }
+      dire({ type: 'crabe', etape: 'signal', sorte, point: [ou.x, y, ou.z] })
+    }
+    if (suite) {
+      if (plan(e, suite.affut) > 1) return passer('plonge')
+      const [x, , z] = lieu.crabe.travees[suite.travee]!.centre
+      return preparer('travee', { x, z }, 0, suite.travee)
+    }
+    if (loin > CRABE.portee || joueur.pieds > 2.2) return preparer('ecume', joueur, joueur.pieds + 0.9)
+    if (perdues === 0 || (perdues < 2 && hasard() < 0.4)) return preparer('masse', { x: e.x + Math.sin(e.cap) * 4.2, z: e.z + Math.cos(e.cap) * 4.2 }, 0)
+    if (perdues >= 2 && hasard() < 0.35) return preparer('balayage', { x: e.x + Math.sin(e.cap) * 4, z: e.z + Math.cos(e.cap) * 4 }, 0)
+    preparer('pince', joueur, Math.max(-1, joueur.pieds))
+  }
+
+  let egaree = enPas(ACCALMIE.egaree)
+  return {
+    etat: etatLagune,
+    /** Le joueur est dans l'eau : ce que devient sa vitesse voulue ; `monte` : il pousse contre une échelle. */
+    echelle(vx: number, vz: number): boolean {
+      const { x, z, pieds } = etat.joueur
+      if (pieds > 0.05) return false
+      const allure = Math.hypot(vx, vz)
+      return allure > 0.1 && lieu.echelles.some((e) => Math.hypot(e.x - x, e.z - z) < NAGE.prise && (vx * e.dx + vz * e.dz) / allure > 0.35)
+    },
+    /** Le carré où l'on achète, le bateau à quai. */
+    carre: () => (etatLagune.bateau.etape === 'amarre' ? escale.carre : null),
+    /** Ce volume alourdirait trop son ponton ; ou il gênerait l'accostage. */
+    refuser(volume: Volume, deplace?: string): 'poids' | 'escale' | null {
+      const [x, , z] = volume.centre
+      if (lieu.escales.some(({ carre }) => distanceAuVolume({ x: Math.max(carre.x[0], Math.min(carre.x[1], x)), z: Math.max(carre.z[0], Math.min(carre.z[1], z)) }, volume) < 0.1)) return 'escale'
+      const dedans = (p: Ponton, ici: Ici) => ici.x >= p.x[0] && ici.x <= p.x[1] && ici.z >= p.z[0] && ici.z <= p.z[1]
+      const sur = lieu.pontons.find((p) => dedans(p, { x, z }))
+      if (!sur) return null
+      const portees = etat.emplacements.filter((e) => e.posee && e.solidite > 0 && e.nom !== deplace && dedans(sur, { x: e.volume.centre[0], z: e.volume.centre[2] })).length
+      return portees >= sur.charge ? 'poids' : null
+    },
+    /** Les travées tombées : elles ne sont plus du sol. */
+    absents: () => travees.filter(({ nom }) => etatLagune.brisees.includes(nom)).map(({ volume }) => volume),
+    travees,
+    debout: (nom: string) => travees.some((t) => t.nom === nom) && !etatLagune.brisees.includes(nom),
+    /** Ceux que l'accalmie n'attend pas : elle commence quand il ne reste qu'eux. */
+    finie: () => (crabe ? etatLagune.crabe!.etape === 'mort' : etat.ennemis.length + nageuses.length <= ACCALMIE.trainards),
+    nageuses: () => nageuses.length,
+    /** Fait entrer cet ennemi par l'eau, à l'écart du joueur ; faux : pas de place à ce pas. Une goule aquatique y reste, et vient à la nage. */
+    entrer({ type, vie }: { type: TypeEnnemi; vie: number }): boolean {
+      const loin = bords.filter(({ dedans }) => plan(dedans, etat.joueur) > (type === 'aquatique' ? 20 : 13) && plan(dedans, etat.joueur) < 55)
+      const bord = loin[Math.floor(hasard() * loin.length)]
+      if (!bord) return false
+      if (type === 'aquatique') plonger(bord.dehors, vie)
+      else if (nePasGener(bord.dedans) && Math.hypot(bord.dedans.x - etatLagune.compagnon.x, bord.dedans.z - etatLagune.compagnon.z) > 6) sortir(type, bord.dedans, vie)
+      else return false
+      return true
+    },
+    croiser,
+    toucher({ rang }: NonNullable<ReturnType<typeof croiser>>, degats: number, point: Triplet) {
+      if (rang === 'carapace') dire({ type: 'crabe', etape: 'carapace', point })
+      else entamer(rang, degats, point)
+    },
+    /** Une explosion ou un feu : il en prend la part de chaque ficelle, du ventre une fois libre ; celles qui nagent près d'elle en meurent. */
+    souffler(retire: (cible: Triplet) => number) {
+      const e = etatLagune.crabe
+      if (crabe && e && e.y > -2) {
+        const rangs = cassees() === 4 ? [null] : [0, 1, 2, 3].filter((r) => crabe!.ficelles[r]! > 0)
+        for (const rang of rangs) {
+          const point = duCrabe(e, rang === null ? CRABE.ventre : CRABE.ficelles[rang]!)
+          const degats = retire(point)
+          if (degats > 0) entamer(rang, degats, point)
+        }
+      }
+      for (const n of [...nageuses]) if (retire([n.x, lieu.eau, n.z]) > 0) nageuses.splice(nageuses.indexOf(n), 1)
+    },
+    /** Celui que les ennemis peuvent prendre pour cible à la place du joueur. */
+    leurre: () => (['encercle', 'suit'].includes(etatLagune.compagnon.etape) ? { ...etatLagune.compagnon, assiegeants, combien: etatLagune.compagnon.etape === 'encercle' ? Infinity : COMPAGNON.leurres } : null),
+    /** Un coup sur lui. */
+    frapperLeCompagnon(degats: number) {
+      const c = etatLagune.compagnon
+      if (c.etape !== 'suit' || etat.victoire) return
+      repos = 0
+      vieDuCompagnon -= degats
+      c.vie = Math.max(0, vieDuCompagnon / COMPAGNON.vie)
+      if (vieDuCompagnon > 0) return dire({ type: 'compagnon', etape: 'touche' })
+      Object.assign(c, { etape: 'aTerre', reste: COMPAGNON.aTerre, geste: 0, vie: 0 })
+      dire({ type: 'compagnon', etape: 'aTerre' })
+      parler('releve', true)
+    },
+    /** Les goules qui l'encerclent, au premier pas. */
+    encercler() {
+      for (const [x, z] of lieu.compagnon.assiegeants) {
+        const sol = navigation.sol({ x: x!, y: 0, z: z! }, { x: 1, y: 0.5, z: 1 })
+        if (!sol) continue
+        ennemis.ajouter('goule', { x: sol.x, z: sol.z, pieds: 0 }, difficulte.ennemis.goule.vie)
+        assiegeants.add(ennemis.etat().at(-1)!.id)
+      }
+    },
+    /** Un assaut commence : le bateau s'en va ; au dernier, le crabe vient. */
+    assaut(crabeVient: boolean) {
+      if (etatLagune.bateau.etape !== 'absent' && etatLagune.bateau.etape !== 'part') {
+        if (etatLagune.bateau.etape === 'amarre') physique.barricade(coques[lieu.escales.indexOf(escale)]!, false)
+        etatLagune.bateau.etape = 'part'
+        dire({ type: 'bateau', etape: 'part', escale: escale.nom })
+      }
+      if (crabeVient) appelerLeCrabe()
+    },
+    /** Une accalmie commence : le bateau vient à une autre escale. */
+    accalmie() {
+      appeler(lieu.escales[suivante++ % lieu.escales.length]!)
+      egaree = enPas(ACCALMIE.egaree)
+    },
+    /** Le crabe est mort : le bateau vient chercher le joueur. */
+    partir: () => appeler(lieu.escales.find((e) => e.nom === lieu.depart.escale)!),
+    /** Un pas, après les ennemis. `lacet` : où regarde le joueur. */
+    avancer(lacet: number, interagir: boolean) {
+      regard = lacet
+      mouiller()
+      naviguer()
+      nager()
+      accompagner(interagir)
+      veiller()
+      menerLeCrabe()
+      // Au calme, une goule égarée de temps en temps : la pression ne tombe jamais tout à fait.
+      if (etat.moment === 'intermede' && etat.vague > 0 && !etat.victoire && --egaree <= 0) {
+        egaree = enPas(ACCALMIE.egaree)
+        if (etat.ennemis.length < ACCALMIE.trainards && etat.compteARebours > enPas(8)) this.entrer({ type: 'goule', vie: difficulte.ennemis.goule.vie })
+      }
+    },
+  }
+}
+export type CreerLagune = ReturnType<typeof creerLagune>

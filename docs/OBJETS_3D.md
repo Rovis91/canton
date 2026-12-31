@@ -201,9 +201,11 @@
 | Arme à prendre | la halle, le restaurant | après | supposé | Un sonneur a trouvé les deux pistolets avant toi. Il ne savait pas tirer : il a glissé dessous un chiffon trempé de minium, pour le suivant. |
 | Cloche du poste | le quai | pendant, après | supposé | La cloche d'alarme des soldats, au bout de leurs sacs de sable. Elle appelait aux armes. Le cercle orange dit où frapper. |
 | Réserve de planches | les ateliers, le marché, les logements | après | supposé | Un sonneur avait mis du bois sec de côté, cerclé, les bouts peints en orange pour le retrouver. De quoi refaire un pont. |
+| Porte blindée | le bout du quai | pendant, après | supposé | Posée par l'armée le jour où l'on a fermé le quartier : au-delà, le tunnel mène aux bassins et aux bateaux. Personne n'en a la clef. Quelqu'un, derrière, n'en a pas besoin. |
 | Pistolet | le panier | avant, pendant | supposé | L'arme de service d'un officier du poste du quai. Ramassée après les bombes et gardée en face quarante ans : plaquettes retaillées dans du bois, un tour de fil de fer. Le panier l'apporte. |
 | Fusil de chasse à deux canons | le panier | avant | décrit | L'arme d'un garde des récoltes, pas d'un soldat : il l'avait laissée à l'auberge le matin des bombes. Crosse fendue, serrée au fil de fer par ceux d'en face, qui l'envoient par le panier. |
 | Fusil d'assaut | le panier | pendant | décrit | L'arme neuve des soldats du poste, arrivée avec la guerre. Elles ont peu servi ; ceux d'en face les ont gardées huilées, bois recollés et ficelés, et les envoient par le panier. |
+| Fusil de précision | le village flottant | pendant | supposé | Le fusil des veilleurs du village : du haut des vigies, ils tiennent l'eau et les pontons. Le compagnon donne le sien à qui l'a sorti de là vivant. |
 | Sulfateuse | le panier | pendant | décrit | L'arme lourde du poste du quai, servie à deux, posée sur ses sacs. L'armée l'a laissée en partant : trop lourde. En face, on a rivé une tôle sur son flanc et refait ses bois. Un sonneur qui la porte ne court plus. |
 <!-- fin des fiches -->
 

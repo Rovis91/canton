@@ -29,6 +29,8 @@ interface Arme {
   double?: true
   /** En main, elle empêche de courir. */
   lourde?: true
+  /** Combien d'ennemis de plus sa balle va chercher derrière celui qu'elle tue. */
+  perce?: number
 }
 
 export const ARMES = {
@@ -40,6 +42,8 @@ export const ARMES = {
   assaut: { continu: true, delai: 0.09, degats: 15, plombs: 1, chargeur: 30, reserve: 240, rechargement: 1.8, recul: 1.8, dispersion: 2.5, dispersionVisee: 1 },
   // Une balle par goule en difficulté A, deux en B et en C, douze par seconde, mais mal ajustées, un rechargement très long, et sa réserve part en quinze secondes (#104).
   sulfateuse: { continu: true, delai: 0.08, degats: 30, plombs: 1, chargeur: 60, reserve: 180, rechargement: 3.2, recul: 1.3, dispersion: 5, dispersionVisee: 2.5, lourde: true },
+  // Celui du compagnon (#121), qui ne s'achète pas : à la lunette, une balle juste qui traverse ceux qu'elle tue ; à verrou, un coup à la fois.
+  precision: { continu: false, delai: 1, degats: 200, plombs: 1, chargeur: 5, reserve: 40, rechargement: 2.2, recul: 7, dispersion: 4, dispersionVisee: 0, perce: 3 },
 } satisfies Record<string, Arme>
 /** Cette arme empêche de courir. */
 export const estLourde = (nom: NomArme | null) => nom !== null && 'lourde' in ARMES[nom]
@@ -49,7 +53,7 @@ export type NomArme = keyof typeof ARMES
 export const estPistolet = (nom: string) => nom === 'pistolet' || nom === 'paire'
 /** L'arme en main ; null les mains vides, tant qu'il n'a rien trouvé ni acheté. */
 export const armeEnMain = ({ portees, enMain }: Pick<EtatArme, 'portees' | 'enMain'>): NomArme | null => portees[enMain]?.nom ?? null
-/** L'ordre fixe des armes portées : pistolet ou paire, fusil de chasse, fusil d'assaut, sulfateuse. */
+/** L'ordre fixe des armes portées : pistolet ou paire, fusil de chasse, fusil d'assaut, sulfateuse, fusil de précision. */
 const ORDRE = Object.keys(ARMES) as NomArme[]
 export const PISTOLET = ARMES.pistolet
 

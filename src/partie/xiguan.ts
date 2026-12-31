@@ -16,7 +16,7 @@
 import { PISTOLET } from './arme.ts'
 import planDuPorteur from '../../docs/carte/Xiguan.json' with { type: 'json' }
 import objetsDuDecor from '../../outils/blender/decor/emplacements.json' with { type: 'json' }
-import { GRILLE, type Boite, type Decor, type Endroit, type Fermeture, type Lieu, type Nature, type Passage, type Pave, type Scelle, type SorteDeFermeture, type Surface, type TypePave, type Volume, type ZoneOuvrable } from './decor.ts'
+import { GRILLE, type Boite, type Decor, type Endroit, type Fermeture, type Lieu, type LieuDuVillage, type Nature, type Passage, type Pave, type Scelle, type SorteDeFermeture, type Surface, type TypePave, type Volume, type ZoneOuvrable } from './decor.ts'
 import { RAYON_LARGE } from './navigation.ts'
 
 export type Plan = typeof planDuPorteur
@@ -145,7 +145,7 @@ function pourtour(blocs: Bloc[], hauteur: number): { paves: Pave[]; dessin: Pave
  * Le partage du quartier entre les quatre lieux du cahier (§ 6), fixé par la spec de E4 (« Lieux », par les noms du plan) :
  * chaque groupe de sols du plan (ses blocs s'appellent `<groupe>_<rang>`), chaque rue et chaque pont appartient à un lieu.
  */
-export const LIEUX: Record<Lieu, string[]> = {
+export const LIEUX: Record<Exclude<Lieu, LieuDuVillage>, string[]> = {
   'quai et halle aux poissons': ['quai', 'depot', 'toit', 'poisson', 'street_0', 'street_1', 'street_2', 'street_3', 'street_7', 'Nord'],
   'place du marché': ['place', 'resto', 'hotel', 'chambres', 'terrasse', 'street_8', 'street_9', 'street_10'],
   'cour au banian': ['cour', 'atelier', 'logis', 'etage', 'balcon', 'street_5'],
@@ -177,7 +177,7 @@ export function decorDuPlan(plan: Plan): Pick<Decor, 'paves' | 'dessin' | 'endro
     const nature = NATURES[bloc.kind]
     if (nature) {
       const zone = /^street_\d+$/.test(bloc.id) ? bloc.id : bloc.id.replace(/_\d+$/, '')
-      const lieu = (Object.keys(LIEUX) as Lieu[]).find((nom) => LIEUX[nom].includes(zone))
+      const lieu = (Object.keys(LIEUX) as (keyof typeof LIEUX)[]).find((nom) => LIEUX[nom].includes(zone))
       if (!lieu) throw new Error(`Plan : le sol ${bloc.id} n'appartient à aucun lieu.`)
       const [x, y, z] = bloc.min as [number, number, number]
       endroits.push({ x: [x, x + bloc.size[0]!], z: [z, z + bloc.size[2]!], niveau: y + bloc.size[1]!, lieu, nature, zone })
@@ -675,6 +675,16 @@ const PISTOLETS: NonNullable<Decor['pistolets']> = {
   soldat: { x: 99.6, z: 27.4, pieds: 0, balles: 9 * PISTOLET.chargeur, depart: true },
   restaurant: { x: 16.6, z: 103.6, pieds: 0, haut: 0.76, balles: 2 * PISTOLET.chargeur },
 }
+/**
+ * La porte blindée du bout du quai (#121) : on la voit du départ, à 55 m ; à la dernière vague le boss y cogne puis l'enfonce, et c'est par là qu'on quitte le quartier.
+ * Ses deux piliers et son linteau restent ; dessinée par outils/blender/decor/objets_blindee.py, aux mêmes cotes.
+ */
+const CADRE = [pave('mur', [113.4, 0, 3], [1.6, 7.4, 1.2]), pave('mur', [113.4, 0, 11.8], [1.6, 7.4, 1.2]), pave('mur', [113.4, 6.4, 4.2], [1.6, 1, 7.6])]
+const BLINDEE: NonNullable<Decor['blindee']> = {
+  volume: { centre: [114.05, 3.2, 8], taille: [7.6, 6.4, 0.3], lacet: -Math.PI / 2 },
+  boss: { x: 112, z: 8 },
+  sortie: { x: [112.8, 115], z: [4.4, 11.6], niveau: 0 },
+}
 /** Les goules de la première vague, couchées parmi les morts du quai, à plus de 20 m de la cloche. */
 const COUCHES = [[56.5, 11.5], [50, 7.5], [57.5, 16]]
 const gong = { ...pave('borne', [ESTRADE.x - 1.1, ESTRADE.haut, 96.05], [2.2, 3.5, 0.7]), ajoure: true as const, lacet: Math.PI }
@@ -686,7 +696,7 @@ const gong = { ...pave('borne', [ESTRADE.x - 1.1, ESTRADE.haut, 96.05], [2.2, 3.
 export const XIGUAN: Decor = {
   nom: 'Xiguan',
   ...bati,
-  paves: [...bati.paves, ...surLesEboulements, ...estrade, panier, gong, cloche],
+  paves: [...bati.paves, ...surLesEboulements, ...estrade, panier, gong, cloche, ...CADRE],
   endroits: [...bati.endroits!, ...surLesPonts, palier],
   dessin: [...bati.dessin!, ...estrade, panier, cable],
   // Au pied de la grue : la partie et chaque relance y démarrent (porteur, 2026-12-25, cahier § 4).
@@ -694,6 +704,7 @@ export const XIGUAN: Decor = {
   // Du pylône de l'autre rive au mur nord de l'entrepôt, à l'est de la grue, que le câble ne touche plus (porteur, 2026-12-26).
   gong,
   cloche,
+  blindee: BLINDEE,
   pistolets: PISTOLETS,
   couches: COUCHES.map(([x, z]) => ({ x: x!, z: z! })),
   tyrolienne: { de: [64, 14.6, -72], a: [67, 3.75, 18.75], fleche: 2, arrivee: { x: 67, z: 17.7 } },

@@ -3,7 +3,7 @@
 import { composerVague, type Difficulte } from './difficulte.ts'
 import type { Ennemis } from './ennemis.ts'
 import { FILET } from './filet.ts'
-import { MAX_ENNEMIS, type Point } from './navigation.ts'
+import type { Point } from './navigation.ts'
 import type { Etat } from './partie.ts'
 import { enPas } from './pas.ts'
 
@@ -16,7 +16,18 @@ export const PREMIERS = 3
 export const ENFERMES = 5
 const PATIENCE = enPas(3)
 
-export function creerVagues(etat: Etat, difficulte: Difficulte, ennemis: Ennemis, avecGong: boolean, /** Combien d'accès scellés sont ouverts. */ ouverts: () => number = () => 0, /** Les revenants que cette vague attend. */ revenants: (vague: number) => number = () => 0, /** Ceux de la première vague qui sont déjà couchés dans le décor. */ couches = 0) {
+/** Le rythme du village flottant (lagune.ts) : ce que dure son calme, quand il peut commencer, et par où entre un ennemi quand rien ne le cache. */
+export interface Continu {
+  calme: number
+  finie(): boolean
+  entrer(ennemi: ReturnType<typeof composerVague>['ennemis'][number]): boolean
+}
+
+export function creerVagues(etat: Etat, difficulte: Difficulte, ennemis: Ennemis, avecGong: boolean, /** Combien d'accès scellés sont ouverts. */ ouverts: () => number = () => 0, /** Les revenants que cette vague attend. */ revenants: (vague: number) => number = () => 0, /** Ceux de la première vague qui sont déjà couchés dans le décor. */ couches = 0, continu?: Continu) {
+  const CALME = continu?.calme ?? PAS_INTERMEDE
+  etat.compteARebours = CALME
+  /** Combien cette vague en compte en tout : sa cadence monte, puis éclate. */
+  let total = 0
   /** Les ennemis de la vague en cours qui ne sont pas encore apparus, dans l'ordre ; le délai avant le suivant, en pas. */
   let attente: ReturnType<typeof composerVague>['ennemis'] = []
   let cadence = 0
@@ -28,7 +39,7 @@ export function creerVagues(etat: Etat, difficulte: Difficulte, ennemis: Ennemis
   return {
     /** Pendant l'intermède : avec un gong, rien ne part avant qu'on le frappe et le compte à rebours reste plein ; sans gong, il descend. La commande tenue (essais) l'écourte. Rend vrai au pas où la vague suivante commence. */
     lancer(ecourter: boolean, gong = false): boolean {
-      if (etat.moment !== 'intermede') return false
+      if (etat.moment !== 'intermede' || etat.victoire) return false
       tenue = ecourter ? tenue + 1 : 0
       if (!avecGong) etat.compteARebours--
       if (etat.compteARebours > 0 && tenue < PAS_POUR_ECOURTER && !gong) return false
@@ -37,6 +48,7 @@ export function creerVagues(etat: Etat, difficulte: Difficulte, ennemis: Ennemis
       etat.compteARebours = tenue = delai = 0
       ;({ ennemis: attente, cadence } = composerVague(difficulte, etat.vague, ouverts()))
       if (etat.vague === 1) attente.splice(0, couches)
+      total = attente.length
       neuves = null
       etat.evenements.push({ type: 'vague', numero: etat.vague })
       return true
@@ -68,7 +80,17 @@ export function creerVagues(etat: Etat, difficulte: Difficulte, ennemis: Ennemis
       const assez = etat.ennemis.filter((e) => e.type === 'pecheur').length >= FILET.enJeu
       const tour = attente.findIndex((e) => !assez || e.type !== 'pecheur')
       const suivant = attente[tour]
-      if (--delai > 0 || !suivant || etat.ennemis.length >= MAX_ENNEMIS) return
+      if (--delai > 0 || !suivant || etat.ennemis.length >= etat.plafond) return
+      if (continu) {
+        // Les deux tiers viennent pas à pas, le reste d'un coup. Un sur trois sort de l'eau, et tous ceux que rien ne cacherait.
+        const eau = suivant.type === 'aquatique' || (attente.length % 3 === 0 && suivant.type !== 'boss')
+        const cache = eau ? null : ennemis.placeLibre(suivant.type, regard)
+        if (cache) ennemis.ajouter(suivant.type, cache, suivant.vie)
+        else if (!continu.entrer(suivant)) return
+        attente.splice(tour, 1)
+        delai = enPas(cadence * (attente.length > total / 3 ? 1.25 : 0.4))
+        return
+      }
       const place = ennemis.placeLibre(suivant.type, regard, neuves?.places)
       if (!place) {
         if (neuves && --neuves.patience <= 0) neuves = null
@@ -80,15 +102,24 @@ export function creerVagues(etat: Etat, difficulte: Difficulte, ennemis: Ennemis
       delai = enPas(cadence)
     },
     /** Ennemis de la vague qui attendent encore leur tour, ou de se relever. */
+    /** Le délai d'`attendre` est passé : le prochain ennemi peut paraître. */
+    prete: () => delai <= 1 && attente.length > 0,
+    /** Le prochain paraît là, et pas ailleurs. */
+    poser({ x, z }: { x: number; z: number }) {
+      const { type, vie } = attente.shift()!
+      ennemis.ajouter(type, { x, z, pieds: 0 }, vie)
+    },
+    /** Le crabe mort, plus personne ne vient. */
+    vider: () => void (attente = []),
     enAttente: () => attente.length + (etat.moment === 'vague' ? revenants(etat.vague) : 0),
     /** Il ne reste qu'eux à attendre. */
     vide: () => attente.length === 0 && etat.ennemis.length === 0,
     /** La vague finit au pas où son dernier ennemi meurt : l'intermède commence, ou la partie est gagnée. Rend vrai à ce pas. */
     finir(): boolean {
-      if (etat.moment !== 'vague' || etat.victoire || attente.length > 0 || etat.ennemis.length > 0 || revenants(etat.vague) > 0) return false
+      if (etat.moment !== 'vague' || etat.victoire || attente.length > 0 || (continu ? !continu.finie() : etat.ennemis.length > 0) || revenants(etat.vague) > 0) return false
       if (etat.vague === difficulte.derniere) return (etat.victoire = true)
       etat.moment = 'intermede'
-      etat.compteARebours = PAS_INTERMEDE
+      etat.compteARebours = CALME
       return true
     },
   }

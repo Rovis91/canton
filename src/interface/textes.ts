@@ -9,6 +9,7 @@ export const NOMS: Record<NomArme | Article, string> = {
   chasse: 'Fusil de chasse',
   assaut: 'Fusil d’assaut',
   sulfateuse: 'Sulfateuse',
+  precision: 'Fusil de précision',
   munitions: 'Munitions',
   soins: 'Soins',
   armure: 'Armure',

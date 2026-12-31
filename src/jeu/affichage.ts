@@ -17,6 +17,8 @@ import type { Vue } from './touches.ts'
 
 const CHAMP = 75 // champ de vision vertical, en degrés
 const CHAMP_VISEE = 55
+/** À la lunette. */
+const CHAMP_LUNETTE = 24
 
 // Une teinte par type d'élément : de la lisibilité, pas du style (spec E1).
 const TEINTES: Record<TypePave, number> = {
@@ -34,11 +36,12 @@ const TEINTES: Record<TypePave, number> = {
   caisse: 0xa28157,
   feuillage: 0x4c8761,
   eau: 0x428e99,
+  fond: 0x2c5a60,
 }
 // L'orange est réservé aux interactions (cahier § 1) : il se met sur l'objet, jamais sur le sol (porteur, 2026-12-29).
 const TEINTE_INTERACTION = 0xe8833a
 // Les ennemis : une teinte par type, une autre pendant le signal, une troisième quand une balle les touche.
-const TEINTES_ENNEMIS: Record<TypeEnnemi, number> = { goule: 0x7a2e8c, brute: 0x2e4a6b, sprinteuse: 0x7a2e8c, echafaudeur: 0xb5651d, pecheur: 0x5f6b70, boss: 0x4a3d33, chien: 0x7a2e8c }
+const TEINTES_ENNEMIS: Record<TypeEnnemi, number> = { goule: 0x7a2e8c, brute: 0x2e4a6b, sprinteuse: 0x7a2e8c, echafaudeur: 0xb5651d, pecheur: 0x5f6b70, boss: 0x4a3d33, chien: 0x7a2e8c, aquatique: 0x2f6f73 }
 const TEINTE_SIGNAL = 0xffc83a
 const TEINTE_TOUCHE = 0xffffff
 const TEINTE_BARRICADE = 0x8a6a3f
@@ -234,7 +237,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   const ennemis: THREE.Mesh<THREE.CylinderGeometry, THREE.MeshBasicMaterial>[] = []
   const debout = ({ rayon, hauteur }: (typeof TYPES)[TypeEnnemi]) => new THREE.CylinderGeometry(rayon, rayon, hauteur, 20)
   // Sans modèle, la sprinteuse est une goule amincie.
-  const formes: Record<TypeEnnemi, THREE.CylinderGeometry> = { goule: debout(TYPES.goule), brute: debout(TYPES.brute), sprinteuse: debout({ ...TYPES.sprinteuse, rayon: 0.22 }), echafaudeur: debout(TYPES.echafaudeur), pecheur: debout(TYPES.pecheur), boss: debout({ ...TYPES.boss, rayon: 0.4 }), chien: debout({ ...TYPES.chien, rayon: 0.3 }) }
+  const formes: Record<TypeEnnemi, THREE.CylinderGeometry> = { goule: debout(TYPES.goule), brute: debout(TYPES.brute), sprinteuse: debout({ ...TYPES.sprinteuse, rayon: 0.22 }), echafaudeur: debout(TYPES.echafaudeur), pecheur: debout(TYPES.pecheur), boss: debout({ ...TYPES.boss, rayon: 0.4 }), chien: debout({ ...TYPES.chien, rayon: 0.3 }), aquatique: debout(TYPES.aquatique) }
   // Le filet du pêcheur en l'air : un cône de mailles pâles qui tourne, sa pointe en arrière.
   const mailles = new THREE.WireframeGeometry(new THREE.ConeGeometry(1, 0.5, 18, 5, true))
   const filets: THREE.LineSegments[] = []
@@ -246,7 +249,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   arme.position.set(0.2, -0.2, -0.45)
   camera.add(arme)
   let armeTenue = false
-  const PROPORTIONS: Record<NomArme, [number, number, number]> = { pistolet: [1, 1, 1], paire: [1, 1, 1], chasse: [1.5, 1, 1.5], assaut: [1, 1.3, 1.8], sulfateuse: [1.6, 1.6, 2.4] }
+  const PROPORTIONS: Record<NomArme, [number, number, number]> = { pistolet: [1, 1, 1], paire: [1, 1, 1], chasse: [1.5, 1, 1.5], assaut: [1, 1.3, 1.8], sulfateuse: [1.6, 1.6, 2.4], precision: [1, 1.3, 2.6] }
 
   // Le corps à corps : une mailloche qui balaie la vue de droite à gauche, le temps du geste.
   const mailloche = new THREE.Group()
@@ -655,7 +658,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
         camera.position.x += 0.05 * seisme * Math.sin(t * 39 + 1)
         camera.rotation.z += 0.022 * seisme * Math.sin(t * 31)
       }
-      camera.fov += ((etat.arme.vise ? CHAMP_VISEE : CHAMP) - camera.fov) * lissage
+      camera.fov += ((etat.arme.vise ? (armeEnMain(etat.arme) === 'precision' ? CHAMP_LUNETTE : CHAMP_VISEE) : CHAMP) - camera.fov) * lissage
       arme.position.y += ((etat.arme.recharge > 0 ? -0.7 : -0.2) - arme.position.y) * lissage
       camera.updateProjectionMatrix()
       camera.updateMatrixWorld()

@@ -8,6 +8,7 @@ from objets import FICHES as F1, eclat, panier
 from objets_maison import paquet
 from objets_rue import FICHES as F2, OBJETS as RUE, debout, latte, tas
 from objets_atome import AIGUILLES
+from objets_blindee import BLINDEE, FICHES_BLINDEE, VUES_BLINDEE
 from objets_zones import AUTRES, FERMETURES, FICHES_MOBILES
 from recolte import FICHES as FICHES_RECOLTE, OBJETS as RECOLTE, VUES as VUES_RECOLTE
 from vigie import OBJETS as VIGIE
@@ -636,11 +637,11 @@ OBJETS = {'barbeles': lambda d: des_barbeles('barbeles', False), 'barbeles-abime
           'mur': lambda d: un_mur('mur', False), 'mur-abime': lambda d: un_mur('mur-abime', True), 'mur-detruit': mur_detruit,
           **{n: RUE[n] for n in ('cloison', 'cloison-abimee', 'palissade', 'palissade-abimee', 'tas-caisses', 'tas-caisses-abime', 'bidon', 'bidon-allume')},
           'debris': debris, 'debris-caisses': debris_caisses, 'bidon-creve': bidon_creve, 'munitions': munitions, 'mine': mine, **CAISSES,
-          'panier': panier, 'corde-panier': corde, 'livraison': livraison, 'gong-portique': gong_portique, 'gong-disque': gong_disque, **VIGIE, **AIGUILLES, **RECOLTE, **FERMETURES, **AUTRES}
+          'panier': panier, 'corde-panier': corde, 'livraison': livraison, 'gong-portique': gong_portique, 'gong-disque': gong_disque, **VIGIE, **AIGUILLES, **RECOLTE, **FERMETURES, **AUTRES, **BLINDEE}
 
 # Où se met l'œil pour voir chacun à sa place (la page des objets les pose comme le jeu : src/objets/mobiles.ts).
 VUES = {
-    **VUES_RECOLTE,
+    **VUES_RECOLTE, **VUES_BLINDEE,
     'Porte barrée': ((98, 1.65, 17.5), (98, 1.9, 23)), 'Porte murée': ((17, 1.65, 16), (17, 1.9, 22)), 'Claire-voie de bambou': ((22, 1.65, 36), (22, 1.9, 41)), 'Rue bouchée': ((82.5, 1.65, 26), (82.5, 1.3, 31.2)),
     'Ligne des soldats': ((90, 1.65, 89), (96, 1.3, 89)), 'Trou bouché': ((8, 1.2, 19.6), (8, 0.5, 22)), 'Passage refait': ((60, 6.15, 30.2), (60, 4.4, 36)), 'Cloche du poste': ((84.6, 1.65, 8.9), (85.2, 1.4, 11.75)), 'Arme à prendre': ((99.6, 1.3, 29.0), (99.6, 0.05, 27.4)), 'Réserve de planches': ((12.6, 1.65, 31.2), (11, 0.3, 33)),
     'Cloison fine': ((36.2, 1.65, 33.6), (31, 1.4, 32)), 'Palissade': ((35.6, 1.65, 53.4), (31, 1.45, 51)), 'Tas de caisses': ((33.2, 1.65, 14.6), (30, 0.55, 12)),
@@ -669,6 +670,6 @@ FICHES = [{**f, 'modeles': f['modeles'] + _restes.get(f['nom'], [])} for f in _r
           "Les réserves des soldats, montées à l'étage devant l'eau, repeintes en orange, rangées sous les jours. Coffre long : munitions ; malle bombée : soins ; deux caisses à croix : des explosifs, grenades ou mine."),
     fiche('Boîte de munitions', ['munitions'], 'le quai, les rues', 'pendant, après', 'supposé',
           "Prise au poste de l'armée le jour où il a été abandonné. Celui qui la portait a changé ; il ne l'a pas lâchée avant de tomber."),
-] + FICHES_RECOLTE + FICHES_MOBILES
+] + FICHES_RECOLTE + FICHES_MOBILES + FICHES_BLINDEE
 assert sorted(m for f in FICHES for m in f['modeles']) == sorted(OBJETS), sorted(set(OBJETS) ^ {m for f in FICHES for m in f['modeles']})
 assert all(f['nom'] in VUES and len(f['pourquoi']) <= 240 for f in FICHES)

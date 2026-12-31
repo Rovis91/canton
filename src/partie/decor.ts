@@ -5,6 +5,7 @@
 // L'attribut de type : sans lui, Node ne charge pas la partie hors de Vite (docs/recherche/bibliotheques.md, « Vite, TypeScript, Vitest, Node »).
 import arcade from './module-arcade.json' with { type: 'json' }
 import type { PointDAchat } from './achats.ts'
+import type { Lagune } from './lagune.ts'
 import type { Point } from './navigation.ts'
 
 export const GRILLE = 4
@@ -12,7 +13,7 @@ export const DEMI_SALLE = 12 // la salle fait 24 m × 24 m
 /** Les murs du stand de tir ; ceux de l'arène ont leur hauteur dans arene.ts. */
 const HAUTEUR_MUR_DU_STAND = 4
 
-export type TypePave = 'sol' | 'mur' | 'pilier' | 'estrade' | 'rampe' | 'dalle' | 'travee' | 'garde-corps' | 'etal' | 'borne' | 'marche' | 'caisse' | 'feuillage' | 'eau'
+export type TypePave = 'sol' | 'mur' | 'pilier' | 'estrade' | 'rampe' | 'dalle' | 'travee' | 'garde-corps' | 'etal' | 'borne' | 'marche' | 'caisse' | 'feuillage' | 'eau' | /** Le fond de l'eau, que rien ne montre : on y patauge, les ennemis n'y vont pas. */ 'fond'
 
 export interface Pave {
   type: TypePave
@@ -113,7 +114,9 @@ export interface Surface {
 export type Nature = 'couvert' | 'ciel ouvert' | 'rue' | 'pont' | 'terrasse'
 
 /** Les quatre lieux du quartier (cahier § 6), chacun avec son repère. */
-export type Lieu = 'quai et halle aux poissons' | 'place du marché' | 'cour au banian' | 'marché et mezzanine'
+export type Lieu = 'quai et halle aux poissons' | 'place du marché' | 'cour au banian' | 'marché et mezzanine' | LieuDuVillage
+/** Ceux du village flottant (#121). */
+export type LieuDuVillage = 'l’arrivée' | 'le bateau-restaurant' | 'la jonque échouée' | 'les maisons flottantes' | 'la ferme à poissons' | 'le chantier de bateaux'
 
 /** Un endroit du décor : un rectangle de sol, le lieu auquel il appartient et sa nature. */
 export interface Endroit extends Surface {
@@ -209,6 +212,10 @@ export interface Decor {
   pistolets?: Record<string, { x: number; z: number; pieds: number; haut?: number; balles: number; depart?: true }>
   /** Une cloche qui appelle la vague comme lui, ailleurs dans le décor (#113). */
   cloche?: Volume
+  /** L'eau et tout ce qui en vient, au village flottant (lagune.ts). */
+  lagune?: Lagune
+  /** La porte blindée du quai (#121) : fermée toute la partie, le boss l'enfonce pour entrer, à `boss` ; lui mort, on sort par `sortie`. */
+  blindee?: { volume: Volume; boss: { x: number; z: number }; sortie: Surface }
   /** Des morts couchés dès le début, qui se relèvent à la première vague et en sont les premiers ennemis (porteur : « Oui, devant moi »). */
   couches?: { x: number; z: number }[]
   /**
@@ -253,9 +260,9 @@ export function endroit({ endroits = [] }: Pick<Decor, 'endroits'>, x: number, p
 }
 
 /** Hors du décor : sous le sol, ou à la verticale d'aucun pavé de sol (au-delà des murs du pourtour). */
-export function horsDuDecor({ paves }: Decor, x: number, pieds: number, z: number): boolean {
-  if (pieds < -0.5) return true
-  return !paves.some((p) => p.type === 'sol' && Math.abs(x - p.centre[0]) <= p.taille[0] / 2 && Math.abs(z - p.centre[2]) <= p.taille[2] / 2)
+export function horsDuDecor({ paves, lagune }: Pick<Decor, 'paves' | 'lagune'>, x: number, pieds: number, z: number): boolean {
+  if (pieds < (lagune ? -2.5 : -0.5)) return true
+  return !paves.some((p) => (p.type === 'sol' || p.type === 'fond') && Math.abs(x - p.centre[0]) <= p.taille[0] / 2 && Math.abs(z - p.centre[2]) <= p.taille[2] / 2)
 }
 
 const EPAISSEUR_RAMPE = 0.2

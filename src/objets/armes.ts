@@ -10,6 +10,8 @@ export const DUREES: Record<string, Record<Geste, number>> = {
   chasse: { tir: 0.35, recharge: 2.7 },
   assaut: { tir: 0.2, recharge: 2.1 },
   sulfateuse: { tir: 0.2, recharge: 3.2 },
+  // Le coup part, puis la main ouvre et referme la culasse.
+  precision: { tir: 0.9, recharge: 2.2 },
 }
 /** Le plateau de la sulfateuse, lourd, se change plus lentement qu'un chargeur. */
 const lenteur = (nom: string) => (nom === 'sulfateuse' ? 1.7 : 1)
@@ -28,9 +30,10 @@ export function avancer(nom: string, arme: Arme, geste: Geste, t: number) {
   }
   if (geste === 'tir') {
     mettre('detente', allerRetour(t, 0, 0.03, 0.14))
-    mettre('culasse', allerRetour(t, 0.01, 0.05, nom === 'assaut' ? 0.1 : nom === 'sulfateuse' ? 0.08 : 0.14))
+    if (nom === 'precision') mettre('culasse', allerRetour(t, 0.3, 0.52, 0.8))
+    else mettre('culasse', allerRetour(t, 0.01, 0.05, nom === 'assaut' ? 0.1 : nom === 'sulfateuse' ? 0.08 : 0.14))
     mettre('chien', allerRetour(t, 0.01, 0.05, nom === 'paire' ? 0.15 : 0.3))
-    return { course, recul: allerRetour(t, 0, 0.03, nom === 'chasse' ? 0.3 : nom === 'paire' ? 0.16 : 0.18), cartouche: null }
+    return { course, recul: allerRetour(t, 0, 0.03, nom === 'chasse' || nom === 'precision' ? 0.3 : nom === 'paire' ? 0.16 : 0.18), cartouche: null }
   }
   if (nom === 'paire') {
     // La culasse reste ouverte jusqu'au retour, puis claque ; le chargeur neuf entre hors champ, à la ceinture.
