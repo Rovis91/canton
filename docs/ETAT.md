@@ -23,8 +23,6 @@ Trois niveaux se jouent à la suite sur `main` : le quartier (#113, #122), le vi
 
 **À la session mère** : fermer #101 (murs, vus en photo) ; voir si le signe de la tourelle à l'écran ressemble encore au modèle (#86) ; relire et fermer les tickets livrés (#59, #62, #63, #66, #67, #69 à #78, #81, #83, #84, #92 à #100 ; la cible de #78 est remplacée par #103). La fluidité n'est pas mesurée depuis le chien et le nouveau décor (#108, #111).
 
-**Physique (#125), pas encore sur `main`** : la branche `claude/physique-chute` contient tout le lot et `main` ; le porteur essaie `claude/physique`, dans `.claude/worktrees/physique`. Avant de réunir : son accord, `npm run essai`, `npm run lumiere` (le marché cassable a changé la liste du visible ; d'ici là, `VUES_EN_ATTENTE=1`).
-
 ## Qui écrit où
 
 `main` est la seule branche d'assemblage : la session mère y réunit chaque lot dès qu'il a passé son contrôle, et une réunion la laisse toujours jouable (`WORKFLOW.md`, « Réunir sur `main` »). Chacun reste dans ses dossiers ; un module se branche par `src/jeu/modules.ts`, et un module absent ou en erreur laisse le jeu tourner sans lui.
@@ -89,7 +87,7 @@ Dans le code et les essais :
 
 - Les règles propres à chaque niveau sont encore appelées une par une dans `src/partie/partie.ts` : à ranger une fois les règles simplifiées du temple (#123) sur `main`.
 - Poser des pétards hors du temple arrête la partie (`sanctuaire!.accrocher`, `src/partie/partie.ts`) ; on n'en a pas ailleurs en jouant normalement.
-- La dureté du quartier n'est mesurée dans aucune difficulté depuis les réglages du 2026-12-28. Mesures d'avant : la note « equilibrage-v1 » de `docs/recherche/`, au commit `a3efd99`.
+- La dureté du quartier n'est mesurée dans aucune difficulté depuis les réglages du 2026-12-28. Avec les dunes et les coûts (#125), le robot campeur meurt à la deuxième vague dans 2 parties sur 14 en B, contre aucune sans : trop peu pour conclure. Mesures d'avant : la note « equilibrage-v1 » de `docs/recherche/`, au commit `a3efd99`.
 - Un grand meuble ôté (paravent, table renversée) peut laisser manquer, vu de plus de 15 m, un objet qu'il cachait, jusqu'à la liste entière suivante.
 - Un robot à court de balles ne frappe pas au corps à corps : à corriger avant toute série.
 - `src/partie/atteinte.test.ts` mesure un temps de calcul : il échoue parfois quand la machine est chargée.
