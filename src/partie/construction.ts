@@ -5,7 +5,7 @@ import type { Difficulte } from './difficulte.ts'
 import { PAS_MARQUE, coupSur, type Ennemis } from './ennemis.ts'
 import type { Navigation } from './navigation.ts'
 import type { Etat, Invite } from './partie.ts'
-import type { Apercu, SorteDePiece } from './pose.ts'
+import { KITS, type Apercu, type SorteDePiece } from './pose.ts'
 import { enPas } from './pas.ts'
 import { RAYON_JOUEUR, type Physique, type Triplet } from './physique.ts'
 
@@ -16,8 +16,6 @@ const MARGE_VOLUME = 0.05
 /** Le démontage : la touche tenue une seconde, à moins de 3 m de la pièce visée. Son kit est perdu, un appui bref ne suffit donc pas. */
 const PAS_DE_DEMONTAGE = enPas(1)
 const PORTEE_DE_DEMONTAGE = 3
-/** Les kits portés de chaque sorte, dans l'état. */
-export const KITS = { barricade: 'kits', tourelle: 'kitsTourelle', mine: 'kitsMine', barbele: 'kitsBarbele', petards: 'kitsPetards' } as const
 
 /** Ce que coûte la pose d'une barricade, ou sa réparation si elle est debout, rabais de « Bricoleur » compris. */
 export const prixDuGeste = ({ prix, partReparation }: Difficulte['barricade'], debout: boolean, rabais: number) => Math.round(prix * (debout ? partReparation : 1) * (1 - rabais))

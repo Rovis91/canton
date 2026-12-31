@@ -42,6 +42,7 @@ export type PointDAchat = keyof typeof ARTICLES
 export type Article = (typeof ARTICLES)[PointDAchat][number]
 /** Ce que pose chaque kit. */
 export const SORTE_DU_KIT = { kit: 'barricade', kitTourelle: 'tourelle', kitMine: 'mine', kitBarbele: 'barbele', kitPetards: 'petards' } as const
+export const estKit = (nom: Article): nom is keyof typeof SORTE_DU_KIT => nom in SORTE_DU_KIT
 /** Un article qui a son prix dans le préréglage : tous, sauf les kits, au prix de ce qu'ils posent. */
 export type ArticleAPrix = Exclude<Article, keyof typeof SORTE_DU_KIT>
 /** Chaque tourelle coûte plus cher que celle d'avant : de cette part du prix de la première. */

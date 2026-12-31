@@ -1,6 +1,6 @@
 // La commande au pied de la grue et l'atelier, côté écran : la ligne choisie et ce que demande chaque touche. La règle (ticket, total, refus,
 // paiement) est dans la partie ; ici on ne fait que traduire. Logique pure : `interface.ts` la dessine.
-import { COCKTAILS, GRENADES, KITS_PAR_COMMANDE, MINES_PAR_COMMANDE, BARBELES_PAR_COMMANDE, SORTE_DU_KIT, type Article, TOURELLE_DES_LA_VAGUE } from '../partie/achats.ts'
+import { COCKTAILS, GRENADES, KITS_PAR_COMMANDE, MINES_PAR_COMMANDE, BARBELES_PAR_COMMANDE, estKit, type Article, TOURELLE_DES_LA_VAGUE } from '../partie/achats.ts'
 import type { Commandes, Etat, EtatArticle } from '../partie/partie.ts'
 import { NOMS, nombre } from './textes.ts'
 
@@ -21,7 +21,7 @@ export function geste(quoi: Geste, choisie: number, { point, articles, total, re
   // Le bateau ravitailleur vend de la main à la main, lui non plus n'a pas de ticket.
   if (point !== 'panier') return { choisie, demandes: quoi === 'cocher' || quoi === 'payer' ? [ajouter] : [] }
   // Ce qui ne se prend qu'une fois se coche et se décoche ; un kit, des grenades ou des cocktails s'ajoutent.
-  if (quoi === 'cocher') return { choisie, demandes: [inscrits && nom !== 'grenades' && nom !== 'cocktails' && !(nom in SORTE_DU_KIT) ? enlever : ajouter] }
+  if (quoi === 'cocher') return { choisie, demandes: [inscrits && nom !== 'grenades' && nom !== 'cocktails' && !estKit(nom) ? enlever : ajouter] }
   if (quoi === 'payer') return { choisie, demandes: total && reste >= 0 ? [{ ...RIEN, valider: true }] : [] }
   return { choisie, demandes: [quoi === 'plus' ? ajouter : enlever] }
 }

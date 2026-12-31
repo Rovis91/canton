@@ -3,6 +3,7 @@
 import { ARMES, type NomArme } from '../partie/arme.ts'
 import type { NomDecor } from '../partie/decors.ts'
 import { JOUEUR, type Equipement } from '../partie/partie.ts'
+import { creerKits } from '../partie/pose.ts'
 import type { Vue } from './touches.ts'
 
 export interface Niveau {
@@ -84,10 +85,12 @@ export function equipementDArrivee(stockage: Stockage, niveau: 2 | 3 = 2): Equip
   let lu: unknown = null
   try {
     lu = JSON.parse(lire(stockage, CLE_ARRIVEE[niveau]) ?? 'null')
-    // Rangé avant les pétards, ou du temps des murs : chacun devient une barricade.
+    // Rangé avant qu'une sorte de kit existe : il n'en a aucun. Du temps des murs, chacun devient une barricade.
     if (typeof lu === 'object' && lu !== null) {
-      const { kitsMur = 0, ...reste } = lu as { kitsMur?: number; kits?: number }
-      lu = { kitsPetards: 0, ...reste, kits: (reste.kits ?? NaN) + kitsMur }
+      const { kitsMur, ...reste } = lu as { kitsMur?: number }
+      const kits = { ...creerKits(() => 0), ...reste }
+      if (typeof kitsMur === 'number' && typeof kits.kits === 'number') kits.kits += kitsMur
+      lu = kits
     }
   } catch {
     // Illisible : l'équipement d'essai.

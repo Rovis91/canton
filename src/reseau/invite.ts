@@ -2,7 +2,7 @@
 import { ATOUTS } from '../partie/achats.ts'
 import { armeEnMain, creerArme, estLourde, type EtatArme } from '../partie/arme.ts'
 import { auRepos, marcher } from '../partie/marche.ts'
-import { COMMANDES_NEUTRES, type Commandes, type Etat, type Evenement } from '../partie/partie.ts'
+import { COMMANDES_NEUTRES, PERSONNEL, type Commandes, type Etat, type Evenement } from '../partie/partie.ts'
 import { creerPhysique, type Physique, type Solides } from '../partie/physique.ts'
 import type { Tetes } from '../partie/zones.ts'
 import type { Decor } from '../partie/decor.ts'
@@ -18,10 +18,12 @@ const LOT = 2
 const PERDU = 40
 /** Ce qui bouge : à dessiner entre deux états. */
 const MOBILES = ['ennemis', 'equipiers', 'grenades', 'cocktails', 'filets', 'lagune', 'sanctuaire', 'grappin'] as const
-/** Ce qui ne regarde que lui se lit au dernier état reçu, sans le retard. */
-const A_LUI = ['rang', 'chute', 'remis', 'attente', 'vie', 'vieMax', 'armure', 'argent', 'poches', 'atouts', 'rabais', 'liste', 'panier', 'kits', 'kitsTourelle', 'kitsMine', 'kitsBarbele', 'kitsPetards', 'reserveDeGrenades', 'reserveDeCocktails', 'entrave', 'caisseDevant', 'tasDevant', 'pistolets', 'pistoletDevant', 'scelleDevant', 'passageVu', 'passageDevant', 'invite', 'apercu', 'demontage', 'signal', 'finie', 'victoire'] as const satisfies readonly (keyof Etat)[]
+/** Ce qui est à lui et se montre autrement : sa marche et son arme se jouent ici, ses événements se disent une fois, le grappin glisse. */
+const A_PART = ['joueur', 'arme', 'evenements', 'grappin'] as const satisfies readonly (typeof PERSONNEL)[number][]
+/** Ce qui ne regarde que lui se lit au dernier état reçu, sans le retard ; de même ce qui est à tous et qu'il vient de changer, ou qui l'arrête. */
+const A_LUI = [...PERSONNEL.filter((cle) => !(A_PART as readonly string[]).includes(cle)), 'attente', 'argent', 'poches', 'finie', 'victoire'] as const
 /** Ce qu'il a fait lui-même se montre dès que l'hôte le confirme. */
-const TOUT_DE_SUITE: readonly Evenement['type'][] = ['corpsACorps', 'touche', 'plomb', 'impact', 'achat', 'refus', 'rature', 'commande', 'livraison', 'butin', 'pistolet', 'materiau', 'force', 'cordon']
+const TOUT_DE_SUITE: readonly Evenement['type'][] = ['corpsACorps', 'touche', 'plomb', 'impact', 'achat', 'refus', 'rature', 'commande', 'livraison', 'butin', 'pistolet', 'materiau', 'force', 'cordon', 'hallebarde']
 /** Les états gardés, au plus : un onglet caché en reçoit sans les montrer. */
 const GARDES = 90
 
@@ -222,8 +224,8 @@ export function creerInvite(physique: Physique, depart: Etat) {
         // Le journal reste chez l'hôte.
         journal: depart.journal,
         ouvertures: { ...a.etat.ouvertures, zones: new Set(a.etat.ouvertures.zones) },
-        lagune: glisse.lagune && { ...glisse.lagune, dansLEau: ici.lagune!.dansLEau, hisse: ici.lagune!.hisse },
-        sanctuaire: glisse.sanctuaire && { ...glisse.sanctuaire, devant: ici.sanctuaire!.devant },
+        lagune: glisse.lagune && { ...glisse.lagune, dansLEau: ici.lagune!.dansLEau, hisse: ici.lagune!.hisse, compagnon: { ...glisse.lagune.compagnon, devant: ici.lagune!.compagnon.devant } },
+        sanctuaire: glisse.sanctuaire && { ...glisse.sanctuaire, devant: ici.sanctuaire!.devant, hallebarde: ici.sanctuaire!.hallebarde },
         evenements,
       }
 
