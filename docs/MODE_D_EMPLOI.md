@@ -46,9 +46,9 @@ Pour me signaler un défaut : dis où tu étais, la vague, et envoie le fichier 
 
 Jusqu'à quatre, avec internet. À l'accueil, « À plusieurs » :
 
-- **Tu invites** : ton nom, « Créer une partie ». Un code de cinq signes s'affiche, et l'adresse à ouvrir sur les ordinateurs de la maison ; Échap les remontre. La première fois, Windows demande s’il laisse passer le jeu : accepte, réseaux privés. Garde ta page ouverte : le jeu tourne chez toi.
-- **Tu rejoins** : ton nom, le code, « Rejoindre », même en cours de partie.
-- **À terre**, on a trente secondes pour te relever : E tenue près de toi. Sinon tu reviens au calme. Tes balles blessent aussi tes amis.
+- **Tu invites** : ton nom, « Créer une partie ». Un code s'affiche, et l'adresse à ouvrir sur les ordinateurs de la maison ; Échap les remontre. La première fois, dis oui à Windows (réseaux privés). Garde ta page ouverte : le jeu tourne chez toi.
+- **Tu rejoins** : ton nom, le code, « Rejoindre », même en cours de partie. Onglet fermé, tu repars de zéro.
+- **À terre**, on a trente secondes pour te relever : E tenue près de toi. Sinon tu reviens au calme. Tes balles blessent tes amis.
 - L'argent et les matériaux sont à tous. Le menu n'arrête rien.
 
 ## Les pages à part

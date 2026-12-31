@@ -215,8 +215,51 @@ describe('un invité', () => {
     fin.push(() => suivante.liberer())
     hote.suivre(suivante)
     hote.commencer()
+    expect(lui.recu.at(-1)).toMatchObject({ t: 'partie', commence: true })
     lui.dire({ t: 'entre', partie: 2 })
     expect(suivante.etat.equipiers.map((e) => e.nom)).toEqual(['Mei', 'j'])
+  })
+
+  it('bute, après « Rejouer », sur les murs de la nouvelle partie, plus sur ceux d’avant', async () => {
+    const options = { ennemis: [], kits: 5 }
+    let partie = await creerPartie(options)
+    const physique = await creerSolides(STAND_DE_TIR)
+    const invite = creerInvite(physique, aplatirPourDepart(partie))
+    const hote = creerHote({ version: 'v', niveau: 1, difficulte: 'B', nom: 'Mei', equipement: () => undefined })
+    const { bouts, pas } = relier(1)
+    bouts[1].surMessage = (texte) => void invite.entendre(JSON.parse(texte))
+    hote.accueillir(bouts[0])
+    invite.relier(bouts[1])
+    bouts[1].envoyer(JSON.stringify({ t: 'bonjour', version: 'v', jeton: 'j', nom: 'Lin' }))
+    const poses: string[] = []
+    for (const lacet of [0, Math.PI / 2]) {
+      hote.suivre(partie)
+      hote.commencer()
+      const jouer = (n: number, moi: Partial<Commandes> = {}) => {
+        for (let i = 0; i < n; i++) {
+          pas()
+          invite.avancer(faire())
+          partie.avancer(faire(moi), undefined, hote.gestes())
+          hote.diffuser()
+        }
+      }
+      jouer(4)
+      invite.entrer()
+      jouer(10)
+      const la = { lacet, tangage: -0.5, apercu: { sorte: 'barricade' as const, lacet } }
+      jouer(3, la)
+      jouer(1, { ...la, poser: true })
+      jouer(6)
+      const debout = ({ ajoutes, debout }: ReturnType<typeof physique.solides>) => JSON.stringify(aplatir(debout.map((rang) => ajoutes[rang]?.volume)))
+      expect(debout(physique.solides())).toBe(debout(partie.solides()))
+      poses.push(debout(partie.solides()))
+      hote.preparer()
+      partie.liberer()
+      if (!lacet) partie = await creerPartie(options)
+    }
+    expect(poses[0]).not.toBe('[]')
+    expect(poses[1]).not.toBe(poses[0])
+    invite.liberer()
   })
 
   it('envoie n’importe quoi sans déranger l’hôte, et n’écourte pas l’accalmie des autres', async () => {

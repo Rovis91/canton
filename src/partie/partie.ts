@@ -1275,15 +1275,16 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   function veillerSurLesChutes() {
     for (const j of joueurs) {
       const { perso } = j
+      // Tombé en l'air, ou sa travée brisée sous lui, il ne touche l'eau que plus tard.
+      if (perso.chute?.etape === 'aTerre') pour(j, () => {
+        const bord = lagune?.sortirDeLEau()
+        if (bord) deplacer(bord[0], bord[2], bord[1])
+      })
       if (!perso.chute) {
         if (perso.vie > 0 || !j.present) continue
         perso.chute = { etape: 'aTerre', reste: enPas(EQUIPE.secours), releve: 0 }
         Object.assign(perso, { entrave: 0, apercu: null, invite: null, demontage: null })
         dire(j, 'aTerre')
-        pour(j, () => {
-          const bord = lagune?.sortirDeLEau()
-          if (bord) deplacer(bord[0], bord[2], bord[1])
-        })
       } else if (perso.chute.etape === 'aTerre') {
         const aide = joueurs.filter((h) => h !== j && h.present && h.geste.commandes.interagir && aRelever({ ...h.perso, equipiers: etat.equipiers })?.rang === perso.rang).length
         if (aide) perso.chute = { ...perso.chute, releve: perso.chute.releve + aide / enPas(EQUIPE.geste) }

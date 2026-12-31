@@ -63,7 +63,7 @@ export function creerHote({ version, niveau, difficulte, nom, equipement, surCha
   /** La place de chacun dans la partie en cours, même parti : il la retrouve en revenant. */
   let places = new Map<string, number>()
   const dire = (i: { lien: Lien }, m: DeLHote) => i.lien.envoyer(JSON.stringify(m))
-  const annoncer = (i: Invite) => dire(i, { t: 'partie', partie: numero, commence })
+  const annoncer = (i: Invite) => dire(i, { t: 'partie', partie: numero, commence: commence && !partie?.etat.finie })
 
   function partir(i: Invite) {
     if (!invites.includes(i)) return

@@ -188,7 +188,8 @@ const ihm = creerInterface(element('interface'), {
       // Un code neuf : le service garde l'ancien un moment après la fermeture de la page.
       const code = nouveauCode()
       salonDHote.hote.changerDeNiveau(numero, code)
-      setTimeout(() => partirAvec({ ...equipee!, code, equipements }, numero), 400)
+      // Qui a manqué ce niveau garde ce qu'il portait avant.
+      setTimeout(() => partirAvec({ ...equipee!, code, equipements: { ...equipee!.equipements, ...equipements } }, numero), 400)
       return
     }
     location.search = adresseDe(parametres, numero)

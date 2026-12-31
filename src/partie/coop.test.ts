@@ -4,6 +4,7 @@ import { ARENE, POINTS_D_ACHAT } from './arene.ts'
 import { EQUIPE } from './equipe.ts'
 import { STAND_DE_TIR } from './decor.ts'
 import { DECORS } from './decors.ts'
+import { CRABE, duCrabe } from './lagune.ts'
 import { DE_QUOI_COMMENCER } from '../jeu/niveaux.ts'
 import { composerVague } from './difficulte.ts'
 import { COMMANDES_NEUTRES, creerPartie, emporter, type Commandes, type Options, type Partie } from './partie.ts'
@@ -205,6 +206,33 @@ describe('ce que tout le monde reçoit, ou un seul', () => {
     expect(lui().joueur.pieds).toBeGreaterThan(eau)
   })
 
+  it('au village, à terre en l’air au-dessus de l’eau, il ne reste pas au fond', async () => {
+    const { decor, difficultes } = DECORS.village
+    const [x, z] = decor.lagune!.escales[0]!.route[0]!
+    await commencer(0, { decor: { ...decor, depart: { ...decor.depart, x, z, pieds: 1.5 } }, difficulte: difficultes.B, ennemis: [] })
+    expect(lui().chute?.etape).toBe('aTerre')
+    expect(lui().joueur.pieds).toBeGreaterThan(0.5)
+    jouer(90)
+    expect(lui().chute?.etape).toBe('aTerre')
+    expect(lui().joueur.pieds).toBeGreaterThan(decor.lagune!.eau)
+  })
+
+  it('la victoire venue, attend tout le monde à la sortie, mais pas plus longtemps que prévu', async () => {
+    const { blindee } = DECORS.xiguan.decor
+    for (const ensemble of [true, false]) {
+      await commencer(100, { ennemis: [], sortie: true, decor: { ...STAND_DE_TIR, blindee: blindee! } })
+      if (!ensemble) jouer(90, {}, { avant: 1 })
+      Object.assign(partie.etat, { victoire: true, sortie: { x: [-2, 2], z: [-2, 2] } })
+      jouer(2)
+      expect(partie.etat.finie).toBe(ensemble)
+      if (ensemble) partie.liberer()
+    }
+    jouer(enPas(EQUIPE.attente) - 10)
+    expect(partie.etat.finie).toBe(false)
+    jouer(10)
+    expect(partie.etat.finie).toBe(true)
+  })
+
   it('au temple, chacun prend sa hallebarde', async () => {
     const { decor, difficultes } = DECORS.temple
     const { x, z, pieds } = decor.sanctuaire!.hallebarde
@@ -241,6 +269,29 @@ describe('les ennemis', () => {
     expect(seul.goules).toBeGreaterThan(3)
     expect(deux.goules).toBeGreaterThan(seul.goules)
     expect(deux.porteur / seul.porteur).toBeCloseTo(1.5, 1)
+  }, 60_000)
+
+  it('ont un crabe plus résistant', async () => {
+    const { decor, difficultes: { B } } = DECORS.village
+    /** Ce qu'une balle retire à sa première ficelle, en part de sa vie. */
+    const entame = async (nombre: number) => {
+      partie = await creerPartie({ decor: { ...decor, depart: { x: 38.5, z: 88 } }, graine: 7, equipement: { ...DE_QUOI_COMMENCER, enMain: 0 }, difficulte: { ...B, vagues: [{ goules: 1, brutes: 0, cadence: 1, crabe: true }], derniere: 1, crabe: { ficelle: 1000, ventre: 1000 } } })
+      for (let i = 1; i < nombre; i++) partie.rejoindre(`J${i}`)
+      for (let n = 0; n < 60 * 90; n++) {
+        const { etat: e } = partie
+        const { joueur: j, arme } = e
+        const c = e.lagune!.crabe
+        e.vie = 1e6
+        if (c && c.ficelles[0]! < 1) return 1 - c.ficelles[0]!
+        const [x, y, z] = c ? duCrabe(c, CRABE.ficelles[0]!) : [0, 0, 0]
+        const [dx, dy, dz] = [x - j.x, y - j.pieds - 1.6, z - j.z]
+        jouer(1, { ecourter: true, ...(c?.etape === 'dehors' && { lacet: Math.atan2(-dx, -dz), tangage: Math.atan2(dy, Math.hypot(dx, dz)) - (arme.recul * Math.PI) / 180, viser: true, tir: n % 20 === 0 }) })
+      }
+      return NaN
+    }
+    const seul = await entame(1)
+    partie.liberer()
+    expect(seul / (await entame(2))).toBeCloseTo(1.5, 1)
   }, 60_000)
 
   it('poursuivent le joueur debout le plus proche, et se détournent de celui qui tombe', async () => {
