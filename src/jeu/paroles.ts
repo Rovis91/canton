@@ -34,39 +34,6 @@ export const REPLIQUES: Record<Phrase, Replique> = {
   dragon: ['龍頭是鐵的。打抬龍的人！', 'Sa tête est de fer. Abats ceux qui le portent !'],
   aube: ['天亮了。四十年沒敲過早晨了。', 'Le jour. Quarante ans que je ne l’avais pas sonné.'],
 }
-/**
- * Les mêmes phrases en cantonais, écrites comme un Allemand les lirait (porteur, 2026-12-31 : « il devrait avoir une voix »). Sans voix chinoise sur la machine, c'est une voix
- * d'ici qui les dit (src/son/voix.ts) : l'allemand a les « ng », les « ö », les « ü » et les h soufflés du cantonais ; les tons n'y sont pas.
- */
-export const PAROLES_DITES: Record<Parole, string> = {
-  secours: 'Gau mäng! Ngo bäi bau wai liu!',
-  merci: 'Näi gau liu ngo jat mäng. Ngo loi jim wu näi!',
-  frere: 'Dsung jat höng, ngo hing dai dik schün dsau kau ngon: höi gan ta mai!',
-  derriere: 'Hau min!',
-  releve: 'Ngo do ha liu. Lai ngo jat ba!',
-  debout: 'Häi loi. Wan mut jün ne.',
-  eau: 'Jau häi pau! Ta mun tschung söi löi loi!',
-  bateau: 'Schün kau ngon liu, fai höi bo kap!',
-  large: 'Ta häi nau liu! Dsoi ngoi min dang ngo mun.',
-  crabe: 'Bong sing dik göi hai! Ta dik hok dong dak dsü dsi dan!',
-  cordes: 'Sin tün ta säi tiu sing, hung gap dsau wui diu. Dsoi da ta dik to dsi!',
-  corde: 'Tün liu jat tiu!',
-  ventre: 'To dsi lo tschöt loi liu, da!',
-  jet: 'Ta wing dung sai liu! Läi hoi tschang hün!',
-  fini: 'Ta tscham liu. Ngo mun jäng liu!',
-}
-export const REPLIQUES_DITES: Record<Phrase, string> = {
-  arrivee: 'Näi loi liu! Säi sing sing liu. Schün loi dai jan dsau, näi sau dsü tschöng!',
-  boutique: 'Jiu mai dung sai, loi dai din. Do jat tiu schün, dsau dso dsau jat bo.',
-  murs: 'Ta mun tschung na bin loi. Sam do tschöng, po jat do, töi jat do.',
-  repli: 'Tschöng po liu! Töi do miu mun!',
-  repliSalle: 'Sau bat dsü liu! Töi dsön dai din!',
-  repliQuai: 'Dai din sau bat dsü liu! Töi do schün bin!',
-  pris: 'Fong hoi ngo! Gau mäng!',
-  dernier: 'Ting, gu sing. Tschöt si na tin dso söng, lung ja tschöt loi liu.',
-  dragon: 'Lung tau si tit dik. Da toi lung dik jan!',
-  aube: 'Tin löng liu. Säi sap nin mut hau gwo dso san liu.',
-}
 export const OUVERTURE_EN_CHINOIS = '你被選為敲鑼人'
 
 /** Signes chinois par seconde, et l'instant que chacun reste avant de se changer en sa part de français : la phrase n'attend pas d'être entière (porteur, 2026-12-31). */
