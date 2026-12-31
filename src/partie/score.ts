@@ -3,6 +3,6 @@ import type { TypeEnnemi } from './ennemis.ts'
 import { ACCES, type AccesScelle } from './scelles.ts'
 
 /** Valeurs de départ, à régler en jouant. Une vague finie rapporte `vague` fois son numéro. */
-export const POINTS: Record<TypeEnnemi, number> & { vague: number } = { goule: 10, sprinteuse: 15, echafaudeur: 15, pecheur: 20, chien: 20, brute: 50, boss: 500, vague: 100 }
+export const POINTS: Record<TypeEnnemi, number> & { vague: number } = { goule: 10, sprinteuse: 15, echafaudeur: 15, pecheur: 20, chien: 20, aquatique: 20, brute: 50, boss: 500, vague: 100 }
 
 export const multiplicateur = (scelles: Pick<AccesScelle, 'ouvert'>[]) => 1 + ACCES.score * scelles.filter((a) => a.ouvert).length

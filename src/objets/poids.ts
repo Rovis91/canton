@@ -1,4 +1,4 @@
-// Ce que pèse le décor, compressé, face à tout ce qui se charge avant de jouer (cahier § 6 : 20 Mo).
+// Ce que pèse le décor, compressé, face à tout ce qui se charge avant de jouer (GDD § 6 : 20 Mo).
 import type { Fichier } from '../echantillon/poids.ts'
 import style from '../style/style.json' with { type: 'json' }
 

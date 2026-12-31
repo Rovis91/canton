@@ -16,6 +16,10 @@ export interface Vague {
   pecheurs?: number
   /** De même, celles qui sont des chiens (#111) : ce nombre, jamais plus, ni par le facteur ni par les accès ouverts. */
   chiens?: number
+  /** De même, celles qui sont des goules aquatiques (#121). */
+  aquatiques?: number
+  /** Le crabe du village flottant vient avec elle. */
+  crabe?: boolean
   /** Le boss y vient en dernier ; au quartier, seul (#89, #122). */
   boss?: boolean
   /** Secondes entre deux apparitions. */
@@ -26,6 +30,8 @@ export interface Difficulte {
   nom: string
   /** Par type d'ennemi : ses points de vie, ce que son coup retire au joueur, l'argent versé quand il est tué ; son allure (m/s), si elle n'est pas celle de `TYPES` (ennemis.ts). */
   ennemis: Record<TypeEnnemi, { vie: number; degats: number; gain: number; vitesse?: number }>
+  /** Le crabe du village flottant : ce que tient chacune de ses quatre ficelles, puis son ventre. */
+  crabe: { ficelle: number; ventre: number }
   /** Les vagues écrites, dans l'ordre. */
   vagues: Vague[]
   /** La vague dont la fin gagne la partie ; sans elle, les vagues se suivent sans fin. */
@@ -68,7 +74,7 @@ const vague = (goules: number, brutes: number, cadence: number): Vague => ({ gou
 // A vient de la simulation du ticket #18. B et C ont été durcis sans mesure (#103) pour qu'un joueur qui connaît le jeu gagne une partie sur cinq
 // en B, une sur vingt en C (porteur, 2026-12-28) : ses parties jugent. Des règles tiennent les trois tables, à garder quand on change une valeur :
 // - au quartier, l'argent de départ, les gains et les primes des vagues 1 à 9 ne paient pas ensemble le fusil de chasse, le fusil d'assaut et les trois atouts :
-//   personne n'a tout acheté avant la vague 10 (cahier § 6), même les atouts à moitié prix depuis le 2026-12-28 ;
+//   personne n'a tout acheté avant la vague 10 (GDD § 6), même les atouts à moitié prix depuis le 2026-12-28 ;
 // - l'argent de départ paie une barricade ; une goule seule met si longtemps à la casser qu'elle contourne plus souvent ;
 // - une brute meurt d'un coup de fusil de chasse, de près : jamais plus de vie que ses huit plombs n'en retirent (porteur, 2026-12-27) ;
 // - aucun coup ne tue un joueur en pleine vie ; les plus lents pressent le pas en B et en C, mais le joueur sème la vague en marchant, et ses derniers en courant ;
@@ -77,7 +83,8 @@ const vague = (goules: number, brutes: number, cadence: number): Vague => ({ gou
 export const DIFFICULTES = {
   A: {
     nom: 'clément',
-    ennemis: { goule: { vie: 25, degats: 8, gain: 12 }, brute: { vie: 120, degats: 20, gain: 40 }, sprinteuse: { vie: 15, degats: 8, gain: 12 }, echafaudeur: { vie: 15, degats: 8, gain: 12 }, pecheur: { vie: 25, degats: 8, gain: 12 }, chien: { vie: 10, degats: 8, gain: 12 }, boss: { vie: 2500, degats: 35, gain: 0 } },
+    ennemis: { goule: { vie: 25, degats: 8, gain: 12 }, brute: { vie: 120, degats: 20, gain: 40 }, sprinteuse: { vie: 15, degats: 8, gain: 12 }, echafaudeur: { vie: 15, degats: 8, gain: 12 }, pecheur: { vie: 25, degats: 8, gain: 12 }, chien: { vie: 10, degats: 8, gain: 12 }, aquatique: { vie: 22, degats: 8, gain: 14 }, boss: { vie: 2500, degats: 35, gain: 0 } },
+    crabe: { ficelle: 280, ventre: 1300 },
     vagues: [
       vague(6, 0, 2),
       vague(9, 0, 1.8),
@@ -104,7 +111,8 @@ export const DIFFICULTES = {
   },
   B: {
     nom: 'tendu',
-    ennemis: { goule: { vie: 45, degats: 18, gain: 7, vitesse: 4.4 }, brute: { vie: 175, degats: 40, gain: 20, vitesse: 2.7 }, sprinteuse: { vie: 25, degats: 18, gain: 7 }, echafaudeur: { vie: 25, degats: 18, gain: 7 }, pecheur: { vie: 45, degats: 18, gain: 7, vitesse: 3.8 }, chien: { vie: 20, degats: 18, gain: 7 }, boss: { vie: 5000, degats: 52, gain: 0 } },
+    ennemis: { goule: { vie: 45, degats: 18, gain: 7, vitesse: 4.4 }, brute: { vie: 175, degats: 40, gain: 20, vitesse: 2.7 }, sprinteuse: { vie: 25, degats: 18, gain: 7 }, echafaudeur: { vie: 25, degats: 18, gain: 7 }, pecheur: { vie: 45, degats: 18, gain: 7, vitesse: 3.8 }, chien: { vie: 20, degats: 18, gain: 7 }, aquatique: { vie: 45, degats: 18, gain: 9 }, boss: { vie: 5000, degats: 52, gain: 0 } },
+    crabe: { ficelle: 420, ventre: 2100 },
     vagues: [
       vague(8, 0, 1.8),
       vague(12, 0, 1.5),
@@ -131,7 +139,8 @@ export const DIFFICULTES = {
   },
   C: {
     nom: 'rude',
-    ennemis: { goule: { vie: 60, degats: 25, gain: 5, vitesse: 4.8 }, brute: { vie: 190, degats: 50, gain: 18, vitesse: 2.9 }, sprinteuse: { vie: 40, degats: 25, gain: 5 }, echafaudeur: { vie: 40, degats: 25, gain: 5 }, pecheur: { vie: 60, degats: 25, gain: 5, vitesse: 4.1 }, chien: { vie: 30, degats: 25, gain: 5 }, boss: { vie: 7500, degats: 58, gain: 0 } },
+    ennemis: { goule: { vie: 60, degats: 25, gain: 5, vitesse: 4.8 }, brute: { vie: 190, degats: 50, gain: 18, vitesse: 2.9 }, sprinteuse: { vie: 40, degats: 25, gain: 5 }, echafaudeur: { vie: 40, degats: 25, gain: 5 }, pecheur: { vie: 60, degats: 25, gain: 5, vitesse: 4.1 }, chien: { vie: 30, degats: 25, gain: 5 }, aquatique: { vie: 62, degats: 25, gain: 7 }, boss: { vie: 7500, degats: 58, gain: 0 } },
+    crabe: { ficelle: 560, ventre: 2900 },
     vagues: [
       vague(10, 0, 1.5),
       vague(15, 0, 1.3),
@@ -165,7 +174,7 @@ export type NomDifficulte = keyof typeof DIFFICULTES
  * avec ses points de vie. Pour chaque accès scellé ouvert (`ouverts` : combien), une part d'ennemis en plus, un au moins, à l'image de la vague et répartie parmi elle, le boss excepté. Passé la dernière vague écrite, elle revient, plus nombreuse et plus résistante.
  */
 export function composerVague(difficulte: Difficulte, numero: number, ouverts = 0) {
-  const { goules, brutes, sprinteuses = 0, echafaudeurs = 0, pecheurs = 0, chiens = 0, boss, cadence } = difficulte.vagues[Math.min(numero, difficulte.vagues.length) - 1]!
+  const { goules, brutes, sprinteuses = 0, echafaudeurs = 0, pecheurs = 0, chiens = 0, aquatiques = 0, boss, cadence } = difficulte.vagues[Math.min(numero, difficulte.vagues.length) - 1]!
   const plus = difficulte.facteur ** Math.max(0, numero - difficulte.vagues.length)
   const nombre = Math.round(goules * plus)
   // Réparties d'un bout à l'autre : les sprinteuses parmi toutes, puis les échafaudeurs et les pêcheurs parmi les goules qui restent.
@@ -177,7 +186,7 @@ export function composerVague(difficulte: Difficulte, numero: number, ouverts = 
   }
   const communes = remplacer(Array<TypeEnnemi>(nombre).fill('goule'), 'sprinteuse', Math.round(sprinteuses * plus))
   const grimpeuses = remplacer(communes, 'echafaudeur', Math.round(echafaudeurs * plus))
-  const petites = remplacer(grimpeuses, 'pecheur', Math.round(pecheurs * plus))
+  const petites = remplacer(remplacer(grimpeuses, 'pecheur', Math.round(pecheurs * plus)), 'aquatique', Math.round(aquatiques * plus))
   // Le chien, souvent seul de sa sorte, vient au milieu de la vague, pas après toutes les goules.
   const types: TypeEnnemi[] = [...remplacer(petites, 'chien', chiens, 0.5), ...Array<TypeEnnemi>(Math.round(brutes * plus)).fill('brute'), ...(boss ? (['boss'] as const) : [])]
   const ennemi = (type: TypeEnnemi) => ({ type, vie: Math.round(difficulte.ennemis[type].vie * plus) })

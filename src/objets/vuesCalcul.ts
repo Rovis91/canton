@@ -2,8 +2,7 @@
 // peut se tenir. Les papiers n'y sont pas : déchirés, ils laissent voir à travers, et tous ensemble ils ne pèsent rien. Lancé par outils/blender/decor/vues.mjs après chaque grand calcul de lumière ; le jeu ne charge pas ce fichier.
 import * as THREE from 'three'
 import { XIGUAN } from '../partie/xiguan.ts'
-import urlQuartier from './modeles/quartier.glb?url'
-import { creerQuartier, QUARTIER } from './quartier.ts'
+import { creerQuartier, QUARTIER, URL_MODELE } from './quartier.ts'
 import { avecVoisines, casesTouchees, CASES, caseDe, completer, ecrireVues, empreinte, lireVues, marqueDuModele, NOMBRE } from './vues.ts'
 
 const { pas: PAS, finesse: COTE } = CASES
@@ -24,7 +23,7 @@ export async function fabriquer(partiel = false) {
   if (partiel && !base) throw new Error('partiel impossible : la liste de base ne va pas avec son décor, ou les sols ont changé')
   const touchees = base && casesTouchees(base.decor, QUARTIER)
   if (base && !touchees) throw new Error('partiel impossible : une pièce de plus de 2,5 m a bougé, ou le décor de base ne dit pas la forme de ses modèles')
-  const modele = marqueDuModele(new Uint8Array(await (await fetch(urlQuartier)).arrayBuffer()), XIGUAN.paves)
+  const modele = marqueDuModele(new Uint8Array(await (await fetch(URL_MODELE)).arrayBuffer()), XIGUAN.paves)
   const moteur = new THREE.WebGLRenderer(), debut = performance.now()
   const legers = Object.values(QUARTIER.objets).map((o) => o.triangles <= CASES.leger)
   const { lot } = await creerQuartier(moteur, new THREE.Scene())

@@ -46,7 +46,7 @@ try {
     await attendre(300)
     await photo(`accueil-${l}x${h}`)
     const cadres = await dire(`[...document.querySelectorAll('.titre, .accueil h1, .menu button, .cachet')].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom] })`)
-    assert.ok(cadres.length === 7 && cadres.every(([g, t, d, b]) => g >= 0 && t >= 0 && d <= l && b <= h), `accueil hors de l’écran en ${l} × ${h} : ${JSON.stringify(cadres)}`)
+    assert.ok(cadres.length === 8 && cadres.every(([g, t, d, b]) => g >= 0 && t >= 0 && d <= l && b <= h), `accueil hors de l’écran en ${l} × ${h} : ${JSON.stringify(cadres)}`)
     await dire(`document.querySelector('.scene .cote').style.visibility = 'hidden'`)
     const [g, t, d, b] = [0, 1, 2, 3].map((i) => Math[i < 2 ? 'min' : 'max'](...cadres.map((c) => c[i])))
     const clair = await partDesPoints([g, t, d - g, b - t], '> 90')
@@ -376,14 +376,15 @@ try {
   await touche('Enter')
   await jusqua(`canton.graine !== ${JSON.stringify(graine)}`, '« Rejouer » relance', 40)
 
-  // La victoire : on la déclare, la règle compte elle-même les trois secondes puis finit la partie.
+  // La victoire : on la déclare, la porte déjà passée.
   await jusqua(`document.querySelector('.scene').hidden && !canton.etat.finie && canton.etat.pas > 10`, 'la partie relancée')
-  await dire('canton.etat.vague = 15; canton.etat.victoire = true')
+  await dire('canton.etat.vague = 15; canton.etat.victoire = true; canton.etat.finie = true')
   await jusqua(`document.querySelector('.scene').className === 'scene fin' && !document.querySelector('.scene').hidden`, 'l’écran de victoire', 60)
   assert.match(await dire(lu), /Tu as tenu\.[^]*Vague 15 sur 15[^]*0 points, record : 1.240/)
   assert.doesNotMatch(await dire(lu), /s’est tu/)
   await photo('victoire')
   await attendre(1300)
+  await touche('ArrowDown') // « Continuer » d'abord, passage.mjs l'essaie
   await touche('Enter')
   await jusqua('!canton.etat.victoire && canton.etat.vague === 0', '« Rejouer » après une victoire', 40)
 

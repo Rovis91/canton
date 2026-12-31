@@ -1,4 +1,4 @@
-// Le jeu servi et un Chrome sans fenêtre pour le piloter : interface.mjs et photo.mjs s'en servent.
+// Le jeu servi et un Chrome sans fenêtre pour le piloter : interface.mjs et photo.mjs s'en servent.  NIVEAU=2 : le second niveau.
 import { spawn } from 'node:child_process'
 import { rmSync } from 'node:fs'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
@@ -66,7 +66,7 @@ export async function ouvrir(adresseDonnee, port = 4197) {
     await cmd('Runtime.enable')
     await cmd('Emulation.setFocusEmulationEnabled', { enabled: true })
     await cmd('Page.addScriptToEvaluateOnNewDocument', { source: SANS_SOURIS })
-    await cmd('Page.navigate', { url: adresse })
+    await cmd('Page.navigate', { url: adresse + (process.env.NIVEAU ? `?niveau=${process.env.NIVEAU}` : '') })
     return { cmd, dire, exceptions, fermer }
   } catch (erreur) {
     await fermer()

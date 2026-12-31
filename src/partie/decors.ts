@@ -1,7 +1,8 @@
 // Les décors où le jeu se joue, par leur nom, chacun avec ses préréglages de difficulté. C'est le seul fichier qui nomme les décors : le jeu, la mesure, la simulation et le balayage lisent ici.
 import { ARENE } from './arene.ts'
 import type { Decor } from './decor.ts'
-import { DIFFICULTES, type Difficulte, type NomDifficulte } from './difficulte.ts'
+import { DIFFICULTES, type Difficulte, type NomDifficulte, type Vague } from './difficulte.ts'
+import { VILLAGE } from './village.ts'
 import { XIGUAN } from './xiguan.ts'
 
 // Les prix, les gains, la vie et les dégâts sont ceux de l'arène ; les vagues sont celles du quartier, refaites d'après la partie du
@@ -49,13 +50,37 @@ const vaguesDuQuartier = (nom: NomDifficulte): Difficulte => ({
   chanceMunitions: 0,
 })
 
+/**
+ * Le village flottant (#121) : douze assauts, le joueur y arrive armé. Chacun a son visage : l'eau au deuxième, les chiens au quatrième, une nuée au sixième,
+ * des brutes au huitième ; le crabe vient au dernier, avec quelques goules pour qu'on ne le regarde pas tranquille. Compté pour la difficulté normale.
+ */
+const ASSAUTS: Partial<Vague>[] = [
+  { goules: 14, cadence: 1.4 },
+  { goules: 18, aquatiques: 5, cadence: 1.3 },
+  { goules: 26, brutes: 2, echafaudeurs: 4, cadence: 1.2 },
+  { goules: 32, aquatiques: 7, chiens: 2, cadence: 1.1 },
+  { goules: 38, brutes: 4, pecheurs: 3, cadence: 1 },
+  { goules: 66, sprinteuses: 34, cadence: 0.65 },
+  { goules: 44, aquatiques: 20, brutes: 3, cadence: 0.9 },
+  { goules: 38, brutes: 14, pecheurs: 3, cadence: 0.95 },
+  { goules: 60, sprinteuses: 10, echafaudeurs: 10, chiens: 3, cadence: 0.7 },
+  { goules: 62, aquatiques: 26, sprinteuses: 10, chiens: 2, cadence: 0.65 },
+  { goules: 82, brutes: 16, aquatiques: 14, pecheurs: 4, sprinteuses: 14, chiens: 3, cadence: 0.55 },
+  { goules: 14, aquatiques: 5, cadence: 7, crabe: true },
+]
+const PLUS: Record<NomDifficulte, [nombre: number, cadence: number]> = { A: [0.7, 1.35], B: [1, 1], C: [1.25, 0.85] }
+const assautsDuVillage = (nom: NomDifficulte): Difficulte => ({
+  ...vaguesDuQuartier(nom),
+  vagues: ASSAUTS.map(({ cadence, crabe, ...troupe }) => ({ goules: 0, brutes: 0, ...Object.fromEntries(Object.entries(troupe).map(([type, n]) => [type, Math.round((n as number) * PLUS[nom][0])])), ...(crabe && { crabe }), cadence: cadence! * PLUS[nom][1] })),
+  derniere: ASSAUTS.length,
+})
+
 export const DECORS = {
   arene: { decor: ARENE, difficultes: DIFFICULTES },
   xiguan: { decor: XIGUAN, difficultes: { A: vaguesDuQuartier('A'), B: vaguesDuQuartier('B'), C: vaguesDuQuartier('C') } },
+  village: { decor: VILLAGE, difficultes: { A: assautsDuVillage('A'), B: assautsDuVillage('B'), C: assautsDuVillage('C') } },
 } satisfies Record<string, { decor: Decor; difficultes: Record<NomDifficulte, Difficulte> }>
 export type NomDecor = keyof typeof DECORS
 
-/** Le décor où le jeu s'ouvre. */
-export const DECOR_DU_JEU: NomDecor = 'xiguan'
 /** Le décor que jouent la simulation et le balayage sans autre consigne (`-- --decor arene` pour l'arène de E2). */
 export const DECOR_DES_OUTILS: NomDecor = 'xiguan'

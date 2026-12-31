@@ -208,6 +208,17 @@ test('dans la partie : il se relève là où il est tombé, après avoir remué,
   partie.liberer()
 })
 
+test('au village, où le compagnon tient une place, il attend sous un plafond plus bas', async () => {
+  const navigation = await creerNavigation(DECORS.village.decor)
+  const ennemis = creerEnnemis(navigation, () => null, () => 0)
+  const g = { ennemi: 1, type: 'goule' as const, perdus: [], x: 24, z: 22, pieds: 0, eveil: 1 }
+  const loin = { x: 80, z: 98, pieds: 0 }
+  ennemis.ajouter('goule', { x: 40, z: 20 }, 10)
+  expect(ennemis.relever(g, 10, loin, 1)).toBe(false)
+  expect(ennemis.relever(g, 10, loin, 2)).toBe(true)
+  navigation.liberer()
+})
+
 test('le joueur debout sur le corps : personne ne se relève, et la vague finit quand même', async () => {
   const partie = await creerPartie({ decor: ARENE, difficulte: { ...TROIS, vagues: TROIS.vagues.map((v) => ({ ...v, goules: 1 })) }, revenants: 1 })
   let [renonce, fini] = [false, 0]

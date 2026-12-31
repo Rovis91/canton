@@ -722,7 +722,7 @@ test('la goule qui marche sur une mine armée la fait sauter : elle meurt, celle
     explosion = partie.etat.evenements.find((e) => e.type === 'explosion')
   }
   expect(explosion).toMatchObject({ bidon: null, mine: 'mine-1', rayon: MINE.rayon })
-  // Un seul déclic, et son signal entier avant le dégât : le cahier n'en veut aucun sans signal.
+  // Un seul déclic, et son signal entier avant le dégât : le GDD n'en veut aucun sans signal.
   expect(declics).toEqual([partie.etat.pas - enPas(MINE.meche)])
   expect(partie.etat.journal.vagues.flatMap((v) => v.degats).map((d) => d.signal >= PAS_SIGNAL)).toEqual([true])
   expect(partie.etat.mines).toEqual([])

@@ -525,6 +525,70 @@ def sulfateuse_chargeur(r):
     c.tube([(-0.0920, 0.1310, -0.0180), (-0.1020, 0.1370, -0.0130), (-0.1090, 0.1330, 0.0000), (-0.1020, 0.1370, 0.0130), (-0.0920, 0.1310, 0.0180)], 0.0027, 6, bouts=True)
 
 
+# --- Fusil de précision : un fusil à verrou, 1,23 m, long fût de bois ; la lunette est un tube creux où l'œil voit au travers, bandée de toile -----
+AXE_R, LUNETTE = 0.050, 0.1050
+CROSSE_R = [((0.020, 0.0130), (0.020, 0.0480), 0.0190), ((0.040, -0.0060), (0.036, 0.0400), 0.0180), ((0.064, -0.0260), (0.060, 0.0310), 0.0180), ((0.090, -0.0360), (0.088, 0.0290), 0.0190),
+            ((0.150, -0.0560), (0.150, 0.0270), 0.0215), ((0.230, -0.0830), (0.230, 0.0180), 0.0228), ((0.3000, -0.1040), (0.3040, 0.0080), 0.0225)]
+FUT_R = [((-0.6900, 0.0290), (-0.6900, 0.0520), 0.0120), ((-0.6850, 0.0260), (-0.6850, 0.0540), 0.0145), ((-0.4500, 0.0180), (-0.4500, 0.0540), 0.0185), ((-0.2600, 0.0080), (-0.2600, 0.0520), 0.0215),
+         ((-0.1200, 0.0020), (-0.1200, 0.0490), 0.0225), ((0.0200, 0.0130), (0.0200, 0.0480), 0.0190)]
+
+
+def precision_corps(r):
+    m, nu, b = r.avec(**BLEUI), r.avec(**NU), r.avec(**dict(NOYER, ton=0.40))
+    B = demi_rond(6, 0.75)
+    peau(b, B, FUT_R)
+    peau(b, B, CROSSE_R)
+    ligature(r, B, CROSSE_R, 1.8, 2.5, 5, 0.0012, mat='ecorce', teinte='corde', ton=0.35)
+    fente(r, B, CROSSE_R, 4, 2.6, 5.4); fente(r, B, FUT_R, 3, 1.4, 3.2)
+    A, H, h = CROSSE_R[-1]
+    peau(m, B, [(A, H, h + 0.0002), ((0.3090, A[1]), (0.3120, H[1]), h), ((0.3105, A[1] + 0.0020), (0.3130, H[1] - 0.0020), h - 0.0018)], nues=(1,))
+    # le boîtier rond, le canon et ses deux bagues, le guidon sous son anneau
+    rond(m, AXE_R, 0.0350, [(0, 0), (0.0120, 0), (0.0150, 0.0020), (0.0150, 0.0700)], 14)
+    rond(m, AXE_R, -0.1300, [(0.0150, 0), (0.0165, 0.0010), (0.0165, 0.0600), (0.0135, 0.0660), (0.0110, 0.2600), (0.0092, 0.7300)], 14)
+    plaque(m, [(-0.1300, 0.0380), (-0.0350, 0.0380), (-0.0350, 0.0500), (-0.1300, 0.0500)], -0.0150, 0.0150, 0.0010)
+    noir(r, -0.0110, 0.0110, 0.0500, 0.0506, -0.1290, -0.0360, 'h')
+    bouche(r, AXE_R, -0.8600, 0.0092, 0.0042)
+    for z in (-0.4600, -0.6400):
+        t = (z + 0.69) / 0.24
+        peau(m, B, [((z, 0.0255 - 0.0078 * t), (z, 0.0615), 0.0152 + 0.0040 * t), ((z + 0.0130, 0.0250 - 0.0078 * t), (z + 0.0130, 0.0618), 0.0155 + 0.0040 * t)])
+    plaque(m, [(-0.8360, 0.0580), (-0.8160, 0.0580), (-0.8200, 0.0760), (-0.8300, 0.0760)], -0.0020, 0.0020, 0.0005)
+    # le pontet et la boîte à cartouches
+    bande(m, [(-0.0900, 0.0050), (-0.0850, -0.0110), (-0.0760, -0.0170), (-0.0360, -0.0170), (-0.0240, -0.0110), (-0.0180, 0.0060)], -0.0062, 0.0062, 0.0028)
+    # la lunette : deux colliers, le tube, ses molettes ; dedans noir, un réticule de fil
+    for z in (-0.0750, 0.0050):
+        plaque(m, [(z - 0.0080, 0.0600), (z + 0.0080, 0.0600), (z + 0.0070, 0.0890), (z - 0.0070, 0.0890)], -0.0100, 0.0100, 0.0012)
+        rond(m, LUNETTE, z + 0.0085, [(0.0176, 0), (0.0205, 0.0010), (0.0205, 0.0160), (0.0176, 0.0170)], 20)
+    dehors = [(0.0195, 0), (0.0215, 0.0015), (0.0215, 0.0300), (0.0176, 0.0420), (0.0176, 0.1500), (0.0225, 0.1720), (0.0225, 0.2080), (0.0212, 0.2100)]
+    rond(m, LUNETTE, 0.0600, dehors, 24)
+    dedans = r.avec(**SOMBRE)
+    rond(dedans, LUNETTE, 0.0600, [(0.0212, 0.2100), (0.0205, 0.2060), (0.0205, 0.1740), (0.0165, 0.1500), (0.0165, 0.0420), (0.0192, 0.0300), (0.0195, 0)], 24)
+    for a, c in (((-0.0165, LUNETTE, -0.0100), (-0.0050, LUNETTE, -0.0100)), ((0.0050, LUNETTE, -0.0100), (0.0165, LUNETTE, -0.0100)), ((0, LUNETTE - 0.0165, -0.0100), (0, LUNETTE - 0.0012, -0.0100))):
+        dedans.tube([a, c], 0.00055, 4, bouts=True)
+    for q in (r.place(0, LUNETTE + 0.0170, -0.0350), r.place(0.0170, LUNETTE, -0.0350, rz=-90)):
+        q.avec(**BLEUI).tour([(0.0090, 0), (0.0090, 0.0060), (0.0105, 0.0065), (0.0105, 0.0150), (0.0095, 0.0160), (0, 0.0160)], 16)
+    toile = r.avec(mat='toile', teinte='kaki', ton=0.35)
+    for z in (0.0480, -0.1240):
+        rond(toile, LUNETTE, z, [(0.0222 if z > 0 else 0.0230, 0), (0.0232 if z > 0 else 0.0240, 0.0030), (0.0230 if z > 0 else 0.0238, 0.0120), (0.0234 if z > 0 else 0.0242, 0.0180), (0.0222 if z > 0 else 0.0230, 0.0210)], 16)
+
+
+def precision_culasse(r):
+    m = r.avec(**dict(NU, ton=0.5))
+    rond(m, AXE_R, 0.0600, [(0, 0), (0.0075, 0.0010), (0.0100, 0.0050), (0.0100, 0.0240), (0.0085, 0.0260), (0.0085, 0.1800), (0, 0.1800)], 12)
+    m.tube([(0.0060, AXE_R, 0.0080), (0.0220, AXE_R - 0.0030, 0.0090), (0.0420, AXE_R - 0.0170, 0.0110), (0.0540, AXE_R - 0.0290, 0.0120), (0.0590, AXE_R - 0.0340, 0.0125), (0.0640, AXE_R - 0.0390, 0.0130)],
+           [0.0058, 0.0050, 0.0044, 0.0074, 0.0086, 0.0040], 10, bouts=True)
+
+
+def precision_detente(r):
+    bande(r.avec(**NU), [(-0.0480, 0.0060), (-0.0520, -0.0010), (-0.0525, -0.0070), (-0.0495, -0.0130)], -0.0036, 0.0036, 0.0036)
+
+
+def precision_chargeur(r):
+    m = r.avec(**dict(BLEUI, ton=0.60))
+    plaque(m, [(-0.1500, 0.0120), (-0.0960, 0.0120), (-0.0980, -0.0330), (-0.1420, -0.0420)], -0.0095, 0.0095, 0.0014)
+    plaque(m, [(-0.1440, -0.0405), (-0.0965, -0.0310), (-0.0965, -0.0345), (-0.1440, -0.0445)], -0.0110, 0.0110, 0.0010)
+    balle(r.place(0, 0.0170, -0.0960), MOYENNE, 0)
+
+
 # --- L'assemblage : place du pivot de chaque pièce, course complète ; angles en degrés ; autour de x, positif = le haut part vers l'arrière ------
 ARMES = {
     'pistolet': dict(nom='Pistolet', longueur=0.195, bouche=(0, AXE_P, -0.1550), ejection=(0.0100, 0.0380, -0.0380), oeil=(0, 0.0455, 0.0600), pieces={
@@ -552,6 +616,11 @@ ARMES = {
         'sulfateuse-culasse': dict(place=(0, 0.0520, -0.1950), glisse=(0, 0, 0.095)),
         'sulfateuse-detente': dict(place=(0, 0.0200, -0.0500), pivote=('x', -14)),
         'sulfateuse-chargeur': dict(place=(0, 0.0920, PLATEAU), pivote=('x', 12), glisse=(-0.16, 0.10, 0.04))}),
+    'precision': dict(nom='Fusil de précision', longueur=1.173, bouche=(0, AXE_R, -0.8600), ejection=(0.0150, 0.0560, -0.0800), oeil=(0, LUNETTE, 0.0600), pieces={
+        'precision-corps': dict(place=(0, 0, 0)),
+        'precision-culasse': dict(place=(0, AXE_R, 0.0080), glisse=(0, 0, 0.085)),
+        'precision-detente': dict(place=(0, 0.0060, -0.0480), pivote=('x', -14)),
+        'precision-chargeur': dict(place=(0, 0.0100, -0.1200), pivote=('x', 14), glisse=(0, -0.14, -0.010))}),
 }
 
 
@@ -601,6 +670,8 @@ FICHES = [
          pourquoi="L'arme d'un garde des récoltes, pas d'un soldat : il l'avait laissée à l'auberge le matin des bombes. Crosse fendue, serrée au fil de fer par ceux d'en face, qui l'envoient par le panier.", source='décrit'),
     dict(nom="Fusil d'assaut", modeles=['assaut', 'assaut-ouvert'], lieu='le panier', temps='pendant',
          pourquoi="L'arme neuve des soldats du poste, arrivée avec la guerre. Elles ont peu servi ; ceux d'en face les ont gardées huilées, bois recollés et ficelés, et les envoient par le panier.", source='décrit'),
+    dict(nom='Fusil de précision', modeles=['precision', 'precision-ouvert'], lieu='le village flottant', temps='pendant',
+         pourquoi="Le fusil des veilleurs du village : du haut des vigies, ils tiennent l'eau et les pontons. Le compagnon donne le sien à qui l'a sorti de là vivant.", source='supposé'),
     dict(nom='Sulfateuse', modeles=['sulfateuse', 'sulfateuse-ouvert'], lieu='le panier', temps='pendant',
          pourquoi="L'arme lourde du poste du quai, servie à deux, posée sur ses sacs. L'armée l'a laissée en partant : trop lourde. En face, on a rivé une tôle sur son flanc et refait ses bois. Un sonneur qui la porte ne court plus.", source='décrit'),
 ]

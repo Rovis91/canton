@@ -3,7 +3,7 @@
 import bpy, json, math, os, time
 import numpy as np
 from mathutils import Vector
-from reglages import ARGS, LUMIERE, NOMS_TEINTES, RACINE, RANGS, TEINTES, lineaire, option
+from reglages import ARGS, LUMIERE, NOMS_TEINTES, RACINE, RANGS, TEINTES, VILLAGE, lineaire, option
 
 T0 = time.time()
 MOYENNES = json.load(open(os.path.join(RACINE, 'src', 'style', 'images', 'moyennes.json'), encoding='utf8'))
@@ -72,7 +72,8 @@ def eclairer(scene, creux=False):
         fond.inputs[0].default_value, fond.inputs[1].default_value = (1, 1, 1, 1), LUMIERE['creux']['force']
         return
     fond.inputs[0].default_value, fond.inputs[1].default_value = (*CIEL['couleur'], 1), CIEL['force'] * LUMIERE['exposition']
-    autour = [('eau', (0.03, 0.05, 0.045), (-60, 180, -100, 1.9, -0.8))] + [('loin', (0.16, 0.17, 0.14), c) for c in ((-60, 4, 2, 180, -0.3), (116, 180, 2, 180, -0.3), (4, 116, 119, 180, -0.3))]
+    # Le village : de l'eau de tous côtés, et le fond clair du soleil bas renvoyé par elle.
+    autour = [('eau', (0.05, 0.06, 0.055), (-160, 330, -160, 280, -0.55))] if VILLAGE else [('eau', (0.03, 0.05, 0.045), (-60, 180, -100, 1.9, -0.8))] + [('loin', (0.16, 0.17, 0.14), c) for c in ((-60, 4, 2, 180, -0.3), (116, 180, 2, 180, -0.3), (4, 116, 119, 180, -0.3))]
     for sorte, c, (x0, x1, z0, z1, y) in autour:
         q = maillage(sorte, np.array([(x0, y, z1), (x1, y, z1), (x1, y, z0), (x0, y, z1), (x1, y, z0), (x0, y, z0)], np.float32))
         q.data.materials.append(matiere(sorte, c, None))
@@ -89,14 +90,15 @@ BRAISES = []
 def allumer(scene, places):
     """Les lampes à braise : jaune pâle, fixes, dans l'image de lumière et les sondes. Quatre points autour de chaque verre plutôt qu'un dedans : le
     verre reçoit ainsi leur lumière, et se voit allumé sans rien ajouter au programme du jeu. `places` : le milieu du verre, et combien de fois la force commune."""
-    for (x, y, z), fois in places:
+    for (x, y, z), fois, *loin in places:
+        d = loin[0] if loin else 0.135
         for a in (45, 135, 225, 315):
             p = bpy.data.lights.new('braise', 'POINT')
             p.color, p.energy, p.shadow_soft_size = LUMIERE['braise']['couleur'], fois * LUMIERE['braise']['force'] / 4, 0.01
             o = bpy.data.objects.new('braise', p)
             scene.collection.objects.link(o)
             BRAISES.append((p, p.energy))
-            o.location = Vector(BLENDER @ np.array((x + 0.135 * math.cos(math.radians(a)), y, z + 0.135 * math.sin(math.radians(a))), np.float32))
+            o.location = Vector(BLENDER @ np.array((x + d * math.cos(math.radians(a)), y, z + d * math.sin(math.radians(a))), np.float32))
 
 
 def eclairages(scene):

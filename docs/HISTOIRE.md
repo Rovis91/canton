@@ -60,7 +60,7 @@ D'après Don Carson, [« Environmental Storytelling »](https://www.gamedevelope
 | Petits trous | Deux sortes. Les passages de contrebande : sous le rationnement, le riz et le pétrole passaient du quai aux maisons sans croiser le poste, par des briques retirées au bas des murs. Et des murs à moitié tombés, du côté du port, sous lesquels on se glisse. Tu y passes accroupi ; l'échafaudeur y file, la sprinteuse s'y glisse, les autres font le tour |
 | Munitions lâchées ; jamais une apparition sous tes yeux | Sans raison : des règles de confort, à laisser sans histoire |
 | D'où viennent les ennemis | De la ville, par les rues, attirés par ton bruit |
-| Pénombre | Des intérieurs que leurs fenêtres éclairent (cahier § 5) : la centrale est morte le matin des bombes, tout ce qui tenait à elle s'est éteint. Seules quelques lampes à braise éclairent encore, là où l'État en avait posé. L'ombre cache les goules, pas toi |
+| Pénombre | Des intérieurs que leurs fenêtres éclairent (GDD § 5) : la centrale est morte le matin des bombes, tout ce qui tenait à elle s'est éteint. Seules quelques lampes à braise éclairent encore, là où l'État en avait posé. L'ombre cache les goules, pas toi |
 | Haut-parleurs | Ils ont porté la propagande : discours, chiffres des récoltes, consignes. Entre deux, une musique d'attente. Plus personne ne parle au micro depuis le matin des bombes ; la musique d'attente, elle, tourne toujours. Tu n'y peux rien : ni l'allumer, ni l'éteindre. Tu arrives en cours de route, là où la boucle en est. Les premiers temps, les goules se massaient dessous ; il n'y avait jamais personne, et elles n'y vont plus |
 | Corps qui restent | Ils restent où ils tombent |
 | Pourquoi l'autre rive n'a pas l'eau du quartier | Elle est plus haute : la crue ne l'a pas couverte. On y boit l'eau de pluie ; le poison est dans la vase et l'eau du sol |
@@ -86,7 +86,7 @@ Les chiens du quartier ont bu la même eau que les gens. Avant de les laisser al
 
 **Les trois temps.**
 
-- **Avant** : un quartier de commerce. Les bateaux livrent le quai, les porteurs approvisionnent la halle, les clients arrivent par la place, les familles vivent au-dessus des boutiques, l'auberge loge les voyageurs. L'État est fier de l'atome ; dans le quartier, on n'en voit que ce qu'il a posé : deux lampes à la halle aux poissons, trois à l'entrepôt, l'horloge et la radio du marché couvert, qui fait parler les haut-parleurs, la balise du canal, puis, la guerre venue, celle du poste. Chez les gens, la lampe à pétrole.
+- **Avant** : un quartier de commerce. Les bateaux livrent le quai, les porteurs approvisionnent la halle, les clients arrivent par la place, les familles vivent au-dessus des boutiques, l'auberge loge les voyageurs. L'État est fier de l'atome ; dans le quartier, on n'en voit que ce qu'il a posé : des lampes à la halle aux poissons et à l'entrepôt, l'horloge et la radio du marché couvert, qui fait parler les haut-parleurs, la balise du canal, puis, la guerre venue, celle du poste. Chez les gens, la lampe à pétrole.
 - **Pendant** : deux ans de guerre au loin, avec un rationnement, des émeutes, et un poste de l'armée sur le quai pour tenir la population. On ne quitte plus le quartier sans son accord, et la file s'allonge devant ses barbelés. Ceux qui passent du riz sont fusillés sur la place ; l'armée sonne le gong pour qu'on regarde. Un matin de marché, les bombes. Le souffle, venu du port en aval, la fuite bloquée au poste, puis la crue et la vase.
 - **Après** : tout ce qui s'ouvre est pillé. L'eau a noyé le poste du quai : quelque temps, ses soldats se replient à l'étage, aux logements, à l'auberge et sur le toit de l'entrepôt, et minent l'accès de leurs réserves. Puis l'armée part avec les braises de son poste ; quelques-unes, perdues en route, ont fini en face. Le premier hiver, une famille descelle une lampe de la halle aux poissons pour se chauffer, et l'ouvre ; ses voisins murent la pièce. Les pillards avaient laissé celles-là, scellées trop profond dans la brique ; depuis, personne n'en a plus ouvert. Des gens changent ; les leurs leur nouent un chiffon orange, les enferment, puis les laissent aller. On condamne la pompe et on passe en face. Ensuite, quarante ans de pluie et de racines, et de loin en loin un sonneur.
 
@@ -143,21 +143,21 @@ Les chiens du quartier ont bu la même eau que les gens. Avant de les laisser al
 | Les crues d'avant (avant, pendant) | au pied de granit d'un pilier, deux traits gravés, à 25 et 50 cm ; sur tous les piliers, la laque partie jusqu'à la dernière crue, deux fois plus haut | celle des bombes n'a rien à voir avec les autres. Personne n'est revenu graver son trait |
 | La jarre brisée (après) | une grande jarre ouverte en deux, un bol d'émail au bout d'une chaîne, le bol barré peint au mur | l'eau à boire de tous. Les familles l'ont cassée exprès avant de partir : c'est la suite de la pompe de la place |
 | Les paniers hissés (pendant) | sous les poutres, des paniers pendus, le fond crevé ; dessous, un petit tas durci | des marchands ont mis leur marchandise au sec quand l'eau est montée. Ils ne sont pas revenus |
-| Les lampes de la centrale (avant, pendant) | neuf abat-jour d'émail aux ampoules mortes, un dixième tombé sur un étal, le fil arraché | tout s'est éteint le matin des bombes ; au mur, l'horloge à braise tourne encore |
+| Les lampes de la centrale (avant, pendant) | des abat-jour d'émail aux ampoules mortes, l'un d'eux tombé sur un étal, le fil arraché | tout s'est éteint le matin des bombes ; au mur, l'horloge à braise tourne encore |
 | Les pas vers l'eau (après) | dans la vase séchée, des pieds nus qui vont vers la sortie sud : deux grands, un petit au milieu | après la crue, ils sont sortis boire à la pompe. Au bout de ces pas, la pompe, depuis marquée du bol barré : les goules ont commencé là |
 | La verrière tombée (pendant, après) | à plat, un châssis de fer à petits carreaux ; des fougères poussent dans quelques cases | le souffle l'a jetée là ; la pluie en a fait un jardin sans personne |
 | La chaise du petit (avant, pendant) | à l'étage, une chaise haute de bambou, la barre relevée, un hochet dessous | sa mère a eu le temps de l'emporter : c'est la seule bonne nouvelle de la salle |
 
-**Les objets de l'atome** (porteur, 2026-12-26 : « Oui, tout »). Deux questions pour chacun : pourquoi est-il là, que raconte-t-il ? S'il en rate une, il n'entre pas. Formes et matières : `EPOQUE.md` § 5. Places exactes : la carte (E4).
+**Les objets de l'atome** (porteur, 2026-12-26 : « Oui, tout »). Deux questions pour chacun : pourquoi est-il là, que raconte-t-il ? S'il en rate une, il n'entre pas. Formes et matières : `EPOQUE.md` § 5. Leur nombre et leur place : le décor, dans le code.
 
 | Objet | Où | Pourquoi là | Ce qu'il raconte |
 |---|---|---|---|
-| Cinq lampes allumées, pas une de plus | halle aux poissons, par terre, à côté du soldat et de son pistolet ; entrepôt, au-dessus des caisses de l'armée ; balise du canal ; auberge, posée au poste des soldats, sur leurs caisses de munitions ; restaurant, au-dessus de l'établi | l'État les a scellées là où une panne était interdite : la vente du poisson, avant l'aube et sous son contrôle ; les réserves ; le passage des bateaux la nuit ; celle de la halle, le soldat l'a arrachée au mur pour tenir la nuit ; celle de l'auberge, un sonneur l'a descellée à l'entrepôt sans l'ouvrir, il en reste un morceau de brique autour ; celle du restaurant, un autre l'a prise au même endroit et remontée au-dessus de son établi (porteur, 2026-12-29) | qui avait droit à la lumière ; d'autres ont tenu ici avant toi |
-| Cinq supports vides | poste du quai ; halle aux poissons, deux ; entrepôt, deux | l'armée a repris la première lampe, une famille et le soldat ont pris celles de la halle, deux sonneurs les autres | chaque lampe absente a son histoire |
+| Quelques lampes encore allumées | halle aux poissons, par terre, à côté du soldat et de son pistolet ; entrepôt, au-dessus des caisses de l'armée ; balise du canal ; auberge, posée au poste des soldats, sur leurs caisses de munitions ; restaurant, au-dessus de l'établi | l'État les a scellées là où une panne était interdite : la vente du poisson, avant l'aube et sous son contrôle ; les réserves ; le passage des bateaux la nuit ; celle de la halle, le soldat l'a arrachée au mur pour tenir la nuit ; celle de l'auberge, un sonneur l'a descellée à l'entrepôt sans l'ouvrir, il en reste un morceau de brique autour ; celle du restaurant, un autre l'a prise au même endroit et remontée au-dessus de son établi (porteur, 2026-12-29) | qui avait droit à la lumière ; d'autres ont tenu ici avant toi |
+| Des supports de lampe vides | poste du quai ; halle aux poissons ; entrepôt | l'armée a repris la première lampe, une famille et le soldat ont pris celles de la halle, deux sonneurs les autres | chaque lampe absente a son histoire |
 | Un coffre de plomb, ouvert et vide | poste du quai | l'armée y gardait ses braises | elle a sauvé ses braises, pas les gens |
 | L'horloge officielle | marché couvert | l'heure de l'État, la même pour tous, sans panne permise | elle tourne encore, pour personne : son aiguille des secondes avance à vue. Elle ne sonne pas : on la confondrait avec le gong. Elle marque le début de la matinée, vers sept heures et quart au départ de chaque partie ; en quarante ans, elle a pris du retard sur le soleil |
 | La radio | marché couvert, sous l'horloge, sur une console scellée au mur, plus haute que la ligne de crue | elle reçoit la voix de l'État et l'envoie par un fil aux haut-parleurs. L'émetteur de secours, loin en amont, marche à braise lui aussi | personne ne l'a éteinte. On n'y touche pas |
-| Les haut-parleurs | quatre, qui jouent tous : le quai, au mur de l'entrepôt, là où la foule attendait devant le poste ; le marché couvert, près de l'horloge ; la rue de l'auberge ; la place, où le souffle a penché le poteau et arraché la ligne, mais un fil enterré tient encore | l'État les a mis où les gens s'arrêtaient, assez haut pour qu'on n'y touche pas : hors de portée des mains, donc de la crue. Leur fil est en fer : les pillards ne prenaient que le cuivre. Une petite braise pour quatre : le son est usé | la même musique, dans le même ordre, depuis quarante ans. On l'avait choisie parce qu'elle n'annonçait rien : elle voulait dire « restez à l'écoute ». L'alerte est venue par là, trop tard ; la suite n'est jamais venue |
+| Les haut-parleurs | quatre, qui jouent tous : le quai, au mur de l'entrepôt, là où la foule attendait devant le poste ; le marché couvert, près de l'horloge ; la rue de l'auberge ; la place, où le souffle a penché le poteau et arraché la ligne, mais un fil enterré tient encore | l'État les a mis où les gens s'arrêtaient, assez haut pour qu'on n'y touche pas : hors de portée des mains, donc de la crue. Leur fil est en fer : les pillards ne prenaient que le cuivre. Une petite braise pour tous : le son est usé | la même musique, dans le même ordre, depuis quarante ans. On l'avait choisie parce qu'elle n'annonçait rien : elle voulait dire « restez à l'écoute ». L'alerte est venue par là, trop tard ; la suite n'est jamais venue |
 | Les consignes d'alerte, en dessins | place du marché, près du tableau des avis | l'alerte se préparait | on avait tout prévu, sauf de prévenir à temps |
 | La pièce murée | une maison de la rue du canal, pas celle de la porte au bol | une famille y a ouvert une lampe pour se chauffer | ce qu'on ignorait, on l'a payé ; les voisins ont protégé les suivants. Porte et fenêtre en brique, une lampe barrée peinte au goudron. C'est la seule fuite du quartier : elle ne se voit pas, ne blesse pas, on n'y entre pas |
 
@@ -183,76 +183,25 @@ Création propre : rien n'est repris de Fallout, de Metro ni de The Last of Us. 
 - **Usages réels** : le veilleur de nuit chinois, au gong ou au bambou, dont vient le sonneur.
 - **Respect du lieu** : au bord du vrai quartier, de l'autre côté d'un canal, se trouve Shamian, où étaient deux concessions étrangères ; en 1925, une fusillade par-dessus ce canal a fait de nombreux morts. Notre autre rive ne doit rien en rappeler : la même architecture que le quartier, aucun bâtiment de concession, aucun drapeau. Aucun pays, parti ni personnage réel. Le rationnement, la bannière des récoltes et la fuite empêchée rappellent une histoire réelle : sobres, sans emblème réel. Les goules sont des habitants, pas des monstres exotiques.
 
-## Plus tard : le monde au-delà du quartier
+## Le village flottant et la suite
 
-**Une idée gardée, pas une étape prévue.** Rien de cette partie n'est dans le jeu ni dans le cahier, et rien ne se fabrique d'après elle. Accord du porteur le 2026-12-26, pour y revenir si le projet continue. Les grandes lignes sont de lui ; les détails sont de l'auteur, comme les ficelles du crabe, l'armure de plomb ou le village suspendu. Tout ce qui précède décrit le jeu d'aujourd'hui et reste vrai jusque-là.
+**L'histoire explique le jeu, jamais l'inverse** (porteur) ; quand les deux se gênent, le jeu gagne (#121). Les règles du niveau 2 sont dans `GDD.md` § 4.
 
-**L'histoire explique le gameplay, jamais l'inverse** (porteur). On cherche d'abord ce que la zone a d'amusant, puis qui y vit et pourquoi.
+**Le synopsis.** Sur l'autre rive, on a voté, et c'est toi : un condamné, envoyé se racheter. On ne dit jamais ce que tu as fait. Ta peine faite, une porte blindée est tombée, et personne n'est venu te remonter. Reste ce que la porte cachait : un tunnel, puis l'eau. Le but tient en trois mots : rentrer chez toi.
 
-### Le synopsis
-
-Sur l'autre rive, il faut envoyer quelqu'un. On vote, et c'est toi : un condamné, envoyé se racheter. Ta peine, ce sont les quinze vagues ; ensuite, la grue doit te remonter. On ne dit jamais ce que tu as fait.
-
-Après la quinzième vague, un boss défonce un mur et détruit la grue. Tu ne peux plus rentrer par où tu es venu, et l'eau du canal est un poison. Reste le trou dans le mur. Le but tient en trois mots, du début à la fin : rentrer chez toi.
-
-En chemin, tu découvres que les tiens ne sont pas les seuls survivants. Tu trouves aussi les corps d'autres sonneurs. Certains portent quinze entailles à côté d'eux : ils avaient fini leur peine, et personne ne les a remontés.
-
-### Les groupes
-
-Chaque groupe a trouvé sa façon de survivre aux goules, et cette façon devient la règle de sa zone.
-
-| Groupe | Où | Leur façon de survivre |
-|---|---|---|
-| Les tiens | la rive haute | le silence ; ils envoient un condamné faire du bruit ailleurs |
-| Les gens des bateaux | des bateaux amarrés le long du marché flottant | des bateaux qui s'écartent, des passerelles qu'on retire, des affaires descendues au treuil |
-| Les gens du pont (quelques personnes, pas obligatoires) | suspendus sous le morceau de pont encore debout | la hauteur, et une seule entrée |
-
-### Les zones
-
-Un parcours en ligne droite, qui alterne combat et exploration.
-
-| Zone | Ce qu'on y fait | Équipement | Ennemis | Boss | Pour en sortir |
-|---|---|---|---|---|---|
-| 1. Le quartier | tenir quinze vagues et construire : le jeu d'aujourd'hui | le panier | goules | le soldat aux braises | le mur que le boss a défoncé |
-| 2. Le marché flottant | tenir à deux sur des pontons ; retirer des passerelles pour couper le chemin | descendu au treuil depuis les bateaux | les mêmes, et des goules aquatiques qui sortent de l'eau | le crabe du marché | la clé des égouts, donnée sur les bateaux |
-| 3. Les égouts | un couloir court : avancer seul, dans le noir, sans bruit | aucun ; une lampe frontale | des goules endormies | aucun | une sortie, sans plus |
-| 4. Le pont | souffler, parler, voir sa rive au loin ; le pont est coupé | à trancher | aucun | aucun | la suite reste ouverte |
-
-- **Marché flottant.** À l'arrivée, tu aides un homme attaqué. Il tire à tes côtés pendant toute la zone. Le boss battu, il t'emmène chez lui, sur les bateaux ; on t'y donne la clé des égouts et la lampe. Tomber à l'eau blesse et ralentit : on ne nage pas.
-- **Égouts.** L'homme ne vient pas. Le bruit réveille les goules proches, qui vont vers lui : on peut donc les attirer ailleurs. D'anciens canaux de Canton ont été recouverts et ont servi d'égouts ; les sources trouvées sont minces, à vérifier avant de dessiner.
-- **Si tu meurs**, tu reprends au début de la zone, avec l'équipement que tu avais en y entrant.
-- **Les personnages** parlent en quelques phrases courtes, écrites à l'écran.
-
-### Les nouveaux ennemis
+**Au bout du tunnel, un village de pêcheurs flottant.** Les tiens n'étaient pas les seuls survivants. Les gens des bateaux vivaient là sur des pontons, autour d'un bassin, d'un bateau-restaurant, d'un chantier et d'une ferme à poissons. Quand les morts ont appris à nager, ils ont reculé au large. Ils veillent de loin, à la lunette ; leur ravitailleur passe quand le bruit retombe, et sa cloche le dit. L'un d'eux est revenu chercher ce qu'il avait laissé : tu le trouves encerclé. Il parle en trois ou quatre mots, utiles. Si tu le ramènes vivant, les siens te donnent leur meilleur fusil. Une jonque de l'armée s'est échouée contre les pontons, avec ses caisses.
 
 | Ennemi | Qui c'était | Ce qu'on voit |
 |---|---|---|
-| Goule aquatique | des gens du quartier | des mains et des pieds palmés, quelques écailles ; les plaques et le chiffon orange des autres |
-| Le crabe du marché (boss) | un crabe vendu vivant, grossi dans l'eau empoisonnée | géant, encore ficelé comme à l'étal ; chaque ficelle qui casse libère une pince et durcit le combat |
+| Goule aquatique | des gens du quartier, partis vers l'eau | des mains et des pieds palmés, quelques écailles ; les plaques et le chiffon orange des autres |
+| Le crabe ficelé (boss) | un crabe vendu vivant, grossi dans l'eau empoisonnée | géant, encore ficelé comme à l'étal ; chaque ficelle qui casse libère une pince |
+
+**Ensuite, des idées gardées, pas des étapes prévues.** Des égouts : un couloir court, à passer sans bruit parmi des goules endormies. Puis un village suspendu sous un pont coupé, sans combat, d'où l'on voit sa rive au loin. En chemin, les corps d'autres sonneurs, leur peine finie, que personne n'a remontés. La fin reste à trancher.
 
 ### À ne pas oublier
 
-- **Fallout.** Des crabes mutants et des hommes-poissons y existent (de mémoire) : les ficelles du marché et les palmes discrètes nous en séparent. [Arefu](https://fallout-archive.fandom.com/wiki/Arefu), dans Fallout 3, est un village sur un pont détruit : le nôtre est suspendu dessous.
-- **Metro.** Des tunnels et des groupes de survivants : chez nous, un seul couloir, et ce sont d'anciens canaux.
+- **Fallout.** Des crabes mutants et des hommes-poissons y existent (de mémoire) : les ficelles du marché et les palmes discrètes nous en séparent. [Arefu](https://fallout-archive.fandom.com/wiki/Arefu), dans Fallout 3, est un village sur un pont détruit : le nôtre serait suspendu dessous.
+- **Metro.** Des tunnels et des groupes de survivants : chez nous, un seul couloir, d'anciens canaux recouverts.
 - **Les gens des bateaux ont existé** à Canton, et ont été méprisés ; [des textes anciens les disaient descendants de serpents d'eau](https://en.wikipedia.org/wiki/Tanka_people). Ils sont ici des vivants qui s'en sortent bien, jamais des goules ni des monstres. Le nom « Tanka » est blessant : ne pas l'employer.
 - **Le vote** se dit, il ne se montre pas : un condamné devant une foule rappellerait les séances d'accusation des années 1950.
-- **Le grand pont de Canton** a été [détruit pour de vrai en 1949](https://en.wikipedia.org/wiki/Haizhu_Bridge), avec des victimes. Le nôtre tombe sous les bombes de l'histoire, sans nom ni rappel.
-
-### Ce que cela changerait à l'histoire d'aujourd'hui
-
-- Le boss abattu ne serait plus la victoire : il aurait d'abord détruit la grue.
-- « Pourquoi tu ne repars pas » : ce ne serait plus un choix, mais une peine, puis une grue détruite.
-- « Ce que l'histoire ne dit pas » : on saurait qui a désigné le sonneur, et comment.
-- « Aucun signe de vie » (règle 5) ne vaudrait que pour le quartier.
-- L'eau du canal deviendrait un poison ; aujourd'hui, il est dans la vase et l'eau du sol.
-- La lampe frontale et le noir des égouts : aujourd'hui, cinq lampes et pas une de plus (`EPOQUE.md` § 5), et jamais de noir complet (cahier § 5).
-- « Hunger Games » (« Ressemblances à surveiller ») : on saurait comment le sonneur est choisi.
-- Un mur à défoncer, à préparer dans la carte ; les goules devraient suivre le bruit (`IDEES.md`).
-
-### À trancher le jour venu
-
-- La fin, s'il en faut une. Une piste acceptée, puis laissée ouverte : passer le vide du pont au câble, comme à l'arrivée ; de l'autre côté, une porte blindée, celle de chez toi, avec les corps des sonneurs devant. Elle s'ouvre en plusieurs vagues, dans un bruit terrible ; on achète au guichet.
-- Les tiens comptaient-ils vraiment te remonter ?
-- Combien de vagues au marché flottant, et ce qu'on garde d'une zone à l'autre.
-- Ce que boivent les gens des bateaux et du pont : l'eau de pluie, sans doute.
-- La taille. Le marché flottant est de loin le plus gros morceau : carte, eau, compagnon, ennemi, boss. Conseil de l'auteur : finir la première carte, faire son boss et son mur, puis décider.
+- **Le grand pont de Canton** a été [détruit pour de vrai en 1949](https://en.wikipedia.org/wiki/Haizhu_Bridge), avec des victimes : aucun nom ni rappel.

@@ -10,7 +10,7 @@ import { creerRobotJoueur, type NomRobot } from './robots.ts'
 export const limitesDe = ({ derniere, vagues }: Difficulte) => ({ vague: derniere ?? vagues.length, pas: enPas(30 * 60) })
 export type Limites = ReturnType<typeof limitesDe>
 
-/** Comment la partie s'est arrêtée. Au plafond, personne n'a gagné : c'est la « promenade infinie » du cahier. */
+/** Comment la partie s'est arrêtée. Au plafond, personne n'a gagné : c'est la « promenade infinie » du GDD. */
 export type Fin = 'victoire' | 'mort' | 'vague' | 'plafond'
 
 export async function jouerPartie(robot: NomRobot, decor: Decor, difficulte: Difficulte, graine: number, limites: Limites = limitesDe(difficulte)): Promise<{ fin: Fin; etat: Etat }> {

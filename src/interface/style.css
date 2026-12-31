@@ -229,6 +229,23 @@
   .message { top: calc(400px * var(--e)); }
   .annonce:empty ~ .message { top: calc(60px * var(--e)); }
   .invite { top: 60%; }
+  /* Le village flottant : ce que dit le compagnon, ce qu'il lui reste, et le crabe. */
+  .parole { top: 71%; font-style: italic; }
+  .jauge { height: 16px; border: 3px solid #f0e6ca; background: rgb(22 25 26 / .7); }
+  .jauge i { display: block; height: 100%; background: #f0e6ca; }
+  .compagnon { position: absolute; left: calc(36px * var(--e)); top: calc(32px * var(--e)); display: flex; align-items: center; gap: 16px; padding: 10px 26px 10px 16px; background: rgb(22 25 26 / .78); color: #f0e6ca; font-size: 32px; transform: scale(max(.62, var(--e))); transform-origin: 0 0; }
+  .compagnon .jauge { width: 220px; }
+  .compagnon.aTerre { color: #f08a4a; }
+  .compagnon.aTerre i { background: #f08a4a; }
+  .compagnon.mort { opacity: .6; }
+  .compagnon.mort .jauge { display: none; }
+  .crabe { position: absolute; left: 50%; top: calc(24px * var(--e)); width: 900px; padding: 12px 40px 8px; background: rgb(22 25 26 / .8); color: #f0e6ca; text-align: center; font-size: 34px; transform: translateX(-50%) scale(max(.62, var(--e))); transform-origin: 50% 0; }
+  .crabe .jauge { height: 22px; margin-top: 4px; }
+  .crabe .jauge i { background: #c8451d; }
+  .crabe p { display: flex; align-items: center; justify-content: center; gap: 14px; height: 48px; }
+  .crabe small { font-size: 26px; }
+  .crabe:not([hidden]) ~ .message { top: calc(190px * var(--e)); }
+  .crabe:not([hidden]) ~ .annonce, .annonce:not(:empty) ~ .crabe { visibility: hidden; }
   /* L'atelier prend 800 à droite : les phrases se centrent dans ce qui reste. */
   &:has(.scene.atelier:not([hidden])) .message { left: calc((var(--l) - 800px) / 2 * var(--e)); max-width: calc((var(--l) - 880px) * var(--e)); }
 

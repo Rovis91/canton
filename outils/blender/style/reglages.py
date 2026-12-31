@@ -4,6 +4,10 @@ import json, os, sys
 RACINE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
 STYLE = json.load(open(os.path.join(RACINE, 'src', 'style', 'style.json'), encoding='utf8'))
 FORMES, TEXTURES, LUMIERE = STYLE['formes'], STYLE['textures'], STYLE['lumiere']
+# `--niveau village` : le second niveau, son soleil bas et son ciel (src/style/ambiance.ts fait le même choix dans le jeu).
+VILLAGE = 'village' in sys.argv[sys.argv.index('--niveau') + 1:][:1] if '--niveau' in sys.argv else False
+if VILLAGE:
+    LUMIERE = {**LUMIERE, **STYLE['village']['lumiere']}
 COUCHES = TEXTURES['couches']
 RANGS = {nom: i for i, nom in enumerate(COUCHES)}
 # None : la matière garde sa couleur.

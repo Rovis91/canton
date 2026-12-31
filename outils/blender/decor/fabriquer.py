@@ -3,6 +3,7 @@
 #   "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python outils/blender/decor/fabriquer.py
 # Puis, dès que le modèle, les poses ou les sols changent : node outils/blender/decor/vues.mjs (ce qui se voit de chaque endroit ; npm test le rappelle).
 #   -- --destruction 0.9            de 0 (vieilli) à 1 (ravagé)
+#   -- --niveau village          le second niveau (village.py) au lieu du quartier ; ses fichiers : village.*, village-*
 #   -- --sans-lumiere --sans-sondes géométrie seule, sans recuire l'image de lumière ni les sondes (sondes : la lumière pour ce qui bouge)
 #   -- --partiel                 ne recuit que ce qui a changé depuis le dernier calcul et ce qui l'entoure (partiel.py) ; refuse si un réglage de lumière a changé
 #   -- --reprendre               après un arrêt : les bandes déjà cuites pour ce décor-ci. Avec --threads 4 avant --background : 25 minutes, 1,5 Go pris puis 2 à la dernière ; 3 Go libres au départ suffisent si rien de lourd ne tourne à côté
@@ -19,7 +20,8 @@ T0 = time.time()
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [ICI, os.path.join(ICI, '..', 'style')]
 sys.dont_write_bytecode = True
-import quartier as Q                                            # noqa: E402
+from reglages import VILLAGE                                    # noqa: E402
+Q = importlib.import_module('village' if VILLAGE else 'quartier')
 import partiel                                                  # noqa: E402
 from cuisson import BLENDER, MOYENNES, allumer, couvrir, cuire_brut, eclairer, finir, maillage, matiere, preparer, sonder  # noqa: E402
 from glb import ecrire                                          # noqa: E402
@@ -32,15 +34,17 @@ RACINE = os.path.normpath(os.path.join(ICI, '..', '..', '..', 'src', 'objets'))
 D = option('--destruction', 0.9)
 TAILLE, PASSES = option('--lumiere', LUMIERE['image']['taille']), option('--passes', LUMIERE['image']['passes'])
 SORTIE = option('--sortie', os.path.join(RACINE, 'modeles'))
-MODULES = [importlib.import_module(m) for m in ('objets', 'batiments', 'objets_rue', 'objets_maison', 'objets_ruine', 'objets_vie', 'objets_atome', 'objets_quai', 'objets_marche', 'trous', 'objets_poste', 'objets_place', 'objets_corps', 'objets_zones')]
+MODULES = [importlib.import_module(m) for m in ('objets', 'batiments', 'objets_rue', 'objets_maison', 'objets_ruine', 'objets_vie', 'objets_atome', 'objets_quai', 'objets_marche', 'trous', 'objets_poste', 'objets_place', 'objets_corps', 'objets_zones', *(['objets_village'] if VILLAGE else []))]
 FABRIQUES = {nom: f for m in MODULES for nom, f in m.OBJETS.items()}
-FICHES = [f for m in MODULES for f in m.FICHES if not set(f['modeles']) & set(MOBILES)]      # ce qui bouge a les siennes : mobiles.py
+FICHES = [f for m in MODULES for f in m.FICHES if not set(f['modeles']) & set(MOBILES) and (not VILLAGE or m.__name__ == 'objets_village')]      # ce qui bouge a les siennes : mobiles.py
 PAS, PAS_UV = 1 / 1024, 1 / 512
 # Les affiches et ce qui est peint au mur (papiers.py) : une matière de plus, après les autres ; son uv est la place dans papiers.webp, fois 8.
 PAPIER = len(RANGS)
 RANGS['papier'] = PAPIER
 # Au milieu des cases d'un mètre : les murs du plan sont sur les mètres ronds, un corps qui les longe ne prend donc pas le jour de l'autre côté.
-SONDES = {'debut': [-0.5, -0.5], 'nombre': [122, 118]}
+SONDES = Q.SONDES if VILLAGE else {'debut': [-0.5, -0.5], 'nombre': [122, 118]}
+# Les fichiers du village portent son nom.
+DECOR, AVANT = ('village', 'village-') if VILLAGE else ('quartier', '')
 # La finesse de lumière de ce qui est loin, haut, mince ou touffu, en part de celle des autres.
 SECONDAIRE = {'herbe': 0.35, 'fougere': 0.35, 'mousse-fougeres': 0.35, 'lierre': 0.4, 'bambou': 0.4, 'liane': 0.4, 'arbuste': 0.5, 'banian': 0.5, 'arbre': 0.5, 'figuier': 0.6, 'cable': 0.2, 'fils': 0.3, 'grue': 0.5, 'bord': 0.6,
               'toit': 0.3, 'toit-latte': 0.4, 'toit-creve': 0.5, 'terrasse': 0.8, 'poutre-bois': 0.5, 'corniche': 0.6, 'caisses': 0.65, 'maison-boutique': 0.7, 'maison-porte': 0.7,
@@ -147,7 +151,7 @@ def rayons(scene, poses):
             c, a, b = deplacer(np.float32([(x, y, z), (x + u[0], y, z), (x, y + w[1], z + w[2])]), p)
             ouvertures.append((c, a - c, b - c, part, Q.sol_sous(p.x, p.z, p.y) if p.objet == 'toit-creve' else Q.ETAGE if p.y > 4 else 0.0))
     for axe, place, a, b, y in Q.BAIES:
-        haut = (4.18 if y == 0 else 3.4) - 0.88
+        haut = Q.HAUT_BAIE if VILLAGE else (4.18 if y == 0 else 3.4) - 0.88
         c, d = (a + b) / 2, (b - a) / 2 - 0.1
         ouvertures.append((np.array((c, y + haut / 2, place) if axe == 'x' else (place, y + haut / 2, c)), np.array((d, 0, 0) if axe == 'x' else (0, 0, d)), np.array((0, haut / 2, 0)), 1.0, y))
     liste = []
@@ -237,6 +241,8 @@ def finesse(tables, noms_poses, taille, bas, haut, voulue=None, reste=1.0):
 def principal():
     scene = preparer(PASSES)
     poses, zones = Q.tout()
+    if VILLAGE:
+        FABRIQUES.update(Q.MODELES)
     noms = sorted({p.objet for p in poses})
     faits, tables = {}, {}
     for nom in noms:                                         # un à la fois : tous ensemble, leurs triangles pèsent des centaines de Mo, que Python ne rend plus
@@ -254,7 +260,8 @@ def principal():
     marge = lambda p: 0.55 if p.objet in ('mousse-fougeres', 'arbuste', 'bambou') else 0.15
     libre = lambda p: not any(a - marge(p) < p.x < d + marge(p) and c - marge(p) < p.z < f + marge(p) and abs(b - p.y) < 1 for a, b, c, d, _, f in emprises)
     poses = [p for p in poses if p.objet not in Q.PLANTES or libre(p)]
-    emplacements(poses, tables, faits)
+    if not VILLAGE:
+        emplacements(poses, tables, faits)
     # Les cassables et les bidons ont servi à garder leur place libre ; ils changent en jeu, donc sortent de la lumière cuite (fabriquer_mobiles.py).
     colle = lambda p: bool((tables[p.objet]['mat'][:, 0] == PAPIER).all())
     poses = sorted((p for p in poses if p.objet not in Q.CASSABLES), key=colle)       # les papiers à la fin : cuits et dessinés à part
@@ -292,11 +299,11 @@ def principal():
         return maillage(nom, np.concatenate([deplacer(points, p) for (points, _), p in zip(ici, suite)]), lum, np.concatenate([coins.ravel() + r for (_, coins), r in zip(ici, rangs)]).astype(np.int32))
     debuts = np.concatenate([[0], np.cumsum([len(tables[p.objet]['P']) // 3 for p in poses])])
     ob = monter('quartier', poses[:premier], None)
-    vues = regarder(scene, tables, poses, debuts)
+    vues = {f['nom']: ((0, 0, 0), (0, 0, 0), 0) for f in FICHES} if VILLAGE else regarder(scene, tables, poses, debuts)
     print('%d vues, les moins bonnes : %s (%.0f s)' % (len(vues), sorted((v[2], k) for k, v in vues.items())[:8], time.time() - T0), flush=True)
     lumieres = rayons(scene, poses)
     eclairer(scene)
-    allumer(scene, [(deplacer(np.array([GLOBES[p.objet]], np.float32), p)[0], LUMIERE['braise']['etabli'] if (p.x, p.z) == Q.ETABLI or (p.objet == 'lampe-posee' and p.y < 1) else LUMIERE['braise']['auberge'] if p.objet == 'lampe-posee' else 1) for p in poses if p.objet in GLOBES])
+    allumer(scene, Q.lampes(poses) if VILLAGE else [(deplacer(np.array([GLOBES[p.objet]], np.float32), p)[0], LUMIERE['braise']['etabli'] if (p.x, p.z) == Q.ETABLI or (p.objet == 'lampe-posee' and p.y < 1) else LUMIERE['braise']['auberge'] if p.objet == 'lampe-posee' else 1) for p in poses if p.objet in GLOBES])
     seuls = []
     def alleger():
         """Chaque modèle une fois, répété à ses places : d'un seul bloc, les millions de triangles du quartier et leur arbre de rayons demandent
@@ -323,15 +330,15 @@ def principal():
         bpy.context.view_layer.update()
         print('%d formes a leurs places (%.0f s)' % (len(formes), time.time() - T0), flush=True)
     sondes, cle = None, partiel.signer(signature, dens, cles, PASSES) + '.'
-    gardees = os.path.join(SORTIE, 'sondes.%snpz' % cle)
+    gardees = os.path.join(SORTIE, AVANT + 'sondes.%snpz' % cle)
     if '--reprendre' in ARGS and os.path.exists(gardees):
         with np.load(gardees) as f:
             sondes = f['sondes'], f['dedans']
         alleger()
     elif '--sans-sondes' not in ARGS:
-        for vieux in glob.glob(os.path.join(SORTIE, 'sondes.*.npz')):          # avant d'écrire l'image : sondes.webp va toujours avec celui qui reste
+        for vieux in glob.glob(os.path.join(SORTIE, AVANT + 'sondes.*.npz')):          # avant d'écrire l'image : sondes.webp va toujours avec celui qui reste
             os.remove(vieux)
-        sondes = sonder(scene, SONDES['debut'], SONDES['nombre'], os.path.join(SORTIE, 'sondes.webp'), alleger, base and base['sondes'], zones_touchees)
+        sondes = sonder(scene, SONDES['debut'], SONDES['nombre'], os.path.join(SORTIE, AVANT + 'sondes.webp'), alleger, base and base['sondes'], zones_touchees)
         if not base:
             np.savez(gardees, sondes=sondes[0], dedans=sondes[1])
     else:
@@ -387,7 +394,7 @@ def principal():
         pans = {nom: couvrir(t['lum'].reshape(-1, 3, 2), *plis[nom][1]) for nom, t in tables.items()}
         for p, (x, y), (l, h) in zip(poses, places, tailles):
             plein[y:y + h, x:x + l] |= pans[p.objet]
-        chemin = os.path.join(SORTIE, 'lumiere.webp')
+        chemin = os.path.join(SORTIE, AVANT + 'lumiere.webp')
         tout = cuire_brut(scene, None, None, cote, chemin, a_la_bande=a_la_bande, cle=cle) if refaire else None
         if base:
             neuf, a_refaire = np.zeros((TAILLE, TAILLE, 3), np.float16), set(refaire)
@@ -399,7 +406,7 @@ def principal():
             partiel.garder(garde, signature, dens, cles, boites, places, tailles, tout, sondes)
         finir(scene, tout, chemin, lisse=True, plein=plein)
 
-    glb = os.path.join(SORTIE, 'quartier.glb')
+    glb = os.path.join(SORTIE, DECOR + '.glb')
     taille = lambda nom: np.array(plis[nom][1], np.float32)
     # Le repère glTF part du haut de l'image : le second nombre de lumière est retourné ici, une fois pour toutes.
     n = ecrire(glb, {nom: {'P': t['P'], 'uv': t['uv'], 'lum': np.array((0, 1)) + t['lum'] / taille(nom) * (1, -1), 'mat': t['mat'], 'col': t['col']} for nom, t in tables.items()}, PAS, PAS_UV, pas_lum=32, tasse=True)  # un quinzième de point de l'image de lumière
@@ -414,11 +421,11 @@ def principal():
                   for p, (rx, ry) in zip(poses, places)],
         'fiches': [{**{k: f[k] for k in ('nom', 'modeles', 'lieu', 'temps', 'pourquoi', 'source')}, 'oeil': vues[f['nom']][0], 'cible': vues[f['nom']][1]} for f in FICHES],
     }
-    with open(os.path.join(SORTIE, 'quartier.json'), 'w', encoding='utf8', newline='\n') as f:
+    with open(os.path.join(SORTIE, DECOR + '.json'), 'w', encoding='utf8', newline='\n') as f:
         json.dump(donnees, f, ensure_ascii=False, separators=(',', ':'))
     gros = sorted(((len(o.tris) * sum(p.objet == nom for p in poses), len(o.tris), nom) for nom, o in faits.items()), reverse=True)[:14]
     print('les plus lourds, poses comprises : %s' % gros)
-    print('quartier.glb : %d octets, %d sommets (%.0f s)' % (os.path.getsize(glb), n, time.time() - T0), flush=True)
+    print('%s.glb : %d octets, %d sommets (%.0f s)' % (DECOR, os.path.getsize(glb), n, time.time() - T0), flush=True)
 
 
 if __name__ == '__main__':

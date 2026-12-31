@@ -1,5 +1,7 @@
 // Une image du jeu depuis un endroit donné, dans un Chrome sans fenêtre.
 //   npm run photo -- <x,z[,hauteur de l'œil[,cap[,inclinaison]]]> …
+// NIVEAU=2 : au village flottant.  FAIRE='…' : du code joué dans la page avant les images, pour montrer un état.
+// INTERFACE=1 : avec tout ce que l'écran affiche en jeu.
 // Hauteur en mètres depuis le sol de la rue (1,65 par défaut), cap et inclinaison en degrés (cap 0 : vers les z décroissants).
 // Les images vont dans `photos/`, ignoré par git.
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -27,7 +29,8 @@ try {
   for (let i = 0; i < 60 && (await dire('canton.ouverture !== null')); i++) await touche('Space', ' ', 32)
   await jusqua('canton.ouverture === null', 'la partie commence')
   // Rien que le décor : ni interface, ni arcs.
-  await dire(`document.head.insertAdjacentHTML('beforeend', '<style>body *:not(canvas) { visibility: hidden !important }</style>')`)
+  if (!process.env.INTERFACE) await dire(`document.head.insertAdjacentHTML('beforeend', '<style>body *:not(canvas) { visibility: hidden !important }</style>')`)
+  if (process.env.FAIRE) await dire(process.env.FAIRE)
   await mkdir('photos', { recursive: true })
   for (const { a, x, z, haut, cap, pente } of lieux) {
     await dire(`{ const la = { x: ${x}, z: ${z}, pieds: ${haut - 1.65}, auSol: true, yeux: 1.65 }; Object.defineProperty(canton.etat, 'joueur', { get: () => la, set() {}, configurable: true, enumerable: true }); Object.assign(canton.vue, { lacet: ${(cap * Math.PI) / 180}, tangage: ${(pente * Math.PI) / 180} }) }`)

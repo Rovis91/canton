@@ -6,6 +6,7 @@ import type { Decor, Volume } from '../partie/decor.ts'
 import type { Etat } from '../partie/partie.ts'
 import type { Fiche, Trio, Volume as VolumeSimple } from './donnees.ts'
 import { creerLueur } from './enMain.ts'
+import { creerBlindee } from './blindee.ts'
 import { creerFermetures } from './fermetures.ts'
 import { ChargeurDeModeles } from './glb.ts'
 import urlMobiles from './modeles/mobiles.glb?url'
@@ -45,9 +46,9 @@ const CHARNIERE: Trio = [0, 0.485, -0.275] // celle du couvercle (mobiles.py, CH
 const [RABAT, DUREE_RABAT] = [-1.6, 0.45] // radians, secondes : le couvercle rejeté en arrière, 0,1 m derrière la caisse
 
 /** Ce que l'affichage lit de la partie. */
-export type EtatDesObjets = Pick<Etat, 'pas' | 'bidons' | 'boites' | 'moment' | 'emplacements'> & Partial<Pick<Etat, 'apercu' | 'mines' | 'barbeles' | 'materiaux' | 'scelles' | 'ouvertures' | 'passageVu' | 'pistolets'>> & { caisses?: CaisseScellee[] } & { panier: Pick<Etat['panier'], 'arrivee' | 'enRoute'> }
+export type EtatDesObjets = Pick<Etat, 'pas' | 'bidons' | 'boites' | 'moment' | 'emplacements'> & Partial<Pick<Etat, 'apercu' | 'mines' | 'barbeles' | 'materiaux' | 'scelles' | 'ouvertures' | 'passageVu' | 'pistolets' | 'blindee' | 'sortie'>> & { caisses?: CaisseScellee[] } & { panier: Pick<Etat['panier'], 'arrivee' | 'enRoute'> }
 
-export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, decor: Pick<Decor, 'emplacements' | 'cassables' | 'bidons' | 'gong' | 'cloche' | 'atelier' | 'scelles' | 'fermetures' | 'passages' | 'zones' | 'endroits'>) {
+export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, decor: Pick<Decor, 'emplacements' | 'cassables' | 'bidons' | 'gong' | 'cloche' | 'atelier' | 'scelles' | 'fermetures' | 'passages' | 'zones' | 'endroits' | 'blindee'>) {
   const [{ couches, moyennes, sondes }, modeles, lumiere] = await Promise.all([chargerCommun(moteur), new ChargeurDeModeles().loadAsync(urlMobiles), chargerLumiere(urlCreux)])
   const matiere = creerMatiere(couches, moyennes, { lumiere, pasUv: pasUv(modeles), sondes })
   const racine = new THREE.Group()
@@ -152,6 +153,8 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
   // --- Ce qui ferme les zones, et les passages refaits ------------------------------------------------------------------------------------------
   const fermetures = creerFermetures(decor, exemplaire, creerFantome(), (nom) => MOBILES.objets[nom]!.volumes[0]!, racine)
 
+  const blindee = decor.blindee && creerBlindee(decor.blindee.volume, exemplaire, racine)
+
   // --- L'atelier, et les accès scellés, fermés et ouverts -------------------------------------------------------------------------------------
   const poser = (volume: Volume, ...objets: THREE.Object3D[]) => {
     const groupe = new THREE.Group().add(...objets)
@@ -167,7 +170,7 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
   })
 
   const noms = Object.keys(QUARTIER.objets)
-  const pose = (nom: string) => QUARTIER.poses.find((p) => noms[p[0]!] === nom)!.slice(1, 4) as Trio
+  const pose = (nom: string) => (QUARTIER.poses.find((p) => noms[p[0]!] === nom)?.slice(1, 4) ?? [0, 0, 0]) as Trio
 
   // --- L'horloge du marché couvert : le cadran est dans le décor, ses aiguilles avancent à vue -------------------------------------------------
   const aiguilles = (['horloge-heures', 'horloge-minutes', 'horloge-secondes'] as const).map((nom) => exemplaire(nom))
@@ -198,7 +201,7 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
   const [pied, mat] = [pose('appui-panier'), pose('cable')]
   const [panier, corde, livraison] = [exemplaire('panier'), exemplaire('corde-panier'), exemplaire('livraison')]
   const nacelle = new THREE.Group().add(panier, livraison)
-  racine.add(nacelle, corde)
+  if (noms.includes('appui-panier')) racine.add(nacelle, corde) // au village, on achète au bateau
   const [bas, hautDuPanier] = [pied[1] + 0.8, POULIE - ANSE - 0.35]
   let voyage = 0
   function placerPanier(temps: number) {
@@ -232,6 +235,7 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
       sonne = DUREE_BALANCE
       sonneLaCloche = DUREE_BALANCE
       fermetures.remettre()
+      blindee?.remettre()
       for (const { groupe } of emplacements.splice(DU_DECOR)) groupe.removeFromParent()
       for (const { groupe } of [...caisses.splice(0), ...barbeles.splice(0)]) groupe.removeFromParent()
       for (const e of emplacements) [e.montre, e.chute] = [-1, null]
@@ -314,6 +318,7 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
         if (debout && rang < 2) debout.position.z = lu?.touche ? 0.035 * Math.sin(temps * 90) : 0
       }
       if (etat.ouvertures && fermetures.image(etat.ouvertures, etat.passageVu ?? null, dt, temps)) aOmbrer = true
+      blindee?.image(etat.blindee ?? 'fermee', !!etat.sortie, dt, temps)
       if (aOmbrer) ombrer([...emplacements.flatMap((e) => (e.montre < 2 ? [e.etats[e.montre]!] : [])), ...fermetures.debout()])
       aOmbrer = false
       for (const b of bidons) {

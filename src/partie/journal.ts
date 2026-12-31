@@ -1,5 +1,5 @@
 // Le journal d'une partie (spec E2, « Journal ») : ce que la partie relève d'elle-même, vague par vague, et les mesures du
-// cahier § 6 qui se lisent dans les journaux. Des données simples : un journal passe par JSON sans rien perdre.
+// GDD § 6 qui se lisent dans les journaux. Des données simples : un journal passe par JSON sans rien perdre.
 import type { Article, PointDAchat } from './achats.ts'
 import { PAS_SIGNAL } from './ennemis.ts'
 import { PAS } from './pas.ts'
@@ -22,7 +22,7 @@ export interface JournalVague {
   constructions: { geste: 'pose' | 'reparation' | 'demontage' | 'deplacement'; sorte?: SorteDeKit; emplacement: string; prix: number }[]
   /** Les barricades détruites, par leur emplacement. */
   detruites: string[]
-  /** Les objets cassés (cahier § 5) : chaque cassable détruit et chaque bidon explosé, par son nom, avec ce qui l'a détruit ou allumé. */
+  /** Les objets cassés (GDD § 5) : chaque cassable détruit et chaque bidon explosé, par son nom, avec ce qui l'a détruit ou allumé. */
   casses: { nom: string; cause: Cause }[]
   /** Chaque coup reçu : ce qu'il retire, et le nombre de pas pendant lesquels son ennemi a donné le signal juste avant. */
   degats: { points: number; signal: number }[]
@@ -67,7 +67,7 @@ function mediane(valeurs: number[]): number | null {
 }
 
 /**
- * Les mesures du cahier § 6 qui se lisent « dans le journal, toutes parties » : dégâts reçus sans le signal complet, médiane en
+ * Les mesures du GDD § 6 qui se lisent « dans le journal, toutes parties » : dégâts reçus sans le signal complet, médiane en
  * secondes du temps entre les deux derniers ennemis tués d'une vague finie, médiane par partie de la part de l'argent dépensé
  * en constructions (parties où rien n'est dépensé mises à part), et parties suivies d'une relance, que seul le jeu note.
  */

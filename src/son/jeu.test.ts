@@ -1035,3 +1035,28 @@ test('une partie reprise en cours, après la mesure : ses goules ne crient pas l
   pas({ ennemis: [goule(0), goule(1), goule(2)] })
   expect(joues('goule-alerte')).toHaveLength(1)
 })
+
+test('le village flottant : chaque moment du crabe, de l’eau, du bateau et des alliés a ses bruits, à leur place', async () => {
+  const { decor: village, difficultes: siennes } = DECORS.village
+  const partie = await creerPartie({ decor: village, difficulte: siennes.B, graine: 1 })
+  const suivi = creerSuivi(moteur, () => 0.5)
+  partie.avancer(COMMANDES_NEUTRES)
+  suivi.pas(partie.etat, village, 0)
+  expect(joues('fond-eau')).toHaveLength(1)
+  const point: [number, number, number] = [40, 0, 95]
+  const muets = []
+  for (const e of [
+    ...(['bulles', 'sort', 'plonge', 'signal', 'carapace', 'touche', 'ficelle', 'travee', 'mort'] as const).map((etape) => ({ type: 'crabe' as const, etape, point })),
+    ...(['pince', 'balayage', 'masse', 'ecume'] as const).map((sorte) => ({ type: 'crabe' as const, etape: 'coup' as const, sorte, point })),
+    ...(['entre', 'sort', 'froid'] as const).map((etape) => ({ type: 'eau' as const, etape, point })),
+    ...(['cloche', 'amarre', 'part'] as const).map((etape) => ({ type: 'bateau' as const, etape, escale: 'jonque' })),
+    { type: 'surgit', ennemi: 1, point }, { type: 'plonge', ennemi: 1, point }, { type: 'bulles', point }, { type: 'tirAllie', auteur: 'compagnon', de: point, vers: point }, { type: 'compagnon', etape: 'aTerre' }, { type: 'parole', phrase: 'eau' },
+  ] satisfies Evenement[]) {
+    const avant = notes.length
+    suivi.pas({ ...partie.etat, evenements: [e] }, village, 0)
+    if (notes.length === avant) muets.push(e)
+  }
+  expect(muets).toEqual([])
+  expect(joues('filet-lance').every((n) => n.position?.x === 40)).toBe(true)
+  partie.liberer()
+})

@@ -16,6 +16,9 @@ const EXTINCTION = 300
 /** Secondes entre la victoire et le silence : le gong s'entend jusqu'au bout. Mort, le silence vient avec l'écran de fin. */
 const DERNIER_GONG = 5.5
 
+/** Au village flottant, le poste du restaurant et celui de la jonque jouent encore, pour personne. */
+const POSTES: readonly (readonly [number, number, number])[] = [[78, 3, 21], [141, 4, 26]]
+
 export async function brancher({ decor }: { decor: Decor }) {
   const menu = creerMenu()
   let contexte: AudioContext | undefined
@@ -23,7 +26,7 @@ export async function brancher({ decor }: { decor: Decor }) {
   let suivi: ReturnType<typeof creerSuivi> | undefined
   let radio: ReturnType<typeof creerRadio> | undefined
   /** Les haut-parleurs sont ceux du quartier : un autre décor n'a pas de sol sous eux. */
-  const places = HAUT_PARLEURS.filter(([x, y, z]) => endroit(decor, x, y, z))
+  const places = decor.lagune ? POSTES : HAUT_PARLEURS.filter(([x, y, z]) => endroit(decor, x, y, z))
   let echecs: string[] = []
   let volume = 1
   let enPause = false

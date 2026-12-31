@@ -23,7 +23,7 @@ const CLIPS: Record<string, number | null> = { attente: 3, marche: null, course:
 /** Ceux qu'une goule peut avoir en plus : la brute casse, et la goule de base a de quoi varier ses allures et ses coups, l'échafaudeur grimpe et tombe, le pêcheur balance son filet et le reprend. */
 const EN_PLUS = ['casse', 'grimpe', 'tombe', 'balance', 'reprise', 'course-b', 'course-c', 'marche-b', 'marche-c', 'signal-b', 'frappe-b', 'touche-b']
 /** Les corps qui n'ont que leur pose d'attente : le jeu leur prête les mouvements des autres (src/goules/clips.ts). */
-const EMPRUNTEURS = ['goule-batteur.glb', 'goule-femme.glb', 'goule-gros.glb']
+const EMPRUNTEURS = ['goule-aquatique.glb', 'goule-compagnon.glb', 'goule-batteur.glb', 'goule-femme.glb', 'goule-gros.glb']
 const MENEURS = FICHIERS.filter((nom) => !EMPRUNTEURS.includes(nom))
 
 /**

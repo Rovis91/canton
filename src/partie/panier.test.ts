@@ -1,4 +1,4 @@
-// La commande au panier du câble (cahier § 4 ; réponses du porteur du 2026-12-25) : on commande au pied de la grue pendant
+// La commande au panier du câble (GDD § 4 ; réponses du porteur du 2026-12-25) : on commande au pied de la grue pendant
 // l'intermède, tout arrive à l'intermède suivant et attend le joueur, la pose d'une barricade demande un kit, rien ne se répare.
 import { expect, test } from 'vitest'
 import { ARTICLES, ATOUTS, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, MUNITIONS, type Article } from './achats.ts'
@@ -355,4 +355,14 @@ test.for(Object.entries(DECORS.xiguan.difficultes))('les balles, préréglage %s
     gagne += gain(numero)
   }
   expect(paye / gagne).toBeLessThan(0.5)
+})
+
+test('la dernière vague tenue, ce qu’on commande avant de sortir arrive tout de suite : aucune vague ne le ramènerait', async () => {
+  const partie = await creer({ sortie: true, difficulte: { ...ESSAI, derniere: 1 } })
+  avancer(partie, 1, { ecourter: true })
+  expect([partie.etat.victoire, partie.etat.finie]).toEqual([true, false])
+  commander(partie, 'kit')
+  avancer(partie, 0.1)
+  expect(partie.etat).toMatchObject({ kits: 1, panier: { enRoute: [], arrivee: [] } })
+  partie.liberer()
 })

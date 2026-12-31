@@ -18,7 +18,8 @@ export function geste(quoi: Geste, choisie: number, { point, articles, total, re
   const ajouter = { ...RIEN, acheter: choisie }
   const enlever = { ...RIEN, retirer: choisie }
   if (quoi === 'haut' || quoi === 'bas') return { choisie: Math.min(articles.length - 1, Math.max(0, choisie + (quoi === 'bas' ? 1 : -1))), demandes: [] }
-  if (point === 'atelier') return { choisie, demandes: quoi === 'cocher' || quoi === 'payer' ? [ajouter] : [] }
+  // Le bateau ravitailleur vend de la main à la main, lui non plus n'a pas de ticket.
+  if (point !== 'panier') return { choisie, demandes: quoi === 'cocher' || quoi === 'payer' ? [ajouter] : [] }
   // Ce qui ne se prend qu'une fois se coche et se décoche ; un kit, des munitions, des grenades ou des cocktails s'ajoutent.
   if (quoi === 'cocher') return { choisie, demandes: [inscrits && nom !== 'munitions' && nom !== 'grenades' && nom !== 'cocktails' && !(nom in SORTE_DU_KIT) ? enlever : ajouter] }
   if (quoi === 'payer') return { choisie, demandes: total && reste >= 0 ? [{ ...RIEN, valider: true }] : [] }

@@ -185,7 +185,7 @@ test('chaque endroit où l’on se tient a son lieu et sa nature, pour le son et
   const relies = navigation.polygones().filter((p) => navigation.chemin({ x: 65, y: 0, z: 97 }, p) !== null)
   expect(relies.length).toBeGreaterThan(1000)
   expect(relies.filter((p) => !endroit(decor, p.x, p.y, p.z))).toEqual([])
-  // Les quatre lieux du cahier, et eux seuls : sur le sol relié à la place, puis sur chaque sol du plan (aucun centre de polygone ne tombe sur `street_9`).
+  // Les quatre lieux du GDD, et eux seuls : sur le sol relié à la place, puis sur chaque sol du plan (aucun centre de polygone ne tombe sur `street_9`).
   expect([...new Set(decor.endroits!.map((e) => e.lieu))].sort()).toEqual(['cour au banian', 'marché et mezzanine', 'place du marché', 'quai et halle aux poissons'])
   expect([...new Set(relies.map((p) => endroit(decor, p.x, p.y, p.z)!.lieu))].sort()).toEqual(['cour au banian', 'marché et mezzanine', 'place du marché', 'quai et halle aux poissons'])
   navigation.liberer()

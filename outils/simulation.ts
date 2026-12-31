@@ -27,7 +27,7 @@ const PARTIES = 1000
 /** Un fil par cœur logique : c'est le plus rapide de la mesure ci-dessus. Le nombre de fils ne change pas les parties. */
 const FILS = availableParallelism()
 
-/** Personne n'a tout acheté avant cette vague (cahier § 6). */
+/** Personne n'a tout acheté avant cette vague (GDD § 6). */
 const VAGUE_SANS_TOUT = 10
 
 interface Tache {

@@ -25,7 +25,7 @@ export interface Son {
   aSoi?: true
 }
 
-/** Une goule plus proche que ça garde son volume plancher (cahier, pilier 4 : on l'entend avant qu'elle frappe) ; la musique peut couvrir son râle, pas son cri. */
+/** Une goule plus proche que ça garde son volume plancher (GDD, pilier 4 : on l'entend avant qu'elle frappe) ; la musique peut couvrir son râle, pas son cri. */
 export const PRES = 10
 
 // Repères : un tir vers -22 (le fusil de chasse -18, un bidon -16), une goule qui va frapper -25, tes pas -47, le vent -54.

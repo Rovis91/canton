@@ -1,5 +1,5 @@
 // Ce qui s'achète (spec E2, « Argent et achats ») : les articles de chaque point d'achat, dans l'ordre de leurs touches, et
-// l'effet des trois atouts. Un décor a soit l'armurerie et l'infirmerie de E2, soit le panier du câble (cahier § 4) et l'atelier. Des données seulement : les prix sont dans les préréglages de difficulté, l'achat dans la partie.
+// l'effet des trois atouts. Un décor a soit l'armurerie et l'infirmerie de E2, soit le panier du câble (GDD § 4) et l'atelier. Des données seulement : les prix sont dans les préréglages de difficulté, l'achat dans la partie.
 import { PISTOLET } from './arme.ts'
 import type { Materiau } from './decor.ts'
 import type { Difficulte } from './difficulte.ts'
@@ -13,6 +13,8 @@ export const ARTICLES = {
    * les rapporte à l'intermède suivant. L'ordre est celui de l'écran, section par section (`SECTIONS`, dans l'interface).
    */
   panier: ['chasse', 'assaut', 'sulfateuse', 'munitions', 'grenades', 'cocktails', 'soins', 'armure', 'mainsSures', 'cuirEpais', 'bricoleur', 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele'],
+  /** Le bateau du village flottant (#121) : tout ce que vend le panier, qu'on a aussitôt en main. */
+  ravitailleur: ['chasse', 'assaut', 'sulfateuse', 'munitions', 'grenades', 'cocktails', 'soins', 'armure', 'mainsSures', 'cuirEpais', 'bricoleur', 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele'],
   /** L'établi du restaurant (#103) : ce qui s'y fabrique, contre des matériaux et sans argent, même pendant une vague (#106), et qu'on a aussitôt en main. */
   atelier: ['munitions', 'grenades', 'cocktails', 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele'],
 } as const

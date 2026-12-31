@@ -20,7 +20,7 @@ Relevées le 2026-12-26 par l'auteur, page construite par `npm run objets`. Comp
 
 ## 2. À l'écran
 
-Le 2026-12-26, dans le jeu, par son propre bouton « Mesurer les images en retard » : trente goules animées, 30 secondes, 1920 × 1080, puce graphique Intel Arc 140T (celle du processeur, pas la RTX 4050). Chrome sans fenêtre, faute d'écran allumé. Seuil du cahier : au plus 5 % d'images arrivées plus de 20 ms après la précédente.
+Le 2026-12-26, dans le jeu, par son propre bouton « Mesurer les images en retard » : trente goules animées, 30 secondes, 1920 × 1080, puce graphique Intel Arc 140T (celle du processeur, pas la RTX 4050). Chrome sans fenêtre, faute d'écran allumé. Seuil du GDD : au plus 5 % d'images arrivées plus de 20 ms après la précédente.
 
 | Quand | Machine | Image normale | Image allégée |
 |---|---|---|---|
@@ -34,6 +34,7 @@ Le 2026-12-26, dans le jeu, par son propre bouton « Mesurer les images en retar
 - Gravure (2026-12-27) : 0,4 ms par image en moyenne, sur 6 à 10 ms, au chronomètre de la carte graphique ; cinq vues, quatre passages, écarts de −1 à +1,4 ms selon la vue. L'effacer au loin gagnerait sans doute moins encore (pas mesuré) : pas fait. Le fondu du reflet du sol ne se distingue pas du bruit.
 - Image allégée : 1462 × 822 points, sans pluie, sans lointain, sans nouveaux reflets, sans gravure, matières vues de biais lues une fois. Le jeu la propose en pause et la met seul s'il saccade.
 - 66 appels de dessin au plus, 1,33 million de triangles au plus, 64 formes et 44 images en mémoire de la carte. Côté processeur, une image se prépare en 2 à 3 ms.
+- Le 2026-12-31 à 4 h, même carte, même mesure : 0,7 % et 0,9 % dans le quartier, **0,8 % dans le village flottant**.
 - **Pas mesuré** : l'écran du porteur, un vrai navigateur avec sa fenêtre, une autre carte graphique, une longue partie qui chauffe la machine.
 
 ## 3. Clarté minimale (O5)

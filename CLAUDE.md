@@ -32,7 +32,7 @@ Il ne code pas et n'est pas du métier du jeu vidéo. Lui écrire en français c
 |---|---|---|
 | `CLAUDE.md` | Où chercher, et cette table | 7 Ko |
 | `docs/ETAT.md` | Le présent : où on en est, la suite, ce qui attend le porteur, défauts connus | 14 Ko |
-| `docs/CAHIER_DES_CHARGES.md` | Le jeu voulu : vision, périmètre, règles en mots, critères, étapes | 28 Ko |
+| `docs/GDD.md` | Le jeu voulu : vision, piliers, boucle, règles en mots, critères ; presque jamais modifié | 28 Ko |
 | `docs/DECISIONS.md` | Les choix encore valables et leur raison, ceux du porteur et ceux pris sans lui | 45 Ko |
 | `docs/IDEES.md` | Les idées en attente | 8 Ko |
 | `GLOSSARY.md` | Un sens par mot du projet | 26 Ko |

@@ -1,4 +1,4 @@
-// La mesure des images en retard (cahier § 6 : au plus 5 % d'images arrivées plus de 20 ms après la précédente) : la partie
+// La mesure des images en retard (GDD § 6 : au plus 5 % d'images arrivées plus de 20 ms après la précédente) : la partie
 // qu'elle joue, le compte de ses images et le texte de son résultat. Rien ici ne touche à la page.
 import type { Decor } from '../partie/decor.ts'
 import { sansDegat, type Difficulte } from '../partie/difficulte.ts'
@@ -17,7 +17,8 @@ export async function partieDeMesure(decor: Decor, difficulte: Difficulte): Prom
   const navigation = await creerNavigation(decor)
   const { places } = navigation
   navigation.liberer()
-  const ennemis = Array.from({ length: MAX_ENNEMIS }, (_, i) => {
+  // Au village, le compagnon prend une de leurs places.
+  const ennemis = Array.from({ length: MAX_ENNEMIS - (decor.lagune ? 1 : 0) }, (_, i) => {
     const { x, y, z } = places[Math.floor((i * places.length) / MAX_ENNEMIS)]!
     return { type: SORTES[i % SORTES.length]!, x, z, pieds: y }
   })
