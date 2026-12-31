@@ -775,9 +775,11 @@ test('une vague se lit comme une foule : deux goules qui se suivent n’ont ni l
   }
 })
 
-test('la tête à toucher est celle qui est dessinée : dans la boule, le crâne ; au-dessus d’elle, plus rien', () => {
+test.each([['droit devant', 7.5, 60], ['à sa gauche', 40, 4], ['à sa droite', -25, 4]])('la tête à toucher est celle qui est dessinée : dans la boule, le crâne ; au-dessus d’elle, plus rien ; le joueur %s', (_, x, z) => {
   const vague = [0, 1, 2, 3, 4, 5].map((i) => ({ ...goule(i, 3 * i, 4), type: i < 4 ? 'goule' : 'brute' }) as Goule)
+  Object.assign(joueur, { x, z })
   images(50, vague)
+  Object.assign(joueur, { x: 0, z: 6 })
   const tetes = module.tetes()
   expect([...tetes.keys()]).toEqual([0, 1, 2, 3, 4, 5])
   for (const e of vague) {
@@ -1493,6 +1495,56 @@ test('un ennemi qui quitte la partie sans mourir, replongé ou sa mort jamais di
   image([], [coup('mort', 'buste')])
   images(15, [])
   expect(scene.children.filter((c) => c.visible && c.getObjectByName('bassin')).map((c) => c.position.x)).toEqual([0])
+})
+
+/** Vers où pointe l'axe en travers de cet os, dans les axes de son corps. */
+const versOu = (nom: string, x: number, z: number) => {
+  const corps = scene.children.find((c) => c.visible && Math.hypot(c.position.x - x, c.position.z - z) < 1e-6)!
+  corps.updateMatrixWorld(true)
+  return new THREE.Vector3(1, 0, 0).applyQuaternion(corps.getObjectByName(nom)!.getWorldQuaternion(new THREE.Quaternion())).applyQuaternion(corps.quaternion.clone().invert())
+}
+
+test('le bras touché part en arrière ; pendant un signal, ni lui ni le bassin ne bougent', () => {
+  /** De combien la main gauche recule au plus par rapport à l'épaule, et le bassin tourne, d'une goule qui n'est pas touchée à une qui l'est. */
+  const film = (touche: boolean, signal: boolean) =>
+    rejouer(() => {
+      const e = goule(1, 0)
+      images(60, [e])
+      e.signal = signal
+      images(7, [e])
+      image([e], touche ? [coup('touche', 'bras', 0.3)] : [])
+      return Array.from({ length: 12 }, () => (image([e]), { bras: os('main_g', 0, 0).sub(os('bras_g', 0, 0)), bassin: versOu('bassin', 0, 0) }))
+    })
+  const ecarts = (signal: boolean) => {
+    const [avec, sans] = [film(true, signal), film(false, signal)]
+    return { bras: Math.min(...avec.map((a, i) => a.bras.z - sans[i]!.bras.z)), bassin: Math.max(...avec.map((a, i) => a.bassin.angleTo(sans[i]!.bassin))) }
+  }
+  expect(ecarts(false).bras).toBeLessThan(-0.2)
+  expect(ecarts(false).bassin).toBeGreaterThan(0.2)
+  expect(ecarts(true).bassin).toBeLessThan(1e-6)
+})
+
+test('la tête se tourne vers celui qui passe de côté et vers une grenade à ses pieds, et le corps ne bouge pas ; armant son coup, elle regarde droit devant', () => {
+  /** De combien sa tête a tourné vers sa gauche, par rapport au même instant sans rien à regarder de ce côté. */
+  const film = (cote: number, plus: object = {}, la: object[] = []) =>
+    rejouer(() => {
+      const e = { ...goule(1, 0, 3), ...plus }
+      Object.assign(joueur, { x: cote, z: 40 * 3 * IMAGE + 2 })
+      images(30, [e])
+      grenades = la
+      images(10, [e])
+      const lu = { tete: versOu('tete', 0, e.z), poitrine: os('poitrine', 0, e.z) }
+      grenades = []
+      Object.assign(joueur, { x: 0, z: 6 })
+      return lu
+    })
+  const droit = film(0)
+  const tourne = ({ tete }: typeof droit) => droit.tete.clone().cross(tete).y
+  expect(tourne(film(3))).toBeGreaterThan(0.4)
+  expect(tourne(film(-3))).toBeLessThan(-0.4)
+  expect(film(3).poitrine.distanceTo(droit.poitrine)).toBeLessThan(1e-6)
+  expect(tourne(film(0, {}, [{ id: 0, position: [3, 0.05, 2.5], rotation: [0, 0, 0, 1] }]))).toBeGreaterThan(0.3)
+  expect(film(3, { signal: true }).tete.distanceTo(film(0, { signal: true }).tete)).toBeLessThan(1e-6)
 })
 
 /** Les morts figés dans leurs lots : d'où chacun prend sa lumière, et les sommets qu'on en dessine, dans le monde. */
