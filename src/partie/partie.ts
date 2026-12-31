@@ -213,6 +213,7 @@ export interface Invite {
   geste: number
 }
 
+/** Un champ propre à un joueur se déclare aussi dans `PERSONNEL`, plus bas ; tout autre est à toute l'équipe. */
 export interface Etat {
   /** Nombre de pas joués. */
   pas: number
@@ -430,14 +431,14 @@ export interface Options {
   version?: string
 }
 
-/** Ce qu'un joueur porte et emmène d'un niveau à l'autre. */
-const PORTE = ['vie', 'vieMax', 'armure', 'atouts', 'rabais', 'kits', 'kitsMur', 'kitsTourelle', 'kitsMine', 'kitsBarbele', 'kitsPetards', 'reserveDeGrenades', 'reserveDeCocktails'] as const satisfies readonly (keyof Etat)[]
+/** Ce qui est recopié tel quel d'un niveau à l'autre (`emporter`) ; `argent`, `poches` et `score` sont à toute l'équipe, et l'arme n'emmène que `portees` et `enMain` : `Equipement` les ajoute. */
+const EMPORTE = ['vie', 'vieMax', 'armure', 'atouts', 'rabais', 'kits', 'kitsMur', 'kitsTourelle', 'kitsMine', 'kitsBarbele', 'kitsPetards', 'reserveDeGrenades', 'reserveDeCocktails'] as const satisfies readonly (keyof Etat)[]
 /** Ce que l'état dit d'un joueur, et qui change avec lui ; tout le reste est à tous. L'invité (invite.ts) en tire ce qu'il montre sans retard. */
-export const PERSONNEL = [...PORTE, 'rang', 'chute', 'remis', 'joueur', 'arme', 'liste', 'panier', 'entrave', 'grappin', 'caisseDevant', 'tasDevant', 'pistolets', 'pistoletDevant', 'scelleDevant', 'passageVu', 'passageDevant', 'invite', 'apercu', 'demontage', 'signal', 'evenements'] as const satisfies readonly (keyof Etat)[]
+export const PERSONNEL = [...EMPORTE, 'rang', 'chute', 'remis', 'joueur', 'arme', 'liste', 'panier', 'entrave', 'grappin', 'caisseDevant', 'tasDevant', 'pistolets', 'pistoletDevant', 'scelleDevant', 'passageVu', 'passageDevant', 'invite', 'apercu', 'demontage', 'signal', 'evenements'] as const satisfies readonly (keyof Etat)[]
 type Personnel = Pick<Etat, (typeof PERSONNEL)[number]>
 
 /** Ce qu'on garde d'un niveau à l'autre (#121) : tout ce qu'on porte, rien de ce qui est posé. */
-export interface Equipement extends Pick<Etat, (typeof PORTE)[number] | 'argent' | 'poches' | 'score'> {
+export interface Equipement extends Pick<Etat, (typeof EMPORTE)[number] | 'argent' | 'poches' | 'score'> {
   portees: EtatArme['portees']
   enMain: number
 }
@@ -446,8 +447,8 @@ const PRESQUE_VIDE = 60
 /** L'équipement d'un joueur à cet instant ; ce qu'il a payé et n'a pas encore pris lui est donné. */
 export function emporter(etat: Etat): Equipement {
   const { argent, poches, score, arme: { portees, enMain } } = etat
-  const porte = Object.fromEntries(PORTE.map((cle) => [cle, etat[cle]])) as Pick<Etat, (typeof PORTE)[number]>
-  return structuredClone({ ...porte, argent, poches, score, portees, enMain })
+  const recopie = Object.fromEntries(EMPORTE.map((cle) => [cle, etat[cle]])) as Pick<Etat, (typeof EMPORTE)[number]>
+  return structuredClone({ ...recopie, argent, poches, score, portees, enMain })
 }
 
 /** Un joueur, avec ce que la partie garde de lui d'un pas à l'autre. */

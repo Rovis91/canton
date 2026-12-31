@@ -27,7 +27,7 @@ export type DeLHote =
   | { t: 'fin' }
 
 /** Ce que l'hôte fait d'une commande quand il joue deux gestes d'un coup, ou continue le dernier faute de nouvelles. `tenu` : le dernier geste suffit. `appui` : un appui bref ne se perd pas, et tenu il continue. `une fois` : il ne se perd pas, et ne se répète jamais. */
-export const SORTES = {
+export const REPRISE = {
   avant: 'tenu', droite: 'tenu', lacet: 'tenu', tangage: 'tenu', sprint: 'tenu', saut: 'tenu', accroupi: 'tenu', viser: 'tenu', ecourter: 'tenu', apercu: 'tenu', demonter: 'tenu',
   tir: 'appui', recharger: 'appui', interagir: 'appui',
   frapper: 'une fois', lancer: 'une fois', cocktail: 'une fois', poser: 'une fois', valider: 'une fois', prendre: 'une fois', acheter: 'une fois', retirer: 'une fois',

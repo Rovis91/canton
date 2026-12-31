@@ -2,7 +2,7 @@
 import { COMMANDES_NEUTRES, type Commandes, type Equipement, type Geste, type Partie } from '../partie/partie.ts'
 import { EQUIPE } from '../partie/equipe.ts'
 import { aplatir, appliquer, ecart, type Arbre } from './ecart.ts'
-import { lireGeste, nomPropre, SORTES, type DeLHote, type DeLInvite, type Lien } from './messages.ts'
+import { lireGeste, nomPropre, REPRISE, type DeLHote, type DeLInvite, type Lien } from './messages.ts'
 
 /** Un état tous les deux pas : trente par seconde. */
 const CADENCE = 2
@@ -32,12 +32,12 @@ interface Invite {
   evenements: Arbre[]
 }
 
-const CLES = Object.keys(SORTES) as (keyof Commandes)[]
+const CLES = Object.keys(REPRISE) as (keyof Commandes)[]
 const choisir = (c: Commandes, cles: (keyof Commandes)[]) => Object.fromEntries(cles.map((cle) => [cle, c[cle]])) as Partial<Commandes>
 /** Le second geste, avec ce que le premier demandait et que lui ne demande pas. */
-const reunir = (un: Commandes, deux: Commandes): Commandes => ({ ...deux, ...choisir(un, CLES.filter((cle) => SORTES[cle] !== 'tenu' && deux[cle] === COMMANDES_NEUTRES[cle])) })
+const reunir = (un: Commandes, deux: Commandes): Commandes => ({ ...deux, ...choisir(un, CLES.filter((cle) => REPRISE[cle] !== 'tenu' && deux[cle] === COMMANDES_NEUTRES[cle])) })
 /** Le même geste, continué : ce qui se demande une fois ne se redemande pas. */
-const continuer = (c: Commandes): Commandes => ({ ...c, ...choisir(COMMANDES_NEUTRES, CLES.filter((cle) => SORTES[cle] === 'une fois')) })
+const continuer = (c: Commandes): Commandes => ({ ...c, ...choisir(COMMANDES_NEUTRES, CLES.filter((cle) => REPRISE[cle] === 'une fois')) })
 
 export interface OptionsDeLHote {
   version: string
