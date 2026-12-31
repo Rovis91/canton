@@ -80,5 +80,9 @@ test('qui tient un couloir plein de morts reste frappé, si haut que soient les 
   }
   expect(haut).toBeGreaterThan(2)
   expect(coups).toBeGreaterThan(10)
+  // Et lui, d'un coup de mailloche, celle qui est devant lui, là-haut.
+  const proche = ennemis.etat().toSorted((a, b) => Math.hypot(a.x - JOUEUR.x, a.z - JOUEUR.z) - Math.hypot(b.x - JOUEUR.x, b.z - JOUEUR.z))[0]!
+  expect(proche.pieds).toBeGreaterThan(1.8)
+  expect(ennemis.cogner({ ...JOUEUR, lacet: Math.atan2(JOUEUR.x - proche.x, JOUEUR.z - proche.z), tangage: 0 }, 10, 2)).toBeTruthy()
   navigation.liberer()
 })

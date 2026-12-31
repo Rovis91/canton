@@ -394,9 +394,9 @@ const AJOUTS: Bloc[] = [
  * shortcut: un objet posé de biais compte pour le rectangle droit qui l'entoure, ses coins arrêtent donc dans le vide ; à découper s'il gêne en jeu.
  */
 export const OBJETS: Bloc[] = objetsDuDecor.map(({ objet, min, size }, i) => piece(`objet_${objet}_${i}`, 'crate', min as Cotes, size as Cotes))
-/** Ceux qui volent en éclats (#125) : des cassables, à leur place dans le décor. Rien n'est posé dessus. Deux corbeilles restent solides : la 168, aucun ennemi ne passe où elle est, la navigation ne saurait l'ouvrir ; la 50, sa casse ouvrait un raccourci par une marche d'où nul ne l'atteint, et le boss y restait coincé. À l'étage aussi : leur bord marqué, plus large qu'eux, y fermait un passage, et un grimpeur y restait coincé. */
+/** Ceux qui volent en éclats (#125) : des cassables, à leur place dans le décor. Rien n'est posé dessus. Trois restent solides : la corbeille 168, aucun ennemi ne passe où elle est, la navigation ne saurait l'ouvrir ; la 50, sa casse ouvrait un raccourci par une marche d'où nul ne l'atteint, et le boss y restait coincé ; la jarre 262, son bord marqué coupait un recoin du reste. À l'étage aussi : leur bord marqué, plus large qu'eux, y fermait un passage, et un grimpeur y restait coincé. */
 const FRAGILES = /^objet_(jarres|corbeilles|cages|valises|malles)_/
-const MOBILIER = OBJETS.filter(({ id, min }) => FRAGILES.test(id) && min[1]! < 1 && !['objet_corbeilles_168', 'objet_corbeilles_50'].includes(id))
+const MOBILIER = OBJETS.filter(({ id, min }) => FRAGILES.test(id) && min[1]! < 1 && !['objet_corbeilles_168', 'objet_corbeilles_50', 'objet_jarres_262'].includes(id))
 
 /**
  * Le plan retouché. Le fichier du porteur n'est pas touché : tout se fait ici, au chargement.
