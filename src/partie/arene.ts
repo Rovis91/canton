@@ -187,7 +187,7 @@ export const ARENE: Decor = {
   surfaces: SURFACES,
   emplacements: EMPLACEMENTS,
   pointsDAchat: POINTS_D_ACHAT,
-  aLEcran: { titre: 'L’arène', dans: 'l’arène', emplacements: { pont: 'pont de la mezzanine', porteSudOuest: 'porte sud-ouest de la halle', porteEst: 'porte est de la halle' } },
+  aLEcran: { titre: 'L’arène', dans: 'l’arène' },
   robots: { boucle: BOUCLE, recoins: [{ ou: RECOIN, regard: REGARD_DU_RECOIN, barricade: 'pont', devant: DEVANT_LE_PONT }] },
   circuit: circuitArene,
   paves: [

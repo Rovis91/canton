@@ -76,7 +76,7 @@ La mort arrête la partie : on relance en un clic, au début du niveau où l'on 
 ### Niveau 3
 
 - **Tenir pendant que les bateaux emmènent les gens.** La ville morte s'est réveillée, le village ne passera pas la nuit, le canal est le seul chemin. Les assauts s'enchaînent seuls, un compte à rebours à l'écran.
-- **Trois zones, un mur chacune, un seul front.** Chaque mur a une seule vie, montrée à l'écran. Ses portes s'ouvrent seules devant le joueur et les siens, jamais devant les ennemis. Quand il cède, tous se replient derrière le suivant ; la zone est perdue, et ceux qu'on n'a pas laissés sortir avec elle. On vise une fin où l'on survit à peine.
+- **Trois zones, un mur chacune, un seul front.** Chaque mur a une seule vie, montrée à l'écran. Ses portes s'ouvrent seules devant le joueur et les siens, jamais devant les ennemis. Quand il cède, tous se replient derrière le suivant ; la zone est perdue, avec les habitants qui n'ont pas eu le temps d'en sortir. On vise une fin où l'on survit à peine.
 - **Des gens à garder.** Chacun vit sa vie tant que sa zone tient. Une goule qui en attrape un le traîne dehors ; on a quelques secondes pour l'abattre. Tes coups ne les blessent pas. **Perdu quand il ne reste personne à sauver**, ou quand le joueur meurt. Aucun enfant.
 - **Les bateaux chargent et partent seuls**, à chaque assaut ; l'écran dit combien de gens il reste. Rien à choisir.
 - **La boutique est dans la grande salle.** On y achète des armes, ou un bateau de plus : la nuit finit plus tôt, et rapporte moins.

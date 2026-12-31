@@ -3,7 +3,7 @@
 import * as THREE from 'three'
 import type { Etat } from '../partie/partie.ts'
 import type { Lagune } from '../partie/lagune.ts'
-import type { Sanctuaire } from '../partie/sanctuaire.ts'
+import { MUR, type Sanctuaire } from '../partie/sanctuaire.ts'
 import { zh } from '../interface/dessin.ts'
 
 export interface Repere {
@@ -39,7 +39,7 @@ export function reperesDuTemple({ sanctuaire: s, joueur, moment, sortie, victoir
   const liste: Repere[] = s.survivants.filter((v) => v.etape === 'traine').map((v) => ({ sorte: 'compagnon', texte: 'À l’aide !', point: [v.x, v.pieds + 1.6, v.z] }))
   if (victoire && sortie) liste.push({ sorte: 'depart', texte: 'Embarque', point: quai })
   // Où le mur cède.
-  if (moment === 'vague') for (const p of s.portes) if (p.ligne === s.ligne && s.murs[s.ligne]! < 0.35) liste.push({ sorte: 'ennemi', texte: 'Le mur cède', point: [p.volume.centre[0], p.volume.centre[1] + 1.8, p.volume.centre[2]] })
+  if (moment === 'vague') for (const p of s.portes) if (p.ligne === s.ligne && s.murs[s.ligne]! < MUR.cede) liste.push({ sorte: 'ennemi', texte: 'Le mur cède', point: [p.volume.centre[0], p.volume.centre[1] + 1.8, p.volume.centre[2]] })
   if (moment === 'vague' && !s.dragon && restants <= DERNIERS) for (const e of ennemis) liste.push({ sorte: 'ennemi', texte: restants === 1 ? 'Le dernier' : 'Encore un', point: [e.x, e.pieds + 2.1, e.z] })
   return liste.filter(({ sorte, point: [x, , z] }) => sorte === 'compagnon' || Math.hypot(x - joueur.x, z - joueur.z) > ARRIVE)
 }

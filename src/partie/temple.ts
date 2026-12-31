@@ -224,7 +224,7 @@ export const OBJETS: Objet[] = [
   ['fourneau-brique', 20.6, 145, 180, undefined, COUR], ['cuivres', 23.6, 145.2, 180, undefined, COUR], ['coffre-riz', 19, 141.4, 90, undefined, COUR], ['jarres', 25.4, 139, 0, undefined, COUR], ['table-longue', 32.4, 141.6, 90, [1.2, 4.4, 0.9], COUR], ['fagots', 16.4, 141, 90, undefined, COUR], ['fagots', 16.4, 144, 90, undefined, COUR], ['lampions-table', 32.4, 141.6, 90, undefined, COUR],
   // la réserve : ce que le bateau rapporte
   ['etagere', 80.4, 145.4, 180, undefined, COUR], ['malles', 80.6, 142, 270, undefined, COUR], ['colis', 77.6, 139, 0, undefined, COUR], ['sacs-jute', 78.6, 144.8, 0, undefined, COUR],
-  // les charpentiers : ils rebâtissent les portes à chaque calme
+  // les charpentiers : ce sont eux qui ont bâti les portes
   ['pile-planches', 67.8, 122.4, 90, undefined, COUR], ['treteaux', 59.6, 120.4, 0, undefined, COUR], ['copeaux', 60, 122, 0, undefined, COUR], ['planches-kit', 57, 122.4, 30, undefined, COUR], ['porte-en-chantier', 62.6, 124.6, 90, undefined, COUR],
   ['bacs-plantes', 16, 134, 90, undefined, COUR], ['bacs-plantes', 84.4, 134, 90, undefined, COUR], ['banian-pot', 40, 148.6, 0, undefined, COUR], ['banian-pot', 60.6, 149, 90, undefined, COUR], ['camp-sonneur-a', 40.6, 122.4, 200, undefined, COUR], ['mailloches', 40.6, 128.6, 90, undefined, COUR],
 
@@ -263,8 +263,6 @@ const seuil = ({ centre: [x, y, z], taille: [l] }: Volume) => ({ min: [x - l / 2
 
 const [H, T] = [COUR, TERRASSE]
 export const SANCTUAIRE: Sanctuaire = {
-  salle: { x: [37.4, 62.6], z: [MUR3 + 0.4, 174.6], niveau: TERRASSE },
-  coeur: { x: 50, y: TERRASSE, z: 166 },
   front: [{ x: [10, 90], z: [5, 38], niveau: 0 }],
   lignes: [
     { nom: 'jardins', portes: ['porteDuFaubourg', 'poterneDesJardins'], devant: { x: 50, y: 0, z: 53 }, refuge: { x: 46.7, y: COUR, z: 140.6, ecart: [1.3, 1.3] } },
@@ -333,7 +331,7 @@ export const TEMPLE: Decor = {
   },
   materiaux: Object.fromEntries(Object.entries(MATERIAUX).flatMap(([secteur, places]) => places.map(([x, z, pieds, haut], i) => [`${secteur}_${i + 1}`, { x, z, pieds, secteur, ...(haut && { haut }) }]))),
   atelier: { volume: { centre: [31.4, COUR + TABLE / 2 + 0.085, 134], taille: [2.4, 0.95, 0.8], lacet: Math.PI / 2 }, carre: { x: [32, 34.8], z: [132.6, 135.6], niveau: COUR } },
-  aLEcran: { titre: 'Le temple', dans: 'le temple', emplacements: { porteDuFaubourg: 'la porte du faubourg', poterneDesJardins: 'la poterne des jardins', porteDeLaCour: 'la porte de la cour', poterneDeLaCour: 'la poterne de la cour', porteDeLaSalle: 'la porte de la grande salle' } },
+  aLEcran: { titre: 'Le temple', dans: 'le temple' },
   robots: {
     boucle: ([[50, 116, COUR], [40, 119, COUR], [32, 119, COUR], [32, 136, COUR], [40, 145, COUR], [60, 145, COUR], [68, 136, COUR], [68, 118, COUR]] as const).map(([x, z, y]) => ({ x, y, z })),
     // Un par mur, du premier au dernier.

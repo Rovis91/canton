@@ -24,8 +24,6 @@ export interface Habitant extends Point {
   geste: Geste
 }
 export interface Sanctuaire {
-  salle: Surface
-  coeur: Point
   /** Les sols d'où viennent les assauts : un seul côté. */
   front: Surface[]
   /** Du premier mur au dernier : ses portes, où se pose un palanquin devant lui, et où l'on se réfugie quand il tombe, par rangs de six (écarts en x et z). */
@@ -57,9 +55,12 @@ export const REPIT = { premier: 75, entre: 25 }
 /** Un palanquin par terre : un obstacle. */
 export const couche = (p: EtatPalanquin): Volume => ({ centre: [p.x, p.pieds + 0.75, p.z], taille: [1.7, 1.5, 1.8], lacet: p.cap })
 /** Un garde (seuls, ils perdent le premier mur au deuxième assaut : ils aident, ils ne remplacent pas le joueur) : sa vie, son vieux fusil, d'où une goule s'en prend à lui, d'où elle y renonce, et de si près d'une porte il la voit entre les rondins (m). */
-export const GARDE = { vie: 120, delai: 4, portee: 34, degats: 12, allure: 5.2, prend: 3.5, lache: 7, auxPortes: 2.5 }
-/** Un mur : ce qu'il encaisse, en fois une barricade, toutes ses portes ensemble ; d'où une porte s'ouvre devant le joueur (m), les ennemis la trouvant toujours fermée. */
-export const MUR = { solidite: 9, passe: 2.4 }
+export const GARDE = { vie: 120, delai: 4, portee: 34, degats: 9, allure: 5.2, prend: 3.5, lache: 7, auxPortes: 2.5 }
+/** Un mur : ce qu'il encaisse, en fois une barricade, toutes ses portes ensemble ; d'où une porte s'ouvre devant le joueur et les siens (m), les ennemis la trouvant toujours fermée ; la part de vie où l'on dit qu'il cède ; lui tombé, les secondes qu'on a pour quitter sa zone. */
+export const MUR = { solidite: 7, passe: 2.4, cede: 0.35, repli: 15 }
+/** Ceux qui attendent encore un bateau, hors ceux qui partent avec le joueur, et combien d'assauts il faut pour les emmener tous. */
+export const aEmmener = (s: EtatSanctuaire) => s.survivants.filter((v) => v.groupe !== null && (v.etape === 'la' || v.etape === 'va' || v.etape === 'traine'))
+export const assautsEncore = (s: EtatSanctuaire) => Math.ceil(aEmmener(s).length / (BATEAU.places * s.bateaux))
 /** Ce qu'ils visent : la part de chaque type qui va à ceux de la salle ; blessé, ou le joueur sous la main, c'est à lui qu'ils en veulent. */
 const VERS_LA_SALLE: Record<TypeEnnemi, number> = { goule: 0.7, sprinteuse: 0.6, echafaudeur: 0.5, aquatique: 0.8, brute: 0.8, porteur: 0.8, pecheur: 0, chien: 0, boss: 0, dragon: 0 }
 const SOUS_LA_MAIN = 3
@@ -221,8 +222,8 @@ export function creerSanctuaire(jeu: Jeu) {
   const vivant = (id: number) => etat.ennemis.find((e) => e.id === id)
   const parler = (phrase: Replique) => dire({ type: 'replique', phrase })
   const presents = () => s.survivants.filter((v) => v.etape === 'la' || v.etape === 'va' || v.etape === 'traine')
-  /** Ceux qui restent à emmener, hors ceux qui partent avec le joueur. */
-  const civils = () => presents().filter((v) => v.groupe !== null)
+  /** L'assaut qui vient est-il le dernier : ceux qui restent tiennent dans les bateaux. */
+  const auBout = () => assautsEncore(s) <= 1 || etat.vague + 1 >= difficulte.derniere!
 
   // --- Marcher ---
   const routes = new Map<object, Point[]>()
@@ -268,7 +269,7 @@ export function creerSanctuaire(jeu: Jeu) {
       : { x: carre.x[1] - 0.6, y: carre.niveau, z: carre.z[1] - 0.6 })
   }
   /** Le sonneur et la marchande ne se laissent prendre qu'à la fin, ou restés seuls. */
-  const prenable = (v: EtatSurvivant) => (v.etape === 'la' || v.etape === 'va') && v.ou !== 'bateau' && (v.groupe !== null || s.dernier || !civils().length)
+  const prenable = (v: EtatSurvivant) => (v.etape === 'la' || v.etape === 'va') && v.ou !== 'bateau' && (v.groupe !== null || s.dernier || !aEmmener(s).length)
   function lacher(v: EtatSurvivant) {
     Object.assign(v, { etape: 'va', par: null })
     mener(v, etat.victoire || (v.ou === 'bateau' && (s.bateau.etape === 'arrive' || s.bateau.etape === 'amarre')) ? 'bateau' : 'chez lui')
@@ -383,38 +384,50 @@ export function creerSanctuaire(jeu: Jeu) {
     }
   }
 
-  // --- Les murs : fermés aux ennemis tant qu'ils tiennent, ouverts devant le joueur ---
+  // --- Les murs : fermés aux ennemis tant qu'ils tiennent, ouverts devant le joueur et les siens ---
   function mettre(p: EtatPorte, etape: EtatPorte['etape']) {
     p.etape = etape
     if (etape !== 'cedee') jeu.entrouvrir(p.nom, etape === 'ouverte')
     dire({ type: 'porte', etape, nom: p.nom, point: p.volume.centre })
   }
+  /** Les pas qui restent pour quitter la zone du mur qui vient de céder. */
+  let repli = 0
   function veillerAuxMurs() {
+    if (repli > 0 && --repli === 0 && !etat.victoire)
+      for (const v of s.survivants) if ((v.etape === 'la' || v.etape === 'va') && perdu(v.z)) {
+        v.etape = 'perdu'
+        dire({ type: 'survivant', etape: 'perdu', qui: v.nom, point: ici(v, 1.4) })
+      }
+    const enRoute = [...s.gardes, ...s.survivants].filter((v) => v.etape === 'va')
     for (const p of s.portes) {
       if (p.etape === 'cedee') continue
       const bas = p.volume.centre[1] - p.volume.taille[1] / 2
       // Ouverte aussi tant qu'un coéquipier à terre est dessous : elle ne se referme pas sur un corps.
-      const devant = equipe.debouts().some(({ joueur }) => distanceAuVolume(joueur, p.volume) < MUR.passe && Math.abs(joueur.pieds - bas) < 1.5) || etat.equipiers.some((e) => e.present && e.chute?.etape === 'aTerre' && distanceAuVolume(e.joueur, p.volume) < 0.4)
+      const devant = equipe.debouts().some(({ joueur }) => distanceAuVolume(joueur, p.volume) < MUR.passe && Math.abs(joueur.pieds - bas) < 1.5) || enRoute.some((v) => distanceAuVolume(v, p.volume) < MUR.passe && Math.abs(v.pieds - bas) < 1.5) || etat.equipiers.some((e) => e.present && e.chute?.etape === 'aTerre' && distanceAuVolume(e.joueur, p.volume) < 0.4)
       if (devant !== (p.etape === 'ouverte')) mettre(p, devant ? 'ouverte' : 'close')
     }
     const debout = s.portes.filter((p) => p.ligne === s.ligne)
     if (!debout.length) return
     // Ses portes partagent la même vie : un coup sur l'une compte pour toutes.
     const vie = s.murs[s.ligne]! * PLEINE
+    // Au millionième près : des coups qui tombent juste laisseraient un mur sans vie que rien n'arrête plus, et qui n'aurait pas cédé.
     const coups = debout.reduce((n, p) => n + vie - etat.emplacements.find((e) => e.nom === p.nom)!.solidite, 0)
     if (coups < 1e-6) return
-    s.murs[s.ligne] = Math.max(0, vie - coups) / PLEINE
-    for (const p of debout) jeu.porte(p.nom, Math.max(0, vie - coups))
-    if (vie > coups) return
+    const reste = vie - coups > 1e-6 ? vie - coups : 0
+    s.murs[s.ligne] = reste / PLEINE
+    for (const p of debout) jeu.porte(p.nom, reste)
+    if (reste) return
     for (const p of debout) mettre(p, 'cedee')
     s.ligne++
+    // Le dernier mur tombé, le quai est tout ce qui reste : personne n'est derrière.
+    repli = s.ligne < lieu.lignes.length ? enPas(MUR.repli) : 0
     parler((['repli', 'repliSalle', 'repliQuai'] as const)[s.ligne - 1]!)
     for (const g of s.gardes) if (g.etape !== 'tombe') {
       g.etape = 'va'
       envoyer(g, posteDe(g))
     }
     // Ceux dont la maison vient d'être perdue courent derrière le mur suivant ; les autres continuent leur vie.
-    for (const v of s.survivants) if ((v.etape === 'la' || v.etape === 'va') && v.ou !== 'bateau' && perdu(v.ou === 'refuge' ? v.z : chezLui(v).z)) mener(v, 'refuge')
+    for (const v of s.survivants) if ((v.etape === 'la' || v.etape === 'va') && v.ou !== 'bateau' && (perdu(v.z) || (v.ou === 'chez lui' && perdu(chezLui(v).z)))) mener(v, 'refuge')
   }
 
   // --- Les bateaux : à chaque assaut, chacun vient prendre trois habitants ; on n'en voit jamais qu'un à quai ---
@@ -443,7 +456,7 @@ export function creerSanctuaire(jeu: Jeu) {
     abscisse = 0
     voyages--
     // D'abord ceux qui n'ont plus de maison ; le dernier bateau, lui, attend le joueur.
-    if (!s.dernier) for (const v of civils().filter((v) => v.etape !== 'traine').sort((a, b) => +(b.ou === 'refuge') - +(a.ou === 'refuge') || a.groupe! - b.groupe!).slice(0, BATEAU.places)) {
+    if (!s.dernier) for (const v of aEmmener(s).filter((v) => v.etape !== 'traine').sort((a, b) => +(b.ou === 'refuge') - +(a.ou === 'refuge') || a.groupe! - b.groupe!).slice(0, BATEAU.places)) {
       mener(v, 'bateau')
       dire({ type: 'survivant', etape: 'part', qui: v.nom, point: ici(v, 1.4) })
     }
@@ -753,9 +766,8 @@ export function creerSanctuaire(jeu: Jeu) {
     /** Le carré où l'on achète, tant que la grande salle tient. */
     carre: () => (s.ligne < lieu.lignes.length ? lieu.etal : null),
     /** Un bateau de plus, qui se paie : la nuit finit plus tôt. */
-    bateauDePlus: { possible: () => s.bateaux < BATEAU.auPlus && !s.dernier, ajouter: () => void s.bateaux++ },
-    /** L'assaut qui vient est-il le dernier : ceux qui restent tiennent dans les bateaux. */
-    dernier: () => civils().length <= BATEAU.places * s.bateaux || etat.vague + 1 >= difficulte.derniere!,
+    bateauDePlus: { possible: () => s.bateaux < BATEAU.auPlus && !s.dernier && !auBout(), ajouter: () => void s.bateaux++ },
+    dernier: auBout,
     /** Rien ne se pose dans une porte, ni où le bateau accoste. */
     refuser(volume: Volume): 'escale' | 'porte' | null {
       if (distanceAuVolume({ x: (carre.x[0] + carre.x[1]) / 2, z: (carre.z[0] + carre.z[1]) / 2 }, volume) < 2) return 'escale'
@@ -790,6 +802,7 @@ export function creerSanctuaire(jeu: Jeu) {
     assaut(dernier: boolean) {
       const { palanquins: combien = 0 } = difficulte.vagues[(dernier ? difficulte.derniere! : etat.vague) - 1] ?? {}
       s.dernier = dernier
+      if (guide && sonneur.etape !== 'traine') mener(sonneur, 'chez lui')
       voyages = dernier ? 1 : voyages + s.bateaux
       ;[aVenir, prochain, guide, s.accueil] = [Math.round(combien * equipe.renfort()), enPas(8), null, false]
       if (dernier) {

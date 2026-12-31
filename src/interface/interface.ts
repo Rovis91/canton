@@ -5,7 +5,7 @@ import { MATERIAUX } from '../partie/decor.ts'
 import { SORTE_DU_KIT, TOURELLE_DES_LA_VAGUE, type Article, type Atout } from '../partie/achats.ts'
 import { ARMES } from '../partie/arme.ts'
 import { COMPAGNON, CRABE } from '../partie/lagune.ts'
-import { BATEAU } from '../partie/sanctuaire.ts'
+import { MUR, assautsEncore } from '../partie/sanctuaire.ts'
 import { PAROLES, REPLIQUES, dureeDe, traduire, type Replique } from '../jeu/paroles.ts'
 import { aRelever } from '../partie/equipe.ts'
 import { JOUEUR, type Etat, type Evenement } from '../partie/partie.ts'
@@ -655,8 +655,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   function dessinerTemple({ sanctuaire: s }: Etat) {
     const combien = (...etapes: string[]) => s!.survivants.filter((v) => etapes.includes(v.etape)).length
     const [la, pris, sauves] = s ? [combien('la', 'va', 'traine'), combien('traine'), combien('sauve')] : [0, 0, 0]
-    const civils = s ? s.survivants.filter((v) => v.groupe !== null && ['la', 'va', 'traine'].includes(v.etape)).length : 0
-    const encore = s ? Math.ceil(civils / (BATEAU.places * s.bateaux)) : 0
+    const encore = s ? assautsEncore(s) : 0
     const mur = s ? Math.ceil((s.murs[s.ligne] ?? 0) * 100) : 0
     siChange('gens', s ? `${la} ${pris} ${sauves} ${s.ligne} ${mur} ${encore} ${s.dernier}` : '', () => {
       const bloc = $('.gens')
@@ -672,7 +671,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       combien!.textContent = dit
       bloc.querySelector('small')!.textContent = nuit
       bloc.querySelector<HTMLElement>('i')!.style.width = `${mur}%`
-      bloc.classList.toggle('cede', mur < 35)
+      bloc.classList.toggle('cede', mur < 100 * MUR.cede)
     })
     const dragon = s?.dragon && !s.dragon.mort ? s.dragon : null
     if (s) siChange('crabe', dragon ? `${jauge10(dragon.vie)} ${dragon.corps.length}` : '', () => {

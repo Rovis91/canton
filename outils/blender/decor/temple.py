@@ -116,7 +116,7 @@ def structure():
             if avant in ('maison', 'mur-ruine'):
                 pose(faire('cloison-avenue-%sx%s' % (cote(L), cote(t)), Av.cloison, L, t, ep), x, bas, z, cap)
             elif avant == 'enceinte':
-                pose(faire('linteau-enceinte-%sx%s' % (cote(L), cote(t)), O.enceinte, L, t, ep, troue=False), x, bas, z, cap) if t > 1.2 else pose(faire('linteau-temple-e-%sx%s' % (cote(L), cote(t)), O.linteau, L, t, ep), x, bas, z, cap)
+                pose(faire('linteau-enceinte-%sx%s' % (cote(L), cote(t)), O.enceinte, L, t, ep), x, bas, z, cap) if t > 1.2 else pose(faire('linteau-temple-e-%sx%s' % (cote(L), cote(t)), O.linteau, L, t, ep), x, bas, z, cap)
             else:
                 pose(faire('linteau-temple-%sx%sx%s' % (cote(L), cote(t), cote(ep)), O.linteau, L, t, ep, riche=t > 1), x, bas, z, cap)
         elif h == 'colonne':

@@ -1,4 +1,5 @@
 // Ce que l'interface écrit. Le chinois, en caractères traditionnels, n'a été relu par personne qui le lise : choix du porteur (docs/DECISIONS.md).
+import { BATEAU } from '../partie/sanctuaire.ts'
 import { RECETTES, type Article } from '../partie/achats.ts'
 import type { NomArme } from '../partie/arme.ts'
 import { MATERIAUX, type Materiau } from '../partie/decor.ts'
@@ -42,7 +43,7 @@ export const EFFETS: Record<Article, string> = {
   kitPetards: 'attirent les goules',
   grenades: 'par deux, quatre au plus',
   cocktails: 'par deux',
-  bateau: 'trois personnes de plus à chaque assaut',
+  bateau: `${BATEAU.places} personnes de plus à chaque assaut`,
 }
 // shortcut: la sulfateuse se dit « jīqiāng », absent de la police : ici « l'arme lourde ». La mine se dit « dìléi » et les barbelés « tiěsīwǎng », absents de la police : à remettre quand elle est reprise (docs/ASSETS.md).
 export const PRODUITS: Record<Article, string> = { bateau: '走', chasse: '獵槍', assaut: '突擊步槍', sulfateuse: '重槍', munitions: '彈藥', soins: '傷藥', armure: '護甲', mainsSures: '穩手', cuirEpais: '厚皮', bricoleur: '巧匠', kit: '路障木料', kitTourelle: '砲塔', kitMine: '置彈', kitBarbele: '設障', kitPetards: '手投彈', grenades: '手榴彈', cocktails: '手投彈' }

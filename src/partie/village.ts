@@ -376,7 +376,7 @@ export const VILLAGE: Decor = {
   },
   materiaux: Object.fromEntries(Object.entries(MATERIAUX).flatMap(([secteur, places]) => places.map(([x, z, pieds, haut], i) => [`${secteur}_${i + 1}`, { x, z, pieds, secteur, ...(haut ? { haut } : { sortes: i ? ['bois' as const, 'ferraille' as const] : ['bois' as const] }) }]))),
   atelier: { volume: { centre: [97.2, 0.475, 25.4], taille: [2.4, 0.95, 0.8], lacet: -Math.PI / 2 }, carre: { x: [93.2, 96.8], z: [23.8, 26.2], niveau: 0 } },
-  aLEcran: { titre: 'Le village flottant', dans: 'le village flottant', emplacements: {} },
+  aLEcran: { titre: 'Le village flottant', dans: 'le village flottant' },
   robots: {
     boucle: [[-2, 21], [22, 21], [50, 20.5], [72.5, 31], [72.5, 58.5], [72.5, 95], [84, 102], [72, 100.5], [60, 99], [60, 90], [30, 90], [29.5, 74], [30, 66], [45, 58], [30, 48], [15.4, 58.5], [-2, 58.5]].map(([x, z]) => ({ x: x!, y: 0, z: z! })),
     recoins: [

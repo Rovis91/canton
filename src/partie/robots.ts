@@ -88,10 +88,9 @@ export function articleVoulu(nom: NomRobot, etat: Etat, prix: Difficulte['prix']
  * @param graine Celle de la partie : l'erreur de visée du robot en sort, par son propre générateur, et le recoin du campeur.
  * @param decor Celui de la partie : il porte la boucle, les recoins et les points d'achat que le robot connaît.
  */
-export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, graine: number, { paves, depart, robots, pointsDAchat = {}, gong: disque, ...reste }: Decor): Promise<RobotJoueur> {
+export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, graine: number, { paves, depart, robots, pointsDAchat = {}, gong, ...reste }: Decor): Promise<RobotJoueur> {
   if (!robots?.boucle.length || !robots.recoins.length) throw new Error(`Le décor « ${reste.nom ?? 'sans nom'} » n'a ni boucle ni recoin pour les robots`)
   const BOUCLE = robots.boucle
-  const gong = disque
   let { ou: RECOIN, regard: REGARD_DU_RECOIN, barricade: BARRICADE, devant: DEVANT } = robots.recoins[Math.abs(graine) % robots.recoins.length]!
   /** Ce qui ferme sa porte dans le quartier : des barricades, où il tire au travers. */
   const PORTE = typeof BARRICADE === 'string' ? [] : BARRICADE
