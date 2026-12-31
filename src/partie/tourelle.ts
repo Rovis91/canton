@@ -26,7 +26,7 @@ const versLAngle = (de: number, vers: number) => de + Math.max(-ROTATION * PAS, 
  * @param libre Rien, ni décor, ni mur plein, ni cassable, ni bidon, sur ce rayon. Une barricade ne compte pas.
  * @param tirer Une balle part, jusqu'à cette distance.
  */
-export function creerTourelles(etat: Etat, reglages: Difficulte['tourelle'], voir: () => EtatEnnemi[], libre: (origine: Triplet, direction: Triplet, portee: number) => boolean, tirer: (origine: Triplet, direction: Triplet, portee: number) => void) {
+export function creerTourelles(etat: Etat, reglages: Difficulte['tourelle'], voir: () => EtatEnnemi[], libre: (origine: Triplet, direction: Triplet, portee: number) => boolean, tirer: (origine: Triplet, direction: Triplet, portee: number) => void, /** Ce qu'un tir use de la sienne. */ user?: (nom: string) => void) {
   /** Le premier pas où chacune peut tirer de nouveau. */
   const prets = new Map<string, number>()
   return () => {
@@ -56,6 +56,7 @@ export function creerTourelles(etat: Etat, reglages: Difficulte['tourelle'], voi
       prets.set(e.nom, etat.pas + enPas(reglages.delai))
       etat.evenements.push({ type: 'tirTourelle', emplacement: e.nom })
       tirer(origine, cible.direction, cible.distance)
+      user?.(e.nom)
     }
   }
 }

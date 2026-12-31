@@ -106,8 +106,8 @@ const TOURS_BARRAGE = 8
  * les uns dans les autres (essais du ticket #13, trente ennemis : centres à 0,4 fois la somme des rayons sans cette règle, 0,8 avec).
  */
 const RECOUPEMENT = 0.95
-/** Le temps de sortir de l'eau et de se dresser (s) : comme à l'image (src/goules/brancher.ts). */
-export const SORTIE_DE_L_EAU = 0.9
+/** Sortir de l'eau (s) : il s'accroche au bord, se hisse la moitié du temps et plus, puis passe par-dessus. `bas` : d'où il part, sous les planches (m). */
+export const SORTIE_DE_L_EAU = { duree: 1.35, hisse: 0.68, bas: -1.75, recul: 0.42 }
 export const PAS_SIGNAL = enPas(0.4)
 const signalDe = (type: TypeEnnemi) => (type === 'boss' ? enPas(BOSS.signal) : PAS_SIGNAL)
 /** Pas sans signal après la fin d'un signal : avec le pas où le signal reprend et ses 24 pas, deux coups sont séparés de 60 pas au moins. */
@@ -328,6 +328,8 @@ interface Ennemi {
   /** Un revenant : le numéro qu'il avait. */
   revenu?: number
   sonne: number
+  /** Il sort de l'eau : d'où, au pied du bord, et depuis combien de pas ; sa place l'attend sur les planches. */
+  hisse: { x: number; z: number; pas: number } | null
   signal: number
   /** Vers où il est tourné, en radians autour de y (0 : +z) : là où il avance, ou le joueur quand il s'arrête. Dit où est sa tête. */
   cap: number
@@ -664,6 +666,12 @@ export function creerEnnemis(
 
   function lire(p: Ennemi) {
     const { x, y, z } = p.agent.position()
+    if (p.hisse) {
+      const { duree, hisse, bas } = SORTIE_DE_L_EAU
+      const part = p.hisse.pas / enPas(duree)
+      const [haut, dessus] = [Math.min(1, part / hisse), Math.max(0, (part - hisse) / (1 - hisse))]
+      return void (p.corps = { x: p.hisse.x + (x - p.hisse.x) * dessus, z: p.hisse.z + (z - p.hisse.z) * dessus, pieds: y + bas * (1 - haut) })
+    }
     if (p.agent.passage()) return void (p.corps = { x, z, pieds: y })
     // Le maillage de navigation arrondit les hauteurs : les pieds exacts se lisent sur le décor, par un rayon vers le bas.
     const sol = lancerRayon([x, y + 1, z], [0, -1, 0], 3)
@@ -713,7 +721,7 @@ export function creerEnnemis(
     ajouter(type: TypeEnnemi, ou: Omit<Depart, 'type'>, vie: number, revenant?: Pick<Gisant, 'ennemi' | 'perdus'>) {
       const { rayon, hauteur, allure } = TYPES[type]
       const agent = navigation.ajouter(ou.x, ou.pieds ?? 0, ou.z, rayon, debout(type), hauteur, allure)
-      const p: Ennemi = { id: apparus++, type, agent, presse: false, gene: false, corps: { x: 0, z: 0, pieds: 0 }, vie, vieDeDepart: vie, subis: { tete: 0, buste: 0, bras: 0, jambes: 0 }, perdus: [], perdra: [], sonne: 0, cap: 0, signal: 0, signalSur: null, allonge: false, repos: 0, marque: 0, dresse: false, repere: { x: 0, z: 0 }, pasSurPlace: 0, cible: null, bute: null, acces: null, vias: [], detours: 0, installe: null, balance: 0, reprise: 0, enPlace: false, ...(type === 'boss' && { plomb: new Map(PLAQUES.map((plaque) => [plaque, BOSS.plaque])) }), decision: 0, but: null }
+      const p: Ennemi = { id: apparus++, type, agent, presse: false, gene: false, corps: { x: 0, z: 0, pieds: 0 }, vie, vieDeDepart: vie, subis: { tete: 0, buste: 0, bras: 0, jambes: 0 }, perdus: [], perdra: [], sonne: 0, hisse: null, cap: 0, signal: 0, signalSur: null, allonge: false, repos: 0, marque: 0, dresse: false, repere: { x: 0, z: 0 }, pasSurPlace: 0, cible: null, bute: null, acces: null, vias: [], detours: 0, installe: null, balance: 0, reprise: 0, enPlace: false, ...(type === 'boss' && { plomb: new Map(PLAQUES.map((plaque) => [plaque, BOSS.plaque])) }), decision: 0, but: null }
       lire(p)
       p.repere = { x: p.corps.x, z: p.corps.z }
       horde.push(p)
@@ -721,11 +729,14 @@ export function creerEnnemis(
       Object.assign(p, { revenu: revenant.ennemi, perdus: revenant.perdus, sonne: enPas(LEVER) })
       p.agent.presser(allureDe(p))
     },
-    /** Un ennemi qui sort de l'eau : il lui faut un instant pour se dresser. Rend son numéro. */
-    surgir(type: TypeEnnemi, ou: Omit<Depart, 'type'>, vie: number): number {
+    /** Un ennemi se hisse hors de l'eau, de ce point au pied du bord jusqu'à cette place sur les planches. Rend son numéro. */
+    surgir(type: TypeEnnemi, ou: Omit<Depart, 'type'>, vie: number, de: Pick<Corps, 'x' | 'z'>): number {
       this.ajouter(type, ou, vie)
       const p = horde.at(-1)!
-      p.sonne = enPas(SORTIE_DE_L_EAU)
+      p.hisse = { x: de.x, z: de.z, pas: 0 }
+      p.cap = Math.atan2(ou.x - de.x, ou.z - de.z)
+      p.agent.arreter()
+      lire(p)
       return p.id
     },
     /** Retire du jeu cet ennemi vivant, et rend ce qu'il lui reste de vie : il replonge. */
@@ -753,7 +764,7 @@ export function creerEnnemis(
     },
     /** Les ennemis en jeu, pour l'état de la partie. */
     etat(): EtatEnnemi[] {
-      return horde.map((p) => ({ ...p.corps, id: p.id, type: p.type, vie: p.vie, signal: p.signal > 0, vise: p.signal > 0 ? p.signalSur : (p.cible?.barricade ?? null), touche: p.marque > 0, passage: p.agent.passage(), ...(p.perdus.length > 0 && { perdus: p.perdus }), ...(p.revenu !== undefined && { revenu: p.revenu }), ...(p.type === 'pecheur' && { geste: p.balance > 0 ? ('balance' as const) : p.reprise > 0 ? ('reprise' as const) : null }), ...(p.plomb && { plaques: [...p.plomb.keys()], cap: p.cap, geste: p.balance > 0 ? ('grappin' as const) : null }) }))
+      return horde.map((p) => ({ ...p.corps, id: p.id, type: p.type, vie: p.vie, signal: p.signal > 0, vise: p.signal > 0 ? p.signalSur : (p.cible?.barricade ?? null), touche: p.marque > 0, passage: p.hisse ? 'grimpe' : p.agent.passage(), ...(p.perdus.length > 0 && { perdus: p.perdus }), ...(p.revenu !== undefined && { revenu: p.revenu }), ...(p.type === 'pecheur' && { geste: p.balance > 0 ? ('balance' as const) : p.reprise > 0 ? ('reprise' as const) : null }), ...(p.plomb && { plaques: [...p.plomb.keys()], cap: p.cap, geste: p.balance > 0 ? ('grappin' as const) : null }) }))
     },
     /**
      * Une balle tirée : le premier ennemi sur son trajet, avant la distance donnée (celle du décor), la reçoit et perd ces
@@ -879,7 +890,13 @@ export function creerEnnemis(
         const hauteur = hauteurDe(p)
         const duJoueur = (c: Corps) => Math.hypot(joueur.x - c.x, joueur.z - c.z)
         const avant = p.corps
+        if (p.hisse && ++p.hisse.pas >= enPas(SORTIE_DE_L_EAU.duree)) p.hisse = null
         lire(p)
+        if (p.hisse) {
+          if (p.marque > 0) p.marque--
+          Object.assign(p, { attaque: undefined, decision: 0, repere: { x: p.corps.x, z: p.corps.z }, pasSurPlace: 0 })
+          continue
+        }
         const monte = p.corps.pieds - avant.pieds
         // Qui lâche prise part d'abord de côté, vers le pied du mur : il tombe droit, dès le premier pas.
         p.dresse = p.agent.passage() === 'grimpe' && (Math.abs(monte) > Math.hypot(p.corps.x - avant.x, p.corps.z - avant.z) || (monte < 0 && (p.dresse || p.marque > 0)))

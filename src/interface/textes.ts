@@ -2,7 +2,6 @@
 import { MUNITIONS, RECETTES, type Article } from '../partie/achats.ts'
 import type { NomArme } from '../partie/arme.ts'
 import { MATERIAUX, type Materiau } from '../partie/decor.ts'
-import type { Parole } from '../partie/lagune.ts'
 
 export const NOMS: Record<NomArme | Article, string> = {
   pistolet: 'Pistolet',
@@ -57,18 +56,6 @@ export const PASSAGES: Record<string, string> = { passerelle: 'Passerelle', plan
 
 /** Les sections de la commande : chacune commence à cet article, dans l'ordre de `ARTICLES.panier`. */
 export const SECTIONS: Partial<Record<Article, { nom: string; chinois: string }>> = { chasse: { nom: 'Armes', chinois: '槍' }, soins: { nom: 'Soins', chinois: '藥' }, mainsSures: { nom: 'Atouts', chinois: '巧' }, kit: { nom: 'À construire', chinois: '障' } }
-
-/** Ce que dit le compagnon, au village flottant. */
-export const PAROLES: Record<Parole, string> = {
-  secours: 'À moi ! Ils m’ont encerclé !',
-  merci: 'Je te dois la vie. Je te couvre, avance !',
-  derriere: 'Derrière toi !',
-  releve: 'Je suis à terre… aide-moi !',
-  debout: 'Debout. On n’a pas fini.',
-  eau: 'Des bulles ! Ils viennent de l’eau !',
-  bateau: 'Le bateau est à quai, va te ravitailler !',
-  crabe: 'Tire sur ses cordes ! Sa carapace arrête tout !',
-}
 
 export const TOUCHES = [
   ['Z Q S D', 'marcher', '行走'],

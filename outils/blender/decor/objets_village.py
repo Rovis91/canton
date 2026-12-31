@@ -91,13 +91,26 @@ def pieu(nom, H, d, corde=True, fond=0.0):
 
 
 def echelle(d):
-    """L'échelle qui sort de l'eau, montants peints : la seule couleur vive au ras de l'eau, on la cherche des yeux en nageant."""
+    """Une vieille échelle de pêcheur, au flanc d'un ponton."""
     o = Objet('echelle-eau', d)
-    r = Rep(o, mat='bois', teinte='orange', usure=0.25, mousse=0.35, ton=0.6)
+    r = Rep(o, mat='bois', teinte='brun', usure=0.6, mousse=0.5, ton=0.5)
     for s in (-1, 1):
         r.tube([(s * 0.28, -1.7, 0.16), (s * 0.28, 0.0, 0.14), (s * 0.28, 0.62, 0.12), (s * 0.28, 0.76, 0.02), (s * 0.28, 0.7, -0.12)], 0.035, 7, bouts=True)
     for k in range(7):
         r.avec(teinte='brun', mousse=0.6 - 0.05 * k).boite(-0.27, 0.27, -1.5 + 0.24 * k, -1.455 + 0.24 * k, 0.10, 0.20, 'frhb')
+    return o
+
+
+def mur_quai(nom, L, d):
+    """Le mur du quai, au-dessus et au-dessous de l'eau : des blocs de granit, sa bordure, des algues. Le nu est en z = 0, le dehors en +z."""
+    o = Objet(nom, d)
+    r = Rep(o, mat='dalle', mousse=0.55, usure=0.5)
+    r.bloc(-L / 2, L / 2, -0.24, 0.02, -0.55, 0.06, 0.02, 'fhgd', pas=1)
+    for j in range(5):
+        y, n = -0.24 - 0.42 * j, 3
+        for k in range(n + j % 2):
+            a, b = max(-L / 2, -L / 2 + L * (k - 0.5 * (j % 2)) / n), min(L / 2, -L / 2 + L * (k + 1 - 0.5 * (j % 2)) / n)
+            r.avec(ton=0.34 + 0.2 * bruit(nom, j, k), mousse=0.5 + 0.1 * j).bloc(a + 0.008, b - 0.008, y - 0.41, y, -0.3, -0.02 + 0.03 * bruit(nom, k, j), 0.02, 'fhbgd', pas=1)
     return o
 
 
@@ -469,14 +482,16 @@ def mat(nom, H, d):
         perche(b.avec(mat='ecorce', teinte='bambou'), lisse(k, -0.02), lisse(k, 1.02), 0.045, 6)
     for k in range(n):
         for j in range(4):
-            if bruit(nom, k, j) < 0.24:
+            if bruit(nom, k, j) < 0.1:
                 continue
             q = 1.0 if bruit(nom, k, j, 'q') > 0.35 else 0.45
             f = lambda s, c, k=k, j=j, q=q: lisse(k + 1, (j + s) / 4) * (c * q + 1 - q) + lisse(k, (j + s) / 4) * (1 - (c * q + 1 - q)) + V((0, 0, 0.16 * math.sin(math.pi * c)))
             t.avec(ton=0.52 + 0.16 * bruit(nom, k, j, 't')).nappe(f, 2, 3, 1.1, 1.0, souple=lambda s, c: 0.5 * math.sin(math.pi * c))
     c = b.avec(mat='ecorce', teinte='corde', ton=0.5)
-    for x, z in ((-6.5, -5), (-6.5, 5), (6, -5.2), (6, 5.2)):   # les haubans
-        c.tube([(0.05, H - 1.2, 0), (x, 0.9, z)], 0.02, 4)
+    a = math.radians(20)                                     # le mât est posé tourné de 20° : les haubans vont à la lisse, écrite dans le repère du pont (village.ts)
+    for u, w in ((-6.5, -5.94), (-6.5, 5.94), (6.4, -5.94), (3.4, 5.94)):
+        x, z = u * math.cos(a) - w * math.sin(a), u * math.sin(a) + w * math.cos(a)
+        c.tube([(0.05, H - 1.2, 0), (x, 0.96, z)], 0.02, 4)
     return o
 
 
@@ -957,7 +972,7 @@ OBJETS = {'echelle-eau': echelle, 'caisses-poisson': caisses_poisson, 'sechoir-f
           'cordages': cordages, 'viviers': viviers, 'lanternes': lanternes, 'lampion': lampion, 'enseigne': enseigne, 'bacs-plantes': bacs_plantes, 'bassin-filet': bassin_filet, 'pile-planches': pile_planches, 'grue-bois': grue_bois, 'vigie': vigie}
 
 FICHES = [
-    fiche('Pontons du village', ['ponton', 'bord', 'pieu', 'echelle-eau'], 'le village flottant', 'avant', 'vu', "Des planches sur des fûts et des bambous liés ; les montants vifs des échelles disent où sortir de l'eau."),
+    fiche('Pontons du village', ['ponton', 'bord', 'pieu', 'echelle-eau', 'mur-quai'], 'le village flottant', 'avant', 'vu', "Des planches sur des fûts et des bambous liés  ; à l'ouest, le mur de granit du quai de Canton."),
     fiche('Maisons flottantes', ['mur-planches', 'linteau-planches', 'toit-tole', 'maison-loin'], 'le village flottant', 'avant, pendant', 'vu', "Planches peintes, tôles clouées sur les trous, toits lestés de pierres et de pneus. Un rideau noué marque chaque porte."),
     fiche('Le bateau-restaurant', ['mur-laque', 'linteau-laque', 'toit-tuiles', 'colonne', 'plancher', 'escalier'], 'le village flottant', 'avant', 'vu', "Un restaurant flottant à galeries : colonnes rouges, verres de couleur, grand toit aux coins relevés."),
     fiche("La jonque de l'armée", ['coque-jonque', 'pont-jonque', 'mat'], 'le village flottant', 'pendant', 'supposé', "Une jonque réquisitionnée, échouée ; sa voile lattée pend, son œil peint regarde encore les pontons."),

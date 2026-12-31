@@ -16,7 +16,7 @@ export const PREMIERS = 3
 export const ENFERMES = 5
 const PATIENCE = enPas(3)
 
-/** Le rythme du village flottant (lagune.ts) : ce que dure son calme, quand il peut commencer, et par où entre un ennemi quand rien ne le cache. */
+/** Le rythme du village flottant (lagune.ts) : ce que dure son calme, quand il peut commencer, et par où entre un ennemi. */
 export interface Continu {
   calme: number
   finie(): boolean
@@ -82,11 +82,8 @@ export function creerVagues(etat: Etat, difficulte: Difficulte, ennemis: Ennemis
       const suivant = attente[tour]
       if (--delai > 0 || !suivant || etat.ennemis.length >= etat.plafond) return
       if (continu) {
-        // Les deux tiers viennent pas à pas, le reste d'un coup. Un sur trois sort de l'eau, et tous ceux que rien ne cacherait.
-        const eau = suivant.type === 'aquatique' || (attente.length % 3 === 0 && suivant.type !== 'boss')
-        const cache = eau ? null : ennemis.placeLibre(suivant.type, regard)
-        if (cache) ennemis.ajouter(suivant.type, cache, suivant.vie)
-        else if (!continu.entrer(suivant)) return
+        // Les deux tiers viennent pas à pas, le reste d'un coup ; par où, le village le dit : la ville ou l'eau (lagune.ts).
+        if (!continu.entrer(suivant)) return
         attente.splice(tour, 1)
         delai = enPas(cadence * (attente.length > total / 3 ? 1.25 : 0.4))
         return

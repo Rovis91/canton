@@ -80,7 +80,7 @@ export function creerCrabe(exemplaire: (nom: string) => THREE.Mesh, racine: THRE
       if (suite && (suite.t += dt) > SUITE) suite = null
       const mort = etat.etape === 'mort'
       sonne += ((etat.etape === 'etourdi' ? 1 : 0) - sonne) * (1 - Math.exp(-8 * dt))
-      renverse = mort ? Math.min(1, renverse + dt / 1.6) : 0
+      renverse = mort ? Math.min(1, renverse + dt / 0.9) : 0
       const nues = etat.ficelles.every((f) => f <= 0)
       ouvert = nues ? Math.min(1, ouvert + dt / BASCULE) : 0
       crabe.position.set(etat.x, etat.y, etat.z)
@@ -88,13 +88,13 @@ export function creerCrabe(exemplaire: (nom: string) => THREE.Mesh, racine: THRE
       const { coup } = etat
       const arme = coup ? Math.min(1, coup.part * 1.25) ** 0.7 : 0
       const frappe = suite ? Math.sin(Math.PI * Math.min(1, suite.t / SUITE)) : 0
-      // Mort, il bascule sur le dos ; sonné, il tangue ; il se cabre avant de frapper et s'abat avec le coup.
-      corps.rotation.set(-0.16 * arme + 0.2 * frappe + 0.05 * Math.sin(1.7 * t) + 0.14 * sonne * Math.sin(9 * t), 0, 0.035 * Math.sin(1.1 * t) + 0.2 * sonne * Math.sin(6.5 * t) + Math.PI * 0.94 * renverse ** 2)
-      corps.position.set(0, 0.1 * Math.sin(1.7 * t) + 0.35 * arme - 0.3 * frappe + 2.6 * Math.sin(Math.PI * 0.5 * renverse) * renverse, 0.8 * frappe)
+      // Mort, il lève les pinces et les pattes, frémit, et coule droit ; sonné, il tangue ; il se cabre avant de frapper et s'abat avec le coup.
+      corps.rotation.set(-0.16 * arme + 0.2 * frappe + 0.05 * Math.sin(1.7 * t) + 0.14 * sonne * Math.sin(9 * t), 0, 0.035 * Math.sin(1.1 * t) + 0.2 * sonne * Math.sin(6.5 * t) + 0.05 * renverse * Math.sin(3 * t))
+      corps.position.set(0, 0.1 * Math.sin(1.7 * t) + 0.35 * arme - 0.3 * frappe, 0.8 * frappe)
       for (const { cote, bras, doigt, pose } of pinces) {
         const sorte = coup?.sorte ?? suite?.sorte
         const sien = sorte && (sorte === 'masse' || sorte === 'ecume' || sorte === 'travee' || cote === (coup?.cote ?? suite!.cote))
-        const but = mort ? [0.5, 0.9, 0.7, 0] : sonne > 0.4 ? [0.3, -0.5, 0.5, 0] : sien ? (coup ? LEVEE : TOMBEE)[sorte] : REPOS
+        const but = mort ? [0.15, 1.35 + 0.08 * Math.sin(9 * t + cote), 0.9, 0] : sonne > 0.4 ? [0.3, -0.5, 0.5, 0] : sien ? (coup ? LEVEE : TOMBEE)[sorte] : REPOS
         for (let k = 0; k < 4; k++) pose[k]! += (but[k]! - pose[k]!) * (1 - Math.exp(-(suite && sien ? 22 : 6) * dt))
         const [cap, levee, pli, avance] = pose
         // Prête à partir, elle tremble : le coup se voit venir.
@@ -105,9 +105,9 @@ export function creerCrabe(exemplaire: (nom: string) => THREE.Mesh, racine: THRE
       }
       for (const { cote, k, hanche, genou, cap } of pattes) {
         const pas = Math.sin(5 * t + 1.9 * k + cote)
-        const plie = 0.55 * renverse
-        hanche.rotation.set(0, cap + 0.05 * pas, 0.5 + 0.05 * pas + 0.5 * plie + 0.25 * sonne * Math.sin(8 * t + k))
-        genou.rotation.z = -0.28 - 0.07 * pas - 2.1 * plie
+        const frisson = 0.06 * renverse * Math.sin(23 * t + 2 * k + cote)
+        hanche.rotation.set(0, cap + 0.05 * pas, 0.5 + 0.05 * pas + 0.75 * renverse + frisson + 0.25 * sonne * Math.sin(8 * t + k))
+        genou.rotation.z = -0.28 - 0.07 * pas - 0.7 * renverse - frisson
       }
       for (const [i, f] of ficelles.entries()) {
         f.groupe.visible = etat.ficelles[i]! > 0

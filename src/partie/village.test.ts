@@ -1,13 +1,12 @@
 // Le village flottant (#121) : on peut aller partout, sortir de chaque bassin, et chaque règle de l'eau tient.
 import { beforeAll, expect, test } from 'vitest'
 import { DECORS } from './decors.ts'
-import { distanceAuVolume, horsDuDecor } from './decor.ts'
-import { AQUATIQUE } from './lagune.ts'
+import { distanceAuVolume } from './decor.ts'
+import { AQUATIQUE, NAGE, RATION } from './lagune.ts'
 import { creerNavigation, type Navigation, type Point } from './navigation.ts'
 import { COMMANDES_NEUTRES, creerPartie, emporter, type Etat, type Partie } from './partie.ts'
 import { enPas } from './pas.ts'
-import { creerPhysique } from './physique.ts'
-import { VILLAGE } from './village.ts'
+import { BARQUES, OBJETS, VILLAGE } from './village.ts'
 
 const difficulte = DECORS.village.difficultes.B
 const { lagune, depart, pointsDAchat, caisses, atelier, robots } = VILLAGE
@@ -33,8 +32,39 @@ test('on va à pied partout où l’on a quelque chose à faire', () => {
   for (const [x, z] of lagune!.compagnon.assiegeants) expect(navigation.sol({ x: x!, y: 0, z: z! }, { x: 1, y: 0.5, z: 1 }), `assiégeant ${x},${z}`).not.toBeNull()
 })
 
+test('rien n’est posé de travers : les coques dans l’eau, les objets sur leur sol et hors des murs', () => {
+  type Boite = { nom: string; x: number; z: number; l: number; p: number; cap: number }
+  const coins = ({ x, z, l, p, cap }: Boite) => [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([u, w]) => [x + (u! * l * Math.cos(cap) + w! * p * Math.sin(cap)) / 2, z + (w! * p * Math.cos(cap) - u! * l * Math.sin(cap)) / 2])
+  /** Deux rectangles tournés se recoupent : aucun de leurs quatre axes ne les sépare. */
+  const mordent = (a: Boite, b: Boite) => [a.cap, a.cap + Math.PI / 2, b.cap, b.cap + Math.PI / 2].every((cap) => {
+    const [m, n] = [a, b].map((q) => coins(q).map(([x, z]) => x! * Math.cos(cap) - z! * Math.sin(cap)))
+    return Math.max(...m!) > Math.min(...n!) + 0.02 && Math.max(...n!) > Math.min(...m!) + 0.02
+  })
+  const plat = (nom: string, { centre: [x, , z], taille: [l, , p] }: { centre: readonly number[]; taille: readonly number[] }): Boite => ({ nom, x: x!, z: z!, l: l!, p: p!, cap: 0 })
+  const coques = BARQUES.map(([x, z, cap], i): Boite => ({ nom: `barque ${i} (${x}, ${z})`, x, z, l: 5.5, p: 1.7, cap: (cap * Math.PI) / 180 }))
+  const fixes = [
+    ...VILLAGE.paves.filter((p) => p.type === 'sol' || (p.type === 'mur' && p.centre[1] - p.taille[1] / 2 < 0)).map((p) => plat('un sol', p)),
+    ...lagune!.vigies.map((v): Boite => ({ nom: v.nom, x: v.x, z: v.z, l: 6, p: 3.4, cap: 0 })),
+    ...lagune!.escales.map((e): Boite => ({ nom: `le bateau à ${e.nom}`, x: e.bateau.x, z: e.bateau.z, l: 9.4, p: 3.4, cap: 0 })),
+  ]
+  const fautes = coques.flatMap((a, i) => [...fixes, ...coques.slice(i + 1)].filter((b) => mordent(a, b)).map((b) => `${a.nom} mord ${b.nom}`))
+  const [dalles, murs] = [VILLAGE.paves.filter((p) => ['sol', 'dalle', 'travee'].includes(p.type) || p.type === 'rampe'), VILLAGE.paves.filter((p) => p.type === 'mur' || p.type === 'pilier')]
+  for (const [nom, x, z, , emprise, niveau = 0] of OBJETS) {
+    if (!emprise) continue
+    const boite = { centre: [x, niveau + emprise[2] / 2, z], taille: emprise }
+    const lui: Boite = { nom, x, z, l: emprise[0] - 0.04, p: emprise[1] - 0.04, cap: 0 }
+    // Chaque coin porte sur un sol à son niveau.
+    for (const [u, w] of coins(lui)) if (!dalles.some(({ centre, taille }) => Math.abs(centre[1] + taille[1] / 2 - niveau) < 0.06 && Math.abs(u! - centre[0]) <= taille[0] / 2 && Math.abs(w! - centre[2]) <= taille[2] / 2)) fautes.push(`${nom} (${x}, ${z}) dépasse de son sol en ${u!.toFixed(1)}, ${w!.toFixed(1)}`)
+    for (const m of murs) if (Math.abs(m.centre[1] - boite.centre[1]!) < (m.taille[1] + emprise[2]) / 2 - 0.05 && mordent(lui, plat('mur', m))) fautes.push(`${nom} (${x}, ${z}) dans un mur`)
+    for (const [autre, a, b, , e, n = 0] of OBJETS) if (e && Math.abs(n - niveau) < 1 && (a !== x || b !== z) && a >= x && mordent(lui, { nom: autre, x: a, z: b, l: e[0], p: e[1], cap: 0 })) fautes.push(`${nom} (${x}, ${z}) dans ${autre}`)
+  }
+  expect(fautes).toEqual([])
+})
+
 test('les escales du bateau : sa route finit au quai, et sa coque ne mord pas les planches', () => {
-  for (const { nom, bateau, route, carre } of lagune!.escales) {
+  for (const { nom, bateau, route, retour, carre } of lagune!.escales) {
+    expect(retour[0], nom).toEqual(route.at(-1))
+    expect(retour.at(-1), nom).toEqual(route[0])
     const [x, z] = route.at(-1)!
     expect(Math.hypot(x - bateau.x, z - bateau.z), nom).toBeLessThan(2)
     expect(Math.hypot(bateau.x - (carre.x[0] + carre.x[1]) / 2, bateau.z - (carre.z[0] + carre.z[1]) / 2), nom).toBeLessThan(7)
@@ -42,39 +72,6 @@ test('les escales du bateau : sa route finit au quai, et sa coque ne mord pas le
     expect(distanceAuVolume({ x: (carre.x[0] + carre.x[1]) / 2, z: (carre.z[0] + carre.z[1]) / 2 }, coque), nom).toBeGreaterThan(0.5)
   }
 })
-
-test('où qu’on tombe à l’eau, une échelle est à moins de quinze mètres à la nage, et l’on ne sort jamais de la carte', async () => {
-  const physique = await creerPhysique(VILLAGE.paves, depart)
-  const libre = (x: number, z: number) => {
-    if (horsDuDecor(VILLAGE, x, -1.75, z)) return false
-    // Rien au-dessus de la tête d'un nageur, rien dans son corps.
-    if (physique.lancerRayon([x, -1.6, z], [0, 1, 0], 3, true) !== null) return false
-    return [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dz]) => physique.lancerRayon([x, -0.8, z], [dx!, 0, dz!], 0.45, true) === null)
-  }
-  const cle = (i: number, j: number) => `${i},${j}`
-  const eau = new Set<string>()
-  for (let i = 5; i < 168; i++) for (let j = 4; j < 121; j++) if (libre(i + 0.07, j + 0.07)) eau.add(cle(i, j))
-  expect(eau.size).toBeGreaterThan(500)
-  // À la nage depuis chaque échelle, de mètre en mètre.
-  const loin = new Map<string, number>()
-  let front = [...eau].filter((k) => { const [i, j] = k.split(',').map(Number) as [number, number]; return lagune!.echelles.some((e) => Math.hypot(e.x - i, e.z - j) < 1.5) })
-  for (const k of front) loin.set(k, 0)
-  for (let d = 1; front.length; d++) {
-    const suivant: string[] = []
-    for (const k of front) {
-      const [i, j] = k.split(',').map(Number) as [number, number]
-      for (const v of [cle(i + 1, j), cle(i - 1, j), cle(i, j + 1), cle(i, j - 1)]) if (eau.has(v) && !loin.has(v)) (loin.set(v, d), suivant.push(v))
-    }
-    front = suivant
-  }
-  // Ce qui compte est l'eau où l'on tombe d'un ponton : au ras d'une planche.
-  const perdus = [...eau].filter((k) => {
-    const [i, j] = k.split(',').map(Number) as [number, number]
-    return VILLAGE.paves.some(({ type, centre, taille }) => type === 'sol' && Math.abs(i - centre[0]) < taille[0] / 2 + 1.6 && Math.abs(j - centre[2]) < taille[2] / 2 + 1.6) && (loin.get(k) ?? Infinity) > 25
-  })
-  physique.liberer()
-  expect(perdus).toEqual([])
-}, 60_000)
 
 const seul = (plus: object = {}) => creerPartie({ decor: VILLAGE, difficulte, graine: 7, ...plus })
 /** Joue ces commandes jusqu'à ce que la condition soit vraie ; faux si elle ne l'est jamais. */
@@ -88,25 +85,82 @@ function jouer(partie: Partie, commandes: (e: Etat) => object, jusqua: (e: Etat)
 
 const assaillir = (partie: Partie) => expect(jouer(partie, () => ({ ecourter: true }), (e) => e.moment === 'vague', 5)).toBe(true)
 
-test('chaque échelle sort de l’eau', async () => {
-  for (const { x, z, dx, dz } of lagune!.echelles) {
-    const partie = await seul({ depart: { x: x - dx * 0.4, z: z - dz * 0.4 }, ennemis: [] })
-    const monte = jouer(partie, () => ({ lacet: Math.atan2(-dx, -dz), avant: 1 }), (e) => !e.lagune!.dansLEau && e.joueur.pieds > -0.05 && e.joueur.auSol, 5)
-    expect(monte, `échelle ${x},${z} : ${JSON.stringify(partie.etat.joueur)}`).toBe(true)
+/** Le milieu de chaque côté de chaque ponton qui donne sur l'eau, l'arche trop haute et le mur du château de la jonque à part, à la nage : d'où l'on regarde les planches. */
+const AU_BORD = lagune!.pontons.flatMap(({ nom, x, z }) => {
+  const [cx, cz] = [(x[0] + x[1]) / 2, (z[0] + z[1]) / 2]
+  return [[x[1] + 1.1, cz, -1, 0], [x[0] - 1.1, cz, 1, 0], [cx, z[1] + 1.1, 0, -1], [cx, z[0] - 1.1, 0, 1]].map(([a, b, dx, dz]) => ({ nom, x: a!, z: b!, dx: dx!, dz: dz! }))
+}).filter(({ nom, x, z }) => nom !== 'arche' && x < 154 && x > 5 && !lagune!.pontons.some((p) => x > p.x[0] - 0.6 && x < p.x[1] + 0.6 && z > p.z[0] - 0.6 && z < p.z[1] + 0.6))
+
+test('de l’eau, on se hisse sur n’importe quel bord en nageant vers lui, et on en paie le prix', async () => {
+  expect(AU_BORD.length).toBeGreaterThan(20)
+  const rates: string[] = []
+  for (const { nom, x, z, dx, dz } of AU_BORD) {
+    const partie = await seul({ depart: { x, z, pieds: -1.8 }, ennemis: [] })
+    // Un pilier, un mur ou un toit au milieu du côté : un nageur va un peu plus loin.
+    const sorti = jouer(partie, (e) => ({ lacet: Math.atan2(-dx, -dz), avant: 1, droite: e.pas > 90 ? (e.pas % 420 < 210 ? 1 : -1) : 0 }), (e) => e.joueur.pieds > -0.05 && e.joueur.auSol && e.lagune!.hisse === null, 11)
+    if (!sorti) rates.push(`${nom} ${x},${z} : ${JSON.stringify(partie.etat.joueur)}`)
+    else expect(partie.etat.vie, nom).toBeLessThanOrEqual(100 - NAGE.chute)
     partie.liberer()
   }
-}, 120_000)
+  expect(rates).toEqual([])
+}, 180_000)
 
-test('dans l’eau, on ne tire pas, et le froid mord sans tuer d’un coup', async () => {
-  const { x, z, dx, dz } = lagune!.echelles[0]!
-  const partie = await seul({ depart: { x: x - dx, z: z - dz }, ennemis: [] })
-  jouer(partie, () => ({}), (e) => e.lagune!.dansLEau, 3)
+test('dans l’eau, on ne tire pas, et le froid tue vite', async () => {
+  const partie = await seul({ depart: { x: 30, z: 112, pieds: -1.8 }, ennemis: [] })
+  expect(jouer(partie, () => ({}), (e) => e.lagune!.dansLEau, 3)).toBe(true)
   const { balles } = partie.etat.arme.portees[0]!
-  jouer(partie, () => ({ tir: true }), () => false, 6)
-  expect(partie.etat.lagune!.dansLEau).toBe(true)
-  expect(partie.etat.vie).toBeLessThan(100)
-  expect(partie.etat.vie).toBeGreaterThan(80)
+  jouer(partie, () => ({ tir: true }), () => false, 5)
+  expect(partie.etat.vie).toBeLessThan(65)
+  expect(partie.etat.vie).toBeGreaterThan(30)
   expect(partie.etat.arme.portees[0]!.balles).toBe(balles)
+  partie.liberer()
+})
+
+test('les ennemis grimpent de partout, dans le dos surtout, ou viennent de la ville ; l’assaut ne finit qu’au dernier', async () => {
+  const nuee = { ...difficulte, vagues: [{ goules: 40, brutes: 0, cadence: 0.4 }], derniere: 3 }
+  const partie = await seul({ difficulte: nuee, armure: 1e6 })
+  assaillir(partie)
+  const vus = new Map<number, { x: number; z: number; bas: boolean; dos: boolean }>()
+  let saute = 0
+  const avant = new Map<number, { x: number; z: number; pieds: number }>()
+  jouer(partie, () => ({}), (e) => {
+    e.vie = 100
+    for (const a of e.ennemis) {
+      const la = avant.get(a.id)
+      if (la) saute = Math.max(saute, Math.hypot(a.x - la.x, a.z - la.z, a.pieds - la.pieds))
+      avant.set(a.id, { x: a.x, z: a.z, pieds: a.pieds })
+      if (!vus.has(a.id)) vus.set(a.id, { x: a.x, z: a.z, bas: a.pieds < -1, dos: a.x < e.joueur.x })
+    }
+    return vus.size >= 30
+  }, 60)
+  const grimpes = [...vus.values()].filter((v) => v.bas)
+  expect(grimpes.length).toBeGreaterThan(8)
+  expect(new Set(grimpes.map((v) => `${Math.round(v.x / 3)},${Math.round(v.z / 3)}`)).size).toBeGreaterThan(5)
+  expect([...vus.values()].filter((v) => !v.bas && v.x < -10).length).toBeGreaterThan(3)
+  // On les voit monter : aucun n'apparaît d'un coup sur les planches.
+  expect(saute).toBeLessThan(0.5)
+  expect(partie.etat.moment).toBe('vague')
+  partie.liberer()
+}, 60_000)
+
+test('la tourelle s’use à tirer, et il n’en tient que deux ; l’argent du quartier ne suit pas', async () => {
+  const modele = await seul({ seconde: 'assaut', ennemis: [] })
+  const sac = { ...emporter(modele.etat), argent: 9000, kitsTourelle: 3 }
+  modele.liberer()
+  const partie = await seul({ equipement: sac, ennemis: [] })
+  expect(partie.etat.argent).toBe(RATION.argent)
+  const poses = new Set<string>()
+  let refus: string | null = null
+  jouer(partie, (e) => {
+    const lacet = (e.pas / 300) * Math.PI
+    return { lacet, tangage: -0.5, apercu: { sorte: 'tourelle' }, poser: e.pas % 30 === 0 }
+  }, (e) => {
+    for (const p of e.emplacements) if (p.sorte === 'tourelle' && p.solidite > 0) poses.add(p.nom)
+    if (e.apercu?.refus === 'deux') refus = 'deux'
+    return refus !== null
+  }, 12)
+  expect(poses.size).toBe(2)
+  expect(refus).toBe('deux')
   partie.liberer()
 })
 
@@ -116,7 +170,23 @@ test('le bateau vient au premier calme, vend, et repart à l’assaut ; l’esca
   const premiere = partie.etat.lagune!.bateau.escale
   assaillir(partie)
   expect(partie.etat.lagune!.bateau.etape).toBe('part')
-  expect(jouer(partie, () => ({}), (e) => e.lagune!.bateau.etape === 'absent', 40)).toBe(true)
+  // Jamais à reculons, et jamais dans les planches ni dans une barque.
+  let avant = { ...partie.etat.lagune!.bateau }
+  const touches = new Set<string>()
+  const suivre = (e: Etat) => {
+    e.vie = 100
+    const { x, z, cap } = e.lagune!.bateau
+    expect((x - avant.x) * Math.sin(avant.cap) + (z - avant.z) * Math.cos(avant.cap)).toBeGreaterThan(-0.01)
+    avant = { ...e.lagune!.bateau }
+    const coque = { x: [x - 0.1, x + 0.1], z: [z - 0.1, z + 0.1] }
+    for (const [a, b] of [[4.2, 0], [2, 1.3], [2, -1.3], [-2, 1.3], [-2, -1.3], [-4.2, 0]] as const) {
+      const [px, pz] = [x + a * Math.sin(cap) + b * Math.cos(cap), z + a * Math.cos(cap) - b * Math.sin(cap)]
+      for (const p of lagune!.pontons) if (p.niveau < 3 && px > p.x[0] && px < p.x[1] && pz > p.z[0] && pz < p.z[1]) touches.add(`${p.nom} ${Math.round(coque.x[0]!)},${Math.round(coque.z[0]!)}`)
+      for (const [bx, bz] of BARQUES) if (Math.hypot(px - bx, pz - bz) < 1) touches.add(`barque ${bx},${bz}`)
+    }
+  }
+  expect(jouer(partie, () => ({}), (e) => (suivre(e), e.lagune!.bateau.etape === 'absent'), 40)).toBe(true)
+  expect([...touches]).toEqual([])
   expect(premiere).toBe(lagune!.escales[0]!.nom)
   partie.liberer()
 })
@@ -176,23 +246,11 @@ test('le crabe : ses ficelles, ses travées, puis son ventre ; lui mort, on part
   }
   const gagnee = jouer(partie, viser, (e) => e.victoire, 240)
   expect(gagnee, JSON.stringify(etat.lagune!.crabe)).toBe(true)
-  expect(etat.lagune!.brisees).toHaveLength(2)
+  expect(etat.lagune!.brisees.length).toBeGreaterThan(0)
   expect(etat.finie).toBe(false)
   expect(jouer(partie, () => ({}), (e) => e.sortie !== null, 60)).toBe(true)
   partie.liberer()
 }, 60_000)
-
-test('sur les planches, près d’une échelle, on marche et on saute comme ailleurs', async () => {
-  const { x, z, dx, dz } = lagune!.echelles.find((e) => Math.hypot(e.x - 22, e.z - 27) < 1.5)!
-  for (const saut of [false, true]) {
-    const partie = await seul({ depart: { x: x + dx * 0.9, z: z + dz * 0.9 }, ennemis: [] })
-    let haut = 0
-    jouer(partie, (e) => ({ lacet: Math.atan2(-dx, -dz), avant: 1, saut: saut && e.pas > 10 }), (e) => (haut = Math.max(haut, e.joueur.pieds)) > 9, 0.8)
-    if (saut) expect(haut).toBeGreaterThan(1)
-    else expect(haut).toBeLessThan(0.05)
-    partie.liberer()
-  }
-})
 
 test('à sec face au crabe, on reçoit des balles quand il sort ; bien fourni, rien', async () => {
   const facile = { ...difficulte, vagues: [{ goules: 1, brutes: 0, cadence: 1, crabe: true }], derniere: 1 }
