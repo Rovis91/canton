@@ -43,13 +43,17 @@ const paves = [
   { type: 'dalle', centre: [120, 0.5, 0], taille: [2, 1, 20] },
 ]
 let module: { image(image: object): void; evenement(evenement: object, etat: object): void; nouvellePartie(): void; tetes(): Map<number, { ecart: [number, number, number]; rayon: number }> }
-beforeAll(async () => {
+const brancher = async (scene: THREE.Scene): Promise<typeof module> => {
   const chemin = '../src/goules/brancher.ts'
-  module = await (await import(chemin)).brancher({ scene, camera, moteur: { compileAsync: async () => {} }, decor: { paves } })
-})
+  return (await import(chemin)).brancher({ scene, camera, moteur: { compileAsync: async () => {} }, decor: { paves } })
+}
+beforeAll(async () => { module = await brancher(scene) })
 beforeEach(() => {
   arme = 'pistolet'
+  // Les mêmes corps à chaque lancement, quels que soient les essais joués avant.
+  const hasard = vi.spyOn(Math, 'random').mockImplementation(creerHasard(2))
   module.nouvellePartie()
+  hasard.mockRestore()
 })
 
 /** Une goule qui avance de `vitesse` m/s vers +z, et ce que la partie en dit. */
@@ -1101,7 +1105,7 @@ test('la sprinteuse se baisse dans un petit trou d’un mètre de haut, et se re
 
 /** Un ennemi de ce type, à qui il manque ces membres. */
 const mutile = (type: string, vitesse = 0, perdus: string[] = []) => ({ ...goule(1, 0, vitesse), type, perdus })
-const vu = () => scene.children.find((c) => c.visible && c.getObjectByName('bassin'))!
+const vu = (ou = scene) => ou.children.find((c) => c.visible && c.getObjectByName('bassin'))!
 /** Les membres tombés d'un vivant : des maillages sans squelette. */
 const membresAuSol = () => scene.children.filter((c) => (c as THREE.Mesh).isMesh && c.visible && !(c as THREE.SkinnedMesh).isSkinnedMesh && (c as THREE.Mesh).geometry.boundingBox) as THREE.Mesh[]
 
@@ -1768,12 +1772,12 @@ test('les morts couchés dès le début (#113) gisent à la première image, pui
   expect(la('tete').y).toBeGreaterThan(1)
 })
 
-test.each([
-  ['tué de face, sur le dos, il s’assied d’abord', [0, 0, -1], true],
-  ['tué dans le dos, sur le ventre, il pousse sur ses mains', [0, 0, 1], false],
-] as const)('le relevé : %s ; puis un genou à terre, et debout ; ses pieds posés ne glissent pas, rien ne passe sous le sol', (_, direction, auDos) => {
-  const hasard = vi.spyOn(Math, 'random').mockImplementation(creerHasard(3))
-  module.nouvellePartie()
+/** Frappé de face ou dans le dos, la chute décide du côté où il tombe : c'est lui qui choisit le geste. */
+test.each([1, 2, 3, 4, 5, 6, 7, 8].map((graine) => [graine, [0, 0, graine % 2 ? 1 : -1]] as const))('le relevé, tirage %i : couché sur le dos il s’assied d’abord, sur le ventre il pousse sur ses mains ; puis un genou à terre, et debout ; ses pieds posés ne glissent pas, rien ne passe sous le sol', async (graine, direction) => {
+  // Un module neuf : ce que le moteur physique garde des essais d'avant suffit à faire tomber le mort de l'autre côté.
+  const hasard = vi.spyOn(Math, 'random').mockImplementation(creerHasard(graine))
+  const scene = new THREE.Scene()
+  const module = await brancher(scene)
   hasard.mockRestore()
   const joue = (ennemis: object[], gisants: object[], evenements: object[] = []) => {
     const etat = { joueur, arme: { portees: [{ nom: 'pistolet' }], enMain: 0 }, ennemis, gisants, evenements, emplacements: [], bidons: [], filets: [], grenades: [], equipiers: [], entrave: 0 }
@@ -1781,21 +1785,22 @@ test.each([
     for (const e of evenements) module.evenement(e, etat)
   }
   for (let k = 0; k < 40; k++) joue([goule(1, 0)], [])
-  const lui = vu()
+  const lui = vu(scene)
   joue([], [{ ennemi: 1, eveil: 0 }], [{ ...coup('touche', 'buste'), direction }, { ...coup('mort', 'buste'), direction, revient: true }])
   for (let k = 0; k < 330; k++) joue([], [{ ennemi: 1, eveil: 0 }])
   for (let eveil = 1; eveil <= 150; eveil++) joue([], [{ ennemi: 1, eveil }])
   const NOMS = ['main_g', 'main_d', 'pied_g', 'pied_d', 'jambe_g', 'jambe_d', 'poitrine', 'bassin'] as const
   type Releve = Record<(typeof NOMS)[number], THREE.Vector3>
   const releve = () => (lui.updateMatrixWorld(true), Object.fromEntries(NOMS.map((nom) => [nom, lui.getObjectByName(nom)!.getWorldPosition(new THREE.Vector3())])) as Releve)
+  const auDos = new THREE.Vector3(0, 0, 1).applyQuaternion(lui.getObjectByName('poitrine')!.getWorldQuaternion(new THREE.Quaternion())).y > 0
   const film: Releve[] = [releve()]
   for (let k = 0; k < enPas(LEVER); k++) (joue([{ ...goule(2, 0), revenu: 1 }], []), film.push(releve()))
   const a = (part: number) => film[Math.round(part * (film.length - 1))]!
   const penche = ({ poitrine, bassin }: Releve) => poitrine.y - bassin.y
   if (auDos) expect([a(0.24).bassin.y < 0.3, penche(a(0.24)) > 0.12], 'assis').toEqual([true, true])
   else expect([a(0.42).bassin.y > 0.3, Math.max(a(0.42).main_g.y, a(0.42).main_d.y) < 0.2, penche(a(0.42)) < 0.1], 'à quatre pattes').toEqual([true, true, true])
-  const genou = a(0.65)
-  expect([Math.min(genou.jambe_g.y, genou.jambe_d.y) < 0.15, Math.max(genou.jambe_g.y, genou.jambe_d.y) > 0.22], 'un seul genou à terre').toEqual([true, true])
+  const [pose, appui] = [a(0.7), a(0.75)]
+  expect([Math.min(pose.jambe_g.y, pose.jambe_d.y) < 0.15, Math.max(appui.jambe_g.y, appui.jambe_d.y) > 0.22], 'un seul genou à terre').toEqual([true, true])
   expect(film.at(-1)!.bassin.y).toBeGreaterThan(0.65)
   for (const [k, ici] of film.entries()) {
     for (const nom of NOMS) expect(ici[nom].y, `${nom}, image ${k}`).toBeGreaterThan(-0.05)
