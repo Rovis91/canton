@@ -21,7 +21,7 @@ Trois niveaux se jouent à la suite sur `main` : le quartier (#113, #122), le vi
 | Décor | #91, #105, #108, #110 | l'avant-poste, encore sombre vu de la terrasse ; les petits trous, les bidons |
 | Musique | #82 | porte-t-elle assez, et entend-il encore venir les goules ? En ligne, elle attend la source et la licence de l'album |
 
-**À la session mère** : fermer #101 (murs, vus en photo) ; voir si le signe de la tourelle à l'écran ressemble encore au modèle (#86) ; relire et fermer les tickets livrés (#59, #62, #63, #66, #67, #69 à #78, #81, #83, #84, #92 à #100 ; la cible de #78 est remplacée par #103). La fluidité n'est pas mesurée depuis le chien et le nouveau décor (#108, #111).
+**À la session mère** : fermer #101 (murs, vus en photo) ; voir si le signe de la tourelle à l'écran ressemble encore au modèle (#86) ; relire et fermer les tickets livrés (#59, #62, #63, #66, #67, #69 à #78, #81, #83, #84, #92 à #100 ; la cible de #78 est remplacée par #103). Fluidité au 1er janvier 2027 : le quartier tient le seuil ; le temple en est au bord (5 à 7 % d'images en retard), machine chargée. À refaire au calme.
 
 ## Qui écrit où
 

@@ -3,6 +3,7 @@
 // objets (affichage.ts) et le jeu (brancher.ts) s'en servent de la même façon. Sources : docs/recherche/bibliotheques.md, « three ».
 // three 0.188, https://threejs.org/docs/pages/BatchedMesh.html
 import * as THREE from 'three'
+import type { Boite } from '../partie/decor.ts'
 import type { Quartier, Trio } from './donnees.ts'
 import urlLumiereQuartier from './modeles/lumiere.webp'
 import urlLumiereVillage from './modeles/village-lumiere.webp'
@@ -17,10 +18,11 @@ import urlSondesVillage from './modeles/village-sondes.webp'
 import urlLumiereTemple from './modeles/temple-lumiere.webp'
 import urlModeleTemple from './modeles/temple.glb?url'
 import urlSondesTemple from './modeles/temple-sondes.webp'
-import { RIZIERE, RIZIERES } from '../partie/temple.ts'
+import { RIZIERE, RIZIERES, TEMPLE as CARTE_DU_TEMPLE } from '../partie/temple.ts'
 import { SHADER, TEMPLE, VILLAGE } from '../style/ambiance.ts'
 import { chargerCouches, chargerLumiere, chargerPapiers, chargerSondes, mesurerJour } from '../style/images.ts'
 import { BOITE_AVANT, BOITE_REFLET, SOLEIL, creerAplat, creerCiel, creerEau, creerMatiere, creerPluie, creerRayon, dessinerZones, habituer, reglages } from '../style/matiere.ts'
+import { creerEcrans, estCache, MARGE } from './derriere.ts'
 import { caseDe, chargerVues } from './vues.ts'
 
 /** Le décor de cette page : le quartier, le village flottant (niveau 2) ou le temple (niveau 3). Les autres ne sont pas téléchargés. */
@@ -61,7 +63,7 @@ type Pose = [number, number, number, number, number, number, number, number, num
 
 /** scene : la scène, ou le groupe qui y entrera ; les reflets ne photographient que ce qu'il contient de fixe. */
 export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Object3D) {
-  const [{ couches, moyennes, sondes }, decor, lumiere, papiers, voit] = await Promise.all([chargerCommun(moteur), new ChargeurDeModeles().loadAsync(URL_MODELE), chargerLumiere(urlLumiere), chargerPapiers(urlPapiers), VILLAGE || TEMPLE ? null : chargerVues(urlVues)]) // au village, tout est ouvert : presque rien ne se cache
+  const [{ couches, moyennes, sondes }, decor, lumiere, papiers, voit] = await Promise.all([chargerCommun(moteur), new ChargeurDeModeles().loadAsync(URL_MODELE), chargerLumiere(urlLumiere), chargerPapiers(urlPapiers), VILLAGE || TEMPLE ? null : chargerVues(urlVues)]) // au village, tout est ouvert : presque rien ne se cache ; au temple, derriere.ts
 
   // --- Le quartier : un lot pour tout, un second pour les papiers et les peintures murales ----------------------------------------------------------------------------------------------------
   const noms = Object.keys(QUARTIER.objets)
@@ -80,6 +82,7 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
   const affiches = creerLot(QUARTIER.poses.length - QUARTIER.papiers, formes(true))
   const rangs = modeles.map((m, i) => (colles.has(i) ? affiches : lot).addGeometry(m.geometry))
   const spheres: THREE.Sphere[] = []
+  const boites: Boite[] = []
   const toits: { x: [number, number]; z: [number, number]; y: number }[] = []
   const aretes: number[] = []
   const boite = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)).getAttribute('position')
@@ -95,6 +98,7 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
     ;(tablePoses.image.data as Float32Array).set([...rect, teinte, 0, 0, 0], i * 8)
     const b = modele.geometry.boundingBox!.clone().applyMatrix4(m4)
     spheres.push(b.getBoundingSphere(new THREE.Sphere()))
+    boites.push({ min: b.min.toArray(), max: b.max.toArray() })
     if (/^(toit(-latte)?|plancher-.|terrasse)$/.test(noms[objet]!)) toits.push({ x: [b.min.x, b.max.x], z: [b.min.z, b.max.z], y: b.max.y })
   }
   tablePoses.needsUpdate = true
@@ -228,7 +232,9 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
     finirFondu()
   }
 
-  /** Ne garde que ce qui se voit d'ici (vues.ts) et n'est pas trop loin pour sa taille : relu quand l'œil change de case ou a bougé de deux mètres. */
+  /** Ne garde que ce qui se voit d'ici (vues.ts ; au temple, derriere.ts) et n'est pas trop loin pour sa taille : relu quand l'œil change de case ou a bougé de deux mètres, au temple d'un demi-mètre. */
+  const ecrans = TEMPLE ? creerEcrans(CARTE_DU_TEMPLE.dessin!) : []
+  const pas = TEMPLE ? MARGE : 2
   const vuDe = new THREE.Vector3(1e6, 0, 0)
   let portee = 0
   let ou = -1
@@ -237,10 +243,11 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
   function trier(oeil: THREE.Vector3) {
     const voulue = qualite.reduite ? PORTEE.reduite : PORTEE.entiere
     const ici = caseDe(oeil.x, oeil.y, oeil.z)
-    if (portee === voulue && ici === ou && vuDe.distanceToSquared(oeil) < 4) return
+    if (portee === voulue && ici === ou && vuDe.distanceToSquared(oeil) < pas ** 2) return
     ;[portee, ou] = [voulue, ici]
     vuDe.copy(oeil)
-    for (const [i, s] of spheres.entries()) (i < QUARTIER.papiers ? lot : affiches).setVisibleAt(i < QUARTIER.papiers ? i : i - QUARTIER.papiers, !cachees.has(i) && vuDe.distanceTo(s.center) < portee * s.radius + 4 && (i >= QUARTIER.papiers || !voit || voit(ou, i)))
+    const d = vuDe.toArray()
+    for (const [i, s] of spheres.entries()) (i < QUARTIER.papiers ? lot : affiches).setVisibleAt(i < QUARTIER.papiers ? i : i - QUARTIER.papiers, !cachees.has(i) && vuDe.distanceTo(s.center) < portee * s.radius + 4 && (i >= QUARTIER.papiers || !voit || voit(ou, i)) && !estCache(ecrans, d, boites[i]!))
   }
 
   const jour = mesurerJour(sondes)
