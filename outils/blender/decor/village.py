@@ -21,10 +21,21 @@ BAIES = [('z', 60, 19.5, 23, 0), ('z', 98, 19.5, 23, 0), ('x', 29, 70.5, 73.5, 0
 LAMPIONS = [(66, 22.4, 3.38, 4), (74, 24.4, 3.38, 4), (80, 20.6, 3.38, 4), (86.6, 24.6, 3.38, 4), (93.8, 21.4, 3.38, 5), (76, 23.4, 7.2, 4), (82, 21.8, 7.2, 4), (92, 22.5, 6.6, 0), (37, 17.8, 3.2, 3),
             (20.5, 51.4, 3.2, 3), (39.7, 51.4, 3.2, 3), (20.5, 66, 3.2, 3), (39.7, 66, 3.2, 3), (20.2, 58.7, 3.2, 3), (23.5, 103.7, 3.2, 3), (111, 106.4, 3.6, 3), (116.6, 106.4, 3.6, 3), (150, 22.5, 4.05, 3)]
 # Les cordes de lanternes en travers des pontons : (x, z, longueur, cap). Leurs perches sont dans l'eau.
-GUIRLANDES = [(46, 20.5, 5.5, 90), (53.5, 20.5, 5.5, 90), (105.5, 20.5, 5.5, 90), (113, 20.5, 5.5, 90), (120, 20.5, 5.5, 90), (29.5, 31, 5.5, 0), (29.5, 41, 5.5, 0), (29.5, 74.5, 5.5, 0), (29.5, 84, 5.5, 0),
+GUIRLANDES = [*((x, 14.5, 7.6, 0) for x in (19.4, 27.4, 40)), *((x, 27.5, 7.6, 0) for x in (19.4, 38)), *((x, 32.6, 7.6, 0) for x in (62, 97)), *((x, 11.4, 7.6, 0) for x in (62, 70, 88, 96)), *((x, 110.6, 7.6, 0) for x in (84, 92, 104, 112)),
+              *((x, 87.4, 7.6, 0) for x in (84, 118)), *((x, 37.6, 7.6, 0) for x in (128, 148)), (46, 20.5, 5.5, 90), (53.5, 20.5, 5.5, 90), (105.5, 20.5, 5.5, 90), (113, 20.5, 5.5, 90), (120, 20.5, 5.5, 90), (29.5, 31, 5.5, 0), (29.5, 41, 5.5, 0), (29.5, 74.5, 5.5, 0), (29.5, 84, 5.5, 0),
               (72.5, 37, 5.5, 0), (72.5, 47, 5.5, 0), (72.5, 65, 5.5, 0), (72.5, 75, 5.5, 0), (72.5, 85, 5.5, 0), (140, 41, 6.5, 0), (127, 91, 6.5, 90), (66, 100.5, 5.5, 90), (76, 100.5, 5.5, 90), (56, 58.5, 5.5, 90)]
 # Au-delà du mur invisible : des maisons, leurs barques. L'est reste ouvert, le bateau en vient.
 LOIN = [(28, -16, 12), (52, -24, -8), (86, -18, 5), (118, -26, -14), (34, 140, 176), (70, 146, 190), (104, 139, 171), (140, 148, 184), (186, 24, -86), (190, 104, -98)]
+# Les rives (objets_rivage.py) : modèle, x, z, cap, étirement. Le dernier plan est grandi : on ne le voit que de loin.
+RIVES = [('pilotis-%d' % (k % 6), x, z, c, 1) for k, (x, z, c) in enumerate([(14, -18, 4), (40, -20, -7), (64, -17, 9), (75, -29, -4), (99, -16, 3), (107, -30, 12), (131, -17, -9), (143, -26, 5), (155, -15, -12), (170, -24, -20),
+                                                                             (17, 138, 184), (52, 144, 172), (87, 139, 186), (121, 143, 176), (156, 139, 190), (62, 158, 180), (96, 161, 174), (30, 157, 188), (131, 160, 183), (171, 150, 196)])]
+RIVES += [('pilotis-%d' % (k * 5 % 6), 2 + 19 * k, -44 - 7 * (k % 3), 20 * bruit('r1', k) - 10, 1.35) for k in range(10)] + [('pilotis-%d' % (k * 5 % 6), 9 + 19 * k, 176 + 7 * (k % 3), 170 + 20 * bruit('r2', k), 1.35) for k in range(9)]
+RIVES += [('arbre-rive-%d' % (k % 3), 9.2 * k - 6, -57 - 9 * bruit('a1', k), 360 * bruit('a', k), 1.3 + 0.7 * bruit('a3', k)) for k in range(23)] + [('arbre-rive-%d' % (k % 3), 9.2 * k - 6, 190 + 9 * bruit('a2', k), 360 * bruit('b', k), 1.3 + 0.7 * bruit('a4', k)) for k in range(22)]
+RIVES += [('carrelet-0', 47, -13, 8, 1), ('carrelet-1', 116, -13, -10, 1), ('carrelet-0', 164, -5, -40, 1), ('carrelet-1', 40, 134, 172, 1), ('carrelet-0', 110, 134, 186, 1), ('carrelet-1', 178, 126, 215, 1)]
+RIVES += [('jonque-0', 194, 48, 24, 1), ('jonque-1', 214, 92, -28, 1), ('jonque-2', 236, 40, 8, 1.1), ('jonque-1', 204, -22, 40, 1), ('jonque-2', 62, -62, 12, 1.1), ('jonque-0', 128, -58, -16, 1.1), ('jonque-2', 186, 78, 150, 1), ('jonque-0', 222, 142, 30, 1.1), ('jonque-1', 262, 74, 0, 1.2)]
+RIVES += [('filets-loin-0', 88, -6, 4, 1), ('filets-loin-1', 22, -8, -6, 1), ('filets-loin-1', 66, 130, 5, 1), ('filets-loin-0', 92, 126, -4, 1), ('filets-loin-0', 24, 128, 8, 1), ('filets-loin-1', 176, 20, 80, 1), ('filets-loin-0', 176, 106, 100, 1), ('filets-loin-1', 140, -6, -8, 1), ('filets-loin-0', 146, 128, 3, 1)]
+RIVES += [('pont-fer-casse' if k == 6 else 'pont-fer', -44 + 24 * k, -98, 0, 1) for k in range(14) if k != 7]
+RIVES += [('cargo', 196, 122, 158, 1), ('ilot', 232, 6, 20, 1), ('arbre-rive-0', 224, 3, 0, 1), ('arbre-rive-1', 240, 9, 90, 1.1), ('arbre-rive-2', 231, 12.6, 40, 0.8), ('cheminee', -50, 34, 0, 1), ('cheminee', -58, 112, 0, 1.1)]
 # De vieilles échelles, pour l'œil seulement : on sort de l'eau partout.
 ECHELLES = [(36, 27, 0), (62, 32, 0), (90, 12, 180), (157, 33, 90), (46, 50, 90), (75, 60, 90), (106, 88, 180), (24, 110, 0), (4, 74, 90), (4, 40, 90)]
 # L'enseigne du bateau-restaurant, au-dessus de ses quatre portes : (x, z, cap).
@@ -167,7 +178,40 @@ def ville():
             m, dernier = a + (k + 0.5) * (b - a) / n, s
             P.append(Pose(s, *((m, 0, place) if axe == 'x' else (place, 0, m)), cap, ((b - a) / n / 4, 1, 1), peintures[int(5 * bruit('pe', axe, place, a, k))], None))
     P.append(Pose('blindee-cadre', x0 - 0.3, 0, PLAN['porte'], 90, (1, 1, 1), None, None))
+    # Les immeubles, trois rangs de plus en plus hauts, chacun de sa couleur.
+    for rang, recul, monte in ((0, 15, 1.0), (1, 29, 1.45), (2, 44, 1.9)):
+        z, k = z0 - 44 + 5 * rang, 0
+        while z < z1 + 44:
+            n = int(6 * bruit('im', rang, k))
+            large = (9, 11, 8, 12, 10, 9)[n]
+            P.append(Pose('immeuble-%d' % n, x0 - recul - 2.5 * bruit('ir', rang, k), -0.3, z + large / 2, 90, (1, monte * (0.9 + 0.25 * bruit('ih', rang, k)), 1), ('ivoire', 'ocre', 'ciment', 'jade', 'argile', 'porcelaine')[int(6 * bruit('ip', rang, k))], None))
+            z, k = z + large + 0.4 + 1.6 * bruit('ie', rang, k), k + 1
+    for nom, x, z, cap in (('grue', 1.6, z0 - 15, -90), ('grue', 1.6, z1 + 14, -90), ('camion', -4, z0 - 10, 80), ('charrette', -3, z1 + 8, 100), ('caisses', 0.4, z0 - 22, 90), ('caisses', 0.4, z1 + 22, 90), ('triporteur', -5, z1 + 17, 70), ('tonneaux', 1.6, z1 + 6, 90),
+                           ('pile-planches', -1, z0 - 28, 90), ('sacs-jute', 1, z1 + 27, 90)):
+        P.append(Pose(nom, x, 0, z, cap, (1, 1, 1), None, None))
     return P
+
+
+def sur_l_eau():
+    """Jacinthes, roseaux, flotteurs : au hasard, mais jamais sous une planche, contre une coque ni sur la route du bateau."""
+    routes = [(a, b) for r in PLAN['routes'] for a, b in zip(r, r[1:])]
+    def loin(x, z):
+        def seg(a, b):
+            t = max(0, min(1, ((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / max(1e-6, (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2)))
+            return math.hypot(x - a[0] - t * (b[0] - a[0]), z - a[1] - t * (b[1] - a[1]))
+        return min(seg(a, b) for a, b in routes) > 4.5 and all(math.hypot(x - q[0], z - q[1]) > 4.6 for q in PLAN['barques']) and all(math.hypot(x - v['x'], z - v['z']) > 5 for v in PLAN['vigies'])
+    bord = lambda x, z: min(math.hypot(max(p['x'][0] - x, 0, x - p['x'][1]), max(p['z'][0] - z, 0, z - p['z'][1])) for p in PLAN['pontons'])
+    masses = [b for b in PLAN['blocs'] if b['centre'][1] - b['taille'][1] / 2 < 3]
+    libre = lambda x, z, m: all(math.hypot(max(abs(x - b['centre'][0]) - b['taille'][0] / 2, 0), max(abs(z - b['centre'][2]) - b['taille'][2] / 2, 0)) > m for b in masses)
+    pris, sortie = [], []
+    for genre, combien, pres, au_plus, ecart in (('roseaux', 26, 2.9, 7, 9), ('bouees', 12, 6.5, 30, 14), ('jacinthes', 60, 2.4, 14, 4.6)):
+        n = 0
+        for k in range(4000):
+            x, z = 7 + 157 * bruit(genre, k, 'x'), 0 + 124 * bruit(genre, k, 'z')
+            if n < combien and pres < bord(x, z) < au_plus and loin(x, z) and libre(x, z, 2.2) and all(math.hypot(x - a, z - b) > ecart for a, b in pris):
+                pris.append((x, z)); n += 1
+                sortie.append((genre if genre == 'bouees' else '%s-%d' % (genre, k % 2), x, z, 360 * bruit(genre, k)))
+    return sortie
 
 
 def tout():
@@ -175,7 +219,9 @@ def tout():
     P = structure() + ville()
     poser = lambda nom, x, y, z, cap=0, peinture=None: P.append(Pose(nom, round(x, 3), round(y, 3), round(z, 3), round(cap, 1), (1, 1, 1), peinture, None))
     pieux, n = [], 0
-    dans = lambda x, z: any(p['x'][0] - 0.2 < x < p['x'][1] + 0.2 and p['z'][0] - 0.2 < z < p['z'][1] + 0.2 for p in PLAN['pontons'])
+    # Ni dans un ponton, ni au pied d'un pont, d'une passerelle ou d'un escalier : on y passe (porteur, 2026-12-31).
+    sols = PLAN['pontons'] + [{'x': [b['centre'][0] - b['taille'][0] / 2, b['centre'][0] + b['taille'][0] / 2], 'z': [b['centre'][2] - b['taille'][2] / 2, b['centre'][2] + b['taille'][2] / 2]} for b in PLAN['blocs'] if b['habit'] in ('arche', 'passerelle', 'escalier')]
+    dans = lambda x, z: any(p['x'][0] - 0.2 < x < p['x'][1] + 0.2 and p['z'][0] - 0.2 < z < p['z'][1] + 0.2 for p in sols)
     for p in PLAN['pontons']:
         if p['nom'] == 'quai':                               # il a son mur
             continue
@@ -189,6 +235,20 @@ def tout():
                     pieux.append((px, pz))
                     k = int(3 * bruit(px, pz))
                     poser(faire('pieu-%d' % k, O.pieu, (3.1, 3.4, 2.9)[k], fond=2.2), px, 0, pz, 360 * bruit(pz))
+    # Ce qui traîne au bord et ce qui pend au flanc : jamais là où l'on passe d'un ponton à l'autre, ni dans une maison ou sur un meuble.
+    debout = [b for b in PLAN['blocs'] if b['centre'][1] + b['taille'][1] / 2 > 0.1 and b['centre'][1] - b['taille'][1] / 2 < 1.5]
+    degage = lambda x, z: all(max(abs(x - b['centre'][0]) - b['taille'][0] / 2, abs(z - b['centre'][2]) - b['taille'][2] / 2) > 0.75 for b in debout) and all(math.hypot(x - q[1], z - q[2]) > 2.4 for q in PLAN['objets']) and all(math.hypot(x - q, z - r) > 1.5 for q, r, _ in ECHELLES)
+    for p in PLAN['pontons']:
+        for x, z, l, cap in couper_bord(p) if p['nom'] != 'quai' else ():
+            a, t = math.radians(cap), (bruit('cb', x, z) - 0.5) * max(0, l - 2)
+            x, z = x + t * math.cos(a), z - t * math.sin(a)
+            au = lambda dehors, long=0: (x + dehors * math.sin(a) + long * math.cos(a), z + dehors * math.cos(a) - long * math.sin(a))
+            if any(dans(*au(0.5, u)) for u in (-0.9, 0, 0.9)):
+                continue
+            if bruit('ab', x, z) < 0.62 and degage(x, z) and all(math.hypot(x - q, z - r) > 0.9 for q, r in pieux):
+                poser('au-bord-%d' % int(6 * bruit('ac', x, z)), *au(-0.32)[:1], 0, au(-0.32)[1], cap + 16 * bruit('ad', x, z) - 8)
+            if bruit('fl', x, z) < 0.7:
+                poser('flanc-%d' % int(3 * bruit('fk', x, z)), au(0.02)[0], 0, au(0.02)[1], cap)
     for x, z, cap in ECHELLES:
         poser('echelle-eau', x, 0, z, cap)
     for objet, x, z, cap, *reste in PLAN['objets']:
@@ -207,7 +267,25 @@ def tout():
         poser(faire('maison-loin-%d' % (i % 5), O.maison_loin), x, 0, z, cap, O.FACADES[i % 5])
     for x, z, cap in PLAN['barques']:
         poser('barque', x, PLAN['eau'], z, cap)
+    for nom, x, y, z, cap in PLAN['musique']:
+        poser(nom, x, y, z, cap)
+    for i, (nom, x, z, cap, k) in enumerate(RIVES):
+        y = PLAN['eau'] if nom[:6] in ('jonque', 'cargo') else 2.6 if (x, z) in ((224, 3), (240, 9), (231, 12.6)) else -0.6 if nom[:5] == 'arbre' or nom == 'cheminee' else 0
+        P.append(Pose(nom, round(x, 2), y, round(z, 2), round(cap, 1), (k, k, k), O.FACADES[int(5 * bruit('rv', i))], None))
+        if nom[:7] == 'pilotis' and k == 1:                  # leur barque, au pied de l'échelle
+            a = math.radians(cap)
+            poser('barque', x + 7 * math.sin(a) + 1.5 * math.cos(a), PLAN['eau'], z + 7 * math.cos(a) - 1.5 * math.sin(a), cap + 20 * bruit('bp', i) - 10)
+    P.append(Pose('pagode', 234, 3.0, 5, 0, (1.15, 1.15, 1.15), None, None))
+    for nom, x, z, cap in sur_l_eau():
+        poser(nom, x, PLAN['eau'] + (0 if nom[:7] != 'roseaux' else 0.1), z, cap)
     return P, []
+
+
+def SECONDAIRE():
+    """Ce qu'on ne voit que de loin prend moins de place dans l'image de lumière."""
+    parts = {'immeuble': 0.2, 'cheminee': 0.15, 'pilotis': 0.24, 'carrelet': 0.3, 'jonque-': 0.24, 'filets-loin': 0.25, 'pont-fer': 0.12, 'cargo': 0.2, 'ilot': 0.12, 'pagode': 0.2, 'arbre-rive': 0.12, 'roseaux': 0.25, 'jacinthes': 0.4, 'bouees': 0.4, 'flanc': 0.4, 'maison-loin': 0.35}
+    noms = {p.objet for p in tout()[0]}
+    return {nom: part for nom in noms for debut, part in parts.items() if nom.startswith(debut)}
 
 
 def lampes(poses):

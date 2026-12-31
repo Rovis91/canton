@@ -218,9 +218,11 @@ try {
   await photo('commande')
   await surElement('[data-rang="4"]', 'right')
   await jusqua('canton.etat.liste.total === 0', 'le clic droit enlève la ligne visée', 10)
-  // Échap referme la commande et rien d'autre : la partie reprend, sans pause.
-  await touche('Escape')
-  await attendre(200)
+  // Échap referme la commande et rien d'autre : la partie reprend, sans pause, même tenue un moment.
+  await cle('keyDown', 'Escape')
+  await attendre(250)
+  await cle('keyUp', 'Escape')
+  await attendre(400)
   assert.deepEqual(await dire(`[document.querySelector('.scene').hidden, !!document.pointerLockElement, document.querySelector('.hud').hidden]`), [true, true, false], 'Échap n’a pas rendu la partie')
   // Quitter la fenêtre, la commande ouverte : la pause.
   await touche('KeyE')

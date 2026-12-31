@@ -241,8 +241,14 @@
   .jauge i { display: block; height: 100%; background: #f0e6ca; }
   .compagnon { position: absolute; left: calc(36px * var(--e)); top: calc(32px * var(--e)); display: flex; align-items: center; gap: 16px; padding: 10px 26px 10px 16px; background: rgb(22 25 26 / .78); color: #f0e6ca; font-size: 32px; transform: scale(max(.62, var(--e))); transform-origin: 0 0; }
   .compagnon .jauge { width: 220px; }
-  .compagnon.aTerre { color: #f08a4a; }
-  .compagnon.aTerre i { background: #f08a4a; }
+  .compagnon .armure { height: 5px; margin-top: 4px; }
+  .compagnon .armure u { display: block; height: 100%; background: #9fb4bd; }
+  .compagnon:is(.aTerre, .mort) .armure { display: none; }
+  .compagnon.aTerre { background: #8e2413; color: #fff; animation: alarme .8s ease-in-out infinite alternate; }
+  /* À terre, il a quarante-cinq secondes : on ne doit pas pouvoir le manquer (porteur, 2026-12-31). */
+  .alerte { top: 24%; background: #8e2413; color: #fff; font-size: max(22px, calc(46px * var(--e))); animation: alarme .8s ease-in-out infinite alternate; }
+  @media (prefers-reduced-motion: reduce) { .alerte, .compagnon.aTerre { animation: none; } }
+  .compagnon.aTerre i { background: #ffd9a0; }
   .compagnon.mort { opacity: .6; }
   .compagnon.mort .jauge { display: none; }
   .crabe { position: absolute; left: 50%; top: calc(24px * var(--e)); width: 900px; padding: 12px 40px 8px; background: rgb(22 25 26 / .8); color: #f0e6ca; text-align: center; font-size: 34px; transform: translateX(-50%) scale(max(.62, var(--e))); transform-origin: 50% 0; }
@@ -270,3 +276,4 @@
   .interface .annonce .use { animation-timing-function: step-end; }
 }
 @keyframes attente { from { transform: scaleX(.05); } to { transform: scaleX(.95); } }
+@keyframes alarme { to { filter: brightness(1.55); } }

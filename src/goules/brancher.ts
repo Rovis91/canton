@@ -56,7 +56,7 @@ const PRES = 8
 const FONDU = 0.15
 const ALLURES = ['marche', 'course']
 /** Au-delà de cette distance (m), la pose d'une goule ne se calcule qu'une image sur deux ; plus loin d'autant pour qui court plus vite que `LENTE` (m/s), dont les pieds se verraient patiner. */
-const [LOIN, LENTE] = [18, 4]
+const [LOIN, LENTE] = [30, 4]
 /** Jusqu'où (m) un corps peut être soufflé, au sol, et par mètre de hauteur en plus : le décor de plus loin ne compte pas dans sa chute. */
 const [PORTEE_AU_SOL, PORTEE_PAR_METRE] = [6, 2]
 /** Ce qu'un mort garde au plus de sa course (m/s) : plus vite, il glisserait au-delà de ce décor, à travers un mur ou sous la rue. */
@@ -516,6 +516,8 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
 
   /** Le corps de chaque ennemi debout. */
   const debout = new Map<number, Corps>()
+  /** Depuis combien d'images chacun n'est plus parmi les ennemis. */
+  const absents = new Map<number, number>()
   /** Les morts, du plus ancien au plus récent. */
   const morts: Corps[] = []
   /** Ceux qui se relèveront, par le numéro qu'ils avaient : leur corps attend, personne ne le reprend. */
@@ -1023,6 +1025,14 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
       if (etat.lagune) allies?.image(etat.lagune, ecoule, camera.position)
       if (etat.sanctuaire) survivants?.image(etat.sanctuaire, etat.arme.portees.some((p) => p.nom === 'precision'), etat.ennemis, ecoule, camera.position)
       for (const gisant of etat.gisants) if (gisant.ennemi < 0 && !gisants.has(gisant.ennemi)) coucher(gisant, etat)
+      // Replongée, une goule aquatique quitte les ennemis sans mourir : son corps restait planté sur le ponton (porteur, 2026-12-31).
+      // Un mort, lui, attend que son événement le couche : il quitte les ennemis un peu avant.
+      for (const [id, corps] of debout) {
+        const partis = etat.ennemis.some((e) => e.id === id) ? 0 : (absents.get(id) ?? 0) + 1
+        if (!partis) absents.delete(id)
+        else if (partis < 10) absents.set(id, partis)
+        else (debout.delete(id), absents.delete(id), liberer(corps))
+      }
       for (const [rang, ennemi] of etat.ennemis.entries()) {
         const gisait = ennemi.revenu === undefined || debout.has(ennemi.id) ? undefined : gisants.get(ennemi.revenu)
         const deja = debout.get(ennemi.id) // lu avant de le ranimer : même loin, sa première image compte
@@ -1242,6 +1252,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
       survivants?.remettre()
       for (const corps of tous) liberer(corps)
       debout.clear()
+      absents.clear()
       morts.length = 0
       gisants.clear()
       auSol.clear()

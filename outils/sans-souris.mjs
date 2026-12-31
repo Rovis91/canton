@@ -5,5 +5,8 @@ export const SANS_SOURIS = `(() => {
   const poser = (element) => { tenu = element; setTimeout(() => document.dispatchEvent(new Event('pointerlockchange'))) }
   Element.prototype.requestPointerLock = async function () { poser(this) }
   Document.prototype.exitPointerLock = () => poser(null)
-  addEventListener('keydown', (e) => { if (e.code === 'Escape' && tenu) poser(null) }, true)
+  // Comme Chrome : Échap la rend à l'appui, et au relâchement si elle a été reprise entre-temps.
+  let enfoncee = false
+  addEventListener('keydown', (e) => { if (e.code === 'Escape') { enfoncee = true; if (tenu) poser(null) } }, true)
+  addEventListener('keyup', (e) => { if (e.code === 'Escape' && enfoncee) { enfoncee = false; if (tenu) poser(null) } }, true)
 })()`

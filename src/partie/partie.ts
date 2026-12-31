@@ -483,6 +483,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   /** La touche était déjà enfoncée au pas d'avant : un appui ne prend qu'une chose, et tant qu'elle reste tenue il ne sert à rien d'autre. */
   let appuyait = false
   let appuiPris = false
+  /** L'accalmie qu'un achat a écourtée, et le pas où elle devait finir. */
+  let ecourtee = { vague: -1, fin: 0 }
   // Leur propre tirage aussi : ils ne changent rien à la dispersion des tirs ni aux munitions lâchées.
   // Aucun ne se relève à la vague du boss : il vient seul (#122).
   const revenants = creerRevenants(creerHasard((options.graine ?? 1) ^ 0x2e7e4), difficulte.derniere ? difficulte.derniere - (difficulte.vagues[difficulte.derniere - 1]?.boss || difficulte.vagues[difficulte.derniere - 1]?.dragon ? 1 : 0) : Infinity, options.revenants)
@@ -660,10 +662,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     // À l'armurerie, les munitions n'ont rien à remplir quand toutes les réserves sont pleines : celle du pistolet y est sans fin.
     const plein = (article: Article) =>
       (article === 'munitions' && portees.every((portee) => portee.reserve >= ARMES[portee.nom].reserve)) ||
-      (article === 'soins' && etat.vie >= etat.vieMax) ||
+      (article === 'soins' && etat.vie >= etat.vieMax && !lagune?.blesse()) ||
       (article === 'grenades' && etat.reserveDeGrenades >= GRENADES.auPlus) ||
       (article === 'cocktails' && etat.reserveDeCocktails >= COCKTAILS.auPlus) ||
-      (article === 'armure' && etat.armure >= JOUEUR.armure)
+      (article === 'armure' && etat.armure >= JOUEUR.armure && !lagune?.decouvert())
     if (point === 'panier') {
       // Au panier tout se commande une vague à l'avance : rien n'est « plein », sauf les poches. Une livraison se prend en entrant dans le carré, avant la liste : ce qui est
       // en route pendant l'intermède est donc ce que le joueur vient d'y payer.
@@ -709,7 +711,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       total: 0,
       reste: etat.argent,
       articles: ARTICLES[point].map((nom) => {
-        const prix = prixDe(nom)
+        const prix = prixDe(nom) * (nom === 'munitions' && point === 'ravitailleur' ? 1 / MUNITIONS.part : 1)
         return { nom, prix, etat: possede(nom) ? 'possede' : plein(nom) ? 'plein' : prix > etat.argent ? 'tropCher' : 'disponible', inscrits: 0, somme: 0 }
       }),
     }
@@ -842,7 +844,6 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       const touche = ennemis.tirer(origine, direction, portee, difficulte.tourelle.degats, undefined, FACTEUR_TOURELLE)
       if (touche) atteindre(touche, origine, direction, 'tourelle')
     },
-    decor.lagune ? (nom) => void (construction.abimer(nom, RATION.usure) && tomber(nom, 'tourelle')) : undefined,
   )
 
   const PAS_DE_MECHE = enPas(difficulte.bidon.meche)
@@ -1023,7 +1024,13 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     }
     if (etat.liste.point === 'atelier') for (const sorte of MATERIAUX) etat.poches[sorte] -= RECETTES[nom as keyof typeof RECETTES][sorte] ?? 0
     depenser(prix, nom in SORTE_DU_KIT)
-    recevoir(nom)
+    if (nom === 'munitions' && etat.liste.point === 'ravitailleur') fournirTout()
+    else recevoir(nom)
+    // Servi, il n'attend plus : l'assaut suit de près le dernier achat, jamais plus tard que l'accalmie prévue (porteur, 2026-12-31).
+    if (lagune && etat.liste.point === 'ravitailleur') {
+      if (ecourtee.vague !== etat.vague) ecourtee = { vague: etat.vague, fin: etat.pas + etat.compteARebours }
+      etat.compteARebours = Math.min(ecourtee.fin - etat.pas, enPas(ACCALMIE.servi))
+    }
     etat.evenements.push({ type: 'achat', article: nom, point: etat.liste.point, prix })
     noter({ article: nom, point: etat.liste.point, prix })
   }
@@ -1054,6 +1061,11 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     const achetes = journal.vagues.flatMap((v) => v.achats.map((a): string => a.article))
     if (journal.toutAchete === null && TOUT.every((article) => achetes.includes(article))) journal.toutAchete = vagueDuJournal.numero
   }
+  /** Le bateau vend le plein, toutes armes comprises, d'un seul achat : un tiers de réserve passait inaperçu (porteur, 2026-12-31). */
+  function fournirTout() {
+    arme.remplir(1)
+    arme.fournir(MUNITIONS.balles / MUNITIONS.part)
+  }
   /** L'effet d'un article, au moment où le joueur l'a en main. */
   function recevoir(nom: Article) {
     if (nom === 'kit') etat.kits++
@@ -1068,9 +1080,13 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     else if (nom === 'munitions') {
       arme.remplir(MUNITIONS.part)
       arme.fournir(MUNITIONS.balles)
-    } else if (nom === 'soins') etat.vie = etat.vieMax
-    else if (nom === 'armure') etat.armure = JOUEUR.armure
-    else {
+    } else if (nom === 'soins') {
+      etat.vie = etat.vieMax
+      lagune?.soigner(1)
+    } else if (nom === 'armure') {
+      etat.armure = JOUEUR.armure
+      lagune?.armer()
+    } else {
       etat.atouts.push(nom)
       if (nom === 'cuirEpais') etat.vieMax += ATOUTS.cuirEpais.vie
       if (nom === 'bricoleur') etat.rabais = ATOUTS.bricoleur.rabais
@@ -1088,8 +1104,11 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       reste = Math.min(reste, GRENADES.auPlus - etat.reserveDeGrenades)
       etat.reserveDeGrenades += reste
     } else {
-      reste = Math.min(reste, etat.vieMax - etat.vie)
-      etat.vie += reste
+      // Ce qui sort de la caisse sert aux deux : au plus blessé de dire combien.
+      const compagnon = etat.lagune?.compagnon
+      reste = Math.min(reste, Math.max(etat.vieMax - etat.vie, compagnon?.etape === 'suit' ? (1 - compagnon.vie) * etat.vieMax : 0))
+      etat.vie = Math.min(etat.vieMax, etat.vie + reste)
+      lagune?.soigner(reste / etat.vieMax)
     }
     return reste
   }
@@ -1335,7 +1354,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       const sonde = { lancerRayon: physique.lancerRayon, encombre: (volume: Volume) => physique.encombre(volume, deplacee) }
       etat.apercu = apercu && (apercu.deplace === undefined || deplacee !== undefined) ? viserLaPose(sonde, decor, etat.joueur, { lacet, tangage }, etat.joueur.yeux, deplacee === undefined ? apercu : { ...apercu, sorte: 'tourelle' }) : null
       if (etat.apercu?.sorte === 'tourelle' && !etat.apercu.refus && !ennemis.atteignable(etat.apercu.volume)) etat.apercu.refus = 'horsDAtteinte'
-      if (lagune && etat.apercu?.sorte === 'tourelle' && etat.apercu.deplace === undefined && etat.emplacements.filter((e) => e.sorte === 'tourelle' && e.solidite > 0).length >= RATION.tourelles) etat.apercu.refus = 'deux'
+      if (etat.apercu?.sorte === 'tourelle' && etat.apercu.deplace === undefined && etat.emplacements.filter((e) => e.sorte === 'tourelle' && e.solidite > 0).length >= (decor.tourelles ?? Infinity)) etat.apercu.refus = 'tourelles'
       if (etat.apercu) etat.apercu.refus = construction.refuser(etat.apercu) ?? etat.apercu.refus ?? (seDresse(etat.apercu.sorte) ? (lagune?.refuser(etat.apercu.volume, etat.apercu.deplace) ?? sanctuaire?.refuser(etat.apercu.volume)) : null) ?? (surUnEnnemi(etat.apercu.volume) || surUneMine(etat.apercu.volume) || surDesBarbeles(etat.apercu.volume) ? 'encombre' : null)
       if (poser && etat.apercu?.refus === null) {
         const { sorte, volume, deplace } = etat.apercu

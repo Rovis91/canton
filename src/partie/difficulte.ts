@@ -31,6 +31,8 @@ export interface Vague {
 
 export interface Difficulte {
   nom: string
+  /** Les brutes viennent dans les deux premiers tiers de chaque vague, et non après toutes les goules : lentes, on les attendait à l'autre bout du village (porteur, 2026-12-31). */
+  brutesTot?: true
   /** Par type d'ennemi : ses points de vie, ce que son coup retire au joueur, l'argent versé quand il est tué ; son allure (m/s), si elle n'est pas celle de `TYPES` (ennemis.ts). */
   ennemis: Record<TypeEnnemi, { vie: number; degats: number; gain: number; vitesse?: number }>
   /** Le crabe du village flottant : ce que tient chacune de ses quatre ficelles, puis son ventre. */
@@ -197,7 +199,9 @@ export function composerVague(difficulte: Difficulte, numero: number, ouverts = 
   const grimpeuses = remplacer(communes, 'echafaudeur', Math.round(echafaudeurs * plus))
   const petites = remplacer(remplacer(grimpeuses, 'pecheur', Math.round(pecheurs * plus)), 'aquatique', Math.round(aquatiques * plus))
   // Le chien, souvent seul de sa sorte, vient au milieu de la vague, pas après toutes les goules.
-  const types: TypeEnnemi[] = [...remplacer(petites, 'chien', chiens, 0.5), ...Array<TypeEnnemi>(Math.round(brutes * plus)).fill('brute'), ...(boss ? (['boss'] as const) : [])]
+  const lentes = Math.round(brutes * plus)
+  const types: TypeEnnemi[] = [...remplacer(petites, 'chien', chiens, 0.5), ...Array<TypeEnnemi>(difficulte.brutesTot ? 0 : lentes).fill('brute'), ...(boss ? (['boss'] as const) : [])]
+  if (difficulte.brutesTot) for (let i = lentes - 1; i >= 0; i--) types.splice(Math.round(((i + 0.5) / lentes) * petites.length * 0.67), 0, 'brute')
   const ennemi = (type: TypeEnnemi) => ({ type, vie: Math.round(difficulte.ennemis[type].vie * plus) })
   const ennemis = types.map(ennemi)
   // Avant le boss, qui finit la vague.

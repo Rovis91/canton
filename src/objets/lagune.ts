@@ -1,4 +1,4 @@
-// Ce qui bouge sur l'eau du village flottant (#121) : le bateau ravitailleur, les travées qui cassent, les remous des goules qui nagent, le crabe, son écume,
+// Ce qui bouge sur l'eau du village flottant (#121) : le bateau ravitailleur, les travées qui cassent, les remous des goules qui nagent, le crabe, ce qu'il lance,
 // et la marque au sol de ce qu'il prépare. Lit la partie, ne la change jamais.
 import * as THREE from 'three'
 import type { Decor } from '../partie/decor.ts'
@@ -49,19 +49,6 @@ const MARQUE = /* glsl */ `
   float bord = smoothstep(0.05, 0.02, abs(r - 0.94)), plein = step(r, part) * 0.28 + 0.12, raies = 0.5 + 0.5 * step(0.5, fract((p.x + p.y) * 5.0 - t * 1.5));
   c = vec4(vec3(1.25, 0.30, 0.05), step(r, 0.97) * (bord * 0.9 + plein * raies) * mix(1.0, cote, devant));`
 
-/** Une boule d'écume : des grumeaux qui bouillonnent, clairs au soleil, verdâtres dans l'ombre. */
-const creerEcume = () => new THREE.ShaderMaterial({
-  uniforms: { vert: reglages.vert, oeil: reglages.oeil, t: { value: 0 } },
-  vertexShader: `uniform float t; varying vec3 n; varying float creux;
-    void main() { vec3 q = position * 16.0; creux = sin(q.x + 9.0 * t) * sin(q.y * 1.3 - 7.0 * t) * sin(q.z * 1.1 + 5.0 * t);
-      n = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position * (1.0 + 0.22 * creux), 1.0); }`,
-  fragmentShader: `varying vec3 n; varying float creux; ${ETALONNAGE}
-    void main() { float jour = 0.5 + 0.5 * dot(normalize(n), normalize(vec3(-0.5, 0.75, 0.4)));
-      vec3 c = mix(vec3(0.16, 0.21, 0.16), vec3(0.82, 0.76, 0.62), jour * (0.72 + 0.5 * creux));
-      gl_FragColor = vec4(etalonner(c), 1.0);
-      #include <colorspace_fragment>
-    }`,
-})
 
 export async function creerLagune(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, { crabe: { travees }, eau }: NonNullable<Decor['lagune']>, eclabousser: (point: Trio, force: number) => void) {
   const [{ couches, moyennes, sondes }, modeles, lumiere] = await Promise.all([chargerCommun(moteur), new ChargeurDeModeles().loadAsync(urlModeles), chargerLumiere(urlCreux)])
@@ -99,12 +86,12 @@ export async function creerLagune(moteur: THREE.WebGLRenderer, scene: THREE.Obje
   const marque = plan(MARQUE, 2)
   const chutes = Array.from({ length: 4 }, () => plan(MARQUE, 2))
   const crabe = creerCrabe(exemplaire, scene)
-  const matiereEcume = creerEcume()
-  const ecume = Array.from({ length: 4 }, () => {
-    const boule = new THREE.Mesh(new THREE.IcosahedronGeometry(0.34, 8), matiereEcume)
-    boule.visible = false
-    scene.add(boule)
-    return boule
+  /** Ce que le crabe lance, de chaque sorte autant qu'il peut y en avoir en l'air. */
+  const lances = Array.from({ length: 4 }, () => {
+    const [mort, rocher] = [exemplaire('mort-lance'), exemplaire('rocher-lance')]
+    mort.visible = rocher.visible = false
+    scene.add(mort, rocher)
+    return { mort, rocher }
   })
   let [temps, derniereGiclee] = [0, 0]
   const poser = ({ plan: p, reglages: r }: ReturnType<typeof plan>, x: number, y: number, z: number, cap: number, k: number) => {
@@ -118,7 +105,7 @@ export async function creerLagune(moteur: THREE.WebGLRenderer, scene: THREE.Obje
     evenement(e: EvenementLagune) {
       if (e.type !== 'crabe') return
       if (e.etape === 'touche' || e.etape === 'ficelle') crabe.toucher(e.ficelle)
-      if (e.etape === 'coup' && e.sorte && e.sorte !== 'ecume') crabe.assener(e.sorte)
+      if (e.etape === 'coup' && e.sorte && e.sorte !== 'jet') crabe.assener(e.sorte)
       if (e.etape === 'travee') crabe.assener('travee')
     },
     remettre: () => crabe.remettre(),
@@ -187,24 +174,26 @@ export async function creerLagune(moteur: THREE.WebGLRenderer, scene: THREE.Obje
         const { rayon } = CRABE.coups[coup.sorte]
         marque.plan.scale.set(rayon, 1, rayon)
         // Le demi-cercle du balayage part du crabe.
-        poser(marque, balaie ? c.x : coup.x, (coup.sorte === 'ecume' ? coup.y - 0.9 : coup.y) + 0.05, balaie ? c.z : coup.z, c.cap, Math.min(1, coup.part) + (balaie ? 2 : 0) + 0.03)
+        poser(marque, balaie ? c.x : coup.x, (coup.sorte === 'jet' ? coup.y - 0.9 : coup.y) + 0.05, balaie ? c.z : coup.z, c.cap, Math.min(1, coup.part) + (balaie ? 2 : 0) + 0.03)
       } else marque.plan.visible = false
 
-      matiereEcume.uniforms['t']!.value = temps
-      for (const [i, boule] of ecume.entries()) {
+      for (const [i, lance] of lances.entries()) {
         const j = etat.jets[i]
-        boule.visible = !!j
+        lance.mort.visible = j?.sorte === 'mort'
+        lance.rocher.visible = j?.sorte === 'rocher'
         const chute = chutes[i]!
         chute.plan.visible = false
         if (!j) continue
-        // Un crachat lancé haut, qui grossit en retombant et laisse de l'écume derrière lui : on le voit partir et l'on voit où il va.
+        // Lancé haut, il tournoie et dégoutte : on le voit partir et l'on voit où il va.
+        const boule = lance[j.sorte]
         boule.position.set(...j.de).lerp(new THREE.Vector3(...j.vers), j.part)
         boule.position.y += 4 * j.part * (1 - j.part) * Math.min(4.5, 0.18 * Math.hypot(j.vers[0] - j.de[0], j.vers[2] - j.de[2]))
         // Le cercle reste où elle va tomber, jusqu'à ce qu'elle y soit.
-        chute.plan.scale.set(CRABE.coups.ecume.rayon, 1, CRABE.coups.ecume.rayon)
+        chute.plan.scale.set(CRABE.coups.jet.rayon, 1, CRABE.coups.jet.rayon)
         poser(chute, j.vers[0], j.vers[1] - 0.85, j.vers[2], 0, 1)
-        boule.scale.setScalar(1.7 + 0.35 * Math.sin(40 * temps))
-        eclabousser(boule.position.toArray(), gicle ? 0.6 : 0.2)
+        const tour = j.id * 2.1 + temps * (j.sorte === 'mort' ? 7 : 4)
+        boule.rotation.set(tour, j.id * 1.3 + 0.4 * tour, 0.3 * tour)
+        if (gicle) eclabousser(boule.position.toArray(), 0.35)
       }
     },
   }

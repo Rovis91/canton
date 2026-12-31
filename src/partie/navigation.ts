@@ -84,8 +84,8 @@ export interface Agent {
   /** Va vers ce point, par le plus court chemin praticable. Faux si le point est hors du maillage : il garde sa cible précédente. */
   viser(x: number, y: number, z: number): boolean
   arreter(): void
-  /** Change sa vitesse, en m/s. */
-  presser(vitesse: number): void
+  /** Change sa vitesse, en m/s. `franche` : celle d'un trou, d'un saut ou d'une façade, fixée à l'entrée ; la foule ne l'y freine pas. */
+  presser(vitesse: number, franche?: number): void
   /** Vrai : il fend la foule, sans éviter les autres ni s'arrêter contre eux ; ils s'écartent comme ils peuvent. */
   fendre(oui: boolean): void
   /** Pose l'agent au point du maillage le plus proche de cet endroit, sans trajet. Sans sol praticable autour, c'est une erreur. */
@@ -629,6 +629,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
       const point = surLeMaillage(x, y, z)
       // Hors du maillage, ou groupe plein, recast rend sans erreur un agent qui ne bouge pas ou qui n'existe pas (bibliotheques.md).
       if (!point) throw new Error(`Apparition refusée : aucun sol praticable en (${x} ; ${y} ; ${z})`)
+      let allureFranche = vitesse
       const reglages = {
         radius: rayon,
         height: hauteur,
@@ -689,7 +690,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
         const bouts = partage.liens.flatMap((l) => (l.sorte === 'saut' ? [{ ...l }] : ALLURES[allure].detour.includeFlags & DRAPEAUX[l.sorte] ? [{ ...l }, { ...l, de: l.vers, vers: l.de, ...(l.contre && { contre: l.contre.toReversed() }) }] : []))
         const ecart = ({ de }: Lien) => Math.hypot(de.x - la.x, de.y - la.y, de.z - la.z) + 10 * Math.min(...coins.map((c) => Math.hypot(de.x - c.x, de.z - c.z)))
         const lien = bouts.reduce((a, b) => (ecart(b) < ecart(a) ? b : a))
-        passage = { sorte: lien.sorte, t: 0, ...(lien.sorte === 'trou' ? glisser(ici, lien, reglages.maxSpeed * (hauteur > BAS ? BAISSE : 1)) : (lien.sorte === 'saut' ? sauter : grimper)(ici, lien, reglages.maxSpeed)) }
+        passage = { sorte: lien.sorte, t: 0, ...(lien.sorte === 'trou' ? glisser(ici, lien, allureFranche * (hauteur > BAS ? BAISSE : 1)) : (lien.sorte === 'saut' ? sauter : grimper)(ici, lien, allureFranche)) }
         partants.add(agent)
       }
       const poursuivre = () => {
@@ -782,7 +783,9 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
           oublier()
           agent.resetMoveTarget()
         },
-        presser(nouvelle) {
+        presser(nouvelle, franche = nouvelle) {
+          allureFranche = franche
+          if (nouvelle === reglages.maxSpeed) return
           Object.assign(reglages, { maxSpeed: nouvelle, maxAcceleration: nouvelle * 20 })
           if (passage) return
           agent.updateParameters({ maxSpeed: nouvelle, maxAcceleration: nouvelle * 20 })

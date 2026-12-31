@@ -541,7 +541,13 @@ export const creerEau = (couches: THREE.DataArrayTexture, brume: THREE.Color) =>
         float f = 0.03 + 0.97 * pow(1.0 - clamp(dot(n, -regard), 0.0, 1.0), 4.0);
         vec3 r = reflect(regard, n);
         r.y = abs(r.y) + 1e-3;
-        vec3 c = ${VILLAGE ? 'vec3(0.020, 0.050, 0.048)' : TEMPLE ? 'vec3(0.010, 0.018, 0.030)' : 'vec3(0.016, 0.030, 0.022)'} * mix(1.4, 0.8, obscurite) + refleter(vPos, r, 1.2) * f * 0.9;
+        vec3 miroir = refleter(vPos, r, 1.2);
+        ${VILLAGE ? `// Au loin, le ciel seul : le reflet est pris d'où l'on est, et le toit de nattes du sampan voisin s'y étalait comme une plage (porteur, 2026-12-31).
+        vec3 ciel = mix(lointain(r, brume), mix(vec3(0.15, 0.25, 0.38), vec3(0.42, 0.40, 0.40), pow(max(dot(r, ${vec3(SOLEIL.toArray())}), 0.0), 2.0)), smoothstep(0.0, 0.42, r.y));
+        // Au ras de l'eau, ce sont les rives qu'elle renvoie : sombres, sinon l'eau vers le soleil a la couleur du sable.
+        ciel *= mix(vec3(0.30, 0.40, 0.46), vec3(1.0), smoothstep(0.02, 0.34, r.y));
+        miroir = mix(miroir, ciel, smoothstep(9.0, 26.0, loin));` : ''}
+        vec3 c = ${VILLAGE ? 'vec3(0.020, 0.050, 0.048)' : TEMPLE ? 'vec3(0.010, 0.018, 0.030)' : 'vec3(0.016, 0.030, 0.022)'} * mix(1.4, 0.8, obscurite) + miroir * f * 0.9;
         ${VILLAGE || TEMPLE ? `// Le chemin de soleil, ou de lune : des éclats sur les seules vagues qui le renvoient.
         vec3 vague = normalize(vec3((a.r + b.b - 1.0) * 0.55, 1.0, (a.b + b.r - 1.0) * 0.55));
         c += ${TEMPLE ? 'vec3(0.55, 0.72, 1.0)' : 'vec3(2.2, 1.25, 0.55)'} * smoothstep(0.985, 0.999, dot(reflect(regard, vague), ${vec3(SOLEIL.toArray())}));` : ''}
@@ -568,7 +574,8 @@ export const creerCiel = (couches: THREE.DataArrayTexture, horizon: THREE.Color)
       ${ETALONNAGE}
       ${LOINTAIN}
       ${VILLAGE ? `// Une ligne de crête, de 0 à 1 : de larges épaules, et par endroits un piton qui se dresse.
-      float hache(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      // En entiers : avec un sinus, le même point tiré depuis deux cases voisines s'arrondissait autrement, et une montagne était coupée net.
+      float hache(vec2 p) { uvec2 q = uvec2(ivec2(p) + 4096) * uvec2(1597334677u, 3812015801u); return float(((q.x ^ q.y) * 1597334677u) >> 8) / 16777216.0; }
       float doux(vec2 p) {
         vec2 i = floor(p), f = fract(p);
         f = f * f * (3.0 - 2.0 * f);

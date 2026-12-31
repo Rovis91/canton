@@ -59,7 +59,9 @@ def main(r, doigts, pouce, poignet, coude, paume):
         doigt(r, d)
         a, ecart = V(d[0]), (V(d[0]) - sum((V(q[0]) for q in doigts), V((0, 0, 0))) / len(doigts))
         dos = V(paume) + ecart * 0.85
-        g.tube(*lisser([a + (a - dos) * 0.10, a, dos, W + ecart * 0.45, W + ecart * 0.3 + axe * 0.02], [0.0070, 0.0102, 0.0128, 0.0150, 0.0150]), 9, bouts=True)
+        # Le bout d'avant hors de la courbe : si près du suivant, elle y revenait sur ses pas, et l'os sortait plat comme un fil.
+        P, R = lisser([a, dos, W + ecart * 0.45, W + ecart * 0.3 + axe * 0.02], [0.0102, 0.0128, 0.0150, 0.0150])
+        g.tube([a + (a - dos) * 0.10] + P, [0.0070] + R, 9, bouts=True)
     P, R = lisser([W + axe * 0.01, *pouce], [0.0165, 0.0145, 0.0125, 0.0104, 0.0092][:len(pouce) + 1])
     d = (P[-1] - P[-2]).normalized()
     g.tube(P + [P[-1] + d * 0.005, P[-1] + d * 0.0082], R + [0.0075, 0.0034], 9, bouts=True)

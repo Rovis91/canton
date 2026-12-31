@@ -218,6 +218,8 @@ export interface Decor {
   pistolets?: Record<string, { x: number; z: number; pieds: number; haut?: number; balles: number; depart?: true }>
   /** Une cloche qui appelle la vague comme lui, ailleurs dans le décor (#113). */
   cloche?: Volume
+  /** Combien de tourelles peuvent y être debout ensemble ; sans limite sans lui (porteur, 2026-12-31). */
+  tourelles?: number
   /** L'eau et tout ce qui en vient, au village flottant (lagune.ts). */
   lagune?: Lagune
   /** Le temple à garder et ceux qui s'y abritent (sanctuaire.ts). */

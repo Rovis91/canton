@@ -666,7 +666,8 @@ def barque(d):
             r.avec(teinte='brun' if j < 2 else 'jade', ton=0.42 + 0.16 * bruit(s, j)).nappe(f, 12, 1, 5.4, 0.24)
             r.avec(ton=0.36).nappe(lambda t, c, f=f: V(f(1 - t, c)) + V((0, 0, -0.035 * s)), 12, 1, 5.4, 0.24)
         r.avec(teinte='noyer', usure=0.75).tube([(u * L, yb(u) + 0.01, s * lb(u)) for u in (-1 + k / 6 for k in range(13))], 0.032, 5)
-    r.avec(ton=0.4).nappe(lambda s, t: ((2 * s - 1) * L * 0.97, max(-0.12, fond(2 * s - 1) + 0.05), (0.5 - t) * 2 * lb(2 * s - 1) * 0.86), 12, 1, 5.3, 1.3)
+    # Le plancher est au-dessus de l'eau : plus bas, le plan de la rivière passait dans la coque (porteur, 2026-12-31).
+    r.avec(ton=0.4).nappe(lambda s, t: (lambda u, y: (u * L * 0.985, y, (0.5 - t) * 2 * lb(u) * (0.78 + 0.22 * (y - fond(u)) / (yb(u) - fond(u))) * 0.99))(2 * s - 1, max(0.07, fond(2 * s - 1) + 0.05)), 12, 1, 5.3, 1.3)
     for e in (-1, 1):
         r.avec(teinte='noyer').boite(e * L - 0.05, e * L + 0.05, fond(1) + 0.02, yb(1) + 0.03, -lb(1), lb(1), 'frgdh')
     for x in (-1.75, 1.65):
