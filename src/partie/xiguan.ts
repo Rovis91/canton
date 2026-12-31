@@ -705,6 +705,7 @@ export const XIGUAN: Decor = {
   gong,
   cloche,
   blindee: BLINDEE,
+  tourelles: 3,
   pistolets: PISTOLETS,
   couches: COUCHES.map(([x, z]) => ({ x: x!, z: z! })),
   tyrolienne: { de: [64, 14.6, -72], a: [67, 3.75, 18.75], fleche: 2, arrivee: { x: 67, z: 17.7 } },

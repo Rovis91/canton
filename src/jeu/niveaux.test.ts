@@ -40,7 +40,8 @@ test('sans rien, avec un contenu abîmé ou un navigateur qui refuse : l’équi
   expect(aLeFusil(stockage)).toBe(false)
   gagnerLeFusil(stockage)
   const avec = equipementDArrivee(stockage)
-  expect(avec.portees.map((p) => p.nom)).toEqual(['paire', 'chasse', 'assaut', 'precision'])
+  // Le fusil de précision se gagne en sauvant le tireur : on ne l'a pas en y arrivant (porteur, 2026-12-31).
+  expect(avec.portees.map((p) => p.nom)).toEqual(['paire', 'chasse', 'assaut'])
   rangerArrivee(avec, stockage)
-  expect(equipementDArrivee(stockage).portees).toHaveLength(4)
+  expect(equipementDArrivee(stockage).portees).toHaveLength(3)
 })

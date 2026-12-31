@@ -88,6 +88,7 @@ export function equipementDArrivee(stockage: Stockage, niveau: 2 | 3 = 2): Equip
     // Illisible : l'équipement d'essai.
   }
   const equipement = structuredClone(valable(lu) ? lu : DE_QUOI_COMMENCER)
-  if (aLeFusil(stockage) && !equipement.portees.some((p) => p.nom === 'precision')) equipement.portees.push(plein('precision'))
+  // Le fusil du compagnon se gagne à la fin du village : on ne l'a qu'au temple (porteur, 2026-12-31).
+  if (niveau === 3 && aLeFusil(stockage) && !equipement.portees.some((p) => p.nom === 'precision')) equipement.portees.push(plein('precision'))
   return equipement
 }

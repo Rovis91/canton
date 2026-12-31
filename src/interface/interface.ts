@@ -40,7 +40,7 @@ export interface Prise {
   /** Quitter la partie en cours : une neuve attend à l'accueil. */
   quitter(): void
   /** La commande s'ouvre et rend le curseur (faux), ou se referme et la partie reprend la souris (vrai). */
-  tenirLaSouris(oui: boolean): void
+  tenirLaSouris(oui: boolean, /** Échap vient de refermer : la touche est encore enfoncée. */ parEchap?: boolean): void
   /** Un geste dans les menus, pour le son : la ligne change, on la choisit, une valeur bouge, on revient d'un sous-écran, « Jouer » n'est pas prêt. */
   bruit?(geste: Bruit): void
   /** L'écran montré, ou null en jeu : pour l'ambiance. */
@@ -106,8 +106,9 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       <p class="points" role="img"></p>
       <div class="annonce" aria-live="assertive"></div>
       <div class="crabe" role="img" hidden><b></b><div class="jauge"><i></i></div><p></p></div>
-      <div class="compagnon" role="img" hidden>${CHAPEAU}<div><b></b><div class="jauge"><i></i></div></div></div>
+      <div class="compagnon" role="img" hidden>${CHAPEAU}<div><b></b><div class="jauge"><i></i></div><div class="jauge armure"><u></u></div></div></div>
       <div class="compagnon gens" role="img" hidden>${CHAPEAU}<div><b></b><div class="jauge"><i></i></div></div></div>
+      <p class="phrase alerte" role="alert"></p>
       <p class="phrase parole" role="status"></p>
       <p class="phrase message" role="status"></p><p class="phrase invite" role="status"></p>
     </div>
@@ -337,17 +338,18 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       <p class="p aide">${bateau ? '<kbd>Clic gauche</kbd> acheter, tout de suite sur toi' : '<kbd>Clic gauche</kbd> cocher <kbd>Clic droit</kbd> enlever'}<br><kbd>Échap</kbd> refermer</p><p class="lu" role="status"></p></div>`
   }
   /** `rendre` : la partie continue et reprend la souris ; faux quand un menu prend la place. */
-  function fermerCommande(rendre = true) {
+  function fermerCommande(rendre = true, parEchap = false) {
     // Un robot paie sans ouvrir le papier : il n'a pas la souris à reprendre.
-    if (rendre && commande) prise.tenirLaSouris(true)
+    const reprend = rendre && commande
     commande = null
+    if (reprend) prise.tenirLaSouris(true, parEchap)
     file = []
     if (ecran === null) {
       scene.hidden = true
       scene.replaceChildren()
     }
   }
-  function ecrireCommande({ liste, argent, panier }: Etat) {
+  function ecrireCommande({ liste, argent, panier, lagune }: Etat) {
     if (!commande || !liste) return
     const { bateau } = commande
     const avis = commande.avis || (bateau ? '' : liste.reste < 0 ? `Il te manque ${nombre(-liste.reste)} : enlève des articles` : panier.enRoute.length && !panier.ticket.length ? 'Commande partie. Elle redescendra après la vague.' : '')
@@ -358,7 +360,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     /** Un article payé reste visible quand un nouveau ticket s'ouvre. */
     const effet = ({ nom, etat }: Ligne) => {
       const payes = panier.enRoute.filter((paye) => paye === nom).length
-      return payes ? `<small class="paye">déjà payé${payes > 1 ? ` × ${payes}` : ''}</small>` : `<small>${etat === 'tropTot' ? `dès la vague ${TOURELLE_DES_LA_VAGUE}` : EFFETS[nom]}</small>`
+      return payes ? `<small class="paye">déjà payé${payes > 1 ? ` × ${payes}` : ''}</small>` : `<small>${bateau && nom === 'munitions' ? 'le plein de toutes tes armes' : bateau && etat !== 'plein' && (nom === 'soins' || nom === 'armure') && lagune ? 'pour toi et ton compagnon' : etat === 'tropTot' ? `dès la vague ${TOURELLE_DES_LA_VAGUE}` : EFFETS[nom]}</small>`
     }
     const section = (premier: Article) => {
       const s = SECTIONS[premier]
@@ -415,7 +417,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       const quoi = GESTES[e.code]
       if (quoi && !(e.repeat && quoi === 'payer')) faire(quoi)
       const fermer = e.code === 'KeyE' || e.code === 'Escape'
-      if (fermer && !e.repeat) fermerCommande()
+      if (fermer && !e.repeat) fermerCommande(true, e.code === 'Escape')
       if (quoi || fermer || e.ctrlKey) e.preventDefault() // Ctrl, qui accroupit, ferait un raccourci du navigateur
       return
     }
@@ -525,7 +527,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     if (lagune!.compagnon.etape === 'encercle') return 'Sauve l’homme encerclé'
     const { crabe, jets } = lagune!
     if (crabe && crabe.etape !== 'mort') {
-      const cible = [...(crabe.coup && crabe.coup.sorte !== 'balayage' ? [[crabe.coup.x, crabe.coup.z, CRABE.coups[crabe.coup.sorte].rayon]] : []), ...jets.map((j) => [j.vers[0], j.vers[2], CRABE.coups.ecume.rayon])]
+      const cible = [...(crabe.coup && crabe.coup.sorte !== 'balayage' ? [[crabe.coup.x, crabe.coup.z, CRABE.coups[crabe.coup.sorte].rayon]] : []), ...jets.map((j) => [j.vers[0], j.vers[2], CRABE.coups.jet.rayon])]
       if (cible.some(([x, z, rayon]) => Math.hypot(x! - joueur.x, z! - joueur.z) < rayon! + 0.4)) return 'Il te vise : sors du cercle orange !'
       const cordes = crabe.ficelles.filter((f) => f > 0).length
       return cordes ? `Coupe ses cordes en tirant dessus : encore ${cordes}` : 'Son ventre est nu : tire dedans !'
@@ -576,7 +578,8 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   function dessinerLagune({ lagune, pas }: Etat) {
     dessinerParole(pas)
     const c = lagune?.compagnon
-    siChange('compagnon', c ? `${c.etape} ${jauge10(c.vie)} ${Math.ceil(c.reste)} ${jauge10(c.geste)}` : '', () => {
+    phrase('alerte', c?.etape === 'aTerre' && !c.geste ? 'Ton compagnon est à terre : va le relever !' : '')
+    siChange('compagnon', c ? `${c.etape} ${jauge10(c.vie)} ${jauge10(c.armure)} ${Math.ceil(c.reste)} ${jauge10(c.geste)}` : '', () => {
       const bloc = $('.compagnon')
       bloc.hidden = !c || c.etape === 'encercle'
       if (!c) return
@@ -585,6 +588,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       bloc.setAttribute('aria-label', dit)
       bloc.querySelector('b')!.textContent = dit
       bloc.querySelector<HTMLElement>('i')!.style.width = jauge10(c.etape === 'aTerre' ? c.geste || c.reste / COMPAGNON.aTerre : c.vie)
+      bloc.querySelector<HTMLElement>('u')!.style.width = jauge10(c.armure)
     })
     const crabe = lagune?.crabe && lagune.crabe.etape !== 'mort' ? lagune.crabe : null
     siChange('crabe', crabe ? `${jauge10(crabe.vie)} ${crabe.ficelles.map(jauge10)}` : '', () => {

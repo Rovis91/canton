@@ -71,6 +71,7 @@ const assautsDe = (assauts: Partial<Vague>[], nom: NomDifficulte): Difficulte =>
   ...vaguesDuQuartier(nom),
   vagues: assauts.map(({ cadence, crabe, cotes, palanquins, dragon, ...troupe }) => ({ goules: 0, brutes: 0, ...Object.fromEntries(Object.entries(troupe).map(([type, n]) => [type, Math.round((n as number) * PLUS[nom][0])])), ...(crabe && { crabe }), ...(cotes && { cotes }), ...(palanquins && { palanquins }), ...(dragon && { dragon }), cadence: cadence! * PLUS[nom][1] })),
   derniere: assauts.length,
+  brutesTot: true,
 })
 
 /**
