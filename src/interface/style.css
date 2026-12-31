@@ -278,6 +278,8 @@
   .compagnon.mort { opacity: .6; }
   .compagnon.mort .jauge { display: none; }
   .crabe { position: absolute; left: 50%; top: calc(24px * var(--e)); width: 900px; padding: 12px 40px 8px; background: rgb(22 25 26 / .8); color: #f0e6ca; text-align: center; font-size: 34px; transform: translateX(-50%) scale(max(.62, var(--e))); transform-origin: 50% 0; }
+  /* Au temple, le compte des habitants tient le coin de gauche. */
+  :has(> .gens:not([hidden])) > .crabe { left: 56%; width: 600px; }
   .crabe .jauge { height: 22px; margin-top: 4px; }
   .crabe .jauge i { background: #c8451d; }
   .crabe p { display: flex; align-items: center; justify-content: center; gap: 14px; height: 48px; }

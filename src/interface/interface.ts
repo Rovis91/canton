@@ -619,22 +619,22 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   }
   /** Au temple : ce qu'il y a à faire, quand rien d'autre ne s'écrit. */
   function auTemple({ sanctuaire, moment, vague, victoire, sortie }: Etat) {
-    const { places, bateau, hallebarde, survivants } = sanctuaire!
+    const { choix, accueil, bateau, survivants } = sanctuaire!
     if (victoire) return sortie ? 'Le dernier bateau t’attend en bas de l’escalier' : 'Le jour se lève. Le bateau revient vous chercher.'
     if (moment !== 'intermede') return ''
-    if (places) return `Le bateau peut en prendre ${places} : va dire à qui de partir`
-    if (survivants.some((v) => v.etape === 'part')) return 'Ils descendent au bateau'
-    if (!vague) return hallebarde ? 'Prépare-toi : le premier assaut arrive' : 'Monte au temple : une hallebarde y est accrochée'
-    return bateau.etape === 'amarre' ? 'Achète au bateau, barre les portes' : ''
+    if (accueil) return 'Suis le vieux sonneur'
+    if (choix && bateau.etape === 'amarre') return 'Au quai, choisis le groupe que le bateau emmène'
+    if (survivants.some((v) => v.ou === 'bateau' && v.etape === 'va')) return 'Ils embarquent'
+    return vague || !accueil ? 'Quand tu es prêt, frappe la cloche de la cour' : ''
   }
   function dessinerTemple({ sanctuaire: s }: Etat) {
     const combien = (...etapes: string[]) => s!.survivants.filter((v) => etapes.includes(v.etape)).length
-    const [la, pris, sauves] = s ? [combien('abri', 'traine', 'revient', 'part'), combien('traine'), combien('sauve')] : [0, 0, 0]
-    siChange('gens', s ? `${la} ${pris} ${sauves}` : '', () => {
+    const [la, pris, sauves] = s ? [combien('la', 'va', 'traine'), combien('traine'), combien('sauve')] : [0, 0, 0]
+    siChange('gens', s ? `${la} ${pris} ${sauves} ${s.ligne}` : '', () => {
       const bloc = $('.gens')
       bloc.hidden = !s
       if (!s) return
-      const dit = pris ? `${pris > 1 ? `${pris} sont emportés` : 'On en emporte un'} !` : `Au temple : ${la} — sauvés : ${sauves}`
+      const dit = pris ? `${pris > 1 ? `${pris} sont emportés` : 'On en emporte un'} !` : `À sauver : ${la} — partis : ${sauves} — murs : ${3 - s.ligne}`
       bloc.className = `compagnon gens${pris ? ' aTerre' : ''}`
       bloc.setAttribute('aria-label', dit)
       bloc.querySelector('b')!.textContent = dit
@@ -649,7 +649,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       bloc.setAttribute('aria-label', `Le dragon de toile : ${jauge10(dragon.vie)}, ${n} porteurs`)
       bloc.querySelector('b')!.textContent = 'Le dragon de toile'
       bloc.querySelector<HTMLElement>('i')!.style.width = jauge10(dragon.vie)
-      bloc.querySelector('p')!.innerHTML = n ? `<small>${n} le portent encore : abats-les</small>` : '<small>il est seul sous la tête : tire !</small>'
+      bloc.querySelector('p')!.innerHTML = n ? `<small>${n > 1 ? `${n} le portent encore : abats-les` : 'Un seul le porte encore : abats-le'}</small>` : '<small>il est seul sous la tête : tire !</small>'
     })
   }
   const jauge10 = (part: number) => `${Math.round(Math.max(0, part) * 100)}%`
@@ -733,7 +733,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       const repos = lagune ? auVillage(etat) : sanctuaire ? auTemple(etat) : moment !== 'intermede' ? '' : !vague ? 'Frappe la cloche, à l’est du quai' : panier.arrivee.length ? 'Ta commande t’attend au pied de la grue' : ''
       phrase('message', message || repos)
       // Ce qu'on tient ou ce qu'on vise passe avant la commande.
-      phrase('invite', commande ? '' : invite || (liste?.point === 'panier' ? 'E : écrire ta commande' : liste?.point === 'atelier' ? 'E : fabriquer' : liste?.point === 'ravitailleur' ? 'E : acheter au bateau' : ''))
+      phrase('invite', commande ? '' : invite || (liste?.point === 'panier' ? 'E : écrire ta commande' : liste?.point === 'atelier' ? 'E : fabriquer' : liste?.point === 'ravitailleur' ? etat.sanctuaire ? 'E : acheter à la marchande' : 'E : acheter au bateau' : ''))
     },
     evenement(evenement, { liste, pas }) {
       if (evenement.type === 'vague') {

@@ -95,7 +95,7 @@ export async function brancher({ decor }: { decor: Decor }) {
     evenement(evenement: Evenement) {
       if (suivi) attente.push(evenement)
       if (evenement.type === 'parole') voix.dire(PAROLES[evenement.phrase][0], 'compagnon')
-      if (evenement.type === 'replique') voix.dire(REPLIQUES[evenement.phrase][0], 'sonneur')
+      if (evenement.type === 'replique') voix.dire(REPLIQUES[evenement.phrase][0], evenement.phrase === 'pris' ? 'habitant' : 'sonneur')
     },
     image(image: ImageDuJeu) {
       try {

@@ -7,7 +7,6 @@ import { distanceAuRayon, distanceAuVolume, endroit, type Decor, type Pave, type
 import type { EtatEnnemi } from '../partie/ennemis.ts'
 import { PAS } from '../partie/pas.ts'
 import type { CoupDuCrabe } from '../partie/lagune.ts'
-import type { NomDeCote } from '../partie/sanctuaire.ts'
 import type { Etat, Evenement } from '../partie/partie.ts'
 import { EVEIL } from '../partie/revenants.ts'
 import { bruitDePas, foulee, PAS as FOULEES, type Endroit, type Position, type Sol } from './acoustique.ts'
@@ -95,9 +94,7 @@ const COUP_DU_CRABE: Record<CoupDuCrabe, Bruit[]> = {
 }
 const DU_BATEAU = { cloche: [['vague-debut', { vitesse: 2.1, plus: -8 }], ['vague-debut', { vitesse: 2.1, plus: -9, dans: 0.9 }]], amarre: [['barricade-coup', { vitesse: 0.6, plus: 4 }], ['panier-descend', { dans: 0.3 }]], part: [['panier-monte', {}]] } satisfies Record<string, Bruit[]>
 
-/** Les bruits du temple (#123), de la même banque. À chaque entrée ses clochettes : le même bronze, plus ou moins aigu, et son rythme. */
-const tinter = (vitesse: number, ...temps: number[]): Bruit[] => temps.map((dans, i) => ['vague-debut', { vitesse: vitesse * (i % 2 ? 1.06 : 1), plus: 2, dans }])
-const CLOCHETTES: Record<NomDeCote, Bruit[]> = { sud: tinter(2.2, 0, 0.7), est: tinter(3.6, 0, 0.18, 0.36, 0.54), ouest: tinter(2.8, 0, 0.3, 0.9, 1.2), nord: tinter(4, 0, 0.5, 1) }
+/** Les bruits du temple (#123), de la même banque. */
 type EtapesDe<T extends Evenement['type']> = Record<Extract<Evenement, { type: T; etape: string }>['etape'], Bruit[]>
 const D_UN_SURVIVANT: EtapesDe<'survivant'> = {
   pris: [['joueur-touche', { vitesse: 1.2, plus: 14 }], ['joueur-touche', { vitesse: 1.32, plus: 12, dans: 0.7 }], ['joueur-touche', { vitesse: 1.15, plus: 12, dans: 1.8 }]],
@@ -106,6 +103,7 @@ const D_UN_SURVIVANT: EtapesDe<'survivant'> = {
   part: [['pas-bois', { plus: 10 }]],
   sauve: [['barricade-coup', { vitesse: 0.8, plus: -2 }]],
 }
+const D_UN_GARDE: EtapesDe<'garde'> = { tombe: [['joueur-mort', { vitesse: 1, plus: 8 }], ['chute-corps', { plus: 6, dans: 0.4 }]], releve: [['joueur-touche', { vitesse: 0.9, plus: 0 }]] }
 const D_UNE_PORTE: EtapesDe<'porte'> = {
   barree: [['rare-grincement', { vitesse: 1.2, plus: 12 }], ['barricade-coup', { vitesse: 0.6, plus: 8, dans: 0.9 }]],
   ouverte: [['rare-grincement', { vitesse: 1.35, plus: 8 }]],
@@ -301,7 +299,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         else if (e.type === 'tirAllie') bruire([['tir-chasse', { vitesse: 1.25, plus: e.auteur === 'compagnon' ? -6 : -2 }]], e.de)
         else if (e.type === 'crabe') bruire(e.etape === 'coup' ? COUP_DU_CRABE[e.sorte!] : DU_CRABE[e.etape] ?? [], e.point)
         else if (e.type === 'bateau') bruire(DU_BATEAU[e.etape], [(etat.lagune ?? etat.sanctuaire)!.bateau.x, 1.5, (etat.lagune ?? etat.sanctuaire)!.bateau.z])
-        else if (e.type === 'clochettes') bruire(CLOCHETTES[e.cote], e.point)
+        else if (e.type === 'garde') bruire(D_UN_GARDE[e.etape], e.point)
         else if (e.type === 'survivant') bruire(D_UN_SURVIVANT[e.etape], e.point)
         else if (e.type === 'porte') bruire(D_UNE_PORTE[e.etape], e.point)
         else if (e.type === 'palanquin') bruire(DU_PALANQUIN[e.etape], e.point)

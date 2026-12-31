@@ -4,15 +4,15 @@ Mis à jour le 2026-12-31. **Ce fichier ne dit que le présent** : une ligne qui
 
 ## Où on en est
 
-Trois niveaux se jouent à la suite sur `main` : le quartier (#113, #122), le village flottant (#121), le temple (#123). Lancement : `Lancer Canton.cmd`, dans le dossier principal (`MODE_D_EMPLOI.md`). Les retours du porteur sur le quartier et le village sont repris ; ils sont écrits, avec ses choix, dans #102 à #112, #121 et #122. Il a refusé le temple le 31 : ses retours et le nouveau plan sont dans #123, la refonte est sur la branche `claude/niveau-3`, pas encore sur `main`. Rien n'est publié : la mise en ligne attend son mot.
+Trois niveaux se jouent à la suite sur `main` : le quartier (#113, #122), le village flottant (#121), le temple (#123). Lancement : `Lancer Canton.cmd`, dans le dossier principal (`MODE_D_EMPLOI.md`). Les retours du porteur sur le quartier et le village sont repris ; ils sont écrits, avec ses choix, dans #102 à #112, #121 et #122. Le temple, refusé le 31, est refait en entier sur le plan qu'il a validé (#123). Rien n'est publié : la mise en ligne attend son mot.
 
 **À juger par le porteur, en jouant.** Aucun bruit récent n'a été écouté par personne.
 
 | Sujet | Issues | Ce qu'on attend de lui |
 |---|---|---|
 | Village flottant | #121 | la dureté (un robot qui bouge va au bout en clément ; en normal il tombe entre le sixième et le douzième assaut) ; la musique de l'accueil ; le combat du crabe. La voix chinoise dépend du navigateur |
+| Temple | #123 | à rejouer : la dureté, la lisibilité du début, les scènes du village, les bruits. La voix chinoise des habitants dépend du navigateur ; les haut-parleurs du quartier s'y entendent encore |
 | À plusieurs, jusqu'à quatre | #124 | jouer avec des amis, chez lui puis par internet : la gêne du retard ; la dureté à deux, trois et quatre, jamais mesurée ; un coéquipier accroupi se voit debout. Essai rejouable : `npm run essai:equipe` |
-| Temple | #123 | rien avant la réunion de sa refonte : celui de `main` est refusé |
 | Quartier par zones | #113, #122 | la flèche, le rythme jusqu'à la onzième vague, la vie du boss, les recettes |
 | Ennemis | #87, #88, #89, #96, #99, #102, #107, #111, #112 | les voir et les écouter : échafaudeur, pêcheur (au village), boss et son grappin, chien, revenants, membres perdus, sang. Arrivent-ils assez vite quand il court en rond sur la place ? Lui dire que les revenants se relèvent où ils sont tombés |
 | Fabriquer, poser | #103, #106, #109 | les prix en matériaux, l'écran de l'atelier en plein combat, la lisibilité des arcs de danger ; le panier garde un maximum par commande |

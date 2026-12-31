@@ -6,8 +6,9 @@ import { TEMPLE, VILLAGE } from '../style/ambiance.ts'
 import { SOLEIL, reglages } from '../style/matiere.ts'
 
 /** Le quartier, en mètres, vu du soleil. shortcut: une seule image pour toute la carte, 8 cm par point ; à resserrer si la carte grandit. */
-const [CENTRE, LARGE, HAUT, LOIN] = [VILLAGE ? new THREE.Vector3(86, 3, 62) : TEMPLE ? new THREE.Vector3(50, 5, 63) : new THREE.Vector3(60, 3, 58), 176, 128, 120]
-const TAILLE = [2048, 1490] as const
+const [CENTRE, LARGE, HAUT] = VILLAGE ? [new THREE.Vector3(86, 3, 62), 176, 128] : TEMPLE ? [new THREE.Vector3(50, 5, 107), 224, 164] : [new THREE.Vector3(60, 3, 58), 176, 128]
+const LOIN = 120
+const TAILLE = [Math.round(LARGE * 11.64), Math.round(HAUT * 11.64)] as const
 
 /** Remet un point du monde dans l'image du soleil : x et y y vont de 0 à 1, z est la profondeur. */
 export function oeilDuSoleil() {

@@ -42,13 +42,13 @@ export const TYPES = {
   // Il porte le palanquin ou le corps du dragon (sanctuaire.ts) ; lâché, c'est une goule.
   porteur: { ...GABARITS.porteur, vitesse: 4, portee: 1.2, frappe: 1.6, contreUnMur: 0.1, allure: 'saut' },
   // Celui qui tient la tête du dragon de toile : il mène le cortège, et ne descend que par les marches.
-  dragon: { ...GABARITS.dragon, vitesse: 3.4, portee: 1.5, frappe: 2.3, contreUnMur: 1, allure: 'marche' },
+  dragon: { ...GABARITS.dragon, vitesse: 3.4, portee: 1.5, frappe: 2.3, contreUnMur: 5, allure: 'marche' },
 } satisfies Record<string, { allure: Allure } & Record<string, unknown>>
 export type TypeEnnemi = keyof typeof TYPES
 /** Sa hauteur, debout ou à terre. */
 export const hauteurDe = (e: { type: TypeEnnemi; perdus?: readonly Membre[] }) => (rampe(e) ? RAMPER.hauteur : TYPES[e.type].hauteur)
 /** Ce que le coup d'un ennemi de ce type retire à une pièce de cette sorte. */
-export const coupSur = (sorte: SorteDePiece | undefined, type: TypeEnnemi, degats: number) => degats * (sorte === 'mur' || type === 'boss' ? TYPES[type].contreUnMur : 1)
+export const coupSur = (sorte: SorteDePiece | undefined, type: TypeEnnemi, degats: number) => degats * (sorte === 'mur' || type === 'boss' || type === 'dragon' ? TYPES[type].contreUnMur : 1)
 /**
  * Quand il ne reste que ce nombre d'ennemis dans la vague, ils vont tant de fois plus vite : une goule va alors aussi vite que le
  * joueur qui marche, un peu plus en B et en C, loin de son sprint (11 m/s). Valeurs de sensation, réglées par la simulation.
@@ -971,7 +971,7 @@ export function creerEnnemis(
      * Un pas : poursuite, détour ou destruction, signaux, coups, replacements. En coop, chacun poursuit le plus proche des joueurs debout. Rend les coups portés au joueur et ceux portés à
      * une barricade, chacun avec son auteur, les filets lancés, et le nombre de replacements du pas.
      */
-    avancer(debouts: Regard | readonly Regard[], barricades: Barricade[] = [], /** Enfermés derrière une percée : ils y restent. */ retenus = false, leurre: Leurre | null = null, /** Ce que chacun vise à la place du joueur, par son `id`. */ cibles: ReadonlyMap<number, Cible> = new Map()) {
+    avancer(debouts: Regard | readonly Regard[], barricades: Barricade[] = [], /** Enfermés derrière une percée : ils y restent. */ retenus = false, leurre: Leurre | null = null, /** Ce que chacun vise à la place du joueur, par son `id`. */ cibles: ReadonlyMap<number, Cible> = new Map(), /** D'où repart celui qui reste coincé. */ parmi = navigation.places) {
       const joueurs = tous(debouts)
       const coups: { /** Le rang du joueur touché. */ joueur: number; ennemi: number; type: TypeEnnemi; /** Porté à l'allonge, sur un joueur hors d'atteinte. */ allonge: boolean; /** Ce qui reste de ses dégâts, avec un bras en moins. */ part: number }[] = []
       const frappes: { ennemi: number; type: TypeEnnemi; barricade: string; part: number }[] = []
@@ -1208,7 +1208,7 @@ export function creerEnnemis(
         if (!p.bute && buter(p, leJoueur, debout)) continue
         p.bute = null
         // Il repart d'où les autres apparaissent ; sans place pour l'instant, il est jugé de nouveau au pas suivant, et personne d'autre ne cherche à ce pas-ci.
-        const ou = complet ? null : placeLibre(p.type, joueurs, p)
+        const ou = complet ? null : placeLibre(p.type, joueurs, p, parmi)
         if (!ou) {
           complet = true
           p.pasSurPlace = PAS_REPLACEMENT
