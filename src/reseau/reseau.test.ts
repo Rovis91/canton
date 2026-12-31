@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { STAND_DE_TIR } from '../partie/decor.ts'
 import { DECORS } from '../partie/decors.ts'
 import { COMMANDES_NEUTRES, creerPartie, emporter, PERSONNEL, type Commandes, type Options, type Partie } from '../partie/partie.ts'
+import { COMPTEURS, KITS, type SorteDeKit } from '../partie/pose.ts'
 import { aplatir, appliquer, ecart, entre, type Arbre } from './ecart.ts'
 import { creerHote } from './hote.ts'
 import { creerInvite, creerSolides } from './invite.ts'
@@ -33,6 +34,11 @@ describe('les écarts', () => {
 })
 
 describe('ce qui arrive d’un invité', () => {
+  it('garde la sorte de chaque pièce qu’il a en main', () => {
+    const sortes = Object.keys(KITS) as SorteDeKit[]
+    expect(sortes.map((sorte) => lireGeste({ c: { apercu: { lacet: 0, sorte } } }).commandes.apercu?.sorte)).toEqual(sortes)
+  })
+
   it('se relit champ par champ, quoi qu’il envoie', () => {
     for (const brut of [null, 3, 'x', [], { c: 'x', l: 5, t: {} }, { c: { avant: 1e9, lacet: 'a', prendre: -1, tir: 1, apercu: { sorte: 'char' } }, l: { x: null }, t: [[1], 'y'], vu: NaN }]) {
       const g = lireGeste(brut)
@@ -136,6 +142,8 @@ async function monter(options: Options, retard = 4) {
 const aplatirPourDepart = (partie: Partie) => ({ ...partie.etat, ouvertures: { ...partie.etat.ouvertures, zones: new Set<string>() } })
 
 describe('un invité', () => {
+  it('compte ses propres kits, de chaque sorte', () => expect(PERSONNEL).toEqual(expect.arrayContaining(COMPTEURS)))
+
   it('voit sans retard tout ce qui est à lui, aux trois niveaux', async () => {
     // Montré autrement (`A_PART`, invite.ts).
     const aPart = ['joueur', 'arme', 'evenements', 'grappin']
