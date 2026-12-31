@@ -49,7 +49,7 @@ const moteur = {
   choisir: (choix: unknown) => void choisis.push(choix),
   etat: {},
   ...Object.fromEntries(['taire', 'danger', 'avancer'].map((nom) => [nom, () => void appels.push(nom)])),
-  ...Object.fromEntries(['fond', 'volumeGeneral', 'etouffer'].map((nom) => [nom, (valeur: unknown) => void appels.push(`${nom} ${String(valeur)}`)])),
+  ...Object.fromEntries(['fond', 'volumeGeneral', 'etouffer', 'assourdir'].map((nom) => [nom, (valeur: unknown) => void appels.push(`${nom} ${String(valeur)}`)])),
 } as unknown as Moteur
 vi.mock('./moteur.ts', async (vrai) => ({ ...(await vrai<object>()), creerMoteur: () => moteur }))
 vi.mock('./nasillard.ts', () => ({ nasillard: (_: unknown, entree: unknown) => `${String(entree)}, nasillard` }))
@@ -360,7 +360,13 @@ test('un bidon : sa mèche là où il est, coupée par l’explosion', () => {
   expect(notes[0]).toMatchObject({ nom: 'bidon-meche', position: { x: 3, z: 0 }, degage: true })
   partie.pas({ bidons, evenements: [{ type: 'explosion', bidon: 'a', point: [3, 0.5, 0], rayon: 5, degats: 0 }] })
   expect(notes[0]!.arretee).toBe(true)
-  expect(notes[1]).toMatchObject({ nom: 'bidon-explosion', position: { x: 3 } })
+  expect(notes[1]).toMatchObject({ nom: 'bidon-explosion', position: { x: 3 }, plein: true })
+  expect(appels.filter((a) => a.startsWith('assourdir'))).toHaveLength(1)
+  // Loin, elle ne couvre rien.
+  partie.pas({ evenements: [{ type: 'explosion', bidon: 'b', point: [20, 0.5, 0], rayon: 5, degats: 0 }] })
+  expect(notes.at(-1)).toMatchObject({ nom: 'bidon-explosion', position: { x: 20 } })
+  expect(notes.at(-1)).not.toHaveProperty('plein')
+  expect(appels.filter((a) => a.startsWith('assourdir'))).toHaveLength(1)
 })
 
 test('la grenade : sa mèche part de la main, la suit, et s’éteint à l’explosion ou dans l’eau', () => {

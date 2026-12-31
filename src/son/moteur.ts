@@ -12,7 +12,8 @@
 // voix ─ passe-bas (mur) ─┬─ volume ─ gauche-droite ────────────────────────────────────┐
 //                         └─ part d'écho ─ empreinte de l'endroit où il naît  ─ dosage ─┼─ volume général ─ limiteur ─ sortie
 // vent (boucle, deux côtés décalés) ─ passe-bas (dedans) ───────────────────────────────┘
-// À la mort du joueur, tout cela passe par un filtre sourd avant le volume général, sauf ce qui est `aSoi` (`etouffer`).
+// À la mort du joueur, tout cela passe par un filtre sourd avant le volume général, sauf ce qui est `aSoi` (`etouffer`) ;
+// une explosion toute proche l'y passe un instant, sauf elle-même (`assourdir`, `plein`).
 //
 // Rien n'est calculé mur par mur : une empreinte par type d'écho (taille de l'espace, matière des surfaces), préparée une seule fois ;
 // chaque bruit emprunte celle de l'endroit où il naît.
@@ -45,6 +46,8 @@ export interface Lecture {
   duree?: number
   /** Décibels de plus. */
   plus?: number
+  /** Jamais assourdi : l'explosion qui assourdit tout le reste ; son écho, lui, l'est. */
+  plein?: boolean
   /** Secondes à attendre avant de jouer. */
   dans?: number
   /** La variante à jouer, au nombre de variantes près ; sans elle, au hasard. */
@@ -133,7 +136,7 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
     vers(aigusDuVent.frequency, aigus, FONDU_LIEU)
   }
 
-  function jouer(nom: NomSon, { position, endroit, degage, boucle = false, vitesse = 1, duree, plus = 0, dans = 0, prise: voulue }: Lecture = {}): Voix | undefined {
+  function jouer(nom: NomSon, { position, endroit, degage, boucle = false, vitesse = 1, duree, plus = 0, plein = false, dans = 0, prise: voulue }: Lecture = {}): Voix | undefined {
     const variantes = BANQUE[nom][choix[nom]] ?? BANQUE[nom].a ?? []
     const rang = voulue === undefined ? varier(variantes.length, dernieres.get(nom), hasard) : voulue % variantes.length
     const prise = variantes[rang]
@@ -172,7 +175,7 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
       for (const [nom, echo] of echos) vers(echo.gain, nom === nomEcho(type) ? force : 0, fondu)
     }
     const cote = new StereoPannerNode(contexte, { pan: place.cote })
-    source.connect(mur).connect(direct).connect(cote).connect(son.aSoi ? sortie : monde)
+    source.connect(mur).connect(direct).connect(cote).connect(son.aSoi || plein ? sortie : monde)
     reglerEcho(0)
 
     const active: Active = {
@@ -354,8 +357,19 @@ export function creerMoteur(contexte: BaseAudioContext, { tampons = new Map<stri
 
     /** Le monde s'étouffe, comme quand on perd connaissance, ou redevient clair. Plus faible aussi : les cris sont graves, le filtre seul ne les baisserait pas. */
     etouffer(oui: boolean) {
+      for (const { gain } of [clair, sourd]) gain.cancelScheduledValues(contexte.currentTime) // mort dans le souffle : le monde ne se rouvre pas
       vers(clair.gain, oui ? 0 : 1, 0.05)
       vers(sourd.gain, oui ? 0.6 : 0, 0.05)
+    },
+
+    /** Les oreilles sonnent : le même filtre sourd, un instant, puis tout se rouvre en une seconde. `force` de 0 à 1. */
+    assourdir(force: number) {
+      const la = contexte.currentTime
+      for (const [{ gain }, creux, apres] of [[clair, 1 - 0.95 * force, 1], [sourd, 0.6 * force, 0]] as const) {
+        gain.cancelScheduledValues(la)
+        gain.setTargetAtTime(creux, la, 0.02)
+        gain.setTargetAtTime(apres, la + 0.25, 0.25)
+      }
     },
 
     /** Tout se tait : le fond, et chaque bruit en cours. */
