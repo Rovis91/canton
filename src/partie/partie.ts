@@ -1362,7 +1362,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       tourelles()
 
       const cogne = etat.ouvertures.cogne ? decor.fermetures![etat.ouvertures.cogne]! : null
-      const { coups, coupsAllie, frappes, lancers, grappins, balances, replacements } = ennemis.avancer(cogne ? { ...regard, ...contre(cogne) } : regard, etat.emplacements, cogne !== null, lagune?.leurre(), sanctuaire?.cibles())
+      const { coups, coupsAllie, frappes, lancers, grappins, balances, replacements } = ennemis.avancer(cogne ? { ...regard, ...contre(cogne) } : regard, etat.emplacements, cogne !== null, lagune?.leurre(), sanctuaire?.cibles(), sanctuaire?.places)
       // La partie gagnée, plus rien ne lui fait de mal.
       if (etat.victoire) coups.length = lancers.length = grappins.length = 0
       for (const { ennemi, type, part, sur } of coupsAllie)

@@ -15,6 +15,7 @@ import { creerOuvertures } from './ouvertures.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_YEUX, JOUEUR, type Commandes, type Etat } from './partie.ts'
 import { creerHasard, enPas } from './pas.ts'
 import { creerPhysique } from './physique.ts'
+import { couche } from './sanctuaire.ts'
 import { PAS_INTERMEDE } from './vagues.ts'
 
 export const ROBOTS = ['econome', 'campeur', 'coureur'] as const
@@ -134,10 +135,11 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
       const memeNiveau = (pieds: number) => Math.abs(pieds - joueur.pieds) <= AUTRE_NIVEAU
       // Les pièces posées changent son plan de marche dès qu'il en voit une neuve ou une tombée ; les autres volumes y sont déjà marqués.
       const posees = etat.emplacements.filter((e) => e.posee && e.solidite > 0)
-      const cle = posees.map((e) => e.nom).join()
+      const tombes = etat.sanctuaire?.palanquins.filter((p) => p.etape === 'tombe') ?? []
+      const cle = [...posees.map((e) => e.nom), ...tombes.map((p) => p.id)].join()
       if (cle !== connues) {
         connues = cle
-        navigation.refaire(Object.fromEntries(posees.map((e) => [e.nom, e.volume])))
+        navigation.refaire(Object.fromEntries([...posees.map((e) => [e.nom, e.volume]), ...tombes.map((p) => [`palanquin${p.id}`, couche(p)])]))
         trajet = null
       }
       for (const { nom: emplacement, solidite, posee } of etat.emplacements)

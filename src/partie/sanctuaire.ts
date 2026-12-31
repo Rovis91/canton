@@ -60,8 +60,10 @@ export const ACCUEIL = { allure: 4.2, pres: 7, pause: 4.5 }
 export const APPORT = { soin: 0.5, munitions: 0.5, argent: 250 }
 /** La soigneuse, d'aussi près : points par seconde, après combien de temps sans coup. */
 const SOIN = { vitesse: 3, pres: 4, repos: 4 }
-/** Un garde : sa vie, son vieux fusil, d'où une goule s'en prend à lui, et d'où elle y renonce (m). */
-export const GARDE = { vie: 120, delai: 3.2, portee: 34, degats: 20, allure: 5.2, prend: 3.5, lache: 7 }
+/** Un palanquin par terre : un obstacle. */
+export const couche = (p: EtatPalanquin): Volume => ({ centre: [p.x, p.pieds + 0.75, p.z], taille: [1.7, 1.5, 1.8], lacet: p.cap })
+/** Un garde : sa vie, son vieux fusil, d'où une goule s'en prend à lui, d'où elle y renonce, et de si près d'une porte il la voit entre les rondins (m). */
+export const GARDE = { vie: 120, delai: 3.2, portee: 34, degats: 20, allure: 5.2, prend: 3.5, lache: 7, auxPortes: 2.5 }
 /** Une porte se barre ou se débarre en tenant la touche ces secondes, d'aussi près ; ce qu'elle encaisse, en fois une barricade ; et quand son mur devient le premier, les secondes qu'elle laisse à ceux qui se replient. */
 export const PORTE = { geste: 0.8, pres: 2.8, solidite: 9, repli: 10 }
 /** Ce qu'ils visent : la part de chaque type qui va à ceux de la salle ; blessé, ou le joueur sous la main, c'est à lui qu'ils en veulent. */
@@ -272,7 +274,7 @@ export function creerSanctuaire(jeu: Jeu) {
   const prenable = (v: EtatSurvivant) => (v.etape === 'la' || v.etape === 'va') && v.ou !== 'bateau' && (v.role !== 'sonneur' || derniere() || presents().length === 1)
   function lacher(v: EtatSurvivant) {
     Object.assign(v, { etape: 'va', par: null })
-    mener(v, 'salle')
+    mener(v, etat.moment === 'vague' ? 'salle' : s.choix && v.groupe !== null ? 'quai' : 'chez lui')
     dire({ type: 'survivant', etape: 'libre', qui: v.nom, point: ici(v, 1.4) })
   }
   function vivreLesSurvivants() {
@@ -297,6 +299,8 @@ export function creerSanctuaire(jeu: Jeu) {
         }
       } else if (v.etape === 'va' && marcher(v, v.role === 'sonneur' && guide ? ACCUEIL.allure : SURVIVANT.allure)) {
         if (v.ou === 'bateau') {
+          // Arrivé avant lui, il l'attend au bord.
+          if (s.bateau.etape !== 'amarre') continue
           v.etape = 'sauve'
           etat.score += SAUVE
           dire({ type: 'survivant', etape: 'sauve', qui: v.nom, point: ici(v, 1.4) })
@@ -386,7 +390,9 @@ export function creerSanctuaire(jeu: Jeu) {
         const l = Math.hypot(...v)
         if (l > GARDE.portee) break
         const direction: Triplet = [v[0] / l, v[1] / l, v[2] / l]
-        if (physique.lancerRayon(de, direction, l) !== null || croiser(de, direction, l)) continue
+        // Celui qui frappe une porte est sous le mur, hors de vue : ils tirent entre les rondins.
+        const auxPortes = s.portes.some((p) => p.etape === 'barree' && distanceAuVolume(e, p.volume) < GARDE.auxPortes)
+        if (!auxPortes && (physique.lancerRayon(de, direction, l) !== null || croiser(de, direction, l))) continue
         tirs[i] = enPas(GARDE.delai * (0.85 + 0.3 * hasard()))
         g.cap = Math.atan2(v[0], v[2])
         const touche = ennemis.tirer(de, direction, l + 1, GARDE.degats)
@@ -532,7 +538,6 @@ export function creerSanctuaire(jeu: Jeu) {
     const ecran = auRepere(p, 0, PALANQUIN.ecran.devant)
     return [{ centre: [ecran.x, p.pieds + 1.15, ecran.z], taille: PALANQUIN.ecran.taille, lacet: p.cap }, { centre: [p.x, p.pieds + 1.15, p.z], taille: PALANQUIN.caisse, lacet: p.cap }]
   }
-  const couche = (p: EtatPalanquin): Volume => ({ centre: [p.x, p.pieds + 0.75, p.z], taille: [1.7, 1.5, 1.8], lacet: p.cap })
   /** Ce qui arrête une balle avant cette portée : un palanquin debout. */
   function croiser(origine: Triplet, direction: Triplet, portee: number): number | null {
     let pres: number | null = null
@@ -782,7 +787,7 @@ export function creerSanctuaire(jeu: Jeu) {
         .sort((a, b) => a.loin - b.loin)
       if (proche) return { sorte: 'groupe', rang: proche.rang }
     }
-    const porte = s.portes.find((p) => p.etape !== 'cedee' && p.ligne >= s.ligne && distanceAuVolume({ x, z }, p.volume) < PORTE.pres && Math.abs(p.volume.centre[1] - p.volume.taille[1] / 2 - pieds) < 1.5)
+    const porte = s.portes.find((p) => p.etape !== 'cedee' && (p.ligne >= s.ligne || p.etape === 'barree') && distanceAuVolume({ x, z }, p.volume) < PORTE.pres && Math.abs(p.volume.centre[1] - p.volume.taille[1] / 2 - pieds) < 1.5)
     return porte ? { sorte: 'porte', nom: porte.nom } : null
   }
 
@@ -805,6 +810,8 @@ export function creerSanctuaire(jeu: Jeu) {
     /** Combien d'ennemis attendent encore de paraître, hors de la troupe de l'assaut. */
     enAttente: () => aVenir * (PALANQUIN.porteurs.length + PALANQUIN.suite) + (dragon && !s.dragon ? DRAGON.corps + 1 : 0),
     entrer,
+    /** D'où ils viennent tous : le faubourg. */
+    places,
     cibles,
     saisir,
     /** Une balle a sonné sur la tête du dragon, que ses porteurs protègent encore. */
@@ -845,7 +852,8 @@ export function creerSanctuaire(jeu: Jeu) {
         s.palanquins.splice(s.palanquins.indexOf(p.vu), 1)
       }
       if (vieux.length) jeu.barrer()
-      const restent = groupesLa().length > 0
+      // Celui qu'on traînait encore compte : il va être lâché.
+      const restent = groupesLa().length > 0 || s.survivants.some((v) => v.groupe !== null && v.etape === 'traine')
       for (const v of s.survivants) if ((v.etape === 'la' || v.etape === 'va') && v.ou !== 'bateau') mener(v, v.groupe === null ? 'chez lui' : 'quai')
       if (!restent) return
       s.choix = rappele = true

@@ -63,7 +63,7 @@ passerelle(MUR1, [53.4, 72], [65, 68], 0, REMPART)
 
 // --- Les jardins : trois terrasses, le potager, les rizières, les séchoirs ---
 const JARDIN: Bornes = [8, 92]
-const RIZIERES: [Bornes, Bornes][] = [[[60, 72], [84, 92]], [[75, 89], [82.6, 92]]]
+export const RIZIERES: [Bornes, Bornes][] = [[[60, 72], [84, 92]], [[75, 89], [82.6, 92]]]
 plancher('terre', JARDIN, [MUR1, 80], 0)
 plancher('terre', [JARDIN[0], 60], [80, 96], MARCHE)
 plancher('terre', [60, JARDIN[1]], [92, 96], MARCHE)
@@ -185,19 +185,28 @@ export const OBJETS: Objet[] = [
   ['chevaux-de-frise', 42, 59.6, 4, undefined, 0], ['chevaux-de-frise', 58.4, 59, 176, undefined, 0], ['chevaux-de-frise', 31, 60, 0, undefined, 0], ['chevaux-de-frise', 70, 60, 8, undefined, 0],
 
   // Les jardins. Le potager : des planches de légumes sur la vase portée à dos d'homme, un puits, un épouvantail en casque.
-  ...([[13, 70, 0], [13, 74.6, 1], [20, 70, 2], [20, 74.6, 0], [27.4, 75.6, 1], [60, 75, 2], [84, 70, 0], [84, 74.4, 1], [77, 75, 2]] as const).map(([x, z, k]): Objet => [`potager-${'abc'[k]}`, x, z, 0, undefined, 0]),
+  ...([[13, 70, 0], [13, 74.6, 1], [20, 70, 2], [20, 74.6, 0], [27.4, 75.6, 1], [60, 75, 2], [84, 70, 0], [84, 74.4, 1], [77, 75, 2], [27.4, 70.4, 0], [34, 76.4, 2], [66, 71, 1], [67, 76.4, 0], [73, 70.6, 2]] as const).map(([x, z, k]): Objet => [`potager-${'abc'[k]}`, x, z, 0, undefined, 0]),
   ['epouvantail', 16.6, 72.4, 200, undefined, 0], ['epouvantail', 80.6, 72.4, 160, undefined, 0], ['puits', 39.6, 74.4, 0, [1.3, 1.3, 0.9], 0], ['palanche', 41.6, 75.4, 30, undefined, 0], ['outils-jardin', 9, 77.6, 90, undefined, 0], ['jarres', 58, 77.6, 180, undefined, 0], ['corbeilles', 24, 72.8, 30, undefined, 0], ['corbeilles', 81, 77.4, 200, undefined, 0],
   // ce que les gardes ont sous la main au premier mur
   ['poste-lit', 40.6, 68.6, 0, undefined, 0], ['poste-popote', 42.4, 70, 40, undefined, 0], ['poste-munitions', 60.4, 68.6, 180, undefined, 0], ['sacs-de-sable', 38, 66.9, 0, undefined, 0], ['pile-planches', 76, 67.4, 0, [4, 1.4, 1.2], 0],
   // la terrasse du milieu : les poules à l'ouest, le riz à l'est
   ['poulailler', 27, 90.6, 0, [3.2, 2, 1.9], MARCHE], ['poules', 30.6, 88.6, 0, undefined, MARCHE], ['poules', 34, 84.6, 130, undefined, MARCHE], ['cages', 24, 93, 90, undefined, MARCHE], ['linge', 38, 89, 20, undefined, MARCHE], ['potager-b', 15, 88, 90, undefined, MARCHE], ['potager-a', 20, 86, 90, undefined, MARCHE], ['potager-c', 41, 92, 0, undefined, MARCHE],
   ['baquets', 74, 93.6, 0, undefined, MARCHE], ['palanche', 72.9, 94.4, 80, undefined, MARCHE], ['bambou', 9.6, 82.6, 0, undefined, MARCHE], ['bambou', 90.8, 94.6, 40, undefined, MARCHE], ['banian-pot', 57.4, 88, 0, undefined, MARCHE],
+  ...([[14, 92.6, 1], [34, 93.4, 0], [40.6, 84, 2], [14, 84, 0], [12.6, 100, 2], [12.6, 104.4, 0], [15, 108.6, 1], [40.6, 108.6, 0], [40.6, 100.4, 2], [88.4, 99.6, 1], [88.6, 108.6, 0]] as const).map(([x, z, k]): Objet => [`potager-${'abc'[k]}`, x, z, 0, undefined, z > 96 ? COUR : MARCHE]),
   // la terrasse du haut : la ferme, le riz qui sèche sur les nattes, le mortier où on le bat
   ['claies-riz', 62, 102, 0, undefined, COUR], ['claies-riz', 68, 104, 4, undefined, COUR], ['claies-riz', 74.6, 102, 355, undefined, COUR], ['mortier-riz', 58.6, 105, 20, undefined, COUR], ['meule', 84, 104, 0, [2.6, 2.6, 2.4], COUR], ['coffre-riz', 79, 107.6, 180, undefined, COUR], ['corbeilles', 70.6, 100, 60, undefined, COUR],
   ['lit', 25.6, 103.4, 90, undefined, COUR], ['fourneau-terre', 32.8, 107.2, 180, undefined, COUR], ['buffet', 25, 101.4, 0, undefined, COUR], ['tabouret-table', 29, 104.4, 0, undefined, COUR], ['linge', 20, 103, 90, undefined, COUR], ['bacs-plantes', 37, 102, 90, undefined, COUR], ['jarres', 36, 106.4, 270, undefined, COUR], ['outils-jardin', 23.5, 104.6, 90, undefined, COUR],
 
   // La cour. Au milieu, là où brûlait l'encens, on tient conseil, on joue aux dames, on se chauffe.
   ['brule-encens', 50, 136, 0, [2.2, 2.2, 2.6], COUR], ['tambour', 22, 117.4, 0, [1.4, 1.4, 1.8], COUR], ['table-pierre', 42, 140.2, 0, undefined, COUR], ['banian', 37, 139, 40, undefined, COUR], ['banc-ecoute', 55.4, 137, 90, undefined, COUR], ['stele', 60, 133.4, 0, undefined, COUR],
+  // ceux arrivés les derniers logent sous des voiles, autour ; on a levé des dalles pour planter
+  ['guirlande', 50, 117, 0, undefined, COUR], ['guirlande', 50, 128.6, 0, undefined, COUR], ['guirlande', 50, 144.6, 0, undefined, COUR], ['guirlande', 33, 133.4, 90, undefined, COUR], ['guirlande', 67, 139, 90, undefined, COUR],
+  ['abri-toile', 36, 124.4, 90, undefined, COUR], ['nattes', 35.6, 125.4, 90, undefined, COUR], ['malles', 34.8, 122.8, 90, undefined, COUR], ['poste-popote', 37.8, 126.2, 40, undefined, COUR],
+  ['abri-toile', 64.4, 146.4, 180, undefined, COUR], ['nattes', 65.4, 147, 0, undefined, COUR], ['valises', 63, 147.2, 20, undefined, COUR], ['tabouret-table', 63.6, 144.8, 30, undefined, COUR],
+  ['abri-toile', 35.4, 147.6, 180, undefined, COUR], ['cages', 34, 148.4, 0, undefined, COUR], ['corbeilles', 36.6, 148, 70, undefined, COUR], ['poules', 38.4, 145.4, 20, undefined, COUR],
+  ['abri-toile', 63.6, 137.6, 270, undefined, COUR], ['nattes', 64.4, 137, 90, undefined, COUR], ['couture', 63.2, 139, 100, undefined, COUR], ['chaises-bambou', 61.4, 141.4, 240, undefined, COUR],
+  ['jardin-cour', 57.4, 126.4, 90, undefined, COUR], ['jardin-cour', 58, 143.6, 90, undefined, COUR], ['jardin-cour', 44, 121, 90, undefined, COUR], ['jardin-cour', 34, 117.6, 0, undefined, COUR], ['jardin-cour', 70, 134.4, 0, undefined, COUR], ['jardin-cour', 25, 134.4, 0, undefined, COUR],
+  ['linge-cour', 29, 119, 0, undefined, COUR], ['linge-cour', 72, 116.6, 0, undefined, COUR], ['linge-cour', 44.6, 147.4, 0, undefined, COUR], ['jarres', 38.6, 131.6, 90, undefined, COUR], ['baquets', 66.8, 142.2, 0, undefined, COUR], ['velo', 47, 114.6, 100, undefined, COUR], ['charrette', 56.6, 115.4, 80, undefined, COUR], ['outils-jardin', 27.4, 135.8, 180, undefined, COUR],
   // l'atelier : on y refond le plomb des gouttières en balles
   ['forge', 21, 129.6, 180, undefined, COUR], ['enclume', 22.4, 127.6, 30, undefined, COUR], ['etabli', 24.6, 123, 0, undefined, COUR], ['fourneau-terre', 26.8, 124, 270, undefined, COUR], ['ratelier', 27, 130.2, 180, undefined, COUR], ['estagnons', 19, 125.6, 90, undefined, COUR], ['poste-munitions', 30, 123, 90, undefined, COUR], ['tuiles-plomb', 30.4, 129.6, 0, undefined, COUR],
   // l'infirmerie : trois lits, les herbes qui sèchent au mur
@@ -216,7 +225,7 @@ export const OBJETS: Objet[] = [
 
   // La grande salle : l'autel au fond, sans aucune statue ; autour, le dortoir de tout le village, une famille par paravent.
   ['autel', 50, 173.4, 180, [4.4, 1.2, 1.3], TERRASSE], ['jarres', 61.4, 158, 270, [1.5, 1.8, 1.2], TERRASSE], ['coffres', 39.6, 158, 0, [2, 1.6, 1.2], TERRASSE], ['ratelier-hallebarde', 38, 169.4, 90, [0.6, 1.8, 2], TERRASSE],
-  ['nattes', 40, 161.4, 90, undefined, TERRASSE], ['nattes', 40.4, 166.6, 80, undefined, TERRASSE], ['nattes', 44.6, 172.4, 180, undefined, TERRASSE], ['nattes', 59.8, 162, 270, undefined, TERRASSE], ['nattes', 60, 167, 260, undefined, TERRASSE], ['paravent', 42, 164, 90, undefined, TERRASSE], ['paravent', 58, 164.6, 90, undefined, TERRASSE], ['malles', 61.9, 164.4, 270, undefined, TERRASSE], ['malles', 38, 163.6, 90, undefined, TERRASSE],
+  ['nattes', 40, 161.4, 90, undefined, TERRASSE], ['nattes', 40.4, 166.6, 80, undefined, TERRASSE], ['nattes', 44.6, 172.4, 180, undefined, TERRASSE], ['nattes', 59.8, 162, 270, undefined, TERRASSE], ['nattes', 60, 167, 260, undefined, TERRASSE], ['nattes', 45.6, 160, 90, undefined, TERRASSE], ['nattes', 54.4, 161.4, 270, undefined, TERRASSE], ['nattes', 45.4, 168.4, 90, undefined, TERRASSE], ['nattes', 55, 168, 270, undefined, TERRASSE], ['valises', 43.6, 160.4, 90, undefined, TERRASSE], ['corbeilles', 52.4, 164.6, 30, undefined, TERRASSE], ['menage', 53.8, 171.6, 200, undefined, TERRASSE], ['paravent', 42, 164, 90, undefined, TERRASSE], ['paravent', 58, 164.6, 90, undefined, TERRASSE], ['malles', 61.9, 164.4, 270, undefined, TERRASSE], ['malles', 38, 163.6, 90, undefined, TERRASSE],
   ['socques', 45.8, 157.4, 0, undefined, TERRASSE], ['socques', 54.4, 157.6, 40, undefined, TERRASSE], ['cadres', 56, 172.8, 180, undefined, TERRASSE], ['fourneau-terre', 47.6, 164, 0, undefined, TERRASSE], ['etal-marchande', 60.6, 173.4, 180, undefined, TERRASSE],
 
   // Le quai. Les rameurs radoubent sous les hangars ; la grue du temple décharge encore ; les barques sont tirées au sec, loin de la route du bateau.

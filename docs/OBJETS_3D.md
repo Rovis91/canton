@@ -181,15 +181,20 @@
 | Sampans | le village flottant | avant | vu | Fond plat, bancs, demi-tonneau de nattes. Trois d'entre eux portent la tour d'un guetteur. |
 | Outils de pêche | le village flottant | avant | vu | Filets, claies de poisson séché, nasses d'osier, bassins d'élevage : tout ce qui abrite le joueur ici sert à la pêche. |
 | Lanternes et fanions | le village flottant | avant | supposé | Tendus entre deux perches, ils montrent de loin par où passent les pontons. |
-| La grande salle | le temple | avant | vu | Brique grise, colonnes rouges, tuiles vertes, pignons arrondis : ce qu'ont en commun les temples de Canton, sans en copier un. |
-| L'enceinte | le temple | avant, pendant | supposé | Un mur d'enduit rouge fané, deux fois percé à l'est. Les clochettes de chaque porte disent d'où l'on vient. |
-| Terrasses et escaliers | le temple | avant | vu | Trois niveaux de granit, du quai à la grande salle : on tire d'en haut, on s'y fait prendre d'en bas. |
-| Ce qui servait au culte | le temple | avant | vu | Table, brûle-parfum, cloche, tambour, spirales d'encens. Ni statue ni inscription : rien de sacré à casser. |
+| La grande salle | le temple | avant | vu | Brique grise, colonnes rouges, tuiles vertes, pignons arrondis : ce qu'ont en commun les temples de Canton, sans en copier un. Tout le village y dort. |
+| L'enceinte | le temple | avant | supposé | Le mur d'enduit rouge du temple : le deuxième que les goules trouvent. |
+| Le premier mur | le temple | pendant | supposé | Portes de maisons, tôles, planches de charrettes : ce que ceux d'ici ont porté devant les jardins, année après année. |
+| Terrasses et escaliers | le temple | avant | vu | Le granit du temple, et des marches de rondins là où l'on a taillé les jardins dans la colline. |
+| Ce qui servait au culte | le temple | avant | vu | Table, brûle-parfum, tambour, spirales d'encens. Ni statue ni inscription : rien de sacré à casser. |
 | Le râtelier de cérémonie | le temple | avant | décrit | Les armes de cortège se rangeaient debout dans la salle : l'une d'elles coupe encore. |
-| Ceux du temple | le temple | pendant | supposé | Des nattes, des baluchons, un bol sur une caisse : quatorze personnes attendent un bateau. |
-| Le chantier des couvreurs | le temple | avant | vu | On refaisait le toit : l'échafaudage de bambou y monte encore, et les goules avec. |
-| La colline | le temple | avant | supposé | Une paroi au nord, des bambous à l'est, un étang de lotus à l'ouest. |
-| Lumières du temple | le temple | maintenant | supposé | Ceux du temple les ont allumées pour le bateau. Elles marquent la salle, les portes et l'escalier. |
+| Les jardins | le temple | maintenant | supposé | Choux, haricots, poireaux et quelques poules sur de la terre propre, portée à dos d'homme : ce qui nourrit et soigne le village. |
+| Le riz | le temple | maintenant | vu | Repiqué, séché sur des claies, battu au mortier à bascule, la paille gardée en meule. |
+| La cour commune | le temple | maintenant | supposé | Une table faite de portes, vingt couverts dépareillés, un étal, l'eau de pluie : on vit ici depuis quarante ans. |
+| Ceux qui réparent | le temple | maintenant | supposé | Les charpentiers refont les portes ; l'atelier fond les gouttières en balles. |
+| Ceux du temple | le temple | maintenant | supposé | Des nattes, des baluchons, un paravent par famille. |
+| Le faubourg | le temple | après | supposé | La rue par où l'on a fui vers le temple. Tous n'ont pas passé la porte ; ils reviennent. |
+| La colline et la rive | le temple | avant | supposé | La colline tient le village des deux côtés, le canal derrière ; en face, une rive morte. |
+| Lumières du temple | le temple | maintenant | supposé | Des lanternes sur les chemins, des braseros au premier mur : on voit venir. |
 | Panier marqué d'orange | le quai, au pied du mât | après | supposé | Les tiens l'envoient d'en face avec ta commande ; il descend du mât au bout de sa corde. Le chiffon orange se voit de loin. |
 | Cloison fine | l'auberge, les ateliers | pendant | supposé | Quelqu'un s'est caché là, les premiers jours, et a fermé l'ouverture avec ce qu'il avait : des planches et des nattes. Assez pour ne pas être vu, pas pour arrêter un corps. |
 | Palissade | la halle aux poissons, les logements | après | supposé | Dressée la première année par les familles restées, avec un vantail, des planches de bateau et une tôle. Elle a tenu tant qu'il y avait quelqu'un derrière. |

@@ -204,9 +204,9 @@ def dragon_machoire(d):
 
 
 def hallebarde(d):
-    """La hallebarde de cérémonie, 2,3 m : hampe laquée, lame en croissant, houppe. Couchée le long de z, le fer vers -z ; l'origine est là où la main droite la tient."""
+    """La hallebarde de cérémonie, 2,3 m : hampe peinte en orange, lame en croissant, houppe. Couchée le long de z, le fer vers -z ; l'origine est là où la main droite la tient."""
     o = Objet('hallebarde', d)
-    r = Rep(o, mat='bois', teinte='laque', usure=0.45, mousse=0.0, ton=0.66)
+    r = Rep(o, mat='bois', teinte='orange', usure=0.3, mousse=0.0, ton=0.8)  # l'orange de ce qui sert
     r.tube([(0, 0, 0.75), (0, 0, 0.1), (0, 0, -0.6), (0, 0, -1.2)], 0.019, 10, bouts=True)
     m = r.avec(mat='acier', teinte='acier', usure=0.3, ton=0.62)
     g = m.avec(teinte='laiton', usure=0.25)

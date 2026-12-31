@@ -3,9 +3,7 @@
 import math
 from kit import NEUF, Objet, Rep, V, bruit, onde
 from objets import perche
-from objets_maison import casque_vide, chemise, fagot, louche, marteau, tabouret_bambou, table_bois
-from objets_sanctuaire import porte
-from objets_temple import fenetre
+from objets_maison import chemise, fagot, louche, marteau, tabouret_bambou, table_bois
 from objets_village import carre, face, lanterne, rangs
 
 PI = math.pi
@@ -138,7 +136,7 @@ def poulailler(d):
     for k in range(4):
         x = -1.6 + 0.8 * k
         t.avec(teinte='acier' if k % 3 == 1 else 'rouille', ton=0.45 + 0.1 * bruit(k)).place(x + 0.4, 1.62, 0, rx=9).boite(-0.43, 0.43, 0, 0.02, -1.0, 1.0, 'fhbrgd')
-    v = b.avec(mat='fer' if False else 'tole', teinte='acier', ton=0.4).place(0.62, 0, 0.785)        # la fenêtre grillagée
+    v = b.avec(mat='tole', teinte='acier', ton=0.4).place(0.62, 0, 0.785)        # la fenêtre grillagée
     for k in range(9):
         v.barre((-0.5 + 0.125 * k, 0.75, 0), (-0.5 + 0.125 * k, 1.35, 0), 0.008); v.barre((-0.5, 0.75 + 0.075 * k, 0), (0.5, 0.75 + 0.075 * k, 0), 0.008)
     return o
@@ -184,7 +182,7 @@ def claies(nom, d, quoi):
                 a = 6.28 * bruit(k, j)
                 f.avec(ton=0.35 + 0.3 * bruit(j)).feuille((x + 1.05 * (bruit(k, j, 'x') - 0.5), y + 0.07, 1.6 * (bruit(k, j, 'z') - 0.5)), (math.cos(a), 0.15, math.sin(a)), 0.08, 0.2, souple=0.05)
         else:
-            b.avec(mat='vase', teinte='neuf', usure=0.1, mousse=0.0, ton=0.72).nappe(lambda s, t: (x + 1.08 * (s - 0.5), y + 0.065 + 0.05 * onde(5 * s, 9 * t, (nom, k)) * min(1, 6 * s, 6 - 6 * s) * min(1, 9 * t, 9 - 9 * t), 1.66 * (0.5 - t)), 8, 12, 1.1, 1.66)
+            b.avec(mat='coton', teinte='neuf', usure=0.1, mousse=0.0, ton=0.72).nappe(lambda s, t: (x + 1.08 * (s - 0.5), y + 0.065 + 0.05 * onde(5 * s, 9 * t, (nom, k)) * min(1, 6 * s, 6 - 6 * s) * min(1, 9 * t, 9 - 9 * t), 1.66 * (0.5 - t)), 8, 12, 1.1, 1.66)
     return o
 
 
@@ -201,8 +199,8 @@ def mortier_riz(d):
     v = p.avec(mat='vannerie', teinte='corde', ton=0.6)
     for x, z in ((0.1, 0.75), (-0.75, 0.6)):
         v.place(x, 0, z).tour([(0, 0.02), (0.34, 0.03), (0.4, 0.1), (0.38, 0.1), (0.32, 0.045), (0, 0.035)], 16)
-    v.avec(mat='vase', teinte='neuf', mousse=0, ton=0.78).place(0.1, 0.04, 0.75).tour([(0.3, 0), (0.16, 0.07), (0, 0.09)], 12)
-    v.avec(mat='vase', teinte='corde', mousse=0, ton=0.6).place(1.1, 0, 0.85).tour([(0.4, 0), (0.22, 0.13), (0, 0.19)], 12)
+    v.avec(mat='coton', teinte='neuf', mousse=0, ton=0.78).place(0.1, 0.04, 0.75).tour([(0.3, 0), (0.16, 0.07), (0, 0.09)], 12)
+    v.avec(mat='coton', teinte='corde', mousse=0, ton=0.6).place(1.1, 0, 0.85).tour([(0.4, 0), (0.22, 0.13), (0, 0.19)], 12)
     return o
 
 
@@ -239,7 +237,7 @@ def tabouret_table(d):
     r = Rep(o, mat='bois', teinte='noyer', usure=0.4, ton=0.55)
     table_bois(r)
     for x, z in ((-0.9, 0.2), (0.95, -0.1)):
-        tabouret_bambou(r.place(x, 0, z).avec(mat='ecorce', teinte='bambou').M and r.place(x, 0, z, mat='ecorce', teinte='bambou'))
+        tabouret_bambou(r.place(x, 0, z, mat='ecorce', teinte='bambou'))
     return o
 
 
@@ -258,12 +256,12 @@ def table_longue(d):
             b.bloc(x - 0.04, x + 0.04, 0, 0.4, s * 0.53 - 0.08, s * 0.53 + 0.06, 0.01)
         for k in range(8):
             x = -1.9 + 0.54 * k + 0.1 * bruit('c', s, k)
-            b.avec(mat='email' if k % 3 == 0 else 'faience', teinte=('ivoire', 'porcelaine', 'verre-bleu')[k % 3], usure=0.15, ton=0.7).place(x, 0.76, s * 0.27).tour([(0.03, 0), (0.035, 0.012), (0.07, 0.06), (0.064, 0.06), (0.03, 0.02), (0, 0.018)], 12)
+            b.avec(mat='faience', teinte=('email', 'porcelaine', 'verre-bleu')[k % 3], usure=0.15, ton=0.7).place(x, 0.76, s * 0.27).tour([(0.03, 0), (0.035, 0.012), (0.07, 0.06), (0.064, 0.06), (0.03, 0.02), (0, 0.018)], 12)
             for q in (0, 0.018):
                 b.avec(mat='ecorce', teinte='bambou').tube([(x + 0.09 + q, 0.768, s * 0.17), (x + 0.1 + q, 0.768, s * 0.37)], 0.004, 4)
     m = b.avec(mat='tole', teinte='charbon', usure=0.35, ton=0.4).place(0.1, 0.76, 0)
     m.tour([(0.12, 0), (0.2, 0.08), (0.21, 0.2), (0.195, 0.2), (0.18, 0.09), (0, 0.07)], 16)
-    m.avec(mat='vase', teinte='neuf', mousse=0, ton=0.8).place(0, 0.13, 0).tour([(0.19, 0), (0, 0.04)], 14)
+    m.avec(mat='coton', teinte='neuf', mousse=0, ton=0.8).place(0, 0.13, 0).tour([(0.19, 0), (0, 0.04)], 14)
     return o
 
 
@@ -277,6 +275,83 @@ def lampions_table(d):
     p.avec(mat='ecorce', teinte='corde').tube([(x, corde(x), 0) for x in (-2.62, -1.5, -0.5, 0.5, 1.5, 2.62)], 0.012, 4)
     for x in (-1.6, 0, 1.6):
         lanterne(p.place(x, corde(x) - 0.03, 0), ('lt', x), 0.17)
+    return o
+
+
+def guirlande(d):
+    """Une corde de lampions en travers de la cour, de perche à perche : douze mètres."""
+    o = Objet('guirlande', d)
+    p = Rep(o, mat='ecorce', teinte='bambou', ton=0.5)
+    for s in (-1, 1):
+        p.tube([(s * 6.1, -0.2, 0), (s * 6.0, 4.2, 0)], 0.05, 6, bouts=True)
+        p.avec(teinte='corde').tube([(s * 6.0, 4.1, 0), (s * 6.7, 0, 0.5)], 0.012, 4)
+    corde = lambda x: 4.1 - 0.9 * (1 - (x / 6) ** 2)
+    p.avec(teinte='corde').tube([(x, corde(x), 0) for x in range(-6, 7)], 0.012, 4)
+    for k in range(5):
+        x = -4 + 2 * k
+        lanterne(p.place(x, corde(x) - 0.03, 0), ('gu', k), 0.2)
+    return o
+
+
+def abri(d):
+    """Une toile de voile rapiécée sur quatre bambous, 4,4 m sur 3,4 : ceux arrivés les derniers logent dessous."""
+    o = Objet('abri-toile', d)
+    p = Rep(o, mat='ecorce', teinte='bambou', ton=0.5)
+    haut = lambda x, z: 2.5 - 0.35 * z / 1.7 - 0.22 * (1 - (x / 2.2) ** 2) * (1 - (z / 1.7) ** 2)
+    for x in (-2.2, 2.2):
+        for z in (-1.7, 1.7):
+            p.tube([(x * 1.02, -0.1, z * 1.02), (x, haut(x, z) + 0.12, z)], 0.04, 6, bouts=True)
+            p.avec(teinte='corde').tube([(x, haut(x, z), z), (x * 1.35, 0, z * 1.25)], 0.01, 3)
+    for z in (-1.7, 1.7):
+        p.tube([(-2.3, haut(2.2, z), z), (2.3, haut(2.2, z), z)], 0.03, 6, bouts=True)
+    lais = ('coton-ecru', 'corde', 'brun', 'corde')
+    for k, t in enumerate(lais):
+        r = p.avec(mat='toile', teinte=t, usure=0.5, mousse=0.15, ton=0.5 + 0.1 * bruit('ab', k))
+        x0 = -2.2 + 1.1 * k
+        for s in (1, -1):
+            r.nappe(lambda u, v: ((x := x0 + 1.12 * (u if s > 0 else 1 - u)), haut(x, (z := 1.75 - 3.5 * v)) + 0.03 * s - 0.03, z), 4, 8, 1.1, 3.5)
+    return o
+
+
+def linge_cour(d):
+    """La lessive de la cour, sur une corde de huit mètres entre deux perches fourchues."""
+    o = Objet('linge-cour', d)
+    p = Rep(o, mat='ecorce', teinte='bambou', ton=0.5)
+    for s in (-1, 0, 1):
+        p.tube([(s * 4, -0.1, 0), (s * 3.96, 2.6, 0)], 0.035, 6, bouts=True)
+    corde = lambda x: 2.5 - 0.22 * (1 - ((abs(x) - 2) / 2) ** 2)
+    p.avec(teinte='corde').tube([(0.5 * k, corde(0.5 * k), 0) for k in range(-8, 9)], 0.01, 4)
+    x, k = -3.8, 0
+    while x < 3.5:
+        l, h = 0.55 + 0.8 * bruit('ln', k), 0.7 + 0.8 * bruit('lh', k)
+        if not (x < 0 < x + l):
+            r = p.avec(mat='toile', teinte=('indigo', 'coton-ecru', 'chair', 'coton-vert', 'brun')[int(5 * bruit('lt', k))], usure=0.35, mousse=0.0, ton=0.5 + 0.15 * bruit('lo', k))
+            for s in (1, -1):
+                r.nappe(lambda u, v: ((a := x + l * (u if s > 0 else 1 - u)), corde(a) - h * (1 - v), 0.06 * math.sin(5 * a + k) * (1 - v) + 0.004 * s), 5, 4, l, h)
+        x, k = x + l + 0.1 + 0.15 * bruit('le', k), k + 1
+    return o
+
+
+def jardin_cour(d):
+    """Quatre rangs de dalles levés, un muret de briques de récupération : des légumes au milieu de la cour."""
+    o = Objet('jardin-cour', d)
+    r = Rep(o, mat='brique', teinte='brut', usure=0.6, mousse=0.35, ton=0.5)
+    L, P = 3.8, 1.7
+    for k in range(3):
+        for s in (-1, 1):
+            for j in range(16):
+                if k < 2 or bruit('jb', j, s) > 0.3:
+                    r.avec(ton=0.38 + 0.24 * bruit('jt', j, k, s)).place(-L / 2 + L * (j + 0.5 + 0.5 * (k % 2)) / 16.5, 0.09 * k, s * P / 2, ry=5 * (bruit('jr', j, k, s) - 0.5)).bloc(-0.11, 0.11, 0, 0.085, -0.055, 0.055, 0.006)
+            for j in range(7):
+                r.avec(ton=0.38 + 0.24 * bruit('ju', j, k, s)).place(s * L / 2, 0.09 * k, -P / 2 + P * (j + 0.5) / 7, ry=90).bloc(-0.11, 0.11, 0, 0.085, -0.055, 0.055, 0.006)
+    r.avec(mat='vase', teinte='terre', ton=0.34).nappe(lambda s, t: ((s - 0.5) * L, 0.2 + 0.03 * onde(8 * s, 5 * t, 'jc'), (0.5 - t) * P), 8, 4, L, P)
+    f = r.avec(mat='feuille', teinte='herbe')
+    for k in range(26):
+        x, z = L * ((k % 13 + 0.5) / 13 - 0.5) * 0.94, (0.38 if k < 13 else -0.38)
+        haut = 0.75 if k >= 13 else 0.3
+        for j in range(9):
+            a = 2.4 * j + k
+            f.avec(ton=0.4 + 0.25 * bruit(k, j, 'jf')).feuille((x, 0.2 + haut * 0.5 * (j / 9), z), (math.cos(a), 1.0, math.sin(a)), 0.13, haut * 0.8, souple=0.5)
     return o
 
 
@@ -457,8 +532,8 @@ def mur_ruine(nom, L, H, ep, d):
     """Un pan de maison sans toit : brique grise, enduit tombé, une crête brisée ; ses bouts pleins."""
     o = Objet(nom, d)
     r = Rep(o, mat='enduit', teinte='peinture', usure=0.7, mousse=0.55, ton=0.5)
-    creux = lambda u: H - 0.12 - (0.9 * onde(0.55 * (u + 40), 1, nom) + 0.25 * bruit(nom, round(u * 4))) * min(1, H / 3)
-    r.place(0, 0, ep / 2).mur(L, H, ep, lambda u, y: 1 if y < creux(u) else 2, dos={'mat': 'brique', 'teinte': 'ciment'}, u0=-L / 2) if L > 0.6 else r.boite(-L / 2, L / 2, 0, H, -ep / 2, ep / 2, 'frhgd')
+    creux = lambda u: H - 0.05 - 0.6 * onde(0.55 * (u + 40), 1, nom) - 0.2 * bruit(nom, round(u * 2))
+    r.place(0, 0, ep / 2).mur(L, H, ep, lambda u, y: 1 if y < creux(u) else 2, dos={'mat': 'brique', 'teinte': 'ciment'}, u0=-L / 2, cu=L / max(1, round(L / 0.5)), cy=H / round(H / 0.25)) if L > 0.6 else r.boite(-L / 2, L / 2, 0, H, -ep / 2, ep / 2, 'frhgd')
     b = r.avec(mat='brique', teinte='brut', usure=0.6)
     for k in range(int(L * 4)):
         b.avec(ton=0.35 + 0.3 * bruit(k)).place(L * (bruit(nom, k, 'x') - 0.5), 0, (0.3 + 0.5 * bruit(nom, k, 'z')) * (1 if k % 2 else -1), ry=360 * bruit(nom, k)).bloc(-0.11, 0.11, 0, 0.055, -0.05, 0.05, 0.008)
@@ -490,7 +565,7 @@ def facade(nom, L, H, d):
         if y < 3.3 and abs(a) < 1.05 and 0 < e < 2.5 and bruit(nom, k, 'b') > 0.45:
             return 0
         return 2 if onde(0.8 * u + 9, 0.8 * y, (nom, 'trou')) > 0.93 and y > 2 else 1
-    r.mur(L, round(H * 2) / 2, 0.3, etat, dos={'mat': 'brique', 'teinte': 'ciment'}, u0=-L / 2, cu=0.5, cy=0.25)
+    r.mur(L, H, 0.3, etat, dos={'mat': 'brique', 'teinte': 'ciment'}, u0=-L / 2, cu=0.5, cy=0.25)
     r.avec(mat='bois', teinte='charbon', usure=NEUF, ton=0.06).boite(-L / 2, L / 2, 0, H - 2.4, -1.6, -1.5, 'f', pas=6)
     for k in range(n):
         x = -L / 2 + large * (k + 0.5)
@@ -549,9 +624,9 @@ def maison_rive(nom, d):
 def colline(nom, d):
     """Le flanc de la colline, d'un seul tenant, 60 m de long sur 26 de profondeur : il monte de 9 m vers -z. y = 0 : à son pied, en z = 0."""
     o = Objet(nom, d)
-    r = Rep(o, mat='vase', teinte='terre', usure=0.3, mousse=0.85, ton=0.34)
+    r = Rep(o, mat='mousse', teinte='herbe', usure=0.2, mousse=0.85, ton=0.3)
     h = lambda s, t: (9 * t ** 1.15 + 1.6 * onde(7 * s, 4 * t, nom) * t) * (1 if 0 < t else 0)
-    r.nappe(lambda s, t: (60 * (s - 0.5), h(s, t) - 0.1, -26 * t), 30, 13, 60, 28)
+    r.nappe(lambda s, t: (60 * (s - 0.5), h(s, t) - 0.1, -26 * t), 30, 13, 30, 14)
     f = r.avec(mat='feuille', teinte='herbe')
     for k in range(420):
         s, t = bruit(nom, k, 's'), bruit(nom, k, 't') ** 1.6
@@ -560,7 +635,32 @@ def colline(nom, d):
     return o
 
 
+def perche_lanterne(d):
+    """Un bambou planté, un bras, une lanterne : le chemin des gens du village, la nuit."""
+    o = Objet('perche-lanterne', d)
+    p = Rep(o, mat='ecorce', teinte='bambou', ton=0.5)
+    p.tube([(0, -0.2, 0), (0.02, 2.7, 0)], 0.035, 6, bouts=True)
+    p.tube([(-0.12, 2.52, 0), (0.62, 2.62, 0)], 0.022, 5, bouts=True)
+    p.tube([(0.02, 2.2, 0), (0.36, 2.58, 0)], 0.016, 5)
+    lanterne(p.place(0.5, 2.6, 0), 'pl', 0.2)
+    return o
+
+
+def brasero(d):
+    """Un fût coupé, percé, plein de braises, sur trois pierres : le feu des gardes, et ce qui montre la route la nuit."""
+    o = Objet('brasero', d)
+    f = Rep(o, mat='tole', teinte='rouille', usure=0.7, ton=0.45)
+    for a in (0.3, 2.4, 4.5):
+        f.avec(mat='dalle', teinte='brut').place(0.2 * math.cos(a), 0, 0.2 * math.sin(a)).bloc(-0.1, 0.1, 0, 0.12, -0.08, 0.08, 0.02)
+    f.tour([(0.24, 0.12), (0.28, 0.14), (0.28, 0.4), (0.295, 0.42), (0.28, 0.44), (0.28, 0.72), (0.26, 0.72), (0.25, 0.6)], 14)
+    f.avec(mat='vase', teinte='orange', usure=0, mousse=0, ton=1.0).place(0, 0.58, 0).tour([(0.26, 0), (0.14, 0.07), (0, 0.09)], 12)
+    for k in range(9):
+        a = 0.7 * k
+        f.avec(mat='ecorce', teinte='orange' if k % 3 == 0 else 'charbon', ton=0.8 if k % 3 == 0 else 0.15).tube([(0.16 * math.cos(a), 0.6, 0.16 * math.sin(a)), (0.1 * math.cos(a + 2.5), 0.78 + 0.14 * bruit('br', k), 0.1 * math.sin(a + 2.5))], 0.028, 5, bouts=True)
+    return o
+
+
 OBJETS = {'potager-a': potager_a, 'potager-b': potager_b, 'potager-c': potager_c, 'epouvantail': epouvantail, 'outils-jardin': outils_jardin, 'poulailler': poulailler, 'poules': poules,
           'claies-riz': lambda d: claies('claies-riz', d, 'riz'), 'claies-herbes': lambda d: claies('claies-herbes', d, 'herbes'), 'mortier-riz': mortier_riz, 'meule': meule, 'herbe-haute': herbe_haute,
-          'tabouret-table': tabouret_table, 'table-longue': table_longue, 'lampions-table': lampions_table, 'fagots': fagots, 'etal-marchande': etal_marchande, 'treteaux': treteaux, 'copeaux': copeaux,
-          'porte-en-chantier': porte_en_chantier, 'tuiles-plomb': tuiles_plomb, 'cabine-toilette': cabine_toilette, 'chevaux-de-frise': chevaux_de_frise, 'eboulement-rue': eboulement}
+          'tabouret-table': tabouret_table, 'table-longue': table_longue, 'lampions-table': lampions_table, 'fagots': fagots, 'guirlande': guirlande, 'abri-toile': abri, 'linge-cour': linge_cour, 'jardin-cour': jardin_cour, 'etal-marchande': etal_marchande, 'treteaux': treteaux, 'copeaux': copeaux,
+          'porte-en-chantier': porte_en_chantier, 'tuiles-plomb': tuiles_plomb, 'cabine-toilette': cabine_toilette, 'chevaux-de-frise': chevaux_de_frise, 'eboulement-rue': eboulement, 'perche-lanterne': perche_lanterne, 'brasero': brasero}

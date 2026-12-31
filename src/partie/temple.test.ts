@@ -150,7 +150,7 @@ test('une goule qui entre empoigne quelqu’un et le traîne dehors ; tuée avan
         partie.etat.arme.portees[partie.etat.arme.enMain]!.balles = 20
         return e ? { lacet: Math.atan2(-(e.x - moi.x), -(e.z - moi.z)), tangage: Math.atan2(e.pieds + 1.1 - moi.pieds - 1.6, Math.hypot(e.x - moi.x, e.z - moi.z)) - (partie.etat.arme.recul * Math.PI) / 180, tir: true, viser: true } : {}
       }, () => pris.etape !== 'traine')
-      expect([pris.etape, pris.ou]).toEqual(['va', 'salle'])
+      expect([pris.etape, pris.ou]).toEqual(['va', 'chez lui']) // aucun assaut : il rentre
     } else {
       jouer(partie, 60, {}, () => pris.etape !== 'traine')
       expect(pris.etape).toBe('perdu')
@@ -194,6 +194,40 @@ test('le bateau : un groupe par assaut, celui qu’on désigne ; les autres reto
   expect(etat.score - score).toBe(3 * SAUVE)
   jouer(partie, 40)
   expect(s.survivants.filter((v) => v.etape === 'la' && v.ou === 'chez lui')).toHaveLength(HABITANTS.length - 3)
+  partie.liberer()
+}, 60_000)
+
+test('le groupe désigné avant que le bateau soit là l’attend au bord du quai', async () => {
+  const eux = SANCTUAIRE.groupes[groupe('les rameurs')]!
+  const partie = await creer({ depart: { x: eux.quai.x + 1.6, z: eux.quai.z, pieds: 0 }, difficulte: VIDE })
+  const { etat } = partie
+  const s = etat.sanctuaire!
+  jouer(partie, 40, {}, () => s.bateau.etape === 'absent')
+  jouer(partie, 3, { ecourter: true }, () => etat.vague === 1 && etat.moment === 'intermede')
+  jouer(partie, 40, {}, () => s.devant?.sorte === 'groupe')
+  expect(s.bateau.etape).toBe('arrive')
+  jouer(partie, 0.1, { interagir: true })
+  expect(s.choix).toBe(false)
+  jouer(partie, 40, {}, () => s.bateau.etape === 'amarre')
+  expect(s.survivants.filter((v) => v.etape === 'sauve')).toHaveLength(0)
+  jouer(partie, 40, {}, () => s.bateau.etape === 'part')
+  expect(s.survivants.filter((v) => v.etape === 'sauve')).toHaveLength(3)
+  partie.liberer()
+}, 60_000)
+
+test('barrées à l’assaut, les portes se rouvrent au calme ; cédée, elle ne se referme plus', async () => {
+  const partie = await creer({ depart: { x: 50, z: 66, pieds: 0 }, difficulte: sansDegat({ ...difficulte, vagues: [{ goules: 1, brutes: 0, cadence: 1 }], derniere: 9 }) })
+  const { etat } = partie
+  const { portes } = etat.sanctuaire!
+  jouer(partie, 2, { ecourter: true }, () => etat.vague === 1)
+  jouer(partie, 1)
+  expect(portes.map((p) => p.etape)).toEqual(['barree', 'barree', 'ouverte', 'ouverte', 'ouverte'])
+  jouer(partie, 90, {}, () => etat.moment === 'intermede')
+  jouer(partie, 0.1)
+  expect(portes.map((p) => p.etape)).toEqual(['ouverte', 'ouverte', 'ouverte', 'ouverte', 'ouverte'])
+  portes[0]!.etape = 'cedee'
+  expect(etapes(jouer(partie, 2, { interagir: true }), 'porte')).toEqual([])
+  expect(portes[0]!.etape).toBe('cedee')
   partie.liberer()
 }, 60_000)
 
@@ -317,17 +351,34 @@ test('la hallebarde : prise au mur, elle fauche tous ceux de devant et les repou
 })
 
 test('les pétards : accrochés, ils claquent et attirent les goules proches, pas la brute', async () => {
-  const partie = await creer({ kitsPetards: 1, equipement: { ...DE_QUOI_COMMENCER, kitsPetards: 1 }, difficulte: sansDegat(difficulte), depart: { x: 52, z: 30, pieds: 0 }, ennemis: [{ type: 'goule', x: 50, z: 14, pieds: 0 }, { type: 'goule', x: 52, z: 12, pieds: 0 }] })
+  const partie = await creer({ kitsPetards: 1, equipement: { ...DE_QUOI_COMMENCER, kitsPetards: 1 }, difficulte: sansDegat(difficulte), depart: { x: 52, z: 30, pieds: 0 }, ennemis: [{ type: 'goule', x: 45, z: 18, pieds: 0 }, { type: 'goule', x: 56, z: 18, pieds: 0 }, { type: 'brute', x: 45, z: 22, pieds: 0 }] })
   const { etat } = partie
   const vus = jouer(partie, 0.1, { apercu: { lacet: 0, sorte: 'petards', ou: { x: 50, z: 27 } }, poser: true })
   expect(etapes(vus, 'petards')).toEqual(['pose'])
   expect(etat.kitsPetards).toBe(0)
-  jouer(partie, PETARDS.meche + PETARDS.claque - 0.5)
+  // Il s'éloigne : sans la guirlande, tous le suivraient.
+  jouer(partie, 2, { avant: 1, lacet: Math.PI })
+  jouer(partie, PETARDS.meche + PETARDS.claque - 2.5)
   expect(etat.sanctuaire!.petards[0]!.etape).toBe('claque')
+  for (const e of etat.ennemis) {
+    const [guirlande, joueur] = [Math.hypot(e.x - 50, e.z - 27), Math.hypot(e.x - etat.joueur.x, e.z - etat.joueur.z)]
+    if (e.type === 'goule') expect(guirlande).toBeLessThan(2.5)
+    else expect(joueur).toBeLessThan(guirlande)
+  }
   jouer(partie, 1)
   expect(etat.sanctuaire!.petards).toHaveLength(0)
   partie.liberer()
 })
+
+test('un ennemi coincé repart du faubourg, jamais de derrière les murs', async () => {
+  // Au milieu du camion : il n'en sortira pas.
+  const partie = await creer({ difficulte: sansDegat(difficulte), depart: { x: 52, z: 42, pieds: 0 }, ennemis: [{ type: 'brute', x: 51, z: 16, pieds: 0 }] })
+  const { etat } = partie
+  jouer(partie, 20, {}, () => etat.compteurs.replacements > 0)
+  expect(etat.compteurs.replacements).toBe(1)
+  expect(etat.ennemis[0]!.z).toBeLessThan(36.5)
+  partie.liberer()
+}, 30_000)
 
 test('le dragon de toile : sa tête ne craint rien tant qu’on le porte ; chaque porteur tombé le raccourcit ; mort, tout s’arrête et le bateau revient', async () => {
   const partie = await creer({ sortie: true, depart: { x: 50, z: 58, pieds: 0 }, difficulte: sansDegat({ ...difficulte, vagues: [{ goules: 2, brutes: 0, cadence: 1, dragon: true }], derniere: 1 }) })
