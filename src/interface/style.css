@@ -236,7 +236,7 @@
   .annonce:empty ~ .message { top: calc(60px * var(--e)); }
   .invite { top: 60%; }
   /* Le village flottant : ce que dit le compagnon, ce qu'il lui reste, et le crabe. */
-  .parole { top: 71%; font-family: "Canton main", "Microsoft JhengHei", "PingFang TC", "Noto Sans CJK TC", sans-serif; font-size: calc(38px * var(--e)); }
+  .parole { top: auto; bottom: 23%; width: max-content; max-width: calc(1330px * var(--e)); font-family: "Canton main", "Microsoft JhengHei", "PingFang TC", "Noto Sans CJK TC", sans-serif; font-size: calc(35px * var(--e)); }
   .jauge { height: 16px; border: 3px solid #f0e6ca; background: rgb(22 25 26 / .7); }
   .jauge i { display: block; height: 100%; background: #f0e6ca; }
   .compagnon { position: absolute; left: calc(36px * var(--e)); top: calc(32px * var(--e)); display: flex; align-items: center; gap: 16px; padding: 10px 26px 10px 16px; background: rgb(22 25 26 / .78); color: #f0e6ca; font-size: 32px; transform: scale(max(.62, var(--e))); transform-origin: 0 0; }
