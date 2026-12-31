@@ -47,6 +47,14 @@ async function monde() {
 function montrer(module: Module, etat: Etat, images: number, plus: Partial<ImageDuJeu> = {}) {
   for (let i = 0; i < images; i++) module.image!({ avant: { joueur: etat.joueur, ennemis: [] }, etat, part: 1, vue: { lacet: 0, tangage: 0 } as ImageDuJeu['vue'], ecoule: 1 / 60, mains: true, ...plus })
 }
+/** Où sont les pièces de ce qui a cédé. */
+const pieces = (scene: THREE.Scene) => {
+  const lot = scene.getObjectByName('debris') as THREE.BatchedMesh
+  const lieux: THREE.Vector3[] = []
+  for (let i = 0; i < lot.maxInstanceCount; i++) try { lieux.push(new THREE.Vector3().setFromMatrixPosition(lot.getMatrixAt(i, new THREE.Matrix4()))) } catch { /* place libre */ }
+  return lieux
+}
+const auPlusHaut = (scene: THREE.Scene) => Math.max(...pieces(scene).map((p) => p.y))
 const vus = (racine: THREE.Object3D) => {
   let n = 0
   racine.traverseVisible((o) => void ((o as THREE.Mesh).isMesh || (o as THREE.Sprite).isSprite ? n++ : 0))
@@ -99,13 +107,14 @@ test('la barricade en main se voit en blanc, en rouge si elle est refusée ; pos
   montrer(module, { ...depart, emplacements: [...depart.emplacements, posee] }, 2)
   expect([fantome.visible, enPlace().length, enPlace()[0]!.parent!.rotation.y, enPlace()[0]!.parent!.scale.x]).toEqual([false, 1, Math.PI / 12, 1])
   module.evenement!({ type: 'chute', emplacement: 'pose-1' }, { ...depart, emplacements: [...depart.emplacements, posee] })
-  // Abattue, elle bascule sur son arête sans s'enfoncer, puis se range.
-  const planches = enPlace()[0]!
+  // Abattue, ses planches tombent une à une de là où elles étaient, et restent au sol.
   const abattue = { ...depart, emplacements: [...depart.emplacements, { ...posee, solidite: 0, etat: 'vide' as const }] }
-  montrer(module, abattue, 10)
-  expect([planches.rotation.x > 0, planches.position.y > 0]).toEqual([true, true])
-  montrer(module, abattue, 120)
-  expect([planches.visible, planches.rotation.x, planches.position.y]).toEqual([false, 0, 0])
+  montrer(module, abattue, 1)
+  const [naissance, combien] = [auPlusHaut(scene), pieces(scene).length]
+  expect([combien > 15, naissance > 2, enPlace().length]).toEqual([true, true, 0])
+  montrer(module, abattue, 480)
+  expect([pieces(scene).length, auPlusHaut(scene) < 1.7]).toEqual([combien, true])
+  for (const p of pieces(scene)) expect([p.y > -0.05, Math.hypot(p.x - 60.5, p.z - 13.5) < 4]).toEqual([true, true])
   // Détruite, elle laisse ses planches et sa tache d'ombre.
   const mur = { ...posee, nom: 'pose-2', volume: { ...volume, centre: [66.5, 1.5, 13.5] as Volume['centre'] } }
   montrer(module, { ...depart, emplacements: [...depart.emplacements, { ...posee, solidite: 0, etat: 'vide' as const }, mur] }, 120)
@@ -241,7 +250,7 @@ test('l’ombre au soleil : refaite quand une pièce arrive, se pose, tombe ou s
   // Avec elles, les rues qui ne s'ouvrent jamais.
   montrer(module, depart, 30)
   const n = faites()[0]!
-  expect(n).toBeGreaterThanOrEqual(depart.emplacements.length)
+  expect(n).toBeGreaterThanOrEqual(depart.emplacements.filter((e) => e.cassable !== 'mobilier').length) // lui est dans le quartier
   for (const etat of [avec('intacte'), avec('abimee'), avec('vide'), depart]) montrer(module, etat, 30)
   expect(faites()).toEqual([n + 1, n + 1, n, n])
   module.nouvellePartie!()
@@ -515,6 +524,45 @@ test('une explosion marque le sol sans effacer le sang, neuf n’y laissent que 
   expect(marques()).toEqual([...Array.from({ length: NOMBRE_BRULURES }, (_, i) => i), NOMBRE_BRULURES + NOMBRE_MARES])
 }, 60_000)
 
+test('une explosion jette un seul éclair, là où elle est, éteint en 0,3 s ; de bidons en chaîne, le plus vif ; au-dessus de l’eau, une gerbe et pas de brûlure', async () => {
+  const { scene, camera, monter } = await monde()
+  const module = await monter()
+  montrer(module, depart, 1)
+  const { lueur, souffle } = reglages
+  const { x, y, z } = camera.position
+  const exploser = (loin: number) => module.evenement!({ type: 'explosion', bidon: null, point: [x + loin, y, z], rayon: 9, degats: 0 }, depart)
+  exploser(12)
+  const ou = () => +(lueur.value.x - x).toFixed(3)
+  expect([ou(), souffle.value.w]).toEqual([12, 0])
+  const force = lueur.value.w
+  exploser(4)
+  exploser(8)
+  expect([ou(), lueur.value.w]).toEqual([4, force]) // la plus proche, sans s'ajouter aux autres
+  montrer(module, depart, 6)
+  expect(lueur.value.w).toBeGreaterThan(0)
+  expect(lueur.value.w).toBeLessThan(force)
+  montrer(module, depart, 14)
+  expect([lueur.value.w, reglages.lampe.value]).toEqual([0, 0])
+  exploser(12)
+  expect(ou()).toBe(12)
+  module.nouvellePartie!()
+  expect(lueur.value.w).toBe(0)
+  // Le canal, à un mètre sous la grenade.
+  const eau = XIGUAN.dessin!.find((p) => p.type === 'eau')!
+  const brulures = () => {
+    const trace = (scene.getObjectByName('traces') as THREE.InstancedMesh).geometry.getAttribute('trace')
+    return Array.from({ length: NOMBRE_BRULURES }, (_, i) => trace.getW(i)).filter((r) => r > 0).length
+  }
+  const gouttes = () => {
+    const cours = (scene.getObjectsByProperty('isPoints', true)[0] as THREE.Points).geometry.getAttribute('cours')
+    return Array.from({ length: NOMBRE }, (_, i) => cours.getY(i)).filter((v) => v > 0).length
+  }
+  const [vides, haut] = [brulures(), eau.centre[1] + eau.taille[1] / 2]
+  module.evenement!({ type: 'explosion', bidon: null, point: [eau.centre[0], haut + 1, eau.centre[2]], rayon: 9, degats: 0 }, depart)
+  expect(brulures()).toBe(vides)
+  expect(gouttes()).toBeGreaterThan(100)
+}, 60_000)
+
 test('le reflet du sol se fond dans le suivant sans qu’on dessine dans une image lue ; loin d’un coup, il change net ; l’image allégée n’a ni reflet refait ni gravure', async () => {
   const { camera, monter } = await monde()
   let cible: THREE.WebGLRenderTarget | null = null
@@ -606,11 +654,9 @@ test('les fermetures (#113) : close, fendue, puis elle bascule du côté déjà 
   expect(porte()[0]!.parent!.position.z).not.toBe(0)
   module.evenement!({ type: 'zone', etape: 'ouverte', de: 'vague', zones: ['halle'], fermetures: ['halleNord'] }, depart)
   montrer(module, avec('ouverte'), 15)
-  // Elle tombe vers le quai, au nord : son haut passe devant son pied.
-  const [battant] = porte()
-  expect([battant!.name, battant!.parent!.rotation.x > 0]).toEqual(['porte-fendue', true])
-  battant!.updateWorldMatrix(true, false)
-  expect(battant!.localToWorld(new THREE.Vector3(0, 3 / battant!.scale.y, 0)).z).toBeLessThan(z - 0.1)
+  // Ses planches tombent là, et son panneau d'un bloc ; ses restes demeurent.
+  expect(porte().map((o) => o.name)).toEqual(['porte-fendue', 'porte-fendue'])
+  expect(pieces(scene).filter((p) => Math.abs(p.x - x) < taille[0] && Math.abs(p.z - z) < 4).length).toBeGreaterThan(20)
   montrer(module, avec('ouverte'), 60)
   expect(porte().map((o) => o.name)).toEqual(['porte-tombee', 'porte-tombee'])
   const travees = () => scene.getObjectsByProperty('name', 'travee').filter((o) => o.visible).length
@@ -688,4 +734,43 @@ test('la paire (#113) : une seule culasse bouge à chaque tir, chaque pistolet s
   // Seul de nouveau, le pistolet retrouve sa place dans la main.
   montrer(module, avec('pistolet'), 60)
   expect([poings[0]!.position.length(), poings[0]!.rotation.x, poings[1]!.visible]).toEqual([0, 0, false])
+}, 60_000)
+
+test('une explosion jette des gravats et renvoie en l’air les planches qui traînent ; il en reste un nombre borné, et une autre partie les efface', async () => {
+  const { scene, monter } = await monde()
+  const module = await monter()
+  montrer(module, depart, 1)
+  const emplacements = depart.emplacements.map((e, i) => (i < 6 ? { ...e, solidite: 0, etat: 'vide' as const } : { ...e, solidite: 100, etat: 'intacte' as const }))
+  const pleins = depart.emplacements.map((e) => ({ ...e, solidite: 100, etat: 'intacte' as const }))
+  montrer(module, { ...depart, emplacements: pleins }, 1)
+  montrer(module, { ...depart, emplacements }, 480)
+  const [la] = pieces(scene)
+  const autour = () => pieces(scene).filter((p) => p.distanceTo(la!) < 3)
+  const [avant, n] = [Math.max(...autour().map((p) => p.y)), pieces(scene).length]
+  module.evenement!({ type: 'explosion', point: [la!.x, la!.y + 0.1, la!.z], rayon: 5 } as Evenement, depart)
+  montrer(module, { ...depart, emplacements }, 20)
+  expect(Math.max(...pieces(scene).filter((p) => p.distanceTo(la!) < 8).map((p) => p.y))).toBeGreaterThan(avant + 0.8)
+  expect(pieces(scene).length).toBeGreaterThan(n)
+  for (let i = 0; i < 40; i++) (module.evenement!({ type: 'explosion', point: [la!.x, la!.y + 0.1, la!.z], rayon: 5 } as Evenement, depart), montrer(module, { ...depart, emplacements }, 5))
+  expect(pieces(scene).length).toBeLessThanOrEqual(240)
+  module.nouvellePartie!()
+  expect(pieces(scene)).toEqual([])
+}, 60_000)
+
+test('le mobilier du marché : chacun est dessiné à la place où la partie le tient ; cassé, il s’efface et vole en pièces, et une autre partie le remet', async () => {
+  const { posesDuMobilier } = await import('./mobilier.ts')
+  const poses = posesDuMobilier(XIGUAN)
+  expect([poses.size > 20, new Set(poses.values()).size]).toEqual([true, poses.size])
+  const { scene, monter } = await monde()
+  const module = await monter()
+  const [[nom]] = [...poses]
+  const casse = { ...depart, emplacements: depart.emplacements.map((e) => ({ ...e, ...(XIGUAN.cassables![e.nom] && e.nom !== nom && { solidite: 40, etat: 'intacte' as const }), ...(e.nom === nom && { solidite: 0, etat: 'vide' as const }) })) }
+  const entier = { ...casse, emplacements: casse.emplacements.map((e) => (e.nom === nom ? { ...e, solidite: 40, etat: 'intacte' as const } : e)) }
+  const volent = () => scene.getObjectsByProperty('name', 'debris').reduce((n, lot) => n + (lot as THREE.BatchedMesh).instanceCount, 0)
+  montrer(module, entier, 1)
+  expect(volent()).toBe(0)
+  montrer(module, casse, 1)
+  expect(volent()).toBeGreaterThan(0)
+  module.nouvellePartie!()
+  expect(volent()).toBe(0)
 }, 60_000)

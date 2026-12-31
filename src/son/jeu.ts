@@ -38,6 +38,8 @@ const TEL_QUEL = { vitesse: 1, plus: 0 }
 /** Ce que gagne le grattement de l'échafaudeur au mur (dB) : là-haut, on l'entend avant de le voir. */
 const AU_MUR = 4
 const YEUX = 1.6
+/** À moins de tant de fois son rayon, une explosion assourdit un instant. */
+const ASSOURDIT = 1.3
 /** Au-delà, en un pas, on n'a pas marché : on a été replacé. */
 const SAUT = 1
 /** Pas sans toucher le sol à partir desquels la réception s'entend. */
@@ -418,7 +420,10 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         else if (e.type === 'explosion') {
           const allumee = e.bidon ?? e.mine
           if (allumee) meches.get(allumee)?.arreter()
-          moteur.jouer(e.bidon ? 'bidon-explosion' : 'grenade-explosion', depuis(e.point[0], e.point[1], e.point[2]))
+          // Toute proche, elle couvre le reste un instant. Un mort n'entend déjà plus que de loin.
+          const pres = mort ? 0 : 1 - Math.hypot(e.point[0] - oreilles.x, e.point[1] - oreilles.y, e.point[2] - oreilles.z) / (ASSOURDIT * e.rayon)
+          moteur.jouer(e.bidon ? 'bidon-explosion' : 'grenade-explosion', { ...depuis(e.point[0], e.point[1], e.point[2]), ...(pres > 0 && { plein: true }) })
+          if (pres > 0) moteur.assourdir(Math.min(1, 2 * pres))
         }
         // La grenade : la mèche part de la main et suit la grenade plus bas.
         else if (e.type === 'cordon') {

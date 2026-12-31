@@ -45,7 +45,7 @@ export const MEME_NIVEAU = 1.5
 export type Volume = Pick<Pave, 'centre' | 'taille'> & { lacet?: number }
 
 /** Un vecteur au sol tourné de cet angle, dans le sens de `rotation.y` de Three.js. */
-const tourne = (x: number, z: number, angle: number): [number, number] => [Math.cos(angle) * x + Math.sin(angle) * z, Math.cos(angle) * z - Math.sin(angle) * x]
+export const tourne = (x: number, z: number, angle: number): [number, number] => [Math.cos(angle) * x + Math.sin(angle) * z, Math.cos(angle) * z - Math.sin(angle) * x]
 
 /** Le point d'un volume le plus proche de cet endroit. */
 export function auPlusPres([x, y, z]: readonly number[], { centre, taille, lacet = 0 }: Volume): [number, number, number] {
@@ -101,10 +101,10 @@ export function distanceAuRayon(origine: readonly number[], direction: readonly 
 
 /**
  * Les sortes de cassable (spec E4, « Objets cassables ») : une cloison fine et une palissade ferment une ouverture, un tas de
- * caisses encombre un terrain ouvert. Un cassable est debout au début de la partie ; les balles, les explosions et les ennemis
+ * caisses et le mobilier du marché (jarres, corbeilles, cages…) encombrent un terrain ouvert. Un cassable est debout au début de la partie ; les balles, les explosions et les ennemis
  * le cassent, il ne se répare pas.
  */
-export type SorteDeCassable = 'cloison' | 'palissade' | 'tas'
+export type SorteDeCassable = 'cloison' | 'palissade' | 'tas' | 'mobilier'
 
 /** Un rectangle au sol : ses bornes en x et en z, et la hauteur de son sol. */
 export interface Surface {

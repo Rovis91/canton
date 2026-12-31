@@ -73,7 +73,7 @@ export interface Difficulte {
 // Valeurs de sensation de E4, les mêmes dans les trois préréglages tant que le porteur ne les a pas essayées : une cloison fine
 // tombe en quatre balles de pistolet, un tas de caisses en sept, une palissade en dix ; un bidon tue une goule et entame une brute.
 // Au corps à corps, une goule tombe en un coup en A, en deux en B et en C ; la portée passe les 1,6 m d'une goule.
-const COMMUN = { cassables: { cloison: 60, tas: 100, palissade: 150 }, bidon: { meche: 1, rayon: 5, degats: 80 }, corpsACorps: { degats: 30, portee: 1.9, delai: 0.8 } }
+const COMMUN = { cassables: { cloison: 60, mobilier: 40, tas: 100, palissade: 150 }, bidon: { meche: 1, rayon: 5, degats: 80 }, corpsACorps: { degats: 30, portee: 1.9, delai: 0.8 } }
 
 const vague = (goules: number, brutes: number, cadence: number): Vague => ({ goules, brutes, cadence })
 

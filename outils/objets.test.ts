@@ -93,6 +93,7 @@ test('ce qui change en jeu : chaque modèle existe, à la bonne taille, et le qu
   const SORTES = { cloison: 'cloison', palissade: 'palissade', tas: 'tas-caisses' }
   for (const [nom, { taille }] of Object.entries(XIGUAN.emplacements!)) {
     const sorte = XIGUAN.cassables?.[nom]
+    if (sorte === 'mobilier') continue // dessiné avec le quartier : src/objets/brancher.test.ts
     const v = mobiles.objets[sorte ? SORTES[sorte] : 'barricade']!.volumes[0]!
     expect([taille[1], Math.min(taille[0], taille[2])].map((c) => Math.round(c * 1000) / 1000), nom).toEqual([v.taille[1], v.taille[2]])
   }

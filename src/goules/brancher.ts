@@ -14,7 +14,7 @@ import { PAS_SIGNAL, TYPES, type EtatEnnemi, type TypeEnnemi } from '../partie/e
 import { FILET } from '../partie/filet.ts'
 import { GRAPPIN } from '../partie/grappin.ts'
 import { MAX_ENNEMIS } from '../partie/navigation.ts'
-import { rampe, type Membre } from '../partie/membres.ts'
+import { RENVERSE, couche, rampe, type Membre } from '../partie/membres.ts'
 import type { Etat, Evenement } from '../partie/partie.ts'
 import type { Gisant } from '../partie/revenants.ts'
 import { PAS, enPas } from '../partie/pas.ts'
@@ -27,9 +27,9 @@ import { TEMPLE, VILLAGE } from '../style/ambiance.ts'
 import style from '../style/style.json'
 import { creerAllies, creerCoequipiers, creerSurvivants } from './allies.ts'
 import { creerMatiere, creerOmbre } from '../style/matiere.ts'
-import { creerChute, decrireChute, osAuRepos, preparerChute, type Chute, type Description, type Pose, type Solide, type Triplet } from './chute.ts'
+import { aLaTaille, decrireChute, osAuRepos, type Description, type Pose, type Triplet } from './chute.ts'
 import { BUSTE, REGARD, lireRepos, preter, type Couches, type Repos } from './clips.ts'
-import { detendre, pousser, ressort, secouer, type Ressort } from './coups.ts'
+import { detendre, pousser, ressorts, secouer, type Ressorts } from './coups.ts'
 import { auFilet, PRIS, RAMENE, type Porte } from './filet.ts'
 import { escalade, grimper, type Escalade } from './grimpe.ts'
 import { allure, choisir, type Allure } from './jeu.ts'
@@ -37,10 +37,13 @@ import { arrache, couper, detacherMembre, elancer, eventre, facon, fendre, moign
 import { detacher, lacher, neGarder, sans } from './plomb.ts'
 import { creerChaine, creerCorde, creerToile, dessous, enBoite, type Boite, type Toile } from './toile.ts'
 import { seLever, type PoseDOs } from './lever.ts'
+import { preparerChute, type Chute } from './monde.ts'
+import { mondeDe } from './commun.ts'
 import { creerMorts, preparerMorts } from './morts.ts'
 import { ramper } from './rampe.ts'
 import { creerTirage, individu, parmi, tirage as numeroTire, type Individu } from './tirage.ts'
 import { CORPS, PAR_CORPS, rangApparence, tailler, tirerApparences, type NomCorps } from './variantes.ts'
+import { cibler, regarder, vie, vivre, type Vie } from './vivant.ts'
 
 /** Les derniers morts gardent leur corps, donc tout leur détail vus de près. */
 const DERNIERS_MORTS = 10
@@ -57,10 +60,13 @@ const FONDU = 0.15
 const ALLURES = ['marche', 'course']
 /** Au-delà de cette distance (m), la pose d'une goule ne se calcule qu'une image sur deux ; plus loin d'autant pour qui court plus vite que `LENTE` (m/s), dont les pieds se verraient patiner. */
 const [LOIN, LENTE] = [30, 4]
-/** Jusqu'où (m) un corps peut être soufflé, au sol, et par mètre de hauteur en plus : le décor de plus loin ne compte pas dans sa chute. */
-const [PORTEE_AU_SOL, PORTEE_PAR_METRE] = [6, 2]
-/** Ce qu'un mort garde au plus de sa course (m/s) : plus vite, il glisserait au-delà de ce décor, à travers un mur ou sous la rue. */
+/** Ce qu'un mort garde au plus de sa course (m/s) : plus vite, il traverserait un mur en un pas. */
 const ELAN = 6
+/** Toutes les tant d'images, ce qui s'est dressé ou est tombé dans le décor change ce qui porte les morts. */
+const ACCORD = 6
+/** La vitesse qu'une explosion donne à un mort couché tout contre elle (m/s). Valeur de goût. */
+const SOULEVE = 8
+const HAUT = new THREE.Vector3(0, 1, 0)
 /** Au-delà de cette vitesse (m/s), quand la partie presse les dernières, une brute prend une course de goule ; en deçà de l'autre, elle retrouve la sienne, dont les petits pas s'emballeraient. */
 const [PRESSEE, CALMEE] = [3.3, 3]
 /** De combien un grimpeur se dessine plus près du mur, ou plus loin, que là où la partie le met (m) : plus, son tronc sortirait de ce que les balles touchent (`MESURES`), quitte à ce que ses mains n'atteignent pas un mur éloigné. */
@@ -159,6 +165,10 @@ const REPERTOIRE = {
     touche: ['chien/touche'],
   },
 } satisfies Record<TypeEnnemi, object>
+/** Ceux qui penchent et suivent des yeux (vivant.ts) : debout, sans rien porter. La tête du boss et celle du dragon sont tournées où la partie le dit ; les autres sont à quatre pattes. */
+const VIFS: ReadonlySet<TypeEnnemi> = new Set<TypeEnnemi>(['goule', 'brute', 'sprinteuse', 'pecheur', 'aquatique'])
+/** Les os que `tenir` tourne par-dessus leur mouvement. */
+const TENUS = ['bassin', 'cuisse_g', 'cuisse_d', 'bras_g', 'bras_d']
 /** Une jambe en moins, tous rampent de même (rampe.ts), et n'ont plus que ces gestes-là. */
 const A_TERRE = { coups: [['rampe/signal', 'rampe/frappe']], touche: ['rampe/touche'] }
 /** Ce qui tressaille d'un mort qui va se relever. */
@@ -245,7 +255,10 @@ interface Corps {
   /** Sa façon de se tenir, dans les axes du ventre et de la tête. */
   tenue: { buste: THREE.Quaternion; tete: THREE.Quaternion }
   /** Ce que les coups reçus lui font, en plus de ses mouvements. */
-  secousses: { buste: Ressort; tete: Ressort }
+  secousses: Ressorts
+  /** Ce qui la rend vivante (vivant.ts), et les os que cela tourne, tels que leurs mouvements les laissent : le mélangeur ne récrit pas un os qui n'a pas bougé. */
+  vif: Vie
+  nus: { os: THREE.Bone; rotation: THREE.Quaternion }[]
   /** Les coups reçus depuis la dernière image : où, de quel côté (1 : à sa gauche), vers où ils vont, dans ses axes, et si le plomb les a arrêtés. */
   coups: { zone: Zone; cote: number; sens: Triplet; arrete?: boolean }[]
   /** Sa course à elle, et si elle va trop vite pour la garder (`presser`, les brutes seulement). */
@@ -255,8 +268,8 @@ interface Corps {
   perdus: readonly Membre[]
   rampe: boolean
   effondre: number
-  /** Un revenant qui se relève : ce qui donne sa pose (lever.ts), celle de ses mouvements à la dernière image, et ce qui lui reste (s) avant d'y être. */
-  leve: { poser: ReturnType<typeof seLever>; vers: PoseDOs[]; reste: number } | null
+  /** Un revenant, ou un renversé, qui se relève : ce qui donne sa pose (lever.ts), celle de ses mouvements à la dernière image, et ce qui lui reste (s) avant d'y être. */
+  leve: { poser: ReturnType<typeof seLever>; vers: PoseDOs[]; duree: number; reste: number } | null
   /** Ses os tels qu'il gît, une fois qu'il remue, et de quel côté chacun tressaille sans entrer dans le sol. */
   gisant: { poses: PoseDOs[]; cotes: number[] } | null
   /** Baissée dans un petit trou, ou à terre : ce qu'elle reprend en se relevant (`baisser`). */
@@ -273,6 +286,8 @@ interface Corps {
   /** L'ennemi qui l'occupe ; null : libre, ou mort. */
   ennemi: number | null
   chute: Chute | null
+  /** Vrai : ses os sont déjà là où sa chute s'est arrêtée. */
+  pose: boolean
   allure: Allure
   cap: number
   /** Temps d'animation en attente, pour une goule lointaine dont la pose ne se calcule pas à chaque image. */
@@ -518,8 +533,8 @@ export async function brancher({ scene, camera, moteur, decor, equipe }: Socle):
       os: new Map(bones.map((os) => [os.name, os])),
       repos: bones.map((os) => ({ os, rotation: os.quaternion.clone() })),
       type: 'goule', forme, apparence: forme.apparences[0]!, leve: null, gisant: null, individu: individu(0), choix: {}, vitesses: { marche: 1, course: 1 }, tenue: { buste: new THREE.Quaternion(), tete: new THREE.Quaternion() },
-      secousses: { buste: ressort(), tete: ressort() }, coups: [], sens: [0, 0, -1], sePlie: true, course: '', pressee: false, perdus: [], rampe: false, effondre: 0, relevee: null, geste: { nom: null, depuis: 0, cadence: 1 }, escalade: escalade(), decale: new THREE.Vector3(),
-      ennemi: null, chute: null, allure: { vitesse: 0, immobile: 0 }, cap: 0, retard: 0, eloignement: Infinity,
+      secousses: ressorts(), vif: vie(), nus: bones.filter((os) => TENUS.includes(os.name)).map((os) => ({ os, rotation: os.quaternion.clone() })), coups: [], sens: [0, 0, -1], sePlie: true, course: '', pressee: false, perdus: [], rampe: false, effondre: 0, relevee: null, geste: { nom: null, depuis: 0, cadence: 1 }, escalade: escalade(), decale: new THREE.Vector3(),
+      ennemi: null, chute: null, pose: false, allure: { vitesse: 0, immobile: 0 }, cap: 0, retard: 0, eloignement: Infinity,
     }
   }
 
@@ -552,6 +567,7 @@ export async function brancher({ scene, camera, moteur, decor, equipe }: Socle):
   function liberer(corps: Corps) {
     corps.chute?.liberer()
     corps.chute = null
+    corps.pose = false
     corps.ennemi = corps.leve = corps.gisant = null
     corps.racine.visible = corps.plaies.visible = false
     corps.pres.boundingSphere!.radius = ENTIER
@@ -586,12 +602,13 @@ export async function brancher({ scene, camera, moteur, decor, equipe }: Socle):
     Object.assign(corps.pres, { geometry: pres, material: forme.pres })
     Object.assign(corps.loin, { geometry: loin, material: forme.loin })
     corps.pres.skeleton.boneInverses = forme.inverses
+    for (const { os, rotation } of corps.nus) rotation.copy(os.quaternion)
     const lui = { ...individu(numeroTire(numeroDePartie, numero)), ...(type === 'boss' && { taille: 1 }) } // déjà à la hauteur des portes
     const { tirage } = lui
     const cote = lui.miroir && type !== 'pecheur' ? '!' : ''
     const liste = REPERTOIRE[type]
     const [marche, course] = [parmi(tirage, liste.marche), parmi(tirage, liste.course)]
-    Object.assign(corps, { type, individu: lui, secousses: { buste: ressort(), tete: ressort() }, coups: [], sens: [0, 0, -1], sePlie: true, ennemi: id, allure: { vitesse: 0, immobile: 0 }, retard: 0, course, pressee: false, perdus: [], rampe: false, effondre: 0, relevee: null, geste: { nom: null, depuis: 0, cadence: 1 }, escalade: escalade() })
+    Object.assign(corps, { type, individu: lui, secousses: ressorts(), vif: vie(), coups: [], sens: [0, 0, -1], sePlie: true, ennemi: id, allure: { vitesse: 0, immobile: 0 }, retard: 0, course, pressee: false, perdus: [], rampe: false, effondre: 0, relevee: null, geste: { nom: null, depuis: 0, cadence: 1 }, escalade: escalade() })
     corps.choix = { attente: liste.attente[0]! + cote, alerte: liste.alerte[0]! + cote, casse: liste.casse[0]!, marche: marche + cote, course: course + cote, brasEnMarche: (type === 'porteur' || type === 'dragon' ? 'base/signal' : marche) + cote, brasEnCourse: parmi(tirage, liste.brasEnCourse) + cote, grimpe: `echafaudeur/grimpe${cote}`, tombe: `echafaudeur/tombe${cote}`, balance: 'pecheur/balance', reprise: 'pecheur/reprise' }
     const pas = forme.repos.jambe * lui.taille
     corps.vitesses = { marche: vitesses.get(marche)! * pas, course: vitesses.get(course)! * pas }
@@ -610,21 +627,57 @@ export async function brancher({ scene, camera, moteur, decor, equipe }: Socle):
   /** Le mort reprend vie, dans son corps, d'où il gît. */
   function ranimer(corps: Corps, { id, type, revenu, perdus, x, z, pieds }: EtatEnnemi, etat: Etat) {
     gisants.delete(revenu!)
-    // Tué en l'air, ses os sont tombés sans lui : il est ramené sous eux, et eux ne bougent pas.
+    const de = seRetrouver(corps, { x, z, pieds }, Math.atan2(etat.joueur.x - x, etat.joueur.z - z))
+    animer(corps, type, id, revenu!)
+    if (perdus) perdre(corps, perdus, etat, false)
+    lever(corps, de, LEVER)
+  }
+  /** Ses os sont tombés sans lui : il est ramené sous eux, tourné vers ce cap, et eux ne bougent pas. Rend leur pose. */
+  function seRetrouver(corps: Corps, { x, z, pieds }: Pick<EtatEnnemi, 'x' | 'z' | 'pieds'>, cap: number) {
     const bassin = corps.os.get('bassin')!
     const la = bassin.getWorldPosition(new THREE.Vector3())
     const sens = bassin.getWorldQuaternion(new THREE.Quaternion())
     corps.racine.position.set(x, pieds, z)
     // Déjà tourné vers le joueur : sinon le corps couché pivoterait d'un coup.
-    corps.cap = corps.racine.rotation.y = Math.atan2(etat.joueur.x - x, etat.joueur.z - z)
+    corps.cap = corps.racine.rotation.y = cap
     corps.racine.updateMatrixWorld(true)
     bassin.position.copy(bassin.parent!.worldToLocal(la))
     bassin.quaternion.copy(bassin.parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(sens))
-    const de = relire(corps)
-    animer(corps, type, id, revenu!)
-    if (perdus) perdre(corps, perdus, etat, false)
-    const { forme, individu: { miroir } } = corps
-    corps.leve = { poser: seLever(de, forme.repos, axes, forme.places, miroir ? 'g' : 'd', corps.rampe ? 'rampe' : type === 'echafaudeur' ? 'quatre pattes' : 'debout'), vers: relire(corps), reste: LEVER }
+    return relire(corps)
+  }
+  /** Il se relève de cette pose, en tant de secondes. */
+  function lever(corps: Corps, de: PoseDOs[], duree: number) {
+    const { type, forme, individu: { miroir } } = corps
+    corps.leve = { poser: seLever(de, forme.repos, axes, forme.places, miroir ? 'g' : 'd', corps.rampe ? 'rampe' : type === 'echafaudeur' ? 'quatre pattes' : 'debout'), vers: relire(corps), duree, reste: duree }
+  }
+  /** Renversé sans mourir : ses os tombent dans le monde commun, près de là où la partie le met, puis il se relève d'où il gît. Vrai tant qu'il est à terre. */
+  function culbuter(corps: Corps, ennemi: EtatEnnemi, coup: Corps['coups'][number] | undefined, va: Triplet, etat: Etat, ecoule: number) {
+    const { renverse } = ennemi
+    if (couche({ renverse })) {
+      if (!corps.chute) {
+        const poussees = pousser(renverse === 'fauche' ? 'jambes' : null, coup ? coup.sens : dansSesAxes(va, corps.cap), coup ? coup.cote : 0)
+        // Le souffle qui ne tue pas le couche sans l'envoyer au loin.
+        if (renverse === 'souffle') for (const p of Object.values(poussees)) for (const axe of [0, 1, 2]) p[axe]! *= 0.5
+        const vitesse = renverse === 'fauche' ? Math.min(corps.allure.vitesse, ELAN) : 0
+        Object.assign(corps, { leve: null, effondre: 0, retard: 0, allure: { vitesse: 0, immobile: 0 }, secousses: ressorts(), vif: vie(), geste: { nom: null, depuis: 0, cadence: 1 } })
+        tomber(corps, vitesse, poussees, etat, [])
+      } else if (coup) corps.chute.reveiller(dansLeMonde(corps, pousser(coup.zone, coup.sens, coup.cote), 0.4))
+      corps.chute!.attirer(ennemi, ecoule)
+      corps.pose = false // la partie déplace encore sa racine
+      return true
+    }
+    if (!corps.chute) return false
+    poserLaChute(corps)
+    const sien = proieDe(etat, ennemi)
+    const de = seRetrouver(corps, ennemi, Math.atan2(sien.x - ennemi.x, sien.z - ennemi.z))
+    corps.chute.liberer()
+    Object.assign(corps, { chute: null, pose: false })
+    corps.ombre.position.set(0, 0, 0)
+    for (const peau of [corps.pres, corps.loin, corps.plaies]) peau.position.set(0, 0, 0)
+    for (const [i, { os, rotation }] of corps.repos.entries()) (os.position.copy(corps.forme.places[i]!), os.quaternion.copy(rotation))
+    for (const { os, rotation } of corps.nus) rotation.copy(os.quaternion)
+    lever(corps, de, RENVERSE.leve)
+    return false
   }
   /** Un mort couché là dès le début de la partie : il s'écroule avant qu'on le voie. */
   function coucher({ ennemi, type, x, z, pieds }: Gisant, etat: Etat) {
@@ -634,13 +687,14 @@ export async function brancher({ scene, camera, moteur, decor, equipe }: Socle):
     corps.racine.position.set(x, pieds, z)
     corps.cap = corps.racine.rotation.y = 2.4 * ennemi
     tomber(corps, 0, pousser('buste', [0, 0, -1], 0, 'balle'), etat, [])
-    for (let t = 0; t < 4 && !corps.chute!.figee; t += 1 / 30) corps.chute!.avancer(1 / 30)
+    for (let t = 0; t < 4 && !corps.chute!.figee; t += 1 / 30) monde.avancer(1 / 30, 'avance')
     poserLaChute(corps)
   }
   /** Ses membres tressaillent, de plus en plus fort : il va se relever. */
   function remuer(corps: Corps, eveil: number) {
     corps.chute?.liberer()
     corps.chute = null
+    corps.pose = false
     /** Ce que `REMUE` tourne de cet os, plus ou moins fort. */
     const tressaillir = (os: THREE.Bone, rang: number, repos: THREE.Quaternion, secousse: number) => os.quaternion.copy(repos).multiply(tour.setFromEuler(angles.set(secousse, 0.4 * secousse, (rang % 2 ? 0.6 : -0.6) * secousse)))
     if (!corps.gisant) {
@@ -771,32 +825,29 @@ export async function brancher({ scene, camera, moteur, decor, equipe }: Socle):
     return l < 1e-6 ? [0, 0, -1] : [(x * Math.cos(cap) - z * Math.sin(cap)) / l, 0, (x * Math.sin(cap) + z * Math.cos(cap)) / l]
   }
 
-  const [secousse, DROIT] = [new THREE.Quaternion(), new THREE.Quaternion()]
-  /** Les repères que les mouvements ont tournés mènent les os, chacun à sa façon de se tenir, les coups reçus par-dessus. */
-  function tenir({ os, buste, regard, tenue, forme, secousses, relevee: elleSeBaisse }: Corps) {
+  const [secousse, contraire, DROIT] = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()]
+  /** Les repères que les mouvements ont tournés mènent les os, chacun à sa façon de se tenir, les coups reçus par-dessus, puis ce qui la rend vivante. */
+  function tenir({ os, buste, regard, tenue, forme, secousses, vif: { libre, penche, regard: yeux }, relevee: elleSeBaisse }: Corps) {
     const bassin = os.get('bassin')!
     bassin.position.copy(buste.position).multiplyScalar(forme.repos.jambe).add(forme.repos.place.get('bassin')!)
+    // Le bassin tourne sans emmener les jambes, qui portent.
+    secousse.setFromEuler(angles.set(0, secousses.bassin.angle[1] * libre, 0))
+    tour.copy(bassin.quaternion).invert().multiply(contraire.copy(secousse).invert()).multiply(bassin.quaternion)
+    for (const cuisse of ['cuisse_g', 'cuisse_d']) os.get(cuisse)!.quaternion.premultiply(tour)
+    bassin.quaternion.premultiply(secousse)
     os.get('ventre')!.quaternion.copy(bassin.quaternion).invert().multiply(secousse.setFromEuler(angles.set(...secousses.buste.angle))).multiply(buste.quaternion).multiply(elleSeBaisse ? DROIT : tenue.buste)
-    os.get('tete')!.quaternion.copy(regard.quaternion).multiply(dansLOs(secousse, secousses.tete.angle, 'tete')).multiply(tenue.tete)
+    os.get('tete')!.quaternion.copy(regard.quaternion).multiply(dansLOs(secousse, secousses.tete.angle, 'tete')).multiply(dansLOs(secousse, [yeux[1] * libre, yeux[0] * libre, 0], 'tete')).multiply(tenue.tete)
+    for (const cote of ['g', 'd'] as const) os.get(`bras_${cote}`)!.quaternion.premultiply(dansLOs(secousse, secousses[`bras_${cote}`].angle.map((v) => v * libre) as Triplet, `epaule_${cote}`))
+    // Tout le corps penche autour de ses pieds.
+    secousse.setFromEuler(angles.set(penche[0] * libre, 0, penche[1] * libre))
+    bassin.position.applyQuaternion(secousse)
+    bassin.quaternion.premultiply(secousse)
   }
 
   const [vecteur, tour, parentDuTour] = [new THREE.Vector3(), new THREE.Quaternion(), new THREE.Quaternion()]
-  /** Le décor autour d'un corps, dans ses axes et à son échelle : un mort s'arrête aux murs, aux caisses scellées, aux barricades et aux cassables debout, et dévale les marches. */
-  // shortcut: ce qui casse ou se dresse après la mort ne change plus sa chute ; à revoir si cela se voit en jeu.
-  function autour({ racine: { position, rotation }, individu: { taille } }: Corps, etat: Etat): Solide[] {
-    const inverse = new THREE.Quaternion().setFromEuler(rotation).invert()
-    const poses: (Pick<Pave, 'centre' | 'taille' | 'pente' | 'penteNord'> & Volume)[] = [
-      ...etat.emplacements.filter((e) => e.solidite > 0).map((e) => e.volume),
-      ...etat.bidons.filter((b) => b.etat !== 'explose').map((b) => decor.bidons![b.nom]!),
-    ]
-    return [...(garnir(decor).paves as typeof poses), ...poses]
-      .filter((pave) => distanceAuVolume(position, pave) < PORTEE_AU_SOL + PORTEE_PAR_METRE * Math.max(0, position.y))
-      .map(({ centre, taille: cotes, pente = 0, penteNord = 0, lacet = 0 }) => ({
-        centre: vecteur.set(...centre).sub(position).applyQuaternion(inverse).divideScalar(taille).toArray(),
-        demi: cotes.map((c) => c / 2 / taille) as Triplet,
-        rotation: tour.setFromEuler(angles.set(penteNord, lacet, pente)).premultiply(inverse).toArray() as Solide['rotation'],
-      }))
-  }
+  /** Le monde où tombent les morts et les débris : le décor, et ce qui s'y dresse en ce moment. */
+  const monde = mondeDe(decor)
+  monde.vider()
 
   /** Ce qui se grimpe : le décor droit, et ce qui s'y dresse. */
   const droits = (decor.paves as Pave[]).filter((p) => !p.pente && !p.penteNord)
@@ -855,10 +906,12 @@ export async function brancher({ scene, camera, moteur, decor, equipe }: Socle):
   /** Fige le plus ancien mort ou morceau qui ne bouge plus, s'il y en a assez : un seul par image, sans à-coup. */
   function figer() {
     // Un corps vu avec tout son détail attend : on le verrait en changer.
-    const rang = morts.length > DERNIERS_MORTS ? morts.findIndex((corps) => !corps.chute && !corps.pres.visible) : -1
+    const rang = morts.length > DERNIERS_MORTS ? morts.findIndex((corps) => corps.chute?.figee !== false && !corps.pres.visible) : -1
     if (rang >= 0) {
       const [corps] = morts.splice(rang, 1) as [Corps]
       const { loin, plaies, racine, ombre, forme } = corps
+      corps.chute?.abandonner() // il porte encore ceux qui sont tombés sur lui
+      corps.chute = null
       racine.updateMatrixWorld(true)
       figes.garder([{ maillage: loin }, ...(plaies.visible ? [{ maillage: plaies, creux: forme.creuxDeLoin }] : [])], figees.get(forme.loin)!, loin.getWorldPosition(vecteur).clone(), ombre, camera.position)
       liberer(corps)
@@ -884,31 +937,56 @@ export async function brancher({ scene, camera, moteur, decor, equipe }: Socle):
     if (!tas.includes(feuille.geometry)) feuille.geometry.dispose() // les tas partagent la leur
   }
 
-  /** La chute se calcule dans les axes du corps, posé à plat : seuls ses os bougent. `vitesse` : celle de sa course, qu'il garde en tombant ; `coupes` : ce qui n'y tient plus. */
+  /** Ces poussées, dites dans ses axes et à la taille d'une goule moyenne, dans ceux de la carte et à la sienne. */
+  const dansLeMonde = (corps: Corps, poussees: Record<string, Triplet>, part = 1) => Object.fromEntries(Object.entries(poussees).map(([os, v]) => [os, vecteur.set(...v).multiplyScalar(part * corps.individu.taille).applyAxisAngle(HAUT, corps.cap).toArray() as Triplet]))
+  /** Seuls ses os tombent, dans le monde commun ; sa racine reste où il est mort. `vitesse` : celle de sa course, qu'il garde en tombant ; `poussees`, dans ses axes ; `coupes` : ce qui n'y tient plus. */
   function tomber(corps: Corps, vitesse: number, poussees: Record<string, Triplet>, etat: Etat, coupes: string[]) {
     corps.racine.updateMatrixWorld(true)
-    const inverse = corps.racine.getWorldQuaternion(parentDuTour).invert().clone()
+    const { description } = corps.forme
     const poses: Record<string, Pose> = {}
-    for (const { os: nom } of corps.forme.description.corps) {
+    for (const { os: nom } of description.corps) {
       const os = corps.os.get(nom)!
-      const position = corps.racine.worldToLocal(os.getWorldPosition(vecteur)).toArray()
-      const rotation = os.getWorldQuaternion(tour).premultiply(inverse).multiply(axes.tour.get(nom)!.clone().invert()).toArray() as Pose['rotation']
-      poses[nom] = { position, rotation }
+      poses[nom] = { position: os.getWorldPosition(vecteur).toArray(), rotation: os.getWorldQuaternion(tour).multiply(parentDuTour.copy(axes.tour.get(nom)!).invert()).toArray() as Pose['rotation'] }
     }
-    corps.chute = creerChute({ ...corps.forme.description, articulations: corps.forme.description.articulations.filter(({ os }) => !coupes.includes(os)) }, poses, [0, 0, vitesse / corps.individu.taille], poussees, autour(corps, etat))
+    monde.accorder(etat)
+    corps.chute = monde.tomber(
+      aLaTaille({ ...description, articulations: description.articulations.filter(({ os }) => !coupes.includes(os)) }, corps.individu.taille),
+      poses, vecteur.set(0, 0, vitesse).applyAxisAngle(HAUT, corps.cap).toArray(), dansLeMonde(corps, poussees),
+    )
     arreter(corps)
   }
 
+  /** Une explosion renvoie en l'air les derniers morts, ceux qui ont encore leurs os ; ceux qu'elle vient de tuer ont déjà leur élan, et celui qui va se relever n'est qu'ébranlé par ses voisins. */
+  function soulever(point: Triplet, rayon: number) {
+    const souleves = morts.filter(({ chute }) => {
+      if (!chute || chute.temps < 0.1) return false
+      const { x, y, z } = chute.corps.get('bassin')!.translation()
+      return Math.hypot(x - point[0], y - point[1], z - point[2]) < 1.2 * rayon && monde.libre([point[0], point[1] + 0.3, point[2]], [x, y + 0.2, z])
+    })
+    for (const corps of souleves) {
+      corps.chute!.reveiller(Object.fromEntries([...corps.chute!.corps].map(([os, c]) => {
+        const { x, y, z } = c.translation()
+        vecteur.set(x - point[0], 0, z - point[2])
+        // Chaque membre à sa distance : le corps se tord en l'air.
+        const force = SOULEVE * Math.max(0.1, 1 - Math.hypot(vecteur.x, y - point[1], vecteur.z) / (1.2 * rayon))
+        vecteur.setLength(force).setY(0.8 * force)
+        return [os, vecteur.toArray() as Triplet]
+      })))
+      corps.pose = false
+      // Retombé sur les autres, il se fige après eux : l'inverse les laisserait en l'air.
+      morts.push(...morts.splice(morts.indexOf(corps), 1))
+    }
+  }
+
   function poserLaChute(corps: Corps) {
-    const inverse = corps.racine.getWorldQuaternion(new THREE.Quaternion()).invert()
     for (const [nom, solide] of corps.chute!.corps) {
       const os = corps.os.get(nom)!
       const parent = os.parent!
       tour.copy(solide.rotation()).multiply(axes.tour.get(nom)!)
-      os.quaternion.copy(parent.getWorldQuaternion(parentDuTour).premultiply(inverse).invert().multiply(tour))
-      os.position.copy(parent.worldToLocal(corps.racine.localToWorld(vecteur.copy(solide.translation()))))
+      os.quaternion.copy(parent.getWorldQuaternion(parentDuTour).invert().multiply(tour))
+      os.position.copy(parent.worldToLocal(vecteur.copy(solide.translation())))
     }
-    const { x, y, z } = corps.chute!.corps.get('ventre')!.translation()
+    const { x, y, z } = corps.racine.worldToLocal(vecteur.copy(corps.chute!.corps.get('ventre')!.translation()))
     corps.ombre.position.set(x, y < -0.1 ? y - 0.1 : 0, z) // tombé plus bas que ses pieds, son ombre le suit
     // La peau suit ses os où que soit son maillage : le déplacer ne change que le lieu dont il prend la lumière, et la boule qui dit s'il est à l'écran.
     for (const peau of [corps.pres, corps.loin, corps.plaies]) peau.position.copy(peau.parent!.worldToLocal(corps.racine.localToWorld(vecteur.set(x, y - 1, z))))
@@ -1043,6 +1121,7 @@ export async function brancher({ scene, camera, moteur, decor, equipe }: Socle):
         else if (partis < 10) absents.set(id, partis)
         else (debout.delete(id), absents.delete(id), liberer(corps))
       }
+      const joueurs = [etat.joueur, ...etat.equipiers.filter((e) => e.present && e.chute?.etape !== 'mort').map((e) => e.joueur)].map((j) => ({ x: j.x, y: j.pieds + j.yeux, z: j.z }))
       for (const [rang, ennemi] of etat.ennemis.entries()) {
         const gisait = ennemi.revenu === undefined || debout.has(ennemi.id) ? undefined : gisants.get(ennemi.revenu)
         const deja = debout.get(ennemi.id) // lu avant de le ranimer : même loin, sa première image compte
@@ -1057,7 +1136,7 @@ export async function brancher({ scene, camera, moteur, decor, equipe }: Socle):
         const coup = leCoup(corps.coups)
         if (coup) {
           // À terre, elle ne plie plus sur ses jambes, et sa tête n'a pas où plonger.
-          secouer(corps.secousses.buste, corps.secousses.tete, corps.rampe ? 'brute' : corps.type, corps.rampe && coup.zone === 'jambes' ? 'buste' : coup.zone, coup.sens, coup.cote)
+          secouer(corps.secousses, corps.rampe ? 'brute' : corps.type, corps.rampe && coup.zone === 'jambes' ? 'buste' : coup.zone, coup.sens, coup.cote)
           corps.sens = coup.sens
           corps.sePlie = coup.zone === 'buste'
           corps.coups.length = 0
@@ -1066,7 +1145,10 @@ export async function brancher({ scene, camera, moteur, decor, equipe }: Socle):
         if (corps.type === 'brute' && !corps.rampe && corps.allure.vitesse > PRESSEE !== corps.pressee && (corps.allure.vitesse > PRESSEE || corps.allure.vitesse < CALMEE)) presser(corps)
         if (corps.type === 'sprinteuse' && !corps.rampe) baisser(corps, ennemi.passage === 'trou')
         // Ce qu'elle fait, tiré de ce qu'elle parcourt : la partie ne dit ni son cap ni son allure.
-        let geste = allure(corps.allure, { dx: ennemi.x - a.x, dz: ennemi.z - a.z, signal: ennemi.signal, touche: ennemi.touche && corps.sePlie, casse: ennemi.vise !== null }, ecoule, corps.vitesses, corps.type === 'brute' && !corps.rampe)
+        const [dx, dz] = [ennemi.x - a.x, ennemi.z - a.z]
+        if (culbuter(corps, ennemi, coup, [dx, 0, dz], etat, ecoule)) continue
+        const subi = !ennemi.sonne ? 0 : dx * Math.sin(corps.cap) + dz * Math.cos(corps.cap) < 0 ? -1 : 1
+        let geste = allure(corps.allure, { dx, dz, signal: ennemi.signal, touche: ennemi.touche && corps.sePlie, casse: ennemi.vise !== null, subi }, ecoule, corps.vitesses, corps.type === 'brute' && !corps.rampe)
         if (ennemi.plaques) {
           for (const peau of [corps.pres, corps.loin]) peau.geometry = neGarder(peau.geometry, ennemi.plaques)
           // La partie dit vers où il est tourné : le côté qu'un tir touche en dépend.
@@ -1076,7 +1158,7 @@ export async function brancher({ scene, camera, moteur, decor, equipe }: Socle):
             for (const autre of etat.ennemis) {
               const [dx, dz] = [autre.x - ennemi.x, autre.z - ennemi.z]
               const lui = debout.get(autre.id)
-              if (lui && autre !== ennemi && Math.abs(autre.pieds - ennemi.pieds) < 1 && Math.hypot(dx, dz) < TYPES.boss.rayon + TYPES[autre.type].rayon) secouer(lui.secousses.buste, lui.secousses.tete, autre.type, 'buste', dansSesAxes([dx, 0, dz], lui.cap), 0)
+              if (lui && autre !== ennemi && Math.abs(autre.pieds - ennemi.pieds) < 1 && Math.hypot(dx, dz) < TYPES.boss.rayon + TYPES[autre.type].rayon) secouer(lui.secousses, autre.type, 'buste', dansSesAxes([dx, 0, dz], lui.cap), 0)
             }
         }
         if (corps.type === 'pecheur' || corps.type === 'boss') {
@@ -1135,18 +1217,26 @@ export async function brancher({ scene, camera, moteur, decor, equipe }: Socle):
           const { timeScale, time } = haut.actions.get(haut.clip)!
           jouer(corps, bas, haut.nom, haut.clip, timeScale, time, corps.effondre > 0 ? fondu : fonduVers(bas, haut.nom))
         }
+        // Rien de plus que son geste quand elle arme ou donne un coup : il doit se lire.
+        const frappe = ennemi.signal || corps.geste.nom !== null || haut.nom === 'signal' || ((haut.nom === 'frappe' || haut.nom === 'casse') && !haut.actions.get(haut.clip)!.paused)
+        const libre = !frappe && VIFS.has(corps.type) && !corps.rampe && !corps.relevee && !corps.leve && !ennemi.passage
+        vivre(corps.vif, { dx, dz, cap: corps.cap, subi: subi !== 0, libre }, ecoule)
+        const tete = { x, y: y + corps.forme.repos.place.get('tete')!.y * corps.individu.taille, z }
+        regarder(corps.vif, tete, corps.cap, libre && !ennemi.touche && haut.nom !== 'touche' ? cibler(corps.vif, tete, y, joueurs, etat.grenades, ecoule) : null, ecoule)
         corps.retard += ecoule
         if (corps.racine.position.distanceTo(camera.position) > LOIN * Math.max(1, corps.allure.vitesse / LENTE) && deja && (images + rang) % 2) continue
         for (const couche of [haut, bas]) fondre(couche, corps.retard)
+        for (const { os, rotation } of corps.nus) os.quaternion.copy(rotation)
         if (corps.leve) remettre(corps, corps.leve.vers) // sans quoi un os que le mouvement ne change pas garderait le mélange
         corps.mixer.update(corps.retard)
         if (corps.leve) corps.leve.vers = relire(corps)
-        for (const r of [corps.secousses.buste, corps.secousses.tete]) detendre(r, corps.retard)
+        for (const { os, rotation } of corps.nus) rotation.copy(os.quaternion)
+        for (const r of Object.values(corps.secousses)) detendre(r, corps.retard)
         tenir(corps)
         if (corps.leve) {
           corps.leve.reste -= corps.retard
           if (corps.leve.reste <= 0) corps.leve = null
-          else remettre(corps, corps.leve.poser(1 - corps.leve.reste / LEVER, relire(corps)))
+          else remettre(corps, corps.leve.poser(1 - corps.leve.reste / corps.leve.duree, relire(corps)))
         }
         corps.retard = 0
       }
@@ -1156,16 +1246,17 @@ export async function brancher({ scene, camera, moteur, decor, equipe }: Socle):
         // Il ne reviendra plus : un mort comme les autres.
         if (!la) (gisants.delete(numero), (corps.ennemi = null), morts.push(corps))
       }
-      for (const corps of [...morts, ...gisants.values()]) {
-        if (!corps.chute) continue
-        corps.chute.avancer(ecoule)
+      figer() // avant que le monde avance : celui qui s'est arrêté à l'image d'avant, montré là où il est
+      if (images % ACCORD === 0) monde.accorder(etat)
+      monde.avancer(ecoule, 'goules')
+      for (const corps of [...morts, ...gisants.values(), ...debout.values()]) {
+        if (!corps.chute || (corps.chute.figee && corps.pose)) continue
         poserLaChute(corps)
-        if (corps.chute.figee) (corps.chute.liberer(), (corps.chute = null)) // immobile pour de bon : son monde physique ne sert plus
+        corps.pose = corps.chute.figee
       }
       dessinerFilets(etat, part, ecoule)
       dessinerGrappin(avant, etat, part, ecoule)
       if (ecoule > 0) for (const tombee of [...tombees, ...auSolSeuls]) if (tombee.avancer && !tombee.avancer(ecoule)) tombee.avancer = null
-      figer()
       detailler()
     },
 
@@ -1222,6 +1313,7 @@ export async function brancher({ scene, camera, moteur, decor, equipe }: Socle):
         if (!corps.choix.frappe) tirerGeste(corps, 'frappe') // son signal n'a pas été dessiné
         jouer(corps, corps.haut, 'frappe', corps.choix.frappe!, 1, 0, fonduVers(corps.haut, 'frappe'))
       }
+      if (evenement.type === 'explosion') soulever(evenement.point, evenement.rayon)
       if (evenement.type === 'mort') {
         const corps = debout.get(evenement.ennemi)
         if (!corps) return // morte avant d'avoir été dessinée
@@ -1232,6 +1324,8 @@ export async function brancher({ scene, camera, moteur, decor, equipe }: Socle):
         const [x, y, z] = evenement.point
         corps.racine.position.set(x, y, z).add(corps.decale) // tué au mur, il en tombe
         corps.ombre.visible = true
+        // Renversé, il était déjà à terre : ses os repartent de là où ils sont.
+        if (corps.chute) (poserLaChute(corps), corps.chute.liberer(), (corps.chute = null))
         // Elle tombe selon ce qui la tue : l'endroit touché et le sens du coup, ou le souffle.
         const coup = evenement.zone && leCoup(corps.coups.filter((c) => !c.arrete))
         // Le souffle arrête sa course au lieu de s'y ajouter : elle volerait à huit mètres.
@@ -1276,6 +1370,7 @@ export async function brancher({ scene, camera, moteur, decor, equipe }: Socle):
       revient = 0
       for (const { feuille } of [...tombees.splice(0), ...auSolSeuls.splice(0)]) oterDuSol(feuille)
       figes.vider()
+      monde.vider()
       melanger()
     },
   }

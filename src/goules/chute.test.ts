@@ -1,6 +1,7 @@
-import { Quaternion } from 'three'
+import { Quaternion, Vector3 } from 'three'
 import { expect, test } from 'vitest'
-import { DELAI_CHUTE, PAS_CHUTE, creerChute, decrireChute, formeBasse, plusBas, preparerChute, type Chute, type Description, type Os, type Pose, type Solide, type Triplet } from './chute.ts'
+import { decrireChute, formeBasse, plusBas, type Description, type Os, type Pose, type Triplet } from './chute.ts'
+import { DELAI_CHUTE, PAS_CHUTE, creerChute, creerMonde, preparerChute, type Chute, type Monde, type Solide } from './monde.ts'
 import { pousser } from './coups.ts'
 
 // Le squelette de la goule de base au repos, arrondi au millimètre (relevé dans goule-base.glb).
@@ -146,4 +147,107 @@ test('un membre arraché, posé au bord d’un étage, n’arrête pas le tronc 
   const tronc = chute.corps.get('ventre')!.translation().y
   expect([tronc > -30.1, tronc < -29]).toEqual([true, true])
   chute.liberer()
+})
+
+const SOL: Solide = { centre: [0, -0.5, 0], demi: [50, 0.5, 50], rotation: [0, 0, 0, 1] }
+/** Une goule debout, les pieds en ce point, tournée de tant. */
+const en = ([x, y, z]: Triplet, lacet: number) => {
+  const q = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), lacet)
+  return Object.fromEntries(Object.entries(debout(description)).map(([os, { position }]) => {
+    const p = new Vector3(...position).applyQuaternion(q)
+    return [os, { position: [p.x + x, p.y + y, p.z + z], rotation: q.toArray() }]
+  })) as Record<string, Pose>
+}
+/** Vingt goules abattues l'une après l'autre au même endroit, puis le temps que tout s'arrête. */
+function entasser(monde: Monde, combien = 20) {
+  const tas: Chute[] = []
+  for (let i = 0; i < combien; i++) {
+    const angle = 2.4 * i
+    tas.push(monde.tomber(description, en([0.35 * Math.cos(angle), 0, 0.35 * Math.sin(angle)], 1.7 * i), [0, 0, 0], pousser('buste', [Math.sin(i), 0, Math.cos(i)], 0)))
+    for (let t = 0; t < 0.4; t += PAS_CHUTE) monde.avancer(PAS_CHUTE)
+  }
+  for (let t = 0; t < 16 && monde.compte().enChute; t += PAS_CHUTE) monde.avancer(PAS_CHUTE)
+  return tas
+}
+const bassin = (c: Chute) => c.corps.get('bassin')!.translation()
+
+test('les morts s’empilent : le tas monte, personne n’est dans personne, et aucun ne reste en l’air', async () => {
+  await preparerChute()
+  const monde = creerMonde([SOL])
+  const tas = entasser(monde)
+  expect(monde.compte()).toMatchObject({ enChute: 0, figees: 20 })
+  expect(Math.max(...tas.map((c) => bassin(c).y))).toBeGreaterThan(0.45)
+  for (const c of tas) for (const forme of c.formes()) expect(plusBas(forme), forme.os).toBeGreaterThan(-0.08)
+  // Deux bassins au même endroit : deux corps l'un dans l'autre.
+  for (const [i, a] of tas.entries()) for (const b of tas.slice(i + 1)) expect(Math.hypot(bassin(a).x - bassin(b).x, bassin(a).y - bassin(b).y, bassin(a).z - bassin(b).z)).toBeGreaterThan(0.1)
+  // Réveillés sans rien qui les pousse, ils tiennent où ils étaient : chacun reposait sur quelque chose.
+  const avant = tas.map((c) => bassin(c).y)
+  tas[0]!.reveiller()
+  for (let i = 0; i < 20; i++) monde.avancer(PAS_CHUTE)
+  const descendus = tas.map((c, i) => avant[i]! - bassin(c).y)
+  expect(descendus.filter((d) => d > 0.1).length).toBeLessThanOrEqual(1)
+  monde.liberer()
+})
+
+test('un corps ôté du dessous, une barricade abattue : ce qui s’y appuyait tombe', async () => {
+  await preparerChute()
+  const monde = creerMonde([SOL])
+  const oter = monde.dresser({ centre: [0, 0.5, 0], demi: [1.6, 0.5, 1.6], rotation: [0, 0, 0, 1] })
+  const dessus = monde.tomber(description, en([0, 1, 0], 0), [0, 0, 0], {})
+  for (let t = 0; t < 8 && !dessus.figee; t += PAS_CHUTE) monde.avancer(PAS_CHUTE)
+  const haut = bassin(dessus).y
+  oter()
+  expect(dessus.figee).toBe(false)
+  for (let t = 0; t < 8 && !dessus.figee; t += PAS_CHUTE) monde.avancer(PAS_CHUTE)
+  expect(haut).toBeGreaterThan(1)
+  expect(bassin(dessus).y).toBeLessThan(0.6)
+  const second = monde.tomber(description, en([0.1, 0.5, 0], 0), [0, 0, 0], {})
+  for (let t = 0; t < 8 && !second.figee; t += PAS_CHUTE) monde.avancer(PAS_CHUTE)
+  dessus.liberer()
+  expect(second.figee).toBe(false)
+  monde.liberer()
+})
+
+test('fauchée au bord d’un étage, la vivante ne tombe pas dans la rue sans la partie : elle revient à sa place', async () => {
+  await preparerChute()
+  const monde = creerMonde([SOL, { centre: [0, 3.9, -4.7], demi: [5, 0.1, 5], rotation: [0, 0, 0, 1] }])
+  for (const lacet of [-0.4, 0, 0.4]) {
+    const corps = monde.tomber(description, en([0, 4, 0], lacet), [0, 0, 5], pousser('jambes', [0, 0, -1], 1))
+    for (let t = 0; t < 1.1; t += PAS_CHUTE) (corps.attirer({ x: 0, z: 0, pieds: 4 }, PAS_CHUTE), monde.avancer(PAS_CHUTE))
+    expect(bassin(corps).y).toBeGreaterThan(3.7)
+    expect(Math.hypot(bassin(corps).x, bassin(corps).z)).toBeLessThan(0.9)
+    corps.liberer()
+  }
+  monde.liberer()
+})
+
+test('une explosion renvoie un mort en l’air, il retombe et se fige ; un mort cuit porte encore les autres', async () => {
+  await preparerChute()
+  const monde = creerMonde([SOL])
+  const [a, b] = entasser(monde, 2) as [Chute, Chute]
+  a.abandonner()
+  b.reveiller(Object.fromEntries([...b.corps.keys()].map((os) => [os, [2, 6, 0] as Triplet])))
+  let haut = 0
+  for (let t = 0; t < 10 && !b.figee; t += PAS_CHUTE) (monde.avancer(PAS_CHUTE), (haut = Math.max(haut, bassin(b).y)))
+  expect(haut).toBeGreaterThan(1.2)
+  expect(b.figee).toBe(true)
+  expect(bassin(b).y).toBeLessThan(0.5)
+  expect(monde.compte()).toMatchObject({ enChute: 0, figees: 1, socles: 1 })
+  monde.vider()
+  expect(monde.compte()).toEqual({ enChute: 0, figees: 0, socles: 0, debris: 0 })
+  monde.liberer()
+})
+
+test('une brique jetée rebondit et s’arrête au sol ; un mur arrête un souffle', async () => {
+  await preparerChute()
+  const monde = creerMonde([SOL, { centre: [2, 1, 0], demi: [0.1, 1, 2], rotation: [0, 0, 0, 1] }])
+  const points = new Float32Array([-1, 1].flatMap((x) => [-1, 1].flatMap((y) => [-1, 1].flatMap((z) => [0.12 * x, 0.04 * y, 0.06 * z]))))
+  const brique = monde.jeter({ points, position: [0, 1, 0], rotation: [0, 0, 0, 1], vitesse: [0, 3, 0], tour: [4, 1, 0] })!
+  for (let i = 0; i < 300; i++) monde.avancer(PAS_CHUTE)
+  expect(brique.corps.translation().y).toBeGreaterThan(0.02)
+  expect(brique.corps.translation().y).toBeLessThan(0.15)
+  brique.oter()
+  expect(monde.jeter({ points: new Float32Array(9), position: [0, 1, 0], rotation: [0, 0, 0, 1], vitesse: [0, 0, 0], tour: [0, 0, 0] })).toBeNull()
+  expect([monde.libre([0, 0.3, 0], [1.5, 0.2, 0]), monde.libre([0, 0.3, 0], [3, 0.2, 0])]).toEqual([true, false])
+  monde.liberer()
 })

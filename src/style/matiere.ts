@@ -38,6 +38,11 @@ export const reglages = {
   oeil: { value: 1 },
   /** Une lampe tenue à l'œil, pour juger un objet dans une salle sombre ; elle n'est pas dans le jeu. */
   lampe: { value: 0 },
+  /** L'éclair d'une explosion, là où elle est : sa place, et sa force, 0 une fois éteint (src/objets/effets.ts). */
+  lueur: { value: new THREE.Vector4() },
+  /** Son souffle sur ce qui est souple : d'où il part, et depuis combien de secondes ; `portee`, jusqu'où il se sent (m). */
+  souffle: { value: new THREE.Vector4(0, 0, 0, 99) },
+  portee: { value: 1 },
   /** 1 : les matières vues de biais sont lues une fois au lieu de quatre, un peu plus floues (image allégée). */
   leger: { value: 0 },
   /** Ce que reflètent l'eau et les dalles mouillées ; null jusqu'à la première photographie. */
@@ -51,6 +56,8 @@ export const reglages = {
   /** Le sang dessiné (src/objets/sang.ts) : `chargerCommun` le pose. */
   sang: { value: null as THREE.Texture | null },
 }
+/** Le souffle dans le linge, les feuillages et les toiles : sa vitesse (m/s), le temps que chacun met à se coucher et à revenir (s), et de combien, au plus (m). Valeurs de sensation. */
+const SOUFFLE = { vitesse: 40, retour: 0.9, ampleur: 0.5 }
 /** D'où vient le soleil cuit dans l'image de lumière. */
 export const SOLEIL = new THREE.Vector3(...LUMIERE.soleil.vers).normalize()
 /** Où l'on voit la lune du temple : du même côté que sa lumière, mais posée plus bas, sur les toits de la ville morte. */
@@ -202,7 +209,8 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
       attribute vec2 uv1, uv2;
       attribute vec4 color;
       uniform highp sampler2D poses;
-      uniform float temps, pasUv;
+      uniform float temps, pasUv, portee;
+      uniform vec4 souffle;
       varying vec2 vUv, vLum;
       flat varying ivec2 vMat;
       varying vec3 vCol, vPos, vMasque;
@@ -269,7 +277,13 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
           if (vMat.y == 0) vMat.y = int(texelFetch(poses, ou + ivec2(1, 0), 0).x + 0.5); // l'enduit prend la teinte de sa maison
           // Le vent : ce qui est souple bouge un peu, chacun à son rythme.
           p.xz += color.a * 0.035 * vec2(sin(temps * 1.3 + p.x * 1.7 + p.y * 2.3), cos(temps * 1.1 + p.z * 1.9 + p.y * 1.4)) * (0.6 + 0.4 * sin(temps * 0.31 + p.x * 0.3));
-          vMasque = p.xyz;
+          vMasque = p.xyz; // avant le souffle : l'usure ne glisse pas sur l'étoffe qui se couche
+          if (color.a > 0.0) {
+            // Le souffle d'une explosion : tout se couche d'un coup en s'éloignant d'elle, puis revient lentement.
+            vec3 fuit = p.xyz - souffle.xyz;
+            float loin = length(fuit), t = clamp((souffle.w - loin / ${f(SOUFFLE.vitesse)}) / ${f(SOUFFLE.retour)}, 0.0, 1.0);
+            p.xyz += fuit / max(loin, 0.5) * color.a * ${f(SOUFFLE.ampleur)} * max(0.0, 1.0 - loin / portee) * 6.75 * t * (1.0 - t) * (1.0 - t);
+          }
           vSoleil = (versSoleil * p).xyz;
         #endif
         vPos = p.xyz;
@@ -285,7 +299,7 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
       uniform float echelle[COUCHES], nu[COUCHES];
       uniform vec3 claire[COUCHES];
       uniform int dessous[COUCHES], rangs[6];
-      uniform vec4 teintes[TEINTES];
+      uniform vec4 teintes[TEINTES], lueur;
       uniform sampler2D zones, papiers;
       #ifdef LISSE
         uniform sampler2D sang;
@@ -441,6 +455,12 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
         #endif
         // Un éclair est blanc, et ne s'éclaircit pas avec l'œil : sans la division, un tir blanchirait toute une salle.
         l += lampe * 0.55 / oeil / (1.0 + 0.10 * dot(vPos - cameraPosition, vPos - cameraPosition));
+        if (lueur.w > 0.0) {
+          // Celui d'une explosion part d'elle : il n'éclaire que ce qui la regarde, donc pas l'autre côté d'un mur.
+          vec3 vers = lueur.xyz - vPos;
+          float d2 = dot(vers, vers);
+          l += vec3(1.0, 0.88, 0.70) * lueur.w / oeil * max(dot(n, vers), 0.0) / sqrt(d2 + 0.01) / (1.0 + 0.10 * d2);
+        }
         vec3 image = c * l * ${f(SHADER.gain)};
 
         // Le mouillé : ce qui voit le ciel et regarde en haut est lisse ; au sol, l'eau remplit les creux.

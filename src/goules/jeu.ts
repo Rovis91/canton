@@ -13,6 +13,8 @@ export interface Fait {
   signal: boolean
   touche: boolean
   casse: boolean
+  /** Repoussée, ce n'est pas elle qui se déplace : vers son dos (-1) ou devant elle (1) ; 0 : elle va où elle veut. */
+  subi: -1 | 0 | 1
 }
 export interface Geste {
   nom: string
@@ -34,6 +36,8 @@ const ARRET = 0.3
 const SAUT = 15
 /** Arrêtée depuis ce temps, elle n'atteint pas le joueur : elle crie, puis recommence tous les `CRI` secondes. */
 const CRI = 4
+/** Repoussée, elle trébuche à petits pas pressés, au plus à cette cadence : ses pieds ne rattrapent pas le coup. */
+const TREBUCHE = 2.5
 /** Dans « casse », le bras touche la barricade à cet instant ; le signal de la partie dure 0,4 s : on entre d'autant plus tôt. */
 const COUP_DE_CASSE = 16 / 30 - 0.4
 
@@ -45,11 +49,11 @@ export function allure(etat: Allure, fait: Fait, ecoule: number, vitesses: { mar
   const avant = etat.immobile
   etat.immobile = arretee && !fait.signal ? etat.immobile + ecoule : 0
   // Arrêtée devant la barricade qu'elle vise, elle y fait déjà face : elle y est venue.
-  const cap = !arretee && !fait.signal ? Math.atan2(fait.dx, fait.dz) : fait.casse ? null : 'joueur'
+  const cap = !arretee && !fait.signal ? (fait.subi ? null : Math.atan2(fait.dx, fait.dz)) : fait.casse ? null : 'joueur'
   // Entre les deux allures, celle dont la cadence change le moins.
-  const nom = etat.vitesse / vitesses.marche < vitesses.course / etat.vitesse ? 'marche' : 'course'
+  const nom = fait.subi || etat.vitesse / vitesses.marche < vitesses.course / etat.vitesse ? 'marche' : 'course'
   // Elle s'arrête net pour armer son coup : ses jambes aussi, sans attendre que sa vitesse lissée retombe.
-  const jambes = arretee || (fait.signal && instant < ARRET) ? null : ({ nom, cadence: etat.vitesse / vitesses[nom] } as const)
+  const jambes = arretee || (fait.signal && instant < ARRET) ? null : ({ nom, cadence: fait.subi ? fait.subi * Math.min(TREBUCHE, etat.vitesse / vitesses.marche) : etat.vitesse / vitesses[nom] } as const)
   if (fait.signal) return fait.casse && saitCasser ? { nom: 'casse', cadence: 1, jambes, depuis: COUP_DE_CASSE, presse: true, cap } : { nom: 'signal', cadence: 1, jambes, presse: true, cap }
   if (fait.touche) return { nom: 'touche', cadence: 1, jambes, cap }
   if (jambes) return { ...jambes, jambes, cap }
