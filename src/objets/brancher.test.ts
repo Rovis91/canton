@@ -107,14 +107,14 @@ test('la barricade en main se voit en blanc, en rouge si elle est refusée ; pos
   montrer(module, abattue, 120)
   expect([planches.visible, planches.rotation.x, planches.position.y]).toEqual([false, 0, 0])
   // Détruite, elle laisse ses planches et sa tache d'ombre.
-  const mur = { ...posee, nom: 'pose-2', volume: { ...volume, centre: [66.5, 1.5, 13.5] as Volume['centre'] } }
-  montrer(module, { ...depart, emplacements: [...depart.emplacements, { ...posee, solidite: 0, etat: 'vide' as const }, mur] }, 120)
+  const autre = { ...posee, nom: 'pose-2', volume: { ...volume, centre: [66.5, 1.5, 13.5] as Volume['centre'] } }
+  montrer(module, { ...depart, emplacements: [...depart.emplacements, { ...posee, solidite: 0, etat: 'vide' as const }, autre] }, 120)
   const visibles = (x: number) => scene.getObjectsByProperty('visible', true).filter((o) => o.parent?.visible && o.parent.name !== 'fantome' && o.parent.position.x === x && (o as THREE.Mesh).isMesh).map((o) => o.name).sort()
   expect([visibles(60.5), visibles(66.5)]).toEqual([['', 'barricade-detruite'], ['', 'barricade']])
   // Démontée, elle quitte l'état : il n'en reste rien, et la remonter la montre à nouveau.
   montrer(module, { ...depart, emplacements: [...depart.emplacements, { ...posee, solidite: 0, etat: 'vide' as const }] }, 1)
   expect([visibles(60.5), visibles(66.5)]).toEqual([['', 'barricade-detruite'], []])
-  montrer(module, { ...depart, emplacements: [...depart.emplacements, mur] }, 1)
+  montrer(module, { ...depart, emplacements: [...depart.emplacements, autre] }, 1)
   expect([visibles(60.5), visibles(66.5)]).toEqual([[], ['', 'barricade']])
   module.nouvellePartie!()
   montrer(module, depart, 1)
@@ -235,8 +235,8 @@ test('l’ombre au soleil : refaite quand une pièce arrive, se pose, tombe ou s
   const dessiner = vi.spyOn(moteur, 'render').mockImplementation((scene) => {
     if ((scene as THREE.Scene).overrideMaterial) prises.push(scene.children.length)
   })
-  const mur = { nom: 'pose-1', sorte: 'barricade' as const, volume: { centre: [60, 1.5, 12], taille: [3, 3, 0.4], lacet: 0.4 } satisfies Volume, solidite: 100, etat: 'intacte' as const, touche: false, posee: true as const }
-  const avec = (etat: 'intacte' | 'abimee' | 'vide'): Etat => ({ ...depart, emplacements: [...depart.emplacements, { ...mur, etat }] })
+  const piece = { nom: 'pose-1', sorte: 'barricade' as const, volume: { centre: [60, 1.5, 12], taille: [3, 3, 0.4], lacet: 0.4 } satisfies Volume, solidite: 100, etat: 'intacte' as const, touche: false, posee: true as const }
+  const avec = (etat: 'intacte' | 'abimee' | 'vide'): Etat => ({ ...depart, emplacements: [...depart.emplacements, { ...piece, etat }] })
   const faites = () => prises.splice(0)
   // Avec elles, les rues qui ne s'ouvrent jamais.
   montrer(module, depart, 30)
@@ -248,7 +248,7 @@ test('l’ombre au soleil : refaite quand une pièce arrive, se pose, tombe ou s
   montrer(module, depart, 30)
   expect(faites()).toEqual([n])
   // La tourelle compte plusieurs morceaux ; déplacée, haussée ou tournée, son ombre la suit.
-  for (const [y, lacet] of [[0.75, 0], [1.65, 0], [1.65, 0.4]] as const) montrer(module, { ...depart, emplacements: [...depart.emplacements, { ...mur, sorte: 'tourelle', volume: { centre: [60, y, 12], taille: [1, 1.5, 1], lacet } }] } as unknown as Etat, 30)
+  for (const [y, lacet] of [[0.75, 0], [1.65, 0], [1.65, 0.4]] as const) montrer(module, { ...depart, emplacements: [...depart.emplacements, { ...piece, sorte: 'tourelle', volume: { centre: [60, y, 12], taille: [1, 1.5, 1], lacet } }] } as unknown as Etat, 30)
   expect(faites()).toEqual(Array(3).fill(n + 4))
   dessiner.mockRestore()
 }, 60_000)

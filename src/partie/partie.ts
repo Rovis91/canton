@@ -82,7 +82,7 @@ export interface Commandes {
   poser: boolean
   /** Un appui devant un tas de matériaux le ramasse, devant une caisse ouverte prend ce qu'elle contient. Touche tenue devant un emplacement, pendant l'intermède : au bout de la durée de pose, la barricade est posée ou réparée. */
   interagir: boolean
-  /** Touche tenue une seconde sur une barricade ou un mur posé qu'on regarde : il est démonté, son kit perdu. */
+  /** Touche tenue une seconde sur une barricade posée qu'on regarde : il est démonté, son kit perdu. */
   demonter: boolean
   /** Prendre en main l'arme portée de ce rang (`Etat.arme.portees`) : 0 le pistolet ou la paire, puis les armes payantes. Sans effet s'il n'y en a pas. */
   prendre: number | null
@@ -159,7 +159,7 @@ type Fait =
   | { /** Le joueur prend au panier ce qu'il avait commandé. */ type: 'livraison'; articles: Article[]; /** Au village flottant : lancées par les veilleurs. */ lancees?: true }
   | { /** Une pièce est posée sur cet emplacement, ou une barricade réparée : son prix est retiré. Une tourelle qui change de place prend un nouveau nom et son ancien quitte `Etat.emplacements` au même pas. */ type: 'pose' | 'reparation'; emplacement: string; prix: number }
   | { /** Le joueur commence à forcer cette caisse scellée, puis elle s'ouvre. */ type: 'force' | 'descelle'; caisse: string }
-  | { /** Il prend dans cette caisse ce qui rentre sur lui : autant de ce contenu (`CONTENUS`). */ type: 'butin'; caisse: string; contenu: Contenu; combien: number }
+  | { /** Il prend dans cette caisse ce qui rentre sur lui. */ type: 'butin'; caisse: string; contenu: Contenu }
   | { /** Le joueur commence à forcer cet accès scellé, puis il s'ouvre pour toute la partie et donne des matériaux. */ type: 'acces'; etape: 'force' | 'ouvert'; scelle: string }
   | { /** Une zone du quartier s'ouvre (#113) : des coups derrière ses fermetures, puis elles tombent. `de` : la vague qui vient, le joueur qui les débarre de l'intérieur, ou le joueur entré là pendant une vague. */ type: 'zone'; etape: 'coups' | 'ouverte'; de: 'vague' | 'joueur'; zones: string[]; fermetures: string[] }
   | { /** Le joueur commence à débarrer cette fermeture, ou à refaire ce passage ; le passage est fait. */ type: 'passage'; etape: 'debut' | 'fait'; sorte: 'fermeture' | 'passage'; nom: string }
@@ -527,7 +527,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       return sol ? [sol] : []
     })))
   }
-  const ennemis = creerEnnemis(navigation, physique.lancerRayon, creerHasard((options.graine ?? 1) ^ 0x5f1ace), volumes, difficulte.ennemis)
+  const ennemis = creerEnnemis(navigation, physique.lancerRayon, creerHasard((options.graine ?? 1) ^ 0x5f1ace), volumes, difficulte.ennemis, decor.lagune && 0) // au village, de n'importe où hors de sa vue (porteur, 2026-12-31)
   const filets = creerFilets((origine, direction, portee) => physique.lancerRayon(origine, direction, portee, true))
   const grappin = creerGrappin((origine, direction, portee) => physique.lancerRayon(origine, direction, portee, true))
   const hasard = options.hasard ?? creerHasard(options.graine ?? 1)
@@ -912,7 +912,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   /** Ce qui vient de tomber entre au journal : un cassable parmi les objets cassés, avec ce qui l'a cassé ; une barricade parmi les détruites. */
   const tomber = (nom: string, cause: Cause) => void (decor.cassables?.[nom] ? vagueDuJournal.casses.push({ nom, cause }) : vagueDuJournal.detruites.push(nom))
 
-  /** Ce qui arrête une balle, hors du décor et des murs posés : un cassable debout, un bidon qui n'a pas explosé. Les barricades la laissent passer (E2). */
+  /** Ce qui arrête une balle, hors du décor : un cassable debout, un bidon qui n'a pas explosé. Les barricades la laissent passer (E2). */
   function obstacle(origine: Triplet, direction: Triplet, portee: number) {
     let objet: { nom: string; distance: number } | null = null
     const voir = (nom: string, volume: Volume) => {
@@ -1475,7 +1475,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       caisseOuverte.reste -= combien
       if (combien > 0) {
         moi.appuiPris = true
-        etat.evenements.push({ type: 'butin', caisse: caisseOuverte.nom, contenu: caisseOuverte.contenu, combien })
+        etat.evenements.push({ type: 'butin', caisse: caisseOuverte.nom, contenu: caisseOuverte.contenu })
       }
     }
     etat.pistoletDevant = (apercu ? undefined : aPrendre(etat.pistolets))?.nom ?? null

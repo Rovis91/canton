@@ -105,8 +105,7 @@ export interface Interface {
   salon(salon: Salon): void
   /** L'ouverture : sa phrase, sur l'encre puis sur la descente ; null hors de l'ouverture. */
   ouverture(phrase: string | null, descente: boolean): void
-  /** À chaque image : l'état, et les phrases du jeu. `visible` : on joue. */
-  /** `pieces` : le menu des pièces à poser, et la phrase de son pied ; null, il est fermé. */
+  /** À chaque image : l'état, et les phrases du jeu. `pieces` : le menu des pièces à poser, et la phrase de son pied ; null, il est fermé. `visible` : on joue. */
   image(etat: Etat, phrases: { message: string; invite: string; pieces: string | null }, visible: boolean): void
   evenement(evenement: Evenement, etat: Etat): void
   /** La commande ou l'atelier est ouvert : le joueur a posé ses mains, la partie reçoit des commandes neutres et la vue ne tourne plus. */

@@ -98,7 +98,7 @@ test('la touche tenue trois secondes l’ouvre une fois sans rien prendre ; un n
   // Une pièce en main, l'appui ne prend rien non plus.
   expect(pris(jouer(partie, PAS, { interagir: true, apercu: { lacet: 0 } }))).toEqual([])
   jouer(partie, PAS)
-  expect(pris(jouer(partie, PAS, { interagir: true }))).toEqual([{ type: 'butin', caisse: caisse.nom, contenu: 'munitions', combien: 1 }])
+  expect(pris(jouer(partie, PAS, { interagir: true }))).toEqual([{ type: 'butin', caisse: caisse.nom, contenu: 'munitions' }])
   const apres = partie.etat.arme.portees[0]!.reserve
   expect(apres).toBeGreaterThan(avant)
   jouer(partie, 4, { interagir: true })

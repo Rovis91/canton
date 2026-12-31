@@ -157,7 +157,7 @@ export function creerFeux(scene: THREE.Object3D, decor: Decor, instant: { value:
       const debout = feux.length ? poses.map((p) => p.centre.join()).join(';') : ''
       const etats = feux.slice(-FEUX).map((feu) => {
         const connu = vus.get(feu.id)
-        // Une cloison qui tombe laisse passer le feu, un mur posé l'arrête.
+        // Une cloison qui tombe laisse passer le feu, un mur l'arrête.
         if (connu?.debout !== debout) vus.set(feu.id, { langues: planter(decor, feu, poses), debout, ne: connu?.ne ?? instant.value })
         const { langues, ne } = vus.get(feu.id)!
         const ardeur = Math.min(1, (instant.value - ne) / PREND) * Math.min(1, feu.reste / FAIBLIT)

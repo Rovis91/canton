@@ -57,8 +57,8 @@ export const BATEAU = { allure: 11, reste: 6, montee: 3, taille: [9.4, 2.2, 3.4]
 export const SURVIVANT = { allure: 4.6, traine: 2.2, ensemble: 3, pres: 3.4 }
 /** Le vieux sonneur mène le joueur : il marche, attend qu'il soit à cette distance (m), lui parle, et repart après ces secondes. */
 export const ACCUEIL = { allure: 4.2, pres: 7, pause: 4.5 }
-/** Ce que chaque groupe apporte à chaque calme : une part de la vie, une part de la réserve de chaque arme, de l'argent. Tout soin et toute munition font le plein (porteur, 2026-12-31). */
-export const APPORT = { soin: 1, munitions: 1, argent: 250 }
+/** Ce que chaque groupe apporte à chaque calme : toute la vie, toutes les munitions (porteur, 2026-12-31), et cet argent. */
+export const APPORT = { argent: 250 }
 /** La soigneuse, d'aussi près : points par seconde, après combien de temps sans coup. */
 const SOIN = { vitesse: 3, pres: 4, repos: 4 }
 /** Un palanquin par terre : un obstacle. */
@@ -364,8 +364,8 @@ export function creerSanctuaire(jeu: Jeu) {
       if (!combien) continue
       // À plusieurs, chacun est soigné et rechargé.
       const chacun = (faire: () => void) => { for (const { rang } of equipe.debouts()) equipe.pour(rang, faire) }
-      if (quoi === 'soin') chacun(() => void (etat.vie = Math.min(etat.vieMax, etat.vie + combien * APPORT.soin * etat.vieMax)))
-      if (quoi === 'munitions') chacun(() => { for (const p of etat.arme.portees) p.reserve = Math.max(p.reserve, Math.min(ARMES[p.nom].reserve, Math.round(p.reserve + APPORT.munitions * ARMES[p.nom].reserve))) })
+      if (quoi === 'soin') chacun(() => void (etat.vie = etat.vieMax))
+      if (quoi === 'munitions') chacun(() => { for (const p of etat.arme.portees) p.reserve = ARMES[p.nom].reserve })
       if (quoi === 'portes') for (const p of s.portes) if (p.etape !== 'cedee') p.solidite = PLEINE
       if (quoi === 'argent') jeu.gagner(APPORT.argent)
       if (quoi === 'gardes')

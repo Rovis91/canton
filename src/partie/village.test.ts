@@ -2,7 +2,7 @@
 import { beforeAll, expect, test } from 'vitest'
 import { DECORS } from './decors.ts'
 import { distanceAuVolume } from './decor.ts'
-import { AQUATIQUE, NAGE, RATION } from './lagune.ts'
+import { AQUATIQUE, NAGE, RATION, creerArrivees } from './lagune.ts'
 import { creerNavigation, type Navigation, type Point } from './navigation.ts'
 import { COMMANDES_NEUTRES, creerPartie, emporter, type Etat, type Partie } from './partie.ts'
 import { enPas } from './pas.ts'
@@ -294,6 +294,16 @@ test('sur le quai, le béton porte tout, et ils viennent de près, des rues et d
   expect(Math.min(...rues.map((v) => v.loin))).toBeLessThan(20)
   partie.liberer()
 }, 60_000)
+
+test('à plusieurs, celui du quai en attire davantage, et les autres pas un de plus', () => {
+  const [ponton, quai] = [{ rang: 0, presse: 1 }, { rang: 1, presse: 0.6 }]
+  const arrivees = creerArrivees((j: typeof quai) => j.presse)
+  const choisis = Array.from({ length: 80 }, () => arrivees.suivant([ponton, quai]).rang)
+  expect(choisis.filter((r) => r === quai.rang)).toHaveLength(50)
+  // En quatre-vingts écarts ordinaires de moins : celui du ponton en voit autant que si personne n'était au quai.
+  expect(80 * arrivees.presse([ponton, quai])).toBeCloseTo(60)
+  expect([arrivees.presse([ponton]), arrivees.presse([quai])]).toEqual([1, 0.6])
+})
 
 test('un achat au bateau rapproche l’assaut, et aucun ne le repousse', async () => {
   const { carre } = lagune!.escales[0]!

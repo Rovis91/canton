@@ -432,6 +432,8 @@ export function creerEnnemis(
   hasard: () => number,
   emplacements: Record<string, Volume> = {},
   forces?: Record<TypeEnnemi, { degats: number; vitesse?: number }>,
+  /** À combien du joueur ils apparaissent, au moins (m). */
+  auMoins = AU_MOINS,
 ) {
   /** Les ennemis en jeu, dans l'ordre de leur apparition. */
   const horde: Ennemi[] = []
@@ -767,12 +769,12 @@ export function creerEnnemis(
   }
 
   /** Où apparaît un ennemi de ce type (apparition.ts), caché de tous ces joueurs ; null : nulle part pour l'instant. */
-  function placeLibre(type: TypeEnnemi, pour: Regard | readonly Regard[], sauf?: Ennemi, parmi = navigation.places, auMoins?: number): Corps | null {
+  function placeLibre(type: TypeEnnemi, pour: Regard | readonly Regard[], sauf?: Ennemi, parmi = navigation.places): Corps | null {
     const [joueur, ...autres] = tous(pour)
     // Une pièce posée ferme le sol sous elle ; deux ennemis ne se recoupent pas.
     const libre = (p: Point) => {
       const lui = { type, corps: { x: p.x, z: p.z, pieds: p.y } }
-      return horde.every((q) => q === sauf || entreCentres(lui, q) >= TYPES[type].rayon + TYPES[q.type].rayon) && navigation.sol(p, ICI) !== null && autres.every((j) => Math.hypot(p.x - j.x, p.z - j.z) > (auMoins ?? AU_MOINS))
+      return horde.every((q) => q === sauf || entreCentres(lui, q) >= TYPES[type].rayon + TYPES[q.type].rayon) && navigation.sol(p, ICI) !== null && autres.every((j) => Math.hypot(p.x - j.x, p.z - j.z) > auMoins)
     }
     const place = choisirPlace(parmi, joueur!, hasard, libre, (p) => [joueur!, ...autres].some((j) => voit(j, p)), auMoins)
     return place && { x: place.x, z: place.z, pieds: place.y }
@@ -797,8 +799,8 @@ export function creerEnnemis(
     },
     /** Une tourelle posée là, une goule pourrait venir la frapper : elle n'est pas perchée hors de leur sol. */
     atteignable: (volume: Volume) => [...abordsDeLaTourelle(volume, { x: volume.centre[0], z: volume.centre[2] + 1 })].some(relie),
-    /** `parmi` : ces places seulement ; `auMoins` : à quelle distance du joueur. */
-    placeLibre: (type: TypeEnnemi, joueur: Regard | readonly Regard[], parmi?: readonly Point[], auMoins?: number) => placeLibre(type, joueur, undefined, parmi, auMoins),
+    /** `parmi` : ces places seulement. */
+    placeLibre: (type: TypeEnnemi, joueur: Regard | readonly Regard[], parmi?: readonly Point[]) => placeLibre(type, joueur, undefined, parmi),
     /** Un ennemi de plus en jeu, à cet endroit, avec ces points de vie. Que la navigation le refuse (hors du maillage, groupe plein) est une erreur. */
     ajouter(type: TypeEnnemi, ou: Omit<Depart, 'type'>, vie: number, revenant?: Pick<Gisant, 'ennemi' | 'perdus'>) {
       const { rayon, hauteur, allure } = TYPES[type]

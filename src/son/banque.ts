@@ -72,7 +72,6 @@ export const SONS = {
   'barricade-casse': { niveau: -23, portee: 6, importance: 5, famille: 'choc' },
   'mur-pose': { niveau: -32, portee: 3, importance: 4, famille: 'choc' },
   'mur-coup': { niveau: -28, portee: 5, importance: 4, famille: 'choc' },
-  'mur-casse': { niveau: -23, portee: 6, importance: 5, famille: 'choc' },
   demontage: { niveau: -32, portee: 3, importance: 4, famille: 'choc' },
   'tourelle-claquoir': { niveau: -42, portee: 3, importance: 2, famille: 'choc' },
   'tourelle-coup': { niveau: -28, portee: 5, importance: 4, famille: 'choc' },
