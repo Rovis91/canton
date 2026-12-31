@@ -1,6 +1,6 @@
 # État du projet
 
-Mis à jour le 2026-12-30. **Ce fichier ne dit que le présent** : une ligne qui n'est plus vraie se remplace ou s'enlève. Le détail d'un ticket, ses verdicts et ses mineurs sont dans son issue ; le passé est dans git.
+Mis à jour le 2026-12-31. **Ce fichier ne dit que le présent** : une ligne qui n'est plus vraie se remplace ou s'enlève. Le détail d'un ticket, ses verdicts et ses mineurs sont dans son issue ; le passé est dans git.
 
 ## Où on en est
 
@@ -8,8 +8,11 @@ La **V1** est jouable sur `main` : le quartier habillé, quatre armes, dont une 
 
 Le porteur a rejoué le 2026-12-28 au soir et validé une liste de douze points, écrite dans #102 à #105 avec ses choix. Tout est sur `main` : place des condamnés, avant-poste à l'auberge, fenêtres sur le vide fermées, barbelés doublés, grimpeurs dans le dos, membres perdus, gore, revenants, matériaux, atelier, accès scellés, score, sulfateuse, normal et rude bien plus durs. Il l'a essayée le 29 et rendu de nouveaux retours, écrits dans #106 à #108 : tout est sur `main` depuis le 30. Le 30 au soir, il a joué une partie entière et rendu vingt et un retours, puis neuf autres dans la nuit, écrits dans #122 : ils sont sur `main`. Rien n'est publié : la mise en ligne attend son mot.
 
+Le **niveau 2, le village flottant**, est jouable du début à la fin (#121), avec le passage : le boss enfonce la porte blindée du quai, on sort par là, « Continuer » ouvre le village avec l'équipement porté. Le bouton « Niveau 2 » du menu y mène tout droit. Un robot l'a joué en entier dans le vrai jeu, jusqu'au départ en bateau, en un quart d'heure de jeu.
+
 | En cours | Issue | Qui | Reste à faire |
 |---|---|---|---|
+| Niveau 2 et passage du premier au second | #121 | le porteur | à jouer : la dureté (en clément les robots gagnent souvent, en normal presque jamais), le rythme des accalmies, les prix du bateau, la force du compagnon et des veilleurs, le combat du crabe, tous les bruits, qu'aucune oreille n'a jugés |
 | Poser sans limite, matériaux posés une seule fois, prendre soi-même dans les caisses | #109 | le porteur | à juger en jeu ; le panier garde un maximum par commande |
 | Bidons mieux placés, places de matériaux | #110 | le porteur | à juger en jeu |
 | Un ennemi apparaît toujours caché par un mur | #112 | le porteur | à juger en jeu |
@@ -88,6 +91,12 @@ En jeu :
 - Quelques corps poussés d'un étage restent accrochés au flanc d'un mur ; une brute soufflée pendant qu'elle arme son coup peut traverser le sol (très rare).
 - Par les lucarnes à barreaux du rez-de-chaussée, moins d'une apparition d'ennemi sur mille se voit.
 - Des dizaines de pièces entassées au même endroit pourraient être confondues par le plan de marche ; 200 sur 12 m passent.
+
+Au village flottant :
+
+- Du salon à l'étage du restaurant, l'écume du crabe n'atteint pas le joueur ; des ennemis sortent alors de l'eau sans fin, mais en clément on peut y tenir très longtemps, et chacun rapporte des points.
+- Quand le crabe brise une travée, l'image peut s'arrêter un instant (80 ms de calcul).
+- `npm run carte` et la page du décor ne montrent que le quartier ; les chemins du village sont tenus par `src/partie/village.test.ts`.
 
 Dans le code et les essais :
 
