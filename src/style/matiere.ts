@@ -577,7 +577,7 @@ export const creerCiel = (couches: THREE.DataArrayTexture, horizon: THREE.Color)
         vec3 haut = mix(vec3(0.15, 0.25, 0.38), vec3(0.42, 0.40, 0.40), pow(pres, 2.0));
         haut = mix(haut, mix(vec3(0.42, 0.36, 0.38), vec3(1.30, 0.74, 0.40), pow(pres, 1.5)), nuage * 0.8);
         vec3 c = mix(bas, haut, smoothstep(0.0, 0.42, d.y));
-        c += vec3(1.0, 0.58, 0.24) * (0.45 * pow(pres, 10.0) + 6.0 * smoothstep(0.9990, 0.9996, pres) * (1.0 - 0.7 * nuage));
+        c += vec3(1.0, 0.58, 0.24) * (0.45 * pow(pres, 10.0) + 3.0 * smoothstep(0.9986, 0.9998, pres) * (1.0 - 0.7 * nuage));
         c *= mix(1.1, 0.72, obscurite);` : `vec3 haut = mix(vec3(0.20, 0.235, 0.215), vec3(0.62, 0.64, 0.52), smoothstep(0.15, 0.95, n));
         vec3 c = mix(horizon, haut, smoothstep(0.02, 0.38, d.y)) * mix(1.1, 0.72, obscurite);`}
         gl_FragColor = vec4(etalonner(c), 1.0);

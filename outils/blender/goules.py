@@ -54,6 +54,7 @@ TAU = 2 * math.pi
 #   liens : des lames de bambou fendu passées à la ceinture.  quadrupede : ses mouvements sont ceux de quatre_pattes.py, sans fichier.
 #   bete : ni corps ni mouvements d'ici, ceux de chien.py.
 #   filet : l'épervier du pêcheur, deux fois : plié sur son épaule gauche, et pendu à sa main droite ; le jeu montre l'un, l'autre ou aucun. Son bras gauche le tient (lanceur.py).
+#   algues, chapeau : ce que portent les corps du village flottant (lagune.py). vivant : ni plaques, ni yeux laiteux.
 #   dos_nu : le dos de la chemise est parti.
 #   plomb : l'armure du soldat aux braises et les étuis vides à sa ceinture (plomb.py) ; le jeu en ôte les plaques une à une.
 #   seul : un corps de plus pour le même ennemi ; il n'a pas de mouvements à lui, le jeu lui prête ceux de la base.
@@ -61,7 +62,7 @@ TAU = 2 * math.pi
 #   Bornes des contrôles : tris (triangles), octets (poids du fichier), marche et course (m/s).
 DEFAUT = dict(taille=1.66, maigre=1.0, carrure=1.0, voute=10, plaques=0.45, tablier=True, chiffon="hanche", graine=7,
               manches="roulees", court=False, bandes=False, bottes=False, cheveux="meches", motif="carreaux", ceinture="lin",
-              genere=None, mouvements=None, visage={}, teintes={}, triangles={}, triangles_loin={}, affine=None, loin=False, plis=1.0, pan=.78, plaques_bras="_g", plaques_os=(), epargne=(), ajuste=1.0, drape=False, sac=False, liens=False, quadrupede=False, bete=False, filet=False, plomb=False, dos_nu=False, penchee={}, raide=0, ampleur={}, redresse={}, bras=1.0, peaux={"_g": "plaques", "_d": "peau"}, tete=1.0, pied=1.0, hanches=1.0, bouffant=1.0, casse=False, ourlet=.2, coiffe=None, seul=False,
+              genere=None, mouvements=None, visage={}, teintes={}, triangles={}, triangles_loin={}, affine=None, loin=False, plis=1.0, pan=.78, plaques_bras="_g", plaques_os=(), epargne=(), ajuste=1.0, drape=False, sac=False, liens=False, quadrupede=False, bete=False, filet=False, plomb=False, algues=False, chapeau=False, vivant=False, dos_nu=False, penchee={}, raide=0, ampleur={}, redresse={}, bras=1.0, peaux={"_g": "plaques", "_d": "peau"}, tete=1.0, pied=1.0, hanches=1.0, bouffant=1.0, casse=False, ourlet=.2, coiffe=None, seul=False,
               chemise="#4F5A49", pantalon="#3B3936", peau="#8E8973", tris=(1500, 4500), octets=450_000, tenue={},
               allure=dict(marche=(36, 21, 42, 8, 14, 1.0, .5), course=(16, 32, 78, 30, 30, .45, .2)), marche=(0.7, 1.3), course=(2.3, 4.0))
 # Le visage de la mutation (et le bras droit de la brute), avec les réglages du générateur (fichiers de data/targets ; « * » : les deux côtés) : décharné, les yeux écarquillés.
@@ -138,6 +139,16 @@ GOULES = {
                     plaques_os=("avantbras_g", "avantbras_d", "main_g", "main_d", "bras_g", "bras_d"), tris=(6000, 12000), octets=1_500_000,
                     triangles=dict(tete=1750, main=1000, pied=430, peau=1750, chemise=780, pantalon=830, cheveux=250), redresse={"attente": 1.9, "marche": 2.6, "course": .3, "alerte": 1.3, "signal": 1.6, "frappe": 1.6}, triangles_loin=dict(tete=310, main=140, pied=80, peau=310, chemise=230, pantalon=280, cheveux=80),
                     teintes=dict(chemise="coton-ecru", tablier="cuir", pantalon="brun", ceinture="corde"), allure={"marche": (50,), "course": (34,)}, marche=(.6, 1.8), course=(1.8, 5.5)),
+    # la goule aquatique du village flottant (#121) : un batelier noyé, la peau verdie, les cheveux longs collés, des algues en lanières et des coquilles sur les épaules.
+    "aquatique": dict(seul=True, mouvements=dict(attente=BASE["attente"]), algues=True, dos_nu=True, taille=1.7, coiffe="longue", visage={**DECHARNE, "mouth/mouth-scale-horiz-incr": 1, "head/head-oval": .6}, genere=dict(gender=1.0, age=.7, muscle=.6, weight=.3, proportions=.45, height=.45), pied=.72,
+                      tablier=False, chiffon="hanche", manches="sans", court=True, ourlet=.34, pan=.9, plis=.5, bouffant=.9, ajuste=.86, graine=131, plaques=.5, plaques_bras="", plaques_os=("poitrine", "epaule_g", "epaule_d", "main_g", "main_d"), tris=(6000, 12000), octets=1_500_000,
+                      triangles=dict(tete=2000, main=1000, pied=430, peau=1900, chemise=750, pantalon=900, cheveux=450), triangles_loin=dict(tete=330, main=140, pied=80, peau=320, chemise=230, pantalon=260, cheveux=80),
+                      teintes=dict(peau="vert-de-gris", chemise="drap", pantalon="charbon", ceinture="corde")),
+    # le compagnon, et les veilleurs sur leurs vigies : des vivants. Veste longue indigo, bandoulière, foulard clair, et le chapeau de paille qu'on reconnaît de loin.
+    "compagnon": dict(seul=True, vivant=True, chapeau=True, mouvements=dict(attente=BASE["attente"]), taille=1.68, coiffe="courte", visage={"head/head-oval": .5, "eyes/*-eye-height2-decr": .4}, genere=dict(gender=.85, age=.55, muscle=.6, weight=.4, proportions=.6, height=.45), pied=.72,
+                      tablier=False, sac=True, chiffon="cou", bandes=True, manches="longues", ourlet=.2, pan=.74, plis=.7, bouffant=.95, graine=140, plaques=0, plaques_bras="", tris=(6000, 12000), octets=1_500_000,
+                      triangles=dict(tete=1800, chemise=1700), triangles_loin=dict(tete=260, main=130, pied=80, peau=250, chemise=320, pantalon=280),
+                      teintes=dict(peau="ocre", chemise="indigo", pantalon="brun", tablier="cuir", ceinture="coton-ecru", chiffon="ivoire", oeil="bleui")),
     # le chien du quartier : fauve, une oreille cassée, la queue en faucille (chien.py).
     "chien": dict(bete=True, genere=True, taille=.76, graine=5, tris=(6000, 12000), octets=1_500_000, teintes=dict(cheveux="brun"),
                   triangles=dict(tete=2500, main=1100, pied=1100, peau=2900, cheveux=2800), triangles_loin=dict(tete=560, main=300, pied=300, peau=800, cheveux=850),
@@ -658,7 +669,9 @@ FILET = dict(epaule_fond=("coton", "charbon"), epaule_mailles=("coton", "ciment"
 # L'armure du soldat aux braises : une pièce par plaque de la partie, d'une teinte à elle pour la même raison, et les étuis de ses braises.
 PLOMB = dict(plaque_tete=("acier", "ciment"), plaque_torse=("acier", "acier"), plaque_dos=("acier", "bleui"), plaque_epauleGauche=("acier", "charbon"),
              plaque_epauleDroite=("acier", "drap"), plaque_jambes=("acier", "kaki"), etuis=("acier", "cuir"))
-PIECES |= FILET | PLOMB
+# Au village flottant : les algues et les coquilles de la goule aquatique, le chapeau du compagnon.
+NOYEE, PAILLE = dict(algues=("coton", "verre-vert"), coquilles=("plaque", "papier")), dict(paille=("vannerie", "neuf"))
+PIECES |= FILET | PLOMB | NOYEE | PAILLE
 TRIANGLES = dict(tete=2400, main=1400, pied=650, peau=1300, chemise=1500, pantalon=1000, cheveux=500)  # le reste (tablier, lien, yeux, chiffon) est déjà léger
 from goules_tasser import tasser
 
@@ -851,9 +864,9 @@ def generer(nom, c):
     dents = []
     for v in me.vertices:
         if piece_de[v.index] == list(PIECES).index("peau"):
-            ton[v.index] -= .45 * max(math.exp(-((v.co - o).length / (.017 * c["taille"])) ** 4) for o in yeux.values())
+            ton[v.index] -= (.15 if c["vivant"] else .45) * max(math.exp(-((v.co - o).length / (.017 * c["taille"])) ** 4) for o in yeux.values())
         elif piece_de[v.index] == list(PIECES).index("oeil"):
-            ton[v.index] = .9
+            ton[v.index] = .1 if c["vivant"] else .9
         elif piece_de[v.index] == list(PIECES).index("dents"):
             ton[v.index] = .12 + .3 * (round(math.atan2(v.co.x, .03 * c["taille"]) / .16) % 2)  # sales, un creux sombre de l'une à l'autre
             dents.append(v)
@@ -867,7 +880,7 @@ def generer(nom, c):
             if list(PIECES)[piece_de[v.index]].startswith("plaque_"):
                 ton[v.index] = .14 if v.index in bords else np.clip(.12 * noise.noise(v.co * 14 / c["taille"]) + .08 * noise.noise(v.co * 30 / c["taille"]), 0, 1)
     c["leste"] = np.isin(piece_de, [list(PIECES).index(n_) for n_ in FILET])  # son filet ne le porte pas : il peut passer sous ses pieds
-    pieces = {n_: (m, c["teintes"].get(n_, t)) for n_, (m, t) in PIECES.items() if (n_ not in FILET or c["filet"]) and (n_ not in PLOMB or c["plomb"])}
+    pieces = {n_: (m, c["teintes"].get(n_, t)) for n_, (m, t) in PIECES.items() if (n_ not in FILET or c["filet"]) and (n_ not in PLOMB or c["plomb"]) and (n_ not in NOYEE or c["algues"]) and (n_ not in PAILLE or c["chapeau"])}
     assert len(set(pieces.values())) == len(pieces), "deux pièces de même matière et de même teinte : le jeu ne saurait plus les distinguer"
     from reglages import NOMS_TEINTES, RANGS
     ao["pieces"] = json.dumps({n_: [RANGS[m], NOMS_TEINTES.index(t)] for n_, (m, t) in pieces.items()})
@@ -1212,6 +1225,12 @@ def vetir(corps, arm, c, yeux, dents):
     if c["filet"]:
         from lanceur import tresser
         tresser(bm, arm, H, c["loin"], [(v, dehors[v]) for v in peau if part(v, "ventre", "poitrine", "epaule", "bassin", "cou") > .5], lambda n, w: n[dv].__setitem__(noms.index(w[0]), w[1]), teindre)
+    if c["algues"]:
+        from lagune import noyer
+        noyer(bm, H, c["loin"], [(v, dehors[v], N[v], W[v]) for v in peau], suit, teindre, noise.noise)
+    if c["chapeau"]:
+        from lagune import coiffer
+        coiffer(bm, H, c["loin"], [dehors[v] for v in peau if part(v, "tete") > .6], lambda n, w: n[dv].__setitem__(noms.index(w[0]), w[1]), teindre)
     if c["plomb"]:
         from plomb import cuirasser
         cuirasser(bm, arm, H, c["loin"], [(dehors[v], W[v]) for v in peau], lambda n, os_: n[dv].__setitem__(noms.index(os_), 1.0), teindre, frange)
@@ -1893,7 +1912,7 @@ def fabriquer(nom, c):
     assert any(({"rayons", "vitesses"} if c["seul"] else {"rayons", "vitesse_marche", "vitesse_course", "pose_marche", "pose_course"}) <= set(n.get("extras", {})) for n in g["nodes"]), "extras"
     assert c["tris"][0] <= tris <= c["tris"][1], ("triangles", tris)
     assert len(data) <= c["octets"], ("poids", len(data))
-    assert abs(bb[2][1] - c["taille"]) <= (0.07 if c["plomb"] else 0.02) and bb[2][0] >= -0.002, ("taille", bb[2])
+    assert abs(bb[2][1] - c["taille"]) <= (0.12 if c["algues"] or c["chapeau"] else 0.07 if c["plomb"] else 0.02) and bb[2][0] >= -0.002, ("taille", bb[2])
     if c["seul"]:
         return
     assert max(glisse.values()) <= .25, ("un pied patine", glisse)

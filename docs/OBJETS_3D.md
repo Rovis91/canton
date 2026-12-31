@@ -210,6 +210,9 @@
 | Cloche du poste | le quai | pendant, après | supposé | La cloche d'alarme des soldats, au bout de leurs sacs de sable. Elle appelait aux armes. Le cercle orange dit où frapper. |
 | Réserve de planches | les ateliers, le marché, les logements | après | supposé | Un sonneur avait mis du bois sec de côté, cerclé, les bouts peints en orange pour le retrouver. De quoi refaire un pont. |
 | Porte blindée | le bout du quai | pendant, après | supposé | Posée par l'armée le jour où l'on a fermé le quartier : au-delà, le tunnel mène aux bassins et aux bateaux. Personne n'en a la clef. Quelqu'un, derrière, n'en a pas besoin. |
+| Le bateau ravitailleur | le village flottant | maintenant | supposé | Ceux d'en face n'ont plus de panier à lancer jusqu'ici : ils viennent eux-mêmes, une cloche devant, et ne restent qu'une accalmie. |
+| Les travées de la ferme | le village flottant | avant | vu | Deux ponts de planches posés sur des fûts, entre les bassins : le crabe les casse sous les pieds du sonneur. |
+| Le crabe ficelé | le village flottant | maintenant | supposé | Un crabe poilu ficelé pour le marché, jamais vendu : il a grossi dans ses ficelles de paille. Ce sont elles qu'il faut couper. |
 | Pistolet | le panier | avant, pendant | supposé | L'arme de service d'un officier du poste du quai. Ramassée après les bombes et gardée en face quarante ans : plaquettes retaillées dans du bois, un tour de fil de fer. Le panier l'apporte. |
 | Fusil de chasse à deux canons | le panier | avant | décrit | L'arme d'un garde des récoltes, pas d'un soldat : il l'avait laissée à l'auberge le matin des bombes. Crosse fendue, serrée au fil de fer par ceux d'en face, qui l'envoient par le panier. |
 | Fusil d'assaut | le panier | pendant | décrit | L'arme neuve des soldats du poste, arrivée avec la guerre. Elles ont peu servi ; ceux d'en face les ont gardées huilées, bois recollés et ficelés, et les envoient par le panier. |

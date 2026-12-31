@@ -29,6 +29,7 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
   mobiles.coller(quartier.affiches)
   const effets = creerEffets(moteur, lieu, quartier.jour, decor)
   lieu.add(main.envol)
+  const lagune = decor.lagune && (await import('./lagune.ts').then(({ creerLagune }) => creerLagune(moteur, lieu, decor.lagune!, effets.eclabousser)))
   const { x, z, pieds = 0 } = decor.depart
   quartier.photographier(camera.position.clone().set(x, pieds + 1.8, z), true)
   scene.add(lieu)
@@ -44,6 +45,7 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
       effets.image(i.ecoule)
       effets.suivre(i.etat.ennemis)
       effets.bruler(i.etat.feux, [...i.etat.emplacements.filter((e) => e.solidite > 0).map((e) => e.volume), ...i.etat.bidons.filter((b) => b.etat !== 'explose').map((b) => decor.bidons![b.nom]!)], i.ecoule)
+      if (i.etat.lagune) lagune?.image(i.etat.lagune, i.ecoule)
       quartier.image(camera.position, i.ecoule)
     },
     evenement(e, etat) {
@@ -63,7 +65,7 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
         }
       }
       else if (e.type === 'tirTourelle') mobiles.tirer(e.emplacement)
-      else if (e.type === 'impact') effets.impact(e.point, camera.position)
+      else if (e.type === 'impact') e.eau ? effets.eclabousser(e.point, 0.3) : effets.impact(e.point, camera.position)
       else if (e.type === 'touche') effets.saigner(e)
       else if (e.type === 'mort') effets.mourir(e, facon(e, etat))
       else if (e.type === 'explosion') {
@@ -75,12 +77,26 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
         effets.bois(volume, e.type === 'chute')
         if (e.type === 'chute') effets.boucher(volume)
       } else if (e.type === 'demontage') effets.boucher(e.volume)
+      else if (e.type === 'tirAllie') effets.tracer(e.de, e.vers)
+      else if (e.type === 'surgit' || e.type === 'plonge') effets.eclabousser(e.point, 1.2)
+      else if (e.type === 'eau' && e.etape !== 'froid') effets.eclabousser(e.point, 1.4)
+      else if (e.type === 'crabe') {
+        lagune?.evenement(e)
+        if (e.etape === 'sort' || e.etape === 'plonge' || e.etape === 'mort') effets.eclabousser(e.point, 5)
+        else if (e.etape === 'coup' && e.sorte) effets.eclabousser(e.point, e.sorte === 'ecume' ? 1.5 : 2.5)
+        else if (e.etape === 'carapace' || e.etape === 'touche') effets.impact(e.point, camera.position)
+        else if (e.etape === 'ficelle' || e.etape === 'travee') {
+          effets.bois({ centre: e.point, taille: e.etape === 'travee' ? [9, 0.4, 3.6] : [1, 1, 1] }, true)
+          if (e.etape === 'travee') effets.eclabousser(e.point, 5)
+        }
+      }
     },
     nouvellePartie() {
       main.ranger()
       mobiles.remettre()
       effets.effacer()
       quartier.rouvrir()
+      lagune?.remettre()
     },
   }
 }
