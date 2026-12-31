@@ -1,7 +1,7 @@
 // Les tas de morts tels que les ennemis les sentent (#125) : une dune par endroit, sur une grille, que chaque mort nourrit et qui s'éboule
 // jusqu'à sa pente. Ils marchent dessus, et passent par-dessus une construction quand la dune en approche le haut. L'image a ses propres
 // corps (src/goules/monde.ts) ; volume et pente en sont mesurés. Logique pure.
-import { distanceAuVolume, tourne, type Volume } from './decor.ts'
+import { auPlusPres, distanceAuVolume, tourne, type Volume } from './decor.ts'
 import type { Point } from './navigation.ts'
 import { HAUTEUR_JOUEUR, type Physique } from './physique.ts'
 
@@ -42,6 +42,11 @@ export function creerDunes(solEn: (p: Point) => number | null, lancerRayon: Phys
   const dans = (c: { x: number; z: number; sol: number }) => {
     for (const [nom, volume] of pieces) if (auPied(c, volume) && distanceAuVolume(c, volume) < maille / 2) return nom
     return undefined
+  }
+  /** En face de cette case, rien au-dessus de la pièce : le tas a beau être à ciel ouvert, une porte sous son linteau ne s'escalade pas. Visé 10 cm en dedans : le rayon raserait le bord. */
+  const libreAuDessus = (c: Case, v: Volume) => {
+    const [x, y, z] = auPlusPres([c.x, Infinity, c.z], { ...v, taille: [Math.max(0, v.taille[0] - 0.2), v.taille[1], Math.max(0, v.taille[2] - 0.2)] })
+    return (lancerRayon([x, y + 0.05, z], [0, 1, 0], HAUTEUR_JOUEUR) ?? Infinity) >= HAUTEUR_JOUEUR
   }
   const connue = (i: number, k: number, y: number) => cases.get(`${i},${k}`)?.find((c) => Math.abs(c.sol - y) < ETAGE)
   function trouver(i: number, k: number, y: number): Case | null {
@@ -148,7 +153,7 @@ export function creerDunes(solEn: (p: Point) => number | null, lancerRayon: Phys
       const pied = new Map<string, number>()
       for (const c of toutes()) {
         if (c.piece || c.haut < 1) continue
-        for (const [nom, volume] of pieces) if (auPied(c, volume) && c.place >= volume.taille[1] && distanceAuVolume(c, volume) < 2.5 * maille && c.sol + c.haut > volume.centre[1] + volume.taille[1] / 2 - A_BOUT_DE_BRAS && deLAutreCote(c, volume)) pied.set(nom, (pied.get(nom) ?? 0) + 1)
+        for (const [nom, volume] of pieces) if (auPied(c, volume) && c.place >= volume.taille[1] && distanceAuVolume(c, volume) < 2.5 * maille && c.sol + c.haut > volume.centre[1] + volume.taille[1] / 2 - A_BOUT_DE_BRAS && deLAutreCote(c, volume) && libreAuDessus(c, volume)) pied.set(nom, (pied.get(nom) ?? 0) + 1)
       }
       return (franchies = new Set([...pied].filter(([, combien]) => combien >= DE_FRONT).map(([nom]) => nom)))
     },

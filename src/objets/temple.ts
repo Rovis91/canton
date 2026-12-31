@@ -98,7 +98,8 @@ export async function creerTemple(moteur: THREE.WebGLRenderer, scene: THREE.Obje
   // --- Les portes : ouvertes, elles sont dans l'épaisseur du mur ; cédées, à plat vers la cour ---
   const portes = new Map(Object.entries(lieu.portes).map(([nom, { centre: [x, y, z], taille }]) => {
     const large = Math.max(taille[0], taille[2])
-    const pivot = groupe()
+    const pivot = new THREE.Group()
+    scene.add(pivot)
     const battant = exemplaire(large > 5.5 ? 'porte-6' : 'porte-5')
     pivot.add(battant)
     pivot.position.set(x, y - taille[1] / 2, z)

@@ -309,7 +309,7 @@ test('un mur cédé laisse quelques secondes pour sortir de sa zone : les portes
   expect(sonneur.etape).toBe('va')
   const coince = gens(partie).find((v) => v.groupe === groupe('les maraîchers') && v.ou === 'chez lui')!
   const la = { x: coince.x, z: coince.z, pieds: coince.pieds }
-  etat.emplacements.find((e) => e.nom === SANCTUAIRE.lignes[0]!.portes[0])!.solidite = 0
+  etat.emplacements.find((e) => e.nom === SANCTUAIRE.lignes[0]!.portes[0])!.solidite = 1e-9
   const vus = jouer(partie, MUR.repli - 0.5, () => (Object.assign(coince, la), {}))
   expect(s.ligne).toBe(1)
   expect(vus.some((e) => e.type === 'porte' && e.etape === 'ouverte' && SANCTUAIRE.lignes[1]!.portes.includes(e.nom))).toBe(true)

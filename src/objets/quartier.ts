@@ -167,7 +167,8 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
     o.matrixAutoUpdate = false
     o.updateMatrix()
   }
-  scene.add(...fixes, volumes, pluie, rayons)
+  scene.add(...fixes, volumes, pluie)
+  if (rayons.count) scene.add(rayons) // vide, au temple : son programme, sans couleur d'exemplaire, ne se compilerait pas
 
   // --- La photographie que reflètent l'eau et les dalles : une face du cube par image, dans une seconde image échangée à la fin ----------------
   const cube = () => new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter })

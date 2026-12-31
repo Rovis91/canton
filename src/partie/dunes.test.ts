@@ -29,6 +29,17 @@ test('sous un plafond trop bas, le tas n’ouvre pas la barricade', () => {
   expect([ouvre(5), ouvre(4.5)]).toEqual([1, 0])
 })
 
+test('une porte sous son linteau ne s’escalade pas, même si le tas est à ciel ouvert', () => {
+  const ouvre = (linteau: boolean) => {
+    // Le linteau : au-dessus de la porte seulement, posé sur elle.
+    const dunes = creerDunes(couloir, (([, y, z]: Triplet, [, dy]: Triplet) => (linteau && dy === 1 && y >= 3 && Math.abs(z - 10) < 0.2 ? 0 : null)) as never)
+    dunes.dresser(new Map([['porte', PORTE]]))
+    for (let n = 0; n < 200; n++) dunes.verser((n % 5) * 0.5 - 1, 11, 0, DUNE.mort)
+    return dunes.franchissables([{ x: 0, z: 7 }]).size
+  }
+  expect([ouvre(false), ouvre(true)]).toEqual([1, 0])
+})
+
 test('une pièce pleine tombée sous un plafond : à sa place non plus, le tas ne monte pas dans le plafond', () => {
   // Le rayon vers le haut : arrêté net dans l'épaisseur de la pièce, sinon par le plafond à 3,2 m.
   const dunes = creerDunes(couloir, (([, y, z]: Triplet, [, dy]: Triplet) => (dy !== 1 ? null : y < 3 && Math.abs(z - 10) < 0.2 ? 0 : 3.2 - y)) as never)
