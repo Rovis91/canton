@@ -10,4 +10,4 @@ Relues avec le porteur à chaque fin d'étape. Une idée acceptée passe au GDD 
 | 2026-12-25 | À la mort, l'écran montre l'autre rive, ses fumées toujours là ; les entailles d'un pilier comptent les vagues des parties passées | Auteur de l'histoire |
 | 2026-12-26 | Suites de l'atome : un claquoir de poche, qui avertit le joueur ; une machine de portage du port | Auteur de l'histoire |
 | 2026-12-26 | Un mode « avec un nombre de séries absolument illimité », à côté du mode à niveaux | Porteur, « à terme » |
-| 2026-12-31 | Niveau 3, des égouts puis un village suspendu : `HISTOIRE.md`, « Le village flottant et la suite » | Porteur, « à terme » |
+| 2026-12-31 | Niveau 3, un temple où l’on défend des survivants : plan dans #123, à construire après les retours du niveau 2. Le village suspendu reste une idée pour la suite (`HISTOIRE.md`) | Porteur, « à terme » |
