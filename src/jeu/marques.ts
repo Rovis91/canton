@@ -1,5 +1,6 @@
 // D'où vient le mal (porteur, 2026-12-27), et où aller voir ce qui cogne (#122) : autour du viseur, un arc du côté de l'ennemi qui arme son coup ou balance son filet ou son grappin, un autre du côté du coup reçu.
 import { arcDeBrosse } from '../interface/dessin.ts'
+import { contreLui } from '../partie/ennemis.ts'
 import type { Etat } from '../partie/partie.ts'
 import { enPas } from '../partie/pas.ts'
 
@@ -39,12 +40,12 @@ export function creerMarques(racine: HTMLElement) {
       }
     },
     /** Les arcs de cette image : ils tournent avec le regard. */
-    lister: ({ ennemis, joueur, pas, finie, ouvertures }: Pick<Etat, 'ennemis' | 'joueur' | 'pas' | 'finie'> & Partial<Pick<Etat, 'ouvertures'>>, lacet: number): Marque[] => [
+    lister: ({ ennemis, joueur, pas, finie, ouvertures, rang = 0 }: Pick<Etat, 'ennemis' | 'joueur' | 'pas' | 'finie'> & Partial<Pick<Etat, 'ouvertures' | 'rang'>>, lacet: number): Marque[] => [
       // Elle bat, pour qu'on la voie, jusqu'à ce que la percée tombe.
       ...(ouvertures?.fermetures ?? []).filter((f) => f.nom === ouvertures!.cogne && !finie).map(({ volume: { centre } }) => ({ sorte: 'bruit' as const, angle: cote(lacet, joueur, { x: centre[0], z: centre[2] }), reste: 0.75 + 0.25 * Math.sin(pas / 6) })),
       // Mort, il ne voit plus que d'où est venu le dernier coup.
       // Enfermés, ils frappent la percée, pas lui.
-      ...ennemis.filter((e) => !ouvertures?.cogne && ((e.signal && e.vise === null) || e.geste === 'balance' || e.geste === 'grappin') && !finie).map((e) => ({ sorte: 'signal' as const, angle: cote(lacet, joueur, e), reste: 1 })),
+      ...ennemis.filter((e) => !ouvertures?.cogne && (contreLui(e, rang) || ((e.geste === 'balance' || e.geste === 'grappin') && (e.proie ?? rang) === rang)) && !finie).map((e) => ({ sorte: 'signal' as const, angle: cote(lacet, joueur, e), reste: 1 })),
       ...recus.filter((r) => r.pas <= pas).map((r) => ({ sorte: 'coup' as const, angle: cote(lacet, joueur, r), reste: 1 - (pas - r.pas) / DUREE })),
     ],
     dessiner(marques: Marque[]) {

@@ -42,12 +42,19 @@ Double-clique sur `Lancer Canton.cmd` dans `C:\Users\antoi\Documents\Netechoppe\
 
 Pour me signaler un défaut : dis où tu étais, la vague, et envoie le fichier de « Exporter le journal » (panneau de pause ou écran de fin).
 
+## À plusieurs
+
+Jusqu'à quatre, avec internet. À l'accueil, « À plusieurs » :
+
+- **Tu invites** : ton nom, « Créer une partie ». Un code de cinq signes s'affiche, et l'adresse à ouvrir sur les ordinateurs de la maison ; Échap les remontre. Au premier lancement, Windows demande s'il laisse passer le jeu : accepte, réseaux privés. Garde ta page ouverte : la partie tourne chez toi.
+- **Tu rejoins** : ton nom, le code, « Rejoindre », même en cours de partie.
+- **À terre**, on a trente secondes pour te relever : E tenue près de toi. Sinon tu reviens au calme. Tes balles blessent aussi tes amis.
+- L'argent et les matériaux sont à tous. Le menu n'arrête rien.
+
 ## Les pages à part
 
-Elles ne sont pas le jeu : elles servent à regarder ou écouter une chose de près. Chacune s'ouvre par son lanceur, à côté de celui du jeu.
+Chacune a son lanceur :
 
-**Les goules**, `Lancer Goules.cmd`. À gauche les mouvements, à droite la goule : glisse pour tourner, molette pour t'approcher. « Enchaînement » joue une rencontre entière ; « Mort » la fait tomber, poussée de face, de dos ou de côté. Les lumières et le fond ne sont pas ceux du jeu, où chaque goule est différente, réagit à l'endroit touché et ne tombe pas pareil selon ce qui la tue.
-
-**Le décor**, `Lancer Objets.cmd`. Promène-toi avec les boutons du haut, puis passe les fiches avec « Suivant ». « À revoir » marque ce qui ne te plaît pas ; à la fin, « Copier la liste » et colle-la-moi.
-
-**Le son**, `Lancer Son.cmd`, au casque. « Charger les sons », puis choisis une situation. Dans la première, tu entends l'écho de chaque zone et tu peux changer sa taille ou sa matière ; « Grossir l'écho » aide à comparer, décoche-le pour juger. La dernière situation joue les bruits nouveaux. À la fin, « Copier mes réponses » et colle-les-moi.
+- **Les goules**, `Lancer Goules.cmd` : à gauche les mouvements, à droite la goule ; glisse pour tourner, molette pour t'approcher.
+- **Le décor**, `Lancer Objets.cmd` : les boutons du haut, puis « Suivant ». « À revoir » marque ce qui ne te plaît pas ; « Copier la liste » et colle-la-moi.
+- **Le son**, `Lancer Son.cmd`, au casque : « Charger les sons », une situation, puis « Copier mes réponses » et colle-les-moi.

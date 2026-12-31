@@ -7,7 +7,7 @@ import type { Sanctuaire } from '../partie/sanctuaire.ts'
 import { zh } from '../interface/dessin.ts'
 
 export interface Repere {
-  sorte: 'bateau' | 'compagnon' | 'depart' | 'ennemi'
+  sorte: 'bateau' | 'compagnon' | 'depart' | 'ennemi' | 'equipier'
   texte: string
   point: [number, number, number]
 }
@@ -15,7 +15,7 @@ export interface Repere {
 const ARRIVE = 5
 /** À partir de combien d'ennemis restants chacun a son enseigne. */
 const DERNIERS = 3
-const CARACTERES: Record<Repere['sorte'], string> = { bateau: '貨', compagnon: '人', depart: '走', ennemi: '中' }
+const CARACTERES: Record<Repere['sorte'], string> = { bateau: '貨', compagnon: '人', depart: '走', ennemi: '中', equipier: '人' }
 
 export function reperes({ lagune, joueur, moment, sortie, victoire, restants, ennemis }: Pick<Etat, 'lagune' | 'joueur' | 'moment' | 'sortie' | 'victoire' | 'restants' | 'ennemis'>, lieu: Lagune): Repere[] {
   if (!lagune) return []
@@ -41,6 +41,15 @@ export function reperesDuTemple({ sanctuaire: s, joueur, moment, sortie, victoir
   else if (moment === 'intermede' && (s.bateau.etape === 'arrive' || s.bateau.etape === 'amarre')) liste.push({ sorte: 'bateau', texte: s.bateau.etape === 'arrive' ? 'Le bateau arrive' : 'Ravitaillement', point: quai })
   if (moment === 'vague' && !s.dragon && restants <= DERNIERS) for (const e of ennemis) liste.push({ sorte: 'ennemi', texte: restants === 1 ? 'Le dernier' : 'Encore un', point: [e.x, e.pieds + 2.1, e.z] })
   return liste.filter(({ sorte, point: [x, , z] }) => sorte === 'compagnon' || Math.hypot(x - joueur.x, z - joueur.z) > ARRIVE)
+}
+
+/** À plusieurs (#124) : le nom de chacun au-dessus de sa tête, et celui qui est à terre, où qu'il soit. */
+export function reperesDeLEquipe({ equipiers, rang, sortie, victoire, joueur }: Pick<Etat, 'equipiers' | 'rang' | 'sortie' | 'victoire' | 'joueur'>, regarde: number | null, dansUnNiveau: boolean): Repere[] {
+  const liste = equipiers.filter((e) => e.rang !== rang && e.rang !== regarde && e.present && e.chute?.etape !== 'mort' && Math.hypot(e.joueur.x - joueur.x, e.joueur.z - joueur.z) > 0.6).map(({ nom, chute, joueur: { x, z, pieds } }): Repere =>
+    chute ? { sorte: 'compagnon', texte: `${nom} à terre : ${Math.ceil(chute.reste / 60)} s`, point: [x, pieds + 1.3, z] } : { sorte: 'equipier', texte: nom, point: [x, pieds + 2.05, z] })
+  // Au quartier, la porte du quai n'a pas d'enseigne quand on joue seul ; ensemble, on part ensemble : il faut savoir où.
+  if (equipiers.length && !dansUnNiveau && victoire && sortie && Math.hypot((sortie.x[0] + sortie.x[1]) / 2 - joueur.x, (sortie.z[0] + sortie.z[1]) / 2 - joueur.z) > ARRIVE) liste.push({ sorte: 'depart', texte: 'La sortie', point: [(sortie.x[0] + sortie.x[1]) / 2, 2.2, (sortie.z[0] + sortie.z[1]) / 2] })
+  return liste
 }
 
 export function creerReperes(racine: HTMLElement) {

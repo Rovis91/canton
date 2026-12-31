@@ -1,6 +1,6 @@
 # Canton — document de conception (GDD)
 
-FPS de survie par vagues, sur navigateur, solo, gratuit. Univers, lieux, créatures et visuels originaux.
+FPS de survie par vagues, sur navigateur, seul ou jusqu'à quatre ensemble, gratuit. Univers, lieux, créatures et visuels originaux.
 
 **Ce document dit le jeu voulu, et ne devrait presque jamais changer** : vision, piliers, boucle, règles en mots, critères. Ni valeur, ni nombre d'objets, ni liste de contenu : ils vivent dans `src/partie/`. Le plan et le détail d'un niveau vivent dans son ticket (niveau 2 : #121, niveau 3 : #123) ; pour la forme du quartier, le plan du porteur, `carte/Xiguan.md`, fait foi. Pourquoi un choix a été fait : `DECISIONS.md`. Le changer : `WORKFLOW.md`, « Changements ». Les seuils du § 6 sont des critères, pas des réglages : ils ne vivent qu'ici.
 
@@ -33,7 +33,9 @@ Le jeu avance par **niveaux**, qui se suivent. Chacun a son lieu, sa lumière, s
 
 `Vague → prime → répit (acheter, ramasser, fabriquer, construire) → vague plus dure → … → boss → sortie vers le niveau suivant`
 
-La mort arrête la partie : on relance en un clic, au début du niveau où l'on est, avec l'équipement qu'on avait en y entrant.
+La mort arrête la partie : on relance en un clic, au début du niveau où l'on est, avec l'équipement qu'on avait en y entrant. À plusieurs, on tombe d'abord à terre : un coéquipier relève en tenant une touche ; sans lui, on regarde les autres et on revient au calme suivant. La partie n'est perdue que quand plus personne n'est debout.
+
+**À plusieurs** (#124) : un joueur crée la partie sur son ordinateur et donne un code court ; les autres le rejoignent, même en cours de route, chez lui ou par internet, d'ordinateur à ordinateur. L'argent et les matériaux sont à tous ; les armes, les kits et la vie, à chacun. Les ennemis sont plus nombreux, les boss plus résistants, et tout blesse aussi les siens, en partie. On change de niveau ensemble. Les règles chiffrées : `src/partie/equipe.ts`.
 
 ## 4. Règles
 
@@ -51,7 +53,7 @@ La mort arrête la partie : on relance en un clic, au début du niveau où l'on 
 - **Chaque ennemi a son rôle** : la goule fait le nombre ; la brute encaisse et casse ; la sprinteuse rattrape qui marche ; l'échafaudeur grimpe et arrive dans le dos ; le pêcheur au filet ralentit de loin, sans blesser ni immobiliser ; le chien surprend ; la goule aquatique sort de l'eau, après des bulles.
 - **Boss.** Un par niveau. On l'entame morceau par morceau, il devient plus dangereux à mesure, toute arme en vient à bout, et aucun de ses coups ne tue un joueur en pleine vie. À court de balles face à lui, le joueur n'est jamais sans recours.
 - **Score.** Il compte les ennemis tués et les vagues finies ; le meilleur de chaque difficulté est gardé sur la machine.
-- **Confort.** Souris et volume réglables ; touches lues par position ; pause quand le jeu perd la souris ; image allégée si l'ordinateur ne suit pas.
+- **Confort.** Souris et volume réglables ; touches lues par position ; pause quand le jeu perd la souris, sauf à plusieurs ; image allégée si l'ordinateur ne suit pas.
 
 ### Niveau 1
 
@@ -83,7 +85,7 @@ La mort arrête la partie : on relance en un clic, au début du niveau où l'on 
 - **Les porteurs** montent un palanquin qui arrête les balles ; abattus, ils le laissent en travers.
 - **Boss, le dragon de toile** : un costume de cortège porté par une file de goules. Sa tête arrête les balles ; chaque porteur tué le raccourcit et l'accélère, jusqu'à celui qui tient la tête. Le jour se lève.
 
-**Hors périmètre** : multijoueur, classement en ligne, mobile, comptes, manette, tireur à tir instantané chez les ennemis, musique de fond en jeu, lampe torche, réparation. Les autres cartes et modes sont dans `IDEES.md`.
+**Hors périmètre** : jouer avec des inconnus, les uns contre les autres ou au-delà de quatre, classement en ligne, mobile, comptes, manette, tireur à tir instantané chez les ennemis, musique de fond en jeu, lampe torche, réparation. Les autres cartes et modes sont dans `IDEES.md`.
 
 ## 5. Technique
 

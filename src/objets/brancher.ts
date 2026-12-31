@@ -55,9 +55,10 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
     evenement(e, etat) {
       if (e.type === 'tir') main.tirer()
       else if (e.type === 'corpsACorps') main.frapper(e.touche)
-      else if (e.type === 'cordon') main.degoupiller()
+      else if (e.type === 'cordon') { if ((e.lanceur ?? 0) === etat.rang) main.degoupiller() }
+      else if (e.type === 'equipier') { if (e.de && e.vers) effets.tracer(e.de, e.vers) }
       else if (e.type === 'cocktail') {
-        if (e.etape === 'allume') main.degoupiller('cocktail')
+        if (e.etape === 'allume' && (e.lanceur ?? 0) === etat.rang) main.degoupiller('cocktail')
         else if (e.etape === 'brise') effets.briser(e.point)
       } else if (e.type === 'gong') mobiles.sonner(e.cloche)
       else if (e.type === 'zone') {

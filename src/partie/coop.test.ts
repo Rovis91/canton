@@ -1,7 +1,10 @@
 // La partie à plusieurs (#124), sans réseau : chacun sa place, à terre, relevé, de retour au calme, la bourse, le feu ami, le nombre d'ennemis.
 import { afterEach, describe, expect, it } from 'vitest'
+import { ARENE, POINTS_D_ACHAT } from './arene.ts'
 import { EQUIPE } from './equipe.ts'
+import { STAND_DE_TIR } from './decor.ts'
 import { DECORS } from './decors.ts'
+import { DE_QUOI_COMMENCER } from '../jeu/niveaux.ts'
 import { composerVague } from './difficulte.ts'
 import { COMMANDES_NEUTRES, creerPartie, emporter, type Commandes, type Options, type Partie } from './partie.ts'
 import { enPas } from './pas.ts'
@@ -121,7 +124,125 @@ describe('la partie à plusieurs', () => {
   })
 })
 
+describe('ce que tout le monde reçoit, ou un seul', () => {
+  /** Lin marche tant de pas devant l'hôte, qui le regarde. */
+  const devant = (pas: number) => jouer(pas, {}, { avant: 1 })
+  it('épargne celui qui est à terre', async () => {
+    await commencer(0)
+    devant(1)
+    jouer(1, { tir: true })
+    expect(lui().evenements.map((e) => e.type)).not.toContain('coup')
+    expect(lui().chute?.etape).toBe('aTerre')
+  })
+
+  it('blesse un coéquipier d’un coup de mailloche', async () => {
+    await commencer()
+    devant(15)
+    jouer(1, { frapper: true })
+    expect(100 - lui().vie).toBeGreaterThan(0)
+    expect(partie.etat.vie).toBe(100)
+  })
+
+  it('blesse d’une grenade tous ceux qui sont près, mais pas celui qui est à terre', async () => {
+    for (const vie of [100, 0]) {
+      await commencer(vie, { ennemis: [], decor: { ...STAND_DE_TIR, depart: { x: 9, z: -6 } } })
+      partie.etat.reserveDeGrenades = 1
+      // Elle roule jusqu'au mur, à quatre mètres d'eux.
+      jouer(1, { lancer: true, tangage: -1.5 })
+      for (let n = 0; n < 400 && !partie.etat.evenements.some((e) => e.type === 'explosion'); n++) jouer(1)
+      expect(partie.etat.evenements.map((e) => e.type)).toContain('explosion')
+      expect(partie.etat.vie).toBeLessThan(100)
+      if (vie) expect(lui().vie).toBeLessThan(vie)
+      else expect(lui().evenements).toContainEqual(expect.objectContaining({ type: 'explosion', degats: 0 }))
+      if (vie) partie.liberer()
+    }
+  })
+
+  it('ne laisse pas deux achats au même pas vider la bourse sous zéro', async () => {
+    const { x, z, niveau } = POINTS_D_ACHAT.infirmerie
+    partie = await creerPartie({ decor: ARENE, depart: { x: (x[0] + x[1]) / 2, z: (z[0] + z[1]) / 2, pieds: niveau }, ennemis: [] })
+    partie.rejoindre('Lin')
+    partie.etat.argent = 1e6
+    partie.etat.vie = 50
+    jouer(5)
+    const liste = partie.etat.liste!
+    const i = liste.articles.findIndex((a) => a.etat === 'disponible')
+    expect(i).toBeGreaterThanOrEqual(0)
+    partie.etat.argent = liste.articles[i]!.prix
+    jouer(1)
+    jouer(1, { acheter: i }, { acheter: i })
+    expect(partie.etat.argent).toBe(0)
+  })
+
+  it('remet près d’un coéquipier celui qui revient', async () => {
+    await commencer()
+    partie.presenter(1, false)
+    jouer(90, { avant: 1 })
+    partie.presenter(1, true)
+    jouer(1)
+    expect(Math.hypot(lui().joueur.x - partie.etat.joueur.x, lui().joueur.z - partie.etat.joueur.z)).toBeLessThan(1.5)
+  })
+
+  it('laisse retomber un invité dont la place n’arrive plus', async () => {
+    await commencer()
+    const { joueur, remis } = lui()
+    partie.avancer(faire(), undefined, [undefined, { commandes: faire(), place: { ...joueur, pieds: joueur.pieds + 0.5, auSol: false, remis } }])
+    jouer(120)
+    expect(lui().joueur.pieds - joueur.pieds).toBeLessThan(0.1)
+  })
+
+  it('au village, ramène sur les planches celui qui tombe dans l’eau, au sec', async () => {
+    const { decor, difficultes } = DECORS.village
+    await commencer(100, { decor, difficulte: difficultes.B, ennemis: [] })
+    const eau = decor.lagune!.eau
+    const bord = decor.lagune!.escales[0]!.route[0]!
+    const { joueur, remis } = lui()
+    partie.avancer(faire(), undefined, [undefined, { commandes: faire(), place: { ...joueur, x: bord[0], z: bord[1], pieds: eau - 0.6, auSol: false, remis } }])
+    for (let n = 0; n < 1500 && !lui().chute; n++) jouer(1)
+    expect(lui().chute?.etape).toBe('aTerre')
+    jouer(30)
+    expect(lui().lagune!.dansLEau).toBe(false)
+    expect(lui().joueur.pieds).toBeGreaterThan(eau)
+  })
+
+  it('au temple, chacun prend sa hallebarde', async () => {
+    const { decor, difficultes } = DECORS.temple
+    const { x, z, pieds } = decor.sanctuaire!.hallebarde
+    await commencer(100, { decor: { ...decor, depart: { ...decor.depart, x: x + 1, z, pieds } }, difficulte: difficultes.B, ennemis: [] })
+    jouer(5)
+    jouer(2, { interagir: true })
+    expect(partie.etat.sanctuaire!.hallebarde).toBe(true)
+    expect(lui().sanctuaire!.hallebarde).toBe(false)
+    jouer(2, {}, { interagir: true })
+    expect(lui().sanctuaire!.hallebarde).toBe(true)
+  })
+})
+
 describe('les ennemis', () => {
+  it('sont plus nombreux dans la partie même, et le dragon plus résistant', async () => {
+    const { decor, difficultes: { B } } = DECORS.temple
+    const vu = async (nombre: number) => {
+      const assaut = { ...B, vagues: [{ goules: 8, brutes: 0, cadence: 0.1, cotes: ['sud' as const], dragon: true as const }], derniere: 1 }
+      partie = await creerPartie({ decor, graine: 7, difficulte: assaut, equipement: DE_QUOI_COMMENCER })
+      for (let i = 1; i < nombre; i++) partie.rejoindre(`J${i}`)
+      jouer(31, { ecourter: true })
+      let [goules, porteur] = [0, 0]
+      for (let n = 0; n < 60 * 25; n++) {
+        for (const i of Array(nombre).keys()) partie.vueDe(i).vie = 1e6
+        jouer(1)
+        goules = Math.max(goules, partie.etat.ennemis.filter((e) => e.type === 'goule').length)
+        porteur ||= partie.etat.ennemis.find((e) => e.type === 'porteur')?.vie ?? 0
+      }
+      return { goules, porteur }
+    }
+    const seul = await vu(1)
+    partie.liberer()
+    const deux = await vu(2)
+    expect(seul.goules).toBeGreaterThan(3)
+    expect(deux.goules).toBeGreaterThan(seul.goules)
+    expect(deux.porteur / seul.porteur).toBeCloseTo(1.5, 1)
+  }, 60_000)
+
   it('poursuivent le joueur debout le plus proche, et se détournent de celui qui tombe', async () => {
     const { decor, difficultes } = DECORS.xiguan
     const { x, z } = decor.depart

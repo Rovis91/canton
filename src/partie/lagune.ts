@@ -857,8 +857,12 @@ export function creerLagune(jeu: Jeu) {
     accalmie: () => appeler(lieu.escales[suivante++ % lieu.escales.length]!),
     /** Le crabe est mort : le bateau vient chercher le joueur. */
     partir: () => appeler(lieu.escales.find((e) => e.nom === lieu.depart.escale)!),
-    /** Le bord le plus proche de cet endroit : qui tombe dans l'eau est ramené là, où on peut le relever. */
-    auBord(la: Ici): Triplet | null {
+    /** Il tombe, ou on le met ailleurs : ni dans l'eau, ni en train de s'en hisser. Rend le bord le plus proche s'il y était : on l'y ramène, où on peut le relever. */
+    sortirDeLEau(): Triplet | null {
+      const { dansLEau, hisse } = nageur()
+      const la = etat.joueur
+      delete nageurs[equipe.rang()]
+      if (!dansLEau && hisse === null && la.pieds >= lieu.eau - 0.2) return null
       const [bord] = bords().filter(({ haut }) => haut < 1).sort((a, b) => plan(a.dedans, la) - plan(b.dedans, la))
       return bord ? [bord.dedans.x, bord.haut, bord.dedans.z] : null
     },

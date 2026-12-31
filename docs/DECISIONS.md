@@ -6,10 +6,11 @@ Les choix encore valables, par sujet, avec leur raison. Une décision remplacée
 
 | Date | Décision | Raison, ses mots |
 |---|---|---|
-| 2026-12-23 | FPS 3D, solo, ordinateur, site statique, mode vagues et achats sur la carte de Xiguan, style réalisme rétro | Choix du porteur ; la mission d'extraction et le tramage monochrome ne sont pas retenus |
+| 2026-12-23 | FPS 3D, ordinateur, site statique, mode vagues et achats sur la carte de Xiguan, style réalisme rétro | Choix du porteur ; la mission d'extraction et le tramage monochrome ne sont pas retenus |
 | 2026-12-23 | Construction et destruction entrent dans le jeu, payées avec le même argent ; la barricade laisse passer les balles, pas les corps ; un mur arrête balles, corps et vue ; les bâtiments restent debout ; constructions entre 10 et 50 % de l'argent dépensé | Son idée, ses huit réponses ; le projet s'allonge d'autant |
 | 2026-12-31 | Des niveaux qui se suivent ; le deuxième est un village flottant, ouvert d'emblée. Le plaisir de jeu passe avant l'histoire. Tous ses choix sont dans #121 | « on va faire un niveau beaucoup plus ouvert » ; « c'est un jeu arcade » |
 | 2026-12-31 | Le troisième est un temple à garder, avec des survivants, perdu quand tous sont morts ; il désigne lui-même ceux qui partent ; tourelles sans limite ; hallebarde, porteurs, dragon de toile. Tous ses choix sont dans #123 | « un peu plus en mode protection de zone » ; « ça doit être une arme de corps à corps » |
+| 2026-12-31 | À plusieurs, jusqu'à quatre, chez soi ou par internet, par un code court : à terre et relevé, bourse commune, ennemis plus nombreux, tout blesse, sur les trois niveaux (#124) | Ses réponses |
 | 2026-12-31 | Un document de conception remplace le cahier des charges ; ni nombre d'objets ni plan de niveau dans les documents : le code et les tickets les portent | « On s'en fout qu'il y ait 5 ou 6 lumières » |
 | 2026-12-24 | Déplacement : préréglage B, « vif », sprint à 11 m/s | Choisi en jouant ; à 8,5 m/s, « beaucoup trop lent » |
 | 2026-12-24 | Les ennemis sont lents et arrivent en nombre ; la goule de base va moins vite que la marche du joueur : 4 m/s en clément, un peu plus en normal et en rude | « il faut qu'ils soient assez lents ». Le danger vient du nombre |
@@ -31,7 +32,7 @@ Les choix encore valables, par sujet, avec leur raison. Une décision remplacée
 | 2026-12-27 | Butin aux étages : six caisses de l'armée, dans trois anciens postes de repli ; chacune s'ouvre une fois, en quelques secondes sans tirer ; trois sortes, munitions, vie, explosifs (grenade ou mine) ; son contenu change à chaque partie et se prend soi-même (#109, #110). | « Ajouter du loot dans les étages » |
 | 2026-12-27 | De petits trous au bas des murs, où l'on passe accroupi : des passages de contrebande, et des murs à moitié tombés. L'échafaudeur et la sprinteuse y passent, les autres non (lecture de l'auteur) | « les gros et tout ils passent pas » |
 | 2026-12-27 | Les murs ne cèdent vraiment qu'à la brute et au boss. L'échafaudeur passe par-dessus s'il a la place (règle de l'auteur). Écartés : le boss seul, le pêcheur | « quasi indestructibles, sauf pour certains types d'ennemis » ; « La brute et le boss » |
-| 2026-12-25 | Les points d'achat sont remplacés par la commande au panier du câble, livrée à l'intermède suivant ; ce qui se construit s'achète en kit | « comme si tu faisais tes courses » ; « Oui, on remplace », après avoir vu le prix (la moitié de E2 à refaire) |
+| 2026-12-25 | Les points d'achat sont remplacés par la commande au panier du câble, livrée à l'intermède suivant ; ce qui se construit s'achète en kit | « Oui, on remplace » |
 | 2026-12-25 | Une relance démarre au pied de la grue | Ses réponses sur l'histoire |
 | 2026-12-26 | Pistolet : 8 balles, coup par coup. Fusil de chasse à deux canons à la place du fusil à pompe : deux coups rapprochés, puis rechargement | « on passe a 8, je veux une vraie arme qui a existé » ; « fusil de chasse à deux canons, ou autre arme chinoise d'epoque si c'est plus logique » |
 | 2026-12-26 | L'ouverture est une seule phrase, « Vous avez été désigné comme le sonneur » ; le câble arrive contre le mur de l'entrepôt, la vue suit le câble | Après sa première partie (#61) |
@@ -44,35 +45,35 @@ Les choix encore valables, par sujet, avec leur raison. Une décision remplacée
 | 2026-12-26 | Sur le papier de commande, le clic gauche coche et Espace paie ; pas d'animation d'envoi ; tout tient en quatre sections, sans défilement | « clic gauche pour cocher et espace pour lancer la commande » |
 | 2026-12-26 | Le panier vend à poser : barricade, mur plein, tourelle. Pas de bidon : ceux de la carte restent s'ils ont une raison d'y être | « pour les barricades et les murs pleins, oui. Par contre pour les bidons explosifs, non » |
 | 2026-12-28 | La tourelle se commande au plus tôt dans le calme avant la vague 10 ; les améliorations (les trois atouts, lecture de l'auteur) coûtent moitié moins ; la tourelle tire un cinquième moins vite | « Rends disponibles les tourelles qu'à partir du tour 10 et divise par 2 le prix des améliorations. […] réduit de 20 % la cadence de tir des tourelles. » |
-| 2026-12-27 | Autant de tourelles qu'on veut, chacune plus chère que celle d'avant. Remplace « deux au plus » | « Enlève la limitation des prix par tourelle, mais à chaque tourelle coûte plus cher que celle d'avant » |
+| 2026-12-27 | Autant de tourelles qu'on veut, chacune plus chère que celle d'avant. Remplace « deux au plus » | Sa demande |
 | 2026-12-26 | Quinze vagues à tenir (#69), puis le boss | « 15 vagues » |
 | 2026-12-28 | Un joueur qui connaît le jeu gagne une partie sur cinq en normal, une sur vingt en rude ; clément inchangé. Remplace « une sur deux ». Non mesuré : ses parties jugent (#103) | « fais-les vraiment beaucoup plus difficiles » |
-| 2026-12-26 | Pose libre : les kits se posent où l'on veut ; une tourelle posée se déplace | « Fais un système de craft complet où on peut poser les barricades, les tourelles et tous les objets absolument là où on veut » ; « on peut les déplacer une fois qu'elles sont posées » (#66) |
+| 2026-12-26 | Pose libre : les kits se posent où l'on veut ; une tourelle posée se déplace | « absolument là où on veut » (#66) |
 | 2026-12-26 | La brute casse aussi les murs pleins, plus lentement qu'une barricade, dans les trois difficultés | « Oui, plus lentement » (#70, #72) |
 | 2026-12-26 | On sème la sprinteuse en courant, pas en marchant ; courir empêche de tirer | « Oui, en courant » (#73) |
-| 2026-12-26 | Des grenades qui volent, rebondissent et explosent pour de vrai, d'après un modèle chinois de l'époque, achetées au panier | « Ajoute un système de grenade avec vraiment un système physique où ça la lance réellement » (#67) |
+| 2026-12-26 | Des grenades qui volent, rebondissent et explosent pour de vrai, d'après un modèle chinois de l'époque, achetées au panier | « ça la lance réellement » (#67) |
 | 2026-12-26 | La mort du joueur se voit par ses yeux : il tombe, puis vient l'écran de fin | « Ma propre mort » (#83) |
-| 2026-12-28 | Aucun texte d'histoire à l'écran pendant le jeu ; restent les consignes. Avant la première vague, une consigne dit où sonner | « Il y a un texte, ton ticket n'est pas payé. […] enlève-le. Enlève en fait tous les textes de lore qui s'affichent comme ça » |
+| 2026-12-28 | Aucun texte d'histoire à l'écran pendant le jeu ; restent les consignes. Avant la première vague, une consigne dit où sonner | « Enlève en fait tous les textes de lore » |
 | 2026-12-27 | Le panier part dès que la commande est payée | « Le panier devrais partir dés qu'on fait une commande » |
 | 2026-12-30 | Le pistolet se trouve sur un soldat mort, un second au restaurant. Ses balles se comptent : achat, atelier, caisses scellées, plus rien d'offert ni de lâché (#113) | « il faut que les ennemis arrêtent de looter des munitions » ; « une deuxième arme à la main pour faire un akimbo » |
-| 2026-12-27 | Fusil de chasse et grenades plus forts : un coup de près tue une brute ; la grenade porte plus loin, explose plus vite et blesse le joueur moitié moins (valeurs de l'auteur) | « il devrait pouvoir tuer les brutes d'un seul coup » ; « pareil pour les grenades, il faudrait plus de zone d'effet et qu'elle explose un peu plus vite » |
+| 2026-12-27 | Fusil de chasse et grenades plus forts : un coup de près tue une brute ; la grenade porte plus loin, explose plus vite et blesse le joueur moitié moins (valeurs de l'auteur) | « pareil pour les grenades, il faudrait plus de zone d'effet et qu'elle explose un peu plus vite » |
 | 2026-12-27 | Vagues refaites : goules seules aux vagues 1 à 3, sprinteuses dès la 4, brutes dès la 7, quelques ennemis de plus par vague. Sans série de robots : sa partie juge | « les 3 premières vagues, avoir que des normaux, et ensuite avoir les brutes qu'à partir de la 6e ou 8e » |
 | 2026-12-27 | Barricades, murs et tourelles se posent, se démontent et se déplacent à tout moment, pendant une vague aussi | « Je vois pas pourquoi on pourrait pas poser pendant une vague » |
 | 2026-12-27 | Barricades et murs trois fois moins solides qu'au premier essai, où les barricades avaient dix fois leur vie de départ | « elles se cassent en 2 secondes », puis, après avoir joué : « Les murs sont trop solide ( et les baricades) » |
 | 2026-12-27 | Ctrl accroupit | « la touche s'accroupir, c'est contrôle » |
-| 2026-12-27 | Le danger se marque d'un arc autour du viseur, du côté d'où il vient : jaune, un coup se prépare ; rouge, il est reçu. Au trait de l'interface (2026-12-29) | « Plutôt que faire tout le contour de l'écran, [en avoir] un qui montre la direction du dégât » |
+| 2026-12-27 | Le danger se marque d'un arc autour du viseur, du côté d'où il vient : jaune, un coup se prépare ; rouge, il est reçu. Au trait de l'interface (2026-12-29) | « un qui montre la direction du dégât » |
 | 2026-12-27 | Plus de recul sur toutes les armes, surtout le fusil de chasse | « Ajouter du recul sur les armes. Sur le fusil de chasse, surtout » |
 | 2026-12-27 | Les sauts enchaînés prennent de l'élan, et le joueur peut s'accroupir | « Ajouter du bunny hop, ajouter le fait de pouvoir s'accroupir » |
 | 2026-12-27 | Les mines, au panier avec les autres kits ; elles partent aussi quand un ennemi passe tout près | « Ajouter les mines » ; « plus généreux sur le périmètre d'activation » |
-| 2026-12-27 | Tous les ennemis sautent d'un étage, garde-corps compris, quand c'est plus court que l'escalier ; ils ne remontent que par l'escalier, sauf l'échafaudeur | « Ajouter le fait que les ennemis puissent sauter des étages plutôt que redescendre par les escaliers » |
-| 2026-12-28 | Des barbelés à poser, au panier avec les autres kits : ils freinent les ennemis. Rien ne se pose en nombre limité (#109) | « ajoute des barbelés qui peuvent être posés et qui ralentissent les ennemis. Comme ceux qu'il y a dans le port, mais posables » |
+| 2026-12-27 | Tous les ennemis sautent d'un étage, garde-corps compris, quand c'est plus court que l'escalier ; ils ne remontent que par l'escalier, sauf l'échafaudeur | Sa demande |
+| 2026-12-28 | Des barbelés à poser, au panier avec les autres kits : ils freinent les ennemis. Rien ne se pose en nombre limité (#109) | Sa demande |
 | 2026-12-28 | Les ennemis se partagent les accès du joueur au lieu de tous prendre le plus court, et les échafaudeurs montent par la brèche du mur nord de l'auberge | « éviter que tous les ennemis arrivent par le même endroit » ; « les grimpeurs devraient pouvoir arriver par derrière sur ce mur qui manque » |
 | 2026-12-30 | Trois matériaux à ramasser avec E, posés une fois par partie (#109), un atelier au restaurant (2026-12-28) où l'on fabrique sans argent, pendant les vagues aussi, sur son propre écran ; le panier vend toujours tout, en double (#103, #106) | Aller là où personne ne va ; « on paye uniquement en objet et pas avec de l'argent » |
 | 2026-12-28 | Des accès scellés que le joueur ouvre lui-même : un dixième d'ennemis en plus chacun, contre des points et des matériaux ; un score (#103) | Ses réponses |
 | 2026-12-28 | Une sulfateuse, avec laquelle on ne court pas (#104) | Sa demande |
 | 2026-12-28 | Les ennemis perdent des membres vivants ; plus de sang et de boyaux ; un mort sur vingt revient une ou deux vagues plus tard (#102) | Sa demande |
 | 2026-12-28 | Un cocktail molotov, au panier : lancé à la main, il laisse un feu au sol | « Rajoute un cocktail molotov » |
-| 2026-12-28 | Le boss a un grappin | « il a un grappin, il t'attrape et te ramène progressivement vers lui, il faut lui faire un certain nombre de dégâts pour nous libérer du grappin » |
+| 2026-12-28 | Le boss a un grappin | « il t'attrape et te ramène progressivement vers lui » |
 
 ## La carte
 
@@ -182,6 +183,7 @@ Versions installées : `package.json`. Pièges : `recherche/bibliotheques.md`.
 | 2026-12-24 | Un joueur qui se déplace au sol n'est pas poussé vers le bas, sauf sans sol à moins de 5 cm ; la position visée est vérifiée à chaque pas | Rapier perdait un pas de déplacement sur soixante, et laissait parfois entrer dans un mur en biais |
 | 2026-12-24 | Un ennemi qui recoupe un ennemi plus proche du joueur s'arrête ; il n'entre pas dans le corps du joueur | Sans cela, trente ennemis se fondent en un |
 | 2026-12-25 | L'étalonnage des couleurs est calculé par chaque matériau, sans passe d'écran | La passe d'écran faisait tomber à 38 images par seconde |
+| 2026-12-31 | PeerJS relie les joueurs (`src/reseau/liaison.ts`) : son service public ne fait que les présenter, un STUN de Google et ses relais servent au besoin ; ils voient les adresses internet | Ni serveur à tenir ni compte à ouvrir. Écartés : Trystero (relais tiers changeants), WebRTC seul (un code trop long à dicter), un serveur à nous |
 
 ## Décidé sans le porteur, à lui montrer
 
@@ -240,3 +242,4 @@ Tout est réversible. Une ligne sort quand il l'accepte (elle passe plus haut) o
 | Époque | L'année des bombes (vers 1959, jamais dite dans le jeu), ce qu'était chaque lieu, l'orange expliqué par le minium | `EPOQUE.md` |
 | Niveau 2 | Longueur et force des assauts ; argent emporté, deux tourelles au plus, leur usure ; prix et escales du bateau, sans le décalage d'une vague ; force du compagnon et des veilleurs ; vie et coups du crabe ; munitions lancées au joueur presque à sec quand le crabe ressort ; équipement type quand on y entre sans avoir fini le premier | `src/partie/lagune.ts`, `src/partie/village.ts`, `src/partie/difficulte.ts` |
 | Niveau 3 | La carte ; nombre et force des assauts, leurs côtés ; durée du calme, deux départs par bateau ; argent emporté ; les rôles ; secondes pour libérer quelqu'un ; portes ; vie du dragon ; portée et recul de la hallebarde | `src/partie/sanctuaire.ts`, `src/partie/temple.ts`, `src/partie/decors.ts` |
+| À plusieurs | Pas de pause ; à terre, on ne prend plus rien et les ennemis se détournent ; une balle amie ne retire qu'une part ; armes, kits, vie et pistolets à chacun ; qui part retrouve sa place, l'hôte parti la partie s'arrête ; deux versions du jeu ne se mélangent pas ; on sort ensemble ; pas d'ouverture au câble | `src/partie/equipe.ts`, `src/reseau/` |

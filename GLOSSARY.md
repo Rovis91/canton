@@ -350,3 +350,14 @@ _Éviter_ : benchmark, test de performance
 
 **Image en retard** : une image arrivée plus de 20 ms après la précédente.
 _Éviter_ : frame drop, saccade, lag
+
+## À plusieurs
+
+**Coéquipier** : un autre joueur de la même partie. Dans le code, `equipier`, à son `rang` ; l'hôte a le rang 0.
+_Éviter_ : allié (le compagnon du village en est un)
+
+**Hôte** : celui qui a créé la partie ; son ordinateur la fait tourner, et elle s'arrête s'il s'en va.
+
+**Invité** : celui qui a rejoint l'hôte par son code. Son ordinateur montre la partie de l'hôte et ne calcule que sa marche et ses tirs.
+
+**À terre** : tombé, encore à relever. **Hors de combat** : personne ne l'a relevé à temps, il revient au calme.

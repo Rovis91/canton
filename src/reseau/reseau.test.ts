@@ -1,0 +1,204 @@
+// La liaison (#124) sans réseau : deux bouts qui se parlent par des textes, comme dans le jeu, avec le retard qu'on veut.
+import { afterEach, describe, expect, it } from 'vitest'
+import { STAND_DE_TIR } from '../partie/decor.ts'
+import { DECORS } from '../partie/decors.ts'
+import { COMMANDES_NEUTRES, creerPartie, emporter, type Commandes, type Options, type Partie } from '../partie/partie.ts'
+import { aplatir, appliquer, ecart, entre, type Arbre } from './ecart.ts'
+import { creerHote } from './hote.ts'
+import { creerInvite, creerSolides } from './invite.ts'
+import { lireGeste, nomPropre, type DeLHote, type Lien } from './messages.ts'
+
+describe('les écarts', () => {
+  it('refont l’état d’après, et ne disent rien de ce qui n’a pas changé', () => {
+    const suite: unknown[] = [{ a: 1, l: [{ id: 1, x: 2 }, { id: 2, x: 3 }], z: new Set(['quai']), r: Infinity }, { a: 1.0001, l: [{ id: 2, x: 3.5 }], z: new Set(['quai', 'rue']), r: 4, n: null }, { l: [], a: { b: [1, [2]] } }]
+    let ici: Arbre = null
+    let avant: Arbre = null
+    for (const etat of suite) {
+      const plat = aplatir(etat)
+      ici = appliquer(ici, JSON.parse(JSON.stringify(ecart(avant, plat))))
+      avant = plat
+      expect(aplatir(ici)).toEqual(plat)
+    }
+    expect(ecart(avant, aplatir(suite[2]))).toBeUndefined()
+    expect(appliquer(null, [{ r: '∞' }])).toEqual({ r: Infinity })
+    expect(JSON.stringify(ecart(aplatir(suite[0]), aplatir({ ...(suite[0] as object), a: 2 })))).toBe('{"a":[2]}')
+  })
+  it('se suivent entre deux états, par le plus court pour un angle, sans traverser le décor après un saut', () => {
+    const [a, b] = [{ l: [{ id: 1, x: 0, z: 0, cap: 3 }, { id: 2, x: 0, z: 0 }] }, { l: [{ id: 2, x: 9, z: 0 }, { id: 1, x: 1, z: 0, cap: -3 }] }]
+    const milieu = entre(a, b, 0.5).l
+    expect(milieu[0]!.x).toBe(0.5)
+    expect(Math.abs(milieu[0]!.cap!)).toBeCloseTo(Math.PI, 1)
+    expect(milieu[1]!.x).toBe(0)
+  })
+})
+
+describe('ce qui arrive d’un invité', () => {
+  it('se relit champ par champ, quoi qu’il envoie', () => {
+    for (const brut of [null, 3, 'x', [], { c: 'x', l: 5, t: {} }, { c: { avant: 1e9, lacet: 'a', prendre: -1, tir: 1, apercu: { sorte: 'char' } }, l: { x: null }, t: [[1], 'y'], vu: NaN }]) {
+      const g = lireGeste(brut)
+      expect(Object.keys(g.commandes).sort()).toEqual(Object.keys(COMMANDES_NEUTRES).sort())
+      expect(JSON.stringify(g)).not.toMatch(/null,"z"|NaN|Infinity/)
+      expect(Math.abs(g.commandes.avant)).toBeLessThanOrEqual(1)
+      expect(g.commandes.tir).toBe(false)
+    }
+    expect(nomPropre('  Lin\n<b>  de la rue du quai aux  ')).toBe('Lin <b> de la ru')
+    expect(nomPropre(4)).toBe('Sans nom')
+  })
+})
+
+let fin: (() => void)[] = []
+afterEach(() => { for (const f of fin.splice(0)) f() })
+/** Deux bouts : ce qui part d'un côté arrive de l'autre après ce nombre de pas. */
+function relier(retard: number) {
+  const routes: { reste: number; texte: string; vers: Lien }[] = []
+  const bouts = [0, 1].map((): Lien => ({ envoyer: () => {}, charge: () => 0, surMessage: () => {}, surFin: () => {}, fermer: () => {} }))
+  let octets = 0
+  bouts.forEach((b, i) => {
+    b.envoyer = (texte) => {
+      if (!i) octets += texte.length
+      routes.push({ reste: retard, texte, vers: bouts[1 - i]! })
+    }
+    b.fermer = () => bouts[1 - i]!.surFin()
+  })
+  return {
+    bouts: bouts as [Lien, Lien],
+    octets: () => octets,
+    pas() {
+      for (const r of routes) r.reste--
+      while (routes[0] && routes[0].reste <= 0) {
+        const { vers, texte } = routes.shift()!
+        vers.surMessage(texte)
+      }
+    },
+  }
+}
+const faire = (plus: Partial<Commandes> = {}): Commandes => ({ ...COMMANDES_NEUTRES, ...plus })
+
+/** Une partie d'hôte et son invité, à ce retard ; `jouer` : tant de pas, avec ce que fait chacun. */
+async function monter(options: Options, retard = 4) {
+  const partie: Partie = await creerPartie(options)
+  const invite = creerInvite(await creerSolides(options.decor ?? STAND_DE_TIR), structuredClone(aplatirPourDepart(partie)))
+  const hote = creerHote({ version: 'v', niveau: 1, difficulte: 'B', nom: 'Mei', equipement: () => emporter(partie.etat) })
+  fin.push(() => partie.liberer(), () => invite.liberer())
+  let fil = relier(retard)
+  const lire = (texte: string) => {
+    const m = JSON.parse(texte) as DeLHote
+    recus.push(m)
+    invite.entendre(m)
+  }
+  const recus: DeLHote[] = []
+  const brancher = (version = 'v') => {
+    fil = relier(retard)
+    hote.accueillir(fil.bouts[0])
+    fil.bouts[1].surMessage = lire
+    invite.relier(fil.bouts[1])
+    fil.bouts[1].envoyer(JSON.stringify({ t: 'bonjour', version, jeton: 'j', nom: 'Lin' }))
+  }
+  brancher()
+  hote.suivre(partie)
+  hote.commencer()
+  const jouer = (pas: number, lui: Partial<Commandes> = {}, moi: Partial<Commandes> = {}, chaque?: () => void) => {
+    for (let n = 0; n < pas; n++) {
+      fil.pas()
+      invite.avancer(faire(lui))
+      partie.avancer(faire(moi), undefined, hote.gestes())
+      hote.diffuser()
+      chaque?.()
+    }
+  }
+  jouer(2 * retard + 2)
+  invite.entrer()
+  jouer(2 * retard + 30)
+  return { partie, invite, hote, jouer, brancher, recus, fil: () => fil }
+}
+/** L'état d'une partie neuve, sans ce que JSON ne porte pas. */
+const aplatirPourDepart = (partie: Partie) => ({ ...partie.etat, ouvertures: { ...partie.etat.ouvertures, zones: new Set<string>() } })
+
+describe('un invité', () => {
+  it('marche tout de suite chez lui, l’hôte le suit, et ils finissent au même endroit', async () => {
+    const { partie, invite, jouer } = await monter({ ennemis: [] })
+    const { x, z } = invite.etat.joueur
+    invite.avancer(faire({ avant: 1 }))
+    expect(Math.hypot(invite.etat.joueur.x - x, invite.etat.joueur.z - z)).toBeGreaterThan(0)
+    jouer(60, { avant: 1, sprint: true })
+    jouer(40)
+    const la = partie.vueDe(1).joueur
+    expect(Math.hypot(la.x - x, la.z - z)).toBeGreaterThan(3)
+    expect(Math.hypot(la.x - invite.etat.joueur.x, la.z - invite.etat.joueur.z)).toBeLessThan(0.01)
+    expect(partie.vueDe(1).remis).toBe(invite.etat.remis)
+    expect(invite.etat.equipiers.map((e) => e.nom)).toEqual(['Mei', 'Lin'])
+    expect(invite.etat.pas).toBeLessThan(partie.etat.pas)
+  })
+
+  it('tire au clic, sans attendre l’hôte, et leurs chargeurs restent d’accord', async () => {
+    const { partie, invite, jouer } = await monter({ ennemis: [] })
+    let tirs = 0
+    for (let n = 0; n < 5; n++) {
+      invite.etat.evenements.length = 0
+      jouer(1, { tir: true })
+      expect(invite.etat.evenements.filter((e) => e.type === 'tir')).toHaveLength(1)
+      jouer(14, {}, {}, () => (tirs += invite.etat.evenements.filter((e) => e.type === 'tir').length))
+    }
+    expect(tirs).toBe(0)
+    jouer(30)
+    expect(invite.etat.arme.portees).toEqual(partie.vueDe(1).arme.portees)
+    expect(invite.etat.arme.portees[0]!.balles).toBe(3)
+    jouer(90, { recharger: true })
+    jouer(30)
+    expect(invite.etat.arme.portees[0]!.balles).toBe(8)
+  })
+
+  it('touche ce que son écran lui montrait, malgré le retard, et l’apprend une fois', async () => {
+    const { invite, jouer, partie } = await monter({ ennemis: [{ type: 'goule', x: 0, z: -12 }] }, 6)
+    let touches = 0
+    const compter = () => (touches += invite.etat.evenements.filter((e) => e.type === 'touche').length)
+    for (let n = 0; n < 40 && invite.etat.ennemis[0]; n++) {
+      const { ennemis: [e], joueur: { x, z, pieds, yeux } } = invite.etat
+      const [dx, dz, dy] = [e!.x - x, e!.z - z, e!.pieds + 1 - pieds - yeux]
+      const vise = { lacet: Math.atan2(-dx, -dz), tangage: Math.atan2(dy, Math.hypot(dx, dz)), viser: true }
+      jouer(1, { ...vise, tir: true }, {}, compter)
+      jouer(12, vise, {}, compter)
+    }
+    jouer(20, {}, {}, compter)
+    expect(touches).toBeGreaterThan(1)
+    expect(partie.etat.compteurs.tues).toBeGreaterThan(0)
+  })
+
+  it('part et revient à sa place, avec ce qu’il portait ; une autre version est refusée', async () => {
+    const { partie, invite, hote, jouer, brancher, recus, fil } = await monter({ ennemis: [] })
+    jouer(30, { avant: 1 })
+    partie.vueDe(1)
+    fil().bouts[0].surFin()
+    jouer(5)
+    expect(partie.etat.equipiers[1]!.present).toBe(false)
+    expect(hote.presents).toHaveLength(0)
+    brancher()
+    jouer(60)
+    expect(partie.etat.equipiers).toHaveLength(2)
+    expect(partie.etat.equipiers[1]!.present).toBe(true)
+    expect(invite.entree).toBe(true)
+    jouer(30, { avant: 1 })
+    fil().bouts[0].surFin()
+    brancher('autre')
+    jouer(20)
+    expect(recus.at(-1)).toEqual({ t: 'refus', raison: 'version' })
+  })
+
+  it('voit la même partie que l’hôte au quartier, au village et au temple, pour moins de 60 Ko par seconde', async () => {
+    for (const nom of ['xiguan', 'village', 'temple'] as const) {
+      const { decor, difficultes } = DECORS[nom]
+      const { partie, invite, jouer, fil } = await monter({ decor, graine: 3, difficulte: difficultes.B, ouvert: 4, sortie: true })
+      jouer(1, {}, { ecourter: true })
+      jouer(60, {}, { ecourter: true })
+      partie.etat.vie = 1e6
+      const avant = fil().octets()
+      jouer(900, {}, { lacet: 1 })
+      expect(partie.etat.ennemis.length).toBeGreaterThan(3)
+      expect((fil().octets() - avant) / 15).toBeLessThan(60_000)
+      expect(invite.etat.ennemis.map((e) => e.id)).toEqual(expect.arrayContaining(partie.etat.ennemis.slice(0, 3).map((e) => e.id)))
+      expect(invite.etat.vague).toBe(partie.etat.vague)
+      expect(invite.etat.ouvertures.zones).toEqual(new Set(partie.etat.ouvertures.zones))
+      fin.splice(0).forEach((f) => f())
+    }
+  })
+})

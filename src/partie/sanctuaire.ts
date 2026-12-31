@@ -107,7 +107,7 @@ export interface EtatSanctuaire {
   portes: EtatPorte[]
   /** Ce que la touche ferait ici : partir pour ce survivant (son rang), cette porte, ou prendre la hallebarde. */
   readonly devant: { sorte: 'survivant'; rang: number } | { sorte: 'porte'; nom: string } | { sorte: 'hallebarde' } | null
-  hallebarde: boolean
+  readonly hallebarde: boolean
   /** Les côtés d'où vient l'assaut en cours. */
   cotes: readonly NomDeCote[]
   palanquins: EtatPalanquin[]
@@ -165,13 +165,15 @@ export function creerSanctuaire(jeu: Jeu) {
 
   /** Ce que la touche ferait, pour chaque joueur. */
   const devants: EtatSanctuaire['devant'][] = []
+  /** Ceux qui ont pris la hallebarde : chacun la sienne, comme les armes. */
+  const hallebardes: boolean[] = []
   const s: EtatSanctuaire = {
     survivants: lieu.survivants.map(({ nom, role, x, z }) => ({ nom, ...(role && { role }), x, z, pieds: lieu.salle.niveau, cap: Math.atan2(lieu.coeur.x - x, lieu.coeur.z - z), marche: false, etape: 'abri', par: null })),
     places: 0,
     bateau: { etape: 'absent', x: 0, z: 0, cap: 0 },
     portes: Object.entries(lieu.portes).map(([nom, volume]) => ({ nom, volume, cote: COTES.find((c) => lieu.cotes[c].porte === nom)!, etape: 'ouverte', geste: 0 })),
     get devant() { return devants[equipe.rang()] ?? null },
-    hallebarde: false,
+    get hallebarde() { return hallebardes[equipe.rang()] ?? false },
     cotes: [],
     palanquins: [],
     petards: [],
@@ -657,8 +659,8 @@ export function creerSanctuaire(jeu: Jeu) {
   }
 
   /** Ce que la touche ferait ici, pour ce joueur. */
-  function regarder({ joueur: { x, z, pieds }, lacet }: Place): EtatSanctuaire['devant'] {
-    if (!s.hallebarde && plan(lieu.hallebarde, { x, z }) < 2.2 && Math.abs(pieds - lieu.hallebarde.pieds) < 1.5) return { sorte: 'hallebarde' }
+  function regarder({ rang: qui, joueur: { x, z, pieds }, lacet }: Place): EtatSanctuaire['devant'] {
+    if (!hallebardes[qui] && plan(lieu.hallebarde, { x, z }) < 2.2 && Math.abs(pieds - lieu.hallebarde.pieds) < 1.5) return { sorte: 'hallebarde' }
     if (s.places > 0 && etat.moment === 'intermede' && etat.compteARebours > enPas(CALME.depart)) {
       const [proche] = s.survivants
         .map((v, rang) => ({ v, rang, loin: plan(v, { x, z }) }))
@@ -758,8 +760,8 @@ export function creerSanctuaire(jeu: Jeu) {
         const neuf = appui && !appuyait[rang]
         appuyait[rang] = appui
         if (devant?.sorte === 'hallebarde' && neuf) {
-          s.hallebarde = true
-          dire({ type: 'hallebarde' })
+          hallebardes[rang] = true
+          equipe.pour(rang, () => dire({ type: 'hallebarde' }))
         } else if (devant?.sorte === 'survivant' && neuf) designer(s.survivants[devant.rang]!)
         else if (devant?.sorte === 'porte' && appui) tenues.add(porteDe(devant.nom))
       }

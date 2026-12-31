@@ -891,7 +891,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     gagner(difficulte.ennemis[type].gain)
     marquer(POINTS[type])
     // Munitions lâchées : par tirage à graine, et seulement si le joueur a une réserve à remplir. La boîte reste où l'ennemi est mort.
-    if (moi.arme.etat.portees.some((portee) => portee.reserve < Infinity) && hasard() < difficulte.chanceMunitions) {
+    if (joueurs.some((j) => j.arme.etat.portees.some((portee) => portee.reserve < Infinity)) && hasard() < difficulte.chanceMunitions) {
       etat.boites.push({ x: corps.x, z: corps.z, pieds: auSol })
     }
   }
@@ -1229,9 +1229,12 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     const la = hote ?? { x: decor.depart.x, z: decor.depart.z, pieds: decor.depart.pieds }
     pour(j, () => {
       moi.allant = auRepos()
+      lagune?.sortirDeLEau()
       deplacer(la.x, la.z, la.pieds)
     })
   }
+  /** Qui vient d'arriver ou de partir : dit au pas suivant. */
+  const passages: { rang: number; geste: 'arrive' | 'part' }[] = []
   const dire = (j: Joueur, geste: FaitDEquipier['geste'], plus: Partial<FaitDEquipier> = {}) => void j.perso.evenements.push({ type: 'equipier', rang: j.perso.rang, geste, ...plus })
   /** Debout, avec cette vie. */
   function redresser(j: Joueur, vie: number, geste: 'releve' | 'revient') {
@@ -1258,8 +1261,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         perso.chute = { etape: 'aTerre', reste: enPas(EQUIPE.secours), releve: 0 }
         Object.assign(perso, { entrave: 0, apercu: null, invite: null, demontage: null })
         dire(j, 'aTerre')
-        const bord = perso.joueur.pieds < (decor.lagune?.eau ?? -Infinity) - 0.2 ? lagune?.auBord(perso.joueur) : null
-        if (bord) pour(j, () => deplacer(bord[0], bord[2], bord[1]))
+        pour(j, () => {
+          const bord = lagune?.sortirDeLEau()
+          if (bord) deplacer(bord[0], bord[2], bord[1])
+        })
       } else if (perso.chute.etape === 'aTerre') {
         const aide = joueurs.filter((h) => h !== j && h.present && h.geste.commandes.interagir && aRelever({ ...h.perso, equipiers: etat.equipiers })?.rang === perso.rang).length
         if (aide) perso.chute = { ...perso.chute, releve: perso.chute.releve + aide / enPas(EQUIPE.geste) }
@@ -1299,7 +1304,11 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     const { arme, corpsACorps } = moi
     moi.avantLePas = etat.joueur
     // L'achat d'abord, dans la liste que le joueur avait sous les yeux : une arme achetée peut tirer à ce pas.
-    if (rang !== null) acheter(rang)
+    if (rang !== null) {
+      // Un coéquipier a pu vider la bourse à ce pas même.
+      etat.liste = lister()
+      acheter(rang)
+    }
     if (rangOte !== null) retirer(rangOte)
     if (payer) {
       etat.liste = lister()
@@ -1422,6 +1431,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       const bord = nage ? lagune?.hisser(-sin * commandes.avant + cos * commandes.droite, -cos * commandes.avant - sin * commandes.droite) : null
       if (bord) deplacer(bord[0], bord[2], bord[1])
     } else {
+      // Sa place n'arrive plus, il était en l'air : il retombe d'ici.
+      if (moi.allant.vy === Infinity) moi.allant.vy = 0
       etat.joueur = marcher(physique, moi.allant, etat.joueur, commandes, { ennemis: etat.ennemis, pris, tire: tire?.de ?? null, nage, lourde: estLourde(armeEnMain(arme.etat)), occupe: tir || viser || arme.etat.recharge > 0, ...(lagune && { hisser: lagune.hisser }) })
       // Hissé, sa page le reprend là-haut.
       if (hisse !== null && etat.lagune!.hisse === null) moi.perso.remis++
@@ -1564,6 +1575,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         j.geste = { ...geste, commandes: j.perso.chute ? { ...COMMANDES_NEUTRES, lacet, tangage } : { ...geste.commandes } }
         if (!j.present || j.perso.chute) Object.assign(j, { interagit: false, prises: false, appuyait: false, appuiPris: false })
       }
+      for (const { rang, geste } of passages.splice(0)) dire(joueurs[rang]!, geste)
       let gong = false
       for (const j of presents()) pour(j, () => (gong = agir() || gong))
 
@@ -1765,6 +1777,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         etat.liste = lister()
       })
       etat.equipiers = lEquipe()
+      passages.push({ rang: j.perso.rang, geste: 'arrive' })
       return j.perso.rang
     },
     presenter(rang, present) {
@@ -1773,6 +1786,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       j.present = present
       physique.absenter(rang, !present || j.perso.chute?.etape === 'mort')
       if (present && !j.perso.chute) placer(j)
+      passages.push({ rang, geste: present ? 'arrive' : 'part' })
       etat.equipiers = lEquipe()
     },
     nommer(rang, nom) {

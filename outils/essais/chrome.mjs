@@ -49,10 +49,11 @@ export async function ouvrir(adresseDonnee, port = 4197) {
     ws = new WebSocket(page.webSocketDebuggerUrl)
     await new Promise((r) => (ws.onopen = r))
     const attentes = new Map()
-    const exceptions = []
+    const [exceptions, avertis] = [[], []]
     ws.onmessage = ({ data }) => {
       const m = JSON.parse(data)
       if (m.id) attentes.get(m.id)(m)
+      else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'warning') avertis.push(m.params.args.map((x) => x.value).join(' '))
       else if (m.method === 'Runtime.exceptionThrown') exceptions.push(m.params.exceptionDetails.exception?.description)
     }
     let numero = 0
@@ -67,7 +68,7 @@ export async function ouvrir(adresseDonnee, port = 4197) {
     await cmd('Emulation.setFocusEmulationEnabled', { enabled: true })
     await cmd('Page.addScriptToEvaluateOnNewDocument', { source: SANS_SOURIS })
     await cmd('Page.navigate', { url: `${adresse}?${process.env.ACCUEIL ? '' : 'entrer=1&'}${process.env.NIVEAU ? `niveau=${process.env.NIVEAU}` : ''}` })
-    return { cmd, dire, exceptions, fermer }
+    return { cmd, dire, exceptions, avertis, fermer }
   } catch (erreur) {
     await fermer()
     throw erreur
