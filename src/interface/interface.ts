@@ -207,8 +207,8 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       {
         texte: 'Niveau',
         chinois: '',
-        regle: regle(() => `<em>${niveauChoisi().titre}</em>`, () => {
-          choisi = choisi === 1 ? 2 : 1
+        regle: regle(() => `<em>${niveauChoisi().titre}</em>`, (sens) => {
+          choisi = prise.niveaux[(prise.niveaux.indexOf(niveauChoisi()) + sens + prise.niveaux.length) % prise.niveaux.length]!.numero
           scene.querySelector<HTMLImageElement>('.planche')!.src = url(FONDS[choisi])
           scene.querySelector('h1')!.textContent = niveauChoisi().phrase
         }, true),

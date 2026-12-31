@@ -7,7 +7,6 @@ export type Replique = readonly [chinois: string, francais: string]
 export const PAROLES: Record<Parole, Replique> = {
   secours: ['救命！我被包圍了！', 'À moi ! Ils m’ont encerclé !'],
   merci: ['你救了我一命。我來掩護你！', 'Je te dois la vie. Je te couvre !'],
-  berges: ['牠們從城裡來，也從水裡爬上來。小心背後！', 'Ils viennent de la ville et de l’eau. Surveille ton dos !'],
   frere: ['鐘一響，我兄弟的船就靠岸：去跟他買！', 'Quand la cloche sonne, mon frère est à quai : va acheter à son bateau !'],
   derriere: ['後面！', 'Derrière toi !'],
   releve: ['我倒下了……拉我一把！', 'Je suis blessé… relève-moi !'],

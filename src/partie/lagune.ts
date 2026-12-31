@@ -72,7 +72,7 @@ export const CRABE = {
 }
 export type CoupDuCrabe = keyof typeof CRABE.coups
 
-export type Parole = 'secours' | 'merci' | 'berges' | 'frere' | 'derriere' | 'releve' | 'debout' | 'eau' | 'bateau' | 'large' | 'crabe' | 'cordes' | 'corde' | 'ventre' | 'jet' | 'fini'
+export type Parole = 'secours' | 'merci' | 'frere' | 'derriere' | 'releve' | 'debout' | 'eau' | 'bateau' | 'large' | 'crabe' | 'cordes' | 'corde' | 'ventre' | 'jet' | 'fini'
 export interface EtatCompagnon extends Ici {
   pieds: number
   cap: number
@@ -457,7 +457,7 @@ export function creerLagune(jeu: Jeu) {
       c.etape = 'suit'
       dire({ type: 'compagnon', etape: 'secouru' })
       parler('merci', true)
-      raconter('berges', 'frere')
+      raconter('frere')
     }
     if (c.etape === 'aTerre') {
       agent.arreter()

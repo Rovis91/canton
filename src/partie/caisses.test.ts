@@ -8,6 +8,7 @@ import { creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, PAS, creerPartie, type Commandes, type Evenement, type Options, type Partie } from './partie.ts'
 import { creerHasard } from './pas.ts'
 import { creerPhysique } from './physique.ts'
+import { VILLAGE } from './village.ts'
 import { XIGUAN } from './xiguan.ts'
 
 const CAISSES = Object.entries(XIGUAN.caisses!)
@@ -199,6 +200,26 @@ test('ce qui ne rentre pas y reste : la vie pleine laisse les soins, blessé un 
   appuyer(mine.partie)
   expect(mine.partie.etat.kitsMine).toBe(1)
   mine.partie.liberer()
+})
+
+test('au village, la vie pleine donne les soins au compagnon blessé : la caisse se vide de ce qu’il reçoit', async () => {
+  const graine = [1, 2, 3, 4, 5, 6, 7, 8].find((g) => Object.values(remplirLesCaisses(VILLAGE.caisses!, creerHasard(g ^ 0x5ce11e))).includes('soins'))!
+  const sorts = remplirLesCaisses(VILLAGE.caisses!, creerHasard(graine ^ 0x5ce11e))
+  const nom = Object.keys(sorts).find((n) => sorts[n] === 'soins')!
+  const partie = await creerPartie({ decor: VILLAGE, ennemis: [], graine, depart: devant(VILLAGE.caisses![nom]!.volume) })
+  const caisse = partie.etat.caisses.find((c) => c.nom === nom)!
+  jouer(partie, 0.2)
+  jouer(partie, 3.2, { interagir: true })
+  jouer(partie, PAS)
+  const compagnon = partie.etat.lagune!.compagnon
+  expect([caisse.ouverte, compagnon.etape]).toEqual([true, 'suit'])
+  compagnon.vie = 0.9
+  jouer(partie, PAS, { interagir: true })
+  expect([caisse.reste, compagnon.vie]).toEqual([expect.closeTo(CONTENUS.soins - 10), 1])
+  jouer(partie, PAS)
+  jouer(partie, PAS, { interagir: true })
+  expect(caisse.reste).toBeCloseTo(CONTENUS.soins - 10)
+  partie.liberer()
 })
 
 test('aucune ne s’ouvre à travers un mur : de partout où elle est à portée de main, rien n’est entre elle et le joueur', async () => {

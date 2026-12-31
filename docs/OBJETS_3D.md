@@ -181,6 +181,7 @@
 | Sampans | le village flottant | avant | vu | Fond plat, bancs, demi-tonneau de nattes. Trois d'entre eux portent la tour d'un guetteur. |
 | Outils de pêche | le village flottant | avant | vu | Filets, claies de poisson séché, nasses d'osier, bassins d'élevage : tout ce qui abrite le joueur ici sert à la pêche. |
 | Lanternes et fanions | le village flottant | avant | supposé | Tendus entre deux perches, ils montrent de loin par où passent les pontons. |
+| Au bord des pontons | le village flottant | avant, pendant | supposé | Un seau, des jarres, un filet, des herbes en pot : chacun rangeait dehors ce que sa maison ne pouvait pas contenir. |
 | La ville au-dessus du quai | le village flottant | avant | vu | Les immeubles à balcons du bord de la rivière et la cheminée d'une filature : le linge y est encore, personne ne le rentre. |
 | Maisons sur pilotis | le village flottant | avant, pendant | vu | Ceux qui n'avaient pas de bateau ont bâti sur la vase, avec ce que la rivière apportait. |
 | Grands filets levants | le village flottant | avant | vu | On descend le filet, on attend, on le lève à deux : il nourrissait une famille. Il est resté levé. |

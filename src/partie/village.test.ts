@@ -244,6 +244,22 @@ test('le compagnon délivré suit le joueur, tombe, se relève', async () => {
   calme.liberer()
 })
 
+test('un achat au bateau rapproche l’assaut, et aucun ne le repousse', async () => {
+  const { carre } = lagune!.escales[0]!
+  const partie = await seul({ argent: 50000, depart: { x: (carre.x[0] + carre.x[1]) / 2, z: (carre.z[0] + carre.z[1]) / 2 } })
+  expect(jouer(partie, () => ({}), (e) => ((e.vie = 100), e.lagune!.bateau.etape === 'amarre'), 40)).toBe(true)
+  partie.avancer({ ...COMMANDES_NEUTRES, interagir: true })
+  const rang = partie.etat.liste!.articles.findIndex((a) => a.nom === 'kit')
+  const prevu = partie.etat.pas + partie.etat.compteARebours
+  const acheter = () => (partie.avancer({ ...COMMANDES_NEUTRES, acheter: rang }), partie.etat.evenements.some((e) => e.type === 'achat'))
+  expect(acheter()).toBe(true)
+  expect(partie.etat.compteARebours).toBeLessThanOrEqual(enPas(10))
+  // On rachète sans arrêt : l'assaut part quand même à l'heure de l'accalmie.
+  expect(jouer(partie, () => ({ acheter: rang }), (e) => ((e.argent = 50000), (e.vie = 100), e.moment === 'vague'), 60)).toBe(true)
+  expect(partie.etat.pas).toBeLessThanOrEqual(prevu + 2)
+  partie.liberer()
+})
+
 test('on emporte ce qu’on porte d’un niveau à l’autre', async () => {
   const partie = await seul({ seconde: 'assaut', argent: 321, ennemis: [] })
   partie.avancer(COMMANDES_NEUTRES)

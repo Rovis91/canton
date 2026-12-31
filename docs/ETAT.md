@@ -8,12 +8,12 @@ La **V1** est jouable sur `main` : le quartier habillé, quatre armes, dont une 
 
 Le porteur a rejoué le 2026-12-28 au soir et validé une liste de douze points, écrite dans #102 à #105 avec ses choix. Tout est sur `main` : place des condamnés, avant-poste à l'auberge, fenêtres sur le vide fermées, barbelés doublés, grimpeurs dans le dos, membres perdus, gore, revenants, matériaux, atelier, accès scellés, score, sulfateuse, normal et rude bien plus durs. Il l'a essayée le 29 et rendu de nouveaux retours, écrits dans #106 à #108 : tout est sur `main` depuis le 30. Le 30 au soir, il a joué une partie entière et rendu vingt et un retours, puis neuf autres dans la nuit, écrits dans #122 : ils sont sur `main`. Rien n'est publié : la mise en ligne attend son mot.
 
-Le **niveau 2, le village flottant**, est jouable du début à la fin (#121), avec le passage : le boss enfonce la porte blindée du quai, on sort par là, « Continuer » ouvre le village avec l'équipement porté. Le porteur l'a joué le 31 et rendu une trentaine de retours ; ils sont repris : la ville d'un côté, des ennemis qui grimpent par n'importe quel bord, l'argent et les tourelles comptés, le premier assaut au niveau de la dixième vague, le compagnon qui bouge et explique, l'accueil et sa musique, les dialogues en chinois traduits, Échap en deux temps.
+Le **niveau 2, le village flottant**, est jouable du début à la fin (#121), avec le passage : le boss enfonce la porte blindée du quai, on sort par là, « Continuer » ouvre le village avec l'équipement porté. Le porteur l'a joué deux fois le 31 et rendu une cinquantaine de retours, tous repris : les derniers portent sur le décor du large, la planche gravée de l'accueil, les ennemis figés, les foules, les tourelles, le compagnon et sa voix, le crabe qui lance des morts et des rochers.
 
 | En cours | Issue | Qui | Reste à faire |
 |---|---|---|---|
-| Niveau 2 et passage du premier au second | #121 | le porteur | à rejouer : la dureté (en normal, un robot posté avec ses tourelles tombe entre le deuxième et le cinquième assaut ; en clément, un robot qui bouge va au bout), la musique de l'accueil et tous les bruits, qu'aucune oreille n'a jugés, le combat du crabe. Les pêcheurs au filet ne viennent plus qu'au village |
-| Niveau 3, le temple | #123 | le porteur | jouable du début à la fin, avec le passage depuis le niveau 2 : à jouer. À juger : la dureté (robots invulnérables et riches : en normal, tout le monde est pris entre le quatrième et le huitième assaut ; en clément, une victoire sur trois), le calme écourté, qui empêche le bateau de venir, la lisibilité de la nuit, le combat du dragon, les bruits, repris de la banque existante, qu'aucune oreille n'a jugés |
+| Niveau 2 et passage du premier au second | #121 | le porteur | à rejouer : la dureté (un robot qui bouge va au bout en clément ; en normal il tombe entre le sixième et le douzième assaut), la musique de l'accueil et tous les bruits, qu'aucune oreille n'a jugés, le combat du crabe. La voix chinoise dépend du navigateur |
+| Niveau 3, le temple | #123 | le porteur | jouable du début à la fin, avec le passage depuis le niveau 2 : à jouer. À juger : la dureté (robots invulnérables et riches : en normal, tout le monde est pris entre le quatrième et le huitième assaut ; en clément, une victoire sur trois), la lisibilité de la nuit, le combat du dragon, les bruits, repris de la banque existante, qu'aucune oreille n'a jugés |
 | Poser sans limite, matériaux posés une seule fois, prendre soi-même dans les caisses | #109 | le porteur | à juger en jeu ; le panier garde un maximum par commande |
 | Bidons mieux placés, places de matériaux | #110 | le porteur | à juger en jeu |
 | Un ennemi apparaît toujours caché par un mur | #112 | le porteur | à juger en jeu |
@@ -95,7 +95,7 @@ En jeu :
 
 Au village flottant :
 
-- Du salon à l'étage du restaurant, l'écume du crabe n'atteint pas le joueur ; des ennemis sortent alors de l'eau sans fin, mais en clément on peut y tenir très longtemps, et chacun rapporte des points.
+- Du salon à l'étage du restaurant, ce que lance le crabe n'atteint pas le joueur ; des ennemis sortent alors de l'eau sans fin, mais en clément on peut y tenir très longtemps, et chacun rapporte des points.
 - Quand le crabe brise une travée, l'image peut s'arrêter un instant (80 ms de calcul).
 - `npm run carte` et la page du décor ne montrent que le quartier ; les chemins du village sont tenus par `src/partie/village.test.ts`.
 

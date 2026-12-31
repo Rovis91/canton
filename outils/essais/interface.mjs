@@ -81,6 +81,12 @@ try {
   assert.match(await dire(`document.querySelector('.planche').src`), /planche-village/, 'l’image ne suit pas le niveau')
   await photo('accueil-village')
   await pointer('Niveau', true)
+  assert.match(await dire(ligne), /Le temple/, 'le troisième niveau ne se choisit pas')
+  assert.match(await dire(`document.querySelector('.planche').src`), /planche-temple/, 'l’image ne suit pas le niveau')
+  await photo('accueil-temple')
+  // Le milieu de la ligne tombe ici sur « ‹ ».
+  await dire(`document.querySelector('.menu .ici [data-sens="1"]').click()`)
+  assert.match(await dire(ligne), /Le quartier/, 'le choix du niveau ne revient pas au premier')
   assert.equal(await dire(`performance.getEntriesByType('resource').map((r) => r.name).filter((n) => /\.glb|lumiere/.test(n)).join()`), '', 'un niveau se charge avant d’être choisi')
   await pointer('Jouer', true)
   await jusqua(`document.querySelector('.scene.chargement')`, 'l’écran de chargement', 10)

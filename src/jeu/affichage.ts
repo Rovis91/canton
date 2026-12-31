@@ -16,7 +16,7 @@ import type { Part } from './modules.ts'
 import type { Vue } from './touches.ts'
 
 /** À partir d'où l'on voit le décor, puis ce qu'on tient, en mètres. */
-const [PRES, TOUT_PRES] = [0.15, 0.03]
+const [PRES, SOUS_PLAFOND, TOUT_PRES] = [0.15, 0.08, 0.03]
 const CHAMP = 75 // champ de vision vertical, en degrés
 const CHAMP_VISEE = 55
 /** À la lunette. */
@@ -668,7 +668,8 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
       // Ce qu'on tient se dessine à part, au plus près de l'œil. Le décor commence alors plus loin : au bout de la ville, un crépi à trois centimètres de sa brique s'y mêlait (porteur, 2026-12-31).
       const tenus = camera.children.filter((o) => o.visible)
       for (const o of tenus) o.visible = false
-      camera.near = PRES
+      // Accroupi ou les yeux levés, un plafond bas est plus près que ça : on verrait au travers.
+      camera.near = etat.joueur.yeux < 1.5 || camera.rotation.x > 0.15 ? SOUS_PLAFOND : PRES
       camera.updateProjectionMatrix()
       moteur.autoClear = true
       moteur.render(scene, camera)

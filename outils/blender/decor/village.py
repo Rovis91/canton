@@ -235,6 +235,20 @@ def tout():
                     pieux.append((px, pz))
                     k = int(3 * bruit(px, pz))
                     poser(faire('pieu-%d' % k, O.pieu, (3.1, 3.4, 2.9)[k], fond=2.2), px, 0, pz, 360 * bruit(pz))
+    # Ce qui traîne au bord et ce qui pend au flanc : jamais là où l'on passe d'un ponton à l'autre, ni dans une maison ou sur un meuble.
+    debout = [b for b in PLAN['blocs'] if b['centre'][1] + b['taille'][1] / 2 > 0.1 and b['centre'][1] - b['taille'][1] / 2 < 1.5]
+    degage = lambda x, z: all(max(abs(x - b['centre'][0]) - b['taille'][0] / 2, abs(z - b['centre'][2]) - b['taille'][2] / 2) > 0.75 for b in debout) and all(math.hypot(x - q[1], z - q[2]) > 2.4 for q in PLAN['objets']) and all(math.hypot(x - q, z - r) > 1.5 for q, r, _ in ECHELLES)
+    for p in PLAN['pontons']:
+        for x, z, l, cap in couper_bord(p) if p['nom'] != 'quai' else ():
+            a, t = math.radians(cap), (bruit('cb', x, z) - 0.5) * max(0, l - 2)
+            x, z = x + t * math.cos(a), z - t * math.sin(a)
+            au = lambda dehors, long=0: (x + dehors * math.sin(a) + long * math.cos(a), z + dehors * math.cos(a) - long * math.sin(a))
+            if any(dans(*au(0.5, u)) for u in (-0.9, 0, 0.9)):
+                continue
+            if bruit('ab', x, z) < 0.62 and degage(x, z) and all(math.hypot(x - q, z - r) > 0.9 for q, r in pieux):
+                poser('au-bord-%d' % int(6 * bruit('ac', x, z)), *au(-0.32)[:1], 0, au(-0.32)[1], cap + 16 * bruit('ad', x, z) - 8)
+            if bruit('fl', x, z) < 0.7:
+                poser('flanc-%d' % int(3 * bruit('fk', x, z)), au(0.02)[0], 0, au(0.02)[1], cap)
     for x, z, cap in ECHELLES:
         poser('echelle-eau', x, 0, z, cap)
     for objet, x, z, cap, *reste in PLAN['objets']:
@@ -269,7 +283,7 @@ def tout():
 
 def SECONDAIRE():
     """Ce qu'on ne voit que de loin prend moins de place dans l'image de lumière."""
-    parts = {'immeuble': 0.2, 'cheminee': 0.15, 'pilotis': 0.24, 'carrelet': 0.3, 'jonque-': 0.24, 'filets-loin': 0.25, 'pont-fer': 0.12, 'cargo': 0.2, 'ilot': 0.12, 'pagode': 0.2, 'arbre-rive': 0.12, 'roseaux': 0.25, 'jacinthes': 0.4, 'bouees': 0.4, 'maison-loin': 0.35}
+    parts = {'immeuble': 0.2, 'cheminee': 0.15, 'pilotis': 0.24, 'carrelet': 0.3, 'jonque-': 0.24, 'filets-loin': 0.25, 'pont-fer': 0.12, 'cargo': 0.2, 'ilot': 0.12, 'pagode': 0.2, 'arbre-rive': 0.12, 'roseaux': 0.25, 'jacinthes': 0.4, 'bouees': 0.4, 'flanc': 0.4, 'maison-loin': 0.35}
     noms = {p.objet for p in tout()[0]}
     return {nom: part for nom in noms for debut, part in parts.items() if nom.startswith(debut)}
 

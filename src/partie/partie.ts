@@ -483,6 +483,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   /** La touche était déjà enfoncée au pas d'avant : un appui ne prend qu'une chose, et tant qu'elle reste tenue il ne sert à rien d'autre. */
   let appuyait = false
   let appuiPris = false
+  /** L'accalmie qu'un achat a écourtée, et le pas où elle devait finir. */
+  let ecourtee = { vague: -1, fin: 0 }
   // Leur propre tirage aussi : ils ne changent rien à la dispersion des tirs ni aux munitions lâchées.
   // Aucun ne se relève à la vague du boss : il vient seul (#122).
   const revenants = creerRevenants(creerHasard((options.graine ?? 1) ^ 0x2e7e4), difficulte.derniere ? difficulte.derniere - (difficulte.vagues[difficulte.derniere - 1]?.boss || difficulte.vagues[difficulte.derniere - 1]?.dragon ? 1 : 0) : Infinity, options.revenants)
@@ -1023,8 +1025,11 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     depenser(prix, nom in SORTE_DU_KIT)
     if (nom === 'munitions' && etat.liste.point === 'ravitailleur') fournirTout()
     else recevoir(nom)
-    // Servi, il n'attend plus : l'assaut suit de près (porteur, 2026-12-31).
-    if (lagune && etat.liste.point === 'ravitailleur') etat.compteARebours = enPas(ACCALMIE.servi)
+    // Servi, il n'attend plus : l'assaut suit de près le dernier achat, jamais plus tard que l'accalmie prévue (porteur, 2026-12-31).
+    if (lagune && etat.liste.point === 'ravitailleur') {
+      if (ecourtee.vague !== etat.vague) ecourtee = { vague: etat.vague, fin: etat.pas + etat.compteARebours }
+      etat.compteARebours = Math.min(ecourtee.fin - etat.pas, enPas(ACCALMIE.servi))
+    }
     etat.evenements.push({ type: 'achat', article: nom, point: etat.liste.point, prix })
     noter({ article: nom, point: etat.liste.point, prix })
   }
@@ -1098,9 +1103,11 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       reste = Math.min(reste, GRENADES.auPlus - etat.reserveDeGrenades)
       etat.reserveDeGrenades += reste
     } else {
+      // Ce qui sort de la caisse sert aux deux : au plus blessé de dire combien.
+      const compagnon = etat.lagune?.compagnon
+      reste = Math.min(reste, Math.max(etat.vieMax - etat.vie, compagnon?.etape === 'suit' ? (1 - compagnon.vie) * etat.vieMax : 0))
+      etat.vie = Math.min(etat.vieMax, etat.vie + reste)
       lagune?.soigner(reste / etat.vieMax)
-      reste = Math.min(reste, etat.vieMax - etat.vie)
-      etat.vie += reste
     }
     return reste
   }

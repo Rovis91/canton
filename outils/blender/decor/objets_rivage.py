@@ -461,7 +461,78 @@ def bouees(d):
     return o
 
 
-OBJETS = {**{'immeuble-%d' % k: (lambda d, k=k: immeuble('immeuble-%d' % k, (9, 11, 8, 12, 10, 9)[k], (9, 10, 8, 9, 11, 8)[k], (3, 4, 5, 3, 6, 4)[k], d)) for k in range(6)},
+# --- Le bord des pontons ----------------------------------------------------------------------------------------------------------------------
+def au_bord(nom, k, d):
+    """Ce qu'on laisse au bord d'un ponton : 1,2 m de long, 0,5 de large, 0,4 de haut au plus. On passe à travers : il n'arrête personne."""
+    o = Objet(nom, d)
+    b, e = Rep(o, mat='bois', teinte='brun', usure=0.6, mousse=0.4, ton=0.5), Rep(o, mat='ecorce', teinte='corde', usure=0.4, mousse=0.3, ton=0.52)
+    seau = lambda r, x, z, h=0.28: r.place(x, 0, z).tour([(0.10, 0.0), (0.135, h), (0.12, h), (0.09, 0.05), (0, 0.05)], 9)
+    def love(x, z, n, ray):
+        e.tube([(x + ray * math.cos(a), 0.03 + 0.045 * a / (2 * PI), z + ray * math.sin(a)) for a in (2 * PI * q / 9 for q in range(9 * n + 1))], 0.024, 4)
+    if k == 0:
+        love(-0.3, 0, 4, 0.19); seau(b, 0.28, 0.02); e.tube([(0.16, 0.27, 0.02), (0.28, 0.42, 0.02), (0.40, 0.27, 0.02)], 0.009, 4)
+        e.tube([(-0.1, 0.03, 0.05), (0.1, 0.02, 0.17), (0.5, 0.02, 0.2), (0.6, -0.05, 0.24)], 0.02, 4)
+    elif k == 1:
+        for q, (x, z, h) in enumerate(((-0.35, 0, 0.36), (-0.05, 0.06, 0.27), (0.18, -0.05, 0.2), (0.45, 0.03, 0.33))):
+            t = Rep(o, mat='faience', teinte=('ocre', 'jade', 'porcelaine', 'brun')[q], usure=0.3, mousse=0.3, ton=0.45).place(x, 0, z, ry=70 * q)
+            t.tour([(h * 0.3, 0), (h * 0.46, h * 0.5), (h * 0.4, h * 0.8), (h * 0.22, h * 0.9), (h * 0.26, h), (h * 0.18, h), (h * 0.15, h * 0.85), (0, h * 0.8)], 10)
+    elif k == 2:
+        f = lambda s, t: V((0.6 * math.cos(2 * PI * s) * (1 - t), 0.02 + 0.24 * math.sin(PI * t / 2) * (0.8 + 0.3 * math.sin(6 * PI * s + 3 * t)), -0.23 * math.sin(2 * PI * s) * (1 - t)))
+        e.avec(mat='toile', teinte='drap', usure=0.5, ton=0.4).nappe(f, 14, 4, 2.6, 0.6)
+        for q in range(9):
+            c = f(bruit('fl', q), 0.15 + 0.6 * bruit('fl', q, 't'))
+            e.avec(mat='verre' if q % 3 else 'toile', teinte='verre-vert' if q % 3 else 'orange', ton=0.6).place(c.x, c.y - 0.01, c.z).tour([(0, 0), (0.05, 0.03), (0.05, 0.06), (0, 0.09)], 7)
+        e.tube([(-0.62, 0.02, 0.1), (-0.2, 0.2, 0.12), (0.2, 0.18, -0.02), (0.66, 0.02, 0.08)], 0.014, 4)
+    elif k == 3:
+        for q, z in enumerate((-0.1, 0.02, 0.13)):
+            perche(e.avec(teinte='bambou'), (-0.9, 0.04 + 0.01 * q, z), (0.8 + 0.1 * q, 0.05, z + 0.05 * (q - 1)), 0.028, 6)
+        b.place(-0.55, 0.05, 0.02, ry=3).boite(-0.3, 0.3, 0.04, 0.065, -0.08, 0.08)
+        n = e.avec(teinte='bambou', ton=0.6).place(0.45, 0.06, -0.02)
+        n.tour([(0.15, 0), (0.22, 0.16), (0.23, 0.2), (0.2, 0.2), (0.14, 0.03), (0, 0.03)], 12)
+    elif k == 4:
+        for q in range(3):
+            c = b.place(-0.42 + 0.42 * q, 0, 0.03 * (q % 2), ry=6 * q - 6)
+            c.boite(-0.19, 0.19, 0, 0.09 + 0.09 * (q == 1), -0.14, 0.14)
+            for j in range(4):
+                c.avec(mat='faience', teinte='acier' if j % 2 else 'ivoire', mousse=0, ton=0.5).place(-0.13 + 0.085 * j, 0.10 + 0.09 * (q == 1), 0, ry=90 + 12 * (j - 2)).tour([(0, -0.012), (0.028, 0), (0.0, 0.014)], 6)
+    else:
+        for q, x in enumerate((-0.45, -0.17, 0.12, 0.42)):
+            r = Rep(o, mat='tole' if q % 2 else 'faience', teinte=('laque', 'ocre', 'jade', 'brun')[q], usure=0.5, ton=0.5)
+            seau(r, x, 0.02 * (q % 2), 0.17 + 0.05 * (q % 2))
+            g = Rep(o, mat='feuille', teinte='vert' if q != 2 else 'herbe', souple=0.6)
+            for j in range(9):
+                g.feuille((x + 0.04 * math.cos(j), 0.15, 0.04 * math.sin(j)), (0.5 * math.cos(2.4 * j), 1, 0.5 * math.sin(2.4 * j)), 0.05, 0.26 + 0.1 * bruit(q, j))
+    return o
+
+
+def flanc(nom, k, d):
+    """Ce qui pend au flanc d'un ponton, jusque dans l'eau, 1,6 m de long : z = 0 est sa planche de rive, +z le large."""
+    o = Objet(nom, d)
+    e = Rep(o, mat='ecorce', teinte='corde', usure=0.4, mousse=0.5, ton=0.45)
+    if k == 0:                                               # des boudins de corde, contre les coques
+        for q in range(3):
+            x = -0.55 + 0.55 * q
+            e.tube([(x, 0.02, -0.05), (x, 0.03, 0.06), (x, -0.14, 0.12)], 0.012, 4)
+            e.tube([(x, -0.12, 0.13), (x + 0.01, -0.2, 0.14), (x, -0.5, 0.14), (x, -0.58, 0.13)], [0.03, 0.075, 0.075, 0.03], 7, bouts=True)
+    elif k == 1:                                             # un filet qui sèche, à cheval sur le bord
+        f = lambda s, t: V((-0.8 + 1.6 * s, 0.03 - 0.62 * t ** 1.3 * (0.75 + 0.25 * math.sin(7 * s)), 0.04 + 0.1 * math.sin(PI * min(1, 1.6 * t)) + 0.03 * math.sin(20 * s)))
+        r = e.avec(mat='toile', teinte='drap', souple=0.2)
+        r.nappe(f, 9, 4, 1.6, 0.7); r.nappe(lambda s, t: f(1 - s, t), 9, 4, 1.6, 0.7)
+        for q in range(7):
+            c = f((q + 0.5) / 7, 0.95)
+            e.avec(mat='toile', teinte='orange' if q % 3 == 0 else 'coton-ecru').place(c.x, c.y - 0.03, c.z).tour([(0, 0), (0.035, 0.02), (0.035, 0.05), (0, 0.07)], 6)
+    else:                                                    # les algues et les moules, à la ligne d'eau
+        g = Rep(o, mat='feuille', teinte='vert', souple=0.5)
+        for q in range(16):
+            g.feuille((-0.8 + 0.107 * q, -0.32 - 0.12 * bruit('fa', q), 0.05), (0.25 * math.sin(3 * q), -1, 0.35), 0.07, 0.3 + 0.2 * bruit('fb', q))
+        m = e.avec(teinte='charbon', ton=0.35)
+        for q in range(14):
+            m.place(-0.8 + 1.6 * bruit('fc', q), -0.3 - 0.16 * bruit('fd', q), 0.05, rx=60, ry=360 * bruit(q)).tour([(0.03, 0), (0.024, 0.04), (0, 0.07)], 5)
+    return o
+
+
+OBJETS = {**{'au-bord-%d' % k: (lambda d, k=k: au_bord('au-bord-%d' % k, k, d)) for k in range(6)}, **{'flanc-%d' % k: (lambda d, k=k: flanc('flanc-%d' % k, k, d)) for k in range(3)},
+          **{'immeuble-%d' % k: (lambda d, k=k: immeuble('immeuble-%d' % k, (9, 11, 8, 12, 10, 9)[k], (9, 10, 8, 9, 11, 8)[k], (3, 4, 5, 3, 6, 4)[k], d)) for k in range(6)},
           **{'pilotis-%d' % k: (lambda d, k=k: pilotis('pilotis-%d' % k, d)) for k in range(6)}, **{'carrelet-%d' % k: (lambda d, k=k: carrelet('carrelet-%d' % k, d)) for k in range(2)},
           **{'jonque-%d' % k: (lambda d, k=k: jonque('jonque-%d' % k, d)) for k in range(3)}, **{'filets-loin-%d' % k: (lambda d, k=k: filets('filets-loin-%d' % k, d)) for k in range(2)},
           **{'jacinthes-%d' % k: (lambda d, k=k: jacinthes('jacinthes-%d' % k, d)) for k in range(2)}, **{'roseaux-%d' % k: (lambda d, k=k: roseaux('roseaux-%d' % k, d)) for k in range(2)},
@@ -471,6 +542,7 @@ OBJETS = {**{'immeuble-%d' % k: (lambda d, k=k: immeuble('immeuble-%d' % k, (9, 
 
 _n = lambda debut: [nom for nom in OBJETS if nom.startswith(debut)]
 FICHES = [
+    fiche('Au bord des pontons', [*_n('au-bord'), *_n('flanc')], 'le village flottant', 'avant, pendant', 'supposé', "Un seau, des jarres, un filet, des herbes en pot : chacun rangeait dehors ce que sa maison ne pouvait pas contenir."),
     fiche('La ville au-dessus du quai', [*_n('immeuble'), 'cheminee'], 'le village flottant', 'avant', 'vu', "Les immeubles à balcons du bord de la rivière et la cheminée d'une filature : le linge y est encore, personne ne le rentre."),
     fiche('Maisons sur pilotis', _n('pilotis'), 'le village flottant', 'avant, pendant', 'vu', "Ceux qui n'avaient pas de bateau ont bâti sur la vase, avec ce que la rivière apportait."),
     fiche('Grands filets levants', [*_n('carrelet'), *_n('filets-loin'), 'bouees'], 'le village flottant', 'avant', 'vu', "On descend le filet, on attend, on le lève à deux : il nourrissait une famille. Il est resté levé."),

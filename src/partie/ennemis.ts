@@ -1098,7 +1098,7 @@ export function creerEnnemis(
         // Il freine vite, et ne reprend son allure que peu à peu.
         const frein = p.frein + (laisse - p.frein) * (laisse < p.frein ? 0.3 : 0.12)
         p.frein = frein > 0.99 ? 1 : frein
-        p.agent.presser(allureDe(p))
+        p.agent.presser(allureDe(p), allureDe(p) / p.frein)
         const [via] = p.vias
         if (via && Math.hypot(via.x - p.corps.x, via.y - p.corps.pieds, via.z - p.corps.z) < 3) p.vias = p.vias.slice(1)
         const but = mur ? mur.attaque : (p.vias[0] ?? auPlusPres ?? point(joueur))
