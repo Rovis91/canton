@@ -38,7 +38,7 @@ const entrer = async (page) => {
 }
 const etape = (quoi) => console.log(`${Math.round(performance.now() / 1000)} s : ${quoi}`)
 try {
-  const hote = await arriver(`${process.env.ADRESSE}${niveau > 1 ? `?niveau=${niveau}` : ''}`)
+  const hote = await arriver(process.env.ADRESSE)
   const adresse = await hote.dire('location.origin + location.pathname')
   await hote.photo('plusieurs')
   await hote.ligne('Créer une partie')
@@ -114,8 +114,9 @@ try {
   await hote.dire('document.exitPointerLock()')
   await hote.jusqua(`/Reprendre/.test(document.querySelector('.menu')?.innerText)`, 'son menu')
   const pas = await premier.dire('canton.etat.pas')
-  await attendre(1000)
-  assert.ok((await premier.dire('canton.etat.pas')) - pas > 30, 'la partie s’est arrêtée avec le menu de l’hôte')
+  const des = performance.now()
+  await premier.jusqua(`canton.etat.pas - ${pas} > 60`, 'la partie continue pendant le menu de l’hôte')
+  etape(`menu de l’hôte ouvert, la partie continue : ${Math.round(((await premier.dire('canton.etat.pas')) - pas) / (performance.now() - des) * 1000)} pas par seconde, 60 si la machine suit`)
   await hote.photo('pause')
   await hote.ligne('Reprendre')
 
@@ -171,6 +172,7 @@ try {
     await hote.ligne('Rejouer')
     await premier.ligne('Rejouer')
     await hote.jusqua('canton.etat.pas > 5 && canton.etat.equipiers[1]?.present', 'on rejoue ensemble')
+    await premier.jusqua(`canton.etat.pas > 5 && !canton.etat.finie && canton.etat.equipiers.length === 2 && !document.querySelector('.scene.fin')`, 'il rejoue lui aussi')
     etape('perdu, rejoué')
   }
 

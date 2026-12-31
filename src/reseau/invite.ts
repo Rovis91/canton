@@ -173,6 +173,8 @@ export function creerInvite(physique: Physique, depart: Etat) {
     entrer() {
       if (!commence || entree) return
       oublier()
+      // La page ne joue aucun pas d'une partie finie : sans cela elle resterait sur l'ancienne.
+      if (etat.finie) etat = depart
       dedans = true
       arme = creerArme(Math.random)
       allant = auRepos()

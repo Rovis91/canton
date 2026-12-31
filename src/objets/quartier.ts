@@ -17,6 +17,7 @@ import urlSondesVillage from './modeles/village-sondes.webp'
 import urlLumiereTemple from './modeles/temple-lumiere.webp'
 import urlModeleTemple from './modeles/temple.glb?url'
 import urlSondesTemple from './modeles/temple-sondes.webp'
+import { RIZIERE, RIZIERES } from '../partie/temple.ts'
 import { SHADER, TEMPLE, VILLAGE } from '../style/ambiance.ts'
 import { chargerCouches, chargerLumiere, chargerPapiers, chargerSondes, mesurerJour } from '../style/images.ts'
 import { BOITE_AVANT, BOITE_REFLET, SOLEIL, creerAplat, creerCiel, creerEau, creerMatiere, creerPluie, creerRayon, dessinerZones, habituer, reglages } from '../style/matiere.ts'
@@ -107,10 +108,9 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
   const ciel = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), creerCiel(couches, HORIZON))
   ciel.frustumCulled = false
   ciel.renderOrder = 1 // après le décor : on ne peint le ciel que là où il se voit
-  const eau = new THREE.Mesh(VILLAGE ? new THREE.PlaneGeometry(1200, 1200).rotateX(-Math.PI / 2).translate(86, -0.55, 62) : TEMPLE ? new THREE.PlaneGeometry(1200, 600).rotateX(-Math.PI / 2).translate(50, -0.55, 413.6) : new THREE.PlaneGeometry(420, 122).rotateX(-Math.PI / 2).translate(60, -0.8, -59), creerEau(couches, HORIZON))
-  /** L'étang du temple, à la hauteur de la cour. */
-  const etang = new THREE.Mesh(new THREE.PlaneGeometry(10, 44).rotateX(-Math.PI / 2).translate(13, 4.75, 58), eau.material)
-  etang.visible = TEMPLE
+  const eau = new THREE.Mesh(VILLAGE ? new THREE.PlaneGeometry(1200, 1200).rotateX(-Math.PI / 2).translate(86, -0.55, 62) : TEMPLE ? new THREE.PlaneGeometry(1200, 44).rotateX(-Math.PI / 2).translate(50, -0.55, 236) : new THREE.PlaneGeometry(420, 122).rotateX(-Math.PI / 2).translate(60, -0.8, -59), creerEau(couches, HORIZON))
+  /** Les rizières du temple. */
+  const etangs = !TEMPLE ? [] : RIZIERES.map(([[x0, x1], [z0, z1]]) => new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, RIZIERE, (z0 + z1) / 2), eau.material))
   const terre = new THREE.Mesh(new THREE.PlaneGeometry(420, 210).rotateX(-Math.PI / 2).translate(60, -0.45, 107), creerAplat(new THREE.Color(0.10, 0.115, 0.09), HORIZON, 85, 170))
   terre.visible = !VILLAGE && !TEMPLE
   const masses = (n: number, debut: number, fin: number, poser: (i: number, h: (k: number) => number) => [Trio, Trio], forme: THREE.BufferGeometry = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0)) => {
@@ -124,7 +124,7 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
     return lot
   }
   // L'autre rive, à peine devinée : des masses basses, aucun détail, et le pylône qui tient l'autre bout du câble (objets.py, cable).
-  /** Autour du temple : des pitons de calcaire dans la brume ; un arc au sud, au-delà de la rivière, et la colline qui continue des deux côtés. */
+  /** Autour du temple : des pitons de calcaire dans la brume, au-delà du canal et derrière la colline. */
   const piton = () => {
     const forme = new THREE.IcosahedronGeometry(0.5, 9).translate(0, 0.1, 0)
     const p = forme.getAttribute('position')
@@ -137,14 +137,18 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
   }
   const pitons = () =>
     masses(46, 100, 520, (i, h) => {
-      if (i > 33) return [[60 + 20 * h(3), 15 + 6 * h(4), 46 + 20 * h(5)], [i % 2 ? -56 - 9 * h(1) : 156 + 9 * h(1), 1, (i - 34) * 9 - 14]]
-      const [angle, loin] = [0.12 + (i / 34) * 2.9, 190 + 60 * (i % 3) + 50 * h(2)]
+      if (i > 33) return [[60 + 20 * h(3), 24 + 14 * h(4), 46 + 20 * h(5)], [i % 2 ? -62 - 9 * h(1) : 162 + 9 * h(1), 1, (i - 34) * 14 + 70]]
+      const [angle, loin] = [0.12 + (i / 34) * 2.9, 250 + 60 * (i % 3) + 50 * h(2)]
       return [[34 + 46 * h(3), 22 + 58 * h(4) ** 2 + 12 * (i % 3), 30 + 40 * h(5)], [50 + loin * Math.cos(angle), -2, 90 + loin * Math.sin(angle)]]
     }, piton())
   const rive = VILLAGE ? new THREE.Group() : TEMPLE ? pitons() : masses(37, 60, 175, (i, h) =>
     i === 0 ? [[1.8, 15.6, 6], [64, -0.8, -72.9]] : i < 4 ? [[150, 3.4, 6], [i * 110 - 160, -0.8, -80]] : [[5 + 9 * h(1), 5 + 7 * h(2) + (h(3) > 0.85 ? 7 : 0), 6], [-90 + (i - 4) * 9 + 4 * h(4), -0.8, -78 - 8 * h(5)]])
   // La ville derrière les maisons closes, sur les trois autres côtés, pour que le quartier ne flotte pas dans le vide.
-  const ville = TEMPLE ? new THREE.Group() : VILLAGE ? masses(90, 30, 210, (i, h) => [[9 + 9 * h(1), 9 + 8 * h(2) + (h(3) > 0.8 ? 9 : 0) + 0.12 * i / 3, 8 + 8 * h(5)], [-32 - 15 * (i % 3) - 5 * h(4), -0.6, -130 + Math.floor(i / 3) * 13 + 4 * h(6)]]) : masses(66, 70, 150, (i, h) => {
+  const ville = TEMPLE ? masses(56, 40, 210, (i, h) => {
+    // Au nord, la ville morte d'où ils viennent tous.
+    const [rang, k] = [Math.floor(i / 14), i % 14]
+    return [[8 + 7 * h(1), 9 + 7 * h(2) + 5 * rang + (h(3) > 0.85 ? 10 : 0), 9], [-42 + 14 * k + 5 * h(4), -0.5, -14 - 15 * rang - 5 * h(5)]]
+  }) : VILLAGE ? masses(90, 30, 210, (i, h) => [[9 + 9 * h(1), 9 + 8 * h(2) + (h(3) > 0.8 ? 9 : 0) + 0.12 * i / 3, 8 + 8 * h(5)], [-32 - 15 * (i % 3) - 5 * h(4), -0.6, -130 + Math.floor(i / 3) * 13 + 4 * h(6)]]) : masses(66, 70, 150, (i, h) => {
     const [cote, k] = [i % 3, Math.floor(i / 3)]
     const [long, loin] = [(cote === 1 ? -14 : 0) + k * (cote === 1 ? 7 : 5.8) + 2 * h(3), 13 + 14 * h(4)]
     const place: Trio = cote === 0 ? [-loin, -0.3, long + 3] : cote === 1 ? [long, -0.3, 116 + loin] : [120 + loin, -0.3, long + 3]
@@ -178,7 +182,7 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
   rayons.frustumCulled = false
   rayons.renderOrder = 2
   /** Ce qui se reflète dans l'eau et les dalles : ce qui ne bouge jamais. */
-  const fixes = new Set<THREE.Object3D>([lot, affiches, ciel, eau, etang, terre, rive, ville])
+  const fixes = new Set<THREE.Object3D>([lot, affiches, ciel, eau, ...etangs, terre, rive, ville])
   for (const o of fixes) {
     o.matrixAutoUpdate = false
     o.updateMatrix()

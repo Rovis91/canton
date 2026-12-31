@@ -10,10 +10,15 @@ PI = math.pi
 
 
 # --- Les sols ------------------------------------------------------------------------------------------------------------------------------
-def terre(nom, L, P, d):
-    """Un carré de terre battue : plat aux bords, pour rejoindre les autres."""
+def terre(nom, L, P, d, pre=False, vert=False):
+    """Un carré de terre battue : plat aux bords, pour rejoindre les autres. `pre` : personne n'y marche, l'herbe l'a repris ; `vert` : jusqu'à la terre."""
     o = Objet(nom, d)
-    r = Rep(o, mat='vase', teinte='terre', usure=0.3, mousse=0.6, ton=0.5)
+    if pre:
+        f = Rep(o, mat='feuille', teinte='herbe')
+        for k in range(int((7 if vert else 4) * L * P)):
+            a, x, z = 6.28 * bruit(nom, k, 'a'), L * (bruit(nom, k, 'x') - 0.5), P * (bruit(nom, k, 'z') - 0.5)
+            f.avec(ton=0.3 + 0.26 * bruit(nom, k)).feuille((x, -0.04, z), (0.6 * math.cos(a), 1, 0.6 * math.sin(a)), 0.09, 0.2 + 0.26 * bruit(k, 'l'), pli=0.5, souple=0.5)
+    r = Rep(o, mat='mousse', teinte='herbe', usure=0.2, mousse=0.6, ton=0.34) if vert else Rep(o, mat='vase', teinte='terre', usure=0.3, mousse=0.6, ton=0.5)
     r.nappe(lambda s, t: ((s - 0.5) * L, 0.05 * math.sin(PI * s) * math.sin(PI * t) * (onde(5 * s, 5 * t, nom) - 0.35), (0.5 - t) * P), 5, 5, L, P, mousse=lambda s, t: 0.35 + 0.5 * onde(3 * s, 3 * t, nom + 'm') * math.sin(PI * s) * math.sin(PI * t))
     return o
 
@@ -70,8 +75,12 @@ def marches(nom, L, H, P, d, rondins=False):
         t = 0.16 * (bruit(nom, k) - 0.5)
         carre(r, dessus, (0, y, 0), (0, 0, -1), (-1, 0, 0), -P / 2, P / 2, -x1, -x0, ton=t + 0.05)
         carre(r, devant, (x0, 0, 0), (0, 0, 1), (0, 1, 0), -P / 2, P / 2, bas, y, ton=t - 0.12)
-        if rondins:
+        if rondins:                                          # de côté, la terre qu'on a tassée
+            for s in (-1, 1):
+                q = [(x0, -0.05, s * P / 2), (x1, -0.05, s * P / 2), (x1, y, s * P / 2), (x0, y, s * P / 2)]
+                r.poly(q if s > 0 else q[::-1])
             r.avec(mat='ecorce', teinte='brun', ton=0.45).tube([(x0 + 0.05, y - 0.03, -P / 2), (x0 + 0.05, y - 0.02, P / 2)], 0.07, 6)
+    carre(r, devant, (L / 2 - 0.004, 0, 0), (0, 0, 1), (0, 1, 0), -P / 2, P / 2, H * (n - 0.5) / n, H, ton=-0.12)   # la dernière contremarche
     return o
 
 
@@ -223,6 +232,11 @@ def enceinte(nom, L, H, ep, d, troue=False):
         for k, (u, v) in enumerate(rangs(L, 0.3)):
             t.avec(ton=0.66).tube([((u + v) / 2, haut + 0.02, e + 0.17), ((u + v) / 2, H + 0.02, 0.02)], 0.045, 5)
     r.avec(mat='tuile', teinte='jade', ton=0.5).tube([(-L / 2, H + 0.02, 0), (L / 2, H + 0.02, 0)], 0.09, 7, bouts=True)
+    for s in (-1, 1):                                        # les bouts, vus dans les portes
+        r.avec(mat='dalle', teinte='brut', ton=0.5).bloc(s * L / 2 - 0.06 * (s > 0), s * L / 2 + 0.06 * (s < 0), 0, haut + 0.04, -e, e, 0.01, 'frgd')
+        q = r.avec(mat='tuile', teinte='jade', ton=0.4)
+        pts = [(s * L / 2, haut, e + 0.16), (s * L / 2, haut, -e - 0.16), (s * L / 2, H, 0)]
+        q.poly(pts if s > 0 else pts[::-1])
     if troue:
         r.avec(mat='brique', teinte='brut', usure=0.7).poly([(-L / 2, 0.02, e - 0.03), (-L / 2, 0.02, -e + 0.03), (L / 2, 0.02, -e + 0.03), (L / 2, 0.02, e - 0.03)])
     return o
@@ -703,13 +717,18 @@ OBJETS = {'autel-temple': autel_temple, 'nattes': nattes, 'coffres': coffres, 'c
           'charpente': charpente, 'toit-pan': toit_pan, 'faitage': faitage, 'pignon-oreille': pignon_oreille, 'pignon': pignon, 'portail': portail}
 
 FICHES = [
-    fiche('La grande salle', ['charpente', 'colonne-temple', 'toit-pan', 'faitage', 'pignon-oreille', 'pignon', 'mur-brique', 'linteau-temple'], 'le temple', 'avant', 'vu', "Brique grise, colonnes rouges, tuiles vertes, pignons arrondis : ce qu'ont en commun les temples de Canton, sans en copier un."),
-    fiche("L'enceinte", ['enceinte', 'portail', 'breche', 'eboulis-temple', 'clochettes'], 'le temple', 'avant, pendant', 'supposé', "Un mur d'enduit rouge fané, deux fois percé à l'est. Les clochettes de chaque porte disent d'où l'on vient."),
-    fiche('Terrasses et escaliers', ['dalles', 'terre', 'socle', 'marches', 'balustrade', 'limon'], 'le temple', 'avant', 'vu', "Trois niveaux de granit, du quai à la grande salle : on tire d'en haut, on s'y fait prendre d'en bas."),
-    fiche('Ce qui servait au culte', ['autel-temple', 'brule-encens', 'cloche-temple', 'tambour', 'spirale', 'banniere', 'stele'], 'le temple', 'avant', 'vu', "Table, brûle-parfum, cloche, tambour, spirales d'encens. Ni statue ni inscription : rien de sacré à casser."),
+    fiche('La grande salle', ['charpente', 'colonne-temple', 'toit-pan', 'faitage', 'pignon-oreille', 'pignon', 'mur-brique', 'linteau-temple'], 'le temple', 'avant', 'vu', "Brique grise, colonnes rouges, tuiles vertes, pignons arrondis : ce qu'ont en commun les temples de Canton, sans en copier un. Tout le village y dort."),
+    fiche("L'enceinte", ['enceinte', 'portail', 'clochettes'], 'le temple', 'avant', 'supposé', "Le mur d'enduit rouge du temple : le deuxième que les goules trouvent."),
+    fiche('Le premier mur', ['rempart', 'chevaux-de-frise', 'porte-en-chantier'], 'le temple', 'pendant', 'supposé', "Portes de maisons, tôles, planches de charrettes : ce que ceux d'ici ont porté devant les jardins, année après année."),
+    fiche('Terrasses et escaliers', ['dalles', 'terre', 'socle', 'marches', 'balustrade', 'limon'], 'le temple', 'avant', 'vu', "Le granit du temple, et des marches de rondins là où l'on a taillé les jardins dans la colline."),
+    fiche('Ce qui servait au culte', ['autel-temple', 'brule-encens', 'tambour', 'spirale', 'banniere', 'stele'], 'le temple', 'avant', 'vu', "Table, brûle-parfum, tambour, spirales d'encens. Ni statue ni inscription : rien de sacré à casser."),
     fiche('Le râtelier de cérémonie', ['ratelier-hallebarde'], 'le temple', 'avant', 'décrit', "Les armes de cortège se rangeaient debout dans la salle : l'une d'elles coupe encore."),
-    fiche('Ceux du temple', ['nattes', 'coffres'], 'le temple', 'pendant', 'supposé', "Des nattes, des baluchons, un bol sur une caisse : quatorze personnes attendent un bateau."),
-    fiche('Le chantier des couvreurs', ['echafaudage-rampe', 'plateforme', 'garde-bambou', 'pile-tuiles'], 'le temple', 'avant', 'vu', "On refaisait le toit : l'échafaudage de bambou y monte encore, et les goules avec."),
-    fiche('La colline', ['falaise', 'rocher', 'arbre-loin', 'lotus', 'banian-pot'], 'le temple', 'avant', 'supposé', "Une paroi au nord, des bambous à l'est, un étang de lotus à l'ouest."),
-    fiche('Lumières du temple', ['lampion-temple', 'lanterne-pierre'], 'le temple', 'maintenant', 'supposé', "Ceux du temple les ont allumées pour le bateau. Elles marquent la salle, les portes et l'escalier."),
+    fiche('Les jardins', ['potager-a', 'potager-b', 'potager-c', 'epouvantail', 'outils-jardin', 'poulailler', 'poules'], 'le temple', 'maintenant', 'supposé', "Choux, haricots, poireaux et quelques poules sur de la terre propre, portée à dos d'homme : ce qui nourrit et soigne le village."),
+    fiche('Le riz', ['riz', 'claies-riz', 'mortier-riz', 'meule'], 'le temple', 'maintenant', 'vu', "Repiqué, séché sur des claies, battu au mortier à bascule, la paille gardée en meule."),
+    fiche('La cour commune', ['table-longue', 'lampions-table', 'etal-marchande', 'fagots', 'cabine-toilette', 'claies-herbes', 'tabouret-table'], 'le temple', 'maintenant', 'supposé', "Une table faite de portes, vingt couverts dépareillés, un étal, l'eau de pluie : on vit ici depuis quarante ans."),
+    fiche('Ceux qui réparent', ['treteaux', 'copeaux', 'tuiles-plomb'], 'le temple', 'maintenant', 'supposé', "Les charpentiers refont les portes ; l'atelier fond les gouttières en balles."),
+    fiche('Ceux du temple', ['nattes', 'coffres'], 'le temple', 'maintenant', 'supposé', "Des nattes, des baluchons, un paravent par famille."),
+    fiche('Le faubourg', ['mur-ruine', 'facade', 'eboulement-rue', 'poteau-halle', 'herbe-haute'], 'le temple', 'après', 'supposé', "La rue par où l'on a fui vers le temple. Tous n'ont pas passé la porte ; ils reviennent."),
+    fiche('La colline et la rive', ['colline', 'arbre-loin', 'maison-rive', 'banian-pot'], 'le temple', 'avant', 'supposé', "La colline tient le village des deux côtés, le canal derrière ; en face, une rive morte."),
+    fiche('Lumières du temple', ['lampion-temple', 'lanterne-pierre', 'perche-lanterne', 'brasero'], 'le temple', 'maintenant', 'supposé', "Des lanternes sur les chemins, des braseros au premier mur : on voit venir."),
 ]

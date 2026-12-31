@@ -47,7 +47,7 @@ try {
     await attendre(300)
     await photo(`accueil-${l}x${h}`)
     const cadres = await dire(`[...document.querySelectorAll('.titre, .accueil h1, .menu button, .cachet')].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom] })`)
-    assert.ok(cadres.length === 8 && cadres.every(([g, t, d, b]) => g >= 0 && t >= 0 && d <= l && b <= h), `accueil hors de l’écran en ${l} × ${h} : ${JSON.stringify(cadres)}`)
+    assert.ok(cadres.length === 9 && cadres.every(([g, t, d, b]) => g >= 0 && t >= 0 && d <= l && b <= h), `accueil hors de l’écran en ${l} × ${h} : ${JSON.stringify(cadres)}`)
     await dire(`document.querySelector('.scene .cote').style.visibility = 'hidden'`)
     const [g, t, d, b] = [0, 1, 2, 3].map((i) => Math[i < 2 ? 'min' : 'max'](...cadres.map((c) => c[i])))
     const clair = await partDesPoints([g, t, d - g, b - t], '> 90')

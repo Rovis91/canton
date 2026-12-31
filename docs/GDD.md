@@ -12,7 +12,7 @@ Le jeu avance par **niveaux**, qui se suivent. Chacun a son lieu, sa lumière, s
 
 - **Niveau 1, le quartier de Xiguan** : un marché couvert à mezzanine, relié par des passerelles aux bâtiments voisins, entre un quai et une place. Serré, sombre, il s'ouvre zone par zone. On s'arme en partant de rien.
 - **Niveau 2, le village flottant** : des pontons autour d'un bassin, au soleil couchant. Ouvert d'emblée, sans zone à débloquer. On arrive armé, et tout pousse à bouger.
-- **Niveau 3, le temple** : une grande salle au centre, une cour, une enceinte à quatre entrées, la nuit. On n'y sauve pas sa peau mais celle des autres : on tient pendant qu'un bateau les emmène.
+- **Niveau 3, le temple** : un temple devenu village, la nuit : trois murs l'un derrière l'autre, un seul front, un canal dans le dos. On n'y sauve pas sa peau mais celle des autres : on tient pendant qu'un bateau les emmène.
 
 **C'est un jeu d'arcade.** Le plaisir de jouer passe avant l'histoire : elle donne un ton et une raison aux choses, elle ne bloque pas une bonne idée.
 
@@ -24,14 +24,14 @@ Le jeu avance par **niveaux**, qui se suivent. Chacun a son lieu, sa lumière, s
 
 1. **L'ambiance.** Quand deux choix se valent, celui qui sert l'ambiance l'emporte ; elle ne passe ni devant le pilier 4 ni devant le pilier 5. Chaque objet du décor a une raison d'être (`EPOQUE.md`). Lumière et pénombre comptent dans le jeu, comme large et étroit, haut et bas. Jamais de noir complet. Une goule cachée s'entend ; une issue et l'endroit où l'on achète restent visibles.
 2. **Le tir est satisfaisant** dès la première balle, son compris.
-3. **Chaque répit est un dilemme** : quoi acheter, quoi construire et où, avec un argent qui ne suffit jamais à tout prendre.
+3. **Chaque calme est un dilemme** : quoi acheter, quoi construire et où, avec un argent qui ne suffit jamais à tout prendre.
 4. **La pression monte sans tricher** : aucun dégât sans signal.
 5. **La carte se lit sans mini-carte.**
 6. **On rejoue** en un clic.
 
 ## 3. Boucle de jeu
 
-`Vague → prime → répit (acheter, ramasser, fabriquer, construire) → vague plus dure → … → boss → sortie vers le niveau suivant`
+`Vague → prime → calme (acheter, ramasser, fabriquer, construire) → vague plus dure → … → boss → sortie vers le niveau suivant`
 
 La mort arrête la partie : on relance en un clic, au début du niveau où l'on est, avec l'équipement qu'on avait en y entrant. À plusieurs, on tombe d'abord à terre : un coéquipier relève en tenant une touche ; sans lui, on regarde les autres et on revient au calme suivant. La partie n'est perdue que quand plus personne n'est debout.
 
@@ -58,7 +58,7 @@ La mort arrête la partie : on relance en un clic, au début du niveau où l'on 
 ### Niveau 1
 
 - **Le calme dure tant qu'on veut.** Aucune vague ne part seule : le joueur sonne la cloche ou le gong. Attendre ne rapporte rien.
-- **Le panier du câble.** On commande au pied de la grue, on reçoit au répit suivant : il faut prévoir une vague à l'avance. Une livraison non prise attend.
+- **Le panier du câble.** On commande au pied de la grue, on reçoit au calme suivant : il faut prévoir une vague à l'avance. Une livraison non prise attend.
 - **Zones.** Le quartier s'ouvre peu à peu, par des percées que les ennemis font tomber et des portes qu'on débarre de l'intérieur. Une zone fermée n'abrite jamais. Des accès scellés, au choix du joueur, rapportent plus de points contre plus d'ennemis.
 - **Fin.** Une énorme porte blindée se voit du quai dès le début. À la dernière vague, la terre tremble, les constructions tombent et le boss, le soldat aux braises, la défonce, seul. Lui mort, on sort par là quand on veut, avec tout ce qu'on porte.
 
@@ -75,10 +75,11 @@ La mort arrête la partie : on relance en un clic, au début du niveau où l'on 
 
 ### Niveau 3
 
-- **Des gens à garder.** Une douzaine de survivants s'abritent dans la grande salle. Une goule qui en attrape un le traîne dehors ; il crie, et l'on a quelques secondes pour l'abattre. Tes coups ne les blessent pas. **Perdu quand il n'en reste aucun à sauver**, ou quand le joueur meurt. Aucun enfant.
-- **Choisir qui part.** À partir du troisième calme, le bateau en emmène deux à chaque fois, et c'est le joueur qui les désigne. Quelques-uns ont un rôle, qu'on perd en les faisant partir ; sans choix, les autres partent d'abord. Chaque sauvé compte dans le score.
-- **Quatre côtés, jamais au même instant.** Un seul au premier assaut, quatre à la fin ; à chaque entrée, des clochettes au son différent disent d'où ils viennent.
-- **Portes à barrer** : on ferme une entrée, elle finit par céder. Aucune position n'est imprenable.
+- **Rien avant la cloche.** Le vieux sonneur accueille au quai et montre le village jusqu'au premier mur ; le premier assaut part quand le joueur frappe la cloche.
+- **Trois murs, un seul front.** Les goules viennent toutes du faubourg. Le mur qui tient se ferme seul quand l'assaut commence et se rouvre au calme ; on barre et débarre une porte à tout moment. Une porte brisée l'est pour de bon : on se replie derrière le mur suivant, et ce qu'on laisse est perdu. On vise une fin où l'on survit à peine.
+- **Des gens à garder.** Ils vivent là et travaillent au calme ; à l'assaut ils courent à la grande salle. Une goule qui en attrape un le traîne dehors ; on a quelques secondes pour l'abattre. Tes coups ne les blessent pas. **Perdu quand il ne reste personne à sauver**, ou quand le joueur meurt. Aucun enfant.
+- **Choisir qui part.** Le bateau fait un aller-retour par assaut. Au calme, des groupes attendent au quai et le joueur en désigne un ; il perd ce que ce groupe apportait. Chaque sauvé compte dans le score.
+- **Des gardes** à vieux fusils tiennent le mur, se replient avec lui, et peuvent tomber ; l'infirmerie les relève.
 - **Tourelles sans limite**, chacune plus chère que celle d'avant.
 - **La hallebarde**, prise au mur, remplace la mailloche : elle touche tout ce qui est devant et le repousse, sauf la brute et le boss.
 - **La guirlande de pétards** attire les ennemis pendant qu'elle claque.

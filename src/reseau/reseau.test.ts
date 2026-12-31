@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { STAND_DE_TIR } from '../partie/decor.ts'
 import { DECORS } from '../partie/decors.ts'
 import { COMMANDES_NEUTRES, creerPartie, emporter, type Commandes, type Options, type Partie } from '../partie/partie.ts'
+import { DE_QUOI_COMMENCER } from '../jeu/niveaux.ts'
 import { aplatir, appliquer, ecart, entre, type Arbre } from './ecart.ts'
 import { creerHote } from './hote.ts'
 import { creerInvite, creerSolides } from './invite.ts'
@@ -268,6 +269,23 @@ describe('un invité', () => {
     invite.liberer()
   })
 
+  it('rejoue après une partie finie : son écran repart avec celui de l’hôte', async () => {
+    const { partie, invite, hote, jouer, fil } = await monter({ ennemis: [] })
+    Object.assign(partie.etat, { vie: 0 })
+    partie.presenter(1, false)
+    jouer(20)
+    expect(invite.etat.finie).toBe(true)
+    const suivante = await creerPartie({ ennemis: [] })
+    fin.push(() => suivante.liberer())
+    hote.preparer()
+    hote.suivre(suivante)
+    hote.commencer()
+    for (let n = 0; n < 6; n++) fil().pas()
+    invite.entrer()
+    // La page ne joue aucun pas tant que la partie qu'elle montre est finie.
+    expect(invite.etat.finie).toBe(false)
+  })
+
   it('envoie n’importe quoi sans déranger l’hôte, et n’écourte pas l’accalmie des autres', async () => {
     const { frapper, hote, partie, jouer } = await monter({ ennemis: [] })
     const lui = frapper('b')
@@ -303,6 +321,28 @@ describe('un invité', () => {
     jouer(40, {}, {}, chaque)
     expect(touches).toBe(tirs)
   })
+
+  it('à quatre, au plus fort du temple, reçoit moins de 60 Ko dans la pire seconde', async () => {
+    const { decor, difficultes: { B } } = DECORS.temple
+    const { partie, jouer, frapper, fil } = await monter({ decor, graine: 3, equipement: DE_QUOI_COMMENCER, difficulte: { ...B, vagues: [B.vagues[7]!], derniere: 1 } })
+    for (const jeton of ['x', 'y']) frapper(jeton).dire({ t: 'entre', partie: 1 })
+    jouer(10)
+    expect(partie.etat.equipiers.filter((e) => e.present)).toHaveLength(4)
+    let [pire, foule] = [0, 0]
+    for (let seconde = 0; seconde < 15; seconde++) {
+      const avant = fil().octets()
+      for (let n = 0; n < 60; n++) {
+        const t = seconde * 60 + n
+        partie.etat.vie = 1e6
+        foule = Math.max(foule, partie.etat.ennemis.length)
+        jouer(1, { avant: Math.sin(t / 50), lacet: Math.PI + Math.sin(t / 40), tir: n < 30 }, { ecourter: true, avant: Math.cos(t / 60), lacet: Math.PI + Math.cos(t / 40), tir: n >= 30 })
+      }
+      pire = Math.max(pire, fil().octets() - avant)
+    }
+    expect(foule).toBeGreaterThan(25)
+    expect(pire).toBeGreaterThan(20_000)
+    expect(pire).toBeLessThan(57_000)
+  }, 60_000)
 
   it('voit la même partie que l’hôte au quartier, au village et au temple, pour moins de 60 Ko par seconde', async () => {
     for (const nom of ['xiguan', 'village', 'temple'] as const) {

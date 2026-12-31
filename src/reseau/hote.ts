@@ -180,10 +180,11 @@ export function creerHote({ version, niveau, difficulte, nom, equipement, surCha
       const solides = pas % CADENCE === 0 || finie ? aplatir(partie.solides()) : null
       for (const i of invites) {
         if (i.rang === null) continue
-        const { evenements, journal: _, ...vue } = partie.vueDe(i.rang)
+        const { evenements, journal: _, ennemis, equipiers, sanctuaire, ...vue } = partie.vueDe(i.rang)
         i.evenements.push(...(aplatir(evenements) as Arbre[]))
         if (!solides || (i.lien.charge() > ENGORGE && !finie)) continue
-        const etat: Arbre = { ...(aplatir(vue) as Record<string, Arbre>), solides }
+        // Ceux qu'il ne fait que voir, au centimètre : ce sont eux qui pèsent.
+        const etat: Arbre = { ...(aplatir(vue) as Record<string, Arbre>), ...(aplatir({ ennemis, equipiers, sanctuaire }, 100) as Record<string, Arbre>), solides }
         dire(i, { t: 'etat', partie: numero, pas, fait: i.dernier?.n ?? -1, d: ecart(i.base, etat) ?? 0, e: i.evenements })
         i.base = etat
         i.evenements = []

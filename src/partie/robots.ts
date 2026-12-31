@@ -15,6 +15,7 @@ import { creerOuvertures } from './ouvertures.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_YEUX, JOUEUR, type Commandes, type Etat } from './partie.ts'
 import { creerHasard, enPas } from './pas.ts'
 import { creerPhysique } from './physique.ts'
+import { couche } from './sanctuaire.ts'
 import { PAS_INTERMEDE } from './vagues.ts'
 
 export const ROBOTS = ['econome', 'campeur', 'coureur'] as const
@@ -89,10 +90,12 @@ export function articleVoulu(nom: NomRobot, etat: Etat, prix: Difficulte['prix']
  * @param graine Celle de la partie : l'erreur de visée du robot en sort, par son propre générateur, et le recoin du campeur.
  * @param decor Celui de la partie : il porte la boucle, les recoins et les points d'achat que le robot connaît.
  */
-export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, graine: number, { paves, depart, robots, pointsDAchat = {}, gong, ...reste }: Decor): Promise<RobotJoueur> {
+export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, graine: number, { paves, depart, robots, pointsDAchat = {}, gong: disque, ...reste }: Decor): Promise<RobotJoueur> {
   if (!robots?.boucle.length || !robots.recoins.length) throw new Error(`Le décor « ${reste.nom ?? 'sans nom'} » n'a ni boucle ni recoin pour les robots`)
   const BOUCLE = robots.boucle
-  const { ou: RECOIN, regard: REGARD_DU_RECOIN, barricade: BARRICADE, devant: DEVANT } = robots.recoins[Math.abs(graine) % robots.recoins.length]!
+  /** Au temple, c'est la cloche qui appelle l'assaut. */
+  const gong = disque ?? (reste.sanctuaire && reste.cloche)
+  let { ou: RECOIN, regard: REGARD_DU_RECOIN, barricade: BARRICADE, devant: DEVANT } = robots.recoins[Math.abs(graine) % robots.recoins.length]!
   /** Ce qui ferme sa porte dans le quartier : une barricade, où il tire au travers, puis un mur plein, et ainsi de suite. */
   const PORTE = typeof BARRICADE === 'string' ? [] : BARRICADE.map((p, i) => ({ ...p, sorte: i % 2 ? ('mur' as const) : ('barricade' as const) }))
   /** La place de tourelle qu'il essaie. */
@@ -126,14 +129,17 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
   return {
     commandes(etat) {
       const { joueur, ennemis } = etat
+      // Au temple, il se replie avec le mur qui tient encore.
+      if (etat.sanctuaire) ({ ou: RECOIN, regard: REGARD_DU_RECOIN, barricade: BARRICADE, devant: DEVANT } = robots.recoins[Math.min(etat.sanctuaire.ligne, 2)]!)
       const moi: Point = { x: joueur.x, y: joueur.pieds, z: joueur.z }
       const memeNiveau = (pieds: number) => Math.abs(pieds - joueur.pieds) <= AUTRE_NIVEAU
       // Les pièces posées changent son plan de marche dès qu'il en voit une neuve ou une tombée ; les autres volumes y sont déjà marqués.
       const posees = etat.emplacements.filter((e) => e.posee && e.solidite > 0)
-      const cle = posees.map((e) => e.nom).join()
+      const tombes = etat.sanctuaire?.palanquins.filter((p) => p.etape === 'tombe') ?? []
+      const cle = [...posees.map((e) => e.nom), ...tombes.map((p) => p.id)].join()
       if (cle !== connues) {
         connues = cle
-        navigation.refaire(Object.fromEntries(posees.map((e) => [e.nom, e.volume])))
+        navigation.refaire(Object.fromEntries([...posees.map((e) => [e.nom, e.volume]), ...tombes.map((p) => [`palanquin${p.id}`, couche(p)])]))
         trajet = null
       }
       for (const { nom: emplacement, solidite, posee } of etat.emplacements)
@@ -200,9 +206,9 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
         const aPayer = prixDuGeste(difficulte.barricade, !!pont && pont.solidite > 0, etat.rabais)
         const milieu = (carre: NonNullable<(typeof pointsDAchat)[PointDAchat]>): Point => ({ x: (carre.x[0] + carre.x[1]) / 2, y: carre.niveau, z: (carre.z[0] + carre.z[1]) / 2 })
         const acheter = (voulu: Article) => {
-          // Au village flottant et au temple, on achète au bateau, là où il est à quai.
+          // Au village flottant, on achète au bateau, là où il est à quai ; au temple, à l'étal de la marchande.
           const { lagune: eau } = reste
-          const points = etat.lagune?.bateau.etape === 'amarre' ? { ...pointsDAchat, ravitailleur: eau!.escales.find((e) => e.nom === etat.lagune!.bateau.escale)!.carre } : etat.sanctuaire?.bateau.etape === 'amarre' ? { ...pointsDAchat, ravitailleur: reste.sanctuaire!.escale.carre } : pointsDAchat
+          const points = etat.lagune?.bateau.etape === 'amarre' ? { ...pointsDAchat, ravitailleur: eau!.escales.find((e) => e.nom === etat.lagune!.bateau.escale)!.carre } : etat.sanctuaire ? { ...pointsDAchat, ravitailleur: reste.sanctuaire!.etals[etat.sanctuaire.ligne > 1 ? 1 : 0] } : pointsDAchat
           const lieu = (Object.keys(ARTICLES) as PointDAchat[]).find((p) => points[p] && (ARTICLES[p] as readonly Article[]).includes(voulu))
           if (lieu && etat.liste?.point === lieu) commandes.acheter = etat.liste.articles.findIndex((a) => a.nom === voulu)
           else if (lieu) but ??= milieu(points[lieu]!)
@@ -244,7 +250,7 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
           if (nom === 'coureur') but ??= courir()
         }
         // Devant le disque, du côté où il regarde.
-        if (sonner) but ??= { x: gong!.centre[0] + 1.2 * Math.sin(gong!.lacet ?? 0), y: 0, z: gong!.centre[2] + 1.2 * Math.cos(gong!.lacet ?? 0) }
+        if (sonner) but ??= { x: gong!.centre[0] + 1.2 * Math.sin(gong!.lacet ?? 0), y: gong!.centre[1] - gong!.taille[1] / 2, z: gong!.centre[2] + 1.2 * Math.cos(gong!.lacet ?? 0) }
       } else if (nom === 'campeur') but ??= RECOIN
       else if (nom === 'coureur') but ??= courir()
       else {

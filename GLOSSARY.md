@@ -4,10 +4,12 @@ Un sens par mot du projet. Aucune valeur ici : les chiffres sont dans `src/parti
 
 ## Livraisons
 
+**Porteur** : seul, la personne qui porte le projet et décide. Les goules qui portent une charge se nomment en entier : « porteur de palanquin », « porteur du dragon » ; dans le code, `porteur` est l'une d'elles.
+
 **Étape** : une ligne du tableau des étapes (E1 à E7, et V1 ; `docs/GDD.md`), livrée au porteur et validée par lui.
 _Éviter_ : jalon, sprint, phase
 
-**V1** : le jeu réuni, assemblé dans la branche `v1` : quartier habillé, goules, son, histoire, interface.
+**V1** : le premier niveau complet : quartier habillé, goules, son, histoire, interface.
 
 **Échantillon** : l'ancienne page à part de l'étape E3, où le porteur jugeait un style. On ne s'y bat pas.
 _Éviter_ : démo, maquette, vitrine
@@ -21,8 +23,8 @@ _Éviter_ : script de démarrage, raccourci
 
 **Décor** : une liste de pavés et le point où le joueur commence, et recommence s'il en sort : le quartier, l'arène, le stand de tir ou un décor de test. Il porte son nom, que le journal recopie, ses surfaces marquées et ses endroits.
 
-**Quartier** : Xiguan entier, sur ses deux niveaux : le décor où l'on joue, bâti par le jeu à partir du plan.
-_Éviter_ : niveau, map
+**Quartier** : Xiguan entier, rez-de-chaussée et étage : le décor du premier niveau, bâti par le jeu à partir du plan.
+_Éviter_ : map
 
 **Arène** : le morceau de Xiguan joué à l'étape E2. Il ne sert plus qu'aux essais et à la mesure.
 _Éviter_ : niveau, map, carte (réservé au quartier entier)
@@ -84,7 +86,7 @@ _Éviter_ : foule
 **Module** : un élément de décor produit par un script Blender, aux dimensions multiples de la grille. Dans `src/jeu/modules.ts`, le mot désigne autre chose : une partie du jeu tenue par une session (décor, goules, son, interface) et branchée au démarrage.
 _Éviter_ : asset, préfabriqué, brique
 
-**Travée** : un module d'arcade posé : deux piliers, une poutre, une dalle, un mur de fond.
+**Travée** : un module d'arcade posé : deux piliers, une poutre, une dalle, un mur de fond. Au village, un morceau de ponton, que le crabe peut briser.
 
 **Garde-corps** : le muret au bord d'un vide de l'étage, que le joueur saute.
 _Éviter_ : balustrade, barrière
@@ -148,7 +150,7 @@ _Éviter_ : boutique, magasin, shop, marchand
 
 **Article** : ce qui s'achète à un point d'achat.
 
-**Construction** : ce que le joueur pose : barricade, mur, tourelle. Elle est intacte, abîmée ou détruite.
+**Construction** : ce que le joueur pose : barricade, mur, tourelle, mine, barbelés, guirlande de pétards. Les trois premières sont intactes, abîmées ou détruites.
 _Éviter_ : bâtiment (le décor, qui reste debout), défense, structure
 
 **Barricade** : la construction qui laisse passer les balles et arrête les corps, ceux des ennemis et celui du joueur.
@@ -185,12 +187,12 @@ _Éviter_ : bonus, récompense
 
 **Joueur** : la personne qui joue, et son corps dans le jeu.
 
-**Sonneur** : ce que le joueur est dans l'histoire : celui qui fait du bruit dans le quartier mort.
+**Sonneur** : ce que le joueur est dans l'histoire : celui qui fait du bruit dans le quartier mort. D'autres l'ont été avant lui.
 
 **Goule** : l'ennemi : un ancien habitant du quartier qui a muté. Seul, le mot désigne la goule de base, lente et dangereuse par le nombre.
 _Éviter_ : boule, ennemi rapide, zombie, mort-vivant, monstre, mutant, mob
 
-**Brute** : la goule plus grosse et plus lente, qui encaisse. Dans la page des goules, une « résistante » plus ancienne existe encore ; elle n'est pas dans le jeu.
+**Brute** : la goule plus grosse et plus lente, qui encaisse.
 _Éviter_ : boule blindée, tank, boss, démolisseur (nom du plan), élite (un ennemi en option)
 
 **Chien** : l'ennemi le plus rapide et le plus fragile, rare ; ce n'est pas une goule.
@@ -210,12 +212,14 @@ _Éviter_ : sprinter, coureuse
 
 **Pêcheur au filet** : la goule qui reste à distance et lance un filet qui ralentit.
 
-**Boss** : le seul ennemi de la seizième et dernière vague, le soldat aux braises. Un **séisme** l'annonce et rase les constructions du joueur.
+**Boss** : l'ennemi qui ferme un niveau : le soldat aux braises, le crabe ficelé, le dragon de toile. Dans le code, `boss` est le premier.
 
-**Grappin** : le crochet que le boss lance au joueur pour le ramener peu à peu à lui ; assez de dégâts au boss font lâcher prise.
+**Soldat aux braises** : le boss du quartier, seul à la dernière vague. Un **séisme** l'annonce et rase les constructions du joueur.
+
+**Grappin** : le crochet que le soldat aux braises lance au joueur pour le ramener peu à peu à lui ; assez de dégâts lui font lâcher prise.
 _Éviter_ : crochet, filet (celui du pêcheur)
 
-**Plaque** : l'une des six pièces de plomb du boss ; entière, elle arrête tout ce qui la touche.
+**Plaque** : une des pièces de plomb du soldat aux braises ; entière, elle arrête tout ce qui la touche.
 
 **Cocktail molotov** : la bouteille que le joueur lance et qui laisse au sol une zone de feu.
 _Éviter_ : grenade, bombe incendiaire
@@ -241,7 +245,7 @@ _Éviter_ : abri, planque
 **Accès** : une des façons d'arriver à l'endroit où est le joueur (un escalier, un pont, une rue, un mur à grimper). Les ennemis se les partagent.
 _Éviter_ : entrée, passage (un saut, un mur, un trou)
 
-**Détour ou destruction** : la règle d'un ennemi devant une construction debout : il compare le temps du détour au temps de la casser, et prend le plus court. La brute fait exception : elle va tout droit. Un mur ne cède vraiment qu'à elle et au boss.
+**Détour ou destruction** : la règle d'un ennemi devant une construction debout : il compare le temps du détour au temps de la casser, et prend le plus court. La brute fait exception : elle va tout droit. Un mur ne cède vraiment qu'à elle et au soldat aux braises.
 
 **Percée** : le plus court trajet d'un ennemi vers le joueur à travers les constructions debout, qu'il doit casser. Aussi le mode d'une fermeture.
 
@@ -261,7 +265,7 @@ _Éviter_ : loot, drop, butin
 
 ## Déroulé
 
-**Partie** : le jeu en cours, avancé pas à pas, à l'identique avec ou sans affichage. Elle va du premier intermède à la mort du joueur ou à la victoire.
+**Partie** : le jeu en cours, avancé pas à pas, à l'identique avec ou sans affichage. Elle va du premier intermède à la mort du joueur ou à la victoire ; à plusieurs, jusqu'à ce que plus personne ne soit debout.
 _Éviter_ : session, monde, simulation
 
 **Victoire** : la fin d'une partie dont la dernière vague est tenue. Mourir au même instant compte comme une mort.
@@ -269,10 +273,13 @@ _Éviter_ : session, monde, simulation
 **Vague** : un groupe d'ennemis annoncé par son numéro ; elle finit quand le dernier est tué.
 _Éviter_ : round, manche, niveau
 
-**Intermède** : le répit avant la première vague puis entre deux vagues, le seul moment où l'on commande. Il dure jusqu'à ce que le joueur frappe la **cloche** du quai, ou le **gong** de la place.
+**Calme** : tout moment sans ennemis à combattre : l'intermède au quartier, l'accalmie aux niveaux suivants. Le mot à employer quand une règle vaut pour tous les niveaux.
+_Éviter_ : répit
+
+**Intermède** : le calme du quartier, avant la première vague puis entre deux vagues, le seul moment où l'on commande. Il dure jusqu'à ce que le joueur frappe la **cloche** du quai, ou le **gong** de la place.
 _Éviter_ : pause (c'est autre chose), entracte, phase d'achat
 
-**Pause** : l'état du jeu quand il n'a plus la souris : le temps s'arrête et le panneau s'affiche.
+**Pause** : l'état du jeu quand il n'a plus la souris : le temps s'arrête et le panneau s'affiche. À plusieurs, le panneau s'affiche mais rien ne s'arrête.
 
 **Relance** : une nouvelle partie commencée depuis l'écran de fin, en un clic : même difficulté, nouvelle graine.
 _Éviter_ : restart, retry
@@ -287,15 +294,15 @@ _Éviter_ : profil, configuration, mode
 **Niveau** : un lieu du jeu avec son décor, sa règle et son boss : le quartier, le village flottant, le temple. On passe du premier au deuxième par la **porte blindée**, du deuxième au troisième par le bateau, avec son équipement.
 _Éviter_ : monde, zone (c'est une partie du quartier)
 
-**Assaut** : une vague du village flottant ou du temple. Il part seul. **Accalmie** : le répit d'une minute environ entre deux assauts.
+**Assaut** : une vague du village flottant ou du temple. Il part seul. **Accalmie** : le calme entre deux assauts ; il finit de lui-même.
 
-**Bateau ravitailleur** : la boutique du village, à quai pendant l'accalmie. **Escale** : un des endroits où il accoste.
+**Bateau ravitailleur** : le point d'achat du village, à quai pendant l'accalmie. **Escale** : un des endroits où il accoste.
 
-**Ponton** : une plate-forme sur l'eau, qui ne porte qu'une **charge** limitée de constructions. **Travée** : un morceau de ponton que le crabe peut briser.
+**Ponton** : une plate-forme sur l'eau, qui ne porte qu'une **charge** limitée de constructions.
 
-**Compagnon** : l'homme secouru à l'arrivée, qui suit et tire. **À terre** : tombé, il attend qu'on le relève.
+**Compagnon** : l'homme secouru à l'arrivée, qui suit et tire. **À terre** : tombé, il attend qu'on le relève, comme un coéquipier.
 
-**Veilleur** : un tireur sur un bateau, au loin, du côté du joueur.
+**Veilleur** : un tireur sur un bateau, au loin, du côté du joueur. Au temple, un survivant tient ce rôle.
 
 **Goule aquatique** : la goule qui nage sous les pontons et grimpe par un **bord**, après des bulles. **Se hisser** : sortir de l'eau par un bord, elle ou le joueur.
 
@@ -303,19 +310,19 @@ _Éviter_ : monde, zone (c'est une partie du quartier)
 
 ## Le temple
 
-**Survivant** : quelqu'un qui s'abrite dans la **grande salle**. **Emporté** : une goule le traîne dehors. **Rôle** : ce que quelques-uns apportent tant qu'ils restent (sonneur, soigneuse, charpentier, veilleur). **Désigner** : dire qui part au bateau.
+**Habitant** : quelqu'un qui vit au temple. **Emporté** : une goule le traîne dehors. **Groupe** : trois habitants qui partent ensemble ; ce qu'ils **apportent** se perd avec leur départ. **Désigner** : dire quel groupe part au bateau.
 _Éviter_ : otage, civil, PNJ
 
-**Côté** : une des quatre directions d'où vient un assaut ; ses **clochettes** sonnent quand on y passe.
+**Mur** : une des trois défenses, de la route au quai : le **premier mur**, l'enceinte de la cour, la grande salle. **Se replier** : passer derrière le mur suivant. **Garde** : un habitant armé, qui tient le mur.
 
-**Barrer** une porte : la fermer d'un madrier jusqu'au calme. **Cédée** : tombée, elle ne se referme plus.
+**Barrer** une porte : la fermer d'un madrier. **Cédée** : tombée, elle ne se referme plus.
 _Éviter_ : barricader (c'est poser une barricade)
 
 **Hallebarde** : l'arme de corps à corps du temple, à la place de la mailloche. Son coup **fauche**.
 
 **Guirlande de pétards** : une pièce qu'on pose et qui attire les ennemis tant qu'elle claque.
 
-**Porteur** : une goule qui porte, un coin de **palanquin** ou un tronçon du **dragon de toile**, le boss du temple. **Volet** : ce qui, devant le palanquin, arrête les balles.
+**Porteur de palanquin**, **porteur du dragon** : une goule qui porte un coin de **palanquin**, ou un tronçon du **dragon de toile**, le boss du temple. **Volet** : ce qui, devant le palanquin, arrête les balles.
 
 ## Vérification
 
@@ -360,4 +367,4 @@ _Éviter_ : allié (le compagnon du village en est un)
 
 **Invité** : celui qui a rejoint l'hôte par son code. Son ordinateur montre la partie de l'hôte et ne calcule que sa marche et ses tirs.
 
-**À terre** : tombé, encore à relever. **Hors de combat** : personne ne l'a relevé à temps, il revient au calme.
+**Hors de combat** : à terre (« Compagnon »), personne ne l'a relevé à temps, il revient au calme.

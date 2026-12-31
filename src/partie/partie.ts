@@ -25,7 +25,7 @@ import { auRepos, marcher, type Allant } from './marche.ts'
 import { PAS, creerHasard, enPas } from './pas.ts'
 import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR, creerPhysique, type Solides, type Triplet } from './physique.ts'
 import { creerRevenants, type Gisant } from './revenants.ts'
-import { BOURSE, CALME, creerSanctuaire, type EtatSanctuaire, type EvenementSanctuaire } from './sanctuaire.ts'
+import { BOURSE, creerSanctuaire, type EtatSanctuaire, type EvenementSanctuaire } from './sanctuaire.ts'
 import { PAS_INTERMEDE, creerVagues } from './vagues.ts'
 import { creerTourelles } from './tourelle.ts'
 import { FACTEUR_TOURELLE, MESURES, type Tetes, type Zone } from './zones.ts'
@@ -852,7 +852,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         etat, equipe, decor: { ...decor, sanctuaire: decor.sanctuaire }, difficulte, navigation, physique, ennemis,
         hasard: creerHasard((options.graine ?? 1) ^ 0x7e3b1e),
         atteindre: (touche, origine, direction) => atteindre(touche, origine, direction, 'tourelle'),
-        porte: (nom, barree) => construction[barree ? 'dresser' : 'ouvrir'](nom),
+        porte: (nom, solidite) => construction.dresser(nom, solidite),
+        gagner: (argent) => gagner(argent),
         barrer: () => navigation.barrer([...ouvertures.absents(), ...sanctuaire!.absents()]),
         balayer(centre) {
           vagues.vider()
@@ -863,7 +864,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   etat.sanctuaire = sanctuaire?.etat ?? null
   etat.liste = lister()
 
-  const vagues = creerVagues(etat, difficulte, ennemis, !!decor.gong, ouverts, revenants.enAttente, couches.length, lagune ? { calme: enPas(ACCALMIE.duree), finie: lagune.finie, entrer: (ennemi) => lagune.entrer(ennemi) } : sanctuaire ? { calme: enPas(CALME.duree), finie: sanctuaire.finie, entrer: sanctuaire.entrer } : undefined, () => joueurs.filter((j) => j.present).length)
+  const vagues = creerVagues(etat, difficulte, ennemis, !!decor.gong || !!decor.sanctuaire, ouverts, revenants.enAttente, couches.length, lagune ? { calme: enPas(ACCALMIE.duree), finie: lagune.finie, entrer: (ennemi) => lagune.entrer(ennemi) } : sanctuaire ? { calme: PAS_INTERMEDE, finie: sanctuaire.finie, entrer: sanctuaire.entrer } : undefined, () => joueurs.filter((j) => j.present).length)
   if (options.sortie && decor.blindee) resteDeVictoire = enPas(1)
   const porte = decor.blindee ? physique.ajouter(decor.blindee.volume, 'mur') : null
   if (porte !== null) {
@@ -1244,8 +1245,12 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
 
   /** Où remettre celui qui arrive ou revient : à côté d'un coéquipier debout, les pieds au sec ; sans personne, au départ. */
   function placer(j: Joueur) {
-    const hote = joueurs.find((h) => h !== j && h.present && !h.perso.chute && h.perso.joueur.auSol && h.perso.joueur.pieds > (decor.lagune?.eau ?? -Infinity) - 0.2)?.perso.joueur
-    const la = hote ?? { x: decor.depart.x, z: decor.depart.z, pieds: decor.depart.pieds }
+    const places = joueurs.filter((h) => h !== j && h.present && !h.perso.chute).map((h) => h.perso.joueur).sort((a, b) => Number(b.auSol) - Number(a.auSol)).map(({ x, z, pieds, auSol }) => {
+      // Tous sautent : le sol sous l'un d'eux.
+      const sous = auSol ? 0 : physique.lancerRayon([x, pieds + 0.2, z], [0, -1, 0], 20, true)
+      return { x, z, pieds: sous === null ? -Infinity : auSol ? pieds : pieds + 0.2 - sous }
+    })
+    const la = places.find((p) => p.pieds > (decor.lagune ? decor.lagune.eau - 0.2 : -1e3)) ?? { x: decor.depart.x, z: decor.depart.z, pieds: decor.depart.pieds }
     pour(j, () => {
       moi.allant = auRepos()
       lagune?.sortirDeLEau()
@@ -1661,15 +1666,14 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         lagune.encercler()
         lagune.accalmie()
       }
-      if (!poses && etat.pas === 0) sanctuaire?.accalmie()
       tourelles()
 
       const cogne = etat.ouvertures.cogne ? decor.fermetures![etat.ouvertures.cogne]! : null
-      const { coups, coupsAllie, frappes, lancers, grappins, balances, replacements } = ennemis.avancer(cogne ? regards.map((regard) => ({ ...regard, ...contre(cogne) })) : regards, etat.emplacements, cogne !== null, lagune?.leurre(), sanctuaire?.cibles())
+      const { coups, coupsAllie, frappes, lancers, grappins, balances, replacements } = ennemis.avancer(cogne ? regards.map((regard) => ({ ...regard, ...contre(cogne) })) : regards, etat.emplacements, cogne !== null, lagune?.leurre(), sanctuaire?.cibles(), sanctuaire?.places)
       // La partie gagnée, plus rien ne lui fait de mal.
       if (etat.victoire) coups.length = lancers.length = grappins.length = 0
       for (const { ennemi, type, part, sur } of coupsAllie)
-        if (sanctuaire) sanctuaire.saisir(ennemi, type, sur)
+        if (sanctuaire) sanctuaire.saisir(ennemi, type, sur, part)
         else lagune!.frapperLeCompagnon(difficulte.ennemis[type].degats * part)
       // Enfermés, c'est la percée qu'ils frappent, pas lui.
       if (cogne) coups.length = lancers.length = grappins.length = 0
