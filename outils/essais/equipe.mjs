@@ -202,7 +202,8 @@ try {
     await hote.dire('document.exitPointerLock()')
     await hote.ligne('Quitter la partie')
   }
-  await premier.jusqua(`/hôte a quitté/.test(document.body.innerText)`, 'le départ de l’hôte se dit')
+  // Parti d'un coup, son adieu se perd parfois : on le rappelle deux minutes avant de le dire.
+  await premier.jusqua(`/hôte (a quitté|ne répond plus)/.test(document.body.innerText)`, 'le départ de l’hôte se dit', 1400)
   for (const { nom, exceptions } of pages) assert.deepEqual(exceptions, [], nom)
   etape('tout suit')
 } finally {

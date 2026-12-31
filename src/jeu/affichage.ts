@@ -51,6 +51,15 @@ const TEINTE_BARRICADE = 0x8a6a3f
 // Les cassables : une forme et une teinte par sorte, aucune orange (le joueur ne les pose pas). Le bidon est rouge sombre.
 const TEINTES_CASSABLES: Record<SorteDeCassable, number> = { cloison: 0xe6dcc0, palissade: 0x5b4630, tas: 0xb08d57, mobilier: 0x8a7350 }
 const TEINTE_BIDON = 0x8f1d1d
+/** Ce que le joueur pose, tant qu'aucun modèle ne le remplace : sa forme (le mur plein est un bloc, sans jour entre les planches), et la part de l'image qui le remplacera. */
+const A_POSER: Record<SorteDeKit, { forme: 'planches' | 'bloc' | 'tourelle'; part: Part }> = {
+  barricade: { forme: 'planches', part: 'barricades' },
+  mur: { forme: 'bloc', part: 'barricades' },
+  tourelle: { forme: 'tourelle', part: 'tourelles' },
+  mine: { forme: 'bloc', part: 'mines' },
+  barbele: { forme: 'bloc', part: 'barbeles' },
+  petards: { forme: 'bloc', part: 'temple' },
+}
 
 /** Un carreau clair bordé de sombre, répété tous les mètres. */
 function quadrillage(): THREE.Texture {
@@ -199,12 +208,11 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
     tete.add(new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.3, 0.44), materiau), canon)
     return [pied, tete]
   }
-  /** Un mur plein : un bloc, sans jour entre les planches. */
   const enTravers = ({ centre, taille, lacet = 0 }: Volume, materiau: THREE.Material, sorte: SorteDeKit = 'barricade') => {
     const groupe = new THREE.Group()
     groupe.position.set(...centre)
     groupe.rotation.y = lacet
-    groupe.add(...(sorte === 'tourelle' ? tourelle(taille, materiau) : sorte === 'mur' || sorte === 'mine' || sorte === 'barbele' || sorte === 'petards' ? [new THREE.Mesh(new THREE.BoxGeometry(...taille), materiau)] : planches({ centre: [0, 0, 0], taille }, materiau)))
+    groupe.add(...(A_POSER[sorte].forme === 'tourelle' ? tourelle(taille, materiau) : A_POSER[sorte].forme === 'bloc' ? [new THREE.Mesh(new THREE.BoxGeometry(...taille), materiau)] : planches({ centre: [0, 0, 0], taille }, materiau)))
     return groupe
   }
   /** Celle qu'il a en main : blanche et transparente là où elle se pose, rouge ailleurs (porteur, 2026-12-26). */
@@ -543,7 +551,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
         enMain?.removeFromParent()
         scene.add((enMain = enTravers(apercu.volume, fantome, (sorteEnMain = apercu.sorte))))
       }
-      if (enMain) enMain.visible = apercu !== null && !remplacees.has(apercu.sorte === 'tourelle' ? 'tourelles' : apercu.sorte === 'mine' ? 'mines' : apercu.sorte === 'barbele' ? 'barbeles' : apercu.sorte === 'petards' ? 'temple' : 'barricades')
+      if (enMain) enMain.visible = apercu !== null && !remplacees.has(A_POSER[apercu.sorte].part)
       if (apercu) {
         enMain!.position.set(...apercu.volume.centre)
         enMain!.rotation.y = apercu.volume.lacet ?? 0

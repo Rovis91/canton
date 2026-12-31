@@ -1,6 +1,6 @@
 // Ce que l'hôte et ses invités se disent (#124), et ce que l'hôte accepte d'un invité : tout ce qui arrive du dehors se relit champ par champ.
 import { COMMANDES_NEUTRES, type Commandes, type Geste } from '../partie/partie.ts'
-import type { SorteDeKit } from '../partie/pose.ts'
+import { SORTES as POSABLES, type SorteDeKit } from '../partie/pose.ts'
 import type { Tete, Tetes } from '../partie/zones.ts'
 import type { Arbre, Ecart } from './ecart.ts'
 
@@ -26,8 +26,13 @@ export type DeLHote =
   | { /** Tous au niveau suivant, avec un nouveau code. */ t: 'niveau'; numero: 1 | 2 | 3; code: string }
   | { t: 'fin' }
 
+/** Ce que l'hôte fait d'une commande quand il joue deux gestes d'un coup, ou continue le dernier faute de nouvelles. `tenu` : le dernier geste suffit. `appui` : un appui bref ne se perd pas, et tenu il continue. `une fois` : il ne se perd pas, et ne se répète jamais. */
+export const REPRISE = {
+  avant: 'tenu', droite: 'tenu', lacet: 'tenu', tangage: 'tenu', sprint: 'tenu', saut: 'tenu', accroupi: 'tenu', viser: 'tenu', ecourter: 'tenu', apercu: 'tenu', demonter: 'tenu',
+  tir: 'appui', recharger: 'appui', interagir: 'appui',
+  frapper: 'une fois', lancer: 'une fois', cocktail: 'une fois', poser: 'une fois', valider: 'une fois', prendre: 'une fois', acheter: 'une fois', retirer: 'une fois',
+} as const satisfies Record<keyof Commandes, 'tenu' | 'appui' | 'une fois'>
 export const PLACE = ['x', 'z', 'pieds', 'yeux', 'remis'] as const
-const KITS: readonly SorteDeKit[] = ['barricade', 'mur', 'tourelle', 'mine', 'barbele', 'petards']
 const nombre = (v: unknown, de = -1e5, a = 1e5) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(a, Math.max(de, v)) : 0)
 const rang = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 && (v as number) < 100 ? (v as number) : null)
 const objet = (v: unknown) => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : null)
@@ -40,15 +45,15 @@ export function lireGeste(brut: unknown): Geste & { vu: number } {
   const { c, l, t, vu } = objet(brut) ?? {}
   const lu = objet(c) ?? {}
   const commandes = Object.fromEntries(
-    Object.entries(COMMANDES_NEUTRES).map(([cle, neutre]) => [cle, typeof neutre === 'boolean' ? lu[cle] === true : typeof neutre === 'number' ? nombre(lu[cle]) : null]),
+    Object.entries(COMMANDES_NEUTRES).map(([cle, neutre]) => [cle, typeof neutre === 'boolean' ? lu[cle] === true : typeof neutre === 'number' ? nombre(lu[cle]) : cle === 'apercu' ? null : rang(lu[cle])]),
   ) as unknown as Commandes
-  Object.assign(commandes, { avant: nombre(lu['avant'], -1, 1), droite: nombre(lu['droite'], -1, 1), tangage: nombre(lu['tangage'], -Math.PI / 2, Math.PI / 2), prendre: rang(lu['prendre']), acheter: rang(lu['acheter']), retirer: rang(lu['retirer']), ecourter: false })
+  Object.assign(commandes, { avant: nombre(lu['avant'], -1, 1), droite: nombre(lu['droite'], -1, 1), tangage: nombre(lu['tangage'], -Math.PI / 2, Math.PI / 2), ecourter: false })
   const apercu = objet(lu['apercu'])
   if (apercu) {
     const ou = objet(apercu['ou'])
     commandes.apercu = {
       lacet: nombre(apercu['lacet']),
-      ...(KITS.includes(apercu['sorte'] as SorteDeKit) && { sorte: apercu['sorte'] as SorteDeKit }),
+      ...(POSABLES.includes(apercu['sorte'] as SorteDeKit) && { sorte: apercu['sorte'] as SorteDeKit }),
       ...(typeof apercu['deplace'] === 'string' && { deplace: apercu['deplace'].slice(0, 80) }),
       ...(ou && { ou: { x: nombre(ou['x']), z: nombre(ou['z']) } }),
     }

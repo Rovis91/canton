@@ -3,6 +3,7 @@
 import { ARMES, type NomArme } from '../partie/arme.ts'
 import type { NomDecor } from '../partie/decors.ts'
 import { JOUEUR, type Equipement } from '../partie/partie.ts'
+import { creerKits } from '../partie/pose.ts'
 import type { Vue } from './touches.ts'
 
 export interface Niveau {
@@ -84,8 +85,8 @@ export function equipementDArrivee(stockage: Stockage, niveau: 2 | 3 = 2): Equip
   let lu: unknown = null
   try {
     lu = JSON.parse(lire(stockage, CLE_ARRIVEE[niveau]) ?? 'null')
-    // Rangé avant les pétards.
-    if (typeof lu === 'object' && lu !== null) lu = { kitsPetards: 0, ...lu }
+    // Rangé avant qu'une sorte de kit existe : il n'en a aucun.
+    if (typeof lu === 'object' && lu !== null) lu = { ...creerKits(() => 0), ...lu }
   } catch {
     // Illisible : l'équipement d'essai.
   }

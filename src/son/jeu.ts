@@ -4,7 +4,7 @@ import { FRAPPES } from '../partie/ouvertures.ts'
 import { CHUTE as MORT } from '../jeu/mort.ts'
 import type { NomArme } from '../partie/arme.ts'
 import { distanceAuRayon, distanceAuVolume, endroit, type Decor, type Pave, type Volume } from '../partie/decor.ts'
-import type { EtatEnnemi } from '../partie/ennemis.ts'
+import type { EtatEnnemi, TypeEnnemi } from '../partie/ennemis.ts'
 import { PAS } from '../partie/pas.ts'
 import type { CoupDuCrabe } from '../partie/lagune.ts'
 import type { Etat, Evenement } from '../partie/partie.ts'
@@ -21,8 +21,8 @@ const RECHARGES: Record<NomArme, NomSon> = { pistolet: 'recharge-pistolet', pair
 const TIRS: Record<NomArme, [NomSon, Lecture?]> = { pistolet: ['tir-pistolet'], paire: ['tir-pistolet'], chasse: ['tir-chasse'], assaut: ['tir-assaut'], sulfateuse: ['tir-assaut', { vitesse: 0.75, plus: 2 }], precision: ['tir-chasse', { vitesse: 1.25, plus: 2 }] }
 /** Coups de sulfateuse qui sonnent à la fois : au-delà, une rafale prendrait la voix des goules (douze voix au plus). */
 const RAFALE = 6
-/** La voix de chaque type d'ennemi, par rapport à la goule. La sprinteuse et l'échafaudeur ont leur souffle, leurs cris et leurs pas ; le reste est celui d'une goule, plus aigu. Le pêcheur a la voix d'une goule, un peu plus grave : c'est son filet qui parle. */
-const TIMBRES: Record<string, { vitesse: number; plus: number }> = { goule: { vitesse: 1, plus: 0 }, brute: { vitesse: 0.75, plus: 3 }, sprinteuse: { vitesse: 1.2, plus: 0 }, echafaudeur: { vitesse: 1.35, plus: 0 }, pecheur: { vitesse: 0.9, plus: 0 }, boss: { vitesse: 0.6, plus: 7 }, chien: { vitesse: 1.6, plus: 0 } }
+/** La voix de chaque type d'ennemi, par rapport à la goule. La sprinteuse et l'échafaudeur ont leur souffle, leurs cris et leurs pas ; le reste est celui d'une goule, plus aigu. Le pêcheur a la voix d'une goule, un peu plus grave : c'est son filet qui parle. La goule aquatique, le porteur de palanquin ou de dragon et le dragon lui-même ont celle d'une goule, telle quelle. */
+const TIMBRES: Record<TypeEnnemi, { vitesse: number; plus: number }> = { goule: { vitesse: 1, plus: 0 }, brute: { vitesse: 0.75, plus: 3 }, sprinteuse: { vitesse: 1.2, plus: 0 }, echafaudeur: { vitesse: 1.35, plus: 0 }, pecheur: { vitesse: 0.9, plus: 0 }, boss: { vitesse: 0.6, plus: 7 }, chien: { vitesse: 1.6, plus: 0 }, aquatique: { vitesse: 1, plus: 0 }, porteur: { vitesse: 1, plus: 0 }, dragon: { vitesse: 1, plus: 0 } }
 /** Secondes entre deux souffles, au moins et au plus. La sprinteuse halète presque sans arrêt : elle est sur toi en trois secondes. L'échafaudeur cliquette. Le chien ne s'arrête jamais : on l'entend venir. */
 const REPIT = { goule: [4, 7], sprinteuse: [2.6, 3.2], echafaudeur: [2.5, 4.5], chien: [1.5, 1.7] } as const
 // shortcut: des voix de la banque accélérées, sans un fichier de plus ; un vrai montage d'aboi si le porteur ne reconnaît pas un chien.
@@ -445,7 +445,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         else if (e.type === 'mort') {
           ennemis.get(e.ennemi)?.voix?.arreter()
           balancements.get(e.ennemi)?.arreter()
-          const timbre = TIMBRES[e.sorte] ?? TIMBRES.goule!
+          const timbre = TIMBRES[e.sorte]
           const la = depuis(e.point[0], e.point[1], e.point[2])
           moteur.jouer('goule-mort', { ...la, ...timbre })
           if (e.cause === 'coup') moteur.jouer('mailloche-goule', la)
@@ -501,7 +501,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         const rale = eveils.get(ennemi)
         if (rale && (etat.pas - rale.au) * PAS < EVEIL) rale.voix?.placer(la.position, la.endroit, la.degage)
         else {
-          const { vitesse, plus } = TIMBRES[type] ?? TIMBRES.goule!
+          const { vitesse, plus } = TIMBRES[type]
           eveils.set(ennemi, { voix: moteur.jouer('goule-alerte', { ...la, vitesse: 0.7 * vitesse, plus }), au: etat.pas })
         }
       }
@@ -512,7 +512,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         const voix = ennemi.type === 'sprinteuse' || ennemi.type === 'echafaudeur' || ennemi.type === 'chien' ? ennemi.type : 'goule'
         const suivi = ennemis.get(ennemi.id) ?? { avant: ennemi, marcher: moteur.creerMarcheur(ennemi.type === 'boss' ? 'boss' : voix), souffle: etat.pas + (REPIT[voix][0] * hasard()) / PAS }
         vus.set(ennemi.id, suivi)
-        const timbre = TIMBRES[ennemi.type] ?? TIMBRES.goule!
+        const timbre = TIMBRES[ennemi.type]
         const la = depuis(ennemi.x, ennemi.pieds, ennemi.z)
         const lecture = { ...la, ...timbre }
         const sienne = voix === 'goule' ? lecture : { ...la, ...TEL_QUEL }
