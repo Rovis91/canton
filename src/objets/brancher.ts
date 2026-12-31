@@ -3,7 +3,9 @@
 // Les goules prennent les mêmes images par `chargerCommun(moteur)` ; `qualite.reduite` allège l'image (quartier.ts).
 import { Group } from 'three'
 import type { Brancher } from '../jeu/modules.ts'
+import { mondeDe } from '../goules/commun.ts'
 import { facon } from '../goules/membres.ts'
+import { preparerChute } from '../goules/monde.ts'
 import { creerEffets } from './effets.ts'
 import { creerArmeEnMain } from './enMain.ts'
 import { creerMobiles } from './mobiles.ts'
@@ -25,7 +27,7 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
   }
   // Tout se monte à part et n'entre dans la scène qu'à la fin : un chargement raté n'y laisse rien.
   const lieu = new Group()
-  const [quartier, mobiles, main] = await Promise.all([creerQuartier(moteur, lieu), creerMobiles(moteur, lieu, decor), creerArmeEnMain(moteur, camera)])
+  const [quartier, mobiles, main] = await Promise.all([creerQuartier(moteur, lieu), preparerChute().then(() => creerMobiles(moteur, lieu, decor, mondeDe(decor))), creerArmeEnMain(moteur, camera)])
   mobiles.coller(quartier.affiches)
   const effets = creerEffets(moteur, lieu, quartier.jour, decor)
   lieu.add(main.envol)
@@ -74,6 +76,7 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
       else if (e.type === 'touche') effets.saigner(e)
       else if (e.type === 'mort') effets.mourir(e, facon(e, etat))
       else if (e.type === 'explosion') {
+        mobiles.exploser(e.point, e.rayon)
         effets.explosion(e.point, e.rayon, camera.position)
         if (e.bidon) effets.boucher(decor.bidons![e.bidon]!)
       } else if (e.type === 'frappe' || e.type === 'chute') {

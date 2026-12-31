@@ -91,13 +91,16 @@ export function creerFermetures(decor: Pick<Decor, 'fermetures' | 'passages' | '
       for (const f of fermetures) [f.montre, f.coups, f.recus] = [-1, Infinity, 0]
     },
     /** Rend vrai si l'une s'est ouverte, fendue ou refermée : l'ombre au soleil est à refaire. */
-    image({ fermetures: lues, passages: refaits }: Pick<Etat['ouvertures'], 'fermetures' | 'passages'>, passageVu: string | null, dt: number, temps: number): boolean {
+    /** `briser` : ce qui en jette les pièces ; sans lui, elle bascule ou s'écrase d'un bloc. */
+    image({ fermetures: lues, passages: refaits }: Pick<Etat['ouvertures'], 'fermetures' | 'passages'>, passageVu: string | null, dt: number, temps: number, briser?: (objet: THREE.Object3D) => void): boolean {
       let change = false
       for (const f of fermetures) {
         const lue = lues.find((l) => l.nom === f.nom)
         const rang = RANG[lue?.etat ?? 'close']
         if (rang !== f.montre) {
-          f.chute = rang === 2 && f.montre >= 0 ? 0 : 1
+          const tombe = rang === 2 && f.montre >= 0
+          if (tombe && briser) for (const etats of f.morceaux) briser(etats[1]!)
+          f.chute = tombe && !briser ? 0 : 1
           f.montre = rang
           f.coups = Infinity
           if (rang < 2) f.recus = 0

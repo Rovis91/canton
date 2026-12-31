@@ -12,7 +12,8 @@ import ARMES from '../objets/modeles/armes.json'
 import urlCreuxArmes from '../objets/modeles/armes.webp'
 import { chargerCouches, chargerLumiere } from '../style/images.ts'
 import { creerMatiere, creerOmbre } from '../style/matiere.ts'
-import { creerChute, decrireChute, formeBasse, osAuRepos, preparerChute, type Chute, type Description, type Pose, type Triplet } from './chute.ts'
+import { decrireChute, formeBasse, osAuRepos, type Description, type Pose, type Triplet } from './chute.ts'
+import { creerChute, preparerChute, type ChuteSeule } from './monde.ts'
 import { pousser } from './coups.ts'
 import { BOUCLES, MORT, cadence, etapeA, fondu, programme, rencontre, type Etape } from './mouvements.ts'
 
@@ -197,7 +198,7 @@ let rang = -1
 let mouvement: string | null = null
 /** La boucle jouée en dernier : un coup reçu y revient. */
 let boucle = 'attente'
-let chute: Chute | null = null
+let chute: ChuteSeule | null = null
 /** Mètres parcourus : le sol recule d'autant. */
 let avance = 0
 const curseurs = { marche: element<HTMLInputElement>('vitesse-marche'), course: element<HTMLInputElement>('vitesse-course') }
@@ -270,7 +271,7 @@ function tuer() {
 
 const [vecteur, tour, tourParent, HAUT] = [new THREE.Vector3(), new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Vector3(0, 1, 0)]
 /** Pose les os sur les corps de la chute, les parents avant les enfants ; les os sans corps suivent leur parent. */
-function suivreLaChute(enCours: Chute) {
+function suivreLaChute(enCours: ChuteSeule) {
   for (const [nom, corps] of enCours.corps) {
     const os = modele.os.get(nom)!
     const parent = os.parent!
@@ -296,7 +297,7 @@ function montrerVolumes() {
 }
 
 /** Le corps ne bouge plus : on mesure la forme basse qu'il laisse (tronc, tête et jambes : un bras étendu ne fait pas obstacle). */
-function figer(immobile: Chute) {
+function figer(immobile: ChuteSeule) {
   const { centre, taille, cap } = formeBasse(immobile.formes().filter((forme) => !forme.os.includes('bras')))
   boite.position.set(...centre)
   boite.scale.set(...taille)

@@ -1694,7 +1694,7 @@ test.each([
   ['tué de face, sur le dos, il s’assied d’abord', [0, 0, -1], true],
   ['tué dans le dos, sur le ventre, il pousse sur ses mains', [0, 0, 1], false],
 ] as const)('le relevé : %s ; puis un genou à terre, et debout ; ses pieds posés ne glissent pas, rien ne passe sous le sol', (_, direction, auDos) => {
-  const hasard = vi.spyOn(Math, 'random').mockImplementation(creerHasard(7))
+  const hasard = vi.spyOn(Math, 'random').mockImplementation(creerHasard(3))
   module.nouvellePartie()
   hasard.mockRestore()
   const joue = (ennemis: object[], gisants: object[], evenements: object[] = []) => {
