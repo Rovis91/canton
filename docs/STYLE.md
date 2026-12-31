@@ -23,6 +23,7 @@ Un seul fichier de réglages, une seule matière, un seul contrôle, pour tout c
 - **Orange** : réservé à la liste de `HISTOIRE.md`, règle 6.
 - **Lampes à braise** (porteur, 2026-12-26 et 2026-12-29) : rares, là où l'histoire les explique. Jaune pâle, faibles sauf deux plus fortes, à l'établi et à l'avant-poste, fixes, calculées d'avance avec le jour (`allumer`, `cuisson.py` ; réglage `braise`). Rien d'autre ne luit : ni objet, ni flaque, ni fumée, jamais de vert, de bleu ou d'orange.
 - **Village flottant** (niveau 2) : même matière, autre heure. Soleil bas et doré, ombres bleutées, lanternes de papier dans les pièces fermées. Ses écarts : `src/style/style.json`, « village ».
+- **Temple** (niveau 3) : la nuit claire, jamais noire. Lune froide sur la pierre, lampions rouges et lanternes chaudes aux portes et dans la salle ; l'horizon tiédit au dragon, le jour vient à la victoire. Ses écarts : « temple ».
 - **Un objet qu'on va poser** : sa forme en blanc transparent, sans image (`creerFantome`, `matiere.ts`).
 
 ## Un corps qui se déforme (peau, tissu)

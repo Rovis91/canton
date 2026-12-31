@@ -256,6 +256,9 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
     /** La hallebarde à sortir quand il l'a : un modèle couché, le fer vers -z. Deux mains la tiennent. */
     armer(hallebarde: THREE.Mesh) {
       const [droite, gauche] = [outils.mailloche.groupe.children[1]!.clone(), new THREE.Group().add(outils.mailloche.groupe.children[1]!.clone())]
+      // Les avant-bras viennent d'en bas : la mailloche se lève, la hallebarde se tient à la taille.
+      droite.rotation.y += Math.PI
+      gauche.rotation.y = Math.PI
       gauche.position.y = 0.52
       gauche.scale.x = -1
       hallebarde.rotation.x = Math.PI / 2

@@ -30,7 +30,7 @@ export const REPLIQUES: Record<Phrase, Replique> = {
   reste: ['船一次只能載兩個。你留下，讓他們走。', 'Le bateau n’en prend que deux à la fois. Reste, qu’ils partent.'],
   bateau: ['船到了。誰先走，由你說。', 'Il est là. À toi de dire qui descend.'],
   pris: ['放開我！救命！', 'Lâchez-moi ! À moi !'],
-  dernier: ['聽，鼓聲……那晚，龍也出來了。', 'Écoute les tambours… Ce soir-là aussi, le dragon sortait.'],
+  dernier: ['聽，鼓聲……出事那天早上，龍也出來了。', 'Écoute les tambours… Le matin des bombes aussi, le dragon sortait.'],
   dragon: ['龍頭是鐵的。打抬龍的人！', 'Sa tête est de fer. Abats ceux qui le portent !'],
   aube: ['天亮了。三十年沒敲過早晨了。', 'Le jour. Trente ans que je ne l’avais pas sonné.'],
 }

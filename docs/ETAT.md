@@ -13,7 +13,7 @@ Le **niveau 2, le village flottant**, est jouable du début à la fin (#121), av
 | En cours | Issue | Qui | Reste à faire |
 |---|---|---|---|
 | Niveau 2 et passage du premier au second | #121 | le porteur | à rejouer : la dureté (en normal, un robot posté avec ses tourelles tombe entre le deuxième et le cinquième assaut ; en clément, un robot qui bouge va au bout), la musique de l'accueil et tous les bruits, qu'aucune oreille n'a jugés, le combat du crabe. Les pêcheurs au filet ne viennent plus qu'au village |
-| Niveau 3, le temple | #123 | session mère | plan discuté, rien de codé ; attend les retours du niveau 2 (#121) |
+| Niveau 3, le temple | #123 | le porteur | jouable du début à la fin, avec le passage depuis le niveau 2 : à jouer. À juger : la dureté (en normal, des robots tombent au cinquième et au septième assaut), la lisibilité de la nuit, le combat du dragon, les bruits, repris de la banque existante, qu'aucune oreille n'a jugés |
 | Poser sans limite, matériaux posés une seule fois, prendre soi-même dans les caisses | #109 | le porteur | à juger en jeu ; le panier garde un maximum par commande |
 | Bidons mieux placés, places de matériaux | #110 | le porteur | à juger en jeu |
 | Un ennemi apparaît toujours caché par un mur | #112 | le porteur | à juger en jeu |

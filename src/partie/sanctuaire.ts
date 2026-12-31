@@ -39,6 +39,8 @@ export interface Sanctuaire {
 }
 
 // Tout ce qui suit est valeur de sensation.
+/** L'argent emporté du niveau d'avant, au plus : il paierait sinon trop de tourelles d'entrée. */
+export const BOURSE = 1500
 /** Le calme, en secondes. `depart` : ce qu'il faut à quelqu'un pour rejoindre le bateau. `seuls` : à ce compte, ceux sans rôle partent sans qu'on les désigne. */
 export const CALME = { duree: 60, depart: 15, seuls: 24 }
 /** Combien partent à chaque calme, et après quel assaut le bateau commence à en prendre : avant, il fait la navette pour ceux de la rive. */

@@ -24,7 +24,7 @@ import { creerOuvertures, zoneEn, type EtatFermeture, type EtatPassage } from '.
 import { PAS, creerHasard, enPas } from './pas.ts'
 import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, creerPhysique, type Triplet } from './physique.ts'
 import { creerRevenants, type Gisant } from './revenants.ts'
-import { CALME, creerSanctuaire, type EtatSanctuaire, type EvenementSanctuaire } from './sanctuaire.ts'
+import { BOURSE, CALME, creerSanctuaire, type EtatSanctuaire, type EvenementSanctuaire } from './sanctuaire.ts'
 import { PAS_INTERMEDE, creerVagues } from './vagues.ts'
 import { creerTourelles } from './tourelle.ts'
 import { FACTEUR_TOURELLE, MESURES, type Tetes, type Zone } from './zones.ts'
@@ -602,6 +602,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     const { portees: _, enMain: __, ...reste } = structuredClone(options.equipement)
     Object.assign(etat, reste)
     if (decor.lagune) etat.argent = Math.min(etat.argent, RATION.argent)
+    if (decor.sanctuaire) etat.argent = Math.min(etat.argent, BOURSE)
     journal.score = etat.score
   }
   function gagner(montant: number) {

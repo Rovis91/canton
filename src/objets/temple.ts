@@ -69,7 +69,7 @@ export async function creerTemple(moteur: THREE.WebGLRenderer, scene: THREE.Obje
     const voulu = p.etape === 'ouverte' ? 1 - 0.25 * Math.min(1, p.geste) : 0.25 * Math.min(1, p.geste) * (p.etape === 'barree' ? 1 : 0)
     if (p.etape !== 'cedee') o.glisse += Math.max(-dt / COULISSE, Math.min(dt / COULISSE, voulu - o.glisse))
     o.chute = p.etape === 'cedee' ? Math.min(1, o.chute + dt / CHUTE) : 0
-    battant.position.x = o.glisse * (large - DEPASSE)
+    battant.position.set(o.glisse * (large - DEPASSE), 0, -0.05) // ses madriers restent dans l'épaisseur du mur quand elle glisse
     pivot.rotation.order = 'YXZ'
     pivot.rotation.x = 1.52 * o.chute ** 2
   }

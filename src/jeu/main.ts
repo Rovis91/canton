@@ -6,6 +6,7 @@ import { Timer } from 'three'
 import { creerInterface, type Reglages } from '../interface/interface.ts'
 import { DU_MATERIAU, NOMS, PASSAGES, fois, nombre } from '../interface/textes.ts'
 import { RATION } from '../partie/lagune.ts'
+import { BOURSE } from '../partie/sanctuaire.ts'
 import { ACCES } from '../partie/scelles.ts'
 import { GRENADES, type Article } from '../partie/achats.ts'
 import { DECORS } from '../partie/decors.ts'
@@ -93,7 +94,7 @@ async function creerLaPartie() {
   robotJoueur?.liberer()
   robotJoueur = nomRobot && (await creerRobotJoueur(nomRobot, DIFFICULTES[reglages.difficulte], graine, decor))
   const identite = { rang: (journaux.at(-1)?.rang ?? 0) + 1, date: new Date().toISOString(), version: VERSION_DU_JEU }
-  return creerPartie(robot ? { decor, ennemis: [] } : { decor, graine, difficulte: DIFFICULTES[reglages.difficulte], ...identite, depart: departDe(ouverture, decor), ...(nomRobot ? { ouvert: true as const } : { sortie: true }), ...(niveau.numero === 2 && { equipement: equipementDArrivee(stockage) }) })
+  return creerPartie(robot ? { decor, ennemis: [] } : { decor, graine, difficulte: DIFFICULTES[reglages.difficulte], ...identite, depart: departDe(ouverture, decor), ...(nomRobot ? { ouvert: true as const } : { sortie: true }), ...(niveau.numero !== 1 && { equipement: equipementDArrivee(stockage, niveau.numero) }) })
 }
 
 /** Le décor et les modules sont chargés : un réglage changé avant attend la fin du chargement. */
@@ -256,10 +257,10 @@ function afficherMenu() {
       emporte = `Tout te suit, l’argent jusqu’à ${RATION.argent}.`
     } else if (partie.etat.lagune) {
       rangerArrivee(emporter(partie.etat), stockage, 3)
-      emporte = 'Tout ce que tu portes te suit.'
+      emporte = `Tout te suit, l’argent jusqu’à ${BOURSE}.`
       if (partie.etat.lagune.compagnon.etape !== 'mort') {
         gagnerLeFusil(stockage)
-        emporte = 'Tu emportes son fusil de précision.'
+        emporte = `Tout te suit, son fusil de précision en plus, l’argent jusqu’à ${BOURSE}.`
       }
     }
   }
