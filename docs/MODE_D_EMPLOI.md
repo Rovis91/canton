@@ -41,14 +41,13 @@ Double-clique sur `Lancer Canton.cmd` dans `C:\Users\antoi\Documents\Netechoppe\
 
 ## Le niveau 3 : le temple
 
-« Continuer » y mène après le village ; la ligne « Niveau » de l'accueil aussi. Quatorze personnes s'abritent dans la grande salle : tu perds quand il n'en reste plus.
+« Continuer » y mène après le village ; la ligne « Niveau » de l'accueil aussi. Vingt-six personnes y vivent : tu perds quand il n'en reste plus.
 
-- **Neuf assauts**, par quatre côtés : écoute les clochettes de chaque porte. Une goule qui attrape quelqu'un le traîne dehors : tue-la vite, tes balles ne le blessent pas.
-- **Au calme**, dès le troisième, le bateau en prend deux : E devant quelqu'un le fait partir. La soigneuse, le charpentier et le veilleur t'aident tant qu'ils restent. Les achats se font au bateau, en bas de l'escalier.
-- **Les portes** : E tenue les barre ; elles finissent par céder.
-- **La hallebarde**, au mur de la grande salle : E la prend, F fauche tout devant toi.
-- **Les pétards**, un kit comme un autre, attirent les goules.
-- **Le dragon**, au neuvième assaut : tire sur ceux qui le portent, sa tête arrête les balles.
+- **Rien ne commence** avant que tu frappes la cloche, dans la cour. Le vieux sonneur te montre le village.
+- **Neuf assauts**, tous par la route. Trois murs : quand une porte casse, replie-toi derrière le mur suivant. E tenue barre ou débarre une porte.
+- **Au calme**, le bateau vient : au quai, E devant un groupe le fait partir, et tu perds ce qu'il apportait. La marchande vend dans la cour.
+- **La hallebarde** : E la prend, F fauche devant toi. **Les pétards** attirent les goules.
+- **Le dragon**, à la fin : tire sur ceux qui le portent, sa tête arrête les balles.
 
 Échap referme d'abord une liste d'achat, l'atelier ou la pièce en main ; sinon il met en pause : réglages (volume, souris, image allégée), touches, « Recommencer ». Si l'image saccade, mets « Image allégée » sur oui ; le jeu la met aussi tout seul.
 

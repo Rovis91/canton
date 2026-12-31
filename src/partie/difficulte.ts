@@ -3,7 +3,6 @@
 import type { ArticleAPrix } from './achats.ts'
 import type { SorteDeCassable } from './decor.ts'
 import type { TypeEnnemi } from './ennemis.ts'
-import type { NomDeCote } from './sanctuaire.ts'
 import { ACCES } from './scelles.ts'
 
 /** Une vague écrite. Ses goules apparaissent d'abord, puis ses brutes, une à une. */
@@ -21,8 +20,7 @@ export interface Vague {
   aquatiques?: number
   /** Le crabe du village flottant vient avec elle. */
   crabe?: boolean
-  /** Au temple (#123) : les côtés d'où elle vient, combien de palanquins, et si le dragon de toile la mène. */
-  cotes?: readonly NomDeCote[]
+  /** Au temple (#123) : combien de palanquins, et si le dragon de toile la mène. */
   palanquins?: number
   dragon?: boolean
   /** Le boss y vient en dernier ; au quartier, seul (#89, #122). */

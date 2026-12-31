@@ -310,12 +310,12 @@ _Éviter_ : monde, zone (c'est une partie du quartier)
 
 ## Le temple
 
-**Survivant** : quelqu'un qui s'abrite dans la **grande salle**. **Emporté** : une goule le traîne dehors. **Rôle** : ce que quelques-uns apportent tant qu'ils restent (sonneur, soigneuse, charpentier, veilleur). **Désigner** : dire qui part au bateau.
+**Habitant** : quelqu'un qui vit au temple. **Emporté** : une goule le traîne dehors. **Groupe** : trois habitants qui partent ensemble ; ce qu'ils **apportent** se perd avec leur départ. **Désigner** : dire quel groupe part au bateau.
 _Éviter_ : otage, civil, PNJ
 
-**Côté** : une des quatre directions d'où vient un assaut ; ses **clochettes** sonnent quand on y passe.
+**Mur** : une des trois défenses, de la route au quai : le **premier mur**, l'enceinte de la cour, la grande salle. **Se replier** : passer derrière le mur suivant. **Garde** : un habitant armé, qui tient le mur.
 
-**Barrer** une porte : la fermer d'un madrier jusqu'au calme. **Cédée** : tombée, elle ne se referme plus.
+**Barrer** une porte : la fermer d'un madrier. **Cédée** : tombée, elle ne se referme plus.
 _Éviter_ : barricader (c'est poser une barricade)
 
 **Hallebarde** : l'arme de corps à corps du temple, à la place de la mailloche. Son coup **fauche**.

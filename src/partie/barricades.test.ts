@@ -9,7 +9,7 @@ import { ARENE, EMPLACEMENTS, ETAGE, HAUTEUR_GARDE_CORPS, POINTS_D_ACHAT } from 
 import { STAND_DE_TIR, distanceAuVolume, type Decor, type Pave } from './decor.ts'
 import { DEPLACEMENT } from './deplacement.ts'
 import { DIFFICULTES, sansDegat, type Difficulte } from './difficulte.ts'
-import { PAS_SIGNAL, TYPES, pasPourDetruire, type TypeEnnemi } from './ennemis.ts'
+import { PAS_SIGNAL, TYPES, coupSur, pasPourDetruire, type TypeEnnemi } from './ennemis.ts'
 import { MAX_ENNEMIS, creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR, creerPartie, type Commandes, type Evenement, type Partie } from './partie.ts'
 import { PAS, enPas } from './pas.ts'
@@ -84,7 +84,7 @@ const ENNEMI = { x: -4, z: 0 }
 const JOUEUR_EST = { x: 4, y: 0, z: 0 }
 
 /** Les secondes qu'un ennemi de ce type met, seul, à détruire une barricade de cette solidité : lues dans le code. */
-const tempsDeDestruction = (type: TypeEnnemi, solidite: number) => pasPourDetruire(solidite, B.ennemis[type].degats) * PAS
+const tempsDeDestruction = (type: TypeEnnemi, solidite: number) => pasPourDetruire(solidite, coupSur('barricade', type, B.ennemis[type].degats)) * PAS
 /** La place de la seconde porte pour un détour de cette longueur, à peu près : le trajet longe les deux montants. */
 const porteDuDetour = (longueur: number) => 0.4 + Math.sqrt(Math.max(1, ((longueur - 1.6) / 2) ** 2 - 3.2 ** 2))
 /** Les longueurs réelles du détour et de la percée dans ce décor, barricade posée. */

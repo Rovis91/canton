@@ -355,7 +355,7 @@ Rien n'a été fabriqué dans le quartier depuis les bombes. Voici qui y a touch
 
 ### Le temple
 
-Lieu inventé, à la façon des temples de Canton, sans source relevée (prop.) : brique grise, tuiles vertes, faîtes de faïence, pignons arrondis. Autel sans image ni statue, aucune inscription. Hallebarde, palanquins et dragon de toile : le cortège du matin des bombes. Bambous dressés : les couvreurs partis. Nattes et caisses : ceux qui s'y abritent. Cloche : le vieux sonneur.
+Lieu inventé, à la façon des temples de Canton, sans source relevée (prop.) : brique grise, tuiles vertes, faîtes de faïence, pignons arrondis. Autel sans image ni inscription. Hallebarde, palanquins, dragon de toile : le cortège du matin des bombes. Le reste est à ceux qui y vivent.
 
 ### L'atome : les braises et la vigie
 

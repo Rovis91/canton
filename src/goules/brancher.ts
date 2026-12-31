@@ -1159,7 +1159,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
 
     evenement(evenement: Evenement, etat: Etat) {
       if (evenement.type === 'tirAllie') {
-        if (etat.sanctuaire) survivants?.tirer(new THREE.Vector3(...evenement.de), new THREE.Vector3(...evenement.vers), etat.sanctuaire)
+        if (etat.sanctuaire) survivants?.tirer(evenement.auteur, new THREE.Vector3(...evenement.de), new THREE.Vector3(...evenement.vers), etat.sanctuaire)
         return allies?.evenement(evenement)
       }
       if (evenement.type === 'filet') {
