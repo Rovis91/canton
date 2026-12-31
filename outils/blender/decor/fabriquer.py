@@ -34,7 +34,7 @@ RACINE = os.path.normpath(os.path.join(ICI, '..', '..', '..', 'src', 'objets'))
 D = option('--destruction', 0.9)
 TAILLE, PASSES = option('--lumiere', LUMIERE['image']['taille']), option('--passes', LUMIERE['image']['passes'])
 SORTIE = option('--sortie', os.path.join(RACINE, 'modeles'))
-MODULES = [importlib.import_module(m) for m in ('objets', 'batiments', 'objets_rue', 'objets_maison', 'objets_ruine', 'objets_vie', 'objets_atome', 'objets_quai', 'objets_marche', 'trous', 'objets_poste', 'objets_place', 'objets_corps', 'objets_zones', *(['objets_blindee', 'objets_village'] if NIVEAU else []), *(['objets_rivage'] if NIVEAU == 'village' else []), *(['objets_temple', 'objets_hameau'] if NIVEAU == 'temple' else []))]
+MODULES = [importlib.import_module(m) for m in ('objets', 'batiments', 'objets_rue', 'objets_maison', 'objets_ruine', 'objets_vie', 'objets_atome', 'objets_quai', 'objets_marche', 'trous', 'objets_poste', 'objets_place', 'objets_corps', 'objets_zones', *(['objets_blindee', 'objets_village'] if NIVEAU else []), *(['objets_rivage'] if NIVEAU == 'village' else []), *(['objets_temple', 'objets_hameau', 'objets_fete'] if NIVEAU == 'temple' else []))]
 FABRIQUES = {nom: f for m in MODULES for nom, f in m.OBJETS.items()}
 FICHES = [f for m in MODULES for f in getattr(m, 'FICHES', []) if not set(f['modeles']) & set(MOBILES) and (not NIVEAU or m.__name__ == 'objets_' + NIVEAU or m.__name__ == 'objets_rivage')]      # ce qui bouge a les siennes : mobiles.py
 PAS, PAS_UV = 1 / 1024, 1 / 512

@@ -25,7 +25,7 @@ import { auRepos, marcher, type Allant } from './marche.ts'
 import { PAS, creerHasard, enPas } from './pas.ts'
 import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR, creerPhysique, type Solides, type Triplet } from './physique.ts'
 import { creerRevenants, type Gisant } from './revenants.ts'
-import { BOURSE, creerSanctuaire, type EtatSanctuaire, type EvenementSanctuaire } from './sanctuaire.ts'
+import { BOURSE, REPIT, creerSanctuaire, type EtatSanctuaire, type EvenementSanctuaire } from './sanctuaire.ts'
 import { PAS_INTERMEDE, creerVagues } from './vagues.ts'
 import { creerTourelles } from './tourelle.ts'
 import { FACTEUR_TOURELLE, MESURES, type Tetes, type Zone } from './zones.ts'
@@ -810,9 +810,9 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       point,
       total: 0,
       reste: etat.argent,
-      articles: ARTICLES[point].map((nom) => {
+      articles: ARTICLES[point].filter((nom) => nom !== 'bateau' || sanctuaire).map((nom) => {
         const prix = prixDe(nom)
-        return { nom, prix, etat: possede(nom) ? 'possede' : plein(nom) ? 'plein' : prix > etat.argent ? 'tropCher' : 'disponible', inscrits: 0, somme: 0 }
+        return { nom, prix, etat: possede(nom) ? 'possede' : plein(nom) || (nom === 'bateau' && !sanctuaire!.bateauDePlus.possible()) ? 'plein' : prix > etat.argent ? 'tropCher' : 'disponible', inscrits: 0, somme: 0 }
       }),
     }
   }
@@ -838,7 +838,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         hasard: creerHasard((options.graine ?? 1) ^ 0x7e3b1e),
         atteindre: (touche, origine, direction) => atteindre(touche, origine, direction, 'tourelle'),
         porte: (nom, solidite) => construction.dresser(nom, solidite),
-        gagner: (argent) => gagner(argent),
+        entrouvrir: (nom, ouverte) => construction.entrouvrir(nom, ouverte),
         barrer: () => navigation.barrer([...ouvertures.absents(), ...sanctuaire!.absents()]),
         balayer(centre) {
           vagues.vider()
@@ -849,7 +849,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   etat.sanctuaire = sanctuaire?.etat ?? null
   etat.liste = lister()
 
-  const vagues = creerVagues(etat, difficulte, ennemis, !!decor.gong || !!decor.sanctuaire, ouverts, revenants.enAttente, couches.length, lagune ? { calme: enPas(ACCALMIE.duree), finie: lagune.finie, entrer: (ennemi) => lagune.entrer(ennemi), presse: lagune.presse } : sanctuaire ? { calme: PAS_INTERMEDE, finie: sanctuaire.finie, entrer: sanctuaire.entrer } : undefined, () => joueurs.filter((j) => j.present).length)
+  const vagues = creerVagues(etat, difficulte, ennemis, !!decor.gong, ouverts, revenants.enAttente, couches.length, lagune ? { calme: enPas(ACCALMIE.duree), finie: lagune.finie, entrer: (ennemi) => lagune.entrer(ennemi), presse: lagune.presse } : sanctuaire ? { calme: enPas(REPIT.entre), premier: enPas(REPIT.premier), dernier: sanctuaire.dernier, finie: sanctuaire.finie, entrer: sanctuaire.entrer } : undefined, () => joueurs.filter((j) => j.present).length)
   if (options.sortie && decor.blindee) resteDeVictoire = enPas(1)
   const porte = decor.blindee ? physique.ajouter(decor.blindee.volume, 'mur') : null
   if (porte !== null) {
@@ -1179,6 +1179,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   /** L'effet d'un article, au moment où le joueur l'a en main. */
   function recevoir(nom: Article) {
     if (estKit(nom)) etat[KITS[SORTE_DU_KIT[nom]]]++
+    else if (nom === 'bateau') sanctuaire?.bateauDePlus.ajouter()
     else if (nom === 'grenades') etat.reserveDeGrenades = Math.min(GRENADES.auPlus, etat.reserveDeGrenades + GRENADES.lot)
     else if (nom === 'cocktails') etat.reserveDeCocktails = Math.min(COCKTAILS.auPlus, etat.reserveDeCocktails + COCKTAILS.lot)
     else if (nom === 'chasse' || nom === 'assaut' || nom === 'sulfateuse') moi.arme.porter(nom)
@@ -1586,7 +1587,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         morts = []
         // Le boss vient seul (#122) : la terre tremble, et rien de ce que le joueur a construit n'y résiste.
         lagune?.assaut(!!difficulte.vagues[etat.vague - 1]?.crabe)
-        sanctuaire?.assaut()
+        sanctuaire?.assaut(vagues.laDerniere())
         if (difficulte.vagues[etat.vague - 1]?.boss) {
           etat.evenements.push({ type: 'seisme' })
           if (etat.blindee) {

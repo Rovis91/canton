@@ -43,9 +43,9 @@ Double-clique sur `Lancer Canton.cmd` dans `C:\Users\antoi\Documents\Netechoppe\
 
 « Continuer » y mène après le village ; la ligne « Niveau » de l'accueil aussi. Vingt-six personnes y vivent : tu perds quand il n'en reste plus.
 
-- **Rien ne commence** avant que tu frappes la cloche, dans la cour. Le vieux sonneur te montre le village.
-- **Neuf assauts**, tous par la route. Trois murs : quand une porte casse, replie-toi derrière le mur suivant. E tenue barre ou débarre une porte.
-- **Au calme**, le bateau vient : au quai, E devant un groupe le fait partir, et tu perds ce qu'il apportait. La marchande vend dans la cour.
+- **Tiens les murs** pendant que les bateaux emmènent les habitants. Tout part seul : assauts, portes, bateaux. L'écran compte ceux qui restent.
+- **Trois murs**, chacun sa barre de vie, tous attaqués par la route. Quand l'un cède, recule derrière le suivant : sa zone est perdue.
+- **La boutique** est dans la grande salle. Un bateau de plus : une nuit plus courte, mais moins d'argent gagné.
 - **La hallebarde** : E la prend, F fauche devant toi. **Les pétards** attirent les goules.
 - **Le dragon**, à la fin : tire sur ceux qui le portent, sa tête arrête les balles.
 

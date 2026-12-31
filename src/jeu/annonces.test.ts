@@ -61,8 +61,7 @@ test('chaque niveau a ses mots, et ses annonces qui restent deux fois plus longt
   expect(dit([cloche], { victoire: true }, village.decor, 2)).toBeNull()
   expect(annonceDuPas(etat([{ type: 'compagnon', etape: 'mort' }]), village.decor, 2)!.fin).toBe(100 + 2 * PAS_D_ANNONCE)
   expect(dit([{ type: 'palanquin', etape: 'tombe' }], {}, temple.decor, 3)).toBe('Le palanquin est par terre')
-  // Les apports arrivent au même pas, avant ou après la prime.
-  expect(dit([{ type: 'apport', quoi: 'soin' }, prime, { type: 'apport', quoi: 'portes' }], {}, temple.decor, 3)).toBe('Assaut repoussé — prime : +200. Le village t’apporte des soins, les portes réparées')
+  expect(dit([{ type: 'porte', etape: 'cedee', nom: 'x' }], {}, temple.decor, 3)).toBe('Le mur a cédé : recule derrière le suivant !')
   expect(dit([prime, { type: 'dragon', etape: 'perd' }], {}, temple.decor, 3)).toBe('Assaut repoussé — prime : +200')
 })
 

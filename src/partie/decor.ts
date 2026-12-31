@@ -122,7 +122,7 @@ export type Lieu = 'quai et halle aux poissons' | 'place du marché' | 'cour au 
 export type LieuDuVillage = 'le quai' | 'l’arrivée' | 'le bateau-restaurant' | 'la jonque échouée' | 'les maisons flottantes' | 'la ferme à poissons' | 'le chantier de bateaux'
 
 /** Ceux du temple (#123). */
-export type LieuDuTemple = 'le faubourg' | 'les jardins' | 'la cour du temple' | 'la grande salle' | 'le quai du canal'
+export type LieuDuTemple = 'l’avenue' | 'les jardins' | 'la cour du temple' | 'la grande salle' | 'le quai du canal'
 
 /** Un endroit du décor : un rectangle de sol, le lieu auquel il appartient et sa nature. */
 export interface Endroit extends Surface {
@@ -234,7 +234,7 @@ export interface Decor {
    */
   tyrolienne?: { de: [number, number, number]; a: [number, number, number]; fleche: number; arrivee: { x: number; z: number } }
   /** Ce que le jeu écrit de ce décor : son titre à l'écran de départ, son nom dans une phrase (« dans l'arène »), celui de chaque emplacement. */
-  aLEcran?: { titre: string; dans: string; emplacements: Record<string, string> }
+  aLEcran?: { titre: string; dans: string }
   /** Ce que les robots joueurs savent du décor (spec E2, « Robots »). */
   robots?: {
     /** La boucle que suivent l'économe et le coureur, chaque point à la hauteur de son sol. */

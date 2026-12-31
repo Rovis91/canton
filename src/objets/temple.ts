@@ -9,19 +9,22 @@ import { creerFantome, creerLisere, creerMatiere, creerOmbre } from '../style/ma
 import { creerLueur } from './enMain.ts'
 import { ChargeurDeModeles } from './glb.ts'
 import { SILLAGE, creerPlan } from './lagune.ts'
-import { chargerCommun, pasUv, trouver } from './quartier.ts'
+import { QUARTIER, chargerCommun, pasUv, trouver } from './quartier.ts'
 import urlModeles from './modeles/temple-mobiles.glb?url'
 import urlCreux from './modeles/temple-mobiles.webp'
 
 const EAU = -0.55 // la rivière (quartier.ts)
+/** La brume qui traîne en travers de l'avenue : (z, hauteur, force). */
+const NAPPES = [[33, 2.6, 0.2], [18, 3.4, 0.26], [0, 4.4, 0.3], [-24, 6, 0.34], [-56, 8, 0.4]] as const
+const BRUME = /* glsl */ `
+  float volute = bruit(vec2(p.x * 3.0 + t * 0.05, p.y * 1.6 - t * 0.02)) * 0.6 + bruit(vec2(p.x * 7.0 - t * 0.08, p.y * 3.0)) * 0.4;
+  float bas = p.y * 0.5 + 0.5;
+  c = vec4(vec3(0.20, 0.27, 0.37), k * smoothstep(0.25, 0.75, volute) * (1.0 - bas) * smoothstep(0.0, 0.12, bas) * (1.0 - p.x * p.x));`
+/** Les oiseaux que les morts ont dérangés tournent devant la lune, au-dessus de la pagode. */
+const OISEAUX = { nombre: 34, x: 52, y: 42, z: -78 }
 const [COULISSE, CHUTE] = [1.4, 0.7] // secondes : une porte qui glisse, une porte ou un volet qui tombe
 const DEPASSE = 0.35 // mètres : ce qu'une porte ouverte montre hors du mur
 const DEPOUILLE = 14 // secondes : un tronçon du dragon tombé reste au sol
-/** Sous celui qu'on désigne : l'anneau de ce qui sert. */
-const ANNEAU = /* glsl */ `
-  float r = length(p);
-  c = vec4(vec3(1.5, 0.62, 0.12), smoothstep(0.10, 0.03, abs(r - 0.82)) * (0.65 + 0.35 * sin(5.0 * t)) + 0.16 * step(r, 0.82));`
-
 export async function creerTemple(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, lieu: NonNullable<Decor['sanctuaire']>) {
   const [{ couches, moyennes, sondes }, modeles, lumiere] = await Promise.all([chargerCommun(moteur), new ChargeurDeModeles().loadAsync(urlModeles), chargerLumiere(urlCreux)])
   const matiere = creerMatiere(couches, moyennes, { lumiere, pasUv: pasUv(modeles), sondes })
@@ -45,26 +48,67 @@ export async function creerTemple(moteur: THREE.WebGLRenderer, scene: THREE.Obje
   }
   let temps = 0
 
+  const nappes = NAPPES.map(([z, haut, force]) => {
+    const n = plan(BRUME)
+    n.plan.rotation.x = Math.PI / 2
+    n.plan.position.set(50, haut - 0.1, z)
+    n.plan.scale.set(15, 1, haut)
+    n.plan.visible = true
+    n.reglages.k.value = force
+    return n
+  })
+  // Deux ailes de deux triangles, l'avant vers +z.
+  const aile = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.5, 0, 0, -0.4, 1.3, 0.35, -0.1, 0, 0, 0.5, -1.3, 0.35, -0.1, 0, 0, -0.4], 3))
+  const oiseaux = new THREE.InstancedMesh(aile, new THREE.MeshBasicMaterial({ color: 0x06090f, side: THREE.DoubleSide }), OISEAUX.nombre)
+  oiseaux.frustumCulled = false
+  scene.add(oiseaux)
+  const oiseau = new THREE.Object3D()
+  function voler() {
+    for (let k = 0; k < OISEAUX.nombre; k++) {
+      const h = (n: number) => Math.abs(Math.sin(k * 12.9898 + n * 78.233) * 43758.5453) % 1
+      const [tour, rayon] = [temps * (0.13 + 0.09 * h(1)) + 6.28 * h(2), 13 + 26 * h(3)]
+      oiseau.position.set(OISEAUX.x + rayon * Math.cos(tour), OISEAUX.y + 13 * (h(4) - 0.5) + 2.5 * Math.sin(1.7 * tour + k), OISEAUX.z + 0.6 * rayon * Math.sin(tour))
+      oiseau.rotation.set(0, -tour, 0.35)
+      oiseau.scale.set(1, 1.6 * Math.sin(temps * (5 + 3 * h(5)) + k), 1)
+      oiseau.updateMatrix()
+      oiseaux.setMatrixAt(k, oiseau.matrix)
+    }
+    oiseaux.instanceMatrix.needsUpdate = true
+  }
+
+  // Les braseros : une flamme et son halo, qui tremblent.
+  const noms = Object.keys(QUARTIER.objets)
+  const feux = QUARTIER.poses.filter(([rang]) => noms[rang!] === 'brasero').map(([, x, y, z], k) => {
+    const [flamme, halo] = [creerLueur(), creerLueur()]
+    for (const l of [flamme, halo]) {
+      l.visible = true
+      l.position.set(x!, y! + 0.85, z!)
+      scene.add(l)
+    }
+    halo.material.opacity = 0.16
+    halo.material.color.setRGB(1, 0.5, 0.2)
+    flamme.material.color.setRGB(1, 0.62, 0.28)
+    return { flamme, halo, k }
+  })
+
   const bateau = groupe('bateau')
   const sillage = plan(SILLAGE)
   sillage.plan.scale.set(3.4, 1, 9)
-  const anneau = plan(ANNEAU)
-  anneau.plan.scale.set(1.9, 1, 1.9)
 
   // --- Les portes : ouvertes, elles sont dans l'épaisseur du mur ; cédées, à plat vers la cour ---
   const portes = new Map(Object.entries(lieu.portes).map(([nom, { centre: [x, y, z], taille }]) => {
     const large = Math.max(taille[0], taille[2])
-    const pivot = groupe()
+    const pivot = new THREE.Group()
+    scene.add(pivot)
     const battant = exemplaire(large > 5.5 ? 'porte-6' : 'porte-5')
     pivot.add(battant)
     pivot.position.set(x, y - taille[1] / 2, z)
-    return [nom, { pivot, battant, large, glisse: 1, chute: 0 }] as [string, { pivot: THREE.Group; battant: THREE.Mesh; large: number; glisse: number; chute: number }]
+    return [nom, { pivot, battant, large, glisse: 0, chute: 0 }] as [string, { pivot: THREE.Group; battant: THREE.Mesh; large: number; glisse: number; chute: number }]
   }))
   function coulisser(p: EtatPorte, dt: number) {
     const o = portes.get(p.nom)!
     const { pivot, battant, large } = o
-    // Tenir la touche la fait déjà bouger.
-    const voulu = p.etape === 'ouverte' ? 1 - 0.25 * Math.min(1, p.geste) : 0.25 * Math.min(1, p.geste) * (p.etape === 'barree' ? 1 : 0)
+    const voulu = p.etape === 'ouverte' ? 1 : 0
     if (p.etape !== 'cedee') o.glisse += Math.max(-dt / COULISSE, Math.min(dt / COULISSE, voulu - o.glisse))
     o.chute = p.etape === 'cedee' ? Math.min(1, o.chute + dt / CHUTE) : 0
     battant.position.set(o.glisse * (large - DEPASSE), 0, -0.05) // ses madriers restent dans l'épaisseur du mur quand elle glisse
@@ -186,7 +230,7 @@ export async function creerTemple(moteur: THREE.WebGLRenderer, scene: THREE.Obje
   }
   function remettre() {
     for (const p of palanquins) p.t = 0
-    for (const o of portes.values()) Object.assign(o, { glisse: 1, chute: 0 })
+    for (const o of portes.values()) Object.assign(o, { glisse: 0, chute: 0 })
     for (const x of depouilles) x.t = DEPOUILLE
     ;[portaient, tombee] = [0, 0]
     places.clear()
@@ -201,6 +245,13 @@ export async function creerTemple(moteur: THREE.WebGLRenderer, scene: THREE.Obje
       const { etat, ecoule: dt } = i
       const s = etat.sanctuaire!
       temps += dt
+      voler()
+      for (const { flamme, halo, k } of feux) {
+        const souffle = 0.8 + 0.12 * Math.sin(9 * temps + 5 * k) + 0.08 * Math.sin(23 * temps + k)
+        flamme.scale.set(0.55 * souffle, 1.05 * souffle, 1)
+        halo.scale.setScalar(3.6 * souffle)
+      }
+      for (const n of nappes) n.reglages.t.value = temps
       const b = s.bateau
       bateau.visible = b.etape !== 'absent'
       bateau.position.set(b.x, EAU + 0.05 * Math.sin(1.4 * temps), b.z)
@@ -209,13 +260,8 @@ export async function creerTemple(moteur: THREE.WebGLRenderer, scene: THREE.Obje
       sillage.plan.visible = file
       sillage.plan.position.set(b.x - 5 * Math.sin(b.cap), EAU + 0.02, b.z - 5 * Math.cos(b.cap))
       sillage.plan.rotation.y = b.cap + Math.PI
-      sillage.reglages.t.value = anneau.reglages.t.value = temps
+      sillage.reglages.t.value = temps
       sillage.reglages.k.value = 0.6
-
-      const { devant } = s
-      const vise = devant?.sorte === 'groupe' ? lieu.groupes[devant.rang]!.quai : undefined
-      anneau.plan.visible = vise !== undefined
-      if (vise) anneau.plan.position.set(vise.x + 0.5, lieu.escale.carre.niveau + 0.03, vise.z + 0.5)
 
       for (const p of s.portes) coulisser(p, dt)
       auMur.visible = !s.hallebarde

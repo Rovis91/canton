@@ -12,8 +12,8 @@ export const ARTICLES = {
    * les rapporte à l'intermède suivant. L'ordre est celui de l'écran, section par section (`SECTIONS`, dans l'interface).
    */
   panier: ['chasse', 'assaut', 'sulfateuse', 'munitions', 'grenades', 'cocktails', 'soins', 'armure', 'mainsSures', 'cuirEpais', 'bricoleur', 'kit', 'kitTourelle', 'kitMine', 'kitBarbele'],
-  /** Le bateau du village flottant (#121) : tout ce que vend le panier, qu'on a aussitôt en main. */
-  ravitailleur: ['chasse', 'assaut', 'sulfateuse', 'munitions', 'grenades', 'cocktails', 'soins', 'armure', 'mainsSures', 'cuirEpais', 'bricoleur', 'kit', 'kitTourelle', 'kitMine', 'kitBarbele'],
+  /** Le bateau du village flottant (#121) et la marchande du temple (#123) : tout ce que vend le panier, qu'on a aussitôt en main ; au temple seulement, un bateau de plus pour emmener ses habitants. */
+  ravitailleur: ['bateau', 'chasse', 'assaut', 'sulfateuse', 'munitions', 'grenades', 'cocktails', 'soins', 'armure', 'mainsSures', 'cuirEpais', 'bricoleur', 'kit', 'kitTourelle', 'kitMine', 'kitBarbele'],
   /** L'établi du restaurant (#103) : ce qui s'y fabrique, contre des matériaux et sans argent, même pendant une vague (#106), et qu'on a aussitôt en main. */
   atelier: ['munitions', 'grenades', 'cocktails', 'kit', 'kitTourelle', 'kitMine', 'kitBarbele', 'kitPetards'],
 } as const

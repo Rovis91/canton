@@ -5,6 +5,7 @@ import { MATERIAUX } from '../partie/decor.ts'
 import { SORTE_DU_KIT, TOURELLE_DES_LA_VAGUE, type Article, type Atout } from '../partie/achats.ts'
 import { ARMES } from '../partie/arme.ts'
 import { COMPAGNON, CRABE } from '../partie/lagune.ts'
+import { MUR, assautsEncore } from '../partie/sanctuaire.ts'
 import { PAROLES, REPLIQUES, dureeDe, traduire, type Replique } from '../jeu/paroles.ts'
 import { aRelever } from '../partie/equipe.ts'
 import { JOUEUR, type Etat, type Evenement } from '../partie/partie.ts'
@@ -143,7 +144,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       <div class="annonce" aria-live="assertive"></div>
       <div class="crabe" role="img" hidden><b></b><div class="jauge"><i></i></div><p></p></div>
       <div class="compagnon" role="img" hidden>${CHAPEAU}<div><b></b><div class="jauge"><i></i></div><div class="jauge armure"><u></u></div></div></div>
-      <div class="compagnon gens" role="img" hidden>${CHAPEAU}<div><b></b><div class="jauge"><i></i></div></div></div>
+      <div class="compagnon gens" role="img" hidden>${CHAPEAU}<div><b></b><div class="jauge"><i></i></div><b></b><small></small></div></div>
       <p class="phrase alerte" role="alert"></p>
       <p class="phrase parole" role="status"></p>
       <div class="pieces" hidden></div><p class="phrase message" role="status"></p><p class="phrase invite" role="status"></p>
@@ -186,10 +187,10 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   const usure = `<div class="p papier"></div><div class="p ecaille"></div>`
   const composer = (fond: string, gauche: string, droite: string) => `${fond}<div class="p cote">${gauche}</div>${usure}<div class="p cote droite">${droite}</div>`
 
-  /** « sur 15 » : celle du boss vient en plus, « 16 sur 15 » (porteur, #122). */
+  /** « sur 15 » : celle du boss vient en plus, « 16 sur 15 » (porteur, #122). Rien au temple : le nombre dépend des bateaux, et le panneau dit ce qu'il en reste. */
   const surCombien = () => {
     const { derniere, vagues } = difficultes[reglages.difficulte] ?? {}
-    return derniere ? ` sur ${derniere - (vagues?.at(-1)?.boss ? 1 : 0)}` : ''
+    return derniere && prise.niveau.numero !== 3 ? ` sur ${derniere - (vagues?.at(-1)?.boss ? 1 : 0)}` : ''
   }
   /** Une goule à terre, couchée sur le côté. */
   const tombee = (nom: string, x: number, y: number, h: number) => `<div class="p" style="left:${x}px;top:${y}px;transform:rotate(90deg);transform-origin:0 0">${img(nom, 0, 0, h)}</div>`
@@ -648,27 +649,31 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     return moment === 'intermede' && vague === 0 ? 'Prépare-toi : le premier assaut arrive' : ''
   }
   /** Au temple : ce qu'il y a à faire, quand rien d'autre ne s'écrit. */
-  function auTemple({ sanctuaire, moment, vague, victoire, sortie }: Etat) {
-    const { choix, accueil, bateau, survivants } = sanctuaire!
-    if (victoire) return sortie ? 'Le dernier bateau t’attend en bas de l’escalier' : 'Le jour se lève. Le bateau revient vous chercher.'
+  function auTemple({ sanctuaire, moment, vague, victoire, sortie, compteARebours }: Etat) {
+    if (victoire) return sortie ? 'Le dernier bateau t’attend en bas de l’escalier' : 'Le jour se lève. Le dernier bateau vous attend.'
     if (moment !== 'intermede') return ''
-    if (accueil) return 'Suis le vieux sonneur'
-    if (choix && bateau.etape === 'amarre') return 'Au quai, choisis le groupe que le bateau emmène'
-    if (survivants.some((v) => v.ou === 'bateau' && v.etape === 'va')) return 'Ils embarquent'
-    return vague || !accueil ? 'Quand tu es prêt, frappe la cloche de la cour' : ''
+    return `${sanctuaire!.accueil ? 'Suis le vieux sonneur — ' : ''}${vague ? 'prochain' : 'premier'} assaut dans ${Math.ceil(compteARebours / 60)} s`.replace(/^p/, 'P')
   }
   function dessinerTemple({ sanctuaire: s }: Etat) {
     const combien = (...etapes: string[]) => s!.survivants.filter((v) => etapes.includes(v.etape)).length
     const [la, pris, sauves] = s ? [combien('la', 'va', 'traine'), combien('traine'), combien('sauve')] : [0, 0, 0]
-    siChange('gens', s ? `${la} ${pris} ${sauves} ${s.ligne}` : '', () => {
+    const encore = s ? assautsEncore(s) : 0
+    const mur = s ? Math.ceil((s.murs[s.ligne] ?? 0) * 100) : 0
+    siChange('gens', s ? `${la} ${pris} ${sauves} ${s.ligne} ${mur} ${encore} ${s.dernier}` : '', () => {
       const bloc = $('.gens')
       bloc.hidden = !s
       if (!s) return
-      const dit = pris ? `${pris > 1 ? `${pris} sont emportés` : 'On en emporte un'} !` : `À sauver : ${la} — partis : ${sauves} — murs : ${3 - s.ligne}`
+      const dit = pris ? `${pris > 1 ? `${pris} sont emportés` : 'On en emporte un'} !` : `À sauver : ${la} — partis : ${sauves}`
       bloc.className = `compagnon gens${pris ? ' aTerre' : ''}`
-      bloc.setAttribute('aria-label', dit)
-      bloc.querySelector('b')!.textContent = dit
-      bloc.querySelector<HTMLElement>('i')!.style.width = jauge10(la / s.survivants.length)
+      const tient = ['Premier mur', 'Deuxième mur', 'Porte de la grande salle'][s.ligne] ?? 'Plus aucun mur'
+      const nuit = s.dernier ? 'Dernier assaut' : `Tout le monde parti dans ${encore} assaut${encore > 1 ? 's' : ''}`
+      bloc.setAttribute('aria-label', `${tient} : ${mur} %. ${dit}. ${nuit}`)
+      const [nom, combien] = bloc.querySelectorAll('b')
+      nom!.textContent = tient
+      combien!.textContent = dit
+      bloc.querySelector('small')!.textContent = nuit
+      bloc.querySelector<HTMLElement>('i')!.style.width = `${mur}%`
+      bloc.classList.toggle('cede', mur < 100 * MUR.cede)
     })
     const dragon = s?.dragon && !s.dragon.mort ? s.dragon : null
     if (s) siChange('crabe', dragon ? `${jauge10(dragon.vie)} ${dragon.corps.length}` : '', () => {

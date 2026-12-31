@@ -1,10 +1,8 @@
 // Ce que l'écran annonce au joueur en une phrase : une vague finie, un achat, une pièce posée, un coéquipier à terre.
 import { NOMS, PASSAGES, fois } from '../interface/textes.ts'
 import type { Article } from '../partie/achats.ts'
-import { DECORS } from '../partie/decors.ts'
 import type { Decor } from '../partie/decor.ts'
 import type { Etat, Evenement } from '../partie/partie.ts'
-import type { Apport } from '../partie/sanctuaire.ts'
 import type { SorteDeKit } from '../partie/pose.ts'
 import { ACCES } from '../partie/scelles.ts'
 import type { Niveau } from './niveaux.ts'
@@ -17,11 +15,8 @@ export interface Annonce {
 export const PAS_D_ANNONCE = 3 * 60
 
 export const PIECES: Record<SorteDeKit, { nom: string; Nom: string; e: string }> = { barricade: { nom: 'la barricade', Nom: 'Barricade', e: 'e' }, tourelle: { nom: 'la tourelle', Nom: 'Tourelle', e: 'e' }, mine: { nom: 'la mine', Nom: 'Mine', e: 'e' }, barbele: { nom: 'les barbelés', Nom: 'Barbelés', e: 's' }, petards: { nom: 'les pétards', Nom: 'Pétards', e: 's' } }
-/** Au temple, ce que les groupes restés là apportent au calme. */
-const RAPPORTE: Record<Apport, string> = { soin: 'des soins', munitions: 'des munitions', portes: 'les portes réparées', gardes: 'les gardes debout', argent: 'de l’argent' }
 /** Les articles d'une commande, comptés : « Fusil de chasse, Kit de barricade × 2 ». */
 const enListe = (articles: Article[]) => [...new Set(articles)].map((nom) => `${NOMS[nom]}${articles.filter((a) => a === nom).length > 1 ? ` × ${articles.filter((a) => a === nom).length}` : ''}`).join(', ')
-const majuscule = (texte: string) => texte.charAt(0).toUpperCase() + texte.slice(1)
 
 /** Ce que l'auteur seul lit : ses coéquipiers le voient, le leur dire ferait croire que c'est eux. */
 const DE_L_AUTEUR = new Set<Evenement['type']>(['pose', 'mine', 'barbele', 'demontage', 'passage'])
@@ -29,7 +24,7 @@ const DE_L_AUTEUR = new Set<Evenement['type']>(['pose', 'mine', 'barbele', 'demo
 /** Ce qui se passe au temple. */
 function auTemple(e: Evenement): string {
   if (e.type === 'palanquin') return e.etape === 'vient' ? 'Un palanquin blindé : tire ses porteurs, par le côté' : 'Le palanquin est par terre'
-  if (e.type === 'porte') return e.etape === 'cedee' ? `${majuscule(DECORS.temple.decor.aLEcran?.emplacements[e.nom] ?? 'la porte')} a cédé !` : ''
+  if (e.type === 'porte') return e.etape === 'cedee' ? 'Le mur a cédé : recule derrière le suivant !' : ''
   if (e.type === 'dragon') return { vient: 'Le dragon de toile !', pare: 'Sa tête arrête les balles : tire ceux qui le portent', perd: '', avale: 'Il a pris quelqu’un : tue un porteur, il le lâchera', lache: 'Il l’a lâché !', seul: 'Il est seul : sa tête ne le protège plus', mort: 'Le dragon est mort' }[e.etape]
   return ''
 }
@@ -44,10 +39,7 @@ function dansLEquipe({ rang, geste }: Extract<Evenement, { type: 'equipier' }>, 
 function dire(e: Evenement, etat: Etat, decor: Decor, niveau: Niveau['numero']): string {
   if (e.par !== undefined && DE_L_AUTEUR.has(e.type)) return ''
   if (e.type === 'equipier') return dansLEquipe(e, etat)
-  if (e.type === 'prime') {
-    const apports = etat.evenements.flatMap((x) => (x.type === 'apport' ? [RAPPORTE[x.quoi]] : []))
-    return `${niveau > 1 ? 'Assaut repoussé' : 'Vague finie'} — prime : +${e.montant}${apports.length ? `. Le village t’apporte ${apports.join(', ')}` : ''}`
-  }
+  if (e.type === 'prime') return `${niveau > 1 ? 'Assaut repoussé' : 'Vague finie'} — prime : +${e.montant}`
   if (e.type === 'commande') return etat.victoire ? 'Ta commande redescend tout de suite' : 'Commande partie : elle redescendra après la vague'
   if (e.type === 'bateau' && e.etape === 'cloche' && !etat.victoire && decor.lagune) return `Une cloche : le bateau vient à quai, devant ${decor.lagune.escales.find((x) => x.nom === e.escale)!.lieu}`
   if (e.type === 'bateau' && e.etape === 'part') return 'Le bateau repart'

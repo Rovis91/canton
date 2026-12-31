@@ -318,13 +318,12 @@ _Éviter_ : monde, zone (c'est une partie du quartier)
 
 ## Le temple
 
-**Habitant** : quelqu'un qui vit au temple. **Emporté** : une goule le traîne dehors. **Groupe** : trois habitants qui partent ensemble ; ce qu'ils **apportent** se perd avec leur départ. **Désigner** : dire quel groupe part au bateau.
+**Habitant** : quelqu'un qui vit au temple. **Emporté** : une goule le traîne dehors. **Zone** : ce que garde un mur ; lui tombé, on a quelques secondes pour la quitter ; un habitant qui y est encore est perdu. **Groupe** : trois habitants qui partent par le même bateau.
 _Éviter_ : otage, civil, PNJ
 
 **Mur** : une des trois défenses, de la route au quai : le **premier mur**, l'enceinte de la cour, la grande salle. **Se replier** : passer derrière le mur suivant. **Garde** : un habitant armé, qui tient le mur.
 
-**Barrer** une porte : la fermer d'un madrier. **Cédée** : tombée, elle ne se referme plus.
-_Éviter_ : barricader (c'est poser une barricade)
+**Cédé** : un mur dont la vie est à zéro ; ses portes, qui s'ouvraient seules devant les siens, restent béantes.
 
 **Hallebarde** : l'arme de corps à corps du temple, à la place de la mailloche. Son coup **fauche**.
 

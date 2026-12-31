@@ -295,6 +295,12 @@
   @media (prefers-reduced-motion: reduce) { .alerte, .compagnon.aTerre { animation: none; } }
   .compagnon.aTerre i { background: #ffd9a0; }
   .compagnon.mort { opacity: .6; }
+  /* Le temple : le mur qui tient, puis ceux qu'il reste à emmener. */
+  .gens { align-items: flex-start; font-size: 28px; line-height: 1.25; }
+  .gens b, .gens small { display: block; }
+  .gens small { font-size: 22px; }
+  .gens .jauge { width: 300px; margin: 4px 0 8px; }
+  .gens.cede .jauge i { background: #c8451d; }
   .compagnon.mort .jauge { display: none; }
   .crabe { position: absolute; left: 50%; top: calc(24px * var(--e)); width: 900px; padding: 12px 40px 8px; background: rgb(22 25 26 / .8); color: #f0e6ca; text-align: center; font-size: 34px; transform: translateX(-50%) scale(max(.62, var(--e))); transform-origin: 50% 0; }
   /* Au temple, le compte des habitants tient le coin de gauche. */

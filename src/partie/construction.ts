@@ -120,6 +120,10 @@ export function creerConstruction(
       if (rang < 0) throw new Error(`Le décor n'a pas d'emplacement « ${nom} »`)
       regler(rang, solidite ?? pleine(rang))
     },
+    /** Le joueur passe cette porte debout ; pour les ennemis et leur plan de marche, elle reste fermée. */
+    entrouvrir(nom: string, ouverte: boolean) {
+      physique.barricade(rangs[emplacements.findIndex(([n]) => n === nom)]!, !ouverte)
+    },
     inviter,
     /** Le rang, dans la physique, de la tourelle debout de ce nom ; undefined s'il n'y en a pas. */
     tourelleDebout: (nom: string) => rangs[etat.emplacements.findIndex((e) => e.nom === nom && e.sorte === 'tourelle' && e.solidite > 0)],

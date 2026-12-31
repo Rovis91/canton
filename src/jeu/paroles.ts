@@ -23,14 +23,12 @@ export const PAROLES: Record<Parole, Replique> = {
 }
 /** Ce que dit le vieux sonneur, au temple (#123). */
 export const REPLIQUES: Record<Phrase, Replique> = {
-  arrivee: ['你來了！跟我走，我帶你看看我們的村子。', 'Te voilà ! Suis-moi, je te montre notre village.'],
-  village: ['轟炸以後，我們沒地方去，就住進了這座廟。', 'Après les bombes, on n’avait nulle part où aller. On s’est installés dans le temple.'],
-  cloche: ['你準備好了，就敲這口鐘。人人都會躲進大殿。', 'Quand tu seras prêt, frappe cette cloche : tout le monde courra à la grande salle.'],
-  jardins: ['四十年，我們種菜、種稻。守得住，就有得吃。', 'Quarante ans qu’on cultive ici. Tant que ce mur tient, on a de quoi te soigner.'],
-  murs: ['牠們只從這條路來。三道牆，守住一道是一道。', 'Ils ne viennent que par cette route. Trois murs : tiens chacun le plus longtemps possible.'],
-  bateau: ['清乾淨了！船來了，誰先走，由你說。', 'La voie est libre, le bateau arrive ! À toi de dire qui part.'],
+  arrivee: ['你來了！死城醒了。船來帶人走，你守住牆！', 'Te voilà ! La ville morte s’est réveillée. Les bateaux emmènent les nôtres : tiens les murs, le temps qu’ils partent.'],
+  boutique: ['要買東西，來大殿。多一條船，就早走一步。', 'Pour acheter, viens ici, dans la grande salle. Un bateau de plus, et nous serons tous partis plus tôt.'],
+  murs: ['牠們從那邊來。三道牆，破一道，退一道。', 'Ils viennent de là-bas. Trois murs : quand l’un cède, on recule derrière le suivant.'],
   repli: ['牆破了！退到廟門！', 'Le mur est tombé ! Repliez-vous dans la cour !'],
   repliSalle: ['守不住了！退進大殿！', 'La cour est perdue ! Tous dans la grande salle !'],
+  repliQuai: ['大殿守不住了！退到船邊！', 'La salle est perdue ! Tous au bateau !'],
   pris: ['放開我！救命！', 'Lâchez-moi ! À moi !'],
   dernier: ['聽，鼓聲……出事那天早上，龍也出來了。', 'Écoute les tambours… Le matin des bombes aussi, le dragon sortait.'],
   dragon: ['龍頭是鐵的。打抬龍的人！', 'Sa tête est de fer. Abats ceux qui le portent !'],
@@ -58,14 +56,12 @@ export const PAROLES_DITES: Record<Parole, string> = {
   fini: 'Ta tscham liu. Ngo mun jäng liu!',
 }
 export const REPLIQUES_DITES: Record<Phrase, string> = {
-  arrivee: 'Näi loi liu! Gan ngo dsau, ngo dai näi hon hon ngo mun dik tschün dsi.',
-  village: 'Gwang dsa ji hau, ngo mun mut däi fong höi, dsau dsü dsön liu dse dso miu.',
-  cloche: 'Näi dsön bäi ho liu, dsau hau dse hau dsung. Jan jan do wui do dsön dai din.',
-  jardins: 'Säi sap nin, ngo mun dsung tschoi, dsung do. Sau dak dsü, dsau jau dak häk.',
-  murs: 'Ta mun dsi tschung dse tiu lo loi. Sam do tschöng, sau dsü jat do si jat do.',
-  bateau: 'Tsching gon dsing liu! Schün loi liu, söi sin dsau, jau näi schüt.',
+  arrivee: 'Näi loi liu! Säi sing sing liu. Schün loi dai jan dsau, näi sau dsü tschöng!',
+  boutique: 'Jiu mai dung sai, loi dai din. Do jat tiu schün, dsau dso dsau jat bo.',
+  murs: 'Ta mun tschung na bin loi. Sam do tschöng, po jat do, töi jat do.',
   repli: 'Tschöng po liu! Töi do miu mun!',
   repliSalle: 'Sau bat dsü liu! Töi dsön dai din!',
+  repliQuai: 'Dai din sau bat dsü liu! Töi do schün bin!',
   pris: 'Fong hoi ngo! Gau mäng!',
   dernier: 'Ting, gu sing. Tschöt si na tin dso söng, lung ja tschöt loi liu.',
   dragon: 'Lung tau si tit dik. Da toi lung dik jan!',

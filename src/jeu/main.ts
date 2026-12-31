@@ -6,7 +6,7 @@ import { DefaultLoadingManager, Timer } from 'three'
 import { creerInterface, type Reglages } from '../interface/interface.ts'
 import { DU_MATERIAU, PASSAGES, nombre } from '../interface/textes.ts'
 import { RATION } from '../partie/lagune.ts'
-import { BOURSE, type Apport } from '../partie/sanctuaire.ts'
+import { BOURSE } from '../partie/sanctuaire.ts'
 import { ACCES } from '../partie/scelles.ts'
 import { GRENADES } from '../partie/achats.ts'
 import { ARMES } from '../partie/arme.ts'
@@ -689,21 +689,6 @@ function passageDevant({ passageDevant: devant, passageVu, poches }: typeof part
   if (devant.sorte === 'fermeture') return 'E tenue : débarrer'
   return devant.manque ? bois(devant.nom) : `${bois(devant.nom)} — E tenue`
 }
-/** Ce qu'un groupe apporte, dit au moment de le laisser partir. */
-const CE_QU_ILS_APPORTENT: Record<Apport, string> = { soin: 'ils te soignent à chaque calme', munitions: 'ils te refont des munitions', portes: 'ils réparent les portes', gardes: 'ils remettent les gardes debout', argent: 'ils rapportent de l’argent' }
-/** Au temple : prendre la hallebarde, faire partir un groupe, barrer une porte. */
-function templeDevant({ sanctuaire }: typeof partie.etat) {
-  const devant = sanctuaire?.devant
-  if (!devant) return ''
-  if (devant.sorte === 'hallebarde') return 'E : prendre la hallebarde'
-  if (devant.sorte === 'groupe') {
-    const { nom, apport } = decor.sanctuaire!.groupes[devant.rang]!
-    return `E : faire partir ${nom}${apport ? ` — ici, ${CE_QU_ILS_APPORTENT[apport]}` : ''}`
-  }
-  const porte = sanctuaire.portes.find((p) => p.nom === devant.nom)!
-  if (porte.geste > 0) return porte.etape === 'barree' ? 'Tu l’ouvres…' : 'Tu la barres…'
-  return porte.etape === 'barree' ? 'E tenue : rouvrir la porte' : 'E tenue : barrer la porte'
-}
 /** N'écrit que ce qui change : l'écran est relu à chaque image. */
 const ecrire = (id: string, texte: string) => { if (element(id).textContent !== texte) element(id).textContent = texte }
 /** À plusieurs : à terre, hors de combat, ou devant quelqu'un à relever. */
@@ -733,7 +718,7 @@ function afficherEtat(etat = partie.etat) {
     : etat.moment === 'intermede' && [decor.gong, decor.cloche].some((g) => g && atteintVolume(etat.joueur, vue.lacet, g, DIFFICULTES[reglages.difficulte].corpsACorps.portee)) ? 'F ou tir : frapper'
     : etat.pistoletDevant ? 'E : prendre le pistolet'
     : tas ? `E : ramasser ${DU_MATERIAU[tas.sorte]}${tas.lot ? ` (${tas.lot})` : ''}`
-    : caisseDevant(etat) || accesDevant(etat) || passageDevant(etat) || templeDevant(etat))
+    : caisseDevant(etat) || accesDevant(etat) || passageDevant(etat) || (etat.sanctuaire?.devant ? 'E : prendre la hallebarde' : ''))
   ihm.image(etat, { message: pas < annonce.fin ? annonce.texte : '', invite: lachee !== null && performance.now() - lachee > 500 ? 'Clic : reprendre la souris — Échap : le menu' : phrase, pieces: apercu && !apercu.deplace ? '' : pas < menuDesPieces ? `Rien à poser : ${OU_LES_PRENDRE}` : null }, joue)
 }
 

@@ -73,7 +73,7 @@ const assautsDe = (assauts: Partial<Vague>[], nom: NomDifficulte): Difficulte =>
 })
 
 /**
- * Le temple (#123) : neuf assauts, tous du faubourg. Réglés pour que le premier mur tienne jusqu'au troisième environ, le deuxième jusqu'au sixième ; les palanquins viennent dès le quatrième,
+ * Le temple (#123) : neuf assauts au plus, tous de l'avenue. Le dernier, celui du dragon, vient dès que ceux qui restent tiennent dans les bateaux. Réglés pour que le premier mur tienne jusqu'au troisième environ, le deuxième jusqu'au sixième ; les palanquins viennent dès le quatrième,
  * le dragon de toile au dernier. Compté pour la difficulté normale.
  */
 const ASSAUTS_DU_TEMPLE: Partial<Vague>[] = [

@@ -348,7 +348,7 @@ const HABITS = [
   ['coton-ecru', 'charbon', 'indigo'], ['indigo', 'brun', 'drap'], ['coton-vert', 'coton-noir', 'coton-ecru'], ['brun', 'indigo', 'corde'], ['chair', 'drap', 'coton-noir'], ['kaki', 'charbon', 'cuir'],
   ['drap', 'brun', 'coton-ecru'], ['coton-noir', 'indigo', 'chair'], ['corde', 'coton-noir', 'cuir'], ['acier', 'brun', 'indigo'],
 ] as const
-const DU_ROLE = { sonneur: ['laque', 'coton-noir', 'cuir'], soigneuse: ['ivoire', 'indigo', 'ivoire'], marchande: ['coton-vert', 'charbon', 'cuir'], garde: ['indigo', 'brun', 'cuir'] } as const
+const DU_ROLE = { sonneur: ['laque', 'coton-noir', 'cuir'], marchande: ['coton-vert', 'charbon', 'cuir'], garde: ['indigo', 'brun', 'cuir'] } as const
 const PEUR = 9 // mètres : une goule plus proche, et il se couvre la tête
 /** Les gestes qu'on fait assis par terre. */
 const ASSIS: readonly Geste[] = ['assis', 'coud']
@@ -370,7 +370,7 @@ export function creerSurvivants(scene: THREE.Object3D, corps: Record<'femme' | '
     const t = (k: number) => ((rang * 7 + k * 5) % 11) / 11 - 0.45 // toujours les mêmes, d'une partie à l'autre
     const femme = nom.startsWith('la ')
     const apparence: Apparence = {
-      ...RIEN, sans: new Set([...(femme && role !== 'soigneuse' && rang % 2 ? ['tablier'] : []), ...(rang % 3 === 1 ? ['chiffon'] : [])] as Piece[]),
+      ...RIEN, sans: new Set([...(femme && rang % 2 ? ['tablier'] : []), ...(rang % 3 === 1 ? ['chiffon'] : [])] as Piece[]),
       teintes: { chemise: teinte(chemise), pantalon: teinte(pantalon), tablier: teinte(tablier), ...(rang % 2 && role !== 'sonneur' && { cheveux: teinte('cheveux-noirs') }) },
       chair: { ventre: 0.02 * t(1), poitrine: 0.012 * t(2), bras: 0.006 * t(3), jambes: 0.01 * t(4) },
       visage: { machoire: 0.25 * t(5), nez: 0.012 * t(6), long: 0.12 * t(7), joues: 0.01 * t(8), crane: 0.08 * t(9) }, ton: { chemise: 0.15 * t(2), pantalon: 0.12 * t(3), peau: 0.14 * t(4) },
@@ -413,9 +413,9 @@ export function creerSurvivants(scene: THREE.Object3D, corps: Record<'femme' | '
         qui.poser(v.x, v.pieds, v.z, v.cap, dt, oeil, (
           v.etape === 'traine' ? { traine: true }
           : v.etape !== 'la' || pres ? { peur: pres }
-          // Chez lui, il travaille ; dans la salle, on s'assied ; au quai, on attend debout.
+          // Chez lui, il travaille ; réfugié, on s'assied.
           : v.ou === 'chez lui' ? { travail: v.geste, assis: ASSIS.includes(v.geste), mort: v.geste === 'couche' }
-          : v.ou === 'salle' ? { assis: rang % 4 !== 0 } : { travail: 'debout' }
+          : v.ou === 'refuge' ? { assis: rang % 4 !== 0 } : { travail: 'debout' }
         ))
       }
     },

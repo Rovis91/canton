@@ -73,7 +73,7 @@ def eclairer(scene, creux=False):
         return
     fond.inputs[0].default_value, fond.inputs[1].default_value = (*CIEL['couleur'], 1), CIEL['force'] * LUMIERE['exposition']
     # Le village : de l'eau de tous côtés, et le fond clair du soleil bas renvoyé par elle. Le temple : le canal au sud, la colline des deux côtés.
-    autour = [('eau', (0.05, 0.06, 0.055), (-160, 330, -160, 280, -0.55))] if NIVEAU == 'village' else [('eau', (0.03, 0.05, 0.06), (-160, 260, 214.1, 257.9, -0.55)), ('loin', (0.05, 0.06, 0.04), (-160, -18, 60, 214, 8)), ('loin', (0.05, 0.06, 0.04), (118, 260, 60, 214, 8))] if NIVEAU == 'temple' else [('eau', (0.03, 0.05, 0.045), (-60, 180, -100, 1.9, -0.8))] + [('loin', (0.16, 0.17, 0.14), c) for c in ((-60, 4, 2, 180, -0.3), (116, 180, 2, 180, -0.3), (4, 116, 119, 180, -0.3))]
+    autour = [('eau', (0.05, 0.06, 0.055), (-160, 330, -160, 280, -0.55))] if NIVEAU == 'village' else [('eau', (0.03, 0.05, 0.06), (-160, 260, 192, 257.9, -0.55)), ('loin', (0.05, 0.06, 0.04), (-160, -18, 60, 214, 8)), ('loin', (0.05, 0.06, 0.04), (118, 260, 60, 214, 8))] if NIVEAU == 'temple' else [('eau', (0.03, 0.05, 0.045), (-60, 180, -100, 1.9, -0.8))] + [('loin', (0.16, 0.17, 0.14), c) for c in ((-60, 4, 2, 180, -0.3), (116, 180, 2, 180, -0.3), (4, 116, 119, 180, -0.3))]
     for sorte, c, (x0, x1, z0, z1, y) in autour:
         q = maillage(sorte, np.array([(x0, y, z1), (x1, y, z1), (x1, y, z0), (x0, y, z1), (x1, y, z0), (x0, y, z0)], np.float32))
         q.data.materials.append(matiere(sorte, c, None))
@@ -111,7 +111,8 @@ def eclairages(scene):
         return
     fond, soleil = scene.world.node_tree.nodes['Background'].inputs[1], bpy.data.lights['soleil']
     avant = fond.default_value, soleil.energy, scene.cycles.samples
-    fond.default_value, soleil.energy, scene.cycles.samples = 0, 0, scene.cycles.samples // 2
+    # Au temple, quatre cents points de lampe : à moins de 128 passes, chaque point du mur n'en voit que quelques-uns, et tout se couvre de taches.
+    fond.default_value, soleil.energy, scene.cycles.samples = 0, 0, max(scene.cycles.samples // 2, 128 if NIVEAU == 'temple' else 0)
     for p, force in BRAISES:
         p.energy = force
     yield

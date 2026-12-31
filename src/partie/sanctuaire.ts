@@ -1,10 +1,9 @@
-// Le temple à garder (#123) : ceux qui y vivent, les trois murs et leurs portes, les gardes, le bateau qui emmène un groupe par assaut, les palanquins, les pétards et le dragon de toile.
+// Le temple à garder (#123) : ceux qui y vivent, les trois murs et leurs portes, les gardes, les bateaux qui les emmènent, les palanquins, les pétards et le dragon de toile.
 // La partie l'appelle à chaque pas ; rien ici ne s'affiche. Les lieux sont dans temple.ts, les assauts dans decors.ts.
-import { ARMES } from './arme.ts'
 import { distanceAuRayon, distanceAuVolume, type Decor, type Surface, type Volume } from './decor.ts'
 import type { Difficulte } from './difficulte.ts'
-import { lePlusPres, type Equipe, type Place } from './equipe.ts'
-import { TYPES, type Cible, type Ennemis, type TypeEnnemi } from './ennemis.ts'
+import { type Cible, type Ennemis, type TypeEnnemi } from './ennemis.ts'
+import { lePlusPres, type Equipe } from './equipe.ts'
 import type { Escale } from './lagune.ts'
 import type { Agent, Navigation, Point } from './navigation.ts'
 import type { Etat } from './partie.ts'
@@ -14,11 +13,9 @@ import { SAUVE } from './score.ts'
 import { MESURES } from './zones.ts'
 
 type Ici = { x: number; z: number }
-export type Role = 'sonneur' | 'soigneuse' | 'marchande'
+export type Role = 'sonneur' | 'marchande'
 /** Ce que fait quelqu'un quand tout est calme. */
 export type Geste = 'debout' | 'assis' | 'couche' | 'bine' | 'seme' | 'martele' | 'remue' | 'coud' | 'etend'
-/** Ce qu'un groupe apporte à chaque calme, tant qu'il est là et que son lieu tient. */
-export type Apport = 'soin' | 'munitions' | 'portes' | 'gardes' | 'argent'
 /** Où il vit : `cap` en degrés, 0 vers le sud. */
 export interface Habitant extends Point {
   nom: string
@@ -27,23 +24,19 @@ export interface Habitant extends Point {
   geste: Geste
 }
 export interface Sanctuaire {
-  salle: Surface
-  coeur: Point
   /** Les sols d'où viennent les assauts : un seul côté. */
   front: Surface[]
-  /** Où ils traînent celui qu'ils ont pris : là, il est perdu. */
-  sortie: Point
-  /** Du premier mur au dernier : ses portes, et où se pose un palanquin devant lui. */
-  lignes: { nom: string; portes: string[]; devant: Point }[]
+  /** Du premier mur au dernier : ses portes, où se pose un palanquin devant lui, et où l'on se réfugie quand il tombe, par rangs de six (écarts en x et z). */
+  lignes: { nom: string; portes: string[]; devant: Point; refuge: Point & { ecart: [number, number] } }[]
   /** Les portes à claire-voie, qui sont aussi des emplacements du décor. */
   portes: Record<string, Volume>
   escale: Escale
-  /** Où tient la marchande : dans la cour, puis dans la grande salle quand la cour est perdue. */
-  etals: [Surface, Surface]
+  /** Où l'on achète, dans la grande salle. */
+  etal: Surface
   hallebarde: Ici & { pieds: number; haut: number }
   accueil: (Point & { phrase: Replique })[]
-  /** `quai` : où ils attendent le bateau. */
-  groupes: { nom: string; apport: Apport | null; quai: Ici; gens: Habitant[] }[]
+  /** Dans l'ordre où ils embarquent. */
+  groupes: { nom: string; gens: Habitant[] }[]
   restent: Habitant[]
   gardes: { nom: string; postes: Point[] }[]
 }
@@ -51,22 +44,23 @@ export interface Sanctuaire {
 // Tout ce qui suit est valeur de sensation.
 /** L'argent emporté du niveau d'avant, au plus : il paierait sinon trop de tourelles d'entrée. */
 export const BOURSE = 1500
-/** Le bateau : `reste` : combien de secondes il s'attarde après avoir déposé le joueur ; `montee` : au moins, à chaque accostage, le temps qu'on les voie monter. */
-export const BATEAU = { allure: 11, reste: 6, montee: 3, taille: [9.4, 2.2, 3.4] as Triplet }
-/** Les gens : leur allure, celle de qui les traîne (m/s), combien au plus sont traînés à la fois, d'où on s'adresse à un groupe (m). */
-export const SURVIVANT = { allure: 4.6, traine: 2.2, ensemble: 3, pres: 3.4 }
+/** Le bateau : `reste` : combien de secondes il s'attarde après avoir déposé le joueur ; `montee` : au moins, à chaque accostage, le temps qu'on les voie monter ; `places` : combien il en prend ; `auPlus` : combien de bateaux en tout. */
+export const BATEAU = { allure: 11, reste: 6, montee: 3, places: 3, auPlus: 3, taille: [9.4, 2.2, 3.4] as Triplet }
+/** Les gens : leur allure, celle de qui les traîne (m/s), combien au plus sont traînés à la fois. */
+export const SURVIVANT = { allure: 4.6, traine: 2.2, ensemble: 3 }
 /** Le vieux sonneur mène le joueur : il marche, attend qu'il soit à cette distance (m), lui parle, et repart après ces secondes. */
 export const ACCUEIL = { allure: 4.2, pres: 7, pause: 4.5 }
-/** Ce que chaque groupe apporte à chaque calme : toute la vie, toutes les munitions (porteur, 2026-12-31), et cet argent. */
-export const APPORT = { argent: 250 }
-/** La soigneuse, d'aussi près : points par seconde, après combien de temps sans coup. */
-const SOIN = { vitesse: 3, pres: 4, repos: 4 }
+/** Les assauts s'enchaînent seuls : les secondes avant le premier, le temps de la visite, puis entre deux. */
+export const REPIT = { premier: 75, entre: 25 }
 /** Un palanquin par terre : un obstacle. */
 export const couche = (p: EtatPalanquin): Volume => ({ centre: [p.x, p.pieds + 0.75, p.z], taille: [1.7, 1.5, 1.8], lacet: p.cap })
-/** Un garde : sa vie, son vieux fusil, d'où une goule s'en prend à lui, d'où elle y renonce, et de si près d'une porte il la voit entre les rondins (m). */
-export const GARDE = { vie: 120, delai: 3.2, portee: 34, degats: 20, allure: 5.2, prend: 3.5, lache: 7, auxPortes: 2.5 }
-/** Une porte se barre ou se débarre en tenant la touche ces secondes, d'aussi près ; ce qu'elle encaisse, en fois une barricade ; et quand son mur devient le premier, les secondes qu'elle laisse à ceux qui se replient. */
-export const PORTE = { geste: 0.8, pres: 2.8, solidite: 6, repli: 10 }
+/** Un garde (seuls, ils perdent le premier mur au deuxième assaut : ils aident, ils ne remplacent pas le joueur) : sa vie, son vieux fusil, d'où une goule s'en prend à lui, d'où elle y renonce, et de si près d'une porte il la voit entre les rondins (m). */
+export const GARDE = { vie: 120, delai: 4, portee: 34, degats: 9, allure: 5.2, prend: 3.5, lache: 7, auxPortes: 2.5 }
+/** Un mur : ce qu'il encaisse, en fois une barricade, toutes ses portes ensemble ; d'où une porte s'ouvre devant le joueur et les siens (m), les ennemis la trouvant toujours fermée ; la part de vie où l'on dit qu'il cède ; lui tombé, les secondes qu'on a pour quitter sa zone. */
+export const MUR = { solidite: 7, passe: 2.4, cede: 0.35, repli: 15 }
+/** Ceux qui attendent encore un bateau, hors ceux qui partent avec le joueur, et combien d'assauts il faut pour les emmener tous. */
+export const aEmmener = (s: EtatSanctuaire) => s.survivants.filter((v) => v.groupe !== null && (v.etape === 'la' || v.etape === 'va' || v.etape === 'traine'))
+export const assautsEncore = (s: EtatSanctuaire) => Math.ceil(aEmmener(s).length / (BATEAU.places * s.bateaux))
 /** Ce qu'ils visent : la part de chaque type qui va à ceux de la salle ; blessé, ou le joueur sous la main, c'est à lui qu'ils en veulent. */
 const VERS_LA_SALLE: Record<TypeEnnemi, number> = { goule: 0.7, sprinteuse: 0.6, echafaudeur: 0.5, aquatique: 0.8, brute: 0.8, porteur: 0.8, pecheur: 0, chien: 0, boss: 0, dragon: 0 }
 const SOUS_LA_MAIN = 3
@@ -99,7 +93,7 @@ export interface EtatSurvivant extends Ici {
   cap: number
   marche: boolean
   /** Où il est, ou va s'il marche. */
-  ou: 'chez lui' | 'salle' | 'quai' | 'bateau'
+  ou: 'chez lui' | 'refuge' | 'bateau'
   etape: 'la' | 'va' | 'traine' | 'sauve' | 'perdu'
   /** L'ennemi qui le traîne. */
   par: number | null
@@ -109,11 +103,8 @@ export interface EtatPorte {
   /** Le rang de son mur. */
   ligne: number
   volume: Volume
-  etape: 'ouverte' | 'barree' | 'cedee'
-  geste: number
-  /** Ce qui lui reste, ouverte comme barrée, et ce qu'elle a neuve. */
-  solidite: number
-  pleine: number
+  /** Ouverte : devant le joueur, le temps qu'il passe. */
+  etape: 'close' | 'ouverte' | 'cedee'
 }
 export interface EtatGarde extends Ici {
   nom: string
@@ -135,12 +126,16 @@ export interface EtatSanctuaire {
   ligne: number
   /** Le vieux sonneur fait visiter. */
   accueil: boolean
-  /** Le bateau attend qu'on dise quel groupe part. */
-  choix: boolean
+  /** Combien de bateaux se relaient : autant de voyages par assaut. */
+  bateaux: number
+  /** C'est le dernier assaut : ceux qui restent partent avec le joueur. */
+  dernier: boolean
+  /** Ce qui reste à chaque mur, de 1 à 0. */
+  murs: number[]
   bateau: Ici & { etape: 'absent' | 'arrive' | 'amarre' | 'part'; cap: number }
   portes: EtatPorte[]
-  /** Ce que la touche ferait ici : faire partir ce groupe (son rang), une porte, ou prendre la hallebarde. */
-  readonly devant: { sorte: 'groupe'; rang: number } | { sorte: 'porte'; nom: string } | { sorte: 'hallebarde' } | null
+  /** La touche prendrait la hallebarde, pour le joueur dont l'état parle. */
+  readonly devant: boolean
   readonly hallebarde: boolean
   palanquins: EtatPalanquin[]
   petards: (Ici & { id: number; pieds: number; etape: 'meche' | 'claque'; reste: number })[]
@@ -150,12 +145,11 @@ export interface EtatSanctuaire {
   perdu: boolean
   depart: Surface | null
 }
-export type Replique = 'arrivee' | 'village' | 'cloche' | 'jardins' | 'murs' | 'bateau' | 'repli' | 'repliSalle' | 'pris' | 'dernier' | 'dragon' | 'aube'
+export type Replique = 'arrivee' | 'boutique' | 'murs' | 'repli' | 'repliSalle' | 'repliQuai' | 'pris' | 'dernier' | 'dragon' | 'aube'
 export type EvenementSanctuaire =
   | { type: 'survivant'; etape: 'pris' | 'libre' | 'perdu' | 'part' | 'sauve'; qui: string; point: Triplet }
-  | { type: 'garde'; etape: 'tombe' | 'releve'; qui: string; point: Triplet }
-  | { type: 'porte'; etape: 'barree' | 'ouverte' | 'cedee'; nom: string; point: Triplet }
-  | { type: 'apport'; quoi: Apport }
+  | { type: 'garde'; etape: 'tombe'; qui: string; point: Triplet }
+  | { type: 'porte'; etape: 'close' | 'ouverte' | 'cedee'; nom: string; point: Triplet }
   | { type: 'palanquin'; etape: 'vient' | 'tombe'; point: Triplet }
   | { type: 'petards'; etape: 'pose' | 'claque' | 'fin'; point: Triplet }
   | { type: 'dragon'; etape: 'vient' | 'pare' | 'perd' | 'avale' | 'lache' | 'seul' | 'mort'; point: Triplet }
@@ -172,9 +166,10 @@ interface Jeu {
   ennemis: Ennemis
   hasard: () => number
   atteindre(touche: NonNullable<ReturnType<Ennemis['tirer']>>, origine: Triplet, direction: Triplet): void
-  /** Donne cette solidité à cette porte : 0, elle est ouverte. */
+  /** Donne cette solidité à cette porte : 0, elle est tombée. */
   porte(nom: string, solidite: number): void
-  gagner(argent: number): void
+  /** Laisse passer le joueur, et lui seul, par cette porte debout. */
+  entrouvrir(nom: string, ouverte: boolean): void
   /** Le plan de marche se refait : un palanquin est tombé. */
   barrer(): void
   /** Le dragon mort, tous les autres tombent avec lui. */
@@ -193,13 +188,13 @@ export function creerSanctuaire(jeu: Jeu) {
   const lieu = decor.sanctuaire
   const dire = (e: EvenementSanctuaire | { type: 'bateau'; etape: 'cloche' | 'amarre' | 'part'; escale: string }) => void etat.evenements.push(e)
   const places = navigation.places.filter((p) => lieu.front.some((z) => p.x >= z.x[0] && p.x <= z.x[1] && p.z >= z.z[0] && p.z <= z.z[1] && Math.abs(p.y - z.niveau) < 0.6))
-  const PLEINE = PORTE.solidite * difficulte.barricade.solidite
+  const PLEINE = MUR.solidite * difficulte.barricade.solidite
 
   /** Chacun, son groupe, et où il vit. */
   const habitants = [...lieu.restent.map((h) => ({ h, groupe: null as number | null })), ...lieu.groupes.flatMap(({ gens }, groupe) => gens.map((h) => ({ h, groupe })))]
   const cap = (degres: number) => (degres * Math.PI) / 180
-  /** Ce que la touche ferait, pour chaque joueur. */
-  const devants: EtatSanctuaire['devant'][] = []
+  /** La hallebarde est à portée de main, pour chaque joueur. */
+  const devants: boolean[] = []
   /** Ceux qui ont pris la hallebarde : chacun la sienne, comme les armes. */
   const hallebardes: boolean[] = []
   const s: EtatSanctuaire = {
@@ -207,10 +202,12 @@ export function creerSanctuaire(jeu: Jeu) {
     gardes: lieu.gardes.map(({ nom, postes: [p] }) => ({ nom, x: p!.x, z: p!.z, pieds: p!.y, cap: Math.PI, vie: GARDE.vie, etape: 'poste' })),
     ligne: 0,
     accueil: true,
-    choix: false,
+    bateaux: 1,
+    dernier: false,
+    murs: lieu.lignes.map(() => 1),
     bateau: { etape: 'amarre', ...lieu.escale.bateau },
-    portes: lieu.lignes.flatMap(({ portes }, ligne) => portes.map((nom): EtatPorte => ({ nom, ligne, volume: lieu.portes[nom]!, etape: 'ouverte', geste: 0, solidite: PLEINE, pleine: PLEINE }))),
-    get devant() { return devants[equipe.rang()] ?? null },
+    portes: lieu.lignes.flatMap(({ portes }, ligne) => portes.map((nom): EtatPorte => ({ nom, ligne, volume: lieu.portes[nom]!, etape: 'close' }))),
+    get devant() { return devants[equipe.rang()] ?? false },
     get hallebarde() { return hallebardes[equipe.rang()] ?? false },
     palanquins: [],
     petards: [],
@@ -225,12 +222,13 @@ export function creerSanctuaire(jeu: Jeu) {
   const vivant = (id: number) => etat.ennemis.find((e) => e.id === id)
   const parler = (phrase: Replique) => dire({ type: 'replique', phrase })
   const presents = () => s.survivants.filter((v) => v.etape === 'la' || v.etape === 'va' || v.etape === 'traine')
-  const derniere = () => etat.vague === difficulte.derniere
+  /** L'assaut qui vient est-il le dernier : ceux qui restent tiennent dans les bateaux. */
+  const auBout = () => assautsEncore(s) <= 1 || etat.vague + 1 >= difficulte.derniere!
 
   // --- Marcher ---
   const routes = new Map<object, Point[]>()
   function envoyer(v: Ici & { pieds: number }, vers: Point) {
-    // shortcut: les siens passent au travers des portes barrées, sinon un repli les laisserait dehors ; à revoir si l'on veut qu'une porte barrée trop tôt en condamne.
+    // Les siens passent les portes sans les ouvrir aux autres.
     routes.set(v, navigation.trajet({ x: v.x, y: v.pieds, z: v.z }, vers, 'marche', true)?.slice(1) ?? [vers])
   }
   /** Avance d'un pas sur sa route ; vrai : arrivé. */
@@ -255,35 +253,32 @@ export function creerSanctuaire(jeu: Jeu) {
     return !route.length
   }
 
-  // --- Ceux qui vivent ici : chez eux au calme, dans la salle pendant l'assaut, au quai quand le bateau vient ---
+  // --- Ceux qui vivent ici : chez eux tant que leur mur tient, puis derrière le suivant ; au bateau quand vient leur tour ---
   const murDe = (ligne: number) => lieu.portes[lieu.lignes[ligne]!.portes[0]!]!.centre[2]
-  /** Ce lieu est derrière un mur tombé. */
-  const perduAvec = (z: number) => s.ligne > 0 && z < (s.ligne > 2 ? Infinity : murDe(s.ligne))
-  const chezLui = (v: EtatSurvivant): Point & { cap: number } => {
-    const { h } = habitants[s.survivants.indexOf(v)]!
-    if (v.role === 'marchande' && s.ligne > 1) return { x: lieu.etals[1].x[1] + 0.5, y: lieu.etals[1].niveau, z: (lieu.etals[1].z[0] + lieu.etals[1].z[1]) / 2, cap: -90 }
-    return h
-  }
+  /** Ce lieu est devant le mur qui tient. */
+  const perdu = (z: number) => s.ligne > 0 && z < (s.ligne >= lieu.lignes.length ? Infinity : murDe(s.ligne))
+  const chezLui = (v: EtatSurvivant) => habitants[s.survivants.indexOf(v)]!.h
   function mener(v: EtatSurvivant, ou: EtatSurvivant['ou']) {
     const rang = s.survivants.indexOf(v)
-    if (ou === 'chez lui' && v.role !== 'marchande' && perduAvec(chezLui(v).z)) ou = 'salle'
-    if (v.ou === ou && v.etape === 'la' && ou !== 'chez lui') return
+    if (ou === 'chez lui' && perdu(chezLui(v).z)) ou = 'refuge'
     Object.assign(v, { ou, etape: 'va' })
-    const [k, n] = [rang % 6, Math.floor(rang / 6)]
-    const { quai } = v.groupe === null ? { quai: lieu.coeur } : lieu.groupes[v.groupe]!
-    const place = rang % 3
+    const { carre } = lieu.escale
+    const refuge = lieu.lignes[Math.max(0, s.ligne - 1)]!.refuge
     envoyer(v, ou === 'chez lui' ? chezLui(v)
-      // Serrés autour de l'autel, au fond de la salle.
-      : ou === 'salle' ? { x: 42.6 + 2.9 * k + 0.5 * (n % 2), y: lieu.salle.niveau, z: 171.4 - 1.9 * n }
-      : ou === 'quai' ? { x: quai.x + [0, 1.1, 0.4][place]!, y: lieu.escale.carre.niveau, z: quai.z + [0, 0.3, 1.2][place]! }
-      : { x: lieu.escale.carre.x[1] - 0.6, y: lieu.escale.carre.niveau, z: lieu.escale.carre.z[1] - 0.6 })
+      : ou === 'refuge' ? { x: refuge.x + refuge.ecart[0] * (rang % 6), y: refuge.y, z: refuge.z + refuge.ecart[1] * Math.floor(rang / 6) }
+      : { x: carre.x[1] - 0.6, y: carre.niveau, z: carre.z[1] - 0.6 })
   }
-  /** Le sonneur ne se laisse prendre qu'au dernier assaut, ou resté seul. */
-  const prenable = (v: EtatSurvivant) => (v.etape === 'la' || v.etape === 'va') && v.ou !== 'bateau' && (v.role !== 'sonneur' || derniere() || presents().length === 1)
+  /** Le sonneur et la marchande ne se laissent prendre qu'à la fin, ou restés seuls. */
+  const prenable = (v: EtatSurvivant) => (v.etape === 'la' || v.etape === 'va') && v.ou !== 'bateau' && (v.groupe !== null || s.dernier || !aEmmener(s).length)
   function lacher(v: EtatSurvivant) {
     Object.assign(v, { etape: 'va', par: null })
-    mener(v, etat.moment === 'vague' ? 'salle' : s.choix && v.groupe !== null ? 'quai' : 'chez lui')
+    mener(v, etat.victoire || (v.ou === 'bateau' && (s.bateau.etape === 'arrive' || s.bateau.etape === 'amarre')) ? 'bateau' : 'chez lui')
     dire({ type: 'survivant', etape: 'libre', qui: v.nom, point: ici(v, 1.4) })
+  }
+  /** Où ils traînent celui qu'ils ont pris : la porte du dernier mur tombé ; passé là, il est perdu. */
+  const sortie = (): Point => {
+    const { centre: [x, y, z], taille } = lieu.portes[lieu.lignes[Math.max(0, s.ligne - 1)]!.portes[0]!]!
+    return { x, y: y - taille[1] / 2, z: z - 1.5 }
   }
   function vivreLesSurvivants() {
     for (const [rang, v] of s.survivants.entries()) {
@@ -302,7 +297,8 @@ export function creerSanctuaire(jeu: Jeu) {
           if (d > 0.9) Object.assign(v, { x: e.x - (dx / d) * 0.9, z: e.z - (dz / d) * 0.9 })
           v.pieds += (e.pieds - v.pieds) * Math.min(1, 8 * PAS)
           v.cap = Math.atan2(dx, dz)
-          if (plan(e, lieu.sortie) < 2 && Math.abs(e.pieds - lieu.sortie.y) < 1.5) {
+          const la = sortie()
+          if (plan(e, la) < 2 && Math.abs(e.pieds - la.y) < 1.5) {
             Object.assign(v, { etape: 'perdu', par: null })
             dire({ type: 'survivant', etape: 'perdu', qui: v.nom, point: ici(v, 1.4) })
             if (s.dragon?.gueule === rang) s.dragon.gueule = null
@@ -315,11 +311,12 @@ export function creerSanctuaire(jeu: Jeu) {
           // Arrivé avant lui, il l'attend au bord.
           if (s.bateau.etape !== 'amarre') continue
           v.etape = 'sauve'
-          etat.score += SAUVE
+          // À l'aube, tous ceux qui restent sont déjà comptés.
+          if (!etat.victoire) etat.score += SAUVE
           dire({ type: 'survivant', etape: 'sauve', qui: v.nom, point: ici(v, 1.4) })
         } else {
           v.etape = 'la'
-          v.cap = v.ou === 'chez lui' && !guide ? cap(chezLui(v).cap) : v.ou === 'salle' ? Math.PI : v.cap
+          v.cap = v.ou === 'chez lui' && !guide ? cap(chezLui(v).cap) : Math.PI
         }
       }
       v.marche = plan(v, avant) > 0.3 * PAS
@@ -354,44 +351,6 @@ export function creerSanctuaire(jeu: Jeu) {
     }
   }
 
-  // --- Ce que chaque groupe apporte ---
-  const la = (groupe: number) => s.survivants.some((v) => v.groupe === groupe && presents().includes(v))
-  /** Un groupe apporte tant qu'il en reste un, et que le mur devant chez lui tient. */
-  const apporte = (quoi: Apport) => lieu.groupes.filter(({ apport, gens }, i) => apport === quoi && la(i) && !perduAvec(gens[0]!.z)).length
-  function apporter() {
-    for (const quoi of ['soin', 'munitions', 'portes', 'gardes', 'argent'] as const) {
-      const combien = apporte(quoi)
-      if (!combien) continue
-      // À plusieurs, chacun est soigné et rechargé.
-      const chacun = (faire: () => void) => { for (const { rang } of equipe.debouts()) equipe.pour(rang, faire) }
-      if (quoi === 'soin') chacun(() => void (etat.vie = etat.vieMax))
-      if (quoi === 'munitions') chacun(() => { for (const p of etat.arme.portees) p.reserve = ARMES[p.nom].reserve })
-      if (quoi === 'portes') for (const p of s.portes) if (p.etape !== 'cedee') p.solidite = PLEINE
-      if (quoi === 'argent') jeu.gagner(APPORT.argent)
-      if (quoi === 'gardes')
-        for (const g of s.gardes) {
-          if (g.etape !== 'tombe') g.vie = GARDE.vie
-          else {
-            Object.assign(g, { vie: GARDE.vie, etape: 'va' })
-            envoyer(g, posteDe(g))
-            dire({ type: 'garde', etape: 'releve', qui: g.nom, point: ici(g, 1.4) })
-          }
-        }
-      dire({ type: 'apport', quoi })
-    }
-  }
-  /** De chaque joueur : ses coups reçus, et depuis combien de pas il n'en reçoit plus. */
-  const soignes: { coups: number; tranquille: number }[] = []
-  function soigner() {
-    const soigneuse = s.survivants.find((v) => v.role === 'soigneuse' && v.etape === 'la')
-    for (const { rang, joueur, coupsRecus } of equipe.debouts()) {
-      const lui = (soignes[rang] ??= { coups: 0, tranquille: 0 })
-      if (coupsRecus !== lui.coups) Object.assign(lui, { coups: coupsRecus, tranquille: 0 })
-      else lui.tranquille++
-      if (soigneuse && lui.tranquille > enPas(SOIN.repos) && plan(soigneuse, joueur) < SOIN.pres && Math.abs(soigneuse.pieds - joueur.pieds) < 1.5) equipe.pour(rang, () => void (etat.vie > 0 && (etat.vie = Math.min(etat.vieMax, etat.vie + SOIN.vitesse * PAS))))
-    }
-  }
-
   // --- Les gardes ---
   /** La tête du dragon, tant qu'on le porte : ni une tourelle ni un garde n'y gâche ses balles. */
   const invulnerable = (id: number) => id === s.dragon?.tete && s.dragon.corps.length > 0
@@ -413,7 +372,7 @@ export function creerSanctuaire(jeu: Jeu) {
         if (l > GARDE.portee) break
         const direction: Triplet = [v[0] / l, v[1] / l, v[2] / l]
         // Celui qui frappe une porte est sous le mur, hors de vue : ils tirent entre les rondins.
-        const auxPortes = s.portes.some((p) => p.etape === 'barree' && distanceAuVolume(e, p.volume) < GARDE.auxPortes)
+        const auxPortes = s.portes.some((p) => p.etape !== 'cedee' && distanceAuVolume(e, p.volume) < GARDE.auxPortes)
         if (!auxPortes && (physique.lancerRayon(de, direction, l) !== null || croiser(de, direction, l))) continue
         tirs[i] = enPas(GARDE.delai * (0.85 + 0.3 * hasard()))
         g.cap = Math.atan2(v[0], v[2])
@@ -425,47 +384,53 @@ export function creerSanctuaire(jeu: Jeu) {
     }
   }
 
-  // --- Les portes ---
-  const porteDe = (nom: string) => s.portes.find((p) => p.nom === nom)!
-  /** Celles du mur qui tient, à fermer dès que plus personne n'est dedans ; celles de derrière restent ouvertes, pour qui se replie. */
-  const aFermer = new Set<EtatPorte>()
-  let sursis = 0
-  const fermerLeMur = () => { for (const p of s.portes) if (p.ligne === s.ligne && p.etape === 'ouverte') aFermer.add(p) }
-  /** Personne dedans : elle ne se referme pas sur un corps. */
-  const degagee = (p: EtatPorte) => tousALEcart((j) => distanceAuVolume(j, p.volume) > 0.4) && etat.equipiers.every((e) => !e.present || e.chute?.etape !== 'aTerre' || distanceAuVolume(e.joueur, p.volume) > 0.4) && etat.ennemis.every((e) => distanceAuVolume(e, p.volume) > TYPES[e.type].rayon)
-  function mettre(p: EtatPorte, barree: boolean) {
-    p.etape = barree ? 'barree' : 'ouverte'
-    p.geste = 0
-    aFermer.delete(p)
-    jeu.porte(p.nom, barree ? p.solidite : 0)
-    dire({ type: 'porte', etape: p.etape, nom: p.nom, point: p.volume.centre })
+  // --- Les murs : fermés aux ennemis tant qu'ils tiennent, ouverts devant le joueur et les siens ---
+  function mettre(p: EtatPorte, etape: EtatPorte['etape']) {
+    p.etape = etape
+    if (etape !== 'cedee') jeu.entrouvrir(p.nom, etape === 'ouverte')
+    dire({ type: 'porte', etape, nom: p.nom, point: p.volume.centre })
   }
-  /** Celles que les coups ont fait céder : leur mur est perdu, et ce qu'il gardait. */
-  function veillerAuxPortes() {
-    if (sursis > 0 && --sursis === 0 && etat.moment === 'vague') fermerLeMur()
-    for (const p of aFermer) if (degagee(p)) mettre(p, true)
-    for (const p of s.portes) {
-      if (p.etape !== 'barree') continue
-      p.solidite = etat.emplacements.find((e) => e.nom === p.nom)!.solidite
-      if (p.solidite > 0) continue
-      p.etape = 'cedee'
-      dire({ type: 'porte', etape: 'cedee', nom: p.nom, point: p.volume.centre })
-      if (p.ligne < s.ligne) continue
-      s.ligne = p.ligne + 1
-      aFermer.clear()
-      // Le mur est passé : ses autres portes s'ouvrent, sinon une goule s'acharne sur l'une quand l'autre bée.
-      for (const q of s.portes) if (q.ligne === p.ligne && q.etape === 'barree') mettre(q, false)
-      sursis = enPas(PORTE.repli)
-      if (s.ligne < 3) parler(s.ligne === 1 ? 'repli' : 'repliSalle')
-      for (const g of s.gardes) if (g.etape !== 'tombe') {
-        g.etape = 'va'
-        envoyer(g, posteDe(g))
+  /** Les pas qui restent pour quitter la zone du mur qui vient de céder. */
+  let repli = 0
+  function veillerAuxMurs() {
+    if (repli > 0 && --repli === 0 && !etat.victoire)
+      for (const v of s.survivants) if ((v.etape === 'la' || v.etape === 'va') && perdu(v.z)) {
+        v.etape = 'perdu'
+        dire({ type: 'survivant', etape: 'perdu', qui: v.nom, point: ici(v, 1.4) })
       }
-      for (const v of s.survivants) if (v.role === 'marchande' && s.ligne === 2 && (v.etape === 'la' || v.etape === 'va')) mener(v, 'chez lui')
+    const enRoute = [...s.gardes, ...s.survivants].filter((v) => v.etape === 'va')
+    for (const p of s.portes) {
+      if (p.etape === 'cedee') continue
+      const bas = p.volume.centre[1] - p.volume.taille[1] / 2
+      // Ouverte aussi tant qu'un coéquipier à terre est dessous : elle ne se referme pas sur un corps.
+      const devant = equipe.debouts().some(({ joueur }) => distanceAuVolume(joueur, p.volume) < MUR.passe && Math.abs(joueur.pieds - bas) < 1.5) || enRoute.some((v) => distanceAuVolume(v, p.volume) < MUR.passe && Math.abs(v.pieds - bas) < 1.5) || etat.equipiers.some((e) => e.present && e.chute?.etape === 'aTerre' && distanceAuVolume(e.joueur, p.volume) < 0.4)
+      if (devant !== (p.etape === 'ouverte')) mettre(p, devant ? 'ouverte' : 'close')
     }
+    const debout = s.portes.filter((p) => p.ligne === s.ligne)
+    if (!debout.length) return
+    // Ses portes partagent la même vie : un coup sur l'une compte pour toutes.
+    const vie = s.murs[s.ligne]! * PLEINE
+    // Au millionième près : des coups qui tombent juste laisseraient un mur sans vie que rien n'arrête plus, et qui n'aurait pas cédé.
+    const coups = debout.reduce((n, p) => n + vie - etat.emplacements.find((e) => e.nom === p.nom)!.solidite, 0)
+    if (coups < 1e-6) return
+    const reste = vie - coups > 1e-6 ? vie - coups : 0
+    s.murs[s.ligne] = reste / PLEINE
+    for (const p of debout) jeu.porte(p.nom, reste)
+    if (reste) return
+    for (const p of debout) mettre(p, 'cedee')
+    s.ligne++
+    // Le dernier mur tombé, le quai est tout ce qui reste : personne n'est derrière.
+    repli = s.ligne < lieu.lignes.length ? enPas(MUR.repli) : 0
+    parler((['repli', 'repliSalle', 'repliQuai'] as const)[s.ligne - 1]!)
+    for (const g of s.gardes) if (g.etape !== 'tombe') {
+      g.etape = 'va'
+      envoyer(g, posteDe(g))
+    }
+    // Ceux dont la maison vient d'être perdue courent derrière le mur suivant ; les autres continuent leur vie.
+    for (const v of s.survivants) if ((v.etape === 'la' || v.etape === 'va') && v.ou !== 'bateau' && (perdu(v.z) || (v.ou === 'chez lui' && perdu(chezLui(v).z)))) mener(v, 'refuge')
   }
 
-  // --- Le bateau : un aller-retour par assaut, un groupe à la fois ---
+  // --- Les bateaux : à chaque assaut, chacun vient prendre trois habitants ; on n'en voit jamais qu'un à quai ---
   const { bateau: quai, nom: escale, carre } = lieu.escale
   const coque = physique.ajouter({ centre: [quai.x, BATEAU.taille[1] / 2 - 1, quai.z], taille: BATEAU.taille, lacet: quai.cap - Math.PI / 2 }, true)
   physique.barricade(coque, true)
@@ -477,8 +442,8 @@ export function creerSanctuaire(jeu: Jeu) {
   let abscisse = 0
   /** Combien de pas il s'attarde encore à quai. */
   let attarde = enPas(BATEAU.reste)
-  /** On l'attend de nouveau : s'il est encore là, il finit d'abord son voyage. */
-  let rappele = false
+  /** Les voyages encore attendus : celui qui est là finit d'abord le sien. */
+  let voyages = 0
   function surSaRoute({ route, longueurs }: typeof aller, d: number) {
     for (const [i, l] of longueurs.entries()) {
       const [[x, z], [a, b]] = [route[i]!, route[i + 1]!]
@@ -489,21 +454,25 @@ export function creerSanctuaire(jeu: Jeu) {
   }
   function appeler() {
     abscisse = 0
-    rappele = false
+    voyages--
+    // D'abord ceux qui n'ont plus de maison ; le dernier bateau, lui, attend le joueur.
+    if (!s.dernier) for (const v of aEmmener(s).filter((v) => v.etape !== 'traine').sort((a, b) => +(b.ou === 'refuge') - +(a.ou === 'refuge') || a.groupe! - b.groupe!).slice(0, BATEAU.places)) {
+      mener(v, 'bateau')
+      dire({ type: 'survivant', etape: 'part', qui: v.nom, point: ici(v, 1.4) })
+    }
     Object.assign(s.bateau, { etape: 'arrive', ...surSaRoute(aller, 0) })
     dire({ type: 'bateau', etape: 'cloche', escale })
   }
-  const groupesLa = () => lieu.groupes.map((_, i) => i).filter((i) => s.survivants.some((v) => v.groupe === i && (v.etape === 'la' || v.etape === 'va') && v.ou !== 'bateau'))
   function naviguer() {
     const b = s.bateau
     if (b.etape === 'absent') {
-      if (rappele) appeler()
+      if (voyages > 0) appeler()
       return
     }
     if (b.etape === 'amarre') {
       if (etat.victoire) s.depart = carre
-      // Il attend qu'on lui dise qui il prend, puis ceux qui montent encore.
-      if (etat.victoire || (s.choix && !rappele) || --attarde > 0 || s.survivants.some((v) => v.ou === 'bateau' && v.etape === 'va')) return
+      // Il attend ceux qui montent encore ; celui qui a amené le joueur repart à vide.
+      if (etat.victoire || (s.dernier && !voyages) || --attarde > 0 || s.survivants.some((v) => v.ou === 'bateau' && v.etape === 'va')) return
       physique.barricade(coque, false)
       ;[b.etape, abscisse] = ['part', 0]
       return dire({ type: 'bateau', etape: 'part', escale })
@@ -522,20 +491,6 @@ export function creerSanctuaire(jeu: Jeu) {
     physique.barricade(coque, true)
     dire({ type: 'bateau', etape: 'amarre', escale })
   }
-  /** Ce que coûterait son départ : rien pour ceux qui n'apportent plus rien. */
-  const utile = (rang: number) => (lieu.groupes[rang]!.apport && !perduAvec(lieu.groupes[rang]!.gens[0]!.z) ? 1 : 0)
-  /** Ce groupe embarque ; les autres retournent à leur vie. */
-  function faireMonter(rang: number) {
-    s.choix = false
-    for (const v of s.survivants) {
-      if (v.etape !== 'la' && v.etape !== 'va') continue
-      if (v.groupe === rang) {
-        mener(v, 'bateau')
-        dire({ type: 'survivant', etape: 'part', qui: v.nom, point: ici(v, 1.4) })
-      } else if (etat.moment === 'intermede') mener(v, 'chez lui')
-    }
-  }
-
   /** D'où ils viennent : du faubourg, hors de la vue du joueur. */
   function entrer({ type, vie }: { type: TypeEnnemi; vie: number }): boolean {
     const la = ennemis.placeLibre(type, regards(), places)
@@ -748,7 +703,7 @@ export function creerSanctuaire(jeu: Jeu) {
       if (e.vie < (vies.get(e.id) ?? e.vie) && !parUnAutre.has(e.id)) versLaSalle.set(e.id, false)
       vies.set(e.id, e.vie)
       if (emportent.has(e.id)) {
-        vus.set(e.id, { nom: 'issue', x: lieu.sortie.x, z: lieu.sortie.z, pieds: lieu.sortie.y, droit: true })
+        vus.set(e.id, { nom: 'issue', x: sortie().x, z: sortie().z, pieds: sortie().y, droit: true })
         continue
       }
       if (e.type === 'dragon') {
@@ -802,26 +757,17 @@ export function creerSanctuaire(jeu: Jeu) {
     if (v.role === 'sonneur') parler('pris')
   }
 
-  /** Ce que la touche ferait ici, pour ce joueur. */
-  function regarder({ rang: qui, joueur: { x, z, pieds } }: Place): EtatSanctuaire['devant'] {
-    if (!hallebardes[qui] && plan(lieu.hallebarde, { x, z }) < 2.2 && Math.abs(pieds - lieu.hallebarde.pieds) < 1.5) return { sorte: 'hallebarde' }
-    if (s.choix) {
-      const [proche] = groupesLa()
-        .map((rang) => ({ rang, loin: Math.min(...s.survivants.filter((v) => v.groupe === rang && v.ou === 'quai' && v.etape === 'la' && Math.abs(v.pieds - pieds) < 1.5).map((v) => plan(v, { x, z }))) }))
-        .filter(({ loin }) => loin < SURVIVANT.pres)
-        .sort((a, b) => a.loin - b.loin)
-      if (proche) return { sorte: 'groupe', rang: proche.rang }
-    }
-    const porte = s.portes.find((p) => p.etape !== 'cedee' && (p.ligne >= s.ligne || p.etape === 'barree') && distanceAuVolume({ x, z }, p.volume) < PORTE.pres && Math.abs(p.volume.centre[1] - p.volume.taille[1] / 2 - pieds) < 1.5)
-    return porte ? { sorte: 'porte', nom: porte.nom } : null
-  }
-
+  /** Avant le premier pas, la partie prête : tous les murs debout. */
+  let dresses = false
   /** De chaque joueur : la touche déjà enfoncée au pas d'avant. */
   const appuyait: boolean[] = []
   return {
     etat: s,
-    /** Le carré où l'on achète, la marchande à son étal. */
-    carre: () => (s.survivants.some((v) => v.role === 'marchande' && (v.etape === 'la' || v.etape === 'va')) ? lieu.etals[s.ligne > 1 ? 1 : 0] : null),
+    /** Le carré où l'on achète, tant que la grande salle tient. */
+    carre: () => (s.ligne < lieu.lignes.length ? lieu.etal : null),
+    /** Un bateau de plus, qui se paie : la nuit finit plus tôt. */
+    bateauDePlus: { possible: () => s.bateaux < BATEAU.auPlus && !s.dernier && !auBout(), ajouter: () => void s.bateaux++ },
+    dernier: auBout,
     /** Rien ne se pose dans une porte, ni où le bateau accoste. */
     refuser(volume: Volume): 'escale' | 'porte' | null {
       if (distanceAuVolume({ x: (carre.x[0] + carre.x[1]) / 2, z: (carre.z[0] + carre.z[1]) / 2 }, volume) < 2) return 'escale'
@@ -852,25 +798,21 @@ export function creerSanctuaire(jeu: Jeu) {
       dire({ type: 'petards', etape: 'pose', point: [x, pieds, z] })
       return `petards-${accroches}`
     },
-    /** La cloche a sonné : on se met à l'abri, les portes se ferment. */
-    assaut() {
-      const { palanquins: combien = 0, dragon: vient } = difficulte.vagues[etat.vague - 1] ?? {}
+    /** L'assaut commence : les bateaux viennent. `dernier` : c'est celui du dragon. */
+    assaut(dernier: boolean) {
+      const { palanquins: combien = 0 } = difficulte.vagues[(dernier ? difficulte.derniere! : etat.vague) - 1] ?? {}
+      s.dernier = dernier
+      if (guide && sonneur.etape !== 'traine') mener(sonneur, 'chez lui')
+      voyages = dernier ? 1 : voyages + s.bateaux
       ;[aVenir, prochain, guide, s.accueil] = [Math.round(combien * equipe.renfort()), enPas(8), null, false]
-      fermerLeMur()
-      // Le joueur n'a rien dit : le bateau prend ceux qui n'apportent plus rien, puis les autres.
-      const [groupe] = groupesLa().sort((a, b) => utile(a) - utile(b))
-      if (s.choix && groupe !== undefined) faireMonter(groupe)
-      for (const v of s.survivants) if ((v.etape === 'la' || v.etape === 'va') && v.ou !== 'bateau' && v.role !== 'marchande') mener(v, 'salle')
-      if (vient) {
+      if (dernier) {
         dragon = { trace: [], reculs: new Map(), attend: enPas(DRAGON.entre), proie: 'salle', tour: 0, pare: -Infinity }
         parler('dernier')
       }
     },
-    /** Le calme : ce qu'on tient encore rapporte, les portes se rouvrent, le bateau vient. */
+    /** Le répit : les gardes debout se remettent. */
     accalmie() {
-      aFermer.clear()
-      apporter()
-      for (const p of s.portes) if (p.etape === 'barree') mettre(p, false)
+      for (const g of s.gardes) if (g.etape !== 'tombe') g.vie = GARDE.vie
       // Les palanquins d'avant l'assaut qui finit ont été débités : la route reste libre.
       const vieux = palanquins.filter((p) => !p.agent && p.vague < etat.vague && tousALEcart((j) => plan(p.vu, j) > 12))
       for (const p of vieux) {
@@ -878,52 +820,34 @@ export function creerSanctuaire(jeu: Jeu) {
         s.palanquins.splice(s.palanquins.indexOf(p.vu), 1)
       }
       if (vieux.length) jeu.barrer()
-      // Celui qu'on traînait encore compte : il va être lâché.
-      const restent = groupesLa().length > 0 || s.survivants.some((v) => v.groupe !== null && v.etape === 'traine')
-      for (const v of s.survivants) if ((v.etape === 'la' || v.etape === 'va') && v.ou !== 'bateau') mener(v, v.groupe === null ? 'chez lui' : 'quai')
-      if (!restent) return
-      s.choix = rappele = true
-      parler('bateau')
     },
     partir() {
       parler('aube')
-      rappele = true
+      voyages = s.bateau.etape === 'absent' || s.bateau.etape === 'part' ? 1 : 0
+      etat.score += SAUVE * presents().length
+      for (const v of presents()) if (v.etape !== 'traine') mener(v, 'bateau')
     },
     /** Un pas, après les ennemis. `appuie` : ce joueur tient la touche, et rien d'autre ne la prend. */
     avancer(appuie: (rang: number) => boolean) {
-      veillerAuxPortes()
+      if (!dresses) for (const p of s.portes) jeu.porte(p.nom, PLEINE)
+      dresses = true
+      veillerAuxMurs()
       if (etat.moment === 'vague' && !etat.victoire) porterLesPalanquins()
       claquer()
       if (!etat.victoire) menerLeDragon()
       accueillir()
       vivreLesSurvivants()
-      soigner()
       garder()
       naviguer()
       devants.length = 0
-      const tenues = new Set<EtatPorte>()
-      for (const place of equipe.debouts()) {
-        const { rang } = place
-        const devant = (devants[rang] = regarder(place))
+      for (const { rang, joueur } of equipe.debouts()) {
+        devants[rang] = !hallebardes[rang] && plan(lieu.hallebarde, joueur) < 2.2 && Math.abs(joueur.pieds - lieu.hallebarde.pieds) < 1.5
         const appui = appuie(rang)
-        const neuf = appui && !appuyait[rang]
-        appuyait[rang] = appui
-        if (devant?.sorte === 'hallebarde' && neuf) {
+        if (devants[rang] && appui && !appuyait[rang]) {
           hallebardes[rang] = true
           equipe.pour(rang, () => dire({ type: 'hallebarde' }))
-        } else if (devant?.sorte === 'groupe' && neuf) faireMonter(devant.rang)
-        else if (devant?.sorte === 'porte' && appui) tenues.add(porteDe(devant.nom))
-      }
-      for (const porte of s.portes) {
-        if (!tenues.has(porte)) porte.geste = 0
-        else if (porte.geste >= 0) {
-          porte.geste += 1 / enPas(PORTE.geste)
-          if (porte.geste >= 1 && (porte.etape === 'barree' || degagee(porte))) {
-            mettre(porte, porte.etape !== 'barree')
-            // Il faut relâcher : tenue, la touche ne la rouvre pas aussitôt.
-            porte.geste = -1
-          }
         }
+        appuyait[rang] = appui
       }
     },
   }

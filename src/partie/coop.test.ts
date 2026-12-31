@@ -245,7 +245,7 @@ describe('ce que tout le monde reçoit, ou un seul', () => {
     expect(lui().sanctuaire!.hallebarde).toBe(true)
   })
 
-  it('au temple, une porte ne se barre pas sur un joueur à terre, et chacun compte pour les palanquins', async () => {
+  it('au temple, une porte ne se referme pas sur un joueur à terre, et chacun compte pour les palanquins', async () => {
     const { decor, difficultes: { B } } = DECORS.temple
     const nom = decor.sanctuaire!.lignes[0]!.portes[0]!
     const { centre: [x, , z] } = decor.sanctuaire!.portes[nom]!
@@ -264,34 +264,14 @@ describe('ce que tout le monde reçoit, ou un seul', () => {
         // Parti, il ne la tient plus ouverte.
         partie.presenter(1, false)
         jouer(5)
-        expect(porte.etape).toBe('barree')
+        expect(porte.etape).toBe('close')
         partie.liberer()
       }
       else {
         jouer(120, {}, { avant: 1 })
-        expect(porte.etape).toBe('barree')
+        expect(porte.etape).toBe('close')
       }
     }
-  }, 30_000)
-
-  it('au temple, ce que le village apporte au calme est pour chacun, sauf l’argent, versé une fois', async () => {
-    const { decor, difficultes: { B } } = DECORS.temple
-    const gagne = async (nombre: number) => {
-      partie = await creerPartie({ decor, graine: 7, equipement: DE_QUOI_COMMENCER, difficulte: { ...B, vagues: [{ goules: 0, brutes: 0, cadence: 1 }], derniere: 9 } })
-      const { portees, ...reste } = emporter(partie.etat)
-      if (nombre > 1) partie.rejoindre('Lin', { ...reste, portees: portees.map((p) => ({ ...p, reserve: 0 })), vie: 10 })
-      partie.etat.vie = 10
-      const argent = partie.etat.argent
-      for (let n = 0; n < 60 * 5 && !(partie.etat.vague === 1 && partie.etat.moment === 'intermede'); n++) jouer(1, { ecourter: true })
-      expect(partie.etat.vague).toBe(1)
-      expect(partie.etat.vie).toBeGreaterThan(50)
-      return partie.etat.argent - argent
-    }
-    const seul = await gagne(1)
-    partie.liberer()
-    expect(await gagne(2)).toBe(seul)
-    expect(lui().vie).toBeGreaterThan(50)
-    expect(lui().arme.portees.some((p) => p.reserve > 0)).toBe(true)
   }, 30_000)
 })
 

@@ -18,6 +18,17 @@ def terre(nom, L, P, d, pre=False, vert=False):
         for k in range(int((7 if vert else 4) * L * P)):
             a, x, z = 6.28 * bruit(nom, k, 'a'), L * (bruit(nom, k, 'x') - 0.5), P * (bruit(nom, k, 'z') - 0.5)
             f.avec(ton=0.3 + 0.26 * bruit(nom, k)).feuille((x, -0.04, z), (0.6 * math.cos(a), 1, 0.6 * math.sin(a)), 0.09, 0.2 + 0.26 * bruit(k, 'l'), pli=0.5, souple=0.5)
+    if not pre and 'loin' not in nom:  # un chemin : des cailloux, des feuilles mortes, l'herbe que les pas ont laissée
+        f = Rep(o, mat='feuille', teinte='herbe')
+        for k in range(int(1.6 * L * P)):
+            a, x, z = 6.28 * bruit(nom, k, 'a'), (L - 0.3) * (bruit(nom, k, 'x') - 0.5), (P - 0.3) * (bruit(nom, k, 'z') - 0.5)
+            if k % 3 == 0:
+                f.avec(mat='dalle', teinte='brut', ton=0.3 + 0.2 * bruit(k)).place(x, 0.0, z, ry=360 * bruit(k, 'c')).bloc(-0.05, 0.06, -0.02, 0.035, -0.04, 0.05, 0.015, 'frgdh')
+            elif k % 3 == 1:
+                f.avec(teinte='brun', ton=0.3 + 0.2 * bruit(k)).feuille((x, 0.045, z), (math.cos(a), 0.05, math.sin(a)), 0.09, 0.15, souple=0.0)
+            else:
+                for g in range(4):
+                    f.avec(ton=0.28 + 0.2 * bruit(k, g)).feuille((x, -0.03, z), (0.7 * math.cos(a + 1.6 * g), 1, 0.7 * math.sin(a + 1.6 * g)), 0.05, 0.1 + 0.1 * bruit(k, g, 'l'), pli=0.5)
     r = Rep(o, mat='mousse', teinte='herbe', usure=0.2, mousse=0.6, ton=0.34) if vert else Rep(o, mat='vase', teinte='terre', usure=0.3, mousse=0.6, ton=0.5)
     r.nappe(lambda s, t: ((s - 0.5) * L, 0.05 * math.sin(PI * s) * math.sin(PI * t) * (onde(5 * s, 5 * t, nom) - 0.35), (0.5 - t) * P), 5, 5, L, P, mousse=lambda s, t: 0.35 + 0.5 * onde(3 * s, 3 * t, nom + 'm') * math.sin(PI * s) * math.sin(PI * t))
     return o
@@ -213,19 +224,18 @@ def linteau(nom, L, H, ep, d, riche=False):
     return o
 
 
-def enceinte(nom, L, H, ep, d, troue=False):
-    """Le mur du temple : enduit ocre rouge fané, pied de pierre, chaperon de tuiles vertes. Troué : son pied a cédé."""
+def enceinte(nom, L, H, ep, d):
+    """Le mur du temple : enduit ocre rouge fané, pied de pierre, chaperon de tuiles vertes."""
     o = Objet(nom, d)
     r = Rep(o, mat='enduit', teinte='laque', usure=0.5, mousse=0.5, ton=0.74)
     e = ep / 2
     haut = H - 0.32
     for s in (0, 180):
         q = r.place(ry=s)
-        bas = 0.0 if troue else 0.5
-        q.nappe(lambda a, b: ((a - 0.5) * L, bas + (haut - bas) * b + (0.12 * bruit(nom, round(a * 6)) if troue and b < 0.01 else 0), e - 0.03), 6 if troue else max(1, round(L / 1.6)), 3, L, haut - bas, usure=lambda a, b: 0.4 + 0.35 * onde(L * a, 3 * b, nom) + (0.3 if troue and b < 0.4 else 0))
-        if not troue:
-            for k, (u, v) in enumerate(rangs(L, 1.5)):
-                q.avec(mat='dalle', teinte='brut', mousse=0.65, ton=0.4 + 0.14 * bruit(nom, s, k)).bloc(u + 0.005, v - 0.005, 0, 0.5, 0, e, 0.015, 'fh')
+        bas = 0.5
+        q.nappe(lambda a, b: ((a - 0.5) * L, bas + (haut - bas) * b, e - 0.03), max(1, round(L / 1.6)), 3, L, haut - bas, usure=lambda a, b: 0.4 + 0.35 * onde(L * a, 3 * b, nom) + (0.3 if troue and b < 0.4 else 0))
+        for k, (u, v) in enumerate(rangs(L, 1.5)):
+            q.avec(mat='dalle', teinte='brut', mousse=0.65, ton=0.4 + 0.14 * bruit(nom, s, k)).bloc(u + 0.005, v - 0.005, 0, 0.5, 0, e, 0.015, 'fh')
         t = q.avec(mat='tuile', teinte='jade', usure=0.4, mousse=0.6, ton=0.6)
         t.rect((-L / 2, haut, e + 0.16), (L / 2, haut, e + 0.16), (-L / 2, H, 0.0), 2)
         t.avec(ton=0.3).rect((L / 2, haut - 0.01, e + 0.15), (-L / 2, haut - 0.01, e + 0.15), (L / 2, haut + 0.02, 0), 2)
@@ -237,19 +247,6 @@ def enceinte(nom, L, H, ep, d, troue=False):
         q = r.avec(mat='tuile', teinte='jade', ton=0.4)
         pts = [(s * L / 2, haut, e + 0.16), (s * L / 2, haut, -e - 0.16), (s * L / 2, H, 0)]
         q.poly(pts if s > 0 else pts[::-1])
-    if troue:
-        r.avec(mat='brique', teinte='brut', usure=0.7).poly([(-L / 2, 0.02, e - 0.03), (-L / 2, 0.02, -e + 0.03), (L / 2, 0.02, -e + 0.03), (L / 2, 0.02, e - 0.03)])
-    return o
-
-
-def eboulis(d):
-    """Ce qui est tombé au pied d'une brèche : des briques et un pan d'enduit, trop bas pour arrêter."""
-    o = Objet('eboulis-temple', d)
-    r = Rep(o, mat='brique', teinte='brut', usure=0.6, mousse=0.45, ton=0.5)
-    for k in range(34):
-        a, l = 6.28 * bruit('eb', k), 0.25 + 0.95 * bruit('eb', k, 'l')
-        h = 0.05 + 0.07 * bruit('eb', k, 'h') * (1.4 - l)
-        r.avec(mat='enduit' if k % 5 == 0 else 'brique', teinte='laque' if k % 5 == 0 else 'brut', ton=0.4 + 0.25 * bruit(k)).place(0.75 * l * math.cos(a), 0, l * math.sin(a), ry=360 * bruit(k, 'r'), rz=16 * (bruit(k, 'z') - 0.5)).bloc(-0.11, 0.11, -0.02, h, -0.055, 0.055, 0.012, 'frgdh')
     return o
 
 
@@ -358,26 +355,6 @@ def pignon(d):
 
 
 # --- La colline --------------------------------------------------------------------------------------------------------------------------------
-def rocher(nom, L, H, P, d):
-    """Un rocher qui remplit son bloc : arrondi en haut, enterré en bas, des arbustes dans ses fentes."""
-    o = Objet(nom, d)
-    r = Rep(o, mat='beton', teinte='ciment', usure=0.75, mousse=0.8, ton=0.42)
-    def pt(s, t):
-        a, v = 2 * PI * s, t * PI / 2
-        c, q = math.cos(a), math.sin(a)
-        k = (abs(c) ** 5 + abs(q) ** 5) ** -0.2             # presque un carré : on ne traverse pas le vide d'un coin
-        b = 0.9 + 0.1 * math.sin(3 * a + 5 * bruit(nom)) * math.sin(5 * v + a) - 0.06 * (onde(6 * c + 9, 6 * q + 5 * t, nom))
-        e = math.cos(v) ** 0.45 if t < 1 else 0.0
-        return (L / 2 * c * k * b * e, H * (math.sin(v) ** 0.8) * (0.86 + 0.14 * onde(3 * c + 5, 3 * q + 5, nom)), P / 2 * -q * k * b * e)
-    r.nappe(pt, 30, 9, 2 * (L + P) * 0.8, H * 1.3, mousse=lambda s, t: 0.5 + 0.5 * t)
-    f = r.avec(mat='feuille', teinte='herbe', ton=0.4)
-    for k in range(60):
-        s, t = bruit(nom, k), 0.35 + 0.6 * bruit(nom, k, 't')
-        p, a = V(pt(s, t)), 6.28 * bruit(nom, k, 'a')
-        f.feuille(p, (math.cos(a) * 0.7, 0.8, math.sin(a) * 0.7), 0.1, 0.4 + 0.3 * bruit(nom, k, 'l'))
-    return o
-
-
 def falaise(nom, rang, d):
     """Un tiers de la paroi au nord, 50 m de long, 14 m au-dessus de la cour ; sa face est en z = 0, rien n'en dépasse. y = 0 : le sol à son pied."""
     o = Objet(nom, d)
@@ -499,29 +476,6 @@ def coffres(d):
     caisse(r.place(0.55, 0, 0.5, teinte='sciage'), 0.8, 0.45, 0.55, d * 0.3, 'cc')
     caisse(r.place(-0.5, 0.73, -0.25, ry=8, teinte='sciage'), 0.8, 0.45, 0.6, d * 0.3, 'cd')
     r.avec(mat='faience', teinte='porcelaine', usure=0.1).place(-0.4, 0.74, 0.42).tour([(0.03, 0), (0.075, 0.05), (0.08, 0.065), (0, 0.03)], 10)
-    return o
-
-
-def cloche(d):
-    """La cloche du vieux sonneur dans son bâti de bois, 1,6 × 1,6 × 2,6 m, et son madrier suspendu : une rondache unie, sans inscription."""
-    o = Objet('cloche-temple', d)
-    r = Rep(o, mat='bois', teinte='laque', usure=0.4, mousse=0.15, ton=0.62)
-    for x in (-0.7, 0.7):
-        for z in (-0.6, 0.6):
-            r.bloc(x - 0.08, x + 0.08, 0, 2.4, z - 0.08, z + 0.08, 0.015, 'frgd')
-        r.bloc(x - 0.07, x + 0.07, 2.28, 2.44, -0.78, 0.78, 0.015)
-    for z in (-0.6, 0.6):
-        r.bloc(-0.8, 0.8, 0.1, 0.24, z - 0.05, z + 0.05, 0.015)
-    r.bloc(-0.85, 0.85, 2.44, 2.6, -0.1, 0.1, 0.015)
-    c = r.avec(mat='rouille', teinte='vert-de-gris', usure=0.25, ton=0.45).place(0, 0.75, 0)
-    c.tour([(0.52, 0), (0.55, 0.05), (0.47, 0.3), (0.44, 0.8), (0.4, 1.1), (0.24, 1.32), (0, 1.38)], 20)
-    c.avec(ton=0.12).tour([(0.0, 1.2), (0.36, 1.05), (0.48, 0.02)][::-1], 20)
-    for y in (0.36, 0.72, 1.02):
-        c.avec(ton=0.6).tour([(0.475 - 0.05 * y, y), (0.49 - 0.05 * y, y + 0.02), (0.47 - 0.05 * y, y + 0.05)], 20)
-    c.tube([(-0.1, 1.36, 0), (0, 1.58, 0), (0.1, 1.36, 0)], 0.045, 6)
-    r.avec(teinte='brun').tube([(-0.15, 1.3, 0.72), (0.0, 1.3, 1.6)][::1], 0.08, 8, bouts=True)
-    for z in (0.85, 1.45):
-        r.avec(mat='ecorce', teinte='corde').tube([(-0.12 + 0.17 * (z - 0.72), 1.36, z), (0, 2.45, 0.7)], 0.012, 3)
     return o
 
 
@@ -706,14 +660,14 @@ def arbre_loin(nom, d):
         a, l = 2.4 * k, (0.6 + 1.7 * bruit(nom, k)) * (k < 8)
         c = V((l * math.cos(a), H * (0.55 + 0.45 * bruit(nom, k, 'h')), l * math.sin(a)))
         e.tube([(0, H * 0.4, 0), c * 0.6 + V((0, H * 0.25, 0)), c], [0.09, 0.05, 0.02], 4)
-        for j in range(40):
+        for j in range(17):
             q = V([bruit(nom, k, j, x) * 2 - 1 for x in 'uvw'])
-            f.avec(ton=0.22 + 0.3 * max(0, q.y) + 0.1 * bruit(k, j)).feuille(c + V((q.x * 1.25, q.y * 0.8, q.z * 1.25)), q + V((0, -0.25, 0)), 0.42, 0.7, souple=0.7)
+            f.avec(ton=0.22 + 0.3 * max(0, q.y) + 0.1 * bruit(k, j)).feuille(c + V((q.x * 1.25, q.y * 0.8, q.z * 1.25)), q + V((0, -0.25, 0)), 0.64, 1.05, souple=0.7)
     return o
 
 
-OBJETS = {'autel-temple': autel_temple, 'nattes': nattes, 'coffres': coffres, 'cloche-temple': cloche, 'ratelier-hallebarde': ratelier, 'brule-encens': brule_encens, 'banian-pot': banian_pot, 'pile-tuiles': pile_tuiles,
-          'tambour': tambour, 'stele': stele, 'lanterne-pierre': lanterne_pierre, 'lampion-temple': lampion_haut, 'spirale': spirale, 'clochettes': clochettes, 'eboulis-temple': eboulis,
+OBJETS = {'autel-temple': autel_temple, 'nattes': nattes, 'coffres': coffres, 'ratelier-hallebarde': ratelier, 'brule-encens': brule_encens, 'banian-pot': banian_pot, 'pile-tuiles': pile_tuiles,
+          'tambour': tambour, 'stele': stele, 'lanterne-pierre': lanterne_pierre, 'lampion-temple': lampion_haut, 'spirale': spirale, 'clochettes': clochettes,
           'charpente': charpente, 'toit-pan': toit_pan, 'faitage': faitage, 'pignon-oreille': pignon_oreille, 'pignon': pignon, 'portail': portail}
 
 FICHES = [
@@ -728,7 +682,10 @@ FICHES = [
     fiche('La cour commune', ['table-longue', 'lampions-table', 'etal-marchande', 'fagots', 'cabine-toilette', 'claies-herbes', 'tabouret-table'], 'le temple', 'maintenant', 'supposé', "Une table faite de portes, vingt couverts dépareillés, un étal, l'eau de pluie : on vit ici depuis quarante ans."),
     fiche('Ceux qui réparent', ['treteaux', 'copeaux', 'tuiles-plomb'], 'le temple', 'maintenant', 'supposé', "Les charpentiers refont les portes ; l'atelier fond les gouttières en balles."),
     fiche('Ceux du temple', ['nattes', 'coffres'], 'le temple', 'maintenant', 'supposé', "Des nattes, des baluchons, un paravent par famille."),
-    fiche('Le faubourg', ['mur-ruine', 'facade', 'eboulement-rue', 'poteau-halle', 'herbe-haute'], 'le temple', 'après', 'supposé', "La rue par où l'on a fui vers le temple. Tous n'ont pas passé la porte ; ils reviennent."),
-    fiche('La colline et la rive', ['colline', 'arbre-loin', 'maison-rive', 'banian-pot'], 'le temple', 'avant', 'supposé', "La colline tient le village des deux côtés, le canal derrière ; en face, une rive morte."),
+    fiche("L'avenue", ['immeuble', 'pilier-avenue', 'cloison-avenue', 'plafond', 'mur-ruine', 'reverbere', 'corde-fete', 'pagode-du-bout', 'herbe-haute', 'facade-couchee', 'egout'], 'le temple', 'après', 'vu', "Des maisons sur arcades à étages de stuc, comme Canton en a bâti le long de ses avenues dans les années 1920 et 1930. Le souffle est venu de l'ouest : tout penche vers l'est, une façade s'est couchée d'un bloc."),
+    fiche('Le marché aux fleurs', ['pecher', 'banian-geant', 'camion-jardin', 'etal-fleurs', 'cortege'], 'le temple', 'après', 'supposé', "Une fois l'an, avant la fête, Canton vend ses pêchers en pot, en rang le long des rues. Personne n'est revenu les arroser : chaque pot a éclaté, et l'arbre a pris la rue."),
+    fiche('Ce que la crue a laissé', ['vase-arcade'], 'le temple', 'après', 'supposé', "La vase contre les murs, et sa ligne à hauteur de hanche sur l'avenue ; le temple, plus haut, est resté sec."),
+    fiche('Ce que le village a pris', ['empreinte', 'souche', 'briques-triees', 'pots-vides'], 'le temple', 'maintenant', 'supposé', "Le champ devant le mur était bâti : les vivants ont démonté les maisons, pris les portes et les dalles, coupé les arbres ras pour voir venir."),
+    fiche('La colline et la rive', ['colline', 'arbre-loin', 'pepiniere', 'banian-pot'], 'le temple', 'avant', 'supposé', "La colline tient le village des deux côtés, le canal derrière ; en face, les pépinières d'où venaient les fleurs, redevenues forêt."),
     fiche('Lumières du temple', ['lampion-temple', 'lanterne-pierre', 'perche-lanterne', 'brasero'], 'le temple', 'maintenant', 'supposé', "Des lanternes sur les chemins, des braseros au premier mur : on voit venir."),
 ]

@@ -16,15 +16,17 @@ export const PREMIERS = 3
 export const ENFERMES = 5
 const PATIENCE = enPas(3)
 
-/** Le rythme du village flottant (lagune.ts) : ce que dure son calme, quand il peut commencer, et par où entre un ennemi. */
+/** Le rythme du village flottant (lagune.ts) et du temple (sanctuaire.ts) : ce que dure leur calme, quand il peut commencer, et par où entre un ennemi. */
 export interface Continu {
   calme: number
+  /** Celui d'avant le premier assaut, s'il est plus long. */
+  premier?: number
+  /** L'assaut qui commence est le dernier, avant l'heure : il en a la troupe (le temple). */
+  dernier?(): boolean
   finie(): boolean
   entrer(ennemi: ReturnType<typeof composerVague>['ennemis'][number]): boolean
   /** Là où est le joueur, ils viennent plus serrés : la part du délai qui reste. */
   presse?(): number
-  /** Il décide de toutes les places : chaque assaut du temple a ses côtés (sanctuaire.ts). */
-  seul?: true
 }
 
 /** Au village : combien viennent ensemble, chacun par son bord, et à combien de secondes l'un de l'autre. */
@@ -32,7 +34,8 @@ const PAQUET = { nombre: 9, ecart: 0.2 }
 
 export function creerVagues(etat: Etat, difficulte: Difficulte, ennemis: Ennemis, avecGong: boolean, /** Combien d'accès scellés sont ouverts. */ ouverts: () => number = () => 0, /** Les revenants que cette vague attend. */ revenants: (vague: number) => number = () => 0, /** Ceux de la première vague qui sont déjà couchés dans le décor. */ couches = 0, continu?: Continu, /** Combien ils sont à jouer. */ joueurs: () => number = () => 1) {
   const CALME = continu?.calme ?? PAS_INTERMEDE
-  etat.compteARebours = CALME
+  etat.compteARebours = continu?.premier ?? CALME
+  let derniere = difficulte.derniere
   /** Combien cette vague en compte en tout : sa cadence monte, puis éclate. */
   let total = 0
   /** Les ennemis de la vague en cours qui ne sont pas encore apparus, dans l'ordre ; le délai avant le suivant, en pas. */
@@ -51,15 +54,18 @@ export function creerVagues(etat: Etat, difficulte: Difficulte, ennemis: Ennemis
       if (!avecGong) etat.compteARebours--
       if (etat.compteARebours > 0 && tenue < PAS_POUR_ECOURTER && !gong) return false
       etat.moment = 'vague'
+      if (continu?.dernier?.()) derniere = etat.vague + 1
       etat.vague++
       etat.compteARebours = tenue = delai = 0
-      ;({ ennemis: attente, cadence } = composerVague(difficulte, etat.vague, ouverts(), joueurs()))
+      ;({ ennemis: attente, cadence } = composerVague(difficulte, etat.vague === derniere ? difficulte.derniere! : etat.vague, ouverts(), joueurs()))
       if (etat.vague === 1) attente.splice(0, couches)
       total = attente.length
       neuves = null
       etat.evenements.push({ type: 'vague', numero: etat.vague })
       return true
     },
+    /** La vague en cours finit la partie. */
+    laDerniere: () => etat.vague === derniere,
     /** Rien n'apparaît avant ces secondes. */
     attendre(secondes: number) {
       delai = enPas(secondes)
@@ -122,7 +128,7 @@ export function creerVagues(etat: Etat, difficulte: Difficulte, ennemis: Ennemis
     /** La vague finit au pas où son dernier ennemi meurt : l'intermède commence, ou la partie est gagnée. Rend vrai à ce pas. */
     finir(): boolean {
       if (etat.moment !== 'vague' || etat.victoire || attente.length > 0 || (continu ? !continu.finie() : etat.ennemis.length > 0) || revenants(etat.vague) > 0) return false
-      if (etat.vague === difficulte.derniere) return (etat.victoire = true)
+      if (etat.vague === derniere) return (etat.victoire = true)
       etat.moment = 'intermede'
       etat.compteARebours = CALME
       return true

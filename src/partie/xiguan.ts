@@ -450,11 +450,11 @@ const BARRAGES = {
 const volume = ({ min, max }: Boite): Volume => ({ centre: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2], taille: [max[0] - min[0], max[1] - min[1], max[2] - min[2]] })
 
 /** Les cassables (spec E4, « Objets cassables ») : quatre tas de caisses de 2 m sur 2 m et 1,2 m de haut, en terrain ouvert : leur centre [x, z]. */
-const TAS: Record<string, { aLEcran: string; centre: [number, number] }> = {
-  tasDuQuai: { aLEcran: 'caisses du quai', centre: [30, 12] },
-  tasDeLaPlace: { aLEcran: 'caisses de la place', centre: [50, 100] },
-  tasDeLaCour: { aLEcran: 'caisses de la cour', centre: [22, 70] },
-  tasDeLaRue: { aLEcran: 'caisses de la rue de l’auberge', centre: [84, 60] },
+const TAS: Record<string, { centre: [number, number] }> = {
+  tasDuQuai: { centre: [30, 12] },
+  tasDeLaPlace: { centre: [50, 100] },
+  tasDeLaCour: { centre: [22, 70] },
+  tasDeLaRue: { centre: [84, 60] },
 }
 const [COTE_TAS, HAUTEUR_TAS] = [2, 1.2]
 const tas = ([x, z]: [number, number], marge: number, bas: number, haut: number): Boite => ({
@@ -737,7 +737,6 @@ export const XIGUAN: Decor = {
   aLEcran: {
     titre: 'Xiguan',
     dans: 'le quartier',
-    emplacements: Object.fromEntries(Object.entries(TAS).map(([nom, { aLEcran }]) => [nom, aLEcran])),
   },
   // Ce que les robots savent du quartier (spec E4, « Simulation de référence »). La boucle fait le tour du marché couvert par
   // les quatre rues qui le bordent. Les recoins du campeur : le côté abrité de chaque emplacement de barricade, puis le
