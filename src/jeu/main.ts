@@ -740,6 +740,64 @@ let suivant: Promise<unknown> | null = null
 // Un échec ne coûte rien : le niveau suivant les redemandera.
 const preparerLaSuite = () => (suivant ??= Promise.allSettled(Object.values(niveau.numero === 1 ? DU_VILLAGE : DU_TEMPLE).map((url) => fetch(url, { priority: 'low' }).then((r) => r.arrayBuffer()))))
 
+/**
+ * Un pas de la partie, avec ce que le joueur demande et ce que l'écran en retient. `cache` : l'onglet de l'hôte est caché, la partie continue pour
+ * les autres. Lui ne demande rien ; ni son ni effet, qui attendraient l'image suivante et partiraient tous ensemble à son retour.
+ */
+function jouerUnPas(cache: boolean) {
+  avant = { joueur: partie.etat.joueur, ennemis: partie.etat.ennemis, equipiers: partie.etat.equipiers }
+  choisirQuiRegarder()
+  const lancer = frappees.has('KeyG')
+  const cocktail = frappees.has('KeyH')
+  // B la sort et la range, un clic droit aussi ; la commande la range. X prend en main la tourelle qu'on regarde.
+  const { rangee, ...pose } = enMain.demander({ sortir: frappees.has('KeyB'), deplacer: frappees.has('KeyX'), ranger: souris.viser || ihm.ouverte, clic: clicEnAttente, molette, lacet: vue.lacet }, partie.etat)
+  if (rangee) souris.viser = false
+  if (enMain.tenue) {
+    molette = 0
+    // Le clic qui pose ne tire pas une fois l'arme revenue.
+    souris.tir = clicEnAttente = false
+  }
+  const { acheter, prendre } = commandeChiffre(chiffre, false)
+  // Un bouton encore tenu en refermant la commande ne tire pas et ne vise pas.
+  if (ihm.ouverte) souris.tir = souris.viser = false
+  const commandes = robot
+    ? robot.commandes(partie.etat)
+    : robotJoueur
+      ? robotJoueur.commandes(partie.etat)
+      : !enJeu || cache
+        ? { ...COMMANDES_NEUTRES, ...vue }
+      : ihm.ouverte
+        ? { ...COMMANDES_NEUTRES, ...vue, ...ihm.demande() }
+        : { ...COMMANDES_NEUTRES, ...commandesClavier(frappees.size ? new Set([...tenues, ...frappees]) : tenues), ...souris, ...vue, lancer, cocktail, ...pose, tir: souris.tir || clicEnAttente, acheter, prendre: prendre ?? (molette ? rangDeMolette(partie.etat.arme.enMain, partie.etat.arme.portees.length, molette) : null) }
+  clicEnAttente = false
+  frappees.clear()
+  molette = 0
+  chiffre = null
+  // Le robot se regarde de ses yeux : aucune caméra fixe ne voit tout le décor par-dessus ses murs.
+  if (robot) vue = { lacet: commandes.lacet, tangage: 0 }
+  if (robotJoueur) vue = { lacet: commandes.lacet, tangage: commandes.tangage }
+  let tetes: Tetes | undefined
+  if (commandes.tir || commandes.frapper) chaque((module) => { tetes ??= module.tetes?.() })
+  const enJeuAvant = partie.etat.ennemis
+  partie.avancer(commandes, tetes, salonDHote?.hote.gestes())
+  salonDHote?.hote.diffuser()
+  enMain.accorder(partie.etat)
+  if (!cache) chaque((module) => module.pas?.(partie.etat, vue))
+  marques.pas(partie.etat, enJeuAvant)
+  for (const evenement of partie.etat.evenements) {
+    if (evenement.type === 'vague' && niveau.numero < 3 && evenement.numero >= (niveau.numero === 1 ? 10 : 5)) preparerLaSuite()
+    if (cache) continue
+    chaque((module) => module.evenement?.(evenement, partie.etat))
+    ihm.evenement(evenement, partie.etat)
+    if (evenement.type === 'impact') affichage.marquer(evenement.point)
+    if (evenement.type === 'gong') affichage.sonner()
+    if (evenement.type === 'seisme') affichage.trembler()
+    if (evenement.type === 'corpsACorps') affichage.cogner()
+    if (evenement.type === 'explosion') affichage.souffler(evenement.point, evenement.rayon)
+  }
+  message = annonceDuPas(partie.etat, decor, niveau.numero) ?? message
+}
+
 const horloge = new Timer()
 horloge.connect(document)
 function image(instant: number) {
@@ -795,58 +853,7 @@ function image(instant: number) {
     // Pas fixe : la partie avance par pas entiers, quel que soit le rythme des images.
     const { pas, reste: suite } = pasAJouer(reste, horloge.getDelta(), vitesse)
     reste = suite
-    for (let n = 0; n < pas && !partie.etat.finie; n++) {
-      avant = { joueur: partie.etat.joueur, ennemis: partie.etat.ennemis, equipiers: partie.etat.equipiers }
-      choisirQuiRegarder()
-      const lancer = frappees.has('KeyG')
-      const cocktail = frappees.has('KeyH')
-      // B la sort et la range, un clic droit aussi ; la commande la range. X prend en main la tourelle qu'on regarde.
-      const { rangee, ...pose } = enMain.demander({ sortir: frappees.has('KeyB'), deplacer: frappees.has('KeyX'), ranger: souris.viser || ihm.ouverte, clic: clicEnAttente, molette, lacet: vue.lacet }, partie.etat)
-      if (rangee) souris.viser = false
-      if (enMain.tenue) {
-        molette = 0
-        // Le clic qui pose ne tire pas une fois l'arme revenue.
-        souris.tir = clicEnAttente = false
-      }
-      const { acheter, prendre } = commandeChiffre(chiffre, false)
-      // Un bouton encore tenu en refermant la commande ne tire pas et ne vise pas.
-      if (ihm.ouverte) souris.tir = souris.viser = false
-      const commandes = robot
-        ? robot.commandes(partie.etat)
-        : robotJoueur
-          ? robotJoueur.commandes(partie.etat)
-          : !enJeu
-            ? { ...COMMANDES_NEUTRES, ...vue }
-          : ihm.ouverte
-            ? { ...COMMANDES_NEUTRES, ...vue, ...ihm.demande() }
-            : { ...COMMANDES_NEUTRES, ...commandesClavier(frappees.size ? new Set([...tenues, ...frappees]) : tenues), ...souris, ...vue, lancer, cocktail, ...pose, tir: souris.tir || clicEnAttente, acheter, prendre: prendre ?? (molette ? rangDeMolette(partie.etat.arme.enMain, partie.etat.arme.portees.length, molette) : null) }
-      clicEnAttente = false
-      frappees.clear()
-      molette = 0
-      chiffre = null
-      // Le robot se regarde de ses yeux : aucune caméra fixe ne voit tout le décor par-dessus ses murs.
-      if (robot) vue = { lacet: commandes.lacet, tangage: 0 }
-      if (robotJoueur) vue = { lacet: commandes.lacet, tangage: commandes.tangage }
-      let tetes: Tetes | undefined
-      if (commandes.tir || commandes.frapper) chaque((module) => { tetes ??= module.tetes?.() })
-      const enJeuAvant = partie.etat.ennemis
-      partie.avancer(commandes, tetes, salonDHote?.hote.gestes())
-      salonDHote?.hote.diffuser()
-      enMain.accorder(partie.etat)
-      chaque((module) => module.pas?.(partie.etat, vue))
-      marques.pas(partie.etat, enJeuAvant)
-      for (const evenement of partie.etat.evenements) {
-        chaque((module) => module.evenement?.(evenement, partie.etat))
-        ihm.evenement(evenement, partie.etat)
-        if (evenement.type === 'impact') affichage.marquer(evenement.point)
-        if (evenement.type === 'gong') affichage.sonner()
-        if (evenement.type === 'seisme') affichage.trembler()
-        if (evenement.type === 'corpsACorps') affichage.cogner()
-        if (evenement.type === 'explosion') affichage.souffler(evenement.point, evenement.rayon)
-        if (evenement.type === 'vague' && niveau.numero < 3 && evenement.numero >= (niveau.numero === 1 ? 10 : 5)) preparerLaSuite()
-      }
-      message = annonceDuPas(partie.etat, decor, niveau.numero) ?? message
-    }
+    for (let n = 0; n < pas && !partie.etat.finie; n++) jouerUnPas(false)
     // Le journal de chaque vague porte ses images, comptées et en retard : celles qui sont dessinées pendant qu'on la joue, pas pendant la chute du joueur.
     const vague = (images[partie.etat.journal.vagues.length - 1] ??= { images: 0, imagesEnRetard: 0 })
     if (imagePrecedente !== null && mort === null) {
@@ -942,10 +949,7 @@ if (equipee && hoteIci) {
     dernierBattement = maintenant
     if (!document.hidden || !ensemble() || !prete || arrete) return void (enTrop = 0)
     enTrop = reste
-    for (let n = 0; n < pas && !partie.etat.finie; n++) {
-      partie.avancer({ ...COMMANDES_NEUTRES, ...vue }, undefined, salonDHote!.hote.gestes())
-      salonDHote!.hote.diffuser()
-    }
+    for (let n = 0; n < pas && !partie.etat.finie; n++) jouerUnPas(true)
   }
 }
 if (equipee && invite) {
