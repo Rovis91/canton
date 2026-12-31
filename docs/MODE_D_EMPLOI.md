@@ -23,7 +23,7 @@ Double-clique sur `Lancer Canton.cmd` dans `C:\Users\antoi\Documents\Netechoppe\
    - **L'atelier**, à l'établi du restaurant : E l'ouvre, même pendant une vague. Un clic ou Espace fabrique, contre des matériaux seulement, tout de suite en main.
    - **Les accès scellés**, bouches d'égout et portes aux coins du quartier : entre deux vagues, E tenue en ouvre un, pour toute la partie. Des goules de plus à chaque vague, mais tes points comptent davantage et tu gagnes aussitôt des matériaux.
 8. **Construire** : à tout moment, avec un kit, B montre la pièce devant toi en blanc transparent ; B encore passe au kit suivant, puis range. Sans kit, B montre ce qui se pose et où le prendre. La molette la tourne, un clic la pose. Rouge : elle ne se pose pas là, et une phrase dit pourquoi. X tenue démonte la pièce que tu regardes, son kit est perdu.
-   - **Barricade** : tes balles la traversent, pas eux. Chère et solide ; la brute et le boss en viennent vite à bout.
+   - **Barricade** : tes balles passent, pas eux. Les goules l'entament à peine ; la brute et le boss la cassent vite.
    - **Tourelle** : en vente à partir du calme avant la vague 10, chacune plus chère que celle d'avant. X la prend en main pour la reposer ailleurs.
    - **Mine** : elle saute sous le premier ennemi qui passe dessus ou tout près, pas sous toi, mais écarte-toi. **Barbelés** : ils freinent les ennemis jusqu'à être écrasés ; toi, tu passes sans gêne.
 9. **La sortie** : le boss défonce la grande porte blindée du quai pour entrer. Lui mort, ramasse et achète tant que tu veux, puis sors par là : un écran donne tes points, et « Continuer » mène au niveau 2 avec tout ce que tu portes. Si tu meurs, l'écran propose de rejouer.

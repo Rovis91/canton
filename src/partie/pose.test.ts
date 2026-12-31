@@ -5,7 +5,7 @@ import { creerConstruction } from './construction.ts'
 import { ETAGE } from './arene.ts'
 import { coins, distanceAuRayon, distanceAuVolume, type Decor, type Volume } from './decor.ts'
 import { DIFFICULTES, sansDegat, type Difficulte } from './difficulte.ts'
-import { PAS_SIGNAL, TYPES } from './ennemis.ts'
+import { PAS_SIGNAL, TYPES, coupSur } from './ennemis.ts'
 import { creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, creerPartie, type Commandes, type Options, type Partie } from './partie.ts'
 import { PAS, enPas } from './pas.ts'
@@ -232,11 +232,11 @@ const COULOIR: Decor = {
   depart: { x: 0, z: 4 },
 }
 /** Les pièces d'avant leur solidité de dix fois : pour les essais où elles tombent. */
-const FRAGILES = { ...B, barricade: { ...B.barricade, solidite: 15 * B.ennemis.goule.degats } }
+const FRAGILES = { ...B, barricade: { ...B.barricade, solidite: 15 * coupSur('barricade', 'goule', B.ennemis.goule.degats) } }
 const VAGUES = [{ goules: 3, brutes: 0, cadence: 1 }, { goules: 1, brutes: 0, cadence: 1 }]
 
 test('la pièce qui ferme le seul passage est cassée par la vague, qui atteint ensuite le joueur ; tombée, elle reste dans l’état, vide', async () => {
-  const partie = await creerPartie({ decor: COULOIR, difficulte: { ...B, vagues: VAGUES }, kits: 1 })
+  const partie = await creerPartie({ decor: COULOIR, difficulte: { ...FRAGILES, vagues: VAGUES }, kits: 1 })
   jouer(partie, 1, { apercu: { lacet: 0, ou: { x: 0, z: 1 } }, poser: true })
   expect(partie.etat.emplacements).toHaveLength(1)
   jouer(partie, 40, { ecourter: true })
@@ -519,8 +519,7 @@ test.for(['goule', 'brute'] as const)('enclos fermé de quatre barricades : la %
     jouer(partie, 1)
     for (const e of partie.etat.evenements) if (e.type === 'frappe') frappes.push({ emplacement: e.emplacement, degats: e.degats })
   }
-  const { degats } = B.ennemis[type]
-  const attendu = { emplacement: 'pose-1', degats }
+  const attendu = { emplacement: 'pose-1', degats: coupSur('barricade', type, B.ennemis[type].degats) }
   expect(frappes).toEqual([attendu, attendu, attendu])
   partie.liberer()
 })

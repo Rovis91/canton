@@ -206,7 +206,7 @@ export function creerConstruction(
       return construit
     },
     /**
-     * Les coups des ennemis du pas : chacun retire à la barricade les dégâts de son type ; à zéro elle tombe, et les coups
+     * Les coups des ennemis du pas : chacun retire à la barricade les dégâts de son type (`coupSur`) ; à zéro elle tombe, et les coups
      * suivants du pas sont perdus. Rend les emplacements dont la barricade vient de tomber.
      */
     frapper(frappes: ReturnType<Ennemis['avancer']>['frappes']): string[] {
@@ -215,7 +215,7 @@ export function creerConstruction(
       for (const { ennemi, type, barricade, part } of frappes) {
         const piece = etat.emplacements.find((e) => e.nom === barricade && e.solidite > 0)
         if (!piece) continue
-        const degats = coupSur(type, difficulte.ennemis[type].degats * part)
+        const degats = coupSur(piece.sorte, type, difficulte.ennemis[type].degats * part)
         etat.evenements.push({ type: 'frappe', emplacement: barricade, ennemi, degats })
         if (abimer(barricade, degats)) tombees.push(barricade)
       }

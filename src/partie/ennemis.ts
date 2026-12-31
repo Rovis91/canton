@@ -47,8 +47,12 @@ export const TYPES = {
 export type TypeEnnemi = keyof typeof TYPES
 /** Sa hauteur, debout ou à terre. */
 export const hauteurDe = (e: { type: TypeEnnemi; perdus?: readonly Membre[]; renverse?: Renverse }) => (couche(e) ? RAMPER.hauteur : TYPES[e.type].hauteur)
-/** Ce que le coup d'un ennemi de ce type retire à une pièce : cinq fois plus pour les deux géants. */
-export const coupSur = (type: TypeEnnemi, degats: number) => degats * (type === 'boss' || type === 'dragon' ? 5 : 1)
+/**
+ * Ce que le coup d'un ennemi de ce type retire à une pièce de cette sorte : cinq fois plus pour les deux géants ; à une barricade, un dixième,
+ * sauf d'une brute (porteur, 2026-12-31 : aussi résistante que l'était le mur).
+ */
+export const coupSur = (sorte: SorteDePiece | undefined, type: TypeEnnemi, degats: number) =>
+  degats * (type === 'boss' || type === 'dragon' ? 5 : sorte === 'barricade' && type !== 'brute' ? 0.1 : 1)
 /**
  * Quand il ne reste que ce nombre d'ennemis dans la vague, ils vont tant de fois plus vite : une goule va alors aussi vite que le
  * joueur qui marche, un peu plus en B et en C, loin de son sprint (11 m/s). Valeurs de sensation, réglées par la simulation.
@@ -611,7 +615,7 @@ export function creerEnnemis(
     const piece = debout.get(nom)
     if (!piece) return 0
     const aDeux = 1 + horde.filter((q) => q !== p && q.attaque === nom).length
-    const seul = pasPourDetruire(piece.solidite, coupSur(p.type, (forces?.[p.type].degats ?? 0) * partDuCoup(p.perdus))) * PAS
+    const seul = pasPourDetruire(piece.solidite, coupSur(piece.sorte, p.type, (forces?.[p.type].degats ?? 0) * partDuCoup(p.perdus))) * PAS
     // Borné : un coup qui ne retire rien donnerait un temps infini, et la recherche de chemin, un prix indéfini, ne finirait jamais.
     return (Math.min(2e4, seul) / aDeux) * (MALUS[p.type] ?? 1)
   }

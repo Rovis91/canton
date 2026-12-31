@@ -83,8 +83,8 @@ const SANS_DETOUR = salle()
 const ENNEMI = { x: -4, z: 0 }
 const JOUEUR_EST = { x: 4, y: 0, z: 0 }
 
-/** Les secondes qu'un ennemi de ce type met, seul, à détruire une barricade de cette solidité : lues dans le code. */
-const tempsDeDestruction = (type: TypeEnnemi, solidite: number) => pasPourDetruire(solidite, coupSur(type, B.ennemis[type].degats)) * PAS
+/** Les secondes qu'un ennemi de ce type met, seul, à détruire une barricade du décor de cette solidité : lues dans le code. */
+const tempsDeDestruction = (type: TypeEnnemi, solidite: number) => pasPourDetruire(solidite, coupSur(undefined, type, B.ennemis[type].degats)) * PAS
 /** La place de la seconde porte pour un détour de cette longueur, à peu près : le trajet longe les deux montants. */
 const porteDuDetour = (longueur: number) => 0.4 + Math.sqrt(Math.max(1, ((longueur - 1.6) / 2) ** 2 - 3.2 ** 2))
 /** Les longueurs réelles du détour et de la percée dans ce décor, barricade posée. */
@@ -157,6 +157,20 @@ test('S18 : une barricade posée devant un détour court, la goule la contourne 
     expect(partie.etat.emplacements.map((e) => e.sorte)).toEqual(['barricade'])
     avancer(partie, 40, { ecourter: true })
     expect(issue(partie, 1200).choix, type).toBe(attendu)
+    partie.liberer()
+  }
+})
+
+test('posée par le joueur en travers du seul passage, une goule la frappe mais l’entame dix fois moins qu’une brute à dégâts égaux', async () => {
+  const { emplacements: _, surfaces: __, ...ferme } = salle({ largeur: 3.2 })
+  for (const [type, part] of [['goule', 0.1], ['brute', 1]] as const) {
+    const vagues = [{ goules: +(type === 'goule'), brutes: +(type === 'brute'), cadence: 1 }]
+    const partie = await creerPartie({ decor: { ...ferme, depart: { x: 3, z: 0 } }, difficulte: { ...B, vagues }, kits: 1 })
+    arriverPar({ x: -6, z: 0, pieds: 0 })
+    avancer(partie, 1, { apercu: { lacet: OUEST, ou: { x: 0, z: 0 } }, poser: true })
+    avancer(partie, 40, { ecourter: true })
+    expect(issue(partie, 1200).choix, type).toBe('casse')
+    expect(B.barricade.solidite - partie.etat.emplacements[0]!.solidite, type).toBeCloseTo(B.ennemis[type].degats * part)
     partie.liberer()
   }
 })
