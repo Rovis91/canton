@@ -2,7 +2,7 @@
 
 FPS de survie par vagues, sur navigateur, solo, gratuit. Univers, lieux, créatures et visuels originaux.
 
-**Ce document dit le jeu voulu, et ne devrait presque jamais changer** : vision, piliers, boucle, règles en mots, critères. Ni valeur, ni nombre d'objets, ni liste de contenu : ils vivent dans `src/partie/`. Le plan et le détail d'un niveau vivent dans son ticket (niveau 2 : #121) ; pour la forme du quartier, le plan du porteur, `carte/Xiguan.md`, fait foi. Pourquoi un choix a été fait : `DECISIONS.md`. Le changer : `WORKFLOW.md`, « Changements ». Les seuils du § 6 sont des critères, pas des réglages : ils ne vivent qu'ici.
+**Ce document dit le jeu voulu, et ne devrait presque jamais changer** : vision, piliers, boucle, règles en mots, critères. Ni valeur, ni nombre d'objets, ni liste de contenu : ils vivent dans `src/partie/`. Le plan et le détail d'un niveau vivent dans son ticket (niveau 2 : #121, niveau 3 : #123) ; pour la forme du quartier, le plan du porteur, `carte/Xiguan.md`, fait foi. Pourquoi un choix a été fait : `DECISIONS.md`. Le changer : `WORKFLOW.md`, « Changements ». Les seuils du § 6 sont des critères, pas des réglages : ils ne vivent qu'ici.
 
 ## 1. Vision
 
@@ -12,6 +12,7 @@ Le jeu avance par **niveaux**, qui se suivent. Chacun a son lieu, sa lumière, s
 
 - **Niveau 1, le quartier de Xiguan** : un marché couvert à mezzanine, relié par des passerelles aux bâtiments voisins, entre un quai et une place. Serré, sombre, il s'ouvre zone par zone. On s'arme en partant de rien.
 - **Niveau 2, le village flottant** : des pontons autour d'un bassin, au soleil couchant. Ouvert d'emblée, sans zone à débloquer. On arrive armé, et tout pousse à bouger.
+- **Niveau 3, le temple** : une grande salle au centre, une cour, une enceinte à quatre entrées, la nuit. On n'y sauve pas sa peau mais celle des autres : on tient pendant qu'un bateau les emmène.
 
 **C'est un jeu d'arcade.** Le plaisir de jouer passe avant l'histoire : elle donne un ton et une raison aux choses, elle ne bloque pas une bonne idée.
 
@@ -69,6 +70,18 @@ La mort arrête la partie : on relance en un clic, au début du niveau où l'on 
 - **Le compagnon.** On le trouve encerclé ; secouru, il se bat à sa façon, tire un peu, et explique d'où viennent les ennemis, le bateau et le crabe. À terre, on a un moment pour le relever, sinon il meurt pour de bon, et le niveau reste gagnable. Vivant à la fin, les siens offrent une arme unique, gardée pour les parties suivantes. Mort, rien.
 - **Les veilleurs** tirent de loin, depuis leurs bateaux : un coup de main, jamais assez pour gagner à la place du joueur.
 - **Boss, le crabe ficelé** : il faut couper ses ficelles, dont chacune libère une pince, puis viser son ventre. Il brise des pontons, jamais le dernier chemin.
+
+### Niveau 3
+
+- **Des gens à garder.** Une douzaine de survivants s'abritent dans la grande salle. Une goule qui en attrape un le traîne dehors ; il crie, et l'on a quelques secondes pour l'abattre. Tes coups ne les blessent pas. **Perdu quand il n'en reste aucun à sauver**, ou quand le joueur meurt. Aucun enfant.
+- **Choisir qui part.** À partir du troisième calme, le bateau en emmène deux à chaque fois, et c'est le joueur qui les désigne. Quelques-uns ont un rôle, qu'on perd en les faisant partir ; sans choix, les autres partent d'abord. Chaque sauvé compte dans le score.
+- **Quatre côtés, jamais au même instant.** Un seul au premier assaut, quatre à la fin ; à chaque entrée, des clochettes au son différent disent d'où ils viennent.
+- **Portes à barrer** : on ferme une entrée, elle finit par céder. Aucune position n'est imprenable.
+- **Tourelles sans limite**, chacune plus chère que celle d'avant.
+- **La hallebarde**, prise au mur, remplace la mailloche : elle touche tout ce qui est devant et le repousse, sauf la brute et le boss.
+- **La guirlande de pétards** attire les ennemis pendant qu'elle claque.
+- **Les porteurs** montent un palanquin qui arrête les balles ; abattus, ils le laissent en travers.
+- **Boss, le dragon de toile** : un costume de cortège porté par une file de goules. Sa tête arrête les balles ; chaque porteur tué le raccourcit et l'accélère, jusqu'à celui qui tient la tête. Le jour se lève.
 
 **Hors périmètre** : multijoueur, classement en ligne, mobile, comptes, manette, tireur à tir instantané chez les ennemis, musique de fond en jeu, lampe torche, réparation. Les autres cartes et modes sont dans `IDEES.md`.
 

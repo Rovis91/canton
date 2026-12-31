@@ -23,9 +23,9 @@ import { EVEIL, LEVER } from '../partie/revenants.ts'
 import { MESURES, type Zone } from '../partie/zones.ts'
 import { chargerLumiere } from '../style/images.ts'
 import { APRES_LES_TACHES } from '../objets/sang.ts'
-import { VILLAGE } from '../style/ambiance.ts'
+import { TEMPLE, VILLAGE } from '../style/ambiance.ts'
 import style from '../style/style.json'
-import { creerAllies } from './allies.ts'
+import { creerAllies, creerSurvivants } from './allies.ts'
 import { creerMatiere, creerOmbre } from '../style/matiere.ts'
 import { creerChute, decrireChute, osAuRepos, preparerChute, type Chute, type Description, type Pose, type Solide, type Triplet } from './chute.ts'
 import { BUSTE, REGARD, lireRepos, preter, type Couches, type Repos } from './clips.ts'
@@ -47,7 +47,7 @@ const DERNIERS_MORTS = 10
 /** Corps préparés d'avance, vivants et derniers morts ensemble : trente ennemis au plus sont debout. */
 const RESERVE = MAX_ENNEMIS + DERNIERS_MORTS
 /** Les modèles des corps de variantes.ts et l'image des creux de chacun : `goule-<corps>` vu de près, `goule-<corps>-loin`. https://vite.dev/guide/features#glob-import */
-const MODELES = import.meta.glob<string>('./modeles/goule-{base,femme,gros,brute,batteur,sprinteuse,echafaudeur,pecheur,boss,chien,aquatique,compagnon}*.glb', { query: '?url', import: 'default', eager: true })
+const MODELES = import.meta.glob<string>('./modeles/goule-{base,femme,gros,brute,batteur,sprinteuse,echafaudeur,pecheur,boss,chien,aquatique,compagnon,vivante,ancien}*.glb', { query: '?url', import: 'default', eager: true })
 const CREUX = import.meta.glob<string>('./modeles/goule-*.webp', { import: 'default', eager: true })
 /** Au plus ce nombre de corps dessinés avec tout leur détail, et jamais au-delà de cette distance (m) : les autres prennent la version de loin (docs/STYLE.md). */
 const DE_PRES = 4
@@ -130,6 +130,24 @@ const REPERTOIRE = {
     brasEnCourse: ['base/marche-b', 'brute/marche'],
     coups: [['base/signal', 'base/frappe'], ['sprinteuse/signal', 'sprinteuse/frappe']],
     touche: ['base/touche', 'base/touche-b'],
+  },
+  // Un bras levé, qui tient ce qu'il porte, et lâché, il le garde levé.
+  porteur: {
+    attente: ['base/attente'], alerte: ['base/alerte'], casse: [] as string[],
+    marche: ['base/marche', 'base/marche-c'],
+    course: ['base/course', 'base/course-c'],
+    brasEnCourse: ['base/signal'],
+    coups: [['base/signal', 'base/frappe'], ['brute/signal', 'brute/frappe']],
+    touche: ['base/touche', 'base/touche-b'],
+  },
+  // Sous la tête de toile, qui cache ses bras.
+  dragon: {
+    attente: ['base/attente'], alerte: ['base/alerte'], casse: [] as string[],
+    marche: ['base/marche'],
+    course: ['base/course'],
+    brasEnCourse: ['base/signal'],
+    coups: [['brute/signal', 'brute/frappe']],
+    touche: ['base/touche'],
   },
   // Sur ses quatre pattes : rien aux autres, rien des autres.
   chien: {
@@ -324,9 +342,9 @@ const CENTRE_TETE = 0.5
 
 export async function brancher({ scene, camera, moteur, decor }: Socle): Promise<Module & { tetes(): Map<number, Tete> }> {
   const commun = chargerCommun(moteur)
-  // La goule aquatique et les vivants ne sont qu'au village : le quartier ne les télécharge pas.
-  const types = (Object.keys(CORPS) as TypeEnnemi[]).filter((type) => VILLAGE || type !== 'aquatique')
-  const noms = types.flatMap((type) => CORPS[type] as readonly NomCorps[])
+  // La goule aquatique et les vivants ne sont qu'au village et au temple, porteurs et dragon qu'au temple : le quartier ne les télécharge pas.
+  const types = (Object.keys(CORPS) as TypeEnnemi[]).filter((type) => TEMPLE || (type !== 'porteur' && type !== 'dragon' && (VILLAGE || type !== 'aquatique')))
+  const noms = [...new Set(types.flatMap((type) => CORPS[type] as readonly NomCorps[]))]
   const [lus] = await Promise.all([Promise.all(noms.map((nom) => Promise.all([habiller(nom, commun), habiller(`${nom}-loin`, commun)]))), preparerChute(), preparerMorts()])
   const modele = lus[0]![0]
   const axes = lireRepos(modele.peau.skeleton)
@@ -345,6 +363,13 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   const allies = decor.lagune && VILLAGE
     ? await Promise.all([habiller('compagnon', commun), habiller('compagnon-loin', commun), import('../objets/enMain.ts').then(({ creerArmes }) => creerArmes(moteur))]).then(([pres, loin, { armes }]) =>
         creerAllies(scene, pres, loin, { clips: lus[0]![0].clips, repos: axes, vitesses }, armes.precision!.groupe, decor.lagune!))
+    : null
+  const survivants = decor.sanctuaire && TEMPLE
+    ? await Promise.all([...['vivante', 'ancien', 'compagnon'].map((nom) => Promise.all([habiller(nom, commun), habiller(`${nom}-loin`, commun)])), import('../objets/enMain.ts').then(({ creerArmes }) => creerArmes(moteur))] as const).then((lus2) => {
+        const [femme, ancien, chapeau] = lus2 as unknown as [Lu, Lu][]
+        const { armes } = lus2[3] as Awaited<ReturnType<typeof import('../objets/enMain.ts')['creerArmes']>>
+        return creerSurvivants(scene, { femme: femme!, ancien: ancien!, chapeau: chapeau! }, { clips: lus[0]![0].clips, repos: axes, vitesses }, armes.precision!.groupe)
+      })
     : null
   const reptation = ramper(axes)
   for (const clip of reptation.clips) for (const miroir of [false, true]) clips.set(`rampe/${clip.name}${miroir ? '!' : ''}`, preter(clip, axes, axes, miroir))
@@ -497,7 +522,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   const gisants = new Map<number, Corps>()
   let images = 0
   /** Les apparences sortent dans un ordre où deux qui se suivent n'ont ni le même corps ni les mêmes habits ; chaque partie le prend ailleurs. */
-  const apparus: Record<TypeEnnemi, number> = { goule: 0, brute: 0, sprinteuse: 0, echafaudeur: 0, pecheur: 0, boss: 0, chien: 0, aquatique: 0 }
+  const apparus: Record<TypeEnnemi, number> = { goule: 0, brute: 0, sprinteuse: 0, echafaudeur: 0, pecheur: 0, boss: 0, chien: 0, aquatique: 0, porteur: 0, dragon: 0 }
   let numeroDePartie = 0
   function melanger() {
     numeroDePartie = Math.floor(Math.random() * 2 ** 32)
@@ -556,7 +581,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     const liste = REPERTOIRE[type]
     const [marche, course] = [parmi(tirage, liste.marche), parmi(tirage, liste.course)]
     Object.assign(corps, { type, individu: lui, secousses: { buste: ressort(), tete: ressort() }, coups: [], sens: [0, 0, -1], sePlie: true, ennemi: id, allure: { vitesse: 0, immobile: 0 }, retard: 0, course, pressee: false, perdus: [], rampe: false, effondre: 0, relevee: null, geste: { nom: null, depuis: 0, cadence: 1 }, escalade: escalade() })
-    corps.choix = { attente: liste.attente[0]! + cote, alerte: liste.alerte[0]! + cote, casse: liste.casse[0]!, marche: marche + cote, course: course + cote, brasEnMarche: marche + cote, brasEnCourse: parmi(tirage, liste.brasEnCourse) + cote, grimpe: `echafaudeur/grimpe${cote}`, tombe: `echafaudeur/tombe${cote}`, balance: 'pecheur/balance', reprise: 'pecheur/reprise' }
+    corps.choix = { attente: liste.attente[0]! + cote, alerte: liste.alerte[0]! + cote, casse: liste.casse[0]!, marche: marche + cote, course: course + cote, brasEnMarche: (type === 'porteur' || type === 'dragon' ? 'base/signal' : marche) + cote, brasEnCourse: parmi(tirage, liste.brasEnCourse) + cote, grimpe: `echafaudeur/grimpe${cote}`, tombe: `echafaudeur/tombe${cote}`, balance: 'pecheur/balance', reprise: 'pecheur/reprise' }
     const pas = forme.repos.jambe * lui.taille
     corps.vitesses = { marche: vitesses.get(marche)! * pas, course: vitesses.get(course)! * pas }
     // Penché au hasard, celui qui va à quatre pattes aurait les mains sous le sol ou en l'air ; la tête du boss doit être où la partie la dit.
@@ -996,6 +1021,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     image({ avant, etat, part, ecoule }: ImageDuJeu) {
       images++
       if (etat.lagune) allies?.image(etat.lagune, ecoule, camera.position)
+      if (etat.sanctuaire) survivants?.image(etat.sanctuaire, etat.arme.portees.some((p) => p.nom === 'precision'), etat.ennemis, ecoule, camera.position)
       for (const gisant of etat.gisants) if (gisant.ennemi < 0 && !gisants.has(gisant.ennemi)) coucher(gisant, etat)
       for (const [rang, ennemi] of etat.ennemis.entries()) {
         const gisait = ennemi.revenu === undefined || debout.has(ennemi.id) ? undefined : gisants.get(ennemi.revenu)
@@ -1122,7 +1148,10 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     },
 
     evenement(evenement: Evenement, etat: Etat) {
-      if (evenement.type === 'tirAllie') return allies?.evenement(evenement)
+      if (evenement.type === 'tirAllie') {
+        if (etat.sanctuaire) survivants?.tirer(new THREE.Vector3(...evenement.de), new THREE.Vector3(...evenement.vers), etat.sanctuaire)
+        return allies?.evenement(evenement)
+      }
       if (evenement.type === 'filet') {
         const { filet, etape, point: [x, , z] } = evenement
         if (etape === 'lance') {
@@ -1210,6 +1239,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     },
 
     nouvellePartie() {
+      survivants?.remettre()
       for (const corps of tous) liberer(corps)
       debout.clear()
       morts.length = 0

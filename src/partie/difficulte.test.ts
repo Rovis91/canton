@@ -136,7 +136,7 @@ test('#103, quartier : de clément à rude, chaque ennemi est nettement plus dur
       const [avant, apres] = [doux.ennemis[type], dur.ennemis[type]]
       expect(apres.vie, type).toBeGreaterThan(avant.vie)
       expect(apres.degats, type).toBeGreaterThan(avant.degats)
-      if (type !== 'boss') expect(apres.gain, type).toBeLessThan(avant.gain)
+      if (type !== 'boss' && type !== 'dragon') expect(apres.gain, type).toBeLessThan(avant.gain)
       expect(apres.vitesse ?? TYPES[type].vitesse, type).toBeGreaterThanOrEqual(avant.vitesse ?? TYPES[type].vitesse)
     }
     for (const type of ['goule', 'brute', 'pecheur'] as const) expect(dur.ennemis[type].vitesse, type).toBeGreaterThan(doux.ennemis[type].vitesse ?? TYPES[type].vitesse)

@@ -196,6 +196,15 @@ Création propre : rien n'est repris de Fallout, de Metro ni de The Last of Us. 
 | Goule aquatique | des gens du quartier, partis vers l'eau | des mains et des pieds palmés, quelques écailles ; les plaques et le chiffon orange des autres |
 | Le crabe ficelé (boss) | un crabe vendu vivant, grossi dans l'eau empoisonnée | géant, encore ficelé comme à l'étal ; chaque ficelle qui casse libère une pince |
 
+**Le temple.** Le crabe mort, de nuit, le bateau te ramène vers ta rive. Le passage est bouché par les goules ; il s'abrite au pied d'une colline, sous un temple. Des gens des bateaux y sont coincés, avec d'anciens sonneurs que personne n'a remontés : ta peine finie, tu aurais pu être l'un d'eux. Le bateau n'en prend que deux à la fois. Tu choisis de rester pour qu'ils partent. À l'aube, le dernier bateau t'emmène avec le vieux sonneur. Lui seul parle (`src/jeu/paroles.ts`) ; le reste se lit dans le décor.
+
+| Ennemi | Qui c'était | Ce qu'on voit |
+|---|---|---|
+| Porteurs | les porteurs de palanquin du temple | quatre goules et leur chaise, volet baissé devant |
+| Le dragon de toile (boss) | la troupe du cortège, sortie le matin des bombes | un long costume vert à tête de fer peinte, neuf paires de jambes dessous |
+
+Un temple inventé, à la manière de Canton, sans en copier un : aucune statue à casser, aucun moine-goule, aucune inscription, aucun rappel de destructions réelles. Un dragon, jamais un lion.
+
 **Ensuite, des idées gardées, pas des étapes prévues.** Des égouts : un couloir court, à passer sans bruit parmi des goules endormies. Puis un village suspendu sous un pont coupé, sans combat, d'où l'on voit sa rive au loin. En chemin, les corps d'autres sonneurs, leur peine finie, que personne n'a remontés. La fin reste à trancher.
 
 ### À ne pas oublier

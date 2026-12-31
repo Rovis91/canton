@@ -171,11 +171,11 @@ export function chercherLiens(bords: Bord[], volumes: Volume[], sol: (p: Point) 
 
 /** Un passage par trou, d'un côté du mur à l'autre, là où le sol des ennemis reprend. */
 export function liensDesTrous(trous: Decor['trous'] = [], sol: (p: Point) => Point | null): Lien[] {
-  return trous.map(({ x, z, axe, epaisseur }) => {
+  return trous.map(({ x, z, axe, epaisseur, pieds = 0 }) => {
     const bout = (sens: number) => {
       for (const ecart of [0.6, 0.7, 0.8, 0.9, 1]) {
         const recul = sens * (epaisseur / 2 + ecart)
-        const p = sol({ x: x + (axe === 'x' ? recul : 0), y: 0, z: z + (axe === 'z' ? recul : 0) })
+        const p = sol({ x: x + (axe === 'x' ? recul : 0), y: pieds, z: z + (axe === 'z' ? recul : 0) })
         if (p) return p
       }
       throw new Error(`Le trou en (${x} ; ${z}) ne donne pas sur le sol des ennemis`)

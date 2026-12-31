@@ -18,8 +18,8 @@ const creer = (options: Options = {}) => creerPartie({ decor: XIGUAN, ouvert: tr
 const avancer = (partie: Partie, secondes: number, commandes: Partial<Commandes> = {}) => {
   for (let pas = 0; pas < secondes / PAS; pas++) partie.avancer({ ...COMMANDES_NEUTRES, ...commandes })
 }
-const touche = (partie: Partie, article: Article) => partie.avancer({ ...COMMANDES_NEUTRES, acheter: ARTICLES.panier.indexOf(article) })
-const enleve = (partie: Partie, article: Article) => partie.avancer({ ...COMMANDES_NEUTRES, retirer: ARTICLES.panier.indexOf(article) })
+const touche = (partie: Partie, article: Article) => partie.avancer({ ...COMMANDES_NEUTRES, acheter: (ARTICLES.panier as readonly Article[]).indexOf(article) })
+const enleve = (partie: Partie, article: Article) => partie.avancer({ ...COMMANDES_NEUTRES, retirer: (ARTICLES.panier as readonly Article[]).indexOf(article) })
 const paie = (partie: Partie) => partie.avancer({ ...COMMANDES_NEUTRES, valider: true })
 const commander = (partie: Partie, ...articles: Article[]) => {
   for (const article of articles) touche(partie, article)

@@ -21,6 +21,8 @@ export interface Continu {
   calme: number
   finie(): boolean
   entrer(ennemi: ReturnType<typeof composerVague>['ennemis'][number]): boolean
+  /** Il décide de toutes les places : chaque assaut du temple a ses côtés (sanctuaire.ts). */
+  seul?: true
 }
 
 /** Au village : combien viennent ensemble, chacun par son bord, et à combien de secondes l'un de l'autre. */

@@ -195,7 +195,8 @@ test('C16 : sans détour possible, il casse, si solide que soit la barricade', a
 
 // --- C17, C14 : le signal et le coup sur une barricade ---
 
-test.for(LES_TYPES)('C17, C14, %s : à portée de la barricade, sa teinte change pendant tout le signal avant chaque coup, le bord de l’écran reste éteint ; la barricade perd la solidité attendue, passe à abîmée à la moitié, tombe à zéro ; il ne la traverse pas debout, et passe une fois tombée', async (type) => {
+// Le signal du dragon dure le double : temple.test.ts.
+test.for(LES_TYPES.filter((type) => type !== 'dragon'))('C17, C14, %s : à portée de la barricade, sa teinte change pendant tout le signal avant chaque coup, le bord de l’écran reste éteint ; la barricade perd la solidité attendue, passe à abîmée à la moitié, tombe à zéro ; il ne la traverse pas debout, et passe une fois tombée', async (type) => {
   const { degats } = B.ennemis[type]
   // Quatre coups la détruisent : le deuxième tombe sur la moitié exacte.
   const solidite = 4 * degats

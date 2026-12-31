@@ -6,6 +6,7 @@ import { Timer } from 'three'
 import { creerInterface, type Reglages } from '../interface/interface.ts'
 import { DU_MATERIAU, NOMS, PASSAGES, fois, nombre } from '../interface/textes.ts'
 import { RATION } from '../partie/lagune.ts'
+import { BOURSE } from '../partie/sanctuaire.ts'
 import { ACCES } from '../partie/scelles.ts'
 import { GRENADES, type Article } from '../partie/achats.ts'
 import { DECORS } from '../partie/decors.ts'
@@ -24,7 +25,7 @@ import { pasAJouer, sousGarde } from './horloge.ts'
 import { journalDuJeu, lireJournaux, lireRecords, rangerJournal, rangerRecord, type Images } from './journaux.ts'
 import { RETARD_MS, compterImages, creerVeille, partieDeMesure, texteMesure } from './mesure.ts'
 import { chargerModules, creerAppel } from './modules.ts'
-import { creerReperes, reperes } from './reperes.ts'
+import { creerReperes, reperes, reperesDuTemple } from './reperes.ts'
 import { ENTRER, NIVEAUX, adresseDe, equipementDArrivee, gagnerLeFusil, niveauDemande, rangerArrivee } from './niveaux.ts'
 import { CHIFFRES, TOUCHES, commandeChiffre, commandesClavier, kitSuivant, lacetDePose, rangDeMolette, tourner, type Vue } from './touches.ts'
 
@@ -93,7 +94,7 @@ async function creerLaPartie() {
   robotJoueur?.liberer()
   robotJoueur = nomRobot && (await creerRobotJoueur(nomRobot, DIFFICULTES[reglages.difficulte], graine, decor))
   const identite = { rang: (journaux.at(-1)?.rang ?? 0) + 1, date: new Date().toISOString(), version: VERSION_DU_JEU }
-  return creerPartie(robot ? { decor, ennemis: [] } : { decor, graine, difficulte: DIFFICULTES[reglages.difficulte], ...identite, depart: departDe(ouverture, decor), ...(nomRobot ? { ouvert: true as const } : { sortie: true }), ...(niveau.numero === 2 && { equipement: equipementDArrivee(stockage) }) })
+  return creerPartie(robot ? { decor, ennemis: [] } : { decor, graine, difficulte: DIFFICULTES[reglages.difficulte], ...identite, depart: departDe(ouverture, decor), ...(nomRobot ? { ouvert: true as const } : { sortie: true }), ...(niveau.numero !== 1 && { equipement: equipementDArrivee(stockage, niveau.numero) }) })
 }
 
 /** Le décor et les modules sont chargés : un réglage changé avant attend la fin du chargement. */
@@ -237,10 +238,11 @@ const REFUS_DE_POSE: Record<RefusDePose, string> = {
   poids: 'Ce ponton en porte déjà trop : il coulerait',
   deux: 'Deux tourelles au plus dans le village : déplace-les avec X',
   escale: 'Laisse la place du bateau',
+  porte: 'Laisse la porte libre',
   horsDAtteinte: 'Trop bien perchée : les goules doivent pouvoir l’atteindre',
 }
-const PIECES: Record<SorteDeKit, { nom: string; Nom: string; e: string }> = { barricade: { nom: 'la barricade', Nom: 'Barricade', e: 'e' }, mur: { nom: 'le mur', Nom: 'Mur', e: '' }, tourelle: { nom: 'la tourelle', Nom: 'Tourelle', e: 'e' }, mine: { nom: 'la mine', Nom: 'Mine', e: 'e' }, barbele: { nom: 'les barbelés', Nom: 'Barbelés', e: 's' } }
-const portes = () => ({ barricade: partie.etat.kits, mur: partie.etat.kitsMur, tourelle: partie.etat.kitsTourelle, mine: partie.etat.kitsMine, barbele: partie.etat.kitsBarbele })
+const PIECES: Record<SorteDeKit, { nom: string; Nom: string; e: string }> = { barricade: { nom: 'la barricade', Nom: 'Barricade', e: 'e' }, mur: { nom: 'le mur', Nom: 'Mur', e: '' }, tourelle: { nom: 'la tourelle', Nom: 'Tourelle', e: 'e' }, mine: { nom: 'la mine', Nom: 'Mine', e: 'e' }, barbele: { nom: 'les barbelés', Nom: 'Barbelés', e: 's' }, petards: { nom: 'les pétards', Nom: 'Pétards', e: 's' } }
+const portes = () => ({ barricade: partie.etat.kits, mur: partie.etat.kitsMur, tourelle: partie.etat.kitsTourelle, mine: partie.etat.kitsMine, barbele: partie.etat.kitsBarbele, petards: partie.etat.kitsPetards })
 /** Les articles d'une commande, comptés : « Fusil de chasse, Kit de barricade × 2 ». */
 const enListe = (articles: Article[]) => [...new Set(articles)].map((nom) => `${NOMS[nom]}${articles.filter((a) => a === nom).length > 1 ? ` × ${articles.filter((a) => a === nom).length}` : ''}`).join(', ')
 // Le menu : accueil avant le premier pas, écran de fin quand la partie est finie, pause entre les deux.
@@ -253,9 +255,13 @@ function afficherMenu() {
     if (niveau.numero === 1) {
       rangerArrivee(emporter(partie.etat), stockage)
       emporte = `Tout te suit, l’argent jusqu’à ${RATION.argent}.`
-    } else if (partie.etat.lagune && partie.etat.lagune.compagnon.etape !== 'mort') {
-      gagnerLeFusil(stockage)
-      emporte = 'Tu emportes son fusil de précision.'
+    } else if (partie.etat.lagune) {
+      rangerArrivee(emporter(partie.etat), stockage, 3)
+      emporte = `Tout te suit, l’argent jusqu’à ${BOURSE}.`
+      if (partie.etat.lagune.compagnon.etape !== 'mort') {
+        gagnerLeFusil(stockage)
+        emporte = `Son fusil aussi, l’argent jusqu’à ${BOURSE}.`
+      }
     }
   }
   // Échap pendant l'ouverture met en pause : on n'est déjà plus à l'accueil.
@@ -276,7 +282,7 @@ function garder(relance: boolean) {
 }
 
 /** Retient le score de la partie s'il est le meilleur, et rend le record d'avant ; null pour un robot, qui n'en a pas. */
-const marquerLeRecord = () => (robot || nomRobot ? null : rangerRecord(records, partie.etat.journal.difficulte + (niveau.numero === 2 ? ' (niveau 2)' : ''), partie.etat.score, stockage))
+const marquerLeRecord = () => (robot || nomRobot ? null : rangerRecord(records, partie.etat.journal.difficulte + (niveau.numero > 1 ? ` (niveau ${niveau.numero})` : ''), partie.etat.score, stockage))
 
 /** Une nouvelle partie, à la difficulté retenue, avec une nouvelle graine. L'ancienne est libérée d'abord : le groupe de navigation du décor ne sert qu'une partie à la fois. */
 async function recommencer() {
@@ -543,6 +549,31 @@ function passageDevant({ passageDevant: devant, passageVu, poches }: typeof part
   if (devant.sorte === 'fermeture') return 'E tenue : débarrer'
   return devant.manque ? bois(devant.nom) : `${bois(devant.nom)} — E tenue`
 }
+/** Au temple : prendre la hallebarde, dire à quelqu'un de partir, barrer une porte. */
+function templeDevant({ sanctuaire }: typeof partie.etat) {
+  const devant = sanctuaire?.devant
+  if (!devant) return ''
+  if (devant.sorte === 'hallebarde') return 'E : prendre la hallebarde'
+  if (devant.sorte === 'survivant') {
+    const { nom, role } = sanctuaire.survivants[devant.rang]!
+    return `E : ${nom} part au bateau${role && role !== 'sonneur' ? ` — ${CE_QU_IL_FAIT[role]}` : ''}`
+  }
+  const porte = sanctuaire.portes.find((p) => p.nom === devant.nom)!
+  if (porte.geste > 0) return porte.etape === 'barree' ? 'Tu l’ouvres…' : 'Tu la barres…'
+  return porte.etape === 'barree' ? 'E tenue : rouvrir la porte' : 'E tenue : barrer la porte'
+}
+const CE_QU_IL_FAIT = { soigneuse: 'ici, elle te soigne', charpentier: 'ici, il barre une porte à chaque assaut', veilleur: 'ici, il tire avec toi' }
+/** Ce qui se passe au temple, en une phrase. */
+function direLeTemple(e: Etat['evenements'][number]): string {
+  if (e.type === 'clochettes') return `Des clochettes ${decor.sanctuaire!.cotes[e.cote].ou}`
+  if (e.type === 'hallebarde') return 'La hallebarde remplace la mailloche. F : tout ce qui est devant recule'
+  if (e.type === 'palanquin') return e.etape === 'vient' ? 'Un palanquin blindé : tire ses porteurs, par le côté' : 'Le palanquin est par terre'
+  if (e.type === 'survivant') return { pris: `Ils emportent ${e.qui} !`, libre: `${majuscule(e.qui)} est libre`, perdu: `Tu as perdu ${e.qui}`, part: `${majuscule(e.qui)} descend au bateau`, sauve: `${majuscule(e.qui)} est à bord` }[e.etape]
+  if (e.type === 'porte') return e.etape === 'cedee' ? `${majuscule(DECORS.temple.decor.aLEcran?.emplacements[e.nom] ?? 'la porte')} a cédé !` : ''
+  if (e.type === 'dragon') return { vient: 'Le dragon de toile !', pare: 'Sa tête arrête les balles : tire ceux qui le portent', perd: '', avale: 'Il a pris quelqu’un : tue un porteur, il le lâchera', lache: 'Il l’a lâché !', seul: 'Il est seul : sa tête ne le protège plus', mort: 'Le dragon est mort' }[e.etape]
+  return ''
+}
+const majuscule = (texte: string) => texte.charAt(0).toUpperCase() + texte.slice(1)
 /** N'écrit que ce qui change : l'écran est relu à chaque image. */
 const ecrire = (id: string, texte: string) => { if (element(id).textContent !== texte) element(id).textContent = texte }
 function afficherEtat(etat = partie.etat) {
@@ -554,6 +585,7 @@ function afficherEtat(etat = partie.etat) {
   element('viseur').hidden = !joue || ihm.ouverte || !element('lunette').hidden
   element('reperes').hidden = !joue || ihm.ouverte
   if (decor.lagune) montrerLesReperes(reperes(etat, decor.lagune), affichage.camera, etat.joueur)
+  if (decor.sanctuaire) montrerLesReperes(reperesDuTemple(etat, decor.sanctuaire), affichage.camera, etat.joueur)
   ecrire('bandeau', robot ? `Robot — Tours : ${robot.tours} — Blocages : ${robot.blocages} — Murs traversés : ${compteurs.mursTraverses} — Retours au départ : ${compteurs.sorties}` : '')
   // Une pièce en main : comment la poser, ou ce qui l'empêche. Une pièce posée sous les yeux : comment la démonter.
   const apres = apercu && !apercu.deplace && kitSuivant(apercu.sorte, portes())
@@ -564,17 +596,18 @@ function afficherEtat(etat = partie.etat) {
     : etat.moment === 'intermede' && [decor.gong, decor.cloche].some((g) => g && atteintVolume(etat.joueur, vue.lacet, g, DIFFICULTES[reglages.difficulte].corpsACorps.portee)) ? 'F ou tir : frapper'
     : etat.pistoletDevant ? 'E : prendre le pistolet'
     : tas ? `E : ramasser ${DU_MATERIAU[tas.sorte]}${tas.lot ? ` (${tas.lot})` : ''}`
-    : caisseDevant(etat) || accesDevant(etat) || passageDevant(etat)
+    : caisseDevant(etat) || accesDevant(etat) || passageDevant(etat) || templeDevant(etat)
   ihm.image(etat, { message: pas < message.fin ? message.texte : '', invite: lachee !== null ? 'Clic : reprendre la souris — Échap : le menu' : phrase }, joue)
 }
 
 /** Secondes. */
 const SORTIE_DU_TUNNEL = 2.5
-/** Vers la fin du premier niveau, les fichiers du second se téléchargent d'avance : « Continuer » n'attend pas. */
+/** Vers la fin d'un niveau, les fichiers du suivant se téléchargent d'avance : « Continuer » n'attend pas. */
 const DU_VILLAGE = import.meta.glob<string>(['../objets/modeles/village*.{glb,webp}', '../goules/modeles/goule-{aquatique,compagnon}*.{glb,webp}'], { eager: true, query: '?url', import: 'default' })
-let village: Promise<unknown> | null = null
-// Un échec ne coûte rien : le second niveau les redemandera.
-const preparerLeVillage = () => (village ??= Promise.allSettled(Object.values(DU_VILLAGE).map((url) => fetch(url, { priority: 'low' }).then((r) => r.arrayBuffer()))))
+const DU_TEMPLE = import.meta.glob<string>(['../objets/modeles/temple*.{glb,webp}', '../goules/modeles/goule-{vivante,ancien}*.{glb,webp}'], { eager: true, query: '?url', import: 'default' })
+let suivant: Promise<unknown> | null = null
+// Un échec ne coûte rien : le niveau suivant les redemandera.
+const preparerLaSuite = () => (suivant ??= Promise.allSettled(Object.values(niveau.numero === 1 ? DU_VILLAGE : DU_TEMPLE).map((url) => fetch(url, { priority: 'low' }).then((r) => r.arrayBuffer()))))
 
 const horloge = new Timer()
 horloge.connect(document)
@@ -685,10 +718,12 @@ function image(instant: number) {
         if (evenement.type === 'gong') affichage.sonner()
         if (evenement.type === 'seisme') affichage.trembler()
         if (evenement.type === 'corpsACorps') affichage.cogner()
-        if (evenement.type === 'prime') message = { texte: `${niveau.numero === 2 ? 'Assaut repoussé' : 'Vague finie'} — prime : +${evenement.montant}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'prime') message = { texte: `${niveau.numero > 1 ? 'Assaut repoussé' : 'Vague finie'} — prime : +${evenement.montant}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'commande') message = { texte: partie.etat.victoire ? 'Ta commande redescend tout de suite' : 'Commande partie : elle redescendra après la vague', fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'vague' && niveau.numero === 1 && evenement.numero >= 10) preparerLeVillage()
-        if (evenement.type === 'bateau' && evenement.etape === 'cloche' && !partie.etat.victoire) message = { texte: `Une cloche : le bateau vient à quai, devant ${decor.lagune!.escales.find((e) => e.nom === evenement.escale)!.lieu}`, fin: partie.etat.pas + 2 * PAS_DE_MESSAGE }
+        if (evenement.type === 'vague' && niveau.numero < 3 && evenement.numero >= (niveau.numero === 1 ? 10 : 5)) preparerLaSuite()
+        const auTemple = decor.sanctuaire ? direLeTemple(evenement) : ''
+        if (auTemple) message = { texte: auTemple, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'bateau' && evenement.etape === 'cloche' && !partie.etat.victoire && decor.lagune) message = { texte: `Une cloche : le bateau vient à quai, devant ${decor.lagune.escales.find((e) => e.nom === evenement.escale)!.lieu}`, fin: partie.etat.pas + 2 * PAS_DE_MESSAGE }
         if (evenement.type === 'bateau' && evenement.etape === 'part') message = { texte: 'Le bateau repart', fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'compagnon' && evenement.etape === 'secouru') message = { texte: 'Il se bat avec toi. S’il finit vivant, tu gagnes son fusil', fin: partie.etat.pas + 2 * PAS_DE_MESSAGE }
         if (evenement.type === 'compagnon' && evenement.etape === 'mort') message = { texte: 'Ton compagnon est mort', fin: partie.etat.pas + 2 * PAS_DE_MESSAGE }

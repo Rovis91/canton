@@ -353,6 +353,10 @@ Rien n'a été fabriqué dans le quartier depuis les bombes. Voici qui y a touch
 | Tourelle, « la vigie » | en kit, où le joueur la pose | `HISTOIRE.md` : elle monte la garde à côté du sonneur | bambou neuf, machines de 1959, une braise (« L'atome ») |
 | L'orange | sa liste : `HISTOIRE.md`, règle 6 | une seule couleur pour tout ce qui compte | le minium, la peinture antirouille orange des fers du quai (grue, bornes, garde-corps), dont il restait des pots au magasin (prop.) |
 
+### Le temple
+
+Lieu inventé, à la façon des temples de Canton, sans source relevée (prop.) : brique grise, tuiles vertes, faîtes de faïence, pignons arrondis. Autel sans image ni statue, aucune inscription. Hallebarde, palanquins et dragon de toile : le cortège du matin des bombes. Bambous dressés : les couvreurs partis. Nattes et caisses : ceux qui s'y abritent. Cloche : le vieux sonneur.
+
 ### L'atome : les braises et la vigie
 
 Invention du jeu (prop.) sauf mention contraire.
@@ -481,16 +485,13 @@ Certaines de ces choses existaient déjà ailleurs dans le monde (le nylon, le r
 
 ### Le respect du lieu
 
-Le raid réel du 3 mars 1950 a frappé la berge même où le jeu se passe, un matin, avec des bateaux coulés ; la crue de 1915 a fait plus de dix mille morts dans la région. L'histoire du jeu leur ressemble. Choix du porteur : la garder, « sans date ». Ni l'un ni l'autre n'est cité dans le jeu.
+Le raid réel du 3 mars 1950 a frappé la berge même où le jeu se passe, un matin, avec des bateaux coulés ; la crue de 1915 a fait plus de dix mille morts dans la région. L'histoire du jeu leur ressemble. Choix du porteur : la garder, « sans date ».
 
 ## 8. Décisions prises sans le porteur
 
-Toutes réversibles : chacune tient en une ligne de ce fichier.
-
-1. **L'année des bombes** : vers 1959, après deux ans de guerre ; l'histoire du jeu quitte la vraie en 1957. Le porteur a dit « les années 50 » ; il fallait une année au plus tard pour trier les objets, et le fusil d'assaut demande 1956 au plus tôt.
+1. **L'année des bombes** : vers 1959, après deux ans de guerre ; l'histoire du jeu quitte la vraie en 1957. Le fusil d'assaut demande 1956 au plus tôt.
 2. **Ni emblème, ni portrait, ni slogan réel**, pas même ceux qui seraient exacts pour l'époque : par respect du lieu, et parce que le jeu ne raconte pas un régime.
 3. **Les inscriptions** : des mots de métier en caractères traditionnels ; aucune lettre latine.
-4. **Ce qu'était chaque lieu** (§ 2) : ateliers du cuivre, maison de thé, auberge de bateliers, entrepôt de négociant.
 
 ## Sources
 

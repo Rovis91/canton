@@ -6,7 +6,7 @@ import { JOUEUR, type Equipement } from '../partie/partie.ts'
 import type { Vue } from './touches.ts'
 
 export interface Niveau {
-  numero: 1 | 2
+  numero: 1 | 2 | 3
   decor: NomDecor
   titre: string
   chinois: string
@@ -16,17 +16,19 @@ export interface Niveau {
   vague: string
   vueDuDepart: Vue
 }
-export const NIVEAUX: readonly [Niveau, Niveau] = [
+export const NIVEAUX: readonly [Niveau, Niveau, Niveau] = [
   // Au pied de la grue, on regarde le quartier, dos à l'eau.
   { numero: 1, decor: 'xiguan', titre: 'Le quartier', chinois: '第一', phrase: 'Vous avez été désigné comme le sonneur.', vague: 'Vague', vueDuDepart: { lacet: Math.PI, tangage: 0 } },
   // Au sortir du tunnel, tout le village devant soi.
   { numero: 2, decor: 'village', titre: 'Le village flottant', chinois: '第二', phrase: 'Au bout du tunnel, le village flottant.', vague: 'Assaut', vueDuDepart: { lacet: -Math.PI / 2, tangage: 0 } },
+  // Sur le quai, au pied du grand escalier : le temple en haut.
+  { numero: 3, decor: 'temple', titre: 'Le temple', chinois: '第三', phrase: 'La rive est à elles. Des gens tiennent là-haut.', vague: 'Assaut', vueDuDepart: { lacet: 0, tangage: 0.12 } },
 ]
-export const niveauDemande = (adresse: URLSearchParams): Niveau => NIVEAUX[adresse.get('niveau') === '2' ? 1 : 0]
+export const niveauDemande = (adresse: URLSearchParams): Niveau => NIVEAUX[adresse.get('niveau') === '3' ? 2 : adresse.get('niveau') === '2' ? 1 : 0]
 /** On vient de choisir ce niveau : sa page montre qu'il se charge, sans repasser par l'accueil. */
 export const ENTRER = 'entrer'
 /** L'adresse où ce niveau commence, les autres paramètres gardés. */
-export function adresseDe(adresse: URLSearchParams, numero: 1 | 2) {
+export function adresseDe(adresse: URLSearchParams, numero: Niveau['numero']) {
   const p = new URLSearchParams(adresse)
   if (numero === 1) p.delete('niveau')
   else p.set('niveau', String(numero))
@@ -35,12 +37,14 @@ export function adresseDe(adresse: URLSearchParams, numero: 1 | 2) {
 }
 
 type Stockage = () => { getItem(cle: string): string | null; setItem(cle: string, valeur: string): void }
-const [CLE_ARRIVEE, CLE_FUSIL] = ['canton-arrivee', 'canton-fusil']
+/** Ce qu'on portait en arrivant à ce niveau : le recommencer redonne la même chose. */
+const CLE_ARRIVEE = { 2: 'canton-arrivee', 3: 'canton-arrivee-3' }
+const CLE_FUSIL = 'canton-fusil'
 const plein = (nom: NomArme): Equipement['portees'][number] => ({ nom, balles: ARMES[nom].chargeur, reserve: ARMES[nom].reserve })
 
-/** Sans être passé par le premier niveau : de quoi tenir le début du second. */
+/** Sans être passé par le niveau d'avant : de quoi tenir le début de celui-ci. */
 export const DE_QUOI_COMMENCER: Equipement = {
-  vie: JOUEUR.vie, vieMax: JOUEUR.vie, armure: JOUEUR.armure, argent: 2500, atouts: [], rabais: 0, kits: 2, kitsMur: 1, kitsTourelle: 1, kitsMine: 1, kitsBarbele: 1, reserveDeGrenades: 2, reserveDeCocktails: 1,
+  vie: JOUEUR.vie, vieMax: JOUEUR.vie, armure: JOUEUR.armure, argent: 2500, atouts: [], rabais: 0, kits: 2, kitsMur: 1, kitsTourelle: 1, kitsMine: 1, kitsBarbele: 1, kitsPetards: 0, reserveDeGrenades: 2, reserveDeCocktails: 1,
   poches: { bois: 4, ferraille: 3, poudre: 2 }, score: 0, portees: [{ ...plein('paire'), reserve: 160 }, plein('chasse'), plein('assaut')], enMain: 2,
 }
 /** Un équipement relu du navigateur ne vaut que s'il a la forme du nôtre : abîmé, il ferait tomber la partie. */
@@ -63,7 +67,7 @@ const ecrire = (stockage: Stockage, cle: string, valeur: string) => {
   }
 }
 /** Ce qu'il a sur lui en passant la porte. On arrive soigné : la vie ne redonne pas d'avance un niveau perdu. */
-export const rangerArrivee = (equipement: Equipement, stockage: Stockage) => ecrire(stockage, CLE_ARRIVEE, JSON.stringify({ ...equipement, vie: equipement.vieMax, score: 0 }))
+export const rangerArrivee = (equipement: Equipement, stockage: Stockage, vers: 2 | 3 = 2) => ecrire(stockage, CLE_ARRIVEE[vers], JSON.stringify({ ...equipement, vie: equipement.vieMax, score: 0 }))
 export const gagnerLeFusil = (stockage: Stockage) => ecrire(stockage, CLE_FUSIL, 'oui')
 const lire = (stockage: Stockage, cle: string) => {
   try {
@@ -73,11 +77,13 @@ const lire = (stockage: Stockage, cle: string) => {
   }
 }
 export const aLeFusil = (stockage: Stockage) => lire(stockage, CLE_FUSIL) === 'oui'
-/** L'équipement avec lequel commence le second niveau, le fusil de précision en plus s'il l'a gagné. */
-export function equipementDArrivee(stockage: Stockage): Equipement {
+/** L'équipement avec lequel commence ce niveau, le fusil de précision en plus s'il l'a gagné. */
+export function equipementDArrivee(stockage: Stockage, niveau: 2 | 3 = 2): Equipement {
   let lu: unknown = null
   try {
-    lu = JSON.parse(lire(stockage, CLE_ARRIVEE) ?? 'null')
+    lu = JSON.parse(lire(stockage, CLE_ARRIVEE[niveau]) ?? 'null')
+    // Rangé avant les pétards.
+    if (typeof lu === 'object' && lu !== null) lu = { kitsPetards: 0, ...lu }
   } catch {
     // Illisible : l'équipement d'essai.
   }

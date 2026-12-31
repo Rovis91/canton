@@ -284,10 +284,10 @@ _Éviter_ : profil, configuration, mode
 
 ## Le village flottant
 
-**Niveau** : un lieu du jeu avec son décor, sa règle et son boss : le quartier, puis le village flottant. On passe de l'un à l'autre par la **porte blindée**, avec son équipement.
+**Niveau** : un lieu du jeu avec son décor, sa règle et son boss : le quartier, le village flottant, le temple. On passe du premier au deuxième par la **porte blindée**, du deuxième au troisième par le bateau, avec son équipement.
 _Éviter_ : monde, zone (c'est une partie du quartier)
 
-**Assaut** : une vague du village flottant. Il part seul. **Accalmie** : le répit d'une minute environ entre deux assauts.
+**Assaut** : une vague du village flottant ou du temple. Il part seul. **Accalmie** : le répit d'une minute environ entre deux assauts.
 
 **Bateau ravitailleur** : la boutique du village, à quai pendant l'accalmie. **Escale** : un des endroits où il accoste.
 
@@ -300,6 +300,22 @@ _Éviter_ : monde, zone (c'est une partie du quartier)
 **Goule aquatique** : la goule qui nage sous les pontons et grimpe par un **bord**, après des bulles. **Se hisser** : sortir de l'eau par un bord, elle ou le joueur.
 
 **Crabe ficelé** : le boss du village. **Ficelle** : une des cordes qui tiennent ses pinces.
+
+## Le temple
+
+**Survivant** : quelqu'un qui s'abrite dans la **grande salle**. **Emporté** : une goule le traîne dehors. **Rôle** : ce que quelques-uns apportent tant qu'ils restent (sonneur, soigneuse, charpentier, veilleur). **Désigner** : dire qui part au bateau.
+_Éviter_ : otage, civil, PNJ
+
+**Côté** : une des quatre directions d'où vient un assaut ; ses **clochettes** sonnent quand on y passe.
+
+**Barrer** une porte : la fermer d'un madrier jusqu'au calme. **Cédée** : tombée, elle ne se referme plus.
+_Éviter_ : barricader (c'est poser une barricade)
+
+**Hallebarde** : l'arme de corps à corps du temple, à la place de la mailloche. Son coup **fauche**.
+
+**Guirlande de pétards** : une pièce qu'on pose et qui attire les ennemis tant qu'elle claque.
+
+**Porteur** : une goule qui porte, un coin de **palanquin** ou un tronçon du **dragon de toile**, le boss du temple. **Volet** : ce qui, devant le palanquin, arrête les balles.
 
 ## Vérification
 

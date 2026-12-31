@@ -2,7 +2,7 @@
 // d'images cuites par Blender ; l'usure, la mousse, la ligne de crue, l'eau au sol et la teinte sont calculées ici. Ses réglages sont dans
 // style.json, sa notice dans docs/STYLE.md. three 0.188, https://threejs.org/docs/pages/ShaderMaterial.html
 import * as THREE from 'three'
-import { LUMIERE, SHADER, VILLAGE } from './ambiance.ts'
+import { LUMIERE, SHADER, TEMPLE, VILLAGE } from './ambiance.ts'
 import style from './style.json'
 
 type Trio = readonly number[]
@@ -436,7 +436,7 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
         float auSol = (m == rangs[1] || m == rangs[4]) && vPos.y < 0.12 && vPos.y > -0.3 ? 1.0 : 0.0;
         vec3 mares = masque(vPos.xz * 0.083 + 0.21);
         float eau = auSol * plat * smoothstep(0.60, 0.65, mares.r + 0.08 * (fin.g - 0.5) - vPos.y * 2.0) * (1.0 - 0.7 * mousse);
-        float mouille = plat * (1.0 - 0.6 * mousse) * (${VILLAGE ? '0.12' : '0.35 + 0.65 * auSol'}); // au village, il n'a pas plu
+        float mouille = plat * (1.0 - 0.6 * mousse) * (${VILLAGE ? '0.12' : TEMPLE ? '0.25' : '0.35 + 0.65 * auSol'}); // au village et au temple, il n'a pas plu
         if (mouille > 0.01) {
           image *= 1.0 - 0.28 * mouille - 0.45 * eau;
           vec3 onde = vec3((haut.a - 0.5) * 0.10, 0.0, (fin.g - 0.5) * 0.10) * (1.0 - eau) + eau * 0.006 * vec3(sin(temps * 3.0 + vPos.x * 31.0 + mares.g * 40.0), 0.0, cos(temps * 2.6 + vPos.z * 27.0 + mares.b * 40.0));
@@ -541,12 +541,12 @@ export const creerEau = (couches: THREE.DataArrayTexture, brume: THREE.Color) =>
         float f = 0.03 + 0.97 * pow(1.0 - clamp(dot(n, -regard), 0.0, 1.0), 4.0);
         vec3 r = reflect(regard, n);
         r.y = abs(r.y) + 1e-3;
-        vec3 c = ${VILLAGE ? 'vec3(0.020, 0.050, 0.048)' : 'vec3(0.016, 0.030, 0.022)'} * mix(1.4, 0.8, obscurite) + refleter(vPos, r, 1.2) * f * 0.9;
-        ${VILLAGE ? `// Le chemin de soleil : des éclats sur les seules vagues qui le renvoient.
+        vec3 c = ${VILLAGE ? 'vec3(0.020, 0.050, 0.048)' : TEMPLE ? 'vec3(0.010, 0.018, 0.030)' : 'vec3(0.016, 0.030, 0.022)'} * mix(1.4, 0.8, obscurite) + refleter(vPos, r, 1.2) * f * 0.9;
+        ${VILLAGE || TEMPLE ? `// Le chemin de soleil, ou de lune : des éclats sur les seules vagues qui le renvoient.
         vec3 vague = normalize(vec3((a.r + b.b - 1.0) * 0.55, 1.0, (a.b + b.r - 1.0) * 0.55));
-        c += vec3(2.2, 1.25, 0.55) * smoothstep(0.985, 0.999, dot(reflect(regard, vague), ${vec3(SOLEIL.toArray())}));` : ''}
+        c += ${TEMPLE ? 'vec3(0.55, 0.72, 1.0)' : 'vec3(2.2, 1.25, 0.55)'} * smoothstep(0.985, 0.999, dot(reflect(regard, vague), ${vec3(SOLEIL.toArray())}));` : ''}
         // La brume n'est qu'au loin, sur l'eau ; les silhouettes du fond sont peintes vers sa couleur.
-        c = mix(c, lointain(regard, brume), smoothstep(${VILLAGE ? '50.0, 260.0' : '14.0, 55.0'}, loin));
+        c = mix(c, lointain(regard, brume), smoothstep(${VILLAGE || TEMPLE ? '50.0, 260.0' : '14.0, 55.0'}, loin));
         gl_FragColor = vec4(etalonner(c), 1.0);
         #include <colorspace_fragment>
       }`,
@@ -602,7 +602,15 @@ export const creerCiel = (couches: THREE.DataArrayTexture, horizon: THREE.Color)
           encre *= 1.0 + 0.10 * (n - 0.5);
           c = mix(c, mix(bas * 1.02, encre, 0.12 + 0.88 * pied), dedans * (0.55 + 0.45 * pied));
         }
-        c *= mix(1.1, 0.72, obscurite);` : `vec3 haut = mix(vec3(0.20, 0.235, 0.215), vec3(0.62, 0.64, 0.52), smoothstep(0.15, 0.95, n));
+        c *= mix(1.1, 0.72, obscurite);` : TEMPLE ? `// La nuit : la lune, son halo dans des nuages minces, quelques étoiles. L'horizon tiédit quand le jour vient (quartier.ts).
+        const vec3 S = ${vec3(SOLEIL.toArray())};
+        float pres = max(dot(d, S), 0.0), nuage = smoothstep(0.44, 0.78, n);
+        vec3 haut = mix(vec3(0.022, 0.036, 0.078), vec3(0.10, 0.13, 0.19), nuage * (0.35 + 0.65 * pow(pres, 3.0)));
+        vec3 g = floor(d * 170.0), ecart = fract(d * 170.0) - 0.5;
+        float tire = fract(sin(dot(g, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+        haut += vec3(0.7, 0.8, 1.0) * step(0.9965, tire) * smoothstep(0.35, 0.05, length(ecart)) * (1.0 - nuage) * smoothstep(0.1, 0.4, d.y);
+        haut += vec3(0.50, 0.62, 0.85) * (0.30 * pow(pres, 24.0) + 0.10 * pow(pres, 5.0) * nuage) + vec3(1.5, 1.6, 1.7) * smoothstep(0.99955, 0.9997, pres) * (1.0 - 0.6 * nuage);
+        vec3 c = mix(horizon, haut, smoothstep(-0.02, 0.45, d.y));` : `vec3 haut = mix(vec3(0.20, 0.235, 0.215), vec3(0.62, 0.64, 0.52), smoothstep(0.15, 0.95, n));
         vec3 c = mix(horizon, haut, smoothstep(0.02, 0.38, d.y)) * mix(1.1, 0.72, obscurite);`}
         gl_FragColor = vec4(etalonner(c), 1.0);
         #include <colorspace_fragment>
@@ -622,15 +630,19 @@ export const creerAplat = (couleur: THREE.Color, horizon: THREE.Color, debut: nu
       ${LOINTAIN}
       void main() {
         vec3 propre = couleur;
+        ${TEMPLE ? `// Les pitons : la pente qui voit le soleil est chaude, celle qui le fuit bleuit, et la brume monte de l'eau.
+        vec3 pente = normalize(cross(dFdx(vPos), dFdy(vPos)));
+        if (dot(pente, vPos - cameraPosition) > 0.0) pente = -pente;
+        propre = mix(propre * vec3(0.55, 0.72, 0.85), vec3(0.05, 0.075, 0.11), smoothstep(-0.1, 0.8, dot(pente, ${vec3(SOLEIL.toArray())}))) * (0.8 + 0.4 * smoothstep(0.35, 0.75, pente.y));` : ''}
         vec3 n = abs(normalize(cross(dFdx(vPos), dFdy(vPos))));
-        if (n.y < 0.5) {
+        if (${TEMPLE ? 'false' : 'n.y < 0.5'}) {
           // Les façades au loin : des fenêtres noires dont quelques-unes sont murées, un bandeau à chaque étage, des coulures.
           vec2 m = vec2(n.x > n.z ? vPos.z : vPos.x, vPos.y - 0.6) / vec2(2.4, 3.3), bord = fwidth(m) + 0.01, d = abs(fract(m) - 0.5);
           float hasard = fract(sin(dot(floor(m), vec2(12.9898, 78.233))) * 43758.5453);
           float fenetre = (1.0 - smoothstep(0.19 - bord.x, 0.19 + bord.x, d.x)) * (1.0 - smoothstep(0.23 - bord.y, 0.23 + bord.y, d.y)) * step(0.22, hasard);
           propre *= (1.0 - 0.72 * fenetre) * (1.0 + 0.35 * smoothstep(0.44 - bord.y, 0.44 + bord.y, d.y)) * (1.0 + 0.16 * sin(m.x * 4.3 + 2.0 * sin(m.x * 1.7)) * sin(m.y * 1.1 + m.x));
         }
-        vec3 c = mix(propre, lointain(vPos - cameraPosition, horizon), smoothstep(bornes.x, bornes.y, length(vPos.xz - ${VILLAGE ? 'vec2(40.0, 62.0)' : 'vec2(60.0, 57.0)'})) * (1.0 - 0.25 * smoothstep(2.0, 16.0, vPos.y))) * mix(1.1, 0.72, obscurite);
+        vec3 c = mix(propre, lointain(vPos - cameraPosition, horizon), smoothstep(bornes.x, bornes.y, length(vPos.xz - ${VILLAGE ? 'vec2(40.0, 62.0)' : TEMPLE ? 'vec2(50.0, 63.0)' : 'vec2(60.0, 57.0)'})) * (1.0 - 0.25 * smoothstep(2.0, ${TEMPLE ? '90.0' : '16.0'}, vPos.y))) * mix(1.1, 0.72, obscurite);
         gl_FragColor = vec4(etalonner(c), 1.0);
         #include <colorspace_fragment>
       }`,
@@ -721,7 +733,7 @@ export function dessinerZones(zones: readonly Trio[], toits: readonly { x: [numb
   for (let j = 0, i = 0; j < n; j++)
     for (let k = 0; k < n; k++, i += 2) {
       const [x, z] = [ZONES.debut + (k + 0.5) * pas, ZONES.debut + (j + 0.5) * pas]
-      let loin = VILLAGE ? 1.6 : 0.55 + ((z - 3.6) / 3.6) * 0.5 // le bord du canal est à z = 2 : la verdure le quitte entre 1,6 et 5,2 m plus loin
+      let loin = VILLAGE || TEMPLE ? 1.6 : 0.55 + ((z - 3.6) / 3.6) * 0.5 // le bord du canal est à z = 2 : la verdure le quitte entre 1,6 et 5,2 m plus loin
       for (const [zx, zz, r] of zones as readonly [number, number, number][]) loin = Math.min(loin, Math.hypot(x - zx, z - zz) / r)
       image[i] = Math.round(255 * Math.min(1, Math.max(0, 1 - loin / 1.6)))
       let haut = 0

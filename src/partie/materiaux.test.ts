@@ -250,8 +250,9 @@ test('à l’atelier : seuls les matériaux partent, jamais l’argent, et l’o
   const partie = await creerPartie({ decor: XIGUAN, ouvert: true, difficulte: { ...ESSAI, argentDeDepart: 0 }, depart: A_L_ATELIER })
   const { etat } = partie
   pas(partie)
-  expect(etat.liste).toMatchObject({ point: 'atelier', articles: ARTICLES.atelier.map((nom) => ({ nom })) })
-  for (const nom of ARTICLES.atelier) expect(ARTICLES.panier).toContain(nom)
+  expect(etat.liste).toMatchObject({ point: 'atelier', articles: ARTICLES.atelier.filter((nom) => nom !== 'kitPetards').map((nom) => ({ nom })) })
+  // Les pétards, au temple seulement (#123).
+  for (const nom of ARTICLES.atelier.filter((nom) => nom !== 'kitPetards')) expect(ARTICLES.panier).toContain(nom)
   // Les poches vides, rien ne se fabrique et rien n'est retiré.
   fabriquer(partie, 'kitMur')
   expect(etat.evenements).toContainEqual({ type: 'refus', article: 'kitMur', raison: 'manque' })

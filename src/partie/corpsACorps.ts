@@ -8,12 +8,14 @@ import { enPas } from './pas.ts'
  * `arme` : secondes sans tirer ni recharger après un coup.
  */
 export const COUP = { arme: 0.35, angle: Math.PI / 5 }
+/** La hallebarde du temple (#123) : un coup fauche tous ceux qui sont devant et les repousse (m), sauf les lourds. Sa portée, l'angle de part et d'autre, ce qu'il retire. */
+export const HALLEBARDE = { portee: 2.7, angle: Math.PI / 3, degats: 40, recul: 3 }
 
 /** Vrai si ce point est devant : à moins de l'angle du coup, vu de dessus. Collé au joueur, il l'est toujours. */
-export function devant(joueur: { x: number; z: number }, lacet: number, cible: { x: number; z: number }): boolean {
+export function devant(joueur: { x: number; z: number }, lacet: number, cible: { x: number; z: number }, angle = COUP.angle): boolean {
   const [dx, dz] = [cible.x - joueur.x, cible.z - joueur.z]
   const distance = Math.hypot(dx, dz)
-  return distance < 0.5 || -Math.sin(lacet) * dx - Math.cos(lacet) * dz >= Math.cos(COUP.angle) * distance
+  return distance < 0.5 || -Math.sin(lacet) * dx - Math.cos(lacet) * dz >= Math.cos(angle) * distance
 }
 
 /** Vrai si le coup atteint ce volume : à portée, et le point de lui le plus proche est devant. */

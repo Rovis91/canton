@@ -1,6 +1,6 @@
 // Une image du jeu depuis un endroit donné, dans un Chrome sans fenêtre.
 //   npm run photo -- <x,z[,hauteur de l'œil[,cap[,inclinaison]]]> …
-// NIVEAU=2 : au village flottant.  FAIRE='…' : du code joué dans la page avant les images, pour montrer un état.
+// NIVEAU=2 : au village flottant ; NIVEAU=3 : au temple.  FAIRE='…' : du code joué dans la page avant les images, pour montrer un état.
 // INTERFACE=1 : avec tout ce que l'écran affiche en jeu.
 // Hauteur en mètres depuis le sol de la rue (1,65 par défaut), cap et inclinaison en degrés (cap 0 : vers les z décroissants).
 // Les images vont dans `photos/`, ignoré par git.

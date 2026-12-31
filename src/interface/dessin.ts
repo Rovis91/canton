@@ -92,6 +92,8 @@ const fil = (trait: string, large: number) => `<path d="M5 58L20 12M20 58L5 12M4
 /** Le chapeau de paille du compagnon ; une corde nouée du crabe. */
 export const CHAPEAU = signe(62, '<path d="M32 10L61 43Q32 56 3 43Z"/><path d="M32 10L22 48M32 10L42 48M15 30Q32 37 49 30M9 37Q32 46 55 37" fill="none"/>')
 export const CORDE = signe(40, '<path d="M4 26H24V38H4ZM40 26H60V38H40Z"/><path d="M32 18Q46 18 46 32Q46 46 32 46Q18 46 18 32Q18 18 32 18Z"/><path d="M24 24L40 40M24 32L34 42M32 22L42 32" fill="none"/>')
+/** Une guirlande de pétards qui pend, la mèche allumée en bas. */
+export const PETARDS = signe(62, `<path d="M31 4v50" fill="none" stroke="${ENCRE}" stroke-width="4"/>${[10, 20, 30, 40].map((y) => `<path d="M29 ${y}l-15 7M33 ${y}l15 7" fill="none" stroke="${ENCRE}" stroke-width="11" stroke-linecap="round"/><path d="M29 ${y}l-15 7M33 ${y}l15 7" fill="none" stroke="${CREME}" stroke-width="6" stroke-linecap="round"/>`).join('')}`)
 export const BARBELES = signe(62, fil(ENCRE, 9) + fil(CREME, 4.5))
 export const MUR = signe(62, '<path d="M5 9L16 5L27 8L38 4L49 7L59 5V60H5Z"/><path d="M16 5V60M27 8V60M38 4V60M49 7V60" fill="none"/><path d="M2 18H62V26H2ZM2 42H62V50H2Z"/>')
 

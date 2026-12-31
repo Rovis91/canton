@@ -27,16 +27,27 @@ Double-clique sur `Lancer Canton.cmd` dans `C:\Users\antoi\Documents\Netechoppe\
 - **Les pontons** ne portent qu'un certain nombre de constructions ; deux tourelles au plus, qui s'usent en tirant.
 - **Le crabe**, au douzième assaut : coupe ses quatre cordes à la balle, puis tire dans son ventre. Quitte le cercle qui se dessine au sol, il va y frapper. Presque sans balles, on t'en lance quand il ressort. Lui mort, le bateau vient te chercher.
 
-Échap referme d'abord une liste d'achat, l'atelier ou la pièce en main ; sinon il met en pause : réglages (volume, souris, image allégée), touches, « Recommencer ». Si l'image saccade, ferme les autres programmes ou mets « Image allégée » sur oui ; le jeu la met aussi tout seul.
+## Le niveau 3 : le temple
+
+« Continuer » y mène après le village ; la ligne « Niveau » de l'accueil aussi. Quatorze personnes s'abritent dans la grande salle : tu perds quand il n'en reste plus.
+
+- **Neuf assauts**, par quatre côtés : écoute les clochettes de chaque porte. Une goule qui attrape quelqu'un le traîne dehors : tue-la vite, tes balles ne le blessent pas.
+- **Au calme**, dès le troisième, le bateau en prend deux : E devant quelqu'un le fait partir. La soigneuse, le charpentier et le veilleur t'aident tant qu'ils restent. Les achats se font au bateau, en bas de l'escalier.
+- **Les portes** : E tenue les barre ; elles finissent par céder.
+- **La hallebarde**, au mur de la grande salle : E la prend, F fauche tout devant toi.
+- **Les pétards**, un kit comme un autre, attirent les goules.
+- **Le dragon**, au neuvième assaut : tire sur ceux qui le portent, sa tête arrête les balles.
+
+Échap referme d'abord une liste d'achat, l'atelier ou la pièce en main ; sinon il met en pause : réglages (volume, souris, image allégée), touches, « Recommencer ». Si l'image saccade, mets « Image allégée » sur oui ; le jeu la met aussi tout seul.
 
 Pour me signaler un défaut : dis où tu étais, la vague, et envoie le fichier de « Exporter le journal » (panneau de pause ou écran de fin).
 
 ## Les pages à part
 
-Elles ne sont pas le jeu : elles servent à regarder ou écouter une chose de près. Chacune s'ouvre par son lanceur, à côté de celui du jeu ; une copie plus récente peut se trouver dans le dossier de la session qui y travaille : elle te le dira.
+Elles ne sont pas le jeu : elles servent à regarder ou écouter une chose de près. Chacune s'ouvre par son lanceur, à côté de celui du jeu.
 
-**Les goules**, `Lancer Goules.cmd`. À gauche les mouvements, à droite la goule : glisse pour tourner, molette pour t'approcher. « Enchaînement » joue une rencontre entière ; « Mort » la fait tomber, poussée de face, de dos ou de côté. Ne juge pas la résistante : c'est un ancien modèle. Les lumières et le fond ne sont pas ceux du jeu, où chaque goule est différente, réagit à l'endroit touché et ne tombe pas pareil selon ce qui la tue.
+**Les goules**, `Lancer Goules.cmd`. À gauche les mouvements, à droite la goule : glisse pour tourner, molette pour t'approcher. « Enchaînement » joue une rencontre entière ; « Mort » la fait tomber, poussée de face, de dos ou de côté. Les lumières et le fond ne sont pas ceux du jeu, où chaque goule est différente, réagit à l'endroit touché et ne tombe pas pareil selon ce qui la tue.
 
-**Le décor**, `Lancer Objets.cmd`. Promène-toi avec les boutons du haut, puis passe les fiches avec « Suivant ». « À revoir » marque ce qui ne te plaît pas ; à la fin, « Copier la liste » et colle-la-moi. « Éclairer de près » ajoute une lampe qui n'est pas dans le jeu.
+**Le décor**, `Lancer Objets.cmd`. Promène-toi avec les boutons du haut, puis passe les fiches avec « Suivant ». « À revoir » marque ce qui ne te plaît pas ; à la fin, « Copier la liste » et colle-la-moi.
 
 **Le son**, `Lancer Son.cmd`, au casque. « Charger les sons », puis choisis une situation. Dans la première, tu entends l'écho de chaque zone et tu peux changer sa taille ou sa matière ; « Grossir l'écho » aide à comparer, décoche-le pour juger. La dernière situation joue les bruits nouveaux. À la fin, « Copier mes réponses » et colle-les-moi.

@@ -1,6 +1,7 @@
 // Ce que l'on se dit au village flottant, et la phrase de l'ouverture (porteur, 2026-12-31) : le chinois s'écrit d'abord, signe après signe, puis se change en français sous
 // les yeux, comme si le jeu traduisait à mesure. Ces signes-là prennent la police chinoise de la machine : ceux de l'interface seuls sont dans la nôtre (src/interface/style.css).
 import type { Parole } from '../partie/lagune.ts'
+import type { Replique as Phrase } from '../partie/sanctuaire.ts'
 
 export type Replique = readonly [chinois: string, francais: string]
 export const PAROLES: Record<Parole, Replique> = {
@@ -22,6 +23,16 @@ export const PAROLES: Record<Parole, Replique> = {
   ventre: ['肚子露出來了，打！', 'Son ventre est nu : tire dedans !'],
   ecume: ['牠吐泡了！離開橙圈！', 'Il crache ! Sors du cercle orange !'],
   fini: ['牠沉了……我們贏了！', 'Il coule… On a réussi !'],
+}
+/** Ce que dit le vieux sonneur, au temple (#123). */
+export const REPLIQUES: Record<Phrase, Replique> = {
+  arrivee: ['快上來！上面有十四個人。', 'Monte, vite ! Nous sommes quatorze là-haut.'],
+  reste: ['船一次只能載兩個。你留下，讓他們走。', 'Le bateau n’en prend que deux à la fois. Reste, qu’ils partent.'],
+  bateau: ['船到了。誰先走，由你說。', 'Il est là. À toi de dire qui descend.'],
+  pris: ['放開我！救命！', 'Lâchez-moi ! À moi !'],
+  dernier: ['聽，鼓聲……出事那天早上，龍也出來了。', 'Écoute les tambours… Le matin des bombes aussi, le dragon sortait.'],
+  dragon: ['龍頭是鐵的。打抬龍的人！', 'Sa tête est de fer. Abats ceux qui le portent !'],
+  aube: ['天亮了。三十年沒敲過早晨了。', 'Le jour. Trente ans que je ne l’avais pas sonné.'],
 }
 export const OUVERTURE_EN_CHINOIS = '你被選為敲鑼人'
 

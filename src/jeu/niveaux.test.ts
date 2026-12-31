@@ -15,7 +15,7 @@ test('l’adresse dit le niveau, et garde ses autres paramètres', () => {
   expect(niveauDemande(new URLSearchParams('niveau=9')).numero).toBe(1)
   expect(niveauDemande(new URLSearchParams(adresseDe(new URLSearchParams('robot=econome'), 2)))).toMatchObject({ numero: 2, decor: 'village' })
   expect(adresseDe(new URLSearchParams('niveau=2&robot=econome'), 1)).toBe('?robot=econome&entrer=1')
-  expect(NIVEAUX.map((n) => n.decor in DECORS)).toEqual([true, true])
+  expect(NIVEAUX.map((n) => n.decor in DECORS)).toEqual([true, true, true])
 })
 
 test('ce qu’il porte en sortant du quartier est ce qu’il porte au village, soigné', async () => {

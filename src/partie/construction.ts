@@ -17,7 +17,7 @@ const MARGE_VOLUME = 0.05
 const PAS_DE_DEMONTAGE = enPas(1)
 const PORTEE_DE_DEMONTAGE = 3
 /** Les kits portés de chaque sorte, dans l'état. */
-export const KITS = { barricade: 'kits', mur: 'kitsMur', tourelle: 'kitsTourelle', mine: 'kitsMine', barbele: 'kitsBarbele' } as const
+export const KITS = { barricade: 'kits', mur: 'kitsMur', tourelle: 'kitsTourelle', mine: 'kitsMine', barbele: 'kitsBarbele', petards: 'kitsPetards' } as const
 
 /** Ce que coûte la pose d'une barricade, ou sa réparation si elle est debout, rabais de « Bricoleur » compris. */
 export const prixDuGeste = ({ prix, partReparation }: Difficulte['barricade'], debout: boolean, rabais: number) => Math.round(prix * (debout ? partReparation : 1) * (1 - rabais))
@@ -32,6 +32,8 @@ export function creerConstruction(
   payer: (prix: number) => void,
   /** Ceux des emplacements qui portent un cassable : debout dès la création, sans invite. */
   cassables: Record<string, SorteDeCassable> = {},
+  /** Ceux que le joueur ne pose ni ne répare : les portes du temple, que `dresser` et `ouvrir` mènent. */
+  portes: ReadonlySet<string> = new Set(),
 ) {
   /** Pas pendant lesquels chaque barricade marque encore le dernier coup reçu. */
   const marques = emplacements.map(() => 0)
@@ -74,7 +76,7 @@ export function creerConstruction(
     const { pieds } = etat.joueur
     const [proche] = emplacements
       .map(([nom, volume], rang) => ({ nom, rang, distance: distanceAuVolume(etat.joueur, volume), sol: volume.centre[1] - volume.taille[1] / 2 }))
-      .filter((e) => !cassables[e.nom] && !etat.emplacements[e.rang]!.posee && e.distance < PORTEE_DE_POSE && Math.abs(pieds - e.sol) <= MEME_NIVEAU)
+      .filter((e) => !cassables[e.nom] && !portes.has(e.nom) && !etat.emplacements[e.rang]!.posee && e.distance < PORTEE_DE_POSE && Math.abs(pieds - e.sol) <= MEME_NIVEAU)
       .sort((a, b) => a.distance - b.distance)
     if (!proche) return null
     const { nom, solidite } = etat.emplacements[proche.rang]!
@@ -117,6 +119,8 @@ export function creerConstruction(
       if (rang < 0) throw new Error(`Le décor n'a pas d'emplacement « ${nom} »`)
       regler(rang, pleine(rang))
     },
+    /** Rien ne ferme plus cet emplacement, sans chute ni débris : une porte qu'on rouvre. */
+    ouvrir: (nom: string) => regler(emplacements.findIndex(([n]) => n === nom), 0),
     inviter,
     /** Le rang, dans la physique, de la tourelle debout de ce nom ; undefined s'il n'y en a pas. */
     tourelleDebout: (nom: string) => rangs[etat.emplacements.findIndex((e) => e.nom === nom && e.sorte === 'tourelle' && e.solidite > 0)],

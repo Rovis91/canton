@@ -83,9 +83,9 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
   const monde = new RAPIER.World({ x: 0, y: 0, z: 0 }) // la gravité du joueur est tenue par la partie
   monde.timestep = PAS
 
-  for (const { type, centre, taille, pente = 0, penteNord = 0, ajoure } of paves) {
+  for (const { type, centre, taille, pente = 0, penteNord = 0, ajoure, aveugle } of paves) {
     const pied = centre[1] - taille[1] / 2
-    const vitre = type === 'mur' && pied > FENETRES.etage
+    const vitre = type === 'mur' && !aveugle && pied > FENETRES.etage
     monde.createCollider(
       RAPIER.ColliderDesc.cuboid(taille[0] / 2, taille[1] / 2, taille[2] / 2)
         .setTranslation(...centre)

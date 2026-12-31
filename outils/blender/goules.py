@@ -149,6 +149,15 @@ GOULES = {
                       tablier=False, sac=True, chiffon="cou", bandes=True, manches="longues", ourlet=.2, pan=.74, plis=.7, bouffant=.95, graine=140, plaques=0, plaques_bras="", tris=(6000, 12000), octets=1_500_000,
                       triangles=dict(tete=1800, chemise=1700), triangles_loin=dict(tete=260, main=130, pied=80, peau=250, chemise=320, pantalon=280),
                       teintes=dict(peau="ocre", chemise="indigo", pantalon="brun", tablier="cuir", ceinture="coton-ecru", chiffon="ivoire", oeil="bleui")),
+    # ceux qui s'abritent au temple (#123) : une femme et un vieil homme, des vivants. Leurs habits et leurs traits se tirent au chargement (allies.ts), comme ceux des goules.
+    "vivante": dict(seul=True, vivant=True, mouvements=dict(attente=BASE["attente"]), taille=1.56, coiffe="queue", visage={"head/head-oval": .7, "eyes/*-eye-height2-decr": .3}, genere=dict(gender=0.0, age=.5, muscle=.45, weight=.45, proportions=.6, height=.4), pied=.7,
+                    tablier=True, chiffon="cou", manches="longues", ourlet=.16, pan=.8, plis=.7, bouffant=1.0, graine=151, plaques=0, plaques_bras="", tris=(6000, 12000), octets=1_500_000,
+                    triangles=dict(tete=1700, chemise=1700), triangles_loin=dict(tete=260, main=130, pied=80, peau=250, chemise=320, pantalon=280),
+                    teintes=dict(peau="ocre", chemise="drap", pantalon="charbon", tablier="coton-ecru", ceinture="corde", chiffon="ivoire", oeil="bleui")),
+    "ancien": dict(seul=True, vivant=True, mouvements=dict(attente=BASE["attente"]), taille=1.63, coiffe="couronne", visage={"head/head-oval": .3, "head/head-age-incr": .8, "cheek/*-cheek-volume-decr": .5}, genere=dict(gender=1.0, age=.85, muscle=.45, weight=.4, proportions=.5, height=.42), pied=.72,
+                   tablier=False, chiffon="cou", manches="longues", ourlet=.2, pan=.76, plis=.8, bouffant=1.0, graine=163, plaques=0, plaques_bras="", tris=(6000, 12000), octets=1_500_000,
+                   triangles=dict(tete=1800, chemise=1700), triangles_loin=dict(tete=260, main=130, pied=80, peau=250, chemise=320, pantalon=280),
+                   teintes=dict(peau="ocre", chemise="charbon", pantalon="brun", ceinture="corde", chiffon="ivoire", oeil="bleui", cheveux="acier")),
     # le chien du quartier : fauve, une oreille cassée, la queue en faucille (chien.py).
     "chien": dict(bete=True, genere=True, taille=.76, graine=5, tris=(6000, 12000), octets=1_500_000, teintes=dict(cheveux="brun"),
                   triangles=dict(tete=2500, main=1100, pied=1100, peau=2900, cheveux=2800), triangles_loin=dict(tete=560, main=300, pied=300, peau=800, cheveux=850),

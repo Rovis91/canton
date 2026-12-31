@@ -1,8 +1,9 @@
-// Les repères du village flottant (#121) : une enseigne posée sur ce qui compte en ce moment, le bateau à quai, le compagnon à relever, la sortie. Hors de l'image, elle
+// Les repères du village flottant (#121) et du temple (#123) : une enseigne posée sur ce qui compte en ce moment, le bateau à quai, le compagnon à relever, la sortie. Hors de l'image, elle
 // se range au bord, du bon côté. `reperes` est pur ; `creerReperes` dessine.
 import * as THREE from 'three'
 import type { Etat } from '../partie/partie.ts'
 import type { Lagune } from '../partie/lagune.ts'
+import type { Sanctuaire } from '../partie/sanctuaire.ts'
 import { zh } from '../interface/dessin.ts'
 
 export interface Repere {
@@ -29,6 +30,17 @@ export function reperes({ lagune, joueur, moment, sortie, victoire, restants, en
   if (moment === 'vague' && !lagune.crabe && restants <= DERNIERS)
     for (const [x, z, y] of [...ennemis.map((e) => [e.x, e.z, e.pieds + 2.1]), ...lagune.nageuses.map((n) => [n.x, n.z, 0.4])]) liste.push({ sorte: 'ennemi', texte: restants === 1 ? 'Le dernier' : 'Encore un', point: [x!, y!, z!] })
   return liste.filter(({ point: [x, , z] }) => Math.hypot(x - joueur.x, z - joueur.z) > ARRIVE)
+}
+
+/** Au temple : le bateau à quai, ceux qu'on emporte, les derniers de l'assaut, le dernier départ. */
+export function reperesDuTemple({ sanctuaire: s, joueur, moment, sortie, victoire, restants, ennemis }: Pick<Etat, 'sanctuaire' | 'joueur' | 'moment' | 'sortie' | 'victoire' | 'restants' | 'ennemis'>, { escale }: Sanctuaire): Repere[] {
+  if (!s) return []
+  const quai: Repere['point'] = [(escale.carre.x[0] + escale.carre.x[1]) / 2, 2.2, (escale.carre.z[0] + escale.carre.z[1]) / 2]
+  const liste: Repere[] = s.survivants.filter((v) => v.etape === 'traine').map((v) => ({ sorte: 'compagnon', texte: 'À l’aide !', point: [v.x, v.pieds + 1.6, v.z] }))
+  if (victoire && sortie) liste.push({ sorte: 'depart', texte: 'Embarque', point: quai })
+  else if (moment === 'intermede' && (s.bateau.etape === 'arrive' || s.bateau.etape === 'amarre')) liste.push({ sorte: 'bateau', texte: s.bateau.etape === 'arrive' ? 'Le bateau arrive' : 'Ravitaillement', point: quai })
+  if (moment === 'vague' && !s.dragon && restants <= DERNIERS) for (const e of ennemis) liste.push({ sorte: 'ennemi', texte: restants === 1 ? 'Le dernier' : 'Encore un', point: [e.x, e.pieds + 2.1, e.z] })
+  return liste.filter(({ sorte, point: [x, , z] }) => sorte === 'compagnon' || Math.hypot(x - joueur.x, z - joueur.z) > ARRIVE)
 }
 
 export function creerReperes(racine: HTMLElement) {
