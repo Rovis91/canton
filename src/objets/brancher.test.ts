@@ -515,6 +515,45 @@ test('une explosion marque le sol sans effacer le sang, neuf n’y laissent que 
   expect(marques()).toEqual([...Array.from({ length: NOMBRE_BRULURES }, (_, i) => i), NOMBRE_BRULURES + NOMBRE_MARES])
 }, 60_000)
 
+test('une explosion jette un seul éclair, là où elle est, éteint en 0,3 s ; de bidons en chaîne, le plus vif ; au-dessus de l’eau, une gerbe et pas de brûlure', async () => {
+  const { scene, camera, monter } = await monde()
+  const module = await monter()
+  montrer(module, depart, 1)
+  const { lueur, souffle } = reglages
+  const { x, y, z } = camera.position
+  const exploser = (loin: number) => module.evenement!({ type: 'explosion', bidon: null, point: [x + loin, y, z], rayon: 9, degats: 0 }, depart)
+  exploser(12)
+  const ou = () => +(lueur.value.x - x).toFixed(3)
+  expect([ou(), souffle.value.w]).toEqual([12, 0])
+  const force = lueur.value.w
+  exploser(4)
+  exploser(8)
+  expect([ou(), lueur.value.w]).toEqual([4, force]) // la plus proche, sans s'ajouter aux autres
+  montrer(module, depart, 6)
+  expect(lueur.value.w).toBeGreaterThan(0)
+  expect(lueur.value.w).toBeLessThan(force)
+  montrer(module, depart, 14)
+  expect([lueur.value.w, reglages.lampe.value]).toEqual([0, 0])
+  exploser(12)
+  expect(ou()).toBe(12)
+  module.nouvellePartie!()
+  expect(lueur.value.w).toBe(0)
+  // Le canal, à un mètre sous la grenade.
+  const eau = XIGUAN.dessin!.find((p) => p.type === 'eau')!
+  const brulures = () => {
+    const trace = (scene.getObjectByName('traces') as THREE.InstancedMesh).geometry.getAttribute('trace')
+    return Array.from({ length: NOMBRE_BRULURES }, (_, i) => trace.getW(i)).filter((r) => r > 0).length
+  }
+  const gouttes = () => {
+    const cours = (scene.getObjectsByProperty('isPoints', true)[0] as THREE.Points).geometry.getAttribute('cours')
+    return Array.from({ length: NOMBRE }, (_, i) => cours.getY(i)).filter((v) => v > 0).length
+  }
+  const [vides, haut] = [brulures(), eau.centre[1] + eau.taille[1] / 2]
+  module.evenement!({ type: 'explosion', bidon: null, point: [eau.centre[0], haut + 1, eau.centre[2]], rayon: 9, degats: 0 }, depart)
+  expect(brulures()).toBe(vides)
+  expect(gouttes()).toBeGreaterThan(100)
+}, 60_000)
+
 test('le reflet du sol se fond dans le suivant sans qu’on dessine dans une image lue ; loin d’un coup, il change net ; l’image allégée n’a ni reflet refait ni gravure', async () => {
   const { camera, monter } = await monde()
   let cible: THREE.WebGLRenderTarget | null = null
