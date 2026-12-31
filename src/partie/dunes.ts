@@ -55,9 +55,11 @@ export function creerDunes(solEn: (p: Point) => number | null, lancerRayon: Phys
       vides.add(vide)
       return null
     }
-    // Zéro : la case naît dans l'épaisseur d'un mur posé, ce n'est pas un plafond.
-    const plafond = lancerRayon([x, sol + 0.3, z], [0, 1, 0], 12)
-    const c: Case = { x, z, sol, haut: 0, place: !plafond ? Infinity : Math.max(0, plafond + 0.3 - HAUTEUR_JOUEUR), piece: dans({ x, z, sol }) }
+    const piece = dans({ x, z, sol })
+    // Depuis le dessus de la pièce : dans l'épaisseur d'un mur posé, le rayon prendrait le mur pour un plafond.
+    const de = piece ? pieces.get(piece)!.taille[1] + 0.05 : 0.3
+    const plafond = lancerRayon([x, sol + de, z], [0, 1, 0], 12)
+    const c: Case = { x, z, sol, haut: 0, place: plafond === null ? Infinity : Math.max(0, plafond + de - HAUTEUR_JOUEUR), piece }
     cases.set(`${i},${k}`, [...(cases.get(`${i},${k}`) ?? []), c])
     return c
   }
