@@ -4,12 +4,12 @@
 import json, math, os
 
 import objets_village as O
-from quartier import Pose, bruit
+from quartier import Pose, bruit, dallage
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 PLAN = json.load(open(os.path.join(ICI, 'village.json'), encoding='utf8'))
 ETAGE = 4.0
-SONDES = {'debut': [3.5, 2.5], 'nombre': [165, 119]}
+SONDES = {'debut': [-20.5, 2.5], 'nombre': [189, 119]}
 MODELES = {}
 # Les listes de quartier.py qui n'ont pas d'objet ici.
 MEUBLES_NOMS, PLANTES, CASSABLES, ETABLI = set(), set(), set(), None
@@ -19,14 +19,14 @@ BAIES = [('z', 60, 19.5, 23, 0), ('z', 98, 19.5, 23, 0), ('x', 29, 70.5, 73.5, 0
          ('x', 54.5, 17.6, 20, 0), ('z', 35.1, 50, 52.4, 0), ('x', 54.5, 40.6, 43, 0), ('z', 35.1, 64, 66.4, 0), ('z', 107.5, 105, 107.6, 0), ('x', 105.7, 24.4, 26.8, 0)]
 # Les lampions allumés : (x, z, hauteur du clou, fois la lampe commune). Un par pièce fermée ; la salle du restaurant en a cinq.
 LAMPIONS = [(66, 22.4, 3.38, 4), (74, 24.4, 3.38, 4), (80, 20.6, 3.38, 4), (86.6, 24.6, 3.38, 4), (93.8, 21.4, 3.38, 5), (76, 23.4, 7.2, 4), (82, 21.8, 7.2, 4), (92, 22.5, 6.6, 0), (37, 17.8, 3.2, 3),
-            (20.5, 51.4, 3.2, 3), (39.7, 51.4, 3.2, 3), (20.5, 66, 3.2, 3), (39.7, 66, 3.2, 3), (18.2, 58.7, 3.2, 3), (23.5, 103.7, 3.2, 3), (111, 106.4, 3.6, 3), (116.6, 106.4, 3.6, 3), (150, 22.5, 4.05, 3)]
+            (20.5, 51.4, 3.2, 3), (39.7, 51.4, 3.2, 3), (20.5, 66, 3.2, 3), (39.7, 66, 3.2, 3), (20.2, 58.7, 3.2, 3), (23.5, 103.7, 3.2, 3), (111, 106.4, 3.6, 3), (116.6, 106.4, 3.6, 3), (150, 22.5, 4.05, 3)]
 # Les cordes de lanternes en travers des pontons : (x, z, longueur, cap). Leurs perches sont dans l'eau.
 GUIRLANDES = [(46, 20.5, 5.5, 90), (53.5, 20.5, 5.5, 90), (105.5, 20.5, 5.5, 90), (113, 20.5, 5.5, 90), (120, 20.5, 5.5, 90), (29.5, 31, 5.5, 0), (29.5, 41, 5.5, 0), (29.5, 74.5, 5.5, 0), (29.5, 84, 5.5, 0),
               (72.5, 37, 5.5, 0), (72.5, 47, 5.5, 0), (72.5, 65, 5.5, 0), (72.5, 75, 5.5, 0), (72.5, 85, 5.5, 0), (140, 41, 6.5, 0), (127, 91, 6.5, 90), (66, 100.5, 5.5, 90), (76, 100.5, 5.5, 90), (56, 58.5, 5.5, 90)]
 # Au-delà du mur invisible : des maisons, leurs barques. L'est reste ouvert, le bateau en vient.
-LOIN = [(28, -16, 12), (52, -24, -8), (86, -18, 5), (118, -26, -14), (-16, 34, 84), (-22, 60, 96), (-15, 92, 80), (34, 140, 176), (70, 146, 190), (104, 139, 171), (140, 148, 184), (186, 24, -86), (190, 104, -98)]
-BARQUES = [(38, -9, 20), (70, -12, -30), (-8, 48, 70), (-9, 76, 110), (52, 131, 10), (88, 130, -15), (122, 131, 24), (176, 40, 80), (178, 92, 64), (155, 10, 34), (160, 112, -40), (120, 40, 130), (113, 74, 40), (58, 70, 14), (62, 82, 100), (126, 112, 60),
-           (34, 28.3, 92), (47, 24.4, 88), (54, 16.6, 95), (76, 10.6, 86), (99, 33.6, 93), (107, 16.6, 84), (69, 41, 2), (76.4, 55, -4), (68.7, 82, 6), (76.4, 70, 178), (12.7, 48, 3), (12.6, 63.5, -5), (47.4, 53, 4), (36, 72.4, 88), (20, 72.5, 95), (26, 79, 2), (33.4, 76, -6), (12.7, 100, 4), (20, 111.4, 92), (56, 111.5, 86), (77, 104.5, 93), (92, 111.4, 88), (114, 111.5, 94), (129, 95.4, 85), (144.4, 90, 3), (152, 38.4, 90), (158.4, 31, 5), (135.6, 47, 2), (56, 62.4, 93), (40, 86.6, 88)]
+LOIN = [(28, -16, 12), (52, -24, -8), (86, -18, 5), (118, -26, -14), (34, 140, 176), (70, 146, 190), (104, 139, 171), (140, 148, 184), (186, 24, -86), (190, 104, -98)]
+# De vieilles échelles, pour l'œil seulement : on sort de l'eau partout.
+ECHELLES = [(36, 27, 0), (62, 32, 0), (90, 12, 180), (157, 33, 90), (46, 50, 90), (75, 60, 90), (106, 88, 180), (24, 110, 0), (4, 74, 90), (4, 40, 90)]
 # L'enseigne du bateau-restaurant, au-dessus de ses quatre portes : (x, z, cap).
 ENSEIGNES = [(59.86, 21.25, -90), (98.14, 21.25, 90), (79, 15.86, 180), (72, 29.14, 0), (85.5, 29.14, 0)]
 
@@ -77,7 +77,13 @@ def structure():
             c = toits[toit]['centre']
             if (z < c[2] if couche else x < c[0]):
                 cap += 180
-        if h == 'ponton':
+        if h in ('immeuble', 'blindee', 'quai'):             # les façades, la porte et le dallage se posent d'un tenant : `ville`
+            continue
+        if h == 'mur-quai':
+            n = round(p / 4)
+            for k in range(-8, n + 8):
+                pose(faire('mur-quai-%d' % (k % 3), O.mur_quai, p / n), x + l / 2, 0, z - p / 2 + (k + 0.5) * p / n, 90)
+        elif h == 'ponton':
             q = dedans(x, z)
             sud = q['z'][1] - q['z'][0] > q['x'][1] - q['x'][0]      # les planches sont en travers de la marche
             a, c = (p, l) if sud else (l, p)
@@ -143,29 +149,51 @@ def structure():
     return P
 
 
+def ville():
+    """Le bout de la ville : dallage, maisons closes, porte blindée. Au-delà des palissades le quai continue, on le voit de l'eau et par-dessus."""
+    P, sortes, peintures = [], ('maison-boutique', 'maison-porte', 'maison-muree', 'maison-boutique', 'maison-eventree'), ('ivoire', 'ocre', 'ciment', 'jade', 'argile')
+    noms = lambda i, j, n, m: 'rue-seule' if n == 1 else 'rue-debut' if i == 0 else 'rue-fin' if i == n - 1 else 'rue-a' if bruit('sol', i, j) < 0.5 else 'rue-b'
+    for b in PLAN['blocs']:
+        if b['habit'] == 'quai':
+            (x, _, z), (l, _, p) = b['centre'], b['taille']
+            P.append(Pose('rue-a' if bruit(x, z) < 0.5 else 'rue-b', x, 0, z, 90 if x < -8 and p >= l else 0, (l / 4, 1, p / 4), None, None))
+    (x0, x1), (z0, z1) = PLAN['quai']
+    for u, v in ((z0 - 32, z0), (z1, z1 + 32)):
+        P += dallage(noms, x0, u, x1 - x0, v - u, 0, True, 'loin')
+    for axe, place, a, b, cap in PLAN['facades'] + [['z', x0, z0 - 32, z0, 90], ['z', x0, z1, z1 + 32, 90]]:
+        n, dernier = max(1, round((b - a) / 4)), None
+        for k in range(n):
+            s = next(t for e in range(99) for t in [sortes[int(bruit('rg', axe, place, a, k, e) * 5)]] if t != dernier)
+            m, dernier = a + (k + 0.5) * (b - a) / n, s
+            P.append(Pose(s, *((m, 0, place) if axe == 'x' else (place, 0, m)), cap, ((b - a) / n / 4, 1, 1), peintures[int(5 * bruit('pe', axe, place, a, k))], None))
+    P.append(Pose('blindee-cadre', x0 - 0.3, 0, PLAN['porte'], 90, (1, 1, 1), None, None))
+    return P
+
+
 def tout():
     """Toutes les poses du village ; aucune zone de verdure."""
-    P = structure()
+    P = structure() + ville()
     poser = lambda nom, x, y, z, cap=0, peinture=None: P.append(Pose(nom, round(x, 3), round(y, 3), round(z, 3), round(cap, 1), (1, 1, 1), peinture, None))
-    echelles = [(e['x'], e['z']) for e in PLAN['echelles']]
     pieux, n = [], 0
     dans = lambda x, z: any(p['x'][0] - 0.2 < x < p['x'][1] + 0.2 and p['z'][0] - 0.2 < z < p['z'][1] + 0.2 for p in PLAN['pontons'])
     for p in PLAN['pontons']:
+        if p['nom'] == 'quai':                               # il a son mur
+            continue
         for x, z, l, cap in couper_bord(p):
             n += 1
             poser(faire('bord-%s-%d' % (cote(l), n % 3), O.bord, l), x, 0, z, cap)
             a = math.radians(cap)
             for s in (-1, 1):                                # un pieu tous les sept mètres au moins, au bout d'un morceau
                 px, pz = x + s * l / 2 * math.cos(a) + 0.26 * math.sin(a), z - s * l / 2 * math.sin(a) + 0.26 * math.cos(a)
-                if all(math.hypot(px - q, pz - r) > 6.5 for q, r in pieux) and all(math.hypot(px - q, pz - r) > 0.9 for q, r in echelles) and not dans(px, pz):
+                if all(math.hypot(px - q, pz - r) > 6.5 for q, r in pieux) and all(math.hypot(px - q, pz - r) > 0.9 for q, r, _ in ECHELLES) and not dans(px, pz):
                     pieux.append((px, pz))
                     k = int(3 * bruit(px, pz))
                     poser(faire('pieu-%d' % k, O.pieu, (3.1, 3.4, 2.9)[k], fond=2.2), px, 0, pz, 360 * bruit(pz))
-    for e in PLAN['echelles']:
-        poser('echelle-eau', e['x'], 0, e['z'], math.degrees(math.atan2(-e['dx'], -e['dz'])))
+    for x, z, cap in ECHELLES:
+        poser('echelle-eau', x, 0, z, cap)
     for objet, x, z, cap, *reste in PLAN['objets']:
         y = reste[1] if len(reste) > 1 else 0
-        poser(objet, x, PLAN['eau'] if objet == 'barque' else y, z, cap)
+        poser(objet, x, y or 0, z, cap)
     for x, z, l, cap in GUIRLANDES:
         poser(faire('guirlande-%s-%d' % (cote(l), int(x + z) % 2), O.guirlande, l), x, 0, z, cap)
     for x, z, y, fois in LAMPIONS:
@@ -177,7 +205,7 @@ def tout():
         poser('vigie', v['x'], 0, v['z'], 30 * bruit(v['x']))
     for i, (x, z, cap) in enumerate(LOIN):
         poser(faire('maison-loin-%d' % (i % 5), O.maison_loin), x, 0, z, cap, O.FACADES[i % 5])
-    for x, z, cap in BARQUES:
+    for x, z, cap in PLAN['barques']:
         poser('barque', x, PLAN['eau'], z, cap)
     return P, []
 

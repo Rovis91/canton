@@ -1,4 +1,4 @@
-// Le village de pêcheurs flottant, le niveau 2 (#121) : cinq lieux autour d'un bassin ouvert, posés à la main, en mètres. Repère de decor.ts ; le dessus des pontons est à 0.
+// Le village de pêcheurs flottant, le niveau 2 (#121) : un quai de Canton à l'ouest, cinq lieux autour d'un bassin ouvert, posés à la main, en mètres. Repère de decor.ts ; le dessus des pontons est à 0.
 // Chaque bloc porte son `habit`, ce que Blender en fait (outils/blender/decor/village.py) : la carte ne s'écrit qu'ici, et `npm run village` la lui donne.
 import { GRILLE, type Decor, type Endroit, type Lieu, type Nature, type Pave, type Surface, type TypePave, type Volume } from './decor.ts'
 import type { Escale, Lagune, Ponton } from './lagune.ts'
@@ -70,9 +70,62 @@ function maison(nom: string, lieu: Lieu, x: Bornes, z: Bornes, portes: { nord?: 
   lieuDe(x, z, bas, lieu, 'couvert', nom)
 }
 
-const [ARRIVEE, RESTAURANT, JONQUE, MAISONS, FERME, CHANTIER]: Lieu[] = ['l’arrivée', 'le bateau-restaurant', 'la jonque échouée', 'les maisons flottantes', 'la ferme à poissons', 'le chantier de bateaux']
+const [QUAI, ARRIVEE, RESTAURANT, JONQUE, MAISONS, FERME, CHANTIER]: Lieu[] = ['le quai', 'l’arrivée', 'le bateau-restaurant', 'la jonque échouée', 'les maisons flottantes', 'la ferme à poissons', 'le chantier de bateaux']
+
+// --- Le bout de la ville : un quai de pierre, sa rangée de maisons closes, quatre ruelles sans issue d'où viennent ceux qui marchent, la porte blindée par où l'on arrive ---
+/** Une façade : l'axe de son mur, la place du nu, d'où à où, et le cap de son dehors. */
+type Facade = [axe: 'x' | 'z', place: number, de: number, a: number, cap: number]
+const FACADES: Facade[] = []
+export const [QUAI_X, QUAI_Z]: [Bornes, Bornes] = [[-8, 4], [3, 121]]
+/** Une ruelle : le nord de son entrée, et jusqu'où elle tourne au nord, au fond, hors de vue du quai. */
+export const RUELLES: Bornes[] = [[8, 3], [38, 30], [69, 61], [105, 97]]
+const PORTE = { z: 21.2, demi: 5.1 }
+{
+  const sol = (x: Bornes, z: Bornes) => plancher('quai', x, z)
+  const facade = (...f: Facade) => {
+    const [axe, place, de, a, cap] = f
+    FACADES.push(f)
+    // Un mètre de mur derrière le nu.
+    const fond: Bornes = cap === 90 || cap === 0 ? [place - 1, place] : [place, place + 1]
+    if (axe === 'x') bloc('immeuble', 'mur', [de, a], [0, 8.2], fond)
+    else bloc('immeuble', 'mur', fond, [0, 8.2], [de, a])
+  }
+  sol(QUAI_X, QUAI_Z)
+  bloc('mur-quai', 'mur', [QUAI_X[1] - 0.4, QUAI_X[1]], [-2.6, -EPAIS], QUAI_Z)
+  lieuDe(QUAI_X, QUAI_Z, 0, QUAI!, 'ciel ouvert', 'quai')
+  pontons.push({ nom: 'quai', x: QUAI_X, z: QUAI_Z, niveau: 0, charge: 4 })
+  let nord = QUAI_Z[0]
+  for (const [z, coude] of RUELLES) {
+    const [porte, a] = [PORTE.z - PORTE.demi, PORTE.z + PORTE.demi]
+    if (nord < porte && z > porte) facade('z', -8, nord, porte, 90), facade('z', -8, a, z, 90)
+    else facade('z', -8, nord, z, 90)
+    sol([-20, -8], [z, z + 4])
+    sol([-20, -16], [coude, z])
+    lieuDe([-20, -8], [z, z + 4], 0, QUAI!, 'rue', `ruelle-${z}`)
+    lieuDe([-20, -16], [coude, z], 0, QUAI!, 'rue', `ruelle-${z}-fond`)
+    facade('x', z + 4, -20, -8, 180)
+    facade('x', z, -16, -8, 0)
+    facade('z', -20, coude, z + 4, 90)
+    facade('z', -16, coude, z, -90)
+    facade('x', coude, -20, -16, 0)
+    nord = z + 4
+  }
+  facade('z', -8, nord, QUAI_Z[1], 90)
+  // La porte blindée, vue de l'autre côté : ses deux piliers, et le noir du tunnel, où l'on ne retourne pas.
+  const { z, demi } = PORTE
+  bloc('blindee', 'mur', [-9.1, -7.5], [0, 7.6], [z - demi, z - 3.8])
+  bloc('blindee', 'mur', [-9.1, -7.5], [0, 7.6], [z + 3.8, z + demi])
+  bloc('blindee', 'mur', [-9.6, -8.6], [0, 7.6], [z - 3.8, z + 3.8])
+  // Le quai est barré à ses deux bouts.
+  mur('palissade', 'x', QUAI_Z[0] + 0.12, ...QUAI_X, 0, 3.4)
+  mur('palissade', 'x', QUAI_Z[1] - 0.12, ...QUAI_X, 0, 3.4)
+}
 
 // --- Les pontons ---
+// Du quai au village.
+ponton('quai-arrivee', ARRIVEE!, [4, 15], [17, 25], 2)
+ponton('quai-maisons', MAISONS!, [4, 14], [56, 61], 2)
+ponton('quai-ferme', FERME!, [4, 14], [97, 101], 2)
 ponton('arrivee', ARRIVEE!, [15, 43], [15, 27], 6, 'ciel ouvert')
 ponton('arrivee-restaurant', ARRIVEE!, [43, 57], [18, 23], 2)
 ponton('restaurant', RESTAURANT!, [57, 101], [12, 32], 8, 'terrasse')
@@ -117,8 +170,7 @@ lieuDe([138, 142], [50, 82], 0, JONQUE!, 'pont', 'arche')
 lieuDe([138, 142], [62, 70], ARCHE, JONQUE!, 'pont', 'arche')
 for (const z of [50.6, 61.5, 70.5, 81.4]) for (const x of [138.3, 141.7]) bloc('pieu', 'pilier', [x - 0.2, x + 0.2], [-2.5, z > 55 && z < 77 ? ARCHE - 0.4 : -0.3], [z - 0.2, z + 0.2])
 
-// --- L'arrivée : une palissade à l'ouest, un séchoir pour s'abriter ---
-mur('palissade', 'z', 15.12, 15, 27, 0, 3.4, [[19, 23.4]])
+// --- L'arrivée : un séchoir pour s'abriter ---
 maison('sechoir', ARRIVEE!, [33.5, 41], [15.4, 17.6 + 2.6], { sud: [[36, 38.4]], ouest: [[16.6, 18.8]] })
 
 // --- Le bateau-restaurant : une salle traversante, deux escaliers, un salon et sa galerie ---
@@ -185,7 +237,7 @@ maison('maison-a', MAISONS!, [16, 25], [48, 54.6], { sud: [[17.6, 20]], est: [[5
 maison('maison-b', MAISONS!, [35, 44.4], [48, 54.6], { ouest: [[50, 52.4]], sud: [[40.6, 43]] })
 maison('maison-c', MAISONS!, [16, 25], [62.6, 69.6], { nord: [[21.6, 24]], est: [[66, 68.4]] })
 maison('maison-d', MAISONS!, [35, 44.4], [62.6, 69.6], { ouest: [[64, 66.4]], nord: [[40, 42.4]] })
-maison('maison-e', MAISONS!, [15, 21.4], [56.4, 61], { est: [[57.4, 59.8]], nord: [[16, 18.2]] })
+maison('maison-e', MAISONS!, [17, 23.4], [56.4, 61], { est: [[57.4, 59.8]], nord: [[18, 20.2]] })
 
 // --- La ferme : la cabane du gardien, sur son bassin comblé ---
 maison('cabane', FERME!, [19, 28], [101.6, 105.8], { nord: [[20.4, 22.8]], sud: [[24.4, 26.8]] })
@@ -206,28 +258,34 @@ maison('cabane', FERME!, [19, 28], [101.6, 105.8], { nord: [[20.4, 22.8]], sud: 
  * Les objets posés : modèle de Blender, x, z, cap en degrés, et l'emprise au sol (x, z) et la hauteur de ce qui arrête, déjà tournées. Sans emprise, on passe au travers.
  * Aucun à moins de 1,6 m d'un autre obstacle : une brute passe partout.
  */
+/** Un corps assis sur la chaise que cette table a de libre : la même place que dans quartier.py (`ASSIS`). */
+const assis = (x: number, z: number, cap: number): [number, number, number] => [x + 0.76 * Math.sin(((cap + 68.4) * Math.PI) / 180), z + 0.76 * Math.cos(((cap + 68.4) * Math.PI) / 180), cap + 248.4]
 type Objet = [modele: string, x: number, z: number, cap: number, emprise?: [number, number, number], niveau?: number]
 export const OBJETS: Objet[] = [
+  // le quai
+  ['camion', -4.6, 50, 96, [2.7, 6.2, 2.5]], ['berline', -4.9, 83, 82, [2, 4.6, 1.5]], ['charrette', 0.6, 33, 84, [1.7, 3.5, 1]], ['triporteur', -6.4, 64.6, 86, [1.4, 3, 1]], ['velo', -6.6, 14.6, 84], ['epave', 8.6, 80, 74, undefined, -1.1],
+  ['sacs-de-sable', 1.4, 15.4, 90, [0.8, 3, 1]], ['sacs-de-sable', 1.4, 27.4, 90, [0.8, 3, 1]], ['valises', -3.6, 29.6, 8, [1.8, 1.2, 0.6]], ['valises', 2.6, 65, 96, [1.2, 1.8, 0.6]], ['corps-etendu', -2.4, 34.6, 70], ['corps-deux', -7.9, 76, 90], ['caisses', 0.2, 91.6, 90, [3, 4, 1.7]], ['tonneaux', 2.6, 71, 90, [1.2, 1.9, 1.1]], ['sacs-jute', -6.9, 58, 90, [1.2, 2, 0.9]], ['gravats', -5.8, 116, 90, [2.4, 3.6, 1]], ['filets', 2.6, 113, 90], ['cordages', 2.6, 54.4, 30], ['cordages', 2.4, 103, 80], ['palanche', -3, 107, 30], ['caisses-poisson', 1.6, 8, 90, [1.2, 3, 1.6]], ['corbeilles', -6.4, 93.6, 90, [1.2, 1.6, 0.8]], ['dechets-rue-a', -4, 24, 20], ['dechets-rue-b', -2, 58, 90], ['dechets-rue-a', -4, 98, 140], ['dechets-rue-b', -12, 40, 0], ['dechets-rue-a', -12, 71, 0], ['dechets-rue-b', -12, 107, 0], ['dechets-rue-a', -12, 10, 0],
+  ['barbele', -2, 5, 4], ['barbele', -2, 118.6, 176],
   // l'arrivée
-  ['caisses-poisson', 22.5, 16.6, 0, [3, 1.2, 1.6]], ['sechoir-filets', 24, 25.6, 0, [4, 0.7, 1.9]], ['nasses', 39.5, 25.6, 0, [2.6, 1.4, 1.3]], ['barque', 21, 29.6, 12], ['tonneaux', 17, 25.6, 0, [1.9, 1.2, 1.1]],
-  ['caisses-poisson', 49.6, 18.9, 0, [3, 1.2, 1.6]], ['cordages', 45, 22.2, 0], ['sechoir-poisson', 29.4, 38, 90, [0.7, 3, 1.7]], ['barque', 36.6, 33, 78],
+  ['caisses-poisson', 22.5, 16.6, 0, [3, 1.2, 1.6]], ['sechoir-filets', 24, 25.6, 0, [4, 0.7, 1.9]], ['nasses', 39.5, 25.6, 0, [2.6, 1.4, 1.3]], ['tonneaux', 17, 25.6, 0, [1.9, 1.2, 1.1]],
+  ['caisses-poisson', 49.6, 18.9, 0, [3, 1.2, 1.6]], ['cordages', 45, 22.2, 0], ['sechoir-poisson', 29.4, 38, 90, [0.7, 3, 1.7]],
   // le restaurant
   ['table-ronde', 65, 23.4, 20, [1.5, 1.5, 0.9]], ['table-ronde', 72, 22, 50, [1.5, 1.5, 0.9]], ['table-renversee', 80.4, 23.4, 80, [1.6, 1.8, 1]], ['table-ronde', 72.6, 26.4, 10, [1.5, 1.5, 0.9]], ['table-ronde', 87.4, 22, 65, [1.5, 1.5, 0.9]],
-  ['comptoir', 80, 27.6, 180, [2.5, 0.8, 1.1]], ['fourneau-brique', 93.4, 16.9, 0, [3, 1.1, 1]], ['jarres', 97, 18, 270, [1.5, 1.8, 1.2]], ['buffet', 89, 26, 90, [0.5, 1.2, 1.6]], ['corps-attable', 64.3, 23, 200],
+  ['comptoir', 80, 27.6, 180, [2.5, 0.8, 1.1]], ['fourneau-brique', 93.4, 16.9, 0, [3, 1.1, 1]], ['jarres', 97, 18, 270, [1.5, 1.8, 1.2]], ['buffet', 89, 26, 90, [0.5, 1.2, 1.6]], ['corps-attable', ...assis(65, 23.4, 20)],
   ['table-ronde', 76, 22.6, 30, [1.5, 1.5, 0.9], ETAGE], ['paravent', 82.4, 22.4, 74, [0.6, 2, 1.8], ETAGE], ['chaises-bambou', 92, 21, 160, [1.4, 1, 0.8], ETAGE], ['jarres', 66, 24, 0, [1.8, 1.6, 1.2], ETAGE], ['table-renversee', 92.6, 24, 10, [2, 1.6, 1.1], ETAGE],
   ['viviers', 63.6, 14, 0, [4, 1.2, 1]], ['viviers', 91, 13.6, 0, [4, 1.2, 1]], ['caisses-poisson', 66.4, 30.9, 0, [3, 1.2, 1.6]], ['tonneaux', 79.4, 30.9, 0, [1.9, 1.2, 1.1]], ['sacs-jute', 95, 30.9, 180, [2, 1.2, 0.9]], ['lanternes', 79, 28.95, 0, undefined, 3.1], ['lanternes', 66, 28.95, 0, undefined, 3.1], ['lanternes', 92, 28.95, 0, undefined, 3.1],
-  ['caisses-poisson', 110, 18.9, 0, [3, 1.2, 1.6]], ['nasses', 117, 22, 0, [2.6, 1.4, 1.3]], ['barque', 113, 26.6, 4], ['cordages', 104, 19, 0],
+  ['caisses-poisson', 110, 18.9, 0, [3, 1.2, 1.6]], ['nasses', 117, 22, 0, [2.6, 1.4, 1.3]], ['cordages', 104, 19, 0],
   // la jonque
   ['poste-munitions', 131, 26.6, 180, [2.2, 1.3, 1.4], PONT_JONQUE], ['sacs-de-sable', 141, 26.4, 0, [3, 0.8, 1], PONT_JONQUE], ['sacs-de-sable', 133.4, 18.4, 0, [3, 0.8, 1], PONT_JONQUE], ['poste-lit', 152.6, 20, 90, [0.8, 2, 0.6], PONT_JONQUE], ['poste-popote', 148, 19.4, 20, undefined, PONT_JONQUE],
-  ['corps-soldat', 143.6, 22.6, 40, undefined, PONT_JONQUE], ['caisses', 152.6, 34.6, 0, [4, 3, 1.7]], ['tonneaux', 128, 35.8, 0, [1.9, 1.2, 1.1]], ['sechoir-filets', 138.6, 31.6, 0, [4, 0.7, 1.9]], ['barbele', 149, 30.6, 8], ['caisses-poisson', 141.6, 43.4, 90, [1.2, 3, 1.6]], ['cordages', 138.4, 47, 40],
+  ['corps-soldat', 143.6, 22.6, 40, undefined, PONT_JONQUE], ['caisses', 128.2, 33.4, 0, [4, 3, 1.7]], ['tonneaux', 134.6, 36, 0, [1.9, 1.2, 1.1]], ['sechoir-filets', 138.6, 31.6, 0, [4, 0.7, 1.9]], ['barbele', 149, 30.6, 8], ['caisses-poisson', 141.6, 43.4, 90, [1.2, 3, 1.6]], ['cordages', 138.4, 47, 40],
   // les maisons
   ['lit', 17.6, 50, 90, [1.1, 2, 1]], ['table-tri', 22.6, 53.6, 180, [1.5, 0.8, 0.8]], ['fourneau-terre', 23.6, 48.9, 0, [1.2, 0.8, 0.6]], ['lit', 42.9, 50, 270, [1.1, 2, 1]], ['buffet', 37, 48.6, 0, [1.2, 0.5, 1.6]], ['coffre-riz', 38, 53.8, 180, [1.8, 0.8, 0.9]],
-  ['lit', 17.6, 67.4, 90, [1.1, 2, 1]], ['jarres', 18, 64, 0, [1.8, 1.6, 1.2]], ['table-tri', 21.6, 68.8, 180, [1.5, 0.8, 0.8]], ['lit', 42.9, 67.6, 270, [1.1, 2, 1]], ['autel', 39, 69, 180, [1.3, 0.5, 1.3]], ['menage', 37.4, 63.6, 30], ['couture', 16.2, 60.2, 90, [0.6, 0.9, 1]],
-  ['linge', 29.4, 49.4, 90, [0.5, 3.5, 2]], ['nasses', 30, 64.4, 0, [2.6, 1.4, 1.3]], ['corbeilles', 38.8, 58.6, 0, [1.6, 1.2, 0.8]], ['barque', 11.6, 58, 88], ['barque', 48.6, 66.6, 96], ['bacs-plantes', 25.6, 56.8, 90, [0.8, 2, 0.8]],
+  ['lit', 17.6, 67.4, 90, [1.1, 2, 1]], ['jarres', 18, 64, 0, [1.8, 1.6, 1.2]], ['table-tri', 21.6, 68.8, 180, [1.5, 0.8, 0.8]], ['lit', 42.9, 67.6, 270, [1.1, 2, 1]], ['autel', 39, 69, 180, [1.3, 0.5, 1.3]], ['menage', 37.4, 63.6, 30], ['couture', 18.2, 60.2, 90, [0.6, 0.9, 1]],
+  ['linge', 29.4, 49.4, 90, [0.5, 3.5, 2]], ['nasses', 30, 64.4, 0, [2.6, 1.4, 1.3]], ['corbeilles', 38.8, 58.6, 0, [1.6, 1.2, 0.8]], ['bacs-plantes', 26.4, 60, 90, [0.8, 2, 0.8]],
   ['sechoir-filets', 55, 57, 0, [4, 0.7, 1.9]], ['tonneaux', 63, 60, 0, [1.9, 1.2, 1.1]], ['caisses-poisson', 31, 79, 90, [1.2, 3, 1.6]],
   ['caisses-poisson', 71, 42, 90, [1.2, 3, 1.6]], ['sechoir-poisson', 74, 52, 90, [0.7, 3, 1.7]], ['nasses', 71.2, 67, 90, [1.4, 2.6, 1.3]], ['caisses-poisson', 73.9, 78, 90, [1.2, 3, 1.6]], ['tonneaux', 71, 89, 90, [1.2, 1.9, 1.1]],
   // la ferme
-  ['sechoir-filets', 24, 91.4, 0, [4, 0.7, 1.9]], ['caisses-poisson', 38, 88.9, 0, [3, 1.2, 1.6]], ['nasses', 53, 91.2, 0, [2.6, 1.4, 1.3]], ['tonneaux', 46.9, 99, 90, [1.2, 1.9, 1.1]], ['caisses-poisson', 39.6, 109, 0, [3, 1.2, 1.6]], ['sechoir-poisson', 53, 106.8, 0, [3, 0.7, 1.7]], ['baquets', 16, 99, 0, [1.6, 0.9, 0.5]], ['caisses-poisson', 60.9, 104, 90, [1.2, 3, 1.6]],
+  ['sechoir-filets', 24, 91.4, 0, [4, 0.7, 1.9]], ['caisses-poisson', 38, 88.9, 0, [3, 1.2, 1.6]], ['nasses', 53, 91.2, 0, [2.6, 1.4, 1.3]], ['tonneaux', 46.9, 99, 90, [1.2, 1.9, 1.1]], ['caisses-poisson', 39.6, 109, 0, [3, 1.2, 1.6]], ['sechoir-poisson', 53, 106.8, 0, [3, 0.7, 1.7]], ['baquets', 16.4, 104, 90, [0.9, 1.6, 0.5]], ['caisses-poisson', 60.9, 104, 90, [1.2, 3, 1.6]],
   ['lit', 20.4, 104.6, 0, [2, 1.1, 1]], ['filets', 26.8, 102.4, 0, [1.7, 0.8, 0.6]], ['bassin-filet', 23.5, 94.5, 0], ['bassin-filet', 38.5, 94.5, 0], ['bassin-filet', 53, 94.5, 0], ['bassin-filet', 53, 103.5, 0], ['bassin-filet', 38.5, 103.5, 0],
   ['sechoir-poisson', 71, 98.7, 0, [3, 0.7, 1.7]],
   // le chantier
@@ -237,30 +295,34 @@ export const OBJETS: Objet[] = [
 const solides = OBJETS.flatMap(([, x, z, , emprise, niveau = 0]): Pave[] => (emprise ? [{ type: 'caisse', centre: [x, niveau + emprise[2] / 2, z], taille: [emprise[0], emprise[2], emprise[1]] }] : []))
 
 // --- L'eau : son fond, où l'on patauge, et au large un mur qu'on ne voit pas ---
-const LARGE = { x: [4, 168] as Bornes, z: [3, 121] as Bornes }
+const LARGE = { x: [-21, 168] as Bornes, z: [3, 121] as Bornes }
 const fond: Pave[] = []
-for (let x = LARGE.x[0]; x < LARGE.x[1]; x += GRILLE) for (let z = LARGE.z[0]; z < LARGE.z[1]; z += GRILLE) fond.push({ type: 'fond', centre: [x + 2, FOND - 0.5, z + 2], taille: [GRILLE, 1, GRILLE] })
+for (let x = 4; x < LARGE.x[1]; x += GRILLE) for (let z = LARGE.z[0]; z < LARGE.z[1]; z += GRILLE) fond.push({ type: 'fond', centre: [x + 2, FOND - 0.5, z + 2], taille: [GRILLE, 1, GRILLE] })
 const large: Pave[] = ([[[LARGE.x[0] - 1, LARGE.x[0]], LARGE.z], [[LARGE.x[1], LARGE.x[1] + 1], LARGE.z], [LARGE.x, [LARGE.z[0] - 1, LARGE.z[0]]], [LARGE.x, [LARGE.z[1], LARGE.z[1] + 1]]] as [Bornes, Bornes][]).map(([x, z]) => ({ type: 'fond', centre: [(x[0] + x[1]) / 2, 4, (z[0] + z[1]) / 2], taille: [x[1] - x[0], 14, z[1] - z[0]], ajoure: true }))
 
-/** Les échelles : où l'on sort de l'eau, et vers où on la monte (`dx`, `dz`) ; une au moins par plan d'eau, bassins fermés compris. */
-const ECHELLES = ([
-  [22, 27, 0, -1], [23, 15, 0, 1], [36, 27, 0, -1], [27, 36, 1, 0], [32, 42, -1, 0], [50, 23, 0, -1], [50, 18, 0, 1], [62, 32, 0, -1], [82, 32, 0, -1], [98, 32, 0, -1], [70, 12, 0, 1], [90, 12, 0, 1], [112, 23, 0, -1], [112, 18, 0, 1],
-  [130, 37, 0, -1], [148, 37, 0, -1], [157, 33, -1, 0], [137, 44, 1, 0], [143, 46, -1, 0], [14, 52, 1, 0], [14, 67, 1, 0], [46, 50, -1, 0], [46, 66, -1, 0], [30, 55, 0, -1], [30, 62, 0, 1], [27, 78, 1, 0], [32, 82, -1, 0],
-  [58, 56, 0, 1], [58, 61, 0, -1], [70, 46, 1, 0], [75, 40, -1, 0], [75, 60, -1, 0], [75, 74, -1, 0], [70, 72, 1, 0], [75, 92, -1, 0], [70, 92, 1, 0], [88, 88, 0, 1], [106, 88, 0, 1], [118, 88, 0, 1], [130, 88, 0, 1], [130, 94, 0, -1], [137, 86, 1, 0], [143, 88, -1, 0],
-  [86, 110, 0, -1], [110, 110, 0, -1], [70, 103, 0, -1], [70, 98, 0, 1], [14, 94, 1, 0], [14, 104, 1, 0], [24, 110, 0, -1], [50, 110, 0, -1], [40, 88, 0, 1], [54, 88, 0, 1], [18, 94, -1, 0], [33, 94, -1, 0], [44, 104, 1, 0], [48, 94, -1, 0], [58, 104, 1, 0], [80, 106, 1, 0],
-] as const).map(([x, z, dx, dz]) => ({ x, z, dx, dz }))
+/** Les sampans amarrés : x, z, cap (0 : la coque le long de x). 5,4 m sur 1,6. Aucun ne touche une planche ni une autre coque : village.test.ts. */
+export const BARQUES: [number, number, number][] = [
+  // autour des pontons
+  [21, 28.4, 2], [36, 28.3, -3], [47, 24.4, -2], [54, 16.6, 5], [76, 10.6, -4], [99, 33.6, 3], [107, 16.6, -6], [113, 24.4, 4], [120, 16.6, 3], [69, 41, 92], [76.4, 55, 86], [68.7, 82, 96], [76.4, 70, 268], [12.7, 49.4, 93], [12.6, 67, 85], [47.4, 51, 94], [48, 66.6, 88], [36, 72.4, -2], [20, 72.5, 5],
+  [26, 79, 92], [33.4, 76, 84], [12.7, 93, 94], [12.7, 105.4, 86], [20, 111.4, 2], [56, 111.5, -4], [77, 104.4, 3], [92, 111.4, -2], [114, 111.5, 4], [129, 95.4, -5], [144.4, 88, 93], [158.4, 33, 95], [135.6, 47, 92], [56, 62.4, 3], [40, 86.6, -2],
+  // au quai
+  [5.4, 9, 91], [5.4, 31.4, 88], [5.5, 38.6, 93], [5.4, 47, 90], [5.4, 68, 92], [5.5, 87, 87], [5.4, 109, 91],
+  // au large
+  [40, 38, 78], [95, 63, 30], [58, 68, 14], [62, 82, 100], [121, 40, 100], [38, -9, 20], [70, -12, -30], [52, 131, 10], [88, 130, -15], [122, 131, 24], [176, 40, 80], [178, 92, 64], [155, 10, 34], [160, 112, -40], [126, 116, 60],
+]
 
 /** Les escales : où le bateau s'amarre et son cap, son carré d'achat sur le ponton, et le chemin d'eau qui y mène depuis le large, sous le pont en arc. */
 const carre = (x: number, z: number): Surface => ({ x: [x - 2.4, x + 2.4], z: [z - 1.4, z + 1.4], niveau: 0 })
+/** Où le bateau attend, à l'ancre, bien en vue du village. */
+const ANCRE: [number, number] = [164, 66]
 const ESCALES: Escale[] = [
-  { nom: 'restaurant', lieu: 'le bateau-restaurant', bateau: { x: 88, z: 34.5, cap: Math.PI / 2 }, carre: carre(88, 30.6), route: [[182, 66], [140, 66], [116, 62], [100, 44], [88, 34.5]] },
-  { nom: 'jonque', lieu: 'la jonque', bateau: { x: 130.4, z: 39.5, cap: Math.PI / 2 }, carre: carre(130.4, 35.6), route: [[182, 66], [140, 66], [128, 60], [126, 46], [130.4, 39.5]] },
-  { nom: 'chantier', lieu: 'le chantier', bateau: { x: 101, z: 85.5, cap: Math.PI / 2 }, carre: carre(101, 89.4), route: [[182, 66], [140, 66], [118, 72], [108, 82], [101, 85.5]] },
+  { nom: 'restaurant', lieu: 'le bateau-restaurant', bateau: { x: 88, z: 34.5, cap: Math.PI / 2 }, carre: carre(88, 30.6), route: [ANCRE, [140, 66], [118, 59], [98, 57], [84, 52], [79.6, 45], [81, 38], [88, 34.5]], retour: [[88, 34.5], [97, 36.4], [108, 47], [122, 61], [140, 66], ANCRE] },
+  { nom: 'jonque', lieu: 'la jonque', bateau: { x: 152, z: 39.5, cap: Math.PI / 2 }, carre: carre(152, 35.6), route: [ANCRE, [156, 60], [150, 53], [147.4, 46], [148, 41], [152, 39.5]], retour: [[152, 39.5], [160, 41.4], [164, 48], ANCRE] },
+  { nom: 'chantier', lieu: 'le chantier', bateau: { x: 101, z: 85.5, cap: Math.PI / 2 }, carre: carre(101, 89.4), route: [ANCRE, [140, 66], [118, 73], [96, 72.6], [86, 75], [83.6, 81], [90, 85], [101, 85.5]], retour: [[101, 85.5], [112, 83.6], [124, 74], [140, 66], ANCRE] },
 ]
 
 export const LAGUNE: Lagune = {
   eau: EAU,
-  echelles: ECHELLES,
   pontons: [
     ...pontons,
     // Ce qui porte sans être un radeau : les travées, le pont en arc, la jonque.
@@ -276,7 +338,7 @@ export const LAGUNE: Lagune = {
   crabe: {
     travees: TRAVEES,
     // Où il peut sortir de l'eau : au bord de chaque ponton, assez au large pour ne pas le toucher.
-    affuts: [[38.5, 94.5], [53, 94.5], [38.5, 103.5], [53, 103.5], [38, 83.5], [54, 83.5], [66.2, 93], [66, 107.6], [38, 114.6], [54, 114.6], [22, 114.6], [23.5, 94.5], [9.6, 98], [22, 83.6], [36.6, 77], [65.6, 80], [79.6, 80], [79.6, 66], [65.6, 68], [79.8, 48], [65.4, 48], [92, 83.4], [114, 83.4], [94, 114.4], [114, 114.4], [126.6, 98.6], [126.4, 83.4], [132.4, 80], [147.6, 86], [36.6, 38], [22.4, 37], [50, 27.6], [66, 36.6], [94, 36.6], [112, 27.6], [112, 13.4], [78, 7.6], [148, 41.6], [132.4, 45], [147.6, 45], [50, 52], [51, 66], [9.6, 52], [9.6, 66], [50, 13.4]].map(([x, z]) => ({ x: x!, z: z! })),
+    affuts: [[38.5, 94.5], [53, 94.5], [38.5, 103.5], [53, 103.5], [38, 83.5], [54, 83.5], [66.2, 93], [66, 107.6], [38, 114.6], [54, 114.6], [22, 114.6], [23.5, 94.5], [9, 107], [22, 83.6], [36.6, 77], [65.6, 80], [79.6, 80], [79.6, 66], [65.6, 68], [79.8, 48], [65.4, 48], [92, 83.4], [114, 83.4], [94, 114.4], [114, 114.4], [126.6, 98.6], [126.4, 83.4], [132.4, 80], [147.6, 86], [36.6, 38], [22.4, 37], [50, 27.6], [66, 36.6], [94, 36.6], [112, 27.6], [112, 13.4], [78, 7.6], [148, 41.6], [132.4, 45], [147.6, 45], [50, 52], [51, 66], [9, 49], [9, 68], [50, 13.4]].map(([x, z]) => ({ x: x!, z: z! })),
     sortie: { x: 38.5, z: 94.5 },
     brise: [{ travee: 'traveeOuest', affut: { x: 38.5, z: 94.5 } }, { travee: 'traveeEst', affut: { x: 53, z: 94.5 } }],
   },
@@ -286,14 +348,15 @@ export const LAGUNE: Lagune = {
 
 const TABLE = 0.78
 const MATERIAUX: Record<string, [number, number, number, number?][]> = {
+  quai: [[-6.8, 34.6, 0], [2.6, 78, 0], [-6.6, 88, 0], [-6.8, 7, 0]],
   arrivee: [[40, 16.6, 0], [18, 17, 0], [44.4, 20.8, 0]],
   restaurant: [[96.4, 24.6, 0], [61.4, 27.6, 0], [84.6, 20.6, ETAGE], [74, 24.4, ETAGE], [99.4, 14.4, 0]],
   jonque: [[152.4, 24.6, PONT_JONQUE], [129.6, 18.4, PONT_JONQUE], [152, 20, PONT_JONQUE + 2.7], [155.6, 31, 0], [126, 27.6, 0]],
-  maisons: [[22.6, 53.6, 0, TABLE], [36.6, 53.4, 0], [21.6, 68.8, 0, TABLE], [36.4, 68.6, 0], [20.4, 60, 0], [45, 57, 0]],
+  maisons: [[22.6, 53.6, 0, TABLE], [36.6, 53.4, 0], [21.6, 68.8, 0, TABLE], [36.4, 68.6, 0], [22.4, 60.4, 0], [45, 57, 0]],
   ferme: [[26.6, 105, 0], [16, 89.8, 0], [60, 89.4, 0], [15.6, 108.6, 0], [46, 108.6, 0]],
   chantier: [[119, 106.6, 0], [109.4, 108.4, 0], [117, 108.6, 0, 1], [101.4, 91.4, 0, 1], [92, 97, ECHAFAUDAGE], [82, 92.4, 0], [104.4, 108.4, 0], [120.6, 96, 0]],
 }
-const BIDONS: Record<string, [number, number]> = { bidonDeLArrivee: [30.6, 24.8], bidonDuRestaurant: [100, 25.4], bidonDeLaJonque: [146.6, 35.4], bidonDesMaisons: [44.8, 60.8], bidonDeLaFerme: [31, 90], bidonDuChantier: [104.6, 93.4], bidonDuHangar: [104, 105.4], bidonDuTravers: [66.8, 57.2] }
+const BIDONS: Record<string, [number, number]> = { bidonDuQuai: [2.4, 61.8], bidonDuQuaiSud: [-6.8, 101.6], bidonDeLArrivee: [30.6, 24.8], bidonDuRestaurant: [100, 25.4], bidonDeLaJonque: [146.6, 35.4], bidonDesMaisons: [44.8, 60.8], bidonDeLaFerme: [31, 90], bidonDuChantier: [104.6, 93.4], bidonDuHangar: [104, 105.4], bidonDuTravers: [66.8, 57.2] }
 const caisse = (x: number, z: number, niveau: number, lacet: number): Volume => ({ centre: [x, niveau + 0.3, z], taille: [1.1, 0.6, 0.6], lacet })
 
 export const VILLAGE: Decor = {
@@ -301,7 +364,7 @@ export const VILLAGE: Decor = {
   paves: [...blocs, ...solides, ...fond, ...large],
   dessin: [...blocs, ...solides],
   endroits,
-  depart: { x: 18.4, z: 21.2 },
+  depart: { x: -6, z: 21.2 },
   lagune: LAGUNE,
   bidons: Object.fromEntries(Object.entries(BIDONS).map(([nom, [x, z]]) => [nom, { centre: [x, 0.45, z], taille: [0.6, 0.9, 0.6] }])),
   caisses: {
@@ -316,7 +379,7 @@ export const VILLAGE: Decor = {
   atelier: { volume: { centre: [97.2, 0.475, 25.4], taille: [2.4, 0.95, 0.8], lacet: -Math.PI / 2 }, carre: { x: [93.2, 96.8], z: [23.8, 26.2], niveau: 0 } },
   aLEcran: { titre: 'Le village flottant', dans: 'le village flottant', emplacements: {} },
   robots: {
-    boucle: [[22, 21], [50, 20.5], [72.5, 31], [72.5, 58.5], [72.5, 95], [84, 102], [72, 100.5], [60, 99], [60, 90], [30, 90], [29.5, 74], [30, 66], [45, 58], [30, 48], [29.5, 30]].map(([x, z]) => ({ x: x!, y: 0, z: z! })),
+    boucle: [[-2, 21], [22, 21], [50, 20.5], [72.5, 31], [72.5, 58.5], [72.5, 95], [84, 102], [72, 100.5], [60, 99], [60, 90], [30, 90], [29.5, 74], [30, 66], [45, 58], [30, 48], [15.4, 58.5], [-2, 58.5]].map(([x, z]) => ({ x: x!, y: 0, z: z! })),
     recoins: [
       { ou: { x: 40, y: 0, z: 65 }, regard: { x: 35, z: 65.2 }, barricade: [{ x: 35.8, z: 65.2, lacet: Math.PI / 2 }], devant: { x: 37.4, y: 0, z: 65.6 } },
       { ou: { x: 79, y: ETAGE, z: 22.6 }, regard: { x: 72, z: 22.5 }, barricade: [{ x: 73, z: 22.5, lacet: Math.PI / 2 }], devant: { x: 75, y: ETAGE, z: 24.4 } },
@@ -326,4 +389,4 @@ export const VILLAGE: Decor = {
 }
 
 /** Ce que Blender lit pour habiller la carte (`npm run village`). */
-export const PLAN_DU_VILLAGE = { blocs, pontons, objets: OBJETS, travees: TRAVEES, eau: EAU, echelles: ECHELLES, vigies: LAGUNE.vigies }
+export const PLAN_DU_VILLAGE = { blocs, pontons, objets: OBJETS, travees: TRAVEES, eau: EAU, barques: BARQUES, facades: FACADES, porte: PORTE.z, quai: [QUAI_X, QUAI_Z], vigies: LAGUNE.vigies }

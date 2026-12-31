@@ -4,15 +4,15 @@ Mis à jour le 2026-12-31. **Ce fichier ne dit que le présent** : une ligne qui
 
 ## Où on en est
 
-La **V1** est jouable sur `main` : le quartier habillé, quatre armes, dont une sulfateuse, les grenades, les cocktails molotov, goules, brutes, sprinteuses, échafaudeurs, pêcheurs au filet, chiens et un boss au grappin, barricades, murs, tourelles, mines et barbelés posés à tout moment, des ennemis qui se partagent les accès au joueur, un quartier qui s'ouvre zone par zone, une cloche au quai et un gong sur la place, quinze vagues, un boss seul à la seizième et une victoire, la mort vue par les yeux du joueur, les bruits et la musique des haut-parleurs, l'interface gravée. Lancement : `Lancer Canton.cmd`, dans le dossier principal (`MODE_D_EMPLOI.md`).
+La **V1** est jouable sur `main` : le quartier habillé, quatre armes, dont une sulfateuse, les grenades, les cocktails molotov, goules, brutes, sprinteuses, échafaudeurs, chiens et un boss au grappin, barricades, murs, tourelles, mines et barbelés posés à tout moment, des ennemis qui se partagent les accès au joueur, un quartier qui s'ouvre zone par zone, une cloche au quai et un gong sur la place, quinze vagues, un boss seul à la seizième et une victoire, la mort vue par les yeux du joueur, les bruits et la musique des haut-parleurs, l'interface gravée. Lancement : `Lancer Canton.cmd`, dans le dossier principal (`MODE_D_EMPLOI.md`).
 
 Le porteur a rejoué le 2026-12-28 au soir et validé une liste de douze points, écrite dans #102 à #105 avec ses choix. Tout est sur `main` : place des condamnés, avant-poste à l'auberge, fenêtres sur le vide fermées, barbelés doublés, grimpeurs dans le dos, membres perdus, gore, revenants, matériaux, atelier, accès scellés, score, sulfateuse, normal et rude bien plus durs. Il l'a essayée le 29 et rendu de nouveaux retours, écrits dans #106 à #108 : tout est sur `main` depuis le 30. Le 30 au soir, il a joué une partie entière et rendu vingt et un retours, puis neuf autres dans la nuit, écrits dans #122 : ils sont sur `main`. Rien n'est publié : la mise en ligne attend son mot.
 
-Le **niveau 2, le village flottant**, est jouable du début à la fin (#121), avec le passage : le boss enfonce la porte blindée du quai, on sort par là, « Continuer » ouvre le village avec l'équipement porté. Le bouton « Niveau 2 » du menu y mène tout droit. Un robot l'a joué en entier dans le vrai jeu, jusqu'au départ en bateau, en un quart d'heure de jeu.
+Le **niveau 2, le village flottant**, est jouable du début à la fin (#121), avec le passage : le boss enfonce la porte blindée du quai, on sort par là, « Continuer » ouvre le village avec l'équipement porté. Le porteur l'a joué le 31 et rendu une trentaine de retours ; ils sont repris : la ville d'un côté, des ennemis qui grimpent par n'importe quel bord, l'argent et les tourelles comptés, le premier assaut au niveau de la dixième vague, le compagnon qui bouge et explique, l'accueil et sa musique, les dialogues en chinois traduits, Échap en deux temps.
 
 | En cours | Issue | Qui | Reste à faire |
 |---|---|---|---|
-| Niveau 2 et passage du premier au second | #121 | le porteur | à jouer : la dureté (en clément les robots gagnent souvent, en normal presque jamais), le rythme des accalmies, les prix du bateau, la force du compagnon et des veilleurs, le combat du crabe, tous les bruits, qu'aucune oreille n'a jugés |
+| Niveau 2 et passage du premier au second | #121 | le porteur | à rejouer : la dureté (en normal, un robot posté avec ses tourelles tombe entre le deuxième et le cinquième assaut ; en clément, un robot qui bouge va au bout), la musique de l'accueil et tous les bruits, qu'aucune oreille n'a jugés, le combat du crabe. Les pêcheurs au filet ne viennent plus qu'au village |
 | Niveau 3, le temple | #123 | session mère | plan discuté, rien de codé ; attend les retours du niveau 2 (#121) |
 | Poser sans limite, matériaux posés une seule fois, prendre soi-même dans les caisses | #109 | le porteur | à juger en jeu ; le panier garde un maximum par commande |
 | Bidons mieux placés, places de matériaux | #110 | le porteur | à juger en jeu |
@@ -29,7 +29,7 @@ Le **niveau 2, le village flottant**, est jouable du début à la fin (#121), av
 | Murs fermés | #101 | session mère | jour des baies fermé, vu sur trois baies en photo : fermer l'issue |
 | Tourelle refaite | #86 | session mère | son signe à l'écran, s'il ne ressemble plus au modèle |
 | Échafaudeur | #87 | le porteur | le voir et l'écouter en jouant |
-| Pêcheur au filet | #88 | le porteur | le voir et l'écouter en jouant |
+| Pêcheur au filet | #88 | le porteur | le voir et l'écouter en jouant, au village |
 | Boss | #89 | le porteur | le voir et l'écouter en jouant |
 | Cocktail molotov | #98 | le porteur | le voir et l'écouter en jouant |
 | Grappin du boss | #99 | le porteur | le voir et l'écouter en jouant |
@@ -101,7 +101,7 @@ Au village flottant :
 
 Dans le code et les essais :
 
-- La dureté n'est mesurée dans aucune difficulté depuis les réglages du 2026-12-28. Mesures d'avant : la note « equilibrage-v1 » de `docs/recherche/`, au commit `a3efd99`.
+- La dureté du quartier n'est mesurée dans aucune difficulté depuis les réglages du 2026-12-28. Mesures d'avant : la note « equilibrage-v1 » de `docs/recherche/`, au commit `a3efd99`.
 - Un grand meuble ôté (paravent, table renversée) peut laisser manquer, vu de plus de 15 m, un objet qu'il cachait, jusqu'à la liste entière suivante.
 - Un robot à court de balles ne frappe pas au corps à corps : à corriger avant toute série.
 - `src/partie/atteinte.test.ts` mesure un temps de calcul : il échoue parfois quand la machine est chargée.

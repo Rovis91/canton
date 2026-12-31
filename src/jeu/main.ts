@@ -1,7 +1,11 @@
 // Le jeu dans le navigateur : donne les commandes du clavier et de la souris à la partie, et l'affiche.
+import { creerMenu } from '../son/menu.ts'
+import { creerMusique } from '../son/musique.ts'
+import { OUVERTURE_EN_CHINOIS, traduire } from './paroles.ts'
 import { Timer } from 'three'
 import { creerInterface, type Reglages } from '../interface/interface.ts'
 import { DU_MATERIAU, NOMS, PASSAGES, fois, nombre } from '../interface/textes.ts'
+import { RATION } from '../partie/lagune.ts'
 import { ACCES } from '../partie/scelles.ts'
 import { GRENADES, type Article } from '../partie/achats.ts'
 import { DECORS } from '../partie/decors.ts'
@@ -21,7 +25,7 @@ import { journalDuJeu, lireJournaux, lireRecords, rangerJournal, rangerRecord, t
 import { RETARD_MS, compterImages, creerVeille, partieDeMesure, texteMesure } from './mesure.ts'
 import { chargerModules, creerAppel } from './modules.ts'
 import { creerReperes, reperes } from './reperes.ts'
-import { adresseDe, equipementDArrivee, gagnerLeFusil, niveauDemande, rangerArrivee } from './niveaux.ts'
+import { ENTRER, NIVEAUX, adresseDe, equipementDArrivee, gagnerLeFusil, niveauDemande, rangerArrivee } from './niveaux.ts'
 import { CHIFFRES, TOUCHES, commandeChiffre, commandesClavier, kitSuivant, lacetDePose, rangDeMolette, tourner, type Vue } from './touches.ts'
 
 const parametres = new URLSearchParams(location.search)
@@ -94,13 +98,26 @@ async function creerLaPartie() {
 
 /** Le décor et les modules sont chargés : un réglage changé avant attend la fin du chargement. */
 let charge = false
+/** Allégée par le jeu et non par le joueur : pour cette visite seulement, un ralentissement passager ne doit pas lui gâcher les suivantes. */
+let allegeeSeule = false
+/** Le niveau de cette page est choisi. */
+let choix = () => {}
+/** Les menus ont leur son à eux, dès l'ouverture de la page. */
+const [menuSonore, musique] = [creerMenu(), creerMusique()]
+function volumeDesMenus() {
+  menuSonore.volume(reglages.volume)
+  musique.volume(reglages.volume)
+}
+volumeDesMenus()
 /** La dernière demande de la souris : « Rejouer » attend sa réponse, sinon l'accueil passerait un instant. */
 let capture = Promise.resolve()
 const ihm = creerInterface(element('interface'), {
   reglages,
   niveau,
+  niveaux: NIVEAUX,
+  charger: () => choix(),
   changerDeNiveau(numero) {
-    garder(false)
+    if (charge) garder(false)
     location.search = adresseDe(parametres, numero)
   },
   difficultes: DIFFICULTES,
@@ -123,11 +140,24 @@ const ihm = creerInterface(element('interface'), {
     void recommencer()
   },
   tenirLaSouris: (oui) => void (oui ? capturerSouris() : document.exitPointerLock()),
-  // Avant la fin du chargement, `chaque` n'existe pas encore.
-  bruit: (geste) => void (charge && chaque((module) => module.bruit?.(geste))),
-  ecran: (nom) => void (charge && chaque((module) => module.ecran?.(nom))),
+  bruit: menuSonore.bruit,
+  ecran(nom) {
+    menuSonore.ecran(nom)
+    musique.ecran(nom)
+  },
 })
-ihm.menu(robot || nomRobot ? null : 'accueil')
+// Rien ne se charge tant que le niveau n'est pas choisi : l'accueil répond tout de suite (porteur, 2026-12-31).
+if (!robot && !nomRobot && !parametres.has(ENTRER)) {
+  ihm.menu('accueil')
+  await new Promise<void>((r) => (choix = r))
+}
+ihm.menu(robot || nomRobot ? null : 'chargement')
+ihm.pret(false)
+// Rechargée, la page revient à l'accueil.
+if (parametres.has(ENTRER)) {
+  parametres.delete(ENTRER)
+  history.replaceState(null, '', `?${parametres}`)
+}
 
 // Si le jeu ne peut pas démarrer (pas de WebGL, fichier manquant), l'écran le dit au lieu de rester muet.
 const [premiere, affichage] = await Promise.all([creerLaPartie(), creerAffichage(canvas, decor)]).catch((erreur: unknown) => {
@@ -205,6 +235,7 @@ const REFUS_DE_POSE: Record<RefusDePose, string> = {
   atelier: 'Laisse la place devant l’atelier',
   gong: 'Laisse la place devant le gong',
   poids: 'Ce ponton en porte déjà trop : il coulerait',
+  deux: 'Deux tourelles au plus dans le village : déplace-les avec X',
   escale: 'Laisse la place du bateau',
   horsDAtteinte: 'Trop bien perchée : les goules doivent pouvoir l’atteindre',
 }
@@ -221,7 +252,7 @@ function afficherMenu() {
   if (finie && victoire && !nomRobot) {
     if (niveau.numero === 1) {
       rangerArrivee(emporter(partie.etat), stockage)
-      emporte = 'Tout ce que tu portes te suit.'
+      emporte = `Tout te suit, l’argent jusqu’à ${RATION.argent}.`
     } else if (partie.etat.lagune && partie.etat.lagune.compagnon.etape !== 'mort') {
       gagnerLeFusil(stockage)
       emporte = 'Tu emportes son fusil de précision.'
@@ -271,13 +302,20 @@ async function recommencer() {
 
 /** Un réglage changé à l'écran : il prend effet tout de suite et se retient. En changer la difficulté commence une nouvelle partie. */
 function regler<Nom extends keyof Reglages>(nom: Nom, valeur: Reglages[Nom]) {
-  if (!charge) return void Object.assign(reglages, { [nom]: valeur })
+  if (!charge) {
+    Object.assign(reglages, { [nom]: valeur })
+    retenir()
+    return volumeDesMenus()
+  }
   if (nom === 'legere') {
     choisie = true
     allegeeSeule = false
     alleger(valeur as boolean)
   } else Object.assign(reglages, { [nom]: valeur })
-  if (nom === 'volume') chaque((module) => module.volume?.(reglages.volume))
+  if (nom === 'volume') {
+    chaque((module) => module.volume?.(reglages.volume))
+    volumeDesMenus()
+  }
   retenir()
   if (nom === 'difficulte') void recommencer()
 }
@@ -287,8 +325,6 @@ chaque((module) => module.volume?.(reglages.volume))
 // Image allégée : moins de points, ni pluie, ni lointain, ni gravure. Elle se met seule si le jeu saccade, tant que le joueur n'a pas choisi lui-même.
 const saccade = creerVeille()
 let choisie = reglages.legere
-/** Allégée par le jeu et non par le joueur : pour cette visite seulement, un ralentissement passager ne doit pas lui gâcher les suivantes. */
-let allegeeSeule = false
 function alleger(oui: boolean) {
   reglages.legere = oui
   affichage.alleger(oui)
@@ -298,6 +334,14 @@ alleger(reglages.legere)
 
 // Souris : verrou du pointeur géré ici plutôt que par PointerLockControls (docs/recherche/bibliotheques.md, « three »).
 // https://developer.mozilla.org/en-US/docs/Web/API/Pointer_Lock_API
+/** L'instant où la partie continue sans la souris, après Échap sur un achat ou une pièce en main ; null : elle l'a, ou elle est en pause. */
+let lachee: number | null = null
+/** Un geste la reprend ; un second Échap ouvre le menu (porteur, 2026-12-31). */
+function lacher() {
+  if (lachee === null) setTimeout(() => { if (lachee !== null && enJeu && !ihm.ouverte) void capturerSouris() }, 1400) // le délai de Chrome après Échap
+  lachee ??= performance.now()
+  souris.tir = souris.viser = false
+}
 async function capturerSouris() {
   // Dans le clic : le navigateur n'autorise le son qu'après un geste.
   chaque((module) => module.demarrer?.())
@@ -307,8 +351,8 @@ async function capturerSouris() {
     // Mouvement brut non pris en charge : verrou simple. Tout autre refus (juste après Échap) : le panneau reste, on reclique.
     if (erreur instanceof DOMException && erreur.name === 'NotSupportedError')
       await canvas.requestPointerLock().catch(() => {})
-    // La commande vient de se refermer et le navigateur garde la souris : la pause, un clic la reprend.
-    if (enJeu && !ihm.ouverte && document.pointerLockElement !== canvas) suspendre()
+    // La commande vient de se refermer par Échap et le navigateur garde la souris un instant : la partie continue sans elle.
+    if (enJeu && !ihm.ouverte && document.pointerLockElement !== canvas) lacher()
   }
 }
 // « Exporter le journal » : le fichier JSON est fabriqué dans la page et proposé en téléchargement, sans serveur ni envoi
@@ -324,6 +368,7 @@ element('exporter').addEventListener('click', () => {
 /** Le jeu n'a plus la souris : pause, ou fin de la partie. */
 function suspendre() {
   enJeu = false
+  lachee = null
   chaque((module) => module.pause?.(true))
   tenues.clear()
   frappees.clear()
@@ -334,7 +379,14 @@ function suspendre() {
 }
 document.addEventListener('pointerlockchange', () => {
   // La commande ouverte a rendu le curseur : la partie continue.
-  if (document.pointerLockElement !== canvas) return void (ihm.ouverte || suspendre())
+  if (document.pointerLockElement !== canvas) {
+    if (ihm.ouverte) return
+    // Échap range la pièce qu'on allait poser ; la fenêtre quittée, elle, met en pause.
+    if (!enJeu || !enPose || !document.hasFocus()) return suspendre()
+    enPose = null
+    return lacher()
+  }
+  lachee = null
   // Rouverte avant que la souris ne soit revenue.
   if (ihm.ouverte) return document.exitPointerLock()
   if (enJeu) return
@@ -343,10 +395,15 @@ document.addEventListener('pointerlockchange', () => {
   ihm.menu(null)
 })
 // Commande ouverte, le verrou ne dit plus que le joueur quitte la fenêtre.
-addEventListener('blur', () => { if (enJeu && ihm.ouverte) suspendre() })
+addEventListener('blur', () => { if (enJeu && (ihm.ouverte || lachee !== null)) suspendre() })
 
 addEventListener('keydown', (e) => {
   if (!enJeu) return
+  if (lachee !== null) {
+    // L'appui qui vient de fermer l'achat ne compte pas pour le second.
+    if (e.code === 'Escape') return void (e.repeat || performance.now() - lachee < 200 || suspendre())
+    void capturerSouris()
+  }
   if (ouverture) {
     if (e.code === 'Space' && !e.repeat) passerA(passer(ouverture))
     if (TOUCHES[e.code] || e.code in CHIFFRES || e.ctrlKey) e.preventDefault()
@@ -383,6 +440,10 @@ document.addEventListener('mousemove', (e) => {
 for (const type of ['mousedown', 'mouseup'] as const)
   document.addEventListener(type, (e) => {
     if (!enJeu) return
+    if (lachee !== null) {
+      if (type === 'mousedown') void capturerSouris()
+      return e.preventDefault()
+    }
     if (ouverture) {
       if (type === 'mousedown') passerA(passer(ouverture))
       return e.preventDefault()
@@ -504,7 +565,7 @@ function afficherEtat(etat = partie.etat) {
     : etat.pistoletDevant ? 'E : prendre le pistolet'
     : tas ? `E : ramasser ${DU_MATERIAU[tas.sorte]}${tas.lot ? ` (${tas.lot})` : ''}`
     : caisseDevant(etat) || accesDevant(etat) || passageDevant(etat)
-  ihm.image(etat, { message: pas < message.fin ? message.texte : '', invite: phrase }, joue)
+  ihm.image(etat, { message: pas < message.fin ? message.texte : '', invite: lachee !== null ? 'Clic : reprendre la souris — Échap : le menu' : phrase }, joue)
 }
 
 /** Secondes. */
@@ -552,7 +613,7 @@ function image(instant: number) {
     // Pendant l'ouverture la partie attend : le premier intermède commence au pied de la grue.
     const ecoule = enJeu && prete ? delta : 0
     ouverture.depuis += ecoule
-    ihm.ouverture(!enJeu ? null : enDescente && ouverture.depuis > PHRASE_SUR_LE_CABLE ? '' : OUVERTURE, enDescente)
+    ihm.ouverture(!enJeu ? null : enDescente && ouverture.depuis > PHRASE_SUR_LE_CABLE ? '' : enDescente ? OUVERTURE : traduire([OUVERTURE_EN_CHINOIS, OUVERTURE], ouverture.depuis), enDescente)
     const { vue: regard, ...pieds } = vueDuCable(enDescente ? ouverture.depuis : 0)
     // En pause ou à l'accueil, l'image est celle du pied du mur.
     const joueur = { ...partie.etat.joueur, ...(ouverture.depuis > 0 ? pieds : {}), auSol: false }

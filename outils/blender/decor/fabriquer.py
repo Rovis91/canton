@@ -34,9 +34,9 @@ RACINE = os.path.normpath(os.path.join(ICI, '..', '..', '..', 'src', 'objets'))
 D = option('--destruction', 0.9)
 TAILLE, PASSES = option('--lumiere', LUMIERE['image']['taille']), option('--passes', LUMIERE['image']['passes'])
 SORTIE = option('--sortie', os.path.join(RACINE, 'modeles'))
-MODULES = [importlib.import_module(m) for m in ('objets', 'batiments', 'objets_rue', 'objets_maison', 'objets_ruine', 'objets_vie', 'objets_atome', 'objets_quai', 'objets_marche', 'trous', 'objets_poste', 'objets_place', 'objets_corps', 'objets_zones', *(['objets_village'] if VILLAGE else []))]
+MODULES = [importlib.import_module(m) for m in ('objets', 'batiments', 'objets_rue', 'objets_maison', 'objets_ruine', 'objets_vie', 'objets_atome', 'objets_quai', 'objets_marche', 'trous', 'objets_poste', 'objets_place', 'objets_corps', 'objets_zones', *(['objets_blindee', 'objets_village'] if VILLAGE else []))]
 FABRIQUES = {nom: f for m in MODULES for nom, f in m.OBJETS.items()}
-FICHES = [f for m in MODULES for f in m.FICHES if not set(f['modeles']) & set(MOBILES) and (not VILLAGE or m.__name__ == 'objets_village')]      # ce qui bouge a les siennes : mobiles.py
+FICHES = [f for m in MODULES for f in getattr(m, 'FICHES', []) if not set(f['modeles']) & set(MOBILES) and (not VILLAGE or m.__name__ == 'objets_village')]      # ce qui bouge a les siennes : mobiles.py
 PAS, PAS_UV = 1 / 1024, 1 / 512
 # Les affiches et ce qui est peint au mur (papiers.py) : une matière de plus, après les autres ; son uv est la place dans papiers.webp, fois 8.
 PAPIER = len(RANGS)

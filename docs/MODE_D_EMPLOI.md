@@ -18,16 +18,16 @@ Double-clique sur `Lancer Canton.cmd` dans `C:\Users\antoi\Documents\Netechoppe\
 
 ## Le niveau 2 : le village flottant
 
-Au menu, « Niveau 2 » y mène tout droit : avec l'équipement de ta dernière sortie, sinon un équipement type. Si tu meurs, tu reprends à son début.
+À l'accueil, la ligne « Niveau » le choisit et « Jouer » le charge : avec l'équipement de ta dernière sortie, sinon un équipement type. Tes armes te suivent, pas tout ton argent. Si tu meurs, tu reprends à son début.
 
-- **Les assauts** s'enchaînent seuls, douze en tout : ça monte, puis ça retombe une minute environ. Pas de cloche à frapper.
+- **Les assauts** s'enchaînent seuls, douze en tout, le premier aussi dur que la dixième vague du quartier. Ils viennent des ruelles du quai et de l'eau, par n'importe quel bord : surveille ton dos. Les trois derniers ennemis sont marqués à l'écran.
 - **Le bateau** accoste pendant l'accalmie, ailleurs à chaque fois : écoute sa cloche et suis son signe à l'écran. E devant lui ouvre la liste ; tu reçois aussitôt.
 - **L'homme encerclé**, à ton arrivée : dégage-le et il te suit, en tirant. S'il tombe, tiens E près de lui avant la fin du compte. Vivant à la fin, il te vaut un fusil de précision, gardé pour les parties suivantes ; clic droit pour la lunette.
-- **L'eau** use ta vie et t'empêche de tirer : nage vers une échelle. Des bulles annoncent une goule qui en sort.
-- **Les pontons** ne portent qu'un certain nombre de constructions.
+- **L'eau** use vite ta vie et t'empêche de tirer : avance contre n'importe quel bord, tu te hisses. Des bulles annoncent une goule qui en sort.
+- **Les pontons** ne portent qu'un certain nombre de constructions ; deux tourelles au plus, qui s'usent en tirant.
 - **Le crabe**, au douzième assaut : coupe ses quatre cordes à la balle, puis tire dans son ventre. Quitte le cercle qui se dessine au sol, il va y frapper. Presque sans balles, on t'en lance quand il ressort. Lui mort, le bateau vient te chercher.
 
-Échap met en pause : réglages (volume, souris, image allégée), touches, « Recommencer ». Si l'image saccade, ferme les autres programmes ou mets « Image allégée » sur oui ; le jeu la met aussi tout seul.
+Échap referme d'abord une liste d'achat, l'atelier ou la pièce en main ; sinon il met en pause : réglages (volume, souris, image allégée), touches, « Recommencer ». Si l'image saccade, ferme les autres programmes ou mets « Image allégée » sur oui ; le jeu la met aussi tout seul.
 
 Pour me signaler un défaut : dis où tu étais, la vague, et envoie le fichier de « Exporter le journal » (panneau de pause ou écran de fin).
 

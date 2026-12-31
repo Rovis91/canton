@@ -116,7 +116,7 @@ export type Nature = 'couvert' | 'ciel ouvert' | 'rue' | 'pont' | 'terrasse'
 /** Les quatre lieux du quartier (GDD § 6), chacun avec son repère. */
 export type Lieu = 'quai et halle aux poissons' | 'place du marché' | 'cour au banian' | 'marché et mezzanine' | LieuDuVillage
 /** Ceux du village flottant (#121). */
-export type LieuDuVillage = 'l’arrivée' | 'le bateau-restaurant' | 'la jonque échouée' | 'les maisons flottantes' | 'la ferme à poissons' | 'le chantier de bateaux'
+export type LieuDuVillage = 'le quai' | 'l’arrivée' | 'le bateau-restaurant' | 'la jonque échouée' | 'les maisons flottantes' | 'la ferme à poissons' | 'le chantier de bateaux'
 
 /** Un endroit du décor : un rectangle de sol, le lieu auquel il appartient et sa nature. */
 export interface Endroit extends Surface {

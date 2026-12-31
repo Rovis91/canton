@@ -567,6 +567,17 @@ export const creerCiel = (couches: THREE.DataArrayTexture, horizon: THREE.Color)
       varying vec3 vDir;
       ${ETALONNAGE}
       ${LOINTAIN}
+      ${VILLAGE ? `// Une ligne de crête, de 0 à 1 : de larges épaules, et par endroits un piton qui se dresse.
+      float hache(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float doux(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hache(i), hache(i + vec2(1, 0)), f.x), mix(hache(i + vec2(0, 1)), hache(i + vec2(1, 1)), f.x), f.y);
+      }
+      float relief(vec2 p, float k) {
+        float large = doux(p), piton = doux(p * 3.7 + 19.0 * k);
+        return clamp(0.10 + 0.42 * large + 0.55 * large * smoothstep(0.35, 0.95, piton) + 0.07 * doux(p * 17.0) + 0.03 * doux(p * 47.0), 0.0, 1.0);
+      }` : ''}
       void main() {
         vec3 d = normalize(vDir);
         vec2 p = d.xz / (max(d.y, 0.0) + 0.22);
@@ -578,6 +589,19 @@ export const creerCiel = (couches: THREE.DataArrayTexture, horizon: THREE.Color)
         haut = mix(haut, mix(vec3(0.42, 0.36, 0.38), vec3(1.30, 0.74, 0.40), pow(pres, 1.5)), nuage * 0.8);
         vec3 c = mix(bas, haut, smoothstep(0.0, 0.42, d.y));
         c += vec3(1.0, 0.58, 0.24) * (0.45 * pow(pres, 10.0) + 3.0 * smoothstep(0.9986, 0.9998, pres) * (1.0 - 0.7 * nuage));
+        // Les montagnes, au lavis : quatre crêtes l'une derrière l'autre, plus pâles au loin, et la brume qui monte de l'eau entre elles.
+        vec2 tour = normalize(d.xz + 1e-5);
+        float pente = d.y / max(length(d.xz), 1e-3);
+        for (int k = 0; k < 4; k++) {
+          float K = float(k), crete = relief(tour * (3.1 + 1.15 * K) + 7.3 * K, K) * (0.27 - 0.055 * K);
+          float bord = fwidth(pente) + 0.0012 + 0.0008 * (3.0 - K);
+          float dedans = (1.0 - smoothstep(crete - bord, crete + bord, pente)) * step(-0.02, pente);
+          vec3 encre = mix(vec3(0.17, 0.215, 0.245), bas, 0.74 - 0.19 * K);
+          // Le lavis : plus sombre à la crête, noyé au pied.
+          float pied = smoothstep(0.0, 1.0, pente / max(crete, 0.01));
+          encre *= 1.0 + 0.10 * (n - 0.5);
+          c = mix(c, mix(bas * 1.02, encre, 0.12 + 0.88 * pied), dedans * (0.55 + 0.45 * pied));
+        }
         c *= mix(1.1, 0.72, obscurite);` : `vec3 haut = mix(vec3(0.20, 0.235, 0.215), vec3(0.62, 0.64, 0.52), smoothstep(0.15, 0.95, n));
         vec3 c = mix(horizon, haut, smoothstep(0.02, 0.38, d.y)) * mix(1.1, 0.72, obscurite);`}
         gl_FragColor = vec4(etalonner(c), 1.0);
@@ -598,19 +622,15 @@ export const creerAplat = (couleur: THREE.Color, horizon: THREE.Color, debut: nu
       ${LOINTAIN}
       void main() {
         vec3 propre = couleur;
-        ${VILLAGE ? `// Les pitons : la pente qui voit le soleil est chaude, celle qui le fuit bleuit, et la brume monte de l'eau.
-        vec3 pente = normalize(cross(dFdx(vPos), dFdy(vPos)));
-        if (dot(pente, vPos - cameraPosition) > 0.0) pente = -pente;
-        propre = mix(propre * vec3(0.55, 0.72, 0.85), vec3(0.30, 0.27, 0.11), smoothstep(-0.1, 0.8, dot(pente, ${vec3(SOLEIL.toArray())}))) * (0.8 + 0.4 * smoothstep(0.35, 0.75, pente.y));` : ''}
         vec3 n = abs(normalize(cross(dFdx(vPos), dFdy(vPos))));
-        if (${VILLAGE ? 'false' : 'n.y < 0.5'}) {
+        if (n.y < 0.5) {
           // Les façades au loin : des fenêtres noires dont quelques-unes sont murées, un bandeau à chaque étage, des coulures.
           vec2 m = vec2(n.x > n.z ? vPos.z : vPos.x, vPos.y - 0.6) / vec2(2.4, 3.3), bord = fwidth(m) + 0.01, d = abs(fract(m) - 0.5);
           float hasard = fract(sin(dot(floor(m), vec2(12.9898, 78.233))) * 43758.5453);
           float fenetre = (1.0 - smoothstep(0.19 - bord.x, 0.19 + bord.x, d.x)) * (1.0 - smoothstep(0.23 - bord.y, 0.23 + bord.y, d.y)) * step(0.22, hasard);
           propre *= (1.0 - 0.72 * fenetre) * (1.0 + 0.35 * smoothstep(0.44 - bord.y, 0.44 + bord.y, d.y)) * (1.0 + 0.16 * sin(m.x * 4.3 + 2.0 * sin(m.x * 1.7)) * sin(m.y * 1.1 + m.x));
         }
-        vec3 c = mix(propre, lointain(vPos - cameraPosition, horizon), smoothstep(bornes.x, bornes.y, length(vPos.xz - ${VILLAGE ? 'vec2(86.0, 62.0)' : 'vec2(60.0, 57.0)'})) * (1.0 - 0.25 * smoothstep(2.0, ${VILLAGE ? '90.0' : '16.0'}, vPos.y))) * mix(1.1, 0.72, obscurite);
+        vec3 c = mix(propre, lointain(vPos - cameraPosition, horizon), smoothstep(bornes.x, bornes.y, length(vPos.xz - ${VILLAGE ? 'vec2(40.0, 62.0)' : 'vec2(60.0, 57.0)'})) * (1.0 - 0.25 * smoothstep(2.0, 16.0, vPos.y))) * mix(1.1, 0.72, obscurite);
         gl_FragColor = vec4(etalonner(c), 1.0);
         #include <colorspace_fragment>
       }`,

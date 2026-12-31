@@ -9,6 +9,7 @@ import { XIGUAN } from '../../src/partie/xiguan.ts'
 import { attendre, ouvrir } from './chrome.mjs'
 
 const [, , adresseDonnee, captures] = process.argv
+process.env.ACCUEIL = '1'
 const { cmd, dire, exceptions, fermer } = await ouvrir(adresseDonnee)
 try {
   const TOUCHES = { Enter: ['\r', 13], Space: [' ', 32], ArrowUp: ['ArrowUp', 38], ArrowDown: ['ArrowDown', 40], KeyE: ['e', 69], KeyB: ['b', 66], KeyF: ['f', 70], KeyX: ['x', 88], KeyH: ['h', 72], Escape: ['Escape', 27] }
@@ -37,7 +38,7 @@ try {
   }
 
   await jusqua(`document.querySelector('.menu button').getAttribute('aria-disabled') === 'false'`, 'le jeu est prêt')
-  assert.ok(await dire(`[...document.querySelectorAll('.scene img')].every((i) => i.complete && i.naturalWidth)`), 'une image de l’accueil manque')
+  await jusqua(`[...document.querySelectorAll('.scene img')].every((i) => i.complete && i.naturalWidth)`, 'les images de l’accueil sont là', 40)
 
   // À toute forme de fenêtre, le titre et le menu tiennent à l'écran, sur le noir de la planche et jamais sur la gravure.
   const taille = (width, height) => cmd('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false })
@@ -73,6 +74,17 @@ try {
   await pointer('Retour', true)
   await pointer('Jouer')
   assert.match(await dire(ligne), /Jouer/, 'la souris ne choisit plus')
+
+  // Le niveau se choisit sans rien charger ; « Jouer » montre qu'il se prépare.
+  await pointer('Niveau', true)
+  assert.match(await dire(ligne), /village flottant/, 'le second niveau ne se choisit pas')
+  assert.match(await dire(`document.querySelector('.planche').src`), /planche-village/, 'l’image ne suit pas le niveau')
+  await photo('accueil-village')
+  await pointer('Niveau', true)
+  assert.equal(await dire(`performance.getEntriesByType('resource').map((r) => r.name).filter((n) => /\.glb|lumiere/.test(n)).join()`), '', 'un niveau se charge avant d’être choisi')
+  await pointer('Jouer', true)
+  await jusqua(`document.querySelector('.scene.chargement')`, 'l’écran de chargement', 10)
+  await jusqua(`document.querySelector('.menu button').getAttribute('aria-disabled') === 'false'`, 'le niveau est prêt')
 
   // L'arrivée au câble laisse loin de la grue ; « Recommencer », ensuite, met à son pied.
   await touche('Enter')
@@ -124,6 +136,16 @@ try {
   await attendre(200)
   assert.deepEqual(await dire(coin), [true, 1, '2'], 'le kit en main ne se voit pas')
   await photo('kit')
+  // Échap range la pièce en main sans quitter la partie ; un second ouvre le menu (porteur, 2026-12-31).
+  await dire('document.exitPointerLock()')
+  await attendre(400)
+  assert.deepEqual(await dire(`[document.querySelector('.scene').hidden, !!document.querySelector('.balles.kit')]`), [true, false], 'Échap sur une pièce en main n’a pas rendu la partie')
+  await touche('Escape')
+  await jusqua(`document.querySelector('.menu button')?.textContent.includes('Reprendre')`, 'le second Échap ouvre le menu', 10)
+  await touche('Enter')
+  await jusqua(`document.querySelector('.scene').hidden`, 'la partie reprend', 10)
+  await touche('KeyB')
+  await attendre(200)
   const signe = `document.querySelector('.balles').innerHTML`
   const signes = [await dire(signe)]
   await touche('KeyB')
