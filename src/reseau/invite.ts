@@ -7,7 +7,7 @@ import { creerPhysique, type Physique, type Solides } from '../partie/physique.t
 import type { Tetes } from '../partie/zones.ts'
 import type { Decor } from '../partie/decor.ts'
 import { garnir } from '../partie/caisses.ts'
-import { aplatir, appliquer, ecart, entre, type Arbre, type Ecart } from './ecart.ts'
+import { aplatir, appliquer, ecart, entre, relever, type Arbre, type Ecart } from './ecart.ts'
 import type { DeLHote, DeLInvite, Lien } from './messages.ts'
 
 /** Les pas de retard de ce qu'il voit des autres : de quoi couvrir un état en retard. */
@@ -99,7 +99,7 @@ export function creerInvite(physique: Physique, depart: Etat) {
     if (m.partie !== partie || !entree) return
     if (m.d) brut = appliquer(brut, m.d)
     const lu = brut as unknown as Recu['etat']
-    const evenements = m.e as unknown as Evenement[]
+    const evenements = relever(m.e) as unknown as Evenement[]
     const siens = (e: Evenement) => e.par === undefined && TOUT_DE_SUITE.includes(e.type)
     // Son tir s'est déjà vu et entendu, au clic.
     aDire.push(...evenements.filter(siens))
@@ -193,7 +193,7 @@ export function creerInvite(physique: Physique, depart: Etat) {
       const occupe = faites.apercu !== null || nage
       const { lacet, tangage, viser, prendre } = faites
       const geste = { tir: faites.tir && !occupe, viser, recharger: faites.recharger && !nage, prendre, lacet, tangage, rechargement: ici.atouts.includes('mainsSures') ? ATOUTS.mainsSures.rechargement : 1 }
-      // shortcut: ni la mailloche ni le lancer ne font taire l'arme ici, l'hôte la corrige un aller-retour plus tard ; à jouer ici aussi si cela se voit.
+      // shortcut: ni la mailloche ni le lancer ne font taire l'arme ici, l'hôte la corrige un aller-retour plus tard, et le coup qu'il tire alors seul ne se voit pas d'ici ; à jouer ici aussi si cela se remarque.
       if (arme.avancer(geste)) evenements.push({ type: 'tir' })
       attente.push({ n, commandes: geste, apres: structuredClone(arme.etat) })
       if (attente.length > 600) attente.shift()

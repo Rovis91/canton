@@ -109,7 +109,16 @@ async function monter(options: Options, retard = 4) {
   jouer(2 * retard + 2)
   invite.entrer()
   jouer(2 * retard + 30)
-  return { partie, invite, hote, jouer, brancher, recus, fil: () => fil }
+  /** Quelqu'un d'autre frappe à la porte ; rend ce qu'il reçoit. */
+  const frapper = (jeton: string) => {
+    const recu: DeLHote[] = []
+    const lien: Lien = { envoyer: (texte) => void recu.push(JSON.parse(texte)), charge: () => 0, surMessage: () => {}, surFin: () => {}, fermer: () => {} }
+    hote.accueillir(lien)
+    const dire = (m: object) => lien.surMessage(JSON.stringify(m))
+    dire({ t: 'bonjour', version: 'v', jeton, nom: jeton })
+    return { recu, lien, dire }
+  }
+  return { partie, invite, hote, jouer, brancher, recus, frapper, fil: () => fil }
 }
 /** L'état d'une partie neuve, sans ce que JSON ne porte pas. */
 const aplatirPourDepart = (partie: Partie) => ({ ...partie.etat, ouvertures: { ...partie.etat.ouvertures, zones: new Set<string>() } })
@@ -182,6 +191,68 @@ describe('un invité', () => {
     brancher('autre')
     jouer(20)
     expect(recus.at(-1)).toEqual({ t: 'refus', raison: 'version' })
+  })
+
+  it('trouve porte close quand ils sont quatre ; le même jeton écarte l’ancien, et le lui dit', async () => {
+    const { frapper, hote } = await monter({ ennemis: [] })
+    const [b, c, d] = ['b', 'c', 'd'].map(frapper)
+    expect([b!, c!].map((q) => q.recu[0]!.t)).toEqual(['bienvenue', 'bienvenue'])
+    expect(d!.recu).toEqual([{ t: 'refus', raison: 'complet' }])
+    expect(frapper('b').recu[0]!.t).toBe('bienvenue')
+    expect(b!.recu.at(-1)).toEqual({ t: 'refus', raison: 'ailleurs' })
+    expect(hote.presents).toHaveLength(3)
+  })
+
+  it('part, revient ou entre pendant que l’hôte prépare la partie suivante, sans rien casser', async () => {
+    const { partie, hote, fil, frapper } = await monter({ ennemis: [] })
+    hote.preparer()
+    partie.liberer()
+    fin.shift()
+    fil().bouts[0].surFin()
+    const lui = frapper('j')
+    lui.dire({ t: 'entre', partie: 1 })
+    const suivante = await creerPartie({ ennemis: [] })
+    fin.push(() => suivante.liberer())
+    hote.suivre(suivante)
+    hote.commencer()
+    lui.dire({ t: 'entre', partie: 2 })
+    expect(suivante.etat.equipiers.map((e) => e.nom)).toEqual(['Mei', 'j'])
+  })
+
+  it('envoie n’importe quoi sans déranger l’hôte, et n’écourte pas l’accalmie des autres', async () => {
+    const { frapper, hote, partie, jouer } = await monter({ ennemis: [] })
+    const lui = frapper('b')
+    lui.dire({ t: 'entre', partie: 1 })
+    lui.dire({ t: 'gestes', partie: 1, n: 0, g: [{ c: null }, [{ c: { avant: 1, ecourter: true } }], { '#': 1e9 }, 'x', JSON.parse('{"__proto__":{"c":[1]}}')] })
+    expect(hote.gestes()[2]!.commandes.ecourter).toBe(false)
+    jouer(10)
+    expect(partie.etat.equipiers).toHaveLength(3)
+  })
+
+  it('ne laisse entrer aucune balise dans sa page, quoi que dise l’hôte', async () => {
+    const { partie, invite, fil, jouer } = await monter({ ennemis: [] })
+    fil().bouts[0].envoyer(JSON.stringify({ t: 'etat', partie: 1, pas: partie.etat.pas + 1, fait: 0, d: { score: ['<img src=x onerror=1>'] }, e: [{ type: 'vague', numero: '<b>', reste: '∞' }] }))
+    const dits: unknown[] = []
+    jouer(12, {}, {}, () => dits.push(...invite.etat.evenements))
+    expect(JSON.stringify(dits)).not.toMatch(/[<>]/)
+    expect(invite.etat.score).toBe('img src=x onerror=1')
+  })
+
+  it('touche de côté un ennemi qui court, là où son écran le montre', async () => {
+    // L'hôte attire la goule ; l'invité, en retrait, la voit passer de gauche à droite.
+    const { partie, invite, jouer } = await monter({ ennemis: [{ type: 'goule', x: -11, z: -1 }] }, 12)
+    partie.etat.vie = 1e6
+    let [tirs, touches] = [0, 0]
+    const chaque = () => (touches += invite.etat.evenements.filter((e) => e.type === 'touche').length)
+    jouer(20, { avant: -1, sprint: true }, {}, chaque)
+    for (; tirs < 2; tirs++) {
+      const { ennemis: [e], joueur: { x, z, pieds, yeux } } = invite.etat
+      const [dx, dz, dy] = [e!.x - x, e!.z - z, e!.pieds + 1.1 - pieds - yeux]
+      jouer(1, { lacet: Math.atan2(-dx, -dz), tangage: Math.atan2(dy, Math.hypot(dx, dz)), viser: true, tir: true }, {}, chaque)
+      jouer(20, { viser: true, lacet: Math.atan2(-dx, -dz) }, {}, chaque)
+    }
+    jouer(40, {}, {}, chaque)
+    expect(touches).toBe(tirs)
   })
 
   it('voit la même partie que l’hôte au quartier, au village et au temple, pour moins de 60 Ko par seconde', async () => {

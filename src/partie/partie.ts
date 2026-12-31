@@ -1443,6 +1443,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       // Il a déjà marché, chez lui ; ici, son corps le suit. Seul le bord où il se hisse se décide ici.
       physique.accroupir(commandes.accroupi)
       const { x, z, pieds, auSol, yeux } = place
+      // shortcut: sa place est crue sur parole, une page modifiée se téléporte dans le décor ; à borner par la distance si des inconnus jouent ensemble.
       physique.placerJoueur(x, z, pieds)
       moi.allant.vy = auSol ? 0 : Infinity
       etat.joueur = { x, z, pieds, auSol, yeux }

@@ -42,6 +42,7 @@ const RATES: Record<Echec, string> = {
 const REFUS = {
   version: 'Vous n’avez pas la même version du jeu : rechargez tous la page',
   complet: 'La partie est complète',
+  ailleurs: 'Tu as rejoint la partie dans un autre onglet',
 }
 const bonjour = (lien: Lien, version: string, { jeton, nom }: Pick<Equipee, 'jeton' | 'nom'>) => lien.envoyer(JSON.stringify({ t: 'bonjour', version, jeton, nom } satisfies DeLInvite))
 const lire = (texte: string): DeLHote | null => {

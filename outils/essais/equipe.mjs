@@ -191,8 +191,15 @@ try {
     etape('tous au niveau suivant')
   }
   // L'hôte s'en va : on le dit.
-  await hote.dire('document.exitPointerLock()')
-  await hote.ligne('Quitter la partie')
+  if (niveau === 3) {
+    // Sans prévenir : son onglet se ferme.
+    void hote.cmd('Page.navigate', { url: 'about:blank' })
+    await attendre(300)
+    await hote.cmd('Page.handleJavaScriptDialog', { accept: true })
+  } else {
+    await hote.dire('document.exitPointerLock()')
+    await hote.ligne('Quitter la partie')
+  }
   await premier.jusqua(`/hôte a quitté/.test(document.body.innerText)`, 'le départ de l’hôte se dit')
   for (const { nom, exceptions } of pages) assert.deepEqual(exceptions, [], nom)
   etape('tout suit')

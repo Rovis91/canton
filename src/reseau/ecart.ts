@@ -46,7 +46,8 @@ export function ecart(a: Arbre | undefined, b: Arbre): Ecart | undefined {
   return rien ? undefined : e
 }
 
-const relever = (v: Arbre): Arbre => (v === INFINI ? Infinity : Array.isArray(v) ? v.map(relever) : estObjet(v) ? Object.fromEntries(Object.entries(v).map(([cle, valeur]) => [cle, relever(valeur)])) : v)
+/** Ce qui arrive d'un autre ordinateur finit parfois dans la page : une balise n'y entre pas. */
+export const relever = (v: Arbre): Arbre => (v === INFINI ? Infinity : typeof v === 'string' ? v.replace(/[<>&"]/g, '') : Array.isArray(v) ? v.map(relever) : estObjet(v) ? Object.fromEntries(Object.entries(v).map(([cle, valeur]) => [cle, relever(valeur)])) : v)
 /** L'état d'après. Ce qui n'a pas changé reste le même objet ; l'ancien n'est pas touché. */
 export function appliquer(a: Arbre | undefined, e: Ecart): Arbre {
   if (e === 0) return null
@@ -54,8 +55,8 @@ export function appliquer(a: Arbre | undefined, e: Ecart): Arbre {
   if (Array.isArray(a)) {
     const copie = [...a]
     const { '#': longueur = a.length, ...rangs } = e
-    // Une longueur folle ne remplit pas la mémoire.
-    copie.length = Math.min(Math.max(0, Number(longueur) || 0), 10_000)
+    // Une longueur folle ne remplit pas la mémoire : un écart honnête apporte chaque élément qu'il ajoute.
+    copie.length = Math.min(Math.max(0, Math.floor(Number(longueur)) || 0), a.length + Object.keys(rangs).length)
     for (const [rang, change] of Object.entries(rangs)) if (Number(rang) < copie.length) copie[Number(rang)] = appliquer(a[Number(rang)], change as Ecart)
     return copie
   }
