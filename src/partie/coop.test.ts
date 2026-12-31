@@ -228,7 +228,7 @@ describe('les ennemis', () => {
       jouer(31, { ecourter: true })
       let [goules, porteur] = [0, 0]
       for (let n = 0; n < 60 * 25; n++) {
-        for (const i of Array(nombre).keys()) partie.vueDe(i).vie = 1e6
+        partie.etat.vie = 1e6
         jouer(1)
         goules = Math.max(goules, partie.etat.ennemis.filter((e) => e.type === 'goule').length)
         porteur ||= partie.etat.ennemis.find((e) => e.type === 'porteur')?.vie ?? 0
