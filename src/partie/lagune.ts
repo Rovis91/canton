@@ -39,7 +39,7 @@ export interface Lagune {
 /** Dans l'eau : l'allure (m/s), la montée à l'échelle, ce que le froid retire, et toutes les combien de secondes. */
 export const NAGE = { allure: 2.4, montee: 2.8, froid: 3, tic: 1, prise: 1.2 }
 /** L'accalmie, en secondes ; combien de traînards n'empêchent pas qu'elle commence ; toutes les combien de secondes une goule égarée vient encore. */
-export const ACCALMIE = { duree: 60, trainards: 3, egaree: 14 }
+export const ACCALMIE = { duree: 60, trainards: 3, egaree: 14, renfort: 7 }
 const BATEAU = { allure: 10, taille: [9.4, 2.2, 3.4] as Triplet }
 /** La goule aquatique : son allure dans l'eau, les secondes de bulles avant qu'elle sorte ou morde, d'où elle replonge, et ce qu'elle attend à terre avant. */
 export const AQUATIQUE = { allure: 8, bulles: 1.2, loin: 12, aTerre: 4, morsure: 1.5 }
@@ -608,12 +608,14 @@ export function creerLagune(jeu: Jeu) {
   }
 
   let egaree = enPas(ACCALMIE.egaree)
+  let renfort = enPas(ACCALMIE.renfort)
   return {
     etat: etatLagune,
     /** Le joueur est dans l'eau : ce que devient sa vitesse voulue ; `monte` : il pousse contre une échelle. */
     echelle(vx: number, vz: number): boolean {
       const { x, z, pieds } = etat.joueur
-      if (pieds > 0.05) return false
+      // Les pieds sur les planches, il saute comme ailleurs.
+      if (pieds > -0.01) return false
       const allure = Math.hypot(vx, vz)
       return allure > 0.1 && lieu.echelles.some((e) => Math.hypot(e.x - x, e.z - z) < NAGE.prise && (vx * e.dx + vz * e.dz) / allure > 0.35)
     },
@@ -712,6 +714,12 @@ export function creerLagune(jeu: Jeu) {
       accompagner(interagir)
       veiller()
       menerLeCrabe()
+      // Le crabe seul en jeu : d'autres sortent de l'eau, un abri qu'il n'atteint pas ne tient pas.
+      if (etatLagune.crabe && etatLagune.crabe.etape !== 'mort' && etat.ennemis.length + nageuses.length < ACCALMIE.trainards && --renfort <= 0) {
+        renfort = enPas(ACCALMIE.renfort)
+        const type = hasard() < 0.5 ? 'goule' : 'echafaudeur'
+        this.entrer({ type, vie: difficulte.ennemis[type].vie })
+      }
       // Au calme, une goule égarée de temps en temps : la pression ne tombe jamais tout à fait.
       if (etat.moment === 'intermede' && etat.vague > 0 && !etat.victoire && --egaree <= 0) {
         egaree = enPas(ACCALMIE.egaree)

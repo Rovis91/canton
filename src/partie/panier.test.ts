@@ -356,3 +356,13 @@ test.for(Object.entries(DECORS.xiguan.difficultes))('les balles, préréglage %s
   }
   expect(paye / gagne).toBeLessThan(0.5)
 })
+
+test('la dernière vague tenue, ce qu’on commande avant de sortir arrive tout de suite : aucune vague ne le ramènerait', async () => {
+  const partie = await creer({ sortie: true, difficulte: { ...ESSAI, derniere: 1 } })
+  avancer(partie, 1, { ecourter: true })
+  expect([partie.etat.victoire, partie.etat.finie]).toEqual([true, false])
+  commander(partie, 'kit')
+  avancer(partie, 0.1)
+  expect(partie.etat).toMatchObject({ kits: 1, panier: { enRoute: [], arrivee: [] } })
+  partie.liberer()
+})

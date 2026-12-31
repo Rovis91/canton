@@ -182,6 +182,18 @@ test('le crabe : ses ficelles, ses travées, puis son ventre ; lui mort, on part
   partie.liberer()
 }, 60_000)
 
+test('sur les planches, près d’une échelle, on marche et on saute comme ailleurs', async () => {
+  const { x, z, dx, dz } = lagune!.echelles.find((e) => Math.hypot(e.x - 22, e.z - 27) < 1.5)!
+  for (const saut of [false, true]) {
+    const partie = await seul({ depart: { x: x + dx * 0.9, z: z + dz * 0.9 }, ennemis: [] })
+    let haut = 0
+    jouer(partie, (e) => ({ lacet: Math.atan2(-dx, -dz), avant: 1, saut: saut && e.pas > 10 }), (e) => (haut = Math.max(haut, e.joueur.pieds)) > 9, 0.8)
+    if (saut) expect(haut).toBeGreaterThan(1)
+    else expect(haut).toBeLessThan(0.05)
+    partie.liberer()
+  }
+})
+
 test('à sec face au crabe, on reçoit des balles quand il sort ; bien fourni, rien', async () => {
   const facile = { ...difficulte, vagues: [{ goules: 1, brutes: 0, cadence: 1, crabe: true }], derniere: 1 }
   const modele = await seul({ seconde: 'assaut', ennemis: [] })

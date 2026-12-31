@@ -741,10 +741,10 @@ export function creerEnnemis(
       for (const p of horde) if (Math.hypot(p.corps.x - x, p.corps.z - z) < rayon) Object.assign(p, { sonne: enPas(SONNE), signal: 0 })
     },
     /** Remet ce mort en jeu là où il est tombé. Faux : la place est prise, une pièce posée la ferme, ou il y a trop d'ennemis en jeu. */
-    relever({ ennemi, type, perdus, x, z, pieds: y }: Gisant, vie: number, joueur: Corps): boolean {
+    relever({ ennemi, type, perdus, x, z, pieds: y }: Gisant, vie: number, joueur: Corps, plafond = MAX_ENNEMIS): boolean {
       const { rayon, hauteur } = TYPES[type]
       const sol = navigation.sol({ x, y, z }, { x: 0.5, y: 0.6, z: 0.5 })
-      if (!sol || horde.length >= MAX_ENNEMIS) return false
+      if (!sol || horde.length >= plafond) return false
       const lui = { type, corps: { x: sol.x, z: sol.z, pieds: sol.y } }
       if (joueur.pieds < sol.y + hauteur && joueur.pieds + HAUTEUR_JOUEUR > sol.y && Math.hypot(joueur.x - sol.x, joueur.z - sol.z) < rayon + RAYON_JOUEUR + MARGE_BARRAGE) return false
       if (horde.some((q) => entreCentres(lui, q) < rayon + TYPES[q.type].rayon)) return false

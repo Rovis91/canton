@@ -1010,7 +1010,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       depenser(prix, nom in SORTE_DU_KIT)
       noter({ article: nom, point: 'panier', prix })
     }
-    etat.panier.enRoute.push(...etat.panier.ticket)
+    // Le boss mort, aucune vague ne le ramènera plus : il redescend aussitôt.
+    etat.panier[etat.victoire ? 'arrivee' : 'enRoute'].push(...etat.panier.ticket)
     etat.panier.ticket = []
     etat.evenements.push({ type: 'commande', lignes: articles.filter((a) => a.inscrits).map(({ nom, inscrits, somme }) => ({ nom, quantite: inscrits, prix: somme })), total })
   }
@@ -1309,7 +1310,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
 
       const regard = { ...etat.joueur, lacet, pris: etat.entrave > 0 || tire !== null, grappin: etat.grappin !== null }
       if (!ouvertures.enAttente()) vagues.apparaitre(regard)
-      if (etat.moment === 'vague' && !etat.victoire && !ouvertures.enAttente()) revenants.avancer(etat.vague, vagues.vide(), (g) => ennemis.relever(g, difficulte.ennemis[g.type].vie, etat.joueur))
+      if (etat.moment === 'vague' && !etat.victoire && !ouvertures.enAttente()) revenants.avancer(etat.vague, vagues.vide(), (g) => ennemis.relever(g, difficulte.ennemis[g.type].vie, etat.joueur, etat.plafond))
       etat.gisants = revenants.etat()
       if (lagune && !poses && etat.pas === 0) {
         lagune.encercler()

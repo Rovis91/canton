@@ -17,7 +17,8 @@ export async function partieDeMesure(decor: Decor, difficulte: Difficulte): Prom
   const navigation = await creerNavigation(decor)
   const { places } = navigation
   navigation.liberer()
-  const ennemis = Array.from({ length: MAX_ENNEMIS }, (_, i) => {
+  // Au village, le compagnon prend une de leurs places.
+  const ennemis = Array.from({ length: MAX_ENNEMIS - (decor.lagune ? 1 : 0) }, (_, i) => {
     const { x, y, z } = places[Math.floor((i * places.length) / MAX_ENNEMIS)]!
     return { type: SORTES[i % SORTES.length]!, x, z, pieds: y }
   })

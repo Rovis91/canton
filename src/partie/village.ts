@@ -261,7 +261,14 @@ const ESCALES: Escale[] = [
 export const LAGUNE: Lagune = {
   eau: EAU,
   echelles: ECHELLES,
-  pontons,
+  pontons: [
+    ...pontons,
+    // Ce qui porte sans être un radeau : les travées, le pont en arc, la jonque.
+    { nom: 'traveeOuest', x: [33, 44], z: [97, 101], niveau: 0, charge: 1 },
+    { nom: 'traveeEst', x: [48, 58], z: [97, 101], niveau: 0, charge: 1 },
+    { nom: 'arche', x: [138, 142], z: [50, 82], niveau: ARCHE, charge: 2 },
+    { nom: 'pont-jonque', x: [128, 154], z: [17, 29], niveau: PONT_JONQUE, charge: 5 },
+  ],
   escales: ESCALES,
   compagnon: { x: 37, z: 23.4, assiegeants: [[34.4, 22.6], [39.6, 22.4], [35.4, 25.2], [40, 24.2]] },
   // Trois barques hors d'atteinte, chacune avec son tireur en haut de sa vigie.
