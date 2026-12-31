@@ -79,10 +79,13 @@ Terminé quand : la ligne du tableau « Quel contrôle » est faite, chaque crit
 
 Quand le tableau en demande une. Il lit le diff du ticket depuis le commit d'avant, avec `ponytail:ponytail-review`, et le compare aux critères du ticket.
 
-- FAIL → correction (dans un nouveau commit pour ce qui est dans le dépôt) → **vérification limitée** par un agent neuf : le diff de la correction et ce qu'il peut casser, c'est-à-dire, pour du code, les critères de la spec qui passent par les fonctions modifiées et leurs essais, et pour un document, ce que le diff peut contredire dans l'artefact, le GDD et `DECISIONS.md` ; un constat bloquant vu hors de ce champ compte aussi. S'il reste un constat bloquant, nouvelle correction puis nouvelle vérification limitée.
-- FAIL pour des essais manquants seulement → l'auteur les ajoute, montre que chacun échoue quand on casse le code qu'il tient, et le lot part sans seconde relecture.
-- Troisième vérification limitée encore en FAIL sur le même artefact → l'auteur arrête de corriger. Il garde la version dont le défaut restant gêne le moins, écrit ce défaut dans `ETAT.md`, « Défauts connus », et en commentaire de l'issue, qui reste ouverte, et pose au porteur une question fermée : continuer avec ce défaut, ou attendre une correction de plus. Il la pose à la livraison pour un ticket, tout de suite pour tout autre artefact. « Continuer » vaut ce PASS pour toute la suite du cycle : les « Terminé quand » qui le demandent et la fermeture des issues ; « attendre » redonne une correction et une vérification limitée, puis la même question au FAIL suivant.
-- PASS → l'auteur ferme l'issue du ticket, met `ETAT.md` à jour et le commite.
+- **PASS** → l'auteur ferme l'issue du ticket, met `ETAT.md` à jour et le commite.
+- **FAIL** → correction, dans son propre commit si elle touche le dépôt, puis **vérification limitée** par un agent neuf : le diff de la correction et ce qu'il peut casser. Pour du code, les critères de la spec qui passent par les fonctions modifiées, et leurs essais ; pour un document, ce que le diff peut contredire dans l'artefact, le GDD et `DECISIONS.md`. Un constat bloquant vu hors de ce champ compte aussi. S'il en reste un, on recommence.
+- **FAIL pour des essais manquants seulement** → l'auteur les ajoute, montre que chacun échoue quand on casse le code qu'il tient, et le lot part sans seconde relecture.
+- **Troisième vérification limitée encore en FAIL** sur le même artefact → l'auteur arrête de corriger :
+  1. il garde la version dont le défaut restant gêne le moins ;
+  2. il écrit ce défaut dans `ETAT.md`, « Défauts connus », et en commentaire de l'issue, qui reste ouverte ;
+  3. il pose au porteur une question fermée, à la livraison pour un ticket, tout de suite pour tout autre artefact. « Continuer avec ce défaut » vaut PASS pour toute la suite du cycle, fermeture des issues comprise ; « attendre une correction de plus » en redonne une, avec sa vérification limitée, puis la même question au FAIL suivant.
 
 ### 6. Fin d'étape
 
@@ -99,16 +102,26 @@ Pour la publication de E7, `mattpocock-skills:wizard` guide le porteur pour les 
 
 Passe sur le code selon le tableau « Quel contrôle », et sur : recherche, spec, lot de tickets, installation de dépendances, livraison d'étape, modification du GDD, de ce fichier, de `docs/agents/` ou de `CLAUDE.md` (ces trois derniers suivent aussi `mattpocock-skills:writing-for-agents`).
 
-- **Agent neuf**, sans le contexte de l'auteur. Il reçoit l'artefact, le chemin du GDD, le numéro d'issue de la spec et, pour un commit, celui du ticket, `docs/agents/sceptique.md` (clone de travail, navigateur d'essai, format du rapport), un dossier temporaire et un budget de temps ; jamais la conclusion de l'auteur. Pour une vérification limitée, il reçoit aussi le verdict précédent et le diff de la correction. Pour une livraison d'étape, il reçoit aussi la liste des tickets qui attendent la réponse du porteur (§ 5), chacun avec son défaut : il les cite sans les compter comme bloquants.
-- **Mission : réfuter**, dans les limites du changement. Il lance lui-même les essais qui le concernent ; une affirmation sans preuve compte comme fausse. Il lance les commandes de vérification du dépôt avant d'en écrire ; une vérification qu'il a écrite et qui a trouvé un défaut figure dans son verdict avec son code, et l'auteur l'ajoute au dépôt.
-- **Une revue complète par artefact.** Après un FAIL, la suite est au § 5, pour tout artefact.
-- **Constats** : chacun est *bloquant* ou *mineur*. Ce classement est celui du sceptique ; les remarques « Bloquant » du porteur suivent le GDD § 7, règle 4.
-  - *Bloquant* : un critère de la spec non tenu ; pour une mécanique, un critère sans preuve qui échoue quand on casse le code qui le tient (test ou commande de vérification ; question au porteur pour ce que l'agent ne peut pas vérifier) ; un défaut que le porteur obtiendrait en jouant au clavier et à la souris dans le jeu construit ; une erreur à l'exécution ou dans la console ; une recommandation de recherche réfutée ; un périmètre dépassé, un univers non original, une version qui n'est pas la dernière stable sans raison écrite, une API obsolète ; pour une spec, un lot de tickets, le GDD ou un document de méthode : un « Terminé quand » de son point du cycle non rempli, une contradiction avec le GDD ou avec `DECISIONS.md`, une consigne qu'un agent neuf ne peut pas appliquer.
-  - *Mineur* : tout le reste, dont un défaut trouvé en posant le joueur par script que le sceptique n'a pas pu rejouer par des commandes depuis un départ normal, un test qui prouve moins que son titre sur autre chose qu'un critère, une citation ou une formulation.
-- **Verdict** : `FAIL` s'il y a un constat bloquant, sinon `PASS` ; pour chaque constat un fichier et une ligne, ou une sortie de commande. L'auteur note les mineurs en commentaire de l'issue, avec le verdict, ou les corrige : sans nouvelle revue si la correction ne touche que des tests, des commentaires ou des documents ; avec une vérification limitée (§ 5) dans tous les autres cas.
-- Il contrôle à chaque fois : critères réellement prouvés, périmètre respecté, versions et API à jour (section suivante), univers original, raison d'être de chaque objet d'un décor (`EPOQUE.md`), une information à un seul endroit (`CLAUDE.md`, « Documents »), dette notée par un commentaire `shortcut:`. Les valeurs de sensation sont hors de son jugement (§ 2).
+**Mission : réfuter**, dans les limites du changement. Une revue complète par artefact ; après un FAIL, la suite est au § 5. Le sceptique ne modifie rien.
 
-Le sceptique ne modifie rien. L'auteur recopie son verdict, PASS comme FAIL, en commentaire de l'issue concernée, sous la forme `Revue <artefact> : <verdict> le <date>` ; sans issue, dans le message du commit. Jamais dans un document.
+**Ce qu'il reçoit.** C'est un agent neuf : jamais le contexte ni la conclusion de l'auteur.
+
+- Toujours : l'artefact, le chemin du GDD, le numéro d'issue de la spec, `docs/agents/sceptique.md` (clone de travail, navigateur d'essai, format du rapport), un dossier temporaire, un budget de temps ; pour un commit, le numéro du ticket.
+- Vérification limitée : aussi le verdict précédent et le diff de la correction.
+- Livraison d'étape : aussi les tickets qui attendent la réponse du porteur (§ 5), chacun avec son défaut ; il les cite sans les compter comme bloquants.
+
+**Ce qu'il fait.** Il lance lui-même les essais qui concernent le changement ; une affirmation sans preuve compte comme fausse. Il lance les commandes de vérification du dépôt avant d'en écrire ; celle qu'il a écrite et qui a trouvé un défaut figure dans son verdict avec son code, et l'auteur l'ajoute au dépôt. À chaque fois, il contrôle : critères réellement prouvés, périmètre, versions et API à jour (section suivante), univers original, raison d'être de chaque objet d'un décor (`EPOQUE.md`), une information à un seul endroit (`CLAUDE.md`, « Documents »), dette notée par un commentaire `shortcut:`. Les valeurs de sensation sont hors de son jugement (§ 2).
+
+**Un constat est bloquant** dans ces cas ; les remarques « Bloquant » du porteur, elles, suivent le GDD § 7, règle 4.
+
+- *Partout* : un critère de la spec non tenu ; un périmètre dépassé ; un univers non original ; une recommandation de recherche réfutée.
+- *Code et dépendances* : un défaut que le porteur obtiendrait en jouant au clavier et à la souris dans le jeu construit ; une erreur à l'exécution ou dans la console ; une version qui n'est pas la dernière stable sans raison écrite ; une API obsolète.
+- *Mécanique* : un critère sans preuve qui échoue quand on casse le code qui le tient (test ou commande ; question au porteur pour ce que l'agent ne peut pas vérifier).
+- *Spec, lot de tickets, GDD, document de méthode* : un « Terminé quand » de son point du cycle non rempli ; une contradiction avec le GDD ou `DECISIONS.md` ; une consigne qu'un agent neuf ne peut pas appliquer.
+
+**Il est mineur** dans tous les autres, dont : un défaut trouvé en posant le joueur par script et impossible à rejouer par des commandes depuis un départ normal ; un test qui prouve moins que son titre sur autre chose qu'un critère ; une citation, une formulation.
+
+**Verdict** : `FAIL` s'il y a un constat bloquant, sinon `PASS` ; pour chaque constat un fichier et une ligne, ou une sortie de commande. L'auteur le recopie, PASS comme FAIL, en commentaire de l'issue, sous la forme `Revue <artefact> : <verdict> le <date>` ; sans issue, dans le message du commit. Il y note les mineurs ou les corrige : sans nouvelle revue si la correction ne touche que des tests, des commentaires ou des documents, sinon avec une vérification limitée.
 
 ## Technologies à jour
 

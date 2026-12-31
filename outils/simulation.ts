@@ -3,8 +3,7 @@
 // `-- --prereglage A` ou `C` pour un autre), réparties sur des fils d'exécution qui se servent
 // dans une file commune. Elle commence par rejouer la graine 1 de chaque robot, affiche le
 // tableau, et sort en erreur si un seuil des critères C32 et C33 est franchi. Hors du hook pre-commit : elle dure.
-// `-- --sortie <fichier>` écrit aussi ce qu'elle affiche dans ce fichier : le dernier relevé du quartier se régénère
-// par `npm run simulation -- --sortie docs/recherche/simulation-v1.md` ; les autres vont en commentaire de l'issue.
+// `-- --sortie <fichier>` écrit aussi ce qu'elle affiche dans ce fichier ; le relevé va en commentaire de l'issue.
 // Pour mesurer et pour l'essai de `npm test` : `--parties`, `--plafond` (secondes de jeu par partie) et `--fils`.
 import { execFileSync } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
