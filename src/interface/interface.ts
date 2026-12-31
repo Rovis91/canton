@@ -566,7 +566,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       bloc.setAttribute('aria-label', `Le dragon de toile : ${jauge10(dragon.vie)}, ${n} porteurs`)
       bloc.querySelector('b')!.textContent = 'Le dragon de toile'
       bloc.querySelector<HTMLElement>('i')!.style.width = jauge10(dragon.vie)
-      bloc.querySelector('p')!.innerHTML = n ? `<small>${n} le portent encore : abats-les</small>` : '<small>il est seul sous la tête : tire !</small>'
+      bloc.querySelector('p')!.innerHTML = n ? `<small>${n > 1 ? `${n} le portent encore : abats-les` : 'Un seul le porte encore : abats-le'}</small>` : '<small>il est seul sous la tête : tire !</small>'
     })
   }
   const jauge10 = (part: number) => `${Math.round(Math.max(0, part) * 100)}%`
