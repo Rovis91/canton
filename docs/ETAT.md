@@ -63,6 +63,7 @@ En jeu :
 - Une explosion ne regarde que le milieu du corps : derrière un tas de 1,2 m, le joueur est épargné. À lui faire juger.
 - G sans grenade ne dit rien.
 - À plusieurs par internet, un VPN (ProtonVPN sur la machine du porteur) ou une box stricte empêche de rejoindre : les relais de PeerJS n’existent plus, il n’y en a pas d’autre. VPN coupé, le porteur a pu rejoindre (2026-12-31). Pour jouer malgré un VPN, il faudrait un relais, donc un compte à ouvrir.
+- Une phrase dite pendant qu'une liste d'achat est ouverte (panier, bateau, marchande) ne se voit pas, et depuis le retrait des voix ne s'entend plus (`src/interface/interface.ts`).
 - En fenêtre basse, le papier de commande recouvre le bandeau de vague.
 - Sous une rafale continue face à une petite horde, des bruits de balle qui touche et des souffles de goule manquent (douze voix au plus).
 - Le son est resté muet 2,5 s après « Jouer » une reprise sur trois, sur une machine chargée ; cause non trouvée, non reproduit depuis.
