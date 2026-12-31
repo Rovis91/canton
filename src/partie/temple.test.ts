@@ -95,6 +95,8 @@ function jouer(partie: Partie, secondes: number, commandes: Partial<Commandes> |
 const T = SANCTUAIRE.salle.niveau
 /** Sans ennemis à combattre : l'assaut commence et finit aussitôt. */
 const VIDE = { ...difficulte, vagues: difficulte.vagues.map((v) => ({ goules: 0, brutes: 0, cadence: v.cadence })) }
+/** Une seule goule, que les gardes n'abattent pas. */
+const VIVACE = sansDegat({ ...difficulte, vagues: [{ goules: 1, brutes: 0, cadence: 1 }], derniere: 9, ennemis: { ...difficulte.ennemis, goule: { ...difficulte.ennemis.goule, vie: 5000 } } })
 const gens = (partie: Partie) => partie.etat.sanctuaire!.survivants
 const groupe = (nom: string) => SANCTUAIRE.groupes.findIndex((g) => g.nom === nom)
 const etapes = (vus: Evenement[], type: Evenement['type']) => vus.filter((e) => e.type === type).map((e) => (e as { etape?: string }).etape)
@@ -173,6 +175,49 @@ test('la partie est perdue quand il ne reste personne à sauver, pas avant', asy
   partie.liberer()
 })
 
+/** Un assaut d'une goule, à mi-chemin du premier mur, et un seul habitant encore au village, qu'elle traîne. */
+async function dernierTraine() {
+  const partie = await creer({ difficulte: sansDegat({ ...difficulte, vagues: [{ goules: 1, brutes: 0, cadence: 1 }], derniere: 9 }), depart: { x: 50, z: 150, pieds: 3.2 } })
+  const { etat } = partie
+  for (const g of etat.sanctuaire!.gardes) g.etape = 'tombe'
+  jouer(partie, 2, { ecourter: true }, () => etat.vague === 1)
+  jouer(partie, 60, {}, () => etat.ennemis.length > 0 && etat.ennemis[0]!.z > 40)
+  const lui = gens(partie).find((v) => v.groupe !== null)!
+  for (const v of gens(partie)) if (v !== lui) v.etape = 'perdu'
+  const { id, x, z, pieds } = etat.ennemis[0]!
+  Object.assign(lui, { etape: 'traine', par: id, x, z, pieds })
+  return { partie, etat, lui }
+}
+
+test('le dernier habitant, traîné, compte encore ; emporté, tout est perdu', async () => {
+  const { partie, etat, lui } = await dernierTraine()
+  jouer(partie, 0.2)
+  expect([lui.etape, etat.finie]).toEqual(['traine', false])
+  lui.etape = 'perdu'
+  jouer(partie, 0.1)
+  expect(etat).toMatchObject({ finie: true, victoire: false })
+  partie.liberer()
+}, 30_000)
+
+test('lâché pendant l’assaut, il court à la salle ; lâché par la dernière goule, au quai, où le bateau vient le prendre', async () => {
+  const { partie, etat, lui } = await dernierTraine()
+  const elle = lui.par
+  lui.par = -1
+  jouer(partie, 0.1)
+  expect([etat.moment, lui.etape, lui.ou]).toEqual(['vague', 'va', 'salle'])
+  // Elle a sauté ailleurs, replacée : il ne la suit pas.
+  Object.assign(lui, { etape: 'traine', par: elle, x: 50, z: 80, pieds: 0 })
+  jouer(partie, 0.1)
+  expect([lui.etape, lui.ou, lui.z > 79]).toEqual(['va', 'salle', true])
+  const { x, z, pieds } = etat.ennemis[0]!
+  Object.assign(lui, { etape: 'traine', par: elle, x, z, pieds })
+  for (const g of etat.sanctuaire!.gardes) g.etape = 'poste'
+  jouer(partie, 90, {}, () => lui.etape !== 'traine')
+  jouer(partie, 0.1)
+  expect([etat.moment, etat.sanctuaire!.choix, lui.etape, lui.ou]).toEqual(['intermede', true, 'va', 'quai'])
+  partie.liberer()
+}, 60_000)
+
 test('le bateau : un groupe par assaut, celui qu’on désigne ; les autres retournent chez eux', async () => {
   const eux = SANCTUAIRE.groupes[groupe('les maraîchers')]!
   const partie = await creer({ depart: { x: eux.quai.x + 1.6, z: eux.quai.z + 1.6, pieds: 0 }, difficulte: VIDE })
@@ -210,6 +255,9 @@ test('le groupe désigné avant que le bateau soit là l’attend au bord du qua
   expect(s.choix).toBe(false)
   jouer(partie, 40, {}, () => s.bateau.etape === 'amarre')
   expect(s.survivants.filter((v) => v.etape === 'sauve')).toHaveLength(0)
+  // Ils attendaient au bord : on les voit monter avant qu'il reparte.
+  jouer(partie, 2)
+  expect(s.bateau.etape).toBe('amarre')
   jouer(partie, 40, {}, () => s.bateau.etape === 'part')
   expect(s.survivants.filter((v) => v.etape === 'sauve')).toHaveLength(3)
   partie.liberer()
@@ -264,6 +312,48 @@ test('une porte se barre et se débarre en plein assaut ; cédée, c’est pour 
   jouer(partie, 25)
   expect(s.portes.filter((p) => p.ligne === 1 && p.etape === 'ouverte')).toHaveLength(0)
   for (const [i, g] of s.gardes.entries()) if (g.etape !== 'tombe') expect(Math.hypot(g.x - SANCTUAIRE.gardes[i]!.postes[1]!.x, g.z - SANCTUAIRE.gardes[i]!.postes[1]!.z), g.nom).toBeLessThan(1)
+  partie.liberer()
+}, 30_000)
+
+test('une porte ne se referme pas sur le joueur ; son mur perdu entre-temps, elle reste ouverte, et E débarre celle qui ne l’est pas', async () => {
+  const { centre: [x, y, z], taille } = SANCTUAIRE.portes[SANCTUAIRE.lignes[0]!.portes[1]!]!
+  const partie = await creer({ difficulte: VIVACE, depart: { x, z, pieds: y - taille[1] / 2 } })
+  const { etat } = partie
+  const s = etat.sanctuaire!
+  const poterne = s.portes[1]!
+  jouer(partie, 2, { ecourter: true }, () => etat.vague === 1)
+  jouer(partie, 1)
+  expect(s.portes.map((p) => p.etape).slice(0, 2)).toEqual(['barree', 'ouverte'])
+  etat.emplacements.find((e) => e.nom === s.portes[0]!.nom)!.solidite = 0
+  jouer(partie, 1)
+  jouer(partie, 2, { lacet: Math.PI, avant: 1 }, () => distanceAuVolume(etat.joueur, poterne.volume) > 0.6)
+  jouer(partie, 0.5)
+  expect(distanceAuVolume(etat.joueur, poterne.volume)).toBeGreaterThan(0.5)
+  expect([s.ligne, poterne.etape]).toEqual([1, 'ouverte'])
+  // Barrée à la main avant que son mur tombe : on peut encore l'ouvrir.
+  s.ligne = 0
+  jouer(partie, 0.2)
+  expect(etapes(jouer(partie, 1.2, { interagir: true }), 'porte')).toEqual(['barree'])
+  s.ligne = 2
+  jouer(partie, 0.2)
+  expect(etapes(jouer(partie, 1.2, { interagir: true }), 'porte')).toEqual(['ouverte'])
+  partie.liberer()
+}, 30_000)
+
+test('un garde tire entre les rondins sur qui frappe une porte', async () => {
+  const partie = await creer({ difficulte: VIVACE, depart: { x: 50, z: 75, pieds: 0 } })
+  const { etat } = partie
+  const s = etat.sanctuaire!
+  for (const g of s.gardes) g.etape = 'tombe'
+  const { volume } = s.portes[0]!
+  jouer(partie, 2, { ecourter: true }, () => etat.vague === 1)
+  jouer(partie, 60, {}, () => etat.ennemis.some((e) => distanceAuVolume(e, volume) < 1))
+  // Chacun à son tour, de son poste : tous ne la voient pas.
+  for (const g of s.gardes) {
+    g.etape = 'poste'
+    expect(jouer(partie, 4).some((e) => e.type === 'tirAllie' && e.auteur === g.nom), g.nom).toBe(true)
+    g.etape = 'tombe'
+  }
   partie.liberer()
 }, 30_000)
 
@@ -331,6 +421,7 @@ test('le palanquin arrête les balles de face, tombe quand deux porteurs sont mo
   expect(etat.ennemis.filter((e) => e.type === 'porteur').map((e) => e.vie)).toEqual(vies)
   jouer(partie, 40, {}, () => p.etape === 'tombe')
   expect(p.etape).toBe('tombe')
+  expect(etat.ennemis.filter((e) => e.type === 'porteur' && e.vie > 0 && porteurs.some((a) => a.id === e.id))).toHaveLength(2)
   partie.liberer()
 }, 30_000)
 

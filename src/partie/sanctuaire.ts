@@ -50,8 +50,8 @@ export interface Sanctuaire {
 // Tout ce qui suit est valeur de sensation.
 /** L'argent emporté du niveau d'avant, au plus : il paierait sinon trop de tourelles d'entrée. */
 export const BOURSE = 1500
-/** Le bateau : `reste` : combien de secondes il s'attarde après avoir déposé le joueur. */
-export const BATEAU = { allure: 11, reste: 6, taille: [9.4, 2.2, 3.4] as Triplet }
+/** Le bateau : `reste` : combien de secondes il s'attarde après avoir déposé le joueur ; `montee` : au moins, à chaque accostage, le temps qu'on les voie monter. */
+export const BATEAU = { allure: 11, reste: 6, montee: 3, taille: [9.4, 2.2, 3.4] as Triplet }
 /** Les gens : leur allure, celle de qui les traîne (m/s), combien au plus sont traînés à la fois, d'où on s'adresse à un groupe (m). */
 export const SURVIVANT = { allure: 4.6, traine: 2.2, ensemble: 3, pres: 3.4 }
 /** Le vieux sonneur mène le joueur : il marche, attend qu'il soit à cette distance (m), lui parle, et repart après ces secondes. */
@@ -283,7 +283,12 @@ export function creerSanctuaire(jeu: Jeu) {
       if (v.etape === 'traine') {
         const e = vivant(v.par!)
         if (!e) lacher(v)
-        else {
+        else if (plan(e, v) > 4) {
+          // Coincée, elle est repartie du faubourg : sa proie reste là.
+          ennemis.mener(e.id, null)
+          emportent.delete(e.id)
+          lacher(v)
+        } else {
           const [dx, dz] = [e.x - v.x, e.z - v.z]
           const d = Math.hypot(dx, dz) || 1
           if (d > 0.9) Object.assign(v, { x: e.x - (dx / d) * 0.9, z: e.z - (dz / d) * 0.9 })
@@ -430,6 +435,7 @@ export function creerSanctuaire(jeu: Jeu) {
       dire({ type: 'porte', etape: 'cedee', nom: p.nom, point: p.volume.centre })
       if (p.ligne < s.ligne) continue
       s.ligne = p.ligne + 1
+      aFermer.clear()
       // Le mur est passé : ses autres portes s'ouvrent, sinon une goule s'acharne sur l'une quand l'autre bée.
       for (const q of s.portes) if (q.ligne === p.ligne && q.etape === 'barree') mettre(q, false)
       sursis = enPas(PORTE.repli)
@@ -452,7 +458,7 @@ export function creerSanctuaire(jeu: Jeu) {
   }
   const [aller, retour] = [tracer(lieu.escale.route), tracer(lieu.escale.retour)]
   let abscisse = 0
-  /** Combien de pas il s'attarde encore à quai, après avoir déposé le joueur. */
+  /** Combien de pas il s'attarde encore à quai. */
   let attarde = enPas(BATEAU.reste)
   /** On l'attend de nouveau : s'il est encore là, il finit d'abord son voyage. */
   let rappele = false
@@ -495,6 +501,7 @@ export function creerSanctuaire(jeu: Jeu) {
     if (!arrive && abscisse >= total) b.etape = 'absent'
     if (!arrive || total - abscisse > 0.3) return
     Object.assign(b, { ...quai, etape: 'amarre' })
+    attarde = Math.max(attarde, enPas(BATEAU.montee))
     physique.barricade(coque, true)
     dire({ type: 'bateau', etape: 'amarre', escale })
   }
