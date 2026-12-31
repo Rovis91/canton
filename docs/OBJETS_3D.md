@@ -173,6 +173,14 @@
 | Mur de l'armée | la ruelle de la halle, la rue du canal | pendant | supposé | Quand l'armée a fermé le quartier, elle a muré les rues qui menaient au canal, avec les briques des premières façades tombées. Des avis collés dessus disaient pourquoi ; on ne les lit plus. |
 | Ponts tombés | l'étage, au-dessus des rues | pendant, après | supposé | Du pont de l'entrepôt, de celui de l'auberge et de la planche des logements, il reste un bout de chaque côté. Avec du bois et de quoi clouer, on repasse. |
 | Soldat de la halle | la halle aux poissons | pendant | supposé | Il a barré la porte derrière lui et il est resté du mauvais côté. Il avait encore son arme et ses chargeurs : il n'a pas tiré. |
+| Pontons du village | le village flottant | avant | vu | Des planches sur des fûts et des bambous liés ; les montants vifs des échelles disent où sortir de l'eau. |
+| Maisons flottantes | le village flottant | avant, pendant | vu | Planches peintes, tôles clouées sur les trous, toits lestés de pierres et de pneus. Un rideau noué marque chaque porte. |
+| Le bateau-restaurant | le village flottant | avant | vu | Un restaurant flottant à galeries : colonnes rouges, verres de couleur, grand toit aux coins relevés. |
+| La jonque de l'armée | le village flottant | pendant | supposé | Une jonque réquisitionnée, échouée ; sa voile lattée pend, son œil peint regarde encore les pontons. |
+| Le chantier de bateaux | le village flottant | avant | décrit | Une coque en membrures sur sa cale, une autre à calfater quille en l'air. |
+| Sampans | le village flottant | avant | vu | Fond plat, bancs, demi-tonneau de nattes. Trois d'entre eux portent la tour d'un guetteur. |
+| Outils de pêche | le village flottant | avant | vu | Filets, claies de poisson séché, nasses d'osier, bassins d'élevage : tout ce qui abrite le joueur ici sert à la pêche. |
+| Lanternes et fanions | le village flottant | avant | supposé | Tendus entre deux perches, ils montrent de loin par où passent les pontons. |
 | Panier marqué d'orange | le quai, au pied du mât | après | supposé | Les tiens l'envoient d'en face avec ta commande ; il descend du mât au bout de sa corde. Le chiffon orange se voit de loin. |
 | Cloison fine | l'auberge, les ateliers | pendant | supposé | Quelqu'un s'est caché là, les premiers jours, et a fermé l'ouverture avec ce qu'il avait : des planches et des nattes. Assez pour ne pas être vu, pas pour arrêter un corps. |
 | Palissade | la halle aux poissons, les logements | après | supposé | Dressée la première année par les familles restées, avec un vantail, des planches de bateau et une tôle. Elle a tenu tant qu'il y avait quelqu'un derrière. |

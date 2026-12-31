@@ -8,12 +8,13 @@ import { creerEffets } from './effets.ts'
 import { creerArmeEnMain } from './enMain.ts'
 import { creerMobiles } from './mobiles.ts'
 import { creerQuartier } from './quartier.ts'
+import { VILLAGE } from '../style/ambiance.ts'
 
 export { chargerCommun, qualite } from './quartier.ts'
 
 export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
-  // Le décor est celui de Xiguan ; ailleurs (l'arène d'essai), seules les armes sont habillées.
-  if (decor.nom !== 'Xiguan') {
+  // Le décor est celui de Xiguan, ou du village flottant quand la page ouvre le niveau 2 ; ailleurs (l'arène d'essai), seules les armes sont habillées.
+  if (decor.nom !== (VILLAGE ? 'Village flottant' : 'Xiguan')) {
     const main = await creerArmeEnMain(moteur, camera)
     return {
       remplace: ['arme', 'mailloche'],

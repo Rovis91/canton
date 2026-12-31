@@ -170,7 +170,7 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
   })
 
   const noms = Object.keys(QUARTIER.objets)
-  const pose = (nom: string) => QUARTIER.poses.find((p) => noms[p[0]!] === nom)!.slice(1, 4) as Trio
+  const pose = (nom: string) => (QUARTIER.poses.find((p) => noms[p[0]!] === nom)?.slice(1, 4) ?? [0, 0, 0]) as Trio
 
   // --- L'horloge du marché couvert : le cadran est dans le décor, ses aiguilles avancent à vue -------------------------------------------------
   const aiguilles = (['horloge-heures', 'horloge-minutes', 'horloge-secondes'] as const).map((nom) => exemplaire(nom))
@@ -201,7 +201,7 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
   const [pied, mat] = [pose('appui-panier'), pose('cable')]
   const [panier, corde, livraison] = [exemplaire('panier'), exemplaire('corde-panier'), exemplaire('livraison')]
   const nacelle = new THREE.Group().add(panier, livraison)
-  racine.add(nacelle, corde)
+  if (noms.includes('appui-panier')) racine.add(nacelle, corde) // au village, on achète au bateau
   const [bas, hautDuPanier] = [pied[1] + 0.8, POULIE - ANSE - 0.35]
   let voyage = 0
   function placerPanier(temps: number) {

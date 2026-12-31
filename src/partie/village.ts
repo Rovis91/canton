@@ -319,4 +319,4 @@ export const VILLAGE: Decor = {
 }
 
 /** Ce que Blender lit pour habiller la carte (`npm run village`). */
-export const PLAN_DU_VILLAGE = { blocs, objets: OBJETS, travees: TRAVEES, eau: EAU, echelles: ECHELLES, large: LARGE, vigies: LAGUNE.vigies, bidons: BIDONS }
+export const PLAN_DU_VILLAGE = { blocs, pontons, objets: OBJETS, travees: TRAVEES, eau: EAU, echelles: ECHELLES, vigies: LAGUNE.vigies }

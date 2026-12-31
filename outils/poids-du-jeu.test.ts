@@ -13,6 +13,9 @@ const EN_TOUT = 35
 const COMPRESSES = /\.(js|css|html|txt|glb)$/
 /** Celle des haut-parleurs, et tout son posé dans `public/` : ceux du jeu sont dans `src/son/sons/`. */
 const estMusique = (chemin: string) => /^radio\/|^public\/.*(radio\/|\.(ogg|opus|mp3|m4a|wav|flac)$)/i.test(chemin)
+/** Ce qu'un seul des deux niveaux télécharge : l'autre ne l'attend pas pour commencer (src/style/ambiance.ts). */
+const DU_VILLAGE = /(^|\/|-)(village|aquatique|compagnon|tireur|crabe)\b/
+const DU_QUARTIER = /\/(quartier\.(glb|json)|lumiere\.webp|sondes\.webp|vues\.bin|papiers\.webp)$/
 /** Les licences qui permettent de la redistribuer dans le jeu. */
 const LIBRE = /\b(CC0|CC BY(-SA)? \d|domaine public)/
 
@@ -33,11 +36,14 @@ beforeAll(async () => {
   ]
 }, 120_000)
 
-test('moins de 20 Mo avant de pouvoir jouer, moins de 35 Mo pour tout le jeu publié', () => {
+test('moins de 20 Mo avant de pouvoir jouer à chaque niveau, moins de 35 Mo pour tout le jeu publié', () => {
   const poids = (lesquels: typeof fichiers) => lesquels.reduce((somme, f) => somme + f.mo, 0)
   // La construction a bien rendu le jeu entier.
   expect(fichiers.map((f) => f.nom)).toEqual(expect.arrayContaining(['index.html', 'licences-autres.txt', expect.stringMatching(/quartier.*\.glb$/)]))
-  expect(poids(fichiers.filter((f) => !estMusique(f.origine)))).toBeLessThan(AVANT_DE_JOUER)
+  for (const ailleurs of [DU_VILLAGE, DU_QUARTIER]) {
+    expect(fichiers.some((f) => ailleurs.test(f.origine))).toBe(true)
+    expect(poids(fichiers.filter((f) => !estMusique(f.origine) && !ailleurs.test(f.origine) && !ailleurs.test(f.nom)))).toBeLessThan(AVANT_DE_JOUER)
+  }
   expect(poids(fichiers)).toBeLessThan(EN_TOUT)
 })
 

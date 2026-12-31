@@ -4,21 +4,26 @@
 // three 0.188, https://threejs.org/docs/pages/BatchedMesh.html
 import * as THREE from 'three'
 import type { Quartier, Trio } from './donnees.ts'
-import urlLumiere from './modeles/lumiere.webp'
+import urlLumiereQuartier from './modeles/lumiere.webp'
+import urlLumiereVillage from './modeles/village-lumiere.webp'
 import urlPapiers from './modeles/papiers.webp'
 import urlSang from './modeles/sang.webp'
 import { ChargeurDeModeles } from './glb.ts'
 import urlVues from './modeles/vues.bin?url'
-import urlQuartier from './modeles/quartier.glb?url'
-import urlSondes from './modeles/sondes.webp'
-import donneesQuartier from './modeles/quartier.json'
+import urlModeleQuartier from './modeles/quartier.glb?url'
+import urlSondesQuartier from './modeles/sondes.webp'
+import urlModeleVillage from './modeles/village.glb?url'
+import urlSondesVillage from './modeles/village-sondes.webp'
+import { SHADER, VILLAGE } from '../style/ambiance.ts'
 import { chargerCouches, chargerLumiere, chargerPapiers, chargerSondes, mesurerJour } from '../style/images.ts'
-import style from '../style/style.json'
-import { BOITE_AVANT, BOITE_REFLET, creerAplat, creerCiel, creerEau, creerMatiere, creerPluie, creerRayon, dessinerZones, habituer, reglages } from '../style/matiere.ts'
+import { BOITE_AVANT, BOITE_REFLET, SOLEIL, creerAplat, creerCiel, creerEau, creerMatiere, creerPluie, creerRayon, dessinerZones, habituer, reglages } from '../style/matiere.ts'
 import { caseDe, chargerVues } from './vues.ts'
 
-export const QUARTIER = donneesQuartier as unknown as Quartier
-const HORIZON = new THREE.Color(0.4, 0.44, 0.375)
+/** Le décor de cette page : le quartier, ou le village flottant (niveau 2). L'autre n'est pas téléchargé. */
+export const QUARTIER = (VILLAGE ? await import('./modeles/village.json') : await import('./modeles/quartier.json')).default as unknown as Quartier
+export const URL_MODELE = VILLAGE ? urlModeleVillage : urlModeleQuartier
+const [urlLumiere, urlSondes] = VILLAGE ? [urlLumiereVillage, urlSondesVillage] : [urlLumiereQuartier, urlSondesQuartier]
+const HORIZON = VILLAGE ? new THREE.Color(0.86, 0.60, 0.42) : new THREE.Color(0.4, 0.44, 0.375)
 /** Un objet n'est plus dessiné au-delà de ce nombre de fois son rayon : il ferait moins de dix points à l'écran. En réduit, moins de vingt. */
 const PORTEE = { entiere: 90, reduite: 45 }
 /** On refait la photographie des reflets à cette distance de la précédente, en mètres. */
@@ -48,7 +53,7 @@ type Pose = [number, number, number, number, number, number, number, number, num
 
 /** scene : la scène, ou le groupe qui y entrera ; les reflets ne photographient que ce qu'il contient de fixe. */
 export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Object3D) {
-  const [{ couches, moyennes, sondes }, decor, lumiere, papiers, voit] = await Promise.all([chargerCommun(moteur), new ChargeurDeModeles().loadAsync(urlQuartier), chargerLumiere(urlLumiere), chargerPapiers(urlPapiers), chargerVues(urlVues)])
+  const [{ couches, moyennes, sondes }, decor, lumiere, papiers, voit] = await Promise.all([chargerCommun(moteur), new ChargeurDeModeles().loadAsync(URL_MODELE), chargerLumiere(urlLumiere), chargerPapiers(urlPapiers), VILLAGE ? null : chargerVues(urlVues)]) // au village, tout est ouvert : presque rien ne se cache
 
   // --- Le quartier : un lot pour tout, un second pour les papiers et les peintures murales ----------------------------------------------------------------------------------------------------
   const noms = Object.keys(QUARTIER.objets)
@@ -96,12 +101,13 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
   const ciel = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), creerCiel(couches, HORIZON))
   ciel.frustumCulled = false
   ciel.renderOrder = 1 // après le décor : on ne peint le ciel que là où il se voit
-  const eau = new THREE.Mesh(new THREE.PlaneGeometry(420, 122).rotateX(-Math.PI / 2).translate(60, -0.8, -59), creerEau(couches, HORIZON))
+  const eau = new THREE.Mesh(VILLAGE ? new THREE.PlaneGeometry(1200, 1200).rotateX(-Math.PI / 2).translate(86, -0.55, 62) : new THREE.PlaneGeometry(420, 122).rotateX(-Math.PI / 2).translate(60, -0.8, -59), creerEau(couches, HORIZON))
   const terre = new THREE.Mesh(new THREE.PlaneGeometry(420, 210).rotateX(-Math.PI / 2).translate(60, -0.45, 107), creerAplat(new THREE.Color(0.10, 0.115, 0.09), HORIZON, 85, 170))
-  const masses = (n: number, debut: number, fin: number, poser: (i: number, h: (k: number) => number) => [Trio, Trio]) => {
+  terre.visible = !VILLAGE
+  const masses = (n: number, debut: number, fin: number, poser: (i: number, h: (k: number) => number) => [Trio, Trio], forme: THREE.BufferGeometry = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0)) => {
     const aplat = creerAplat(new THREE.Color(0.09, 0.115, 0.1), HORIZON, debut, fin)
     aplat.vertexShader = aplat.vertexShader.replace('vec4(position', 'instanceMatrix * vec4(position')
-    const lot = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), aplat, n)
+    const lot = new THREE.InstancedMesh(forme, aplat, n)
     for (let i = 0; i < n; i++) {
       const [taille, place] = poser(i, (k) => Math.abs(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1)
       lot.setMatrixAt(i, m4.makeScale(...taille).setPosition(...place))
@@ -109,10 +115,26 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
     return lot
   }
   // L'autre rive, à peine devinée : des masses basses, aucun détail, et le pylône qui tient l'autre bout du câble (objets.py, cable).
-  const rive = masses(37, 60, 175, (i, h) =>
+  /** Autour du village : des pitons de calcaire dans la brume, sur deux rangs ; l'est, d'où vient le bateau, reste ouvert. */
+  const piton = () => {
+    const forme = new THREE.IcosahedronGeometry(0.5, 9).translate(0, 0.1, 0)
+    const p = forme.getAttribute('position')
+    for (let i = 0; i < p.count; i++) {
+      const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)]
+      const bosse = 1 + 0.16 * Math.sin(9 * x + 4 * y) * Math.sin(8 * z + 3) + 0.10 * Math.sin(21 * y + 9 * x) * Math.sin(17 * z)
+      p.setXYZ(i, x * bosse, Math.sign(y) * Math.abs(y * 1.7) ** 0.8, z * bosse)
+    }
+    return forme
+  }
+  const pitons = () =>
+    masses(46, 100, 520, (i, h) => {
+      const [angle, loin] = [0.42 + (i / 46) * 5.45 + 0.1 * h(1), 190 + 60 * (i % 3) + 50 * h(2)]
+      return [[34 + 46 * h(3), 22 + 58 * h(4) ** 2 + 12 * (i % 3), 30 + 40 * h(5)], [86 + loin * Math.cos(angle), -2, 62 + loin * Math.sin(angle)]]
+    }, piton())
+  const rive = VILLAGE ? pitons() : masses(37, 60, 175, (i, h) =>
     i === 0 ? [[1.8, 15.6, 6], [64, -0.8, -72.9]] : i < 4 ? [[150, 3.4, 6], [i * 110 - 160, -0.8, -80]] : [[5 + 9 * h(1), 5 + 7 * h(2) + (h(3) > 0.85 ? 7 : 0), 6], [-90 + (i - 4) * 9 + 4 * h(4), -0.8, -78 - 8 * h(5)]])
   // La ville derrière les maisons closes, sur les trois autres côtés, pour que le quartier ne flotte pas dans le vide.
-  const ville = masses(66, 70, 150, (i, h) => {
+  const ville = VILLAGE ? new THREE.Group() : masses(66, 70, 150, (i, h) => {
     const [cote, k] = [i % 3, Math.floor(i / 3)]
     const [long, loin] = [(cote === 1 ? -14 : 0) + k * (cote === 1 ? 7 : 5.8) + 2 * h(3), 13 + 14 * h(4)]
     const place: Trio = cote === 0 ? [-loin, -0.3, long + 3] : cote === 1 ? [long, -0.3, 116 + loin] : [120 + loin, -0.3, long + 3]
@@ -135,7 +157,7 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
   pluie.frustumCulled = false
   pluie.renderOrder = 2
   // Le soleil qui entre par les trous et les baies, visible dans la poussière.
-  const soleil = v(style.lumiere.soleil.vers).normalize()
+  const soleil = SOLEIL
   const rayons = new THREE.InstancedMesh(new THREE.BoxGeometry(2, 2, 1).translate(0, 0, 0.5), creerRayon(), QUARTIER.rayons.length)
   for (const [i, [x, y, z, ux, uy, uz, wx, wy, wz, long, force, sol]] of (QUARTIER.rayons as [number, number, number, number, number, number, number, number, number, number, number, number][]).entries()) {
     const [u, w, d] = [new THREE.Vector3(ux, uy, uz), new THREE.Vector3(wx, wy, wz), soleil.clone().negate()]
@@ -156,7 +178,7 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
   // --- La photographie que reflètent l'eau et les dalles : une face du cube par image, dans une seconde image échangée à la fin ----------------
   const cube = () => new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter })
   let [devant, derriere] = [cube(), cube()]
-  const photographe = new THREE.CubeCamera(0.1, 250, derriere)
+  const photographe = new THREE.CubeCamera(0.1, VILLAGE ? 600 : 250, derriere)
   let face = -1
   function photographierUneFace() {
     if (photographe.coordinateSystem !== moteur.coordinateSystem) {
@@ -243,9 +265,9 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
       reglages.temps.value += dt
       reglages.oeil.value = habituer(reglages.oeil.value, jour(oeil), habitue ? dt : Infinity)
       habitue = true
-      pluie.visible = !qualite.reduite
+      pluie.visible = !qualite.reduite && !VILLAGE
       reglages.leger.value = qualite.reduite ? 1 : 0
-      reglages.gravure.value = qualite.reduite ? 0 : style.shader.gravure
+      reglages.gravure.value = qualite.reduite ? 0 : SHADER.gravure
       trier(oeil)
       const { fonduReflet } = reglages
       if (fonduReflet.value < 1 && (fonduReflet.value += dt / FONDU_REFLET) >= 1) finirFondu()

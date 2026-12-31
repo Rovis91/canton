@@ -2,10 +2,11 @@
 // le décor et les rayons de soleil lisent ici ce qu'elles cachent. Une image de profondeur vue du soleil, refaite seulement quand une pièce change.
 // three 0.188, https://threejs.org/docs/pages/DepthTexture.html
 import * as THREE from 'three'
+import { VILLAGE } from '../style/ambiance.ts'
 import { SOLEIL, reglages } from '../style/matiere.ts'
 
 /** Le quartier, en mètres, vu du soleil. shortcut: une seule image pour toute la carte, 8 cm par point ; à resserrer si la carte grandit. */
-const [CENTRE, LARGE, HAUT, LOIN] = [new THREE.Vector3(60, 3, 58), 176, 128, 120]
+const [CENTRE, LARGE, HAUT, LOIN] = [VILLAGE ? new THREE.Vector3(86, 3, 62) : new THREE.Vector3(60, 3, 58), 176, 128, 120]
 const TAILLE = [2048, 1490] as const
 
 /** Remet un point du monde dans l'image du soleil : x et y y vont de 0 à 1, z est la profondeur. */

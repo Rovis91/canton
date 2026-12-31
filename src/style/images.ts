@@ -4,6 +4,7 @@ import urlCouches from './images/couches.webp'
 import moyennes from './images/moyennes.json'
 import urlReliefs from './images/reliefs.webp'
 import { MASQUES, type Sondes } from './matiere.ts'
+import { LUMIERE } from './ambiance.ts'
 import style from './style.json'
 
 let uneFois: ReturnType<typeof lireCouches> | undefined
@@ -74,7 +75,7 @@ export const chargerSondes = async (url: string, grille: Omit<Sondes, 'image'>):
 
 /** Le jour qu'il fait en un point (1 : en pleine rue), lu dans les mêmes sondes : c'est lui qui règle l'œil. */
 export function mesurerJour({ image, debut, nombre }: Sondes) {
-  const { niveaux, pas } = style.lumiere.sondes
+  const { niveaux, pas } = LUMIERE.sondes
   const [nx, nz] = nombre as [number, number]
   const toile = document.createElement('canvas')
   ;[toile.width, toile.height] = [nx * 6, nz * niveaux.length]
@@ -84,7 +85,7 @@ export function mesurerJour({ image, debut, nombre }: Sondes) {
   const jour = (n: number, i: number, j: number) => {
     let somme = 0
     for (let face = 0; face < 6; face++) somme += (points[((n * nz + j) * nx * 6 + face * nx + i) * 4 + 1]! / 255) ** 2.2
-    return somme / 6 / style.lumiere.exposition
+    return somme / 6 / LUMIERE.exposition
   }
   return ({ x, y, z }: THREE.Vector3) => {
     const [i, j] = [Math.round((x - debut[0]!) / pas), Math.round((z - debut[1]!) / pas)]

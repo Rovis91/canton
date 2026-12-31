@@ -24,6 +24,7 @@
     "lumiere": "node outils/tour.mjs node outils/lumiere.mjs",
     "tour": "node outils/tour.mjs",
     "simulation": "node outils/simulation.ts",
+    "village": "node outils/village.ts",
     "typecheck": "tsc && tsc --project tsconfig.node.json"
   },
   "devDependencies": {
