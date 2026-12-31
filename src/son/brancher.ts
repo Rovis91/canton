@@ -21,13 +21,15 @@ const DERNIER_GONG = 5.5
 /** Au village flottant, le poste du restaurant et les haut-parleurs des pontons jouent encore, pour personne. */
 const POSTES = MUSIQUE.map(([modele, x, y, z, cap]) => boutDe(modele, [x, y, z], cap)!)
 
+/** D'où sort la musique : au quartier, de ses haut-parleurs ; au temple, de nulle part. L'arène d'essai n'a pas de sol sous eux. */
+export const sourcesDeMusique = (decor: Decor) => (decor.lagune ? POSTES : decor.sanctuaire ? [] : HAUT_PARLEURS.filter(([x, y, z]) => endroit(decor, x, y, z)))
+
 export async function brancher({ decor }: { decor: Decor }) {
   let contexte: AudioContext | undefined
   let moteur: Moteur | undefined
   let suivi: ReturnType<typeof creerSuivi> | undefined
   let radio: ReturnType<typeof creerRadio> | undefined
-  /** Les haut-parleurs sont ceux du quartier : un autre décor n'a pas de sol sous eux. */
-  const places = decor.lagune ? POSTES : HAUT_PARLEURS.filter(([x, y, z]) => endroit(decor, x, y, z))
+  const places = sourcesDeMusique(decor)
   const voix = creerVoix()
   let echecs: string[] = []
   let volume = 1
