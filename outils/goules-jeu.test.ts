@@ -55,10 +55,11 @@ beforeEach(() => {
 /** Une goule qui avance de `vitesse` m/s vers +z, et ce que la partie en dit. */
 const goule = (id: number, x: number, vitesse = 0) => ({ id, type: 'goule', x, z: 0, pieds: 0, signal: false, touche: false, vise: null, vitesse })
 type Goule = ReturnType<typeof goule>
-const joueur = { x: 0, z: 6, pieds: 0 }
+const joueur = { x: 0, z: 6, pieds: 0, yeux: 1.65 }
 let arme = 'pistolet'
 let solidite = 0
 let filets: object[] = []
+let grenades: object[] = []
 let entrave = 0
 let grappin: object | null = null
 let finie = false
@@ -66,7 +67,7 @@ let volume: object = { centre: [-100, 0.7, 0], taille: [0.4, 1.4, 6] }
 function image(ennemis: Goule[], evenements: object[] = [], part = 1) {
   const avant = { joueur, ennemis: structuredClone(ennemis) }
   for (const e of ennemis) e.z += e.vitesse * IMAGE
-  const etat = { joueur, arme: { portees: [{ nom: arme }], enMain: 0 }, ennemis, evenements, emplacements: [{ nom: 'barricade', solidite, volume }], bidons: [], gisants: [], filets, entrave, grappin, finie }
+  const etat = { joueur, arme: { portees: [{ nom: arme }], enMain: 0 }, ennemis, evenements, emplacements: [{ nom: 'barricade', solidite, volume }], bidons: [], gisants: [], filets, grenades, equipiers: [], entrave, grappin, finie }
   for (const evenement of evenements) module.evenement(evenement, etat)
   module.image({ avant, etat, part, ecoule: IMAGE, mains: true })
 }
@@ -130,6 +131,8 @@ test('touchée en rafale, elle ne reste pas figée', () => {
   expect(Math.max(...tetes.map((t) => t.distanceTo(tetes[0]!)))).toBeGreaterThan(0.02)
 })
 
+/** Tout ce qui se plie ou qui bouge : aucun ne saute d'une image à l'autre. */
+const ARTICULATIONS = ['bassin', 'poitrine', 'tete', ...['g', 'd'].flatMap((c) => [`avantbras_${c}`, `main_${c}`, `jambe_${c}`, `pied_${c}`])]
 /** Un coup venu du joueur (vers les z négatifs) à cet endroit de l'ennemi 1, posé en (0, 0). */
 const coup = (type: 'touche' | 'mort', zone: string | null, x = 0) => ({ type, ennemi: 1, sorte: 'goule', zone, point: type === 'mort' ? [0, 0, 0] : [x, 1, 0.4], direction: [0, 0, -1], cause: zone ? 'balle' : 'explosion' })
 
@@ -541,7 +544,7 @@ function grimpeur(ecart: number, perdus: string[] = []) {
 function bouger(e: ReturnType<typeof echafaudeur>, vitesse: number, evenements: object[] = []) {
   const avant = { joueur, ennemis: structuredClone([e]) }
   e.pieds += vitesse * IMAGE
-  module.image({ avant, etat: { joueur, arme: { portees: [{ nom: arme }], enMain: 0 }, ennemis: [e], evenements, emplacements: [], bidons: [], gisants: [], filets: [], entrave: 0 }, part: 1, ecoule: IMAGE, mains: true })
+  module.image({ avant, etat: { joueur, arme: { portees: [{ nom: arme }], enMain: 0 }, ennemis: [e], evenements, emplacements: [], bidons: [], gisants: [], filets: [], grenades: [], equipiers: [], entrave: 0 }, part: 1, ecoule: IMAGE, mains: true })
 }
 
 test.each([[0.37], [0.5], [0.67], [0.85], [0.5, 'jambe_g'], [0.5, 'bras_d']] as [number, string?][])('au mur, à %s m de lui, l’échafaudeur (perdu : %s) y pose les mains et les pieds s’il est à portée, sans y entrer ; ce qu’on voit de lui, tête et tronc, est ce qu’une balle touche', (ecart, perdu) => {
@@ -1289,10 +1292,12 @@ test('les boyaux tombent à plat au sol et y restent ; sur le corps, ils sortent
 
 test('le revenant : son corps reste là quoi qu’il en meure d’autres, remue de plus en plus, puis se relève d’où il gît, sans saut, jusqu’à être debout ; entier sauf ce qu’il avait perdu', { tags: ['long'] }, () => {
   for (const perdus of [[], ['bras_g'], ['jambe_d']]) {
+    const hasard = vi.spyOn(Math, 'random').mockImplementation(creerHasard(7))
     module.nouvellePartie()
+    hasard.mockRestore()
     const joue = (ennemis: object[], gisants: object[], evenements: object[] = []) => {
-      module.image({ avant: { joueur, ennemis: structuredClone(ennemis) }, etat: { joueur, arme: { portees: [{ nom: 'sulfateuse' }], enMain: 0 }, ennemis, gisants, evenements, emplacements: [], bidons: [], filets: [], entrave: 0 }, part: 1, ecoule: IMAGE, mains: true })
-      for (const e of evenements) module.evenement(e, { joueur, arme: { portees: [{ nom: 'sulfateuse' }], enMain: 0 }, ennemis, gisants, evenements, emplacements: [], bidons: [], filets: [], entrave: 0 })
+      module.image({ avant: { joueur, ennemis: structuredClone(ennemis) }, etat: { joueur, arme: { portees: [{ nom: 'sulfateuse' }], enMain: 0 }, ennemis, gisants, evenements, emplacements: [], bidons: [], filets: [], grenades: [], equipiers: [], entrave: 0 }, part: 1, ecoule: IMAGE, mains: true })
+      for (const e of evenements) module.evenement(e, { joueur, arme: { portees: [{ nom: 'sulfateuse' }], enMain: 0 }, ennemis, gisants, evenements, emplacements: [], bidons: [], filets: [], grenades: [], equipiers: [], entrave: 0 })
     }
     const avant = perdus.length ? { perdus } : {}
     for (let k = 0; k < 30; k++) joue([{ ...goule(1, 0), ...avant }], [])
@@ -1330,14 +1335,18 @@ test('le revenant : son corps reste là quoi qu’il en meure d’autres, remue 
     // Il se relève : le même corps, sans saut d'une image à l'autre.
     const auSolAvant = membresAuSol().length
     const e = { ...goule(200, 0), revenu: 1, ...avant }
-    let [derniere, saut] = [place('tete'), 0]
+    // Sauf ce qui pend à un membre perdu, réduit à un point.
+    const siens = ARTICULATIONS.filter((nom) => !perdus.some((p) => nom.endsWith(p.slice(-2)) && (p.startsWith('bras') ? /bras|main/ : /jambe|pied/).test(nom)))
+    let [dernieres, saut] = [siens.map(place), 0]
     for (let k = 0; k < RELEVE; k++) {
       joue([e], [])
-      saut = Math.max(saut, place('tete').distanceTo(derniere))
-      derniere = place('tete')
+      const ici = siens.map(place)
+      saut = Math.max(saut, ...ici.map((p, i) => p.distanceTo(dernieres[i]!)))
+      dernieres = ici
     }
+    const derniere = place('tete')
     expect(scene.children.filter((c) => c.visible && c.getObjectByName('bassin') && Math.abs(c.position.x) < 1)).toEqual([lui])
-    expect(saut).toBeLessThan(0.12)
+    expect(saut).toBeLessThan(0.14)
     expect(Math.abs(derniere.y - debout), 'à la hauteur qu’il avait').toBeLessThan(0.25)
     for (const os_ of ['bras_g', 'bras_d', 'jambe_g', 'jambe_d']) expect(lui.getObjectByName(os_)!.scale.x).toBeCloseTo(perdus.includes(os_) ? 0 : 1, 3)
     expect(membresAuSol(), 'ce qu’il a perdu ne retombe pas').toHaveLength(auSolAvant)
@@ -1351,7 +1360,7 @@ test('le revenant : son corps reste là quoi qu’il en meure d’autres, remue 
 
 test('le gisant qui renonce redevient un mort comme les autres ; une autre partie l’oublie', () => {
   const joue = (ennemis: object[], gisants: object[], evenements: object[] = []) => {
-    const etat = { joueur, arme: { portees: [{ nom: 'pistolet' }], enMain: 0 }, ennemis, gisants, evenements, emplacements: [], bidons: [], filets: [], entrave: 0 }
+    const etat = { joueur, arme: { portees: [{ nom: 'pistolet' }], enMain: 0 }, ennemis, gisants, evenements, emplacements: [], bidons: [], filets: [], grenades: [], equipiers: [], entrave: 0 }
     module.image({ avant: { joueur, ennemis: structuredClone(ennemis) }, etat, part: 1, ecoule: IMAGE, mains: true })
     for (const e of evenements) module.evenement(e, etat)
   }
@@ -1374,7 +1383,7 @@ test('le gisant qui renonce redevient un mort comme les autres ; une autre parti
 
 test('tué en grimpant, son corps tombe, puis se relève de là où il gît sans passer sous le sol ; une autre partie oublie celui qui attend', () => {
   const joue = (ennemis: object[], gisants: object[], evenements: object[] = []) => {
-    const etat = { joueur, arme: { portees: [{ nom: 'pistolet' }], enMain: 0 }, ennemis, gisants, evenements, emplacements: [], bidons: [], filets: [], entrave: 0 }
+    const etat = { joueur, arme: { portees: [{ nom: 'pistolet' }], enMain: 0 }, ennemis, gisants, evenements, emplacements: [], bidons: [], filets: [], grenades: [], equipiers: [], entrave: 0 }
     module.image({ avant: { joueur, ennemis: structuredClone(ennemis) }, etat, part: 1, ecoule: IMAGE, mains: true })
     for (const e of evenements) module.evenement(e, etat)
   }
@@ -1417,14 +1426,14 @@ test.each([
 ])('tué en pleine course, il se relève là où il gît, sans saut : %s', (_, place, decalage, graine) => {
   const hasard = vi.spyOn(Math, 'random').mockImplementation(creerHasard(graine))
   module.nouvellePartie()
-  const eux = { ...place, pieds: 0 }
+  const eux = { ...place, pieds: 0, yeux: 1.65 }
   const joue = (ennemis: ReturnType<typeof goule>[], gisants: object[], evenements: object[] = [], vers: object = joueur) => {
-    const etat = { joueur: vers, arme: { portees: [{ nom: 'pistolet' }], enMain: 0 }, ennemis, gisants, evenements, emplacements: [], bidons: [], filets: [], entrave: 0 }
+    const etat = { joueur: vers, arme: { portees: [{ nom: 'pistolet' }], enMain: 0 }, ennemis, gisants, evenements, emplacements: [], bidons: [], filets: [], grenades: [], equipiers: [], entrave: 0 }
     module.image({ avant: { joueur: vers, ennemis: ennemis.map((e) => ({ ...e, z: e.z - e.vitesse * IMAGE })) }, etat, part: 1, ecoule: IMAGE, mains: true })
     for (const e of evenements) module.evenement(e, etat)
   }
   const course = goule(1, 0, 7)
-  for (let k = 0; k < 60; k++) (course.z = (k - 59) * 7 * IMAGE), joue([{ ...course }], [], [], { x: 0, z: 6, pieds: 0 })
+  for (let k = 0; k < 60; k++) (course.z = (k - 59) * 7 * IMAGE), joue([{ ...course }], [], [], { x: 0, z: 6, pieds: 0, yeux: 1.65 })
   const lui = vu()
   const os = () => (lui.updateMatrixWorld(true), ['bassin', 'tete', 'main_g', 'main_d', 'pied_g', 'pied_d'].map((nom) => lui.getObjectByName(nom)!.getWorldPosition(new THREE.Vector3())))
   joue([], [{ ennemi: 1, eveil: 0 }], [{ ...coup('mort', 'buste'), revient: true }])
@@ -1447,6 +1456,35 @@ test.each([
   } finally {
     camera.position.copy(loin)
     hasard.mockRestore()
+  }
+})
+
+// Le genou ou le coude d'un corps couché changeait de côté d'un coup, de 14 à 59 cm, dans la plupart de ces douze morts (#125).
+test('d’où qu’il soit tombé, il se relève sans qu’une articulation saute, genoux et coudes compris', { tags: ['long'] }, () => {
+  const joue = (ennemis: object[], gisants: object[], evenements: object[] = []) => {
+    const etat = { joueur, arme: { portees: [{ nom: 'pistolet' }], enMain: 0 }, ennemis, gisants, evenements, emplacements: [], bidons: [], filets: [], grenades: [], equipiers: [], entrave: 0 }
+    for (const e of evenements) module.evenement(e, etat)
+    module.image({ avant: { joueur, ennemis: structuredClone(ennemis) }, etat, part: 1, ecoule: IMAGE, mains: true })
+  }
+  for (let graine = 1; graine <= 12; graine++) {
+    const hasard = vi.spyOn(Math, 'random').mockImplementation(creerHasard(graine))
+    module.nouvellePartie()
+    hasard.mockRestore()
+    const angle = (graine * Math.PI) / 6
+    const direction = [Math.sin(angle), 0, Math.cos(angle)]
+    for (let k = 0; k < 40; k++) joue([goule(1, 0)], [])
+    const lui = vu()
+    joue([], [{ ennemi: 1, eveil: 0 }], [{ ...coup('touche', 'buste'), point: [0, 1.2, 0], direction }, { ...coup('mort', 'buste'), direction, revient: true }])
+    for (let k = 0; k < 330; k++) joue([], [{ ennemi: 1, eveil: 0 }])
+    for (let eveil = 1; eveil <= 150; eveil++) joue([], [{ ennemi: 1, eveil }])
+    const places = () => (lui.updateMatrixWorld(true), ARTICULATIONS.map((nom) => lui.getObjectByName(nom)!.getWorldPosition(new THREE.Vector3())))
+    let avant = places()
+    for (let k = 1; k <= RELEVE; k++) {
+      joue([{ ...goule(2, 0), revenu: 1 }], [])
+      const ici = places()
+      ici.forEach((p, i) => expect(p.distanceTo(avant[i]!), `graine ${graine}, image ${k}, ${ARTICULATIONS[i]}`).toBeLessThan(0.14))
+      avant = ici
+    }
   }
 })
 
@@ -1559,7 +1597,7 @@ test('le pêcheur estropié lâche son filet : il tombe à ses pieds, et il ne l
 test('les morts couchés dès le début (#113) gisent à la première image, puis se relèvent où ils sont', () => {
   module.nouvellePartie()
   const joue = (ennemis: object[], gisants: object[]) => {
-    const etat = { joueur, arme: { portees: [], enMain: 0 }, ennemis, gisants, evenements: [], emplacements: [], bidons: [], filets: [], entrave: 0 }
+    const etat = { joueur, arme: { portees: [], enMain: 0 }, ennemis, gisants, evenements: [], emplacements: [], bidons: [], filets: [], grenades: [], equipiers: [], entrave: 0 }
     module.image({ avant: { joueur, ennemis: structuredClone(ennemis) }, etat, part: 1, ecoule: IMAGE, mains: true })
   }
   joue([], [{ ennemi: -1, type: 'goule', x: 2, z: 1, pieds: 0, eveil: 0 }])
@@ -1582,7 +1620,7 @@ test.each([
   module.nouvellePartie()
   hasard.mockRestore()
   const joue = (ennemis: object[], gisants: object[], evenements: object[] = []) => {
-    const etat = { joueur, arme: { portees: [{ nom: 'pistolet' }], enMain: 0 }, ennemis, gisants, evenements, emplacements: [], bidons: [], filets: [], entrave: 0 }
+    const etat = { joueur, arme: { portees: [{ nom: 'pistolet' }], enMain: 0 }, ennemis, gisants, evenements, emplacements: [], bidons: [], filets: [], grenades: [], equipiers: [], entrave: 0 }
     module.image({ avant: { joueur, ennemis: structuredClone(ennemis) }, etat, part: 1, ecoule: IMAGE, mains: true })
     for (const e of evenements) module.evenement(e, etat)
   }
